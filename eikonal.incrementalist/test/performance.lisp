@@ -41,13 +41,13 @@
       (update-cache analyzer cache))
     ;; Delete buffer content.
     (note-time ("Delete ~:D lines" line-count)
-      (cluffer:detach-cursor cursor)
-      (cluffer:attach-cursor cursor (cluffer:find-line buffer 0))
-      (loop :while (or (> (cluffer:line-count buffer) 1) ; fast check
-                       (plusp (cluffer:item-count buffer)))
-            :do (if (cluffer:end-of-line-p cursor)
-                    (cluffer:join-line cursor)
-                    (cluffer:delete-item cursor))))
+      (eikonal.cluffer:detach-cursor cursor)
+      (eikonal.cluffer:attach-cursor cursor (eikonal.cluffer:find-line buffer 0))
+      (loop :while (or (> (eikonal.cluffer:line-count buffer) 1) ; fast check
+                       (plusp (eikonal.cluffer:item-count buffer)))
+            :do (if (eikonal.cluffer:end-of-line-p cursor)
+                    (eikonal.cluffer:join-line cursor)
+                    (eikonal.cluffer:delete-item cursor))))
     ;; Update with empty buffer.
     (note-time ("Update time after deleting ~:D lines" line-count)
       (update-cache analyzer cache))

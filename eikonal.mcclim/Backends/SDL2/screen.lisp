@@ -1,10 +1,10 @@
 (in-package #:mcclim-sdl2)
 
 (define-sdl2-request sdl2-get-num-video-displays ()
-  (sdl2-ffi.functions:sdl-get-num-video-displays))
+  (eikonal.sdl2.ffi.functions:sdl-get-num-video-displays))
 
 (define-sdl2-request sdl2-get-display-name (index)
-  (sdl2-ffi.functions:sdl-get-display-name index))
+  (eikonal.sdl2.ffi.functions:sdl-get-display-name index))
 
 ;;; The DPI reported by the video driver is used to scale the fonts and to
 ;;; compute the graft units (i.e graft-width :inches), hence a nonsense value
@@ -41,7 +41,7 @@ range check rejects a NaN as well (all comparisons with a NaN are false)."
 (define-sdl2-request sdl2-get-display-dpi (index)
   (cffi:with-foreign-objects ((ddpi :float))
     ;; The last three are set to diag/hori/vert DPI.
-    (let ((dpi (if (minusp (sdl2-ffi.functions:sdl-get-display-dpi
+    (let ((dpi (if (minusp (eikonal.sdl2.ffi.functions:sdl-get-display-dpi
                            index ddpi nil nil))
                    nil
                    (cffi:mem-ref ddpi :float))))
@@ -56,15 +56,15 @@ range check rejects a NaN as well (all comparisons with a NaN are false)."
 ;;; Not useful (usually [always?] returns :UNKNOWN).
 (define-sdl2-request sdl2-get-display-orientation (index)
   (autowrap:enum-key 'display-orientation
-   (sdl2-ffi.functions:sdl-get-display-orientation index)))
+   (eikonal.sdl2.ffi.functions:sdl-get-display-orientation index)))
 
 (define-sdl2-request sdl2-get-display-bounds (index)
-  (plus-c:c-with ((rect sdl2-ffi:sdl-rect))
-    (sdl2-ffi.functions:sdl-get-display-bounds index (rect plus-c:&))
-    (let ((x (plus-c:c-ref rect sdl2-ffi:sdl-rect :x))
-          (y (plus-c:c-ref rect sdl2-ffi:sdl-rect :y))
-          (w (plus-c:c-ref rect sdl2-ffi:sdl-rect :w))
-          (h (plus-c:c-ref rect sdl2-ffi:sdl-rect :h)))
+  (plus-c:c-with ((rect eikonal.sdl2.ffi:sdl-rect))
+    (eikonal.sdl2.ffi.functions:sdl-get-display-bounds index (rect plus-c:&))
+    (let ((x (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :x))
+          (y (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :y))
+          (w (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :w))
+          (h (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :h)))
       (list x y w h))))
 
 (defclass sdl2-graft (graft)

@@ -4,13 +4,13 @@
 (defvar *user-event-codes* (make-hash-table))
 (defvar *user-events* (make-hash-table))
 (defvar *user-event-id*
-  (c-let ((new-atomic sdl2-ffi:sdl-atomic-t))
+  (c-let ((new-atomic eikonal.sdl2.ffi:sdl-atomic-t))
     (setf (new-atomic :value) 0)
     new-atomic))
 (defvar *event-loop* nil)
 
 (defun new-event (&optional (event-type :firstevent))
-  (c-let ((event sdl2-ffi:sdl-event))
+  (c-let ((event eikonal.sdl2.ffi:sdl-event))
     (setf (event :type) (get-event-code event-type))
     event))
 
@@ -26,7 +26,7 @@
       (gethash user-event-type *user-event-codes*)
     (if event-type-found
         event-type-code
-        (let ((new-event-code (sdl2-ffi.functions::sdl-register-events 1)))
+        (let ((new-event-code (eikonal.sdl2.ffi.functions::sdl-register-events 1)))
           (if (not (= new-event-code 4294967295))
               (progn
                 (setf (gethash user-event-type *user-event-codes*) new-event-code)
@@ -36,7 +36,7 @@
 
 (defmacro with-sdl-event ((event &optional (event-type :firstevent)) &body body)
   "Allocate and automatically free an sdl event struct."
-  `(c-let ((,event sdl2-ffi:sdl-event :from (new-event ,event-type)))
+  `(c-let ((,event eikonal.sdl2.ffi:sdl-event :from (new-event ,event-type)))
      (unwind-protect (progn ,@body)
        (free-event ,event))))
 
@@ -63,10 +63,10 @@
       ((eq :lisp-message event-type)
        *lisp-message-event*)
       (t
-       (enum-value 'sdl2-ffi:sdl-event-type event-type)))))
+       (enum-value 'eikonal.sdl2.ffi:sdl-event-type event-type)))))
 
 (defun get-event-type (event)
-  (c-let ((event sdl2-ffi:sdl-event :from event))
+  (c-let ((event eikonal.sdl2.ffi:sdl-event :from event))
     (multiple-value-bind (user-event-type is-user-event) (gethash (event :type) *user-event-types*)
       (cond
         (is-user-event
@@ -74,7 +74,7 @@
         ((eq (event :type) *lisp-message-event*)
          :lisp-message)
         (t
-         (or (enum-key 'sdl2-ffi:sdl-event-type (event :type))
+         (or (enum-key 'eikonal.sdl2.ffi:sdl-event-type (event :type))
              (event :type)))))))
 
 (defun user-event-type-p (event-type)
@@ -90,14 +90,14 @@
      (with-sdl-event (ev event)
        (setf (ev :type) (get-event-code event))
        (check-rc (sdl-push-event ev))))
-    (sdl2-ffi:sdl-event
+    (eikonal.sdl2.ffi:sdl-event
      (check-rc (sdl-push-event event)))
-    (sdl2-ffi:sdl-user-event
+    (eikonal.sdl2.ffi:sdl-user-event
      (check-rc (sdl-push-event event)))))
 
 (defun push-user-event (user-event &optional user-data)
   "Allocates a new user-defined sdl event struct of the specified type and pushes it into the queue.
-Stores the optional user-data in sdl2::*user-events*"
+Stores the optional user-data in eikonal.sdl2::*user-events*"
   (if (user-event-type-p user-event)
       (with-sdl-event (event user-event)
         (let ((event-id (add-user-data user-data)))
@@ -170,10 +170,10 @@ Stores the optional user-data in sdl2::*user-events*"
                   (ref (or (cdr (assoc event-type *event-type-to-accessor*))
                            :user)))
               (if (eql keyword :user-data)
-                  `(,binding (get-user-data (c-ref ,event-var sdl2-ffi:sdl-event ,ref :code)))
+                  `(,binding (get-user-data (c-ref ,event-var eikonal.sdl2.ffi:sdl-event ,ref :code)))
                   (if (and (or (eql ref :text) (eql ref :edit)) (eql keyword :text))
-                      `(,binding (c-ref ,event-var sdl2-ffi:sdl-event ,ref ,keyword string))
-                      `(,binding (c-ref ,event-var sdl2-ffi:sdl-event ,ref ,keyword))))))
+                      `(,binding (c-ref ,event-var eikonal.sdl2.ffi:sdl-event ,ref ,keyword string))
+                      `(,binding (c-ref ,event-var eikonal.sdl2.ffi:sdl-event ,ref ,keyword))))))
           params))
 
 (defun expand-handler (sdl-event event-type params forms)

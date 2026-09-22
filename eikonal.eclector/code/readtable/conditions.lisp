@@ -7,7 +7,7 @@
 ;;; Signaled when end of input is encountered while reading the sub
 ;;; character of a dispatching macro character.
 (define-condition unterminated-dispatch-macro (dispatch-macro-character-error
-                                               eclector.base:missing-delimiter)
+                                               eikonal.eclector.base:missing-delimiter)
   ())
 
 ;;; Signaled when an attempt is made to retrieve the macro function
@@ -33,5 +33,5 @@
 (define-condition unknown-macro-sub-character
     (sub-character-condition
      dispatch-macro-character-error
-     eclector.base:stream-position-reader-error)
+     eikonal.eclector.base:stream-position-reader-error)
   ())

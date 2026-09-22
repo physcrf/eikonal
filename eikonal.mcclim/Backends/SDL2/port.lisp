@@ -15,7 +15,7 @@
     :accessor main-thread)
    (main-thread-lock
     :allocation :class
-    :initform (clim-sys:make-lock "McCLIM SDL2 lock")
+    :initform (eikonal.clim.sys:make-lock "McCLIM SDL2 lock")
     :reader main-thread-lock)
    (sdl2-clients
     :allocation :class
@@ -54,7 +54,7 @@ is unwinding (a port being destroyed is waited for with that lock held)."
 
 (defmethod initialize-instance :after ((port sdl2-port) &key server-path)
   (declare (ignore server-path))
-  (clim-sys:with-lock-held ((main-thread-lock port))
+  (eikonal.clim.sys:with-lock-held ((main-thread-lock port))
     (%init-port port)
     (%forget-dead-clients port)
     (push port (sdl2-clients port))))
@@ -69,7 +69,7 @@ is unwinding (a port being destroyed is waited for with that lock held)."
 (defmethod destroy-port ((port sdl2-port))
   ;; Close the SDL2 loop only after the last port is destroyed.
   (when (member port (sdl2-clients port))
-    (clim-sys:with-lock-held ((main-thread-lock port))
+    (eikonal.clim.sys:with-lock-held ((main-thread-lock port))
       (%forget-dead-clients port)
       (clim-free-port port)
       (alx:removef (sdl2-clients port) port)
@@ -78,7 +78,7 @@ is unwinding (a port being destroyed is waited for with that lock held)."
   port)
 
 (defmethod restart-port ((port sdl2-port))
-  (clim-sys:with-lock-held ((main-thread-lock port))
+  (eikonal.clim.sys:with-lock-held ((main-thread-lock port))
     (clim-free-port port))
   port)
 
@@ -113,7 +113,7 @@ is unwinding (a port being destroyed is waited for with that lock held)."
   (if *multiprocessing-p*
       (unless (main-thread port)
         (setf (main-thread port)
-              (clim-sys:make-process (alx:curry #'%loop-port port)))
+              (eikonal.clim.sys:make-process (alx:curry #'%loop-port port)))
         (%wait-sdl2))
       (progn (%init-sdl2) (%wait-sdl2))))
 
@@ -193,7 +193,7 @@ to NIL when debugging the event loop.")
 ;;; This function is for testing.
 ;;; WARNING this will freeze the event loop for requested amount of time.
 (define-sdl2-request sdl2-delay (ms)
-  (sdl2-ffi.functions:sdl-delay ms)
+  (eikonal.sdl2.ffi.functions:sdl-delay ms)
   :done)
 
 ;;; This function is for testing.

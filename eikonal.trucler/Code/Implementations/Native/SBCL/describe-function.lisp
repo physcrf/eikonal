@@ -1,10 +1,10 @@
 (cl:in-package #:trucler-native-sbcl)
 
-(defmethod trucler:describe-function
+(defmethod eikonal.trucler:describe-function
     ((client client) (env null) name)
-  (trucler:describe-function client *null-lexical-environment* name))
+  (eikonal.trucler:describe-function client *null-lexical-environment* name))
 
-(defmethod trucler:describe-function
+(defmethod eikonal.trucler:describe-function
     ((client client) (env sb-kernel:lexenv) name)
   (let ((entry (assoc name (sb-c::lexenv-funs env) :test #'equal)))
     (if (not entry)

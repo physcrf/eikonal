@@ -9,7 +9,7 @@
                    various \"query\" functions defined by ESCLADOS.~@
                    For the vast majority of ESCLADOS instances,~@
                    `*esclados-instance*' will probably have the same value~@
-                   as `clim:*application-frame*'."))
+                   as `eikonal.clim:*application-frame*'."))
 
 (defgeneric buffers (esclados))
 
@@ -38,7 +38,7 @@
   (setf (present-buffer *esclados-instance*) new-buffer))
 
 (defgeneric windows (esclados)
-  (:method ((esclados clim:application-frame))
+  (:method ((esclados eikonal.clim:application-frame))
     '()))
 
 (setf (documentation 'windows 'function)

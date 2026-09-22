@@ -9,27 +9,27 @@
 
 ;;; https://wiki.libsdl.org/SDL_Init
 (autowrap:define-bitmask-from-constants (sdl-init-flags)
-  sdl2-ffi:+sdl-init-timer+
-  sdl2-ffi:+sdl-init-audio+
-  sdl2-ffi:+sdl-init-video+
-  sdl2-ffi:+sdl-init-joystick+
-  sdl2-ffi:+sdl-init-haptic+
-  sdl2-ffi:+sdl-init-gamecontroller+
-  sdl2-ffi:+sdl-init-events+
-  sdl2-ffi:+sdl-init-sensor+
-  sdl2-ffi:+sdl-init-noparachute+       ; ignored (compatibility)
-  sdl2-ffi:+sdl-init-everything+)
+  eikonal.sdl2.ffi:+sdl-init-timer+
+  eikonal.sdl2.ffi:+sdl-init-audio+
+  eikonal.sdl2.ffi:+sdl-init-video+
+  eikonal.sdl2.ffi:+sdl-init-joystick+
+  eikonal.sdl2.ffi:+sdl-init-haptic+
+  eikonal.sdl2.ffi:+sdl-init-gamecontroller+
+  eikonal.sdl2.ffi:+sdl-init-events+
+  eikonal.sdl2.ffi:+sdl-init-sensor+
+  eikonal.sdl2.ffi:+sdl-init-noparachute+       ; ignored (compatibility)
+  eikonal.sdl2.ffi:+sdl-init-everything+)
 
 (autowrap:define-bitmask-from-enum
-    (sdl2-keymod sdl2-ffi:sdl-keymod))
+    (sdl2-keymod eikonal.sdl2.ffi:sdl-keymod))
 
 (autowrap:define-bitmask-from-enum
-    (sdl2-cursor-flags sdl2-ffi:sdl-system-cursor))
+    (sdl2-cursor-flags eikonal.sdl2.ffi:sdl-system-cursor))
 
 (defun sdl2-bool (value)
   (if value
-      (autowrap:enum-value 'sdl2-ffi:sdl-bool :true)
-      (autowrap:enum-value 'sdl2-ffi:sdl-bool :false)))
+      (autowrap:enum-value 'eikonal.sdl2.ffi:sdl-bool :true)
+      (autowrap:enum-value 'eikonal.sdl2.ffi:sdl-bool :false)))
 
 (defun map-system-cursor (cursor-name)
   (autowrap:mask 'sdl2-cursor-flags
@@ -51,7 +51,7 @@
 
 ;; https://wiki.libsdl.org/SDL2/SDL_WindowFlags
 (autowrap:define-bitmask-from-enum
-    (sdl-window-flags sdl2-ffi:sdl-window-flags))
+    (sdl-window-flags eikonal.sdl2.ffi:sdl-window-flags))
 
 ;;; https://wiki.libsdl.org/SDL_Event - describes the event data structure.
 ;;; CL-SDL2 provides an abstraction that allows referring to SDL2 constants as
@@ -93,37 +93,37 @@
 
 ;;; https://wiki.libsdl.org/SDL_WindowEventID
 (autowrap:define-enum-from-constants (windowevent.event)
-  sdl2-ffi:+sdl-windowevent-none+
-  sdl2-ffi:+sdl-windowevent-shown+
-  sdl2-ffi:+sdl-windowevent-hidden+
-  sdl2-ffi:+sdl-windowevent-exposed+
-  sdl2-ffi:+sdl-windowevent-moved+
-  sdl2-ffi:+sdl-windowevent-resized+      ; always preceded by size-changed
-  sdl2-ffi:+sdl-windowevent-size-changed+ ; use this event to handle all resizes
-  sdl2-ffi:+sdl-windowevent-minimized+
-  sdl2-ffi:+sdl-windowevent-maximized+
-  sdl2-ffi:+sdl-windowevent-restored+
-  sdl2-ffi:+sdl-windowevent-enter+
-  sdl2-ffi:+sdl-windowevent-leave+
-  sdl2-ffi:+sdl-windowevent-focus-gained+
-  sdl2-ffi:+sdl-windowevent-focus-lost+
-  sdl2-ffi:+sdl-windowevent-close+
-  sdl2-ffi:+sdl-windowevent-take-focus+
-  sdl2-ffi:+sdl-windowevent-hit-test+
-  sdl2-ffi:+sdl-windowevent-iccprof-changed+   ; sdl 2.0.18
-  sdl2-ffi:+sdl-windowevent-display-changed+)  ; sdl 2.0.18
+  eikonal.sdl2.ffi:+sdl-windowevent-none+
+  eikonal.sdl2.ffi:+sdl-windowevent-shown+
+  eikonal.sdl2.ffi:+sdl-windowevent-hidden+
+  eikonal.sdl2.ffi:+sdl-windowevent-exposed+
+  eikonal.sdl2.ffi:+sdl-windowevent-moved+
+  eikonal.sdl2.ffi:+sdl-windowevent-resized+      ; always preceded by size-changed
+  eikonal.sdl2.ffi:+sdl-windowevent-size-changed+ ; use this event to handle all resizes
+  eikonal.sdl2.ffi:+sdl-windowevent-minimized+
+  eikonal.sdl2.ffi:+sdl-windowevent-maximized+
+  eikonal.sdl2.ffi:+sdl-windowevent-restored+
+  eikonal.sdl2.ffi:+sdl-windowevent-enter+
+  eikonal.sdl2.ffi:+sdl-windowevent-leave+
+  eikonal.sdl2.ffi:+sdl-windowevent-focus-gained+
+  eikonal.sdl2.ffi:+sdl-windowevent-focus-lost+
+  eikonal.sdl2.ffi:+sdl-windowevent-close+
+  eikonal.sdl2.ffi:+sdl-windowevent-take-focus+
+  eikonal.sdl2.ffi:+sdl-windowevent-hit-test+
+  eikonal.sdl2.ffi:+sdl-windowevent-iccprof-changed+   ; sdl 2.0.18
+  eikonal.sdl2.ffi:+sdl-windowevent-display-changed+)  ; sdl 2.0.18
 
 (autowrap:define-enum-from-constants (display-orientation)
-  sdl2-ffi:+sdl-orientation-unknown+
-  sdl2-ffi:+sdl-orientation-landscape+
-  sdl2-ffi:+sdl-orientation-landscape-flipped+
-  sdl2-ffi:+sdl-orientation-portrait+
-  sdl2-ffi:+sdl-orientation-portrait-flipped+)
+  eikonal.sdl2.ffi:+sdl-orientation-unknown+
+  eikonal.sdl2.ffi:+sdl-orientation-landscape+
+  eikonal.sdl2.ffi:+sdl-orientation-landscape-flipped+
+  eikonal.sdl2.ffi:+sdl-orientation-portrait+
+  eikonal.sdl2.ffi:+sdl-orientation-portrait-flipped+)
 
 
 ;;; SDL2 is expected to run in the main thread.
 
-(defparameter *multiprocessing-p* clim-sys:*multiprocessing-p*)
+(defparameter *multiprocessing-p* eikonal.clim.sys:*multiprocessing-p*)
 
 ;;; ---------------------------------------------------------------------------
 ;;; X11 protocol errors must not kill the process.
@@ -221,8 +221,8 @@
 (defparameter *sdl2-init-flags* '(:video :events :timer))
 
 (defvar *initialized-p* nil)
-(defvar *initialized-cv* (clim-sys:make-condition-variable))
-(defvar *initialized-lock* (clim-sys:make-lock "SDL2 init cv lock"))
+(defvar *initialized-cv* (eikonal.clim.sys:make-condition-variable))
+(defvar *initialized-lock* (eikonal.clim.sys:make-lock "SDL2 init cv lock"))
 ;;; When the initialization fails we remember the reason so the port may
 ;;; signal a meaningful error instead of waiting for the initialization that
 ;;; will never complete.
@@ -230,7 +230,7 @@
 
 (defun sdl2-thread-p ()
   (or (and (null *multiprocessing-p*) *initialized-p*)
-      (eq (clim-sys:current-process) *initialized-p*)))
+      (eq (eikonal.clim.sys:current-process) *initialized-p*)))
 
 (defun assert-sdl2-thread ()
   (assert (sdl2-thread-p)))
@@ -240,61 +240,61 @@
     ;; Install our handler before SDL2 initializes the video subsystem, so the
     ;; handler restored by SDL2 when the subsystem is quit is ours.
     (install-x11-error-handler)
-    (let ((rc (sdl2-ffi.functions:sdl-init
+    (let ((rc (eikonal.sdl2.ffi.functions:sdl-init
                (autowrap:mask-apply 'sdl-init-flags *sdl2-init-flags*))))
       (if (zerop rc)
           (setf *initialized-error* nil)
-          (setf *initialized-error* (sdl2-ffi.functions:sdl-get-error))))
+          (setf *initialized-error* (eikonal.sdl2.ffi.functions:sdl-get-error))))
     ;; The notification is performed while the lock is held so a process
     ;; waiting for the initialization can't miss it (see %WAIT-SDL2).
-    (clim-sys:with-lock-held (*initialized-lock*)
-      (setf *initialized-p* (clim-sys:current-process))
-      (clim-sys:condition-notify *initialized-cv*))
+    (eikonal.clim.sys:with-lock-held (*initialized-lock*)
+      (setf *initialized-p* (eikonal.clim.sys:current-process))
+      (eikonal.clim.sys:condition-notify *initialized-cv*))
     (if *initialized-error*
-        (log:error "Can't initialize SDL2: ~a" *initialized-error*)
+        (log:error "Can't initialize eikonal.sdl2: ~a" *initialized-error*)
         (log:info "Hello!"))))
 
 ;;; Wait until the SDL2 thread initializes the library. The check is performed
 ;;; while holding the lock - otherwise the notification might be missed.
 (defun %wait-sdl2 ()
   (loop until *initialized-p*
-        do (clim-sys:with-lock-held (*initialized-lock*)
+        do (eikonal.clim.sys:with-lock-held (*initialized-lock*)
              (unless *initialized-p*
-               (clim-sys:condition-wait *initialized-cv* *initialized-lock*))))
+               (eikonal.clim.sys:condition-wait *initialized-cv* *initialized-lock*))))
   (when *initialized-error*
-    (error "Can't initialize SDL2: ~a" *initialized-error*)))
+    (error "Can't initialize eikonal.sdl2: ~a" *initialized-error*)))
 
 (defun %quit-sdl2 ()
   (when *initialized-p*
     (log:info "Good bye.")
     (setf *initialized-p* nil
           *initialized-error* nil)
-    (sdl2-ffi.functions:sdl-quit)))
+    (eikonal.sdl2.ffi.functions:sdl-quit)))
 
 (defun %read-sdl2 (event timeout)
   (let ((rc (if (null timeout)
-                (sdl2-ffi.functions:sdl-wait-event event)
-                (sdl2-ffi.functions:sdl-wait-event-timeout event timeout))))
+                (eikonal.sdl2.ffi.functions:sdl-wait-event event)
+                (eikonal.sdl2.ffi.functions:sdl-wait-event-timeout event timeout))))
     (= rc 1)))
 
 (defun %poll-sdl2 (event)
-  (= 1 (sdl2-ffi.functions:sdl-poll-event event)))
+  (= 1 (eikonal.sdl2.ffi.functions:sdl-poll-event event)))
 
 ;;; This implements semantics of process-next-event but without distributing
 ;;; the event - there is no need for the port argument.
 (defun %next-sdl2 (wait-function timeout)
   (when (maybe-funcall wait-function)
     (return-from %next-sdl2 (values nil :wait-function)))
-  (sdl2:with-sdl-event (event)
+  (eikonal.sdl2:with-sdl-event (event)
     (alx:if-let ((ev (%read-sdl2 event timeout)))
-      (let ((event-type (sdl2:get-event-type event)))
+      (let ((event-type (eikonal.sdl2:get-event-type event)))
         (values (handle-sdl2-event event-type event) event-type))
       (if (maybe-funcall wait-function)
           (values nil :wait-function)
           (values nil :timeout)))))
 
 (defun sdl2-window (window-id)
-  (let ((window (sdl2-ffi.functions:sdl-get-window-from-id window-id)))
+  (let ((window (eikonal.sdl2.ffi.functions:sdl-get-window-from-id window-id)))
     (if (autowrap:wrapper-null-p window)
         (log:warn "Window ~s doesn't exist." window-id)
         window)))
@@ -334,7 +334,7 @@
             (user-data `(list ,@args :synchronize ,queue))
             (user-data-no-sync `(list ,@args)))
         `(progn
-           (sdl2:register-user-event-type ,event-type)
+           (eikonal.sdl2:register-user-event-type ,event-type)
            (defun ,name (,@args &key ((:synchronize ,sync) nil))
              (cond
                ((sdl2-thread-p)
@@ -347,7 +347,7 @@
                               "Request ~s called, but SDL2 is not initialized."
                               ',name)))
                ((null ,sync)
-                (sdl2:push-user-event ,event-type ,user-data-no-sync)
+                (eikonal.sdl2:push-user-event ,event-type ,user-data-no-sync)
                 nil)
                (t
                 ;; The handler returns a list of values (see below), because a
@@ -355,7 +355,7 @@
                 (let ((,queue (tch:make-queue))
                       (,timeout (and (numberp ,sync) ,sync))
                       (,values nil))
-                  (sdl2:push-user-event ,event-type ,user-data)
+                  (eikonal.sdl2:push-user-event ,event-type ,user-data)
                   (setf ,values
                         (if ,timeout
                             (tch:try-pop-queue ,queue :timeout ,timeout)
@@ -409,7 +409,7 @@
   `((let ,(loop for arg-name in args
                 for arg-key = (alx:make-keyword arg-name)
                 for arg-val = `(plus-c:c-ref
-                                ,event-var sdl2-ffi:sdl-event ,reference ,arg-key)
+                                ,event-var eikonal.sdl2.ffi:sdl-event ,reference ,arg-key)
                 collect `(,arg-name ,arg-val))
       (declare (ignorable ,@args))
       ,@body)))
@@ -419,8 +419,8 @@
   ;; need get user data from the event. Otherwise it is an asynchronous call.
   `(if (listp ,event-var)
        ,event-var
-       (let ((code (plus-c:c-ref ,event-var sdl2-ffi:sdl-event :user :code)))
-         (sdl2::get-user-data code))))
+       (let ((code (plus-c:c-ref ,event-var eikonal.sdl2.ffi:sdl-event :user :code)))
+         (eikonal.sdl2::get-user-data code))))
 
 (defun expand-handler-for-user-event (event-var args body)
   (alx:with-gensyms (result condition queue)

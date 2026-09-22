@@ -49,7 +49,7 @@
     :initarg :restricted-p
     :reader restricted-p)))
 
-(defmethod trucler:cloning-information append ((object environment))
+(defmethod eikonal.trucler:cloning-information append ((object environment))
   '((:global-environment global-environment)
     (:function-description function-description)
     (:variable-description variable-description)

@@ -16,7 +16,7 @@
     (and (= position-marker-2 (1- length))
          (= position-marker-1 (1- position-marker-2)))))
 
-(defmethod eclector.reader:check-symbol-token
+(defmethod eikonal.eclector.reader:check-symbol-token
     ((client                    extended-package-prefix-syntax-mixin)
      (input-stream              t)
      (token                     t)
@@ -28,7 +28,7 @@
       (values token position-package-marker-1 position-package-marker-2)
       (call-next-method)))
 
-(defmethod eclector.reader:interpret-symbol-token
+(defmethod eikonal.eclector.reader:interpret-symbol-token
     ((client                    extended-package-prefix-syntax-mixin)
      (input-stream              t)
      (token                     t)
@@ -37,9 +37,9 @@
   (if (ends-with-double-package-marker-p
        token position-package-marker-1 position-package-marker-2)
       (let ((package-name (subseq token 0 position-package-marker-1)))
-        (eclector.reader:call-with-state-value
+        (eikonal.eclector.reader:call-with-state-value
          client
          (lambda ()
-           (eclector.reader:read input-stream t nil t))
+           (eikonal.eclector.reader:read input-stream t nil t))
          '*package* package-name))
       (call-next-method)))

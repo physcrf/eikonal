@@ -1,8 +1,8 @@
 (cl:in-package #:esclados-keyboard-macros)
 
-(clim:define-command-table keyboard-macro-table)
+(eikonal.clim:define-command-table keyboard-macro-table)
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-start-kbd-macro
      :name t
      :command-table keyboard-macro-table)
@@ -13,7 +13,7 @@
 (tbl:set-key 'com-start-kbd-macro 'keyboard-macro-table
              '((#\x :control) #\())
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-end-kbd-macro
      :name t
      :command-table keyboard-macro-table)
@@ -25,7 +25,7 @@
 
 (tbl:set-key 'com-end-kbd-macro 'keyboard-macro-table '((#\x :control) #\)))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-call-last-kbd-macro
      :name t
      :command-table keyboard-macro-table)
@@ -35,13 +35,13 @@
               append (cmd:recorded-keys cmd:*command-processor*)))
   (setf (cmd:executingp cmd:*command-processor*) t))
 
-(tbl:set-key `(com-call-last-kbd-macro ,clim:*numeric-argument-marker*)
+(tbl:set-key `(com-call-last-kbd-macro ,eikonal.clim:*numeric-argument-marker*)
              'keyboard-macro-table '((#\x :control) #\e))
 
 (utils:define-menu-table keyboard-macro-menu-table (keyboard-macro-table)
   'com-start-kbd-macro
   'com-end-kbd-macro
-  `(com-call-last-kbd-macro ,clim:*unsupplied-argument-marker*))
+  `(com-call-last-kbd-macro ,eikonal.clim:*unsupplied-argument-marker*))
 
 (setf (documentation 'com-start-kbd-macro 'function)
       (format nil "Start recording keys to define a keyboard macro.~@

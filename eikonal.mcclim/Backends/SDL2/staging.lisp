@@ -46,7 +46,7 @@
    ;; The staging buffer is filled in by the drawing thread and it is read by
    ;; the SDL2 thread.
    (staging-lock
-    :initform (clim-sys:make-lock "SDL2 staged frame")
+    :initform (eikonal.clim.sys:make-lock "SDL2 staged frame")
     :reader mirror-staging-lock)))
 
 (defgeneric mirror-frame-valid-p (mirror image)
@@ -122,7 +122,7 @@ be held by the caller."
   "Copy REGION of IMAGE to the staging buffer of MIRROR and record it as the
 staged frame. A caller which asserts that the frame is complete may use this
 function instead of CAPTURE-MIRROR-FRAME (i.e the test suite does)."
-  (clim-sys:with-lock-held ((mirror-staging-lock mirror))
+  (eikonal.clim.sys:with-lock-held ((mirror-staging-lock mirror))
     (%stage-frame mirror image region)))
 
 (defun staged-whole-frame-p (mirror)
@@ -145,10 +145,10 @@ the thread which draws the frame (i.e the CLIM thread) when the output is
 forced - the frame is complete at that moment.
 
 Returns T when the presenter has a frame to present."
-  (clim-sys:with-lock-held ((mirror-staging-lock mirror))
-    (mcclim-render:with-image-locked (mirror)
-      (let* ((image (mcclim-render:image-mirror-image mirror))
-             (dirty (mcclim-render:image-dirty-region mirror))
+  (eikonal.clim.sys:with-lock-held ((mirror-staging-lock mirror))
+    (eikonal.mcclim.render:with-image-locked (mirror)
+      (let* ((image (eikonal.mcclim.render:image-mirror-image mirror))
+             (dirty (eikonal.mcclim.render:image-dirty-region mirror))
              (fresh (and image (not (mirror-frame-valid-p mirror image)))))
         (cond
           ((null image)
@@ -167,4 +167,4 @@ Returns T when the presenter has a frame to present."
            ;; staged: when staging fails (i.e the buffer can't be allocated)
            ;; then the region must be preserved so the frame is repainted.
            (prog1 (%stage-frame mirror image (if fresh +everywhere+ dirty))
-             (setf (mcclim-render:image-dirty-region mirror) +nowhere+))))))))
+             (setf (eikonal.mcclim.render:image-dirty-region mirror) +nowhere+))))))))

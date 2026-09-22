@@ -3,17 +3,17 @@
 (defun build-menu (command-tables &rest commands)
   (labels ((get-command-name (command)
              (or (loop for table in command-tables
-                       for name = (clim:command-line-name-for-command
+                       for name = (eikonal.clim:command-line-name-for-command
                                    command table :errorp nil)
                        when name return name)
-                 (error 'clim:command-table-error
+                 (error 'eikonal.clim:command-table-error
                   :format-string "Command ~A not found in any provided command table"
                   :format-arguments (list command))))
            (make-menu-entry (entry)
              (cond ((and (listp entry)
                          (eq (first entry) :menu))
-                    (list (clim:command-table-name
-                           (clim:find-command-table (second entry)))
+                    (list (eikonal.clim:command-table-name
+                           (eikonal.clim:find-command-table (second entry)))
                      :menu (second entry)))
                    ((and (listp entry)
                          (eq (first entry) :submenu))
@@ -23,9 +23,9 @@
                    ((eq entry :divider)
                     '(nil :divider :line))
                    (t (list (get-command-name
-                             (clim:command-name (listed entry)))
+                             (eikonal.clim:command-name (listed entry)))
                        :command entry)))))
-    (clim:make-command-table nil
+    (eikonal.clim:make-command-table nil
      :inherit-from command-tables
      :menu (mapcar #'make-menu-entry commands))))
 

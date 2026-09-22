@@ -9,9 +9,9 @@
   (mapc (lambda (foo)
           (destructuring-bind (token escape-ranges case expected) foo
             (let ((token (copy-seq token))
-                  (readtable (eclector.readtable:copy-readtable
-                              eclector.reader:*readtable*)))
-              (setf (eclector.readtable:readtable-case readtable) case)
+                  (readtable (eikonal.eclector.readtable:copy-readtable
+                              eikonal.eclector.reader:*readtable*)))
+              (setf (eikonal.eclector.readtable:readtable-case readtable) case)
               (is (string= expected (convert-according-to-readtable-case
                                      readtable token escape-ranges))))))
         '((""    ()        :upcase   "")
@@ -59,7 +59,7 @@
           (destructuring-bind (input expected-value expected-position)
               input-and-expected
             (let* ((stream (make-string-input-stream input))
-                   (value (skip-whitespace stream eclector.reader:*readtable*))
+                   (value (skip-whitespace stream eikonal.eclector.reader:*readtable*))
                    (position (file-position stream)))
               (is (equal expected-value     value))
               (is (eql   expected-position  position)))))
@@ -75,7 +75,7 @@
           (destructuring-bind (input expected-value expected-position)
               input-and-expected
             (let* ((stream (make-string-input-stream input))
-                   (value (skip-whitespace* stream eclector.reader:*readtable*))
+                   (value (skip-whitespace* stream eikonal.eclector.reader:*readtable*))
                    (position (file-position stream)))
               (is (equal expected-value     value))
               (is (eql   expected-position  position)))))

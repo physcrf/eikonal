@@ -14,7 +14,7 @@
 ;;; copying the pixmap on replay, and regenerating on damage. Yes, this requires
 ;;; us to put a firm distinction between repaint and repaint in the core.
 
-(defpackage "eikonal.clim.demo.concurrent.grid" (:nicknames "CLIM-DEMO.CONCURRENT-GRID")
+(defpackage "EIKONAL.CLIM.DEMO.CONCURRENT.GRID" (:nicknames "CLIM-DEMO.CONCURRENT-GRID")
   (:use "CLIM-LISP" "CLIM")
   (:export "CONCURRENT-GRID"))
 (in-package "CLIM-DEMO.CONCURRENT-GRID")
@@ -65,7 +65,7 @@
           (tile-size 200)
           (ink-no 0))
       (setf (running frame) t)
-      (clim-sys:make-process
+      (eikonal.clim.sys:make-process
        (lambda ()
          (let ((history (stream-output-history stream))
                (counter 0)
@@ -94,7 +94,7 @@
                 (ink2 (make-contrasting-inks 8 (mod (incf ink-no) 8)))
                 (x0 x)
                 (y0 y))
-            (clim-sys:make-process
+            (eikonal.clim.sys:make-process
              (lambda ()
                (stress-tile-2 stream x0 y0 ink1 ink2)))))))))
 

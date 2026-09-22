@@ -12,7 +12,7 @@
                                     (expected-length 1))
     (flet ((do-it ()
              (with-stream (stream)
-               (eclector.concrete-syntax-tree:read stream eof-error :eof))))
+               (eikonal.eclector.concrete.syntax.tree:read stream eof-error :eof))))
       (error-case (input expected-raw expected-position expected-length)
         (error (do-it))
         (:eof (is (eq :eof (do-it))))
@@ -22,7 +22,7 @@
            ;; CST result and its raw content.
            (is (typep result 'cst:cst))
            (is-true (valid-cst-parse-result-p
-                     eclector.concrete-syntax-tree::*cst-client* result)
+                     eikonal.eclector.concrete.syntax.tree::*cst-client* result)
                     "~@<For input ~S, the result CST ~S it not valid~@:>"
                     input result)
            (is-consistent-with-raw result)
@@ -32,9 +32,9 @@
            ;; Consumed all input.
            (expect "position" (eql length position))))))
     '(;; End of input
-      (""                    t   eclector.reader:end-of-file nil 0 0)
+      (""                    t   eikonal.eclector.reader:end-of-file nil 0 0)
       (""                    nil :eof)
-      ("; comment"           t   eclector.reader:end-of-file nil 9 0)
+      ("; comment"           t   eikonal.eclector.reader:end-of-file nil 9 0)
       ("; comment"           nil :eof)
       ;; Actually reading something
       ("(cons 1 2)"          t   (cons 1 2)          ( 0 . 10))
@@ -53,7 +53,7 @@
                                                     (expected-length 1))
       (flet ((do-it ()
                (with-stream (stream)
-                 (eclector.concrete-syntax-tree:read-preserving-whitespace
+                 (eikonal.eclector.concrete.syntax.tree:read-preserving-whitespace
                   stream eof-error-p eof-value))))
         (error-case (input expected-result expected-position expected-length)
           (error (do-it))
@@ -66,7 +66,7 @@
            (multiple-value-bind (result orphan-results position) (do-it)
              (is (typep result 'cst:cst))
              (is-true (valid-cst-parse-result-p
-                       eclector.concrete-syntax-tree::*cst-client* result)
+                       eikonal.eclector.concrete.syntax.tree::*cst-client* result)
                       "~@<For input ~S, the result CST ~S is not valid~@:>"
                       input result)
              (is-consistent-with-raw result)
@@ -74,7 +74,7 @@
              (expect "orphan results" (eq  '()               orphan-results))
              (expect "position"       (eql expected-position position))))))
     '(;; End of input
-      (""        t   nil  eclector.reader:end-of-file 0 0)
+      (""        t   nil  eikonal.eclector.reader:end-of-file 0 0)
       (""        nil :eof :eof)
       ;; Valid
       (":foo"    t   nil  :foo)
@@ -88,7 +88,7 @@
                    expected-value &optional (expected-position length)
                                             (expected-length 1))
       (flet ((do-it ()
-               (apply #'eclector.concrete-syntax-tree:read-from-string
+               (apply #'eikonal.eclector.concrete.syntax.tree:read-from-string
                       input args)))
         (error-case (input expected-value expected-position expected-length)
           (error (do-it))
@@ -100,14 +100,14 @@
            (multiple-value-bind (result position) (do-it)
              (is (typep result 'cst:cst))
              (is-true (valid-cst-parse-result-p
-                       eclector.concrete-syntax-tree::*cst-client* result)
+                       eikonal.eclector.concrete.syntax.tree::*cst-client* result)
                       "~@<For input ~S, the result CST ~S is not valid~@:>"
                       input result)
              (is-consistent-with-raw result)
              (expect "raw result" (equal expected-value (cst:raw result)))
              (expect "position"   (eql expected-position position))))))
     '(;; End of input
-      (""         ()                               eclector.reader:end-of-file  0 0)
+      (""         ()                               eikonal.eclector.reader:end-of-file  0 0)
       (""         (nil :eof)                       :eof                         0)
       ;; Valid
       (":foo 1 2" ()                               :foo                         5)
@@ -148,7 +148,7 @@
   "Test source locations assigned by READ."
   (do-stream-input-cases (() expected)
       (let ((result (with-stream (stream)
-                      (eclector.concrete-syntax-tree:read stream))))
+                      (eikonal.eclector.concrete.syntax.tree:read stream))))
         (check-source-locations result expected))
     (macrolet ((scons ((&optional start end) &optional car cdr)
                  `(cons ,(if start `(cons ,start ,end) 'nil)
@@ -199,7 +199,7 @@
 (test read/identity
   "Test node identity properties in constructed CSTs."
   ;; Test special case for proper list.
-  (let* ((result (eclector.concrete-syntax-tree:read-from-string "(2 2 2)"))
+  (let* ((result (eikonal.eclector.concrete.syntax.tree:read-from-string "(2 2 2)"))
          (first  (cst:first result))
          (second (cst:first (cst:rest result)))
          (third  (cst:first (cst:rest (cst:rest result)))))
@@ -207,7 +207,7 @@
     (is (eql 2 (cst:raw second)))
     (is (eql 2 (cst:raw third)))
     (is (notany #'eq (list first second third) (list second third first))))
-  (let* ((result (eclector.concrete-syntax-tree:read-from-string
+  (let* ((result (eikonal.eclector.concrete.syntax.tree:read-from-string
                   "(#1=2 2 #1#)"))
          (first  (cst:first result))
          (second (cst:first (cst:rest result)))
@@ -218,13 +218,13 @@
     (is (not (eq first second)))
     (is (eq first third)))
   ;; Test special case for dotted list.
-  (let* ((result (eclector.concrete-syntax-tree:read-from-string "(2 . 2)"))
+  (let* ((result (eikonal.eclector.concrete.syntax.tree:read-from-string "(2 . 2)"))
          (car    (cst:first result))
          (cdr    (cst:rest result)))
     (is (eql 2 (cst:raw car)))
     (is (eql 2 (cst:raw cdr)))
     (is (not (eq car cdr))))
-  (let* ((result (eclector.concrete-syntax-tree:read-from-string
+  (let* ((result (eikonal.eclector.concrete.syntax.tree:read-from-string
                   "(#1=2 . #1#)"))
          (car    (cst:first result))
          (cdr    (cst:rest result)))
@@ -234,14 +234,14 @@
 
 ;;; Custom client
 
-(defclass custom-client (eclector.concrete-syntax-tree:cst-client)
+(defclass custom-client (eikonal.eclector.concrete.syntax.tree:cst-client)
   ())
 
-(defmethod eclector.base:source-position
+(defmethod eikonal.eclector.base:source-position
     ((client custom-client) (stream t))
   (- (call-next-method)))
 
-(defmethod eclector.base:make-source-range
+(defmethod eikonal.eclector.base:make-source-range
     ((client custom-client) (start t) (end t))
   (vector start end))
 
@@ -249,8 +249,8 @@
   "Test using a custom client with READ."
   (let* ((client (make-instance 'custom-client))
          (result (with-input-from-string (stream "#||# 1")
-                   (let ((eclector.reader:*client* client))
-                     (eclector.concrete-syntax-tree:read stream)))))
+                   (let ((eikonal.eclector.reader:*client* client))
+                     (eikonal.eclector.concrete.syntax.tree:read stream)))))
     (is-true (valid-cst-parse-result-p client result))
     (is-consistent-with-raw result)
     (is (equalp #(-5 -6) (cst:source result)))))
@@ -258,11 +258,11 @@
 ;;; Skipped input
 
 (defclass skipped-input-recording-client
-    (eclector.concrete-syntax-tree:cst-client)
+    (eikonal.eclector.concrete.syntax.tree:cst-client)
   ((%skipped :accessor skipped
              :initform '())))
 
-(defmethod eclector.parse-result:make-skipped-input-result
+(defmethod eikonal.eclector.parse.result:make-skipped-input-result
     ((client skipped-input-recording-client)
      (stream t)
      (reason t)
@@ -277,9 +277,9 @@
              (let ((client
                      (make-instance 'skipped-input-recording-client)))
                (with-stream (stream)
-                 (let ((eclector.reader:*client* client)
+                 (let ((eikonal.eclector.reader:*client* client)
                        (*read-suppress* read-suppress))
-                   (eclector.concrete-syntax-tree:read stream))
+                   (eikonal.eclector.concrete.syntax.tree:read stream))
                  (skipped client)))))
       (multiple-value-bind (skipped position) (do-it)
         (expect "position"       (eql   length   position))
@@ -315,7 +315,7 @@ long lists."
   (let* ((length 200000)
          (input (format nil "(~{~A~^ ~})" (alexandria:iota length)))
          (result (with-input-from-string (stream input)
-                   (eclector.concrete-syntax-tree:read stream)))
+                   (eikonal.eclector.concrete.syntax.tree:read stream)))
          (actual-length (loop for i from 0
                               for cst = result then (cst:rest cst)
                               while (cst:consp cst)

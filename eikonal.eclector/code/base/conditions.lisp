@@ -2,7 +2,7 @@
 
 (defun %reader-error (stream datum
                       &rest arguments
-                      &key (stream-position (eclector.base:source-position
+                      &key (stream-position (eikonal.eclector.base:source-position
                                              *client* stream))
                            (position-offset 0)
                            (length          (- position-offset))

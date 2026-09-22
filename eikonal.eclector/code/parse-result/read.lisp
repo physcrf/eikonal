@@ -8,11 +8,11 @@
 
 (defvar *start*)
 
-(defmethod eclector.reader:note-skipped-input
+(defmethod eikonal.eclector.reader:note-skipped-input
     ((client parse-result-client) input-stream reason)
   (let* ((start *start*)
-         (end (eclector.base:source-position client input-stream))
-         (range (eclector.base:make-source-range client start end))
+         (end (eikonal.eclector.base:source-position client input-stream))
+         (range (eikonal.eclector.base:make-source-range client start end))
          (children (reverse (first *stack*)))
          (parse-result (make-skipped-input-result
                         client input-stream reason children range)))
@@ -21,7 +21,7 @@
 
 ;;; Establishing context
 
-(defmethod eclector.reader:call-as-top-level-read :around
+(defmethod eikonal.eclector.reader:call-as-top-level-read :around
     ((client parse-result-client)
      (thunk t)
      (input-stream t)
@@ -32,7 +32,7 @@
   ;; (call-as-top-level-read
   ;;  client (lambda () ... (read-maybe-nothing client ...) ...) ...)
   ;; to work without the user code explicitly binding the variable.
-  (let* ((eclector.base:*client* client)
+  (let* ((eikonal.eclector.base:*client* client)
          (stack (list '()))
          (*stack* stack))
     (multiple-value-call
@@ -49,11 +49,11 @@
                 (values value orphan-results))))
       (call-next-method))))
 
-(defmethod eclector.reader:read-common
+(defmethod eikonal.eclector.reader:read-common
     ((client parse-result-client) input-stream eof-error-p eof-value)
   (loop for (value what parse-result)
            = (multiple-value-list
-              (eclector.reader:read-maybe-nothing
+              (eikonal.eclector.reader:read-maybe-nothing
                client input-stream eof-error-p eof-value))
         do (ecase what
              (:eof
@@ -62,7 +62,7 @@
               (return (values value parse-result)))
              ((:whitespace :skip)))))
 
-(defmethod eclector.reader:read-maybe-nothing
+(defmethod eikonal.eclector.reader:read-maybe-nothing
     ((client parse-result-client)
      (input-stream t)
      (eof-error-p t)
@@ -72,7 +72,7 @@
          (outer-wrapper *wrapper*)
          (*wrapper* nil)
          (stack (list* '() *stack*))
-         (start (eclector.base:source-position client input-stream)))
+         (start (eikonal.eclector.base:source-position client input-stream)))
     (multiple-value-bind (value what)
         (let ((*stack* stack)
               ;; *START* is used in NOTE-SKIPPED-INPUT to describe
@@ -83,8 +83,8 @@
       (case what
         (:object
          (let* ((children (reverse (first stack)))
-                (end (eclector.base:source-position client input-stream))
-                (source (eclector.base:make-source-range client start end))
+                (end (eikonal.eclector.base:source-position client input-stream))
+                (source (eikonal.eclector.base:make-source-range client start end))
                 (parse-result (make-expression-result
                                client value children source)))
            (when outer-wrapper
@@ -115,10 +115,10 @@
             (values parse-result-or-orphan-results orphan-results)
             (values value parse-result-or-orphan-results)))
     (flet ((read-common ()
-             (eclector.reader:read-common
+             (eikonal.eclector.reader:read-common
               client input-stream eof-error-p eof-value)))
       (declare (dynamic-extent #'read-common))
-      (eclector.reader:call-as-top-level-read
+      (eikonal.eclector.reader:call-as-top-level-read
        client #'read-common input-stream
        eof-error-p eof-value preserve-whitespace-p))))
 
@@ -133,7 +133,7 @@
                                           (eof-value nil))
   (read-aux client input-stream eof-error-p eof-value t))
 
-(locally (declare #+sbcl (sb-ext:muffle-conditions eclector.base:&optional-and-&key-style-warning))
+(locally (declare #+sbcl (sb-ext:muffle-conditions eikonal.eclector.base:&optional-and-&key-style-warning))
   (defun read-from-string (client string &optional (eof-error-p t)
                                                    (eof-value nil)
                                          &key (start 0)

@@ -5,22 +5,22 @@
 
 (defun basic-test ()
   "The kitchen sink."
-  (sdl2:with-init (:everything)
+  (eikonal.sdl2:with-init (:everything)
     (format t "Using SDL Library Version: ~D.~D.~D~%"
-            sdl2-ffi:+sdl-major-version+
-            sdl2-ffi:+sdl-minor-version+
-            sdl2-ffi:+sdl-patchlevel+)
+            eikonal.sdl2.ffi:+sdl-major-version+
+            eikonal.sdl2.ffi:+sdl-minor-version+
+            eikonal.sdl2.ffi:+sdl-patchlevel+)
     (finish-output)
 
-    (sdl2:with-window (win :flags '(:shown :opengl))
-      (sdl2:with-gl-context (gl-context win)
+    (eikonal.sdl2:with-window (win :flags '(:shown :opengl))
+      (eikonal.sdl2:with-gl-context (gl-context win)
         (let ((controllers ())
               (haptic ()))
 
           ;; basic window/gl setup
           (format t "Setting up window/gl.~%")
           (finish-output)
-          (sdl2:gl-make-current win gl-context)
+          (eikonal.sdl2:gl-make-current win gl-context)
           (gl:viewport 0 0 800 600)
           (gl:matrix-mode :projection)
           (gl:ortho -2 2 -2 2 -2 2)
@@ -32,38 +32,38 @@
           (format t "Opening game controllers.~%")
           (finish-output)
           ;; open any game controllers
-          (loop :for i :upto (- (sdl2:joystick-count) 1)
-                :do (when (sdl2:game-controller-p i)
+          (loop :for i :upto (- (eikonal.sdl2:joystick-count) 1)
+                :do (when (eikonal.sdl2:game-controller-p i)
                       (format t "Found gamecontroller: ~a~%"
-                              (sdl2:game-controller-name-for-index i))
-                      (let* ((gc (sdl2:game-controller-open i))
-                             (joy (sdl2:game-controller-get-joystick gc)))
+                              (eikonal.sdl2:game-controller-name-for-index i))
+                      (let* ((gc (eikonal.sdl2:game-controller-open i))
+                             (joy (eikonal.sdl2:game-controller-get-joystick gc)))
                         (setf controllers (acons i gc controllers))
-                        (when (sdl2:joystick-is-haptic-p joy)
-                          (let ((h (sdl2:haptic-open-from-joystick joy)))
+                        (when (eikonal.sdl2:joystick-is-haptic-p joy)
+                          (let ((h (eikonal.sdl2:haptic-open-from-joystick joy)))
                             (setf haptic (acons i h haptic))
-                            (sdl2:rumble-init h))))))
+                            (eikonal.sdl2:rumble-init h))))))
 
           ;; main loop
           (format t "Beginning main loop.~%")
           (finish-output)
-          (sdl2:with-event-loop (:method :poll)
+          (eikonal.sdl2:with-event-loop (:method :poll)
             (:keydown (:keysym keysym)
-                      (let ((scancode (sdl2:scancode-value keysym))
-                            (sym (sdl2:sym-value keysym))
-                            (mod-value (sdl2:mod-value keysym)))
+                      (let ((scancode (eikonal.sdl2:scancode-value keysym))
+                            (sym (eikonal.sdl2:sym-value keysym))
+                            (mod-value (eikonal.sdl2:mod-value keysym)))
                         (cond
-                          ((sdl2:scancode= scancode :scancode-w) (format t "~a~%" "WALK"))
-                          ((sdl2:scancode= scancode :scancode-s) (sdl2:show-cursor))
-                          ((sdl2:scancode= scancode :scancode-h) (sdl2:hide-cursor)))
+                          ((eikonal.sdl2:scancode= scancode :scancode-w) (format t "~a~%" "WALK"))
+                          ((eikonal.sdl2:scancode= scancode :scancode-s) (eikonal.sdl2:show-cursor))
+                          ((eikonal.sdl2:scancode= scancode :scancode-h) (eikonal.sdl2:hide-cursor)))
                         (format t "Key sym: ~a, code: ~a, mod: ~a~%"
                                 sym
                                 scancode
                                 mod-value)))
 
             (:keyup (:keysym keysym)
-                    (when (sdl2:scancode= (sdl2:scancode-value keysym) :scancode-escape)
-                      (sdl2:push-event :quit)))
+                    (when (eikonal.sdl2:scancode= (eikonal.sdl2:scancode-value keysym) :scancode-escape)
+                      (eikonal.sdl2:push-event :quit)))
 
             (:mousemotion (:x x :y y :xrel xrel :yrel yrel :state state)
                           (format t "Mouse motion abs(rel): ~a (~a), ~a (~a)~%Mouse state: ~a~%"
@@ -77,7 +77,7 @@
             (:controllerbuttondown (:which controller-id)
                                    (let ((h (cdr (assoc controller-id haptic))))
                                      (when h
-                                       (sdl2:rumble-play h 1.0 100))))
+                                       (eikonal.sdl2:rumble-play h 1.0 100))))
 
             (:idle ()
                    (gl:clear :color-buffer)
@@ -88,7 +88,7 @@
                    (gl:vertex 1.0 -1.0)
                    (gl:end)
                    (gl:flush)
-                   (sdl2:gl-swap-window win))
+                   (eikonal.sdl2:gl-swap-window win))
 
             (:quit () t))
 
@@ -96,5 +96,5 @@
           (finish-output)
           ;; close any game controllers that were opened as well as any haptics
           (loop :for (i . controller) :in controllers
-                :do (sdl2:game-controller-close controller)
-                    (sdl2:haptic-close (cdr (assoc i haptic)))))))))
+                :do (eikonal.sdl2:game-controller-close controller)
+                    (eikonal.sdl2:haptic-close (cdr (assoc i haptic)))))))))

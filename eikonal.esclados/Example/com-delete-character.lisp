@@ -1,11 +1,11 @@
 (cl:in-package #:esclados-example)
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-delete-character
      :name t
      :command-table global-example-table)
     ()
-  (delete-character (buffer clim:*application-frame*)))
+  (delete-character (buffer eikonal.clim:*application-frame*)))
 
 (setf (documentation 'com-delete-character 'function)
       (format nil "Delete a character at the position immediately after~@

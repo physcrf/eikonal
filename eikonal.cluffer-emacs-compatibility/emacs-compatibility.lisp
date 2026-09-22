@@ -1,71 +1,71 @@
 (cl:in-package #:cluffer-emacs)
 
 (defun forward-item (cursor)
-  (cond ((cluffer:end-of-buffer-p cursor)
-	 (error 'cluffer:end-of-buffer
-		:buffer (cluffer:buffer cursor)))
-	((cluffer:end-of-line-p cursor)
-	 (let* ((this-line-number (cluffer:line-number cursor))
-		(buffer (cluffer:buffer cursor))
-		(next-line (cluffer:find-line buffer (1+ this-line-number))))
-	   (cluffer:detach-cursor cursor)
-	   (cluffer:attach-cursor cursor next-line 0)))
+  (cond ((eikonal.cluffer:end-of-buffer-p cursor)
+	 (error 'eikonal.cluffer:end-of-buffer
+		:buffer (eikonal.cluffer:buffer cursor)))
+	((eikonal.cluffer:end-of-line-p cursor)
+	 (let* ((this-line-number (eikonal.cluffer:line-number cursor))
+		(buffer (eikonal.cluffer:buffer cursor))
+		(next-line (eikonal.cluffer:find-line buffer (1+ this-line-number))))
+	   (eikonal.cluffer:detach-cursor cursor)
+	   (eikonal.cluffer:attach-cursor cursor next-line 0)))
 	(t
-	 (cluffer:forward-item cursor))))
+	 (eikonal.cluffer:forward-item cursor))))
 
 (defun backward-item (cursor)
-  (cond ((cluffer:beginning-of-buffer-p cursor)
-	 (error 'cluffer:beginning-of-buffer
-		:buffer (cluffer:buffer cursor)))
-	((cluffer:beginning-of-line-p cursor)
-	 (let* ((this-line-number (cluffer:line-number cursor))
-		(buffer (cluffer:buffer cursor))
-		(prev-line (cluffer:find-line buffer (1- this-line-number)))
-		(end (cluffer:item-count prev-line)))
-	   (cluffer:detach-cursor cursor)
-	   (cluffer:attach-cursor cursor prev-line end)))
+  (cond ((eikonal.cluffer:beginning-of-buffer-p cursor)
+	 (error 'eikonal.cluffer:beginning-of-buffer
+		:buffer (eikonal.cluffer:buffer cursor)))
+	((eikonal.cluffer:beginning-of-line-p cursor)
+	 (let* ((this-line-number (eikonal.cluffer:line-number cursor))
+		(buffer (eikonal.cluffer:buffer cursor))
+		(prev-line (eikonal.cluffer:find-line buffer (1- this-line-number)))
+		(end (eikonal.cluffer:item-count prev-line)))
+	   (eikonal.cluffer:detach-cursor cursor)
+	   (eikonal.cluffer:attach-cursor cursor prev-line end)))
 	(t
-	 (cluffer:backward-item cursor))))
+	 (eikonal.cluffer:backward-item cursor))))
 
 (defun item-before-cursor (cursor)
-  (cond ((cluffer:beginning-of-buffer-p cursor)
-	 (error 'cluffer:beginning-of-buffer
-		:buffer (cluffer:buffer cursor)))
-	((cluffer:beginning-of-line-p cursor)
+  (cond ((eikonal.cluffer:beginning-of-buffer-p cursor)
+	 (error 'eikonal.cluffer:beginning-of-buffer
+		:buffer (eikonal.cluffer:buffer cursor)))
+	((eikonal.cluffer:beginning-of-line-p cursor)
 	 #\Newline)
 	(t
-	 (cluffer:item-before-cursor cursor))))
+	 (eikonal.cluffer:item-before-cursor cursor))))
 
 (defun item-after-cursor (cursor)
-  (cond ((cluffer:end-of-buffer-p cursor)
-	 (error 'cluffer:end-of-buffer
-		:buffer (cluffer:buffer cursor)))
-	((cluffer:end-of-line-p cursor)
+  (cond ((eikonal.cluffer:end-of-buffer-p cursor)
+	 (error 'eikonal.cluffer:end-of-buffer
+		:buffer (eikonal.cluffer:buffer cursor)))
+	((eikonal.cluffer:end-of-line-p cursor)
 	 #\Newline)
 	(t
-	 (cluffer:item-after-cursor cursor))))
+	 (eikonal.cluffer:item-after-cursor cursor))))
 
 (defun insert-item (cursor item)
   (cond ((eql item #\Newline)
-	 (cluffer:split-line cursor))
+	 (eikonal.cluffer:split-line cursor))
 	(t
-	 (cluffer:insert-item cursor item))))
+	 (eikonal.cluffer:insert-item cursor item))))
 
 (defun delete-item (cursor)
-  (cond ((cluffer:end-of-buffer-p cursor)
-	 (error 'cluffer:end-of-buffer
-		:buffer (cluffer:buffer cursor)))
-	((cluffer:end-of-line-p cursor)
-	 (cluffer:join-line cursor))
+  (cond ((eikonal.cluffer:end-of-buffer-p cursor)
+	 (error 'eikonal.cluffer:end-of-buffer
+		:buffer (eikonal.cluffer:buffer cursor)))
+	((eikonal.cluffer:end-of-line-p cursor)
+	 (eikonal.cluffer:join-line cursor))
 	(t
-	 (cluffer:delete-item cursor))))
+	 (eikonal.cluffer:delete-item cursor))))
 
 (defun erase-item (cursor)
-  (cond ((cluffer:beginning-of-buffer-p cursor)
-	 (error 'cluffer:beginning-of-buffer
-		:buffer (cluffer:buffer cursor)))
-	((cluffer:beginning-of-line-p cursor)
+  (cond ((eikonal.cluffer:beginning-of-buffer-p cursor)
+	 (error 'eikonal.cluffer:beginning-of-buffer
+		:buffer (eikonal.cluffer:buffer cursor)))
+	((eikonal.cluffer:beginning-of-line-p cursor)
 	 (backward-item cursor)
-	 (cluffer:join-line cursor))
+	 (eikonal.cluffer:join-line cursor))
 	(t
-	 (cluffer:erase-item cursor))))
+	 (eikonal.cluffer:erase-item cursor))))

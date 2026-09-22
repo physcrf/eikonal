@@ -8,7 +8,7 @@
 cases the random test cannot."
   (do-stream-input-cases ((input) expected)
     (let ((form (with-stream (stream)
-                  (eclector.reader:read stream))))
+                  (eikonal.eclector.reader:read stream))))
       (flet ((do-it ()
                (macroexpand-1 form)))
         (error-case (input expected)
@@ -16,16 +16,16 @@ cases the random test cannot."
           (t (expect "evaluated result" (relaxed-equalp
                                          expected (eval (do-it))))))))
     '(("`,1"           1)
-      ("`,@1"          eclector.reader:unquote-splicing-at-top)
-      ("`,.1"          eclector.reader:unquote-splicing-at-top)
+      ("`,@1"          eikonal.eclector.reader:unquote-splicing-at-top)
+      ("`,.1"          eikonal.eclector.reader:unquote-splicing-at-top)
 
       ("`(1 ,2)"       (1 2))
       ("`(1 ,@'(2))"   (1 2))
       ("`(1 ,.'(2))"   (1 2))
 
       ("`(1 . ,2)"     (1 . 2))
-      ("`(1 . ,@'(2))" eclector.reader:unquote-splicing-in-dotted-list)
-      ("`(1 . ,.'(2))" eclector.reader:unquote-splicing-in-dotted-list)
+      ("`(1 . ,@'(2))" eikonal.eclector.reader:unquote-splicing-in-dotted-list)
+      ("`(1 . ,.'(2))" eikonal.eclector.reader:unquote-splicing-in-dotted-list)
 
       ("`#(,1)"        #(1))
       ("`#(,@'(1))"    #(1))
@@ -33,13 +33,13 @@ cases the random test cannot."
 
       ("`\"foo\""      "foo")
 
-      ("#.(second '`,1)"    eclector.reader::unquote-not-inside-backquote-during-macroexpansion)
-      ("#.(second '`,@(1))" eclector.reader::unquote-not-inside-backquote-during-macroexpansion))))
+      ("#.(second '`,1)"    eikonal.eclector.reader::unquote-not-inside-backquote-during-macroexpansion)
+      ("#.(second '`,@(1))" eikonal.eclector.reader::unquote-not-inside-backquote-during-macroexpansion))))
 
 (test expand-unquote
-  "Make sure that expanding the macros `eclector.reader:unquote' and
-`eclector.reader:unquote-splicing' in invalid contexts
-`eclector.reader:quasiquote' signals appropriate errors."
+  "Make sure that expanding the macros `eikonal.eclector.reader:unquote' and
+`eikonal.eclector.reader:unquote-splicing' in invalid contexts
+`eikonal.eclector.reader:quasiquote' signals appropriate errors."
   (flet ((test-case (expected-condition-type expected-splicing-p form)
            (handler-case (macroexpand-1 form)
              (error (condition)
@@ -48,7 +48,7 @@ cases the random test cannot."
                     but got ~S~@:>"
                    form expected-condition-type condition)
                (is (eq expected-splicing-p
-                       (eclector.reader:splicingp condition)))
+                       (eikonal.eclector.reader:splicingp condition)))
                ;; Make sure CONDITION prints properly.
                (is (not (string= "" (princ-to-string condition)))
                    "~@<When printing the signaled condition ~S expected a ~
@@ -60,18 +60,18 @@ cases the random test cannot."
                       type ~S to be signaled but no condition was signaled.~@:>"
                      form expected-condition-type)))))
     (test-case
-     'eclector.reader::unquote-not-inside-backquote-during-macroexpansion nil
-     `(eclector.reader:unquote 1))
+     'eikonal.eclector.reader::unquote-not-inside-backquote-during-macroexpansion nil
+     `(eikonal.eclector.reader:unquote 1))
     (test-case
-     'eclector.reader::unquote-not-inside-backquote-during-macroexpansion t
-     `(eclector.reader:unquote-splicing '(1 2)))
+     'eikonal.eclector.reader::unquote-not-inside-backquote-during-macroexpansion t
+     `(eikonal.eclector.reader:unquote-splicing '(1 2)))
     (test-case
-     'eclector.reader:unquote-splicing-at-top t
-     `(eclector.reader:quasiquote (eclector.reader:unquote-splicing '(1 2))))
+     'eikonal.eclector.reader:unquote-splicing-at-top t
+     `(eikonal.eclector.reader:quasiquote (eikonal.eclector.reader:unquote-splicing '(1 2))))
     (test-case
-     'eclector.reader:unquote-splicing-in-dotted-list t
-     `(eclector.reader:quasiquote
-       (1 . (eclector.reader:unquote-splicing '(2 3)))))))
+     'eikonal.eclector.reader:unquote-splicing-in-dotted-list t
+     `(eikonal.eclector.reader:quasiquote
+       (1 . (eikonal.eclector.reader:unquote-splicing '(2 3)))))))
 
 (test expand-quasiquote.host-equivalence/random
   "Check between equivalence to our result and the result of the host for

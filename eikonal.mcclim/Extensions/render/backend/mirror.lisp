@@ -12,7 +12,7 @@
     :initform (aa:make-state)
     :reader image-mirror-state)
    (image-lock
-    :initform (clim-sys:make-lock "image"))))
+    :initform (eikonal.clim.sys:make-lock "image"))))
 
 (defmethod image-mirror-image ((sheet sheet))
   (when-let ((mirror (sheet-mirror sheet)))
@@ -23,7 +23,7 @@
     (setf (image-mirror-image mirror) image)))
 
 (defmacro with-image-locked ((mirror) &body body)
-  `(clim-sys:with-lock-held ((slot-value ,mirror 'image-lock))
+  `(eikonal.clim.sys:with-lock-held ((slot-value ,mirror 'image-lock))
      ,@body))
 
 ;;; implementation

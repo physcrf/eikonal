@@ -4,9 +4,9 @@
 ;;; syntax
 
 (defun make-quasiquote-pprint-dispatch (&optional (dispatch (copy-pprint-dispatch)))
-  (loop :for (operator string) :in '((eclector.reader:quasiquote       "`")
-                                     (eclector.reader:unquote          ",")
-                                     (eclector.reader:unquote-splicing ",@"))
+  (loop :for (operator string) :in '((eikonal.eclector.reader:quasiquote       "`")
+                                     (eikonal.eclector.reader:unquote          ",")
+                                     (eikonal.eclector.reader:unquote-splicing ",@"))
         :do (set-pprint-dispatch
              `vector
              (lambda (stream object)
@@ -84,15 +84,15 @@
 
 (defun gen-unquote (argument)
   (lambda ()
-    (list 'eclector.reader:unquote (funcall argument))))
+    (list 'eikonal.eclector.reader:unquote (funcall argument))))
 
 (defun gen-unquote-splicing (argument)
   (lambda ()
-    (list 'eclector.reader:unquote-splicing (funcall argument))))
+    (list 'eikonal.eclector.reader:unquote-splicing (funcall argument))))
 
 (defun gen-quasiquote (argument)
   (lambda ()
-    (list 'eclector.reader:quasiquote (funcall argument))))
+    (list 'eikonal.eclector.reader:quasiquote (funcall argument))))
 
 (defun gen-cons (car cdr)
   (lambda ()

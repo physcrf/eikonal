@@ -1,16 +1,16 @@
 (in-package #:sdl2)
 
-(autowrap:define-bitmask-from-enum (keymod sdl2-ffi::sdl-keymod))
+(autowrap:define-bitmask-from-enum (keymod eikonal.sdl2.ffi::sdl-keymod))
 
 (defmacro c-keysym ((ks) &body body)
-  `(c-let ((,ks sdl2-ffi:sdl-keysym :from ,ks))
+  `(c-let ((,ks eikonal.sdl2.ffi:sdl-keysym :from ,ks))
      ,@body))
 
 (defun key-down-p (state)
-  (= state sdl2-ffi:+sdl-pressed+))
+  (= state eikonal.sdl2.ffi:+sdl-pressed+))
 
 (defun key-up-p (state)
-  (= state sdl2-ffi:+sdl-released+))
+  (= state eikonal.sdl2.ffi:+sdl-released+))
 
 (defun scancode-value (keysym)
   "Converts a keysym to the numerical value of its scancode."
@@ -18,15 +18,15 @@
 
 (defun scancode (keysym)
   "Converts a keysym to a scancode keyword."
-  (autowrap:enum-key 'sdl2-ffi:sdl-scancode (scancode-value keysym)))
+  (autowrap:enum-key 'eikonal.sdl2.ffi:sdl-scancode (scancode-value keysym)))
 
 (defun scancode-symbol (scancode)
   "Converts a scancode number to a scancode keyword."
-  (autowrap:enum-key 'sdl2-ffi:sdl-scancode scancode))
+  (autowrap:enum-key 'eikonal.sdl2.ffi:sdl-scancode scancode))
 
 (defun scancode-key-to-value (scancode-key)
   "Converts a scancode keyword to its numerical value."
-  (autowrap:enum-value 'sdl2-ffi:sdl-scancode scancode-key))
+  (autowrap:enum-value 'eikonal.sdl2.ffi:sdl-scancode scancode-key))
 
 (defun mod-value (keysym)
   (c-keysym (keysym) (keysym :mod)))
@@ -39,7 +39,7 @@
 (defmethod scancode= ((scancode integer) scancode-key)
   (= scancode (scancode-key-to-value scancode-key)))
 
-(defmethod scancode= ((keysym sdl2-ffi:sdl-keysym) scancode-key)
+(defmethod scancode= ((keysym eikonal.sdl2.ffi:sdl-keysym) scancode-key)
   (= (scancode-value keysym) (scancode-key-to-value scancode-key)))
 
 (defun mod-keywords (value)
@@ -50,7 +50,7 @@
     (/= 0 (logand mask value))))
 
 (defun get-mod-state ()
-  (sdl2-ffi.functions:sdl-get-mod-state))
+  (eikonal.sdl2.ffi.functions:sdl-get-mod-state))
 
 (defun mod-key-state-p (key)
   (mod-value-p (get-mod-state) key))
@@ -58,8 +58,8 @@
 (defun keyboard-state-p (scancode)
   "Whether the key corresponding to the given scancode is currently pressed."
   (let ((state (nth-value 1 (autowrap:inhibit-string-conversion
-                              (sdl2-ffi.functions:sdl-get-keyboard-state nil))))
-        (scancode-num (autowrap:enum-value 'sdl2-ffi:sdl-scancode scancode)))
+                              (eikonal.sdl2.ffi.functions:sdl-get-keyboard-state nil))))
+        (scancode-num (autowrap:enum-value 'eikonal.sdl2.ffi:sdl-scancode scancode)))
     (c-let ((state :unsigned-char :ptr state))
       (= (state scancode-num) 1))))
 

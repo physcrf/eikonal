@@ -84,7 +84,7 @@
                                (string= (symbol-name left)
                                         (symbol-name right)))
                           t))
-                 ((typep right '(cons (eql eclector.reader:quasiquote)))
+                 ((typep right '(cons (eql eikonal.eclector.reader:quasiquote)))
                   (values t t))
                  ((pathnamep right)
                   (values (and (pathnamep left) (equalp left right)) t))
@@ -174,14 +174,14 @@
         ;; expected position.
         (unless (null expected-position)
           (let ((effective-position
-                  (+ (eclector.base:stream-position condition)
-                     (eclector.base:position-offset condition))))
+                  (+ (eikonal.eclector.base:stream-position condition)
+                     (eikonal.eclector.base:position-offset condition))))
             (is (= expected-position effective-position)
                 "~@<When reading ~S and condition ~S was signaled, expected ~
                  position ~S, but got ~S.~@:>"
                 input condition  expected-position effective-position)))
         (unless (null expected-length)
-          (let ((length (eclector.base:range-length condition)))
+          (let ((length (eikonal.eclector.base:range-length condition)))
             (is (= expected-length length)
                 "~@<When reading ~S and condition ~S was signaled, expected ~
                  length ~S, but got ~S.~@:>"
@@ -198,10 +198,10 @@
             input expected-condition-type))))
 
 (defun %expected-condition-type (expected)
-  (cond ((eq expected 'eclector.reader:feature-expression-type-error)
-         'eclector.reader::feature-expression-type-error/reader)
-        ((eq expected 'eclector.reader:single-feature-expected)
-         'eclector.reader::single-feature-expected/reader)
+  (cond ((eq expected 'eikonal.eclector.reader:feature-expression-type-error)
+         'eikonal.eclector.reader::feature-expression-type-error/reader)
+        ((eq expected 'eikonal.eclector.reader:single-feature-expected)
+         'eikonal.eclector.reader::single-feature-expected/reader)
         ((and (symbolp expected)
               (let ((package (symbol-package expected)))
                 (and package (member (package-name package)
@@ -251,7 +251,7 @@
                        "~@<For input ~S, expected a condition of type ~S ~
                         but got ~S~@:>"
                        input expected-condition condition))
-                 (let ((restart (find-restart 'eclector.reader:recover)))
+                 (let ((restart (find-restart 'eikonal.eclector.reader:recover)))
                    (is-true (typep restart 'restart)
                             "~@<For input ~S expected a RECOVER restart~@:>"
                             input)
@@ -328,20 +328,20 @@
                                        (cdr leaf-parent) (leaf-list)))))))))
 
 (defun make-readtable-with-list-reader (list-maker)
-  (let ((readtable (eclector.readtable:copy-readtable
-                    eclector.reader:*readtable*)))
-    (eclector.readtable:set-macro-character
+  (let ((readtable (eikonal.eclector.readtable:copy-readtable
+                    eikonal.eclector.reader:*readtable*)))
+    (eikonal.eclector.readtable:set-macro-character
      readtable #\?
      (lambda (stream char)
        (declare (ignore char))
        (multiple-value-bind (root leaf) (funcall list-maker)
-         (funcall leaf (eclector.reader:read stream nil nil t))
+         (funcall leaf (eikonal.eclector.reader:read stream nil nil t))
          root)))
     readtable))
 
 (defun read-long-list (client list-maker)
-  (let ((eclector.reader:*client* client)
-        (eclector.reader:*readtable* (make-readtable-with-list-reader
+  (let ((eikonal.eclector.reader:*client* client)
+        (eikonal.eclector.reader:*readtable* (make-readtable-with-list-reader
                                       list-maker)))
     (with-input-from-string (stream "#1=?#1#")
-      (eclector.reader:read stream))))
+      (eikonal.eclector.reader:read stream))))

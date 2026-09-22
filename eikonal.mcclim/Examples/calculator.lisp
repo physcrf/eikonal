@@ -78,7 +78,7 @@
         'command-line-read-remaining-arguments-for-partial-command)
        (prompt "Command: "))
   (declare (ignore command-parser command-unparser partial-command-parser prompt))
-  (clim-extensions:simple-event-loop))
+  (eikonal.clim.extensions:simple-event-loop))
 
 (defun make-button (label operator &key width height
                                         (max-width +fill+) min-width

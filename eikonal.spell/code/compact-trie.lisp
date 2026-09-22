@@ -95,7 +95,7 @@
   ((%entries :initarg :entries
              :type    compact-entries)))
 
-(defmethod utilities.print-items:print-items append
+(defmethod eikonal.utilities.print-items:print-items append
     ((object compact-leaf-mixin))
   (let ((entries '()))
     (map-leaf-entries (lambda (entry) (push entry entries))

@@ -4,7 +4,7 @@
     ((context &optional (quasiquote-forbidden-p t)
                         (unquote-forbidden-p t))
      &body body)
-  `(with-quasiquotation-state (eclector.base:*client*
+  `(with-quasiquotation-state (eikonal.eclector.base:*client*
                                ,context
                                ,quasiquote-forbidden-p
                                ,unquote-forbidden-p)

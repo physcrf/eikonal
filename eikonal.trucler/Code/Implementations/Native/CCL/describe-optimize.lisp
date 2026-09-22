@@ -1,14 +1,14 @@
 (cl:in-package #:trucler-native-ccl)
 
-(defmethod trucler:describe-optimize
+(defmethod eikonal.trucler:describe-optimize
     ((client client) (env null))
   (describe-optimize *null-lexical-environment*))
 
-(defmethod trucler:describe-optimize
+(defmethod eikonal.trucler:describe-optimize
     ((client client) (env ccl::lexical-environment))
   (describe-optimize env))
 
-(defmethod trucler:describe-optimize
+(defmethod eikonal.trucler:describe-optimize
     ((client client) (env ccl::definition-environment))
   nil)
 

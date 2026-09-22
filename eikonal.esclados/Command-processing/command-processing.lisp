@@ -1,7 +1,7 @@
 (cl:in-package #:esclados-command-processor)
 
 (defparameter *abort-gestures*
-  `((:keyboard #\g ,(clim:make-modifier-state :control))))
+  `((:keyboard #\g ,(eikonal.clim:make-modifier-state :control))))
 
 (defparameter *current-gesture* nil)
 
@@ -12,30 +12,30 @@
                    be dynamically bound to the current command processor."))
 
 (defun find-gestures (gestures start-table)
-  (loop with table = (clim:find-command-table start-table)
+  (loop with table = (eikonal.clim:find-command-table start-table)
         for (gesture . rest) on gestures
-        for item = (clim:find-keystroke-item gesture table :errorp nil)
+        for item = (eikonal.clim:find-keystroke-item gesture table :errorp nil)
         until (null item)
-        do (if (eq (clim:command-menu-item-type item) :command)
+        do (if (eq (eikonal.clim:command-menu-item-type item) :command)
                (return (if (null rest) item nil))
-               (setf table (clim:command-menu-item-value item)))
+               (setf table (eikonal.clim:command-menu-item-value item)))
         finally (return item)))
 
 (defun find-gestures-with-inheritance (gestures start-table)
   (or (find-gestures gestures start-table)
       (some (lambda (table)
               (find-gestures-with-inheritance gestures table))
-            (clim:command-table-inherit-from
-             (clim:find-command-table start-table)))))
+            (eikonal.clim:command-table-inherit-from
+             (eikonal.clim:find-command-table start-table)))))
 
 (defun gesture-matches-gesture-name-p (gesture gesture-name)
-  (clim:event-matches-gesture-name-p gesture gesture-name))
+  (eikonal.clim:event-matches-gesture-name-p gesture gesture-name))
 
 (defvar *meta-digit-table*
   (loop for i from 0 to 9
         collect (list :keyboard
                       (digit-char i)
-                      (clim:make-modifier-state :meta))))
+                      (eikonal.clim:make-modifier-state :meta))))
 
 (defun meta-digit (gesture)
   (position gesture *meta-digit-table*
@@ -43,9 +43,9 @@
 
 (defun proper-gesture-p (gesture)
   (or (characterp gesture)
-      (and (typep gesture 'clim:keyboard-event)
-           (or (clim:keyboard-event-character gesture)
-               (not (member (clim:keyboard-event-key-name gesture)
+      (and (typep gesture 'eikonal.clim:keyboard-event)
+           (or (eikonal.clim:keyboard-event-character gesture)
+               (not (member (eikonal.clim:keyboard-event-key-name gesture)
                             '(:control-left :control-right
                               :shift-left :shift-right
                               :meta-left :meta-right
@@ -95,7 +95,7 @@
    ;; This slot contains the object used to execute commands.  It is
    ;; coerced to be a function, and that function is called with two
    ;; arguments, the command processor and the command.
-   (%command-executor :initform 'clim:execute-frame-command
+   (%command-executor :initform 'eikonal.clim:execute-frame-command
                       :accessor command-executor
                       :initarg :command-executor)))
 
@@ -170,11 +170,11 @@
 
 (defmethod process-gesture :before
     ((command-processor asynchronous-command-processor) gesture)
-  (when (and (find gesture clim:*abort-gestures*
+  (when (and (find gesture eikonal.clim:*abort-gestures*
                    :test #'gesture-matches-gesture-name-p)
              (directly-processing-p command-processor))
     (setf (accumulated-gestures command-processor) nil)
-    (signal 'clim:abort-gesture :event gesture)))
+    (signal 'eikonal.clim:abort-gesture :event gesture)))
 
 #.(defparameter *dead-key-state-documentation*
     (format nil "The state of dead key handling as per~@
@@ -269,13 +269,13 @@
 
 (defmethod process-gesture :around
     ((command-processor command-loop-command-processor) gesture)
-  (cond ((find gesture clim:*abort-gestures*
+  (cond ((find gesture eikonal.clim:*abort-gestures*
                :test #'gesture-matches-gesture-name-p)
          ;; It is to be expected that the abort function might signal
          ;; `abort-gesture'. If that happens, we must end the command
          ;; loop, but ONLY if this is signaled.
          (handler-case (funcall (abort-function command-processor))
-           (clim:abort-gesture (c)
+           (eikonal.clim:abort-gesture (c)
              (end-command-loop command-processor)
              (signal c))))
         (t
@@ -391,9 +391,9 @@
                (setf (accumulated-gestures command-processor) nil)
                (error 'unbound-gesture-sequence :gestures gestures))
               ((or (commandp item) ; c-f-u-g does not return a menu-item.
-                   (eq (clim:command-menu-item-type item) :command))
+                   (eq (eikonal.clim:command-menu-item-type item) :command))
                (let ((command (if (commandp item) item
-                                  (clim:command-menu-item-value item)))
+                                  (eikonal.clim:command-menu-item-value item)))
                      (*current-gesture* (first (last gestures)))
                      (*standard-input* (or mini:*minibuffer* *standard-input*)))
                  (unless (consp command)
@@ -402,7 +402,7 @@
                  ;; argument.
                  (unwind-protect
                       (setq command
-                            (funcall clim:*partial-command-parser*
+                            (funcall eikonal.clim:*partial-command-parser*
                                      (command-table command-processor)
                                      *standard-input*
                                      command 0 (when prefix-p prefix-arg)))
@@ -439,7 +439,7 @@
   (unless (null (remaining-keys command-processor))
     (return-from read-gesture
       (pop (remaining-keys command-processor))))
-  (loop for gesture = (clim:read-gesture :stream stream)
+  (loop for gesture = (eikonal.clim:read-gesture :stream stream)
         until (proper-gesture-p gesture)
         finally (return gesture)))
 
@@ -455,15 +455,15 @@
                ((equal (first (accumulated-gestures command-processor))
                        gesture)
                 (pop (accumulated-gestures command-processor))))
-         (clim:unread-gesture gesture :stream stream))
+         (eikonal.clim:unread-gesture gesture :stream stream))
         ((executingp command-processor)
          (push gesture (remaining-keys command-processor)))
         (t
-         (clim:unread-gesture gesture :stream stream))))
+         (eikonal.clim:unread-gesture gesture :stream stream))))
 
-(clim:define-gesture-name universal-argument :keyboard (#\u :control))
+(eikonal.clim:define-gesture-name universal-argument :keyboard (#\u :control))
 
-(clim:define-gesture-name meta-minus :keyboard (#\- :meta))
+(eikonal.clim:define-gesture-name meta-minus :keyboard (#\- :meta))
 
 (defgeneric process-gestures-or-command (command-processor))
 
@@ -476,12 +476,12 @@
                    slot in `command-processor'"))
 
 (defmethod process-gestures-or-command :around
-    ((command-processor clim:application-frame))
-  (clim:with-input-context
-      (`(clim:command :command-table ,(command-table command-processor)))
+    ((command-processor eikonal.clim:application-frame))
+  (eikonal.clim:with-input-context
+      (`(eikonal.clim:command :command-table ,(command-table command-processor)))
       (object)
       (call-next-method)
-    (clim:command
+    (eikonal.clim:command
      (funcall (command-executor command-processor)
               command-processor
               (climi::ensure-complete-command
@@ -492,7 +492,7 @@
 (defmethod process-gestures-or-command :around
     ((command-processor command-processor))
   (handler-case (call-next-method)
-    (clim:abort-gesture (c)
+    (eikonal.clim:abort-gesture (c)
       ;; If the user aborts, we want to forget whatever previous
       ;; gestures he entered since the last command execution.
       (setf (accumulated-gestures command-processor) nil)

@@ -2,12 +2,12 @@
 
 ;;; Fixup
 
-(defmethod eclector.reader:fixup ((client cst-client)
+(defmethod eikonal.eclector.reader:fixup ((client cst-client)
                                   (object cst:atom-cst)
                                   (traversal-state t))
   nil)
 
-(defmethod eclector.reader:fixup ((client cst-client)
+(defmethod eikonal.eclector.reader:fixup ((client cst-client)
                                   (object cst:cons-cst)
                                   (traversal-state t))
   (macrolet ((fixup-place (place)
@@ -19,16 +19,16 @@
                ;; PLACE with that reference CST object.
                `(let* ((current-value ,place)
                        (labeled-object (cst:raw current-value)))
-                  (eclector.reader:fixup-case (client labeled-object)
+                  (eikonal.eclector.reader:fixup-case (client labeled-object)
                     (() ; not a labeled object
-                     (eclector.reader:fixup client current-value traversal-state))
+                     (eikonal.eclector.reader:fixup client current-value traversal-state))
                     ((final-value) ; finalized labeled object
-                      (setf ,place (eclector.reader:new-value-for-fixup
+                      (setf ,place (eikonal.eclector.reader:new-value-for-fixup
                                     client labeled-object current-value final-value)))))))
     (fixup-place (slot-value object 'cst::%first))
     (fixup-place (slot-value object 'cst::%rest))))
 
-(defmethod eclector.reader:new-value-for-fixup ((client         cst-client)
+(defmethod eikonal.eclector.reader:new-value-for-fixup ((client         cst-client)
                                                 (labeled-object t)
                                                 (current-value  cst:cst)
                                                 (final-value    t))
@@ -45,9 +45,9 @@
   ;; result to the parse result tree and form a back-edge or to insert
   ;; some kind of first-class representation of the back-edge.
   (let* ((source (cst:source current-value))
-         (reference (eclector.parse-result:make-reference labeled-object)))
+         (reference (eikonal.eclector.parse.result:make-reference labeled-object)))
     (declare (dynamic-extent reference))
-    (eclector.parse-result:make-expression-result client reference '() source)))
+    (eikonal.eclector.parse.result:make-expression-result client reference '() source)))
 
 ;;; Explicit definition and reference CSTs
 ;;;
@@ -67,35 +67,35 @@
 
 (defclass reference-csts-mixin () ())
 
-(defmethod eclector.reader:fixup ((client cst-client)
+(defmethod eikonal.eclector.reader:fixup ((client cst-client)
                                   (object definition-cst)
                                   (seen-objects t))
-  (eclector.reader:fixup client (target object) seen-objects))
+  (eikonal.eclector.reader:fixup client (target object) seen-objects))
 
-(defmethod eclector.reader:fixup ((client cst-client)
+(defmethod eikonal.eclector.reader:fixup ((client cst-client)
                                   (object reference-cst)
                                   (seen-objects t))
   nil) ; nothing to do
 
 (macrolet ((labeled-object-result (client result source class)
-             `(let ((labeled-object (eclector.parse-result:labeled-object ,result)))
+             `(let ((labeled-object (eikonal.eclector.parse.result:labeled-object ,result)))
                 (multiple-value-bind (state object parse-result)
-                    (eclector.reader:labeled-object-state ,client labeled-object)
+                    (eikonal.eclector.reader:labeled-object-state ,client labeled-object)
                   (declare (ignore state))
                   (make-instance ',class :source ,source
                                          :raw object
                                          :target parse-result)))))
 
-  (defmethod eclector.parse-result:make-expression-result
+  (defmethod eikonal.eclector.parse.result:make-expression-result
       ((client definition-csts-mixin)
-       (result eclector.parse-result:definition)
+       (result eikonal.eclector.parse.result:definition)
        (children t)
        (source t))
     (labeled-object-result client result source definition-cst))
 
-  (defmethod eclector.parse-result:make-expression-result
+  (defmethod eikonal.eclector.parse.result:make-expression-result
       ((client reference-csts-mixin)
-       (result eclector.parse-result:reference)
+       (result eikonal.eclector.parse.result:reference)
        (children t)
        (source t))
     (labeled-object-result client result source reference-cst)))

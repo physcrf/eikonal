@@ -5,27 +5,27 @@
 
 (defun read-with-list-result-client (stream)
   (let ((client (make-instance 'list-result-client)))
-    (eclector.parse-result:read client stream)))
+    (eikonal.eclector.parse.result:read client stream)))
 
 (test recover/labeled-objects
   "Test recovering from syntax errors related to labeled objects."
-  (mapc (alexandria:rcurry #'eclector.test:do-recover-test-case
+  (mapc (alexandria:rcurry #'eikonal.eclector.test:do-recover-test-case
                            #'read-with-list-result-client)
         '(("#1=#1#"
-           (eclector.reader:sharpsign-equals-only-refers-to-self)
+           (eikonal.eclector.reader:sharpsign-equals-only-refers-to-self)
            (:result   nil
             :children ()
             :source   (0 . 6)))
           ("(#1="
-           (eclector.reader:end-of-input-after-sharpsign-equals
-            eclector.reader:unterminated-list)
+           (eikonal.eclector.reader:end-of-input-after-sharpsign-equals
+            eikonal.eclector.reader:unterminated-list)
            (:result   (nil)
             :children ((:result nil :children () :source (1 . 4)))
             :source   (0 . 4)))
           ("#1=
 ;;2
 ;;3"
-           (eclector.reader:end-of-input-after-sharpsign-equals)
+           (eikonal.eclector.reader:end-of-input-after-sharpsign-equals)
            (:result   nil
             :children ((:reason   (:line-comment . 2)
                         :children ()
@@ -37,12 +37,12 @@
 
 (test recover/consing-dot
   "Test recovering from syntax errors related to the consing dot."
-  (mapc (alexandria:rcurry #'eclector.test:do-recover-test-case
+  (mapc (alexandria:rcurry #'eikonal.eclector.test:do-recover-test-case
                            #'read-with-list-result-client)
         '(("(. 1)"
-           (eclector.reader:invalid-context-for-consing-dot)
+           (eikonal.eclector.reader:invalid-context-for-consing-dot)
            (:result   (1)
-            :children ((:reason   eclector.base:recover
+            :children ((:reason   eikonal.eclector.base:recover
                         :children ()
                         :source   (1 . 2))
                        (:result   1

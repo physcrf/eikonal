@@ -32,32 +32,32 @@
 
 (defun push-sdl-key-event (mirror type keycode scancode modifier &key (repeat 0))
   "Push a keyboard event of TYPE (i.e :KEYDOWN) for the window of MIRROR."
-  (let ((window-id (sdl2-ffi.functions:sdl-get-window-id
+  (let ((window-id (eikonal.sdl2.ffi.functions:sdl-get-window-id
                     (sdl2-mirror-window mirror))))
-    (plus-c:c-with ((event sdl2-ffi:sdl-event))
-      (setf (plus-c:c-ref event sdl2-ffi:sdl-event :type)
-            (sdl2::get-event-code type)
-            (plus-c:c-ref event sdl2-ffi:sdl-event :key :window-id) window-id
-            (plus-c:c-ref event sdl2-ffi:sdl-event :key :state) modifier
-            (plus-c:c-ref event sdl2-ffi:sdl-event :key :repeat) repeat
-            (plus-c:c-ref event sdl2-ffi:sdl-event :key :keysym :sym) keycode
-            (plus-c:c-ref event sdl2-ffi:sdl-event :key :keysym :scancode) scancode
-            (plus-c:c-ref event sdl2-ffi:sdl-event :key :keysym :mod) modifier)
-      (sdl2-ffi.functions:sdl-push-event (event plus-c:&)))))
+    (plus-c:c-with ((event eikonal.sdl2.ffi:sdl-event))
+      (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :type)
+            (eikonal.sdl2::get-event-code type)
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :window-id) window-id
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :state) modifier
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :repeat) repeat
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :sym) keycode
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :scancode) scancode
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :mod) modifier)
+      (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
 
 (defun push-sdl-text-event (mirror type string)
   "Push a text event of TYPE (i.e :TEXTINPUT) for the window of MIRROR."
-  (let* ((window-id (sdl2-ffi.functions:sdl-get-window-id
+  (let* ((window-id (eikonal.sdl2.ffi.functions:sdl-get-window-id
                      (sdl2-mirror-window mirror)))
          (size (* 4 (length string))))
-    (plus-c:c-with ((event sdl2-ffi:sdl-event))
-      (setf (plus-c:c-ref event sdl2-ffi:sdl-event :type)
-            (sdl2::get-event-code type)
-            (plus-c:c-ref event sdl2-ffi:sdl-event :text :window-id) window-id)
+    (plus-c:c-with ((event eikonal.sdl2.ffi:sdl-event))
+      (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :type)
+            (eikonal.sdl2::get-event-code type)
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :text :window-id) window-id)
       (cffi:lisp-string-to-foreign
-       string (plus-c:c-ref event sdl2-ffi:sdl-event :text :text plus-c:&)
+       string (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :text :text plus-c:&)
        size)
-      (sdl2-ffi.functions:sdl-push-event (event plus-c:&)))))
+      (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
 
 (defun push-sdl-bare-event (mirror type code &key user-code)
   "Push an event which carries no data (i.e :KEYMAPCHANGED) for MIRROR. When
@@ -65,14 +65,14 @@ USER-CODE is supplied then it is planted in the event as SDL2 does: the fields
 which the event doesn't use keep the content of the previous event, so a stale
 user code may be read by a handler which mistakes a core event for a user
 event."
-  (let ((window-id (sdl2-ffi.functions:sdl-get-window-id
+  (let ((window-id (eikonal.sdl2.ffi.functions:sdl-get-window-id
                     (sdl2-mirror-window mirror))))
-    (plus-c:c-with ((event sdl2-ffi:sdl-event))
-      (setf (plus-c:c-ref event sdl2-ffi:sdl-event :type) code
-            (plus-c:c-ref event sdl2-ffi:sdl-event :key :window-id) window-id)
+    (plus-c:c-with ((event eikonal.sdl2.ffi:sdl-event))
+      (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :type) code
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :window-id) window-id)
       (when user-code
-        (setf (plus-c:c-ref event sdl2-ffi:sdl-event :user :code) user-code))
-      (sdl2-ffi.functions:sdl-push-event (event plus-c:&)))))
+        (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :user :code) user-code))
+      (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
 
 (defvar *test-checks* 0)
 (defvar *test-failures* 0)
@@ -143,17 +143,17 @@ event."
 
 (defclass test-input-sheet (test-sheet)
   ((events :initform nil :accessor sheet-events)
-   (events-lock :initform (clim-sys:make-lock "test sheet events")
+   (events-lock :initform (eikonal.clim.sys:make-lock "test sheet events")
                 :reader sheet-events-lock)))
 
 (defmethod handle-event ((sheet test-input-sheet) (event event))
-  (clim-sys:with-lock-held ((sheet-events-lock sheet))
+  (eikonal.clim.sys:with-lock-held ((sheet-events-lock sheet))
     (push event (sheet-events sheet))))
 
 (defun sheet-events-received (sheet &key class)
   "The events received by SHEET (most recent last). When CLASS is supplied
 then only the events of that class are returned."
-  (clim-sys:with-lock-held ((sheet-events-lock sheet))
+  (eikonal.clim.sys:with-lock-held ((sheet-events-lock sheet))
     (let ((events (reverse (sheet-events sheet))))
       (if class
           (remove-if-not (lambda (event) (typep event class)) events)
@@ -226,14 +226,14 @@ the window has the requested size and return the observed dimensions."
       (plus-c:c-with ((width :int) (height :int))
         ;; The buffer must be large enough for the whole drawable, otherwise
         ;; the read back would write past its end.
-        (when (zerop (sdl2-ffi.functions:sdl-get-renderer-output-size
+        (when (zerop (eikonal.sdl2.ffi.functions:sdl-get-renderer-output-size
                       renderer (width plus-c:&) (height plus-c:&)))
           (multiple-value-bind (scale-x scale-y)
               (drawable-scale mirror width height)
             (let ((buffer (cffi:foreign-alloc :uint32 :count (* width height))))
               (unwind-protect
-                   (if (minusp (sdl2-ffi.functions:sdl-render-read-pixels
-                                renderer nil sdl2-ffi:+sdl-pixelformat-argb8888+
+                   (if (minusp (eikonal.sdl2.ffi.functions:sdl-render-read-pixels
+                                renderer nil eikonal.sdl2.ffi:+sdl-pixelformat-argb8888+
                                 buffer (* 4 width)))
                        nil
                        (loop for (x . y) in points
@@ -250,16 +250,16 @@ the window has the requested size and return the observed dimensions."
 (define-sdl2-request %tests-surface-pixels (mirror points)
   "Sample the window surface (the software renderer presents frames there)."
   (let* ((window (sdl2-mirror-window mirror))
-         (surface (sdl2-ffi.functions:sdl-get-window-surface window))
-         (width (sdl2:surface-width surface))
-         (height (sdl2:surface-height surface))
-         (pitch (plus-c:c-ref surface sdl2-ffi:sdl-surface :pitch))
-         (pixels (plus-c:c-ref surface sdl2-ffi:sdl-surface :pixels)))
+         (surface (eikonal.sdl2.ffi.functions:sdl-get-window-surface window))
+         (width (eikonal.sdl2:surface-width surface))
+         (height (eikonal.sdl2:surface-height surface))
+         (pitch (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pitch))
+         (pixels (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pixels)))
     (when (autowrap:wrapper-null-p surface)
       (return-from %tests-surface-pixels nil))
     (multiple-value-bind (scale-x scale-y)
         (drawable-scale mirror width height)
-      (sdl2-ffi.functions:sdl-lock-surface surface)
+      (eikonal.sdl2.ffi.functions:sdl-lock-surface surface)
       (unwind-protect
            (loop for (x . y) in points
                  collect (multiple-value-bind (px py)
@@ -269,15 +269,15 @@ the window has the requested size and return the observed dimensions."
                                          (cffi:mem-ref pixels :uint32
                                                        (+ (* py pitch)
                                                           (* 4 px)))))))
-        (sdl2-ffi.functions:sdl-unlock-surface surface)))))
+        (eikonal.sdl2.ffi.functions:sdl-unlock-surface surface)))))
 
 (define-sdl2-request %tests-video-driver ()
-  (sdl2-ffi.functions:sdl-get-current-video-driver))
+  (eikonal.sdl2.ffi.functions:sdl-get-current-video-driver))
 
 (define-sdl2-request %tests-image-pixel (mirror x y)
   "The ink of the frame image at the point [X Y], or NIL."
-  (mcclim-render:with-image-locked (mirror)
-    (let* ((image (mcclim-render:image-mirror-image mirror))
+  (eikonal.mcclim.render:with-image-locked (mirror)
+    (let* ((image (eikonal.mcclim.render:image-mirror-image mirror))
            (array (and image (pattern-array image))))
       (when (and array (< x (pattern-width image)) (< y (pattern-height image)))
         (format nil "~8,'0x" (aref array y x))))))
@@ -285,10 +285,10 @@ the window has the requested size and return the observed dimensions."
 (define-sdl2-request %tests-renderer-name (mirror)
   (let ((renderer (mirror-renderer mirror)))
     (when renderer
-      (plus-c:c-with ((info sdl2-ffi:sdl-renderer-info))
-        (when (zerop (sdl2-ffi.functions:sdl-get-renderer-info
+      (plus-c:c-with ((info eikonal.sdl2.ffi:sdl-renderer-info))
+        (when (zerop (eikonal.sdl2.ffi.functions:sdl-get-renderer-info
                       renderer (info plus-c:&)))
-          (plus-c:c-ref info sdl2-ffi:sdl-renderer-info :name))))))
+          (plus-c:c-ref info eikonal.sdl2.ffi:sdl-renderer-info :name))))))
 
 (defparameter *test-points* '((50 . 50) (150 . 50) (5 . 5) (150 . 110)))
 
@@ -361,43 +361,43 @@ the window has the requested size and return the observed dimensions."
   (autowrap:mask-apply 'sdl2-keymod '(:rgui)))
 
 (defun test-key-mappings ()
-  (test-check "letter a" (list 0 :a) (test-key sdl2-ffi:+sdlk-a+))
+  (test-check "letter a" (list 0 :a) (test-key eikonal.sdl2.ffi:+sdlk-a+))
   (test-check "letter a with shift" (list +shift-key+ :a)
-              (test-key sdl2-ffi:+sdlk-a+ *test-mod-shift*))
-  (test-check "digit 1" (list 0 :1) (test-key sdl2-ffi:+sdlk-1+))
+              (test-key eikonal.sdl2.ffi:+sdlk-a+ *test-mod-shift*))
+  (test-check "digit 1" (list 0 :1) (test-key eikonal.sdl2.ffi:+sdlk-1+))
   (test-check "digit 1 with shift" (list +shift-key+ :1)
-              (test-key sdl2-ffi:+sdlk-1+ *test-mod-shift*))
-  (test-check "return" (list 0 :return) (test-key sdl2-ffi:+sdlk-return+))
-  (test-check "space" (list 0 :space) (test-key sdl2-ffi:+sdlk-space+))
-  (test-check "tab" (list 0 :tab) (test-key sdl2-ffi:+sdlk-tab+))
+              (test-key eikonal.sdl2.ffi:+sdlk-1+ *test-mod-shift*))
+  (test-check "return" (list 0 :return) (test-key eikonal.sdl2.ffi:+sdlk-return+))
+  (test-check "space" (list 0 :space) (test-key eikonal.sdl2.ffi:+sdlk-space+))
+  (test-check "tab" (list 0 :tab) (test-key eikonal.sdl2.ffi:+sdlk-tab+))
   (test-check "backspace" (list 0 :backspace)
-              (test-key sdl2-ffi:+sdlk-backspace+))
-  (test-check "delete" (list 0 :delete) (test-key sdl2-ffi:+sdlk-delete+))
-  (test-check "insert" (list 0 :insert) (test-key sdl2-ffi:+sdlk-insert+))
-  (test-check "escape" (list 0 :escape) (test-key sdl2-ffi:+sdlk-escape+))
-  (test-check "f1" (list 0 :f1) (test-key sdl2-ffi:+sdlk-f1+))
-  (test-check "f12" (list 0 :f12) (test-key sdl2-ffi:+sdlk-f12+))
-  (test-check "f24" (list 0 :f24) (test-key sdl2-ffi:+sdlk-f24+))
+              (test-key eikonal.sdl2.ffi:+sdlk-backspace+))
+  (test-check "delete" (list 0 :delete) (test-key eikonal.sdl2.ffi:+sdlk-delete+))
+  (test-check "insert" (list 0 :insert) (test-key eikonal.sdl2.ffi:+sdlk-insert+))
+  (test-check "escape" (list 0 :escape) (test-key eikonal.sdl2.ffi:+sdlk-escape+))
+  (test-check "f1" (list 0 :f1) (test-key eikonal.sdl2.ffi:+sdlk-f1+))
+  (test-check "f12" (list 0 :f12) (test-key eikonal.sdl2.ffi:+sdlk-f12+))
+  (test-check "f24" (list 0 :f24) (test-key eikonal.sdl2.ffi:+sdlk-f24+))
   ;; The modifier keys use the standard (CLIM II) names.
   (test-check "left shift" (list 0 :shift-left)
-              (test-key sdl2-ffi:+sdlk-lshift+))
+              (test-key eikonal.sdl2.ffi:+sdlk-lshift+))
   (test-check "right shift" (list 0 :shift-right)
-              (test-key sdl2-ffi:+sdlk-rshift+))
+              (test-key eikonal.sdl2.ffi:+sdlk-rshift+))
   (test-check "left control" (list 0 :control-left)
-              (test-key sdl2-ffi:+sdlk-lctrl+))
+              (test-key eikonal.sdl2.ffi:+sdlk-lctrl+))
   (test-check "right control" (list 0 :control-right)
-              (test-key sdl2-ffi:+sdlk-rctrl+))
+              (test-key eikonal.sdl2.ffi:+sdlk-rctrl+))
   (test-check "left alt" (list 0 :alt-left)
-              (test-key sdl2-ffi:+sdlk-lalt+))
+              (test-key eikonal.sdl2.ffi:+sdlk-lalt+))
   (test-check "left gui" (list 0 :super-left)
-              (test-key sdl2-ffi:+sdlk-lgui+))
+              (test-key eikonal.sdl2.ffi:+sdlk-lgui+))
   (test-check "caps lock" (list 0 :caps-lock)
-              (test-key sdl2-ffi:+sdlk-capslock+))
+              (test-key eikonal.sdl2.ffi:+sdlk-capslock+))
   (test-check "num lock" (list 0 :num-lock)
-              (test-key sdl2-ffi:+sdlk-numlockclear+))
+              (test-key eikonal.sdl2.ffi:+sdlk-numlockclear+))
   (test-check "page up" (list 0 :page-up)
-              (test-key sdl2-ffi:+sdlk-pageup+))
-  (test-check "menu" (list 0 :menu) (test-key sdl2-ffi:+sdlk-menu+))
+              (test-key eikonal.sdl2.ffi:+sdlk-pageup+))
+  (test-check "menu" (list 0 :menu) (test-key eikonal.sdl2.ffi:+sdlk-menu+))
   ;; Modifier state masks.
   (test-check "control modifier" +control-key+
               (sdl2-mod-to-clim-mod *test-mod-ctrl*))
@@ -412,7 +412,7 @@ the window has the requested size and return the observed dimensions."
   ;; The name of a key that is not in the table is provided by SDL2. The name
   ;; is specific to the window system, so we may only check that it is a
   ;; keyword (the whitespace is replaced with a hyphen).
-  (let ((unmapped (test-key sdl2-ffi:+sdlk-kp-0+)))
+  (let ((unmapped (test-key eikonal.sdl2.ffi:+sdlk-kp-0+)))
     (test-check "unmapped key has a keyword name" t
                 (keywordp (second unmapped)))
     (test-check "the name of an unmapped key has no whitespace" nil
@@ -586,20 +586,20 @@ the window has the requested size and return the observed dimensions."
 ;;; the test display has a scaling factor of 1.
 
 (define-sdl2-request %tests-scaled-frame-pixels (mirror points scale)
-  (mcclim-render:with-image-locked (mirror)
-    (let* ((image (mcclim-render:image-mirror-image mirror))
+  (eikonal.mcclim.render:with-image-locked (mirror)
+    (let* ((image (eikonal.mcclim.render:image-mirror-image mirror))
            (width (pattern-width image))
            (height (pattern-height image))
-           (surface (sdl2-ffi.functions:sdl-create-rgb-surface
+           (surface (eikonal.sdl2.ffi.functions:sdl-create-rgb-surface
                      0 (* scale width) (* scale height) 32
                      #x00ff0000 #x0000ff00 #x000000ff #xff000000)))
       (when (autowrap:wrapper-null-p surface)
         (return-from %tests-scaled-frame-pixels nil))
       (unwind-protect
-           (let ((pitch (plus-c:c-ref surface sdl2-ffi:sdl-surface :pitch))
-                 (pixels (plus-c:c-ref surface sdl2-ffi:sdl-surface :pixels)))
+           (let ((pitch (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pitch))
+                 (pixels (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pixels)))
              (scale-pattern-to-surface surface image)
-             (sdl2-ffi.functions:sdl-lock-surface surface)
+             (eikonal.sdl2.ffi.functions:sdl-lock-surface surface)
              (unwind-protect
                   (loop for (x . y) in points
                         collect (list x y
@@ -608,8 +608,8 @@ the window has the requested size and return the observed dimensions."
                                                pixels :uint32
                                                (+ (* scale y pitch)
                                                   (* 4 scale x))))))
-               (sdl2-ffi.functions:sdl-unlock-surface surface)))
-        (sdl2-ffi.functions:sdl-free-surface surface)))))
+               (eikonal.sdl2.ffi.functions:sdl-unlock-surface surface)))
+        (eikonal.sdl2.ffi.functions:sdl-free-surface surface)))))
 
 (defun test-scaled-frame (port label)
   (let* ((sheet (make-instance 'test-sheet
@@ -646,10 +646,10 @@ the window has the requested size and return the observed dimensions."
 ;;; doesn't, so a frame which is smaller than the surface is presented instead:
 ;;; the solid color must cover the whole window.
 (define-sdl2-request %tests-present-scaled-frame (mirror points scale)
-  (let* ((image (mcclim-render:image-mirror-image mirror))
+  (let* ((image (eikonal.mcclim.render:image-mirror-image mirror))
          (width (floor (pattern-width image) scale))
          (height (floor (pattern-height image) scale))
-         (frame (mcclim-render:make-image width height))
+         (frame (eikonal.mcclim.render:make-image width height))
          (array (pattern-array frame)))
     (dotimes (y height)
       (dotimes (x width)
@@ -658,10 +658,10 @@ the window has the requested size and return the observed dimensions."
     (stage-frame mirror frame +everywhere+)
     (upload-staged-frame-to-surface mirror)
     (let* ((window (sdl2-mirror-window mirror))
-           (surface (sdl2-ffi.functions:sdl-get-window-surface window))
-           (pitch (plus-c:c-ref surface sdl2-ffi:sdl-surface :pitch))
-           (pixels (plus-c:c-ref surface sdl2-ffi:sdl-surface :pixels)))
-      (sdl2-ffi.functions:sdl-lock-surface surface)
+           (surface (eikonal.sdl2.ffi.functions:sdl-get-window-surface window))
+           (pitch (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pitch))
+           (pixels (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pixels)))
+      (eikonal.sdl2.ffi.functions:sdl-lock-surface surface)
       (unwind-protect
            (loop for (x . y) in points
                  collect (list x y
@@ -669,7 +669,7 @@ the window has the requested size and return the observed dimensions."
                                        (cffi:mem-ref pixels :uint32
                                                      (+ (* y pitch)
                                                         (* 4 x))))))
-        (sdl2-ffi.functions:sdl-unlock-surface surface)))))
+        (eikonal.sdl2.ffi.functions:sdl-unlock-surface surface)))))
 
 (defun test-scaled-presentation (port label)
   (let* ((sheet (make-instance 'test-sheet
@@ -860,9 +860,9 @@ the window has the requested size and return the observed dimensions."
            (setf mirror (sheet-direct-mirror sheet))
            (set-mirror-geometry port sheet (make-rectangle* 0 0 200 120))
            (climi::update-mirror-geometry sheet)
-           (mcclim-render:with-image-locked (mirror)
-             (setf (mcclim-render:image-mirror-image mirror) nil
-                   (mcclim-render:image-dirty-region mirror) +everywhere+))
+           (eikonal.mcclim.render:with-image-locked (mirror)
+             (setf (eikonal.mcclim.render:image-mirror-image mirror) nil
+                   (eikonal.mcclim.render:image-dirty-region mirror) +everywhere+))
            (port-force-output port)
            (sleep 0.5)
            ;; When the request signals then the loop is gone and the port can't
@@ -870,8 +870,8 @@ the window has the requested size and return the observed dimensions."
            (test-check (format nil "~a: the loop survives a missing image" label)
                        :pong (handler-case (sdl2-ping :synchronize 2)
                                (error (e) (format nil "signalled ~a" e)))))
-      (mcclim-render:with-image-locked (mirror)
-        (setf (mcclim-render:image-mirror-image mirror) nil))
+      (eikonal.mcclim.render:with-image-locked (mirror)
+        (setf (eikonal.mcclim.render:image-mirror-image mirror) nil))
       (destroy-mirror port sheet))))
 
 ;;; ---------------------------------------------------------------------------
@@ -888,7 +888,7 @@ the window has the requested size and return the observed dimensions."
     ;; frame is scaled to the drawable when it is presented, so the metrics
     ;; use the logical DPI (see *METRICS-DPI*).
     (test-check (format nil "~a: the metrics use the logical dpi" label)
-                *metrics-dpi* (mcclim-truetype::font-dpi port)))
+                *metrics-dpi* (eikonal.mcclim.truetype::font-dpi port)))
   (test-check "a plausible dpi is accepted" t (plausible-display-dpi-p 72.0))
   (test-check "a plausible dpi is accepted (fractional)"
               t (plausible-display-dpi-p 174.64975))
@@ -916,9 +916,9 @@ the window has the requested size and return the observed dimensions."
            ;; Type the letter a: the key events carry the name (which follows
            ;; the layout) and no character, the text input event carries the
            ;; character (which follows the layout and the input method).
-           (push-sdl-key-event mirror :keydown sdl2-ffi:+sdlk-a+ 4 0)
+           (push-sdl-key-event mirror :keydown eikonal.sdl2.ffi:+sdlk-a+ 4 0)
            (push-sdl-text-event mirror :textinput "a")
-           (push-sdl-key-event mirror :keyup sdl2-ffi:+sdlk-a+ 4 0)
+           (push-sdl-key-event mirror :keyup eikonal.sdl2.ffi:+sdlk-a+ 4 0)
            (let ((events (wait-for-events sheet 3 :class 'keyboard-event)))
              (let ((keyed (keyboard-event-with-name events :a))
                    (typed (keyboard-event-with-character events #\a)))
@@ -978,7 +978,7 @@ the window has the requested size and return the observed dimensions."
                                  (keyboard-event-key-name o-umlaut)))))
            ;; A key which is not covered by the key table: the name is
            ;; reported by SDL2 (and the whitespace is replaced).
-           (push-sdl-key-event mirror :keydown sdl2-ffi:+sdlk-kp-0+ 98 0)
+           (push-sdl-key-event mirror :keydown eikonal.sdl2.ffi:+sdlk-kp-0+ 98 0)
            (let ((events (wait-for-events sheet 3 :class 'keyboard-event)))
              (let ((keypad (keyboard-event-with-name events :keypad-0)))
                (test-check (format nil "~a: an unmapped key is named" label)
@@ -1007,11 +1007,11 @@ the window has the requested size and return the observed dimensions."
            (setf (sheet-pretty-name sheet) "bare events")
            ;; SDL_KEYMAPCHANGED is 0x304 in SDL2 - the constant is not exported
            ;; by the bindings of every version, so the value is spelled out.
-           (let* ((code (or (ignore-errors (sdl2::get-event-code :keymapchanged))
+           (let* ((code (or (ignore-errors (eikonal.sdl2::get-event-code :keymapchanged))
                             772))
                   ;; user data which doesn't parse as a keyword list, like the
                   ;; stale content of an event field
-                  (stale (sdl2::add-user-data '(0 :synchronize nil))))
+                  (stale (eikonal.sdl2::add-user-data '(0 :synchronize nil))))
              (push-sdl-bare-event mirror :keymapchanged code :user-code stale))
            (sleep 0.5)
            (test-check (format nil "~a: the loop survives a bare event" label)

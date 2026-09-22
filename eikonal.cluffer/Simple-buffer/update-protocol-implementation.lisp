@@ -1,6 +1,6 @@
 (cl:in-package #:cluffer-simple-buffer)
 
-(defmethod cluffer:update
+(defmethod eikonal.cluffer:update
     ((buffer buffer) time sync skip modify create)
   (when (null time)
     (setf time -1))
@@ -17,13 +17,13 @@
              ((> (create-time (aref contents i)) time)
               (unless (zerop skip-count)
                 (funcall skip skip-count))
-              (funcall create (cluffer-internal:line (aref contents i)))
+              (funcall create (eikonal.cluffer.internal:line (aref contents i)))
               (incf i)
               (go not-skipping))
              ((> (modify-time (aref contents i)) time)
               (unless (zerop skip-count)
                 (funcall skip skip-count))
-              (funcall modify (cluffer-internal:line (aref contents i)))
+              (funcall modify (eikonal.cluffer.internal:line (aref contents i)))
               (incf i)
               (go not-skipping))
              (t
@@ -34,15 +34,15 @@
        (cond ((= i length)
               (go out))
              ((> (create-time (aref contents i)) time)
-              (funcall create (cluffer-internal:line (aref contents i)))
+              (funcall create (eikonal.cluffer.internal:line (aref contents i)))
               (incf i)
               (go not-skipping))
              ((> (modify-time (aref contents i)) time)
-              (funcall modify (cluffer-internal:line (aref contents i)))
+              (funcall modify (eikonal.cluffer.internal:line (aref contents i)))
               (incf i)
               (go not-skipping))
              (t
-              (funcall sync (cluffer-internal:line (aref contents i)))
+              (funcall sync (eikonal.cluffer.internal:line (aref contents i)))
               (setf skip-count 0)
               (incf i)
               (go skipping)))

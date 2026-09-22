@@ -10,7 +10,7 @@
            (and (equal (package-name (second expression))
                        **common-lisp-package-name**)
                 (equal (name (second expression)) "*READ-BASE*")))
-      (let* ((form   (subst `(eclector.reader:state-value ,client '*read-base*)
+      (let* ((form   (subst `(eikonal.eclector.reader:state-value ,client '*read-base*)
                             '*read-base*
                             `(setf *read-base* ,(third expression))))
              (result (eval form)))

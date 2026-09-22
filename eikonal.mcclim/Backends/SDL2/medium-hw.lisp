@@ -21,11 +21,11 @@
 ;;; renderer driver (usually "opengl", "opengles2" or "software"). The driver
 ;;; may be selected explicitly with the server path:
 ;;;
-;;;    (setf clim:*default-server-path* '(:sdl2-hw :renderer "software"))
+;;;    (setf eikonal.clim:*default-server-path* '(:sdl2-hw :renderer "software"))
 
 (in-package #:mcclim-sdl2)
 
-(defclass sdl2-hw-port (sdl2-port mcclim-render:render-port-mixin)
+(defclass sdl2-hw-port (sdl2-port eikonal.mcclim.render:render-port-mixin)
   ((render-driver :initform nil :accessor hw-port-render-driver))
   ;; The renderer presents the frame scaled to the drawable (see
   ;; PRESENT-MIRROR-FRAME), so the layout must use the logical DPI instead of
@@ -34,14 +34,14 @@
   ;; the font scaling) and to the presented frame. See *METRICS-DPI*.
   (:default-initargs :dpi *metrics-dpi*))
 
-(defclass sdl2-hw-mirror (sdl2-mirror mcclim-render:image-mirror-mixin
+(defclass sdl2-hw-mirror (sdl2-mirror eikonal.mcclim.render:image-mirror-mixin
                            staging-mirror-mixin)
   ((renderer :initform nil :accessor mirror-renderer)
    (texture :initform nil :accessor mirror-texture)
    (texture-width :initform 0 :accessor mirror-texture-width)
    (texture-height :initform 0 :accessor mirror-texture-height)))
 
-(defclass sdl2-hw-medium (mcclim-render:render-medium-mixin basic-medium) ())
+(defclass sdl2-hw-medium (eikonal.mcclim.render:render-medium-mixin basic-medium) ())
 
 (defmethod find-port-type ((port (eql :sdl2-hw)))
   (values 'sdl2-hw-port 'parse-hw-server-path))
@@ -60,16 +60,16 @@
 (defun find-render-driver (name)
   "Return an index of the SDL2 render driver called NAME."
   (check-type name string)
-  (or (loop with count = (sdl2-ffi.functions:sdl-get-num-render-drivers)
+  (or (loop with count = (eikonal.sdl2.ffi.functions:sdl-get-num-render-drivers)
             for index from 0 below count
             when (string-equal
                   name
-                  (plus-c:c-with ((info sdl2-ffi:sdl-renderer-info))
-                    (let ((rc (sdl2-ffi.functions:sdl-get-render-driver-info
+                  (plus-c:c-with ((info eikonal.sdl2.ffi:sdl-renderer-info))
+                    (let ((rc (eikonal.sdl2.ffi.functions:sdl-get-render-driver-info
                                index (info plus-c:&))))
                       (when (/= rc 0)
                         (error "Can't query the SDL2 render driver ~s." index))
-                      (plus-c:c-ref info sdl2-ffi:sdl-renderer-info :name))))
+                      (plus-c:c-ref info eikonal.sdl2.ffi:sdl-renderer-info :name))))
               return index)
       (error "Unknown SDL2 render driver ~s." name)))
 
@@ -80,24 +80,24 @@
         ;; The texture is owned by the renderer, so it is destroyed with it.
         (texture (mirror-texture mirror)))
     (when renderer
-      (sdl2-ffi.functions:sdl-destroy-renderer renderer)
+      (eikonal.sdl2.ffi.functions:sdl-destroy-renderer renderer)
       (autowrap:invalidate renderer)
       (setf (mirror-renderer mirror) nil))
     (when texture
-      (sdl2-ffi.functions:sdl-destroy-texture texture)
+      (eikonal.sdl2.ffi.functions:sdl-destroy-texture texture)
       (autowrap:invalidate texture)
       (setf (mirror-texture mirror) nil
             (mirror-texture-width mirror) 0
             (mirror-texture-height mirror) 0)))
   (let* ((window (sdl2-mirror-window mirror))
          (index (if driver (find-render-driver driver) -1))
-         (renderer (sdl2-ffi.functions:sdl-create-renderer window index 0)))
+         (renderer (eikonal.sdl2.ffi.functions:sdl-create-renderer window index 0)))
     (when (autowrap:wrapper-null-p renderer)
-      (error "Can't create the SDL2 renderer: ~a" (sdl2-ffi.functions:sdl-get-error)))
+      (error "Can't create the SDL2 renderer: ~a" (eikonal.sdl2.ffi.functions:sdl-get-error)))
     (setf (mirror-renderer mirror) renderer)))
 
 (define-sdl2-request %destroy-mirror-renderer (mirror)
-  (clim-sys:with-lock-held ((mirror-staging-lock mirror))
+  (eikonal.clim.sys:with-lock-held ((mirror-staging-lock mirror))
     (let ((renderer (mirror-renderer mirror))
           (texture (mirror-texture mirror))
           (buffer (mirror-staging-buffer mirror)))
@@ -111,10 +111,10 @@
             (mirror-staging-frame-size mirror) nil
             (mirror-staging-pitch mirror) 0)
       (when texture
-        (sdl2-ffi.functions:sdl-destroy-texture texture)
+        (eikonal.sdl2.ffi.functions:sdl-destroy-texture texture)
         (autowrap:invalidate texture))
       (when renderer
-        (sdl2-ffi.functions:sdl-destroy-renderer renderer)
+        (eikonal.sdl2.ffi.functions:sdl-destroy-renderer renderer)
         (autowrap:invalidate renderer))
       (when buffer
         (cffi:foreign-free buffer))))
@@ -131,17 +131,17 @@ texture is created (or recreated after a resize) when necessary."
   (let ((renderer (mirror-renderer mirror)))
     (when (texture-size-invalid-p mirror width height)
       (alx:when-let ((texture (mirror-texture mirror)))
-        (sdl2-ffi.functions:sdl-destroy-texture texture)
+        (eikonal.sdl2.ffi.functions:sdl-destroy-texture texture)
         (autowrap:invalidate texture))
-      (let ((texture (sdl2-ffi.functions:sdl-create-texture
-                      renderer sdl2-ffi:+sdl-pixelformat-argb8888+
-                      sdl2-ffi:+sdl-textureaccess-streaming+
+      (let ((texture (eikonal.sdl2.ffi.functions:sdl-create-texture
+                      renderer eikonal.sdl2.ffi:+sdl-pixelformat-argb8888+
+                      eikonal.sdl2.ffi:+sdl-textureaccess-streaming+
                       width height)))
         (when (autowrap:wrapper-null-p texture)
-          (error "Can't create the SDL2 texture: ~a" (sdl2-ffi.functions:sdl-get-error)))
+          (error "Can't create the SDL2 texture: ~a" (eikonal.sdl2.ffi.functions:sdl-get-error)))
         ;; The texture holds an already composited frame.
-        (sdl2-ffi.functions:sdl-set-texture-blend-mode
-         texture sdl2-ffi:+sdl-blendmode-none+)
+        (eikonal.sdl2.ffi.functions:sdl-set-texture-blend-mode
+         texture eikonal.sdl2.ffi:+sdl-blendmode-none+)
         (setf (mirror-texture mirror) texture
               (mirror-texture-width mirror) width
               (mirror-texture-height mirror) height)))
@@ -160,15 +160,15 @@ texture is created (or recreated after a resize) when necessary."
 (defun update-texture-region (texture x1 y1 x2 y2 buffer pitch)
   "Copy BUFFER to TEXTURE. BUFFER holds the rows of the rectangle X1 Y1 X2 Y2
 and PITCH is the amount of bytes per row."
-  (plus-c:c-with ((rect sdl2-ffi:sdl-rect))
-    (setf (plus-c:c-ref rect sdl2-ffi:sdl-rect :x) x1
-          (plus-c:c-ref rect sdl2-ffi:sdl-rect :y) y1
-          (plus-c:c-ref rect sdl2-ffi:sdl-rect :w) (- x2 x1)
-          (plus-c:c-ref rect sdl2-ffi:sdl-rect :h) (- y2 y1))
-    (when (minusp (sdl2-ffi.functions:sdl-update-texture
+  (plus-c:c-with ((rect eikonal.sdl2.ffi:sdl-rect))
+    (setf (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :x) x1
+          (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :y) y1
+          (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :w) (- x2 x1)
+          (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :h) (- y2 y1))
+    (when (minusp (eikonal.sdl2.ffi.functions:sdl-update-texture
                    texture (rect plus-c:&) buffer pitch))
       (log:warn "Can't update the SDL2 texture: ~a"
-                (sdl2-ffi.functions:sdl-get-error)))))
+                (eikonal.sdl2.ffi.functions:sdl-get-error)))))
 
 (defun upload-image-region (mirror image region)
   "Upload REGION of the frame IMAGE to the texture of MIRROR. The image is read
@@ -190,7 +190,7 @@ in the SDL2 thread, so this is used only when the staged frame can't be used
 ;;; HiDPI screen) the frame must be scaled to cover the whole output.
 (defun renderer-output-size (renderer)
   (plus-c:c-with ((w :int) (h :int))
-    (when (zerop (sdl2-ffi.functions:sdl-get-renderer-output-size
+    (when (zerop (eikonal.sdl2.ffi.functions:sdl-get-renderer-output-size
                   renderer (w plus-c:&) (h plus-c:&)))
       (values w h))))
 
@@ -198,27 +198,27 @@ in the SDL2 thread, so this is used only when the staged frame can't be used
   "Copy TEXTURE to the whole output of RENDERER, scaling it if necessary."
   (multiple-value-bind (width height) (renderer-output-size renderer)
     (if (and width height (plusp width) (plusp height))
-        (plus-c:c-with ((dst sdl2-ffi:sdl-rect))
-          (setf (plus-c:c-ref dst sdl2-ffi:sdl-rect :x) 0
-                (plus-c:c-ref dst sdl2-ffi:sdl-rect :y) 0
-                (plus-c:c-ref dst sdl2-ffi:sdl-rect :w) width
-                (plus-c:c-ref dst sdl2-ffi:sdl-rect :h) height)
-          (sdl2-ffi.functions:sdl-render-copy renderer texture nil (dst plus-c:&)))
+        (plus-c:c-with ((dst eikonal.sdl2.ffi:sdl-rect))
+          (setf (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :x) 0
+                (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :y) 0
+                (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :w) width
+                (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :h) height)
+          (eikonal.sdl2.ffi.functions:sdl-render-copy renderer texture nil (dst plus-c:&)))
         ;; When the output size is unknown (i.e the driver is broken) then we
         ;; fall back to copying the frame without scaling.
-        (sdl2-ffi.functions:sdl-render-copy renderer texture nil nil))))
+        (eikonal.sdl2.ffi.functions:sdl-render-copy renderer texture nil nil))))
 
 (defun present-mirror-frame (mirror)
   (let ((renderer (mirror-renderer mirror))
         (texture (mirror-texture mirror)))
-    (sdl2-ffi.functions:sdl-render-clear renderer)
+    (eikonal.sdl2.ffi.functions:sdl-render-clear renderer)
     ;; When the mirror has no image yet (the window is shown before the sheet
     ;; geometry is allocated) then there is no texture to copy - presenting an
     ;; empty frame is better than leaving the window uninitialized.
     (when (and texture
                (minusp (copy-texture-to-output renderer texture)))
-      (log:warn "Can't copy the SDL2 texture: ~a" (sdl2-ffi.functions:sdl-get-error)))
-    (sdl2-ffi.functions:sdl-render-present renderer)))
+      (log:warn "Can't copy the SDL2 texture: ~a" (eikonal.sdl2.ffi.functions:sdl-get-error)))
+    (eikonal.sdl2.ffi.functions:sdl-render-present renderer)))
 
 (defun upload-staged-frame-to-texture (mirror)
   "Upload the frame staged by CAPTURE-MIRROR-FRAME to the texture of MIRROR.
@@ -250,12 +250,12 @@ uploaded by the caller (outside of the staging lock)."
     ;; The image lock is never taken while the staging lock is held, so a
     ;; thread which holds the image lock may take the staging lock.
     (when (eq :upload-image
-              (clim-sys:with-lock-held ((mirror-staging-lock mirror))
+              (eikonal.clim.sys:with-lock-held ((mirror-staging-lock mirror))
                 (upload-staged-frame-to-texture mirror)))
       ;; The texture has been recreated after the frame was captured, so the
       ;; staged buffer may hold only a part of the frame - upload the image.
-      (mcclim-render:with-image-locked (mirror)
-        (alx:when-let ((image (mcclim-render:image-mirror-image mirror)))
+      (eikonal.mcclim.render:with-image-locked (mirror)
+        (alx:when-let ((image (eikonal.mcclim.render:image-mirror-image mirror)))
           (upload-image-region mirror image +everywhere+))))
     ;; The window is shown (and may be repainted by the window manager) before
     ;; the sheet geometry is allocated, so there may be no frame at all. In

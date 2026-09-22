@@ -1,10 +1,10 @@
 (in-package #:mcclim-sdl2)
 
-(defclass sdl2-sw-port (sdl2-port mcclim-render:render-port-mixin) ()
+(defclass sdl2-sw-port (sdl2-port eikonal.mcclim.render:render-port-mixin) ()
   ;; The metrics are computed for the logical DPI - see *METRICS-DPI*.
   (:default-initargs :dpi *metrics-dpi*))
 
-(defclass sdl2-sw-mirror (sdl2-mirror mcclim-render:image-mirror-mixin
+(defclass sdl2-sw-mirror (sdl2-mirror eikonal.mcclim.render:image-mirror-mixin
                            staging-mirror-mixin)
   ;; The dimensions of the last presented frame. When they change (the window
   ;; has been resized) then the whole surface must be refreshed, because SDL2
@@ -22,7 +22,7 @@
          (= (car size) (pattern-width image))
          (= (cdr size) (pattern-height image)))))
 
-(defclass sdl2-sw-medium (mcclim-render:render-medium-mixin basic-medium)
+(defclass sdl2-sw-medium (eikonal.mcclim.render:render-medium-mixin basic-medium)
   ())
 
 (defmethod find-port-type ((port (eql :sdl2-soft)))
@@ -70,11 +70,11 @@
 ;;; the alpha channel in the most significant byte). Otherwise the colors are
 ;;; wrong, so we at least report the problem.
 (defun check-surface-format (surface)
-  (let* ((format (plus-c:c-ref surface sdl2-ffi:sdl-surface :format))
-         (bpp (plus-c:c-ref format sdl2-ffi:sdl-pixel-format :bits-per-pixel))
-         (rmask (plus-c:c-ref format sdl2-ffi:sdl-pixel-format :rmask))
-         (gmask (plus-c:c-ref format sdl2-ffi:sdl-pixel-format :gmask))
-         (bmask (plus-c:c-ref format sdl2-ffi:sdl-pixel-format :bmask)))
+  (let* ((format (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :format))
+         (bpp (plus-c:c-ref format eikonal.sdl2.ffi:sdl-pixel-format :bits-per-pixel))
+         (rmask (plus-c:c-ref format eikonal.sdl2.ffi:sdl-pixel-format :rmask))
+         (gmask (plus-c:c-ref format eikonal.sdl2.ffi:sdl-pixel-format :gmask))
+         (bmask (plus-c:c-ref format eikonal.sdl2.ffi:sdl-pixel-format :bmask)))
     (unless (and (= bpp 32) (= rmask #x00ff0000)
                  (= gmask #x0000ff00) (= bmask #x000000ff))
       (log:warn "The window surface format ~s is not supported (the colors may ~
@@ -83,17 +83,17 @@
 
 (defun update-surface-from-pattern (surface pattern x1 y1 x2 y2)
   (declare (optimize (speed 3) (safety 1)))
-  (let* ((pitch (the fixnum (plus-c:c-ref surface sdl2-ffi:sdl-surface :pitch)))
-         (pointer (plus-c:c-ref surface sdl2-ffi:sdl-surface :pixels))
+  (let* ((pitch (the fixnum (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pitch)))
+         (pointer (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pixels))
          (array (pattern-array pattern))
          (x1 (max 0 (floor x1)))
          (y1 (max 0 (floor y1)))
-         (x2 (min (sdl2:surface-width surface) (pattern-width pattern)
+         (x2 (min (eikonal.sdl2:surface-width surface) (pattern-width pattern)
                   (ceiling x2)))
-         (y2 (min (sdl2:surface-height surface) (pattern-height pattern)
+         (y2 (min (eikonal.sdl2:surface-height surface) (pattern-height pattern)
                   (ceiling y2))))
     (declare (type fixnum pitch x1 y1 x2 y2))
-    (sdl2-ffi.functions:sdl-lock-surface surface)
+    (eikonal.sdl2.ffi.functions:sdl-lock-surface surface)
     (unwind-protect
          (loop for y of-type fixnum from y1 below y2
                do (loop with row of-type fixnum = (+ (* y pitch) (* 4 x1))
@@ -101,7 +101,7 @@
                         for offset of-type fixnum = row then (+ offset 4)
                         do (setf (cffi:mem-ref pointer :uint32 offset)
                                  (aref array y x))))
-      (sdl2-ffi.functions:sdl-unlock-surface surface))))
+      (eikonal.sdl2.ffi.functions:sdl-unlock-surface surface))))
 
 ;;; The window surface is allocated in device pixels while the pattern holds a
 ;;; frame in window coordinates. On a display with a scaling factor (i.e a
@@ -132,29 +132,29 @@
                                                              :count (* width height))
                                          width height)))
     (unwind-protect
-         (let ((source (sdl2-ffi.functions:sdl-create-rgb-surface-from
+         (let ((source (eikonal.sdl2.ffi.functions:sdl-create-rgb-surface-from
                         buffer width height 32 pitch
                         #x00ff0000 #x0000ff00 #x000000ff #xff000000)))
            (when (autowrap:wrapper-null-p source)
              (log:warn "Can't create the SDL2 surface: ~a"
-                       (sdl2-ffi.functions:sdl-get-error))
+                       (eikonal.sdl2.ffi.functions:sdl-get-error))
              (return-from scale-pattern-to-surface nil))
            (unwind-protect
-                (plus-c:c-with ((src sdl2-ffi:sdl-rect)
-                                (dst sdl2-ffi:sdl-rect))
-                  (setf (plus-c:c-ref src sdl2-ffi:sdl-rect :x) 0
-                        (plus-c:c-ref src sdl2-ffi:sdl-rect :y) 0
-                        (plus-c:c-ref src sdl2-ffi:sdl-rect :w) width
-                        (plus-c:c-ref src sdl2-ffi:sdl-rect :h) height
-                        (plus-c:c-ref dst sdl2-ffi:sdl-rect :x) 0
-                        (plus-c:c-ref dst sdl2-ffi:sdl-rect :y) 0
-                        (plus-c:c-ref dst sdl2-ffi:sdl-rect :w) (sdl2:surface-width surface)
-                        (plus-c:c-ref dst sdl2-ffi:sdl-rect :h) (sdl2:surface-height surface))
-                  (unless (zerop (sdl2-ffi.functions:sdl-upper-blit-scaled
+                (plus-c:c-with ((src eikonal.sdl2.ffi:sdl-rect)
+                                (dst eikonal.sdl2.ffi:sdl-rect))
+                  (setf (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :x) 0
+                        (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :y) 0
+                        (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :w) width
+                        (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :h) height
+                        (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :x) 0
+                        (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :y) 0
+                        (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :w) (eikonal.sdl2:surface-width surface)
+                        (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :h) (eikonal.sdl2:surface-height surface))
+                  (unless (zerop (eikonal.sdl2.ffi.functions:sdl-upper-blit-scaled
                                   source (src plus-c:&) surface (dst plus-c:&)))
                     (log:warn "Can't scale the frame: ~a"
-                              (sdl2-ffi.functions:sdl-get-error))))
-             (sdl2-ffi.functions:sdl-free-surface source)))
+                              (eikonal.sdl2.ffi.functions:sdl-get-error))))
+             (eikonal.sdl2.ffi.functions:sdl-free-surface source)))
       (cffi:foreign-free buffer))))
 
 (defun update-surface-from-buffer (surface buffer pitch x1 y1 x2 y2)
@@ -162,11 +162,11 @@
 of the frame and PITCH is the amount of bytes per row."
   (declare (type fixnum pitch x1 y1 x2 y2)
            (optimize (speed 3) (safety 1)))
-  (let* ((surface-pitch (plus-c:c-ref surface sdl2-ffi:sdl-surface :pitch))
-         (pixels (plus-c:c-ref surface sdl2-ffi:sdl-surface :pixels))
+  (let* ((surface-pitch (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pitch))
+         (pixels (plus-c:c-ref surface eikonal.sdl2.ffi:sdl-surface :pixels))
          (width (- x2 x1)))
     (declare (type fixnum surface-pitch width))
-    (sdl2-ffi.functions:sdl-lock-surface surface)
+    (eikonal.sdl2.ffi.functions:sdl-lock-surface surface)
     (unwind-protect
          ;; One MEMCPY per row.  The pixel-at-a-time loop this replaced called
          ;; CFFI:MEM-REF twice per pixel with full bounds checks, which dominated
@@ -180,7 +180,7 @@ of the frame and PITCH is the amount of bytes per row."
                                         :pointer (cffi:inc-pointer buffer src-row)
                                         :size (* 4 width)
                                         :pointer))
-      (sdl2-ffi.functions:sdl-unlock-surface surface))))
+      (eikonal.sdl2.ffi.functions:sdl-unlock-surface surface))))
 
 (defun scale-staged-frame-to-surface (mirror surface)
   "Scale the whole staged frame of MIRROR so it covers the whole SURFACE."
@@ -189,29 +189,29 @@ of the frame and PITCH is the amount of bytes per row."
          (height (cdr size))
          (buffer (mirror-staging-buffer mirror)))
     (when (and buffer (plusp width) (plusp height))
-      (let ((source (sdl2-ffi.functions:sdl-create-rgb-surface-from
+      (let ((source (eikonal.sdl2.ffi.functions:sdl-create-rgb-surface-from
                      buffer width height 32 (* 4 width)
                      #x00ff0000 #x0000ff00 #x000000ff #xff000000)))
         (when (autowrap:wrapper-null-p source)
           (log:warn "Can't create the SDL2 surface: ~a"
-                    (sdl2-ffi.functions:sdl-get-error))
+                    (eikonal.sdl2.ffi.functions:sdl-get-error))
           (return-from scale-staged-frame-to-surface nil))
         (unwind-protect
-             (plus-c:c-with ((src sdl2-ffi:sdl-rect)
-                             (dst sdl2-ffi:sdl-rect))
-               (setf (plus-c:c-ref src sdl2-ffi:sdl-rect :x) 0
-                     (plus-c:c-ref src sdl2-ffi:sdl-rect :y) 0
-                     (plus-c:c-ref src sdl2-ffi:sdl-rect :w) width
-                     (plus-c:c-ref src sdl2-ffi:sdl-rect :h) height
-                     (plus-c:c-ref dst sdl2-ffi:sdl-rect :x) 0
-                     (plus-c:c-ref dst sdl2-ffi:sdl-rect :y) 0
-                     (plus-c:c-ref dst sdl2-ffi:sdl-rect :w) (sdl2:surface-width surface)
-                     (plus-c:c-ref dst sdl2-ffi:sdl-rect :h) (sdl2:surface-height surface))
-               (unless (zerop (sdl2-ffi.functions:sdl-upper-blit-scaled
+             (plus-c:c-with ((src eikonal.sdl2.ffi:sdl-rect)
+                             (dst eikonal.sdl2.ffi:sdl-rect))
+               (setf (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :x) 0
+                     (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :y) 0
+                     (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :w) width
+                     (plus-c:c-ref src eikonal.sdl2.ffi:sdl-rect :h) height
+                     (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :x) 0
+                     (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :y) 0
+                     (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :w) (eikonal.sdl2:surface-width surface)
+                     (plus-c:c-ref dst eikonal.sdl2.ffi:sdl-rect :h) (eikonal.sdl2:surface-height surface))
+               (unless (zerop (eikonal.sdl2.ffi.functions:sdl-upper-blit-scaled
                                source (src plus-c:&) surface (dst plus-c:&)))
                  (log:warn "Can't scale the frame: ~a"
-                           (sdl2-ffi.functions:sdl-get-error))))
-          (sdl2-ffi.functions:sdl-free-surface source))))))
+                           (eikonal.sdl2.ffi.functions:sdl-get-error))))
+          (eikonal.sdl2.ffi.functions:sdl-free-surface source))))))
 
 (defun update-window-surface-region (window x1 y1 x2 y2)
   "Present the rectangle X1 Y1 X2 Y2 of WINDOW and nothing else.
@@ -222,24 +222,24 @@ single line changed.  Measured: 9.5 ms per present, on the SDL2 loop - the
 same thread that delivers the key events - so a fast typist's input queues up
 behind the uploads.  Presenting the changed rectangle instead costs a fraction
 of that."
-  (plus-c:c-with ((rect sdl2-ffi:sdl-rect))
-    (setf (plus-c:c-ref rect sdl2-ffi:sdl-rect :x) (max 0 (floor x1))
-          (plus-c:c-ref rect sdl2-ffi:sdl-rect :y) (max 0 (floor y1))
-          (plus-c:c-ref rect sdl2-ffi:sdl-rect :w) (max 0 (ceiling (- x2 x1)))
-          (plus-c:c-ref rect sdl2-ffi:sdl-rect :h) (max 0 (ceiling (- y2 y1))))
-    (sdl2-ffi.functions:sdl-update-window-surface-rects window (rect plus-c:&) 1)))
+  (plus-c:c-with ((rect eikonal.sdl2.ffi:sdl-rect))
+    (setf (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :x) (max 0 (floor x1))
+          (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :y) (max 0 (floor y1))
+          (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :w) (max 0 (ceiling (- x2 x1)))
+          (plus-c:c-ref rect eikonal.sdl2.ffi:sdl-rect :h) (max 0 (ceiling (- y2 y1))))
+    (eikonal.sdl2.ffi.functions:sdl-update-window-surface-rects window (rect plus-c:&) 1)))
 
 (defun uploaded-size (surface)
-  (cons (sdl2:surface-width surface) (sdl2:surface-height surface)))
+  (cons (eikonal.sdl2:surface-width surface) (eikonal.sdl2:surface-height surface)))
 
 (defun upload-surface-from-image (mirror surface)
   "Upload the whole image of MIRROR to SURFACE. The image is read in the SDL2
 thread, so this is used only when the staged frame can't be used (i.e when the
 window surface has been reallocated after the frame was captured)."
-  (mcclim-render:with-image-locked (mirror)
-    (alx:when-let ((image (mcclim-render:image-mirror-image mirror)))
-      (if (and (= (sdl2:surface-width surface) (pattern-width image))
-               (= (sdl2:surface-height surface) (pattern-height image)))
+  (eikonal.mcclim.render:with-image-locked (mirror)
+    (alx:when-let ((image (eikonal.mcclim.render:image-mirror-image mirror)))
+      (if (and (= (eikonal.sdl2:surface-width surface) (pattern-width image))
+               (= (eikonal.sdl2:surface-height surface) (pattern-height image)))
           (update-surface-from-pattern surface image
                                        0 0 (pattern-width image) (pattern-height image))
           (scale-pattern-to-surface surface image))
@@ -251,21 +251,21 @@ present it. Returns :UPLOAD-IMAGE when the staged frame can't be used (i.e the
 window surface has been reallocated after the frame was captured) - then the
 whole image must be uploaded by the caller (outside of the staging lock)."
   (let* ((window (sdl2-mirror-window mirror))
-         (surface (sdl2:get-window-surface window))
+         (surface (eikonal.sdl2:get-window-surface window))
          (region (mirror-staging-region mirror))
          (size (mirror-staging-frame-size mirror)))
     (cond
       ;; The mirror has no frame (yet) - the surface is presented as it is.
       ((or (null region) (null size)) :present)
-      ((or (/= (sdl2:surface-width surface) (car size))
-           (/= (sdl2:surface-height surface) (cdr size)))
+      ((or (/= (eikonal.sdl2:surface-width surface) (car size))
+           (/= (eikonal.sdl2:surface-height surface) (cdr size)))
        (if (staged-whole-frame-p mirror)
            ;; The frame must be scaled to cover the surface (i.e the display
            ;; has a scaling factor).
            (progn
              (scale-staged-frame-to-surface mirror surface)
              (setf (mirror-uploaded-size mirror) (uploaded-size surface))
-             (sdl2-ffi.functions:sdl-update-window-surface window)
+             (eikonal.sdl2.ffi.functions:sdl-update-window-surface window)
              :present)
            ;; The surface has been re-allocated after the frame was captured,
            ;; so the staged buffer may hold only a part of the frame.
@@ -309,12 +309,12 @@ whole image must be uploaded by the caller (outside of the staging lock)."
   ;; The image lock is never taken while the staging lock is held, so a thread
   ;; which holds the image lock may take the staging lock.
   (when (eq :upload-image
-            (clim-sys:with-lock-held ((mirror-staging-lock mirror))
+            (eikonal.clim.sys:with-lock-held ((mirror-staging-lock mirror))
               (upload-staged-frame-to-surface mirror)))
     (let* ((window (sdl2-mirror-window mirror))
-           (surface (sdl2:get-window-surface window)))
+           (surface (eikonal.sdl2:get-window-surface window)))
       (upload-surface-from-image mirror surface)
-      (sdl2-ffi.functions:sdl-update-window-surface window))))
+      (eikonal.sdl2.ffi.functions:sdl-update-window-surface window))))
 
 (defmethod port-force-output ((port sdl2-sw-port))
   (flet ((sync (id resource)
@@ -351,7 +351,7 @@ whole image must be uploaded by the caller (outside of the staging lock)."
       (%mirror-force-output mirror :synchronize nil))))
 
 (defmethod free-sdl2-resource :before ((object sdl2-sw-mirror))
-  (clim-sys:with-lock-held ((mirror-staging-lock object))
+  (eikonal.clim.sys:with-lock-held ((mirror-staging-lock object))
     (alx:when-let ((buffer (mirror-staging-buffer object)))
       (cffi:foreign-free buffer))
     (setf (mirror-staging-buffer object) nil

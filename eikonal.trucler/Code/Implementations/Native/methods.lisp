@@ -1,9 +1,9 @@
 (cl:in-package #:trucler-native)
 
-(defmethod trucler:global-environment
+(defmethod eikonal.trucler:global-environment
     ((client client) (env null))
   nil)
 
-(defmethod trucler:global-environment-p
+(defmethod eikonal.trucler:global-environment-p
     ((client client) (env null))
   t)

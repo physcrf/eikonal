@@ -1,7 +1,7 @@
 (cl:in-package #:esclados-utils)
 
 (defmacro define-menu-table (name (&rest command-tables) &body commands)
-  `(clim:make-command-table ',name
+  `(eikonal.clim:make-command-table ',name
     :inherit-from (list (build-menu ',command-tables ,@commands))
     :inherit-menu t
     :errorp nil))

@@ -32,5 +32,5 @@
     (clime:with-output-to-drawing-stream (str :raster :pattern :image nil)
       (let ((image (clime:with-output-to-drawing-stream
                        (str2 :raster :pattern :image nil)
-                     (clim:draw-line* str2 0 0 10 10))))
-        (clim:draw-design str image)))))
+                     (eikonal.clim:draw-line* str2 0 0 10 10))))
+        (eikonal.clim:draw-design str image)))))

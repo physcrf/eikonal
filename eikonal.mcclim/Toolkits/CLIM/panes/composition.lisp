@@ -1137,7 +1137,7 @@
 (defparameter *scrollbar-thickness* 12)
 (defparameter *minimum-thumb-size* 24)
 
-(defvar clim-extensions:*default-vertical-scroll-bar-position*
+(defvar eikonal.clim.extensions:*default-vertical-scroll-bar-position*
   :right
   "Default for the :VERTICAL-SCROLL-BAR-POSITION init arg of a
 SCROLLER-PANE. Set it to :LEFT to have the vertical scroll bar of a
@@ -1167,7 +1167,7 @@ SCROLLER-PANE appear on the ergonomic left hand side, or leave set to
    (vscrollbar :initform nil)
    (hscrollbar :initform nil)
    (vertical-scroll-bar-position
-    :initform clim-extensions:*default-vertical-scroll-bar-position*
+    :initform eikonal.clim.extensions:*default-vertical-scroll-bar-position*
     :initarg :vertical-scroll-bar-position
     :type (member :left :right)
     :documentation "Whether to put the vertical scroll bar on the left hand or

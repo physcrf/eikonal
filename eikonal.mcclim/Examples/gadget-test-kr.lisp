@@ -22,7 +22,7 @@
       do (destroy-port port))
   (setq climi::*all-ports* nil)
   (setq frame (make-application-frame 'gadget-test
-                   :frame-manager (make-instance 'clim-internals::pixie/clx-look
+                   :frame-manager (make-instance 'eikonal.clim.internals::pixie/clx-look
                                                       :port (find-port))))
 ; (setq frame (make-application-frame 'gadget-test))
   (setq fm (frame-manager frame))
@@ -40,7 +40,7 @@
   (when name
     (run-frame-top-level
       (make-application-frame name
-           :frame-manager (make-instance 'clim-internals:pixie/clx-look
+           :frame-manager (make-instance 'eikonal.clim.internals:pixie/clx-look
                                :port (find-port))))))
 
 (defmethod gadget-test-frame-top-level ((frame application-frame)
@@ -51,15 +51,15 @@
                                        (prompt "Command: "))
   (declare (ignore command-parser command-unparser partial-command-parser prompt))
   (catch 'exit
-    (clim-extensions:simple-event-loop))
+    (eikonal.clim.extensions:simple-event-loop))
   (frame-exit frame))
 
 (let ((korean (make-text-style :sans-serif nil 12 :korean)))
   (make-command-table 'lisp-menu
                       :errorp nil
-                      :menu `(("°è±Þ" :menu lisp-sub-menu
+                      :menu `(("ï¿½ï¿½ï¿½" :menu lisp-sub-menu
                                       :text-style ,korean)
-                              ("¸®½À" :command test
+                              ("ï¿½ï¿½ï¿½ï¿½" :command test
                                       :text-style ,korean)
                               ("Lisp" :command test)))
 
@@ -112,16 +112,16 @@
 ;                  (make-pane 'check-box :choices '("First" "Second" "Third"))))
      (tf1        :push-button
                  :text-style (make-text-style :fix :roman 24 :korean)
-                 :label "º»¹®ÀÌ :fix ÀÌ¿ä")
+                 :label "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ :fix ï¿½Ì¿ï¿½")
      (tf2        :push-button
                  :text-style (make-text-style :serif :roman 24 :korean)
-                 :label "ÜâÙþÀÌ :serif ÀÌ¿ä")
+                 :label "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ :serif ï¿½Ì¿ï¿½")
      (tf3        :push-button
                  :text-style (make-text-style :serif :italic 24 :korean)
-                 :label "ÀÌÅÅ¸¯ italic ÀÌÅÅ¸¯")
+                 :label "ï¿½ï¿½ï¿½Å¸ï¿½ italic ï¿½ï¿½ï¿½Å¸ï¿½")
      (tf4        :push-button
                  :text-style (make-text-style :sans-serif '(:bold :italic) 24 :korean)
-                 :label "È¹ÀÌ ±½Àº È°ÀÚ°ú ÀÌÅÅ¸¯ bold-italic")
+                 :label "È¹ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ È°ï¿½Ú°ï¿½ ï¿½ï¿½ï¿½Å¸ï¿½ bold-italic")
 ;    (text-edit  :text-editor
 ;                :value "Text Editor")
      (slider-h   :slider
@@ -182,20 +182,20 @@
                          (push-button :label "That is a button")
                          (push-button :label "This is a button too"))
                        (with-radio-box (:orientation :vertical)
-                         (clim:radio-box-current-selection "First")
+                         (eikonal.clim:radio-box-current-selection "First")
                          "Second" "Third"
                          "Red" "Blue" "Orange"
                          "Elephant" "Dog" "Cat")
                        (with-radio-box (:orientation :vertical :type :some-of)
-                         (clim:radio-box-current-selection "Fourth") "Fifth" "Sixth")
+                         (eikonal.clim:radio-box-current-selection "Fourth") "Fifth" "Sixth")
                        (with-radio-box (:orientation :vertical)
-                         (clim:radio-box-current-selection "Seventh") "Eighth" "Ninth")
+                         (eikonal.clim:radio-box-current-selection "Seventh") "Eighth" "Ninth")
                        (with-radio-box (:orientation :vertical :type :some-of)
-                         (clim:radio-box-current-selection "Tenth") "Eleventh" "Twelth")))))
+                         (eikonal.clim:radio-box-current-selection "Tenth") "Eleventh" "Twelth")))))
      (radio-box  (with-radio-box (:orientation :horizontal)
-                   (clim:radio-box-current-selection "One") "Two" "Three"))
+                   (eikonal.clim:radio-box-current-selection "One") "Two" "Three"))
      (check-box  (with-radio-box (:type :some-of :orientation :horizontal)
-                   (clim:radio-box-current-selection "First") "Second" "Third")))
+                   (eikonal.clim:radio-box-current-selection "First") "Second" "Third")))
     (:layouts
      (default
        (raising (:border-width 5 :background +Gray83+)

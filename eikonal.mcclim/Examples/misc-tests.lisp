@@ -63,13 +63,13 @@
    (default
     (spacing (:thickness 3)
       (horizontally ()
-        (spacing (:thickness 3) (clim-extensions:lowering () selector))
+        (spacing (:thickness 3) (eikonal.clim.extensions:lowering () selector))
         (vertically ()
           (spacing (:thickness 3)
-            (clim-extensions:lowering ()
+            (eikonal.clim.extensions:lowering ()
               (scrolling (:width 600 :height 600) output)))
           (spacing (:thickness 3)
-            (clim-extensions:lowering ()
+            (eikonal.clim.extensions:lowering ()
               (scrolling (:scroll-bar :vertical :height 200) description)))))))))
 
 (defun misc-test-postscript (test &optional filename)
@@ -458,9 +458,9 @@ Sixth case exhibits vertical gap between paragraphs and margins."
     (with-bounding-rectangle* (:x1 x1 :x2 x2)
         (clime:stream-page-region *standard-output*)
       (let ((cy (nth-value 1 (stream-cursor-position stream))))
-        (clim:draw-rectangle* *standard-output* x1 cy x2 (+ cy 100)
+        (eikonal.clim:draw-rectangle* *standard-output* x1 cy x2 (+ cy 100)
                               :filled nil
-                              :ink clim:+grey+)))
+                              :ink eikonal.clim:+grey+)))
     (filling-output (stream
                      :after-line-break
                      (lambda (stream soft-p)

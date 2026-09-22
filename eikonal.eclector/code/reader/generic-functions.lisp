@@ -70,8 +70,8 @@
                                                   (value t))
                   (let ((,variable value))
                     (funcall thunk))))))
-  (define cl:*readtable*              :variable eclector.reader:*readtable*
-                                      :predicate eclector.readtable:readtablep)
+  (define cl:*readtable*              :variable eikonal.eclector.reader:*readtable*
+                                      :predicate eikonal.eclector.readtable:readtablep)
   (define *read-suppress*)
   (define *read-eval*)
   (define *features*                  :predicate listp)
@@ -121,7 +121,7 @@
 
 (defgeneric call-reader-macro (client input-stream char readtable)
   (:method ((client t) (input-stream t) (char t) (readtable t))
-    (let ((function (eclector.readtable:get-macro-character readtable char)))
+    (let ((function (eikonal.eclector.readtable:get-macro-character readtable char)))
       (funcall function input-stream char))))
 
 (defgeneric find-character (client designator)

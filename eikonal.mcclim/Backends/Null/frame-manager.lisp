@@ -15,8 +15,8 @@
 (defmethod climb:make-frame-manager ((port null-port))
   (make-instance 'null-frame-manager :port port))
 
-(defmethod clim:adopt-frame :after
-    ((fm null-frame-manager) (frame clim:application-frame))
+(defmethod eikonal.clim:adopt-frame :after
+    ((fm null-frame-manager) (frame eikonal.clim:application-frame))
   ())
 
 (defmethod note-space-requirements-changed :after ((graft null-graft) pane)

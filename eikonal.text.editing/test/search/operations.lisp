@@ -138,7 +138,7 @@ not suitable."
                case-description)
         (let ((other (e:other-sites buffer)))
           (is (= 1 (length other)))
-          (apply #'text.editing.test::is-site-state*
+          (apply #'eikonal.text.editing.test::is-site-state*
                  "foo¶bar¶for¶ofoo↑" (first other) case-description))))))
 
 (test incremental-search.next+previous-match.smoke

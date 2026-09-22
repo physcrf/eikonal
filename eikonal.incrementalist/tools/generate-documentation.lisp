@@ -10,10 +10,10 @@
 
 (defun format-class-graph (stream root &key test)
   (format stream "@example~%")
-  (let ((utilities.print-tree:*use-unicode?* nil))
-    (utilities.print-tree:print-tree
+  (let ((eikonal.utilities.print-tree:*use-unicode?* nil))
+    (eikonal.utilities.print-tree:print-tree
      stream root
-     (utilities.print-tree:make-node-printer
+     (eikonal.utilities.print-tree:make-node-printer
       (lambda (stream depth object)
         (declare (ignore depth))
         (let* ((class-name   (class-name object))
@@ -33,15 +33,15 @@
                           :direction         :output
                           :if-does-not-exist :create
                           :if-exists         :supersede)
-    (format-class-graph stream (find-class 'incrementalist::token)))
+    (format-class-graph stream (find-class 'eikonal.incrementalist::token)))
 
   (with-open-file (stream wad-class-hierarchy-file
                           :direction         :output
                           :if-does-not-exist :create
                           :if-exists         :supersede)
     (format-class-graph
-     stream (find-class 'incrementalist::basic-wad)
+     stream (find-class 'eikonal.incrementalist::basic-wad)
      :test (lambda (class)
              (not (find (class-name class)
-                        '(incrementalist::atom-wad-with-extra-children
-                          incrementalist::cons-wad-with-extra-children)))))))
+                        '(eikonal.incrementalist::atom-wad-with-extra-children
+                          eikonal.incrementalist::cons-wad-with-extra-children)))))))

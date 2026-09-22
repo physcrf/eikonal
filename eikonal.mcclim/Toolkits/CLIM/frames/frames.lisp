@@ -744,7 +744,7 @@
                (warn ":state ~S not supported yet." state))))
       frame)))
 
-(defgeneric clim-extensions:find-frame-type (frame)
+(defgeneric eikonal.clim.extensions:find-frame-type (frame)
   (:method ((frame t))
     nil)
   (:documentation "Returns the type of the given frame. The return value of this
@@ -789,7 +789,7 @@ frames and will not have focus.
       (cond ((frame-process frame)
              (raise-frame frame))
             (own-process
-             (clim-sys:make-process #'(lambda ()
+             (eikonal.clim.sys:make-process #'(lambda ()
                                         (run-frame-top-level frame :port port))
                                     :name (format nil "~A" frame-name)))
             (t (run-frame-top-level frame :port port))))

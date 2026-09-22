@@ -4,10 +4,10 @@
 ;;; located.  This reference is needed because when a node of the tree
 ;;; is splayed, that node must be explicitly assigned to the CONTENTS
 ;;; slot of the buffer.
-(defclass node (bt:node-with-parent cluffer-internal:dock)
+(defclass node (bt:node-with-parent eikonal.cluffer.internal:dock)
   ((%buffer :initform nil
             :initarg :buffer
-            :accessor cluffer-internal:buffer)
+            :accessor eikonal.cluffer.internal:buffer)
    ;; The line count of the entire subtree.
    (%line-count :initarg :line-count :accessor line-count)
    ;; The item count of the entire subtree.
@@ -33,7 +33,7 @@
 ;;; so that a CREATE operation of that initial line is correctly
 ;;; issued.
 
-(defclass buffer (cluffer:buffer)
+(defclass buffer (eikonal.cluffer:buffer)
   ((%current-time :initarg :current-time
                   :accessor current-time
                   :initform 0)
@@ -52,4 +52,4 @@
                                    :max-modify-time 0
                                    :line initial-line)))
     (setf (contents buffer) node
-          (cluffer-internal:dock initial-line) node)))
+          (eikonal.cluffer.internal:dock initial-line) node)))

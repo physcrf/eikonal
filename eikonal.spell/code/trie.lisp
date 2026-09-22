@@ -10,7 +10,7 @@
 
 ;;; `node' class
 
-(defclass node (utilities.print-items:print-items-mixin) ())
+(defclass node (eikonal.utilities.print-items:print-items-mixin) ())
 
 ;;; Occurs only in empty tries (raw and compact).
 (macrolet ((define (suffix)
@@ -37,7 +37,7 @@
   ((%children :reader   %children
               :initform #())))
 
-(defmethod utilities.print-items:print-items append ((object interior-mixin))
+(defmethod eikonal.utilities.print-items:print-items append ((object interior-mixin))
   (let ((child-count 0))
     (map-children (lambda (key child)
                     (declare (ignore key child))

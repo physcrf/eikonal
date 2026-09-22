@@ -12,14 +12,14 @@
 (defmethod invoke-with-help-stream (frame title continuation)
   (declare (ignore frame))
   (funcall continuation
-           (clim:open-window-stream
+           (eikonal.clim:open-window-stream
             :label title
-            :input-buffer (climi::frame-event-queue clim:*application-frame*)
+            :input-buffer (climi::frame-event-queue eikonal.clim:*application-frame*)
             :width 600)))
 
 (defmacro with-help-stream ((stream title) &body body)
   `(invoke-with-help-stream
-    clim:*application-frame* ,title #'(lambda (,stream) ,@body)))
+    eikonal.clim:*application-frame* ,title #'(lambda (,stream) ,@body)))
 
 (setf (documentation 'with-help-stream 'function)
       (format nil "Evaluate `body' with `stream' bound to a stream~@
@@ -29,13 +29,13 @@
                    for the ESCLADOS."))
 
 (defun item-type (item)
-  (clim:command-menu-item-type item))
+  (eikonal.clim:command-menu-item-type item))
 
 (defun item-value (item)
-  (clim:command-menu-item-value item))
+  (eikonal.clim:command-menu-item-value item))
 
 (defun read-gestures-for-help (command-table)
-  (clim:with-input-focus (t)
+  (eikonal.clim:with-input-focus (t)
     (loop for gestures = (list (cmd:read-gesture))
             then (nconc gestures (list (cmd:read-gesture)))
           for item
@@ -54,14 +54,14 @@
       (mini:display-message
        "~{~A ~}~:[is not bound~;runs the command ~:*~A~]"
        (mapcar #'utils:gesture-name gestures)
-       (or (clim:command-line-name-for-command
+       (or (eikonal.clim:command-line-name-for-command
             command command-table :errorp nil)
            command)))))
 
 (defun find-keystrokes-for-command (command command-table)
   (let ((keystrokes '()))
     (labels ((helper (command command-table prefix)
-               (clim:map-over-command-table-keystrokes
+               (eikonal.clim:map-over-command-table-keystrokes
                 #'(lambda (menu-name keystroke item)
                     (declare (ignore menu-name))
                     (cond ((and (eq (item-type item) :command)
@@ -86,8 +86,8 @@
                 (let ((keys (find-keystrokes-for-command command table)))
                   (unless (null keys)
                     (push keys keystrokes))
-                  (dolist (subtable (clim:command-table-inherit-from
-                                     (clim:find-command-table table)))
+                  (dolist (subtable (eikonal.clim:command-table-inherit-from
+                                     (eikonal.clim:find-command-table table)))
                     (helper subtable)))))
       (helper start-table))
     keystrokes))
@@ -95,7 +95,7 @@
 (defun find-all-keystrokes-and-commands (command-table)
   (let ((results '()))
     (labels ((helper (command-table prefix)
-               (clim:map-over-command-table-keystrokes
+               (eikonal.clim:map-over-command-table-keystrokes
                 #'(lambda (menu-name keystroke item)
                     (declare (ignore menu-name))
                     (cond ((eq (item-type item) :command)
@@ -115,15 +115,15 @@
     (labels  ((helper (table)
                 (let ((res (find-all-keystrokes-and-commands table)))
                   (when res  (setf results (nconc res results)))
-                  (dolist (subtable (clim:command-table-inherit-from
-                                     (clim:find-command-table table)))
+                  (dolist (subtable (eikonal.clim:command-table-inherit-from
+                                     (eikonal.clim:find-command-table table)))
                     (helper subtable)))))
       (helper start-table))
     results))
 
 (defun find-all-commands-and-keystrokes-with-inheritance (start-table)
   (let ((results '()))
-    (clim:map-over-command-table-commands
+    (eikonal.clim:map-over-command-table-commands
      (lambda (command)
        (let ((keys (find-keystrokes-for-command-with-inheritance command start-table)))
          (push (cons command keys) results)))
@@ -152,30 +152,30 @@
 
 (defun describe-bindings (stream command-table
                           &optional (sort-function #'sort-by-name))
-  (clim:formatting-table (stream)
+  (eikonal.clim:formatting-table (stream)
     (loop for (keys . command)
             in (funcall sort-function
                         (find-all-keystrokes-and-commands-with-inheritance
                          command-table))
           when (consp command) do (setq command (car command))
-            do (clim:formatting-row (stream)
-                 (clim:formatting-cell (stream :align-x :right)
-                   (clim:with-text-style (stream '(:sans-serif nil nil))
-                     (clim:present
+            do (eikonal.clim:formatting-row (stream)
+                 (eikonal.clim:formatting-cell (stream :align-x :right)
+                   (eikonal.clim:with-text-style (stream '(:sans-serif nil nil))
+                     (eikonal.clim:present
                       command
-                      `(clim:command-name :command-table ,command-table)
+                      `(eikonal.clim:command-name :command-table ,command-table)
                       :stream stream)))
-                 (clim:formatting-cell (stream)
-                   (clim:with-drawing-options
-                       (stream :ink clim:+dark-blue+
+                 (eikonal.clim:formatting-cell (stream)
+                   (eikonal.clim:with-drawing-options
+                       (stream :ink eikonal.clim:+dark-blue+
                                :text-style '(:fix nil nil))
                      (format stream "~&~{~A~^ ~}"
                              (mapcar #'utils:gesture-name (reverse keys))))))
           count command into length
-          finally (clim:change-space-requirements
+          finally (eikonal.clim:change-space-requirements
                    stream
-                   :height (* length (clim:stream-line-height stream)))
-                  (clim:scroll-extent stream 0 0))))
+                   :height (* length (eikonal.clim:stream-line-height stream)))
+                  (eikonal.clim:scroll-extent stream 0 0))))
 
 (defun find-paragraphs (string)
   (loop for start = 0 then (+ 2 end)
@@ -204,11 +204,11 @@
   (terpri stream)
   (let ((words (find-words paragraph)))
     (loop ;; decrease the margin a bit
-          with margin = (- (clim:stream-text-margin stream) 10)
-          with space-width = (clim:stream-character-width stream #\Space)
+          with margin = (- (eikonal.clim:stream-text-margin stream) 10)
+          with space-width = (eikonal.clim:stream-character-width stream #\Space)
           with current-width = 0
           for word in words
-          for word-width = (clim:stream-string-width stream word)
+          for word-width = (eikonal.clim:stream-string-width stream word)
           when (> (+ word-width current-width)
                   margin)
             do (terpri stream)
@@ -220,7 +220,7 @@
 (defun print-docstring-for-command
     (command-name command-table &optional (stream *standard-output*))
   (declare (ignore command-table))
-  (clim:with-text-style (stream '(:sans-serif nil nil))
+  (eikonal.clim:with-text-style (stream '(:sans-serif nil nil))
     (let* ((documentation (documentation command-name 'function))
            (command-documentation
              (if (stringp documentation)
@@ -247,38 +247,38 @@
   "Describe `command' as invoked by `gesture' to `stream'."
   (let* ((command-name (if (listp command) (first command) command))
          (command-args (if (listp command) (rest command) '()))
-         (real-command-table (or (clim:command-accessible-in-command-table-p
+         (real-command-table (or (eikonal.clim:command-accessible-in-command-table-p
                                   command-name
                                   command-table)
                                  command-table)))
-    (clim:with-text-style (stream '(:sans-serif nil nil))
+    (eikonal.clim:with-text-style (stream '(:sans-serif nil nil))
       (princ "The gesture " stream)
-      (clim:with-drawing-options (stream :ink clim:+dark-blue+
+      (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+dark-blue+
                                     :text-style '(:fix nil nil))
         (princ gesture stream))
       (princ " is bound to the command " stream)
-      (if (clim:command-present-in-command-table-p command-name real-command-table)
-          (clim:with-text-style (stream '(nil :bold nil))
-            (clim:present command-name
-                          `(clim:command-name :command-table ,command-table)
+      (if (eikonal.clim:command-present-in-command-table-p command-name real-command-table)
+          (eikonal.clim:with-text-style (stream '(nil :bold nil))
+            (eikonal.clim:present command-name
+                          `(eikonal.clim:command-name :command-table ,command-table)
                           :stream stream))
-          (clim:present command-name 'symbol :stream stream))
+          (eikonal.clim:present command-name 'symbol :stream stream))
       (princ " in " stream)
-      (clim:present real-command-table 'clim:command-table :stream stream)
+      (eikonal.clim:present real-command-table 'eikonal.clim:command-table :stream stream)
       (format stream ".~%")
       (when command-args
         (apply #'format stream
                "This binding invokes the command with these arguments: ~@{~A~^, ~}.~%"
                (mapcar #'(lambda (arg)
-                           (cond ((eq arg clim:*unsupplied-argument-marker*)
+                           (cond ((eq arg eikonal.clim:*unsupplied-argument-marker*)
                                   "unsupplied-argument")
-                                 ((eq arg clim:*numeric-argument-marker*)
+                                 ((eq arg eikonal.clim:*numeric-argument-marker*)
                                   "numeric-argument")
                                  (t arg)))
                        command-args)))
       (terpri stream)
       (print-docstring-for-command command-name command-table stream)
-      (clim:scroll-extent stream 0 0))))
+      (eikonal.clim:scroll-extent stream 0 0))))
 
 (defun describe-command-to-stream
     (command-name
@@ -288,25 +288,25 @@
   "Describe `command' to `stream'."
   (let ((keystrokes (find-keystrokes-for-command-with-inheritance
                      command-name command-table)))
-    (clim:with-text-style (stream '(:sans-serif nil nil))
-      (clim:with-text-style (stream '(nil :bold nil))
-        (clim:present command-name
-                      `(clim:command-name :command-table ,command-table)
+    (eikonal.clim:with-text-style (stream '(:sans-serif nil nil))
+      (eikonal.clim:with-text-style (stream '(nil :bold nil))
+        (eikonal.clim:present command-name
+                      `(eikonal.clim:command-name :command-table ,command-table)
                       :stream stream))
       (princ " calls the function " stream)
-      (clim:present command-name 'symbol :stream stream)
+      (eikonal.clim:present command-name 'symbol :stream stream)
       (princ " and is accessible in " stream)
       (let ((accessible
-              (clim:command-accessible-in-command-table-p
+              (eikonal.clim:command-accessible-in-command-table-p
                command-name command-table)))
         (if accessible
-          (clim:present accessible 'command-table :stream stream)
+          (eikonal.clim:present accessible 'command-table :stream stream)
           (princ "an unknown command table" stream)))
       (format stream ".~%")
       (when (plusp (length keystrokes))
         (princ "It is bound to " stream)
         (loop for gestures-list on (first keystrokes)
-              do (clim:with-drawing-options (stream :ink clim:+dark-blue+
+              do (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+dark-blue+
                                                :text-style '(:fix nil nil))
                    (format stream "~{~A~^ ~}"
                            (mapcar #'utils:gesture-name
@@ -316,4 +316,4 @@
         (terpri stream))
       (terpri stream)
       (print-docstring-for-command command-name command-table stream)
-      (clim:scroll-extent stream 0 0))))
+      (eikonal.clim:scroll-extent stream 0 0))))

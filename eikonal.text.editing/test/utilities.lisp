@@ -69,10 +69,10 @@
 ;;; Buffer utilities
 
 (defclass test-buffer (e:site-mixin
-                       cluffer-standard-buffer:buffer)
+                       eikonal.cluffer.standard.buffer:buffer)
   ()
   (:default-initargs
-   :initial-line (make-instance 'cluffer-standard-line:open-line)))
+   :initial-line (make-instance 'eikonal.cluffer.standard.line:open-line)))
 
 (defun buffer-string (buffer)
   (let ((items (e:items (e:point buffer) e:buffer :forward)))
@@ -89,7 +89,7 @@
 (defun check-leaked-cursors (buffer)
   (let* ((all-cursors (loop :for line-number :below (c:line-count buffer)
                             :for line = (c:find-line buffer line-number)
-                            :appending (cluffer-standard-line::cursors
+                            :appending (eikonal.cluffer.standard.line::cursors
                                         line)))
          (leaked      all-cursors))
     (e:map-sites (lambda (site)
@@ -182,7 +182,7 @@
                         &optional label case-description)
   (is (and (eql expected-line     cursor-line)
            (eql expected-position cursor-position))
-      "~@<~/text.editing.test::format-case/ ~:[cursor~;~:*~A~] to be in ~
+      "~@<~/eikonal.text.editing.test::format-case/ ~:[cursor~;~:*~A~] to be in ~
        position ~D:~D but it is in position ~:D:~D~@:>"
       case-description
       label expected-line expected-position cursor-line cursor-position))
@@ -217,7 +217,7 @@
     ;; Mark cursor
     (cond ((null expected-mark-line)
            (is (null mark-line)
-               "~@<~/text.editing.test::format-case/ the mark to not be set ~
+               "~@<~/eikonal.text.editing.test::format-case/ the mark to not be set ~
                 but it is set.~@:>"
                case-description))
           (t
@@ -225,7 +225,7 @@
                             mark-line          mark-position
                             "mark" case-description)
            (is (eq expected-mark-active-p mark-active-p)
-               "~@<~/text.editing.test::format-case/ the mark to be ~
+               "~@<~/eikonal.text.editing.test::format-case/ the mark to be ~
                 ~:[inactive~;active~] but it is ~
                 ~:[inactive~;active~].~@:>"
                case-description expected-mark-active-p mark-active-p)))
@@ -234,13 +234,13 @@
       (let ((expected-count (length expected-killed))
             (actual-count   (length killed)))
         (is (= expected-count actual-count)
-            "~@<~/text.editing.test::format-case/ the insertion stack to ~
+            "~@<~/eikonal.text.editing.test::format-case/ the insertion stack to ~
              contain ~D entr~:@P but it contains ~D entr~:@P.~@:>"
             case-description expected-count actual-count))
       (flet ((is-entry= (expected entry)
                (let ((expected (expand-newlines expected)))
                  (is (string= expected entry)
-                     "~@<~/text.editing.test::format-case/ insertion string ~
+                     "~@<~/eikonal.text.editing.test::format-case/ insertion string ~
                       to be ~S but it is ~S.~@:>"
                      case-description expected entry))))
         (map nil #'is-entry= expected-killed killed)))))
@@ -262,7 +262,7 @@
   ;; Buffer content
   (let ((content (buffer-string buffer)))
     (is (string= expected-content content)
-        "~@<~/text.editing.test::format-case/ buffer to contain~:@_~
+        "~@<~/eikonal.text.editing.test::format-case/ buffer to contain~:@_~
          ~:@_~
          ~<|~@;~{~A|~^~@:_~}~:>~@:_~
          ~:@_~
@@ -308,7 +308,7 @@
                               (when (typep condition expected)
                                 (return)))))
               (do-it))
-            (5am:fail "~@<~/text.editing.test::format-case/ a condition ~
+            (5am:fail "~@<~/eikonal.text.editing.test::format-case/ a condition ~
                        of type ~A to be signaled but no condition was ~
                        signaled.~@:>"
                 (list (a:ensure-car initial-state) operation arguments)

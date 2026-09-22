@@ -136,14 +136,14 @@
                name))))
 
 (defparameter *resource-atomic-lock*
-  (clim-sys:make-lock "atomic incf/decf"))
+  (eikonal.clim.sys:make-lock "atomic incf/decf"))
 
 (defmacro resource-atomic-incf (place)
-  `(clim-sys:with-lock-held (*resource-atomic-lock*)
+  `(eikonal.clim.sys:with-lock-held (*resource-atomic-lock*)
        (incf ,place)))
 
 (defmacro resource-atomic-decf (place)
-  `(clim-sys:with-lock-held (*resource-atomic-lock*)
+  `(eikonal.clim.sys:with-lock-held (*resource-atomic-lock*)
        (decf ,place)))
 
 (defmacro defresource (name parameters

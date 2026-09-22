@@ -27,7 +27,7 @@
 ;;; (or EXTENDED-OUTPUT-STREAM OUTPUT-RECORDING-STREAM)
 ;;; but CLIM-STREAM-PANE is used instead.
 
-(clim-internals::with-system-redefinition-allowed
+(eikonal.clim.internals::with-system-redefinition-allowed
     (defmethod describe-object ((object t) stream)
       (let ((*print-array* nil))
         (standard-describe-object-header object stream))))
@@ -41,8 +41,8 @@
   (terpri stream))
 
 (defun present-simply (object stream
-                       &optional (type (clim:presentation-type-of object)))
-  (clim:present object type :stream stream))
+                       &optional (type (eikonal.clim:presentation-type-of object)))
+  (eikonal.clim:present object type :stream stream))
 
 (defmethod describe-object-self ((object t) stream)
   (present-simply object stream))
@@ -88,7 +88,7 @@
   (standard-describe-object-header
    object stream :suffix (lambda (stream)
                            (format stream " with a length of ")
-                           (present-simply (length object) stream 'clim:integer))))
+                           (present-simply (length object) stream 'eikonal.clim:integer))))
 
 (defmethod describe-object ((object package) stream)
   (standard-describe-object-header
@@ -96,13 +96,13 @@
                            (format stream " its name is ")
                            (present-simply (package-name object) stream)))
   (format stream "   it has the nicknames of ")
-  (clim:present (package-nicknames object) 'clim:expression :stream stream)
+  (eikonal.clim:present (package-nicknames object) 'eikonal.clim:expression :stream stream)
   (terpri stream)
   (format stream "   it uses these packages: ")
-  (clim:present (package-use-list object) 'clim:expression :stream stream)
+  (eikonal.clim:present (package-use-list object) 'eikonal.clim:expression :stream stream)
   (terpri stream)
   (format stream "   it is used by the packages: ")
-  (clim:present (package-used-by-list object) 'clim:expression :stream stream)
+  (eikonal.clim:present (package-used-by-list object) 'eikonal.clim:expression :stream stream)
   (terpri stream))
 
 (labels ((present-slot/text (slot object stream width)
@@ -110,7 +110,7 @@
              (cond
                ((slot-boundp object name)
                 (format stream "      ~v@A: " width name)
-                (clim:present (slot-value object name) 'clim:expression :stream stream)
+                (eikonal.clim:present (slot-value object name) 'eikonal.clim:expression :stream stream)
                 (terpri stream))
                (t
                 (format stream "      ~v@A: <unbound>~%" width name)))))
@@ -123,25 +123,25 @@
 
          (present-slot/table (slot object stream)
            (let ((name (c2mop:slot-definition-name slot)))
-             (clim:formatting-row (stream)
-               (clim:formatting-cell (stream :align-x :right)
+             (eikonal.clim:formatting-row (stream)
+               (eikonal.clim:formatting-cell (stream :align-x :right)
                  (present-simply name stream)
                  (write-char #\: stream))
-               (clim:formatting-cell (stream)
+               (eikonal.clim:formatting-cell (stream)
                  (if (slot-boundp object name)
-                     (clim:present (slot-value object name) 'clim:expression
+                     (eikonal.clim:present (slot-value object name) 'eikonal.clim:expression
                                    :stream stream)
                      (format stream "<unbound>"))))))
 
          (present-instance-slots/table (object stream)
            (let ((slots (c2mop:class-slots (class-of object))))
-             (clim:formatting-table (stream)
+             (eikonal.clim:formatting-table (stream)
                (map nil (alexandria:rcurry #'present-slot/table object stream) slots))))
 
          (describe-instance (object stream kind)
            (standard-describe-object-header object stream :kind kind)
            (format stream "   it has the following slots:~%")
-           (if (typep stream 'clim:output-recording-stream)
+           (if (typep stream 'eikonal.clim:output-recording-stream)
                (present-instance-slots/table object stream)
                (present-instance-slots/text object stream))))
 

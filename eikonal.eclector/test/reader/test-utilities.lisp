@@ -4,7 +4,7 @@
 
 (defclass sharpsign-s-client () ())
 
-(defmethod eclector.reader:make-structure-instance
+(defmethod eikonal.eclector.reader:make-structure-instance
     ((client sharpsign-s-client) (name t) (initargs t))
   (list* name initargs))
 
@@ -12,7 +12,7 @@
 
 (defclass invalid-float-format-client () ())
 
-(defmethod eclector.reader:state-value
+(defmethod eikonal.eclector.reader:state-value
     ((client invalid-float-format-client)
      (aspect (eql '*read-default-float-format*)))
   ;; We use a valid type designator to avoid problems when the value

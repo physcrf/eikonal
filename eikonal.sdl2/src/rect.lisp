@@ -2,16 +2,16 @@
 
 (defun make-point (x y)
   "Return an SDL_Point filled in with the arguments."
-  (c-let ((point sdl2-ffi:sdl-point))
+  (c-let ((point eikonal.sdl2.ffi:sdl-point))
     (setf (point :x) x
           (point :y) y)
     point))
 
-(define-struct-accessors (point sdl2-ffi:sdl-point)
+(define-struct-accessors (point eikonal.sdl2.ffi:sdl-point)
   :x :y)
 
 (defmacro c-point ((wrapper-var) &body body)
-  `(c-let ((,wrapper-var sdl2-ffi:sdl-point :from ,wrapper-var))
+  `(c-let ((,wrapper-var eikonal.sdl2.ffi:sdl-point :from ,wrapper-var))
      ,@body))
 
 (defmacro c-points ((&rest wrappers) &body body)
@@ -20,7 +20,7 @@
          (c-points (,@(cdr wrappers)) ,@body))
       `(progn ,@body)))
 
-(defmethod print-object ((point sdl2-ffi:sdl-point) stream)
+(defmethod print-object ((point eikonal.sdl2.ffi:sdl-point) stream)
   (c-point (point)
     (print-unreadable-object (point stream :type t :identity t)
       (format stream "x ~A y ~A" (point :x) (point :y)))))
@@ -81,14 +81,14 @@ to (make-point 0 0).
 (defun points* (&rest points)
   "Return a pointer to SDL_Point and the number of elements in it."
   (let ((num-points (length points)))
-    (c-let ((c-points sdl2-ffi:sdl-point :count num-points))
+    (c-let ((c-points eikonal.sdl2.ffi:sdl-point :count num-points))
       (loop :for i :from 0
             :for point :in points
             :do (copy-into-point (c-points i) point))
       (values (c-points &) num-points))))
 
 (defmacro c-rect ((r) &body body)
-  `(c-let ((,r sdl2-ffi:sdl-rect :from ,r))
+  `(c-let ((,r eikonal.sdl2.ffi:sdl-rect :from ,r))
      ,@body))
 
 (defmacro c-rects ((&rest wrappers) &body body)
@@ -99,17 +99,17 @@ to (make-point 0 0).
 
 (defun make-rect (x y w h)
   "Allocate and return a new SDL_Rect filled in with the arguments."
-  (c-let ((rect sdl2-ffi:sdl-rect))
+  (c-let ((rect eikonal.sdl2.ffi:sdl-rect))
     (setf (rect :x) x
           (rect :y) y
           (rect :w) w
           (rect :h) h)
     rect))
 
-(define-struct-accessors (rect sdl2-ffi:sdl-rect)
+(define-struct-accessors (rect eikonal.sdl2.ffi:sdl-rect)
   :x :y (width :w) (height :h))
 
-(defmethod print-object ((rect sdl2-ffi:sdl-rect) stream)
+(defmethod print-object ((rect eikonal.sdl2.ffi:sdl-rect) stream)
   (c-rect (rect)
     (print-unreadable-object (rect stream :type t :identity t)
       (format stream "x ~A y ~A w ~A h ~A" (rect :x) (rect :y) (rect :w) (rect :h)))))
@@ -136,7 +136,7 @@ dest-rect."
 
 (defmacro let-rects (bindings &body body)
   (flet ((make-rect-list (bindings)
-           (loop :for rect :in bindings :collect (list rect 'sdl2-ffi:sdl-rect))))
+           (loop :for rect :in bindings :collect (list rect 'eikonal.sdl2.ffi:sdl-rect))))
     `(c-let (,@(make-rect-list bindings))
        ,@body)))
 
@@ -178,7 +178,7 @@ to (make-rect 0 0 0 0).
 (defun rects* (&rest rects)
   "Return a pointer to SDL_Rect and the number of elements in it."
   (let ((num-rects (length rects)))
-    (c-let ((c-rects sdl2-ffi:sdl-rect :count num-rects))
+    (c-let ((c-rects eikonal.sdl2.ffi:sdl-rect :count num-rects))
       (loop :for i :from 0
             :for rect :in rects
             :do (copy-into-rect (c-rects i) rect))
@@ -255,7 +255,7 @@ rectangle as a newly allocated SDL_Rect in which all others fit perfectly."
 ;;; SDL_RectF
 
 (defmacro c-f-rect ((r) &body body)
-  `(c-let ((,r sdl2-ffi:sdl-f-rect :from ,r))
+  `(c-let ((,r eikonal.sdl2.ffi:sdl-f-rect :from ,r))
      ,@body))
 
 (defmacro c-f-rects ((&rest wrappers) &body body)
@@ -265,17 +265,17 @@ rectangle as a newly allocated SDL_Rect in which all others fit perfectly."
       `(progn ,@body)))
 
 (defun make-f-rect (x y w h)
-  (c-let ((f-rect sdl2-ffi:sdl-f-rect))
+  (c-let ((f-rect eikonal.sdl2.ffi:sdl-f-rect))
     (setf (f-rect :x) x
           (f-rect :y) y
           (f-rect :w) w
           (f-rect :h) h)
     f-rect))
 
-(define-struct-accessors (f-rect sdl2-ffi:sdl-f-rect)
+(define-struct-accessors (f-rect eikonal.sdl2.ffi:sdl-f-rect)
   :x :y (width :w) (height :h))
 
-(defmethod print-object ((f-rect sdl2-ffi:sdl-f-rect) stream)
+(defmethod print-object ((f-rect eikonal.sdl2.ffi:sdl-f-rect) stream)
   (c-f-rect (f-rect)
     (print-unreadable-object (f-rect stream :type t :identity t)
       (format stream "x ~A y ~A w ~A h ~A" (f-rect :x) (f-rect :y) (f-rect :w) (f-rect :h)))))
@@ -302,7 +302,7 @@ dest-rect."
 
 (defmacro let-f-rects (bindings &body body)
   (flet ((make-f-rect-list (bindings)
-           (loop :for f-rect :in bindings :collect (list f-rect 'sdl2-ffi:sdl-f-rect))))
+           (loop :for f-rect :in bindings :collect (list f-rect 'eikonal.sdl2.ffi:sdl-f-rect))))
     `(c-let (,@(make-f-rect-list bindings))
        ,@body)))
 
@@ -344,7 +344,7 @@ to (make-f-rect 0 0 0 0).
 (defun f-rects* (&rest f-rects)
   "Return a pointer to SDL_FRect and the number of elements in it."
   (let ((num-f-rects (length f-rects)))
-    (c-let ((c-f-rects sdl2-ffi:sdl-f-rect :count num-f-rects))
+    (c-let ((c-f-rects eikonal.sdl2.ffi:sdl-f-rect :count num-f-rects))
       (loop :for i :from 0
             :for f-rect :in f-rects
             :do (copy-into-f-rect (c-f-rects i) f-rect))

@@ -16,10 +16,10 @@
   (with-output-to-string (s)
     (loop for (modifier name) on (list
                                   ;;(+alt-key+ "A-")
-                                  clim:+hyper-key+ "H-"
-                                  clim:+super-key+ "s-"
-                                  clim:+meta-key+ "M-"
-                                  clim:+control-key+ "C-")
+                                  eikonal.clim:+hyper-key+ "H-"
+                                  eikonal.clim:+super-key+ "s-"
+                                  eikonal.clim:+meta-key+ "M-"
+                                  eikonal.clim:+control-key+ "C-")
           by #'cddr
           when (plusp (logand modifier modifiers))
             do (princ name s))
@@ -27,9 +27,9 @@
                (gesture-name key-name)
                key-name) s)))
 
-(defmethod gesture-name ((ev clim:keyboard-event))
-  (let ((key-name (clim:keyboard-event-key-name ev))
-        (modifiers (clim:event-modifier-state ev)))
+(defmethod gesture-name ((ev eikonal.clim:keyboard-event))
+  (let ((key-name (eikonal.clim:keyboard-event-key-name ev))
+        (modifiers (eikonal.clim:event-modifier-state ev)))
     (translate-name-and-modifiers key-name modifiers)))
 
 (defmethod gesture-name ((gesture list))

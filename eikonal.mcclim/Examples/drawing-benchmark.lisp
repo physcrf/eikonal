@@ -70,7 +70,7 @@
       (incf n)
       (let ((ink
              (if (eq ink :random)
-                 (clim:make-rgb-color (random 1.0d0)
+                 (eikonal.clim:make-rgb-color (random 1.0d0)
                                       (random 1.0d0)
                                       (random 1.0d0))
                  ink)))

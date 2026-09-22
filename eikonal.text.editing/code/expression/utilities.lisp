@@ -21,8 +21,8 @@
   (multiple-value-bind (start-line start-column end-line end-column)
       (range expression)
     (declare (ignore start-line start-column))
-    (let* ((end-line  (cluffer:find-line buffer end-line))
-           (last-item (cluffer:item-at-position end-line (1- end-column))))
+    (let* ((end-line  (eikonal.cluffer:find-line buffer end-line))
+           (last-item (eikonal.cluffer:item-at-position end-line (1- end-column))))
       (eql last-item #\)))))
 
 (defun move-to-expression-boundary (cursor expression which)
@@ -50,7 +50,7 @@
      (lambda (cursor item)
        (declare (ignore item))
        (edit:move-item-forward cursor))
-     cursor #'cluffer:end-of-buffer-p
+     cursor #'eikonal.cluffer:end-of-buffer-p
      (complement test) #'edit::item-after-cursor*))
 
   (:method ((cursor c:cursor) (direction (eql :backward))
@@ -60,7 +60,7 @@
      (lambda (cursor item)
        (declare (ignore item))
        (edit:move-item-backward cursor))
-     cursor #'cluffer:beginning-of-buffer-p
+     cursor #'eikonal.cluffer:beginning-of-buffer-p
      (complement test) #'edit::item-before-cursor*)))
 
 ;;; Starting from the location of CURSOR, locate the next/previous
@@ -93,11 +93,11 @@
               cursor
               (lambda (cursor)
                 (or (ecase direction
-                      (:forward  (cluffer:end-of-buffer-p cursor))
-                      (:backward (cluffer:beginning-of-buffer-p cursor)))
+                      (:forward  (eikonal.cluffer:end-of-buffer-p cursor))
+                      (:backward (eikonal.cluffer:beginning-of-buffer-p cursor)))
                     (and stop-line stop-column
-                         (= (cluffer:cursor-position cursor) stop-column)
-                         (= (cluffer:line-number     cursor) stop-line))
+                         (= (eikonal.cluffer:cursor-position cursor) stop-column)
+                         (= (eikonal.cluffer:line-number     cursor) stop-line))
                     (let ((expressions (expressions-containing-cursor
                                         cursor syntax-tree
                                         :start-relation start-relation
@@ -114,10 +114,10 @@
              (if (or (not advance-to-child)
                      (null (children initial-expression))
                      (ecase direction
-                       (:forward  (and (= start-column (cluffer:cursor-position cursor))
-                                       (= start-line   (cluffer:line-number cursor))))
-                       (:backward (and (= end-column   (cluffer:cursor-position cursor))
-                                       (= end-line     (cluffer:line-number cursor))))))
+                       (:forward  (and (= start-column (eikonal.cluffer:cursor-position cursor))
+                                       (= start-line   (eikonal.cluffer:line-number cursor))))
+                       (:backward (and (= end-column   (eikonal.cluffer:cursor-position cursor))
+                                       (= end-line     (eikonal.cluffer:line-number cursor))))))
                  ;; If not requested to advance to next/previous child
                  ;; or there are no children or CURSOR is on the
                  ;; boundary of the initial expression (instead of the
@@ -137,7 +137,7 @@
                                                   :stop-column start-column)))
                      (when move-cursor
                        (edit:move-cursor-to-line
-                        cursor (cluffer:line scan) (cluffer:cursor-position scan)))
+                        cursor (eikonal.cluffer:line scan) (eikonal.cluffer:cursor-position scan)))
                      (values expression ancestors))))))
           ;; No initial expression. Advance to next/previous
           ;; expression.

@@ -5,7 +5,7 @@
 ;;; the future, because medium is often tightly coupled with mirror and port.
 
 (defmethod make-medium ((port sdl2-port) sheet)
-  (make-instance 'mcclim-null:null-medium :port port :sheet sheet))
+  (make-instance 'eikonal.mcclim.null:null-medium :port port :sheet sheet))
 
 ;;; SDL2 window on Wayland is not shown until the surface is created. For our
 ;;; null mirror to be visible, we need to do a minimal amount of "rendering".
@@ -13,15 +13,15 @@
 ;;; so overall calling this function is beneficial in all cases.
 (define-sdl2-request prepare-surface (mirror)
   (let* ((window (sdl2-mirror-window mirror))
-         (surface (sdl2:get-window-surface window))
-         (width (sdl2:surface-width surface))
-         (height (sdl2:surface-height surface))
-         (rectangle (sdl2:make-rect 0 0 width height)))
-    (sdl2-ffi.functions:sdl-lock-surface surface)
+         (surface (eikonal.sdl2:get-window-surface window))
+         (width (eikonal.sdl2:surface-width surface))
+         (height (eikonal.sdl2:surface-height surface))
+         (rectangle (eikonal.sdl2:make-rect 0 0 width height)))
+    (eikonal.sdl2.ffi.functions:sdl-lock-surface surface)
     (unwind-protect
-         (sdl2-ffi.functions:sdl-fill-rect surface rectangle #x002828)
-      (sdl2-ffi.functions:sdl-unlock-surface surface))
-    (sdl2-ffi.functions:sdl-update-window-surface window)))
+         (eikonal.sdl2.ffi.functions:sdl-fill-rect surface rectangle #x002828)
+      (eikonal.sdl2.ffi.functions:sdl-unlock-surface surface))
+    (eikonal.sdl2.ffi.functions:sdl-update-window-surface window)))
 
 (defmethod realize-mirror ((port sdl2-port) (sheet unmanaged-sheet-mixin))
   (with-bounding-rectangle* (x y :width w :height h) sheet
@@ -107,9 +107,9 @@
 (define-sdl2-request create-window (title x y w h flags)
   (setf x (floor x) y (floor y) w (ceiling w) h (ceiling h))
   (let* ((flags (autowrap:mask-apply 'sdl-window-flags flags))
-         (window (sdl2-ffi.functions:sdl-create-window
+         (window (eikonal.sdl2.ffi.functions:sdl-create-window
                   title x y w h flags)))
-    (sdl2-ffi.functions:sdl-get-window-id window)))
+    (eikonal.sdl2.ffi.functions:sdl-get-window-id window)))
 
 ;;; Teardown request: the mirror may be destroyed after the SDL2 library has
 ;;; been quit (the window is gone with it), see DEFINE-SDL2-TEARDOWN-REQUEST.
@@ -119,50 +119,50 @@
 
 (define-sdl2-request change-window-title (mirror title)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-set-window-title window title)))
+    (eikonal.sdl2.ffi.functions:sdl-set-window-title window title)))
 
 ;;; FIXME SDL2 can't remove the icon(!).
 (define-sdl2-request change-window-icon (mirror object)
   (let ((window (sdl2-mirror-window mirror))
         (icon (sdl2-image-surface object)))
-    (sdl2-ffi.functions:sdl-set-window-icon window icon)))
+    (eikonal.sdl2.ffi.functions:sdl-set-window-icon window icon)))
 
 (define-sdl2-request change-window-size (mirror x y w h)
   (let ((window (sdl2-mirror-window mirror)))
     (setf x (floor x) y (floor y) w (ceiling w) h (ceiling h))
-    (sdl2-ffi.functions:sdl-set-window-position window x y)
-    (sdl2-ffi.functions:sdl-set-window-size window w h)))
+    (eikonal.sdl2.ffi.functions:sdl-set-window-position window x y)
+    (eikonal.sdl2.ffi.functions:sdl-set-window-size window w h)))
 
 ;;; Teardown request: a frame may be disabled after the port has been stopped.
 (define-sdl2-teardown-request hide-window (mirror)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-hide-window window)))
+    (eikonal.sdl2.ffi.functions:sdl-hide-window window)))
 
 (define-sdl2-request show-window (mirror)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-show-window window)))
+    (eikonal.sdl2.ffi.functions:sdl-show-window window)))
 
 (define-sdl2-request minimize-window (mirror)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-minimize-window window)))
+    (eikonal.sdl2.ffi.functions:sdl-minimize-window window)))
 
 (define-sdl2-request maximize-window (mirror)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-maximize-window window)))
+    (eikonal.sdl2.ffi.functions:sdl-maximize-window window)))
 
 (define-sdl2-request restore-window (mirror)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-restore-window window)))
+    (eikonal.sdl2.ffi.functions:sdl-restore-window window)))
 
 ;;; Specified by SDL2 but doesn't seem to work on X11.
 (define-sdl2-request raise-window (mirror)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-raise-window window)))
+    (eikonal.sdl2.ffi.functions:sdl-raise-window window)))
 
 #+ (or) ;; Not specified by SDL2.
 (define-sdl2-request bury-window (mirror)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-bury-window window)))
+    (eikonal.sdl2.ffi.functions:sdl-bury-window window)))
 
 ;;; https://wiki.libsdl.org/SDL2/SDL_GetWindowSize
 ;;;
@@ -176,7 +176,7 @@
 (define-sdl2-request get-window-size (mirror)
   (let ((window (sdl2-mirror-window mirror)))
     (plus-c:c-with ((w :int) (h :int))
-      (sdl2-ffi.functions:sdl-get-window-size window
+      (eikonal.sdl2.ffi.functions:sdl-get-window-size window
                                               (w plus-c:&)
                                               (h plus-c:&))
       (values w h))))
@@ -184,7 +184,7 @@
 (define-sdl2-request get-window-position (mirror)
   (let ((window (sdl2-mirror-window mirror)))
     (plus-c:c-with ((x :int) (y :int))
-      (sdl2-ffi.functions:sdl-get-window-position window
+      (eikonal.sdl2.ffi.functions:sdl-get-window-position window
                                                   (x plus-c:&)
                                                   (y plus-c:&))
       (values x y))))
@@ -192,10 +192,10 @@
 (define-sdl2-request get-window-dimensions (mirror)
   (let ((window (sdl2-mirror-window mirror)))
     (plus-c:c-with ((x :int) (y :int) (w :int) (h :int))
-      (sdl2-ffi.functions:sdl-get-window-position window
+      (eikonal.sdl2.ffi.functions:sdl-get-window-position window
                                                   (x plus-c:&)
                                                   (y plus-c:&))
-      (sdl2-ffi.functions:sdl-get-window-size window
+      (eikonal.sdl2.ffi.functions:sdl-get-window-size window
                                               (w plus-c:&)
                                               (h plus-c:&))
       (values x y w h))))

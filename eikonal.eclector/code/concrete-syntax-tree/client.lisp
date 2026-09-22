@@ -1,6 +1,6 @@
 (cl:in-package #:eclector.concrete-syntax-tree)
 
-(defclass cst-client (eclector.parse-result:parse-result-client)
+(defclass cst-client (eikonal.eclector.parse.result:parse-result-client)
   ())
 
 (defvar *cst-client* (make-instance 'cst-client))
@@ -8,8 +8,8 @@
 ;;; This method is responsible for constructing CST results from
 ;;; ordinary s-expression results.  It can do this by itself for a
 ;;; number of simple cases and it calls
-;;; `concrete-syntax-tree:reconstruct' for difficult cases.
-(defmethod eclector.parse-result:make-expression-result
+;;; `eikonal.concrete-syntax-tree:reconstruct' for difficult cases.
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client cst-client) expression children source)
   ;; Our goal is to return a CST, say c, with the following properties:
   ;;
@@ -43,7 +43,7 @@
   ;;
   ;; The code below tries to construct good CSTs by picking off a few
   ;; special cases and falling back to
-  ;; `concrete-syntax-tree:reconstruct' for the general case. There
+  ;; `eikonal.concrete-syntax-tree:reconstruct' for the general case. There
   ;; are two reasons for this approach:
   ;;
   ;; 1. For special cases, more information may be available.
@@ -55,7 +55,7 @@
   ;;    since it has no way of distinguishing (0 . 0) and (morally)
   ;;    (#1=0 . #1#).
   ;;
-  ;; 2. `concrete-syntax-tree:reconstruct' is an expensive operation.
+  ;; 2. `eikonal.concrete-syntax-tree:reconstruct' is an expensive operation.
   ;;    Special-casing common expression shapes improves performance
   ;;    for typical inputs.
   (let (children-length)
@@ -85,7 +85,7 @@
                 (= 3 children-length)
                 (destructuring-bind (car dot cdr) children
                   (eql (car expression)               (cst:raw car))
-                  (eql eclector.reader::*consing-dot* (cst:raw dot))
+                  (eql eikonal.eclector.reader::*consing-dot* (cst:raw dot))
                   (eql (cdr expression)               (cst:raw cdr))))
            (make-instance 'cst:cons-cst :raw expression
                                         :first (first children)

@@ -18,11 +18,11 @@
         ((zerop button-state)       climi::+pointer-no-button+)))
 
 (defun sdl2-button-to-clim-button (button)
-  (cond ((= button sdl2-ffi:+sdl-button-left+) +pointer-left-button+)
-        ((= button sdl2-ffi:+sdl-button-middle+) +pointer-middle-button+)
-        ((= button sdl2-ffi:+sdl-button-right+) +pointer-right-button+)
-        ((= button sdl2-ffi:+sdl-button-x1+) +pointer-wheel-down+)
-        ((= button sdl2-ffi:+sdl-button-x2+) +pointer-wheel-up+)
+  (cond ((= button eikonal.sdl2.ffi:+sdl-button-left+) +pointer-left-button+)
+        ((= button eikonal.sdl2.ffi:+sdl-button-middle+) +pointer-middle-button+)
+        ((= button eikonal.sdl2.ffi:+sdl-button-right+) +pointer-right-button+)
+        ((= button eikonal.sdl2.ffi:+sdl-button-x1+) +pointer-wheel-down+)
+        ((= button eikonal.sdl2.ffi:+sdl-button-x2+) +pointer-wheel-up+)
         (t climi::+pointer-no-button+)))
 
 ;;; https://wiki.libsdl.org/SDL2/SDL_GetGlobalMouseState
@@ -38,14 +38,14 @@
 ;;; coordinates relative to the window with the mouse focus instead.
 (define-sdl2-request sdl2-get-global-mouse-state ()
   (plus-c:c-with ((x :int) (y :int))
-    (let ((buttons (sdl2-ffi.functions:sdl-get-global-mouse-state
+    (let ((buttons (eikonal.sdl2.ffi.functions:sdl-get-global-mouse-state
                     (x plus-c:&)
                     (y plus-c:&))))
       (list x y (sdl2-button-bitmask-to-clim-button buttons)))))
 
 (define-sdl2-request sdl2-get-mouse-state ()
   (plus-c:c-with ((x :int) (y :int))
-    (let ((buttons (sdl2-ffi.functions:sdl-get-mouse-state
+    (let ((buttons (eikonal.sdl2.ffi.functions:sdl-get-mouse-state
                     (x plus-c:&)
                     (y plus-c:&))))
       (list x y (sdl2-button-bitmask-to-clim-button buttons)))))
@@ -68,31 +68,31 @@
 
 ;;; https://wiki.libsdl.org/SDL2/SDL_WarpMouseGlobal
 (define-sdl2-request sdl2-warp-mouse-global (x y)
-  (sdl2-ffi.functions:sdl-warp-mouse-global x y)
+  (eikonal.sdl2.ffi.functions:sdl-warp-mouse-global x y)
   nil)
 
-(clim-sys:defmethod* (setf pointer-position)
+(eikonal.clim.sys:defmethod* (setf pointer-position)
     (x y (pointer sdl2-pointer))
   (sdl2-warp-mouse-global x y :synchronize t))
 
 
 ;;; Global grab
 (define-sdl2-request sdl2-capture-mouse (enabled)
-  (zerop (sdl2-ffi.functions:sdl-capture-mouse (sdl2-bool enabled))))
+  (zerop (eikonal.sdl2.ffi.functions:sdl-capture-mouse (sdl2-bool enabled))))
 
 (define-sdl2-request sdl2-set-window-grab (mirror enabled)
   (alx:when-let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-set-window-grab window (sdl2-bool enabled))
+    (eikonal.sdl2.ffi.functions:sdl-set-window-grab window (sdl2-bool enabled))
     t))
 
 (define-sdl2-request sdl2-get-window-grab (mirror)
   (alx:when-let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-get-window-grab window)))
+    (eikonal.sdl2.ffi.functions:sdl-get-window-grab window)))
 
 (define-sdl2-request sdl2-get-grabbed-window ()
-  (alx:when-let ((window (sdl2-ffi.functions:sdl-get-grabbed-window)))
+  (alx:when-let ((window (eikonal.sdl2.ffi.functions:sdl-get-grabbed-window)))
     (find-sdl2-resource *sdl2-port*
-                        (sdl2-ffi.functions:sdl-get-window-id window))))
+                        (eikonal.sdl2.ffi.functions:sdl-get-window-id window))))
 
 (defmethod port-grab-pointer
     ((port sdl2-port) (pointer sdl2-pointer) sheet &key multiple-window)
@@ -110,11 +110,11 @@
 
 ;;; The cursor is set for all SDL2 windows.
 (define-sdl2-request sdl2-set-cursor (cursor)
-  (sdl2-ffi.functions:sdl-set-cursor (sdl2-cursor-ptr cursor)))
+  (eikonal.sdl2.ffi.functions:sdl-set-cursor (sdl2-cursor-ptr cursor)))
 
-;;; Returns an object of type SDL2-FFI:SDL-CURSOR. It is not "our" resource.
+;;; Returns an object of type eikonal.sdl2.ffi:SDL-CURSOR. It is not "our" resource.
 (define-sdl2-request sdl2-get-cursor ()
-  (sdl2-ffi.functions:sdl-get-cursor))
+  (eikonal.sdl2.ffi.functions:sdl-get-cursor))
 
 (define-sdl2-request sdl2-set-pointer-cursor (design)
   (sdl2-set-cursor
@@ -133,8 +133,8 @@
 ;;; Sheet pointer cursor:
 
 (define-sdl2-request sdl2-get-mouse-focus ()
-  (let* ((win (sdl2-ffi.functions:sdl-get-mouse-focus))
-         (wid (sdl2-ffi.functions:sdl-get-window-id win)))
+  (let* ((win (eikonal.sdl2.ffi.functions:sdl-get-mouse-focus))
+         (wid (eikonal.sdl2.ffi.functions:sdl-get-window-id win)))
     (find-sdl2-resource *sdl2-port* wid)))
 
 (defmethod set-sheet-pointer-cursor
@@ -150,7 +150,7 @@
 
 ;;; Mouse SDL2 event handlers.
 
-;;; The variable WHICH contains the mouse ID or SDL2-FFI:+SDL-TOUCH-MOUSEID+ for
+;;; The variable WHICH contains the mouse ID or eikonal.sdl2.ffi:+SDL-TOUCH-MOUSEID+ for
 ;;; touch events. If we decide to support finger events, then we should ignore
 ;;; touch events or accept the fact that we receive duplicated input.
 ;;;
@@ -173,7 +173,7 @@
            (if (zerop precise) (float integer 1.0) precise)))
     (let ((delta-x (delta precise-x x))
           (delta-y (delta precise-y y)))
-      (when (= direction sdl2-ffi:+sdl-mousewheel-flipped+)
+      (when (= direction eikonal.sdl2.ffi:+sdl-mousewheel-flipped+)
         (setf delta-x (- delta-x)
               delta-y (- delta-y)))
       ;; SDL2 counts the vertical scroll away from the user, CLIM counts it
@@ -191,7 +191,7 @@
 (define-sdl2-handler (ev :mousemotion)
     (window-id which state x y #|timestamp xrel yrel|#)
   (when (and *ignore-touch-events*
-             (= which sdl2-ffi:+sdl-touch-mouseid+))
+             (= which eikonal.sdl2.ffi:+sdl-touch-mouseid+))
     (return-from handle-sdl2-event))
   (with-sdl2-window (mirror port) window-id
     (let ((sheet (sdl2-resource-clim-object mirror))
@@ -204,7 +204,7 @@
 (define-sdl2-handler (ev :mousewheel)
     (window-id which x y direction precise-x precise-y)
   (when (and *ignore-touch-events*
-             (= which sdl2-ffi:+sdl-touch-mouseid+))
+             (= which eikonal.sdl2.ffi:+sdl-touch-mouseid+))
     (return-from handle-sdl2-event))
   (with-sdl2-window (mirror port) window-id
     (let ((sheet (sdl2-resource-clim-object mirror))
@@ -230,7 +230,7 @@
 (defun process-pointer-button-event (window-id which button clicks x y class)
   (declare (ignore clicks))
   (when (and *ignore-touch-events*
-             (= which sdl2-ffi:+sdl-touch-mouseid+))
+             (= which eikonal.sdl2.ffi:+sdl-touch-mouseid+))
     (return-from process-pointer-button-event))
   (with-sdl2-window (mirror port) window-id
     (let ((sheet (sdl2-resource-clim-object mirror))

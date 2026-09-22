@@ -13,10 +13,10 @@
 ;;; mark the node as being modified and we must increment the
 ;;; CURRENT-TIME of the buffer.
 
-(defmethod cluffer-internal:notify-item-count-changed
+(defmethod eikonal.cluffer.internal:notify-item-count-changed
     ((dock node) delta)
   (setf (modify-time dock)
-        (incf (current-time (cluffer-internal:buffer dock))))
+        (incf (current-time (eikonal.cluffer.internal:buffer dock))))
   nil)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -27,41 +27,41 @@
 ;;;
 ;;; Method on generic function LINE-COUNT.
 
-(defmethod cluffer:line-count ((buffer buffer))
+(defmethod eikonal.cluffer:line-count ((buffer buffer))
   (length (contents buffer)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on generic function ITEM-COUNT.
 
-(defmethod cluffer:item-count ((buffer buffer))
+(defmethod eikonal.cluffer:item-count ((buffer buffer))
   (loop for node across (contents buffer)
-        sum (cluffer:item-count (cluffer-internal:line node))))
+        sum (eikonal.cluffer:item-count (eikonal.cluffer.internal:line node))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on generic function FIND-LINE.
 
-(defmethod cluffer:find-line ((buffer buffer) line-number)
-  (cluffer-internal:line (aref (contents buffer) line-number)))
+(defmethod eikonal.cluffer:find-line ((buffer buffer) line-number)
+  (eikonal.cluffer.internal:line (aref (contents buffer) line-number)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on internal generic function BUFFER-LINE-NUMBER.
 
-(defmethod cluffer-internal:buffer-line-number
+(defmethod eikonal.cluffer.internal:buffer-line-number
     ((buffer buffer) (dock node) line)
   (position line (contents buffer)
             :test #'eq
-            :key #'cluffer-internal:line))
+            :key #'eikonal.cluffer.internal:line))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on internal generic function BUFFER-SPLIT-LINE.
 
-(defmethod cluffer-internal:buffer-split-line
-    ((buffer buffer) (dock node) (line cluffer:line) position)
-  (let* ((line-number (cluffer-internal:buffer-line-number buffer dock line))
+(defmethod eikonal.cluffer.internal:buffer-split-line
+    ((buffer buffer) (dock node) (line eikonal.cluffer:line) position)
+  (let* ((line-number (eikonal.cluffer.internal:buffer-line-number buffer dock line))
          (contents (contents buffer))
          (new-contents (make-array (1+ (length contents)))))
     (replace new-contents contents :start1 0
@@ -70,14 +70,14 @@
     (replace new-contents contents :start1 (+ line-number 2)
                                    :start2 (1+ line-number))
     (setf (modify-time dock) (incf (current-time buffer)))
-    (let* ((new-line (cluffer-internal:line-split-line line position))
+    (let* ((new-line (eikonal.cluffer.internal:line-split-line line position))
            (time (incf (current-time buffer)))
            (new-node (make-instance 'node
                        :buffer buffer
                        :create-time time
                        :modify-time time
                        :line new-line)))
-      (setf (cluffer-internal:dock new-line) new-node)
+      (setf (eikonal.cluffer.internal:dock new-line) new-node)
       (setf (aref new-contents (1+ line-number)) new-node))
     (setf (contents buffer) new-contents))
   nil)
@@ -86,14 +86,14 @@
 ;;;
 ;;; Method on internal generic function BUFFER-JOIN-LINE.
 
-(defmethod cluffer-internal:buffer-join-line
-    ((buffer buffer) (dock node) (line cluffer:line))
-  (let* ((line-number (cluffer-internal:buffer-line-number buffer dock line))
+(defmethod eikonal.cluffer.internal:buffer-join-line
+    ((buffer buffer) (dock node) (line eikonal.cluffer:line))
+  (let* ((line-number (eikonal.cluffer.internal:buffer-line-number buffer dock line))
          (contents (contents buffer))
          (line-count (length contents)))
-    (let ((next-line (cluffer:find-line buffer (1+ line-number)))
+    (let ((next-line (eikonal.cluffer:find-line buffer (1+ line-number)))
           (new-contents (make-array (1- line-count))))
-      (cluffer-internal:line-join-line line next-line)
+      (eikonal.cluffer.internal:line-join-line line next-line)
       (replace new-contents contents :start1 0
                                      :start2 0
                                      :end2 (1+ line-number))

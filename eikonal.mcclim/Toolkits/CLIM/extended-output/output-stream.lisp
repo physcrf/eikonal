@@ -149,7 +149,7 @@
 
 (defgeneric seos-finish-output (stream)
   (:method :around ((stream immediate-repainting-mixin))
-    (clim-sys:with-lock-held ((immediate-repainiting-mixin-lock stream) :finish)
+    (eikonal.clim.sys:with-lock-held ((immediate-repainiting-mixin-lock stream) :finish)
       (call-next-method)))
   (:method ((stream standard-extended-output-stream))
     (let (layout-p scroll-p region)

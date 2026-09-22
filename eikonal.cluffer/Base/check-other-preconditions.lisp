@@ -1,56 +1,56 @@
 (cl:in-package #:cluffer-base)
 
-(defmethod (setf cluffer:cursor-position) :before (new-position cursor)
+(defmethod (setf eikonal.cluffer:cursor-position) :before (new-position cursor)
   (when (minusp new-position)
-    (error 'cluffer:beginning-of-line))
-  (when (> new-position (cluffer:item-count (cluffer:line cursor)))
-    (error 'cluffer:end-of-line)))
+    (error 'eikonal.cluffer:beginning-of-line))
+  (when (> new-position (eikonal.cluffer:item-count (eikonal.cluffer:line cursor)))
+    (error 'eikonal.cluffer:end-of-line)))
 
-(defmethod cluffer:item-at-position :before
-    ((line cluffer:line) position)
+(defmethod eikonal.cluffer:item-at-position :before
+    ((line eikonal.cluffer:line) position)
   (when (minusp position)
-    (error 'cluffer:beginning-of-line))
-  (when (>= position (cluffer:item-count line))
-    (error 'cluffer:end-of-line)))
+    (error 'eikonal.cluffer:beginning-of-line))
+  (when (>= position (eikonal.cluffer:item-count line))
+    (error 'eikonal.cluffer:end-of-line)))
 
-(defmethod cluffer:insert-item-at-position :before
-    ((line cluffer:line) item position)
+(defmethod eikonal.cluffer:insert-item-at-position :before
+    ((line eikonal.cluffer:line) item position)
   (when (minusp position)
-    (error 'cluffer:beginning-of-line))
-  (when (> position (cluffer:item-count line))
-    (error 'cluffer:end-of-line)))
+    (error 'eikonal.cluffer:beginning-of-line))
+  (when (> position (eikonal.cluffer:item-count line))
+    (error 'eikonal.cluffer:end-of-line)))
 
-(defmethod cluffer:delete-item-at-position :before
-    ((line cluffer:line) position)
+(defmethod eikonal.cluffer:delete-item-at-position :before
+    ((line eikonal.cluffer:line) position)
   (when (minusp position)
-    (error 'cluffer:beginning-of-line))
-  (when (>= position (cluffer:item-count line))
-    (error 'cluffer:end-of-line)))
+    (error 'eikonal.cluffer:beginning-of-line))
+  (when (>= position (eikonal.cluffer:item-count line))
+    (error 'eikonal.cluffer:end-of-line)))
 
-(defmethod cluffer:find-line :before ((buffer cluffer:buffer) line-number)
+(defmethod eikonal.cluffer:find-line :before ((buffer eikonal.cluffer:buffer) line-number)
   (when (minusp line-number)
-    (error 'cluffer:beginning-of-buffer))
-  (when (>= line-number (cluffer:line-count buffer))
-    (error 'cluffer:end-of-buffer)))
+    (error 'eikonal.cluffer:beginning-of-buffer))
+  (when (>= line-number (eikonal.cluffer:line-count buffer))
+    (error 'eikonal.cluffer:end-of-buffer)))
 
-(defmethod cluffer:attach-cursor :before
-    ((cursor cluffer:cursor) (line cluffer:line) &optional position)
-  (when (cluffer:cursor-attached-p cursor)
-    (error 'cluffer:cursor-attached))
-  (unless (or (null position) (<= 0 position (cluffer:item-count line)))
-    (error 'cluffer:end-of-line)))
+(defmethod eikonal.cluffer:attach-cursor :before
+    ((cursor eikonal.cluffer:cursor) (line eikonal.cluffer:line) &optional position)
+  (when (eikonal.cluffer:cursor-attached-p cursor)
+    (error 'eikonal.cluffer:cursor-attached))
+  (unless (or (null position) (<= 0 position (eikonal.cluffer:item-count line)))
+    (error 'eikonal.cluffer:end-of-line)))
 
-(defmethod cluffer:detach-cursor :before ((cursor cluffer:cursor))
-  (unless (cluffer:cursor-attached-p cursor)
-    (error 'cluffer:cursor-detached)))
+(defmethod eikonal.cluffer:detach-cursor :before ((cursor eikonal.cluffer:cursor))
+  (unless (eikonal.cluffer:cursor-attached-p cursor)
+    (error 'eikonal.cluffer:cursor-detached)))
 
-(defmethod cluffer:split-line-at-position :before
-    ((line cluffer:line) position)
+(defmethod eikonal.cluffer:split-line-at-position :before
+    ((line eikonal.cluffer:line) position)
   (when (minusp position)
-    (error 'cluffer:beginning-of-line))
-  (when (> position (cluffer:item-count line))
-    (error 'cluffer:end-of-line)))
+    (error 'eikonal.cluffer:beginning-of-line))
+  (when (> position (eikonal.cluffer:item-count line))
+    (error 'eikonal.cluffer:end-of-line)))
 
-(defmethod cluffer:join-line :before ((line cluffer:line))
-  (when (cluffer:last-line-p line)
-    (error 'cluffer:end-of-buffer)))
+(defmethod eikonal.cluffer:join-line :before ((line eikonal.cluffer:line))
+  (when (eikonal.cluffer:last-line-p line)
+    (error 'eikonal.cluffer:end-of-buffer)))

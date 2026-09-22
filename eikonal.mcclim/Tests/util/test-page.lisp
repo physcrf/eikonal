@@ -154,15 +154,15 @@
    (with-translation (stream 540 75)
      (with-scaling (stream 3)
        (with-rotation (stream (/ pi 2))
-         (clim:draw-rectangle* stream 10 10 200 150 :filled nil
+         (eikonal.clim:draw-rectangle* stream 10 10 200 150 :filled nil
                                                     :line-thickness 2)
-         (clim:draw-line* stream 200 10 10 150)
-         (clim:draw-point* stream 180 25)
-         (clim:draw-circle* stream 100 75 40 :filled nil)
-         (clim:draw-ellipse* stream 160 110 30 0 0 10 :filled nil)
-         (clim:draw-ellipse* stream 160 110 10 0 0 30)
-         (clim:draw-polygon* stream '(20 20 50 80 40 20) :filled nil)
-         (clim:draw-polygon* stream '(30 90 40 110 20 110))))))
+         (eikonal.clim:draw-line* stream 200 10 10 150)
+         (eikonal.clim:draw-point* stream 180 25)
+         (eikonal.clim:draw-circle* stream 100 75 40 :filled nil)
+         (eikonal.clim:draw-ellipse* stream 160 110 30 0 0 10 :filled nil)
+         (eikonal.clim:draw-ellipse* stream 160 110 10 0 0 30)
+         (eikonal.clim:draw-polygon* stream '(20 20 50 80 40 20) :filled nil)
+         (eikonal.clim:draw-polygon* stream '(30 90 40 110 20 110))))))
 
 (defun draw-rosette (stream x y radius n &rest drawing-options)
   (loop with alpha = (/ (* 2 pi) n)

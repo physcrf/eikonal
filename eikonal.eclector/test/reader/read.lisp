@@ -10,13 +10,13 @@
     (flet ((do-it ()
              (with-stream (stream)
                (let ((*standard-input* stream))
-                 (apply #'eclector.reader:read-char
+                 (apply #'eikonal.eclector.reader:read-char
                         (substitute stream :stream args))))))
       (error-case (input expected error-position 0)
         (error (do-it))
         (t (expect "result" (equal expected (do-it))))))
-    '((""  ()                 eclector.reader:end-of-file)
-      (""  (:stream)          eclector.reader:end-of-file)
+    '((""  ()                 eikonal.eclector.reader:end-of-file)
+      (""  (:stream)          eikonal.eclector.reader:end-of-file)
       (""  (:stream nil)      nil)
       (""  (:stream nil :eof) :eof)
 
@@ -33,27 +33,27 @@
     (flet ((do-it ()
              (with-stream (stream)
                (let ((*standard-input* stream))
-                 (apply #'eclector.reader:peek-char
+                 (apply #'eikonal.eclector.reader:peek-char
                         (substitute stream :stream args)))))
            (do-it/host ()
              (with-stream (stream)
                (let ((*standard-input* stream))
                  (apply #'cl:peek-char (substitute stream :stream args))))))
       (case expected
-        (eclector.reader:end-of-file
-         (eclector.test:check-signals-error
-          input 'eclector.reader:end-of-file expected-position 0 #'do-it)
-         (eclector.test:check-signals-error
+        (eikonal.eclector.reader:end-of-file
+         (eikonal.eclector.test:check-signals-error
+          input 'eikonal.eclector.reader:end-of-file expected-position 0 #'do-it)
+         (eikonal.eclector.test:check-signals-error
           input 'end-of-file nil nil #'do-it/host))
         (t
          (expect "value"      (equal expected (do-it)))
          (expect "host value" (equal expected (do-it/host))))))
     `(;; Peek type T
-      (""    (t :stream)            eclector.reader:end-of-file)
+      (""    (t :stream)            eikonal.eclector.reader:end-of-file)
       (""    (t :stream nil)        nil)
       (""    (t :stream nil :eof)   :eof)
 
-      (" "   (t :stream)            eclector.reader:end-of-file)
+      (" "   (t :stream)            eikonal.eclector.reader:end-of-file)
       (" "   (t :stream nil)        nil)
       (" "   (t :stream nil :eof)   :eof)
 
@@ -65,8 +65,8 @@
       (,*ws* (t :stream nil)        #\a)
       (,*ws* (t :stream nil :eof)   #\a)
       ;; Peek type NIL
-      (""    ()                     eclector.reader:end-of-file)
-      (""    (nil :stream)          eclector.reader:end-of-file)
+      (""    ()                     eikonal.eclector.reader:end-of-file)
+      (""    (nil :stream)          eikonal.eclector.reader:end-of-file)
       (""    (nil :stream nil)      nil)
       (""    (nil :stream nil :eof) :eof)
 
@@ -82,11 +82,11 @@
       (,*ws* (nil :stream nil)        #\Space)
       (,*ws* (nil :stream nil :eof)   #\Space)
       ;; Peek type CHAR
-      (""    (#\a :stream)          eclector.reader:end-of-file)
+      (""    (#\a :stream)          eikonal.eclector.reader:end-of-file)
       (""    (#\a :stream nil)      nil)
       (""    (#\a :stream nil :eof) :eof)
 
-      (" "   (#\a :stream)          eclector.reader:end-of-file)
+      (" "   (#\a :stream)          eikonal.eclector.reader:end-of-file)
       (" "   (#\a :stream nil)      nil)
       (" "   (#\a :stream nil :eof) :eof)
 
@@ -109,7 +109,7 @@
     (flet ((do-it ()
              (with-stream (stream)
                (let ((*read-suppress* read-suppress))
-                 (eclector.reader:read stream)))))
+                 (eikonal.eclector.reader:read stream)))))
       (error-case (input expected expected-position expected-length)
         (error (do-it))
         (t (multiple-value-bind (result position) (do-it)
@@ -119,35 +119,35 @@
       ("#+(or) `1 2"                nil 2)
       ("#+(or) #.(error \"foo\") 2" nil 2)
       ;; Some context-sensitive cases.
-      ("#C(1 `,2)"                  nil eclector.reader:backquote-in-invalid-context 5)
+      ("#C(1 `,2)"                  nil eikonal.eclector.reader:backquote-in-invalid-context 5)
       ("#C(#.`,(+ 1 2) 2)"          nil #C(3 2))
-      ("#+`,common-lisp 1"          nil eclector.reader:backquote-in-invalid-context 2)
+      ("#+`,common-lisp 1"          nil eikonal.eclector.reader:backquote-in-invalid-context 2)
       ("#+#.`,:common-lisp 1"       nil 1)
-      (",foo"                       nil eclector.reader:unquote-not-inside-backquote 0)
-      (",@foo"                      nil eclector.reader:unquote-not-inside-backquote 0 2)
-      ("`(,)"                       nil eclector.reader:object-must-follow-unquote 3)
-      ("`(,@)"                      nil eclector.reader:object-must-follow-unquote 4)
-      ("`(,.)"                      nil eclector.reader:object-must-follow-unquote 4)
-      ("#1=`(,2)"                   nil (eclector.reader:quasiquote ((eclector.reader:unquote 2))))
+      (",foo"                       nil eikonal.eclector.reader:unquote-not-inside-backquote 0)
+      (",@foo"                      nil eikonal.eclector.reader:unquote-not-inside-backquote 0 2)
+      ("`(,)"                       nil eikonal.eclector.reader:object-must-follow-unquote 3)
+      ("`(,@)"                      nil eikonal.eclector.reader:object-must-follow-unquote 4)
+      ("`(,.)"                      nil eikonal.eclector.reader:object-must-follow-unquote 4)
+      ("#1=`(,2)"                   nil (eikonal.eclector.reader:quasiquote ((eikonal.eclector.reader:unquote 2))))
       ;; Consing dot
       ("(1 . 2)"                    nil (1 . 2))
       ("(1 .||)"                    nil (1 |.|))
       ("(1 .|| 2)"                  nil (1 |.| 2))
-      ("(1 #(.))"                   nil eclector.reader:invalid-context-for-consing-dot 5)
+      ("(1 #(.))"                   nil eikonal.eclector.reader:invalid-context-for-consing-dot 5)
       ;; Interaction between *READ-SUPPRESS* and reader macros.
       ("#+(or) #|skipme|# 1 2"      nil 2)
       ("#+(or) ; skipme~%1 2"       nil 2)
       ;; Invalid macro sub-character.
-      (,(format nil "#~C" #\Tab)    nil eclector.reader:sharpsign-invalid 1)
-      (,(format nil "#~C" #\Tab)    t   eclector.reader:sharpsign-invalid 1)
-      ("#<"                         nil eclector.reader:sharpsign-invalid 1)
-      ("#<"                         t   eclector.reader:sharpsign-invalid 1)
+      (,(format nil "#~C" #\Tab)    nil eikonal.eclector.reader:sharpsign-invalid 1)
+      (,(format nil "#~C" #\Tab)    t   eikonal.eclector.reader:sharpsign-invalid 1)
+      ("#<"                         nil eikonal.eclector.reader:sharpsign-invalid 1)
+      ("#<"                         t   eikonal.eclector.reader:sharpsign-invalid 1)
       ;; Unknown macro sub-character.
-      ("#!"                         nil eclector.reader:unknown-macro-sub-character 1)
-      ("#!"                         t   eclector.reader:unknown-macro-sub-character 1)
+      ("#!"                         nil eikonal.eclector.reader:unknown-macro-sub-character 1)
+      ("#!"                         t   eikonal.eclector.reader:unknown-macro-sub-character 1)
       ;; End of input while trying to read macro sub character.
-      ("#"                          nil eclector.reader:unterminated-dispatch-macro 1 0)
-      ("#"                          t   eclector.reader:unterminated-dispatch-macro 1 0))))
+      ("#"                          nil eikonal.eclector.reader:unterminated-dispatch-macro 1 0)
+      ("#"                          t   eikonal.eclector.reader:unterminated-dispatch-macro 1 0))))
 
 (defclass unbound-slot-class ()
   ((%unbound-slot)))
@@ -168,7 +168,7 @@
                           expected-result &optional (expected-position length))
       (multiple-value-bind (result position)
           (with-stream (stream)
-            (eclector.reader:read stream nil :eof recursive-p))
+            (eikonal.eclector.reader:read stream nil :eof recursive-p))
         (expect "result"   (eql expected-result   result))
         (expect "position" (eql expected-position position)))
     '(("1" nil 1)
@@ -181,7 +181,7 @@
                                                     (expected-length 1))
     (flet ((do-it ()
              (with-stream (stream)
-               (eclector.reader:read-preserving-whitespace
+               (eikonal.eclector.reader:read-preserving-whitespace
                 stream eof-error-p eof-value))))
       (error-case (input expected-result expected-position expected-length)
         (error (do-it))
@@ -189,7 +189,7 @@
              (expect "result"   (equal expected-result   result))
              (expect "position" (equal expected-position position))))))
     '(;; End of input situations
-      (""        t   nil  eclector.reader:end-of-file 0 0)
+      (""        t   nil  eikonal.eclector.reader:end-of-file 0 0)
       (""        nil :eof :eof)
       ;; Valid
       (":foo"    t   nil  :foo)
@@ -205,14 +205,14 @@
                    expected-value &optional (expected-position (length input))
                                             (expected-length 1))
       (flet ((do-it ()
-               (apply #'eclector.reader:read-from-string input args)))
+               (apply #'eikonal.eclector.reader:read-from-string input args)))
         (error-case (input expected-value expected-position expected-length)
           (error (do-it))
           (t (multiple-value-bind (value position) (do-it)
                (expect "value"    (equal expected-value    value))
                (expect "position" (eql   expected-position position))))))
     '(;; End of input situations
-      (""         ()                               eclector.reader:end-of-file 0 0)
+      (""         ()                               eikonal.eclector.reader:end-of-file 0 0)
       (""         (nil :eof)                       :eof                        0)
       ;; Valid
       (":foo 1 2" ()                               :foo                        5)
@@ -242,10 +242,10 @@
                                                    (expected-length 1))
       (flet ((do-it ()
                (with-stream (stream)
-                 (eclector.reader:call-as-top-level-read
+                 (eikonal.eclector.reader:call-as-top-level-read
                   nil (lambda ()
                         (let ((*read-suppress* read-suppress))
-                          (eclector.reader:read-maybe-nothing
+                          (eikonal.eclector.reader:read-maybe-nothing
                            nil stream eof-error-p :eof)))
                   stream eof-error-p :eof t))))
         (error-case (input expected-value expected-position expected-length)
@@ -256,8 +256,8 @@
                (expect "position" (eql   expected-position position))))))
     '(;; End of input situations
       (""       (nil nil) :eof                                            :eof 0)
-      (""       (t   nil) eclector.reader:end-of-file                     nil  0 0)
-      ("."      (nil nil) eclector.reader:invalid-context-for-consing-dot nil  0)
+      (""       (t   nil) eikonal.eclector.reader:end-of-file                     nil  0 0)
+      ("."      (nil nil) eikonal.eclector.reader:invalid-context-for-consing-dot nil  0)
       ;; Valid
       ("   "    (nil nil) nil :whitespace 3)
       ("   "    (nil nil) nil :whitespace 3)
@@ -283,15 +283,15 @@
                                     (expected-position length)
                                     (expected-length 1))
     (flet ((do-it (install-macro-p)
-             (let ((readtable (eclector.readtable:copy-readtable
-                               eclector.reader:*readtable*)))
+             (let ((readtable (eikonal.eclector.readtable:copy-readtable
+                               eikonal.eclector.reader:*readtable*)))
                (when install-macro-p
-                 (eclector.readtable:set-macro-character
+                 (eikonal.eclector.readtable:set-macro-character
                   readtable #\]
-                  (eclector.readtable:get-macro-character readtable #\))))
-               (let ((eclector.reader:*readtable* readtable))
+                  (eikonal.eclector.readtable:get-macro-character readtable #\))))
+               (let ((eikonal.eclector.reader:*readtable* readtable))
                  (with-stream (stream)
-                   (eclector.reader:read-delimited-list char stream nil))))))
+                   (eikonal.eclector.reader:read-delimited-list char stream nil))))))
       ;; Test with #\] behaving like #\).
       (error-case (input expected1 expected-position expected-length)
         (error (do-it t))
@@ -300,26 +300,26 @@
       (error-case (input expected2 expected-position expected-length)
         (error (do-it nil))
         (t (expect "result2" (relaxed-equalp expected2 (do-it nil))))))
-    '((""             #\] eclector.reader:unterminated-list
-                          eclector.reader:unterminated-list
+    '((""             #\] eikonal.eclector.reader:unterminated-list
+                          eikonal.eclector.reader:unterminated-list
                           0 0)
-      (")"            #\] eclector.reader:invalid-context-for-right-parenthesis
-                          eclector.reader:invalid-context-for-right-parenthesis
+      (")"            #\] eikonal.eclector.reader:invalid-context-for-right-parenthesis
+                          eikonal.eclector.reader:invalid-context-for-right-parenthesis
                           0)
       ("]"            #\] ())
-      ("1"            #\] eclector.reader:unterminated-list
-                          eclector.reader:unterminated-list
+      ("1"            #\] eikonal.eclector.reader:unterminated-list
+                          eikonal.eclector.reader:unterminated-list
                           1 0)
-      ("."            #\] eclector.reader:invalid-context-for-consing-dot
-                          eclector.reader:invalid-context-for-consing-dot
+      ("."            #\] eikonal.eclector.reader:invalid-context-for-consing-dot
+                          eikonal.eclector.reader:invalid-context-for-consing-dot
                           0)
-      ("1]"           #\] (1) eclector.reader:unterminated-list 2 0)
+      ("1]"           #\] (1) eikonal.eclector.reader:unterminated-list 2 0)
       ("1 ]"          #\] (1))
       ("1 #|2|# ]"    #\] (1))
       ("1 #+(or) 2 ]" #\] (1))
       ("1 #()]"       #\] (1 #()))
-      ("1 #(.)]"      #\] eclector.reader:invalid-context-for-consing-dot
-                          eclector.reader:invalid-context-for-consing-dot
+      ("1 #(.)]"      #\] eikonal.eclector.reader:invalid-context-for-consing-dot
+                          eikonal.eclector.reader:invalid-context-for-consing-dot
                           4)
       ;; We call READ-DELIMITED-LIST with RECURSIVE-P being false, so
       ;; labels and references should work between and within list
@@ -333,7 +333,7 @@
                           expected-result &optional (expected-position length))
       (multiple-value-bind (result position)
           (with-stream (stream)
-            (eclector.reader:read-delimited-list #\) stream recursive-p))
+            (eikonal.eclector.reader:read-delimited-list #\) stream recursive-p))
         (expect "result"   (equal expected-result   result))
         (expect "position" (eql   expected-position position)))
       '(("1 2)" nil (1 2))

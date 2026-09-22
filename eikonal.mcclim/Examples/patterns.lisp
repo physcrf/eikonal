@@ -238,7 +238,7 @@ right-trimmed for spaces."
   (frame-exit *application-frame*))
 
 (define-pattern-design-test-command (com-restart :keystroke #\r) ()
-  (clim-sys:make-process
+  (eikonal.clim.sys:make-process
    (lambda ()
      (run-frame-top-level
       (make-application-frame 'pattern-design-test)))

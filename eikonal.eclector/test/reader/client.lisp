@@ -41,27 +41,27 @@
 (defclass mock-symbol-client ()
   ())
 
-(defmethod eclector.reader:interpret-symbol
+(defmethod eikonal.eclector.reader:interpret-symbol
     ((client mock-symbol-client) input-stream
      (package-indicator null) symbol-name internp)
   (declare (ignore input-stream internp))
   (%make-symbol symbol-name nil))
 
-(defmethod eclector.reader:interpret-symbol
+(defmethod eikonal.eclector.reader:interpret-symbol
     ((client mock-symbol-client) input-stream
      package-indicator symbol-name internp)
   (let ((package (case package-indicator
                    (:current (error "not implemented"))
                    (:keyword (gethash "KEYWORD" *mock-packages*))
                    (t (or (gethash package-indicator *mock-packages*)
-                          (eclector.reader::package-does-not-exist
+                          (eikonal.eclector.reader::package-does-not-exist
                            input-stream package-indicator symbol-name
                            internp))))))
     (if internp
         (alexandria:ensure-gethash symbol-name (%symbols package)
                                    (%make-symbol symbol-name package))
         (or (gethash symbol-name (%symbols package))
-            (eclector.reader::symbol-does-not-exist
+            (eikonal.eclector.reader::symbol-does-not-exist
              input-stream package symbol-name)))))
 
 (test interpret-symbol/customize
@@ -71,8 +71,8 @@
                             &optional (expected-symbol-or-position length)
                                       (expected-length 1))
       (flet ((do-it ()
-               (let ((eclector.reader:*client* (make-instance 'mock-symbol-client)))
-                 (with-stream (stream) (eclector.reader:read stream)))))
+               (let ((eikonal.eclector.reader:*client* (make-instance 'mock-symbol-client)))
+                 (with-stream (stream) (eikonal.eclector.reader:read stream)))))
         (error-case (input expected-package-or-condition expected-symbol-or-position expected-length)
           (error (do-it))
           ((nil)
@@ -90,7 +90,7 @@
       '(;; Uninterned
         ("#:foo"    nil       "FOO")
         ;; Non-existent package
-        ("baz:baz"  eclector.reader:package-does-not-exist 0 3)
+        ("baz:baz"  eikonal.eclector.reader:package-does-not-exist 0 3)
         ;; Keyword
         (":foo"     "KEYWORD" "FOO")
         ;; COMMON-LISP package
@@ -98,7 +98,7 @@
         ("cl:list"  "CL"      "LIST")
         ;; User package
         ("bar:baz"  "BAR"     "BAZ")
-        ("bar:fez"  eclector.reader:symbol-does-not-exist 4 3)
+        ("bar:fez"  eikonal.eclector.reader:symbol-does-not-exist 4 3)
         ("bar::fez" "BAR"     "FEZ")))))
 
 ;;; Test customizing FIND-CHARACTER
@@ -106,13 +106,13 @@
 (defclass find-character-client ()
   ())
 
-(defmethod eclector.reader:find-character
+(defmethod eikonal.eclector.reader:find-character
     ((client find-character-client) (designator string))
   (if (string-equal designator "NO_SUCH_CHARACTER")
       nil
       #\a))
 
-(defmethod eclector.reader:find-character
+(defmethod eikonal.eclector.reader:find-character
     ((client find-character-client) (designator (eql #\B)))
   #\C)
 
@@ -122,15 +122,15 @@
                           expected &optional (expected-position length)
                                              (expected-length 1))
     (flet ((do-it ()
-             (let ((eclector.reader:*client*
+             (let ((eikonal.eclector.reader:*client*
                      (make-instance 'find-character-client)))
-               (with-stream (stream) (eclector.reader:read stream)))))
+               (with-stream (stream) (eikonal.eclector.reader:read stream)))))
       (error-case (input expected expected-position expected-length)
         (error (do-it))
         (t (expect "character" (equal expected (do-it))))))
     '(;; Errors
-      ("#\\no_such_character" eclector.reader:unknown-character-name 2 17)
-      ("#\\NO_SUCH_CHARACTER" eclector.reader:unknown-character-name 2 17)
+      ("#\\no_such_character" eikonal.eclector.reader:unknown-character-name 2 17)
+      ("#\\NO_SUCH_CHARACTER" eikonal.eclector.reader:unknown-character-name 2 17)
       ;; Single character
       ("#\\a"                 #\a)
       ("#\\A"                 #\A)
@@ -146,11 +146,11 @@
 (defclass evaluate-expression-client ()
   ())
 
-(defmethod eclector.reader:evaluate-expression
+(defmethod eikonal.eclector.reader:evaluate-expression
     ((client evaluate-expression-client) (expression (eql 1)))
   (error "foo"))
 
-(defmethod eclector.reader:evaluate-expression
+(defmethod eikonal.eclector.reader:evaluate-expression
     ((client evaluate-expression-client) (expression t))
   nil)
 
@@ -159,14 +159,14 @@
   (do-stream-input-cases ((input length)
                           expected &optional (expected-position length))
     (flet ((do-it ()
-             (let ((eclector.reader:*client*
+             (let ((eikonal.eclector.reader:*client*
                      (make-instance 'evaluate-expression-client)))
-               (with-stream (stream) (eclector.reader:read stream)))))
+               (with-stream (stream) (eikonal.eclector.reader:read stream)))))
       (error-case (input expected expected-position)
         (error (do-it))
         (t (is (equal expected (do-it))))))
     '(;; Errors
-      ("(1 #.1 3)"          eclector.reader:read-time-evaluation-error 5)
+      ("(1 #.1 3)"          eikonal.eclector.reader:read-time-evaluation-error 5)
       ;; No errors
       ("(1 #.2 3)"          (1 nil 3))
       ("(1 #.(list #.2) 3)" (1 nil 3)))))
@@ -176,28 +176,28 @@
 (defclass feature-expression-client ()
   ())
 
-(defmethod eclector.reader:check-feature-expression
+(defmethod eikonal.eclector.reader:check-feature-expression
     ((client feature-expression-client)
      (feature-expression t))
   (or (typep feature-expression '(cons (eql :version-at-least) (cons string null)))
       (call-next-method)))
 
-(defmethod eclector.reader:evaluate-feature-expression
+(defmethod eikonal.eclector.reader:evaluate-feature-expression
     ((client feature-expression-client)
      (feature-expression (eql :my-special-feature)))
-  (eclector.reader:check-feature-expression client feature-expression)
+  (eikonal.eclector.reader:check-feature-expression client feature-expression)
   t)
 
-(defmethod eclector.reader:evaluate-feature-expression
+(defmethod eikonal.eclector.reader:evaluate-feature-expression
     ((client feature-expression-client)
      (feature-expression cons))
   (case (first feature-expression)
     (:not
-     (eclector.reader:check-feature-expression client feature-expression)
-     (eclector.reader:evaluate-feature-expression
+     (eikonal.eclector.reader:check-feature-expression client feature-expression)
+     (eikonal.eclector.reader:evaluate-feature-expression
       client (second feature-expression)))
     (:version-at-least
-     (eclector.reader:check-feature-expression client feature-expression)
+     (eikonal.eclector.reader:check-feature-expression client feature-expression)
      t)
     (t
      (call-next-method))))
@@ -207,16 +207,16 @@
   (do-stream-input-cases ((input length)
                           expected &optional (expected-position length))
     (flet ((do-it ()
-             (let ((eclector.reader:*client*
+             (let ((eikonal.eclector.reader:*client*
                      (make-instance 'feature-expression-client)))
-               (with-stream (stream) (eclector.reader:read stream)))))
+               (with-stream (stream) (eikonal.eclector.reader:read stream)))))
       (error-case (input expected expected-position)
         (error (do-it))
         (t (expect result (eq expected (do-it))))))
     '(;; Errors
-      ("#+(not a b)                1 2" eclector.reader:single-feature-expected       10)
-      ("#+(version-at-least)       1 2" eclector.reader:feature-expression-type-error 19)
-      ("#+(version-at-least 1)     1 2" eclector.reader:feature-expression-type-error 21)
+      ("#+(not a b)                1 2" eikonal.eclector.reader:single-feature-expected       10)
+      ("#+(version-at-least)       1 2" eikonal.eclector.reader:feature-expression-type-error 19)
+      ("#+(version-at-least 1)     1 2" eikonal.eclector.reader:feature-expression-type-error 21)
       ;; No errors
       ("#+common-lisp              1 2" 1)
       ("#+(not common-lisp)        1 2" 1)
@@ -232,7 +232,7 @@
 (defclass with-state-value-client ()
   ())
 
-(defmethod eclector.reader:call-with-state-value
+(defmethod eikonal.eclector.reader:call-with-state-value
     ((client with-state-value-client)
      (thunk t)
      (aspect (eql '*package*))
@@ -242,7 +242,7 @@
   (let ((package (find-package '#:eclector.reader.test)))
     (call-next-method client thunk aspect package)))
 
-(defmethod eclector.reader:check-feature-expression
+(defmethod eikonal.eclector.reader:check-feature-expression
     ((client with-state-value-client)
      (feature-expression t))
   (labels ((check (expression)
@@ -255,10 +255,10 @@
                 (check (cdr expression))))))
     (check feature-expression)))
 
-(defmethod eclector.reader:evaluate-feature-expression
+(defmethod eikonal.eclector.reader:evaluate-feature-expression
     ((client with-state-value-client)
      (feature-expression t))
-  (eclector.reader:check-feature-expression client feature-expression)
+  (eikonal.eclector.reader:check-feature-expression client feature-expression)
   t)
 
 (test call-with-state-value/customize
@@ -268,8 +268,8 @@
   ;; package.  The check that this works is in the
   ;; CHECK-FEATURE-EXPRESSION method.
   (do-input-cases (input)
-    (let ((eclector.reader:*client* (make-instance 'with-state-value-client)))
-      (eclector.reader:read-from-string input))
+    (let ((eikonal.eclector.reader:*client* (make-instance 'with-state-value-client)))
+      (eikonal.eclector.reader:read-from-string input))
     '(("#+foo       1 2")
       ("#+(bar baz) 1 2"))))
 
@@ -277,33 +277,33 @@
 
 (defun change-read-base (stream char)
   (declare (ignore char))
-  (let ((new-base (eclector.reader:read stream t nil t)))
-    (setf (eclector.reader:state-value eclector.base:*client* '*read-base*)
+  (let ((new-base (eikonal.eclector.reader:read stream t nil t)))
+    (setf (eikonal.eclector.reader:state-value eikonal.eclector.base:*client* '*read-base*)
           new-base)
     (values)))
 
 (defun change-package (stream char)
   (declare (ignore char))
-  (let ((new-base (eclector.reader:read stream t nil t)))
-    (setf (eclector.reader:state-value eclector.base:*client* '*package*)
+  (let ((new-base (eikonal.eclector.reader:read stream t nil t)))
+    (setf (eikonal.eclector.reader:state-value eikonal.eclector.base:*client* '*package*)
           new-base)
     (values)))
 
 (test setf-state-value/smoke
   "Smoke test for the (setf state-value) generic function."
-  (let ((readtable (eclector.readtable:copy-readtable
-                    eclector.reader:*readtable*)))
-    (eclector.readtable:set-macro-character readtable #\! 'change-read-base)
-    (eclector.readtable:set-macro-character readtable #\@ 'change-package)
+  (let ((readtable (eikonal.eclector.readtable:copy-readtable
+                    eikonal.eclector.reader:*readtable*)))
+    (eikonal.eclector.readtable:set-macro-character readtable #\! 'change-read-base)
+    (eikonal.eclector.readtable:set-macro-character readtable #\@ 'change-package)
     (flet ((test-case (expected input)
              ;; Bind `*read-base*' and `*package*' to protect the
              ;; global values.
              (let ((result (let ((*read-base* *read-base*)
                                  (*package* (find-package "CL-USER")))
-                             (eclector.reader:call-with-state-value
-                              eclector.base:*client*
+                             (eikonal.eclector.reader:call-with-state-value
+                              eikonal.eclector.base:*client*
                               (lambda ()
-                                (eclector.reader:read-from-string input))
+                                (eikonal.eclector.reader:read-from-string input))
                               '*readtable* readtable))))
                (is (equal expected result)))))
       (test-case '(11 17)
@@ -321,7 +321,7 @@
 
 (defvar *labels* nil)
 
-(defmethod eclector.reader:call-with-label-tracking
+(defmethod eikonal.eclector.reader:call-with-label-tracking
     ((client custom-labeled-objects-client) (thunk function))
   (let ((*labels* '()))
     (funcall thunk)))
@@ -331,25 +331,25 @@
   (object nil)
   (state :defined))
 
-(defmethod eclector.reader:note-labeled-object
+(defmethod eikonal.eclector.reader:note-labeled-object
     ((client custom-labeled-objects-client)
      (input-stream stream)
      (label integer)
      parent)
-  (let ((labeled-object (eclector.reader:make-labeled-object
+  (let ((labeled-object (eikonal.eclector.reader:make-labeled-object
                          client input-stream label parent)))
     (push (cons label labeled-object) *labels*)
     labeled-object))
 
-(defmethod eclector.reader:forget-labeled-object
+(defmethod eikonal.eclector.reader:forget-labeled-object
     ((client custom-labeled-objects-client) (label integer))
   (setf *labels* (remove label *labels* :key #'car)))
 
-(defmethod eclector.reader:find-labeled-object
+(defmethod eikonal.eclector.reader:find-labeled-object
     ((client custom-labeled-objects-client) (label integer))
   (alexandria:assoc-value *labels* label))
 
-(defmethod eclector.reader:make-labeled-object
+(defmethod eikonal.eclector.reader:make-labeled-object
     ((client custom-labeled-objects-client)
      (input-stream stream)
      label
@@ -357,12 +357,12 @@
   (declare (ignore parent))
   (%make-labeled-object label))
 
-(defmethod eclector.reader:labeled-object-state
+(defmethod eikonal.eclector.reader:labeled-object-state
     ((client custom-labeled-objects-client) (object %labeled-object))
   (values (%labeled-object-state object)
           (%labeled-object-object object)))
 
-(defmethod eclector.reader:finalize-labeled-object
+(defmethod eikonal.eclector.reader:finalize-labeled-object
     ((client custom-labeled-objects-client)
      (labeled-object %labeled-object)
      object)
@@ -373,12 +373,12 @@
           (%labeled-object-state labeled-object) new-state)
     (values labeled-object new-state)))
 
-(defmethod eclector.reader:reference-labeled-object
+(defmethod eikonal.eclector.reader:reference-labeled-object
     ((client custom-labeled-objects-client)
      (input-stream stream)
      (labeled-object %labeled-object))
   (multiple-value-bind (state object)
-      (eclector.reader:labeled-object-state client labeled-object)
+      (eikonal.eclector.reader:labeled-object-state client labeled-object)
     (ecase state
       ((:final :final/circular) ; Use final object, if it has already been stored
        object)
@@ -388,16 +388,16 @@
       (:circular ; Same but without changing the state
        labeled-object))))
 
-(defmethod eclector.reader:fixup-graph-p ((client custom-labeled-objects-client)
+(defmethod eikonal.eclector.reader:fixup-graph-p ((client custom-labeled-objects-client)
                                           (root-labeled-object %labeled-object))
   (eq (%labeled-object-state root-labeled-object) :final/circular))
 
 (test custom-labeled-objects/smoke
   "Smoke test for custom labeled object processing."
   (is (equal* '(a #1=(b #1# c #1# d) e #1# f)
-              (let ((eclector.base:*client*
+              (let ((eikonal.eclector.base:*client*
                       (make-instance 'custom-labeled-objects-client)))
-                (eclector.reader:read-from-string
+                (eikonal.eclector.reader:read-from-string
                  "(a #1=(b #1# c #1# d) e #1# f)")))))
 
 ;;; Test customizing labeled object references
@@ -409,12 +409,12 @@
 ;;; REFERENCE-LABELED-OBJECT recursively. We want to annotate only
 ;;; once and only the result of the outermost call.
 (defvar *outermostp* t)
-(defmethod eclector.reader:reference-labeled-object
+(defmethod eikonal.eclector.reader:reference-labeled-object
     :around ((client label-reference-annotation-mixin)
              (input-stream stream)
              (labeled-object t))
   (if *outermostp*
-      (let ((state (eclector.reader:labeled-object-state
+      (let ((state (eikonal.eclector.reader:labeled-object-state
                     client labeled-object))
             (result (let ((*outermostp* nil))
                       (call-next-method))))
@@ -432,7 +432,7 @@
      custom-labeled-objects-client)
   ())
 
-(defmethod eclector.reader:reference-labeled-object
+(defmethod eikonal.eclector.reader:reference-labeled-object
     ((client annotating-custom-labeled-objects-client)
      (input-stream stream)
      (labeled-object t))
@@ -446,7 +446,7 @@
                       c (:another-circular-reference #1#)
                       d)
                 e (:ordinary-reference #1#) f)
-              (let ((eclector.base:*client*
+              (let ((eikonal.eclector.base:*client*
                       (make-instance 'annotating-custom-labeled-objects-client)))
-                (eclector.reader:read-from-string
+                (eikonal.eclector.reader:read-from-string
                  "(A #1=(b #1# c #1# d) e #1# f)")))))

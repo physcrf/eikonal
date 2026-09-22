@@ -135,5 +135,5 @@
            :modifier (lambda (new-value) (setf (expansion object) new-value))))
 
 #|
-(clim:find-application-frame 'clim-demo.modifier-demo:modifier-demo)
+(eikonal.clim:find-application-frame 'eikonal.clim.demo.modifier.demo:modifier-demo)
 |#

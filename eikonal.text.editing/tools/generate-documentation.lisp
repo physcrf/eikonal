@@ -60,10 +60,10 @@
           (error "~@<Missed unit~P ~{~A~^, ~}.~@:>"
                  (length remaining) remaining))
         (format stream "@example~%")
-        (let ((utilities.print-tree:*use-unicode?* nil))
-          (utilities.print-tree:print-tree
+        (let ((eikonal.utilities.print-tree:*use-unicode?* nil))
+          (eikonal.utilities.print-tree:print-tree
            stream root
-           (utilities.print-tree:make-node-printer
+           (eikonal.utilities.print-tree:make-node-printer
             (lambda (stream depth node)
               (declare (ignore depth))
               (let* ((class (node-value node))

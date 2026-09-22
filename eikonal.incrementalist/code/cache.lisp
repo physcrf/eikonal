@@ -332,7 +332,7 @@
 
 (defun handle-modified-line (cache line-number)
   (let* ((cluffer-line (flx:element* (cluffer-lines cache) line-number))
-         (string       (coerce (cluffer:items cluffer-line) 'string)))
+         (string       (coerce (eikonal.cluffer:items cluffer-line) 'string)))
     (setf (flx:element* (lines cache) line-number) string))
   (loop until (next-wad-is-beyond-line-p cache line-number)
         do (process-next-wad cache line-number)))
@@ -391,7 +391,7 @@
                (incf line-counter))
              (create (line)
                (ensure-cache-initialized)
-               (let ((string (coerce (cluffer:items line) 'string)))
+               (let ((string (coerce (eikonal.cluffer:items line) 'string)))
                  (flx:insert* lines line-counter string)
                  (flx:insert* cluffer-lines line-counter line))
                (handle-inserted-line cache line-counter)
@@ -403,7 +403,7 @@
       ;; change the cache lines and the worklist so that they
       ;; correspond to the new buffer state.
       (setf (time-stamp cache)
-            (cluffer:update buffer
+            (eikonal.cluffer:update buffer
                             (time-stamp cache)
                             #'sync #'skip #'modify #'create))
       ;; Remove trailing cache lines after the last

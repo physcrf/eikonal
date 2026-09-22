@@ -64,21 +64,21 @@
                    the buffer `buffer' and the filepath `filepath'."))
 
 (defun find-file (file-path)
-  (frame-find-file clim:*application-frame* file-path))
+  (frame-find-file eikonal.clim:*application-frame* file-path))
 
 (defun find-file-read-only (file-path)
-  (frame-find-file-read-only clim:*application-frame* file-path))
+  (frame-find-file-read-only eikonal.clim:*application-frame* file-path))
 
 (defun set-visited-file-name (filepath buffer)
-  (frame-set-visited-file-name clim:*application-frame* filepath buffer))
+  (frame-set-visited-file-name eikonal.clim:*application-frame* filepath buffer))
 
 (defun save-buffer (buffer)
-  (frame-save-buffer clim:*application-frame* buffer))
+  (frame-save-buffer eikonal.clim:*application-frame* buffer))
 
 (defun write-buffer (filepath buffer)
-  (frame-write-buffer clim:*application-frame* filepath buffer))
+  (frame-write-buffer eikonal.clim:*application-frame* filepath buffer))
 
-(clim:make-command-table 'io-table :errorp nil)
+(eikonal.clim:make-command-table 'io-table :errorp nil)
 
 ;;; Adapted from cl-fad/PCL
 (defun directory-pathname-p (pathspec)
@@ -98,12 +98,12 @@
   (declare (ignore application-frame))
   (cond ((null filepath)
          (mini:display-message "No file name given.")
-         (clim:beep))
+         (eikonal.clim:beep))
         ((directory-pathname-p filepath)
          (mini:display-message "~A is a directory name." filepath)
-         (clim:beep))
+         (eikonal.clim:beep))
         (t
-         (or (find filepath (frame:buffers clim:*application-frame*)
+         (or (find filepath (frame:buffers eikonal.clim:*application-frame*)
                    :key #'filepath :test #'equal)
              (let ((buffer (if (probe-file filepath)
                                (with-open-file (stream filepath :direction :input)
@@ -125,7 +125,7 @@
              (buf:filepath (frame:current-buffer)))
         (user-homedir-pathname)))))
 
-(clim:define-command (com-find-file :name t :command-table io-table) 
+(eikonal.clim:define-command (com-find-file :name t :command-table io-table) 
     ((filepath 'pathname
                :prompt "Find File: "
                :prompt-mode :raw
@@ -140,19 +140,19 @@ name an existing file."
     (file-error (e)
       (mini:display-message "~A" e))))
 
-(tbl:set-key `(com-find-file ,clim:*unsupplied-argument-marker*)
+(tbl:set-key `(com-find-file ,eikonal.clim:*unsupplied-argument-marker*)
              'io-table '((#\x :control) (#\f :control)))
 
 (defmethod frame-find-file-read-only (application-frame filepath)
   (declare (ignore application-frame))
   (cond ((null filepath)
          (mini:display-message "No file name given.")
-         (clim:beep))
+         (eikonal.clim:beep))
         ((directory-pathname-p filepath)
          (mini:display-message "~A is a directory name." filepath)
-         (clim:beep))
+         (eikonal.clim:beep))
         (t
-         (or (find filepath (frame:buffers clim:*application-frame*)
+         (or (find filepath (frame:buffers eikonal.clim:*application-frame*)
                    :key #'filepath :test #'equal)
              (if (probe-file filepath)
                  (with-open-file (stream filepath :direction :input)
@@ -163,10 +163,10 @@ name an existing file."
                            (buf:needs-saving buffer) nil)))
                  (progn
                    (mini:display-message "No such file: ~A" filepath)
-                   (clim:beep)
+                   (eikonal.clim:beep)
                    nil))))))
 
-(clim:define-command (com-find-file-read-only :name t :command-table io-table)
+(eikonal.clim:define-command (com-find-file-read-only :name t :command-table io-table)
     ((filepath 'pathname
                :prompt "Find File read-only: "
                :prompt-mode :raw
@@ -179,10 +179,10 @@ buffer. If the filename given does not name an existing file,
 signal an error."
   (find-file-read-only filepath))
 
-(tbl:set-key `(com-find-file-read-only ,clim:*unsupplied-argument-marker*)
+(tbl:set-key `(com-find-file-read-only ,eikonal.clim:*unsupplied-argument-marker*)
              'io-table '((#\x :control) (#\r :control)))
 
-(clim:define-command (com-read-only :name t :command-table io-table)
+(eikonal.clim:define-command (com-read-only :name t :command-table io-table)
     ()
   "Toggle the readonly status of the current buffer.
 When a buffer is readonly, attempts to change the contents of the
@@ -198,7 +198,7 @@ buffer signal an error."
         (utils:name buffer) (filepath-filename filepath)
         (buf:needs-saving buffer) t))
 
-(clim:define-command (com-set-visited-file-name :name t :command-table io-table)
+(eikonal.clim:define-command (com-set-visited-file-name :name t :command-table io-table)
     ((filename 'pathname :prompt "New filename: "
                :prompt-mode :raw
                :default (directory-of-current-buffer)
@@ -244,7 +244,7 @@ to overwrite."
   (let ((f-w-d (and (probe-file filepath) (file-write-date filepath)))
 	(f-w-t (buf:file-write-time buffer)))
     (if (and f-w-d f-w-t (> f-w-d f-w-t))
-	(if (clim:accept 'boolean
+	(if (eikonal.clim:accept 'boolean
 		    :prompt (format nil "File has changed on disk. ~a anyway?"
 				    question))
 	    t
@@ -254,7 +254,7 @@ to overwrite."
 
 (defmethod frame-save-buffer (application-frame buffer)
   (let ((filepath (or (buf:filepath buffer)
-                      (clim:accept 'pathname :prompt "Save Buffer to File"))))
+                      (eikonal.clim:accept 'pathname :prompt "Save Buffer to File"))))
     (check-buffer-writability application-frame filepath buffer)
     (unless (check-file-times buffer filepath "Overwrite" "written")
       (return-from frame-save-buffer))
@@ -273,13 +273,13 @@ to overwrite."
     (mini:display-message "Wrote: ~a" (buf:filepath buffer))
     (setf (buf:needs-saving buffer) nil)))
 
-(clim:define-command (com-save-buffer :name t :command-table io-table) ()
+(eikonal.clim:define-command (com-save-buffer :name t :command-table io-table) ()
   "Write the contents of the buffer to a file.
 If there is filename associated with the buffer, write to that
 file, replacing its contents. If not, prompt for a filename."
   (let ((buffer (frame:current-buffer)))
     (if (null (buf:filepath buffer))
-        (com-write-buffer (clim:accept 'pathname :prompt "Write Buffer to File: "
+        (com-write-buffer (eikonal.clim:accept 'pathname :prompt "Write Buffer to File: "
                                             :prompt-mode :raw
                                             :default (directory-of-current-buffer) :insert-default t
                                             :default-type 'pathname))
@@ -301,7 +301,7 @@ file, replacing its contents. If not, prompt for a filename."
         (buf:needs-saving buffer) nil)
   (mini:display-message "Wrote: ~a" (buf:filepath buffer)))
 
-(clim:define-command (com-write-buffer :name t :command-table io-table) 
+(eikonal.clim:define-command (com-write-buffer :name t :command-table io-table) 
     ((filepath 'pathname :prompt "Write Buffer to File: " :prompt-mode :raw
                :default (directory-of-current-buffer) :insert-default t
                :default-type 'pathname))
@@ -314,15 +314,15 @@ Changes the file visted by the buffer to the given file."
           (let ((*print-escape* nil))
             (print-object e minibuffer)))))))
 
-(tbl:set-key `(com-write-buffer ,clim:*unsupplied-argument-marker*)
+(tbl:set-key `(com-write-buffer ,eikonal.clim:*unsupplied-argument-marker*)
              'io-table '((#\x :control) (#\w :control)))
 
 (utils:define-menu-table io-menu-table
     (io-table key:global-table)
-  `(com-find-file ,clim:*unsupplied-argument-marker*)
-  `(com-find-file-read-only ,clim:*unsupplied-argument-marker*)
+  `(com-find-file ,eikonal.clim:*unsupplied-argument-marker*)
+  `(com-find-file-read-only ,eikonal.clim:*unsupplied-argument-marker*)
   'com-save-buffer
-  `(com-write-buffer ,clim:*unsupplied-argument-marker*)
-  `(com-set-visited-file-name ,clim:*unsupplied-argument-marker*)
+  `(com-write-buffer ,eikonal.clim:*unsupplied-argument-marker*)
+  `(com-set-visited-file-name ,eikonal.clim:*unsupplied-argument-marker*)
   :divider
   'key:com-quit)

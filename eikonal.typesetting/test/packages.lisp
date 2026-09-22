@@ -11,7 +11,7 @@
 
 (in-package :typesetting-tests)
 
-(def-suite :typesetting :description "typesetting: TeX-faithful math typesetting")
+(def-suite :typesetting :description "eikonal.typesetting: TeX-faithful math typesetting")
 
 (def-suite :typesetting/invariants :in :typesetting)
 (def-suite :typesetting/tex-correctness :in :typesetting)

@@ -65,7 +65,7 @@
 
 (defvar *graph-types-hash*
   (make-hash-table :test #'eq)
-  "A hash table which maps from symbols that name graph-types to class names; Filled by CLIM:DEFINE-GRAPH-TYPE")
+  "A hash table which maps from symbols that name graph-types to class names; Filled by eikonal.clim:DEFINE-GRAPH-TYPE")
 
 (defun register-graph-type (graph-type class)
   "Registers a new graph-type."

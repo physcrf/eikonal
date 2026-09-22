@@ -1,35 +1,35 @@
 (cl:in-package #:esclados-example)
 
-(clim:define-command-table global-example-table
+(eikonal.clim:define-command-table global-example-table
   :inherit-from (key:global-table kbm:keyboard-macro-table help:help-table))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-forward-character
      :name t
      :command-table global-example-table)
     ()
-  (forward-character (buffer clim:*application-frame*)))
+  (forward-character (buffer eikonal.clim:*application-frame*)))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-backward-character
      :name t
      :command-table global-example-table)
     ()
-  (backward-character (buffer clim:*application-frame*)))
+  (backward-character (buffer eikonal.clim:*application-frame*)))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-beginning-of-line
      :name t
      :command-table global-example-table)
     ()
-  (beginning-of-line (buffer clim:*application-frame*)))
+  (beginning-of-line (buffer eikonal.clim:*application-frame*)))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-end-of-line
      :name t
      :command-table global-example-table)
     ()
-  (end-of-line (buffer clim:*application-frame*)))
+  (end-of-line (buffer eikonal.clim:*application-frame*)))
 
 (tbl:set-key 'com-forward-character
              'global-example-table
@@ -47,7 +47,7 @@
              'global-example-table
              `((#\e :control)))
 
-(defmethod clim:execute-frame-command :around ((frame example) command)
+(defmethod eikonal.clim:execute-frame-command :around ((frame example) command)
   (declare (ignore command))
   (handler-case (call-next-method)
     (beginning-of-buffer ()

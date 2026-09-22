@@ -193,8 +193,8 @@ This is not an exported function!"))
 ;;;
 ;;; If we skip ZEROP test at the beginning, here's an example fail scenario:
 ;;;
-;;;   (clim:make-rotation-transformation* 0 481 595.58374) -> #<hairy>
-;;;   (clim:make-rotation-transformation* 0 481 595)       -> #<ident>
+;;;   (eikonal.clim:make-rotation-transformation* 0 481 595.58374) -> #<hairy>
+;;;   (eikonal.clim:make-rotation-transformation* 0 481 595)       -> #<ident>
 ;;;
 ;;; -- jd 2024-09-02
 (defun make-rotation-transformation* (angle &optional origin-x origin-y)

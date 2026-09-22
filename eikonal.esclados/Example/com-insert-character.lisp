@@ -1,11 +1,11 @@
 (cl:in-package #:esclados-example)
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-insert-character
      :name t
      :command-table global-example-table)
     ((character 'character))
-  (insert-character character (buffer clim:*application-frame*)))
+  (insert-character character (buffer eikonal.clim:*application-frame*)))
 
 (setf (documentation 'com-insert-character 'function)
       (format nil "Insert a character at the position of the cursor~@

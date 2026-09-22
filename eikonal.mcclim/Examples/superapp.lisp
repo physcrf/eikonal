@@ -18,6 +18,6 @@
 (defun app-main ()
   (let ((frame (make-application-frame 'superapp)))
     (values frame
-            (clim-sys:make-process
+            (eikonal.clim.sys:make-process
              (lambda ()
                (run-frame-top-level frame))))))

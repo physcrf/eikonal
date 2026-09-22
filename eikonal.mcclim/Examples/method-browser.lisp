@@ -13,9 +13,9 @@
 ;;; using the command-oriented framework.
 ;;;
 ;;; Running the method-browser:
-;;;   (clim-demo::run-test 'clim-demo::method-browser)
+;;;   (eikonal.clim.demo::run-test 'eikonal.clim.demo::method-browser)
 ;;;
-;;; How to use this app: Position the mouse over the text field labelled "Enter
+;;; How to use this eikonal.app: Position the mouse over the text field labelled "Enter
 ;;; Name of Generic Function." Type the name of a generic function (the text
 ;;; field currently behaves in a focus-follows-mouse fashion) and hit enter. The
 ;;; specializers pane below will fill with buttons for each required argument of

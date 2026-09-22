@@ -46,8 +46,8 @@ the `expression' unit."))
            (edit::apply-at-cursor-until
             continuation cursor
             (lambda (cursor)
-              (or (cluffer:cursor= cursor end-cursor)
-                  (cluffer:end-of-buffer-p cursor)))
+              (or (eikonal.cluffer:cursor= cursor end-cursor)
+                  (eikonal.cluffer:end-of-buffer-p cursor)))
             nil #'edit::item-after-cursor*)))
        (backward (continuation cursor expression)
          (when (null expression)
@@ -59,12 +59,12 @@ the `expression' unit."))
            (edit::apply-at-cursor-until
             continuation cursor
             (lambda (cursor)
-              (or (cluffer:cursor= cursor start-cursor)
-                  (cluffer:beginning-of-buffer-p cursor)))
+              (or (eikonal.cluffer:cursor= cursor start-cursor)
+                  (eikonal.cluffer:beginning-of-buffer-p cursor)))
             nil #'edit::item-before-cursor*))))
 
   (defmethod edit:apply-from-cursor ((continuation t)
-                                     (cursor       cluffer:cursor)
+                                     (cursor       eikonal.cluffer:cursor)
                                      (unit         expression)
                                      (direction    (eql :forward)))
     ;; Find innermost expression which contains CURSOR and move to the
@@ -77,7 +77,7 @@ the `expression' unit."))
       (forward continuation cursor expression)))
 
   (defmethod edit:apply-from-cursor ((continuation t)
-                                     (cursor       cluffer:cursor)
+                                     (cursor       eikonal.cluffer:cursor)
                                      (unit         toplevel-expression)
                                      (direction    (eql :forward)))
     ;; Find outermost (that is toplevel) expression which either
@@ -99,7 +99,7 @@ the `expression' unit."))
       (forward continuation cursor expression)))
 
   (defmethod edit:apply-from-cursor ((continuation t)
-                                     (cursor       cluffer:cursor)
+                                     (cursor       eikonal.cluffer:cursor)
                                      (unit         expression)
                                      (direction    (eql :backward)))
     ;; Find innermost expression which contains CURSOR and move to the
@@ -112,7 +112,7 @@ the `expression' unit."))
       (backward continuation cursor expression)))
 
   (defmethod edit:apply-from-cursor ((continuation t)
-                                     (cursor       cluffer:cursor)
+                                     (cursor       eikonal.cluffer:cursor)
                                      (unit         toplevel-expression)
                                      (direction    (eql :backward)))
     ;; Find outermost (that is toplevel) expression which either

@@ -3,9 +3,9 @@
 (def-suite* :mcclim.input-editing
   :in :mcclim)
 
-(defclass test-stream (clim:standard-extended-input-stream) ())
+(defclass test-stream (eikonal.clim:standard-extended-input-stream) ())
 
-(defmethod clim:stream-element-type ((self test-stream))
+(defmethod eikonal.clim:stream-element-type ((self test-stream))
   'character)
 
 ;;; Discard any output written by the input editor.

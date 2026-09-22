@@ -45,23 +45,23 @@
 ;;; cl-sdl2 bindings are generated for the SDL2 version the maintainer had
 ;;; installed, so they don't cover the primary selection API added in SDL2
 ;;; 2.26. We bind these three functions ourselves - the foreign library is the
-;;; one which the generated bindings use (SDL2:LIBSDL2).
+;;; one which the generated bindings use (eikonal.sdl2:LIBSDL2).
 (cffi:defcfun ("SDL_HasPrimarySelectionText" %sdl-has-primary-selection-text
-               :library sdl2::libsdl2) :int)
+               :library eikonal.sdl2::libsdl2) :int)
 (cffi:defcfun ("SDL_GetPrimarySelectionText" %sdl-get-primary-selection-text
-               :library sdl2::libsdl2) :pointer)
+               :library eikonal.sdl2::libsdl2) :pointer)
 (cffi:defcfun ("SDL_SetPrimarySelectionText" %sdl-set-primary-selection-text
-               :library sdl2::libsdl2) :int
+               :library eikonal.sdl2::libsdl2) :int
   (text :string))
 
 (defun primary-selection-supported-p ()
   "The primary selection is supported by SDL2 2.26 and later."
   (and (cffi:foreign-symbol-pointer "SDL_HasPrimarySelectionText"
-                                    :library 'sdl2::libsdl2)
+                                    :library 'eikonal.sdl2::libsdl2)
        (cffi:foreign-symbol-pointer "SDL_GetPrimarySelectionText"
-                                    :library 'sdl2::libsdl2)
+                                    :library 'eikonal.sdl2::libsdl2)
        (cffi:foreign-symbol-pointer "SDL_SetPrimarySelectionText"
-                                    :library 'sdl2::libsdl2)
+                                    :library 'eikonal.sdl2::libsdl2)
        t))
 
 ;;; The string returned by SDL_GetClipboardText is allocated with SDL_malloc
@@ -69,11 +69,11 @@
 ;;; both the string and the pointer, so we don't leak it.
 (define-sdl2-request %selection-text (box)
   (flet ((clipboard-text ()
-           (unless (zerop (sdl2-ffi.functions:sdl-has-clipboard-text))
+           (unless (zerop (eikonal.sdl2.ffi.functions:sdl-has-clipboard-text))
              (multiple-value-bind (text pointer)
-                 (sdl2-ffi.functions:sdl-get-clipboard-text)
+                 (eikonal.sdl2.ffi.functions:sdl-get-clipboard-text)
                (prog1 text
-                 (sdl2-ffi.functions:sdl-free pointer)))))
+                 (eikonal.sdl2.ffi.functions:sdl-free pointer)))))
          (primary-text ()
            (unless (primary-selection-supported-p)
              (error "The primary selection requires SDL2 2.26 or later."))
@@ -81,25 +81,25 @@
              (let ((pointer (%sdl-get-primary-selection-text)))
                (when (cffi:null-pointer-p pointer)
                  (error "Can't read the primary selection: ~a"
-                        (sdl2-ffi.functions:sdl-get-error)))
+                        (eikonal.sdl2.ffi.functions:sdl-get-error)))
                (unwind-protect
                     (cffi:foreign-string-to-lisp pointer)
-                 (sdl2-ffi.functions:sdl-free pointer))))))
+                 (eikonal.sdl2.ffi.functions:sdl-free pointer))))))
     (ecase box
       (:clipboard (clipboard-text))
       (:primary   (primary-text)))))
 
 (define-sdl2-request %set-selection-text (box text)
   (flet ((set-clipboard-text ()
-           (unless (zerop (sdl2-ffi.functions:sdl-set-clipboard-text text))
+           (unless (zerop (eikonal.sdl2.ffi.functions:sdl-set-clipboard-text text))
              (error "Can't store the text in the clipboard: ~a"
-                    (sdl2-ffi.functions:sdl-get-error))))
+                    (eikonal.sdl2.ffi.functions:sdl-get-error))))
          (set-primary-text ()
            (unless (primary-selection-supported-p)
              (error "The primary selection requires SDL2 2.26 or later."))
            (unless (zerop (%sdl-set-primary-selection-text text))
              (error "Can't store the text in the primary selection: ~a"
-                    (sdl2-ffi.functions:sdl-get-error)))))
+                    (eikonal.sdl2.ffi.functions:sdl-get-error)))))
     (ecase box
       (:clipboard (set-clipboard-text))
       (:primary   (set-primary-text)))))

@@ -1,8 +1,8 @@
 (cl:in-package #:incrementalist)
 
-(defclass client (eclector.concrete-syntax-tree:definition-csts-mixin
-                  eclector.concrete-syntax-tree:reference-csts-mixin
-                  eclector.concrete-syntax-tree:cst-client)
+(defclass client (eikonal.eclector.concrete.syntax.tree:definition-csts-mixin
+                  eikonal.eclector.concrete.syntax.tree:reference-csts-mixin
+                  eikonal.eclector.concrete.syntax.tree:cst-client)
   ;; TODO it would be nicer not to store the stream in the client like
   ;; this, but the method on make-expression-result needs the stream
   ;; and cannot access it in other ways.
@@ -17,7 +17,7 @@
 
 (defmethod reader:evaluate-feature-expression ((client             client)
                                                (feature-expression t))
-  (let ((features (eclector.reader:state-value client '*features*)))
+  (let ((features (eikonal.eclector.reader:state-value client '*features*)))
     (and (typep feature-expression 'symbol-token)
          (find (name feature-expression) features :test #'string=
                                                   :key  'symbol-name))))
@@ -102,15 +102,15 @@
 
 ;;; Source position
 
-(defmethod eclector.base:source-position ((client client) (stream buffer-stream))
+(defmethod eikonal.eclector.base:source-position ((client client) (stream buffer-stream))
   (cons (line-number stream) (item-number stream)))
 
-(defmethod eclector.base:make-source-range ((client client) (start t) (end t))
+(defmethod eikonal.eclector.base:make-source-range ((client client) (start t) (end t))
   (cons start end))
 
 ;;; Result construction
 
-(defmethod eclector.parse-result:make-skipped-input-result ((client   client)
+(defmethod eikonal.eclector.parse.result:make-skipped-input-result ((client   client)
                                                             (stream   t)
                                                             (reason   t)
                                                             (children t)
@@ -145,7 +145,7 @@
                                    :children           children)))))
          (make-children-relative-and-set-family-relations result))))))
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client client) (result symbol-token) (children t) (source t))
   (if (and (null children)
            (not (eq (package-name result) **common-lisp-package-name**)))
@@ -158,7 +158,7 @@
              :raw result)))
       (call-next-method)))
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client client) (result string) (children t) (source t))
   (if (null children)
       (let* ((stream    (stream* client))
@@ -248,7 +248,7 @@
 
 ;;; Note: CHILDREN are already ordered according to their location in
 ;;; input text.
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client client) (result t) (children t) (source t))
   (let ((stream (stream* client)))
     ;; In case we call `cst:reconstruct', we may "consume" a child wad
@@ -293,7 +293,7 @@
                                      (not (null (cdr cst-children)))
                                      (eq (cst:raw cst)
                                          (cst:raw (second cst-children))))
-                                (return-from eclector.parse-result:make-expression-result
+                                (return-from eikonal.eclector.parse.result:make-expression-result
                                   (make-read-conditional-wad
                                    cst stream source children cst-children)))
                                ((and (not consp) simplep)
@@ -317,9 +317,9 @@
           (adjust-result cst new-class stream source)
           (adjust-result cst new-class stream source :children children)))))
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client   client)
-     (result   eclector.parse-result:definition)
+     (result   eikonal.eclector.parse.result:definition)
      (children t)
      (source   t))
   (let ((cst    (call-next-method))
@@ -329,9 +329,9 @@
 
 ;;; This method is used for non-circular labeled object references
 ;;; like (#1=1 #1#).
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client   client)
-     (result   eclector.parse-result:reference)
+     (result   eikonal.eclector.parse.result:reference)
      (children t)
      (source   t))
   (let ((cst    (call-next-method))
@@ -409,17 +409,17 @@
                                     :package-name package-name)))
            (list* head rest))))
 
-  (defmethod eclector.reader:wrap-in-quote ((client client) (material t))
+  (defmethod eikonal.eclector.reader:wrap-in-quote ((client client) (material t))
     (make-form "QUOTE" **common-lisp-package-name** material))
 
-  (defmethod eclector.reader:wrap-in-quasiquote ((client client) (form t))
+  (defmethod eikonal.eclector.reader:wrap-in-quasiquote ((client client) (form t))
     (make-form "QUASIQUOTE" "ECLECTOR.READER" form))
 
-  (defmethod eclector.reader:wrap-in-unquote ((client client) (form t))
+  (defmethod eikonal.eclector.reader:wrap-in-unquote ((client client) (form t))
     (make-form "UNQUOTE" "ECLECTOR.READER" form))
 
-  (defmethod eclector.reader:wrap-in-unquote-splicing ((client client) (form t))
+  (defmethod eikonal.eclector.reader:wrap-in-unquote-splicing ((client client) (form t))
     (make-form "UNQUOTE-SPLICING" "ECLECTOR.READER" form))
 
-  (defmethod eclector.reader:wrap-in-function ((client client) (name t))
+  (defmethod eikonal.eclector.reader:wrap-in-function ((client client) (name t))
     (make-form "FUNCTION" **common-lisp-package-name** name)))

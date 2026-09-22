@@ -20,9 +20,9 @@
           (draw-rectangle* pane x1 y1 x2 y2 :ink +dark-goldenrod+)
           (draw-rectangle* pane x1 y1 x2 y2 :ink +grey+))
       (draw-rectangle* pane x1 y1 x2 y2
-                       :ink (if (typep pane 'clim:mirrored-sheet-mixin)
-                                clim:+dark-red+
-                                clim:+dark-green+)
+                       :ink (if (typep pane 'eikonal.clim:mirrored-sheet-mixin)
+                                eikonal.clim:+dark-red+
+                                eikonal.clim:+dark-green+)
                        :clipping-region (region-difference
                                          (make-rectangle* x1 y1 x2 y2)
                                          (make-rectangle* (+ x1 10) (+ y1 10)
@@ -32,13 +32,13 @@
             (cy (/ (- y2 y1) 2)))
         (draw-circle* pane cx cy 15
                       :ink (if (slot-value pane 'state)
-                               clim:+yellow+
-                               clim:+blue+))
+                               eikonal.clim:+yellow+
+                               eikonal.clim:+blue+))
         (draw-text* pane (format nil "~a" (slot-value pane 'kchar))
                     cx cy :align-x :center :align-y :center
                     :ink (if (slot-value pane 'state)
-                             clim:+blue+
-                             clim:+yellow+)
+                             eikonal.clim:+blue+
+                             eikonal.clim:+yellow+)
                     :text-size :large
                     :text-face :bold))
       (draw-text* pane name (+ x1 10) (+ y1 10) :align-y :top)
@@ -46,7 +46,7 @@
                   (- x2 10) (+ y1 10)
                   :align-y :top
                   :align-x :right
-                  :ink clim:+blue+
+                  :ink eikonal.clim:+blue+
                   :text-family :fix))))
 
 ;;; 1. If none of the panes is stream-input-pane then keystroke gestures doesn't
@@ -55,7 +55,7 @@
 ;;; 2. Redisplaying frame multiple times causes size changes (we settle with
 ;;; gadgets for now (because of 1. and 2.).
 
-(defclass layout-protocol-gadget (clim:basic-gadget)
+(defclass layout-protocol-gadget (eikonal.clim:basic-gadget)
   ((state :initform nil)
    (kchar :initform "X")
    (counter :initform 0)
@@ -157,9 +157,9 @@ really draw a rectangle :-)."
     ;; border size
     (draw-point* pane x1 y1 :line-thickness 1 :ink +transparent-ink+)
     (draw-point* pane x2 y2 :line-thickness 1 :ink +transparent-ink+))
-  (clim:with-output-as-presentation (pane sheet 'move-handler)
+  (eikonal.clim:with-output-as-presentation (pane sheet 'move-handler)
     (draw-text* pane label x1 y1 :align-y :top :align-x :left :text-size :small))
-  (clim:with-output-as-presentation (pane sheet 'resize-handler)
+  (eikonal.clim:with-output-as-presentation (pane sheet 'resize-handler)
     (draw-point* pane x2 y2 :line-thickness 11 :ink +dark-blue+)))
 
 (defun fix-scaling (sheet)
@@ -284,20 +284,20 @@ new application."
              (let ((hfr *application-frame*))
                #'(lambda (gadget)
                    (declare (ignore gadget))
-                   (clim-sys:make-process
+                   (eikonal.clim.sys:make-process
                     (lambda ()
-                      (let ((clim:*default-server-path* path)
+                      (let ((eikonal.clim:*default-server-path* path)
                             (frame (make-application-frame 'window-protocol
                                                            :pretty-name name)))
                         (setf (inspected-frame hfr) frame)
-                        (clim:run-frame-top-level frame))))
+                        (eikonal.clim:run-frame-top-level frame))))
                    (sleep 0.1)
                    (queue-event (frame-top-level-sheet hfr)
                                 (make-instance 'refresh-event :sheet hfr))))))
 
 (defun run-hierarchy (&optional iframe)
   (let* ((frame (make-application-frame 'hierarchy :iframe iframe)))
-    (clim:run-frame-top-level frame)))
+    (eikonal.clim:run-frame-top-level frame)))
 
 (define-application-frame hierarchy ()
   ((frame :initform nil :initarg :iframe :accessor inspected-frame)

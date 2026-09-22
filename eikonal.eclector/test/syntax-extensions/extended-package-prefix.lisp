@@ -10,17 +10,17 @@
 
 (test smoke
   "Smoke test for the extended-package-prefix syntax extension."
-  (let ((eclector.base:*client*
-          (make-instance 'eclector.syntax-extensions.extended-package-prefix:extended-package-prefix-syntax-mixin)))
+  (let ((eikonal.eclector.base:*client*
+          (make-instance 'eikonal.eclector.syntax.extensions.extended.package.prefix:extended-package-prefix-syntax-mixin)))
     (multiple-value-bind (value position)
         (let ((*package* (find-package '#:keyword)))
-          (eclector.reader:read-from-string "cl-user::(foo bar)"))
+          (eikonal.eclector.reader:read-from-string "cl-user::(foo bar)"))
       (is (equal '(cl-user::foo cl-user::bar) value))
       (is (eql 18 position)))
 
     (multiple-value-bind (value position)
         (let ((*package* (find-package '#:keyword)))
-          (eclector.reader:read-from-string "cl-user::;foo
+          (eikonal.eclector.reader:read-from-string "cl-user::;foo
 bar"))
       (is (equal 'cl-user::bar value))
       (is (eql 17 position)))))

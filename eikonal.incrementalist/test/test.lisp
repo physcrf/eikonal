@@ -183,8 +183,8 @@ a b"
         (inc:block-comment-wad ((0 3) (0 7))))))
     ("((a . b) . ; foo"
      `((inc:cons-wad ((0 0) (0 16))
-        (:errors ((((0 16) (0 16)) eclector.reader:end-of-input-after-consing-dot)
-                  (((0 16) (0 16)) eclector.reader:unterminated-list)))
+        (:errors ((((0 16) (0 16)) eikonal.eclector.reader:end-of-input-after-consing-dot)
+                  (((0 16) (0 16)) eikonal.eclector.reader:unterminated-list)))
         (inc:cons-wad ((0 1) (0 8)) ()
          ,(expected-symbol-wad '((0 2) (0 3)) "A")
          ,(expected-consing-dot-wad '((0 4) (0 5)))
@@ -193,15 +193,15 @@ a b"
         ,(expected-semicolon-comment-wad '((0 11) (0 16))))))
     ("((a . b) . (c ."
      `((inc:cons-wad ((0 0) (0 15))
-        (:errors ((((0 15) (0 15)) eclector.reader:unterminated-list)))
+        (:errors ((((0 15) (0 15)) eikonal.eclector.reader:unterminated-list)))
         (inc:cons-wad ((0 1) (0 8)) ()
          ,(expected-symbol-wad '((0 2) (0 3)) "A")
          ,(expected-consing-dot-wad '((0 4) (0 5)))
          ,(expected-symbol-wad '((0 6) (0 7)) "B"))
         ,(expected-consing-dot-wad '((0 9) (0 10)))
         (inc:cons-wad ((0 11) (0 15))
-         (:errors ((((0 15) (0 15)) eclector.reader:end-of-input-after-consing-dot)
-                   (((0 15) (0 15)) eclector.reader:unterminated-list)))
+         (:errors ((((0 15) (0 15)) eikonal.eclector.reader:end-of-input-after-consing-dot)
+                   (((0 15) (0 15)) eikonal.eclector.reader:unterminated-list)))
          ,(expected-symbol-wad '((0 12) (0 13)) "C")
          ,(expected-consing-dot-wad '((0 14) (0 15)))))))
     ("((a . b) . (c . d))"
@@ -266,28 +266,28 @@ a b"
   (analysis-cases ()
     ("."
      '((inc:reader-macro-wad ((0 0) (0 1))
-        (:errors ((((0 0) (0 1)) eclector.reader:invalid-context-for-consing-dot))))))
+        (:errors ((((0 0) (0 1)) eikonal.eclector.reader:invalid-context-for-consing-dot))))))
     ("#\\does-not-exist"
      '((inc:atom-wad ((0 0) (0 16))
-        (:errors ((((0 2) (0 16)) eclector.reader:unknown-character-name))))))
+        (:errors ((((0 2) (0 16)) eikonal.eclector.reader:unknown-character-name))))))
     ("#b00200"
      '((inc:atom-wad ((0 0) (0 7))
-        (:errors ((((0 4) (0 5)) eclector.reader:digit-expected))))))
+        (:errors ((((0 4) (0 5)) eikonal.eclector.reader:digit-expected))))))
     ("("
      '((inc:atom-wad ((0 0) (0 1))
-        (:errors ((((0 1) (0 1)) eclector.reader:unterminated-list))))))
+        (:errors ((((0 1) (0 1)) eikonal.eclector.reader:unterminated-list))))))
     ;; Make sure that errors can be attached to results of kind :SKIP.
     ;; This can happen when the reader encounters unknown macro
     ;; (sub-)characters as in the following test case.
     ("#{"
      '((inc:reader-macro-wad ((0 0) (0 2))
-        (:errors ((((0 1) (0 2)) eclector.reader:unknown-macro-sub-character))))))
+        (:errors ((((0 1) (0 2)) eikonal.eclector.reader:unknown-macro-sub-character))))))
     ;; An error from a read-time evaluation.  At the moment, the error
     ;; is caused by the fact that our read-time evaluation is too
     ;; limited but that still works for simulating an error.
     ("#.(cl:setf cl:*read-base* (cl:error \"foo\"))"
      '((inc:atom-wad ((0 0) (0 43))
-        (:errors ((((0 42) (0 43)) eclector.reader:read-time-evaluation-error)))
+        (:errors ((((0 42) (0 43)) eikonal.eclector.reader:read-time-evaluation-error)))
         :ignore-children)))))
 
 (test spell-checking.smoke

@@ -38,7 +38,7 @@
    (ql:quickload "trivial-garbage")
    (ql:quickload "bordeaux-threads"))
 
- (cl:defpackage "eikonal.clim.sys" (:nicknames "CLIM-SYS")
+ (cl:defpackage "EIKONAL.CLIM.SYS" (:nicknames "CLIM-SYS")
    (:use "CL")
    (:export "MAKE-LOCK" "WITH-LOCK-HELD" "CURRENT-PROCESS"))
  (cl:in-package "CLIM-SYS")
@@ -52,7 +52,7 @@
  (defmacro with-lock-held ((var) &body body)
    `(bt:with-lock-held (,var) ,@body)))
 
-(defpackage "eikonal.clim.sys/dynamic.vars" (:nicknames "CLIM-SYS/DYNAMIC-VARS")
+(defpackage "EIKONAL.CLIM.SYS/DYNAMIC.VARS" (:nicknames "CLIM-SYS/DYNAMIC-VARS")
   (:use "CLOSER-COMMON-LISP" "CLIM-SYS")
   (:local-nicknames ("MOP" "C2MOP")))
 (in-package "CLIM-SYS/DYNAMIC-VARS")
@@ -136,7 +136,7 @@
 (defclass tls-table ()
   ((table :initform (trivial-garbage:make-weak-hash-table
                      :test #'eq :weakness :key))
-   (lock :initform (clim-sys:make-lock))))
+   (lock :initform (eikonal.clim.sys:make-lock))))
 
 (defun make-tls-table ()
   (make-instance 'tls-table))
@@ -145,7 +145,7 @@
   (let ((obj (gensym)))
     `(let* ((,obj ,self)
             (,var (slot-value ,obj 'table)))
-       (clim-sys:with-lock-held ((slot-value ,obj 'lock)) ,@body))))
+       (eikonal.clim.sys:with-lock-held ((slot-value ,obj 'lock)) ,@body))))
 
 
 
@@ -161,12 +161,12 @@
     :accessor dynamic-variable-top-value)))
 
 (defmethod dynamic-variable-bindings ((dvar dynamic-variable))
-  (let ((process (clim-sys:current-process)))
+  (let ((process (eikonal.clim.sys:current-process)))
     (with-tls-table (tls-table (dynamic-variable-tls-table dvar))
       (gethash process tls-table +cell-unbound+))))
 
 (defmethod (setf dynamic-variable-bindings) (value (dvar dynamic-variable))
-  (let ((process (clim-sys:current-process)))
+  (let ((process (eikonal.clim.sys:current-process)))
     (with-tls-table (tls-table (dynamic-variable-tls-table dvar))
       (setf (gethash process tls-table) value))))
 
@@ -216,7 +216,7 @@
                 (list (funcall initfun)))
                (t
                 (list +fake-unbound+))))))
-    (let ((key (clim-sys:current-process)))
+    (let ((key (eikonal.clim.sys:current-process)))
       (with-tls-table (tls-table (dynamic-variable-tls-table tvar))
         (or (gethash key tls-table)
             (setf (gethash key tls-table)

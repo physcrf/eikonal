@@ -189,7 +189,7 @@
              (when (typep result 'wad)
                (check-wad result)))))
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     :around ((client client) (result t) (children t) (source t))
   (assert (not (null source)))
   ;; When WADs appear as children, they have to be absolute WADs while
@@ -229,7 +229,7 @@
     (assert (eq state :final/circular))
     (assert (eq object final-value))))
 
-(defmethod concrete-syntax-tree:reconstruct
+(defmethod eikonal.concrete-syntax-tree:reconstruct
     :around ((client client) (expression t) (cst t) &key default-source)
   (declare (ignore default-source))
   (let ((result (call-next-method)))
@@ -265,7 +265,7 @@
             (assert (typep result 'wad))
             (check-absolute-wad-with-relative-descendants result))))
 
-(defmethod eclector.reader:call-as-top-level-read :around
+(defmethod eikonal.eclector.reader:call-as-top-level-read :around
     ((client                client)
      (thunk                 t)
      (input-stream          analyzer)

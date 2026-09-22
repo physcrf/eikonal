@@ -634,7 +634,7 @@ supertypes of TYPE that are presentation types"))
     (let ((metaclass (find-class name nil)))
       (or (and metaclass
                (typep metaclass 'standard-class))
-          (clim-lisp-patch::compile-time-clos-class-p name))))
+          (eikonal.clim.lisp.patch::compile-time-clos-class-p name))))
 
   (defun make-default-description (name)
     "Create a description string from the type name"

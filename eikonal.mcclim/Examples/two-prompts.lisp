@@ -1,4 +1,4 @@
-(defpackage "eikonal.clim.demo.two.prompts" (:nicknames "CLIM-DEMO.TWO-PROMPTS")
+(defpackage "EIKONAL.CLIM.DEMO.TWO.PROMPTS" (:nicknames "CLIM-DEMO.TWO-PROMPTS")
   (:use "CLIM" "CLIM-LISP"))
 
 (in-package "CLIM-DEMO.TWO-PROMPTS")

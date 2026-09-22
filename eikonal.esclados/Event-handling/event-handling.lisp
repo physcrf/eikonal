@@ -1,12 +1,12 @@
 (cl:in-package #:esclados-event-handling)
 
-(defgeneric convert-to-gesture (clim:event))
+(defgeneric convert-to-gesture (eikonal.clim:event))
 
 (setf (documentation 'convert-to-gesture 'function)
       (format nil "Convert `event' (which must be an input event) to~@
                    a CLIM gesture, or NIL, if this is not possible."))
 
-(defmethod convert-to-gesture ((ev clim:event))
+(defmethod convert-to-gesture ((ev eikonal.clim:event))
   nil)
 
 (defmethod convert-to-gesture ((ev character))
@@ -42,19 +42,19 @@
 
 (defun key-event-character-or-name (event)
   "The character produced by EVENT, or its standard key name as a fallback."
-  (or (clim:keyboard-event-character event)
-      (cdr (assoc (clim:keyboard-event-key-name event)
+  (or (eikonal.clim:keyboard-event-character event)
+      (cdr (assoc (eikonal.clim:keyboard-event-key-name event)
                   *key-name->character*))
       event))
 
-(defmethod convert-to-gesture ((clim:event clim:key-press-event))
-  (let ((modifiers (clim:event-modifier-state clim:event)))
+(defmethod convert-to-gesture ((eikonal.clim:event eikonal.clim:key-press-event))
+  (let ((modifiers (eikonal.clim:event-modifier-state eikonal.clim:event)))
     (when (or (zerop modifiers)
-              (eql modifiers clim:+shift-key+))
-      (let ((char (key-event-character-or-name clim:event)))
+              (eql modifiers eikonal.clim:+shift-key+))
+      (let ((char (key-event-character-or-name eikonal.clim:event)))
         (if (eql char #\return)
             #\newline
             char)))))
 
-(defmethod convert-to-gesture ((ev clim:pointer-button-press-event))
+(defmethod convert-to-gesture ((ev eikonal.clim:pointer-button-press-event))
   ev)

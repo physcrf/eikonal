@@ -430,7 +430,7 @@
 ;;; CST wads contain a "raw" expression. Note that wads based on
 ;;; `cst:atom-cst' and `cst:cons-cst' are not the only CST wads. One
 ;;; other example are labeled object definitions and references which
-;;; are based `eclector.concrete-syntax-tree:wrapper-cst'.
+;;; are based `eikonal.eclector.concrete.syntax.tree:wrapper-cst'.
 
 (defclass cst-wad (wad cst:cst) ; TODO we inherit the `%source' slot which we do not use
   ())
@@ -539,12 +539,12 @@
 
 (defclass labeled-object-definition-wad (extra-children-mixin
                                          labeled-object-wad
-                                         eclector.concrete-syntax-tree:definition-cst)
+                                         eikonal.eclector.concrete.syntax.tree:definition-cst)
   ())
 
 (defclass labeled-object-reference-wad (no-children-mixin
                                         labeled-object-wad
-                                        eclector.concrete-syntax-tree:reference-cst)
+                                        eikonal.eclector.concrete.syntax.tree:reference-cst)
   ())
 
 ;;; Non-CST wads
@@ -617,7 +617,7 @@
 (defclass read-conditional-wad (maybe-extra-children-mixin
                                 conditional-wad
                                 cst-wad
-                                eclector.concrete-syntax-tree:wrapper-cst)
+                                eikonal.eclector.concrete.syntax.tree:wrapper-cst)
   ())
 
 (defclass read-positive-conditional-wad (read-conditional-wad) ())

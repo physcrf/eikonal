@@ -12,15 +12,15 @@
 ;;; so that a CREATE operation of that initial line is correctly
 ;;; issued.
 
-(defclass buffer (cluffer:buffer)
+(defclass buffer (eikonal.cluffer:buffer)
   ((%current-time :initform 0 :initarg :current-time
                   :accessor current-time)
    (%contents :initarg :contents :accessor contents)))
 
-(defclass node (cluffer-internal:dock)
+(defclass node (eikonal.cluffer.internal:dock)
   ((%buffer :initform nil
             :initarg :buffer
-            :accessor cluffer-internal:buffer)
+            :accessor eikonal.cluffer.internal:buffer)
    (%create-time :initarg :create-time :reader create-time)
    (%modify-time :initarg :modify-time :accessor modify-time)))
 
@@ -32,5 +32,5 @@
                 :line initial-line)))
     (setf (contents buffer)
           (vector node))
-    (setf (cluffer-internal:dock initial-line)
+    (setf (eikonal.cluffer.internal:dock initial-line)
           node)))

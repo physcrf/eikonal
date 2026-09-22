@@ -86,7 +86,7 @@
 
 ;;; Labeled objects state
 
-(defmethod eclector.reader:note-labeled-object ((client        client)
+(defmethod eikonal.eclector.reader:note-labeled-object ((client        client)
                                                 (input-stream  t)
                                                 (label         t)
                                                 (parent        t))
@@ -100,7 +100,7 @@
      #'invalidate-following-users :parent parent)
     (values-list values)))
 
-(defmethod eclector.reader:forget-labeled-object ((client client)
+(defmethod eikonal.eclector.reader:forget-labeled-object ((client client)
                                                   (label  integer))
   ;; In case a labeled object definition turns out to be invalid (such
   ;; as when first reading #1= and then the whole thing turns out to
@@ -112,8 +112,8 @@
   ;; that cell (for the #1# part).  We must undo those changes to
   ;; prevent the cell definition and use to be associated with
   ;; whatever wad gets used in the end.
-  (let* ((labeled-object (eclector.reader:find-labeled-object client label))
-         (parse-result   (nth-value 2 (eclector.reader:labeled-object-state
+  (let* ((labeled-object (eikonal.eclector.reader:find-labeled-object client label))
+         (parse-result   (nth-value 2 (eikonal.eclector.reader:labeled-object-state
                                        client labeled-object))))
     (assert (eq labeled-object (cst:raw parse-result)))
     (detach-wad parse-result)
@@ -126,7 +126,7 @@
       (alexandria:deletef dep::*used-cells* cell :test #'eq :count 1)))
   (call-next-method))
 
-(defmethod eclector.reader:find-labeled-object ((client client) (label t))
+(defmethod eikonal.eclector.reader:find-labeled-object ((client client) (label t))
   (let* ((cell   (dep:find-cell 'labeled-objects))
          (value  (dep:value cell))
          (object (alexandria:assoc-value value label)))
@@ -138,7 +138,7 @@
 
 ;;; Other state value
 
-(defmethod eclector.reader:state-value ((client client) (aspect t))
+(defmethod eikonal.eclector.reader:state-value ((client client) (aspect t))
   (let ((cell (dep:find-cell aspect)))
     (assert (not (null cell)))
     ;; When this is called from `call-as-top-level-read',
@@ -149,8 +149,8 @@
     (dep:value cell)))
 
 (flet ((check-state-value-type (client aspect value)
-         (unless (eclector.reader:valid-state-value-p client aspect value)
-           (error 'eclector.reader:state-value-type-error
+         (unless (eikonal.eclector.reader:valid-state-value-p client aspect value)
+           (error 'eikonal.eclector.reader:state-value-type-error
                   :stream        (stream* client)
                   :datum         value
                   :expected-type (case aspect ; TODO: get type from Eclector?
@@ -158,7 +158,7 @@
                                    (t           nil))
                   :aspect        aspect))))
 
-  (defmethod (setf eclector.reader:state-value) ((new-value t)
+  (defmethod (setf eikonal.eclector.reader:state-value) ((new-value t)
                                                  (client    client)
                                                  (aspect    t))
     (check-state-value-type client aspect new-value)
@@ -168,7 +168,7 @@
        aspect scope new-value #'invalidate-following-users))
     new-value)
 
-  (defmethod eclector.reader:call-with-state-value ((client client)
+  (defmethod eikonal.eclector.reader:call-with-state-value ((client client)
                                                     (thunk  t)
                                                     (aspect t)
                                                     (value  t))

@@ -5,16 +5,16 @@
 
 ;;; Test annotating labeled object references
 
-(defclass annotating-cst-client (eclector.reader.test::label-reference-annotation-mixin
-                                 eclector.concrete-syntax-tree:cst-client)
+(defclass annotating-cst-client (eikonal.eclector.reader.test::label-reference-annotation-mixin
+                                 eikonal.eclector.concrete.syntax.tree:cst-client)
   ())
 
 (test labeled-object-annotation
   "Test custom labeled object reference processing."
   (let* ((input "(A #1=(b #1# c #1# d) e #1# f)")
          (client (make-instance 'annotating-cst-client))
-         (result (let ((eclector.base:*client* client))
-                   (eclector.concrete-syntax-tree:read-from-string input))))
+         (result (let ((eikonal.eclector.base:*client* client))
+                   (eikonal.eclector.concrete.syntax.tree:read-from-string input))))
     (is-true (valid-cst-parse-result-p client result))
     (is-consistent-with-raw result)
     (is (equal* '(a #1=(b (:circular-reference #1#)
@@ -25,17 +25,17 @@
 
 ;;; Test wrapper CST classes
 
-(defclass wrapper-cst-client (eclector.concrete-syntax-tree:definition-csts-mixin
-                              eclector.concrete-syntax-tree:reference-csts-mixin
-                              eclector.concrete-syntax-tree:cst-client)
+(defclass wrapper-cst-client (eikonal.eclector.concrete.syntax.tree:definition-csts-mixin
+                              eikonal.eclector.concrete.syntax.tree:reference-csts-mixin
+                              eikonal.eclector.concrete.syntax.tree:cst-client)
   ())
 
 (test wrapper-labeled-object-csts/random
   "Random test for reading labeled object expressions into wrapper CSTs."
   (labels ((raw* (cst)
              (typecase cst
-               (eclector.concrete-syntax-tree:wrapper-cst
-                (raw* (eclector.concrete-syntax-tree:target cst)))
+               (eikonal.eclector.concrete.syntax.tree:wrapper-cst
+                (raw* (eikonal.eclector.concrete.syntax.tree:target cst)))
                (t
                 (cst:raw cst)))))
     (let ((*test-dribble* (make-broadcast-stream)) ; too much output otherwise
@@ -45,8 +45,8 @@
         (let* ((input (let ((*print-circle* t))
                         (prin1-to-string expression)))
                (client (make-instance 'wrapper-cst-client))
-               (result (let ((eclector.base:*client* client))
-                         (eclector.concrete-syntax-tree:read-from-string input))))
+               (result (let ((eikonal.eclector.base:*client* client))
+                         (eikonal.eclector.concrete.syntax.tree:read-from-string input))))
           (assert (equal* expression (read-from-string input)))
           (is-true (valid-cst-parse-result-p client result)
                    "~@<For input ~S, the result CST ~S is not valid.~@:>"
@@ -59,8 +59,8 @@
   "Check that no labeled objects remain in the parse result tree."
   (let* ((input "#1=(#2=(#1#))")
          (client (make-instance 'wrapper-cst-client))
-         (result (let ((eclector.base:*client* client))
-                   (eclector.concrete-syntax-tree:read-from-string input))))
+         (result (let ((eikonal.eclector.base:*client* client))
+                   (eikonal.eclector.concrete.syntax.tree:read-from-string input))))
     (is-true (valid-cst-parse-result-p client result))
     (is-consistent-with-raw result)))
 
@@ -69,21 +69,21 @@
 ;;; affects only definitions of labeled objects since references
 ;;; cannot syntactically contain skipped material.
 
-(defclass definition-with-children (eclector.concrete-syntax-tree:definition-cst)
+(defclass definition-with-children (eikonal.eclector.concrete.syntax.tree:definition-cst)
   ((%children :initarg :children
               :reader  children)))
 
 (defclass skipped-input+wrapper-cst-client (wrapper-cst-client) ())
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((child    skipped-input+wrapper-cst-client)
-     (result   eclector.parse-result:definition)
+     (result   eikonal.eclector.parse.result:definition)
      (children t)
      (source   t))
   (let ((result (call-next-method)))
     (change-class result 'definition-with-children :children children)))
 
-(defmethod eclector.parse-result:make-skipped-input-result
+(defmethod eikonal.eclector.parse.result:make-skipped-input-result
     ((client   skipped-input+wrapper-cst-client)
      (stream   t)
      (reason   t)
@@ -97,10 +97,10 @@
   "Check that children which represent skipped input do not throw off
 labeled object definition wrapper CSTs."
   (let* ((client (make-instance 'skipped-input+wrapper-cst-client))
-         (result (let ((eclector.base:*client* client))
-                   (eclector.concrete-syntax-tree:read-from-string
+         (result (let ((eikonal.eclector.base:*client* client))
+                   (eikonal.eclector.concrete.syntax.tree:read-from-string
                     "#1=#|foo|#2")))
-         (target (eclector.concrete-syntax-tree:target result)))
+         (target (eikonal.eclector.concrete.syntax.tree:target result)))
     (is-true (valid-cst-parse-result-p client result))
     (is-consistent-with-raw result)
     (is (equal (list '(:block-comment t) target) (children result)))
@@ -114,19 +114,19 @@ labeled object definition wrapper CSTs."
 
 (defun bypassing-left-parenthesis (stream char)
   (declare (ignore char))
-  (loop for peek = (eclector.reader:peek-char t stream t nil t)
+  (loop for peek = (eikonal.eclector.reader:peek-char t stream t nil t)
         when (eq peek #\))
-          do (eclector.reader:read-char stream t nil t)
+          do (eikonal.eclector.reader:read-char stream t nil t)
              (loop-finish)
         ;; Instead of unconditionally calling READ recursively, do the
         ;; reader macro lookup "manually".
-        collect (let ((function (eclector.readtable:get-macro-character
-                                 eclector.reader:*readtable* peek)))
+        collect (let ((function (eikonal.eclector.readtable:get-macro-character
+                                 eikonal.eclector.reader:*readtable* peek)))
                   (cond (function
-                         (eclector.reader:read-char stream t nil t)
+                         (eikonal.eclector.reader:read-char stream t nil t)
                          (funcall function stream peek))
                         (t
-                         (eclector.reader:read stream t nil t))))))
+                         (eikonal.eclector.reader:read stream t nil t))))))
 
 (test custom-reader-macro/smoke
   "Ensure that read objects and parse results remain consistent in the
@@ -134,12 +134,12 @@ presence of custom reader macros that bypass some reader functionality."
   (do-stream-input-cases ((input length) expected-result)
       (let ((expected-source `(0 . ,length))
             (client (make-instance 'wrapper-cst-client))
-            (eclector.reader:*readtable* (eclector.readtable:copy-readtable
-                                          eclector.reader:*readtable*)))
-        (eclector.readtable:set-macro-character
-         eclector.reader:*readtable* #\( #'bypassing-left-parenthesis)
-        (let ((result (let ((eclector.base:*client* client))
-                        (eclector.concrete-syntax-tree:read-from-string
+            (eikonal.eclector.reader:*readtable* (eikonal.eclector.readtable:copy-readtable
+                                          eikonal.eclector.reader:*readtable*)))
+        (eikonal.eclector.readtable:set-macro-character
+         eikonal.eclector.reader:*readtable* #\( #'bypassing-left-parenthesis)
+        (let ((result (let ((eikonal.eclector.base:*client* client))
+                        (eikonal.eclector.concrete.syntax.tree:read-from-string
                          input))))
           (expect "raw"    (equalp* expected-result (cst:raw result)))
           (expect "source" (equal expected-source (cst:source result)))
@@ -154,8 +154,8 @@ presence of custom reader macros that bypass some reader functionality."
       ("(print #((member :floor :ceiling)))"
        (print #((member :floor :ceiling))))
       ("(print `(member ,:floor :ceiling))"
-       (print (eclector.reader:quasiquote
-               (member (eclector.reader:unquote :floor) :ceiling))))
+       (print (eikonal.eclector.reader:quasiquote
+               (member (eikonal.eclector.reader:unquote :floor) :ceiling))))
       ("(print (quote #1=(member :floor :ceiling)))"
        (print (quote (member :floor :ceiling))))
       ("#1=(print (quote #2=(member :floor :ceiling)))"

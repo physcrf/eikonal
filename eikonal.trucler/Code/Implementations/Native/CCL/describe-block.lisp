@@ -1,14 +1,14 @@
 (cl:in-package #:trucler-native-ccl)
 
-(defmethod trucler:describe-block
+(defmethod eikonal.trucler:describe-block
     ((client client) (env null) (name symbol))
-  (trucler:describe-block client *null-lexical-environment* name))
+  (eikonal.trucler:describe-block client *null-lexical-environment* name))
 
-(defmethod trucler:describe-block
+(defmethod eikonal.trucler:describe-block
     ((client client) (env ccl::lexical-environment) (name symbol))
   (describe-block name))
 
-(defmethod trucler:describe-block
+(defmethod eikonal.trucler:describe-block
     ((client client) (env ccl::definition-environment) (name symbol))
   (describe-block name))
 

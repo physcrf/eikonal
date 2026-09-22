@@ -22,7 +22,7 @@
 (defmethod set-mark ((site site))
   (let* ((point    (point site))
          (old-mark (mark site))
-         (new-mark (clone-cursor point :class 'cluffer-standard-line:left-sticky-cursor)))
+         (new-mark (clone-cursor point :class 'eikonal.cluffer.standard.line:left-sticky-cursor)))
     (when old-mark (push old-mark (mark-stack site)))
     (setf (mark-active-p site) t
           (mark          site) new-mark))) ; return new mark

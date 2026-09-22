@@ -63,7 +63,7 @@
 ;;;;    unmodified.  Client code should move the cursor forward N
 ;;;;    positions.
 
-(defmethod cluffer:update ((buffer buffer) time sync skip modify create)
+(defmethod eikonal.cluffer:update ((buffer buffer) time sync skip modify create)
   (when (null time)
     (setf time -1))
   (let (;; We maintain a STATE that can be either :SKIP or :MODIFY.
@@ -115,7 +115,7 @@
                    ;; left sub-tree.
                    t))
              (in (node)
-               (let ((line (cluffer-internal:line node)))
+               (let ((line (eikonal.cluffer.internal:line node)))
                  (ecase state
                    (:skip ; We are in the :SKIP state
                     (if (> (max-modify-time node) time)

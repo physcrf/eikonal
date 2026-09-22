@@ -49,7 +49,7 @@
   (define read                       recursive-p)
   (define read-preserving-whitespace t))
 
-(locally (declare #+sbcl (sb-ext:muffle-conditions eclector.base:&optional-and-&key-style-warning))
+(locally (declare #+sbcl (sb-ext:muffle-conditions eikonal.eclector.base:&optional-and-&key-style-warning))
   (defun read-from-string (string &optional (eof-error-p t)
                                             (eof-value nil)
                                   &key (start 0)

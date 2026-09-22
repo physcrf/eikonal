@@ -15,7 +15,7 @@
 ;;; We display a rotating gadget at the beginning so that it is possible to
 ;;; verify that while the text is added incrementally the animation progresses.
 
-(defpackage "eikonal.clim.demo.concurrent.text" (:nicknames "CLIM-DEMO.CONCURRENT-TEXT")
+(defpackage "EIKONAL.CLIM.DEMO.CONCURRENT.TEXT" (:nicknames "CLIM-DEMO.CONCURRENT-TEXT")
   (:use "CLIM-LISP" "CLIM")
   (:export "CONCURRENT-TEXT"))
 (in-package "CLIM-DEMO.CONCURRENT-TEXT")
@@ -75,7 +75,7 @@
          (spin-ink +deep-pink+))
     (setf (xxx frame) 0 (yyy frame) 0)
     (window-clear stream)
-    (clim-sys:make-process
+    (eikonal.clim.sys:make-process
      (lambda ()
        (flet ((progress-spinner ()
                 (updating-output (stream :unique-id :spinner)
@@ -97,18 +97,18 @@
            (sleep 1/30))
          (progress-spinner))))
     ;; We spin a thread so that the main thread is not blocked.
-    (clim-sys:make-process
+    (eikonal.clim.sys:make-process
      (lambda ()
        (time
         (flet ((spin-draw (offset ink)
-                 (clim-sys:make-process
+                 (eikonal.clim.sys:make-process
                   (lambda () (run-draw stream iterations offset ink))))
                (spin-text (prefix ink)
-                 (clim-sys:make-process
+                 (eikonal.clim.sys:make-process
                   (lambda () (run-text stream iterations prefix ink)))))
           (run-slip stream iterations)
           (setf spin-ink +deep-sky-blue+)
-          (map nil #'clim-sys:join-process
+          (map nil #'eikonal.clim.sys:join-process
                (list (spin-text "XXX" +dark-red+)
                      (spin-text "YYY" +dark-blue+)
                      (spin-draw 150 +deep-pink+)

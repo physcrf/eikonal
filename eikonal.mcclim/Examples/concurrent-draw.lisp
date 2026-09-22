@@ -16,7 +16,7 @@
 ;;; There are still possible race conditions on the display level and other
 ;;; frame operations. Generally this demo is experimental.
 
-(defpackage "eikonal.clim.demo.concurrent.draw" (:nicknames "CLIM-DEMO.CONCURRENT-DRAW")
+(defpackage "EIKONAL.CLIM.DEMO.CONCURRENT.DRAW" (:nicknames "CLIM-DEMO.CONCURRENT-DRAW")
   (:use "CLIM-LISP" "CLIM")
   (:export "CONCURRENT-DRAW"))
 (in-package "CLIM-DEMO.CONCURRENT-DRAW")
@@ -56,7 +56,7 @@
          (thread-id (thread-id self))
          (fun-name (and displayer (function-name displayer))))
     (with-drawing-options (stream :ink (if (and systhread
-                                                (clim-sys:process-state systhread))
+                                                (eikonal.clim.sys:process-state systhread))
                                            +dark-blue+
                                            +dark-grey+))
       (format stream "#<~a ~a>"
@@ -69,17 +69,17 @@
                                                 :thread-id thread-id)))
     (flet ((thread-fun ()
              (funcall (displayer thread) frame stream thread)))
-      (clim:execute-frame-command frame `(com-add-thread ,thread))
+      (eikonal.clim:execute-frame-command frame `(com-add-thread ,thread))
       (setf (systhread thread)
-            (clim-sys:make-process #'thread-fun)))
+            (eikonal.clim.sys:make-process #'thread-fun)))
     thread))
 
 (defun stop-thread (frame thread)
   (declare (ignore frame))
   (let ((systhread (systhread thread)))
-    (when (clim-sys:process-state systhread)
+    (when (eikonal.clim.sys:process-state systhread)
       (setf (displayer thread) nil)
-      (clim-sys:join-process systhread))))
+      (eikonal.clim.sys:join-process systhread))))
 
 (defclass draw-action (c2mop:funcallable-standard-object)
   ((name :initarg :name :reader function-name))

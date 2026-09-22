@@ -59,15 +59,15 @@
     ;; READ-CHAR and PEEK-CHAR should block (stream is interactive). We test that
     ;; only on multiprocessing builds, so that we can interrupt the process.
     (when (member :clim-mp *features*)
-      (let ((process (clim-sys:make-process
+      (let ((process (eikonal.clim.sys:make-process
                       (lambda () (peek-char t stream)))))
         (sleep .1)
-        (is (not (null (clim-sys:process-state process))))
-        (when (clim-sys:process-state process)
-          (clim-sys:destroy-process process)))
-      (let ((process (clim-sys:make-process
+        (is (not (null (eikonal.clim.sys:process-state process))))
+        (when (eikonal.clim.sys:process-state process)
+          (eikonal.clim.sys:destroy-process process)))
+      (let ((process (eikonal.clim.sys:make-process
                       (lambda () (read-char stream)))))
         (sleep .1)
-        (is (not (null (clim-sys:process-state process))))
-        (when (clim-sys:process-state process)
-          (clim-sys:destroy-process process))))))
+        (is (not (null (eikonal.clim.sys:process-state process))))
+        (when (eikonal.clim.sys:process-state process)
+          (eikonal.clim.sys:destroy-process process))))))

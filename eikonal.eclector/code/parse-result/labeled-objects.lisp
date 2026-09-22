@@ -34,7 +34,7 @@
 ;;; below.
 (defvar *wrapper* nil)
 
-(defmethod eclector.reader:forget-labeled-object
+(defmethod eikonal.eclector.reader:forget-labeled-object
     :before ((client parse-result-client) (label integer))
   ;; If the labeled object designated by LABEL is forgotten due to
   ;; error recovery, mark the current wrapper (if any) as forgotten.
@@ -46,7 +46,7 @@
   (when-let ((wrapper *wrapper*))
     (setf (%wrapper-state wrapper) :forgotten)))
 
-(defmethod eclector.reader:make-labeled-object ((client parse-result-client)
+(defmethod eikonal.eclector.reader:make-labeled-object ((client parse-result-client)
                                                 (input-stream t)
                                                 (label integer)
                                                 (parent t))
@@ -54,7 +54,7 @@
   (let ((labeled-object (call-next-method)))
     (setf *wrapper* (%make-wrapper labeled-object))))
 
-(defmethod eclector.reader:make-labeled-object :around ((client parse-result-client)
+(defmethod eikonal.eclector.reader:make-labeled-object :around ((client parse-result-client)
                                                         (input-stream t)
                                                         (label integer)
                                                         (parent t))
@@ -63,34 +63,34 @@
     (setf (%wrapper-outer *wrapper*) labeled-object)
     labeled-object))
 
-(defmethod eclector.reader:labeled-object-state ((client parse-result-client)
+(defmethod eikonal.eclector.reader:labeled-object-state ((client parse-result-client)
                                                  (labeled-object %wrapper))
   ;; Get state from inner labeled object and return the associated
   ;; parse result as an additional value.
   (let* ((inner-labeled-object (%wrapper-inner labeled-object))
          (parse-result (%wrapper-parse-result labeled-object)))
     (multiple-value-bind (state object)
-        (eclector.reader:labeled-object-state client inner-labeled-object)
+        (eikonal.eclector.reader:labeled-object-state client inner-labeled-object)
       (values state object parse-result inner-labeled-object))))
 
-(defmethod eclector.reader:finalize-labeled-object ((client parse-result-client)
+(defmethod eikonal.eclector.reader:finalize-labeled-object ((client parse-result-client)
                                                     (labeled-object %wrapper)
                                                     (object t))
   ;; Delegate everything to the inner labeled object.
   (let* ((inner-labeled-object (%wrapper-inner labeled-object))
          (new-state (nth-value
-                     1 (eclector.reader:finalize-labeled-object
+                     1 (eikonal.eclector.reader:finalize-labeled-object
                         client inner-labeled-object object))))
     (values labeled-object new-state)))
 
-(defmethod eclector.reader:reference-labeled-object ((client parse-result-client)
+(defmethod eikonal.eclector.reader:reference-labeled-object ((client parse-result-client)
                                                      (input-stream t)
                                                      (labeled-object %wrapper))
   ;; Stash LABELED-OBJECT for MAKE-EXPRESSION-RESULT, delegate
   ;; everything else to the inner labeled object.
   (setf *wrapper* labeled-object)
   (let* ((inner-labeled-object (%wrapper-inner labeled-object))
-         (result (eclector.reader:reference-labeled-object
+         (result (eikonal.eclector.reader:reference-labeled-object
                   client input-stream inner-labeled-object)))
     (if (eq result inner-labeled-object)
         labeled-object
@@ -106,7 +106,7 @@
   ;; instance.
   (if-let ((wrapper *wrapper*))
     (let* ((inner-labeled-object (%wrapper-inner wrapper))
-           (state (eclector.reader:labeled-object-state
+           (state (eikonal.eclector.reader:labeled-object-state
                    client inner-labeled-object)))
       (cond ;; In this case, the parse result has been "forgotten",
             ;; for example due to error recovery in a case like
@@ -145,9 +145,9 @@
                ;; The outermost wrapping labeled object may have more
                ;; information regarding when to fix things up.
                (let ((outer (%wrapper-outer wrapper)))
-                 (when (eclector.reader:fixup-graph-p client outer)
+                 (when (eikonal.eclector.reader:fixup-graph-p client outer)
                    ;; Fix up the graph of parse results.
-                   (eclector.reader:fixup-graph
+                   (eikonal.eclector.reader:fixup-graph
                     client outer
                     :object-key (lambda (client labeled-object)
                                   (declare (ignore client))
@@ -163,7 +163,7 @@
                (let ((definition (make-definition wrapper)))
                  (declare (dynamic-extent definition))
                  (if (eq result (nth-value
-                                 1 (eclector.reader:labeled-object-state
+                                 1 (eikonal.eclector.reader:labeled-object-state
                                     client wrapper)))
                      ;; RESULT is the object of WRAPPER.  That means
                      ;; it is safe to build the parse result from
@@ -210,7 +210,7 @@
   ;; result).
   (let ((labeled-object (labeled-object result)))
     (nth-value
-     2 (eclector.reader:labeled-object-state client labeled-object))))
+     2 (eikonal.eclector.reader:labeled-object-state client labeled-object))))
 
 (defmethod make-expression-result ((client parse-result-client)
                                    (result reference)
@@ -222,9 +222,9 @@
   ;; represent the labeled object reference itself as a parse result).
   (let ((labeled-object (labeled-object result)))
     (nth-value
-     2 (eclector.reader:labeled-object-state client labeled-object))))
+     2 (eikonal.eclector.reader:labeled-object-state client labeled-object))))
 
-(defmethod eclector.reader:fixup-graph-p ((client parse-result-client)
+(defmethod eikonal.eclector.reader:fixup-graph-p ((client parse-result-client)
                                           (root-labeled-object %wrapper))
   (let ((inner-labeled-object (%wrapper-inner root-labeled-object)))
-    (eclector.reader:fixup-graph-p client inner-labeled-object)))
+    (eikonal.eclector.reader:fixup-graph-p client inner-labeled-object)))

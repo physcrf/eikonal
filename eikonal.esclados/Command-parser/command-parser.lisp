@@ -21,10 +21,10 @@ used.")
   ;; toplevel should establish an input editing context for partial
   ;; commands anyway?  Then ESCLADOS-PARSE-ONE-ARG would always be called
   ;; with an input-editing-stream.
-  (let ((stream (if (clim:encapsulating-stream-p stream)
-                    (clim:encapsulating-stream-stream stream)
+  (let ((stream (if (eikonal.clim:encapsulating-stream-p stream)
+                    (eikonal.clim:encapsulating-stream-stream stream)
                     stream)))
-    (apply #'clim:accept (eval ptype)
+    (apply #'eikonal.clim:accept (eval ptype)
            :stream stream
            ;; This is fucking nuts.  FIXME: the clim spec says
            ;; ":GESTURE is not evaluated at all".  Um, but how are you
@@ -44,28 +44,28 @@ used.")
                  collect key and collect (eval val)))))
 
 (defun maybe-clear-input (stream)
-  (let ((gesture (clim:read-gesture :stream stream :peek-p t :timeout 0)))
-    (when (and gesture (or (clim:delimiter-gesture-p gesture)
-                           (clim:activation-gesture-p gesture)))
-      (clim:read-gesture :stream stream))))
+  (let ((gesture (eikonal.clim:read-gesture :stream stream :peek-p t :timeout 0)))
+    (when (and gesture (or (eikonal.clim:delimiter-gesture-p gesture)
+                           (eikonal.clim:activation-gesture-p gesture)))
+      (eikonal.clim:read-gesture :stream stream))))
 
-(defun command-parser (clim:command-table stream)
+(defun command-parser (eikonal.clim:command-table stream)
   (let ((command-name nil))
-    (clim:with-delimiter-gestures
-        (clim:*command-name-delimiters* :override t)
+    (eikonal.clim:with-delimiter-gestures
+        (eikonal.clim:*command-name-delimiters* :override t)
       ;; While reading the command name we want use the history of
       ;; the (accept 'command ...) that's calling this function.
       ;;
       ;; FIXME: does this :history nil actually achieve the above?
       (setq command-name
-            (clim:accept
-             `(clim:command-name :command-table ,clim:command-table)
-             :stream (clim:encapsulating-stream-stream stream)
+            (eikonal.clim:accept
+             `(eikonal.clim:command-name :command-table ,eikonal.clim:command-table)
+             :stream (eikonal.clim:encapsulating-stream-stream stream)
              :prompt *extended-command-prompt*
              :prompt-mode :raw :history nil))
       (maybe-clear-input stream))
-    (clim:with-delimiter-gestures
-        (clim:*command-argument-delimiters* :override t)
+    (eikonal.clim:with-delimiter-gestures
+        (eikonal.clim:*command-argument-delimiters* :override t)
       ;; FIXME, except we can't: use of CLIM-INTERNALS.
       (let* ((info (gethash command-name climi::*command-parser-table*))
              (required-args (climi::required-args info))
@@ -80,20 +80,20 @@ used.")
               (maybe-clear-input stream))))))))
 
 (defun partial-command-parser
-    (clim:command-table stream clim:command position
+    (eikonal.clim:command-table stream eikonal.clim:command position
      &optional numeric-argument)
-  (declare (ignore clim:command-table position))
-  (let ((command-name (car clim:command))
-	(command-args (cdr clim:command)))
-    (clim:with-delimiter-gestures
-        (clim:*command-argument-delimiters* :override t)
+  (declare (ignore eikonal.clim:command-table position))
+  (let ((command-name (car eikonal.clim:command))
+	(command-args (cdr eikonal.clim:command)))
+    (eikonal.clim:with-delimiter-gestures
+        (eikonal.clim:*command-argument-delimiters* :override t)
       ;; FIXME, except we can't: use of CLIM-INTERNALS.
       (let ((info (gethash command-name climi::*command-parser-table*)))
         (if (null info)
             ;; `command' is not a real command! Well, we can still
             ;; replace numeric argument markers.
-            (clim:substitute-numeric-argument-marker
-             clim:command numeric-argument)
+            (eikonal.clim:substitute-numeric-argument-marker
+             eikonal.clim:command numeric-argument)
             (let ((required-args (climi::required-args info))
                   (keyword-args (climi::keyword-args info)))
               ;; keyword arguments not yet supported
@@ -109,11 +109,11 @@ used.")
                       (cons command-name (nreverse result)))
                   (destructuring-bind (name ptype &rest args) arg
                     (push (cond ((eq command-arg
-                                     clim:*unsupplied-argument-marker*)
+                                     eikonal.clim:*unsupplied-argument-marker*)
                                  (setf arg-parsed t)
                                  (parse-one-arg stream name ptype args))
                                 ((eq command-arg
-                                     clim:*numeric-argument-marker*)
+                                     eikonal.clim:*numeric-argument-marker*)
                                  (or numeric-argument (getf args :default)))
                                 (t (eval command-arg)))
                           result)

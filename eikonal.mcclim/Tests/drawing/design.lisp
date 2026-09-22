@@ -20,7 +20,7 @@
 (test color-rgba.indirect-ink
   "Test that color-rgba works on indirect inks."
   (let ((ink (make-instance 'climi::indirect-ink
-                            :default clim:+white+
+                            :default eikonal.clim:+white+
                             :symbol '*mcclim.design/foo*)))
     (is (equalp '(1.0 1.0 1.0 1.0) (multiple-value-list (color-rgba ink))))
     (let ((*mcclim.design/foo* +brown+))

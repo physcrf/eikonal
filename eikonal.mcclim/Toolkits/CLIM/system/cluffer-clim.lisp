@@ -11,7 +11,7 @@
 ;;; possible to subclass it. This file implements a line without this drawback.
 ;;; This code is derived from Cluffer's standard line implementation.
 
-(defpackage "eikonal.cluffer.clim" (:nicknames "CLUFFER-CLIM")
+(defpackage "EIKONAL.CLUFFER.CLIM" (:nicknames "CLUFFER-CLIM")
   (:use "COMMON-LISP")
   (:export
    "LINE"
@@ -19,7 +19,7 @@
    "CURSOR-STICKINESS"))
 (in-package "CLUFFER-CLIM")
 
-(defclass line (cluffer:line)
+(defclass line (eikonal.cluffer:line)
   ((%contents     :initarg  :contents
                   :accessor contents)
    (%cursors      :initarg  :cursors
@@ -30,11 +30,11 @@
    ;; since even splitting the first line at position 0 will insert
    ;; the new line after the first line.
    (%first-line-p :initarg  :first-line-p
-                  :reader   cluffer:first-line-p
+                  :reader   eikonal.cluffer:first-line-p
                   :initform t)
    (%last-line-p  :initarg  :last-line-p
                   :accessor last-line-p
-                  :reader   cluffer:last-line-p
+                  :reader   eikonal.cluffer:last-line-p
                   :initform t)
    ;;; The items of an open line are stored in a gap buffer.
    (%gap-start   :initform 0
@@ -65,7 +65,7 @@
 
 (defun ensure-closed-line (line)
   (when (open-line-p line)
-    (let* ((item-count (cluffer:item-count line))
+    (let* ((item-count (eikonal.cluffer:item-count line))
            (contents (contents line))
            (new-contents (make-array item-count)))
       (replace new-contents contents :start1 0 :start2 0 :end2 (gap-start line))
@@ -74,14 +74,14 @@
             (%open-line-p line) nil)
       nil)))
 
-(defclass cursor (cluffer:cursor)
+(defclass cursor (eikonal.cluffer:cursor)
   ((%line
     :initform nil
     :accessor line
-    :reader cluffer:line
-    :reader cluffer:cursor-attached-p)
+    :reader eikonal.cluffer:line
+    :reader eikonal.cluffer:cursor-attached-p)
    (%cursor-position
-    :accessor cluffer:cursor-position)
+    :accessor eikonal.cluffer:cursor-position)
    (%cursor-stickiness
     :initarg :stickiness
     :type (member :lsticky :rsticky)
@@ -93,36 +93,36 @@
      &key (line nil line-supplied-p)
           (cursor-position 0 cursor-position-supplied-p))
   (cond (line-supplied-p
-         (cluffer:attach-cursor cursor line cursor-position))
+         (eikonal.cluffer:attach-cursor cursor line cursor-position))
         (cursor-position-supplied-p
          (error "~@<Cannot supply ~S without also supplying ~S.~@:>"
                 :cursor-position :line))))
 
-(defmethod cluffer:attach-cursor ((cursor cursor) (line line)
+(defmethod eikonal.cluffer:attach-cursor ((cursor cursor) (line line)
                                   &optional (position 0))
   (push cursor (cursors line))
   (setf (line cursor) line)
-  (setf (cluffer:cursor-position cursor) position)
+  (setf (eikonal.cluffer:cursor-position cursor) position)
   nil)
 
-(defmethod cluffer:detach-cursor ((cursor cursor))
+(defmethod eikonal.cluffer:detach-cursor ((cursor cursor))
   (setf (cursors (line cursor))
         (remove cursor (cursors (line cursor))))
   (setf (line cursor) nil))
 
 
-(defmethod cluffer:item-count ((line line))
+(defmethod eikonal.cluffer:item-count ((line line))
   (if (open-line-p line)
       (- (length (contents line)) (- (gap-end line) (gap-start line)))
       (length (contents line))))
 
-(defmethod cluffer:items ((line line) &key (start 0) (end nil))
+(defmethod eikonal.cluffer:items ((line line) &key (start 0) (end nil))
   (ensure-closed-line line)
   (if (and (= start 0) (null end))
       (contents line)
       (subseq (contents line) start end)))
 
-(defmethod cluffer:insert-item-at-position ((line line) item position)
+(defmethod eikonal.cluffer:insert-item-at-position ((line line) item position)
   (ensure-opened-line line)
   (let ((contents (contents line)))
     (cond ((= (gap-start line) (gap-end line))
@@ -151,13 +151,13 @@
     (setf (aref (contents line) (gap-start line)) item)
     (incf (gap-start line))
     (loop for cursor in (cursors line)
-          do (when (or (> (cluffer:cursor-position cursor) position)
-                       (and (= (cluffer:cursor-position cursor) position)
+          do (when (or (> (eikonal.cluffer:cursor-position cursor) position)
+                       (and (= (eikonal.cluffer:cursor-position cursor) position)
                             (eql (cursor-stickiness cursor) :rsticky)))
-               (incf (cluffer:cursor-position cursor)))))
+               (incf (eikonal.cluffer:cursor-position cursor)))))
   nil)
 
-(defmethod cluffer:delete-item-at-position ((line line) position)
+(defmethod eikonal.cluffer:delete-item-at-position ((line line) position)
   (ensure-opened-line line)
   (let ((contents (contents line)))
     (cond ((< position (gap-start line))
@@ -188,12 +188,12 @@
         (decf (gap-end line) diff)
         (setf (contents line) new-contents)))
     (loop for cursor in (cursors line)
-          do (when (> (cluffer:cursor-position cursor) position)
-               (decf (cluffer:cursor-position cursor)))))
+          do (when (> (eikonal.cluffer:cursor-position cursor) position)
+               (decf (eikonal.cluffer:cursor-position cursor)))))
   nil)
 
 ;;; No need to open the line.
-(defmethod cluffer:item-at-position ((line line) position)
+(defmethod eikonal.cluffer:item-at-position ((line line) position)
   (if (open-line-p line)
       (aref (contents line)
             (if (< position (gap-start line))
@@ -201,7 +201,7 @@
                 (+ position (- (gap-end line) (gap-start line)))))
       (aref (contents line) position)))
 
-(defmethod cluffer-internal:line-split-line ((line line) position)
+(defmethod eikonal.cluffer.internal:line-split-line ((line line) position)
   (ensure-closed-line line)
   (let* ((contents (contents line))
          (new-contents (subseq contents position))
@@ -215,13 +215,13 @@
     (setf (cursors new-line)
           (loop for cursor in (cursors line)
                 when (or (and (eq (cursor-stickiness cursor) :rsticky)
-                              (>= (cluffer:cursor-position cursor) position))
+                              (>= (eikonal.cluffer:cursor-position cursor) position))
                          (and (eq (cursor-stickiness cursor) :lsticky)
-                              (> (cluffer:cursor-position cursor) position)))
+                              (> (eikonal.cluffer:cursor-position cursor) position)))
                   collect cursor))
     (loop for cursor in (cursors new-line)
           do (setf (line cursor) new-line)
-             (decf (cluffer:cursor-position cursor) position))
+             (decf (eikonal.cluffer:cursor-position cursor) position))
     (setf (cursors line)
           (set-difference (cursors line) (cursors new-line)))
     ;; If we inserted the new line after the former last line, that
@@ -230,7 +230,7 @@
       (setf (last-line-p line) nil))
     new-line))
 
-(defmethod cluffer-internal:line-join-line ((line1 line) (line2 line))
+(defmethod eikonal.cluffer.internal:line-join-line ((line1 line) (line2 line))
   (ensure-closed-line line1)
   (ensure-closed-line line2)
   (loop with length = (length (contents line1))
@@ -239,7 +239,7 @@
                    (concatenate 'vector (contents line1) (contents line2)))
         for cursor in (cursors line2)
         do (setf (line cursor) line1)
-           (incf (cluffer:cursor-position cursor) length)
+           (incf (eikonal.cluffer:cursor-position cursor) length)
            (push cursor (cursors line1)))
   ;; If we are joining the former next-to-last and last lines, the
   ;; "surviving" line, LINE1, is now the last line.

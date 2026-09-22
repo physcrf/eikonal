@@ -160,4 +160,4 @@
 (define-bordered-output-command (com-do-nothing)
     ((style 'border-style :gesture :select))
   (declare (ignore style))
-  #+NIL (clouseau:inspector (stream-output-history *standard-output*)))
+  #+NIL (eikonal.clouseau:inspector (stream-output-history *standard-output*)))

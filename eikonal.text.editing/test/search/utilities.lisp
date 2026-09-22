@@ -10,18 +10,18 @@
 
 (defclass test-buffer (s:search-state-mixin
                        e:site-mixin
-                       cluffer-standard-buffer:buffer)
+                       eikonal.cluffer.standard.buffer:buffer)
   ()
   (:default-initargs
-   :initial-line (make-instance 'cluffer-standard-line:open-line)))
+   :initial-line (make-instance 'eikonal.cluffer.standard.line:open-line)))
 
 (defclass multiple-site-test-buffer (s:search-state-mixin
                                      e:multiple-site-mixin
                                      e:site-mixin
-                                     cluffer-standard-buffer:buffer)
+                                     eikonal.cluffer.standard.buffer:buffer)
   ()
   (:default-initargs
-   :initial-line (make-instance 'cluffer-standard-line:open-line)))
+   :initial-line (make-instance 'eikonal.cluffer.standard.line:open-line)))
 
 ;;; Assertions
 

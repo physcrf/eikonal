@@ -15,32 +15,32 @@
 (defvar *field-cache* (make-hash-table :test #'equal))
 
 (defun field-for-type (type &key name-hint)
-  (let* ((key      (cons bitfield::*bitfield-position* type))
+  (let* ((key      (cons eikonal.bitfield::*bitfield-position* type))
          (cache    *field-cache*)
          (existing (gethash key cache)))
     (cond (existing
-           (setf bitfield::*bitfield-position*
-                 (bitfield:bitfield-slot-end existing))
+           (setf eikonal.bitfield::*bitfield-position*
+                 (eikonal.bitfield:bitfield-slot-end existing))
            existing)
           (t
            (setf (gethash key cache)
-                 (bitfield::parse-bitfield-slot (list name-hint type)))))))
+                 (eikonal.bitfield::parse-bitfield-slot (list name-hint type)))))))
 
 (defun make-accessors (field total-size)
-  (let* ((start        (bitfield:bitfield-slot-start field))
-         (end          (bitfield:bitfield-slot-end   field))
+  (let* ((start        (eikonal.bitfield:bitfield-slot-start field))
+         (end          (eikonal.bitfield:bitfield-slot-end   field))
          (size         (- end start))
          (integer-form `(ldb (byte ,size ,start)
                              (the (unsigned-byte ,total-size)
                                   (slot-value object '%info)))))
     (cons (compile nil `(lambda (object)
                           (declare (optimize (speed 3) (safety 0) (debug 0)))
-                          ,(bitfield:bitfield-slot-unpack
+                          ,(eikonal.bitfield:bitfield-slot-unpack
                             field integer-form)))
           (compile nil `(lambda (new-value object)
                           (declare (optimize (speed 3) (safety 0) (debug 0)))
                           (setf ,integer-form
-                                ,(bitfield:bitfield-slot-pack
+                                ,(eikonal.bitfield:bitfield-slot-pack
                                   field 'new-value))
                           new-value)))))
 
@@ -109,14 +109,14 @@
                        (a:of-type 'effective-field-slot-definition) slots)))
     (if (null field-slots)
         slots
-        (let* ((fields     (let ((bitfield::*bitfield-position* 0))
+        (let* ((fields     (let ((eikonal.bitfield::*bitfield-position* 0))
                              (mapcar (lambda (slot)
                                        (let ((slot-for-type (field slot)))
                                          (setf (field slot)
                                                (compute-slot-field
                                                 slot-for-type))))
                                      field-slots)))
-               (total-size (bitfield:bitfield-slot-end (a:lastcar fields))))
+               (total-size (eikonal.bitfield:bitfield-slot-end (a:lastcar fields))))
           (mapc (lambda (slot)
                   (setf (values (reader slot) (writer slot))
                         (accessors-for-field (field slot) total-size)))

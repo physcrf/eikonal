@@ -1,5 +1,5 @@
 (cl:in-package #:trucler-reference)
 
-(defmethod trucler:restrict-for-macrolet-expander
+(defmethod eikonal.trucler:restrict-for-macrolet-expander
     ((client client) (environment environment))
-  (trucler:quasi-clone environment :restricted-p t))
+  (eikonal.trucler:quasi-clone environment :restricted-p t))

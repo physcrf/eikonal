@@ -31,7 +31,7 @@
   (:default-initargs :default-view +gadget-dialog-view+
                      :display-time t))
 
-(defmethod clim:redisplay-frame-pane :before
+(defmethod eikonal.clim:redisplay-frame-pane :before
     (frame (stream accept-values-pane) &key force-p)
   (declare (ignore frame force-p))
   (reset-queries stream))

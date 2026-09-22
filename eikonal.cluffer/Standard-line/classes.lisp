@@ -4,7 +4,7 @@
 ;;;; representation that lends itself to efficient editing.  For a
 ;;;; closed line, a compact representation is more important.
 
-(defclass line (cluffer:line)
+(defclass line (eikonal.cluffer:line)
   ((%contents     :initarg  :contents
                   :accessor contents)
    (%cursors      :initarg  :cursors
@@ -15,11 +15,11 @@
    ;; since even splitting the first line at position 0 will insert
    ;; the new line after the first line.
    (%first-line-p :initarg  :first-line-p
-                  :reader   cluffer:first-line-p
+                  :reader   eikonal.cluffer:first-line-p
                   :initform t)
    (%last-line-p  :initarg  :last-line-p
                   :accessor last-line-p
-                  :reader   cluffer:last-line-p
+                  :reader   eikonal.cluffer:last-line-p
                   :initform t)))
 
 (defun print-line-contents (contents stream)
@@ -82,20 +82,20 @@
 ;;;
 ;;; Class CURSOR.
 
-(defclass cursor (cluffer:cursor)
+(defclass cursor (eikonal.cluffer:cursor)
   ((%line
     :initform nil
     :accessor line
-    :reader cluffer:line)
+    :reader eikonal.cluffer:line)
    (%cursor-position
-    :accessor cluffer:cursor-position)))
+    :accessor eikonal.cluffer:cursor-position)))
 
 (defmethod initialize-instance :after
-    ((cursor cluffer:cursor)
+    ((cursor eikonal.cluffer:cursor)
      &key (line nil line-supplied-p)
           (cursor-position 0 cursor-position-supplied-p))
   (cond (line-supplied-p
-         (cluffer:attach-cursor cursor line cursor-position))
+         (eikonal.cluffer:attach-cursor cursor line cursor-position))
         (cursor-position-supplied-p
          (error "~@<Cannot supply ~S without also supplying ~S.~@:>"
                 :cursor-position :line))))

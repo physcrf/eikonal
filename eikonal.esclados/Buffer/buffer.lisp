@@ -7,7 +7,7 @@
                    representation from STREAM"))
 
 (defun make-buffer-from-stream (stream)
-  (frame-make-buffer-from-stream clim:*application-frame* stream))
+  (frame-make-buffer-from-stream eikonal.clim:*application-frame* stream))
 
 (setf (documentation 'make-buffer-from-stream 'function)
       (format nil "Create a fresh buffer by reading the external~@
@@ -19,7 +19,7 @@
       (format nil "Create a empty buffer for the application frame."))
 
 (defun make-new-buffer (&rest args &key &allow-other-keys)
-  (apply #'frame-make-new-buffer clim:*application-frame* args))
+  (apply #'frame-make-new-buffer eikonal.clim:*application-frame* args))
 
 (setf (documentation 'make-new-buffer 'function)
       (format nil "Create a empty buffer for the current frame."))
@@ -31,7 +31,7 @@
                    external representation"))
 
 (defun save-buffer-to-stream (buffer stream)
-  (frame-save-buffer-to-stream clim:*application-frame* buffer stream))
+  (frame-save-buffer-to-stream eikonal.clim:*application-frame* buffer stream))
 
 (setf (documentation 'save-buffer-to-stream 'function)
       (format nil "Save the entire BUFFER to STREAM in the~@

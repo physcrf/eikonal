@@ -128,7 +128,7 @@
                        stream char 'unterminated-string
                        :delimiter char :report 'use-partial-string)
           until (eql char2 char)
-          when (eq (eclector.readtable:syntax-type readtable char2) :single-escape)
+          when (eq (eikonal.eclector.readtable:syntax-type readtable char2) :single-escape)
             do (setf char2 (read-char-or-recoverable-error
                             stream nil 'unterminated-single-escape-in-string
                             :position-offset -1
@@ -436,7 +436,7 @@
                    if (< index parameter)
                      do (setf (aref result index) element)
                    else
-                     do (setf excess-position (eclector.base:source-position
+                     do (setf excess-position (eikonal.eclector.base:source-position
                                                client stream))
                    finally (cond ((and (zerop index) (plusp parameter))
                                   (%recoverable-reader-error
@@ -583,7 +583,7 @@
   (labels ((next-char (eof-error-p)
              (let ((char (read-char stream nil nil t)))
                (cond ((not (null char))
-                      (values char (eclector.readtable:syntax-type
+                      (values char (eikonal.eclector.readtable:syntax-type
                                     readtable char)))
                      ((and eof-error-p (not suppress))
                       (%recoverable-reader-error
@@ -729,7 +729,7 @@
              (let ((char (read-char stream nil nil t)))
                (cond ((null char)
                       nil)
-                     ((member (eclector.readtable:syntax-type
+                     ((member (eikonal.eclector.readtable:syntax-type
                                readtable char)
                               '(:whitespace :terminating-macro))
                       (unread-char char stream)
@@ -927,7 +927,7 @@
                  (when (and (not escapep)
                             (char= char #\:)
                             (not package-marker))
-                   (setf package-marker (eclector.base:source-position
+                   (setf package-marker (eikonal.eclector.base:source-position
                                          client stream)))
                  (push-char char))
                (unterminated-single-escape (escape-char)

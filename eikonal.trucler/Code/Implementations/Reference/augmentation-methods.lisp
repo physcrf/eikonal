@@ -1,159 +1,159 @@
 (cl:in-package #:trucler-reference)
 
-(defmethod trucler:add-lexical-variable
+(defmethod eikonal.trucler:add-lexical-variable
     ((client client) (environment environment) symbol &optional identity)
-  (trucler:augment-with-variable-description
+  (eikonal.trucler:augment-with-variable-description
    client environment
-   (make-instance (trucler:lexical-variable-description-class client)
+   (make-instance (eikonal.trucler:lexical-variable-description-class client)
      :name symbol
      :identity identity)))
 
-(defmethod trucler:add-local-special-variable
+(defmethod eikonal.trucler:add-local-special-variable
     ((client client) (environment environment) symbol)
-  (trucler:augment-with-variable-description
+  (eikonal.trucler:augment-with-variable-description
    client environment
-   (make-instance (trucler:local-special-variable-description-class client)
+   (make-instance (eikonal.trucler:local-special-variable-description-class client)
      :name symbol)))
 
-(defmethod trucler:add-local-symbol-macro
+(defmethod eikonal.trucler:add-local-symbol-macro
     ((client client) (environment environment) symbol expansion)
-  (trucler:augment-with-variable-description
+  (eikonal.trucler:augment-with-variable-description
    client environment
-   (make-instance (trucler:local-symbol-macro-description-class client)
+   (make-instance (eikonal.trucler:local-symbol-macro-description-class client)
      :name symbol
      :expansion expansion)))
 
-(defmethod trucler:add-local-function
+(defmethod eikonal.trucler:add-local-function
     ((client client) (environment environment) symbol &optional identity)
-  (trucler:augment-with-function-description
+  (eikonal.trucler:augment-with-function-description
    client environment
-   (make-instance (trucler:local-function-description-class client)
+   (make-instance (eikonal.trucler:local-function-description-class client)
      :name symbol
      :identity identity)))
 
-(defmethod trucler:add-local-macro
+(defmethod eikonal.trucler:add-local-macro
     ((client client) (environment environment) symbol expander)
-  (trucler:augment-with-function-description
+  (eikonal.trucler:augment-with-function-description
    client environment
-   (make-instance (trucler:local-macro-description-class client)
+   (make-instance (eikonal.trucler:local-macro-description-class client)
      :name symbol
      :expander expander)))
 
-(defmethod trucler:add-block
+(defmethod eikonal.trucler:add-block
     ((client client) (environment environment) symbol &optional identity)
-  (trucler:augment-with-block-description
+  (eikonal.trucler:augment-with-block-description
    client environment
-   (make-instance (trucler:block-description-class client)
+   (make-instance (eikonal.trucler:block-description-class client)
      :name symbol
      :identity identity)))
 
-(defmethod trucler:add-tag
+(defmethod eikonal.trucler:add-tag
     ((client client) (environment environment) tag &optional identity)
-  (trucler:augment-with-tag-description
+  (eikonal.trucler:augment-with-tag-description
    client environment
-   (make-instance (trucler:tag-description-class client)
+   (make-instance (eikonal.trucler:tag-description-class client)
      :name tag
      :identity identity)))
 
-(defmethod trucler:add-variable-type
+(defmethod eikonal.trucler:add-variable-type
     ((client client) (environment environment) symbol type)
-  (let ((description (trucler:describe-variable client environment symbol)))
-    (trucler:augment-with-variable-description
+  (let ((description (eikonal.trucler:describe-variable client environment symbol)))
+    (eikonal.trucler:augment-with-variable-description
      client environment
-     (trucler:merge-type client description type))))
+     (eikonal.trucler:merge-type client description type))))
 
-(defmethod trucler:add-variable-ignore
+(defmethod eikonal.trucler:add-variable-ignore
     ((client client) (environment environment) symbol ignore)
-  (let ((description (trucler:describe-variable client environment symbol)))
-    (trucler:augment-with-variable-description
+  (let ((description (eikonal.trucler:describe-variable client environment symbol)))
+    (eikonal.trucler:augment-with-variable-description
      client environment
-     (trucler:merge-ignore client description ignore))))
+     (eikonal.trucler:merge-ignore client description ignore))))
 
-(defmethod trucler:add-variable-dynamic-extent
+(defmethod eikonal.trucler:add-variable-dynamic-extent
     ((client client) (environment environment) variable-name)
-  (let ((description (trucler:describe-variable client environment variable-name)))
-    (trucler:augment-with-variable-description
+  (let ((description (eikonal.trucler:describe-variable client environment variable-name)))
+    (eikonal.trucler:augment-with-variable-description
      client environment
-     (trucler:merge-dynamic-extent client description))))
+     (eikonal.trucler:merge-dynamic-extent client description))))
 
-(defmethod trucler:add-inline
+(defmethod eikonal.trucler:add-inline
     ((client client) (environment environment) function-name inline)
-  (let ((description (trucler:describe-function client environment function-name)))
+  (let ((description (eikonal.trucler:describe-function client environment function-name)))
     (loop while (null description)
           do (restart-case
-                 (error 'trucler:undefined-function-referred-to-by-inline-declaration
+                 (error 'eikonal.trucler:undefined-function-referred-to-by-inline-declaration
                         :name function-name
                         :origin nil)
-               (trucler:try-again ()
+               (eikonal.trucler:try-again ()
                  :report "Try to access description of function again"
                  (setf description
-                       (trucler:describe-function client environment function-name)))
-               (trucler:ignore-declaration ()
+                       (eikonal.trucler:describe-function client environment function-name)))
+               (eikonal.trucler:ignore-declaration ()
                  :report "Ignore the INLINE or NOTINLINE declaration"
-                 (return-from trucler:add-inline environment))))
-    (trucler:augment-with-function-description
+                 (return-from eikonal.trucler:add-inline environment))))
+    (eikonal.trucler:augment-with-function-description
      client environment
-     (trucler:merge-inline client description inline))))
+     (eikonal.trucler:merge-inline client description inline))))
 
-(defmethod trucler:add-inline-data
+(defmethod eikonal.trucler:add-inline-data
     ((client client) (environment environment) function-name inline-data)
-  (let ((description (trucler:describe-function client environment function-name)))
-    (trucler:augment-with-function-description
+  (let ((description (eikonal.trucler:describe-function client environment function-name)))
+    (eikonal.trucler:augment-with-function-description
      client environment
-     (trucler:merge-inline-data client description inline-data))))
+     (eikonal.trucler:merge-inline-data client description inline-data))))
 
-(defmethod trucler:add-function-type
+(defmethod eikonal.trucler:add-function-type
     ((client client) (environment environment) function-name type)
-  (let ((description (trucler:describe-function client environment function-name)))
-    (trucler:augment-with-function-description
+  (let ((description (eikonal.trucler:describe-function client environment function-name)))
+    (eikonal.trucler:augment-with-function-description
      client environment
-     (trucler:merge-type client description type))))
+     (eikonal.trucler:merge-type client description type))))
 
-(defmethod trucler:add-function-ignore
+(defmethod eikonal.trucler:add-function-ignore
     ((client client) (environment environment) function-name ignore)
-  (let ((description (trucler:describe-function client environment function-name)))
-    (trucler:augment-with-function-description
+  (let ((description (eikonal.trucler:describe-function client environment function-name)))
+    (eikonal.trucler:augment-with-function-description
      client environment
-     (trucler:merge-ignore client description ignore))))
+     (eikonal.trucler:merge-ignore client description ignore))))
 
-(defmethod trucler:add-function-dynamic-extent
+(defmethod eikonal.trucler:add-function-dynamic-extent
     ((client client) (environment environment) function-name)
-  (let ((description (trucler:describe-function client environment function-name)))
-    (trucler:augment-with-function-description
+  (let ((description (eikonal.trucler:describe-function client environment function-name)))
+    (eikonal.trucler:augment-with-function-description
      client environment
-     (trucler:merge-dynamic-extent client description))))
+     (eikonal.trucler:merge-dynamic-extent client description))))
 
-(defmethod trucler:add-speed
+(defmethod eikonal.trucler:add-speed
     ((client client) (environment environment) value)
-  (let ((description (trucler:describe-optimize client environment)))
-    (trucler:augment-with-optimize-description
+  (let ((description (eikonal.trucler:describe-optimize client environment)))
+    (eikonal.trucler:augment-with-optimize-description
      client environment
-     (trucler:merge-speed client description value))))
+     (eikonal.trucler:merge-speed client description value))))
 
-(defmethod trucler:add-compilation-speed
+(defmethod eikonal.trucler:add-compilation-speed
     ((client client) (environment environment) value)
-  (let ((description (trucler:describe-optimize client environment)))
-    (trucler:augment-with-optimize-description
+  (let ((description (eikonal.trucler:describe-optimize client environment)))
+    (eikonal.trucler:augment-with-optimize-description
      client environment
-     (trucler:merge-compilation-speed client description value))))
+     (eikonal.trucler:merge-compilation-speed client description value))))
 
-(defmethod trucler:add-debug
+(defmethod eikonal.trucler:add-debug
     ((client client) (environment environment) value)
-  (let ((description (trucler:describe-optimize client environment)))
-    (trucler:augment-with-optimize-description
+  (let ((description (eikonal.trucler:describe-optimize client environment)))
+    (eikonal.trucler:augment-with-optimize-description
      client environment
-     (trucler:merge-debug client description value))))
+     (eikonal.trucler:merge-debug client description value))))
 
-(defmethod trucler:add-safety
+(defmethod eikonal.trucler:add-safety
     ((client client) (environment environment) value)
-  (let ((description (trucler:describe-optimize client environment)))
-    (trucler:augment-with-optimize-description
+  (let ((description (eikonal.trucler:describe-optimize client environment)))
+    (eikonal.trucler:augment-with-optimize-description
      client environment
-     (trucler:merge-safety client description value))))
+     (eikonal.trucler:merge-safety client description value))))
 
-(defmethod trucler:add-space
+(defmethod eikonal.trucler:add-space
     ((client client) (environment environment) value)
-  (let ((description (trucler:describe-optimize client environment)))
-    (trucler:augment-with-optimize-description
+  (let ((description (eikonal.trucler:describe-optimize client environment)))
+    (eikonal.trucler:augment-with-optimize-description
      client environment
-     (trucler:merge-space client description value))))
+     (eikonal.trucler:merge-space client description value))))

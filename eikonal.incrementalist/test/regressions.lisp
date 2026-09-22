@@ -29,17 +29,17 @@ correctly."
 ;;; Return the line number and the column number of CURSOR as two
 ;;; values.
               (defun cursor-positions (cursor)
-                (values (cluffer:line-number cursor)
-                        (cluffer:cursor-position cursor)))
+                (values (eikonal.cluffer:line-number cursor)
+                        (eikonal.cluffer:cursor-position cursor)))
 
 ;;; Set the line number and the column number of CURSOR.
               (defun set-cursor-positions (cursor line-number column-number)
-                (let ((buffer (cluffer:buffer cursor)))
-                  (when (cluffer:cursor-attached-p cursor)
-                    (cluffer:detach-cursor cursor))
-                  (cluffer:attach-cursor
+                (let ((buffer (eikonal.cluffer:buffer cursor)))
+                  (when (eikonal.cluffer:cursor-attached-p cursor)
+                    (eikonal.cluffer:detach-cursor cursor))
+                  (eikonal.cluffer:attach-cursor
                    cursor
-                   (cluffer:find-line buffer line-number)
+                   (eikonal.cluffer:find-line buffer line-number)
                    column-number)))
 "))))
 
@@ -182,14 +182,14 @@ another wad."
      "
 #+"
      '(#1=(inc:skipped-positive-conditional-wad ((1 0) (1 2))
-             (:errors ((((1 2) (1 2)) eclector.reader:end-of-input-after-sharpsign-plus-minus)
-                       (((1 2) (1 2)) eclector.reader:end-of-input-after-feature-expression)))))
+             (:errors ((((1 2) (1 2)) eikonal.eclector.reader:end-of-input-after-sharpsign-plus-minus)
+                       (((1 2) (1 2)) eikonal.eclector.reader:end-of-input-after-feature-expression)))))
      ;; The reader conditional becomes a child of the wad which
      ;; represents the unterminated list. the reader conditional wad
      ;; and its error children should remain unchanged.
      '(:insert (0 0) "(")
      '((inc:atom-wad ((0 0) (1 2))
-          (:errors ((((1 2) (1 2)) eclector.reader:unterminated-list)))
+          (:errors ((((1 2) (1 2)) eikonal.eclector.reader:unterminated-list)))
         #1#)))))
 
 (test regressions.delete-first-line
@@ -228,7 +228,7 @@ as its children, Eclector used to produce incorrect parse results."
      '(:insert (0 0) "#1=")
      '((inc:atom-wad ((0 0) (2 3))
           (:raw    (inc:existing-symbol-token :symbol ("COMMON-LISP" "NIL"))
-           :errors ((((2 3) (2 3)) eclector.reader:end-of-input-after-sharpsign-equals)))
+           :errors ((((2 3) (2 3)) eikonal.eclector.reader:end-of-input-after-sharpsign-equals)))
         (inc:semicolon-comment-wad ((1 0) (2 0)) ()
          (inc:text-wad ((1 2) (1 3))))
         (inc:semicolon-comment-wad ((2 0) (2 3)) ()

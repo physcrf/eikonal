@@ -203,6 +203,6 @@
   (let* ((frame (make-application-frame 'pixmaps))
          (start (alexandria:curry #'run-frame-top-level frame)))
     (if new-process
-        (clim-sys:make-process start)
+        (eikonal.clim.sys:make-process start)
         (funcall start))
     frame))

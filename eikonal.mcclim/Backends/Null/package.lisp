@@ -1,4 +1,4 @@
-(defpackage "eikonal.mcclim.null"
+(defpackage "EIKONAL.MCCLIM.NULL"
   (:nicknames "MCCLIM-NULL" "CLIM-NULL")
   (:use "CLIM" "CLIM-LISP" "CLIM-BACKEND")
   (:import-from "CLIMI" "MAYBE-FUNCALL")

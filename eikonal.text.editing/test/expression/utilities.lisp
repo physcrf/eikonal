@@ -59,11 +59,11 @@
 
 ;;; Specialized Eclector client
 
-(defclass client (eclector.concrete-syntax-tree:cst-client)
+(defclass client (eikonal.eclector.concrete.syntax.tree:cst-client)
   ((%source-string :initarg :source-string
                    :reader  source-string)))
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client client) (result t) (children t) (source t))
   (let* ((result        (call-next-method))
          (source-string (source-string client))
@@ -81,7 +81,7 @@
 
 ;;; Specialized buffer class
 
-(defclass test-buffer (text.editing.test::test-buffer)
+(defclass test-buffer (eikonal.text.editing.test::test-buffer)
   ((%cst :accessor %cst
          :initform nil)))
 
@@ -91,17 +91,17 @@
             (let* ((string (buffer-string buffer))
                    (client (make-instance 'client :source-string string)))
               (with-input-from-string (stream string)
-                (loop :for expression = (eclector.parse-result:read
+                (loop :for expression = (eikonal.eclector.parse.result:read
                                          client stream nil stream)
                       :until (eq expression stream)
                       :collect expression))))))
 
 (defmethod x:map-expressions-containing-cursor-using-buffer
-    ((function t) (buffer test-buffer) (cursor cluffer:cursor) (syntax-tree t)
+    ((function t) (buffer test-buffer) (cursor eikonal.cluffer:cursor) (syntax-tree t)
      &key (start-relation '<=) (end-relation '<))
   (let* ((cst           (cst buffer))
-         (cursor-line   (cluffer:line-number cursor))
-         (cursor-column (cluffer:cursor-position cursor)))
+         (cursor-line   (eikonal.cluffer:line-number cursor))
+         (cursor-column (eikonal.cluffer:cursor-position cursor)))
     (labels ((compare (relation line1 column1 line2 column2)
                (or (and (funcall relation line1 line2)
                         (not (= line1 line2)))

@@ -9,7 +9,7 @@
 ;;;
 ;;; Example CLIM Application: Large Cities of Germany.
 ;;;
-;;; To run the example application, call (clim-demo.town-example:run).
+;;; To run the example application, call (eikonal.clim.demo.town.example:run).
 ;;;
 ;;; Covered topics: custom view classes, different present presentation methods
 ;;; for different views, completion for accept presentation methods,
@@ -152,7 +152,7 @@
 
 ;;; a presantation type for town would look like this:
 ;;;
-;;; (clim:define-presentation-type town ())
+;;; (eikonal.clim:define-presentation-type town ())
 ;;;
 ;;; But we don't have to specify it as clim-spec 8.6.2 says:
 ;;;   "If your presentation type has the same name as a class, doesn't
@@ -200,7 +200,7 @@ Factor to reduce the size of the circles")
 
 (define-presentation-method present (town (type town) stream
                                           (view graphical-view) &key)
-  (clim:draw-circle stream
+  (eikonal.clim:draw-circle stream
                     (town-coordinates town)
                     (population->town-circle-diameter town)
                     :ink +dark-red+))
@@ -213,7 +213,7 @@ Factor to reduce the size of the circles")
     ()
   (maphash (lambda (key value)
              (declare (ignore key))
-             (clim:present value 'town))
+             (eikonal.clim:present value 'town))
            *towns*))
 
 ;;; show info about a town (using a pop-up window)

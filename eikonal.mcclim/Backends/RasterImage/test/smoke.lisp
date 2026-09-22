@@ -15,7 +15,7 @@
   "Smoke test for the raster image backend."
   (loop for i from 1
         for filename = (format nil "raster-image-test-~D.png" i)
-        for page in clim-test-util:*all-test-pages*
+        for page in eikonal.clim.test.util:*all-test-pages*
         do (finishes
              (clime:with-output-to-drawing-stream (stream :raster filename)
                (funcall page stream)))))

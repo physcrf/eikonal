@@ -4,7 +4,7 @@
 
 (defun %sdl-rw-close (sdl-rwops-ptr)
   (cffi:foreign-funcall-pointer
-   (plus-c:c-ref sdl-rwops-ptr sdl2-ffi:sdl-rwops :close)
+   (plus-c:c-ref sdl-rwops-ptr eikonal.sdl2.ffi:sdl-rwops :close)
    ()
    :pointer sdl-rwops-ptr
    :int))

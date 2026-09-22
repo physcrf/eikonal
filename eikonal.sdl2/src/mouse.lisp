@@ -5,10 +5,10 @@
   `(sdl-warp-mouse-in-window ,win ,x ,y))
 
 (defun hide-cursor ()
-  (sdl-true-p (check-rc (sdl-show-cursor sdl2-ffi:+sdl-disable+))))
+  (sdl-true-p (check-rc (sdl-show-cursor eikonal.sdl2.ffi:+sdl-disable+))))
 
 (defun show-cursor ()
-  (sdl-true-p (check-rc (sdl-show-cursor sdl2-ffi:+sdl-enable+))))
+  (sdl-true-p (check-rc (sdl-show-cursor eikonal.sdl2.ffi:+sdl-enable+))))
 
 (defun set-relative-mouse-mode (enabled)
   (let ((enabled (ecase enabled ((1 t) 1) ((0 nil) 0))))
@@ -24,13 +24,13 @@
   "Returns (VALUES X Y BITMASK) where X, Y give the mouse cursor position relative to the focused
 window and BITMASK has bit i from the right set if and only if mouse button i is pressed."
   (c-with ((x :int) (y :int))
-    (let ((buttons (sdl2-ffi.functions:sdl-get-mouse-state (x &) (y &))))
+    (let ((buttons (eikonal.sdl2.ffi.functions:sdl-get-mouse-state (x &) (y &))))
       (values x y buttons))))
 
 (defun mouse-state-p (button)
   "Whether the mouse button numbered BUTTON is pressed inside the focused window. 1 indicates the
 left mouse button, 2 the middle mouse button and 3 the right mouse button."
-  (let ((buttons (sdl2-ffi.functions:sdl-get-mouse-state nil nil))
+  (let ((buttons (eikonal.sdl2.ffi.functions:sdl-get-mouse-state nil nil))
         (mask (ash 1 (1- button))))
     (plusp (logand buttons mask))))
 
@@ -38,13 +38,13 @@ left mouse button, 2 the middle mouse button and 3 the right mouse button."
   "Returns (X Y BITMASK) where X and Y are positions of the mouse cursor relative to the desktop
 and BITMASK has bit i from the right set if and only if mouse button i is pressed."
   (c-with ((x :int) (y :int))
-    (let ((buttons (sdl2-ffi.functions:sdl-get-global-mouse-state (x &) (y &))))
+    (let ((buttons (eikonal.sdl2.ffi.functions:sdl-get-global-mouse-state (x &) (y &))))
       (values x y buttons))))
 
 (defun global-mouse-state-p (button)
   "Whether the mouse button numbered BUTTON is pressed. 1 indicates the left mouse button,
 2 the middle mouse button and 3 the right mouse button. This function works relative to desktop
 and can be used even when there is no SDL window open."
-  (let ((buttons (sdl2-ffi.functions:sdl-get-global-mouse-state nil nil))
+  (let ((buttons (eikonal.sdl2.ffi.functions:sdl-get-global-mouse-state nil nil))
         (mask (ash 1 (1- button))))
     (plusp (logand buttons mask))))

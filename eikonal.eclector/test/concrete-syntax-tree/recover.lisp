@@ -4,9 +4,9 @@
   :in :eclector.concrete-syntax-tree)
 
 (defun read-with-cst-client (stream)
-  (let ((eclector.base:*client*
-          (make-instance 'eclector.concrete-syntax-tree:cst-client)))
-    (eclector.concrete-syntax-tree:read stream)))
+  (let ((eikonal.eclector.base:*client*
+          (make-instance 'eikonal.eclector.concrete.syntax.tree:cst-client)))
+    (eikonal.eclector.concrete.syntax.tree:read stream)))
 
 (test recover/labeled-objects
   "Test recovering from syntax errors related to labeled objects."
@@ -23,11 +23,11 @@
               (is-consistent-with-raw cst)
               (is (equal '() orphans)))))
         '(("#1=#1#"
-           (eclector.reader:sharpsign-equals-only-refers-to-self))
+           (eikonal.eclector.reader:sharpsign-equals-only-refers-to-self))
           ("(#1="
-           (eclector.reader:end-of-input-after-sharpsign-equals
-            eclector.reader:unterminated-list))
+           (eikonal.eclector.reader:end-of-input-after-sharpsign-equals
+            eikonal.eclector.reader:unterminated-list))
           ("#1=
 ;;2
 ;;3"
-           (eclector.reader:end-of-input-after-sharpsign-equals)))))
+           (eikonal.eclector.reader:end-of-input-after-sharpsign-equals)))))

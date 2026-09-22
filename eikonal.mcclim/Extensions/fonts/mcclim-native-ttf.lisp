@@ -34,7 +34,7 @@
 ;;;    for perfect text spacing in small fonts, we don't really need this.
 
 
-(defvar *zpb-font-lock* (clim-sys:make-lock "zpb-font"))
+(defvar *zpb-font-lock* (eikonal.clim.sys:make-lock "zpb-font"))
 
 (defclass truetype-font-family (font-family)
   ((all-faces :initform nil
@@ -211,7 +211,7 @@
    as an alpha mask, and dimensions. This function returns seven values: alpha
    mask byte array, x-origin, y-origin (subtracted from position before
    rendering), glyph width and height, horizontal and vertical advances."
-  (clim-sys:with-lock-held (*zpb-font-lock*)
+  (eikonal.clim.sys:with-lock-held (*zpb-font-lock*)
     (with-slots (units->pixels ascent descent vascent vdescent) font
       (let* ((font-loader (zpb-ttf-font-loader (font-face font)))
              (glyph (zpb-ttf:find-glyph char font-loader))
@@ -542,7 +542,7 @@ of resulting sequence are equal."
 (defmethod slot-unbound (class (port ttf-port-mixin) (slot (eql 'font-dpi)))
   (let ((dpi (or *dpi*
                  (ignore-errors
-                  (clim:graft-pixels-per-inch (clim:find-graft :port port)))
+                  (eikonal.clim:graft-pixels-per-inch (eikonal.clim:find-graft :port port)))
                  72)))
     ;; Issue a warning when DPI is suspiciously small. The value is arbitrary.
     (when (< dpi 10)
@@ -608,7 +608,7 @@ of resulting sequence are equal."
             font))))))
 
 (defun register-ttf-font (port filename preload)
-  (clim-sys:with-lock-held (*zpb-font-lock*)
+  (eikonal.clim.sys:with-lock-held (*zpb-font-lock*)
     (let* ((vector (gethash filename (slot-value port 'back-memory-cache)))
            (source (if (and (not preload) (not vector))
                        filename
@@ -638,7 +638,7 @@ of resulting sequence are equal."
   (or (gethash text-style (slot-value port 'text-style-cache))
       (multiple-value-bind (family face size) (text-style-components text-style)
         (when-let ((source (assoc-value *families/faces* (list family face) :test #'equal)))
-          (clim-sys:with-lock-held (*zpb-font-lock*)
+          (eikonal.clim.sys:with-lock-held (*zpb-font-lock*)
             (ensure-truetype-font port source source size))))
       (error "~s can't map the text style ~s." port text-style)))
 
@@ -666,7 +666,7 @@ of resulting sequence are equal."
          (size (device-font-size text-style))
          (preload (device-font-preload text-style)))
     (if-let ((file (and path (probe-file path))))
-      (clim-sys:with-lock-held (*zpb-font-lock*)
+      (eikonal.clim.sys:with-lock-held (*zpb-font-lock*)
         (ensure-truetype-font port file file size preload))
       (error "~s can't map the text style ~s." port text-style))))
 

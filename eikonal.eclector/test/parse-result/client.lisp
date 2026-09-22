@@ -6,14 +6,14 @@
 ;;; Test annotating labeled object references
 
 (defclass parse-result+annotation-client
-    (eclector.reader.test::label-reference-annotation-mixin
+    (eikonal.eclector.reader.test::label-reference-annotation-mixin
      simple-result-client)
   ())
 
 (test labeled-objects/annotation
   "Test annotating labeled object references in parse results."
   (let* ((client (make-instance 'parse-result+annotation-client))
-         (result (eclector.parse-result:read-from-string client "#1=(1 #1#)"))
+         (result (eikonal.eclector.parse.result:read-from-string client "#1=(1 #1#)"))
          (object (raw result)))
     (is (typep result 'cons-result))
     (is (eq 1 (raw (first-child result))))
@@ -25,15 +25,15 @@
 ;;; labeled object references.
 
 (defclass parse-result+custom-labeled-objects+annotation-client
-    (eclector.reader.test::label-reference-annotation-mixin
+    (eikonal.eclector.reader.test::label-reference-annotation-mixin
      simple-result-client
-     eclector.reader.test::custom-labeled-objects-client)
+     eikonal.eclector.reader.test::custom-labeled-objects-client)
   ())
 
 (test labeled-objects/custom+annotation
   "Test annotating references and custom labeled object in parse results."
   (let* ((client (make-instance 'parse-result+custom-labeled-objects+annotation-client))
-         (result (eclector.parse-result:read-from-string client "#1=(1 #1#)"))
+         (result (eikonal.eclector.parse.result:read-from-string client "#1=(1 #1#)"))
          (object (raw result)))
     (is (typep result 'cons-result))
     (is (eq 1 (raw (first-child result))))

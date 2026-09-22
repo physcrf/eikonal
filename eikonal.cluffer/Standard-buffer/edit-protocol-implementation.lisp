@@ -41,7 +41,7 @@
              (max-modify-time new-right))))
 
 (defmethod bt:splay :after ((node node))
-  (setf (contents (cluffer-internal:buffer node)) node))
+  (setf (contents (eikonal.cluffer.internal:buffer node)) node))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -51,21 +51,21 @@
 ;;;
 ;;; Method on generic function LINE-COUNT.
 
-(defmethod cluffer:line-count ((buffer buffer))
+(defmethod eikonal.cluffer:line-count ((buffer buffer))
   (line-count (contents buffer)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on generic function ITEM-COUNT.
 
-(defmethod cluffer:item-count ((buffer buffer))
+(defmethod eikonal.cluffer:item-count ((buffer buffer))
   (item-count (contents buffer)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on generic function FIND-LINE.
 
-(defmethod cluffer:find-line ((buffer buffer) line-number)
+(defmethod eikonal.cluffer:find-line ((buffer buffer) line-number)
   (loop with node = (contents buffer)
         with relative-line-number = line-number
         for left = (bt:left node)
@@ -76,13 +76,13 @@
                (setf node left)
                (progn (setf node right)
                       (decf relative-line-number (1+ left-count))))
-        finally (return (cluffer-internal:line node))))
+        finally (return (eikonal.cluffer.internal:line node))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on internal generic function BUFFER-LINE-NUMBER.
 
-(defmethod cluffer-internal:buffer-line-number
+(defmethod eikonal.cluffer.internal:buffer-line-number
     ((buffer buffer) (node node) line)
   (bt:splay node)
   (let ((left (bt:left node)))
@@ -94,18 +94,18 @@
 ;;;
 ;;; Method on internal generic function BUFFER-SPLIT-LINE.
 
-(defmethod cluffer-internal:buffer-split-line
-    ((buffer buffer) (dock node) (line cluffer:line) position)
+(defmethod eikonal.cluffer.internal:buffer-split-line
+    ((buffer buffer) (dock node) (line eikonal.cluffer:line) position)
   (let (;; The number of items that will be removed from the existing
         ;; line and also the number of items of the new line.
-        (diff (- (cluffer:item-count line) position)))
+        (diff (- (eikonal.cluffer:item-count line) position)))
     ;; Make sure the existing line is the root of the tree.
     (bt:splay dock)
     (decf (item-count dock) diff)
     (let ((time (incf (current-time buffer))))
       (setf (modify-time dock)     time
             (max-modify-time dock) time))
-    (let* ((new-line (cluffer-internal:line-split-line line position))
+    (let* ((new-line (eikonal.cluffer.internal:line-split-line line position))
            (time     (incf (current-time buffer)))
            (new-node (make-instance 'node :buffer buffer
                                           :line-count 1
@@ -114,7 +114,7 @@
                                           :modify-time time
                                           :max-modify-time time
                                           :line new-line)))
-      (setf (cluffer-internal:dock new-line) new-node)
+      (setf (eikonal.cluffer.internal:dock new-line) new-node)
       (let ((right-node (bt:right dock)))
         (setf (bt:right dock)     nil
               (bt:left new-node)  dock
@@ -126,11 +126,11 @@
 ;;;
 ;;; Method on generic function JOIN-LINE.
 
-(defmethod cluffer-internal:buffer-join-line
-    ((buffer buffer) (dock node) (line cluffer:line))
-  (let* ((line-number    (cluffer:line-number line))
-         (next-line      (cluffer:find-line buffer (1+ line-number)))
-         (node-next-line (cluffer-internal:dock next-line)))
+(defmethod eikonal.cluffer.internal:buffer-join-line
+    ((buffer buffer) (dock node) (line eikonal.cluffer:line))
+  (let* ((line-number    (eikonal.cluffer:line-number line))
+         (next-line      (eikonal.cluffer:find-line buffer (1+ line-number)))
+         (node-next-line (eikonal.cluffer.internal:dock next-line)))
     (bt:splay node-next-line)
     (bt:splay dock)
     ;; Now LINE is on top and NEXT-LINE is its right child.
@@ -140,8 +140,8 @@
             (max-modify-time dock) time))
     (let ((right (bt:right node-next-line)))
       (setf (bt:right dock) nil)
-      (incf (item-count dock) (cluffer:item-count next-line))
+      (incf (item-count dock) (eikonal.cluffer:item-count next-line))
       (setf (bt:right node-next-line) nil
             (bt:right dock)           right))
-    (cluffer-internal:line-join-line line next-line))
+    (eikonal.cluffer.internal:line-join-line line next-line))
   nil)

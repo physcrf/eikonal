@@ -19,7 +19,7 @@
   (sdl-get-num-display-modes display-index))
 
 (defun get-current-display-mode (display-index)
-  (c-let ((display-mode sdl2-ffi:sdl-display-mode :free t))
+  (c-let ((display-mode eikonal.sdl2.ffi:sdl-display-mode :free t))
          (sdl-get-current-display-mode display-index (display-mode &))
          (values (display-mode :format)
                  (display-mode :w)
@@ -27,7 +27,7 @@
                  (display-mode :refresh-rate))))
 
 (defun get-display-mode (display-index mode-index)
-  (c-let ((display-mode sdl2-ffi:sdl-display-mode :free t))
+  (c-let ((display-mode eikonal.sdl2.ffi:sdl-display-mode :free t))
          (sdl-get-display-mode display-index mode-index (display-mode &))
          (values (display-mode :format)
                  (display-mode :w)
@@ -38,21 +38,21 @@
   "Use this function to get the desktop area represented by a display, with the primary display
 located at 0,0."
   (let-rects (rect)
-    (check-rc (sdl2-ffi.functions:sdl-get-display-bounds display-index (rect &)))
+    (check-rc (eikonal.sdl2.ffi.functions:sdl-get-display-bounds display-index (rect &)))
     rect))
 
 (autowrap:define-bitmask-from-enum
-    (sdl-window-flags sdl2-ffi:sdl-window-flags)
+    (sdl-window-flags eikonal.sdl2.ffi:sdl-window-flags)
   '(:centered . #x0))
 
 (autowrap:define-bitmask-from-enum
-    (sdl-gl-attr sdl2-ffi:sdl-glattr))
+    (sdl-gl-attr eikonal.sdl2.ffi:sdl-glattr))
 
 (defun windowpos-undefined (&optional (display 0))
-  (logior sdl2-ffi:+sdl-windowpos-undefined-mask+ display))
+  (logior eikonal.sdl2.ffi:+sdl-windowpos-undefined-mask+ display))
 
 (defun windowpos-centered (&optional (display 0))
-  (logior sdl2-ffi:+sdl-windowpos-centered-mask+ display))
+  (logior eikonal.sdl2.ffi:+sdl-windowpos-centered-mask+ display))
 
 (defun windowpos-from-coord (n)
   (case n
@@ -115,8 +115,8 @@ located at 0,0."
   (sdl-set-window-title win title))
 
 (autowrap:define-enum-from-constants (sdl-window-fullscreen "SDL-WINDOW-")
-  sdl2-ffi:+sdl-window-fullscreen+
-  sdl2-ffi:+sdl-window-fullscreen-desktop+)
+  eikonal.sdl2.ffi:+sdl-window-fullscreen+
+  eikonal.sdl2.ffi:+sdl-window-fullscreen-desktop+)
 
 (defun set-window-fullscreen (win fullscreen-value)
   "`FULLSCREEN-VALUE` of `t` or `:fullscreen` is \"regular\" fullscreen, `SDL_WINDOW_FULLSCREEN`.
@@ -172,7 +172,7 @@ Specifying `:windowed` or `:desktop` is \"windowed\" fullscreen, using
   (sdl-get-window-id win))
 
 (defun get-window-display-index (window)
-  (sdl2-ffi.functions:sdl-get-window-display-index window))
+  (eikonal.sdl2.ffi.functions:sdl-get-window-display-index window))
 
 (defun enable-screensaver ()
   (sdl-enable-screen-saver))
@@ -192,10 +192,10 @@ Specifying `:windowed` or `:desktop` is \"windowed\" fullscreen, using
   (values))
 
 (defmacro with-gl-context ((gl-context-sym win) &body body)
-  `(let ((,gl-context-sym (sdl2:gl-create-context ,win)))
+  `(let ((,gl-context-sym (eikonal.sdl2:gl-create-context ,win)))
      (unwind-protect
           (progn ,@body)
-       (sdl2:gl-delete-context ,gl-context-sym))))
+       (eikonal.sdl2:gl-delete-context ,gl-context-sym))))
 
 (defun gl-extension-supported-p (extension)
   (sdl-gl-extension-supported extension))

@@ -29,7 +29,7 @@
        (prompt "Command: "))
   (declare (ignore command-parser command-unparser partial-command-parser prompt))
   (catch 'exit
-    (clim-extensions:simple-event-loop))
+    (eikonal.clim.extensions:simple-event-loop))
   (frame-exit frame))
 
 (make-command-table 'lisp-menu
@@ -148,20 +148,20 @@
                          (push-button :label "That is a button")
                          (push-button :label "This is a button too"))
                        (with-radio-box (:orientation :vertical)
-                         (clim:radio-box-current-selection "First")
+                         (eikonal.clim:radio-box-current-selection "First")
                          "Second" "Third"
                          "Red" "Blue" "Orange"
                          "Elephant" "Dog" "Cat")
                        (with-radio-box (:orientation :vertical :type :some-of)
-                         (clim:radio-box-current-selection "Fourth") "Fifth" "Sixth")
+                         (eikonal.clim:radio-box-current-selection "Fourth") "Fifth" "Sixth")
                        (with-radio-box (:orientation :vertical)
-                         (clim:radio-box-current-selection "Seventh") "Eighth" "Ninth")
+                         (eikonal.clim:radio-box-current-selection "Seventh") "Eighth" "Ninth")
                        (with-radio-box (:orientation :vertical :type :some-of)
-                         (clim:radio-box-current-selection "Tenth") "Eleventh" "Twelth")))))
+                         (eikonal.clim:radio-box-current-selection "Tenth") "Eleventh" "Twelth")))))
      (radio-box  (with-radio-box (:orientation :horizontal)
-                   (clim:radio-box-current-selection "One") "Two" "Three"))
+                   (eikonal.clim:radio-box-current-selection "One") "Two" "Three"))
      (check-box  (with-radio-box (:type :some-of :orientation :horizontal)
-                   (clim:radio-box-current-selection "First") "Second" "Third")))
+                   (eikonal.clim:radio-box-current-selection "First") "Second" "Third")))
     (:layouts
      (default
        (raising (:border-width 5 :background +Gray83+)

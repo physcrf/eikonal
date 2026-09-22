@@ -196,7 +196,7 @@
   (let ((stream *query-io*))
     (fresh-line stream)
     (format-graph-from-root
-     (find-class 'clim:gadget)
+     (find-class 'eikonal.clim:gadget)
      (lambda (object stream)
        (write-string (string (class-name object)) stream))
      #'closer-mop:class-direct-subclasses
@@ -209,5 +209,5 @@
   (flet ((do-it ()
            (run-frame-top-level (make-application-frame 'graph-formatting-test))))
     (if new-process
-        (clim-sys:make-process #'do-it)
+        (eikonal.clim.sys:make-process #'do-it)
         (do-it))))

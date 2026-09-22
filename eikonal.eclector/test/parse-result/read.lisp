@@ -42,50 +42,50 @@
                                                  (rest result-rest))))))))))
       (rec raw results source))))
 
-(defclass simple-result-client (eclector.parse-result:parse-result-client)
+(defclass simple-result-client (eikonal.eclector.parse.result:parse-result-client)
   ())
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client simple-result-client) (result cons) (children t) (source t))
   (resultify result children source))
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client simple-result-client) (result t) (children t) (source t))
   (make-instance 'atom-result :raw result :source source))
 
-(defmethod eclector.reader:fixup ((client simple-result-client)
+(defmethod eikonal.eclector.reader:fixup ((client simple-result-client)
                                   (object atom-result)
                                   (traversal-state t))
   nil) ; Simplified, things like arrays and structures need fixup.
 
-(defmethod eclector.reader:fixup ((client simple-result-client)
+(defmethod eikonal.eclector.reader:fixup ((client simple-result-client)
                                   (object cons-result)
                                   (traversal-state t))
   (macrolet ((fixup-place (place)
                `(let* ((current-value ,place)
                        (current-raw-value (raw current-value)))
-                  (eclector.reader:fixup-case (client current-raw-value)
+                  (eikonal.eclector.reader:fixup-case (client current-raw-value)
                     (()
-                     (eclector.reader:fixup client current-value traversal-state))
+                     (eikonal.eclector.reader:fixup client current-value traversal-state))
                     (()
-                     (let ((reference (eclector.parse-result:make-reference
+                     (let ((reference (eikonal.eclector.parse.result:make-reference
                                        current-raw-value))
                            (source (source current-value)))
-                       (setf ,place (eclector.parse-result:make-expression-result
+                       (setf ,place (eikonal.eclector.parse.result:make-expression-result
                                      client reference '() source))))))))
     (fixup-place (slot-value object '%first-child))
     (fixup-place (slot-value object '%rest-child))))
 
 ;;; A client that stores all result information in lists.
 
-(defclass list-result-client (eclector.parse-result:parse-result-client)
+(defclass list-result-client (eikonal.eclector.parse.result:parse-result-client)
   ())
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client list-result-client) (result t) (children t) (source t))
   (list :result result :children children :source source))
 
-(defmethod eclector.parse-result:make-skipped-input-result
+(defmethod eikonal.eclector.parse.result:make-skipped-input-result
     ((client list-result-client) (stream t) (reason t) (children t) (source t))
   (list :reason reason :children children :source source))
 
@@ -99,7 +99,7 @@
                                     (expected-length 1))
     (flet ((do-it ()
              (with-stream (stream)
-               (eclector.parse-result:read
+               (eikonal.eclector.parse.result:read
                 (make-instance 'simple-result-client) stream eof-error :eof))))
       (error-case (input expected-raw expected-position expected-length)
         (error (do-it))
@@ -116,9 +116,9 @@
            (expect "orphan results"  (equal  '()               orphan-results))
            (expect "position"        (eql    expected-position position))))))
     '(;; End of input
-      (""                    t   eclector.reader:end-of-file nil 0 0)
+      (""                    t   eikonal.eclector.reader:end-of-file nil 0 0)
       (""                    nil :eof)
-      ("; comment"           t   eclector.reader:end-of-file nil 9 0)
+      ("; comment"           t   eikonal.eclector.reader:end-of-file nil 9 0)
       ("; comment"           nil :eof)
       ;; Actually reading something
       ("1"                   t   1                   ( 0 .  1))
@@ -136,7 +136,7 @@
 
 (defclass eof-value-client (simple-result-client) ())
 
-(defmethod eclector.parse-result:make-skipped-input-result
+(defmethod eikonal.eclector.parse.result:make-skipped-input-result
     ((client eof-value-client) (stream t) (reason t) (children t) (source t))
   (list reason source))
 
@@ -148,7 +148,7 @@
                                     (expected-orphan-results '()))
     (multiple-value-bind (parse-result orphan-results position)
         (with-stream (stream)
-          (eclector.parse-result:read
+          (eikonal.eclector.parse.result:read
            (make-instance 'eof-value-client) stream nil eof-value))
       (case expected-raw
         (:eof
@@ -180,7 +180,7 @@
                                     (expected-length 1))
       (flet ((do-it ()
                (with-stream (stream)
-                 (eclector.parse-result:read-preserving-whitespace
+                 (eikonal.eclector.parse.result:read-preserving-whitespace
                   (make-instance 'simple-result-client)
                   stream eof-error-p eof-value))))
         (error-case (input expected-raw expected-position expected-length)
@@ -198,7 +198,7 @@
              (expect "orphan results"  (equal '()               orphan-results))
              (expect "position"        (eql   expected-position position))))))
     '(;; End of input
-      (""        t   nil  eclector.reader:end-of-file nil     0 0)
+      (""        t   nil  eikonal.eclector.reader:end-of-file nil     0 0)
       (""        nil :eof :eof                        nil     0)
       ;; Valid
       (":foo"    t   nil  :foo                        (0 . 4) 4)
@@ -215,7 +215,7 @@
                                           (expected-position length)
                                           (expected-length 1))
     (flet ((do-it ()
-             (apply #'eclector.parse-result:read-from-string
+             (apply #'eikonal.eclector.parse.result:read-from-string
                     (make-instance 'simple-result-client) input args)))
       (error-case (input expected-raw expected-position expected-length)
         (error (do-it))
@@ -231,7 +231,7 @@
            (expect "orphan results"  (equal '()               orphan-results))
            (expect "position"        (eql   expected-position position))))))
     '(;; End of input
-      (""         ()                               eclector.reader:end-of-file nil 0 0)
+      (""         ()                               eikonal.eclector.reader:end-of-file nil 0 0)
       (""         (nil :eof)                       :eof)
       ;; Valid
       (":foo 1 2" ()                               :foo (0 . 4) 5)
@@ -272,11 +272,11 @@
                (let ((client (make-instance 'list-result-client)))
                  (with-stream (stream)
                    (let (value kind parse-result)
-                     (eclector.reader:call-as-top-level-read
+                     (eikonal.eclector.reader:call-as-top-level-read
                       client (lambda ()
                                (setf (values value kind parse-result)
                                      (let ((*read-suppress* read-suppress))
-                                       (eclector.reader:read-maybe-nothing
+                                       (eikonal.eclector.reader:read-maybe-nothing
                                         client stream eof-error-p :eof)))
                                (if (eq kind :eof)
                                    value
@@ -292,7 +292,7 @@
                (expect "parse result" (equal expected-parse-result parse-result))
                (expect "position"     (eql   expected-position     position))))))
     '(;; End of input
-      (""       (t   nil) eclector.reader:end-of-file nil nil 0 0)
+      (""       (t   nil) eikonal.eclector.reader:end-of-file nil nil 0 0)
       (""       (nil nil) :eof :eof)
       ;; Whitespace
       ("   "    (nil nil) nil :whitespace)
@@ -330,7 +330,7 @@
   "Test source locations assigned by READ."
   (do-stream-input-cases (() expected)
     (let ((result (with-stream (stream)
-                    (eclector.parse-result:read
+                    (eikonal.eclector.parse.result:read
                      (make-instance 'simple-result-client) stream))))
       (check-source-locations result expected))
     (macrolet ((scons ((&optional start end) &optional car cdr)
@@ -374,48 +374,48 @@
 (defclass custom-source-position-client (simple-result-client)
   ())
 
-(defmethod eclector.base:source-position
+(defmethod eikonal.eclector.base:source-position
     ((client custom-source-position-client) (stream t))
   (- (call-next-method)))
 
-(defmethod eclector.base:make-source-range
+(defmethod eikonal.eclector.base:make-source-range
     ((client custom-source-position-client) (start t) (end t))
   (vector start end))
 
 (test read/custom-source-position-client
   "Test using a custom client with READ."
   (let ((result (with-input-from-string (stream "#||# 1")
-                  (eclector.parse-result:read
+                  (eikonal.eclector.parse.result:read
                    (make-instance 'custom-source-position-client) stream))))
     (is (equalp #(-5 -6) (source result)))))
 
 ;;; Skipped input
 
 (defclass skipped-input-recording-client
-    (eclector.parse-result:parse-result-client)
+    (eikonal.eclector.parse.result:parse-result-client)
   ())
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client skipped-input-recording-client) (result t) (children t) (source t))
   (if (null children)
       result
       (cons result children)))
 
-(defmethod eclector.parse-result:make-expression-result
+(defmethod eikonal.eclector.parse.result:make-expression-result
     ((client   skipped-input-recording-client)
-     (result   eclector.parse-result:definition)
+     (result   eikonal.eclector.parse.result:definition)
      (children t)
      (source   t))
-  (let ((labeled-object (eclector.parse-result:labeled-object result)))
+  (let ((labeled-object (eikonal.eclector.parse.result:labeled-object result)))
     (multiple-value-bind (state object target-parse-result inner-labeled-object)
-        (eclector.reader:labeled-object-state client labeled-object)
+        (eikonal.eclector.reader:labeled-object-state client labeled-object)
       (multiple-value-bind (inner-state inner-object)
-          (eclector.reader:labeled-object-state client inner-labeled-object)
+          (eikonal.eclector.reader:labeled-object-state client inner-labeled-object)
         (assert (eql state inner-state))
         (assert (eql object inner-object)))
       (list :definition target-parse-result children source))))
 
-(defmethod eclector.parse-result:make-skipped-input-result
+(defmethod eikonal.eclector.parse.result:make-skipped-input-result
     ((client   skipped-input-recording-client)
      (stream   t)
      (reason   t)
@@ -431,7 +431,7 @@
     (flet ((do-it ()
              (with-stream (stream)
                (let ((*read-suppress* read-suppress))
-                 (eclector.parse-result:read
+                 (eikonal.eclector.parse.result:read
                   (make-instance 'skipped-input-recording-client)
                   stream nil :eof)))))
       (multiple-value-bind (result orphan-results position) (do-it)
@@ -500,19 +500,19 @@
 
 (defun bypassing-left-parenthesis (stream char)
   (declare (ignore char))
-  (loop for peek = (eclector.reader:peek-char t stream t nil t)
+  (loop for peek = (eikonal.eclector.reader:peek-char t stream t nil t)
         when (eq peek #\))
-          do (eclector.reader:read-char stream t nil t)
+          do (eikonal.eclector.reader:read-char stream t nil t)
              (loop-finish)
         ;; Instead of unconditionally calling READ recursively, do the
         ;; reader macro lookup "manually".
-        collect (let ((function (eclector.readtable:get-macro-character
-                                 eclector.reader:*readtable* peek)))
+        collect (let ((function (eikonal.eclector.readtable:get-macro-character
+                                 eikonal.eclector.reader:*readtable* peek)))
                   (cond (function
-                         (eclector.reader:read-char stream t nil t)
+                         (eikonal.eclector.reader:read-char stream t nil t)
                          (funcall function stream peek))
                         (t
-                         (eclector.reader:read stream t nil t))))))
+                         (eikonal.eclector.reader:read stream t nil t))))))
 
 (test custom-reader-macro/smoke
   "Ensure that read objects and parse results remain consistent in the
@@ -520,13 +520,13 @@ presence of custom reader macros that bypass some reader functionality."
   (do-stream-input-cases ((input length)
                           expected-result
                           &optional (expected-source `(0 . ,length)))
-      (let ((eclector.reader:*client* (make-instance 'simple-result-client))
-            (eclector.reader:*readtable* (eclector.readtable:copy-readtable
-                                          eclector.reader:*readtable*)))
-        (eclector.readtable:set-macro-character
-         eclector.reader:*readtable* #\( #'bypassing-left-parenthesis)
+      (let ((eikonal.eclector.reader:*client* (make-instance 'simple-result-client))
+            (eikonal.eclector.reader:*readtable* (eikonal.eclector.readtable:copy-readtable
+                                          eikonal.eclector.reader:*readtable*)))
+        (eikonal.eclector.readtable:set-macro-character
+         eikonal.eclector.reader:*readtable* #\( #'bypassing-left-parenthesis)
         (multiple-value-bind (object result) (with-stream (stream)
-                                               (eclector.reader:read stream))
+                                               (eikonal.eclector.reader:read stream))
           (expect "object" (equalp* expected-result object))
           (expect "raw"    (equalp* expected-result (raw result)))
           (expect "source" (equal expected-source (source result)))))
@@ -537,8 +537,8 @@ presence of custom reader macros that bypass some reader functionality."
       ("(print #((member :floor :ceiling)))"
        (print #((member :floor :ceiling))))
       ("(print `(member ,:floor :ceiling))"
-       (print (eclector.reader:quasiquote
-               (member (eclector.reader:unquote :floor) :ceiling))))
+       (print (eikonal.eclector.reader:quasiquote
+               (member (eikonal.eclector.reader:unquote :floor) :ceiling))))
       ("(print (quote #1=(member :floor :ceiling)))"
        (print (quote (member :floor :ceiling))))
       ;; We ignore the `make-expression-result' call with a

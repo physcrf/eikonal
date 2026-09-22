@@ -11,4 +11,4 @@
     :initform (make-hash-table)
     :reader dispatch-macro-characters)
    (%readtable-case :initform :upcase
-                    :accessor eclector.readtable:readtable-case)))
+                    :accessor eikonal.eclector.readtable:readtable-case)))

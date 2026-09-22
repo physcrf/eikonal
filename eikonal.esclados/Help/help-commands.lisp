@@ -1,14 +1,14 @@
 (cl:in-package #:esclados-help)
 
-(clim:define-command-table help-table)
+(eikonal.clim:define-command-table help-table)
 
 ;;; describe-key-briefly
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-describe-key-briefly :name t :command-table help-table)
     ()
   (mini:display-message "Describe key briefly:")
-  (clim:redisplay-frame-panes clim:*application-frame*)
+  (eikonal.clim:redisplay-frame-panes eikonal.clim:*application-frame*)
   (describe-key-briefly))
 
 (setf (documentation 'com-describe-key-briefly 'function)
@@ -18,21 +18,21 @@
 
 ;;; where-is
 
-(clim:define-command (com-where-is :name t :command-table help-table) ()
+(eikonal.clim:define-command (com-where-is :name t :command-table help-table) ()
   (let* ((command-table frame:applicable-command-table)
          (command
            (handler-case
-               (clim:accept
-                `(clim:command-name :command-table ,command-table)
+               (eikonal.clim:accept
+                `(eikonal.clim:command-name :command-table ,command-table)
                 :prompt "Where is command")
-             (error () (progn (clim:beep)
+             (error () (progn (eikonal.clim:beep)
                               (mini:display-message "No such command")
                               (return-from com-where-is nil)))))
          (keystrokes (find-keystrokes-for-command-with-inheritance
                       command command-table)))
     (mini:display-message
      "~A is ~:[not on any key~;~:*on ~{~A~^, ~}~]"
-     (clim:command-line-name-for-command command command-table)
+     (eikonal.clim:command-line-name-for-command command command-table)
      (mapcar (lambda (keys)
                (format nil "~{~A~^ ~}"
                        (mapcar #'utils:gesture-name (reverse keys))))
@@ -46,7 +46,7 @@
 
 ;;; describe-bindings
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-describe-bindings :name t :command-table help-table)
     ((sort-by-keystrokes 'boolean :prompt "Sort by keystrokes?"))
   (let ((command-table frame:applicable-command-table))
@@ -62,17 +62,17 @@
                    Without a numeric prefix, sorts the list by~@
                    command name. With a numeric prefix, sorts by key."))
 
-(tbl:set-key `(com-describe-bindings ,clim:*numeric-argument-marker*)
+(tbl:set-key `(com-describe-bindings ,eikonal.clim:*numeric-argument-marker*)
              'help-table
              '((#\h :control) (#\b)))
 
 ;;; describe-key
 
-(clim:define-command (com-describe-key :name t :command-table help-table)
+(eikonal.clim:define-command (com-describe-key :name t :command-table help-table)
     ()
   (let ((command-table frame:applicable-command-table))
     (mini:display-message "Describe Key:")
-    (clim:redisplay-frame-panes clim:*application-frame*)
+    (eikonal.clim:redisplay-frame-panes eikonal.clim:*application-frame*)
     (multiple-value-bind (command gestures)
         (read-gestures-for-help command-table)
       (let* ((gesture-name (format nil "~{~A~#[~; ~; ~]~}"
@@ -100,23 +100,23 @@
              'help-table
              '((#\h :control) (#\k)))
 
-(clim:define-command (com-describe-command :name t :command-table help-table)
-    ((command 'clim:command-name :prompt "Describe command"))
+(eikonal.clim:define-command (com-describe-command :name t :command-table help-table)
+    ((command 'eikonal.clim:command-name :prompt "Describe command"))
   "Display documentation for the given command."
   (let* ((command-table frame:applicable-command-table)
          (prompt "~10THelp: Describe Command for ~A")
-         (name (clim:command-line-name-for-command
+         (name (eikonal.clim:command-line-name-for-command
                 command command-table :errorp nil)))
     (with-help-stream (out-stream (format nil prompt name))
       (describe-command-to-stream
        command :command-table command-table :stream out-stream))))
 
-(tbl:set-key `(com-describe-command ,clim:*unsupplied-argument-marker*)
+(tbl:set-key `(com-describe-command ,eikonal.clim:*unsupplied-argument-marker*)
              'help-table
              '((#\h :control) (#\f)))
 
-(clim:define-presentation-to-command-translator describe-command
-    (clim:command-name com-describe-command help-table
+(eikonal.clim:define-presentation-to-command-translator describe-command
+    (eikonal.clim:command-name com-describe-command help-table
                   :gesture :select
                   :documentation "Describe command")
     (object)
@@ -155,27 +155,27 @@
   (loop for (command . keys) in command-key-pairs
         for documentation = (or (documentation command 'function)
                                 "Not documented.")
-        do (clim:with-text-style (stream '(:sans-serif :bold nil))
-             (clim:present command
-                           `(clim:command-name :command-table ,command-table)
+        do (eikonal.clim:with-text-style (stream '(:sans-serif :bold nil))
+             (eikonal.clim:present command
+                           `(eikonal.clim:command-name :command-table ,command-table)
                            :stream stream))
-           (clim:with-drawing-options (stream :ink clim:+dark-blue+
+           (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+dark-blue+
                                               :text-style '(:fix nil nil))
              (format stream "~30T~:[M-x ... RETURN~;~:*~{~A~^, ~}~]"
                      (mapcar (lambda (keystrokes)
                                (format nil "~{~A~^ ~}"
                                        (mapcar #'utils:gesture-name (reverse keystrokes))))
                              (car keys))))
-           (clim:with-text-style (stream '(:sans-serif nil nil))
+           (eikonal.clim:with-text-style (stream '(:sans-serif nil nil))
              (format stream "~&~2T~A~%"
                      (subseq documentation 0 (position #\Newline documentation))))
         count command into length
-        finally (clim:change-space-requirements
+        finally (eikonal.clim:change-space-requirements
                  stream
-                 :height (* length (clim:stream-line-height stream)))
-                (clim:scroll-extent stream 0 0)))
+                 :height (* length (eikonal.clim:stream-line-height stream)))
+                (eikonal.clim:scroll-extent stream 0 0)))
 
-(clim:define-command (com-apropos-command :name t :command-table help-table)
+(eikonal.clim:define-command (com-apropos-command :name t :command-table help-table)
     ((words '(sequence string) :prompt "Search word(s)"))
   "Shows commands with documentation matching the search words.
 Words are comma delimited. When more than two words are given, the documentation must match any two."
@@ -189,7 +189,7 @@ Words are comma delimited. When more than two words are given, the documentation
           (with-help-stream (out-stream (format nil "~10THelp: Apropos ~{~A~^, ~}" words))
             (present-command-key-pairs results command-table out-stream))))))
 
-(tbl:set-key `(com-apropos-command ,clim:*unsupplied-argument-marker*)
+(tbl:set-key `(com-apropos-command ,eikonal.clim:*unsupplied-argument-marker*)
              'help-table
              '((#\h :control) (#\a)))
 
@@ -198,5 +198,5 @@ Words are comma delimited. When more than two words are given, the documentation
   '(com-describe-bindings nil)
   '(com-describe-bindings t)
   'com-describe-key
-  `(com-describe-command ,clim:*unsupplied-argument-marker*)
-  `(com-apropos-command ,clim:*unsupplied-argument-marker*))
+  `(com-describe-command ,eikonal.clim:*unsupplied-argument-marker*)
+  `(com-apropos-command ,eikonal.clim:*unsupplied-argument-marker*))

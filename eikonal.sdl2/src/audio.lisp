@@ -5,36 +5,36 @@
 ;; These are #defines, but really should have been enums....
 
 (autowrap:define-enum-from-constants (sdl-audio-mask)
-  sdl2-ffi:+sdl-audio-mask-bitsize+
-  sdl2-ffi:+sdl-audio-mask-datatype+
-  sdl2-ffi:+sdl-audio-mask-endian+
-  sdl2-ffi:+sdl-audio-mask-signed+)
+  eikonal.sdl2.ffi:+sdl-audio-mask-bitsize+
+  eikonal.sdl2.ffi:+sdl-audio-mask-datatype+
+  eikonal.sdl2.ffi:+sdl-audio-mask-endian+
+  eikonal.sdl2.ffi:+sdl-audio-mask-signed+)
 
 (autowrap:define-enum-from-constants (sdl-audio)
-  sdl2-ffi:+audio-u8+
-  sdl2-ffi:+audio-s8+
-  sdl2-ffi:+audio-u16lsb+
-  sdl2-ffi:+audio-s16lsb+
-  sdl2-ffi:+audio-u16msb+
-  sdl2-ffi:+audio-s16msb+
-  sdl2-ffi:+audio-u16+
-  sdl2-ffi:+audio-s16+
-  sdl2-ffi:+audio-s32lsb+
-  sdl2-ffi:+audio-s32msb+
-  sdl2-ffi:+audio-s32+
-  sdl2-ffi:+audio-f32lsb+
-  sdl2-ffi:+audio-f32msb+
-  sdl2-ffi:+audio-f32+
-  sdl2-ffi:+audio-u16sys+
-  sdl2-ffi:+audio-s16sys+
-  sdl2-ffi:+audio-s32sys+
-  sdl2-ffi:+audio-f32sys+)
+  eikonal.sdl2.ffi:+audio-u8+
+  eikonal.sdl2.ffi:+audio-s8+
+  eikonal.sdl2.ffi:+audio-u16lsb+
+  eikonal.sdl2.ffi:+audio-s16lsb+
+  eikonal.sdl2.ffi:+audio-u16msb+
+  eikonal.sdl2.ffi:+audio-s16msb+
+  eikonal.sdl2.ffi:+audio-u16+
+  eikonal.sdl2.ffi:+audio-s16+
+  eikonal.sdl2.ffi:+audio-s32lsb+
+  eikonal.sdl2.ffi:+audio-s32msb+
+  eikonal.sdl2.ffi:+audio-s32+
+  eikonal.sdl2.ffi:+audio-f32lsb+
+  eikonal.sdl2.ffi:+audio-f32msb+
+  eikonal.sdl2.ffi:+audio-f32+
+  eikonal.sdl2.ffi:+audio-u16sys+
+  eikonal.sdl2.ffi:+audio-s16sys+
+  eikonal.sdl2.ffi:+audio-s32sys+
+  eikonal.sdl2.ffi:+audio-f32sys+)
 
 (autowrap:define-enum-from-constants (sdl-audio-allow)
-  sdl2-ffi:+sdl-audio-allow-frequency-change+
-  sdl2-ffi:+sdl-audio-allow-format-change+
-  sdl2-ffi:+sdl-audio-allow-channels-change+
-  sdl2-ffi:+sdl-audio-allow-any-change+)
+  eikonal.sdl2.ffi:+sdl-audio-allow-frequency-change+
+  eikonal.sdl2.ffi:+sdl-audio-allow-format-change+
+  eikonal.sdl2.ffi:+sdl-audio-allow-channels-change+
+  eikonal.sdl2.ffi:+sdl-audio-allow-any-change+)
 
 
 (defun audio-bitsize (x)

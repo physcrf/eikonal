@@ -12,17 +12,17 @@
 ;;;
 ;;; FIXME what we really want is "our own" macro that defines also a load form
 ;;; and such.
-(defmacro clim-lisp-patch:defconstant (symbol value &optional docu (test '(constantly t)))
+(defmacro eikonal.clim.lisp.patch:defconstant (symbol value &optional docu (test '(constantly t)))
   `(alexandria:define-constant ,symbol ,value :test ,test
      ,@(and docu (list :documentation docu))))
 
-(defvar clim-lisp-patch::*compile-time-clos-names* (make-hash-table))
+(defvar eikonal.clim.lisp.patch::*compile-time-clos-names* (make-hash-table))
 
-(defun clim-lisp-patch::compile-time-clos-class-p (name)
-  (gethash name clim-lisp-patch::*compile-time-clos-names* nil))
+(defun eikonal.clim.lisp.patch::compile-time-clos-class-p (name)
+  (gethash name eikonal.clim.lisp.patch::*compile-time-clos-names* nil))
 
-(defmacro clim-lisp-patch:defclass (name &rest args)
+(defmacro eikonal.clim.lisp.patch:defclass (name &rest args)
   `(progn
      (eval-when (:compile-toplevel)
-       (setf (gethash ',name clim-lisp-patch::*compile-time-clos-names*) t))
+       (setf (gethash ',name eikonal.clim.lisp.patch::*compile-time-clos-names*) t))
      (cl:defclass ,name ,@args)))

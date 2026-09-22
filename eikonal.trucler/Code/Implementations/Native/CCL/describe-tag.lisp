@@ -1,14 +1,14 @@
 (cl:in-package #:trucler-native-ccl)
 
-(defmethod trucler:describe-tag
+(defmethod eikonal.trucler:describe-tag
     ((client client) (env null) tag)
-  (trucler:describe-tag client *null-lexical-environment* tag))
+  (eikonal.trucler:describe-tag client *null-lexical-environment* tag))
 
-(defmethod trucler:describe-tag
+(defmethod eikonal.trucler:describe-tag
     ((client client) (env ccl::lexical-environment) tag)
   (describe-tag tag))
 
-(defmethod trucler:describe-tag
+(defmethod eikonal.trucler:describe-tag
     ((client client) (env ccl::definition-environment) tag)
   (describe-tag tag))
 

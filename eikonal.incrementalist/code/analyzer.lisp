@@ -3,7 +3,7 @@
 ;;; Initial reader state
 
 (defun make-initial-reader-state
-    (&key (readtable                 eclector.reader:*readtable*)
+    (&key (readtable                 eikonal.eclector.reader:*readtable*)
           (package                   "COMMON-LISP-USER")
           (read-base                 10)
           (read-default-float-format 'single-float)
@@ -12,9 +12,9 @@
   ;; Should be ordered roughly by access frequency.
   `(;; Reader state aspects that do not correspond to standard
     ;; variables.
-    (eclector.reader::*consing-dot-allowed-p* . nil)
-    (eclector.reader::*quasiquotation-state*  . (nil . nil))
-    (eclector.reader::*quasiquotation-depth*  . 0)
+    (eikonal.eclector.reader::*consing-dot-allowed-p* . nil)
+    (eikonal.eclector.reader::*quasiquotation-state*  . (nil . nil))
+    (eikonal.eclector.reader::*quasiquotation-depth*  . 0)
     ;; Reader state aspect that correspond to standard variables.
     (*readtable*                              . ,readtable)
     (*read-suppress*                          . nil)

@@ -76,8 +76,8 @@
 
 (defun relevant-direct-subclasses (class)
   (flet ((badp (subclass)
-           (or (subtypep subclass 'spell::implicit-base-mixin)
-               (subtypep subclass 'spell::explicit-base-mixin)
+           (or (subtypep subclass 'eikonal.spell::implicit-base-mixin)
+               (subtypep subclass 'eikonal.spell::explicit-base-mixin)
                (some (lambda (superclass)
                        (and (not (eq superclass class))
                             (subtypep superclass class)))
@@ -92,20 +92,20 @@
                (unless (eq seen (pushnew class seen :test #'eq))
                  (funcall function class)
                  (mapc #'visit (relevant-direct-subclasses class)))))
-      (visit (find-class 'spell::word)))))
+      (visit (find-class 'eikonal.spell::word)))))
 
 (defmethod relevant-generic-functions ((class t))
   (sb-mop:specializer-direct-generic-functions class))
 
-(defmethod relevant-generic-functions ((class (eql (find-class 'spell::word))))
-  (list #'spell:base))
+(defmethod relevant-generic-functions ((class (eql (find-class 'eikonal.spell::word))))
+  (list #'eikonal.spell:base))
 
 (defun emit-word-class-graph (stream)
   (ti:code (stream)
-    (let ((utilities.print-tree:*use-unicode?* nil))
-      (utilities.print-tree:print-tree
-       stream (find-class 'spell::word)
-       (utilities.print-tree:make-node-printer
+    (let ((eikonal.utilities.print-tree:*use-unicode?* nil))
+      (eikonal.utilities.print-tree:print-tree
+       stream (find-class 'eikonal.spell::word)
+       (eikonal.utilities.print-tree:make-node-printer
         (lambda (stream depth node)
           (declare (ignore depth))
           (emit-reference :class (class-name node) stream))
@@ -141,7 +141,7 @@
             (symbol-name name) (package-name (symbol-package name)))
     (loop :for superclass :in (set-difference
                                superclass-names
-                               '(utilities.print-items:print-items-mixin))
+                               '(eikonal.utilities.print-items:print-items-mixin))
           :for first? = t :then nil
           :unless first?
             :do (format stream ", ")
@@ -175,7 +175,7 @@
 (defun example-words ()
   (let ((result (make-hash-table :test #'eq))
         (i      0))
-    (spell:map-entries
+    (eikonal.spell:map-entries
      (lambda (spelling word)
        (let* ((class    (second (sb-mop:class-direct-superclasses
                                  (class-of word))))
@@ -187,7 +187,7 @@
                             (zerop (mod (incf i) 377)))))
            (setf (gethash class result '())
                  (list* (cons spelling word) existing)))))
-     spell::*english-dictionary*)
+     eikonal.spell::*english-dictionary*)
     result))
 
 (defun emit-word-class-descriptions (stream)

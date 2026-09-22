@@ -26,8 +26,8 @@
              (check-cst (cst)
                (unless (gethash cst seen)
                  (setf (gethash cst seen) t)
-                 (if (typep cst 'eclector.concrete-syntax-tree:wrapper-cst)
-                     (check-cst (eclector.concrete-syntax-tree:target cst))
+                 (if (typep cst 'eikonal.eclector.concrete.syntax.tree:wrapper-cst)
+                     (check-cst (eikonal.eclector.concrete.syntax.tree:target cst))
                      (multiple-value-bind (cst-atom-p raw-atom-p)
                          (both (atom cst))
                        (unless (eq raw-atom-p cst-atom-p)
@@ -49,7 +49,7 @@
                              ;;
                              ;;   (is-consistent-with-raw
                              ;;    (let ((* #P"foo"))
-                             ;;      (eclector.concrete-syntax-tree:read-from-string
+                             ;;      (eikonal.eclector.concrete.syntax.tree:read-from-string
                              ;;       "(#.* #.*)")))
                              ;;
                              ;; would currently result in a false positive.
@@ -92,14 +92,14 @@
                  (setf (gethash cst seen) t)
                  (typecase cst
                    (cst:atom-cst
-                    (when (eclector.reader:labeled-object-state
+                    (when (eikonal.eclector.reader:labeled-object-state
                            client (cst:raw cst))
                       (return-from valid-cst-parse-result-p nil)))
                    (cst:cons-cst
                     (enqueue (cst:first cst))
                     (enqueue (cst:rest cst)))
-                   (eclector.concrete-syntax-tree:wrapper-cst
-                    (check-cst (eclector.concrete-syntax-tree:target cst)))))))
+                   (eikonal.eclector.concrete.syntax.tree:wrapper-cst
+                    (check-cst (eikonal.eclector.concrete.syntax.tree:target cst)))))))
       (loop for cst = (pop worklist)
             until (null cst)
             do (check-cst cst))

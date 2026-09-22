@@ -1,12 +1,12 @@
 (cl:in-package #:cluffer-standard-buffer)
 
 ;;;; The purpose of the code in this file is to provide a
-;;;; `print-object' method for the `cluffer-standard-line:cursor'
+;;;; `print-object' method for the `eikonal.cluffer.standard.line:cursor'
 ;;;; class that displays the line number of the line to which the
 ;;;; cursor is attached without disturbing any data structures. The
-;;;; latter property is relevant when a `cluffer-standard-line:cursor'
-;;;; is used in the context of a `cluffer-standard-buffer:buffer'
-;;;; because the default implementation of `cluffer:line-number' for
+;;;; latter property is relevant when a `eikonal.cluffer.standard.line:cursor'
+;;;; is used in the context of a `eikonal.cluffer.standard.buffer:buffer'
+;;;; because the default implementation of `eikonal.cluffer:line-number' for
 ;;;; that combination can cause splay operations on the splay tree of
 ;;;; the buffer.
 
@@ -52,16 +52,16 @@
           finally (return (1- count)))))
 
 (defun maybe-safe-line-number (cursor)
-  (let* ((line (cluffer:line cursor))
-         (node (cluffer-internal:dock line)))
+  (let* ((line (eikonal.cluffer:line cursor))
+         (node (eikonal.cluffer.internal:dock line)))
     (typecase node
       (node (safe-line-number node))
-      (t    (cluffer:line-number line)))))
+      (t    (eikonal.cluffer:line-number line)))))
 
-(defmethod print-object :around ((object cluffer:cursor) stream)
-  (if (cluffer:cursor-attached-p object)
+(defmethod print-object :around ((object eikonal.cluffer:cursor) stream)
+  (if (eikonal.cluffer:cursor-attached-p object)
       (print-unreadable-object (object stream :type t :identity t)
         (format stream "~:D:~:D"
                 (maybe-safe-line-number object)
-                (cluffer:cursor-position object)))
+                (eikonal.cluffer:cursor-position object)))
       (call-next-method)))

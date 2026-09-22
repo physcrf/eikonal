@@ -13,7 +13,7 @@
 
 (defun set-hint (hint value)
   (alexandria:if-let ((hint-name (gethash hint *hints*)))
-    (sdl2-ffi.functions:sdl-set-hint
+    (eikonal.sdl2.ffi.functions:sdl-set-hint
      hint-name
      (etypecase value
        (null "0")
@@ -24,5 +24,5 @@
 
 (defun get-hint (hint)
   (alexandria:if-let ((hint-name (gethash hint *hints*)))
-    (sdl2-ffi.functions:sdl-get-hint hint-name)
+    (eikonal.sdl2.ffi.functions:sdl-get-hint hint-name)
     (error "Unknown SDL hint: ~s." hint)))

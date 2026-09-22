@@ -11,11 +11,11 @@
     (map-dictionary-entries
      (lambda (word type base &rest initargs)
        (funcall progress)
-       (let* ((class  (third (spell::find-word-class type)))
+       (let* ((class  (third (eikonal.spell::find-word-class type)))
               (result (find-if
                        (lambda (result)
                          (result-matches-p result class base initargs))
-                       (a:ensure-list (spell:english-lookup word)))))
+                       (a:ensure-list (eikonal.spell:english-lookup word)))))
          (is-false (null result))
          (let ((string (princ-to-string result)))
            (is-false (a:emptyp string))

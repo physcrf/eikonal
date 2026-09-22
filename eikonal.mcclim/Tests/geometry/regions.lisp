@@ -444,7 +444,7 @@
 (test regions.ellipse.regressions.nearly-coincident
   (let ((e1 (make-ellipse* 910.78d0 -6.618558541806351d0 100.00000000000001d0 0 0 100.00000000000001d0))
         (e2 (make-ellipse* 910.78d0 -6.618558541806323d0 100.00000000000001d0 0 0 100.00000000000001d0)))
-    (is-false (clim:region-contains-region-p e1 e2))))
+    (is-false (eikonal.clim:region-contains-region-p e1 e2))))
 
 (test regions.ellipse.regressions.line-segment-intersection
   (let ((ellipse (make-ellipse* 100.0 100.0 100.0 0 0 100.0))

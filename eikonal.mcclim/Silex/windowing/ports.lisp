@@ -516,7 +516,7 @@ the registry, so FIND-PORT does not return it again."
     (setf (port-event-process port) nil))
   (when *multiprocessing-p*
     (setf (port-event-process port)
-          (clim-sys:make-process
+          (eikonal.clim.sys:make-process
            (climi::curry #'port-io-loop port)
            :name (format nil "~A's I/O process." port))))
   t)

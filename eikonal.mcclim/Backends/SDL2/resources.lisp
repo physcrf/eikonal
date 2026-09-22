@@ -16,11 +16,11 @@
    ;; all ports.
    (resource-lock
     :allocation :class
-    :initform (clim-sys:make-lock "SDL2 resources")
+    :initform (eikonal.clim.sys:make-lock "SDL2 resources")
     :reader resource-lock)))
 
 (defmacro with-resource-lock ((manager) &body body)
-  `(clim-sys:with-lock-held ((resource-lock ,manager))
+  `(eikonal.clim.sys:with-lock-held ((resource-lock ,manager))
      ,@body))
 
 (defmacro ensure-resource ((manager clim-object) &body body)
@@ -130,14 +130,14 @@
 
 (define-sdl2-request sdl2-create-mirror (class sheet title x y width height flags)
   (let* ((flags (autowrap:mask-apply 'sdl-window-flags flags))
-         (window (sdl2-ffi.functions:sdl-create-window
+         (window (eikonal.sdl2.ffi.functions:sdl-create-window
                   title x y width height flags))
-         (id (sdl2-ffi.functions:sdl-get-window-id window)))
+         (id (eikonal.sdl2.ffi.functions:sdl-get-window-id window)))
     (make-sdl2-mirror class :window-id id :window window :sheet sheet)))
 
 (defmethod free-sdl2-resource ((object sdl2-mirror))
   (let ((window (sdl2-mirror-window object)))
-    (sdl2-ffi.functions:sdl-destroy-window window)
+    (eikonal.sdl2.ffi.functions:sdl-destroy-window window)
     (autowrap:invalidate window)))
 
 
@@ -168,7 +168,7 @@
          (pitch (* 4 width))
          (array-type `(:array :uint32 ,height ,width)))
     (let* ((c-array (cffi:foreign-array-alloc array array-type))
-           (surface (sdl2-ffi.functions:sdl-create-rgb-surface-from
+           (surface (eikonal.sdl2.ffi.functions:sdl-create-rgb-surface-from
                      c-array width height depth pitch
                      #x00ff0000 #x0000ff00 #x000000ff #xff000000)))
       (make-sdl2-image :design design :surface surface :carray c-array))))
@@ -176,7 +176,7 @@
 (defmethod free-sdl2-resource ((object sdl2-image))
   (let ((surface (sdl2-image-surface object))
         (carray (sdl2-image-carray object)))
-    (sdl2-ffi.functions:sdl-free-surface surface)
+    (eikonal.sdl2.ffi.functions:sdl-free-surface surface)
     (cffi:foreign-array-free carray)
     (autowrap:invalidate surface)))
 
@@ -197,13 +197,13 @@
 (define-sdl2-request sdl2-create-color-cursor (design)
   (let* ((image (sdl2-create-rgb-surface-from-image design))
          (surface (sdl2-image-surface image)) ;                      x y
-         (cursor (sdl2-ffi.functions:sdl-create-color-cursor surface 0 0)))
+         (cursor (eikonal.sdl2.ffi.functions:sdl-create-color-cursor surface 0 0)))
     (make-sdl2-cursor :object (list :cursor design) :image image :cursor cursor)))
 
 (define-sdl2-request sdl2-create-system-cursor (cursor-name)
   (let* ((cur-id (map-system-cursor cursor-name))
-         (cursor (sdl2-ffi.functions:sdl-create-system-cursor cur-id)))
-    (sdl2-ffi.functions:sdl-set-cursor cursor)
+         (cursor (eikonal.sdl2.ffi.functions:sdl-create-system-cursor cur-id)))
+    (eikonal.sdl2.ffi.functions:sdl-set-cursor cursor)
     (make-sdl2-cursor :object (list :cursor cursor-name) :image nil :cursor cursor)))
 
 #+ (or) ;; black-white-transparent-inverted cursor.
@@ -214,5 +214,5 @@
   (let ((cursor (sdl2-cursor-ptr object)))
     (alx:when-let ((image (sdl2-cursor-image object)))
       (free-sdl2-resource image))
-    (sdl2-ffi.functions:sdl-free-cursor cursor)
+    (eikonal.sdl2.ffi.functions:sdl-free-cursor cursor)
     (autowrap:invalidate cursor)))

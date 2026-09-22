@@ -9,9 +9,9 @@
 ;;; A font selection dialog.
 ;;;
 ;;; Usage:
-;;;   (clim-demo::select-font)
-;;;   (clim-demo::select-font
-;;;    :port (clim:find-port :server-path (list :ps :stream *standard-output*)))
+;;;   (eikonal.clim.demo::select-font)
+;;;   (eikonal.clim.demo::select-font
+;;;    :port (eikonal.clim:find-port :server-path (list :ps :stream *standard-output*)))
 ;;;
 
 (in-package #:clim-demo)

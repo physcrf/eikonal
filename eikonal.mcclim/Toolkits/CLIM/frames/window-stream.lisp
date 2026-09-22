@@ -84,7 +84,7 @@
       (when *multiprocessing-p*
         (unless input-buffer
           (redisplay-frame-panes frame :force-p t)
-          (clim-sys:make-process (lambda ()
+          (eikonal.clim.sys:make-process (lambda ()
                                    (let ((*application-frame* frame))
                                      (standalone-event-loop)))
                                  :name "Window Stream event loop")))

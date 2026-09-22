@@ -284,7 +284,7 @@
               (or
                (xpm-subvector-eql-p data start end #|"None"|# #(78 111 110 101))
                (xpm-subvector-eql-p data start end #|"background"|# #(98 97 99 107 103 114 111 117 110 100))))
-         clim:+transparent-ink+)
+         eikonal.clim:+transparent-ink+)
         ((= key 99) (xpm-parse-single-color-2 data start end))
         (t (error "Unimplemented key type ~A" key))))
 
@@ -321,7 +321,7 @@
                   (w (* 4 (/ n 3)))
                   (m (1- (expt 2 w)))
                   (x (xpm-parse-integer-hex data (1+ start) end)))
-             (clim:make-rgb-color (/ (ldb (byte w (* 2 w)) x) m)
+             (eikonal.clim:make-rgb-color (/ (ldb (byte w (* 2 w)) x) m)
                                   (/ (ldb (byte w (* 1 w)) x) m)
                                   (/ (ldb (byte w (* 0 w)) x) m))))
       (xpm-find-named-color (map 'string #'code-char (subseq data start end)))))
@@ -1185,7 +1185,7 @@
     (144 238 144 "LightGreen")))
 
 (defun xpm-find-named-color (name)
-  (if (string-equal name "None") clim:+transparent-ink+
+  (if (string-equal name "None") eikonal.clim:+transparent-ink+
       (let ((q (find name *xpm-x11-colors* :key #'fourth :test #'string-equal)))
         (and q
-             (clim:make-rgb-color (/ (first q) 255) (/ (second q) 255) (/ (third q) 255))))))
+             (eikonal.clim:make-rgb-color (/ (first q) 255) (/ (second q) 255) (/ (third q) 255))))))

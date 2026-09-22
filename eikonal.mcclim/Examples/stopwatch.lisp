@@ -41,8 +41,8 @@
    (seconds :accessor seconds :initform 0)
    (clock-process :accessor clock-process :initform nil)
    (condition-variable :accessor condition-variable
-                       :initform (clim-sys:make-condition-variable))
-   (clock-lock :accessor clock-lock :initform (clim-sys:make-lock)))
+                       :initform (eikonal.clim.sys:make-condition-variable))
+   (clock-lock :accessor clock-lock :initform (eikonal.clim.sys:make-lock)))
   (:menu-bar menubar-command-table)
   (:pointer-documentation t)
   (:panes
@@ -67,7 +67,7 @@
                             nil))
                       var-forms)))
     `(multiple-value-bind ,vars
-         (clim-sys:with-lock-held (,lock)
+         (eikonal.clim.sys:with-lock-held (,lock)
            (values ,@vals))
        ,@body)))
 
@@ -143,12 +143,12 @@
 (defun update-clock (frame client)
   (let ((tls (frame-top-level-sheet frame))
         (clock-lock (clock-lock frame)))
-    (loop (clim-sys:with-lock-held (clock-lock)
+    (loop (eikonal.clim.sys:with-lock-held (clock-lock)
             (loop (case (mode frame)
                     (:exit
                      (return-from update-clock nil))
                     (:stopped
-                     (clim-sys:condition-wait (condition-variable frame) clock-lock)
+                     (eikonal.clim.sys:condition-wait (condition-variable frame) clock-lock)
                      (setf (start-time frame) (get-internal-real-time)
                            (elapsed-time frame) 0))
                     (:running
@@ -164,7 +164,7 @@
                                  (seconds frame) seconds)
                            (queue-event tls (make-instance 'update-clock-event
                                                            :sheet client))))
-                       (when (not (clim-sys:condition-wait (condition-variable frame)
+                       (when (not (eikonal.clim.sys:condition-wait (condition-variable frame)
                                                            clock-lock
                                                            .01))
                          (return))))))))))
@@ -172,15 +172,15 @@
 (defmethod run-frame-top-level ((frame stopwatch) &key)
   (let ((clock-pane (find-pane-named frame 'clock)))
     (setf (clock-process frame)
-          (clim-sys:make-process (lambda ()
+          (eikonal.clim.sys:make-process (lambda ()
                                    (update-clock frame clock-pane))
                                  :name "ticker")))
   (unwind-protect
        (call-next-method)
     (when-let ((process (clock-process frame)))
       (setf (mode frame) :exit)
-      (clim-sys:condition-notify (condition-variable frame))
-      (clim-sys:join-process process)
+      (eikonal.clim.sys:condition-notify (condition-variable frame))
+      (eikonal.clim.sys:join-process process)
       (setf (clock-process frame) nil))))
 
 (define-stopwatch-command (com-toggle-watch :name t)
@@ -190,8 +190,8 @@
           (if (eq (mode frame) :stopped)
               :running
               :stopped))
-    (clim-sys:with-lock-held ((clock-lock frame) "clock lock")
-      (clim-sys:condition-notify (condition-variable frame)))))
+    (eikonal.clim.sys:with-lock-held ((clock-lock frame) "clock lock")
+      (eikonal.clim.sys:condition-notify (condition-variable frame)))))
 
 (defun describe-toggle (mode stream)
   (when-let ((string (case mode

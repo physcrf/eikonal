@@ -54,15 +54,15 @@
 ;;; Default behavior
 
 (defmethod map-expressions-containing-cursor
-    ((function t) (cursor cluffer:cursor) (syntax-tree t)
+    ((function t) (cursor eikonal.cluffer:cursor) (syntax-tree t)
      &rest args &key start-relation end-relation)
   (declare (ignore start-relation end-relation))
   (apply #'map-expressions-containing-cursor-using-buffer
-         function (cluffer:buffer cursor) cursor syntax-tree
+         function (eikonal.cluffer:buffer cursor) cursor syntax-tree
          args))
 
 (defmethod expressions-containing-cursor
-    ((cursor cluffer:cursor) (syntax-tree t)
+    ((cursor eikonal.cluffer:cursor) (syntax-tree t)
      &rest args &key start-relation end-relation count)
   (declare (ignore start-relation end-relation))
   (let ((remaining count)

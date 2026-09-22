@@ -22,7 +22,7 @@
 
 ;;; `word' base class
 
-(defclass word (utilities.print-items:print-items-mixin)
+(defclass word (eikonal.utilities.print-items:print-items-mixin)
   ()
   (:metaclass word-class)
   (:documentation
@@ -38,7 +38,7 @@
     (make-load-form-saving-slots object :slot-names  save-slots
                                         :environment environment)))
 
-(defmethod utilities.print-items:print-items append ((object word))
+(defmethod eikonal.utilities.print-items:print-items append ((object word))
   (when (and (slot-exists-p object '%info)
              (slot-boundp object '%info))
     (loop :with class    =   (class-of object)

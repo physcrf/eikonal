@@ -8,7 +8,7 @@
               (truncate (+ (floor y 25) (floor x 25))))))
     (make-pattern array (list +dark-blue+ +dark-red+ +dark-green+))))
 
-(clim:define-application-frame wrfg-test ()
+(eikonal.clim:define-application-frame wrfg-test ()
   ()
   (:pane (make-pane :application :display-function 'display
                     :end-of-line-action :allow)))

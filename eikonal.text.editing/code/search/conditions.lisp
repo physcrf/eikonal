@@ -36,7 +36,7 @@
      (declare (ignore condition))
      (format stream "~@<The query is already empty.~@:>"))))
 
-(define-condition no-next-match-error (text.editing:site-condition
+(define-condition no-next-match-error (eikonal.text.editing:site-condition
                                        error)
   ()
   (:report
@@ -44,7 +44,7 @@
      (declare (ignore condition))
      (format stream "~@<No next match.~@:>"))))
 
-(define-condition no-previous-match-error (text.editing:site-condition
+(define-condition no-previous-match-error (eikonal.text.editing:site-condition
                                            error)
   ()
   (:report

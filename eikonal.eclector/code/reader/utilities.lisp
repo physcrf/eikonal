@@ -93,7 +93,7 @@
          (flet ((read-char-handling-eof (context)
                   (let ((char (read-char ,stream nil nil t)))
                     (cond ((not (null char))
-                           (values char (eclector.readtable:syntax-type
+                           (values char (eikonal.eclector.readtable:syntax-type
                                          ,readtable char)))
                           ((eq context :single-escape)
                            (,unterminated-single-escape escape-char)
@@ -179,7 +179,7 @@
                  (do-token (i escapep)
                    (unless escapep
                      (setf (aref token i) (,char-function (aref token i)))))))))
-    (ecase (eclector.readtable:readtable-case readtable)
+    (ecase (eikonal.eclector.readtable:readtable-case readtable)
       (:upcase
        (change-case nstring-upcase char-upcase))
       (:downcase
@@ -221,7 +221,7 @@
   (let ((char (read-char stream nil nil t)))
     (cond ((null char)
            nil)
-          ((not (eq (eclector.readtable:syntax-type readtable char)
+          ((not (eq (eikonal.eclector.readtable:syntax-type readtable char)
                     :whitespace))
            (unread-char char stream)
            t)
@@ -236,7 +236,7 @@
         for char = (read-char stream nil nil t)
         when (null char)
           do (return nil)
-        when (not (eq (eclector.readtable:syntax-type readtable char)
+        when (not (eq (eikonal.eclector.readtable:syntax-type readtable char)
                       :whitespace))
           do (unread-char char stream)
              (return t)))

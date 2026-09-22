@@ -13,7 +13,7 @@ accepted and ignored, so callers need no changes."
         (*print-lines* 40)
         (*print-level* 20))
     (format *trace-output*
-            "~&~%;;; clouseau:inspect (stub)~%;;; class: ~s~%;;; value: ~s~%"
+            "~&~%;;; eikonal.clouseau:inspect (stub)~%;;; class: ~s~%;;; value: ~s~%"
             (class-of object)
             object)
     (finish-output *trace-output*)

@@ -103,5 +103,5 @@ value of the gadget is the image being displayed."))
            (let ((frame (make-application-frame 'image-viewer)))
              (run-frame-top-level frame))))
     (if new-process
-        (clim-sys:make-process #'run :name "Image viewer")
+        (eikonal.clim.sys:make-process #'run :name "Image viewer")
         (run))))

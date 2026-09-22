@@ -7,24 +7,24 @@
 (defun insert-string (cursor string)
   (loop :for c :across string
         :do (case c
-              (#\Newline (cluffer:split-line cursor))
-              (t         (cluffer:insert-item cursor c)))))
+              (#\Newline (eikonal.cluffer:split-line cursor))
+              (t         (eikonal.cluffer:insert-item cursor c)))))
 
 (defun buffer-string (buffer)
   (with-output-to-string (stream)
-    (loop :for line-number :below (cluffer:line-count buffer)
-          :for line        =      (cluffer:find-line buffer line-number)
-          :for content     =      (cluffer:items line)
+    (loop :for line-number :below (eikonal.cluffer:line-count buffer)
+          :for line        =      (eikonal.cluffer:find-line buffer line-number)
+          :for content     =      (eikonal.cluffer:items line)
           :unless (zerop line-number)
             :do (terpri stream)
           :do (map nil (a:rcurry #'write-char stream) content))))
 
 (defun prepared-buffer (content)
-  (let* ((line   (make-instance 'cluffer-standard-line:open-line))
-         (buffer (make-instance 'cluffer-standard-buffer:buffer
+  (let* ((line   (make-instance 'eikonal.cluffer.standard.line:open-line))
+         (buffer (make-instance 'eikonal.cluffer.standard.buffer:buffer
                                 :initial-line line))
-         (cursor (make-instance 'cluffer-standard-line:right-sticky-cursor)))
-    (cluffer:attach-cursor cursor line 0)
+         (cursor (make-instance 'eikonal.cluffer.standard.line:right-sticky-cursor)))
+    (eikonal.cluffer:attach-cursor cursor line 0)
     (insert-string cursor content)
     (values buffer cursor)))
 
@@ -54,9 +54,9 @@
 (defun format-node (stream root-and-node &optional colon? at?)
   (declare (ignore colon? at?))
   (destructuring-bind (root . node) root-and-node
-    (utilities.print-tree:print-tree
+    (eikonal.utilities.print-tree:print-tree
      stream root
-     (utilities.print-tree:make-node-printer
+     (eikonal.utilities.print-tree:make-node-printer
       (lambda (stream depth node*)
         (declare (ignore depth))
         (princ node* stream)
@@ -98,7 +98,7 @@
        "~@<For~@[ input~@:_~@:_~
         ~S~
         ~@:_~@:_and~] result~@:_~@:_~
-        ~/incrementalist.test::format-node/~
+        ~/eikonal.incrementalist.test::format-node/~
         ~@:_~@:_expected ~A to be ~S but ~A is ~S.~@:>"
        ,input ,result-info ,label ,expected ,label ,actual))
 
@@ -109,7 +109,7 @@
         "~@<For~@[ input~@:_~@:_~
          ~S~
          ~@:_~@:_ and~] result~@:_~@:_~
-         ~/incrementalist.test::format-node/~
+         ~/eikonal.incrementalist.test::format-node/~
          ~@:_~@:_expected the wad to have ~D ~@? but it has ~D ~@?.~@:>"
         input result-info
         (length expected-sequence) label-control
@@ -122,7 +122,7 @@
       "~@<For~@[ input~@:_~@:_~
        ~S~
        ~@:_~@:_ and~] result~@:_~@:_~
-       ~/incrementalist.test::format-node/~
+       ~/eikonal.incrementalist.test::format-node/~
        ~@:_~@:_expected the wad to be of type ~A but it is of type ~A.~@:>"
       input result-info expected-type (class-name (class-of wad)))
   (is-with-node (equal expected-location (wad-location wad))
@@ -144,7 +144,7 @@
             "~@<For~@[ input~@:_~@:_~
              ~S~
              ~@:_~@:_ and~] result~@:_~@:_~
-             ~/incrementalist.test::format-node/~
+             ~/eikonal.incrementalist.test::format-node/~
              ~@:_~@:_expected the condition in the error wad to be of type ~
              ~A but it is of type ~A.~@:>"
             input result-info
@@ -250,7 +250,7 @@
                          :input input)))
              ;; Assertions for `labeled-object-reference-wad'
              (when (typep result 'inc:labeled-object-reference-wad)
-               (let* ((target     (eclector.concrete-syntax-tree:target result))
+               (let* ((target     (eikonal.eclector.concrete.syntax.tree:target result))
                       (definition (inc:parent target)))
                  (is-true (typep definition 'inc:labeled-object-definition-wad))
                  (is (eq (cst:raw definition) (cst:raw result)))))
@@ -382,23 +382,23 @@
                 (mapcar #'apply-one (rest edit)))
                ((cons (eql :move))
                 (destructuring-bind ((line-number column-number)) (rest edit)
-                  (let* ((buffer (cluffer:buffer cursor))
-                         (line   (cluffer:find-line buffer line-number)))
-                    (cluffer:detach-cursor cursor)
-                    (cluffer:attach-cursor cursor line column-number)
+                  (let* ((buffer (eikonal.cluffer:buffer cursor))
+                         (line   (eikonal.cluffer:find-line buffer line-number)))
+                    (eikonal.cluffer:detach-cursor cursor)
+                    (eikonal.cluffer:attach-cursor cursor line column-number)
                     (maybe-notify))))
                ((cons (eql :delete))
                 (destructuring-bind (amount) (rest edit)
                   (loop :repeat amount
-                        :do (if (cluffer:end-of-line-p cursor)
-                                (cluffer:join-line cursor)
-                                (cluffer:delete-item cursor))
+                        :do (if (eikonal.cluffer:end-of-line-p cursor)
+                                (eikonal.cluffer:join-line cursor)
+                                (eikonal.cluffer:delete-item cursor))
                             (maybe-notify))))
                (string
                 (loop :for c :across edit
                       :do (case c
-                            (#\Newline (cluffer:split-line cursor))
-                            (t         (cluffer:insert-item cursor c)))
+                            (#\Newline (eikonal.cluffer:split-line cursor))
+                            (t         (eikonal.cluffer:insert-item cursor c)))
                           (maybe-notify)))
                ((cons (eql :insert))
                 (destructuring-bind (location string) (rest edit)

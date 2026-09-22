@@ -71,7 +71,7 @@ hyphen (i.e \"Keypad 0\" becomes :KEYPAD-0).
 NOTE SDL_GetKeyName does not validate the keycode and it may return a bogus
 pointer (or NULL) for a keycode that is not a valid SDL keycode."
   (handler-case
-      (let ((name (sdl2-ffi.functions:sdl-get-key-name keycode)))
+      (let ((name (eikonal.sdl2.ffi.functions:sdl-get-key-name keycode)))
         (if (or (null name) (string= name ""))
             :unknown
             (alx:make-keyword (string-upcase (substitute #\- #\Space name)))))
@@ -120,12 +120,12 @@ pointer (or NULL) for a keycode that is not a valid SDL keycode."
 ;;; reported by the text input events.
 ;;;
 ;;; NOTE linefeed does not exist in sdl2 keycodes.
-(loop for (name code) in `((:backspace ,sdl2-ffi:+sdlk-backspace+)
-                           (:tab       ,sdl2-ffi:+sdlk-tab+)
-                           (:return    ,sdl2-ffi:+sdlk-return+)
-                           (:space     ,sdl2-ffi:+sdlk-space+)
-                           (:delete    ,sdl2-ffi:+sdlk-delete+)
-                           (:escape    ,sdl2-ffi:+sdlk-escape+))
+(loop for (name code) in `((:backspace ,eikonal.sdl2.ffi:+sdlk-backspace+)
+                           (:tab       ,eikonal.sdl2.ffi:+sdlk-tab+)
+                           (:return    ,eikonal.sdl2.ffi:+sdlk-return+)
+                           (:space     ,eikonal.sdl2.ffi:+sdlk-space+)
+                           (:delete    ,eikonal.sdl2.ffi:+sdlk-delete+)
+                           (:escape    ,eikonal.sdl2.ffi:+sdlk-escape+))
       do (define-keysym name code))
 
 ;;; Modifier keys
@@ -139,46 +139,46 @@ pointer (or NULL) for a keycode that is not a valid SDL keycode."
 ;;;
 ;;; SDL3 additionally defines meta and hyper keys:
 ;;;
-;;;   (define-keysym :meta-left  sdl2-ffi:+sdlk-lmeta+)
-;;;   (define-keysym :meta-right sdl2-ffi:+sdlk-rmeta+)
-;;;   (define-keysym :hyper-left sdl2-ffi:+sdlk-lhyper+)
-;;;   (define-keysym :hyper-right sdl2-ffi:+sdlk-rhyper+)
+;;;   (define-keysym :meta-left  eikonal.sdl2.ffi:+sdlk-lmeta+)
+;;;   (define-keysym :meta-right eikonal.sdl2.ffi:+sdlk-rmeta+)
+;;;   (define-keysym :hyper-left eikonal.sdl2.ffi:+sdlk-lhyper+)
+;;;   (define-keysym :hyper-right eikonal.sdl2.ffi:+sdlk-rhyper+)
 ;;;
-(loop for (name code) on `(:shift-left    ,sdl2-ffi:+sdlk-lshift+
-                            :shift-right   ,sdl2-ffi:+sdlk-rshift+
-                            :control-left  ,sdl2-ffi:+sdlk-lctrl+
-                            :control-right ,sdl2-ffi:+sdlk-rctrl+
-                            :alt-left      ,sdl2-ffi:+sdlk-lalt+
-                            :alt-right     ,sdl2-ffi:+sdlk-ralt+
-                            :super-left    ,sdl2-ffi:+sdlk-lgui+
-                            :super-right   ,sdl2-ffi:+sdlk-rgui+)
+(loop for (name code) on `(:shift-left    ,eikonal.sdl2.ffi:+sdlk-lshift+
+                            :shift-right   ,eikonal.sdl2.ffi:+sdlk-rshift+
+                            :control-left  ,eikonal.sdl2.ffi:+sdlk-lctrl+
+                            :control-right ,eikonal.sdl2.ffi:+sdlk-rctrl+
+                            :alt-left      ,eikonal.sdl2.ffi:+sdlk-lalt+
+                            :alt-right     ,eikonal.sdl2.ffi:+sdlk-ralt+
+                            :super-left    ,eikonal.sdl2.ffi:+sdlk-lgui+
+                            :super-right   ,eikonal.sdl2.ffi:+sdlk-rgui+)
       by #'cddr
       do (define-keysym name code))
 
 ;;; Lock keys
-(loop for (name code) on `(:scroll-lock ,sdl2-ffi:+sdlk-scrolllock+
+(loop for (name code) on `(:scroll-lock ,eikonal.sdl2.ffi:+sdlk-scrolllock+
                            ;; SDLK_NUMLOCKCLEAR is the num lock key,
                            ;; SDLK_CLEAR is the keypad clear key.
-                           :num-lock    ,sdl2-ffi:+sdlk-numlockclear+
-                           :mode-switch ,sdl2-ffi:+sdlk-mode+
-                           :caps-lock   ,sdl2-ffi:+sdlk-capslock+)
+                           :num-lock    ,eikonal.sdl2.ffi:+sdlk-numlockclear+
+                           :mode-switch ,eikonal.sdl2.ffi:+sdlk-mode+
+                           :caps-lock   ,eikonal.sdl2.ffi:+sdlk-capslock+)
       by #'cddr
       do (define-keysym name code))
 
 ;;; Navigation keys
-(loop for (name code) on `(:up        ,sdl2-ffi:+sdlk-up+
-                           :down      ,sdl2-ffi:+sdlk-down+
-                           :left      ,sdl2-ffi:+sdlk-left+
-                           :right     ,sdl2-ffi:+sdlk-right+
-                           :menu      ,sdl2-ffi:+sdlk-menu+
-                           :page-up   ,sdl2-ffi:+sdlk-pageup+
-                           :page-down ,sdl2-ffi:+sdlk-pagedown+
-                           :home      ,sdl2-ffi:+sdlk-home+
-                           :end       ,sdl2-ffi:+sdlk-end+
-                           :insert    ,sdl2-ffi:+sdlk-insert+
+(loop for (name code) on `(:up        ,eikonal.sdl2.ffi:+sdlk-up+
+                           :down      ,eikonal.sdl2.ffi:+sdlk-down+
+                           :left      ,eikonal.sdl2.ffi:+sdlk-left+
+                           :right     ,eikonal.sdl2.ffi:+sdlk-right+
+                           :menu      ,eikonal.sdl2.ffi:+sdlk-menu+
+                           :page-up   ,eikonal.sdl2.ffi:+sdlk-pageup+
+                           :page-down ,eikonal.sdl2.ffi:+sdlk-pagedown+
+                           :home      ,eikonal.sdl2.ffi:+sdlk-home+
+                           :end       ,eikonal.sdl2.ffi:+sdlk-end+
+                           :insert    ,eikonal.sdl2.ffi:+sdlk-insert+
                            ;; NOTE SDLK_DELETE is listed in the editing keys
                            ;; (where it is bound to the character).
-                           :print-screen ,sdl2-ffi:+sdlk-printscreen+)
+                           :print-screen ,eikonal.sdl2.ffi:+sdlk-printscreen+)
       by #'cddr
       do (define-keysym name code))
 

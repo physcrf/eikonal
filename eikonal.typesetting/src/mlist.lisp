@@ -1,4 +1,4 @@
-;;;; mlist.lisp — TeX's math typesetting: mlist_to_hlist and its helpers
+;;;; mlist.lisp — TeX's math eikonal.typesetting: mlist_to_hlist and its helpers
 ;;;;
 ;;;; A literal port of tex.web §726 (mlist_to_hlist) and the math construction
 ;;;; procedures of §727-§736:

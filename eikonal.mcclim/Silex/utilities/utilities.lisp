@@ -55,16 +55,16 @@
 #+cmu
 (eval-when (:compile-toplevel :execute)
   (when (find-symbol "PACKAGE-LOCK" :ext)
-    (pushnew 'clim-internals::package-locks *features*)))
+    (pushnew 'eikonal.clim.internals::package-locks *features*)))
 
-#+(and cmu clim-internals::package-locks)
+#+(and cmu eikonal.clim.internals::package-locks)
 (eval-when (:load-toplevel)
   (unless (find-symbol "PACKAGE-LOCK" :ext)
     (error "Binary incompatibility: your CMUCL does not have package locks")))
 
 #+cmu
 (defmacro with-system-redefinition-allowed (&body body)
-  #+clim-internals::package-locks
+  #+eikonal.clim.internals::package-locks
   `(progn
      (eval-when (:compile-toplevel :load-toplevel :execute)
        (setf (ext:package-definition-lock (find-package :common-lisp)) nil))
@@ -77,11 +77,11 @@
 #+sbcl
 (eval-when (:compile-toplevel :execute)
   (when (find-symbol "UNLOCK-PACKAGE" :sb-ext)
-    (pushnew 'clim-internals::package-locks *features*)))
+    (pushnew 'eikonal.clim.internals::package-locks *features*)))
 
 #+sbcl
 (defmacro with-system-redefinition-allowed (&body body)
-  #+clim-internals::package-locks
+  #+eikonal.clim.internals::package-locks
   `(progn
     (eval-when (:compile-toplevel :load-toplevel :execute)
       (sb-ext:unlock-package :common-lisp))

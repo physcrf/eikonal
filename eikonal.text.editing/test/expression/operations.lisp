@@ -283,7 +283,7 @@
   (operation-cases (x:delete-semi-line-or-expressions :buffer-class 'test-buffer
                                                       :target       :buffer)
     ((:forward)
-     ("↑"                  'cluffer:end-of-buffer)
+     ("↑"                  'eikonal.cluffer:end-of-buffer)
      ("↑¶"                 '("↑"                :killed "¶"))
      ("(↑)¶"               '("(↑)¶"             :killed ""))
      ("(↑¶)"               '("(↑)"              :killed "¶"))

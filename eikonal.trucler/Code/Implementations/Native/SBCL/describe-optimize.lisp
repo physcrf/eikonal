@@ -1,10 +1,10 @@
 (cl:in-package #:trucler-native-sbcl)
 
-(defmethod trucler:describe-optimize
+(defmethod eikonal.trucler:describe-optimize
     ((client client) (env null))
-  (trucler:describe-optimize client *null-lexical-environment*))
+  (eikonal.trucler:describe-optimize client *null-lexical-environment*))
 
-(defmethod trucler:describe-optimize
+(defmethod eikonal.trucler:describe-optimize
     ((client client) (env sb-kernel:lexenv))
   (let ((policy (or (sb-c::lexenv-%policy env)
                     sb-c::*policy*)))

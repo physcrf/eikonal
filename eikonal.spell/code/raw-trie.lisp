@@ -28,7 +28,7 @@
 (defconstant +info-bits+
   (flet ((max-info (class-name)
            (reduce #'max (fields (find-class class-name))
-                   :key           #'bitfield:bitfield-slot-end
+                   :key           #'eikonal.bitfield:bitfield-slot-end
                    :initial-value 0)))
     (loop :for (nil nil class1 class2) :across *word-classes*
           :when (not (null class1))
@@ -38,7 +38,7 @@
   ((%entries :type   simple-vector
              :writer (setf %entries))))
 
-(defmethod utilities.print-items:print-items append ((object raw-leaf-mixin))
+(defmethod eikonal.utilities.print-items:print-items append ((object raw-leaf-mixin))
   (let ((entries '()))
     (map-leaf-entries (lambda (entry)
                         (push (class-name (class-of entry)) entries))

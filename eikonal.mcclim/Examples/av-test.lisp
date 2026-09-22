@@ -1,4 +1,4 @@
-(defpackage "eikonal.clim.demo.av.test" (:nicknames "CLIM-DEMO.AV-TEST")
+(defpackage "EIKONAL.CLIM.DEMO.AV.TEST" (:nicknames "CLIM-DEMO.AV-TEST")
   (:use "CLIM" "CLIM-LISP")
   (:export "AV-TEST"))
 

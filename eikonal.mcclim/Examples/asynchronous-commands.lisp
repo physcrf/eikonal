@@ -70,7 +70,7 @@
   (let* ((parent-frame *application-frame*)
          (frame (make-application-frame 'homogenous :parent parent-frame)))
     (push frame (children parent-frame))
-    (clim-sys:make-process (lambda () (run-frame-top-level frame)))))
+    (eikonal.clim.sys:make-process (lambda () (run-frame-top-level frame)))))
 
 (define-homogenous-command com-real-incf
     ((dx 'integer))
@@ -86,7 +86,7 @@
     ((frame 'homogenous :gesture :immediate-incf))
   (execute-frame-command frame `(com-real-incf 1)))
 
-(defclass scheduled-incf-event (clim:device-event) ())
+(defclass scheduled-incf-event (eikonal.clim:device-event) ())
 
 (defmethod handle-event ((sheet clime:top-level-sheet-mixin)
                          (event scheduled-incf-event))
@@ -104,6 +104,6 @@
   (let* ((frame (make-application-frame 'homogenous))
          (start (alexandria:curry #'run-frame-top-level frame)))
     (if new-process
-        (clim-sys:make-process start)
+        (eikonal.clim.sys:make-process start)
         (funcall start))
     frame))

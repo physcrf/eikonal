@@ -14,13 +14,13 @@
             (dispatch-character condition)))
 
   (define-reporter ((condition sub-character-must-not-be-a-decimal-digit) stream)
-    (format stream "~@<The ~/eclector.base::describe-character-english/ ~
+    (format stream "~@<The ~/eikonal.eclector.base::describe-character-english/ ~
                     cannot be defined as a dispatch macro ~
                     sub-character, as it is a decimal digit.~@:>"
             (sub-character condition)))
 
   (define-reporter ((condition character-must-be-a-dispatching-character) stream)
-    (format stream "~@<The ~/eclector.base::describe-character-english/ ~
+    (format stream "~@<The ~/eikonal.eclector.base::describe-character-english/ ~
                     cannot have a dispatch macro set for it, as it has ~
                     not been defined as a dispatch macro~@
                     (as by ~A)~@:>"
@@ -28,8 +28,8 @@
 
   (define-reporter ((condition unknown-macro-sub-character) stream)
     (format stream "~@<No dispatch function is defined for the ~
-                    ~/eclector.base::describe-character-english/ as a ~
+                    ~/eikonal.eclector.base::describe-character-english/ as a ~
                     sub-character of the dispatch macro ~
-                    ~/eclector.base::describe-character-english/.~@:>"
+                    ~/eikonal.eclector.base::describe-character-english/.~@:>"
             (sub-character      condition)
             (dispatch-character condition))))

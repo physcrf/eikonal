@@ -1,6 +1,6 @@
 (in-package :common-lisp-user)
 
-(defpackage "eikonal.app" (:nicknames "APP")
+(defpackage "EIKONAL.APP" (:nicknames "APP")
   (:use :clim :clim-lisp)
   (:export "APP-MAIN"))
 

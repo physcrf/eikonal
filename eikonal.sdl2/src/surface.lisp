@@ -1,24 +1,24 @@
 (in-package :sdl2)
 
 (defun surface-width (surface)
-  (c-ref surface sdl2-ffi:sdl-surface :w))
+  (c-ref surface eikonal.sdl2.ffi:sdl-surface :w))
 
 (defun surface-height (surface)
-  (c-ref surface sdl2-ffi:sdl-surface :h))
+  (c-ref surface eikonal.sdl2.ffi:sdl-surface :h))
 
 (defun surface-pixels (surface)
   "Access raw pixel data from a surface object"
-  (c-ref surface sdl2-ffi:sdl-surface :pixels))
+  (c-ref surface eikonal.sdl2.ffi:sdl-surface :pixels))
 
 (defun surface-format (surface)
-  (c-ref surface sdl2-ffi:sdl-surface :format))
+  (c-ref surface eikonal.sdl2.ffi:sdl-surface :format))
 
 (defun surface-pitch (surface)
-  (c-ref surface sdl2-ffi:sdl-surface :pitch))
+  (c-ref surface eikonal.sdl2.ffi:sdl-surface :pitch))
 
 (defun surface-format-format (surface)
   (enum-key '(:enum (sdl-pixel-format))
-            (c-ref surface sdl2-ffi:sdl-surface :format :format)))
+            (c-ref surface eikonal.sdl2.ffi:sdl-surface :format :format)))
 
 (defun create-rgb-surface (width height depth
                            &key (r-mask 0) (g-mask 0) (b-mask 0) (a-mask 0) (flags 0))
@@ -60,11 +60,11 @@
 
 (defun set-color-key (surface flag key)
   "Use this function to set the color key (transparent pixel) in a surface."
-  (check-rc (sdl-set-color-key surface (autowrap:enum-value 'sdl2-ffi:sdl-bool flag) key)))
+  (check-rc (sdl-set-color-key surface (autowrap:enum-value 'eikonal.sdl2.ffi:sdl-bool flag) key)))
 
 (defun get-color-key (surface)
   "Use this function to get the color key (transparent pixel) for a surface."
-  (c-let ((key sdl2-ffi:uint32))
+  (c-let ((key eikonal.sdl2.ffi:uint32))
     (check-rc (sdl-get-color-key surface (key &)))
     key))
 
@@ -74,7 +74,7 @@
 
 (defun get-alpha-mod (surface)
   "Use this function to get the additional alpha value used in blit operations."
-  (c-let ((alpha sdl2-ffi:uint8))
+  (c-let ((alpha eikonal.sdl2.ffi:uint8))
     (check-rc (sdl-get-surface-alpha-mod surface (alpha &)))
     alpha))
 
@@ -84,8 +84,8 @@
 
 (defun get-color-mod (surface)
   "Use this function to get the additional color value multiplied into blit operations."
-  (c-let ((r sdl2-ffi:uint8)
-          (g sdl2-ffi:uint8)
-          (b sdl2-ffi:uint8))
+  (c-let ((r eikonal.sdl2.ffi:uint8)
+          (g eikonal.sdl2.ffi:uint8)
+          (b eikonal.sdl2.ffi:uint8))
     (check-rc (sdl-get-surface-color-mod surface (r &) (g &) (b &)))
     (values r g b)))

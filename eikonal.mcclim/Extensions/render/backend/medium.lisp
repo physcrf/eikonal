@@ -3,19 +3,19 @@
 (defclass render-medium-mixin (ttf-medium-mixin basic-medium)
   ((%buffer% ;; stores the drawn string glyph ids.
     :initform (make-array 1024
-                          :element-type 'mcclim-truetype::glyph-code
+                          :element-type 'eikonal.mcclim.truetype::glyph-code
                           :adjustable nil
                           :fill-pointer nil)
     :accessor render-medium-%buffer%
-    :type (simple-array mcclim-truetype::glyph-code))))
+    :type (simple-array eikonal.mcclim.truetype::glyph-code))))
 
 (defun glyph-codes-buffer (medium length)
   (let ((buffer (render-medium-%buffer% medium)))
-    (when (< (length (the (simple-array mcclim-truetype::glyph-code)
+    (when (< (length (the (simple-array eikonal.mcclim.truetype::glyph-code)
                           (render-medium-%buffer% medium)))
              length)
       (setf buffer (make-array length
-                               :element-type 'mcclim-truetype::glyph-code
+                               :element-type 'eikonal.mcclim.truetype::glyph-code
                                :adjustable nil :fill-pointer nil)
             (render-medium-%buffer% medium) buffer))
     buffer))
@@ -214,7 +214,7 @@
          (font (text-style-mapping port text-style))
          (glyph-ids (glyph-codes-buffer medium (- end start)))
          (direction (medium-line-direction medium))
-         (transformation (mcclim-truetype:text-transformation
+         (transformation (eikonal.mcclim.truetype:text-transformation
                           medium x y toward-x toward-y
                           direction transform-glyphs)))
     (fill-glyph-indexes medium font string start end glyph-ids)

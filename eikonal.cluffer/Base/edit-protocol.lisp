@@ -1,12 +1,12 @@
 (cl:in-package #:cluffer-base)
 
-(defclass cluffer:buffer () ())
+(defclass eikonal.cluffer:buffer () ())
 
-(defclass cluffer:line ()
+(defclass eikonal.cluffer:line ()
   ((%dock :initarg :dock :initform nil
-          :accessor cluffer-internal:dock)))
+          :accessor eikonal.cluffer.internal:dock)))
 
-(defclass cluffer:cursor () ())
+(defclass eikonal.cluffer:cursor () ())
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -14,7 +14,7 @@
 ;;;
 ;;; Return the number of lines in BUFFER.
 
-(defgeneric cluffer:line-count (buffer))
+(defgeneric eikonal.cluffer:line-count (buffer))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -35,7 +35,7 @@
 ;;; If ENTITY is a cursor that is currently not attached to a line,
 ;;; then an error of type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:item-count (entity))
+(defgeneric eikonal.cluffer:item-count (entity))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -44,7 +44,7 @@
 ;;; Given a cursor, return true if and only if the cursor is attached
 ;;; to a line.
 
-(defgeneric cluffer:cursor-attached-p (cursor))
+(defgeneric eikonal.cluffer:cursor-attached-p (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -55,7 +55,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:cursor-position (cursor))
+(defgeneric eikonal.cluffer:cursor-position (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -69,7 +69,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric (setf cluffer:cursor-position) (position cursor))
+(defgeneric (setf eikonal.cluffer:cursor-position) (position cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -85,7 +85,7 @@
 ;;; CURSOR-POSITION and checking whether the return value is zero, but
 ;;; this function might be implemented differently.
 
-(defgeneric cluffer:beginning-of-line-p (cursor))
+(defgeneric eikonal.cluffer:beginning-of-line-p (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -101,7 +101,7 @@
 ;;; CURSOR-POSITION and ITEM-COUNT checking whether the return values
 ;;; are the same, but this function might be implemented differently.
 
-(defgeneric cluffer:end-of-line-p (cursor))
+(defgeneric eikonal.cluffer:end-of-line-p (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -115,7 +115,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:forward-item (cursor))
+(defgeneric eikonal.cluffer:forward-item (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -129,7 +129,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:backward-item (cursor))
+(defgeneric eikonal.cluffer:backward-item (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -141,7 +141,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:beginning-of-line (cursor))
+(defgeneric eikonal.cluffer:beginning-of-line (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -153,7 +153,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:end-of-line (cursor))
+(defgeneric eikonal.cluffer:end-of-line (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -161,7 +161,7 @@
 ;;;
 ;;; Return the item at POSITION in LINE.
 
-(defgeneric cluffer:item-at-position (line position))
+(defgeneric eikonal.cluffer:item-at-position (line position))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -175,7 +175,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:item-before-cursor (cursor))
+(defgeneric eikonal.cluffer:item-before-cursor (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -189,7 +189,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:item-after-cursor (cursor))
+(defgeneric eikonal.cluffer:item-after-cursor (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -207,7 +207,7 @@
 ;;; each RIGHT-STICKY cursor at POSITION will have its position
 ;;; incremented as a result of this operation.
 
-(defgeneric cluffer:insert-item-at-position (line item position))
+(defgeneric eikonal.cluffer:insert-item-at-position (line item position))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -215,7 +215,7 @@
 ;;;
 ;;; Delete the item at POSITION in LINE.
 
-(defgeneric cluffer:delete-item-at-position (line position))
+(defgeneric eikonal.cluffer:delete-item-at-position (line position))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -231,7 +231,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:insert-item (cursor item))
+(defgeneric eikonal.cluffer:insert-item (cursor item))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -245,7 +245,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:delete-item (cursor))
+(defgeneric eikonal.cluffer:delete-item (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -259,7 +259,7 @@
 ;;; If CURSOR is currently not attached to a line, then an error of
 ;;; type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:erase-item (cursor))
+(defgeneric eikonal.cluffer:erase-item (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -277,7 +277,7 @@
 ;;; If ENTITY is a cursor that is currently not attached to a line,
 ;;; then an error of type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:line-number (entity))
+(defgeneric eikonal.cluffer:line-number (entity))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -292,7 +292,7 @@
 ;;; or equal to the number of lines in BUFFER, then an error of type
 ;;; END-OF-BUFFER is signaled.
 
-(defgeneric cluffer:find-line (buffer line-number))
+(defgeneric eikonal.cluffer:find-line (buffer line-number))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -310,7 +310,7 @@
 ;;; the actual implementation of this function might be different for
 ;;; performance reasons.
 
-(defgeneric cluffer:beginning-of-buffer-p (cursor))
+(defgeneric eikonal.cluffer:beginning-of-buffer-p (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -328,19 +328,19 @@
 ;;; END-OF-LINE-P returns true, but the actual implementation of this
 ;;; function might be different for performance reasons.
 
-(defgeneric cluffer:end-of-buffer-p (cursor))
+(defgeneric eikonal.cluffer:end-of-buffer-p (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Generic function SPLIT-LINE-AT-POSITION.
 
-(defgeneric cluffer:split-line-at-position (line position))
+(defgeneric eikonal.cluffer:split-line-at-position (line position))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Generic function SPLIT-LINE.
 
-(defgeneric cluffer:split-line (cursor))
+(defgeneric eikonal.cluffer:split-line (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -350,7 +350,7 @@
 ;;; the end of this line.  If entity is a cursor, then the line to
 ;;; which the cursor is attached is joined with the line following it.
 
-(defgeneric cluffer:join-line (entity))
+(defgeneric eikonal.cluffer:join-line (entity))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -363,19 +363,19 @@
 ;;; If entity is a cursor that is not currently attached to a line,
 ;;; then signal a condition of type CURSOR-DETACHED.
 
-(defgeneric cluffer:items (entity &key start end))
+(defgeneric eikonal.cluffer:items (entity &key start end))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Generic function ATTACH-CURSOR.
 
-(defgeneric cluffer:attach-cursor (cursor line &optional position))
+(defgeneric eikonal.cluffer:attach-cursor (cursor line &optional position))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Generic function DETACH-CURSOR.
 
-(defgeneric cluffer:detach-cursor (cursor))
+(defgeneric eikonal.cluffer:detach-cursor (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -383,19 +383,19 @@
 ;;;
 ;;; Return the buffer of a cursor or a line.
 
-(defgeneric cluffer:buffer (entity))
+(defgeneric eikonal.cluffer:buffer (entity))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Generic function FIRST-LINE-P.
 
-(defgeneric cluffer:first-line-p (line))
+(defgeneric eikonal.cluffer:first-line-p (line))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Generic function LAST-LINE-P.
 
-(defgeneric cluffer:last-line-p (line))
+(defgeneric eikonal.cluffer:last-line-p (line))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -406,7 +406,7 @@
 ;;; If CURSOR is a cursor that is currently not attached to a line,
 ;;; then an error of type DETACHED-CURSOR is signaled.
 
-(defgeneric cluffer:line (cursor))
+(defgeneric eikonal.cluffer:line (cursor))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -422,7 +422,7 @@
 ;;; to different buffers, an error of type CURSORS-ARE-NOT-COMPARABLE
 ;;; is signaled.
 
-(defgeneric cluffer:cursor=/2 (cursor1 cursor2))
+(defgeneric eikonal.cluffer:cursor=/2 (cursor1 cursor2))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -438,7 +438,7 @@
 ;;; to different buffers, an error of type CURSORS-ARE-NOT-COMPARABLE
 ;;; is signaled.
 
-(defgeneric cluffer:cursor</2 (cursor1 cursor2))
+(defgeneric eikonal.cluffer:cursor</2 (cursor1 cursor2))
 
 (macrolet
     ((define (name binary-predicate &key negatep)
@@ -461,23 +461,23 @@
                       (if (null rest-cursors)
                           pair
                           `(and ,pair (,',name ,@more-cursors)))))))))))
-  (define cluffer:cursor<  cluffer:cursor</2)
-  (define cluffer:cursor<= cluffer:cursor<=/2)
-  (define cluffer:cursor=  cluffer:cursor=/2)
-  (define cluffer:cursor>= cluffer:cursor</2  :negatep t)
-  (define cluffer:cursor>  cluffer:cursor<=/2 :negatep t))
+  (define eikonal.cluffer:cursor<  eikonal.cluffer:cursor</2)
+  (define eikonal.cluffer:cursor<= eikonal.cluffer:cursor<=/2)
+  (define eikonal.cluffer:cursor=  eikonal.cluffer:cursor=/2)
+  (define eikonal.cluffer:cursor>= eikonal.cluffer:cursor</2  :negatep t)
+  (define eikonal.cluffer:cursor>  eikonal.cluffer:cursor<=/2 :negatep t))
 
-(defun cluffer:cursor/= (cursor &rest more-cursors)
+(defun eikonal.cluffer:cursor/= (cursor &rest more-cursors)
   (cond ((null more-cursors)
          t)
         ((null (cdr more-cursors))
-         (not (cluffer:cursor=/2 cursor (first more-cursors))))
+         (not (eikonal.cluffer:cursor=/2 cursor (first more-cursors))))
         (t
          (loop named outer
                for cursors on (list* cursor more-cursors)
                for (cursor1 . rest) = cursors
                while rest
                do (loop for cursor2 in rest
-                        when (cluffer:cursor=/2 cursor1 cursor2)
+                        when (eikonal.cluffer:cursor=/2 cursor1 cursor2)
                           do (return-from outer nil))
                finally (return-from outer t)))))

@@ -1,15 +1,15 @@
 (cl:in-package #:trucler-native-ccl)
 
-(defmethod trucler:describe-function
+(defmethod eikonal.trucler:describe-function
     ((client client) (env null) name)
-  (trucler:describe-function client *null-lexical-environment* name))
+  (eikonal.trucler:describe-function client *null-lexical-environment* name))
 
-(defmethod trucler:describe-function
+(defmethod eikonal.trucler:describe-function
     ((client client) (env ccl::lexical-environment) name)
   (let ((info (assoc (ccl:setf-function-spec-name name)
                      (ccl::lexenv.functions env))))
     (if (not info)
-        (trucler:describe-function client (ccl::lexenv.parent-env env) name)
+        (eikonal.trucler:describe-function client (ccl::lexenv.parent-env env) name)
         (destructuring-bind (name type . rest) info
           (ecase type
             (function
@@ -21,7 +21,7 @@
                :name name
                :expander rest)))))))
 
-(defmethod trucler:describe-function
+(defmethod eikonal.trucler:describe-function
     ((client client) (env ccl::definition-environment) name)
   (multiple-value-bind (entry present-p)
       (gethash name (ccl::defenv.defined env))

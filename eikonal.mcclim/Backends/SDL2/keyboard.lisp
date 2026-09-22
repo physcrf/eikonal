@@ -4,16 +4,16 @@
 
 ;;; Requests
 (define-sdl2-request sdl2-get-keyboard-focus ()
-  (let* ((win (sdl2-ffi.functions:sdl-get-keyboard-focus))
-         (wid (sdl2-ffi.functions:sdl-get-window-id win)))
+  (let* ((win (eikonal.sdl2.ffi.functions:sdl-get-keyboard-focus))
+         (wid (eikonal.sdl2.ffi.functions:sdl-get-window-id win)))
     (find-sdl2-resource *sdl2-port* wid)))
 
 (define-sdl2-request sdl2-grab-keyboard (mirror grabbed)
   (let ((window (sdl2-mirror-window mirror)))
-    (sdl2-ffi.functions:sdl-set-window-keyboard-grab window grabbed)))
+    (eikonal.sdl2.ffi.functions:sdl-set-window-keyboard-grab window grabbed)))
 
 (define-sdl2-request sdl2-get-modifier-state ()
-  (sdl2-mod-to-clim-mod (sdl2-ffi.functions:sdl-get-mod-state)))
+  (sdl2-mod-to-clim-mod (eikonal.sdl2.ffi.functions:sdl-get-mod-state)))
 
 ;;; https://wiki.libsdl.org/SDL2/SDL_StartTextInput
 ;;;
@@ -22,11 +22,11 @@
 ;;; reported separately from the keyboard events and that a key press may
 ;;; report no text at all (i.e when an input method consumes it).
 (define-sdl2-request sdl2-start-text-input ()
-  (sdl2-ffi.functions:sdl-start-text-input)
+  (eikonal.sdl2.ffi.functions:sdl-start-text-input)
   nil)
 
 (define-sdl2-request sdl2-stop-text-input ()
-  (sdl2-ffi.functions:sdl-stop-text-input)
+  (eikonal.sdl2.ffi.functions:sdl-stop-text-input)
   nil)
 
 (defmethod enable-mirror :after
@@ -69,9 +69,9 @@
   (with-sdl2-window (mirror port) window-id
     (let ((sheet (sdl2-resource-clim-object mirror))
           (pointer (port-pointer port))
-          (scancode (plus-c:c-ref keysym sdl2-ffi:sdl-keysym :scancode))
-          (key-code (plus-c:c-ref keysym sdl2-ffi:sdl-keysym :sym))
-          (modifier (plus-c:c-ref keysym sdl2-ffi:sdl-keysym :mod)))
+          (scancode (plus-c:c-ref keysym eikonal.sdl2.ffi:sdl-keysym :scancode))
+          (key-code (plus-c:c-ref keysym eikonal.sdl2.ffi:sdl-keysym :sym))
+          (modifier (plus-c:c-ref keysym eikonal.sdl2.ffi:sdl-keysym :mod)))
       (multiple-value-bind (x y)
           (climi::sheet-pointer-position sheet pointer)
         (multiple-value-bind (mod-state key-name)
@@ -92,8 +92,8 @@
                                                     *key-name->character*))))))))
 
 (define-sdl2-handler (ev :keydown) (window-id keysym repeat)
-  (let ((key-code (plus-c:c-ref keysym sdl2-ffi:sdl-keysym :sym))
-        (modifier (plus-c:c-ref keysym sdl2-ffi:sdl-keysym :mod)))
+  (let ((key-code (plus-c:c-ref keysym eikonal.sdl2.ffi:sdl-keysym :sym))
+        (modifier (plus-c:c-ref keysym eikonal.sdl2.ffi:sdl-keysym :mod)))
     ;; A printable key without a command modifier reports the character it
     ;; produces with a separate :TEXTINPUT event, so the key event must not be
     ;; delivered as well: it carries no character, but still matches character
@@ -148,7 +148,7 @@ navigation) use codes far above that range and produce no text."
     (let ((sheet (sdl2-resource-clim-object mirror))
           (modifier-state (port-modifier-state port))
           (string (cffi:foreign-string-to-lisp
-                   (plus-c:c-ref ev sdl2-ffi:sdl-event :text :text plus-c:&))))
+                   (plus-c:c-ref ev eikonal.sdl2.ffi:sdl-event :text :text plus-c:&))))
       (multiple-value-bind (x y)
           (climi::sheet-pointer-position sheet (port-pointer port))
         ;; The committed text may consist of several characters, but the event
@@ -166,7 +166,7 @@ navigation) use codes far above that range and produce no text."
   (declare (ignore window-id start length))
   (log:debug "Text editing: ~s"
              (cffi:foreign-string-to-lisp
-              (plus-c:c-ref ev sdl2-ffi:sdl-event :edit :text plus-c:&))))
+              (plus-c:c-ref ev eikonal.sdl2.ffi:sdl-event :edit :text plus-c:&))))
 
 ;;; Mentioned, but not documented(!)
 (define-sdl2-handler (ev :keymapchanged) ()

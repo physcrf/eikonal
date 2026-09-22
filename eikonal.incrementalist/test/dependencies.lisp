@@ -17,11 +17,11 @@
         (inc:cons-wad ((1 1) (1 22)) ()
          ,(expected-symbol-wad
            '((1 2) (1 15)) "IN-PACKAGE"
-           :token-class  'incrementalist:existing-symbol-token
+           :token-class  'eikonal.incrementalist:existing-symbol-token
            :package-name "COMMON-LISP")
          ,(expected-symbol-wad
            '((1 16) (1 21)) "BAZ"
-           :token-class  'incrementalist:uninterned-symbol-token
+           :token-class  'eikonal.incrementalist:uninterned-symbol-token
            :package-name nil
            :words        '(:ignore-children)))
         ,(expected-symbol-wad '((2 1) (2 4)) "BAR")))
@@ -48,10 +48,10 @@
         (inc:atom-wad ((1 1) (1 30)) (:raw 16)
          (inc:cons-wad ((1 3) (1 30)) ()
           ,#1=(expected-symbol-wad '((1 4) (1 11)) "SETF"
-               :token-class  'incrementalist:existing-symbol-token
+               :token-class  'eikonal.incrementalist:existing-symbol-token
                :package-name "COMMON-LISP")
           ,#2=(expected-symbol-wad '((1 12) (1 26)) "*READ-BASE*"
-               :token-class  'incrementalist:existing-symbol-token
+               :token-class  'eikonal.incrementalist:existing-symbol-token
                :package-name "COMMON-LISP")
           (inc:atom-wad ((1 27) (1 29)) (:raw 16))))
         (inc:atom-wad ((2 1) (2 3)) (:raw 16))))
@@ -94,7 +94,7 @@
         ,(expected-symbol-wad '((0 1) (0 6)) "PROGN")
         (inc:atom-wad ((2 1) (2 4))
          (:errors ((((2 2) (2 3))
-                    eclector.reader:sharpsign-sharpsign-undefined-label))))))
+                    eikonal.eclector.reader:sharpsign-sharpsign-undefined-label))))))
      '(:insert (1 0) " #1=foo")
      `((inc:cons-wad ((0 0) (2 5)) ()
         ,(expected-symbol-wad '((0 1) (0 6)) "PROGN")
@@ -112,7 +112,7 @@
         ,(expected-symbol-wad '((0 1) (0 6)) "PROGN")
         (inc:atom-wad ((2 1) (2 5))
          (:errors ((((2 3) (2 4))
-          eclector.reader:sharpsign-sharpsign-undefined-label))))))
+          eikonal.eclector.reader:sharpsign-sharpsign-undefined-label))))))
      '(:insert (1 0) " (progn #1=foo)")
      `((inc:cons-wad ((0 0) (2 6)) ()
        ,(expected-symbol-wad '((0 1) (0 6)) "PROGN")
@@ -145,12 +145,12 @@ correctly."
         (inc:atom-wad ((2 1) (2 5))
            (:raw    1
             :errors ((((2 2) (2 3))
-                      eclector.reader:sharpsign-equals-label-defined-more-than-once)))
+                      eikonal.eclector.reader:sharpsign-equals-label-defined-more-than-once)))
          (inc:atom-wad ((2 4) (2 5)) (:raw 1)))
         (inc:atom-wad ((2 6) (2 10))
            (:raw    2
             :errors ((((2 7) (2 8))
-                      eclector.reader:sharpsign-equals-label-defined-more-than-once)))
+                      eikonal.eclector.reader:sharpsign-equals-label-defined-more-than-once)))
          (inc:atom-wad ((2 9) (2 10)) (:raw 2)))))
      '(:insert (1 0) ")(")
      `((inc:cons-wad ((0 0) (1 1)) () #2# #3#)
@@ -204,11 +204,11 @@ bar"
         (inc:cons-wad ((1 2) (1 29)) ()
          ,#1=(expected-symbol-wad
               '((1 3) (1 10)) "SETF"
-              :token-class  'incrementalist:existing-symbol-token
+              :token-class  'eikonal.incrementalist:existing-symbol-token
               :package-name "COMMON-LISP")
          ,#2=(expected-symbol-wad
               '((1 11) (1 25)) "*READ-BASE*"
-              :token-class  'incrementalist:existing-symbol-token
+              :token-class  'eikonal.incrementalist:existing-symbol-token
               :package-name "COMMON-LISP")
          (inc:atom-wad ((1 26) (1 28)) (:raw 16))))
        (inc:atom-wad ((2 0) (2 2)) (:raw 16)))
@@ -330,7 +330,7 @@ bar
 #+()
 1"
      `((inc:skipped-positive-conditional-wad ((0 0) (2 1))
-          (:errors ((((2 1) (2 1)) eclector.reader:end-of-file)))
+          (:errors ((((2 1) (2 1)) eikonal.eclector.reader:end-of-file)))
         ,(expected-symbol-wad '((0 2) (0 4)) "NIL"
                               :token-class  'inc:existing-symbol-token
                               :package-name "COMMON-LISP")
@@ -429,9 +429,9 @@ bar
      '(:insert (1 0) "(")
      `((inc:skipped-positive-conditional-wad ((0 0) (4 0))
           (:errors ((((4 0) (4 0))
-                     eclector.reader:end-of-input-after-feature-expression)))
+                     eikonal.eclector.reader:end-of-input-after-feature-expression)))
         (inc:cons-wad ((1 0) (4 0))
-           (:errors ((((4 0) (4 0)) eclector.reader:unterminated-list)))
+           (:errors ((((4 0) (4 0)) eikonal.eclector.reader:unterminated-list)))
          ,(expected-symbol-wad '((2 0) (2 3)) "FOO"
                                :token-class  'inc:existing-symbol-token
                                :package-name "KEYWORD")

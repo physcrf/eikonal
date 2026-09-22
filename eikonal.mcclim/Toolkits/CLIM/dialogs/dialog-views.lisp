@@ -385,8 +385,8 @@
                   :value-changed-callback callback)))
     (surrounding-output-with-border (stream :shape :rounded
                                             :radius 3
-                                            :background clim:+background-ink+
-                                            :foreground clim:+foreground-ink+
+                                            :background eikonal.clim:+background-ink+
+                                            :foreground eikonal.clim:+foreground-ink+
                                             :move-cursor t)
       (with-output-as-gadget (stream)
         gadget))))
@@ -399,8 +399,8 @@
                   :value-changed-callback callback)))
     (surrounding-output-with-border (stream :shape :rounded
                                             :radius 3
-                                            :background clim:+background-ink+
-                                            :foreground clim:+foreground-ink+
+                                            :background eikonal.clim:+background-ink+
+                                            :foreground eikonal.clim:+foreground-ink+
                                             :move-cursor t)
       (with-output-as-gadget (stream)
         gadget))))

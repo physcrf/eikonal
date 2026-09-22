@@ -93,8 +93,8 @@
           (effective-position (coerce-to-position position new-line)))
       ;; Signal the error before CURSOR gets detached from its current
       ;; line.
-      (unless (<= 0 effective-position (cluffer:item-count new-line))
-        (error 'cluffer:end-of-line))
+      (unless (<= 0 effective-position (eikonal.cluffer:item-count new-line))
+        (error 'eikonal.cluffer:end-of-line))
       (cond ((null current-line)
              (c:attach-cursor cursor new-line effective-position))
             ((not (eq current-line new-line))
@@ -142,7 +142,7 @@
     ,buffer ,@args))
 
 (defun call-with-temporary-cursor (continuation buffer
-                                   &key (cursor-class 'cluffer-standard-line:right-sticky-cursor)
+                                   &key (cursor-class 'eikonal.cluffer.standard.line:right-sticky-cursor)
                                         (line         0)
                                         (position     0))
   (let ((cursor (make-instance cursor-class)))

@@ -17,5 +17,5 @@
     :initarg :command-table
     :accessor command-table)))
 
-(defmethod previous-command ((pane clim:pane))
+(defmethod previous-command ((pane eikonal.clim:pane))
   nil)

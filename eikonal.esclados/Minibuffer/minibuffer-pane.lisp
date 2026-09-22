@@ -1,6 +1,6 @@
 (cl:in-package #:esclados-minibuffer)
 
-(defgeneric minibuffer (clim:application-frame))
+(defgeneric minibuffer (eikonal.clim:application-frame))
 
 (setf (documentation 'minibuffer 'function)
       (format nil "Return the minibuffer of APPLICATION-FRAME."))
@@ -12,7 +12,7 @@
   "The minimum number of seconds a minibuffer message will be
   displayed." )
 
-(defclass minibuffer-pane (clim:application-pane)
+(defclass minibuffer-pane (eikonal.clim:application-pane)
   ((%message :initform nil
              :accessor message
              :documentation "An output record containing whatever
@@ -26,64 +26,64 @@ current message was set."))
    :display-time :command-loop
    :incremental-redisplay t))
 
-(defmethod clim:handle-repaint ((clim:pane minibuffer-pane) clim:region)
-  (declare (ignore clim:region))
-  (when (and (message clim:pane)
+(defmethod eikonal.clim:handle-repaint ((eikonal.clim:pane minibuffer-pane) eikonal.clim:region)
+  (declare (ignore eikonal.clim:region))
+  (when (and (message eikonal.clim:pane)
              (> (get-universal-time)
-                (+ *minimum-message-time* (message-time clim:pane))))
+                (+ *minimum-message-time* (message-time eikonal.clim:pane))))
     ;; We are no longer allowed to call WINDOW-CLEAR from the
     ;; application thread.
     ;; (window-clear pane)
-    (setf (message clim:pane) nil))
+    (setf (message eikonal.clim:pane) nil))
   (call-next-method))
 
-(defmethod (setf message) :after (new-value (clim:pane minibuffer-pane))
+(defmethod (setf message) :after (new-value (eikonal.clim:pane minibuffer-pane))
   (declare (ignore new-value))
-  (clim:change-space-requirements clim:pane))
+  (eikonal.clim:change-space-requirements eikonal.clim:pane))
 
-(defmethod clim:pane-needs-redisplay ((clim:pane minibuffer-pane))
+(defmethod eikonal.clim:pane-needs-redisplay ((eikonal.clim:pane minibuffer-pane))
   ;; Always call the display function, never clear the window. This
   ;; allows us to time-out the message in the minibuffer.
   (values t nil))
 
-(defun display-minibuffer (frame clim:pane)
+(defun display-minibuffer (frame eikonal.clim:pane)
   (declare (ignore frame))
   ;; We are probably no longer allowed to call dispatch-repaint in the
   ;; main thread of the application.
   ;; (dispatch-repaint pane +everywhere+))
-  (finish-output clim:pane))
+  (finish-output eikonal.clim:pane))
 
-(defmethod clim:stream-accept :around
-    ((clim:pane minibuffer-pane) type &rest args)
+(defmethod eikonal.clim:stream-accept :around
+    ((eikonal.clim:pane minibuffer-pane) type &rest args)
   (declare (ignore type args))
-  (when (message clim:pane)
-    (setf (message clim:pane) nil))
-  (clim:window-clear clim:pane)
+  (when (message eikonal.clim:pane)
+    (setf (message eikonal.clim:pane) nil))
+  (eikonal.clim:window-clear eikonal.clim:pane)
   ;; FIXME: this isn't the friendliest way of indicating a parse
   ;; error: there's no feedback, unlike emacs' quite nice "[no
   ;; match]".
   (unwind-protect
        (loop
          (handler-case
-             (clim:with-input-focus (clim:pane)
+             (eikonal.clim:with-input-focus (eikonal.clim:pane)
                (return (call-next-method)))
            (parse-error () nil)))
-    (clim:window-clear clim:pane)))
+    (eikonal.clim:window-clear eikonal.clim:pane)))
 
-(defmethod clim:stream-accept
-    ((clim:pane minibuffer-pane)
+(defmethod eikonal.clim:stream-accept
+    ((eikonal.clim:pane minibuffer-pane)
      type
      &rest args
-     &key (clim:view (clim:stream-default-view clim:pane))
+     &key (eikonal.clim:view (eikonal.clim:stream-default-view eikonal.clim:pane))
      &allow-other-keys)
   ;; default CLIM prompting is OK for now...
-  (apply #'clim:prompt-for-accept clim:pane type clim:view args)
+  (apply #'eikonal.clim:prompt-for-accept eikonal.clim:pane type eikonal.clim:view args)
   ;; but we need to turn some of ACCEPT-1 off.
-  (apply #'accept-1-for-minibuffer clim:pane type args))
+  (apply #'accept-1-for-minibuffer eikonal.clim:pane type args))
 
-(defmethod clim:compose-space ((clim:pane minibuffer-pane) &key width height)
+(defmethod eikonal.clim:compose-space ((eikonal.clim:pane minibuffer-pane) &key width height)
   (declare (ignore width height))
-  (clim:with-sheet-medium (clim:medium clim:pane)
+  (eikonal.clim:with-sheet-medium (eikonal.clim:medium eikonal.clim:pane)
     (let* ((sr (call-next-method))
            ;; We are no longer allowed to call text-style-height at
            ;; this point, because the medium is a BASIC-MEDIUM when we
@@ -99,12 +99,12 @@ current message was set."))
            ;; :HEIGHT when one was supplied (which PANE-HEIGHT reports, and
            ;; which is checked here first since the medium cannot be measured
            ;; yet), falling back to room for one line of a fixed text style.
-           (height (or (clim-internals::pane-user-height clim:pane) 32)))
-      (clim:make-space-requirement
+           (height (or (eikonal.clim.internals::pane-user-height eikonal.clim:pane) 32)))
+      (eikonal.clim:make-space-requirement
        :height height :min-height height :max-height height
-       :width (clim:space-requirement-width sr)
-       :min-width (clim:space-requirement-min-width sr)
-       :max-width (clim:space-requirement-max-width sr)))))
+       :width (eikonal.clim:space-requirement-width sr)
+       :min-width (eikonal.clim:space-requirement-min-width sr)
+       :max-width (eikonal.clim:space-requirement-max-width sr)))))
 
 ;;; simpler version of McCLIM's internal operators of the same names:
 ;;; HANDLE-EMPTY-INPUT to make default processing work, EMPTY-INPUT-P
@@ -130,8 +130,8 @@ current message was set."))
 ;;; the gesture, but who knows what random accept methods are doing.
 (defun empty-input-p
     (stream begin-scan-pointer activation-gestures delimiter-gestures)
-  (let ((scan-pointer (clim:stream-scan-pointer stream))
-        (fill-pointer (fill-pointer (clim:stream-input-buffer stream))))
+  (let ((scan-pointer (eikonal.clim:stream-scan-pointer stream))
+        (fill-pointer (fill-pointer (eikonal.clim:stream-input-buffer stream))))
     ;; activated?
     (cond ((and (eql begin-scan-pointer scan-pointer)
                 (eql scan-pointer fill-pointer))
@@ -139,7 +139,7 @@ current message was set."))
           ((or (eql begin-scan-pointer scan-pointer)
                (eql begin-scan-pointer (1- scan-pointer)))
            (let ((gesture
-                   (aref (clim:stream-input-buffer stream) begin-scan-pointer)))
+                   (aref (eikonal.clim:stream-input-buffer stream) begin-scan-pointer)))
              (and (characterp gesture)
                   (flet ((gesture-matches-p (g)
                            (if (characterp g)
@@ -148,18 +148,18 @@ current message was set."))
                                ;; apparently
                                ;; EVENT-MATCHES-GESTURE-NAME-P need
                                ;; not work on raw characters
-                               (clim:event-matches-gesture-name-p gesture g))))
+                               (eikonal.clim:event-matches-gesture-name-p gesture g))))
                     (or (some #'gesture-matches-p activation-gestures)
                         (some #'gesture-matches-p delimiter-gestures))))))
           (t nil))))
 
 (defun invoke-handle-empty-input
     (stream input-continuation handler-continuation)
-  (unless (clim:input-editing-stream-p stream)
+  (unless (eikonal.clim:input-editing-stream-p stream)
     (return-from invoke-handle-empty-input (funcall input-continuation)))
-  (let ((begin-scan-pointer (clim:stream-scan-pointer stream))
-        (activation-gestures clim:*activation-gestures*)
-        (delimiter-gestures clim:*delimiter-gestures*))
+  (let ((begin-scan-pointer (eikonal.clim:stream-scan-pointer stream))
+        (activation-gestures eikonal.clim:*activation-gestures*)
+        (delimiter-gestures eikonal.clim:*delimiter-gestures*))
     (block empty-input
       (handler-bind
           ((parse-error
@@ -174,9 +174,9 @@ current message was set."))
 (defun accept-1-for-minibuffer
     (stream type
      &key
-       (clim:view (clim:stream-default-view stream))
+       (eikonal.clim:view (eikonal.clim:stream-default-view stream))
        (default nil defaultp) (default-type nil default-type-p)
-       provide-default insert-default (clim:replace-input t)
+       provide-default insert-default (eikonal.clim:replace-input t)
        history active-p prompt prompt-mode display-default
        query-identifier (activation-gestures nil activationsp)
        (additional-activation-gestures nil additional-activations-p)
@@ -190,10 +190,10 @@ current message was set."))
   (when (and activationsp additional-activations-p)
     (error "only one of :activation-gestures or ~
             :additional-activation-gestures may be passed to accept."))
-  (unless (or activationsp additional-activations-p clim:*activation-gestures*)
-    (setq activation-gestures clim:*standard-activation-gestures*))
-  (clim:with-input-editing
-      ;; this is the main change from CLIM:ACCEPT-1 -- no sensitizer.
+  (unless (or activationsp additional-activations-p eikonal.clim:*activation-gestures*)
+    (setq activation-gestures eikonal.clim:*standard-activation-gestures*))
+  (eikonal.clim:with-input-editing
+      ;; this is the main change from eikonal.clim:ACCEPT-1 -- no sensitizer.
       (stream :input-sensitizer nil)
     ;; KLUDGE: no call to CLIMI::WITH-INPUT-POSITION here, but that's
     ;; OK because we are always going to create a new editing stream
@@ -201,19 +201,19 @@ current message was set."))
     ;; default for the BUFFER-START argument to REPLACE-INPUT is
     ;; right.
     (when (and insert-default
-               (not (clim:stream-rescanning-p stream)))
+               (not (eikonal.clim:stream-rescanning-p stream)))
       ;; Insert the default value to the input stream. It should
       ;; become fully keyboard-editable. We do not want to insert
       ;; the default if we're rescanning, only during initial
       ;; setup.
-      (clim:presentation-replace-input stream default default-type clim:view))
-    (clim:with-input-context (type)
-        (object object-type clim:event options)
-        (clim:with-activation-gestures ((if additional-activations-p
+      (eikonal.clim:presentation-replace-input stream default default-type eikonal.clim:view))
+    (eikonal.clim:with-input-context (type)
+        (object object-type eikonal.clim:event options)
+        (eikonal.clim:with-activation-gestures ((if additional-activations-p
                                        additional-activation-gestures
                                        activation-gestures)
                                    :override activationsp)
-          (clim:with-delimiter-gestures ((if additional-delimiters-p
+          (eikonal.clim:with-delimiter-gestures ((if additional-delimiters-p
                                         additional-delimiter-gestures
                                         delimiter-gestures)
                                     :override delimitersp)
@@ -223,17 +223,17 @@ current message was set."))
                   (setq accept-results
                         (multiple-value-list
                          (if defaultp
-                             (clim:funcall-presentation-generic-function
-                              clim:accept type stream clim:view
+                             (eikonal.clim:funcall-presentation-generic-function
+                              eikonal.clim:accept type stream eikonal.clim:view
                               :default default :default-type default-type)
-                             (clim:funcall-presentation-generic-function
-                              clim:accept type stream clim:view))))
+                             (eikonal.clim:funcall-presentation-generic-function
+                              eikonal.clim:accept type stream eikonal.clim:view))))
                 ;; User entered activation or delimiter gesture
                 ;; without any input.
                 (if defaultp
-                    (clim:presentation-replace-input
-                     stream default default-type clim:view :rescan nil)
-                    (clim:simple-parse-error
+                    (eikonal.clim:presentation-replace-input
+                     stream default default-type eikonal.clim:view :rescan nil)
+                    (eikonal.clim:simple-parse-error
                      "Empty input for type ~S with no supplied default"
                      type))
                 (setq accept-results (list default default-type)))
@@ -242,36 +242,36 @@ current message was set."))
               ;; XXX and delimiter gestures?
               ;;
               ;; deleted check for *RECURSIVE-ACCEPT-P*
-              (let ((ag (clim:read-gesture :stream stream :timeout 0)))
+              (let ((ag (eikonal.clim:read-gesture :stream stream :timeout 0)))
                 (unless (or (null ag) (eq ag stream))
-                  (unless (clim:activation-gesture-p ag)
-                    (clim:unread-gesture ag :stream stream))))
+                  (unless (eikonal.clim:activation-gesture-p ag)
+                    (eikonal.clim:unread-gesture ag :stream stream))))
               (values (car accept-results)
                       (if (cdr accept-results) (cadr accept-results) type)))))
       ;; A presentation was clicked on, or something.
       (t
-       (when (and clim:replace-input
+       (when (and eikonal.clim:replace-input
                   (getf options :echo t)
-                  (not (clim:stream-rescanning-p stream)))
-         (clim:presentation-replace-input
-          stream object object-type clim:view :rescan nil))
+                  (not (eikonal.clim:stream-rescanning-p stream)))
+         (eikonal.clim:presentation-replace-input
+          stream object object-type eikonal.clim:view :rescan nil))
        (values object object-type)))))
 
 (defgeneric invoke-with-minibuffer-stream (minibuffer continuation))
 
 (defmethod invoke-with-minibuffer-stream
     ((minibuffer minibuffer-pane) continuation)
-  (clim:window-clear minibuffer)
+  (eikonal.clim:window-clear minibuffer)
   (setf (message minibuffer)
-        (clim:with-new-output-record (minibuffer)
+        (eikonal.clim:with-new-output-record (minibuffer)
           (setf (message-time minibuffer) (get-universal-time))
-          (clim:filling-output
+          (eikonal.clim:filling-output
               (minibuffer :fill-width
-                          (clim:bounding-rectangle-width minibuffer))
+                          (eikonal.clim:bounding-rectangle-width minibuffer))
             (funcall continuation minibuffer)))))
 
 (defmethod invoke-with-minibuffer-stream
-    ((minibuffer clim:pointer-documentation-pane) continuation)
+    ((minibuffer eikonal.clim:pointer-documentation-pane) continuation)
   (funcall continuation minibuffer))
 
 (defmethod invoke-with-minibuffer-stream ((minibuffer null) continuation)

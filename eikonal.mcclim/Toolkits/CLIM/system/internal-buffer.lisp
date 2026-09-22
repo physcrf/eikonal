@@ -13,7 +13,7 @@
 
 (in-package "CLIM-INTERNALS")
 
-(defclass internal-buffer (cluffer-standard-buffer:buffer)
+(defclass internal-buffer (eikonal.cluffer.standard.buffer:buffer)
   ((string-timestamp
     :accessor internal-buffer-string-timestamp
     :initform -1)
@@ -26,13 +26,13 @@
    ;; usually define their own cursors that are drawn.
    (headless-cursor
     :reader internal-buffer-cursor
-    :initform (make-instance 'cluffer-clim:cursor :stickiness :rsticky)))
+    :initform (make-instance 'eikonal.cluffer.clim:cursor :stickiness :rsticky)))
   (:default-initargs
-   :initial-line (make-instance 'cluffer-clim:line)))
+   :initial-line (make-instance 'eikonal.cluffer.clim:line)))
 
 (defmethod initialize-instance :after ((buffer internal-buffer) &key)
   (let ((cursor (internal-buffer-cursor buffer)))
-    (cluffer:attach-cursor cursor (cluffer:find-line buffer 0))
+    (eikonal.cluffer:attach-cursor cursor (eikonal.cluffer:find-line buffer 0))
     (values buffer cursor)))
 
 (defun make-internal-buffer ()
@@ -40,14 +40,14 @@
 
 (defun internal-buffer-string (buffer)
   (let ((string (%internal-buffer-string buffer))
-        (time (cluffer-standard-buffer::current-time buffer)))
+        (time (eikonal.cluffer.standard.buffer::current-time buffer)))
     (unless (= (internal-buffer-string-timestamp buffer) time)
       (setf (internal-buffer-string-timestamp buffer) time)
       (setf (fill-pointer string) 0)
       (with-output-to-string (stream string)
         (flet ((add-line (line)
                  (princ (line-string line) stream)
-                 (unless (cluffer:last-line-p line)
+                 (unless (eikonal.cluffer:last-line-p line)
                    (terpri stream))))
           (declare (dynamic-extent (function add-line)))
           (map-over-lines #'add-line buffer))))
@@ -63,22 +63,22 @@
   (let ((cursor (internal-buffer-cursor buffer)))
     (ecase merge
       ((nil)
-       (cluffer:end-of-line cursor)
-       (unless (cluffer:beginning-of-buffer-p cursor)
-         (cluffer:split-line cursor)))
+       (eikonal.cluffer:end-of-line cursor)
+       (unless (eikonal.cluffer:beginning-of-buffer-p cursor)
+         (eikonal.cluffer:split-line cursor)))
       (:front
-       (cluffer:beginning-of-line cursor))
+       (eikonal.cluffer:beginning-of-line cursor))
       (:back
-       (cluffer:end-of-line cursor)))
+       (eikonal.cluffer:end-of-line cursor)))
     (smooth-insert-items cursor object)))
 
 ;;; This function moves the cursor in the buffer and returns the line items.
 (defun smooth-get-kill-object (buffer &optional (offset 0))
   (let ((cursor (internal-buffer-cursor buffer)))
     (unless (zerop offset)
-      (smooth-warp-line (cluffer:buffer cursor) cursor offset)
-      (cluffer:end-of-line cursor))
-    (cluffer:items cursor)))
+      (smooth-warp-line (eikonal.cluffer:buffer cursor) cursor offset)
+      (eikonal.cluffer:end-of-line cursor))
+    (eikonal.cluffer:items cursor)))
 
 #+ (or)
 (defun print-killring-buffer (cursor offset)
@@ -89,12 +89,12 @@
                            (format *debug-io* "= kill: ~a~%" (line-string p)))
                           ((cursor= p cursor)
                            (format *debug-io* "< kill: ~a~%" (line-string p)))
-                          ((= (mod (+ (cluffer:line-number cursor) offset)
-                                   (cluffer:line-count (cluffer:buffer cursor)))
-                              (cluffer:line-number p))
+                          ((= (mod (+ (eikonal.cluffer:line-number cursor) offset)
+                                   (eikonal.cluffer:line-count (eikonal.cluffer:buffer cursor)))
+                              (eikonal.cluffer:line-number p))
                            (format *debug-io* "> kill: ~a~%" (line-string p)))
                           ((format *debug-io* "  kill: ~a~%" (line-string p)))))
-                  (cluffer:buffer cursor)))
+                  (eikonal.cluffer:buffer cursor)))
 
 (defun mark-visible-p (mark)
   (and (mark-attached-p mark)
@@ -111,17 +111,17 @@
 
 ;;; Cursors implement behavior of input cursor and a visual object.
 
-(defclass buffer-cursor (buffer-mark standard-text-cursor cluffer-clim:cursor) ())
+(defclass buffer-cursor (buffer-mark standard-text-cursor eikonal.cluffer.clim:cursor) ())
 
-(defmethod mark-attached-p ((mark cluffer:cursor))
-  (cluffer:cursor-attached-p mark))
+(defmethod mark-attached-p ((mark eikonal.cluffer:cursor))
+  (eikonal.cluffer:cursor-attached-p mark))
 
-(defmethod attach-mark ((cursor cluffer:cursor) position)
+(defmethod attach-mark ((cursor eikonal.cluffer:cursor) position)
   (smooth-set-position cursor position))
 
-(defmethod detach-mark ((mark cluffer:cursor))
+(defmethod detach-mark ((mark eikonal.cluffer:cursor))
   (when (mark-attached-p mark)
-    (cluffer:detach-cursor mark)))
+    (eikonal.cluffer:detach-cursor mark)))
 
 (defun make-buffer-cursor (stickiness)
   (make-instance 'buffer-cursor :stickiness stickiness))
@@ -140,10 +140,10 @@
         (let ((lcursor (lcursor self))
               (rcursor (rcursor self)))
           (format stream "SLIDE ~a:~a ~a:~a"
-                  (cluffer:line-number (cluffer:line lcursor))
-                  (cluffer:cursor-position lcursor)
-                  (cluffer:line-number (cluffer:line rcursor))
-                  (cluffer:cursor-position rcursor)))
+                  (eikonal.cluffer:line-number (eikonal.cluffer:line lcursor))
+                  (eikonal.cluffer:cursor-position lcursor)
+                  (eikonal.cluffer:line-number (eikonal.cluffer:line rcursor))
+                  (eikonal.cluffer:cursor-position rcursor)))
         (format stream "SLIDE (inactive)"))))
 
 (defun make-buffer-slide (&optional anchor)
@@ -190,191 +190,191 @@
 ;;; transitioning between lines and addressing positions with an integer.
 
 (defun cursor-previous-line (cursor)
-  (let ((buf (cluffer:buffer cursor))
-        (pos (1- (cluffer:line-number cursor))))
-    (cluffer:find-line buf pos)))
+  (let ((buf (eikonal.cluffer:buffer cursor))
+        (pos (1- (eikonal.cluffer:line-number cursor))))
+    (eikonal.cluffer:find-line buf pos)))
 
 (defun cursor-next-line (cursor)
-  (let ((buf (cluffer:buffer cursor))
-        (pos (1+ (cluffer:line-number cursor))))
-    (cluffer:find-line buf pos)))
+  (let ((buf (eikonal.cluffer:buffer cursor))
+        (pos (1+ (eikonal.cluffer:line-number cursor))))
+    (eikonal.cluffer:find-line buf pos)))
 
 (defun cursor-linear-position (cursor)
-  (loop with buffer = (cluffer:buffer cursor)
-        with newlines = (cluffer:line-number cursor)
-        with position = (+ newlines (cluffer:cursor-position cursor))
+  (loop with buffer = (eikonal.cluffer:buffer cursor)
+        with newlines = (eikonal.cluffer:line-number cursor)
+        with position = (+ newlines (eikonal.cluffer:cursor-position cursor))
         for linum from 0 below newlines
-        for line = (cluffer:find-line buffer linum)
-        for count = (cluffer:item-count line)
+        for line = (eikonal.cluffer:find-line buffer linum)
+        for count = (eikonal.cluffer:item-count line)
         do (incf position count)
         finally (return (values position linum count))))
 
 (defun (setf cursor-linear-position) (new-position cursor)
-  (loop with buffer = (cluffer:buffer cursor)
+  (loop with buffer = (eikonal.cluffer:buffer cursor)
         with position = 0
-        for linum from 0 below (cluffer:line-count buffer)
-        for line = (cluffer:find-line buffer linum)
-        when (<= new-position (+ position (cluffer:item-count line))) do
-          (cluffer:detach-cursor cursor)
-          (cluffer:attach-cursor cursor line (- new-position position))
+        for linum from 0 below (eikonal.cluffer:line-count buffer)
+        for line = (eikonal.cluffer:find-line buffer linum)
+        when (<= new-position (+ position (eikonal.cluffer:item-count line))) do
+          (eikonal.cluffer:detach-cursor cursor)
+          (eikonal.cluffer:attach-cursor cursor line (- new-position position))
           (return-from cursor-linear-position
-            (cluffer:cursor-position cursor))
-        do (incf position (1+ (cluffer:item-count line)))))
+            (eikonal.cluffer:cursor-position cursor))
+        do (incf position (1+ (eikonal.cluffer:item-count line)))))
 
 ;;; Peeking before and after cursor
 (defun smooth-item-before-cursor (cursor)
-  (cond ((cluffer:beginning-of-buffer-p cursor)
+  (cond ((eikonal.cluffer:beginning-of-buffer-p cursor)
          (beep))
-        ((cluffer:beginning-of-line-p cursor)
+        ((eikonal.cluffer:beginning-of-line-p cursor)
          #\newline)
         (t
-         (cluffer:item-before-cursor cursor))))
+         (eikonal.cluffer:item-before-cursor cursor))))
 
 (defun smooth-item-after-cursor (cursor)
-  (cond ((cluffer:end-of-buffer-p cursor)
+  (cond ((eikonal.cluffer:end-of-buffer-p cursor)
          (beep))
-        ((cluffer:end-of-line-p cursor)
+        ((eikonal.cluffer:end-of-line-p cursor)
          #\newline)
         (t
-         (cluffer:item-after-cursor cursor))))
+         (eikonal.cluffer:item-after-cursor cursor))))
 
 ;;; "Smooth" operations glide over line boundaries as if we had a linear buffer.
 
 (defun smooth-forward-item (cursor)
-  (cond ((cluffer:end-of-buffer-p cursor)
+  (cond ((eikonal.cluffer:end-of-buffer-p cursor)
          (beep))
-        ((cluffer:end-of-line-p cursor)
+        ((eikonal.cluffer:end-of-line-p cursor)
          (let ((next (cursor-next-line cursor)))
-           (cluffer:detach-cursor cursor)
-           (cluffer:attach-cursor cursor next)
+           (eikonal.cluffer:detach-cursor cursor)
+           (eikonal.cluffer:attach-cursor cursor next)
            #\newline))
         (t
-         (cluffer:forward-item cursor)
-         (cluffer:item-before-cursor cursor))))
+         (eikonal.cluffer:forward-item cursor)
+         (eikonal.cluffer:item-before-cursor cursor))))
 
 (defun smooth-backward-item (cursor)
-  (cond ((cluffer:beginning-of-buffer-p cursor)
+  (cond ((eikonal.cluffer:beginning-of-buffer-p cursor)
          (beep))
-        ((cluffer:beginning-of-line-p cursor)
+        ((eikonal.cluffer:beginning-of-line-p cursor)
          (let ((prev (cursor-previous-line cursor)))
-           (cluffer:detach-cursor cursor)
-           (cluffer:attach-cursor cursor prev)
-           (cluffer:end-of-line cursor)
+           (eikonal.cluffer:detach-cursor cursor)
+           (eikonal.cluffer:attach-cursor cursor prev)
+           (eikonal.cluffer:end-of-line cursor)
            #\newline))
         (t
-         (cluffer:backward-item cursor)
-         (cluffer:item-after-cursor cursor))))
+         (eikonal.cluffer:backward-item cursor)
+         (eikonal.cluffer:item-after-cursor cursor))))
 
 (defun smooth-delete-item (cursor)
-  (cond ((cluffer:end-of-buffer-p cursor)
+  (cond ((eikonal.cluffer:end-of-buffer-p cursor)
          (beep)
          nil)
-        ((cluffer:end-of-line-p cursor)
-         (cluffer:join-line cursor)
+        ((eikonal.cluffer:end-of-line-p cursor)
+         (eikonal.cluffer:join-line cursor)
          #\newline)
         (t
-         (let ((item (cluffer:item-after-cursor cursor)))
-           (cluffer:delete-item cursor)
+         (let ((item (eikonal.cluffer:item-after-cursor cursor)))
+           (eikonal.cluffer:delete-item cursor)
            item))))
 
 (defun smooth-erase-item (cursor)
-  (cond ((cluffer:beginning-of-buffer-p cursor)
+  (cond ((eikonal.cluffer:beginning-of-buffer-p cursor)
          (beep)
          nil)
-        ((cluffer:beginning-of-line-p cursor)
-         (cluffer:join-line (cursor-previous-line cursor))
+        ((eikonal.cluffer:beginning-of-line-p cursor)
+         (eikonal.cluffer:join-line (cursor-previous-line cursor))
          #\newline)
         (t
-         (let ((item (cluffer:item-before-cursor cursor)))
-           (cluffer:erase-item cursor)
+         (let ((item (eikonal.cluffer:item-before-cursor cursor)))
+           (eikonal.cluffer:erase-item cursor)
            item))))
 
 (defun smooth-insert-item (cursor item)
   (if (eql item #\newline)
-      (cluffer:split-line cursor)
-      (cluffer:insert-item cursor item)))
+      (eikonal.cluffer:split-line cursor)
+      (eikonal.cluffer:insert-item cursor item)))
 
 (defun smooth-set-position (cursor destination &optional position)
   (etypecase destination
-    (cluffer:line
-     (if (cluffer:cursor-attached-p cursor)
-         (unless (eq destination (cluffer:line cursor))
-           (cluffer:detach-cursor cursor)
-           (cluffer:attach-cursor cursor destination))
-         (cluffer:attach-cursor cursor destination)))
-    (cluffer:cursor
+    (eikonal.cluffer:line
+     (if (eikonal.cluffer:cursor-attached-p cursor)
+         (unless (eq destination (eikonal.cluffer:line cursor))
+           (eikonal.cluffer:detach-cursor cursor)
+           (eikonal.cluffer:attach-cursor cursor destination))
+         (eikonal.cluffer:attach-cursor cursor destination)))
+    (eikonal.cluffer:cursor
      (smooth-set-position cursor
-                          (cluffer:line destination)
-                          (cluffer:cursor-position destination)))
+                          (eikonal.cluffer:line destination)
+                          (eikonal.cluffer:cursor-position destination)))
     (integer
      (setf (cursor-linear-position cursor) destination))
     (null
      #+ (or) (break "Null destination: ~a ~a." cursor destionation)))
   (when position
-    (handler-case (setf (cluffer:cursor-position cursor) position)
-      (cluffer:end-of-line ()
-        (cluffer:end-of-line cursor)))))
+    (handler-case (setf (eikonal.cluffer:cursor-position cursor) position)
+      (eikonal.cluffer:end-of-line ()
+        (eikonal.cluffer:end-of-line cursor)))))
 
 (defun smooth-clean-buffer (buffer cursor)
   (smooth-beg-of-buffer buffer cursor)
   (handler-case (loop (smooth-delete-line cursor))
-    (cluffer:end-of-buffer ()))
-  (assert (= 1 (cluffer:line-count buffer)))
-  (assert (= 0 (cluffer:item-count (cluffer:line cursor)))))
+    (eikonal.cluffer:end-of-buffer ()))
+  (assert (= 1 (eikonal.cluffer:line-count buffer)))
+  (assert (= 0 (eikonal.cluffer:item-count (eikonal.cluffer:line cursor)))))
 
 (defun smooth-beg-of-buffer (buffer cursor)
-  (symbol-macrolet ((line0 (cluffer:find-line buffer 0)))
-    (unless (zerop (cluffer:line-number cursor))
-      (cluffer:detach-cursor cursor)
-      (cluffer:attach-cursor cursor line0)))
-  (cluffer:beginning-of-line cursor))
+  (symbol-macrolet ((line0 (eikonal.cluffer:find-line buffer 0)))
+    (unless (zerop (eikonal.cluffer:line-number cursor))
+      (eikonal.cluffer:detach-cursor cursor)
+      (eikonal.cluffer:attach-cursor cursor line0)))
+  (eikonal.cluffer:beginning-of-line cursor))
 
 (defun smooth-end-of-buffer (buffer cursor)
-  (let ((cline (cluffer:line cursor))
-        (bline (cluffer:find-line buffer (1- (cluffer:line-count buffer)))))
+  (let ((cline (eikonal.cluffer:line cursor))
+        (bline (eikonal.cluffer:find-line buffer (1- (eikonal.cluffer:line-count buffer)))))
     (unless (eq cline bline)
-      (cluffer:detach-cursor cursor)
-      (cluffer:attach-cursor cursor bline)))
-  (cluffer:end-of-line cursor))
+      (eikonal.cluffer:detach-cursor cursor)
+      (eikonal.cluffer:attach-cursor cursor bline)))
+  (eikonal.cluffer:end-of-line cursor))
 
 (defun smooth-move-line (buffer cursor offset)
-  (let* ((lnum (+ (cluffer:line-number cursor) offset))
-         (cpos (cluffer:cursor-position cursor))
-         (lmax (1- (cluffer:line-count buffer)))
-         (next (cluffer:find-line buffer (clamp lnum 0 lmax))))
-    (cluffer:detach-cursor cursor)
-    (handler-case (cluffer:attach-cursor cursor next cpos)
-      (cluffer:end-of-line ()
-        (cluffer:attach-cursor cursor next)
-        (cluffer:end-of-line cursor)))))
+  (let* ((lnum (+ (eikonal.cluffer:line-number cursor) offset))
+         (cpos (eikonal.cluffer:cursor-position cursor))
+         (lmax (1- (eikonal.cluffer:line-count buffer)))
+         (next (eikonal.cluffer:find-line buffer (clamp lnum 0 lmax))))
+    (eikonal.cluffer:detach-cursor cursor)
+    (handler-case (eikonal.cluffer:attach-cursor cursor next cpos)
+      (eikonal.cluffer:end-of-line ()
+        (eikonal.cluffer:attach-cursor cursor next)
+        (eikonal.cluffer:end-of-line cursor)))))
 
 (defun smooth-warp-line (buffer cursor offset)
-  (let* ((lnum (+ (cluffer:line-number cursor) offset))
-         (cpos (cluffer:cursor-position cursor))
-         (lcnt (cluffer:line-count buffer))
-         (next (cluffer:find-line buffer (mod lnum lcnt))))
-    (cluffer:detach-cursor cursor)
-    (handler-case (cluffer:attach-cursor cursor next cpos)
-      (cluffer:end-of-line ()
-        (cluffer:attach-cursor cursor next)
-        (cluffer:end-of-line cursor)))))
+  (let* ((lnum (+ (eikonal.cluffer:line-number cursor) offset))
+         (cpos (eikonal.cluffer:cursor-position cursor))
+         (lcnt (eikonal.cluffer:line-count buffer))
+         (next (eikonal.cluffer:find-line buffer (mod lnum lcnt))))
+    (eikonal.cluffer:detach-cursor cursor)
+    (handler-case (eikonal.cluffer:attach-cursor cursor next cpos)
+      (eikonal.cluffer:end-of-line ()
+        (eikonal.cluffer:attach-cursor cursor next)
+        (eikonal.cluffer:end-of-line cursor)))))
 
 (defun smooth-jump-line (buffer cursor lnum)
-  (let* ((lmax (1- (cluffer:line-count buffer)))
-         (next (cluffer:find-line buffer (clamp lnum 0 lmax))))
-    (cluffer:detach-cursor cursor)
-    (cluffer:attach-cursor cursor next 0)))
+  (let* ((lmax (1- (eikonal.cluffer:line-count buffer)))
+         (next (eikonal.cluffer:find-line buffer (clamp lnum 0 lmax))))
+    (eikonal.cluffer:detach-cursor cursor)
+    (eikonal.cluffer:attach-cursor cursor next 0)))
 
 (defun smooth-delete-line (cursor)
-  (if (cluffer:end-of-line-p cursor)
-      (cluffer:join-line cursor)
-      (handler-case (loop (cluffer:delete-item cursor))
-        (cluffer:end-of-line ()))))
+  (if (eikonal.cluffer:end-of-line-p cursor)
+      (eikonal.cluffer:join-line cursor)
+      (handler-case (loop (eikonal.cluffer:delete-item cursor))
+        (eikonal.cluffer:end-of-line ()))))
 
 (defun smooth-kill-line (cursor)
-  (prog1 (if (cluffer:end-of-line-p cursor)
+  (prog1 (if (eikonal.cluffer:end-of-line-p cursor)
              (vector #\newline)
-             (copy-seq (cluffer:items cursor :start (cluffer:cursor-position cursor))))
+             (copy-seq (eikonal.cluffer:items cursor :start (eikonal.cluffer:cursor-position cursor))))
     (smooth-delete-line cursor)))
 
 (defun smooth-delete-input (slide)
@@ -393,14 +393,14 @@
 (defun smooth-insert-items (cursor items &key start end)
   (loop for idx from (or start 0) below (or end (length items))
         for item = (aref items idx)
-        do (cluffer:insert-item cursor item)))
+        do (eikonal.cluffer:insert-item cursor item)))
 
 (defun smooth-insert-line (cursor items &key start end)
   ;; This "insert" ignores a newline character.
   (loop for idx from (or start 0) below (or end (length items))
         for item = (aref items idx)
         unless (eql item #\newline)
-          do (cluffer:insert-item cursor item)))
+          do (eikonal.cluffer:insert-item cursor item)))
 
 (defun smooth-replace-input (slide items &rest args &key start end)
   (declare (ignore start end))
@@ -423,15 +423,15 @@
 ;;; This DWIM operator compares line and cursor positions. When a cursor is
 ;;; compared with a line then 0 means "attached to a line". [-1 0 +1]
 (defun cursor-compare (c1 c2)
-  (let ((l1 (cluffer:line-number c1))
-        (l2 (cluffer:line-number c2)))
+  (let ((l1 (eikonal.cluffer:line-number c1))
+        (l2 (eikonal.cluffer:line-number c2)))
     (cond ((< l1 l2) -1)
           ((> l1 l2) +1)
-          ((or (typep c1 'cluffer:line)
-               (typep c2 'cluffer:line))
+          ((or (typep c1 'eikonal.cluffer:line)
+               (typep c2 'eikonal.cluffer:line))
            0)
-          ((let ((p1 (cluffer:cursor-position c1))
-                 (p2 (cluffer:cursor-position c2)))
+          ((let ((p1 (eikonal.cluffer:cursor-position c1))
+                 (p2 (eikonal.cluffer:cursor-position c2)))
              (cond ((< p1 p2) -1)
                    ((> p1 p2) +1)
                    (t          0)))))))
@@ -462,15 +462,15 @@
   (flet ((get-position (obj)
            (etypecase obj
              (buffer-slide   (values (lcursor obj) (rcursor obj)))
-             (cluffer:cursor (values obj obj))
-             (cluffer:line
+             (eikonal.cluffer:cursor (values obj obj))
+             (eikonal.cluffer:line
               (let* ((slide (make-buffer-slide obj))
-                     (count (cluffer:item-count obj))
+                     (count (eikonal.cluffer:item-count obj))
                      (lcursor (lcursor slide))
                      (rcursor (rcursor slide)))
                 (push slide free)
-                (setf (cluffer:cursor-position lcursor) 0
-                      (cluffer:cursor-position rcursor) count)
+                (setf (eikonal.cluffer:cursor-position lcursor) 0
+                      (eikonal.cluffer:cursor-position rcursor) count)
                 (values lcursor rcursor)))))
          (strict= (q x y z)
            (if (and (cursor= q y) (cursor= x z))
@@ -519,14 +519,14 @@
                      for lcursor = (lcursor slide)
                      for rcursor = (rcursor slide)
                      when (cursor= lcursor line)
-                       collect (list (cluffer:cursor-position lcursor)
+                       collect (list (eikonal.cluffer:cursor-position lcursor)
                                      :add slide lcursor)
                      when (cursor= rcursor line)
-                       collect (list (cluffer:cursor-position rcursor)
+                       collect (list (eikonal.cluffer:cursor-position rcursor)
                                      :del slide rcursor)))
              (process-line (line)
                (loop with start = 0
-                     with end = (cluffer:item-count line)
+                     with end = (eikonal.cluffer:item-count line)
                      for (pos op sel cur) in (butcher-line line)
                      do (cond
                           ((= pos start)
@@ -546,46 +546,46 @@
 
 (defun map-over-items (function slice)
   (flet ((map-line (line)
-           (loop for item across (cluffer:items line) do
+           (loop for item across (eikonal.cluffer:items line) do
              (funcall function item))
-           (unless (cluffer:last-line-p line)
+           (unless (eikonal.cluffer:last-line-p line)
              (funcall function #\newline)))
          (map-slide (line &key start (end nil endp))
            (orf start 0)
-           (orf end (cluffer:item-count line))
-           (loop with items = (cluffer:items line)
+           (orf end (eikonal.cluffer:item-count line))
+           (loop with items = (eikonal.cluffer:items line)
                  for index from start below end
                  for item = (aref items index) do
                    (funcall function item))
            (unless endp
              (funcall function #\newline))))
     (etypecase slice
-      (cluffer:buffer
+      (eikonal.cluffer:buffer
        (map-over-lines #'map-line slice))
-      (cluffer:line
+      (eikonal.cluffer:line
        (map-line slice))
       (buffer-slide
        (map-over-slide #'map-slide slice)))))
 
 (defun map-over-lines (function buffer)
-  (loop with length = (cluffer:line-count buffer)
+  (loop with length = (eikonal.cluffer:line-count buffer)
         for lineno from 0 below length
-        for line = (cluffer:find-line buffer lineno)
+        for line = (eikonal.cluffer:find-line buffer lineno)
         do (funcall function line)))
 
 (defun map-over-slide (function slide)
   (when (mark-attached-p slide)
     (loop with lcursor = (lcursor slide)
-          with llineno = (cluffer:line-number lcursor)
-          with lcurpos = (cluffer:cursor-position lcursor)
+          with llineno = (eikonal.cluffer:line-number lcursor)
+          with lcurpos = (eikonal.cluffer:cursor-position lcursor)
           with rcursor = (rcursor slide)
-          with rlineno = (cluffer:line-number rcursor)
-          with rcurpos = (cluffer:cursor-position rcursor)
-          with buffer = (cluffer:buffer lcursor)
+          with rlineno = (eikonal.cluffer:line-number rcursor)
+          with rcurpos = (eikonal.cluffer:cursor-position rcursor)
+          with buffer = (eikonal.cluffer:buffer lcursor)
           for lineno from llineno upto rlineno
           for args = `(,@(and (= lineno llineno) `(:start ,lcurpos))
                        ,@(and (= lineno rlineno) `(:end   ,rcurpos)))
-          do (apply function (cluffer:find-line buffer lineno) args))))
+          do (apply function (eikonal.cluffer:find-line buffer lineno) args))))
 
 (defun string-from-items (items &key start end)
   (with-output-to-string (str)
@@ -603,7 +603,7 @@
 
 (defun line-string (line &rest args &key start end)
   (declare (ignore start end))
-  (apply #'string-from-items (cluffer:items line) args))
+  (apply #'string-from-items (eikonal.cluffer:items line) args))
 
 (defun slide-string (slide)
   (when (mark-attached-p slide)

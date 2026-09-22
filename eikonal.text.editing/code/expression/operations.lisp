@@ -68,7 +68,7 @@
                              :for done = (progn
                                            (move-to-expression-boundary
                                             probe child :start)
-                                           (cluffer:cursor<= cursor probe))
+                                           (eikonal.cluffer:cursor<= cursor probe))
                              :until done
                              :finally (return
                                         (ecase direction
@@ -258,7 +258,7 @@
 (defmethod eject ((cursor c:cursor) (unit expression) (direction t))
   (let* ((syntax-tree (syntax-tree unit))
          (expression  (block nil
-                        (let ((buffer (cluffer:buffer cursor)))
+                        (let ((buffer (eikonal.cluffer:buffer cursor)))
                           (multiple-value-bind (start-relation end-relation)
                               (ecase direction
                                 (:forward  (values '<= '<))
@@ -305,11 +305,11 @@
               ;; modified EXPRESSION.
               (ecase direction
                 (:forward
-                 (loop :while (cluffer:cursor<= sibling-boundary cursor)
+                 (loop :while (eikonal.cluffer:cursor<= sibling-boundary cursor)
                        :do (setf adjusted-cursor-p t)
                            (edit:move-item-backward cursor)))
                 (:backward
-                 (loop :while (cluffer:cursor<= cursor sibling-boundary)
+                 (loop :while (eikonal.cluffer:cursor<= cursor sibling-boundary)
                        :do (setf adjusted-cursor-p t)
                            (edit:move-item-forward cursor))))
               (ecase direction
@@ -334,7 +334,7 @@
       (ecase direction
         (:forward  (values '<= '<))
         (:backward (values '<  '<=)))
-    (let ((buffer          (cluffer:buffer cursor))
+    (let ((buffer          (eikonal.cluffer:buffer cursor))
           (best-expression nil)
           (best-child      nil)
           (best-target     nil))
@@ -413,8 +413,8 @@
   ;; balanced: either to the end of the cursor line or to the end of an
   ;; expression which starts on the cursor line.
   (let* ((syntax-tree     :ast)
-         (cursor-line     (cluffer:line-number cursor))
-         (cursor-column   (cluffer:cursor-position cursor))
+         (cursor-line     (eikonal.cluffer:line-number cursor))
+         (cursor-column   (eikonal.cluffer:cursor-position cursor))
          (best-expression nil)
          (best-end-line   nil)
          (best-end-column nil))
@@ -491,7 +491,7 @@
            ;; the closing delimiter of EXPRESSION. Otherwise delete to the end
            ;; of the line.
            (with-cursor-at-expression-boundary (end cursor best-expression :end)
-             (cond ((= (cluffer:line-number end) cursor-line)
+             (cond ((= (eikonal.cluffer:line-number end) cursor-line)
                     (move-delimiter end :backward)
                     (edit:delete cursor end :forward))
                    (t

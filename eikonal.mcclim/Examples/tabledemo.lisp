@@ -1,4 +1,4 @@
-(defpackage "eikonal.clim.demo.tables.with.borders" (:nicknames "CLIM-DEMO.TABLES-WITH-BORDERS")
+(defpackage "EIKONAL.CLIM.DEMO.TABLES.WITH.BORDERS" (:nicknames "CLIM-DEMO.TABLES-WITH-BORDERS")
   (:use "CLIM" "CLIME" "CLIM-LISP")
   (:export "RUN" "TABLES-WITH-BORDERS"))
 

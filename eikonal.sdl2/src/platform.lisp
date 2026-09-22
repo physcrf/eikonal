@@ -68,6 +68,6 @@ function frequently, and perhaps ignore changes until they seem to be stable for
   (with-foreign-objects ((seconds :int)
                          (percent :int))
     (let ((state (sdl-get-power-info seconds percent)))
-      (values (autowrap:enum-key 'sdl2-ffi::sdl-power-state state)
+      (values (autowrap:enum-key 'eikonal.sdl2.ffi::sdl-power-state state)
               (mem-ref seconds :int)
               (mem-ref percent :int)))))

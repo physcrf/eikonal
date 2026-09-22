@@ -1,4 +1,4 @@
-(defpackage "eikonal.clim.demo.accepting.values" (:nicknames "CLIM-DEMO.ACCEPTING-VALUES")
+(defpackage "EIKONAL.CLIM.DEMO.ACCEPTING.VALUES" (:nicknames "CLIM-DEMO.ACCEPTING-VALUES")
   (:use "CLIM-LISP" "CLIM")
   (:export "AV-TEST"))
 (in-package "CLIM-DEMO.ACCEPTING-VALUES")
@@ -15,11 +15,11 @@
                   (setf (slot-value frame slot-name) nil))))))
       (cond
         ((string= default "yes")
-         (clim:with-radio-box (:orientation :vertical :value-changed-callback #'clb)
+         (eikonal.clim:with-radio-box (:orientation :vertical :value-changed-callback #'clb)
            "no"
            (radio-box-current-selection "yes")))
         ((string= default "no")
-         (clim:with-radio-box (:orientation :vertical :value-changed-callback #'clb)
+         (eikonal.clim:with-radio-box (:orientation :vertical :value-changed-callback #'clb)
            (radio-box-current-selection "no")
            "yes"))))))
 
@@ -78,7 +78,7 @@
 (defvar *align-prompts-p* nil)
 
 (defmacro call-accepting-values-test (name form)
-  `(with-slots (own-window-p align-prompts-p) clim:*application-frame*
+  `(with-slots (own-window-p align-prompts-p) eikonal.clim:*application-frame*
      (let ((*align-prompts-p* align-prompts-p)
            (*own-window-p* own-window-p))
        (format t "Test: ~A~%" ',name)
@@ -111,13 +111,13 @@
 ;;; Some simple examples from the Franz user manual. You can run
 ;;; these from the listener.
 (defun accepting-interval (&key (min -1.0) (max 1.0) (stream *query-io*))
-  (clim:accepting-values (stream :resynchronize-every-pass t
+  (eikonal.clim:accepting-values (stream :resynchronize-every-pass t
                                  :own-window *own-window-p*
                                  :align-prompts *align-prompts-p*)
     (fresh-line stream)
-    (setq min (clim:accept 'real :default min :prompt "Min":stream stream))
+    (setq min (eikonal.clim:accept 'real :default min :prompt "Min":stream stream))
     (fresh-line stream)
-    (setq max (clim:accept 'real :default max :prompt "Max" :stream stream))
+    (setq max (eikonal.clim:accept 'real :default max :prompt "Max" :stream stream))
     (when (< max min)
       (rotatef min max)))
   (values min max))
@@ -161,19 +161,19 @@
     (declare (ignore second))
     (restart-case
         (progn
-          (clim:accepting-values (stream :own-window *own-window-p*
+          (eikonal.clim:accepting-values (stream :own-window *own-window-p*
                                          :align-prompts *align-prompts-p*
                                          :label "Enter the time")
-            (setq month (clim:accept 'integer :stream stream
+            (setq month (eikonal.clim:accept 'integer :stream stream
                                       :default month :prompt "Month"))
             (terpri stream)
-            (setq day (clim:accept 'integer :stream stream
+            (setq day (eikonal.clim:accept 'integer :stream stream
                                     :default day :prompt "Day"))
             (terpri stream)
-            (setq hour (clim:accept 'integer :stream stream
+            (setq hour (eikonal.clim:accept 'integer :stream stream
                                      :default hour :prompt "Hour"))
             (terpri stream)
-            (setq minute (clim:accept 'integer :stream stream
+            (setq minute (eikonal.clim:accept 'integer :stream stream
                                        :default minute :prompt "Minute")))
           ;; This could be code to reset the time, but instead
           ;; we’re just printing it out
@@ -186,22 +186,22 @@
       (decode-universal-time (get-universal-time))
     (restart-case
         (progn
-          (clim:accepting-values (stream :own-window *own-window-p*
+          (eikonal.clim:accepting-values (stream :own-window *own-window-p*
                                          :align-prompts *align-prompts-p*
                                          :label "Enter the time")
-            (setq month (clim:accept 'integer :stream stream
+            (setq month (eikonal.clim:accept 'integer :stream stream
                                      :default month :prompt "Month"))
             (terpri stream)
-            (setq day (clim:accept 'integer :stream stream
+            (setq day (eikonal.clim:accept 'integer :stream stream
                                    :default day :prompt "Day"))
             (terpri stream)
-            (setq hour (clim:accept 'integer :stream stream
+            (setq hour (eikonal.clim:accept 'integer :stream stream
                                     :default hour :prompt "Hour"))
             (terpri stream)
-            (setq minute (clim:accept 'integer :stream stream
+            (setq minute (eikonal.clim:accept 'integer :stream stream
                                       :default minute :prompt "Minute"))
             (terpri stream)
-            (clim:accept-values-command-button (stream) "Zero seconds"
+            (eikonal.clim:accept-values-command-button (stream) "Zero seconds"
               (setq second 0)))
           ;; This could be code to reset the time, but
           ;; instead we’re just printing it out
@@ -238,15 +238,15 @@
 (defun menu-choose-3 ()
   (menu-choose '(circle square triangle)
                :printer #'(lambda (item stream)
-                            (clim:with-drawing-options (stream :ink clim:+yellow+)
+                            (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+yellow+)
                               (case item
-                                (circle (clim:draw-circle* stream 0 0 10))
-                                (square (clim:draw-polygon*
+                                (circle (eikonal.clim:draw-circle* stream 0 0 10))
+                                (square (eikonal.clim:draw-polygon*
                                          stream '(-8 -8 -8 8 8 8 8 -8)))
-                                (triangle (clim:draw-polygon*
+                                (triangle (eikonal.clim:draw-polygon*
                                            stream '(10 8 0 -10 -10 8))))))))
 (defun menu-choose-4 ()
-  (clim:menu-choose
+  (eikonal.clim:menu-choose
    '(("Class: Osteichthyes"
       :documentation "Bony fishes"
       :style (nil :italic nil))
@@ -410,7 +410,7 @@
     (values abbrev prez vp)))
 
 (defun accepting-with-text-field (&key (stream *query-io*))
-  (clim:accepting-values (stream :resynchronize-every-pass t
+  (eikonal.clim:accepting-values (stream :resynchronize-every-pass t
                                  :own-window *own-window-p*
                                  :align-prompts *align-prompts-p*)
     (fresh-line stream)
@@ -424,7 +424,7 @@
       (nreverse results))))
 
 (defun accepting-with-gadgets (&key (stream *query-io*))
-  (clim:accepting-values (stream :resynchronize-every-pass t
+  (eikonal.clim:accepting-values (stream :resynchronize-every-pass t
                                  :own-window *own-window-p*
                                  :align-prompts *align-prompts-p*)
     (fresh-line stream)

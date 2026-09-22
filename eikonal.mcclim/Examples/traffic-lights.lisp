@@ -92,7 +92,7 @@
 (defmethod traffic-lights-frame-top-level ((frame application-frame))
   (setf (slot-value frame 'light) (find-pane-named frame 'light)
         (slot-value frame 'radio-box) (find-pane-named frame 'radio-box))
-  (clim-extensions:simple-event-loop))
+  (eikonal.clim.extensions:simple-event-loop))
 
 (defmacro make-color-chooser-toggle-button (name label callback)
   `(make-pane 'toggle-button

@@ -45,19 +45,19 @@
        ((reader-error
           (lambda (condition)
             (destructuring-bind (line . column)
-                (eclector.base:stream-position condition)
+                (eikonal.eclector.base:stream-position condition)
               (dbg:log :read "Handling condition at ~D:~D: ~A~%"
                        line column condition)
-              (let* ((offset       (eclector.base:position-offset condition))
-                     (length       (eclector.base:range-length condition))
+              (let* ((offset       (eikonal.eclector.base:position-offset condition))
+                     (length       (eikonal.eclector.base:range-length condition))
                      (start-column (max 0 (+ column offset)))
                      (end-column   (+ start-column length))
                      (error-wad    (make-error-wad
                                     condition
                                     line start-column line end-column)))
                 (push error-wad *errors*)))
-            (dbg:log :read "Invoking ~A restart~%" 'eclector.reader:recover)
-            (eclector.reader:recover))))
+            (dbg:log :read "Invoking ~A restart~%" 'eikonal.eclector.reader:recover)
+            (eikonal.eclector.reader:recover))))
      ,@body))
 
 (defmethod reader:read-maybe-nothing :around
@@ -128,11 +128,11 @@
           ;; etc. by CACHED.
           (dep:install-state-from-user cached nil)
           ;;
-          (push cached (first eclector.parse-result::*stack*)) ; HACK
+          (push cached (first eikonal.eclector.parse.result::*stack*)) ; HACK
           ))))
 
 (defun read-and-cache-top-level-expression (analyzer client)
-  ;; Use `eclector.reader:read-maybe-nothing' to read either a single
+  ;; Use `eikonal.eclector.reader:read-maybe-nothing' to read either a single
   ;; skipped input or an object. Both are pushed into the prefix of
   ;; the cache that is associated with ANALYZER.
   ;;
@@ -143,7 +143,7 @@
   ;; the wad tree.
   (multiple-value-bind (object kind wad)
       (with-error-recording ()
-        (eclector.reader:read-maybe-nothing client analyzer nil nil))
+        (eikonal.eclector.reader:read-maybe-nothing client analyzer nil nil))
     (declare (ignore object))
     ;; After reading a top-level expression, pop state cells that have
     ;; top-level-expression scope but not global scope.
@@ -212,7 +212,7 @@
                           (dbg:log :read "---~76,,,'-@< Reading at ~D:~D ~>~%"
                                    (line-number analyzer) (item-number analyzer))
                           (multiple-value-bind (kind wad orphan-result)
-                              (eclector.reader:call-as-top-level-read
+                              (eikonal.eclector.reader:call-as-top-level-read
                                client (lambda ()
                                         (read-and-cache-top-level-expression
                                          analyzer client))

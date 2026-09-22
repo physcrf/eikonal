@@ -96,14 +96,14 @@
          '(circle square triangle)
          :printer
          #'(lambda (item stream)
-             (clim:with-drawing-options (stream :ink clim:+dark-red+)
+             (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+dark-red+)
                (case item
                  (circle
-                  (clim:draw-circle* stream 0 0 10))
+                  (eikonal.clim:draw-circle* stream 0 0 10))
                  (square
-                  (clim:draw-rectangle* stream 0 0 20 20))
+                  (eikonal.clim:draw-rectangle* stream 0 0 20 20))
                  (triangle
-                  (clim:draw-polygon* stream '(10 8 0 -10 -10 8)))))))
+                  (eikonal.clim:draw-polygon* stream '(10 8 0 -10 -10 8)))))))
     (circle (make-ellipse* 100 100 100 0 0 100))
     (triangle (make-polygon* '(100 0 200 200 0 200 100 0)))
     (square (make-rectangle* 0 0 200 200))))
@@ -233,7 +233,7 @@
   (let* ((object (presentation-object from-presentation))
          (<-sheet (<-sheet object)))
     (multiple-value-bind (cx cy) (untransform-position <-sheet cx cy)
-      (let ((angle (clim-internals::atan* cx cy)))
+      (let ((angle (eikonal.clim.internals::atan* cx cy)))
         (cmd-rotate-sheet object angle 0 0)))))
 
 (let ((last-angle 0))
@@ -243,7 +243,7 @@
            (<-sheet (<-sheet object))
            (->sheet (invert-transformation <-sheet)))
       (multiple-value-bind (cx cy) (transform-position ->sheet cx cy)
-        (let ((angle (clim-internals::atan* cx cy)))
+        (let ((angle (eikonal.clim.internals::atan* cx cy)))
           (cmd-rotate-region object (- angle last-angle) 0 0)
           (setf last-angle angle))))))
 

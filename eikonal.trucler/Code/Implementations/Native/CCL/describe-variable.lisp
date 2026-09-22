@@ -1,10 +1,10 @@
 (cl:in-package #:trucler-native-ccl)
 
-(defmethod trucler:describe-variable
+(defmethod eikonal.trucler:describe-variable
     ((client client) (env null) (name symbol))
-  (trucler:describe-variable client *null-lexical-environment* name))
+  (eikonal.trucler:describe-variable client *null-lexical-environment* name))
 
-(defmethod trucler:describe-variable
+(defmethod eikonal.trucler:describe-variable
     ((client client) (env ccl::lexical-environment) (name symbol))
   (multiple-value-bind (info more)
       (let ((ccl::*nx-lexical-environment* env))
@@ -31,9 +31,9 @@
        (make-instance 'local-special-variable-description
          :name name))
       (null
-       (trucler:describe-variable client (ccl::definition-environment env) name)))))
+       (eikonal.trucler:describe-variable client (ccl::definition-environment env) name)))))
 
-(defmethod trucler:describe-variable
+(defmethod eikonal.trucler:describe-variable
     ((client client) (env ccl::definition-environment) (name symbol))
   (let ((symbol-macro-entry (assoc name (ccl::defenv.symbol-macros env)))
         (constant-entry (assoc name (ccl::defenv.constants env)))

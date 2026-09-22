@@ -13,7 +13,7 @@
 ;;; A collection of tests for various drawing functions with timing and across
 ;;; multiple backends.
 
-(defpackage "eikonal.clim.demo.drawing.tests" (:nicknames "CLIM-DEMO.DRAWING-TESTS")
+(defpackage "EIKONAL.CLIM.DEMO.DRAWING.TESTS" (:nicknames "CLIM-DEMO.DRAWING-TESTS")
   (:use "CLIM-LISP" "CLIM" "CLIM-EXTENSIONS")
   (:import-from #:alexandria
                 #:symbolicate
@@ -1402,11 +1402,11 @@ outside the clipping area should be grey.")
 (define-drawing-test "Text" "Size" (frame stream)
     ""
   (declare (ignore frame))
-  (let ((state (make-instance 'clim-demo::state :text        "Ciao"
+  (let ((state (make-instance 'eikonal.clim.demo::state :text        "Ciao"
                                                 :text-family :sans-serif
                                                 :text-face   :roman
                                                 :text-size   100)))
-    (clim-demo::draw-text-size-info stream state)))
+    (eikonal.clim.demo::draw-text-size-info stream state)))
 
 (define-drawing-test "Text" "Transformation + Alignment" (frame stream)
     "This regression test checks if aligned text is transformed correctly (only last two cases have custom transformation and alignment, rest have default alignment for comparison). Notation: TG is transform-glyphs, XA is align-x, YA is align-y, wrfg is with-room-for-graphics. Lack of values means they take default values (TG=nil, XA=left, YA=baseline). Red dot shows the coordinate at which we draw the text and the beginning of the rectangle made for scale. Each test case is wrapped in surrounding-output-with-border."

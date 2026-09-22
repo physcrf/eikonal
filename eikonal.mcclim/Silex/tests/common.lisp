@@ -1,4 +1,4 @@
-(defpackage "eikonal.silex/tests" (:nicknames "SILEX/TESTS")
+(defpackage "EIKONAL.SILEX/TESTS" (:nicknames "SILEX/TESTS")
   (:use "CLIM-LISP" "CLIM" "CLIM-EXTENSIONS"))
 (in-package "SILEX/TESTS")
 
@@ -48,7 +48,7 @@
               sheet))
           (kill-sheet (sheet)
             (sheet-disown-child (graft sheet) sheet)))
-     (let* ((,port-var (clim:find-port :server-path '(:null)))
+     (let* ((,port-var (eikonal.clim:find-port :server-path '(:null)))
             (,sheet-var (open-sheet ,port-var)))
        (unwind-protect (progn ,@body)
          (kill-sheet ,sheet-var)

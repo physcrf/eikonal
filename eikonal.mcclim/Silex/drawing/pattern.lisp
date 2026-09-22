@@ -248,7 +248,7 @@ bitmap file whose format is not supported." ))
 
 (defun read-bitmap-file (pathname &key (format :bitmap))
   "Read a bitmap file named by PATHNAME. FORMAT is a keyword symbol naming any
-defined bitmap file format defined by CLIM-EXTENSIONS:DEFINE-BITMAP-FILE-READER.
+defined bitmap file format defined by eikonal.clim.extensions:DEFINE-BITMAP-FILE-READER.
 
 Two values are returned: pattern of type IMAGE-PATTERN or if the second value is
 non-NIL returns INDEXED-PATTERN and design-inks for it."
@@ -260,7 +260,7 @@ non-NIL returns INDEXED-PATTERN and design-inks for it."
 (defun write-bitmap-file (image pathname &key (format :bitmap))
   "Write the image-pattern to file named by PATHNAME. FORMAT is a keyword symbol
 naming any defined bitmap file format defined by
-CLIM-EXTENSIONS:DEFINE-BITMAP-FILE-WRITER. Returns a written file pathname."
+eikonal.clim.extensions:DEFINE-BITMAP-FILE-WRITER. Returns a written file pathname."
   (funcall (or (gethash format *bitmap-file-writers*)
                (gethash :fallback *bitmap-file-writers*)
                (error 'unsupported-bitmap-format))
@@ -268,7 +268,7 @@ CLIM-EXTENSIONS:DEFINE-BITMAP-FILE-WRITER. Returns a written file pathname."
 
 (defun make-pattern-from-bitmap-file (pathname &key designs (format :bitmap))
   "Read a bitmap file named by PATHNAME. FORMAT is a keyword symbol naming any
-defined bitmap file format defined by CLIM-EXTENSIONS:DEFINE-BITMAP-FILE-READER.
+defined bitmap file format defined by eikonal.clim.extensions:DEFINE-BITMAP-FILE-READER.
 Returns a pattern representing this file."
   (multiple-value-bind (array read-designs)
       (read-bitmap-file pathname :format format)

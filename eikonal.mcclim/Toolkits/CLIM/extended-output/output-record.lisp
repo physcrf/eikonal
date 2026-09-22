@@ -174,7 +174,7 @@ or (SLOT-NAME SLOT-P)."
     :initarg :stream
     :reader output-history-stream)
    (lock
-    :initform (clim-sys:make-recursive-lock "Output History Lock")
+    :initform (eikonal.clim.sys:make-recursive-lock "Output History Lock")
     :reader output-history-lock)
    (lock-owner
     :initform nil

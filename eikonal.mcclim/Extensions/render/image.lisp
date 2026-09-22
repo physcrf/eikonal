@@ -9,7 +9,7 @@
   (climi::with-drawing-options* (medium args)
     (draw-pattern* medium image x y)))
 
-(clim-internals::def-graphic-op draw-image* (image x y))
+(eikonal.clim.internals::def-graphic-op draw-image* (image x y))
 
 ;;; Image operations
 

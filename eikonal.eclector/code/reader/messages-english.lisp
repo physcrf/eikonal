@@ -134,20 +134,20 @@
               (package-name* (desired-symbol-package condition)))))
 
   (define-reporter ((condition invalid-constituent-character) stream)
-    (format stream "~@<The ~/eclector.base::describe-character-english/ must ~
+    (format stream "~@<The ~/eikonal.eclector.base::describe-character-english/ must ~
                     not occur in a symbol as it is an invalid ~
                     constituent.~@:>"
             (aref (token condition) 0)))
 
   (define-reporter ((condition unterminated-single-escape-in-symbol) stream)
     (format stream "~@<While reading symbol, expected character after ~
-                    the ~/eclector.base::describe-character-english/ ~
+                    the ~/eikonal.eclector.base::describe-character-english/ ~
                     when input ended.~@:>"
             (escape-char condition)))
 
   (define-reporter ((condition unterminated-multiple-escape-in-symbol) stream)
     (format stream "~@<While reading symbol, expected the ~
-                    ~/eclector.base::describe-character-english/ when ~
+                    ~/eikonal.eclector.base::describe-character-english/ when ~
                     input ended.~@:>"
             (delimiter condition)))
 
@@ -179,7 +179,7 @@
 ;;; General reader macro conditions
 
   (define-reporter ((condition sharpsign-invalid) stream)
-    (format stream "~@<The ~/eclector.base::describe-character-english/ is not ~
+    (format stream "~@<The ~/eikonal.eclector.base::describe-character-english/ is not ~
                     a valid sub-character for the # dispatch macro.~@:>"
             (found-character condition)))
 
@@ -210,14 +210,14 @@
     ;; Use the DELIMITER slot instead of a fixed character since the
     ;; reader macro may have been installed on non-default character.
     (format stream "~@<While reading string, expected the ~
-                    ~/eclector.base::describe-character-english/ when input ~
+                    ~/eikonal.eclector.base::describe-character-english/ when input ~
                     ended.~@:>"
             (delimiter condition)))
 
   (define-reporter ((condition unterminated-single-escape-in-string) stream)
     (format stream "~@<While reading string, expected character after ~
                     the escape ~
-                    ~/eclector.base::describe-character-english/ ~
+                    ~/eikonal.eclector.base::describe-character-english/ ~
                     when input ended.~@:>"
             (escape-char condition)))
 
@@ -283,7 +283,7 @@
     ;; reader macro may have been installed on a non-default
     ;; character.
     (format stream "~@<While reading list, expected the ~
-                    ~/eclector.base::describe-character-english/ when input ~
+                    ~/eikonal.eclector.base::describe-character-english/ when input ~
                     ended.~@:>"
             (delimiter condition)))
 
@@ -306,8 +306,8 @@
 
   (define-reporter ((condition invalid-context-for-right-parenthesis) stream)
     (format stream "~@<Unmatched closing parenthesis ~
-                    ~/eclector.base::describe-character-english/~@[ ~
-                    when ~/eclector.base::describe-character-english/ ~
+                    ~/eikonal.eclector.base::describe-character-english/~@[ ~
+                    when ~/eikonal.eclector.base::describe-character-english/ ~
                     was expected~].~@:>"
             (found-character condition)
             (expected-character condition)))
@@ -350,13 +350,13 @@
 
   (define-reporter ((condition unterminated-single-escape-in-character-name) stream)
     (format stream "~@<While reading character name, expected character ~
-                    after the ~/eclector.base::describe-character-english/ ~
+                    after the ~/eikonal.eclector.base::describe-character-english/ ~
                     when input ended.~@:>"
               (escape-char condition)))
 
   (define-reporter ((condition unterminated-multiple-escape-in-character-name) stream)
     (format stream "~@<While reading character name, expected ~
-                    the ~/eclector.base::describe-character-english/ when ~
+                    the ~/eikonal.eclector.base::describe-character-english/ when ~
                     input ended.~@:>"
               (delimiter condition)))
 
@@ -371,7 +371,7 @@
             (base condition)))
 
   (define-reporter ((condition digit-expected) stream)
-    (format stream "~@<The ~/eclector.base::describe-character-english/ is ~
+    (format stream "~@<The ~/eikonal.eclector.base::describe-character-english/ is ~
                     not a digit in base ~D.~@:>"
             (found-character condition) (base condition)))
 
@@ -400,9 +400,9 @@
           (delimiter-2 #\#))
       (format stream "~@<While reading block comment, expected ~
                       \"~A~A\" (that is the ~
-                      ~/eclector.base::describe-character-english/ ~
+                      ~/eikonal.eclector.base::describe-character-english/ ~
                       followed by the ~
-                      ~/eclector.base::describe-character-english/) when ~
+                      ~/eikonal.eclector.base::describe-character-english/) when ~
                       input ended.~@:>"
               (string delimiter-1) (string delimiter-2)
               delimiter-1 delimiter-2)))

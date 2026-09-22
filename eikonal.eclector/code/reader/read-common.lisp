@@ -30,7 +30,7 @@
               for char = (cl:read-char input-stream nil input-stream recursive-p)
               while (and (not (eq char input-stream))
                          (or (eql previous char)
-                             (eq (eclector.readtable:syntax-type readtable char)
+                             (eq (eikonal.eclector.readtable:syntax-type readtable char)
                                  :whitespace)))
               finally (unless (eq char input-stream)
                         (unread-char char input-stream))
@@ -68,7 +68,7 @@
     (when (null char)
       (return-from %read-maybe-nothing (values eof-value :eof)))
     (let ((readtable (state-value client 'cl:*readtable*)))
-      (case (eclector.readtable:syntax-type readtable char)
+      (case (eikonal.eclector.readtable:syntax-type readtable char)
         (:whitespace
          (skip-whitespace* input-stream readtable)
          (values nil :whitespace))

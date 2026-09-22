@@ -1,4 +1,4 @@
-(defpackage "eikonal.clim.demo.seos.wrfg" (:nicknames "CLIM-DEMO.SEOS-WRFG")
+(defpackage "EIKONAL.CLIM.DEMO.SEOS.WRFG" (:nicknames "CLIM-DEMO.SEOS-WRFG")
   (:use "CLIM-LISP" "CLIM" "CLIME")
   (:export "SEOS-WRFG"))
 (in-package "CLIM-DEMO.SEOS-WRFG")

@@ -5,31 +5,31 @@
 ;;; VARIABLE-DESCRIPTION classes.
 
 (defclass lexical-variable-description
-    (trucler:lexical-variable-description)
+    (eikonal.trucler:lexical-variable-description)
   ())
 
 (defclass local-special-variable-description
-    (trucler:local-special-variable-description)
+    (eikonal.trucler:local-special-variable-description)
   ())
 
 (defclass global-special-variable-description
-    (trucler:global-special-variable-description)
+    (eikonal.trucler:global-special-variable-description)
   ())
 
 (defclass constant-variable-description
-    (trucler:constant-variable-description)
+    (eikonal.trucler:constant-variable-description)
   ())
 
 (defclass local-symbol-macro-description
-    (trucler:local-symbol-macro-description)
+    (eikonal.trucler:local-symbol-macro-description)
   ())
 
 (defclass global-symbol-macro-description
-    (trucler:global-symbol-macro-description)
+    (eikonal.trucler:global-symbol-macro-description)
   ())
 
 (defclass global-variable-description
-    (trucler:authentic-variable-description)
+    (eikonal.trucler:authentic-variable-description)
   ())
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -37,27 +37,27 @@
 ;;; FUNCTION-DESCRIPTION classes.
 
 (defclass local-function-description
-    (trucler:local-function-description)
+    (eikonal.trucler:local-function-description)
   ())
 
 (defclass global-function-description
-    (trucler:global-function-description)
+    (eikonal.trucler:global-function-description)
   ())
 
 (defclass generic-function-description
-    (trucler:generic-function-description)
+    (eikonal.trucler:generic-function-description)
   ())
 
 (defclass local-macro-description
-    (trucler:local-macro-description)
+    (eikonal.trucler:local-macro-description)
   ())
 
 (defclass global-macro-description
-    (trucler:global-macro-description)
+    (eikonal.trucler:global-macro-description)
   ())
 
 (defclass special-operator-description
-    (trucler:special-operator-description)
+    (eikonal.trucler:special-operator-description)
   ())
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -65,17 +65,17 @@
 ;;; Other description classes.
 
 (defclass block-description
-    (trucler:block-description)
+    (eikonal.trucler:block-description)
   ())
 
 (defclass tag-description
-    (trucler:tag-description)
+    (eikonal.trucler:tag-description)
   ())
 
 (defclass optimize-description
-    (trucler:optimize-description)
+    (eikonal.trucler:optimize-description)
   ())
 
 (defclass declarations-description
-    (trucler:declarations-description)
+    (eikonal.trucler:declarations-description)
   ())

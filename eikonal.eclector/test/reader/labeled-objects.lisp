@@ -18,13 +18,13 @@
    (%fixup-count :accessor fixup-count
                  :initform 0)))
 
-(defmethod eclector.reader:fixup-graph :after ((client call-counting-client)
+(defmethod eikonal.eclector.reader:fixup-graph :after ((client call-counting-client)
                                                (labeled-object t)
                                                &key object-key)
   (declare (ignore object-key))
   (incf (fixup-graph-count client)))
 
-(defmethod eclector.reader:fixup :after ((client call-counting-client)
+(defmethod eikonal.eclector.reader:fixup :after ((client call-counting-client)
                                          (object t)
                                          (traversal-state t))
   (incf (fixup-count client)))
@@ -41,7 +41,7 @@
           (destructuring-bind (object expected fixup-count) object-expected
             (let ((client (make-instance 'call-counting-client))
                   (seen (make-hash-table :test #'eq)))
-              (eclector.reader:fixup client object seen)
+              (eikonal.eclector.reader:fixup client object seen)
               (typecase object
                 (mock-object
                  (let ((slot-values (list (if (slot-boundp object '%a)
@@ -62,15 +62,15 @@
               (is (= fixup-count (fixup-count client))
                   "~@<For object, ~S expected ~A to be called ~D time~:P, ~
                    but it was called ~D time~:P~@:>"
-                  object 'eclector.reader:fixup
+                  object 'eikonal.eclector.reader:fixup
                   fixup-count (fixup-count client)))))
         (flet ((labeled-object (object &optional (label 1) (finalp t))
-                 (eclector.reader:call-with-label-tracking
+                 (eikonal.eclector.reader:call-with-label-tracking
                   nil (lambda ()
-                        (let ((labeled-object (eclector.reader:note-labeled-object
+                        (let ((labeled-object (eikonal.eclector.reader:note-labeled-object
                                                nil nil label nil)))
                           (if finalp
-                              (eclector.reader:finalize-labeled-object
+                              (eikonal.eclector.reader:finalize-labeled-object
                                nil labeled-object object)
                               labeled-object))))))
           (list ;; cons
@@ -148,8 +148,8 @@
   (do-stream-input-cases (() expected-fixup-graph-count expected-fixup-count)
     (let* ((client (make-instance 'call-counting-client))
            (result (with-stream (stream)
-                     (let ((eclector.base:*client* client))
-                       (eclector.reader:read stream))))
+                     (let ((eikonal.eclector.base:*client* client))
+                       (eikonal.eclector.reader:read stream))))
            (expected (with-stream (stream)
                        (read stream))))
       (expect "read object "(equal* expected result))
@@ -172,7 +172,7 @@
     (for-all ((expression (gen-labels-and-references)))
       (let* ((input (let ((*print-circle* t))
                       (prin1-to-string expression)))
-             (result (eclector.reader:read-from-string input)))
+             (result (eikonal.eclector.reader:read-from-string input)))
         (assert (equal* expression (read-from-string input)))
         (is (equal* expression result))))))
 

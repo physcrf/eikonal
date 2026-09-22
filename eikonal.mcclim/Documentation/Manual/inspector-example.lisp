@@ -48,23 +48,23 @@ in a sample. This measures how spread out they are."))
 
 ;;;; 1
 
-(defmethod clouseau:inspect-object-using-state ((object sample)
-                                                (state  clouseau:inspected-instance)
+(defmethod eikonal.clouseau:inspect-object-using-state ((object sample)
+                                                (state  eikonal.clouseau:inspected-instance)
                                                 (style  (eql :expanded-header))
                                                 (stream t))
   (format stream "SAMPLE n=~D" (sample-size object)))
 
-(defmethod clouseau:inspect-object-using-state ((object sample)
-                                                (state  clouseau:inspected-instance)
+(defmethod eikonal.clouseau:inspect-object-using-state ((object sample)
+                                                (state  eikonal.clouseau:inspected-instance)
                                                 (style  (eql :expanded-body))
                                                 (stream t))
-  (clouseau:formatting-place (object 'clouseau:reader-place 'mean
+  (eikonal.clouseau:formatting-place (object 'eikonal.clouseau:reader-place 'mean
                                      present-place present-object)
     (write-string "mean" stream) ; label
     (present-place stream)       ; place indicator for the "slot"
     (present-object stream))     ; the value of the "slot" is the object
   (fresh-line stream)
-  (clouseau:formatting-place (object 'clouseau:reader-place 'standard-deviation
+  (eikonal.clouseau:formatting-place (object 'eikonal.clouseau:reader-place 'standard-deviation
                                      present-place present-object)
     (write-string "std. dev." stream)
     (present-place stream)
@@ -72,14 +72,14 @@ in a sample. This measures how spread out they are."))
 
 ;;;; 2
 
-(defmethod clouseau:inspect-object-using-state ((object sample)
-                                                (state  clouseau:inspected-instance)
+(defmethod eikonal.clouseau:inspect-object-using-state ((object sample)
+                                                (state  eikonal.clouseau:inspected-instance)
                                                 (style  (eql :expanded-body))
                                                 (stream t))
   (formatting-table (stream)
-    (clouseau:format-place-row stream object 'clouseau:reader-place 'mean
+    (eikonal.clouseau:format-place-row stream object 'eikonal.clouseau:reader-place 'mean
                                 :label "mean")
-    (clouseau:format-place-row stream object 'clouseau:reader-place 'standard-deviation
+    (eikonal.clouseau:format-place-row stream object 'eikonal.clouseau:reader-place 'standard-deviation
                                 :label "std. dev.")))
 
 ;;;; 3
@@ -91,23 +91,23 @@ in a sample. This measures how spread out they are."))
       (princ #\x stream)
       (draw-line* stream 0 0 (text-size stream #\x) 0))))
 
-(defmethod clouseau:inspect-object-using-state ((object sample)
-                                                (state  clouseau:inspected-instance)
+(defmethod eikonal.clouseau:inspect-object-using-state ((object sample)
+                                                (state  eikonal.clouseau:inspected-instance)
                                                 (style  (eql :expanded-body))
                                                 (stream t))
   (formatting-table (stream)
-    (clouseau:format-place-row stream object 'clouseau:reader-place 'mean
+    (eikonal.clouseau:format-place-row stream object 'eikonal.clouseau:reader-place 'mean
                                 :label #'xbar)
-    (clouseau:format-place-row stream object 'clouseau:reader-place 'standard-deviation
+    (eikonal.clouseau:format-place-row stream object 'eikonal.clouseau:reader-place 'standard-deviation
                                 :label #\S)))
 
 ;;;; 4
 
-(defmethod clouseau:inspect-object-using-state ((object sample)
-                                                (state  clouseau:inspected-instance)
+(defmethod eikonal.clouseau:inspect-object-using-state ((object sample)
+                                                (state  eikonal.clouseau:inspected-instance)
                                                 (style  (eql :expanded-header))
                                                 (stream t))
-  (clouseau::inspect-class-as-name (class-of object) stream :context-object object)
+  (eikonal.clouseau::inspect-class-as-name (class-of object) stream :context-object object)
   (write-char #\Space stream)
   (with-drawing-options (stream :text-family :serif :text-face :italic)
     (write-char #\n stream))
@@ -115,20 +115,20 @@ in a sample. This measures how spread out they are."))
 
 ;;;; 5
 
-(defmethod clouseau:inspect-object-using-state ((object sample)
-                                                (state  clouseau:inspected-instance)
+(defmethod eikonal.clouseau:inspect-object-using-state ((object sample)
+                                                (state  eikonal.clouseau:inspected-instance)
                                                 (style  (eql :expanded-body))
                                                 (stream t))
   (formatting-table (stream)
-    (clouseau:format-place-row stream object 'clouseau:reader-place 'mean
+    (eikonal.clouseau:format-place-row stream object 'eikonal.clouseau:reader-place 'mean
                                :label #'xbar)
-    (clouseau:format-place-row stream object 'clouseau:reader-place 'standard-deviation
+    (eikonal.clouseau:format-place-row stream object 'eikonal.clouseau:reader-place 'standard-deviation
                                :label #\S :label-style '(:text-face :italic)))
   (fresh-line stream)
-  (clouseau:inspect-object-using-state object state :histogram stream))
+  (eikonal.clouseau:inspect-object-using-state object state :histogram stream))
 
-(defmethod clouseau:inspect-object-using-state ((object sample)
-                                                (state  clouseau:inspected-instance)
+(defmethod eikonal.clouseau:inspect-object-using-state ((object sample)
+                                                (state  eikonal.clouseau:inspected-instance)
                                                 (style  (eql :histogram))
                                                 (stream t))
   (let* ((data (data object))

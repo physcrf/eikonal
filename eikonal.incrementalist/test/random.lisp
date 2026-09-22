@@ -75,13 +75,13 @@
 ;;; collects random sub-expressions of randomly selected elements
 ;;; (with duplicates) of SUB-EXPRESSIONS.
 (defun augmented-readtable (sub-expressions)
-  (let ((readtable (eclector.readtable:copy-readtable
-                    eclector.reader:*readtable*)))
-    (eclector.readtable:set-dispatch-macro-character
+  (let ((readtable (eikonal.eclector.readtable:copy-readtable
+                    eikonal.eclector.reader:*readtable*)))
+    (eikonal.eclector.readtable:set-dispatch-macro-character
      readtable #\# #\{
      (lambda (stream char sub-char)
        (declare (ignore char sub-char))
-       (let ((result (eclector.reader:read-delimited-list #\} stream t)))
+       (let ((result (eikonal.eclector.reader:read-delimited-list #\} stream t)))
          (labels ((select (path expression)
                     (destructuring-bind (&optional first . rest) path
                       (etypecase first

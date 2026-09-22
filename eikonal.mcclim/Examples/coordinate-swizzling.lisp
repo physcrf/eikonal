@@ -6,7 +6,7 @@
   (:export #:run #:coordinate-swizzling))
 (in-package #:clim-demo.coord-swizzling)
 
-(clim:define-application-frame coordinate-swizzling ()
+(eikonal.clim:define-application-frame coordinate-swizzling ()
   ()
   (:menu-bar nil)
   (:panes (app :application
@@ -16,20 +16,20 @@
                :scroll-bars t))
   (:geometry :left 200 :top 200 :width 480 :height 640)
   (:layouts
-   (:default (clim:vertically ()
+   (:default (eikonal.clim:vertically ()
                (4/5 app)
                (1/5 int)))))
 
 (defun run ()
-  (clim:run-frame-top-level
-   (clim:make-application-frame 'coordinate-swizzling)))
+  (eikonal.clim:run-frame-top-level
+   (eikonal.clim:make-application-frame 'coordinate-swizzling)))
 
 (define-coordinate-swizzling-command (com-clear :name t) ()
-  (window-clear (clim:find-pane-named clim:*application-frame* 'app))
-  (window-clear (clim:find-pane-named clim:*application-frame* 'int)))
+  (window-clear (eikonal.clim:find-pane-named eikonal.clim:*application-frame* 'app))
+  (window-clear (eikonal.clim:find-pane-named eikonal.clim:*application-frame* 'int)))
 
 (define-coordinate-swizzling-command (com-fill :name t) ()
-  (let ((pane (clim:find-pane-named clim:*application-frame* 'app))
+  (let ((pane (eikonal.clim:find-pane-named eikonal.clim:*application-frame* 'app))
         (time (get-internal-real-time)))
     (loop for i from 0 to 4400
           do (format pane "~4,'0d~%" i))
@@ -38,4 +38,4 @@
       (format output "Fill took ~,2fs.~%" (/ time internal-time-units-per-second)))))
 
 (define-coordinate-swizzling-command (com-quit :name t) ()
-  (clim:frame-exit clim:*application-frame*))
+  (eikonal.clim:frame-exit eikonal.clim:*application-frame*))

@@ -2,7 +2,7 @@
 
 ;;; Dictionary
 
-(defclass dictionary (utilities.print-items:print-items-mixin)
+(defclass dictionary (eikonal.utilities.print-items:print-items-mixin)
   ((%contents    :accessor contents
                  :initform (make-instance 'raw-node))
    (%entry-count :accessor entry-count
@@ -11,7 +11,7 @@
 (defmethod make-load-form ((object dictionary) &optional environment)
   (make-load-form-saving-slots object :environment environment))
 
-(defmethod utilities.print-items:print-items append ((object dictionary))
+(defmethod eikonal.utilities.print-items:print-items append ((object dictionary))
   `((:entry-count "~:D entr~:@P" ,(entry-count object))))
 
 (defmethod map-entries ((function t) (dictionary dictionary))

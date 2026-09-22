@@ -16,7 +16,7 @@
 
 ;;; The event objects are defined similar to the CLIM event hierarchy.
 ;;;
-;;; Class hierarchy as in CLIM:
+;;; Class hierarchy as in eikonal.clim:
 ;;;
 ;;;   event
 ;;;     device-event

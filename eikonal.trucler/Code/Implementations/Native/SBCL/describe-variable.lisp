@@ -1,10 +1,10 @@
 (cl:in-package #:trucler-native-sbcl)
 
-(defmethod trucler:describe-variable
+(defmethod eikonal.trucler:describe-variable
     ((client client) (env null) (name symbol))
-  (trucler:describe-variable client *null-lexical-environment* name))
+  (eikonal.trucler:describe-variable client *null-lexical-environment* name))
 
-(defmethod trucler:describe-variable
+(defmethod eikonal.trucler:describe-variable
     ((client client) (env sb-kernel:lexenv) (name symbol))
   (let ((entry (assoc name (sb-c::lexenv-vars env))))
     (if (not entry)

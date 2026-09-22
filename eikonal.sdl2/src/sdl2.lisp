@@ -18,16 +18,16 @@
 (defun sdl-true-p (integer-bool)
   "Use this function to convert truth from a low level wrapped SDL function returning an SDL_true
 into CL's boolean type system."
-  (= (autowrap:enum-value 'sdl2-ffi:sdl-bool :true) integer-bool))
+  (= (autowrap:enum-value 'eikonal.sdl2.ffi:sdl-bool :true) integer-bool))
 
 (autowrap:define-bitmask-from-constants (sdl-init-flags)
-  sdl2-ffi:+sdl-init-timer+
-  sdl2-ffi:+sdl-init-audio+
-  sdl2-ffi:+sdl-init-video+
-  sdl2-ffi:+sdl-init-joystick+
-  sdl2-ffi:+sdl-init-haptic+
-  sdl2-ffi:+sdl-init-gamecontroller+
-  sdl2-ffi:+sdl-init-noparachute+
+  eikonal.sdl2.ffi:+sdl-init-timer+
+  eikonal.sdl2.ffi:+sdl-init-audio+
+  eikonal.sdl2.ffi:+sdl-init-video+
+  eikonal.sdl2.ffi:+sdl-init-joystick+
+  eikonal.sdl2.ffi:+sdl-init-haptic+
+  eikonal.sdl2.ffi:+sdl-init-gamecontroller+
+  eikonal.sdl2.ffi:+sdl-init-noparachute+
   '(:everything . #x0000FFFF))
 
 ;;; NAMING CONVENTION: check-<foo>
@@ -160,15 +160,15 @@ into CL's boolean type system."
 
 (defun make-this-thread-main (&optional function)
   "Designate the current thread as the SDL2 main thread. This function will not return until
-`SDL2:QUIT` is handled. Users of this function will need to start other threads before this call, or
+`eikonal.sdl2:QUIT` is handled. Users of this function will need to start other threads before this call, or
 specify `FUNCTION`.
 
 If `FUNCTION` is specified, it will be called when the main thread channel is ensured. This is like
 calling `IN-MAIN-THREAD`, except it allows for a potentially single-threaded application. This
-function does **not** return just because `FUNCTION` returns; it still requires `SDL2:QUIT` be
+function does **not** return just because `FUNCTION` returns; it still requires `eikonal.sdl2:QUIT` be
 processed.
 
-This does **not** call `SDL2:INIT` by itself. Do this either with `FUNCTION`, or from a separate
+This does **not** call `eikonal.sdl2:INIT` by itself. Do this either with `FUNCTION`, or from a separate
 thread."
   (ensure-main-channel)
   (when (functionp function)
@@ -178,7 +178,7 @@ thread."
 (defun init (&rest sdl-init-flags)
   "Initialize SDL2 with the specified subsystems. Initializes everything by default."
   (unless *wakeup-event*
-    (setf *wakeup-event* (alloc 'sdl2-ffi:sdl-event)))
+    (setf *wakeup-event* (alloc 'eikonal.sdl2.ffi:sdl-event)))
   (unless *main-thread-channel*
     (ensure-main-channel)
 
@@ -208,7 +208,7 @@ thread."
       (check-rc (sdl-init init-flags))
       (unless *lisp-message-event*
         (setf *lisp-message-event* (sdl-register-events 1)
-              (c-ref *wakeup-event* sdl2-ffi:sdl-event :type) *lisp-message-event*)))))
+              (c-ref *wakeup-event* eikonal.sdl2.ffi:sdl-event :type) *lisp-message-event*)))))
 
 (defun init* (flags)
   "Low-level function to initialize SDL2 with the supplied subsystems. Useful
@@ -254,11 +254,11 @@ thread."
   (error "SDL2 Error: Construct Not Implemented Yet: ~A" message))
 
 (defun version ()
-  (c-let ((ver sdl2-ffi:sdl-version :free t))
+  (c-let ((ver eikonal.sdl2.ffi:sdl-version :free t))
     (sdl-get-version (ver &))
     (values (ver :major) (ver :minor) (ver :patch))))
 
 (defun version-wrapped ()
-  (values sdl2-ffi:+sdl-major-version+
-          sdl2-ffi:+sdl-minor-version+
-          sdl2-ffi:+sdl-patchlevel+))
+  (values eikonal.sdl2.ffi:+sdl-major-version+
+          eikonal.sdl2.ffi:+sdl-minor-version+
+          eikonal.sdl2.ffi:+sdl-patchlevel+))
