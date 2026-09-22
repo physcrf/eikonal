@@ -1,0 +1,132 @@
+;;; 对象演示：文档是 Lisp 对象（字符串 + 公式 + 富文本 + 换行）。公式由 (MATH ...)
+;;; 直接排版成对象，富文本由 (MAKE-RICH-TEXT ...) 造，全部 present 到屏幕上——
+;;; 没有标记文本，没有解析。
+;;;
+;;;   ./climacs-repl-up.sh
+;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./repl-eval.sh demo-objects.lisp
+;;;
+;;; 演示内容：见 *DEMO-DOCUMENT*。
+;;; 产物：../texmacs-math-demo.ppm（ppm-tools.py convert 转 PNG 看）。
+;;;
+;;; 注意：跟 demo-rich-text.lisp 一样，这里只往缓冲区**插入**，不删行/并行
+;;; （删行绕过分析器的变更通知，重绘会叠着画）。要重跑就重开 frame——末尾的
+;;; (DEMO) 会做。
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "second-climacs-math" :silent t))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "second-climacs-rich-text" :silent t))
+
+;; 把对象 API 的名字引进当前包，这样下面可以直接写 (MATH ...)/(MAKE-RICH-TEXT ...)。
+(import '(second-climacs-math:math second-climacs-math:make-math-formula
+          second-climacs-rich-text:make-rich-text))
+
+(defparameter *matrix-table*
+  ;; 一段配平的表（<tformat> 包着 <table>），别再手数尖括号了。
+  "<tformat|<cwith|1|-1|1|-1|cell-halign|c>|<table|<row|<cell|a>|<cell|b>>|<row|<cell|c>|<cell|d>>>>")
+
+(defparameter *demo-document*
+  ;; 文档就是 Lisp 对象的序列：字符串、公式、(:line) 换行。
+  ;; 没有标记文本，没有解析——公式在读到 (math ...) 的时候就排好版了。
+  (list
+   "climacs-2: a document is Lisp objects, and they are presented"
+   '(:line) ""
+   '(:line) "Gaussian: "
+   (math (= (big int (- infty) (+ infty) (^ e (- (^ x 2)))) (sqrt pi)))
+   '(:line) ""
+   '(:line) "quadratic: "
+   (math (= x (frac (+ (- b) (sqrt (- (^ b 2) (list 4 a c)))) (list 2 a))))
+   '(:line) ""
+   '(:line) "Euler: " (math (= (+ (^ e (list i pi)) 1) 0))
+   "  and  " (math (= (big sum n 1 infty (frac 1 (^ n 2))) (frac (^ pi 2) 6)))
+   '(:line) ""
+   '(:line) "functions: " (math (sin x)) ", " (math (cos x)) ", " (math (exp x))
+   ", " (math (log x)) ", " (math (mod a b))
+   '(:line) "a limit: "
+   (math (= (lim (to x 0) (frac (sin x) x)) 1))
+   '(:line) "inline: " (math (delim "(" (frac 1 2) ")"))
+   " " (math (sqrt 2)) " " (math (= (+ alpha beta) gamma))
+   '(:line) "relations and sets: "
+   (math (<= x y)) ", " (math (in n bbb-N)) ", "
+   (math forall) " " (math (>= n 0)) " , " (math rightarrow)
+   (math (subset :A (cup :B :C)))
+   '(:line) "a matrix and a determinant: "
+   (math (= :A (matrix (row a b) (row c d))))
+   " , " (math (= (delim "|" (matrix (row a b) (row c d)) "|") (- (* a d) (* b c))))
+   '(:line) ""
+   '(:line) "binomial: " (math (= (binom n k) (frac n (frac (* k (frac n k)) 1))))
+   '(:line) "an integral with a limit: "
+   (math (big int 0 1 (frac (list d x) (+ 1 (^ x 2)))))
+   '(:line) ""
+   '(:line) "colored: "
+   (make-math-formula '(= (+ (^ x 2) (^ y 2)) (^ z 2)) :ink clim:+red+)
+   "  " (make-math-formula '(frac a b) :ink clim:+dark-green+)
+   '(:line) "rich text: "
+   (make-rich-text "red " :ink clim:+red+)
+   (make-rich-text "bold " :text-style (clim:make-text-style :serif :bold 16))
+   (make-rich-text "big " :text-style (clim:make-text-style :serif :roman 22))
+   (make-rich-text "underlined?" :ink clim:+blue+)
+   " and plain again"
+   '(:line) "plain text, with no formula at all"))
+
+(defun install-math-demo ()
+  (on-frame-result
+   (lambda ()
+     (let* ((pane (find-text-pane))
+            (view (clim:stream-default-view pane))
+            (climacs-view (second-climacs-clim-base:climacs-view view))
+            (buffer (second-climacs-base:buffer
+                     (second-climacs-base:analyzer climacs-view)))
+            (cursor (text.editing:point buffer)))
+       (when (plusp (cluffer:item-count (cluffer:find-line buffer 0)))
+         (error "演示要求空缓冲区；请先重开 frame（脚本末尾的 DEMO 会做）"))
+       ;; 公式按窗格自己的字号画：formula-scale-for-stream 拿 text style 的
+       ;; size 当 10pt 设计尺寸的缩放（引擎的 em 是 655360sp）。
+       (second-climacs-clim-base:insert-document buffer *demo-document*)
+       (list :lines (cluffer:line-count buffer)
+             :formulas (loop for line from 0 below (cluffer:line-count buffer)
+                             sum (count-if-not
+                                  #'characterp
+                                  (cluffer:items
+                                   (cluffer:find-line buffer line)))))))))
+
+(defun demo-geometry ()
+  (on-frame-result
+   (lambda ()
+     (let* ((pane (find-text-pane))
+            (view (clim:stream-default-view pane))
+            (record (second-climacs-clim-base:output-history view))
+            (stream (second-climacs-clim-base:view-stream view)))
+       (list
+        :wrap-width (second-climacs-clim-base:view-wrap-width view)
+        :line-heights
+        (loop for n from 0 below (cluffer:line-count
+                                  (second-climacs-base:buffer
+                                   (second-climacs-base:analyzer
+                                    (second-climacs-clim-base:climacs-view view))))
+              collect (round (second-climacs-clim-base:view-line-height view n)))
+        :segment-kinds
+        (loop for n from 0 below 9
+              collect (mapcar #'second-climacs-clim-view-fundamental::segment-kind
+                              (second-climacs-clim-view-fundamental::line-layout-segments
+                               (second-climacs-clim-view-fundamental::line-layout-for
+                                record stream n
+                                (second-climacs-clim-view-fundamental::contents-of-line
+                                 record n))))))))))
+
+(defun demo (&optional (ppm #p"/home/crf/.quicklisp/local-projects/eikonal/dev/texmacs-math-demo.ppm"))
+  ;; 重开一个 frame：干净的 scratch 缓冲区（也是停掉上一个窗口的机会）。
+  (when (and (boundp '*frame*) *frame*)
+    (stop-climacs))
+  (start-climacs)
+  (format t "~&@@@ 铺内容 = ~s~%" (install-math-demo))
+  (push-key #\l clim:+control-key+)
+  (sleep 3)
+  (format t "~&@@@ 几何 = ~s~%" (demo-geometry))
+  (format t "~&@@@ 快照 = ~a~%"
+          (on-frame-result (lambda () (snapshot-frame ppm))))
+  *frame*)
+
+(demo)

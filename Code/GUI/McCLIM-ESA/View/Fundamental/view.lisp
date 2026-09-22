@@ -1,0 +1,1141 @@
+(cl:in-package #:second-climacs-clim-view-fundamental)
+
+(stealth-mixin:define-stealth-mixin
+    output-history
+    (clim:output-record clim:stream-output-history-mixin)
+  fundamental-syntax:analyzer
+  ((%parent :initarg :parent :accessor clim:output-record-parent)
+   ;; Measured layout, indexed by line number; see the layout engine below.
+   ;;
+   ;; These three tables are read by whoever asks the view for geometry - which
+   ;; includes the command that just ran, on a thread of its own - while the
+   ;; redisplay measures and paints on the pane's thread.  They are therefore
+   ;; synchronized: the layout as a whole is not a consistent snapshot across
+   ;; threads (documented in Documentation/rich-text.md), but touching them
+   ;; concurrently is safe.
+   (%metric-table :initform (make-hash-table :test #'eql :synchronized t)
+                  :accessor metric-table)
+   (%metric-tops :initform (make-array 8 :adjustable t :fill-pointer 0)
+                 :accessor metric-tops)
+   (%metric-heights :initform (make-array 8 :adjustable t :fill-pointer 0)
+                    :accessor metric-heights)
+   (%metric-widths :initform (make-array 8 :adjustable t :fill-pointer 0)
+                   :accessor metric-widths)
+   (%metric-count :initform 0 :accessor metric-count)
+   (%metric-max-width :initform nil :accessor metric-max-width)
+   ;; Incremental redraw state; see REPLAY-OUTPUT-RECORD below.
+   (%line-fingerprints :initform (make-hash-table :test #'eql :synchronized t)
+                       :accessor line-fingerprints)
+   ;; The height each painted line had when it was painted, so that a line whose
+   ;; height changed (a different font or size) redraws the lines below it,
+   ;; which have moved.
+   (%painted-heights :initform (make-hash-table :test #'eql :synchronized t)
+                     :accessor painted-heights)
+   (%painted-top :initform nil :accessor painted-top)
+   (%painted-width :initform nil :accessor painted-width)
+   (%painted-style :initform nil :accessor painted-style)
+   (%painted-bottom :initform nil :accessor painted-bottom)
+   ;; 这个 view 看过的装饰变化版本号；见 BASE:CONSUME-DECORATION-CHANGE。
+   (%decoration-change-seen :initform nil :accessor decoration-change-seen)))
+
+(defmethod clim:output-record-count ((record output-history))
+  0)
+
+;;; The measured layout is indexed by line number, and the analyzer moves lines
+;;; between its prefix and its suffix as the viewport moves and the buffer
+;;; changes.  When the prefix changes, the layout for the lines involved has to
+;;; be forgotten: a line that was measured, then moved to the suffix and edited
+;;; there, must not be measured again from the old cached numbers.
+;;;
+;;; PREFIX-TO-SUFFIX pops from the prefix and SUFFIX-TO-PREFIX pushes onto it, so
+;;; these two methods cover both directions.
+
+(defmethod fundamental-syntax:push-to-prefix :before
+    ((analyzer output-history) entry)
+  (declare (ignore entry))
+  (invalidate-layout analyzer
+                     (fundamental-syntax:list-length
+                      (fundamental-syntax:prefix analyzer))))
+
+(defmethod fundamental-syntax:pop-from-prefix :after
+    ((analyzer output-history))
+  (invalidate-layout analyzer
+                     (fundamental-syntax:list-length
+                      (fundamental-syntax:prefix analyzer))))
+
+(defclass fundamental-view (clim-base:climacs-clim-view)
+  ((;; When this is a function, it is called as (LINE-NUMBER CONTENTS) and
+    ;; returns the text style to draw that line with, which is how an extension
+    ;; gets lines of different fonts or sizes without subclassing the view.
+    ;; Changing it must be followed by INVALIDATE-LAYOUT (see the layout engine)
+    ;; so that the measured heights are recomputed.
+    %text-style-function :initarg :text-style-function
+                         :initform nil
+                         :accessor text-style-function)))
+
+(defmethod clim-base:view-text-style ((view fundamental-view) line-number contents)
+  (let ((function (text-style-function view)))
+    (if (null function)
+        (call-next-method)
+        (funcall function line-number contents))))
+
+(defmethod clim-base:make-climacs-clim-view
+    ((view fundamental-syntax:view))
+  (let ((analyzer (base:analyzer view)))
+    (make-instance 'fundamental-view
+      :output-history analyzer
+      :climacs-view view)))
+
+;;; Line layout: measured widths and heights
+;;; =======================================
+;;;
+;;; This view used to lay text out on a grid: line N at Y = N * TEXT-HEIGHT,
+;;; column C at X = C * TEXT-WIDTH, cursor one column wide, every row erased as
+;;; a band of TEXT-HEIGHT.  Both numbers came from the pane's text style, which
+;;; is only correct while every line has the same font and the font is
+;;; monospaced.  With a proportional font, or with a heading in a larger size,
+;;; the grid is simply not where the text is.
+;;;
+;;; So every line is measured instead:
+;;;
+;;;   * LINE-METRICS holds one line's text style, width and ascent/descent;
+;;;   * METRIC-TOPS/METRIC-HEIGHTS/METRIC-WIDTHS hold the layout of the lines
+;;;     measured so far, tops being cumulative, so a line may be taller than its
+;;;     neighbours;
+;;;   * a column's X inside a line is the measured width of the text before it,
+;;;     which stays right when the font is proportional.
+;;;
+;;; The measurements are cached per line under the line's contents, and thrown
+;;; away from a line on whenever that line's contents or style can have changed
+;;; (see the prefix/suffix methods above, and INVALIDATE-LAYOUT).
+;;;
+;;; Who decides the style of a line?  CLIM-BASE:VIEW-TEXT-STYLE - the default is
+;;; the pane's text style, and FUNDAMENTAL-VIEW also accepts a
+;;; TEXT-STYLE-FUNCTION, so an extension can hand lines different fonts without
+;;; subclassing anything.
+;;;
+;;; What a line is laid out into
+;;; ---------------------------
+;;;
+;;; A LINE-LAYOUT is the segments of one line, in order, with the line's box:
+;;;
+;;;   * a :TEXT segment is a run of consecutive items with the same text style
+;;;     and ink.  Its STRING is what gets drawn, and OFFSETS[i] is the x of the
+;;;     i-th item relative to the segment, so that a column inside a run costs
+;;;     one array reference rather than a measurement;
+;;;   * an :OBJECT segment is exactly one item that draws itself (an image, a
+;;;     formula - see CLIM-BASE:INLINE-OBJECT-P);
+;;;   * a line's ascent and descent are the maxima over its segments, which is
+;;;     how a line with a bigger font, or an image, gets the room it needs.
+;;;
+;;; Segment attributes come from the line's default text style and from the
+;;; buffer's decorations (CODE/BASE/DECORATIONS.LISP), which is what makes
+;;; "bold from here to there" and "this item is an image" possible without
+;;; changing the buffer or the editing commands.
+
+(defstruct (segment (:constructor %make-segment))
+  (kind :text :read-only t)             ; :text or :object
+  (start 0 :read-only t)                ; first item index
+  (end 0 :read-only t)                  ; one past the last item index
+  (x 0 :read-only t)                    ; left edge, relative to the line
+  (width 0 :read-only t)
+  (ascent 0 :read-only t)
+  (descent 0 :read-only t)
+  ;; :text segments
+  (string "" :read-only t)              ; the run as one string
+  (offsets #() :read-only t)            ; x of each item, relative to the segment
+  (style nil :read-only t)
+  (ink nil :read-only t)
+  (background nil :read-only t)
+  ;; an object to present this run as (see PRESENT-TEXT-SPAN); a run of text
+  ;; with attributes can be one object the way an inline object is
+  (presentation nil :read-only t)
+  ;; :object segments
+  (object nil :read-only t))
+
+;;; A line is displayed as one or more ROWS: a line longer than the pane is wide
+;;; is wrapped, and each row carries the part of the line it shows.  A buffer
+;;; line is still one line - the editing commands and the cursor positions do not
+;;; know about rows - but it occupies as many rows as it needs.
+;;;
+;;;   ROW: the segments of one display row, their x relative to the row, and the
+;;;        item range [START, END) the row shows.
+;;;   LINE-LAYOUT: the rows top to bottom, the unwrapped segments (for tests and
+;;;        debugging), the widest row, and the total height (the sum of the rows,
+;;;        which is what LINE-TOP-OF / LINE-AT-Y work with).
+;;;
+;;; Wrapping happens between items, at the pane's viewport width; a whitespace
+;;; item that does not fit stays at the end of its row, and an item wider than a
+;;; whole row gets a row of its own (nothing is ever dropped).
+
+(defstruct (row (:constructor %make-row (segments width ascent descent start end)))
+  (segments '() :read-only t)
+  (width 0 :read-only t)                ; widest point of the row
+  (ascent 0 :read-only t)
+  (descent 0 :read-only t)
+  (start 0 :read-only t)                ; first item index shown
+  (end 0 :read-only t))                 ; one past the last item index shown
+
+(defstruct (line-layout (:constructor %make-line-layout
+                                      (rows segments width height key)))
+  (rows '() :read-only t)               ; display rows, top to bottom
+  (segments '() :read-only t)           ; the segments before wrapping
+  (width 0 :read-only t)                ; widest row
+  (height 0 :read-only t)               ; sum of the row heights
+  (key nil :read-only t))
+
+(defun line-text-style (record stream line-number contents)
+  "The default text style of LINE-NUMBER.  Asks the view when there is one, so
+that an extension's VIEW-TEXT-STYLE (or the fundamental view's
+TEXT-STYLE-FUNCTION) is honoured; decorations override it per span."
+  (let ((view (clim:stream-default-view stream)))
+    (if (typep view 'clim-base:climacs-clim-view)
+        (clim-base:view-text-style view line-number contents)
+        (clim:medium-text-style stream))))
+
+(defun item-string (item)
+  "ITEM as a string: a character as itself, anything else by its printed
+representation (so a buffer holding an integer draws \"42\")."
+  (if (characterp item) (string item) (princ-to-string item)))
+
+(defun text-width (stream string style ink)
+  (clim:with-drawing-options (stream :text-style style)
+    (if (null ink)
+        (clim:stream-string-width stream string)
+        (clim:with-drawing-options (stream :ink ink)
+          (clim:stream-string-width stream string)))))
+
+(defun compute-line-layout-key (record line-number contents wrap-width)
+  "What a line's layout depends on: its items, the decorations over it and the
+width it is wrapped to.  A decoration change remeasures the lines it touches and
+no others, and a window that changes width remeasures everything."
+  (list wrap-width
+        (coerce contents 'list)
+        (loop for decoration in (base:line-decoration-list
+                                 (base:buffer record) line-number)
+              collect (list (base:decoration-start-line decoration)
+                            (base:decoration-start-column decoration)
+                            (base:decoration-end-line decoration)
+                            (base:decoration-end-column decoration)
+                            (base:decoration-attributes decoration)))))
+
+(defun pane-viewport-width (pane)
+  "How wide the pane's visible area is, in pixels, or NIL when it is not laid
+out yet.  This reads the pane, so it is only called from the redisplay (see
+UPDATE-VIEW below), never from a command."
+  (let ((width (ignore-errors
+                (clim:with-bounding-rectangle* (x1 y1 x2 y2)
+                    (clim:pane-viewport-region pane)
+                  (declare (ignore x1 y1))
+                  (- x2 x1)))))
+    (when (and (realp width) (> width 32))
+      width)))
+
+(defun line-wrap-width (record stream)
+  "The width LINE-LAYOUT-FOR wraps to: what the view last took from its pane's
+viewport.  NIL means no wrapping (a pane that has not been laid out yet, or a
+caller that never set it)."
+  (declare (ignore record))
+  (let ((view (clim:stream-default-view stream)))
+    (when (typep view 'clim-base:climacs-clim-view)
+      (clim-base:view-wrap-width view))))
+
+(defun item-width-in-segment (segment index)
+  "The width of the item at INDEX inside SEGMENT.  An object is one item wide, so
+its segment's width is the answer; a text run keeps the measured width of every
+item in its offsets."
+  (if (eq (segment-kind segment) :object)
+      (segment-width segment)
+      (let ((offset (- index (segment-start segment))))
+        (- (aref (segment-offsets segment) (1+ offset))
+           (aref (segment-offsets segment) offset)))))
+
+(defun blank-item-p (contents index)
+  "True when the item at INDEX is a space or a tab, i.e. a place where a row may
+end without moving the item to the next row."
+  (let ((item (aref contents index)))
+    (and (characterp item) (edit:whitespacep item))))
+
+(defun split-segment (segment first last x)
+  "A copy of SEGMENT covering items [FIRST, LAST), whose left edge is X.  Only
+called for split points the layout agreed on, so a text segment with one
+character per item (everything except the printed-representation fallback of
+ITEM-STRING) can be cut exactly."
+  (when (eq (segment-kind segment) :object)
+    ;; An object is never cut: it is one item, and its width is its own.
+    (return-from split-segment
+      (%make-segment :kind :object :start first :end last :x x
+                     :width (segment-width segment)
+                     :ascent (segment-ascent segment)
+                     :descent (segment-descent segment)
+                     :object (segment-object segment))))
+  (let* ((base (segment-start segment))
+         (offsets (segment-offsets segment))
+         (count (- last first))
+         (new-offsets (make-array (1+ count)))
+         (one-character-per-item-p
+           (= (length (segment-string segment)) (- (segment-end segment) base))))
+    (loop for k from 0 to count
+          do (setf (aref new-offsets k)
+                   (- (aref offsets (+ (- first base) k))
+                      (aref offsets (- first base)))))
+    (%make-segment :kind (segment-kind segment)
+                   :start first :end last :x x
+                   :width (aref new-offsets count)
+                   :ascent (segment-ascent segment)
+                   :descent (segment-descent segment)
+                   :string (if one-character-per-item-p
+                               (subseq (segment-string segment)
+                                       (- first base) (- last base))
+                               (segment-string segment))
+                   :offsets new-offsets
+                   :style (segment-style segment)
+                   :ink (segment-ink segment)
+                   :background (segment-background segment)
+                   :presentation (segment-presentation segment)
+                   :object (segment-object segment))))
+
+(defun row-width-of (segments)
+  (if (null segments)
+      0
+      (let ((last (car (last segments))))
+        (+ (segment-x last) (segment-width last)))))
+
+(defun make-row (segments start end)
+  (let ((ascent 0) (descent 0))
+    (dolist (segment segments)
+      (setf ascent (max ascent (segment-ascent segment))
+            descent (max descent (segment-descent segment))))
+    (%make-row segments (row-width-of segments) ascent descent start end)))
+
+(defun item-widths (segments count)
+  "A vector with the width of every item of the line, taken from its segments."
+  (let ((widths (make-array count :initial-element 0)))
+    (dolist (segment segments)
+      (if (eq (segment-kind segment) :object)
+          (setf (aref widths (segment-start segment)) (segment-width segment))
+          (loop for index from (segment-start segment) below (segment-end segment)
+                do (setf (aref widths index)
+                         (item-width-in-segment segment index)))))
+    widths))
+
+(defun last-blank-before (contents start end)
+  "The index of the last blank item in [START, END), or NIL."
+  (loop for index from (1- end) downto start
+        when (blank-item-p contents index)
+          return index))
+
+(defun line-row-ranges (segments contents wrap-width)
+  "The item range of every display row of the line.  A row is filled greedily;
+then, if it broke in the middle of a word, the word moves to the next row, which
+is how a line breaks at a blank instead of in the middle of a word.  A single
+item wider than the row gets the row to itself."
+  (let* ((count (length contents))
+         (widths (item-widths segments count))
+         (ranges '()))
+    (loop with start = 0
+          while (< start count)
+          do (let ((end start)
+                   (x 0))
+               (loop while (and (< end count)
+                                (or (zerop x)
+                                    (<= (+ x (aref widths end)) wrap-width)
+                                    (blank-item-p contents end)))
+                     do (incf x (aref widths end))
+                        (incf end))
+               ;; Break after the last blank rather than inside a word, unless
+               ;; the row is all one word (then there is nothing to move back).
+               (let ((blank (and (< end count)
+                                 (last-blank-before contents start end))))
+                 (when (and blank (> blank start))
+                   (setf end (1+ blank))))
+               (when (= end start)
+                 (setf end (1+ start)))
+               (push (cons start end) ranges)
+               (setf start end))
+          finally (return (nreverse ranges)))))
+
+(defun slice-segments (segments start end)
+  "The portions of SEGMENTS covering items [START, END), with their x counted
+from the row's left edge."
+  (let ((portions '())
+        (x 0))
+    (dolist (segment segments)
+      (when (< (segment-start segment) end)
+        (let ((from (max start (segment-start segment)))
+              (to (min end (segment-end segment))))
+          (when (< from to)
+            (let ((portion (split-segment segment from to x)))
+              (push portion portions)
+              (incf x (segment-width portion)))))))
+    (nreverse portions)))
+
+(defun wrap-segments (segments contents wrap-width)
+  "SEGMENTS of one line, split into display rows of at most WRAP-WIDTH pixels."
+  (if (or (null segments) (null wrap-width) (<= wrap-width 0))
+      (list (make-row segments 0 (length contents)))
+      (loop for (start . end) in (line-row-ranges segments contents wrap-width)
+            collect (make-row (slice-segments segments start end) start end))))
+
+(defun compute-line-layout (record stream line-number contents key wrap-width)
+  (let* ((buffer (base:buffer record))
+         (decorations (base:line-decoration-list buffer line-number))
+         (default-style (line-text-style record stream line-number contents))
+         (item-count (length contents))
+         (segments '())
+         (x 0)
+         (line-ascent 0)
+         (line-descent 0)
+         ;; the run being collected
+         (run-start 0)
+         (run-style nil)
+         (run-ink nil)
+         (run-background nil)
+         (run-presentation nil)
+         (run-items '())                ; reversed strings
+         (run-widths '())               ; reversed widths
+         (run-width 0))
+    (labels ((flush-run (end)
+               (when run-items
+                 (let* ((strings (nreverse run-items))
+                        (widths (nreverse run-widths))
+                        (ascent (clim:text-style-ascent run-style stream))
+                        (descent (clim:text-style-descent run-style stream))
+                        (offsets (make-array (1+ (length widths))
+                                             :initial-element 0)))
+                   (loop for width in widths
+                         for index from 1
+                         do (setf (aref offsets index)
+                                  (+ (aref offsets (1- index)) width)))
+                   (push (%make-segment :kind :text
+                                        :start run-start :end end
+                                        :x x :width run-width
+                                        :ascent ascent :descent descent
+                                        :string (apply #'concatenate 'string
+                                                       strings)
+                                        :offsets offsets
+                                        :style run-style :ink run-ink
+                                        :background run-background
+                                        :presentation run-presentation)
+                         segments)
+                   (incf x run-width)
+                   (setf line-ascent (max line-ascent ascent)
+                         line-descent (max line-descent descent))
+                   (setf run-items '() run-widths '() run-width 0)))))
+      (loop for index from 0 below item-count
+            for item = (aref contents index)
+            for attributes = (base:decoration-attributes-at
+                              decorations line-number index)
+            for style = (or (getf attributes :text-style) default-style)
+            for ink = (getf attributes :ink)
+            for background = (getf attributes :background-ink)
+            for presentation = (getf attributes :presentation)
+            do (cond
+                 ((clim-base:inline-object-p item)
+                  (flush-run index)
+                  (multiple-value-bind (width ascent descent)
+                      (clim-base:inline-object-metrics item stream)
+                    (push (%make-segment :kind :object
+                                         :start index :end (1+ index)
+                                         :x x :width width
+                                         :ascent ascent :descent descent
+                                         :object item)
+                          segments)
+                    (incf x width)
+                    (setf line-ascent (max line-ascent ascent)
+                          line-descent (max line-descent descent)))
+                  (setf run-start (1+ index)))
+                 (t
+                  (unless (and run-items (equal style run-style)
+                               (equal ink run-ink)
+                               (equal background run-background)
+                               (eq presentation run-presentation))
+                    (flush-run index)
+                    (setf run-start index run-style style run-ink ink
+                          run-background background
+                          run-presentation presentation))
+                  (let ((text (item-string item)))
+                    (push text run-items)
+                    (let ((width (text-width stream text style ink)))
+                      (push width run-widths)
+                      (incf run-width width))))))
+      (flush-run item-count))
+    (let* ((segments (nreverse segments))
+           (rows (wrap-segments segments contents wrap-width)))
+      (%make-line-layout rows
+                         segments
+                         (loop for row in rows maximize (row-width row)
+                               into widest finally (return (or widest 0)))
+                         (loop for row in rows
+                               sum (+ (row-ascent row) (row-descent row))
+                               into height finally (return height))
+                         key))))
+
+(defun line-layout-for (record stream line-number contents)
+  "The layout of LINE-NUMBER, cached under its key (items, decorations and the
+width the pane wraps to)."
+  (let* ((table (metric-table record))
+         (wrap-width (line-wrap-width record stream))
+         (key (compute-line-layout-key record line-number contents wrap-width))
+         (cached (gethash line-number table)))
+    (if (and cached (equal (car cached) key))
+        (cdr cached)
+        (let ((layout (compute-line-layout record stream line-number contents
+                                           key wrap-width)))
+          (setf (gethash line-number table) (cons key layout))
+          layout))))
+
+(defun invalidate-layout (record &optional (from 0))
+  "Forget the measured layout of FROM and below, keeping everything above it.
+An extension that changes a line's text style must call this with the first
+line it changed (or with 0 to throw the whole thing away)."
+  (let ((count (min (metric-count record) (max 0 from))))
+    (setf (metric-count record) count
+          (fill-pointer (metric-tops record)) count
+          (fill-pointer (metric-heights record)) count
+          (fill-pointer (metric-widths record)) count
+          (metric-max-width record) nil)
+    (let ((table (metric-table record)))
+      (loop for line-number being the hash-keys of table
+            when (>= line-number count)
+              do (remhash line-number table))))
+  (let ((painted (painted-heights record)))
+    (loop for line-number being the hash-keys of painted
+          when (>= line-number from)
+            do (remhash line-number painted))))
+
+(defun ensure-layout (record stream line-number)
+  "Measure every line up to LINE-NUMBER that has not been measured yet."
+  (when (or (minusp line-number) (>= (metric-count record) (1+ line-number)))
+    (return-from ensure-layout))
+  ;; LINE-LAYOUT-FOR reads the line's contents from the analyzer, which only
+  ;; knows the lines in its prefix.
+  (adjust-for-rendering record line-number)
+  (loop with prefix = (fundamental-syntax:prefix record)
+        for entry in (nthcdr (metric-count record) (reverse prefix))
+        for n from (metric-count record)
+        for contents = (fundamental-syntax:contents entry)
+        for layout = (line-layout-for record stream n contents)
+        for top = (if (zerop n)
+                      0
+                      (+ (aref (metric-tops record) (1- n))
+                         (aref (metric-heights record) (1- n))))
+        do (vector-push-extend top (metric-tops record))
+           (vector-push-extend (line-layout-height layout)
+                               (metric-heights record))
+           (vector-push-extend (line-layout-width layout)
+                               (metric-widths record))
+           (setf (metric-count record) (1+ n))
+           (setf (metric-max-width record) nil)))
+
+(defun layout-height (record stream)
+  (let ((line-count (line-count record)))
+    (if (zerop line-count)
+        0
+        (progn
+          (ensure-layout record stream (1- line-count))
+          (let ((count (metric-count record)))
+            (if (zerop count)
+                0
+                (+ (aref (metric-tops record) (1- count))
+                   (aref (metric-heights record) (1- count)))))))))
+
+(defun layout-max-width (record stream)
+  (or (metric-max-width record)
+      (progn
+        (let ((line-count (line-count record)))
+          (unless (zerop line-count)
+            (ensure-layout record stream (1- line-count))))
+        (setf (metric-max-width record)
+              (loop for n from 0 below (metric-count record)
+                    maximize (aref (metric-widths record) n) into widest
+                    finally (return (or widest 0)))))))
+
+(defun line-top-of (record stream line-number)
+  (ensure-layout record stream line-number)
+  (let ((count (metric-count record)))
+    (cond ((zerop count) 0)
+          ((< line-number count) (aref (metric-tops record) line-number))
+          ;; Past the end of the buffer: below the last line.
+          (t (+ (aref (metric-tops record) (1- count))
+                (aref (metric-heights record) (1- count)))))))
+
+(defun line-height-of (record stream line-number)
+  (ensure-layout record stream line-number)
+  (let ((count (metric-count record)))
+    (if (< line-number count)
+        (aref (metric-heights record) line-number)
+        (clim:text-style-height (clim:medium-text-style stream) stream))))
+
+(defun line-at-y (record stream y)
+  "The line whose box contains the pixel Y.  Fills the layout in as far as Y
+needs; a bounded scan, since the lines above Y have to be measured anyway."
+  (let ((line-count (line-count record)))
+    (if (or (zerop line-count) (<= y 0))
+        0
+        (loop for n from 0
+              do (ensure-layout record stream n)
+                 (let ((count (metric-count record)))
+                   (cond ((>= n count) (return (1- count)))
+                         ((< y (+ (aref (metric-tops record) n)
+                                  (aref (metric-heights record) n)))
+                          (return n))))))))
+
+(defun contents-of-line (record line-number)
+  "The item vector of LINE-NUMBER, or NIL when the buffer has fewer lines."
+  (adjust-for-rendering record line-number)
+  (loop with prefix = (fundamental-syntax:prefix record)
+        for entry in prefix
+        for n = (1- (fundamental-syntax:list-length entry))
+        until (< n line-number)
+        when (= n line-number)
+          do (return (fundamental-syntax:contents entry))))
+
+(defun segment-of-item (segments item-index)
+  "The segment of SEGMENTS that contains ITEM-INDEX."
+  (find-if (lambda (segment)
+             (and (<= (segment-start segment) item-index)
+                  (< item-index (segment-end segment))))
+           segments))
+
+(defun row-of-item (layout item-index)
+  "The display row of LAYOUT that shows ITEM-INDEX."
+  (find-if (lambda (row)
+             (and (<= (row-start row) item-index)
+                  (< item-index (row-end row))))
+           (line-layout-rows layout)))
+
+(defun row-top-in-layout (layout row)
+  "Y of ROW's top edge, relative to the line's top edge."
+  (loop for current in (line-layout-rows layout)
+        until (eq current row)
+        sum (+ (row-ascent current) (row-descent current)) into y
+        finally (return y)))
+
+(defun row-at-y-in-layout (layout y)
+  "The display row of LAYOUT whose box contains Y (relative to the line)."
+  (loop with top = 0
+        for row in (line-layout-rows layout)
+        for height = (+ (row-ascent row) (row-descent row))
+        when (< y (+ top height))
+          return row
+        do (incf top height)
+        finally (return (car (last (line-layout-rows layout))))))
+
+(defun item-x-in-row (row item-index)
+  "X of ITEM-INDEX relative to ROW's left edge."
+  (let ((segment (segment-of-item (row-segments row) item-index)))
+    (cond ((null segment) (row-width row))
+          ((eq (segment-kind segment) :object) (segment-x segment))
+          (t (+ (segment-x segment)
+                (aref (segment-offsets segment)
+                      (- item-index (segment-start segment))))))))
+
+(defun caret-position-in-layout (layout column)
+  "Where a caret before item COLUMN is, relative to the line's top-left, as
+(values x y ascent descent).  X is relative to the caret's row."
+  (let* ((rows (line-layout-rows layout))
+         (row (or (row-of-item layout column)
+                  ;; past the end of the line: the last row, after its text
+                  (car (last rows)))))
+    (if (null row)
+        (values 0 0 0 0)
+        (values (item-x-in-row row column)
+                (row-top-in-layout layout row)
+                (row-ascent row)
+                (row-descent row)))))
+
+(defun item-at-x-in-row (row contents x)
+  "The item index of ROW whose segment contains the pixel X, which is relative to
+the row's left edge.  Inside a text run, binary search over the measured item
+offsets; on an object, the left half selects the object and the right half the
+position after it."
+  (let* ((segments (row-segments row))
+         (segment (find-if (lambda (segment)
+                             (and (<= (segment-x segment) x)
+                                  (< x (+ (segment-x segment)
+                                          (segment-width segment)))))
+                           segments)))
+    (cond ((null segments) (row-start row))
+          ((null segment) (row-end row))
+          ((eq (segment-kind segment) :object)
+           (if (< x (+ (segment-x segment) (/ (segment-width segment) 2)))
+               (segment-start segment)
+               (segment-end segment)))
+          (t
+           (let ((offsets (segment-offsets segment)))
+             (loop with low = 0
+                   with high = (1- (length offsets))
+                   while (< low high)
+                   for middle = (ceiling (+ low high) 2)
+                   do (if (<= (+ (segment-x segment) (aref offsets middle)) x)
+                          (setf low middle)
+                          (setf high (1- middle)))
+                   finally (return (+ (segment-start segment) low))))))))
+
+(defun column-x-of (record stream line-number contents column)
+  "X of a caret before COLUMN, relative to its row."
+  (caret-position-in-layout (line-layout-for record stream line-number contents)
+                            column))
+
+(defun column-at-x-of (record stream line-number contents x &optional y)
+  "The item index of LINE-NUMBER at the pixel (X, Y); Y picks the display row,
+X the item in it."
+  (let* ((layout (line-layout-for record stream line-number contents))
+         (row (if (null (line-layout-rows layout))
+                  nil
+                  (if (null y)
+                      (first (line-layout-rows layout))
+                      (row-at-y-in-layout layout y)))))
+    (if (null row)
+        0
+        (item-at-x-in-row row contents (max 0 (- x 0))))))
+
+;;; The fundamental view answers the layout protocol with the measured layout.
+
+(defmethod clim-base:view-line-top ((view fundamental-view) line-number)
+  (line-top-of (clim-base:output-history view) (clim-base:view-stream view)
+               line-number))
+
+(defmethod clim-base:view-line-height ((view fundamental-view) line-number)
+  (line-height-of (clim-base:output-history view) (clim-base:view-stream view)
+                  line-number))
+
+(defmethod clim-base:view-line-width ((view fundamental-view) line-number)
+  (let* ((record (clim-base:output-history view))
+         (stream (clim-base:view-stream view))
+         (contents (contents-of-line record line-number)))
+    (if (null contents)
+        0
+        (line-layout-width
+         (line-layout-for record stream line-number contents)))))
+
+(defmethod clim-base:view-layout-height ((view fundamental-view))
+  (layout-height (clim-base:output-history view) (clim-base:view-stream view)))
+
+(defmethod clim-base:view-layout-width ((view fundamental-view))
+  (layout-max-width (clim-base:output-history view) (clim-base:view-stream view)))
+
+(defmethod clim-base:view-line-at-y ((view fundamental-view) y)
+  (line-at-y (clim-base:output-history view) (clim-base:view-stream view) y))
+
+(defmethod clim-base:view-column-x
+    ((view fundamental-view) line-number column)
+  (let* ((record (clim-base:output-history view))
+         (contents (contents-of-line record line-number)))
+    (if (null contents)
+        0
+        (column-x-of record (clim-base:view-stream view) line-number
+                     contents column))))
+
+(defmethod clim-base:view-column-at-x
+    ((view fundamental-view) line-number x)
+  "The item at X on LINE-NUMBER.  With wrapping, a line has several rows and the
+row is only known from Y, so this answers for the line's first row; anything that
+has a Y (pointer events) should call VIEW-POSITION-AT-PIXEL instead."
+  (let* ((record (clim-base:output-history view))
+         (contents (contents-of-line record line-number)))
+    (if (null contents)
+        0
+        (column-at-x-of record (clim-base:view-stream view) line-number
+                        contents x))))
+
+(defmethod clim-base:view-position-at-pixel ((view fundamental-view) x y)
+  "The (line, item) at the pixel (X, Y), row by row: the line from Y, the row
+inside it from Y, and the item from X inside that row."
+  (let* ((record (clim-base:output-history view))
+         (stream (clim-base:view-stream view))
+         (line-number (line-at-y record stream y))
+         (contents (contents-of-line record line-number))
+         (layout (and contents
+                      (line-layout-for record stream line-number contents))))
+    (if (null layout)
+        (values line-number 0)
+        (values line-number
+                (column-at-x-of record stream line-number contents x
+                                (- y (line-top-of record stream line-number)))))))
+
+(defmethod clim-base:view-position-pixels
+    ((view fundamental-view) line-number column)
+  "The caret before COLUMN as (values x y ascent descent), where X is relative to
+the caret's row and Y to LINE-NUMBER's top."
+  (let* ((record (clim-base:output-history view))
+         (contents (contents-of-line record line-number)))
+    (if (null contents)
+        (values 0 0 0 0)
+        (caret-position-in-layout
+         (line-layout-for record (clim-base:view-stream view) line-number contents)
+         column))))
+
+(defgeneric draw-line (pane analyzer contents line-number))
+
+(defun draw-cursor (pane x y ascent descent)
+  ;; Y is the baseline of the line, so the cursor has to cover the line box
+  ;; around it: ASCENT above the baseline and DESCENT below it.  Drawing it from
+  ;; (- Y HEIGHT) to Y - where HEIGHT is ASCENT + DESCENT - put the whole block
+  ;; one DESCENT too high (6 pixels at size 26).
+  (clim:draw-rectangle* pane (1- x) (- y ascent) (+ x 2) (+ y descent)
+                        :ink clim:+blue+))
+
+(defun draw-text-segment (pane segment baseline)
+  (let ((ink (segment-ink segment))
+        (background (segment-background segment))
+        (presentation (segment-presentation segment)))
+    ;; A background is painted behind the segment's box first, so that a
+    ;; highlighted span reads as one block.
+    (when background
+      (clim:draw-rectangle* pane
+                            (segment-x segment)
+                            (- baseline (segment-ascent segment))
+                            (+ (segment-x segment) (segment-width segment))
+                            (+ baseline (segment-descent segment))
+                            :filled t :ink background))
+    (clim:with-drawing-options (pane :text-style (segment-style segment))
+      (if (null ink)
+          (clim:draw-text* pane (segment-string segment) (segment-x segment)
+                           baseline)
+          (clim:with-drawing-options (pane :ink ink)
+            (clim:draw-text* pane (segment-string segment) (segment-x segment)
+                             baseline))))
+    ;; A run with a presentation object is presented the way an inline object
+    ;; is: drawn by its own attributes first, and recorded over the same box.
+    (when presentation
+      (clim-base:present-text-span presentation pane
+                                   (segment-x segment)
+                                   (- baseline (segment-ascent segment))
+                                   (+ (segment-x segment) (segment-width segment))
+                                   (+ baseline (segment-descent segment))))))
+
+(defmethod draw-line (pane (analyzer output-history) contents line-number)
+  "Draw one line from its layout, display row by display row, and the cursor over
+the item it is on."
+  (let* ((layout (line-layout-for analyzer pane line-number contents))
+         (top (line-top-of analyzer pane line-number))
+         (buffer (base:buffer analyzer))
+         (cursor (edit:point buffer))
+         (cursor-here-p (= (cluffer:line-number cursor) line-number))
+         (cursor-index (cluffer:cursor-position cursor)))
+    (dolist (row (line-layout-rows layout))
+      (let ((baseline (+ top (row-top-in-layout layout row)
+                         (row-ascent row))))
+        (dolist (segment (row-segments row))
+          (ecase (segment-kind segment)
+            (:text (draw-text-segment pane segment baseline))
+            (:object
+             ;; Presented, not merely drawn: an object in a line reaches the
+             ;; screen the same way the text around it does.
+             (clim-base:present-inline-object (segment-object segment) pane
+                                              (segment-x segment) baseline
+                                              (segment-ascent segment)))))))
+    (when cursor-here-p
+      ;; The caret is at the left edge of the item it is on, in whichever row
+      ;; that item is - with wrapping that is not always the first row.
+      (multiple-value-bind (x y ascent descent)
+          (caret-position-in-layout layout cursor-index)
+        (draw-cursor pane (max 1 x) (+ top y ascent) ascent descent)))))
+
+(defun display-lines (frame pane)
+  "Display function of the text pane: draws the visible lines, one
+UPDATING-OUTPUT record per line, so that CLIM's incremental redisplay (enabled
+with the pane's :INCREMENTAL-REDISPLAY) re-draws only the lines whose contents -
+or cursor state - actually changed.
+
+Without it every repaint cleared the whole viewport and re-drew every visible
+line, which made the command loop wait for a full repaint on each keystroke."
+  (declare (ignore frame))
+  (let* ((clim-view (clim:stream-default-view pane))
+         (view (clim-base:climacs-view clim-view))
+         (analyzer (base:analyzer view))
+         (buffer (base:buffer analyzer))
+         (cursor (edit:point buffer))
+         (cursor-line (cluffer:line-number cursor))
+         (cursor-column (cluffer:cursor-position cursor)))
+    ;; The analyzer has to be up to date before the contents are read from it.
+    (base:update-view-from-analyzer view analyzer)
+    (multiple-value-bind (left top right bottom)
+        (clim:bounding-rectangle* (clim:pane-viewport-region (clim:sheet-parent pane)))
+      (declare (ignore left right))
+      (let* ((line-count (line-count analyzer))
+             (first-line (line-at-y analyzer pane top))
+             (last-line (min (line-at-y analyzer pane (max 0 (1- bottom)))
+                             (1- line-count))))
+        (unless (minusp last-line)
+          (adjust-for-rendering analyzer last-line)
+          (loop with prefix = (fundamental-syntax:prefix analyzer)
+                for entry in prefix
+                for line-number = (1- (fundamental-syntax:list-length entry))
+                for contents = (fundamental-syntax:contents entry)
+                until (< line-number first-line)
+                do ;; Put the stream cursor at the top of the line instead of
+                   ;; relying on the height the previous record reports: that
+                   ;; keeps the top of every line where the layout says it is,
+                   ;; whatever the line above is tall.
+                   (setf (clim:stream-cursor-position pane)
+                         (values 0 (line-top-of analyzer pane line-number)))
+                   (clim:updating-output
+                       (pane :unique-id line-number
+                             ;; The cache value must cover everything DRAWL-LINE
+                             ;; draws, the cursor included - otherwise moving the
+                             ;; cursor would not repaint the lines involved.
+                             ;; A STRING, not the item vector: EQUAL falls back
+                             ;; to EQL for arrays that are not strings, so two
+                             ;; vectors holding the same characters never
+                             ;; compared equal and every visible line counted as
+                             ;; changed.  As a string EQUAL compares the contents
+                             ;; and only the line that really changed (plus the
+                             ;; cursor's line) is re-drawn.
+                             :cache-value (cons (coerce contents 'string)
+                                               (and (= line-number cursor-line)
+                                                    cursor-column))
+                             :cache-test #'equal)
+                     (draw-line pane analyzer contents line-number))))))))
+
+(defun adjust-for-rendering (analyzer last-line)
+  (with-accessors ((prefix fundamental-syntax:prefix)
+                   (suffix fundamental-syntax:suffix))
+      analyzer
+    (loop until (or (null suffix)
+                    (>= (1- (fundamental-syntax:list-length prefix))
+                        last-line))
+          do (fundamental-syntax:suffix-to-prefix analyzer))
+    (loop until (or (null prefix)
+                    (<= (1- (fundamental-syntax:list-length prefix))
+                        last-line))
+          do (fundamental-syntax:prefix-to-suffix analyzer))))
+
+(defgeneric render (analyzer pane first-line last-line))
+
+(defmethod render ((analyzer output-history) pane first-line last-line)
+  (adjust-for-rendering analyzer last-line)
+  (loop with prefix = (fundamental-syntax:prefix analyzer)
+        for entry in prefix
+        for line-number = (1- (fundamental-syntax:list-length entry))
+        for contents = (fundamental-syntax:contents entry)
+        until (< line-number first-line)
+        do (draw-line pane analyzer contents line-number)))
+
+(defun line-count (analyzer)
+  (with-accessors ((prefix fundamental-syntax:prefix)
+                   (suffix fundamental-syntax:suffix))
+      analyzer
+    (+ (if (null prefix)
+           0
+           (fundamental-syntax:list-length (first prefix)))
+       (if (null suffix)
+           0
+           (fundamental-syntax:list-length (first suffix))))))
+
+;;; Incremental redraw.
+;;;
+;;; Replaying the history used to clear the whole viewport and draw every
+;;; visible line again, so a keystroke cost a full repaint of the window
+;;; (measured at ~38 ms for 40 lines in a 1600x1300 window at size 26 - it grows
+;;; with the window area, which is why enlarging the window made typing feel
+;;; slow).
+;;;
+;;; This is the scheme Lem uses (see LEM/SRC/DISPLAY/PHYSICAL-LINE.LISP): the
+;;; framebuffer persists between redisplays, so a row whose drawing is still on
+;;; screen does not have to be drawn again.  Each screen row keeps a fingerprint
+;;; of everything that decides its pixels, and a row is re-drawn only when its
+;;; fingerprint changes - one line per keystroke instead of the whole window.
+;;; Two things make that consistent:
+;;;
+;;;   - a row is erased before it is drawn, so a line that got shorter does not
+;;;     keep the tail of its old self;
+;;;   - rows whose cached fingerprint no longer describes the pixels on screen
+;;;     - below the last line of a shrunk buffer, or everything after a scroll,
+;;;     a resize or a font change - are cleared and their fingerprints dropped.
+;;;
+;;; A fingerprint is only trusted for the same row of the same viewport, which
+;;; is why PAINTED-TOP/PAINTED-WIDTH/PAINTED-STYLE are compared first: as long
+;;; as they match, "same fingerprint" means "same pixels on screen".
+
+(defun line-fingerprint (pane analyzer line-number contents)
+  "Everything that decides the pixels DRAWL-LINE draws for LINE-NUMBER: its
+layout - the items and the decorations over them, which is what the layout key
+holds - and whether the cursor is on it (and in which column, because the cursor
+moves within the line)."
+  (let ((cursor (edit:point (base:buffer analyzer))))
+    (list (line-layout-key (line-layout-for analyzer pane line-number contents))
+          (and (= (cluffer:line-number cursor) line-number)
+               (cluffer:cursor-position cursor)))))
+
+(defun forget-fingerprints-from (analyzer line-number)
+  "Drop cached rows for LINE-NUMBER and below, whose pixels were just wiped."
+  (let ((table (line-fingerprints analyzer)))
+    (loop for key being the hash-keys of table
+          when (>= key line-number)
+            do (remhash key table))))
+
+(defun invalidate-line-cache (analyzer stream left top right bottom)
+  "Blank the viewport and forget every cached row, so that the next replay draws
+all of it.  Called when the cached rows may no longer describe what is on
+screen."
+  (clrhash (line-fingerprints analyzer))
+  (clrhash (painted-heights analyzer))
+  (clim:medium-clear-area (clim:sheet-medium stream) left top right bottom))
+
+(defun forget-painted-state (analyzer)
+  "Forget what the medium is believed to show, without touching the medium.
+
+The replay below only ever draws a row whose fingerprint changed, so anything
+that wipes the medium behind its back has to drop these first - otherwise every
+row still looks painted and the pane stays blank."
+  (clrhash (line-fingerprints analyzer))
+  (clrhash (painted-heights analyzer))
+  (setf (painted-top analyzer) nil
+        (painted-width analyzer) nil
+        (painted-style analyzer) nil
+        (painted-bottom analyzer) nil))
+
+(defmethod clim:handle-repaint :after ((pane clim-base:text-pane) region)
+  "Draw the editor's rows again after the repaint protocol has wiped them.
+
+Every pane inherits ALWAYS-REPAINT-BACKGROUND-MIXIN, so a repaint - an expose
+event, a scroll, an explicit DISPATCH-REPAINT - fills the region with the
+background *after* the rows were painted.  The fingerprints still claim those
+rows are on screen, so the next replay would skip them and the pane would stay
+white until the buffer happened to change.  Drop them and replay now."
+  (declare (ignore region))
+  (let ((view (clim:stream-default-view pane)))
+    (when (typep view 'clim-base:climacs-clim-view)
+      (let ((history (clim:stream-output-history pane)))
+        (forget-painted-state history)
+        (clim:replay history pane)))))
+
+(defmethod clim:replay-output-record
+    ((analyzer output-history) stream &optional region x-offset y-offset)
+  (declare (ignore x-offset y-offset region))
+  ;; A decoration can have appeared, changed or gone since the last redisplay
+  ;; (a font-lock pass, an image inserted, a formula replaced).  Those lines
+  ;; have to be measured again, and because a line's height may have changed,
+  ;; the rows below it have moved - so the painted viewport is dropped whole.
+  ;; The buffer tells us the first line that can have changed; doing better than
+  ;; "clear and redraw" means repainting only from that line, which needs the
+  ;; rows below to be known to be unaffected.
+  (multiple-value-bind (changed-from serial)
+      (base:consume-decoration-change (base:buffer analyzer)
+                                      (decoration-change-seen analyzer))
+    (when changed-from
+      (setf (decoration-change-seen analyzer) serial)
+      (invalidate-layout analyzer changed-from)
+      (clrhash (line-fingerprints analyzer))
+      (clrhash (painted-heights analyzer))
+      (setf (painted-bottom analyzer) nil)))
+  (multiple-value-bind (left top right bottom)
+      (clim:bounding-rectangle*
+       (clim:pane-viewport-region (clim:sheet-parent stream)))
+    (let* ((medium (clim:sheet-medium stream))
+           (text-style (clim:medium-text-style stream))
+           (line-count (line-count analyzer))
+           ;; Which lines are visible now follows from the measured layout, not
+           ;; from a division by one line height.
+           (first-line (line-at-y analyzer stream top))
+           (last-line (min (line-at-y analyzer stream (max 0 (1- bottom)))
+                           (1- line-count))))
+      ;; Scrolling, resizing and a change of the pane's text style move or
+      ;; resize the rows, so nothing that is cached can be trusted any more.
+      (unless (and (eql first-line (painted-top analyzer))
+                   (eql right (painted-width analyzer))
+                   (eql text-style (painted-style analyzer)))
+        (setf (painted-top analyzer) first-line
+              (painted-width analyzer) right
+              (painted-style analyzer) text-style
+              (painted-bottom analyzer) nil)
+        (invalidate-line-cache analyzer stream left top right bottom))
+      (let ((painted-end top)
+            ;; Set when some line's height is not the height its pixels were
+            ;; drawn with: every line below it has moved, so the rest of the
+            ;; viewport has to be drawn again whether its fingerprint changed or
+            ;; not.
+            (repaint-rest nil))
+        (unless (minusp last-line)
+          (adjust-for-rendering analyzer last-line)
+          (loop with prefix = (fundamental-syntax:prefix analyzer)
+                for entry in prefix
+                for line-number = (1- (fundamental-syntax:list-length entry))
+                for contents = (fundamental-syntax:contents entry)
+                until (< line-number first-line)
+                when (<= line-number last-line)
+                  do (let* ((line-top (line-top-of analyzer stream line-number))
+                            (line-height (line-height-of analyzer stream line-number))
+                            (painted-height
+                              (gethash line-number (painted-heights analyzer))))
+                       (when (and painted-height (/= painted-height line-height))
+                         (setf repaint-rest t)
+                         (forget-fingerprints-from analyzer line-number))
+                       (let ((fingerprint
+                               (line-fingerprint stream analyzer line-number contents)))
+                         (when (or repaint-rest
+                                   (not (equal (gethash line-number
+                                                        (line-fingerprints analyzer))
+                                               fingerprint)))
+                           ;; Erase the row first: a line that got shorter would
+                           ;; otherwise keep the tail of the old one.
+                           (clim:medium-clear-area medium left line-top
+                                                   right (+ line-top line-height))
+                           (draw-line stream analyzer contents line-number)
+                           (setf (gethash line-number (line-fingerprints analyzer))
+                                 fingerprint
+                                 (gethash line-number (painted-heights analyzer))
+                                 line-height)))))
+          (setf painted-end (+ (line-top-of analyzer stream last-line)
+                               (line-height-of analyzer stream last-line))))
+        ;; The buffer got shorter: blank the rows below the last line and make
+        ;; sure a later line that lands there is drawn rather than skipped.
+        (let ((old-bottom (painted-bottom analyzer)))
+          (when (and old-bottom (< painted-end old-bottom))
+            (clim:medium-clear-area medium left painted-end right old-bottom)
+            (forget-fingerprints-from analyzer (line-at-y analyzer stream painted-end))))
+        (setf (painted-bottom analyzer) painted-end)))))
+
+(defmethod clim:bounding-rectangle* ((history output-history))
+  (let ((stream (climi::output-history-stream history)))
+    (values 0
+            0
+            (layout-max-width history stream)
+            (layout-height history stream))))
+
+;;; I don't know why this one is called at all
+(defmethod clim:clear-output-record ((history output-history))
+  nil)
+
+(defmethod clim-base:update-view (pane (view fundamental-view))
+  (let ((history (clim:stream-output-history pane)))
+    ;; Lines wrap to what is visible.  This is done here, in the redisplay,
+    ;; because reading the pane's viewport belongs to the pane's thread.
+    (setf (clim-base:view-wrap-width view) (pane-viewport-width pane))
+    (base:update-view (clim-base:climacs-view view))
+    (clim:with-bounding-rectangle* (x1 y1 x2 y2) history
+      (declare (ignore x1 y1))
+      (clim:change-space-requirements
+       (climi::output-history-stream history)
+       :width x2
+       :height y2))
+    (clim:replay history pane)))
+
+(defmethod clim:map-over-output-records-containing-position
+    (function
+     (history output-history)
+     x y
+     &optional
+       x-offset
+       y-offset
+     &rest function-args)
+  (declare (ignore x-offset y-offset function-args))
+  ;; For now, do nothing.
+  nil)
+
+(defun update-analyzer (view analyzer)
+  (declare (ignore view))
+  (let ((buffer (base:buffer analyzer)))
+    (fundamental-syntax:scavenge analyzer buffer)))
+
+(defmethod base:update-view-from-analyzer
+    ((view fundamental-syntax:view)
+     (analyzer fundamental-syntax:analyzer))
+  (update-analyzer view analyzer))
+
+(defmethod clim-base:command-table
+    ((view  fundamental-syntax:view))
+  (clim:find-command-table 'fundamental-table))

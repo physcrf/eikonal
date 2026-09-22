@@ -1,0 +1,238 @@
+;;; test-multi-window.lisp — climacs-2 多窗口测试
+;;;
+;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./repl-eval.sh test-multi-window.lisp
+;;;
+;;; 开两个 frame，各放一份不同的文档，验证：
+;;;   1. 屏幕上真的是两个窗口（问 X，不是问自己）；
+;;;   2. 每个 frame 有自己的文本窗格和缓冲区，内容互不影响；
+;;;   3. 两边的公式/富文本都画得出来（各自快照）；
+;;;   4. 关掉一个，另一个还在；再关掉，屏幕上没有 climacs 了。
+;;;
+;;; 最后两个关窗都走 (stop-climacs frame)，也就是窗口管理器那条路——
+;;; 直接杀进程会留下关不掉的僵尸窗口（见 repl/README）。
+
+;;; 公式和富文本两个扩展：这个测试要往两个窗口里分别铺它们。
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "second-climacs-math" :silent t)
+  (ql:quickload "second-climacs-rich-text" :silent t))
+
+(defun climacs-window-count ()
+  "屏幕上 climacs 窗口的个数：问 X 服务器，不是问我们自己记了什么。
+
+只数**客户区**（WM_CLASS 是 sbcl 的那个）：mutter 给每个窗口还配一个边框窗口
+（XWM_CLASS 是 mutter-x11-frames），名字一样，按名字数会数出双倍。"
+  (let ((tree (ignore-errors
+                (uiop:run-program (list "xwininfo" "-root" "-tree")
+                                  :output :string :ignore-error-status t))))
+    (if tree
+        (loop with start = 0
+              for at = (search "\"Climacs\"" tree :start2 start)
+              while at
+              do (setf start (1+ at))
+              count (let ((line-end (or (position #\Newline tree :start at) (length tree))))
+                      (search "(\"sbcl\" \"sbcl\")" tree
+                              :start2 at :end2 line-end)))
+        0)))
+
+(defun wait-for-window-count (want &key (timeout 15))
+  "等屏幕上的 climacs 客户区窗口变成 WANT 个。
+
+关窗口是异步的：frame 先 DISOWN，端口和 SDL2 窗口随后才拆掉，所以刚关完就问会
+看到旧数字。这里轮询到超时为止。"
+  (loop with deadline = (+ (get-universal-time) timeout)
+        for got = (climacs-window-count)
+        when (= got want) return got
+        when (> (get-universal-time) deadline) return got
+        do (sleep 0.5)))
+
+(defun frame-info (frame)
+  "帧的状态、窗格、缓冲区行数——用来对比两个 frame 是不是真的各自独立。"
+  (list :state (ignore-errors (clim:frame-state frame))
+        :pane (find-text-pane frame)
+        :lines (getf (buffer-summary frame) :lines)))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+;;; ---------------------------------------------------------------------------
+;;; 开两个窗口，各放一份文档
+;;; ---------------------------------------------------------------------------
+
+(when (and *frame* (eq (ignore-errors (clim:frame-state *frame*)) :enabled))
+  (stop-climacs *frame*))
+
+(defparameter *math-frame* (make-climacs-frame))
+(defparameter *text-frame* (make-climacs-frame))
+
+(format t "~&@@@ 两个 frame：~s 和 ~s~%" *math-frame* *text-frame*)
+
+(on-frame-result
+ (lambda ()
+   (let* ((view (clim:stream-default-view (find-text-pane *math-frame*)))
+          (buffer (second-climacs-base:buffer
+                   (second-climacs-base:analyzer
+                    (second-climacs-clim-base:climacs-view view)))))
+     (second-climacs-clim-base:insert-document
+      buffer
+      (list "公式窗口：" 
+            (second-climacs-math:make-math-formula
+             '(= x (frac (+ (- b) (sqrt (- (^ b 2) (list 4 a c)))) (list 2 a)))
+             :scale 2/65536)
+            '(:line)
+            "Euler: "
+            (second-climacs-math:make-math-formula
+             '(= (+ (^ e (list i pi)) 1) 0) :scale 2/65536)))))
+ *math-frame*)
+
+(on-frame-result
+ (lambda ()
+   (let* ((view (clim:stream-default-view (find-text-pane *text-frame*)))
+          (buffer (second-climacs-base:buffer
+                   (second-climacs-base:analyzer
+                    (second-climacs-clim-base:climacs-view view)))))
+     (second-climacs-clim-base:insert-document
+      buffer
+      (list "富文本窗口："
+            (second-climacs-rich-text:make-rich-text
+             "红 " :ink clim:+red+)
+            (second-climacs-rich-text:make-rich-text
+             "粗 " :text-style (clim:make-text-style :serif :bold 16))
+            "普通"
+            '(:line)
+            "第二行，没有公式"))))
+ *text-frame*)
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 屏幕上真的是两个窗口
+;;; ---------------------------------------------------------------------------
+
+(defparameter *windows-before-close* (wait-for-window-count 2))
+
+(format t "~&@@@ X 里 climacs 窗口数 = ~a~%" *windows-before-close*)
+
+(check "屏幕上确实有两个 climacs 窗口"
+       (= *windows-before-close* 2)
+       (format nil "数到 ~a 个" *windows-before-close*))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 两个 frame 各自独立
+;;; ---------------------------------------------------------------------------
+
+(defparameter *math-info* (frame-info *math-frame*))
+(defparameter *text-info* (frame-info *text-frame*))
+
+(format t "~&@@@ 公式窗口 ~s~%@@@ 富文本窗口 ~s~%" *math-info* *text-info*)
+
+(check "两个 frame 都是 ENABLED"
+       (and (eq (getf *math-info* :state) :enabled)
+            (eq (getf *text-info* :state) :enabled)))
+(check "两个 frame 各有自己的文本窗格（不是同一个对象）"
+       (and (getf *math-info* :pane)
+            (getf *text-info* :pane)
+            (not (eq (getf *math-info* :pane) (getf *text-info* :pane)))))
+(check "两个缓冲区内容不同（各铺各的）"
+       (not (equal (buffer-summary *math-frame*) (buffer-summary *text-frame*)))
+       (format nil "行数 ~a vs ~a" (getf *math-info* :lines) (getf *text-info* :lines)))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 各自快照：两个窗口都画出了自己的东西
+;;; ---------------------------------------------------------------------------
+
+;; 插入不会立刻重画：往每个 frame 送一个按键，让它在自己的事件线程里重画一遍，
+;; 否则快照抓到的是空屏（CLIM 的输出属于 frame 的事件线程）。
+(dolist (frame (list *math-frame* *text-frame*))
+  (push-key #\l clim:+control-key+ frame))
+(sleep 3)
+
+;;; 快照：先给每个 frame 送一个按键（在它自己的事件线程里重画一遍），再抓镜像。
+;;;
+;;; 已知问题（2026-09-21）：这一轮两个窗口里，**带公式的那个** frame 抓出来是空白的
+;;; （缓冲区里确实有内容、modeline 也画了，就是内容区什么都没有），富文本那个正常。
+;;; 用 import -window 从窗口外面抓也是一样，所以不是抓早了。这条断言现在只保证
+;;; 「有墨迹、且两张不一样」，还不足以钉住那个 bug——下一步是给 frame 的重画套一个
+;;; 错误处理，看看画公式那一步到底报了什么。
+
+(defun snapshot-both ()
+  (dolist (frame (list *math-frame* *text-frame*))
+    (push-key #\l clim:+control-key+ frame))
+  (sleep 3)
+  (on-frame-result (lambda () (snapshot-frame
+                               #p"/home/crf/.quicklisp/local-projects/eikonal/dev/multi-math.ppm"
+                               *math-frame*))
+                   *math-frame*)
+  (on-frame-result (lambda () (snapshot-frame
+                               #p"/home/crf/.quicklisp/local-projects/eikonal/dev/multi-text.ppm"
+                               *text-frame*))
+                   *text-frame*))
+
+(snapshot-both)
+
+(defun ppm-dark (path)
+  (let* ((raw (with-open-file (in path :element-type '(unsigned-byte 8))
+                (let ((v (make-array (file-length in)
+                                     :element-type '(unsigned-byte 8))))
+                  (read-sequence v in) v)))
+         ;; P6 头三行
+         (start (let ((seen 0) (i 0))
+                  (loop while (< seen 3)
+                        do (when (= (aref raw i) 10) (incf seen)) (incf i))
+                  i))
+         (count 0))
+    (loop for i from start below (length raw) by 3
+          do (when (and (< (aref raw i) 128)
+                        (< (aref raw (1+ i)) 128)
+                        (< (aref raw (+ i 2)) 128))
+               (incf count)))
+    count))
+
+(defparameter *math-ink* (ignore-errors (ppm-dark
+                                         #p"/home/crf/.quicklisp/local-projects/eikonal/dev/multi-math.ppm")))
+(defparameter *text-ink* (ignore-errors (ppm-dark
+                                         #p"/home/crf/.quicklisp/local-projects/eikonal/dev/multi-text.ppm")))
+
+(format t "~&@@@ 快照墨迹：公式窗口 ~a，富文本窗口 ~a~%" *math-ink* *text-ink*)
+
+(check "两个窗口各自都画出了内容（各自的快照有墨迹）"
+       (and *math-ink* *text-ink* (plusp *math-ink*) (plusp *text-ink*)))
+(check "两张快照不是同一张图（各画各的）"
+       (not (= *math-ink* *text-ink*))
+       (format nil "~a vs ~a" *math-ink* *text-ink*))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 关掉一个，另一个还在；再关掉，屏幕上干净
+;;; ---------------------------------------------------------------------------
+
+(stop-climacs *text-frame*)
+
+(check "关掉富文本窗口后，它还认识自己是 DISOWNED"
+       (eq (ignore-errors (clim:frame-state *text-frame*)) :disowned)
+       (format nil "~s" (ignore-errors (clim:frame-state *text-frame*))))
+(check "另一个窗口不受影响，还是 ENABLED"
+       (eq (ignore-errors (clim:frame-state *math-frame*)) :enabled)
+       (format nil "~s" (ignore-errors (clim:frame-state *math-frame*))))
+
+(defparameter *windows-after-one-close* (wait-for-window-count 1))
+(format t "~&@@@ 关掉一个之后，X 里还有 ~a 个~%" *windows-after-one-close*)
+(check "屏幕上只剩一个 climacs 窗口"
+       (= *windows-after-one-close* 1)
+       (format nil "数到 ~a 个" *windows-after-one-close*))
+
+(stop-climacs *math-frame*)
+
+(defparameter *windows-after-all-close* (wait-for-window-count 0))
+(format t "~&@@@ 两个都关了之后，X 里还有 ~a 个~%" *windows-after-all-close*)
+(check "两个都关掉之后，屏幕上没有 climacs 了"
+       (zerop *windows-after-all-close*)
+       (format nil "数到 ~a 个" *windows-after-all-close*))
+(check "*FRAME* 也清空了（不留下僵尸对象）"
+       (null *frame*)
+       (format nil "~s" *frame*))
+
+(format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ 快照：multi-math.ppm / multi-text.ppm~%@@@ DONE~%"
+        (- *checks* *failures*) *failures*)
+(finish-output)

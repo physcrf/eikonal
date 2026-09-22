@@ -1,16 +1,29 @@
-# 参考实现，体量巨大且不属于我们维护（788M）
+*.fasl
+*~
+*.fig.bak
+*.aux
+*.bbl
+*.blg
+*.cb
+*.cb2
+*.idx
+*.ilg
+*.ind
+*.log
+*.pdf
+*.pdf_t
+*.toc
+*.code
+*.dvi
+*.ps
+*.dot
+
+# Reference checkout of the GNU TeXmacs / Mogan sources (not part of the editor)
 TeXmacs/
 
-# 构建产物
-*.fasl
-*.dx64fsl
-_dsh-fasl/
-_second-climacs-fasl/
 
-# 运行时产物（截图、日志、审计输出）
-*.png
-*.ppm
-*.log
-dev/repl/_climacs-repl.out
-dev/repl/_climacs-repl.fifo
-dev/repl/_climacs-repl.stdin
+# 开发树里的运行时产物：REPL 的 fifo/transcript、抓图的原始 PPM、Python 缓存
+dev/repl/_*.fifo
+dev/repl/_*.out
+dev/**/*.ppm
+dev/**/__pycache__/

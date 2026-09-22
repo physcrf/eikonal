@@ -1,0 +1,629 @@
+diff --git a/Code/GUI/McCLIM-ESA/Base/debug-table.lisp b/Code/GUI/McCLIM-ESA/Base/debug-table.lisp
+index a954af0..76ca1cc 100644
+--- a/Code/GUI/McCLIM-ESA/Base/debug-table.lisp
++++ b/Code/GUI/McCLIM-ESA/Base/debug-table.lisp
+@@ -3,22 +3,12 @@
+ (clim:define-command-table debug-table)
+ 
+ ;;; Printing commands
+-
+-(defun print-expression-tree (cursor &key (stream *trace-output*))
+-  (let ((toplevel-expression (edit.exp:innermost-expression-containing-cursor
+-                              cursor :ast)))
+-    (fresh-line stream)
+-    (utilities.print-tree:print-tree
+-     stream toplevel-expression
+-     (utilities.print-tree:make-node-printer
+-      (lambda (stream depth node)
+-        (declare (ignore depth))
+-        (princ node stream))
+-      nil #'edit.exp:children))))
+-
+-(define-buffer-command (com-print-expression-tree debug-table)
+-    ()
+-  (edit:perform buffer 'print-expression-tree))
++;;;
++;;; There is none here any more.  PRINT-EXPRESSION-TREE walked the expression
++;;; tree of the current buffer through EDIT.EXP, whose only implementation is
++;;; the Common Lisp extension, and it was the core's single reason to depend on
++;;; UTILITIES.PRINT-TREE.  It now lives in COMMON-LISP-COMMAND-TABLE.LISP,
++;;; where the expressions actually exist.
+ 
+ ;;; Inspection commands
+ 
+diff --git a/Code/GUI/McCLIM-ESA/Base/motion-table.lisp b/Code/GUI/McCLIM-ESA/Base/motion-table.lisp
+index 7df9dd4..f51c75c 100644
+--- a/Code/GUI/McCLIM-ESA/Base/motion-table.lisp
++++ b/Code/GUI/McCLIM-ESA/Base/motion-table.lisp
+@@ -53,7 +53,13 @@
+ 
+ (define-motion-command com-set-the-mark ()
+   (edit:perform buffer 'edit:set-mark-or-toggle-active))
+-(bind-key 'motion-table '(#\Space :control) 'com-set-the-mark)
++;;; :SPACE, not #\Space - a command modifier suppresses the SDL2 text input
++;;; event, so a modified Space reaches the command table as the key name
++;;; :SPACE with no character.  The gesture (#\Space :control) normalises to the
++;;; character #\Space and could never match it.  :SPACE is not one of the key
++;;; names that GESTURE-KEY-NAME-DESIGNATOR canonicalises to a character, so it
++;;; is passed through as a keyword and matches case-insensitively.
++(bind-key 'motion-table '(:space :control) 'com-set-the-mark)
+ 
+ (define-motion-command com-exchange-cursor-and-mark ()
+   (edit:perform buffer 'edit:exchange-point-and-mark))
+@@ -86,7 +92,7 @@
+ (bind-key 'motion-table '(#\+ :meta) 'com-add-cursor :unit edit:line :direction :forward)
+ 
+ (clim:define-command (com-add-cursor-at-pointer :command-table motion-table)
+-    (&key (buffer buffer :default (current-buffer))
++    (&key (buffer 'buffer :default (current-buffer))
+           (event  t))
+   (let* ((sheet         (clim:event-sheet event))
+          (x             (clim:pointer-event-x event))
+@@ -133,7 +139,7 @@
+   (edit:remove-other-sites buffer))
+ 
+ (clim:define-command (com-move-to-pointer :command-table motion-table)
+-    (&key (buffer buffer :default (current-buffer))
++    (&key (buffer 'buffer :default (current-buffer))
+           (event  t))
+   (let* ((sheet         (clim:event-sheet event))
+          (x             (clim:pointer-event-x event))
+diff --git a/Code/GUI/McCLIM-ESA/Base/packages.lisp b/Code/GUI/McCLIM-ESA/Base/packages.lisp
+index 395bada..36be30f 100644
+--- a/Code/GUI/McCLIM-ESA/Base/packages.lisp
++++ b/Code/GUI/McCLIM-ESA/Base/packages.lisp
+@@ -8,7 +8,6 @@
+    (#:edit               #:text.editing)
+    (#:edit.search        #:text.editing.search)
+    (#:edit.exp           #:text.editing.expression)
+-   (#:ip                 #:incrementalist)
+    (#:info               #:esclados-info-pane)
+    (#:key                #:esclados-standard-key-bindings)
+    (#:tbl                #:esclados-command-table-manipulation)
+@@ -20,9 +19,12 @@
+    (#:io                 #:esclados-io)
+    (#:utils              #:esclados-utils)
+ 
++   ;; Only language-neutral systems are named here.  The core must not depend
++   ;; on any language extension: Common Lisp support is an extension that is
++   ;; loaded separately (see SECOND-CLIMACS-EXTENSIONS.ASD in the repository
++   ;; root) and only then registers itself for ".lisp"/".asd" buffers.
+    (#:base               #:second-climacs-base)
+-   (#:fundamental-syntax #:second-climacs-syntax-fundamental)
+-   (#:cl-syntax          #:second-climacs-syntax-common-lisp))
++   (#:fundamental-syntax #:second-climacs-syntax-fundamental))
+ 
+   (:export
+    #:climacs
+diff --git a/Code/GUI/McCLIM-ESA/Base/second-climacs-clim-base.asd b/Code/GUI/McCLIM-ESA/Base/second-climacs-clim-base.asd
+index 348d7a2..1e57d48 100644
+--- a/Code/GUI/McCLIM-ESA/Base/second-climacs-clim-base.asd
++++ b/Code/GUI/McCLIM-ESA/Base/second-climacs-clim-base.asd
+@@ -4,7 +4,6 @@
+                "clouseau"
+                "stealth-mixin"
+                "second-climacs-syntax-fundamental"
+-               "second-climacs-syntax-common-lisp"
+                "esclados-standard-key-bindings"
+                "esclados-command-table-manipulation"
+                "esclados-minibuffer"
+diff --git a/Code/GUI/McCLIM-ESA/Base/text-pane.lisp b/Code/GUI/McCLIM-ESA/Base/text-pane.lisp
+index 0ced08d..65d1873 100644
+--- a/Code/GUI/McCLIM-ESA/Base/text-pane.lisp
++++ b/Code/GUI/McCLIM-ESA/Base/text-pane.lisp
+@@ -1,7 +1,18 @@
+ (cl:in-package #:second-climacs-clim-base)
+ 
++;;; The single place to change how large the editor looks.  Every pane derives
++;;; its text style (and its height) from this, and GUI.LISP derives the initial
++;;; window size from it as well.
++;;;
++;;; The number is a size in device pixels, not points, so on a high-DPI display
++;;; it looks considerably smaller than the same number would in a desktop
++;;; toolkit - this display reports ~175 DPI.  McCLIM's +font-sizes+ table
++;;; (Silex/drawing/text-style.lisp) uses :TINY 11, :VERY-SMALL 13, :SMALL 15,
++;;; :NORMAL 18, :LARGE 23, :VERY-LARGE 26, :HUGE 31, but any number works.
++(defparameter *font-size* 26)
++
+ (defparameter *default-text-style*
+-  (clim:make-text-style :fix :roman 14))
++  (clim:make-text-style :fix :roman *font-size*))
+ 
+ (defclass text-pane (pane:pane-mixin
+                      clim:application-pane)
+diff --git a/Code/GUI/McCLIM-ESA/View/Common-Lisp/common-lisp-command-table.lisp b/Code/GUI/McCLIM-ESA/View/Common-Lisp/common-lisp-command-table.lisp
+index 14f0772..1a2a29a 100644
+--- a/Code/GUI/McCLIM-ESA/View/Common-Lisp/common-lisp-command-table.lisp
++++ b/Code/GUI/McCLIM-ESA/View/Common-Lisp/common-lisp-command-table.lisp
+@@ -31,3 +31,28 @@
+ (tbl:set-key `(com-print-wad-tree)
+              'common-lisp-table
+              '((#\w :meta :control)))
++
++;;; Printing the expression tree.
++;;;
++;;; Moved here from the core's DEBUG-TABLE: it walks the buffer's expressions
++;;; through EDIT.EXP, and the only implementation of that protocol is this
++;;; extension, so in a plain text buffer the command could never have worked.
++;;; It is also what used to make the core depend on UTILITIES.PRINT-TREE.
++
++(defun print-expression-tree (cursor &key (stream *trace-output*))
++  (let ((toplevel-expression
++          (edit.exp:innermost-expression-containing-cursor cursor :ast)))
++    (fresh-line stream)
++    (utilities.print-tree:print-tree
++     stream toplevel-expression
++     (utilities.print-tree:make-node-printer
++      (lambda (stream depth node)
++        (declare (ignore depth))
++        (princ node stream))
++      nil #'edit.exp:children))))
++
++(clim:define-command
++    (com-print-expression-tree :name t :command-table common-lisp-table)
++    ()
++  (clim-base:with-current-cursor (cursor)
++    (edit:perform (cluffer:buffer cursor) 'print-expression-tree)))
+diff --git a/Code/GUI/McCLIM-ESA/View/Common-Lisp/drawing-utilities.lisp b/Code/GUI/McCLIM-ESA/View/Common-Lisp/drawing-utilities.lisp
+index 8f78962..00f7a60 100644
+--- a/Code/GUI/McCLIM-ESA/View/Common-Lisp/drawing-utilities.lisp
++++ b/Code/GUI/McCLIM-ESA/View/Common-Lisp/drawing-utilities.lisp
+@@ -106,7 +106,16 @@
+   (when stream-supplied-p
+     (let ((text-style (clim:medium-text-style stream)))
+       (setf (slot-value instance '%character-width)
+-            (clim:stream-character-width stream #\M)
++            ;; Measure the character the way the renderer lays the text out;
++            ;; neither STREAM-CHARACTER-WIDTH nor TEXT-STYLE-WIDTH agrees with
++            ;; it.  At size 18 STREAM-CHARACTER-WIDTH reports 13 while the text
++            ;; advances 11; at size 26 TEXT-STYLE-WIDTH reports a rounded 17
++            ;; while the text advances 16.  Every column-based x (the cursor,
++            ;; the region, the spell-check underlines) drifts by the difference
++            ;; per column, so take the width of a single character as
++            ;; STREAM-STRING-WIDTH computes it - which matches the advance at
++            ;; both sizes.
++            (clim:stream-string-width stream "M")
+             (slot-value instance '%line-height)
+             (clim:text-style-height text-style stream)
+             (slot-value instance '%ascent)
+diff --git a/Code/GUI/McCLIM-ESA/View/Common-Lisp/packages.lisp b/Code/GUI/McCLIM-ESA/View/Common-Lisp/packages.lisp
+index 5be46e7..a6fc43d 100644
+--- a/Code/GUI/McCLIM-ESA/View/Common-Lisp/packages.lisp
++++ b/Code/GUI/McCLIM-ESA/View/Common-Lisp/packages.lisp
+@@ -5,6 +5,7 @@
+   (:local-nicknames
+    (#:ip          #:incrementalist)
+    (#:edit        #:text.editing)
++   (#:edit.exp    #:text.editing.expression)
+    (#:edit.search #:text.editing.search)
+    (#:tbl         #:esclados-command-table-manipulation)
+    (#:frame       #:esclados-frame)
+diff --git a/Code/GUI/McCLIM-ESA/View/Common-Lisp/second-climacs-clim-common-lisp-view.asd b/Code/GUI/McCLIM-ESA/View/Common-Lisp/second-climacs-clim-common-lisp-view.asd
+index 94483bb..379e002 100644
+--- a/Code/GUI/McCLIM-ESA/View/Common-Lisp/second-climacs-clim-common-lisp-view.asd
++++ b/Code/GUI/McCLIM-ESA/View/Common-Lisp/second-climacs-clim-common-lisp-view.asd
+@@ -3,7 +3,10 @@
+                "second-climacs-syntax-common-lisp"
+                "stealth-mixin"
+                "esclados-command-table-manipulation"
+-               "esclados-frame")
++               "esclados-frame"
++               ;; COM-PRINT-EXPRESSION-TREE, moved here from the core's
++               ;; debug table.
++               "utilities.print-tree")
+   :serial t
+   :components ((:file "packages")
+                (:file "utilities")
+diff --git a/Code/GUI/McCLIM-ESA/View/Fundamental/packages.lisp b/Code/GUI/McCLIM-ESA/View/Fundamental/packages.lisp
+index 4e3129e..1ee475b 100644
+--- a/Code/GUI/McCLIM-ESA/View/Fundamental/packages.lisp
++++ b/Code/GUI/McCLIM-ESA/View/Fundamental/packages.lisp
+@@ -9,4 +9,5 @@
+    (#:clim-base          #:second-climacs-clim-base))
+ 
+   (:export
+-   #:fundamental-view))
++   #:fundamental-view
++   #:display-lines))
+diff --git a/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp b/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp
+index 7fcffd3..0667cee 100644
+--- a/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp
++++ b/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp
+@@ -6,7 +6,14 @@
+   fundamental-syntax:analyzer
+   ((%parent :initarg :parent :accessor clim:output-record-parent)
+    (%max-widths-prefix :initform '() :accessor max-widths-prefix)
+-   (%max-widths-suffix :initform '() :accessor max-widths-suffix)))
++   (%max-widths-suffix :initform '() :accessor max-widths-suffix)
++   ;; Incremental redraw state; see REPLAY-OUTPUT-RECORD below.
++   (%line-fingerprints :initform (make-hash-table :test #'eql)
++                       :accessor line-fingerprints)
++   (%painted-top :initform nil :accessor painted-top)
++   (%painted-width :initform nil :accessor painted-width)
++   (%painted-style :initform nil :accessor painted-style)
++   (%painted-bottom :initform nil :accessor painted-bottom)))
+ 
+ (defmethod clim:output-record-count ((record output-history))
+   0)
+@@ -55,44 +62,112 @@
+ 
+ (defgeneric draw-line (pane analyzer contents line-number))
+ 
+-(defun draw-cursor (pane x y height)
+-  (clim:draw-rectangle* pane (1- x) (- y height) (+ x 2) y
++(defun draw-cursor (pane x y ascent descent)
++  ;; Y is the baseline of the line, so the cursor has to cover the line box
++  ;; around it: ASCENT above the baseline and DESCENT below it.  Drawing it from
++  ;; (- Y HEIGHT) to Y - where HEIGHT is ASCENT + DESCENT - put the whole block
++  ;; one DESCENT too high (6 pixels at size 26).
++  (clim:draw-rectangle* pane (1- x) (- y ascent) (+ x 2) (+ y descent)
+                         :ink clim:+blue+))
+ 
+ (defmethod draw-line (pane (analyzer output-history) contents line-number)
+   (let* ((text-style (clim:medium-text-style pane))
+          (text-height (clim:text-style-height text-style pane))
+-         (text-width (clim:text-style-width text-style pane))
+          (text-ascent (clim:text-style-ascent text-style pane))
++         (text-descent (clim:text-style-descent text-style pane))
+          (y (+ text-ascent (* line-number text-height)))
+-         ; (clim-view (clim:stream-default-view pane))
+-         ; (climacs-view (clim-base:climacs-view clim-view))
+          (buffer (base:buffer analyzer))
+          (cursor (edit:point buffer))
+          (cursor-column-number (cluffer:cursor-position cursor))
+          (string (coerce contents 'string)))
+-    (if (= (cluffer:line-number cursor) line-number)
+-        (cond ((zerop cursor-column-number)
+-               (draw-cursor pane 1 y text-height)
+-               (unless (zerop (length string))
+-                 (clim:draw-text* pane string 0 y)))
+-              ((= cursor-column-number (length string))
+-               (unless (zerop (length string))
+-                 (clim:draw-text* pane string 0 y))
+-               (let ((cursor-x (* (length string) text-width)))
+-                 (draw-cursor pane cursor-x y text-height)))
+-              (t
+-               (unless (zerop (length string))
+-                 (clim:draw-text* pane string 0 y
+-                                  :start 0
+-                                  :end cursor-column-number))
+-               (let ((cursor-x (* cursor-column-number text-width)))
+-                 (draw-cursor pane cursor-x y text-height)
+-               (unless (zerop (length string))
+-                 (clim:draw-text* pane string cursor-x y
+-                                  :start cursor-column-number)))))
+-        (unless (zerop (length string))
+-          (clim:draw-text* pane string 0 y)))))
++    ;; The x of a column is the width of the text that is actually drawn before
++    ;; it.  Multiplying the column by TEXT-STYLE-WIDTH instead is wrong: that
++    ;; value is a rounded integer which does not have to be the font's advance.
++    ;; At size 26 the font advances 16 pixels per character while
++    ;; TEXT-STYLE-WIDTH reports 17, which moved the cursor one pixel further
++    ;; right for every column.
++    (flet ((x-of-column (column)
++             (if (zerop column)
++                 0
++                 (clim:stream-string-width pane string :end column))))
++      (if (= (cluffer:line-number cursor) line-number)
++          (cond ((zerop cursor-column-number)
++                 (draw-cursor pane 1 y text-ascent text-descent)
++                 (unless (zerop (length string))
++                   (clim:draw-text* pane string 0 y)))
++                ((= cursor-column-number (length string))
++                 (unless (zerop (length string))
++                   (clim:draw-text* pane string 0 y))
++                 (let ((cursor-x (x-of-column (length string))))
++                   (draw-cursor pane cursor-x y text-ascent text-descent)))
++                (t
++                 (unless (zerop (length string))
++                   (clim:draw-text* pane string 0 y
++                                    :start 0
++                                    :end cursor-column-number))
++                 (let ((cursor-x (x-of-column cursor-column-number)))
++                   (draw-cursor pane cursor-x y text-ascent text-descent)
++                 (unless (zerop (length string))
++                   (clim:draw-text* pane string cursor-x y
++                                    :start cursor-column-number)))))
++          (unless (zerop (length string))
++            (clim:draw-text* pane string 0 y))))))
++
++(defun display-lines (frame pane)
++  "Display function of the text pane: draws the visible lines, one
++UPDATING-OUTPUT record per line, so that CLIM's incremental redisplay (enabled
++with the pane's :INCREMENTAL-REDISPLAY) re-draws only the lines whose contents -
++or cursor state - actually changed.
++
++Without it every repaint cleared the whole viewport and re-drew every visible
++line, which made the command loop wait for a full repaint on each keystroke."
++  (declare (ignore frame))
++  (let* ((clim-view (clim:stream-default-view pane))
++         (view (clim-base:climacs-view clim-view))
++         (analyzer (base:analyzer view))
++         (buffer (base:buffer analyzer))
++         (cursor (edit:point buffer))
++         (cursor-line (cluffer:line-number cursor))
++         (cursor-column (cluffer:cursor-position cursor))
++         (text-style (clim:medium-text-style pane))
++         (text-height (clim:text-style-height text-style pane)))
++    ;; The analyzer has to be up to date before the contents are read from it.
++    (base:update-view-from-analyzer view analyzer)
++    (multiple-value-bind (left top right bottom)
++        (clim:bounding-rectangle* (clim:pane-viewport-region (clim:sheet-parent pane)))
++      (declare (ignore left right))
++      (let* ((line-count (line-count analyzer))
++             (first-line (max 0 (floor top text-height)))
++             (last-line (min (ceiling bottom text-height) (1- line-count))))
++        (unless (minusp last-line)
++          (adjust-for-rendering analyzer last-line)
++          (loop with prefix = (fundamental-syntax:prefix analyzer)
++                for entry in prefix
++                for line-number = (1- (fundamental-syntax:list-length entry))
++                for contents = (fundamental-syntax:contents entry)
++                until (< line-number first-line)
++                do ;; Put the stream cursor at the top of the line instead of
++                   ;; relying on the height the previous record reports: that
++                   ;; keeps the lines exactly TEXT-HEIGHT apart.
++                   (setf (clim:stream-cursor-position pane)
++                         (values 0 (* line-number text-height)))
++                   (clim:updating-output
++                       (pane :unique-id line-number
++                             ;; The cache value must cover everything DRAWL-LINE
++                             ;; draws, the cursor included - otherwise moving the
++                             ;; cursor would not repaint the lines involved.
++                             ;; A STRING, not the item vector: EQUAL falls back
++                             ;; to EQL for arrays that are not strings, so two
++                             ;; vectors holding the same characters never
++                             ;; compared equal and every visible line counted as
++                             ;; changed.  As a string EQUAL compares the contents
++                             ;; and only the line that really changed (plus the
++                             ;; cursor's line) is re-drawn.
++                             :cache-value (cons (coerce contents 'string)
++                                               (and (= line-number cursor-line)
++                                                    cursor-column))
++                             :cache-test #'equal)
++                     (draw-line pane analyzer contents line-number))))))))
+ 
+ (defun adjust-for-rendering (analyzer last-line)
+   (with-accessors ((prefix fundamental-syntax:prefix)
+@@ -129,22 +204,106 @@
+            0
+            (fundamental-syntax:list-length (first suffix))))))
+ 
++;;; Incremental redraw.
++;;;
++;;; Replaying the history used to clear the whole viewport and draw every
++;;; visible line again, so a keystroke cost a full repaint of the window
++;;; (measured at ~38 ms for 40 lines in a 1600x1300 window at size 26 - it grows
++;;; with the window area, which is why enlarging the window made typing feel
++;;; slow).
++;;;
++;;; This is the scheme Lem uses (see LEM/SRC/DISPLAY/PHYSICAL-LINE.LISP): the
++;;; framebuffer persists between redisplays, so a row whose drawing is still on
++;;; screen does not have to be drawn again.  Each screen row keeps a fingerprint
++;;; of everything that decides its pixels, and a row is re-drawn only when its
++;;; fingerprint changes - one line per keystroke instead of the whole window.
++;;; Two things make that consistent:
++;;;
++;;;   - a row is erased before it is drawn, so a line that got shorter does not
++;;;     keep the tail of its old self;
++;;;   - rows whose cached fingerprint no longer describes the pixels on screen
++;;;     - below the last line of a shrunk buffer, or everything after a scroll,
++;;;     a resize or a font change - are cleared and their fingerprints dropped.
++;;;
++;;; A fingerprint is only trusted for the same row of the same viewport, which
++;;; is why PAINTED-TOP/PAINTED-WIDTH/PAINTED-STYLE are compared first: as long
++;;; as they match, "same fingerprint" means "same pixels on screen".
++
++(defun line-fingerprint (pane analyzer line-number contents)
++  "Everything that decides the pixels DRAWL-LINE draws for LINE-NUMBER: the text
++of the line, whether the cursor is on it (and in which column, because the
++cursor's block replaces the character under it) and the text style."
++  (let ((cursor (edit:point (base:buffer analyzer))))
++    (list (clim:medium-text-style pane)
++          (coerce contents 'string)
++          (and (= (cluffer:line-number cursor) line-number)
++               (cluffer:cursor-position cursor)))))
++
++(defun forget-fingerprints-from (analyzer line-number)
++  "Drop cached rows for LINE-NUMBER and below, whose pixels were just wiped."
++  (let ((table (line-fingerprints analyzer)))
++    (loop for key being the hash-keys of table
++          when (>= key line-number)
++            do (remhash key table))))
++
++(defun invalidate-line-cache (analyzer stream left top right bottom)
++  "Blank the viewport and forget every cached row, so that the next replay draws
++all of it.  Called when the cached rows may no longer describe what is on
++screen."
++  (clrhash (line-fingerprints analyzer))
++  (clim:medium-clear-area (clim:sheet-medium stream) left top right bottom))
++
+ (defmethod clim:replay-output-record
+     ((analyzer output-history) stream &optional region x-offset y-offset)
+   (declare (ignore x-offset y-offset region))
+   (multiple-value-bind (left top right bottom)
+       (clim:bounding-rectangle*
+        (clim:pane-viewport-region (clim:sheet-parent stream)))
+-    (clim:medium-clear-area (clim:sheet-medium stream)
+-                            left top right bottom)
+-    (let* ((text-style (clim:medium-text-style stream))
+-           (text-style-height (clim:text-style-height text-style stream))
+-           (first-line-number (floor top text-style-height))
++    (let* ((medium (clim:sheet-medium stream))
++           (text-style (clim:medium-text-style stream))
++           (text-height (clim:text-style-height text-style stream))
++           (first-line (floor top text-height))
+            (line-count (line-count analyzer))
+-           (last-line-number (min (ceiling bottom text-style-height)
+-                                  (1- line-count))))
+-      (unless (minusp last-line-number)
+-        (render analyzer stream first-line-number last-line-number)))))
++           (last-line (min (ceiling bottom text-height)
++                           (1- line-count))))
++      ;; Scrolling, resizing and a change of font move or resize the rows, so
++      ;; nothing that is cached can be trusted any more.
++      (unless (and (eql first-line (painted-top analyzer))
++                   (eql right (painted-width analyzer))
++                   (eql text-style (painted-style analyzer)))
++        (setf (painted-top analyzer) first-line
++              (painted-width analyzer) right
++              (painted-style analyzer) text-style
++              (painted-bottom analyzer) nil)
++        (invalidate-line-cache analyzer stream left top right bottom))
++      (let ((painted-end top))
++        (unless (minusp last-line)
++          (adjust-for-rendering analyzer last-line)
++          (loop with prefix = (fundamental-syntax:prefix analyzer)
++                for entry in prefix
++                for line-number = (1- (fundamental-syntax:list-length entry))
++                for contents = (fundamental-syntax:contents entry)
++                until (< line-number first-line)
++                do (let ((fingerprint
++                           (line-fingerprint stream analyzer line-number contents)))
++                     (unless (equal (gethash line-number (line-fingerprints analyzer))
++                                    fingerprint)
++                       (let ((line-top (* line-number text-height)))
++                         ;; Erase the row first: a line that just got shorter
++                         ;; would otherwise keep the tail of the old one.
++                         (clim:medium-clear-area medium left line-top
++                                                 right (+ line-top text-height))
++                         (draw-line stream analyzer contents line-number)
++                         (setf (gethash line-number (line-fingerprints analyzer))
++                               fingerprint)))))
++          (setf painted-end (* (1+ last-line) text-height)))
++        ;; The buffer got shorter: blank the rows below the last line and make
++        ;; sure a later line that lands there is drawn rather than skipped.
++        (let ((old-bottom (painted-bottom analyzer)))
++          (when (and old-bottom (< painted-end old-bottom))
++            (clim:medium-clear-area medium left painted-end right old-bottom)
++            (forget-fingerprints-from analyzer (floor painted-end text-height))))
++        (setf (painted-bottom analyzer) painted-end)))))
+ 
+ (defmethod clim:bounding-rectangle* ((history output-history))
+   (with-accessors ((prefix fundamental-syntax:prefix)
+diff --git a/Code/GUI/McCLIM-ESA/gui.lisp b/Code/GUI/McCLIM-ESA/gui.lisp
+index ba9f934..ab301a3 100644
+--- a/Code/GUI/McCLIM-ESA/gui.lisp
++++ b/Code/GUI/McCLIM-ESA/gui.lisp
+@@ -1,12 +1,26 @@
+ (cl:in-package #:second-climacs-clim-base)
+ 
++;;; Initial window size.  The frame is sized from the layout's preferred size,
++;;; i.e. the sum of the preferred sizes of the panes, so the scroller height in
++;;; the :PANES form below is what really decides how tall it opens.  The
++;;; display is 8192x2304, so both of these can be raised a lot.
++(defparameter *window-width* 1600)
++(defparameter *window-height* 1300)
++
++;;; The info pane and the minibuffer hold a single line, so their height is one
++;;; line of the current font plus a little padding - a fixed number would clip
++;;; the text as soon as *FONT-SIZE* grows.
++(defparameter *status-pane-height* (round (* 1.4 *font-size*)))
++
+ (defparameter *info-pane-text-style*
+-  (clim:make-text-style :fix :roman 14))
++  (clim:make-text-style :fix :roman *font-size*))
+ 
+ (defclass info-pane (info:info-pane)
+   ()
+   (:default-initargs
+-   :height 20 :max-height 20 :min-height 20
++   :height *status-pane-height*
++   :max-height *status-pane-height*
++   :min-height *status-pane-height*
+    :text-style *info-pane-text-style*
+    :display-function 'display-info
+    :incremental-redisplay t))
+@@ -21,13 +35,15 @@
+             (base:view-name climacs-view))))
+ 
+ (defparameter *minibuffer-pane-text-style*
+-  (clim:make-text-style :fix :roman 14))
++  (clim:make-text-style :fix :roman *font-size*))
+ 
+ (defclass minibuffer-pane (mini:minibuffer-pane)
+   ()
+   (:default-initargs
+    :text-style *minibuffer-pane-text-style*
+-   :height 20 :max-height 20 :min-height 20))
++   :height *status-pane-height*
++   :max-height *status-pane-height*
++   :min-height *status-pane-height*))
+ 
+ (defun make-gutter-pane ()
+   (clim:make-pane 'clim:application-pane
+@@ -41,7 +57,24 @@
+                   :name 'stuff
+                   :left-gutter gutter
+                   :default-view clim:+textual-view+
+-                  :width 900 :height 900
++                  ;; This is the preferred size of the scrolled content, not of
++                  ;; the window - the window follows the scroller's height (see
++                  ;; the :PANES form).  Sizing the pane to the window lets the
++                  ;; scroller absorb the leftover space instead of leaving it
++                  ;; unpainted.
++                  :width *window-width* :height *window-height*
++                  ;; NOTE (incremental redisplay, unfinished): three things are
++                  ;; needed and two are still missing -
++                  ;;   1. :DISPLAY-TIME must not be NIL, otherwise McCLIM's
++                  ;;      PANE-NEEDS-REDISPLAY skips the pane and the display
++                  ;;      function is never called (silently, no error).
++                  ;;   2. the pane must RECORD its output: with recording off the
++                  ;;      unchanged records cannot be replayed after the
++                  ;;      WINDOW-CLEAR that the incremental path performs, so
++                  ;;      only the lines judged changed survive.
++                  ;;   3. the cache value must compare by content (the item
++                  ;;      vector needs COERCE to a string first - EQUAL is EQL
++                  ;;      for arrays).
+                   :display-time nil))
+ 
+ (defun pane-has-attached-view-p (pane)
+@@ -81,18 +114,29 @@
+              (my-pane (make-climacs-pane gutter))
+              (my-info-pane (clim:make-pane 'info-pane
+                                            :master-pane my-pane
+-                                           :width       900))
+-             (view (make-instance 'cl-syntax:view :buffer buffer)))
++                                           :width       *window-width*))
++             ;; The scratch buffer is plain text: the fundamental view does no
++             ;; syntax analysis and - unlike the Common Lisp view - does not go
++             ;; through INCREMENTALIST, which is where spell checking lives, so
++             ;; no word is ever spell checked here.
++             (view (make-instance 'fundamental-syntax:view :buffer buffer)))
+         (setf (clim:stream-recording-p my-pane) nil)
+         (setf (clim:stream-end-of-line-action my-pane) :allow)
+         (setf (frame:windows clim:*application-frame*) (list my-pane))
+         (attach-view my-pane view)
+         (clim:vertically ()
+-          (clim:scrolling (:height 700)
++          ;; The scroller needs a concrete height: CLIM:+FILL+ reaches the
++          ;; backend as the pixel count 10^18 and MAKE-IMAGE rejects it, so the
++          ;; pane cannot be told to fill.  Its height is therefore what decides
++          ;; how tall the window opens - see *WINDOW-HEIGHT*.  (Measured: the
++          ;; layout does absorb extra space and leaves no blank band, so this is
++          ;; a size choice, not a workaround.)
++          (clim:scrolling (:height (- *window-height*
++                                      (* 2 *status-pane-height*)))
+             (clim:make-pane 'hrack-pane
+                             :contents (list gutter my-pane)))
+           my-info-pane))))
+-   (minibuffer (clim:make-pane 'minibuffer-pane :width 900)))
++   (minibuffer (clim:make-pane 'minibuffer-pane :width *window-width*)))
+   (:layouts
+    (default (clim:vertically ()
+               window
+diff --git a/Code/GUI/McCLIM-ESA/second-climacs-clim.asd b/Code/GUI/McCLIM-ESA/second-climacs-clim.asd
+index 922d49f..873567e 100644
+--- a/Code/GUI/McCLIM-ESA/second-climacs-clim.asd
++++ b/Code/GUI/McCLIM-ESA/second-climacs-clim.asd
+@@ -1,7 +1,9 @@
+ (defsystem "second-climacs-clim"
++  ;; The core editor: no language extension is listed here.  Language support
++  ;; enters through SECOND-CLIMACS-EXTENSIONS (see the repository root), which
++  ;; is why this system builds and runs without any syntax analyzer at all.
+   :depends-on ("second-climacs-clim-base"
+                "second-climacs-clim-fundamental-view"
+-               "second-climacs-clim-common-lisp-view"
+                "esclados-info-pane")
+   :serial t
+   :components ((:file "gui")

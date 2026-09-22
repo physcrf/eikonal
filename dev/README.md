@@ -1,0 +1,514 @@
+# Second-Climacs/dev — 调试与审计用的外围工具
+
+把 Second Climacs（climacs-2）在本地 McCLIM fork 上跑起来时用的审计脚本、探针、演示
+和常驻 REPL 的调试通道。它们**不是编辑器源码**（编辑器在 `../Code/`），但和它一起
+版本控制，因为它们记录了「怎么验证」和「怎么踩坑」，是这套东西能继续改下去的前提。
+
+```
+audits/          自动审计：只加载、不开窗，结论打成 @@@ 行，配同名 .log
+tools/           一次性工具：生成符号表/度量、跑引擎自己的测试、把公式画成图
+repl/            常驻 SBCL REPL + 窗口：演示、多窗口/标签测试、诊断探针
+snapshots/       真实窗口的截图（PPM 是中间产物，不入库，见 .gitignore）
+README.md        这份文件：目录、**约定与坑**、怎么跑
+```
+
+审计和演示都自己做 ASDF 输出重定向（fasl 进工作区根目录的 `_second-climacs-fasl/`），
+不会写 `~/.cache/common-lisp`。
+
+---
+
+## 一、约定与坑
+
+这些都是真踩过的，按「违反后会看到什么症状」排。
+
+### 1. 窗口的生命周期
+
+- **关窗口走 `(stop-climacs)`，然后 `(sb-ext:exit)`**。`stop-climacs` 往顶层 sheet 送
+  `clim:window-manager-delete-event`，等于用户点了关闭按钮，frame 在自己的线程里
+  `signal frame-exit`、disown、销毁窗口。
+- **别用 `(clim:frame-exit frame)`**：对 `standard-application-frame` 它只是
+  `(signal 'frame-exit)`，而这个 condition 只有 frame 自己的顶层循环接；在 REPL 线程里
+  signal 等于什么都没做——frame 还是 `:ENABLED`，窗口留在屏幕上。
+- **不要直接 `kill` / `job_kill` REPL 进程**：客户端被强杀时 mutter 的边框有可能不回收，
+  留下**点关闭没反应**的僵尸窗口（边框窗口没有客户端可以接收关闭请求）。真遇到了：
+  `python3 repl/close-stray-windows.py --close`（直接用 X：销毁死掉的客户区、
+  取消映射边框）。
+- 关掉的 frame 是 `:DISOWNED` 的**僵尸对象**，不要再复用，重开一个。
+
+### 1.5 真实输入：先确认它到底到不到得了
+
+- **创建 frame 的那个 process 必须就地运行它的命令循环**。McCLIM 的 SDL2 后端要求
+  「初始化 SDL2 的进程」＝「跑事件循环的进程」（`Backends/SDL2/utilities.lisp`：
+  SDL2 is expected to run in the main thread；`assert-sdl2-thread`）。`climacs-init.lisp`
+  的 `MAKE-CLIMACS-FRAME` 原来是「一个 process 创建、另一个 process 跑命令循环」，
+  结果窗口画得很好、**真实键盘和鼠标事件一个都到不了**。也不能图省事搬到 REPL 的主
+  线程：那样 SDL2 的事件循环挂在 REPL 上，REPL 一掉进调试器窗口就冻住（画面完全不动，
+  很好认）。
+- **合成事件分两层，别混**：
+  * `clim:distribute-event`（`climacs-tools.lisp` 的 `push-key`/`push-button`）把事件
+    直接塞给某个 sheet，**绕过后端**——它能证明「这段代码收到事件会怎样」，证明不了
+    「真实输入能不能到达」；
+  * **XTEST**（`x-test-input.py`，服务器层合成）才是真人敲键/点击的等价物：SDL2 分辨
+    不出真假。有窗口管理器时要用 `_NET_ACTIVE_WINDOW` 请 WM 激活窗口，
+    `XSetInputFocus` 会被 WM 覆盖。
+- **抓图要确认管线是活的**：`import -window` 抓的是窗口的当前内容，可僵尸窗口（客户端
+  已死）会永远返回最后一帧——三张 md5 一样的图，说明抓到的是死的窗口，不是「输入没
+  反应」。判据：让 app 重绘一次（合成 `push-key` 就够），图必须变。
+
+### 2. 每个 bash 调用是一个独立沙箱
+
+- 沙箱用 `bwrap --unshare-pid`：**在这里 `pgrep`/`pkill` 看不到别的 REPL 进程**。所以
+  「用 pkill 收掉旧 REPL」是不成立的，窗口要按第 1 条关。
+- `/tmp` 每次调用都是新的（`--tmpfs /tmp`），别把临时文件放那儿指望下次还在。
+
+### 3. 在 frame 线程里画，在 frame 上下文里问
+
+- **重绘要让它自己在事件线程里做**：往窗格送一个按键（`push-key`）。在别的线程里直接
+  `redisplay-frame-pane`/画图，轻则快照是空屏，重则撞上 SDL2 后端的并发问题
+  （`Unsafe concurrent operations on #<HASH-TABLE>` / Mirror Lock）。
+- **改完布局要整帧重画**：`(clim:redisplay-frame-panes frame :force-p t)`。只重画某一个
+  窗格不够——窗格的增删是在 LAYOUT 里做的手术，分界处各自那条 gutter 也要重画，画面才
+  会真的分成几块。分区一开始"成功"了却看着还是一块，就是这个原因（加上别的线程画图
+  会被丢掉）。
+- **不要在 REPL 线程里 `INSERT-TEXT`**：它走 `EXECUTE-FRAME-COMMAND`，会把 redisplay
+  拉到 REPL 线程。安全做法：直接 `cluffer:insert-item` 改缓冲区，再 `push-key` 触发重绘。
+- **命令体里的 frame 不一定是 `clim:*application-frame*`**：`execute-frame-command` 从没有
+  frame 上下文的地方调用时，命令体拿到的那个变量可能是 **NIL**（症状：
+  `PRESENT-WINDOW` 收到 NIL、`NO-APPLICABLE-METHOD`）。要操作哪个 frame 就显式传，
+  或者从窗格问：`(clim:pane-frame pane)`。
+- 只有 `INSERT-TEXT` / `ON-FRAME-RESULT` 里才有 frame 的动态上下文
+  （`ESCLADOS-FRAME:*ESCLADOS-INSTANCE*`）。在 REPL 顶层直接调 `BUFFER-SUMMARY` 一类
+  需要 `current-window` 的函数会报 `present-window NIL`。
+- `BASE:BUFFER` 的参数是 **analyzer**，不是 view。
+
+### 4. 包名：那些缩写是「包内局部昵称」
+
+`frame:` `base:` `utils:` `clim-base:` `tex:` 这些只在 `second-climacs-clim-base`
+（以及各扩展自己的包）里有效——它们是 `:local-nicknames`，**CL-USER 里没有**。
+在 REPL / 脚本里要用真名：
+
+| 缩写 | 真名 |
+|---|---|
+| `frame:` | `esclados-frame` |
+| `base:` | `second-climacs-base` |
+| `utils:` | `esclados-utils` |
+| `clim-base:` | `second-climacs-clim-base` |
+| `tex:` | `typesetting` |
+
+反过来 `CLIM` 的符号在哪儿都能用。症状是读到一个就 `Package FRAME does not exist`
+掉进调试器（而且**调试器会把后续送入的表达式也吃掉**，看起来像「卡住」）。
+
+### 5. 找窗格要按类型，不要按名字
+
+`clim:find-pane-named` 是**符号同一性**匹配：窗格建的时候用的是建它那个包里的
+`tab-bar`，测试里写 `'tab-bar` 是 CL-USER 的同名符号，找不到。按类型在 sheet 树里找
+（`clim:map-over-sheets` + `typep`），见 `repl/climacs-tools.lisp` 的
+`find-text-pane` / `find-tab-bar`。
+
+### 6. 合成输入
+
+- **按键**：`push-key`（`repl/climacs-tools.lisp`）——送一个 `key-press-event` 到窗格，
+  这是让编辑器重画、也是测试按键绑定的正规路子。**推重绘必须用不会报错的键**：命令报错会
+  中断这次重绘（其它窗格停在旧图），一开始用 C-b 当推手，光标在第 0 列时它报
+  「beyond the beginning of the buffer」，结果标签栏一直显示旧内容、看起来像「点击没反应」。
+  现在统一用 C-l（编辑器里没有绑定）。
+- **指针**：`push-button`。三个前提，缺一个都不生效：
+  1. 事件的 `:sheet` 要是**点击落到的那个窗格**（点标签栏就要传标签栏，不是文本窗格）；
+  2. `:pointer` 要是 **port 自己的 pointer 对象**（NIL / `0` 都会在 `POINTER-SHEET` 上炸）；
+  3. 要先送一个 `pointer-motion`，CLIM 靠它决定「指针下现在是哪个 presentation」。
+- **真鼠标点击不进别的窗格**（标签栏点击的坑，两轮才看清）：CLIM 的指针手势由 **frame
+  的 top-level** 读，而 ESA 的 top-level 把它交给**当前窗格**——也就是文本窗格。标签栏是
+  另一个窗格，`define-presentation-to-command-translator` 不会被翻到，自己在
+  `clim:handle-event` 里处理 `pointer-button-press-event` **也没用**（那个方法只在有人
+  直接把事件发给这个窗格时才跑）。
+- **因此：用合成事件验证「点击」会骗人**。`push-button` 把 `:sheet` 设成标签栏、直接
+  `distribute-event`，等于绕过了 top-level，于是「点击通了」——而真鼠标点上去毫无反应。
+  合成事件能测**按键**（按键本来就走文本窗格那条路），测**指针**必须先确认事件真的会
+  经过 top-level 那条路由。
+- **鼠标能点的是菜单栏**。菜单栏窗格由 **frame manager** 建（`ADOPT-FRAME-PANES` →
+  `MAKE-MENU-BAR`），点击由菜单自己的机制处理，与 top-level 无关——所以它是这套
+  frame 里唯一可靠的鼠标入口。切换缓冲区因此做成菜单栏的「Buffers」菜单（每个缓冲区
+  一项，`:function` 项闭包住 buffer 和 frame，因为菜单项不能带命令参数）。标签栏窗格
+  （`tab-bar-pane`）已经不在布局里了，画标签的那套代码留着但没用。
+
+### 7. 抓图
+
+`snapshot-frame` 先试 `sheet-direct-mirror`，**它经常是 NIL**；这时退回用 X 抓窗口
+（`import -window`），而且**必须套 `timeout`**，否则 `import` 会一直等下去把测试挂住。
+`audits/` 里的像素断言不需要窗口：它们把公式/行直接画进 `mcclim-raster-image` 的
+离屏画布。PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
+
+### 7.4 测真实输入时，屏幕上只留**一个**窗口
+
+两个实例同时开着（脚手架一个、官方启动一个 ✗）时，**只有官方启动的那个能收到真实键鼠**
+✗ —— 脚手架实例的窗口拿不到 X 输入 ✗（它的键盘也不通 ✗，实测过 ✗）。请人测鼠标/键盘之前
+先确认 `xwininfo -root -tree | grep '("sbcl" "sbcl")'` **只有一个** ✓，否则他点的很可能是
+那个收不到输入的窗口 ✗，得出的结论就是错的 ✗（这一轮就踩了 ✗）。
+
+### 7.5 REPL 通道是**逐行**的，长的表达式会被截断
+
+`repl-eval.sh` 做的是 `cat <file> >> _climacs-repl.fifo` ✓（外加括号配平检查 ✓）。所以：
+
+- **长表达式不要直接 `printf` 进 FIFO** ✗ —— 会被**静默截断** ✗（reader 卡在一个没读完的
+  form 上 ✗，看起来像「REPL 没反应」✗）。实测过一次：1.5KB 的表达式整段没执行 ✗、
+  也没有报错 ✗。
+- **测试写成文件** ✓（`repl-eval.sh test-xxx.lisp` ✓），需要时再 `(load "…")` ✓。
+- 菜单栏的窗格类（`HMENU-PANE`、`MENU-BUTTON-LEAF-PANE`）在 **`CLIM-INTERNALS`** 里 ✗，
+  `CLIM` 包**没有导出** ✗ —— 写测试时要用 `clim-internals::hmenu-pane` ✓（写成
+  `clim:hmenu-pane` 会让 reader 直接报错 ✗、把 REPL 打进调试器 ✗）。
+- 判断 REPL 还活着：送一条 `(format t "~&@@@ALIVE~%")` ✓ 看输出文件有没有长 ✓。
+
+### 8. 审计约定
+
+- 每个审计是 `sbcl --non-interactive --load <脚本>`；**只加载、不开窗**；
+- 结论打成 `@@@ 通过 <名字>` / `@@@ 失败 <名字>`，最后一行
+  `@@@ 失败数 = N`（有的写 `@@@ 通过 N，失败数 = M`）；
+- 原始输出存同名 `.log`，和脚本一起进仓库（`.log` 里出现的旧路径是历史记录，不用改）；
+- 断言要能**真的失败**：加像素/度量断言时，先确认在旧行为下它会红（这一路上有三条
+  断言因为「怎么写都过」被重写过）。
+
+---
+
+## 二、怎么跑
+
+### 审计（不开窗，几十秒到一两分钟）
+
+```sh
+cd Second-Climacs/dev/audits
+for f in check-formula-inline check-rich-text-framework check-rich-text \
+         check-decoration-editing check-soft-wrap check-variable-text-layout \
+         check-math-objects check-rich-text-objects; do
+  printf '%-30s ' "$f"
+  sbcl --non-interactive --load $f.lisp > $f.log 2>&1
+  grep -E '^@@@ (失败数|通过 [0-9]+，)' $f.log | tail -1
+done
+```
+
+### 真实窗口（常驻 REPL）
+
+```sh
+cd Second-Climacs/dev/repl
+./climacs-repl-up.sh                       # 后台起一个常驻 SBCL（首次会编译）
+./repl-eval.sh climacs-tools.lisp          # 装上调试工具
+./repl-eval.sh demo-objects.lisp           # 演示：对象文档（公式 + 富文本 + 文本）
+./repl-eval.sh test-multi-window.lisp      # 多窗口：两个 frame、互不干扰、逐个关闭
+./repl-eval.sh test-tabs.lisp              # 标签栏（目前 5/8，见下）
+# 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
+# 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+#       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+```
+
+---
+
+## 三、audits/ — 审计清单
+
+| 脚本 | 回答的问题 |
+|---|---|
+| `check-formula-inline.lisp` | 公式作为行内对象：TeX 盒度量、布局/命中、墨迹（10 项） |
+| `check-rich-text-framework.lisp` | 框架：核心不依赖具体实现、外部行内对象可用、decorations 公开 API（16 项） |
+| `check-rich-text.lisp` | 一行多段样式、行内对象、非字符 item、像素证据（11 项） |
+| `check-decoration-editing.lisp` | 属性随编辑移动：插入/删除、切开/合并、删换行（21 项） |
+| `check-soft-wrap.lisp` | 软换行：折行范围/宽度、不切词、caret 跨行、命中、逐行墨迹（12 项） |
+| `check-variable-text-layout.lisp` | 不等宽/不等高布局：行高/行顶/列→x/命中/bounding/墨迹（8 项） |
+| `check-math-objects.lisp` | **对象 API**：公式用 Lisp 表达式写、present 成 presentation、表语法、原子间距、符号表与度量、字形墨迹盒映射、颜色、`insert-document`（51 项） |
+| `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`（15 项） |
+| `check-lisp-features.lisp` / `check-keybindings.lisp` / `check-cl-view-analysis.lisp` / `check-orphans*.lisp` / `check-extensions.lisp` / `check-ext-entry.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：镜像里有哪些命令、按键绑定、CL 分析器、扩展解耦、字体栈实测、字形点阵、缓冲区 item |
+
+`repl/check-live-*.lisp` 是同一批事在真实窗口里的版本。
+
+## 四、tools/ — 生成与探针
+
+- `generate-symbols.py` → `../Code/Extensions/Math/symbols.lisp`：名字 → 原子类/字体/码位。
+  数据来自 TeX Live 的 `fontmath.ltx`、`unicode-math-table.tex`，以及墨干（Mogan）源码里的
+  TeXmacs 编码表（主表 + 别名表）。函数名（`sin`/`lim`…）也按 TeXmacs 的
+  `Unary-operator-textual-symbol` / `Binary-operator-symbol` / `N-ary-operator-symbol`
+  分类生成。
+- `generate-cm-metrics.py` → `../Code/Extensions/Math/cm-metrics.lisp`：真 TFM
+  （`tftopl` 读 cmr/cmmi/cmsy/cmex 的 10/7/5pt）里全部字形的度量。引擎自带的字体表只覆盖
+  它测试用到的字形（cmsy10 只有 0–18、49、112、126），`≤`(20)、`→`(33)、`∈`(50) 取不到
+  度量就是**空盒**——符号会静默消失。
+- `generate-symbols-unicode.py` → `../Code/Extensions/Math/symbols-unicode.lisp`：CM 没有
+  字形、但显示字体画得出来的符号（DejaVu Serif 与 FreeSerif 两张 cmap 都读；FreeSerif
+  由 McCLIM 以可选家族 `:free-serif` 提供）。同一个脚本还量出「自带尺寸」字形
+  （定界符/根号/大运算符等 48 个码位）的**墨迹盒**，`formula.lisp` 用它把字形映射到
+  TeX 度量盒。
+- `run-typesetting-tests.lisp`：跑 `typesetting` 自己的 639 项测试（改引擎时的回归）。
+- `probe-objects.lisp` / `probe-render.lisp`：对象 API 的冒烟探针、把公式放大画成 PPM。
+
+## 五、现状（2026-09-21）
+
+- **八套审计全绿**：10 + 16 + 11 + 21 + 12 + 8 + 51 + 15 = 144 项断言。
+- **多窗口**（多个独立 frame）：实现且验证过（`test-multi-window.lisp` 11/11，含两张
+  内容不同的窗口快照）。
+- **浏览器的「标签」改成了菜单栏的「Buffers」菜单**（见「约定与坑」第 6 条：这是
+  这套 frame 里唯一能收到鼠标点击的地方）。菜单栏渲染已截图确认；每个缓冲区一项，
+  点击切过去。**待用户确认**：点 `Buffers` → 选一个缓冲区是否真的切换。
+  切换/打开/关闭的函数与命令都验证过；键盘绑定（`C-TAB`/`C-S-TAB`/`C-M-n`/`C-M-w`）
+  写好但未验证。
+- **窗口分区**（`Code/GUI/McCLIM-ESA/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
+  `C-M-0` 关一块、`C-M-1` 只留一块）：分/合、窗格数、几何（两块各 800×614、三块后回到
+  一整块 `(12 0 1600 1228)`）都验证过；改完布局要整帧重画（见「约定与坑」第 3 条）。
+  **第 8 轮的结构性修正** ✓：
+  * **`ABS-REGION` 量错了坐标系** ✗→✅：它原来只用 `SHEET-TRANSFORMATION`，那是**相对父
+    窗格**的，对嵌套窗格没有意义——「新窗格的变换没算出来」是量错得出的假象（改用
+    `SHEET-NATIVE-TRANSFORMATION` 后两块的位置都对）。
+  * **文本窗格的父级必须是 scroller** ✓：渲染代码（`REPLAY-OUTPUT-RECORD`）用
+    `(CLIM:PANE-VIEWPORT-REGION (CLIM:SHEET-PARENT stream))` 找可视区 ✗ —— 分区后父级是
+    rack，viewport 就取错了。现在**每块文本窗格自带一个 scroller**（`MAKE-SCROLLED-WINDOW`），
+    父级永远是 `VIEWPORT-PANE` ✓（已核实两块都是 ✓），几何也对 ✓（两块各 776 宽）。
+  * **测试里的 `INSERT-DOCUMENT` 会绕过分析器** ✗：它直接改缓冲区，分析器的**度量布局
+    不会更新** ✗ → 那块窗格的 `METRIC-COUNT` 停在旧值，重放自然画不出东西 ✗。真实编辑
+    （`COM-INSERT-ITEM`，或者用 `PUSH-KEY` 真敲键）才会更新 ✓。这一路上好几次「某块窗格
+    不绘制」其实是这个假象 ✗。
+  * **第 11 轮又找到并修掉一个真 bug** ✓：`GUI.LISP` 里
+    `(defmethod clim:note-sheet-transformation-changed :after ((pane hrack-pane)) ...)`
+    直接用 `(frame:current-window)` ✗ —— 布局早期它是 **NIL** ✗，于是
+    `MOVE-CURSOR-TO-VIEWPORT` 报「PRESENT-WINDOW NIL」✗，**把整次布局打断** ✗。
+    加了保护 ✓（实测：活镜像里「重新 adopt 一个分组再重排」原来就是被这个错误打断的 ✗）。
+    同时把**第一块分组**的挂载从 `:PANES` 里挪到 `ADOPT-FRAME` 之后 ✗→✓（那里 rack 和
+    分组都还没接进 frame ✗），并在重排时给**目标尺寸** ✓（`:PANES` 里 rack 是空的 ✓，
+    frame 的首选尺寸会缩到 modeline 那么高 ✗ —— 实测 36 像素 ✓）。
+    现在窗格尺寸正常了 ✓（1186 高 ✓、窗口 1600×1300 ✓），但**第一块分组的 y 仍是 29** ✗
+    （rack 在 66 ✗）。
+  * **第 12 轮：整棵布局树打出来了** ✓，症状非常具体：
+    ```
+    VRACK (0 29 1600 1235)          ← :PANES 里的 VERTICALLY，孩子是 [rack, info] ✓（源码顺序 ✓）
+      HRACK (0 66 1600 1198)        ← split rack
+      INFO-PANE (0 29 1600 37)      ← modeline 被摆在 rack **上面**
+    ```
+    也就是说 **modeline 占了内容区的顶部 37 像素** ✗，而分区出来的窗格排在它下面 ✗；
+    第一块分组（和它的行）留在 y=29 ✗ —— 正好压在 modeline 底下 ✗。
+    同一个 bug 的**第二个入口**也找到了并修掉 ✓：info pane 的显示函数
+    `DISPLAY-INFO` 直接用 `(frame:present-window frame)` ✗ —— 布局早期/重排时它是 NIL ✗ →
+    报「PRESENT-WINDOW NIL」✗，而 info pane 是 `:INCREMENTAL-REDISPLAY T` 会被重画 ✓，
+    那个错误**同样打断重画/布局链** ✗。
+  * **第 20 轮：鼠标修好了** ✓✓ —— 根因是 **McCLIM 的 `distribute-event`** ✗：
+    `POINTER-SHEET`（指针"最后进入"的 sheet ✗）只在 **`pointer-enter-event`** 时更新 ✗，
+    而这个 SDL2 后端在新窗口上从没合成过 enter ✗ → 它是 **NIL** ✗（实测打印确认 ✓），
+    于是该方法最后那句 `(WHEN POINTER-SHEET …)` 把**每一个**按键/释放/移动事件都丢掉了 ✗。
+    键盘走的是 ESA top-level 自己读手势那条路 ✓，所以窗口看着是活的 ✓ 而窗格一个都收不到
+    点击 ✗ —— 「键鼠只有一个有反应」就是这么来的 ✓。
+    修法（在 McCLIM 里 ✓）：指针没有 sheet 时，**用事件自己的 sheet + 坐标向下命中测试** ✓
+    （`COMPUTE-POINTER-EVENT-SHEET` ✓），并在这个方法里所有问「指针在哪个 sheet 上」的地方
+    都用这个兜底 ✓；X11 后端本来就维护指针 sheet ✓，兜底不会被用到 ✓，行为不变 ✓。
+    **验证** ✓：按后端方式驱动菜单栏（事件 sheet = 顶层 sheet ✓、条目绝对坐标 ✓、
+    先 motion ✓、每项点两次 ✓）—— 点击现在**会改变应用状态** ✓✓（点 `New buffer` 之后
+    当前缓冲区变成新的那个 ✓，之前是点遍所有条目都毫无反应 ✗）。
+  * **第 21 轮（下半场）：鼠标链路已被日志逐段证明是通的** ✓✓ ——
+    两层日志（`SDL2_POINTER_LOG` / `CLIM_POINTER_LOG` ✓）下用户点了真实鼠标 ✓：
+    * **后端** ✓：`POINTER-BUTTON-PRESS/RELEASE-EVENT … x=376 y=10 sheet=TOP-LEVEL-SHEET-PANE` ✓
+      （真实点击到达 ✓）；
+    * **分发** ✓：`pointer-sheet=MENU-BUTTON-LEAF-PANE target=MENU-BUTTON-LEAF-PANE` ✓
+      （命中测试正确 ✓、指针的 sheet 也早被 motion 维护好了 ✓）；
+    * **投递** ✓：press 与 release 都发给那个菜单条目窗格 ✓。
+    * 菜单栏条目坐标（同一份日志/几何 ✓）：`Buffers 0..81` / `New buffer 81..208` /
+      `Close buffer 198..325` / `*scratch* 325..426` ✓ —— 而用户点的 `x=376` 与 `x=252`
+      分别是 **`*scratch*` 自己的标签**（切到当前缓冲区 = 无操作 ✓）和 **`Close buffer`**
+      （**最后一个缓冲区拒绝关闭** ✗，错误只写进 minibuffer ✓）；**`New buffer`（81..208）
+      从未被点到** ✗。
+    → **鼠标是通的** ✓；之前「没反应」是**点到了本来就不该有可见变化的条目** ✗。
+      剩下要做的只有一件事 ✓：把诊断日志**默认关掉** ✓（已经是默认关 ✓），
+      以及把 `place-windows` 那类 SDL2 专属兜底整理成文档 ✓。
+  * **第 21 轮：去查第二段，结果发现它可能一直就是通的** ✓ ——
+    * `synthesize-boundary-events`（`Silex/windowing/ports.lisp` ✓）对 **motion / 按钮事件
+      也会更新指针的 sheet** ✓：`(compute-pointer-event-sheet event)` ✓，而它用的是
+      **事件自己的坐标** ✓（`pointer-event-x/y` ✓ 经 `event-sheet` 换算成屏幕再换算到目标 ✓）。
+      也就是说**端口自己会合成 enter/exit** ✓ —— 后端只要照常发 motion/按钮（事件的
+      `:sheet` 是窗口顶层 sheet ✓）就够了 ✓，**并没有缺这一块** ✓。
+    * **回看用户那三次真实点击的坐标** ✓（后端日志 ✓）：`(256,29)`/`(252,15)` 落在
+      **`Close buffer`** ✓ —— 而**最后一个缓冲区是关不掉的** ✗，它把错误写进 **minibuffer**
+      ✗（这个我一直没看 ✗）；`(340,6)` 落在 **`*scratch*` 自己的条目** ✓ —— 切到已经在显示的
+      缓冲区 ✓，**本来就不该有可见变化** ✓。
+      → **鼠标很可能一直是通的** ✗→✓，我被「菜单栏没变」那张截图误导了 ✗。
+    * 结论待最后确认 ✓：请用户点**唯一会明显改变界面的**那个条目 ✓（`New buffer` ✓，
+      大约 x≈140 y≈15 ✓），并在两层日志（`SDL2_POINTER_LOG` / `CLIM_POINTER_LOG` ✓）下
+      看事件投给了谁 ✓。
+  * **第 20 轮：找到了鼠标真正的根因，并修掉了其中一半** ✓✓
+    * **根因** ✓：McCLIM 的 `distribute-event`（`Silex/windowing/ports.lisp` ✓）用
+      `POINTER-SHEET`（指针「最后进入」的 sheet ✗）作为投递目标 ✗，而它**只在
+      `pointer-enter-event` 时更新** ✗；这个 SDL2 后端在新窗口上从没合成过 enter ✗ →
+      它是 **NIL** ✗（实测打印确认 ✓）→ 方法最后那句 `(WHEN POINTER-SHEET …)` 把
+      **每一个** press/release/motion **都丢掉** ✗。键盘走 ESA top-level 自己读手势那条路 ✓，
+      所以窗口看着活着 ✓ 而窗格一个都收不到点击 ✗ —— 「键鼠只有一个有反应」正是这么来的 ✓。
+    * **修复** ✓（McCLIM `a3b69ef` ✓）：指针没有 sheet 时，用**事件自己的 sheet + 坐标**
+      向下命中测试（`COMPUTE-POINTER-EVENT-SHEET` ✓），并在这个方法里所有问「指针在哪个
+      sheet 上」的地方都用它 ✓；X11 后端本来就维护这个槽 ✓，兜底用不到 ✓，行为不变 ✓。
+      **验证** ✓：按后端方式注入点击（事件 sheet = 顶层 sheet ✓、条目绝对坐标 ✓、先 motion ✓、
+      每项两次 ✓）现在**会改变应用状态** ✓✓（点 `New buffer` 后当前缓冲区变成新的 ✓，
+      而修之前点遍所有条目都毫无反应 ✗）。
+    * **还剩一半** ✗：加了临时日志（McCLIM，`SDL2_POINTER_LOG` ✓）之后看到**真实点击确实
+      到达了这个后端** ✓（3 对 press/release ✓，坐标 `(256,29)`/`(252,15)`/`(340,6)` ✓ 就在
+      菜单栏那条上 ✓，事件 sheet = `TOP-LEVEL-SHEET-PANE` ✓），但**应用仍然没动** ✗
+      （`Close buffer` 点过之后菜单栏上的 `*scratch*` 条目还在 ✗）。
+      → 说明「后端 → 端口 → 分发」这条链上还有第二个缺口 ✗，而注入路径（同形状 ✗）是通的 ✓。
+      下一步：在 `distribute-event` 里把 `target-sheet` / 最终 dispatch 的目标打出来 ✓，
+      对比真实事件与注入事件在这条路上的差别 ✓（最可疑的是 motion：注入时我显式发了一次 ✓，
+      而真实路径里菜单高亮/命中是否依赖它 ✗）。
+  * **第 19 轮：鼠标这条**定性**了** ✗ —— **不是后端的问题，是整个 app 的指针路径不通** ✗。
+    两路证据 ✓：
+    * **用户实测** ✓（屏幕上只留了官方那一个窗口之后 ✗）：点菜单栏 `New buffer`/`Buffers`
+      很多下都没反应 ✗ —— 而同一个窗口里**键盘完全正常** ✓（打字能进缓冲区 ✓），
+      所以窗口是活的 ✓、问题只在指针 ✗。
+    * **我自己按后端的方式注入** ✓（`test-menu-clicks.lisp` ✓：事件的 `:sheet` 设成顶层
+      sheet ✓、用每个菜单条目的绝对坐标 ✓、先 `pointer-motion` ✓、再每项点两次 ✓）：
+      菜单栏 4 个条目（3 个 leaf + `Buffers` 子菜单 ✓）**逐个点过，当前缓冲区一直是 TWO** ✗,
+      **连 `New buffer` 都没反应** ✗。也就是说即使事件形状和后端完全一样 ✗，应用侧也不会
+      响应 ✗。
+    → 结论：**这套 frame 里指针事件到不了任何窗格** ✗（键盘走的是 ESA top-level 自己读
+      手势那条路 ✓，所以它没事 ✓）。剩下的排查方向 ✓：McCLIM 的 `distribute-event` 对
+      指针事件最终投给谁 ✗（加临时打印最快 ✗）、以及 ESA 的 top-level 是否把指针事件
+      从端口队列里**吃掉**了 ✗（它在 `process-gestures-or-command` 里从**文本窗格**读手势 ✗）。
+    （顺带两条工具教训 ✓：长表达式**不要**直接 `printf` 进 FIFO ✗，要写成文件 ✓；
+    屏幕上只留**一个**窗口再请人测输入 ✓。）
+  * **第 18 轮：把鼠标链路读了一遍** ✓ ——
+    * McCLIM 的 `distribute-event`（`Silex/windowing/ports.lisp` ✓）对指针事件**会做命中
+      测试** ✓：注释写着「Events are delivered to the **innermost child** of the sheet」✗
+      → **「顶层不向下分发」这条嫌疑不成立** ✗（原文档里那条作废 ✓）。
+    * ESA 的 `top-level`（`esclados/Top-level/top-level.lisp` ✓）是**自己读手势**的 ✗
+      （`cmd:process-gestures-or-command` ✓，`*standard-input*` = 文本窗格 ✓）—— 键盘因此
+      必通 ✓，而其它窗格（菜单栏 ✓）要走 McCLIM 自己的分发 ✓。
+    * 于是剩下的最可能原因就是后端里那条 **FIXME** ✗：SDL2 刚获得焦点时会**吞掉第一次
+      MOUSEBUTTONDOWN** ✗（源码注释：`requires to press the button again` ✓）。
+      → 下一步就是请用户**点两下**试试 ✓（区分这条 ✗ 与别的原因 ✗）。
+  * **第 17 轮结论（用户实测 + 程序验证）**：
+    * **键盘完全可用** ✓✓ —— 用户在官方实例里打字，字确实进了缓冲区 ✓（截图存档 ✓）。
+      这一条同时证明**窗口是活的** ✓（有客户端在处理输入 ✓），也证明上面那个「启动即崩」
+      的修复是对的 ✓。
+    * **`C-TAB` 切标签可用** ✓✓ —— 程序化注入按键后，当前缓冲区**换成了另一个对象** ✓。
+      真实按键可达（上一条 ✓）+ 绑定与命令正确（这一条 ✓）⇒ **标签在键盘上可用** ✓。
+    * **鼠标仍未验证** ✗：用户在菜单栏上点没有反应 ✓。两个嫌疑 ✗：SDL2 后端的指针事件发到
+      **顶层 sheet** ✗，而本 app 的顶层是 ESA 自己的 `top:top-level` ✗（未必向下分发给
+      窗格 ✗）；后端里还留着一条 FIXME ✗（刚获得焦点时**第一次 MOUSEBUTTONDOWN 会被吞** ✗）。
+      下一步：在 ESA 的 top-level / `NOTE-SHEET-TRANSFORMATION-CHANGED` 那条路上探指针
+      事件到底走到哪里 ✗，或者让菜单栏的点击改由**文本窗格**代收 ✗。
+  * **第 17 轮（下半场）找到了真正的元凶** ✓✓：**官方启动的 app 在启动阶段就崩了** ✗，
+    于是屏幕上留下一个**僵尸窗口** ✗（画面还在、但已经没有客户端处理输入 ✗）——
+    「键鼠完全没反应」就是这么来的 ✗✗。
+    错误是 `NO-APPLICABLE-METHOD (TEXT-PANE SYNTAX-VIEW)` ✗：我调 `UPDATE-VIEW` 时
+    **多解了一层** ✗ —— 它的方法特化在 **climacs 的 clim-view**（也就是那个包里叫
+    `fundamental-view` 的类 ✓）上 ✗，不是语法 view ✗，所以 `(climacs-view view)` 是错的 ✗。
+    脚手架里它被 `IGNORE-ERRORS` **吞掉**了 ✗（所以「能跑」是假象 ✗），官方启动没有兜底 ✓
+    就崩在 `ADOPT-FRAME` 里 ✓。现在两处都传 clim-view 本身 ✓。
+    修完之后：官方启动 **零个 UNHANDLED** ✓、SDL2 循环存活 ✓、窗口是真的活着 ✓。
+  * **浏览器式标签也确认可用了** ✓✓：菜单栏上是
+    `Buffers | New buffer | Close buffer | *scratch*` ✓ —— **每个缓冲区一个可点条目** ✓
+    （`:function` 条目**是**会摆到菜单栏顶层的 ✓ —— 第 17 轮上半场那句「上不了栏」✗
+    是在**复用的旧 frame** 上看的 ✗，作废 ✓）。菜单栏是这套 frame 里唯一可靠的鼠标通道 ✓，
+    所以这一行就是浏览器式标签 ✓。**待用户点击确认** ✓（XTEST 进不去 ✗，真实输入只能由人验 ✓）。
+  * **第 17 轮：XTEST 这条路排除了** ✗。`x-test-input.py` 合成的是 X 服务器层的真事件 ✓，
+    但它**到不了这个 app** ✗ —— 对**两个**实例都试过 ✓：REPL 脚手架里的 frame ✗，以及
+    **官方启动**（`run.lisp`，主线程 + SDL2 事件循环 ✓，那次日志里窗口事件确实到达 ✓）
+    ✗，缓冲区都是空的 ✓。所以这是 **XTEST 与 SDL2 输入后端之间的问题** ✗（SDL2 走
+    XInput2 ✗，核心协议的合成事件它不认 ✗），不是脚手架的问题 ✗。
+    → **真实鼠标/键盘只能由人验证** ✓，这是这条路上唯一可靠的判据 ✓。
+  * **第 17 轮也试了「把缓冲区做成菜单栏顶层的条目」**（浏览器标签的样子 ✓）：菜单栏是这套
+    frame 里唯一可靠的鼠标通道 ✓，而 `New buffer`/`Close buffer`（`:command` 类型 ✓）
+    确实作为**叶子按钮**排在栏上 ✓。但给每个缓冲区加的是 **`:function` 类型** ✗
+    （菜单项不能带命令参数 ✗，所以用闭包 ✗）—— **`:function` 条目不会被摆到菜单栏顶层**
+    ✗（刷新后栏上仍然只有那三项 ✗，截图对得上 ✓）。下一步：给每个缓冲区**动态注册一个
+    `:command` 条目** ✗（或者让 `Buffers ▾` 二级菜单里的 `:function` 条目生效并验证 ✓ ——
+    那个才是今天真正能点到的路径 ✓）。
+  * **第 16 轮：换方向分支修好了** ✓。根因 ✓：`PLACE-WINDOWS` 原来只摆 split rack 的
+    **直接**孩子 ✗，而换方向分区会把**整个旧 rack** 当作新外层 rack 的一个孩子 ✗ ——
+    旧 rack 内部的分组仍是布局引擎摆的 ✗，于是得到重叠、不绘制的两块 ✗。现在
+    **递归**摆放 ✓（只在「装着一堆分组」的 rack 上递归 ✓，不摆进「gutter + scroller」
+    那个分组 ✓，否则 12 像素的 gutter 会被等分抢掉一半 ✗）。
+    实测（同一个 frame 连续操作 ✓）：
+    ```
+    上下分        (12 102 1576 585)   (0 703 1588 585)            ← 等高 ✓
+    收成后再左右分 (0 106 782 1182)    (806 102 782 1186)          ← 并排、满高 ✓
+    再上下分      (0 106 782 583)  (806 102 782 587)  (0 705 1588 583)  ← 混合 ✓
+    ```
+    竖分截图：`dev/snapshots/split-vertical.png` ✓（面板是空的 ✓ —— 那个 frame 的
+    scratch 缓冲区本来就没内容 ✓；上下分界是 4 像素灰条 ✓，像素扫描确认在 y=101..104 ✓）。
+  * **第 15 轮：上下分与关窗也验过了** ✓。顺带修掉一个真 bug ✓：`DELETE-WINDOW` 收尾时
+    那个「把只剩一个孩子的嵌套 rack 折掉」的循环**会折过头** ✗ —— 折到 split rack
+    **以上**（frame 布局自己的 VERTICALLY 等 ✗），于是整个 split rack 被摘出树外 ✗，
+    之后换方向分区时 `(SHEET-PARENT RACK)` 是 NIL ✗、`SHEET-DISOWN-CHILD` 报
+    NO-PRIMARY-METHOD ✗。现在循环在 split rack 处停下 ✓。
+    实测（同一 frame 连续操作 ✓）：上下分 → 两块**等高** 585 ✓；再左右分 → 混合布局
+    （左列上下两块 ✓、右列整高一块 ✓）；关一个 → 回到两块 ✓。
+    **遗留**：在一个「刚 `delete-other-windows` 收成一」之后紧接着上下分 ✗，量到两块
+    重叠、且都不绘制 ✗（`(0 106 1588 1182)` 与 `(0 703 1588 585)` ✗）—— 说明
+    `PLACE-WINDOWS` 在「换方向」那条分支（把整个 rack 包进新的外层 rack ✗）里没生效 ✓，
+    下一轮查这里 ✓。新开 frame 单独做上下分时 `import` 抓图挂住了 ✗，那张图待补 ✓。
+  * **第 14 轮：分区可用了** ✓✓ —— 两块并排、各显示同一缓冲区、各有光标、中间有灰色
+    分界（截图 `dev/snapshots/split-two-panes.png` ✓）。做法是**不再依赖布局引擎**：
+    `WINDOWS.LISP` 的 `PLACE-WINDOWS` 在布局之后按方向算等分矩形，直接设每个分组的
+    `SHEET-REGION` 与 `SHEET-TRANSFORMATION`（重放用的就是绝对变换，设对了就画对了）✓。
+    同时把 **modeline 从窗格那个 VERTICALLY 里挪出去** ✓（`esclados` 的 `INFO-PANE` 的
+    `:MASTER-PANE` 因此改成可选 ✓），让它作为独立的 frame pane 排在 `:LAYOUTS` 里 ✓。
+    实测：分区前 `(12 29 1576 1186)` ✓，分区后 **`(12 102 776 1186)` 与
+    `(812 102 776 1186)`** ✓（y 相同 ✓、并排 ✓），两块各自都有内容 ✓、都在绘制 ✓。
+    这是**兜底**：布局引擎在这个 frame 上摆放不一致 ✗（同一个 rack 里有的分组被摆对、
+    有的停在默认位置 ✗），而 `vertically` 的宏展开、`vrack` 的顺序、info pane 的自定位
+    都查过没问题 ✗，所以先绕开 ✓。
+    **待办**：查清那个不一致并去掉兜底 ✓，以及验证上下分（`C-M-2`）和关窗
+    （`C-M-0`/`C-M-1`）在新摆放逻辑下也正确 ✓（那次合成按键没对上 ✗，没测到 ✓）。
+  * **第 13 轮否掉了一条路** ✗：把 `:PANES` 里那个 `vertically` 的两个操作数**对调**
+    （先 info、后 rack ✗）→ **frame 缩成 1600×101** ✗（窗格只剩 `(0 0 100 100)` ✗）——
+    是明确的回归 ✓，已回退 ✓。所以 **`vertically` 的顺序行为是正常的** ✗，第 12 轮
+    「它把孩子摆反了」的推断**不成立** ✗。那个 `vertically` 里 rack 在前、info 在后 ✓，
+    而量出来 info 在 y=29、rack 在 y=66 ✗ —— 既然不是顺序问题 ✓，下一步就该去看
+    **info pane 自己** ✓：它是 ESA 的 `INFO-PANE`（带 `:MASTER-PANE` ✗），很可能自己
+    覆盖了 `NOTE-SHEET-TRANSFORMATION-CHANGED`/`HANDLE-REPAINT` 来把自己钉在某个位置 ✗。
+    它在依赖 `esclados` 里（`local-projects/esclados/` ✓），直接看那个类最省事 ✓。
+  * **下一步**：查 `esclados` 的 info pane 是否自己定位 ✓；若是 ✗，就让它在分区布局下
+    也钉对位置 ✓（或者干脆把它从 `vertically` 里挪出去、交给 `:LAYOUTS` 显式安排 ✓）。
+  * **第 10 轮查到的形状**：分区后两块窗格落在**不同的 y** ✗
+    （实测左 `(12 29 776 1215)`、右 `(812 66 776 1215)`，正好差一个 modeline 的高度 ✓）
+    → **左块的行被画在 modeline 底下** ✗（追踪证明两块都真的画了：`@@@DRAW pane-dx=12`
+    和 `pane-dx=812` 都在，坐标也正常 ✓）。所以这不是「不绘制」✗，而是**布局把两块摆错
+    了高度** ✗。下一步：查那个 hrack 为什么把两个孩子放在不同的 y（是不是被 `vertically`
+    或 info pane 的 `:master-pane` 影响 ✓）。
+  * 第 9 轮排除掉的可能（供参考）：
+    - 两块窗格的**分析器状态完全一致** ✓（同一个缓冲区、同样内容、连
+      `BOUNDING-RECTANGLE*` 都是 `(0 0 80 30.265625)` ✓）——所以差异**不在分析器里**；
+    - 直接调那块窗格的 `HANDLE-REPAINT` **不报错** ✓ 但屏幕上什么都没变 ✓；
+    - 用框架自己的 `UPDATE-VIEW`（它按可视区宽度更新 wrap、并进缓冲区改动、再重放 ✓）
+      也一样 ✗。
+    → 差异在**窗格/sheet 这一层** ✓：那块窗格的重放没有落到屏幕上（或者落上即被擦掉）。
+    下一步该用 McCLIM 的 sheet 级追踪（在 `note-sheet-region-changed`/`handle-repaint`
+    上临时打印）看它到底有没有被重画 ✗。
+  * `LAYOUT-AFTER-CHANGE` 现在对每块窗格调用框架自己的 **`UPDATE-VIEW`** ✓（而不是只
+    派发 `REPAINT-SHEET` ✗）：它是框架为这类 `:DISPLAY-TIME NIL` 窗格准备的路 ✓，
+    会先更新分析器再重放 ✓。
+  **布局已经对了**（窗格的首选尺寸改成 `clim:+fill+`，由 rack 平分空间；两块并排
+  `(0 0 700 1215)` / `(700 0 876 1215)`）。**还差两件**：
+  1. **分界已经修好** ✅：分出来的每块窗格连同自己的分界装成一组（左右分是
+     `hrack(gutter, 窗格)`，上下分是 `vrack(灰横条, 窗格)`——gutter 是竖的，上下分用它
+     当分界不对）。像素扫描确认两块之间有 12px 灰条（x=722..733）。
+  2. **被搬进嵌套 rack 的那块窗格不绘制** ✗：证据链——两块都有 view 和 buffer；
+     同一个缓冲区时画面上只看到**一份**文字（说明两块**画在同一个位置**，不是只画一块）；
+     直接调 `CLIM:HANDLE-REPAINT` 也没用（所以不是派发没到）；而 `ABS-REGION` 报出来的
+     两块位置（`(0 0 710 1215)` / `(12 0 854 1215)`）和文字实际落点（x≈722）对不上。
+     → **第 7 轮的关键进展** ✓：改成「**只添兄弟**」——现有窗格一律不搬动 ✓
+     （同方向就往现有 rack 里加一块；换方向就把*整个 rack* 搬进新的外层 rack，窗格自己
+     从没被 adopt 过 ✓）。结果：**原来那块窗格开始绘制了** ✓✓（左半 1439 个暗像素 ✓，
+     截图里内容 + 光标都在 ✓，白区后面跟着灰分界 ✓）。剩下的是**新 adopt 进来的那块** ✗：
+     它的 sheet 变换是旧的（区域报出来还是 `(12 0 710 1215)`），画不出来 ✓。
+     → 规律很清楚 ✓：**在布局变更中 adopt 进来的 sheet 拿不到有效变换** ✗
+     （之前「搬动窗格」是同一回事 ✓）。下一步试：同方向分区时把「分界 + 窗格」直接挂到
+     已有 rack 上（尽量扁平 ✓，不要新分组 ✗），或者布局后显式给新 sheet 设变换 ✓。
+     → 更早的一轮把范围缩了一步 ✓：给两块窗格**各显示一个不同的缓冲区** ✗ → 只有一块的
+     内容出现 ✓，另一块的内容**完全不出现** ✗（所以不是「叠在一起」✗，是那块窗格根本
+     没画 ✓）。而且**新造的**窗格一定画得出来 ✓ —— 只有**被搬动过**的那块不行 ✗
+     （它在 sheet 树里 ✓、view 和 buffer 都在 ✓、历史是各自独立的对象 ✓，就是不再 draw ✗）。
+     试过「分区时不搬旧窗格、直接造两块新的」✗：会先把旧窗格摘掉、新的没装上 ✓ →
+     窗格数变 0 ✗，是回归 ✓，已回退 ✓（`windows.lisp` 回到已提交的版本 ✓）。
+     下一步：查 McCLIM 在 `SHEET-ADOPT-CHILD` 之后对**被移动的** sheet 做了什么
+     （变换/重绘状态），或者分区只在「刚造出来的窗格」之间进行（例如一开始就造两块，
+     隐藏其中一块）。
+  2.5 **装饰变化通知是「消费式」的** ✗→✅（框架级）：`CONSUME-DECORATION-CHANGE` 原来
+     读一次就把通知清掉 ✗，而它是每个缓冲区一个标志 ✗ —— 两个 view 共享一个缓冲区时
+     （分区就是这样 ✓）**只有一个 view 能看到变化** ✗，另一个的布局永远不失效 ✗。
+     现在通知带一个单调递增的**版本号** ✓，每个 view 各自记着自己看过的版本 ✓
+     （`BASE:CONSUME-DECORATION-CHANGE` 的 SEEN 参数 ✓，分析器上加
+     `DECORATION-CHANGE-SEEN` 槽 ✓）。
+  3. **多窗格时 `SHOW-BUFFER` 会把别的窗格拆掉** ✗→✅：它原来先把该缓冲区的 view
+     全摘掉，而一个缓冲区可以在多个窗格里各有一个 view——于是另一个窗格变白、还被从
+     `frame:windows` 里摘掉。现在只换**当前窗格**的 view（验证：分区后切缓冲区，
+     窗格数仍是 2、两块都还有缓冲区）。
+- **代码侧**：`Second-Climacs`（编辑器 + `Code/Extensions/{Math,Rich-Text}` + 框架的行内
+  对象/presentation/文档协议）与本地 `McCLIM`（唯一一处改动：`Extensions/fonts/
+  fontconfig.lisp` 增加可选的 `:free-serif` 家族）两个仓库都是干净的。

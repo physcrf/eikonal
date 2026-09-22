@@ -1,0 +1,100 @@
+;;;; rich-text.lisp — 富文本是 Lisp 对象
+(cl:in-package #:second-climacs-rich-text)
+
+(defclass rich-text ()
+  ((%text :initarg :text :reader rich-text-text
+          :documentation "The characters, as one string.")
+   (%attributes :initarg :attributes :initform '() :reader rich-text-attributes
+                :documentation "A property list: :text-style, :ink,
+:background-ink, and anything else an extension wants to carry."))
+  (:documentation
+   "A run of text with attributes, as an object.  The buffer representation of
+one is the characters plus a decoration over them; this is the object a document
+is written with and the object a command points at."))
+
+(defmethod print-object ((object rich-text) stream)
+  (print-unreadable-object (object stream :type t)
+    (format stream "~s~@[ ~s~]"
+            (rich-text-text object) (rich-text-attributes object))))
+
+(defun make-rich-text (text &rest attributes)
+  "TEXT with ATTRIBUTES.  The attributes are whatever the view understands
+(:text-style, :ink, :background-ink) and whatever else the caller wants carried
+along; they go into the decoration unchanged."
+  (check-type text string)
+  (make-instance 'rich-text :text text :attributes attributes))
+
+;;; ---------------------------------------------------------------------------
+;;; Into a buffer
+;;; ---------------------------------------------------------------------------
+
+(defmethod clim-base:insert-document-object (buffer cursor (object rich-text))
+  "The characters into the buffer, a decoration over exactly them.  The
+decoration carries the attributes plus the object itself under :PRESENTATION,
+which is what makes the run a presentation on screen."
+  (let ((line (cluffer:line-number cursor))
+        (start (cluffer:cursor-position cursor))
+        (text (rich-text-text object)))
+    (loop for character across text
+          do (cluffer:insert-item cursor character))
+    (let ((end (cluffer:cursor-position cursor)))
+      (when (> end start)
+        (base:add-decoration buffer line start line end
+                             (list* :presentation object
+                                    (rich-text-attributes object)))))
+    :object))
+
+(defun insert-rich-text (buffer text &rest attributes)
+  "Put one run of rich text at the start of BUFFER."
+  (clim-base:insert-document buffer
+                             (list (apply #'make-rich-text text attributes))
+                             :cursor (text.editing:point buffer)))
+
+;;; ---------------------------------------------------------------------------
+;;; Presenting one
+;;; ---------------------------------------------------------------------------
+
+;;; The presentation type is RICH-TEXT-RUN, not RICH-TEXT: a presentation type
+;;; and a class of the same name collide in CLIM (the math extension's formula
+;;; and MATH-FORMULA do not).
+;; EVAL-WHEN so that the type is registered while this file is
+;; *compiled*: a presentation method specialises on it, and the
+;; compiler otherwise warns that it cannot find the type.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (clim:define-presentation-type rich-text-run ()
+  :inherit-from t))
+
+(defmethod clim-base:inline-object-presentation-type ((object rich-text))
+  'rich-text-run)
+
+(clim:define-presentation-method clim:present
+    ((object rich-text) (type rich-text-run) stream view &key)
+  "PRESENT a run of rich text: the text, in its attributes, at the stream's
+cursor, and step over it.  VIEW is unused; DECLARE is not allowed here."
+  (let ((style (getf (rich-text-attributes object) :text-style))
+        (ink (getf (rich-text-attributes object) :ink)))
+    (clim:with-drawing-options (stream
+                                :text-style (or style (clim:medium-text-style stream))
+                                :ink (or ink clim:+black+))
+      (write-string (rich-text-text object) stream))))
+
+;;; A run can also sit in a line as an inline object of its own: then it is one
+;;; item, measured and drawn by these methods.
+
+(defmethod clim-base:inline-object-p ((object rich-text)) t)
+
+(defmethod clim-base:inline-object-metrics ((object rich-text) stream)
+  (let ((style (or (getf (rich-text-attributes object) :text-style)
+                   (clim:medium-text-style stream))))
+    (values (clim:text-style-width style stream)
+            (clim:text-style-ascent style stream)
+            (clim:text-style-descent style stream))))
+
+(defmethod clim-base:draw-inline-object ((object rich-text) stream x y ascent)
+  (declare (ignore ascent))
+  (let ((style (getf (rich-text-attributes object) :text-style))
+        (ink (getf (rich-text-attributes object) :ink)))
+    (clim:with-drawing-options (stream
+                                :text-style (or style (clim:medium-text-style stream))
+                                :ink (or ink clim:+black+))
+      (clim:draw-text* stream (rich-text-text object) x y))))

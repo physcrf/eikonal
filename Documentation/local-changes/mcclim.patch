@@ -1,0 +1,2433 @@
+diff --git a/Applications/Climacs/README.md b/Applications/Climacs/README.md
+deleted file mode 100644
+index a0a4340..0000000
+--- a/Applications/Climacs/README.md
++++ /dev/null
+@@ -1,68 +0,0 @@
+-# Climacs
+-
+-An Emacs-like text editor for this McCLIM fork, modelled after
+-[Climacs](https://github.com/LaPingvino/Climacs): a buffer protocol with
+-undo/redo, a command registry with multi-keystroke key bindings, an
+-incremental search, syntax highlighting and the three pane layout (editor,
+-mode line, minibuffer) of the original.
+-
+-Load and run:
+-
+-The system is called `mcclim-climacs` because the name `climacs` belongs to
+-the original editor in the Quicklisp distribution; the package of this editor
+-is `climacs`.
+-
+-```lisp
+-(ql:quickload "mcclim-climacs")
+-(climacs:run-climacs)                    ; start with *scratch*
+-(climacs:run-climacs :file "foo.lisp")   ; open a file
+-```
+-
+-The SDL2 backend is used with its default (software) renderer.  The editor
+-runs on any of its ports, so `:sdl2-hw` works as well:
+-
+-```lisp
+-(setf clim:*default-server-path* '(:sdl2-hw))
+-```
+-
+-## Key bindings
+-
+-| Key | Command |
+-| --- | --- |
+-| `C-f` / `C-b` | forward / backward character |
+-| `C-n` / `C-p` | next / previous line |
+-| `C-a` / `C-e` | beginning / end of line |
+-| `M-f` / `M-b` | forward / backward word |
+-| `M-<` / `M->` | beginning / end of buffer |
+-| `C-v` / `M-v` | scroll up / down |
+-| `C-l` | recenter |
+-| `C-d` / `BACKSPACE` | delete forward / backward |
+-| `C-k` / `M-d` | kill line / kill word |
+-| `C-w` / `M-w` | kill region / copy region |
+-| `C-y` / `M-y` | yank / yank pop |
+-| `C-space` / `C-x C-x` | set mark / exchange point and mark |
+-| `C-/` or `C-x u` | undo |
+-| `C-s` / `C-r` | incremental search forward / backward |
+-| `C-g` | abort |
+-| `M-x` | run a command by name (with completion) |
+-| `C-x C-f` | find file |
+-| `C-x C-s` / `C-x C-w` | save buffer / write file |
+-| `C-x b` / `C-x C-b` | switch buffer / list buffers |
+-| `C-x k` | kill buffer |
+-| `C-x i` | insert file |
+-| `M-g` | goto line |
+-| `M-n` / `M-p` | next / previous buffer |
+-| `C-x C-c` | quit (refuses when a buffer is modified) |
+-
+-`M-x lisp-mode` enables Lisp syntax highlighting; `.lisp`, `.lsp`, `.cl`,
+-`.asd` and `.asdf` files enable it automatically.
+-
+-## Tests
+-
+-```sh
+-SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
+-  --eval '(asdf:test-system "mcclim-climacs/test")'
+-```
+-
+-The editing engine is tested without a window; the last test drives the real
+-frame with synthesized SDL2 events.
+diff --git a/Applications/Climacs/buffer.lisp b/Applications/Climacs/buffer.lisp
+deleted file mode 100644
+index 538f479..0000000
+--- a/Applications/Climacs/buffer.lisp
++++ /dev/null
+@@ -1,388 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   The buffer protocol. Lines are stored in an adjustable vector of
+-;;;   strings, the point is a (LINE . COLUMN) pair. Inserts and deletes
+-;;;   replace whole strings, so a snapshot of the line vector is enough to
+-;;;   implement undo and redo.
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(in-package #:climacs)
+-
+-(defclass buffer ()
+-  ((name :initarg :name :initform "*scratch*" :accessor buffer-name)
+-   (lines :initform (make-array 1 :adjustable t :fill-pointer 1
+-                                  :initial-element "")
+-          :accessor buffer-lines)
+-   (point-line :initform 0 :accessor buffer-point-line)
+-   (point-column :initform 0 :accessor buffer-point-column)
+-   (mark :initform nil :accessor buffer-mark)
+-   (modified-p :initform nil :accessor buffer-modified-p)
+-   (pathname :initarg :pathname :initform nil :accessor buffer-pathname)
+-   (syntax :initarg :syntax :initform nil :accessor buffer-syntax)
+-   (syntax-valid-line :initform 0 :accessor buffer-syntax-valid-line)
+-   (undo-list :initform '() :accessor buffer-undo-list)
+-   (redo-list :initform '() :accessor buffer-redo-list)
+-   (last-edit :initform nil :accessor buffer-last-edit)
+-   (syntax-states :initform nil :accessor buffer-syntax-states)
+-   (syntax-spans :initform nil :accessor buffer-syntax-spans)))
+-
+-(defmethod print-object ((buffer buffer) stream)
+-  (print-unreadable-object (buffer stream :type t :identity nil)
+-    (format stream "~a~:[~; (modified)~]" (buffer-name buffer)
+-            (buffer-modified-p buffer))))
+-
+-(defun make-buffer (&key (name "*scratch*") pathname syntax)
+-  (make-instance 'buffer :name name :pathname pathname :syntax syntax))
+-
+-;;; Geometry
+-
+-(defun buffer-line-count (buffer)
+-  (length (buffer-lines buffer)))
+-
+-(defun buffer-line (buffer index)
+-  (aref (buffer-lines buffer) index))
+-
+-(defun (setf buffer-line) (string buffer index)
+-  (setf (aref (buffer-lines buffer) index) string))
+-
+-(defun buffer-point (buffer)
+-  "Return the point as a fresh (LINE . COLUMN) pair."
+-  (cons (buffer-point-line buffer) (buffer-point-column buffer)))
+-
+-(defun buffer-point-position (buffer)
+-  "The point as an absolute character offset, used by the mode line."
+-  (loop for line below (buffer-point-line buffer)
+-        sum (1+ (length (buffer-line buffer line))) into offset
+-        finally (return (+ offset (buffer-point-column buffer)))))
+-
+-(defun set-point (buffer line column)
+-  "Move the point to LINE and COLUMN, clamping both to the buffer."
+-  (let* ((line (max 0 (min line (1- (buffer-line-count buffer)))))
+-         (column (max 0 (min column (length (buffer-line buffer line))))))
+-    (setf (buffer-point-line buffer) line
+-          (buffer-point-column buffer) column))
+-  (buffer-point buffer))
+-
+-(defun buffer-mark-position (buffer)
+-  "Return the mark, or NIL when it is not set."
+-  (let ((mark (buffer-mark buffer)))
+-    (and mark (cons (car mark) (cdr mark)))))
+-
+-(defun set-mark (buffer line column)
+-  (setf (buffer-mark buffer) (cons line column))
+-  (buffer-mark-position buffer))
+-
+-(defun buffer-position< (a b)
+-  (or (< (car a) (car b))
+-      (and (= (car a) (car b)) (< (cdr a) (cdr b)))))
+-
+-(defun buffer-position= (a b)
+-  (and (= (car a) (car b)) (= (cdr a) (cdr b))))
+-
+-(defun buffer-position-max (a b)
+-  (if (buffer-position< a b) b a))
+-
+-(defun buffer-position-min (a b)
+-  (if (buffer-position< a b) a b))
+-
+-;;; Undo and redo.  A snapshot is taken before the first edit of a command;
+-;;; consecutive self-inserting characters share one snapshot so that a word
+-;;; typed without interruption is undone as a unit.
+-
+-(defstruct (snapshot (:constructor make-snapshot (lines point mark modified)))
+-  lines point mark modified)
+-
+-(defun copy-lines (lines)
+-  "Copy LINES into a fresh adjustable vector (the buffer keeps its lines in
+-an adjustable vector, so the copy must be adjustable as well)."
+-  (let ((copy (make-array (length lines) :adjustable t
+-                                          :fill-pointer (length lines))))
+-    (replace copy lines)
+-    copy))
+-
+-(defun note-edit (buffer command)
+-  "Record that COMMAND is about to modify BUFFER."
+-  (unless (eq command (buffer-last-edit buffer))
+-    (push (make-snapshot (copy-lines (buffer-lines buffer))
+-                         (buffer-point buffer)
+-                         (buffer-mark-position buffer)
+-                         (buffer-modified-p buffer))
+-          (buffer-undo-list buffer))
+-    (setf (buffer-redo-list buffer) '()))
+-  (setf (buffer-last-edit buffer) command
+-        (buffer-modified-p buffer) t)
+-  nil)
+-
+-(defun restore-snapshot (buffer snapshot)
+-  (setf (buffer-lines buffer) (copy-lines (snapshot-lines snapshot))
+-        (buffer-mark buffer) (let ((mark (snapshot-mark snapshot)))
+-                               (and mark (cons (car mark) (cdr mark)))))
+-  (set-point buffer (car (snapshot-point snapshot)) (cdr (snapshot-point snapshot)))
+-  (setf (buffer-modified-p buffer) (snapshot-modified snapshot)
+-        (buffer-last-edit buffer) nil)
+-  (buffer-invalidate-syntax buffer 0)
+-  nil)
+-
+-(defun buffer-undo (buffer)
+-  "Undo the last edit.  Returns T when something was undone."
+-  (let ((snapshot (pop (buffer-undo-list buffer))))
+-    (when snapshot
+-      (push (make-snapshot (copy-lines (buffer-lines buffer))
+-                           (buffer-point buffer)
+-                           (buffer-mark-position buffer)
+-                           (buffer-modified-p buffer))
+-            (buffer-redo-list buffer))
+-      (restore-snapshot buffer snapshot)
+-      t)))
+-
+-(defun buffer-redo (buffer)
+-  "Redo the last undone edit.  Returns T when something was redone."
+-  (let ((snapshot (pop (buffer-redo-list buffer))))
+-    (when snapshot
+-      (push (make-snapshot (copy-lines (buffer-lines buffer))
+-                           (buffer-point buffer)
+-                           (buffer-mark-position buffer)
+-                           (buffer-modified-p buffer))
+-            (buffer-undo-list buffer))
+-      (restore-snapshot buffer snapshot)
+-      t)))
+-
+-;;; Editing primitives
+-
+-(defun insert-line (buffer index string)
+-  "Insert STRING as a new line at INDEX."
+-  (let ((lines (buffer-lines buffer)))
+-    (vector-push-extend "" lines)
+-    (loop for i from (1- (length lines)) above index
+-          do (setf (aref lines i) (aref lines (1- i))))
+-    (setf (aref lines index) string))
+-  nil)
+-
+-(defun delete-line (buffer index)
+-  (let ((lines (buffer-lines buffer)))
+-    (loop for i from index below (1- (length lines))
+-          do (setf (aref lines i) (aref lines (1+ i))))
+-    (decf (fill-pointer lines))
+-    (when (zerop (fill-pointer lines))
+-      (vector-push "" lines)))
+-  nil)
+-
+-(defun buffer-insert-string (buffer string &key (edit :self-insert))
+-  "Insert STRING at the point.  EDIT is the undo tag (NIL disables undo)."
+-  (when (and edit (plusp (length string)))
+-    (note-edit buffer edit))
+-  (let ((line (buffer-point-line buffer))
+-        (column (buffer-point-column buffer)))
+-    (loop for start = 0 then (1+ newline)
+-          for newline = (position #\Newline string :start start)
+-          for chunk = (subseq string start (or newline (length string)))
+-          do (let ((text (buffer-line buffer line)))
+-               (if newline
+-                   (progn
+-                     (setf (buffer-line buffer line)
+-                           (concatenate 'string (subseq text 0 column) chunk))
+-                     (insert-line buffer (1+ line) (subseq text column))
+-                     (incf line)
+-                     (setf column 0))
+-                   (progn
+-                     (setf (buffer-line buffer line)
+-                           (concatenate 'string (subseq text 0 column) chunk
+-                                        (subseq text column)))
+-                     (incf column (length chunk)))))
+-          unless newline
+-            do (return))
+-    (set-point buffer line column)
+-    (buffer-invalidate-syntax buffer line)
+-    (setf (buffer-modified-p buffer) t)
+-    (buffer-point buffer)))
+-
+-(defun buffer-insert-char (buffer character &optional (edit :self-insert))
+-  (buffer-insert-string buffer (string character) :edit edit))
+-
+-(defun buffer-substring (buffer from to)
+-  "Return the text between the positions FROM and TO."
+-  (let ((from (buffer-position-min from to))
+-        (to (buffer-position-max from to)))
+-    (with-output-to-string (out)
+-      (loop for line from (car from) to (car to)
+-            for first = (car from) then line
+-            for start = (if (= line (car from)) (cdr from) 0)
+-            for end = (if (= line (car to)) (cdr to) (length (buffer-line buffer line)))
+-            for text = (subseq (buffer-line buffer line) start end)
+-            do (write-string text out)
+-               (when (< line (car to))
+-                 (write-char #\Newline out))))))
+-
+-(defun buffer-delete-region (buffer from to &key (edit t))
+-  "Delete the text between FROM and TO and return it."
+-  (let* ((from (buffer-position-min from to))
+-         (to (buffer-position-max from to))
+-         (text (buffer-substring buffer from to)))
+-    (when (buffer-position= from to)
+-      (return-from buffer-delete-region ""))
+-    (when edit
+-      (note-edit buffer edit))
+-    (cond
+-      ((= (car from) (car to))
+-       (let ((line (buffer-line buffer (car from))))
+-         (setf (buffer-line buffer (car from))
+-               (concatenate 'string (subseq line 0 (cdr from))
+-                            (subseq line (cdr to))))))
+-      (t
+-       (let* ((first (buffer-line buffer (car from)))
+-              (last (buffer-line buffer (car to)))
+-              (joined (concatenate 'string (subseq first 0 (cdr from))
+-                                   (subseq last (cdr to)))))
+-         (setf (buffer-line buffer (car from)) joined)
+-         (loop repeat (- (car to) (car from))
+-               do (delete-line buffer (1+ (car from)))))))
+-    (set-point buffer (car from) (cdr from))
+-    (buffer-invalidate-syntax buffer (car from))
+-    (setf (buffer-modified-p buffer) t)
+-    text))
+-
+-(defun buffer-delete-forward-char (buffer &optional (edit :delete-char))
+-  (let ((line (buffer-point-line buffer))
+-        (column (buffer-point-column buffer)))
+-    (cond ((< column (length (buffer-line buffer line)))
+-           (buffer-delete-region buffer (cons line column) (cons line (1+ column))
+-                                 :edit edit))
+-          ((< line (1- (buffer-line-count buffer)))
+-           (buffer-delete-region buffer (cons line column) (cons (1+ line) 0)
+-                                 :edit edit))
+-          (t ""))))
+-
+-(defun buffer-delete-backward-char (buffer &optional (edit :delete-char))
+-  (let ((line (buffer-point-line buffer))
+-        (column (buffer-point-column buffer)))
+-    (cond ((plusp column)
+-           (buffer-delete-region buffer (cons line (1- column)) (cons line column)
+-                                 :edit edit))
+-          ((plusp line)
+-           (buffer-delete-region buffer (cons (1- line)
+-                                              (length (buffer-line buffer (1- line))))
+-                                 (cons line 0)
+-                                 :edit edit))
+-          (t ""))))
+-
+-;;; Searching
+-
+-(defun buffer-find-forward (buffer string &key (start (buffer-point buffer)))
+-  "Return the position of the first occurrence of STRING after START, or NIL."
+-  (let* ((from (buffer-position-max start (cons 0 0)))
+-         (text (buffer-substring buffer from
+-                                 (cons (1- (buffer-line-count buffer))
+-                                       (length (buffer-line buffer
+-                                                            (1- (buffer-line-count buffer))))))))
+-    (let ((offset (search string text :test #'char-equal)))
+-      (when offset
+-        (loop with remaining = offset
+-              for line from (car from) below (buffer-line-count buffer)
+-              for start-column = (if (= line (car from)) (cdr from) 0)
+-              for length = (length (buffer-line buffer line))
+-              for available = (- length start-column)
+-              do (if (< remaining available)
+-                     (return (cons line (+ start-column remaining)))
+-                     (decf remaining (1+ available))))))))
+-
+-(defun buffer-find-backward (buffer string &key (start (buffer-point buffer)))
+-  "Return the position of the last occurrence of STRING before START, or NIL."
+-  (let* ((to (buffer-position-min start (cons (1- (buffer-line-count buffer))
+-                                              (length (buffer-line buffer
+-                                                                   (1- (buffer-line-count buffer)))))))
+-         (text (buffer-substring buffer (cons 0 0) to)))
+-    (let ((offset (search string text :test #'char-equal :from-end t)))
+-      (when offset
+-        (loop with remaining = offset
+-              for line from 0
+-              for available = (length (buffer-line buffer line))
+-              do (if (< remaining available)
+-                     (return (cons line remaining))
+-                     (decf remaining (1+ available))))))))
+-
+-;;; Kill ring
+-
+-(defvar *kill-ring* '())
+-(defvar *kill-ring-index* 0)
+-
+-(defun kill-ring-push (string)
+-  (unless (zerop (length string))
+-    (push string *kill-ring*)
+-    (setf *kill-ring-index* 0))
+-  string)
+-
+-(defun kill-ring-current ()
+-  (nth *kill-ring-index* *kill-ring*))
+-
+-(defun kill-ring-rotate ()
+-  (when (< (1+ *kill-ring-index*) (length *kill-ring*))
+-    (incf *kill-ring-index*))
+-  (kill-ring-current))
+-
+-(defun buffer-kill-region (buffer from to)
+-  "Kill the text between FROM and TO, pushing it on the kill ring."
+-  (let ((text (buffer-delete-region buffer from to :edit :kill)))
+-    (kill-ring-push text)
+-    text))
+-
+-(defun buffer-yank (buffer)
+-  "Insert the current kill ring entry at the point."
+-  (let ((text (kill-ring-current)))
+-    (when text
+-      (buffer-insert-string buffer text :edit :yank))
+-    text))
+-
+-;;; Contents
+-
+-(defun buffer-set-contents (buffer string &key (pathname (buffer-pathname buffer)))
+-  "Replace the contents of BUFFER with STRING."
+-  (setf (buffer-lines buffer)
+-        (let ((lines (make-array 1 :adjustable t :fill-pointer 0)))
+-          (loop for start = 0 then (1+ newline)
+-                for newline = (position #\Newline string :start start)
+-                do (vector-push-extend (subseq string start (or newline (length string)))
+-                                       lines)
+-                   (if newline (setf start (1+ newline)) (return)))
+-          (when (zerop (fill-pointer lines)) (vector-push "" lines))
+-          lines)
+-        (buffer-pathname buffer) pathname
+-        (buffer-modified-p buffer) nil
+-        (buffer-undo-list buffer) '()
+-        (buffer-redo-list buffer) '()
+-        (buffer-last-edit buffer) nil
+-        (buffer-mark buffer) nil)
+-  (set-point buffer 0 0)
+-  (buffer-invalidate-syntax buffer 0)
+-  buffer)
+-
+-(defun buffer-contents (buffer)
+-  (buffer-substring buffer (cons 0 0)
+-                    (cons (1- (buffer-line-count buffer))
+-                          (length (buffer-line buffer (1- (buffer-line-count buffer)))))))
+-
+-(defun read-file-into-buffer (buffer pathname)
+-  "Read PATHNAME into BUFFER, replacing its contents."
+-  (let ((string (with-open-file (stream pathname :direction :input
+-                                                 :external-format :utf-8
+-                                                 :if-does-not-exist nil)
+-                  (if stream
+-                      (let ((contents (make-string (file-length stream))))
+-                        (subseq contents 0 (read-sequence contents stream)))
+-                      (error "The file ~a does not exist." pathname)))))
+-    (buffer-set-contents buffer string :pathname (probe-file pathname))
+-    (setf (buffer-name buffer) (file-namestring (probe-file pathname)))
+-    buffer))
+-
+-(defun write-buffer-to-file (buffer pathname &key (if-exists :supersede))
+-  "Write the contents of BUFFER to PATHNAME."
+-  (with-open-file (stream pathname :direction :output
+-                                   :external-format :utf-8
+-                                   :if-exists if-exists
+-                                   :if-does-not-exist :create)
+-    (write-string (buffer-contents buffer) stream))
+-  (setf (buffer-pathname buffer) (probe-file pathname)
+-        (buffer-modified-p buffer) nil)
+-  pathname)
+diff --git a/Applications/Climacs/commands.lisp b/Applications/Climacs/commands.lisp
+deleted file mode 100644
+index c83887f..0000000
+--- a/Applications/Climacs/commands.lisp
++++ /dev/null
+@@ -1,504 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   The editing commands: movement, marks, killing, undo, buffers, files and
+-;;;   syntax modes.
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(in-package #:climacs)
+-
+-;;; Movement
+-
+-(define-climacs-command com-forward-char (editor)
+-  "Move the point one character forward."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (column (buffer-point-column buffer)))
+-    (cond ((< column (length (buffer-line buffer line)))
+-           (set-point buffer line (1+ column)))
+-          ((< line (1- (buffer-line-count buffer)))
+-           (set-point buffer (1+ line) 0)))
+-    (setf (editor-goal-column editor) nil)))
+-
+-(define-climacs-command com-backward-char (editor)
+-  "Move the point one character backward."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (column (buffer-point-column buffer)))
+-    (cond ((plusp column) (set-point buffer line (1- column)))
+-          ((plusp line)
+-           (set-point buffer (1- line) (length (buffer-line buffer (1- line))))))
+-    (setf (editor-goal-column editor) nil)))
+-
+-(define-climacs-command com-next-line (editor)
+-  "Move the point one line down."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (column (or (editor-goal-column editor) (buffer-point-column buffer))))
+-    (setf (editor-goal-column editor) column)
+-    (if (< line (1- (buffer-line-count buffer)))
+-        (set-point buffer (1+ line) column)
+-        (editor-show-message editor "End of buffer"))))
+-
+-(define-climacs-command com-previous-line (editor)
+-  "Move the point one line up."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (column (or (editor-goal-column editor) (buffer-point-column buffer))))
+-    (setf (editor-goal-column editor) column)
+-    (if (plusp line)
+-        (set-point buffer (1- line) column)
+-        (editor-show-message editor "Beginning of buffer"))))
+-
+-(define-climacs-command com-beginning-of-line (editor)
+-  "Move the point to the beginning of the line."
+-  (let ((buffer (editor-current-buffer editor)))
+-    (set-point buffer (buffer-point-line buffer) 0))
+-  (setf (editor-goal-column editor) nil))
+-
+-(define-climacs-command com-end-of-line (editor)
+-  "Move the point to the end of the line."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer)))
+-    (set-point buffer line (length (buffer-line buffer line))))
+-  (setf (editor-goal-column editor) nil))
+-
+-(defun word-character-p (character)
+-  (or (alphanumericp character) (char= character #\_)))
+-
+-(define-climacs-command com-forward-word (editor)
+-  "Move the point past the end of the next word."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (text (buffer-line buffer line))
+-         (column (buffer-point-column buffer))
+-         (length (length text)))
+-    (loop while (and (< column length) (not (word-character-p (char text column))))
+-          do (incf column))
+-    (loop while (and (< column length) (word-character-p (char text column)))
+-          do (incf column))
+-    (cond ((< column length) (set-point buffer line column))
+-          ((< line (1- (buffer-line-count buffer))) (set-point buffer (1+ line) 0))
+-          (t (set-point buffer line length))))
+-  (setf (editor-goal-column editor) nil))
+-
+-(define-climacs-command com-backward-word (editor)
+-  "Move the point to the beginning of the previous word."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (column (buffer-point-column buffer)))
+-    (cond
+-      ((plusp column)
+-       (let* ((text (buffer-line buffer line))
+-              (index (1- column)))
+-         (loop while (and (>= index 0) (not (word-character-p (char text index))))
+-               do (decf index))
+-         (loop while (and (>= index 0) (word-character-p (char text index)))
+-               do (decf index))
+-         (set-point buffer line (1+ index))))
+-      ((plusp line)
+-       (let* ((text (buffer-line buffer (1- line)))
+-              (index (1- (length text))))
+-         (loop while (and (>= index 0) (not (word-character-p (char text index))))
+-               do (decf index))
+-         (loop while (and (>= index 0) (word-character-p (char text index)))
+-               do (decf index))
+-         (set-point buffer (1- line) (1+ index))))))
+-  (setf (editor-goal-column editor) nil))
+-
+-(define-climacs-command com-beginning-of-buffer (editor)
+-  "Move the point to the beginning of the buffer."
+-  (set-point (editor-current-buffer editor) 0 0)
+-  (setf (editor-top-line editor) 0
+-        (editor-goal-column editor) nil))
+-
+-(define-climacs-command com-end-of-buffer (editor)
+-  "Move the point to the end of the buffer."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (last (1- (buffer-line-count buffer))))
+-    (set-point buffer last (length (buffer-line buffer last))))
+-  (setf (editor-goal-column editor) nil))
+-
+-(define-climacs-command com-scroll-up (editor)
+-  "Scroll the display one screen up."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (count (editor-page-size editor)))
+-    (incf (editor-top-line editor) count)
+-    (setf (editor-top-line editor)
+-          (min (editor-top-line editor) (max 0 (1- (buffer-line-count buffer))))
+-          (editor-goal-column editor) nil)))
+-
+-(define-climacs-command com-scroll-down (editor)
+-  "Scroll the display one screen down."
+-  (decf (editor-top-line editor) (editor-page-size editor))
+-  (setf (editor-top-line editor) (max 0 (editor-top-line editor))
+-        (editor-goal-column editor) nil))
+-
+-(define-climacs-command com-recenter (editor)
+-  "Scroll so that the point is in the middle of the display."
+-  (setf (editor-top-line editor)
+-        (max 0 (- (buffer-point-line (editor-current-buffer editor))
+-                  (floor (editor-page-size editor) 2)))))
+-
+-;;; Mark
+-
+-(define-climacs-command com-set-mark (editor)
+-  "Set the mark at the point."
+-  (let ((buffer (editor-current-buffer editor)))
+-    (set-mark buffer (buffer-point-line buffer) (buffer-point-column buffer))
+-    (editor-show-message editor "Mark set")))
+-
+-(define-climacs-command com-exchange-point-and-mark (editor)
+-  "Exchange the point and the mark."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (mark (buffer-mark-position buffer)))
+-    (if mark
+-        (let ((point (buffer-point buffer)))
+-          (set-point buffer (car mark) (cdr mark))
+-          (setf (buffer-mark buffer) (cons (car point) (cdr point))))
+-        (editor-show-message editor "No mark set"))))
+-
+-;;; Editing
+-
+-(define-climacs-command com-newline (editor)
+-  "Insert a newline."
+-  (buffer-insert-string (editor-current-buffer editor) (string #\Newline)
+-                        :edit :newline)
+-  (setf (editor-goal-column editor) nil))
+-
+-(define-climacs-command com-indent (editor)
+-  "Insert spaces up to the next tab stop."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (column (buffer-point-column buffer))
+-         (spaces (- 8 (mod column 8))))
+-    (buffer-insert-string buffer (make-string spaces :initial-element #\Space)
+-                          :edit :indent)))
+-
+-(define-climacs-command com-delete-char (editor)
+-  "Delete the character after the point."
+-  (buffer-delete-forward-char (editor-current-buffer editor)))
+-
+-(define-climacs-command com-delete-backward-char (editor)
+-  "Delete the character before the point."
+-  (buffer-delete-backward-char (editor-current-buffer editor)))
+-
+-(define-climacs-command com-kill-line (editor)
+-  "Kill from the point to the end of the line."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (column (buffer-point-column buffer))
+-         (text (if (< column (length (buffer-line buffer line)))
+-                   (buffer-delete-region buffer (cons line column)
+-                                         (cons line (length (buffer-line buffer line)))
+-                                         :edit :kill)
+-                   (if (< line (1- (buffer-line-count buffer)))
+-                       (buffer-delete-region buffer (cons line column) (cons (1+ line) 0)
+-                                             :edit :kill)
+-                       ""))))
+-    ;; Consecutive kills are appended, as in Emacs.
+-    (if (and (eq (editor-last-command editor) 'com-kill-line)
+-             (plusp (length text))
+-             (kill-ring-current))
+-        (setf (car *kill-ring*) (concatenate 'string (kill-ring-current) text))
+-        (kill-ring-push text))))
+-
+-(define-climacs-command com-kill-word (editor)
+-  "Kill from the point to the end of the next word."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (line (buffer-point-line buffer))
+-         (column (buffer-point-column buffer))
+-         (text (buffer-line buffer line))
+-         (start (loop with i = column
+-                      while (and (< i (length text)) (not (word-character-p (char text i))))
+-                      finally (return i)
+-                      do (incf i)))
+-         (end (loop with i = start
+-                    while (and (< i (length text)) (word-character-p (char text i)))
+-                    finally (return i)
+-                    do (incf i))))
+-    (if (> end start)
+-        (kill-ring-push (buffer-delete-region buffer (cons line start) (cons line end)
+-                                              :edit :kill))
+-        (editor-show-message editor "End of buffer"))))
+-
+-(define-climacs-command com-kill-region (editor)
+-  "Kill the region between the point and the mark."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (mark (buffer-mark-position buffer)))
+-    (if mark
+-        (kill-ring-push (buffer-delete-region buffer mark (buffer-point buffer)
+-                                              :edit :kill))
+-        (editor-show-message editor "No mark set"))))
+-
+-(define-climacs-command com-kill-ring-save (editor)
+-  "Copy the region between the point and the mark to the kill ring."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (mark (buffer-mark-position buffer)))
+-    (if mark
+-        (progn (kill-ring-push (buffer-substring buffer mark (buffer-point buffer)))
+-               (editor-show-message editor "Saved to kill ring"))
+-        (editor-show-message editor "No mark set"))))
+-
+-(define-climacs-command com-yank (editor)
+-  "Insert the most recent kill at the point."
+-  (let* ((buffer (editor-current-buffer editor))
+-         (start (buffer-point buffer))
+-         (text (buffer-yank buffer)))
+-    (if text
+-        (setf (editor-last-yank-start editor) start
+-              (editor-last-yank-end editor) (buffer-point buffer))
+-        (editor-show-message editor "Kill ring is empty"))))
+-
+-(define-climacs-command com-yank-pop (editor)
+-  "Replace the text inserted by the last yank with the previous kill."
+-  (let ((start (editor-last-yank-start editor))
+-        (end (editor-last-yank-end editor)))
+-    (cond ((or (null start) (null end)
+-               (not (member (editor-last-command editor) '(com-yank com-yank-pop))))
+-           (editor-show-message editor "Previous command was not a yank"))
+-          (t
+-           (let* ((buffer (editor-current-buffer editor))
+-                  (text (kill-ring-rotate)))
+-             (buffer-delete-region buffer start end :edit :yank-pop)
+-             (set-point buffer (car start) (cdr start))
+-             (buffer-insert-string buffer (or text "") :edit :yank-pop)
+-             (setf (editor-last-yank-start editor) start
+-                   (editor-last-yank-end editor) (buffer-point buffer)))))))
+-
+-(define-climacs-command com-undo (editor)
+-  "Undo the last edit."
+-  (unless (buffer-undo (editor-current-buffer editor))
+-    (editor-show-message editor "Nothing to undo")))
+-
+-(define-climacs-command com-redo (editor)
+-  "Redo the last undone edit."
+-  (unless (buffer-redo (editor-current-buffer editor))
+-    (editor-show-message editor "Nothing to redo")))
+-
+-(define-climacs-command com-keyboard-quit (editor)
+-  "Cancel the current operation."
+-  (setf (editor-prefix editor) nil
+-        (editor-search editor) nil
+-        (editor-minibuffer editor) nil)
+-  (editor-show-message editor "Quit"))
+-
+-;;; Extended command, search, buffers
+-
+-(define-climacs-command com-execute-extended-command (editor)
+-  "Read a command name and execute it."
+-  (editor-read-from-minibuffer
+-   editor "M-x "
+-   :completion (lambda (input)
+-                 (remove-if-not (lambda (name)
+-                                  (and (>= (length name) (length input))
+-                                       (string-equal input name
+-                                                     :end1 (length input)
+-                                                     :end2 (length input))))
+-                                (mapcar #'command-name-string (command-names))))
+-   :callback (lambda (input)
+-               (let ((name (find input *command-list*
+-                                 :test #'string-equal :key #'command-name-string)))
+-                 (if name
+-                     (editor-execute-command editor name)
+-                     (editor-show-message editor "~a is not a command" input))))))
+-
+-(define-climacs-command com-isearch-forward (editor)
+-  "Search forward incrementally."
+-  (isearch-start editor :forward))
+-
+-(define-climacs-command com-isearch-backward (editor)
+-  "Search backward incrementally."
+-  (isearch-start editor :backward))
+-
+-(define-climacs-command com-goto-line (editor)
+-  "Go to the line given by the user."
+-  (editor-read-from-minibuffer
+-   editor "Goto line: "
+-   :callback (lambda (input)
+-               (let ((line (parse-integer input :junk-allowed t)))
+-                 (if line
+-                     (set-point (editor-current-buffer editor) (1- line) 0)
+-                     (editor-show-message editor "Not a line number: ~a" input))))))
+-
+-(defun editor-register-buffer (editor buffer)
+-  (pushnew buffer (editor-buffers editor))
+-  buffer)
+-
+-(define-climacs-command com-switch-to-buffer (editor)
+-  "Switch to another buffer, creating it when it does not exist."
+-  (editor-read-from-minibuffer
+-   editor "Switch to buffer: "
+-   :completion (lambda (input)
+-                 (remove-if-not (lambda (name)
+-                                  (and (>= (length name) (length input))
+-                                       (string-equal input name
+-                                                     :end1 (length input)
+-                                                     :end2 (length input))))
+-                                (mapcar #'buffer-name (editor-buffers editor))))
+-   :callback (lambda (input)
+-               (let ((buffer (find input (editor-buffers editor)
+-                                   :test #'string-equal :key #'buffer-name)))
+-                 (unless buffer
+-                   (setf buffer (make-buffer :name input))
+-                   (editor-register-buffer editor buffer))
+-                 (setf (editor-buffer editor) buffer
+-                       (editor-top-line editor) 0)
+-                 (editor-show-message editor "Switched to ~a" (buffer-name buffer))))))
+-
+-(define-climacs-command com-list-buffers (editor)
+-  "Display the list of buffers."
+-  (editor-show-message editor "~{~a~^, ~}"
+-                       (mapcar #'buffer-name (editor-buffers editor))))
+-
+-(define-climacs-command com-kill-buffer (editor)
+-  "Kill a buffer."
+-  (editor-read-from-minibuffer
+-   editor "Kill buffer: "
+-   :completion (lambda (input)
+-                 (remove-if-not (lambda (name)
+-                                  (and (>= (length name) (length input))
+-                                       (string-equal input name
+-                                                     :end1 (length input)
+-                                                     :end2 (length input))))
+-                                (mapcar #'buffer-name (editor-buffers editor))))
+-   :callback (lambda (input)
+-               (let ((buffer (find input (editor-buffers editor)
+-                                   :test #'string-equal :key #'buffer-name)))
+-                 (cond ((null buffer)
+-                        (editor-show-message editor "No such buffer ~a" input))
+-                       ((buffer-modified-p buffer)
+-                        (editor-show-message editor "Buffer ~a is modified"
+-                                             (buffer-name buffer)))
+-                       (t
+-                        (setf (editor-buffers editor)
+-                              (remove buffer (editor-buffers editor)))
+-                        (when (eq buffer (editor-buffer editor))
+-                          (setf (editor-buffer editor) (first (editor-buffers editor))))
+-                        (editor-show-message editor "Killed buffer ~a" input)))))))
+-
+-(define-climacs-command com-next-buffer (editor)
+-  "Switch to the next buffer."
+-  (editor-cycle-buffer editor 1))
+-
+-(define-climacs-command com-previous-buffer (editor)
+-  "Switch to the previous buffer."
+-  (editor-cycle-buffer editor -1))
+-
+-(defun editor-cycle-buffer (editor direction)
+-  (let* ((buffers (editor-buffers editor))
+-         (position (or (position (editor-buffer editor) buffers) 0))
+-         (next (mod (+ position direction) (length buffers))))
+-    (setf (editor-buffer editor) (nth next buffers)
+-          (editor-top-line editor) 0)
+-    (editor-show-message editor "~a" (buffer-name (editor-buffer editor)))))
+-
+-;;; Files
+-
+-(defun lisp-source-p (pathname)
+-  (member (string-downcase (or (pathname-type pathname) ""))
+-          '("lisp" "lsp" "cl" "asd" "asdf") :test #'string=))
+-
+-(defun open-file-in-editor (editor pathname)
+-  "Read PATHNAME into a buffer and make it the current buffer."
+-  (let* ((truename (or (probe-file pathname) pathname))
+-         (name (file-namestring truename))
+-         (buffer (or (find name (editor-buffers editor)
+-                           :test #'string-equal :key #'buffer-name)
+-                     (make-buffer :name name))))
+-    (read-file-into-buffer buffer truename)
+-    (when (lisp-source-p truename)
+-      (setf (buffer-syntax buffer) (make-instance 'lisp-syntax)))
+-    (editor-register-buffer editor buffer)
+-    (setf (editor-buffer editor) buffer
+-          (editor-top-line editor) 0)
+-    buffer))
+-
+-(define-climacs-command com-find-file (editor)
+-  "Read a file into a new buffer."
+-  (editor-read-from-minibuffer
+-   editor "Find file: "
+-   :completion #'complete-file-name
+-   :callback (lambda (input)
+-               (handler-case
+-                   (progn (open-file-in-editor editor input)
+-                          (editor-show-message editor "Opened ~a" input))
+-                 (error (condition)
+-                   (editor-show-message editor "~a" condition))))))
+-
+-(define-climacs-command com-save-buffer (editor)
+-  "Save the current buffer."
+-  (let ((buffer (editor-current-buffer editor)))
+-    (if (buffer-pathname buffer)
+-        (handler-case
+-            (progn (write-buffer-to-file buffer (buffer-pathname buffer))
+-                   (editor-show-message editor "Wrote ~a" (namestring (buffer-pathname buffer))))
+-          (error (condition) (editor-show-message editor "~a" condition)))
+-        (editor-read-from-minibuffer
+-         editor "Write file: "
+-         :completion #'complete-file-name
+-         :callback (lambda (input)
+-                     (handler-case
+-                         (progn (write-buffer-to-file buffer input)
+-                                (setf (buffer-name buffer) (file-namestring input))
+-                                (editor-show-message editor "Wrote ~a" input))
+-                       (error (condition) (editor-show-message editor "~a" condition))))))))
+-
+-(define-climacs-command com-write-file (editor)
+-  "Write the current buffer to a file."
+-  (let ((buffer (editor-current-buffer editor)))
+-    (editor-read-from-minibuffer
+-     editor "Write file: "
+-     :completion #'complete-file-name
+-     :callback (lambda (input)
+-                 (handler-case
+-                     (progn (write-buffer-to-file buffer input)
+-                            (setf (buffer-name buffer) (file-namestring input))
+-                            (editor-show-message editor "Wrote ~a" input))
+-                   (error (condition) (editor-show-message editor "~a" condition)))))))
+-
+-(define-climacs-command com-insert-file (editor)
+-  "Insert the contents of a file at the point."
+-  (editor-read-from-minibuffer
+-   editor "Insert file: "
+-   :completion #'complete-file-name
+-   :callback (lambda (input)
+-               (handler-case
+-                   (let ((buffer (make-buffer :name (file-namestring input))))
+-                     (read-file-into-buffer buffer input)
+-                     (buffer-insert-string (editor-current-buffer editor)
+-                                           (buffer-contents buffer) :edit :insert-file)
+-                     (editor-show-message editor "Inserted ~a" input))
+-                 (error (condition) (editor-show-message editor "~a" condition))))))
+-
+-(define-climacs-command com-save-buffers-kill-emacs (editor)
+-  "Quit the editor, refusing when a buffer is modified."
+-  (let ((modified (remove-if-not #'buffer-modified-p (editor-buffers editor))))
+-    (if modified
+-        (editor-show-message editor "Modified buffers exist: ~{~a~^, ~}"
+-                             (mapcar #'buffer-name modified))
+-        (setf (editor-exit-requested-p editor) t))))
+-
+-(define-climacs-command com-delete-window (editor)
+-  "There is only one window."
+-  (editor-show-message editor "Only one window"))
+-
+-(define-climacs-command com-other-window (editor)
+-  "There is only one window."
+-  (editor-show-message editor "Only one window"))
+-
+-;;; Syntax modes
+-
+-(define-climacs-command com-lisp-mode (editor)
+-  "Use Lisp syntax highlighting in this buffer."
+-  (let ((buffer (editor-current-buffer editor)))
+-    (setf (buffer-syntax buffer) (make-instance 'lisp-syntax))
+-    (buffer-invalidate-syntax buffer 0)
+-    (editor-show-message editor "Lisp mode")))
+-
+-(define-climacs-command com-fundamental-mode (editor)
+-  "Disable syntax highlighting in this buffer."
+-  (let ((buffer (editor-current-buffer editor)))
+-    (setf (buffer-syntax buffer) (make-instance 'fundamental-syntax))
+-    (editor-show-message editor "Fundamental mode")))
+diff --git a/Applications/Climacs/editor.lisp b/Applications/Climacs/editor.lisp
+deleted file mode 100644
+index d7e896a..0000000
+--- a/Applications/Climacs/editor.lisp
++++ /dev/null
+@@ -1,441 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   The editing engine: a state mixin shared by the on screen pane and by
+-;;;   the headless editor used in tests, the command registry, the key maps,
+-;;;   the minibuffer and the incremental search.
+-;;;
+-;;;   Commands are ordinary functions of one argument (the editor).  They are
+-;;;   collected in a registry, which is what M-x completes over.
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(in-package #:climacs)
+-
+-;;; Editor state
+-
+-(defclass minibuffer-state ()
+-  ((prompt :initarg :prompt :initform "" :accessor minibuffer-prompt)
+-   (input :initform "" :accessor minibuffer-input)
+-   (point :initform 0 :accessor minibuffer-point)
+-   (completion :initarg :completion :initform nil :accessor minibuffer-completion)
+-   (callback :initarg :callback :initform nil :accessor minibuffer-callback)
+-   (complete-p :initarg :complete-p :initform nil :accessor minibuffer-complete-p)))
+-
+-(defclass search-state ()
+-  ((direction :initarg :direction :initform :forward :accessor search-direction)
+-   (string :initform "" :accessor search-string)
+-   (origin :initarg :origin :accessor search-origin)
+-   (failed-p :initform nil :accessor search-failed-p)))
+-
+-(defclass editor-state-mixin ()
+-  ((buffer :initarg :buffer :initform nil :accessor editor-buffer)
+-   (prefix :initform nil :accessor editor-prefix)
+-   (minibuffer :initform nil :accessor editor-minibuffer)
+-   (search :initform nil :accessor editor-search)
+-   (message :initform nil :accessor editor-message)
+-   (goal-column :initform nil :accessor editor-goal-column)
+-   (top-line :initform 0 :accessor editor-top-line)
+-   (left-column :initform 0 :accessor editor-left-column)
+-   (exit-requested-p :initform nil :accessor editor-exit-requested-p)
+-   (last-command :initform nil :accessor editor-last-command)
+-   ;; The region inserted by the last yank, used by yank-pop.
+-   (last-yank-start :initform nil :accessor editor-last-yank-start)
+-   (last-yank-end :initform nil :accessor editor-last-yank-end)
+-   (buffers :initform nil :accessor editor-buffers)))
+-
+-(defmethod editor-repaint ((editor editor-state-mixin))
+-  (declare (ignore editor))
+-  nil)
+-
+-(defmethod editor-post-command ((editor editor-state-mixin))
+-  (declare (ignore editor))
+-  nil)
+-
+-(defmethod editor-page-size ((editor editor-state-mixin))
+-  20)
+-
+-(defmethod editor-point-visible ((editor editor-state-mixin))
+-  nil)
+-
+-(defun editor-current-buffer (editor)
+-  (or (editor-buffer editor)
+-      (setf (editor-buffer editor) (make-buffer))))
+-
+-(defclass headless-editor (editor-state-mixin)
+-  ())
+-
+-(defun make-editor (&key buffer)
+-  "Create an editor which is not attached to any window.  Used by the tests."
+-  (let ((editor (make-instance 'headless-editor :buffer buffer)))
+-    (setf (editor-buffers editor) (list (editor-current-buffer editor)))
+-    editor))
+-
+-;;; Command registry
+-
+-(defvar *commands* (make-hash-table :test #'eq))
+-(defvar *command-list* '())
+-
+-(defstruct (command-entry
+-            (:constructor make-command-entry (name function documentation)))
+-  name function documentation)
+-
+-(defun register-command (name function documentation)
+-  (let ((command (make-command-entry name function documentation)))
+-    (setf (gethash name *commands*) command)
+-    (pushnew name *command-list*)
+-    command))
+-
+-(defun find-command (name)
+-  (gethash name *commands*))
+-
+-(defmacro define-climacs-command (name (editor) documentation &body body)
+-  "Define an editor command named NAME."
+-  `(progn
+-     (defun ,name (,editor)
+-       ,documentation
+-       ,@body)
+-     (register-command ',name #',name ,documentation)
+-     ',name))
+-
+-(defun command-name-string (name)
+-  "The name of the command as the user types it, i.e without the COM- prefix."
+-  (let ((string (string-downcase (symbol-name name))))
+-    (if (and (> (length string) 4)
+-             (string= "com-" string :end1 4 :end2 4))
+-        (subseq string 4)
+-        string)))
+-
+-(defun command-names ()
+-  (sort (copy-list *command-list*) #'string< :key #'symbol-name))
+-
+-(defun editor-show-message (editor control-string &rest arguments)
+-  (let ((text (if arguments
+-                  (apply #'format nil control-string arguments)
+-                  control-string)))
+-    (setf (editor-message editor) text)
+-    (editor-repaint editor)
+-    text))
+-
+-;;; Keyboard
+-
+-(defun key-modifiers (event)
+-  (logand (clim:event-modifier-state event)
+-          (logior clim:+control-key+ clim:+meta-key+ clim:+super-key+
+-                  clim:+hyper-key+)))
+-
+-(defparameter *named-keys*
+-  '(:return :tab :backspace :delete :escape :left :right :up :down
+-    :home :end :pageup :pagedown :insert :prior :next)
+-  "Key names which name a command rather than a self inserting character.
+-The backend derives a character for these keys as well (i.e RETURN has the
+-character #\\Return), so the name must be consulted first.")
+-
+-(defun key-gesture (event)
+-  "Return the gesture of the key press EVENT: :INSERT for a self inserting
+-character, otherwise a key spec such as :RETURN or (:CONTROL :F)."
+-  (let ((character (clim:keyboard-event-character event))
+-        (name (clim:keyboard-event-key-name event))
+-        (modifiers (key-modifiers event)))
+-    (cond ((member name *named-keys*)
+-           (if (zerop modifiers)
+-               name
+-               (list (cond ((= modifiers clim:+control-key+) :control)
+-                           ((= modifiers clim:+meta-key+) :meta)
+-                           (t modifiers))
+-                     name)))
+-          ((and (zerop modifiers) character) :insert)
+-          ((zerop modifiers) name)
+-          ((= modifiers clim:+control-key+) (list :control name))
+-          ((= modifiers clim:+meta-key+) (list :meta name))
+-          (t (list modifiers name)))))
+-
+-(defun gesture-string (gesture)
+-  (cond ((eq gesture :insert) "Self insert")
+-        ((keywordp gesture) (string-downcase (symbol-name gesture)))
+-        ((listp gesture)
+-         (with-output-to-string (out)
+-           (dolist (item gesture)
+-             (format out "~a " (if (keywordp item)
+-                                   (string-downcase (symbol-name item))
+-                                   item)))))))
+-
+-;;; Key maps
+-
+-(defparameter *global-keymap*
+-  '(((:control :f) . com-forward-char)
+-    ((:control :b) . com-backward-char)
+-    ((:control :n) . com-next-line)
+-    ((:control :p) . com-previous-line)
+-    ((:control :a) . com-beginning-of-line)
+-    ((:control :e) . com-end-of-line)
+-    ((:control :v) . com-scroll-up)
+-    ((:control :d) . com-delete-char)
+-    ((:control :k) . com-kill-line)
+-    ((:control :w) . com-kill-region)
+-    ((:control :y) . com-yank)
+-    ((:control :s) . com-isearch-forward)
+-    ((:control :r) . com-isearch-backward)
+-    ((:control :g) . com-keyboard-quit)
+-    ((:control :l) . com-recenter)
+-    ((:control :space) . com-set-mark)
+-    ((:control :/) . com-undo)
+-    (:return . com-newline)
+-    (:backspace . com-delete-backward-char)
+-    (:delete . com-delete-char)
+-    (:tab . com-indent)
+-    (:left . com-backward-char)
+-    (:right . com-forward-char)
+-    (:up . com-previous-line)
+-    (:down . com-next-line)
+-    (:home . com-beginning-of-line)
+-    (:end . com-end-of-line)
+-    (:pageup . com-scroll-down)
+-    (:pagedown . com-scroll-up)
+-    ((:meta :f) . com-forward-word)
+-    ((:meta :b) . com-backward-word)
+-    ((:meta :d) . com-kill-word)
+-    ((:meta :w) . com-kill-ring-save)
+-    ((:meta :g) . com-goto-line)
+-    ((:meta :n) . com-next-buffer)
+-    ((:meta :p) . com-previous-buffer)
+-    ((:meta :<) . com-beginning-of-buffer)
+-    ((:meta :>) . com-end-of-buffer)
+-    ((:meta :x) . com-execute-extended-command)))
+-
+-(defparameter *c-x-keymap*
+-  '(((:control :f) . com-find-file)
+-    ((:control :s) . com-save-buffer)
+-    ((:control :w) . com-write-file)
+-    ((:control :c) . com-save-buffers-kill-emacs)
+-    ((:control :b) . com-list-buffers)
+-    ((:control :x) . com-exchange-point-and-mark)
+-    ((:control :u) . com-undo)
+-    (:b . com-switch-to-buffer)
+-    (:k . com-kill-buffer)
+-    (:i . com-insert-file)
+-    (:0 . com-delete-window)
+-    (:o . com-other-window)
+-    (:s . com-save-buffer)))
+-
+-(defun keymap-command (keymap gesture)
+-  (cdr (assoc gesture keymap :test #'equal)))
+-
+-;;; Dispatch
+-
+-(defun editor-insert-character (editor character)
+-  (buffer-insert-string (editor-current-buffer editor) (string character)
+-                        :edit :self-insert)
+-  (setf (editor-goal-column editor) nil))
+-
+-(defun editor-execute-command (editor name)
+-  "Run the command NAME (a symbol) in EDITOR."
+-  (let ((command (find-command name)))
+-    (unless command
+-      (editor-show-message editor "Undefined command ~a" name)
+-      (return-from editor-execute-command nil))
+-    (let ((result (funcall (command-entry-function command) editor)))
+-      (setf (editor-last-command editor) name)
+-      (editor-post-command editor)
+-      result)))
+-
+-(defun editor-handle-key (editor event)
+-  "Handle the key press EVENT in EDITOR."
+-  (let ((gesture (key-gesture event)))
+-    (cond
+-      ;; Minibuffer input takes precedence over everything else.
+-      ((editor-minibuffer editor)
+-       (minibuffer-handle-key editor gesture event))
+-      ;; Incremental search.
+-      ((editor-search editor)
+-       (isearch-handle-key editor gesture event))
+-      ;; A prefix key (C-x) is pending: the next key is looked up in its map.
+-      ((editor-prefix editor)
+-       (let* ((keymap *c-x-keymap*)
+-              (command (keymap-command keymap gesture)))
+-         (setf (editor-prefix editor) nil)
+-         (cond (command (editor-execute-command editor command))
+-               (t (editor-show-message editor "C-x ~a is undefined"
+-                                       (gesture-string gesture))))))
+-      ((eq gesture :insert)
+-       (editor-insert-character editor (clim:keyboard-event-character event))
+-       (editor-post-command editor))
+-      ((equal gesture '(:control :x))
+-       (setf (editor-prefix editor) :c-x)
+-       (editor-show-message editor "C-x"))
+-      (t
+-       (let ((command (keymap-command *global-keymap* gesture)))
+-         (cond (command
+-                (editor-execute-command editor command))
+-               (t
+-                (editor-show-message editor "~a is undefined"
+-                                     (gesture-string gesture)))))))))
+-
+-;;; Minibuffer
+-
+-(defun editor-read-from-minibuffer (editor prompt &key completion callback)
+-  (setf (editor-minibuffer editor)
+-        (make-instance 'minibuffer-state :prompt prompt :completion completion
+-                                         :callback callback)
+-        (editor-prefix editor) nil)
+-  (editor-repaint editor)
+-  nil)
+-
+-(defun minibuffer-finish (editor &optional abort-p)
+-  (let* ((state (editor-minibuffer editor))
+-         (input (minibuffer-input state))
+-         (callback (minibuffer-callback state)))
+-    (setf (editor-minibuffer editor) nil)
+-    (unless abort-p
+-      (when callback
+-        (funcall callback input)))
+-    (editor-repaint editor)))
+-
+-(defun common-prefix (a b)
+-  (let ((end (mismatch a b :test #'char-equal)))
+-    (subseq a 0 (or end (min (length a) (length b))))))
+-
+-(defun minibuffer-complete (editor)
+-  (let* ((state (editor-minibuffer editor))
+-         (completion (minibuffer-completion state))
+-         (input (minibuffer-input state)))
+-    (when completion
+-      (let ((candidates (funcall completion input)))
+-        (cond ((null candidates)
+-               (editor-show-message editor "[No match]"))
+-              ((null (cdr candidates))
+-               (setf (minibuffer-input state) (car candidates)
+-                     (minibuffer-point state) (length (car candidates))))
+-              (t
+-               (let ((prefix (reduce #'common-prefix candidates)))
+-                 (when (> (length prefix) (length input))
+-                   (setf (minibuffer-input state) prefix
+-                         (minibuffer-point state) (length prefix)))
+-                 (editor-show-message editor "~{~a~^  ~}" candidates)))))
+-      (editor-repaint editor))))
+-
+-(defun minibuffer-insert (editor character)
+-  (let* ((state (editor-minibuffer editor))
+-         (input (minibuffer-input state))
+-         (point (minibuffer-point state)))
+-    (setf (minibuffer-input state)
+-          (concatenate 'string (subseq input 0 point) (string character)
+-                       (subseq input point))
+-          (minibuffer-point state) (1+ point))
+-    (editor-repaint editor)))
+-
+-(defun minibuffer-handle-key (editor gesture event)
+-  (let ((state (editor-minibuffer editor)))
+-    (cond
+-      ((eq gesture :insert)
+-       (minibuffer-insert editor (clim:keyboard-event-character event)))
+-      ((eq gesture :return) (minibuffer-finish editor))
+-      ((eq gesture :tab) (minibuffer-complete editor))
+-      ((eq gesture :backspace)
+-       (let ((point (minibuffer-point state)))
+-         (when (plusp point)
+-           (setf (minibuffer-input state)
+-                 (concatenate 'string (subseq (minibuffer-input state) 0 (1- point))
+-                              (subseq (minibuffer-input state) point))
+-                 (minibuffer-point state) (1- point))))
+-       (editor-repaint editor))
+-      ((equal gesture '(:control :g)) (minibuffer-finish editor t))
+-      ((equal gesture '(:control :f))
+-       (setf (minibuffer-point state)
+-             (min (1+ (minibuffer-point state)) (length (minibuffer-input state))))
+-       (editor-repaint editor))
+-      ((equal gesture '(:control :b))
+-       (setf (minibuffer-point state) (max 0 (1- (minibuffer-point state))))
+-       (editor-repaint editor))
+-      ((or (eq gesture :left) (eq gesture :right)
+-           (eq gesture :home) (eq gesture :end))
+-       (setf (minibuffer-point state)
+-             (ecase gesture
+-               (:left (max 0 (1- (minibuffer-point state))))
+-               (:right (min (1+ (minibuffer-point state))
+-                            (length (minibuffer-input state))))
+-               (:home 0)
+-               (:end (length (minibuffer-input state)))))
+-       (editor-repaint editor)))))
+-
+-;;; Incremental search
+-
+-(defun isearch-start (editor direction)
+-  (setf (editor-search editor)
+-        (make-instance 'search-state :direction direction
+-                                     :origin (buffer-point (editor-current-buffer editor)))
+-        (editor-prefix editor) nil)
+-  (editor-repaint editor))
+-
+-(defun isearch-update (editor &key repeat)
+-  "Search for the current string.  With REPEAT the search continues after the
+-current match instead of finding it again."
+-  (let* ((state (editor-search editor))
+-         (buffer (editor-current-buffer editor))
+-         (string (search-string state))
+-         (point (buffer-point buffer))
+-         (found (cond ((string= string "") point)
+-                      (repeat (if (eq (search-direction state) :forward)
+-                                  (buffer-find-forward
+-                                   buffer string
+-                                   :start (cons (car point) (1+ (cdr point))))
+-                                  (buffer-find-backward
+-                                   buffer string
+-                                   :start (cons (car point)
+-                                                (max 0 (1- (cdr point)))))))
+-                      ((eq (search-direction state) :forward)
+-                       (buffer-find-forward buffer string))
+-                      (t (buffer-find-backward buffer string)))))
+-    (if found
+-        (progn (setf (search-failed-p state) nil)
+-               (set-point buffer (car found) (cdr found))
+-               (editor-point-visible editor))
+-        (setf (search-failed-p state) t))
+-    (editor-repaint editor)))
+-
+-(defun isearch-handle-key (editor gesture event)
+-  (let ((state (editor-search editor)))
+-    (cond
+-      ((eq gesture :insert)
+-       (setf (search-string state)
+-             (concatenate 'string (search-string state)
+-                          (string (clim:keyboard-event-character event))))
+-       (isearch-update editor))
+-      ((eq gesture :backspace)
+-       (setf (search-string state)
+-             (subseq (search-string state) 0
+-                     (max 0 (1- (length (search-string state))))))
+-       (isearch-update editor))
+-      ((eq gesture :return)
+-       (setf (editor-search editor) nil)
+-       (editor-show-message editor "Search finished"))
+-      ((equal gesture '(:control :g))
+-       (let ((origin (search-origin state))
+-             (buffer (editor-current-buffer editor)))
+-         (set-point buffer (car origin) (cdr origin))
+-         (setf (editor-search editor) nil)
+-         (editor-show-message editor "Search aborted")))
+-      ((or (equal gesture '(:control :s)) (equal gesture '(:control :r)))
+-       (isearch-update editor :repeat t))
+-      (t
+-       (setf (editor-search editor) nil)
+-       (editor-handle-key editor event)))))
+-
+-;;; File name completion
+-
+-(defun complete-file-name (input)
+-  "Complete the file name INPUT against the file system."
+-  (let* ((pathname (pathname input))
+-         (directory (or (uiop:pathname-directory-pathname pathname)
+-                        (uiop:getcwd)))
+-         (name (or (pathname-name pathname) ""))
+-         (candidates '()))
+-    (ignore-errors
+-      (dolist (file (uiop:directory-files directory))
+-        (let ((file-name (file-namestring file)))
+-          (when (and (>= (length file-name) (length name))
+-                     (string-equal name file-name :end1 (length name)
+-                                                  :end2 (length name)))
+-            (push (namestring file) candidates)))))
+-    (sort candidates #'string<)))
+diff --git a/Applications/Climacs/frame.lisp b/Applications/Climacs/frame.lisp
+deleted file mode 100644
+index fb975cb..0000000
+--- a/Applications/Climacs/frame.lisp
++++ /dev/null
+@@ -1,62 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   The application frame and its top level.  The top level is not the usual
+-;;;   CLIM command loop: the editor pane handles raw key events itself, so the
+-;;;   top level only pumps the backend and lets the pane drain its queue.
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(in-package #:climacs)
+-
+-(defun climacs-editor (frame)
+-  "The editor pane of FRAME.  GET-FRAME-PANE only finds stream panes, so the
+-pane is searched by name."
+-  (clim:find-pane-named frame 'editor))
+-
+-(defun climacs-top-level (frame)
+-  "The top level of the editor.  Events are read from the editor pane and
+-handled in this (the frame's) thread, so commands, frame exit and redisplay
+-all run in the same thread."
+-  (let ((editor (climacs-editor frame))
+-        (top (clim:frame-top-level-sheet frame)))
+-    (when editor
+-      (pane-focus editor)
+-      (when (frame-initial-file frame)
+-        (handler-case
+-            (progn (open-file-in-editor editor (frame-initial-file frame))
+-                   (editor-show-message editor "Opened ~a" (frame-initial-file frame)))
+-          (error (condition)
+-            (editor-show-message editor "~a" condition))))
+-      (editor-show-message
+-       editor "Climacs: C-x C-f open, C-x C-s save, M-x command, C-x C-c quit")
+-      (loop
+-        ;; The backend moves the keyboard focus to the top level sheet when
+-        ;; the window is focused, so the editor asks for the focus again (and
+-        ;; forwards the events which were queued before that).
+-        (pane-focus editor)
+-        (climi::event-listen-or-wait editor :timeout 0.2)
+-        (loop while (clim:event-listen editor)
+-              do (clim:handle-event editor (clim:event-read editor)))
+-        (loop while (and top (clim:event-listen top))
+-              do (clim:handle-event editor (clim:event-read top)))
+-        (when (editor-exit-requested-p editor)
+-          (clim:frame-exit frame))))))
+-
+-(clim:define-application-frame climacs (clim:standard-application-frame)
+-  ((initial-file :initarg :initial-file :initform nil :accessor frame-initial-file))
+-  (:menu-bar nil)
+-  (:panes
+-   (editor climacs-pane :buffer (make-buffer) :width 800 :height 480)
+-   (info climacs-info-pane :height 22)
+-   (minibuffer climacs-minibuffer-pane :height 22))
+-  (:layouts
+-   (default (vertically () editor info minibuffer)))
+-  (:top-level (climacs-top-level)))
+-
+-(defun run-climacs (&key file)
+-  "Run the editor, optionally opening FILE."
+-  (clim:run-frame-top-level
+-   (clim:make-application-frame 'climacs :pretty-name "Climacs"
+-                                         :initial-file file)))
+diff --git a/Applications/Climacs/mcclim-climacs.asd b/Applications/Climacs/mcclim-climacs.asd
+deleted file mode 100644
+index aad5d48..0000000
+--- a/Applications/Climacs/mcclim-climacs.asd
++++ /dev/null
+@@ -1,26 +0,0 @@
+-(in-package #:asdf-user)
+-
+-;;; The system is not called CLIMACS because that name is taken by the
+-;;; original editor in the Quicklisp distribution.  The package of the editor
+-;;; itself is still CLIMACS.
+-
+-(defsystem "mcclim-climacs"
+-  :author "McCLIM fork"
+-  :license "LGPL-2.1+"
+-  :description "An Emacs-like text editor built on the SDL2 McCLIM fork,
+-inspired by Climacs."
+-  :depends-on ("mcclim")
+-  :serial t
+-  :components ((:file "packages")
+-               (:file "buffer")
+-               (:file "syntax")
+-               (:file "editor")
+-               (:file "commands")
+-               (:file "pane")
+-               (:file "frame")))
+-
+-(defsystem "mcclim-climacs/test"
+-  :depends-on ("mcclim-climacs" "fiveam" "mcclim-sdl2/test")
+-  :components ((:file "tests"))
+-  :perform (test-op (operation component)
+-             (uiop:symbol-call '#:climacs.test '#:run-tests)))
+diff --git a/Applications/Climacs/packages.lisp b/Applications/Climacs/packages.lisp
+deleted file mode 100644
+index 2619f51..0000000
+--- a/Applications/Climacs/packages.lisp
++++ /dev/null
+@@ -1,31 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   A Climacs-inspired editor for the SDL2-only McCLIM fork.
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(defpackage #:climacs
+-  (:use #:clim-lisp #:clim)
+-  (:export #:run-climacs
+-           #:climacs
+-           #:climacs-editor
+-           #:make-buffer
+-           #:buffer
+-           #:buffer-name
+-           #:buffer-pathname
+-           #:buffer-modified-p
+-           #:buffer-lines
+-           #:buffer-point
+-           #:set-point
+-           #:buffer-insert-string
+-           #:buffer-undo
+-           #:buffer-redo
+-           #:buffer-kill-region
+-           #:buffer-yank
+-           #:buffer-substring
+-           #:buffer-find-forward
+-           #:buffer-find-backward
+-           #:buffer-line-count
+-           #:note-edit))
+diff --git a/Applications/Climacs/pane.lisp b/Applications/Climacs/pane.lisp
+deleted file mode 100644
+index f6b3f35..0000000
+--- a/Applications/Climacs/pane.lisp
++++ /dev/null
+@@ -1,236 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   The on screen panes: the editor pane (text, cursor, keyboard), the info
+-;;;   pane (the mode line) and the minibuffer pane (prompts and messages).
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(in-package #:climacs)
+-
+-(defparameter *background-ink* clim:+white+)
+-(defparameter *foreground-ink* clim:+black+)
+-(defparameter *cursor-ink* clim:+black+)
+-(defparameter *mode-line-ink* clim:+grey20+)
+-(defparameter *mode-line-text-ink* clim:+white+)
+-
+-(defun face-ink (face)
+-  (case face
+-    (:comment clim:+dark-green+)
+-    (:string clim:+dark-red+)
+-    (:keyword clim:+dark-blue+)
+-    (:constant clim:+magenta+)
+-    (t clim:+black+)))
+-
+-(defclass climacs-pane (editor-state-mixin
+-                        clim:basic-pane
+-                        clim:permanent-medium-sheet-output-mixin
+-                        clim:standard-sheet-input-mixin)
+-  ((text-style :initform (clim:make-text-style :fix :roman 12)
+-               :accessor pane-text-style)
+-   (metrics :initform nil :accessor pane-metrics-cache)))
+-
+-(defmethod pane-metrics ((pane climacs-pane))
+-  (or (pane-metrics-cache pane)
+-      (with-sheet-medium (medium pane)
+-        ;; TEXT-SIZE returns the width, the height, the cursor advance in both
+-        ;; directions and the baseline.
+-        (multiple-value-bind (width height dx dy baseline)
+-            (clim:text-size medium "Mg#" :text-style (pane-text-style pane))
+-          (declare (ignore dx dy))
+-          (setf (pane-metrics-cache pane)
+-                (list width height baseline))))))
+-
+-(defmethod pane-visible-lines ((pane climacs-pane))
+-  (destructuring-bind (char-width line-height ascent) (pane-metrics pane)
+-    (declare (ignore char-width ascent))
+-    (multiple-value-bind (width height) (pane-size pane)
+-      (declare (ignore width))
+-      (max 1 (floor height line-height)))))
+-
+-(defmethod pane-size ((pane climacs-pane))
+-  (with-bounding-rectangle* (x1 y1 x2 y2) pane
+-    (values (- x2 x1) (- y2 y1))))
+-
+-(defmethod editor-page-size ((pane climacs-pane))
+-  (pane-visible-lines pane))
+-
+-(defmethod editor-point-visible ((pane climacs-pane))
+-  ;; The pane adjusts the first visible line while repainting.
+-  (editor-repaint pane))
+-
+-(defmethod editor-repaint ((pane climacs-pane))
+-  (when (clim:sheet-viewable-p pane)
+-    (clim:repaint-sheet pane clim:+everywhere+)))
+-
+-(defun pane-focus (pane)
+-  "Make PANE the sheet which receives the keyboard events."
+-  (let ((port (clim:port pane)))
+-    (when port
+-      (setf (clim:port-keyboard-input-focus port) pane))))
+-
+-(defmethod clim:handle-event ((pane climacs-pane) (event clim:key-press-event))
+-  (editor-handle-key pane event))
+-
+-(defmethod clim:handle-event ((pane climacs-pane)
+-                              (event clim:pointer-button-press-event))
+-  (pane-focus pane)
+-  (pane-move-point-to-position pane (clim:pointer-event-x event)
+-                               (clim:pointer-event-y event))
+-  (editor-repaint pane))
+-
+-(defun pane-move-point-to-position (pane x y)
+-  "Move the point to the character at the position X, Y."
+-  (destructuring-bind (char-width line-height ascent) (pane-metrics pane)
+-    (declare (ignore char-width ascent))
+-    (with-bounding-rectangle* (x1 y1 x2 y2) pane
+-      (declare (ignore x2 y2))
+-      (let* ((buffer (editor-current-buffer pane))
+-             (line (min (1- (buffer-line-count buffer))
+-                        (+ (editor-top-line pane)
+-                           (max 0 (floor (- y y1) line-height)))))
+-             (text (buffer-line buffer line))
+-             (column (with-sheet-medium (medium pane)
+-                       (let ((style (pane-text-style pane)))
+-                         (loop for index from 0 to (length text)
+-                               for width = (clim:text-size medium (subseq text 0 index)
+-                                                           :text-style style)
+-                               when (> (+ x1 width) x)
+-                                 do (return (max 0 (1- index)))
+-                               finally (return (length text)))))))
+-        (set-point buffer line column)
+-        (buffer-point buffer)))))
+-
+-(defmethod clim:handle-repaint ((pane climacs-pane) region)
+-  (declare (ignore region))
+-  (let ((buffer (editor-current-buffer pane))
+-        (style (pane-text-style pane)))
+-    (destructuring-bind (char-width line-height ascent) (pane-metrics pane)
+-      (declare (ignore char-width))
+-      (with-bounding-rectangle* (x1 y1 :width width :height height) pane
+-        (with-sheet-medium (medium pane)
+-          (clim:draw-rectangle* medium x1 y1 (+ x1 width) (+ y1 height)
+-                                :filled t :ink *background-ink*)
+-          (let* ((visible (max 1 (floor height line-height)))
+-                 (point-line (buffer-point-line buffer))
+-                 (top (editor-top-line pane)))
+-            ;; Scroll so that the point is visible.
+-            (when (< point-line top)
+-              (setf top point-line))
+-            (when (>= point-line (+ top visible))
+-              (setf top (1+ (- point-line visible))))
+-            (setf (editor-top-line pane) (max 0 top)))
+-          (loop for index from (editor-top-line pane) below (buffer-line-count buffer)
+-                for row from 0 below (max 1 (floor height line-height))
+-                for y = (+ y1 (* row line-height))
+-                for text = (buffer-line buffer index)
+-                do (clim:draw-text* medium text x1 (+ y ascent)
+-                                    :text-style style :ink *foreground-ink*)
+-                   (loop for (start end face) in (buffer-line-spans buffer index)
+-                         for prefix = (subseq text 0 start)
+-                         do (clim:draw-text* medium (subseq text start end)
+-                                             (+ x1 (clim:text-size medium prefix
+-                                                                   :text-style style))
+-                                             (+ y ascent)
+-                                             :text-style style
+-                                             :ink (face-ink face))))
+-          ;; The cursor is a vertical bar after the character before the point.
+-          (let* ((point-line (buffer-point-line buffer))
+-                 (point-column (buffer-point-column buffer))
+-                 (row (- point-line (editor-top-line pane)))
+-                 (visible (max 1 (floor height line-height))))
+-            (when (and (>= row 0) (< row visible))
+-              (let* ((text (buffer-line buffer point-line))
+-                     (prefix (subseq text 0 (min point-column (length text))))
+-                     (cx (+ x1 (clim:text-size medium prefix :text-style style)))
+-                     (cy (+ y1 (* row line-height))))
+-                (clim:draw-rectangle* medium cx cy (+ cx 2) (+ cy line-height)
+-                                      :filled t :ink *cursor-ink*)))))))))
+-
+-;;; The mode line
+-
+-(defclass climacs-info-pane (clim:basic-pane
+-                             clim:permanent-medium-sheet-output-mixin)
+-  ((master-pane :initform nil :accessor pane-master)))
+-
+-(defun pane-editor (pane)
+-  "The editor pane which owns PANE.  The info and minibuffer panes display the
+-state of one editor; the pane is resolved through the frame because pane names
+-are not bound while the panes are created."
+-  (or (pane-master pane)
+-      (let ((frame (clim:pane-frame pane)))
+-        (when frame
+-          (clim:find-pane-named frame 'editor)))))
+-
+-(defmethod editor-repaint ((pane climacs-info-pane))
+-  (when (clim:sheet-viewable-p pane)
+-    (clim:repaint-sheet pane clim:+everywhere+)))
+-
+-(defmethod clim:handle-repaint ((pane climacs-info-pane) region)
+-  (declare (ignore region))
+-  (let* ((editor (pane-editor pane))
+-         (buffer (and editor (editor-current-buffer editor)))
+-         (text (and buffer
+-                    (format nil "  ~a~:[~;  (modified)~]   L~d:C~d   ~a"
+-                            (buffer-name buffer) (buffer-modified-p buffer)
+-                            (1+ (buffer-point-line buffer))
+-                            (buffer-point-column buffer)
+-                            (if (buffer-syntax buffer)
+-                                (syntax-name (buffer-syntax buffer))
+-                                "Fundamental")))))
+-    (when text
+-      (with-bounding-rectangle* (x1 y1 :width width :height height) pane
+-        (with-sheet-medium (medium pane)
+-          (clim:draw-rectangle* medium x1 y1 (+ x1 width) (+ y1 height)
+-                                :filled t :ink *mode-line-ink*)
+-          (clim:draw-text* medium text x1 (+ y1 (pane-ascent pane))
+-                           :text-style (clim:make-text-style :fix :roman 12)
+-                           :ink *mode-line-text-ink*))))))
+-
+-(defmethod pane-ascent ((pane climacs-info-pane))
+-  (with-sheet-medium (medium pane)
+-    (multiple-value-bind (width height ascent)
+-        (clim:text-size medium "Mg" :text-style (clim:make-text-style :fix :roman 12))
+-      (declare (ignore width height))
+-      ascent)))
+-
+-;;; The minibuffer and the echo area
+-
+-(defclass climacs-minibuffer-pane (clim:basic-pane
+-                                   clim:permanent-medium-sheet-output-mixin)
+-  ((master-pane :initform nil :accessor pane-master)))
+-
+-(defmethod editor-repaint ((pane climacs-minibuffer-pane))
+-  (when (clim:sheet-viewable-p pane)
+-    (clim:repaint-sheet pane clim:+everywhere+)))
+-
+-(defmethod minibuffer-display-text ((pane climacs-minibuffer-pane))
+-  (let ((editor (pane-editor pane)))
+-    (cond ((null editor) "")
+-          ((editor-minibuffer editor)
+-           (let ((state (editor-minibuffer editor)))
+-             (concatenate 'string (minibuffer-prompt state)
+-                          (minibuffer-input state))))
+-          ((editor-search editor)
+-           (let ((state (editor-search editor)))
+-             (format nil "~a~a~:[~;  [failing]~]"
+-                     (if (eq (search-direction state) :forward)
+-                         "I-search: " "I-search backward: ")
+-                     (search-string state)
+-                     (search-failed-p state))))
+-          (t (or (editor-message editor) "")))))
+-
+-(defmethod clim:handle-repaint ((pane climacs-minibuffer-pane) region)
+-  (declare (ignore region))
+-  (let ((text (minibuffer-display-text pane))
+-        (style (clim:make-text-style :fix :roman 12)))
+-    (with-bounding-rectangle* (x1 y1 :width width :height height) pane
+-      (with-sheet-medium (medium pane)
+-        (clim:draw-rectangle* medium x1 y1 (+ x1 width) (+ y1 height)
+-                              :filled t :ink *background-ink*)
+-        (multiple-value-bind (text-width text-height ascent)
+-            (clim:text-size medium "Mg" :text-style style)
+-          (declare (ignore text-width text-height))
+-          (clim:draw-text* medium text x1 (+ y1 ascent)
+-                           :text-style style :ink *foreground-ink*))))))
+diff --git a/Applications/Climacs/syntax.lisp b/Applications/Climacs/syntax.lisp
+deleted file mode 100644
+index cffd893..0000000
+--- a/Applications/Climacs/syntax.lisp
++++ /dev/null
+@@ -1,198 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   Syntax highlighting.  A syntax fontifies a single line given the state
+-;;;   inherited from the previous line and returns a list of (START END FACE)
+-;;;   spans together with the state for the next line.  The buffer caches the
+-;;;   states and the spans of all lines up to the first line affected by the
+-;;;   last edit.
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(in-package #:climacs)
+-
+-(defclass syntax ()
+-  ())
+-
+-(defgeneric syntax-name (syntax))
+-
+-(defgeneric syntax-fontify-line (syntax line state)
+-  (:documentation
+-   "Fontify LINE.  STATE is the state returned for the previous line.  Returns
+-the spans as a list of (START END FACE) and the state of the next line.")
+-  (:method ((syntax syntax) line state)
+-    (declare (ignore line state))
+-    (values '() nil)))
+-
+-;;; Fundamental mode
+-
+-(defclass fundamental-syntax (syntax) ())
+-
+-(defmethod syntax-name ((syntax fundamental-syntax))
+-  "Fundamental")
+-
+-;;; Lisp mode
+-
+-(defparameter *lisp-keywords*
+-  '("defun" "defmacro" "defvar" "defparameter" "defconstant" "defclass"
+-    "defmethod" "defgeneric" "defstruct" "defpackage" "in-package" "lambda"
+-    "let" "let*" "flet" "labels" "loop" "do" "dolist" "dotimes" "if" "when"
+-    "unless" "cond" "case" "ecase" "etypecase" "typecase" "handler-case"
+-    "handler-bind" "restart-case" "unwind-protect" "progn" "prog1" "prog2"
+-    "multiple-value-bind" "destructuring-bind" "with-slots" "with-open-file"
+-    "setf" "setq" "push" "pop" "incf" "decf" "return" "return-from" "block")
+-  "A small list of highlighting-worthy symbols. Not a parser.")
+-
+-(defparameter *lisp-constants* '("nil" "t"))
+-
+-(defclass lisp-syntax (syntax) ())
+-
+-(defmethod syntax-name ((syntax lisp-syntax))
+-  "Lisp")
+-
+-(defun identifier-character-p (character)
+-  (or (alphanumericp character)
+-      (member character '(#\- #\* #\+ #\! #\? #\< #\> #\/ #\_ #\: #\% #\&
+-                          #\= #\# #\. #\$ #\@ #\~ #\^))
+-      (digit-char-p character)))
+-
+-(defun fontify-string (line start scan-from)
+-  "Scan a string literal which starts at START.  Scanning begins at SCAN-FROM
+-(one character after START when the opening quote is on this line).  Returns
+-the values INDEX after the literal, whether the string is open and the end of
+-the span which starts at START."
+-  (let ((i scan-from)
+-        (n (length line)))
+-    (loop while (< i n)
+-          for character = (char line i)
+-          do (cond ((char= character #\\)
+-                    (incf i 2))
+-                   ((char= character #\")
+-                    (incf i)
+-                    (return-from fontify-string (values i nil i)))
+-                   (t (incf i))))
+-    (values n t n)))
+-
+-(defun block-comment-end (line index depth)
+-  "Return the values INDEX after a block comment, DEPTH and whether it ends."
+-  (let ((i index)
+-        (n (length line)))
+-    (loop while (< i n)
+-          do (cond ((and (< (1+ i) n) (char= (char line i) #\#) (char= (char line (1+ i)) #\|))
+-                    (incf i 2) (incf depth))
+-                   ((and (< (1+ i) n) (char= (char line i) #\|) (char= (char line (1+ i)) #\#))
+-                    (incf i 2) (decf depth)
+-                    (when (zerop depth)
+-                      (return-from block-comment-end (values i 0 nil))))
+-                   (t (incf i))))
+-    (values n depth t)))
+-
+-(defmethod syntax-fontify-line ((syntax lisp-syntax) line state)
+-  (let ((spans '())
+-        (i 0)
+-        (n (length line)))
+-    (flet ((span (start end face) (push (list start end face) spans)))
+-      (macrolet ((advance-to-end () `(setf i n)))
+-        (loop while (< i n)
+-              do (cond
+-                   ;; Still inside a string or a block comment.
+-                   ((eq state :string)
+-                    (multiple-value-bind (index open-p end)
+-                        (fontify-string line i i)
+-                      (span i end :string)
+-                      (setf i index)
+-                      (unless open-p
+-                        (setf state nil))))
+-                   ((eq state :block-comment)
+-                    (multiple-value-bind (index depth open-p)
+-                        (block-comment-end line i 1)
+-                      (declare (ignore depth))
+-                      (span i index :comment)
+-                      (setf i index)
+-                      (unless open-p
+-                        (setf state nil))))
+-                   ((char= (char line i) #\;)
+-                    (span i n :comment)
+-                    (advance-to-end))
+-                   ((char= (char line i) #\")
+-                    (multiple-value-bind (index open-p end)
+-                        (fontify-string line i (1+ i))
+-                      (span i end :string)
+-                      (setf i index)
+-                      (when open-p
+-                        (setf state :string))))
+-                   ((and (char= (char line i) #\#)
+-                         (< (1+ i) n)
+-                         (char= (char line (1+ i)) #\|))
+-                    (multiple-value-bind (index depth open-p)
+-                        (block-comment-end line i 0)
+-                      (declare (ignore depth))
+-                      (span i index :comment)
+-                      (setf i index)
+-                      (when open-p
+-                        (setf state :block-comment))))
+-                   ((identifier-character-p (char line i))
+-                    (let ((start i))
+-                      (loop while (and (< i n) (identifier-character-p (char line i)))
+-                            do (incf i))
+-                      (let ((token (string-downcase (subseq line start i)))
+-                            (end i))
+-                        (cond ((member token *lisp-keywords* :test #'string=)
+-                               (span start end :keyword))
+-                              ((member token *lisp-constants* :test #'string=)
+-                               (span start end :constant))
+-                              ((and (>= (length token) 2)
+-                                    (string= "def" token :end1 3 :end2 3))
+-                               (span start end :keyword))))))
+-                   (t (incf i)))))
+-      (values (nreverse spans) state))))
+-
+-;;; Buffer cache
+-
+-(defun buffer-invalidate-syntax (buffer from-line)
+-  "Forget the cached fontification of BUFFER from FROM-LINE on."
+-  (when (buffer-syntax buffer)
+-    (let ((valid (buffer-syntax-valid-from buffer)))
+-      (setf (buffer-syntax-valid-from buffer)
+-            (if valid (min valid from-line) from-line))))
+-  nil)
+-
+-(defun buffer-reset-syntax-cache (buffer)
+-  (let ((count (buffer-line-count buffer)))
+-    (setf (buffer-syntax-states buffer) (make-array count :initial-element nil)
+-          (buffer-syntax-spans buffer) (make-array count :initial-element nil)
+-          (buffer-syntax-valid-from buffer) 0))
+-  nil)
+-
+-(defun buffer-syntax-valid-from (buffer)
+-  (or (buffer-syntax-valid-line buffer) 0))
+-
+-(defun (setf buffer-syntax-valid-from) (value buffer)
+-  (setf (buffer-syntax-valid-line buffer) value))
+-
+-(defun buffer-ensure-syntax (buffer upto-line)
+-  "Make sure that the fontification of lines up to UPTO-LINE is cached."
+-  (let ((syntax (buffer-syntax buffer)))
+-    (when syntax
+-      (let ((states (buffer-syntax-states buffer))
+-            (spans (buffer-syntax-spans buffer))
+-            (count (buffer-line-count buffer)))
+-        (unless (and states (< upto-line (length states)) (= (length states) count))
+-          (setf states (make-array count :initial-element nil)
+-                spans (make-array count :initial-element nil)
+-                (buffer-syntax-states buffer) states
+-                (buffer-syntax-spans buffer) spans
+-                (buffer-syntax-valid-line buffer) 0))
+-        (loop for line from (buffer-syntax-valid-from buffer) to upto-line
+-              for previous = (if (zerop line) nil (aref states (1- line)))
+-              do (multiple-value-bind (line-spans state)
+-                     (syntax-fontify-line syntax (buffer-line buffer line) previous)
+-                   (setf (aref spans line) line-spans
+-                         (aref states line) state))
+-                 (setf (buffer-syntax-valid-from buffer) (1+ line)))))
+-    (and syntax (aref (buffer-syntax-spans buffer) upto-line))))
+-
+-(defun buffer-line-spans (buffer line)
+-  "The fontification spans of LINE, computed and cached when necessary."
+-  (buffer-ensure-syntax buffer line))
+diff --git a/Applications/Climacs/tests.lisp b/Applications/Climacs/tests.lisp
+deleted file mode 100644
+index 6a6a7f9..0000000
+--- a/Applications/Climacs/tests.lisp
++++ /dev/null
+@@ -1,220 +0,0 @@
+-;;; ---------------------------------------------------------------------------
+-;;;   License: LGPL-2.1+ (See file 'Copyright' for details).
+-;;; ---------------------------------------------------------------------------
+-;;;
+-;;;   Tests for the editor.  The editing engine is tested without a window,
+-;;;   the last test drives the real frame with synthesized SDL2 events.
+-;;;
+-;;; ---------------------------------------------------------------------------
+-
+-(defpackage #:climacs.test
+-  (:use #:clim-lisp #:fiveam #:climacs)
+-  (:export #:run-tests))
+-
+-(in-package #:climacs.test)
+-
+-(def-suite* :climacs)
+-
+-(defun test-editor (&key (contents ""))
+-  "Create a headless editor with a buffer which holds CONTENTS."
+-  (let ((buffer (climacs:make-buffer)))
+-    (setf (climacs::buffer-lines buffer) (make-array 1 :adjustable t :fill-pointer 1
+-                                                           :initial-element ""))
+-    (climacs::buffer-set-contents buffer contents)
+-    (climacs::make-editor :buffer buffer)))
+-
+-(defun test-buffer (editor)
+-  (climacs::editor-current-buffer editor))
+-
+-(defun buffer-text (editor)
+-  (climacs::buffer-contents (test-buffer editor)))
+-
+-(defun type-string (editor string)
+-  "Insert STRING as if it had been typed, one character at a time."
+-  (loop for character across string
+-        do (climacs::editor-handle-key
+-            editor
+-            (make-instance 'clim:key-press-event
+-                           :sheet nil :key-character character
+-                           :key-name (intern (string-upcase (string character)) :keyword)
+-                           :modifier-state 0))))
+-
+-(defun press-key (editor name &optional (modifiers 0))
+-  (climacs::editor-handle-key
+-   editor
+-   (make-instance 'clim:key-press-event
+-                  :sheet nil :key-name name :modifier-state modifiers)))
+-
+-(test buffer-editing
+-  "Insertion, point motion and deletion."
+-  (let ((editor (test-editor)))
+-    (type-string editor "hello")
+-    (is (string= "hello" (buffer-text editor)))
+-    (is (= 5 (climacs::buffer-point-column (test-buffer editor))))
+-    (type-string editor (string #\Newline))
+-    (type-string editor "world")
+-    (is (string= (format nil "hello~%world") (buffer-text editor)))
+-    (is (= 2 (climacs::buffer-line-count (test-buffer editor))))
+-    ;; The point is at the end of the second line.
+-    (is (= 1 (climacs::buffer-point-line (test-buffer editor))))
+-    (press-key editor :home)
+-    (is (= 0 (climacs::buffer-point-column (test-buffer editor))))
+-    (press-key editor :delete)
+-    (is (string= (format nil "hello~%orld") (buffer-text editor)))))
+-
+-(test undo-and-redo
+-  "Self inserting characters are undone as a unit."
+-  (let ((editor (test-editor)))
+-    (type-string editor "abc")
+-    (climacs::editor-execute-command editor 'climacs::com-undo)
+-    (is (string= "" (buffer-text editor)))
+-    (climacs::editor-execute-command editor 'climacs::com-redo)
+-    (is (string= "abc" (buffer-text editor)))
+-    ;; A newline inserted as a command starts a new undo group.
+-    (climacs::editor-execute-command editor 'climacs::com-newline)
+-    (type-string editor "def")
+-    (climacs::editor-execute-command editor 'climacs::com-undo)
+-    (is (string= (format nil "abc~%") (buffer-text editor)))
+-    (climacs::editor-execute-command editor 'climacs::com-undo)
+-    (is (string= "abc" (buffer-text editor)))
+-    (climacs::editor-execute-command editor 'climacs::com-undo)
+-    (is (string= "" (buffer-text editor)))))
+-
+-(test killing-and-yanking
+-  "kill-line, kill-region and yank."
+-  (let ((editor (test-editor :contents (format nil "one two~%three"))))
+-    (let ((buffer (test-buffer editor)))
+-      (climacs::set-point buffer 0 4)
+-      (climacs::editor-execute-command editor 'climacs::com-kill-line)
+-      (is (string= (format nil "one ~%three") (buffer-text editor)))
+-      (climacs::editor-execute-command editor 'climacs::com-yank)
+-      (is (string= (format nil "one two~%three") (buffer-text editor)))
+-      ;; Consecutive kills are appended: first the rest of the line, then the
+-      ;; newline (killing at the end of a line kills the newline).
+-      (climacs::set-point buffer 0 4)
+-      (climacs::editor-execute-command editor 'climacs::com-kill-line)
+-      (climacs::editor-execute-command editor 'climacs::com-kill-line)
+-      (is (string= "one three" (buffer-text editor)))
+-      (is (string= (format nil "two~%") (climacs::kill-ring-current))))))
+-
+-(test word-motion
+-  "M-f and M-b move over words."
+-  (let ((editor (test-editor :contents "one two three")))
+-    (climacs::editor-execute-command editor 'climacs::com-forward-word)
+-    (is (= 3 (climacs::buffer-point-column (test-buffer editor))))
+-    (climacs::editor-execute-command editor 'climacs::com-forward-word)
+-    (is (= 7 (climacs::buffer-point-column (test-buffer editor))))
+-    (climacs::editor-execute-command editor 'climacs::com-backward-word)
+-    (is (= 4 (climacs::buffer-point-column (test-buffer editor))))))
+-
+-(test searching
+-  "Incremental search over the buffer."
+-  (let ((editor (test-editor :contents (format nil "alpha beta~%gamma beta"))))
+-    (press-key editor :s clim:+control-key+)
+-    (type-string editor "beta")
+-    (is (= 6 (climacs::buffer-point-column (test-buffer editor))))
+-    (is (= 0 (climacs::buffer-point-line (test-buffer editor))))
+-    (press-key editor :s clim:+control-key+)
+-    (is (= 1 (climacs::buffer-point-line (test-buffer editor))))
+-    (press-key editor :return)
+-    (is (null (climacs::editor-search editor)))
+-    ;; C-g restores the position where the search started.
+-    (press-key editor :s clim:+control-key+)
+-    (type-string editor "alpha")
+-    (press-key editor :g clim:+control-key+)
+-    (is (= 1 (climacs::buffer-point-line (test-buffer editor))))
+-    (is (= 6 (climacs::buffer-point-column (test-buffer editor))))))
+-
+-(test extended-command
+-  "M-x reads a command name and runs it."
+-  (let ((editor (test-editor)))
+-    (press-key editor :x clim:+meta-key+)
+-    (is (not (null (climacs::editor-minibuffer editor))))
+-    (type-string editor "lisp-mode")
+-    (press-key editor :return)
+-    (is (typep (climacs::buffer-syntax (test-buffer editor))
+-               'climacs::lisp-syntax))
+-    ;; TAB completes the longest common prefix.
+-    (press-key editor :x clim:+meta-key+)
+-    (type-string editor "fund")
+-    (press-key editor :tab)
+-    (is (string= "fundamental-mode"
+-                 (climacs::minibuffer-input (climacs::editor-minibuffer editor))))
+-    (press-key editor :return)
+-    (is (typep (climacs::buffer-syntax (test-buffer editor))
+-               'climacs::fundamental-syntax))))
+-
+-(test syntax-highlighting
+-  "Lisp fontification marks comments, strings and keywords."
+-  (let ((editor (test-editor :contents "(defun foo () \"bar\"); baz")))
+-    (climacs::editor-execute-command editor 'climacs::com-lisp-mode)
+-    (let* ((buffer (test-buffer editor))
+-           (spans (climacs::buffer-line-spans buffer 0))
+-           (faces (mapcar #'third spans)))
+-      (is (member :keyword faces))
+-      (is (member :string faces))
+-      (is (member :comment faces)))))
+-
+-(test file-roundtrip
+-  "Writing and reading a file."
+-  (let* ((pathname (merge-pathnames "climacs-test.txt" #p"/tmp/"))
+-         (editor (test-editor :contents (format nil "line one~%line two")))
+-         (buffer (test-buffer editor)))
+-    (unwind-protect
+-         (progn
+-           (climacs::write-buffer-to-file buffer pathname)
+-           (is (probe-file pathname))
+-           (let ((other (test-editor)))
+-             (climacs::open-file-in-editor other pathname)
+-             (is (string= (format nil "line one~%line two") (buffer-text other)))))
+-      (ignore-errors (delete-file pathname)))))
+-
+-;;; The integration test drives the real frame with synthesized SDL2 events.
+-
+-(defun ensure-headless-driver ()
+-  (when (and (null (uiop:getenv "SDL_VIDEODRIVER"))
+-             (null (uiop:getenv "DISPLAY"))
+-             (null (uiop:getenv "WAYLAND_DISPLAY")))
+-    (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")))
+-
+-(defun push-text (mirror string)
+-  (mcclim-sdl2::push-sdl-text-event mirror :textinput string))
+-
+-(defun push-key (mirror keycode scancode modifiers)
+-  (mcclim-sdl2::push-sdl-key-event mirror :keydown keycode scancode modifiers)
+-  (sleep 0.05)
+-  (mcclim-sdl2::push-sdl-key-event mirror :keyup keycode scancode modifiers))
+-
+-(test frame-integration
+-  "Type into the real editor frame through the SDL2 backend."
+-  (ensure-headless-driver)
+-  (let* ((frame (clim:make-application-frame 'climacs))
+-         (thread (clim-sys:make-process
+-                  (lambda () (ignore-errors (clim:run-frame-top-level frame))))))
+-    (unwind-protect
+-         (progn
+-           ;; The panes are created when the frame is adopted, so the editor
+-           ;; pane is looked up after the top level has started.
+-           (sleep 1.5)
+-           (let* ((editor (climacs:climacs-editor frame))
+-                  (mirror (clim:sheet-mirror (clim:frame-top-level-sheet frame))))
+-             (is (not (null editor)))
+-             (is (not (null mirror)))
+-             (push-text mirror "hello")
+-             (sleep 0.3)
+-             (push-key mirror sdl2-ffi:+sdlk-return+ 40 0)
+-             (push-text mirror "world")
+-             (sleep 0.3)
+-             (is (string= (format nil "hello~%world")
+-                          (climacs::buffer-contents
+-                           (climacs::editor-current-buffer editor))))))
+-      (ignore-errors (clim:destroy-frame frame))
+-      (when (and thread (bt:thread-alive-p thread))
+-        (ignore-errors (bt:destroy-thread thread))))))
+-
+-(defun run-tests ()
+-  (let ((results (run :climacs)))
+-    (explain! results)
+-    (unless (results-status results)
+-      (error "The climacs test suite failed."))
+-    t))
+diff --git a/Backends/SDL2/keyboard.lisp b/Backends/SDL2/keyboard.lisp
+index 05b8249..662aa44 100644
+--- a/Backends/SDL2/keyboard.lisp
++++ b/Backends/SDL2/keyboard.lisp
+@@ -45,6 +45,25 @@
+ ;;; keys and the input methods) is decided by the window system, while the
+ ;;; physical layout is available for the gesture matching (i.e a command may be
+ ;;; defined on a physical key or on a character).
++;;;
++;;; The editing keys are an exception: SDL2 reports no text input event for
++;;; them, so their key events would carry no character at all.  Such an event
++;;; can never match a character gesture: a gesture written (#\Return) is
++;;; canonicalised to the character #\Return by GESTURE-KEY-NAME-DESIGNATOR,
++;;; while the event matches with the key name :RETURN, and the fallback
++;;; (STRING-EQUAL :RETURN #\Return) compares "RETURN" with the one-character
++;;; string "\r" and fails.  Commands bound to (#\Return) or (#\Backspace)
++;;; would therefore be unreachable, so supply the character they produce here.
++;;;
++;;; :SPACE is deliberately absent - SDL2 DOES report a text input event for it,
++;;; and a character supplied here as well would insert the space twice.
++;;; (Checked against the running SDL2 port: :RETURN, :BACKSPACE, :TAB and
++;;; :DELETE report no text input event; :SPACE does.)
++(defparameter *key-name->character*
++  '((:return    . #\return)
++    (:backspace . #\backspace)
++    (:tab       . #\tab)
++    (:delete    . #\delete)))
+ 
+ (defun process-keyboard-event (window-id keysym class)
+   (with-sdl2-window (mirror port) window-id
+@@ -64,13 +83,26 @@
+                          ;; :scan-name scanname
+                          :key-code key-code
+                          :key-name key-name
+-                         ;; The character is reported by the text input event.
+-                         ;; Passing an explicit NIL inhibits the fallback
+-                         ;; translation in the class KEYBOARD-EVENT.
+-                         :key-character nil))))))
++                         ;; The character is reported by the text input event,
++                         ;; except for the editing keys above.  Passing NIL for
++                         ;; the others inhibits the fallback translation in the
++                         ;; class KEYBOARD-EVENT, so that the text is not
++                         ;; inserted twice.
++                         :key-character (cdr (assoc key-name
++                                                    *key-name->character*))))))))
+ 
+ (define-sdl2-handler (ev :keydown) (window-id keysym repeat)
+-  (process-keyboard-event window-id keysym 'key-press-event))
++  (let ((key-code (plus-c:c-ref keysym sdl2-ffi:sdl-keysym :sym))
++        (modifier (plus-c:c-ref keysym sdl2-ffi:sdl-keysym :mod)))
++    ;; A printable key without a command modifier reports the character it
++    ;; produces with a separate :TEXTINPUT event, so the key event must not be
++    ;; delivered as well: it carries no character, but still matches character
++    ;; gestures through its *key name* - (STRING-EQUAL :A #\a) holds, and the
++    ;; case-insensitive match picks whichever of the two bindings was
++    ;; registered first (see INSERT-TABLE in Second-Climacs, which binds both
++    ;; #\A and #\a).  Dispatching both events inserts every character twice.
++    (unless (key-produces-text-p key-code (sdl2-mod-to-clim-mod modifier))
++      (process-keyboard-event window-id keysym 'key-press-event))))
+ 
+ (define-sdl2-handler (ev :keyup) (window-id keysym)
+   (process-keyboard-event window-id keysym 'key-release-event))
+@@ -92,6 +124,16 @@
+   (plusp (logand modifier-state
+                  (logior +control-key+ +meta-key+ +super-key+ +hyper-key+))))
+ 
++(defun key-produces-text-p (key-code modifier-state)
++  "True when SDL2 reports a :TEXTINPUT event for KEY-CODE with MODIFIER-STATE.
++Only printable keys produce text, and a command modifier suppresses the text
++input event (see TEXT-INPUT-MODIFIER-P).  The printable range covers ASCII and
++the Unicode keysyms; the SDL2 special keys (arrows, function keys, keypad
++navigation) use codes far above that range and produce no text."
++  (and (not (text-input-modifier-p modifier-state))
++       (or (<= #x20 key-code #x7e)
++           (<= #xa0 key-code #x10ffff))))
++
+ (defun translate-text-input (sheet text modifier-state x y)
+   "Return keyboard events which insert TEXT (i.e typed with an input method)."
+   (unless (text-input-modifier-p modifier-state)
+diff --git a/Backends/SDL2/medium-sw.lisp b/Backends/SDL2/medium-sw.lisp
+index 8fe3431..4eeb64f 100644
+--- a/Backends/SDL2/medium-sw.lisp
++++ b/Backends/SDL2/medium-sw.lisp
+@@ -168,12 +168,18 @@ of the frame and PITCH is the amount of bytes per row."
+     (declare (type fixnum surface-pitch width))
+     (sdl2-ffi.functions:sdl-lock-surface surface)
+     (unwind-protect
++         ;; One MEMCPY per row.  The pixel-at-a-time loop this replaced called
++         ;; CFFI:MEM-REF twice per pixel with full bounds checks, which dominated
++         ;; a repaint: a keystroke uploads the text row plus the status panes,
++         ;; around 160k pixels.
+          (loop for y of-type fixnum from y1 below y2
+                for src-row of-type fixnum = (* pitch (- y y1))
+                for dst-row of-type fixnum = (+ (* y surface-pitch) (* 4 x1))
+-               do (loop for x of-type fixnum from 0 below width
+-                        do (setf (cffi:mem-ref pixels :uint32 (+ dst-row (* 4 x)))
+-                                 (cffi:mem-ref buffer :uint32 (+ src-row (* 4 x))))))
++               do (cffi:foreign-funcall "memcpy"
++                                        :pointer (cffi:inc-pointer pixels dst-row)
++                                        :pointer (cffi:inc-pointer buffer src-row)
++                                        :size (* 4 width)
++                                        :pointer))
+       (sdl2-ffi.functions:sdl-unlock-surface surface))))
+ 
+ (defun scale-staged-frame-to-surface (mirror surface)
+@@ -207,6 +213,22 @@ of the frame and PITCH is the amount of bytes per row."
+                            (sdl2-ffi.functions:sdl-get-error))))
+           (sdl2-ffi.functions:sdl-free-surface source))))))
+ 
++(defun update-window-surface-region (window x1 y1 x2 y2)
++  "Present the rectangle X1 Y1 X2 Y2 of WINDOW and nothing else.
++
++SDL_UpdateWindowSurface asks the driver for the WHOLE window, and the X11
++driver then pushes the whole surface (1600x1300 here, ~8 MB) even when a
++single line changed.  Measured: 9.5 ms per present, on the SDL2 loop - the
++same thread that delivers the key events - so a fast typist's input queues up
++behind the uploads.  Presenting the changed rectangle instead costs a fraction
++of that."
++  (plus-c:c-with ((rect sdl2-ffi:sdl-rect))
++    (setf (plus-c:c-ref rect sdl2-ffi:sdl-rect :x) (max 0 (floor x1))
++          (plus-c:c-ref rect sdl2-ffi:sdl-rect :y) (max 0 (floor y1))
++          (plus-c:c-ref rect sdl2-ffi:sdl-rect :w) (max 0 (ceiling (- x2 x1)))
++          (plus-c:c-ref rect sdl2-ffi:sdl-rect :h) (max 0 (ceiling (- y2 y1))))
++    (sdl2-ffi.functions:sdl-update-window-surface-rects window (rect plus-c:&) 1)))
++
+ (defun uploaded-size (surface)
+   (cons (sdl2:surface-width surface) (sdl2:surface-height surface)))
+ 
+@@ -254,12 +276,14 @@ whole image must be uploaded by the caller (outside of the staging lock)."
+            (update-surface-from-buffer surface (mirror-staging-buffer mirror)
+                                        (mirror-staging-pitch mirror)
+                                        (floor x1) (floor y1)
+-                                       (ceiling x2) (ceiling y2)))
++                                       (ceiling x2) (ceiling y2))
++           ;; The surface and the staged frame have the same size here, so the
++           ;; region is already in surface coordinates.
++           (update-window-surface-region window x1 y1 x2 y2))
+          (when (null (mirror-uploaded-size mirror))
+            ;; The surface format is verified only when it changes.
+            (check-surface-format surface)))
+        (setf (mirror-uploaded-size mirror) (uploaded-size surface))
+-       (sdl2-ffi.functions:sdl-update-window-surface window)
+        :present))))
+ 
+ ;;; TODO Mention in the documentation that we lock the mirror /inside/ the
+diff --git a/Silex/drawing/medium.lisp b/Silex/drawing/medium.lisp
+index 78c50db..845c23f 100644
+--- a/Silex/drawing/medium.lisp
++++ b/Silex/drawing/medium.lisp
+@@ -406,6 +406,23 @@
+ (defmethod medium-draw-line* ((medium basic-medium) x1 y1 x2 y2)
+   (medium-draw-polygon* medium (list x1 y1 x2 y2) nil nil))
+ 
++;;; BASIC-MEDIUM inherits the :around method of MEDIUM-DRAW-POLYGON* from
++;;; TRANSFORM-COORDINATES-MIXIN but had no primary method, while its own
++;;; MEDIUM-DRAW-LINE*, MEDIUM-DRAW-RECTANGLE* and MEDIUM-DRAW-ELLIPSE*
++;;; unconditionally fall back to MEDIUM-DRAW-POLYGON*.  A backend which only
++;;; implements the primitives therefore crashed with NO-PRIMARY-METHOD-ERROR
++;;; on any line, rectangle or ellipse (observed with the SDL2 software port
++;;; repainting a scroller).
++;;;
++;;; This default keeps such a medium from crashing.  It deliberately draws
++;;; nothing: every other primitive on this class (POINT, CIRCLE, LINE,
++;;; RECTANGLE, ELLIPSE) bottoms out here, so drawing from within this method
++;;; would recurse forever, and a real backend is expected to specialise
++;;; MEDIUM-DRAW-POLYGON* itself (the render and TTF media do).
++(defmethod medium-draw-polygon* ((medium basic-medium) coord-seq closed filled)
++  (declare (ignore coord-seq closed filled))
++  (values))
++
+ (defmethod medium-draw-rectangle* ((medium basic-medium) x1 y1 x2 y2 filled)
+   (medium-draw-polygon* medium (list x1 y1 x2 y1 x2 y2 x1 y2) t filled))
+ 
+diff --git a/Toolkits/CLIM/extended-input/gestures.lisp b/Toolkits/CLIM/extended-input/gestures.lisp
+index b3c6220..d3a5a85 100644
+--- a/Toolkits/CLIM/extended-input/gestures.lisp
++++ b/Toolkits/CLIM/extended-input/gestures.lisp
+@@ -304,11 +304,20 @@
+   (:method ((event character) physical-gestures)
+     (event-data-matches-gesture-p :keyboard event 0 physical-gestures))
+   (:method ((event key-press-event) physical-gestures)
++    ;; When the event carries a character, the shift key has already been
++    ;; consumed by that character (upper case letters, and the symbols that
++    ;; need shift on the layout), so the shift modifier must not take part in
++    ;; the match.  PHYSICAL-GESTURE-MATCHES-P compares the modifier state
++    ;; exactly, and every character gesture is stored with an empty modifier
++    ;; list, so keeping the bit here would make #\A - or #\!, #\(, #\: - match
++    ;; no command at all: typing a shifted character would do nothing.
+     (event-data-matches-gesture-p
+      :keyboard
+      (or (keyboard-event-character event)
+          (keyboard-event-key-name event))
+-     (event-modifier-state event)
++     (if (keyboard-event-character event)
++         (logandc2 (event-modifier-state event) +shift-key+)
++         (event-modifier-state event))
+      physical-gestures))
+   (:method ((event pointer-button-event) physical-gestures)
+     (event-data-matches-gesture-p (event-type event)

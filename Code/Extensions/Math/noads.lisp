@@ -1,0 +1,240 @@
+;;;; noads.lisp — 从「一个字符」或「一个名字」到 noad
+;;;;
+;;;; This is the layer a formula is built on: a character becomes a noad with the
+;;;; class plain.tex gives it (so + is a Bin, = is a Rel, and the spacing between
+;;;; atoms comes out right), a name becomes the symbol the tables know, and a
+;;;; function name becomes an operator.  It knows nothing about any input format
+;;;; -- MATH-OBJECTS.LISP builds Lisp expressions with it, and that is the way in.
+;;;;
+;;;; The tables it reads (SYMBOLS.LISP, SYMBOLS-UNICODE.LISP) are generated data:
+;;;; name -> atom class, font and code, from Computer Modern's TFM metrics,
+;;;; LaTeX's fontmath.ltx and the symbol tables TeXmacs ships.  TeXmacs is the
+;;;; reference for *how* to typeset; nothing here reads its markup.
+
+(cl:in-package #:second-climacs-math)
+
+(defparameter *ascii-math*
+  ;; char -> (class family code).  plain.tex's \mathcode assignments; the four
+  ;; hex digits there are <class><family><char>.  These classes are what decide
+  ;; TeX's inter-atom spacing, so + is a Bin, = is a Rel, - is not the ASCII
+  ;; hyphen but the cmsy minus, * is the cmsy asterisk, and so on.
+  '((#\! :close 0 33)
+    (#\' :ord   2 48)                   ; \prime
+    (#\( :open  0 40)
+    (#\) :close 0 41)
+    (#\* :bin   2 3)                    ; \ast
+    (#\+ :bin   0 43)
+    (#\, :punct 1 59)
+    (#\- :bin   2 0)                    ; cmsy minus
+    (#\. :ord   1 58)
+    (#\/ :ord   1 61)
+    (#\: :rel   0 58)
+    (#\; :punct 0 59)
+    (#\< :rel   1 60)
+    (#\= :rel   0 61)
+    (#\> :rel   1 62)
+    (#\? :close 0 63)
+    (#\[ :open  0 91)
+    (#\\ :ord   2 110)
+    (#\] :close 0 93)
+    (#\{ :open  2 102)
+    (#\| :ord   2 106)
+    (#\} :close 2 103))
+  "plain.tex's \\mathcode assignments, keyed by the ASCII character.")
+
+(defparameter *composite-symbols*
+  ;; Symbols TeX composes out of several characters (fontmath.ltx).
+  '(("ldots" (:punct 1 58) (:punct 1 58) (:punct 1 58))
+    ("mathellipsis" (:punct 1 58) (:punct 1 58) (:punct 1 58))
+    ("cdots" (:punct 2 1) (:punct 2 1) (:punct 2 1))))
+
+;;; *FUNCTION-NAMES*, *BINARY-FUNCTION-NAMES* and *LIMIT-FUNCTION-NAMES* are
+;;; generated into SYMBOLS.LISP from TeXmacs' own classification
+;;; (Unary-operator-textual-symbol, Binary-operator-symbol,
+;;; N-ary-operator-symbol in progs/language/std-symbols.scm), so the lists are
+;;; the reference's, not a hand copy: \sin and \exp upright with their scripts
+;;; at the right, a div b and a mod b as binary operators, \lim, \max, \sup
+;;; and friends with their limits above and below in display style.
+
+
+
+(defun delimiter-named (name)
+  "The engine delimiter the fence NAME names; an unknown name, <nobracket> and
+\\. are the empty delimiter."
+  (cond ((null name) (tex:null-delimiter))
+        ((member name '("nobracket" ".") :test #'string=) (tex:null-delimiter))
+        (t (let ((entry (assoc name *fences* :test #'string=)))
+             (if entry
+                 (destructuring-bind (name small-family small-code
+                                      large-family large-code) entry
+                   (declare (ignore name))
+                   (tex:make-delimiter small-family small-code
+                                       large-family large-code))
+                 (tex:null-delimiter))))))
+
+(defun character-math (character)
+  "The (class family code) TeX gives CHARACTER in math mode."
+  (let ((entry (assoc character *ascii-math*)))
+    (cond (entry (rest entry))
+          ((digit-char-p character) (list :ord 0 (char-code character)))
+          ((alpha-char-p character) (list :ord 1 (char-code character)))
+          (t (list :ord 0 (char-code character))))))
+
+(defun class-noad (class field)
+  (ecase class
+    (:ord (tex:ord-noad field))
+    (:op (tex:op-noad field))
+    (:bin (tex:bin-noad field))
+    (:rel (tex:rel-noad field))
+    (:open (tex:open-noad field))
+    (:close (tex:close-noad field))
+    (:punct (tex:punct-noad field))
+    (:inner (tex:inner-noad field))))
+
+(defun char-noad (class family code)
+  (class-noad class (tex:make-math-char-field
+                     (tex:make-mchar :family family :code code))))
+
+(defun text-noads (string)
+  "A run of ordinary characters, as noads: a single letter is a math variable
+(cmmi, italic), a recognised function name is an upright operator, and a digit
+or punctuation is the character plain.tex maps it to."
+  (let ((noads '())
+        (index 0)
+        (length (length string)))
+    (flet ((add (noad) (setf noads (nconc noads (list noad)))))
+      (loop while (< index length)
+            for character = (char string index)
+            do (cond
+                 ((alpha-char-p character)
+                  (let ((end index))
+                    (loop while (and (< end length)
+                                     (alpha-char-p (char string end)))
+                          do (incf end))
+                    (let ((word (subseq string index end)))
+                      (cond
+                        ((member word *limit-function-names* :test #'string-equal)
+                         (add (function-noad word t)))
+                        ((member word *function-names* :test #'string-equal)
+                         (add (function-noad word nil)))
+                        ((> (length word) 1)
+                         ;; Not a function name: TeX reads each letter as a
+                         ;; variable of its own.
+                         (loop for letter across word
+                               do (add (char-noad :ord 1 (char-code letter)))))
+                        (t
+                         (add (char-noad :ord 1 (char-code character)))))
+                      (setf index end))))
+                 (t
+                  (destructuring-bind (class family code)
+                      (character-math character)
+                    (add (char-noad class family code)))
+                  (incf index)))))
+    noads))
+
+(defun function-noad (name limits)
+  "\\sin and \\lim: an operator whose nucleus is upright roman text."
+  (tex:op-noad (tex:make-sub-mlist-field (upright-mlist name))
+               :subtype (if limits :limits :nolimits)))
+
+(defun upright-mlist (string)
+  "STRING as cmr characters, chained into an mlist."
+  (let ((head nil) (tail nil))
+    (loop for character across string
+          for noad = (char-noad :ord 0 (char-code character))
+          do (if tail (setf (tex:n-link tail) noad) (setf head noad))
+             (setf tail noad))
+    head))
+
+(defparameter *symbols-by-unicode*
+  (let ((table (make-hash-table)))
+    (loop for entry in *symbols*
+          do (setf (gethash (second entry) table) entry))
+    table)
+  "Unicode codepoint -> the symbol table entry that has it.  TeXmacs writes
+several names for one glyph -- <to> for <rightarrow>, <le> for <leq>, both
+listed in its alias tables with the codepoint only -- so this is what lets an
+alias be typeset exactly like its canonical name, with real CM metrics, instead
+of dropping into the borrowed-metric fallback.")
+
+(defun table-entry (name table)
+  "The entry for NAME in TABLE, case-insensitively: the tables are keyed the way
+their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
+  (or (assoc name table :test #'string=)
+      (assoc name table :test #'string-equal)))
+
+(defun symbol-noads (name)
+  "The noads for a TeXmacs symbol name."
+  (cond
+    ;; \<#4E2D\> is a character given by its codepoint.
+    ((and (plusp (length name)) (char= (char name 0) #\#)
+          (every (lambda (c) (digit-char-p c 16)) (subseq name 1)))
+     (list (char-noad :ord 0 (parse-integer name :start 1 :radix 16))))
+    ((string= name "nobracket") nil)
+    (t
+     (let ((entry (table-entry name *symbols*)))
+       (cond
+         (entry
+          (destructuring-bind (name unicode class family code) entry
+            (declare (ignore name unicode))
+            (list (char-noad class family code))))
+         ((table-entry name *composite-symbols*)
+          (loop for (class family code)
+                  in (rest (table-entry name *composite-symbols*))
+                collect (char-noad class family code)))
+         ((member name *limit-function-names* :test #'string-equal)
+          (list (function-noad name t)))
+         ((or (member name *function-names* :test #'string-equal)
+              (member name *binary-function-names* :test #'string-equal))
+          (list (function-noad name nil)))
+         (t
+          (multiple-value-bind (unicode source font) (unicode-fallback name)
+            (declare (ignore source))
+            (let ((canonical (and unicode
+                                  (gethash unicode *symbols-by-unicode*))))
+              (cond
+                ;; An alias of a glyph Computer Modern has: <to> is
+                ;; <rightarrow>, and it should measure like it too.
+                (canonical
+                 (destructuring-bind (name unicode class family code) canonical
+                   (declare (ignore name unicode))
+                   (list (char-noad class family code))))
+                ;; The generated table wanted a second font and it is not
+                ;; there: .notdef boxes are worse than the name.
+                ((and font (not *fallback-font-available-p*))
+                 (list (text-noad name)))
+                ;; Computer Modern has no glyph for it, but a text font has the
+                ;; character: draw that, with the metrics UNICODE.LISP installed.
+                ((and unicode (>= unicode #x80))
+                 (list (char-noad :ord 0 unicode)))
+                ;; An ASCII character: TeXmacs' own <less> and <gtr> are this.
+                (unicode
+                 (text-noads (string (code-char unicode))))
+                (t
+                 ;; A character or a letter the tables have nothing to say
+                 ;; about: TEXT-NOADS gives it the class plain.tex gives it
+                 ;; (so < is a Rel) and sets a lone letter as a math variable.
+                 (text-noads name)))))))))))
+
+(defun big-operator-noads (name)
+  "TeXmacs <big|sum> and friends; the scripts go on the last of the glyphs."
+  (let ((entry (assoc name *big-operators* :test #'string=)))
+    (cond
+      (entry
+       (destructuring-bind (name class family code limits multiplicity) entry
+         (declare (ignore name))
+         (loop for index from 1 to multiplicity
+               collect (let ((field (tex:make-math-char-field
+                                     (tex:make-mchar :family family :code code))))
+                         (if (and (= index multiplicity) (eq limits :limits))
+                             (tex:op-noad field :subtype :limits)
+                             (class-noad class field))))))
+      (t (symbol-noads name)))))
+
+(defun text-noad (string)
+  "STRING as upright roman text in one noad (\\text and the unknown-symbol
+fallback)."
+  (let ((mlist (upright-mlist string)))
+    (if mlist
+        (tex:ord-noad (tex:make-sub-mlist-field mlist))
+        (tex:ord-noad (tex:make-empty-field)))))

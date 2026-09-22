@@ -1,0 +1,17 @@
+# 参考材料（外部源码树，不纳入版本控制）
+tex.web
+pdftexdir/
+
+# Lisp 构建产物
+*.fasl
+*.lx64fsl
+*.o
+*.so
+
+# 工具/临时
+.trae/
+tmp/
+examples/output/pdf/
+examples/output/png/
+*.log
+~*

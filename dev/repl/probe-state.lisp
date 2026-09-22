@@ -1,0 +1,10 @@
+(on-frame-result
+ (lambda ()
+   (let* ((pane (find-text-pane))
+          (view (clim:stream-default-view pane))
+          (cv (second-climacs-clim-base:climacs-view view))
+          (buffer (second-climacs-base:buffer (second-climacs-base:analyzer cv))))
+     (list :lines (cluffer:line-count buffer)
+           :line0 (cluffer:item-count (cluffer:find-line buffer 0))
+           :layout-height (second-climacs-clim-base:view-layout-height view)
+           :pane-region (multiple-value-list (clim:sheet-region pane))))))

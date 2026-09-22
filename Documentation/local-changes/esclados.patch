@@ -1,0 +1,92 @@
+diff --git a/Command-table-manipulation/command-table-manipulation.lisp b/Command-table-manipulation/command-table-manipulation.lisp
+index 7a855d8..a8cf1e1 100644
+--- a/Command-table-manipulation/command-table-manipulation.lisp
++++ b/Command-table-manipulation/command-table-manipulation.lisp
+@@ -51,8 +51,13 @@
+              ;; KLUDGE: this is a workaround for poor McCLIM
+              ;; behaviour; really this canonization should happen in
+              ;; McCLIM's input layer.
++             ;;
++             ;; Local change: McCLIM's trimmed fork (and this McCLIM in
++             ;; general) spells the escape key as the character #\ESCAPE;
++             ;; the keyword :ESCAPE is rejected by
++             ;; ADD-KEYSTROKE-TO-COMMAND-TABLE with "not of type CHARACTER".
+              (set-key clim:command table
+-                      (list (list :escape)
++                      (list (list #\escape)
+                             (let ((esc-list (remove :meta gesture)))
+                               (if (and (= (length esc-list) 2)
+                                        (find :shift esc-list))
+diff --git a/Event-handling/event-handling.lisp b/Event-handling/event-handling.lisp
+index 2b6b690..369775b 100644
+--- a/Event-handling/event-handling.lisp
++++ b/Event-handling/event-handling.lisp
+@@ -16,14 +16,45 @@
+   ev)
+ 
+ ;;; This is dubious. -- jd 2022-12-22
++;;;
++;;; Local change: McCLIM's SDL2 backend deliberately reports no character on a
++;;; key event - the character is delivered separately by the text input event
++;;; (see Backends/SDL2/text-input.lisp and keyboard.lisp).  Editing keys such
++;;; as Return, Backspace, Tab and Space are the exception: SDL2 emits no text
++;;; input event for them, so their events carry only the standard key name.
++;;; Commands bind those keys by character (i.e (#\Return)), which could never
++;;; match the event, so translate the key name back to the character it
++;;; produces.
++;;; NOTE :SPACE is deliberately absent.  SDL2 DOES report a text input event
++;;; for the space key, so an unmodified Space already arrives twice - once as a
++;;; key event and once as a text input event.  Mapping the key name here would
++;;; turn BOTH of them into #\space and insert two spaces.  A modified Space
++;;; (C-Space) does need the character, because a command modifier suppresses
++;;; the text input event, but that case cannot be expressed in this table -
++;;; it needs the same modifier test as TEXT-INPUT-MODIFIER-P in
++;;; Backends/SDL2/keyboard.lisp.  See also *KEY-NAME->CHARACTER* there, where
++;;; the editing keys are handled on the backend side.
++(defparameter *key-name->character*
++  '((:return    . #\return)
++    (:backspace . #\backspace)
++    (:tab       . #\tab)
++    (:delete    . #\delete)))
++
++(defun key-event-character-or-name (event)
++  "The character produced by EVENT, or its standard key name as a fallback."
++  (or (clim:keyboard-event-character event)
++      (cdr (assoc (clim:keyboard-event-key-name event)
++                  *key-name->character*))
++      event))
++
+ (defmethod convert-to-gesture ((clim:event clim:key-press-event))
+   (let ((modifiers (clim:event-modifier-state clim:event)))
+     (when (or (zerop modifiers)
+               (eql modifiers clim:+shift-key+))
+-      (let ((char (clim:keyboard-event-character clim:event)))
++      (let ((char (key-event-character-or-name clim:event)))
+         (if (eql char #\return)
+             #\newline
+-            (or char clim:event))))))
++            char)))))
+ 
+ (defmethod convert-to-gesture ((ev clim:pointer-button-press-event))
+   ev)
+diff --git a/Minibuffer/minibuffer-pane.lisp b/Minibuffer/minibuffer-pane.lisp
+index 8e48a6b..574ca95 100644
+--- a/Minibuffer/minibuffer-pane.lisp
++++ b/Minibuffer/minibuffer-pane.lisp
+@@ -91,7 +91,15 @@ current message was set."))
+            ;; (height (max (text-style-height (medium-merged-text-style medium)
+            ;;                                 medium)
+            ;;              (bounding-rectangle-height (stream-output-history pane)))))
+-           (height 100))
++           ;;
++           ;; Local change: this used to be a hardcoded 100.  CLIM allocates
++           ;; exactly what COMPOSE-SPACE asks for, and this method ignored the
++           ;; :HEIGHT option of the pane, so the minibuffer always reserved
++           ;; 100px and left a blank band below its text.  Honour an explicit
++           ;; :HEIGHT when one was supplied (which PANE-HEIGHT reports, and
++           ;; which is checked here first since the medium cannot be measured
++           ;; yet), falling back to room for one line of a fixed text style.
++           (height (or (clim-internals::pane-user-height clim:pane) 32)))
+       (clim:make-space-requirement
+        :height height :min-height height :max-height height
+        :width (clim:space-requirement-width sr)

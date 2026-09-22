@@ -1,0 +1,803 @@
+\chapter{Querying the environment}
+
+\label{chap-environment-querying}
+
+In this chapter, we describe classes and functions that are used by
+the language processor to query the environment concerning information about
+program elements that the language processor needs in order to determine how to
+process those program elements.
+
+When the language processor calls a generic query function, it passes two or
+three arguments, depending on the function it calls.  The first
+argument is called the \texttt{client}.  \sysname{} does not
+specialize to this argument, but client code should define a standard
+class and pass an instance of that class for this argument.  Client
+code can then define auxiliary methods that specialize to this class
+on the query generic functions.  The second argument is the
+environment concerned by the query.  Client code must supply methods
+on these functions, specialized to its particular representation of
+its global environments.  If the client does not have an explicit
+representation of its global environment (as is usually the case), it
+must nevertheless define a dummy standard class to specialize to.
+Contrary to global environments, \sysname{} provides its own
+representation of \emph{lexical} environments, and it provides methods
+on the query functions, specialized to the classes defined to
+represent those lexical environments.  Client code that wants
+to use a different representation of lexical environments than the one
+provided by \sysname{} must also provide methods specialized to its
+lexical environment classes.
+
+The primary methods on the query functions should return instances of
+the classes described in this chapter.  Any such instance contains all
+available information about some program element in that particular
+environment.  This information must typically be assembled from
+different parts of the environment.  For that reason, client code
+typically creates a new instance whenever a query function is called,
+rather than attempting to store such instances in the environment.  If
+any of these client-supplied methods fails to accomplish its task, it
+should return \texttt{nil}.
+
+Client code is free to define subclasses of the classes described
+here, for instance in order to represent implementation-specific
+information about the program elements.  Client code would then
+typically also provide auxiliary methods or overriding primary methods
+on the compilation functions that handle these classes.
+
+\section{Query functions}
+\label{sec-querying-query-functions}
+
+\subsection{Variable information}
+
+{\footnotesize
+\Defgeneric {describe-variable} {client environment name}
+}
+
+This function is called by the language processor whenever a symbol in
+a \emph{variable} position is to be compiled.  If successful, it
+returns an instance of one of the classes described in
+\refSec{sec-instantiable-classes-variable-description}.  If no
+relevant information related to the name \textit{name} exists in the
+current environment, then this function returns \texttt{nil}.
+
+\subsection{Function information}
+
+{\footnotesize
+\Defgeneric {describe-function} {client environment name}
+}
+
+This function is called by the language processor whenever a symbol in
+a \emph{function} position is to be compiled or whenever a function
+name is found in a context where it is known to refer to a function.
+If successful, it returns an instance of one of the classes described
+in \refSec{sec-instantiable-classes-function-description}.  If no
+relevant information related to the name \textit{name} exists in the
+current environment, then this function returns \texttt{nil}.
+
+\subsection{Block information}
+
+{\footnotesize
+\Defgeneric {describe-block} {client environment name}
+}
+
+This function is called by the language processor whenever a symbol
+referring to a \emph{block} is found, typically in a
+\texttt{return-from} form.  If successful, it returns an instance of
+the class described in
+\refSec{sec-instantiable-classes-block-description}.  If no relevant
+information related to the name \textit{name} exists in the current
+environment, then this function returns \texttt{nil}
+
+\subsection{Tag information}
+
+{\footnotesize
+\Defgeneric {describe-tag} {client environment tag}
+}
+
+This function is called by the language processor whenever a symbol or
+an integer referring to a \emph{tag} is found, typically in a
+\texttt{go} form.  If successful, it returns an instance of the class
+described in \refSec{sec-instantiable-classes-tag-description}.  If no
+relevant information related to the name \textit{name} exists in the
+current environment, then this function returns \texttt{nil}.
+
+\subsection{Optimize information}
+
+{\footnotesize
+\Defgeneric {describe-optimize} {client environment}
+}
+
+This function is called by the language processor in order to
+determine the values of the \texttt{optimize} qualities in effect in
+\texttt{environment}.  Client-supplied methods on this function must
+always return a valid instance of the class
+\texttt{optimize-description} described in
+\refSec{sec-instantiable-classes-optimize-description}.
+
+
+\subsection{Declarations information}
+
+{\footnotesize
+\Defgeneric {describe-declarations} {client environment}
+}
+
+Client-supplied methods on this function must always return a valid
+instance of the class \texttt{declarations-description}.  It returns
+an instance of the class described in
+\refSec{sec-instantiable-classes-declarations-description}.
+
+
+\section{Mixin classes}
+
+For maximum flexibility, each query class is the subclass of one or
+more mixin classes, each one providing one single feature.  That
+feature is represented as a slot with an initarg, a reader, an
+initform, and a type.
+
+\subsection{\texttt{name-mixin}}
+\label{sec-name-mixin}
+
+{\footnotesize
+\Defclass {name-mixin}
+}
+
+This class is a superclass of query classes that require a name to
+identify the information supplied by the class instances.
+
+{\footnotesize
+\Definitarg {:name}
+}
+
+{\footnotesize
+\Defmethod {name} {(description {\tt name-mixin})}
+}
+
+\def\Given #1 {Given an instance of the class \texttt{#1},
+this method returns }
+\def\Assupplied #1 {as supplied by the initarg \texttt{#1}.}
+\Given{name-mixin} the name information, \Assupplied{:name}
+
+\subsection{\texttt{identity-mixin}}
+\label{sec-identity-mixin}
+
+{\footnotesize
+\Defclass {identity-mixin}
+}
+
+This class is a superclass of query classes that require some kind of
+identity to distinguish instances of the query class that have the
+same name.
+
+{\footnotesize
+\Definitarg {:identity}
+}
+
+{\footnotesize
+\Defmethod {identity} {(description {\tt identity-mixin})}
+}
+
+\Given{identity-mixin} the identity information, \Assupplied{:idenity}
+
+\subsection{\texttt{type-mixin}}
+\label{sec-type-mixin}
+
+{\footnotesize
+\Defclass {type-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have a type.
+
+{\footnotesize
+\Definitarg {:type}
+}
+
+If this initarg is not supplied, it defaults to \texttt{t}.
+
+{\footnotesize
+\Defmethod {type} {(description {\tt type-mixin})}
+}
+
+\Given{type-mixin} the type information, \Assupplied{:type}
+
+\subsection{\texttt{ignore-mixin}}
+\label{sec-ignore-mixin}
+
+{\footnotesize
+\Defclass {ignore-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can be declared \texttt{ignore} or \texttt{ignorable}.
+
+{\footnotesize
+\Definitarg {:ignore}
+}
+
+The value of this initarg must be one of the symbols \texttt{ignore},
+\texttt{ignorable}, and \texttt{nil} from the \texttt{common-lisp}
+package.  If this initarg is not given, it defaults to \texttt{nil}.
+
+{\footnotesize
+\Defmethod {ignore} {(description {\tt ignore-mixin})}
+}
+
+\Given{ignore-mixin} the ignore information, \Assupplied{:ignore}
+
+\subsection{\texttt{dynamic-extent-mixin}}
+\label{sec-dynamic-extent-mixin}
+
+{\footnotesize
+\Defclass {dynamic-extent-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can be declared \texttt{dynamic-extent}.
+
+{\footnotesize
+\Definitarg {:dynamic-extent}
+}
+
+The value of this initarg is a generalized Boolean.  If this initarg
+is not given, it defaults to \texttt{nil}.
+
+{\footnotesize
+\Defmethod {dynamic-extent} {(description {\tt dynamic-extent-mixin})}
+}
+
+\Given{dynamic-extent-mixin} the dynamic-extent information, \Assupplied{:dynamic-extent}
+
+\subsection{\texttt{value-mixin}}
+\label{sec-value-mixin}
+
+{\footnotesize
+\Defclass {value-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that have a value.  In particular, it is a superclass
+of the class \texttt{constant-variable-description}.
+
+{\footnotesize
+\Definitarg {:value}
+}
+
+{\footnotesize
+\Defmethod {value} {(description {\tt value-mixin})}
+}
+
+\Given{value-mixin} the value information, \Assupplied{:value}
+
+\subsection{\texttt{compiler-macro-mixin}}
+\label{sec-compiler-macro-mixin}
+
+{\footnotesize
+\Defclass {compiler-macro-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have a compiler-macro associated with them.
+In particular, it is a superclass of the classes
+\texttt{global-function-description} and
+\texttt{global-macro-description}.
+
+{\footnotesize
+\Definitarg {:compiler-macro}
+}
+
+{\footnotesize
+\Defmethod {compiler-macro} {(description {\tt compiler-macro-mixin})}
+}
+
+\Given{compiler-macro-mixin} the compiler-macro information, \Assupplied{:compiler-macro}
+
+\subsection{\texttt{expansion-mixin}}
+\label{sec-expansion-mixin}
+
+{\footnotesize
+\Defclass {expansion-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have an expansion.  In particular, it is a
+superclass of the abstract class \texttt{symbol-macro-description}.
+
+{\footnotesize
+\Definitarg {:expansion}
+}
+
+{\footnotesize
+\Defmethod {expansion} {(description {\tt expansion-mixin})}
+}
+
+\Given{expansion-mixin} the expansion information, \Assupplied{:expansion}
+
+\subsection{\texttt{expander-mixin}}
+\label{sec-expander-mixin}
+
+{\footnotesize
+\Defclass {expander-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have an expander function.  In particular, it is
+a superclass of the abstract class \texttt{macro-description}.
+
+{\footnotesize
+\Definitarg {:expander}
+}
+
+{\footnotesize
+\Defmethod {expander} {(description {\tt expander-mixin})}
+}
+
+\Given{expander-mixin} the expander information, \Assupplied{:expander}
+
+\subsection{\texttt{inline-mixin}}
+\label{sec-inline-mixin}
+
+{\footnotesize
+\Defclass {inline-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have inline information.  In particular, it is a
+superclass of the classes \texttt{authentic-function-description} and
+\texttt{global-macro-description}.
+
+{\footnotesize
+\Definitarg {:inline}
+}
+
+Possible values for this initarg are \texttt{nil}, \texttt{inline},
+and \texttt{notinline}, all symbols in the \texttt{common-lisp}
+package.  The value \texttt{nil} means that no inline information has
+been provided, and this is the default value if the initarg is omitted.
+
+{\footnotesize
+\Defmethod {inline} {(description {\tt inline-mixin})}
+}
+
+\Given{inline-mixin} the inline information, \Assupplied{:inline}
+
+\subsection{\texttt{inline--data-mixin}}
+\label{sec-inline-data-mixin}
+
+{\footnotesize
+\Defclass {inline-data-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have inline data.  In particular, it is a
+superclass of the class \texttt{authentic-function-description}.
+
+Inline data can be used by client code to store data about how to
+inline a particular function.  This data can then be used when a call
+to the function is processed in order to replace that call with an
+inline version of the function.
+
+{\footnotesize
+\Definitarg {:inline-data}
+}
+
+The value of this argument can be any datum used by client code to
+represent the function for the purpose of inlining it.  The value
+\texttt{nil} means that no inline information has been provided, and
+this is the default value if the initarg is omitted.
+
+{\footnotesize
+\Defmethod {inline-data} {(description {\tt inline-data-mixin})}
+}
+
+\Given{inline-data-mixin} the inline data, \Assupplied{:inline-data}
+
+\subsection{\texttt{speed-mixin}}
+\label{sec-speed-mixin}
+
+{\footnotesize
+\Defclass {speed-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have speed information.  In particular, it is a
+superclass of the class \texttt{optimize-description}.
+
+{\footnotesize
+\Definitarg {:speed}
+}
+
+The value of this initarg must be an integer between $0$ and $3$
+inclusive.
+
+{\footnotesize
+\Defmethod {speed} {(description {\tt speed-mixin})}
+}
+
+\Given{speed-mixin} the compilation-speed information, \Assupplied{:speed}
+
+\subsection{\texttt{compilation-speed-mixin}}
+\label{sec-compilation-speed-mixin}
+
+{\footnotesize
+\Defclass {compilation-speed-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have compilation-speed information.  In particular, it is a
+superclass of the class \texttt{optimize-description}.
+
+{\footnotesize
+\Definitarg {:compilation-speed}
+}
+
+The value of this initarg must be an integer between $0$ and $3$
+inclusive.
+
+{\footnotesize
+\Defmethod {compilation-speed} {(description {\tt compilation-speed-mixin})}
+}
+
+\Given{compilation-speed-mixin} the compilation-speed information, \Assupplied{:compilation-speed}
+
+\subsection{\texttt{debug-mixin}}
+\label{sec-debug-mixin}
+
+{\footnotesize
+\Defclass {debug-mixin}
+}
+This class is a superclass of query classes that provide information
+about entities that can have debug information.  In particular, it is a
+superclass of the class \texttt{optimize-description}.
+
+{\footnotesize
+\Definitarg {:debug}
+}
+
+The value of this initarg must be an integer between $0$ and $3$
+inclusive.
+
+{\footnotesize
+\Defmethod {debug} {(description {\tt debug-mixin})}
+}
+
+\Given{debug-mixin} the debug information, \Assupplied{:debug}
+
+\subsection{\texttt{space-mixin}}
+\label{sec-space-mixin}
+
+{\footnotesize
+\Defclass {space-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have space information.  In particular, it is a
+superclass of the class \texttt{optimize-description}.
+
+{\footnotesize
+\Definitarg {:space}
+}
+
+The value of this initarg must be an integer between $0$ and $3$
+inclusive.
+
+{\footnotesize
+\Defmethod {space} {(description {\tt space-mixin})}
+}
+
+\Given{space-mixin} the space information, \Assupplied{:space}
+
+\subsection{\texttt{safety-mixin}}
+\label{sec-safety-mixin}
+
+{\footnotesize
+\Defclass {safety-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about entities that can have safety information.  In particular, it is a
+superclass of the class \texttt{optimize-description}.
+
+{\footnotesize
+\Definitarg {:safety}
+}
+
+The value of this initarg must be an integer between $0$ and $3$
+inclusive.
+
+{\footnotesize
+\Defmethod {safety} {(description {\tt safety-mixin})}
+}
+
+\Given{safety-mixin} the safety information, \Assupplied{:safety}
+
+\subsection{\texttt{declarations-mixin}}
+\label{sec-declarations-mixin}
+
+{\footnotesize
+\Defclass {declarations-mixin}
+}
+
+This class is a superclass of query classes that provide information
+about defined nonstandard declaration identifiers. In particular, it
+is a superclass of the class \texttt{declarations-description}.
+
+{\footnotesize
+\Definitarg {:declarations}
+}
+
+The value of this initarg must be a list of declaration identifiers,
+i.e., symbols.
+
+{\footnotesize
+\Defmethod {declarations} {(description {\tt descriptions-mixin})}
+}
+
+\Given{declarations-mixin} the declarations information, \Assupplied{:declarations}
+
+\section{Abstract query classes}
+
+{\footnotesize
+\Defclass {variable-description}
+}
+
+This abstract class is the superclass of every query class returned by
+a call to the generic function \texttt{describe-variable}.  It is a
+subclass of the classes \texttt{name-mixin} and \texttt{ignore-mixin}.
+
+{\footnotesize
+\Defclass {authentic-variable-description}
+}
+
+This abstract class is a subclass of the classes
+\texttt{variable-description}, \texttt{type-mixin}, and
+\texttt{dynamic-extent-mixin}.
+
+It is a superclass of the instantiable class
+\texttt{lexical-variable-description} and of the abstract class
+\texttt{special-variable-description}.
+
+{\footnotesize
+\Defclass {special-variable-description}
+}
+
+This abstract class is a subclass of the class
+\texttt{authentic-variable-description}.
+
+It is a superclass of the two instantiable classes
+\texttt{local-special-variable-description} and
+\texttt{global-special-variable-description}.
+
+{\footnotesize
+\Defclass {symbol-macro-description}
+}
+
+This abstract class is a subclass of the classes
+\texttt{variable-description}, \texttt{type-mixin}, and
+\texttt{expansion-mixin}.
+
+It is a superclass of the two instantiable classes
+\texttt{local-symbol-macro-description} and
+\texttt{global-symbol-macro-description}.
+
+{\footnotesize
+\Defclass {function-description}
+}
+
+This abstract class is the superclass of every query class returned by
+a call to the generic function \texttt{describe-function}.  It is a
+subclass of the class \texttt{name-mixin}.
+
+{\footnotesize
+\Defclass {authentic-function-description}
+}
+
+This abstract class is a subclass of the classes
+\texttt{function-description}, \texttt{type-mixin},
+\texttt{inline-mixin}, \texttt{inline-data-mixin},
+\texttt{ignore-mixin}, and \texttt{dynamic-extent-mixin}.
+
+It is a superclass of the two instantiable classes
+\texttt{local-function-description} and
+\texttt{global-function-description}.
+
+{\footnotesize
+\Defclass {macro-description}
+}
+
+This abstract class is a subclass of the classes
+\texttt{function-description} and \texttt{expander-mixin}.
+
+It is a superclass of the two instantiable classes
+\texttt{local-macro-description} and
+\texttt{global-macro-description}.
+
+\section{Instantiable classes}
+\label{sec-instantiable-query-classes}
+
+\subsection{Variable description}
+\label{sec-instantiable-classes-variable-description}
+
+{\footnotesize
+\Defclass {lexical-variable-description}
+}
+
+This class represents information about lexical variables.  An
+instance of this class is returned by a call to \texttt{describe-variable}
+when it turns out that the symbol passed as an argument refers to a
+lexical variable.
+
+This class is a subclass of the classes
+\texttt{authentic-variable-description} and \texttt{identity-mixin}.
+
+{\footnotesize
+\Defclass {local-special-variable-description}
+}
+
+This class represents information about local special variables.   An
+instance of this class is returned by a call to \texttt{describe-variable}
+when it turns out that the symbol passed as an argument refers to a
+local special variable.
+
+This class is a subclass of the class
+\texttt{special-variable-description}.
+
+{\footnotesize
+\Defclass {global-special-variable-description}
+}
+
+This class represents information about global special variables.   An
+instance of this class is returned by a call to \texttt{describe-variable}
+when it turns out that the symbol passed as an argument refers to a
+global special variable.
+
+This class is a subclass of the class
+\texttt{special-variable-description}.
+
+{\footnotesize
+\Defclass {constant-variable-description}
+}
+
+This class represents information about constant variables.   An
+instance of this class is returned by a call to \texttt{describe-variable}
+when it turns out that the symbol passed as an argument refers to a
+constant variable.
+
+This class is a subclass of the classes \texttt{variable-description} and
+\texttt{value-mixin}.
+
+{\footnotesize
+\Defclass {global-symbol-macro-description}
+}
+
+This class is a subclass of \texttt{symbol-macro-description}.  It is
+returned by a call to \texttt{describe-variable} when the name is
+defined as a global symbol macro, as defined by
+\texttt{define-symbol-macro}.
+
+{\footnotesize
+\Defclass {local-symbol-macro-description}
+}
+
+This class is a subclass of \texttt{symbol-macro-description}.  It is
+returned by a call to \texttt{describe-variable} when the
+name is defined as a local symbol macro, as defined by
+\texttt{symbol-macrolet}.
+
+\subsection{Function description}
+\label{sec-instantiable-classes-function-description}
+
+{\footnotesize
+\Defclass {local-function-description}
+}
+
+This class represents information about local functions introduced by
+\texttt{flet} or \texttt{labels}.  An instance of this class is
+returned by a call to \texttt{describe-function} when it turns out that
+the function name passed as an argument refers to a local function.
+
+This class is a subclass of \texttt{authentic-function-description} and
+\texttt{identity-mixin}.
+
+{\footnotesize
+\Defclass {global-function-description}
+}
+
+This class represents information about global functions.  An instance
+of this class is returned by a call to \texttt{describe-function} when it
+turns out that the function name passed as an argument refers to a
+global function.
+
+This class is a subclass of \texttt{authentic-function-description} and
+\texttt{compiler-macro-mixin}.
+
+{\footnotesize
+\Defclass {generic-function-description}
+}
+
+This class is a subclass of \texttt{global-function-description}.
+
+{\footnotesize
+\Defclass {local-macro-description}
+}
+
+This class represents information about local macros introduced by
+\texttt{macrolet}.  An instance of this class is returned by a call to
+\texttt{describe-function} when it turns out that the function name passed
+as an argument refers to a local macro.
+
+This class is a subclass of \texttt{macro-description} and
+\texttt{ignore-mixin}.
+
+{\footnotesize
+\Defclass {global-macro-description}
+}
+
+This class represents information about global macros introduced by
+\texttt{macrolet}.  An instance of this class is returned by a call to
+\texttt{describe-function} when it turns out that the function name passed
+as an argument refers to a global macro.
+
+This class is a subclass of \texttt{macro-description},
+\texttt{inline-mixin}, and \texttt{compiler-macro-mixin}.
+
+{\footnotesize
+\Defclass {special-operator-description}
+}
+
+This class represents information about special operators.  An
+instance of this class is returned by a call to \texttt{describe-function}
+when it turns out that the function name passed as an argument refers
+to a special operator.
+
+This class is a subclass of the class \texttt{function-description}.
+
+\subsection{Block description}
+\label{sec-instantiable-classes-block-description}
+
+{\footnotesize
+\Defclass {block-description}
+}
+
+This class represents information about blocks introduced by
+\texttt{block}.  An instance of this class is returned by a call to
+\texttt{describe-block} when the symbol passed as an argument refers to a
+block.
+
+This class is a subclass of the classes \texttt{name-mixin} and
+\texttt{identity-mixin}.
+
+\subsection{Tag description}
+\label{sec-instantiable-classes-tag-description}
+
+{\footnotesize
+\Defclass {tag-description}
+}
+
+This class represents information about tags introduced by
+\texttt{tagbody}.  An instance of this class is returned by a call to
+\texttt{describe-tag} when the name (which must be a symbol or an integer)
+passed as an argument refers to a tag.
+
+This class is a subclass of the classes \texttt{name-mixin} and
+\texttt{identity-mixin}.
+
+\subsection{Optimize description}
+\label{sec-instantiable-classes-optimize-description}
+
+{\footnotesize
+\Defclass {optimize-description}
+}
+
+This class is a subclass of \texttt{speed-mixin},
+\texttt{compilation-speed-mixin}, \texttt{debug-mixin},
+\texttt{space-mixin}, and \texttt{safety-mixin}.
+
+\subsection{Declarations description}
+\label{sec-instantiable-classes-declarations-description}
+
+{\footnotesize
+\Defclass {declarations-description}
+}
+
+This class is a subclass of \texttt{declarations-mixin}.
+It has information about the list of declarations proclaimed
+with the \texttt{declaration} proclamation.
