@@ -11,7 +11,7 @@
 ;;; Small tests previously put directly in demodemo.lisp.
 ;;;
 
-(in-package "CLIM-DEMO")
+(in-package "EIKONAL.CLIM.DEMO")
 
 (define-application-frame hbox-test ()
   ()

@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-test)
+(cl:in-package #:eikonal.cluffer.test)
 
 (defmacro assert-error (form error-type)
   `(multiple-value-bind (value error)

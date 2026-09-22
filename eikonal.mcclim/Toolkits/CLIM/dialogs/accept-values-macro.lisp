@@ -32,7 +32,7 @@
 ;;; To add other buttons use ACCEPT-VALUES-COMMAND-BUTTON. They will be
 ;;; displayed in the same row as "OK" and "Cancel", that is below the dialog.
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; FIXME some initargs are for the frame (frame-class, command-table, ...), and
 ;;; some are for the stream (scroll-bars, width, height, ...). -- jd 2025-09-23

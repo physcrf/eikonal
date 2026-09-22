@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-help)
+(cl:in-package #:eikonal.esclados.help)
 
 (defgeneric invoke-with-help-stream (esclados title continuation))
 

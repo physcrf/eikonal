@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defmethod cstify ((list cl:null) &key source)
   (make-instance 'atom-cst :raw nil :source source))

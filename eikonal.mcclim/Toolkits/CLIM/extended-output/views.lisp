@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Views are defined here and not in presentations.lisp so that they
 ;;; can be referenced in the streams code.

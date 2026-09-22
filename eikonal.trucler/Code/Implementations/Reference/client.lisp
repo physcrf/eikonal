@@ -1,3 +1,3 @@
-(cl:in-package #:trucler-reference)
+(cl:in-package #:eikonal.trucler.reference)
 
 (defclass client () ())

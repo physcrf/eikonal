@@ -10,10 +10,10 @@
 ;;; blank-area presentation type.
 ;;;
 
-(defpackage #:eikonal.clim.demo.pixmaps (:nicknames #:clim-demo.pixmaps)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.pixmaps 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:pixmaps))
-(in-package #:clim-demo.pixmaps)
+(in-package #:eikonal.clim.demo.pixmaps)
 
 ;;; This demo tests copying data between different mediums. Select a region on
 ;;; a pane by dragging a pressed mouse pointer and paste it by clicking on a

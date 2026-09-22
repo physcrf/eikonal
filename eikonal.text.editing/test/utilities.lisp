@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing.test)
+(cl:in-package #:eikonal.text.editing.test)
 
 ;;; Cursor utilities
 

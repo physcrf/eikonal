@@ -1,4 +1,4 @@
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 ;;; This variable is bound in the context of event processing so it is
 ;;; possible to reference the port making it a requiered argument for

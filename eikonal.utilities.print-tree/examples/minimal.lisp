@@ -4,15 +4,15 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.print.tree.examples.minimal (:nicknames #:print-tree.examples.minimal)
+(cl:defpackage #:eikonal.print.tree.examples.minimal 
   (:use
    #:cl)
 
-  (:import-from #:utilities.print-tree
+  (:import-from #:eikonal.utilities.print-tree
                 #:print-tree
                 #:make-node-printer))
 
-(cl:in-package #:print-tree.examples.minimal)
+(cl:in-package #:eikonal.print.tree.examples.minimal)
 
 (let ((stream *standard-output*)
       (tree   '(0 (1 (2) (3)) (4) (5 (6)) (7 (8 (9) (10))) (11))))

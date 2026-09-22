@@ -9,7 +9,7 @@
 ;;; Utilities useful while drawing.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (declaim (inline round-coordinate))
 (defun round-coordinate (x)

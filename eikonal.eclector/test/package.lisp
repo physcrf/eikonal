@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.eclector.test (:nicknames #:eclector.test)
+(cl:defpackage #:eikonal.eclector.test 
   (:use
    #:common-lisp
    #:alexandria
@@ -30,7 +30,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:eclector.test)
+(cl:in-package #:eikonal.eclector.test)
 
 ;;; Main test suite and test entry point
 

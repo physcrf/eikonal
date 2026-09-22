@@ -41,7 +41,7 @@
  (cl:defpackage "EIKONAL.CLIM.SYS" (:nicknames "CLIM-SYS")
    (:use "CL")
    (:export "MAKE-LOCK" "WITH-LOCK-HELD" "CURRENT-PROCESS"))
- (cl:in-package "CLIM-SYS")
+ (cl:in-package "EIKONAL.CLIM.SYS")
 
  (defun make-lock ()
    (bt:make-lock))
@@ -53,9 +53,9 @@
    `(bt:with-lock-held (,var) ,@body)))
 
 (defpackage "EIKONAL.CLIM.SYS/DYNAMIC.VARS" (:nicknames "CLIM-SYS/DYNAMIC-VARS")
-  (:use "CLOSER-COMMON-LISP" "CLIM-SYS")
+  (:use "CLOSER-COMMON-LISP" "EIKONAL.CLIM.SYS")
   (:local-nicknames ("MOP" "C2MOP")))
-(in-package "CLIM-SYS/DYNAMIC-VARS")
+(in-package "EIKONAL.CLIM.SYS/DYNAMIC.VARS")
 
 (defgeneric dynamic-variable-bindings (dvar))
 (defgeneric (setf dynamic-variable-bindings) (value dvar))

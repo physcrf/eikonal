@@ -9,7 +9,7 @@
 ;;; Low level protocol (with extensions).
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; B The CLIM-SYS Package
 

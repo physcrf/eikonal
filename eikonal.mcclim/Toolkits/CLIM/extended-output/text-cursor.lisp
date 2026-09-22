@@ -8,7 +8,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Standard-Text-Cursor class
 (defclass standard-text-cursor (cursor)

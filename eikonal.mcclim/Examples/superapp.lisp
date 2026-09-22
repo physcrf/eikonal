@@ -1,8 +1,8 @@
-(defpackage #:eikonal.clim.demo.app (:nicknames #:clim-demo.app)
-  (:use #:clim #:clim-lisp)
+(defpackage #:eikonal.clim.demo.app 
+  (:use #:eikonal.clim #:eikonal.clim.lisp)
   (:export #:app-main))
 
-(in-package #:clim-demo.app)
+(in-package #:eikonal.clim.demo.app)
 
 (define-application-frame superapp ()
   ()

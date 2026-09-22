@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; Decorations: attributes attached to a span of the buffer.
 ;;;

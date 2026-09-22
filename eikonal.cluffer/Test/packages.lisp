@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.cluffer.test (:nicknames #:cluffer-test)
+(defpackage #:eikonal.cluffer.test 
   (:use #:common-lisp)
   (:shadow #:delete)
   (:export #:run-tests))

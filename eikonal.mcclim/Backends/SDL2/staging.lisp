@@ -20,7 +20,7 @@
 ;;; The loop uploads the staged frame to the presenter (a texture or a window
 ;;; surface) instead of reading the image.
 
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 (defclass staging-mirror-mixin ()
   ((staging-region

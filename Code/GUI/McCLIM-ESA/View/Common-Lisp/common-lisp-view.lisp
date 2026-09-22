@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-view-common-lisp)
+(cl:in-package #:eikonal.clim.view.common.lisp)
 
 (eikonal.stealth-mixin:define-stealth-mixin
     output-history

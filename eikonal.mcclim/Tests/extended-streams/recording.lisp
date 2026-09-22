@@ -6,7 +6,7 @@
 ;;;
 ;;; ---------------------------------------------------------------------------
 
-(cl:in-package #:clim-tests)
+(cl:in-package #:eikonal.clim.tests)
 
 (def-suite* :mcclim.recording
   :in :mcclim)

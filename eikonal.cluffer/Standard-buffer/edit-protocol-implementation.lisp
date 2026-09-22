@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-standard-buffer)
+(cl:in-package #:eikonal.cluffer.standard.buffer)
 
 (defmethod (setf bt:left) :before (new-left (node node))
   (declare (ignore new-left))

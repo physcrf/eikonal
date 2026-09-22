@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (define-condition sdl-error (error)
   ((string :initarg :string :initform nil :accessor sdl-error-string))

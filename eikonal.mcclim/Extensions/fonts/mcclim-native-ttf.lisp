@@ -10,7 +10,7 @@
 ;;; Glyph rendering via zpb-ttf and cl-vectors.
 ;;;
 
-(in-package #:mcclim-truetype)
+(in-package #:eikonal.mcclim.truetype)
 
 ;;; TODO:
 ;;;  * Implement fixed-font-width-p for zpb-ttf.

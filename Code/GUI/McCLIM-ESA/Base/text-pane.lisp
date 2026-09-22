@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 ;;; The single place to change how large the editor looks.  Every pane derives
 ;;; its text style (and its height) from this, and GUI.LISP derives the initial

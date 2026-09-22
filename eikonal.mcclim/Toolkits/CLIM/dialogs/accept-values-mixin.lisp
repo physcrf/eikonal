@@ -36,7 +36,7 @@
 ;;; EXIT-BOXES argument to ACCEPTING-VALUES-MACRO are displayed at the bottom,
 ;;; disregarding of the place where the invocation happened. 
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defclass accept-values-mixin ()
   ((query-from-id :accessor query-from-id :initform (make-hash-table :test #'equal))

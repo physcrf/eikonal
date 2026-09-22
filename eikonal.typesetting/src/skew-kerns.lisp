@@ -3,7 +3,7 @@
 ;;;; used by make_math_accent's skew computation. Design size ->
 ;;;; (char . kern in sp). Do not edit.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defparameter *skew-kerns*
   '(

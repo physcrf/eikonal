@@ -4,7 +4,7 @@
 ;;;; the env (read-only) plus a reversed mlist. with-math-builder returns
 ;;;; (values mlist env) so the caller can feed the mlist into mlist-to-box.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defstruct math-builder
   (env nil :type (or null typesetting-env))

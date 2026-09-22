@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist.debug)
+(cl:in-package #:eikonal.incrementalist.debug)
 
 (defvar *enabled-categories* '())
 

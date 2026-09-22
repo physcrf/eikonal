@@ -1,4 +1,4 @@
-(in-package #:spell)
+(in-package #:eikonal.spell)
 
 (defvar *hash-table* (make-hash-table))
 

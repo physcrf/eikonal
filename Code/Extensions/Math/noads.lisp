@@ -11,7 +11,7 @@
 ;;;; LaTeX's fontmath.ltx and the symbol tables TeXmacs ships.  TeXmacs is the
 ;;;; reference for *how* to typeset; nothing here reads its markup.
 
-(cl:in-package #:second-climacs-math)
+(cl:in-package #:eikonal.math)
 
 (defparameter *ascii-math*
   ;; char -> (class family code).  plain.tex's \mathcode assignments; the four

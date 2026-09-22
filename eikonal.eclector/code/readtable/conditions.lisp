@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.readtable)
+(cl:in-package #:eikonal.eclector.readtable)
 
 (define-condition dispatch-macro-character-error (acclimation:condition error)
   ((%dispatch-character :initarg :dispatch-character

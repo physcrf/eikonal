@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-test)
+(cl:in-package #:eikonal.cluffer.test)
 
 (defun check-lines-same (line1 line2)
   (assert (= (eikonal.cluffer:item-count line1) (eikonal.cluffer:item-count line2)))

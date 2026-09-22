@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; Given a CST, return the location of the source for it.  The source
 ;;; location is represented by a client-defined object.

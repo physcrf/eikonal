@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 (defclass application ()
   ((%views :initform '() :accessor views)))

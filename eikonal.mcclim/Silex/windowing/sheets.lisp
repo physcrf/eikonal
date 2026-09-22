@@ -15,7 +15,7 @@
 ;;; The sheet protocol
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defgeneric raise-sheet-internal (sheet parent))
 (defgeneric bury-sheet-internal (sheet parent))

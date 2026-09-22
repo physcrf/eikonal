@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.eclector.tools.write.changelog (:nicknames #:eclector.tools.write-changelog)
+(cl:defpackage #:eikonal.eclector.tools.write.changelog 
   (:use
    #:cl)
 
-  (:import-from #:eclector.tools.read-changes
+  (:import-from #:eikonal.eclector.tools.read.changes
    #:read-changes
    #:punctuationp)
 
   (:export
    #:write-changelog))
 
-(cl:in-package #:eclector.tools.write-changelog)
+(cl:in-package #:eikonal.eclector.tools.write.changelog)
 
 (defun write-escaped (string stream)
   (loop for character across string

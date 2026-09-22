@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.cluffer.standard.line (:nicknames #:cluffer-standard-line)
+(defpackage #:eikonal.cluffer.standard.line 
   (:use #:common-lisp)
   (:export
    #:line

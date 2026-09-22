@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader)
+(cl:in-package #:eikonal.eclector.reader)
 
 ;;; Entry points
 ;;;

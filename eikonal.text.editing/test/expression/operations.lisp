@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing.expression.test)
+(cl:in-package #:eikonal.text.editing.expression.test)
 
 (def-suite* :text.editing.expression.operations
   :in :text.editing)

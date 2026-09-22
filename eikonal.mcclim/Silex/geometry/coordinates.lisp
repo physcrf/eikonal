@@ -10,7 +10,7 @@
 ;;; The coordinate type and associated functions.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 #+ (or)
 (progn

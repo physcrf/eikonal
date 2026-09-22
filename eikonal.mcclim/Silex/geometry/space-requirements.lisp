@@ -13,7 +13,7 @@
 ;;; margins. CLIM specification defines only a the measure, but padding and
 ;;; margins creep into the pane specifications.
 ;;;
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defconstant +fill+
   (expt 10 (floor (log most-positive-fixnum 10))))

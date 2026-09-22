@@ -1,4 +1,4 @@
-(in-package #:mcclim-render)
+(in-package #:eikonal.mcclim.render)
 
 (defclass image-pixmap-mixin (image-mirror-mixin) ())
 

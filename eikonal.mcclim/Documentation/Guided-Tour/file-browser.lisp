@@ -1,7 +1,7 @@
 (cl:eval-when (:compile-toplevel :load-toplevel :execute)
   (ql:quickload '(:mcclim :cl-fad)))
 
-(cl:in-package #:clim-user)
+(cl:in-package #:eikonal.clim.user)
 
 ; LTAG-start:file-browser-all
 (define-application-frame file-browser ()

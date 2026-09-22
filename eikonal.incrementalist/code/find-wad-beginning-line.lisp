@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 ;;; This function is used by the INDENT-LINE command.  Given a line
 ;;; number, it returns a wad that starts on a particular line number,

@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree-test)
+(cl:in-package #:eikonal.concrete-syntax-tree.test)
 
 (defun random-expression ()
   (labels ((aux (cons-probability nil-probability)

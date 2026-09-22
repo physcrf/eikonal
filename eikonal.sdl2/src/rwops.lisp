@@ -1,6 +1,6 @@
 ;; SDL2 offers an abstract interface for I/O streams. This file defines bindings operations on RWops
 ;; including creating RWops structures from files and closing them
-(in-package :sdl2)
+(in-package :eikonal.sdl2)
 
 (defun %sdl-rw-close (sdl-rwops-ptr)
   (cffi:foreign-funcall-pointer

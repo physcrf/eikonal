@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.readtable.test)
+(cl:in-package #:eikonal.eclector.readtable.test)
 
 (in-suite :eclector.readtable)
 

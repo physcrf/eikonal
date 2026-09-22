@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.base)
+(cl:in-package #:eikonal.eclector.base)
 
 ;;; Utilities
 

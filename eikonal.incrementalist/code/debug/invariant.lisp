@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist.debug)
+(cl:in-package #:eikonal.incrementalist.debug)
 
 ;;; The `define-invariant' macro expands, for a given function, to one
 ;;; or more invariant checking functions and, if supported by the

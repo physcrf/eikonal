@@ -1,4 +1,4 @@
-(in-package "CLIM-DEMO")
+(in-package "EIKONAL.CLIM.DEMO")
 
 (define-application-frame selections-test ()
   ((pasted-elements :initform nil :accessor pasted-elements)

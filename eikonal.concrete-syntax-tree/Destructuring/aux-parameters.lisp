@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defmethod aux-parameter-bindings
     (client (parameter aux-parameter))

@@ -11,7 +11,7 @@
 ;;; Implementation of the command definition, items and accessors.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; The command object is specified to be a list where the first argument is
 ;;; the command name (a symbol). However we allow symbols to be put in menus

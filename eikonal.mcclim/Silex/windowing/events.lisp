@@ -12,7 +12,7 @@
 ;;; Events
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; The event objects are defined similar to the CLIM event hierarchy.
 ;;;

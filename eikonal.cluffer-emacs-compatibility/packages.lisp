@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.cluffer.emacs (:nicknames #:cluffer-emacs)
+(defpackage #:eikonal.cluffer.emacs 
   (:use #:common-lisp)
   (:export #:forward-item
 	   #:backward-item

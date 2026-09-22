@@ -1,5 +1,5 @@
-(defpackage #:eikonal.mcclim.raster.image (:nicknames #:mcclim-raster-image)
-    (:use :clim :clim-lisp :clim-backend :mcclim-render)
+(defpackage #:eikonal.mcclim.raster.image 
+    (:use :eikonal.clim :eikonal.clim.lisp :eikonal.clim.backend :eikonal.mcclim.render)
     (:import-from :climi
                   #:port-grafts
                   #:do-sequence
@@ -7,7 +7,7 @@
                   #:with-transformed-positions
                   #:unmanaged-top-level-sheet-pane
                   #:vbox-pane)
-    (:import-from :mcclim-render
+    (:import-from :eikonal.mcclim.render
                   #:render-medium-mixin
                   #:render-port-mixin
                   #:image-mirror-image

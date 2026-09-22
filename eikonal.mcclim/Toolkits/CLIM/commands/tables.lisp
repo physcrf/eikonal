@@ -12,7 +12,7 @@
 ;;; Command tables.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass standard-command-table (command-table)
   ((name

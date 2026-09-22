@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 (defgeneric make-environment-builder
     (client environment))

@@ -1,4 +1,4 @@
-(cl:in-package #:clim-tests)
+(cl:in-package #:eikonal.clim.tests)
 (in-suite :mcclim.presentations)
 
 ;;; Presentation methods depend on the presentation generic function

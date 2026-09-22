@@ -4,14 +4,14 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.text.editing.expression (:nicknames #:text.editing.expression)
+(cl:defpackage #:eikonal.text.editing.expression 
   (:use
    #:cl)
 
   (:local-nicknames
    (#:a    #:alexandria)
-   (#:c    #:cluffer)
-   (#:edit #:text.editing))
+   (#:c    #:eikonal.cluffer)
+   (#:edit #:eikonal.text.editing))
 
   ;; Conditions
   (:export

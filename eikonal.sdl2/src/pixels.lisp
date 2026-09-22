@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (autowrap:define-enum-from-constants (sdl-pixel-format)
   eikonal.sdl2.ffi:+sdl-pixelformat-unknown+

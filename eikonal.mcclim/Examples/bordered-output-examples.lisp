@@ -9,7 +9,7 @@
 ;;; Test surrounding-output-with-border with various shapes and keywords.
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (define-presentation-type border-style ())
 

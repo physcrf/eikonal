@@ -1,4 +1,4 @@
-(in-package :sdl2)
+(in-package :eikonal.sdl2)
 
 (defun surface-width (surface)
   (c-ref surface eikonal.sdl2.ffi:sdl-surface :w))

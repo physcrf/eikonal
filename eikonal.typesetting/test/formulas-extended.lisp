@@ -7,7 +7,7 @@
 ;;;; spacing classes, style-dependent parameters, growing delimiters, script
 ;;;; size degradation.
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/formulas)
 

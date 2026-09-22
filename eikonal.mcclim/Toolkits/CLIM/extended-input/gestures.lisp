@@ -14,7 +14,7 @@
 ;;; gestures.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Types for gestures
 

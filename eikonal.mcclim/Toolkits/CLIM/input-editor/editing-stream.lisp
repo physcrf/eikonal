@@ -9,7 +9,7 @@
 ;;; Implementation of the STANDARD-INPUT-EDITING-STREAM based on Edward.
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defclass standard-input-editing-stream (edward-mixin
                                          standard-encapsulating-stream

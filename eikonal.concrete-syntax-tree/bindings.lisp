@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;;; This code provides useful operations on bindings as used by LET
 ;;;; and LET*.  The bindings are in the form of a CST.  Recall that

@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-command-parser)
+(cl:in-package #:eikonal.esclados.command.parser)
 
 (defvar *extended-command-prompt*
   "The prompt used when querying the user for an extended

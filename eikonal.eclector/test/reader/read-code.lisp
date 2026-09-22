@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.test)
+(cl:in-package #:eikonal.eclector.test)
 
 (in-suite :eclector.reader)
 

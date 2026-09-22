@@ -1,10 +1,10 @@
-(cl:defpackage #:eikonal.rich.text (:nicknames #:second-climacs-rich-text)
+(cl:defpackage #:eikonal.rich.text 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:clim-base #:second-climacs-clim-base)
-   (#:base      #:second-climacs-base))
+   (#:clim-base #:eikonal.clim.base)
+   (#:base      #:eikonal.base))
 
   (:export
    #:rich-text

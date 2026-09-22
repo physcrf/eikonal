@@ -5,8 +5,7 @@
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
 (cl:defpackage #:eikonal.utilities.print-items
-  (:nicknames #:utilities.print-items
-   #:print-items)
+  (:nicknames #:print-items)
 
   (:use
    #:cl

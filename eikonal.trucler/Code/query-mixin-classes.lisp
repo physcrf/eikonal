@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 (defmacro define-mixin-class
     (class-name

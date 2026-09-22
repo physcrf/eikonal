@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 (defparameter *view-classes* (make-hash-table :test #'equal))
 

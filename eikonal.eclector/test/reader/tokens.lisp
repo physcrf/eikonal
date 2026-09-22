@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader.test)
+(cl:in-package #:eikonal.eclector.reader.test)
 
 (def-suite* :eclector.reader.tokens
   :in :eclector.reader)
@@ -10,7 +10,7 @@
                                              (expected-length 1))
     (flet ((do-it ()
              (with-stream (stream)
-               (let ((*package* (find-package '#:eclector.reader.test))) ; TODO use a client that does not intern in INTERPRET-TOKEN
+               (let ((*package* (find-package '#:eikonal.eclector.reader.test))) ; TODO use a client that does not intern in INTERPRET-TOKEN
                  (eikonal.eclector.reader:read-token
                   t stream eof-error-p eof-value)))))
       (error-case (input expected expected-position expected-length)

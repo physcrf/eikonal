@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-help)
+(cl:in-package #:eikonal.esclados.help)
 
 (eikonal.clim:define-command-table help-table)
 

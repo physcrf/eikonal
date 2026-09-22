@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-test)
+(cl:in-package #:eikonal.cluffer.test)
 
 (defun test-cursor-conditions ()
   (let* ((line1 (make-instance 'eikonal.cluffer.standard.line:closed-line))

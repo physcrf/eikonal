@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-minibuffer)
+(cl:in-package #:eikonal.esclados.minibuffer)
 
 (defgeneric minibuffer (eikonal.clim:application-frame))
 

@@ -17,7 +17,7 @@
 ;;;; 用 (family + 4×size-code) 的槽位布局（0–3 text / 4–7 script /
 ;;;; 8–11 scriptscript），math-font-for 按此选取。
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 ;;; 数据表：code → (w h d ic)
 (defparameter *cmr-chars*

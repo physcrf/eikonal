@@ -6,7 +6,7 @@
 ;;;; mlist_to_hlist. Parameters are stored in an eq-hash-table keyed by
 ;;;; +param-*+ symbols.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defclass math-font ()
   ((family           :reader math-font-family           :initarg :family           :type (integer 0 15))

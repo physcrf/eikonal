@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-standard-buffer)
+(cl:in-package #:eikonal.cluffer.standard.buffer)
 
 ;;;; The purpose of the code in this file is to provide a
 ;;;; `print-object' method for the `eikonal.cluffer.standard.line:cursor'

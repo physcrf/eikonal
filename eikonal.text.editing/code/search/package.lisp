@@ -4,16 +4,16 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.text.editing.search (:nicknames #:text.editing.search)
+(cl:defpackage #:eikonal.text.editing.search 
   (:use
    #:cl)
 
   (:local-nicknames
    (#:a  #:alexandria)
-   (#:pi #:utilities.print-items)
+   (#:pi #:eikonal.utilities.print-items)
 
-   (#:c  #:cluffer)
-   (#:e  #:text.editing))
+   (#:c  #:eikonal.cluffer)
+   (#:e  #:eikonal.text.editing))
 
   (:shadow
    #:search

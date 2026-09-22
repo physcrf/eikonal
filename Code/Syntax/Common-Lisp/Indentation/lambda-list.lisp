@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-syntax-common-lisp)
+(cl:in-package #:eikonal.syntax.common.lisp)
 
 (defun wad-represents-lambda-list-keyword-p (wad)
   (loop for keyword in lambda-list-keywords

@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defun make-point (x y)
   "Return an SDL_Point filled in with the arguments."

@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 (defun make-error-wad (condition start-line start-column end-line end-column)
   (let ((height (- end-line start-line)))

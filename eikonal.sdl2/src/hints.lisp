@@ -1,8 +1,8 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defvar *hints*
   (let ((hints (make-hash-table :test #'eq)))
-    (do-external-symbols (x :sdl2-ffi)
+    (do-external-symbols (x :eikonal.sdl2.ffi)
       (let* ((name (symbol-name x))
              (prefix (subseq name 1 (min (1- (length name)) 10))))
         (when (string= prefix "SDL-HINT-")

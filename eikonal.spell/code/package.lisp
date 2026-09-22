@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.spell (:nicknames #:spell)
+(cl:defpackage #:eikonal.spell 
   (:use
    #:cl)
 

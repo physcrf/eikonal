@@ -1,10 +1,10 @@
-(cl:defpackage #:eikonal.math (:nicknames #:second-climacs-math)
+(cl:defpackage #:eikonal.math 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:clim-base #:second-climacs-clim-base)
-   (#:tex       #:typesetting))
+   (#:clim-base #:eikonal.clim.base)
+   (#:tex       #:eikonal.typesetting))
 
   (:export
    ;; A formula as an inline object.

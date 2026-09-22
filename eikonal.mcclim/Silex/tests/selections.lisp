@@ -1,4 +1,4 @@
-(in-package "SILEX/TESTS")
+(in-package "EIKONAL.SILEX/TESTS")
 
 ;;; Constructors
 (5am:def-test construct ()

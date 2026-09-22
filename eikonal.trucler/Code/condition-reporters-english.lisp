@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 (defmethod acclimation:report-condition
     ((condition invalid-description-for-merging-type-information)

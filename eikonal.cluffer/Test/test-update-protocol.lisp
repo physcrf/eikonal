@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-test)
+(cl:in-package #:eikonal.cluffer.test)
 
 (defun make-update-trace (buffer time)
   (let ((result '()))

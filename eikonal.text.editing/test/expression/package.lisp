@@ -4,19 +4,19 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.text.editing.expression.test (:nicknames #:text.editing.expression.test)
+(cl:defpackage #:eikonal.text.editing.expression.test 
   (:use
    #:cl)
 
   (:local-nicknames
-   (#:c #:cluffer)
-   (#:e #:text.editing)
-   (#:x #:text.editing.expression))
+   (#:c #:eikonal.cluffer)
+   (#:e #:eikonal.text.editing)
+   (#:x #:eikonal.text.editing.expression))
 
   (:import-from #:fiveam
    #:def-suite*
    #:test)
 
-  (:import-from #:text.editing.test
+  (:import-from #:eikonal.text.editing.test
    #:buffer-string
    #:operation-cases))

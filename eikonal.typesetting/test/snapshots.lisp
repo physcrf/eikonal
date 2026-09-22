@@ -3,7 +3,7 @@
 ;;;; Values are in sp and are the direct output of TeX's hpack/vpackage on the
 ;;;; box tree produced by mlist_to_hlist. They pin the whole pipeline.
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/snapshots)
 

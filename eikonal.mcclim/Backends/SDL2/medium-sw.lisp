@@ -1,4 +1,4 @@
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 (defclass sdl2-sw-port (sdl2-port eikonal.mcclim.render:render-port-mixin) ()
   ;; The metrics are computed for the logical DPI - see *METRICS-DPI*.

@@ -1,4 +1,4 @@
-(in-package :sdl2-examples)
+(in-package :eikonal.sdl2.examples)
 
 (require :sdl2)
 

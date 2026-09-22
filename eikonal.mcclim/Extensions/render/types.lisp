@@ -1,4 +1,4 @@
-(in-package #:mcclim-render)
+(in-package #:eikonal.mcclim.render)
 
 (deftype octet ()
   '(unsigned-byte 8))

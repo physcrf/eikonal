@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.parse-result)
+(cl:in-package #:eikonal.eclector.parse.result)
 
 ;;; Each instance wraps an "inner", ordinary labeled object (that is
 ;;; whatever the next MAKE-LABELED-OBJECT method for the current

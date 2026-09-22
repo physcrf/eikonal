@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree-lambda-list-test)
+(cl:in-package #:eikonal.concrete-syntax-tree.lambda.list.test)
 
 (in-suite :concrete-syntax-tree-lambda-list)
 

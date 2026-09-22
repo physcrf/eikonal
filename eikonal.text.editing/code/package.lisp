@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.text.editing (:nicknames #:text.editing)
+(cl:defpackage #:eikonal.text.editing 
   (:use
    #:cl)
 
@@ -13,9 +13,9 @@
 
   (:local-nicknames
    (#:a  #:alexandria)
-   (#:pi #:utilities.print-items)
+   (#:pi #:eikonal.utilities.print-items)
 
-   (#:c  #:cluffer))
+   (#:c  #:eikonal.cluffer))
 
   ;; Types
   (:export

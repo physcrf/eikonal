@@ -16,7 +16,7 @@
 ;;; protocol.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass menu-frame (application-frame)
   ((left :initform 0 :initarg :left)

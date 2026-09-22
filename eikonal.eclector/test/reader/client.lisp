@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader.test)
+(cl:in-package #:eikonal.eclector.reader.test)
 
 (def-suite* :eclector.reader.client
   :in :eclector.reader)
@@ -239,7 +239,7 @@
      (value t))
   ;; VALUE is a string designator, but the default method accepts
   ;; package designators, so supplying a package object is fine.
-  (let ((package (find-package '#:eclector.reader.test)))
+  (let ((package (find-package '#:eikonal.eclector.reader.test)))
     (call-next-method client thunk aspect package)))
 
 (defmethod eikonal.eclector.reader:check-feature-expression
@@ -248,7 +248,7 @@
   (labels ((check (expression)
              (typecase expression
                ((and symbol (not null))
-                (is (eq (find-package '#:eclector.reader.test)
+                (is (eq (find-package '#:eikonal.eclector.reader.test)
                         (symbol-package expression))))
                (cons
                 (check (car expression))

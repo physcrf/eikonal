@@ -1,10 +1,10 @@
-(cl:defpackage #:eikonal.base (:nicknames #:second-climacs-base)
+(cl:defpackage #:eikonal.base 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:edit        #:text.editing)
-   (#:edit.search #:text.editing.search))
+   (#:edit        #:eikonal.text.editing)
+   (#:edit.search #:eikonal.text.editing.search))
 
   (:export
    #:buffer

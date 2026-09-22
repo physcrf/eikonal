@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.concrete-syntax-tree.tools.write.changelog (:nicknames #:concrete-syntax-tree.tools.write-changelog)
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.write.changelog 
   (:use
    #:cl)
 
   (:local-nicknames
-   (#:ti #:concrete-syntax-tree.tools.texinfo)
-   (#:rc #:concrete-syntax-tree.tools.read-changes))
+   (#:ti #:eikonal.concrete-syntax-tree.tools.texinfo)
+   (#:rc #:eikonal.concrete-syntax-tree.tools.read.changes))
 
   (:export
    #:emit-changelog))
 
-(cl:in-package #:concrete-syntax-tree.tools.write-changelog)
+(cl:in-package #:eikonal.concrete-syntax-tree.tools.write.changelog)
 
 (defmacro define-emitter (name (keyword &rest lambda-list) &body body)
   `(defun ,name (node stream)

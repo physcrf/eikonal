@@ -24,7 +24,7 @@
 ;;; Output recording streams.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Macro masturbation...
 

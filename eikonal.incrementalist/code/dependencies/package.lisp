@@ -1,11 +1,11 @@
-(cl:defpackage #:eikonal.incrementalist.dependencies (:nicknames #:incrementalist.dependencies)
+(cl:defpackage #:eikonal.incrementalist.dependencies 
   (:use
    #:cl)
 
   (:local-nicknames
    (#:a   #:alexandria)
 
-   (#:dbg #:incrementalist.debug))
+   (#:dbg #:eikonal.incrementalist.debug))
 
   ;; Types
   (:export

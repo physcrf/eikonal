@@ -15,7 +15,7 @@
 ;;;    on the light-pane, and wait a few seconds.
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 ;;; example gadget definition
 (defclass light-pane (basic-gadget)

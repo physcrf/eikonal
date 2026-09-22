@@ -12,7 +12,7 @@
 ;;; This file contains the implementation of the redisplay including computation
 ;;; of the difference set and the macro UPDATING-OUTPUT.
 ;;;
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Incremental Redisplay Theory of Operation
 ;;;

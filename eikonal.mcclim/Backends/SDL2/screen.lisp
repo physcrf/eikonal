@@ -1,4 +1,4 @@
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 (define-sdl2-request sdl2-get-num-video-displays ()
   (eikonal.sdl2.ffi.functions:sdl-get-num-video-displays))

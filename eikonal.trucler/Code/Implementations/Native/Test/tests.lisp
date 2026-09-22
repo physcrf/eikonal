@@ -1,4 +1,4 @@
-(in-package #:trucler-native-test)
+(in-package #:eikonal.trucler.native.test)
 
 ;;; The test suite is invoked simply by loading it.  All tests are
 ;;; conducted implicitly during macro expansion.

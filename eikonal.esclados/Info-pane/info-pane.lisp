@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-info-pane)
+(cl:in-package #:eikonal.esclados.info.pane)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;

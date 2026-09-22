@@ -1,9 +1,9 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.esclados.command.processor (:nicknames #:esclados-command-processor)
+(defpackage #:eikonal.esclados.command.processor 
   (:use #:common-lisp)
-  (:local-nicknames (#:mini #:esclados-minibuffer)
-                    (#:clime #:clim-extensions))
+  (:local-nicknames (#:mini #:eikonal.esclados.minibuffer)
+                    (#:clime #:eikonal.clim.extensions))
   (:export
    #:command-processor
    #:command-loop-command-processor

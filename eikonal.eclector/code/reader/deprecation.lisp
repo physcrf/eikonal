@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader)
+(cl:in-package #:eikonal.eclector.reader)
 
 (defmacro with-forbidden-quasiquotation
     ((context &optional (quasiquote-forbidden-p t)

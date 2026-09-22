@@ -78,7 +78,7 @@
 ;;;    Most transformations on patterns will revolve around moving them. If we
 ;;;    decide that pattern is a region it could be useful.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass %array-pattern (pattern)
   ((array :initarg :array :reader pattern-array))

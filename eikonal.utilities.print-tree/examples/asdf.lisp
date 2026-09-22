@@ -4,17 +4,17 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.print.tree.examples.asdf (:nicknames #:print-tree.examples.asdf)
+(cl:defpackage #:eikonal.print.tree.examples.asdf 
   (:use
    #:cl)
 
-  (:import-from #:utilities.print-tree
+  (:import-from #:eikonal.utilities.print-tree
    #:*use-unicode?*
 
    #:print-tree
    #:make-node-printer))
 
-(cl:in-package #:print-tree.examples.asdf)
+(cl:in-package #:eikonal.print.tree.examples.asdf)
 
 (defgeneric print-component (target depth component)
   (:method ((target stream) (depth t) (component asdf:component))

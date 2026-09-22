@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-syntax-common-lisp)
+(cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Compute the indentations for a single LET binding.
 (define-indentation-automaton compute-handler-case-clause-indentations

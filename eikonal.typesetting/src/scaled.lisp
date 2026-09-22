@@ -4,7 +4,7 @@
 ;;;; All box geometry and font metrics are expressed in sp as fixnums.
 ;;;; This module provides the scaled-* API declared in package.lisp.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defconstant +scaled-one+ 65536)            ; 1pt in sp
 (defconstant +scaled-point+ 65536)          ; alias

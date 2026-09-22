@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing.expression)
+(cl:in-package #:eikonal.text.editing.expression)
 
 (defun expression<= (expression1 expression2)
   (multiple-value-bind (start-line1 start-column1 end-line1 end-column1)

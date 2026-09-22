@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; For any CST, determine its structure as represented by successive
 ;;; REST values.  Return the result as two values the first value

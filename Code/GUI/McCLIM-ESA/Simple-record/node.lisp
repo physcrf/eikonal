@@ -1,4 +1,4 @@
-(cl:in-package #:clim-simple-editor-record)
+(cl:in-package #:eikonal.clim.simple.editor.record)
 
 (defclass node (clump-binary-tree:node-with-parent
                 eikonal.clim:output-record

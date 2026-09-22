@@ -1,4 +1,4 @@
-(cl:in-package #:clim-tests)
+(cl:in-package #:eikonal.clim.tests)
 
 ;;; IMPLEMENTME Dimensionality rule
 ;;; IMPLEMENTME The principle of duality

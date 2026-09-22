@@ -1,6 +1,6 @@
 ;;;; invariants.lisp — always-true properties of the TeX model
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/invariants)
 

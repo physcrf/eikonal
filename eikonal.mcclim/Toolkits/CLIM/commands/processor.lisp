@@ -11,7 +11,7 @@
 ;;; The command processor.
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defvar +null-command+ '(com-null-command))
 (defvar *command-dispatchers* '(#\:))

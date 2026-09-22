@@ -8,11 +8,11 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:eikonal.clim.demo.menu.test (:nicknames #:clim-demo.menu-test)
-  (:use #:clim #:clim-extensions #:clim-lisp)
+(defpackage #:eikonal.clim.demo.menu.test 
+  (:use #:eikonal.clim #:eikonal.clim.extensions #:eikonal.clim.lisp)
   (:export #:menu-test))
 
-(in-package #:clim-demo.menu-test)
+(in-package #:eikonal.clim.demo.menu.test)
 
 (define-application-frame menu-test ()
   ()

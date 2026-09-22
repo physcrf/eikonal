@@ -1,10 +1,10 @@
-(cl:in-package :sdl2-ffi)
+(cl:in-package :eikonal.sdl2.ffi)
 
 (autowrap:c-include
- '(sdl2 autowrap-spec "SDL2.h")
- :accessor-package :sdl2-ffi.accessors
- :function-package :sdl2-ffi.functions
- :spec-path '(sdl2 autowrap-spec)
+ '(eikonal.sdl2 autowrap-spec "SDL2.h")
+ :accessor-package :eikonal.sdl2.ffi.accessors
+ :function-package :eikonal.sdl2.ffi.functions
+ :spec-path '(eikonal.sdl2 autowrap-spec)
  :exclude-sources ("/usr/local/lib/clang/([^/]*)/include/(?!stddef.h)"
                    "/usr/include/"
                    "/usr/include/arm-linux-gnueabihf"

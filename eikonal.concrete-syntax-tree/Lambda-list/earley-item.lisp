@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defclass earley-item ()
   ((%rule :initarg :rule :reader rule)

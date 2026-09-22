@@ -10,7 +10,7 @@
 ;;; Interactively demonstrates text size computations for different text styles.
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defun make-callback (writer &optional transform)
   (let ((state (state *application-frame*)))

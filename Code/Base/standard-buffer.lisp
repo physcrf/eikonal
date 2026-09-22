@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; A STANDARD-BUFFER is a buffer that is restricted to contain a
 ;;; Cluffer buffer.

@@ -18,7 +18,7 @@
 ;;;; box was measured with the same vector -- which is the case here, because
 ;;;; DRAW-TEX-BOX reads the sizes out of the box, not out of the font.
 
-(cl:in-package #:second-climacs-math)
+(cl:in-package #:eikonal.math)
 
 (defun install-cm-metrics (&optional (fonts (tex:make-default-fonts)))
   "Add the TFM metrics FONTS is missing, in place.  Returns FONTS."

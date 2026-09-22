@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader)
+(cl:in-package #:eikonal.eclector.reader)
 
 ;;; We have to provide our own PEEK-CHAR function because CL:PEEK-CHAR
 ;;; obviously does not use Eclector's readtable.

@@ -19,7 +19,7 @@
 ;;;
 ;;; 3.2.3 Lines
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass standard-line (line)
   ((x1 :type coordinate :initarg :x1)

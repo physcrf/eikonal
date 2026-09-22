@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defun run-program (program arguments &rest parameters
                     &key input output error wait &allow-other-keys)

@@ -12,7 +12,7 @@
 ;;; Implementation of the line styles.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass standard-line-style (line-style)
   ((unit        :initarg :line-unit

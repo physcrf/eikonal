@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.incrementalist.tools.write.changelog (:nicknames #:incrementalist.tools.write-changelog)
+(cl:defpackage #:eikonal.incrementalist.tools.write.changelog 
   (:use
    #:cl)
 
   (:local-nicknames
-   (#:ti #:incrementalist.tools.texinfo)
-   (#:rc #:incrementalist.tools.read-changes))
+   (#:ti #:eikonal.incrementalist.tools.texinfo)
+   (#:rc #:eikonal.incrementalist.tools.read.changes))
 
   (:export
    #:emit-changelog))
 
-(cl:in-package #:incrementalist.tools.write-changelog)
+(cl:in-package #:eikonal.incrementalist.tools.write.changelog)
 
 (defmacro define-emitter (name (keyword &rest lambda-list) &body body)
   `(defun ,name (node stream)

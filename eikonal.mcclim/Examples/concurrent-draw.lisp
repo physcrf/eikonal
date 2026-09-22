@@ -17,9 +17,9 @@
 ;;; frame operations. Generally this demo is experimental.
 
 (defpackage "EIKONAL.CLIM.DEMO.CONCURRENT.DRAW" (:nicknames "CLIM-DEMO.CONCURRENT-DRAW")
-  (:use "CLIM-LISP" "CLIM")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM")
   (:export "CONCURRENT-DRAW"))
-(in-package "CLIM-DEMO.CONCURRENT-DRAW")
+(in-package "EIKONAL.CLIM.DEMO.CONCURRENT.DRAW")
 
 (defgeneric display (frame stream))
 

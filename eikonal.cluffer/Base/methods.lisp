@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-base)
+(cl:in-package #:eikonal.cluffer.base)
 
 (defmethod print-object ((object eikonal.cluffer:buffer) stream)
   (print-unreadable-object (object stream :type t :identity t)

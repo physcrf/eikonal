@@ -1,6 +1,6 @@
 ;;;; tex-correctness.lisp — point-value assertions pinned to tex.web rules
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/tex-correctness)
 

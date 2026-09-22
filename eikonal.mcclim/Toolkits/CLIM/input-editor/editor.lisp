@@ -16,7 +16,7 @@
 ;;; TODO implement the syntax-aware editing
 ;;; TODO import syntaxes from drei (most notably indentation and inks for lisp)
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defgeneric input-editor-buffer (sheet)
   (:documentation "Returns an opaque editor buffer."))

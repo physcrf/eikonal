@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defmethod parameter-groups-bindings
     (client (parameter-groups cl:null) argument-variable)

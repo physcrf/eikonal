@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defun parse-top-level (client grammar class lambda-list &key (error-p t))
   (let ((p (make-instance 'cst::parser

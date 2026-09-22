@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; A BUFFER is an object that holds data to be operated on and
 ;;; displayed.  An instance of this class typically contains a

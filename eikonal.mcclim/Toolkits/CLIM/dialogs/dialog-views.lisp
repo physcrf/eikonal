@@ -9,7 +9,7 @@
 ;;;
 ;;; Classes and presentation methods for the gadget dialog views.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Views described in the Franz User manual (CLIM 2.2). Sec. 8.6.13
 

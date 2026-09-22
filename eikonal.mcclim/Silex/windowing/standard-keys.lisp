@@ -62,7 +62,7 @@
 ;;;     (define-gesture-name :possibilities  :keyboard  (#\? :control))
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defconstant +no-key+         #x0000)
 (defconstant +shift-key+      #x0100)

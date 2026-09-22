@@ -1,10 +1,10 @@
 (in-package :common-lisp-user)
 
-(defpackage :eikonal.app (:nicknames :app)
-  (:use :clim :clim-lisp)
+(defpackage :eikonal.app 
+  (:use :eikonal.clim :eikonal.clim.lisp)
   (:export #:app-main))
 
-(in-package :app)
+(in-package :eikonal.app)
 
 (define-application-frame superapp ()
   ()

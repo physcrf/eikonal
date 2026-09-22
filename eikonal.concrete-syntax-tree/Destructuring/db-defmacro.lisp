@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defun %null-or-lose (cst whole-cst pattern)
   (unless (null cst)

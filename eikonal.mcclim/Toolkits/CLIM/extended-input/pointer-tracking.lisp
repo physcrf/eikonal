@@ -9,7 +9,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defun default-tracking-handler (&key event &allow-other-keys)
   (handle-event (event-sheet event) event))

@@ -11,7 +11,7 @@
 ;;; 23.5 Context-dependent (Typed) Input -- implementation of ACCEPT
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defmacro with-accept-activators ((stream
                                    activators activatorsp additional-activators-p

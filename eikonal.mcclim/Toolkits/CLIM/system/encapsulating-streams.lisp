@@ -8,7 +8,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defvar *original-stream* nil)
 

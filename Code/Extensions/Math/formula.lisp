@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-math)
+(cl:in-package #:eikonal.math)
 
 ;;; A formula as an inline object.
 ;;;

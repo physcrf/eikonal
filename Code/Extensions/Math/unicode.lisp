@@ -19,7 +19,7 @@
 ;;;; have) are deliberately left out: drawing them would only produce .notdef
 ;;;; boxes, which are worse than the plain name.
 
-(cl:in-package #:second-climacs-math)
+(cl:in-package #:eikonal.math)
 
 (defconstant +unicode-fallback-width+ (floor 655360 2)
   "Half an em in scaled points: the width of a symbol whose cmr equivalent we
@@ -51,7 +51,7 @@ cannot even name a letter for.")
 (defun fallback-font-available-p ()
   "Whether McCLIM's truetype layer has a :FREE-SERIF family.  McCLIM builds it
 from FreeSerif when the font is installed; all this does is look."
-  (let* ((package (find-package "MCCLIM-TRUETYPE"))
+  (let* ((package (find-package "EIKONAL.MCCLIM.TRUETYPE"))
          (symbol (and package (find-symbol "*FAMILIES/FACES*" package))))
     (and symbol
          (boundp symbol)

@@ -8,7 +8,7 @@
 ;;;
 ;;; Drawing protocol (with extensions).
 ;;;
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; Sheet and Medium Output Facilities
 

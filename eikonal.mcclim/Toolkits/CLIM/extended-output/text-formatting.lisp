@@ -10,7 +10,7 @@
 ;;; Text formatting utilities.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass filling-output-mixin ()
   ((lbs :accessor line-break-strategy :initarg :line-break-strategy

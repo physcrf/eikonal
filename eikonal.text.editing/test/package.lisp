@@ -4,14 +4,14 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.text.editing.test (:nicknames #:text.editing.test)
+(cl:defpackage #:eikonal.text.editing.test 
   (:use
    #:cl)
 
   (:local-nicknames
    (#:a #:alexandria)
-   (#:c #:cluffer)
-   (#:e #:text.editing))
+   (#:c #:eikonal.cluffer)
+   (#:e #:eikonal.text.editing))
 
   (:import-from #:fiveam
    #:def-suite
@@ -34,7 +34,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:text.editing.test)
+(cl:in-package #:eikonal.text.editing.test)
 
 (def-suite :text.editing)
 

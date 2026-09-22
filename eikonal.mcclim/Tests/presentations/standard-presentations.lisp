@@ -8,7 +8,7 @@
 ;;;
 ;;; Unit tests for the standard presentations types.
 
-(cl:in-package #:clim-tests)
+(cl:in-package #:eikonal.clim.tests)
 
 (def-suite* :mcclim.presentations.standard-presentations
   :in :mcclim.presentations)

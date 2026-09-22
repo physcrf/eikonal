@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist.test)
+(cl:in-package #:eikonal.incrementalist.test)
 
 (def-suite* :incrementalist.dependencies
   :in :incrementalist)
@@ -349,7 +349,7 @@ bar
 (test dependencies.between-expressions.7
   (edits-cases ()
     ("(cl:in-package #:common-lisp)
-; (cl:in-package #:incrementalist.test.test-package)
+; (cl:in-package #:eikonal.incrementalist.test.test.package)
 ;;;
 defun"
      `((inc:cons-wad ((0 0) (0 29)) ()

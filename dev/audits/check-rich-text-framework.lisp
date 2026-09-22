@@ -46,34 +46,34 @@
     (and system (asdf:component-loaded-p system))))
 
 (check "核心不加载 typesetting"
-       (not (system-loaded-p "typesetting"))
-       (format nil "typesetting 已加载 = ~a" (system-loaded-p "typesetting")))
+       (not (system-loaded-p "eikonal.typesetting"))
+       (format nil "typesetting 已加载 = ~a" (system-loaded-p "eikonal.typesetting")))
 (check "核心不加载 second-climacs-math"
-       (not (system-loaded-p "second-climacs-math"))
+       (not (system-loaded-p "eikonal.math"))
        (format nil "second-climacs-math 已加载 = ~a"
-               (system-loaded-p "second-climacs-math")))
+               (system-loaded-p "eikonal.math")))
 (check "核心镜像里没有 second-climacs-math 包"
-       (null (find-package "SECOND-CLIMACS-MATH"))
-       (format nil "~s" (find-package "SECOND-CLIMACS-MATH")))
+       (null (find-package "EIKONAL.MATH"))
+       (format nil "~s" (find-package "EIKONAL.MATH")))
 
 ;;; 扩展入口默认只带语言支持：公式这种"想要才要"的显示扩展不在列表里
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.extensions" :silent t))
 (check "扩展入口默认加载了语言支持"
-       (system-loaded-p "second-climacs-clim-common-lisp-view")
+       (system-loaded-p "eikonal.clim.common.lisp.view")
        (format nil "common-lisp-view 已加载 = ~a"
-               (system-loaded-p "second-climacs-clim-common-lisp-view")))
+               (system-loaded-p "eikonal.clim.common.lisp.view")))
 (check "扩展入口默认不加载 second-climacs-math"
-       (not (system-loaded-p "second-climacs-math"))
+       (not (system-loaded-p "eikonal.math"))
        (format nil "second-climacs-math 已加载 = ~a"
-               (system-loaded-p "second-climacs-math")))
+               (system-loaded-p "eikonal.math")))
 (check "显式加载才进来的公式扩展仍然可以单独加载"
        (progn (handler-bind ((warning #'muffle-warning))
                 (asdf:load-system "eikonal.math"))
-              (and (system-loaded-p "second-climacs-math")
-                   (not (null (find-package "SECOND-CLIMACS-MATH")))))
+              (and (system-loaded-p "eikonal.math")
+                   (not (null (find-package "EIKONAL.MATH")))))
        (format nil "second-climacs-math 已加载 = ~a"
-               (system-loaded-p "second-climacs-math")))
+               (system-loaded-p "eikonal.math")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 在核心之外定义一个新的行内对象类型（只用导出的三个泛型）

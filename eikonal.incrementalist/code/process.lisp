@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 (defun maybe-set-read-base (client expression)
   (if (and (typep expression '(cons existing-symbol-token

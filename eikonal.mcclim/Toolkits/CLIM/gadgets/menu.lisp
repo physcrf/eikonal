@@ -10,7 +10,7 @@
 ;;; Implementation of the portable menu bar.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass menu-bar-mixin ()
   ((command-table :initarg :command-table :reader command-table)))

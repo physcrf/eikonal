@@ -2,19 +2,19 @@
 
 (push :sdl2 *features*)
 
-(uiop:define-package #:eikonal.sdl2.ffi (:nicknames #:sdl2-ffi) (:use))
-(uiop:define-package #:eikonal.sdl2.ffi.accessors (:nicknames #:sdl2-ffi.accessors) (:use))
-(uiop:define-package #:eikonal.sdl2.ffi.functions (:nicknames #:sdl2-ffi.functions)
+(uiop:define-package #:eikonal.sdl2.ffi  (:use))
+(uiop:define-package #:eikonal.sdl2.ffi.accessors  (:use))
+(uiop:define-package #:eikonal.sdl2.ffi.functions 
   (:use)
   (:export #:sdl-quit))
 
-(defpackage #:eikonal.sdl2 (:nicknames #:sdl2)
+(defpackage #:eikonal.sdl2 
   (:use #:cl
         #:alexandria
         #:autowrap.minimal
         #:plus-c
-        #:sdl2-ffi.accessors
-        #:sdl2-ffi.functions
+        #:eikonal.sdl2.ffi.accessors
+        #:eikonal.sdl2.ffi.functions
         #:trivial-channels)
   (:import-from
    #:cffi
@@ -414,7 +414,7 @@
    #:+packedlayout-2101010+
    #:+packedlayout-1010102+))
 
-(defpackage #:eikonal.sdl2.examples (:nicknames #:sdl2-examples)
+(defpackage #:eikonal.sdl2.examples 
   (:use #:cl
         #:alexandria
         #:cffi)

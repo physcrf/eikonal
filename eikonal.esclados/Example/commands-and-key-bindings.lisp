@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-example)
+(cl:in-package #:eikonal.esclados.example)
 
 (eikonal.clim:define-command-table global-example-table
   :inherit-from (key:global-table kbm:keyboard-macro-table help:help-table))

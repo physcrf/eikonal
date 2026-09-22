@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; This is the root class of all grammar symbols.
 (defclass grammar-symbol ()

@@ -12,7 +12,7 @@
 (asdf:load-system :typesetting)
 (asdf:load-system :typesetting/tests)
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (defparameter *output-dir*
   (merge-pathnames "output/"

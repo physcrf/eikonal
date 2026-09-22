@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.base)
+(cl:in-package #:eikonal.eclector.base)
 
 (defun %reader-error (stream datum
                       &rest arguments

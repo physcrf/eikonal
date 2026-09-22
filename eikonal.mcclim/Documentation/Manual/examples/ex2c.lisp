@@ -1,10 +1,10 @@
 (in-package :common-lisp-user)
 
 (defpackage "EIKONAL.APP" (:nicknames "APP")
-  (:use :clim :clim-lisp)
+  (:use :eikonal.clim :eikonal.clim.lisp)
   (:export "APP-MAIN"))
 
-(in-package :app)
+(in-package :eikonal.app)
 
 (define-application-frame superapp ()
   ((numbers :initform (loop repeat 20 collect (list (random 100000000)))

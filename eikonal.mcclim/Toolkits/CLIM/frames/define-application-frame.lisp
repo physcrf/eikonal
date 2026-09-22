@@ -15,7 +15,7 @@
 ;;; The DEFINE-APPLICATION-FRAME macro and supporting code.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defun coerce-pane-name (pane name)
   (setf (slot-value pane 'name) name)

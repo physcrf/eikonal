@@ -1,4 +1,4 @@
-(cl:in-package #:clim-test-util)
+(cl:in-package #:eikonal.clim.test.util)
 
 (defun print-test-pages (stream &rest functions)
   (loop for (page . rest) on functions

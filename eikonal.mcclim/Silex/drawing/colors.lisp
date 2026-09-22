@@ -12,7 +12,7 @@
 ;;; are defined in design.lisp, so they should be removed from the generated
 ;;; file. -- jd 2019-10-25
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ; $XConsortium: rgb.txt,v 10.41 94/02/20 18:39:36 rws Exp $
 (defconstant +snow+ (make-named-color "snow" 1.0000 0.9804 0.9804))

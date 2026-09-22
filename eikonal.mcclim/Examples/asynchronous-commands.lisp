@@ -9,10 +9,10 @@
 ;;; A testing application for the function EXECUTE-FRAME-COMMAND.
 ;;;
 
-(defpackage #:eikonal.clim.demo.execute.frame.command (:nicknames #:clim-demo.execute-frame-command)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.execute.frame.command 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:run #:homogenous))
-(in-package #:clim-demo.execute-frame-command)
+(in-package #:eikonal.clim.demo.execute.frame.command)
 
 (defun display (frame pane)
   (format pane "- left click on a frame to increase its counter~%")

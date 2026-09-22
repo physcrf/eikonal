@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; A WINDOW is an object supplied by the underlying interface
 ;;; manager.  We do not define a window class here, because we want to

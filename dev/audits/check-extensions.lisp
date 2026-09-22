@@ -27,19 +27,19 @@
 
 ;;; 这些包在核心加载前还不存在，所以按名字在运行时查找，避免读时依赖。
 (defun base-view-class (extension)
-  (funcall (fdefinition (find-symbol "VIEW-CLASS" "SECOND-CLIMACS-BASE"))
+  (funcall (fdefinition (find-symbol "VIEW-CLASS" "EIKONAL.BASE"))
            extension))
 
 (defun report-state (label)
   (format t "~&@@@ ===== ~a =====" label)
-  (dolist (name '("second-climacs-clim"
-                  "second-climacs-syntax-fundamental"
-                  "second-climacs-syntax-common-lisp"
-                  "second-climacs-clim-common-lisp-view"
-                  "second-climacs-extensions"))
+  (dolist (name '("eikonal.clim"
+                  "eikonal.syntax.fundamental"
+                  "eikonal.syntax.common.lisp"
+                  "eikonal.clim.common.lisp.view"
+                  "eikonal.extensions"))
     (format t "~&@@@   ~36a 已加载 = ~a~%" name (loaded-p name)))
   (format t "~&@@@   ~36a 存在 = ~a~%" "包 SECOND-CLIMACS-SYNTAX-COMMON-LISP"
-          (not (null (find-package "SECOND-CLIMACS-SYNTAX-COMMON-LISP"))))
+          (not (null (find-package "EIKONAL.SYNTAX.COMMON.LISP"))))
   (format t "~&@@@   ~36a = ~a~%" "view-class \"lisp\"" (base-view-class "lisp"))
   (format t "~&@@@   ~36a = ~a~%" "view-class \"asd\"" (base-view-class "asd")))
 

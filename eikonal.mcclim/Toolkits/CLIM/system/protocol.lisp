@@ -1,4 +1,4 @@
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; 9.2 Ports
 ;;;

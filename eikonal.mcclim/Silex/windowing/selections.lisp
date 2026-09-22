@@ -14,7 +14,7 @@
 ;;; symbol, so it provides an implementation for :LOCAL-SELECTION and a fallback
 ;;; for boxes :CLIPBOARD, :PRIMARY and :SECONDARY.
 ;;;
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; Internal bookkeeping
 

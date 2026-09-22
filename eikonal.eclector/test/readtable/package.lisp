@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.eclector.readtable.test (:nicknames #:eclector.readtable.test)
+(cl:defpackage #:eikonal.eclector.readtable.test 
   (:use
    #:common-lisp
    #:fiveam)
@@ -6,7 +6,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:eclector.readtable.test)
+(cl:in-package #:eikonal.eclector.readtable.test)
 
 (def-suite :eclector.readtable
   :in :eclector)

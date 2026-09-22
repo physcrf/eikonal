@@ -22,7 +22,7 @@
 ;;; Graphics.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defun do-graphics-with-options-internal
     (medium func &rest args

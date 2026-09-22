@@ -10,12 +10,12 @@
 
 ;;; Copied from colorslider
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;; example gadget definition
 (defclass gadget-test-pane (basic-gadget) ())
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defun gadget-test ()
   (loop for port in climi::*all-ports*

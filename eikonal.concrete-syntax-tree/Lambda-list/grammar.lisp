@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defclass rule ()
   ((&left-hand-side :initarg :left-hand-side :reader left-hand-side)

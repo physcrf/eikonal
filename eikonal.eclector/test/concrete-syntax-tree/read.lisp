@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.concrete-syntax-tree.test)
+(cl:in-package #:eikonal.eclector.concrete.syntax.tree.test)
 
 (in-suite :eclector.concrete-syntax-tree)
 

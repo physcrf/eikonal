@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 ;;; Helper function.
 (defun traverse-relative-wads

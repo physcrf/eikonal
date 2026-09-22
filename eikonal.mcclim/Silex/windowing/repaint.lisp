@@ -13,7 +13,7 @@
 ;;; The Repaint Protocol.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 
 ;;; Input protocol functions.

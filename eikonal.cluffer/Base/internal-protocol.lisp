@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-internal)
+(cl:in-package #:eikonal.cluffer.internal)
 
 ;;; This class is the base class for all classes representing points
 ;;; in a buffer structure where lines are attached.

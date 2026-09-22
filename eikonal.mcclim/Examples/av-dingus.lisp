@@ -1,7 +1,7 @@
 (defpackage "EIKONAL.CLIM.DEMO.DINGUS" (:nicknames "CLIM-DEMO.DINGUS")
-  (:use "CLIM-LISP")
+  (:use "EIKONAL.CLIM.LISP")
   (:export "DINGUS"))
-(in-package "CLIM-DEMO.DINGUS")
+(in-package "EIKONAL.CLIM.DEMO.DINGUS")
 
 ;;; Dingus example originates in Genera documentation that was later
 ;;; incorporated in LW CLIM documentation here:

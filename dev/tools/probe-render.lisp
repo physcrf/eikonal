@@ -21,7 +21,7 @@
         eikonal.math::*fallback-font-available-p*)
 (format t "~&@@@ 家族表里的 free-serif: ~a~%"
         (assoc '(:free-serif :roman)
-               (symbol-value (find-symbol "*FAMILIES/FACES*" "MCCLIM-TRUETYPE"))
+               (symbol-value (find-symbol "*FAMILIES/FACES*" "EIKONAL.MCCLIM.TRUETYPE"))
                :test #'equal))
 (format t "~&@@@ \\<frak-A\\> 的 unicode-fallback = ~s~%"
         (multiple-value-list (eikonal.math::unicode-fallback "frak-A")))

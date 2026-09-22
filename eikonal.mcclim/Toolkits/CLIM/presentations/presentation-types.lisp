@@ -11,7 +11,7 @@
 ;;; Defining presentation types and abbreviations.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defvar *presentation-type-table* (make-hash-table :test #'eq))
 
@@ -216,10 +216,10 @@ presentation types."
     (intern (format nil "(presentation-type ~A::~A)"
                     (package-name package)
                     (symbol-name name))
-            :clim-internals)
+            :eikonal.clim.internals)
     (intern (format nil "(presentation-type #:~A)"
                     (symbol-name name))
-            :clim-internals)))
+            :eikonal.clim.internals)))
 
 (defun transform-parameters-lambda-list (ll)
   "Change the destructuring  lambda list so that any optional or key variable

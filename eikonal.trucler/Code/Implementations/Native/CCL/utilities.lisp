@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-native-ccl)
+(cl:in-package #:eikonal.trucler.native.ccl)
 
 ;;; We use this environment whenever the environment argument of a query
 ;;; function is NIL.

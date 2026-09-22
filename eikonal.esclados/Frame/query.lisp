@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-frame)
+(cl:in-package #:eikonal.esclados.frame)
 
 (defvar *esclados-instance* nil)
 

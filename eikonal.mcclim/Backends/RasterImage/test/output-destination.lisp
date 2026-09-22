@@ -6,7 +6,7 @@
 ;;;
 ;;; ---------------------------------------------------------------------------
 
-(in-package #:mcclim-raster-image.test)
+(in-package #:eikonal.mcclim.raster.image.test)
 
 (in-suite :mcclim-raster-image)
 

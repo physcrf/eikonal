@@ -3,7 +3,7 @@
 ;;;; Modern Math glyphs that have no Unicode codepoint (MATH-table
 ;;;; size variants and extensible assembly parts). Do not edit.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defparameter *math-glyph-paths*
   '(

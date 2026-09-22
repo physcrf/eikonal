@@ -10,4 +10,4 @@
 ;;; 12.6 Pixmaps
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)

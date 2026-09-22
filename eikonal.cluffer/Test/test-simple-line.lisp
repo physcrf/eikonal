@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-test)
+(cl:in-package #:eikonal.cluffer.test)
 
 ;;; Check that moving backward on an empty simple line signals an
 ;;; error of type BEGINNING-OF-LINE.

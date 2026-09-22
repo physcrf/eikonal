@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist.dependencies)
+(cl:in-package #:eikonal.incrementalist.dependencies)
 
 ;;; Class `cell'
 

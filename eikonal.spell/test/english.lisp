@@ -1,4 +1,4 @@
-(cl:in-package #:spell.test)
+(cl:in-package #:eikonal.spell.test)
 
 (fiveam:def-suite* :spell.english
   :in :spell)

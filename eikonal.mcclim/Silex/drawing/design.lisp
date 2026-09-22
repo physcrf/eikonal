@@ -97,7 +97,7 @@
 ;;;
 ;;;      DEFAULT ink used if symbol is not bound.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 

@@ -35,7 +35,7 @@
 ;;;  space. To ensure that the border follows a record we recompute it on child
 ;;;  change. Borders are records with a bounding rectangle. -- jd 2025-06-16
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defclass bordered-output-record-mixin (standard-sequence-output-record)
   ((stream :reader border-stream :initarg :stream)

@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing)
+(cl:in-package #:eikonal.text.editing)
 
 (defmethod transpose ((cursor c:cursor) (unit t) (direction t))
   (let* ((middle   cursor)

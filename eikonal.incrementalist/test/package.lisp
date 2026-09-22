@@ -1,12 +1,12 @@
-(cl:defpackage #:eikonal.incrementalist.test (:nicknames #:incrementalist.test)
+(cl:defpackage #:eikonal.incrementalist.test 
   (:use
    #:cl)
 
   (:local-nicknames
    (#:a   #:alexandria)
 
-   (#:inc #:incrementalist)
-   (#:dep #:incrementalist.dependencies))
+   (#:inc #:eikonal.incrementalist)
+   (#:dep #:eikonal.incrementalist.dependencies))
 
   (:import-from #:fiveam
    #:def-suite
@@ -22,7 +22,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:incrementalist.test)
+(cl:in-package #:eikonal.incrementalist.test)
 
 (def-suite :incrementalist)
 

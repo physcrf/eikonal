@@ -24,8 +24,8 @@
 ;;;
 ;;; Adapted for inclusion into McCLIM by David Lichteblau.
 
-(defpackage #:eikonal.clim.tab.layout (:nicknames #:clim-tab-layout)
-  (:use #:clim #:clim-lisp)
+(defpackage #:eikonal.clim.tab.layout 
+  (:use #:eikonal.clim #:eikonal.clim.lisp)
   (:import-from #:alexandria
                 #:when-let
                 #:first-elt)
@@ -50,7 +50,7 @@
            #:com-remove-tab-page
            #:note-tab-page-changed))
 
-(in-package #:clim-tab-layout)
+(in-package #:eikonal.clim.tab.layout)
 
 ;;; Tab layout protocol
 

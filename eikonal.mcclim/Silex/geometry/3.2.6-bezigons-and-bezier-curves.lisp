@@ -11,7 +11,7 @@
 ;;; 3.2.6 Bezigons and (composite) bezier curves
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Basically, when the region protocol is truly integrated, the protocol class
 ;;; polyline should be a subclass of the protocol class polybezier and the

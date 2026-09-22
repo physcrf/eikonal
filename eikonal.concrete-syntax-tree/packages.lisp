@@ -1,5 +1,5 @@
 (cl:defpackage #:eikonal.concrete-syntax-tree
-  (:nicknames #:concrete-syntax-tree #:cst)
+  (:nicknames #:cst)
   (:use #:common-lisp)
   (:shadow #:first
            #:second

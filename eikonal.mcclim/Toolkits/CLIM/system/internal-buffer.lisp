@@ -11,7 +11,7 @@
 ;;; and is not concerned with sheets and streams.
 
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defclass internal-buffer (eikonal.cluffer.standard.buffer:buffer)
   ((string-timestamp

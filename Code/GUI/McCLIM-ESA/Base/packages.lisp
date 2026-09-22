@@ -1,30 +1,30 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.clim.base (:nicknames #:second-climacs-clim-base)
+(defpackage #:eikonal.clim.base 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:edit               #:text.editing)
-   (#:edit.search        #:text.editing.search)
-   (#:edit.exp           #:text.editing.expression)
-   (#:info               #:esclados-info-pane)
-   (#:key                #:esclados-standard-key-bindings)
-   (#:tbl                #:esclados-command-table-manipulation)
-   (#:mini               #:esclados-minibuffer)
-   (#:frame              #:esclados-frame)
-   (#:pane               #:esclados-pane)
-   (#:top                #:esclados-top-level)
-   (#:buf                #:esclados-buffer)
-   (#:io                 #:esclados-io)
-   (#:utils              #:esclados-utils)
+   (#:edit               #:eikonal.text.editing)
+   (#:edit.search        #:eikonal.text.editing.search)
+   (#:edit.exp           #:eikonal.text.editing.expression)
+   (#:info               #:eikonal.esclados.info.pane)
+   (#:key                #:eikonal.esclados.standard.key.bindings)
+   (#:tbl                #:eikonal.esclados.command.table.manipulation)
+   (#:mini               #:eikonal.esclados.minibuffer)
+   (#:frame              #:eikonal.esclados.frame)
+   (#:pane               #:eikonal.esclados.pane)
+   (#:top                #:eikonal.esclados.top.level)
+   (#:buf                #:eikonal.esclados.buffer)
+   (#:io                 #:eikonal.esclados.io)
+   (#:utils              #:eikonal.esclados.utils)
 
    ;; Only language-neutral systems are named here.  The core must not depend
    ;; on any language extension: Common Lisp support is an extension that is
    ;; loaded separately (see SECOND-CLIMACS-EXTENSIONS.ASD in the repository
    ;; root) and only then registers itself for ".lisp"/".asd" buffers.
-   (#:base               #:second-climacs-base)
-   (#:fundamental-syntax #:second-climacs-syntax-fundamental))
+   (#:base               #:eikonal.base)
+   (#:fundamental-syntax #:eikonal.syntax.fundamental))
 
   (:export
    #:climacs

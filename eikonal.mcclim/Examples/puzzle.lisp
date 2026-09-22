@@ -1,6 +1,6 @@
 ;;; $fiHeader: puzzle.lisp,v 1.23 1993/07/27 01:46:05 colin Exp $
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 "Copyright (c) 1989, 1990, 1991, 1992 Symbolics, Inc.  All rights reserved."
 

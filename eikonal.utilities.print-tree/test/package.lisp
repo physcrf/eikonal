@@ -4,12 +4,12 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.utilities.print-tree.test (:nicknames #:utilities.print-tree.test)
+(cl:defpackage #:eikonal.utilities.print-tree.test 
   (:use
    #:cl
    #:alexandria
 
-   #:utilities.print-tree
+   #:eikonal.utilities.print-tree
 
    #:fiveam)
 
@@ -20,7 +20,7 @@
    "This package contains unit tests for the utilities.print-tree
     system."))
 
-(cl:in-package #:utilities.print-tree.test)
+(cl:in-package #:eikonal.utilities.print-tree.test)
 
 (def-suite :utilities.print-tree
   :description

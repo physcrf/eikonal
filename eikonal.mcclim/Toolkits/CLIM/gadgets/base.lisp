@@ -15,7 +15,7 @@
 ;;; Implementation of gadgets as defined in 30.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;;; Notes
 

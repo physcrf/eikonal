@@ -1,11 +1,11 @@
-(cl:defpackage #:eikonal.eclector.syntax.extensions.s.expression.comment (:nicknames #:eclector.syntax-extensions.s-expression-comment)
+(cl:defpackage #:eikonal.eclector.syntax.extensions.s.expression.comment 
   (:use
    #:cl)
 
   (:export
    #:s-expression-comment))
 
-(cl:in-package #:eclector.syntax-extensions.s-expression-comment)
+(cl:in-package #:eikonal.eclector.syntax.extensions.s.expression.comment)
 
 (defun s-expression-comment (stream sub-char parameter)
   (declare (ignore sub-char))

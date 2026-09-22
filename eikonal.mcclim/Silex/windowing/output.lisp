@@ -9,7 +9,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass standard-sheet-output-mixin ()
   ())

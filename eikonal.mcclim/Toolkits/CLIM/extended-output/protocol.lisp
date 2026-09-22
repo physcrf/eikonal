@@ -1,4 +1,4 @@
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;;; Part V: Extended Stream Output Facilities
 

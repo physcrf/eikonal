@@ -9,11 +9,11 @@
 ;;; Pattern and design-related demos.
 ;;;
 
-(defpackage #:eikonal.clim.demo.patterns (:nicknames #:clim-demo.patterns)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.patterns 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:import-from #:alexandria #:if-let #:curry #:emptyp #:with-gensyms)
   (:export #:pattern-design-test))
-(in-package #:clim-demo.patterns)
+(in-package #:eikonal.clim.demo.patterns)
 
 ;;; uniform designs arranged in a pattern
 (eval-when (:compile-toplevel :load-toplevel :execute)

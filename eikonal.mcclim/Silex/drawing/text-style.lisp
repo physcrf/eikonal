@@ -12,7 +12,7 @@
 ;;; Implementation of the 11.1 Text Styles.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; TODO
 

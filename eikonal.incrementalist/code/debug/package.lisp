@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.incrementalist.debug (:nicknames #:incrementalist.debug)
+(cl:defpackage #:eikonal.incrementalist.debug 
    (:use
     #:cl)
 

@@ -1,5 +1,5 @@
 ;;;; rich-text.lisp — 富文本是 Lisp 对象
-(cl:in-package #:second-climacs-rich-text)
+(cl:in-package #:eikonal.rich.text)
 
 (defclass rich-text ()
   ((%text :initarg :text :reader rich-text-text

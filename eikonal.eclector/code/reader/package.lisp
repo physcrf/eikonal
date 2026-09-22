@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.eclector.reader (:nicknames #:eclector.reader)
+(cl:defpackage #:eikonal.eclector.reader 
   (:use
    #:common-lisp)
 
@@ -18,14 +18,14 @@
 
    #:once-only)
 
-  (:shadowing-import-from #:eclector.base
+  (:shadowing-import-from #:eikonal.eclector.base
    #:end-of-file
 
    #:read-char
 
    #:recover) ; Function and restart name
 
-  (:import-from #:eclector.base
+  (:import-from #:eikonal.eclector.base
    #:*client*
 
    #:%reader-error
@@ -52,10 +52,10 @@
   ;; Common Lisp does not have a standardized API for manipulating
   ;; readtables.  Perhaps we should write a CDR (Common Lisp Document
   ;; Repository) document suggesting such an API.
-  (:shadowing-import-from #:eclector.readtable
+  (:shadowing-import-from #:eikonal.eclector.readtable
    #:*readtable*)
 
-  (:import-from #:eclector.readtable
+  (:import-from #:eikonal.eclector.readtable
    #:dispatch-macro-character-error
    #:dispatch-character ; reader
    #:unterminated-dispatch-macro

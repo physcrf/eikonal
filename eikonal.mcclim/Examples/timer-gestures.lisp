@@ -10,9 +10,9 @@
 ;;; gesture. Features also pulse and varying qualifiers.
 
 (defpackage "EIKONAL.CLIM.DEMO.TIMER.GESTURES" (:nicknames "CLIM-DEMO.TIMER-GESTURES")
-  (:use "CLIM-LISP" "CLIM")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM")
   (:export "LE-DOT"))
-(in-package "CLIM-DEMO.TIMER-GESTURES")
+(in-package "EIKONAL.CLIM.DEMO.TIMER.GESTURES")
 
 (defgeneric display (frame stream))
 

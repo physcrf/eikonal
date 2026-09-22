@@ -1,5 +1,5 @@
 (cl:defpackage "EIKONAL.CLIM.TESTS" (:nicknames "CLIM-TESTS")
-  (:use "CLIM-LISP" "CLIM" "CLIME" "FIVEAM")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM" "CLIME" "FIVEAM")
   (:shadowing-import-from "FIVEAM" "TEST")
   (:import-from "CLIMI"
                 "COORDINATE="
@@ -11,10 +11,10 @@
                 "DYNAMIC-VARIABLE-BOUND-P" "DYNAMIC-VARIABLE-MAKUNBOUND"
                 "CLASS-WITH-DYNAMIC-SLOTS" "SLOT-DLET"
                 "DEFINE-CLASS-WITH-DYNAMIC-SLOTS")
-  (:import-from "CLIM-TEST-UTIL" "FAILS" "COMPILATION-SIGNALS")
+  (:import-from "EIKONAL.CLIM.TEST.UTIL" "FAILS" "COMPILATION-SIGNALS")
   (:export "RUN-TESTS"))
 
-(cl:in-package "CLIM-TESTS")
+(cl:in-package "EIKONAL.CLIM.TESTS")
 
 (def-suite :mcclim)
 

@@ -1,14 +1,14 @@
-(cl:defpackage #:eikonal.spell.tools.write.news (:nicknames #:spell.tools.write-news)
+(cl:defpackage #:eikonal.spell.tools.write.news 
   (:use
    #:cl)
 
   (:local-nicknames
-   (#:rc #:spell.tools.read-changes))
+   (#:rc #:eikonal.spell.tools.read.changes))
 
   (:export
    #:write-news))
 
-(cl:in-package #:spell.tools.write-news)
+(cl:in-package #:eikonal.spell.tools.write.news)
 
 (defmacro define-emitter (name (keyword &rest lambda-list) &body body)
   `(defun ,name (node stream format)

@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defmacro delay (ms)
   "This function waits a specified number of milliseconds before returning. It waits at least the

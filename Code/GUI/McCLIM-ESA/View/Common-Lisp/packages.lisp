@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.clim.view.common.lisp (:nicknames #:second-climacs-clim-view-common-lisp)
+(cl:defpackage #:eikonal.clim.view.common.lisp 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:ip          #:incrementalist)
-   (#:edit        #:text.editing)
-   (#:edit.exp    #:text.editing.expression)
-   (#:edit.search #:text.editing.search)
-   (#:tbl         #:esclados-command-table-manipulation)
-   (#:frame       #:esclados-frame)
+   (#:ip          #:eikonal.incrementalist)
+   (#:edit        #:eikonal.text.editing)
+   (#:edit.exp    #:eikonal.text.editing.expression)
+   (#:edit.search #:eikonal.text.editing.search)
+   (#:tbl         #:eikonal.esclados.command.table.manipulation)
+   (#:frame       #:eikonal.esclados.frame)
 
-   (#:base        #:second-climacs-base)
-   (#:cl-syntax   #:second-climacs-syntax-common-lisp)
-   (#:clim-base   #:second-climacs-clim-base)))
+   (#:base        #:eikonal.base)
+   (#:cl-syntax   #:eikonal.syntax.common.lisp)
+   (#:clim-base   #:eikonal.clim.base)))

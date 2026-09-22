@@ -1,4 +1,4 @@
-(cl:in-package #:spell)
+(cl:in-package #:eikonal.spell)
 
 (defun map-dictionary-file-entries (function stream)
   (labels ((process-line (line)

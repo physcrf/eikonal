@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defmethod acclimation:report-condition
     ((condition null-structure-mismatch-error) stream (language acclimation:english))

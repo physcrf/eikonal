@@ -15,7 +15,7 @@
 ;;; unified abstraction later on.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Default Color Scheme Options
 

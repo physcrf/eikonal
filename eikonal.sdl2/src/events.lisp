@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defvar *user-event-types* (make-hash-table))
 (defvar *user-event-codes* (make-hash-table))

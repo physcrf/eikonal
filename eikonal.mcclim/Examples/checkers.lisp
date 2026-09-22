@@ -10,12 +10,12 @@
 ;;; translators and commands.
 ;;;
 
-(defpackage #:eikonal.clim.demo.checkers (:nicknames #:clim-demo.checkers)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.checkers 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:run-checkers #:clim-checkers)
   (:import-from #:alexandria
                 #:if-let #:when-let #:when-let* #:iota))
-(in-package #:clim-demo.checkers)
+(in-package #:eikonal.clim.demo.checkers)
 
 (defparameter *square-side* 72)
 

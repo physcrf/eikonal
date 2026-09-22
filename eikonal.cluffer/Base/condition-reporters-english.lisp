@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-base)
+(cl:in-package #:eikonal.cluffer.base)
 
 (defmethod acclimation:report-condition
     ((condition eikonal.cluffer:beginning-of-line)

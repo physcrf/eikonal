@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-test)
+(cl:in-package #:eikonal.cluffer.test)
 
 (defun random-position (cursor)
   (setf (eikonal.cluffer:cursor-position cursor)

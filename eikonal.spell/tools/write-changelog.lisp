@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.spell.tools.write.changelog (:nicknames #:spell.tools.write-changelog)
+(cl:defpackage #:eikonal.spell.tools.write.changelog 
   (:use
    #:cl)
 
   (:local-nicknames
-   (#:ti #:spell.tools.texinfo)
-   (#:rc #:spell.tools.read-changes))
+   (#:ti #:eikonal.spell.tools.texinfo)
+   (#:rc #:eikonal.spell.tools.read.changes))
 
   (:export
    #:emit-changelog))
 
-(cl:in-package #:spell.tools.write-changelog)
+(cl:in-package #:eikonal.spell.tools.write.changelog)
 
 (defmacro define-emitter (name (keyword &rest lambda-list) &body body)
   `(defun ,name (node stream)

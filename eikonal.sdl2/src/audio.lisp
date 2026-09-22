@@ -1,4 +1,4 @@
-(in-package :sdl2)
+(in-package :eikonal.sdl2)
 
 ;; A start to the SDL2 audio interface.
 

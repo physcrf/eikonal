@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.eclector.base (:nicknames #:eclector.base)
+(cl:defpackage #:eikonal.eclector.base 
   (:use
    #:common-lisp)
 

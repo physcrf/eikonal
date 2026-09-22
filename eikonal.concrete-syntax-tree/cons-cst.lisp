@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defclass cons-cst (cst)
   (;; This slot contains a CST that represents the CAR of the

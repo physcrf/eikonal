@@ -1,4 +1,4 @@
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 (defclass sdl2-pointer (standard-pointer) ())
 

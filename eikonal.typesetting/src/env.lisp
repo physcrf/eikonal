@@ -1,4 +1,4 @@
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defstruct typesetting-env
   (font nil :type (or null math-font))

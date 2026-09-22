@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.concrete-syntax-tree.tools.texinfo (:nicknames #:concrete-syntax-tree.tools.texinfo)
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.texinfo 
   (:use
    #:cl)
 
@@ -22,7 +22,7 @@
    #:call-with-table-environment
    #:table))
 
-(cl:in-package #:concrete-syntax-tree.tools.texinfo)
+(cl:in-package #:eikonal.concrete-syntax-tree.tools.texinfo)
 
 ;;; Inline
 

@@ -21,7 +21,7 @@
 
 ;;; 标签栏的命令在 SECOND-CLIMACS-CLIM-BASE 里，没导出；按名字找。
 (defun command (name)
-  (find-symbol (string-upcase name) :second-climacs-clim-base))
+  (find-symbol (string-upcase name) :eikonal.clim.base))
 
 (defun new-buffer (&optional (name nil))
   "开一个新缓冲区并切过去（用的是 COM-NEW-BUFFER 命令调的那个函数）。"

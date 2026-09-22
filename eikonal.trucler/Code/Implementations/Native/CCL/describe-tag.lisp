@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-native-ccl)
+(cl:in-package #:eikonal.trucler.native.ccl)
 
 (defmethod eikonal.trucler:describe-tag
     ((client client) (env null) tag)

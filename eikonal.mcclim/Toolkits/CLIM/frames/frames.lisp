@@ -14,7 +14,7 @@
 ;;; Application frame classes and implementations of related protocol.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;; *application-frame* is in decls.lisp
 

@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 (defun quasi-clone (instance initarg initval)
   (apply #'make-instance

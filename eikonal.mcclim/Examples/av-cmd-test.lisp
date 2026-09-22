@@ -1,6 +1,6 @@
 ;;; This is a throw-away test to see whether &key arguments work with AV.
 
-(in-package "CLIM-USER")
+(in-package "EIKONAL.CLIM.USER")
 
 (define-application-frame av-cmd-test () ()
   (:geometry :width 1280 :height 720))

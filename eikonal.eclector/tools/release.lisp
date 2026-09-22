@@ -1,6 +1,6 @@
 #!/usr/bin/env -S cl -s alexandria -s split-sequence -s inferior-shell -s eclector-concrete-syntax-tree -L tools/read-changes.lisp -L tools/write-news.lisp
 
-(cl:defpackage #:eikonal.eclector.tools.release (:nicknames #:eclector.tools.release)
+(cl:defpackage #:eikonal.eclector.tools.release 
   (:use
    #:cl
    #:alexandria
@@ -8,10 +8,10 @@
 
   (:local-nicknames
    (#:shell   #:inferior-shell)
-   (#:changes #:eclector.tools.read-changes)
-   (#:news    #:eclector.tools.write-news)))
+   (#:changes #:eikonal.eclector.tools.read.changes)
+   (#:news    #:eikonal.eclector.tools.write.news)))
 
-(cl:in-package #:eclector.tools.release)
+(cl:in-package #:eikonal.eclector.tools.release)
 
 ;;; Data
 

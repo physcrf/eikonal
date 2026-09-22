@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing.expression)
+(cl:in-package #:eikonal.text.editing.expression)
 
 ;;; Structure editing
 

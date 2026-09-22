@@ -1,10 +1,10 @@
 ;;; ------------------------------------
 ;;; coordinate-swizzling.lisp
 
-(defpackage #:eikonal.clim.demo.coord.swizzling (:nicknames #:clim-demo.coord-swizzling)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.coord.swizzling 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:run #:coordinate-swizzling))
-(in-package #:clim-demo.coord-swizzling)
+(in-package #:eikonal.clim.demo.coord.swizzling)
 
 (eikonal.clim:define-application-frame coordinate-swizzling ()
   ()

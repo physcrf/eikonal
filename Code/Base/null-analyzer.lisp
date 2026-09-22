@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; A NULL-ANALYZER is an analyzer that does no analysis.
 

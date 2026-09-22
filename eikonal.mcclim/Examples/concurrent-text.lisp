@@ -16,9 +16,9 @@
 ;;; verify that while the text is added incrementally the animation progresses.
 
 (defpackage "EIKONAL.CLIM.DEMO.CONCURRENT.TEXT" (:nicknames "CLIM-DEMO.CONCURRENT-TEXT")
-  (:use "CLIM-LISP" "CLIM")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM")
   (:export "CONCURRENT-TEXT"))
-(in-package "CLIM-DEMO.CONCURRENT-TEXT")
+(in-package "EIKONAL.CLIM.DEMO.CONCURRENT.TEXT")
 
 ;;; Prints slips every second line that end with an index. This is the first
 ;;; synchronous pass in the demo so tha we ensure the stream size eagerly -

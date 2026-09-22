@@ -1,4 +1,4 @@
-(in-package :sdl2)
+(in-package :eikonal.sdl2)
 
 ;;; pixel formats
 (defconstant +pixelformat-unknown+ eikonal.sdl2.ffi:+sdl-pixelformat-unknown+)

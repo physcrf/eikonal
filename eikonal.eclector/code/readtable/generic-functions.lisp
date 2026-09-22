@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.readtable)
+(cl:in-package #:eikonal.eclector.readtable)
 
 ;;; This function is the generic version of the standard Common Lisp
 ;;; function with the same name.

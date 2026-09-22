@@ -13,7 +13,7 @@
 ;;; Transformation classes and methods.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; The CLIM 2 spec says:
 ;;;

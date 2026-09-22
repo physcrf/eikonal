@@ -1,7 +1,7 @@
 ;;;; packages.lisp — test package, suite hierarchy and entry point
 
-(defpackage :eikonal.typesetting.tests (:nicknames :typesetting-tests)
-  (:use :cl :typesetting :fiveam)
+(defpackage :eikonal.typesetting.tests 
+  (:use :cl :eikonal.typesetting :fiveam)
   (:export #:run-typesetting-tests
            #:fonts-default #:param #:mc #:tree-char #:char-noad #:env-default
            #:typeset-tree #:typeset-mlist #:cur-mu-at
@@ -9,7 +9,7 @@
            #:count-nodes #:child-shift #:box-width #:box-h #:box-d
            #:svg-element-counts #:svg-well-formed-p #:count-substring))
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (def-suite :typesetting :description "eikonal.typesetting: TeX-faithful math typesetting")
 

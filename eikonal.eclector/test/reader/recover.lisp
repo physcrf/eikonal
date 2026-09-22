@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader.test)
+(cl:in-package #:eikonal.eclector.reader.test)
 
 (def-suite* :eclector.reader.recover
   :in :eclector.reader)
@@ -323,7 +323,7 @@
        (check-restart 'intern)
        (invoke-restart 'intern)))
     (multiple-value-bind (symbol status)
-        (find-symbol "NO-SUCH-SYMBOL" "ECLECTOR.READER.TEST")
+        (find-symbol "NO-SUCH-SYMBOL" "EIKONAL.ECLECTOR.READER.TEST")
       (is (eq :internal status))
       (unintern symbol (symbol-package symbol)))
     ;; For SYMBOL-IS-NOT-EXTERNAL, invoke USE-VALUE restart.

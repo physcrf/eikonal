@@ -1,11 +1,11 @@
-(cl:defpackage #:eikonal.spell.tools.generate.documentation (:nicknames #:spell.tools.generate-documentation)
+(cl:defpackage #:eikonal.spell.tools.generate.documentation 
   (:use
    #:cl)
 
   (:local-nicknames
-   (#:ti #:spell.tools.texinfo)))
+   (#:ti #:eikonal.spell.tools.texinfo)))
 
-(cl:in-package #:spell.tools.generate-documentation)
+(cl:in-package #:eikonal.spell.tools.generate.documentation)
 
 ;;; Utilities
 

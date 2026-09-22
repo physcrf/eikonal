@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.spell.tools.read.changes (:nicknames #:spell.tools.read-changes)
+(cl:defpackage #:eikonal.spell.tools.read.changes 
   (:use
    #:cl)
 
@@ -7,7 +7,7 @@
    #:punctuationp
    #:split-into-lines))
 
-(cl:in-package #:spell.tools.read-changes)
+(cl:in-package #:eikonal.spell.tools.read.changes)
 
 ;;; Read changes
 

@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-utils)
+(cl:in-package #:eikonal.esclados.utils)
 
 (defclass name-mixin ()
   ((%name :accessor name

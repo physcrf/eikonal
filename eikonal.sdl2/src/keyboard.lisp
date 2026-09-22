@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (autowrap:define-bitmask-from-enum (keymod eikonal.sdl2.ffi::sdl-keymod))
 

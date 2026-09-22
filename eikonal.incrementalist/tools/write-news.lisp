@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.incrementalist.tools.write.news (:nicknames #:incrementalist.tools.write-news)
+(cl:defpackage #:eikonal.incrementalist.tools.write.news 
   (:use
    #:cl)
 
-  (:import-from #:incrementalist.tools.read-changes
+  (:import-from #:eikonal.incrementalist.tools.read.changes
    #:punctuationp
    #:split-into-lines)
 
   (:export
    #:write-news))
 
-(cl:in-package #:incrementalist.tools.write-news)
+(cl:in-package #:eikonal.incrementalist.tools.write.news)
 
 ;;; Write plaintext NEWS
 

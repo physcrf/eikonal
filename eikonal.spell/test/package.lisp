@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.spell.test (:nicknames #:spell.test)
+(cl:defpackage #:eikonal.spell.test 
   (:use
    #:cl)
 
@@ -15,7 +15,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:spell.test)
+(cl:in-package #:eikonal.spell.test)
 
 (fiveam:def-suite :spell)
 

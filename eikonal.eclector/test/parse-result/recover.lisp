@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.parse-result.test)
+(cl:in-package #:eikonal.eclector.parse.result.test)
 
 (def-suite* :eclector.parse-result.recover
   :in :eclector.parse-result)

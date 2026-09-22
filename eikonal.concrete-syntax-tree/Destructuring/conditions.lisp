@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; Supertype for condition types related to structure mismatches
 ;;; during CST destructuring.

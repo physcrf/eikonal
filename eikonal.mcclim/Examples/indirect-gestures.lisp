@@ -1,7 +1,7 @@
 (defpackage "EIKONAL.CLIM.DEMO.INDIRECT.GESTURES" (:nicknames "CLIM-DEMO.INDIRECT-GESTURES")
-  (:use "CLIM-LISP" "CLIM")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM")
   (:export "THE-GAME"))
-(in-package "CLIM-DEMO.INDIRECT-GESTURES")
+(in-package "EIKONAL.CLIM.DEMO.INDIRECT.GESTURES")
 
 ;;; This example illustrates a new extension proposed by Andrea De Michele. To
 ;;; allow more flexibility with gesture mappings indirect gestures allow to

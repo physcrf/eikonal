@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defmethod optional-parameter-bindings
     (client (parameter ordinary-optional-parameter) argument-variable)

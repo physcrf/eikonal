@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-view-common-lisp)
+(cl:in-package #:eikonal.clim.view.common.lisp)
 
 (eikonal.clim:define-command
     (com-indent-line :name t :command-table common-lisp-table)

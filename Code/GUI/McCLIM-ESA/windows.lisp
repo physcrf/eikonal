@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 ;;; 窗口分区：一个 frame 里放多块文本窗格。
 ;;;

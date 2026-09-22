@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-syntax-common-lisp)
+(cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; As usual, we don't really compute the indentation of the
 ;;; expression itself, in this case the declaration specifier.

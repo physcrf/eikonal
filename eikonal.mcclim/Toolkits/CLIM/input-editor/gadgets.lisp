@@ -1,4 +1,4 @@
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;;
 ;;; TEXT-EDITING-GADGET implements all behavior (and initargs) expected from

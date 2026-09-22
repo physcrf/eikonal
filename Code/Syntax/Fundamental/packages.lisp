@@ -1,9 +1,9 @@
-(cl:defpackage #:eikonal.syntax.fundamental (:nicknames #:second-climacs-syntax-fundamental)
+(cl:defpackage #:eikonal.syntax.fundamental 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:base #:second-climacs-base))
+   (#:base #:eikonal.base))
 
   (:shadow
    #:list-length)

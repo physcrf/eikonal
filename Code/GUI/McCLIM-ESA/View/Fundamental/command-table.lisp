@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-view-fundamental)
+(cl:in-package #:eikonal.clim.view.fundamental)
 
 (eikonal.clim:define-command-table fundamental-table
   :inherit-from

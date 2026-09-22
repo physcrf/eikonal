@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 ;;; MAPWAD calls a function for each wad in a list of wads given as
 ;;; argument.  A wad in the list can be relative or absolute.  If a

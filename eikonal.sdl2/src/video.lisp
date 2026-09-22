@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defun get-num-video-drivers ()
   (sdl-get-num-video-drivers))

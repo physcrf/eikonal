@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defun setf-name-p (name)
   (typep name '(cons (eql setf) (cons symbol null))))

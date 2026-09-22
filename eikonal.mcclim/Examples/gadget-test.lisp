@@ -10,7 +10,7 @@
 ;;; Gadget Test/Demo
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defun gadget-test (&optional frame-manager-name)
   (run-frame-top-level

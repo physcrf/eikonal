@@ -8,7 +8,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass graft (sheet-multiple-child-mixin mirrored-sheet-mixin basic-sheet)
   ((orientation :initform :default

@@ -19,7 +19,7 @@
 ;;;
 ;;; 3.2.1 Points
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass standard-point (point)
   ((x :type coordinate :initarg :x)

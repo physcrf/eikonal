@@ -1,4 +1,4 @@
-(in-package #:clim-tests)
+(in-package #:eikonal.clim.tests)
 
 (def-suite* :mcclim.drawing
   :in :mcclim)

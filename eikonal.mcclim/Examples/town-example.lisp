@@ -17,11 +17,11 @@
 ;;; commands in menus, automatically generated menus, and keystroke gestures for
 ;;; commands.
 
-(defpackage #:eikonal.clim.demo.town.example (:nicknames #:clim-demo.town-example)
-  (:use #:clim #:clim-lisp)
+(defpackage #:eikonal.clim.demo.town.example 
+  (:use #:eikonal.clim #:eikonal.clim.lisp)
   (:export #:run #:town-example))
 
-(in-package #:clim-demo.town-example)
+(in-package #:eikonal.clim.demo.town.example)
 
 ;;; view class for graphical presentations
 

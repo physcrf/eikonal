@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.base)
+(cl:in-package #:eikonal.eclector.base)
 
 #+sbcl
 (defun &optional-and-&key-style-warning-p (condition)

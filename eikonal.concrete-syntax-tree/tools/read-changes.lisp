@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.concrete-syntax-tree.tools.read.changes (:nicknames #:concrete-syntax-tree.tools.read-changes)
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.read.changes 
   (:use
    #:cl)
 
@@ -7,7 +7,7 @@
    #:punctuationp
    #:split-into-lines))
 
-(cl:in-package #:concrete-syntax-tree.tools.read-changes)
+(cl:in-package #:eikonal.concrete-syntax-tree.tools.read.changes)
 
 ;;; Read changes
 

@@ -16,7 +16,7 @@
 ;;; Implementation of the 29.2 Basic Pane Construction protocol.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;; For each of the builtin CLIM gadgets there is an abstract gadget class and
 ;; at least one "concrete" subclass which can be chosen by the frame
@@ -64,7 +64,7 @@ returned or error is signaled depending on the argument ERRORP.")
                  (find-class mapped errorp)))))
       (try-mapped pane-type)
       (if (let ((symbol-package (symbol-package pane-type)))
-            (or (eql symbol-package (find-package '#:clim))
+            (or (eql symbol-package (find-package '#:eikonal.clim))
                 (eql symbol-package (find-package '#:climi))
                 (eql symbol-package (find-package '#:keyword))))
           (let* ((symbol-name (symbol-name pane-type))

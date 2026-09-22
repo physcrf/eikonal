@@ -9,11 +9,11 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:eikonal.clim.demo.calculator (:nicknames #:clim-demo.calculator)
-  (:use #:clim #:clim-lisp)
+(defpackage #:eikonal.clim.demo.calculator 
+  (:use #:eikonal.clim #:eikonal.clim.lisp)
   (:export #:calculator-app))
 
-(in-package #:clim-demo.calculator)
+(in-package #:eikonal.clim.demo.calculator)
 
 (defparameter *calculator-text-style*
   (make-text-style :sans-serif :roman :large))

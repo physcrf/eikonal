@@ -11,7 +11,7 @@
 ;;; Implementation of the typed input.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; The input context is a cons of a presentation type and a continuation
 ;;; to call to return a presentation to that input context.

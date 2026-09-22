@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 ;;; 浏览器式的标签栏：窗口顶部一行标签，每个缓冲区一个，点一下就切过去。
 ;;;

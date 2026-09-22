@@ -1,7 +1,7 @@
 (cl:eval-when (:compile-toplevel :load-toplevel :execute)
   (ql:quickload :mcclim))
 
-(cl:in-package #:clim-user)
+(cl:in-package #:eikonal.clim.user)
 
 ; LTAG-start:hello-world-def-app
 (define-application-frame hello-world ()

@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-syntax-common-lisp)
+(cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Return the first top-level wad, or NIL if there is no top-level
 ;;; wad.

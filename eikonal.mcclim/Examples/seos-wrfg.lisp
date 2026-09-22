@@ -1,7 +1,7 @@
 (defpackage "EIKONAL.CLIM.DEMO.SEOS.WRFG" (:nicknames "CLIM-DEMO.SEOS-WRFG")
-  (:use "CLIM-LISP" "CLIM" "CLIME")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM" "CLIME")
   (:export "SEOS-WRFG"))
-(in-package "CLIM-DEMO.SEOS-WRFG")
+(in-package "EIKONAL.CLIM.DEMO.SEOS.WRFG")
 
 ;;; This demo should evolve towards line/page direction test suite. Currently
 ;;; LTR/TTB text is supported, with some limited support for RTL/TTB. Other text

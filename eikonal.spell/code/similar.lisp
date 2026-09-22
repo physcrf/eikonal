@@ -1,7 +1,7 @@
 ;;;; This file contains the implementation of the family of functions
 ;;;; that find dictionary entries which are similar to a given string.
 
-(cl:in-package #:spell)
+(cl:in-package #:eikonal.spell)
 
 ;;; The generic function `node-map-similar' accepts a query string, a
 ;;; remaining suffix length within that string and a threshold for the

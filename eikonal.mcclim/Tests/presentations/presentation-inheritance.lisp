@@ -1,4 +1,4 @@
-(cl:in-package #:clim-tests)
+(cl:in-package #:eikonal.clim.tests)
 (in-suite :mcclim.presentations)
 
 ;;; When a presentation type is defined with the same name as an

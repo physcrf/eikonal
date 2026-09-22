@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.readtable)
+(cl:in-package #:eikonal.eclector.readtable)
 
 (macrolet ((define-reporter (((condition-var condition-specializer) stream-var)
                              &body body)

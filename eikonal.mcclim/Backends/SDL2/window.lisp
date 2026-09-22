@@ -1,4 +1,4 @@
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 ;;; Usually ports start with a software renderer, and then evolve towards faster
 ;;; drawing. A separate base port with null medium saves us from the refactor in

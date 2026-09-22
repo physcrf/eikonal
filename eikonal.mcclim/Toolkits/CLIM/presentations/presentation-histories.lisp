@@ -15,7 +15,7 @@
 ;;; presentation type -- this is to enable users i.e to insert incomplete input.
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; This allocates a hash table even if the frame doesn't support
 ;;; histories!  I'm over it already. -- moore

@@ -9,7 +9,7 @@
 ;;; A simple program for displaying images of formats known to McCLIM.
 ;;;
 
-(in-package :clim-demo)
+(in-package :eikonal.clim.demo)
 
 (defclass image-viewer-gadget (value-gadget)
   ()

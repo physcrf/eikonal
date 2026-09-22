@@ -1,9 +1,9 @@
-(cl:defpackage #:eikonal.eclector.parse.result.test (:nicknames #:eclector.parse-result.test)
+(cl:defpackage #:eikonal.eclector.parse.result.test 
   (:use
    #:common-lisp
    #:fiveam)
 
-  (:import-from #:eclector.test
+  (:import-from #:eikonal.eclector.test
    #:equal* #:equalp*
 
    #:do-input-cases        #:expect
@@ -13,7 +13,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:eclector.parse-result.test)
+(cl:in-package #:eikonal.eclector.parse.result.test)
 
 (def-suite :eclector.parse-result
   :in :eclector)

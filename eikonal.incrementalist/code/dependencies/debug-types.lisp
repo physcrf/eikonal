@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist.dependencies)
+(cl:in-package #:eikonal.incrementalist.dependencies)
 
 (defun %every-cell (object)
   (and (listp object)

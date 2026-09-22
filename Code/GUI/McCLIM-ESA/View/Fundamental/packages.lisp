@@ -1,12 +1,12 @@
-(cl:defpackage #:eikonal.clim.view.fundamental (:nicknames #:second-climacs-clim-view-fundamental)
+(cl:defpackage #:eikonal.clim.view.fundamental 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:edit               #:text.editing)
-   (#:base               #:second-climacs-base)
-   (#:fundamental-syntax #:second-climacs-syntax-fundamental)
-   (#:clim-base          #:second-climacs-clim-base))
+   (#:edit               #:eikonal.text.editing)
+   (#:base               #:eikonal.base)
+   (#:fundamental-syntax #:eikonal.syntax.fundamental)
+   (#:clim-base          #:eikonal.clim.base))
 
   (:export
    #:fundamental-view

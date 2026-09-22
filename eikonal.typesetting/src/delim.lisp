@@ -5,7 +5,7 @@
 ;;;; height_plus_depth (L14015). A delimiter field is the four-quarterword
 ;;;; (small_fam, small_char, large_fam, large_char) record of tex.web §706.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 ;;; ---------------------------------------------------------------------------
 ;;; char_info helpers (tex.web: char_tag / rem_byte / height / depth)

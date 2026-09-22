@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defparameter *ordinary-required-parameter-group*
   '((ordinary-required-parameter-group <-

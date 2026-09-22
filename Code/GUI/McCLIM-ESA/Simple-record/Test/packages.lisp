@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.clim.simple.editor.record.test (:nicknames #:clim-simple-editor-record-test)
+(cl:defpackage #:eikonal.clim.simple.editor.record.test 
   (:use
    #:common-lisp)
 

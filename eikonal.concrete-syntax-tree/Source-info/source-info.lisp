@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree-source-info)
+(cl:in-package #:eikonal.concrete-syntax-tree.source.info)
 
 ;;; This module is provided for convenience.  It is not required in
 ;;; order for the rest of this library to work.

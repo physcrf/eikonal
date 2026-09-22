@@ -8,7 +8,7 @@
 ;;;
 ;;; Windowing protocol (with extensions).
 ;;;
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; Windowing Substrate
 

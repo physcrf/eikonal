@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 (deftype stream-line-designator ()
   '(or null stream-line-number))

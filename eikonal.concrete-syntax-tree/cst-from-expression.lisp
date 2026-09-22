@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; Given EXPRESSION and a (possibly empty) hash-table mapping
 ;;; expressions to CSTs, build a CST from EXPRESSION in such a way

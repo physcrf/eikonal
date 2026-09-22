@@ -6,7 +6,7 @@
 ;;;; glue_order / glue_set) exactly as TeX does; the actual per-glue width is
 ;;;; recovered at output time by GLUE-WIDTH-IN-BOX, mirroring hlist_out.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 ;;; tex.web §133-§135: the running dimension sentinel (null_flag).
 (defconstant +null-flag+ (- (ash 1 30)))

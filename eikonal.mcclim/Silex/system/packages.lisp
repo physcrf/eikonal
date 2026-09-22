@@ -247,13 +247,13 @@
                                 (when sym
                                   (push (car sym) res)
                                   (cond
-                                    ((and (find-package :clim-lisp-patch)
-                                          (multiple-value-bind (sym2 res) (find-symbol (symbol-name nam) :clim-lisp-patch)
+                                    ((and (find-package :eikonal.clim.lisp.patch)
+                                          (multiple-value-bind (sym2 res) (find-symbol (symbol-name nam) :eikonal.clim.lisp.patch)
                                             (and sym2 (eq res :external))))
                                      ;;
                                      (format t "~&;; ~S is patched." sym)
                                      (force-output)
-                                     (push-import-from nam :clim-lisp-patch))
+                                     (push-import-from nam :eikonal.clim.lisp.patch))
                                     (t
                                      (setf sym (car sym))
                                      ;; clisp has no (:import ..) arg!
@@ -273,7 +273,7 @@
                  (setf export-ansi (grok all-ansi-symbols packages))
                  (setf export-gray (grok gray-symbols gray-packages))
                  `(progn
-                   (defpackage :eikonal.clim.lisp (:nicknames :clim-lisp) (:use)
+                   (defpackage :eikonal.clim.lisp  (:use)
                      ,@(mapcar (lambda (spec)
                                  (destructuring-bind (package . syms) spec
                                    `(:import-from ,package ,@syms)))
@@ -285,10 +285,10 @@
                       ,@(mapcar #'symbol-name export-gray) )) ))))
       (dump-defpackage) ))
 
-(defpackage :eikonal.clim (:nicknames :clim)
+(defpackage :eikonal.clim 
   (:use)
   ;;
-  (:import-from :clim-lisp
+  (:import-from :eikonal.clim.lisp
    #:and
    #:boolean
    #:character
@@ -1839,7 +1839,7 @@
    #:+dark-cyan+ #:+darkcyan+ #:+dark-magenta+ #:+darkmagenta+
    #:+dark-red+ #:+darkred+ #:+light-green+ #:+lightgreen+ ))
 
-(defpackage :eikonal.clim.sys (:nicknames :clim-sys)
+(defpackage :eikonal.clim.sys 
   (:use)
   ;;
   (:export
@@ -1898,7 +1898,7 @@
 
 (defpackage :eikonal.clim.extensions
   (:use)
-  (:nicknames :clim-extensions :clime)
+  (:nicknames :clime)
   (:export
    ;; regions
    #:standard-region-complement
@@ -2110,8 +2110,8 @@
 ;;; whose symbol package is CLIM or CLIMI.
 
 (defpackage #:eikonal.clim.backend
-  (:nicknames #:clim-backend :climb)
-  (:use :clim :clim-extensions)
+  (:nicknames :climb)
+  (:use :eikonal.clim :eikonal.clim.extensions)
   (:export
    ;; CLIM-INTERNALS
    #:find-port-type
@@ -2240,11 +2240,11 @@
    #:destination-element-type))
 
 (defpackage :eikonal.clim.internals
-  (:use :clim :clim-sys :clim-extensions :clim-backend :clim-lisp)
-  (:nicknames :clim-internals :climi)
+  (:use :eikonal.clim :eikonal.clim.sys :eikonal.clim.extensions :eikonal.clim.backend :eikonal.clim.lisp)
+  (:nicknames :climi)
   (:local-nicknames (:mop #:c2mop))
   (:import-from #:alexandria #:make-keyword #:emptyp #:last-elt #:assoc-value #:xor)
   (:intern #:letf))
 
-(defpackage :eikonal.clim.user (:nicknames :clim-user)
-  (:use :clim :clime :clim-lisp))
+(defpackage :eikonal.clim.user 
+  (:use :eikonal.clim :clime :eikonal.clim.lisp))

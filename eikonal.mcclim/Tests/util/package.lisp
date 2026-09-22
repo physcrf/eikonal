@@ -1,7 +1,7 @@
-(cl:defpackage #:eikonal.clim.test.util (:nicknames #:clim-test-util)
+(cl:defpackage #:eikonal.clim.test.util 
   (:use
-   #:clim-lisp
-   #:clim
+   #:eikonal.clim.lisp
+   #:eikonal.clim
    #:clime)
 
   (:export
@@ -23,7 +23,7 @@
 
    #:compilation-signals))
 
-(cl:in-package #:clim-test-util)
+(cl:in-package #:eikonal.clim.test.util)
 
 ;;; Expected failures
 (defvar *report-expected-fails* nil)

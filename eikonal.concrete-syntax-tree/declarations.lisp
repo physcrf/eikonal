@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; This function has four parameters.  The first parameter identifies
 ;;; the client system.  We do not specialize on that parameter, but

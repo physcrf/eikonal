@@ -28,10 +28,10 @@
     (and system (asdf:component-loaded-p system))))
 
 (format t "~&@@@ 只加载扩展: 核心已加载 = ~a, 扩展已加载 = ~a~%"
-        (loaded-p "second-climacs-clim")
-        (loaded-p "second-climacs-clim-common-lisp-view"))
+        (loaded-p "eikonal.clim")
+        (loaded-p "eikonal.clim.common.lisp.view"))
 (format t "~&@@@ view-class \"lisp\" = ~a~%"
-        (funcall (fdefinition (find-symbol "VIEW-CLASS" "SECOND-CLIMACS-BASE"))
+        (funcall (fdefinition (find-symbol "VIEW-CLASS" "EIKONAL.BASE"))
                  "lisp"))
 (format t "~&@@@ DONE~%")
 (finish-output)

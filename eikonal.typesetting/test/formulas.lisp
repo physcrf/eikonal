@@ -1,6 +1,6 @@
 ;;;; formulas.lisp — multi-atom formulas that exercise the whole pipeline
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/formulas)
 

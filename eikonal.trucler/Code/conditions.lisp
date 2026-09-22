@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 (define-condition undefined-function-referred-to-by-inline-declaration
     (program-error acclimation:condition)

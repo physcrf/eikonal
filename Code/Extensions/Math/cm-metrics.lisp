@@ -11,7 +11,7 @@
 ;;;;
 ;;;; (code width height depth italic), all in scaled points.
 
-(cl:in-package #:second-climacs-math)
+(cl:in-package #:eikonal.math)
 
 (defparameter *cm-metrics*
   '(

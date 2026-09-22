@@ -11,7 +11,7 @@
 ;;; 29.4.5 Creating a Standalone CLIM Window
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass window-stream (clim-stream-pane)
   ())

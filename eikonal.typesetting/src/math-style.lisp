@@ -1,4 +1,4 @@
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 ;;; Math styles are defparameter (not defconstant) so they can be reassigned
 ;;; at runtime (e.g. to retarget a style table) without recompiling. They hold

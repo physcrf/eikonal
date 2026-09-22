@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 ;;; Inline objects: a buffer item that is not a character and knows how to be
 ;;; measured and drawn inside a line.

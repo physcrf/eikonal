@@ -1,4 +1,4 @@
-(cl:in-package #:spell)
+(cl:in-package #:eikonal.spell)
 
 ;;; Trie node protocol default behavior
 

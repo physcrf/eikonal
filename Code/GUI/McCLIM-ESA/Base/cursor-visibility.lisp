@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 ;;; Where the cursor is on the pane, and what part of the buffer is visible.
 ;;; Both questions used to be answered with a fixed grid - the pane's text style

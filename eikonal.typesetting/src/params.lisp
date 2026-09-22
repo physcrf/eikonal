@@ -4,7 +4,7 @@
 ;;;; ambiguous between num1 and default-rule-thickness). Each parameter
 ;;;; is a distinct keyword key, eliminating the slot collision at the root.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defparameter *font-param-count* 23)
 (defparameter *math-family-count* 4)               ; cmr/cmmi/cmsy/cmex

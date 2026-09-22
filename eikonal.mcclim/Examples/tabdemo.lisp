@@ -1,8 +1,8 @@
-(defpackage #:eikonal.clim.demo.tabdemo (:nicknames #:clim-demo.tabdemo)
-  (:use #:clim #:clim-lisp #:clim-tab-layout)
+(defpackage #:eikonal.clim.demo.tabdemo 
+  (:use #:eikonal.clim #:eikonal.clim.lisp #:eikonal.clim.tab.layout)
   (:export #:tabdemo))
 
-(in-package #:clim-demo.tabdemo)
+(in-package #:eikonal.clim.demo.tabdemo)
 
 ;;; example and testing code
 

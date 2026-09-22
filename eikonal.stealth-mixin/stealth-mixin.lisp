@@ -1,4 +1,4 @@
-(cl:in-package :stealth-mixin)
+(cl:in-package :eikonal.stealth-mixin)
 
 ;;;; The following hack is due to Gilbert Baumann.  It allows us to
 ;;;; dynamically mix in classes into a class without the latter being

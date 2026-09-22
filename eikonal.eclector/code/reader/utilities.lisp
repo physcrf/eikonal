@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader)
+(cl:in-package #:eikonal.eclector.reader)
 
 (defun numeric-token-length (token)
   (with-standard-io-syntax (length (prin1-to-string token))))

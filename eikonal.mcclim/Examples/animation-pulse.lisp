@@ -14,9 +14,9 @@
 ;;; because there are no competition to access the output record history.
 
 (defpackage "EIKONAL.CLIM.DEMO.ANIMATION.PULSE" (:nicknames "CLIM-DEMO.ANIMATION-PULSE")
-  (:use "CLIM-LISP" "CLIM")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM")
   (:export "ANIMATION-PULSE"))
-(in-package "CLIM-DEMO.ANIMATION-PULSE")
+(in-package "EIKONAL.CLIM.DEMO.ANIMATION.PULSE")
 
 
 ;;; Drawing functions and utilities

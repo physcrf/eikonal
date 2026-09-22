@@ -11,7 +11,7 @@
 ;;; Implementation of presentation translators as defined in 23.7.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 
 ;;; 23.7.1 Defining Presentation Translators

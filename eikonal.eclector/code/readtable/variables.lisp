@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.readtable)
+(cl:in-package #:eikonal.eclector.readtable)
 
 ;;; We use DEFVAR instead of DEFPARAMETER to ensure that loading
 ;;; Eclector a second time does not temporarily reset *READTABLE* to

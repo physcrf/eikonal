@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-reference)
+(cl:in-package #:eikonal.trucler.reference)
 
 (defmethod eikonal.trucler:add-lexical-variable
     ((client client) (environment environment) symbol &optional identity)

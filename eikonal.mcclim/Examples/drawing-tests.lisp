@@ -14,7 +14,7 @@
 ;;; multiple backends.
 
 (defpackage "EIKONAL.CLIM.DEMO.DRAWING.TESTS" (:nicknames "CLIM-DEMO.DRAWING-TESTS")
-  (:use "CLIM-LISP" "CLIM" "CLIM-EXTENSIONS")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM" "EIKONAL.CLIM.EXTENSIONS")
   (:import-from #:alexandria
                 #:symbolicate
                 #:with-gensyms
@@ -23,7 +23,7 @@
   (:export
    #:drawing-tests))
 
-(in-package #:clim-demo.drawing-tests)
+(in-package #:eikonal.clim.demo.drawing.tests)
 
 
 ;;; Test database

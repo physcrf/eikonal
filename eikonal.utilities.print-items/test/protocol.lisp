@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:utilities.print-items.test)
+(cl:in-package #:eikonal.utilities.print-items.test)
 
 (in-suite utilities.print-items)
 

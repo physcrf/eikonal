@@ -12,11 +12,11 @@
 ;;; A simple vector drawing application.
 ;;;
 
-(defpackage #:eikonal.clim.demo.clim.fig (:nicknames #:clim-demo.clim-fig)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.clim.fig 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:import-from #:alexandria #:when-let #:curry)
   (:export #:clim-fig)) ; Function and application frame class
-(in-package #:clim-demo.clim-fig)
+(in-package #:eikonal.clim.demo.clim.fig)
 
 (defclass canvas-pane (application-pane)
   ())

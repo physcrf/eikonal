@@ -40,7 +40,7 @@
 
 ;;; Guess, we just do, it couldn't hurt.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Macro argument checking
 

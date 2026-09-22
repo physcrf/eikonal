@@ -1,7 +1,7 @@
 (cl:eval-when (:compile-toplevel :load-toplevel :execute)
   (ql:quickload :mcclim))
 
-(cl:in-package #:clim-user)
+(cl:in-package #:eikonal.clim.user)
 
 (define-application-frame hello-frame () ()
   (:pane (make-instance 'hello-data-pane

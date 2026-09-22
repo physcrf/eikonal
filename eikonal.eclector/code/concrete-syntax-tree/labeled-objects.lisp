@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.concrete-syntax-tree)
+(cl:in-package #:eikonal.eclector.concrete.syntax.tree)
 
 ;;; Fixup
 

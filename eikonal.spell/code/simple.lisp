@@ -1,4 +1,4 @@
-(in-package #:spell)
+(in-package #:eikonal.spell)
 
 (defun word (spelling type &rest initargs &key &allow-other-keys)
   (declare (ignore spelling type initargs))

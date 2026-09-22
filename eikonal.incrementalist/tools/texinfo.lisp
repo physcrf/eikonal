@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.incrementalist.tools.texinfo (:nicknames #:incrementalist.tools.texinfo)
+(cl:defpackage #:eikonal.incrementalist.tools.texinfo 
   (:use
    #:cl)
 
@@ -22,7 +22,7 @@
    #:call-with-table-environment
    #:table))
 
-(cl:in-package #:incrementalist.tools.texinfo)
+(cl:in-package #:eikonal.incrementalist.tools.texinfo)
 
 ;;; Inline
 

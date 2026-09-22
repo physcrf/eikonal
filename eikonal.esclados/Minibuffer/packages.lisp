@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.esclados.minibuffer (:nicknames #:esclados-minibuffer)
+(defpackage #:eikonal.esclados.minibuffer 
   (:use #:common-lisp)
   (:export
    #:minibuffer-pane

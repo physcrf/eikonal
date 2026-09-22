@@ -10,10 +10,10 @@
 ;;; could be added to the application.
 ;;;
 
-(defpackage #:eikonal.clim.demo.drag.and.drop.example (:nicknames #:clim-demo.drag-and-drop-example)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.drag.and.drop.example 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:dnd-commented))
-(in-package #:clim-demo.drag-and-drop-example)
+(in-package #:eikonal.clim.demo.drag.and.drop.example)
 
 
 ;;;  CUSTOM-PANE is built outside of CLIM abstractions which are

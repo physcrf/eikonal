@@ -31,7 +31,7 @@
 ;;; - (queue-read-no-hang queue)
 ;;; - (queue-read-or-wait queue timeout wait-function)
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;; Event queues
 

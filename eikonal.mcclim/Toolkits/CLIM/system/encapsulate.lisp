@@ -8,7 +8,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; The sheet protocols, as specified in Chapters Properties of Sheets
 ;;; and Sheet Protocols.

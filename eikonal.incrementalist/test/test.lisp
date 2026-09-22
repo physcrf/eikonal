@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist.test)
+(cl:in-package #:eikonal.incrementalist.test)
 
 (in-suite :incrementalist)
 

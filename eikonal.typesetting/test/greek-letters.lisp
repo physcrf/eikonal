@@ -10,7 +10,7 @@
 ;;;; letter (\number\wd/\ht/\dp of \hbox{$\displaystyle X$}); a lone Ord char
 ;;;; keeps its italic correction, so the width is charwd + charic.
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/greek)
 

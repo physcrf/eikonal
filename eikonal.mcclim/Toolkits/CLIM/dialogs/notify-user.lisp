@@ -23,7 +23,7 @@
 ;;;     improved to produce comparable dialogs.
 ;;;   - Should the user really be able to close the window from the WM?
 ;;;
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defmethod notify-user (frame message &rest args)
   (apply #'frame-manager-notify-user

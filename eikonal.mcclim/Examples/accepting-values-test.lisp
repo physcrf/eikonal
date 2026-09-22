@@ -1,7 +1,7 @@
 (defpackage "EIKONAL.CLIM.DEMO.ACCEPTING.VALUES" (:nicknames "CLIM-DEMO.ACCEPTING-VALUES")
-  (:use "CLIM-LISP" "CLIM")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM")
   (:export "AV-TEST"))
-(in-package "CLIM-DEMO.ACCEPTING-VALUES")
+(in-package "EIKONAL.CLIM.DEMO.ACCEPTING.VALUES")
 
 (defun make-av-toggle (slot-name default)
   (with-application-frame (frame)

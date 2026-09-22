@@ -26,7 +26,7 @@
 ;;; axes. Internally McCLIM represents an ellipse as its center, axes, rotation
 ;;; and angles.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass elliptical-thing (cached-bbox-mixin)
   ((center-point

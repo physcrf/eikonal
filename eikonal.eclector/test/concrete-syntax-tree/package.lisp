@@ -1,9 +1,9 @@
-(cl:defpackage #:eikonal.eclector.concrete.syntax.tree.test (:nicknames #:eclector.concrete-syntax-tree.test)
+(cl:defpackage #:eikonal.eclector.concrete.syntax.tree.test 
   (:use
    #:common-lisp
    #:fiveam)
 
-  (:import-from #:eclector.test
+  (:import-from #:eikonal.eclector.test
    #:equal* #:equalp*
 
    #:do-input-cases        #:expect
@@ -17,7 +17,7 @@
 
    #:gen-labels-and-references)
 
-  (:import-from #:eclector.reader.test
+  (:import-from #:eikonal.eclector.reader.test
    #:call-counting-client
    #:fixup-graph-count
    #:fixup-count)
@@ -25,7 +25,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:eclector.concrete-syntax-tree.test)
+(cl:in-package #:eikonal.eclector.concrete.syntax.tree.test)
 
 (def-suite :eclector.concrete-syntax-tree)
 

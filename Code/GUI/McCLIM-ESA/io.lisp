@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 (defmethod buf:frame-make-buffer-from-stream ((frame climacs) stream)
   (let* ((buffer (base:make-empty-standard-buffer))

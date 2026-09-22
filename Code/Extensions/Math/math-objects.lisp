@@ -32,7 +32,7 @@
 ;;;; character or a name; the markup reader that lives there is one importer
 ;;;; among however many there will be and is not on this path.
 
-(in-package #:second-climacs-math)
+(in-package #:eikonal.math)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Lisp expression -> noads
@@ -239,7 +239,7 @@ formula reads the same whichever package it is written in."
         ;; is A subset-of B union C.  With arguments it goes between them (or in
         ;; front of the single one), without any it is just the symbol.
         ((known-symbol-p head)
-         (let ((name (intern (string-upcase head) :second-climacs-math)))
+         (let ((name (intern (string-upcase head) :eikonal.math)))
            (case (length arguments)
              (0 (name-noads name))
              (1 (append (name-noads name) (argument 0)))

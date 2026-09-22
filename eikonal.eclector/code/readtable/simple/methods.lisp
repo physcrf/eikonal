@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.readtable.simple)
+(cl:in-package #:eikonal.eclector.readtable.simple)
 
 (defmethod eikonal.eclector.readtable:readtablep ((readtable readtable))
   t)

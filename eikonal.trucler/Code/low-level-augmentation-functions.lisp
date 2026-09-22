@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 (defgeneric augment-with-variable-description
     (client environment variable-description))

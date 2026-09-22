@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-native-sbcl)
+(cl:in-package #:eikonal.trucler.native.sbcl)
 
 (defmethod eikonal.trucler:describe-function
     ((client client) (env null) name)

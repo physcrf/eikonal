@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist.test)
+(cl:in-package #:eikonal.incrementalist.test)
 
 (def-suite* :incrementalist.regressions
   :in :incrementalist)
@@ -16,7 +16,7 @@ correctly."
 
       (test-case "foo'")
 
-      (test-case "(cl:in-package #:incrementalist)
+      (test-case "(cl:in-package #:eikonal.incrementalist)
 
               (defun whitespacep (character)
                 (member character '(#\\Space #\\Newline)))

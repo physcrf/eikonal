@@ -1,4 +1,4 @@
-(in-package #:mcclim-render)
+(in-package #:eikonal.mcclim.render)
 
 (defclass render-medium-mixin (ttf-medium-mixin basic-medium)
   ((%buffer% ;; stores the drawn string glyph ids.

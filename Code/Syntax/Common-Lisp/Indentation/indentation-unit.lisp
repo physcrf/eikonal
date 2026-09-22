@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-syntax-common-lisp)
+(cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Indentation is computed only for wads that start a line.
 

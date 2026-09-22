@@ -9,7 +9,7 @@
 ;;; CLIM-2, Chapter 32.2 Multi-processing (using a library bordeaux-threads).
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; B.2 Multi-processing
 ;;;

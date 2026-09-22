@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-reference)
+(cl:in-package #:eikonal.trucler.reference)
 
 (defmethod eikonal.trucler:augment-with-variable-description
     ((client client) (environment environment) (variable-description eikonal.trucler:variable-description))

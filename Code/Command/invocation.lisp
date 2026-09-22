@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-command)
+(cl:in-package #:eikonal.command)
 
 (defclass invocation ()
   ())

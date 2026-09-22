@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing)
+(cl:in-package #:eikonal.text.editing)
 
 (declaim (inline %insert-item))
 (defun %insert-item (cursor item)

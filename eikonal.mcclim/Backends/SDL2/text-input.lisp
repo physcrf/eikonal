@@ -18,7 +18,7 @@
 ;;; :TEXTINPUT events instead (see KEYBOARD.LISP). This table is only about
 ;;; the key names, which are used to match the gestures.
 
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 (defparameter *keysym-from-code* (make-hash-table))
 (defparameter *keysym-from-name* (make-hash-table))
@@ -87,7 +87,7 @@ pointer (or NULL) for a keycode that is not a valid SDL keycode."
       for upper-char = (code-char (- lower-code 32))
       for key-code = lower-code
       for key-name = (alx:make-keyword (string upper-char))
-      do (let ((sldk-key (alx:format-symbol "SDL2-FFI" "+SDLK-~C+" upper-char)))
+      do (let ((sldk-key (alx:format-symbol "EIKONAL.SDL2.FFI" "+SDLK-~C+" upper-char)))
            ;; This is a sanity test, can be skipped.
            (assert (eql key-code (symbol-value sldk-key))))
          (define-keysym key-name key-code))
@@ -98,7 +98,7 @@ pointer (or NULL) for a keycode that is not a valid SDL keycode."
 (loop for digit across "1234567890"
       for key-code = (char-code digit)
       for key-name = (alx:make-keyword (string digit))
-      do (let ((sldk-key (alx:format-symbol "SDL2-FFI" "+SDLK-~C+" digit)))
+      do (let ((sldk-key (alx:format-symbol "EIKONAL.SDL2.FFI" "+SDLK-~C+" digit)))
            ;; This is a sanity test, can be skipped.
            (assert (eql key-code (symbol-value sldk-key))))
       do (define-keysym key-name key-code))
@@ -185,5 +185,5 @@ pointer (or NULL) for a keycode that is not a valid SDL keycode."
 ;;; Function keys
 (loop for i from 1 to 24
       for name = (alx:make-keyword (format nil "F~d" i))
-      for sdlk-key = (alx:format-symbol "SDL2-FFI" "+SDLK-F~d+" i)
+      for sdlk-key = (alx:format-symbol "EIKONAL.SDL2.FFI" "+SDLK-F~d+" i)
       do (define-keysym name (symbol-value sdlk-key)))

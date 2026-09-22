@@ -10,7 +10,7 @@
 ;;;; CLASS is one of :ORD :OP :BIN :REL :OPEN :CLOSE :PUNCT :INNER,
 ;;;; FAMILY is 0=cmr 1=cmmi 2=cmsy 3=cmex, CODE is the font slot.
 
-(cl:in-package #:second-climacs-math)
+(cl:in-package #:eikonal.math)
 
 (defparameter *symbols*
   ;; (name unicode class family code)

@@ -1,7 +1,7 @@
 (cl:eval-when (:compile-toplevel :load-toplevel :execute)
   (ql:quickload :mcclim))
 
-(cl:in-package #:clim-user)
+(cl:in-package #:eikonal.clim.user)
 
 ; LTAG-start:scheduler-part1
 (defvar *days* #("Sun" "Mon" "Tue" "Wed" "Thu" "Fri" "Sat"))

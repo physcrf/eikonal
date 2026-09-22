@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-reference)
+(cl:in-package #:eikonal.trucler.reference)
 
 (defmethod eikonal.trucler:restrict-for-macrolet-expander
     ((client client) (environment environment))

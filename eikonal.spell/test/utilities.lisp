@@ -1,4 +1,4 @@
-(cl:in-package #:spell.test)
+(cl:in-package #:eikonal.spell.test)
 
 (defun progress-reporter (&key (stream *trace-output*) (indicator #\.))
   (let ((i 0))
@@ -27,7 +27,7 @@
        (string= (eikonal.spell:base result) base)
        (loop :for (key value) :on initargs :by #'cddr
              :for function = (find-symbol (symbol-name key)
-                                          (find-package '#:spell))
+                                          (find-package '#:eikonal.spell))
              :always (equal (funcall function result) value))))
 
 (defun set-equal/equal (a b)

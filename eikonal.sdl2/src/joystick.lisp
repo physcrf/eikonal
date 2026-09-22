@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defmacro joystick-update ()
   "Use this function to update the current state of the open joysticks.

@@ -24,7 +24,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defclass accept-values-pane (accept-values-mixin clim-stream-pane)
   ()

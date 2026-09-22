@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; An ANALYZER is an object that interprets the contents of a buffer
 ;;; in a particular way.

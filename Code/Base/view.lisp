@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; A VIEW is an object that determines some aspects about how the
 ;;; result of an analysis is to be shown to the user.

@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defparameter *colors* (list +black+ +white+ +red+ +green+ +blue+ +magenta+
                              +cyan+ +yellow+))

@@ -19,7 +19,7 @@
 ;;;
 ;;; 3.2.4 Rectangles
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass standard-rectangle (rectangle)
   ((coordinates :initform (make-array 4 :element-type 'coordinate))))

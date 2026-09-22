@@ -15,11 +15,11 @@
 ;;; payment record, or to modify some information such as the address.
 ;;;
 
-(defpackage #:eikonal.clim.demo.views.example (:nicknames #:clim-demo.views-example)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.views.example 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:views-example))
 
-(in-package #:clim-demo.views-example)
+(in-package #:eikonal.clim.demo.views.example)
 
 ;;; part of application "business logic"
 (defclass person ()

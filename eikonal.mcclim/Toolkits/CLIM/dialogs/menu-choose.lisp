@@ -28,7 +28,7 @@
 ;;;
 ;;; - :DIVIDER type menu items.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;; Spec function.
 (defgeneric menu-choose

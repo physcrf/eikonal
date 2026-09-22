@@ -5,7 +5,7 @@
 ;;;; and the chain runs through N-LINK. Most trees compile to a single noad;
 ;;;; :delimited compiles to left_noad …content… right_noad.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defstruct math-tree
   (label nil :type symbol)

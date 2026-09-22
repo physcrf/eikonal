@@ -12,10 +12,10 @@
 ;;; like to ensure continues to work? Add a test for it here!
 ;;;
 
-(defpackage #:eikonal.clim.demo.misc (:nicknames #:clim-demo.misc)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.misc 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:misc-tests))
-(in-package #:clim-demo.misc)
+(in-package #:eikonal.clim.demo.misc)
 
 (define-presentation-type border-style ())
 

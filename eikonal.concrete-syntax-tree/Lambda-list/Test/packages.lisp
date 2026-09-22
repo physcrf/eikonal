@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.concrete-syntax-tree.lambda.list.test (:nicknames #:concrete-syntax-tree-lambda-list-test)
+(cl:defpackage #:eikonal.concrete-syntax-tree.lambda.list.test 
   (:use
    #:common-lisp)
 
@@ -12,7 +12,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:concrete-syntax-tree-lambda-list-test)
+(cl:in-package #:eikonal.concrete-syntax-tree.lambda.list.test)
 
 (def-suite :concrete-syntax-tree-lambda-list)
 

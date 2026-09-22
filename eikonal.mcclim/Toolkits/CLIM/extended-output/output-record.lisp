@@ -81,7 +81,7 @@
 ;;;
 ;;; - Rounding of coordinates.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; These generic functions need to be implemented for all the basic
 ;;; displayed-output-records, so they are defined in this file.

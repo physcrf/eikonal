@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-base)
+(cl:in-package #:eikonal.cluffer.base)
 
 (define-condition eikonal.cluffer:cluffer-error (error acclimation:condition)
   ())

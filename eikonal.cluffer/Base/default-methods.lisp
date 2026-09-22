@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-base)
+(cl:in-package #:eikonal.cluffer.base)
 
 ;;; Default method on ITEM-COUNT specialized to CURSOR.
 ;;;

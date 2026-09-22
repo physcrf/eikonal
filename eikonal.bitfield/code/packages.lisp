@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.bitfield (:nicknames #:bitfield)
+(defpackage #:eikonal.bitfield 
   (:use #:common-lisp)
   (:export
    #:bitfield

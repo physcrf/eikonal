@@ -12,7 +12,7 @@
 ;;; presentation type predicates and utilities.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (define-presentation-generic-function %describe-presentation-type
     describe-presentation-type

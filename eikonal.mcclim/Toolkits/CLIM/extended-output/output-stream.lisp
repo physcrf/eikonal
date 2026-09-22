@@ -9,7 +9,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Standard-Output-Stream class
 (defclass standard-output-stream (output-stream) ())

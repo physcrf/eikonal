@@ -5,7 +5,7 @@
 ;;;; and its helpers (mlist.lisp), plus a thin front end (math-tree / math-mode)
 ;;;; and the SVG renderer (render.lisp).
 
-(defpackage :eikonal.typesetting (:nicknames :typesetting)
+(defpackage :eikonal.typesetting 
   (:use :cl)
   (:export
    ;; === scaled fixed-point arithmetic ===

@@ -1,4 +1,4 @@
-(cl:in-package #:clim-simple-editor-record)
+(cl:in-package #:eikonal.clim.simple.editor.record)
 
 ;;; While it is possible to have nodes of the tree contain output
 ;;; records of any type that is a subclass of the class

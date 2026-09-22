@@ -1,6 +1,6 @@
 #!/usr/bin/env -S cl -s alexandria -s split-sequence -s inferior-shell -s eclector-concrete-syntax-tree -L tools/read-changes.lisp -L tools/write-news.lisp
 
-(cl:defpackage #:eikonal.concrete-syntax-tree.tools.release (:nicknames #:concrete-syntax-tree.tools.release)
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.release 
   (:use
    #:cl
    #:alexandria
@@ -8,11 +8,11 @@
 
   (:local-nicknames
    (#:shell   #:inferior-shell)
-   (#:cst     #:concrete-syntax-tree)
-   (#:changes #:concrete-syntax-tree.tools.read-changes)
-   (#:news    #:concrete-syntax-tree.tools.write-news)))
+   (#:cst     #:eikonal.concrete-syntax-tree)
+   (#:changes #:eikonal.concrete-syntax-tree.tools.read.changes)
+   (#:news    #:eikonal.concrete-syntax-tree.tools.write.news)))
 
-(cl:in-package #:concrete-syntax-tree.tools.release)
+(cl:in-package #:eikonal.concrete-syntax-tree.tools.release)
 
 ;;; Data
 

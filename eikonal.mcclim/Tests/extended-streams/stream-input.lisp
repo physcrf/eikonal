@@ -8,7 +8,7 @@
 ;;;
 ;;; Tests for stream input.
 
-(in-package #:clim-tests)
+(in-package #:eikonal.clim.tests)
 
 (def-suite* :mcclim.extended-streams.stream-input
   :in :mcclim)

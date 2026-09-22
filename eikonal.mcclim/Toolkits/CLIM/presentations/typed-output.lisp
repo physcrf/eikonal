@@ -11,7 +11,7 @@
 ;;; Implementation of the typed output.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defmacro with-output-as-presentation
     ((stream object type &rest key-args) &body body)

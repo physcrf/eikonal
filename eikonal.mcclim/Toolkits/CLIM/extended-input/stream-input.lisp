@@ -13,7 +13,7 @@
 ;;; Chapter 22: Extended Stream Input
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defvar *input-wait-test* nil)
 (defvar *input-wait-handler* nil)

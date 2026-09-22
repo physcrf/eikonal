@@ -1,4 +1,4 @@
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defparameter *pattern*
   (let ((array (make-array '(50 50) :initial-element 0)))

@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-io)
+(cl:in-package #:eikonal.esclados.io)
 
 (defgeneric frame-find-file (application-frame file-path))
 

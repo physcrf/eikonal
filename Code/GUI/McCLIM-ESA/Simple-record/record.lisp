@@ -1,4 +1,4 @@
-(cl:in-package #:clim-simple-editor-record)
+(cl:in-package #:eikonal.clim.simple.editor.record)
 
 (defclass record (eikonal.clim:stream-output-history-mixin)
   (;; This slot contains the splay tree that represents the sequence

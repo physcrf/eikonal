@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (define-application-frame summation ()
   ((total :accessor summation-total :initarg :total :initform 0))

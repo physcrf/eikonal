@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-base)
+(cl:in-package #:eikonal.cluffer.base)
 
 (defmethod (setf eikonal.cluffer:cursor-position) :before (new-position cursor)
   (when (minusp new-position)

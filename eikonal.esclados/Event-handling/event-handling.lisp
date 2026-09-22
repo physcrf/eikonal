@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-event-handling)
+(cl:in-package #:eikonal.esclados.event.handling)
 
 (defgeneric convert-to-gesture (eikonal.clim:event))
 

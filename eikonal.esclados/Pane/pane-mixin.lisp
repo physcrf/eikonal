@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-pane)
+(cl:in-package #:eikonal.esclados.pane)
 
 (defgeneric previous-command (pane-mixin))
 

@@ -1,6 +1,6 @@
 ;;; Syntactic sugar for code cariosity.
 
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 
 ;;; Bitmasks, type accessors etc -- cl-libsdl2 has incomplete definitions, so

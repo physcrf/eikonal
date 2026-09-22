@@ -1,4 +1,4 @@
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 ;;; A complete sheet should subclass basic-sheet and pick its mixins:
 ;;;

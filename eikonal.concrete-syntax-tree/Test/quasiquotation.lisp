@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree-test)
+(cl:in-package #:eikonal.concrete-syntax-tree.test)
 
 (def-suite* :concrete-syntax-tree.quasiquote
   :in :concrete-syntax-tree)

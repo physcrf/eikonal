@@ -14,7 +14,7 @@
 ;;;    :port (eikonal.clim:find-port :server-path (list :ps :stream *standard-output*)))
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defun select-font (&key (port (find-port)) calling-frame)
   (let ((frame (apply #'make-application-frame 'font-selector

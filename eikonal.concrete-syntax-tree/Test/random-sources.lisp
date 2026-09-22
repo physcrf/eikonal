@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree-test)
+(cl:in-package #:eikonal.concrete-syntax-tree.test)
 
 ;;; Assign random unique symbols as source locations to every node in
 ;;; a concrete syntax tree.

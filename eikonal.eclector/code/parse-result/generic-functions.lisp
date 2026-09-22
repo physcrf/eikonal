@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.parse-result)
+(cl:in-package #:eikonal.eclector.parse.result)
 
 ;;; Parse result protocol
 

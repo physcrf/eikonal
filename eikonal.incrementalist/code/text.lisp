@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 (defun whitespacep (character)
   (find character #(#\Space #\Tab #\Newline #\Page)))

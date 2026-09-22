@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-presentation-type buffer ()
   :inherit-from t)

@@ -11,13 +11,13 @@
 ;;; A simple RGB color chooser example.
 ;;;
 
-(defpackage #:eikonal.clim.demo.colorslider (:nicknames #:clim-demo.colorslider)
+(defpackage #:eikonal.clim.demo.colorslider 
   (:use
-   #:clim-lisp
-   #:clim)
+   #:eikonal.clim.lisp
+   #:eikonal.clim)
   (:export
    #:colorslider))
-(in-package #:clim-demo.colorslider)
+(in-package #:eikonal.clim.demo.colorslider)
 
 ;;; Example gadget definition.
 

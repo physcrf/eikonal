@@ -1,6 +1,6 @@
-(defpackage #:eikonal.clim.demo.text.gadgets (:nicknames #:clim-demo.text-gadgets)
-  (:use #:clim-lisp #:clim))
-(in-package #:clim-demo.text-gadgets)
+(defpackage #:eikonal.clim.demo.text.gadgets 
+  (:use #:eikonal.clim.lisp #:eikonal.clim))
+(in-package #:eikonal.clim.demo.text.gadgets)
 
 (defun value-changed (gadget value)
   (declare (ignore gadget))

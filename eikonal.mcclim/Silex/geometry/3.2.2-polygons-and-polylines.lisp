@@ -19,7 +19,7 @@
 ;;;
 ;;; 3.2.2 Polygons and Polylines
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass standard-polyline (cached-bbox-mixin polyline)
   ((points :initarg :points :reader polygon-points)

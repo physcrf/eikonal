@@ -1,10 +1,10 @@
-(cl:defpackage #:eikonal.buffer.compilation (:nicknames #:second-climacs-buffer-compilation)
+(cl:defpackage #:eikonal.buffer.compilation 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:ip  #:incrementalist)
+   (#:ip  #:eikonal.incrementalist)
    (#:clo #:clostrum)
-   (#:tru #:trucler))
+   (#:tru #:eikonal.trucler))
 
   (:export))

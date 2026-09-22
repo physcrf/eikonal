@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing.search)
+(cl:in-package #:eikonal.text.editing.search)
 
 (define-condition buffer-condition (e:editing-condition) ; TODO move to core?
   ((%buffer :initarg :buffer

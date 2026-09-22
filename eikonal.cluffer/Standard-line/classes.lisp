@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-standard-line)
+(cl:in-package #:eikonal.cluffer.standard.line)
 
 ;;;; A line is either open or closed.  An open line has a
 ;;;; representation that lends itself to efficient editing.  For a

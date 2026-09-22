@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 ;;; The base class of all INFO classes.
 (defclass description () ())

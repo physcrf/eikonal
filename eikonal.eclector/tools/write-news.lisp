@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.eclector.tools.write.news (:nicknames #:eclector.tools.write-news)
+(cl:defpackage #:eikonal.eclector.tools.write.news 
   (:use
    #:cl)
 
-  (:import-from #:eclector.tools.read-changes
+  (:import-from #:eikonal.eclector.tools.read.changes
    #:punctuationp
    #:split-into-lines)
 
   (:export
    #:write-news))
 
-(cl:in-package #:eclector.tools.write-news)
+(cl:in-package #:eikonal.eclector.tools.write.news)
 
 ;;; Write plaintext NEWS
 

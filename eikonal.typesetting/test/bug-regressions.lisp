@@ -1,6 +1,6 @@
 ;;;; bug-regressions.lisp — named regressions for the TeX port
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/bug-regressions)
 

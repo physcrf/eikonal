@@ -34,7 +34,7 @@
 ;;; not abort on a benign race we install our own error handler - see the
 ;;; section "X11 protocol errors" in the file UTILITIES.
 
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Access to the clipboard of the window system. All these operations must be

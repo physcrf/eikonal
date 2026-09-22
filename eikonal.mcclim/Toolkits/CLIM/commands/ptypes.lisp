@@ -11,7 +11,7 @@
 ;;; Command presentation types.
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (define-presentation-type command-table ())
 

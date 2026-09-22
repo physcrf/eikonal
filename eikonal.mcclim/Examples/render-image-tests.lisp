@@ -9,7 +9,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defparameter *render-image-tests* (make-hash-table :test 'equal))
 

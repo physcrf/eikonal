@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 ;; SDL2 has some mappings built-in, but since I have a wonderful Logitech controller that isn't part
 ;; of the spec yet I embed these here. Also it's a good example of how to provide your own

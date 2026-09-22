@@ -1,6 +1,6 @@
 ;;;; svg-regression.lisp — SVG structure of representative formulas
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/svg)
 

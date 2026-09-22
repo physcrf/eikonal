@@ -1,14 +1,14 @@
 (in-package :common-lisp-user)
 
-(defpackage :eikonal.my.first.app (:nicknames :my-first-app)
+(defpackage :eikonal.my.first.app 
   ;; Imports the appropriate CLIM library
-  (:use :clim :clim-lisp)
+  (:use :eikonal.clim :eikonal.clim.lisp)
 
   ;; The package will only export a function to run the app
   (:export run-my-first-app))
 
 ;; Good practice
-(in-package :my-first-app)
+(in-package :eikonal.my.first.app)
 
 ;; Definition of the structure of a minimum app
 (define-application-frame my-first-clim-app ()

@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.test)
+(cl:in-package #:eikonal.eclector.test)
 
 (defun map-all-system-files (function
                              &key (systems '("eclector"

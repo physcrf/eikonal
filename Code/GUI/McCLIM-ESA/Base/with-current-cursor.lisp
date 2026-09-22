@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 (defun current-view ()
   (let ((clim-view (eikonal.clim:stream-default-view (frame:current-window))))

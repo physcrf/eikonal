@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.concrete-syntax-tree)
+(cl:in-package #:eikonal.eclector.concrete.syntax.tree)
 
 (defun read (&optional (input-stream *standard-input*)
                        (eof-error-p t)

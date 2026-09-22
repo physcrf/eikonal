@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-lisp)
+(in-package #:eikonal.clim.lisp)
 
 (defun describe (object &optional stream)
   (let ((stream (case stream

@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defmacro warp-mouse-in-window (win x y)
   "Use this function to move the mouse to the given position within the window."

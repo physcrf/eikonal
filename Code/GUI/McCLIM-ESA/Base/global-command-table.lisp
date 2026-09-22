@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table global-table
   :inherit-from (key:global-table io:io-table debug-table))

@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader.test)
+(cl:in-package #:eikonal.eclector.reader.test)
 
 ;;; Printing eclector quasiquote expressions using standard quasiquote
 ;;; syntax

@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; This variable is used internally to maintain a reference to a lambda list
 ;;; that bindings are being generated for. It is used in error reporting.

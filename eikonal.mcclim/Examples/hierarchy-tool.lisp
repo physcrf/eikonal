@@ -7,10 +7,10 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:eikonal.clim.demo.hierarchy (:nicknames #:clim-demo.hierarchy)
-  (:use #:clim-lisp #:clim)
+(defpackage #:eikonal.clim.demo.hierarchy 
+  (:use #:eikonal.clim.lisp #:eikonal.clim)
   (:export #:hierarchy))
-(in-package #:clim-demo.hierarchy)
+(in-package #:eikonal.clim.demo.hierarchy)
 
 (defun repaint (&key (name "Unnamed pane"))
   (lambda (pane region)

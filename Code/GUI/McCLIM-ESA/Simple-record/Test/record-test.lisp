@@ -1,4 +1,4 @@
-(cl:in-package #:clim-simple-editor-record-test)
+(cl:in-package #:eikonal.clim.simple.editor.record.test)
 
 (eikonal.clim:define-application-frame record-test ()
   ()

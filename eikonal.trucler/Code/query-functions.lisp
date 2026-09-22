@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 ;;;; This file contains definitions of generic functions for querying
 ;;;; the environment.

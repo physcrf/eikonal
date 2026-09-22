@@ -14,7 +14,7 @@
 ;;;; globals; we mirror them with special variables so the recursion through
 ;;;; clean_box reads exactly like the original.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 ;;; ---------------------------------------------------------------------------
 ;;; tex.web globals (cur_style, cur_size, cur_mu, cur_f, cur_c, cur_i)

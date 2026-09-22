@@ -29,10 +29,10 @@
           (handler-case (eval form) (error (c) (list :error (type-of c))))))
 
 (format t "~&@@@ ===== 已加载的系统 =====")
-(dolist (n '("second-climacs-clim"
-            "second-climacs-syntax-common-lisp"
-            "second-climacs-syntax-common-lisp-indentation"
-            "second-climacs-buffer-compilation"))
+(dolist (n '("eikonal.clim"
+            "eikonal.syntax.common.lisp"
+            "eikonal.syntax.common.lisp.indentation"
+            "eikonal.buffer.compilation"))
   (let ((s (asdf:find-system n nil)))
     (format t "~&@@@   ~a: 存在=~a 已加载=~a~%" n (not (null s))
             (and s (asdf:component-loaded-p s)))))
@@ -66,7 +66,7 @@
 
 (format t "~&@@@ ===== text.editing 的 undo/redo 符号 =====")
 (dolist (n '("UNDO" "REDO" "SNAPSHOT" "HISTORY"))
-  (multiple-value-bind (sym status) (find-symbol n "TEXT.EDITING")
+  (multiple-value-bind (sym status) (find-symbol n "EIKONAL.TEXT.EDITING")
     (format t "~&@@@   ~a -> ~a~%" n (if sym (list status) :none))))
 
 (format t "~&@@@ ===== TEXT.EDITING/EXPRESSION 包导出 =====")

@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.spell.tools.texinfo (:nicknames #:spell.tools.texinfo)
+(cl:defpackage #:eikonal.spell.tools.texinfo 
   (:use
    #:cl)
 
@@ -22,7 +22,7 @@
    #:call-with-table-environment
    #:table))
 
-(cl:in-package #:spell.tools.texinfo)
+(cl:in-package #:eikonal.spell.tools.texinfo)
 
 ;;; Inline
 

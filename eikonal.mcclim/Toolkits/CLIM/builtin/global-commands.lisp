@@ -9,7 +9,7 @@
 ;;; Commands and presentation translators that live in the global-command-table.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Global help command
 (define-command (com-null-command :command-table global-command-table :name nil)

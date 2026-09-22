@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-simple-buffer)
+(cl:in-package #:eikonal.cluffer.simple.buffer)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;

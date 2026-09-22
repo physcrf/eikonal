@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-syntax-common-lisp)
+(cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; This method is applicable when the caller specifies NIL for the
 ;;; pawn, meaning that we do not know the nature of the wad att all,

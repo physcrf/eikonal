@@ -1,11 +1,11 @@
-(cl:defpackage #:eikonal.eclector.readtable.simple (:nicknames #:eclector.readtable.simple)
+(cl:defpackage #:eikonal.eclector.readtable.simple 
   (:use
    #:common-lisp)
 
   (:shadow
    . #1=(#:readtable))
 
-  (:import-from #:eclector.base
+  (:import-from #:eikonal.eclector.base
    #:recovery-description-using-language)
 
   (:export

@@ -4,16 +4,16 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:eikonal.utilities.print-items.test (:nicknames #:utilities.print-items.test)
+(cl:defpackage #:eikonal.utilities.print-items.test 
   (:use
    #:cl
    #:alexandria
 
    #:fiveam
 
-   #:utilities.print-items)
+   #:eikonal.utilities.print-items)
 
-  (:import-from #:utilities.print-items
+  (:import-from #:eikonal.utilities.print-items
    #:parse-item
 
    #:cycle-error
@@ -26,7 +26,7 @@
    "This package contains unit tests for the utilities.print-items
 system."))
 
-(cl:in-package #:utilities.print-items.test)
+(cl:in-package #:eikonal.utilities.print-items.test)
 
 (def-suite utilities.print-items)
 

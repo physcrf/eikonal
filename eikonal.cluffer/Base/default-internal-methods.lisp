@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-internal)
+(cl:in-package #:eikonal.cluffer.internal)
 
 (defmethod dock-line-number ((dock null) (line eikonal.cluffer:line))
   (error 'eikonal.cluffer:line-detached))

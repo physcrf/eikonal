@@ -1,4 +1,4 @@
-(cl:in-package #:clouseau)
+(cl:in-package #:eikonal.clouseau)
 
 (defun inspect (object &key &allow-other-keys)
   "Report OBJECT to *TRACE-OUTPUT*.

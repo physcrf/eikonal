@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 (defun platform ()
   "Returns the name of the platform. If the correct platform name is not available, returns a string

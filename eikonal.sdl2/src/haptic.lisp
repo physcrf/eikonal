@@ -1,4 +1,4 @@
-(in-package #:sdl2)
+(in-package #:eikonal.sdl2)
 
 
 (defun joystick-is-haptic-p (joystick)

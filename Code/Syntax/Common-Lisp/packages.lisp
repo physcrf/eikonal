@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.syntax.common.lisp (:nicknames #:second-climacs-syntax-common-lisp)
+(cl:defpackage #:eikonal.syntax.common.lisp 
   (:use
    #:common-lisp)
 
@@ -6,11 +6,11 @@
    #:package-name #:symbol-name)
 
   (:local-nicknames
-   (#:edit     #:text.editing)
-   (#:edit.exp #:text.editing.expression)
-   (#:ip       #:incrementalist)
+   (#:edit     #:eikonal.text.editing)
+   (#:edit.exp #:eikonal.text.editing.expression)
+   (#:ip       #:eikonal.incrementalist)
 
-   (#:base     #:second-climacs-base))
+   (#:base     #:eikonal.base))
 
   (:export
    #:line-length

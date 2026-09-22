@@ -7,7 +7,7 @@
 ;;;; Coordinate convention: box coordinates are in sp (1pt = 65536 sp), y grows
 ;;;; UP. SVG coordinates are pt (sp*scale), y grows DOWN.
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defstruct (svg-ctx (:conc-name svg-))
   (out nil)

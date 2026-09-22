@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing)
+(cl:in-package #:eikonal.text.editing)
 
 (defmethod map-items ((function  t)
                       (cursor    c:cursor)

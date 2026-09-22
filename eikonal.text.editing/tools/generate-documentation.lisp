@@ -1,13 +1,13 @@
-(cl:defpackage #:eikonal.text.editing.generate.documentation (:nicknames #:text.editing.generate-documentation)
+(cl:defpackage #:eikonal.text.editing.generate.documentation 
   (:use
    #:cl)
 
   (:local-nicknames
    (#:a    #:alexandria)
 
-   (#:edit #:text.editing)))
+   (#:edit #:eikonal.text.editing)))
 
-(cl:in-package #:text.editing.generate-documentation)
+(cl:in-package #:eikonal.text.editing.generate.documentation)
 
 ;;; Utilities
 
@@ -100,7 +100,7 @@
 
 (defun read-equivalence-data ()
   (a:with-input-from-file (stream "../data/emacs-equivalence.sexp")
-    (let ((*package* (find-package "TEXT.EDITING")))
+    (let ((*package* (find-package "EIKONAL.TEXT.EDITING")))
       (read stream))))
 
 (defun emit-operation-equivalence (operation-data)

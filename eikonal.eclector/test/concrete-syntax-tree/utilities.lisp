@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.concrete-syntax-tree.test)
+(cl:in-package #:eikonal.eclector.concrete.syntax.tree.test)
 
 (defmacro both ((operator cst))
   (let ((cst-operator (find-symbol (symbol-name operator)

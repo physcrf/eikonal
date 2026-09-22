@@ -10,7 +10,7 @@
 ;;; Bah...
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defvar *dead-key-table* (make-hash-table :test 'equal)
   "A hash table mapping keyboard event names and characters to

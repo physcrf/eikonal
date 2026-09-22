@@ -9,7 +9,7 @@
 ;;; Collect all the class definitions in the Spec in one file that is compiled
 ;;; and loaded early.
 ;;;
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; 23.2 Presentations
 (define-protocol-class presentation ())

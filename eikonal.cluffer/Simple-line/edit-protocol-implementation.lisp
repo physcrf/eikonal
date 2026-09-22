@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-simple-line)
+(cl:in-package #:eikonal.cluffer.simple.line)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;

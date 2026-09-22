@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;; This file contains code that allows us to reconstruct a concrete
 ;;; syntax tree.  The typical scenario is as follows: Let T be some

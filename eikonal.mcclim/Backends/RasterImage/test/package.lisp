@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:eikonal.mcclim.raster.image.test (:nicknames #:mcclim-raster-image.test)
+(defpackage #:eikonal.mcclim.raster.image.test 
   (:use
    #:cl
    #:alexandria
@@ -16,7 +16,7 @@
   (:export
    #:run-tests))
 
-(in-package #:mcclim-raster-image.test)
+(in-package #:eikonal.mcclim.raster.image.test)
 
 (def-suite* :mcclim-raster-image)
 

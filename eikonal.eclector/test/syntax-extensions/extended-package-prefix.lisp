@@ -1,9 +1,9 @@
-(cl:defpackage #:eikonal.eclector.syntax.extensions.extended.package.prefix.test (:nicknames #:eclector.syntax-extensions.extended-package-prefix.test)
+(cl:defpackage #:eikonal.eclector.syntax.extensions.extended.package.prefix.test 
   (:use
    #:cl
    #:fiveam))
 
-(cl:in-package #:eclector.syntax-extensions.extended-package-prefix.test)
+(cl:in-package #:eikonal.eclector.syntax.extensions.extended.package.prefix.test)
 
 (def-suite* :eclector.syntax-extensions.extended-package-prefix
   :in :eclector.syntax-extensions)

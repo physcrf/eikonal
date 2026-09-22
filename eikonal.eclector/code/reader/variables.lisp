@@ -7,7 +7,7 @@
 ;;;; Lisp rules with respect to the COMMON-LISP package, so instead,
 ;;;; these variables are taken from host.
 
-(cl:in-package #:eclector.reader)
+(cl:in-package #:eikonal.eclector.reader)
 
 (defparameter *package* (find-package '#:common-lisp-user))
 

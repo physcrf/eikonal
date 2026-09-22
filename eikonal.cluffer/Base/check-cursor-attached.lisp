@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-base)
+(cl:in-package #:eikonal.cluffer.base)
 
 ;;;; This file contains definitions of :BEFORE methods on generic
 ;;;; functions that may take an attached CURSOR as one of the

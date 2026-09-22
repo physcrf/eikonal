@@ -1,9 +1,9 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.esclados.frame (:nicknames #:esclados-frame)
+(defpackage #:eikonal.esclados.frame 
   (:use #:common-lisp)
-  (:local-nicknames (#:cmd #:esclados-command-processor)
-                    (#:pane #:esclados-pane))
+  (:local-nicknames (#:cmd #:eikonal.esclados.command.processor)
+                    (#:pane #:eikonal.esclados.pane))
   (:export
    #:*esclados-instance*
    #:buffers

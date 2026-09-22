@@ -11,7 +11,7 @@
 ;;;; metrics the glyph borrows (blackboard bold is as wide as the letter);
 ;;;; NIL means the neutral half-em width of UNICODE-FALLBACK-WIDTH.
 
-(cl:in-package #:second-climacs-math)
+(cl:in-package #:eikonal.math)
 
 (defparameter *symbols-unicode*
   ;; (name unicode source-letter)

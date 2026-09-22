@@ -1,9 +1,9 @@
-(cl:defpackage #:eikonal.eclector.syntax.extensions.s.expression.comment.test (:nicknames #:eclector.syntax-extensions.s-expression-comment.test)
+(cl:defpackage #:eikonal.eclector.syntax.extensions.s.expression.comment.test 
   (:use
    #:cl
    #:fiveam))
 
-(cl:in-package #:eclector.syntax-extensions.s-expression-comment.test)
+(cl:in-package #:eikonal.eclector.syntax.extensions.s.expression.comment.test)
 
 (def-suite* :eclector.syntax-extensions.s-expression-comment
   :in :eclector.syntax-extensions)

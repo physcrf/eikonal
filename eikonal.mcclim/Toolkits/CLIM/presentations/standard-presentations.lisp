@@ -12,7 +12,7 @@
 ;;; Standard presentations types.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; The presentation type for T is the built-in type T. The correspondence is
 ;;; established by hand in presentations.lisp.

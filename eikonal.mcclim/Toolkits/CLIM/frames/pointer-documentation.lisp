@@ -13,7 +13,7 @@
 ;;; Frame pointer documentation computation and updating.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defconstant +button-documentation+ '((#.+pointer-left-button+ "L")
                                       (#.+pointer-middle-button+ "M")

@@ -17,7 +17,7 @@
 ;;; Implementation of the 29.4 CLIM Stream Panes.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defclass clim-stream-pane (text-selection-mixin
                             standard-extended-input-stream

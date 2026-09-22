@@ -1,8 +1,8 @@
 (defpackage "EIKONAL.CLIM.DEMO.TABLES.WITH.BORDERS" (:nicknames "CLIM-DEMO.TABLES-WITH-BORDERS")
-  (:use "CLIM" "CLIME" "CLIM-LISP")
+  (:use "EIKONAL.CLIM" "CLIME" "EIKONAL.CLIM.LISP")
   (:export "RUN" "TABLES-WITH-BORDERS"))
 
-(in-package "CLIM-DEMO.TABLES-WITH-BORDERS")
+(in-package "EIKONAL.CLIM.DEMO.TABLES.WITH.BORDERS")
 
 (defgeneric display (frame stream type))
 

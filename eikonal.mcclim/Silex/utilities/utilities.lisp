@@ -12,7 +12,7 @@
 ;;; Utilities used through the McCLIM codebase. Things that are in
 ;;; alexandria should not be duplicated here.
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defun get-environment-variable (string)
   #+excl (sys:getenv string)

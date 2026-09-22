@@ -1,4 +1,4 @@
-(in-package :clim-user)
+(in-package :eikonal.clim.user)
 
 (defclass sample ()
   ((data :initarg :data

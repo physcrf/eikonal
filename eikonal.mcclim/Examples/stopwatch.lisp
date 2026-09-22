@@ -20,11 +20,11 @@
 ;;; Based on an idea described by Paul Werkowski in the mcclim-devel mailing
 ;;; list.
 
-(defpackage #:eikonal.clim.demo.stopwatch (:nicknames #:clim-demo.stopwatch)
-  (:use #:clim #:clim-lisp)
+(defpackage #:eikonal.clim.demo.stopwatch 
+  (:use #:eikonal.clim #:eikonal.clim.lisp)
   (:import-from #:alexandria #:when-let)
   (:export #:stopwatch #:run-stopwatch))
-(in-package #:clim-demo.stopwatch)
+(in-package #:eikonal.clim.demo.stopwatch)
 
 (define-application-frame stopwatch ()
   (;; state of the timer

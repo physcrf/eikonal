@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-test)
+(cl:in-package #:eikonal.cluffer.test)
 
 (defun test-simple-buffer-1 ()
   (let* ((line (make-instance 'eikonal.cluffer.simple.line:line))

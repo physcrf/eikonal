@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 ;;; We do not use the line object from Cluffer directly, because the
 ;;; contents of such a line may change after we have asked for it, so

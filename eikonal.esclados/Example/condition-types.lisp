@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-example)
+(cl:in-package #:eikonal.esclados.example)
 
 (define-condition beginning-of-buffer ()
   ()

@@ -11,7 +11,7 @@
 ;;; Implementation of the input editing protocol.
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defvar *rescan-loop-start-position* 0)
 (defmethod stream-zero-pointer ((self input-editing-stream))

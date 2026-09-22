@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 (defclass client (eikonal.eclector.concrete.syntax.tree:definition-csts-mixin
                   eikonal.eclector.concrete.syntax.tree:reference-csts-mixin

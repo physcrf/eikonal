@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-native)
+(cl:in-package #:eikonal.trucler.native)
 
 (defmethod eikonal.trucler:global-environment
     ((client client) (env null))

@@ -1,4 +1,4 @@
-(in-package #:bitfield)
+(in-package #:eikonal.bitfield)
 
 (deftype bitfield ()
   "A bitfield is a non-negative integer that efficiently encodes

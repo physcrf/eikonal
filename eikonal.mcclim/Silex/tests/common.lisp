@@ -1,6 +1,6 @@
 (defpackage "EIKONAL.SILEX/TESTS" (:nicknames "SILEX/TESTS")
-  (:use "CLIM-LISP" "CLIM" "CLIM-EXTENSIONS"))
-(in-package "SILEX/TESTS")
+  (:use "EIKONAL.CLIM.LISP" "EIKONAL.CLIM" "EIKONAL.CLIM.EXTENSIONS"))
+(in-package "EIKONAL.SILEX/TESTS")
 
 (5am:in-suite* "silex")
 

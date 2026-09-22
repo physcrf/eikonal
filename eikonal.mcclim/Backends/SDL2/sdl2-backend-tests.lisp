@@ -21,7 +21,7 @@
 ;;; is selected automatically. Note that the "dummy" driver has no renderer
 ;;; support, so the hardware renderer test is skipped in that case.
 
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Trivial test harness

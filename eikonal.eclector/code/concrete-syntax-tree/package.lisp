@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.eclector.concrete.syntax.tree (:nicknames #:eclector.concrete-syntax-tree)
+(cl:defpackage #:eikonal.eclector.concrete.syntax.tree 
   (:use
    #:common-lisp)
 

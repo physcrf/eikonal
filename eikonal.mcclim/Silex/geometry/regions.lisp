@@ -41,7 +41,7 @@
 ;;;   routine.  polygons should make use of the sweep line algorithm.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Design <-> Region Equivalences
 ;;;

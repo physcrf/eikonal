@@ -15,7 +15,7 @@
 ;;;; plain TeX 的 muskip 默认值：thinmuskip = 3mu，
 ;;;; medmuskip = 4mu plus 2mu minus 4mu，thickmuskip = 5mu plus 5mu minus 5mu。
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 (defparameter *math-spacing-classes*
   '(:ord :op :bin :rel :open :close :punct :inner)

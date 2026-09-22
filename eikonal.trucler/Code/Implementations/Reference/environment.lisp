@@ -1,4 +1,4 @@
-(cl:in-package #:trucler-reference)
+(cl:in-package #:eikonal.trucler.reference)
 
 (defgeneric global-environment (environment))
 

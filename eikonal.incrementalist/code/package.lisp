@@ -1,16 +1,16 @@
-(cl:defpackage #:eikonal.incrementalist (:nicknames #:incrementalist)
+(cl:defpackage #:eikonal.incrementalist 
   (:use
    #:common-lisp)
 
   (:local-nicknames
-   (#:reader    #:eclector.reader)
-   (#:readtable #:eclector.readtable)
+   (#:reader    #:eikonal.eclector.reader)
+   (#:readtable #:eikonal.eclector.readtable)
    (#:stream    #:trivial-gray-streams)
    (#:flx       #:flexichain)
 
-   (#:dep       #:incrementalist.dependencies)
+   (#:dep       #:eikonal.incrementalist.dependencies)
 
-   (#:dbg       #:incrementalist.debug))
+   (#:dbg       #:eikonal.incrementalist.debug))
 
   (:shadow
    #:condition ; reader of `error-wad'

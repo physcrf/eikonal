@@ -11,7 +11,7 @@
 ;;; Shows how to redisplay an application pane in response to asynchronous
 ;;; events.
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (defun sub-array-for (arr length)
   (let ((orig-len (length arr)))

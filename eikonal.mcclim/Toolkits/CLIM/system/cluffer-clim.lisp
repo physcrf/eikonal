@@ -17,7 +17,7 @@
    "LINE"
    "CURSOR"
    "CURSOR-STICKINESS"))
-(in-package "CLUFFER-CLIM")
+(in-package "EIKONAL.CLUFFER.CLIM")
 
 (defclass line (eikonal.cluffer:line)
   ((%contents     :initarg  :contents

@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defmacro define-opticl-reader (name opticl-reader)
   `(defun ,name (image-pathname)

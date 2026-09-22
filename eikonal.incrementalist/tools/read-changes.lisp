@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.incrementalist.tools.read.changes (:nicknames #:incrementalist.tools.read-changes)
+(cl:defpackage #:eikonal.incrementalist.tools.read.changes 
   (:use
    #:cl)
 
@@ -7,7 +7,7 @@
    #:punctuationp
    #:split-into-lines))
 
-(cl:in-package #:incrementalist.tools.read-changes)
+(cl:in-package #:eikonal.incrementalist.tools.read.changes)
 
 ;;; Read changes
 

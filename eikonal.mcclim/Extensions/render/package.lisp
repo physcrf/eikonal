@@ -1,6 +1,6 @@
 (defpackage #:eikonal.mcclim.render
-  (:nicknames #:mcclim-render #:clim-render)
-  (:use #:clim #:clime #:climb #:clim-lisp #:mcclim-truetype)
+  (:nicknames #:clim-render)
+  (:use #:eikonal.clim #:clime #:climb #:eikonal.clim.lisp #:eikonal.mcclim.truetype)
   ;; FIXME document mixins and add examples.
   (:export #:render-port-mixin
            #:render-medium-mixin
@@ -44,11 +44,11 @@
                 #:when-let
                 #:when-let*
                 #:ensure-gethash)
-  (:import-from #:clim-internals
+  (:import-from #:eikonal.clim.internals
                 #:standard-color
                 #:standard-flipping-ink
                 #:maxf #:minf #:nconcf #:orf #:clampf)
-  (:import-from #:clim-backend
+  (:import-from #:eikonal.clim.backend
                 #:put-mirror-geometry
                 #:set-mirror-geometry
                 #:medium-native-transformation

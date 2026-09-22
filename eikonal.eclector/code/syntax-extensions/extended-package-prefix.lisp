@@ -1,11 +1,11 @@
-(cl:defpackage #:eikonal.eclector.syntax.extensions.extended.package.prefix (:nicknames #:eclector.syntax-extensions.extended-package-prefix)
+(cl:defpackage #:eikonal.eclector.syntax.extensions.extended.package.prefix 
   (:use
    #:cl)
 
   (:export
    #:extended-package-prefix-syntax-mixin))
 
-(cl:in-package #:eclector.syntax-extensions.extended-package-prefix)
+(cl:in-package #:eikonal.eclector.syntax.extensions.extended.package.prefix)
 
 (defclass extended-package-prefix-syntax-mixin ()
   ())

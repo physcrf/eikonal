@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:in-package #:text.editing.search)
+(cl:in-package #:eikonal.text.editing.search)
 
 (defun %target-buffer (target)
   (etypecase target

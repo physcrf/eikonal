@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 ;;;; Generally speaking, these functions collectively take a macro
 ;;;; lambda list or portion thereof, and a variable, and return two

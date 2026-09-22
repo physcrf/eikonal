@@ -14,7 +14,7 @@
 ;;;; slot per mem word. Lists are singly linked through NODE-LINK exactly as in
 ;;;; tex.web, so every procedure below can be a literal port (link(q), etc.).
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Infinity orders (tex.web: normal/fil/fill/filll)

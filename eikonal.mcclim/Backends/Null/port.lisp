@@ -8,7 +8,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package "MCCLIM-NULL")
+(in-package "EIKONAL.MCCLIM.NULL")
 
 (defclass null-port (basic-port)
   ((id)

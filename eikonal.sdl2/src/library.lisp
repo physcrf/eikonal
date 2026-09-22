@@ -1,4 +1,4 @@
-(in-package :sdl2)
+(in-package :eikonal.sdl2)
 
 (cffi:define-foreign-library libsdl2
   (:darwin (:or (:framework "SDL2") (:default "libSDL2")))

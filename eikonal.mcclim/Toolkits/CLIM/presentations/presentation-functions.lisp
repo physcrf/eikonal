@@ -11,7 +11,7 @@
 ;;; Implementation of the presentation generic functions and methods.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; Presentation methods.
 ;;;

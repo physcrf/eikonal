@@ -33,7 +33,7 @@
 
 ;; 这两个命令本身在不在命令表里、启不启用
 (dolist (name '("COM-NEW-BUFFER" "COM-CLOSE-BUFFER" "COM-SWITCH-TO-BUFFER"))
-  (let ((sym (find-symbol name :second-climacs-clim-base)))
+  (let ((sym (find-symbol name :eikonal.clim.base)))
     (format t "~&@@@CMD ~a 存在=~a enabled=~a~%"
             name (and sym t)
             (and sym (ignore-errors (eikonal.clim:command-enabled sym *frame*))))))

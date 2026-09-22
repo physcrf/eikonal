@@ -10,7 +10,7 @@
 ;;; XPM Parser
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;;; Notes
 

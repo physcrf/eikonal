@@ -9,7 +9,7 @@
 ;;;; source (\number\wd/\ht/\dp of \hbox{$\displaystyle <formula>$}), so a
 ;;;; mismatch means the pipeline drifted from tex.web.
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (in-suite :typesetting/greek)
 

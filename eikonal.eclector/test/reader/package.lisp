@@ -1,14 +1,14 @@
-(cl:defpackage #:eikonal.eclector.reader.test (:nicknames #:eclector.reader.test)
+(cl:defpackage #:eikonal.eclector.reader.test 
   (:use
    #:common-lisp
    #:fiveam)
 
-  (:import-from #:eclector.reader
+  (:import-from #:eikonal.eclector.reader
    #:convert-according-to-readtable-case
    #:skip-whitespace
    #:skip-whitespace*)
 
-  (:import-from #:eclector.test
+  (:import-from #:eikonal.eclector.test
    #:equal*
    #:relaxed-equalp
    #:do-input-cases        #:expect
@@ -26,7 +26,7 @@
   (:export
    #:run-tests))
 
-(cl:in-package #:eclector.reader.test)
+(cl:in-package #:eikonal.eclector.reader.test)
 
 ;;; Main test suite and test entry point
 

@@ -1,4 +1,4 @@
-(in-package #:mcclim-raster-image)
+(in-package #:eikonal.mcclim.raster.image)
 
 ;;; Units
 

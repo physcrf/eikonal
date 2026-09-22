@@ -1,4 +1,4 @@
-(in-package #:spell)
+(in-package #:eikonal.spell)
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun load-english-dictionary (&key (verbose *compile-verbose*))

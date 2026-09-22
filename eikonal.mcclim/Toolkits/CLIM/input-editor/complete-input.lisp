@@ -8,7 +8,7 @@
 ;;;
 ;;; 24.5 Completion
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; Potentially (!) relevant gestures. Purposes are partially a guesswork:
 ;;;

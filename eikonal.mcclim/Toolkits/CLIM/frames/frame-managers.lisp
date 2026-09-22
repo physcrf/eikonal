@@ -9,7 +9,7 @@
 ;;; Frame managers.
 ;;;
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 (defmethod frame-managers ((port basic-port))
   (port-properties port :frame-managers))

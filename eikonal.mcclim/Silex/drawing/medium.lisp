@@ -12,7 +12,7 @@
 ;;; Implementation of the graphics state, mediums and line styles.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 ;;; GRAPHICS-STATE class
 

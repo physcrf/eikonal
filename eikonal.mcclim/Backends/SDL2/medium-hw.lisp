@@ -23,7 +23,7 @@
 ;;;
 ;;;    (setf eikonal.clim:*default-server-path* '(:sdl2-hw :renderer "software"))
 
-(in-package #:mcclim-sdl2)
+(in-package #:eikonal.mcclim.sdl2)
 
 (defclass sdl2-hw-port (sdl2-port eikonal.mcclim.render:render-port-mixin)
   ((render-driver :initform nil :accessor hw-port-render-driver))

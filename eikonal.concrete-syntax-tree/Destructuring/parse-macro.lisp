@@ -1,4 +1,4 @@
-(cl:in-package #:concrete-syntax-tree)
+(cl:in-package #:eikonal.concrete-syntax-tree)
 
 (defun find-var (parsed-lambda-list parameter-group-type)
   (let* ((group (find-if (lambda (x) (typep x parameter-group-type))

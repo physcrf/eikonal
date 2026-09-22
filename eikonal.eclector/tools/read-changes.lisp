@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.eclector.tools.read.changes (:nicknames #:eclector.tools.read-changes)
+(cl:defpackage #:eikonal.eclector.tools.read.changes 
   (:use
    #:cl)
 
@@ -7,7 +7,7 @@
    #:punctuationp
    #:split-into-lines))
 
-(cl:in-package #:eclector.tools.read-changes)
+(cl:in-package #:eikonal.eclector.tools.read.changes)
 
 ;;; Read changes
 

@@ -58,7 +58,7 @@
 (format t "~&@@@ ===== com-insert-item 是否置脏标志 =====")
 (format t "~&@@@ needs-saving 相关：~s~%"
         (let ((r '()))
-          (do-symbols (s "SECOND-CLIMACS-BASE")
+          (do-symbols (s "EIKONAL.BASE")
             (when (search "NEEDS-SAVING" (symbol-name s)) (push (symbol-name s) r)))
           r))
 

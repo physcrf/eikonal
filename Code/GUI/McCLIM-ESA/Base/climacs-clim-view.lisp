@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 ;;; When a visible window is updated, we need to know what is on
 ;;; display in that window.  This information can be read and written

@@ -11,7 +11,7 @@
 ;;; Implementation of the command parsing.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defvar *unsupplied-argument-marker*
   '%unsupplied-argument-marker%)

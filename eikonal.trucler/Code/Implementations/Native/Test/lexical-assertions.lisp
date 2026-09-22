@@ -1,4 +1,4 @@
-(in-package #:trucler-native-test)
+(in-package #:eikonal.trucler.native.test)
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defvar *client* (make-instance 'eikonal.trucler.native:client)))

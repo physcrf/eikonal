@@ -1,6 +1,6 @@
 ;;;; fixtures.lisp — shared helpers for the test suites
 
-(in-package :typesetting-tests)
+(in-package :eikonal.typesetting.tests)
 
 (defvar *default-fonts* nil)
 

@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(in-package "MCCLIM-NULL")
+(in-package "EIKONAL.MCCLIM.NULL")
 
 (defclass null-graft (graft)
   ())

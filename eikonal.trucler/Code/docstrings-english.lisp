@@ -1,4 +1,4 @@
-(cl:in-package #:trucler)
+(cl:in-package #:eikonal.trucler)
 
 (setf (documentation 'describe-variable 'function)
       (format nil "Return an instance of the class VARIABLE-DESCRIPTION~@

@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.base)
+(cl:in-package #:eikonal.eclector.base)
 
 ;;; We have our own READ-CHAR function so we can signal our own
 ;;; END-OF-FILE condition which stores the position in the input

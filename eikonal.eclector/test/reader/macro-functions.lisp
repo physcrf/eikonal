@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.reader.test)
+(cl:in-package #:eikonal.eclector.reader.test)
 
 (def-suite* :eclector.reader.macro-functions
   :in :eclector.reader)
@@ -416,7 +416,7 @@ SHARPSIGN-SINGLE-QUOTE reader macro function."
 
 (macrolet
     ((define-rational-reader-macro-test (char cases)
-       (let* ((function-name (let ((*package* (find-package '#:eclector.reader)))
+       (let* ((function-name (let ((*package* (find-package '#:eikonal.eclector.reader)))
                                (alexandria:symbolicate '#:sharpsign- char)))
               (test-name (alexandria:symbolicate function-name '#:/smoke)))
          `(test ,test-name

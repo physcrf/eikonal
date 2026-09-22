@@ -1,15 +1,15 @@
-(cl:defpackage #:eikonal.concrete-syntax-tree.tools.write.news (:nicknames #:concrete-syntax-tree.tools.write-news)
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.write.news 
   (:use
    #:cl)
 
-  (:import-from #:concrete-syntax-tree.tools.read-changes
+  (:import-from #:eikonal.concrete-syntax-tree.tools.read.changes
    #:punctuationp
    #:split-into-lines)
 
   (:export
    #:write-news))
 
-(cl:in-package #:concrete-syntax-tree.tools.write-news)
+(cl:in-package #:eikonal.concrete-syntax-tree.tools.write.news)
 
 ;;; Write plaintext NEWS
 

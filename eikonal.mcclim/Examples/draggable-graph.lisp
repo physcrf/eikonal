@@ -9,7 +9,7 @@
 ;;; Demo of draggable graph nodes
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 (define-application-frame draggable-graph-demo () ()
   (:menu-bar nil)

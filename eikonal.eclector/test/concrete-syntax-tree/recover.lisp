@@ -1,4 +1,4 @@
-(cl:in-package #:eclector.concrete-syntax-tree.test)
+(cl:in-package #:eikonal.eclector.concrete.syntax.tree.test)
 
 (def-suite* :eclector.concrete-syntax-tree.recover
   :in :eclector.concrete-syntax-tree)

@@ -1,4 +1,4 @@
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defparameter *double-click-delay* 0.25
   "Maximum time in seconds between clicks in order to produce a double-click")

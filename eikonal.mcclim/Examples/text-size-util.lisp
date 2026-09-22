@@ -10,7 +10,7 @@
 ;;; Utilities for text size-related tests.
 ;;;
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 ;;; State
 

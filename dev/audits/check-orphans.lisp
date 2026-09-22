@@ -23,8 +23,8 @@
   (ql:quickload "eikonal.clim" :silent t))
 
 (format t "~&@@@ ===== 孤立系统能否单独加载 =====")
-(dolist (name '("second-climacs-syntax-common-lisp-indentation"
-                "second-climacs-buffer-compilation"))
+(dolist (name '("eikonal.syntax.common.lisp.indentation"
+                "eikonal.buffer.compilation"))
   (format t "~&@@@ ~a: ~a~%" name
           (handler-case (progn (asdf:load-system name)
                                (format nil "加载成功"))

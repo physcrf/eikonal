@@ -9,7 +9,7 @@
 ;;; The implementation of selecting records in the output history with pointer
 ;;; gestures and publishing them.
 
-(in-package "CLIM-INTERNALS")
+(in-package "EIKONAL.CLIM.INTERNALS")
 
 ;;; This class is mixed into clim-stream-pane, so all caches and temporary data
 ;;; can be safely stored in here.

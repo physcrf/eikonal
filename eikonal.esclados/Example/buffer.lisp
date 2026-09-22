@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-example)
+(cl:in-package #:eikonal.esclados.example)
 
 (defgeneric contentents (buffer))
 

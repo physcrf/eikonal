@@ -1,8 +1,8 @@
-(cl:in-package #:incrementalist.test)
+(cl:in-package #:eikonal.incrementalist.test)
 
 ;;; Constructing buffer, analyzer and cache
 
-(defpackage eikonal.incrementalist.test.test.package (:nicknames incrementalist.test.test-package) (:use))
+(defpackage eikonal.incrementalist.test.test.package  (:use))
 
 (defun insert-string (cursor string)
   (loop :for c :across string
@@ -335,7 +335,7 @@
 
 (defun expected-symbol-wad
     (location symbol-name
-     &key (package-name "INCREMENTALIST.TEST.TEST-PACKAGE")
+     &key (package-name "EIKONAL.INCREMENTALIST.TEST.TEST.PACKAGE")
           (token-class  'inc:non-existing-symbol-token)
           (words        (cond ((equal package-name "COMMON-LISP")
                                '())

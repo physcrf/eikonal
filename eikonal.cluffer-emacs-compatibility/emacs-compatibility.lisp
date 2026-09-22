@@ -1,4 +1,4 @@
-(cl:in-package #:cluffer-emacs)
+(cl:in-package #:eikonal.cluffer.emacs)
 
 (defun forward-item (cursor)
   (cond ((eikonal.cluffer:end-of-buffer-p cursor)

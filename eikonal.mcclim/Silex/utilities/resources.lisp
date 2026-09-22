@@ -9,7 +9,7 @@
 ;;; 32.1 Resources
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 
 

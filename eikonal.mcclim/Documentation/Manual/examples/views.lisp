@@ -1,4 +1,4 @@
-(cl:in-package #:clim-user)
+(cl:in-package #:eikonal.clim.user)
 
 ;;; part of application "business logic"
 (defclass person ()

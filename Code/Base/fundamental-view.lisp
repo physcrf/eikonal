@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-base)
+(cl:in-package #:eikonal.base)
 
 ;;; A FUNDAMENTAL-VIEW contains a NULL-ANALYZER.
 

@@ -40,7 +40,7 @@
 ;;;   * Implement focus-aware cursor shapes in McCLIM
 ;;;   * Make sure the MOP usage works outside CMUCL/SBCL
 
-(in-package #:clim-demo)
+(in-package #:eikonal.clim.demo)
 
 ;;;; CLOS / MOP Utilities
 

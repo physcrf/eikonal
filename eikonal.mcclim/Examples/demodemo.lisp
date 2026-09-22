@@ -11,7 +11,7 @@
 ;;; Launcher application for various demos and graphical tests.
 ;;;
 
-(in-package "CLIM-DEMO")
+(in-package "EIKONAL.CLIM.DEMO")
 
 (defun make-demo-button (title demo-frame-class)
   (make-pane 'push-button
@@ -28,7 +28,7 @@
 denoted by this symbol."
   (let ((frame (make-application-frame
                 (find-symbol (string-upcase (string name))
-                             (find-package "CLIM-DEMO")))))
+                             (find-package "EIKONAL.CLIM.DEMO")))))
     (if background
         (eikonal.clim.sys:make-process
          (lambda () (run-frame-top-level frame))

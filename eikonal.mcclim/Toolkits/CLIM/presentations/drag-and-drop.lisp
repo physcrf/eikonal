@@ -12,7 +12,7 @@
 ;;; defined in 23.7.
 ;;;
 
-(in-package #:clim-internals)
+(in-package #:eikonal.clim.internals)
 
 (defvar *dragged-presentation* nil
   "Bound to the presentation dragged in a drag-and-drop context")

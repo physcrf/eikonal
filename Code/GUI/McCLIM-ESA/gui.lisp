@@ -1,4 +1,4 @@
-(cl:in-package #:second-climacs-clim-base)
+(cl:in-package #:eikonal.clim.base)
 
 ;;; Initial window size.  The frame is sized from the layout's preferred size,
 ;;; i.e. the sum of the preferred sizes of the panes, so the scroller height in

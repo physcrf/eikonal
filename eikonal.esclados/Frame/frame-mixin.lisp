@@ -1,4 +1,4 @@
-(cl:in-package #:esclados-frame)
+(cl:in-package #:eikonal.esclados.frame)
 
 (defclass frame-mixin (cmd:command-processor)
   ((%windows :accessor windows)))

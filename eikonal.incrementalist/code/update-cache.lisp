@@ -1,4 +1,4 @@
-(cl:in-package #:incrementalist)
+(cl:in-package #:eikonal.incrementalist)
 
 (defmethod update ((analyzer analyzer))
   (let* ((buffer      (buffer analyzer))
