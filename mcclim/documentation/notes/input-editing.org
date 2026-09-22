@@ -194,7 +194,7 @@ selecting the query may change input focus, but the query record is not removed.
 It is possible to use ACCEPTING-VALUES without manually creating a frame:
 
 #+begin_src lisp
-  (let ((view (make-instance 'clim:slider-view :orientation :horizontal)))
+  (let ((view (make-instance 'eikonal.clim:slider-view :orientation :horizontal)))
     (accepting-values (t :own-window t)
       (accept '(integer 0 10) :default 3 :view view :prompt "integer")))
 #+end_src

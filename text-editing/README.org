@@ -80,7 +80,7 @@
 
   #+BEGIN_SRC lisp :exports both :results output verbatim :wrap EXAMPLE
     (defvar *my-buffer*
-      (make-instance 'my-buffer :initial-line (make-instance 'cluffer-standard-line:closed-line)))
+      (make-instance 'my-buffer :initial-line (make-instance 'eikonal.cluffer.standard.line:closed-line)))
 
     (print *my-buffer*)
     (print (text.editing:site *my-buffer*))
@@ -139,8 +139,8 @@
   question:
 
   #+BEGIN_SRC lisp :exports both :results values verbatim :wrap EXAMPLE
-    (text.editing:perform *my-buffer* 'text.editing:move text.editing:word :backward)
-    (text.editing:perform *my-buffer* 'text.editing:delete text.editing:line :forward)
+    (text.editing:perform *my-buffer* 'eikonal.text.editing:move text.editing:word :backward)
+    (text.editing:perform *my-buffer* 'eikonal.text.editing:delete text.editing:line :forward)
     (summary)
   #+END_SRC
 
@@ -157,7 +157,7 @@
   "kill ring" in Emacs) and can be inserted:
 
   #+BEGIN_SRC lisp :exports both :results values verbatim :wrap EXAMPLE
-    (loop :repeat 3 :do (text.editing:perform *my-buffer* 'text.editing:yank :forward))
+    (loop :repeat 3 :do (text.editing:perform *my-buffer* 'eikonal.text.editing:yank :forward))
     (summary)
   #+END_SRC
 
@@ -188,8 +188,8 @@
   #+END_EXAMPLE
 
   #+BEGIN_SRC lisp :exports both :results values verbatim :wrap EXAMPLE
-    (text.editing:perform *my-buffer* 'text.editing:move text.editing:line-boundary :backward)
-    (text.editing:perform *my-buffer* 'text.editing:change-case text.editing:word :forward :capital)
+    (text.editing:perform *my-buffer* 'eikonal.text.editing:move text.editing:line-boundary :backward)
+    (text.editing:perform *my-buffer* 'eikonal.text.editing:change-case text.editing:word :forward :capital)
     (summary)
   #+END_SRC
 

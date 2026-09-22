@@ -408,8 +408,8 @@ presentation types[fn:10].
 #+BEGIN_SRC lisp
 (defclass foo () ())
 (defclass bar () ())
-(clim:define-presentation-type bar (a) :inherit-from 'clim:expression)
-(clim:define-presentation-type lex () :inherit-from 'clim:expression)
+(clim:define-presentation-type bar (a) :inherit-from 'eikonal.clim:expression)
+(clim:define-presentation-type lex () :inherit-from 'eikonal.clim:expression)
 (clim:define-presentation-type qux () :inherit-from '(and foo (bar 14) lex))
 #+END_SRC
 
@@ -424,7 +424,7 @@ hierarchy.
 #+BEGIN_SRC lisp
 (defclass qux () ())
 (defclass bar () ())
-(clim:define-presentation-type foo () :inherit-from 'clim:expression)
+(clim:define-presentation-type foo () :inherit-from 'eikonal.clim:expression)
 (clim:define-presentation-method clim:presentation-typep (object (type foo))
   (or (typep object 'qux)
       (typep object 'bar)))

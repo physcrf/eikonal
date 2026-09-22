@@ -29,8 +29,8 @@ jobs:
           sbcl --noinform --dynamic-space-size 4Gb --disable-debugger                                                                  \
             --load "${HOME}/quicklisp/setup.lisp"                                                                                      \
             --eval '(asdf:initialize-source-registry (quote (:source-registry (:tree "'"$(pwd)"'") :ignore-inherited-configuration)))' \
-            --eval '(ql:quickload (list "concrete-syntax-tree/test" "concrete-syntax-tree-lambda-list/test"))'                         \
+            --eval '(ql:quickload (list "eikonal.concrete-syntax-tree/test" "eikonal.concrete-syntax-tree.lambda.list/test"))'                         \
             --eval '(let ((*result* t))
                       (declare (special *result*))
-                      (mapc (quote asdf:test-system) (list "concrete-syntax-tree" "concrete-syntax-tree-lambda-list"))
+                      (mapc (quote asdf:test-system) (list "eikonal.concrete-syntax-tree" "eikonal.concrete-syntax-tree.lambda.list"))
                       (uiop:quit (if *result* 0 1)))'

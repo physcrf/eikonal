@@ -76,7 +76,7 @@ noad 类型到间距类的下标（`noad-type-index`）与 TeX 的 ord_noad..inn
 
 ## 测试
 
-七套件（`asdf:test-system :typesetting`）：
+七套件（`asdf:test-system :eikonal.typesetting`）：
 
 | 套件 | 内容 |
 |------|------|

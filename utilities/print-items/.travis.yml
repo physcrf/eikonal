@@ -19,5 +19,5 @@ script:
   - ./cl
       -S '(:source-registry (:directory "'$(pwd)'") :ignore-inherited-configuration)'
       -Q
-      -s utilities.print-items/test
+      -s eikonal.utilities.print-items/test
       '(or (utilities.print-items.test:run-tests) (uiop:quit -1))'

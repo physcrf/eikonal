@@ -16,7 +16,7 @@
   For loading the ~spell~ system, use
 
   #+begin_src lisp
-    (ql:quickload "spell")
+    (ql:quickload "eikonal.spell")
   #+end_src
 
   This document gives only a very brief overview and highlights some
@@ -88,7 +88,7 @@
   The ~spell/simple~ system can still be loaded with
 
   #+begin_src lisp
-    (ql:quickload "spell/simple")
+    (ql:quickload "eikonal.spell/simple")
   #+end_src
 
 # Local Variables:

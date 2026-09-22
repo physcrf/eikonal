@@ -31,9 +31,9 @@
 
   #+BEGIN_SRC lisp :exports both :results value :wrap example
     (defun example-buffer (&key (content "(((1)))"))
-      (let* ((line (make-instance 'cluffer-standard-line:open-line))
-             (buffer (make-instance 'cluffer-standard-buffer:buffer :initial-line line))
-             (cursor (make-instance 'cluffer-standard-line:right-sticky-cursor)))
+      (let* ((line (make-instance 'eikonal.cluffer.standard.line:open-line))
+             (buffer (make-instance 'eikonal.cluffer.standard.buffer:buffer :initial-line line))
+             (cursor (make-instance 'eikonal.cluffer.standard.line:right-sticky-cursor)))
         (cluffer:attach-cursor cursor line 0)
         (loop for c across content
               do (case c
@@ -54,7 +54,7 @@
 
   #+BEGIN_SRC lisp :exports both :results value :wrap example
     (defun example-analyzer (buffer)
-      (make-instance 'incrementalist:analyzer :buffer buffer))
+      (make-instance 'eikonal.incrementalist:analyzer :buffer buffer))
 
     (example-analyzer (example-buffer))
   #+END_SRC

@@ -43,8 +43,8 @@ jobs:
           sbcl --noinform --disable-debugger                                                                                           \
             --load "${HOME}/quicklisp/setup.lisp"                                                                                      \
             --eval '(asdf:initialize-source-registry (quote (:source-registry (:tree "'"$(pwd)"'") :ignore-inherited-configuration)))' \
-            --eval '(ql:quickload "second-climacs-clim")'                                                                              \
-            --eval '(asdf:make "second-climacs-clim")'
+            --eval '(ql:quickload "eikonal.clim")'                                                                              \
+            --eval '(asdf:make "eikonal.clim")'
 
       - name: gather-artifacts
         run: |

@@ -31,9 +31,9 @@ TeX 盒（hlist / vlist），最后交给渲染器输出 SVG。
 
 ```lisp
 (require :asdf)
-(asdf:load-system :typesetting)
+(asdf:load-system :eikonal.typesetting)
 
-(in-package :typesetting)
+(in-package :eikonal.typesetting)
 
 ;; 声明式入口：把 math-tree 编译成 mlist 再排版成盒。
 (let* ((env  (make-env :style display-style))
@@ -111,7 +111,7 @@ SVG 字符串
 | `src/math-tree.lisp` | scan 后的 mlist 构造 | 声明式前端 |
 | `src/math-mode.lisp` | — | math-builder 累加器 |
 | `src/env.lisp` | — | 函数式排版环境（样式 + 字体向量） |
-| `src/package.lisp` | — | 单一 `:typesetting` 包的导出清单 |
+| `src/package.lisp` | — | 单一 `:eikonal.typesetting` 包的导出清单 |
 
 ## 数据模型（照 tex.web）
 
@@ -171,7 +171,7 @@ sbcl --non-interactive --load examples/render-svgs.lisp
 ## 测试
 
 ```sh
-sbcl --non-interactive --eval '(asdf:test-system :typesetting)'
+sbcl --non-interactive --eval '(asdf:test-system :eikonal.typesetting)'
 ```
 
 七套件，全部通过时共 **639 项检查 / 0 失败**：

@@ -30,4 +30,4 @@ jobs:
       shell: bash
       env:
         SDL_VIDEODRIVER: offscreen
-      run: ros -e '(handler-case (asdf:test-system "mcclim-sdl2/test") (error () (uiop:quit 123)))' -e '(uiop:quit 0)'
+      run: ros -e '(handler-case (asdf:test-system "eikonal.mcclim.sdl2/test") (error () (uiop:quit 123)))' -e '(uiop:quit 0)'

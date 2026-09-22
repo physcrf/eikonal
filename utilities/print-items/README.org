@@ -247,8 +247,8 @@
                             my value is ~/utilities.print-items:format-item/, ~
                             the normal format would be ~
                             |~/utilities.print-items:format-items/|"
-                    (find :name items :key #'utilities.print-items::parse-item)
-                    (find :value items :key #'utilities.print-items::parse-item)
+                    (find :name items :key #'eikonal.utilities.print-items::parse-item)
+                    (find :value items :key #'eikonal.utilities.print-items::parse-item)
                     items))))
 
       (princ-to-string (make-instance 'custom-printing-binding :name "name" :value 5))

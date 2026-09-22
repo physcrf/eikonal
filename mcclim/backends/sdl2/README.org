@@ -47,14 +47,14 @@ driver - the offscreen driver supports the 2D rendering API, while the dummy
 driver does not:
 
 #+BEGIN_SRC shell
-  SDL_VIDEODRIVER=offscreen sbcl --eval '(asdf:test-system "mcclim-sdl2/test")'
+  SDL_VIDEODRIVER=offscreen sbcl --eval '(asdf:test-system "eikonal.mcclim.sdl2/test")'
 #+END_SRC
 
 That said, it does work, and with software renderer it should be rather portable
 across platforms supported by libsdl2. To check it out:
 
 #+BEGIN_SRC lisp
-  (ql:quickload '("mcclim-sdl2" "clim-examples"))
+  (ql:quickload '("eikonal.mcclim.sdl2" "eikonal.clim.examples"))
   (setf clim:*default-server-path* :sdl2-soft)
   (clim-demo:demodemo)
 #+END_SRC
@@ -64,7 +64,7 @@ the server path keyword ~:sdl2-hw~ (the renderer driver may be picked
 explicitly, i.e ~'(:sdl2-hw :renderer "software")~):
 
 #+begin_src lisp
-  (ql:quickload '("mcclim-sdl2" "clim-examples"))
+  (ql:quickload '("eikonal.mcclim.sdl2" "eikonal.clim.examples"))
   (setf clim:*default-server-path* :sdl2-hw)
   (clim-demo:demodemo)
 #+end_src
@@ -72,7 +72,7 @@ explicitly, i.e ~'(:sdl2-hw :renderer "software")~):
 Or, if you feel adventurous (deprecated, see the TODO above):
 
 #+begin_src lisp
-  (ql:quickload '("mcclim-sdl2/opengl" "clim-examples"))
+  (ql:quickload '("eikonal.mcclim.sdl2/opengl" "eikonal.clim.examples"))
   (setf clim:*default-server-path* :sdl2-opengl)
   (clim-demo:demodemo)
 #+end_src
@@ -445,8 +445,8 @@ In this case we always return the same class and a single list disregarding of
 the passed parameters. The canonical path may be read with ~port-server-path~.
 
 #+begin_src lisp
-  (defmethod find-port-type ((port (eql :sdl2)))
-    (values 'sdl2-port (constantly '(:sdl2 :alpha-quality))))
+  (defmethod find-port-type ((port (eql :eikonal.sdl2)))
+    (values 'sdl2-port (constantly '(:eikonal.sdl2 :alpha-quality))))
 #+end_src
 
 Main functions that must be implemented by the port are:
@@ -463,7 +463,7 @@ implement semantics of the event queue (and ~stream-read-gesture~).
 returns ~t~ when the caller doesn't wait for the input anymore (even if there is
 no event to be distributed). This function is called by the port at least once,
 but may be called multiple times while reading the event. Some "host" events may
-not be mapped to "clim" events, but they may mutate the state that is monitored
+not be mapped to "eikonal.clim" events, but they may mutate the state that is monitored
 by the function ~wait-function~.
 
 ~process-next-event~ reads host events until the clim event is returned, the
@@ -516,7 +516,7 @@ started by the port, instead it is the user (i.e clim event queue) calls
 Now we can manage the port:
 
 #+begin_example
-  MCCLIM-SDL2> (find-port :server-path :sdl2)
+  MCCLIM-SDL2> (find-port :server-path :eikonal.sdl2)
   #<SDL2-PORT (active) {100AE448B3}>
   NIL
    <INFO> [13:04:13] mcclim-sdl2 utilities.lisp (%init-sdl2) - Hello!
@@ -650,7 +650,7 @@ variosu methods as we go. Without further ado:
   (defvar *glider*
     (make-pattern-from-bitmap-file
      (asdf:component-pathname
-      (asdf:find-component "clim-examples" '("images" "glider.png")))))
+      (asdf:find-component "eikonal.clim.examples" '("images" "glider.png")))))
 
   (defclass plain-sheet (;; repainting
                          immediate-repainting-mixin
@@ -819,7 +819,7 @@ an example constructor:
 It is time to create our first window:
 
 #+begin_example
-  MCCLIM-SDL2> (defparameter *plain* (open-plain-sheet :sdl2))
+  MCCLIM-SDL2> (defparameter *plain* (open-plain-sheet :eikonal.sdl2))
   [log] Hello!
   > MCCLIM-SDL2::CHANGE-WINDOW-ICON: (#<MCCLIM-SDL2::SDL2-MIRROR {100B80CEA3}> #<MCCLIM-SDL2::SDL2-IMAGE {100BAFE443}>)
   ,*PLAIN*

@@ -24,8 +24,8 @@ To run a minimal @mcclim{} application frame you need to load the system
 
 @lisp
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  (unless (member :mcclim *features*)
-    (ql:quickload "mcclim")))
+  (unless (member :eikonal.mcclim *features*)
+    (ql:quickload "eikonal.mcclim")))
 
 (in-package "CLIM-USER")
 
@@ -54,7 +54,7 @@ function @code{(clim-demo:demodemo)}. The easiest way to try this is
 to use @emph{Quicklisp}:
 
 @lisp
-(ql:quickload "clim-examples")
+(ql:quickload "eikonal.clim.examples")
 (clim-demo:demodemo)
 @end lisp
 
@@ -213,7 +213,7 @@ provided in subsequent sections and are concluded with a full listing.
 @lisp
 (defpackage "FIRST-APP"
   ;; Imports symbols from McCLIM.
-  (:use "CLIM-LISP" "clim" "CLIM-EXTENSIONS")
+  (:use "CLIM-LISP" "eikonal.clim" "CLIM-EXTENSIONS")
   ;; The package will only export the frame name.
   (:export "STUDY"))
 (in-package "FIRST-APP")
@@ -254,7 +254,7 @@ provided in subsequent sections and are concluded with a full listing.
 @lisp
 (defpackage "FIRST-APP"
   ;; Imports symbols from McCLIM.
-  (:use "CLIM-LISP" "clim" "CLIM-EXTENSIONS")
+  (:use "CLIM-LISP" "eikonal.clim" "CLIM-EXTENSIONS")
   ;; The package will only export the frame name.
   (:export "STUDY"))
 (in-package "FIRST-APP")
@@ -577,7 +577,7 @@ each individual object that is part of the presentation.
 @lisp
 (defpackage "FIRST-APP"
   ;; Imports symbols from McCLIM.
-  (:use "CLIM-LISP" "clim" "CLIM-EXTENSIONS")
+  (:use "CLIM-LISP" "eikonal.clim" "CLIM-EXTENSIONS")
   ;; The package will only export the frame name.
   (:export "STUDY"))
 (in-package "FIRST-APP")

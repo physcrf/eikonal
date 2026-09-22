@@ -13,7 +13,7 @@ macro, and to see whether it has the expected expansion:
 
 #+BEGIN_SRC lisp
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  (defvar *client* (make-instance 'trucler-native:client)))
+  (defvar *client* (make-instance 'eikonal.trucler.native:client)))
 
 (defmacro assert-local-symbol-macro-description
     (name &key (expansion nil expansion-p) &environment env)
@@ -29,7 +29,7 @@ Trucler can also be used to inspect the runtime environment - here with an
 example of querying the state of the variable =*print-array*=.
 #+BEGIN_SRC lisp
 (trucler:describe-variable
- (make-instance 'trucler-native:client)
+ (make-instance 'eikonal.trucler.native:client)
  nil
  '*print-array*)
 ; => #<trucler-native-sbcl::global-special-variable-description {100A7E5A23}>

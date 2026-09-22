@@ -99,7 +99,7 @@ options for configuring and managing ASDs, as well.
 Start your lisp:
 
 ```lisp
-(ql:quickload :sdl2/examples)
+(ql:quickload :eikonal.sdl2/examples)
 (sdl2-examples:basic-test)
 ```
 
@@ -117,7 +117,7 @@ This is especially relevant to SBCL, although issues have also been noticed in C
 Currently, initialisation must take place on your main thread:
 
 ```lisp
-(ql:quickload :sdl2/examples)
+(ql:quickload :eikonal.sdl2/examples)
 
 ;; We should be able to run examples as normal on CCL
 #-sbcl (sdl2-examples:basic-test)

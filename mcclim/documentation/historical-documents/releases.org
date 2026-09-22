@@ -61,8 +61,8 @@ Last, but not least, an alpha-quality SDL2 backend has now landed in master. The
 default renderer uses our software rendering. Try it with:
 
 #+begin_src lisp
-> (ql:quickload '("mcclim-sdl2" "clim-examples"))
-> (setf clim:*default-server-path* '(:sdl2))
+> (ql:quickload '("eikonal.mcclim.sdl2" "eikonal.clim.examples"))
+> (setf clim:*default-server-path* '(:eikonal.sdl2))
 > (clim-demo:demodemo)
 #+end_src
 

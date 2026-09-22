@@ -30,37 +30,37 @@
   utilities.print-tree
   │ Pathname   /home/jmoringe/code/cl/utilities.print-tree/
   │ Encoding   UTF-8
-  │ Depends-on ((#<LOAD-OP > #<MODULE "utilities.print-tree" "src">
-  │              #<STATIC-FILE "utilities.print-tree" "README.org">)
-  │             (PREPARE-OP #<SYSTEM "utilities.print-tree">)
-  │             (COMPILE-OP #<SYSTEM "utilities.print-tree">))
+  │ Depends-on ((#<LOAD-OP > #<MODULE "eikonal.utilities.print-tree" "src">
+  │              #<STATIC-FILE "eikonal.utilities.print-tree" "README.org">)
+  │             (PREPARE-OP #<SYSTEM "eikonal.utilities.print-tree">)
+  │             (COMPILE-OP #<SYSTEM "eikonal.utilities.print-tree">))
   ├─src
   │ │ Pathname   /home/jmoringe/code/cl/utilities.print-tree/src/
   │ │ Encoding   UTF-8
   │ │ Depends-on ((#<LOAD-OP >
-  │ │              #<CL-SOURCE-FILE "utilities.print-tree" "src" "package">
-  │ │              #<CL-SOURCE-FILE "utilities.print-tree" "src" "print-tree">)
-  │ │             (PREPARE-OP #<MODULE "utilities.print-tree" "src">)
-  │ │             (COMPILE-OP #<MODULE "utilities.print-tree" "src">))
+  │ │              #<CL-SOURCE-FILE "eikonal.utilities.print-tree" "src" "package">
+  │ │              #<CL-SOURCE-FILE "eikonal.utilities.print-tree" "src" "print-tree">)
+  │ │             (PREPARE-OP #<MODULE "eikonal.utilities.print-tree" "src">)
+  │ │             (COMPILE-OP #<MODULE "eikonal.utilities.print-tree" "src">))
   │ ├─package
   │ │   Pathname   /home/jmoringe/code/cl/utilities.print-tree/src/package.lisp
   │ │   Encoding   UTF-8
   │ │   Depends-on ((PREPARE-OP
-  │ │                #<CL-SOURCE-FILE "utilities.print-tree" "src" "package">)
+  │ │                #<CL-SOURCE-FILE "eikonal.utilities.print-tree" "src" "package">)
   │ │               (COMPILE-OP
-  │ │                #<CL-SOURCE-FILE "utilities.print-tree" "src" "package">))
+  │ │                #<CL-SOURCE-FILE "eikonal.utilities.print-tree" "src" "package">))
   │ └─print-tree
   │     Pathname   /home/jmoringe/code/cl/utilities.print-tree/src/print-tree.lisp
   │     Encoding   UTF-8
   │     Depends-on ((PREPARE-OP
-  │                  #<CL-SOURCE-FILE "utilities.print-tree" "src" "print-tree">)
+  │                  #<CL-SOURCE-FILE "eikonal.utilities.print-tree" "src" "print-tree">)
   │                 (COMPILE-OP
-  │                  #<CL-SOURCE-FILE "utilities.print-tree" "src" "print-tree">))
+  │                  #<CL-SOURCE-FILE "eikonal.utilities.print-tree" "src" "print-tree">))
   └─README.org
       Pathname   /home/jmoringe/code/cl/utilities.print-tree/README.org
       Encoding   UTF-8
-      Depends-on ((PREPARE-OP #<STATIC-FILE "utilities.print-tree" "README.org">)
-                  (COMPILE-OP #<STATIC-FILE "utilities.print-tree" "README.org">))
+      Depends-on ((PREPARE-OP #<STATIC-FILE "eikonal.utilities.print-tree" "README.org">)
+                  (COMPILE-OP #<STATIC-FILE "eikonal.utilities.print-tree" "README.org">))
   #+end_example
 
   The following code produces this output:
@@ -82,7 +82,7 @@
     (labels ((do-it (details?)
                (fresh-line)
                (terpri)
-               (print-tree *standard-output* (asdf:find-system :utilities.print-tree)
+               (print-tree *standard-output* (asdf:find-system :eikonal.utilities.print-tree)
                            (make-node-printer #'print-component
                                               (when details? #'print-details)
                                               #'asdf:component-children))))

@@ -35,5 +35,5 @@ jobs:
           sbcl --noinform --disable-debugger                                                                                                \
             --load "${HOME}/quicklisp/setup.lisp"                                                                                           \
             --eval '(asdf:initialize-source-registry (quote (:source-registry (:directory "'"$(pwd)"'") :ignore-inherited-configuration)))' \
-            --eval '(ql:quickload "text.editing/test")'                                                                                     \
-            --eval '(asdf:test-system "text.editing")'
+            --eval '(ql:quickload "eikonal.text.editing/test")'                                                                                     \
+            --eval '(asdf:test-system "eikonal.text.editing")'
