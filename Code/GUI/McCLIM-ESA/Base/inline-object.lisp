@@ -52,7 +52,7 @@ default asks CLIM.")
     ;; PRESENTATION-TYPE-OF answers EXPRESSION for an object whose class is not
     ;; a presentation type, which is a fine default: the object is still on the
     ;; screen as a presentation, it just has nothing to say about itself yet.
-    (clim:presentation-type-of object)))
+    (eikonal.clim:presentation-type-of object)))
 
 (defun outline-with-background (stream x1 y1 x2 y2)
   "Outline a box in the stream's own background colour: no pixels change, but the
@@ -62,8 +62,8 @@ A fully transparent ink ((COMPOSE-IN +BLACK+ (MAKE-OPACITY 0))) would be the
 honest way to say this, but the raster backend does not honour the alpha on a
 line drawing and the box came out as a black frame around every object -- most
 visible once the text is enlarged."
-  (clim:draw-rectangle* stream x1 y1 x2 y2
-                        :filled nil :ink (clim:medium-background stream)))
+  (eikonal.clim:draw-rectangle* stream x1 y1 x2 y2
+                        :filled nil :ink (eikonal.clim:medium-background stream)))
 
 (defun present-inline-object (object stream x y ascent)
   "Put OBJECT on the screen as a CLIM presentation, left edge at X, baseline at
@@ -79,11 +79,11 @@ first and the presentation is what a command sees: an invisible rectangle of the
 object's extent.  A stream that is not recording has nowhere to keep it, and
 there is nothing to record."
   (draw-inline-object object stream x y ascent)
-  (when (clim:output-recording-stream-p stream)
+  (when (eikonal.clim:output-recording-stream-p stream)
     (multiple-value-bind (width ascent-here descent)
         (inline-object-metrics object stream)
       (declare (ignore ascent-here))
-      (clim:with-output-as-presentation
+      (eikonal.clim:with-output-as-presentation
           (stream object (inline-object-presentation-type object) :single-box t)
         (outline-with-background stream x (- y ascent)
                                  (+ x width) (+ y descent))))))
@@ -93,8 +93,8 @@ there is nothing to record."
 without drawing anything: the text is already on the stream.  This is how a run
 of rich text -- characters with attributes, which are not one item and cannot be
 drawn by a method of their own -- is still an object a command can point at."
-  (when (clim:output-recording-stream-p stream)
-    (clim:with-output-as-presentation
+  (when (eikonal.clim:output-recording-stream-p stream)
+    (eikonal.clim:with-output-as-presentation
         (stream object (inline-object-presentation-type object) :single-box t)
       (outline-with-background stream x1 y1 x2 y2))))
 
@@ -113,10 +113,10 @@ layout that it reaches ASCENT above the baseline.")
 (defmethod inline-object-metrics ((object clime:pattern) stream)
   (declare (ignore stream))
   ;; An image sits on the baseline, like a character.
-  (values (clim:pattern-width object) (clim:pattern-height object) 0))
+  (values (eikonal.clim:pattern-width object) (eikonal.clim:pattern-height object) 0))
 
 (defmethod draw-inline-object ((object clime:pattern) stream x y ascent)
-  (clim:draw-pattern* stream object x (- y ascent)))
+  (eikonal.clim:draw-pattern* stream object x (- y ascent)))
 
 ;;; A box object is for callers that do not want to define a class of their own
 ;;; just to put something in a line: give it its metrics and a function that

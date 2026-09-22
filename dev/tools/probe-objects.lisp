@@ -15,18 +15,18 @@
   (ql:quickload "eikonal.math" :silent t))
 
 (defun size-of (formula)
-  (multiple-value-list (second-climacs-math:formula-size formula)))
+  (multiple-value-list (eikonal.math:formula-size formula)))
 
 ;; Lisp 对象建的公式
 (defparameter *quadratic*
-  (second-climacs-math::make-math-formula
+  (eikonal.math::make-math-formula
    '(= x (frac (- b) (* 2 a)))
    ))
 
 (format t "~&@@@ 1) 公式对象 = ~s~%" *quadratic*)
 (format t "~&@@@ 2) inline-object-p = ~s  presentation 类型 = ~s~%"
-        (second-climacs-clim-base:inline-object-p *quadratic*)
-        (second-climacs-clim-base:inline-object-presentation-type *quadratic*))
+        (eikonal.clim.base:inline-object-p *quadratic*)
+        (eikonal.clim.base:inline-object-presentation-type *quadratic*))
 (format t "~&@@@ 3) 度量 = ~s~%" (size-of *quadratic*))
 
 ;; 对几个表达式逐个量
@@ -45,7 +45,7 @@
                           '(forall)
                           '(subset A (cup B C))))
   (handler-case
-      (let ((size (size-of (second-climacs-math:make-math-formula expression))))
+      (let ((size (size-of (eikonal.math:make-math-formula expression))))
         (format t "~&@@@ [~a] -> ~a ~a ~a~%"
                 expression (first size) (second size) (third size)))
     (error (c) (format t "~&@@@ [~a] -> ERROR: ~a~%" expression c))))

@@ -5,10 +5,10 @@
 ;;; by the STREAM-DEFAULT-VIEW accessor for CLIM stream panes.  But
 ;;; Climacs view classes are independent of the underlying GUI
 ;;; library, so we can't have Climacs view classes be subclasses of
-;;; the CLIM:VIEW class.
+;;; the eikonal.clim:VIEW class.
 ;;;
 ;;; We solve this problem by defining a class CLIMACS-CLIM-VIEW which
-;;; is a subclass of CLIM:VIEW and that contains a slot holding an
+;;; is a subclass of eikonal.clim:VIEW and that contains a slot holding an
 ;;; instance of the Climacs view.
 ;;;
 ;;; When a Climacs view is no longer on display in a pane, we simply
@@ -25,7 +25,7 @@
 
 (defgeneric (setf timestamp) (time-stamp clim-view))
 
-(defclass climacs-clim-view (clim:view)
+(defclass climacs-clim-view (eikonal.clim:view)
   ((%climacs-view :initarg :climacs-view :accessor climacs-view)
    ;; This slot contains the output history to be used to
    ;; display the pane that this view is the default-view of.
@@ -84,9 +84,9 @@
   "The grid of CLIM-VIEW as two values: one column's width and one line's
 height, taken from the pane's text style."
   (let* ((stream (view-stream clim-view))
-         (style (clim:medium-text-style stream)))
-    (values (clim:text-style-width style stream)
-            (clim:text-style-height style stream))))
+         (style (eikonal.clim:medium-text-style stream)))
+    (values (eikonal.clim:text-style-width style stream)
+            (eikonal.clim:text-style-height style stream))))
 
 (defgeneric view-text-style (clim-view line-number contents)
   (:documentation
@@ -96,7 +96,7 @@ method (or sets FUNDAMENTAL-VIEW's TEXT-STYLE-FUNCTION).  The default is the
 pane's text style, which is what a plain text view wants.")
   (:method ((view climacs-clim-view) line-number contents)
     (declare (ignore line-number contents))
-    (clim:medium-text-style (view-stream view))))
+    (eikonal.clim:medium-text-style (view-stream view))))
 
 (defgeneric view-line-top (clim-view line-number)
   (:documentation "Y of the top edge of LINE-NUMBER, in pane coordinates."))
@@ -145,21 +145,21 @@ several rows (wrapped) and the caret's row is part of the answer."))
     (* (nth-value 0 (view-text-dimensions view))
        (if (null buffer)
            0
-           (cluffer:item-count (cluffer:find-line buffer line-number))))))
+           (eikonal.cluffer:item-count (eikonal.cluffer:find-line buffer line-number))))))
 
 (defmethod view-layout-height ((view climacs-clim-view))
   (let ((buffer (view-buffer view)))
     (* (nth-value 1 (view-text-dimensions view))
-       (if (null buffer) 0 (cluffer:line-count buffer)))))
+       (if (null buffer) 0 (eikonal.cluffer:line-count buffer)))))
 
 (defmethod view-layout-width ((view climacs-clim-view))
   (let ((buffer (view-buffer view)))
     (if (null buffer)
         0
         (loop with width = (nth-value 0 (view-text-dimensions view))
-              for line-number from 0 below (cluffer:line-count buffer)
-              maximize (* width (cluffer:item-count
-                                 (cluffer:find-line buffer line-number)))
+              for line-number from 0 below (eikonal.cluffer:line-count buffer)
+              maximize (* width (eikonal.cluffer:item-count
+                                 (eikonal.cluffer:find-line buffer line-number)))
                 into widest
               finally (return widest)))))
 

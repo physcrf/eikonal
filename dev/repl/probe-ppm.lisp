@@ -1,7 +1,7 @@
 (on-frame-result
  (lambda ()
-   (let* ((mirror (clim:sheet-direct-mirror (clim:frame-top-level-sheet *frame*)))
-          (image (mcclim-render:image-mirror-image mirror))
+   (let* ((mirror (eikonal.clim:sheet-direct-mirror (eikonal.clim:frame-top-level-sheet *frame*)))
+          (image (eikonal.mcclim.render:image-mirror-image mirror))
           (array (climi::pattern-array image))
           (width (climi::pattern-width image))
           (height (climi::pattern-height image))

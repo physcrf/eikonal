@@ -166,8 +166,8 @@
   ;; TODO find a more general solution
   (ip:update analyzer)
   (let* ((cache         (ip:cache analyzer))
-         (cursor-line   (cluffer:line-number cursor))
-         (cursor-column (cluffer:cursor-position cursor))
+         (cursor-line   (eikonal.cluffer:line-number cursor))
+         (cursor-column (eikonal.cluffer:cursor-position cursor))
          (current       (cdr (first (ip:find-wads-containing-position
                                      cache cursor-line cursor-column
                                      :start-relation '<= :end-relation '<=))))
@@ -205,7 +205,7 @@
                     (not (= cursor-line
                             (ip:absolute-start-line next))))))
       (error 'not-in-paragraph-context))
-    (let ((buffer (cluffer:buffer cursor)))
+    (let ((buffer (eikonal.cluffer:buffer cursor)))
       (cond ((block-comment-wad-p current)
              (fill-block-comment current buffer cursor))
             ((string-wad-p current)

@@ -14,7 +14,7 @@
 (defparameter *tab-bar-height* (round (* 1.6 *font-size*))
   "标签栏的高度：一行字加一点边距。")
 
-(defclass tab-bar-pane (clim:application-pane)
+(defclass tab-bar-pane (eikonal.clim:application-pane)
   ()
   (:default-initargs
    :height *tab-bar-height*
@@ -30,7 +30,7 @@
 (defun tab-native-position (pane x y)
   "把窗格坐标 (X, Y) 换成 port 的原生坐标——指针事件有时要的是后者。"
   (multiple-value-bind (nx ny)
-      (clim:transform-position (clim:sheet-native-transformation pane) x y)
+      (eikonal.clim:transform-position (eikonal.clim:sheet-native-transformation pane) x y)
     (values (round nx) (round ny))))
 
 (defun tab-regions (pane)
@@ -38,13 +38,13 @@
 
 显示和「点哪儿算这个标签」都从这一份布局来；测试里也可以用它算出该点哪里
 （真实的点击走 presentation，不需要这个函数，但坐标必须是同一套）。"
-  (let* ((style (clim:medium-text-style pane))
-         (height (clim:bounding-rectangle-height pane))
+  (let* ((style (eikonal.clim:medium-text-style pane))
+         (height (eikonal.clim:bounding-rectangle-height pane))
          (x 4)
          (regions '()))
-    (dolist (buffer (frame:buffers (clim:pane-frame pane)))
-      (let* ((name (esclados-utils:name buffer))
-             (width (+ (clim:stream-string-width pane name :text-style style)
+    (dolist (buffer (frame:buffers (eikonal.clim:pane-frame pane)))
+      (let* ((name (eikonal.esclados.utils:name buffer))
+             (width (+ (eikonal.clim:stream-string-width pane name :text-style style)
                        (* 2 *tab-padding*))))
         (push (list buffer x 1 (+ x width) (1- height)) regions)
         (incf x (+ width 2))))
@@ -54,21 +54,21 @@
   "把当前 frame 的每个缓冲区画成一个标签，当前那个凸出来。"
   (declare (ignore frame))
   (let* ((current (frame:current-buffer))
-         (height (clim:bounding-rectangle-height pane))
+         (height (eikonal.clim:bounding-rectangle-height pane))
          (baseline (round (* height 3/4))))
     (dolist (region (tab-regions pane))
       (destructuring-bind (buffer x1 y1 x2 y2) region
         ;; 当前标签用白色抬起来，别的压暗——浏览器里的样子。
-        (clim:with-output-as-presentation
+        (eikonal.clim:with-output-as-presentation
             (pane buffer 'buffer :single-box t)
-          (clim:draw-rectangle* pane x1 y1 x2 y2
+          (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
                                 :filled t
                                 :ink (if (eq buffer current)
-                                         clim:+white+
-                                         clim:+gray+))
-          (clim:draw-text* pane (esclados-utils:name buffer)
+                                         eikonal.clim:+white+
+                                         eikonal.clim:+gray+))
+          (eikonal.clim:draw-text* pane (eikonal.esclados.utils:name buffer)
                            (+ x1 *tab-padding*) baseline
-                           :ink clim:+black+))))))
+                           :ink eikonal.clim:+black+))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 菜单栏：浏览器式的那些「标签」做成 CLIM 菜单栏里的「Buffers」菜单
@@ -84,15 +84,15 @@
 
 ;; 「Buffers」子菜单的表：项由 REFRESH-BUFFER-MENU 填（DEFINE-COMMAND-TABLE 不收
 ;; 文档字符串，参数只能成对出现）。
-(clim:define-command-table buffers-table)
+(eikonal.clim:define-command-table buffers-table)
 
-(clim:define-command-table buffer-menu
+(eikonal.clim:define-command-table buffer-menu
   :inherit-from (climacs)
   :menu (("Buffers" :menu buffers-table)
          ("New buffer" :command com-new-buffer)
          ("Close buffer" :command com-close-buffer)))
 
-(defun refresh-buffer-menu (&optional (frame clim:*application-frame*))
+(defun refresh-buffer-menu (&optional (frame eikonal.clim:*application-frame*))
   "让菜单栏反映 FRAME 当前的缓冲区。
 
 每个缓冲区是**菜单栏上直接的一个可点条目**（不是二级菜单里的），横着排一行——就是
@@ -109,13 +109,13 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
 
 改完必须**重建菜单栏** ✓：激活状态是构造时写进槽的 ✗，不重建就还是旧的灰字 ✗。"
   (when frame
-    (let ((bar (clim:find-command-table 'buffer-menu))
-          (sub (clim:find-command-table 'buffers-table)))
-      (dolist (buffer (esclados-frame:buffers frame))
-        (let ((name (esclados-utils:name buffer)))
+    (let ((bar (eikonal.clim:find-command-table 'buffer-menu))
+          (sub (eikonal.clim:find-command-table 'buffers-table)))
+      (dolist (buffer (eikonal.esclados.frame:buffers frame))
+        (let ((name (eikonal.esclados.utils:name buffer)))
           (dolist (table (list bar sub))
-            (ignore-errors (clim:remove-menu-item-from-command-table table name))
-            (clim:add-menu-item-to-command-table
+            (ignore-errors (eikonal.clim:remove-menu-item-from-command-table table name))
+            (eikonal.clim:add-menu-item-to-command-table
              table name :action
              (lambda (item stream)
                (declare (ignore item stream))
@@ -124,25 +124,25 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
       ;; 一并换成 :ACTION ✓。
       (dolist (pair '(("New buffer" . com-new-buffer)
                       ("Close buffer" . com-close-buffer)))
-        (ignore-errors (clim:remove-menu-item-from-command-table bar (car pair)))
-        (clim:add-menu-item-to-command-table
+        (ignore-errors (eikonal.clim:remove-menu-item-from-command-table bar (car pair)))
+        (eikonal.clim:add-menu-item-to-command-table
          bar (car pair) :action
          (lambda (item stream)
            (declare (ignore item stream))
-           (clim:execute-frame-command frame (list (cdr pair))))))
+           (eikonal.clim:execute-frame-command frame (list (cdr pair))))))
       ;; 重建菜单栏，让条目换成 :ACTION 的改动生效 ✓。
       ;; **但只在菜单栏已经挂载时** ✗：ADOPT-FRAME 阶段它还没挂上 ✗，
       ;; 那时重建会报「Sheet ... is not grafted」✗ 并把 app 打崩 ✗。
       ;; 启动时的那一次由下面的 ENABLE-FRAME 钩子补上 ✓。
-      (let ((bar-pane (ignore-errors (clim-internals::frame-menu-bar-pane frame))))
-        (when (and bar-pane (clim:sheet-grafted-p bar-pane))
+      (let ((bar-pane (ignore-errors (eikonal.clim.internals::frame-menu-bar-pane frame))))
+        (when (and bar-pane (eikonal.clim:sheet-grafted-p bar-pane))
           (ignore-errors
-            (clim-internals::update-menu-bar bar-pane frame 'buffer-menu)))))))
+            (eikonal.clim.internals::update-menu-bar bar-pane frame 'buffer-menu)))))))
 
 ;; frame 真正启用（此时窗格树已挂载 ✓）之后再刷一次菜单栏 ✓ —— 启动时那一次
 ;; ADOPT-FRAME 里的刷新因为菜单栏未挂载而无法重建 ✗，条目会是旧的 :COMMAND 形态 ✗
 ;; （灰字、点不动）✗。
-(defmethod clim:enable-frame :after ((frame climacs))
+(defmethod eikonal.clim:enable-frame :after ((frame climacs))
   (refresh-buffer-menu frame))
 
 ;;; ---------------------------------------------------------------------------
@@ -152,7 +152,7 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
 (defun buffer-of-pane (pane)
   "窗格现在显示哪个缓冲区，没有就 NIL。"
   (when (pane-has-attached-view-p pane)
-    (base:buffer (base:analyzer (climacs-view (clim:stream-default-view pane))))))
+    (base:buffer (base:analyzer (climacs-view (eikonal.clim:stream-default-view pane))))))
 
 (defun forget-view-of (buffer frame)
   "(BASE:VIEWS FRAME) 里属于 BUFFER 的 view 都摘掉——再挂一个新的时候用。"
@@ -161,7 +161,7 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
                 :key (lambda (view) (base:buffer (base:analyzer view)))
                 :test #'eq)))
 
-(defun show-buffer (buffer &optional (frame clim:*application-frame*) (pane nil))
+(defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil))
   "让 PANE（默认当前窗格）显示 BUFFER，也就是切到这个标签。
 
 ATTACH-VIEW 会把新 view 登记进 (BASE:VIEWS FRAME)，所以「挂过窗格的缓冲区」就是
@@ -177,7 +177,7 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
   ;; 所以再退一步，用 frame 里第一块活着的文本窗格 ✓。
   (let ((pane (or pane
                   (frame:present-window frame)
-                  (find-if (lambda (w) (typep w 'second-climacs-clim-base:text-pane))
+                  (find-if (lambda (w) (typep w 'eikonal.clim.base:text-pane))
                            (frame:windows frame)))))
     (when (null pane)
       (return-from show-buffer nil))
@@ -190,10 +190,10 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     ;; REDISPLAY-FRAME-PANES 不看它们，而只派发 REPAINT-SHEET 也不会更新分析器——
     ;; 新挂上的 view 的分析器还是空的，于是切过去一片空白。
     ;; 同上：UPDATE-VIEW 要的是 clim-view 本身，不是解出来的语法 view。
-    (update-view pane (clim:stream-default-view pane))
+    (update-view pane (eikonal.clim:stream-default-view pane))
     pane))
 
-(defun close-buffer-tab (buffer &optional (frame clim:*application-frame*))
+(defun close-buffer-tab (buffer &optional (frame eikonal.clim:*application-frame*))
   "关掉 BUFFER 的标签；关的是当前那个就切到剩下的第一个。"
   (let* ((views (base:views frame))
          (view (find buffer views
@@ -216,25 +216,25 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(clim:define-command (com-switch-to-buffer :name "Switch buffer"
+(eikonal.clim:define-command (com-switch-to-buffer :name "Switch buffer"
                                            :command-table climacs)
     ((buffer 'buffer :prompt "buffer"))
   "切到这个缓冲区（标签栏点击走的就是它）。"
   (show-buffer buffer))
 
-(clim:define-command (com-new-buffer :name "New buffer" :command-table climacs) ()
+(eikonal.clim:define-command (com-new-buffer :name "New buffer" :command-table climacs) ()
   "开一个新缓冲区，并切过去——新标签。"
   (show-buffer (base::make-empty-standard-buffer)))
 
-(clim:define-command (com-close-buffer :name "Close buffer (tab)"
+(eikonal.clim:define-command (com-close-buffer :name "Close buffer (tab)"
                                        :command-table climacs) ()
   "关掉当前标签。"
   (close-buffer-tab (frame:current-buffer)))
 
-(clim:define-command (com-next-buffer :name "Next buffer (tab)" :command-table climacs)
+(eikonal.clim:define-command (com-next-buffer :name "Next buffer (tab)" :command-table climacs)
     ((count 'integer :default 1 :prompt "count"))
   "往后（COUNT 个）切标签，绕回开头；COUNT 为负就往前。"
-  (let* ((frame clim:*application-frame*)
+  (let* ((frame eikonal.clim:*application-frame*)
          (buffers (frame:buffers frame))
          (at (or (position (frame:current-buffer) buffers) 0)))
     (when buffers
@@ -248,19 +248,19 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
 ;;; 窗格自己知道每个标签的位置（TAB-REGIONS），直接处理按下事件最省事、也最直接。
 ;;; （留着这段 translator 只会误导人，所以去掉了；presentation 仍然记着，将来要做
 ;;; 「悬停高亮/提示」还能用。）
-(defmethod clim:handle-event ((pane tab-bar-pane)
-                              (event clim:pointer-button-press-event))
-  (let* ((x (clim:pointer-event-x event))
-         (y (clim:pointer-event-y event))
+(defmethod eikonal.clim:handle-event ((pane tab-bar-pane)
+                              (event eikonal.clim:pointer-button-press-event))
+  (let* ((x (eikonal.clim:pointer-event-x event))
+         (y (eikonal.clim:pointer-event-y event))
          (hit (find-if (lambda (region)
                          (destructuring-bind (buffer x1 y1 x2 y2) region
                            (declare (ignore buffer))
                            (and (<= x1 x x2) (<= y1 y y2))))
                        (tab-regions pane))))
     (when hit
-      (let ((frame (clim:pane-frame pane)))
+      (let ((frame (eikonal.clim:pane-frame pane)))
         (show-buffer (first hit) frame)
-        (clim:redisplay-frame-pane frame pane :force-p t)))))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
 ;;; C-TAB / C-S-TAB 翻标签；C-M-N / C-M-W 开/关（C-T/C-W 已经是转置和 kill-region）
 (bind-key 'global-table '(:tab :control) 'com-next-buffer 1)

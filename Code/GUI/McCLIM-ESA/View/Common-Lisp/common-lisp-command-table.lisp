@@ -1,6 +1,6 @@
 (cl:in-package #:second-climacs-clim-view-common-lisp)
 
-(clim:define-command-table common-lisp-table
+(eikonal.clim:define-command-table common-lisp-table
   :inherit-from (clim-base::paredit-table
                  clim-base::transform-table
                  clim-base::search-table
@@ -9,7 +9,7 @@
                  clim-base:ascii-insert-table
                  clim-base:global-table))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-fill-paragraph :name t :command-table common-lisp-table)
     ()
   (let* ((buffer   (clim-base::current-buffer))
@@ -18,7 +18,7 @@
     (edit:perform buffer 'cl-syntax:fill-paragraph analyzer)))
 (tbl:set-key `(com-fill-paragraph) 'common-lisp-table '((#\q :meta)))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-print-wad-tree :name t :command-table common-lisp-table)
     ()
   (with-current-cursor-and-cache (cursor cache)
@@ -43,16 +43,16 @@
   (let ((toplevel-expression
           (edit.exp:innermost-expression-containing-cursor cursor :ast)))
     (fresh-line stream)
-    (utilities.print-tree:print-tree
+    (eikonal.utilities.print-tree:print-tree
      stream toplevel-expression
-     (utilities.print-tree:make-node-printer
+     (eikonal.utilities.print-tree:make-node-printer
       (lambda (stream depth node)
         (declare (ignore depth))
         (princ node stream))
       nil #'edit.exp:children))))
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-print-expression-tree :name t :command-table common-lisp-table)
     ()
   (clim-base:with-current-cursor (cursor)
-    (edit:perform (cluffer:buffer cursor) 'print-expression-tree)))
+    (edit:perform (eikonal.cluffer:buffer cursor) 'print-expression-tree)))

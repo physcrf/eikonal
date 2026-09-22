@@ -34,12 +34,12 @@
 (defparameter *formula-scale* 2/65536)          ; 2px/pt
 
 (defun formula (expression &key ink)
-  (second-climacs-math:make-math-formula expression :scale *formula-scale*
+  (eikonal.math:make-math-formula expression :scale *formula-scale*
                                                       :ink ink))
 
 (defun size (expression)
   "公式的 (width ascent descent)，单位像素。"
-  (multiple-value-list (second-climacs-math:formula-size (formula expression))))
+  (multiple-value-list (eikonal.math:formula-size (formula expression))))
 
 (defun width (expression) (first (size expression)))
 (defun total-height (size) (+ (second size) (third size)))
@@ -51,11 +51,11 @@
 (defun draw-formula-alone (expression &key (x 20) (baseline 120)
                                          (width 400) (height 200) ink)
   (let ((object (formula expression :ink ink)))
-    (mcclim-raster-image:with-output-to-rgba-pattern (canvas :width width :height height)
+    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (canvas :width width :height height)
       (multiple-value-bind (w ascent descent)
-          (second-climacs-math:formula-size object)
+          (eikonal.math:formula-size object)
         (declare (ignore w descent))
-        (second-climacs-clim-base:draw-inline-object
+        (eikonal.clim.base:draw-inline-object
          object canvas x baseline ascent)))))
 
 (defun dark-p (pixel)
@@ -134,29 +134,29 @@
 (format t "~&@@@ 对象：~s~%@@@ 度量：~s~%" *object* (size *quadratic*))
 
 (check "公式是 Lisp 对象（inline-object-p）"
-       (second-climacs-clim-base:inline-object-p *object*))
+       (eikonal.clim.base:inline-object-p *object*))
 (check "它的 presentation 类型是 MATH-FORMULA"
-       (eq (second-climacs-clim-base:inline-object-presentation-type *object*)
-           'second-climacs-math::math-formula)
-       (format nil "~s" (second-climacs-clim-base:inline-object-presentation-type
+       (eq (eikonal.clim.base:inline-object-presentation-type *object*)
+           'eikonal.math::math-formula)
+       (format nil "~s" (eikonal.clim.base:inline-object-presentation-type
                          *object*)))
 
 ;; 画进 recording stream：应当记下一个 presentation，而且东西真的画出来了
 (defparameter *recorded* nil)
 (defparameter *record-ink* nil)
-(mcclim-raster-image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
-  (let ((record (clim:with-output-to-output-record (canvas)
-                  (second-climacs-clim-base:present-inline-object
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
+  (let ((record (eikonal.clim:with-output-to-output-record (canvas)
+                  (eikonal.clim.base:present-inline-object
                    *object* canvas 20 150
                    (second (multiple-value-list
-                            (second-climacs-clim-base:inline-object-metrics
+                            (eikonal.clim.base:inline-object-metrics
                              *object* canvas)))))))
     (let ((presentations 0))
-      (clim:map-over-output-records
+      (eikonal.clim:map-over-output-records
        (lambda (child)
-         (when (typep child 'clim:presentation)
+         (when (typep child 'eikonal.clim:presentation)
            (incf presentations)
-           (setf *recorded* (clim:presentation-object child))))
+           (setf *recorded* (eikonal.clim:presentation-object child))))
        record)
       (setf *record-ink* presentations))))
 
@@ -164,13 +164,13 @@
        (and (= *record-ink* 1) (eq *recorded* *object*))
        (format nil "record ~a，对象 ~s" *record-ink* (eq *recorded* *object*)))
 
-;; (clim:present ...) 在光标处画，并把光标推过去
+;; (eikonal.clim:present ...) 在光标处画，并把光标推过去
 (defparameter *present-width* nil)
-(mcclim-raster-image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
-  (let ((x0 (clim:stream-cursor-position canvas)))
-    (clim:present *fraction* 'second-climacs-math::math-formula :stream canvas)
-    (setf *present-width* (- (clim:stream-cursor-position canvas) x0))))
-(check "(clim:present formula 'math-formula) 画出公式并把光标推过它的宽度"
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
+  (let ((x0 (eikonal.clim:stream-cursor-position canvas)))
+    (eikonal.clim:present *fraction* 'eikonal.math::math-formula :stream canvas)
+    (setf *present-width* (- (eikonal.clim:stream-cursor-position canvas) x0))))
+(check "(eikonal.clim:present formula 'math-formula) 画出公式并把光标推过它的宽度"
        (< (abs (- *present-width* (first (size '(frac 1 2))))) 1)
        (format nil "光标前进 ~a，公式宽 ~a" *present-width*
                (first (size '(frac 1 2)))))
@@ -258,31 +258,31 @@
 ;;; ---------------------------------------------------------------------------
 
 (format t "~&@@@ 函数名：直立 ~a 个，二元 ~a 个，带上下限 ~a 个~%"
-        (length second-climacs-math::*function-names*)
-        (length second-climacs-math::*binary-function-names*)
-        (length second-climacs-math::*limit-function-names*))
+        (length eikonal.math::*function-names*)
+        (length eikonal.math::*binary-function-names*)
+        (length eikonal.math::*limit-function-names*))
 
 (check "三张函数名表都来自 TeXmacs 的分类，不是空的"
-       (and (>= (length second-climacs-math::*function-names*) 20)
-            (= (length second-climacs-math::*binary-function-names*) 2)
-            (>= (length second-climacs-math::*limit-function-names*) 12))
-       (format nil "~a / ~a / ~a" (length second-climacs-math::*function-names*)
-               (length second-climacs-math::*binary-function-names*)
-               (length second-climacs-math::*limit-function-names*)))
+       (and (>= (length eikonal.math::*function-names*) 20)
+            (= (length eikonal.math::*binary-function-names*) 2)
+            (>= (length eikonal.math::*limit-function-names*) 12))
+       (format nil "~a / ~a / ~a" (length eikonal.math::*function-names*)
+               (length eikonal.math::*binary-function-names*)
+               (length eikonal.math::*limit-function-names*)))
 (check "sin cos exp log 是一元文本运算符，det 也是（\\det 不带上下限）"
        (every (lambda (name)
-                (member name second-climacs-math::*function-names*
+                (member name eikonal.math::*function-names*
                         :test #'string-equal))
               '("sin" "cos" "exp" "log" "tan" "det" "Pr"))
        (format nil "~s" (mapcar (lambda (n)
-                                  (member n second-climacs-math::*function-names*
+                                  (member n eikonal.math::*function-names*
                                           :test #'string-equal))
                                 '("sin" "det" "lim"))))
 (check "div mod 是二元；lim max min sup gcd 带上下限"
-       (and (member "div" second-climacs-math::*binary-function-names* :test #'string-equal)
-            (member "mod" second-climacs-math::*binary-function-names* :test #'string-equal)
+       (and (member "div" eikonal.math::*binary-function-names* :test #'string-equal)
+            (member "mod" eikonal.math::*binary-function-names* :test #'string-equal)
             (every (lambda (name)
-                     (member name second-climacs-math::*limit-function-names*
+                     (member name eikonal.math::*limit-function-names*
                              :test #'string-equal))
                    '("lim" "max" "min" "sup" "gcd" "liminf"))))
 
@@ -347,25 +347,25 @@
 ;;; 3. 符号表与度量（数据来自 CM 的 TFM、fontmath 与 TeXmacs 的符号表）
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *leq* (assoc "leq" second-climacs-math::*symbols* :test #'string=))
+(defparameter *leq* (assoc "leq" eikonal.math::*symbols* :test #'string=))
 (check "leq 在符号表里，是 cmsy 的 Rel 20"
        (and *leq* (eq (third *leq*) :rel) (= (fourth *leq*) 2) (= (fifth *leq*) 20))
        (format nil "~s" *leq*))
 (check "补进来的 cmsy 20 有真度量（509727sp）"
-       (= (typesetting:math-font-char-width
-           (typesetting:math-font-for (second-climacs-math:cm-fonts) 2 0)
+       (= (eikonal.typesetting:math-font-char-width
+           (eikonal.typesetting:math-font-for (eikonal.math:cm-fonts) 2 0)
            20)
           509727)
-       (format nil "~a" (typesetting:math-font-char-width
-                         (typesetting:math-font-for (second-climacs-math:cm-fonts) 2 0)
+       (format nil "~a" (eikonal.typesetting:math-font-char-width
+                         (eikonal.typesetting:math-font-for (eikonal.math:cm-fonts) 2 0)
                          20)))
 (check "alpha 是 cmmi 的 11 号（斜体字母槽位）"
-       (let ((entry (assoc "alpha" second-climacs-math::*symbols* :test #'string=)))
+       (let ((entry (assoc "alpha" eikonal.math::*symbols* :test #'string=)))
          (and entry (= (fourth entry) 1) (= (fifth entry) 11)))
-       (format nil "~s" (assoc "alpha" second-climacs-math::*symbols* :test #'string=)))
+       (format nil "~s" (assoc "alpha" eikonal.math::*symbols* :test #'string=)))
 (check "frak-A 走第二字体（FreeSerif），宽度借用 cmr 的 A"
-       (and (eq (nth-value 2 (second-climacs-math::unicode-fallback "frak-A"))
-                second-climacs-math::+fallback-family+)
+       (and (eq (nth-value 2 (eikonal.math::unicode-fallback "frak-A"))
+                eikonal.math::+fallback-family+)
             (< (width 'frak-A) 20))
        (format nil "~a（名字文本会是 ~a）" (width 'frak-A) (width "frak-A")))
 
@@ -411,8 +411,8 @@
 ;;; 5. 颜色是对象的属性
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *red-image* (draw-formula-alone '(frac 1 2) :ink clim:+red+))
-(check "(:ink clim:+red+) 的公式画成红色（没有黑的）"
+(defparameter *red-image* (draw-formula-alone '(frac 1 2) :ink eikonal.clim:+red+))
+(check "(:ink eikonal.clim:+red+) 的公式画成红色（没有黑的）"
        (and (plusp (count-red *red-image*)) (zerop (count-dark *red-image*)))
        (format nil "红 ~a，黑 ~a" (count-red *red-image*) (count-dark *red-image*)))
 
@@ -425,26 +425,26 @@
         (formula '(frac 1 2))))
 
 (defparameter *document-buffer*
-  (second-climacs-base:make-empty-standard-buffer))
-(second-climacs-clim-base:insert-document *document-buffer* *document*)
+  (eikonal.base:make-empty-standard-buffer))
+(eikonal.clim.base:insert-document *document-buffer* *document*)
 
-(let ((items (loop for line from 0 below (cluffer:line-count *document-buffer*)
-                   append (coerce (cluffer:items
-                                   (cluffer:find-line *document-buffer* line))
+(let ((items (loop for line from 0 below (eikonal.cluffer:line-count *document-buffer*)
+                   append (coerce (eikonal.cluffer:items
+                                   (eikonal.cluffer:find-line *document-buffer* line))
                                   'list))))
   (format t "~&@@@ 文档：~a 行，item ~a 个，其中公式 ~a~%"
-          (cluffer:line-count *document-buffer*) (length items)
-          (count-if (lambda (i) (typep i 'second-climacs-math:formula)) items))
+          (eikonal.cluffer:line-count *document-buffer*) (length items)
+          (count-if (lambda (i) (typep i 'eikonal.math:formula)) items))
   (check "insert-document：字符串变成字符 item，公式变成公式 item"
-         (and (= (cluffer:line-count *document-buffer*) 2)
+         (and (= (eikonal.cluffer:line-count *document-buffer*) 2)
               (= (count-if #'characterp items) (length "text: more text"))
-              (= (count-if (lambda (i) (typep i 'second-climacs-math:formula)) items) 2))
+              (= (count-if (lambda (i) (typep i 'eikonal.math:formula)) items) 2))
          (format nil "字符 ~a，公式 ~a"
                  (count-if #'characterp items)
-                 (count-if (lambda (i) (typep i 'second-climacs-math:formula)) items)))
+                 (count-if (lambda (i) (typep i 'eikonal.math:formula)) items)))
   (check "文档里的公式还认识自己的表达式"
-         (equal (second-climacs-math:formula-expression
-                 (find-if (lambda (i) (typep i 'second-climacs-math:formula)) items))
+         (equal (eikonal.math:formula-expression
+                 (find-if (lambda (i) (typep i 'eikonal.math:formula)) items))
                 '(+ a b))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)

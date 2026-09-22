@@ -1,6 +1,6 @@
 (cl:in-package #:second-climacs-clim-base)
 
-(clim:define-command-table transform-table)
+(eikonal.clim:define-command-table transform-table)
 
 (defmacro define-transform-command (name (&rest extra-parameters) &body body)
   `(define-buffer-command (,name transform-table) ,extra-parameters
@@ -107,12 +107,12 @@
     (edit:map-sites (lambda (site)
                       (alexandria:maxf
                        max-column
-                       (cluffer:cursor-position (edit:point site))))
+                       (eikonal.cluffer:cursor-position (edit:point site))))
                     buffer)
     (edit:map-sites
      (lambda (site)
        (let* ((point  (edit:point site))
-              (column (cluffer:cursor-position point))
+              (column (eikonal.cluffer:cursor-position point))
               (count  (- max-column column))
               (string (make-string count :initial-element fill-element)))
          (edit:insert-items point string)))

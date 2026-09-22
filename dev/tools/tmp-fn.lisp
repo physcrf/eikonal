@@ -7,9 +7,9 @@
 (asdf:initialize-source-registry `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning)) (ql:quickload "eikonal.math" :silent t))
 (format t "~&@@@ 一元 ~a 个，二元 ~a，带限 ~a~%"
-        (length second-climacs-math::*function-names*)
-        (length second-climacs-math::*binary-function-names*)
-        (length second-climacs-math::*limit-function-names*))
+        (length eikonal.math::*function-names*)
+        (length eikonal.math::*binary-function-names*)
+        (length eikonal.math::*limit-function-names*))
 (dolist (e (list '(sin x) '(cos x) '(exp x) '(log x) '(sin (cos x))
                  '(lim (to x 0) (frac (sin x) x))
                  '(max (in i S) (^ x i))
@@ -17,8 +17,8 @@
                  '(sin) '(det A)))
   (handler-case
       (let ((s (multiple-value-list
-                (second-climacs-math:formula-size
-                 (second-climacs-math:make-math-formula e)))))
+                (eikonal.math:formula-size
+                 (eikonal.math:make-math-formula e)))))
         (format t "~&@@@ ~38s -> ~a wide, ~a tall~%" (format nil "~s" e)
                 (first s) (+ (second s) (third s))))
     (error (c) (format t "~&@@@ ~38s -> ERROR ~a~%" (format nil "~s" e) c))))

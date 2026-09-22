@@ -310,6 +310,6 @@ property of the object here rather than a wrapper around it."
   "A formula is one item: the editing commands move over it as a unit, the way
 they move over a character."
   (declare (ignore buffer))
-  (cluffer:insert-item cursor object)
+  (eikonal.cluffer:insert-item cursor object)
   :object)
 

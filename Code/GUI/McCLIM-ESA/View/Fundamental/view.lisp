@@ -1,10 +1,10 @@
 (cl:in-package #:second-climacs-clim-view-fundamental)
 
-(stealth-mixin:define-stealth-mixin
+(eikonal.stealth-mixin:define-stealth-mixin
     output-history
-    (clim:output-record clim:stream-output-history-mixin)
+    (eikonal.clim:output-record eikonal.clim:stream-output-history-mixin)
   fundamental-syntax:analyzer
-  ((%parent :initarg :parent :accessor clim:output-record-parent)
+  ((%parent :initarg :parent :accessor eikonal.clim:output-record-parent)
    ;; Measured layout, indexed by line number; see the layout engine below.
    ;;
    ;; These three tables are read by whoever asks the view for geometry - which
@@ -38,7 +38,7 @@
    ;; 这个 view 看过的装饰变化版本号；见 BASE:CONSUME-DECORATION-CHANGE。
    (%decoration-change-seen :initform nil :accessor decoration-change-seen)))
 
-(defmethod clim:output-record-count ((record output-history))
+(defmethod eikonal.clim:output-record-count ((record output-history))
   0)
 
 ;;; The measured layout is indexed by line number, and the analyzer moves lines
@@ -188,10 +188,10 @@
   "The default text style of LINE-NUMBER.  Asks the view when there is one, so
 that an extension's VIEW-TEXT-STYLE (or the fundamental view's
 TEXT-STYLE-FUNCTION) is honoured; decorations override it per span."
-  (let ((view (clim:stream-default-view stream)))
+  (let ((view (eikonal.clim:stream-default-view stream)))
     (if (typep view 'clim-base:climacs-clim-view)
         (clim-base:view-text-style view line-number contents)
-        (clim:medium-text-style stream))))
+        (eikonal.clim:medium-text-style stream))))
 
 (defun item-string (item)
   "ITEM as a string: a character as itself, anything else by its printed
@@ -199,11 +199,11 @@ representation (so a buffer holding an integer draws \"42\")."
   (if (characterp item) (string item) (princ-to-string item)))
 
 (defun text-width (stream string style ink)
-  (clim:with-drawing-options (stream :text-style style)
+  (eikonal.clim:with-drawing-options (stream :text-style style)
     (if (null ink)
-        (clim:stream-string-width stream string)
-        (clim:with-drawing-options (stream :ink ink)
-          (clim:stream-string-width stream string)))))
+        (eikonal.clim:stream-string-width stream string)
+        (eikonal.clim:with-drawing-options (stream :ink ink)
+          (eikonal.clim:stream-string-width stream string)))))
 
 (defun compute-line-layout-key (record line-number contents wrap-width)
   "What a line's layout depends on: its items, the decorations over it and the
@@ -224,8 +224,8 @@ no others, and a window that changes width remeasures everything."
 out yet.  This reads the pane, so it is only called from the redisplay (see
 UPDATE-VIEW below), never from a command."
   (let ((width (ignore-errors
-                (clim:with-bounding-rectangle* (x1 y1 x2 y2)
-                    (clim:pane-viewport-region pane)
+                (eikonal.clim:with-bounding-rectangle* (x1 y1 x2 y2)
+                    (eikonal.clim:pane-viewport-region pane)
                   (declare (ignore x1 y1))
                   (- x2 x1)))))
     (when (and (realp width) (> width 32))
@@ -236,7 +236,7 @@ UPDATE-VIEW below), never from a command."
 viewport.  NIL means no wrapping (a pane that has not been laid out yet, or a
 caller that never set it)."
   (declare (ignore record))
-  (let ((view (clim:stream-default-view stream)))
+  (let ((view (eikonal.clim:stream-default-view stream)))
     (when (typep view 'clim-base:climacs-clim-view)
       (clim-base:view-wrap-width view))))
 
@@ -399,8 +399,8 @@ from the row's left edge."
                (when run-items
                  (let* ((strings (nreverse run-items))
                         (widths (nreverse run-widths))
-                        (ascent (clim:text-style-ascent run-style stream))
-                        (descent (clim:text-style-descent run-style stream))
+                        (ascent (eikonal.clim:text-style-ascent run-style stream))
+                        (descent (eikonal.clim:text-style-descent run-style stream))
                         (offsets (make-array (1+ (length widths))
                                              :initial-element 0)))
                    (loop for width in widths
@@ -565,7 +565,7 @@ line it changed (or with 0 to throw the whole thing away)."
   (let ((count (metric-count record)))
     (if (< line-number count)
         (aref (metric-heights record) line-number)
-        (clim:text-style-height (clim:medium-text-style stream) stream))))
+        (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))))
 
 (defun line-at-y (record stream y)
   "The line whose box contains the pixel Y.  Fills the layout in as far as Y
@@ -774,8 +774,8 @@ the caret's row and Y to LINE-NUMBER's top."
   ;; around it: ASCENT above the baseline and DESCENT below it.  Drawing it from
   ;; (- Y HEIGHT) to Y - where HEIGHT is ASCENT + DESCENT - put the whole block
   ;; one DESCENT too high (6 pixels at size 26).
-  (clim:draw-rectangle* pane (1- x) (- y ascent) (+ x 2) (+ y descent)
-                        :ink clim:+blue+))
+  (eikonal.clim:draw-rectangle* pane (1- x) (- y ascent) (+ x 2) (+ y descent)
+                        :ink eikonal.clim:+blue+))
 
 (defun draw-text-segment (pane segment baseline)
   (let ((ink (segment-ink segment))
@@ -784,18 +784,18 @@ the caret's row and Y to LINE-NUMBER's top."
     ;; A background is painted behind the segment's box first, so that a
     ;; highlighted span reads as one block.
     (when background
-      (clim:draw-rectangle* pane
+      (eikonal.clim:draw-rectangle* pane
                             (segment-x segment)
                             (- baseline (segment-ascent segment))
                             (+ (segment-x segment) (segment-width segment))
                             (+ baseline (segment-descent segment))
                             :filled t :ink background))
-    (clim:with-drawing-options (pane :text-style (segment-style segment))
+    (eikonal.clim:with-drawing-options (pane :text-style (segment-style segment))
       (if (null ink)
-          (clim:draw-text* pane (segment-string segment) (segment-x segment)
+          (eikonal.clim:draw-text* pane (segment-string segment) (segment-x segment)
                            baseline)
-          (clim:with-drawing-options (pane :ink ink)
-            (clim:draw-text* pane (segment-string segment) (segment-x segment)
+          (eikonal.clim:with-drawing-options (pane :ink ink)
+            (eikonal.clim:draw-text* pane (segment-string segment) (segment-x segment)
                              baseline))))
     ;; A run with a presentation object is presented the way an inline object
     ;; is: drawn by its own attributes first, and recorded over the same box.
@@ -813,8 +813,8 @@ the item it is on."
          (top (line-top-of analyzer pane line-number))
          (buffer (base:buffer analyzer))
          (cursor (edit:point buffer))
-         (cursor-here-p (= (cluffer:line-number cursor) line-number))
-         (cursor-index (cluffer:cursor-position cursor)))
+         (cursor-here-p (= (eikonal.cluffer:line-number cursor) line-number))
+         (cursor-index (eikonal.cluffer:cursor-position cursor)))
     (dolist (row (line-layout-rows layout))
       (let ((baseline (+ top (row-top-in-layout layout row)
                          (row-ascent row))))
@@ -843,17 +843,17 @@ or cursor state - actually changed.
 Without it every repaint cleared the whole viewport and re-drew every visible
 line, which made the command loop wait for a full repaint on each keystroke."
   (declare (ignore frame))
-  (let* ((clim-view (clim:stream-default-view pane))
+  (let* ((clim-view (eikonal.clim:stream-default-view pane))
          (view (clim-base:climacs-view clim-view))
          (analyzer (base:analyzer view))
          (buffer (base:buffer analyzer))
          (cursor (edit:point buffer))
-         (cursor-line (cluffer:line-number cursor))
-         (cursor-column (cluffer:cursor-position cursor)))
+         (cursor-line (eikonal.cluffer:line-number cursor))
+         (cursor-column (eikonal.cluffer:cursor-position cursor)))
     ;; The analyzer has to be up to date before the contents are read from it.
     (base:update-view-from-analyzer view analyzer)
     (multiple-value-bind (left top right bottom)
-        (clim:bounding-rectangle* (clim:pane-viewport-region (clim:sheet-parent pane)))
+        (eikonal.clim:bounding-rectangle* (eikonal.clim:pane-viewport-region (eikonal.clim:sheet-parent pane)))
       (declare (ignore left right))
       (let* ((line-count (line-count analyzer))
              (first-line (line-at-y analyzer pane top))
@@ -870,9 +870,9 @@ line, which made the command loop wait for a full repaint on each keystroke."
                    ;; relying on the height the previous record reports: that
                    ;; keeps the top of every line where the layout says it is,
                    ;; whatever the line above is tall.
-                   (setf (clim:stream-cursor-position pane)
+                   (setf (eikonal.clim:stream-cursor-position pane)
                          (values 0 (line-top-of analyzer pane line-number)))
-                   (clim:updating-output
+                   (eikonal.clim:updating-output
                        (pane :unique-id line-number
                              ;; The cache value must cover everything DRAWL-LINE
                              ;; draws, the cursor included - otherwise moving the
@@ -957,8 +957,8 @@ holds - and whether the cursor is on it (and in which column, because the cursor
 moves within the line)."
   (let ((cursor (edit:point (base:buffer analyzer))))
     (list (line-layout-key (line-layout-for analyzer pane line-number contents))
-          (and (= (cluffer:line-number cursor) line-number)
-               (cluffer:cursor-position cursor)))))
+          (and (= (eikonal.cluffer:line-number cursor) line-number)
+               (eikonal.cluffer:cursor-position cursor)))))
 
 (defun forget-fingerprints-from (analyzer line-number)
   "Drop cached rows for LINE-NUMBER and below, whose pixels were just wiped."
@@ -973,7 +973,7 @@ all of it.  Called when the cached rows may no longer describe what is on
 screen."
   (clrhash (line-fingerprints analyzer))
   (clrhash (painted-heights analyzer))
-  (clim:medium-clear-area (clim:sheet-medium stream) left top right bottom))
+  (eikonal.clim:medium-clear-area (eikonal.clim:sheet-medium stream) left top right bottom))
 
 (defun forget-painted-state (analyzer)
   "Forget what the medium is believed to show, without touching the medium.
@@ -988,7 +988,7 @@ row still looks painted and the pane stays blank."
         (painted-style analyzer) nil
         (painted-bottom analyzer) nil))
 
-(defmethod clim:handle-repaint :after ((pane clim-base:text-pane) region)
+(defmethod eikonal.clim:handle-repaint :after ((pane clim-base:text-pane) region)
   "Draw the editor's rows again after the repaint protocol has wiped them.
 
 Every pane inherits ALWAYS-REPAINT-BACKGROUND-MIXIN, so a repaint - an expose
@@ -997,13 +997,13 @@ background *after* the rows were painted.  The fingerprints still claim those
 rows are on screen, so the next replay would skip them and the pane would stay
 white until the buffer happened to change.  Drop them and replay now."
   (declare (ignore region))
-  (let ((view (clim:stream-default-view pane)))
+  (let ((view (eikonal.clim:stream-default-view pane)))
     (when (typep view 'clim-base:climacs-clim-view)
-      (let ((history (clim:stream-output-history pane)))
+      (let ((history (eikonal.clim:stream-output-history pane)))
         (forget-painted-state history)
-        (clim:replay history pane)))))
+        (eikonal.clim:replay history pane)))))
 
-(defmethod clim:replay-output-record
+(defmethod eikonal.clim:replay-output-record
     ((analyzer output-history) stream &optional region x-offset y-offset)
   (declare (ignore x-offset y-offset region))
   ;; A decoration can have appeared, changed or gone since the last redisplay
@@ -1023,10 +1023,10 @@ white until the buffer happened to change.  Drop them and replay now."
       (clrhash (painted-heights analyzer))
       (setf (painted-bottom analyzer) nil)))
   (multiple-value-bind (left top right bottom)
-      (clim:bounding-rectangle*
-       (clim:pane-viewport-region (clim:sheet-parent stream)))
-    (let* ((medium (clim:sheet-medium stream))
-           (text-style (clim:medium-text-style stream))
+      (eikonal.clim:bounding-rectangle*
+       (eikonal.clim:pane-viewport-region (eikonal.clim:sheet-parent stream)))
+    (let* ((medium (eikonal.clim:sheet-medium stream))
+           (text-style (eikonal.clim:medium-text-style stream))
            (line-count (line-count analyzer))
            ;; Which lines are visible now follows from the measured layout, not
            ;; from a division by one line height.
@@ -1072,7 +1072,7 @@ white until the buffer happened to change.  Drop them and replay now."
                                                fingerprint)))
                            ;; Erase the row first: a line that got shorter would
                            ;; otherwise keep the tail of the old one.
-                           (clim:medium-clear-area medium left line-top
+                           (eikonal.clim:medium-clear-area medium left line-top
                                                    right (+ line-top line-height))
                            (draw-line stream analyzer contents line-number)
                            (setf (gethash line-number (line-fingerprints analyzer))
@@ -1085,11 +1085,11 @@ white until the buffer happened to change.  Drop them and replay now."
         ;; sure a later line that lands there is drawn rather than skipped.
         (let ((old-bottom (painted-bottom analyzer)))
           (when (and old-bottom (< painted-end old-bottom))
-            (clim:medium-clear-area medium left painted-end right old-bottom)
+            (eikonal.clim:medium-clear-area medium left painted-end right old-bottom)
             (forget-fingerprints-from analyzer (line-at-y analyzer stream painted-end))))
         (setf (painted-bottom analyzer) painted-end)))))
 
-(defmethod clim:bounding-rectangle* ((history output-history))
+(defmethod eikonal.clim:bounding-rectangle* ((history output-history))
   (let ((stream (climi::output-history-stream history)))
     (values 0
             0
@@ -1097,24 +1097,24 @@ white until the buffer happened to change.  Drop them and replay now."
             (layout-height history stream))))
 
 ;;; I don't know why this one is called at all
-(defmethod clim:clear-output-record ((history output-history))
+(defmethod eikonal.clim:clear-output-record ((history output-history))
   nil)
 
 (defmethod clim-base:update-view (pane (view fundamental-view))
-  (let ((history (clim:stream-output-history pane)))
+  (let ((history (eikonal.clim:stream-output-history pane)))
     ;; Lines wrap to what is visible.  This is done here, in the redisplay,
     ;; because reading the pane's viewport belongs to the pane's thread.
     (setf (clim-base:view-wrap-width view) (pane-viewport-width pane))
     (base:update-view (clim-base:climacs-view view))
-    (clim:with-bounding-rectangle* (x1 y1 x2 y2) history
+    (eikonal.clim:with-bounding-rectangle* (x1 y1 x2 y2) history
       (declare (ignore x1 y1))
-      (clim:change-space-requirements
+      (eikonal.clim:change-space-requirements
        (climi::output-history-stream history)
        :width x2
        :height y2))
-    (clim:replay history pane)))
+    (eikonal.clim:replay history pane)))
 
-(defmethod clim:map-over-output-records-containing-position
+(defmethod eikonal.clim:map-over-output-records-containing-position
     (function
      (history output-history)
      x y
@@ -1138,4 +1138,4 @@ white until the buffer happened to change.  Drop them and replay now."
 
 (defmethod clim-base:command-table
     ((view  fundamental-syntax:view))
-  (clim:find-command-table 'fundamental-table))
+  (eikonal.clim:find-command-table 'fundamental-table))

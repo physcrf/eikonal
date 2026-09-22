@@ -3,7 +3,7 @@
   (ql:quickload "eikonal.math" :silent t))
 
 ;; 在绘制入口挂错误处理（绘制发生在 frame 的事件线程，错误平时看不见）
-(defmethod second-climacs-clim-view-fundamental::draw-line :around
+(defmethod eikonal.clim.view.fundamental::draw-line :around
     (pane analyzer contents line-number)
   (handler-case (call-next-method)
     (error (c)
@@ -14,21 +14,21 @@
 
 (on-frame-result
  (lambda ()
-   (let* ((view (clim:stream-default-view (find-text-pane *probe-frame*)))
-          (buffer (second-climacs-base:buffer
-                   (second-climacs-base:analyzer
-                    (second-climacs-clim-base:climacs-view view)))))
-     (second-climacs-clim-base:insert-document
+   (let* ((view (eikonal.clim:stream-default-view (find-text-pane *probe-frame*)))
+          (buffer (eikonal.base:buffer
+                   (eikonal.base:analyzer
+                    (eikonal.clim.base:climacs-view view)))))
+     (eikonal.clim.base:insert-document
       buffer
       (list "only text first"
             '(:line)
             "then a formula: "
-            (second-climacs-math:make-math-formula '(+ a b) :scale 2/65536)
+            (eikonal.math:make-math-formula '(+ a b) :scale 2/65536)
             '(:line)
             "after the formula"))))
  *probe-frame*)
 
-(push-key #\l clim:+control-key+ *probe-frame*)
+(push-key #\l eikonal.clim:+control-key+ *probe-frame*)
 (sleep 3)
 (on-frame-result (lambda () (snapshot-frame
                              #p"/home/crf/.quicklisp/local-projects/eikonal/dev/probe-frame.ppm"

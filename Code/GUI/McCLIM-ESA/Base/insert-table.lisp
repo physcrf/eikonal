@@ -1,14 +1,14 @@
 (cl:in-package #:second-climacs-clim-base)
 
-(clim:define-command-table ascii-insert-table)
+(eikonal.clim:define-command-table ascii-insert-table)
 
-(clim:define-command (com-insert-item :name          t
+(eikonal.clim:define-command (com-insert-item :name          t
                                       :command-table ascii-insert-table)
     ((item 'character))
   (let* ((buffer (current-buffer))
          (cursor (edit:point buffer))
-         (line-number (cluffer:line-number cursor))
-         (column-number (cluffer:cursor-position cursor)))
+         (line-number (eikonal.cluffer:line-number cursor))
+         (column-number (eikonal.cluffer:cursor-position cursor)))
     (edit:perform buffer 'edit::insert-item item)
     ;; Typing inside a decorated span joins it: the layout draws whatever the
     ;; decorations say, so they have to move with the text (DECORATIONS.LISP).
@@ -28,24 +28,24 @@
 
 (define-buffer-command (com-open-line ascii-insert-table) ()
   (let* ((cursor (edit:point buffer))
-         (line-number (cluffer:line-number cursor))
-         (column-number (cluffer:cursor-position cursor)))
+         (line-number (eikonal.cluffer:line-number cursor))
+         (column-number (eikonal.cluffer:cursor-position cursor)))
     (edit:perform buffer 'edit::insert-item #\Newline)
     (base:adjust-decorations-for-line-split buffer line-number column-number)
     (edit:perform buffer 'edit:move edit:item :backward)))
 (bind-key 'ascii-insert-table '(#\o :control) 'com-open-line)
 
-(clim:define-command
+(eikonal.clim:define-command
     (com-insert-file :name t :command-table ascii-insert-table)
     ((filepath 'pathname
                :prompt "Insert File: "
                :prompt-mode :raw
                :default (io::directory-of-current-buffer)
-               :default-type 'clim:pathname
+               :default-type 'eikonal.clim:pathname
                :insert-default t))
   (with-current-cursor (cursor)
     (with-open-file (stream filepath :direction :input)
       (base:fill-buffer-from-stream cursor stream))))
 
-(tbl:set-key `(com-insert-file ,clim:*unsupplied-argument-marker*)
+(tbl:set-key `(com-insert-file ,eikonal.clim:*unsupplied-argument-marker*)
              'ascii-insert-table '((#\x :control) (#\i)))

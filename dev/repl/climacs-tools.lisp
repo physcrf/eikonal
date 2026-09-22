@@ -6,10 +6,10 @@
 多窗口时把要操作的那个 frame 传进来。"
   (let ((frame (or frame *frame*))
         (result nil) (done nil) (error nil))
-    (clim-sys:make-process
+    (eikonal.clim.sys:make-process
      (lambda ()
-       (let ((clim:*application-frame* frame)
-             (esclados-frame:*esclados-instance* frame))
+       (let ((eikonal.clim:*application-frame* frame)
+             (eikonal.esclados.frame:*esclados-instance* frame))
          (handler-case (setf result (funcall thunk))
            (error (c) (setf error c))))
        (setf done t)))
@@ -24,19 +24,19 @@
     (on-frame-result
      (lambda ()
        (loop for ch across string
-             do (clim:execute-frame-command
-                 frame `(second-climacs-clim-base::com-insert-item ,ch))))
+             do (eikonal.clim:execute-frame-command
+                 frame `(eikonal.clim.base::com-insert-item ,ch))))
      frame)))
 
 (defun find-text-pane (&optional frame)
   "FRAME（默认 *FRAME*）里的文本窗格。每个 frame 有自己的一个。"
   (let ((frame (or frame *frame*))
         (found nil))
-    (clim:map-over-sheets
+    (eikonal.clim:map-over-sheets
      (lambda (s)
-       (when (typep s 'second-climacs-clim-base::text-pane)
+       (when (typep s 'eikonal.clim.base::text-pane)
          (setf found s)))
-     (clim:frame-top-level-sheet frame))
+     (eikonal.clim:frame-top-level-sheet frame))
     found))
 
 (defun find-tab-bar (&optional frame)
@@ -46,11 +46,11 @@
 包的同名符号，FIND-PANE-NAMED 认不出来。"
   (let ((frame (or frame *frame*))
         (found nil))
-    (clim:map-over-sheets
+    (eikonal.clim:map-over-sheets
      (lambda (sheet)
-       (when (typep sheet 'second-climacs-clim-base::tab-bar-pane)
+       (when (typep sheet 'eikonal.clim.base::tab-bar-pane)
          (setf found sheet)))
-     (clim:frame-top-level-sheet frame))
+     (eikonal.clim:frame-top-level-sheet frame))
     found))
 
 (defun current-buffer (&optional frame)
@@ -59,32 +59,32 @@
     (on-frame-result
      (lambda ()
        (let* ((pane (find-text-pane frame))
-              (view (clim:stream-default-view pane)))
-         (second-climacs-base:buffer
-          (second-climacs-base:analyzer
-           (second-climacs-clim-base:climacs-view view)))))
+              (view (eikonal.clim:stream-default-view pane)))
+         (eikonal.base:buffer
+          (eikonal.base:analyzer
+           (eikonal.clim.base:climacs-view view)))))
      frame)))
 
 (defun buffer-summary (&optional frame)
   "返回 (行数 各行文本的列表)。"
   (on-frame-result
    (lambda ()
-     (second-climacs-clim-base::with-current-cursor (cursor)
-       (let* ((buf (cluffer:buffer cursor))
-              (n (cluffer:line-count buf)))
+     (eikonal.clim.base::with-current-cursor (cursor)
+       (let* ((buf (eikonal.cluffer:buffer cursor))
+              (n (eikonal.cluffer:line-count buf)))
          (list :lines n
                :text (loop for i from 0 below n
-                           for line = (cluffer:find-line buf i)
+                           for line = (eikonal.cluffer:find-line buf i)
                            collect (with-output-to-string (s)
-                                     (loop for item across (cluffer:items line)
+                                     (loop for item across (eikonal.cluffer:items line)
                                            do (format s "~a" item))))))))
    frame))
 
 (defun buffer-cursor-column (&optional frame)
   (on-frame-result
    (lambda ()
-     (second-climacs-clim-base::with-current-cursor (cursor)
-       (cluffer:cursor-position cursor)))
+     (eikonal.clim.base::with-current-cursor (cursor)
+       (eikonal.cluffer:cursor-position cursor)))
    frame))
 
 (defun abs-region (pane)
@@ -93,26 +93,26 @@
 用 SHEET-NATIVE-TRANSFORMATION，不是 SHEET-TRANSFORMATION：后者是**相对父窗格**的，
 对嵌套的窗格（窗口分区就是）没有意义——曾经因此得出一堆错的结论（以为新窗格的 sheet
 变换没算出来，其实只是量错了坐标系）。"
-  (multiple-value-bind (x1 y1 x2 y2) (clim:bounding-rectangle* (clim:sheet-region pane))
-    (let* ((tr (clim:sheet-native-transformation pane))
-           (x (nth-value 0 (clim:transform-position tr x1 y1)))
-           (y (nth-value 1 (clim:transform-position tr x1 y1))))
+  (multiple-value-bind (x1 y1 x2 y2) (eikonal.clim:bounding-rectangle* (eikonal.clim:sheet-region pane))
+    (let* ((tr (eikonal.clim:sheet-native-transformation pane))
+           (x (nth-value 0 (eikonal.clim:transform-position tr x1 y1)))
+           (y (nth-value 1 (eikonal.clim:transform-position tr x1 y1))))
       (values (round x) (round y) (round (- x2 x1)) (round (- y2 y1))))))
 
 (defun walk-panes (pane &optional (depth 0))
   (multiple-value-bind (x y w h) (abs-region pane)
     (format t "~&@@@ ~v@a~a x=~a y=~a w=~a h=~a~%"
             (* 2 depth) "" (type-of pane) x y w h))
-  (dolist (child (ignore-errors (clim:sheet-children pane)))
+  (dolist (child (ignore-errors (eikonal.clim:sheet-children pane)))
     (walk-panes child (1+ depth))))
 
 (defun mirror-image (&optional frame)
   (let* ((frame (or frame *frame*))
          (mirror (and frame
                       (ignore-errors
-                        (clim:sheet-direct-mirror
-                         (clim:frame-top-level-sheet frame))))))
-    (and mirror (mcclim-render:image-mirror-image mirror))))
+                        (eikonal.clim:sheet-direct-mirror
+                         (eikonal.clim:frame-top-level-sheet frame))))))
+    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
 
 (defun dark-pixels (image y)
   "该行所有三个通道都小于 128 的像素 x 坐标。"
@@ -140,7 +140,7 @@
 
 (defun write-ppm (image path)
   "把 IMAGE 写成 P6 PPM。自己写字节，不走 McCLIM 的 bitmap 写出器：
-后者在 SDL2 后端的镜像图上会报 CLIM-EXTENSIONS:UNSUPPORTED-BITMAP-FORMAT。"
+后者在 SDL2 后端的镜像图上会报 eikonal.clim.extensions:UNSUPPORTED-BITMAP-FORMAT。"
   (let ((array (climi::pattern-array image))
         (w (climi::pattern-width image))
         (h (climi::pattern-height image)))
@@ -165,13 +165,13 @@
 「Attempt to access beyond the beginning of the buffer」，于是标签栏一直只显示旧内容，
 连带着「点标签」看起来也没反应。C-l 在这个编辑器里没有绑定，既安全又能触发重绘。
 
-让编辑器重画要用这个，不能在别的线程里直接调 CLIM:DRAWING 或
+让编辑器重画要用这个，不能在别的线程里直接调 eikonal.clim:DRAWING 或
 REDISPLAY-FRAME-PANE：McCLIM 的输出属于 frame 自己的事件线程，别的线程里画会被丢掉
 （快照就只剩空屏）。送一个事件则是在它自己的线程里走一遍正常的重画。"
   (let ((frame (or frame *frame*)))
-    (clim:distribute-event
-     (clim:find-port)
-     (make-instance 'clim:key-press-event
+    (eikonal.clim:distribute-event
+     (eikonal.clim:find-port)
+     (make-instance 'eikonal.clim:key-press-event
                     :sheet (find-text-pane frame) :x 0 :y 0
                     :modifier-state modifier-state
                     :key-name (intern (string-upcase (string char)) :keyword)
@@ -191,7 +191,7 @@ REDISPLAY-FRAME-PANE：McCLIM 的输出属于 frame 自己的事件线程，别�
 (defun push-button (x y &optional frame (sheet nil) native-p)
   ;; 注意：鼠标手势只有**会读手势的窗格**才处理——CLIM 里那是跑命令循环的窗格。
   ;; 一个只做 DISPLAY-FUNCTION 的窗格（比如标签栏）收不到 presentation 的
-  ;; translation，得自己在 CLIM:HANDLE-EVENT 里处理 pointer-button-press-event。
+  ;; translation，得自己在 eikonal.clim:HANDLE-EVENT 里处理 pointer-button-press-event。
 
   "在 SHEET（默认文本窗格）上的 (X, Y) 合成一次左键点击。
 
@@ -201,29 +201,29 @@ NATIVE-P 为真时把 (X, Y) 当窗格坐标，先换算成 port 的原生坐标
 
 和 PUSH-KEY 一个道理：要测「点标签」这类交互就得走事件，让 frame 自己的命令循环去
 翻 presentation、执行命令——直接调命令函数既绕过了这条路径，也不在 frame 的上下文里
-（那里 CLIM:*APPLICATION-FRAME* 是 NIL，命令会拿窗格拿到 NIL）。"
+（那里 eikonal.clim:*APPLICATION-FRAME* 是 NIL，命令会拿窗格拿到 NIL）。"
   (let* ((frame (or frame *frame*))
          ;; 点在哪个窗格上：默认文本窗格；点标签栏要显式传 (FIND-TAB-BAR)。
          (sheet (or sheet (find-text-pane frame))))
     (when native-p
       (multiple-value-bind (nx ny)
-          (clim:transform-position (clim:sheet-native-transformation sheet) x y)
+          (eikonal.clim:transform-position (eikonal.clim:sheet-native-transformation sheet) x y)
         (setf x (round nx) y (round ny))))
-    (let ((port (clim:find-port)))
+    (let ((port (eikonal.clim:find-port)))
       ;; 先送一个 pointer-motion：CLIM 靠它决定「指针下现在是哪个 presentation」，
       ;; 没有它，点击没有目标，presentation 的激活不会发生。
-      (clim:distribute-event
+      (eikonal.clim:distribute-event
        port
-       (make-instance 'clim:pointer-motion-event :sheet sheet :x x :y y
-                                                 :pointer (clim:port-pointer port)
+       (make-instance 'eikonal.clim:pointer-motion-event :sheet sheet :x x :y y
+                                                 :pointer (eikonal.clim:port-pointer port)
                                                  :modifier-state 0))
-      (dolist (class '(clim:pointer-button-press-event
-                       clim:pointer-button-release-event))
-        (clim:distribute-event
+      (dolist (class '(eikonal.clim:pointer-button-press-event
+                       eikonal.clim:pointer-button-release-event))
+        (eikonal.clim:distribute-event
          port
          (make-instance class :sheet sheet :x x :y y
-                              :pointer (clim:port-pointer port)
-                              :button clim:+pointer-left-button+
+                              :pointer (eikonal.clim:port-pointer port)
+                              :button eikonal.clim:+pointer-left-button+
                               :modifier-state 0))))))
 
 (defun snapshot-frame (path &optional frame)

@@ -83,40 +83,40 @@
   ((width :initarg :width :reader test-object-width)
    (height :initarg :height :reader test-object-height)))
 
-(defmethod second-climacs-clim-base:inline-object-p ((object test-inline-object)) t)
+(defmethod eikonal.clim.base:inline-object-p ((object test-inline-object)) t)
 
-(defmethod second-climacs-clim-base:inline-object-metrics
+(defmethod eikonal.clim.base:inline-object-metrics
     ((object test-inline-object) stream)
   (declare (ignore stream))
   (values (test-object-width object) (test-object-height object) 0))
 
-(defmethod second-climacs-clim-base:draw-inline-object
+(defmethod eikonal.clim.base:draw-inline-object
     ((object test-inline-object) stream x y ascent)
   (declare (ignore ascent))
-  (clim:draw-rectangle* stream x (- y (test-object-height object))
+  (eikonal.clim:draw-rectangle* stream x (- y (test-object-height object))
                         (+ x (test-object-width object)) y
-                        :filled t :ink clim:+blue+))
+                        :filled t :ink eikonal.clim:+blue+))
 
 (defun make-buffer ()
   "\"ab\" + 自定对象 + \"cd\""
-  (let* ((buffer (second-climacs-base:make-empty-standard-buffer))
-         (cursor (text.editing:point buffer)))
+  (let* ((buffer (eikonal.base:make-empty-standard-buffer))
+         (cursor (eikonal.text.editing:point buffer)))
     (with-input-from-string (stream "ab")
-      (second-climacs-base:fill-buffer-from-stream cursor stream))
-    (cluffer:insert-item cursor (make-instance 'test-inline-object
+      (eikonal.base:fill-buffer-from-stream cursor stream))
+    (eikonal.cluffer:insert-item cursor (make-instance 'test-inline-object
                                                :width 40 :height 24))
     (with-input-from-string (stream "cd")
-      (second-climacs-base:fill-buffer-from-stream cursor stream))
+      (eikonal.base:fill-buffer-from-stream cursor stream))
     buffer))
 
 (defun make-view (stream buffer)
-  (let* ((syntax-view (make-instance 'second-climacs-syntax-fundamental:view
+  (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (second-climacs-clim-base:make-climacs-clim-view syntax-view))
-         (record (second-climacs-clim-base:output-history clim-view)))
+         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
+         (record (eikonal.clim.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
-    (setf (clim:stream-default-view stream) clim-view)
-    (second-climacs-base:update-view-from-analyzer syntax-view record)
+    (setf (eikonal.clim:stream-default-view stream) clim-view)
+    (eikonal.base:update-view-from-analyzer syntax-view record)
     clim-view))
 
 (defun blue-p (pixel)
@@ -137,39 +137,39 @@
 
 (defparameter *result* (make-hash-table))
 
-(mcclim-raster-image:with-output-to-rgba-pattern (stream :width 400 :height 200)
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 200)
   (let* ((buffer (make-buffer))
          (view (make-view stream buffer))
-         (record (second-climacs-clim-base:output-history view))
-         (contents (second-climacs-clim-view-fundamental::contents-of-line record 0))
-         (layout (second-climacs-clim-view-fundamental::line-layout-for
+         (record (eikonal.clim.base:output-history view))
+         (contents (eikonal.clim.view.fundamental::contents-of-line record 0))
+         (layout (eikonal.clim.view.fundamental::line-layout-for
                   record stream 0 contents)))
     (setf (gethash :segments *result*)
           (mapcar (lambda (segment)
-                    (list (second-climacs-clim-view-fundamental::segment-kind segment)
-                          (second-climacs-clim-view-fundamental::segment-start segment)
-                          (second-climacs-clim-view-fundamental::segment-end segment)
-                          (round (second-climacs-clim-view-fundamental::segment-width
+                    (list (eikonal.clim.view.fundamental::segment-kind segment)
+                          (eikonal.clim.view.fundamental::segment-start segment)
+                          (eikonal.clim.view.fundamental::segment-end segment)
+                          (round (eikonal.clim.view.fundamental::segment-width
                                   segment))))
-                  (second-climacs-clim-view-fundamental::line-layout-segments layout))
+                  (eikonal.clim.view.fundamental::line-layout-segments layout))
           (gethash :line-height *result*)
-          (second-climacs-clim-base:view-line-height view 0)
+          (eikonal.clim.base:view-line-height view 0)
           (gethash :text-height *result*)
-          (clim:text-style-height (clim:medium-text-style stream) stream)
+          (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream)
           ;; 命中：对象在 x=16..56，左半取 26、右半取 46
           (gethash :hit-left *result*)
           (multiple-value-list
-           (second-climacs-clim-base:view-position-at-pixel view 26 3))
+           (eikonal.clim.base:view-position-at-pixel view 26 3))
           (gethash :hit-right *result*)
           (multiple-value-list
-           (second-climacs-clim-base:view-position-at-pixel view 46 3)))
+           (eikonal.clim.base:view-position-at-pixel view 46 3)))
     ;; 画出来，数蓝色像素（自定对象的矩形）
     (setf (gethash :blue *result*)
           (count-blue
-           (mcclim-raster-image:with-output-to-rgba-pattern
+           (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
                (canvas :width 400 :height 200)
-             (setf (clim:stream-default-view canvas) view)
-             (second-climacs-clim-view-fundamental::draw-line
+             (setf (eikonal.clim:stream-default-view canvas) view)
+             (eikonal.clim.view.fundamental::draw-line
               canvas record contents 0))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -178,27 +178,27 @@
 
 (defparameter *decorations* (make-hash-table))
 
-(let ((buffer (second-climacs-base:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
   (with-input-from-string (stream "abcdef")
-    (second-climacs-base:fill-buffer-from-stream
-     (text.editing:point buffer) stream))
-  (second-climacs-base:add-decoration buffer 0 1 0 4 '(:ink :red))
+    (eikonal.base:fill-buffer-from-stream
+     (eikonal.text.editing:point buffer) stream))
+  (eikonal.base:add-decoration buffer 0 1 0 4 '(:ink :red))
   (setf (gethash :at-2 *result*)
-        (second-climacs-base:decoration-attributes-at
-         (second-climacs-base:line-decoration-list buffer 0) 0 2)
+        (eikonal.base:decoration-attributes-at
+         (eikonal.base:line-decoration-list buffer 0) 0 2)
         (gethash :at-5 *result*)
-        (second-climacs-base:decoration-attributes-at
-         (second-climacs-base:line-decoration-list buffer 0) 0 5))
+        (eikonal.base:decoration-attributes-at
+         (eikonal.base:line-decoration-list buffer 0) 0 5))
   (setf (gethash :changed-line *result*)
-        (second-climacs-base:consume-decoration-change buffer))
-  (second-climacs-base:adjust-decorations-for-insertion buffer 0 2 1)
+        (eikonal.base:consume-decoration-change buffer))
+  (eikonal.base:adjust-decorations-for-insertion buffer 0 2 1)
   (setf (gethash :after-insert *result*)
-        (let ((decoration (first (second-climacs-base:buffer-decorations buffer))))
-          (list (second-climacs-base:decoration-start-column decoration)
-                (second-climacs-base:decoration-end-column decoration))))
-  (second-climacs-base:clear-decorations buffer)
+        (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+          (list (eikonal.base:decoration-start-column decoration)
+                (eikonal.base:decoration-end-column decoration))))
+  (eikonal.base:clear-decorations buffer)
   (setf (gethash :after-clear *result*)
-        (second-climacs-base:buffer-decorations buffer)))
+        (eikonal.base:buffer-decorations buffer)))
 
 (format t "~&@@@ 自定对象的 segments = ~s~%" (gethash :segments *result*))
 (format t "~&@@@ 行高 = ~a（纯文本 ~a），蓝色像素 = ~a~%"

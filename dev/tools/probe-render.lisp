@@ -18,17 +18,17 @@
   (ql:quickload "eikonal.math" :silent t))
 
 (format t "~&@@@ :free-serif 可用 = ~a~%"
-        second-climacs-math::*fallback-font-available-p*)
+        eikonal.math::*fallback-font-available-p*)
 (format t "~&@@@ 家族表里的 free-serif: ~a~%"
         (assoc '(:free-serif :roman)
                (symbol-value (find-symbol "*FAMILIES/FACES*" "MCCLIM-TRUETYPE"))
                :test #'equal))
 (format t "~&@@@ \\<frak-A\\> 的 unicode-fallback = ~s~%"
-        (multiple-value-list (second-climacs-math::unicode-fallback "frak-A")))
+        (multiple-value-list (eikonal.math::unicode-fallback "frak-A")))
 (format t "~&@@@ \\<b-A\\> 的 unicode-fallback = ~s~%"
-        (multiple-value-list (second-climacs-math::unicode-fallback "b-A")))
+        (multiple-value-list (eikonal.math::unicode-fallback "b-A")))
 (format t "~&@@@ \\<Bumpeq\\> 的 unicode-fallback = ~s~%"
-        (multiple-value-list (second-climacs-math::unicode-fallback "Bumpeq")))
+        (multiple-value-list (eikonal.math::unicode-fallback "Bumpeq")))
 
 (defun dark-p (pixel)
   (and (> (ldb (byte 8 24) pixel) 128)
@@ -38,25 +38,25 @@
 
 (defun ink-of (markup)
   "把公式画进一行，返回 (values 暗像素数 横向跨度 纵向跨度)。"
-  (let ((formula (second-climacs-math:make-math-formula (read-from-string markup) :scale 4/65536))
+  (let ((formula (eikonal.math:make-math-formula (read-from-string markup) :scale 4/65536))
         (image nil))
-    (mcclim-raster-image:with-output-to-rgba-pattern (stream :width 400 :height 200)
-      (let* ((buffer (second-climacs-base:make-empty-standard-buffer))
-             (_ (cluffer:insert-item (text.editing:point buffer) formula))
-             (syntax-view (make-instance 'second-climacs-syntax-fundamental:view
+    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 200)
+      (let* ((buffer (eikonal.base:make-empty-standard-buffer))
+             (_ (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) formula))
+             (syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                          :buffer buffer))
-             (view (second-climacs-clim-base:make-climacs-clim-view syntax-view))
-             (record (second-climacs-clim-base:output-history view)))
+             (view (eikonal.clim.base:make-climacs-clim-view syntax-view))
+             (record (eikonal.clim.base:output-history view)))
         (declare (ignore _))
         (reinitialize-instance record :stream stream)
-        (setf (clim:stream-default-view stream) view)
-        (second-climacs-base:update-view-from-analyzer syntax-view record)
+        (setf (eikonal.clim:stream-default-view stream) view)
+        (eikonal.base:update-view-from-analyzer syntax-view record)
         (setf image
-              (mcclim-raster-image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
-                (setf (clim:stream-default-view canvas) view)
-                (second-climacs-clim-view-fundamental::draw-line
+              (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
+                (setf (eikonal.clim:stream-default-view canvas) view)
+                (eikonal.clim.view.fundamental::draw-line
                  canvas record
-                 (second-climacs-clim-view-fundamental::contents-of-line record 0)
+                 (eikonal.clim.view.fundamental::contents-of-line record 0)
                  0)))))
     (let ((array (climi::pattern-array image))
           (width (climi::pattern-width image))

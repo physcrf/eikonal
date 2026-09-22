@@ -1,6 +1,6 @@
 (cl:in-package #:second-climacs-clim-base)
 
-(clim:define-command-table paredit-table)
+(eikonal.clim:define-command-table paredit-table)
 
 (defmacro define-paredit-command (name (&rest extra-parameters) &body body)
   `(define-buffer-command (,name paredit-table) ,extra-parameters

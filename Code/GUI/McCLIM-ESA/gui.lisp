@@ -13,7 +13,7 @@
 (defparameter *status-pane-height* (round (* 1.4 *font-size*)))
 
 (defparameter *info-pane-text-style*
-  (clim:make-text-style :fix :roman *font-size*))
+  (eikonal.clim:make-text-style :fix :roman *font-size*))
 
 (defclass info-pane (info:info-pane)
   ()
@@ -34,7 +34,7 @@
   (let ((pane (frame:present-window frame)))
     (if (or (null pane) (null (frame:current-buffer)))
         (format info-pane " ")
-        (let* ((clim-view (clim:stream-default-view pane))
+        (let* ((clim-view (eikonal.clim:stream-default-view pane))
                (climacs-view (climacs-view clim-view)))
           (format info-pane
                   " ~a (~a)"
@@ -42,7 +42,7 @@
                   (base:view-name climacs-view))))))
 
 (defparameter *minibuffer-pane-text-style*
-  (clim:make-text-style :fix :roman *font-size*))
+  (eikonal.clim:make-text-style :fix :roman *font-size*))
 
 (defclass minibuffer-pane (mini:minibuffer-pane)
   ()
@@ -53,17 +53,17 @@
    :min-height *status-pane-height*))
 
 (defun make-gutter-pane ()
-  (clim:make-pane 'clim:application-pane
-                  :background clim:+gray+
+  (eikonal.clim:make-pane 'eikonal.clim:application-pane
+                  :background eikonal.clim:+gray+
                   :max-width 12
                   :width 12
                   :display-time nil))
 
 (defun make-climacs-pane (gutter)
-  (clim:make-pane 'text-pane
+  (eikonal.clim:make-pane 'text-pane
                   :name 'stuff
                   :left-gutter gutter
-                  :default-view clim:+textual-view+
+                  :default-view eikonal.clim:+textual-view+
                   ;; 窗格的首选尺寸用 +FILL+：它要能**被分**。
                   ;;
                   ;; 以前这里是 *WINDOW-WIDTH* × *WINDOW-HEIGHT*（整窗大小），于是
@@ -75,7 +75,7 @@
                   ;; MAKE-IMAGE 不接受」——那是说 **scroller 自己**的 :HEIGHT 必须给
                   ;; 具体值（下面 :PANES 里就是这样），不是说内容窗格不能用 +FILL+：
                   ;; 布局会把算好的实际尺寸传下去。
-                  :width clim:+fill+ :height clim:+fill+
+                  :width eikonal.clim:+fill+ :height eikonal.clim:+fill+
                   ;; NOTE (incremental redisplay, unfinished): three things are
                   ;; needed and two are still missing -
                   ;;   1. :DISPLAY-TIME must not be NIL, otherwise McCLIM's
@@ -91,12 +91,12 @@
                   :display-time nil))
 
 (defun pane-has-attached-view-p (pane)
-  (typep (clim:stream-default-view pane) 'climacs-clim-view))
+  (typep (eikonal.clim:stream-default-view pane) 'climacs-clim-view))
 
 (defun detach-view (pane)
   (assert (pane-has-attached-view-p pane))
-  (base:hide-view (climacs-view (clim:stream-default-view pane)))
-  (setf (clim:stream-default-view pane) clim:+textual-view+))
+  (base:hide-view (climacs-view (eikonal.clim:stream-default-view pane)))
+  (setf (eikonal.clim:stream-default-view pane) eikonal.clim:+textual-view+))
 
 (defun attach-view (pane view &key replace)
   "把 VIEW 挂到 PANE 上。REPLACE 为真时替换窗格上已有的 view。
@@ -108,21 +108,21 @@
   (assert (or replace (not (pane-has-attached-view-p pane))))
   (let ((previous (and replace
                        (pane-has-attached-view-p pane)
-                       (climacs-view (clim:stream-default-view pane)))))
+                       (climacs-view (eikonal.clim:stream-default-view pane)))))
   (base:expose-view view pane)
   (let* ((climacs-clim-view (make-climacs-clim-view view))
          (history (output-history climacs-clim-view)))
     (reinitialize-instance history :stream pane)
-    (setf (clim:stream-default-view pane) climacs-clim-view)
+    (setf (eikonal.clim:stream-default-view pane) climacs-clim-view)
     (when previous (ignore-errors (base:hide-view previous)))
     ;; 挂上窗格的 view 就是这个 frame 的一个 view：frame:buffers（标签栏、modeline
     ;; 都读它）从 (BASE:VIEWS FRAME) 来。这里必须和 ADOPT-FRAME 推**同一种对象**
     ;; （它推 (CLIMACS-VIEW CLIM-VIEW)），否则列表里混两种 view，帧的两个方法
     ;; （frame:buffers 走 base:analyzer、frame:windows 走 base:window）就各自按
     ;; 自己认的那种去找方法，另一半会抛 NO-APPLICABLE-METHOD。
-    ;; 问窗格要 frame，不读 CLIM:*APPLICATION-FRAME*：attach-view 可能被
+    ;; 问窗格要 frame，不读 eikonal.clim:*APPLICATION-FRAME*：attach-view 可能被
     ;; 不在 frame 上下文里的代码调到（REPL、脚本），那时那个变量是别的应用。
-    (let ((frame (clim:pane-frame pane))
+    (let ((frame (eikonal.clim:pane-frame pane))
           (entry (climacs-view climacs-clim-view)))
       (when (and frame
                  (not (member entry (base:views frame) :test #'eq)))
@@ -130,16 +130,16 @@
 
 ;;; We define our own HRACK-PANE as a subclass of the one provided by
 ;;; CLIM.  We do this so that we can define an :AFTER method on
-;;; CLIM:NOTE-SHEET-TRANSFORMATION-CHANGED, specialized to this new
+;;; eikonal.clim:NOTE-SHEET-TRANSFORMATION-CHANGED, specialized to this new
 ;;; class.  This :AFTER method is used to detect scrolling, and we
 ;;; then check whether the cursor is outside the viewport, in which
 ;;; case we move the cursor.
-(defclass hrack-pane (clim:hrack-pane) ())
+(defclass hrack-pane (eikonal.clim:hrack-pane) ())
 
 ;;; 上下分区用同一个理由要有本包子类：HRACK-PANE 的 :AFTER 方法靠这个类认滚动。
-(defclass vrack-pane (clim:vrack-pane) ())
+(defclass vrack-pane (eikonal.clim:vrack-pane) ())
 
-;;; 文本窗格的可视区高度。scroller 的高度必须给具体值：CLIM:+FILL+ 到后端会变成
+;;; 文本窗格的可视区高度。scroller 的高度必须给具体值：eikonal.clim:+FILL+ 到后端会变成
 ;;; 10^18 像素，MAKE-IMAGE 不接受。这个值也决定窗口开多高（见 *WINDOW-HEIGHT*）。
 (defparameter *window-scroll-height*
   (- *window-height* (* 2 *status-pane-height*)))
@@ -148,14 +148,14 @@
   "把文本窗格装进它自己的 scroller，返回那个 scroller。
 
 渲染代码（View/Fundamental/view.lisp 的 REPLAY-OUTPUT-RECORD）用
-`(CLIM:PANE-VIEWPORT-REGION (CLIM:SHEET-PARENT stream))` 找可视区——它假定窗格的父级就是
+`(eikonal.clim:PANE-VIEWPORT-REGION (eikonal.clim:SHEET-PARENT stream))` 找可视区——它假定窗格的父级就是
 scroller。分区之后窗格的父级是 rack，viewport 就取错了：于是只有一块窗格画得出来，
 而且是哪一块会翻来覆去（量出来两块的位置其实都对）。所以每块文本窗格都自带一个
 scroller，父级永远是 viewport。"
-  (clim:scrolling (:height *window-scroll-height*) pane))
+  (eikonal.clim:scrolling (:height *window-scroll-height*) pane))
 
-(clim:define-application-frame climacs (frame:frame-mixin
-                                        clim:standard-application-frame
+(eikonal.clim:define-application-frame climacs (frame:frame-mixin
+                                        eikonal.clim:standard-application-frame
                                         base:application)
   ((split-rack :accessor frame-split-rack :initform nil
                :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
@@ -175,9 +175,9 @@ scroller，父级永远是 viewport。"
              ;; through INCREMENTALIST, which is where spell checking lives, so
              ;; no word is ever spell checked here.
              (view (make-instance 'fundamental-syntax:view :buffer buffer)))
-        (setf (clim:stream-recording-p my-pane) nil)
-        (setf (clim:stream-end-of-line-action my-pane) :allow)
-        (setf (frame:windows clim:*application-frame*) (list my-pane))
+        (setf (eikonal.clim:stream-recording-p my-pane) nil)
+        (setf (eikonal.clim:stream-end-of-line-action my-pane) :allow)
+        (setf (frame:windows eikonal.clim:*application-frame*) (list my-pane))
         (attach-view my-pane view)
         ;; 只有窗格 rack。**modeline 不在这里**：塞进这个 VERTICALLY 的话它会被摆到
         ;; rack **上面**（实测 modeline 拿到 y=29、rack 被放到 y=66，正好把第一块窗格
@@ -186,25 +186,25 @@ scroller，父级永远是 viewport。"
         ;; 第一块分组在这里就挂进 rack（不延后到 ADOPT-FRAME）：延后的话 rack 在当时是
         ;; 空的，frame 的首选尺寸会缩到只有 modeline 那么高；而且挂进去之后那个分组
         ;; 的位置也不会被重算（实测它一直停在 y=29，而行就画在 modeline 底下）。
-        (let ((rack (clim:make-pane 'hrack-pane))
-              (group (clim:make-pane 'hrack-pane)))
-          (clim:sheet-adopt-child group gutter)
-          (clim:sheet-adopt-child group (make-scrolled-window my-pane))
-          (clim:sheet-adopt-child rack group)
-          (setf (frame-split-rack clim:*application-frame*) rack)
+        (let ((rack (eikonal.clim:make-pane 'hrack-pane))
+              (group (eikonal.clim:make-pane 'hrack-pane)))
+          (eikonal.clim:sheet-adopt-child group gutter)
+          (eikonal.clim:sheet-adopt-child group (make-scrolled-window my-pane))
+          (eikonal.clim:sheet-adopt-child rack group)
+          (setf (frame-split-rack eikonal.clim:*application-frame*) rack)
           rack))))
-   (status (clim:make-pane 'info-pane
+   (status (eikonal.clim:make-pane 'info-pane
                            :width *window-width*
                            :height *status-pane-height*))
-   (minibuffer (clim:make-pane 'minibuffer-pane :width *window-width*)))
+   (minibuffer (eikonal.clim:make-pane 'minibuffer-pane :width *window-width*)))
   (:layouts
-   (default (clim:vertically ()
+   (default (eikonal.clim:vertically ()
               window
               status
               minibuffer)))
   (:top-level (top:top-level)))
 
-(defmethod clim:note-sheet-transformation-changed :after
+(defmethod eikonal.clim:note-sheet-transformation-changed :after
     ((pane hrack-pane))
   ;; FRAME:CURRENT-WINDOW 在布局早期可能是 NIL（frame 还没就绪，或者刚分区完窗格树
   ;; 正在重排）。原来这里直接往下传，MOVE-CURSOR-TO-VIEWPORT 会报
@@ -215,16 +215,16 @@ scroller，父级永远是 viewport。"
     (when window
       (move-cursor-to-viewport window))))
 
-(defmethod clim:adopt-frame :after (frame-manager (frame climacs))
+(defmethod eikonal.clim:adopt-frame :after (frame-manager (frame climacs))
   (declare (ignore frame-manager))
   ;; 按**目标**尺寸排一次，再手工摆一次（见 WINDOWS.LISP 的 PLACE-WINDOWS：
   ;; 这个 frame 上的布局引擎摆放不一致，不能只靠它）。
-  (clim:layout-frame frame *window-width* *window-height*)
+  (eikonal.clim:layout-frame frame *window-width* *window-height*)
   (layout-after-change frame)
   ;; 菜单栏上每个缓冲区一个条目（浏览器式标签），启动时也要刷一次。
   (refresh-buffer-menu frame)
-  (let* ((pane (clim:find-pane-named frame 'stuff))
-         (clim-view (clim:stream-default-view pane))
+  (let* ((pane (eikonal.clim:find-pane-named frame 'stuff))
+         (clim-view (eikonal.clim:stream-default-view pane))
          (entry (climacs-view clim-view)))
     ;; ATTACH-VIEW 挂上窗格时已经登记过这个 view 了。这里再推一次的话，同一个 view
     ;; 会在 (BASE:VIEWS FRAME) 里出现两次，于是 frame:windows 把同一个窗格数两次
@@ -256,49 +256,49 @@ scroller，父级永远是 viewport。"
                    :if-does-not-exist nil)
     (unless (null stream)
       (load stream)))
-  (let ((frame (clim:make-application-frame 'climacs)))
-    (flet ((run () (clim:run-frame-top-level frame)))
+  (let ((frame (eikonal.clim:make-application-frame 'climacs)))
+    (flet ((run () (eikonal.clim:run-frame-top-level frame)))
       (if new-process
-          (clim-sys:make-process #'run :name process-name)
+          (eikonal.clim.sys:make-process #'run :name process-name)
           (run)))))
 
-(defmethod clim:frame-standard-input ((frame climacs))
-  (clim:find-pane-named frame 'minibuffer))
+(defmethod eikonal.clim:frame-standard-input ((frame climacs))
+  (eikonal.clim:find-pane-named frame 'minibuffer))
 
-(defmethod clim:redisplay-frame-panes :after ((frame climacs) &key force-p)
+(defmethod eikonal.clim:redisplay-frame-panes :after ((frame climacs) &key force-p)
   (declare (ignore force-p))
-  (let* ((pane (clim:find-pane-named clim:*application-frame* 'stuff))
-         (clim-view (clim:stream-default-view pane)))
+  (let* ((pane (eikonal.clim:find-pane-named eikonal.clim:*application-frame* 'stuff))
+         (clim-view (eikonal.clim:stream-default-view pane)))
     (update-view pane clim-view)))
 
-(defmethod clim:execute-frame-command :around ((frame climacs) command)
+(defmethod eikonal.clim:execute-frame-command :around ((frame climacs) command)
   (handler-case
       (progn
         (call-next-method)
         ;; This is probably wrong.  All windows may be concerned.
         (let ((pane (frame:current-window)))
           (move-viewport-to-cursor pane)))
-    ((or cluffer:cluffer-error
-         text.editing:editing-condition
+    ((or eikonal.cluffer:cluffer-error
+         eikonal.text.editing:editing-condition
          base:climacs-error)
         (condition)
       (mini:display-message "~a" condition))))
 
 (defmethod frame:find-applicable-command-table ((frame climacs))
   (let* ((pane (frame:present-window frame))
-         (climacs-clim-view (clim:stream-default-view pane))
+         (climacs-clim-view (eikonal.clim:stream-default-view pane))
          (climacs-view (climacs-view climacs-clim-view)))
     (command-table climacs-view)))
 
-(defmethod clim:frame-exit :around ((frame climacs))
+(defmethod eikonal.clim:frame-exit :around ((frame climacs))
   (with-current-cursor (cursor)
-    (let ((buffer (cluffer:buffer cursor)))
+    (let ((buffer (eikonal.cluffer:buffer cursor)))
       (when (and (buf:needs-saving buffer)
                  (handler-case
-                     (clim:accept 'boolean
+                     (eikonal.clim:accept 'boolean
                                   :prompt (format nil "Save buffer?"))
-                   (error () (progn (clim:beep)
+                   (error () (progn (eikonal.clim:beep)
                                     (mini:display-message "Invalid answer")
-                                    (return-from clim:frame-exit nil)))))
+                                    (return-from eikonal.clim:frame-exit nil)))))
         (io:save-buffer buffer))))
   (call-next-method))

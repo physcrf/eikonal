@@ -1,8 +1,8 @@
 (cl:in-package #:second-climacs-clim-view-common-lisp)
 
-(stealth-mixin:define-stealth-mixin
+(eikonal.stealth-mixin:define-stealth-mixin
     output-history
-    (clim:output-record clim:stream-output-history-mixin)
+    (eikonal.clim:output-record eikonal.clim:stream-output-history-mixin)
   ip:cache
   ())
 
@@ -18,8 +18,8 @@
 (defmethod clim-base:command-table ((view cl-syntax:view))
   (let ((buffer (ip:buffer (base:analyzer view))))
     (if (edit.search:search-state buffer)
-        (clim:find-command-table 'clim-base::incremental-search-table)
-        (clim:find-command-table 'common-lisp-table))))
+        (eikonal.clim:find-command-table 'clim-base::incremental-search-table)
+        (eikonal.clim:find-command-table 'common-lisp-table))))
 
 (defgeneric render-cache (cache pane min-line min-column max-line max-column))
 
@@ -29,7 +29,7 @@
 
 (defmethod render-cache ((cache output-history) pane
                          min-line min-column max-line max-column)
-  (let* ((view         (clim:stream-default-view pane))
+  (let* ((view         (eikonal.clim:stream-default-view pane))
          (climacs-view (clim-base:climacs-view view))
          (analyzer     (base:analyzer climacs-view))
          (buffer       (ip:buffer analyzer))
@@ -76,9 +76,9 @@
                  ((= indentation start-column)
                   nil)
                  ((< indentation start-column)
-                  (draw-left-arrow context gutter start-ref clim:+blue+))
+                  (draw-left-arrow context gutter start-ref eikonal.clim:+blue+))
                  (t
-                  (draw-right-arrow context gutter start-ref clim:+blue+)))))
+                  (draw-right-arrow context gutter start-ref eikonal.clim:+blue+)))))
 
 (defmethod draw-wad :before (context (wad ip:wad) start-ref cache)
   (declare (ignore start-ref cache))
@@ -96,19 +96,19 @@
 ;;; returned: The column and the line of the upper-left corner and the
 ;;; column and the line of the lower-right corner.
 (defun viewport-area (pane)
-  (let ((region (clim:pane-viewport-region pane)))
-    (clim:with-bounding-rectangle* (left top right bottom) region
+  (let ((region (eikonal.clim:pane-viewport-region pane)))
+    (eikonal.clim:with-bounding-rectangle* (left top right bottom) region
       (multiple-value-bind (width height) (text-style-dimensions pane)
         (values (floor left width) (floor top height)
                 (ceiling right width) (ceiling bottom height))))))
 
 (defun clear-viewport (pane)
-  (let ((region (clim:pane-viewport-region pane)))
-    (clim:with-bounding-rectangle* (left top right bottom) region
-      (clim:medium-clear-area (clim:sheet-medium pane)
+  (let ((region (eikonal.clim:pane-viewport-region pane)))
+    (eikonal.clim:with-bounding-rectangle* (left top right bottom) region
+      (eikonal.clim:medium-clear-area (eikonal.clim:sheet-medium pane)
                               left top right bottom))))
 
-(defmethod clim:replay-output-record
+(defmethod eikonal.clim:replay-output-record
     ((cache output-history) stream &optional region x-offset y-offset)
   (declare (ignore x-offset y-offset region))
   (clear-viewport stream)
@@ -121,7 +121,7 @@
       (unless (minusp max-line)
         (render-cache cache stream top min-column max-line max-column)))))
 
-(defmethod clim:bounding-rectangle* ((history output-history))
+(defmethod eikonal.clim:bounding-rectangle* ((history output-history))
   (let ((pane (climi::output-history-stream history)))
     (multiple-value-bind (width height) (text-style-dimensions pane)
       (let* ((line-count (ip:line-count history))
@@ -129,28 +129,28 @@
         (values 0 0 (* width total-width) (* height line-count))))))
 
 ;;; I don't know why this one is called at all
-(defmethod clim:clear-output-record ((history output-history))
+(defmethod eikonal.clim:clear-output-record ((history output-history))
   nil)
 
 (defmethod clim-base:update-view (pane (view common-lisp-view))
-  (progn ; clim-internals::with-output-buffered (pane)
-    (let ((history (clim:stream-output-history pane))
+  (progn ; eikonal.clim.internals::with-output-buffered (pane)
+    (let ((history (eikonal.clim:stream-output-history pane))
           (gutter (clim-base:left-gutter pane)))
       (base:update-view (clim-base:climacs-view view))
       (let ((stream (climi::output-history-stream history)))
-        (clim:with-bounding-rectangle* (:x2 x2 :y2 y2) history
-          (clim:change-space-requirements stream :width x2 :height y2))
-        (clim:clear-output-record (clim:stream-output-history gutter))
-        (clim:window-erase-viewport gutter))
-      (clim:replay history pane))))
+        (eikonal.clim:with-bounding-rectangle* (:x2 x2 :y2 y2) history
+          (eikonal.clim:change-space-requirements stream :width x2 :height y2))
+        (eikonal.clim:clear-output-record (eikonal.clim:stream-output-history gutter))
+        (eikonal.clim:window-erase-viewport gutter))
+      (eikonal.clim:replay history pane))))
 
-(defmethod clim:output-record-parent ((record output-history))
+(defmethod eikonal.clim:output-record-parent ((record output-history))
   nil)
 
-(defmethod clim:output-record-count ((record output-history))
+(defmethod eikonal.clim:output-record-count ((record output-history))
   0)
 
-(defmethod clim:map-over-output-records-containing-position
+(defmethod eikonal.clim:map-over-output-records-containing-position
     (function
      (history output-history)
      x y

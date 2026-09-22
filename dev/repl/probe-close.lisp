@@ -1,12 +1,12 @@
 ;;; 试验：用「窗口管理器删除事件」让 frame 自己的事件循环去退出，而不是在 REPL 线程
 ;;; 里 signal FRAME-EXIT（那个 condition 只在 frame 线程里有人接）。
 (let ((frame (start-climacs)))
-  (format t "~&@@@ frame = ~a 状态 ~a~%" frame (clim:frame-state frame))
-  (let ((sheet (clim:frame-top-level-sheet frame)))
-    (clim:distribute-event
-     (clim:find-port)
-     (make-instance 'clim:window-manager-delete-event :sheet sheet :timestamp 0)))
+  (format t "~&@@@ frame = ~a 状态 ~a~%" frame (eikonal.clim:frame-state frame))
+  (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
+    (eikonal.clim:distribute-event
+     (eikonal.clim:find-port)
+     (make-instance 'eikonal.clim:window-manager-delete-event :sheet sheet :timestamp 0)))
   (loop repeat 60
-        until (eq (ignore-errors (clim:frame-state frame)) :disowned)
+        until (eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
         do (sleep 0.5))
-  (format t "~&@@@ 5 秒后状态 = ~a~%" (ignore-errors (clim:frame-state frame))))
+  (format t "~&@@@ 5 秒后状态 = ~a~%" (ignore-errors (eikonal.clim:frame-state frame))))

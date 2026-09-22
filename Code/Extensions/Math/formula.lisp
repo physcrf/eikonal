@@ -6,7 +6,7 @@
 ;;; asks it how much room it needs (INLINE-OBJECT-METRICS) and how to draw
 ;;; itself (DRAW-INLINE-OBJECT), exactly like an image.
 ;;;
-;;; Both answers come from TYPESETTING: TYPESET-MATH-TREE turns a math tree into
+;;; Both answers come from eikonal.typesetting: TYPESET-MATH-TREE turns a math tree into
 ;;; a TeX box whose width/height/depth are exact (the library's snapshot tests
 ;;; compare them against real TeX), and DRAW-TEX-BOX walks that box with CLIM
 ;;; instead of emitting SVG - hlist children left to right, vlist children
@@ -57,7 +57,7 @@ for a font of SCALE * <that> units, so a stream whose text style has size S
 wants SCALE = S/655360: the formula then comes out exactly as large as the text
 around it.  Streams that do not answer for their text style get the default."
   (let ((size (ignore-errors
-                (clim:text-style-size (clim:medium-text-style stream)))))
+                (eikonal.clim:text-style-size (eikonal.clim:medium-text-style stream)))))
     (if (numberp size) (/ size 655360) +default-formula-scale+)))
 
 (defun make-formula (math-tree &key (scale +default-formula-scale+)
@@ -100,25 +100,25 @@ per scaled point."
 ;; *compiled*: a presentation method specialises on it, and the
 ;; compiler otherwise warns that it cannot find the type.
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  (clim:define-presentation-type math-formula ()
+  (eikonal.clim:define-presentation-type math-formula ()
   :inherit-from t))
 
 (defmethod clim-base:inline-object-presentation-type ((object formula))
   'math-formula)
 
 ;;; PRESENT is CLIM's presentation method (defined with DEFINE-PRESENTATION-
-;;; METHOD, not DEFMETHOD): (clim:present formula 'math-formula :stream s)
+;;; METHOD, not DEFMETHOD): (eikonal.clim:present formula 'math-formula :stream s)
 ;;; draws it at the stream's cursor and steps over it, the way PRESENT works for
 ;;; any object.
-(clim:define-presentation-method clim:present
+(eikonal.clim:define-presentation-method eikonal.clim:present
     ((object formula) (type math-formula) stream view &key)
   (declare (ignore view))
   (multiple-value-bind (width ascent descent)
       (clim-base:inline-object-metrics object stream)
     (declare (ignore descent))
-    (multiple-value-bind (x y) (clim:stream-cursor-position stream)
+    (multiple-value-bind (x y) (eikonal.clim:stream-cursor-position stream)
       (clim-base:draw-inline-object object stream x (+ y ascent) ascent)
-      (clim:stream-increment-cursor-position stream width 0))))
+      (eikonal.clim:stream-increment-cursor-position stream width 0))))
 
 (defmethod clim-base:draw-inline-object ((object formula) stream x y ascent)
   "Draw the formula with its left edge at X and its baseline at Y.  ASCENT is
@@ -127,7 +127,7 @@ to check ourselves in debug builds."
   (declare (ignore ascent))
   (let ((ink (formula-ink object)))
     (if ink
-        (clim:with-drawing-options (stream :ink ink)
+        (eikonal.clim:with-drawing-options (stream :ink ink)
           (draw-tex-box stream (formula-box object) x y (formula-scale object)))
         (draw-tex-box stream (formula-box object) x y (formula-scale object)))))
 
@@ -186,7 +186,7 @@ default serif does not have it (see UNICODE.LISP).")
 (defun glyph-unicode (font code)
   "The Unicode codepoint to draw for CODE of FONT."
   (or (gethash (cons (tex:math-font-name font) code) *glyph-unicode*)
-      (typesetting::cm-glyph-code font code)
+      (eikonal.typesetting::cm-glyph-code font code)
       code))
 
 (defun cmmi-letter-p (font character)
@@ -207,7 +207,7 @@ math variables are slanted, its digits and punctuation are not."
 (defun draw-rule (stream x baseline width height depth)
   "A rule sits on the baseline: HEIGHT above it, DEPTH below it.  The ink is
 the stream's, so that a formula drawn in a colour draws its rules in it too."
-  (clim:draw-rectangle* stream
+  (eikonal.clim:draw-rectangle* stream
                         x (- baseline height)
                         (+ x width) (+ baseline depth)
                         :filled t))
@@ -257,7 +257,7 @@ sits at the top of its box while a DejaVu paren's sits near the middle."
                        (max 1 (round (* scale (+ height depth) 1000
                                         (/ 1 (- (first ink) (second ink))))))
                        (max 1 (round (* scale extent)))))
-             (style (clim:make-text-style family slope size)))
+             (style (eikonal.clim:make-text-style family slope size)))
         (let ((y (if ink
                      ;; box top, then down by the ink's own top
                      (+ (- baseline (* scale height))
@@ -268,8 +268,8 @@ sits at the top of its box while a DejaVu paren's sits near the middle."
 scale=~s h=~a d=~a extent=~a design=~a style=~a~%"
                     (tex:math-font-name font) code character size y ink scale
                     height depth extent design style))
-          (clim:with-drawing-options (stream :text-style style)
-            (clim:draw-text* stream (string character) x y)))))))
+          (eikonal.clim:with-drawing-options (stream :text-style style)
+            (eikonal.clim:draw-text* stream (string character) x y)))))))
 
 (defun draw-hlist (stream box x baseline scale)
   (let ((offset 0))
@@ -318,7 +318,7 @@ top edge, which is HEIGHT above it, and walk down."
                 (let ((width (rule-width node box))
                       (height (rule-height node box))
                       (depth (rule-depth node box)))
-                  (clim:draw-rectangle* stream
+                  (eikonal.clim:draw-rectangle* stream
                                         (+ x (* (tex:n-shift node) scale)) cursor
                                         (+ x (* (tex:n-shift node) scale)
                                            (* width scale))

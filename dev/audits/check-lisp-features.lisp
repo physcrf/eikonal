@@ -38,18 +38,18 @@
             (and s (asdf:component-loaded-p s)))))
 
 (format t "~&@@@ ===== 缩进 =====")
-(audit-one "fboundp indent-line" '(fboundp 'second-climacs-syntax-common-lisp:indent-line))
+(audit-one "fboundp indent-line" '(fboundp 'eikonal.syntax.common.lisp:indent-line))
 (audit-one "fboundp compute-form-indentation"
-           '(fboundp 'second-climacs-syntax-common-lisp::compute-form-indentation))
+           '(fboundp 'eikonal.syntax.common.lisp::compute-form-indentation))
 (audit-one "fboundp com-indent-line (GUI)"
-           '(fboundp 'second-climacs-clim-view-common-lisp::com-indent-line))
+           '(fboundp 'eikonal.clim.view.common.lisp::com-indent-line))
 
 (format t "~&@@@ ===== 命令表 common-lisp-table 里有什么 =====")
 (let ((names '()))
   (ignore-errors
-   (clim:map-over-command-table-commands
+   (eikonal.clim:map-over-command-table-commands
     (lambda (name &rest args) (declare (ignore args)) (push name names))
-    (clim:find-command-table 'second-climacs-clim-view-common-lisp::common-lisp-table)))
+    (eikonal.clim:find-command-table 'eikonal.clim.view.common.lisp::common-lisp-table)))
   (format t "~&@@@   共 ~a 个命令:~%@@@   ~s~%" (length names)
           (sort (mapcar #'string names) #'string<)))
 

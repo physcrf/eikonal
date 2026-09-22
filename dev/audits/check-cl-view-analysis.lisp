@@ -27,24 +27,24 @@
   #p"/home/crf/.quicklisp/local-projects/eikonal/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp")
 
 (defparameter *buffer*
-  (let ((buffer (second-climacs-base:make-empty-standard-buffer)))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (with-open-file (s *file*)
-      (second-climacs-base:fill-buffer-from-stream
-       (text.editing:point buffer) s))
+      (eikonal.base:fill-buffer-from-stream
+       (eikonal.text.editing:point buffer) s))
     buffer))
 (defparameter *view*
-  (make-instance 'second-climacs-syntax-common-lisp:view :buffer *buffer*))
+  (make-instance 'eikonal.syntax.common.lisp:view :buffer *buffer*))
 
-(defparameter *analyzer* (second-climacs-base:analyzer *view*))
-(defparameter *cache* (incrementalist:cache *analyzer*))
+(defparameter *analyzer* (eikonal.base:analyzer *view*))
+(defparameter *cache* (eikonal.incrementalist:cache *analyzer*))
 
 (format t "~&@@@ 文件 = ~a~%@@@ 缓冲区行数 = ~a~%"
-        *file* (cluffer:line-count *buffer*))
+        *file* (eikonal.cluffer:line-count *buffer*))
 
-(handler-case (incrementalist:update *analyzer*)
+(handler-case (eikonal.incrementalist:update *analyzer*)
   (error (c) (format t "~&@@@ ip:update 出错: ~a~%" c)))
 (format t "~&@@@ 分析完成，cache 行数 = ~a 总宽 = ~a~%"
-        (incrementalist:line-count *cache*) (incrementalist:total-width *cache*))
+        (eikonal.incrementalist:line-count *cache*) (eikonal.incrementalist:total-width *cache*))
 
 (defparameter *stats* (list :wads 0 :indent-set 0 :indent-nil 0
                             :misspelled 0 :error-wads 0))
@@ -54,34 +54,34 @@
 
 (defun walk (wad)
   (note :wads)
-  (let ((ind (ignore-errors (incrementalist:indentation wad))))
+  (let ((ind (ignore-errors (eikonal.incrementalist:indentation wad))))
     (if ind (note :indent-set) (note :indent-nil)))
-  (when (and (typep wad 'incrementalist:word-wad)
-             (ignore-errors (incrementalist:misspelled wad)))
+  (when (and (typep wad 'eikonal.incrementalist:word-wad)
+             (ignore-errors (eikonal.incrementalist:misspelled wad)))
     (note :misspelled)
     (when (< (length *misspelled-samples*) 12)
-      (push (subseq (incrementalist:line-contents
-                     *cache* (incrementalist:absolute-start-line wad))
-                    (incrementalist:start-column wad)
-                    (incrementalist:end-column wad))
+      (push (subseq (eikonal.incrementalist:line-contents
+                     *cache* (eikonal.incrementalist:absolute-start-line wad))
+                    (eikonal.incrementalist:start-column wad)
+                    (eikonal.incrementalist:end-column wad))
             *misspelled-samples*)))
-  (when (ignore-errors (incrementalist:errors wad))
+  (when (ignore-errors (eikonal.incrementalist:errors wad))
     (note :error-wads))
-  (dolist (child (ignore-errors (incrementalist:children wad)))
+  (dolist (child (ignore-errors (eikonal.incrementalist:children wad)))
     (walk child)))
 
-(let ((wad (second-climacs-syntax-common-lisp:first-top-level-wad *cache*))
+(let ((wad (eikonal.syntax.common.lisp:first-top-level-wad *cache*))
       (n 0))
   (loop while (and wad (< n 100000))
         do (walk wad)
            (incf n)
-           (setf wad (incrementalist:right-sibling wad)))
+           (setf wad (eikonal.incrementalist:right-sibling wad)))
   (format t "~&@@@ 顶层 wad 数 = ~a~%" n))
 
 (format t "~&@@@ 统计 = ~s~%" *stats*)
 (format t "~&@@@ 被标为拼错的词（前 12 个）= ~s~%" (reverse *misspelled-samples*))
 
 (format t "~&@@@ 首行文本 = ~s~%"
-        (incrementalist:line-contents *cache* 0))
+        (eikonal.incrementalist:line-contents *cache* 0))
 (format t "~&@@@ DONE~%")
 (finish-output)

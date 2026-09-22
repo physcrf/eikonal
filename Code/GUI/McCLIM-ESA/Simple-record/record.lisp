@@ -1,27 +1,27 @@
 (cl:in-package #:clim-simple-editor-record)
 
-(defclass record (clim:stream-output-history-mixin)
+(defclass record (eikonal.clim:stream-output-history-mixin)
   (;; This slot contains the splay tree that represents the sequence
    ;; of child output records (lines).  If there are no children, then
    ;; this slot contains NIL.
    (%contents :initform nil :initarg :contents :accessor contents)))
 
-(defmethod clim:bounding-rectangle* ((record record))
+(defmethod eikonal.clim:bounding-rectangle* ((record record))
   (if (null (contents record))
       (values 0 0 0 0)
-      (clim:bounding-rectangle* (contents record))))
+      (eikonal.clim:bounding-rectangle* (contents record))))
 
-(defmethod clim:clear-output-record ((record record))
+(defmethod eikonal.clim:clear-output-record ((record record))
   (setf (contents record) nil))
 
-(defmethod clim:replay-output-record ((record record) stream
+(defmethod eikonal.clim:replay-output-record ((record record) stream
                                       &optional
-                                        (region clim:+everywhere+)
+                                        (region eikonal.clim:+everywhere+)
                                         x-offset y-offset)
   (declare (ignore x-offset y-offset))
   (unless (or (null (contents record))
-              (eq region clim:+nowhere+))
-    (clim:replay-output-record (contents record) stream region)))
+              (eq region eikonal.clim:+nowhere+))
+    (eikonal.clim:replay-output-record (contents record) stream region)))
 
 ;;; The CLIM II specification requires the position of an output
 ;;; record to be relative to the stream in which it is located, rather
@@ -58,16 +58,16 @@
   ((%dx :initarg :dx :accessor dx)
    (%dy :initarg :dy :accessor dy)))
 
-(defmethod clim:output-record-position
+(defmethod eikonal.clim:output-record-position
     ((record relative-coordinates-output-record-mixin))
   (multiple-value-bind (x y)
-      (clim:output-record-position (clim:output-record-parent record))
+      (eikonal.clim:output-record-position (eikonal.clim:output-record-parent record))
     (values (+ x (dx record)) (+ y (dy record)))))
 
-(defmethod clim:map-over-output-records-containing-position
+(defmethod eikonal.clim:map-over-output-records-containing-position
     (function (record record) x y &optional x-offset y-offset &rest args)
   (declare (ignore x-offset y-offset args))
   (let ((contents (contents record)))
     (unless (null contents)
-      (clim:map-over-output-records-containing-position
+      (eikonal.clim:map-over-output-records-containing-position
        function contents x y))))

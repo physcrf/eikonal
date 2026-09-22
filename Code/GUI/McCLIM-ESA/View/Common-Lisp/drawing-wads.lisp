@@ -22,13 +22,13 @@
 (defmethod draw-wad :around (context (wad ip:comment-wad) start-ref cache)
   (declare (ignore start-ref cache))
   (let ((stream (stream* context)))
-    (clim:with-drawing-options (stream :ink clim:+brown+)
+    (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+brown+)
       (call-next-method))))
 
 (defmethod draw-wad :around (context (wad ip:ignored-wad) start-ref cache)
   (declare (ignore start-ref cache))
   (let ((stream (stream* context)))
-    (clim:with-drawing-options (stream :ink clim:+gray50+)
+    (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+gray50+)
       (call-next-method))))
 
 (flet ((draw-underline (context wad ink thickness dashes)
@@ -48,19 +48,19 @@
     (declare (ignore cache))
     (when (ip:misspelled wad)
       (let ((dash-length (* 1/6 (line-height context))))
-        (draw-underline context wad clim:+orange+ 1/8
+        (draw-underline context wad eikonal.clim:+orange+ 1/8
                         (list (* 2 dash-length)
                               (* 2 dash-length))))))
 
   (defmethod draw-wad :after (context (wad ip:labeled-object-definition-wad)
                               start-ref cache)
     (declare (ignore cache))
-    (draw-underline context wad clim:+foreground-ink+ 1/12 nil))
+    (draw-underline context wad eikonal.clim:+foreground-ink+ 1/12 nil))
 
   (defmethod draw-wad :after (context (wad ip:labeled-object-reference-wad)
                               start-ref cache)
     (declare (ignore cache))
-    (draw-underline context wad clim:+foreground-ink+ 1/12 nil)))
+    (draw-underline context wad eikonal.clim:+foreground-ink+ 1/12 nil)))
 
 ;;; Token wads
 
@@ -69,7 +69,7 @@
   (declare (ignore wad start-ref cache))
   (if (equal (ip:package-name token) "COMMON-LISP")
       (let ((stream (stream* context)))
-        (clim:with-drawing-options (stream :ink clim:+purple+)
+        (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+purple+)
           (call-next-method)))
       (call-next-method)))
 
@@ -95,7 +95,7 @@
                (height (ip:height wad)))
           (unless (not (zerop height))
             (draw-rectangles context start-ref start mid end
-                             clim:+pink+ clim:+red+))))))
+                             eikonal.clim:+pink+ eikonal.clim:+red+))))))
 
   (defmethod draw-token-wad :before
       (context wad (token ip:non-existing-package-symbol-token)
@@ -109,7 +109,7 @@
                (height (ip:height wad)))
           (unless (not (zerop height))
             (draw-rectangles context start-ref start mid end
-                             clim:+red+ clim:+pink+)))))))
+                             eikonal.clim:+red+ eikonal.clim:+pink+)))))))
 
 (defmethod draw-token-wad (context wad token start-ref (cache ip:cache))
   ;; Call DRAW-COMPOUND-WAD instead of DRAW-FILTERED-AREA in case WAD
@@ -121,10 +121,10 @@
 (defmethod draw-compound-wad :around (context (wad ip:cst-wad) start-ref cache)
   (typecase (cst:raw wad)
     (number (let ((stream (stream* context)))
-              (clim:with-drawing-options (stream :ink clim:+dark-blue+)
+              (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+dark-blue+)
                 (call-next-method))))
     (string (let ((stream (stream* context)))
-              (clim:with-drawing-options (stream :ink clim:+dark-goldenrod+)
+              (eikonal.clim:with-drawing-options (stream :ink eikonal.clim:+dark-goldenrod+)
                 (call-next-method))))
     (t      (call-next-method))))
 
@@ -168,19 +168,19 @@
 
 (defun wad-is-incomplete-p (wad)
   (some (lambda (error)
-          (typep (ip:condition error) 'eclector.reader:missing-delimiter))
+          (typep (ip:condition error) 'eikonal.eclector.reader:missing-delimiter))
         (ip:errors wad)))
 
 (defmethod draw-compound-wad :after (context (wad ip:wad) start-ref cache)
   ;; TODO remember point and mark lines in context to avoid the repeated lookups
   (let* ((pane                 (stream* context))
-         (clim-view            (clim:stream-default-view pane))
+         (clim-view            (eikonal.clim:stream-default-view pane))
          (climacs-view         (clim-base:climacs-view clim-view))
          (analyzer             (base:analyzer climacs-view))
          (buffer               (ip:buffer analyzer))
          (cursor               (edit:point buffer))
          (cursor-line-number   nil) ; expensive to compute
-         (cursor-column-number (cluffer:cursor-position cursor))
+         (cursor-column-number (eikonal.cluffer:cursor-position cursor))
          (wad-start-line       start-ref)
          (wad-start-column     (ip:start-column wad))
          (wad-end-line         (+ wad-start-line (ip:height wad)))
@@ -192,19 +192,19 @@
                   t))
                (or (and (= wad-end-column   cursor-column-number)
                         (= wad-end-line     (setf cursor-line-number
-                                                  (cluffer:line-number
+                                                  (eikonal.cluffer:line-number
                                                    cursor))))
                    (and (= wad-start-column cursor-column-number)
                         (= wad-start-line   (or cursor-line-number
                                                 (setf cursor-line-number
-                                                      (cluffer:line-number
+                                                      (eikonal.cluffer:line-number
                                                        cursor)))))))
       ;; `wad-is-incomplete-p' is expensive.
       (let* ((completep (not (wad-is-incomplete-p wad)))
              (ink       (if completep
-                            clim:+green+
-                            clim:+red+)))
-        (clim:with-drawing-options (pane :text-face :bold :ink ink)
+                            eikonal.clim:+green+
+                            eikonal.clim:+red+)))
+        (eikonal.clim:with-drawing-options (pane :text-face :bold :ink ink)
           ;; Highlight opening delimiter.
           (draw-area context cache
                      wad-start-line wad-start-column
@@ -256,5 +256,5 @@
                             end-column))
     (multiple-value-bind (x y)
         (text-position context line-number start-column :include-ascent t)
-      (clim:draw-text* (stream* context) contents x y :start start-column
+      (eikonal.clim:draw-text* (stream* context) contents x y :start start-column
                                                       :end   end-column))))

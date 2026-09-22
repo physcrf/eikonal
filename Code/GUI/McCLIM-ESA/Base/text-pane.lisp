@@ -12,17 +12,17 @@
 (defparameter *font-size* 26)
 
 (defparameter *default-text-style*
-  (clim:make-text-style :fix :roman *font-size*))
+  (eikonal.clim:make-text-style :fix :roman *font-size*))
 
 (defclass text-pane (pane:pane-mixin
-                     clim:application-pane)
+                     eikonal.clim:application-pane)
   ((%left-gutter :initarg :left-gutter :reader left-gutter))
   (:default-initargs
-   :background clim:+white+
+   :background eikonal.clim:+white+
    :text-style *default-text-style*))
 
-(defmethod clim:stream-output-history ((stream text-pane))
-  (let ((view (clim:stream-default-view stream)))
+(defmethod eikonal.clim:stream-output-history ((stream text-pane))
+  (let ((view (eikonal.clim:stream-default-view stream)))
     (if (typep view 'climacs-clim-view)
-        (output-history (clim:stream-default-view stream))
+        (output-history (eikonal.clim:stream-default-view stream))
         (call-next-method))))

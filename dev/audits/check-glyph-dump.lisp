@@ -26,9 +26,9 @@
   (ql:quickload "eikonal.mcclim.raster.image" :silent t))
 
 (defun dump-glyph (string text-style label)
-  (let ((image (mcclim-raster-image:with-output-to-rgba-pattern
+  (let ((image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
                    (stream :width 40 :height 40)
-                 (clim:draw-text* stream string 2 32 :text-style text-style))))
+                 (eikonal.clim:draw-text* stream string 2 32 :text-style text-style))))
     (let ((arr (climi::pattern-array image))
           (w (climi::pattern-width image))
           (h (climi::pattern-height image)))
@@ -44,21 +44,21 @@
                 (setf (char line x) #\#))))
           (format t "~&@@@ |~a|" line))))))
 
-(dump-glyph "M" (clim:make-text-style :fix :roman 26) "fix 26 的 M")
-(dump-glyph "中" (clim:make-text-style :fix :roman 26) "fix 26 的中")
-(dump-glyph "中" (clim:make-text-style :sans-serif :roman 26) "sans-serif 26 的中")
+(dump-glyph "M" (eikonal.clim:make-text-style :fix :roman 26) "fix 26 的 M")
+(dump-glyph "中" (eikonal.clim:make-text-style :fix :roman 26) "fix 26 的中")
+(dump-glyph "中" (eikonal.clim:make-text-style :sans-serif :roman 26) "sans-serif 26 的中")
 
 ;;; 显式指定一个含 CJK 的字体族（family 用字符串）会怎样？
 (defun measure-cjk (text-style)
   (let (w1 w2)
-    (mcclim-raster-image:with-output-to-rgba-pattern (stream :width 60 :height 40)
-      (clim:with-drawing-options (stream :text-style text-style)
-        (setf w1 (clim:stream-string-width stream "中")
-              w2 (clim:stream-string-width stream "中中"))))
+    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 60 :height 40)
+      (eikonal.clim:with-drawing-options (stream :text-style text-style)
+        (setf w1 (eikonal.clim:stream-string-width stream "中")
+              w2 (eikonal.clim:stream-string-width stream "中中"))))
     (list w1 w2)))
 
 (dolist (family '("AR PL UMing CN" "Noto Sans Mono CJK SC" "WenQuanYi Zen Hei"))
-  (let ((text-style (handler-case (clim:make-text-style family :roman 26)
+  (let ((text-style (handler-case (eikonal.clim:make-text-style family :roman 26)
                       (error (c) (format t "~&@@@ 字体族 ~s 建不出来: ~a~%" family (type-of c))))))
     (when text-style
       (format t "~&@@@ 字体族 ~s: 中/中中 宽度 = ~a~%"

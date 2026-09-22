@@ -42,39 +42,39 @@
 (defparameter *object-height* 20)
 
 (defun make-test-object ()
-  (second-climacs-clim-base:make-box-object
+  (eikonal.clim.base:make-box-object
    :name "test-box"
    :width *object-width* :height *object-height* :ascent *object-height*
    :draw (lambda (stream x y ascent)
            (declare (ignore ascent))
-           (clim:draw-rectangle* stream x (- y *object-height*)
+           (eikonal.clim:draw-rectangle* stream x (- y *object-height*)
                                  (+ x *object-width*) y
-                                 :filled t :ink clim:+red+))))
+                                 :filled t :ink eikonal.clim:+red+))))
 
 ;;; "abc" + 行内对象 + "def"，共 7 个 item
 (defun make-rich-buffer ()
-  (let* ((buffer (second-climacs-base:make-empty-standard-buffer))
-         (cursor (text.editing:point buffer)))
+  (let* ((buffer (eikonal.base:make-empty-standard-buffer))
+         (cursor (eikonal.text.editing:point buffer)))
     (with-input-from-string (stream "abcdef")
-      (second-climacs-base:fill-buffer-from-stream cursor stream))
-    (setf (cluffer:cursor-position cursor) 3)
-    (cluffer:insert-item cursor (make-test-object))
+      (eikonal.base:fill-buffer-from-stream cursor stream))
+    (setf (eikonal.cluffer:cursor-position cursor) 3)
+    (eikonal.cluffer:insert-item cursor (make-test-object))
     buffer))
 
 (defun make-view (stream buffer &key text-style-function decorations)
-  (let* ((syntax-view (make-instance 'second-climacs-syntax-fundamental:view
+  (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (second-climacs-clim-base:make-climacs-clim-view syntax-view))
-         (record (second-climacs-clim-base:output-history clim-view)))
+         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
+         (record (eikonal.clim.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
-    (setf (clim:stream-default-view stream) clim-view)
+    (setf (eikonal.clim:stream-default-view stream) clim-view)
     (when text-style-function
-      (setf (second-climacs-clim-view-fundamental:text-style-function clim-view)
+      (setf (eikonal.clim.view.fundamental:text-style-function clim-view)
             text-style-function))
     (dolist (decoration decorations)
       (destructuring-bind (start end attributes) decoration
-        (second-climacs-base:add-decoration buffer 0 start 0 end attributes)))
-    (second-climacs-base:update-view-from-analyzer syntax-view record)
+        (eikonal.base:add-decoration buffer 0 start 0 end attributes)))
+    (eikonal.base:update-view-from-analyzer syntax-view record)
     clim-view))
 
 (defun red-p (pixel)
@@ -123,74 +123,74 @@
 (defparameter *integer-width* nil)
 (defparameter *height-plain* nil)
 
-(mcclim-raster-image:with-output-to-rgba-pattern (stream :width 900 :height 300)
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 900 :height 300)
   (let* ((buffer (make-rich-buffer))
          (view (make-view stream buffer
                           ;; 默认 26 号等宽；[1,3) 用 40 号加粗；[4,7) 用绿色
                           :decorations
-                          `((1 3 (:text-style ,(clim:make-text-style
+                          `((1 3 (:text-style ,(eikonal.clim:make-text-style
                                                 :fix :bold 40)))
-                            (4 7 (:ink ,clim:+green+
-                                       :background-ink ,clim:+yellow+)))))
-         (record (second-climacs-clim-base:output-history view)))
+                            (4 7 (:ink ,eikonal.clim:+green+
+                                       :background-ink ,eikonal.clim:+yellow+)))))
+         (record (eikonal.clim.base:output-history view)))
     (setf *height-plain*
-          (clim:text-style-height (clim:medium-text-style stream) stream))
-    (setf *heights* (list (second-climacs-clim-base:view-line-height view 0))
-          *x1* (second-climacs-clim-base:view-column-x view 0 1)
-          *x2* (second-climacs-clim-base:view-column-x view 0 2)
-          *x3* (second-climacs-clim-base:view-column-x view 0 3)
-          *x4* (second-climacs-clim-base:view-column-x view 0 4))
-    (multiple-value-bind (x1 y1 x2 y2) (clim:bounding-rectangle* record)
+          (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))
+    (setf *heights* (list (eikonal.clim.base:view-line-height view 0))
+          *x1* (eikonal.clim.base:view-column-x view 0 1)
+          *x2* (eikonal.clim.base:view-column-x view 0 2)
+          *x3* (eikonal.clim.base:view-column-x view 0 3)
+          *x4* (eikonal.clim.base:view-column-x view 0 4))
+    (multiple-value-bind (x1 y1 x2 y2) (eikonal.clim:bounding-rectangle* record)
       (declare (ignore x1 y1))
       (setf *bbox-width* x2 *bbox-height* y2))
     (setf *hit-left*
           (multiple-value-list
-           (second-climacs-clim-base:view-position-at-pixel view (+ *x3* 3) 5))
+           (eikonal.clim.base:view-position-at-pixel view (+ *x3* 3) 5))
           *hit-right*
           (multiple-value-list
-           (second-climacs-clim-base:view-position-at-pixel
+           (eikonal.clim.base:view-position-at-pixel
             view (+ *x3* *object-width* -3) 5)))
     (setf *segments*
           (mapcar (lambda (segment)
-                    (list (second-climacs-clim-view-fundamental::segment-kind segment)
-                          (second-climacs-clim-view-fundamental::segment-start segment)
-                          (second-climacs-clim-view-fundamental::segment-end segment)
-                          (round (second-climacs-clim-view-fundamental::segment-x segment))
-                          (round (second-climacs-clim-view-fundamental::segment-width
+                    (list (eikonal.clim.view.fundamental::segment-kind segment)
+                          (eikonal.clim.view.fundamental::segment-start segment)
+                          (eikonal.clim.view.fundamental::segment-end segment)
+                          (round (eikonal.clim.view.fundamental::segment-x segment))
+                          (round (eikonal.clim.view.fundamental::segment-width
                                   segment))))
-                  (second-climacs-clim-view-fundamental::line-layout-segments
-                   (second-climacs-clim-view-fundamental::line-layout-for
-                    record stream 0 (second-climacs-clim-view-fundamental::contents-of-line
+                  (eikonal.clim.view.fundamental::line-layout-segments
+                   (eikonal.clim.view.fundamental::line-layout-for
+                    record stream 0 (eikonal.clim.view.fundamental::contents-of-line
                                      record 0)))))
     ;; 真的画出来
-    (let ((image (mcclim-raster-image:with-output-to-rgba-pattern
+    (let ((image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
                      (canvas :width 900 :height 100)
-                   (setf (clim:stream-default-view canvas) view)
-                   (second-climacs-clim-view-fundamental::draw-line
+                   (setf (eikonal.clim:stream-default-view canvas) view)
+                   (eikonal.clim.view.fundamental::draw-line
                     canvas record
-                    (second-climacs-clim-view-fundamental::contents-of-line
+                    (eikonal.clim.view.fundamental::contents-of-line
                      record 0) 0))))
       (setf *red* (count-colour image #'red-p)
             *yellow* (count-colour image #'yellow-p)))
     ;; 非字符、非对象的 item（整数）按打印形式当文本
-    (let* ((plain-buffer (second-climacs-base:make-empty-standard-buffer))
-           (cursor (text.editing:point plain-buffer)))
-      (cluffer:insert-item cursor #\a)
-      (cluffer:insert-item cursor 42)
+    (let* ((plain-buffer (eikonal.base:make-empty-standard-buffer))
+           (cursor (eikonal.text.editing:point plain-buffer)))
+      (eikonal.cluffer:insert-item cursor #\a)
+      (eikonal.cluffer:insert-item cursor 42)
       (let* ((plain-view (make-view stream plain-buffer))
-             (layout (second-climacs-clim-view-fundamental::line-layout-for
-                      (second-climacs-clim-base:output-history plain-view)
+             (layout (eikonal.clim.view.fundamental::line-layout-for
+                      (eikonal.clim.base:output-history plain-view)
                       stream 0
-                      (second-climacs-clim-view-fundamental::contents-of-line
-                       (second-climacs-clim-base:output-history plain-view) 0))))
+                      (eikonal.clim.view.fundamental::contents-of-line
+                       (eikonal.clim.base:output-history plain-view) 0))))
         (setf *integer-segment*
               ;; 两个 item 样式相同，会合并成一个 run，所以是 "a42"
-              (second-climacs-clim-view-fundamental::segment-string
-               (first (second-climacs-clim-view-fundamental::line-layout-segments
+              (eikonal.clim.view.fundamental::segment-string
+               (first (eikonal.clim.view.fundamental::line-layout-segments
                        layout)))
               *integer-width*
-              (- (second-climacs-clim-base:view-column-x plain-view 0 2)
-                 (second-climacs-clim-base:view-column-x plain-view 0 1)))))))
+              (- (eikonal.clim.base:view-column-x plain-view 0 2)
+                 (eikonal.clim.base:view-column-x plain-view 0 1)))))))
 
 (format t "~&@@@ 行高 = ~s（默认样式行高 ~a）~%" *heights* *height-plain*)
 (format t "~&@@@ segments (kind start end x width) = ~s~%" *segments*)

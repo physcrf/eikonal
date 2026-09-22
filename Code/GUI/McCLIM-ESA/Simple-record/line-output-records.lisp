@@ -16,7 +16,7 @@
 ;;; checker should be provided, then each word must be a separate
 ;;; output record.
 (defclass relative-coordinate-text-output-record
-    (clim:text-displayed-output-record
+    (eikonal.clim:text-displayed-output-record
      relative-coordinates-output-record-mixin)
   ())
 
@@ -29,6 +29,6 @@
 ;;; it.  For this kind of application, it is simpler to just create a
 ;;; new instance.
 (defclass relative-coordinate-sequence-output-record
-    (clim:output-record
+    (eikonal.clim:output-record
      relative-coordinates-output-record-mixin)
   ((%children :initarg :children :reader children)))

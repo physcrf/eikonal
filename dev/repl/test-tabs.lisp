@@ -26,14 +26,14 @@
 (defun new-buffer (&optional (name nil))
   "开一个新缓冲区并切过去（用的是 COM-NEW-BUFFER 命令调的那个函数）。"
   (in-frame (lambda ()
-              (second-climacs-clim-base::show-buffer
-               (second-climacs-base::make-empty-standard-buffer) *frame*)))
+              (eikonal.clim.base::show-buffer
+               (eikonal.base::make-empty-standard-buffer) *frame*)))
   (when name (name-buffer name)))
 
 (defun close-tab ()
   "关掉当前标签（用的是 COM-CLOSE-BUFFER 命令调的那个函数）。"
   (in-frame (lambda ()
-              (second-climacs-clim-base::close-buffer-tab
+              (eikonal.clim.base::close-buffer-tab
                (current-buffer *frame*) *frame*))))
 
 (defun click-tab (name)
@@ -41,9 +41,9 @@
 
 坐标每次都重新算：切换会让标签栏重新排布，用旧坐标会点到别的标签上。"
   (let ((region (in-frame (lambda ()
-                            (find name (second-climacs-clim-base::tab-regions
+                            (find name (eikonal.clim.base::tab-regions
                                         (find-tab-bar *frame*))
-                                  :key (lambda (r) (esclados-utils:name (first r)))
+                                  :key (lambda (r) (eikonal.esclados.utils:name (first r)))
                                   :test #'string=)))))
     (unless region (error "标签栏上没有叫 ~a 的标签" name))
     (destructuring-bind (buffer x1 y1 x2 y2) region
@@ -54,7 +54,7 @@
 
 (defun tabs ()
   "标签列表：frame 的缓冲区，按名字。"
-  (mapcar #'esclados-utils:name (esclados-frame:buffers *frame*)))
+  (mapcar #'eikonal.esclados.utils:name (eikonal.esclados.frame:buffers *frame*)))
 
 (defun tab-buffer ()
   "当前标签的缓冲区。"
@@ -66,31 +66,31 @@
   "往当前缓冲区里铺一串对象（字符串/公式/(:line)）。"
   (in-frame
    (lambda ()
-     (second-climacs-clim-base:insert-document (current-buffer *frame*) objects))))
+     (eikonal.clim.base:insert-document (current-buffer *frame*) objects))))
 
 (defun snapshot (path)
   "抓一张图。测试里默认不调它：这套环境下 mirror 常常是 NIL，退回 import 又可能
 挂住；图从窗口外面用 import -window 抓（见 repl/README）。"
-  (push-key #\l clim:+control-key+ *frame*)
+  (push-key #\l eikonal.clim:+control-key+ *frame*)
   (sleep 2)
   (ignore-errors (in-frame (lambda () (snapshot-frame path *frame*)))))
 
 (defun name-buffer (name)
   "给当前缓冲区起个名字，方便在标签栏里认。"
-  (in-frame (lambda () (setf (esclados-utils:name (current-buffer *frame*)) name))))
+  (in-frame (lambda () (setf (eikonal.esclados.utils:name (current-buffer *frame*)) name))))
 
 ;;; ---------------------------------------------------------------------------
 
 ;; 从干净的一个 frame 开始：START-CLIMACS 会复用已有的 *FRAME*，
 ;; 那样上一次跑剩下的缓冲区会让标签数对不上。
-(when (and *frame* (eq (ignore-errors (clim:frame-state *frame*)) :enabled))
+(when (and *frame* (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :enabled))
   (stop-climacs *frame*))
 (start-climacs)
 (sleep 2)
 
 (name-buffer "one")
 (insert-here (list "第一个标签："
-                   (second-climacs-math:make-math-formula '(+ a b) :scale 2/65536)))
+                   (eikonal.math:make-math-formula '(+ a b) :scale 2/65536)))
 
 (new-buffer "two")
 (insert-here (list "第二个标签的内容"))
@@ -98,7 +98,7 @@
 (new-buffer "three")
 (insert-here (list "第三个标签的内容"
                    '(:line)
-                   (second-climacs-math:make-math-formula
+                   (eikonal.math:make-math-formula
                     '(= x (frac a b)) :scale 2/65536)))
 
 (format t "~&@@@ 标签：~s~%" (tabs))
@@ -107,8 +107,8 @@
        (equal (tabs) '("three" "two" "one"))
        (format nil "~s" (tabs)))
 (check "当前标签是最后开的 three"
-       (string= (esclados-utils:name (tab-buffer)) "three")
-       (format nil "~a" (esclados-utils:name (tab-buffer))))
+       (string= (eikonal.esclados.utils:name (tab-buffer)) "three")
+       (format nil "~a" (eikonal.esclados.utils:name (tab-buffer))))
 
 
 ;;; 切标签：走点击同一条命令
@@ -119,7 +119,7 @@
 (check "点标签切到 one（真点击：合成事件 → 窗格命中 → 切换）"
        (eq (tab-buffer) *clicked*)
        (format nil "点了 ~a，当前 ~a"
-               (esclados-utils:name *clicked*) (esclados-utils:name (tab-buffer))))
+               (eikonal.esclados.utils:name *clicked*) (eikonal.esclados.utils:name (tab-buffer))))
 (check "切标签之后标签列表不变（还是三个）"
        (= (length (tabs)) 3)
        (format nil "~s" (tabs)))
@@ -130,7 +130,7 @@
 (check "再点另一个标签，切到它（three）"
        (eq (tab-buffer) *clicked2*)
        (format nil "点了 ~a，当前 ~a"
-               (esclados-utils:name *clicked2*) (esclados-utils:name (tab-buffer))))
+               (eikonal.esclados.utils:name *clicked2*) (eikonal.esclados.utils:name (tab-buffer))))
 
 ;;; 关标签
 (defparameter *before* (length (tabs)))
@@ -139,8 +139,8 @@
        (= (length (tabs)) (1- *before*))
        (format nil "~a -> ~a" *before* (length (tabs))))
 (check "当前缓冲区还在标签列表里（自动切到别的了）"
-       (member (tab-buffer) (esclados-frame:buffers *frame*) :test #'eq)
-       (format nil "当前 ~a" (esclados-utils:name (tab-buffer))))
+       (member (tab-buffer) (eikonal.esclados.frame:buffers *frame*) :test #'eq)
+       (format nil "当前 ~a" (eikonal.esclados.utils:name (tab-buffer))))
 
 
 (dotimes (i 5)

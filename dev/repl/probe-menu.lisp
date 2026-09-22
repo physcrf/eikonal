@@ -14,29 +14,29 @@
 (sleep 2)
 
 (let* ((frame *frame*)
-       (bar (let* ((top (clim:frame-top-level-sheet frame))
-                   (outer (first (clim:sheet-children top))))
-              (find-if (lambda (s) (typep s 'clim-internals::hmenu-pane))
-                       (clim:sheet-children outer)))))
-  (format t "~&@@@MENU 菜单栏 ~s  grafted=~a~%" (type-of bar) (clim:sheet-grafted-p bar))
-  (loop for item in (clim:sheet-children bar)
+       (bar (let* ((top (eikonal.clim:frame-top-level-sheet frame))
+                   (outer (first (eikonal.clim:sheet-children top))))
+              (find-if (lambda (s) (typep s 'eikonal.clim.internals::hmenu-pane))
+                       (eikonal.clim:sheet-children outer)))))
+  (format t "~&@@@MENU 菜单栏 ~s  grafted=~a~%" (type-of bar) (eikonal.clim:sheet-grafted-p bar))
+  (loop for item in (eikonal.clim:sheet-children bar)
         for i from 0
         do (let ((cmd (ignore-errors
-                        (slot-value item 'clim-internals::command-name))))
+                        (slot-value item 'eikonal.clim.internals::command-name))))
              (format t "~&@@@  ~a ~s grafted=~a active=~a cmd=~s enabled=~a~%"
                      i (type-of item)
-                     (clim:sheet-grafted-p item)
-                     (ignore-errors (clim-internals::gadget-active-p item))
+                     (eikonal.clim:sheet-grafted-p item)
+                     (ignore-errors (eikonal.clim.internals::gadget-active-p item))
                      cmd
                      (and cmd (ignore-errors
-                                (clim:command-enabled cmd frame)))))))
+                                (eikonal.clim:command-enabled cmd frame)))))))
 
 ;; 这两个命令本身在不在命令表里、启不启用
 (dolist (name '("COM-NEW-BUFFER" "COM-CLOSE-BUFFER" "COM-SWITCH-TO-BUFFER"))
   (let ((sym (find-symbol name :second-climacs-clim-base)))
     (format t "~&@@@CMD ~a 存在=~a enabled=~a~%"
             name (and sym t)
-            (and sym (ignore-errors (clim:command-enabled sym *frame*))))))
+            (and sym (ignore-errors (eikonal.clim:command-enabled sym *frame*))))))
 
 (format t "~&@@@DONE~%")
 (finish-output)

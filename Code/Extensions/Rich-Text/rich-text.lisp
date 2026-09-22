@@ -32,12 +32,12 @@ along; they go into the decoration unchanged."
   "The characters into the buffer, a decoration over exactly them.  The
 decoration carries the attributes plus the object itself under :PRESENTATION,
 which is what makes the run a presentation on screen."
-  (let ((line (cluffer:line-number cursor))
-        (start (cluffer:cursor-position cursor))
+  (let ((line (eikonal.cluffer:line-number cursor))
+        (start (eikonal.cluffer:cursor-position cursor))
         (text (rich-text-text object)))
     (loop for character across text
-          do (cluffer:insert-item cursor character))
-    (let ((end (cluffer:cursor-position cursor)))
+          do (eikonal.cluffer:insert-item cursor character))
+    (let ((end (eikonal.cluffer:cursor-position cursor)))
       (when (> end start)
         (base:add-decoration buffer line start line end
                              (list* :presentation object
@@ -48,7 +48,7 @@ which is what makes the run a presentation on screen."
   "Put one run of rich text at the start of BUFFER."
   (clim-base:insert-document buffer
                              (list (apply #'make-rich-text text attributes))
-                             :cursor (text.editing:point buffer)))
+                             :cursor (eikonal.text.editing:point buffer)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Presenting one
@@ -61,21 +61,21 @@ which is what makes the run a presentation on screen."
 ;; *compiled*: a presentation method specialises on it, and the
 ;; compiler otherwise warns that it cannot find the type.
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  (clim:define-presentation-type rich-text-run ()
+  (eikonal.clim:define-presentation-type rich-text-run ()
   :inherit-from t))
 
 (defmethod clim-base:inline-object-presentation-type ((object rich-text))
   'rich-text-run)
 
-(clim:define-presentation-method clim:present
+(eikonal.clim:define-presentation-method eikonal.clim:present
     ((object rich-text) (type rich-text-run) stream view &key)
   "PRESENT a run of rich text: the text, in its attributes, at the stream's
 cursor, and step over it.  VIEW is unused; DECLARE is not allowed here."
   (let ((style (getf (rich-text-attributes object) :text-style))
         (ink (getf (rich-text-attributes object) :ink)))
-    (clim:with-drawing-options (stream
-                                :text-style (or style (clim:medium-text-style stream))
-                                :ink (or ink clim:+black+))
+    (eikonal.clim:with-drawing-options (stream
+                                :text-style (or style (eikonal.clim:medium-text-style stream))
+                                :ink (or ink eikonal.clim:+black+))
       (write-string (rich-text-text object) stream))))
 
 ;;; A run can also sit in a line as an inline object of its own: then it is one
@@ -85,16 +85,16 @@ cursor, and step over it.  VIEW is unused; DECLARE is not allowed here."
 
 (defmethod clim-base:inline-object-metrics ((object rich-text) stream)
   (let ((style (or (getf (rich-text-attributes object) :text-style)
-                   (clim:medium-text-style stream))))
-    (values (clim:text-style-width style stream)
-            (clim:text-style-ascent style stream)
-            (clim:text-style-descent style stream))))
+                   (eikonal.clim:medium-text-style stream))))
+    (values (eikonal.clim:text-style-width style stream)
+            (eikonal.clim:text-style-ascent style stream)
+            (eikonal.clim:text-style-descent style stream))))
 
 (defmethod clim-base:draw-inline-object ((object rich-text) stream x y ascent)
   (declare (ignore ascent))
   (let ((style (getf (rich-text-attributes object) :text-style))
         (ink (getf (rich-text-attributes object) :ink)))
-    (clim:with-drawing-options (stream
-                                :text-style (or style (clim:medium-text-style stream))
-                                :ink (or ink clim:+black+))
-      (clim:draw-text* stream (rich-text-text object) x y))))
+    (eikonal.clim:with-drawing-options (stream
+                                :text-style (or style (eikonal.clim:medium-text-style stream))
+                                :ink (or ink eikonal.clim:+black+))
+      (eikonal.clim:draw-text* stream (rich-text-text object) x y))))

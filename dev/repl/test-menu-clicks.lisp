@@ -15,44 +15,44 @@
 
 (defun menu-bar ()
   "frame 的菜单栏窗格（HMENU-PANE 在 CLIM-INTERNALS 里，没导出）。"
-  (let* ((top (clim:frame-top-level-sheet *frame*))
-         (outer (first (clim:sheet-children top))))
-    (find-if (lambda (s) (typep s 'clim-internals::hmenu-pane))
-             (clim:sheet-children outer))))
+  (let* ((top (eikonal.clim:frame-top-level-sheet *frame*))
+         (outer (first (eikonal.clim:sheet-children top))))
+    (find-if (lambda (s) (typep s 'eikonal.clim.internals::hmenu-pane))
+             (eikonal.clim:sheet-children outer))))
 
 (defun click-at (x y &key (times 2))
   "在顶层 sheet 的绝对坐标 (X, Y) 上合成 TIMES 次左键点击。
 
 **先送一次 pointer-motion** ✓：菜单靠它决定「指针下现在是哪个条目」——没有 motion，
 press 到了也没人认领（这一轮先漏了它 ✗，逐个条目点了两次都没反应 ✗）。"
-  (let ((port (clim:find-port))
-        (top (clim:frame-top-level-sheet *frame*)))
+  (let ((port (eikonal.clim:find-port))
+        (top (eikonal.clim:frame-top-level-sheet *frame*)))
     (flet ((send (class &key button)
              ;; MOTION 事件不接受 :BUTTON（只有 press/release 有按钮）。
-             (clim:distribute-event
+             (eikonal.clim:distribute-event
               port
               (if button
                   (make-instance class :sheet top
-                                       :pointer (clim:port-pointer port)
+                                       :pointer (eikonal.clim:port-pointer port)
                                        :x x :y y
                                        :button button
                                        :modifier-state 0)
                   (make-instance class :sheet top
-                                       :pointer (clim:port-pointer port)
+                                       :pointer (eikonal.clim:port-pointer port)
                                        :x x :y y
                                        :modifier-state 0)))))
       ;; 让菜单自己高亮到 (X, Y) 这个条目
-      (send 'clim:pointer-motion-event)
+      (send 'eikonal.clim:pointer-motion-event)
       (sleep 0.2)
       (dotimes (i times)
         (declare (ignore i))
-        (send 'clim:pointer-button-press-event :button clim:+pointer-left-button+)
-        (send 'clim:pointer-button-release-event :button clim:+pointer-left-button+)
+        (send 'eikonal.clim:pointer-button-press-event :button eikonal.clim:+pointer-left-button+)
+        (send 'eikonal.clim:pointer-button-release-event :button eikonal.clim:+pointer-left-button+)
         (sleep 0.3)))))
 
 (defun current-name ()
-  (esclados-utils:name
-   (second-climacs-clim-base::buffer-of-pane (esclados-frame:present-window *frame*))))
+  (eikonal.esclados.utils:name
+   (eikonal.clim.base::buffer-of-pane (eikonal.esclados.frame:present-window *frame*))))
 
 (start-climacs)
 (sleep 2)
@@ -60,26 +60,26 @@ press 到了也没人认领（这一轮先漏了它 ✗，逐个条目点了两�
 ;; 造第二个缓冲区并起个能认出来的名字，然后切回原来的那个
 (on-frame-result
  (lambda ()
-   (second-climacs-clim-base::show-buffer
-    (second-climacs-base::make-empty-standard-buffer) *frame*))
+   (eikonal.clim.base::show-buffer
+    (eikonal.base::make-empty-standard-buffer) *frame*))
  *frame*)
 (on-frame-result
- (lambda () (setf (esclados-utils:name
-                   (second-climacs-clim-base::buffer-of-pane
-                    (esclados-frame:present-window *frame*)))
+ (lambda () (setf (eikonal.esclados.utils:name
+                   (eikonal.clim.base::buffer-of-pane
+                    (eikonal.esclados.frame:present-window *frame*)))
                   "TWO"))
  *frame*)
 (on-frame-result
- (lambda () (second-climacs-clim-base::show-buffer
-             (first (esclados-frame:buffers *frame*)) *frame*))
+ (lambda () (eikonal.clim.base::show-buffer
+             (first (eikonal.esclados.frame:buffers *frame*)) *frame*))
  *frame*)
-(second-climacs-clim-base::refresh-buffer-menu *frame*)
+(eikonal.clim.base::refresh-buffer-menu *frame*)
 (sleep 1)
 
 (let ((bar (menu-bar)))
   (format t "~&@@@BAR 菜单栏 ~s，条目 ~a 个，current=~a~%"
-          (type-of bar) (length (clim:sheet-children bar)) (current-name))
-  (loop for item in (clim:sheet-children bar)
+          (type-of bar) (length (eikonal.clim:sheet-children bar)) (current-name))
+  (loop for item in (eikonal.clim:sheet-children bar)
         for i from 0
         do (multiple-value-bind (x y w h) (abs-region item)
              (format t "~&@@@  条目 ~a ~s  x=~a y=~a w=~a h=~a~%"

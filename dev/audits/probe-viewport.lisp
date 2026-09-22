@@ -13,11 +13,11 @@
   (ql:quickload "eikonal.mcclim.raster.image" :silent t))
 (defun box (region)
   (ignore-errors
-   (clim:with-bounding-rectangle* (x1 y1 x2 y2) region
+   (eikonal.clim:with-bounding-rectangle* (x1 y1 x2 y2) region
      (list x1 y1 x2 y2))))
-(mcclim-raster-image:with-output-to-rgba-pattern (s :width 900 :height 300)
-  (format t "~&@@@ stream 自身 = ~s~%" (box (clim:pane-viewport-region s)))
-  (format t "~&@@@ 父 sheet = ~s（~a）~%" (box (clim:pane-viewport-region (clim:sheet-parent s)))
-          (type-of (clim:sheet-parent s)))
-  (format t "~&@@@ sheet-region = ~s~%" (box (clim:sheet-region s))))
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (s :width 900 :height 300)
+  (format t "~&@@@ stream 自身 = ~s~%" (box (eikonal.clim:pane-viewport-region s)))
+  (format t "~&@@@ 父 sheet = ~s（~a）~%" (box (eikonal.clim:pane-viewport-region (eikonal.clim:sheet-parent s)))
+          (type-of (eikonal.clim:sheet-parent s)))
+  (format t "~&@@@ sheet-region = ~s~%" (box (eikonal.clim:sheet-region s))))
 (format t "~&@@@ DONE~%")

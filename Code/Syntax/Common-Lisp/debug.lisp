@@ -10,9 +10,9 @@
       (first (last (ip::prefix cache)))))
 
 (defun print-wad-tree (root stream)
-  (utilities.print-tree:print-tree
+  (eikonal.utilities.print-tree:print-tree
    stream root
-   (utilities.print-tree:make-node-printer
+   (eikonal.utilities.print-tree:make-node-printer
     (lambda (stream depth node)
       (declare (ignore depth))
       (princ node stream))

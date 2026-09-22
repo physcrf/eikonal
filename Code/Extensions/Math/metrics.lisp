@@ -26,8 +26,8 @@
         for font = (and (< slot (length fonts)) (aref fonts slot))
         when font
           do (loop for (code width height depth italic) in entries
-                   unless (typesetting::math-font-char-exists-p font code)
-                     do (setf (gethash code (typesetting::math-font-chars font))
+                   unless (eikonal.typesetting::math-font-char-exists-p font code)
+                     do (setf (gethash code (eikonal.typesetting::math-font-chars font))
                               (list width height depth italic))))
   fonts)
 

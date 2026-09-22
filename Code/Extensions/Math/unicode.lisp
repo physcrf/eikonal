@@ -81,14 +81,14 @@ never replaced.  Returns FONTS."
   (let ((cmr (and fonts (< 0 (length fonts)) (aref fonts 0))))
     (when cmr
       (loop for (name unicode source font) in *symbols-unicode*
-            unless (typesetting::math-font-char-exists-p cmr unicode)
-              do (setf (gethash unicode (typesetting::math-font-chars cmr))
+            unless (eikonal.typesetting::math-font-char-exists-p cmr unicode)
+              do (setf (gethash unicode (eikonal.typesetting::math-font-chars cmr))
                        (if source
                            (let ((code (char-code source)))
-                             (list (typesetting:math-font-char-width cmr code)
-                                   (typesetting:math-font-char-height cmr code)
-                                   (typesetting:math-font-char-depth cmr code)
-                                   (typesetting:math-font-char-italic cmr code)))
+                             (list (eikonal.typesetting:math-font-char-width cmr code)
+                                   (eikonal.typesetting:math-font-char-height cmr code)
+                                   (eikonal.typesetting:math-font-char-depth cmr code)
+                                   (eikonal.typesetting:math-font-char-italic cmr code)))
                            (list +unicode-fallback-width+
                                  +unicode-fallback-height+ 0 0))))))
   fonts)

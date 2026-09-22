@@ -22,14 +22,14 @@
 (defmethod edit.exp:map-expressions-containing-cursor-using-buffer
     ((function    t)
      (buffer      base:standard-buffer)
-     (cursor      cluffer:cursor)
+     (cursor      eikonal.cluffer:cursor)
      (syntax-tree t)
      &key (start-relation '<=) (end-relation '<))
   (let* ((view          (uiop:symbol-call '#:second-climacs-clim-base '#:current-view)) ; TODO
          (analyzer      (base:analyzer view))
          (cache         (ip:cache analyzer))
-         (cursor-line   (cluffer:line-number cursor))
-         (cursor-column (cluffer:cursor-position cursor))
+         (cursor-line   (eikonal.cluffer:line-number cursor))
+         (cursor-column (eikonal.cluffer:cursor-position cursor))
          ;; Defer reporting some wads so that we can filter based on
          ;; the parent. The use case is not reporting the string
          ;; `atom-wad' child of a pathname `atom-wad'.

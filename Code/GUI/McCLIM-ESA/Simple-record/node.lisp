@@ -1,7 +1,7 @@
 (cl:in-package #:clim-simple-editor-record)
 
 (defclass node (clump-binary-tree:node-with-parent
-                clim:output-record
+                eikonal.clim:output-record
                 relative-coordinates-output-record-mixin)
   (;; This slot contains the total number of lines in the entire
    ;; subtree rooted at this node.
@@ -72,7 +72,7 @@
 ;;;
 ;;; Methods to satisfy the CLIM requirements for output records.
 
-(defmethod clim:output-record-parent ((node node))
+(defmethod eikonal.clim:output-record-parent ((node node))
   (let ((tree-parent (clump-binary-tree:parent node)))
     (if (null tree-parent)
         ;; This means that NODE is the root of the binary tree.  And
@@ -83,9 +83,9 @@
         ;; the parent in the binary tree.
         tree-parent)))
 
-(defmethod clim:bounding-rectangle* ((node node))
+(defmethod eikonal.clim:bounding-rectangle* ((node node))
   (multiple-value-bind (x y)
-      (clim:output-record-position node)
+      (eikonal.clim:output-record-position node)
     (values x y (+ x (width node)) (+ y (height node)))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -133,14 +133,14 @@
 ;;; MAP-OVER-OUTPUT-RECORDS-CONTAINING-POSITION, we can count on the
 ;;; tree having a reasonable structure to search here.
 
-(defmethod clim:map-over-output-records-containing-position
+(defmethod eikonal.clim:map-over-output-records-containing-position
     (function (node node) x y &optional x-offset y-offset &rest args)
   (declare (ignore x-offset y-offset))
   (loop with relative-y = y
         with current-node = node
         do (let* ((line (line current-node))
                   (dy (dy line))
-                  (height (clim:bounding-rectangle-height line))
+                  (height (eikonal.clim:bounding-rectangle-height line))
                   (left (clump-binary-tree:left current-node))
                   (right (clump-binary-tree:right current-node)))
              (cond ((<= dy relative-y (1- (+ dy height)))
@@ -221,7 +221,7 @@
 ;;; to also be absolute.
 (defun restructure-tree (node region)
   (multiple-value-bind (min-x min-y max-x max-y)
-      (clim:bounding-rectangle* region)
+      (eikonal.clim:bounding-rectangle* region)
     (declare (ignore min-x max-x))
     (let ((dy (dy node))
           (height (height node)))

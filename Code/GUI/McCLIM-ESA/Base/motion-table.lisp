@@ -1,6 +1,6 @@
 (cl:in-package #:second-climacs-clim-base)
 
-(clim:define-command-table motion-table)
+(eikonal.clim:define-command-table motion-table)
 
 (defmacro define-motion-command (name (&rest extra-parameters) &body body)
   `(define-buffer-command (,name motion-table) ,extra-parameters
@@ -8,7 +8,7 @@
 
 ;;; View
 
-(clim:define-command (com-scroll :command-table motion-table)
+(eikonal.clim:define-command (com-scroll :command-table motion-table)
     ((amount 'integer))
   (let ((pane   (frame:current-window))
         (buffer (current-buffer)))
@@ -91,23 +91,23 @@
   (edit:push-site-relative buffer unit direction))
 (bind-key 'motion-table '(#\+ :meta) 'com-add-cursor :unit edit:line :direction :forward)
 
-(clim:define-command (com-add-cursor-at-pointer :command-table motion-table)
+(eikonal.clim:define-command (com-add-cursor-at-pointer :command-table motion-table)
     (&key (buffer 'buffer :default (current-buffer))
           (event  t))
-  (let ((sheet (clim:event-sheet event))
-        (x     (clim:pointer-event-x event))
-        (y     (clim:pointer-event-y event)))
+  (let ((sheet (eikonal.clim:event-sheet event))
+        (x     (eikonal.clim:pointer-event-x event))
+        (y     (eikonal.clim:pointer-event-y event)))
     ;; The view knows where its lines and columns are; dividing the pixel by
     ;; one text-style width is only right for a monospaced grid.
     (multiple-value-bind (line-number column-number)
-        (view-position-at-pixel (clim:stream-default-view sheet) x y)
+        (view-position-at-pixel (eikonal.clim:stream-default-view sheet) x y)
       (edit:push-site-at buffer line-number column-number))))
 
-(clim:define-gesture-name :add-cursor :pointer-button-press
+(eikonal.clim:define-gesture-name :add-cursor :pointer-button-press
   (:left :shift :control))
 
-(clim:define-presentation-to-command-translator blank-area->com-add-cursor-at-pointer
-    (clim:blank-area com-add-cursor-at-pointer motion-table :gesture :add-cursor)
+(eikonal.clim:define-presentation-to-command-translator blank-area->com-add-cursor-at-pointer
+    (eikonal.clim:blank-area com-add-cursor-at-pointer motion-table :gesture :add-cursor)
     (event)
   (list :event event))
 
@@ -117,7 +117,7 @@
 
 ;;; TODO: this will become more useful once we present cursors with
 ;;; the `cursor' presentation type.
-(clim:define-command (com-remove-cursor :command-table motion-table
+(eikonal.clim:define-command (com-remove-cursor :command-table motion-table
                                         :name          t)
     ((site 'cursor :gesture (:delete))
      &key (buffer 'buffer :default (current-buffer)))
@@ -125,7 +125,7 @@
 
 ;;; TODO: this will become more useful once we present cursors with
 ;;; the `cursor' presentation type.
-(clim:define-command (com-choose-primary-cursor :command-table motion-table
+(eikonal.clim:define-command (com-choose-primary-cursor :command-table motion-table
                                                 :name          t)
     ((site 'cursor :gesture (:select))
      &key (buffer 'buffer :default (current-buffer)))
@@ -139,19 +139,19 @@
 (define-motion-command com-remove-other-cursors ()
   (edit:remove-other-sites buffer))
 
-(clim:define-command (com-move-to-pointer :command-table motion-table)
+(eikonal.clim:define-command (com-move-to-pointer :command-table motion-table)
     (&key (buffer 'buffer :default (current-buffer))
           (event  t))
-  (let ((sheet (clim:event-sheet event))
-        (x     (clim:pointer-event-x event))
-        (y     (clim:pointer-event-y event))
+  (let ((sheet (eikonal.clim:event-sheet event))
+        (x     (eikonal.clim:pointer-event-x event))
+        (y     (eikonal.clim:pointer-event-y event))
         (site  (edit:site buffer)))
     (multiple-value-bind (line-number column-number)
-        (view-position-at-pixel (clim:stream-default-view sheet) x y)
+        (view-position-at-pixel (eikonal.clim:stream-default-view sheet) x y)
       (edit:perform site 'edit:move-cursor-to-line line-number column-number))))
 
-(clim:define-presentation-to-command-translator blank-area->com-move-to-pointer
-    (clim:blank-area com-move-to-pointer motion-table :gesture :select)
+(eikonal.clim:define-presentation-to-command-translator blank-area->com-move-to-pointer
+    (eikonal.clim:blank-area com-move-to-pointer motion-table :gesture :select)
     (event)
   (list :event event))
 

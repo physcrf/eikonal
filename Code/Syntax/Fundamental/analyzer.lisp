@@ -92,14 +92,14 @@
                  (adjust-prefix-and-suffix analyzer line-counter)
                  (remove-deleted-lines line)
                  (setf (contents (first suffix))
-                       (cluffer:items line))
+                       (eikonal.cluffer:items line))
                  (suffix-to-prefix analyzer)
                  (incf line-counter))
                (create (line)
                  (adjust-prefix-and-suffix analyzer line-counter)
                  (let ((temp (make-instance 'entry
                                :line line
-                               :contents (cluffer:items line))))
+                               :contents (eikonal.cluffer:items line))))
                    (push-to-prefix analyzer temp))
                  (incf line-counter))
                (sync (line)
@@ -108,6 +108,6 @@
                  (suffix-to-prefix analyzer)
                  (incf line-counter)))
           (setf (time-stamp analyzer)
-                (cluffer:update buffer
+                (eikonal.cluffer:update buffer
                                 (time-stamp analyzer)
                                 #'sync #'skip #'modify #'create)))))))

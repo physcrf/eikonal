@@ -1,25 +1,25 @@
 (cl:in-package #:clim-simple-editor-record-test)
 
-(clim:define-application-frame record-test ()
+(eikonal.clim:define-application-frame record-test ()
   ()
   (:panes
    (app :application :width 200 :height 300)
    (int :interactor :width 200 :height 100))
   (:layouts
-   (default (clim:vertically () app int))))
+   (default (eikonal.clim:vertically () app int))))
 
 (defun record-test ()
-  (clim:run-frame-top-level (clim:make-application-frame 'record-test)))
+  (eikonal.clim:run-frame-top-level (eikonal.clim:make-application-frame 'record-test)))
 
 (define-record-test-command (quit :name t) ()
-  (clim:frame-exit clim:*application-frame*))
+  (eikonal.clim:frame-exit eikonal.clim:*application-frame*))
 
 (define-record-test-command (inspect :name t) ()
-  (clouseau:inspect clim:*application-frame*))
+  (eikonal.clouseau:inspect eikonal.clim:*application-frame*))
 
 (define-record-test-command (com-trace :name t) ()
   (format *trace-output* "~%++++++++++++++++++++ trace~%")
-  (trace clim:replay-output-record))
+  (trace eikonal.clim:replay-output-record))
 
 (define-record-test-command (com-untrace :name t) ()
   (format *trace-output* "~%-------------------- untrace~%")
@@ -28,10 +28,10 @@
 ;;; Replace the existing top-level output record in the application
 ;;; pane by an instance of our new one.
 (define-record-test-command (com-replace :name t) ()
-  (let ((pane (clim:find-pane-named clim:*application-frame* 'app)))
+  (let ((pane (eikonal.clim:find-pane-named eikonal.clim:*application-frame* 'app)))
     (reinitialize-instance
      pane
-     :output-record (make-instance 'clim-simple-editor-record:record))))
+     :output-record (make-instance 'eikonal.clim.simple.editor.record:record))))
 
 (define-record-test-command (com-insert :name t)
     ((line-number 'integer) (text 'string))

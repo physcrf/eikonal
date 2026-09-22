@@ -33,7 +33,7 @@
                                        (min 200 (length (princ-to-string c)))))))))
 
 (format t "~&@@@ indent-line 现在 = ~a~%"
-        (fboundp 'second-climacs-syntax-common-lisp:indent-line))
+        (fboundp 'eikonal.syntax.common.lisp:indent-line))
 
 (defun keystroke-string (keystroke)
   (format nil "~{~a~}~a"
@@ -54,23 +54,23 @@
   (format t "~&@@@ ===== ~a =====" name)
   (let ((rows '()))
     (handler-case
-        (clim:map-over-command-table-keystrokes
+        (eikonal.clim:map-over-command-table-keystrokes
          (lambda (menu-name keystroke item)
            (declare (ignore menu-name))
            (push (cons (keystroke-string keystroke) (princ-to-string item)) rows))
-         (clim:find-command-table name))
+         (eikonal.clim:find-command-table name))
       (error (c) (format t "~&@@@   出错: ~a" c)))
     (dolist (row (sort rows #'string< :key #'car))
       (format t "~&@@@   ~24a ~a~%" (car row)
               (subseq (cdr row) 0 (min 70 (length (cdr row))))))))
 
-(dolist (name '("second-climacs-clim-base::ascii-insert-table"
-                "second-climacs-clim-base::delete-table"
-                "second-climacs-clim-base::transform-table"
-                "second-climacs-clim-base::paredit-table"
-                "second-climacs-clim-base::search-table"
-                "esclados-io::io-table"
-                "second-climacs-clim-base::debug-table"))
+(dolist (name '("eikonal.clim.base::ascii-insert-table"
+                "eikonal.clim.base::delete-table"
+                "eikonal.clim.base::transform-table"
+                "eikonal.clim.base::paredit-table"
+                "eikonal.clim.base::search-table"
+                "eikonal.esclados.io::io-table"
+                "eikonal.clim.base::debug-table"))
   (dump-table name))
 
 (format t "~&@@@ DONE~%")

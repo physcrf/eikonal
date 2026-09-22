@@ -24,57 +24,57 @@
   (asdf:load-system "eikonal.syntax.common.lisp.indentation"))
 
 (format t "~&@@@ 缩进系统已加载，indent-line = ~a~%"
-        (fboundp 'second-climacs-syntax-common-lisp:indent-line))
+        (fboundp 'eikonal.syntax.common.lisp:indent-line))
 
 (defparameter *file*
   #p"/home/crf/.quicklisp/local-projects/eikonal/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp")
 
 (defparameter *buffer*
-  (let ((buffer (second-climacs-base:make-empty-standard-buffer)))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (with-open-file (s *file*)
-      (second-climacs-base:fill-buffer-from-stream
-       (text.editing:point buffer) s))
+      (eikonal.base:fill-buffer-from-stream
+       (eikonal.text.editing:point buffer) s))
     buffer))
 
 (defparameter *view*
-  (make-instance 'second-climacs-syntax-common-lisp:view :buffer *buffer*))
-(defparameter *analyzer* (second-climacs-base:analyzer *view*))
-(defparameter *cache* (incrementalist:cache *analyzer*))
+  (make-instance 'eikonal.syntax.common.lisp:view :buffer *buffer*))
+(defparameter *analyzer* (eikonal.base:analyzer *view*))
+(defparameter *cache* (eikonal.incrementalist:cache *analyzer*))
 
-(incrementalist:update *analyzer*)
+(eikonal.incrementalist:update *analyzer*)
 
 (defparameter *stats* (list :wads 0 :indent-set 0))
 (defun walk (wad)
   (incf (getf *stats* :wads))
-  (when (incrementalist:indentation wad) (incf (getf *stats* :indent-set)))
-  (dolist (child (ignore-errors (incrementalist:children wad))) (walk child)))
-(let ((wad (second-climacs-syntax-common-lisp:first-top-level-wad *cache*)))
-  (loop while wad do (walk wad) (setf wad (incrementalist:right-sibling wad))))
+  (when (eikonal.incrementalist:indentation wad) (incf (getf *stats* :indent-set)))
+  (dolist (child (ignore-errors (eikonal.incrementalist:children wad))) (walk child)))
+(let ((wad (eikonal.syntax.common.lisp:first-top-level-wad *cache*)))
+  (loop while wad do (walk wad) (setf wad (eikonal.incrementalist:right-sibling wad))))
 
 (format t "~&@@@ 加载缩进系统后重新分析: ~s~%" *stats*)
 
 ;;; 找一个「行首是 wad」的行，试着让它缩进，然后看缓冲区有没有变。
 (defparameter *before*
-  (loop for i from 0 below (cluffer:line-count *buffer*)
-        collect (coerce (cluffer:items (cluffer:find-line *buffer* i)) 'string)))
+  (loop for i from 0 below (eikonal.cluffer:line-count *buffer*)
+        collect (coerce (eikonal.cluffer:items (eikonal.cluffer:find-line *buffer* i)) 'string)))
 
-(let ((cursor (text.editing:point *buffer*)))
-  (loop for line-number from 0 below (cluffer:line-count *buffer*)
-        for wad = (incrementalist:find-wad-beginning-line *cache* line-number)
-        when (and wad (incrementalist:indentation wad))
+(let ((cursor (eikonal.text.editing:point *buffer*)))
+  (loop for line-number from 0 below (eikonal.cluffer:line-count *buffer*)
+        for wad = (eikonal.incrementalist:find-wad-beginning-line *cache* line-number)
+        when (and wad (eikonal.incrementalist:indentation wad))
           do (progn
                (format t "~&@@@ 第一个有缩进值的行 = ~a (缩进 ~a)~%"
-                       line-number (incrementalist:indentation wad))
-               (cluffer:beginning-of-line cursor)
-               (setf (cluffer:cursor-position cursor) 0)
+                       line-number (eikonal.incrementalist:indentation wad))
+               (eikonal.cluffer:beginning-of-line cursor)
+               (setf (eikonal.cluffer:cursor-position cursor) 0)
                (handler-case
-                   (second-climacs-syntax-common-lisp:indent-line *cache* cursor)
+                   (eikonal.syntax.common.lisp:indent-line *cache* cursor)
                  (error (c) (format t "~&@@@ indent-line 出错: ~a~%" c)))
                (return))))
 
 (defparameter *after*
-  (loop for i from 0 below (cluffer:line-count *buffer*)
-        collect (coerce (cluffer:items (cluffer:find-line *buffer* i)) 'string)))
+  (loop for i from 0 below (eikonal.cluffer:line-count *buffer*)
+        collect (coerce (eikonal.cluffer:items (eikonal.cluffer:find-line *buffer* i)) 'string)))
 (format t "~&@@@ indent-line 之后缓冲区变化 = ~a~%"
         (if (equal *before* *after*) :无变化 :有变化))
 
@@ -98,22 +98,22 @@
   (format t "~&@@@ ===== ~a =====" name)
   (let ((rows '()))
     (handler-case
-        (clim:map-over-command-table-keystrokes
+        (eikonal.clim:map-over-command-table-keystrokes
          (lambda (menu-name keystroke item)
            (declare (ignore menu-name))
            (push (cons (keystroke-string keystroke) (princ-to-string item)) rows))
-         (clim:find-command-table name))
+         (eikonal.clim:find-command-table name))
       (error (c) (format t "~&@@@   出错: ~a" c)))
     (dolist (row (sort rows #'string< :key #'car))
       (format t "~&@@@   ~20a ~a~%" (car row)
               (subseq (cdr row) 0 (min 60 (length (cdr row))))))))
 
-(dump-table 'second-climacs-clim-base::ascii-insert-table)
-(dump-table 'second-climacs-clim-base::paredit-table)
-(dump-table 'second-climacs-clim-base::search-table)
-(dump-table 'esclados-io::io-table)
-(dump-table 'second-climacs-clim-base::debug-table)
-(dump-table 'second-climacs-clim-base::global-table)
+(dump-table 'eikonal.clim.base::ascii-insert-table)
+(dump-table 'eikonal.clim.base::paredit-table)
+(dump-table 'eikonal.clim.base::search-table)
+(dump-table 'eikonal.esclados.io::io-table)
+(dump-table 'eikonal.clim.base::debug-table)
+(dump-table 'eikonal.clim.base::global-table)
 
 (format t "~&@@@ DONE~%")
 (finish-output)

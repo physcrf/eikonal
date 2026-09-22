@@ -20,8 +20,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun make-demo-image ()
-  (let ((image (mcclim-render:make-image 64 40))
-        (array (climi::pattern-array (mcclim-render:make-image 64 40))))
+  (let ((image (eikonal.mcclim.render:make-image 64 40))
+        (array (climi::pattern-array (eikonal.mcclim.render:make-image 64 40))))
     ;; 先建出来再取它自己的数组
     (setf array (climi::pattern-array image))
     (dotimes (y 40)
@@ -38,53 +38,53 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun insert-text-items (cursor string)
-  (loop for char across string do (cluffer:insert-item cursor char)))
+  (loop for char across string do (eikonal.cluffer:insert-item cursor char)))
 
 (defun install-rich-demo ()
   (on-frame-result
    (lambda ()
      (let* ((pane (find-text-pane))
-            (view (clim:stream-default-view pane))
-            (climacs-view (second-climacs-clim-base:climacs-view view))
-            (buffer (second-climacs-base:buffer
-                     (second-climacs-base:analyzer climacs-view)))
-            (cursor (text.editing:point buffer)))
-       (when (plusp (cluffer:item-count (cluffer:find-line buffer 0)))
+            (view (eikonal.clim:stream-default-view pane))
+            (climacs-view (eikonal.clim.base:climacs-view view))
+            (buffer (eikonal.base:buffer
+                     (eikonal.base:analyzer climacs-view)))
+            (cursor (eikonal.text.editing:point buffer)))
+       (when (plusp (eikonal.cluffer:item-count (eikonal.cluffer:find-line buffer 0)))
          (error "演示要求空缓冲区；请先重开 frame（脚本末尾的 DEMO 会做）"))
        ;; 0 行
        (insert-text-items cursor "plain monospaced text at the default size")
-       (cluffer:split-line cursor)
+       (eikonal.cluffer:split-line cursor)
        ;; 1 行：加粗放大 / 绿色 / 黄底
        (insert-text-items cursor "BIG BOLD green highl")
-       (cluffer:split-line cursor)
+       (eikonal.cluffer:split-line cursor)
        ;; 2 行：文字 + 图片 + 文字
        (insert-text-items cursor "image: ")
-       (cluffer:insert-item cursor (make-demo-image))
+       (eikonal.cluffer:insert-item cursor (make-demo-image))
        (insert-text-items cursor " <- inline pattern")
-       (cluffer:split-line cursor)
+       (eikonal.cluffer:split-line cursor)
        ;; 3 行：长文本（软换行）
        (insert-text-items
         cursor
         (with-output-to-string (out)
           (loop for i from 1 to 60 do (format out "word~2,'0d " i))))
        ;; 属性：第 1 行 [0,8) 加粗 40 号；[9,14) 绿色；[15,22) 黄底
-       (second-climacs-base:add-decoration
-        buffer 1 0 1 8 (list :text-style (clim:make-text-style :fix :bold 40)))
-       (second-climacs-base:add-decoration
-        buffer 1 9 1 14 (list :ink clim:+green+))
-       (second-climacs-base:add-decoration
-        buffer 1 15 1 22 (list :background-ink clim:+yellow+))
-       (list :lines (cluffer:line-count buffer)
-             :line1-items (cluffer:item-count (cluffer:find-line buffer 1)))))))
+       (eikonal.base:add-decoration
+        buffer 1 0 1 8 (list :text-style (eikonal.clim:make-text-style :fix :bold 40)))
+       (eikonal.base:add-decoration
+        buffer 1 9 1 14 (list :ink eikonal.clim:+green+))
+       (eikonal.base:add-decoration
+        buffer 1 15 1 22 (list :background-ink eikonal.clim:+yellow+))
+       (list :lines (eikonal.cluffer:line-count buffer)
+             :line1-items (eikonal.cluffer:item-count (eikonal.cluffer:find-line buffer 1)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 送一个按键（C-b，只移动光标）让 frame 自己的线程重绘
 ;;; ---------------------------------------------------------------------------
 
 (defun push-key (char &optional (modifier-state 0))
-  (clim:distribute-event
-   (clim:find-port)
-   (make-instance 'clim:key-press-event
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
                   :sheet (find-text-pane) :x 0 :y 0
                   :modifier-state modifier-state
                   :key-name (intern (string-upcase (string char)) :keyword)
@@ -96,28 +96,28 @@
     (stop-climacs))
   (start-climacs)
   (format t "~&@@@ 铺内容 = ~s~%" (install-rich-demo))
-  (push-key #\l clim:+control-key+)
+  (push-key #\l eikonal.clim:+control-key+)
   (sleep 3)
   (format t "~&@@@ 几何 = ~s~%"
           (on-frame-result
            (lambda ()
              (let* ((pane (find-text-pane))
-                    (view (clim:stream-default-view pane)))
-               (list :wrap-width (second-climacs-clim-base:view-wrap-width view)
+                    (view (eikonal.clim:stream-default-view pane)))
+               (list :wrap-width (eikonal.clim.base:view-wrap-width view)
                      :line-heights
                      (loop for n from 0 below 4
-                           collect (round (second-climacs-clim-base:view-line-height
+                           collect (round (eikonal.clim.base:view-line-height
                                            view n)))
                      :line3-rows
-                     (let* ((record (second-climacs-clim-base:output-history view))
-                            (contents (second-climacs-clim-view-fundamental::contents-of-line
+                     (let* ((record (eikonal.clim.base:output-history view))
+                            (contents (eikonal.clim.view.fundamental::contents-of-line
                                        record 3))
-                            (layout (second-climacs-clim-view-fundamental::line-layout-for
-                                     record (second-climacs-clim-base:view-stream view)
+                            (layout (eikonal.clim.view.fundamental::line-layout-for
+                                     record (eikonal.clim.base:view-stream view)
                                      3 contents)))
-                       (length (second-climacs-clim-view-fundamental::line-layout-rows
+                       (length (eikonal.clim.view.fundamental::line-layout-rows
                                 layout)))
-                     :layout-width (second-climacs-clim-base:view-layout-width view))))))
+                     :layout-width (eikonal.clim.base:view-layout-width view))))))
   (format t "~&@@@ 快照 = ~a~%"
           (on-frame-result (lambda () (snapshot-frame ppm))))
   *frame*)

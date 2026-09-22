@@ -97,7 +97,7 @@
          (finish-output *error-output*))
         (uiop:quit 3)))
 
-(handler-case (second-climacs-clim-base:climacs)
+(handler-case (eikonal.clim.base:climacs)
   (error (c)
     (ignore-errors
      (format *error-output* "~&!!! UNHANDLED (outer) ~a~%   ~a~%" (type-of c) c)

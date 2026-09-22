@@ -7,7 +7,7 @@
 (format t "~&@@@ 手动 repaint = ~s~%"
         (on-frame-result
          (lambda ()
-           (clim:dispatch-repaint (find-text-pane) clim:+everywhere+)
+           (eikonal.clim:dispatch-repaint (find-text-pane) eikonal.clim:+everywhere+)
            :ok)))
 (sleep 3)
 (format t "~&@@@ repaint 后 = ~s~%"

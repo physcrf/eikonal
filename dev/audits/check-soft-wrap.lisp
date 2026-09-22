@@ -41,58 +41,58 @@
 (defparameter *wrap-width* 100)
 
 (defun make-buffer (text &optional object-at)
-  (let* ((buffer (second-climacs-base:make-empty-standard-buffer))
-         (cursor (text.editing:point buffer)))
+  (let* ((buffer (eikonal.base:make-empty-standard-buffer))
+         (cursor (eikonal.text.editing:point buffer)))
     (with-input-from-string (stream text)
-      (second-climacs-base:fill-buffer-from-stream cursor stream))
+      (eikonal.base:fill-buffer-from-stream cursor stream))
     (when object-at
-      (setf (cluffer:cursor-position cursor) object-at)
-      (cluffer:insert-item cursor
-                           (second-climacs-clim-base:make-box-object
+      (setf (eikonal.cluffer:cursor-position cursor) object-at)
+      (eikonal.cluffer:insert-item cursor
+                           (eikonal.clim.base:make-box-object
                             :name "wide" :width 150 :height 20 :ascent 20)))
     buffer))
 
 (defun make-view (stream buffer)
-  (let* ((syntax-view (make-instance 'second-climacs-syntax-fundamental:view
+  (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (second-climacs-clim-base:make-climacs-clim-view syntax-view))
-         (record (second-climacs-clim-base:output-history clim-view)))
+         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
+         (record (eikonal.clim.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
-    (setf (clim:stream-default-view stream) clim-view)
+    (setf (eikonal.clim:stream-default-view stream) clim-view)
     ;; 真实编辑器在 UPDATE-VIEW 里从 pane 视口设这个值；测试里显式给。
-    (setf (second-climacs-clim-base:view-wrap-width clim-view) *wrap-width*)
-    (second-climacs-base:update-view-from-analyzer syntax-view record)
+    (setf (eikonal.clim.base:view-wrap-width clim-view) *wrap-width*)
+    (eikonal.base:update-view-from-analyzer syntax-view record)
     clim-view))
 
 (defun layout-of (view)
-  (let* ((record (second-climacs-clim-base:output-history view))
-         (stream (second-climacs-clim-base:view-stream view)))
-    (second-climacs-clim-view-fundamental::line-layout-for
+  (let* ((record (eikonal.clim.base:output-history view))
+         (stream (eikonal.clim.base:view-stream view)))
+    (eikonal.clim.view.fundamental::line-layout-for
      record stream 0
-     (second-climacs-clim-view-fundamental::contents-of-line record 0))))
+     (eikonal.clim.view.fundamental::contents-of-line record 0))))
 
 (defun ranges (layout)
   (mapcar (lambda (row)
-            (cons (second-climacs-clim-view-fundamental::row-start row)
-                  (second-climacs-clim-view-fundamental::row-end row)))
-          (second-climacs-clim-view-fundamental::line-layout-rows layout)))
+            (cons (eikonal.clim.view.fundamental::row-start row)
+                  (eikonal.clim.view.fundamental::row-end row)))
+          (eikonal.clim.view.fundamental::line-layout-rows layout)))
 
 (defun row-strings (layout contents)
   (mapcar (lambda (row)
             (with-output-to-string (out)
               (dolist (segment
-                       (second-climacs-clim-view-fundamental::row-segments row))
-                (unless (eq (second-climacs-clim-view-fundamental::segment-kind
+                       (eikonal.clim.view.fundamental::row-segments row))
+                (unless (eq (eikonal.clim.view.fundamental::segment-kind
                              segment)
                             :object)
                   (write-string
-                   (second-climacs-clim-view-fundamental::segment-string segment)
+                   (eikonal.clim.view.fundamental::segment-string segment)
                    out)))))
-          (second-climacs-clim-view-fundamental::line-layout-rows layout)))
+          (eikonal.clim.view.fundamental::line-layout-rows layout)))
 
 (defun row-row-widths (layout)
-  (mapcar #'second-climacs-clim-view-fundamental::row-width
-          (second-climacs-clim-view-fundamental::line-layout-rows layout)))
+  (mapcar #'eikonal.clim.view.fundamental::row-width
+          (eikonal.clim.view.fundamental::line-layout-rows layout)))
 
 (defun dark-p (pixel)
   (and (> (ldb (byte 8 24) pixel) 128)
@@ -113,47 +113,47 @@
 
 (defparameter *result* (make-hash-table))
 
-(mcclim-raster-image:with-output-to-rgba-pattern
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern
     (stream :width *wrap-width* :height 300)
   (setf (gethash :text-height *result*)
-        (clim:text-style-height (clim:medium-text-style stream) stream))
+        (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))
   ;; A. 20 个字符：折成两行
   (let* ((buffer (make-buffer "aaaaaaaaaaaaaaaaaaaa"))
          (view (make-view stream buffer))
          (layout (layout-of view))
-         (contents (second-climacs-clim-view-fundamental::contents-of-line
-                    (second-climacs-clim-base:output-history view) 0)))
+         (contents (eikonal.clim.view.fundamental::contents-of-line
+                    (eikonal.clim.base:output-history view) 0)))
     (setf (gethash :a-ranges *result*) (ranges layout)
           (gethash :a-widths *result*) (row-row-widths layout)
           (gethash :a-height *result*)
-          (second-climacs-clim-base:view-line-height view 0)
+          (eikonal.clim.base:view-line-height view 0)
           (gethash :a-layout-width *result*)
-          (second-climacs-clim-base:view-layout-width view))
+          (eikonal.clim.base:view-layout-width view))
     ;; 光标：列 15 在第二行
     (setf (gethash :a-caret *result*)
           (multiple-value-list
-           (second-climacs-clim-base:view-position-pixels view 0 15)))
+           (eikonal.clim.base:view-position-pixels view 0 15)))
     ;; 命中：第二行中间（y = 第一行高 + 一半）
-    (let ((y (+ (second-climacs-clim-view-fundamental::row-ascent
-                 (first (second-climacs-clim-view-fundamental::line-layout-rows
+    (let ((y (+ (eikonal.clim.view.fundamental::row-ascent
+                 (first (eikonal.clim.view.fundamental::line-layout-rows
                          layout)))
-                (/ (second-climacs-clim-view-fundamental::row-ascent
-                    (second (second-climacs-clim-view-fundamental::line-layout-rows
+                (/ (eikonal.clim.view.fundamental::row-ascent
+                    (second (eikonal.clim.view.fundamental::line-layout-rows
                              layout)))
                    2))))
       (setf (gethash :a-hit *result*)
             (multiple-value-list
-             (second-climacs-clim-base:view-position-at-pixel
+             (eikonal.clim.base:view-position-at-pixel
               view (+ 24 2) y))))
     ;; 画出来：第二行的 y 区间里有墨迹
-    (let* ((image (mcclim-raster-image:with-output-to-rgba-pattern
+    (let* ((image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
                       (canvas :width *wrap-width* :height 300)
-                    (setf (clim:stream-default-view canvas) view)
-                    (second-climacs-clim-view-fundamental::draw-line
-                     canvas (second-climacs-clim-base:output-history view)
+                    (setf (eikonal.clim:stream-default-view canvas) view)
+                    (eikonal.clim.view.fundamental::draw-line
+                     canvas (eikonal.clim.base:output-history view)
                      contents 0)))
-           (rows (second-climacs-clim-view-fundamental::line-layout-rows layout))
-           (row1-top (second-climacs-clim-view-fundamental::row-ascent
+           (rows (eikonal.clim.view.fundamental::line-layout-rows layout))
+           (row1-top (eikonal.clim.view.fundamental::row-ascent
                       (first rows))))
       (setf (gethash :a-ink-row0 *result*)
             (count-dark-in-band image 0 (1- (ceiling row1-top)))
@@ -164,8 +164,8 @@
   (let* ((buffer (make-buffer "aaaa bbbb cccc dddd"))
          (view (make-view stream buffer))
          (layout (layout-of view))
-         (contents (second-climacs-clim-view-fundamental::contents-of-line
-                    (second-climacs-clim-base:output-history view) 0)))
+         (contents (eikonal.clim.view.fundamental::contents-of-line
+                    (eikonal.clim.base:output-history view) 0)))
     (setf (gethash :b-ranges *result*) (ranges layout)
           (gethash :b-strings *result*) (row-strings layout contents)))
 

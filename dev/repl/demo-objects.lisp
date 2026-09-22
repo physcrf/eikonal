@@ -20,8 +20,8 @@
   (ql:quickload "eikonal.rich.text" :silent t))
 
 ;; 把对象 API 的名字引进当前包，这样下面可以直接写 (MATH ...)/(MAKE-RICH-TEXT ...)。
-(import '(second-climacs-math:math second-climacs-math:make-math-formula
-          second-climacs-rich-text:make-rich-text))
+(import '(eikonal.math:math eikonal.math:make-math-formula
+          eikonal.rich.text:make-rich-text))
 
 (defparameter *matrix-table*
   ;; 一段配平的表（<tformat> 包着 <table>），别再手数尖括号了。
@@ -61,13 +61,13 @@
    (math (big int 0 1 (frac (list d x) (+ 1 (^ x 2)))))
    '(:line) ""
    '(:line) "colored: "
-   (make-math-formula '(= (+ (^ x 2) (^ y 2)) (^ z 2)) :ink clim:+red+)
-   "  " (make-math-formula '(frac a b) :ink clim:+dark-green+)
+   (make-math-formula '(= (+ (^ x 2) (^ y 2)) (^ z 2)) :ink eikonal.clim:+red+)
+   "  " (make-math-formula '(frac a b) :ink eikonal.clim:+dark-green+)
    '(:line) "rich text: "
-   (make-rich-text "red " :ink clim:+red+)
-   (make-rich-text "bold " :text-style (clim:make-text-style :serif :bold 16))
-   (make-rich-text "big " :text-style (clim:make-text-style :serif :roman 22))
-   (make-rich-text "underlined?" :ink clim:+blue+)
+   (make-rich-text "red " :ink eikonal.clim:+red+)
+   (make-rich-text "bold " :text-style (eikonal.clim:make-text-style :serif :bold 16))
+   (make-rich-text "big " :text-style (eikonal.clim:make-text-style :serif :roman 22))
+   (make-rich-text "underlined?" :ink eikonal.clim:+blue+)
    " and plain again"
    '(:line) "plain text, with no formula at all"))
 
@@ -75,45 +75,45 @@
   (on-frame-result
    (lambda ()
      (let* ((pane (find-text-pane))
-            (view (clim:stream-default-view pane))
-            (climacs-view (second-climacs-clim-base:climacs-view view))
-            (buffer (second-climacs-base:buffer
-                     (second-climacs-base:analyzer climacs-view)))
-            (cursor (text.editing:point buffer)))
-       (when (plusp (cluffer:item-count (cluffer:find-line buffer 0)))
+            (view (eikonal.clim:stream-default-view pane))
+            (climacs-view (eikonal.clim.base:climacs-view view))
+            (buffer (eikonal.base:buffer
+                     (eikonal.base:analyzer climacs-view)))
+            (cursor (eikonal.text.editing:point buffer)))
+       (when (plusp (eikonal.cluffer:item-count (eikonal.cluffer:find-line buffer 0)))
          (error "演示要求空缓冲区；请先重开 frame（脚本末尾的 DEMO 会做）"))
        ;; 公式按窗格自己的字号画：formula-scale-for-stream 拿 text style 的
        ;; size 当 10pt 设计尺寸的缩放（引擎的 em 是 655360sp）。
-       (second-climacs-clim-base:insert-document buffer *demo-document*)
-       (list :lines (cluffer:line-count buffer)
-             :formulas (loop for line from 0 below (cluffer:line-count buffer)
+       (eikonal.clim.base:insert-document buffer *demo-document*)
+       (list :lines (eikonal.cluffer:line-count buffer)
+             :formulas (loop for line from 0 below (eikonal.cluffer:line-count buffer)
                              sum (count-if-not
                                   #'characterp
-                                  (cluffer:items
-                                   (cluffer:find-line buffer line)))))))))
+                                  (eikonal.cluffer:items
+                                   (eikonal.cluffer:find-line buffer line)))))))))
 
 (defun demo-geometry ()
   (on-frame-result
    (lambda ()
      (let* ((pane (find-text-pane))
-            (view (clim:stream-default-view pane))
-            (record (second-climacs-clim-base:output-history view))
-            (stream (second-climacs-clim-base:view-stream view)))
+            (view (eikonal.clim:stream-default-view pane))
+            (record (eikonal.clim.base:output-history view))
+            (stream (eikonal.clim.base:view-stream view)))
        (list
-        :wrap-width (second-climacs-clim-base:view-wrap-width view)
+        :wrap-width (eikonal.clim.base:view-wrap-width view)
         :line-heights
-        (loop for n from 0 below (cluffer:line-count
-                                  (second-climacs-base:buffer
-                                   (second-climacs-base:analyzer
-                                    (second-climacs-clim-base:climacs-view view))))
-              collect (round (second-climacs-clim-base:view-line-height view n)))
+        (loop for n from 0 below (eikonal.cluffer:line-count
+                                  (eikonal.base:buffer
+                                   (eikonal.base:analyzer
+                                    (eikonal.clim.base:climacs-view view))))
+              collect (round (eikonal.clim.base:view-line-height view n)))
         :segment-kinds
         (loop for n from 0 below 9
-              collect (mapcar #'second-climacs-clim-view-fundamental::segment-kind
-                              (second-climacs-clim-view-fundamental::line-layout-segments
-                               (second-climacs-clim-view-fundamental::line-layout-for
+              collect (mapcar #'eikonal.clim.view.fundamental::segment-kind
+                              (eikonal.clim.view.fundamental::line-layout-segments
+                               (eikonal.clim.view.fundamental::line-layout-for
                                 record stream n
-                                (second-climacs-clim-view-fundamental::contents-of-line
+                                (eikonal.clim.view.fundamental::contents-of-line
                                  record n))))))))))
 
 (defun demo (&optional (ppm #p"/home/crf/.quicklisp/local-projects/eikonal/dev/texmacs-math-demo.ppm"))
@@ -122,7 +122,7 @@
     (stop-climacs))
   (start-climacs)
   (format t "~&@@@ 铺内容 = ~s~%" (install-math-demo))
-  (push-key #\l clim:+control-key+)
+  (push-key #\l eikonal.clim:+control-key+)
   (sleep 3)
   (format t "~&@@@ 几何 = ~s~%" (demo-geometry))
   (format t "~&@@@ 快照 = ~a~%"

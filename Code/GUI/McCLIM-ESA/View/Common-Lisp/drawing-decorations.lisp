@@ -3,16 +3,16 @@
 ;;; Region
 
 (defun draw-region (context point mark &key (kind :primary))
-  (multiple-value-bind (from to) (if (cluffer:cursor< point mark)
+  (multiple-value-bind (from to) (if (eikonal.cluffer:cursor< point mark)
                                      (values point mark)
                                      (values mark point))
     (let ((ink (ecase kind
-                 (:primary   clim:+light-blue+)
-                 (:secondary clim:+light-gray+))))
+                 (:primary   eikonal.clim:+light-blue+)
+                 (:secondary eikonal.clim:+light-gray+))))
       (draw-multiple-line-rectangle
        context
-       (cluffer:line-number from) (cluffer:cursor-position from)
-       (cluffer:line-number to)   (cluffer:cursor-position to)
+       (eikonal.cluffer:line-number from) (eikonal.cluffer:cursor-position from)
+       (eikonal.cluffer:line-number to)   (eikonal.cluffer:cursor-position to)
        :include-descent t :ink ink))))
 
 (defun draw-regions (context buffer)
@@ -33,15 +33,15 @@
                                      (ascent  (error "todo"))
                                      (descent (error "todo")))
   (let ((ink (ecase kind
-               (:primary   clim:+blue+)
-               (:secondary clim:+steel-blue+)
-               (:other     clim:+gray50+))))
+               (:primary   eikonal.clim:+blue+)
+               (:secondary eikonal.clim:+steel-blue+)
+               (:other     eikonal.clim:+gray50+))))
     (ecase role
       (:point
        (let* ((width  (* 1/6 (+ ascent descent)))
               (offset (* -1/3 width))
               (offset (+ offset (- (min 0 (+ x offset))))))
-         (clim:draw-rectangle* stream
+         (eikonal.clim:draw-rectangle* stream
                                (+ x offset)       (- y ascent)
                                (+ x offset width) (+ y descent)
                                :ink ink)))
@@ -63,9 +63,9 @@
   (let ((min-line (min-line context))
         (max-line (max-line context)))
     (labels ((maybe-draw-cursor (cursor role kind)
-               (let ((cursor-line-number (cluffer:line-number cursor)))
+               (let ((cursor-line-number (eikonal.cluffer:line-number cursor)))
                  (when (<= min-line cursor-line-number max-line)
-                   (let ((cursor-column-number (cluffer:cursor-position cursor)))
+                   (let ((cursor-column-number (eikonal.cluffer:cursor-position cursor)))
                      (draw-cursor context cursor-line-number cursor-column-number
                                   :role role :kind kind)))))
              (draw-site (site kind)
@@ -91,7 +91,7 @@
 (defun draw-match (context match start-line start-column end-line end-column
                    activep)
   (declare (ignore match))
-  (let ((ink        (if activep clim:+red+ clim:+salmon+))
+  (let ((ink        (if activep eikonal.clim:+red+ eikonal.clim:+salmon+))
         (thickness  (if activep 2 1)))
     (draw-multiple-line-rectangle
      context start-line start-column end-line end-column
@@ -115,11 +115,11 @@
             :for match :across matches
             :for start = (edit.search:start match)
             :for end = (edit.search:end match)
-            :for start-line = (cluffer:line-number start)
-            :for end-line = (cluffer:line-number end)
+            :for start-line = (eikonal.cluffer:line-number start)
+            :for end-line = (eikonal.cluffer:line-number end)
             :unless (or (< end-line min-line) (< max-line start-line))
-              :do (let ((start-column (cluffer:cursor-position start))
-                        (end-column   (cluffer:cursor-position end))
+              :do (let ((start-column (eikonal.cluffer:cursor-position start))
+                        (end-column   (eikonal.cluffer:cursor-position end))
                         (active?      (gethash match match->site)))
                     (draw-match context match
                                 start-line start-column end-line end-column
@@ -177,7 +177,7 @@
   ;; the gutter pane about errors and let it handle the drawing
   ;; itself.
   (let* ((pane        (stream* context))
-         (gutter      (second-climacs-clim-base::left-gutter pane))
+         (gutter      (eikonal.clim.base::left-gutter pane))
          (width/1     (character-width context))
          (width/2     (* 1/2 width/1))
          (width/4     (* 1/2 width/2))
@@ -190,17 +190,17 @@
           :for width      =  (if (> count 1) width/1 width/2)
           :for height     =  (reduce #'max cluster :key #'ip:height)
           :for y          =  (* start-line line-height)
-          :do (clim:with-translation (gutter 0 y)
-                (clim:draw-rectangle* gutter 0 0 width line-height
-                                      :ink clim:+red+)
+          :do (eikonal.clim:with-translation (gutter 0 y)
+                (eikonal.clim:draw-rectangle* gutter 0 0 width line-height
+                                      :ink eikonal.clim:+red+)
                 (when (plusp height)
                   (let ((y1 line-height)
                         (y2 (* (1+ height) line-height)))
-                    (clim:draw-rectangle* gutter 0 y1 width/4 y2
-                                          :ink clim:+red+)))
+                    (eikonal.clim:draw-rectangle* gutter 0 y1 width/4 y2
+                                          :ink eikonal.clim:+red+)))
                 (when (> count 1)
                   (let ((label (princ-to-string count)))
-                    (clim:draw-text* gutter label 1 ascent
+                    (eikonal.clim:draw-text* gutter label 1 ascent
                                      :text-size :smaller
                                      :align-y   :baseline)))))))
 
@@ -222,19 +222,19 @@
 
 (defun draw-error-decoration (context start-line start-column end-line end-column)
   (draw-underline-marker context start-line start-column end-line end-column
-                         :ink clim:+red+))
+                         :ink eikonal.clim:+red+))
 
 ;;; Error annotations
 ;;;
 ;;; Popups that appear when the cursor is positioned in an error wad.
 
 (defun draw-error-annotations (context error-wad-clusters)
-  (let* ((clim-view    (clim:stream-default-view (stream* context)))
+  (let* ((clim-view    (eikonal.clim:stream-default-view (stream* context)))
          (climacs-view (clim-base:climacs-view clim-view))
          (site         (base:site climacs-view))
          (point        (edit:point site)))
-    (loop :with cursor-line   =   (cluffer:line-number point)
-          :with cursor-column =   (cluffer:cursor-position point)
+    (loop :with cursor-line   =   (eikonal.cluffer:line-number point)
+          :with cursor-column =   (eikonal.cluffer:cursor-position point)
           :for cluster        :in error-wad-clusters
           :for wad            =   (first cluster)
           :for start-line     =   (ip:absolute-start-line wad)
@@ -256,8 +256,8 @@
 
 ;;; Use "tints" so that the background and border of the annotation
 ;;; work for different pane backgrounds.
-(defvar *pink-tint* (clim:compose-in clim:+pink+ (clim:make-opacity .5)))
-(defvar *salmon-tint* (clim:compose-in clim:+salmon+ (clim:make-opacity .5)))
+(defvar *pink-tint* (eikonal.clim:compose-in eikonal.clim:+pink+ (eikonal.clim:make-opacity .5)))
+(defvar *salmon-tint* (eikonal.clim:compose-in eikonal.clim:+salmon+ (eikonal.clim:make-opacity .5)))
 
 (defun draw-error-conditions-annotation (context line column conditions)
   (draw-annotation context line column
@@ -266,15 +266,15 @@
                    :background *pink-tint* :border *salmon-tint*))
 
 (defun format-error-list (stream conditions &key width)
-  (clim:formatting-item-list (stream :n-columns 1)
+  (eikonal.clim:formatting-item-list (stream :n-columns 1)
     (loop :for condition :in conditions
-          :do (clim:formatting-cell (stream)
+          :do (eikonal.clim:formatting-cell (stream)
                 (when (> (length conditions) 1)
                   (write-string "• " stream))
-                (clim:with-output-as-presentation
-                    (stream condition 'clim:expression :single-box t)
-                  (let ((x (clim:stream-cursor-position stream)))
+                (eikonal.clim:with-output-as-presentation
+                    (stream condition 'eikonal.clim:expression :single-box t)
+                  (let ((x (eikonal.clim:stream-cursor-position stream)))
                     (clime:with-temporary-margins
                         (stream :left `(:absolute ,x) :right `(:absolute ,width))
-                      (clim:with-end-of-line-action (stream :wrap*)
+                      (eikonal.clim:with-end-of-line-action (stream :wrap*)
                         (princ condition stream)))))))))

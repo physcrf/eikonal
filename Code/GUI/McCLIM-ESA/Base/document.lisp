@@ -25,18 +25,18 @@ objects; the framework knows text and line breaks.")
   (:method (buffer cursor (object string))
     (declare (ignore buffer))
     (loop for character across object
-          do (cluffer:insert-item cursor character))
+          do (eikonal.cluffer:insert-item cursor character))
     :text)
   (:method (buffer cursor (object cons))
     ;; (:line) breaks the line; anything else is a sequence of objects.
     (if (eq (first object) :line)
-        (progn (cluffer:split-line cursor) :line)
+        (progn (eikonal.cluffer:split-line cursor) :line)
         (progn (insert-document buffer object :cursor cursor) :group))))
 
 (defun insert-document (buffer objects &key cursor)
   "Put OBJECTS into BUFFER, in order.  Returns the number of lines added and the
 number of objects that were not text."
-  (let ((cursor (or cursor (text.editing:point buffer)))
+  (let ((cursor (or cursor (eikonal.text.editing:point buffer)))
         (lines 0)
         (objects-count 0))
     (dolist (object objects)

@@ -42,38 +42,38 @@
   (unless ok (incf *failures*)))
 
 (defun char-tree (family code)
-  (typesetting:make-math-char-tree
-   (typesetting:make-mchar :family family :code code)))
+  (eikonal.typesetting:make-math-char-tree
+   (eikonal.typesetting:make-mchar :family family :code code)))
 
 ;;; cmmi 的 x 是 120，cmr 的数字/字母就是 ASCII
-(defun x-squared () (typesetting:make-superscript-tree (char-tree 1 120)
+(defun x-squared () (eikonal.typesetting:make-superscript-tree (char-tree 1 120)
                                                         (char-tree 0 50)))
-(defun a-over-b () (typesetting:make-fraction-tree (char-tree 0 97)
+(defun a-over-b () (eikonal.typesetting:make-fraction-tree (char-tree 0 97)
                                                    (char-tree 0 98)))
 
 (defparameter *scale* 2/65536)          ; 每 pt 两像素，字够大能看出墨迹
 
 (defun buffer-text (buffer)
-  (loop for i from 0 below (cluffer:line-count buffer)
-        collect (coerce (cluffer:items (cluffer:find-line buffer i)) 'string)))
+  (loop for i from 0 below (eikonal.cluffer:line-count buffer)
+        collect (coerce (eikonal.cluffer:items (eikonal.cluffer:find-line buffer i)) 'string)))
 
 (defun make-line-buffer (object)
   "\"a\" + OBJECT + \"b\""
-  (let* ((buffer (second-climacs-base:make-empty-standard-buffer))
-         (cursor (text.editing:point buffer)))
-    (cluffer:insert-item cursor #\a)
-    (cluffer:insert-item cursor object)
-    (cluffer:insert-item cursor #\b)
+  (let* ((buffer (eikonal.base:make-empty-standard-buffer))
+         (cursor (eikonal.text.editing:point buffer)))
+    (eikonal.cluffer:insert-item cursor #\a)
+    (eikonal.cluffer:insert-item cursor object)
+    (eikonal.cluffer:insert-item cursor #\b)
     buffer))
 
 (defun make-view (stream buffer)
-  (let* ((syntax-view (make-instance 'second-climacs-syntax-fundamental:view
+  (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (second-climacs-clim-base:make-climacs-clim-view syntax-view))
-         (record (second-climacs-clim-base:output-history clim-view)))
+         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
+         (record (eikonal.clim.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
-    (setf (clim:stream-default-view stream) clim-view)
-    (second-climacs-base:update-view-from-analyzer syntax-view record)
+    (setf (eikonal.clim:stream-default-view stream) clim-view)
+    (eikonal.base:update-view-from-analyzer syntax-view record)
     clim-view))
 
 (defun dark-p (pixel)
@@ -108,74 +108,74 @@
 (defparameter *fraction-size* nil)
 (defparameter *fraction-line-height* nil)
 
-(mcclim-raster-image:with-output-to-rgba-pattern (stream :width 600 :height 200)
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 600 :height 200)
   (setf *text-height*
-        (clim:text-style-height (clim:medium-text-style stream) stream))
-  (setf *formula* (second-climacs-math:make-formula (x-squared)
+        (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))
+  (setf *formula* (eikonal.math:make-formula (x-squared)
                                                     :scale *scale*)
         *sizes* (multiple-value-list
-                 (second-climacs-math:formula-size *formula*))
+                 (eikonal.math:formula-size *formula*))
         *fraction-size* (multiple-value-list
-                         (second-climacs-math:formula-size
-                          (second-climacs-math:make-formula (a-over-b)
+                         (eikonal.math:formula-size
+                          (eikonal.math:make-formula (a-over-b)
                                                             :scale *scale*))))
   (let* ((buffer (make-line-buffer *formula*))
          (view (make-view stream buffer))
-         (record (second-climacs-clim-base:output-history view))
-         (layout (second-climacs-clim-view-fundamental::line-layout-for
+         (record (eikonal.clim.base:output-history view))
+         (layout (eikonal.clim.view.fundamental::line-layout-for
                   record stream 0
-                  (second-climacs-clim-view-fundamental::contents-of-line
+                  (eikonal.clim.view.fundamental::contents-of-line
                    record 0))))
-    (setf *line-height* (second-climacs-clim-base:view-line-height view 0)
-          *formula-width* (second-climacs-clim-base:view-line-width view 0)
+    (setf *line-height* (eikonal.clim.base:view-line-height view 0)
+          *formula-width* (eikonal.clim.base:view-line-width view 0)
           *segments*
           (mapcar (lambda (segment)
-                    (list (second-climacs-clim-view-fundamental::segment-kind
+                    (list (eikonal.clim.view.fundamental::segment-kind
                            segment)
-                          (second-climacs-clim-view-fundamental::segment-start
+                          (eikonal.clim.view.fundamental::segment-start
                            segment)
-                          (second-climacs-clim-view-fundamental::segment-end
+                          (eikonal.clim.view.fundamental::segment-end
                            segment)
-                          (round (second-climacs-clim-view-fundamental::segment-x
+                          (round (eikonal.clim.view.fundamental::segment-x
                                   segment))
                           (round
-                           (second-climacs-clim-view-fundamental::segment-width
+                           (eikonal.clim.view.fundamental::segment-width
                             segment))))
-                  (second-climacs-clim-view-fundamental::line-layout-segments
+                  (eikonal.clim.view.fundamental::line-layout-segments
                    layout)))
     ;; 命中公式中间：x = 公式段起点 + 半个公式宽
-    (let* ((segment (second (second-climacs-clim-view-fundamental::line-layout-segments
+    (let* ((segment (second (eikonal.clim.view.fundamental::line-layout-segments
                              layout)))
-           (x (+ (second-climacs-clim-view-fundamental::segment-x segment)
-                 (/ (second-climacs-clim-view-fundamental::segment-width segment)
+           (x (+ (eikonal.clim.view.fundamental::segment-x segment)
+                 (/ (eikonal.clim.view.fundamental::segment-width segment)
                     4))))
       (setf *hit* (multiple-value-list
-                   (second-climacs-clim-base:view-position-at-pixel
+                   (eikonal.clim.base:view-position-at-pixel
                     view x 3))))
     ;; 画出来，数公式盒子内 / 外的墨迹
-    (let* ((segment (second (second-climacs-clim-view-fundamental::line-layout-segments
+    (let* ((segment (second (eikonal.clim.view.fundamental::line-layout-segments
                              layout)))
-           (x1 (floor (second-climacs-clim-view-fundamental::segment-x segment)))
-           (x2 (ceiling (+ (second-climacs-clim-view-fundamental::segment-x segment)
-                           (second-climacs-clim-view-fundamental::segment-width
+           (x1 (floor (eikonal.clim.view.fundamental::segment-x segment)))
+           (x2 (ceiling (+ (eikonal.clim.view.fundamental::segment-x segment)
+                           (eikonal.clim.view.fundamental::segment-width
                             segment))))
-           (image (mcclim-raster-image:with-output-to-rgba-pattern
+           (image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
                       (canvas :width 600 :height 200)
-                    (setf (clim:stream-default-view canvas) view)
-                    (second-climacs-clim-view-fundamental::draw-line
+                    (setf (eikonal.clim:stream-default-view canvas) view)
+                    (eikonal.clim.view.fundamental::draw-line
                      canvas record
-                     (second-climacs-clim-view-fundamental::contents-of-line
+                     (eikonal.clim.view.fundamental::contents-of-line
                       record 0) 0))))
       (setf *dark-in-box* (count-dark image :x1 x1 :x2 x2)
             *dark-outside* (count-dark image :x1 (+ x2 4))))))
 
 ;;; 分数那一行单独来一次，看 depth 是否把行撑高
-(mcclim-raster-image:with-output-to-rgba-pattern (stream :width 600 :height 200)
-  (let* ((buffer (make-line-buffer (second-climacs-math:make-formula
+(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 600 :height 200)
+  (let* ((buffer (make-line-buffer (eikonal.math:make-formula
                                     (a-over-b) :scale *scale*)))
          (view (make-view stream buffer)))
     (setf *fraction-line-height*
-          (second-climacs-clim-base:view-line-height view 0))))
+          (eikonal.clim.base:view-line-height view 0))))
 
 (format t "~&@@@ x^2 的 (width ascent descent) = ~s~%" *sizes*)
 (format t "~&@@@ a/b 的 (width ascent descent) = ~s~%" *fraction-size*)

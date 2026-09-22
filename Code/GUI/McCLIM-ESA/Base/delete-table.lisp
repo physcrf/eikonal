@@ -1,6 +1,6 @@
 (cl:in-package #:second-climacs-clim-base)
 
-(clim:define-command-table delete-table)
+(eikonal.clim:define-command-table delete-table)
 
 (defmacro define-delete-command (name (&rest extra-parameters) &body body)
   `(define-buffer-command (,name delete-table) ,extra-parameters
@@ -19,11 +19,11 @@
 (defun decorated-deletion (buffer unit direction)
   (when (eq unit 'edit:item)
     (let* ((cursor (edit:point buffer))
-           (line-number (cluffer:line-number cursor))
-           (column-number (cluffer:cursor-position cursor))
-           (line (cluffer:find-line buffer line-number))
-           (item-count (cluffer:item-count line))
-           (line-count (cluffer:line-count buffer)))
+           (line-number (eikonal.cluffer:line-number cursor))
+           (column-number (eikonal.cluffer:cursor-position cursor))
+           (line (eikonal.cluffer:find-line buffer line-number))
+           (item-count (eikonal.cluffer:item-count line))
+           (line-count (eikonal.cluffer:line-count buffer)))
       (case direction
         (:forward (cond ((< column-number item-count)
                          (list :items line-number column-number 1))
@@ -33,8 +33,8 @@
                           (list :items line-number (1- column-number) 1))
                          ((plusp line-number)
                           (list :newline (1- line-number)
-                                (cluffer:item-count
-                                 (cluffer:find-line buffer (1- line-number)))))))))))
+                                (eikonal.cluffer:item-count
+                                 (eikonal.cluffer:find-line buffer (1- line-number)))))))))))
 
 (define-delete-command com-delete (&key (unit 'unit) (direction 'direction))
   (let ((deletion (decorated-deletion buffer unit direction)))

@@ -9,13 +9,13 @@
 
 (defun line-length-as-max-colum (buffer)
   (lambda (line-number)
-    (let ((line (cluffer:find-line buffer line-number)))
-      (cluffer:item-count line))))
+    (let ((line (eikonal.cluffer:find-line buffer line-number)))
+      (eikonal.cluffer:item-count line))))
 
 (defun first-non-whitespace-as-min-column (buffer)
   (lambda (line-number)
-    (let ((line (cluffer:find-line buffer line-number)))
-      (or (position-if-not #'edit:whitespacep (cluffer:items line))
+    (let ((line (eikonal.cluffer:find-line buffer line-number)))
+      (or (position-if-not #'edit:whitespacep (eikonal.cluffer:items line))
           0))))
 
 ;;; The parameters START-LINE, START-COLUMN, END-LINE, and END-COLUMN
@@ -63,9 +63,9 @@
 ;;; Return the text-style width and the text-style height as two
 ;;; values.
 (defun text-style-dimensions (pane)
-  (let ((text-style (clim:medium-text-style pane)))
-    (values (clim:text-style-width text-style pane)
-            (clim:text-style-height text-style pane))))
+  (let ((text-style (eikonal.clim:medium-text-style pane)))
+    (values (eikonal.clim:text-style-width text-style pane)
+            (eikonal.clim:text-style-height text-style pane))))
 
 ;;; The drawing content
 
@@ -104,7 +104,7 @@
 (defmethod shared-initialize :after ((instance context) (slot-names t)
                                      &key (stream nil stream-supplied-p))
   (when stream-supplied-p
-    (let ((text-style (clim:medium-text-style stream)))
+    (let ((text-style (eikonal.clim:medium-text-style stream)))
       (setf (slot-value instance '%character-width)
             ;; Measure the character the way the renderer lays the text out;
             ;; neither STREAM-CHARACTER-WIDTH nor TEXT-STYLE-WIDTH agrees with
@@ -115,13 +115,13 @@
             ;; per column, so take the width of a single character as
             ;; STREAM-STRING-WIDTH computes it - which matches the advance at
             ;; both sizes.
-            (clim:stream-string-width stream "M")
+            (eikonal.clim:stream-string-width stream "M")
             (slot-value instance '%line-height)
-            (clim:text-style-height text-style stream)
+            (eikonal.clim:text-style-height text-style stream)
             (slot-value instance '%ascent)
-            (clim:text-style-ascent text-style stream)
+            (eikonal.clim:text-style-ascent text-style stream)
             (slot-value instance '%descent)
-            (clim:text-style-descent text-style stream)))))
+            (eikonal.clim:text-style-descent text-style stream)))))
 
 (defun text-position (context line-number column-number &key include-ascent)
   (let ((line-height     (line-height context))
@@ -161,7 +161,7 @@
                      (width        (* character-width column-count)))
                 (multiple-value-bind (x y)
                     (text-position context line start-column :include-ascent t)
-                  (apply #'clim:draw-line* stream x (+ y thickness) (+ x width) (+ y thickness)
+                  (apply #'eikonal.clim:draw-line* stream x (+ y thickness) (+ x width) (+ y thickness)
                          :line-thickness thickness drawing-options))))))
      start-line start-column end-line end-column
      (min-line context) min-column (max-line context) max-column)))
@@ -170,8 +170,8 @@
 
 (defun draw-triangle-marker* (stream x y
                               &rest drawing-options
-                              &key (line-height (clim:text-style-height
-                                                 (clim:medium-text-style stream)
+                              &key (line-height (eikonal.clim:text-style-height
+                                                 (eikonal.clim:medium-text-style stream)
                                                  stream))
                                    (height      1/4)
                                    filled
@@ -184,7 +184,7 @@
                                   (- x size) (+ y size)))
          (drawing-options (alexandria:remove-from-plist
                            drawing-options :line-height :height)))
-    (apply #'clim:draw-polygon* stream points drawing-options)))
+    (apply #'eikonal.clim:draw-polygon* stream points drawing-options)))
 
 (defun draw-triangle-marker (context line column
                              &rest drawing-options &key &allow-other-keys)
@@ -220,7 +220,7 @@
   (multiple-value-bind (x1 y1 x2 y2)
       (rectangle-coordinates context line start-column end-column
                              :include-descent include-descent)
-    (apply #'clim:draw-rectangle* (stream* context) x1 y1 x2 y2
+    (apply #'eikonal.clim:draw-rectangle* (stream* context) x1 y1 x2 y2
            (alexandria:remove-from-plist drawing-options :include-descent))))
 
 (defun draw-multiple-line-rectangle
@@ -250,7 +250,7 @@
 
   (defun draw-left-arrow (context gutter line-number ink)
     (multiple-value-bind (middle h1 h2) (y-coordinates context line-number)
-      (clim:draw-polygon*
+      (eikonal.clim:draw-polygon*
        gutter
        (list 12 (+ middle h1) 6 (+ middle h1) 6 (+ middle h2) 0 middle
              6 (- middle h2) 6 (- middle h1) 12 (- middle h1))
@@ -258,7 +258,7 @@
 
   (defun draw-right-arrow (context gutter line-number ink)
     (multiple-value-bind (middle h1 h2) (y-coordinates context line-number)
-      (clim:draw-polygon*
+      (eikonal.clim:draw-polygon*
        gutter
        (list 0 (+ middle h1) 6 (+ middle h1) 6 (+ middle h2) 12 middle
              6 (- middle h2) 6 (- middle h1) 0 (- middle h1))
@@ -267,19 +267,19 @@
 ;;; Annotation
 
 (defun draw-annotation* (stream x y annotation-producer
-                         &key (background clim:+white+)
-                              (border     clim:+black+))
-  (clim:with-bounding-rectangle* (:width width :x2 x2)
-      (clim:region-intersection
-       (clim:pane-viewport-region stream) (clim:sheet-region stream))
+                         &key (background eikonal.clim:+white+)
+                              (border     eikonal.clim:+black+))
+  (eikonal.clim:with-bounding-rectangle* (:width width :x2 x2)
+      (eikonal.clim:region-intersection
+       (eikonal.clim:pane-viewport-region stream) (eikonal.clim:sheet-region stream))
     (let* ((padding 8)
            (width   (- (* 8/10 width) 6 (* 2 padding)))
            (x       (max padding (min x (- x2 width padding)))))
-      (setf (clim:stream-cursor-position stream) (values x y))
-      (let* ((pane-background (clim:pane-background stream))
-             (background      (clim:compose-over background pane-background))
-             (border          (clim:compose-over border pane-background)))
-        (clim:surrounding-output-with-border (stream :shape      :rounded
+      (setf (eikonal.clim:stream-cursor-position stream) (values x y))
+      (let* ((pane-background (eikonal.clim:pane-background stream))
+             (background      (eikonal.clim:compose-over background pane-background))
+             (border          (eikonal.clim:compose-over border pane-background)))
+        (eikonal.clim:surrounding-output-with-border (stream :shape      :rounded
                                                      :radius     3
                                                      :background background
                                                      :ink        border)

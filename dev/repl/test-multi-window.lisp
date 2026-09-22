@@ -48,7 +48,7 @@
 
 (defun frame-info (frame)
   "帧的状态、窗格、缓冲区行数——用来对比两个 frame 是不是真的各自独立。"
-  (list :state (ignore-errors (clim:frame-state frame))
+  (list :state (ignore-errors (eikonal.clim:frame-state frame))
         :pane (find-text-pane frame)
         :lines (getf (buffer-summary frame) :lines)))
 
@@ -63,7 +63,7 @@
 ;;; 开两个窗口，各放一份文档
 ;;; ---------------------------------------------------------------------------
 
-(when (and *frame* (eq (ignore-errors (clim:frame-state *frame*)) :enabled))
+(when (and *frame* (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :enabled))
   (stop-climacs *frame*))
 
 (defparameter *math-frame* (make-climacs-frame))
@@ -73,35 +73,35 @@
 
 (on-frame-result
  (lambda ()
-   (let* ((view (clim:stream-default-view (find-text-pane *math-frame*)))
-          (buffer (second-climacs-base:buffer
-                   (second-climacs-base:analyzer
-                    (second-climacs-clim-base:climacs-view view)))))
-     (second-climacs-clim-base:insert-document
+   (let* ((view (eikonal.clim:stream-default-view (find-text-pane *math-frame*)))
+          (buffer (eikonal.base:buffer
+                   (eikonal.base:analyzer
+                    (eikonal.clim.base:climacs-view view)))))
+     (eikonal.clim.base:insert-document
       buffer
       (list "公式窗口：" 
-            (second-climacs-math:make-math-formula
+            (eikonal.math:make-math-formula
              '(= x (frac (+ (- b) (sqrt (- (^ b 2) (list 4 a c)))) (list 2 a)))
              :scale 2/65536)
             '(:line)
             "Euler: "
-            (second-climacs-math:make-math-formula
+            (eikonal.math:make-math-formula
              '(= (+ (^ e (list i pi)) 1) 0) :scale 2/65536)))))
  *math-frame*)
 
 (on-frame-result
  (lambda ()
-   (let* ((view (clim:stream-default-view (find-text-pane *text-frame*)))
-          (buffer (second-climacs-base:buffer
-                   (second-climacs-base:analyzer
-                    (second-climacs-clim-base:climacs-view view)))))
-     (second-climacs-clim-base:insert-document
+   (let* ((view (eikonal.clim:stream-default-view (find-text-pane *text-frame*)))
+          (buffer (eikonal.base:buffer
+                   (eikonal.base:analyzer
+                    (eikonal.clim.base:climacs-view view)))))
+     (eikonal.clim.base:insert-document
       buffer
       (list "富文本窗口："
-            (second-climacs-rich-text:make-rich-text
-             "红 " :ink clim:+red+)
-            (second-climacs-rich-text:make-rich-text
-             "粗 " :text-style (clim:make-text-style :serif :bold 16))
+            (eikonal.rich.text:make-rich-text
+             "红 " :ink eikonal.clim:+red+)
+            (eikonal.rich.text:make-rich-text
+             "粗 " :text-style (eikonal.clim:make-text-style :serif :bold 16))
             "普通"
             '(:line)
             "第二行，没有公式"))))
@@ -146,7 +146,7 @@
 ;; 插入不会立刻重画：往每个 frame 送一个按键，让它在自己的事件线程里重画一遍，
 ;; 否则快照抓到的是空屏（CLIM 的输出属于 frame 的事件线程）。
 (dolist (frame (list *math-frame* *text-frame*))
-  (push-key #\l clim:+control-key+ frame))
+  (push-key #\l eikonal.clim:+control-key+ frame))
 (sleep 3)
 
 ;;; 快照：先给每个 frame 送一个按键（在它自己的事件线程里重画一遍），再抓镜像。
@@ -159,7 +159,7 @@
 
 (defun snapshot-both ()
   (dolist (frame (list *math-frame* *text-frame*))
-    (push-key #\l clim:+control-key+ frame))
+    (push-key #\l eikonal.clim:+control-key+ frame))
   (sleep 3)
   (on-frame-result (lambda () (snapshot-frame
                                #p"/home/crf/.quicklisp/local-projects/eikonal/dev/multi-math.ppm"
@@ -210,11 +210,11 @@
 (stop-climacs *text-frame*)
 
 (check "关掉富文本窗口后，它还认识自己是 DISOWNED"
-       (eq (ignore-errors (clim:frame-state *text-frame*)) :disowned)
-       (format nil "~s" (ignore-errors (clim:frame-state *text-frame*))))
+       (eq (ignore-errors (eikonal.clim:frame-state *text-frame*)) :disowned)
+       (format nil "~s" (ignore-errors (eikonal.clim:frame-state *text-frame*))))
 (check "另一个窗口不受影响，还是 ENABLED"
-       (eq (ignore-errors (clim:frame-state *math-frame*)) :enabled)
-       (format nil "~s" (ignore-errors (clim:frame-state *math-frame*))))
+       (eq (ignore-errors (eikonal.clim:frame-state *math-frame*)) :enabled)
+       (format nil "~s" (ignore-errors (eikonal.clim:frame-state *math-frame*))))
 
 (defparameter *windows-after-one-close* (wait-for-window-count 1))
 (format t "~&@@@ 关掉一个之后，X 里还有 ~a 个~%" *windows-after-one-close*)

@@ -1,4 +1,4 @@
-(format t "~&@@@ frame 状态 = ~a~%" (clim:frame-state *frame*))
+(format t "~&@@@ frame 状态 = ~a~%" (eikonal.clim:frame-state *frame*))
 (format t "~&@@@ 最终快照 = ~s~%"
         (on-frame-result
          (lambda ()

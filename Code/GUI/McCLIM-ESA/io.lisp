@@ -9,7 +9,7 @@
 (defmethod buf:frame-save-buffer-to-stream
     ((frame climacs) (buffer base:standard-buffer) stream)
   (edit:with-temporary-cursor (cursor buffer)
-    (loop until (cluffer:end-of-buffer-p cursor)
+    (loop until (eikonal.cluffer:end-of-buffer-p cursor)
           do (write-char (edit::item-after-cursor* cursor) stream)
              (edit::move-item-forward cursor))))
 
@@ -28,7 +28,7 @@
          (view-class (base:view-class extension))
          (buffer (call-next-method))
          (window (frame:current-window)))
-    (clim:window-clear (left-gutter window))
+    (eikonal.clim:window-clear (left-gutter window))
     (when (null view-class)
       (setf view-class 'fundamental-syntax:view))
     (let ((view (make-instance view-class :buffer buffer)))

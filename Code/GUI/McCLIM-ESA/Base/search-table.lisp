@@ -1,6 +1,6 @@
 (cl:in-package #:second-climacs-clim-base)
 
-(clim:define-command-table search-table)
+(eikonal.clim:define-command-table search-table)
 
 (defmacro define-search-command (name-and-options (&rest extra-parameters)
                                  &body body)
@@ -33,7 +33,7 @@
 
 ;;; Incremental search mode
 
-(clim:define-command-table incremental-search-table
+(eikonal.clim:define-command-table incremental-search-table
   :inherit-from (global-table))
 
 (defmacro define-incremental-search-command (name-and-options

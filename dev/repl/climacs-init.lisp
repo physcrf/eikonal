@@ -44,7 +44,7 @@
 
 (defparameter *frames* nil
   "Every frame this image made, oldest first.  climacs-2 is not a singleton:
-clim:make-application-frame works as many times as you like, each frame gets its
+eikonal.clim:make-application-frame works as many times as you like, each frame gets its
 own pane and buffer, and one frame's editing does not touch another's.")
 
 (defun make-climacs-frame ()
@@ -61,12 +61,12 @@ thread；还有 ASSERT-SDL2-THREAD）。以前创建在一个 process、命令�
 所以：**一个专用进程，创建完就地运行**。REPL 主线程保持空闲，窗口的事件循环也一直活着。
 （要真正交互测试就用它；这也是 dev/repl/x-test-input.py 能生效的前提。）"
   (let ((frame nil))
-    (clim-sys:make-process
+    (eikonal.clim.sys:make-process
      (lambda ()
-       (setf frame (clim:make-application-frame 'second-climacs-clim-base::climacs))
-       (clim:run-frame-top-level frame)))
-    (loop repeat 120 until (typep frame 'clim:application-frame) do (sleep 0.5))
-    (unless (typep frame 'clim:application-frame)
+       (setf frame (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
+       (eikonal.clim:run-frame-top-level frame)))
+    (loop repeat 120 until (typep frame 'eikonal.clim:application-frame) do (sleep 0.5))
+    (unless (typep frame 'eikonal.clim:application-frame)
       (error "frame 未能在 60 秒内创建"))
     (sleep 4)
     (push frame *frames*)
@@ -77,10 +77,10 @@ thread；还有 ASSERT-SDL2-THREAD）。以前创建在一个 process、命令�
   "确保有一个可用的 *FRAME* 并返回它；已经有一个就复用它。
 要多开一个窗口就显式调 (MAKE-CLIMACS-FRAME)。"
   (when (and *frame*
-             (clim:application-frame-p *frame*)
+             (eikonal.clim:application-frame-p *frame*)
              ;; 关掉的窗口留下 :DISOWNED 的 frame，必须重开一个，
              ;; 否则拿到的是已经没有镜像的僵尸对象。
-             (not (eq (ignore-errors (clim:frame-state *frame*)) :disowned)))
+             (not (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :disowned)))
     (return-from start-climacs *frame*))
   (setf *frame* nil)
   (make-climacs-frame))
@@ -88,7 +88,7 @@ thread；还有 ASSERT-SDL2-THREAD）。以前创建在一个 process、命令�
 (defun stop-climacs (&optional frame)
   "关闭 FRAME（默认 *FRAME*）并等端口真正拆完。
 
-**不要**在 REPL 线程里调 (CLIM:FRAME-EXIT FRAME)：它对 standard-application-frame
+**不要**在 REPL 线程里调 (eikonal.clim:FRAME-EXIT FRAME)：它对 standard-application-frame
 只是 (SIGNAL 'FRAME-EXIT)。这个 condition 是给 frame 自己的顶层循环接的，别的线程
 里没有 handler，于是 SIGNAL 等于什么都没做——frame 一直是 ENABLED，窗口留在屏幕上
 没人处理它的事件，也就是一个关不掉的窗口。
@@ -99,17 +99,17 @@ WINDOW-MANAGER-DELETE-EVENT，frame 的事件循环会像用户点了关闭按�
 free-sdl2-resource 的 assert-sdl2-thread）。"
   (let ((frame (or frame *frame*)))
   (setf frame (or frame *frame*))
-  (when (and frame (clim:application-frame-p frame))
-      (clim:distribute-event
-       (clim:find-port)
-       (make-instance 'clim:window-manager-delete-event
-                      :sheet (clim:frame-top-level-sheet frame)
+  (when (and frame (eikonal.clim:application-frame-p frame))
+      (eikonal.clim:distribute-event
+       (eikonal.clim:find-port)
+       (make-instance 'eikonal.clim:window-manager-delete-event
+                      :sheet (eikonal.clim:frame-top-level-sheet frame)
                       :timestamp 0))
       ;; 等它真的被 disown，确认端口拆干净了
       (loop repeat 100
-            until (eq (ignore-errors (clim:frame-state frame)) :disowned)
+            until (eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
             do (sleep 0.1))
-      (cond ((eq (ignore-errors (clim:frame-state frame)) :disowned)
+      (cond ((eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
              (setf *frames* (remove frame *frames*))
              (when (eq frame *frame*) (setf *frame* nil)))
             (t
@@ -122,10 +122,10 @@ free-sdl2-resource 的 assert-sdl2-thread）。"
   "在 FRAME（默认 *FRAME*）的动态上下文里执行 THUNK，用在 REPL 里驱动编辑器。"
   (let ((frame (or frame *frame*))
         (done nil) (error nil))
-    (clim-sys:make-process
+    (eikonal.clim.sys:make-process
      (lambda ()
-       (let ((clim:*application-frame* frame)
-             (esclados-frame:*esclados-instance* frame))
+       (let ((eikonal.clim:*application-frame* frame)
+             (eikonal.esclados.frame:*esclados-instance* frame))
          (handler-case (funcall thunk)
            (error (c) (setf error c))))
        (setf done t)))

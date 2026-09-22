@@ -1,16 +1,16 @@
 (cl:in-package #:second-climacs-clim-base)
 
-(clim:define-presentation-type buffer ()
+(eikonal.clim:define-presentation-type buffer ()
   :inherit-from t)
 
-(clim:define-presentation-type cursor ()
+(eikonal.clim:define-presentation-type cursor ()
   :inherit-from t)
 
-(clim:define-presentation-type-abbreviation unit ()
+(eikonal.clim:define-presentation-type-abbreviation unit ()
   `((member ,@(edit:all-units))
     :name-key ,(alexandria:compose #'symbol-name #'class-name #'class-of)))
 
-(clim:define-presentation-type-abbreviation direction ()
+(eikonal.clim:define-presentation-type-abbreviation direction ()
   '(member :forward :backward))
 
 ;;;
@@ -33,7 +33,7 @@
               :else :if (eq section :key)
                 :collect item :into key
             :finally (return (values required key)))
-    `(clim:define-command (,function-name :command-table ,command-table
+    `(eikonal.clim:define-command (,function-name :command-table ,command-table
                                           :name          ,name)
          (,@required &key ,@key (buffer 'buffer :default (current-buffer)))
        ,@body)))
@@ -42,7 +42,7 @@
                                           &optional keystroke)
                                          &body arguments)
   `(progn
-     (clim:define-command (,name :name t :command-table ,command-table)
+     (eikonal.clim:define-command (,name :name t :command-table ,command-table)
          ()
        (,base-command ,@arguments))
 

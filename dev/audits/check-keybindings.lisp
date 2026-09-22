@@ -40,20 +40,20 @@
 (defun dump-table (name)
   (format t "~&@@@ ===== ~a =====" name)
   (let ((rows '()))
-    (clim:map-over-command-table-keystrokes
+    (eikonal.clim:map-over-command-table-keystrokes
      (lambda (menu-name keystroke item)
        (declare (ignore menu-name))
        (push (cons (keystroke-string keystroke)
                    (or (ignore-errors (climi::command-menu-item-command-name item))
                        (princ-to-string item)))
              rows))
-     (clim:find-command-table name))
+     (eikonal.clim:find-command-table name))
     (dolist (row (sort rows #'string< :key #'car))
       (format t "~&@@@   ~24a ~a~%" (car row) (cdr row)))))
 
-(dump-table 'second-climacs-clim-view-common-lisp::common-lisp-table)
-(dump-table 'esclados-standard-key-bindings::global-table)
-(dump-table 'second-climacs-clim-base::motion-table)
+(dump-table 'eikonal.clim.view.common.lisp::common-lisp-table)
+(dump-table 'eikonal.esclados.standard.key.bindings::global-table)
+(dump-table 'eikonal.clim.base::motion-table)
 
 (format t "~&@@@ ===== com-insert-item 是否置脏标志 =====")
 (format t "~&@@@ needs-saving 相关：~s~%"

@@ -32,29 +32,29 @@
 (format t "~&@@@ raster-image 后端可用~%")
 
 (defun measure (stream text-style)
-  (clim:with-drawing-options (stream :text-style text-style)
+  (eikonal.clim:with-drawing-options (stream :text-style text-style)
     (format t "~&@@@ ~a~%   text-style-width=~a height=~a ascent=~a descent=~a~%   \"M\"=~a \"MMMM\"=~a \"iiii\"=~a \"Wi\"=~a~%   全角 \"中\"=~a \"中中\"=~a \"a中b\"=~a~%"
             text-style
-            (ignore-errors (clim:text-style-width text-style stream))
-            (ignore-errors (clim:text-style-height text-style stream))
-            (ignore-errors (clim:text-style-ascent text-style stream))
-            (ignore-errors (clim:text-style-descent text-style stream))
-            (ignore-errors (clim:stream-string-width stream "M"))
-            (ignore-errors (clim:stream-string-width stream "MMMM"))
-            (ignore-errors (clim:stream-string-width stream "iiii"))
-            (ignore-errors (clim:stream-string-width stream "Wi"))
-            (ignore-errors (clim:stream-string-width stream "中"))
-            (ignore-errors (clim:stream-string-width stream "中中"))
-            (ignore-errors (clim:stream-string-width stream "a中b")))))
+            (ignore-errors (eikonal.clim:text-style-width text-style stream))
+            (ignore-errors (eikonal.clim:text-style-height text-style stream))
+            (ignore-errors (eikonal.clim:text-style-ascent text-style stream))
+            (ignore-errors (eikonal.clim:text-style-descent text-style stream))
+            (ignore-errors (eikonal.clim:stream-string-width stream "M"))
+            (ignore-errors (eikonal.clim:stream-string-width stream "MMMM"))
+            (ignore-errors (eikonal.clim:stream-string-width stream "iiii"))
+            (ignore-errors (eikonal.clim:stream-string-width stream "Wi"))
+            (ignore-errors (eikonal.clim:stream-string-width stream "中"))
+            (ignore-errors (eikonal.clim:stream-string-width stream "中中"))
+            (ignore-errors (eikonal.clim:stream-string-width stream "a中b")))))
 
 (handler-case
-    (mcclim-raster-image:with-output-to-rgba-pattern
+    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
         (stream :width 100 :height 100)
       (dolist (family '(:fix :serif :sans-serif))
         (dolist (face '(:roman :bold))
-          (measure stream (clim:make-text-style family face 26))))
+          (measure stream (eikonal.clim:make-text-style family face 26))))
       (dolist (size '(18 26 31))
-        (measure stream (clim:make-text-style :fix :roman size))))
+        (measure stream (eikonal.clim:make-text-style :fix :roman size))))
   (error (c) (format t "~&@@@ 出错: ~a ~a~%" (type-of c) c)))
 
 (format t "~&@@@ DONE~%")

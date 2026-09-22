@@ -49,15 +49,15 @@
 (report-state "只加载核心 second-climacs-clim")
 
 ;;; --- 2. 核心在没有扩展时也能真的建视图、分析 -----------------------------
-(let* ((buffer (second-climacs-base:make-empty-standard-buffer))
-       (view (make-instance 'second-climacs-syntax-fundamental:view
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (view (make-instance 'eikonal.syntax.fundamental:view
                             :buffer buffer)))
-  (second-climacs-base:update-view-from-analyzer
-   view (second-climacs-base:analyzer view))
+  (eikonal.base:update-view-from-analyzer
+   view (eikonal.base:analyzer view))
   (format t "~&@@@ 核心视图 = ~a，analyzer = ~a，行数 = ~a~%"
           (type-of view)
-          (type-of (second-climacs-base:analyzer view))
-          (cluffer:line-count buffer)))
+          (type-of (eikonal.base:analyzer view))
+          (eikonal.cluffer:line-count buffer)))
 
 ;;; --- 3. 扩展进入 ---------------------------------------------------------
 (handler-bind ((warning #'muffle-warning))
@@ -68,28 +68,28 @@
 (defparameter *file*
   #p"/home/crf/.quicklisp/local-projects/eikonal/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp")
 
-(let* ((buffer (second-climacs-base:make-empty-standard-buffer)))
+(let* ((buffer (eikonal.base:make-empty-standard-buffer)))
   (with-open-file (s *file*)
-    (second-climacs-base:fill-buffer-from-stream (text.editing:point buffer) s))
-  (let* ((view (make-instance (second-climacs-base:view-class "lisp")
+    (eikonal.base:fill-buffer-from-stream (eikonal.text.editing:point buffer) s))
+  (let* ((view (make-instance (eikonal.base:view-class "lisp")
                               :buffer buffer))
-         (analyzer (second-climacs-base:analyzer view))
-         (cache (incrementalist:cache analyzer)))
-    (incrementalist:update analyzer)
+         (analyzer (eikonal.base:analyzer view))
+         (cache (eikonal.incrementalist:cache analyzer)))
+    (eikonal.incrementalist:update analyzer)
     (format t "~&@@@ 扩展视图 = ~a，cache 行数 = ~a，总宽 = ~a~%"
-            (type-of view) (incrementalist:line-count cache)
-            (incrementalist:total-width cache))
+            (type-of view) (eikonal.incrementalist:line-count cache)
+            (eikonal.incrementalist:total-width cache))
     (let ((wads 0)
           (misspelled 0))
       (labels ((walk (wad)
                  (incf wads)
-                 (when (and (typep wad 'incrementalist:word-wad)
-                            (incrementalist:misspelled wad))
+                 (when (and (typep wad 'eikonal.incrementalist:word-wad)
+                            (eikonal.incrementalist:misspelled wad))
                    (incf misspelled))
-                 (dolist (child (incrementalist:children wad)) (walk child))))
-        (let ((wad (second-climacs-syntax-common-lisp:first-top-level-wad cache)))
+                 (dolist (child (eikonal.incrementalist:children wad)) (walk child))))
+        (let ((wad (eikonal.syntax.common.lisp:first-top-level-wad cache)))
           (loop while wad do (walk wad)
-                           (setf wad (incrementalist:right-sibling wad)))))
+                           (setf wad (eikonal.incrementalist:right-sibling wad)))))
       (format t "~&@@@ 扩展解析结果: wad 数 = ~a, 拼写标记 = ~a~%"
               wads misspelled))))
 

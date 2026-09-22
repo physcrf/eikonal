@@ -8,11 +8,11 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.rich.text" :silent t))
 (format t "~&@@@ 载入成功~%")
-(let ((object (second-climacs-rich-text:make-rich-text "bold" :ink :red)))
+(let ((object (eikonal.rich.text:make-rich-text "bold" :ink :red)))
   (format t "~&@@@ 对象 ~s，文本 ~s，属性 ~s~%"
-          object (second-climacs-rich-text:rich-text-text object)
-          (second-climacs-rich-text:rich-text-attributes object))
+          object (eikonal.rich.text:rich-text-text object)
+          (eikonal.rich.text:rich-text-attributes object))
   (format t "~&@@@ inline-object-p = ~a，presentation 类型 = ~s~%"
-          (second-climacs-clim-base:inline-object-p object)
-          (second-climacs-clim-base:inline-object-presentation-type object)))
+          (eikonal.clim.base:inline-object-p object)
+          (eikonal.clim.base:inline-object-presentation-type object)))
 (format t "~&@@@ DONE~%")

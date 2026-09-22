@@ -130,18 +130,18 @@
               (wad-represents-symbol-p (first children) symbol)))))
 
 (defun indent-line (cache cursor)
-  (let* ((line-number (cluffer:line-number cursor))
-         (position (cluffer:cursor-position cursor))
+  (let* ((line-number (eikonal.cluffer:line-number cursor))
+         (position (eikonal.cluffer:cursor-position cursor))
          (wad (ip:find-wad-beginning-line cache line-number)))
     (unless (or (null wad) (null (ip:indentation wad)))
-      (cluffer:beginning-of-line cursor)
+      (eikonal.cluffer:beginning-of-line cursor)
       (let ((start-column (ip:start-column wad))
             (indentation (ip:indentation wad)))
         (loop repeat (- start-column indentation)
               do (edit:delete-item-forward cursor))
         (loop repeat (- indentation start-column)
               do (edit::insert-item cursor #\Space))
-        (setf (cluffer:cursor-position cursor)
+        (setf (eikonal.cluffer:cursor-position cursor)
               (+ position (- indentation start-column)))))))
 
 ;;; Take a list of wads.  Use the column of the first one to align all
