@@ -34,8 +34,8 @@ PROJECTS = [
     "text-editing",
     "trucler",
     "typesetting",
-    "utilities-print-items",
-    "utilities-print-tree",
+    "utilities/print-items",     # utilities 下的两个子项目 ✓
+    "utilities/print-tree",
     "bitfield",
     "clouseau-stub",
 ]
@@ -56,7 +56,7 @@ SUBPROJECT_DIRS = {
     "mcclim", "sdl2", "esclados", "cluffer", "cluffer-emacs-compatibility",
     "concrete-syntax-tree", "eclector", "incrementalist", "spell",
     "stealth-mixin", "text-editing", "trucler", "typesetting",
-    "utilities-print-items", "utilities-print-tree", "bitfield", "clouseau-stub",
+    "utilities", "bitfield", "clouseau-stub",
 }
 
 

@@ -78,7 +78,8 @@ eikonal/papers/              论文
 eikonal/tools/               本项目的工具（改名脚本、风格检查器 …）
 eikonal/mcclim/      原 McCLIM
 eikonal/sdl2/        原 cl-sdl2
-eikonal/eikonal.<名字>/      其余辅助项目（cluffer、esclados、eclector …）
+eikonal/cluffer/ esclados/ eclector/ …   其余辅助项目
+eikonal/utilities/           同类工具的归拢处（print-items/、print-tree/ …）
 eikonal/TeXmacs/             参考实现，只读，不进仓库（名字保持原样 ✓）
 ```
 

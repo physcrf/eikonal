@@ -64,8 +64,8 @@ SYSTEM_PREFIX = {
     "text.editing": [("text-editing", "eikonal.text.editing")],
     "trucler": [("trucler", "eikonal.trucler")],
     "typesetting": [("typesetting", "eikonal.typesetting")],
-    "utilities.print-items": [("utilities-print-items", "eikonal.utilities.print-items")],
-    "utilities.print-tree": [("utilities-print-tree", "eikonal.utilities.print-tree")],
+    "utilities.print-items": [("utilities/print-items", "eikonal.utilities.print-items")],
+    "utilities.print-tree": [("utilities/print-tree", "eikonal.utilities.print-tree")],
     "bitfield-20211230-git": [("bitfield", "eikonal.bitfield")],
     "clouseau-stub": [("clouseau", "eikonal.clouseau")],
 }

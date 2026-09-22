@@ -383,7 +383,7 @@
 - systems (1): eikonal.stealth-mixin
 - package: eikonal.stealth-mixin
 
-## text.editing
+## text-editing
 - asd: 1
 - systems (2): eikonal.text.editing eikonal.text.editing/test
 - package: eikonal.text.editing
@@ -410,13 +410,13 @@
 - package: eikonal.typesetting
 - package: eikonal.typesetting.tests
 
-## utilities.print-items
+## utilities/print-items
 - asd: 1
 - systems (2): eikonal.utilities.print-items eikonal.utilities.print-items/test
 - package: eikonal.utilities.print-items  (nicknames: print-items)
 - package: eikonal.utilities.print-items.test
 
-## utilities.print-tree
+## utilities/print-tree
 - asd: 1
 - systems (2): eikonal.utilities.print-tree eikonal.utilities.print-tree/test
 - package: eikonal.print.tree.examples.asdf
