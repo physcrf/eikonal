@@ -79,7 +79,7 @@
                     (eikonal.clim.base:climacs-view view)))))
      (eikonal.clim.base:insert-document
       buffer
-      (list "公式窗口：" 
+      (list "公式窗口："
             (eikonal.math:make-math-formula
              '(= x (frac (+ (- b) (sqrt (- (^ b 2) (list 4 a c)))) (list 2 a)))
              :scale 2/65536)

@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.clim.view.common.lisp 
+(cl:defpackage #:eikonal.clim.view.common.lisp
   (:use
    #:common-lisp)
 

@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.clim.simple.editor.record 
+(cl:defpackage #:eikonal.clim.simple.editor.record
   (:use
    #:common-lisp)
 

@@ -17,4 +17,4 @@
                (write-byte (ldb (byte 8 16) pixel) out)
                (write-byte (ldb (byte 8 8) pixel) out)
                (write-byte (ldb (byte 8 0) pixel) out))))))
-     (list :path (namestring path) :bytes (* width height 3))))))
+     (list :path (namestring path) :bytes (* width height 3)))))

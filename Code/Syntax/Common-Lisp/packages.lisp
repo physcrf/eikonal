@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.syntax.common.lisp 
+(cl:defpackage #:eikonal.syntax.common.lisp
   (:use
    #:common-lisp)
 

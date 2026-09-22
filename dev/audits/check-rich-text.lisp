@@ -210,7 +210,7 @@
 (check "装饰段用的宽度不是默认字宽（b 比 a 宽）"
        (> (- *x2* *x1*) (- *x1* 0))
        (format nil "b=~a a=~a" (- *x2* *x1*) *x1*))
-(check "对象在 c 之后，占 ~a 像素" 
+(check "对象在 c 之后，占 ~a 像素"
        (< (abs (- (- *x4* *x3*) *object-width*)) 0.5)
        (format nil "~a vs ~a" (- *x4* *x3*) *object-width*))
 (check "命中对象左半 -> 对象所在列 (3)"

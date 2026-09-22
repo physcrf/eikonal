@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.buffer.compilation 
+(cl:defpackage #:eikonal.buffer.compilation
   (:use
    #:common-lisp)
 

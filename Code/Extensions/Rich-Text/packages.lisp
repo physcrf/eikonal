@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.rich.text 
+(cl:defpackage #:eikonal.rich.text
   (:use
    #:common-lisp)
 

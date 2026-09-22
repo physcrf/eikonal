@@ -1,4 +1,4 @@
-(cl:defpackage #:eikonal.math 
+(cl:defpackage #:eikonal.math
   (:use
    #:common-lisp)
 
