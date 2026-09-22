@@ -145,193 +145,193 @@
 
 | 现在 | 处置 |
 | --- | --- |
-| `APP` | 保持不动（零散/测试）  |
-| `CLIM-DEMO.ACCEPTING-VALUES` | 改（示例代码）  |
-| `CLIM-DEMO.ANIMATION-PULSE` | 改（示例代码）  |
-| `CLIM-DEMO.AV-TEST` | 改（示例代码）  |
-| `CLIM-DEMO.BORDERS-AND-OUTLINES` | 改（示例代码）  |
-| `CLIM-DEMO.CONCURRENT-DRAW` | 改（示例代码）  |
-| `CLIM-DEMO.CONCURRENT-GRID` | 改（示例代码）  |
-| `CLIM-DEMO.CONCURRENT-TEXT` | 改（示例代码）  |
-| `CLIM-DEMO.DINGUS` | 改（示例代码）  |
-| `CLIM-DEMO.DRAW-TEXT-TEST` | 改（示例代码）  |
-| `CLIM-DEMO.DRAWING-TESTS` | 改（示例代码）  |
-| `CLIM-DEMO.INDIRECT-GESTURES` | 改（示例代码）  |
-| `CLIM-DEMO.SEOS-BASELINE` | 改（示例代码）  |
-| `CLIM-DEMO.SEOS-WRFG` | 改（示例代码）  |
-| `CLIM-DEMO.TABLES-WITH-BORDERS` | 改（示例代码）  |
-| `CLIM-DEMO.TIMER-GESTURES` | 改（示例代码）  |
-| `CLIM-DEMO.TWO-PROMPTS` | 改（示例代码）  |
-| `CLIM-DEMO.UNIQUE-ID-TEST` | 改（示例代码）  |
-| `CLIM-SYS` | 保持不动（标准/生态名）  |
-| `CLIM-SYS/DYNAMIC-VARS` | 保持不动（零散/测试）  |
-| `CLIM-TESTS` | 保持不动（标准/生态名）  |
-| `CLUFFER-CLIM` | 保持不动（标准/生态名）  |
-| `MCCLIM-NULL` | 保持不动（标准/生态名）  |
-| `SILEX/TESTS` | 保持不动（零散/测试）  |
-| `app` | 保持不动（零散/测试）  |
-| `bitfield` | 保持不动（标准/生态名）  |
-| `clim` | 保持不动（标准/生态名）  |
-| `clim-backend` | 保持不动（标准/生态名）  |
-| `clim-demo` | 保持不动（标准/生态名）  |
-| `clim-demo.address-book` | 改（示例代码）  |
-| `clim-demo.app` | 改（示例代码）  |
-| `clim-demo.calculator` | 改（示例代码）  |
-| `clim-demo.checkers` | 改（示例代码）  |
-| `clim-demo.clim-fig` | 改（示例代码）  |
-| `clim-demo.colorslider` | 改（示例代码）  |
-| `clim-demo.coord-swizzling` | 改（示例代码）  |
-| `clim-demo.drag-and-drop-example` | 改（示例代码）  |
-| `clim-demo.execute-frame-command` | 改（示例代码）  |
-| `clim-demo.file-manager` | 改（示例代码）  |
-| `clim-demo.graph-formatting-test` | 改（示例代码）  |
-| `clim-demo.hierarchy` | 改（示例代码）  |
-| `clim-demo.image-transform-demo` | 改（示例代码）  |
-| `clim-demo.menu-test` | 改（示例代码）  |
-| `clim-demo.misc` | 改（示例代码）  |
-| `clim-demo.modifier-demo` | 改（示例代码）  |
-| `clim-demo.names-and-icons` | 改（示例代码）  |
-| `clim-demo.nested-clipping` | 改（示例代码）  |
-| `clim-demo.output-record-example-1` | 改（示例代码）  |
-| `clim-demo.patterns` | 改（示例代码）  |
-| `clim-demo.pixmaps` | 改（示例代码）  |
-| `clim-demo.presentation-translators-test` | 改（示例代码）  |
-| `clim-demo.reinitialize-frame` | 改（示例代码）  |
-| `clim-demo.sheet-geometry` | 改（示例代码）  |
-| `clim-demo.slider-test` | 改（示例代码）  |
-| `clim-demo.stopwatch` | 改（示例代码）  |
-| `clim-demo.tabdemo` | 改（示例代码）  |
-| `clim-demo.text-gadgets` | 改（示例代码）  |
-| `clim-demo.town-example` | 改（示例代码）  |
-| `clim-demo.transformations-test` | 改（示例代码）  |
-| `clim-demo.views-example` | 改（示例代码）  |
-| `clim-extensions` | 待确认  |
-| `clim-internals` | 保持不动（标准/生态名）  |
-| `clim-lisp` | 保持不动（标准/生态名）  |
-| `clim-lisp-patch` | 待确认  |
-| `clim-simple-editor-record` | 待确认  |
-| `clim-simple-editor-record-test` | 待确认  |
-| `clim-sys` | 保持不动（标准/生态名）  |
-| `clim-tab-layout` | 待确认  |
-| `clim-test-util` | 待确认  |
-| `clim-user` | 待确认  |
-| `clouseau` | 保持不动（标准/生态名）  |
-| `cluffer` | 保持不动（标准/生态名）  |
-| `cluffer-base` | 保持不动（标准/生态名）  |
-| `cluffer-emacs` | 待确认  |
-| `cluffer-internal` | 待确认  |
-| `cluffer-simple-buffer` | 保持不动（标准/生态名）  |
-| `cluffer-simple-line` | 保持不动（标准/生态名）  |
-| `cluffer-standard-buffer` | 保持不动（标准/生态名）  |
-| `cluffer-standard-line` | 保持不动（标准/生态名）  |
-| `cluffer-test` | 待确认  |
-| `concrete-syntax-tree` | 保持不动（标准/生态名）  |
-| `concrete-syntax-tree-lambda-list-test` | 待确认  |
-| `concrete-syntax-tree-source-info` | 待确认  |
-| `concrete-syntax-tree-test` | 待确认  |
-| `concrete-syntax-tree.tools.read-changes` | 待确认  |
-| `concrete-syntax-tree.tools.release` | 待确认  |
-| `concrete-syntax-tree.tools.texinfo` | 待确认  |
-| `concrete-syntax-tree.tools.write-changelog` | 待确认  |
-| `concrete-syntax-tree.tools.write-news` | 待确认  |
-| `eclector.base` | 待确认  |
-| `eclector.concrete-syntax-tree` | 待确认  |
-| `eclector.concrete-syntax-tree.test` | 待确认  |
-| `eclector.parse-result` | 待确认  |
-| `eclector.parse-result.test` | 待确认  |
-| `eclector.reader` | 待确认  |
-| `eclector.reader.test` | 待确认  |
-| `eclector.readtable` | 待确认  |
-| `eclector.readtable.simple` | 待确认  |
-| `eclector.readtable.simple.test` | 待确认  |
-| `eclector.readtable.test` | 待确认  |
-| `eclector.syntax-extensions.extended-package-prefix` | 待确认  |
-| `eclector.syntax-extensions.extended-package-prefix.test` | 待确认  |
-| `eclector.syntax-extensions.s-expression-comment` | 待确认  |
-| `eclector.syntax-extensions.s-expression-comment.test` | 待确认  |
-| `eclector.syntax-extensions.test` | 待确认  |
-| `eclector.test` | 待确认  |
-| `eclector.tools.read-changes` | 待确认  |
-| `eclector.tools.release` | 待确认  |
-| `eclector.tools.write-changelog` | 待确认  |
-| `eclector.tools.write-news` | 待确认  |
-| `esclados-buffer` | 待确认  |
-| `esclados-command-parser` | 待确认  |
-| `esclados-command-processor` | 待确认  |
-| `esclados-command-table-manipulation` | 待确认  |
-| `esclados-event-handling` | 待确认  |
-| `esclados-example` | 待确认  |
-| `esclados-frame` | 待确认  |
-| `esclados-help` | 待确认  |
-| `esclados-info-pane` | 待确认  |
-| `esclados-io` | 待确认  |
-| `esclados-keyboard-macros` | 待确认  |
-| `esclados-minibuffer` | 待确认  |
-| `esclados-pane` | 待确认  |
-| `esclados-standard-key-bindings` | 待确认  |
-| `esclados-top-level` | 待确认  |
-| `esclados-utils` | 待确认  |
-| `incrementalist` | 保持不动（标准/生态名）  |
-| `incrementalist.debug` | 待确认  |
-| `incrementalist.dependencies` | 待确认  |
-| `incrementalist.test` | 待确认  |
-| `incrementalist.test.test-package` | 待确认  |
-| `incrementalist.tools.read-changes` | 待确认  |
-| `incrementalist.tools.release` | 待确认  |
-| `incrementalist.tools.texinfo` | 待确认  |
-| `incrementalist.tools.write-changelog` | 待确认  |
-| `incrementalist.tools.write-news` | 待确认  |
-| `mcclim-font` | 待确认  |
-| `mcclim-raster-image` | 待确认  |
-| `mcclim-raster-image.test` | 待确认  |
-| `mcclim-render` | 保持不动（标准/生态名）  |
-| `mcclim-sdl2` | 保持不动（标准/生态名）  |
-| `mcclim-truetype` | 待确认  |
-| `my-first-app` | 待确认  |
-| `print-tree.examples.asdf` | 待确认  |
-| `print-tree.examples.minimal` | 待确认  |
-| `sdl2` | 待确认  |
-| `sdl2-examples` | 待确认  |
-| `sdl2-ffi` | 待确认  |
-| `sdl2-ffi.accessors` | 待确认  |
-| `sdl2-ffi.functions` | 待确认  |
-| `second-climacs-base` | 改 `eikonal-base` |
-| `second-climacs-buffer-compilation` | 改 `eikonal-buffer-compilation` |
-| `second-climacs-clim-base` | 改 `eikonal-clim-base` |
-| `second-climacs-clim-view-common-lisp` | 改 `eikonal-clim-view-common-lisp` |
-| `second-climacs-clim-view-fundamental` | 改 `eikonal-clim-view-fundamental` |
-| `second-climacs-command` | 改 `eikonal-command` |
-| `second-climacs-math` | 改 `eikonal-math` |
-| `second-climacs-rich-text` | 改 `eikonal-rich-text` |
-| `second-climacs-syntax-common-lisp` | 改 `eikonal-syntax-common-lisp` |
-| `second-climacs-syntax-fundamental` | 改 `eikonal-syntax-fundamental` |
-| `spell` | 保持不动（标准/生态名）  |
-| `spell.test` | 待确认  |
-| `spell.tools.generate-documentation` | 待确认  |
-| `spell.tools.read-changes` | 待确认  |
-| `spell.tools.texinfo` | 待确认  |
-| `spell.tools.write-changelog` | 待确认  |
-| `spell.tools.write-news` | 待确认  |
-| `stealth-mixin` | 保持不动（标准/生态名）  |
-| `text.editing` | 保持不动（标准/生态名）  |
-| `text.editing.expression` | 待确认  |
-| `text.editing.expression.test` | 待确认  |
-| `text.editing.generate-documentation` | 待确认  |
-| `text.editing.search` | 待确认  |
-| `text.editing.search.test` | 待确认  |
-| `text.editing.test` | 待确认  |
-| `trucler` | 保持不动（标准/生态名）  |
-| `trucler-native` | 待确认  |
-| `trucler-native-ccl` | 待确认  |
-| `trucler-native-sbcl` | 待确认  |
-| `trucler-native-test` | 待确认  |
-| `trucler-reference` | 待确认  |
-| `typesetting` | 保持不动（标准/生态名）  |
-| `typesetting-tests` | 待确认  |
-| `utilities.print-items` | 待确认  |
-| `utilities.print-items.test` | 待确认  |
-| `utilities.print-tree` | 待确认  |
-| `utilities.print-tree.test` | 待确认  |
+| `APP` | `eikonal.app` | 改（加前缀） |
+| `CLIM-DEMO.ACCEPTING-VALUES` | `eikonal.clim.demo.accepting.values` | 改 |
+| `CLIM-DEMO.ANIMATION-PULSE` | `eikonal.clim.demo.animation.pulse` | 改 |
+| `CLIM-DEMO.AV-TEST` | `eikonal.clim.demo.av.test` | 改 |
+| `CLIM-DEMO.BORDERS-AND-OUTLINES` | `eikonal.clim.demo.borders.and.outlines` | 改 |
+| `CLIM-DEMO.CONCURRENT-DRAW` | `eikonal.clim.demo.concurrent.draw` | 改 |
+| `CLIM-DEMO.CONCURRENT-GRID` | `eikonal.clim.demo.concurrent.grid` | 改 |
+| `CLIM-DEMO.CONCURRENT-TEXT` | `eikonal.clim.demo.concurrent.text` | 改 |
+| `CLIM-DEMO.DINGUS` | `eikonal.clim.demo.dingus` | 改 |
+| `CLIM-DEMO.DRAW-TEXT-TEST` | `eikonal.clim.demo.draw.text.test` | 改 |
+| `CLIM-DEMO.DRAWING-TESTS` | `eikonal.clim.demo.drawing.tests` | 改 |
+| `CLIM-DEMO.INDIRECT-GESTURES` | `eikonal.clim.demo.indirect.gestures` | 改 |
+| `CLIM-DEMO.SEOS-BASELINE` | `eikonal.clim.demo.seos.baseline` | 改 |
+| `CLIM-DEMO.SEOS-WRFG` | `eikonal.clim.demo.seos.wrfg` | 改 |
+| `CLIM-DEMO.TABLES-WITH-BORDERS` | `eikonal.clim.demo.tables.with.borders` | 改 |
+| `CLIM-DEMO.TIMER-GESTURES` | `eikonal.clim.demo.timer.gestures` | 改 |
+| `CLIM-DEMO.TWO-PROMPTS` | `eikonal.clim.demo.two.prompts` | 改 |
+| `CLIM-DEMO.UNIQUE-ID-TEST` | `eikonal.clim.demo.unique.id.test` | 改 |
+| `CLIM-SYS` | `eikonal.clim.sys` | 改 |
+| `CLIM-SYS/DYNAMIC-VARS` | `eikonal.clim.sys/dynamic.vars` | 改 |
+| `CLIM-TESTS` | `eikonal.clim.tests` | 改 |
+| `CLUFFER-CLIM` | `eikonal.cluffer.clim` | 改 |
+| `MCCLIM-NULL` | `eikonal.mcclim.null` | 改 |
+| `SILEX/TESTS` | `eikonal.silex/tests` | 改 |
+| `app` | `eikonal.app` | 改（加前缀） |
+| `bitfield` | `eikonal.bitfield` | 改（跟随同名系统） |
+| `clim` | `eikonal.clim` | 改（跟随同名系统） |
+| `clim-backend` | `eikonal.clim.backend` | 改（跟随同名系统） |
+| `clim-demo` | `eikonal.clim.demo` | 改（跟随同名系统） |
+| `clim-demo.address-book` | `eikonal.clim.demo.address.book` | 改（跟随同名系统） |
+| `clim-demo.app` | `eikonal.clim.demo.app` | 改（跟随同名系统） |
+| `clim-demo.calculator` | `eikonal.clim.demo.calculator` | 改（跟随同名系统） |
+| `clim-demo.checkers` | `eikonal.clim.demo.checkers` | 改（跟随同名系统） |
+| `clim-demo.clim-fig` | `eikonal.clim.demo.clim.fig` | 改（跟随同名系统） |
+| `clim-demo.colorslider` | `eikonal.clim.demo.colorslider` | 改（跟随同名系统） |
+| `clim-demo.coord-swizzling` | `eikonal.clim.demo.coord.swizzling` | 改（跟随同名系统） |
+| `clim-demo.drag-and-drop-example` | `eikonal.clim.demo.drag.and.drop.example` | 改（跟随同名系统） |
+| `clim-demo.execute-frame-command` | `eikonal.clim.demo.execute.frame.command` | 改（跟随同名系统） |
+| `clim-demo.file-manager` | `eikonal.clim.demo.file.manager` | 改（跟随同名系统） |
+| `clim-demo.graph-formatting-test` | `eikonal.clim.demo.graph.formatting.test` | 改（跟随同名系统） |
+| `clim-demo.hierarchy` | `eikonal.clim.demo.hierarchy` | 改（跟随同名系统） |
+| `clim-demo.image-transform-demo` | `eikonal.clim.demo.image.transform.demo` | 改（跟随同名系统） |
+| `clim-demo.menu-test` | `eikonal.clim.demo.menu.test` | 改（跟随同名系统） |
+| `clim-demo.misc` | `eikonal.clim.demo.misc` | 改（跟随同名系统） |
+| `clim-demo.modifier-demo` | `eikonal.clim.demo.modifier.demo` | 改（跟随同名系统） |
+| `clim-demo.names-and-icons` | `eikonal.clim.demo.names.and.icons` | 改（跟随同名系统） |
+| `clim-demo.nested-clipping` | `eikonal.clim.demo.nested.clipping` | 改（跟随同名系统） |
+| `clim-demo.output-record-example-1` | `eikonal.clim.demo.output.record.example.1` | 改（跟随同名系统） |
+| `clim-demo.patterns` | `eikonal.clim.demo.patterns` | 改（跟随同名系统） |
+| `clim-demo.pixmaps` | `eikonal.clim.demo.pixmaps` | 改（跟随同名系统） |
+| `clim-demo.presentation-translators-test` | `eikonal.clim.demo.presentation.translators.test` | 改（跟随同名系统） |
+| `clim-demo.reinitialize-frame` | `eikonal.clim.demo.reinitialize.frame` | 改（跟随同名系统） |
+| `clim-demo.sheet-geometry` | `eikonal.clim.demo.sheet.geometry` | 改（跟随同名系统） |
+| `clim-demo.slider-test` | `eikonal.clim.demo.slider.test` | 改（跟随同名系统） |
+| `clim-demo.stopwatch` | `eikonal.clim.demo.stopwatch` | 改（跟随同名系统） |
+| `clim-demo.tabdemo` | `eikonal.clim.demo.tabdemo` | 改（跟随同名系统） |
+| `clim-demo.text-gadgets` | `eikonal.clim.demo.text.gadgets` | 改（跟随同名系统） |
+| `clim-demo.town-example` | `eikonal.clim.demo.town.example` | 改（跟随同名系统） |
+| `clim-demo.transformations-test` | `eikonal.clim.demo.transformations.test` | 改（跟随同名系统） |
+| `clim-demo.views-example` | `eikonal.clim.demo.views.example` | 改（跟随同名系统） |
+| `clim-extensions` | `eikonal.clim.extensions` | 改（跟随同名系统） |
+| `clim-internals` | `eikonal.clim.internals` | 改（跟随同名系统） |
+| `clim-lisp` | `eikonal.clim.lisp` | 改（跟随同名系统） |
+| `clim-lisp-patch` | `eikonal.clim.lisp.patch` | 改（跟随同名系统） |
+| `clim-simple-editor-record` | `eikonal.clim.simple.editor.record` | 改（跟随同名系统） |
+| `clim-simple-editor-record-test` | `eikonal.clim.simple.editor.record.test` | 改（跟随同名系统） |
+| `clim-sys` | `eikonal.clim.sys` | 改（跟随同名系统） |
+| `clim-tab-layout` | `eikonal.clim.tab.layout` | 改（跟随同名系统） |
+| `clim-test-util` | `eikonal.clim.test.util` | 改（跟随同名系统） |
+| `clim-user` | `eikonal.clim.user` | 改（跟随同名系统） |
+| `clouseau` | `eikonal.clouseau` | 改（跟随同名系统） |
+| `cluffer` | `eikonal.cluffer` | 改（跟随同名系统） |
+| `cluffer-base` | `eikonal.cluffer.base` | 改（跟随同名系统） |
+| `cluffer-emacs` | `eikonal.cluffer.emacs` | 改（跟随同名系统） |
+| `cluffer-internal` | `eikonal.cluffer.internal` | 改（跟随同名系统） |
+| `cluffer-simple-buffer` | `eikonal.cluffer.simple.buffer` | 改（跟随同名系统） |
+| `cluffer-simple-line` | `eikonal.cluffer.simple.line` | 改（跟随同名系统） |
+| `cluffer-standard-buffer` | `eikonal.cluffer.standard.buffer` | 改（跟随同名系统） |
+| `cluffer-standard-line` | `eikonal.cluffer.standard.line` | 改（跟随同名系统） |
+| `cluffer-test` | `eikonal.cluffer.test` | 改（跟随同名系统） |
+| `concrete-syntax-tree` | `eikonal.concrete-syntax-tree` | 改（跟随同名系统） |
+| `concrete-syntax-tree-lambda-list-test` | `eikonal.concrete-syntax-tree.lambda.list.test` | 改（跟随同名系统） |
+| `concrete-syntax-tree-source-info` | `eikonal.concrete-syntax-tree.source.info` | 改（跟随同名系统） |
+| `concrete-syntax-tree-test` | `eikonal.concrete-syntax-tree.test` | 改（跟随同名系统） |
+| `concrete-syntax-tree.tools.read-changes` | `eikonal.concrete-syntax-tree.tools.read.changes` | 改（跟随同名系统） |
+| `concrete-syntax-tree.tools.release` | `eikonal.concrete-syntax-tree.tools.release` | 改（跟随同名系统） |
+| `concrete-syntax-tree.tools.texinfo` | `eikonal.concrete-syntax-tree.tools.texinfo` | 改（跟随同名系统） |
+| `concrete-syntax-tree.tools.write-changelog` | `eikonal.concrete-syntax-tree.tools.write.changelog` | 改（跟随同名系统） |
+| `concrete-syntax-tree.tools.write-news` | `eikonal.concrete-syntax-tree.tools.write.news` | 改（跟随同名系统） |
+| `eclector.base` | `eikonal.eclector.base` | 改（跟随同名系统） |
+| `eclector.concrete-syntax-tree` | `eikonal.eclector.concrete.syntax.tree` | 改（跟随同名系统） |
+| `eclector.concrete-syntax-tree.test` | `eikonal.eclector.concrete.syntax.tree.test` | 改（跟随同名系统） |
+| `eclector.parse-result` | `eikonal.eclector.parse.result` | 改（跟随同名系统） |
+| `eclector.parse-result.test` | `eikonal.eclector.parse.result.test` | 改（跟随同名系统） |
+| `eclector.reader` | `eikonal.eclector.reader` | 改（跟随同名系统） |
+| `eclector.reader.test` | `eikonal.eclector.reader.test` | 改（跟随同名系统） |
+| `eclector.readtable` | `eikonal.eclector.readtable` | 改（跟随同名系统） |
+| `eclector.readtable.simple` | `eikonal.eclector.readtable.simple` | 改（跟随同名系统） |
+| `eclector.readtable.simple.test` | `eikonal.eclector.readtable.simple.test` | 改（跟随同名系统） |
+| `eclector.readtable.test` | `eikonal.eclector.readtable.test` | 改（跟随同名系统） |
+| `eclector.syntax-extensions.extended-package-prefix` | `eikonal.eclector.syntax.extensions.extended.package.prefix` | 改（跟随同名系统） |
+| `eclector.syntax-extensions.extended-package-prefix.test` | `eikonal.eclector.syntax.extensions.extended.package.prefix.test` | 改（跟随同名系统） |
+| `eclector.syntax-extensions.s-expression-comment` | `eikonal.eclector.syntax.extensions.s.expression.comment` | 改（跟随同名系统） |
+| `eclector.syntax-extensions.s-expression-comment.test` | `eikonal.eclector.syntax.extensions.s.expression.comment.test` | 改（跟随同名系统） |
+| `eclector.syntax-extensions.test` | `eikonal.eclector.syntax.extensions.test` | 改（跟随同名系统） |
+| `eclector.test` | `eikonal.eclector.test` | 改（跟随同名系统） |
+| `eclector.tools.read-changes` | `eikonal.eclector.tools.read.changes` | 改（跟随同名系统） |
+| `eclector.tools.release` | `eikonal.eclector.tools.release` | 改（跟随同名系统） |
+| `eclector.tools.write-changelog` | `eikonal.eclector.tools.write.changelog` | 改（跟随同名系统） |
+| `eclector.tools.write-news` | `eikonal.eclector.tools.write.news` | 改（跟随同名系统） |
+| `esclados-buffer` | `eikonal.esclados.buffer` | 改（跟随同名系统） |
+| `esclados-command-parser` | `eikonal.esclados.command.parser` | 改（跟随同名系统） |
+| `esclados-command-processor` | `eikonal.esclados.command.processor` | 改（跟随同名系统） |
+| `esclados-command-table-manipulation` | `eikonal.esclados.command.table.manipulation` | 改（跟随同名系统） |
+| `esclados-event-handling` | `eikonal.esclados.event.handling` | 改（跟随同名系统） |
+| `esclados-example` | `eikonal.esclados.example` | 改（跟随同名系统） |
+| `esclados-frame` | `eikonal.esclados.frame` | 改（跟随同名系统） |
+| `esclados-help` | `eikonal.esclados.help` | 改（跟随同名系统） |
+| `esclados-info-pane` | `eikonal.esclados.info.pane` | 改（跟随同名系统） |
+| `esclados-io` | `eikonal.esclados.io` | 改（跟随同名系统） |
+| `esclados-keyboard-macros` | `eikonal.esclados.keyboard.macros` | 改（跟随同名系统） |
+| `esclados-minibuffer` | `eikonal.esclados.minibuffer` | 改（跟随同名系统） |
+| `esclados-pane` | `eikonal.esclados.pane` | 改（跟随同名系统） |
+| `esclados-standard-key-bindings` | `eikonal.esclados.standard.key.bindings` | 改（跟随同名系统） |
+| `esclados-top-level` | `eikonal.esclados.top.level` | 改（跟随同名系统） |
+| `esclados-utils` | `eikonal.esclados.utils` | 改（跟随同名系统） |
+| `incrementalist` | `eikonal.incrementalist` | 改（跟随同名系统） |
+| `incrementalist.debug` | `eikonal.incrementalist.debug` | 改（跟随同名系统） |
+| `incrementalist.dependencies` | `eikonal.incrementalist.dependencies` | 改（跟随同名系统） |
+| `incrementalist.test` | `eikonal.incrementalist.test` | 改（跟随同名系统） |
+| `incrementalist.test.test-package` | `eikonal.incrementalist.test.test.package` | 改（跟随同名系统） |
+| `incrementalist.tools.read-changes` | `eikonal.incrementalist.tools.read.changes` | 改（跟随同名系统） |
+| `incrementalist.tools.release` | `eikonal.incrementalist.tools.release` | 改（跟随同名系统） |
+| `incrementalist.tools.texinfo` | `eikonal.incrementalist.tools.texinfo` | 改（跟随同名系统） |
+| `incrementalist.tools.write-changelog` | `eikonal.incrementalist.tools.write.changelog` | 改（跟随同名系统） |
+| `incrementalist.tools.write-news` | `eikonal.incrementalist.tools.write.news` | 改（跟随同名系统） |
+| `mcclim-font` | `eikonal.mcclim.font` | 改（跟随同名系统） |
+| `mcclim-raster-image` | `eikonal.mcclim.raster.image` | 改（跟随同名系统） |
+| `mcclim-raster-image.test` | `eikonal.mcclim.raster.image.test` | 改（跟随同名系统） |
+| `mcclim-render` | `eikonal.mcclim.render` | 改（跟随同名系统） |
+| `mcclim-sdl2` | `eikonal.mcclim.sdl2` | 改（跟随同名系统） |
+| `mcclim-truetype` | `eikonal.mcclim.truetype` | 改（跟随同名系统） |
+| `my-first-app` | `eikonal.my.first.app` | 改（加前缀） |
+| `print-tree.examples.asdf` | `eikonal.print.tree.examples.asdf` | 改（加前缀） |
+| `print-tree.examples.minimal` | `eikonal.print.tree.examples.minimal` | 改（加前缀） |
+| `sdl2` | `eikonal.sdl2` | 改（跟随同名系统） |
+| `sdl2-examples` | `eikonal.sdl2.examples` | 改（跟随同名系统） |
+| `sdl2-ffi` | `eikonal.sdl2.ffi` | 改（跟随同名系统） |
+| `sdl2-ffi.accessors` | `eikonal.sdl2.ffi.accessors` | 改（跟随同名系统） |
+| `sdl2-ffi.functions` | `eikonal.sdl2.ffi.functions` | 改（跟随同名系统） |
+| `second-climacs-base` | `eikonal.base` | 改（跟随同名系统） |
+| `second-climacs-buffer-compilation` | `eikonal.buffer.compilation` | 改（跟随同名系统） |
+| `second-climacs-clim-base` | `eikonal.clim.base` | 改（跟随同名系统） |
+| `second-climacs-clim-view-common-lisp` | `eikonal.clim.view.common.lisp` | 改（跟随同名系统） |
+| `second-climacs-clim-view-fundamental` | `eikonal.clim.view.fundamental` | 改（跟随同名系统） |
+| `second-climacs-command` | `eikonal.command` | 改（跟随同名系统） |
+| `second-climacs-math` | `eikonal.math` | 改（跟随同名系统） |
+| `second-climacs-rich-text` | `eikonal.rich.text` | 改（跟随同名系统） |
+| `second-climacs-syntax-common-lisp` | `eikonal.syntax.common.lisp` | 改（跟随同名系统） |
+| `second-climacs-syntax-fundamental` | `eikonal.syntax.fundamental` | 改（跟随同名系统） |
+| `spell` | `eikonal.spell` | 改（跟随同名系统） |
+| `spell.test` | `eikonal.spell.test` | 改（跟随同名系统） |
+| `spell.tools.generate-documentation` | `eikonal.spell.tools.generate.documentation` | 改（跟随同名系统） |
+| `spell.tools.read-changes` | `eikonal.spell.tools.read.changes` | 改（跟随同名系统） |
+| `spell.tools.texinfo` | `eikonal.spell.tools.texinfo` | 改（跟随同名系统） |
+| `spell.tools.write-changelog` | `eikonal.spell.tools.write.changelog` | 改（跟随同名系统） |
+| `spell.tools.write-news` | `eikonal.spell.tools.write.news` | 改（跟随同名系统） |
+| `stealth-mixin` | `eikonal.stealth-mixin` | 改（跟随同名系统） |
+| `text.editing` | `eikonal.text.editing` | 改（跟随同名系统） |
+| `text.editing.expression` | `eikonal.text.editing.expression` | 改（跟随同名系统） |
+| `text.editing.expression.test` | `eikonal.text.editing.expression.test` | 改（跟随同名系统） |
+| `text.editing.generate-documentation` | `eikonal.text.editing.generate.documentation` | 改（跟随同名系统） |
+| `text.editing.search` | `eikonal.text.editing.search` | 改（跟随同名系统） |
+| `text.editing.search.test` | `eikonal.text.editing.search.test` | 改（跟随同名系统） |
+| `text.editing.test` | `eikonal.text.editing.test` | 改（跟随同名系统） |
+| `trucler` | `eikonal.trucler` | 改（跟随同名系统） |
+| `trucler-native` | `eikonal.trucler.native` | 改（跟随同名系统） |
+| `trucler-native-ccl` | `eikonal.trucler.native.ccl` | 改（跟随同名系统） |
+| `trucler-native-sbcl` | `eikonal.trucler.native.sbcl` | 改（跟随同名系统） |
+| `trucler-native-test` | `eikonal.trucler.native.test` | 改（跟随同名系统） |
+| `trucler-reference` | `eikonal.trucler.reference` | 改（跟随同名系统） |
+| `typesetting` | `eikonal.typesetting` | 改（跟随同名系统） |
+| `typesetting-tests` | `eikonal.typesetting.tests` | 改（跟随同名系统） |
+| `utilities.print-items` | `eikonal.utilities.print-items` | 改（跟随同名系统） |
+| `utilities.print-items.test` | `eikonal.utilities.print-items.test` | 改（跟随同名系统） |
+| `utilities.print-tree` | `eikonal.utilities.print-tree` | 改（跟随同名系统） |
+| `utilities.print-tree.test` | `eikonal.utilities.print-tree.test` | 改（跟随同名系统） |
 
 ## 4. 执行顺序（每一步都单独可验证）
 

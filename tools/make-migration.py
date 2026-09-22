@@ -118,16 +118,33 @@ def rename_system(name: str):
 
 
 def rename_package(name: str):
+    """包名 → 新包名。
+
+    用户明确要求「187 个包全改」✓（我原先只标了 10 个 ✗，已按其决定改回）。
+    规则与系统名一致：与某个系统同名的包沿用系统的映射 ✓；其余套同样的前缀
+    规则（项目名按单位、其余 '-' 变 '.'、'/' 保留 ✓）。
+    """
     low = name.lower()
-    if low in KEEP_PACKAGES:
-        return name, "保持不动（标准/生态名）"
-    if low.startswith("second-climacs"):
-        return "eikonal" + low[len("second-climacs") :], "改"
-    if low.startswith("clim-demo"):
-        return "eikonal" + low[len("clim") :], "改（示例代码）"
-    if low in ("app", "clim-tests", "silex/tests", "clim-sys/dynamic-vars"):
-        return name, "保持不动（零散/测试）"
-    return name, "待确认"
+    mapped = rename_system(name)
+    if mapped != name:
+        return mapped, "改（跟随同名系统）"
+    for pref, repl in (("second-climacs", "eikonal"), ("climacs-2", "eikonal")):
+        if low == pref:
+            return repl, "改"
+        if low.startswith(pref + "-"):
+            return repl + "." + low[len(pref) + 1 :].replace("-", "."), "改"
+    if low.startswith("eikonal"):
+        return low, "已是新名"
+    rules = [rule for rules in SYSTEM_PREFIX.values() for rule in rules]
+    for pref, repl in sorted(rules, key=lambda kv: -len(kv[0])):
+        if low == pref:
+            return repl, "改"
+        if low.startswith(pref + "-") or low.startswith(pref + "/"):
+            sep = low[len(pref)]
+            rest = low[len(pref) + 1 :]
+            rest = rest.replace("-", ".") if sep == "-" else rest
+            return repl + ("/" if sep == "/" else ".") + rest, "改"
+    return "eikonal." + low.replace("-", "."), "改（加前缀）"
 
 
 def main():
@@ -153,8 +170,7 @@ def main():
     lines += ["", "## 3. 包名", "", "| 现在 | 处置 |", "| --- | --- |"]
     for name in sorted(packages):
         new, verdict = rename_package(name)
-        shown = f"`{new}`" if verdict == "改" else "—"
-        lines.append(f"| `{name}` | {verdict} {shown if verdict == '改' else ''} |")
+        lines.append(f"| `{name}` | `{new}` | {verdict} |")
 
     lines += [
         "",
@@ -170,7 +186,7 @@ def main():
         "> 每一步做完都提交一次，任何一步出问题都能单独回退 ✓。",
     ]
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    changed = sum(1 for p in packages if rename_package(p)[1] == "改")
+    changed = sum(1 for p in packages if rename_package(p)[0] != p)
     kept = sum(1 for p in packages if rename_package(p)[1] != "改")
     print(f"写入 {OUT.relative_to(ROOT)}：系统 {len(systems)} 个，包 {len(packages)} 个（改 {changed} / 保持 {kept}）")
 
