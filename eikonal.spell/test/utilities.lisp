@@ -18,7 +18,7 @@
                                              "data/common-lisp.txt")))
   (mapc (lambda (file)
           (with-open-file (stream (asdf:system-relative-pathname
-                                   "spell/test" file))
+                                   "eikonal.spell/test" file))
             (spell::map-dictionary-file-entries function stream)))
         files))
 

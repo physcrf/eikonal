@@ -11,7 +11,7 @@
                    (force-output stream))))
              (load-file (dictionary relative-filename)
                (let ((filename (asdf:system-relative-pathname
-                                "spell" relative-filename)))
+                                "eikonal.spell" relative-filename)))
                  (cond ((probe-file filename)
                         (note "Loading dictionary ~:_~S" filename)
                         (load-dictionary filename :into dictionary))

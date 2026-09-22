@@ -27,9 +27,16 @@ ROOT = Path(__file__).resolve().parents[1]  # eikonal/
 MIGRATION = ROOT / "MIGRATION.md"
 
 # 调用点：这些 form 的第一个字符串参数是**系统名** ✓
+# 这些 form 的第一个字符串参数是**系统名** ✓。
+# system-relative-pathname / system-source-directory / system-source-file /
+# component-pathname / locate-system 是漏掉过的一类 ✗：spell 的
+# (asdf:system-relative-pathname "spell" …) 写在 #. 读取期求值里 ✗，
+# 于是报「READ error during COMPILE-FILE: Component "spell" not found」✗。
 CALL_RE = re.compile(
     r"\((?:(?:ql|asdf|uiop|ql-dist):)?(?:quickload|load-system|find-system|"
-    r"test-system|component-loaded-p|compile-system|require-system|load-asd)\b[^()\"]*\"([^\"]+)\""
+    r"test-system|component-loaded-p|compile-system|require-system|load-asd|"
+    r"system-relative-pathname|system-source-directory|system-source-file|"
+    r"component-pathname|locate-system|find-system)\b[^()\"]*\"([^\"]+)\""
 )
 
 
