@@ -17,11 +17,11 @@
 | `incrementalist` | `eikonal/incrementalist/` |
 | `spell` | `eikonal/spell/` |
 | `stealth-mixin` | `eikonal/stealth-mixin/` |
-| `text.editing` | `eikonal/text.editing/` |
+| `text.editing` | `eikonal/text-editing/` |
 | `trucler` | `eikonal/trucler/` |
 | `typesetting` | `eikonal/typesetting/` |
-| `utilities.print-items` | `eikonal/utilities.print-items/` |
-| `utilities.print-tree` | `eikonal/utilities.print-tree/` |
+| `utilities.print-items` | `eikonal/utilities-print-items/` |
+| `utilities.print-tree` | `eikonal/utilities-print-tree/` |
 | `bitfield-20211230-git` | `eikonal/bitfield/` |
 | `clouseau-stub` | `eikonal/clouseau-stub/` |
 | `TeXmacs` | `eikonal/TeXmacs/（只作参考实现，不改名）` |

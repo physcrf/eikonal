@@ -57,8 +57,17 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 
 ## 5. 目录约定
 
-**目录名一律小写** ✓（`tools/lowercase-dirs.py` 可自动检查与执行 ✓），
-唯一例外是 `TeXmacs/` —— 它是只读的源码参考 ✓，保持上游原样 ✓。
+**目录名一律小写、用连字符、不要用点** ✓：
+
+* 小写 ✓（`tools/lowercase-dirs.py` 可自动检查与执行 ✓）；
+* 词间用 **`-`**，例如 `text-editing/`、`utilities-print-items/` ✓；
+  **不要写成 `text.editing/`** ✗ —— 名字里带点会被误读成「`text/` 下的 `editing/`」，
+  在 shell 补全、文档引用、口头沟通里都要多解释一句 ✓（用户就是这么被绊到的 ✓）；
+* 唯一例外是 `TeXmacs/` —— 它是只读的源码参考 ✓，保持上游原样 ✓，
+  以及各项目自带的 `.github/` 这类隐藏目录 ✗（标准写法，不动 ✓）。
+
+注意：**系统名与包名里的点不受此限** ✓ —— 那里 `.` 是 ASDF 的次级系统分隔符
+（`eikonal.text.editing/test` ✓）与包命名习惯 ✓，与目录名是两码事 ✓。
 
 ```
 eikonal/                     项目主体（原 climacs-2）
