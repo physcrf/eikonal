@@ -57,15 +57,24 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 
 ## 5. 目录约定
 
+**目录名一律小写** ✓（`tools/lowercase-dirs.py` 可自动检查与执行 ✓），
+唯一例外是 `TeXmacs/` —— 它是只读的源码参考 ✓，保持上游原样 ✓。
+
 ```
 eikonal/                     项目主体（原 climacs-2）
+eikonal/code/                主体源码（含 gui/ syntax/ extensions/ …）
+eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚本）
+eikonal/documentation/       文档
+eikonal/papers/              论文
+eikonal/tools/               本项目的工具（改名脚本、风格检查器 …）
 eikonal/eikonal.mcclim/      原 McCLIM
 eikonal/eikonal.sdl2/        原 cl-sdl2
 eikonal/eikonal.<名字>/      其余辅助项目（cluffer、esclados、eclector …）
-eikonal/tools/               本项目的工具（改名脚本、风格检查器 …）
-eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚本）
-eikonal/TeXmacs/             参考实现，只读，不进仓库
+eikonal/TeXmacs/             参考实现，只读，不进仓库（名字保持原样 ✓）
 ```
+
+注意：`.asd` 里的**组件名必须与目录名一致** ✗ —— ASDF 在大小写敏感的文件
+系统上按字符串找目录 ✓，改目录而不同步改组件名，构建立刻断 ✓。
 
 ## 6. 尚未清完的结构类欠账（可见、可逐步还 ✓）
 
