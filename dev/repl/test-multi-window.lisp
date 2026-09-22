@@ -14,8 +14,8 @@
 
 ;;; 公式和富文本两个扩展：这个测试要往两个窗口里分别铺它们。
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-math" :silent t)
-  (ql:quickload "second-climacs-rich-text" :silent t))
+  (ql:quickload "eikonal.math" :silent t)
+  (ql:quickload "eikonal.rich.text" :silent t))
 
 (defun climacs-window-count ()
   "屏幕上 climacs 窗口的个数：问 X 服务器，不是问我们自己记了什么。

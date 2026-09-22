@@ -20,7 +20,7 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t))
+  (ql:quickload "eikonal.clim" :silent t))
 
 (let* ((buffer (second-climacs-base:make-empty-standard-buffer))
        (cursor (text.editing:point buffer)))

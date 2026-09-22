@@ -9,8 +9,8 @@
 (asdf:initialize-source-registry
  `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t)
-  (ql:quickload "mcclim-raster-image" :silent t))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
 (defun box (region)
   (ignore-errors
    (clim:with-bounding-rectangle* (x1 y1 x2 y2) region

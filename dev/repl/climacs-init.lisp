@@ -31,7 +31,7 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t))
+  (ql:quickload "eikonal.clim" :silent t))
 
 ;;; The SDL2 port logs an INFO line for every window event, so merely dragging
 ;;; the window buries the REPL transcript under hundreds of ":moved" lines.

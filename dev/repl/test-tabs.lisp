@@ -10,7 +10,7 @@
 ;;;   4. 每步抓图，看标签栏真的画出来了。
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-math" :silent t))
+  (ql:quickload "eikonal.math" :silent t))
 
 (defvar *checks* 0)
 (defvar *failures* 0)

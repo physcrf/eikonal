@@ -6,7 +6,7 @@
  `(:output-translations (,(merge-pathnames "**/*.*" *workspace*) ,(merge-pathnames "**/*.*" *fasl*)) :inherit-configuration))
 (asdf:initialize-source-registry `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-rich-text" :silent t))
+  (ql:quickload "eikonal.rich.text" :silent t))
 (format t "~&@@@ 载入成功~%")
 (let ((object (second-climacs-rich-text:make-rich-text "bold" :ink :red)))
   (format t "~&@@@ 对象 ~s，文本 ~s，属性 ~s~%"

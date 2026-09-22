@@ -19,9 +19,9 @@
 (asdf:initialize-source-registry
  `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t)
-  (ql:quickload "mcclim-raster-image" :silent t)
-  (ql:quickload "second-climacs-math" :silent t))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.mcclim.raster.image" :silent t)
+  (ql:quickload "eikonal.math" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)

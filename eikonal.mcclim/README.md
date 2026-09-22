@@ -45,8 +45,8 @@ key bindings.
 Load the toolkit and run a demo:
 
 ```lisp
-(ql:quickload "mcclim")
-(ql:quickload "clim-examples")
+(ql:quickload "eikonal.mcclim")
+(ql:quickload "eikonal.clim.examples")
 (clim-demo:demodemo)
 ```
 
@@ -66,9 +66,9 @@ offscreen SDL2 driver is used.
 
 ```sh
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
-  --eval '(asdf:test-system "mcclim-sdl2/test")'
+  --eval '(asdf:test-system "eikonal.mcclim.sdl2/test")'
 
-sbcl --non-interactive --eval '(asdf:test-system "mcclim/test")'
+sbcl --non-interactive --eval '(asdf:test-system "eikonal.mcclim/test")'
 ```
 
 The core suite has one known failure (`TEXT-SELECTION.SMOKE`). It is unrelated

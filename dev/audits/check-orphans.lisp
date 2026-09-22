@@ -20,7 +20,7 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t))
+  (ql:quickload "eikonal.clim" :silent t))
 
 (format t "~&@@@ ===== 孤立系统能否单独加载 =====")
 (dolist (name '("second-climacs-syntax-common-lisp-indentation"

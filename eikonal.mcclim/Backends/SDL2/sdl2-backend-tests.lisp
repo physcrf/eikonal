@@ -11,11 +11,11 @@
 ;;; rendering API when the hardware renderer is exercised. On a headless
 ;;; system set the video driver to "offscreen" (SDL2 2.0.22 and later):
 ;;;
-;;;     (asdf:test-system "mcclim-sdl2/test")
+;;;     (asdf:test-system "eikonal.mcclim.sdl2/test")
 ;;;
 ;;; or from the shell:
 ;;;
-;;;     SDL_VIDEODRIVER=offscreen sbcl --eval '(asdf:test-system "mcclim-sdl2/test")'
+;;;     SDL_VIDEODRIVER=offscreen sbcl --eval '(asdf:test-system "eikonal.mcclim.sdl2/test")'
 ;;;
 ;;; When neither DISPLAY nor WAYLAND_DISPLAY is set then the offscreen driver
 ;;; is selected automatically. Note that the "dummy" driver has no renderer

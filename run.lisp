@@ -29,8 +29,8 @@
    :inherit-configuration))
 
 (format t "~&=== 核心依赖（语言中立）解析结果 ===~%")
-(dolist (name '("mcclim" "clim-core" "cluffer" "text.editing"
-                "second-climacs-syntax-fundamental" "second-climacs-clim"))
+(dolist (name '("eikonal.mcclim" "eikonal.clim.core" "eikonal.cluffer" "eikonal.text.editing"
+                "eikonal.syntax.fundamental" "eikonal.clim"))
   (let ((system (asdf:find-system name nil)))
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
@@ -39,9 +39,9 @@
 ;;; SECOND-CLIMACS-EXTENSIONS.ASD）。 默认构建出来的编辑器里没有语法分析器，
 ;;; 也没有任何语言专属的命令。
 (format t "~&=== 语言扩展（默认不加载）===~%")
-(dolist (name '("second-climacs-syntax-common-lisp"
-                "second-climacs-clim-common-lisp-view"
-                "second-climacs-extensions"))
+(dolist (name '("eikonal.syntax.common.lisp"
+                "eikonal.clim.common.lisp.view"
+                "eikonal.extensions"))
   (let ((system (asdf:find-system name nil)))
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
@@ -49,7 +49,7 @@
 (handler-bind ((warning #'muffle-warning))
   (handler-case
       (progn
-        (ql:quickload "second-climacs-clim" :silent t)
+        (ql:quickload "eikonal.clim" :silent t)
         (format t "~&=== BUILD-OK ===~%"))
     (error (c)
       (format t "~&=== BUILD-FAILED: ~a ===~%" c)
@@ -57,7 +57,7 @@
 
 ;;; 断言核心确实没有把任何语言扩展拉进来。
 (if (asdf:component-loaded-p
-     (asdf:find-system "second-climacs-syntax-common-lisp"))
+     (asdf:find-system "eikonal.syntax.common.lisp"))
     (format t "~&=== CORE-LEAKS-EXTENSION ===~%")
     (format t "~&=== CORE-IS-LANGUAGE-NEUTRAL ===~%"))
 
@@ -65,7 +65,7 @@
   (handler-bind ((warning #'muffle-warning))
     (handler-case
         (progn
-          (ql:quickload "second-climacs-extensions" :silent t)
+          (ql:quickload "eikonal.extensions" :silent t)
           (format t "~&=== EXTENSIONS-LOADED ===~%"))
       (error (c)
         (format t "~&=== EXTENSIONS-FAILED: ~a ===~%" c)

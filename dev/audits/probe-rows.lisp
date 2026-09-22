@@ -9,8 +9,8 @@
 (asdf:initialize-source-registry
  `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t)
-  (ql:quickload "mcclim-raster-image" :silent t))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
 (defun make-buffer ()
   (let* ((buffer (second-climacs-base:make-empty-standard-buffer))
          (cursor (text.editing:point buffer)))

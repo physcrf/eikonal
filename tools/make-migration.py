@@ -22,8 +22,8 @@
 from pathlib import Path
 import re
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "eikonal" / "MIGRATION.md"
+ROOT = Path(__file__).resolve().parents[2] / "eikonal"
+OUT = ROOT / "MIGRATION.md"
 
 # 目录映射：项目 → eikonal 下的目录名
 DIRS = {
@@ -85,13 +85,13 @@ KEEP_PACKAGES = {
 
 
 def all_systems():
-    text = (ROOT / "eikonal" / "inventory.txt").read_text(encoding="utf-8")
+    text = (ROOT / "inventory.txt").read_text(encoding="utf-8")
     m = re.search(r"### 全部系统名\n(.*?)\n\n", text, re.S)
     return [s for s in m.group(1).split("\n") if s.strip()] if m else []
 
 
 def all_packages():
-    text = (ROOT / "eikonal" / "inventory.txt").read_text(encoding="utf-8")
+    text = (ROOT / "inventory.txt").read_text(encoding="utf-8")
     m = re.search(r"### 全部包名（含昵称，同一行内）\n(.*?)\n\n", text, re.S)
     if not m:
         return []
@@ -105,8 +105,14 @@ def rename_system(name: str):
     for pref, repl in sorted(rules, key=lambda kv: -len(kv[0])):
         if name == pref:
             return repl
-        if name.startswith(pref + "-") or name.startswith(pref + "/"):
-            rest = name[len(pref) + 1 :].replace("/", ".").replace("-", ".")
+        if (name.startswith(pref + "-") or name.startswith(pref + "/")
+                or name.startswith(pref + ".")):   # eclector.syntax-extensions 这种带点的也要加前缀 ✓
+            # '-' 变 '.'（mcclim-sdl2 → eikonal.mcclim.sdl2）✓，
+            # 但 '/' 要保留：ASDF 只允许 .asd 里定义「主系统名/xxx」形式的次级系统 ✓。
+            sep = name[len(pref)]
+            rest = name[len(pref) + 1 :].replace("-", ".")
+            if sep == "/":
+                return repl + "/" + rest
             return repl + "." + rest
     return name  # 不在清单里的留待人工确认
 

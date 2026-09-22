@@ -28,7 +28,7 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "mcclim-raster-image" :silent t))
+  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
 (format t "~&@@@ raster-image 后端可用~%")
 
 (defun measure (stream text-style)

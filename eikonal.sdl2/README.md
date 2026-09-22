@@ -74,7 +74,7 @@ Then, use quicklisp to install the libraries required by cl-sdl2:
 Start your lisp. Then, just:
 
 ```lisp
-(ql:quickload "sdl2")
+(ql:quickload "eikonal.sdl2")
 ```
 
 ## Swank/Slynk features

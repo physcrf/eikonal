@@ -21,7 +21,7 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-extensions" :silent t))
+  (ql:quickload "eikonal.extensions" :silent t))
 
 (defun loaded-p (name)
   (let ((system (asdf:find-system name nil)))

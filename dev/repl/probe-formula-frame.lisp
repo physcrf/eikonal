@@ -1,6 +1,6 @@
 ;;; 诊断：一个 frame 里放一行公式，看它重画时报不报错。
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-math" :silent t))
+  (ql:quickload "eikonal.math" :silent t))
 
 ;; 在绘制入口挂错误处理（绘制发生在 frame 的事件线程，错误平时看不见）
 (defmethod second-climacs-clim-view-fundamental::draw-line :around

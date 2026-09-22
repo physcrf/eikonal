@@ -31,9 +31,9 @@
   ;; 核心（含 fundamental 视图）+ 画到位图用的后端 + **显式**加载公式扩展：
   ;; second-climacs-math 不在 second-climacs-extensions 的默认列表里，它是一个
   ;; "想要才加载"的例子（见仓库根的 second-climacs-extensions.asd）。
-  (ql:quickload "second-climacs-clim" :silent t)
-  (ql:quickload "mcclim-raster-image" :silent t)
-  (ql:quickload "second-climacs-math" :silent t))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.mcclim.raster.image" :silent t)
+  (ql:quickload "eikonal.math" :silent t))
 
 (defparameter *failures* 0)
 

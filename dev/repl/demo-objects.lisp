@@ -14,10 +14,10 @@
 ;;; (DEMO) 会做。
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-math" :silent t))
+  (ql:quickload "eikonal.math" :silent t))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-rich-text" :silent t))
+  (ql:quickload "eikonal.rich.text" :silent t))
 
 ;; 把对象 API 的名字引进当前包，这样下面可以直接写 (MATH ...)/(MAKE-RICH-TEXT ...)。
 (import '(second-climacs-math:math second-climacs-math:make-math-formula

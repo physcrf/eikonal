@@ -45,7 +45,7 @@
 
 ;;; --- 1. 只要核心 ---------------------------------------------------------
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t))
+  (ql:quickload "eikonal.clim" :silent t))
 (report-state "只加载核心 second-climacs-clim")
 
 ;;; --- 2. 核心在没有扩展时也能真的建视图、分析 -----------------------------
@@ -61,7 +61,7 @@
 
 ;;; --- 3. 扩展进入 ---------------------------------------------------------
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-extensions" :silent t))
+  (ql:quickload "eikonal.extensions" :silent t))
 (report-state "加载 second-climacs-extensions 之后")
 
 ;;; --- 4. 扩展进入后，CL 视图确实能工作 -----------------------------------

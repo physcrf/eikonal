@@ -9,7 +9,7 @@
 (asdf:initialize-source-registry
  `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t))
+  (ql:quickload "eikonal.clim" :silent t))
 (defun dump (rows)
   (format t "~&@@@ ~a 行~%" (length rows))
   (dolist (row rows)

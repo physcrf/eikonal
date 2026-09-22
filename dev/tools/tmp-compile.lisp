@@ -6,5 +6,5 @@
  `(:output-translations (,(merge-pathnames "**/*.*" *workspace*) ,(merge-pathnames "**/*.*" *fasl*)) :inherit-configuration))
 (asdf:initialize-source-registry `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (asdf:load-system "second-climacs-clim" :force t))
+  (asdf:load-system "eikonal.clim" :force t))
 (format t "~&@@@ 编译通过~%")

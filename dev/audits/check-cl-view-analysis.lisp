@@ -21,7 +21,7 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t))
+  (ql:quickload "eikonal.clim" :silent t))
 
 (defparameter *file*
   #p"/home/crf/.quicklisp/local-projects/eikonal/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp")

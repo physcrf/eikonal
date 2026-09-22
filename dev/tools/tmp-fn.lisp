@@ -5,7 +5,7 @@
 (asdf:initialize-output-translations
  `(:output-translations (,(merge-pathnames "**/*.*" *workspace*) ,(merge-pathnames "**/*.*" *fasl*)) :inherit-configuration))
 (asdf:initialize-source-registry `(:source-registry (:tree ,*workspace*) :inherit-configuration))
-(handler-bind ((warning #'muffle-warning)) (ql:quickload "second-climacs-math" :silent t))
+(handler-bind ((warning #'muffle-warning)) (ql:quickload "eikonal.math" :silent t))
 (format t "~&@@@ 一元 ~a 个，二元 ~a，带限 ~a~%"
         (length second-climacs-math::*function-names*)
         (length second-climacs-math::*binary-function-names*)

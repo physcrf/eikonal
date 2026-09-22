@@ -20,8 +20,8 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t)
-  (asdf:load-system "second-climacs-syntax-common-lisp-indentation"))
+  (ql:quickload "eikonal.clim" :silent t)
+  (asdf:load-system "eikonal.syntax.common.lisp.indentation"))
 
 (format t "~&@@@ 缩进系统已加载，indent-line = ~a~%"
         (fboundp 'second-climacs-syntax-common-lisp:indent-line))

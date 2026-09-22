@@ -11,8 +11,8 @@
 (asdf:initialize-source-registry
  `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t)
-  (ql:quickload "second-climacs-math" :silent t))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.math" :silent t))
 
 (defun size-of (formula)
   (multiple-value-list (second-climacs-math:formula-size formula)))

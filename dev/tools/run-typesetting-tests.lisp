@@ -13,7 +13,7 @@
 (asdf:initialize-source-registry
  `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "typesetting" :silent t))
+  (ql:quickload "eikonal.typesetting" :silent t))
 
 (let ((result (asdf:test-system :typesetting)))
   (format t "~&@@@ typesetting test-system -> ~s~%" result))

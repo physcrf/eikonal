@@ -15,32 +15,33 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]  # local-projects/
+ROOT = Path(__file__).resolve().parents[2] / "eikonal"  # 项目根：local-projects/eikonal/
 
 # 收编范围：climacs-2（主体）、McCLIM、cl-sdl2 的本地副本，以及它依赖的辅助项目。
 # svg / dsh 是别的项目，明确不动；lem 是另一个编辑器，也不动。
 PROJECTS = [
-    "Second-Climacs",
-    "McCLIM",
-    "esclados",
-    "cluffer",
-    "cluffer-emacs-compatibility",
-    "concrete-syntax-tree",
-    "eclector",
-    "incrementalist",
-    "spell",
-    "stealth-mixin",
-    "text.editing",
-    "trucler",
-    "typesetting",
-    "utilities.print-items",
-    "utilities.print-tree",
-    "bitfield-20211230-git",
-    "clouseau-stub",
+    ".",                       # 项目主体（原 Second-Climacs，铺在项目根下）
+    "eikonal.mcclim",
+    "eikonal.sdl2",
+    "eikonal.esclados",
+    "eikonal.cluffer",
+    "eikonal.cluffer-emacs-compatibility",
+    "eikonal.concrete-syntax-tree",
+    "eikonal.eclector",
+    "eikonal.incrementalist",
+    "eikonal.spell",
+    "eikonal.stealth-mixin",
+    "eikonal.text.editing",
+    "eikonal.trucler",
+    "eikonal.typesetting",
+    "eikonal.utilities.print-items",
+    "eikonal.utilities.print-tree",
+    "eikonal.bitfield",
+    "eikonal.clouseau-stub",
 ]
 
 # cl-sdl2 不在 local-projects 下，它在 Quicklisp 的 dist 里。
-SDL2_DIR = Path("/home/crf/.quicklisp/dists/quicklisp/software/cl-sdl2-20231021-git")
+SDL2_DIR = None  # 已复制进树里（eikonal.sdl2/），不再单独处理
 
 DEFSYSTEM = re.compile(r"\(\s*(?:asdf:)?defsystem\s+([^\s()]+)", re.I)
 DEFPACKAGE = re.compile(
@@ -50,10 +51,19 @@ NAME_TOKEN = re.compile(r'^#?[:]?([^\s()"]+)')
 STRING_TOKEN = re.compile(r'^"([^"]+)"')
 
 
-def lisp_files(root: Path):
-    for path in root.rglob("*.lisp"):
-        yield path
-    for path in root.rglob("*.asd"):
+def lisp_files(root: Path, exclude_subprojects=False, exclude_texmacs=False):
+    """列出要盘点的 .lisp/.asd。
+
+    EXCLUDE-SUBPROJECTS 只在扫**主体**（eikonal/ 根）时为真 ✓：主体的 rglob 会把
+    eikonal.mcclim/ 等子项目也扫进来 ✗。扫子项目自己时必须关掉，否则它们全都以
+    eikonal. 开头，会被自己误伤 ✗（上一版就是这样，合计只剩 13 个系统 ✗）。
+    EXCLUDE-TEXMACS 同理：TeXmacs/ 是 788M 的参考实现，里面有几百个无关的 .lisp。
+    """
+    for path in list(root.rglob("*.lisp")) + list(root.rglob("*.asd")):
+        if exclude_subprojects and any(part.startswith("eikonal.") for part in path.parts):
+            continue
+        if exclude_texmacs and "TeXmacs" in path.parts:
+            continue
         yield path
 
 
@@ -130,11 +140,11 @@ def balance(text: str, start: int):
     return text[start:]
 
 
-def scan_project(root: Path):
+def scan_project(root: Path, exclude_subprojects=False, exclude_texmacs=False):
     systems, packages, nicknames = set(), {}, set()
     if not root.is_dir():
         return systems, packages, nicknames
-    for path in lisp_files(root):
+    for path in lisp_files(root, exclude_subprojects, exclude_texmacs):
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -172,7 +182,9 @@ def main():
     all_systems, all_packages, all_nicknames = set(), set(), set()
     for name in PROJECTS:
         root = ROOT / name
-        systems, packages, nicknames = scan_project(root)
+        is_main = name == "eikonal"
+        systems, packages, nicknames = scan_project(
+            root, exclude_subprojects=is_main, exclude_texmacs=is_main)
         all_systems |= systems
         all_packages |= set(packages)
         all_nicknames |= nicknames
@@ -184,7 +196,7 @@ def main():
             lines.append(f"- package: {pkg}" + (f"  (nicknames: {nicks})" if nicks else ""))
         lines.append("")
 
-    if SDL2_DIR.is_dir():
+    if SDL2_DIR is not None and SDL2_DIR.is_dir():
         systems, packages, nicknames = scan_project(SDL2_DIR)
         all_systems |= systems
         all_packages |= set(packages)
@@ -214,7 +226,7 @@ def main():
     if args.stdout:
         sys.stdout.write(out)
     else:
-        (ROOT / "eikonal" / "inventory.txt").write_text(out, encoding="utf-8")
+        (ROOT / "inventory.txt").write_text(out, encoding="utf-8")
         print(f"写入 eikonal/inventory.txt：{len(all_systems)} 个系统，{len(all_packages)} 个包，{len(all_nicknames)} 个昵称")
 
 

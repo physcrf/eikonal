@@ -23,7 +23,7 @@
    :inherit-configuration))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "mcclim-raster-image" :silent t))
+  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
 
 (defun dump-glyph (string text-style label)
   (let ((image (mcclim-raster-image:with-output-to-rgba-pattern

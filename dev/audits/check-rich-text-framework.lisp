@@ -28,8 +28,8 @@
 
 ;;; 只加载核心：不加载扩展入口，因此没有公式、没有 typesetting
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-clim" :silent t)
-  (ql:quickload "mcclim-raster-image" :silent t))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
 
 (defparameter *failures* 0)
 
@@ -58,7 +58,7 @@
 
 ;;; 扩展入口默认只带语言支持：公式这种"想要才要"的显示扩展不在列表里
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "second-climacs-extensions" :silent t))
+  (ql:quickload "eikonal.extensions" :silent t))
 (check "扩展入口默认加载了语言支持"
        (system-loaded-p "second-climacs-clim-common-lisp-view")
        (format nil "common-lisp-view 已加载 = ~a"
@@ -69,7 +69,7 @@
                (system-loaded-p "second-climacs-math")))
 (check "显式加载才进来的公式扩展仍然可以单独加载"
        (progn (handler-bind ((warning #'muffle-warning))
-                (asdf:load-system "second-climacs-math"))
+                (asdf:load-system "eikonal.math"))
               (and (system-loaded-p "second-climacs-math")
                    (not (null (find-package "SECOND-CLIMACS-MATH")))))
        (format nil "second-climacs-math 已加载 = ~a"
