@@ -142,9 +142,14 @@ def main():
                                          key=lambda kv: -len(kv[0])):
             if "/" in old_name or old_name == low_name:
                 continue
-            # 只在“路径段”位置改：后面跟 / 或前面是 / 或引号紧跟着它 ✓
-            new = re.sub(r"(?<=[/\"'#:p])" + re.escape(old_name) + r"(?=/|\")",
+            # 只把**紧邻 /** 的出现当作路径段 ✓ —— 单独的 "SDL2" 是头文件前缀、
+            # macOS 框架名之类，不是目录 ✗。实测：把它改成 "sdl2" 之后
+            # autowrap 找不到 SDL2 头文件，生成的常量全没了，构建报
+            # 「Symbol "+SDL-PIXELFORMAT-UNKNOWN+" not found」✗。
+            new = re.sub(r"(?<=[/\"'#:p])" + re.escape(old_name) + r"(?=/)",
                          low_name, new)
+            new = re.sub(r"(?<=/)" + re.escape(old_name) + r"(?=/|\"|$)",
+                         low_name, new, flags=re.M)
         if new != text:
             path.write_text(new, encoding="utf-8")
             fixed_other += 1
