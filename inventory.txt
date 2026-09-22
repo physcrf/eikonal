@@ -1,0 +1,574 @@
+# eikonal 收编清单（由 tools/inventory.py 生成）
+
+## Second-Climacs
+- asd: 13
+- systems (13): second-climacs-base second-climacs-buffer-compilation second-climacs-clim second-climacs-clim-base second-climacs-clim-common-lisp-view second-climacs-clim-fundamental-view second-climacs-command second-climacs-extensions second-climacs-math second-climacs-rich-text second-climacs-syntax-common-lisp second-climacs-syntax-common-lisp-indentation second-climacs-syntax-fundamental
+- package: clim-simple-editor-record
+- package: clim-simple-editor-record-test
+- package: second-climacs-base
+- package: second-climacs-buffer-compilation
+- package: second-climacs-clim-base
+- package: second-climacs-clim-view-common-lisp
+- package: second-climacs-clim-view-fundamental
+- package: second-climacs-command
+- package: second-climacs-math
+- package: second-climacs-rich-text
+- package: second-climacs-syntax-common-lisp
+- package: second-climacs-syntax-fundamental
+
+## McCLIM
+- asd: 13
+- systems (37): CLIM-spec clim clim-core clim-core/frames clim-core/silex clim-core/streams clim-core/system clim-examples clim-examples/superapp clim-lisp mcclim mcclim-bitmaps mcclim-fonts mcclim-fonts/truetype mcclim-layouts mcclim-layouts/tab mcclim-null mcclim-raster-image mcclim-raster-image/test mcclim-render mcclim-sdl2 mcclim-sdl2/base mcclim-sdl2/fast mcclim-sdl2/full mcclim-sdl2/slow mcclim-sdl2/staging mcclim-sdl2/test mcclim/extensions mcclim/looks mcclim/test mcclim/test-util silex silex/geometry silex/graphics silex/system silex/tests silex/windowing
+- package: APP
+- package: CLIM-DEMO.ACCEPTING-VALUES
+- package: CLIM-DEMO.ANIMATION-PULSE
+- package: CLIM-DEMO.AV-TEST
+- package: CLIM-DEMO.BORDERS-AND-OUTLINES
+- package: CLIM-DEMO.CONCURRENT-DRAW
+- package: CLIM-DEMO.CONCURRENT-GRID
+- package: CLIM-DEMO.CONCURRENT-TEXT
+- package: CLIM-DEMO.DINGUS
+- package: CLIM-DEMO.DRAW-TEXT-TEST
+- package: CLIM-DEMO.DRAWING-TESTS
+- package: CLIM-DEMO.INDIRECT-GESTURES
+- package: CLIM-DEMO.SEOS-BASELINE
+- package: CLIM-DEMO.SEOS-WRFG
+- package: CLIM-DEMO.TABLES-WITH-BORDERS
+- package: CLIM-DEMO.TIMER-GESTURES
+- package: CLIM-DEMO.TWO-PROMPTS
+- package: CLIM-DEMO.UNIQUE-ID-TEST
+- package: CLIM-SYS
+- package: CLIM-SYS/DYNAMIC-VARS
+- package: CLIM-TESTS
+- package: CLUFFER-CLIM
+- package: MCCLIM-NULL  (nicknames: CLIM-NULL)
+- package: SILEX/TESTS
+- package: app
+- package: clim
+- package: clim-backend  (nicknames: climb)
+- package: clim-demo
+- package: clim-demo.address-book
+- package: clim-demo.app
+- package: clim-demo.calculator
+- package: clim-demo.checkers
+- package: clim-demo.clim-fig
+- package: clim-demo.colorslider
+- package: clim-demo.coord-swizzling
+- package: clim-demo.drag-and-drop-example
+- package: clim-demo.execute-frame-command
+- package: clim-demo.file-manager
+- package: clim-demo.graph-formatting-test
+- package: clim-demo.hierarchy
+- package: clim-demo.image-transform-demo
+- package: clim-demo.menu-test
+- package: clim-demo.misc
+- package: clim-demo.modifier-demo
+- package: clim-demo.names-and-icons
+- package: clim-demo.nested-clipping
+- package: clim-demo.output-record-example-1
+- package: clim-demo.patterns
+- package: clim-demo.pixmaps
+- package: clim-demo.presentation-translators-test
+- package: clim-demo.reinitialize-frame
+- package: clim-demo.sheet-geometry
+- package: clim-demo.slider-test
+- package: clim-demo.stopwatch
+- package: clim-demo.tabdemo
+- package: clim-demo.text-gadgets
+- package: clim-demo.town-example
+- package: clim-demo.transformations-test
+- package: clim-demo.views-example
+- package: clim-extensions  (nicknames: clime)
+- package: clim-internals  (nicknames: climi)
+- package: clim-lisp
+- package: clim-lisp-patch
+- package: clim-sys
+- package: clim-tab-layout
+- package: clim-test-util
+- package: clim-user
+- package: mcclim-font
+- package: mcclim-raster-image
+- package: mcclim-raster-image.test
+- package: mcclim-render  (nicknames: clim-render)
+- package: mcclim-sdl2
+- package: mcclim-truetype
+- package: my-first-app
+
+## esclados
+- asd: 17
+- systems (17): esclados esclados-buffer esclados-command-parser esclados-command-processing esclados-command-table-manipulation esclados-event-handling esclados-example esclados-frame esclados-help esclados-info-pane esclados-io esclados-keyboard-macros esclados-minibuffer esclados-pane esclados-standard-key-bindings esclados-top-level esclados-utilities
+- package: esclados-buffer
+- package: esclados-command-parser
+- package: esclados-command-processor
+- package: esclados-command-table-manipulation
+- package: esclados-event-handling
+- package: esclados-example
+- package: esclados-frame
+- package: esclados-help
+- package: esclados-info-pane
+- package: esclados-io
+- package: esclados-keyboard-macros
+- package: esclados-minibuffer
+- package: esclados-pane
+- package: esclados-standard-key-bindings
+- package: esclados-top-level
+- package: esclados-utils
+
+## cluffer
+- asd: 7
+- systems (7): cluffer cluffer-base cluffer-simple-buffer cluffer-simple-line cluffer-standard-buffer cluffer-standard-line cluffer-test
+- package: cluffer
+- package: cluffer-base
+- package: cluffer-internal
+- package: cluffer-simple-buffer
+- package: cluffer-simple-line
+- package: cluffer-standard-buffer
+- package: cluffer-standard-line
+- package: cluffer-test
+
+## cluffer-emacs-compatibility
+- asd: 1
+- systems (1): cluffer-emacs-compatibility
+- package: cluffer-emacs
+
+## concrete-syntax-tree
+- asd: 4
+- systems (6): concrete-syntax-tree concrete-syntax-tree-destructuring concrete-syntax-tree-lambda-list concrete-syntax-tree-lambda-list/test concrete-syntax-tree-source-info concrete-syntax-tree/test
+- package: concrete-syntax-tree  (nicknames: cst)
+- package: concrete-syntax-tree-lambda-list-test
+- package: concrete-syntax-tree-source-info  (nicknames: cst-source-info)
+- package: concrete-syntax-tree-test
+- package: concrete-syntax-tree.tools.read-changes
+- package: concrete-syntax-tree.tools.release
+- package: concrete-syntax-tree.tools.texinfo
+- package: concrete-syntax-tree.tools.write-changelog
+- package: concrete-syntax-tree.tools.write-news
+
+## eclector
+- asd: 3
+- systems (6): eclector eclector-concrete-syntax-tree eclector-concrete-syntax-tree/test eclector.syntax-extensions eclector.syntax-extensions/test eclector/test
+- package: eclector.base
+- package: eclector.concrete-syntax-tree
+- package: eclector.concrete-syntax-tree.test
+- package: eclector.parse-result
+- package: eclector.parse-result.test
+- package: eclector.reader
+- package: eclector.reader.test
+- package: eclector.readtable
+- package: eclector.readtable.simple
+- package: eclector.readtable.simple.test
+- package: eclector.readtable.test
+- package: eclector.syntax-extensions.extended-package-prefix
+- package: eclector.syntax-extensions.extended-package-prefix.test
+- package: eclector.syntax-extensions.s-expression-comment
+- package: eclector.syntax-extensions.s-expression-comment.test
+- package: eclector.syntax-extensions.test
+- package: eclector.test
+- package: eclector.tools.read-changes
+- package: eclector.tools.release
+- package: eclector.tools.write-changelog
+- package: eclector.tools.write-news
+
+## incrementalist
+- asd: 1
+- systems (2): incrementalist incrementalist/test
+- package: incrementalist
+- package: incrementalist.debug
+- package: incrementalist.dependencies
+- package: incrementalist.test
+- package: incrementalist.test.test-package
+- package: incrementalist.tools.read-changes
+- package: incrementalist.tools.release
+- package: incrementalist.tools.texinfo
+- package: incrementalist.tools.write-changelog
+- package: incrementalist.tools.write-news
+
+## spell
+- asd: 1
+- systems (3): spell spell/simple spell/test
+- package: spell
+- package: spell.test
+- package: spell.tools.generate-documentation
+- package: spell.tools.read-changes
+- package: spell.tools.texinfo
+- package: spell.tools.write-changelog
+- package: spell.tools.write-news
+
+## stealth-mixin
+- asd: 1
+- systems (1): stealth-mixin
+- package: stealth-mixin
+
+## text.editing
+- asd: 1
+- systems (2): text.editing text.editing/test
+- package: text.editing
+- package: text.editing.expression
+- package: text.editing.expression.test
+- package: text.editing.generate-documentation
+- package: text.editing.search
+- package: text.editing.search.test
+- package: text.editing.test
+
+## trucler
+- asd: 5
+- systems (5): trucler trucler-base trucler-native trucler-native-test trucler-reference
+- package: trucler
+- package: trucler-native
+- package: trucler-native-ccl
+- package: trucler-native-sbcl
+- package: trucler-native-test
+- package: trucler-reference
+
+## typesetting
+- asd: 1
+- systems (2): typesetting typesetting/tests
+- package: typesetting
+- package: typesetting-tests
+
+## utilities.print-items
+- asd: 1
+- systems (2): utilities.print-items utilities.print-items/test
+- package: utilities.print-items  (nicknames: print-items)
+- package: utilities.print-items.test
+
+## utilities.print-tree
+- asd: 1
+- systems (2): utilities.print-tree utilities.print-tree/test
+- package: print-tree.examples.asdf
+- package: print-tree.examples.minimal
+- package: utilities.print-tree
+- package: utilities.print-tree.test
+
+## bitfield-20211230-git
+- asd: 1
+- systems (1): bitfield
+- package: bitfield
+
+## clouseau-stub
+- asd: 1
+- systems (1): clouseau
+- package: clouseau
+
+## cl-sdl2（Quicklisp dist 内）
+- systems (2): sdl2 sdl2/examples
+- package: sdl2
+- package: sdl2-examples
+- package: sdl2-ffi
+- package: sdl2-ffi.accessors
+- package: sdl2-ffi.functions
+
+## 合计
+- 系统 110 个
+- 包 187 个；昵称 8 个
+
+### 全部系统名
+CLIM-spec
+bitfield
+clim
+clim-core
+clim-core/frames
+clim-core/silex
+clim-core/streams
+clim-core/system
+clim-examples
+clim-examples/superapp
+clim-lisp
+clouseau
+cluffer
+cluffer-base
+cluffer-emacs-compatibility
+cluffer-simple-buffer
+cluffer-simple-line
+cluffer-standard-buffer
+cluffer-standard-line
+cluffer-test
+concrete-syntax-tree
+concrete-syntax-tree-destructuring
+concrete-syntax-tree-lambda-list
+concrete-syntax-tree-lambda-list/test
+concrete-syntax-tree-source-info
+concrete-syntax-tree/test
+eclector
+eclector-concrete-syntax-tree
+eclector-concrete-syntax-tree/test
+eclector.syntax-extensions
+eclector.syntax-extensions/test
+eclector/test
+esclados
+esclados-buffer
+esclados-command-parser
+esclados-command-processing
+esclados-command-table-manipulation
+esclados-event-handling
+esclados-example
+esclados-frame
+esclados-help
+esclados-info-pane
+esclados-io
+esclados-keyboard-macros
+esclados-minibuffer
+esclados-pane
+esclados-standard-key-bindings
+esclados-top-level
+esclados-utilities
+incrementalist
+incrementalist/test
+mcclim
+mcclim-bitmaps
+mcclim-fonts
+mcclim-fonts/truetype
+mcclim-layouts
+mcclim-layouts/tab
+mcclim-null
+mcclim-raster-image
+mcclim-raster-image/test
+mcclim-render
+mcclim-sdl2
+mcclim-sdl2/base
+mcclim-sdl2/fast
+mcclim-sdl2/full
+mcclim-sdl2/slow
+mcclim-sdl2/staging
+mcclim-sdl2/test
+mcclim/extensions
+mcclim/looks
+mcclim/test
+mcclim/test-util
+sdl2
+sdl2/examples
+second-climacs-base
+second-climacs-buffer-compilation
+second-climacs-clim
+second-climacs-clim-base
+second-climacs-clim-common-lisp-view
+second-climacs-clim-fundamental-view
+second-climacs-command
+second-climacs-extensions
+second-climacs-math
+second-climacs-rich-text
+second-climacs-syntax-common-lisp
+second-climacs-syntax-common-lisp-indentation
+second-climacs-syntax-fundamental
+silex
+silex/geometry
+silex/graphics
+silex/system
+silex/tests
+silex/windowing
+spell
+spell/simple
+spell/test
+stealth-mixin
+text.editing
+text.editing/test
+trucler
+trucler-base
+trucler-native
+trucler-native-test
+trucler-reference
+typesetting
+typesetting/tests
+utilities.print-items
+utilities.print-items/test
+utilities.print-tree
+utilities.print-tree/test
+
+### 全部包名（含昵称，同一行内）
+APP
+CLIM-DEMO.ACCEPTING-VALUES
+CLIM-DEMO.ANIMATION-PULSE
+CLIM-DEMO.AV-TEST
+CLIM-DEMO.BORDERS-AND-OUTLINES
+CLIM-DEMO.CONCURRENT-DRAW
+CLIM-DEMO.CONCURRENT-GRID
+CLIM-DEMO.CONCURRENT-TEXT
+CLIM-DEMO.DINGUS
+CLIM-DEMO.DRAW-TEXT-TEST
+CLIM-DEMO.DRAWING-TESTS
+CLIM-DEMO.INDIRECT-GESTURES
+CLIM-DEMO.SEOS-BASELINE
+CLIM-DEMO.SEOS-WRFG
+CLIM-DEMO.TABLES-WITH-BORDERS
+CLIM-DEMO.TIMER-GESTURES
+CLIM-DEMO.TWO-PROMPTS
+CLIM-DEMO.UNIQUE-ID-TEST
+CLIM-SYS
+CLIM-SYS/DYNAMIC-VARS
+CLIM-TESTS
+CLUFFER-CLIM
+MCCLIM-NULL
+SILEX/TESTS
+app
+bitfield
+clim
+clim-backend
+clim-demo
+clim-demo.address-book
+clim-demo.app
+clim-demo.calculator
+clim-demo.checkers
+clim-demo.clim-fig
+clim-demo.colorslider
+clim-demo.coord-swizzling
+clim-demo.drag-and-drop-example
+clim-demo.execute-frame-command
+clim-demo.file-manager
+clim-demo.graph-formatting-test
+clim-demo.hierarchy
+clim-demo.image-transform-demo
+clim-demo.menu-test
+clim-demo.misc
+clim-demo.modifier-demo
+clim-demo.names-and-icons
+clim-demo.nested-clipping
+clim-demo.output-record-example-1
+clim-demo.patterns
+clim-demo.pixmaps
+clim-demo.presentation-translators-test
+clim-demo.reinitialize-frame
+clim-demo.sheet-geometry
+clim-demo.slider-test
+clim-demo.stopwatch
+clim-demo.tabdemo
+clim-demo.text-gadgets
+clim-demo.town-example
+clim-demo.transformations-test
+clim-demo.views-example
+clim-extensions
+clim-internals
+clim-lisp
+clim-lisp-patch
+clim-simple-editor-record
+clim-simple-editor-record-test
+clim-sys
+clim-tab-layout
+clim-test-util
+clim-user
+clouseau
+cluffer
+cluffer-base
+cluffer-emacs
+cluffer-internal
+cluffer-simple-buffer
+cluffer-simple-line
+cluffer-standard-buffer
+cluffer-standard-line
+cluffer-test
+concrete-syntax-tree
+concrete-syntax-tree-lambda-list-test
+concrete-syntax-tree-source-info
+concrete-syntax-tree-test
+concrete-syntax-tree.tools.read-changes
+concrete-syntax-tree.tools.release
+concrete-syntax-tree.tools.texinfo
+concrete-syntax-tree.tools.write-changelog
+concrete-syntax-tree.tools.write-news
+eclector.base
+eclector.concrete-syntax-tree
+eclector.concrete-syntax-tree.test
+eclector.parse-result
+eclector.parse-result.test
+eclector.reader
+eclector.reader.test
+eclector.readtable
+eclector.readtable.simple
+eclector.readtable.simple.test
+eclector.readtable.test
+eclector.syntax-extensions.extended-package-prefix
+eclector.syntax-extensions.extended-package-prefix.test
+eclector.syntax-extensions.s-expression-comment
+eclector.syntax-extensions.s-expression-comment.test
+eclector.syntax-extensions.test
+eclector.test
+eclector.tools.read-changes
+eclector.tools.release
+eclector.tools.write-changelog
+eclector.tools.write-news
+esclados-buffer
+esclados-command-parser
+esclados-command-processor
+esclados-command-table-manipulation
+esclados-event-handling
+esclados-example
+esclados-frame
+esclados-help
+esclados-info-pane
+esclados-io
+esclados-keyboard-macros
+esclados-minibuffer
+esclados-pane
+esclados-standard-key-bindings
+esclados-top-level
+esclados-utils
+incrementalist
+incrementalist.debug
+incrementalist.dependencies
+incrementalist.test
+incrementalist.test.test-package
+incrementalist.tools.read-changes
+incrementalist.tools.release
+incrementalist.tools.texinfo
+incrementalist.tools.write-changelog
+incrementalist.tools.write-news
+mcclim-font
+mcclim-raster-image
+mcclim-raster-image.test
+mcclim-render
+mcclim-sdl2
+mcclim-truetype
+my-first-app
+print-tree.examples.asdf
+print-tree.examples.minimal
+sdl2
+sdl2-examples
+sdl2-ffi
+sdl2-ffi.accessors
+sdl2-ffi.functions
+second-climacs-base
+second-climacs-buffer-compilation
+second-climacs-clim-base
+second-climacs-clim-view-common-lisp
+second-climacs-clim-view-fundamental
+second-climacs-command
+second-climacs-math
+second-climacs-rich-text
+second-climacs-syntax-common-lisp
+second-climacs-syntax-fundamental
+spell
+spell.test
+spell.tools.generate-documentation
+spell.tools.read-changes
+spell.tools.texinfo
+spell.tools.write-changelog
+spell.tools.write-news
+stealth-mixin
+text.editing
+text.editing.expression
+text.editing.expression.test
+text.editing.generate-documentation
+text.editing.search
+text.editing.search.test
+text.editing.test
+trucler
+trucler-native
+trucler-native-ccl
+trucler-native-sbcl
+trucler-native-test
+trucler-reference
+typesetting
+typesetting-tests
+utilities.print-items
+utilities.print-items.test
+utilities.print-tree
+utilities.print-tree.test
+
+### 全部昵称
+CLIM-NULL
+clim-render
+climb
+clime
+climi
+cst
+cst-source-info
+print-items
