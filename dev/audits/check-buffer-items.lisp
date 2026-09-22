@@ -44,7 +44,7 @@
           (let* ((entry (first (eikonal.syntax.fundamental:prefix analyzer)))
                  (contents (eikonal.syntax.fundamental:contents entry)))
             (format t "~&@@@ 分析器里的 contents = ~s~%" contents)
-            ;; 渲染层做的第一件事（View/Fundamental/view.lisp:82）
+            ;; 渲染层做的第一件事（View/fundamental/view.lisp:82）
             (format t "~&@@@ 渲染层的 (coerce contents 'string) -> ~a~%"
                     (handler-case (progn (coerce contents 'string) :ok)
                       (error (c) (list :error (type-of c)))))))

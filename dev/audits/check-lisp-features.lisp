@@ -59,7 +59,7 @@
              "COM-UNDO" "COM-QUERY-REPLACE" "COM-ISEARCH-FORWARD-REGEXP"))
   (let ((found '()))
     (dolist (pkg '("SECOND-CLIMACS-CLIM-BASE" "SECOND-CLIMACS-CLIM-VIEW-COMMON-LISP"
-                   "SECOND-CLIMACS-SYNTAX-COMMON-LISP" "TEXT.EDITING" "CLIM"))
+                   "SECOND-CLIMACS-SYNTAX-COMMON-LISP" "TEXT.EDITING" "clim"))
       (multiple-value-bind (sym status) (find-symbol p pkg)
         (when (and sym status (fboundp sym)) (push (list pkg p) found))))
     (format t "~&@@@   ~a -> ~a~%" p (or found :none))))

@@ -83,7 +83,7 @@ interface management system."
   :depends-on ("eikonal.mcclim"
                "fiveam"
                "eikonal.mcclim/test.util")
-  :components ((:module "Tests"
+  :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
                              (:file "utils")
@@ -126,7 +126,7 @@ interface management system."
 (defsystem "eikonal.mcclim/test.util"
   :depends-on ("eikonal.mcclim"
                "fiveam")
-  :components ((:module "Tests/util"
+  :components ((:module "tests/util"
                 :serial t
                 :components ((:file "package")
                              (:file "test-page")))))

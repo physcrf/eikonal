@@ -49,7 +49,7 @@ jobs:
       - name: gather-artifacts
         run: |
           mkdir -p artifacts
-          mv -v Code/GUI/McCLIM-ESA/second-climacs artifacts/
+          mv -v Code/gui/mcclim-esa/second-climacs artifacts/
 
       - name: upload-artifacts
         uses: actions/upload-artifact@v4

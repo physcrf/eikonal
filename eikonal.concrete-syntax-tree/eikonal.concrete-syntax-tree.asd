@@ -33,7 +33,7 @@
 (defsystem "eikonal.concrete-syntax-tree/test"
   :depends-on ("fiveam"
                "eikonal.concrete-syntax-tree")
-  :pathname   "Test"
+  :pathname   "test"
   :serial     t
   :components ((:file "packages")
                (:file "random-expression")

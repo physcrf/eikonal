@@ -90,8 +90,8 @@
 "progns" :base "progn" :type :noun :number :plural
 "progns'" :base "progn" :type :noun :number :plural :case :genitive
 
-"SBCL" :base "SBCL" :type :noun :number :singular
-"SBCL's" :base "SBCL" :type :noun :number :singular :case :genitive
+"sbcl" :base "sbcl" :type :noun :number :singular
+"SBCL's" :base "sbcl" :type :noun :number :singular :case :genitive
 
 "rational" :base "rational" :type :noun :number :singular
 "rational's" :base "rational" :type :noun :number :singular :case :genitive

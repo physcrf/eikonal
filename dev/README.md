@@ -1,7 +1,7 @@
 # Second-Climacs/dev — 调试与审计用的外围工具
 
 把 Second Climacs（climacs-2）在本地 McCLIM fork 上跑起来时用的审计脚本、探针、演示
-和常驻 REPL 的调试通道。它们**不是编辑器源码**（编辑器在 `../Code/`），但和它一起
+和常驻 REPL 的调试通道。它们**不是编辑器源码**（编辑器在 `../code/`），但和它一起
 版本控制，因为它们记录了「怎么验证」和「怎么踩坑」，是这套东西能继续改下去的前提。
 
 ```
@@ -38,7 +38,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 ### 1.5 真实输入：先确认它到底到不到得了
 
 - **创建 frame 的那个 process 必须就地运行它的命令循环**。McCLIM 的 SDL2 后端要求
-  「初始化 SDL2 的进程」＝「跑事件循环的进程」（`Backends/SDL2/utilities.lisp`：
+  「初始化 SDL2 的进程」＝「跑事件循环的进程」（`Backends/sdl2/utilities.lisp`：
   SDL2 is expected to run in the main thread；`assert-sdl2-thread`）。`climacs-init.lisp`
   的 `MAKE-CLIMACS-FRAME` 原来是「一个 process 创建、另一个 process 跑命令循环」，
   结果窗口画得很好、**真实键盘和鼠标事件一个都到不了**。也不能图省事搬到 REPL 的主
@@ -218,16 +218,16 @@ cd Second-Climacs/dev/repl
 
 ## 四、tools/ — 生成与探针
 
-- `generate-symbols.py` → `../Code/Extensions/Math/symbols.lisp`：名字 → 原子类/字体/码位。
+- `generate-symbols.py` → `../code/extensions/math/symbols.lisp`：名字 → 原子类/字体/码位。
   数据来自 TeX Live 的 `fontmath.ltx`、`unicode-math-table.tex`，以及墨干（Mogan）源码里的
   TeXmacs 编码表（主表 + 别名表）。函数名（`sin`/`lim`…）也按 TeXmacs 的
   `Unary-operator-textual-symbol` / `Binary-operator-symbol` / `N-ary-operator-symbol`
   分类生成。
-- `generate-cm-metrics.py` → `../Code/Extensions/Math/cm-metrics.lisp`：真 TFM
+- `generate-cm-metrics.py` → `../code/extensions/math/cm-metrics.lisp`：真 TFM
   （`tftopl` 读 cmr/cmmi/cmsy/cmex 的 10/7/5pt）里全部字形的度量。引擎自带的字体表只覆盖
   它测试用到的字形（cmsy10 只有 0–18、49、112、126），`≤`(20)、`→`(33)、`∈`(50) 取不到
   度量就是**空盒**——符号会静默消失。
-- `generate-symbols-unicode.py` → `../Code/Extensions/Math/symbols-unicode.lisp`：CM 没有
+- `generate-symbols-unicode.py` → `../code/extensions/math/symbols-unicode.lisp`：CM 没有
   字形、但显示字体画得出来的符号（DejaVu Serif 与 FreeSerif 两张 cmap 都读；FreeSerif
   由 McCLIM 以可选家族 `:free-serif` 提供）。同一个脚本还量出「自带尺寸」字形
   （定界符/根号/大运算符等 48 个码位）的**墨迹盒**，`formula.lisp` 用它把字形映射到
@@ -245,7 +245,7 @@ cd Second-Climacs/dev/repl
   点击切过去。**待用户确认**：点 `Buffers` → 选一个缓冲区是否真的切换。
   切换/打开/关闭的函数与命令都验证过；键盘绑定（`C-TAB`/`C-S-TAB`/`C-M-n`/`C-M-w`）
   写好但未验证。
-- **窗口分区**（`Code/GUI/McCLIM-ESA/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
+- **窗口分区**（`Code/gui/mcclim-esa/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
   `C-M-0` 关一块、`C-M-1` 只留一块）：分/合、窗格数、几何（两块各 800×614、三块后回到
   一整块 `(12 0 1600 1228)`）都验证过；改完布局要整帧重画（见「约定与坑」第 3 条）。
   **第 8 轮的结构性修正** ✓：
@@ -364,7 +364,7 @@ cd Second-Climacs/dev/repl
     * McCLIM 的 `distribute-event`（`Silex/windowing/ports.lisp` ✓）对指针事件**会做命中
       测试** ✓：注释写着「Events are delivered to the **innermost child** of the sheet」✗
       → **「顶层不向下分发」这条嫌疑不成立** ✗（原文档里那条作废 ✓）。
-    * ESA 的 `top-level`（`esclados/Top-level/top-level.lisp` ✓）是**自己读手势**的 ✗
+    * ESA 的 `top-level`（`esclados/top-level/top-level.lisp` ✓）是**自己读手势**的 ✗
       （`cmd:process-gestures-or-command` ✓，`*standard-input*` = 文本窗格 ✓）—— 键盘因此
       必通 ✓，而其它窗格（菜单栏 ✓）要走 McCLIM 自己的分发 ✓。
     * 于是剩下的最可能原因就是后端里那条 **FIXME** ✗：SDL2 刚获得焦点时会**吞掉第一次
@@ -509,6 +509,6 @@ cd Second-Climacs/dev/repl
      全摘掉，而一个缓冲区可以在多个窗格里各有一个 view——于是另一个窗格变白、还被从
      `frame:windows` 里摘掉。现在只换**当前窗格**的 view（验证：分区后切缓冲区，
      窗格数仍是 2、两块都还有缓冲区）。
-- **代码侧**：`Second-Climacs`（编辑器 + `Code/Extensions/{Math,Rich-Text}` + 框架的行内
+- **代码侧**：`Second-Climacs`（编辑器 + `Code/extensions/{Math,Rich-Text}` + 框架的行内
   对象/presentation/文档协议）与本地 `McCLIM`（唯一一处改动：`Extensions/fonts/
   fontconfig.lisp` 增加可选的 `:free-serif` 家族）两个仓库都是干净的。

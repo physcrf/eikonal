@@ -66,7 +66,7 @@
 
 ;;; --- 4. 扩展进入后，CL 视图确实能工作 -----------------------------------
 (defparameter *file*
-  #p"/home/crf/.quicklisp/local-projects/eikonal/Code/GUI/McCLIM-ESA/View/Fundamental/view.lisp")
+  #p"/home/crf/.quicklisp/local-projects/eikonal/code/gui/mcclim-esa/view/fundamental/view.lisp")
 
 (let* ((buffer (eikonal.base:make-empty-standard-buffer)))
   (with-open-file (s *file*)
