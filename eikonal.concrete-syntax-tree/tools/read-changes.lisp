@@ -1,4 +1,4 @@
-(cl:defpackage #:concrete-syntax-tree.tools.read-changes
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.read.changes (:nicknames #:concrete-syntax-tree.tools.read-changes)
   (:use
    #:cl)
 

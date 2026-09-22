@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.syntax-extensions.s-expression-comment.test
+(cl:defpackage #:eikonal.eclector.syntax.extensions.s.expression.comment.test (:nicknames #:eclector.syntax-extensions.s-expression-comment.test)
   (:use
    #:cl
    #:fiveam))

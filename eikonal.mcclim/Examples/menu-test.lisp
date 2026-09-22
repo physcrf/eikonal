@@ -8,7 +8,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:clim-demo.menu-test
+(defpackage #:eikonal.clim.demo.menu.test (:nicknames #:clim-demo.menu-test)
   (:use #:clim #:clim-extensions #:clim-lisp)
   (:export #:menu-test))
 

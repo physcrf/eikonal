@@ -8,7 +8,7 @@
 ;;;
 ;;; Demonstrates the application of transforms to image patterns and text.
 
-(defpackage #:clim-demo.image-transform-demo
+(defpackage #:eikonal.clim.demo.image.transform.demo (:nicknames #:clim-demo.image-transform-demo)
   (:use #:clim-lisp)
   (:export #:image-transform-demo))
 

@@ -12,7 +12,7 @@
 ;;; environment, these changes may or may not be immediately picked up
 ;;; and displayed by the window manager and/or graphical environment.
 
-(cl:defpackage #:clim-demo.names-and-icons
+(cl:defpackage #:eikonal.clim.demo.names.and.icons (:nicknames #:clim-demo.names-and-icons)
   (:use
    #:clim-lisp
    #:clim)

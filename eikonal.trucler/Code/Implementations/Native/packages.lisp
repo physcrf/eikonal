@@ -1,5 +1,5 @@
 (in-package #:common-lisp-user)
 
-(defpackage #:trucler-native
+(defpackage #:eikonal.trucler.native (:nicknames #:trucler-native)
   (:use #:common-lisp)
   (:export #:client))

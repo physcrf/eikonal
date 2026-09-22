@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.concrete-syntax-tree.test
+(cl:defpackage #:eikonal.eclector.concrete.syntax.tree.test (:nicknames #:eclector.concrete-syntax-tree.test)
   (:use
    #:common-lisp
    #:fiveam)

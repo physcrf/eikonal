@@ -11,7 +11,7 @@
 ;;; A simple RGB color chooser example.
 ;;;
 
-(defpackage #:clim-demo.colorslider
+(defpackage #:eikonal.clim.demo.colorslider (:nicknames #:clim-demo.colorslider)
   (:use
    #:clim-lisp
    #:clim)

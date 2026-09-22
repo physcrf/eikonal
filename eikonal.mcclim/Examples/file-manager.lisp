@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:clim-demo.file-manager
+(defpackage #:eikonal.clim.demo.file.manager (:nicknames #:clim-demo.file-manager)
   (:use
    #:clim-lisp
    #:clim)

@@ -1,4 +1,4 @@
-(cl:defpackage #:concrete-syntax-tree.tools.write-news
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.write.news (:nicknames #:concrete-syntax-tree.tools.write-news)
   (:use
    #:cl)
 

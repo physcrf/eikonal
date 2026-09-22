@@ -1,4 +1,4 @@
-(cl:defpackage #:concrete-syntax-tree-lambda-list-test
+(cl:defpackage #:eikonal.concrete-syntax-tree.lambda.list.test (:nicknames #:concrete-syntax-tree-lambda-list-test)
   (:use
    #:common-lisp)
 

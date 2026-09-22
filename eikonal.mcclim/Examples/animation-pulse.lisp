@@ -13,7 +13,7 @@
 ;;; This code is much faster than concurrent drawing from different threads,
 ;;; because there are no competition to access the output record history.
 
-(defpackage "CLIM-DEMO.ANIMATION-PULSE"
+(defpackage "eikonal.clim.demo.animation.pulse" (:nicknames "CLIM-DEMO.ANIMATION-PULSE")
   (:use "CLIM-LISP" "CLIM")
   (:export "ANIMATION-PULSE"))
 (in-package "CLIM-DEMO.ANIMATION-PULSE")

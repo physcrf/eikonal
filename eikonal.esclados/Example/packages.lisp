@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-example
+(defpackage #:eikonal.esclados.example (:nicknames #:esclados-example)
   (:use #:common-lisp)
   (:local-nicknames (#:mini #:esclados-minibuffer)
                     (#:info #:esclados-info-pane)

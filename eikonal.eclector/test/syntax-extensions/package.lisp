@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.syntax-extensions.test
+(cl:defpackage #:eikonal.eclector.syntax.extensions.test (:nicknames #:eclector.syntax-extensions.test)
   (:use
    #:cl
    #:fiveam)

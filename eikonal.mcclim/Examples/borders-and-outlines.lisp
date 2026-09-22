@@ -1,5 +1,5 @@
 
-(defpackage "CLIM-DEMO.BORDERS-AND-OUTLINES"
+(defpackage "eikonal.clim.demo.borders.and.outlines" (:nicknames "CLIM-DEMO.BORDERS-AND-OUTLINES")
   (:use "CLIM" "CLIM-LISP")
   (:export "FRAME"))
 (in-package "CLIM-DEMO.BORDERS-AND-OUTLINES")

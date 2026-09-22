@@ -29,7 +29,7 @@
 ;;; we :USE the CLIM-LISP package rather than the COMMON-LISP package.
 ;;; Notice also that we do not :USE the CLIM package.  Instead we use
 ;;; explicit package prefixes for all CLIM symbols.
-(defpackage #:clim-demo.output-record-example-1
+(defpackage #:eikonal.clim.demo.output.record.example.1 (:nicknames #:clim-demo.output-record-example-1)
   (:use #:clim-lisp)
   (:export #:output-record-example-1))
 

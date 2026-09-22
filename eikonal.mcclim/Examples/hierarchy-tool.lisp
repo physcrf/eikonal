@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:clim-demo.hierarchy
+(defpackage #:eikonal.clim.demo.hierarchy (:nicknames #:clim-demo.hierarchy)
   (:use #:clim-lisp #:clim)
   (:export #:hierarchy))
 (in-package #:clim-demo.hierarchy)

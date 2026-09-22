@@ -14,7 +14,7 @@
 ;;; copying the pixmap on replay, and regenerating on damage. Yes, this requires
 ;;; us to put a firm distinction between repaint and repaint in the core.
 
-(defpackage "CLIM-DEMO.CONCURRENT-GRID"
+(defpackage "eikonal.clim.demo.concurrent.grid" (:nicknames "CLIM-DEMO.CONCURRENT-GRID")
   (:use "CLIM-LISP" "CLIM")
   (:export "CONCURRENT-GRID"))
 (in-package "CLIM-DEMO.CONCURRENT-GRID")

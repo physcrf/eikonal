@@ -11,7 +11,7 @@
 ;;; possible to subclass it. This file implements a line without this drawback.
 ;;; This code is derived from Cluffer's standard line implementation.
 
-(defpackage "CLUFFER-CLIM"
+(defpackage "eikonal.cluffer.clim" (:nicknames "CLUFFER-CLIM")
   (:use "COMMON-LISP")
   (:export
    "LINE"

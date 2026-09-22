@@ -1,4 +1,4 @@
-(defpackage #:mcclim-truetype
+(defpackage #:eikonal.mcclim.truetype (:nicknames #:mcclim-truetype)
   (:use #:climi #:clim #:clim-lisp #:climb #:clime)
   (:import-from #:climi
                 #:round-coordinate

@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.parse-result.test
+(cl:defpackage #:eikonal.eclector.parse.result.test (:nicknames #:eclector.parse-result.test)
   (:use
    #:common-lisp
    #:fiveam)

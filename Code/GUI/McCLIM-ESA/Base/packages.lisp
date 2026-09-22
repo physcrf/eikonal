@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:second-climacs-clim-base
+(defpackage #:eikonal.clim.base (:nicknames #:second-climacs-clim-base)
   (:use
    #:common-lisp)
 

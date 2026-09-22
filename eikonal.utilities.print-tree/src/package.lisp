@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:utilities.print-tree
+(cl:defpackage #:eikonal.utilities.print-tree (:nicknames #:utilities.print-tree)
   (:use
    #:cl
    #:alexandria)

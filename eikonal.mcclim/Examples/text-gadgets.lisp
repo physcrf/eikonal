@@ -1,4 +1,4 @@
-(defpackage #:clim-demo.text-gadgets
+(defpackage #:eikonal.clim.demo.text.gadgets (:nicknames #:clim-demo.text-gadgets)
   (:use #:clim-lisp #:clim))
 (in-package #:clim-demo.text-gadgets)
 

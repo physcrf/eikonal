@@ -1,4 +1,4 @@
-(cl:defpackage #:incrementalist.tools.write-changelog
+(cl:defpackage #:eikonal.incrementalist.tools.write.changelog (:nicknames #:incrementalist.tools.write-changelog)
   (:use
    #:cl)
 

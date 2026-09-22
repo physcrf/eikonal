@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.test
+(cl:defpackage #:eikonal.eclector.test (:nicknames #:eclector.test)
   (:use
    #:common-lisp
    #:alexandria

@@ -9,7 +9,7 @@
 ;;; A testing application for the function EXECUTE-FRAME-COMMAND.
 ;;;
 
-(defpackage #:clim-demo.execute-frame-command
+(defpackage #:eikonal.clim.demo.execute.frame.command (:nicknames #:clim-demo.execute-frame-command)
   (:use #:clim-lisp #:clim)
   (:export #:run #:homogenous))
 (in-package #:clim-demo.execute-frame-command)

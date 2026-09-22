@@ -1,4 +1,4 @@
-(defpackage "CLIM-DEMO.SEOS-BASELINE"
+(defpackage "eikonal.clim.demo.seos.baseline" (:nicknames "CLIM-DEMO.SEOS-BASELINE")
   (:use "CLIM-LISP" "CLIM" "CLIME")
   (:export "SEOS-BASELINE"))
 (in-package "CLIM-DEMO.SEOS-BASELINE")

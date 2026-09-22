@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:clim-demo.presentation-translators-test
+(defpackage #:eikonal.clim.demo.presentation.translators.test (:nicknames #:clim-demo.presentation-translators-test)
   (:use #:clim #:clim-lisp)
   (:export #:run #:presentation-translators-test))
 (in-package #:clim-demo.presentation-translators-test)

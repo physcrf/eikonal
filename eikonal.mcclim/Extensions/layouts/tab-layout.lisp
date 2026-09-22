@@ -24,7 +24,7 @@
 ;;;
 ;;; Adapted for inclusion into McCLIM by David Lichteblau.
 
-(defpackage #:clim-tab-layout
+(defpackage #:eikonal.clim.tab.layout (:nicknames #:clim-tab-layout)
   (:use #:clim #:clim-lisp)
   (:import-from #:alexandria
                 #:when-let

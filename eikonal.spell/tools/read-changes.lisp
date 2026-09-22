@@ -1,4 +1,4 @@
-(cl:defpackage #:spell.tools.read-changes
+(cl:defpackage #:eikonal.spell.tools.read.changes (:nicknames #:spell.tools.read-changes)
   (:use
    #:cl)
 

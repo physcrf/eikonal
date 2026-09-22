@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage :stealth-mixin
+(defpackage :eikonal.stealth-mixin (:nicknames :stealth-mixin)
   (:use #:common-lisp)
   (:export
    #:class-stealth-mixins

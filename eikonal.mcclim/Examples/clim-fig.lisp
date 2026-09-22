@@ -12,7 +12,7 @@
 ;;; A simple vector drawing application.
 ;;;
 
-(defpackage #:clim-demo.clim-fig
+(defpackage #:eikonal.clim.demo.clim.fig (:nicknames #:clim-demo.clim-fig)
   (:use #:clim-lisp #:clim)
   (:import-from #:alexandria #:when-let #:curry)
   (:export #:clim-fig)) ; Function and application frame class

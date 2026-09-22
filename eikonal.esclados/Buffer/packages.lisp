@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-buffer
+(defpackage #:eikonal.esclados.buffer (:nicknames #:esclados-buffer)
   (:use :clim-lisp)
   (:local-nicknames (#:utils #:esclados-utils))
   (:export #:frame-make-buffer-from-stream #:make-buffer-from-stream

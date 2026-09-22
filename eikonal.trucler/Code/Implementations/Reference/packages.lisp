@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:trucler-reference
+(defpackage #:eikonal.trucler.reference (:nicknames #:trucler-reference)
   (:use #:common-lisp)
   (:export #:environment
            #:global-environment

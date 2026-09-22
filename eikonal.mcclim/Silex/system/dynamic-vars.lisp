@@ -38,7 +38,7 @@
    (ql:quickload "trivial-garbage")
    (ql:quickload "bordeaux-threads"))
 
- (cl:defpackage "CLIM-SYS"
+ (cl:defpackage "eikonal.clim.sys" (:nicknames "CLIM-SYS")
    (:use "CL")
    (:export "MAKE-LOCK" "WITH-LOCK-HELD" "CURRENT-PROCESS"))
  (cl:in-package "CLIM-SYS")
@@ -52,7 +52,7 @@
  (defmacro with-lock-held ((var) &body body)
    `(bt:with-lock-held (,var) ,@body)))
 
-(defpackage "CLIM-SYS/DYNAMIC-VARS"
+(defpackage "eikonal.clim.sys/dynamic.vars" (:nicknames "CLIM-SYS/DYNAMIC-VARS")
   (:use "CLOSER-COMMON-LISP" "CLIM-SYS")
   (:local-nicknames ("MOP" "C2MOP")))
 (in-package "CLIM-SYS/DYNAMIC-VARS")

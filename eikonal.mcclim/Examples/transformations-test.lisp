@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:clim-demo.transformations-test
+(defpackage #:eikonal.clim.demo.transformations.test (:nicknames #:clim-demo.transformations-test)
   (:use #:clim #:clim-lisp))
 
 (in-package #:clim-demo.transformations-test)

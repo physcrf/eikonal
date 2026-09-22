@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.reader
+(cl:defpackage #:eikonal.eclector.reader (:nicknames #:eclector.reader)
   (:use
    #:common-lisp)
 

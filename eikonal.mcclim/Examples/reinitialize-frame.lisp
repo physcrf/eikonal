@@ -1,4 +1,4 @@
-(defpackage #:clim-demo.reinitialize-frame
+(defpackage #:eikonal.clim.demo.reinitialize.frame (:nicknames #:clim-demo.reinitialize-frame)
   (:use #:clim-lisp #:clim)
   (:export #:example-frame))
 (in-package #:clim-demo.reinitialize-frame)

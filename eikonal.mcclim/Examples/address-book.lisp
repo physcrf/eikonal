@@ -2,7 +2,7 @@
 
 ;; $fiHeader: address-book.lisp,v 1.20 1993/07/27 01:45:06 colin Exp $
 
-(defpackage #:clim-demo.address-book
+(defpackage #:eikonal.clim.demo.address.book (:nicknames #:clim-demo.address-book)
   (:use #:clim-lisp #:clim)
   (:export #:address-book))
 (in-package #:clim-demo.address-book)

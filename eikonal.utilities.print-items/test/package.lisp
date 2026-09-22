@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:utilities.print-items.test
+(cl:defpackage #:eikonal.utilities.print-items.test (:nicknames #:utilities.print-items.test)
   (:use
    #:cl
    #:alexandria

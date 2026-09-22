@@ -1,4 +1,4 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:trucler-native-test
+(defpackage #:eikonal.trucler.native.test (:nicknames #:trucler-native-test)
   (:use #:common-lisp))

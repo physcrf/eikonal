@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:mcclim-raster-image.test
+(defpackage #:eikonal.mcclim.raster.image.test (:nicknames #:mcclim-raster-image.test)
   (:use
    #:cl
    #:alexandria

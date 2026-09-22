@@ -1,4 +1,4 @@
-(cl:defpackage "CLIM-TESTS"
+(cl:defpackage "eikonal.clim.tests" (:nicknames "CLIM-TESTS")
   (:use "CLIM-LISP" "CLIM" "CLIME" "FIVEAM")
   (:shadowing-import-from "FIVEAM" "TEST")
   (:import-from "CLIMI"

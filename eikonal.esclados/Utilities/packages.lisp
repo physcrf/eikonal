@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-utils
+(defpackage #:eikonal.esclados.utils (:nicknames #:esclados-utils)
   (:use #:common-lisp)
   (:export #:unlisted
            #:listed

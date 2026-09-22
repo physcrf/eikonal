@@ -1,4 +1,4 @@
-(cl:defpackage #:clouseau
+(cl:defpackage #:eikonal.clouseau (:nicknames #:clouseau)
   (:use #:clim-lisp #:clim)
   ;; INSPECT is inherited from COMMON-LISP where SBCL locks it; shadow it so
   ;; that CLOUSEAU:INSPECT is a fresh, definable symbol.

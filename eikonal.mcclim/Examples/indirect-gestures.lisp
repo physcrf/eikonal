@@ -1,4 +1,4 @@
-(defpackage "CLIM-DEMO.INDIRECT-GESTURES"
+(defpackage "eikonal.clim.demo.indirect.gestures" (:nicknames "CLIM-DEMO.INDIRECT-GESTURES")
   (:use "CLIM-LISP" "CLIM")
   (:export "THE-GAME"))
 (in-package "CLIM-DEMO.INDIRECT-GESTURES")

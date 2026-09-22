@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:print-tree.examples.minimal
+(cl:defpackage #:eikonal.print.tree.examples.minimal (:nicknames #:print-tree.examples.minimal)
   (:use
    #:cl)
 

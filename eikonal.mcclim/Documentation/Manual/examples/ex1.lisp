@@ -1,6 +1,6 @@
 (in-package :common-lisp-user)
 
-(defpackage :my-first-app
+(defpackage :eikonal.my.first.app (:nicknames :my-first-app)
   ;; Imports the appropriate CLIM library
   (:use :clim :clim-lisp)
 

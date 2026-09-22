@@ -9,7 +9,7 @@
 ;;; Pattern and design-related demos.
 ;;;
 
-(defpackage #:clim-demo.patterns
+(defpackage #:eikonal.clim.demo.patterns (:nicknames #:clim-demo.patterns)
   (:use #:clim-lisp #:clim)
   (:import-from #:alexandria #:if-let #:curry #:emptyp #:with-gensyms)
   (:export #:pattern-design-test))

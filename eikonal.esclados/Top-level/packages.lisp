@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-top-level
+(defpackage #:eikonal.esclados.top.level (:nicknames #:esclados-top-level)
   (:use #:common-lisp)
   (:local-nicknames (#:utils #:esclados-utils)
                     (#:cmd #:esclados-command-processor)

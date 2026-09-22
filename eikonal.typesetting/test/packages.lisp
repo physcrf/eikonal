@@ -1,6 +1,6 @@
 ;;;; packages.lisp — test package, suite hierarchy and entry point
 
-(defpackage :typesetting-tests
+(defpackage :eikonal.typesetting.tests (:nicknames :typesetting-tests)
   (:use :cl :typesetting :fiveam)
   (:export #:run-typesetting-tests
            #:fonts-default #:param #:mc #:tree-char #:char-noad #:env-default

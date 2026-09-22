@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.syntax-extensions.s-expression-comment
+(cl:defpackage #:eikonal.eclector.syntax.extensions.s.expression.comment (:nicknames #:eclector.syntax-extensions.s-expression-comment)
   (:use
    #:cl)
 

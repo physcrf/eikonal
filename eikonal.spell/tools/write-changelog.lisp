@@ -1,4 +1,4 @@
-(cl:defpackage #:spell.tools.write-changelog
+(cl:defpackage #:eikonal.spell.tools.write.changelog (:nicknames #:spell.tools.write-changelog)
   (:use
    #:cl)
 

@@ -1,6 +1,6 @@
 (in-package #:common-lisp-user)
 
-(defpackage #:trucler-native-sbcl
+(defpackage #:eikonal.trucler.native.sbcl (:nicknames #:trucler-native-sbcl)
   (:use #:common-lisp)
   (:import-from #:trucler-native #:client)
   (:export

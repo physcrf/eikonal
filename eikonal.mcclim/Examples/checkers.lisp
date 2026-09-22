@@ -10,7 +10,7 @@
 ;;; translators and commands.
 ;;;
 
-(defpackage #:clim-demo.checkers
+(defpackage #:eikonal.clim.demo.checkers (:nicknames #:clim-demo.checkers)
   (:use #:clim-lisp #:clim)
   (:export #:run-checkers #:clim-checkers)
   (:import-from #:alexandria

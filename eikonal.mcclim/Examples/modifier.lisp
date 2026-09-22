@@ -12,7 +12,7 @@
 ;;; feature of CLIM (See Spec 23.2). You can also change the text size of the
 ;;; application always using the PRESENTATION-MODIFIER.
 
-(defpackage #:clim-demo.modifier-demo
+(defpackage #:eikonal.clim.demo.modifier.demo (:nicknames #:clim-demo.modifier-demo)
   (:use #:clim-lisp #:clim)
   (:export #:modifier-demo))
 (in-package #:clim-demo.modifier-demo)

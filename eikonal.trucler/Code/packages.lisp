@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:trucler
+(defpackage #:eikonal.trucler (:nicknames #:trucler)
   (:use #:common-lisp)
   (:shadow #:identity
            #:type

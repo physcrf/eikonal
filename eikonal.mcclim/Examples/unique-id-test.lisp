@@ -26,7 +26,7 @@
 ;;; Moreover there are two commands Redisplay and Shuffle available in the menu
 ;;; that trigger redisplay without interacting with a piece.
 
-(defpackage "CLIM-DEMO.UNIQUE-ID-TEST"
+(defpackage "eikonal.clim.demo.unique.id.test" (:nicknames "CLIM-DEMO.UNIQUE-ID-TEST")
   (:use "CLIM-LISP" "CLIM")
   (:export "UNIQUE-ID-TEST"))
 (in-package "CLIM-DEMO.UNIQUE-ID-TEST")

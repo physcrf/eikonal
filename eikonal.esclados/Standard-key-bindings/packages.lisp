@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-standard-key-bindings
+(defpackage #:eikonal.esclados.standard.key.bindings (:nicknames #:esclados-standard-key-bindings)
   (:use #:common-lisp)
   (:local-nicknames (#:tbl #:esclados-command-table-manipulation)
                     (#:frame #:esclados-frame)

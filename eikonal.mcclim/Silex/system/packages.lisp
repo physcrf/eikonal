@@ -273,7 +273,7 @@
                  (setf export-ansi (grok all-ansi-symbols packages))
                  (setf export-gray (grok gray-symbols gray-packages))
                  `(progn
-                   (defpackage :clim-lisp (:use)
+                   (defpackage :eikonal.clim.lisp (:nicknames :clim-lisp) (:use)
                      ,@(mapcar (lambda (spec)
                                  (destructuring-bind (package . syms) spec
                                    `(:import-from ,package ,@syms)))
@@ -285,7 +285,7 @@
                       ,@(mapcar #'symbol-name export-gray) )) ))))
       (dump-defpackage) ))
 
-(defpackage :clim
+(defpackage :eikonal.clim (:nicknames :clim)
   (:use)
   ;;
   (:import-from :clim-lisp
@@ -1839,7 +1839,7 @@
    #:+dark-cyan+ #:+darkcyan+ #:+dark-magenta+ #:+darkmagenta+
    #:+dark-red+ #:+darkred+ #:+light-green+ #:+lightgreen+ ))
 
-(defpackage :clim-sys
+(defpackage :eikonal.clim.sys (:nicknames :clim-sys)
   (:use)
   ;;
   (:export
@@ -1896,9 +1896,9 @@
    #:object-with-dynamic-slots
    #:slot-dlet))
 
-(defpackage :clim-extensions
+(defpackage :eikonal.clim.extensions
   (:use)
-  (:nicknames :clime)
+  (:nicknames :clim-extensions :clime)
   (:export
    ;; regions
    #:standard-region-complement
@@ -2109,8 +2109,8 @@
 ;;; To start with, I grabbed the methods defined by the CLX backend
 ;;; whose symbol package is CLIM or CLIMI.
 
-(defpackage #:clim-backend
-  (:nicknames :climb)
+(defpackage #:eikonal.clim.backend
+  (:nicknames #:clim-backend :climb)
   (:use :clim :clim-extensions)
   (:export
    ;; CLIM-INTERNALS
@@ -2239,12 +2239,12 @@
    #:destination-file
    #:destination-element-type))
 
-(defpackage :clim-internals
+(defpackage :eikonal.clim.internals
   (:use :clim :clim-sys :clim-extensions :clim-backend :clim-lisp)
-  (:nicknames :climi)
+  (:nicknames :clim-internals :climi)
   (:local-nicknames (:mop #:c2mop))
   (:import-from #:alexandria #:make-keyword #:emptyp #:last-elt #:assoc-value #:xor)
   (:intern #:letf))
 
-(defpackage :clim-user
+(defpackage :eikonal.clim.user (:nicknames :clim-user)
   (:use :clim :clime :clim-lisp))

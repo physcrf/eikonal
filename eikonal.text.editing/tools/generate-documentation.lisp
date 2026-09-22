@@ -1,4 +1,4 @@
-(cl:defpackage #:text.editing.generate-documentation
+(cl:defpackage #:eikonal.text.editing.generate.documentation (:nicknames #:text.editing.generate-documentation)
   (:use
    #:cl)
 

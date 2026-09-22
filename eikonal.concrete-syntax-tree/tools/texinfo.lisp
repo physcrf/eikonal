@@ -1,4 +1,4 @@
-(cl:defpackage #:concrete-syntax-tree.tools.texinfo
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.texinfo (:nicknames #:concrete-syntax-tree.tools.texinfo)
   (:use
    #:cl)
 

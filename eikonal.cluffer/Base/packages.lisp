@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:cluffer
+(defpackage #:eikonal.cluffer (:nicknames #:cluffer)
   (:use)
   (:export
    #:buffer
@@ -59,7 +59,7 @@
    #:last-line-p
    #:update))
 
-(defpackage #:cluffer-internal
+(defpackage #:eikonal.cluffer.internal (:nicknames #:cluffer-internal)
   (:use #:common-lisp)
   (:export #:line-split-line
            #:line-join-line
@@ -74,6 +74,6 @@
            #:dock-line-number
            #:notify-item-count-changed))
 
-(defpackage #:cluffer-base
+(defpackage #:eikonal.cluffer.base (:nicknames #:cluffer-base)
   (:use #:common-lisp)
   (:export))

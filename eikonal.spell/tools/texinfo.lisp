@@ -1,4 +1,4 @@
-(cl:defpackage #:spell.tools.texinfo
+(cl:defpackage #:eikonal.spell.tools.texinfo (:nicknames #:spell.tools.texinfo)
   (:use
    #:cl)
 

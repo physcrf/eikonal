@@ -10,7 +10,7 @@
 ;;; blank-area presentation type.
 ;;;
 
-(defpackage #:clim-demo.pixmaps
+(defpackage #:eikonal.clim.demo.pixmaps (:nicknames #:clim-demo.pixmaps)
   (:use #:clim-lisp #:clim)
   (:export #:pixmaps))
 (in-package #:clim-demo.pixmaps)

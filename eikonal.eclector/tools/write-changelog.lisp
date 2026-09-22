@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.tools.write-changelog
+(cl:defpackage #:eikonal.eclector.tools.write.changelog (:nicknames #:eclector.tools.write-changelog)
   (:use
    #:cl)
 

@@ -20,7 +20,7 @@
 ;;; Based on an idea described by Paul Werkowski in the mcclim-devel mailing
 ;;; list.
 
-(defpackage #:clim-demo.stopwatch
+(defpackage #:eikonal.clim.demo.stopwatch (:nicknames #:clim-demo.stopwatch)
   (:use #:clim #:clim-lisp)
   (:import-from #:alexandria #:when-let)
   (:export #:stopwatch #:run-stopwatch))

@@ -1,4 +1,4 @@
-(cl:defpackage #:second-climacs-clim-view-fundamental
+(cl:defpackage #:eikonal.clim.view.fundamental (:nicknames #:second-climacs-clim-view-fundamental)
   (:use
    #:common-lisp)
 

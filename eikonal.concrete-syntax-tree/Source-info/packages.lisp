@@ -1,5 +1,5 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:concrete-syntax-tree-source-info
-  (:nicknames #:cst-source-info)
+(defpackage #:eikonal.concrete-syntax-tree.source.info
+  (:nicknames #:concrete-syntax-tree-source-info #:cst-source-info)
   (:use #:common-lisp))

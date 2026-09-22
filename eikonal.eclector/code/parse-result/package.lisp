@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.parse-result
+(cl:defpackage #:eikonal.eclector.parse.result (:nicknames #:eclector.parse-result)
   (:use
    #:common-lisp
    #:alexandria)

@@ -1,4 +1,4 @@
-(cl:defpackage #:clim-test-util
+(cl:defpackage #:eikonal.clim.test.util (:nicknames #:clim-test-util)
   (:use
    #:clim-lisp
    #:clim

@@ -1,4 +1,4 @@
-(defpackage #:clim-demo.sheet-geometry
+(defpackage #:eikonal.clim.demo.sheet.geometry (:nicknames #:clim-demo.sheet-geometry)
   (:use #:clim-lisp #:clim)
   (:export #:frame))
 (in-package #:clim-demo.sheet-geometry)

@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-pane
+(defpackage #:eikonal.esclados.pane (:nicknames #:esclados-pane)
   (:use #:common-lisp)
   (:export
    #:pane-mixin

@@ -17,7 +17,7 @@
 ;;; commands in menus, automatically generated menus, and keystroke gestures for
 ;;; commands.
 
-(defpackage #:clim-demo.town-example
+(defpackage #:eikonal.clim.demo.town.example (:nicknames #:clim-demo.town-example)
   (:use #:clim #:clim-lisp)
   (:export #:run #:town-example))
 

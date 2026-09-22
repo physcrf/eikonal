@@ -1,4 +1,4 @@
-(cl:defpackage #:incrementalist.tools.write-news
+(cl:defpackage #:eikonal.incrementalist.tools.write.news (:nicknames #:incrementalist.tools.write-news)
   (:use
    #:cl)
 

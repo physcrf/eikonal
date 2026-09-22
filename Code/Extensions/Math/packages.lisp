@@ -1,4 +1,4 @@
-(cl:defpackage #:second-climacs-math
+(cl:defpackage #:eikonal.math (:nicknames #:second-climacs-math)
   (:use
    #:common-lisp)
 

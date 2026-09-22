@@ -1,4 +1,4 @@
-(cl:defpackage #:second-climacs-buffer-compilation
+(cl:defpackage #:eikonal.buffer.compilation (:nicknames #:second-climacs-buffer-compilation)
   (:use
    #:common-lisp)
 

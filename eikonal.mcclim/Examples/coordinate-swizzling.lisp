@@ -1,7 +1,7 @@
 ;;; ------------------------------------
 ;;; coordinate-swizzling.lisp
 
-(defpackage #:clim-demo.coord-swizzling
+(defpackage #:eikonal.clim.demo.coord.swizzling (:nicknames #:clim-demo.coord-swizzling)
   (:use #:clim-lisp #:clim)
   (:export #:run #:coordinate-swizzling))
 (in-package #:clim-demo.coord-swizzling)

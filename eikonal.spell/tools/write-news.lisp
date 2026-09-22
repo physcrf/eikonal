@@ -1,4 +1,4 @@
-(cl:defpackage #:spell.tools.write-news
+(cl:defpackage #:eikonal.spell.tools.write.news (:nicknames #:spell.tools.write-news)
   (:use
    #:cl)
 

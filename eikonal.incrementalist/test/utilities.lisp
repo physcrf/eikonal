@@ -2,7 +2,7 @@
 
 ;;; Constructing buffer, analyzer and cache
 
-(defpackage incrementalist.test.test-package (:use))
+(defpackage eikonal.incrementalist.test.test.package (:nicknames incrementalist.test.test-package) (:use))
 
 (defun insert-string (cursor string)
   (loop :for c :across string

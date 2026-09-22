@@ -1,4 +1,4 @@
-(cl:defpackage #:incrementalist.dependencies
+(cl:defpackage #:eikonal.incrementalist.dependencies (:nicknames #:incrementalist.dependencies)
   (:use
    #:cl)
 

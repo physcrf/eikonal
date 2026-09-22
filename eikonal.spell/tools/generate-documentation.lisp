@@ -1,4 +1,4 @@
-(cl:defpackage #:spell.tools.generate-documentation
+(cl:defpackage #:eikonal.spell.tools.generate.documentation (:nicknames #:spell.tools.generate-documentation)
   (:use
    #:cl)
 

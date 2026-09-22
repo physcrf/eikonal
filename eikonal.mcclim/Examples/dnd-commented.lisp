@@ -10,7 +10,7 @@
 ;;; could be added to the application.
 ;;;
 
-(defpackage #:clim-demo.drag-and-drop-example
+(defpackage #:eikonal.clim.demo.drag.and.drop.example (:nicknames #:clim-demo.drag-and-drop-example)
   (:use #:clim-lisp #:clim)
   (:export #:dnd-commented))
 (in-package #:clim-demo.drag-and-drop-example)

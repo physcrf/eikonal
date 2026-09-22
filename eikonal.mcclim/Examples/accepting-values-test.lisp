@@ -1,4 +1,4 @@
-(defpackage "CLIM-DEMO.ACCEPTING-VALUES"
+(defpackage "eikonal.clim.demo.accepting.values" (:nicknames "CLIM-DEMO.ACCEPTING-VALUES")
   (:use "CLIM-LISP" "CLIM")
   (:export "AV-TEST"))
 (in-package "CLIM-DEMO.ACCEPTING-VALUES")

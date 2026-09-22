@@ -1,4 +1,4 @@
-(defpackage #:mcclim-raster-image
+(defpackage #:eikonal.mcclim.raster.image (:nicknames #:mcclim-raster-image)
     (:use :clim :clim-lisp :clim-backend :mcclim-render)
     (:import-from :climi
                   #:port-grafts

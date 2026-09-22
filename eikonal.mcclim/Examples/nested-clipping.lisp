@@ -20,7 +20,7 @@
 ;;; For clarity below each circle we draw grey circle to show the full extent
 ;;; of the figure.
 
-(defpackage #:clim-demo.nested-clipping
+(defpackage #:eikonal.clim.demo.nested.clipping (:nicknames #:clim-demo.nested-clipping)
   (:use #:clim-lisp #:clim)
   (:export #:run #:nested-clipping))
 (in-package #:clim-demo.nested-clipping)

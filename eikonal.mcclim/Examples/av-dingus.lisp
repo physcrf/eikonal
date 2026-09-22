@@ -1,4 +1,4 @@
-(defpackage "CLIM-DEMO.DINGUS"
+(defpackage "eikonal.clim.demo.dingus" (:nicknames "CLIM-DEMO.DINGUS")
   (:use "CLIM-LISP")
   (:export "DINGUS"))
 (in-package "CLIM-DEMO.DINGUS")

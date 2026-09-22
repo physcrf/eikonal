@@ -1,4 +1,4 @@
-(cl:defpackage #:incrementalist.tools.texinfo
+(cl:defpackage #:eikonal.incrementalist.tools.texinfo (:nicknames #:incrementalist.tools.texinfo)
   (:use
    #:cl)
 

@@ -12,7 +12,7 @@
 ;;; like to ensure continues to work? Add a test for it here!
 ;;;
 
-(defpackage #:clim-demo.misc
+(defpackage #:eikonal.clim.demo.misc (:nicknames #:clim-demo.misc)
   (:use #:clim-lisp #:clim)
   (:export #:misc-tests))
 (in-package #:clim-demo.misc)

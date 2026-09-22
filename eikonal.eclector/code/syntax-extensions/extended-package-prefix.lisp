@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.syntax-extensions.extended-package-prefix
+(cl:defpackage #:eikonal.eclector.syntax.extensions.extended.package.prefix (:nicknames #:eclector.syntax-extensions.extended-package-prefix)
   (:use
    #:cl)
 

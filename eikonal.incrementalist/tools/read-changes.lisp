@@ -1,4 +1,4 @@
-(cl:defpackage #:incrementalist.tools.read-changes
+(cl:defpackage #:eikonal.incrementalist.tools.read.changes (:nicknames #:incrementalist.tools.read-changes)
   (:use
    #:cl)
 

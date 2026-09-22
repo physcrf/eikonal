@@ -1,4 +1,4 @@
-(defpackage #:clim-demo.app
+(defpackage #:eikonal.clim.demo.app (:nicknames #:clim-demo.app)
   (:use #:clim #:clim-lisp)
   (:export #:app-main))
 

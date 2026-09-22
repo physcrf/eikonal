@@ -16,7 +16,7 @@
 ;;; There are still possible race conditions on the display level and other
 ;;; frame operations. Generally this demo is experimental.
 
-(defpackage "CLIM-DEMO.CONCURRENT-DRAW"
+(defpackage "eikonal.clim.demo.concurrent.draw" (:nicknames "CLIM-DEMO.CONCURRENT-DRAW")
   (:use "CLIM-LISP" "CLIM")
   (:export "CONCURRENT-DRAW"))
 (in-package "CLIM-DEMO.CONCURRENT-DRAW")

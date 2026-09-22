@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:print-tree.examples.asdf
+(cl:defpackage #:eikonal.print.tree.examples.asdf (:nicknames #:print-tree.examples.asdf)
   (:use
    #:cl)
 

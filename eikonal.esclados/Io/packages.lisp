@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-io
+(defpackage #:eikonal.esclados.io (:nicknames #:esclados-io)
   (:use :clim-lisp)
   (:local-nicknames (#:utils #:esclados-utils)
                     (#:buf #:esclados-buffer)

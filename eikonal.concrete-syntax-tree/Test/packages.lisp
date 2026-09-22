@@ -1,4 +1,4 @@
-(cl:defpackage #:concrete-syntax-tree-test
+(cl:defpackage #:eikonal.concrete-syntax-tree.test (:nicknames #:concrete-syntax-tree-test)
   (:use
    #:common-lisp)
 

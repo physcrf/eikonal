@@ -1,4 +1,4 @@
-(defpackage "SILEX/TESTS"
+(defpackage "eikonal.silex/tests" (:nicknames "SILEX/TESTS")
   (:use "CLIM-LISP" "CLIM" "CLIM-EXTENSIONS"))
 (in-package "SILEX/TESTS")
 

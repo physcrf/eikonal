@@ -1,4 +1,4 @@
-(cl:defpackage #:concrete-syntax-tree.tools.write-changelog
+(cl:defpackage #:eikonal.concrete-syntax-tree.tools.write.changelog (:nicknames #:concrete-syntax-tree.tools.write-changelog)
   (:use
    #:cl)
 

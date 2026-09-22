@@ -1,4 +1,4 @@
-(cl:defpackage #:second-climacs-syntax-fundamental
+(cl:defpackage #:eikonal.syntax.fundamental (:nicknames #:second-climacs-syntax-fundamental)
   (:use
    #:common-lisp)
 

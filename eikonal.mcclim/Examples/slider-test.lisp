@@ -1,7 +1,7 @@
 ;;; Display various sliders in different orientations to experiment with
 ;;; :number-of-tick-marks, :number-of-quanta, :min-label, and :max-label
 
-(defpackage #:clim-demo.slider-test
+(defpackage #:eikonal.clim.demo.slider.test (:nicknames #:clim-demo.slider-test)
   (:use #:clim #:clim-lisp)
   (:export #:slider-test))
 

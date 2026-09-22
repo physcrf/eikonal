@@ -9,7 +9,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 
-(defpackage #:clim-demo.calculator
+(defpackage #:eikonal.clim.demo.calculator (:nicknames #:clim-demo.calculator)
   (:use #:clim #:clim-lisp)
   (:export #:calculator-app))
 

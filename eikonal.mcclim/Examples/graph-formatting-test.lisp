@@ -11,7 +11,7 @@
 ;;; Tests for FORMAT-GRAPH-FROM-ROOT[S]
 ;;;
 
-(defpackage #:clim-demo.graph-formatting-test
+(defpackage #:eikonal.clim.demo.graph.formatting.test (:nicknames #:clim-demo.graph-formatting-test)
   (:use
    #:clim-lisp
    #:clim)

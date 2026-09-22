@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.tools.read-changes
+(cl:defpackage #:eikonal.eclector.tools.read.changes (:nicknames #:eclector.tools.read-changes)
   (:use
    #:cl)
 

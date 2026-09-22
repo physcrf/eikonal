@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:text.editing.expression.test
+(cl:defpackage #:eikonal.text.editing.expression.test (:nicknames #:text.editing.expression.test)
   (:use
    #:cl)
 

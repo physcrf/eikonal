@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.syntax-extensions.extended-package-prefix.test
+(cl:defpackage #:eikonal.eclector.syntax.extensions.extended.package.prefix.test (:nicknames #:eclector.syntax-extensions.extended-package-prefix.test)
   (:use
    #:cl
    #:fiveam))

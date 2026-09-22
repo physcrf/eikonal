@@ -1,4 +1,4 @@
-(defpackage #:clim-demo.tabdemo
+(defpackage #:eikonal.clim.demo.tabdemo (:nicknames #:clim-demo.tabdemo)
   (:use #:clim #:clim-lisp #:clim-tab-layout)
   (:export #:tabdemo))
 

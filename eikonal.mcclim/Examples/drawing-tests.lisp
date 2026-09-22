@@ -13,7 +13,7 @@
 ;;; A collection of tests for various drawing functions with timing and across
 ;;; multiple backends.
 
-(defpackage "CLIM-DEMO.DRAWING-TESTS"
+(defpackage "eikonal.clim.demo.drawing.tests" (:nicknames "CLIM-DEMO.DRAWING-TESTS")
   (:use "CLIM-LISP" "CLIM" "CLIM-EXTENSIONS")
   (:import-from #:alexandria
                 #:symbolicate

@@ -1,4 +1,4 @@
-(cl:defpackage #:second-climacs-base
+(cl:defpackage #:eikonal.base (:nicknames #:second-climacs-base)
   (:use
    #:common-lisp)
 

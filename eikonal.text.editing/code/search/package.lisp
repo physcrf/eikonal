@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 
-(cl:defpackage #:text.editing.search
+(cl:defpackage #:eikonal.text.editing.search (:nicknames #:text.editing.search)
   (:use
    #:cl)
 

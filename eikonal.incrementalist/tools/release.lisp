@@ -1,6 +1,6 @@
 #!/usr/bin/env -S cl -s alexandria -s split-sequence -s inferior-shell -s eclector-concrete-syntax-tree -L tools/read-changes.lisp -L tools/write-news.lisp
 
-(cl:defpackage #:incrementalist.tools.release
+(cl:defpackage #:eikonal.incrementalist.tools.release (:nicknames #:incrementalist.tools.release)
   (:use
    #:cl
    #:alexandria

@@ -1,6 +1,6 @@
 (in-package :cl-user)
 
-(defpackage clim-lisp-patch
+(defpackage eikonal.clim.lisp.patch (:nicknames clim-lisp-patch)
   (:use)
   (:export #:defconstant
            #:defclass

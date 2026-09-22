@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:esclados-command-parser
+(defpackage #:eikonal.esclados.command.parser (:nicknames #:esclados-command-parser)
   (:use #:common-lisp)
   (:export
    #:command-parser

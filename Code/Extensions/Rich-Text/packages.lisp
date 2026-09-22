@@ -1,4 +1,4 @@
-(cl:defpackage #:second-climacs-rich-text
+(cl:defpackage #:eikonal.rich.text (:nicknames #:second-climacs-rich-text)
   (:use
    #:common-lisp)
 

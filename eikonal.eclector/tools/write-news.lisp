@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.tools.write-news
+(cl:defpackage #:eikonal.eclector.tools.write.news (:nicknames #:eclector.tools.write-news)
   (:use
    #:cl)
 

@@ -1,4 +1,4 @@
-(cl:defpackage #:eclector.readtable.simple
+(cl:defpackage #:eikonal.eclector.readtable.simple (:nicknames #:eclector.readtable.simple)
   (:use
    #:common-lisp)
 

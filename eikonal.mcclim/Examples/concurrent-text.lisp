@@ -15,7 +15,7 @@
 ;;; We display a rotating gadget at the beginning so that it is possible to
 ;;; verify that while the text is added incrementally the animation progresses.
 
-(defpackage "CLIM-DEMO.CONCURRENT-TEXT"
+(defpackage "eikonal.clim.demo.concurrent.text" (:nicknames "CLIM-DEMO.CONCURRENT-TEXT")
   (:use "CLIM-LISP" "CLIM")
   (:export "CONCURRENT-TEXT"))
 (in-package "CLIM-DEMO.CONCURRENT-TEXT")

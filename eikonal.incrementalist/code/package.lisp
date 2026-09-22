@@ -1,4 +1,4 @@
-(cl:defpackage #:incrementalist
+(cl:defpackage #:eikonal.incrementalist (:nicknames #:incrementalist)
   (:use
    #:common-lisp)
 

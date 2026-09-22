@@ -12,7 +12,7 @@
 ;;; FIXME (WITH-OUTPUT-AS-GADGET TEXT-FIELD) is acting w/o incremental-redisplay.
 ;;; FIXME (WITH-OUTPUT-AS-GADGET TEXT-FIELD) cursor is reset on redisplay.
 
-(defpackage "CLIM-DEMO.DRAW-TEXT-TEST"
+(defpackage "eikonal.clim.demo.draw.text.test" (:nicknames "CLIM-DEMO.DRAW-TEXT-TEST")
   (:use "CLIM-LISP" "CLIM" "CLIM-EXTENSIONS")
   (:export "DRAW-TEXT-TEST"))
 
