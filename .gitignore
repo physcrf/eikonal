@@ -27,3 +27,7 @@ dev/repl/_*.fifo
 dev/repl/_*.out
 dev/**/*.ppm
 dev/**/__pycache__/
+
+# 编辑器临时文件
+*.swp
+*.swo
