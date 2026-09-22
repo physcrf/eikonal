@@ -74,9 +74,9 @@ fi
 if [ -L "$ROOT/bitfield" ]; then
     rm -f "$ROOT/bitfield"
 fi
-if [ -d "$EIKONAL/eikonal.bitfield/code" ]; then
-    ln -s "eikonal/eikonal.bitfield/code/.." "$ROOT/bitfield"
-    echo "  重建符号链接 bitfield → eikonal/eikonal.bitfield/code/.."
+if [ -d "$EIKONAL/bitfield/code" ]; then
+    ln -s "eikonal/bitfield/code/.." "$ROOT/bitfield"
+    echo "  重建符号链接 bitfield → eikonal/bitfield/code/.."
 fi
 
 echo

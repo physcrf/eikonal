@@ -21,27 +21,27 @@ ROOT = Path(__file__).resolve().parents[2] / "eikonal"  # 项目根：local-proj
 # svg / dsh 是别的项目，明确不动；lem 是另一个编辑器，也不动。
 PROJECTS = [
     ".",                       # 项目主体（原 Second-Climacs，铺在项目根下）
-    "eikonal.mcclim",
-    "eikonal.sdl2",
-    "eikonal.esclados",
-    "eikonal.cluffer",
-    "eikonal.cluffer-emacs-compatibility",
-    "eikonal.concrete-syntax-tree",
-    "eikonal.eclector",
-    "eikonal.incrementalist",
-    "eikonal.spell",
-    "eikonal.stealth-mixin",
-    "eikonal.text.editing",
-    "eikonal.trucler",
-    "eikonal.typesetting",
-    "eikonal.utilities.print-items",
-    "eikonal.utilities.print-tree",
-    "eikonal.bitfield",
-    "eikonal.clouseau-stub",
+    "mcclim",
+    "sdl2",
+    "esclados",
+    "cluffer",
+    "cluffer-emacs-compatibility",
+    "concrete-syntax-tree",
+    "eclector",
+    "incrementalist",
+    "spell",
+    "stealth-mixin",
+    "text.editing",
+    "trucler",
+    "typesetting",
+    "utilities.print-items",
+    "utilities.print-tree",
+    "bitfield",
+    "clouseau-stub",
 ]
 
 # cl-sdl2 不在 local-projects 下，它在 Quicklisp 的 dist 里。
-SDL2_DIR = None  # 已复制进树里（eikonal.sdl2/），不再单独处理
+SDL2_DIR = None  # 已复制进树里（sdl2/），不再单独处理
 
 DEFSYSTEM = re.compile(r"\(\s*(?:asdf:)?defsystem\s+([^\s()]+)", re.I)
 DEFPACKAGE = re.compile(
@@ -51,16 +51,25 @@ NAME_TOKEN = re.compile(r'^#?[:]?([^\s()"]+)')
 STRING_TOKEN = re.compile(r'^"([^"]+)"')
 
 
+# 顶层子项目目录（去掉了 eikonal. 前缀 ✓）—— 主体扫描要排除它们 ✓
+SUBPROJECT_DIRS = {
+    "mcclim", "sdl2", "esclados", "cluffer", "cluffer-emacs-compatibility",
+    "concrete-syntax-tree", "eclector", "incrementalist", "spell",
+    "stealth-mixin", "text.editing", "trucler", "typesetting",
+    "utilities.print-items", "utilities.print-tree", "bitfield", "clouseau-stub",
+}
+
+
 def lisp_files(root: Path, exclude_subprojects=False, exclude_texmacs=False):
     """列出要盘点的 .lisp/.asd。
 
     EXCLUDE-SUBPROJECTS 只在扫**主体**（eikonal/ 根）时为真 ✓：主体的 rglob 会把
-    eikonal.mcclim/ 等子项目也扫进来 ✗。扫子项目自己时必须关掉，否则它们全都以
+    mcclim/ 等子项目也扫进来 ✗。扫子项目自己时必须关掉，否则它们全都以
     eikonal. 开头，会被自己误伤 ✗（上一版就是这样，合计只剩 13 个系统 ✗）。
     EXCLUDE-TEXMACS 同理：TeXmacs/ 是 788M 的参考实现，里面有几百个无关的 .lisp。
     """
     for path in list(root.rglob("*.lisp")) + list(root.rglob("*.asd")):
-        if exclude_subprojects and any(part.startswith("eikonal.") for part in path.parts):
+        if exclude_subprojects and any(part in SUBPROJECT_DIRS for part in path.parts):
             continue
         if exclude_texmacs and "TeXmacs" in path.parts:
             continue

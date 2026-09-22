@@ -38,7 +38,7 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 
 * **系统名**：一律 `eikonal.` 前缀，原 `-` 与 `/` 分层改成 `.` ✓
   （`mcclim-sdl2` → `eikonal.mcclim.sdl2` ✓），
-  但 **ASDF 的次级系统必须保留 `/`** ✗（`eikonal.mcclim/looks` ✓）——
+  但 **ASDF 的次级系统必须保留 `/`** ✗（`mcclim/looks` ✓）——
   一个 `.asd` 只能定义主系统与「主系统名/xxx」形式的次级系统 ✓。
 * **包名**：一律 `eikonal.` 前缀 ✓；**短别名**（`climi`、`climb`、`cst`、
   `print-items`、`base`、`frame`、`utils` …）是**刻意保留**的 ✓，不要删 ✗。
@@ -67,8 +67,8 @@ eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚
 eikonal/documentation/       文档
 eikonal/papers/              论文
 eikonal/tools/               本项目的工具（改名脚本、风格检查器 …）
-eikonal/eikonal.mcclim/      原 McCLIM
-eikonal/eikonal.sdl2/        原 cl-sdl2
+eikonal/mcclim/      原 McCLIM
+eikonal/sdl2/        原 cl-sdl2
 eikonal/eikonal.<名字>/      其余辅助项目（cluffer、esclados、eclector …）
 eikonal/TeXmacs/             参考实现，只读，不进仓库（名字保持原样 ✓）
 ```
