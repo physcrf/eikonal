@@ -71,7 +71,7 @@
      ,@body
      (eval-when (:compile-toplevel :load-toplevel :execute)
        (setf (ext:package-definition-lock (find-package :common-lisp)) t)))
-  #-clim-internals::package-locks
+  #-eikonal.clim.internals::package-locks
   `(progn ,@body))
 
 #+sbcl
@@ -88,7 +88,7 @@
     ,@body
     (eval-when (:compile-toplevel :load-toplevel :execute)
       (sb-ext:lock-package :common-lisp)))
-  #-clim-internals::package-locks
+  #-eikonal.clim.internals::package-locks
   `(progn
      ,@body))
 
