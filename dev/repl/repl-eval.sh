@@ -50,6 +50,20 @@ while i < n:
                 line += 1
             i += 1
         continue
+    if c == '|':                                   # |A#| 多字母转义符号
+        # 整段吞掉：|#| 里的 #| 长着块注释开头的脸 ✗，交给上面那条 #| 规则
+        # 会一路吃到文件尾，把后面的 `)` 一起吞掉 → 假报「还缺 1 个 )」✗
+        # （与 tools/check-style.py 的扫描同源 ✓）。
+        i += 1
+        while i < n:
+            if src[i] == '\\':
+                i += 2; continue
+            if src[i] == '|':
+                i += 1; break
+            if src[i] == '\n':
+                line += 1
+            i += 1
+        continue
     if src.startswith('#\\', i):                    # 字符字面量，如 #\a #\(
         i += 2
         j = i

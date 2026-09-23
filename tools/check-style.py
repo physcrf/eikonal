@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""eikonal 代码风格检查器（规范见 STYLE.md）。
+r"""eikonal 代码风格检查器（规范见 STYLE.md）。
 
 只报两类问题：
   * **机械问题**（可以放心批量修 ✓）：制表符、行尾空白、文件末尾缺换行、
@@ -8,12 +8,14 @@
     in-package、行太长、注释语言在同一文件里中英混用、单独成行的右括号。
 
 **括号与字符串必须整文件扫描** ✗ —— 逐行数括号会漏掉 #|块注释|#（可嵌套）、
-跨行字符串、#\\( 这类字符字面量，从而误报「括号不配平」✗（实测踩到）。
+跨行字符串、#\( 这类字符字面量、|A#| 这类多字母转义符号（里面的 #| 看着像
+块注释开头 ✗，实测在 eclector/test/reader/tokens.lisp 上假报「差 4」），
+从而误报「括号不配平」✗。
 这里的扫描规则与 dev/repl/repl-eval.sh 里的配平检查同源 ✓。
 
 用法：
-    python3 tools/check-style.py                 # 只查主体（我们自己的代码）
-    python3 tools/check-style.py --scope=all     # 连 McCLIM / cl-sdl2 / 辅助项目一起查
+    python3 tools/check-style.py                 # 只查主体（code/、dev/、根目录）
+    python3 tools/check-style.py --scope=all     # 连 mcclim/、sdl2/、辅助项目一起查
     python3 tools/check-style.py --quiet         # 只打印汇总
     python3 tools/check-style.py --fix           # 自动修机械问题
 
@@ -34,10 +36,19 @@ STRUCTURAL = ("no-header", "no-in-package", "long-line", "mixed-comment-lang",
 MAX_LINE = 120
 CJK = re.compile(r"[\u4e00-\u9fff]")
 
+# 「主体」= 我们自己的代码：CODE/ 与 DEV/，外加根目录下的脚本（run.lisp）。
+# 其余顶层目录（MCCLIM/、SDL2/、CLUFFER/、ECLECTOR/ …）是 vendored 的上游项目，
+# 只有 --scope=all 才查它们。
+#
+# 别再用「路径段不以 eikonal. 开头」这类判据 ✗ —— 目录改名把 eikonal. 前缀去掉
+# 之后，那个判据对每个文件都成立，--scope=main 静默退化成 --scope=all（947 个
+# 文件全算主体，退出码恒为 1，还顺带让 --fix 去改写上游代码 ✗）。
+MAIN_BODY_DIRS = ("code", "dev")
+
 
 def is_main_body(path: Path):
-    rel = path.relative_to(ROOT)
-    return not any(part.startswith("eikonal.") for part in rel.parts)
+    parts = path.relative_to(ROOT).parts
+    return len(parts) == 1 or parts[0] in MAIN_BODY_DIRS
 
 
 def scan(text):
@@ -70,6 +81,19 @@ def scan(text):
                     i += 2
                     continue
                 if text[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            continue
+        if c == "|":                                    # |A#| 多字母转义符号
+            # 整段吞掉：|#| 里的 #| 长着块注释开头的脸 ✗，交给上面那条
+            # #| 规则会一路吃到文件尾，连后面的 `)` 一起吞掉 ✗。
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == "|":
                     i += 1
                     break
                 i += 1
