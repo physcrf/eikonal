@@ -18,13 +18,11 @@
    (#:pane               #:eikonal.esclados.pane)
    (#:top                #:eikonal.esclados.top.level)
    (#:buf                #:eikonal.esclados.buffer)
-   (#:io                 #:eikonal.esclados.io)
    (#:utils              #:eikonal.esclados.utils)
 
    ;; Only language-neutral systems are named here.  The core must not depend
-   ;; on any language extension: Common Lisp support is an extension that is
-   ;; loaded separately (see SECOND-CLIMACS-EXTENSIONS.ASD in the repository
-   ;; root) and only then registers itself for ".lisp"/".asd" buffers.
+   ;; on any language extension: language support is an extension that is
+   ;; loaded separately (see EIKONAL.EXTENSIONS.ASD in the repository root).
    (#:base               #:eikonal.base)
    (#:fundamental-syntax #:eikonal.syntax.fundamental))
 

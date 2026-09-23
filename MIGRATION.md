@@ -11,19 +11,10 @@
 | `cl-sdl2` | `eikonal/sdl2/` |
 | `esclados` | `eikonal/esclados/` |
 | `cluffer` | `eikonal/cluffer/` |
-| `cluffer-emacs-compatibility` | `eikonal/cluffer-emacs-compatibility/` |
-| `concrete-syntax-tree` | `eikonal/concrete-syntax-tree/` |
-| `eclector` | `eikonal/eclector/` |
-| `incrementalist` | `eikonal/incrementalist/` |
-| `spell` | `eikonal/spell/` |
 | `stealth-mixin` | `eikonal/stealth-mixin/` |
 | `text.editing` | `eikonal/text-editing/` |
-| `trucler` | `eikonal/trucler/` |
 | `typesetting` | `eikonal/typesetting/` |
 | `utilities.print-items` | `eikonal/utilities-print-items/` |
-| `utilities.print-tree` | `eikonal/utilities-print-tree/` |
-| `bitfield-20211230-git` | `eikonal/bitfield/` |
-| `clouseau-stub` | `eikonal/clouseau-stub/` |
 | `TeXmacs` | `eikonal/TeXmacs/（只作参考实现，不改名）` |
 
 ## 2. 系统名
@@ -32,11 +23,8 @@
 | --- | --- |
 | `CLIM-spec` | `CLIM-spec` |
 | `eikonal.base` | `eikonal.base` |
-| `eikonal.bitfield` | `eikonal.bitfield` |
-| `eikonal.buffer.compilation` | `eikonal.buffer.compilation` |
 | `eikonal.clim` | `eikonal.clim` |
 | `eikonal.clim.base` | `eikonal.clim.base` |
-| `eikonal.clim.common.lisp.view` | `eikonal.clim.common.lisp.view` |
 | `eikonal.clim.core` | `eikonal.clim.core` |
 | `eikonal.clim.core/frames` | `eikonal.clim.core/frames` |
 | `eikonal.clim.core/silex` | `eikonal.clim.core/silex` |
@@ -46,39 +34,20 @@
 | `eikonal.clim.examples/superapp` | `eikonal.clim.examples/superapp` |
 | `eikonal.clim.fundamental.view` | `eikonal.clim.fundamental.view` |
 | `eikonal.clim.lisp` | `eikonal.clim.lisp` |
-| `eikonal.clouseau` | `eikonal.clouseau` |
 | `eikonal.cluffer` | `eikonal.cluffer` |
-| `eikonal.cluffer-emacs-compatibility` | `eikonal.cluffer-emacs-compatibility` |
 | `eikonal.cluffer.base` | `eikonal.cluffer.base` |
 | `eikonal.cluffer.simple.buffer` | `eikonal.cluffer.simple.buffer` |
 | `eikonal.cluffer.simple.line` | `eikonal.cluffer.simple.line` |
 | `eikonal.cluffer.standard.buffer` | `eikonal.cluffer.standard.buffer` |
 | `eikonal.cluffer.standard.line` | `eikonal.cluffer.standard.line` |
 | `eikonal.cluffer.test` | `eikonal.cluffer.test` |
-| `eikonal.command` | `eikonal.command` |
-| `eikonal.concrete-syntax-tree` | `eikonal.concrete-syntax-tree` |
-| `eikonal.concrete-syntax-tree.destructuring` | `eikonal.concrete-syntax-tree.destructuring` |
-| `eikonal.concrete-syntax-tree.lambda.list` | `eikonal.concrete-syntax-tree.lambda.list` |
-| `eikonal.concrete-syntax-tree.lambda.list/test` | `eikonal.concrete-syntax-tree.lambda.list/test` |
-| `eikonal.concrete-syntax-tree.source.info` | `eikonal.concrete-syntax-tree.source.info` |
-| `eikonal.concrete-syntax-tree/test` | `eikonal.concrete-syntax-tree/test` |
-| `eikonal.eclector` | `eikonal.eclector` |
-| `eikonal.eclector.concrete.syntax.tree` | `eikonal.eclector.concrete.syntax.tree` |
-| `eikonal.eclector.concrete.syntax.tree/test` | `eikonal.eclector.concrete.syntax.tree/test` |
-| `eikonal.eclector.syntax.extensions` | `eikonal.eclector.syntax.extensions` |
-| `eikonal.eclector.syntax.extensions/test` | `eikonal.eclector.syntax.extensions/test` |
-| `eikonal.eclector/test` | `eikonal.eclector/test` |
 | `eikonal.esclados` | `eikonal.esclados` |
 | `eikonal.esclados.buffer` | `eikonal.esclados.buffer` |
 | `eikonal.esclados.command.parser` | `eikonal.esclados.command.parser` |
 | `eikonal.esclados.command.processing` | `eikonal.esclados.command.processing` |
 | `eikonal.esclados.command.table.manipulation` | `eikonal.esclados.command.table.manipulation` |
-| `eikonal.esclados.event.handling` | `eikonal.esclados.event.handling` |
-| `eikonal.esclados.example` | `eikonal.esclados.example` |
 | `eikonal.esclados.frame` | `eikonal.esclados.frame` |
-| `eikonal.esclados.help` | `eikonal.esclados.help` |
 | `eikonal.esclados.info.pane` | `eikonal.esclados.info.pane` |
-| `eikonal.esclados.io` | `eikonal.esclados.io` |
 | `eikonal.esclados.keyboard.macros` | `eikonal.esclados.keyboard.macros` |
 | `eikonal.esclados.minibuffer` | `eikonal.esclados.minibuffer` |
 | `eikonal.esclados.pane` | `eikonal.esclados.pane` |
@@ -86,8 +55,6 @@
 | `eikonal.esclados.top.level` | `eikonal.esclados.top.level` |
 | `eikonal.esclados.utilities` | `eikonal.esclados.utilities` |
 | `eikonal.extensions` | `eikonal.extensions` |
-| `eikonal.incrementalist` | `eikonal.incrementalist` |
-| `eikonal.incrementalist/test` | `eikonal.incrementalist/test` |
 | `eikonal.math` | `eikonal.math` |
 | `eikonal.mcclim` | `eikonal.mcclim` |
 | `eikonal.mcclim.bitmaps` | `eikonal.mcclim.bitmaps` |
@@ -119,26 +86,14 @@
 | `eikonal.silex/system` | `eikonal.silex/system` |
 | `eikonal.silex/tests` | `eikonal.silex/tests` |
 | `eikonal.silex/windowing` | `eikonal.silex/windowing` |
-| `eikonal.spell` | `eikonal.spell` |
-| `eikonal.spell/simple` | `eikonal.spell/simple` |
-| `eikonal.spell/test` | `eikonal.spell/test` |
 | `eikonal.stealth-mixin` | `eikonal.stealth-mixin` |
-| `eikonal.syntax.common.lisp` | `eikonal.syntax.common.lisp` |
-| `eikonal.syntax.common.lisp.indentation` | `eikonal.syntax.common.lisp.indentation` |
 | `eikonal.syntax.fundamental` | `eikonal.syntax.fundamental` |
 | `eikonal.text.editing` | `eikonal.text.editing` |
 | `eikonal.text.editing/test` | `eikonal.text.editing/test` |
-| `eikonal.trucler` | `eikonal.trucler` |
-| `eikonal.trucler.base` | `eikonal.trucler.base` |
-| `eikonal.trucler.native` | `eikonal.trucler.native` |
-| `eikonal.trucler.native.test` | `eikonal.trucler.native.test` |
-| `eikonal.trucler.reference` | `eikonal.trucler.reference` |
 | `eikonal.typesetting` | `eikonal.typesetting` |
 | `eikonal.typesetting/tests` | `eikonal.typesetting/tests` |
 | `eikonal.utilities.print-items` | `eikonal.utilities.print-items` |
 | `eikonal.utilities.print-items/test` | `eikonal.utilities.print-items/test` |
-| `eikonal.utilities.print-tree` | `eikonal.utilities.print-tree` |
-| `eikonal.utilities.print-tree/test` | `eikonal.utilities.print-tree/test` |
 
 ## 3. 包名
 
@@ -170,8 +125,6 @@
 | `EIKONAL.SILEX/TESTS` | `eikonal.silex/tests` | 已是新名 |
 | `eikonal.app` | `eikonal.app` | 已是新名 |
 | `eikonal.base` | `eikonal.base` | 已是新名 |
-| `eikonal.bitfield` | `eikonal.bitfield` | 已是新名 |
-| `eikonal.buffer.compilation` | `eikonal.buffer.compilation` | 已是新名 |
 | `eikonal.clim` | `eikonal.clim` | 已是新名 |
 | `eikonal.clim.backend` | `eikonal.clim.backend` | 已是新名 |
 | `eikonal.clim.base` | `eikonal.clim.base` | 已是新名 |
@@ -211,81 +164,31 @@
 | `eikonal.clim.internals` | `eikonal.clim.internals` | 已是新名 |
 | `eikonal.clim.lisp` | `eikonal.clim.lisp` | 已是新名 |
 | `eikonal.clim.lisp.patch` | `eikonal.clim.lisp.patch` | 已是新名 |
-| `eikonal.clim.simple.editor.record` | `eikonal.clim.simple.editor.record` | 已是新名 |
-| `eikonal.clim.simple.editor.record.test` | `eikonal.clim.simple.editor.record.test` | 已是新名 |
 | `eikonal.clim.sys` | `eikonal.clim.sys` | 已是新名 |
 | `eikonal.clim.tab.layout` | `eikonal.clim.tab.layout` | 已是新名 |
 | `eikonal.clim.test.util` | `eikonal.clim.test.util` | 已是新名 |
 | `eikonal.clim.user` | `eikonal.clim.user` | 已是新名 |
-| `eikonal.clim.view.common.lisp` | `eikonal.clim.view.common.lisp` | 已是新名 |
 | `eikonal.clim.view.fundamental` | `eikonal.clim.view.fundamental` | 已是新名 |
-| `eikonal.clouseau` | `eikonal.clouseau` | 已是新名 |
 | `eikonal.cluffer` | `eikonal.cluffer` | 已是新名 |
 | `eikonal.cluffer.base` | `eikonal.cluffer.base` | 已是新名 |
-| `eikonal.cluffer.emacs` | `eikonal.cluffer.emacs` | 已是新名 |
 | `eikonal.cluffer.internal` | `eikonal.cluffer.internal` | 已是新名 |
 | `eikonal.cluffer.simple.buffer` | `eikonal.cluffer.simple.buffer` | 已是新名 |
 | `eikonal.cluffer.simple.line` | `eikonal.cluffer.simple.line` | 已是新名 |
 | `eikonal.cluffer.standard.buffer` | `eikonal.cluffer.standard.buffer` | 已是新名 |
 | `eikonal.cluffer.standard.line` | `eikonal.cluffer.standard.line` | 已是新名 |
 | `eikonal.cluffer.test` | `eikonal.cluffer.test` | 已是新名 |
-| `eikonal.command` | `eikonal.command` | 已是新名 |
-| `eikonal.concrete-syntax-tree` | `eikonal.concrete-syntax-tree` | 已是新名 |
-| `eikonal.concrete-syntax-tree.lambda.list.test` | `eikonal.concrete-syntax-tree.lambda.list.test` | 已是新名 |
-| `eikonal.concrete-syntax-tree.source.info` | `eikonal.concrete-syntax-tree.source.info` | 已是新名 |
-| `eikonal.concrete-syntax-tree.test` | `eikonal.concrete-syntax-tree.test` | 已是新名 |
-| `eikonal.concrete-syntax-tree.tools.read.changes` | `eikonal.concrete-syntax-tree.tools.read.changes` | 已是新名 |
-| `eikonal.concrete-syntax-tree.tools.release` | `eikonal.concrete-syntax-tree.tools.release` | 已是新名 |
-| `eikonal.concrete-syntax-tree.tools.texinfo` | `eikonal.concrete-syntax-tree.tools.texinfo` | 已是新名 |
-| `eikonal.concrete-syntax-tree.tools.write.changelog` | `eikonal.concrete-syntax-tree.tools.write.changelog` | 已是新名 |
-| `eikonal.concrete-syntax-tree.tools.write.news` | `eikonal.concrete-syntax-tree.tools.write.news` | 已是新名 |
-| `eikonal.eclector.base` | `eikonal.eclector.base` | 已是新名 |
-| `eikonal.eclector.concrete.syntax.tree` | `eikonal.eclector.concrete.syntax.tree` | 已是新名 |
-| `eikonal.eclector.concrete.syntax.tree.test` | `eikonal.eclector.concrete.syntax.tree.test` | 已是新名 |
-| `eikonal.eclector.parse.result` | `eikonal.eclector.parse.result` | 已是新名 |
-| `eikonal.eclector.parse.result.test` | `eikonal.eclector.parse.result.test` | 已是新名 |
-| `eikonal.eclector.reader` | `eikonal.eclector.reader` | 已是新名 |
-| `eikonal.eclector.reader.test` | `eikonal.eclector.reader.test` | 已是新名 |
-| `eikonal.eclector.readtable` | `eikonal.eclector.readtable` | 已是新名 |
-| `eikonal.eclector.readtable.simple` | `eikonal.eclector.readtable.simple` | 已是新名 |
-| `eikonal.eclector.readtable.simple.test` | `eikonal.eclector.readtable.simple.test` | 已是新名 |
-| `eikonal.eclector.readtable.test` | `eikonal.eclector.readtable.test` | 已是新名 |
-| `eikonal.eclector.syntax.extensions.extended.package.prefix` | `eikonal.eclector.syntax.extensions.extended.package.prefix` | 已是新名 |
-| `eikonal.eclector.syntax.extensions.extended.package.prefix.test` | `eikonal.eclector.syntax.extensions.extended.package.prefix.test` | 已是新名 |
-| `eikonal.eclector.syntax.extensions.s.expression.comment` | `eikonal.eclector.syntax.extensions.s.expression.comment` | 已是新名 |
-| `eikonal.eclector.syntax.extensions.s.expression.comment.test` | `eikonal.eclector.syntax.extensions.s.expression.comment.test` | 已是新名 |
-| `eikonal.eclector.syntax.extensions.test` | `eikonal.eclector.syntax.extensions.test` | 已是新名 |
-| `eikonal.eclector.test` | `eikonal.eclector.test` | 已是新名 |
-| `eikonal.eclector.tools.read.changes` | `eikonal.eclector.tools.read.changes` | 已是新名 |
-| `eikonal.eclector.tools.release` | `eikonal.eclector.tools.release` | 已是新名 |
-| `eikonal.eclector.tools.write.changelog` | `eikonal.eclector.tools.write.changelog` | 已是新名 |
-| `eikonal.eclector.tools.write.news` | `eikonal.eclector.tools.write.news` | 已是新名 |
 | `eikonal.esclados.buffer` | `eikonal.esclados.buffer` | 已是新名 |
 | `eikonal.esclados.command.parser` | `eikonal.esclados.command.parser` | 已是新名 |
 | `eikonal.esclados.command.processor` | `eikonal.esclados.command.processor` | 已是新名 |
 | `eikonal.esclados.command.table.manipulation` | `eikonal.esclados.command.table.manipulation` | 已是新名 |
-| `eikonal.esclados.event.handling` | `eikonal.esclados.event.handling` | 已是新名 |
-| `eikonal.esclados.example` | `eikonal.esclados.example` | 已是新名 |
 | `eikonal.esclados.frame` | `eikonal.esclados.frame` | 已是新名 |
-| `eikonal.esclados.help` | `eikonal.esclados.help` | 已是新名 |
 | `eikonal.esclados.info.pane` | `eikonal.esclados.info.pane` | 已是新名 |
-| `eikonal.esclados.io` | `eikonal.esclados.io` | 已是新名 |
 | `eikonal.esclados.keyboard.macros` | `eikonal.esclados.keyboard.macros` | 已是新名 |
 | `eikonal.esclados.minibuffer` | `eikonal.esclados.minibuffer` | 已是新名 |
 | `eikonal.esclados.pane` | `eikonal.esclados.pane` | 已是新名 |
 | `eikonal.esclados.standard.key.bindings` | `eikonal.esclados.standard.key.bindings` | 已是新名 |
 | `eikonal.esclados.top.level` | `eikonal.esclados.top.level` | 已是新名 |
 | `eikonal.esclados.utils` | `eikonal.esclados.utils` | 已是新名 |
-| `eikonal.incrementalist` | `eikonal.incrementalist` | 已是新名 |
-| `eikonal.incrementalist.debug` | `eikonal.incrementalist.debug` | 已是新名 |
-| `eikonal.incrementalist.dependencies` | `eikonal.incrementalist.dependencies` | 已是新名 |
-| `eikonal.incrementalist.test` | `eikonal.incrementalist.test` | 已是新名 |
-| `eikonal.incrementalist.test.test.package` | `eikonal.incrementalist.test.test.package` | 已是新名 |
-| `eikonal.incrementalist.tools.read.changes` | `eikonal.incrementalist.tools.read.changes` | 已是新名 |
-| `eikonal.incrementalist.tools.release` | `eikonal.incrementalist.tools.release` | 已是新名 |
-| `eikonal.incrementalist.tools.texinfo` | `eikonal.incrementalist.tools.texinfo` | 已是新名 |
-| `eikonal.incrementalist.tools.write.changelog` | `eikonal.incrementalist.tools.write.changelog` | 已是新名 |
-| `eikonal.incrementalist.tools.write.news` | `eikonal.incrementalist.tools.write.news` | 已是新名 |
 | `eikonal.math` | `eikonal.math` | 已是新名 |
 | `eikonal.mcclim.font` | `eikonal.mcclim.font` | 已是新名 |
 | `eikonal.mcclim.raster.image` | `eikonal.mcclim.raster.image` | 已是新名 |
@@ -294,43 +197,24 @@
 | `eikonal.mcclim.sdl2` | `eikonal.mcclim.sdl2` | 已是新名 |
 | `eikonal.mcclim.truetype` | `eikonal.mcclim.truetype` | 已是新名 |
 | `eikonal.my.first.app` | `eikonal.my.first.app` | 已是新名 |
-| `eikonal.print.tree.examples.asdf` | `eikonal.print.tree.examples.asdf` | 已是新名 |
-| `eikonal.print.tree.examples.minimal` | `eikonal.print.tree.examples.minimal` | 已是新名 |
 | `eikonal.rich.text` | `eikonal.rich.text` | 已是新名 |
 | `eikonal.sdl2` | `eikonal.sdl2` | 已是新名 |
 | `eikonal.sdl2.examples` | `eikonal.sdl2.examples` | 已是新名 |
 | `eikonal.sdl2.ffi` | `eikonal.sdl2.ffi` | 已是新名 |
 | `eikonal.sdl2.ffi.accessors` | `eikonal.sdl2.ffi.accessors` | 已是新名 |
 | `eikonal.sdl2.ffi.functions` | `eikonal.sdl2.ffi.functions` | 已是新名 |
-| `eikonal.spell` | `eikonal.spell` | 已是新名 |
-| `eikonal.spell.test` | `eikonal.spell.test` | 已是新名 |
-| `eikonal.spell.tools.generate.documentation` | `eikonal.spell.tools.generate.documentation` | 已是新名 |
-| `eikonal.spell.tools.read.changes` | `eikonal.spell.tools.read.changes` | 已是新名 |
-| `eikonal.spell.tools.texinfo` | `eikonal.spell.tools.texinfo` | 已是新名 |
-| `eikonal.spell.tools.write.changelog` | `eikonal.spell.tools.write.changelog` | 已是新名 |
-| `eikonal.spell.tools.write.news` | `eikonal.spell.tools.write.news` | 已是新名 |
 | `eikonal.stealth-mixin` | `eikonal.stealth-mixin` | 已是新名 |
-| `eikonal.syntax.common.lisp` | `eikonal.syntax.common.lisp` | 已是新名 |
 | `eikonal.syntax.fundamental` | `eikonal.syntax.fundamental` | 已是新名 |
 | `eikonal.text.editing` | `eikonal.text.editing` | 已是新名 |
 | `eikonal.text.editing.expression` | `eikonal.text.editing.expression` | 已是新名 |
-| `eikonal.text.editing.expression.test` | `eikonal.text.editing.expression.test` | 已是新名 |
 | `eikonal.text.editing.generate.documentation` | `eikonal.text.editing.generate.documentation` | 已是新名 |
 | `eikonal.text.editing.search` | `eikonal.text.editing.search` | 已是新名 |
 | `eikonal.text.editing.search.test` | `eikonal.text.editing.search.test` | 已是新名 |
 | `eikonal.text.editing.test` | `eikonal.text.editing.test` | 已是新名 |
-| `eikonal.trucler` | `eikonal.trucler` | 已是新名 |
-| `eikonal.trucler.native` | `eikonal.trucler.native` | 已是新名 |
-| `eikonal.trucler.native.ccl` | `eikonal.trucler.native.ccl` | 已是新名 |
-| `eikonal.trucler.native.sbcl` | `eikonal.trucler.native.sbcl` | 已是新名 |
-| `eikonal.trucler.native.test` | `eikonal.trucler.native.test` | 已是新名 |
-| `eikonal.trucler.reference` | `eikonal.trucler.reference` | 已是新名 |
 | `eikonal.typesetting` | `eikonal.typesetting` | 已是新名 |
 | `eikonal.typesetting.tests` | `eikonal.typesetting.tests` | 已是新名 |
 | `eikonal.utilities.print-items` | `eikonal.utilities.print-items` | 已是新名 |
 | `eikonal.utilities.print-items.test` | `eikonal.utilities.print-items.test` | 已是新名 |
-| `eikonal.utilities.print-tree` | `eikonal.utilities.print-tree` | 已是新名 |
-| `eikonal.utilities.print-tree.test` | `eikonal.utilities.print-tree.test` | 已是新名 |
 
 ## 4. 执行顺序（每一步都单独可验证）
 

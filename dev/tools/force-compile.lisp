@@ -12,23 +12,7 @@
 ;;; 这个脚本本身在 CL-USER 里跑 ✓。
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "setup.lisp"
-                       (merge-pathnames ".quicklisp/"
-                                        (user-homedir-pathname))))
-
-(defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
-(defparameter *fasl* (merge-pathnames "_second-climacs-fasl/" *workspace*))
-
-(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(asdf:initialize-output-translations
- `(:output-translations
-   (,(merge-pathnames "**/*.*" *workspace*)
-    ,(merge-pathnames "**/*.*" *fasl*))
-   :inherit-configuration))
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (defparameter *targets*
   '("eikonal.clim" "eikonal.extensions"))

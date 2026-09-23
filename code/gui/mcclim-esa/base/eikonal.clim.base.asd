@@ -1,7 +1,14 @@
 (defsystem "eikonal.clim.base"
   :depends-on ("eikonal.mcclim"
                "eikonal.base"
-               "eikonal.clouseau"
+               ;; 直接引用的包必须在 :depends-on 里写全，不能指望别人传递过来 ——
+               ;; 换个加载顺序就会断（INFO.PANE 那次就是这么炸的）。下面三个是
+               ;; 从实际引用里对出来的：TEXT.EDITING（PACKAGES.LISP 的
+               ;; edit/edit.search/edit.exp 三个 nickname 与 DOCUMENT.LISP 的引用）
+               ;; 和 CLUFFER 以前靠 EIKONAL.BASE 传递，ALEXANDRIA 靠 McCLIM 传递。
+               "alexandria"
+               "eikonal.cluffer"
+               "eikonal.text.editing"
                "eikonal.stealth-mixin"
                "eikonal.syntax.fundamental"
                "eikonal.esclados.standard.key.bindings"
@@ -11,12 +18,14 @@
                "eikonal.esclados.pane"
                "eikonal.esclados.top.level"
                "eikonal.esclados.buffer"
-               "eikonal.esclados.io"
+               ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
+               ;; 以前是靠 esclados.io → eikonal.esclados（伞系统）顺带加载进来的。
+               "eikonal.esclados.info.pane"
                "eikonal.esclados.utilities")
   :serial t
   :components ((:file "packages")
                (:file "inline-object")
-                 (:file "document")
+               (:file "document")
                (:file "climacs-clim-view")
                (:file "esa-buffer")
                (:file "text-pane")
@@ -27,8 +36,5 @@
                (:file "insert-table")
                (:file "delete-table")
                (:file "motion-table")
-               (:file "search-table")
                (:file "transform-table")
-               (:file "paredit-table")
-               (:file "debug-table")
                (:file "global-command-table")))

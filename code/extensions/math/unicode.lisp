@@ -37,7 +37,7 @@ cannot even name a letter for.")
 ;;; math letters (U+1D400...), and no AMS symbols such as \Bumpeq (U+224E).
 ;;;
 ;;; FreeSerif has them, and McCLIM offers it as the :FREE-SERIF family when the
-;;; font is installed (Extensions/fonts/fontconfig.lisp builds that entry with
+;;; font is installed (extensions/fonts/fontconfig.lisp builds that entry with
 ;;; fc-match).  The generated table asks for :free-serif on the glyphs only that
 ;;; font has -- 483 of TeXmacs' 1400 math symbols, on top of the 344 Computer
 ;;; Modern and DejaVu Serif cover.

@@ -12,7 +12,8 @@ jobs:
         run: |
           DEBIAN_FRONTEND=noninteractive sudo apt-get -qq update \
             && DEBIAN_FRONTEND=noninteractive sudo apt-get -qq --assume-yes install \
-                 sbcl
+                 sbcl \
+                 libsdl2-dev
 
       - name: checkout
         uses: actions/checkout@v4
@@ -29,15 +30,6 @@ jobs:
           pwd
           ls $HOME
 
-      - name: dependencies-in-local-projects
-        run: |
-          cd "${HOME}/quicklisp/local-projects"                                       \
-            && git clone -b master https://github.com/robert-strandh/cluffer          \
-            && git clone -b master https://github.com/s-expressionists/eclector       \
-            && git clone -b main   https://github.com/s-expressionists/spell          \
-            && git clone -b main   https://github.com/s-expressionists/incrementalist \
-            && git clone -b main   https://github.com/scymtym/text.editing
-
       - name: build-binary
         run: |
           sbcl --noinform --disable-debugger                                                                                           \
@@ -49,10 +41,10 @@ jobs:
       - name: gather-artifacts
         run: |
           mkdir -p artifacts
-          mv -v Code/gui/mcclim-esa/second-climacs artifacts/
+          mv -v code/gui/mcclim-esa/eikonal artifacts/
 
       - name: upload-artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: second-climacs
+          name: eikonal
           path: artifacts

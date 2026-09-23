@@ -1,4 +1,4 @@
-# Second-Climacs/dev — 调试与审计用的外围工具
+# dev — 调试与审计用的外围工具
 
 把 Second Climacs（climacs-2）在本地 McCLIM fork 上跑起来时用的审计脚本、探针、演示
 和常驻 REPL 的调试通道。它们**不是编辑器源码**（编辑器在 `../code/`），但和它一起
@@ -12,7 +12,7 @@ snapshots/       真实窗口的截图（PPM 是中间产物，不入库，见 .
 README.md        这份文件：目录、**约定与坑**、怎么跑
 ```
 
-审计和演示都自己做 ASDF 输出重定向（fasl 进工作区根目录的 `_second-climacs-fasl/`），
+审计和演示都自己做 ASDF 输出重定向（fasl 进工作区根目录的 `_eikonal-fasl/`），
 不会写 `~/.cache/common-lisp`。
 
 ---
@@ -38,7 +38,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 ### 1.5 真实输入：先确认它到底到不到得了
 
 - **创建 frame 的那个 process 必须就地运行它的命令循环**。McCLIM 的 SDL2 后端要求
-  「初始化 SDL2 的进程」＝「跑事件循环的进程」（`Backends/sdl2/utilities.lisp`：
+  「初始化 SDL2 的进程」＝「跑事件循环的进程」（`backends/sdl2/utilities.lisp`：
   SDL2 is expected to run in the main thread；`assert-sdl2-thread`）。`climacs-init.lisp`
   的 `MAKE-CLIMACS-FRAME` 原来是「一个 process 创建、另一个 process 跑命令循环」，
   结果窗口画得很好、**真实键盘和鼠标事件一个都到不了**。也不能图省事搬到 REPL 的主
@@ -83,17 +83,17 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 ### 4. 包名：那些缩写是「包内局部昵称」
 
-`frame:` `base:` `utils:` `clim-base:` `tex:` 这些只在 `second-climacs-clim-base`
+`frame:` `base:` `utils:` `clim-base:` `tex:` 这些只在 `eikonal.clim.base`
 （以及各扩展自己的包）里有效——它们是 `:local-nicknames`，**CL-USER 里没有**。
 在 REPL / 脚本里要用真名：
 
 | 缩写 | 真名 |
 |---|---|
-| `frame:` | `esclados-frame` |
-| `base:` | `second-climacs-base` |
-| `utils:` | `esclados-utils` |
-| `clim-base:` | `second-climacs-clim-base` |
-| `tex:` | `typesetting` |
+| `frame:` | `eikonal.esclados.frame` |
+| `base:` | `eikonal.base` |
+| `utils:` | `eikonal.esclados.utilities` |
+| `clim-base:` | `eikonal.clim.base` |
+| `tex:` | `eikonal.typesetting` |
 
 反过来 `CLIM` 的符号在哪儿都能用。症状是读到一个就 `Package FRAME does not exist`
 掉进调试器（而且**调试器会把后续送入的表达式也吃掉**，看起来像「卡住」）。
@@ -174,7 +174,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 ### 审计（不开窗，几十秒到一两分钟）
 
 ```sh
-cd Second-Climacs/dev/audits
+cd dev/audits
 for f in check-formula-inline check-rich-text-framework check-rich-text \
          check-decoration-editing check-soft-wrap check-variable-text-layout \
          check-math-objects check-rich-text-objects; do
@@ -187,7 +187,7 @@ done
 ### 真实窗口（常驻 REPL）
 
 ```sh
-cd Second-Climacs/dev/repl
+cd dev/repl
 ./climacs-repl-up.sh                       # 后台起一个常驻 SBCL（首次会编译）
 ./repl-eval.sh climacs-tools.lisp          # 装上调试工具
 ./repl-eval.sh demo-objects.lisp           # 演示：对象文档（公式 + 富文本 + 文本）
@@ -212,7 +212,7 @@ cd Second-Climacs/dev/repl
 | `check-variable-text-layout.lisp` | 不等宽/不等高布局：行高/行顶/列→x/命中/bounding/墨迹（8 项） |
 | `check-math-objects.lisp` | **对象 API**：公式用 Lisp 表达式写、present 成 presentation、表语法、原子间距、符号表与度量、字形墨迹盒映射、颜色、`insert-document`（51 项） |
 | `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`（15 项） |
-| `check-lisp-features.lisp` / `check-keybindings.lisp` / `check-cl-view-analysis.lisp` / `check-orphans*.lisp` / `check-extensions.lisp` / `check-ext-entry.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：镜像里有哪些命令、按键绑定、CL 分析器、扩展解耦、字体栈实测、字形点阵、缓冲区 item |
+| `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |
 
 `repl/check-live-*.lisp` 是同一批事在真实窗口里的版本。
 
@@ -245,7 +245,7 @@ cd Second-Climacs/dev/repl
   点击切过去。**待用户确认**：点 `Buffers` → 选一个缓冲区是否真的切换。
   切换/打开/关闭的函数与命令都验证过；键盘绑定（`C-TAB`/`C-S-TAB`/`C-M-n`/`C-M-w`）
   写好但未验证。
-- **窗口分区**（`Code/gui/mcclim-esa/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
+- **窗口分区**（`code/gui/mcclim-esa/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
   `C-M-0` 关一块、`C-M-1` 只留一块）：分/合、窗格数、几何（两块各 800×614、三块后回到
   一整块 `(12 0 1600 1228)`）都验证过；改完布局要整帧重画（见「约定与坑」第 3 条）。
   **第 8 轮的结构性修正** ✓：
@@ -310,7 +310,7 @@ cd Second-Climacs/dev/repl
       剩下要做的只有一件事 ✓：把诊断日志**默认关掉** ✓（已经是默认关 ✓），
       以及把 `place-windows` 那类 SDL2 专属兜底整理成文档 ✓。
   * **第 21 轮：去查第二段，结果发现它可能一直就是通的** ✓ ——
-    * `synthesize-boundary-events`（`Silex/windowing/ports.lisp` ✓）对 **motion / 按钮事件
+    * `synthesize-boundary-events`（`silex/windowing/ports.lisp` ✓）对 **motion / 按钮事件
       也会更新指针的 sheet** ✓：`(compute-pointer-event-sheet event)` ✓，而它用的是
       **事件自己的坐标** ✓（`pointer-event-x/y` ✓ 经 `event-sheet` 换算成屏幕再换算到目标 ✓）。
       也就是说**端口自己会合成 enter/exit** ✓ —— 后端只要照常发 motion/按钮（事件的
@@ -324,7 +324,7 @@ cd Second-Climacs/dev/repl
       大约 x≈140 y≈15 ✓），并在两层日志（`SDL2_POINTER_LOG` / `CLIM_POINTER_LOG` ✓）下
       看事件投给了谁 ✓。
   * **第 20 轮：找到了鼠标真正的根因，并修掉了其中一半** ✓✓
-    * **根因** ✓：McCLIM 的 `distribute-event`（`Silex/windowing/ports.lisp` ✓）用
+    * **根因** ✓：McCLIM 的 `distribute-event`（`silex/windowing/ports.lisp` ✓）用
       `POINTER-SHEET`（指针「最后进入」的 sheet ✗）作为投递目标 ✗，而它**只在
       `pointer-enter-event` 时更新** ✗；这个 SDL2 后端在新窗口上从没合成过 enter ✗ →
       它是 **NIL** ✗（实测打印确认 ✓）→ 方法最后那句 `(WHEN POINTER-SHEET …)` 把
@@ -361,7 +361,7 @@ cd Second-Climacs/dev/repl
     （顺带两条工具教训 ✓：长表达式**不要**直接 `printf` 进 FIFO ✗，要写成文件 ✓；
     屏幕上只留**一个**窗口再请人测输入 ✓。）
   * **第 18 轮：把鼠标链路读了一遍** ✓ ——
-    * McCLIM 的 `distribute-event`（`Silex/windowing/ports.lisp` ✓）对指针事件**会做命中
+    * McCLIM 的 `distribute-event`（`silex/windowing/ports.lisp` ✓）对指针事件**会做命中
       测试** ✓：注释写着「Events are delivered to the **innermost child** of the sheet」✗
       → **「顶层不向下分发」这条嫌疑不成立** ✗（原文档里那条作废 ✓）。
     * ESA 的 `top-level`（`esclados/top-level/top-level.lisp` ✓）是**自己读手势**的 ✗
@@ -509,6 +509,6 @@ cd Second-Climacs/dev/repl
      全摘掉，而一个缓冲区可以在多个窗格里各有一个 view——于是另一个窗格变白、还被从
      `frame:windows` 里摘掉。现在只换**当前窗格**的 view（验证：分区后切缓冲区，
      窗格数仍是 2、两块都还有缓冲区）。
-- **代码侧**：`Second-Climacs`（编辑器 + `Code/extensions/{Math,Rich-Text}` + 框架的行内
-  对象/presentation/文档协议）与本地 `McCLIM`（唯一一处改动：`Extensions/fonts/
+- **代码侧**：`Second-Climacs`（编辑器 + `code/extensions/{math,rich-text}` + 框架的行内
+  对象/presentation/文档协议）与本地 `McCLIM`（唯一一处改动：`extensions/fonts/
   fontconfig.lisp` 增加可选的 `:free-serif` 家族）两个仓库都是干净的。

@@ -19,13 +19,15 @@ aspects of it.  As a result, there are some major differences between
 
 * The incremental parser for Common Lisp syntax of (First) Climacs is
   very hard to maintain, and while it is better than that of Emacs, it
-  is still not good enough.  Second Climacs uses an extensible
+  is still not good enough.  Second Climacs used an extensible
   implementation of the Common Lisp reader named
   [Eclector](https://github.com/s-expressionists/Eclector) together
   with an incremental parsing library named
   [Incrementalist](https://github.com/s-expressionists/incrementalist)
-  to parse buffer contents, making it extremely close to the way a
-  Common Lisp compiler reads its input.
+  to parse buffer contents.  **This fork has dropped the Common Lisp
+  language support (and with it those two libraries) for now**: the
+  core is language-neutral and any language support enters through
+  `eikonal.extensions.asd`; see `documentation/local-progress.md`.
 
 * (First) Climacs implements text editing commands as CLIM commands
   which assume a single current cursor.  This design prevents reuse of
@@ -54,8 +56,6 @@ aspects of it.  As a result, there are some major differences between
    * A recent 64-bit version of SBCL
    * the [Cluffer library](https://github.com/robert-strandh/Cluffer)
    * the [text.editing library](https://github.com/scymtym/text.editing)
-   * the [Eclector library](https://github.com/s-expressionists/Eclector)
-   * the [Incrementalist library](https://github.com/s-expressionists/incrementalist)
 
    The bash script `get-dependencies.sh` from this repository can
    clone the above repositories into
@@ -70,7 +70,7 @@ aspects of it.  As a result, there are some major differences between
 1. To start Second Climacs, execute this form:
 
    ```lisp
-   (second-climacs-clim-base:climacs)
+   (eikonal.clim.base:climacs)
    ```
 
 ## Documentation
@@ -79,10 +79,9 @@ Check the `Documentation` directory for more information.
 
 ## Commands
 
-At the moment, all you can do is type some text, and you can use `C-x i`
-to insert and existing file.  Some basic Emacs commands also work, like
-`C-f`, `C-b`, `C-p`, `C-n`, `M-<`, `M->`, and `C-x` `C-c`.  The
-visible window does not automatically follow the cursor yet.
+At the moment, all you can do is type some text.  Some basic Emacs
+commands also work, like `C-f`, `C-b`, `C-p`, `C-n`, `M-<`, `M->`, and
+`C-x` `C-c`.
 
 ## Contributing
 

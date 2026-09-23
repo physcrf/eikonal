@@ -1173,7 +1173,7 @@ extended output streams.
 
 The example shown here has been stripped to a bare minimum in order to
 illustrate the important concepts.  A more complete version can be found
-in @file{Examples/views.lisp} in the @mcclim{} source tree.
+in @file{examples/views.lisp} in the @mcclim{} source tree.
 
 Here is the example:
 

@@ -9,7 +9,7 @@
 ;;; The number is a size in device pixels, not points, so on a high-DPI display
 ;;; it looks considerably smaller than the same number would in a desktop
 ;;; toolkit - this display reports ~175 DPI.  McCLIM's +font-sizes+ table
-;;; (Silex/drawing/text-style.lisp) uses :TINY 11, :VERY-SMALL 13, :SMALL 15,
+;;; (silex/drawing/text-style.lisp) uses :TINY 11, :VERY-SMALL 13, :SMALL 15,
 ;;; :NORMAL 18, :LARGE 23, :VERY-LARGE 26, :HUGE 31, but any number works.
 (defparameter *font-size* 26)
 

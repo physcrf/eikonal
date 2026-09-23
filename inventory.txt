@@ -1,8 +1,8 @@
 # eikonal 收编清单（由 tools/inventory.py 生成）
 
 ## .
-- asd: 73
-- systems (109): CLIM-spec eikonal.base eikonal.bitfield eikonal.buffer.compilation eikonal.clim eikonal.clim.base eikonal.clim.common.lisp.view eikonal.clim.core eikonal.clim.core/frames eikonal.clim.core/silex eikonal.clim.core/streams eikonal.clim.core/system eikonal.clim.examples eikonal.clim.examples/superapp eikonal.clim.fundamental.view eikonal.clim.lisp eikonal.clouseau eikonal.cluffer eikonal.cluffer-emacs-compatibility eikonal.cluffer.base eikonal.cluffer.simple.buffer eikonal.cluffer.simple.line eikonal.cluffer.standard.buffer eikonal.cluffer.standard.line eikonal.cluffer.test eikonal.command eikonal.concrete-syntax-tree eikonal.concrete-syntax-tree.destructuring eikonal.concrete-syntax-tree.lambda.list eikonal.concrete-syntax-tree.lambda.list/test eikonal.concrete-syntax-tree.source.info eikonal.concrete-syntax-tree/test eikonal.eclector eikonal.eclector.concrete.syntax.tree eikonal.eclector.concrete.syntax.tree/test eikonal.eclector.syntax.extensions eikonal.eclector.syntax.extensions/test eikonal.eclector/test eikonal.esclados eikonal.esclados.buffer eikonal.esclados.command.parser eikonal.esclados.command.processing eikonal.esclados.command.table.manipulation eikonal.esclados.event.handling eikonal.esclados.example eikonal.esclados.frame eikonal.esclados.help eikonal.esclados.info.pane eikonal.esclados.io eikonal.esclados.keyboard.macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard.key.bindings eikonal.esclados.top.level eikonal.esclados.utilities eikonal.extensions eikonal.incrementalist eikonal.incrementalist/test eikonal.math eikonal.mcclim eikonal.mcclim.bitmaps eikonal.mcclim.fonts eikonal.mcclim.fonts/truetype eikonal.mcclim.layouts eikonal.mcclim.layouts/tab eikonal.mcclim.null eikonal.mcclim.raster.image eikonal.mcclim.raster.image/test eikonal.mcclim.render eikonal.mcclim.sdl2 eikonal.mcclim.sdl2/base eikonal.mcclim.sdl2/fast eikonal.mcclim.sdl2/full eikonal.mcclim.sdl2/slow eikonal.mcclim.sdl2/staging eikonal.mcclim.sdl2/test eikonal.mcclim/extensions eikonal.mcclim/looks eikonal.mcclim/test eikonal.mcclim/test.util eikonal.rich.text eikonal.sdl2 eikonal.sdl2/examples eikonal.silex eikonal.silex/geometry eikonal.silex/graphics eikonal.silex/system eikonal.silex/tests eikonal.silex/windowing eikonal.spell eikonal.spell/simple eikonal.spell/test eikonal.stealth-mixin eikonal.syntax.common.lisp eikonal.syntax.common.lisp.indentation eikonal.syntax.fundamental eikonal.text.editing eikonal.text.editing/test eikonal.trucler eikonal.trucler.base eikonal.trucler.native eikonal.trucler.native.test eikonal.trucler.reference eikonal.typesetting eikonal.typesetting/tests eikonal.utilities.print-items eikonal.utilities.print-items/test eikonal.utilities.print-tree eikonal.utilities.print-tree/test
+- asd: 45
+- systems (73): CLIM-spec eikonal.base eikonal.clim eikonal.clim.base eikonal.clim.core eikonal.clim.core/frames eikonal.clim.core/silex eikonal.clim.core/streams eikonal.clim.core/system eikonal.clim.examples eikonal.clim.examples/superapp eikonal.clim.fundamental.view eikonal.clim.lisp eikonal.cluffer eikonal.cluffer.base eikonal.cluffer.simple.buffer eikonal.cluffer.simple.line eikonal.cluffer.standard.buffer eikonal.cluffer.standard.line eikonal.cluffer.test eikonal.esclados eikonal.esclados.buffer eikonal.esclados.command.parser eikonal.esclados.command.processing eikonal.esclados.command.table.manipulation eikonal.esclados.frame eikonal.esclados.info.pane eikonal.esclados.keyboard.macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard.key.bindings eikonal.esclados.top.level eikonal.esclados.utilities eikonal.extensions eikonal.math eikonal.mcclim eikonal.mcclim.bitmaps eikonal.mcclim.fonts eikonal.mcclim.fonts/truetype eikonal.mcclim.layouts eikonal.mcclim.layouts/tab eikonal.mcclim.null eikonal.mcclim.raster.image eikonal.mcclim.raster.image/test eikonal.mcclim.render eikonal.mcclim.sdl2 eikonal.mcclim.sdl2/base eikonal.mcclim.sdl2/fast eikonal.mcclim.sdl2/full eikonal.mcclim.sdl2/slow eikonal.mcclim.sdl2/staging eikonal.mcclim.sdl2/test eikonal.mcclim/extensions eikonal.mcclim/looks eikonal.mcclim/test eikonal.mcclim/test.util eikonal.rich.text eikonal.sdl2 eikonal.sdl2/examples eikonal.silex eikonal.silex/geometry eikonal.silex/graphics eikonal.silex/system eikonal.silex/tests eikonal.silex/windowing eikonal.stealth-mixin eikonal.syntax.fundamental eikonal.text.editing eikonal.text.editing/test eikonal.typesetting eikonal.typesetting/tests eikonal.utilities.print-items eikonal.utilities.print-items/test
 - package: EIKONAL.APP  (nicknames: APP)
 - package: EIKONAL.CLIM.DEMO.ACCEPTING.VALUES  (nicknames: CLIM-DEMO.ACCEPTING-VALUES)
 - package: EIKONAL.CLIM.DEMO.ANIMATION.PULSE  (nicknames: CLIM-DEMO.ANIMATION-PULSE)
@@ -29,8 +29,6 @@
 - package: EIKONAL.SILEX/TESTS  (nicknames: SILEX/TESTS)
 - package: eikonal.app
 - package: eikonal.base
-- package: eikonal.bitfield
-- package: eikonal.buffer.compilation
 - package: eikonal.clim
 - package: eikonal.clim.backend  (nicknames: climb)
 - package: eikonal.clim.base
@@ -70,81 +68,31 @@
 - package: eikonal.clim.internals  (nicknames: climi)
 - package: eikonal.clim.lisp
 - package: eikonal.clim.lisp.patch
-- package: eikonal.clim.simple.editor.record
-- package: eikonal.clim.simple.editor.record.test
 - package: eikonal.clim.sys
 - package: eikonal.clim.tab.layout
 - package: eikonal.clim.test.util
 - package: eikonal.clim.user
-- package: eikonal.clim.view.common.lisp
 - package: eikonal.clim.view.fundamental
-- package: eikonal.clouseau
 - package: eikonal.cluffer
 - package: eikonal.cluffer.base
-- package: eikonal.cluffer.emacs
 - package: eikonal.cluffer.internal
 - package: eikonal.cluffer.simple.buffer
 - package: eikonal.cluffer.simple.line
 - package: eikonal.cluffer.standard.buffer
 - package: eikonal.cluffer.standard.line
 - package: eikonal.cluffer.test
-- package: eikonal.command
-- package: eikonal.concrete-syntax-tree  (nicknames: cst)
-- package: eikonal.concrete-syntax-tree.lambda.list.test
-- package: eikonal.concrete-syntax-tree.source.info  (nicknames: cst-source-info)
-- package: eikonal.concrete-syntax-tree.test
-- package: eikonal.concrete-syntax-tree.tools.read.changes
-- package: eikonal.concrete-syntax-tree.tools.release
-- package: eikonal.concrete-syntax-tree.tools.texinfo
-- package: eikonal.concrete-syntax-tree.tools.write.changelog
-- package: eikonal.concrete-syntax-tree.tools.write.news
-- package: eikonal.eclector.base
-- package: eikonal.eclector.concrete.syntax.tree
-- package: eikonal.eclector.concrete.syntax.tree.test
-- package: eikonal.eclector.parse.result
-- package: eikonal.eclector.parse.result.test
-- package: eikonal.eclector.reader
-- package: eikonal.eclector.reader.test
-- package: eikonal.eclector.readtable
-- package: eikonal.eclector.readtable.simple
-- package: eikonal.eclector.readtable.simple.test
-- package: eikonal.eclector.readtable.test
-- package: eikonal.eclector.syntax.extensions.extended.package.prefix
-- package: eikonal.eclector.syntax.extensions.extended.package.prefix.test
-- package: eikonal.eclector.syntax.extensions.s.expression.comment
-- package: eikonal.eclector.syntax.extensions.s.expression.comment.test
-- package: eikonal.eclector.syntax.extensions.test
-- package: eikonal.eclector.test
-- package: eikonal.eclector.tools.read.changes
-- package: eikonal.eclector.tools.release
-- package: eikonal.eclector.tools.write.changelog
-- package: eikonal.eclector.tools.write.news
 - package: eikonal.esclados.buffer
 - package: eikonal.esclados.command.parser
 - package: eikonal.esclados.command.processor
 - package: eikonal.esclados.command.table.manipulation
-- package: eikonal.esclados.event.handling
-- package: eikonal.esclados.example
 - package: eikonal.esclados.frame
-- package: eikonal.esclados.help
 - package: eikonal.esclados.info.pane
-- package: eikonal.esclados.io
 - package: eikonal.esclados.keyboard.macros
 - package: eikonal.esclados.minibuffer
 - package: eikonal.esclados.pane
 - package: eikonal.esclados.standard.key.bindings
 - package: eikonal.esclados.top.level
 - package: eikonal.esclados.utils
-- package: eikonal.incrementalist
-- package: eikonal.incrementalist.debug
-- package: eikonal.incrementalist.dependencies
-- package: eikonal.incrementalist.test
-- package: eikonal.incrementalist.test.test.package
-- package: eikonal.incrementalist.tools.read.changes
-- package: eikonal.incrementalist.tools.release
-- package: eikonal.incrementalist.tools.texinfo
-- package: eikonal.incrementalist.tools.write.changelog
-- package: eikonal.incrementalist.tools.write.news
 - package: eikonal.math
 - package: eikonal.mcclim.font
 - package: eikonal.mcclim.raster.image
@@ -153,47 +101,28 @@
 - package: eikonal.mcclim.sdl2
 - package: eikonal.mcclim.truetype
 - package: eikonal.my.first.app
-- package: eikonal.print.tree.examples.asdf
-- package: eikonal.print.tree.examples.minimal
 - package: eikonal.rich.text
 - package: eikonal.sdl2
 - package: eikonal.sdl2.examples
 - package: eikonal.sdl2.ffi
 - package: eikonal.sdl2.ffi.accessors
 - package: eikonal.sdl2.ffi.functions
-- package: eikonal.spell
-- package: eikonal.spell.test
-- package: eikonal.spell.tools.generate.documentation
-- package: eikonal.spell.tools.read.changes
-- package: eikonal.spell.tools.texinfo
-- package: eikonal.spell.tools.write.changelog
-- package: eikonal.spell.tools.write.news
 - package: eikonal.stealth-mixin
-- package: eikonal.syntax.common.lisp
 - package: eikonal.syntax.fundamental
 - package: eikonal.text.editing
 - package: eikonal.text.editing.expression
-- package: eikonal.text.editing.expression.test
 - package: eikonal.text.editing.generate.documentation
 - package: eikonal.text.editing.search
 - package: eikonal.text.editing.search.test
 - package: eikonal.text.editing.test
-- package: eikonal.trucler
-- package: eikonal.trucler.native
-- package: eikonal.trucler.native.ccl
-- package: eikonal.trucler.native.sbcl
-- package: eikonal.trucler.native.test
-- package: eikonal.trucler.reference
 - package: eikonal.typesetting
 - package: eikonal.typesetting.tests
 - package: eikonal.utilities.print-items  (nicknames: print-items)
 - package: eikonal.utilities.print-items.test
-- package: eikonal.utilities.print-tree
-- package: eikonal.utilities.print-tree.test
 
 ## mcclim
-- asd: 13
-- systems (37): CLIM-spec eikonal.clim eikonal.clim.core eikonal.clim.core/frames eikonal.clim.core/silex eikonal.clim.core/streams eikonal.clim.core/system eikonal.clim.examples eikonal.clim.examples/superapp eikonal.clim.lisp eikonal.mcclim eikonal.mcclim.bitmaps eikonal.mcclim.fonts eikonal.mcclim.fonts/truetype eikonal.mcclim.layouts eikonal.mcclim.layouts/tab eikonal.mcclim.null eikonal.mcclim.raster.image eikonal.mcclim.raster.image/test eikonal.mcclim.render eikonal.mcclim.sdl2 eikonal.mcclim.sdl2/base eikonal.mcclim.sdl2/fast eikonal.mcclim.sdl2/full eikonal.mcclim.sdl2/slow eikonal.mcclim.sdl2/staging eikonal.mcclim.sdl2/test eikonal.mcclim/extensions eikonal.mcclim/looks eikonal.mcclim/test eikonal.mcclim/test.util eikonal.silex eikonal.silex/geometry eikonal.silex/graphics eikonal.silex/system eikonal.silex/tests eikonal.silex/windowing
+- asd: 12
+- systems (36): CLIM-spec eikonal.clim.core eikonal.clim.core/frames eikonal.clim.core/silex eikonal.clim.core/streams eikonal.clim.core/system eikonal.clim.examples eikonal.clim.examples/superapp eikonal.clim.lisp eikonal.mcclim eikonal.mcclim.bitmaps eikonal.mcclim.fonts eikonal.mcclim.fonts/truetype eikonal.mcclim.layouts eikonal.mcclim.layouts/tab eikonal.mcclim.null eikonal.mcclim.raster.image eikonal.mcclim.raster.image/test eikonal.mcclim.render eikonal.mcclim.sdl2 eikonal.mcclim.sdl2/base eikonal.mcclim.sdl2/fast eikonal.mcclim.sdl2/full eikonal.mcclim.sdl2/slow eikonal.mcclim.sdl2/staging eikonal.mcclim.sdl2/test eikonal.mcclim/extensions eikonal.mcclim/looks eikonal.mcclim/test eikonal.mcclim/test.util eikonal.silex eikonal.silex/geometry eikonal.silex/graphics eikonal.silex/system eikonal.silex/tests eikonal.silex/windowing
 - package: EIKONAL.APP  (nicknames: APP)
 - package: EIKONAL.CLIM.DEMO.ACCEPTING.VALUES  (nicknames: CLIM-DEMO.ACCEPTING-VALUES)
 - package: EIKONAL.CLIM.DEMO.ANIMATION.PULSE  (nicknames: CLIM-DEMO.ANIMATION-PULSE)
@@ -279,18 +208,14 @@
 - package: eikonal.sdl2.ffi.functions
 
 ## esclados
-- asd: 17
-- systems (17): eikonal.esclados eikonal.esclados.buffer eikonal.esclados.command.parser eikonal.esclados.command.processing eikonal.esclados.command.table.manipulation eikonal.esclados.event.handling eikonal.esclados.example eikonal.esclados.frame eikonal.esclados.help eikonal.esclados.info.pane eikonal.esclados.io eikonal.esclados.keyboard.macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard.key.bindings eikonal.esclados.top.level eikonal.esclados.utilities
+- asd: 13
+- systems (13): eikonal.esclados eikonal.esclados.buffer eikonal.esclados.command.parser eikonal.esclados.command.processing eikonal.esclados.command.table.manipulation eikonal.esclados.frame eikonal.esclados.info.pane eikonal.esclados.keyboard.macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard.key.bindings eikonal.esclados.top.level eikonal.esclados.utilities
 - package: eikonal.esclados.buffer
 - package: eikonal.esclados.command.parser
 - package: eikonal.esclados.command.processor
 - package: eikonal.esclados.command.table.manipulation
-- package: eikonal.esclados.event.handling
-- package: eikonal.esclados.example
 - package: eikonal.esclados.frame
-- package: eikonal.esclados.help
 - package: eikonal.esclados.info.pane
-- package: eikonal.esclados.io
 - package: eikonal.esclados.keyboard.macros
 - package: eikonal.esclados.minibuffer
 - package: eikonal.esclados.pane
@@ -310,74 +235,6 @@
 - package: eikonal.cluffer.standard.line
 - package: eikonal.cluffer.test
 
-## cluffer-emacs-compatibility
-- asd: 1
-- systems (1): eikonal.cluffer-emacs-compatibility
-- package: eikonal.cluffer.emacs
-
-## concrete-syntax-tree
-- asd: 4
-- systems (6): eikonal.concrete-syntax-tree eikonal.concrete-syntax-tree.destructuring eikonal.concrete-syntax-tree.lambda.list eikonal.concrete-syntax-tree.lambda.list/test eikonal.concrete-syntax-tree.source.info eikonal.concrete-syntax-tree/test
-- package: eikonal.concrete-syntax-tree  (nicknames: cst)
-- package: eikonal.concrete-syntax-tree.lambda.list.test
-- package: eikonal.concrete-syntax-tree.source.info  (nicknames: cst-source-info)
-- package: eikonal.concrete-syntax-tree.test
-- package: eikonal.concrete-syntax-tree.tools.read.changes
-- package: eikonal.concrete-syntax-tree.tools.release
-- package: eikonal.concrete-syntax-tree.tools.texinfo
-- package: eikonal.concrete-syntax-tree.tools.write.changelog
-- package: eikonal.concrete-syntax-tree.tools.write.news
-
-## eclector
-- asd: 3
-- systems (6): eikonal.eclector eikonal.eclector.concrete.syntax.tree eikonal.eclector.concrete.syntax.tree/test eikonal.eclector.syntax.extensions eikonal.eclector.syntax.extensions/test eikonal.eclector/test
-- package: eikonal.eclector.base
-- package: eikonal.eclector.concrete.syntax.tree
-- package: eikonal.eclector.concrete.syntax.tree.test
-- package: eikonal.eclector.parse.result
-- package: eikonal.eclector.parse.result.test
-- package: eikonal.eclector.reader
-- package: eikonal.eclector.reader.test
-- package: eikonal.eclector.readtable
-- package: eikonal.eclector.readtable.simple
-- package: eikonal.eclector.readtable.simple.test
-- package: eikonal.eclector.readtable.test
-- package: eikonal.eclector.syntax.extensions.extended.package.prefix
-- package: eikonal.eclector.syntax.extensions.extended.package.prefix.test
-- package: eikonal.eclector.syntax.extensions.s.expression.comment
-- package: eikonal.eclector.syntax.extensions.s.expression.comment.test
-- package: eikonal.eclector.syntax.extensions.test
-- package: eikonal.eclector.test
-- package: eikonal.eclector.tools.read.changes
-- package: eikonal.eclector.tools.release
-- package: eikonal.eclector.tools.write.changelog
-- package: eikonal.eclector.tools.write.news
-
-## incrementalist
-- asd: 1
-- systems (2): eikonal.incrementalist eikonal.incrementalist/test
-- package: eikonal.incrementalist
-- package: eikonal.incrementalist.debug
-- package: eikonal.incrementalist.dependencies
-- package: eikonal.incrementalist.test
-- package: eikonal.incrementalist.test.test.package
-- package: eikonal.incrementalist.tools.read.changes
-- package: eikonal.incrementalist.tools.release
-- package: eikonal.incrementalist.tools.texinfo
-- package: eikonal.incrementalist.tools.write.changelog
-- package: eikonal.incrementalist.tools.write.news
-
-## spell
-- asd: 1
-- systems (3): eikonal.spell eikonal.spell/simple eikonal.spell/test
-- package: eikonal.spell
-- package: eikonal.spell.test
-- package: eikonal.spell.tools.generate.documentation
-- package: eikonal.spell.tools.read.changes
-- package: eikonal.spell.tools.texinfo
-- package: eikonal.spell.tools.write.changelog
-- package: eikonal.spell.tools.write.news
-
 ## stealth-mixin
 - asd: 1
 - systems (1): eikonal.stealth-mixin
@@ -388,21 +245,10 @@
 - systems (2): eikonal.text.editing eikonal.text.editing/test
 - package: eikonal.text.editing
 - package: eikonal.text.editing.expression
-- package: eikonal.text.editing.expression.test
 - package: eikonal.text.editing.generate.documentation
 - package: eikonal.text.editing.search
 - package: eikonal.text.editing.search.test
 - package: eikonal.text.editing.test
-
-## trucler
-- asd: 5
-- systems (5): eikonal.trucler eikonal.trucler.base eikonal.trucler.native eikonal.trucler.native.test eikonal.trucler.reference
-- package: eikonal.trucler
-- package: eikonal.trucler.native
-- package: eikonal.trucler.native.ccl
-- package: eikonal.trucler.native.sbcl
-- package: eikonal.trucler.native.test
-- package: eikonal.trucler.reference
 
 ## typesetting
 - asd: 1
@@ -416,36 +262,15 @@
 - package: eikonal.utilities.print-items  (nicknames: print-items)
 - package: eikonal.utilities.print-items.test
 
-## utilities/print-tree
-- asd: 1
-- systems (2): eikonal.utilities.print-tree eikonal.utilities.print-tree/test
-- package: eikonal.print.tree.examples.asdf
-- package: eikonal.print.tree.examples.minimal
-- package: eikonal.utilities.print-tree
-- package: eikonal.utilities.print-tree.test
-
-## bitfield
-- asd: 1
-- systems (1): eikonal.bitfield
-- package: eikonal.bitfield
-
-## clouseau-stub
-- asd: 1
-- systems (1): eikonal.clouseau
-- package: eikonal.clouseau
-
 ## 合计
-- 系统 109 个
-- 包 187 个；昵称 32 个
+- 系统 73 个
+- 包 116 个；昵称 30 个
 
 ### 全部系统名
 CLIM-spec
 eikonal.base
-eikonal.bitfield
-eikonal.buffer.compilation
 eikonal.clim
 eikonal.clim.base
-eikonal.clim.common.lisp.view
 eikonal.clim.core
 eikonal.clim.core/frames
 eikonal.clim.core/silex
@@ -455,39 +280,20 @@ eikonal.clim.examples
 eikonal.clim.examples/superapp
 eikonal.clim.fundamental.view
 eikonal.clim.lisp
-eikonal.clouseau
 eikonal.cluffer
-eikonal.cluffer-emacs-compatibility
 eikonal.cluffer.base
 eikonal.cluffer.simple.buffer
 eikonal.cluffer.simple.line
 eikonal.cluffer.standard.buffer
 eikonal.cluffer.standard.line
 eikonal.cluffer.test
-eikonal.command
-eikonal.concrete-syntax-tree
-eikonal.concrete-syntax-tree.destructuring
-eikonal.concrete-syntax-tree.lambda.list
-eikonal.concrete-syntax-tree.lambda.list/test
-eikonal.concrete-syntax-tree.source.info
-eikonal.concrete-syntax-tree/test
-eikonal.eclector
-eikonal.eclector.concrete.syntax.tree
-eikonal.eclector.concrete.syntax.tree/test
-eikonal.eclector.syntax.extensions
-eikonal.eclector.syntax.extensions/test
-eikonal.eclector/test
 eikonal.esclados
 eikonal.esclados.buffer
 eikonal.esclados.command.parser
 eikonal.esclados.command.processing
 eikonal.esclados.command.table.manipulation
-eikonal.esclados.event.handling
-eikonal.esclados.example
 eikonal.esclados.frame
-eikonal.esclados.help
 eikonal.esclados.info.pane
-eikonal.esclados.io
 eikonal.esclados.keyboard.macros
 eikonal.esclados.minibuffer
 eikonal.esclados.pane
@@ -495,8 +301,6 @@ eikonal.esclados.standard.key.bindings
 eikonal.esclados.top.level
 eikonal.esclados.utilities
 eikonal.extensions
-eikonal.incrementalist
-eikonal.incrementalist/test
 eikonal.math
 eikonal.mcclim
 eikonal.mcclim.bitmaps
@@ -528,26 +332,14 @@ eikonal.silex/graphics
 eikonal.silex/system
 eikonal.silex/tests
 eikonal.silex/windowing
-eikonal.spell
-eikonal.spell/simple
-eikonal.spell/test
 eikonal.stealth-mixin
-eikonal.syntax.common.lisp
-eikonal.syntax.common.lisp.indentation
 eikonal.syntax.fundamental
 eikonal.text.editing
 eikonal.text.editing/test
-eikonal.trucler
-eikonal.trucler.base
-eikonal.trucler.native
-eikonal.trucler.native.test
-eikonal.trucler.reference
 eikonal.typesetting
 eikonal.typesetting/tests
 eikonal.utilities.print-items
 eikonal.utilities.print-items/test
-eikonal.utilities.print-tree
-eikonal.utilities.print-tree/test
 
 ### 全部包名（含昵称，同一行内）
 EIKONAL.APP
@@ -576,8 +368,6 @@ EIKONAL.MCCLIM.NULL
 EIKONAL.SILEX/TESTS
 eikonal.app
 eikonal.base
-eikonal.bitfield
-eikonal.buffer.compilation
 eikonal.clim
 eikonal.clim.backend
 eikonal.clim.base
@@ -617,81 +407,31 @@ eikonal.clim.extensions
 eikonal.clim.internals
 eikonal.clim.lisp
 eikonal.clim.lisp.patch
-eikonal.clim.simple.editor.record
-eikonal.clim.simple.editor.record.test
 eikonal.clim.sys
 eikonal.clim.tab.layout
 eikonal.clim.test.util
 eikonal.clim.user
-eikonal.clim.view.common.lisp
 eikonal.clim.view.fundamental
-eikonal.clouseau
 eikonal.cluffer
 eikonal.cluffer.base
-eikonal.cluffer.emacs
 eikonal.cluffer.internal
 eikonal.cluffer.simple.buffer
 eikonal.cluffer.simple.line
 eikonal.cluffer.standard.buffer
 eikonal.cluffer.standard.line
 eikonal.cluffer.test
-eikonal.command
-eikonal.concrete-syntax-tree
-eikonal.concrete-syntax-tree.lambda.list.test
-eikonal.concrete-syntax-tree.source.info
-eikonal.concrete-syntax-tree.test
-eikonal.concrete-syntax-tree.tools.read.changes
-eikonal.concrete-syntax-tree.tools.release
-eikonal.concrete-syntax-tree.tools.texinfo
-eikonal.concrete-syntax-tree.tools.write.changelog
-eikonal.concrete-syntax-tree.tools.write.news
-eikonal.eclector.base
-eikonal.eclector.concrete.syntax.tree
-eikonal.eclector.concrete.syntax.tree.test
-eikonal.eclector.parse.result
-eikonal.eclector.parse.result.test
-eikonal.eclector.reader
-eikonal.eclector.reader.test
-eikonal.eclector.readtable
-eikonal.eclector.readtable.simple
-eikonal.eclector.readtable.simple.test
-eikonal.eclector.readtable.test
-eikonal.eclector.syntax.extensions.extended.package.prefix
-eikonal.eclector.syntax.extensions.extended.package.prefix.test
-eikonal.eclector.syntax.extensions.s.expression.comment
-eikonal.eclector.syntax.extensions.s.expression.comment.test
-eikonal.eclector.syntax.extensions.test
-eikonal.eclector.test
-eikonal.eclector.tools.read.changes
-eikonal.eclector.tools.release
-eikonal.eclector.tools.write.changelog
-eikonal.eclector.tools.write.news
 eikonal.esclados.buffer
 eikonal.esclados.command.parser
 eikonal.esclados.command.processor
 eikonal.esclados.command.table.manipulation
-eikonal.esclados.event.handling
-eikonal.esclados.example
 eikonal.esclados.frame
-eikonal.esclados.help
 eikonal.esclados.info.pane
-eikonal.esclados.io
 eikonal.esclados.keyboard.macros
 eikonal.esclados.minibuffer
 eikonal.esclados.pane
 eikonal.esclados.standard.key.bindings
 eikonal.esclados.top.level
 eikonal.esclados.utils
-eikonal.incrementalist
-eikonal.incrementalist.debug
-eikonal.incrementalist.dependencies
-eikonal.incrementalist.test
-eikonal.incrementalist.test.test.package
-eikonal.incrementalist.tools.read.changes
-eikonal.incrementalist.tools.release
-eikonal.incrementalist.tools.texinfo
-eikonal.incrementalist.tools.write.changelog
-eikonal.incrementalist.tools.write.news
 eikonal.math
 eikonal.mcclim.font
 eikonal.mcclim.raster.image
@@ -700,43 +440,24 @@ eikonal.mcclim.render
 eikonal.mcclim.sdl2
 eikonal.mcclim.truetype
 eikonal.my.first.app
-eikonal.print.tree.examples.asdf
-eikonal.print.tree.examples.minimal
 eikonal.rich.text
 eikonal.sdl2
 eikonal.sdl2.examples
 eikonal.sdl2.ffi
 eikonal.sdl2.ffi.accessors
 eikonal.sdl2.ffi.functions
-eikonal.spell
-eikonal.spell.test
-eikonal.spell.tools.generate.documentation
-eikonal.spell.tools.read.changes
-eikonal.spell.tools.texinfo
-eikonal.spell.tools.write.changelog
-eikonal.spell.tools.write.news
 eikonal.stealth-mixin
-eikonal.syntax.common.lisp
 eikonal.syntax.fundamental
 eikonal.text.editing
 eikonal.text.editing.expression
-eikonal.text.editing.expression.test
 eikonal.text.editing.generate.documentation
 eikonal.text.editing.search
 eikonal.text.editing.search.test
 eikonal.text.editing.test
-eikonal.trucler
-eikonal.trucler.native
-eikonal.trucler.native.ccl
-eikonal.trucler.native.sbcl
-eikonal.trucler.native.test
-eikonal.trucler.reference
 eikonal.typesetting
 eikonal.typesetting.tests
 eikonal.utilities.print-items
 eikonal.utilities.print-items.test
-eikonal.utilities.print-tree
-eikonal.utilities.print-tree.test
 
 ### 全部昵称
 APP
@@ -768,6 +489,4 @@ clim-render
 climb
 clime
 climi
-cst
-cst-source-info
 print-items

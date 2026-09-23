@@ -1,0 +1,33 @@
+;;; 所有本地脚本的公共前置：quicklisp、工作区、编译产物重定向、源码树注册。
+;;;
+;;; 为什么需要它：文件沙箱只允许写工作区，而 ASDF 默认把 fasl 写进
+;;; ~/.cache/common-lisp，会直接报 "Can't create directory" 而失败。所以每个脚本
+;;; 都得先把编译产物与 ASDF 用户缓存重定向到工作区的 _eikonal-fasl/，并把
+;;; 工作区注册为源码树。这段以前在 29 个脚本里各抄了一份，且已经抄漂（有的写
+;;; _dsh-fasl/、有的用 defvar、有的漏了 ensure-directories-exist），故集中于此。
+;;;
+;;; 用法（各脚本按自己的位置取相对路径）：
+;;;   dev/audits、dev/repl、dev/tools 下的脚本：
+;;;     (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+;;;   仓库根的 run.lisp：
+;;;     (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "setup.lisp"
+                       (merge-pathnames ".quicklisp/"
+                                        (user-homedir-pathname))))
+
+(defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
+(defparameter *fasl* (merge-pathnames "_eikonal-fasl/" *workspace*))
+
+(ensure-directories-exist *fasl*)
+(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
+(asdf:initialize-output-translations
+ `(:output-translations
+   (,(merge-pathnames "**/*.*" *workspace*)
+    ,(merge-pathnames "**/*.*" *fasl*))
+   :inherit-configuration))
+(asdf:initialize-source-registry
+ `(:source-registry
+   (:tree ,*workspace*)
+   :inherit-configuration))

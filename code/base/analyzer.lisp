@@ -1,5 +1,5 @@
 ;;; 分析器（ANALYZER）协议：按某种特定方式解读缓冲区内容的对象。
-;;; 分析器持有自己解读的缓冲区，可多个共享同一缓冲区，也可级联；UPDATE-ANALYZER 驱动其更新。
+;;; 分析器持有自己解读的缓冲区，可多个共享同一缓冲区，也可级联。
 (cl:in-package #:eikonal.base)
 
 ;;; An ANALYZER is an object that interprets the contents of a buffer
@@ -21,27 +21,3 @@
 
 (defclass analyzer ()
   ((%buffer :initarg :buffer :reader buffer)))
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;
-;;; Generic function UPDATE-ANALYZER-FROM-BUFFER.
-;;;
-;;; This generic function is called by the ordinary function
-;;; UPDATE-ANALYZER, passing the analyzer and the buffer of the
-;;; analyzer as arguments.  Client code may define primary or
-;;; auxiliary methods on this generic function, subject to the usual
-;;; restrictions about subclassing.
-
-(defgeneric update-analyzer-from-buffer (analyzer buffer))
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;
-;;; Function UPDATE-ANALYZER.
-;;;
-;;; This function is called in order to update the analyzer passed as
-;;; an argument.  All it does is to trampoline to
-;;; UPDATE-ANALYZER-FROM-BUFFER, passing it the analyzer and the
-;;; buffer of the analyzer.
-
-(defun update-analyzer (analyzer)
-  (update-analyzer-from-buffer analyzer (buffer analyzer)))

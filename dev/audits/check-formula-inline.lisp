@@ -11,28 +11,12 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(load (merge-pathnames "setup.lisp"
-                       (merge-pathnames ".quicklisp/"
-                                        (user-homedir-pathname))))
-
-(defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
-(defparameter *fasl* (merge-pathnames "_second-climacs-fasl/" *workspace*))
-
-(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(asdf:initialize-output-translations
- `(:output-translations
-   (,(merge-pathnames "**/*.*" *workspace*)
-    ,(merge-pathnames "**/*.*" *fasl*))
-   :inherit-configuration))
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
   ;; 核心（含 fundamental 视图）+ 画到位图用的后端 + **显式**加载公式扩展：
-  ;; second-climacs-math 不在 second-climacs-extensions 的默认列表里，它是一个
-  ;; "想要才加载"的例子（见仓库根的 second-climacs-extensions.asd）。
+  ;; eikonal.math 不在 eikonal.extensions 的默认列表里，它是一个
+  ;; "想要才加载"的例子（见仓库根的 eikonal.extensions.asd）。
   (ql:quickload "eikonal.clim" :silent t)
   (ql:quickload "eikonal.mcclim.raster.image" :silent t)
   (ql:quickload "eikonal.math" :silent t))

@@ -33,10 +33,10 @@
    (page
     (:forward  ("forward-page"  :key "C-x ]"))
     (:backward ("backward-page" :key "C-x [")))
-   (text.editing.expression:expression
+   (eikonal.text.editing.expression:expression
     (:forward  ("forward-sexp"  :key "C-M-f"))
     (:backward ("backward-sexp" :key "C-M-b")))
-   (text.editing.expression:toplevel-expression
+   (eikonal.text.editing.expression:toplevel-expression
     (:forward  ("end-of-defun"       :key "C-M-e"))
     (:backward ("beginning-of-defun" :key "C-M-a")))))
  ("Deletion"
@@ -67,7 +67,7 @@
    (paragraph
     (:forward  ("kill-paragraph"          :arguments (1)))
     (:backward ("backward-kill-paragraph" :arguments (1))))
-   (text.editing.expression:expression
+   (eikonal.text.editing.expression:expression
     (:forward  ("kill-sexp"          :arguments (1) :key "C-M-k"))
     (:backward ("backward-kill-sexp" :arguments (1) :key "C-M-<backspace>"))))
   (delete-indentation ()
@@ -90,9 +90,9 @@
     (:forward ("mark-paragraph" :key "M-h")))
    (page
     (:forward ("mark-page" :key "C-x C-p")))
-   (text.editing.expression:expression
+   (eikonal.text.editing.expression:expression
     (:forward ("mark-sexp" :key "C-M-@" #+(or) "C-M-SPC")))
-   (text.editing.expression:toplevel-expression
+   (eikonal.text.editing.expression:toplevel-expression
     (:forward ("mark-defun" :key "C-M-h")))))
  ("Transformation"
   (change-case (unit direction case)
@@ -125,32 +125,32 @@
     (:forward ("transpose-sentences" :arguments (1))))
    (paragraph
     (:forward ("transpose-paragraphs" :arguments (1))))
-   (text.editing.expression:expression
+   (eikonal.text.editing.expression:expression
     (:forward ("transpose-sexps" :key "C-M-t")))))
  ("Structure Editing"
   (:wrap (unit)
-   (text.editing.expression:expression
+   (eikonal.text.editing.expression:expression
     ("paredit-wrap-sexp" :arguments ("argument" "open" "close"))))
-  (text.editing.expression:raise (unit)
-   (text.editing.expression:expression
+  (eikonal.text.editing.expression:raise (unit)
+   (eikonal.text.editing.expression:expression
     ("paredit-raise-sexp" :key "M-r")))
-  (text.editing.expression:splice (unit)
-   (text.editing.expression:expression
+  (eikonal.text.editing.expression:splice (unit)
+   (eikonal.text.editing.expression:expression
     ("paredit-splice-sexp" :key "M-s")))
-  (text.editing.expression:split (unit)
-   (text.editing.expression:expression
+  (eikonal.text.editing.expression:split (unit)
+   (eikonal.text.editing.expression:expression
     ("paredit-split-sexp" :key "M-S"))
-   (text.editing.expression:toplevel-expression
+   (eikonal.text.editing.expression:toplevel-expression
     "?"))
-  (text.editing.expression:join (unit)
-   (text.editing.expression:expression
+  (eikonal.text.editing.expression:join (unit)
+   (eikonal.text.editing.expression:expression
     ("paredit-join-sexp" :key "M-J")))
-  (text.editing.expression:eject (unit direction)
-   (text.editing.expression:expression
+  (eikonal.text.editing.expression:eject (unit direction)
+   (eikonal.text.editing.expression:expression
     (:forward  ("paredit-forward-barf-sexp"  :key "C-<left>"))
     (:backward ("paredit-backward-barf-sexp" :key "C-M-<right>"))))
-  (text.editing.expression:absorb (unit direction)
-   (text.editing.expression:expression
+  (eikonal.text.editing.expression:absorb (unit direction)
+   (eikonal.text.editing.expression:expression
     (:forward  ("paredit-forward-slurp-sexp"  :key      "C-<right>"
                                               :mismatch "Emacs moves point differently"))
     (:backward ("paredit-backward-slurp-sexp" :key      "C-M-<left>"

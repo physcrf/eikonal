@@ -13,7 +13,7 @@
    ;; includes the command that just ran, on a thread of its own - while the
    ;; redisplay measures and paints on the pane's thread.  They are therefore
    ;; synchronized: the layout as a whole is not a consistent snapshot across
-   ;; threads (documented in Documentation/rich-text.md), but touching them
+   ;; threads (documented in documentation/rich-text.md), but touching them
    ;; concurrently is safe.
    (%metric-table :initform (make-hash-table :test #'eql :synchronized t)
                   :accessor metric-table)

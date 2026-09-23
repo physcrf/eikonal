@@ -10,23 +10,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(load (merge-pathnames "setup.lisp"
-                       (merge-pathnames ".quicklisp/"
-                                        (user-homedir-pathname))))
-
-(defvar *workspace* #p"/home/crf/.quicklisp/local-projects/")
-(defvar *fasl* (merge-pathnames "_second-climacs-fasl/" *workspace*))
-
-(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(asdf:initialize-output-translations
- `(:output-translations
-   (,(merge-pathnames "**/*.*" *workspace*)
-    ,(merge-pathnames "**/*.*" *fasl*))
-   :inherit-configuration))
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 ;; 让 ASDF 把「正在编译的文件」打出来 ✓
 (setf *compile-verbose* t)

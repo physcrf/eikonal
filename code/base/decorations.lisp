@@ -136,7 +136,7 @@ which is a list as returned by LINE-DECORATION-LIST."
 ;;; DELETE-TABLE.LISP).  What is not covered yet: an edit that adds or removes
 ;;; *lines* (typing Return, deleting one), which would also move the decorations
 ;;; of the lines below, and deletions that span lines.  Those are left alone
-;;; rather than moved wrongly, and are listed in Documentation/rich-text.md.
+;;; rather than moved wrongly, and are listed in documentation/rich-text.md.
 ;;;
 ;;; Only decorations that lie entirely on one line are adjusted; a decoration
 ;;; spanning several lines is left untouched.

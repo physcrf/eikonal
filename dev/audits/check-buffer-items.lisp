@@ -3,23 +3,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(load (merge-pathnames "setup.lisp"
-                       (merge-pathnames ".quicklisp/"
-                                        (user-homedir-pathname))))
-
-(defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
-(defparameter *fasl* (merge-pathnames "_second-climacs-fasl/" *workspace*))
-
-(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(asdf:initialize-output-translations
- `(:output-translations
-   (,(merge-pathnames "**/*.*" *workspace*)
-    ,(merge-pathnames "**/*.*" *fasl*))
-   :inherit-configuration))
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim" :silent t))
@@ -46,7 +30,7 @@
           (let* ((entry (first (eikonal.syntax.fundamental:prefix analyzer)))
                  (contents (eikonal.syntax.fundamental:contents entry)))
             (format t "~&@@@ 分析器里的 contents = ~s~%" contents)
-            ;; 渲染层做的第一件事（View/fundamental/view.lisp:82）
+            ;; 渲染层做的第一件事（view/fundamental/view.lisp:82）
             (format t "~&@@@ 渲染层的 (coerce contents 'string) -> ~a~%"
                     (handler-case (progn (coerce contents 'string) :ok)
                       (error (c) (list :error (type-of c)))))))

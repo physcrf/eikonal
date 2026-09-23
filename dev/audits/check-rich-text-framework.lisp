@@ -1,7 +1,7 @@
 ;;; 审计 13：框架本身是否够用、是否与具体实现解耦。
 ;;;
 ;;; 不碰公式、不碰任何具体标记语言，只验证：
-;;;   * 只加载核心时，typesetting / second-climacs-math 都不在镜像里；
+;;;   * 只加载核心时，typesetting / eikonal.math 都不在镜像里；
 ;;;   * 在核心之外（CL-USER 里）新定义一个行内对象类，只实现三个导出的泛型，
 ;;;     就能被布局度量、命中、绘制；
 ;;;   * decorations 的公开 API 在核心之外可用（加/查/变更通知/随编辑移动）。
@@ -10,23 +10,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(load (merge-pathnames "setup.lisp"
-                       (merge-pathnames ".quicklisp/"
-                                        (user-homedir-pathname))))
-
-(defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
-(defparameter *fasl* (merge-pathnames "_second-climacs-fasl/" *workspace*))
-
-(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(asdf:initialize-output-translations
- `(:output-translations
-   (,(merge-pathnames "**/*.*" *workspace*)
-    ,(merge-pathnames "**/*.*" *fasl*))
-   :inherit-configuration))
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 ;;; 只加载核心：不加载扩展入口，因此没有公式、没有 typesetting
 (handler-bind ((warning #'muffle-warning))
@@ -50,31 +34,31 @@
 (check "核心不加载 typesetting"
        (not (system-loaded-p "eikonal.typesetting"))
        (format nil "typesetting 已加载 = ~a" (system-loaded-p "eikonal.typesetting")))
-(check "核心不加载 second-climacs-math"
+(check "核心不加载 eikonal.math"
        (not (system-loaded-p "eikonal.math"))
-       (format nil "second-climacs-math 已加载 = ~a"
+       (format nil "eikonal.math 已加载 = ~a"
                (system-loaded-p "eikonal.math")))
-(check "核心镜像里没有 second-climacs-math 包"
+(check "核心镜像里没有 eikonal.math 包"
        (null (find-package "EIKONAL.MATH"))
        (format nil "~s" (find-package "EIKONAL.MATH")))
 
-;;; 扩展入口默认只带语言支持：公式这种"想要才要"的显示扩展不在列表里
+;;; 扩展入口目前是空壳（语言支持已从树里去掉）：它不该拉进任何东西，
+;;; 公式这种"想要才要"的显示扩展更不在列表里。
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.extensions" :silent t))
-(check "扩展入口默认加载了语言支持"
-       (system-loaded-p "eikonal.clim.common.lisp.view")
-       (format nil "common-lisp-view 已加载 = ~a"
-               (system-loaded-p "eikonal.clim.common.lisp.view")))
-(check "扩展入口默认不加载 second-climacs-math"
+(check "扩展入口是空壳：不加载 typesetting"
+       (not (system-loaded-p "eikonal.typesetting"))
+       (format nil "typesetting 已加载 = ~a" (system-loaded-p "eikonal.typesetting")))
+(check "扩展入口默认不加载 eikonal.math"
        (not (system-loaded-p "eikonal.math"))
-       (format nil "second-climacs-math 已加载 = ~a"
+       (format nil "eikonal.math 已加载 = ~a"
                (system-loaded-p "eikonal.math")))
 (check "显式加载才进来的公式扩展仍然可以单独加载"
        (progn (handler-bind ((warning #'muffle-warning))
                 (asdf:load-system "eikonal.math"))
               (and (system-loaded-p "eikonal.math")
                    (not (null (find-package "EIKONAL.MATH")))))
-       (format nil "second-climacs-math 已加载 = ~a"
+       (format nil "eikonal.math 已加载 = ~a"
                (system-loaded-p "eikonal.math")))
 
 ;;; ---------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; A formula is a buffer item that knows its own size and how to draw itself,
 ;;;; which is all the fundamental view needs (see INLINE-OBJECT.LISP in the core
-;;;; and Documentation/rich-text.md).  The size and the drawing come from the
+;;;; and documentation/rich-text.md).  The size and the drawing come from the
 ;;;; TYPESETTING library, which typesets to TeX boxes; here we walk those boxes
 ;;;; with CLIM instead of emitting SVG.
 ;;;;
@@ -23,7 +23,10 @@
 ;;;; does not depend on the core's application system, only on its base.
 
 (defsystem "eikonal.math"
+  ;; MATH-OBJECTS.LISP 直接把公式当 CLUFFER 的 item 插进缓冲区，显式声明
+  ;; （以前靠 EIKONAL.CLIM.BASE 传递）。
   :depends-on ("eikonal.clim.base"
+               "eikonal.cluffer"
                "eikonal.typesetting")
   :serial t
   :components ((:file "packages")

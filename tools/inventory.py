@@ -25,19 +25,10 @@ PROJECTS = [
     "sdl2",
     "esclados",
     "cluffer",
-    "cluffer-emacs-compatibility",
-    "concrete-syntax-tree",
-    "eclector",
-    "incrementalist",
-    "spell",
     "stealth-mixin",
     "text-editing",
-    "trucler",
     "typesetting",
-    "utilities/print-items",     # utilities 下的两个子项目 ✓
-    "utilities/print-tree",
-    "bitfield",
-    "clouseau-stub",
+    "utilities/print-items",     # utilities 下剩下的那个子项目
 ]
 
 # cl-sdl2 不在 local-projects 下，它在 Quicklisp 的 dist 里。
@@ -53,10 +44,9 @@ STRING_TOKEN = re.compile(r'^"([^"]+)"')
 
 # 顶层子项目目录（去掉了 eikonal. 前缀 ✓）—— 主体扫描要排除它们 ✓
 SUBPROJECT_DIRS = {
-    "mcclim", "sdl2", "esclados", "cluffer", "cluffer-emacs-compatibility",
-    "concrete-syntax-tree", "eclector", "incrementalist", "spell",
-    "stealth-mixin", "text-editing", "trucler", "typesetting",
-    "utilities", "bitfield", "clouseau-stub",
+    "mcclim", "sdl2", "esclados", "cluffer",
+    "stealth-mixin", "text-editing", "typesetting",
+    "utilities",
 }
 
 

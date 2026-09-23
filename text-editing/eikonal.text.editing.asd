@@ -76,9 +76,6 @@
   :version     (:read-file-form #1="data/version-string.sexp")
   :depends-on  ("fiveam"
 
-                "eikonal.concrete-syntax-tree"
-                "eikonal.eclector.concrete.syntax.tree" ; for expression module tests
-
                 (:version "eikonal.text.editing" (:read-file-form #1#)))
 
   :components  ((:module     "test"
@@ -99,14 +96,6 @@
 
                 (:module     "search"
                  :pathname   "test/search"
-                 :depends-on ("test") ; for test utilities
-                 :serial     t
-                 :components ((:file "package")
-                              (:file "utilities")
-                              (:file "operations")))
-
-                (:module     "expression"
-                 :pathname "test/expression"
                  :depends-on ("test") ; for test utilities
                  :serial     t
                  :components ((:file "package")

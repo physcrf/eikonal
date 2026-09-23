@@ -1,18 +1,26 @@
 (defsystem "eikonal.clim"
   ;; The core editor: no language extension is listed here.  Language support
-  ;; enters through SECOND-CLIMACS-EXTENSIONS (see the repository root), which
-  ;; is why this system builds and runs without any syntax analyzer at all.
+  ;; enters through EIKONAL.EXTENSIONS (see the repository root), which is why
+  ;; this system builds and runs without any syntax analyzer at all.
   :depends-on ("eikonal.clim.base"
                "eikonal.clim.fundamental.view"
-               "eikonal.esclados.info.pane")
+               "eikonal.esclados.info.pane"
+               ;; GUI/TAB-BAR/WINDOWS 这三个文件接着用 EIKONAL.CLIM.BASE 的包，直接
+               ;; 引用的东西写全：CLIM 本身（EIKONAL.CLIM / CLIMI / EIKONAL.CLIM.SYS
+               ;; 等包，由伞系统带进来）、CLUFFER、TEXT.EDITING，以及标签栏用到的
+               ;; ESA 的 frame 与 utilities。
+               "eikonal.mcclim"
+               "eikonal.cluffer"
+               "eikonal.text.editing"
+               "eikonal.esclados.frame"
+               "eikonal.esclados.utilities")
   :serial t
   :components ((:file "gui")
                ;; 标签栏：浏览器式的一行标签，每个缓冲区一个（见 tab-bar.lisp）
                (:file "tab-bar")
                ;; 窗口分区（分/合窗格）：见 windows.lisp
-               (:file "windows")
-               (:file "io"))
+               (:file "windows"))
   ;; Executable
   :build-operation asdf:program-op
-  :build-pathname  "second-climacs"
-  :entry-point     "second-climacs-clim-base:climacs")
+  :build-pathname  "eikonal"
+  :entry-point     "eikonal.clim.base:climacs")

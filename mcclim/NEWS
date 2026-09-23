@@ -147,7 +147,7 @@ to McCLIM.
   CLIMB:SET-MIRROR-GEOMETRY, but it is called when the mirror geometry change is
   signaled by the port. That is SET is a request and PUT is a notificaiton.
 - implement an alpha-quality backend targetting SDL2, for more information see
-  the file Backends/SDL2/README.org
+  the file backends/sdl2/README.org
 
 ** Documentation changes
 - rewrite "development history" section to account for recent years

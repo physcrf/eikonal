@@ -9,7 +9,7 @@
 ;;;; table) and of a few cmmi letters.
 ;;;;
 ;;;; CM-METRICS.LISP (generated from the real TFMs by
-;;;; Second-Climacs/dev/tools/generate-cm-metrics.py) has every glyph, and
+;;;; eikonal/dev/tools/generate-cm-metrics.py) has every glyph, and
 ;;;; INSTALL-CM-METRICS adds only the codes the engine does not already have:
 ;;;; wherever the engine has data, its numbers still win.  Every formula this
 ;;;; extension builds uses (CM-FONTS), one shared patched font vector.

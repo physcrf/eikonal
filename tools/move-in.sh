@@ -6,7 +6,7 @@
 # 可以安全地删掉子仓库的 .git。
 #
 # 明确不动：svg/、dsh/（别的项目）、lem/（另一个编辑器）、
-#           _dsh-fasl/、_second-climacs-fasl/、system-index.txt（缓存与索引）。
+#           _dsh-fasl/、_eikonal-fasl/、system-index.txt（缓存与索引）。
 #
 # 用法： sh eikonal/tools/move-in.sh        （在 local-projects/ 下执行）
 set -eu

@@ -53,25 +53,38 @@
                              (let ((sub-node (add subclass)))
                                (push sub-node (node-children node))))
                            (sb-mop:class-direct-subclasses unit-class))
-                     node))))
+                     node)))
+             ;; One line per node: classes that have instances get an @ref
+             ;; cross-reference, the others are just named.
+             (emit-line (node)
+               (let* ((class (node-value node))
+                      (name  (class-name class)))
+                 (if (member class all :key #'class-of)
+                     (format stream "@ref{unit-~(~A~),~:*~(~S~)}" name)
+                     (write-string (string-downcase name) stream))))
+             ;; Draw the hierarchy with ASCII box characters.  This used to come
+             ;; from utilities.print-tree, which is no longer part of the tree.
+             (emit-children (children prefix)
+               (loop :with last = (length children)
+                     :for child :in children
+                     :for index :from 1
+                     :do (let ((final? (= index last)))
+                           (write-string prefix stream)
+                           (write-string (if final? "`-" "+-") stream)
+                           (emit-line child)
+                           (terpri stream)
+                           (emit-children (node-children child)
+                                          (concatenate 'string prefix
+                                                       (if final? "  " "| ")))))))
       (let* ((unit (find-class 'edit:unit))
              (root (add unit)))
         (unless (null remaining)
           (error "~@<Missed unit~P ~{~A~^, ~}.~@:>"
                  (length remaining) remaining))
         (format stream "@example~%")
-        (let ((eikonal.utilities.print-tree:*use-unicode?* nil))
-          (eikonal.utilities.print-tree:print-tree
-           stream root
-           (eikonal.utilities.print-tree:make-node-printer
-            (lambda (stream depth node)
-              (declare (ignore depth))
-              (let* ((class (node-value node))
-                     (name  (class-name class)))
-                (if (member class all :key #'class-of)
-                    (format stream "@ref{unit-~(~A~),~:*~(~S~)}" name)
-                    (write-string (string-downcase name) stream))))
-            nil #'node-children)))
+        (emit-line root)
+        (terpri stream)
+        (emit-children (node-children root) "")
         (format stream "~&@end example~%")))))
 
 (defun emit-unit-descriptions ()

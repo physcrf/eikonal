@@ -1,6 +1,6 @@
 SBCL ?= sbcl
 QUICKLISP_DIRECTORY ?= $${HOME}/quicklisp/
-ASDF_SOURCE_REGISTRY ?= (quote (:source-registry (:directory "'$$(pwd)/..'") :ignore-inherited-configuration))
+ASDF_SOURCE_REGISTRY ?= (quote (:source-registry (:tree "'$$(pwd)/../..'") :ignore-inherited-configuration))
 
 NAME = text.editing
 
@@ -41,7 +41,7 @@ generated-builtin-units.texi generated-chapter-equivalent-emacs-commands.texi: \
 	$(SBCL) --noinform --disable-debugger --no-sysinit --no-userinit                 \
 	  --load "$(QUICKLISP_DIRECTORY)/setup.lisp"                                     \
 	  --eval '(asdf:initialize-source-registry $(ASDF_SOURCE_REGISTRY))'             \
-	  --eval '(ql:quickload (list "text.editing" "utilities.print-tree") :silent t)' \
+	  --eval '(ql:quickload "eikonal.text.editing" :silent t)'                       \
 	  --load '../tools/generate-documentation.lisp'                                  \
 	  --quit
 

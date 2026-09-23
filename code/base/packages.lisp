@@ -34,11 +34,7 @@
    #:adjust-decorations-for-line-split
    #:adjust-decorations-for-line-join
    #:analyzer
-   #:update-analyzer-from-buffer
-   #:update-analyzer
-   #:null-analyzer
    #:view
-   #:view-class
    #:view-name
    #:site
    #:window
@@ -46,9 +42,6 @@
    #:update-view
    #:hide-view
    #:expose-view
-   #:fundamental-view
-   #:update-window-from-view
-   #:update-window
    #:application
    #:views
    #:climacs-error))

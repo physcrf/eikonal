@@ -1,4 +1,4 @@
-NAME=second-climacs
+NAME=eikonal
 
 TEXFILES=$(NAME).tex $(shell ./tex-dependencies $(NAME).tex)
 BIBFILES=$(NAME).bib

@@ -12,10 +12,14 @@
 ;;;;     (list "plain, " (make-rich-text "bold and red" :text-style ... :ink ...)))
 ;;;;
 ;;;; A document is a sequence of objects: strings, rich text, formulas from
-;;;; second-climacs-math, anything else with an INSERT-DOCUMENT-OBJECT method.
+;;;; EIKONAL.MATH, anything else with an INSERT-DOCUMENT-OBJECT method.
 
 (defsystem "eikonal.rich.text"
-  :depends-on ("eikonal.clim.base")
+  ;; RICH-TEXT.LISP 直接调 CLUFFER 与 TEXT.EDITING 的接口，两个都显式声明
+  ;; （以前靠 EIKONAL.CLIM.BASE 传递，换个加载顺序就会断）。
+  :depends-on ("eikonal.clim.base"
+               "eikonal.cluffer"
+               "eikonal.text.editing")
   :serial t
   :components ((:file "packages")
                (:file "rich-text")))

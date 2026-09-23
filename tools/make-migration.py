@@ -32,19 +32,10 @@ DIRS = {
     "cl-sdl2": "eikonal/sdl2/",
     "esclados": "eikonal/esclados/",
     "cluffer": "eikonal/cluffer/",
-    "cluffer-emacs-compatibility": "eikonal/cluffer-emacs-compatibility/",
-    "concrete-syntax-tree": "eikonal/concrete-syntax-tree/",
-    "eclector": "eikonal/eclector/",
-    "incrementalist": "eikonal/incrementalist/",
-    "spell": "eikonal/spell/",
     "stealth-mixin": "eikonal/stealth-mixin/",
     "text.editing": "eikonal/text-editing/",
-    "trucler": "eikonal/trucler/",
     "typesetting": "eikonal/typesetting/",
     "utilities.print-items": "eikonal/utilities-print-items/",
-    "utilities.print-tree": "eikonal/utilities-print-tree/",
-    "bitfield-20211230-git": "eikonal/bitfield/",
-    "clouseau-stub": "eikonal/clouseau-stub/",
     "TeXmacs": "eikonal/TeXmacs/（只作参考实现，不改名）",
 }
 
@@ -55,19 +46,10 @@ SYSTEM_PREFIX = {
     "cl-sdl2": [("sdl2", "eikonal.sdl2")],
     "esclados": [("esclados", "eikonal.esclados")],
     "cluffer": [("cluffer", "eikonal.cluffer")],
-    "cluffer-emacs-compatibility": [("cluffer-emacs-compatibility", "eikonal.cluffer-emacs-compatibility")],
-    "concrete-syntax-tree": [("concrete-syntax-tree", "eikonal.concrete-syntax-tree")],
-    "eclector": [("eclector", "eikonal.eclector")],
-    "incrementalist": [("incrementalist", "eikonal.incrementalist")],
-    "spell": [("spell", "eikonal.spell")],
     "stealth-mixin": [("stealth-mixin", "eikonal.stealth-mixin")],
     "text.editing": [("text-editing", "eikonal.text.editing")],
-    "trucler": [("trucler", "eikonal.trucler")],
     "typesetting": [("typesetting", "eikonal.typesetting")],
     "utilities.print-items": [("utilities/print-items", "eikonal.utilities.print-items")],
-    "utilities.print-tree": [("utilities/print-tree", "eikonal.utilities.print-tree")],
-    "bitfield-20211230-git": [("bitfield", "eikonal.bitfield")],
-    "clouseau-stub": [("clouseau", "eikonal.clouseau")],
 }
 
 # 这些包名是标准/生态/上游公共名字，默认不动（见文件头说明）
@@ -77,10 +59,7 @@ KEEP_PACKAGES = {
     "silex", "mcclim-null", "mcclim-render", "mcclim-sdl2",
     "cluffer", "cluffer-base", "cluffer-standard-line", "cluffer-simple-line",
     "cluffer-standard-buffer", "cluffer-simple-buffer", "cluffer-clim",
-    "concrete-syntax-tree", "cst", "cst-source-info",
-    "eclector", "eclector-concrete-syntax-tree", "incrementalist", "spell",
-    "stealth-mixin", "text-editing", "trucler", "typesetting", "print-items",
-    "bitfield", "clouseau",
+    "stealth-mixin", "text-editing", "typesetting", "print-items",
 }
 
 

@@ -35,7 +35,7 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 
 ## 2. 框架的三块
 
-### 2.1 内容：item + decorations（`Code/base/decorations.lisp`）
+### 2.1 内容：item + decorations（`code/base/decorations.lisp`）
 
 - item 就是 Cluffer 的行内容；编辑命令按 item 移动/删除，所以一个"行内对象"在光标看来
   就是一个位置；
@@ -45,7 +45,7 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 - `decorated-buffer-mixin` 挂在 `standard-buffer` 上；每次增删记录**最小受影响行**，
   显示层据此只重算、重画受影响的部分。
 
-### 2.2 显示：segment / row / line-layout（`View/fundamental/view.lisp`）
+### 2.2 显示：segment / row / line-layout（`view/fundamental/view.lisp`）
 
 | 结构 | 内容 |
 |---|---|
@@ -57,7 +57,7 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 时按显示行折（优先在空白处断，超宽 item 独占一行）；缓存键 = **折行宽度 + item 列表 +
 该行 decorations 签名**，所以改一行只重量那一行。
 
-### 2.3 几何协议（`Code/gui/mcclim-esa/base/climacs-clim-view.lisp`）
+### 2.3 几何协议（`code/gui/mcclim-esa/base/climacs-clim-view.lisp`）
 
 ```
 view-line-top / view-line-height / view-line-width
@@ -74,16 +74,16 @@ view-text-style / view-wrap-width
 
 | 想做的事 | 用/实现什么 | 在哪 |
 |---|---|---|
-| 给某段文本换样式/颜色/底色 | `(base:add-decoration buffer 起行 起列 止行 止列 '(:text-style … :ink … :background-ink …))` | `Code/base/decorations.lisp` |
+| 给某段文本换样式/颜色/底色 | `(base:add-decoration buffer 起行 起列 止行 止列 '(:text-style … :ink … :background-ink …))` | `code/base/decorations.lisp` |
 | 清掉/查询属性 | `base:clear-decorations`、`base:buffer-decorations`、`base:line-decoration-list`、`base:decoration-attributes-at` | 同上 |
-| 让某些行默认用别的样式 | 特化 `clim-base:view-text-style`，或给 `fundamental-view` 设 `text-style-function` | `Base/climacs-clim-view.lisp`、`View/fundamental/view.lisp` |
-| 把任意对象放进行里 | `clim-base:inline-object-p` / `-metrics` / `draw-inline-object` | `Base/inline-object.lisp` |
+| 让某些行默认用别的样式 | 特化 `clim-base:view-text-style`，或给 `fundamental-view` 设 `text-style-function` | `base/climacs-clim-view.lisp`、`view/fundamental/view.lisp` |
+| 把任意对象放进行里 | `clim-base:inline-object-p` / `-metrics` / `draw-inline-object` | `base/inline-object.lisp` |
 | 放一张图片 | 什么都不用做：`clime:pattern` 已经实现了这三个方法 | 同上 |
-| 属性跟着编辑走 | `base:adjust-decorations-for-insertion` / `-deletion` / `-line-split` / `-line-join`（自己维护属性时调用；编辑器命令已经接了单 item 与换行的情形） | `Code/base/decorations.lisp` |
-| 改了样式让它重新度量 | `second-climacs-clim-view-fundamental:invalidate-layout`（可给起始行） | `View/fundamental/view.lisp` |
-| 折行到哪里 | `clim-base:view-wrap-width`（编辑器在 `update-view` 里从 pane 视口设；命令线程不读 pane） | `Base/climacs-clim-view.lisp` |
-| 新语言的视图 | 注册 `(setf (base:view-class "扩展名") '视图类)`，再列进 `second-climacs-extensions.asd` | `Code/base/view-class.lisp`、仓库根 |
-| 自己的几何/命中 | 特化上面那组 `view-*` 协议 | `Base/climacs-clim-view.lisp` |
+| 属性跟着编辑走 | `base:adjust-decorations-for-insertion` / `-deletion` / `-line-split` / `-line-join`（自己维护属性时调用；编辑器命令已经接了单 item 与换行的情形） | `code/base/decorations.lisp` |
+| 改了样式让它重新度量 | `eikonal.clim.view.fundamental:invalidate-layout`（可给起始行） | `view/fundamental/view.lisp` |
+| 折行到哪里 | `clim-base:view-wrap-width`（编辑器在 `update-view` 里从 pane 视口设；命令线程不读 pane） | `base/climacs-clim-view.lisp` |
+| 新语言的视图 | 写成独立系统、自带视图类，再列进 `eikonal.extensions.asd` | 仓库根 |
+| 自己的几何/命中 | 特化上面那组 `view-*` 协议 | `base/climacs-clim-view.lisp` |
 
 一个最小行内对象（这就是框架要求扩展做的全部）：
 
@@ -110,7 +110,7 @@ view-text-style / view-wrap-width
 基线在图片底部），所以"插图"不需要写任何代码。从文件加载 PNG/JPEG 交给 McCLIM 的
 `mcclim-bitmaps`，产出的 pattern 直接就能插。
 
-### 4.2 数学公式（例子扩展 `second-climacs-math`，默认不加载）
+### 4.2 数学公式（例子扩展 `eikonal.math`，默认不加载）
 
 **公式是 Lisp 对象，不是标记文本。** `math-objects.lisp` 是入口：
 
@@ -149,7 +149,7 @@ view-text-style / view-wrap-width
 里 `*glyph-ink-box*`，用 fontTools 从显示字体的 `glyf` 表量出来）映射到 TeX 的度量盒上
 ——根号的勾因此和横杠齐平，括号正好填满自己的盒子。
 
-### 4.3 富文本（例子扩展 `second-climacs-rich-text`，默认不加载）
+### 4.3 富文本（例子扩展 `eikonal.rich.text`，默认不加载）
 
 **富文本也是 Lisp 对象**：`make-rich-text` 收下文本和属性，返回一个对象；文档就是这
 种对象（和字符串、公式混在一起）的序列。
@@ -229,9 +229,9 @@ view-text-style / view-wrap-width
 公式 x²        (width ascent descent) = (20.4 17.3 0) 像素；分数有 13.7 的 depth
 ```
 
-真实 SDL2 窗口里也验过（`Second-Climacs/dev/repl/check-live-*.lisp`）：富文本（加粗 + 插图）
+真实 SDL2 窗口里也验过（`dev/repl/check-live-*.lisp`）：富文本（加粗 + 插图）
 重绘正常；281 个字符在 1600px 窗口里折成 3 行（wrap 宽度 1588，行宽 1568/1568/1360，
-行高 90.8）。`Second-Climacs/dev/repl/demo-rich-text.lisp` 把它收成一个可复跑的演示窗口：
+行高 90.8）。`dev/repl/demo-rich-text.lisp` 把它收成一个可复跑的演示窗口：
 4 个逻辑行（等宽正文 / 加粗放大 40 号 + 绿色 + 黄底 / 文字 + 行内图片 / 长行软换行），
 几何 `(:wrap-width 1588 :line-heights (30 47 46 151) :line3-rows 5 :layout-width 1568)`。
 
@@ -240,7 +240,7 @@ view-text-style / view-wrap-width
 `dispatch-repaint`）都会先用它自己的背景色刷一遍，而这发生在 view 画完之后。增量重绘
 按「指纹」跳过没变化的行，于是刷完之后没有任何行被重画，窗口会**一直白着**直到缓冲区
 恰好发生变化。修法是 `clim:handle-repaint :after` 里 `forget-painted-state` + 立刻
-`clim:replay`（`View/fundamental/view.lisp`）。验证：`demo` 铺好内容后显式
+`clim:replay`（`view/fundamental/view.lisp`）。验证：`demo` 铺好内容后显式
 `(clim:dispatch-repaint pane clim:+everywhere+)`，前后两张快照逐字节相同
 （10 条文本带 → 10 条文本带）；修之前第二张只剩 1 条（整窗白）。
 
@@ -248,7 +248,7 @@ view-text-style / view-wrap-width
 > redisplay 跑在那个线程上，而 McCLIM 的 SDL2 后端在 redisplay 里会读 SDL2 的全局鼠标
 > 状态表，那张表同时被 SDL2 事件循环线程写 → SBCL 报 `Unsafe concurrent operations on
 > #<HASH-TABLE>`。REPL 里请只改缓冲区 + 用 `clim:distribute-event` 送按键（见
-> `Second-Climacs/dev/repl/check-live-wrap.lisp`）；布局用到的三张表也已改成 `:synchronized t`。
+> `dev/repl/check-live-wrap.lisp`）；布局用到的三张表也已改成 `:synchronized t`。
 
 ## 8. 相关提交
 

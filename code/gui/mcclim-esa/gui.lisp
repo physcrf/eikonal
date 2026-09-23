@@ -143,7 +143,7 @@
 (defun make-scrolled-window (pane)
   "把文本窗格装进它自己的 scroller，返回那个 scroller。
 
-渲染代码（View/fundamental/view.lisp 的 REPLAY-OUTPUT-RECORD）用
+渲染代码（view/fundamental/view.lisp 的 REPLAY-OUTPUT-RECORD）用
 `(eikonal.clim:PANE-VIEWPORT-REGION (eikonal.clim:SHEET-PARENT stream))` 找可视区——它假定窗格的父级就是
 scroller。分区之后窗格的父级是 rack，viewport 就取错了：于是只有一块窗格画得出来，
 而且是哪一块会翻来覆去（量出来两块的位置其实都对）。所以每块文本窗格都自带一个
@@ -247,7 +247,7 @@ scroller，父级永远是 viewport。"
 
 (defun climacs (&key new-process (process-name "Climacs"))
   (with-open-file (stream
-                   (uiop:xdg-config-home "second-climacs" "init.lisp")
+                   (uiop:xdg-config-home "eikonal" "init.lisp")
                    :if-does-not-exist nil)
     (unless (null stream)
       (load stream)))
@@ -284,16 +284,3 @@ scroller，父级永远是 viewport。"
          (climacs-clim-view (eikonal.clim:stream-default-view pane))
          (climacs-view (climacs-view climacs-clim-view)))
     (command-table climacs-view)))
-
-(defmethod eikonal.clim:frame-exit :around ((frame climacs))
-  (with-current-cursor (cursor)
-    (let ((buffer (eikonal.cluffer:buffer cursor)))
-      (when (and (buf:needs-saving buffer)
-                 (handler-case
-                     (eikonal.clim:accept 'boolean
-                                  :prompt (format nil "Save buffer?"))
-                   (error () (progn (eikonal.clim:beep)
-                                    (mini:display-message "Invalid answer")
-                                    (return-from eikonal.clim:frame-exit nil)))))
-        (io:save-buffer buffer))))
-  (call-next-method))

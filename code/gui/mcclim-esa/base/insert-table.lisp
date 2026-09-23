@@ -1,5 +1,5 @@
 ;;; ascii-insert-table 命令表：把可打印字符绑到 com-insert-item（插入后调整装饰），
-;;; 另有 com-open-line 和 com-insert-file。
+;;; 另有 com-open-line。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table ascii-insert-table)
@@ -36,18 +36,3 @@
     (base:adjust-decorations-for-line-split buffer line-number column-number)
     (edit:perform buffer 'edit:move edit:item :backward)))
 (bind-key 'ascii-insert-table '(#\o :control) 'com-open-line)
-
-(eikonal.clim:define-command
-    (com-insert-file :name t :command-table ascii-insert-table)
-    ((filepath 'pathname
-               :prompt "Insert File: "
-               :prompt-mode :raw
-               :default (io::directory-of-current-buffer)
-               :default-type 'eikonal.clim:pathname
-               :insert-default t))
-  (with-current-cursor (cursor)
-    (with-open-file (stream filepath :direction :input)
-      (base:fill-buffer-from-stream cursor stream))))
-
-(tbl:set-key `(com-insert-file ,eikonal.clim:*unsupplied-argument-marker*)
-             'ascii-insert-table '((#\x :control) (#\i)))

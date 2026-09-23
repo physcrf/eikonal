@@ -26,7 +26,7 @@
 ;;; The framework does not care which: an image is a CLIM pattern and needs
 ;;; nothing else (see the methods below), and anything more particular is an
 ;;; object of its own that reports its size and draws itself.
-;;; Documentation/rich-text.md lists the whole interface and what is deliberately
+;;; documentation/rich-text.md lists the whole interface and what is deliberately
 ;;; left to extensions.
 
 (defgeneric inline-object-p (object)

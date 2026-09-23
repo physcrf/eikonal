@@ -8,23 +8,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(load (merge-pathnames "setup.lisp"
-                       (merge-pathnames ".quicklisp/"
-                                        (user-homedir-pathname))))
-
-(defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
-(defparameter *fasl* (merge-pathnames "_second-climacs-fasl/" *workspace*))
-
-(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(asdf:initialize-output-translations
- `(:output-translations
-   (,(merge-pathnames "**/*.*" *workspace*)
-    ,(merge-pathnames "**/*.*" *fasl*))
-   :inherit-configuration))
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim" :silent t))
@@ -116,7 +100,6 @@
                                    0)
          (format nil "~a" (eikonal.base:consume-decoration-change buffer))))
 
-
 ;;; --- 换行：行被切开 / 两行合并时，属性要跟着走 ---
 
 (defun span* (buffer)
@@ -176,7 +159,6 @@
   (eikonal.base:adjust-decorations-for-line-join buffer 0 3)
   (check "跨合并点的 span 连成一段" (equal (span* buffer) '(0 1 0 5))
          (format nil "~s" (span* buffer))))
-
 
 ;;; --- 删除命令的判断：删的是"行内一个 item"还是"两行之间的换行" ---
 
