@@ -1,3 +1,8 @@
+;;; 探针（audits）：不开窗量「文本 + 行内对象」一行的折行结果 —— 打印显示行数、
+;;; 度量缓存的 wrap 键、以及每个显示行与 segment 的范围/宽高。
+;;;   sbcl --non-interactive --load probe-rows.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/" (user-homedir-pathname))))
 (defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")

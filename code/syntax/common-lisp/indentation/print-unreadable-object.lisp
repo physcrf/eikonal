@@ -1,3 +1,5 @@
+;;; 为 Common Lisp 的 PRINT-UNREADABLE-OBJECT 定义缩进自动机
+;;; （含选项列表），并注册其缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton

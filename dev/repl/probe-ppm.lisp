@@ -1,3 +1,8 @@
+;;; 常驻 REPL 探针：直接从 frame 顶层 sheet 的 mirror 取像素数组，手写一张 PPM ——
+;;; 绕开 snapshot-frame 那条依赖 X 抓图的路。
+;;;   ./repl-eval.sh probe-ppm.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (on-frame-result
  (lambda ()
    (let* ((mirror (eikonal.clim:sheet-direct-mirror (eikonal.clim:frame-top-level-sheet *frame*)))

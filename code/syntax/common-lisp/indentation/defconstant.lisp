@@ -1,3 +1,5 @@
+;;; 为 DEFCONSTANT 定义缩进自动机，并一并注册给 DEFVAR、
+;;; DEFPARAMETER、DEFINE-SYMBOL-MACRO。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-defconstant-indentations

@@ -1,3 +1,5 @@
+;;; 为 FLET / LABELS / MACROLET 及单个局部函数定义、LAMBDA 定义
+;;; 缩进自动机，并注册对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-local-function-indentations

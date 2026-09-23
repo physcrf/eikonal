@@ -1,3 +1,5 @@
+;;; lambda 列表的缩进：按 &optional/&rest/&key/&aux 等关键字
+;;; 分组，并对其中的初始化表单递归计算缩进。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (defun wad-represents-lambda-list-keyword-p (wad)

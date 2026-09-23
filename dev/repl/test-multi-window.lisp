@@ -11,6 +11,8 @@
 ;;;
 ;;; 最后两个关窗都走 (stop-climacs frame)，也就是窗口管理器那条路——
 ;;; 直接杀进程会留下关不掉的僵尸窗口（见 repl/README）。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 ;;; 公式和富文本两个扩展：这个测试要往两个窗口里分别铺它们。
 (handler-bind ((warning #'muffle-warning))

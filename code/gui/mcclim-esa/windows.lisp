@@ -1,3 +1,5 @@
+;;; 窗口分区：在 frame 的布局里手工摆放/重排各文本窗格分组，并实现按行/列方向
+;;; 分窗（split-window）、关窗、只留一个等命令。
 (cl:in-package #:eikonal.clim.base)
 
 ;;; 窗口分区：一个 frame 里放多块文本窗格。

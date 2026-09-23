@@ -7,6 +7,8 @@
 ;;; 注意：只有 INSERT-TEXT / ON-FRAME-RESULT 里才有 frame 的动态上下文
 ;;; （eikonal.esclados.frame:*ESCLADOS-INSTANCE*），在 REPL 顶层直接调 BUFFER-SUMMARY
 ;;; 之类需要 current-window 的函数会报 present-window NIL。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (start-climacs)
 (insert-text "Hello layout")

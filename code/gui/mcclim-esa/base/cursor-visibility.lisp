@@ -1,3 +1,5 @@
+;;; 视口与光标的位置换算：算出窗格可视区的行列范围，据此滚动，并把视口移到光标处
+;;; 或把光标拉回视口内；几何一律经 CLIMACS-CLIM-VIEW 的布局协议取得。
 (cl:in-package #:eikonal.clim.base)
 
 ;;; Where the cursor is on the pane, and what part of the buffer is visible.

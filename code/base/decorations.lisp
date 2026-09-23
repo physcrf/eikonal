@@ -1,3 +1,6 @@
+;;; 装饰（DECORATION）：贴在缓冲区某 (行,列) 区段上的属性表，如文本样式、前景/背景 ink；
+;;; 缓冲区的文本本身仍是普通 Cluffer 缓冲区，属性只是随后由视图与扩展读取。
+;;; 本文件还负责在编辑（插入/删除、拆行/合行）之后调整这些区段的位置。
 (cl:in-package #:eikonal.base)
 
 ;;; Decorations: attributes attached to a span of the buffer.

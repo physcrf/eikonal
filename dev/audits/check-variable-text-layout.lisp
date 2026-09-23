@@ -10,6 +10,8 @@
 ;;;   * invalidate-layout 之后重新度量
 ;;;
 ;;;   sbcl --non-interactive --load check-variable-text-layout.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

@@ -8,6 +8,8 @@
 ;;;   2. 点标签走的那条命令（COM-SWITCH-TO-BUFFER）真的换缓冲区；
 ;;;   3. 关标签：当前那个关掉会自动切到别的，最后一个不让关；
 ;;;   4. 每步抓图，看标签栏真的画出来了。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.math" :silent t))

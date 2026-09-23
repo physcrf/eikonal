@@ -1,3 +1,5 @@
+;;; debug-table 命令表：用 Clouseau 检查 frame、当前缓冲区和分析器，以及往缓冲区
+;;; 随机插入/断行的测试命令。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table debug-table)

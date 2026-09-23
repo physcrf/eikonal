@@ -1,3 +1,4 @@
+;;; 为 WITH-SLOTS 定义缩进自动机，并一并注册给 WITH-ACCESSORS。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-with-slots-indentations

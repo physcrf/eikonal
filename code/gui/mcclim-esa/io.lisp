@@ -1,3 +1,5 @@
+;;; climacs frame 的文件 I/O 协议实现：从/向流读写缓冲区、find-file（按扩展名选
+;;; 一个 view 挂到窗格）、可写性检查。
 (cl:in-package #:eikonal.clim.base)
 
 (defmethod buf:frame-make-buffer-from-stream ((frame climacs) stream)

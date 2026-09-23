@@ -1,6 +1,8 @@
 ;;; 验证扩展入口自成一体：从一个干净镜像只加载 second-climacs-extensions，
 ;;; 核心应被它按依赖自动带进来，并且 ".lisp" 已经指向 CL 视图。
 ;;;   sbcl --non-interactive --load check-ext-entry.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

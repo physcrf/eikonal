@@ -1,3 +1,5 @@
+;;; 包 EIKONAL.MATH 的定义：`(:use #:common-lisp)`，local nickname 指向 clim.base 与
+;;; typesetting，并导出 formula 对象 API 与排版引擎的 CM 字体。
 (cl:defpackage #:eikonal.math
   (:use
    #:common-lisp)

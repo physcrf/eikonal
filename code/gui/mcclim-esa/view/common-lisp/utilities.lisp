@@ -1,3 +1,5 @@
+;;; common-lisp view 各命令共用的 with-current-cursor-and-cache 宏：拿当前窗格
+;;; 对应分析器的缓存、更新它，再绑定当前光标。
 (cl:in-package #:eikonal.clim.view.common.lisp)
 
 (defmacro with-current-cursor-and-cache

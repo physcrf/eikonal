@@ -1,5 +1,7 @@
 ;;; climacs-2 调试常用工具。加载一次即可反复使用：
 ;;;   ./repl-eval.sh climacs-tools.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (defun on-frame-result (thunk &optional frame)
   "在 FRAME（默认 *FRAME*）的动态上下文里执行 THUNK 并返回它的值。

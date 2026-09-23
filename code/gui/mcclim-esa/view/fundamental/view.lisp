@@ -1,3 +1,5 @@
+;;; 纯文本 view：把 fundamental-syntax 的分析器当输出历史，逐行实测宽度与高度做
+;;; 布局和增量重绘，并允许扩展用 text-style-function 给某行换字体。
 (cl:in-package #:eikonal.clim.view.fundamental)
 
 (eikonal.stealth-mixin:define-stealth-mixin

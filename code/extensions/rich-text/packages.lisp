@@ -1,3 +1,5 @@
+;;; 包 EIKONAL.RICH.TEXT 的定义：local nickname 指向 clim.base 与 base，
+;;; 导出富文本对象 RICH-TEXT 及其构造、访问与插入函数。
 (cl:defpackage #:eikonal.rich.text
   (:use
    #:common-lisp)

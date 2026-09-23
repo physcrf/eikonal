@@ -1,3 +1,5 @@
+;;; 缓冲区（BUFFER）协议：子类通常内含一个外部库的缓冲区对象（如 Cluffer）。
+;;; FILL-BUFFER-FROM-STREAM 把字符流的内容插入到光标位置。
 (cl:in-package #:eikonal.base)
 
 ;;; A BUFFER is an object that holds data to be operated on and

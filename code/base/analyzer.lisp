@@ -1,3 +1,5 @@
+;;; 分析器（ANALYZER）协议：按某种特定方式解读缓冲区内容的对象。
+;;; 分析器持有自己解读的缓冲区，可多个共享同一缓冲区，也可级联；UPDATE-ANALYZER 驱动其更新。
 (cl:in-package #:eikonal.base)
 
 ;;; An ANALYZER is an object that interprets the contents of a buffer

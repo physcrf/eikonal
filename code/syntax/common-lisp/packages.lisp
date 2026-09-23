@@ -1,3 +1,5 @@
+;;; eikonal.syntax.common.lisp 的包定义：导出 Common Lisp 模式的视图、
+;;; 缩进与填充段落等公开接口。
 (cl:defpackage #:eikonal.syntax.common.lisp
   (:use
    #:common-lisp)

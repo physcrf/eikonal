@@ -1,3 +1,5 @@
+;;; eikonal.syntax.fundamental 的包定义：导出基础语法分析器/视图协议
+;;; （analyzer、view，以及 prefix/suffix、scavenge 等接口）。
 (cl:defpackage #:eikonal.syntax.fundamental
   (:use
    #:common-lisp)

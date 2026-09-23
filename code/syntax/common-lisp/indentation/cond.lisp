@@ -1,3 +1,4 @@
+;;; 为 COND 及其子句定义缩进自动机，并注册对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-cond-clause-indentations

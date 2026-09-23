@@ -1,3 +1,5 @@
+;;; 把 Lisp 对象序列插入缓冲区：字符串是文本、(:line) 换行，其余对象由扩展通过
+;;; insert-document-object 的方法决定怎么落地。
 (cl:in-package #:eikonal.clim.base)
 
 ;;; A document is a sequence of Lisp objects.

@@ -1,3 +1,5 @@
+;;; 为 DEFUN 定义缩进自动机，并一并注册给 DEFMACRO、
+;;; DEFINE-COMPILER-MACRO、DEFTYPE、DEFINE-SETF-EXPANDER。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-defun-indentations

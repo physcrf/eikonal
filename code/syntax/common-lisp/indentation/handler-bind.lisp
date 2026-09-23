@@ -1,3 +1,5 @@
+;;; 为 Common Lisp 的 HANDLER-BIND 定义缩进自动机（含每个绑定），
+;;; 并注册其缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Compute the indentations for a single LET binding.

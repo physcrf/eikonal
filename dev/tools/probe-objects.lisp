@@ -1,4 +1,6 @@
 ;;; 探针：公式是 Lisp 对象——直接从 Lisp 表达式建，和标记导入的结果对照。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/" (user-homedir-pathname))))
 (defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")

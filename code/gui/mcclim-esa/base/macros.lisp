@@ -1,3 +1,6 @@
+;;; base 包共用的命令相关宏（define-buffer-command、define-command-specialization(s)、
+;;; define-unit-specializations、bind-key）与 buffer/cursor/unit/direction 这几个
+;;; presentation 类型。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-presentation-type buffer ()

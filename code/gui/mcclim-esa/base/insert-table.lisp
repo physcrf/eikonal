@@ -1,3 +1,5 @@
+;;; ascii-insert-table 命令表：把可打印字符绑到 com-insert-item（插入后调整装饰），
+;;; 另有 com-open-line 和 com-insert-file。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table ascii-insert-table)

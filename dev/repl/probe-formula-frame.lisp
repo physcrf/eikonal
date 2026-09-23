@@ -1,4 +1,6 @@
 ;;; 诊断：一个 frame 里放一行公式，看它重画时报不报错。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.math" :silent t))
 

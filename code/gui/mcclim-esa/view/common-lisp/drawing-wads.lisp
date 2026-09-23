@@ -1,3 +1,6 @@
+;;; 按 wad 类型分派绘制：draw-wad / draw-token-wad / draw-compound-wad 及其特化
+;;; （注释、拼写错误下划线等），以及按可视区域过滤后实际写文本的 draw-area /
+;;; draw-interval。
 (cl:in-package #:eikonal.clim.view.common.lisp)
 
 (defgeneric draw-wad (context wad start-ref cache))

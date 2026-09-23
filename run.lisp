@@ -9,6 +9,9 @@
 ;;; forbids writes outside it (ASDF would otherwise use ~/.cache/common-lisp);
 ;;; the same applies to ASDF's user cache, which covers every dependency that
 ;;; is not matched by an explicit rule below.
+(cl:in-package #:cl-user)
+;; This script is meant to run in CL-USER: the package-local nicknames the
+;; editor's own code uses do not exist here, so symbols are written in full.
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

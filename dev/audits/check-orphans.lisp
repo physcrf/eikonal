@@ -1,5 +1,7 @@
 ;;; 审计 4：(a) 孤立的缩进系统还能不能编译加载；(b) 其余命令表的按键绑定。
 ;;;   sbcl --non-interactive --load check-orphans.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

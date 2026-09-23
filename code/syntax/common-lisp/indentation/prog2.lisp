@@ -1,3 +1,4 @@
+;;; 为 PROG2 定义缩进自动机，并一并注册给 PROGV。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-prog2-indentations

@@ -1,3 +1,5 @@
+;;; search-table 与 incremental-search-table：普通前后向搜索、增量搜索，以及增量
+;;; 搜索模式里改大小写、延长/缩短查询、跳转命中、把命中变成光标等命令。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table search-table)

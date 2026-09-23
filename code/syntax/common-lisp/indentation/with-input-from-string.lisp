@@ -1,3 +1,5 @@
+;;; 为 WITH-INPUT-FROM-STRING 定义缩进自动机（含参数列表），
+;;; 并把 WITH-OUTPUT-TO-STRING 按同样的方式注册。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton
@@ -51,11 +53,10 @@
      (go form)))
 
 (define-form-indentation-method
-    ('#:common-lisp '#:with-input-from-tring)
+    ('#:common-lisp '#:with-input-from-string)
   compute-with-input-from-string-indentations)
 
-;;; WITH-OUTPUT-TO-STRING can probably be indented the same way as
-;;; WITH-INPUT-FROM-STRING.
+;;; WITH-OUTPUT-TO-STRING 大概可以用和 WITH-INPUT-FROM-STRING 一样的缩进。
 (define-form-indentation-method
-    ('#:common-lisp '#:with-output-to-tring)
+    ('#:common-lisp '#:with-output-to-string)
   compute-with-input-from-string-indentations)

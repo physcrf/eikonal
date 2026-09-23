@@ -1,5 +1,7 @@
 ;;; 审计 6：缓冲区能不能放非字符 item，渲染层能不能画。
 ;;;   sbcl --non-interactive --load check-buffer-items.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

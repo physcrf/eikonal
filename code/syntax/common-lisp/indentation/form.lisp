@@ -1,3 +1,6 @@
+;;; 表单缩进的通用入口：定义 COMPUTE-FORM-INDENTATION 通用函数及其
+;;; 默认方法（未知算符按函数调用缩进），并提供注册宏
+;;; DEFINE-FORM-INDENTATION-METHOD。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; This method is applicable when the caller specifies NIL for the

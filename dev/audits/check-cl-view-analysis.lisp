@@ -1,6 +1,8 @@
 ;;; 审计 3：不开窗，直接对一份真实的 .lisp 文件跑 CL view 的分析器，
 ;;; 看缩进/拼写/错误标注到底有没有内容。
 ;;;   sbcl --non-interactive --load check-cl-view-analysis.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

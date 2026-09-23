@@ -1,3 +1,8 @@
+;;; 常驻 REPL 探针：列出 handle-repaint 上针对 text-pane 及其子类的所有方法
+;;; （含限定符与特化类），查重绘方法挂在了谁身上。
+;;;   ./repl-eval.sh probe-hr.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (format t "~&@@@ 本文件的方法 = ~s~%"
         (ignore-errors
           (find-method #'eikonal.clim:handle-repaint '(:after)

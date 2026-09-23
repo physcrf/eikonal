@@ -9,6 +9,8 @@
 ;;; 为 NIL 时画出来的样子 ✓。这里把每一项的判定依据打印出来。
 ;;;
 ;;; 注意 HMENU-PANE / MENU-BUTTON-* 在 CLIM-INTERNALS 里，没导出 ✗。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (start-climacs)
 (sleep 2)

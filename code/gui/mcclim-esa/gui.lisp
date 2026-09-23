@@ -1,15 +1,16 @@
+;;; climacs frame 本身：窗口尺寸、窗格（文本区 + info + minibuffer）的构建、
+;;; 「Buffers」菜单栏、滚动时的光标跟随，以及命令执行与重画的各个 method。
+;;; 窗口分区用的 rack 子类也在这里（见下面 HRACK-PANE 的说明）。
 (cl:in-package #:eikonal.clim.base)
 
-;;; Initial window size.  The frame is sized from the layout's preferred size,
-;;; i.e. the sum of the preferred sizes of the panes, so the scroller height in
-;;; the :PANES form below is what really decides how tall it opens.  The
-;;; display is 8192x2304, so both of these can be raised a lot.
+;;; 初始窗口大小。frame 的尺寸来自布局的首选尺寸，也就是各窗格首选尺寸之和，
+;;; 所以真正决定开窗高度的是下面 :PANES 里 scroller 的高度。显示器是
+;;; 8192x2304，这两个值都还有很大上调空间。
 (defparameter *window-width* 1600)
 (defparameter *window-height* 1300)
 
-;;; The info pane and the minibuffer hold a single line, so their height is one
-;;; line of the current font plus a little padding - a fixed number would clip
-;;; the text as soon as *FONT-SIZE* grows.
+;;; info 窗格和 minibuffer 只放一行，高度就是当前字体的一行加一点内边距——
+;;; 写死数字的话，*FONT-SIZE* 一变大就会把文字裁掉。
 (defparameter *status-pane-height* (round (* 1.4 *font-size*)))
 
 (defparameter *info-pane-text-style*
@@ -76,18 +77,15 @@
                   ;; 具体值（下面 :PANES 里就是这样），不是说内容窗格不能用 +FILL+：
                   ;; 布局会把算好的实际尺寸传下去。
                   :width eikonal.clim:+fill+ :height eikonal.clim:+fill+
-                  ;; NOTE (incremental redisplay, unfinished): three things are
-                  ;; needed and two are still missing -
-                  ;;   1. :DISPLAY-TIME must not be NIL, otherwise McCLIM's
-                  ;;      PANE-NEEDS-REDISPLAY skips the pane and the display
-                  ;;      function is never called (silently, no error).
-                  ;;   2. the pane must RECORD its output: with recording off the
-                  ;;      unchanged records cannot be replayed after the
-                  ;;      WINDOW-CLEAR that the incremental path performs, so
-                  ;;      only the lines judged changed survive.
-                  ;;   3. the cache value must compare by content (the item
-                  ;;      vector needs COERCE to a string first - EQUAL is EQL
-                  ;;      for arrays).
+                  ;; 注意（增量重画，未完成）：需要三件事，还差两件——
+                  ;;   1. :DISPLAY-TIME 不能是 NIL，否则 McCLIM 的
+                  ;;      PANE-NEEDS-REDISPLAY 会跳过这个窗格，display 函数
+                  ;;      根本不会被调用（静默跳过，不报错）。
+                  ;;   2. 窗格必须 RECORD 自己的输出：不记录的话，增量路径做的
+                  ;;      WINDOW-CLEAR 之后没变的 record 无法重放，
+                  ;;      只有被判为变化的那几行能留下来。
+                  ;;   3. 缓存值要按内容比较（item 向量得先 COERCE 成字符串——
+                  ;;      对数组来说 EQUAL 就是 EQL）。
                   :display-time nil))
 
 (defun pane-has-attached-view-p (pane)
@@ -128,12 +126,10 @@
                  (not (member entry (base:views frame) :test #'eq)))
         (push entry (base:views frame)))))))
 
-;;; We define our own HRACK-PANE as a subclass of the one provided by
-;;; CLIM.  We do this so that we can define an :AFTER method on
-;;; eikonal.clim:NOTE-SHEET-TRANSFORMATION-CHANGED, specialized to this new
-;;; class.  This :AFTER method is used to detect scrolling, and we
-;;; then check whether the cursor is outside the viewport, in which
-;;; case we move the cursor.
+;;; 我们给 CLIM 提供的 HRACK-PANE 定一个自己的子类，为的是能把
+;;; eikonal.clim:NOTE-SHEET-TRANSFORMATION-CHANGED 的 :AFTER 方法特化到这个
+;;; 新类上。那个 :AFTER 方法负责察觉滚动，再检查光标是否落在可视区之外——
+;;; 是的话就把光标移过去。
 (defclass hrack-pane (eikonal.clim:hrack-pane) ())
 
 ;;; 上下分区用同一个理由要有本包子类：HRACK-PANE 的 :AFTER 方法靠这个类认滚动。
@@ -170,10 +166,9 @@ scroller，父级永远是 viewport。"
       (setf (buf:filepath buffer) (first (directory ".")))
       (let* ((gutter (make-gutter-pane))
              (my-pane (make-climacs-pane gutter))
-             ;; The scratch buffer is plain text: the fundamental view does no
-             ;; syntax analysis and - unlike the Common Lisp view - does not go
-             ;; through INCREMENTALIST, which is where spell checking lives, so
-             ;; no word is ever spell checked here.
+             ;; scratch 缓冲区是纯文本：fundamental view 不做语法分析，也不像
+             ;; Common Lisp view 那样经过 INCREMENTALIST（拼写检查在那里面），
+             ;; 所以这里没有任何单词会被查拼写。
              (view (make-instance 'fundamental-syntax:view :buffer buffer)))
         (setf (eikonal.clim:stream-recording-p my-pane) nil)
         (setf (eikonal.clim:stream-end-of-line-action my-pane) :allow)
@@ -275,7 +270,7 @@ scroller，父级永远是 viewport。"
   (handler-case
       (progn
         (call-next-method)
-        ;; This is probably wrong.  All windows may be concerned.
+        ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
         (let ((pane (frame:current-window)))
           (move-viewport-to-cursor pane)))
     ((or eikonal.cluffer:cluffer-error

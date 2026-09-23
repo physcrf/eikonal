@@ -1,3 +1,6 @@
+;;; CLIM 侧的 view：CLIMACS-CLIM-VIEW 挂在文本窗格上，内装一个与 GUI 无关的语法 view
+;;; 和该窗格的输出历史；这里还定义 view 的布局协议（行/列 <-> 像素）以及按固定网格
+;;; 实现的默认方法，供其它 view 特化。
 (cl:in-package #:eikonal.clim.base)
 
 ;;; When a visible window is updated, we need to know what is on

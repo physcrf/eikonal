@@ -1,3 +1,5 @@
+;;; transform-table 命令表：改大小写、转置，以及 raise/splice/split/join/absorb/
+;;; eject 等表达式结构变换，外加 align-cursors 与 extract-as-function。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table transform-table)

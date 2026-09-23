@@ -1,3 +1,5 @@
+;;; simple editor 的顶层输出历史 record（内容是一棵 splay 树），以及让输出记录用
+;;; 相对坐标、免受兄弟节点变动影响的 relative-coordinates-output-record-mixin。
 (cl:in-package #:eikonal.clim.simple.editor.record)
 
 (defclass record (eikonal.clim:stream-output-history-mixin)

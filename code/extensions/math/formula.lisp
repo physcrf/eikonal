@@ -1,3 +1,5 @@
+;;; 公式作为缓冲区里的行内对象：布局通过 INLINE-OBJECT-METRICS / DRAW-INLINE-OBJECT
+;;; 询问尺寸与画法，两者都由排版引擎 eikonal.typesetting 产出的 TeX box 回答。
 (cl:in-package #:eikonal.math)
 
 ;;; A formula as an inline object.

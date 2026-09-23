@@ -1,3 +1,5 @@
+;;; 为 DOLIST / DOTIMES 定义缩进自动机，并一并注册给 DO-SYMBOLS、
+;;; DO-EXTERNAL-SYMBOLS、DO-ALL-SYMBOLS。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-dolist-indentations

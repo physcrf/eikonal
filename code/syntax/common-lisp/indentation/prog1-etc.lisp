@@ -1,3 +1,5 @@
+;;; 为 PROG1 定义缩进自动机，并一并注册给 MULTIPLE-VALUE-PROG1、
+;;; MULTIPLE-VALUE-CALL、UNWIND-PROTECT、WHEN、UNLESS。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-prog1-indentations

@@ -1,3 +1,6 @@
+;;; 视图（VIEW）协议：视图决定分析结果如何呈现给用户，它关联一个分析器和至多一个窗口
+;;; （窗口为 NIL 表示当前不可见）。本文件给出 VIEW 类、analyzer/site/window 访问器，
+;;; 以及 update、hide、expose 这几个泛函数。
 (cl:in-package #:eikonal.base)
 
 ;;; A VIEW is an object that determines some aspects about how the

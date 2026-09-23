@@ -1,3 +1,4 @@
+;;; FUNDAMENTAL-VIEW：最基础的视图；实例化时自建一个空的标准缓冲区与 NULL-ANALYZER。
 (cl:in-package #:eikonal.base)
 
 ;;; A FUNDAMENTAL-VIEW contains a NULL-ANALYZER.

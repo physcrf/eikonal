@@ -1,3 +1,8 @@
+;;; 探针（audits）：拿三种手造 segment 直接调 wrap-segments，在宽 900 / 30 / nil 下
+;;; 打印折行结果 —— 不经过窗口，单独验证折行算法。
+;;;   sbcl --non-interactive --load probe-wrap.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/" (user-homedir-pathname))))
 (defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")

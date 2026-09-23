@@ -8,6 +8,8 @@
 ;;;   * 不同字号的高度/ascent/descent。
 ;;;
 ;;;   sbcl --non-interactive --load check-font-metrics.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"
@@ -33,16 +35,19 @@
 
 (defun measure (stream text-style)
   (eikonal.clim:with-drawing-options (stream :text-style text-style)
-    (format t "~&@@@ ~a~%   text-style-width=~a height=~a ascent=~a descent=~a~%   \"M\"=~a \"MMMM\"=~a \"iiii\"=~a \"Wi\"=~a~%   全角 \"中\"=~a \"中中\"=~a \"a中b\"=~a~%"
+    ;; 拆成两次 format 只是为了满足 120 列上限（同一次输出，顺序不变）。
+    (format t "~&@@@ ~a~%   text-style-width=~a height=~a ascent=~a descent=~a~%"
             text-style
             (ignore-errors (eikonal.clim:text-style-width text-style stream))
             (ignore-errors (eikonal.clim:text-style-height text-style stream))
             (ignore-errors (eikonal.clim:text-style-ascent text-style stream))
-            (ignore-errors (eikonal.clim:text-style-descent text-style stream))
+            (ignore-errors (eikonal.clim:text-style-descent text-style stream)))
+    (format t "   \"M\"=~a \"MMMM\"=~a \"iiii\"=~a \"Wi\"=~a~%"
             (ignore-errors (eikonal.clim:stream-string-width stream "M"))
             (ignore-errors (eikonal.clim:stream-string-width stream "MMMM"))
             (ignore-errors (eikonal.clim:stream-string-width stream "iiii"))
-            (ignore-errors (eikonal.clim:stream-string-width stream "Wi"))
+            (ignore-errors (eikonal.clim:stream-string-width stream "Wi")))
+    (format t "   全角 \"中\"=~a \"中中\"=~a \"a中b\"=~a~%"
             (ignore-errors (eikonal.clim:stream-string-width stream "中"))
             (ignore-errors (eikonal.clim:stream-string-width stream "中中"))
             (ignore-errors (eikonal.clim:stream-string-width stream "a中b")))))

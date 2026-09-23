@@ -13,6 +13,8 @@
 ;;;   1. 直接往 Cluffer 里插文本（不触发 redisplay）；
 ;;;   2. 用 eikonal.clim:DISTRIBUTE-EVENT 送一个按键，让 **frame 自己的线程** 处理命令并重绘
 ;;;      （重绘时 UPDATE-VIEW 会从 pane 视口取折行宽度）。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (start-climacs)
 

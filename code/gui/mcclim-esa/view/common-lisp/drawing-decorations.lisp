@@ -1,3 +1,5 @@
+;;; 画装饰：选区高亮、光标（含 mark）、搜索命中，以及错误 wad 的 gutter 指示与
+;;; 注解；这些画在 render-cache 的最上层。
 (cl:in-package #:eikonal.clim.view.common.lisp)
 
 ;;; Region

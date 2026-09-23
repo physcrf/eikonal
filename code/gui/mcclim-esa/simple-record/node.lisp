@@ -1,3 +1,5 @@
+;;; simple editor 输出记录树的节点：splay 树节点带行数/高度/宽度摘要，实现 CLIM
+;;; 的输出记录协议，并按位置或区域遍历树、顺带重构。
 (cl:in-package #:eikonal.clim.simple.editor.record)
 
 (defclass node (clump-binary-tree:node-with-parent

@@ -1,3 +1,5 @@
+;;; fundamental-table 命令表：纯文本 view 用，继承 base 的 global / ascii-insert /
+;;; delete / motion 四个表。
 (cl:in-package #:eikonal.clim.view.fundamental)
 
 (eikonal.clim:define-command-table fundamental-table

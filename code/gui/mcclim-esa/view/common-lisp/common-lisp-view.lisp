@@ -1,3 +1,5 @@
+;;; common-lisp-view：把 incrementalist 的分析器缓存当作 CLIM 输出历史（stealth
+;;; mixin），实现它的重放与几何，并给出 Lisp 缓冲区的命令表选择和 update-view。
 (cl:in-package #:eikonal.clim.view.common.lisp)
 
 (eikonal.stealth-mixin:define-stealth-mixin

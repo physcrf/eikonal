@@ -1,3 +1,5 @@
+;;; 类型说明符缩进的通用入口：定义 COMPUTE-TYPE-SPECIFIER-INDENTATION
+;;; 通用函数、默认方法与注册宏，并含 AND/OR/NOT/CONS 的缩进自动机。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; As usual, we don't really compute the indentation of the

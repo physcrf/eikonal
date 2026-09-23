@@ -1,3 +1,5 @@
+;;; common-lisp view 的绘制基础设施：行列与像素互算、区间裁剪过滤、context 类，
+;;; 以及画矩形、下划线、三角标记和注解的辅助函数。
 (cl:in-package #:eikonal.clim.view.common.lisp)
 
 ;;; Position computations

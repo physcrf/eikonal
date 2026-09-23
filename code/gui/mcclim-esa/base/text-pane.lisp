@@ -1,3 +1,5 @@
+;;; 字号源头：*font-size* / *default-text-style*，以及文本窗格 text-pane（带左
+;;; gutter 槽）；窗格的文字样式、高度和初始窗口尺寸都从这里取。
 (cl:in-package #:eikonal.clim.base)
 
 ;;; The single place to change how large the editor looks.  Every pane derives

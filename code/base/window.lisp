@@ -1,3 +1,6 @@
+;;; 窗口（WINDOW）协议：窗口与应用类由界面管理器提供，这里只定义 UPDATE-WINDOW 泛函数
+;;; （含从视图更新的 UPDATE-WINDOW-FROM-VIEW 和取视图的 VIEW）。
+;;; UPDATE-WINDOW 的 :BEFORE 方法保证更新窗口前先更新分析器与视图。
 (cl:in-package #:eikonal.base)
 
 ;;; A WINDOW is an object supplied by the underlying interface

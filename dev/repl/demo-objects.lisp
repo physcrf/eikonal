@@ -12,6 +12,8 @@
 ;;; 注意：跟 demo-rich-text.lisp 一样，这里只往缓冲区**插入**，不删行/并行
 ;;; （删行绕过分析器的变更通知，重绘会叠着画）。要重跑就重开 frame——末尾的
 ;;; (DEMO) 会做。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.math" :silent t))

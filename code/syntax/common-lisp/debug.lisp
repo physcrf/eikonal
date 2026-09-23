@@ -1,3 +1,5 @@
+;;; 调试工具：FIRST-TOP-LEVEL-WAD 从增量分析器缓存取第一个顶层 wad，
+;;; PRINT-WAD-TREE 把 wad 树打印到流上。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Return the first top-level wad, or NIL if there is no top-level

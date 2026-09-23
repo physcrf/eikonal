@@ -1,3 +1,6 @@
+;;; 行内对象：不是字符的缓冲项，自报尺寸并在行内自绘（inline-object-p /
+;;; inline-object-metrics / draw-inline-object），另提供 pattern 与 box-object
+;;; 两个现成实现和把对象呈成 CLIM presentation 的 present-inline-object。
 (cl:in-package #:eikonal.clim.base)
 
 ;;; Inline objects: a buffer item that is not a character and knows how to be

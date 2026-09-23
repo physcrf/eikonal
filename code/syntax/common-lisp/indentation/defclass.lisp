@@ -1,3 +1,5 @@
+;;; DEFCLASS / DEFINE-CONDITION 的缩进：为类选项、槽说明符及其子项
+;;; 定义自动机与注册宏，并注册到对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-slot-specifier-indentations

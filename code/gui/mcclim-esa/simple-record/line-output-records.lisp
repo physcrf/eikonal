@@ -1,3 +1,5 @@
+;;; simple editor 的两个相对坐标输出记录类：一行文本，和由一行记录组成的序列，
+;;; 作为 record/node 那棵树的叶子内容。
 (cl:in-package #:eikonal.clim.simple.editor.record)
 
 ;;; While it is possible to have nodes of the tree contain output

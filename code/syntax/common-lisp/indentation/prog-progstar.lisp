@@ -1,3 +1,5 @@
+;;; 为 PROG / PROG* 定义缩进自动机（绑定、标签与语句），
+;;; 并注册对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-prog-indentations

@@ -1,3 +1,6 @@
+;;; delete-table 命令表：按 item/word/line/region 等单位删除、剪切、复制与粘贴
+;;; （com-delete 系、com-kill-line、com-copy、com-unkill 等），并把一次删除描述的
+;;; 位置交给 base 的装饰调整函数。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table delete-table)

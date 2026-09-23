@@ -1,3 +1,5 @@
+;;; MAKE-INSTANCE / REINITIALIZE-INSTANCE 的缩进：把类表单与各
+;;; 关键字/值对分行缩进，并注册对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; We indent MAKE-INSTANCE in a special way, because we can then

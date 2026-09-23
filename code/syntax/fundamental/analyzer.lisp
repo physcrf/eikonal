@@ -1,3 +1,6 @@
+;;; 基础语法分析器的实现：ENTRY 表示一行及其内容，ANALYZER 用
+;;; prefix/suffix 两个 ENTRY 列表保存已扫描的行；SCAVENGE 依据
+;;; Cluffer 缓冲区的更新（sync/skip/modify/create）重建这两个列表。
 (cl:in-package #:eikonal.syntax.fundamental)
 
 (defgeneric list-length (list-or-entry)

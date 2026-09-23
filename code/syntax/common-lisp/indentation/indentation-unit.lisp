@@ -1,3 +1,6 @@
+;;; 缩进的骨架：计算「缩进单元」、在单元间分配缩进量，并提供
+;;; WITH-INDENTATION-AUTOMATON / DEFINE-INDENTATION-AUTOMATON /
+;;; COMPUTE-AND-ASSIGN-INDENTATIONS / COMPUTE-LIST-INDENTATION 等宏。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Indentation is computed only for wads that start a line.

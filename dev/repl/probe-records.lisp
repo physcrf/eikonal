@@ -1,3 +1,8 @@
+;;; 常驻 REPL 探针：打印当前文本窗格的缓冲区行数、output history 类型与 record 个数、
+;;; 以及 view 用的 stream 类型 —— 查重放历史的形状。
+;;;   ./repl-eval.sh probe-records.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (on-frame-result
  (lambda ()
    (let* ((pane (find-text-pane))

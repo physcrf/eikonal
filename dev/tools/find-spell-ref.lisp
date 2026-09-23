@@ -7,6 +7,8 @@
 ;;;   sbcl --non-interactive --load dev/tools/find-spell-ref.lisp
 ;;;
 ;;; （ASDF 的前置设置与 run.lisp 一致：fasl 与 user-cache 都落在工作区内。）
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

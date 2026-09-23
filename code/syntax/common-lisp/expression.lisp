@@ -1,3 +1,5 @@
+;;; 把增量分析器（incrementalist）的 wad 树适配到表达式接口
+;;; （edit.exp:range / children / 按光标映射表达式）。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Expression interface

@@ -1,3 +1,5 @@
+;;; 为 DO / DO* 定义缩进自动机（绑定、结束测试、标签与 body），
+;;; 并注册对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-do-indentations

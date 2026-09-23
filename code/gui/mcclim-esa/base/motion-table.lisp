@@ -1,3 +1,5 @@
+;;; motion-table 命令表：滚动、按 item/word/sentence/expression 等单位移动光标与
+;;; 设置标记，以及多光标（增删、轮转、对齐）和把光标定位到鼠标处的命令。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table motion-table)

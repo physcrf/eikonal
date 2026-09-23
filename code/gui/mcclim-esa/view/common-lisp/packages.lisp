@@ -1,3 +1,4 @@
+;;; 定义 eikonal.clim.view.common.lisp 包及其依赖系统的 local nickname 表。
 (cl:defpackage #:eikonal.clim.view.common.lisp
   (:use
    #:common-lisp)

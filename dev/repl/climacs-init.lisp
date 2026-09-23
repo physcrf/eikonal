@@ -10,6 +10,8 @@
 ;;;   (start-climacs)  在本镜像里开一个 climacs 窗口，返回 frame
 ;;;   (stop-climacs)   关掉它
 ;;;   (on-frame fn)    在 frame 的动态上下文里跑 fn（命令循环是同款绑定）
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

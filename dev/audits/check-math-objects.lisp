@@ -5,6 +5,8 @@
 ;;; 这些断言全部走 MATH-OBJECTS.LISP 那条路：公式用 Lisp 表达式写
 ;;; （(make-math-formula '(= x (frac a b)))/(math ...)），文档是对象序列；
 ;;; 没有任何标记文本参与。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"
                                         (user-homedir-pathname))))

@@ -1,3 +1,5 @@
+;;; DEFGENERIC 的缩进：为选项与 :METHOD 描述定义自动机与注册宏，
+;;; 并注册到对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (defgeneric compute-defgeneric-option-indentation (wad pawn client))

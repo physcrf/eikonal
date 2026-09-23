@@ -1,3 +1,4 @@
+;;; 为 SETQ 定义缩进自动机，并一并注册给 SETF、PSETQ、PSETF。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-setq-indentations

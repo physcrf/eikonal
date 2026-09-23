@@ -12,6 +12,8 @@
 ;;; FIXME ✗：刚获得焦点时会吞掉第一次 MOUSEBUTTONDOWN ✗。
 ;;;
 ;;; 判据：点某个「缓冲区条目」之后，当前缓冲区应当变成那个条目对应的缓冲区 ✓。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (defun menu-bar ()
   "frame 的菜单栏窗格（HMENU-PANE 在 CLIM-INTERNALS 里，没导出）。"

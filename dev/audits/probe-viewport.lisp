@@ -1,3 +1,8 @@
+;;; 探针（audits）：不开窗打印离屏画布 stream 的 viewport 区域、父 sheet 类型与
+;;; sheet-region —— 核对重放时「可视区」到底取的是哪个 sheet。
+;;;   sbcl --non-interactive --load probe-viewport.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/" (user-homedir-pathname))))
 (defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")

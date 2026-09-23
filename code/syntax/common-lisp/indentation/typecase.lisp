@@ -1,3 +1,5 @@
+;;; 为 TYPECASE 及其子句定义缩进自动机，并一并注册给 CTYPECASE、
+;;; ETYPECASE。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-typecase-clause-indentations

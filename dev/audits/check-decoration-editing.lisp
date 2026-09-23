@@ -5,6 +5,8 @@
 ;;; COM-INSERT-ITEM 与 COM-DELETE 调用，插字符 / C-d / Backspace 都会走到）。
 ;;;
 ;;;   sbcl --non-interactive --load check-decoration-editing.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

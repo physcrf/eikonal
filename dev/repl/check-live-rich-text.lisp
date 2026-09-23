@@ -4,6 +4,8 @@
 ;;;   ./climacs-repl-up.sh
 ;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 ;;;   ./repl-eval.sh check-live-rich-text.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (start-climacs)
 (insert-text "abcdef")

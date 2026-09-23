@@ -1,3 +1,5 @@
+;;; 定义 eikonal.clim.base 包：CLIM 侧核心的导出符号（view 与布局协议、文本窗格、
+;;; 各命令表、行内对象）和各依赖系统的 local nickname 表。
 (cl:in-package #:common-lisp-user)
 
 (defpackage #:eikonal.clim.base

@@ -150,10 +150,19 @@ def emit(rows, boxes, out):
     out.write("  ;; metric box: unicode -> (top . bottom), in 1/1000 em (y up).\n")
     out.write("  ;; Measured from the display fonts' glyf tables, per SCALED-CODEPOINTS.\n")
     out.write("  '(")
+    # 一条一行会把这张表拉成 800+ 列 ✗（style check 的上限是 120），
+    # 所以按 100 列折行 ✓ —— 折行处不留行尾空白 ✗，条目间靠分隔符的空格 ✓。
+    line = ""
     for code in sorted(boxes):
         top, bottom = boxes[code]
-        out.write("(#x%04X %d %d) " % (code, top, bottom))
-    out.write("))\n")
+        entry = "(#x%04X %d %d)" % (code, top, bottom)
+        candidate = line + " " + entry if line else entry
+        if line and 4 + len(candidate) > 100:
+            out.write(line + "\n    ")
+            line = entry
+        else:
+            line = candidate
+    out.write(line + "))\n")
 
 
 def main():

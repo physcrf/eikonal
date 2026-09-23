@@ -1,3 +1,5 @@
+;;; global-table 命令表（继承 key/io/debug 三个表）与 com-set-font-size：调字号并
+;;; 绑定 C-+ / C-- / C-0 和 Ctrl+滚轮。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table global-table

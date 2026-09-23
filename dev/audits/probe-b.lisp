@@ -1,3 +1,8 @@
+;;; 探针（audits）：用 RasterImage 离屏画布量一行 "aaaa bbbb cccc" 的 wrap 宽度与
+;;; 每个 item 的宽度，并打印折行后的显示行范围 —— 查 fundamental 视图的行内度量。
+;;;   sbcl --non-interactive --load probe-b.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp" (merge-pathnames ".quicklisp/" (user-homedir-pathname))))
 (defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
 (defparameter *fasl* (merge-pathnames "_second-climacs-fasl/" *workspace*))

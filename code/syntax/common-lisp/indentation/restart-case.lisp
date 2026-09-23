@@ -1,3 +1,5 @@
+;;; 为 Common Lisp 的 RESTART-CASE 定义缩进自动机（含每个子句
+;;; 及其 :interactive/:report/:test 选项），并注册其缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Compute the indentations for a single LET binding.

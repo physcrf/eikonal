@@ -1,3 +1,5 @@
+;;; 包 EIKONAL.BASE 的定义：`(:use #:common-lisp)`、editing 相关的 local nickname，
+;;; 以及缓冲区、分析器、视图、窗口、应用、装饰等基础协议符号的导出清单。
 (cl:defpackage #:eikonal.base
   (:use
    #:common-lisp)

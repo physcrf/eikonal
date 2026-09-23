@@ -1,4 +1,6 @@
 ;;; 跑 typesetting 自己的测试套件（矩阵居中改了 make-matrix 之后要确认没碰坏别的）。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"
                                         (user-homedir-pathname))))

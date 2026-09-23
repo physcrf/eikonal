@@ -1,6 +1,8 @@
 ;;; 富文本对象的审计：富文本是 Lisp 对象，落地成「字符 + 装饰」，屏幕上是 presentation。
 ;;;
 ;;;   sbcl --non-interactive --load check-rich-text-objects.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"
                                         (user-homedir-pathname))))

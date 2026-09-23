@@ -1,3 +1,5 @@
+;;; paredit-table 命令表：成对插入括号/引号，跨过闭合定界符，删除或包裹表达式等
+;;; 结构编辑命令，动作都落在 edit 的结构编辑实现上。
 (cl:in-package #:eikonal.clim.base)
 
 (eikonal.clim:define-command-table paredit-table)

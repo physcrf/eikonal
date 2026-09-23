@@ -1,3 +1,5 @@
+;;; 一个最小的 CLIM 测试应用 record-test：一个应用窗格加一个交互窗格，命令用于
+;;; 把窗格顶层输出记录换成 simple editor 的 record，以及 inspect / trace 重放。
 (cl:in-package #:eikonal.clim.simple.editor.record.test)
 
 (eikonal.clim:define-application-frame record-test ()

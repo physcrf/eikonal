@@ -1,3 +1,6 @@
+;;; 缩进实现的支撑设施：INTERN-PAWN/FIND-PAWN 与 PAWN 类把「包名+
+;;; 符号名」变成可用于 EQL 特化的对象，另含 SIMPLE-FORM-P、INDENT-LINE、
+;;; 对齐辅助函数等通用工具。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; As usual, we don't really compute the indentation of the

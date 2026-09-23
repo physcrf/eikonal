@@ -1,5 +1,7 @@
 ;;; 审计「Lisp 编辑」相关能力在已构建镜像里到底有没有：只加载、不开窗。
 ;;;   sbcl --non-interactive --load check-lisp-features.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

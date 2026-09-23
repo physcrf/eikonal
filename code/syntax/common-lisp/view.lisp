@@ -1,3 +1,5 @@
+;;; Common Lisp 模式的视图：用增量分析器构造 VIEW，视图名为
+;;; "Common Lisp"，并把 "lisp" / "asd" 后缀注册到该视图类。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (defmethod base:buffer ((analyzer ip:analyzer))

@@ -7,6 +7,8 @@
 ;;;   * decorations 的公开 API 在核心之外可用（加/查/变更通知/随编辑移动）。
 ;;;
 ;;;   sbcl --non-interactive --load check-rich-text-framework.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "setup.lisp"
                        (merge-pathnames ".quicklisp/"

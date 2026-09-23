@@ -1,3 +1,5 @@
+;;; common-lisp-table 命令表：在 base 各表之上加 Lisp 专用命令——自动填充段落、
+;;; 打印 wad 树和表达式树。
 (cl:in-package #:eikonal.clim.view.common.lisp)
 
 (eikonal.clim:define-command-table common-lisp-table

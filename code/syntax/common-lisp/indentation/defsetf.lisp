@@ -1,3 +1,5 @@
+;;; 为 Common Lisp 的 DEFSETF（长/短两种形式）定义缩进自动机，
+;;; 并注册其缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-indentation-automaton compute-defsetf-indentations

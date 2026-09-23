@@ -1,3 +1,7 @@
+;;; 常驻 REPL 探针：打印当前文本窗格的行数、第 0 行 item 数、布局高度与窗格区域。
+;;;   ./repl-eval.sh probe-state.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (on-frame-result
  (lambda ()
    (let* ((pane (find-text-pane))

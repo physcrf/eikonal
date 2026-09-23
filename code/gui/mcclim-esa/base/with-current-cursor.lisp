@@ -1,3 +1,4 @@
+;;; 取当前 view / 光标 / 缓冲区的便捷函数，以及供命令用的 with-current-cursor 宏。
 (cl:in-package #:eikonal.clim.base)
 
 (defun current-view ()

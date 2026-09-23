@@ -1,3 +1,4 @@
+;;; 为 LET / LET* 及单个绑定定义缩进自动机，并注册对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; Compute the indentations for a single LET binding.

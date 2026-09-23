@@ -1,3 +1,6 @@
+;;; DECLARE / DECLAIM / PROCLAIM 的缩进：定义通用函数与自动机，
+;;; 覆盖各 declaration specifier（declaration、optimize、type、inline、
+;;; special 等），并注册到对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 ;;; As usual, we don't really compute the indentation of the

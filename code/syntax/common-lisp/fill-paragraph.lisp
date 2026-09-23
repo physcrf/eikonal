@@ -1,3 +1,5 @@
+;;; 填充段落（FILL-PARAGRAPH）：按 wad 对分号注释、块注释与字符串
+;;; 字面量重排文本，并定义相关条件、谓词与辅助函数。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (define-condition not-in-paragraph-context (base:climacs-error)

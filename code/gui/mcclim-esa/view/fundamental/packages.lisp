@@ -1,3 +1,5 @@
+;;; 定义 eikonal.clim.view.fundamental 包并导出 fundamental-view、invalidate-layout
+;;; 等纯文本 view 的对外接口。
 (cl:defpackage #:eikonal.clim.view.fundamental
   (:use
    #:common-lisp)

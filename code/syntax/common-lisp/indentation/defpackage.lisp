@@ -1,3 +1,5 @@
+;;; DEFPACKAGE 的缩进：为选项（shadow、shadowing-import-from、export、
+;;; intern 等）定义自动机与注册宏，并注册到对应的缩进方法。
 (cl:in-package #:eikonal.syntax.common.lisp)
 
 (defgeneric compute-defpackage-option-indentation (wad pawn client))

@@ -1,3 +1,6 @@
+;;; 命令（COMMAND）：由要执行的泛函数与一组参数类型名组成，实参先按类型获取再调用泛函数。
+;;; COMMAND 做成 STANDARD-GENERIC-FUNCTION 的子类以保存类型表，DEFINE-COMMAND 宏负责
+;;; 同时定义泛函数与方法并登记类型。
 (cl:in-package #:eikonal.command)
 
 ;;; A COMMAND consists of two parts:
