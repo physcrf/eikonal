@@ -901,9 +901,19 @@ line, which made the command loop wait for a full repaint on each keystroke."
                              ;; changed.  As a string EQUAL compares the contents
                              ;; and only the line that really changed (plus the
                              ;; cursor's line) is re-drawn.
-                             :cache-value (cons (coerce contents 'string)
-                                               (and (= line-number cursor-line)
-                                                    cursor-column))
+                             ;;
+                             ;; The line's TOP is part of it too: the position
+                             ;; does not come from the natural flow of output but
+                             ;; from the STREAM-CURSOR-POSITION set above, so a
+                             ;; line that only MOVED - the line above it grew or
+                             ;; shrank - looks unchanged to the redisplay, which
+                             ;; then wipes the old position and does not draw the
+                             ;; row at the new one.  That is the blank line.
+                             :cache-value (list (line-top-of analyzer pane
+                                                             line-number)
+                                                (coerce contents 'string)
+                                                (and (= line-number cursor-line)
+                                                     cursor-column))
                              :cache-test #'equal)
                      (draw-line pane analyzer contents line-number))))))))
 
@@ -1087,35 +1097,94 @@ white until the buffer happened to change.  Drop them and replay now."
             (repaint-rest nil))
         (unless (minusp last-line)
           (adjust-for-rendering analyzer last-line)
-          (loop with prefix = (fundamental-syntax:prefix analyzer)
-                for entry in prefix
-                for line-number = (1- (fundamental-syntax:list-length entry))
-                for contents = (fundamental-syntax:contents entry)
-                until (< line-number first-line)
-                when (<= line-number last-line)
-                  do ;; The fingerprint comes with the line's top and height, so
-                     ;; the box erased here is the box DRAWL-LINE draws into; the
-                     ;; position is read after the layout has been (re)measured.
-                     (multiple-value-bind (fingerprint line-top line-height)
-                         (line-fingerprint stream analyzer line-number contents)
-                       (let ((painted-height
-                               (gethash line-number (painted-heights analyzer))))
-                         (when (and painted-height (/= painted-height line-height))
-                           (setf repaint-rest t)
-                           (forget-fingerprints-from analyzer line-number))
-                         (when (or repaint-rest
-                                   (not (equal (gethash line-number
-                                                        (line-fingerprints analyzer))
-                                               fingerprint)))
-                           ;; Erase the row first: a line that got shorter would
-                           ;; otherwise keep the tail of the old one.
-                           (eikonal.clim:medium-clear-area medium left line-top
-                                                   right (+ line-top line-height))
-                           (draw-line stream analyzer contents line-number)
-                           (setf (gethash line-number (line-fingerprints analyzer))
-                                 fingerprint
-                                 (gethash line-number (painted-heights analyzer))
-                                 line-height)))))
+          ;; Three passes, and each one uses geometry read at the same point in
+          ;; time:
+          ;;
+          ;;   A. measure the layout of every visible row - this is what can
+          ;;      invalidate the measured tops of the rows BELOW - and decide
+          ;;      which rows changed;
+          ;;   B. erase, for every changed row, the union of the box it will be
+          ;;      drawn into and the box it was last drawn into.  A row MOVES
+          ;;      when a line above it grows or shrinks, and erasing only the new
+          ;;      box leaves the old pixels behind: the cursor block drawn at the
+          ;;      old position stays on screen as a second cursor, an old row
+          ;;      stays as text smeared over text;
+          ;;   C. draw the changed rows, plus every row that a box was erased
+          ;;      over - such a box can stick out ABOVE the row it belongs to
+          ;;      (the row came down) and cut into the row above it, which did
+          ;;      not change; that is a line left on screen as the tops of its
+          ;;      glyphs.  Every erase happens before any drawing, so a row that
+          ;;      moved up cannot wipe a row that was just drawn.
+          ;;
+          ;; Nothing may be erased or drawn while the measuring is still going
+          ;; on: a box read before some line was re-measured is a box DRAWL-LINE
+          ;; will not draw into, and the difference between the two lands on
+          ;; screen as a clipped line.
+          (let ((rows '())                  ; (line contents fingerprint height ebox row-box)
+                (boxes '())                 ; boxes erased, as (top bottom)
+                (forget-from nil))
+            ;; A: measure, then decide
+            (loop with prefix = (fundamental-syntax:prefix analyzer)
+                  for entry in prefix
+                  for line-number = (1- (fundamental-syntax:list-length entry))
+                  for contents = (fundamental-syntax:contents entry)
+                  until (< line-number first-line)
+                  when (<= line-number last-line)
+                    do ;; The same measurement the row's fingerprint needs; it
+                       ;; can invalidate the tops below, which is why it all
+                       ;; happens before anything is erased or drawn.
+                       (multiple-value-bind (fingerprint line-top line-height)
+                           (line-fingerprint stream analyzer line-number contents)
+                         (let* ((old (gethash line-number
+                                              (line-fingerprints analyzer)))
+                                (old-top (and (consp old) (first old)))
+                                (old-height (and (consp old) (second old)))
+                                (painted-height
+                                  (gethash line-number (painted-heights analyzer)))
+                                (changed (or repaint-rest
+                                             (not (equal old fingerprint)))))
+                           (when (and painted-height
+                                      (/= painted-height line-height))
+                             (setf repaint-rest t)
+                             (setf forget-from (if forget-from
+                                                   (min forget-from line-number)
+                                                   line-number)))
+                           (push (list line-number contents fingerprint line-height
+                                       (and changed
+                                            (list (if old-top
+                                                      (min line-top old-top)
+                                                      line-top)
+                                                  (if old-top
+                                                      (max (+ line-top line-height)
+                                                           (+ old-top old-height))
+                                                      (+ line-top line-height))))
+                                       (list line-top (+ line-top line-height)))
+                                 rows))))
+            ;; B: erase - geometry is final by now, so these boxes are the boxes
+            ;; the rows are drawn into
+            (loop for (nil nil nil nil erase row-box) in rows
+                  do (when erase
+                       (eikonal.clim:medium-clear-area
+                        medium left (first erase) right (second erase))
+                       (push erase boxes)))
+            (when forget-from
+              (forget-fingerprints-from analyzer forget-from))
+            ;; C: draw - from the BOTTOM up.  Drawing a row is what measures it,
+            ;; and measuring can invalidate the tops of the rows BELOW; going
+            ;; bottom-up means such an invalidation only ever touches rows that
+            ;; are already drawn (and whose box on screen is right), never a row
+            ;; whose erase box was computed a moment ago.
+            (loop for (line-number contents fingerprint line-height erase row-box)
+                    in rows
+                  when (or erase
+                           (loop for (top bottom) in boxes
+                                 thereis (and (< top (second row-box))
+                                              (< (first row-box) bottom))))
+                    do (draw-line stream analyzer contents line-number)
+                       (setf (gethash line-number (line-fingerprints analyzer))
+                             fingerprint
+                             (gethash line-number (painted-heights analyzer))
+                             line-height)))
           (setf painted-end (+ (line-top-of analyzer stream last-line)
                                (line-height-of analyzer stream last-line))))
         ;; The buffer got shorter: blank the rows below the last line and make

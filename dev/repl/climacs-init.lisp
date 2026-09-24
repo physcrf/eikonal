@@ -81,26 +81,42 @@ thread；还有 ASSERT-SDL2-THREAD）。以前创建在一个 process、命令�
 正确做法是走「窗口管理器要求关窗」这条路：往顶层 sheet 送一个
 WINDOW-MANAGER-DELETE-EVENT，frame 的事件循环会像用户点了关闭按钮一样在它自己的
 线程里 signal FRAME-EXIT，再照常 disown、销毁窗口（SDL2 那边也就不会踩到
-free-sdl2-resource 的 assert-sdl2-thread）。"
+free-sdl2-resource 的 assert-sdl2-thread）。
+
+**但这条路本身也会失效**（2026-09-24 查过）：一个 frame 的**所有 pane 共用同一个
+事件队列**，而把这个队列读出来并调 HANDLE-EVENT 的**只有命令循环**里 minibuffer 的
+STREAM-INPUT-WAIT（见 dev/README「窗口的生命周期」）。命令循环没停在那处等待上
+（正跑着命令、卡在某个嵌套输入里、或 SDL 那侧的同步拆除挂住）时，这个 delete 事件
+就永远躺在队列里没人处理：frame 停在 ENABLED，窗口关不掉，而且**再试多少次都一样**。
+所以超时后**兜底**直接从调用线程 DISOWN-FRAME。实测安全：不踩 SDL2 线程断言，窗口
+照常消失，端口之后还能再开窗口；frame 自己的循环稍后收尾时，因为 DISOWN-FRAME 已经把
+frame-manager 置成 NIL，那个 (WHEN-LET ...) 会跳过二次 disown，不会报错。"
   (let ((frame (or frame *frame*)))
-  (setf frame (or frame *frame*))
-  (when (and frame (eikonal.clim:application-frame-p frame))
-      (eikonal.clim:distribute-event
-       (eikonal.clim:find-port)
-       (make-instance 'eikonal.clim:window-manager-delete-event
-                      :sheet (eikonal.clim:frame-top-level-sheet frame)
-                      :timestamp 0))
-      ;; 等它真的被 disown，确认端口拆干净了
-      (loop repeat 100
-            until (eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
-            do (sleep 0.1))
+    (when (and frame (eikonal.clim:application-frame-p frame))
+      (unless (eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
+        (eikonal.clim:distribute-event
+         (eikonal.clim:find-port)
+         (make-instance 'eikonal.clim:window-manager-delete-event
+                        :sheet (eikonal.clim:frame-top-level-sheet frame)
+                        :timestamp 0))
+        ;; 健康时这一步是毫秒级：命令循环在 0.01 秒粒度的轮询上等输入。
+        (loop repeat 50
+              until (eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
+              do (sleep 0.1)))
+      (unless (eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
+        ;; 命令循环显然不在读那个队列 —— 别再干等，直接拆。
+        (format *error-output*
+                "~&!!! stop-climacs: 关窗事件 5 秒内没有被处理（命令循环多半没停在等输入上），改从当前线程直接 disown~%")
+        (finish-output *error-output*)
+        (ignore-errors
+         (eikonal.clim:disown-frame (eikonal.clim:frame-manager frame) frame)))
       (cond ((eq (ignore-errors (eikonal.clim:frame-state frame)) :disowned)
              (setf *frames* (remove frame *frames*))
              (when (eq frame *frame*) (setf *frame* nil)))
             (t
              ;; 留着 *FRAME*，还能再试一次；别把僵尸对象当成没有 frame。
              (format *error-output*
-                     "~&!!! stop-climacs: frame 10 秒内没有 disown，窗口可能还留在屏幕上~%")
+                     "~&!!! stop-climacs: frame 没能 disown（连直接 disown 都失败），窗口可能还留在屏幕上~%")
              (finish-output *error-output*))))))
 
 (defun on-frame (thunk &optional frame)

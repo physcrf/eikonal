@@ -26,6 +26,16 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 - **关窗口走 `(stop-climacs)`，然后 `(sb-ext:exit)`**。`stop-climacs` 往顶层 sheet 送
   `clim:window-manager-delete-event`，等于用户点了关闭按钮，frame 在自己的线程里
   `signal frame-exit`、disown、销毁窗口。
+- **这条路成立的条件**（2026-09-24 查过）：一个 frame 的**所有 pane 共用同一个事件队列**
+  （`frame-managers.lisp`：顶层 sheet 的队列以 `:%event-queue` 传给每个 pane），而把这个
+  队列读出来并调 `handle-event` 的**只有命令循环**里 minibuffer 的 `stream-input-wait`
+  （`toolkits/clim/extended-input/stream-input.lisp`；backtrace 已验证那条链是
+  `handle-event ← stream-input-wait ← read-gesture ← process-gestures-or-command ← …`）。
+  也就是说**只有命令循环正停在那处等输入时**，关窗事件才会被处理。循环不在那里（正跑着
+  命令、卡在某个嵌套输入里、SDL 那侧的同步镜像拆除挂住）时，事件永远躺在队列里：frame
+  停在 `:ENABLED`、窗口关不掉，**重复送事件也没用**。为此 `stop-climacs` 等 5 秒后会
+  **兜底**直接从调用线程 `disown-frame`（实测安全：不踩 SDL2 线程断言、端口之后还能再开
+  窗口；frame 自己收尾时因 frame-manager 已被置成 NIL，会跳过二次 disown）。
 - **别用 `(clim:frame-exit frame)`**：对 `standard-application-frame` 它只是
   `(signal 'frame-exit)`，而这个 condition 只有 frame 自己的顶层循环接；在 REPL 线程里
   signal 等于什么都没做——frame 还是 `:ENABLED`，窗口留在屏幕上。

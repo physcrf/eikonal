@@ -258,6 +258,26 @@ view-text-style / view-wrap-width
 `replay-output-record` 里取位置的顺序也跟着改了：先问布局（可能触发作废），再取行顶
 行高，这样擦和画用的是同一个框。
 
+**擦的框与画的框：三段式（2026-09-24）**：重放改成三段，每段用的几何都在同一时刻读出——
+A 先把所有可见行的布局量完（量一行会作废它下面各行的行顶），并判断哪些行脏了；
+B 对每个脏行擦**「这次要画的框 ∪ 上次画的框」的并集**（行会因为上面某行变高/变矮而上下
+挪，只擦新框会把旧像素留在屏幕上：旧位置的光标块成为第二个光标、旧文字叠在新文字上）；
+C 从**下往上**画脏行，**外加所有被擦除框压到的行**（一个下移的行的擦除框会越界切进它
+上面那一行，那一行自己没变却会被切成只剩字形上半截）。所有擦除都发生在任何绘制之前，
+所以上移的行不会擦掉刚画好的行。
+
+**擦除框的落点：后端那一半（2026-09-24 修）**：上面这些「擦的框 == 画的框」的努力，曾经
+整个被后端的坐标错误抵消掉——`mcclim/extensions/render/backend/medium.lisp` 的
+`medium-clear-area` 把 sheet 坐标**直接**喂给 `clear-image`，而镜像的像素数组按**设备
+坐标**索引（同一文件里的 `medium-draw-rectangle*` / `medium-draw-text*` 都做了设备变换，
+只有清屏漏了）。文本窗格原点在窗口里的 (12, 29)，于是每个擦除框都落在文字**上方 29 像素**：
+擦第 N 行会切掉第 N−1 行的下半截（那一行不在重画集合里，就永久残缺），光标块则只被擦掉
+上半、下半留成蓝竖条。修法是套上 `medium-device-transformation` 并按 `x2<x1`/`y2<y1`
+规范化矩形。A/B 验证（`dev/repl/probe-clear-area.lisp`，可复跑）：光标停在第 15 行、只在
+一行之内右移 5 次，第 14 行（“binomial:”）的暗像素 旧实现 3438 → 2940（差 −498）/ 修复后
+3438 → 3429（差 −9）。教训：编辑器这一侧把几何对齐做得再干净，**擦除最终要落到后端的
+正确坐标上**才算数。
+
 > 调试通道的坑（不是编辑器的问题）：从 REPL 线程用 `execute-frame-command` 驱动编辑器时，
 > redisplay 跑在那个线程上，而 McCLIM 的 SDL2 后端在 redisplay 里会读 SDL2 的全局鼠标
 > 状态表，那张表同时被 SDL2 事件循环线程写 → SBCL 报 `Unsafe concurrent operations on
@@ -272,4 +292,6 @@ view-text-style / view-wrap-width
 - `b42654c` 背景色
 - `1603860` 公式扩展（例子）
 - `dd0bf26` 软换行
-- （待提交）repaint 之后重画：`forget-painted-state` + `clim:handle-repaint :after`
+- repaint 之后重画：`forget-painted-state` + `clim:handle-repaint :after`（见 §7）
+- 指纹带上行顶/行高与 `line-layout-for` 的作废不变量（见 §7）
+- 三段式重放，以及擦除框的落点在后端（`medium-clear-area` 补设备变换，2026-09-24，见 §7）

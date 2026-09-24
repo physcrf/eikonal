@@ -63,12 +63,20 @@
 ;;; standard medium protocol
 
 (defmethod medium-clear-area ((medium render-medium-mixin) x1 y1 x2 y2)
+  ;; The mirror's image is indexed in device coordinates, while the arguments
+  ;; are the sheet's own: without the device transformation a pane that is not
+  ;; at its mirror's origin gets its area cleared somewhere else - 29 pixels up
+  ;; for the editor's text pane, which wiped the bottom of the line above.
   (when-let* ((mirror (medium-drawable medium))
               (image (image-mirror-image mirror)))
-    (clear-image (pattern-array image)
-                 (medium-background medium)
-                 x1 y1 x2 y2
-                 (medium-device-region medium))))
+    (climi::with-transformed-positions* ((medium-device-transformation medium)
+                                         x1 y1 x2 y2)
+      (when (< x2 x1) (rotatef x2 x1))
+      (when (< y2 y1) (rotatef y2 y1))
+      (clear-image (pattern-array image)
+                   (medium-background medium)
+                   x1 y1 x2 y2
+                   (medium-device-region medium)))))
 
 (defmethod medium-draw-rectangle* ((medium render-medium-mixin) x1 y1 x2 y2 filled)
   (let ((transformation (medium-device-transformation medium)))
