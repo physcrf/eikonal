@@ -50,7 +50,7 @@
    (math (= x (frac (+ (- b) (sqrt (- (^ b 2) (list 4 a c)))) (list 2 a))))
    '(:line) ""
    '(:line) "Euler: " (math (= (+ (^ e (list i pi)) 1) 0))
-   "  and  " (math (= (big sum n 1 infty (frac 1 (^ n 2))) (frac (^ pi 2) 6)))
+   "  and  " (math (= (big sum (= n 1) infty (frac 1 (^ n 2))) (frac (^ pi 2) 6)))
    '(:line) ""
    '(:line) "functions: " (math (sin x)) ", " (math (cos x)) ", " (math (exp x))
    ", " (math (log x)) ", " (math (mod a b))
