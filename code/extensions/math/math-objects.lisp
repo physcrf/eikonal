@@ -289,11 +289,13 @@ table) with its limits on it and the body after it, the way the importer attache
          (mlist (link-noads (math-noads expression))))
     (tex:mlist-to-box mlist (tex:env-math-style env) (tex:env-math-fonts env))))
 
-(defun make-math-formula (expression &key (scale +default-formula-scale+) ink)
+(defun make-math-formula (expression &key scale ink)
   "The formula object for EXPRESSION, a Lisp expression (see the top of this
 file).  The object holds the typeset box and, like every inline object, reaches
 the screen as a CLIM presentation.  INK is the colour to draw it in, which is a
-property of the object here rather than a wrapper around it."
+property of the object here rather than a wrapper around it.  Without SCALE the
+formula is drawn at the text size of the stream it lands on, so it follows the
+editor's font size."
   (make-formula-from-box (math-formula-box expression) :scale scale
                                                        :source expression
                                                        :ink ink))

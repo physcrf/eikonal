@@ -39,7 +39,15 @@
   ;; FIXME: I'm not sure that we want to do this for commands sent
   ;; from other threads; we almost certainly don't want to do it twice
   ;; in such cases...
-  (setf (pane:previous-command (present-window frame)) command))
+  ;;
+  ;; PRESENT-WINDOW is NIL while the frame has no current window - after the last
+  ;; buffer has been closed, or early in the layout.  There is then no pane to
+  ;; remember the command on, and (SETF PREVIOUS-COMMAND) has no method for NIL:
+  ;; this used to signal NO-APPLICABLE-METHOD on the frame's own thread, which
+  ;; cannot enter the debugger, and the window stayed frozen for good.
+  (let ((pane (present-window frame)))
+    (when pane
+      (setf (pane:previous-command pane) command))))
 
 (defmethod eikonal.clim:execute-frame-command :around ((frame frame-mixin) command)
   (declare (ignore command))

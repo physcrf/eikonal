@@ -88,6 +88,19 @@
 
 ;;; Cursor commands TODO: different table
 
+(defun pointer-event-view (event)
+  "The climacs view of the pane a pointer EVENT was delivered to, or NIL.
+
+A pointer event goes to the innermost sheet under the pointer, which is the text
+pane for a click on the text and the menu bar, the left gutter, the info pane or
+the minibuffer for a click anywhere else.  Those panes are ordinary CLIM panes
+whose default view is +TEXTUAL-VIEW+, and VIEW-POSITION-AT-PIXEL has no method
+for it: the error escaped the command loop and the window froze for good (see the
+ERROR clause of TOP-LEVEL).  A click that is not on the text has nothing to
+point at, so answer NIL and let the caller do nothing."
+  (let ((view (eikonal.clim:stream-default-view (eikonal.clim:event-sheet event))))
+    (and (typep view 'climacs-clim-view) view)))
+
 (define-motion-command com-add-cursor (&key (unit      'unit)
                                             (direction 'direction))
   (edit:push-site-relative buffer unit direction))
@@ -96,14 +109,15 @@
 (eikonal.clim:define-command (com-add-cursor-at-pointer :command-table motion-table)
     (&key (buffer 'buffer :default (current-buffer))
           (event  t))
-  (let ((sheet (eikonal.clim:event-sheet event))
-        (x     (eikonal.clim:pointer-event-x event))
-        (y     (eikonal.clim:pointer-event-y event)))
-    ;; The view knows where its lines and columns are; dividing the pixel by
-    ;; one text-style width is only right for a monospaced grid.
-    (multiple-value-bind (line-number column-number)
-        (view-position-at-pixel (eikonal.clim:stream-default-view sheet) x y)
-      (edit:push-site-at buffer line-number column-number))))
+  (let ((view (pointer-event-view event)))
+    (when view
+      ;; The view knows where its lines and columns are; dividing the pixel by
+      ;; one text-style width is only right for a monospaced grid.
+      (multiple-value-bind (line-number column-number)
+          (view-position-at-pixel view
+                                  (eikonal.clim:pointer-event-x event)
+                                  (eikonal.clim:pointer-event-y event))
+        (edit:push-site-at buffer line-number column-number)))))
 
 (eikonal.clim:define-gesture-name :add-cursor :pointer-button-press
   (:left :shift :control))
@@ -144,13 +158,14 @@
 (eikonal.clim:define-command (com-move-to-pointer :command-table motion-table)
     (&key (buffer 'buffer :default (current-buffer))
           (event  t))
-  (let ((sheet (eikonal.clim:event-sheet event))
-        (x     (eikonal.clim:pointer-event-x event))
-        (y     (eikonal.clim:pointer-event-y event))
-        (site  (edit:site buffer)))
-    (multiple-value-bind (line-number column-number)
-        (view-position-at-pixel (eikonal.clim:stream-default-view sheet) x y)
-      (edit:perform site 'edit:move-cursor-to-line line-number column-number))))
+  (let ((view (pointer-event-view event)))
+    (when view
+      (let ((site (edit:site buffer)))
+        (multiple-value-bind (line-number column-number)
+            (view-position-at-pixel view
+                                    (eikonal.clim:pointer-event-x event)
+                                    (eikonal.clim:pointer-event-y event))
+          (edit:perform site 'edit:move-cursor-to-line line-number column-number))))))
 
 (eikonal.clim:define-presentation-to-command-translator blank-area->com-move-to-pointer
     (eikonal.clim:blank-area com-move-to-pointer motion-table :gesture :select)

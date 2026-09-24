@@ -16,15 +16,17 @@
 ;;;
 ;;; Coordinates: TeX measures in scaled points (1pt = 65536sp) with y up; CLIM
 ;;; measures in pixels with y down.  SCALE is pixels per scaled point, so a
-;;; formula typeset at 10pt is (round (* 10 65536 scale)) pixels tall - at the
-;;; default 1/65536 that is 10 pixels per point, which is small on this display;
-;;; callers pass what fits their pane.
+;;; formula typeset at 10pt is (round (* 10 65536 scale)) pixels tall.  When a
+;;; caller does not give one, the formula follows the stream it is drawn on (see
+;;; FORMULA-SCALE-FOR-STREAM), so it comes out as large as the text around it; a
+;;; caller that wants a fixed size passes SCALE and keeps it.
 
 (defclass formula ()
   ((%box :initarg :box :reader formula-box
          :documentation "The TeX box TYPESET-MATH-TREE produced.")
-   (%scale :initarg :scale :initform 1/65536 :reader formula-scale
-           :documentation "Pixels per scaled point.")
+   (%scale :initarg :scale :initform nil :reader formula-scale
+           :documentation "Pixels per scaled point, or NIL to follow the text
+size of the stream the formula is drawn on (see FORMULA-EFFECTIVE-SCALE).")
    (%ink :initarg :ink :initform nil :reader formula-ink
          :documentation "The ink to draw in, or NIL for the stream's own.  A
 TeXmacs formula can be wrapped in <with|color|red|...>, and that is the one
@@ -35,9 +37,10 @@ the TeXmacs markup string TEXMACS.LISP read it from, so that the formula can be
 re-typeset later.")))
 
 (defparameter +default-formula-scale+ 1/32768
-  "Pixels per scaled point when a caller does not say.  A formula typeset at
-10pt is then 20 pixels tall, which is close to what a 12pt font looks like on
-this display (the typesetting engine itself measures in 1/65536 pixel units).")
+  "Pixels per scaled point when neither the formula nor a stream says.  A
+formula typeset at 10pt is then 20 pixels tall.  Formulas normally follow the
+text size of the stream they are drawn on (FORMULA-SCALE-FOR-STREAM); this is
+only the fallback for callers that have no stream, such as PRINT-OBJECT.")
 
 (defmethod print-object ((object formula) stream)
   (print-unreadable-object (object stream :type t)
@@ -46,9 +49,10 @@ this display (the typesetting engine itself measures in 1/65536 pixel units).")
       (format stream "~,1fx~,1f (+~,1f -~,1f)"
               width (+ ascent descent) ascent descent))))
 
-(defun make-formula-from-box (box &key (scale +default-formula-scale+) source ink)
+(defun make-formula-from-box (box &key scale source ink)
   "A formula that draws BOX (a TeX box from the typesetting engine) at SCALE
-pixels per scaled point, in INK when one is given."
+pixels per scaled point, in INK when one is given.  Without SCALE the formula
+follows the text size of the stream it is drawn on."
   (make-instance 'formula :box box :scale scale :source source :ink ink))
 
 (defun formula-scale-for-stream (stream)
@@ -62,21 +66,31 @@ around it.  Streams that do not answer for their text style get the default."
                 (eikonal.clim:text-style-size (eikonal.clim:medium-text-style stream)))))
     (if (numberp size) (/ size 655360) +default-formula-scale+)))
 
-(defun make-formula (math-tree &key (scale +default-formula-scale+)
+(defun formula-effective-scale (formula &optional stream)
+  "The scale to measure and draw FORMULA with: the one its caller gave it when
+there is one, otherwise STREAM's text size, otherwise +DEFAULT-FORMULA-SCALE+."
+  (or (formula-scale formula)
+      (and stream (formula-scale-for-stream stream))
+      +default-formula-scale+))
+
+(defun make-formula (math-tree &key scale
                                     (environment nil))
   "A formula for MATH-TREE (see the TYPESETTING constructors such as
 TREE-CHAR / MAKE-SUPERSCRIPT-TREE / MAKE-FRACTION-TREE), drawn at SCALE pixels
-per scaled point."
+per scaled point - or, without SCALE, at the text size of the stream it is drawn
+on."
   (make-formula-from-box (tex:typeset-math-tree
                           math-tree
                           (or environment (tex:make-env :fonts (cm-fonts))))
                          :scale scale
                          :source math-tree))
 
-(defun formula-size (formula)
-  "The formula's box as (values width ascent descent) in pixels."
+(defun formula-size (formula &optional stream)
+  "The formula's box as (values width ascent descent) in pixels.  Pass STREAM
+when the formula follows the stream's text size, so that the numbers are the
+ones the layout will use."
   (let* ((box (formula-box formula))
-         (scale (formula-scale formula)))
+         (scale (formula-effective-scale formula stream)))
     (values (* scale (tex:n-width box))
             (* scale (tex:n-height box))
             (* scale (tex:n-depth box)))))
@@ -86,8 +100,7 @@ per scaled point."
 (defmethod clim-base:inline-object-p ((object formula)) t)
 
 (defmethod clim-base:inline-object-metrics ((object formula) stream)
-  (declare (ignore stream))
-  (formula-size object))
+  (formula-size object stream))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Presenting a formula
@@ -127,11 +140,12 @@ per scaled point."
 the ascent we reported, so the box's top edge is at (- Y ASCENT); we only use it
 to check ourselves in debug builds."
   (declare (ignore ascent))
-  (let ((ink (formula-ink object)))
+  (let ((ink (formula-ink object))
+        (scale (formula-effective-scale object stream)))
     (if ink
         (eikonal.clim:with-drawing-options (stream :ink ink)
-          (draw-tex-box stream (formula-box object) x y (formula-scale object)))
-        (draw-tex-box stream (formula-box object) x y (formula-scale object)))))
+          (draw-tex-box stream (formula-box object) x y scale))
+        (draw-tex-box stream (formula-box object) x y scale))))
 
 ;;; Walking the box.
 

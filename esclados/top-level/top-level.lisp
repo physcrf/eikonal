@@ -68,6 +68,17 @@
                                 (cmd:process-gesture (cmd:overriding-handler ,frame)
                                                  (eikonal.clim:abort-gesture-event c)))
                               (mini:display-message "Quit"))
+                          (eikonal.clim:redisplay-frame-panes ,frame))
+                        ;; Anything else a command or an event handler signals has to
+                        ;; be caught here.  This loop runs on a thread of its own, and
+                        ;; a thread that is not the foreground thread cannot enter the
+                        ;; debugger: SBCL blocks it on the foreground lock for good,
+                        ;; and with it the window.  One click that landed on a pane the
+                        ;; command did not expect (the menu bar, the left gutter, the
+                        ;; minibuffer) was enough to freeze the whole application.  Say
+                        ;; what went wrong in the minibuffer and keep reading events.
+                        (error (c)
+                          (mini:display-message "~a" c)
                           (eikonal.clim:redisplay-frame-panes ,frame)))
                     (return-to-esclados ()
                       (setf (cmd:overriding-handler ,frame) nil)

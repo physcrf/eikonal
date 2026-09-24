@@ -11,7 +11,7 @@
 ;;; toolkit - this display reports ~175 DPI.  McCLIM's +font-sizes+ table
 ;;; (silex/drawing/text-style.lisp) uses :TINY 11, :VERY-SMALL 13, :SMALL 15,
 ;;; :NORMAL 18, :LARGE 23, :VERY-LARGE 26, :HUGE 31, but any number works.
-(defparameter *font-size* 26)
+(defparameter *font-size* 34)
 
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))

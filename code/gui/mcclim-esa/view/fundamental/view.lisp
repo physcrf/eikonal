@@ -485,6 +485,21 @@ width the pane wraps to)."
         (let ((layout (compute-line-layout record stream line-number contents
                                            key wrap-width)))
           (setf (gethash line-number table) (cons key layout))
+          ;; This line has been measured again, and it may have come out a
+          ;; different height.  Every line below it then sits at a top that was
+          ;; accumulated from the old height, and METRIC-HEIGHTS still reports
+          ;; the old height, so a redraw would clear each line's box in one place
+          ;; and draw its rows in another - which is how a line's text, and the
+          ;; cursor block over it, ends up half erased.  Forget the measurement
+          ;; from here down and let it be taken again from this layout.
+          ;;
+          ;; Only for a line that is already in the table: ENSURE-LAYOUT
+          ;; measures forward and calls this for line N while METRIC-COUNT is
+          ;; still N, so this cannot fire from inside that loop.
+          (when (and (< line-number (metric-count record))
+                     (/= (aref (metric-heights record) line-number)
+                         (line-layout-height layout)))
+            (invalidate-layout record line-number))
           layout))))
 
 (defun invalidate-layout (record &optional (from 0))
@@ -953,14 +968,33 @@ line, which made the command loop wait for a full repaint on each keystroke."
 ;;; as they match, "same fingerprint" means "same pixels on screen".
 
 (defun line-fingerprint (pane analyzer line-number contents)
-  "Everything that decides the pixels DRAWL-LINE draws for LINE-NUMBER: its
-layout - the items and the decorations over them, which is what the layout key
-holds - and whether the cursor is on it (and in which column, because the cursor
-moves within the line)."
-  (let ((cursor (edit:point (base:buffer analyzer))))
-    (list (line-layout-key (line-layout-for analyzer pane line-number contents))
-          (and (= (eikonal.cluffer:line-number cursor) line-number)
-               (eikonal.cluffer:cursor-position cursor)))))
+  "Everything that decides the pixels DRAWL-LINE draws for LINE-NUMBER: where the
+line is, its layout - the items and the decorations over them, which is what the
+layout key holds - and whether the cursor is on it (and in which column, because
+the cursor moves within the line).  Returns the fingerprint and, as two more
+values, the line's top and height, so that the caller erases the same box the
+line was measured into.
+
+The position is part of the fingerprint.  A line's own contents and cursor can be
+unchanged while a line above it grows or shrinks, which moves it; a fingerprint
+of the contents alone stays the same, so the line is not redrawn and its pixels
+stay where they were - the old cursor block is left behind on screen, and a line
+that was cleared at its new position reads as a white band.
+
+The layout comes first on purpose: asking for it is what re-measures the line
+when its key changed, and a re-measured line can invalidate the tops of the lines
+below it (see LINE-LAYOUT-FOR).  Reading the position afterwards is what makes
+the box erased here the box DRAWL-LINE draws into."
+  (let* ((layout-key (line-layout-key (line-layout-for analyzer pane line-number
+                                                        contents)))
+         (cursor (edit:point (base:buffer analyzer)))
+         (top (line-top-of analyzer pane line-number))
+         (height (line-height-of analyzer pane line-number)))
+    (values (list top height layout-key
+                  (and (= (eikonal.cluffer:line-number cursor) line-number)
+                       (eikonal.cluffer:cursor-position cursor)))
+            top
+            height)))
 
 (defun forget-fingerprints-from (analyzer line-number)
   "Drop cached rows for LINE-NUMBER and below, whose pixels were just wiped."
@@ -1059,15 +1093,16 @@ white until the buffer happened to change.  Drop them and replay now."
                 for contents = (fundamental-syntax:contents entry)
                 until (< line-number first-line)
                 when (<= line-number last-line)
-                  do (let* ((line-top (line-top-of analyzer stream line-number))
-                            (line-height (line-height-of analyzer stream line-number))
-                            (painted-height
-                              (gethash line-number (painted-heights analyzer))))
-                       (when (and painted-height (/= painted-height line-height))
-                         (setf repaint-rest t)
-                         (forget-fingerprints-from analyzer line-number))
-                       (let ((fingerprint
-                               (line-fingerprint stream analyzer line-number contents)))
+                  do ;; The fingerprint comes with the line's top and height, so
+                     ;; the box erased here is the box DRAWL-LINE draws into; the
+                     ;; position is read after the layout has been (re)measured.
+                     (multiple-value-bind (fingerprint line-top line-height)
+                         (line-fingerprint stream analyzer line-number contents)
+                       (let ((painted-height
+                               (gethash line-number (painted-heights analyzer))))
+                         (when (and painted-height (/= painted-height line-height))
+                           (setf repaint-rest t)
+                           (forget-fingerprints-from analyzer line-number))
                          (when (or repaint-rest
                                    (not (equal (gethash line-number
                                                         (line-fingerprints analyzer))

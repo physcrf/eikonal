@@ -202,8 +202,13 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
                      :key (lambda (view) (base:buffer (base:analyzer view)))
                      :test #'eq))
          (remaining (remove view views)))
+    ;; 这是「不允许」而不是「出错」：原来这里 signal 一个 plain ERROR，它不在
+    ;; gui.lisp 那个 handler-case 的捕获类型里（那里接的是 CLIMACS-ERROR），于是
+    ;; 逃到命令循环，而 frame 线程上报错又进不了调试器——窗口就此冻住。改成在
+    ;; 迷你缓冲里说一声，缓冲区不动。
     (unless remaining
-      (error "最后一个标签不能关：先 (com-new-buffer) 开一个。"))
+      (mini:display-message "最后一个标签不能关：先 New buffer 开一个。")
+      (return-from close-buffer-tab))
     (setf (base:views frame) remaining)
     (when view (ignore-errors (base:hide-view view)))
     (refresh-buffer-menu frame)
