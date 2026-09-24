@@ -41,7 +41,13 @@
 (defun click-tab (name)
   "在标签栏上真的**点**一下叫 NAME 的标签，返回它对应的缓冲区。
 
-坐标每次都重新算：切换会让标签栏重新排布，用旧坐标会点到别的标签上。"
+坐标每次都重新算：切换会让标签栏重新排布，用旧坐标会点到别的标签上。
+
+**坐标必须带 NATIVE-P**：TAB-REGIONS 给的是**窗格坐标**，而 PUSH-BUTTON 的 :X/:Y 会经
+`INITIALIZE-INSTANCE :AFTER DEVICE-EVENT` 用窗格的原生变换反算一次（`sheet-x` =
+`untransform(native-transformation, x, y)`）。标签栏的原点是窗口里的 (0, 29)（菜单栏
+下面），不带 NATIVE-P 的话 y=10 会变成 10-29 = -19，落在标签外面，于是「点了没反应」——
+而其实事件、命中测试、分发全是通的。"
   (let ((region (in-frame (lambda ()
                             (find name (eikonal.clim.base::tab-regions
                                         (find-tab-bar *frame*))
@@ -50,7 +56,7 @@
     (unless region (error "标签栏上没有叫 ~a 的标签" name))
     (destructuring-bind (buffer x1 y1 x2 y2) region
       (declare (ignore y1 y2))
-      (push-button (round (+ x1 x2) 2) 10 *frame* (find-tab-bar *frame*))
+      (push-button (round (+ x1 x2) 2) 10 *frame* (find-tab-bar *frame*) t)
       (sleep 1)
       buffer)))
 
@@ -88,6 +94,9 @@
 (when (and *frame* (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :enabled))
   (stop-climacs *frame*))
 (start-climacs)
+;; **计数器要清零**：同一个镜像里可能已经跑过别的测试（它们也用这两个变量）✗ ——
+;; 不清的话这里报出来的失败数会把上一次的算进去。
+(setf *checks* 0 *failures* 0)
 (sleep 2)
 
 (name-buffer "one")

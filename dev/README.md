@@ -82,6 +82,11 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
   会被丢掉）。
 - **不要在 REPL 线程里 `INSERT-TEXT`**：它走 `EXECUTE-FRAME-COMMAND`，会把 redisplay
   拉到 REPL 线程。安全做法：直接 `cluffer:insert-item` 改缓冲区，再 `push-key` 触发重绘。
+- **换掉一个孩子时要保住它在父里的位置**：`SHEET-ADOPT-CHILD` 把新孩子放到孩子列表的
+  **一端**（`SHEET-MULTIPLE-CHILD-MIXIN` 是 `PUSH`），而 frame 的 `:LAYOUTS`（`VERTICALLY`）
+  是**按孩子顺序**摆的 ✗ —— 换方向分区时新造的外层 rack 于是排到最后 ✗，整块文本区被摆到
+  info / minibuffer **下面**（实测 rel y=150 而不是 54，正好多 96 像素 ✗）。换完要用
+  `REORDER-SHEETS` 把顺序摆回去 ✓（`WINDOWS.LISP` 的 `REPLACE-CHILD` 就是这么做的）。
 - **命令体里的 frame 不一定是 `clim:*application-frame*`**：`execute-frame-command` 从没有
   frame 上下文的地方调用时，命令体拿到的那个变量可能是 **NIL**（症状：
   `PRESENT-WINDOW` 收到 NIL、`NO-APPLICABLE-METHOD`）。要操作哪个 frame 就显式传，
@@ -122,24 +127,38 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
   中断这次重绘（其它窗格停在旧图），一开始用 C-b 当推手，光标在第 0 列时它报
   「beyond the beginning of the buffer」，结果标签栏一直显示旧内容、看起来像「点击没反应」。
   现在统一用 C-l（编辑器里没有绑定）。
-- **指针**：`push-button`。三个前提，缺一个都不生效：
+- **指针**：`push-button`。四个前提，缺一个都不生效：
   1. 事件的 `:sheet` 要是**点击落到的那个窗格**（点标签栏就要传标签栏，不是文本窗格）；
   2. `:pointer` 要是 **port 自己的 pointer 对象**（NIL / `0` 都会在 `POINTER-SHEET` 上炸）；
-  3. 要先送一个 `pointer-motion`，CLIM 靠它决定「指针下现在是哪个 presentation」。
-- **真鼠标点击不进别的窗格**（标签栏点击的坑，两轮才看清）：CLIM 的指针手势由 **frame
-  的 top-level** 读，而 ESA 的 top-level 把它交给**当前窗格**——也就是文本窗格。标签栏是
-  另一个窗格，`define-presentation-to-command-translator` 不会被翻到，自己在
-  `clim:handle-event` 里处理 `pointer-button-press-event` **也没用**（那个方法只在有人
-  直接把事件发给这个窗格时才跑）。
-- **因此：用合成事件验证「点击」会骗人**。`push-button` 把 `:sheet` 设成标签栏、直接
-  `distribute-event`，等于绕过了 top-level，于是「点击通了」——而真鼠标点上去毫无反应。
-  合成事件能测**按键**（按键本来就走文本窗格那条路），测**指针**必须先确认事件真的会
-  经过 top-level 那条路由。
-- **鼠标能点的是菜单栏**。菜单栏窗格由 **frame manager** 建（`ADOPT-FRAME-PANES` →
-  `MAKE-MENU-BAR`），点击由菜单自己的机制处理，与 top-level 无关——所以它是这套
-  frame 里唯一可靠的鼠标入口。切换缓冲区因此做成菜单栏的「Buffers」菜单（每个缓冲区
-  一项，`:function` 项闭包住 buffer 和 frame，因为菜单项不能带命令参数）。标签栏窗格
-  （`tab-bar-pane`）已经不在布局里了，画标签的那套代码留着但没用。
+  3. 要先送一个 `pointer-motion`，CLIM 靠它决定「指针下现在是哪个 presentation」；
+  4. **坐标的约定**：`PUSH-BUTTON` 的 `:x/:y` 会被 `INITIALIZE-INSTANCE :AFTER
+     DEVICE-EVENT` 用**窗格的原生变换**反算一次（`sheet-x` = `untransform(
+     native-transformation, x, y)`），所以想「按窗格坐标点」必须给 `native-p t`。
+     不给的话它把你的窗格坐标当原生坐标，再减掉窗格在窗口里的原点——标签栏原点在
+     `(0, 29)`，于是 `y=10` 变成 `-19`，落在标签外面 ✗。症状是「点了完全没反应」，
+     而事件、命中测试、分发其实全是通的 ✗（这一轮就白查了半天 ✗）。
+- **指针事件怎么到窗格的**（2026-09-24 重新核实，早先那条结论**作废**）：
+  `DISTRIBUTE-EVENT` 会把指针事件投给指针下**最内层**的窗格
+  （`COMPUTE-POINTER-EVENT-SHEET` 兜底命中测试，`SYNTHESIZE-BOUNDARY-EVENTS` 也按事件
+  自己的坐标维护 `POINTER-SHEET`），`DISPATCH-EVENT-COPY` 顺便把坐标换算到那个窗格；
+  窗格是 `STANDARD-SHEET-INPUT-MIXIN`，事件因此进**所有窗格共用**的那个队列，由命令
+  循环里 minibuffer 的 `STREAM-INPUT-WAIT` 读出来并 `(HANDLE-EVENT (EVENT-SHEET EVENT))`
+  ——`EVENT-SHEET` 已经是那个最内层窗格了。**所以任何窗格都能收到点击**，只要
+  （a）它在布局里，（b）它自己处理 `pointer-button-press-event`。标签栏就是这么做的
+  （`tab-bar.lisp` 末尾）。
+- **早先那条「真鼠标点击进不了别的窗格」是错的** ✗：它写于 McCLIM 修
+  `DISTRIBUTE-EVENT` 之前——当时 `POINTER-SHEET` 是 NIL，方法末尾那句
+  `(WHEN POINTER-SHEET …)` 把每个指针事件都丢掉了 ✗，而菜单栏走的是另一条路
+  （frame manager 自己处理），所以看起来像「只有菜单栏能点」✗。
+- **合成事件能测指针，但只测得了「事件到了窗格之后会怎样」**：它绕不过后端，也测不出
+  真实输入能不能到达。要确认后者只能请人用真鼠标点（见第 7.4 条）。
+- **菜单栏**（frame manager 建的，`ADOPT-FRAME-PANES` → `MAKE-MENU-BAR`）仍然是可靠的
+  鼠标入口，标签列表因此同时做成「Buffers」**子菜单**（每个缓冲区一项，`:action` 项闭包住
+  buffer 和 frame，因为菜单项不能带命令参数）。两条路并存：标签栏是主入口，菜单是兜底。
+  **顶栏上不再各来一条** ✓（2026-09-24 起）：那和标签栏重复 ✗，顶栏只留「Buffers」
+  「New buffer」「Close buffer」✓（`probe-menu-bar.lisp` 盯着这三条）。
+  刷新菜单要**整表清空再铺** ✓，不能只删「当前缓冲区」那些名字 ✗ —— 那样关掉的缓冲区
+  名字会永远留在菜单里 ✗（实测子菜单里积着 `*scratch*` / `three` / `two` ✗）。
 
 ### 7. 抓图
 
@@ -167,6 +186,14 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
   `CLIM` 包**没有导出** ✗ —— 写测试时要用 `clim-internals::hmenu-pane` ✓（写成
   `clim:hmenu-pane` 会让 reader 直接报错 ✗、把 REPL 打进调试器 ✗）。
 - 判断 REPL 还活着：送一条 `(format t "~&@@@ALIVE~%")` ✓ 看输出文件有没有长 ✓。
+- **新起的 REPL 要先把 `climacs-tools.lisp` 装上** ✓（`ON-FRAME-RESULT` / `PUSH-KEY` /
+  `FIND-TAB-BAR` 都在那里 ✗）。忘了的话症状是 `ON-FRAME-RESULT is undefined` ✗。
+- **调试器的 restart 编号因错误而异** ✗：同一个 `0` 在一种错误下是 `CONTINUE`、在另一种下
+  是 `ABORT` ✓ —— 先看提示符上方的 restart 列表再送数字 ✓。还有可能掉进**底层调试器**：
+  提示符是 `ldb>` ✓，那时送进去的 Lisp 表达式会被当成 LDB 命令、一个个回
+  `unknown command: ...` ✗，看起来像「REPL 卡死」✗（这一轮就被吃掉了好几次探针 ✗）。
+  在 `ldb>` 里要 `quit`（再确认 `y`）才能退出 ✓；实在乱了就重开一个（`climacs-repl-up.sh`
+  会 `rm -f` 掉旧的 fifo 和 out ✓，**并且要免沙箱跑** ✗ —— 否则写 fasl 会被拦 ✗）。
 
 ### 8. 审计约定
 
@@ -202,7 +229,13 @@ cd dev/repl
 ./repl-eval.sh climacs-tools.lisp          # 装上调试工具
 ./repl-eval.sh demo-objects.lisp           # 演示：对象文档（公式 + 富文本 + 文本）
 ./repl-eval.sh test-multi-window.lisp      # 多窗口：两个 frame、互不干扰、逐个关闭
-./repl-eval.sh test-tabs.lisp              # 标签栏（目前 5/8，见下）
+./repl-eval.sh test-tabs.lisp              # 标签栏：开三个、点标签切、关标签（8/8）
+./repl-eval.sh test-split-layout.lisp      # 分区：分/合的落点，含上下分与混合场景（18/18）
+./repl-eval.sh probe-tab-layout.lisp       # 布局树：标签栏在 split rack 上方、文本区高度
+./repl-eval.sh probe-split.lisp            # 分区：左右分/上下分/收成一块各块的落点
+./repl-eval.sh probe-split-tree.lisp       # 分区前后整棵 sheet 树（类型 + rel/native 坐标）
+./repl-eval.sh probe-menu-bar.lisp         # 菜单栏：顶栏三条、子菜单就是缓冲区列表
+./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 #       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
@@ -245,19 +278,55 @@ cd dev/repl
 - `run-typesetting-tests.lisp`：跑 `typesetting` 自己的 639 项测试（改引擎时的回归）。
 - `probe-objects.lisp` / `probe-render.lisp`：对象 API 的冒烟探针、把公式放大画成 PPM。
 
-## 五、现状（2026-09-21）
+## 五、现状（2026-09-24）
 
 - **八套审计全绿**：10 + 16 + 11 + 21 + 12 + 8 + 51 + 15 = 144 项断言。
 - **多窗口**（多个独立 frame）：实现且验证过（`test-multi-window.lisp` 11/11，含两张
   内容不同的窗口快照）。
-- **浏览器的「标签」改成了菜单栏的「Buffers」菜单**（见「约定与坑」第 6 条：这是
-  这套 frame 里唯一能收到鼠标点击的地方）。菜单栏渲染已截图确认；每个缓冲区一项，
-  点击切过去。**待用户确认**：点 `Buffers` → 选一个缓冲区是否真的切换。
-  切换/打开/关闭的函数与命令都验证过；键盘绑定（`C-TAB`/`C-S-TAB`/`C-M-n`/`C-M-w`）
-  写好但未验证。
+- **浏览器式标签栏接回窗口顶部了**（2026-09-24）：`tab-bar-pane` 进了 `:PANES`
+  （窗口顶部一行，每个缓冲区一个标签，当前那个白底凸起），`test-tabs.lisp` **8/8**
+  （开三个、点标签切、关标签、最后一个不让关）。点击走窗格自己的
+  `HANDLE-EVENT`；菜单栏的「Buffers」菜单作为第二条路保留（见「约定与坑」第 6 条，
+  那里解释了为什么早先以为「只有菜单栏能点」是错的）。
+  **待用户确认**：用**真鼠标**点标签栏上一个标签（屏幕上只留一个窗口，见第 7.4 条）。
+  键盘绑定（`C-TAB`/`C-S-TAB`/`C-M-n`/`C-M-w`）写好但未验证。
 - **窗口分区**（`code/gui/mcclim-esa/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
-  `C-M-0` 关一块、`C-M-1` 只留一块）：分/合、窗格数、几何（两块各 800×614、三块后回到
-  一整块 `(12 0 1600 1228)`）都验证过；改完布局要整帧重画（见「约定与坑」第 3 条）。
+  `C-M-0` 关一块、`C-M-1` 只留一块）：分/合、窗格数都验证过；改完布局要整帧重画
+  （见「约定与坑」第 3 条）。**回归测试：`test-split-layout.lisp`**（18 项，含上下分与
+  「上下分再左右分」的混合场景）。
+  **2026-09-24 修掉「上下分摆错」之后重量的数字**（窗口 1600×1354、菜单栏 29、标签栏 54，
+  所以文本窗格应当从 y=83 起、底到 1246）：
+  * **单块** `(12 83 1576 1163)` ✓、**左右分** `(12 83 776 1163)` + `(812 83 776 1163)` ✓、
+    **上下分** `(12 83 1576 574)` + `(12 672 1576 574)` ✓（两块都在 x=12、宽 1576、上边 83、
+    下边正好 1246）、**收成一块** 回到 `(12 83 1576 1163)` ✓ —— 四种情形都对了 ✓。
+  * **上下分原来错在两处** ✗→✓：
+    1. **换掉一个孩子会丢掉它在父里的位置**：`SHEET-ADOPT-CHILD` 把新孩子放到孩子列表
+       一端，而 frame 的 `:LAYOUTS`（`VERTICALLY`）是**按孩子顺序**摆的 ✗ —— 换方向分区时
+       新造的外层 rack 排到了最后 ✗，整块文本区被摆到 info / minibuffer **下面**（实测
+       rel y=150 而不是 54，正好多 96 像素 ✗，下面那块还盖住了 info ✗）。收成一块之后
+       同样错 ✗（`(0 183 1588 1159)`）。修法：`REPLACE-CHILD` 换完用 `REORDER-SHEETS`
+       把顺序摆回去 ✓。
+    2. **上下分那块没有自己的左 gutter** ✗：原来只给了「横分界 + scroller」✗，于是下面
+       那块文本的左边缘落在 **x=0**、还宽 14 像素 ✗（上面那块在 x=12）。现在上下分的分组
+       也是「分界 + gutter + scroller」✓。
+  * **顺带修掉两条关窗的真 bug** ✓（混合场景抓出来的，见 `test-split-layout.lisp`）：
+    * `WINDOW-GROUP-OF` 只找「split rack 直接孩子里包含该窗格的那一个」✗ —— 分区是嵌套的，
+      那个直接孩子可能是**一层装着分组的 rack** ✗，于是 `DELETE-WINDOW` 把**整层连同里面
+      的其它窗格**一起摘掉 ✗（实测：树里只剩一块窗格，而 `frame:windows` 还认到两块 ——
+      那些视图的 `window` 槽指着已经不在树里的窗格 ✗，下一次关窗就报 `(SHEET-PARENT NIL)` ✗）。
+      现在会一路走到分组那一层 ✓。
+    * 换方向分区会留下**一层空的「旧 rack」壳** ✗，而原来的折叠循环只处理「只剩一个孩子」✗，
+      空壳卡在中间 → 上一层的分组没被收拾（那条 4 像素的横分界留着）✗，收成一块之后文本区
+      停在 y=87 ✗。现在由 `TIDY-AFTER-REMOVAL` 一路往上收拾 ✓（空壳摘掉、单孩子层折掉、
+      最后把独自待着的分组摘掉分界并折成那一横排 ✓）。
+  * **已知的小毛病**（与本轮无关，改动前就有）：frame 的**逻辑**宽度会漂 2 像素
+    （1600 → 1602），于是上下分之后窗格宽 1578 而不是 1576。来源是
+    `LAYOUT-FRAME-WITH-CURRENT-SIZE` 里「先按 `(1+ 宽)` 排一次逼它重排」那个手法
+    （改动前的 sheet 树 dump 里就已经是 1602 了）。
+  **更早那些「分区为什么一开始不成」的记录**（坐标系量错、父级必须是 scroller、
+  `INSERT-DOCUMENT` 绕过分析器、modeline 占位、`distribute-event` 修鼠标）见下面第
+  8 / 10–20 轮 ✓。
+
   **第 8 轮的结构性修正** ✓：
   * **`ABS-REGION` 量错了坐标系** ✗→✅：它原来只用 `SHEET-TRANSFORMATION`，那是**相对父
     窗格**的，对嵌套窗格没有意义——「新窗格的变换没算出来」是量错得出的假象（改用

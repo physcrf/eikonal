@@ -2,20 +2,22 @@
 ;;; 条目；点击、切换、新建、关闭缓冲区都经 show-buffer 换上该缓冲区的 view。
 (cl:in-package #:eikonal.clim.base)
 
-;;; 浏览器式的标签栏：窗口顶部一行标签，每个缓冲区一个，点一下就切过去。
+;;; 浏览器式的标签栏：窗口顶部一行标签（TAB-BAR-PANE，在 GUI.LISP 的 :PANES 里），
+;;; 每个缓冲区一个，点一下就切过去。同一份标签列表还做成菜单栏的「Buffers」菜单，
+;;; 两条路都走 SHOW-BUFFER 换上那个缓冲区的 view。
 ;;;
-;;; 「标签」在这里就是一次 CLIM presentation：显示时把每个缓冲区用
-;;; WITH-OUTPUT-AS-PRESENTATION 摆成一个标签，点击由
-;;; presentation-to-command-translator 翻成 COM-SWITCH-TO-BUFFER 命令——和菜单、
-;;; 按钮走同一条路，不用自己处理指针事件，也不用自己算命中测试。
+;;; 点击**不走 presentation 的 translator**：translation 要由窗格的输入上下文去翻
+;;; 手势，而标签栏只做 DISPLAY-FUNCTION（没有命令循环）。窗格自己知道每个标签的位置
+;;; （TAB-REGIONS），直接处理 pointer-button-press 事件（见文件末尾的 HANDLE-EVENT）。
+;;; presentation 仍然记着，将来要做「悬停高亮/提示」还能用。
 ;;;
 ;;; 每个标签背后是一个 view（见 gui.lisp 的 ATTACH-VIEW）：切标签就是把文本窗格
 ;;; 的 view 换掉，所以每个缓冲区的光标位置、语法分析状态、undo 都是各留各的。
-;;; frame:buffers 从 (base:views frame) 来，所以「有哪些标签」就是「有哪些 view」。
+;;; frame:buffers 从 (base:views frame) 来，所以「有哪些标签」就是「有哪些 view」；
+;;; 反过来，「一个缓冲区一个 view」这条不变量必须守住，否则关标签会关错（见
+;;; HIDDEN-VIEW-OF 的注释）。
 
-(defparameter *tab-bar-height* (round (* 1.6 *font-size*))
-  "标签栏的高度：一行字加一点边距。")
-
+;;; 高度参数 *TAB-BAR-HEIGHT* 在 GUI.LISP（frame 的布局要按它给文本区留位置）。
 (defclass tab-bar-pane (eikonal.clim:application-pane)
   ()
   (:default-initargs
@@ -73,15 +75,21 @@
                            :ink eikonal.clim:+black+))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 菜单栏：浏览器式的那些「标签」做成 CLIM 菜单栏里的「Buffers」菜单
+;;; 菜单栏：「Buffers」菜单（同一份标签列表的第二个入口）
 ;;;
-;;; 为什么不用标签栏窗格：CLIM 的指针手势由 frame 的 top-level 读，它把手势交给**当前
-;;; 窗格**（文本窗格），别的窗格收不到——标签栏上的 presentation 和 HANDLE-EVENT 都
-;;; 不会跑（真鼠标点上去没反应）。菜单栏不是这样：它由 frame manager 建出来
-;;; （ADOPT-FRAME-PANES → MAKE-MENU-BAR），点击由菜单自己的机制处理，与 top-level
-;;; 无关，所以一定可用。
+;;; 标签栏窗格（上面那个 TAB-BAR-PANE）现在是**真的在布局里**的，点击由它自己的
+;;; HANDLE-EVENT 处理。菜单栏这份是**并行**的第二个入口，保留的理由是它一直是唯一
+;;; 被真实鼠标验证过的路径（见 dev/README 的「约定与坑」第 6 条）。
 ;;;
-;;; 每个缓冲区一项：菜单项不能带命令参数，所以用 :FUNCTION 项把 buffer 和 frame 闭包
+;;; 这里曾经写着「不用标签栏窗格，因为别的窗格收不到指针手势」✗ —— 那条结论是在
+;;; McCLIM 修 DISTRIBUTE-EVENT 之前得出的：当时 POINTER-SHEET 是 NIL，而
+;;; DISTRIBUTE-EVENT 末尾那句 (WHEN POINTER-SHEET …) 把每个指针事件都丢掉了 ✗。
+;;; 现在 DISTRIBUTE-EVENT 用 COMPUTE-POINTER-EVENT-SHEET 兜底命中测试，
+;;; SYNTHESIZE-BOUNDARY-EVENTS 也按事件自己的坐标维护 POINTER-SHEET ✓，所以指针
+;;; 事件会投到指针下**最内层**的那个窗格 ✓（菜单栏那次真实点击的日志已经证明这条
+;;; 路是通的）。标签栏窗格因此和菜单栏一样能收到点击 ✓。
+;;;
+;;; 每个缓冲区一项：菜单项不能带命令参数，所以用 :ACTION 项把 buffer 和 frame 闭包
 ;;; 进去（McCLIM 调用它时给 (item stream)，都忽略）。
 
 ;; 「Buffers」子菜单的表：项由 REFRESH-BUFFER-MENU 填（DEFINE-COMMAND-TABLE 不收
@@ -94,11 +102,29 @@
          ("New buffer" :command com-new-buffer)
          ("Close buffer" :command com-close-buffer)))
 
+(defun clear-menu (table)
+  "把命令表 TABLE **自己的**菜单项全删掉（不碰继承来的）。
+
+先收集再删：`MAP-OVER-COMMAND-TABLE-MENU-ITEMS` 是边映射边读那张表，在回调里删就等于
+改正在遍历的列表 ✗。`:INHERITED NIL` 也是必须的 ✗ —— 默认会把 `INHERIT-FROM` 那些表
+里的项一起列出来 ✗，删它们等于删到别的表上 ✗（这两张表都没开 `INHERIT-MENU` ✓，但
+别指望这个）。分隔条的名字是 NIL，跳过去 ✓。"
+  (let ((names '()))
+    (eikonal.clim:map-over-command-table-menu-items
+     (lambda (name keystroke item)
+       (declare (ignore keystroke item))
+       (when name (push name names)))
+     table :inherited nil)
+    (dolist (name names)
+      (eikonal.clim:remove-menu-item-from-command-table table name :errorp nil))))
+
 (defun refresh-buffer-menu (&optional (frame eikonal.clim:*application-frame*))
   "让菜单栏反映 FRAME 当前的缓冲区。
 
-每个缓冲区是**菜单栏上直接的一个可点条目**（不是二级菜单里的），横着排一行——就是
-浏览器式标签的样子。菜单栏是这套 frame 里唯一可靠的鼠标通道。
+每个缓冲区是「Buffers」**子菜单**里的一项。顶栏上**不再**各来一条 ✗：标签栏
+（TAB-BAR-PANE）已经在窗口顶部把每个缓冲区横着列了一遍 ✓，菜单栏再来一遍是重复 ✗。
+（这一段以前就是往顶栏加的，那时标签栏还没进布局、顶栏是唯一的标签入口 ✓。）
+菜单栏留着当兜底入口 ✓，理由见下面那段与 dev/README 第 6 条。
 
 **为什么用 :ACTION 而不是 :COMMAND/:FUNCTION**：菜单栏的叶子条目在**构造时**就把激活
 状态写死进槽里 ✗（`make-menu-button-from-menu-item` 里的
@@ -113,25 +139,29 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
   (when frame
     (let ((bar (eikonal.clim:find-command-table 'buffer-menu))
           (sub (eikonal.clim:find-command-table 'buffers-table)))
-      (dolist (buffer (eikonal.esclados.frame:buffers frame))
-        (let ((name (eikonal.esclados.utils:name buffer)))
-          (dolist (table (list bar sub))
-            (ignore-errors (eikonal.clim:remove-menu-item-from-command-table table name))
-            (eikonal.clim:add-menu-item-to-command-table
-             table name :action
-             (lambda (item stream)
-               (declare (ignore item stream))
-               (show-buffer buffer frame))))))
+      ;; **两个表都整个清空再铺** ✓，不是「只删当前缓冲区那些名字」✗ —— 那样**关掉的**
+      ;; 缓冲区名字会永远留在菜单里 ✗（实测：子菜单里积着 `*scratch*` / `three` / `two`
+      ;; 三个早就没有的缓冲区 ✗）。
+      (clear-menu bar)
+      (clear-menu sub)
+      ;; 顶栏：固定的三条。「Buffers」是子菜单，`:MENU` 的值给命令表名就行。
+      (eikonal.clim:add-menu-item-to-command-table bar "Buffers" :menu 'buffers-table)
       ;; 「New buffer」「Close buffer」原来声明成 :COMMAND ✗ —— 同样是灰的、点不动 ✗，
       ;; 一并换成 :ACTION ✓。
       (dolist (pair '(("New buffer" . com-new-buffer)
                       ("Close buffer" . com-close-buffer)))
-        (ignore-errors (eikonal.clim:remove-menu-item-from-command-table bar (car pair)))
         (eikonal.clim:add-menu-item-to-command-table
          bar (car pair) :action
          (lambda (item stream)
            (declare (ignore item stream))
            (eikonal.clim:execute-frame-command frame (list (cdr pair))))))
+      ;; 每个缓冲区一项，进「Buffers」子菜单。
+      (dolist (buffer (eikonal.esclados.frame:buffers frame))
+        (eikonal.clim:add-menu-item-to-command-table
+         sub (eikonal.esclados.utils:name buffer) :action
+         (lambda (item stream)
+           (declare (ignore item stream))
+           (show-buffer buffer frame))))
       ;; 重建菜单栏，让条目换成 :ACTION 的改动生效 ✓。
       ;; **但只在菜单栏已经挂载时** ✗：ADOPT-FRAME 阶段它还没挂上 ✗，
       ;; 那时重建会报「Sheet ... is not grafted」✗ 并把 app 打崩 ✗。
@@ -151,24 +181,57 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
 ;;; 切、开、关
 ;;; ---------------------------------------------------------------------------
 
+(defun refresh-tab-bar (&optional (frame eikonal.clim:*application-frame*))
+  "让标签栏重画一次（缓冲区列表或者当前缓冲区变了之后）。
+
+标签栏窗格是 `:DISPLAY-TIME :COMMAND-LOOP`，走命令的那条路下一次命令循环本来就会
+重画它；但 REPL / 脚本里直接调 SHOW-BUFFER 时没有命令循环，得显式来一次。
+
+按**类型**在 sheet 树里找窗格，不按名字：窗格的名字是建它那个包里的符号，
+FIND-PANE-NAMED 是符号同一性匹配，认不出来（dev/README 第 5 条）。"
+  (when frame
+    (let ((pane (ignore-errors
+                  (let ((found nil))
+                    (eikonal.clim:map-over-sheets
+                     (lambda (sheet)
+                       (when (typep sheet 'tab-bar-pane) (setf found sheet)))
+                     (eikonal.clim:frame-top-level-sheet frame))
+                    found))))
+      (when pane
+        (ignore-errors
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+
 (defun buffer-of-pane (pane)
   "窗格现在显示哪个缓冲区，没有就 NIL。"
   (when (pane-has-attached-view-p pane)
     (base:buffer (base:analyzer (climacs-view (eikonal.clim:stream-default-view pane))))))
 
-(defun forget-view-of (buffer frame)
-  "(BASE:VIEWS FRAME) 里属于 BUFFER 的 view 都摘掉——再挂一个新的时候用。"
-  (setf (base:views frame)
-        (remove buffer (base:views frame)
-                :key (lambda (view) (base:buffer (base:analyzer view)))
-                :test #'eq)))
+(defun hidden-view-of (buffer frame)
+  "（BASE:VIEWS FRAME）里那个**没挂在任何窗格上**的、显示 BUFFER 的 view；没有就 NIL。
+
+挂着的（`window` 非 NIL）不能用：那说明它正显示在某个窗格里，多窗格时那个窗格可能
+还在用它（窗口分区就是同一个缓冲区在两个窗格里各有一个 view）。
+
+**为什么需要这个**：SHOW-BUFFER 原来每切一次就造一个新 view 并推给 BASE:VIEWS，而
+BASE:VIEWS 就是「标签表」——于是同一个缓冲区攒出好几个 view（旧的只是被 HIDE 掉、
+留在表里）。后果是关标签时 `(FIND BUFFER VIEWS)` 可能命中那个**藏着的**重复 view ✗：
+标签数不掉 ✗，而窗格挂着的那个 view 被 HIDE 掉 → 窗格还停在**已经关掉的那个**缓冲区上 ✗
+（实测：三个标签关掉当前那个，数出来还是三个）。"
+  (find-if (lambda (view)
+             (and (null (base:window view))
+                  (eq (base:buffer (base:analyzer view)) buffer)))
+           (base:views frame)))
 
 (defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil))
   "让 PANE（默认当前窗格）显示 BUFFER，也就是切到这个标签。
 
 ATTACH-VIEW 会把新 view 登记进 (BASE:VIEWS FRAME)，所以「挂过窗格的缓冲区」就是
 「有标签的缓冲区」。每个缓冲区自己的光标和文本在缓冲区里（不由 view 保存），view 只是
-显示状态，所以这里直接给它换一个新 view。
+显示状态，所以这里可以给它换 view。
+
+**优先复用**那个缓冲区自己的、现在没挂在窗格上的 view（HIDDEN-VIEW-OF）：这样
+「一个缓冲区一个标签」才成立，标签顺序也才稳定（frame:buffers 靠 BASE:VIEWS 的顺序，
+每次新建再推到最前面的话，切一次缓冲区那个标签就跳到最前面）。没有可复用的才新建。
 
 注意**不要**动别的窗格的 view：一个缓冲区可以在多个窗格里各有一个 view（窗口分区就是
 这样）。以前这里会先把该缓冲区的 view 全摘掉，多窗格时等于把另一个窗格正在显示的那个
@@ -185,9 +248,12 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
       (return-from show-buffer nil))
     (unless (eq (buffer-of-pane pane) buffer)
       ;; 一次换掉（:REPLACE），中间不留 +TEXTUAL-VIEW+ 的空档
-      (attach-view pane (make-instance 'fundamental-syntax:view :buffer buffer)
+      (attach-view pane
+                   (or (hidden-view-of buffer frame)
+                       (make-instance 'fundamental-syntax:view :buffer buffer))
                    :replace t))
     (refresh-buffer-menu frame)
+    (refresh-tab-bar frame)
     ;; 走框架自己的重绘路（UPDATE-VIEW）：文本窗格是 :DISPLAY-TIME NIL，
     ;; REDISPLAY-FRAME-PANES 不看它们，而只派发 REPAINT-SHEET 也不会更新分析器——
     ;; 新挂上的 view 的分析器还是空的，于是切过去一片空白。
@@ -209,15 +275,27 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     (unless remaining
       (mini:display-message "最后一个标签不能关：先 New buffer 开一个。")
       (return-from close-buffer-tab))
-    (setf (base:views frame) remaining)
-    (when view (ignore-errors (base:hide-view view)))
-    (refresh-buffer-menu frame)
-    ;; 摘掉之后再问一次窗格：关掉的就是当前那个（或者因为别的原因窗格还停在它上面）
-    ;; 就换到剩下的第一个。「先判断再摘」在某些状态下判不出来（测试里就遇到过关闭
-    ;; 成功、窗格却还显示着已关的那个）。
-    (let ((pane (frame:present-window frame)))
-      (unless (member (buffer-of-pane pane) remaining :test #'eq)
-        (show-buffer (base:buffer (base:analyzer (first remaining))) frame)))))
+    ;; **先记住窗格，再动手摘**：HIDE-VIEW 会把那个 view 的 window 清掉，而
+    ;; FRAME:WINDOWS 只看有 window 的 view —— 关掉的若是当前那个，PRESENT-WINDOW
+    ;; 立刻变成 NIL，之后再想问「窗格在哪」就问不到了（原来就是在这里折的：窗格
+    ;; 一直停在已经关掉的那个缓冲区上，而 present-window 是 NIL）。
+    (let ((pane (frame:present-window frame))
+          (remaining-buffers (mapcar (lambda (view)
+                                       (base:buffer (base:analyzer view)))
+                                     remaining)))
+      (setf (base:views frame) remaining)
+      (when view (ignore-errors (base:hide-view view)))
+      (refresh-buffer-menu frame)
+      (refresh-tab-bar frame)
+      ;; 关掉的若是窗格正在显示的那个，就换到剩下的第一个。**比的是缓冲区**：
+      ;; 原来这里拿一个缓冲区去 MEMBER 一个 view 列表 ✗，永远不成立 ✗，于是每次都
+      ;; 走一遍 SHOW-BUFFER（而那又顺手造了个新 view ✗）。
+      (let ((pane (or pane
+                      (find-if (lambda (window) (typep window 'eikonal.clim.base:text-pane))
+                               (frame:windows frame)))))
+        (when (and pane
+                   (not (member (buffer-of-pane pane) remaining-buffers :test #'eq)))
+          (show-buffer (first remaining-buffers) frame pane))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
@@ -249,12 +327,17 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
 
 ;;; 点击标签 → 切缓冲区
 ;;;
-;;; 这里**不用** presentation 的 translator：translation 要由窗格的命令循环去读指针
-;;; 手势才会被翻到，而标签栏没有命令循环（它只是 DISPLAY-FUNCTION，指针手势不会被它
-;;; 读），所以 translation 永远不会触发——真鼠标点上去也没反应（试过）。
-;;; 窗格自己知道每个标签的位置（TAB-REGIONS），直接处理按下事件最省事、也最直接。
-;;; （留着这段 translator 只会误导人，所以去掉了；presentation 仍然记着，将来要做
-;;; 「悬停高亮/提示」还能用。）
+;;; 标签栏窗格是 STANDARD-SHEET-INPUT-MIXIN（APPLICATION-PANE 的祖先里有它），所以
+;;; DISTRIBUTE-EVENT 对它走的是「把事件塞进队列」，不是直接调 HANDLE-EVENT——事件进
+;;; 的是那个**所有窗格共用**的队列，而把它读出来并调 HANDLE-EVENT 的是命令循环里
+;;; minibuffer 的 STREAM-INPUT-WAIT（dev/README 第 1 条）。它调的是
+;;; `(HANDLE-EVENT (EVENT-SHEET EVENT) EVENT)`，而 DISTRIBUTE-EVENT 已经用
+;;; DISPATCH-EVENT-COPY 把 EVENT-SHEET 改成了指针下最内层的窗格（坐标也一并换算到
+;;; 那个窗格），所以这里的方法就是指针点在标签上时真正被调到的那个。
+;;;
+;;; 不用 presentation 的 translator：那要由窗格的输入上下文去翻手势，而标签栏只做
+;;; DISPLAY-FUNCTION。窗格自己知道每个标签的位置（TAB-REGIONS），直接处理按下事件
+;;; 最省事、也最直接。（presentation 仍然记着，将来要做「悬停高亮/提示」还能用。）
 (defmethod eikonal.clim:handle-event ((pane tab-bar-pane)
                               (event eikonal.clim:pointer-button-press-event))
   (let* ((x (eikonal.clim:pointer-event-x event))

@@ -7,7 +7,15 @@
 ;;; 所以真正决定开窗高度的是下面 :PANES 里 scroller 的高度。显示器是
 ;;; 8192x2304，这两个值都还有很大上调空间。
 (defparameter *window-width* 1600)
-(defparameter *window-height* 1300)
+
+;;; 标签栏的高度：一行字加一点边距。它和 info 窗格、minibuffer 一样是「由字号推导的
+;;; 固定高度」，而且 frame 的布局要按它给文本区留位置，所以定义放在这里、和它们一起
+;;; （窗格类 TAB-BAR-PANE 仍在 TAB-BAR.LISP）。
+(defparameter *tab-bar-height* (round (* 1.6 *font-size*)))
+
+;;; 1300 是「标签栏接进来之前」文本区 + info + minibuffer 的总高。标签栏是从上面
+;;; **加**上去的，所以窗口跟着长高这么多——文本区因此和以前一样大。
+(defparameter *window-height* (+ 1300 *tab-bar-height*))
 
 ;;; info 窗格和 minibuffer 只放一行，高度就是当前字体的一行加一点内边距——
 ;;; 写死数字的话，*FONT-SIZE* 一变大就会把文字裁掉。
@@ -138,7 +146,7 @@
 ;;; 文本窗格的可视区高度。scroller 的高度必须给具体值：eikonal.clim:+FILL+ 到后端会变成
 ;;; 10^18 像素，MAKE-IMAGE 不接受。这个值也决定窗口开多高（见 *WINDOW-HEIGHT*）。
 (defparameter *window-scroll-height*
-  (- *window-height* (* 2 *status-pane-height*)))
+  (- *window-height* (* 2 *status-pane-height*) *tab-bar-height*))
 
 (defun make-scrolled-window (pane)
   "把文本窗格装进它自己的 scroller，返回那个 scroller。
@@ -158,9 +166,12 @@ scroller，父级永远是 viewport。"
    (first-window-group :accessor frame-first-window-group :initform nil
                        :documentation "第一块窗格的分组，等 frame 建好再挂进 split-rack。"))
   ;; 「Buffers」菜单（每项一个缓冲区，点了切过去）+ 开/关；见 tab-bar.lisp。
-  ;; 鼠标点击只有菜单栏这条路走得通——别的窗格收不到指针手势。
   (:menu-bar buffer-menu)
   (:panes
+   ;; 浏览器式的标签栏：窗口顶部一行标签，每个缓冲区一个（见 tab-bar.lisp）。
+   ;; 它是**独立的 frame pane**（不在下面那个 rack 里）：分区命令只动 rack，标签栏
+   ;; 与分区无关，永远横跨整个窗口。
+   (tab-bar (eikonal.clim:make-pane 'tab-bar-pane :width *window-width*))
    (window
     (let ((buffer (base::make-empty-standard-buffer)))
       (setf (buf:filepath buffer) (first (directory ".")))
@@ -194,6 +205,7 @@ scroller，父级永远是 viewport。"
    (minibuffer (eikonal.clim:make-pane 'minibuffer-pane :width *window-width*)))
   (:layouts
    (default (eikonal.clim:vertically ()
+              tab-bar
               window
               status
               minibuffer)))

@@ -4,13 +4,18 @@
 
 ;;; 窗口分区：一个 frame 里放多块文本窗格。
 ;;;
-;;; 布局里那层 HRACK-PANE（装着 gutter + text-pane）是**可变**的：这个文件里的命令
+;;; 布局里那层 rack（`FRAME-SPLIT-RACK`，装着各「分组」）是**可变**的：这个文件里的命令
 ;;; 往它里面加/减孩子。分区用的是「嵌套」——把当前窗格换成一个装着「它 + 新窗格」的
 ;;; rack，所以左右分和上下分可以任意组合（Emacs 的 C-x 2 / C-x 3 就是这样长出来的）。
 ;;;
-;;; 每个新窗格有自己的 gutter 和自己的 view（同一个缓冲区可以有多个 view，各自记住
-;;; 自己的显示状态）。窗格挂上 view 之后 frame:windows 就会把它算进去——那个方法
-;;; 是遍历 (BASE:VIEWS FRAME) 里每个 view 的 window 槽，而 ATTACH-VIEW 会设上它。
+;;; 一个「分组」= 分界 + 窗格自己的左 gutter + 装着窗格的 scroller（见 MAKE-WINDOW）。
+;;; 每块窗格有自己的 gutter 和自己的 view（同一个缓冲区可以有多个 view，各自记住自己
+;;; 的显示状态）。窗格挂上 view 之后 frame:windows 就会把它算进去——那个方法是遍历
+;;; (BASE:VIEWS FRAME) 里每个 view 的 window 槽，而 ATTACH-VIEW 会设上它。
+;;;
+;;; **一个不变量：换掉一个孩子时要保住它在父里的位置**（REPLACE-CHILD）。父是
+;;; frame 的 `VERTICALLY` 时，孩子顺序就是各块的 y ✗ —— 顺序错了整块文本区会跑到
+;;; info / minibuffer 下面去（实测 rel y=150 而不是 54）。
 
 (defun window-buffer (window)
   "WINDOW（一个文本窗格）现在显示的缓冲区。"
@@ -18,8 +23,18 @@
     (when (typep view 'climacs-clim-view)
       (base:buffer (base:analyzer (climacs-view view))))))
 
-(defun make-window (frame buffer group-class separator)
-  "造一块新窗格，返回 (values 分组 窗格)。分组里是分界 + 装着窗格的 scroller。
+(defun make-window (frame buffer vertical)
+  "造一块新窗格，返回 (values 分组 窗格)。VERTICAL 为真就是上下分出来的那一块。
+
+分组里是「分界 + 窗格自己的左 gutter + 装着窗格的 scroller」：
+
+- **左右分**：分组横排，gutter 在最左、scroller 在右。那块 gutter 顺便就是两块之间的
+  竖分界，不用另加一条。
+- **上下分**：分组竖排，上面一条 4 像素的灰横线当分界，下面再横排「gutter + scroller」。
+  分界不能拿 gutter 顶替（它是竖着的窄条 ✗），所以单独来一条横线。
+
+**上下分也必须带左 gutter** ✓：这一支原来只有「横分界 + scroller」✗，于是下面那块文本的
+左边缘落在 **x=0**、宽度还多 14 像素 ✗（上面那块在 x=12），两块对不齐 ✗。
 
 窗格必须夹在**自己的 scroller** 里（见 GUI.LISP 的 MAKE-SCROLLED-WINDOW）：渲染代码
 用 `(eikonal.clim:SHEET-PARENT pane)` 找可视区，而它假定那是个 scroller。
@@ -27,12 +42,21 @@
 **不 attach view**：ATTACH-VIEW 要问窗格所属的 frame（eikonal.clim:PANE-FRAME），而窗格要接进
 frame 的树之后才有 frame——调用者装好树再 attach。"
   (declare (ignore frame buffer))
-  (let* ((pane (make-climacs-pane separator))
-         (group (eikonal.clim:make-pane group-class)))
+  (let* ((gutter (make-gutter-pane))
+         (separator (if vertical (make-hseparator-pane) gutter))
+         (group (eikonal.clim:make-pane (if vertical 'vrack-pane 'hrack-pane)))
+         (pane (make-climacs-pane gutter)))
     (setf (eikonal.clim:stream-recording-p pane) nil)
     (setf (eikonal.clim:stream-end-of-line-action pane) :allow)
-    (eikonal.clim:sheet-adopt-child group separator)
-    (eikonal.clim:sheet-adopt-child group (make-scrolled-window pane))
+    (if vertical
+        (let ((row (eikonal.clim:make-pane 'hrack-pane)))
+          (eikonal.clim:sheet-adopt-child row gutter)
+          (eikonal.clim:sheet-adopt-child row (make-scrolled-window pane))
+          (eikonal.clim:sheet-adopt-child group separator)
+          (eikonal.clim:sheet-adopt-child group row))
+        (progn
+          (eikonal.clim:sheet-adopt-child group gutter)
+          (eikonal.clim:sheet-adopt-child group (make-scrolled-window pane))))
     (values group pane)))
 
 (defun rack-direction (rack)
@@ -54,21 +78,86 @@ CLIM 的 LAYOUT-FRAME 是 (frame &optional width height)：要么都不给（按
     (eikonal.clim:layout-frame frame (1+ width) height)
     (eikonal.clim:layout-frame frame width height)))
 
+;;; 上下分界单独一个类，就是为了**认得出它**：只剩一块窗格时要把它摘掉
+;;; （见 SIMPLIFY-SINGLE-GROUP），靠类型找比靠「灰的、4 像素高」这种特征靠谱 ✓。
+(defclass hseparator-pane (eikonal.clim:application-pane)
+  ()
+  (:default-initargs
+   :background eikonal.clim:+gray+
+   :height 4 :max-height 4 :min-height 4
+   :display-time nil))
+
 (defun make-hseparator-pane ()
   "上下分区时两块之间的那条横线。
 
 gutter 是竖着的（贴着左边的窄条），上下分用它当分界不对——所以单独来一条灰横条。"
-  (eikonal.clim:make-pane 'eikonal.clim:application-pane
-                  :background eikonal.clim:+gray+
-                  :height 4 :max-height 4 :min-height 4
-                  :display-time nil))
+  (eikonal.clim:make-pane 'hseparator-pane))
+
+(defun simplify-single-group (parent group)
+  "把 PARENT 里那个**独自待着**的 GROUP 收拾成「里面那一横排」。
+
+两件事：
+
+1. **摘掉上下分界**。它是「两块之间」的东西（见 MAKE-WINDOW），GROUP 独自待着时没有
+   意义，留着会让文本区从它下面开始——实测收成一块之后 `(12 87 1576 1159)`，本该
+   `(12 83 1576 1163)` ✗（y 多 4 像素、高少 4 像素，那 4 像素就是它）。
+2. **折掉 GROUP 自己**，让它里面的那一横排直接接到 PARENT。不折的话会留下一层只有一格的
+   vrack，而它「孩子全是 rack」，`RACK-OF-GROUPS-P` 会把它判成「装着分组的 rack」✗ ——
+   `WINDOW-GROUP-OF` 于是认错层 ✗。
+
+本来就是「gutter + scroller」两个孩子的分组（左右分那种）不动 ✓。"
+  (let ((separator (find-if (lambda (sheet) (typep sheet 'hseparator-pane))
+                            (eikonal.clim:sheet-children group))))
+    (when separator
+      (eikonal.clim:sheet-disown-child group separator))
+    (let ((left (eikonal.clim:sheet-children group)))
+      (when (= (length left) 1)
+        (let ((only (first left)))
+          ;; 先摘下来：还挂着 parent 就 adopt 会 SHEET-ALREADY-HAS-PARENT。
+          (eikonal.clim:sheet-disown-child group only)
+          (replace-child parent group only))))))
+
+(defun tidy-after-removal (parent frame)
+  "从一个刚被摘掉分组的 rack（PARENT）往上收拾，直到 FRAME 的 split rack 为止。
+
+**为什么要往上走**：换方向分区时会把**整个旧 rack** 当成新外层 rack 的一个孩子（见
+SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面唯一的分组之后这层壳就**空了**
+✗，而它卡在中间会让「只剩一块」的判断落不到该收拾的那一层上——实测上下分之后收成一块，
+文本区停在 y=87（那条 4 像素的分界还在）✗。
+
+三件事：
+  * 空掉的 rack 整层摘掉 ✓；
+  * 只剩一个孩子的 rack 折掉 ✓（否则分区越关越深）；
+  * 最后，split rack 若只剩一个**分组**，把那个分组也收拾一下
+    （摘分界 + 折成那一横排，见 SIMPLIFY-SINGLE-GROUP）✓。
+
+到「还有多个孩子」的那一层就停：它们之间的分界还需要 ✓。"
+  (loop with rack = parent
+        for grand = (eikonal.clim:sheet-parent rack)
+        while (and rack (not (eq rack (frame-split-rack frame))))
+        do (let ((kids (eikonal.clim:sheet-children rack)))
+             (cond ((null kids)
+                    (eikonal.clim:sheet-disown-child grand rack)
+                    (setf rack grand))
+                   ((null (cdr kids))
+                    (let ((only (first kids)))
+                      (eikonal.clim:sheet-disown-child rack only)
+                      (replace-child grand rack only))
+                    (setf rack grand))
+                   (t (setf rack nil)))))
+  (let ((kids (eikonal.clim:sheet-children (frame-split-rack frame))))
+    (when (= (length kids) 1)
+      (simplify-single-group (frame-split-rack frame) (first kids)))))
 
 (defun rack-of-groups-p (sheet)
   "SHEET 是不是「装着一堆分组」的那层分区 rack。
 
-分区 rack 的孩子是分组，分组的孩子是「分界 + 装着窗格的 scroller」——所以递归摆放时要
-往下走到分组为止，**不能摆进分组里面**（那里面 gutter 和 scroller 的宽度比例由布局决定，
-按等分去摆会把 12 像素的 gutter 抢掉一半）。"
+判据是「孩子**全是 rack**」：分区 rack 的孩子是分组（分组是 rack ✓），而分组的孩子里
+有 scroller / gutter / 分界，不全是 rack ✓。换方向分区会长出嵌套——外层 rack 的孩子里
+既有分组、也有装着分组的内层 rack ✓，两者都满足这个判据 ✓。
+
+递归摆放时要往下走到分组为止，**不能摆进分组里面**（那里面 gutter 和 scroller 的宽度
+比例由布局决定，按等分去摆会把 12 像素的 gutter 抢掉一半）。"
   (and (or (typep sheet 'eikonal.clim:hrack-pane) (typep sheet 'eikonal.clim:vrack-pane))
        (let ((children (ignore-errors (eikonal.clim:sheet-children sheet))))
          (and children
@@ -89,13 +178,16 @@ y=66，或者 y=29 和 y=102，差一个 modeline 的高度，于是有一块的
 就是绝对变换，设对了就画对了。
 
 递归是必需的：换方向分区时会把**整个旧 rack** 当作新外层 rack 的一个孩子 ✗，只摆外层的话
-旧 rack 内部的分组还是布局引擎摆的（实测：那样会得到两块重叠、都不绘制的窗格 ✗）。"
+旧 rack 内部的分组还是布局引擎摆的（实测：那样会得到两块重叠、都不绘制的窗格 ✗）。
+
+**位置由调用者设，PLACE 只设大小**：一个 sheet 的变换是**相对父容器**的，所以「第 i 个
+槽位」这件事只有父那一层知道。原来 PLACE 自己也把变换设成 (0 Y-OFFSET)，于是递归进孩子
+时正好把父刚按槽位算好的那个偏移**覆盖掉** ✗（循环里那句 setf 白写了）——嵌套 rack 的
+分组就全叠在父的原点上。现在只有最外层那次调用设 Y（要空出标签栏的高度）。"
   (labels ((place (rack width height)
-             ;; rack 自己贴着父容器的左上角。
+             ;; 只设 rack 自己的大小；位置留给它的父按槽位摆。
              (setf (eikonal.clim:sheet-region rack)
                    (eikonal.clim:make-rectangle* 0 0 width height))
-             (setf (eikonal.clim:sheet-transformation rack)
-                   (eikonal.clim:make-translation-transformation 0 0))
              (when (rack-of-groups-p rack)
                (let* ((children (eikonal.clim:sheet-children rack))
                       (n (length children))
@@ -113,6 +205,11 @@ y=66，或者 y=29 和 y=102，差一个 modeline 的高度，于是有一块的
                             (place child w h)))))))
     (let ((rack (frame-split-rack frame)))
       (when rack
+        ;; **Y 要下移一个标签栏的高度**：rack 的父级是 :LAYOUTS 里那个 VERTICALLY，
+        ;; 它的第一个孩子是标签栏（占 y=0..*TAB-BAR-HEIGHT*）。不偏移的话这里会把
+        ;; rack 钉在 (0, 0)，正好压在标签栏底下。
+        (setf (eikonal.clim:sheet-transformation rack)
+              (eikonal.clim:make-translation-transformation 0 *tab-bar-height*))
         (place rack *window-width* *window-scroll-height*)))))
 
 (defun layout-after-change (frame)
@@ -142,16 +239,21 @@ PANE-NEEDS-REDISPLAY 不看它们）。框架给这类窗格准备的路是 `UPD
           (update-view window view))))))
 
 (defun replace-child (parent old new)
-  "把 PARENT 里的 OLD 换成 NEW。"
-  (eikonal.clim:sheet-disown-child parent old)
-  (eikonal.clim:sheet-adopt-child parent new))
+  "把 PARENT 里的 OLD 换成 NEW，**位置不变**。
 
-(defun collapsible-rack-p (sheet)
-  "SHEET 是不是「只剩一个孩子」的那层嵌套 rack——是的话应当把它拆掉。
+**位置为什么要紧**：`SHEET-ADOPT-CHILD` 把新孩子放到孩子列表的一端，而 `VERTICALLY`
+那类 box 布局是**按孩子顺序**摆的（frame 的 `:LAYOUTS` 就是 VRACK：顺序一变，每块的
+y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换方向分区时新造的外层 rack 于是
+排到了**最后** ✗，整块文本区被摆到 info / minibuffer **下面**（实测 rel y=150 而不是 54，
+正好多出 96 像素 ✗，下面那块还盖住了 info ✗）。收成一块之后同样错 ✗（实测
+`(0 183 1588 1159)`，本该 `(12 83 1576 1163)`）。所以换完要用 `REORDER-SHEETS` 把
+顺序摆回去 ✓。
 
-CLIM 里没有通用的 rack-pane 类，只有 HRACK-PANE / VRACK-PANE。"
-  (and (or (typep sheet 'eikonal.clim:hrack-pane) (typep sheet 'eikonal.clim:vrack-pane))
-       (= (length (eikonal.clim:sheet-children sheet)) 1)))
+`SUBSTITUTE` 用的是 `EQL` 同一性，和 `SHEET-CHILDREN` 里的对象是同一批 ✓。"
+  (let ((order (substitute new old (eikonal.clim:sheet-children parent))))
+    (eikonal.clim:sheet-disown-child parent old)
+    (eikonal.clim:sheet-adopt-child parent new)
+    (eikonal.clim:reorder-sheets parent order)))
 
 (defun split-window (&optional (frame eikonal.clim:*application-frame*)
                        (direction :horizontal)
@@ -163,19 +265,18 @@ CLIM 里没有通用的 rack-pane 类，只有 HRACK-PANE / VRACK-PANE。"
 量错坐标系；真正要紧的是每块文本窗格的父级必须是 scroller，见 MAKE-WINDOW。）"
   (let* ((buffer (or (window-buffer window) (base::make-empty-standard-buffer)))
          (rack (frame-split-rack frame))
-         (vertical (eq direction :vertical))
-         (group-class (if vertical 'vrack-pane 'hrack-pane)))
+         (vertical (eq direction :vertical)))
     (multiple-value-bind (group pane)
-        (make-window frame buffer group-class
-                     (if vertical (make-hseparator-pane) (make-gutter-pane)))
+        (make-window frame buffer vertical)
       (if (eq (rack-direction rack) direction)
           ;; 同方向：新分组直接成为现有 rack 的兄弟
           (eikonal.clim:sheet-adopt-child rack group)
-          ;; 换方向：新的外层 rack 把整个现有 rack 装进去
-          (let ((outer (eikonal.clim:make-pane group-class))
+          ;; 换方向：新的外层 rack 把整个现有 rack 装进去。**必须用 REPLACE-CHILD** ✓：
+          ;; 直接 disown + adopt 会把外层 rack 排到父的孩子列表末尾 ✗，于是整块文本区
+          ;; 被摆到 info / minibuffer 下面（见 REPLACE-CHILD 的注释）。
+          (let ((outer (eikonal.clim:make-pane (if vertical 'vrack-pane 'hrack-pane)))
                 (parent (eikonal.clim:sheet-parent rack)))
-            (eikonal.clim:sheet-disown-child parent rack)
-            (eikonal.clim:sheet-adopt-child parent outer)
+            (replace-child parent rack outer)
             (eikonal.clim:sheet-adopt-child outer rack)
             (eikonal.clim:sheet-adopt-child outer group)
             (setf (frame-split-rack frame) outer)))
@@ -186,15 +287,27 @@ CLIM 里没有通用的 rack-pane 类，只有 HRACK-PANE / VRACK-PANE。"
       pane)))
 
 (defun window-group-of (frame window)
-  "WINDOW 所属的那个分组——分区 rack 的直接孩子里包含 WINDOW 的那一个。
+  "WINDOW 所属的那个**分组**。
 
-窗格现在夹在自己的 scroller 里（scroller 又和分界一起装在一个分组里），所以要把一块
-窗格从布局里拿掉，得拿掉**整个分组**，不能只摘窗格。"
+窗格夹在自己的 scroller 里（scroller 又和分界一起装在一个分组里），所以要把一块窗格
+从布局里拿掉，得拿掉**整个分组**，不能只摘窗格。
+
+**要一路往下走到分组那一层** ✓：分区是嵌套的，split rack 的直接孩子可能不是分组，而是
+一层「装着分组的 rack」（换方向分区时就是这样长出来的）。只找「直接孩子里包含 WINDOW
+的那一个」✗ 会命中那层 rack ✗ —— 于是 `DELETE-WINDOW` 把**整层 rack 连同里面的其它
+窗格**一起摘掉 ✗（实测混合分区下关一块：树里只剩一块窗格，而 frame 还认到两块 ——
+那些视图的 `window` 槽指着已经不在树里的窗格 ✗，下一次关窗就报 `(SHEET-PARENT NIL)` ✗）。
+
+判据用 `RACK-OF-GROUPS-P`：孩子**全是 rack** 的就是那层 rack，继续往下；分组的孩子里
+有 scroller / gutter / 分界，不全是 rack，就是它 ✓。"
   (let ((rack (frame-split-rack frame)))
     (labels ((contains-p (sheet)
                (or (eq sheet window)
                    (some #'contains-p (ignore-errors (eikonal.clim:sheet-children sheet))))))
-      (find-if #'contains-p (eikonal.clim:sheet-children rack)))))
+      (let ((kid (find-if #'contains-p (eikonal.clim:sheet-children rack))))
+        (loop while (and kid (rack-of-groups-p kid))
+              do (setf kid (find-if #'contains-p (eikonal.clim:sheet-children kid))))
+        kid))))
 
 (defun delete-window (&optional (frame eikonal.clim:*application-frame*)
                         (window (frame:present-window frame)))
@@ -208,24 +321,8 @@ CLIM 里没有通用的 rack-pane 类，只有 HRACK-PANE / VRACK-PANE。"
         (ignore-errors (base:hide-view view))
         (setf (base:views frame)
               (remove view (base:views frame) :test #'eq))
-        ;; 拆完只剩一个孩子的嵌套 rack 就没有意义了：把它拆掉，让那个孩子直接
-        ;; 接到上一层（否则分区会越关越深）。
-        ;;
-        ;; **不要折到 split rack 以上**：那之上是 frame 的布局（`:LAYOUTS` 里的
-        ;; VERTICALLY 等），把它们折掉会把整个 split rack 摘出树外——之后换方向分区时
-        ;; `(SHEET-PARENT RACK)` 就是 NIL，`SHEET-DISOWN-CHILD` 直接报
-        ;; NO-PRIMARY-METHOD。实测过。
-        (loop for rack = parent then (eikonal.clim:sheet-parent rack)
-              while (and rack
-                         (not (eq rack (frame-split-rack frame)))
-                         (collapsible-rack-p rack))
-              do (let ((grand (eikonal.clim:sheet-parent rack))
-                       (only (first (eikonal.clim:sheet-children rack))))
-                   (when grand
-                     ;; 先把这个孩子从 rack 里摘下来：还挂着 parent 就 adopt 会
-                     ;; SHEET-ALREADY-HAS-PARENT。
-                     (eikonal.clim:sheet-disown-child rack only)
-                     (replace-child grand rack only))))
+        ;; 收拾摘完之后留下的空壳与单孩子层（见 TIDY-AFTER-REMOVAL）。
+        (tidy-after-removal parent frame)
         (layout-after-change frame)
         (refresh-buffer-menu frame)
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))))

@@ -29,8 +29,15 @@
                    ESCLADOS with NEW-BUFFER."))
 
 (defun current-buffer ()
-  "Return the currently active buffer of the running ESCLADOS."
-  (present-buffer *esclados-instance*))
+  "Return the currently active buffer of the running ESCLADOS.
+
+**没有正在运行的实例时返回 NIL，不报错**：`*ESCLADOS-INSTANCE*` 由命令循环
+（top-level.lisp）绑定，而 frame 的布局（GENERATE-PANES / ADOPT-FRAME）跑在那之前，
+那时它是 NIL。原来这里直接把它喂给 `PRESENT-BUFFER`，泛函数对 NIL 没有方法，于是
+NO-APPLICABLE-METHOD —— 而这条错误出现在布局/重画的调用链上（`NOTE-SHEET-
+TRANSFORMATION-CHANGED`、窗格的 DISPLAY-FUNCTION）就会**把整次布局打断**，窗格树
+只摆了一半。"
+  (and *esclados-instance* (present-buffer *esclados-instance*)))
 
 (defun (setf current-buffer) (new-buffer)
   #.(format nil "Replace the current buffer of the current running~@
@@ -50,11 +57,12 @@
       (format nil "Return the currently active window of ESCLADOS."))
 
 (defun current-window ()
-  (present-window *esclados-instance*))
+  (and *esclados-instance* (present-window *esclados-instance*)))
 
 (setf (documentation 'current-window 'function)
       (format nil "Return the currently active window of the~@
-                   running ESCLADOS instance."))
+                   running ESCLADOS instance, or NIL when there is none~@
+                   (see CURRENT-BUFFER for why NIL must not signal)."))
 
 (defgeneric command-table (esclados)
   (:documentation "Return command table of ESCLADOS."))

@@ -39,6 +39,8 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 按键重绘性能 | ✅ 纯文本视图按行指纹局部重绘；SDL2 只提交变更矩形 | `view/fundamental/view.lisp` 注释中的实测数字 |
 | 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `dev/audits/check-variable-text-layout.lisp`、`dev/repl/check-live-layout.lisp`；见 §6.2 |
 | 富文本（一行内混排 + 行内对象） | ✅ decorations 属性 span + segment 布局 + 行内对象协议（图片/公式的机制）；断言全过，真实窗口验证 | `dev/audits/check-rich-text.lisp`、`dev/repl/check-live-rich-text.lisp`；见 §6.3 与 `documentation/rich-text.md` |
+| 标签栏（浏览器式标签） | ✅ 顶部一行可点标签，当前那个白底凸起；点击 → 窗格 `HANDLE-EVENT` → 切缓冲区；开/关/切换 8 项断言全过，截图确认 | `dev/repl/test-tabs.lisp`（8/8）、`dev/snapshots/tab-bar.png`；见 §8 2026-09-24 |
+| 窗口分区（分/合） | ✅ 左右分、上下分、混合分、收成一块，落点全部正确（两块同 x、同宽、上边 83、下边 1246）；18 项断言全过 | `dev/repl/test-split-layout.lisp`（18/18）；见 §8 2026-09-24 会话 9 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
 ## 3. 相对上游的本地改动（精简前的记录）
@@ -306,6 +308,147 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 6. 需要语言支持时，按 §4 的两步把语言作为扩展加回来。
 
 ## 8. 变更记录
+
+### 2026-09-24（会话 9：修掉上下分摆错，顺带两条关窗 bug）
+
+起点是「继续后面吧」，用户选了「上下分摆放（C-M-2）」。这个问题记在案：上下分之后两块
+位置偏 96 像素、下面那块盖住 info、x 还掉到 0。
+
+- **先量清楚，别猜** ✓：`probe-split-tree.lisp`（新）把整棵 sheet 树连同 `rel`（相对父）
+  与 `native`（窗口坐标）打出来。一眼看到**整块文本区被摆到了 info / minibuffer 下面**
+  （`rel y=150` 而不是 54）——所以根因不在 `PLACE-WINDOWS` 的算术，而在**孩子顺序** ✓。
+  另一个关键线索：**收成一块之后也是错的** ✗（`(0 183 1588 1159)`，本该
+  `(12 83 1576 1163)`）——问题不在「分」，在重排 ✓。
+- **根因一：换掉一个孩子会丢掉它在父里的位置** ✓。`SHEET-ADOPT-CHILD` 把新孩子放到孩子
+  列表的**一端**（`SHEET-MULTIPLE-CHILD-MIXIN` 是 `PUSH` ✓，读源码确认），而 frame 的
+  `:LAYOUTS`（`VERTICALLY`）是**按孩子顺序**摆的 ✗ —— 换方向分区时新造的外层 rack 于是
+  排到最后 ✗。修法：`REPLACE-CHILD` 换完用 `REORDER-SHEETS` 把顺序摆回去 ✓（新增的位置
+  保持语义，`SPLIT-WINDOW` 与折叠路径都走它）。
+- **根因二：上下分那块没有自己的左 gutter** ✗。原来只给了「横分界 + scroller」✗，于是
+  下面那块文本左边缘落在 **x=0**、还宽 14 像素 ✗。现在上下分的分组也是「分界 + gutter +
+  scroller」✓（`MAKE-WINDOW` 改成按方向自己拼分组）。
+- **顺带修掉两条关窗的真 bug** ✓（混合场景「上下分再左右分」抓出来的，不是本轮引入的）：
+  * `WINDOW-GROUP-OF` 只找「split rack 直接孩子里包含该窗格的那一个」✗ —— 分区是嵌套的，
+    那个直接孩子可能是**一层装着分组的 rack** ✗，于是 `DELETE-WINDOW` 把**整层连同里面的
+    其它窗格**一起摘掉 ✗（实测：树里只剩一块窗格，而 `frame:windows` 还认到两块 ——
+    那些视图的 `window` 槽指着已经不在树里的窗格 ✗，下一次关窗就报 `(SHEET-PARENT NIL)` ✗）。
+    现在用 `RACK-OF-GROUPS-P` 一路走到分组那一层 ✓。
+  * 换方向分区会留下**一层空的「旧 rack」壳** ✗，而原来的折叠循环只处理「只剩一个孩子」✗，
+    空壳卡在中间 → 上一层的分组没被收拾（那条 4 像素的横分界留着）✗，收成一块之后文本区
+    停在 y=87 ✗。现在由 `TIDY-AFTER-REMOVAL` 一路往上收拾 ✓（空壳摘掉、单孩子层折掉、
+    最后把独自待着的分组摘掉分界并折成那一横排 ✓）。分界也给了自己的类
+    `HSEPARATOR-PANE` ✓，靠类型认它比靠「灰的、4 像素高」靠谱 ✓。
+- **验证** ✓：`dev/repl/test-split-layout.lisp`（新，18 项）全过 —— 单块 / 左右分 / 收成一块 /
+  **上下分** `(12 83 1576 574)` + `(12 672 1576 574)` ✓ / 上下分收成一块 / 混合三块 /
+  混合收成一块 ✓。断言都相对「单块基线」写，字号变了也不会假红 ✓。
+  另外 `test-tabs.lisp` 8/8 ✓、`test-multi-window.lisp` 19/19 ✓、九套审计失败数全 0 ✓、
+  `check-style --scope=main` 0 问题（99 个文件）✓、`./run.sh` → `BUILD-OK` +
+  `CORE-IS-LANGUAGE-NEUTRAL` ✓。
+- **已知的小毛病**（与本轮无关，改动前就有）✗：frame 的**逻辑**宽度会漂 2 像素
+  （1600 → 1602），于是上下分之后窗格宽 1578 而不是 1576。来源是
+  `LAYOUT-FRAME-WITH-CURRENT-SIZE` 里「先按 `(1+ 宽)` 排一次逼它重排」那个手法
+  （**改动前**的 sheet 树 dump 里就已经是 1602 了 ✓）。所以测试里那条宽度断言留了 4 像素
+  容差 ✓。没修。
+
+### 2026-09-24（会话 7：把真正的标签栏接回窗口顶部）
+
+起点是一句「继续标签页和子窗口」。子窗口（分区）按用户的意思不动；标签页这边，真正的
+`tab-bar-pane` 一直没进布局（顶部那一行是菜单栏的「Buffers」条目在顶替），于是先把
+它接回来。
+
+- **先推翻一条旧结论** ✓：`tab-bar.lisp` 里写着「别的窗格收不到指针手势，只有菜单栏能
+  点」✗ —— 那条是 **McCLIM 修 `DISTRIBUTE-EVENT` 之前**得出的。当时 `POINTER-SHEET` 是
+  NIL，方法末尾那句 `(WHEN POINTER-SHEET …)` 把每个 press/release/motion 都丢掉了 ✗；
+  菜单栏走的是 frame manager 自己那条路 ✗，所以看起来像「只有菜单栏能点」✗。现在
+  `DISTRIBUTE-EVENT` 用 `COMPUTE-POINTER-EVENT-SHEET` 兜底命中测试 ✓、
+  `SYNTHESIZE-BOUNDARY-EVENTS` 按事件自己的坐标维护 `POINTER-SHEET` ✓、
+  `DISPATCH-EVENT-COPY` 把坐标换算到目标窗格 ✓，而窗格是 `STANDARD-SHEET-INPUT-MIXIN`
+  ✓ → 事件进所有窗格共用的那个队列 ✓，由命令循环里 minibuffer 的 `STREAM-INPUT-WAIT`
+  读出来并 `(HANDLE-EVENT (EVENT-SHEET EVENT))` ✓ ——`EVENT-SHEET` 已经是那个最内层
+  窗格了 ✓。**任何窗格都能收到点击**，只要它在布局里、且自己处理 press 事件 ✓。
+- **接线的四处改动** ✓：
+  * `gui.lisp`：`tab-bar-pane` 进 `:PANES`（`(tab-bar …)`）与 `:LAYOUTS` 的
+    `VERTICALLY`（排在 rack 之前）；`*TAB-BAR-HEIGHT*` 从 `tab-bar.lisp` 挪到这里
+    （frame 的布局要按它算高度）；`*WINDOW-HEIGHT*` 变成 `1300 + 标签栏高` ✓（标签栏是
+    从上面**加**上去的，文本区因此和以前一样大）；`*WINDOW-SCROLL-HEIGHT*` 再减掉它 ✓。
+  * `windows.lisp` 的 `PLACE-WINDOWS`：顶层那次调用把 split rack 的 Y 设成标签栏的
+    高度 ✓（不设的话它被钉在 `(0, 0)`，正好压在标签栏底下 ✗）。顺带修掉一个自相矛盾处 ✓：
+    循环刚按槽位设好子 rack 的变换 ✗，紧接着的递归调用又把它重置成 `(0, Y-OFFSET)` ✗
+    （那句 setf 等于白写）——现在 `PLACE` 只设大小，位置由调用者设 ✓。
+  * `tab-bar.lisp`：删掉挪走的 `*TAB-BAR-HEIGHT*`，新增 `REFRESH-TAB-BAR` ✓
+    （`:DISPLAY-TIME :COMMAND-LOOP` 本来就会重画它，但 REPL / 脚本里直接调
+    `SHOW-BUFFER` 时没有命令循环，得显式来一次），并改写了两处已经作废的注释 ✓。
+  * `test-tabs.lisp`：`PUSH-BUTTON` 的坐标要带 `NATIVE-P` ✓ —— 见下。
+- **一接线就崩在布局里，根因在 esclados** ✓：frame 起来后窗口在，但线程卡在
+  NO-APPLICABLE-METHOD 上（进不了调试器 ✗，用 `probe-threads.lisp` 打断它才拿到
+  backtrace ✓）。链是 `GENERATE-PANES` → `LAYOUT-CHILD` 给 rack 设变换
+  `:DY 54` → `NOTE-SHEET-TRANSFORMATION-CHANGED`（本仓库在 `HRACK-PANE` 上的 `:AFTER`
+  方法）→ `(FRAME:CURRENT-WINDOW)` → `(PRESENT-WINDOW *ESCLADOS-INSTANCE*)`，而
+  `*ESCLADOS-INSTANCE*` 由**命令循环**绑定（`top-level.lisp`），布局跑在那之前 → 它是
+  NIL → 泛函数对 NIL 没有方法 → 报错 → **整次布局被打断** ✗。
+  这个入口以前不触发，是因为 rack 是 `VERTICALLY` 的**第一个**孩子、拿到的 Y 正好是
+  `0`（和初始值一样 → 变换没变 → 不发通知）；标签栏排在它前面之后 Y 变成 54 ✓，
+  通知才第一次发出来 ✓。
+  修法是回到根上 ✓（`esclados/frame/query.lisp`）：`CURRENT-BUFFER` / `CURRENT-WINDOW`
+  在没有实例时返回 NIL，不把 NIL 喂给泛函数 ✓。这样 `DISPLAY-INFO` 那两处「防
+  PRESENT-WINDOW NIL」的补丁也就不再是必需的（留着无害）。
+- **标签栏点击一开始「没反应」，其实全是通的** ✓：`PUSH-BUTTON` 的 `:x/:y` 会被
+  `INITIALIZE-INSTANCE :AFTER DEVICE-EVENT` 用**窗格的原生变换**反算一次
+  （`sheet-x` = `untransform(native-transformation, x, y)`），所以按窗格坐标点必须给
+  `NATIVE-P T` ✓。标签栏的原点在窗口 `(0, 29)`，不带的话 `y=10` 变成 `-19` ✓，落在
+  标签外面 → 命中测试失败 → 「点了没反应」✗。事件、命中测试、分发这一段一直是好的 ✓。
+- **验证时又发现两条关标签的真 bug** ✓（`test-tabs.lisp` 原本 5/8）：
+  * `SHOW-BUFFER` 每切一次就**新建**一个 view 并推给 `BASE:VIEWS` ✗，而 `BASE:VIEWS`
+    就是标签表 ✓ → 同一个缓冲区攒出好几个 view（旧的只是被 `HIDE-VIEW` 掉、留在表里 ✗）。
+    于是 `CLOSE-BUFFER-TAB` 的 `(FIND BUFFER VIEWS)` 可能命中那个**藏着的**重复 view ✗：
+    标签数不掉 ✗，而窗格挂着的那个 view 被藏掉 → 窗格还停在**已经关掉的那个**缓冲区上 ✗
+    （实测：三个标签关掉当前那个，数出来还是三个 ✗）。现在优先**复用**那个缓冲区自己的、
+    当前没挂在窗格上的 view ✓（`HIDDEN-VIEW-OF`），没有才新建 ✓。副作用是标签顺序也稳了 ✓
+    （`frame:buffers` 靠 `BASE:VIEWS` 的顺序，新建再推到最前面的话，切一次缓冲区那个标签
+    就跳到最前面 ✗）。
+  * `CLOSE-BUFFER-TAB` 收尾时**先摘再问** ✗：`HIDE-VIEW` 会清掉那个 view 的 `window`，
+    而 `FRAME:WINDOWS` 只看有 `window` 的 view ✓ → 关掉的若是当前那个，`PRESENT-WINDOW`
+    立刻变成 NIL ✗，之后再想问窗格就问不到了 ✗。而且 `(MEMBER (BUFFER-OF-PANE PANE)
+    REMAINING)` 是拿一个**缓冲区**去 MEMBER 一个 **view** 列表 ✗，永远不成立 ✗ → 每次都
+    多走一遍 `SHOW-BUFFER` ✗。现在先记住窗格 ✓、比的是缓冲区 ✓。
+  * 顺手删掉没人调用的 `FORGET-VIEW-OF` ✓。
+- **验证** ✓：
+  * `dev/repl/test-tabs.lisp` **8/8**（开三个 → 点标签切 → 再点另一个 → 关当前那个会自动
+    切到剩下的 → 最后一个不让关）✓；标签顺序稳定 ✓。
+  * 布局树实测（`probe-tab-layout.lisp`）：`TAB-BAR-PANE (0 29 1600 54)` ✓（正好在 29 像素
+    的菜单栏下面）、split rack `(0 83 …)` ✓、文本窗格 `(12 83 1576 1163)` ✓ —— 文本区
+    和接标签栏之前**一样大** ✓；info / minibuffer 仍在底部 ✓，窗口 1600×1354 ✓。
+  * 截图 `dev/snapshots/tab-bar.png`：菜单栏下面一行标签，当前那个白底凸起、其余灰底 ✓。
+  * 八套审计 + 按键审计全部失败数 0 ✓；`check-style --scope=main` 0 问题 ✓；
+    `./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL` ✓。
+  * 分区重量过（`probe-split.lisp`）：单块 `(12 83 1576 1163)` ✓、左右分两块并排同高
+    且都在标签栏下面 ✓、收成一块恢复 ✓；**上下分仍然不对** ✗（y 多 96、下面那块盖住
+    info）——那是**早就有**的毛病 ✓（早先量到 y=102 而单块在 y=29，多出的同样是
+    modeline 那一截），不是标签栏带进来的 ✓。**当天晚些的会话 9 把它修掉了** ✓，根因不是
+    `PLACE-WINDOWS` 的算术，而是**孩子顺序**（换方向分区时新造的外层 rack 被排到了父的
+    孩子列表末尾 ✗）——见上面会话 9 ✓。
+- **真鼠标确认过了** ✓（会话 9 开头用户回「可以了」）：点标签栏能切缓冲区 ✓。
+
+### 2026-09-24（会话 8：顶栏不再重复列缓冲区，顺带修掉菜单里的死条目）
+
+标签栏接回去之后，菜单栏顶栏上每个缓冲区那一条就和标签栏重复了。现在只留「Buffers」
+子菜单当兜底入口。
+
+- `refresh-buffer-menu` 只往 `buffers-table`（子菜单）里加条目 ✓，顶栏 `buffer-menu`
+  只留「Buffers」「New buffer」「Close buffer」✓。
+- **顺带修掉一个真 bug** ✓：原来刷新菜单是「删掉**当前**缓冲区那些名字再重新加」✗，
+  于是**关掉的**缓冲区名字永远留在菜单里 ✗。实测子菜单里积着 `*scratch*` / `three` /
+  `two` 三个早就没有的缓冲区 ✗（顶栏那份因为每次加载 `tab-bar.lisp` 会重置成字面量
+  而看不出来 ✗）。现在两个表都**整个清空再铺** ✓（`CLEAR-MENU`，先收集再删 —— 映射
+  过程中不能改那张表 ✗；`:INHERITED NIL` 免得删到 `INHERIT-FROM` 的表上 ✗）。
+- 顶栏那份保留的理由（唯一被真实鼠标验证过的通道）写在 `tab-bar.lisp` 的注释与
+  `dev/README` 第 6 条里 ✓，没有变。
+- **验证** ✓：`probe-menu-bar.lisp`（新）量出顶栏 **3** 条（两个叶子 + 一个子菜单）✓、
+  子菜单 **4** 项 = 标签栏那 4 个缓冲区 ✓（修之前是 7 项 ✗）；`test-tabs.lisp` 8/8 ✓；
+  `./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL` ✓；`check-style --scope=main`
+  0 问题（94 个文件）✓。
+- **真鼠标确认过了** ✓（会话 9 开头用户回「可以了」）：标签栏能点 ✓。顶栏那条「Buffers」
+  子菜单**还没请人点过** ✗（它是兜底入口，主入口已经是标签栏 ✓）。
 
 ### 2026-09-24（会话 6，续：Euler 公式的 ∞ 跑到求和号右边）
 
