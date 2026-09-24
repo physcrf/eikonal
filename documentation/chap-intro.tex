@@ -18,15 +18,11 @@ a result, there are some major differences between \climacs{} and
   parsers for buffer contents.
 \item The incremental parser for \commonlisp{} syntax of \climacs{} is
   very hard to maintain, and while it is better than that of \emacs{},
-  it is still not good enough.  \sysname{} uses \eclector{} in order
-  to parse buffer contents.  \eclector{} is a library that implements
-  the \commonlisp{} reader, but that can also be customized in many
-  ways.  We take advantage of these capabilities to read material that
-  is normally skipped, like comments, and for error recovery.  By
-  using a \commonlisp{} reader, we parse the buffer contents in the
-  same way that the \commonlisp{} compiler would.
+  it is still not good enough.  \sysname{} therefore keeps its core
+  language-neutral: the core ships no syntax analyzer of its own, and
+  every language enters as an extension through a single entry point.
 \item \climacs{} depends on \mcclim{} for its graphic user interface.
-  \sysname{} is independent of any particular library for making
-  graphic user interfaces, allowing it to be configured with different
-  such libraries.
+  \sysname{} separates the editor core from the user interface: the
+  core is language-neutral and independent of any particular interface
+  library, and the user interface is a separate layer on top of it.
 \end{itemize}

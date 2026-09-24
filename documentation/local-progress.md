@@ -1,20 +1,28 @@
 # climacs-2 本地进度日志
 
-> 最后更新：2026-09-20
+> 最后更新：2026-09-23
 > 基线版本：Second-Climacs `6cf7c3d` / McCLIM `9448ae2` / esclados `61e2698`
 > 已本地提交（未 push）：Second-Climacs `cf29b91` `141b326`；McCLIM `94f1cd1` `38a4d2b`；esclados `d944e88`
 > 环境：SBCL 2.6.0.debian，`DISPLAY=:0`（8192x2304，约 175 DPI），McCLIM 的 SDL2 软件渲染后端
+>
+> 2026-09-23 起本树做过一次**大幅精简**：Common Lisp 语言支持、文件 I/O、8 个
+> vendored 项目等已删除，全仓旧名统一为 `eikonal`。下面「当前状态」各节
+> （§0–§7、§9）已按精简后的树重写；§8 的变更记录按日期保留，早于该日的条目
+> 描述的是精简前的状态。
 
 ## 0. 一句话状态
 
 核心编辑器（纯文本、语言中立）在本地 McCLIM fork 上**已经可用**：能构建、能开窗、能打字、光标位置正确、按键不重复不错位、按键重绘不再是整屏。
+目标收敛为四类对象——**文本、富文本、图片、公式**——都能作为 Lisp 对象经 McCLIM
+presentation 展示；编辑器能力只留打字与光标、命令与键绑定、多窗口/分区/标签栏，
+文件读写不做。
 Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树里**删掉**了（2026-09-23），
 「Lisp 编辑」那一摊随之作废；扩展入口 `eikonal.extensions` 保留为空壳，以后加回语言
 支持时从那里进。
 
 ## 1. 目标与边界
 
-- 目标：在本地 McCLIM（SDL2 fork）上把 Second Climacs 跑成"真的能编辑东西"的编辑器。
+- 目标：在本地 McCLIM（SDL2 fork）上把编辑器跑成"真的能编辑东西"的样子。
 - 架构决定（2026-09-20）：**核心语言中立**。核心不加载任何语法分析器；每种语言（包括 Common Lisp）都是平权的扩展，通过统一入口进入。
   理由：Lisp 专属代码此前被核心依赖，导致"核心必须带着一个半成品 Lisp 实现"；而 Lisp 编辑能力实际并未完成，反而拖住了核心。
 
@@ -22,55 +30,45 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 
 | 能力 | 状态 | 证据 |
 |---|---|---|
-| 核心构建 + 加载 | ✅ `=== BUILD-OK ===` / `=== CORE-IS-LANGUAGE-NEUTRAL ===` | `Second-Climacs/run.sh` |
+| 核心构建 + 加载 | ✅ `=== BUILD-OK ===` / `=== CORE-IS-LANGUAGE-NEUTRAL ===` | `./run.sh` |
 | 扩展可选加载 | ✅ `=== EXTENSIONS-LOADED ===` | `EIKONAL_EXTENSIONS=1 ./run.sh` |
-| 核心不含 Lisp 分析器 | ✅ 语言支持已整体从树里删掉（见 §0） | 本次核对 |
-| 扩展进入后可用 | ✅ 解析 367 行真实 .lisp：4093 wad，与拆分前一致 | 同上 |
-| 开窗 + 渲染 | ✅ SDL2 窗口出现，文字/光标正常 | `Second-Climacs/dev/diagnostics/climacs2.log` |
-| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、字符不重复、`C-Space` | `Second-Climacs/dev/diagnostics/*.log` |
-| 光标几何 | ✅ 列位置按实际字宽、光标块高度按 ascent/descent | 代码注释 + `repro.log` |
+| 核心不含任何语言扩展 | ✅ 语言支持已整体从树里删掉（见 §0），扩展入口是空壳 | `./run.sh` 的 `CORE-IS-LANGUAGE-NEUTRAL` 断言 |
+| 开窗 + 渲染 | ✅ SDL2 窗口出现，文字/光标正常 | `dev/snapshots/` 里的窗口截图 |
+| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、字符不重复、`C-Space` | `dev/audits/check-keybindings.lisp` |
+| 光标几何 | ✅ 列位置按实际字宽、光标块高度按 ascent/descent | `dev/audits/check-variable-text-layout.lisp` |
 | 按键重绘性能 | ✅ 纯文本视图按行指纹局部重绘；SDL2 只提交变更矩形 | `view/fundamental/view.lisp` 注释中的实测数字 |
-| 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `Second-Climacs/dev/audits/check-variable-text-layout.lisp`、`Second-Climacs/dev/repl/check-live-layout.lisp`；见 §6.3 |
-| 富文本（一行内混排 + 行内对象） | ✅ decorations 属性 span + segment 布局 + 行内对象协议（图片/公式的机制）；10 项断言全过，真实窗口验证 | `Second-Climacs/dev/audits/check-rich-text.lisp`、`Second-Climacs/dev/repl/check-live-rich-text.lisp`；见 §6.4 与 `documentation/rich-text.md` |
-| 常驻 REPL 调试通道 | ✅ 从新目录 `Second-Climacs/dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | 本次验证 |
+| 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `dev/audits/check-variable-text-layout.lisp`、`dev/repl/check-live-layout.lisp`；见 §6.2 |
+| 富文本（一行内混排 + 行内对象） | ✅ decorations 属性 span + segment 布局 + 行内对象协议（图片/公式的机制）；断言全过，真实窗口验证 | `dev/audits/check-rich-text.lisp`、`dev/repl/check-live-rich-text.lisp`；见 §6.3 与 `documentation/rich-text.md` |
+| 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
-## 3. 三个仓库的本地改动
+## 3. 相对上游的本地改动（精简前的记录）
 
-### 3.1 Second-Climacs（工作区 13 个文件修改 + 3 个新增）
+### 3.1 主体（eikonal）
 
 构建与外观：
 
 | 文件 | 改动 |
 |---|---|
-| `code/gui/mcclim-esa/base/text-pane.lisp` | 新增唯一字号开关 `*font-size*`（=26，按设备像素；此显示器 ~175 DPI） |
+| `code/gui/mcclim-esa/base/text-pane.lisp` | 新增唯一字号开关 `*font-size*`（按设备像素；此显示器 ~175 DPI，故 26 看着偏小，现为 34） |
 | `code/gui/mcclim-esa/gui.lisp` | 窗口 1600x1300；状态栏/迷你缓冲高度由字号推导；scratch buffer 改用 `fundamental-syntax:view`；scroller 给具体高度（SDL2 后端把 `+FILL+` 当 10^18 像素，`MAKE-IMAGE` 会拒） |
 | `code/gui/mcclim-esa/view/fundamental/view.lisp` | 光标块用 ascent/descent；列→x 用实际绘制宽度；新增**行指纹增量重绘**（`replay-output-record` 只重画指纹变化的行） |
-| `code/gui/mcclim-esa/view/fundamental/packages.lisp` | 导出 `display-lines`（CLIM 原生增量重绘路径，尚未接线，见 §6） |
-| `code/gui/mcclim-esa/view/common-lisp/drawing-utilities.lisp` | 字符宽度改用 `stream-string-width "M"`（`stream-character-width` / `text-style-width` 都会四舍五入，导致每列漂移 1px） |
+| `code/gui/mcclim-esa/view/fundamental/packages.lisp` | 导出 `display-lines`（CLIM 原生增量重绘路径，尚未接线，见 §5） |
 
 输入与命令：
 
 | 文件 | 改动 |
 |---|---|
 | `code/gui/mcclim-esa/base/motion-table.lisp` | `C-Space` 绑成 `(:space :control)`（带命令修饰键时 SDL2 不发 text input，事件只有键名 `:SPACE`）；两处 lambda list 默认值 `buffer` → `'buffer` |
-| `code/gui/mcclim-esa/base/debug-table.lisp` | 移除 `com-print-expression-tree`：它走 `edit.exp` 表达式树，而该协议的唯一实现属于 Common Lisp 扩展，放在核心里既不可用又逼核心依赖 `utilities.print-tree` |
 
-扩展拆分（2026-09-20）：
-
-| 文件 | 改动 |
-|---|---|
-| `code/gui/mcclim-esa/second-climacs-clim.asd` | 核心去掉 `second-climacs-clim-common-lisp-view` 依赖 |
-| `code/gui/mcclim-esa/base/second-climacs-clim-base.asd` | 去掉 `second-climacs-syntax-common-lisp` 依赖 |
-| `code/gui/mcclim-esa/base/packages.lisp` | 删掉无人使用的 `#:cl-syntax`、`#:ip` 两个 nickname，并注明"这里只准出现语言中立的系统" |
-| `code/gui/mcclim-esa/view/common-lisp/common-lisp-command-table.lisp` | 接收从核心迁来的 `com-print-expression-tree` |
-| `code/gui/mcclim-esa/view/common-lisp/packages.lisp` | 加 `#:edit.exp` nickname |
-| `code/gui/mcclim-esa/view/common-lisp/second-climacs-clim-common-lisp-view.asd` | 显式声明它自己需要的 `utilities.print-tree` |
+扩展拆分（2026-09-20）：核心去掉对 CL 分析器与 CL 视图的依赖，`packages.lisp` 只留
+语言中立的系统名。这条路上的 CL 侧文件（`view/common-lisp/*`、CL 命令表、调试表里的
+`com-print-expression-tree`）后来随语言支持整体删除，改动记录见 §8。
 
 新增文件（未纳入 git）：
 
 | 文件 | 作用 |
 |---|---|
-| `second-climacs-extensions.asd` | **扩展唯一入口**，含"新增一种语言的三步"约定 |
+| `eikonal.extensions.asd` | **扩展唯一入口**，含"新增一种语言"的约定 |
 | `run.sh` / `run.lisp` | 构建入口：默认只建核心并断言 `CORE-IS-LANGUAGE-NEUTRAL`；`EIKONAL_EXTENSIONS=1` 才加载扩展；`EIKONAL_RUN=1` 开窗 |
 | `documentation/local-progress.md` | 本文件 |
 | `documentation/local-changes/*.patch` | 三个仓库本地改动的快照（见 §3.4） |
@@ -95,7 +93,7 @@ da63e48 panes: flat light theme, flat scroll bars, larger default fonts
 | `backends/sdl2/medium-sw.lisp` | 逐像素 `mem-ref` 改每行一次 `memcpy`；新增 `update-window-surface-region` 用 `SDL_UpdateWindowSurfaceRects` 只提交变更矩形 | 原来每次 present 推整窗 ~8 MB、9.5 ms，且跑在派发按键的同一个 SDL2 线程上 |
 | `silex/drawing/medium.lisp` | 给 `basic-medium` 补一个不画东西的 `medium-draw-polygon*` 主体方法 | 它此前没有 primary method，SW 后端重绘 scroller 时任何线/矩形/椭圆都 `NO-PRIMARY-METHOD-ERROR`（从该方法内部再画会无限递归，所以故意 no-op） |
 | `toolkits/clim/extended-input/gestures.lisp` | 事件带字符时匹配前清掉 shift 位 | 否则 `#\A`、`#\!`、`#\(` 这类 shift 字符一个命令都匹配不上 |
-| `Applications/Climacs/*`（10 个文件，删除） | 删掉 McCLIM 自带的（第一代）Climacs 应用 | 与 Second Climacs 重名，容易混淆；它也不在本地的运行路径上 |
+| `Applications/Climacs/*`（10 个文件，删除） | 删掉 McCLIM 自带的（第一代）Climacs 应用 | 与主体重名，容易混淆；它也不在本地的运行路径上 |
 
 ### 3.3 esclados（工作区 3 个文件）
 
@@ -131,11 +129,11 @@ esclados.patch          92 行（3 个文件）
 ```
 
 重新生成：`git -C <repo> diff <基线> > .../local-changes/<repo>.patch`。
-**注意**：这些 patch 只含已跟踪文件的改动；Second-Climacs 的 `run.sh`、`run.lisp`、
-`second-climacs-extensions.asd` 是本仓库后续那个提交里的新增文件，不在 patch 里。
+**注意**：这些 patch 只含已跟踪文件的改动；主体的 `run.sh`、`run.lisp`、
+`eikonal.extensions.asd` 是后续提交里的新增文件，不在 patch 里。
 
-其他工作区里的东西（不属于任何仓库）：`clouseau-stub/`（clouseau 依赖的本地替身）、
-`_dsh-fasl/`、`_eikonal-fasl/`（编译缓存）、`Second-Climacs/dev/`（调试外围，见其 README）。
+仓库之外的东西：`_eikonal-fasl/`（编译缓存）与 `system-index.txt`（ASDF 系统索引）。
+`clouseau-stub/`（clouseau 依赖的本地替身）已随精简删除。
 
 ## 4. 扩展机制：以后怎么加一门语言
 
@@ -171,8 +169,8 @@ echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 echo '(sb-ext:exit)'   | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 
 # 只加载、不开窗的能力审计（结论以 @@@ 行打印）
-cd ../Second-Climacs/dev/audits
-sbcl --non-interactive --load check-extensions.lisp
+cd ../audits
+sbcl --non-interactive --load check-rich-text-framework.lisp
 ```
 
 所有脚本都自己做 ASDF 重定向（fasl 进 `_eikonal-fasl/`），因为沙箱不允许写
@@ -182,34 +180,14 @@ sbcl --non-interactive --load check-extensions.lisp
 
 ### 6.1 通用（与语言无关）
 
-- **`C-x C-s` 实际上拒绝保存**：`esclados/buffer/buffer.lisp` 里 `%needs-saving` 初值为 nil，
-  而置脏的那行在 `code/gui/mcclim-esa/base/insert-table.lisp:10` 被注释掉了
-  （`TODO too annoying for testing`）。`com-save-buffer` 因此总走 "No changes need to be saved"
-  分支，**不写文件**；退出时的 "Save buffer?" 也不会问。目前只能靠 `C-x C-w` 落盘。
 - 没有撤销/重做：`text.editing` 与 `cluffer` 里都没有 undo 机制。
-- 没有 buffer 切换（无 `C-x b`）、没有分窗，frame 只持有一个窗口。
+- 缓冲区切换只有标签栏与「Buffers」菜单两条路，没有 `C-x b` 命令。
 - 没有 query-replace / 正则搜索（只有字面量增量搜索 `C-s`/`C-r`）。
 - CLIM 原生增量重绘（`display-lines` + `updating-output`）已写好但未接线：
   `gui.lisp` 保持 `:display-time nil` 且关掉 output recording，实际生效的是
   `view/fundamental/view.lisp` 里的行指纹方案（该文件 `gui.lisp:66-77` 有 NOTE 说明还差哪两件事）。
 
-### 6.2 Lisp 编辑（等扩展阶段）
-
-- **自动缩进没有生效**：`second-climacs-syntax-common-lisp-indentation`（41 文件 ≈1900 行）
-  没有出现在任何 `:depends-on` 里；GUI 的 `indentation.lisp` 被 `#+(or)` 排除；
-  唯一的调用点 `drawing-wads.lisp:16` 也是 `#+(or)`。
-  实测：加载它之后重新分析 367 行文件，**4093 个 wad 里缩进有值的 = 0**，`indent-line` 无效果。
-- **求值/编译是空壳**：`second-climacs-buffer-compilation` 全部源码只有一个 10 行的
-  `packages.lisp`，而且加载会失败（`Component "common-boot" not found`）。
-- 没有 `comment`/`uncomment` 命令（`text.editing` 已实现这两个操作，只是没暴露成命令，故没有 `M-;`）。
-- 拼写检查默认作用于**符号**：`incrementalist/code/text.lisp` 的 `make-text-wads` 硬编码
-  `checkp = t`。实测一份 367 行 Lisp 文件有 **117 个词**被标为拼错（`climacs`、`clim`、`max`…），
-  会在 CL 视图里画橙色虚线。
-- **CL 视图走的是没优化的重绘路径**：`view/common-lisp/common-lisp-view.lisp:111-122`
-  每次仍然 `clear-viewport` + 重渲染所有可见 wad；行指纹优化只在 fundamental 视图里。
-- 没有补全 / arglist / `M-.` xref / REPL / SLIME 集成。
-
-### 6.3 文本度量模型：每行实测（2026-09-20 实现，不等宽 / 不等高）
+### 6.2 文本度量模型：每行实测（2026-09-20 实现，不等宽 / 不等高）
 
 **这一节在 2026-09-20 之后变了**：原来布局是"一个字符宽度 × 一个行高"的固定网格，
 现在 fundamental 视图按行实测。下面先写现在的状态，再写仍然缺什么。
@@ -227,14 +205,17 @@ sbcl --non-interactive --load check-extensions.lisp
   指针点击落在正确的列上。
 - **几何协议**：`view-line-top/-height/-width`、`view-layout-height/-width`、
   `view-line-at-y`、`view-column-x/-at-x`、`view-position-at-pixel`
-  （`base/climacs-clim-view.lisp`，默认方法仍是网格，CL 视图继承它们）。
+  （`base/climacs-clim-view.lisp`，默认方法仍是网格）。
   `cursor-visibility.lisp` 的 `viewport-area`/`scroll-to` 与 `motion-table.lisp` 的
   指针命令都改走这个协议，不再自己除 `text-style-width/height`。
-- **重绘**：`replay-output-record` 用行顶/行高定位、逐行擦除；某行高度变了
-  （换字体/字号）会把下面所有行强制重画（`painted-heights` + `repaint-rest`），
-  指纹里也带上了该行的 text style。
+- **重绘**：`replay-output-record` 用行顶/行高定位、逐行擦除；指纹 = **行顶 + 行高 +
+  布局 key（内容与装饰）+ 光标**，所以「指纹没变」等价于「屏幕上的像素还对」——
+  某行高度变了，它下面每一行的行顶都跟着变、指纹就变，必然重画
+  （`painted-heights` + `repaint-rest` 是同一件事的兜底）。某行按新 key 重新量出来、
+  行高和量过的表不一致时，`line-layout-for` 会从那一行起作废重来，保证「擦的框」
+  和「画的框」是同一个（详见 `documentation/rich-text.md` §7）。
 
-实测（`Second-Climacs/dev/audits/check-variable-text-layout.lisp`，RasterImage 后端 +
+实测（`dev/audits/check-variable-text-layout.lisp`，RasterImage 后端 +
 真 TTF，8 项断言全过；行 1 = 40 号 `:fix`，行 2 = 26 号 `:sans-serif`）：
 
 ```
@@ -245,15 +226,13 @@ bounding-rectangle* = 68 x 68.99
 墨迹 y 跨度：26 号 = 6 px，40 号 = 20 px
 ```
 
-真实窗口里也验证过（`Second-Climacs/dev/repl/check-live-layout.lisp`）：1600x1300 的
+真实窗口里也验证过（`dev/repl/check-live-layout.lisp`）：1600x1300 的
 SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-at-pixel`
 都对；把某一行的样式改成 40 号并 `invalidate-layout` 后总高从 151.33 变 167.63，
 走一遍真实 `update-view` 重绘没有报错。
 
 仍然缺的：
 
-- **CL 视图还是网格**：`view/common-lisp/drawing-utilities.lisp` 的 `text-position`
-  仍是 `column × character-width`，只有 fundamental 视图用了新布局。
 - **CJK 仍是方框**：McCLIM 的字体族映射是硬编码的
   （`extensions/fonts/fontconfig.lisp` 的 `default-font/family-map`：只有
   `:fix`/`:serif`/`:sans-serif` × 4 个 face → cl-dejavu 的 DejaVu TTF），
@@ -265,11 +244,8 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   `:serif`/`:sans-serif` 是比例字体（serif 26：`MMMM`=76、`iiii`=24），加粗会改宽度
   （sans-serif 26：roman `M`=16 / bold `M`=18），行高随字号变（18/26/31 →
   14.78/21.35/25.46）。所以"每行实测"是必须的，而不是可选优化。
-- 上游文档在 `sec-internals-common-lisp-mode-indentation.tex` 开头承诺
-  "At the end of this chapter, we describe how a buffer ... can be displayed using
-  a proportional font"，但该章最后一节是 "Indenting lambda lists"，**那段设计从未写出**。
 
-### 6.4 富文本框架：decorations + 行内对象（2026-09-20 实现）
+### 6.3 富文本框架：decorations + 行内对象（2026-09-20 实现）
 
 **范围（2026-09-20 明确）**：这里只做**框架**——属性、行内对象、几何协议、折行。
 具体实现（LaTeX / 任何标记语言的解析、特定图片格式、CM 字形保真、具体语言的模式）
@@ -287,17 +263,17 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   非字符且非对象的 item 按打印形式当文本画（整数 42 → "42"，不再报错）。
 - 一行现在被切成 segment（`:text` 同属性一段 / `:object` 一个 item），
   行盒取各段最大 ascent/descent，段内每个 item 的 x 偏移预计算。
-- 验证：`Second-Climacs/dev/audits/check-rich-text.lisp` 11 项断言全过
+- 验证：`dev/audits/check-rich-text.lisp` 11 项断言全过
   （一行 4 段、加粗段 advance 17 vs 默认 8、对象占 1 列 30px、命中左右半、行内对象
   画了 609 个红像素、bounding 92x32.85）；真实窗口里也验证过
-  （`Second-Climacs/dev/repl/check-live-rich-text.lisp`）。
+  （`dev/repl/check-live-rich-text.lisp`）。
 - **属性会跟着编辑移动**：`adjust-decorations-for-insertion` / `-deletion`（行内单 item）
   与 `adjust-decorations-for-line-split` / `-join`（换行被插入/删除时，下面所有行一起挪，
   跨断点的 span 连成一段），`com-insert-item` / `com-open-line` / `com-delete` 接线；
   21 项断言全过（`check-decoration-editing.lisp`）。
   未接线：一次删多个 item 的单位（词/句/C-k/区域）与粘贴复制的属性。
 - 属性表里 `:text-style` / `:ink` / `:background-ink` 三种都会画（底色先填后写文字）。
-- **公式（例子，不是框架的一部分）**：新增扩展 `second-climacs-math`
+- **公式（例子，不是框架的一部分）**：扩展 `eikonal.math`
   （`code/extensions/math/`，核心不依赖它），
   把 `typesetting` 的 TeX 盒变成行内对象 —— 度量用盒的 width/height/depth，
   绘制用 CLIM 遍历盒树；10 项断言全过（`check-formula-inline.lisp`）：
@@ -317,18 +293,70 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 
 ## 7. 下一步（按性价比）
 
-1. 打开 `insert-table.lisp:10` 的置脏（或挂到 text.editing 的修改钩子上）→ `C-x C-s` 立刻可用。
-2. 符号不做拼写检查（`checkp` 只对 comment/string 为 t）→ CL 视图不再满屏橙线。
-3. 把 fundamental 的行指纹重绘下沉到 CL 视图的 `replay-output-record` → Lisp 视图打字跟上。
-4. 在**扩展**里接回缩进：取消三处 `#+(or)`、绑 `Tab`/`C-i`、Return 改成 insert-newline-and-indent。
-5. 在**扩展**里加 `M-;`（复用 `text.editing` 的 comment/uncomment）。
-6. 撤销（新做，或基于已有的 insertion-stack 做逆操作）；buffer 切换 + 分窗；query-replace。
-7. 求值/编译集成（要补 `common-boot`，接 trucler/clostrum 宿主环境）。
-8. 文本度量：把 CL 视图从网格搬到布局协议；`CJK` 回退在 McCLIM 侧。
-9. 富文本（见 `rich-text.md`）：属性随编辑移动 → decoration 失效粒度 → 软换行 →
-   复制粘贴带属性 → `:background-ink` → 公式渲染器（typesetting 盒→CLIM）。
+1. 撤销/重做（新做，或基于 `text.editing` 已有的 insertion-stack 做逆操作）。
+2. `C-x b` 之类的缓冲区切换命令（标签栏与菜单已能切，缺一个键盘入口）。
+3. query-replace 与正则搜索。
+4. `CJK` 字体回退（在 McCLIM 侧，见 §6.2）。
+5. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
+   粒度 → 折行开关与按显示行移动 → 公式字形保真 / LaTeX 解析。
+6. 需要语言支持时，按 §4 的两步把语言作为扩展加回来。
 
 ## 8. 变更记录
+
+### 2026-09-23（会话 5：点击冻死 + 光标残影）
+
+起因是两条现场报告：「光标有多个，而且光标点击的时候整行可能会被白条遮住」。
+
+- **光标残影不是多光标**：`site-count` 一直是 1；把冻住那一帧的镜像量出来，是 7～8 个
+  3px 宽、28～29px 高的纯蓝竖条（`+blue+`，即 `draw-cursor` 的矩形）留在 8 个不同行上。
+- **点击会永久冻死窗口**：抓到了确凿的栈——
+  `COM-MOVE-TO-POINTER` → `VIEW-POSITION-AT-PIXEL` 收到 `#<TEXTUAL-VIEW>` →
+  `NO-APPLICABLE-METHOD` → 冲出 `top-level` 的 `handler-case`（它只接
+  `unbound-gesture-sequence` 与 `abort-gesture`）→ frame 的事件线程进不了调试器
+  （SBCL 前台锁，非主线程会一直等）→ 窗口冻死。触发条件是**点在任何不是文本窗格的地方**
+  （菜单栏、左边 12px 的 gutter、info、minibuffer）：指针事件交给指针下最内层的 sheet
+  （`silex/windowing/ports.lisp` 的 `distribute-event` 用 `compute-pointer-event-sheet`），
+  那些窗格的 `stream-default-view` 是 `+textual-view+`。两条修法：
+  `esclados/top-level/top-level.lisp` 的命令循环补一个 `error` 子句（在迷你缓冲里报错并
+  继续读事件，任何命令报错都不再冻死窗口），`motion-table.lisp` 的两个指针命令先
+  `pointer-event-view` 确认事件 sheet 上是 climacs 视图、否则什么都不做。
+- **残影/白条的根因在增量重绘**：指纹原来只有「内容 + 装饰 + 光标列」，**不含行的位置**，
+  而行的 y 是上面各行行高累加出来的；上面某行一变高/变矮（换字号、插入公式、窗口刚排布完
+  时换行宽度从 nil 变成真实宽度），下面所有行都挪了位而指纹没变，于是一行都不重画。
+  指纹补上**行顶 + 行高**；`line-layout-for` 另外补了「重新量出来行高变了就从该行起作废
+  量过的表」这条不变量，`replay-output-record` 里改成先问布局再取位置，保证擦的框和画的框
+  是同一个（详见 `rich-text.md` §7）。
+- 验证：`check-style --scope=main` 0 问题；核心构建 `BUILD-OK`；
+  `check-variable-text-layout` / `check-soft-wrap` / `check-rich-text-framework` /
+  `check-rich-text` / `check-rich-text-objects` / `check-formula-inline` /
+  `check-math-objects` 全部失败数 0。
+- 未验证：残影与白条只在真实窗口里出现过，本轮结束后**没有活着的 SDL2 窗口**可复跑
+  （调试 REPL 被上面那个冻死线程拖住，进程停在退出中途），需要重开窗口再确认一次。
+
+### 2026-09-23（精简：只留四类对象 + 核心编辑器）
+
+目标收敛为四类对象（文本、富文本、图片、公式）与三项编辑能力（打字与光标、命令与
+键绑定、多窗口/分区/标签栏），其余整体精简。
+
+- **删掉无调用者的代码**：`code/base/` 的 `window.lisp`（`update-window` /
+  `update-window-from-view` / `view` 泛函数）、`null-analyzer.lisp`、`view-class.lisp`，
+  以及 `analyzer.lisp` 的 `update-analyzer` / `update-analyzer-from-buffer` ——
+  fundamental 视图走的是自己局部的 `update-analyzer` → `fundamental-syntax:scavenge`。
+- **删掉语言支持与 I/O**：Common Lisp 分析器、CL 视图、缩进子系统，以及 `io.lisp`、
+  `esclados/io`、paredit/search/debug 三张命令表；`eikonal.extensions` 因此变成空壳。
+- **删掉 8 个已无依赖者的 vendored 项目**：eclector、incrementalist、
+  concrete-syntax-tree、spell、trucler、bitfield、`utilities/print-tree`、
+  cluffer-emacs-compatibility，外加 esclados 的 event-handling / help / example。
+- **旧名统一为 `eikonal`**：环境变量 `EIKONAL_EXTENSIONS` / `EIKONAL_RUN`、缓存目录
+  `_eikonal-fasl/`、`:build-pathname`、配置路径、LaTeX 书稿（`documentation/eikonal.tex`、
+  `\sysname`）、三个生成脚本里写错的包名、CI。CI 另外去掉了不会被 ASDF 找到的克隆
+  步骤，补上 `libsdl2-dev`（真正卡住 build 的是 `sdl2/src/library.lisp` 里 load 期的
+  `(cffi:use-foreign-library libsdl2)`，不是缺头文件）。
+- **书稿同步**：删掉只讲 CL 模式的四章（用户手册、语法内部、缩进内部、附录）与 12 张
+  只被它们引用的图；`chap-intro` 里关于 Eclector 与 CLIM 依赖的说法改成现在的架构。
+- 验证：`check-style --scope=main` 0 问题；核心与扩展两次构建 OK；
+  `check-rich-text-framework` / `check-variable-text-layout` 失败数 0；
+  CI 的 `build-binary` 全链路本地复现通过。
 
 ### 2026-09-21（会话 4：关不掉的窗口 + repaint 之后整窗变白）
 
@@ -360,7 +388,7 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   窗口；SDL2 的 `assert-sdl2-thread` 也不会被跨线程拆解踩到。验证：干净 REPL 里
   `(start-climacs)` → `(stop-climacs)` 后窗口立即消失、状态 `:DISOWNED`；失败时保留
   `*frame*` 以便重试，不再把僵尸对象当成"没有 frame"。
-- 顺带两条调试结论（都写进了 `Second-Climacs/dev/README.md`）：
+- 顺带两条调试结论（都写进了 `dev/README.md`）：
   - **不要**为了重跑演示直接用 `cluffer` 删行/并行清空缓冲区：那绕过了分析器的变更
     通知（只有 GUI 的 `insert-table`/`delete-table` 会通知它），分析器的 prefix 留下
     旧行，重绘把旧内容和新内容叠着画。要重来就重开 frame。
@@ -437,20 +465,20 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   `replay-output-record` 按行顶/行高定位与擦除，行高变化时重画下面的行。
 - 验证：headless 8 项断言全过（`check-variable-text-layout.lisp`），真实 SDL2 窗口里
   几何/命中/改样式后重绘都正常（`repl/check-live-layout.lisp`）。
-  仍然缺：一行内的 run、CL 视图、CJK 字体回退、非文本 item。见 §6.3。
+  仍然缺：一行内的 run、CJK 字体回退、非文本 item。见 §6.2。
 
 ### 2026-09-20（会话 3，续：文本度量审计）
 
 - 实测了「不等宽 / 不等高」能力：布局是固定网格（单一 `character-width` +
   `line-height`），比例字体与混合行高都会让定位失配；CJK 因 McCLIM 只有 DejaVu
   的硬编码族映射而渲染成 .notdef 方框；非字符 item 会在渲染层 `coerce` 报错。
-  细节与数字见 §6.3。
-- 新增三个审计脚本（`Second-Climacs/dev/audits/`）：`check-font-metrics.lisp`、
+  细节与数字见 §6.2。
+- 新增三个审计脚本（`dev/audits/`）：`check-font-metrics.lisp`、
   `check-glyph-dump.lisp`、`check-buffer-items.lisp`，都不开窗。
 
 ### 2026-09-20（会话 3）
 
-- 整理工作区：调试脚本/日志移入 `Second-Climacs/dev/`（`repl/`、`audits/`、`diagnostics/`，
+- 整理工作区：调试脚本/日志移入 `dev/`（`repl/`、`audits/`、`diagnostics/`，
   见其 `README.md`）；修正脚本里写死的绝对路径；统一文件权限。
 - 把三个仓库的改动本地提交（未 push）：Second-Climacs `cf29b91`、`141b326`；
   McCLIM `94f1cd1`、`38a4d2b`；esclados `d944e88`。见 §3.4。
@@ -493,18 +521,19 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 │   └── local-changes/*.patch              改动快照
 ├── dev/                                   调试外围（见其 README.md）
 │   ├── repl/                              常驻 REPL 通道与调试工具
-│   ├── audits/                            能力/按键/解耦审计脚本与输出
-│   ├── snapshots/ tools/                  抓图与探针工具
-│   └── *.log *.png                        构建日志与窗口截图
+│   ├── audits/                            能力/按键/布局/富文本审计脚本
+│   ├── snapshots/                         真实窗口的截图（PPM 中间产物不入库）
+│   ├── tools/                             符号表与字体度量生成、探针
+│   └── bootstrap.lisp                     各脚本共用的 ASDF 重定向前置
 ├── mcclim/                                本地 SDL2 fork（原独立 checkout，已并入）
-├── esclados/                              本地改动 3 个文件
+├── esclados/                              本地改动的 ESA 框架
 ├── cluffer/ text-editing/ stealth-mixin/ sdl2/    依赖项目
 ├── typesetting/                           排版库（公式扩展用）
 ├── utilities/print-items/                 工具库
 ├── papers/ TeXmacs/                       论文与只读的 TeXmacs 源码参考
-└── tools/                                 check-style.py、lowercase-dirs.py 等仓库工具
+└── tools/                                 check-style.py、inventory.py 等仓库工具
 
 local-projects/                            （仓库之外）
 ├── system-index.txt                       外部工具自动生成的 ASDF 系统索引（勿手工维护）
-└── _dsh-fasl/ _eikonal-fasl/       编译缓存
+└── _eikonal-fasl/                         编译缓存
 ```

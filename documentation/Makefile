@@ -1,7 +1,6 @@
 NAME=eikonal
 
 TEXFILES=$(NAME).tex $(shell ./tex-dependencies $(NAME).tex)
-BIBFILES=$(NAME).bib
 PDF_T=$(shell ./strip-dependence inputfig $(TEXFILES))
 VERBATIM=$(shell ./strip-dependence verbatimtabinput $(TEXFILES))
 CODEFILES=$(shell ./strip-dependence inputcode $(TEXFILES))
@@ -18,10 +17,9 @@ all : $(NAME).pdf
 %.code: %.lisp 
 	./codify $<
 
-$(NAME).pdf: $(TEXFILES) $(PDF) $(PDF_T) $(VERBATIM) $(CODEFILES) $(BIBFILES)
+$(NAME).pdf: $(TEXFILES) $(PDF) $(PDF_T) $(VERBATIM) $(CODEFILES)
 	pdflatex $<
 	makeindex $(NAME)
-	bibtex $(NAME)
 	pdflatex $<
 	pdflatex $<
 
