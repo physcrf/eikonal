@@ -21,7 +21,18 @@
 (cl:in-package #:eikonal.math)
 
 (defun install-cm-metrics (&optional (fonts (tex:make-default-fonts)))
-  "Add the TFM metrics FONTS is missing, in place.  Returns FONTS."
+  "Add what the TFMs have and FONTS does not, in place.  Returns FONTS.
+
+Three tables, because a character's TFM entry is three things: its metrics, the
+next larger design of the same glyph (NEXTLARGER), and, for the extensible
+ones, the pieces it is assembled from.  The engine's own tables stop after the
+parentheses -- cmex 0 -> 16 -> 18 -- so a \\left[ around a two-row matrix had no
+18pt bracket to grow into and stayed at 12pt, and \\left| could not be built
+out of bar pieces at all; the real chains are the ones the TFMs declare.
+
+Where the engine already has data the engine's numbers still win and the links
+are merged over its own, which for the parentheses and the big operators are the
+same numbers anyway (cmex 0 -> 16 -> 18 is what cmex10.tfm says)."
   (loop for (slot . entries) in *cm-metrics*
         for font = (and (< slot (length fonts)) (aref fonts slot))
         when font
@@ -29,6 +40,17 @@
                    unless (eikonal.typesetting::math-font-char-exists-p font code)
                      do (setf (gethash code (eikonal.typesetting::math-font-chars font))
                               (list width height depth italic))))
+  (loop for (slot . links) in *cm-larger-variants*
+        for font = (and (< slot (length fonts)) (aref fonts slot))
+        when font
+          do (loop for (code . larger) in links
+                   do (eikonal.typesetting::math-font-set-larger-variant
+                       font code larger)))
+  (loop for (slot code top mid bottom repeat) in *cm-extensible*
+        for font = (and (< slot (length fonts)) (aref fonts slot))
+        when font
+          do (eikonal.typesetting::math-font-set-extensible-parts
+              font code top mid bottom repeat))
   fonts)
 
 (defparameter *cm-fonts* nil

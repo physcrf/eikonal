@@ -263,7 +263,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
 现有窗格一律不动，只**添兄弟**：同方向就往现有 rack 里加一个分组；换方向就造一个新的
 外层 rack，把整个现有 rack 装进去。（这不是因为「搬动过的窗格不能重绘」——那个结论来自
 量错坐标系；真正要紧的是每块文本窗格的父级必须是 scroller，见 MAKE-WINDOW。）"
-  (let* ((buffer (or (window-buffer window) (base::make-empty-standard-buffer)))
+  (let* ((buffer (or (window-buffer window) (make-new-buffer frame)))
          (rack (frame-split-rack frame))
          (vertical (eq direction :vertical)))
     (multiple-value-bind (group pane)
@@ -281,7 +281,8 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
             (eikonal.clim:sheet-adopt-child outer group)
             (setf (frame-split-rack frame) outer)))
       ;; 接进树之后才 attach view（ATTACH-VIEW 要 (eikonal.clim:PANE-FRAME pane)）
-      (attach-view pane (make-instance 'fundamental-syntax:view :buffer buffer))
+      ;; 新窗格显示的是当前那个缓冲区，视图也按它的模式建（见 MAKE-VIEW-FOR-BUFFER）
+      (attach-view pane (make-view-for-buffer buffer))
       (layout-after-change frame)
       (refresh-buffer-menu frame)
       pane)))

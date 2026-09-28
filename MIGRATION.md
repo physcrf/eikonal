@@ -1,228 +1,86 @@
-# eikonal 改名映射表
+# eikonal 收编与改名记录
 
-由 `tools/make-migration.py` 依据 `inventory.txt` 生成。**这份表是改名脚本的唯一依据** ✓。
+这份文件记录 eikonal 是怎么来的。原来的 Second-Climacs 依赖一批分散在
+`~/quicklisp/local-projects/` 下的独立仓库，本次把这些仓库合并进同一个仓库 eikonal，
+代码直接铺开，命名统一加 `eikonal.` 前缀。合并之后不再保留子仓库的独立备份。
+各上游的历史用 `git fetch` 抓进本仓库，打上 `import/<名字>` 标签。
 
-## 1. 目录
+## 1. 来源与去处
 
-| 现在 | 去处 |
+| 上游仓库 | 现在位置 | 是什么 | 处理 |
+| --- | --- | --- | --- |
+| Second-Climacs | 仓库根 | 编辑器主体 | 内容直接铺在根下 |
+| McCLIM | [`mcclim/`](mcclim) | CLIM 实现与 SDL2 后端 | 挪入，本地有改动 |
+| cl-sdl2 | [`sdl2/`](sdl2) | SDL2 的 Lisp 绑定 | 自 Quicklisp 分发复制，无 git 历史 |
+| esclados | [`esclados/`](esclados) | ESA 应用框架 | 挪入，本地有改动 |
+| cluffer | [`cluffer/`](cluffer) | 缓冲区协议库 | 挪入 |
+| text.editing | [`text-editing/`](text-editing) | 文本编辑操作协议 | 挪入 |
+| stealth-mixin | [`stealth-mixin/`](stealth-mixin) | stealth mixin 类工具 | 挪入 |
+| typesetting | [`typesetting/`](typesetting) | 数学排版引擎 | 挪入 |
+| utilities.print-items | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印库 | 挪入 |
+| TeXmacs | [`TeXmacs/`](TeXmacs) | 参考实现 | 只读，不改名 |
+
+上游地址可参考 `sdl2/README.md`、`get-dependencies.sh` 与各项目的 `.asd`。编辑器本体是
+原 Second-Climacs 的直接延续，本地改动快照在
+[documentation/local-changes/](documentation/local-changes)。
+
+## 2. 已删除的部件
+
+收编时还带进过一批只服务于 Common Lisp 语言支持的仓库。语言支持在 2026-09-23
+整体从树里删除，这些仓库随之删除。
+
+```
+eclector                    incrementalist              concrete-syntax-tree
+trucler                     spell                       bitfield
+utilities/print-tree        cluffer-emacs-compatibility
+```
+
+它们的历史仍在 `import/*` 标签里，可以随时取回。
+
+```sh
+git tag -l 'import/*'
+git show import/eclector
+```
+
+## 3. 改名规则
+
+**系统名** 一律加 `eikonal.` 前缀，原来的 `-` 与 `/` 分层改成 `.`。ASDF 次级系统
+必须保留 `/`，只有 `.asd` 里定义的「主系统名/xxx」形式才有效，例如
+`eikonal.mcclim.sdl2/base`。
+
+**包名** 一律加 `eikonal.` 前缀。短别名（`climi`、`climb`、`base`、`frame`、
+`utils` 等）是刻意保留的。
+
+**目录名** 一律小写，词间用连字符，例如 `text-editing/`。唯一例外是 `TeXmacs/`，
+它保持上游原样。
+
+**环境变量与缓存** 用 `EIKONAL_EXTENSIONS`、`EIKONAL_RUN` 与 `_eikonal-fasl/`。
+
+细节与踩过的坑见 [STYLE.md](STYLE.md) 第 3 节与第 5 节。
+
+## 4. 工具链
+
+| 脚本 | 作用 |
 | --- | --- |
-| `Second-Climacs` | `eikonal/（就是项目根，代码直接铺在下面）` |
-| `McCLIM` | `eikonal/mcclim/` |
-| `cl-sdl2` | `eikonal/sdl2/` |
-| `esclados` | `eikonal/esclados/` |
-| `cluffer` | `eikonal/cluffer/` |
-| `stealth-mixin` | `eikonal/stealth-mixin/` |
-| `text.editing` | `eikonal/text-editing/` |
-| `typesetting` | `eikonal/typesetting/` |
-| `utilities.print-items` | `eikonal/utilities-print-items/` |
-| `TeXmacs` | `eikonal/TeXmacs/（只作参考实现，不改名）` |
+| `tools/import-history.sh` | 把各子仓库的历史 fetch 进本仓库，打 `import/<名字>` 标签 |
+| `tools/move-in.sh` | 把各项目搬进 eikonal 并清掉子仓库的 `.git` |
+| `tools/inventory.py` | 扫描全树，生成 `inventory.txt`（系统、包、昵称清单） |
+| `tools/make-migration.py` | 依据 `inventory.txt` 生成完整的名字映射表 |
+| `tools/rename-systems.py` | 改系统名 |
+| `tools/rename-packages.py` | 改包名 |
+| `tools/lowercase-dirs.py` | 目录名小写化 |
+| `tools/drop-eikonal-prefix.py` | 目录名去掉 `eikonal.` 前缀 |
+| `tools/rewrite-package-refs.py`、`rewrite-package-designators.py` | 改包前缀引用与包指示符 |
+| `tools/drop-compat-nicknames.py` | 删兼容用昵称 |
+| `tools/find-stale-package-refs.py` | 查漏网的旧包名 |
+| `tools/check-style.py` | 风格检查，见 `STYLE.md` |
 
-## 2. 系统名
+完整的名字映射表由 `tools/make-migration.py` 生成到
+[documentation/rename-map.md](documentation/rename-map.md)，列出每个旧系统名与旧包名
+对应改成了什么。
 
-| 现在 | 改成 |
-| --- | --- |
-| `CLIM-spec` | `CLIM-spec` |
-| `eikonal.base` | `eikonal.base` |
-| `eikonal.clim` | `eikonal.clim` |
-| `eikonal.clim.base` | `eikonal.clim.base` |
-| `eikonal.clim.core` | `eikonal.clim.core` |
-| `eikonal.clim.core/frames` | `eikonal.clim.core/frames` |
-| `eikonal.clim.core/silex` | `eikonal.clim.core/silex` |
-| `eikonal.clim.core/streams` | `eikonal.clim.core/streams` |
-| `eikonal.clim.core/system` | `eikonal.clim.core/system` |
-| `eikonal.clim.examples` | `eikonal.clim.examples` |
-| `eikonal.clim.examples/superapp` | `eikonal.clim.examples/superapp` |
-| `eikonal.clim.fundamental.view` | `eikonal.clim.fundamental.view` |
-| `eikonal.clim.lisp` | `eikonal.clim.lisp` |
-| `eikonal.cluffer` | `eikonal.cluffer` |
-| `eikonal.cluffer.base` | `eikonal.cluffer.base` |
-| `eikonal.cluffer.simple.buffer` | `eikonal.cluffer.simple.buffer` |
-| `eikonal.cluffer.simple.line` | `eikonal.cluffer.simple.line` |
-| `eikonal.cluffer.standard.buffer` | `eikonal.cluffer.standard.buffer` |
-| `eikonal.cluffer.standard.line` | `eikonal.cluffer.standard.line` |
-| `eikonal.cluffer.test` | `eikonal.cluffer.test` |
-| `eikonal.esclados` | `eikonal.esclados` |
-| `eikonal.esclados.buffer` | `eikonal.esclados.buffer` |
-| `eikonal.esclados.command.parser` | `eikonal.esclados.command.parser` |
-| `eikonal.esclados.command.processing` | `eikonal.esclados.command.processing` |
-| `eikonal.esclados.command.table.manipulation` | `eikonal.esclados.command.table.manipulation` |
-| `eikonal.esclados.frame` | `eikonal.esclados.frame` |
-| `eikonal.esclados.info.pane` | `eikonal.esclados.info.pane` |
-| `eikonal.esclados.keyboard.macros` | `eikonal.esclados.keyboard.macros` |
-| `eikonal.esclados.minibuffer` | `eikonal.esclados.minibuffer` |
-| `eikonal.esclados.pane` | `eikonal.esclados.pane` |
-| `eikonal.esclados.standard.key.bindings` | `eikonal.esclados.standard.key.bindings` |
-| `eikonal.esclados.top.level` | `eikonal.esclados.top.level` |
-| `eikonal.esclados.utilities` | `eikonal.esclados.utilities` |
-| `eikonal.extensions` | `eikonal.extensions` |
-| `eikonal.math` | `eikonal.math` |
-| `eikonal.mcclim` | `eikonal.mcclim` |
-| `eikonal.mcclim.bitmaps` | `eikonal.mcclim.bitmaps` |
-| `eikonal.mcclim.fonts` | `eikonal.mcclim.fonts` |
-| `eikonal.mcclim.fonts/truetype` | `eikonal.mcclim.fonts/truetype` |
-| `eikonal.mcclim.layouts` | `eikonal.mcclim.layouts` |
-| `eikonal.mcclim.layouts/tab` | `eikonal.mcclim.layouts/tab` |
-| `eikonal.mcclim.null` | `eikonal.mcclim.null` |
-| `eikonal.mcclim.raster.image` | `eikonal.mcclim.raster.image` |
-| `eikonal.mcclim.raster.image/test` | `eikonal.mcclim.raster.image/test` |
-| `eikonal.mcclim.render` | `eikonal.mcclim.render` |
-| `eikonal.mcclim.sdl2` | `eikonal.mcclim.sdl2` |
-| `eikonal.mcclim.sdl2/base` | `eikonal.mcclim.sdl2/base` |
-| `eikonal.mcclim.sdl2/fast` | `eikonal.mcclim.sdl2/fast` |
-| `eikonal.mcclim.sdl2/full` | `eikonal.mcclim.sdl2/full` |
-| `eikonal.mcclim.sdl2/slow` | `eikonal.mcclim.sdl2/slow` |
-| `eikonal.mcclim.sdl2/staging` | `eikonal.mcclim.sdl2/staging` |
-| `eikonal.mcclim.sdl2/test` | `eikonal.mcclim.sdl2/test` |
-| `eikonal.mcclim/extensions` | `eikonal.mcclim/extensions` |
-| `eikonal.mcclim/looks` | `eikonal.mcclim/looks` |
-| `eikonal.mcclim/test` | `eikonal.mcclim/test` |
-| `eikonal.mcclim/test.util` | `eikonal.mcclim/test.util` |
-| `eikonal.rich.text` | `eikonal.rich.text` |
-| `eikonal.sdl2` | `eikonal.sdl2` |
-| `eikonal.sdl2/examples` | `eikonal.sdl2/examples` |
-| `eikonal.silex` | `eikonal.silex` |
-| `eikonal.silex/geometry` | `eikonal.silex/geometry` |
-| `eikonal.silex/graphics` | `eikonal.silex/graphics` |
-| `eikonal.silex/system` | `eikonal.silex/system` |
-| `eikonal.silex/tests` | `eikonal.silex/tests` |
-| `eikonal.silex/windowing` | `eikonal.silex/windowing` |
-| `eikonal.stealth-mixin` | `eikonal.stealth-mixin` |
-| `eikonal.syntax.fundamental` | `eikonal.syntax.fundamental` |
-| `eikonal.text.editing` | `eikonal.text.editing` |
-| `eikonal.text.editing/test` | `eikonal.text.editing/test` |
-| `eikonal.typesetting` | `eikonal.typesetting` |
-| `eikonal.typesetting/tests` | `eikonal.typesetting/tests` |
-| `eikonal.utilities.print-items` | `eikonal.utilities.print-items` |
-| `eikonal.utilities.print-items/test` | `eikonal.utilities.print-items/test` |
+## 5. 状态
 
-## 3. 包名
-
-| 现在 | 处置 |
-| --- | --- |
-| `EIKONAL.APP` | `eikonal.app` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.ACCEPTING.VALUES` | `eikonal.clim.demo.accepting.values` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.ANIMATION.PULSE` | `eikonal.clim.demo.animation.pulse` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.AV.TEST` | `eikonal.clim.demo.av.test` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.BORDERS.AND.OUTLINES` | `eikonal.clim.demo.borders.and.outlines` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.CONCURRENT.DRAW` | `eikonal.clim.demo.concurrent.draw` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.CONCURRENT.GRID` | `eikonal.clim.demo.concurrent.grid` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.CONCURRENT.TEXT` | `eikonal.clim.demo.concurrent.text` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.DINGUS` | `eikonal.clim.demo.dingus` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.DRAW.TEXT.TEST` | `eikonal.clim.demo.draw.text.test` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.DRAWING.TESTS` | `eikonal.clim.demo.drawing.tests` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.INDIRECT.GESTURES` | `eikonal.clim.demo.indirect.gestures` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.SEOS.BASELINE` | `eikonal.clim.demo.seos.baseline` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.SEOS.WRFG` | `eikonal.clim.demo.seos.wrfg` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.TABLES.WITH.BORDERS` | `eikonal.clim.demo.tables.with.borders` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.TIMER.GESTURES` | `eikonal.clim.demo.timer.gestures` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.TWO.PROMPTS` | `eikonal.clim.demo.two.prompts` | 已是新名 |
-| `EIKONAL.CLIM.DEMO.UNIQUE.ID.TEST` | `eikonal.clim.demo.unique.id.test` | 已是新名 |
-| `EIKONAL.CLIM.SYS` | `eikonal.clim.sys` | 已是新名 |
-| `EIKONAL.CLIM.SYS/DYNAMIC.VARS` | `eikonal.clim.sys/dynamic.vars` | 已是新名 |
-| `EIKONAL.CLIM.TESTS` | `eikonal.clim.tests` | 已是新名 |
-| `EIKONAL.CLUFFER.CLIM` | `eikonal.cluffer.clim` | 已是新名 |
-| `EIKONAL.MCCLIM.NULL` | `eikonal.mcclim.null` | 已是新名 |
-| `EIKONAL.SILEX/TESTS` | `eikonal.silex/tests` | 已是新名 |
-| `eikonal.app` | `eikonal.app` | 已是新名 |
-| `eikonal.base` | `eikonal.base` | 已是新名 |
-| `eikonal.clim` | `eikonal.clim` | 已是新名 |
-| `eikonal.clim.backend` | `eikonal.clim.backend` | 已是新名 |
-| `eikonal.clim.base` | `eikonal.clim.base` | 已是新名 |
-| `eikonal.clim.demo` | `eikonal.clim.demo` | 已是新名 |
-| `eikonal.clim.demo.address.book` | `eikonal.clim.demo.address.book` | 已是新名 |
-| `eikonal.clim.demo.app` | `eikonal.clim.demo.app` | 已是新名 |
-| `eikonal.clim.demo.calculator` | `eikonal.clim.demo.calculator` | 已是新名 |
-| `eikonal.clim.demo.checkers` | `eikonal.clim.demo.checkers` | 已是新名 |
-| `eikonal.clim.demo.clim.fig` | `eikonal.clim.demo.clim.fig` | 已是新名 |
-| `eikonal.clim.demo.colorslider` | `eikonal.clim.demo.colorslider` | 已是新名 |
-| `eikonal.clim.demo.coord.swizzling` | `eikonal.clim.demo.coord.swizzling` | 已是新名 |
-| `eikonal.clim.demo.drag.and.drop.example` | `eikonal.clim.demo.drag.and.drop.example` | 已是新名 |
-| `eikonal.clim.demo.execute.frame.command` | `eikonal.clim.demo.execute.frame.command` | 已是新名 |
-| `eikonal.clim.demo.file.manager` | `eikonal.clim.demo.file.manager` | 已是新名 |
-| `eikonal.clim.demo.graph.formatting.test` | `eikonal.clim.demo.graph.formatting.test` | 已是新名 |
-| `eikonal.clim.demo.hierarchy` | `eikonal.clim.demo.hierarchy` | 已是新名 |
-| `eikonal.clim.demo.image.transform.demo` | `eikonal.clim.demo.image.transform.demo` | 已是新名 |
-| `eikonal.clim.demo.menu.test` | `eikonal.clim.demo.menu.test` | 已是新名 |
-| `eikonal.clim.demo.misc` | `eikonal.clim.demo.misc` | 已是新名 |
-| `eikonal.clim.demo.modifier.demo` | `eikonal.clim.demo.modifier.demo` | 已是新名 |
-| `eikonal.clim.demo.names.and.icons` | `eikonal.clim.demo.names.and.icons` | 已是新名 |
-| `eikonal.clim.demo.nested.clipping` | `eikonal.clim.demo.nested.clipping` | 已是新名 |
-| `eikonal.clim.demo.output.record.example.1` | `eikonal.clim.demo.output.record.example.1` | 已是新名 |
-| `eikonal.clim.demo.patterns` | `eikonal.clim.demo.patterns` | 已是新名 |
-| `eikonal.clim.demo.pixmaps` | `eikonal.clim.demo.pixmaps` | 已是新名 |
-| `eikonal.clim.demo.presentation.translators.test` | `eikonal.clim.demo.presentation.translators.test` | 已是新名 |
-| `eikonal.clim.demo.reinitialize.frame` | `eikonal.clim.demo.reinitialize.frame` | 已是新名 |
-| `eikonal.clim.demo.sheet.geometry` | `eikonal.clim.demo.sheet.geometry` | 已是新名 |
-| `eikonal.clim.demo.slider.test` | `eikonal.clim.demo.slider.test` | 已是新名 |
-| `eikonal.clim.demo.stopwatch` | `eikonal.clim.demo.stopwatch` | 已是新名 |
-| `eikonal.clim.demo.tabdemo` | `eikonal.clim.demo.tabdemo` | 已是新名 |
-| `eikonal.clim.demo.text.gadgets` | `eikonal.clim.demo.text.gadgets` | 已是新名 |
-| `eikonal.clim.demo.town.example` | `eikonal.clim.demo.town.example` | 已是新名 |
-| `eikonal.clim.demo.transformations.test` | `eikonal.clim.demo.transformations.test` | 已是新名 |
-| `eikonal.clim.demo.views.example` | `eikonal.clim.demo.views.example` | 已是新名 |
-| `eikonal.clim.extensions` | `eikonal.clim.extensions` | 已是新名 |
-| `eikonal.clim.internals` | `eikonal.clim.internals` | 已是新名 |
-| `eikonal.clim.lisp` | `eikonal.clim.lisp` | 已是新名 |
-| `eikonal.clim.lisp.patch` | `eikonal.clim.lisp.patch` | 已是新名 |
-| `eikonal.clim.sys` | `eikonal.clim.sys` | 已是新名 |
-| `eikonal.clim.tab.layout` | `eikonal.clim.tab.layout` | 已是新名 |
-| `eikonal.clim.test.util` | `eikonal.clim.test.util` | 已是新名 |
-| `eikonal.clim.user` | `eikonal.clim.user` | 已是新名 |
-| `eikonal.clim.view.fundamental` | `eikonal.clim.view.fundamental` | 已是新名 |
-| `eikonal.cluffer` | `eikonal.cluffer` | 已是新名 |
-| `eikonal.cluffer.base` | `eikonal.cluffer.base` | 已是新名 |
-| `eikonal.cluffer.internal` | `eikonal.cluffer.internal` | 已是新名 |
-| `eikonal.cluffer.simple.buffer` | `eikonal.cluffer.simple.buffer` | 已是新名 |
-| `eikonal.cluffer.simple.line` | `eikonal.cluffer.simple.line` | 已是新名 |
-| `eikonal.cluffer.standard.buffer` | `eikonal.cluffer.standard.buffer` | 已是新名 |
-| `eikonal.cluffer.standard.line` | `eikonal.cluffer.standard.line` | 已是新名 |
-| `eikonal.cluffer.test` | `eikonal.cluffer.test` | 已是新名 |
-| `eikonal.esclados.buffer` | `eikonal.esclados.buffer` | 已是新名 |
-| `eikonal.esclados.command.parser` | `eikonal.esclados.command.parser` | 已是新名 |
-| `eikonal.esclados.command.processor` | `eikonal.esclados.command.processor` | 已是新名 |
-| `eikonal.esclados.command.table.manipulation` | `eikonal.esclados.command.table.manipulation` | 已是新名 |
-| `eikonal.esclados.frame` | `eikonal.esclados.frame` | 已是新名 |
-| `eikonal.esclados.info.pane` | `eikonal.esclados.info.pane` | 已是新名 |
-| `eikonal.esclados.keyboard.macros` | `eikonal.esclados.keyboard.macros` | 已是新名 |
-| `eikonal.esclados.minibuffer` | `eikonal.esclados.minibuffer` | 已是新名 |
-| `eikonal.esclados.pane` | `eikonal.esclados.pane` | 已是新名 |
-| `eikonal.esclados.standard.key.bindings` | `eikonal.esclados.standard.key.bindings` | 已是新名 |
-| `eikonal.esclados.top.level` | `eikonal.esclados.top.level` | 已是新名 |
-| `eikonal.esclados.utils` | `eikonal.esclados.utils` | 已是新名 |
-| `eikonal.math` | `eikonal.math` | 已是新名 |
-| `eikonal.mcclim.font` | `eikonal.mcclim.font` | 已是新名 |
-| `eikonal.mcclim.raster.image` | `eikonal.mcclim.raster.image` | 已是新名 |
-| `eikonal.mcclim.raster.image.test` | `eikonal.mcclim.raster.image.test` | 已是新名 |
-| `eikonal.mcclim.render` | `eikonal.mcclim.render` | 已是新名 |
-| `eikonal.mcclim.sdl2` | `eikonal.mcclim.sdl2` | 已是新名 |
-| `eikonal.mcclim.truetype` | `eikonal.mcclim.truetype` | 已是新名 |
-| `eikonal.my.first.app` | `eikonal.my.first.app` | 已是新名 |
-| `eikonal.rich.text` | `eikonal.rich.text` | 已是新名 |
-| `eikonal.sdl2` | `eikonal.sdl2` | 已是新名 |
-| `eikonal.sdl2.examples` | `eikonal.sdl2.examples` | 已是新名 |
-| `eikonal.sdl2.ffi` | `eikonal.sdl2.ffi` | 已是新名 |
-| `eikonal.sdl2.ffi.accessors` | `eikonal.sdl2.ffi.accessors` | 已是新名 |
-| `eikonal.sdl2.ffi.functions` | `eikonal.sdl2.ffi.functions` | 已是新名 |
-| `eikonal.stealth-mixin` | `eikonal.stealth-mixin` | 已是新名 |
-| `eikonal.syntax.fundamental` | `eikonal.syntax.fundamental` | 已是新名 |
-| `eikonal.text.editing` | `eikonal.text.editing` | 已是新名 |
-| `eikonal.text.editing.expression` | `eikonal.text.editing.expression` | 已是新名 |
-| `eikonal.text.editing.generate.documentation` | `eikonal.text.editing.generate.documentation` | 已是新名 |
-| `eikonal.text.editing.search` | `eikonal.text.editing.search` | 已是新名 |
-| `eikonal.text.editing.search.test` | `eikonal.text.editing.search.test` | 已是新名 |
-| `eikonal.text.editing.test` | `eikonal.text.editing.test` | 已是新名 |
-| `eikonal.typesetting` | `eikonal.typesetting` | 已是新名 |
-| `eikonal.typesetting.tests` | `eikonal.typesetting.tests` | 已是新名 |
-| `eikonal.utilities.print-items` | `eikonal.utilities.print-items` | 已是新名 |
-| `eikonal.utilities.print-items.test` | `eikonal.utilities.print-items.test` | 已是新名 |
-
-## 4. 执行顺序（每一步都单独可验证）
-
-1. 建目录、搬文件、合并 git（一个 eikonal 仓库）。
-2. 改**系统名**（.asd 里的 defsystem + 所有 :depends-on），验证 `(asdf:load-system "eikonal")`。
-3. 改**我们自己的包名**（second-climacs-* → eikonal.*），验证整个构建。
-4. 视确认结果决定是否改第三方/标准包名。
-5. 统一代码风格（书面规范 + 检查脚本）。
-6. 修文档、run.lisp、dev 工具链里的路径，跑一遍应用与审计。
-
-> 每一步做完都提交一次，任何一步出问题都能单独回退 ✓。
+收编与改名已经完成，全树统一为 eikonal 命名，是一个仓库。执行顺序是建目录搬文件、
+改系统名、改包名、统一风格、再修文档与路径，每一步单独提交，出问题可单独回退，
+记录在 git 历史里。

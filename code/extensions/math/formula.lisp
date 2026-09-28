@@ -166,9 +166,37 @@ to check ourselves in debug builds."
 designs that are drawn scaled to fill a TeX box (see SYMBOLS-UNICODE.LISP,
 where the numbers come from the display fonts' glyf tables).")
 
+(defparameter *ink-boxes-by-code* (make-hash-table :test #'equal)
+  "(\"family\" . slot) -> (top bottom), for a glyph whose scaling depends on the
+font *slot* rather than on the character.  U+2192 is the awkward one: it is both
+\\vec (cmr 23) and \\to (cmsy 33).  \\vec is an accent and has to be *scaled into
+its TeX box* -- an accent's box is a small mark's box while the display font's
+arrow is a wide glyph at mid-height, so drawn plain it lands ON the letter
+instead of above it.  \\to is a relation, drawn at its own size like any other
+symbol, and scaling it into a relation's box shrank it to a few pixels -- the
+arrow simply vanished.  One table keyed by codepoint cannot say both, so the
+accent's numbers live here, under its slot.
+
+The two numbers are picked for the result rather than copied from the glyph:
+SIZE comes from the ink's height (TOP - BOTTOM) and the y from TOP, so TOP = 250
+keeps the arrow's ink top at the box's top, and BOTTOM = -750 (a difference of a
+whole em) makes it small enough that its stroke is thin -- with -250 the arrow
+came out twice as big and too heavy.")
+(setf (gethash (cons "cmr" 23) *ink-boxes-by-code*) '(250 -750))
+
 (defparameter *glyph-family* (make-hash-table :test #'equal)
   "(\"cmr\" . slot) -> the text family to draw a fallback glyph with, when the
 default serif does not have it (see UNICODE.LISP).")
+
+(defun cmex-larger-chain (code)
+  "CODE and, following cmex10's NEXTLARGER links, every larger design of the
+same glyph.  A big operator grows along this chain in display style, and the box
+then carries the *grown* slot (\\sum is 80, its display design 88; \\bigcup is
+83, its display design 91), so every slot has to answer with the same shape."
+  (let ((links (cdr (assoc 3 *cm-larger-variants*))))
+    (loop for slot = code then (cdr (assoc slot links))
+          while slot
+          collect slot)))
 
 (defparameter *glyph-unicode*
   (let ((table (make-hash-table :test #'equal)))
@@ -190,12 +218,42 @@ default serif does not have it (see UNICODE.LISP).")
                         *fallback-font-available-p*)
                (setf (gethash (cons "cmr" unicode) *glyph-family*)
                      +fallback-family+)))
+    ;; The cmr accent slots ((accent NAME x), see MATH-OBJECTS.LISP): plain.tex's
+    ;; \mathaccent codes 18..23 and 92/94/95/126.  They are NOT ASCII -- drawing
+    ;; them by their code asks the text font for a control character (a .notdef
+    ;; box), and the ones that happen to land inside 32..126 come out as the
+    ;; ASCII character that shares the code (a backslash for \ddot, an
+    ;; underscore for \dot), which only looks right for \hat and \tilde by
+    ;; accident.  Map them to the spacing modifier marks the text font has.
+    (setf (gethash (cons "cmr" 18) table) #x0060)    ; \grave `
+    (setf (gethash (cons "cmr" 19) table) #x00B4)    ; \acute ´
+    (setf (gethash (cons "cmr" 20) table) #x02C7)    ; \check ˇ
+    (setf (gethash (cons "cmr" 21) table) #x02D8)    ; \breve ˘
+    (setf (gethash (cons "cmr" 22) table) #x00AF)    ; \bar   ¯
+    (setf (gethash (cons "cmr" 23) table) #x2192)    ; \vec   →（U+20D7 那张组合箭头
+                                                     ; DejaVu 与 FreeSerif 都没有，画出来是空框）
+    (setf (gethash (cons "cmr" 92) table) #x00A8)    ; \ddot  ¨
+    (setf (gethash (cons "cmr" 94) table) #x02C6)    ; \hat   ˆ
+    (setf (gethash (cons "cmr" 95) table) #x02D9)    ; \dot   ˙
+    (setf (gethash (cons "cmr" 126) table) #x02DC)   ; \tilde ˜
     ;; The big operators of cmex: LaTeX's \sum, \prod, \int, \oint and the
     ;; n-ary ones.  Most come from the symbol table above (TeXmacs spells them
     ;; <big-sum>, <big-cap>, ...); the two integrals have no TeXmacs symbol
-    ;; name, so they are listed here.
-    (setf (gethash (cons "cmex" 82) table) #x222B)   ; \int
-    (setf (gethash (cons "cmex" 72) table) #x222E)   ; \oint
+    ;; name, so they are listed here.  Each base slot stands for its whole
+    ;; NEXTLARGER chain: in display style the box carries the *grown* slot, and
+    ;; those are not in *SYMBOLS* at all.  Without this the lookup fell through
+    ;; to the typesetting renderer's *CMEX-GLYPH-UNICODE*, whose 88..95 entries
+    ;; assume one shape per slot -- it drew \bigcup as an integral (91) and
+    ;; \bigcap as a summation (92), and the slots it did not list (73 \oint,
+    ;; 75 \odot, 77 \oplus, 79 \otimes, 97 \coprod) came out as the ASCII
+    ;; character with that code ('I', 'K', 'M', 'O', 'a').
+    (loop for (name unicode class family code) in *symbols*
+          when (= family 3)
+            do (dolist (slot (cmex-larger-chain code))
+                 (setf (gethash (cons "cmex" slot) table) unicode)))
+    (dolist (base '((82 . #x222B) (72 . #x222E)))   ; \int, \oint
+      (dolist (slot (cmex-larger-chain (car base)))
+        (setf (gethash (cons "cmex" slot) table) (cdr base))))
     table)
   "(\"family\" . slot) -> Unicode codepoint, for the glyphs formulas draw.")
 
@@ -204,6 +262,14 @@ default serif does not have it (see UNICODE.LISP).")
   (or (gethash (cons (tex:math-font-name font) code) *glyph-unicode*)
       (eikonal.typesetting::cm-glyph-code font code)
       code))
+
+(defun glyph-ink-box (font code character)
+  "The (top bottom) ink box that scales FONT's CODE -- CHARACTER -- into its TeX
+box, or NIL when the glyph is drawn at its own size.  A slot-specific entry wins
+over the codepoint one, which is what keeps \\vec's arrow small while \\to's
+stays a relation (see *INK-BOXES-BY-CODE*)."
+  (or (gethash (cons (tex:math-font-name font) code) *ink-boxes-by-code*)
+      (gethash character *ink-boxes*)))
 
 (defun cmmi-letter-p (font character)
   "True when FONT is the math italic font and CHARACTER is a letter: TeX's
@@ -228,6 +294,332 @@ the stream's, so that a formula drawn in a colour draws its rules in it too."
                         (+ x width) (+ baseline depth)
                         :filled t))
 
+;;; ---------------------------------------------------------------------------
+;;; Fences and grown radicals: Computer Modern's own outlines
+;;; ---------------------------------------------------------------------------
+;;; A delimiter is the one place where the text font's glyph will not do.  CM
+;;; keeps a separate *design* per size, and its tall fences grow in height
+;;; without growing in width: the 24pt brace is 7.5pt wide, exactly as wide as
+;;; the 10pt one, while the text font's brace drawn at 24pt is twice that.
+;;; Scaled into the box it came out too fat and overhung the formula's edge, so
+;;; a fence is drawn from its outline instead, mapped onto the TeX box -- the
+;;; same thing the SVG renderer does (TYPESETTING/SRC/RENDER.LISP,
+;;; SVG-DRAW-GLYPH-PATH), and the same designs Latin Modern Math ships.
+;;;
+;;; A grown radical is the same story: cmex 112..115 are the 12/18/24/30pt
+;;; designs of the surd, and the display font's U+221A scaled into a 24pt box is
+;;; a fat hook.  Drawing the design's outline keeps the stroke the width CM
+;;; drew it.  The extensible pieces (116..118) are listed too: a radicand too
+;;; tall for the largest design is assembled out of them, and they are outlines
+;;; for the same reason.
+;;;
+;;; Only the *grown* cmex designs are listed.  Their sizes are CM's 12/18/24/30
+;;; pt -- the NEXTLARGER chain CM-METRICS.LISP installs -- and LM numbers the
+;;; same designs .v2/.v4/.v6/.v7, so cmex 2/104/20/34 are the four sizes of the
+;;; bracket.  The 10pt designs stay with the text font: there the substitution
+;;; is cosmetic and LM's 10pt brace is the *text* brace, not cmsy's -- and the
+;;; 10pt surd (cmsy 112) is drawn at its own size anyway, since a small box is
+;;; what it was designed for.
+(defparameter *cmex-outline-glyph-names*
+  '((0 . "parenleft.v2") (16 . "parenleft.v4") (18 . "parenleft.v6")
+    (32 . "parenleft.v7")
+    (1 . "parenright.v2") (17 . "parenright.v4") (19 . "parenright.v6")
+    (33 . "parenright.v7")
+    (2 . "bracketleft.v2") (104 . "bracketleft.v4") (20 . "bracketleft.v6")
+    (34 . "bracketleft.v7")
+    (3 . "bracketright.v2") (105 . "bracketright.v4") (21 . "bracketright.v6")
+    (35 . "bracketright.v7")
+    (8 . "braceleft.v2") (110 . "braceleft.v4") (26 . "braceleft.v6")
+    (9 . "braceright.v2") (111 . "braceright.v4") (27 . "braceright.v6")
+    (4 . "uni230A.v2") (106 . "uni230A.v4") (22 . "uni230A.v6")
+    (36 . "uni230A.v7")
+    (5 . "uni230B.v2") (107 . "uni230B.v4") (23 . "uni230B.v6")
+    (37 . "uni230B.v7")
+    (6 . "uni2308.v2") (108 . "uni2308.v4") (24 . "uni2308.v6")
+    (38 . "uni2308.v7")
+    (7 . "uni2309.v2") (109 . "uni2309.v4") (25 . "uni2309.v6")
+    (39 . "uni2309.v7")
+    (10 . "uni27E8.v2") (68 . "uni27E8.v4") (28 . "uni27E8.v6")
+    (42 . "uni27E8.v7")
+    (11 . "uni27E9.v2") (69 . "uni27E9.v4") (29 . "uni27E9.v6")
+    (43 . "uni27E9.v7")
+    ;; radicals: 112..115 = 12/18/24/30pt designs, 116/117/118 the extensible
+    ;; pieces (bottom hook, extension, top).
+    (112 . "radical.v1") (113 . "radical.v2")
+    (114 . "radical.v3") (115 . "radical.v4")
+    (116 . "uni23B7") (117 . "radical.ex") (118 . "radical.tp")
+    ;; The n-ary operators whose glyph the display font does not have.  Their
+    ;; Unicode is in the Supplementary block (U+2A00..) or one DejaVu Serif
+    ;; skips (U+22C2/C3, U+222E), so drawn as text they came out as .notdef
+    ;; boxes; the second font that does have them is a CFF OpenType file the
+    ;; truetype loader cannot read.  Draw the LM design instead, like a fence:
+    ;; base slot and its display design (the two links of the NEXTLARGER chain).
+    (83 . "uni22C3") (91 . "uni22C3.v1")     ; \bigcup
+    (84 . "uni22C2") (92 . "uni22C2.v1")     ; \bigcap
+    (74 . "uni2A00") (75 . "uni2A00.v1")     ; \bigodot
+    (76 . "uni2A01") (77 . "uni2A01.v1")     ; \bigoplus
+    (78 . "uni2A02") (79 . "uni2A02.v1")     ; \bigotimes
+    (85 . "uni2A04") (93 . "uni2A04.v1")     ; \biguplus
+    (70 . "uni2A06") (71 . "uni2A06.v1")     ; \bigsqcup
+    (86 . "uni22C0") (94 . "uni22C0.v1")     ; \bigwedge
+    (87 . "uni22C1") (95 . "uni22C1.v1")     ; \bigvee
+    (96 . "uni2210") (97 . "uni2210.v1")     ; \coprod
+    (72 . "contourintegral") (73 . "contourintegral.v1"))
+  "cmex10 slot -> the Latin Modern Math outline to draw that fence, radical or
+n-ary operator with.")
+
+(defun outline-number (string)
+  "STRING as a number.  The tokenizer above hands over an integer, a decimal or
+an exponent, which is what READ-FROM-STRING reads as the obvious number."
+  (let ((*read-eval* nil))
+    (read-from-string string)))
+
+(defun outline-path-commands (data)
+  "The SVG path DATA as ((command . coordinates) ...), in order.
+
+GLYPH-PATHS.LISP uses absolute M, L, H, V, C and Z only, but this reads SVG's
+grammar anyway so that a regenerated table with more of it still reads: the
+command letters are collected one run of numbers at a time, and the coordinates
+are parsed as reals (the generator writes them with FORMAT's ~g)."
+  (let ((commands '())
+        (index 0)
+        (length (length data)))
+    (flet ((separator-p (character)
+             (member character '(#\Space #\Tab #\Newline #\,))))
+      (loop while (< index length) do
+        (let ((character (char data index)))
+          (cond
+            ((separator-p character) (incf index))
+            ((alpha-char-p character)
+             (push (cons (char-upcase character) nil) commands)
+             (incf index))
+            (t
+             (let ((start index))
+               (when (member (char data index) '(#\- #\+)) (incf index))
+               (loop while (and (< index length)
+                                (or (digit-char-p (char data index))
+                                    (char= (char data index) #\.)))
+                     do (incf index))
+               (when (and (< index length)
+                          (member (char data index) '(#\e #\E)))
+                 (incf index)
+                 (when (and (< index length)
+                            (member (char data index) '(#\- #\+)))
+                   (incf index))
+                 (loop while (and (< index length)
+                                  (digit-char-p (char data index)))
+                       do (incf index)))
+               (push (outline-number (subseq data start index))
+                     (cdr (first commands)))))))))
+    (dolist (entry commands) (setf (cdr entry) (nreverse (cdr entry))))
+    (nreverse commands)))
+
+(defun outline-path-segments (data)
+  "DATA as (:move x y), (:line x y), (:cubic x1 y1 x2 y2 x y) and (:close),
+in font units with y up."
+  (let ((segments '())
+        (x 0) (y 0) (start-x 0) (start-y 0))
+    (flet ((add (segment) (push segment segments)))
+      (dolist (entry (outline-path-commands data))
+        (let ((command (car entry))
+              (numbers (cdr entry)))
+          (case command
+            (#\M
+             (loop for first = t then nil
+                   while numbers
+                   do (let ((px (pop numbers)) (py (pop numbers)))
+                        (setf x px y py)
+                        (if first
+                            (progn (setf start-x x start-y y)
+                                   (add (list :move x y)))
+                            (add (list :line x y))))))
+            (#\L
+             (loop while numbers
+                   do (let ((px (pop numbers)) (py (pop numbers)))
+                        (setf x px y py)
+                        (add (list :line x y)))))
+            (#\H
+             (loop while numbers
+                   do (setf x (pop numbers))
+                      (add (list :line x y))))
+            (#\V
+             (loop while numbers
+                   do (setf y (pop numbers))
+                      (add (list :line x y))))
+            (#\C
+             (loop while numbers
+                   do (let ((x1 (pop numbers)) (y1 (pop numbers))
+                            (x2 (pop numbers)) (y2 (pop numbers))
+                            (px (pop numbers)) (py (pop numbers)))
+                        (add (list :cubic x1 y1 x2 y2 px py))
+                        (setf x px y py))))
+            (#\Z
+             (add (list :close))
+             (setf x start-x y start-y))
+            (t (error "~s is not a path command I know: ~a" command data))))))
+    (nreverse segments)))
+
+(defparameter *outline-path-cache* (make-hash-table :test #'equal)
+  "Glyph name -> its parsed segments.  The table they come from is read-only.")
+
+(defun outline-segments (name)
+  "NAME's segments, parsed once.  The table's entries are dotted -- the path
+data is the tail of (name advance (x0 y0 x1 y1) . data) -- so it is CDDDR that
+reaches it, not a FOURTH."
+  (or (gethash name *outline-path-cache*)
+      (setf (gethash name *outline-path-cache*)
+            (outline-path-segments
+             (cdddr (assoc name eikonal.typesetting::*math-glyph-paths*
+                           :test #'string=))))))
+
+(defun outline-distance (x0 y0 x1 y1)
+  (sqrt (+ (expt (- x1 x0) 2) (expt (- y1 y0) 2))))
+
+(defun outline-bezier-point (x0 y0 x1 y1 x2 y2 x3 y3 time)
+  "De Casteljau at TIME on the cubic through the four control points."
+  (let* ((u (- 1 time))
+         (a0 (+ (* u x0) (* time x1))) (b0 (+ (* u y0) (* time y1)))
+         (a1 (+ (* u x1) (* time x2))) (b1 (+ (* u y1) (* time y2)))
+         (a2 (+ (* u x2) (* time x3))) (b2 (+ (* u y2) (* time y3)))
+         (c0 (+ (* u a0) (* time a1))) (d0 (+ (* u b0) (* time b1)))
+         (c1 (+ (* u a1) (* time a2))) (d1 (+ (* u b1) (* time b2))))
+    (values (+ (* u c0) (* time c1)) (+ (* u d0) (* time d1)))))
+
+(defun outline-polygons (segments x y pixel-x pixel-y)
+  "SEGMENTS as coordinate lists for DRAW-POLYGON*, one per subpath.
+
+The glyph origin goes to (X, Y) and PIXEL-X / PIXEL-Y are pixels per font unit
+horizontally and vertically (CLIM's y grows downwards, the font's upwards).  The
+two are equal for a glyph whose advance is CM's width, which is the usual case;
+they differ only where LM draws the shape wider than the box CM made for it (the
+contour integral).  A cubic is sampled into segments no longer than about 3px on
+screen, which keeps a big brace's curves smooth without spending points on a
+small one."
+  (let ((polygons '())
+        (points '())
+        (current-x 0) (current-y 0))
+    (labels ((emit (unit-x unit-y)
+               ;; pushed as one flat stack, so that the reversal below yields
+               ;; the (x1 y1 x2 y2 ...) sequence DRAW-POLYGON* wants
+               (push (+ x (* unit-x pixel-x)) points)
+               (push (- y (* unit-y pixel-y)) points))
+             (cubic (x1 y1 x2 y2 x3 y3)
+               (let* ((length (+ (outline-distance current-x current-y x1 y1)
+                                 (outline-distance x1 y1 x2 y2)
+                                 (outline-distance x2 y2 x3 y3)))
+                      (finest (min pixel-x pixel-y))
+                      (steps (max 4 (min 32 (ceiling (/ length (* 3.0d0 finest)))))))
+                 (loop for index from 1 to steps
+                       for time = (/ (float index 1.0d0) steps)
+                       do (multiple-value-bind (bx by)
+                              (outline-bezier-point current-x current-y
+                                                    x1 y1 x2 y2 x3 y3 time)
+                            (emit bx by))))
+               (setf current-x x3 current-y y3)))
+      (dolist (segment segments)
+        (case (first segment)
+          (:move
+           (when points
+             (push (nreverse points) polygons)
+             (setf points '()))
+           (setf current-x (second segment)
+                 current-y (third segment))
+           (emit current-x current-y))
+          (:line
+           (setf current-x (second segment)
+                 current-y (third segment))
+           (emit current-x current-y))
+          (:cubic
+           (cubic (second segment) (third segment)
+                  (fourth segment) (fifth segment)
+                  (sixth segment) (seventh segment)))
+          (:close nil)))
+      (when points (push (nreverse points) polygons))
+      (nreverse polygons))))
+
+(defun region-xor (region-a region-b)
+  "The symmetric difference of two regions: the points in exactly one of them.
+
+This is REGION-EXCLUSIVE-OR, which the geometry package defines but does not
+export, so the two differences and the union are spelled out.  It is what an
+even-odd fill *means* -- a point is painted when an odd number of contours
+enclose it -- and, unlike a hand-written scanline fill, it goes through the
+rasterizer, so a glyph's curved edges come out antialiased."
+  (eikonal.clim:region-union
+   (eikonal.clim:region-difference region-a region-b)
+   (eikonal.clim:region-difference region-b region-a)))
+
+(defun cmex-outline-name (font code)
+  "The outline to draw FONT's CODE with, or NIL if this glyph has none.
+
+Only cmex is looked at, and that is not a detail: the table is keyed by *cmex*
+slot, and slot 105 is the bracket there while it is the letter i in cmr -- the
+first version asked any font and drew the i of \\sin as a bracket.  A glyph CM
+has no grown design for is left to the text font as well: LM's ladders for the
+bars and the slashes do not line up with CM's 12/18/24/30pt (divides.v1 is
+12.02pt and slash.v1 is 13.10pt), so there is no size to match them by."
+  (and (equal (tex:math-font-name font) "cmex")
+       (cdr (assoc code *cmex-outline-glyph-names*))))
+
+(defun draw-glyph-outline (stream x baseline font code scale)
+  "Draw FONT's CODE as its outline inside the TeX box, or return NIL when this
+glyph has no outline (the caller then draws the display font's glyph instead).
+
+The mapping is the SVG renderer's: one font unit is the design size / 1000, the
+glyph keeps its own origin, and its ink bottom is brought onto the box's depth
+so that TeX's shift_amount finishes the placement.  Latin Modern's advance is
+CM's width (bracketleft.v2 is 417 units, cmex 2 is 4.167pt), so nothing has to
+be stretched horizontally -- which is the whole point, since stretching is what
+went wrong.  Where LM *does* draw the shape wider than the box CM made for it
+(the contour integral's advance is 665 units where cmex 72's box is about 4.7pt,
+and the 24pt design is wider still), the outline is fitted to the box width
+instead, so it cannot overhang the formula's edge."
+  (let* ((name (cmex-outline-name font code))
+         (entry (and name (assoc name eikonal.typesetting::*math-glyph-paths*
+                                 :test #'string=))))
+    (when entry
+      (let* ((ink-box (third entry))                     ; (x0 y0 x1 y1)
+             (ink-bottom (second ink-box))
+             (ink-top (fourth ink-box))
+             (unit (/ (float (tex:math-font-size font) 1.0d0) 1000.0d0))
+             (depth (tex:char-depth-of font code))
+             ;; TeX's y grows upwards and its reference point is the baseline
+             (origin-y (- baseline (* scale (- (- depth) (* ink-bottom unit)))))
+             (pixel-y (* unit scale))
+             (box-width (* scale (tex:char-width-of font code)))
+             (advance (second entry))
+             (pixel-x (if (plusp advance) (/ box-width advance) pixel-y)))
+        (when *draw-trace*
+          (format t "~&@@@OUTLINE ~a code=~a outline=~a box extent=~a bottom=~a ~
+ink top/bottom=~a/~a~%"
+                  (tex:math-font-name font) code name
+                  (+ (tex:char-height-of font code) depth)
+                  (+ baseline (* depth scale))
+                  (- origin-y (* ink-top pixel-y))
+                  (- origin-y (* ink-bottom pixel-y))))
+        (let ((polygons (outline-polygons (outline-segments name)
+                                          x origin-y pixel-x pixel-y)))
+          ;; A circled operator is not one outline but several: \bigoplus is a
+          ;; disc with four arm-shaped holes cut out, \bigodot a ring with the
+          ;; dot sitting in the hole.  Drawing the contours one at a time fills
+          ;; the holes in -- the black circle the user saw -- and joining them
+          ;; into one polygon runs odd-even edges between them, blackening whole
+          ;; areas.  What the design means is the *symmetric difference* of the
+          ;; contour-bounded regions (a point is painted when an odd number of
+          ;; contours enclose it), which REGION-XOR builds out of region algebra
+          ;; so that the rasterizer fills it -- with antialiasing, which the old
+          ;; hand-written scanline fill did not have.  A single-contour glyph
+          ;; (a fence, a radical, a union) goes through DRAW-POLYGON* unchanged.
+          (when polygons
+            (if (rest polygons)
+                (eikonal.clim:draw-design
+                 stream
+                 (reduce #'region-xor
+                         (mapcar #'eikonal.clim:make-polygon* polygons))
+                 :filled t)
+                (eikonal.clim:draw-polygon* stream (first polygons) :filled t))))
+        t))))
+
 (defparameter *draw-trace* nil
   "When true, DRAW-CHAR prints the size and the baseline it picks for a glyph
 that is drawn scaled.  Bound from the REPL when a glyph does not look right.")
@@ -250,7 +642,13 @@ SYMBOLS-UNICODE.LISP), is scaled to fill the box and its top is put at the box's
 top.  TeX's own shift_amount has already placed the box, so this is what makes a
 radical's hook meet its overbar and a \left( end where the matrix does -- an
 em-based guess put the radical's hook above the bar, because a radical's ink
-sits at the top of its box while a DejaVu paren's sits near the middle."
+sits at the top of its box while a DejaVu paren's sits near the middle.
+
+A *fence* or a *grown radical* is the exception: it is drawn from its own
+Computer Modern design when there is one, and only the glyphs that have none are
+substituted for (see the section above DRAW-GLYPH-OUTLINE)."
+  (when (draw-glyph-outline stream x baseline font code scale)
+    (return-from draw-char t))
   (let* ((design (tex:math-font-size font))
          (height (tex:char-height-of font code))
          (depth (tex:char-depth-of font code))
@@ -267,7 +665,7 @@ sits at the top of its box while a DejaVu paren's sits near the middle."
              ;; around the baseline, so the box has to be filled in either
              ;; case.  Ordinary letters have no entry here and keep the plain
              ;; baseline placement.
-             (ink (gethash (char-code character) *ink-boxes*))
+             (ink (glyph-ink-box font code (char-code character)))
              (size (if ink
                        ;; the ink fills the box: (top - bottom) is in 1/1000 em
                        (max 1 (round (* scale (+ height depth) 1000
@@ -278,7 +676,27 @@ sits at the top of its box while a DejaVu paren's sits near the middle."
                      ;; box top, then down by the ink's own top
                      (+ (- baseline (* scale height))
                         (floor (* (first ink) size) 1000))
-                     baseline)))
+                     baseline))
+              ;; Borrowed metrics: TeX laid this glyph out with a width it does
+              ;; not have (a letter variant borrows its source letter's, anything
+              ;; else gets a neutral half em -- see UNICODE.LISP; a scaled glyph
+              ;; keeps the *design's* width, and Computer Modern's tall delimiters
+              ;; hardly widen as they grow: the 24pt brace is 5.8pt wide, as wide
+              ;; as the 12pt one), while what is drawn here is the display font's
+              ;; own glyph, as wide as it is.  Where the two disagree the ink sits
+              ;; off to one side of the box: `a≠b` came out with 11px to the left
+              ;; of the relation and 7px to the right, and a grown brace stuck out
+              ;; of the formula's right edge.  Centre the glyph in the box it was
+              ;; laid out in.  Only a glyph drawn from another font needs it -- a
+              ;; Computer Modern glyph carries its own metrics -- which is the
+              ;; fallback glyphs (code >= #x80) and every glyph scaled into its
+              ;; box.
+              (x (if (or ink (>= code #x80))
+                     (+ x (round (- (* scale (tex:char-width-of font code))
+                                    (eikonal.clim:stream-string-width
+                                     stream (string character) :text-style style))
+                                  2))
+                     x)))
           (when *draw-trace*
             (format t "~&@@@DRAW font=~a code=~a char=~s size=~a y=~a ink=~s ~
 scale=~s h=~a d=~a extent=~a design=~a style=~a~%"

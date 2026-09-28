@@ -31,19 +31,71 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *cmex-glyph-unicode*
-  '((80 . 8721) (81 . 8719) (82 . 8747) (83 . 8747) (84 . 8721)
-    (85 . 8721) (86 . 8721) (87 . 8721)
-    (88 . 8721) (89 . 8719) (90 . 8747) (91 . 8747) (92 . 8721)
-    (93 . 8721) (94 . 8721) (95 . 8721)
+  ;; cmex10 slot -> Unicode preview glyph.  Every *size* of one delimiter maps
+  ;; to the same codepoint: cmex draws a bracket at 12/18/24/30pt as four
+  ;; designs (cmex10.tfm's NEXTLARGER chain 2 -> 104 -> 20 -> 34), and the
+  ;; renderer scales whichever one TeX picked onto the box TeX made for it, so
+  ;; the codepoint only has to name the *shape*.
+  ;;
+  ;; The parentheses were the only fences with an entry.  Every other fence fell
+  ;; back to its own slot number, which is a control character: a \left[ asked
+  ;; the display font for U+0002, got a .notdef box drawn at the wrong size, and
+  ;; the formula came out with its ink above its own box.  (\lbrace was worse
+  ;; still -- the named fences did not even resolve; see FENCE in the math
+  ;; extension.)
+  '((80 . 8721) (81 . 8719) (82 . 8747) (83 . 8899) (84 . 8898) (85 . 10756)
+    (86 . 8897) (87 . 8896) (72 . 8750) (74 . 10752) (76 . 10753) (78 . 10754)
+    (96 . 8720)
+    ;; and their display-size designs (the cmex10 NEXTLARGER chain): one shape
+    ;; per chain, not one per slot -- 91 is \bigcup's 24pt union, not an integral.
+    (88 . 8721) (89 . 8719) (90 . 8747) (91 . 8899) (92 . 8898) (93 . 10756)
+    (94 . 8897) (95 . 8896) (73 . 8750) (75 . 10752) (77 . 10753) (79 . 10754)
+    (97 . 8720) (70 . 10758) (71 . 10758)
+    ;; parentheses: 0/16/18/32 are \big( at 12/18/24/30pt, 1/17/19/33 the right
+    ;; one; 40/41 are the engine's own printable aliases for them.
     (0 . 40) (1 . 41) (16 . 40) (17 . 41) (18 . 40) (19 . 41)
-    (40 . 40) (41 . 41)
+    (32 . 40) (33 . 41) (40 . 40) (41 . 41)
+    ;; [ ]        (2 -> 104 -> 20 -> 34, and 3 -> 105 -> 21 -> 35)
+    (2 . #x005B) (104 . #x005B) (20 . #x005B) (34 . #x005B)
+    (3 . #x005D) (105 . #x005D) (21 . #x005D) (35 . #x005D)
+    ;; \lfloor \rfloor   (4 -> 106 -> 22 -> 36, 5 -> 107 -> 23 -> 37)
+    (4 . #x230A) (106 . #x230A) (22 . #x230A) (36 . #x230A)
+    (5 . #x230B) (107 . #x230B) (23 . #x230B) (37 . #x230B)
+    ;; \lceil \rceil     (6 -> 108 -> 24 -> 38, 7 -> 109 -> 25 -> 39)
+    (6 . #x2308) (108 . #x2308) (24 . #x2308) (38 . #x2308)
+    (7 . #x2309) (109 . #x2309) (25 . #x2309) (39 . #x2309)
+    ;; { }   (8 -> 110 -> 26, 9 -> 111 -> 27; the chain runs on to 40/41, which
+    ;; the engine has already claimed for the printable parentheses)
+    (8 . #x007B) (110 . #x007B) (26 . #x007B)
+    (9 . #x007D) (111 . #x007D) (27 . #x007D)
+    ;; \langle \rangle   (10 -> 68 -> 28 -> 42, 11 -> 69 -> 29 -> 43)
+    (10 . #x27E8) (68 . #x27E8) (28 . #x27E8) (42 . #x27E8)
+    (11 . #x27E9) (69 . #x27E9) (29 . #x27E9) (43 . #x27E9)
+    ;; | ‖ -- the bar is drawn from extensible pieces (12: REP 14), the double
+    ;; bar is 13.
+    (12 . #x007C) (13 . #x2016)
+    ;; arrows: \left\updownarrow, \uparrow, \downarrow, \Uparrow, \Downarrow.
+    (119 . #x2195) (120 . #x2191) (121 . #x2193)
+    (126 . #x21D1) (127 . #x21D3)
     (112 . 8730) (113 . 8730) (114 . 8730) (115 . 8730)
     (116 . 8730) (117 . 9474) (118 . 8730)))
 
 (defparameter *cmsy-glyph-unicode*
+  ;; cmsy10 slot -> Unicode preview glyph, for the slots whose codepoint is not
+  ;; the slot number.
   '((0 . 8722) (1 . 8901) (2 . 215) (3 . 2217) (4 . 247) (5 . 8900)
     (6 . 177) (7 . 8723) (8 . 8853) (9 . 8854) (10 . 8855) (11 . 8856)
     (12 . 8857) (18 . 8725) (49 . 8734)
+    ;; The fences whose *small* variant is a cmsy glyph -- the floor, ceiling,
+    ;; brace and angle brackets, the bars, the up-down arrows, the backslash.
+    ;; (The other fences are ASCII in cmr and need no entry.)  Without these the
+    ;; slot number was taken for a codepoint: `{x}` asked the display font for
+    ;; #\f, `\lfloor x\rfloor` for #\b.  Codes 19..48 are covered by the symbol
+    ;; table, which the math extension merges into this one.
+    (98 . #x230A) (99 . #x230B) (100 . #x2308) (101 . #x2309)
+    (102 . #x007B) (103 . #x007D) (104 . #x27E8) (105 . #x27E9)
+    (106 . #x2223) (107 . #x2225) (108 . #x2195) (109 . #x21D5)
+    (110 . #x005C)
     ;; cmsy radical signs (cmsy10 112 = \sqrt; 113–115 are larger variants).
     (112 . 8730) (113 . 8730) (114 . 8730) (115 . 8730)))
 
@@ -118,12 +170,23 @@ counterpart is not the same code point.")
   '((0 . "parenleft.v2") (1 . "parenright.v2")
     (16 . "parenleft.v4") (17 . "parenright.v4")
     (18 . "parenleft.v6") (19 . "parenright.v6")
-    (80 . "summation") (84 . "summation") (85 . "summation")
-    (86 . "summation") (87 . "summation")
-    (88 . "summation.v1") (92 . "summation.v1") (93 . "summation.v1")
-    (94 . "summation.v1") (95 . "summation.v1")
+    ;; big operators: base design and its display design.  One shape per
+    ;; NEXTLARGER chain -- 84 is \bigcap, not a summation, and 91 is \bigcup's
+    ;; 24pt union, not an integral.
+    (80 . "summation") (88 . "summation.v1")
     (81 . "product") (89 . "product.v1")
-    (82 . "integral") (83 . "integral") (90 . "integral.v1") (91 . "integral.v1")
+    (82 . "integral") (90 . "integral.v1")
+    (83 . "uni22C3") (91 . "uni22C3.v1")
+    (84 . "uni22C2") (92 . "uni22C2.v1")
+    (85 . "uni2A04") (93 . "uni2A04.v1")
+    (86 . "uni22C0") (94 . "uni22C0.v1")
+    (87 . "uni22C1") (95 . "uni22C1.v1")
+    (70 . "uni2A06") (71 . "uni2A06.v1")
+    (74 . "uni2A00") (75 . "uni2A00.v1")
+    (76 . "uni2A01") (77 . "uni2A01.v1")
+    (78 . "uni2A02") (79 . "uni2A02.v1")
+    (96 . "uni2210") (97 . "uni2210.v1")
+    (72 . "contourintegral") (73 . "contourintegral.v1")
     ;; radicals: 112..115 = 12/18/24/30pt, 116/117/118 = extensible pieces
     (112 . "radical.v1") (113 . "radical.v2")
     (114 . "radical.v3") (115 . "radical.v4")

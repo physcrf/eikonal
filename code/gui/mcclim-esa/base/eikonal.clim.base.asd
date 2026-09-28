@@ -37,4 +37,7 @@
                (:file "delete-table")
                (:file "motion-table")
                (:file "transform-table")
-               (:file "global-command-table")))
+               (:file "global-command-table")
+               ;; 按缓冲区的模式挑视图（MAKE-VIEW-FOR-BUFFER）；切模式在
+               ;; EIKONAL.CLIM 的 MODE.LISP 里。
+               (:file "mode")))

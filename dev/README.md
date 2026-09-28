@@ -113,6 +113,21 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 反过来 `CLIM` 的符号在哪儿都能用。症状是读到一个就 `Package FRAME does not exist`
 掉进调试器（而且**调试器会把后续送入的表达式也吃掉**，看起来像「卡住」）。
 
+### 4.5 两个 `current-buffer`（名字撞车，藏过一个 bug）
+
+| 写法 | 读的是 |
+|---|---|
+| `(current-buffer)` / `(current-buffer frame)` —— `repl/climacs-tools.lisp` 里那个，以及 `eikonal.clim.base` 包内那个（`base/with-current-cursor.lisp`） | **窗格上的视图**（`stream-default-view`）→ 一般就是「正在编辑的那个」✓ |
+| `frame:current-buffer` —— `eikonal.esclados.frame:current-buffer`，**零参数** | 走 `present-buffer`。ESCLADOS 默认实现是 `(FIRST (BUFFERS FRAME))` = **视图表里第一个视图**的缓冲区 ✗ |
+
+**零参数这一点要记住**：`(frame:current-buffer frame)` 报 `invalid number of arguments: 1`
+（实测），而这个错会把 REPL 打进调试器。
+
+前者对、后者错（错到 2026-09-25 才修），而测试里查的一直是前者 ——「白标签/模式行的
+高亮认错缓冲区」这个 bug 就住在两者的缝里。现在 `frame:present-buffer` 有方法按
+**当前窗格上显示的那个**答（`tab-bar.lisp`），但「当前缓冲区」这个词仍然有两个意思：
+问的时候先明确要的是**窗格上那个**还是**标签表里那个**。
+
 ### 5. 找窗格要按类型，不要按名字
 
 `clim:find-pane-named` 是**符号同一性**匹配：窗格建的时候用的是建它那个包里的
@@ -164,8 +179,15 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 `snapshot-frame` 先试 `sheet-direct-mirror`，**它经常是 NIL**；这时退回用 X 抓窗口
 （`import -window`），而且**必须套 `timeout`**，否则 `import` 会一直等下去把测试挂住。
-`audits/` 里的像素断言不需要窗口：它们把公式/行直接画进 `mcclim-raster-image` 的
-离屏画布。PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
+`audits/` 里的像素断言不需要窗口：它们把公式/行直接画进 `mcclim-raster-image` 的离屏画布。
+PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
+
+**2026-09-25 补：活窗口这两个通道都不可信** ✗。要判断「画面变没变」（比如点标签之后正文
+有没有重画），实测 `mirror-image` 读出来的镜像里正文区**只有一条 2 像素宽的竖线**（文字
+根本不在里面），而 `import -window` 抓下来的是**撕裂的半张图**。所以那条 bug 最后是靠
+① 用户的眼睛、② 直接断言**绘制记录**（`test-tabs.lisp` 末尾三条：视图挂到窗格上时必须
+`forget-painted-state`，否则重放会以为「屏幕上已经画过了」而一个像素都不画）定下来的。
+详见 `local-progress.md` §8 2026-09-25。
 
 ### 7.4 测真实输入时，屏幕上只留**一个**窗口
 
@@ -200,7 +222,8 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 - 每个审计是 `sbcl --non-interactive --load <脚本>`；**只加载、不开窗**；
 - 结论打成 `@@@ 通过 <名字>` / `@@@ 失败 <名字>`，最后一行
   `@@@ 失败数 = N`（有的写 `@@@ 通过 N，失败数 = M`）；
-- 原始输出存同名 `.log`，和脚本一起进仓库（`.log` 里出现的旧路径是历史记录，不用改）；
+- 原始输出存同名 `.log`（**它不进仓库**：`.gitignore` 第 12 行有 `*.log`，`dev/audits/` 下
+  只有 `.lisp` 是跟踪的；`.log` 里出现的旧路径是历史记录，不用改）；
 - 断言要能**真的失败**：加像素/度量断言时，先确认在旧行为下它会红（这一路上有三条
   断言因为「怎么写都过」被重写过）。
 
@@ -214,7 +237,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 cd dev/audits
 for f in check-formula-inline check-rich-text-framework check-rich-text \
          check-decoration-editing check-soft-wrap check-variable-text-layout \
-         check-math-objects check-rich-text-objects; do
+         check-math-objects check-math-forms check-rich-text-objects; do
   printf '%-30s ' "$f"
   sbcl --non-interactive --load $f.lisp > $f.log 2>&1
   grep -E '^@@@ (失败数|通过 [0-9]+，)' $f.log | tail -1
@@ -228,9 +251,17 @@ cd dev/repl
 ./climacs-repl-up.sh                       # 后台起一个常驻 SBCL（首次会编译）
 ./repl-eval.sh climacs-tools.lisp          # 装上调试工具
 ./repl-eval.sh demo-objects.lisp           # 演示：对象文档（公式 + 富文本 + 文本）
+./repl-eval.sh demo-formulas.lisp          # 演示：55 行十节 —— 数字/算术关系/上下标根号/十个重音/
+                                           #       每种括号套矩阵/大运算符（上下限叠放 vs 在右边）/
+                                           #       矩阵与方程组/函数名与 lim/希腊字母与符号表/真式子
+                                           #       （看一眼用：括号要包住矩阵、大根号要细、lim 里有箭头）
 ./repl-eval.sh test-multi-window.lisp      # 多窗口：两个 frame、互不干扰、逐个关闭
-./repl-eval.sh test-tabs.lisp              # 标签栏：开三个、点标签切、关标签（8/8）
+./repl-eval.sh test-tabs.lisp              # 标签栏：点标签切、关标签、新建不重名、换视图重画（20/20）
 ./repl-eval.sh test-split-layout.lisp      # 分区：分/合的落点，含上下分与混合场景（18/18）
+./repl-eval.sh test-modes.lisp             # 模式：命令表/编辑器变量/视图工厂、切模式换视图、隔离（66/66）
+./repl-eval.sh probe-tab-click.lisp        # 标签栏：标签列表/窗格显示/白标签三者是否一致；逐个合成点击
+./repl-eval.sh probe-multi-tabs.lisp       # 铺几个不重名、各有内容的标签（留着给真鼠标点）
+./repl-eval.sh probe-tab-repaint.lisp      # 点标签后**画面**变没变（结论：活窗口的镜像/X 抓图都测不准）
 ./repl-eval.sh probe-tab-layout.lisp       # 布局树：标签栏在 split rack 上方、文本区高度
 ./repl-eval.sh probe-split.lisp            # 分区：左右分/上下分/收成一块各块的落点
 ./repl-eval.sh probe-split-tree.lisp       # 分区前后整棵 sheet 树（类型 + rel/native 坐标）
@@ -254,6 +285,7 @@ cd dev/repl
 | `check-soft-wrap.lisp` | 软换行：折行范围/宽度、不切词、caret 跨行、命中、逐行墨迹（12 项） |
 | `check-variable-text-layout.lisp` | 不等宽/不等高布局：行高/行顶/列→x/命中/bounding/墨迹（8 项） |
 | `check-math-objects.lisp` | **对象 API**：公式用 Lisp 表达式写、present 成 presentation、表语法、原子间距、符号表与度量、字形墨迹盒映射、颜色、`insert-document`（51 项） |
+| `check-math-forms.lisp` | **形式表与几何不变量**：文件头那张表里 43 种写法逐个排得出（式子拿得回来）、上下标/关系/横线/重音的几何差别、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式在离屏画布上量像素）、**重音的记号不是空框**（.notdef 也有度量也在盒内，所以单有一条）、**括号**（名字两种拼法同一个括号、字形是图形字符而不是空框/字母、跟着内容长高、长大了画 CM 自己的轮廓 —— 轮廓名只对 cmex 生效、轮廓表与轮廓数据一致、墨迹正好落在盒里）、度量是纯函数、`:scale` 线性、重音出错路径（126 项） |
 | `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`（15 项） |
 | `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |
 
@@ -267,29 +299,131 @@ cd dev/repl
   `Unary-operator-textual-symbol` / `Binary-operator-symbol` / `N-ary-operator-symbol`
   分类生成。
 - `generate-cm-metrics.py` → `../code/extensions/math/cm-metrics.lisp`：真 TFM
-  （`tftopl` 读 cmr/cmmi/cmsy/cmex 的 10/7/5pt）里全部字形的度量。引擎自带的字体表只覆盖
-  它测试用到的字形（cmsy10 只有 0–18、49、112、126），`≤`(20)、`→`(33)、`∈`(50) 取不到
-  度量就是**空盒**——符号会静默消失。
+  （`tftopl` 读 cmr/cmmi/cmsy/cmex 的 10/7/5pt）里全部字形的度量，外加两张「引擎按什么
+  **挑**字符」的表：`*cm-larger-variants*`（`NEXTLARGER` 链 —— 同一个定界符的各个尺寸）
+  与 `*cm-extensible*`（可扩展定界符由哪几块拼）。引擎自带的字体表只覆盖它测试用到的
+  字形（cmsy10 只有 0–18、49、112、126），`≤`(20)、`→`(33)、`∈`(50) 取不到度量就是
+  **空盒**——符号会静默消失；变体链也只手写了圆括号 `0→16→18`，别的括号因此长不高。
+  **读 `tftopl` 的坑**：它的 `O` 是八进制，`NEXTLARGER O 150` 是十进制 104。
 - `generate-symbols-unicode.py` → `../code/extensions/math/symbols-unicode.lisp`：CM 没有
   字形、但显示字体画得出来的符号（DejaVu Serif 与 FreeSerif 两张 cmap 都读；FreeSerif
   由 McCLIM 以可选家族 `:free-serif` 提供）。同一个脚本还量出「自带尺寸」字形
   （定界符/根号/大运算符等 48 个码位）的**墨迹盒**，`formula.lisp` 用它把字形映射到
   TeX 度量盒。
+- `../typesetting/tools/gen-glyph-paths.py` → `../typesetting/src/glyph-paths.lisp`：从
+  本机的 `latinmodern-math.otf` 抽出「没有 Unicode 码位」的轮廓（MATH 表的各档尺寸 +
+  可扩展件的拼块），`formula.lisp` 用它把**定界符**画成 CM 自己的设计（`M L H V C Z`
+  的绝对路径，采样展平后交给 `draw-polygon*`）。`BASES` 决定抽哪些基码 ——
+  漏一个定界符，那一档括号就只能拿文字字体凑。
 - `run-typesetting-tests.lisp`：跑 `typesetting` 自己的 639 项测试（改引擎时的回归）。
 - `probe-objects.lisp` / `probe-render.lisp`：对象 API 的冒烟探针、把公式放大画成 PPM。
 
-## 五、现状（2026-09-24）
+## 五、现状（2026-09-28）
 
-- **八套审计全绿**：10 + 16 + 11 + 21 + 12 + 8 + 51 + 15 = 144 项断言。
+- **九套审计全绿**：10 + 16 + 11 + 21 + 12 + 8 + 51 + 153 + 15 = 297 项断言。
+  （外加 `typesetting` 自己的 639 项，`dev/tools/run-typesetting-tests.lisp` 可跑。）
+- **用户看窗口后报的问题**（2026-09-28，都修了，`check-math-forms` 从 126 涨到 **153**）：
+  ① **`sum_i^n` 的 n 不在 Σ 上面** —— 引擎的叠放一直是对的（`(big sum i n B)` 的盒子把
+  n 放在 Σ 正上方），demo 把上限写漏了（`(big sum i 1 n B)` 里 1 是上限、n 掉进了 body）；
+  demo 已按 `\sum_{i=1}^{n}` 改成 `(big sum (= i 1) n B)`。
+  ② **根号比较大时比较粗** —— 长大的根号用的是 cmex 的设计（12/18/24/30pt），而轮廓表
+  `*cmex-fence-glyph-names*` 只列了括号，回退成把 U+221A 缩进 24pt 的盒里。现在长大的
+  **根号也走轮廓**（`radical.v1..v4` 与可扩展件），表与函数改名 `*cmex-outline-glyph-names*` /
+  `cmex-outline-name`；10pt 根号（cmsy 112）不动。
+  ③ **`lim_{x\to0}` 的 to 没显示** —— 墨迹盒表按**码位**索引，而 U+2192 既是 `\to` 又是
+  `\vec`：重音要缩进小盒（上一轮塞进 `*ink-boxes*` 的 `(250 -750)`）把关系箭头也缩到了
+  5px。现在 `\vec` 的数值挪到按 (字体 . 槽位) 的 `*ink-boxes-by-code*`（cmr 23），
+  `\to`（cmsy 33）按自己的大小画。**反证过**：恢复旧行为，`to` 那两条与根号四条都红。
+  ④ **第 5、6 节乱码**：`(delim Vert …)` 这类**大写括号名**被 `name-key`
+  按普通符号小写化了（`Vert` → `vert`），要用 `:Vert`；更主要的是**大运算符的显示器变体**
+  槽位没映射 —— display style 会把 `\sum` 等换成 cmex 的另一档（`\sum` 80→88、`\bigcup`
+  83→91），盒里带的是那一档，而它不在符号表里：cup(91) 画成了积分、cap(92) 画成了求和，
+  `\oint`(73) `\odot`(75) `\oplus`(77) `\otimes`(79) `\coprod`(97) 干脆按码位当 ASCII
+  画（'I' 'K' 'M' 'O' 'a'）。现在按 NEXTLARGER 链把**整条链答同一个字形**（`cmex-larger-chain`），
+  排版引擎那张预览表 `*cmex-glyph-unicode*` 的 88..95 也一并改正（它原先把 91/92 当成积分/求和）。
+  ⑤ **第 6 节空框**：字形答对了，但 ∪ ∩ ⊕ ⊗ ∐ ∮ 的码位（U+22C2/C3、U+2A00..、U+222E）
+  DejaVu Serif 没有，而唯一有它们的第二字体是个 **CFF OpenType**，McCLIM 的 `zpb-ttf`
+  只收 TrueType 轮廓（加载直接报 `UNSUPPORTED-FORMAT`）。改法：**也画 LM 轮廓** ——
+  `gen-glyph-paths.py` 的 BASES 加上这些 n-ary 算子的码位（生成 169 → 191 个字形），
+  `*cmex-outline-glyph-names*` 与排版引擎的 `*cmex-glyph-names*` 各加「基础档 + 显示器档」
+  两条。∮ 的 LM 设计比 CM 的盒宽（665/999 units 对 ~4.7pt），所以 `draw-glyph-outline`
+  多了一条**按前进宽度横向贴合盒宽**（括号的前进宽度本就等于盒宽，位移为 0，不受影响）。
+  ⑥ **第 6 节最后两个是大黑圈**：⊕/⊗ 是「圆环 + 十字」的多轮廓字形（⊕/⊗ 各 5 条轮廓，
+  ⊙ 3 条含「孔里一个点」），而轮廓代码原先把**每条轮廓各画一遍再填充** —— 圆环的外圈一填
+  就是实心圆。**第一版修法**是把所有轮廓并成**一个**多边形填充，结果更糟：CLIM 对自交多边形
+  用**奇偶规则**（`specification/regions.tex`），并的时候产生的**跨接边**被算成穿越，整片区域
+  被涂黑（用户报的「黑色地带」）。**第二版**逐扫描线按奇偶规则填（`fill-contours-even-odd`），
+  孔对了，但逐行 `draw-rectangle*` 是**整数行上的硬边**，圆环看着还是锯齿（用户报的「圆圈
+  有点锯齿」）。**现在**改用**区域代数**：对每条轮廓造一个多边形区域，求它们的**对称差**
+  （`region-xor` = `union(diff a b, diff b a)`，几何包里的 `region-exclusive-or` 没导出，
+  这里自己拼；对称差正是偶奇的语义 —— 被奇数条轮廓包住的点才涂），再交给光栅器
+  `draw-design :filled t` 填充。于是既保住孔（含 ⊙ 那种点在孔里的嵌套），边缘又拿到
+  **抗锯齿**（`fill-contours-even-odd` 已删）。两条判据：墨迹覆盖率证明孔还在（实心圆约
+  0.78，⊕/⊗ 是 0.28/0.24），**部分覆盖像素**证明边缘抗锯齿（⊕/⊗ 各约 270 个；老的逐行
+  填充实测 **0** 个 —— 这条断言在旧行为下会红）。「墨迹落在盒里」抓不到它 —— 实心圆也在盒里。
+  **已知缺口**：只有可扩展件、没有整档设计的冷门括号（双竖线、上下箭头、`lgroup`、
+  `lmoustache`、`bracevert`）的**件字形还没做**，画出来是 ASCII，所以先从 demo 里摘掉并
+  在行内注明；普通括号/方括号/花括号/取整/尖括号用的是整档设计，不受影响。
+  细节见 `local-progress.md` §8 2026-09-28 又续。
+- **公式的括号**（2026-09-28 两轮：「更多数学公式」语料 82 条逼出来的）：
+  ① `(delim lbrace x rbrace)` 这类**具名括号根本没画出来** —— `fence` 拿被 reader 大写过的
+  `(string name)` 去查小写的括号表，查不到就按空括号处理（只有 `|(|` 这种竖线引用写法能用）；
+  ② 画出来是**空框或字母** —— cmex 的 `[`/`⌊`/`{`/`⟨`/`|` 与 cmsy 的 98–110 在「槽位 → Unicode」
+  表里都没有条目，退化成「码位就是字符」（`2` 是控制符 → 空框，`102` 是 ASCII `f`）；
+  ③ **长不高** —— 引擎的变体链只有圆括号 `0→16→18`，套两行矩阵时别的括号停在 12pt
+  （内容 18.9pt）；现在变体链与可扩展配方由 `generate-cm-metrics.py` 从真 TFM 的
+  `NEXTLARGER`/`VARCHAR` 生成；
+  ④ **形状不对** —— 哪怕长上去了，画的还是把文字字体的字形按盒高缩放出来的一砣，而 CM 的
+  高括号只长高不长胖（24pt 花括号宽 7.5pt）。现在长大那一档（cmex 的 12/18/24/30pt）
+  **画 CM 自己的轮廓**（LM Math 的 `.v2/.v4/.v6/.v7`，见 `typesetting/tools/gen-glyph-paths.py`），
+  与 SVG 渲染器同一套映射；竖线 `|` 与斜杠不走轮廓（LM 的台阶与 CM 对不上）。
+  **已知未修**：竖线括号是断的（6pt 小段叠成的可扩展件，段间有空隙），见 §8 末尾。
+  想看一眼：`dev/repl/demo-formulas.lisp`（第 5 节：每一种括号各套一个两行矩阵，都该包住它）。
+  细节见 `local-progress.md` §8 2026-09-28 续 / 再续。
+- **公式的形式表、几何不变量与重音**（2026-09-28 新审计 `check-math-forms.lisp`，现在是 **135/135**，
+  见上面那条的新增 9 条）：
+  43 种写法逐个排得出、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式）、**重音的记号不是
+  空框**、**括号**（见上一条）、度量是纯函数、`:scale` 线性。这一轮顺手修掉三个真问题：`(accent NAME x)` 补上
+  （十个重音名）；`<=`/`>=`/`!=` 这些 ASCII 拼法映到规范名 leq/geq/neq（原先单独写会退化成
+  直立文本）；**重音曾画成空框** —— 画那一侧把 cmr 的 18..23 按码位当字符去问显示字体，
+  补了 Unicode 映射（`vec` 用 U+2192 →，TeX 那个 U+20D7 两张显示字体都没有；再给箭头补了
+  一对墨迹盒数值，让它缩放着浮在字母上方；借来度量的字形（`≠` 之类）在 DRAW-CHAR 里按实测字宽居中，两侧间隙不再一边宽一边窄；`neq`/`!=` 的类别也补成 Rel —— 它只走 Unicode 退化表，那条路一度把类别写成 :ord，`a≠b` 两侧因此没有间距）。
+  想看一眼：`dev/repl/demo-formulas.lisp`（55 行十节，覆盖形式表里的每一种写法）。
+  细节见 `local-progress.md` §8 2026-09-28。
+- **模式（mode）**（2026-09-24 会话 10）：模式 = **命令表** + 每缓冲区状态 + **编辑器变量**
+  （缓冲区 → 模式沿父链 → 全局表 → 默认值）+ **视图工厂**；`M-x Set mode` 切模式，换掉显示
+  该缓冲区的每个窗格上的视图、命令表跟着换，标签表不动。`test-modes.lisp` **66/66**，
+  含真按键（模式自己表里绑的键敲得出来）与隔离（分区里两块显示不同缓冲区时，各按
+  **自己缓冲区**的模式查表，切一个不动另一个）。没设模式时行为逐字节不变（`buffer-mode`
+  为 NIL 即 fundamental）。**没做**：minor mode、按文件类型自动选模式、模式 hook。加一门语言
+  的三步见 `documentation/local-progress.md` §4。
 - **多窗口**（多个独立 frame）：实现且验证过（`test-multi-window.lisp` 11/11，含两张
   内容不同的窗口快照）。
 - **浏览器式标签栏接回窗口顶部了**（2026-09-24）：`tab-bar-pane` 进了 `:PANES`
-  （窗口顶部一行，每个缓冲区一个标签，当前那个白底凸起），`test-tabs.lisp` **8/8**
-  （开三个、点标签切、关标签、最后一个不让关）。点击走窗格自己的
+  （窗口顶部一行，每个缓冲区一个标签，当前那个白底凸起），`test-tabs.lisp` **20/20**
+  （点标签切、关标签、最后一个不让关、新建的缓冲区名字不重、**换视图要重画**）。
+  点击走窗格自己的
   `HANDLE-EVENT`；菜单栏的「Buffers」菜单作为第二条路保留（见「约定与坑」第 6 条，
   那里解释了为什么早先以为「只有菜单栏能点」是错的）。
-  **待用户确认**：用**真鼠标**点标签栏上一个标签（屏幕上只留一个窗口，见第 7.4 条）。
-  键盘绑定（`C-TAB`/`C-S-TAB`/`C-M-n`/`C-M-w`）写好但未验证。
+  **2026-09-25 修掉「点标签没反应」** ✓：点击一直是通的，没反应的是**高亮** ——
+  白标签与模式行原先都取 `(FRAME:CURRENT-BUFFER)`，而它走 `(FIRST (BUFFERS FRAME))`
+  （视图表里第一个视图的缓冲区），点谁都不动。现在按**当前窗格上显示的那个**答
+  （`frame:present-buffer` 的方法，`tab-bar.lisp`）；顺带把 `COM-CLOSE-BUFFER`、
+  `COM-NEXT-BUFFER`、`COM-SET-MODE` 都拉回正轨。诊断工具：`probe-tab-click.lisp`；
+  测到的现象与旧行为下的红字记在 `local-progress.md` §8 2026-09-25。
+  **同一天还修掉「新建缓冲区重名」** ✓：ESCLADOS 给每个新缓冲区的默认名字都是
+  `*scratch*`，而菜单栏是**按名字**建条的 —— 连点两次「New buffer」会让
+  `ADD-MENU-ITEM-TO-COMMAND-TABLE` 抛 `COMMAND-ALREADY-PRESENT`（实测 REPL 掉进调试器；
+  从命令里撞上很可能冻住窗口）。现在 `MAKE-NEW-BUFFER` 给的名字是 `*scratch*`、
+  `*scratch*<2>`…。**写新代码时的规矩**：往 `buffers-table` 加条目要按名字，所以
+  **缓冲区名字必须唯一**。
+  **同一天还修掉「视图换了、画面没重画」** ✓（用户真鼠标验出来的）：白底与模式行都跟着换了、
+  **正文没变**。视图是长期存在的（每个缓冲区一个），它记的「屏幕上已经画过哪些行」说的是
+  **上一次**那块屏幕；复用它时重放的两道判断全落空、一个像素都不画。现在 `ATTACH-VIEW` 挂上
+  视图时调 `FORGET-PAINTED-STATE`（并把它导出）。**写新代码时的规矩**：把视图挂到窗格上
+  就一定要清掉它的绘制记录。
+  **待用户确认**：修完这一条之后**再点一遍**标签（白底、模式行、正文应该**三者一致**地跟着
+  换）。第一次真鼠标点击已经验过「白底与模式行跟着走」和「`New buffer` 两次不出错」。
 - **窗口分区**（`code/gui/mcclim-esa/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
   `C-M-0` 关一块、`C-M-1` 只留一块）：分/合、窗格数都验证过；改完布局要整帧重画
   （见「约定与坑」第 3 条）。**回归测试：`test-split-layout.lisp`**（18 项，含上下分与

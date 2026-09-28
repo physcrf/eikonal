@@ -35,6 +35,10 @@
    #:insert-table
    #:delete-table
    #:make-climacs-clim-view
+   ;; 显示一个缓冲区该用哪个视图：问它的模式（见 MODE.LISP）。
+   #:make-view-for-buffer
+   ;; 切模式：换掉显示该缓冲区的各窗格上的视图（见 MODE.LISP）。
+   #:set-buffer-mode
    #:climacs-clim-view
    #:climacs-view
    #:output-history

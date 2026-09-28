@@ -119,6 +119,14 @@
   (let* ((climacs-clim-view (make-climacs-clim-view view))
          (history (output-history climacs-clim-view)))
     (reinitialize-instance history :stream pane)
+    ;; **让这个视图忘掉「屏幕上已经画过什么」**：视图是长期存在的（每个缓冲区一个，
+    ;; 切标签只是复用已有的那个），它记的行指纹与 PAINTED-TOP/WIDTH/STYLE 说的是
+    ;; **上一次显示它时**那块屏幕，而现在窗格上留着的是**别的**缓冲区的内容。
+    ;; 不清掉的话，重放里那三道判断会全部落空（PAINTED-TOP/宽/字型和上次一样 → 不清屏；
+    ;; 每行指纹也没变 → 不重画），于是新视图一个像素都不画、窗格上留着上一个缓冲区的字。
+    ;; 实测（用户真鼠标点标签）：白底与模式行都跟着换了，正文**没变**。见 VIEW.LISP 的
+    ;; FORGET-PAINTED-STATE —— 它就是为「屏幕被别人擦过/换过」这种情况准备的。
+    (eikonal.clim.view.fundamental:forget-painted-state history)
     (setf (eikonal.clim:stream-default-view pane) climacs-clim-view)
     (when previous (ignore-errors (base:hide-view previous)))
     ;; 挂上窗格的 view 就是这个 frame 的一个 view：frame:buffers（标签栏、modeline
@@ -177,10 +185,11 @@ scroller，父级永远是 viewport。"
       (setf (buf:filepath buffer) (first (directory ".")))
       (let* ((gutter (make-gutter-pane))
              (my-pane (make-climacs-pane gutter))
-             ;; scratch 缓冲区是纯文本：fundamental view 不做语法分析，也不像
-             ;; Common Lisp view 那样经过 INCREMENTALIST（拼写检查在那里面），
+             ;; 视图按缓冲区的模式挑（见 base/mode.lisp）：scratch 缓冲区还没有
+             ;; 模式，所以拿到的是默认的纯文本 fundamental view —— 它不做语法分析，
+             ;; 也不像 Common Lisp view 那样经过 INCREMENTALIST（拼写检查在那里面），
              ;; 所以这里没有任何单词会被查拼写。
-             (view (make-instance 'fundamental-syntax:view :buffer buffer)))
+             (view (make-view-for-buffer buffer)))
         (setf (eikonal.clim:stream-recording-p my-pane) nil)
         (setf (eikonal.clim:stream-end-of-line-action my-pane) :allow)
         (setf (frame:windows eikonal.clim:*application-frame*) (list my-pane))

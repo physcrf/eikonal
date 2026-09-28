@@ -16,10 +16,13 @@
 ;;;;               which is a math variable (italic)
 ;;;;   (+ a b) (- a b) (* a b)                          operators, spaced by class
 ;;;;   (/ a b) (frac a b)                               a fraction
-;;;;   (= a b) (< a b) (> a b) (<= a b) (>= a b) (neq a b) (in a b)   relations
+;;;;   (= a b) (< a b) (> a b) (<= a b) (>= a b) (neq a b) (!= a b) (in a b)
+;;;;                                                    relations (ASCII
+;;;;                                                    spellings work too)
 ;;;;   (^ a b) (sup a b) (_ a b) (sub a b)              scripts
 ;;;;   (sqrt x) (sqrt x n) (binom a b) (over x) (under x)
 ;;;;   (accent NAME x) (delim LEFT x RIGHT)             fences and accents
+;;;;               accents: hat check breve acute grave tilde bar dot ddot vec
 ;;;;   (big NAME lower upper)                           big operator with limits
 ;;;;   (matrix (row a b) (row c d))                     each cell its own mlist
 ;;;;   (sin x) (lim x)                                  a function and its argument
@@ -178,6 +181,24 @@ anything else becomes a sub-mlist."
         (tex:n-nucleus (first noads))
         (tex:make-sub-mlist-field (link-noads noads)))))
 
+(defparameter *accent-chars*
+  ;; Accent name -> cmr code: plain.tex's \mathaccent"70XX assignments for \hat
+  ;; \check \breve \acute \grave \tilde \bar \dot \ddot \vec (7 is \mathaccent's
+  ;; class, 0 is cmr, XX is the code).  The engine's own accent test uses the same
+  ;; hat/dot/tilde codes (94/95/126), and \bar is the macron (22) whose metric
+  ;; METRICS.LISP had to patch in.
+  '(("hat"   . 94)
+    ("check" . 20)
+    ("breve" . 21)
+    ("acute" . 19)
+    ("grave" . 18)
+    ("tilde" . 126)
+    ("bar"   . 22)
+    ("dot"   . 95)
+    ("ddot"  . 92)
+    ("vec"   . 23))
+  "Accent name (lower case) -> cmr code, for (accent hat x).")
+
 (defun form-noads (form)
   "The noads for a compound Lisp form.  The head is looked up by *name*, so a
 formula reads the same whichever package it is written in."
@@ -223,6 +244,25 @@ formula reads the same whichever package it is written in."
          (list (tex:make-over-noad (nucleus-field (first arguments)))))
         ((string= head "under")
          (list (tex:make-under-noad (nucleus-field (first arguments)))))
+        ((string= head "accent")
+         ;; A math accent: the glyph sits above the nucleus, and the engine
+         ;; computes its skew from the nucleus (which is why NUCLEUS-FIELD keeps
+         ;; a single character a math_char).  The codes are plain.tex's
+         ;; \mathaccent"70XX ones -- the engine's own accent test uses the same
+         ;; hat/dot/tilde codes (94/95/126).
+         (let* ((requested (string-downcase (princ-to-string (first arguments))))
+                (code (cdr (assoc requested *accent-chars* :test #'string=))))
+           (unless code
+             (error "~s is not an accent I know (~{~a~^, ~})."
+                    (first arguments) (mapcar #'car *accent-chars*)))
+           ;; The nucleus is not optional.  Without one (SECOND ARGUMENTS) is NIL,
+           ;; and NIL *is* a symbol, so MATH-NOADS would walk it into the upright
+           ;; text "NIL" -- (accent hat) would quietly draw a hat over the word.
+           (unless (second arguments)
+             (error "~s has no nucleus: write (accent ~a x)."
+                    form (first arguments)))
+           (list (tex:make-accent-noad (tex:make-mchar :family 0 :code code)
+                                       (nucleus-field (second arguments))))))
         ((string= head "delim")
          (append (list (tex:left-noad (fence (first arguments))))
                  (argument 1)
@@ -256,16 +296,27 @@ formula reads the same whichever package it is written in."
 (defun known-symbol-p (name)
   "Whether NAME is a symbol the tables know (so that (subset a b) can be a
 formula form rather than a function call).  A name only the alias table has
-counts too: (to x 0) is x \to 0, and TO is how TeXmacs spells \rightarrow."
+counts too: (to x 0) is x \\to 0, and TO is how TeXmacs spells \\rightarrow.
+So does an ASCII spelling of a relation the tables keep under another name
+(<LEQ> is `<=` on the keyboard), which is what makes `(!= a b)` a form."
   (and (not (member name '("list" "row") :test #'string=))
        (or (table-entry name *symbols*)
            (table-entry name *composite-symbols*)
-           (nth-value 0 (unicode-fallback name)))))
+           (nth-value 0 (unicode-fallback name))
+           (assoc name *ascii-name-aliases* :test #'string-equal))))
 
 (defun fence (name)
   "The delimiter a fence name stands for: (delim |(| x |)|).  An unknown name is
-the empty delimiter, which is what TeXmacs' <nobracket> and \. mean."
-  (delimiter-named (string name)))
+the empty delimiter, which is what TeXmacs' <nobracket> and \. mean.
+
+The name is normalised the way a symbol name is (NAME-KEY).  The fence table
+keeps its names as TeXmacs spells them -- lower case, \"lbrace\", \"langle\",
+\"vert\" -- while the Lisp reader upcases a plain symbol, so (string 'lbrace)
+is \"LBRACE\" and looked up raw it is an unknown name: every named fence but the
+literal characters silently came out as *no* delimiters at all.  A keyword gets
+the capitalised spelling, so :Uparrow is the double arrow and `uparrow` the
+single one, exactly as for the symbols."
+  (delimiter-named (if (symbolp name) (name-key name) (string name))))
 
 (defun big-noads (arguments)
   "(big NAME lower upper BODY...): a big operator (a name from the big-operator

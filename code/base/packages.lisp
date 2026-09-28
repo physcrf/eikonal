@@ -33,6 +33,26 @@
    #:adjust-decorations-for-deletion
    #:adjust-decorations-for-line-split
    #:adjust-decorations-for-line-join
+   ;; Modes: a named state a buffer can be in - which command table its keystrokes
+   ;; are looked up in, what its editor variables default to, and which view
+   ;; displays it (see MODE.LISP).
+   #:mode
+   #:mode-name
+   #:mode-description
+   #:mode-parent
+   #:mode-variables
+   #:mode-command-table
+   #:mode-view-maker
+   #:define-mode
+   #:register-mode
+   #:find-mode
+   #:all-modes
+   #:mode-variable
+   #:mode-mixin
+   #:buffer-mode
+   #:buffer-editor-variables
+   #:editor-variable
+   #:global-editor-variable
    #:analyzer
    #:view
    #:view-name

@@ -16,14 +16,14 @@
     改名会让这份树与任何外部 CLIM 代码互不兼容。这一条单独列出来等确认。
 
 用法：
-    python3 eikonal/tools/make-migration.py          # 写 eikonal/MIGRATION.md
+    python3 eikonal/tools/make-migration.py          # 写 eikonal/documentation/rename-map.md
 """
 
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2] / "eikonal"
-OUT = ROOT / "MIGRATION.md"
+OUT = ROOT / "documentation" / "rename-map.md"
 
 # 目录映射：项目 → eikonal 下的目录名
 DIRS = {
@@ -35,7 +35,7 @@ DIRS = {
     "stealth-mixin": "eikonal/stealth-mixin/",
     "text.editing": "eikonal/text-editing/",
     "typesetting": "eikonal/typesetting/",
-    "utilities.print-items": "eikonal/utilities-print-items/",
+    "utilities.print-items": "eikonal/utilities/print-items/",
     "TeXmacs": "eikonal/TeXmacs/（只作参考实现，不改名）",
 }
 
@@ -132,11 +132,13 @@ def main():
     lines = [
         "# eikonal 改名映射表",
         "",
-        "由 `tools/make-migration.py` 依据 `inventory.txt` 生成。**这份表是改名脚本的唯一依据** ✓。",
+        "由 `tools/make-migration.py` 依据 `inventory.txt` 生成。改名已经完成，"
+        "`inventory.txt` 反映的是改名后的树，所以大多数条目是自映射；旧名与新名的"
+        "对照以 git 历史为准，收编过程见 [`../MIGRATION.md`](../MIGRATION.md)。",
         "",
         "## 1. 目录",
         "",
-        "| 现在 | 去处 |",
+        "| 上游目录 | 现在位置 |",
         "| --- | --- |",
     ]
     for old, new in DIRS.items():

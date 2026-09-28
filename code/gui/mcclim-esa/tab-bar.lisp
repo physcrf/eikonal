@@ -206,6 +206,57 @@ FIND-PANE-NAMED 是符号同一性匹配，认不出来（dev/README 第 5 条�
   (when (pane-has-attached-view-p pane)
     (base:buffer (base:analyzer (climacs-view (eikonal.clim:stream-default-view pane))))))
 
+(defmethod frame:present-buffer ((frame climacs))
+  "当前**正在编辑的**缓冲区：当前窗格上显示的那个。
+
+ESCLADOS 的默认方法（frame-mixin.lisp）是 `(FIRST (BUFFERS FRAME))` —— 也就是
+(BASE:VIEWS FRAME) 里**第一个视图**的缓冲区，和「窗格上正在显示哪个」没有关系。
+而点标签只换窗格上的视图，**不动 BASE:VIEWS 的顺序**（SHOW-BUFFER 复用该缓冲区已有的
+隐藏视图，而 ATTACH-VIEW 对已经在表里的视图不再 PUSH，见 gui.lisp）：于是默认方法永远
+返回同一个缓冲区，画面上就是「点任何标签，白底那个『当前标签』都不动」，模式行里的
+名字也不动。实测（probe-tab-click.lisp）：一路点过去，窗格从 *scratch* → iso-a → iso-b
+→ four → …，而白标签与模式行一直是 *scratch*。
+
+改成按当前窗格来答，五处就都对了：标签栏的高亮（DISPLAY-TAB-BAR）、模式行的名字
+（DISPLAY-INFO）、关标签关的是哪个（COM-CLOSE-BUFFER）、翻标签从哪儿数起
+（COM-NEXT-BUFFER）、以及 M-X Set mode 作用到哪个缓冲区（COM-SET-MODE）。
+
+当前窗格用 PRESENT-WINDOW —— M-X 的窗口命令（SPLIT-WINDOW / DELETE-OTHER-WINDOWS）
+用的也是它，所以三处指的是同一个窗格。布局早期窗格可能还不存在（那时 PRESENT-WINDOW
+是 NIL，或者窗格上还没挂视图），就退回默认方法的第一个缓冲区。"
+  (or (let ((pane (frame:present-window frame)))
+        (and pane (buffer-of-pane pane)))
+      (first (frame:buffers frame))))
+
+(defun unique-buffer-name (frame base-name)
+  "在 FRAME 的缓冲区里没被占用的名字：BASE-NAME 空着就用它，占了就 BASE-NAME<2>、<3>…
+
+**为什么需要它**：菜单栏是按**名字**往 BUFFERS-TABLE 里加条目的，两个同名缓冲区会让
+`ADD-MENU-ITEM-TO-COMMAND-TABLE` 抛 `COMMAND-ALREADY-PRESENT` ✗ —— 而这类不属于
+CLIMACS-ERROR 的错误从命令里逃出去会把窗口冻住（同一机制见 CLOSE-BUFFER-TAB 的注释）。
+ESCLADOS 给每个新缓冲区的默认名字都是 \"*scratch*\"，所以「连点两次 New buffer」本来
+就会撞上（实测：REPL 直接掉进调试器，frame 里留下两个 *scratch*）。加尖括号后缀是
+Emacs 的习惯 —— 标签栏上一眼也认得出来那是两个不同的缓冲区 ✓。
+
+FRAME 为 NIL（比如还没建好）时就当没有占用，直接用 BASE-NAME。"
+  (let ((taken (and frame
+                    (loop for buffer in (frame:buffers frame)
+                          for name = (ignore-errors (eikonal.esclados.utils:name buffer))
+                          when (stringp name) collect name))))
+    (if (not (member base-name taken :test #'string=))
+        base-name
+        (loop for n from 2
+              for candidate = (format nil "~a<~a>" base-name n)
+              unless (member candidate taken :test #'string=)
+                return candidate))))
+
+(defun make-new-buffer (&optional (frame eikonal.clim:*application-frame*)
+                        (base-name "*scratch*"))
+  "新建一个空缓冲区，名字在 FRAME 里不重复（见 UNIQUE-BUFFER-NAME）。"
+  (let ((buffer (base::make-empty-standard-buffer)))
+    (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame base-name))
+    buffer))
+
 (defun hidden-view-of (buffer frame)
   "（BASE:VIEWS FRAME）里那个**没挂在任何窗格上**的、显示 BUFFER 的 view；没有就 NIL。
 
@@ -247,10 +298,11 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     (when (null pane)
       (return-from show-buffer nil))
     (unless (eq (buffer-of-pane pane) buffer)
-      ;; 一次换掉（:REPLACE），中间不留 +TEXTUAL-VIEW+ 的空档
+      ;; 一次换掉（:REPLACE），中间不留 +TEXTUAL-VIEW+ 的空档。没有可复用的就按缓冲区
+      ;; 的**模式**建（见 MAKE-VIEW-FOR-BUFFER）——模式决定用哪个视图显示。
       (attach-view pane
                    (or (hidden-view-of buffer frame)
-                       (make-instance 'fundamental-syntax:view :buffer buffer))
+                       (make-view-for-buffer buffer))
                    :replace t))
     (refresh-buffer-menu frame)
     (refresh-tab-bar frame)
@@ -308,8 +360,12 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
   (show-buffer buffer))
 
 (eikonal.clim:define-command (com-new-buffer :name "New buffer" :command-table climacs) ()
-  "开一个新缓冲区，并切过去——新标签。"
-  (show-buffer (base::make-empty-standard-buffer)))
+  "开一个新缓冲区，并切过去——新标签。
+
+名字走 MAKE-NEW-BUFFER（不重复）：默认名字都是 \"*scratch*\" 的话，第二个就会和第一个
+重名，而菜单栏是按名字建条的 —— 重名会让菜单刷新抛 COMMAND-ALREADY-PRESENT（见
+UNIQUE-BUFFER-NAME）。"
+  (show-buffer (make-new-buffer)))
 
 (eikonal.clim:define-command (com-close-buffer :name "Close buffer (tab)"
                                        :command-table climacs) ()

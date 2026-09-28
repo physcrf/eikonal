@@ -40,5 +40,6 @@
    (:file "test/svg-regression"      :depends-on ("test/fixtures"))
    (:file "test/bug-regressions"     :depends-on ("test/fixtures")))
   :perform (test-op (o c)
-             (unless (uiop:symbol-call :typesetting-tests :run-typesetting-tests)
+             (unless (uiop:symbol-call :eikonal.typesetting.tests
+                                      :run-typesetting-tests)
                (error "typesetting test suite failed"))))

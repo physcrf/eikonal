@@ -1,5 +1,6 @@
-;;; STANDARD-BUFFER：把 Cluffer 标准缓冲区与编辑、搜索、装饰的 mixin 组合起来的具体缓冲区类。
-;;; 另定义 MAKE-EMPTY-STANDARD-BUFFER 和从字符流填充的 FILL-BUFFER-FROM-STREAM 方法。
+;;; STANDARD-BUFFER：把 Cluffer 标准缓冲区与编辑、搜索、装饰、模式的 mixin 组合起来的
+;;; 具体缓冲区类。另定义 MAKE-EMPTY-STANDARD-BUFFER 和从字符流填充的
+;;; FILL-BUFFER-FROM-STREAM 方法。
 (cl:in-package #:eikonal.base)
 
 ;;; A STANDARD-BUFFER is a buffer that is restricted to contain a
@@ -10,6 +11,8 @@
                            edit:site-mixin
                            eikonal.cluffer.standard.buffer:buffer
                            decorated-buffer-mixin
+                           ;; 缓冲区自己记着处于哪个模式（见 MODE.LISP）。
+                           mode-mixin
                            buffer)
   ())
 

@@ -57,10 +57,16 @@ def to_pl(tfm):
 
 
 def parse_characters(pl):
-    """-> [(code, width, height, depth, italic)] in pl units (reals)."""
+    """-> [(code, width, height, depth, italic, next_larger, ext_parts)] in pl
+    units (reals); next_larger and ext_parts are None where the char has none.
+
+    tftopl writes a character code as an ascii `C x', an octal `O nn' or a
+    decimal `D nn', and does the same for every character code *inside* a
+    character -- NEXTLARGER O 150 is octal 150 = 104, not 150.  Reading those as
+    decimal walks the variant chain into codes that do not exist."""
     characters = []
     for chunk in pl.split("(CHARACTER")[1:]:
-        code_match = re.match(r"\s+(?:C\s+(\S)|O\s+(\d+)|D\s+(\d+))", chunk)
+        code_match = re.match(r"\s+(?:C\s+(\S)|O\s+([0-7]+)|D\s+(\d+))", chunk)
         if not code_match:
             continue
         ascii_char, octal, decimal = code_match.groups()
@@ -74,8 +80,16 @@ def parse_characters(pl):
         for key in ("CHARWD", "CHARHT", "CHARDP", "CHARIC"):
             match = re.search(key + r"\s+R\s+(-?[0-9.]+)", chunk)
             values[key] = float(match.group(1)) if match else 0.0
+        next_larger = re.search(r"NEXTLARGER\s+O\s+([0-7]+)", chunk)
+        parts = []
+        for key in ("TOP", "MID", "BOT", "REP"):
+            match = re.search(key + r"\s+O\s+([0-7]+)", chunk)
+            parts.append(int(match.group(1), 8) if match else 0)
+        extensible = "(VARCHAR" in chunk and any(parts)
         characters.append((code, values["CHARWD"], values["CHARHT"],
-                           values["CHARDP"], values["CHARIC"]))
+                           values["CHARDP"], values["CHARIC"],
+                           int(next_larger.group(1), 8) if next_larger else None,
+                           tuple(parts) if extensible else None))
     return characters
 
 
@@ -86,10 +100,16 @@ def build():
         characters = parse_characters(to_pl(tfm))
         entries = [(code, round(width * design), round(height * design),
                     round(depth * design), round(italic * design))
-                   for code, width, height, depth, italic in characters]
-        slots.setdefault(slot, {"name": name, "tfm": tfm,
-                                "design": design, "entries": []})
+                   for code, width, height, depth, italic, _, _ in characters]
+        slots.setdefault(slot, {"name": name, "tfm": tfm, "design": design,
+                                "entries": [], "larger": [], "extensible": []})
         slots[slot]["entries"].extend(entries)
+        slots[slot]["larger"].extend(
+            [(code, next_larger) for code, _, _, _, _, next_larger, _ in characters
+             if next_larger is not None and next_larger != 0])
+        slots[slot]["extensible"].extend(
+            [(code, parts) for code, _, _, _, _, _, parts in characters
+             if parts is not None])
     return slots
 
 
@@ -105,7 +125,13 @@ def emit(slots, out):
     out.write(";;;; only the codes the engine does not already have, so the engine's\n")
     out.write(";;;; data still wins wherever it exists.\n")
     out.write(";;;;\n")
-    out.write(";;;; (code width height depth italic), all in scaled points.\n\n")
+    out.write(";;;; (code width height depth italic), all in scaled points.\n")
+    out.write(";;;;\n")
+    out.write(";;;; Two more tables carry the rest of a character's TFM entry, since\n")
+    out.write(";;;; the engine needs it to *pick* a character: *CM-LARGER-VARIANTS*\n")
+    out.write(";;;; (the NEXTLARGER chain -- one design of a delimiter at several\n")
+    out.write(";;;; sizes) and *CM-EXTENSIBLE* (the pieces an extensible delimiter is\n")
+    out.write(";;;; assembled from).  Both are (slot -> entries), like *CM-METRICS*.\n\n")
     out.write("(cl:in-package #:eikonal.math)\n\n")
     out.write("(defparameter *cm-metrics*\n  '(\n")
     for slot in sorted(slots):
@@ -113,10 +139,47 @@ def emit(slots, out):
         out.write('    ;; slot %d: %s (%s, design size %d sp)\n'
                   % (slot, info["name"], info["tfm"], info["design"]))
         out.write("    (%d\n" % slot)
-        for code, width, height, depth, italic in sorted(info["entries"]):
-            out.write("     (%d %d %d %d %d)\n"
-                      % (code, width, height, depth, italic))
-        out.write("     )\n")
+        entries = sorted(info["entries"])
+        for index, (code, width, height, depth, italic) in enumerate(entries):
+            out.write("     (%d %d %d %d %d)%s\n"
+                      % (code, width, height, depth, italic,
+                         ")" if index == len(entries) - 1 else ""))
+    out.write("    ))\n\n")
+    emit_variants(out, slots)
+
+
+def emit_wrapped(out, slot, items, width=78):
+    """`    (<slot> item item ...)', wrapped at WIDTH with the items hanging
+    under the slot number."""
+    head = "    (%d" % slot
+    line = head
+    for item in items:
+        piece = " " + item
+        if len(line) + len(piece) + 1 > width and line != head:
+            out.write(line + "\n")
+            line = "       "
+        line += piece
+    out.write(line + ")\n")
+
+
+def emit_variants(out, slots):
+    out.write("(defparameter *cm-larger-variants*\n")
+    out.write("  ;; slot -> (code . the next larger design of the same glyph).\n")
+    out.write("  '(\n")
+    for slot in sorted(slots):
+        links = ["(%d . %d)" % link for link in sorted(slots[slot]["larger"])]
+        if links:
+            emit_wrapped(out, slot, links)
+    out.write("    ))\n\n")
+    out.write("(defparameter *cm-extensible*\n")
+    out.write("  ;; slot -> (code top mid bottom repeat), the pieces of an extensible\n")
+    out.write("  ;; delimiter (a zero means the piece is not used).\n")
+    out.write("  '(\n")
+    for slot in sorted(slots):
+        recipes = sorted(slots[slot]["extensible"])
+        for code, parts in recipes:
+            out.write("    (%d %d %d %d %d %d)\n"
+                      % (slot, code, parts[0], parts[1], parts[2], parts[3]))
     out.write("    ))\n")
 
 

@@ -25,9 +25,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = os.path.join(ROOT, "tools", "fonts", "latinmodern-math.otf")
 OUT = os.path.join(ROOT, "src", "glyph-paths.lisp")
 
-# base codepoints whose size variants / assembly parts we need
-BASES = [0x2211, 0x220F, 0x222B, 0x221A, 0x0028, 0x0029,
-         0x005B, 0x005D, 0x007B, 0x007D]
+# Base codepoints whose size variants / assembly parts we need: the big
+# operators, the radical, and every stretchy fence.  The delimiters are here
+# because a CM delimiter is a *design* of its own that the text fonts do not
+# share -- CM's tall braces and brackets grow in height without growing in
+# width, so drawing the text font's glyph scaled into the box comes out too
+# fat.  Latin Modern Math keeps the CM designs next to the Unicode ones.
+BASES = [0x2211, 0x220F, 0x222B, 0x221A,          # sum, prod, integral, radical
+         0x222E, 0x2210,                          # contour integral, coproduct
+         0x22C3, 0x22C2, 0x2A00, 0x2A01, 0x2A02,  # n-ary union/intersection,
+         0x2A04, 0x2A06, 0x22C0, 0x22C1,          # circled dot/plus/times, …
+         0x0028, 0x0029, 0x005B, 0x005D,          # ( ) [ ]
+         0x007B, 0x007D,                          # { }
+         0x2308, 0x2309, 0x230A, 0x230B,          # ceil, floor
+         0x27E8, 0x27E9,                          # angle brackets
+         0x007C, 0x2223, 0x2016,                  # bar, divides, double bar
+         0x2F, 0x5C]                              # slash, backslash
 
 
 def main():
@@ -74,7 +87,7 @@ def main():
         f.write(";;;; Outline path data (font units, upm 1000, y up) for Latin\n")
         f.write(";;;; Modern Math glyphs that have no Unicode codepoint (MATH-table\n")
         f.write(";;;; size variants and extensible assembly parts). Do not edit.\n\n")
-        f.write("(in-package :typesetting)\n\n")
+        f.write("(in-package :eikonal.typesetting)\n\n")
         f.write("(defparameter *math-glyph-paths*\n  '(\n")
         for name, adv, x0, y0, x1, y1, d in entries:
             f.write('    ("%s" %d (%s %s %s %s) . "%s")\n'

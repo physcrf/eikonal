@@ -5,7 +5,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.typesetting" :silent t))
 
-(let ((result (asdf:test-system :typesetting)))
+(let ((result (asdf:test-system "eikonal.typesetting")))
   (format t "~&@@@ typesetting test-system -> ~s~%" result))
 (format t "~&@@@ DONE~%")
 (finish-output)

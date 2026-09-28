@@ -42,6 +42,19 @@
     (#\} :close 2 103))
   "plain.tex's \\mathcode assignments, keyed by the ASCII character.")
 
+(defparameter *ascii-name-aliases*
+  ;; ASCII spellings a Lisp formula can write, which TeXmacs' own tables do not
+  ;; have: TeXmacs spells those relations <leq>, <geq>, <neq>, while the keyboard
+  ;; writes <=, >=, !=.  They resolve to the canonical name, so both spellings get
+  ;; the same glyph and the same Computer Modern metrics -- without this a bare
+  ;; `<=` is not a name any table knows, falls through to upright text, and
+  ;; measures as the two characters "<=" instead of the single glyph.
+  '(("!=" . "neq")
+    ("<=" . "leq")
+    (">=" . "geq"))
+  "Name (lower case) -> the canonical name it stands for, so that a form and a
+bare symbol both reach the same glyph.")
+
 (defparameter *composite-symbols*
   ;; Symbols TeX composes out of several characters (fontmath.ltx).
   '(("ldots" (:punct 1 58) (:punct 1 58) (:punct 1 58))
@@ -146,6 +159,17 @@ or punctuation is the character plain.tex maps it to."
              (setf tail noad))
     head))
 
+(defparameter *fallback-classes*
+  ;; Names that only the Unicode fallback table has (nothing in *SYMBOLS*): the
+  ;; generated table carries no *atom class*, and the class is what TeX's spacing
+  ;; is computed from.  Without it this path typesets everything as :ord, so
+  ;; `a≠b` came out with no space around the relation at all -- `leq` is fine
+  ;; because it IS in the main table (cmsy 20, class :rel).  The classes below
+  ;; are the ones plain TeX gives these names (\neq is a Rel).  Lower case; add
+  ;; more here as other fallback relations turn up.
+  '(("neq" . :rel))
+  "Fallback-only name -> its atom class (TeX's classification).")
+
 (defparameter *symbols-by-unicode*
   (let ((table (make-hash-table)))
     (loop for entry in *symbols*
@@ -165,6 +189,12 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
 
 (defun symbol-noads (name)
   "The noads for a TeXmacs symbol name."
+  ;; An ASCII spelling of a relation the tables know under another name (`<=` is
+  ;; <leq>): go through the canonical name, so that `(list a <= b)` and `(<= a b)`
+  ;; typeset the same glyph.  See *ASCII-NAME-ALIASES*.
+  (let ((alias (cdr (assoc name *ascii-name-aliases* :test #'string-equal))))
+    (when alias
+      (return-from symbol-noads (symbol-noads alias))))
   (cond
     ;; \<#4E2D\> is a character given by its codepoint.
     ((and (plusp (length name)) (char= (char name 0) #\#)
@@ -206,7 +236,10 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
                 ;; Computer Modern has no glyph for it, but a text font has the
                 ;; character: draw that, with the metrics UNICODE.LISP installed.
                 ((and unicode (>= unicode #x80))
-                 (list (char-noad :ord 0 unicode)))
+                 (list (char-noad (or (cdr (assoc name *fallback-classes*
+                                                  :test #'string-equal))
+                                      :ord)
+                                  0 unicode)))
                 ;; An ASCII character: TeXmacs' own <less> and <gtr> are this.
                 (unicode
                  (text-noads (string (code-char unicode))))

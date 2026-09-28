@@ -5,6 +5,9 @@
   :serial t
   :components ((:file "packages")
                (:file "buffer")
+               ;; 模式：要在 STANDARD-BUFFER 之前（那个类把 MODE-MIXIN 混进去），
+               ;; 在 BUFFER 之后（默认方法要特化到 BUFFER 上）。
+               (:file "mode")
                (:file "decorations")
                (:file "standard-buffer")
                (:file "analyzer")

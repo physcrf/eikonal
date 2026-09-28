@@ -19,7 +19,9 @@
                ;; 标签栏：浏览器式的一行标签，每个缓冲区一个（见 tab-bar.lisp）
                (:file "tab-bar")
                ;; 窗口分区（分/合窗格）：见 windows.lisp
-               (:file "windows"))
+               (:file "windows")
+               ;; 切模式：换掉各窗格上的视图，见 mode.lisp
+               (:file "mode"))
   ;; Executable
   :build-operation asdf:program-op
   :build-pathname  "eikonal"
