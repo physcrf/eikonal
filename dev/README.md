@@ -266,6 +266,9 @@ cd dev/repl
 ./repl-eval.sh probe-split.lisp            # 分区：左右分/上下分/收成一块各块的落点
 ./repl-eval.sh probe-split-tree.lisp       # 分区前后整棵 sheet 树（类型 + rel/native 坐标）
 ./repl-eval.sh probe-menu-bar.lisp         # 菜单栏：顶栏三条、子菜单就是缓冲区列表
+./repl-eval.sh probe-scroll.lisp           # 滚动：可视行范围与重放行集在顶部/滚后/回顶三态一致
+./repl-eval.sh probe-region-repaint.lisp   # 小区域 repaint 只重画与该区域相交的那几行（数 DRAWL-LINE）
+./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out

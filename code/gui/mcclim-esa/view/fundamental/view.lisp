@@ -584,6 +584,126 @@ line it changed (or with 0 to throw the whole thing away)."
         (aref (metric-heights record) line-number)
         (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))))
 
+(defun visible-region (pane)
+  "The part of PANE the viewport currently shows, in PANE's own coordinates.
+
+Drawing happens in the pane's coordinates - LINE-TOP-OF is a Y from the top of
+line 0 - so this is the Y range of the buffer that is on screen, and scrolling
+moves it.  PANE-VIEWPORT-REGION on the pane untransforms the viewport's box
+through the scroll translation, which is what makes the range follow the scroll.
+
+Asking the pane's PARENT instead - the viewport pane itself - returns that pane's
+own region: PANE-VIEWPORT-REGION finds no enclosing viewport and falls back to
+(SHEET-REGION viewport), a fixed box starting at 0.  The visible lines then always
+begin at line 0 however far the view is scrolled."
+  (eikonal.clim:pane-viewport-region pane))
+
+(defvar *painted-scroll* (make-hash-table :test #'eq)
+  "For each text pane, the scroll offset its picture is known to show.
+
+SCROLL-PANE-PIXELS may only move the picture by the distance the pane has moved
+SINCE that offset.  Everything that paints through the ordinary protocol (which
+draws the whole viewport again at whatever offset it is at) resets this, so the
+two can never drift apart.")
+
+(defvar *scroll-in-progress* nil
+  "True while a scroll is being handled.  A scroll can start another one - the
+cursor being pulled back into view - and that inner scroll must suppress its
+repaint too, so that nothing repaints until the outermost call has moved the whole
+picture.")
+
+(defun pane-scroll-y (pane)
+  "How far down PANE is scrolled: the Y its viewport's top edge sits at, so it
+grows as the view moves down the buffer.  Zero when PANE has no viewport.
+
+Deliberately not rounded.  The pane's device origin is fractional, so a scroll of
+a whole number of pixels is not the same as a whole number of pixels of scroll,
+and rounding it here would move the picture a fraction of a pixel away from where
+the text itself is drawn."
+  (let ((viewport (eikonal.clim:pane-viewport pane)))
+    (if (null viewport)
+        0
+        (nth-value 1
+                   (eikonal.clim:untransform-position
+                    (eikonal.clim:sheet-delta-transformation pane viewport)
+                    0 0)))))
+
+(defun scroll-trusted-p (pane history medium)
+  "Whether PANE's pixels are a whole picture of the buffer at the offset the pane
+is scrolled to right now - the only state in which moving them is sound."
+  (multiple-value-bind (left top right bottom)
+      (eikonal.clim:bounding-rectangle* (visible-region pane))
+    (declare (ignore left top bottom))
+    (and (eql (gethash pane *painted-scroll*) (pane-scroll-y pane))
+         (eql (painted-width history) right)
+         (eql (painted-style history) (eikonal.clim:medium-text-style medium)))))
+
+(defun shift-pane-pixels (pane delta)
+  "Move everything drawn in PANE DELTA pixels up (down when DELTA is negative),
+leaving one edge strip blank.
+
+The copy is written in PANE's own coordinates, and that is what makes it a pixel
+move: the pane sits inside a viewport, so the same Y maps to a different device
+row before and after the scroll, and MEDIUM-COPY-AREA transforms both ends with
+the pane's current transformation - the difference between them is exactly the
+rows the pane moved by.
+
+The strip is grown by one pixel on the side the content came from, so that the
+sub-pixel remainder a whole-pixel copy cannot represent is drawn again instead of
+being left behind.
+
+Returns the strip that has to be drawn again, as (values Y1 Y2) in PANE
+coordinates, or NIL when there is nothing to move (no scroll at all, or a scroll
+of a whole viewport)."
+  (let ((medium (eikonal.clim:sheet-medium pane)))
+    (multiple-value-bind (left top right bottom)
+        (eikonal.clim:bounding-rectangle* (visible-region pane))
+      (let* ((height (- bottom top))
+             (shift (abs delta))
+             (width (- right left)))
+        (when (or (zerop shift) (>= shift height))
+          (return-from shift-pane-pixels nil))
+        (if (plusp delta)
+            ;; Content moved up: what was at [TOP + SHIFT, BOTTOM) now shows at
+            ;; [TOP, BOTTOM - SHIFT), and the bottom SHIFT rows are blank.
+            (progn
+              (eikonal.clim:medium-copy-area medium left (+ top shift)
+                                             width (- height shift)
+                                             medium left top)
+              (values (max top (- bottom shift 1)) bottom))
+            ;; Content moved down: what was at [TOP, BOTTOM - SHIFT) now shows at
+            ;; [TOP + SHIFT, BOTTOM), and the top SHIFT rows are blank.
+            (progn
+              (eikonal.clim:medium-copy-area medium left top
+                                             width (- height shift)
+                                             medium left (+ top shift))
+              (values top (min bottom (+ top shift 1)))))))))
+
+(defun scroll-pane-pixels (pane history delta)
+  "Move PANE's picture by DELTA pixels and draw only the rows that scrolled in.
+Returns NIL when there was nothing to move and the caller has to repaint."
+  (multiple-value-bind (left top right bottom)
+      (eikonal.clim:bounding-rectangle* (visible-region pane))
+    (declare (ignore bottom))
+    (multiple-value-bind (strip-y1 strip-y2) (shift-pane-pixels pane delta)
+      (when strip-y1
+        (setf (gethash pane *painted-scroll*) (pane-scroll-y pane))
+        ;; The replay compares the first visible line against the one it last
+        ;; painted, and the scroll changed it: without this it would take the
+        ;; scroll for a reason to throw the moved picture away and draw it all
+        ;; again.
+        (setf (painted-top history) (line-at-y history pane (max 0 top)))
+        ;; A row that scrolled in may still have a fingerprint from the last time
+        ;; it was on screen.  Nothing moved those pixels, so the replay would
+        ;; skip them and leave the strip blank; drop them and it draws them.
+        (multiple-value-bind (first last)
+            (region-line-range
+             history pane
+             (eikonal.clim:make-bounding-rectangle left strip-y1 right strip-y2))
+          (forget-painted-lines history first last))
+        (eikonal.clim:replay history pane)
+        t))))
+
 (defun line-at-y (record stream y)
   "The line whose box contains the pixel Y.  Fills the layout in as far as Y
 needs; a bounded scan, since the lines above Y have to be measured anyway."
@@ -597,6 +717,25 @@ needs; a bounded scan, since the lines above Y have to be measured anyway."
                          ((< y (+ (aref (metric-tops record) n)
                                   (aref (metric-heights record) n)))
                           (return n))))))))
+
+(defun region-line-range (analyzer stream region)
+  "The lines whose boxes meet REGION, in the pane's coordinates, as FIRST and
+LAST inclusive - or NIL when the buffer has no lines.
+
+A repaint can cover only part of the viewport, and then only the lines under that
+part were wiped.  Intersecting with the visible region first keeps the range
+inside what is on screen, and LINE-AT-Y turns the pixel range into line numbers
+through the same measured layout the drawing uses, so a wrapped or tall line is
+counted once."
+  (let ((line-count (line-count analyzer)))
+    (when (plusp line-count)
+      (multiple-value-bind (left top right bottom)
+          (eikonal.clim:bounding-rectangle*
+           (eikonal.clim:region-intersection region (visible-region stream)))
+        (declare (ignore left right))
+        (values (line-at-y analyzer stream (max 0 top))
+                (min (line-at-y analyzer stream (max 0 (1- bottom)))
+                     (1- line-count)))))))
 
 (defun contents-of-line (record line-number)
   "The item vector of LINE-NUMBER, or NIL when the buffer has fewer lines."
@@ -870,7 +1009,7 @@ line, which made the command loop wait for a full repaint on each keystroke."
     ;; The analyzer has to be up to date before the contents are read from it.
     (base:update-view-from-analyzer view analyzer)
     (multiple-value-bind (left top right bottom)
-        (eikonal.clim:bounding-rectangle* (eikonal.clim:pane-viewport-region (eikonal.clim:sheet-parent pane)))
+        (eikonal.clim:bounding-rectangle* (visible-region pane))
       (declare (ignore left right))
       (let* ((line-count (line-count analyzer))
              (first-line (line-at-y analyzer pane top))
@@ -1013,6 +1152,19 @@ the box erased here the box DRAWL-LINE draws into."
           when (>= key line-number)
             do (remhash key table))))
 
+(defun forget-painted-lines (analyzer first last)
+  "Drop cached rows FIRST..LAST inclusive, whose pixels a repaint just wiped, so
+the next replay draws them again.
+
+A row's fingerprint records where and how it was drawn; as long as it stays in
+the table the replay believes its pixels are on screen and skips it.  Only the
+rows the repaint's region covers lost their pixels, so only those are dropped -
+the rows outside keep their fingerprints, and the replay passes over them."
+  (when first
+    (loop for line-number from first to last
+          do (remhash line-number (line-fingerprints analyzer))
+             (remhash line-number (painted-heights analyzer)))))
+
 (defun invalidate-line-cache (analyzer stream left top right bottom)
   "Blank the viewport and forget every cached row, so that the next replay draws
 all of it.  Called when the cached rows may no longer describe what is on
@@ -1038,16 +1190,64 @@ row still looks painted and the pane stays blank."
   "Draw the editor's rows again after the repaint protocol has wiped them.
 
 Every pane inherits ALWAYS-REPAINT-BACKGROUND-MIXIN, so a repaint - an expose
-event, a scroll, an explicit DISPATCH-REPAINT - fills the region with the
-background *after* the rows were painted.  The fingerprints still claim those
-rows are on screen, so the next replay would skip them and the pane would stay
-white until the buffer happened to change.  Drop them and replay now."
-  (declare (ignore region))
+event, a scroll, an explicit DISPATCH-REPAINT - fills REGION with the background
+*after* the rows were painted.  The fingerprints still claim the rows in REGION
+are on screen, so the next replay would skip them and the pane would stay white
+there until the buffer happened to change.
+
+Only the rows REGION covers lost their pixels, so only those are dropped and the
+replay at once draws them back.  The rows outside REGION still have their pixels
+and keep their fingerprints, which the replay then passes over: repainting a
+small area costs a redraw of that area rather than of the whole viewport."
   (let ((view (eikonal.clim:stream-default-view pane)))
     (when (typep view 'clim-base:climacs-clim-view)
       (let ((history (eikonal.clim:stream-output-history pane)))
-        (forget-painted-state history)
-        (eikonal.clim:replay history pane)))))
+        (multiple-value-bind (first-line last-line)
+            (region-line-range history pane region)
+          (forget-painted-lines history first-line last-line))
+        (eikonal.clim:replay history pane region)
+        ;; What is on screen now is a picture drawn at the offset the pane is at,
+        ;; which is what lets a later scroll move it (see SCROLL-TRUSTED-P).
+        (setf (gethash pane *painted-scroll*) (pane-scroll-y pane))))))
+
+(defmethod (setf eikonal.clim:sheet-transformation) :around
+    (new-transformation (pane clim-base:text-pane))
+  "Scroll by moving the picture, not by repainting the viewport.
+
+A repaint goes through the whole protocol: the parent sheet paints its background
+over the pane's area first, and only then does the pane draw.  By the time a
+scrolled pane is asked to repaint, the pixels the scroll should have moved are
+already gone - moving them then copies the background, which is what turned the
+pane blank.  A scroll therefore must NOT be a repaint: the transformation is
+changed with the repaint suppressed, the picture is moved by the distance the pane
+moved, and only the rows that scrolled into view are drawn.
+
+Anything that makes the picture untrustworthy - nothing painted yet, another width
+or text style, an unknown offset, a scroll of a whole viewport - falls back to the
+ordinary path, with the repaint dispatched by hand since it was suppressed."
+  (let ((view (eikonal.clim:stream-default-view pane)))
+    (cond ((not (typep view 'clim-base:climacs-clim-view))
+           (call-next-method))
+          (*scroll-in-progress*
+           ;; An inner scroll (the cursor being pulled back into view): suppress
+           ;; its repaint as well and let the outermost call move the whole
+           ;; distance in one go.
+           (let ((eikonal.clim.internals::*skip-repaint-p* t))
+             (call-next-method)))
+          (t
+           (let* ((medium (eikonal.clim:sheet-medium pane))
+                  (history (eikonal.clim:stream-output-history pane)))
+             (if (not (scroll-trusted-p pane history medium))
+                 (call-next-method)
+                 (let ((before (pane-scroll-y pane))
+                       (*scroll-in-progress* t))
+                   (let ((eikonal.clim.internals::*skip-repaint-p* t))
+                     (call-next-method))
+                   (unless (scroll-pane-pixels
+                            pane history (- (pane-scroll-y pane) before))
+                     ;; Nothing could be moved, so nothing has been drawn either.
+                     (eikonal.clim:dispatch-repaint pane (visible-region pane)))
+                   new-transformation)))))))
 
 (defmethod eikonal.clim:replay-output-record
     ((analyzer output-history) stream &optional region x-offset y-offset)
@@ -1069,8 +1269,7 @@ white until the buffer happened to change.  Drop them and replay now."
       (clrhash (painted-heights analyzer))
       (setf (painted-bottom analyzer) nil)))
   (multiple-value-bind (left top right bottom)
-      (eikonal.clim:bounding-rectangle*
-       (eikonal.clim:pane-viewport-region (eikonal.clim:sheet-parent stream)))
+      (eikonal.clim:bounding-rectangle* (visible-region stream))
     (let* ((medium (eikonal.clim:sheet-medium stream))
            (text-style (eikonal.clim:medium-text-style stream))
            (line-count (line-count analyzer))

@@ -228,6 +228,39 @@ NATIVE-P 为真时把 (X, Y) 当窗格坐标，先换算成 port 的原生坐标
                               :button eikonal.clim:+pointer-left-button+
                               :modifier-state 0))))))
 
+(defun push-scroll (delta-y &optional frame)
+  "往 FRAME（默认 *FRAME*）的文本窗格合成一个滚轮事件。
+
+走的是真滚轮那条路（`mouse-wheel-scroll-mixin` 的 HANDLE-EVENT → SCROLL-SHEET →
+MOVE-SHEET → 重画），所以能验证「滚动时画成什么样」，不是直接改视图状态。
+DELTA-Y 为 +1 向下滚、-1 向上滚；一格是 `*MOUSE-SCROLL-DISTANCE*` × `SCROLL-QUANTUM`
+= 40 像素。"
+  (let* ((frame (or frame *frame*))
+         (port (eikonal.clim:find-port))
+         (sheet (find-text-pane frame)))
+    (eikonal.clim:distribute-event
+     port
+     ;; 滚轮事件的类定义在 CLIM-INTERNALS 里，CLIM 包没导出；扩展包导出了它。
+     (make-instance 'eikonal.clim.extensions:pointer-scroll-event
+                    :sheet sheet :x 0 :y 0
+                    :pointer (eikonal.clim:port-pointer port)
+                    :modifier-state 0
+                    :button (if (plusp delta-y)
+                                eikonal.clim:+pointer-wheel-down+
+                                eikonal.clim:+pointer-wheel-up+)
+                    :delta-x 0 :delta-y delta-y))))
+
+(defun pane-scroll-y (&optional frame)
+  "文本窗格当前被滚下去了多少像素：它的视口上沿落在窗格坐标的哪个 Y（越大越靠下）。
+和 VIEW.LISP 里的 PANE-SCROLL-Y 同一个约定。"
+  (let* ((frame (or frame *frame*))
+         (pane (find-text-pane frame))
+         (viewport (eikonal.clim:pane-viewport pane))
+         (tr (eikonal.clim:sheet-delta-transformation pane viewport)))
+    (multiple-value-bind (x y) (eikonal.clim:untransform-position tr 0 0)
+      (declare (ignore x))
+      (round y))))
+
 (defun snapshot-frame (path &optional frame)
   "抓 FRAME（默认 *FRAME*）那一帧存成 PPM（要在 frame 上下文里调，
 见 ON-FRAME-RESULT）。

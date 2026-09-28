@@ -305,3 +305,23 @@ scroller，父级永远是 viewport。"
          (climacs-clim-view (eikonal.clim:stream-default-view pane))
          (climacs-view (climacs-view climacs-clim-view)))
     (command-table climacs-view)))
+
+;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。
+;;;
+;;; 指针在窗格上时，CLIM 会挑出指针下最内层的 presentation 并高亮它。文本区没有被
+;;; PRESENT 过的东西，挑中的就是它给「没有 presentation 的地方」准备的那个
+;;; BLANK-AREA，它的区域正是整块可视文本区。McCLIM 的 SET-HIGHLIGHTED-PRESENTATION
+;;; 直接调 HIGHLIGHT-OUTPUT-RECORD（不走按 presentation 类型分派的
+;;; HIGHLIGHT-PRESENTATION），于是 BLANK-AREA 自己那个「什么都不画」的方法
+;;; （见 STANDARD-PRESENTATIONS.LISP 的 DEFINE-PRESENTATION-METHOD HIGHLIGHT-PRESENTATION）
+;;; 被绕过了，落到默认实现上：在记录的形状上描一圈前景色 —— 就是那圈黑框。
+;;;
+;;; 编辑器不需要这种提示，而且在文本区里它永远只是 BLANK-AREA（行内对象的高亮
+;;; 另有 presentation 类型，不在这里被挡掉）。所以只把 BLANK-AREA 的高亮吃掉。
+(defmethod eikonal.clim:highlight-output-record :around
+    ((record eikonal.clim:standard-presentation) stream state)
+  (if (eikonal.clim:presentation-subtypep
+       (eikonal.clim:presentation-type record)
+       'eikonal.clim:blank-area)
+      nil
+      (call-next-method)))
