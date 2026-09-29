@@ -202,12 +202,14 @@
 ;;; 3) C-M-O 打开一个目录对象：面板换成那个目录的会话
 (defparameter *proj* #p"/tmp/eikonal-probe-proj/")
 (defparameter *sub* #p"/tmp/eikonal-probe-proj/sub/")
+(defparameter *file* (merge-pathnames "note.txt" *sub*))
+(defparameter *file-mark* "PROBE-FILE-MARK")
 (ensure-directories-exist *sub*)
 ;; OPEN-OBJECT 认的是「盘上真的有这条路径」（目录靠 DIRECTORY-EXISTS-P，文件靠
-;; PROBE-FILE），所以这里要有一个真文件给它开。
-(with-open-file (out (merge-pathnames "note.txt" *sub*)
-                     :direction :output :if-exists :supersede :if-does-not-exist :create)
-  (format out "note~%"))
+;; PROBE-FILE），所以这里要有一个真文件给它开。内容是个一眼认得出来的标记：文件标签页
+;; 现在会把正文读进来，后面几节靠它分辨「盘上那份」与「改过的那份」。
+(with-open-file (out *file* :direction :output :if-exists :supersede :if-does-not-exist :create)
+  (format out "~a~%" *file-mark*))
 
 (push-key #\o +cm+)
 (sleep 0.8)
@@ -224,25 +226,30 @@
 (defparameter *dir-session* (eikonal.clim.base::frame-chat-session *climacs*))
 (shoot *climacs* "/tmp/eikonal-panel-3.ppm" "打开目录对象之后")
 
-;;; 4) 再打开它子目录下的一个文件：继承**最上级**（那个目录）的会话
+;;; 4) 再打开它子目录下的一个文件：继承**最上级**（那个目录）的会话；正文读进来
 (push-key #\o +cm+)
 (sleep 0.8)
-(type-string (namestring (merge-pathnames "note.txt" *sub*)))
+(type-string (namestring *file*))
 (sleep 0.3)
 (push-key #\Return)
 (sleep 1.5)
 (check "打开文件对象后当前标签页的 filepath 是那个文件"
-       (same-path (current-filepath) (merge-pathnames "note.txt" *sub*))
+       (same-path (current-filepath) *file*)
        (format nil "~a" (current-filepath)))
 (check "文件继承最上级祖先（那个目录）的会话"
        (eq (eikonal.clim.base::frame-chat-session *climacs*) *dir-session*))
 (check "文件会话的锚点还是那个目录"
        (same-path (panel-anchor) *proj*)
        (format nil "~a" (panel-anchor)))
+(check "打开文件时正文从盘上读进来了"
+       (search *file-mark* (buffer-text))
+       (format nil "~s" (buffer-text)))
+(check "刚读进来的文件不算有改动"
+       (not (eikonal.base:buffer-modified-p (current-buffer))))
 (shoot *climacs* "/tmp/eikonal-panel-4.ppm" "打开子目录里的文件之后")
 
 ;;; 4b) 换到文件标签页之后再发一条：**上一块**的正文（已经不在当前页面了）不该再传；
-;;;     这一块（落了盘的锚点标签页，正文只有一行路径）本来也不传。
+;;;     这一块刚落盘、没改过，AI 要读盘上那份自己读得着，也不该传。
 (push-key #\r +cm+)
 (sleep 1.5)
 (check "文件标签页上 C-M-R 也进得了输入行"
@@ -257,11 +264,62 @@
           (and reply (eikonal.chat:chat-message-text reply)))
   (check "换了当前页面之后，上一块缓冲区的正文不再传"
          (and reply (null (search *page-mark* (eikonal.chat:chat-message-text reply)))))
-  (check "落了盘的标签页正文（只有一行路径）也不传"
-         (and reply (null (search "note.txt" (eikonal.chat:chat-message-text reply))))))
+  (check "没改过的文件正文也不传（盘上那份 AI 自己读得着）"
+         (and reply (null (search *file-mark* (eikonal.chat:chat-message-text reply))))))
 (shoot *climacs* "/tmp/eikonal-panel-4b.ppm" "换页之后再发一条")
-;; 发完**仍留在输入行里**（这是设计：接着写下一句），所以这里先退出来，好让第 5 节
-;; 从一开始就是编辑器收键。
+;; 发完**仍留在输入行里**（这是设计：接着写下一句），先退出来往编辑器里打字。
+(push-key #\Escape)
+(sleep 0.8)
+
+;;; 4c) 在文件缓冲区里改一笔：**改了还没保存**的正文必须随回合带给 AI —— 盘上那份是
+;;;     旧的，AI 只能 cat 磁盘，不带就等于骗它。
+(type-string "EDITED" 0.05)
+(sleep 0.8)
+(check "改过之后这块缓冲区算有改动"
+       (eikonal.base:buffer-modified-p (current-buffer))
+       (format nil "~s" (buffer-text)))
+(push-key #\r +cm+)
+(sleep 1.2)
+(type-string "third question" 0.03)
+(sleep 0.4)
+(push-key #\Return)
+(sleep 2)
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (reply (car (last (eikonal.chat:chat-session-messages session))))
+       (text (and reply (eikonal.chat:chat-message-text reply))))
+  (format t "~&@@@ 改过之后那一条的答复：~s~%" text)
+  (check "改了还没保存的正文随回合传给了 AI"
+         (and text (search "EDITED" text)))
+  (check "那句话说清了这一份是还没保存的（不是盘上那份）"
+         (and text (search "还没保存" text))))
+(shoot *climacs* "/tmp/eikonal-panel-4c.ppm" "改了还没保存就发一条")
+
+;;; 4d) C-x C-s 存回去：盘上真的变了，缓冲区又「不算有改动」，再发一条就不再传
+(push-key #\Escape)
+(sleep 0.8)
+(push-key #\x eikonal.clim:+control-key+)
+(sleep 0.4)
+(push-key #\s eikonal.clim:+control-key+)
+(sleep 1.5)
+(check "C-x C-s 之后盘上那份带着刚改的内容"
+       (search "EDITED" (uiop:read-file-string *file*))
+       (format nil "~s" (uiop:read-file-string *file*)))
+(check "存过之后不算有改动"
+       (not (eikonal.base:buffer-modified-p (current-buffer))))
+(push-key #\r +cm+)
+(sleep 1.2)
+(type-string "fourth question" 0.03)
+(sleep 0.4)
+(push-key #\Return)
+(sleep 2)
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (reply (car (last (eikonal.chat:chat-session-messages session))))
+       (text (and reply (eikonal.chat:chat-message-text reply))))
+  (format t "~&@@@ 存过之后那一条的答复：~s~%" text)
+  (check "存过之后正文不再随回合传（盘上就是这份）"
+         (and text (null (search "EDITED" text)))))
+(shoot *climacs* "/tmp/eikonal-panel-4d.ppm" "存回去之后再发一条")
+;; 同 4b：发完仍留在输入行里，退出来好让第 5 节从编辑器收键开始。
 (push-key #\Escape)
 (sleep 0.8)
 

@@ -437,5 +437,87 @@
                  (find-if (lambda (i) (typep i 'eikonal.math:formula)) items))
                 '(+ a b))))
 
+;;; ---------------------------------------------------------------------------
+;;; 7. 文档写进 .eik 再读回来：公式写下来的是**表达式**，不是排好版的盒子
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 编解码由扩展自己登记（eikonal.base 的 DOCUMENT-OBJECT-FORM /
+;;; DOCUMENT-OBJECT-FROM-FORM，公式那两个方法在 MATH-OBJECTS.LISP 末尾）。写表达式
+;;; 而不是盒子的道理也在这里：盒子是这台机器的字体排出来的，表达式才是那个公式。
+
+(defun buffer-document-items (buffer)
+  "BUFFER 里所有 item，按行连着排。"
+  (loop for line from 0 below (eikonal.cluffer:line-count buffer)
+        append (coerce (eikonal.cluffer:items (eikonal.cluffer:find-line buffer line))
+                       'list)))
+
+(defun document-file-text (buffer)
+  "BUFFER 写成 .eik 的那串文本（走真流，但不开文件）。"
+  (with-output-to-string (stream)
+    (eikonal.base:write-document-to-stream buffer stream)))
+
+(defun read-document-text-into-buffer (text)
+  "把一串 .eik 文本读回一块缓冲区（走真流，但不开文件）。"
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (with-input-from-string (stream text)
+      (eikonal.clim.base:insert-document
+       buffer (eikonal.base:read-document-from-stream stream)))
+    buffer))
+
+(defparameter *document-file* (document-file-text *document-buffer*))
+
+(check "写出来的是公式的表达式（可读的一串 Lisp 对象），不是排好版的盒子"
+       (and (search ":eikonal.math.formula" *document-file*)
+            (search "(+ a b)" *document-file*)
+            (null (search "#<" *document-file*)))
+       (format nil "~s" *document-file*))
+
+(defparameter *back-buffer* (read-document-text-into-buffer *document-file*))
+(defparameter *back-formulas*
+  (remove-if-not (lambda (item) (typep item 'eikonal.math:formula))
+                 (buffer-document-items *back-buffer*)))
+
+(check "读回来还是两块缓冲区，两个公式"
+       (and (= (eikonal.cluffer:line-count *back-buffer*) 2)
+            (= (length *back-formulas*) 2))
+       (format nil "~a 行，公式 ~a 个" (eikonal.cluffer:line-count *back-buffer*)
+               (length *back-formulas*)))
+(check "公式的表达式一字不差"
+       (equal (mapcar #'eikonal.math:formula-expression *back-formulas*)
+              '((+ a b) (frac 1 2)))
+       (format nil "~s" (mapcar #'eikonal.math:formula-expression *back-formulas*)))
+(check "公式的 scale 也带回来了"
+       (every (lambda (object) (= (eikonal.math:formula-scale object) *formula-scale*))
+              *back-formulas*))
+(check "读回来的公式还能排版（有宽度、有高度）"
+       (multiple-value-bind (width ascent descent)
+           (eikonal.math:formula-size (first *back-formulas*))
+         (and (plusp width) (plusp (+ ascent descent))))
+       (format nil "~s" (multiple-value-list
+                         (eikonal.math:formula-size (first *back-formulas*)))))
+(check "正文（字符那些 item）也一模一样"
+       (string= (eikonal.base:buffer-text *document-buffer*)
+                (eikonal.base:buffer-text *back-buffer*)))
+
+;; 颜色是 CLIM 的对象（不是普通数据），所以走的是颜色自己的编解码（见 clim-base 的
+;; DOCUMENT-FORMS.LISP）。写下来是红绿蓝三个分量 —— 回来以后不再叫 +RED+，颜色一样。
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.clim.base:insert-document
+   buffer (list (formula '(frac 1 2) :ink eikonal.clim:+red+)))
+  (let ((text (document-file-text buffer)))
+    (check "颜色写成红绿蓝三个分量"
+           (search ":eikonal.clim.ink" text)
+           (format nil "~s" text))
+    (let* ((back (eikonal.base:read-document-from-stream
+                  (make-string-input-stream text)))
+           (object (find-if (lambda (item) (typep item 'eikonal.math:formula)) back)))
+      (check "读回来的公式还是红的（三个分量都是那个红）"
+             (equalp (multiple-value-list
+                      (eikonal.clim:color-rgb (eikonal.math:formula-ink object)))
+                     (multiple-value-list (eikonal.clim:color-rgb eikonal.clim:+red+)))
+             (format nil "~s"
+                     (multiple-value-list
+                      (eikonal.clim:color-rgb (eikonal.math:formula-ink object))))))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

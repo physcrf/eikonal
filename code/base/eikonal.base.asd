@@ -16,4 +16,6 @@
                (:file "application")
                ;; 对象（一个目录或一个文件）：只记路径，与界面管理器无关。
                (:file "object")
+               ;; 文件的读与写：正文怎么取、改没改，以及 eikonal 文档（.eik）的编解码。
+               (:file "file-io")
                (:file "conditions")))

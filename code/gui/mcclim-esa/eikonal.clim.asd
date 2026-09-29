@@ -23,7 +23,10 @@
                ;; 切模式：换掉各窗格上的视图，见 mode.lisp
                (:file "mode")
                ;; 聊天框：独立的 frame（主聊天口）与每个标签页自己的那个，见 chat.lisp
-               (:file "chat"))
+               (:file "chat")
+               ;; 文件的读与写：打开路径、存回盘上，见 files.lisp。**接在 chat 之后**：
+               ;; 它问路径用的是 chat.lisp 里的 READ-MINIBUFFER-LINE。
+               (:file "files"))
   ;; Executable
   :build-operation asdf:program-op
   :build-pathname  "eikonal"

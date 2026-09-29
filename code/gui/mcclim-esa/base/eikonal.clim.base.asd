@@ -33,6 +33,9 @@
   :components ((:file "packages")
                (:file "inline-object")
                (:file "document")
+               ;; CLIM 对象（文本样式、颜色）写进 .eik 的方法（见 file-io.lisp 那套
+               ;; DOCUMENT-OBJECT-FORM）。
+               (:file "document-forms")
                (:file "climacs-clim-view")
                (:file "esa-buffer")
                (:file "text-pane")

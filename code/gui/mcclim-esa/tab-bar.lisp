@@ -156,9 +156,12 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
       ;; 自己的提示去问）。
       ;; **命令要先用 LET 取出来**：菜单项的 :ACTION 是闭包，`dolist` 的变量在标准里
       ;; 只保证有一个绑定、每轮被更新 —— 闭包直接捕获 `pair` 的话，实现一旦共用绑定，
-      ;; 四条菜单项就都会执行最后那一条。
+      ;; 这些菜单项就都会执行最后那一条。
       (dolist (pair '(("New buffer" . com-new-buffer)
                       ("Close buffer" . com-close-buffer)
+                      ("Find file" . com-find-file)
+                      ("Save buffer" . com-save-buffer)
+                      ("Write file" . com-write-file)
                       ("Open object" . com-open-object)
                       ("Write chat message" . com-chat-write)))
         (let ((command (cdr pair)))

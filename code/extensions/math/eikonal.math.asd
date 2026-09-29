@@ -24,8 +24,10 @@
 
 (defsystem "eikonal.math"
   ;; MATH-OBJECTS.LISP 直接把公式当 CLUFFER 的 item 插进缓冲区，显式声明
-  ;; （以前靠 EIKONAL.CLIM.BASE 传递）。
+  ;; （以前靠 EIKONAL.CLIM.BASE 传递）；.eik 的编解码泛函数在 EIKONAL.BASE 里，同样
+  ;; 显式声明。
   :depends-on ("eikonal.clim.base"
+               "eikonal.base"
                "eikonal.cluffer"
                "eikonal.typesetting")
   :serial t

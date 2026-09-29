@@ -9,8 +9,8 @@
 ;;;      （见 BUFFER-CHAT-SESSION 与 CHAT 的 CHAT-ANCHOR-FOR-PATH），切标签就换它显示
 ;;;      的那条。挂在同一个目录下的标签页共享同一条对话 —— 那就是「打开某目录的 AI
 ;;;      之后，再打开它下面（或子目录下面）的文件，聊天框继承最上级那个 AI」。另外，
-;;;      随回合带给模型的还有**当前页面**那块还没落盘缓冲区的正文，别的标签页不传
-;;;      （见 CURRENT-PAGE-CONTEXT）。
+;;;      随回合带给模型的还有**当前页面**那块正文 —— 但只有它跟盘上那份不一样时
+;;;      （还没落盘的临时缓冲区、或者改过还没保存的文件），见 CURRENT-PAGE-CONTEXT。
 ;;;   3. **回合在别的线程上跑**。dsh 这个移植里回合是同步的（没有事件循环，见 dsh 的
 ;;;      log.md §4.4），在编辑器线程上跑就等于把**整个编辑器**冻住 —— 比原来冻一个
 ;;;      独立窗口更糟。所以：先记下用户那条并立刻重画，把真正阻塞的那一半丢到另一个
@@ -155,33 +155,31 @@
 ;;;   1. **只有当前页面**（PRESENT-BUFFER）那一块。别的标签页的正文一律不传给 AI ——
 ;;;      会话有可能被好几块标签页共用（挂在同一个锚点目录下），但那不代表它们的正文该
 ;;;      一起送出去。
-;;;   2. 只有**还没落盘**的缓冲区（没有 filepath 的那种）。落了盘的标签页在这棵树里只是
-;;;      一个锚点，正文只有一行路径，没什么可送的；AI 要看盘上那份就自己读（它的工作目录
-;;;      就是锚点目录）。
+;;;   2. 只有**跟盘上那份不一样**的（BUFFER-MODIFIED-P）：还没落盘的临时缓冲区，或者
+;;;      打开的文件改了还没保存。刚落盘的文件不附 —— AI 的工作目录就是它的锚点目录，
+;;;      要看那份就自己去读（`cat`）；附一份一样的只是白占地方。改了就必须附，否则 AI
+;;;      按盘上那份旧的回答，等于骗人。
 ;;;
 ;;; 空白正文也不附。附上去之后由 CHAT 的 CHAT-ATTACH-CONTEXT 去重（同一段不重复堆进
 ;;; 会话历史）。
 
-(defun buffer-text (buffer)
-  "BUFFER 的全部正文，一个字符串。行与行之间补上换行 —— cluffer 的一行不含换行符。"
-  (let ((text (eikonal.cluffer:buffer (edit:point buffer))))
-    (with-output-to-string (s)
-      (loop for index from 0 below (eikonal.cluffer:line-count text)
-            for line = (eikonal.cluffer:find-line text index)
-            do (when (plusp index) (write-char #\Newline s))
-               (loop for item across (eikonal.cluffer:items line)
-                     do (format s "~a" item))))))
+(defun current-page-label (buffer)
+  "这一段正文在给模型的那句话里叫什么：缓冲区名字；有改动而盘上还是旧的，就点明
+「还没保存」—— 不然模型会以为自己看到的就是盘上那份。"
+  (let ((name (utils:name buffer)))
+    (if (buffer-file buffer)
+        (format nil "~a，改动还没保存" name)
+        name)))
 
 (defun current-page-context (frame)
   "当前页面那一块要随回合带给 AI 的正文；不该附就给 NIL。
 
 返回两个值：正文与它的名字（写在给模型的那句话里）。判定见本节开头那两条门槛。"
   (let ((buffer (frame:present-buffer frame)))
-    (when buffer
-      (when (null (ignore-errors (buf:filepath buffer)))
-        (let ((text (buffer-text buffer)))
-          (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) text)))
-            (values text (utils:name buffer))))))))
+    (when (and buffer (base:buffer-modified-p buffer))
+      (let ((text (base:buffer-text buffer)))
+        (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) text)))
+          (values text (current-page-label buffer)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读一行、发出去
@@ -334,17 +332,17 @@
 (defun send-chat-message (frame text)
   "把 TEXT 送进当前会话：立刻记下用户那条并重画，回合本身交给另一个线程。
 
-当前页面若是一块**还没落盘**的缓冲区，它的正文随这一回合一并带上（见
-CURRENT-PAGE-CONTEXT）。用户那条消息显示的仍是 TEXT 本身，正文是拼在**发给后端的**那
-一份里（见 CHAT 的 CHAT-ATTACH-CONTEXT）。
+当前页面那一块正文若**跟盘上那份不一样**（还没落盘，或者改了没保存），随这一回合一并
+带上（见 CURRENT-PAGE-CONTEXT）。用户那条消息显示的仍是 TEXT 本身，正文是拼在**发给
+后端的**那一份里（见 CHAT 的 CHAT-ATTACH-CONTEXT）。
 
 回合是**同步**的（dsh 这个移植里没有事件循环），在编辑器线程上跑会把整个编辑器冻住
 （打字、切标签、滚动全不响应），所以真正阻塞的那一半走 `CHAT-FINISH-TURN`，在另一个
 线程上跑完再重画一次。"
   (let ((session (frame-chat-session frame)))
     (when session
-      ;; 当前页面的正文在这里取（还在命令循环线程上）：只有当前页面、且还没落盘的那块，
-      ;; 详见上面那两条门槛。取不到就 NIL，这一回合就只发用户打的那句。
+      ;; 当前页面的正文在这里取（还在命令循环线程上）：只有当前页面、且跟盘上那份不一样
+      ;; 的那块，详见上面那两条门槛。取不到就 NIL，这一回合就只发用户打的那句。
       (multiple-value-bind (context label) (current-page-context frame)
         (let ((prompt (chat:chat-begin-turn session text)))
           (when prompt
@@ -387,64 +385,6 @@ CURRENT-PAGE-CONTEXT）。用户那条消息显示的仍是 TEXT 本身，正文
       (when buffer
         (show-chat-session frame (buffer-chat-session buffer))))))
 
-(defun find-buffer-for-object (object &optional (frame eikonal.clim:*application-frame*))
-  "FRAME 里已经打开着 OBJECT 的那个标签页；没有就 NIL。"
-  (let ((path (namestring (base:object-path object))))
-    (find-if (lambda (buffer)
-               (let ((filepath (ignore-errors (buf:filepath buffer))))
-                 (and filepath (equal (namestring filepath) path))))
-             (frame:buffers frame))))
-
-(defun make-anchor-buffer (object &optional (frame eikonal.clim:*application-frame*))
-  "给 OBJECT 造一个「锚点标签页」用的缓冲区：名字取对象名（在 FRAME 里不重复），filepath
-记着那条路径，正文只有一行路径。
-
-它只是个锚点 —— 不读文件内容、不列目录、不保存（见 README 的「目标与边界」）。"
-  (let ((buffer (base::make-empty-standard-buffer)))
-    (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
-    (setf (buf:filepath buffer) (base:object-path object))
-    (with-input-from-string (stream (format nil "~a~%" (namestring (base:object-path object))))
-      (base:fill-buffer-from-stream (edit:point buffer) stream))
-    buffer))
-
-(defun open-object (input)
-  "按用户敲的路径 INPUT 打开一个对象：目录或文件都行。
-
-路径存在就打开，已经开着就切过去。目录与文件同样只当锚点（不读内容、不列目录、不保存）。
-返回那个对象；路径不存在就 NIL。"
-  (let* ((given (uiop:parse-native-namestring input))
-         (absolute (if (uiop:absolute-pathname-p given)
-                       given
-                       (merge-pathnames given (uiop:getcwd))))
-         (path (cond ((uiop:directory-exists-p absolute)
-                      (uiop:ensure-directory-pathname absolute))
-                     ((probe-file absolute))
-                     (t nil))))
-    (unless path
-      (mini:display-message "没有这个路径：~a" input)
-      (return-from open-object nil))
-    (let* ((kind (if (base:directory-pathname-p path) :directory :file))
-           (object (base:make-object path :kind kind))
-           (buffer (or (find-buffer-for-object object)
-                       (make-anchor-buffer object))))
-      (show-buffer buffer)
-      (mini:display-message "打开：~a（~a）" (base:object-name object) (namestring path))
-      object)))
-
-(eikonal.clim:define-command (com-open-object :name "Open object" :command-table global-table) ()
-  "问一个路径（目录或文件）打开成标签页；它的 AI 就接到面板上。
-
-路径用 READ-MINIBUFFER-LINE 在迷你缓冲里读（**不用 ACCEPT**，理由见它的文档字符串）：
-空的就当取消 —— 于是「按一次键、敲路径、回车」就够，不会出现「第一次按只吃掉那一下」。"
-  (let* ((frame eikonal.clim:*application-frame*)
-         (path (string-trim '(#\Space #\Tab #\Return #\Newline)
-                            (read-minibuffer-line
-                             (eikonal.clim:frame-standard-input frame)
-                             "Path: "))))
-    (if (zerop (length path))
-        (mini:display-message "没有输入路径，取消")
-        (open-object path))))
-
 (eikonal.clim:define-command (com-chat-write :name "Write a chat message"
                                              :command-table global-table) ()
   "进聊天输入行里写一条（也可以直接点面板那一行）。
@@ -485,8 +425,7 @@ FIND-APPLICABLE-COMMAND-TABLE），所以打出来的字落到聊天输入行上
 (bind-key 'chat-input-table '(#\Rubout) 'com-chat-backspace)
 (bind-key 'chat-input-table '(#\Escape) 'com-chat-leave-input)
 
-;;; C-M-O 打开对象（目录或文件）、C-M-R 写一条。面板自己跟着当前标签页走，所以不再有
-;;; 「切到哪条会话」的按键。
+;;; C-M-R 写一条（打开路径那几条键在 files.lisp：C-M-O / C-x C-f / C-x C-s / C-x C-w）。
+;;; 面板自己跟着当前标签页走，所以不再有「切到哪条会话」的按键。
 ;;; （C-M-B 是 backward-expression、C-M-T 是 transpose，都已有主，避开。）
 (bind-key 'global-table '(#\r :control :meta) 'com-chat-write)
-(bind-key 'global-table '(#\o :control :meta) 'com-open-object)

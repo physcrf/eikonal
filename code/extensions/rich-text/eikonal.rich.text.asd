@@ -16,8 +16,10 @@
 
 (defsystem "eikonal.rich.text"
   ;; RICH-TEXT.LISP 直接调 CLUFFER 与 TEXT.EDITING 的接口，两个都显式声明
-  ;; （以前靠 EIKONAL.CLIM.BASE 传递，换个加载顺序就会断）。
+  ;; （以前靠 EIKONAL.CLIM.BASE 传递，换个加载顺序就会断）；.eik 的编解码泛函数在
+  ;; EIKONAL.BASE 里，同样显式声明。
   :depends-on ("eikonal.clim.base"
+               "eikonal.base"
                "eikonal.cluffer"
                "eikonal.text.editing")
   :serial t

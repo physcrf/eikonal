@@ -237,7 +237,8 @@ PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
 cd dev/audits
 for f in check-formula-inline check-rich-text-framework check-rich-text \
          check-decoration-editing check-soft-wrap check-variable-text-layout \
-         check-math-objects check-math-forms check-rich-text-objects; do
+         check-math-objects check-math-forms check-rich-text-objects \
+         check-chat check-file-io; do
   printf '%-30s ' "$f"
   sbcl --non-interactive --load $f.lisp > $f.log 2>&1
   grep -E '^@@@ (失败数|通过 [0-9]+，)' $f.log | tail -1
@@ -270,6 +271,8 @@ cd dev/repl
 ./repl-eval.sh probe-region-repaint.lisp   # 小区域 repaint 只重画与该区域相交的那几行（数 DRAWL-LINE）
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
+# 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
+#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 #       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
@@ -287,9 +290,11 @@ cd dev/repl
 | `check-decoration-editing.lisp` | 属性随编辑移动：插入/删除、切开/合并、删换行（21 项） |
 | `check-soft-wrap.lisp` | 软换行：折行范围/宽度、不切词、caret 跨行、命中、逐行墨迹（12 项） |
 | `check-variable-text-layout.lisp` | 不等宽/不等高布局：行高/行顶/列→x/命中/bounding/墨迹（8 项） |
-| `check-math-objects.lisp` | **对象 API**：公式用 Lisp 表达式写、present 成 presentation、表语法、原子间距、符号表与度量、字形墨迹盒映射、颜色、`insert-document`（51 项） |
-| `check-math-forms.lisp` | **形式表与几何不变量**：文件头那张表里 43 种写法逐个排得出（式子拿得回来）、上下标/关系/横线/重音的几何差别、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式在离屏画布上量像素）、**重音的记号不是空框**（.notdef 也有度量也在盒内，所以单有一条）、**括号**（名字两种拼法同一个括号、字形是图形字符而不是空框/字母、跟着内容长高、长大了画 CM 自己的轮廓 —— 轮廓名只对 cmex 生效、轮廓表与轮廓数据一致、墨迹正好落在盒里）、度量是纯函数、`:scale` 线性、重音出错路径（126 项） |
-| `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`（15 项） |
+| `check-math-objects.lisp` | **对象 API**：公式用 Lisp 表达式写、present 成 presentation、表语法、原子间距、符号表与度量、字形墨迹盒映射、颜色、`insert-document`、写进 `.eik` 再读回来（写的是表达式，不是排好版的盒子）（59 项） |
+| `check-math-forms.lisp` | **形式表与几何不变量**：文件头那张表里 43 种写法逐个排得出（式子拿得回来）、上下标/关系/横线/重音的几何差别、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式在离屏画布上量像素）、**重音的记号不是空框**（.notdef 也有度量也在盒内，所以单有一条）、**括号**（名字两种拼法同一个括号、字形是图形字符而不是空框/字母、跟着内容长高、长大了画 CM 自己的轮廓 —— 轮廓名只对 cmex 生效、轮廓表与轮廓数据一致、墨迹正好落在盒里）、度量是纯函数、`:scale` 线性、重音出错路径（153 项） |
+| `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再读回来（颜色与文本样式各走自己的编解码）（22 项） |
+| `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重（54 项） |
+| `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、`.eik` 的编解码与它拒收的东西（空文件、版本过新、没登记的标签、`#.`）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（38 项） |
 | `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |
 
 `repl/check-live-*.lisp` 是同一批事在真实窗口里的版本。

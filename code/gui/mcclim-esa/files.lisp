@@ -1,0 +1,233 @@
+;;; 文件的读与写：把一条路径打开成标签页、把缓冲区的正文存回盘上。
+;;;
+;;; 两种外部表示，**由后缀分派**（见 eikonal.base 的 DOCUMENT-FILE-P）：
+;;;
+;;;   * `.eik` —— eikonal 文档：正文是一串 Lisp 对象，公式、富文本这样的行内对象原样
+;;;     保住（见 eikonal.base 的 file-io.lisp）；
+;;;   * 其余 —— 纯文本，按 UTF-8 读写。
+;;;
+;;; 打开一条路径得到两种东西：
+;;;
+;;;   * **目录** → 锚点标签页（MAKE-ANCHOR-BUFFER）：不读不列，正文只有一行路径。
+;;;     它的用处是给 AI 定工作目录（见 chat.lisp 的 BUFFER-ANCHOR）；
+;;;   * **文件** → 正文从盘上读进来（MAKE-FILE-BUFFER）。
+;;;
+;;; 读或写之后都叫一声 NOTE-BUFFER-SAVED：从这一刻起「盘上那份 == 现在这份」。改没改
+;;; 是问出来的（BUFFER-MODIFIED-P 比文档形式），不是每键置位的一个标志 —— 理由见
+;;; file-io.lisp 里那一段。
+;;;
+;;; **为什么不用 ESCLADOS 的 FRAME-MAKE-BUFFER-FROM-STREAM / FRAME-SAVE-BUFFER-TO-STREAM**：
+;;; 那一对协议只看流、不看路径，而格式正是**由路径的后缀**定的（.eik 还是纯文本），
+;;; 拿不到路径就分派不了。所以这里的入口是路径，不是流。
+(cl:in-package #:eikonal.clim.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 读一块缓冲区、写一块缓冲区
+;;; ---------------------------------------------------------------------------
+
+(defun path-file-format (path)
+  "PATH 该按哪种外部表示读写：:DOCUMENT（.eik）还是 :TEXT（纯文本）。"
+  (if (base:document-file-p path) :document :text))
+
+(defun read-path-into-buffer (buffer path)
+  "把 PATH 的正文读进 BUFFER（.eik 走文档、其余按 UTF-8 纯文本），读完就算「盘上那份」。
+
+BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块里插」—— 落盘的标签页都是新造
+的缓冲区（见 MAKE-FILE-BUFFER），所以这里不擦也不删。"
+  (let ((cursor (edit:point buffer)))
+    (with-open-file (in path :direction :input :external-format :utf-8)
+      (if (eq (path-file-format path) :document)
+          (insert-document buffer (base:read-document-from-stream in) :cursor cursor)
+          (base:fill-buffer-from-stream cursor in))))
+  (base:note-buffer-saved buffer)
+  buffer)
+
+(defun write-buffer-to-path (buffer path)
+  "把 BUFFER 的正文写进 PATH（.eik 走文档、其余按 UTF-8 纯文本），并把它记成「盘上那份」：
+filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
+
+写不成功就报错，**不**动 filepath —— 没写成的文件不该被当成本缓冲区以后的地方。"
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :if-does-not-exist :create
+                            :external-format :utf-8)
+    (if (eq (path-file-format path) :document)
+        (base:write-document-to-stream buffer out)
+        (base:write-buffer-to-stream buffer out)))
+  (setf (buf:filepath buffer) path
+        (buf:file-write-time buffer) (file-write-date path)
+        (buf:file-saved-p buffer) t)
+  (base:note-buffer-saved buffer)
+  path)
+
+(defun buffer-file (buffer)
+  "BUFFER 已经落盘的那个**文件**路径；没落过盘、或者落的是个目录就给 NIL。
+
+目录那条不算：目录标签页是锚点（正文只有一行路径），它不是「一块文件的内容」。"
+  (let ((path (ignore-errors (buf:filepath buffer))))
+    (and path (not (base:directory-pathname-p path)) path)))
+
+;;; ---------------------------------------------------------------------------
+;;; 存
+;;; ---------------------------------------------------------------------------
+
+(defun read-path-argument (frame prompt)
+  "在迷你缓冲上问一条路径，相对路径按进程当前目录补全；空串算取消，给 NIL。
+
+用 READ-MINIBUFFER-LINE 而不是 CLIM 的 ACCEPT：理由见它的文档字符串（ACCEPT 在迷你
+缓冲上要么吃键要么报错）。"
+  (let ((input (string-trim '(#\Space #\Tab #\Return #\Newline)
+                            (read-minibuffer-line
+                             (eikonal.clim:frame-standard-input frame) prompt))))
+    (when (plusp (length input))
+      (let ((given (uiop:parse-native-namestring input)))
+        (if (uiop:absolute-pathname-p given)
+            given
+            (merge-pathnames given (uiop:getcwd)))))))
+
+(defun save-buffer (buffer &optional (frame eikonal.clim:*application-frame*))
+  "存 BUFFER：有文件就写回去；没有（或者那是个目录标签页）就问一个路径，当成另存。"
+  (let ((path (buffer-file buffer)))
+    (if path
+        (progn (write-buffer-to-path buffer path)
+               (mini:display-message "已保存：~a" (namestring path)))
+        (save-buffer-as buffer frame))))
+
+(defun save-buffer-as (buffer &optional (frame eikonal.clim:*application-frame*))
+  "问一个路径把 BUFFER 存过去（另存），此后它就是本缓冲区的文件。
+
+原来没有文件的（新缓冲区、目录标签页）顺手改个名：标签栏与菜单栏都是按名字建条目的，
+叫「*scratch*」而盘上叫 note.txt 会让人以为存错了地方。已经有过文件的就**不动名字**
+（Emacs 也这样：另存不改一个本来就有名字的缓冲区）。"
+  (let ((path (read-path-argument frame "Write file: ")))
+    (unless path
+      (mini:display-message "没有输入路径，取消")
+      (return-from save-buffer-as nil))
+    (let ((had-file (buffer-file buffer)))
+      (write-buffer-to-path buffer path)
+      (unless had-file
+        (setf (utils:name buffer)
+              (unique-buffer-name
+               frame (base:object-name (base:make-object path :kind :file))))
+        (refresh-buffer-menu frame)
+        (refresh-tab-bar frame))
+      (mini:display-message "已保存：~a" (namestring path))
+      path)))
+
+;;; ---------------------------------------------------------------------------
+;;; 开
+;;; ---------------------------------------------------------------------------
+
+(defun find-buffer-for-object (object &optional (frame eikonal.clim:*application-frame*))
+  "FRAME 里已经打开着 OBJECT 的那个标签页；没有就 NIL。"
+  (let ((path (namestring (base:object-path object))))
+    (find-if (lambda (buffer)
+               (let ((filepath (ignore-errors (buf:filepath buffer))))
+                 (and filepath (equal (namestring filepath) path))))
+             (frame:buffers frame))))
+
+(defun make-anchor-buffer (object &optional (frame eikonal.clim:*application-frame*))
+  "给**目录**对象造一个「锚点标签页」用的缓冲区：名字取对象名（在 FRAME 里不重复），
+filepath 记着那条目录，正文只有一行路径。
+
+它只是个锚点 —— 不读什么、不列目录、不保存（目录没有「一份内容」）。文件标签页走
+MAKE-FILE-BUFFER，正文是真读进来的。"
+  (let ((buffer (base:make-empty-standard-buffer)))
+    (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
+    (setf (buf:filepath buffer) (base:object-path object))
+    (with-input-from-string (stream (format nil "~a~%" (namestring (base:object-path object))))
+      (base:fill-buffer-from-stream (edit:point buffer) stream))
+    ;; 正文是这里造出来的（不是从盘上读的），所以对这块缓冲区来说「盘上那份」就是它。
+    (base:note-buffer-saved buffer)
+    buffer))
+
+(defun make-file-buffer (object &optional (frame eikonal.clim:*application-frame*))
+  "给**文件**对象造标签页：名字取文件名（在 FRAME 里不重复）、filepath 记那条路径、
+正文从盘上读进来（.eik 走文档，其余按 UTF-8 纯文本，见 READ-PATH-INTO-BUFFER）。
+
+**filepath 要在读之前记上**：读的一侧（还有「改了没改」的判断、C-x C-s 存回哪儿）都是
+照 filepath 认这块缓冲区是哪个文件的。"
+  (let ((buffer (base:make-empty-standard-buffer)))
+    (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
+    (setf (buf:filepath buffer) (base:object-path object))
+    (read-path-into-buffer buffer (base:object-path object))
+    buffer))
+
+(defun open-path (input)
+  "按用户敲的路径 INPUT 打开一条路径：目录开成锚点标签页、文件把正文读进来。
+
+已经开着就切过去。返回那个对象；路径不存在、或者读不出来就给 NIL。
+
+**读不出来不许把错误放出去**：从命令里逃出去的错误进不了调试器，窗口会就此冻住
+（同一机制见 CLOSE-BUFFER-TAB 的注释）。所以这里接住，在迷你缓冲里说一声。"
+  (let* ((given (uiop:parse-native-namestring input))
+         (absolute (if (uiop:absolute-pathname-p given)
+                       given
+                       (merge-pathnames given (uiop:getcwd))))
+         (path (cond ((uiop:directory-exists-p absolute)
+                      (uiop:ensure-directory-pathname absolute))
+                     ((probe-file absolute))
+                     (t nil))))
+    (unless path
+      (mini:display-message "没有这个路径：~a" input)
+      (return-from open-path nil))
+    (let* ((kind (if (base:directory-pathname-p path) :directory :file))
+           (object (base:make-object path :kind kind))
+           (buffer (or (find-buffer-for-object object)
+                       (handler-case
+                           (ecase kind
+                             (:directory (make-anchor-buffer object))
+                             (:file (make-file-buffer object)))
+                         (error (condition)
+                           (mini:display-message "打不开 ~a：~a"
+                                                 (namestring path) condition))))))
+      (unless buffer
+        (return-from open-path nil))
+      (show-buffer buffer)
+      (mini:display-message "打开：~a（~a）" (base:object-name object) (namestring path))
+      object)))
+
+;;; ---------------------------------------------------------------------------
+;;; 命令
+;;; ---------------------------------------------------------------------------
+
+(eikonal.clim:define-command (com-open-object :name "Open object" :command-table global-table) ()
+  "问一条路径（目录或文件）打开成标签页：目录只当锚点，文件把正文读进来。
+
+它的 AI 接到右边的面板上（见 chat.lisp）。路径用 READ-MINIBUFFER-LINE 在迷你缓冲里读
+（**不用 ACCEPT**，理由见它的文档字符串）：空的就当取消 —— 于是「按一次键、敲路径、
+回车」就够，不会出现「第一次按只吃掉那一下」。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (path (read-path-argument frame "Path: ")))
+    (if path
+        (open-path (namestring path))
+        (mini:display-message "没有输入路径，取消"))))
+
+(eikonal.clim:define-command (com-find-file :name "Find file" :command-table global-table) ()
+  "问一条路径，把文件读进来（C-x C-f）。目录也收 —— 它就开成锚点标签页。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (path (read-path-argument frame "Find file: ")))
+    (if path
+        (open-path (namestring path))
+        (mini:display-message "没有输入路径，取消"))))
+
+(define-buffer-command (com-save-buffer global-table :name "Save buffer") ()
+  "把当前缓冲区存回它的文件；还没有文件（或那是个目录标签页）就问一个路径，当成另存。
+
+存不成的错误在这里接住：从命令里逃出去的错误会把窗口冻住（见 OPEN-PATH 里那段）。"
+  (handler-case (save-buffer buffer)
+    (error (condition)
+      (mini:display-message "存不了：~a" condition))))
+
+(define-buffer-command (com-write-file global-table :name "Write file") ()
+  "问一个路径把当前缓冲区存过去（另存为，C-x C-w）。"
+  (handler-case (save-buffer-as buffer)
+    (error (condition)
+      (mini:display-message "存不了：~a" condition))))
+
+;;; C-x C-f 找文件、C-x C-s 保存、C-x C-w 另存为（Emacs 的老键），C-M-O 打开对象
+;;; （老规矩：目录与文件同一个入口）。C-x 那一族是**两个手势**，所以直接用 TBL:SET-KEY
+;;; 写整串（BIND-KEY 是给单手势用的）。
+(tbl:set-key 'com-find-file 'global-table '((#\x :control) (#\f :control)))
+(tbl:set-key 'com-save-buffer 'global-table '((#\x :control) (#\s :control)))
+(tbl:set-key 'com-write-file 'global-table '((#\x :control) (#\w :control)))
+(tbl:set-key 'com-open-object 'global-table '((#\o :control :meta)))
