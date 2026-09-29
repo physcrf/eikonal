@@ -138,6 +138,13 @@
 (defparameter +cm+ (logior eikonal.clim:+control-key+ eikonal.clim:+meta-key+))
 
 ;;; 1) C-M-R 进输入行，打字应该进聊天输入行、不进缓冲区
+;;
+;; 先往当前这块（还没落盘的）缓冲区里写一行标记：它是当前页面，正文该随回合带给 AI
+;; （见 GUI 的 CURRENT-PAGE-CONTEXT）。第 4 节换到文件标签页之后，这一段不该再出现。
+(defparameter *page-mark* "PROBE-PAGE-MARK")
+(type-string *page-mark* 0.05)
+(sleep 0.8)
+(check "标记写进了当前缓冲区的正文" (search *page-mark* (buffer-text)))
 (push-key #\r +cm+)
 (sleep 1.5)
 (check "C-M-R 之后进了输入行（开关打开）" (eikonal.clim.base::frame-chat-input-active *climacs*))
@@ -171,6 +178,9 @@
                  :key #'eikonal.chat:chat-message-text :test #'string=))
     (check "助手也回了一条"
            (find :assistant messages :key #'eikonal.chat:chat-message-role))
+    (check "还没落盘的当前页面正文随回合传给了后端（echo 里看得见那段标记）"
+           (let ((reply (find :assistant messages :key #'eikonal.chat:chat-message-role)))
+             (and reply (search *page-mark* (eikonal.chat:chat-message-text reply)))))
     (check "回合跑完回到空闲" (eq (eikonal.chat:chat-session-state session) :idle))
     (check "发完输入行空了、人还在输入行里"
            (and (eikonal.clim.base::frame-chat-input-active *climacs*)
@@ -230,6 +240,30 @@
        (same-path (panel-anchor) *proj*)
        (format nil "~a" (panel-anchor)))
 (shoot *climacs* "/tmp/eikonal-panel-4.ppm" "打开子目录里的文件之后")
+
+;;; 4b) 换到文件标签页之后再发一条：**上一块**的正文（已经不在当前页面了）不该再传；
+;;;     这一块（落了盘的锚点标签页，正文只有一行路径）本来也不传。
+(push-key #\r +cm+)
+(sleep 1.5)
+(check "文件标签页上 C-M-R 也进得了输入行"
+       (eikonal.clim.base::frame-chat-input-active *climacs*))
+(type-string "second question" 0.03)
+(sleep 0.5)
+(push-key #\Return)
+(sleep 2)
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (reply (car (last (eikonal.chat:chat-session-messages session)))))
+  (format t "~&@@@ 换页之后那一条的答复：~s~%"
+          (and reply (eikonal.chat:chat-message-text reply)))
+  (check "换了当前页面之后，上一块缓冲区的正文不再传"
+         (and reply (null (search *page-mark* (eikonal.chat:chat-message-text reply)))))
+  (check "落了盘的标签页正文（只有一行路径）也不传"
+         (and reply (null (search "note.txt" (eikonal.chat:chat-message-text reply))))))
+(shoot *climacs* "/tmp/eikonal-panel-4b.ppm" "换页之后再发一条")
+;; 发完**仍留在输入行里**（这是设计：接着写下一句），所以这里先退出来，好让第 5 节
+;; 从一开始就是编辑器收键。
+(push-key #\Escape)
+(sleep 0.8)
 
 ;;; 5) 汉字：没人绑过的字符走 COMMAND-FOR-UNBOUND-GESTURES，两边都该收得下
 (push-key #\c +cm+)

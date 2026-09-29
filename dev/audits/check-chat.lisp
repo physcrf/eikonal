@@ -252,5 +252,45 @@
                 (sort (mapcar #'eikonal.chat:chat-backend-name (eikonal.chat:all-chat-backends))
                       #'string-lessp))))
 
+;;; ---------------------------------------------------------------------------
+;;; 8. 随回合带给后端的「当前页面正文」
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 拼与去重都在 CHAT-ATTACH-CONTEXT 里；**谁该附**由界面决定（只有当前页面、且只有还没
+;;; 落盘的缓冲区，见 GUI 的 CURRENT-PAGE-CONTEXT）。这里验的是这一层的四条：附上去、
+;;; 同一段不重复附、改了才再附、用户那条消息始终是原话。
+
+(defun last-reply-text (session)
+  "这条会话最后一条消息的正文（这个审计里后端是 echo，回的正是它收到的提示）。"
+  (eikonal.chat:chat-message-text
+   (car (last (eikonal.chat:chat-session-messages session)))))
+
+(let ((session (eikonal.chat:make-chat-session :anchor *anchor*)))
+  (eikonal.chat:chat-send session "问甲" :context "正文甲" :label "草稿")
+  (check "正文随回合带了进去，连它的名字一起"
+         (let ((reply (last-reply-text session)))
+           (and (search "正文甲" reply) (search "草稿" reply) (search "问甲" reply))))
+  (check "用户那条消息仍是原话（正文只并进发给后端的那份）"
+         (string= "问甲" (eikonal.chat:chat-message-text
+                          (first (eikonal.chat:chat-session-messages session)))))
+  (eikonal.chat:chat-send session "问乙" :context "正文甲" :label "草稿")
+  (check "正文没变就不重复带（这一回合只发用户那句）"
+         (string= "echo: 问乙" (last-reply-text session)))
+  (eikonal.chat:chat-send session "问丙" :context "正文乙" :label "草稿")
+  (check "正文改了才再带一次"
+         (let ((reply (last-reply-text session)))
+           (and (search "正文乙" reply) (search "问丙" reply))))
+  (check "会话记着最近附过的那一段"
+         (string= "正文乙" (eikonal.chat:chat-session-last-context session))))
+
+(let ((session (eikonal.chat:make-chat-session :anchor *anchor*)))
+  (eikonal.chat:chat-send session "问" :context "")
+  (check "空串正文不附" (string= "echo: 问" (last-reply-text session)))
+  (eikonal.chat:chat-send session "问二" :context "   ")
+  (check "只有空白的正文也不附" (string= "echo: 问二" (last-reply-text session)))
+  (eikonal.chat:chat-send session "问三")
+  (check "不给正文就照旧" (string= "echo: 问三" (last-reply-text session)))
+  (check "没附过就不会有「最近附过的」" (null (eikonal.chat:chat-session-last-context session))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

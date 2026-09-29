@@ -45,7 +45,10 @@ ROLE 是 `:user` / `:assistant` / `:system`；KIND 是 `:text` / `:reasoning` /
    (%backend :initarg :backend :initform nil :accessor chat-session-backend)
    ;; 消息按时间顺序存（末尾追加）；CHAT-SESSION-MESSAGES 直接交出这份。
    (%messages :initform '() :accessor %chat-message-list)
-   (%state :initform :idle :accessor chat-session-state))
+   (%state :initform :idle :accessor chat-session-state)
+   ;; 最近一次随回合附给后端的「当前页面正文」原文（没附过就是 NIL）；见
+   ;; CHAT-ATTACH-CONTEXT。留着它只为不把同一段正文重复堆进会话历史。
+   (%last-context :initform nil :accessor chat-session-last-context))
   (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
 
 ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。会话按锚点去重（见 CHAT-SESSION-FOR-
@@ -223,34 +226,61 @@ SESSION。"))
       (setf (chat-session-state session) :running)
       prompt)))
 
-(defun chat-finish-turn (session prompt)
+(defun chat-attach-context (session prompt context &optional label)
+  "拼出这一回合**真正发给后端**的文本：CONTEXT（当前页面的正文）摆在 PROMPT 之前。
+
+CONTEXT 为 NIL、全是空白、或与**上一次附过的**一模一样时，原样返回 PROMPT —— 同一段
+正文不重复堆进会话历史，用户也没改它。附上之后把它记在会话上（CHAT-SESSION-LAST-
+CONTEXT）。LABEL 是这段正文的名字，只用来写开头那句话。
+
+**是否该附、附谁的，不在这里判断**：调用方（GUI 的 CURRENT-PAGE-CONTEXT）按「只有当前
+页面、且只有还没落盘的缓冲区」算好 CONTEXT 再传进来，这里只管拼。"
+  (cond ((null context) prompt)
+        ((zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) context))) prompt)
+        ((equal context (chat-session-last-context session)) prompt)
+        (t
+         (setf (chat-session-last-context session) context)
+         (format nil "~a~2%~a~2%~a"
+                 (if label
+                     (format nil "（这是我当前打开的 ~a 的全部内容）" label)
+                     "（这是我当前打开的内容）")
+                 context
+                 prompt))))
+
+(defun chat-finish-turn (session prompt &key context label)
   "把 BEGIN-TURN 开下的那个回合跑完：交给后端，把答复追加上去，返回那些答复。
+
+CONTEXT 与 LABEL 交给 CHAT-ATTACH-CONTEXT 拼进发给后端的文本；**不改变**用户那条消息
+（记下的仍是 PROMPT 原文，聊天面板上显示的也是它）。
 
 返回的只有**后端给的**消息（不含用户那条）。后端报错就把它变成一条 `:error` 的助手
 消息记下来并返回它 —— 一次失败的回合不该让整个聊天停摆，用户还能接着问。"
-  (unwind-protect
-       (let ((replies
-               (handler-case
-                   (let ((result (chat-backend-send (chat-session-backend session)
-                                                    session prompt)))
-                     (cond ((null result) '())
-                           ((listp result) result)
-                           (t (list result))))
-                 (error (condition)
-                   (list (make-chat-message :assistant (princ-to-string condition)
-                                            :kind :error :error-p t))))))
-         (dolist (message replies)
-           (chat-append session message))
-         replies)
-    (setf (chat-session-state session) :idle)))
+  (let ((outgoing (chat-attach-context session prompt context label)))
+    (unwind-protect
+         (let ((replies
+                 (handler-case
+                     (let ((result (chat-backend-send (chat-session-backend session)
+                                                      session outgoing)))
+                       (cond ((null result) '())
+                             ((listp result) result)
+                             (t (list result))))
+                   (error (condition)
+                     (list (make-chat-message :assistant (princ-to-string condition)
+                                              :kind :error :error-p t))))))
+           (dolist (message replies)
+             (chat-append session message))
+           replies)
+      (setf (chat-session-state session) :idle))))
 
-(defun chat-send (session prompt)
+(defun chat-send (session prompt &key context label)
   "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。
 
 界面要用异步的版本，见 GUI 层的 SEND-CHAT-MESSAGE；这个是它的同步内核，也是审计直接
-调的那一个。"
+调的那一个。CONTEXT / LABEL 见 CHAT-FINISH-TURN。"
   (let ((prompt (chat-begin-turn session prompt)))
-    (if prompt (chat-finish-turn session prompt) '())))
+    (if prompt
+        (chat-finish-turn session prompt :context context :label label)
+        '())))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 自带的假后端

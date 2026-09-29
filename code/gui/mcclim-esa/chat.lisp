@@ -8,7 +8,9 @@
 ;;;   2. **一块面板，它跟着当前标签页走**：每个标签页按自己的锚点目录牵一条会话
 ;;;      （见 BUFFER-CHAT-SESSION 与 CHAT 的 CHAT-ANCHOR-FOR-PATH），切标签就换它显示
 ;;;      的那条。挂在同一个目录下的标签页共享同一条对话 —— 那就是「打开某目录的 AI
-;;;      之后，再打开它下面（或子目录下面）的文件，聊天框继承最上级那个 AI」。
+;;;      之后，再打开它下面（或子目录下面）的文件，聊天框继承最上级那个 AI」。另外，
+;;;      随回合带给模型的还有**当前页面**那块还没落盘缓冲区的正文，别的标签页不传
+;;;      （见 CURRENT-PAGE-CONTEXT）。
 ;;;   3. **回合在别的线程上跑**。dsh 这个移植里回合是同步的（没有事件循环，见 dsh 的
 ;;;      log.md §4.4），在编辑器线程上跑就等于把**整个编辑器**冻住 —— 比原来冻一个
 ;;;      独立窗口更糟。所以：先记下用户那条并立刻重画，把真正阻塞的那一半丢到另一个
@@ -143,6 +145,43 @@
 (defun buffer-chat-session (buffer)
   "BUFFER 这个标签页的那条会话：按它的锚点目录取（同一个锚点共享同一条对话）。"
   (chat:chat-session-for-anchor (buffer-anchor buffer)))
+
+;;; ---------------------------------------------------------------------------
+;;; 当前页面的正文：随回合带给 AI 的那一块
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 两条门槛，缺一不附：
+;;;
+;;;   1. **只有当前页面**（PRESENT-BUFFER）那一块。别的标签页的正文一律不传给 AI ——
+;;;      会话有可能被好几块标签页共用（挂在同一个锚点目录下），但那不代表它们的正文该
+;;;      一起送出去。
+;;;   2. 只有**还没落盘**的缓冲区（没有 filepath 的那种）。落了盘的标签页在这棵树里只是
+;;;      一个锚点，正文只有一行路径，没什么可送的；AI 要看盘上那份就自己读（它的工作目录
+;;;      就是锚点目录）。
+;;;
+;;; 空白正文也不附。附上去之后由 CHAT 的 CHAT-ATTACH-CONTEXT 去重（同一段不重复堆进
+;;; 会话历史）。
+
+(defun buffer-text (buffer)
+  "BUFFER 的全部正文，一个字符串。行与行之间补上换行 —— cluffer 的一行不含换行符。"
+  (let ((text (eikonal.cluffer:buffer (edit:point buffer))))
+    (with-output-to-string (s)
+      (loop for index from 0 below (eikonal.cluffer:line-count text)
+            for line = (eikonal.cluffer:find-line text index)
+            do (when (plusp index) (write-char #\Newline s))
+               (loop for item across (eikonal.cluffer:items line)
+                     do (format s "~a" item))))))
+
+(defun current-page-context (frame)
+  "当前页面那一块要随回合带给 AI 的正文；不该附就给 NIL。
+
+返回两个值：正文与它的名字（写在给模型的那句话里）。判定见本节开头那两条门槛。"
+  (let ((buffer (frame:present-buffer frame)))
+    (when buffer
+      (when (null (ignore-errors (buf:filepath buffer)))
+        (let ((text (buffer-text buffer)))
+          (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) text)))
+            (values text (utils:name buffer))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读一行、发出去
@@ -295,19 +334,27 @@
 (defun send-chat-message (frame text)
   "把 TEXT 送进当前会话：立刻记下用户那条并重画，回合本身交给另一个线程。
 
+当前页面若是一块**还没落盘**的缓冲区，它的正文随这一回合一并带上（见
+CURRENT-PAGE-CONTEXT）。用户那条消息显示的仍是 TEXT 本身，正文是拼在**发给后端的**那
+一份里（见 CHAT 的 CHAT-ATTACH-CONTEXT）。
+
 回合是**同步**的（dsh 这个移植里没有事件循环），在编辑器线程上跑会把整个编辑器冻住
 （打字、切标签、滚动全不响应），所以真正阻塞的那一半走 `CHAT-FINISH-TURN`，在另一个
 线程上跑完再重画一次。"
   (let ((session (frame-chat-session frame)))
     (when session
-      (let ((prompt (chat:chat-begin-turn session text)))
-        (when prompt
-          (refresh-chat-transcript frame)
-          (eikonal.clim.sys:make-process
-           (lambda ()
-             (unwind-protect (chat:chat-finish-turn session prompt)
-               (refresh-chat-transcript frame)))
-           :name "eikonal chat turn"))))))
+      ;; 当前页面的正文在这里取（还在命令循环线程上）：只有当前页面、且还没落盘的那块，
+      ;; 详见上面那两条门槛。取不到就 NIL，这一回合就只发用户打的那句。
+      (multiple-value-bind (context label) (current-page-context frame)
+        (let ((prompt (chat:chat-begin-turn session text)))
+          (when prompt
+            (refresh-chat-transcript frame)
+            (eikonal.clim.sys:make-process
+             (lambda ()
+               (unwind-protect
+                    (chat:chat-finish-turn session prompt :context context :label label)
+                 (refresh-chat-transcript frame)))
+             :name "eikonal chat turn")))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令

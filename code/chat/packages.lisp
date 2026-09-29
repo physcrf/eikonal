@@ -31,12 +31,15 @@
    #:chat-session-backend
    #:chat-session-state
    #:chat-session-messages
+   #:chat-session-last-context
    #:chat-append
    #:chat-append-message
    #:chat-send
    ;; 一次回合的两半：界面拿它们把「记下用户那条」与「跑后端」分到不同线程上（见 GUI 层）。
    #:chat-begin-turn
    #:chat-finish-turn
+   ;; 把「当前页面正文」拼到发给后端的文本前面（见 GUI 的 CURRENT-PAGE-CONTEXT）
+   #:chat-attach-context
    ;; 后端协议
    #:chat-backend
    #:chat-backend-name
