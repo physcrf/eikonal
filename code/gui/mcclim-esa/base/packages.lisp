@@ -13,6 +13,9 @@
    (#:info               #:eikonal.esclados.info.pane)
    (#:key                #:eikonal.esclados.standard.key.bindings)
    (#:tbl                #:eikonal.esclados.command.table.manipulation)
+   ;; Command processing: `COMMAND-FOR-UNBOUND-GESTURES` lives here - the hook for
+   ;; gestures no command table claims (see the input-line section of CHAT.LISP).
+   (#:cmd                #:eikonal.esclados.command.processor)
    (#:mini               #:eikonal.esclados.minibuffer)
    (#:frame              #:eikonal.esclados.frame)
    (#:pane               #:eikonal.esclados.pane)
@@ -24,7 +27,11 @@
    ;; on any language extension: language support is an extension that is
    ;; loaded separately (see EIKONAL.EXTENSIONS.ASD in the repository root).
    (#:base               #:eikonal.base)
-   (#:fundamental-syntax #:eikonal.syntax.fundamental))
+   (#:fundamental-syntax #:eikonal.syntax.fundamental)
+   ;; The chat model (sessions and messages): language-neutral, it knows nothing
+   ;; about CLIM.  The UI lives here, the model there; the actual model backend
+   ;; (dsh) is an optional system that registers itself when it loads (code/chat/).
+   (#:chat               #:eikonal.chat))
 
   (:export
    #:climacs

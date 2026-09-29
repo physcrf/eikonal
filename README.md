@@ -11,6 +11,17 @@ McCLIM fork 上，渲染后端是 SDL2。
 经 CLIM presentation 呈现。编辑能力只保留三样，打字与光标、命令与键绑定、
 多窗口与分区与标签栏。文件读写不做，语言支持也不在核心里。
 
+在此之上有**对象**这个概念：目录与文件都是对象，每个对象可以展示为一个标签页，也都
+接通一个 AI 聊天框。AI 管理的地方就是它被打开的地方，目录就在该目录上、文件就在它
+所在的目录上。`C-M-O` 打开一个目录或文件（eikonal 只把它当锚点，不读内容、不列目录、
+不保存）。**聊天面板在编辑器窗口的右侧**，与文本编辑并排（Trae 的构型），不开新窗口，
+永远显示**当前标签页**的那条对话：点面板那一行（或 `C-M-R`）就能直接打字、回车发出。
+一条规则管住继承：**在一个目录打开 AI 之后，再打开它下面（或子目录下面）的文件，聊天框
+继承最靠根那个已有会话的祖先目录；直接打开文件而没有祖先会话时，就挂在它自己的目录上。**
+聊天的回答方是一层后端协议，自带的假后端不发任何请求；接入隔壁的
+[dsh（cl-deepseek-harness）](../dsh) 是加载可选的 `eikonal.chat.dsh`（同进程接它的
+minimal driver）。
+
 ## 快速开始
 
 前提条件
@@ -41,6 +52,13 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 ```lisp
 (ql:quickload "eikonal.clim")
 (eikonal.clim.base:climacs)
+```
+
+要把聊天接到隔壁的 dsh，再显式加载它的后端（要拉进 dsh 的一大批系统，所以不在默认
+构建里；真跑模型需要 `DEEPSEEK_API_KEY`）
+
+```lisp
+(asdf:load-system "eikonal.chat.dsh")
 ```
 
 `run.sh` 交给 `run.lisp` 与 `dev/bootstrap.lisp` 处理，编译产物被重定向到工作区内的
@@ -78,7 +96,13 @@ EIKONAL_EXTENSIONS=1 ./run.sh
   对应的分析器与视图。
 * [`code/gui/mcclim-esa/`](code/gui/mcclim-esa) GUI 层。frame 与窗口布局、标签栏、
   光标、命令表与编辑命令（插入、删除、移动、变换）、文档协议、行内对象、
-  模式接线，以及按行实测的视图与布局引擎。
+  模式接线，以及按行实测的视图与布局引擎。右侧常驻的聊天面板（与文本编辑并排，
+  [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里。
+* [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
+  自带一个不发请求的假后端；[`code/chat/dsh/`](code/chat/dsh) 是可选的
+  `eikonal.chat.dsh`，把隔壁的 dsh 同进程接进来（一个工作目录一棵树，一次对话一个 agent）。
+* [`code/base/object.lisp`](code/base/object.lisp) 对象：磁盘上的一条路径（目录或
+  文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录。只当锚点，不读写文件。
 * [`code/extensions/`](code/extensions) 扩展。`math/` 把 TeX 盒变成行内公式，
   带符号表与度量数据；`rich-text/` 是富文本对象。
 
@@ -170,6 +194,12 @@ Common Lisp 语言支持已从树里删除。加一门语言要写一个模式�
 **模式是组合。** 一个模式包含命令表、每缓冲区状态、编辑器变量与视图工厂，
 用 `M-x Set mode` 切换，状态放在缓冲区上。
 
+**对象是上下文，聊天是后端协议。** 目录与文件都是对象，每个对象是一个标签页的锚点；
+聊天以对象的锚点目录为工作目录去问模型，同一个锚点共享同一条对话（文件对象的锚点取
+最靠根的已有会话祖先，没有就取它自己的目录）。聊天分两层，模型与后端协议在
+`eikonal.chat`（语言中立、界面无关），界面在 GUI 里；dsh 后端是可选的系统，加载时自己
+登记，所以核心不依赖任何模型侧的东西。
+
 ## 测试与验证
 
 审计脚本不开窗，结论以 `@@@` 行输出
@@ -179,14 +209,22 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-九套审计合计 270 项断言，另有 typesetting 自身的 639 项。风格检查
+`dev/audits/` 下的十五个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 260 项（`check-math-forms` 153、`check-math-objects` 51、`check-chat` 45、
+`check-chat-dsh` 11），另有 typesetting 自身的 639 项。`check-chat-dsh` 会拉进整棵
+dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
+另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，看右侧聊天面板与文本区
+并排、面板跟着当前标签页、进输入行打字时**缓冲区一个字都不长**、退格、回车发出、`Escape`
+出来之后编辑器重新收键、`C-M-O` 打开目录对象再打开其子目录里的文件时**继承那个目录的
+会话**、汉字在缓冲区与输入行两边都收得下，23 项断言）。风格检查
 
 ```sh
 python3 tools/check-style.py
 ```
 
-当前的验证状态与已知缺口，包括撤销重做、CJK 字体回退、竖线括号的段间空隙等，
-记在 [documentation/local-progress.md](documentation/local-progress.md)。
+当前的验证状态与已知缺口，包括撤销重做、竖线括号的段间空隙、输入法到 SDL2 那一段还没
+在真键盘上验过（合成按键这条路已经通了）等，记在
+[documentation/local-progress.md](documentation/local-progress.md)。
 
 ## 许可
 

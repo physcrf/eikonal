@@ -1,0 +1,15 @@
+(defsystem "eikonal.chat.dsh"
+  ;; 把 dsh 的 minimal driver 接成聊天后端。它**不在默认构建里**：装 dsh 那棵树要拉进
+  ;; 它的一大批依赖，只有要真连模型时才加载（(asdf:load-system "eikonal.chat.dsh")）；
+  ;; 加载时它自己登记进 EIKONAL.CHAT 的后端表，聊天框随即可用。
+  :depends-on ("eikonal.chat"
+               "eikonal.base"
+               "uiop"
+               ;; 依赖写成整个 dsh：「dsh」是那棵检出的一把**伞**（它自己的 dsh.asd，
+               ;; 只把 58 个系统的名字列一遍，自己没有组件）。代码直接引用的
+               ;; dsh.boot.minimal-driver、dsh.core.agent、dsh.core.session 都在其中，
+               ;; 所以这里不再逐个点名 —— 点名等于把树里的分组抄一份过来，抄了会漂。
+               "dsh")
+  :serial t
+  :components ((:file "packages")
+               (:file "dsh")))

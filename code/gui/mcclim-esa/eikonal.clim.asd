@@ -21,7 +21,9 @@
                ;; 窗口分区（分/合窗格）：见 windows.lisp
                (:file "windows")
                ;; 切模式：换掉各窗格上的视图，见 mode.lisp
-               (:file "mode"))
+               (:file "mode")
+               ;; 聊天框：独立的 frame（主聊天口）与每个标签页自己的那个，见 chat.lisp
+               (:file "chat"))
   ;; Executable
   :build-operation asdf:program-op
   :build-pathname  "eikonal"

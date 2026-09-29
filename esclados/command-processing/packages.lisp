@@ -22,5 +22,8 @@
    #:process-gesture
    #:find-gestures
    #:find-gestures-with-inheritance
+   ;; 没绑定任何命令的按键交给谁处理：本树新增的导出（见 local-progress §3.3）。
+   ;; 它的文档字符串早就写着「子类该实现它」，只是上游忘了导出。
+   #:command-for-unbound-gestures
    #:unbound-gesture-sequence))
 

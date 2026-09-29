@@ -203,6 +203,51 @@
 ;;; In other words the transformation is scaling by [dpi, -dpi] and
 ;;; transformation by [-x1 +y2].
 ;;;
+;;; Characters the primary font does not have.
+;;;
+;;; DejaVu carries no ideographs, and ZPB-TTF:FIND-GLYPH answers with glyph 0
+;;; for a code the font has no glyph for -- glyph 0 being the .notdef box.  So
+;;; every Chinese character in the interface came out as an empty box.  Asking a
+;;; second font for that character is a matter of choosing the glyph here: the
+;;; software renderer takes the pixarray, the origin and the advance out of
+;;; GLYPH-INFO, so nothing downstream needs to know which font a glyph came
+;;; from.
+;;;
+;;; The file below is only a default.  It is picked because it carries Latin
+;;; beside the ideographs (a fallback glyph then sits on the same baseline as
+;;; the text around it) and because it is a plain .ttf -- the Noto CJK families
+;;; are collections in PostScript flavour (.ttc), which ZPB-TTF refuses to open.
+(defvar *fallback-font-pathname*
+  #p"/usr/share/fonts/truetype/arphic-gbsn00lp/gbsn00lp.ttf"
+  "Second font, for the characters the primary one does not have.  NIL, or a
+file that is not there, means no fallback.")
+
+(defvar *fallback-font-loader* nil)
+(defvar *fallback-font-absent-p* nil)
+
+(defun fallback-font-loader ()
+  "The fallback font's ZPB-TTF loader, or NIL when there is no such file (in
+which case we do not try again)."
+  (when (and (null *fallback-font-loader*) (not *fallback-font-absent-p*))
+    (if (and *fallback-font-pathname* (probe-file *fallback-font-pathname*))
+        (setf *fallback-font-loader* (zpb-ttf:open-font-loader *fallback-font-pathname*))
+        (setf *fallback-font-absent-p* t)))
+  *fallback-font-loader*)
+
+(defun glyph-source (font char units->pixels)
+  "Which glyph, at which scale, draws CHAR for FONT: FONT's own font when it has
+the character, the fallback font when it has not.  Returns (GLYPH . SCALE).
+Each side is scaled by its own units/em, so an ideograph comes out as tall as
+the Latin text beside it, in the full width its design asks for."
+  (let* ((loader (zpb-ttf-font-loader (font-face font)))
+         (fallback (and (not (zpb-ttf:glyph-exists-p char loader))
+                        (fallback-font-loader))))
+    (if (and fallback (zpb-ttf:glyph-exists-p char fallback))
+        (cons (zpb-ttf:find-glyph char fallback)
+              (* units->pixels (/ (zpb-ttf:units/em loader)
+                                  (zpb-ttf:units/em fallback))))
+        (cons (zpb-ttf:find-glyph char loader) units->pixels))))
+
 ;;; To avoid rounding errors we compute and round coordiantes by hand and use
 ;;; the transformation to draw this array.
 ;;; 
@@ -213,9 +258,11 @@
    rendering), glyph width and height, horizontal and vertical advances."
   (eikonal.clim.sys:with-lock-held (*zpb-font-lock*)
     (with-slots (units->pixels ascent descent vascent vdescent) font
-      (let* ((font-loader (zpb-ttf-font-loader (font-face font)))
-             (glyph (zpb-ttf:find-glyph char font-loader))
-             (scale units->pixels)
+      (let* ((source (glyph-source font char units->pixels))
+             ;; The character may have come from the fallback font, and then the
+             ;; scale is that font's (see GLYPH-SOURCE).
+             (glyph (car source))
+             (scale (cdr source))
              (glyf-bbox (zpb-ttf:bounding-box glyph))
              (x1 (* scale (elt glyf-bbox 0)))
              (y1 (* scale (elt glyf-bbox 1)))
@@ -230,7 +277,7 @@
                                              :element-type '(unsigned-byte 8)))
              (transf (compose-transformations
                       (make-translation-transformation dx dy)
-                      (make-scaling-transformation units->pixels (- units->pixels)))))
+                      (make-scaling-transformation scale (- scale)))))
         (flet ((set-pixel (x y alpha)
                  (when (array-in-bounds-p array y x) ;unnecessary test?
                    (setf alpha (min 255 (abs alpha))

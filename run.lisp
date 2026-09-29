@@ -29,7 +29,10 @@
 (format t "~&=== 扩展（默认不加载）===~%")
 (dolist (name '("eikonal.extensions"
                 "eikonal.math"
-                "eikonal.rich.text"))
+                "eikonal.rich.text"
+                ;; 聊天框的模型后端（同进程接隔壁的 dsh）也在这一档：它要拉进 dsh 的
+                ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.dsh")。
+                "eikonal.chat.dsh"))
   (let ((system (asdf:find-system name nil)))
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
@@ -45,7 +48,8 @@
 
 ;;; Assert that the core really did not drag any extension in: extensions are
 ;;; always loaded explicitly.
-(let ((leaked (loop for name in '("eikonal.extensions" "eikonal.math" "eikonal.rich.text")
+(let ((leaked (loop for name in '("eikonal.extensions" "eikonal.math" "eikonal.rich.text"
+                                  "eikonal.chat.dsh")
                     for system = (asdf:find-system name nil)
                     when (and system (asdf:component-loaded-p system))
                       collect name)))

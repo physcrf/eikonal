@@ -14,4 +14,6 @@
                (:file "view")
                (:file "view-name")
                (:file "application")
+               ;; 对象（一个目录或一个文件）：只记路径，与界面管理器无关。
+               (:file "object")
                (:file "conditions")))

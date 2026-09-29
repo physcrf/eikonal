@@ -17,6 +17,11 @@
 ;;; 反过来，「一个缓冲区一个 view」这条不变量必须守住，否则关标签会关错（见
 ;;; HIDDEN-VIEW-OF 的注释）。
 
+;;; 切标签时右侧聊天面板要跟着换成这个标签页的会话（REFRESH-CHAT-PANEL，定义在
+;;; CHAT.LISP —— 那个文件在本文件之后加载）。提前把名字告诉编译器，免得编到 SHOW-BUFFER
+;;; 时报「这个函数没定义」。
+(declaim (ftype (function (t) t) refresh-chat-panel))
+
 ;;; 高度参数 *TAB-BAR-HEIGHT* 在 GUI.LISP（frame 的布局要按它给文本区留位置）。
 (defclass tab-bar-pane (eikonal.clim:application-pane)
   ()
@@ -147,14 +152,21 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
       ;; 顶栏：固定的三条。「Buffers」是子菜单，`:MENU` 的值给命令表名就行。
       (eikonal.clim:add-menu-item-to-command-table bar "Buffers" :menu 'buffers-table)
       ;; 「New buffer」「Close buffer」原来声明成 :COMMAND ✗ —— 同样是灰的、点不动 ✗，
-      ;; 一并换成 :ACTION ✓。
+      ;; 一并换成 :ACTION ✓。对象与聊天那两条也一样（「Open object」要参数，交给命令
+      ;; 自己的提示去问）。
+      ;; **命令要先用 LET 取出来**：菜单项的 :ACTION 是闭包，`dolist` 的变量在标准里
+      ;; 只保证有一个绑定、每轮被更新 —— 闭包直接捕获 `pair` 的话，实现一旦共用绑定，
+      ;; 四条菜单项就都会执行最后那一条。
       (dolist (pair '(("New buffer" . com-new-buffer)
-                      ("Close buffer" . com-close-buffer)))
-        (eikonal.clim:add-menu-item-to-command-table
-         bar (car pair) :action
-         (lambda (item stream)
-           (declare (ignore item stream))
-           (eikonal.clim:execute-frame-command frame (list (cdr pair))))))
+                      ("Close buffer" . com-close-buffer)
+                      ("Open object" . com-open-object)
+                      ("Write chat message" . com-chat-write)))
+        (let ((command (cdr pair)))
+          (eikonal.clim:add-menu-item-to-command-table
+           bar (car pair) :action
+           (lambda (item stream)
+             (declare (ignore item stream))
+             (eikonal.clim:execute-frame-command frame (list command))))))
       ;; 每个缓冲区一项，进「Buffers」子菜单。
       (dolist (buffer (eikonal.esclados.frame:buffers frame))
         (eikonal.clim:add-menu-item-to-command-table
@@ -175,7 +187,10 @@ NIL ✗，条目**一造出来就是未激活** ✗：画成灰字 ✓、**点�
 ;; ADOPT-FRAME 里的刷新因为菜单栏未挂载而无法重建 ✗，条目会是旧的 :COMMAND 形态 ✗
 ;; （灰字、点不动）✗。
 (defmethod eikonal.clim:enable-frame :after ((frame climacs))
-  (refresh-buffer-menu frame))
+  (refresh-buffer-menu frame)
+  ;; 面板接上当前标签页的那条会话（见 chat.lisp）。CHAT.LISP 在本文件之后加载，
+  ;; 所以上面有一句 DECLAIM 先把名字告诉编译器。
+  (refresh-chat-panel frame))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 切、开、关
@@ -306,6 +321,8 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
                    :replace t))
     (refresh-buffer-menu frame)
     (refresh-tab-bar frame)
+    ;; 右侧聊天面板跟着换成这个标签页的会话（见 chat.lisp）。
+    (refresh-chat-panel frame)
     ;; 走框架自己的重绘路（UPDATE-VIEW）：文本窗格是 :DISPLAY-TIME NIL，
     ;; REDISPLAY-FRAME-PANES 不看它们，而只派发 REPAINT-SHEET 也不会更新分析器——
     ;; 新挂上的 view 的分析器还是空的，于是切过去一片空白。

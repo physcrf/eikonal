@@ -1,6 +1,6 @@
 # climacs-2 本地进度日志
 
-> 最后更新：2026-09-24
+> 最后更新：2026-09-29
 > 基线版本：Second-Climacs `6cf7c3d` / McCLIM `9448ae2` / esclados `61e2698`
 > 已本地提交（未 push）：Second-Climacs `cf29b91` `141b326`；McCLIM `94f1cd1` `38a4d2b`；esclados `d944e88`
 > 环境：SBCL 2.6.0.debian，`DISPLAY=:0`（8192x2304，约 175 DPI），McCLIM 的 SDL2 软件渲染后端
@@ -42,6 +42,10 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 标签栏（浏览器式标签） | ✅ 顶部一行可点标签，当前那个白底凸起；点击 → 窗格 `HANDLE-EVENT` → 切缓冲区，**画面跟着重画**；新建缓冲区名字不重复（`*scratch*`、`*scratch*<2>`…）；20 项断言全过，截图确认 | `dev/repl/test-tabs.lisp`（20/20）、`dev/snapshots/tab-bar.png`；见 §8 2026-09-25 与 2026-09-24 |
 | 窗口分区（分/合） | ✅ 左右分、上下分、混合分、收成一块，落点全部正确（两块同 x、同宽、上边 83、下边 1246）；18 项断言全过 | `dev/repl/test-split-layout.lisp`（18/18）；见 §8 2026-09-24 会话 9 |
 | 模式（mode） | ✅ 模式 = 命令表 + 每缓冲区状态 + 编辑器变量 + 视图工厂；切模式换视图与命令表，未设模式时老行为逐字节不变；模式状态在缓冲区上（一个缓冲区切模式不动别的）；`M-x Set mode` 作用于当前窗格上显示的缓冲区；66 项断言全过（含真按键） | `dev/repl/test-modes.lisp`（66/66）；见 §4 与 §8 2026-09-24 会话 10 |
+| 对象（目录与文件） | ✅ 磁盘上的一条路径（目录或文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录；每个对象可展示为一个标签页，只当锚点，不读写文件 | `dev/audits/check-chat.lisp`（对象那 12 项）；见 §8 2026-09-29 末 |
+| 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；会话按锚点去重，文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（45/45） |
+| 聊天面板（界面） | ✅ 面板常驻在编辑器窗口**右侧**，与文本编辑并排（Trae 的构型），不开新窗口；面板永远显示**当前标签页**的那条会话（切标签即换），`C-M-O` 打开目录/文件、点输入行（或 `C-M-R`）就能直接打字、回车发出；回合在**别的线程**上跑，等回答时编辑器不冻 | `dev/repl/probe-chat-panel.lisp`（23/23，合成按键）；见 §8 2026-09-29 末 |
+| dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（11/11）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
 ## 3. 相对上游的本地改动（精简前的记录）
@@ -76,7 +80,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | `documentation/local-progress.md` | 本文件 |
 | `documentation/local-changes/*.patch` | 三个仓库本地改动的快照（见 §3.4） |
 
-### 3.2 McCLIM（本地 fork：14 个提交 + 工作区 14 处改动）
+### 3.2 McCLIM（本地 fork：14 个提交 + 工作区 15 处改动）
 
 这个 checkout **没有 remote**，14 个提交就是本地历史（不是上游 master）。最近几条：
 
@@ -97,14 +101,16 @@ da63e48 panes: flat light theme, flat scroll bars, larger default fonts
 | `silex/drawing/medium.lisp` | 给 `basic-medium` 补一个不画东西的 `medium-draw-polygon*` 主体方法 | 它此前没有 primary method，SW 后端重绘 scroller 时任何线/矩形/椭圆都 `NO-PRIMARY-METHOD-ERROR`（从该方法内部再画会无限递归，所以故意 no-op） |
 | `toolkits/clim/extended-input/gestures.lisp` | 事件带字符时匹配前清掉 shift 位 | 否则 `#\A`、`#\!`、`#\(` 这类 shift 字符一个命令都匹配不上 |
 | `Applications/Climacs/*`（10 个文件，删除） | 删掉 McCLIM 自带的（第一代）Climacs 应用 | 与主体重名，容易混淆；它也不在本地的运行路径上 |
+| `extensions/fonts/mcclim-native-ttf.lisp` | `make-glyph-pixarray` 里加**逐字符字体回退**：主字体没有这个码位就问第二个字体（默认 AR PL SungtiL GB，纯 .ttf，西文与汉字都有），两边各按自己的 units/em 换算缩放 | DejaVu 一个汉字都没有，而 `zpb-ttf:find-glyph` 对没有的码位一律回字形 0，也就是 .notdef 空框；于是界面上每个汉字都是方框（见 §8 2026-09-29） |
 
-### 3.3 esclados（工作区 3 个文件）
+### 3.3 esclados（工作区 4 个文件）
 
 | 文件 | 改动 |
 |---|---|
 | `command-table-manipulation/command-table-manipulation.lisp` | `:escape` → `#\escape`（McCLIM 只接受字符，关键字会被 `ADD-KEYSTROKE-TO-COMMAND-TABLE` 拒） |
 | `event-handling/event-handling.lisp` | `convert-to-gesture` 增加键名→字符回退（`*key-name->character*` 的第二份，供 esclados 自己的输入层用）；`:space` 故意不在表里 |
 | `minibuffer/minibuffer-pane.lisp` | `compose-space` 不再硬编码 100px，改为尊重 pane 的 `:height`（否则迷你缓冲下方永远空一条） |
+| `command-processing/packages.lisp` | 导出 `command-for-unbound-gestures`（2026-09-29 加）。它的文档字符串早就写着「子类该实现它」，上游只是忘了导出；不导出就得用 `::` 去实现那个方法 |
 
 ### 3.4 提交与改动快照
 
@@ -260,13 +266,17 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 都对；把某一行的样式改成 40 号并 `invalidate-layout` 后总高从 151.33 变 167.63，
 走一遍真实 `update-view` 重绘没有报错。
 
+**CJK 已经不是方框（2026-09-29 修，见 §8）**：原来 McCLIM 的字体族映射是硬编码的
+（`extensions/fonts/fontconfig.lisp` 的 `default-font/family-map`：只有
+`:fix`/`:serif`/`:sans-serif` × 4 个 face → cl-dejavu 的 DejaVu TTF），**没有逐字符
+字体回退**，实测 `中` 在三种族下宽度恒为 11、位图是一个空心方框（.notdef）。现在
+`make-glyph-pixarray` 对主字体没有的字符会去问第二个字体（默认
+`/usr/share/fonts/truetype/arphic-gbsn00lp/gbsn00lp.ttf`，纯 .ttf，西文与汉字都有），
+两边各按自己的 units/em 换算。**字体族映射本身没动**：显式写
+`(make-text-style "AR PL UMing CN" :roman 26)` 仍然报错，那要另做 fontconfig 那一层。
+
 仍然缺的：
 
-- **CJK 仍是方框**：McCLIM 的字体族映射是硬编码的
-  （`extensions/fonts/fontconfig.lisp` 的 `default-font/family-map`：只有
-  `:fix`/`:serif`/`:sans-serif` × 4 个 face → cl-dejavu 的 DejaVu TTF），
-  **没有逐字符字体回退**。实测 `中` 在三种族下宽度恒为 11，位图是一个空心方框
-  （.notdef）；显式写 `(make-text-style "AR PL UMing CN" :roman 26)` 直接报错。
 - **首次布局要遍历全部行**：`bounding-rectangle*` 需要总高/最宽，所以第一次会把
   每一行量一遍并把它们拉进 analyzer 的 prefix；之后靠缓存。
 - 底层字体度量的实测数字（同一份脚本）：`:fix` 是真等宽（26 号下 `M`=`i`=11），
@@ -320,18 +330,292 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   折行的开关/边距与按显示行的上下移动、复制粘贴带属性、公式字形保真/LaTeX 解析、
   CJK 回退。详见 `rich-text.md` §7。
 
+### 6.4 聊天的缺口（2026-09-29 实现，界面与后端都已跑通）
+
+- **回合已经是后台线程（2026-09-29 改面板时一并做的）**：`CHAT-BEGIN-TURN` 记下用户那条
+  并立刻重画，`CHAT-FINISH-TURN` 交给另一个线程跑完再重画。**还没有流式输出**：dsh 这个
+  移植里没有事件循环（见它的 log.md §4.4），`RUN-TURN` 返回时回合才跑完，回答是一整条
+  弹出来的。
+- **汉字能显示也能输入了（2026-09-29）**：渲染见 §6.2；输入走
+  `COMMAND-FOR-UNBOUND-GESTURES`（见 §8 2026-09-29 最后一节），缓冲区与聊天输入行都收得下。
+  **没验的是输入法那一段**：合成按键能证明「一个汉字手势会变成插入那个字」，但真键盘上
+  还取决于输入法把候选字交给 SDL2 的 textinput 事件。
+- **对话面板不自动滚到底**：内容是整段重画的，长对话要看最新的那条得自己滚。
+- **会话按锚点目录常驻**：一条对话挂在它的锚点目录上（登记表按锚点去重），缓冲区关掉对话
+  还在，再开同一个锚点（或它下面、子目录下面的文件）会接回同一条。
+- **假后端会顶上**：没加载 `eikonal.chat.dsh` 时，默认后端退回 `echo`（面板上写明了
+  用的是哪个后端），免得看起来像「模型答了个 echo」。
+- 命令里的自由文本用自己读手势那条路（见 §8 2026-09-29）：`ACCEPT` 在迷你缓冲上不可用。
+  这既是一个缺口（没有输入编辑的历史、补全），也意味着以后要用 `ACCEPT` 的地方
+  得先把 McCLIM/ESCLADOS 那一套修好。聊天输入行不走它（在命令循环里按自己的命令表收
+  字符，见下一条）。
+
 ## 7. 下一步（按性价比）
 
 1. 撤销/重做（新做，或基于 `text.editing` 已有的 insertion-stack 做逆操作）。
 2. `C-x b` 之类的缓冲区切换命令（标签栏与菜单已能切，缺一个键盘入口）。
 3. query-replace 与正则搜索。
-4. `CJK` 字体回退（在 McCLIM 侧，见 §6.2）。
-5. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
+4. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关与按显示行移动 → 公式字形保真 / LaTeX 解析。
-6. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
+5. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
    （minor mode、按文件类型自动选模式、模式 hook）也记在 §4 末尾。
+6. 聊天（见 §6.4 与 §8 2026-09-29）：把对话面板自动滚到底 → 会话的清理（会话按锚点目录
+   常驻，目录对象关掉之后它的对话要不要回收） → 流式输出（那要先给 dsh 那一层补事件循环）。
+   汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-09-29 末（改版：目录与文件都是对象；面板跟随标签页；锚点继承）
+
+用户看过第一版（下面「项目概念与聊天框」那一节）之后改了形态：**不要 project 这个概念**。
+
+- **对象取代项目。** 目录与文件都是对象（`code/base/object.lisp`，取代已删的
+  `project.lisp`），一个对象就是一个标签页的锚点。`*CURRENT-PROJECT*`、`PROJECT` 类、
+  项目登记表全没了。界面上的「当前对象」由当前标签推出来（`BUFFER-OBJECT` 读缓冲区的
+  `filepath`）。
+- **面板跟着当前标签页走。** 面板永远显示当前标签页那条会话，于是删掉了「看项目聊天 /
+  看本标签页聊天」两条命令（`C-M-C` / `C-M-S`）—— 只剩 `C-M-O` 打开一个目录或文件、
+  `C-M-R` 进输入行。切标签（`SHOW-BUFFER`）与 frame 刚启用（`ENABLE-FRAME`）都调
+  `REFRESH-CHAT-PANEL`。
+- **会话锚定在目录上。** `CHAT-SESSION` 的槽从「项目/缓冲区」换成**锚点目录**（`ANCHOR`），
+  会话登记表按锚点去重（同一个锚点共享同一条对话）。`CHAT-ANCHOR-FOR-PATH` 定这条规则：
+  **目录对象挂它自己；文件对象从它所在目录往上找，取最靠根那个已有会话的祖先目录当锚点，
+  一个都没有就挂它自己的目录。** dsh 那侧跟着改：`CHAT-WORKSPACE` 用锚点目录（dsh 的
+  workspace 永远是目录，文件对象不当作 workspace）。
+- **目录/文件标签页只做锚点**：不列目录（不做 dired）、不读文件内容、不写盘保存。`C-M-O`
+  打开时造一个空缓冲区，filepath 记那条路径、正文只有一行路径。
+- **修掉的两处**：`REFRESH-CHAT-PANEL` 原来写 `(FRAME:CURRENT-BUFFER FRAME)`，而那是
+  **零参数**函数（读动态变量 `*ESCLADOS-INSTANCE*`）；`ENABLE-FRAME` 那一趟它还没绑在当前
+  frame 上，于是「invalid number of arguments: 1」，窗口还没显示就整个崩掉 —— 改成
+  `(FRAME:PRESENT-BUFFER FRAME)`。探针里另有一处括号不配（`LET` 少一个右括号，读到文件末尾
+  才现形），补上。
+- **验证**：`check-chat` 从 31 涨到 **45/45**（新增「对象登记、按路径去重、取所在目录、
+  列祖先目录」与「锚点继承」一组断言：没有祖先时会话挂自己目录、目录对象不继承、打开某目录
+  之后再开它下面的文件（含子目录）继承那个目录、有多个祖先会话时取最靠根的、文件与祖先目录
+  共享同一条对话）；`check-chat-dsh` **11/11** 不变；真窗口探针 `probe-chat-panel.lisp` 重写为
+  **23/23**（新增「面板跟着当前标签页」「`C-M-O` 打开目录对象」「再开子目录里的文件时继承
+  那个目录的会话」）；`./run.sh` 仍 `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL`；风格检查
+  117 文件 0 问题。
+
+### 2026-09-29（项目概念与聊天框；同进程接 dsh）
+
+> 这一节记的是**改版前**的形态（项目概念、`C-M-C` / `C-M-S`），已被上一节取代；留着看
+> 思路的来路。
+
+要做的三件事：把「项目」这个概念落进代码、做一个聊天框、准备接隔壁的 `dsh`
+（`local-projects/dsh`，DeepSeek harness 的 Common Lisp 移植）。用户定的形态是
+「指定一个文件夹为项目主目录，独立的 frame 是主聊天口，每个标签页还能开自己的聊天框，
+同进程直连 dsh」。
+
+**项目。** 新增 `code/base/project.lisp`（语言中立，不认识 CLIM）：一个 `PROJECT`
+就是磁盘上的一个目录加一个名字，**只记目录、不读写文件**（文件读写不在核心里）。
+按根目录去重（`MAKE-PROJECT` 反复打开同一个文件夹拿到同一个对象）、按名字/目录/符号
+都能找、`*CURRENT-PROJECT*` 是当前项目。模式行现在显示「项目 · 缓冲区 (视图)」。
+
+**聊天的模型与后端协议。** 新系统 `eikonal.chat`（`code/chat/`，只依赖 `eikonal.base`，
+不认识 CLIM、也不认识 dsh）：`CHAT-SESSION`（消息序列、项目/缓冲区、后端、状态）、
+`CHAT-MESSAGE`（角色、正文、种类、是否错误）、后端协议四个泛函数（名字、开、发、关）、
+后端登记表，以及一个**不发任何请求**的假后端 `ECHO-CHAT-BACKEND`（供无窗审计与
+「dsh 还没加载」时用）。`CHAT-SEND` 把用户那条与后端回来的那些按顺序记下；后端报错只
+变成一条 `:error` 消息，聊天框照常。
+
+**dsh 后端（同进程）。** 新系统 `eikonal.chat.dsh`（`code/chat/dsh/`）用隔壁
+`dsh.boot.minimal-driver` 的入口：`%RESOLVE-CONFIG` + `BOOT-TREE` 装树、`CREATE-AGENT`
+建 agent、`RUN-TURN` 跑一回合、`TURN-TRANSCRIPT` 读记录。**一个工作目录一棵树、一次
+对话一个 agent**（树要读配置、写临时文件、起若干服务，不该每个聊天框各装一棵；agent
+各自一份上下文，主聊天口与标签页互不串话）。这几处是它的**内部符号**（它只导出
+START/STOP/MAIN/REPL 那一圈 socket 入口），这里故意直接用，理由写在文件头。
+真跑模型要 `DEEPSEEK_API_KEY`（端点可用 `DEEPSEEK_BASE_URL`）。
+
+**聊天框（界面）。** `code/gui/mcclim-esa/chat.lisp`：`CHAT-FRAME` 是一个**独立的
+frame**（自己的窗口、自己的顶层循环），一次对话一个会话；`open-project-chat` 开主聊天口
+（绑当前项目），`open-buffer-chat` 开当前标签页自己的那个（一个缓冲区至多一个，关掉再开
+接着那段对话）。命令接进菜单栏与键：`C-M-O` 打开项目、`C-M-C` 主聊天口、`C-M-S` 本标签页
+的聊天框。
+
+**这一轮踩的坑（都在真窗口里，逐条记下来）**
+
+- **聊天框的顶层必须自己 `ENABLE-FRAME`** ✗：ESA 的顶层循环开头就做这件事，而它不是
+  `RUN-FRAME-TOP-LEVEL` 替我们做的。少了它，第一次重画就报「Sheet ... is not grafted」，
+  顶层线程当场死掉 —— 窗口留着、画面不动、点它没反应。实测抓到过。
+- **创建与运行 frame 必须在同一个进程里** ✗（与 `dev/repl/climacs-init.lisp` 同规矩）：
+  SDL2 后端要求初始化 SDL2 的进程就是跑事件循环的进程，否则窗口画得出来、真实键鼠
+  事件永远送不到。所以造 frame 与 `run-frame-top-level` 都放进同一个新进程。
+- **不要用 ESA 的命令循环来读自由文本参数** ✗：走命令循环时，把命令叫起来的那次 Return
+  会留在输入流里，被后面的 `ACCEPT` 当成「空输入 + 激活手势」，于是 `ACCEPT 'STRING`
+  去插默认值 —— 默认值是 NIL 时插进去的**字面就是 "NIL"**，真发出去过一条正文为 "NIL"
+  的消息（审计当场抓到）。
+- **不用命令循环、直接调 `ACCEPT` 也不行** ✗：每一次调用都在内部报
+  「The function COMMON-LISP:STREAM is undefined」。同一个调用在编辑器里从来没被跑通过
+  （树里别的带提示的命令参数都有默认值，Return 直接吃默认值，从不真读文本），病根在
+  McCLIM/ESCLADOS 的输入编辑那一套里。
+- **于是自己读手势** ✓：像 `READ-TOKEN` 那样在迷你缓冲上 `READ-GESTURE`，可打印字符
+  累积、退格删、Return 结束，每读一个手势重画整行（`READ-MINIBUFFER-LINE`，聊天框与
+  `C-M-O` 打开项目共用它）。`ACTIVATION-GESTURE-P` 对**裸字符**手势未必认得（它内部走
+  `EVENT-MATCHES-GESTURE-NAME-P`，而那个对裸字符不可靠 —— esclados 的输入层注释里记着
+  同一件事），所以 `#\Return` / `#\Newline` 自己再判一次：少了这一判，打字进去、
+  按 Return 不结束，消息发不出去（实测）。
+- **`com-open-project` 第一版写错了** ✗：它把目录声明成带提示的字符串参数
+  `(directory 'string :prompt "Project directory")`，于是**照样**落进上面那条坏掉的
+  ACCEPT —— 菜单里点「Open project」和按 `C-M-O` 都会当场报错，等于项目这个概念在界面上
+  根本设不了 ✗。改成无参数命令、用 `READ-MINIBUFFER-LINE` 自己读目录名（空串算取消），
+  真窗口里合成按键验过 ✓。**教训**：这个树里凡是要用户敲一段自由文本的地方，都只能走
+  自己读手势那条路。
+- **对话面板不要给 `:WIDTH`/`:HEIGHT`** ✗：那是「用户指定」，会压过 McCLIM 按输出历史
+  算出来的尺寸，面板于是变成 `+FILL+` = 10^18 见方（实测 `1.0d18x1.0d18`），换行宽度
+  也就没有意义。不给的话 scroller 按视口给宽度、按内容给高度。
+
+**这一轮的收获** ✓：`code/gui/mcclim-esa` 的 `frame-standard-input`、命令表、
+`adopt-frame`（`FRAME:WINDOWS` 那张表）三处一接线，ESA 的顶层循环就把窗口、显示函数、
+事件队列全都照顾到了；`PANE-MIXIN` 必须混进对话面板，否则 `EXECUTE-FRAME-COMMAND`
+的 `:AFTER` 方法写「上一个命令」时会报 `NO-APPLICABLE-METHOD`。
+
+**验证**
+
+- `check-chat` **31/31**（项目 12 项 + 消息/回合/脚本/报错/按缓冲区独立/登记表 19 项），
+  `check-chat-dsh` **11/11**（一棵树、两个 agent、两个回合不重复记旧答复、拆树后表空）。
+- `dev/repl/probe-chat-frame.lisp` **18/18**（真窗口 + 合成按键，**当晚被
+  `probe-chat-panel.lisp` 取代**，见下面那条后补）：聊天框开起来、窗格齐、
+  对话面板画出了字（正文区 1467 个暗像素）、打字→Return→会话多出「用户 `probe-input`
+  + 助手 `echo: probe-input`」两条、面板跟着重画（1467 → 2477）；编辑器里
+  `C-M-O` + 路径 + Return 把当前项目设成了敲进去的那个目录（不是漏出来的 NIL）、
+  且复用登记表里同一个项目对象；`C-M-S` 开出了绑着**当前缓冲区**的聊天框（范围
+  `:buffer`），再按一次还是那一个（不会开出第二个窗口）；`C-M-C` 在关掉旧的之后
+  开出了新的主聊天口，会话绑着当前项目。
+- 回归（真窗口、常驻 REPL）：`test-tabs` 20/20、`test-modes` 66/66、`test-split-layout`
+  18/18；十五套审计全部失败数 0；风格检查 117 文件 0 问题；`./run.sh` 的
+  `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL`（核心没有把 `eikonal.chat.dsh` 拖进来）。
+
+**还没做的**：聊天回合是**同步**的（dsh 这个移植里没有事件循环，`RUN-TURN` 返回时回合
+才跑完），所以等回答时窗口不动、也看不到流式输出；对话面板不做「自动滚到底」；
+`ECHO` 假后端在没加载 dsh 时会顶上（窗口里写了用的是哪个后端）；每标签页的聊天框在
+它的缓冲区关掉之后仍留在屏幕上。
+
+**后补（同日）：依赖改成整个 dsh。** `eikonal.chat.dsh.asd` 的 `:depends-on` 不再逐个
+点 `dsh.boot.minimal-driver`、`dsh.core.agent`、`dsh.core.session`，而是写成 `"dsh"`。
+那是 dsh 检出里的伞形系统，它自己的 `dsh.asd` 只列 58 个系统的名字、没有组件，代码
+引用到的三个都在这份名单里。核对过名单与树里的主系统逐一对得上（59 个，含伞自己，
+无漏也无多）。`check-chat-dsh` 11/11 仍通过，`./run.sh` 仍是 `BUILD-OK` +
+`CORE-IS-LANGUAGE-NEUTRAL`。
+
+**后补（同日）：汉字不再是方框。** 用户开起编辑器看了一眼就关掉，说「有方块」。抓真窗口
+的截图（`write-ppm` 抓镜像）看清了：编辑器窗口本身一个方块都没有（菜单栏、标签
+`*scratch*`、模式行 `*scratch* (fundamental)` 全是 ASCII），方块全在**聊天框**里 ——
+面板上本该是「后端：echo    范围：eikonal」的那行画成了 `□□□echo    □□□eikonal`，
+「按 Return 写一条，回车发出。」画成了 `□ Return □□□□□□□□`。
+
+根因不在那几行界面代码，而在渲染栈：McCLIM 的 `zpb-ttf:find-glyph` 对字体没有的码位
+一律回**字形 0**，也就是 .notdef 空框，而 DejaVu 一个汉字都没有。所以修在
+`extensions/fonts/mcclim-native-ttf.lisp` 的 `make-glyph-pixarray`：主字体没有这个字符
+就问第二个字体要字形（默认 `/usr/share/fonts/truetype/arphic-gbsn00lp/gbsn00lp.ttf`），
+缩放按各自的 units/em 换算。这是**逐字符回退**，不是换字体族：西文仍由 DejaVu 画，
+汉字由第二个字体画，正文区、模式行、聊天框一视同仁。
+
+选第二个字体的两条要求，实测定的：西文与汉字都得有（不然一个东西的方块换成另一个
+东西的方块 —— 先试的 Droid Sans Fallback 就只有汉字，`A`/`i`/`W` 全落到 .notdef），
+以及必须是**纯 .ttf**（Noto CJK 是 PostScript 味的 .ttc，zpb-ttf 直接拒开：
+「OpenType font with PostScript outlines not supported」）。
+
+踩的坑：第一版把字形换过去了，**光栅化那一步却还在用主字体的缩放**
+（`transf` 里写死 `units->pixels`），于是回退字形被画成半大、缩在字身框左上角，
+标点干脆看不见。改成 `scale` 之后才对。「画小了」与「没画出来」长得像，是靠放大截图
+逐字读才分开的。
+
+验证：聊天框那两行现在读出「后端：echo    范围：eikonal」「按 Return 写一条，回车发出。」，
+正文区插进「中文混排」也正常；十五套审计失败数全 0，`./run.sh` 的 `BUILD-OK` +
+`CORE-IS-LANGUAGE-NEUTRAL`，风格检查 117 文件 0 问题。**还没验**：方块字与西文混排时
+行高仍按主字体算（汉字比 DejaVu 高，暂未见裁切），以及按字体族显式指定的路径
+（`(make-text-style "AR PL UMing CN" …)`）依旧报错，那要另做 fontconfig 那一层。
+
+**后补（同日）：聊天从独立 frame 改成右侧常驻面板。** 用户要的是「不开新窗口，开标签，
+参考 Trae 的聊天窗口和文本编辑的构型」。两条路（正文区的一个标签 / 右侧常驻面板）里选了
+**右侧常驻面板**，并要求把同步回合一起改成后台线程 —— 面板进了编辑器窗口之后，同步回合
+冻的就不是一个聊天窗口，而是**整个编辑器**。
+
+于是删掉 `CHAT-FRAME` 那一整套（自己的窗口、顶层循环、线程、迷你缓冲、命令表），面板
+变成 climacs frame 自己的两个窗格：对话面板 + 输入行，横向排在一个六级嵌套的布局里
+（`vertically(tab-bar, horizontally(window, chat), status, minibuffer)`）。`C-M-C` / `C-M-S`
+从「开窗口」变成「换面板显示的会话」，多一个 `C-M-R` 写一条。
+
+三个坑，都是实测才看清的：
+
+- **两个读取者会抢同一串按键**。第一版给输入行配了自己的读取线程（照搬原来那个 frame
+  的做法），结果它把打字**全吃掉**了：编辑器一个字都收不到，聊天输入行上却出现
+  「Message: x」。这棵树里 `READ-GESTURE` 读的那串事件是**整个 frame 共享的**，不是每个
+  窗格一份（`DISTRIBUTE-EVENT` 只决定事件排进哪个窗格的队列，读的时候却不是按窗格分的）。
+  改成 `C-M-R` 时**在命令里同步读一行** —— 与 `M-x` 提示参数同一条路，只有一个读取者。
+- **横向 rack 会把余量按 +FILL+ 分掉**。只给面板一边 `:width 560`，实测面板拿到 912、
+  文本区被挤到 652；两边都给具体值（文本区 = 1600 − 560）才对得上。
+- **`PROJECT-CHAT-SESSION` 第一版永远返回 NIL**：它用
+  `(EQ (AND *PROJECT-CHAT-SESSION* …) PROJECT)` 判断「换了项目没有」，而在「会话还是
+  NIL、项目也是 NIL」时 `(EQ NIL NIL)` 为真，于是判定「已经有了」直接返回 NIL。命令跑了、
+  没报错，面板却一直空着 —— 查了半天才想到是这里。
+
+同时把回合一分为二（`CHAT-BEGIN-TURN` + `CHAT-FINISH-TURN`，`CHAT-SEND` 仍是同步内核，
+审计仍走它）：界面记下用户那条立刻重画，真正阻塞的那一半丢到另一个线程，回来再重画。
+
+验证：`dev/repl/probe-chat-panel.lisp` **9/9**（真窗口 + 合成按键）—— 面板 548~560 宽、
+文本区 1016、`C-M-C` 后面板拿到项目会话、`C-M-R` 之后输入行出现 `Message: ` 提示、打字
+回车后会话里是「用户 `panel hello`」与「助手 `echo: panel hello`」、回合回到空闲、之后
+编辑器照样把 `abc` 收进缓冲区、`C-M-S` 切到绑着当前缓冲区的会话。回归：十五套审计失败数
+全 0（`check-chat` 31/31、`check-chat-dsh` 11/11 不变），`./run.sh` 的 `BUILD-OK` +
+`CORE-IS-LANGUAGE-NEUTRAL`，风格检查 117 文件 0 问题。**还没验**：从别的线程重画对话面板
+（`REDISPLAY-FRAME-PANE`）与命令循环自己的重画可能撞上，实测没看到问题，但没做过压力测试。
+
+**后补（同日）：输入行改成「点进去就能打字」。** 上一版让 `C-M-R` 在命令里同步读一行，
+代价是写消息那几秒编辑器不响应别的键。这版把输入行做成 Trae 那样的输入框 —— 一个字
+一个字地收，不用「等一行读完」。
+
+做法是换命令循环**查哪张表**，不是再开一个读取者。顶层循环每轮都重新求值
+`(COMMAND-TABLE FRAME:APPLICABLE-COMMAND-TABLE)`（esclados 的 top-level.lisp 把这句话
+写在循环体里），所以让 `FIND-APPLICABLE-COMMAND-TABLE`（gui.lisp）在人点中面板输入行时
+返回一张新的 `CHAT-INPUT-TABLE` 就够了：那张表把可打印字符绑到「往输入行尾巴上追加一个
+字」、`Return` 绑到发出、`Escape` 绑到退出、退格绑到删字，并且**继承 GLOBAL-TABLE**，
+所以人在输入行里还能按 `C-M-C` / `C-M-S` 换会话、`C-M-N` 开标签。点一下文本区（任何
+`TEXT-PANE` 上的指针按下）就把开关关回去。打字期间**缓冲区一个字都不长** —— 探针专门
+验了这一条（缓冲区前后都是空串，输入行上是 `panel hello`）。
+
+另外把输入行上正在写字的样子改得一眼能认：铺一条淡黄的底色再写 `Message: …`。
+
+验证：`probe-chat-panel.lisp` 从 9 项扩到 **15/15** —— 新增「打字进输入行而非缓冲区」、
+「退格删一个字符」、「发完输入行空了、人还在输入行里」「`Escape` 退出之后编辑器重新
+收键」（缓冲区 `"" → "abc"`）。回归不变：十五套审计失败数全 0，`./run.sh` 的 `BUILD-OK`
++ `CORE-IS-LANGUAGE-NEUTRAL`，风格检查 117 文件 0 问题。
+
+**这时还没做**：`CHAT-INPUT-TABLE` 只绑了 ASCII 32–126（与编辑器的 `ascii-insert-table`
+一样，见 insert-table.lisp），打汉字会报「is not bound」—— 渲染那一侧汉字已经能显示，
+输入这一侧还没做。**这一条随后就修了，见下一节。**
+
+**再后补（同日）：汉字能输入了。** 上一条说的限制修掉了，而且不是只修聊天 —— 输入这一侧
+原来缓冲区与聊天输入行**都**打不了汉字（两张表都只逐个绑了 ASCII 32–126）。
+
+修的地方是 ESA 早就留好的口子：`COMMAND-FOR-UNBOUND-GESTURES`。它在
+`PROCESS-GESTURES` 里这样被用（esclados 的 command-processing.lisp）
+
+```
+(item (or (find-gestures-with-inheritance gestures command-table)
+          (command-for-unbound-gestures command-processor gestures)))
+```
+
+也就是说「一条命令都没匹配上」的按键会交给这个方法，它返回一个命令就按那个命令跑、
+返回 NIL 才报 `unbound-gesture-sequence`。于是 `climacs` 上实现它：**只要这个手势是个
+`GRAPHIC-CHAR-P` 的字符**，人待在聊天输入行里就返回 `(COM-CHAT-INSERT 字符)`，否则返回
+`(COM-INSERT-ITEM 字符)`。汉字、以及任何非 ASCII 的可打印字符，两边都收得下了。
+
+顺带把 `CHAT-INPUT-TABLE` 里那圈逐字符绑定删了：可打印字符现在统一走这个口子，
+那张表只剩 Return / Newline / 退格 / Escape 四条。
+
+这个方法**上游没导出**（它自己的文档字符串写着「子类该实现它」，导出列表里却没有），
+所以在 esclados 的 `command-processing/packages.lisp` 里加了这一行导出（§3.3 第 4 处
+改动），而不是用 `::` 去实现它。
+
+验证：探针从 15 项扩到 **18/18**，新增「编辑器里送两个汉字过去，缓冲区从 `"abc"` 变成
+`"abc汉字"`（不再是 is not bound）」「汉字之前的内容还在」「聊天输入行里送两个汉字，
+输入行上是 `"你好"`」。回归不变：十五套审计失败数全 0，`./run.sh` 的 `BUILD-OK` +
+`CORE-IS-LANGUAGE-NEUTRAL`，风格检查 117 文件 0 问题。
+
+**还没验的是输入法那一段**：合成按键证明的是「一个汉字手势会变成插入那个字」，真键盘上
+还要输入法把候选字交给 SDL2 的 textinput 事件 —— 那一步在这台机器上没试过。
 
 ### 2026-09-28 又续之三（⊕/⊗ 改走区域代数：孔保留、边缘抗锯齿）
 
@@ -1295,8 +1579,9 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 ├── run.sh / run.lisp                      构建入口（构建 + 加载校验，可开窗）
 ├── eikonal.extensions.asd                 扩展唯一入口（目前是空壳：语言支持已删）
 ├── code/                                  核心与扩展
-│   ├── base/ syntax/fundamental/          语言中立的编辑器核心
-│   ├── gui/mcclim-esa/                    GUI：窗口、标签栏、分区、视图（fundamental 视图）
+│   ├── base/ syntax/fundamental/          语言中立的编辑器核心（含 object.lisp）
+│   ├── gui/mcclim-esa/                    GUI：窗口、标签栏、分区、视图、聊天面板（chat.lisp）
+│   ├── chat/ dsh/ 聊天：会话模型与后端协议；同进程接 dsh 的后端（可选系统）
 │   └── extensions/math/ rich-text/        扩展：公式、富文本（显式加载，不在默认清单）
 ├── documentation/
 │   ├── local-progress.md                  本文件

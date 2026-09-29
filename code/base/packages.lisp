@@ -53,6 +53,22 @@
    #:buffer-editor-variables
    #:editor-variable
    #:global-editor-variable
+   ;; Objects: a directory or a file (see OBJECT.LISP).  An object is just a path
+   ;; plus its kind; it owns no file contents.  It is the thing a chat session is
+   ;; anchored at, so it can tell which directory it lives in and which
+   ;; directories are above it.
+   #:editor-object
+   #:object-path
+   #:object-kind
+   #:object-name
+   #:object-directory
+   #:directory-ancestors
+   #:directory-name
+   #:directory-pathname-p
+   #:make-object
+   #:register-object
+   #:find-object
+   #:all-objects
    #:analyzer
    #:view
    #:view-name

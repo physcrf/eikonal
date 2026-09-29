@@ -1,0 +1,256 @@
+;;; 对象与聊天模型的审计（不开窗，不连模型）。
+;;;
+;;;   sbcl --non-interactive --load check-chat.lisp
+;;;
+;;; 前半是「对象」这个概念：一条路径（目录或文件）、按路径去重、按名字找、取所在目录、
+;;; 列祖先目录。后半是聊天模型：会话的锚点、会话登记表、锚点继承规则、后端协议、登记表、
+;;; 以及自带的假后端。dsh 后端不在这一份里 —— 它要拉进整棵 dsh 的依赖，单独一份
+;;; check-chat-dsh.lisp。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.chat" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+(defun same-path (a b)
+  "两个 pathname/namestring 是不是同一条路径（都按 namestring 比）。"
+  (equal (namestring a) (namestring b)))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 对象
+;;; ---------------------------------------------------------------------------
+
+(defparameter *root* #p"/tmp/eikonal-chat-audit/demo-project/")
+
+(let ((object (eikonal.base:make-object *root* :kind :directory)))
+  (check "目录对象的路径就是那个目录（正规化成带尾斜杠的目录 pathname）"
+         (same-path (eikonal.base:object-path object)
+                    (uiop:ensure-directory-pathname *root*)))
+  (check "目录对象的种类是 :directory" (eq (eikonal.base:object-kind object) :directory))
+  (check "名字默认取目录名" (string= (eikonal.base:object-name object) "demo-project")
+         (princ-to-string (eikonal.base:object-name object)))
+  (check "同一条路径反复打开是同一个对象"
+         (eq object (eikonal.base:make-object *root* :kind :directory)))
+  (check "按对象找得到" (eq object (eikonal.base:find-object object)))
+  (check "按路径 pathname 找得到" (eq object (eikonal.base:find-object *root*)))
+  (check "按名字找得到（不分大小写）"
+         (eq object (eikonal.base:find-object "DEMO-project")))
+  (check "按符号找得到" (eq object (eikonal.base:find-object :demo-project)))
+  (check "找不到的指称给 NIL"
+         (and (null (eikonal.base:find-object "没有这个对象"))
+              (null (eikonal.base:find-object #p"/tmp/eikonal-chat-audit/nope/")))))
+
+(let* ((explicit (eikonal.base:make-object #p"/tmp/eikonal-chat-audit/other-dir/"
+                                           :kind :directory :name "显式名字"))
+       (all (eikonal.base:all-objects)))
+  (check "显式名字优先于目录名" (string= (eikonal.base:object-name explicit) "显式名字"))
+  (check "两个对象都在登记表里" (and (member explicit all) (>= (length all) 2))))
+
+;;; 目录对象 / 文件对象各自「所在」的目录。
+(let* ((directory (eikonal.base:make-object #p"/tmp/eikonal-chat-audit/demo-project/"
+                                            :kind :directory))
+       (file (eikonal.base:make-object #p"/tmp/eikonal-chat-audit/demo-project/note.txt"
+                                       :kind :file)))
+  (check "文件对象的名字取文件名" (string= (eikonal.base:object-name file) "note.txt"))
+  (check "文件对象所在的目录是它上一层"
+         (same-path (eikonal.base:object-directory file)
+                    (eikonal.base:object-path directory)))
+  (check "目录对象所在的目录就是它自己"
+         (same-path (eikonal.base:object-directory directory)
+                    (eikonal.base:object-path directory))))
+
+;;; 祖先目录：从自己排到根。
+(let ((ancestors (eikonal.base:directory-ancestors
+                  #p"/tmp/eikonal-chat-audit/demo-project/sub/")))
+  (check "祖先目录从自己排到根（第一个是自己）"
+         (same-path (first ancestors) #p"/tmp/eikonal-chat-audit/demo-project/sub/"))
+  (check "祖先目录的第二项是上一级"
+         (same-path (second ancestors) #p"/tmp/eikonal-chat-audit/demo-project/"))
+  (check "祖先目录最后一项是根目录"
+         (same-path (car (last ancestors)) #p"/"))
+  (check "目录 pathname 的判别只看 pathname 自己（不碰磁盘）"
+         (and (eikonal.base:directory-pathname-p #p"/tmp/demo-project/")
+              (not (eikonal.base:directory-pathname-p #p"/tmp/demo-project/note.txt")))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 一条消息
+;;; ---------------------------------------------------------------------------
+
+(let ((message (eikonal.chat:make-chat-message :user "你好")))
+  (check "消息的四个字段"
+         (and (eq (eikonal.chat:chat-message-role message) :user)
+              (string= (eikonal.chat:chat-message-text message) "你好")
+              (eq (eikonal.chat:chat-message-kind message) :text)
+              (null (eikonal.chat:chat-message-error-p message)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 一次回合：用户那条 + 后端那几条，按顺序记下
+;;; ---------------------------------------------------------------------------
+
+(defparameter *anchor* #p"/tmp/eikonal-chat-audit/session-dir/")
+
+(let* ((session (eikonal.chat:make-chat-session :anchor *anchor*))
+       (backend (eikonal.chat:chat-session-backend session))
+       (replies (eikonal.chat:chat-send session "  你好  ")))
+  (check "没加载 dsh 时默认后端是 echo"
+         (and backend (string= (eikonal.chat:chat-backend-name backend) "echo")))
+  (check "回合返回后端给的那条" (= (length replies) 1))
+  (check "空白被裁掉" (string= (eikonal.chat:chat-message-text (first replies)) "echo: 你好")
+         (princ-to-string (eikonal.chat:chat-message-text (first replies))))
+  (check "消息按时间顺序：用户在前，助手在后"
+         (let ((messages (eikonal.chat:chat-session-messages session)))
+           (and (= (length messages) 2)
+                (eq (eikonal.chat:chat-message-role (first messages)) :user)
+                (eq (eikonal.chat:chat-message-role (second messages)) :assistant))))
+  (check "回合结束后状态回到空闲" (eq (eikonal.chat:chat-session-state session) :idle))
+  (check "会话记着它挂在哪个目录（锚点，正规化成目录 pathname）"
+         (same-path (eikonal.chat:chat-session-anchor session) *anchor*))
+  (check "没有锚点的会话锚点是 NIL"
+         (null (eikonal.chat:chat-session-anchor
+                (eikonal.chat:make-chat-session)))))
+
+(let ((session (eikonal.chat:make-chat-session :anchor *anchor*)))
+  (check "只有空白的输入不产生回合"
+         (and (null (eikonal.chat:chat-send session "   "))
+              (null (eikonal.chat:chat-session-messages session)))))
+
+;;; 多轮：第二轮的 since 从第一轮之后算起，所以消息只会多，不会重。
+(let ((session (eikonal.chat:make-chat-session :anchor *anchor*)))
+  (eikonal.chat:chat-send session "one")
+  (eikonal.chat:chat-send session "two")
+  (check "两轮之后是四条消息，顺序 用户/助手 用户/助手"
+         (let ((messages (eikonal.chat:chat-session-messages session)))
+           (and (= (length messages) 4)
+                (equal (mapcar #'eikonal.chat:chat-message-role messages)
+                       '(:user :assistant :user :assistant))
+                (string= (eikonal.chat:chat-message-text (third messages)) "two")))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 假后端的脚本
+;;; ---------------------------------------------------------------------------
+
+(let* ((backend (make-instance 'eikonal.chat:echo-chat-backend
+                               :script (list "第一答" "第二答")))
+       (session (eikonal.chat:make-chat-session :anchor *anchor* :backend backend)))
+  (eikonal.chat:chat-send session "问一")
+  (eikonal.chat:chat-send session "问二")
+  (eikonal.chat:chat-send session "问三")
+  (check "脚本按顺序一条条答，脚本空了回到 echo"
+         (equal (mapcar #'eikonal.chat:chat-message-text
+                        (remove-if (lambda (m)
+                                     (eq (eikonal.chat:chat-message-role m) :user))
+                                   (eikonal.chat:chat-session-messages session)))
+                '("第一答" "第二答" "echo: 问三"))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 后端报错只是一个失败的回合，不是聊天框的结束
+;;; ---------------------------------------------------------------------------
+
+(defclass failing-backend (eikonal.chat:chat-backend) ())
+
+(defmethod eikonal.chat:chat-backend-name ((backend failing-backend))
+  (declare (ignore backend))
+  "failing")
+
+(defmethod eikonal.chat:chat-backend-send ((backend failing-backend) session prompt)
+  (declare (ignore backend session prompt))
+  (error "后端炸了"))
+
+(let* ((session (eikonal.chat:make-chat-session
+                 :anchor *anchor* :backend (make-instance 'failing-backend)))
+       (replies (eikonal.chat:chat-send session "问"))
+       (last (car (last (eikonal.chat:chat-session-messages session)))))
+  (check "后端报错记成一条 :error 消息，而且返回它"
+         (and (= (length replies) 1)
+              (eq (eikonal.chat:chat-message-kind last) :error)
+              (eikonal.chat:chat-message-error-p last)
+              (search "后端炸了" (eikonal.chat:chat-message-text last))))
+  (check "报错之后状态仍是空闲（还能接着问）"
+         (eq (eikonal.chat:chat-session-state session) :idle)))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 会话登记表与锚点继承（这次改动的核心）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 规则：目录对象挂它自己；文件对象先看它所在的目录以及各级祖先里有没有已经开了会话的，
+;;; 有就继承**最靠根**的那一个，没有就挂它自己的目录。
+
+;; 先在一个没有上级会话的深处放一个文件：它该挂自己的目录。
+(check "没有祖先会话时，文件挂它自己的目录"
+       (same-path (eikonal.chat:chat-anchor-for-path
+                   #p"/tmp/eikonal-chat-audit/lonely/note.txt" :file)
+                  #p"/tmp/eikonal-chat-audit/lonely/"))
+
+;; 目录对象不继承：就是它自己。
+(check "目录对象不继承，锚点就是它自己"
+       (same-path (eikonal.chat:chat-anchor-for-path
+                   #p"/tmp/eikonal-chat-audit/proj/sub/" :directory)
+                  #p"/tmp/eikonal-chat-audit/proj/sub/"))
+
+;; 开一个项目目录的 AI，再开它下面（以及子目录下面）的文件：继承那个目录。
+(defparameter *proj-session*
+  (eikonal.chat:chat-session-for-anchor #p"/tmp/eikonal-chat-audit/proj/"))
+
+(check "同一个目录反复取到同一条会话"
+       (eq *proj-session*
+           (eikonal.chat:chat-session-for-anchor #p"/tmp/eikonal-chat-audit/proj/")))
+(check "打开某目录的 AI 之后，它下面的文件继承那个目录"
+       (same-path (eikonal.chat:chat-anchor-for-path
+                   #p"/tmp/eikonal-chat-audit/proj/note.txt" :file)
+                  #p"/tmp/eikonal-chat-audit/proj/"))
+(check "子目录下面的文件也继承那个（最上级的）目录"
+       (same-path (eikonal.chat:chat-anchor-for-path
+                   #p"/tmp/eikonal-chat-audit/proj/sub/deep/deep.txt" :file)
+                  #p"/tmp/eikonal-chat-audit/proj/"))
+(check "文件用的会话就是它继承到的那个目录的那条"
+       (eq (eikonal.chat:chat-session-for-path
+            #p"/tmp/eikonal-chat-audit/proj/sub/deep/deep.txt" :file)
+           *proj-session*))
+
+;; 再开子目录的 AI：这时中间的目录也有会话了（它自己开的），
+;; 但最靠根的仍然是 proj/ —— 继承规则取最靠根的那个。
+(defparameter *sub-session*
+  (eikonal.chat:chat-session-for-anchor #p"/tmp/eikonal-chat-audit/proj/sub/"))
+
+(check "两条不同的锚点各有会话" (not (eq *proj-session* *sub-session*)))
+(check "有多个祖先会话时取最靠根的那一个"
+       (same-path (eikonal.chat:chat-anchor-for-path
+                   #p"/tmp/eikonal-chat-audit/proj/sub/deep.txt" :file)
+                  #p"/tmp/eikonal-chat-audit/proj/"))
+
+;; 挂在同一个锚点下的标签页共享同一条对话：往目录会话里发一条，文件会话也看得见。
+(eikonal.chat:chat-send *proj-session* "项目的问题")
+(check "文件与它的祖先目录共享同一条对话（消息看得见）"
+       (let ((file-session (eikonal.chat:chat-session-for-path
+                            #p"/tmp/eikonal-chat-audit/proj/sub/deep.txt" :file)))
+         (and (eq file-session *proj-session*)
+              (= (length (eikonal.chat:chat-session-messages file-session)) 2))))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 后端登记表
+;;; ---------------------------------------------------------------------------
+
+(check "自带的后端里有 echo"
+       (eq (eikonal.chat:find-chat-backend "echo")
+           (eikonal.chat:find-chat-backend :echo)))
+(check "没登记过的名字给 NIL" (null (eikonal.chat:find-chat-backend "没有这个后端")))
+(check "默认后端有东西可用" (not (null (eikonal.chat:default-chat-backend))))
+(let ((failing (make-instance 'failing-backend)))
+  (eikonal.chat:register-chat-backend failing)
+  (check "登记之后找得到，按符号也行"
+         (eq failing (eikonal.chat:find-chat-backend 'failing)))
+  (check "all-chat-backends 按名字排序"
+         (equal (mapcar #'eikonal.chat:chat-backend-name (eikonal.chat:all-chat-backends))
+                (sort (mapcar #'eikonal.chat:chat-backend-name (eikonal.chat:all-chat-backends))
+                      #'string-lessp))))
+
+(format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
+(finish-output)

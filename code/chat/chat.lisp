@@ -1,0 +1,277 @@
+;;; 聊天（CHAT）：一次对话的模型，以及与「谁来回答」无关的后端协议。
+;;;
+;;; 这一层是**语言中立、界面无关**的：它不认识 CLIM，也不认识 dsh。它只做三件事 ——
+;;;
+;;;   1. 记住一次对话（CHAT-SESSION 上的消息序列、它属于哪个项目与缓冲区、用的哪个
+;;;      后端、现在是空闲还是在等回答）；
+;;;   2. 规定后端要回答什么（CHAT-BACKEND 的四个泛函数：开、发、关、报名字）；
+;;;   3. 把两者接起来（CHAT-SEND：追加用户那条、调后端、把回来的消息按顺序记下）。
+;;;
+;;; 后端按名字登记（*CHAT-BACKENDS*）。ECHO-CHAT-BACKEND 是本包自带的假后端，不发
+;;; 任何请求 —— 无窗审计用它，dsh 后端还没加载时聊天框也不至于空转。真正的后端在
+;;; 别的系统里（EIKONAL.CHAT.DSH 把 dsh 的 minimal driver 接进来），加载时自己登记，
+;;; 所以这个包不依赖任何模型侧的东西。
+;;;
+;;; 一次对话是「会话」而不是「窗口」：同一个会话可以被多个窗口显示，窗口关掉也不该
+;;; 丢掉对话内容。
+(cl:in-package #:eikonal.chat)
+
+;;; ---------------------------------------------------------------------------
+;;; 一条消息
+;;; ---------------------------------------------------------------------------
+
+(defstruct (chat-message (:constructor %make-chat-message))
+  "对话里的一条：谁说的（ROLE）、说了什么（TEXT）、它属于哪一类（KIND），以及它是不是
+一条错误（ERROR-P）。
+
+ROLE 是 `:user` / `:assistant` / `:system`；KIND 是 `:text` / `:reasoning` /
+`:tool-call` / `:tool-result` / `:error`。工具调用与推理过程也各算一条，这样聊天框
+一条不漏地按顺序显示，而不用知道后端挂了哪些工具。"
+  (role :assistant :read-only t :type keyword)
+  (text "" :read-only t :type string)
+  (kind :text :read-only t :type keyword)
+  (error-p nil :read-only t :type boolean))
+
+(defun make-chat-message (role text &key (kind :text) error-p)
+  "造一条消息。ROLE 是 `:user` / `:assistant` / `:system`。"
+  (%make-chat-message :role role :text text :kind kind :error-p error-p))
+
+;;; ---------------------------------------------------------------------------
+;;; 一次对话
+;;; ---------------------------------------------------------------------------
+
+(defclass chat-session ()
+  ((%anchor :initarg :anchor :initform nil :reader chat-session-anchor)
+   (%backend :initarg :backend :initform nil :accessor chat-session-backend)
+   ;; 消息按时间顺序存（末尾追加）；CHAT-SESSION-MESSAGES 直接交出这份。
+   (%messages :initform '() :accessor %chat-message-list)
+   (%state :initform :idle :accessor chat-session-state))
+  (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
+
+ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。会话按锚点去重（见 CHAT-SESSION-FOR-
+ANCHOR）：挂在同一个目录下的标签页共享同一条对话，这正是「打开子目录里的文件时继承
+上级 AI」那条规则要的效果。"))
+
+(defmethod print-object ((session chat-session) stream)
+  (print-unreadable-object (session stream :type t)
+    (format stream "~a ~d message~:p"
+            (chat-session-state session) (length (%chat-message-list session)))))
+
+(defun make-chat-session (&key anchor backend)
+  "造一次对话。BACKEND 不给就用 DEFAULT-CHAT-BACKEND。
+
+**它不登记会话**：要「按锚点取会话、没有才建」用 CHAT-SESSION-FOR-ANCHOR。留给
+MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（两次同一个锚点各造一条，
+各自独立）。"
+  (make-instance 'chat-session
+                 :anchor (and anchor (uiop:ensure-directory-pathname anchor))
+                 :backend (or backend (default-chat-backend))))
+
+(defun chat-session-anchor-key (anchor)
+  "锚点目录在会话登记表里的键：目录 pathname 的 namestring，NIL 就是 NIL。"
+  (and anchor (namestring (uiop:ensure-directory-pathname anchor))))
+
+(defun chat-session-key (session)
+  "SESSION 在登记表里的键，取它的锚点。"
+  (chat-session-anchor-key (chat-session-anchor session)))
+
+(defun chat-session-messages (session)
+  "SESSION 的消息，从最早到最新。"
+  (%chat-message-list session))
+
+(defun chat-append (session message)
+  "把已经造好的 MESSAGE 追到 SESSION 末尾，返回它。"
+  (setf (%chat-message-list session)
+        (nconc (%chat-message-list session) (list message)))
+  message)
+
+(defun chat-append-message (session role text &key (kind :text) error-p)
+  "照参数造一条消息并追加，返回它。"
+  (chat-append session (make-chat-message role text :kind kind :error-p error-p)))
+
+;;; ---------------------------------------------------------------------------
+;;; 会话登记表与锚点继承
+;;; ---------------------------------------------------------------------------
+
+(defvar *chat-sessions* '()
+  "已在用的会话，最近登记/取用的在前。按锚点目录去重。")
+
+(defun all-chat-sessions ()
+  "所有已登记的会话，按登记顺序（最早的在前）。"
+  (reverse *chat-sessions*))
+
+(defun register-chat-session (session)
+  "把 SESSION 登记进 *CHAT-SESSIONS*（按锚点去重），返回它。"
+  (setf *chat-sessions*
+        (cons session (remove (chat-session-key session) *chat-sessions*
+                              :key #'chat-session-key :test #'equal)))
+  session)
+
+(defun find-chat-session (anchor)
+  "锚点在 ANCHOR 目录的会话，没有就 NIL。ANCHOR 为 NIL 时找那条没有锚点的会话。"
+  (find (chat-session-anchor-key anchor) *chat-sessions*
+        :key #'chat-session-key :test #'equal))
+
+(defun chat-session-for-anchor (anchor &key backend)
+  "锚点在 ANCHOR 目录的会话，没有就建一条（并登记）。同一个目录反复问拿到同一条。"
+  (or (find-chat-session anchor)
+      (register-chat-session (make-chat-session :anchor anchor :backend backend))))
+
+(defun inherit-chat-anchor (directory)
+  "文件对象该挂哪个锚点：DIRECTORY 以及它的各级祖先里**最靠根**那个已有会话的目录；
+一个都没有就返回 DIRECTORY 自己。"
+  (let ((found nil))
+    (dolist (dir (base:directory-ancestors directory)
+                 (or found (uiop:ensure-directory-pathname directory)))
+      (when (find-chat-session dir) (setf found dir)))))
+
+(defun chat-anchor-for-path (path kind)
+  "PATH（KIND 是 :DIRECTORY 或 :FILE）这个对象该接哪条会话的锚点目录。
+
+目录对象管它自己，所以锚点就是它。文件对象管它所在的目录，但**先看有没有上级已经开了
+会话** —— 有就继承最靠根的那一条（「打开某目录的 AI 之后，再打开它下面（或子目录下面）
+的文件，聊天框继承最上级那个 AI」），没有就挂在它自己的目录下。"
+  (ecase kind
+    (:directory (uiop:ensure-directory-pathname path))
+    (:file (inherit-chat-anchor (uiop:pathname-directory-pathname path)))))
+
+(defun chat-session-for-path (path kind &key backend)
+  "PATH（KIND 是 :DIRECTORY 或 :FILE）这个对象该用的会话：按 CHAT-ANCHOR-FOR-PATH 定出
+锚点，再取（没有就建）那条锚点的会话。"
+  (chat-session-for-anchor (chat-anchor-for-path path kind) :backend backend))
+
+;;; ---------------------------------------------------------------------------
+;;; 后端协议
+;;; ---------------------------------------------------------------------------
+
+(defclass chat-backend ()
+  ()
+  (:documentation "回答一次对话的东西。子类至少要实现 CHAT-BACKEND-NAME 与
+CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。"))
+
+(defgeneric chat-backend-name (backend)
+  (:documentation "后端在登记表里的名字（字符串，不分大小写）。"))
+
+(defgeneric chat-backend-open (backend session)
+  (:documentation "开始为 SESSION 服务：建连接、建模型侧的会话等。默认什么都不做，返回
+SESSION。"))
+
+(defgeneric chat-backend-send (backend session prompt)
+  (:documentation "把 PROMPT 发出去，返回这一轮**后端新增**的消息列表（不含用户那条）。"))
+
+(defgeneric chat-backend-close (backend session)
+  (:documentation "结束 SESSION：释放后端为它留的东西。默认什么都不做。"))
+
+(defmethod chat-backend-open ((backend chat-backend) session)
+  (declare (ignore backend))
+  session)
+
+(defmethod chat-backend-close ((backend chat-backend) session)
+  (declare (ignore backend session))
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; 后端登记表
+;;; ---------------------------------------------------------------------------
+
+(defvar *chat-backends* (make-hash-table :test #'equalp)
+  "后端名字（字符串，不分大小写）→ 后端实例。")
+
+(defun chat-backend-key (designator)
+  "把后端的指称（后端对象、字符串或符号）化成登记表用的键。"
+  (etypecase designator
+    (chat-backend (chat-backend-name designator))
+    (string designator)
+    (symbol (string-downcase (symbol-name designator)))))
+
+(defun register-chat-backend (backend)
+  "把 BACKEND 登记进 *CHAT-BACKENDS*，返回它。"
+  (setf (gethash (chat-backend-name backend) *chat-backends*) backend)
+  backend)
+
+(defun find-chat-backend (designator)
+  "按名字找后端，没有就 NIL。"
+  (gethash (chat-backend-key designator) *chat-backends*))
+
+(defun all-chat-backends ()
+  "所有已登记的后端，按名字排序。"
+  (sort (loop for backend being the hash-values of *chat-backends*
+              collect backend)
+        #'string-lessp :key #'chat-backend-name))
+
+(defvar *default-chat-backend-name* "dsh"
+  "没显式指定后端时先用哪个。它没登记（那个系统没加载）就退回 \"echo\"。")
+
+(defun default-chat-backend ()
+  "默认后端：先看 *DEFAULT-CHAT-BACKEND-NAME*，没有就退回 ECHO。"
+  (or (find-chat-backend *default-chat-backend-name*)
+      (find-chat-backend "echo")
+      (first (all-chat-backends))))
+
+;;; ---------------------------------------------------------------------------
+;;; 一次回合
+;;; ---------------------------------------------------------------------------
+
+(defun chat-begin-turn (session prompt)
+  "开一个回合：把 PROMPT 记成用户那条、状态转 :RUNNING，返回后端要处理的 PROMPT。
+
+空白输入不算一个回合，返回 NIL。**与 CHAT-FINISH-TURN 分开**是为了让界面能把用户那条
+立刻画出来、把真正阻塞的调用（后端、网络）丢到别的线程去（见 GUI 层的 SEND-CHAT-MESSAGE）。"
+  (let ((prompt (string-trim '(#\Space #\Tab #\Newline #\Return) prompt)))
+    (when (plusp (length prompt))
+      (chat-append-message session :user prompt)
+      (setf (chat-session-state session) :running)
+      prompt)))
+
+(defun chat-finish-turn (session prompt)
+  "把 BEGIN-TURN 开下的那个回合跑完：交给后端，把答复追加上去，返回那些答复。
+
+返回的只有**后端给的**消息（不含用户那条）。后端报错就把它变成一条 `:error` 的助手
+消息记下来并返回它 —— 一次失败的回合不该让整个聊天停摆，用户还能接着问。"
+  (unwind-protect
+       (let ((replies
+               (handler-case
+                   (let ((result (chat-backend-send (chat-session-backend session)
+                                                    session prompt)))
+                     (cond ((null result) '())
+                           ((listp result) result)
+                           (t (list result))))
+                 (error (condition)
+                   (list (make-chat-message :assistant (princ-to-string condition)
+                                            :kind :error :error-p t))))))
+         (dolist (message replies)
+           (chat-append session message))
+         replies)
+    (setf (chat-session-state session) :idle)))
+
+(defun chat-send (session prompt)
+  "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。
+
+界面要用异步的版本，见 GUI 层的 SEND-CHAT-MESSAGE；这个是它的同步内核，也是审计直接
+调的那一个。"
+  (let ((prompt (chat-begin-turn session prompt)))
+    (if prompt (chat-finish-turn session prompt) '())))
+
+;;; ---------------------------------------------------------------------------
+;;; 自带的假后端
+;;; ---------------------------------------------------------------------------
+
+(defclass echo-chat-backend (chat-backend)
+  ((%script :initarg :script :initform nil :accessor echo-chat-backend-script))
+  (:documentation "不发任何请求的后端：有脚本就按脚本一条条答，没有就把提示echo 回去。
+
+它让聊天框与无窗审计都能在没有模型、没有网络的情况下跑：SCRIPT 是一串字符串，每次
+CHAT-BACKEND-SEND 取走一条；脚本空了就回到 echo 行为。脚本可重复填充（它是可访问的）。"))
+
+(defmethod chat-backend-name ((backend echo-chat-backend))
+  "echo")
+
+(defmethod chat-backend-send ((backend echo-chat-backend) session prompt)
+  (declare (ignore session))
+  ;; POP 要作用在**槽本身**上（它是个 place），不能在局部变量上 POP —— 那样每次取到的
+  ;; 都是同一个表头，脚本永远停在第一条（审计当场抓到过）。
+  (let ((next (pop (echo-chat-backend-script backend))))
+    (list (make-chat-message :assistant
+                             (or next (format nil "echo: ~a" prompt))))))
+
+(register-chat-backend (make-instance 'echo-chat-backend))

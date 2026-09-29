@@ -13,6 +13,10 @@
                "eikonal.syntax.fundamental"
                "eikonal.esclados.standard.key.bindings"
                "eikonal.esclados.command.table.manipulation"
+               ;; PACKAGES.LISP 里的 #:cmd nickname 指的就是它（没人绑的按键交给谁，
+               ;; 见 CHAT.LISP 的「输入行」一节）。注意系统名是 `...command.processing`，
+               ;; 包名才是 `...command.processor`。
+               "eikonal.esclados.command.processing"
                "eikonal.esclados.minibuffer"
                "eikonal.esclados.frame"
                "eikonal.esclados.pane"
@@ -21,6 +25,9 @@
                ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
                ;; 以前是靠 esclados.io → eikonal.esclados（伞系统）顺带加载进来的。
                "eikonal.esclados.info.pane"
+               ;; PACKAGES.LISP 里的 #:chat nickname 指的就是它：聊天的模型与后端协议
+               ;; （会话、消息），GUI 侧的聊天框在 EIKONAL.CLIM 的 CHAT.LISP 里。
+               "eikonal.chat"
                "eikonal.esclados.utilities")
   :serial t
   :components ((:file "packages")

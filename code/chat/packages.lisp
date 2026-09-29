@@ -1,0 +1,53 @@
+;;; 定义 eikonal.chat 包：对话模型（消息、会话）与后端协议的导出符号。
+(cl:in-package #:common-lisp-user)
+
+(defpackage #:eikonal.chat
+  (:use
+   #:common-lisp)
+
+  (:local-nicknames
+   (#:base #:eikonal.base))
+
+  (:export
+   ;; 一条消息
+   #:chat-message
+   #:chat-message-role
+   #:chat-message-text
+   #:chat-message-kind
+   #:chat-message-error-p
+   #:make-chat-message
+   ;; 一次对话
+   #:chat-session
+   #:make-chat-session
+   #:chat-session-anchor
+   ;; 会话登记表与锚点继承：一个目录一条会话，文件继承最靠根的祖先会话
+   #:find-chat-session
+   #:chat-session-for-anchor
+   #:chat-anchor-for-path
+   #:chat-session-for-path
+   #:inherit-chat-anchor
+   #:register-chat-session
+   #:all-chat-sessions
+   #:chat-session-backend
+   #:chat-session-state
+   #:chat-session-messages
+   #:chat-append
+   #:chat-append-message
+   #:chat-send
+   ;; 一次回合的两半：界面拿它们把「记下用户那条」与「跑后端」分到不同线程上（见 GUI 层）。
+   #:chat-begin-turn
+   #:chat-finish-turn
+   ;; 后端协议
+   #:chat-backend
+   #:chat-backend-name
+   #:chat-backend-open
+   #:chat-backend-send
+   #:chat-backend-close
+   #:register-chat-backend
+   #:find-chat-backend
+   #:all-chat-backends
+   #:default-chat-backend
+   #:*default-chat-backend-name*
+   ;; 自带的假后端
+   #:echo-chat-backend
+   #:echo-chat-backend-script))
