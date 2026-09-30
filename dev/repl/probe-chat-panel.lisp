@@ -119,6 +119,51 @@
   "字现在是不是打给输入框。"
   (eikonal.clim.base::frame-chat-input-active *climacs*))
 
+(defun blue-pixels-in (x1 y1 x2 y2)
+  "窗口坐标那块矩形里的蓝像素个数 —— 光标块就是蓝的（见 DRAW-CURSOR）。"
+  (let* ((image (mirror-image *climacs*))
+         (array (climi::pattern-array image))
+         (w (climi::pattern-width image))
+         (h (climi::pattern-height image))
+         (count 0))
+    (loop for y from (max 0 y1) below (min h y2)
+          do (loop for x from (max 0 x1) below (min w x2)
+                   do (let ((pixel (aref array y x)))
+                        (when (and (> (ldb (byte 8 0) pixel) 200)
+                                   (< (ldb (byte 8 16) pixel) 120)
+                                   (< (ldb (byte 8 8) pixel) 120))
+                          (incf count)))))
+    count))
+
+(defun dark-pixels-in (x1 y1 x2 y2)
+  "窗口坐标那块矩形里的暗像素个数 —— 提示符那样的字（光标是蓝的，别用这个数）。"
+  (let* ((image (mirror-image *climacs*))
+         (array (climi::pattern-array image))
+         (w (climi::pattern-width image))
+         (h (climi::pattern-height image))
+         (count 0))
+    (loop for y from (max 0 y1) below (min h y2)
+          do (loop for x from (max 0 x1) below (min w x2)
+                   do (let ((pixel (aref array y x)))
+                        (when (and (< (ldb (byte 8 16) pixel) 120)
+                                   (< (ldb (byte 8 8) pixel) 120)
+                                   (< (ldb (byte 8 0) pixel) 120))
+                          (incf count)))))
+    count))
+
+(defun pane-rect (pane &key height)
+  "PANE 在窗口坐标里的矩形 (x1 y1 x2 y2)；HEIGHT 只取上面那几像素（够量到左上角的光标）。"
+  (multiple-value-bind (x y)
+      (eikonal.clim:transform-position
+       (eikonal.clim:sheet-native-transformation pane) 0 0)
+    (let ((w (eikonal.clim:bounding-rectangle-width pane))
+          (h (or height (eikonal.clim:bounding-rectangle-height pane))))
+      (list (round x) (round y) (round (+ x w)) (round (+ y h))))))
+
+(defun caret-ink-in (pane &key height)
+  "PANE 上量到的光标墨迹（蓝像素个数）。"
+  (apply #'blue-pixels-in (pane-rect pane :height height)))
+
 (defun click-pane (pane x y)
   "在 PANE 的 (X, Y) 上合成一次左键按下 —— 走的就是窗格自己的 HANDLE-EVENT。"
   (eikonal.clim:handle-event
@@ -135,6 +180,63 @@
        (not (member (input-buffer) (eikonal.esclados.frame:buffers *climacs*) :test #'eq)))
 (check "输入框那块窗格不算编辑窗口（C-M-1 / C-M-2 碰不到它）"
        (not (member *input* (eikonal.esclados.frame:windows *climacs*) :test #'eq)))
+(defun caret-geometry (pane line column)
+  "PANE 上那个视图给的光标几何 (x y ascent descent)。"
+  (multiple-value-list
+   (eikonal.clim.base::view-position-pixels
+    (eikonal.clim:stream-default-view pane) line column)))
+
+(defun caret-visible-p (pane)
+  "光标那块矩形有没有高度 —— 空行的高度该是字体给的，不是 0（否则光标画不出来）。"
+  (let ((geometry (caret-geometry pane 0 0)))
+    (and (plusp (third geometry)) (plusp (fourth geometry)))))
+
+;; 空缓冲区里光标就该看得见：行一个 item 都没有，可它占的高度是字体给的。这一条原来
+;; 是坏的 —— 空行的 ascent/descent 算成 0，光标块跟着高 0（见 view/fundamental/view.lisp
+;; 的 COMPUTE-LINE-LAYOUT）。
+(check "空的编辑缓冲区里光标有高度（不是 0）"
+       (caret-visible-p *text*)
+       (format nil "~s" (caret-geometry *text* 0 0)))
+;; **光标只画一块**：字打给谁就画在谁那儿。启动时字打给编辑区，输入框那块不该也亮着
+;; （它是一块真文本窗格，不拦的话它会给自己的光标位置画一个）。
+(check "启动时只有编辑区亮着光标（输入框里没有）"
+       (and (plusp (caret-ink-in *text* :height 200))
+            (zerop (caret-ink-in *input*)))
+       (format nil "编辑区 ~a 个、输入框 ~a 个"
+               (caret-ink-in *text* :height 200) (caret-ink-in *input*)))
+(check "提示符设在视图上（输入框有，编辑区没有）"
+       (let ((input-view (eikonal.clim:stream-default-view *input*)))
+         (and (string= (eikonal.clim.base:view-prompt input-view) "❯")
+              (null (eikonal.clim.base:view-prompt
+                     (eikonal.clim:stream-default-view *text*)))))
+       (format nil "输入框 ~s，编辑区 ~s"
+               (eikonal.clim.base:view-prompt
+                (eikonal.clim:stream-default-view *input*))
+               (eikonal.clim.base:view-prompt
+                (eikonal.clim:stream-default-view *text*))))
+;; 提示符占了左边一圈，正文与光标跟着右让：x 应当大于光那一条内边距（6）。
+(check "提示符把正文与光标往右让开（x > 内边距）"
+       (> (first (caret-geometry *input* 0 0)) 8)
+       (format nil "输入框里光标 x=~a（编辑区里是 ~a）"
+               (first (caret-geometry *input* 0 0))
+               (first (caret-geometry *text* 0 0))))
+;; 提示符得真画出来：光标左边那一小条上要有墨迹（它不是蓝的，所以单独数）。
+(check "输入框左边真画着提示符（那一小条上有墨迹）"
+       (let ((rect (pane-rect *input* :height 40)))
+         (plusp (apply #'dark-pixels-in
+                       (list (first rect) (second rect)
+                             (+ (first rect) 18) (fourth rect)))))
+       (format nil "提示符那一条上的暗像素 ~a 个"
+               (let ((rect (pane-rect *input* :height 40)))
+                 (apply #'dark-pixels-in
+                        (list (first rect) (second rect)
+                              (+ (first rect) 18) (fourth rect))))))
+;; 编辑区正文从内边距（6）起，所以只量最左边那 4 像素：那里该是干净的。
+(check "编辑区没有提示符（正文左边那一条干净）"
+       (let ((rect (pane-rect *text* :height 40)))
+         (zerop (apply #'dark-pixels-in
+                       (list (first rect) (second rect)
+                             (+ (first rect) 4) (fourth rect))))))
 (check "输入框的缓冲区带着 chat-input-mode（按键因此查聊天那张表）"
        (string= "chat-input-mode"
                 (eikonal.base:mode-name
@@ -197,6 +299,14 @@
 (click-pane *input* 20 20)
 (sleep 0.8)
 (check "点输入框就把字交给它（不用先按 C-M-R）" (input-focused-p))
+(check "空输入框里光标也有高度（不用先打一个字才看得见）"
+       (caret-visible-p *input*)
+       (format nil "~s" (caret-geometry *input* 0 0)))
+(check "字交给输入框之后：光标挪过去了，编辑区那块不再亮"
+       (and (plusp (caret-ink-in *input*))
+            (zerop (caret-ink-in *text* :height 200)))
+       (format nil "输入框 ~a 个、编辑区 ~a 个"
+               (caret-ink-in *input*) (caret-ink-in *text* :height 200)))
 (check "这时当前窗格就是输入框（编辑器命令因此都打在它上面）"
        (eq (eikonal.esclados.frame:present-window *climacs*) *input*))
 (let ((buffer-before (buffer-text)))
@@ -244,6 +354,11 @@
 (push-key #\Escape)
 (sleep 1)
 (check "Escape 之后退出了输入框（字交回编辑器）" (not (input-focused-p)))
+(check "交回编辑器之后：光标回到编辑区，输入框那块不亮了"
+       (and (plusp (caret-ink-in *text* :height 200))
+            (zerop (caret-ink-in *input*)))
+       (format nil "编辑区 ~a 个、输入框 ~a 个"
+               (caret-ink-in *text* :height 200) (caret-ink-in *input*)))
 (let ((before (buffer-text)))
   (type-string "abc" 0.1)
   (sleep 1)

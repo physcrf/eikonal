@@ -40,7 +40,13 @@
    ;; editor sets it from the pane's viewport when it redisplays (see
    ;; UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP); nothing that asks the view for
    ;; geometry touches the pane, so this stays safe to read from any thread.
-   (%wrap-width :initform nil :accessor view-wrap-width)))
+   (%wrap-width :initform nil :accessor view-wrap-width)
+   ;; A short string kept in the left inset, in front of the text, drawn on the
+   ;; line the caret is on - a prompt, the way a shell has one.  NIL (the
+   ;; default) means no prompt and no room kept for one; the chat input box sets
+   ;; it (see CHAT.LISP).  The text of such a view starts one prompt-width
+   ;; further right, and the layout protocol accounts for that.
+   (%prompt :initform nil :accessor view-prompt)))
 
 ;;; This function takes an instance of a Climacs view and returns an
 ;;; instance of the corresponding subclass of CLIMACS-CLIM-VIEW.

@@ -55,6 +55,14 @@
 ;;; 按回车就发出去（见下面「输入框」一节）。
 (defclass chat-input-pane (text-pane) ())
 
+;;; 输入框的提示符：画在光标所在那一行的左边（那一圈内边距里，见 view 的
+;;; LINE-INSET），标出「字会打到这里」。提示符占的宽度是从正文左边算起的，所以正文、
+;;; 命中测试、光标会一起往右让。这里不带尾随空格 —— 它自己的右边距就够，带上空格
+;;; 那一段空白在 560 像素宽的面板里显得太宽（实测 "> " 会让正文从 46 像素处起）。
+;;;
+;;; `❯` 是 U+276F，字体回退那一套会照顾它（DejaVu 里没有就去找 AR PL SungtiL GB）。
+(defparameter *chat-input-prompt* "❯")
+
 ;; 定义在文件末尾（模式与它的构造函数在那边，紧挨着命令表读起来顺），这里先说一声。
 (declaim (ftype (function (t) t) prepare-chat-input-buffer))
 
@@ -94,6 +102,11 @@
           (frame-chat-input-buffer frame) buffer)
     ;; 先设模式再造视图：视图是按缓冲区**当时**的模式给的（见 MAKE-VIEW-FOR-BUFFER）。
     (attach-view input (make-view-for-buffer buffer))
+    ;; 提示符设在**窗格上挂着的那个 CLIM 视图**上（MAKE-VIEW-FOR-BUFFER 给的是语法视图，
+    ;; ATTACH-VIEW 才由它造出 CLIM 视图并挂到窗格）：它决定左边让出多少、以及画在
+    ;; 光标那一行上的那个符号。
+    (setf (view-prompt (eikonal.clim:stream-default-view input))
+          *chat-input-prompt*)
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:scrolling (:height *chat-scroll-height*) transcript))
     (eikonal.clim:sheet-adopt-child
@@ -292,7 +305,8 @@
 ;;; 它继承 fundamental-table（编辑键照旧有效），只把回车换成「发出去」、Escape 换成
 ;;; 「交给编辑器」。
 ;;;
-;;; 它在面板里占三行，前面的 12 像素灰条与编辑窗格一样，是它自己的边。
+;;; 它在面板里占三行，前面那条 12 像素的窄边与编辑窗格一样（底色的一条空白，
+;;; 见 MAKE-GUTTER-PANE），提示符画在那条窄边右边的内边距里。
 
 (defun chat-input-focus (frame)
   "把字交给输入框：PRESENT-WINDOW 从此指向它（见 GUI.LISP 的同名方法）。"

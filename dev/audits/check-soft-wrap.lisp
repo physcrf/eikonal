@@ -130,7 +130,9 @@
       (setf (gethash :a-hit *result*)
             (multiple-value-list
              (eikonal.clim.base:view-position-at-pixel
-              view (+ 24 2) y))))
+              ;; 24 是行内位置，加上 view 给每一行留的那圈内边距才是窗格坐标 ——
+              ;; VIEW-POSITION-AT-PIXEL 收的是后者（见 view 的 LINE-INSET）。
+              view (+ eikonal.clim.view.fundamental::*text-margin* 24 2) y))))
     ;; 画出来：第二行的 y 区间里有墨迹
     (let* ((image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
                       (canvas :width *wrap-width* :height 300)
@@ -202,8 +204,12 @@
   (check "第二行的 caret 在第一行下面"
          (plusp (second (gethash :a-caret *result*)))
          (format nil "~s" (gethash :a-caret *result*)))
-  (check "第二行的 caret x 是行内位置（列 15 = 第 3 个字符 × 8）"
-         (< (abs (- (first (gethash :a-caret *result*)) 24)) 1)
+  ;; VIEW-POSITION-PIXELS 交出来的是窗格坐标：行内位置（列 15 = 第 3 个字符 × 8 = 24）
+  ;; 还要加上 view 给每一行留的那圈内边距。
+  (check "第二行的 caret x 是窗格坐标里的位置（行内 24 + 内边距）"
+         (< (abs (- (first (gethash :a-caret *result*))
+                    (+ eikonal.clim.view.fundamental::*text-margin* 24)))
+            1)
          (format nil "~s" (gethash :a-caret *result*)))
   (check "命中第二行得到行内列"
          (and (equal (first (gethash :a-hit *result*)) 0)

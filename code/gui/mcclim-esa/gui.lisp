@@ -85,8 +85,13 @@
    :min-height *status-pane-height*))
 
 (defun make-gutter-pane ()
+  "窗格左边那条窄边（见 WINDOWS.LISP：它顺便也是左右两块的竖分界）。
+
+这里**不设 :BACKGROUND** —— 让它跟正文用同一个底色。原来是 `+GRAY+`，于是正文左边
+贴着一条灰墙（实测 (190 190 190)），光标打在第一列时就像撞在墙上。Emacs 的 fringe
+就是**底色的一条空白**（实测它窗口里正文左边、右边全是同一个底色，没有任何色条），
+这里照它来。"
   (eikonal.clim:make-pane 'eikonal.clim:application-pane
-                  :background eikonal.clim:+gray+
                   :max-width 12
                   :width 12
                   :display-time nil))
@@ -301,6 +306,20 @@ scroller，父级永远是 viewport。"
     ;; （刚开一个 frame 就报「两块窗格」，窗口分区因此立刻以为已经分过区）。
     (unless (member entry (base:views frame) :test #'eq)
       (push entry (base:views frame)))))
+
+(defun caret-shown-p (pane)
+  "PANE 上该不该画光标：**字打给谁就画在谁那儿**（谁收字由 PRESENT-WINDOW 说了算，
+见上面那条方法）。
+
+光标是「字会打到这里」的那个记号，而一个缓冲区的 point 属于缓冲区，凡是显示它的窗格
+都会照着它画一个。这对编辑区的分窗是对的（同一个缓冲区、同一个位置），对聊天输入框
+就不对了 —— 它是一块真文本窗格，自己的 point 会亮起第二个光标，而编辑区那个还在，
+两个光标同时亮着，看不出字到底会打到哪里（实测就是这样，用户也报了「两个窗口都有
+光标」）。所以只留当前窗格那一块：分区出来的其它窗格是**被动视图**（这棵树里
+PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就不收字。"
+  (let ((frame (eikonal.clim:pane-frame pane)))
+    (or (not (typep frame 'climacs))
+        (eq pane (frame:present-window frame)))))
 
 (defun editor-window (frame)
   "编辑器那一块当前窗格。

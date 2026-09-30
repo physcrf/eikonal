@@ -56,7 +56,9 @@
 
   (:export
    #:move-viewport-to-cursor
-   #:move-cursor-to-viewport)
+   #:move-cursor-to-viewport
+   ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).
+   #:caret-shown-p)
 
   ;; Layout protocol: (line, column) <-> pixels.  A view may specialize any of
   ;; these; the default methods are the fixed grid (see CLIMACS-CLIM-VIEW.LISP).
@@ -75,7 +77,9 @@
    #:view-column-at-x
    #:view-position-at-pixel
    #:view-position-pixels
-   #:view-wrap-width)
+   #:view-wrap-width
+   ;; A short string a view keeps in its left inset, drawn on the caret's line.
+   #:view-prompt)
 
   ;; Inline objects: buffer items that are not characters and draw themselves
   ;; inside a line - an image, a formula, or anything else an extension

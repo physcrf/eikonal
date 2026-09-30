@@ -2,6 +2,10 @@
 ;;; 布局和增量重绘，并允许扩展用 text-style-function 给某行换字体。
 (cl:in-package #:eikonal.clim.view.fundamental)
 
+;; Whether a pane draws a caret is an application question (the chat input box only
+;; draws one while it has the keys); it lives in GUI.LISP, which this file precedes.
+(declaim (ftype (function (t) t) clim-base:caret-shown-p))
+
 (eikonal.stealth-mixin:define-stealth-mixin
     output-history
     (eikonal.clim:output-record eikonal.clim:stream-output-history-mixin)
@@ -220,6 +224,31 @@ no others, and a window that changes width remeasures everything."
                             (base:decoration-end-line decoration)
                             (base:decoration-end-column decoration)
                             (base:decoration-attributes decoration)))))
+
+;;; The blank space the text keeps from its pane's left and right edges.  Without
+;;; it the caret before column 0 is drawn against the pane's edge and a wrapped
+;;; line ends against the scrollbar.  Drawing and the whole layout protocol (wrap
+;;; width, hit testing, caret geometry) go through this one number, so the text and
+;;; the position reports cannot drift apart.
+(defparameter *text-margin* 6)
+
+(defun line-prompt (stream)
+  "The prompt of the view on STREAM, or NIL when it has none (see LINE-INSET)."
+  (let ((view (eikonal.clim:stream-default-view stream)))
+    (and (typep view 'clim-base:climacs-clim-view)
+         (clim-base:view-prompt view))))
+
+(defun line-inset (stream)
+  "Where the text of a line starts, measured from the pane's left edge: the
+margin, plus room for the view's prompt (0 when it has none).
+
+Everything that turns a row-relative x into a pane x - or back - goes through
+this, so a prompt shifts the text, the hit testing and the caret together."
+  (+ *text-margin*
+     (let ((prompt (line-prompt stream)))
+       (if (null prompt)
+           0
+           (text-width stream prompt (eikonal.clim:medium-text-style stream) nil)))))
 
 (defun pane-viewport-width (pane)
   "How wide the pane's visible area is, in pixels, or NIL when it is not laid
@@ -463,7 +492,20 @@ from the row's left edge."
                       (incf run-width width))))))
       (flush-run item-count))
     (let* ((segments (nreverse segments))
-           (rows (wrap-segments segments contents wrap-width)))
+           (rows (if (null segments)
+                     ;; An empty line is still a line: it has no segment to measure,
+                     ;; but the height it takes is the font's, not zero.  Making a row
+                     ;; out of no segments gave ascent and descent 0, so the line's box
+                     ;; was 0 high and the cursor block drawn in it had no height either -
+                     ;; the caret was invisible until the first character was typed
+                     ;; (measured: clicking into an empty buffer showed no cursor).
+                     ;; An empty line therefore takes this line's default text style.
+                     ;; Lines with content keep the maxima over their own segments.
+                     (list (%make-row '() 0
+                                      (eikonal.clim:text-style-ascent default-style stream)
+                                      (eikonal.clim:text-style-descent default-style stream)
+                                      0 (length contents)))
+                     (wrap-segments segments contents wrap-width))))
       (%make-line-layout rows
                          segments
                          (loop for row in rows maximize (row-width row)
@@ -830,9 +872,11 @@ position after it."
                    finally (return (+ (segment-start segment) low))))))))
 
 (defun column-x-of (record stream line-number contents column)
-  "X of a caret before COLUMN, relative to its row."
-  (caret-position-in-layout (line-layout-for record stream line-number contents)
-                            column))
+  "X of a caret before COLUMN, in the pane's coordinates."
+  (let ((row-relative
+         (caret-position-in-layout (line-layout-for record stream line-number contents)
+                                   column)))
+    (+ (line-inset stream) row-relative)))
 
 (defun column-at-x-of (record stream line-number contents x &optional y)
   "The item index of LINE-NUMBER at the pixel (X, Y); Y picks the display row,
@@ -845,7 +889,7 @@ X the item in it."
                       (row-at-y-in-layout layout y)))))
     (if (null row)
         0
-        (item-at-x-in-row row contents (max 0 (- x 0))))))
+        (item-at-x-in-row row contents (max 0 (- x (line-inset stream)))))))
 
 ;;; The fundamental view answers the layout protocol with the measured layout.
 
@@ -913,15 +957,19 @@ inside it from Y, and the item from X inside that row."
 
 (defmethod clim-base:view-position-pixels
     ((view fundamental-view) line-number column)
-  "The caret before COLUMN as (values x y ascent descent), where X is relative to
-the caret's row and Y to LINE-NUMBER's top."
+  "The caret before COLUMN as (values x y ascent descent), where X is a pane
+coordinate - the margin and the prompt are already in it - and Y is relative to
+LINE-NUMBER's top."
   (let* ((record (clim-base:output-history view))
+         (stream (clim-base:view-stream view))
          (contents (contents-of-line record line-number)))
     (if (null contents)
         (values 0 0 0 0)
-        (caret-position-in-layout
-         (line-layout-for record (clim-base:view-stream view) line-number contents)
-         column))))
+        (multiple-value-bind (x y ascent descent)
+            (caret-position-in-layout
+             (line-layout-for record stream line-number contents)
+             column)
+          (values (+ (line-inset stream) x) y ascent descent)))))
 
 (defgeneric draw-line (pane analyzer contents line-number))
 
@@ -939,28 +987,29 @@ the caret's row and Y to LINE-NUMBER's top."
         (presentation (segment-presentation segment)))
     ;; A background is painted behind the segment's box first, so that a
     ;; highlighted span reads as one block.
-    (when background
-      (eikonal.clim:draw-rectangle* pane
-                            (segment-x segment)
-                            (- baseline (segment-ascent segment))
-                            (+ (segment-x segment) (segment-width segment))
-                            (+ baseline (segment-descent segment))
-                            :filled t :ink background))
-    (eikonal.clim:with-drawing-options (pane :text-style (segment-style segment))
-      (if (null ink)
-          (eikonal.clim:draw-text* pane (segment-string segment) (segment-x segment)
-                           baseline)
-          (eikonal.clim:with-drawing-options (pane :ink ink)
-            (eikonal.clim:draw-text* pane (segment-string segment) (segment-x segment)
-                             baseline))))
-    ;; A run with a presentation object is presented the way an inline object
-    ;; is: drawn by its own attributes first, and recorded over the same box.
-    (when presentation
-      (clim-base:present-text-span presentation pane
-                                   (segment-x segment)
-                                   (- baseline (segment-ascent segment))
-                                   (+ (segment-x segment) (segment-width segment))
-                                   (+ baseline (segment-descent segment))))))
+    ;; SEGMENT-X is relative to the row, so the margin is added once, here and in
+    ;; the caret, and subtracted again wherever a pixel is turned into an item.
+    (let ((x (+ (line-inset pane) (segment-x segment))))
+      (when background
+        (eikonal.clim:draw-rectangle* pane
+                              x
+                              (- baseline (segment-ascent segment))
+                              (+ x (segment-width segment))
+                              (+ baseline (segment-descent segment))
+                              :filled t :ink background))
+      (eikonal.clim:with-drawing-options (pane :text-style (segment-style segment))
+        (if (null ink)
+            (eikonal.clim:draw-text* pane (segment-string segment) x baseline)
+            (eikonal.clim:with-drawing-options (pane :ink ink)
+              (eikonal.clim:draw-text* pane (segment-string segment) x baseline))))
+      ;; A run with a presentation object is presented the way an inline object
+      ;; is: drawn by its own attributes first, and recorded over the same box.
+      (when presentation
+        (clim-base:present-text-span presentation pane
+                                     x
+                                     (- baseline (segment-ascent segment))
+                                     (+ x (segment-width segment))
+                                     (+ baseline (segment-descent segment)))))))
 
 (defmethod draw-line (pane (analyzer output-history) contents line-number)
   "Draw one line from its layout, display row by display row, and the cursor over
@@ -981,14 +1030,30 @@ the item it is on."
              ;; Presented, not merely drawn: an object in a line reaches the
              ;; screen the same way the text around it does.
              (clim-base:present-inline-object (segment-object segment) pane
-                                              (segment-x segment) baseline
+                                              (+ (line-inset pane) (segment-x segment))
+                                              baseline
                                               (segment-ascent segment)))))))
+    ;; Only the pane the keys go to draws a caret: a buffer's point belongs to the
+    ;; buffer, so every pane displaying it would draw one - which is right for the
+    ;; editor's split views (same buffer, same position) and wrong for the chat
+    ;; input box, whose own point would light a second caret while the editor's is
+    ;; still there (see CLIM-BASE:CARET-SHOWN-P).
     (when cursor-here-p
-      ;; The caret is at the left edge of the item it is on, in whichever row
+      ;; The caret sits at the left edge of the item it is on, in whichever row
       ;; that item is - with wrapping that is not always the first row.
       (multiple-value-bind (x y ascent descent)
           (caret-position-in-layout layout cursor-index)
-        (draw-cursor pane (max 1 x) (+ top y ascent) ascent descent)))))
+        ;; The prompt goes in the inset, on the line the caret is on: it marks
+        ;; where the typing goes, the way a shell's prompt does.  It is there
+        ;; whether or not this pane has the keys - it says what the box is for.
+        (let ((prompt (line-prompt pane)))
+          (when prompt
+            (eikonal.clim:draw-text* pane prompt *text-margin*
+                                     (+ top y ascent))))
+        ;; Only the pane the keys go to draws the caret (see CARET-SHOWN-P).
+        (when (clim-base:caret-shown-p pane)
+          (draw-cursor pane (+ (line-inset pane) (max 1 x))
+                       (+ top y ascent) ascent descent))))))
 
 (defun display-lines (frame pane)
   "Display function of the text pane: draws the visible lines, one
@@ -1048,10 +1113,15 @@ line, which made the command loop wait for a full repaint on each keystroke."
                              ;; shrank - looks unchanged to the redisplay, which
                              ;; then wipes the old position and does not draw the
                              ;; row at the new one.  That is the blank line.
+                             ;; Whether this pane draws the caret at all is part of
+                             ;; the value: handing the keys to the chat input box
+                             ;; must repaint the editor line that just lost its caret
+                             ;; (and take it back when the keys come back).
                              :cache-value (list (line-top-of analyzer pane
                                                              line-number)
                                                 (coerce contents 'string)
-                                                (and (= line-number cursor-line)
+                                                (and (clim-base:caret-shown-p pane)
+                                                     (= line-number cursor-line)
                                                      cursor-column))
                              :cache-test #'equal)
                      (draw-line pane analyzer contents line-number))))))))
@@ -1407,9 +1477,22 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
 
 (defmethod clim-base:update-view (pane (view fundamental-view))
   (let ((history (eikonal.clim:stream-output-history pane)))
-    ;; Lines wrap to what is visible.  This is done here, in the redisplay,
-    ;; because reading the pane's viewport belongs to the pane's thread.
-    (setf (clim-base:view-wrap-width view) (pane-viewport-width pane))
+    ;; Lines wrap to what is visible, minus the margins on both sides and, for a
+    ;; view with a prompt, the room the prompt keeps in the left inset.  This is
+    ;; done here, in the redisplay, because reading the pane's viewport belongs to
+    ;; the pane's thread.
+    (setf (clim-base:view-wrap-width view)
+          (let* ((prompt (clim-base:view-prompt view))
+                 (kept (+ (* 2 *text-margin*)
+                          (if (null prompt)
+                              0
+                              (text-width pane prompt
+                                          (eikonal.clim:medium-text-style pane)
+                                          nil))))
+                 (width (pane-viewport-width pane)))
+            (cond ((null width) nil)
+                  ((> width (+ kept 32)) (- width kept))
+                  (t width))))
     (base:update-view (clim-base:climacs-view view))
     (eikonal.clim:with-bounding-rectangle* (x1 y1 x2 y2) history
       (declare (ignore x1 y1))

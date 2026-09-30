@@ -130,9 +130,14 @@
                   (eikonal.clim.view.fundamental::line-layout-segments
                    layout)))
     ;; 命中公式中间：x = 公式段起点 + 半个公式宽
+    ;;
+    ;; SEGMENT-X 是**行内相对**的，而 VIEW-POSITION-AT-PIXEL 收的是窗格坐标 —— view 绘制
+    ;; 时会给每一行加上 *TEXT-MARGIN* 那圈内边距（见 view/fundamental/view.lisp），
+    ;; 这里跟着加，否则命中测试会落在公式左边的文本上。
     (let* ((segment (second (eikonal.clim.view.fundamental::line-layout-segments
                              layout)))
-           (x (+ (eikonal.clim.view.fundamental::segment-x segment)
+           (x (+ eikonal.clim.view.fundamental::*text-margin*
+                 (eikonal.clim.view.fundamental::segment-x segment)
                  (/ (eikonal.clim.view.fundamental::segment-width segment)
                     4))))
       (setf *hit* (multiple-value-list
@@ -141,8 +146,10 @@
     ;; 画出来，数公式盒子内 / 外的墨迹
     (let* ((segment (second (eikonal.clim.view.fundamental::line-layout-segments
                              layout)))
-           (x1 (floor (eikonal.clim.view.fundamental::segment-x segment)))
-           (x2 (ceiling (+ (eikonal.clim.view.fundamental::segment-x segment)
+           (x1 (floor (+ eikonal.clim.view.fundamental::*text-margin*
+                         (eikonal.clim.view.fundamental::segment-x segment))))
+           (x2 (ceiling (+ eikonal.clim.view.fundamental::*text-margin*
+                           (eikonal.clim.view.fundamental::segment-x segment)
                            (eikonal.clim.view.fundamental::segment-width
                             segment))))
            (image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
