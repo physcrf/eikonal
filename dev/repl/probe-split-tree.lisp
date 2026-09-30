@@ -38,7 +38,7 @@
             (length (ignore-errors (eikonal.clim:sheet-children rack))))
     (eikonal.clim:map-over-sheets
      (lambda (s)
-       (when (typep s 'eikonal.clim.base::text-pane) (incf n)))
+       (when (editor-text-pane-p s frame) (incf n)))
      top)
     (format t "~&@@@ 文本窗格数=~a windows=~a~%" n
             (length (eikonal.esclados.frame:windows frame)))))

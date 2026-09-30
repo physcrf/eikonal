@@ -30,13 +30,22 @@
                  frame `(eikonal.clim.base::com-insert-item ,ch))))
      frame)))
 
+(defun editor-text-pane-p (sheet &optional (frame *frame*))
+  "SHEET 是不是一块**编辑**文本窗格。
+
+聊天输入框那块也是文本窗格（见 chat.lisp），但它不是编辑窗格 —— 盘点窗格、按窗格找
+缓冲区这类事都该把它当外人；照 TEXT-PANE 判会把它算进来（实测：收成一块之后报「两块
+文本窗格」，量出来一块是面板底下那个输入框）。"
+  (and (typep sheet 'eikonal.clim.base::text-pane)
+       (not (eq sheet (and frame (eikonal.clim.base::frame-chat-input frame))))))
+
 (defun find-text-pane (&optional frame)
-  "FRAME（默认 *FRAME*）里的文本窗格。每个 frame 有自己的一个。"
+  "FRAME（默认 *FRAME*）里的编辑文本窗格（聊天输入框不算，见 EDITOR-TEXT-PANE-P）。"
   (let ((frame (or frame *frame*))
         (found nil))
     (eikonal.clim:map-over-sheets
      (lambda (s)
-       (when (typep s 'eikonal.clim.base::text-pane)
+       (when (editor-text-pane-p s frame)
          (setf found s)))
      (eikonal.clim:frame-top-level-sheet frame))
     found))

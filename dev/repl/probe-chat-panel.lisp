@@ -2,10 +2,11 @@
 ;;;
 ;;;   sbcl --non-interactive --load probe-chat-panel.lisp
 ;;;
-;;; 它检查这几件事：面板与文本区并排（两边的宽都对）、面板跟着当前标签页走（启动时接上
-;;; 当前缓冲区的锚点会话）、点/按 C-M-R 之后**打字进的是聊天输入行**（缓冲区一个字都不长）、
-;;; 回车把那句发出去、`Escape` 出来之后编辑器重新收键、C-M-O 打开一个目录对象再打开它
-;;; 子目录下的文件时**文件继承那个目录的会话**。测完退出。
+;;; 它检查这几件事：面板在左、文本区在右（两边的宽与位置都对）、面板跟着当前标签页走
+;;; （启动时接上当前缓冲区的锚点会话）、**点输入框就能直接写**（输入框是一块真文本窗格，
+;;; 字进它自己的缓冲区，编辑器缓冲区一个字都不长）、回车把那句发出去并清空输入框、
+;;; `Escape` 出来之后编辑器重新收键、C-M-O 打开一个目录对象再打开它子目录下的文件时
+;;; **文件继承那个目录的会话**。测完退出。
 ;;;
 ;;; 为什么要有它：这一整条路（面板布局、命令循环换查哪张表、打开对象后会话怎么接、回合
 ;;; 丢到别的线程）只有真窗口能证明，无窗审计碰不到。
@@ -65,9 +66,13 @@
 (sleep 4)
 
 (defun pane-of (frame type)
-  (let ((found nil))
+  "FRAME 里那个 TYPE 类的窗格，**跳过聊天输入框**（它也是文本窗格，见 chat.lisp）。"
+  (let ((found nil)
+        (input (eikonal.clim.base::frame-chat-input frame)))
     (eikonal.clim:map-over-sheets
-     (lambda (sheet) (when (typep sheet type) (setf found sheet)))
+     (lambda (sheet)
+       (when (and (typep sheet type) (not (eq sheet input)))
+         (setf found sheet)))
      (eikonal.clim:frame-top-level-sheet frame))
     found))
 
@@ -91,21 +96,50 @@
   (and a b (equal (namestring a) (namestring b))))
 
 (defun buffer-text ()
-  (let ((eikonal.clim:*application-frame* *climacs*)
-        (eikonal.esclados.frame:*esclados-instance* *climacs*))
-    (ignore-errors
-      (eikonal.clim.base::with-current-cursor (cursor)
-        (let* ((buf (eikonal.cluffer:buffer cursor))
-               (n (eikonal.cluffer:line-count buf)))
-          (with-output-to-string (s)
-            (loop for i from 0 below n
-                  for line = (eikonal.cluffer:find-line buf i)
-                  do (loop for item across (eikonal.cluffer:items line)
-                           do (format s "~a" item)))))))))
+  "**编辑器**那块当前页面的正文。
+
+看清是「编辑器那块」：字交给聊天输入框之后，`WITH-CURRENT-CURSOR` 指的是输入框
+（当前窗格是它，见 GUI.LISP），照它读出来的是输入框里的字，不是页面。"
+  (let ((buffer (eikonal.clim.base::editor-page-buffer *climacs*)))
+    (and buffer (eikonal.base:buffer-text buffer))))
 
 (defun pane-native-x (pane)
   "PANE 原点在窗口坐标里的 x。"
   (eikonal.clim:transform-position (eikonal.clim:sheet-native-transformation pane) 0 0))
+
+(defun input-text ()
+  "聊天输入框里的正文：读**它自己的缓冲区**（输入框是一块真文本窗格）。"
+  (let ((buffer (eikonal.clim.base::frame-chat-input-buffer *climacs*)))
+    (and buffer (eikonal.base:buffer-text buffer))))
+
+(defun input-buffer ()
+  (eikonal.clim.base::frame-chat-input-buffer *climacs*))
+
+(defun input-focused-p ()
+  "字现在是不是打给输入框。"
+  (eikonal.clim.base::frame-chat-input-active *climacs*))
+
+(defun click-pane (pane x y)
+  "在 PANE 的 (X, Y) 上合成一次左键按下 —— 走的就是窗格自己的 HANDLE-EVENT。"
+  (eikonal.clim:handle-event
+   pane (make-instance 'eikonal.clim:pointer-button-press-event
+                       :sheet pane :x x :y y :modifier-state 0
+                       :pointer (eikonal.clim:port-pointer (eikonal.clim:find-port))
+                       :button eikonal.clim:+pointer-left-button+)))
+
+;; 输入框是**面板的一部分**，不是一块编辑窗口、也不是一个标签页：它挂在标签表里（视图
+;; 一挂就进去），所以这两条要把它挡住（见 GUI.LISP 的 FRAME:BUFFERS / FRAME:WINDOWS）。
+(check "输入框有它自己的缓冲区"
+       (typep (input-buffer) 'eikonal.base:buffer))
+(check "输入框那个缓冲区不是标签页（标签栏/菜单里没有它）"
+       (not (member (input-buffer) (eikonal.esclados.frame:buffers *climacs*) :test #'eq)))
+(check "输入框那块窗格不算编辑窗口（C-M-1 / C-M-2 碰不到它）"
+       (not (member *input* (eikonal.esclados.frame:windows *climacs*) :test #'eq)))
+(check "输入框的缓冲区带着 chat-input-mode（按键因此查聊天那张表）"
+       (string= "chat-input-mode"
+                (eikonal.base:mode-name
+                 (eikonal.base:buffer-mode (input-buffer))))
+       (format nil "~s" (eikonal.base:buffer-mode (input-buffer))))
 
 (let ((tw (eikonal.clim:bounding-rectangle-width *transcript*))
       (xw (eikonal.clim:bounding-rectangle-width *text*)))
@@ -150,7 +184,7 @@
 
 (defparameter +cm+ (logior eikonal.clim:+control-key+ eikonal.clim:+meta-key+))
 
-;;; 1) C-M-R 进输入行，打字应该进聊天输入行、不进缓冲区
+;;; 1) 输入框是一块真窗格：点它就直接写（不必先按 C-M-R），字进它自己的缓冲区
 ;;
 ;; 先往当前这块（还没落盘的）缓冲区里写一行标记：它是当前页面，正文该随回合带给 AI
 ;; （见 GUI 的 CURRENT-PAGE-CONTEXT）。第 4 节换到文件标签页之后，这一段不该再出现。
@@ -158,24 +192,28 @@
 (type-string *page-mark* 0.05)
 (sleep 0.8)
 (check "标记写进了当前缓冲区的正文" (search *page-mark* (buffer-text)))
-(push-key #\r +cm+)
-(sleep 1.5)
-(check "C-M-R 之后进了输入行（开关打开）" (eikonal.clim.base::frame-chat-input-active *climacs*))
+(check "启动时字不在输入框里（打给编辑器）" (not (input-focused-p)))
+;; **点一下**输入框：这是「直接输入」那一条 —— 走的是窗格自己的 HANDLE-EVENT。
+(click-pane *input* 20 20)
+(sleep 0.8)
+(check "点输入框就把字交给它（不用先按 C-M-R）" (input-focused-p))
+(check "这时当前窗格就是输入框（编辑器命令因此都打在它上面）"
+       (eq (eikonal.esclados.frame:present-window *climacs*) *input*))
 (let ((buffer-before (buffer-text)))
   (type-string "panel hello")
   (sleep 0.8)
-  (format t "~&@@@ 输入行上：~s~%@@@ 缓冲区：~s~%"
-          (eikonal.clim.base::frame-chat-input-text *climacs*) (buffer-text))
-  (check "打进去的字进了聊天输入行（不是缓冲区）"
-         (string= "panel hello" (eikonal.clim.base::frame-chat-input-text *climacs*)))
+  (format t "~&@@@ 输入框里：~s~%@@@ 编辑器缓冲区：~s~%" (input-text) (buffer-text))
+  (check "打进去的字进了输入框（不是编辑器缓冲区）"
+         (string= "panel hello" (input-text))
+         (format nil "~s" (input-text)))
   (check "打字期间编辑器缓冲区一个字都没长" (string= buffer-before (buffer-text)))
-  (shoot *climacs* "/tmp/eikonal-panel-1.ppm" "输入行里打了字")
-  ;; 退格：删掉最后一个字符，再补回来
+  (shoot *climacs* "/tmp/eikonal-panel-1.ppm" "输入框里打了字")
+  ;; 退格：输入框是一个真缓冲区，走的就是编辑器自己那条删除命令
   (push-key #\Backspace)
   (sleep 0.5)
   (check "退格删掉一个字符"
-         (string= "panel hell" (eikonal.clim.base::frame-chat-input-text *climacs*))
-         (format nil "~s" (eikonal.clim.base::frame-chat-input-text *climacs*)))
+         (string= "panel hell" (input-text))
+         (format nil "~s" (input-text)))
   (push-key #\o)
   (sleep 0.3)
   ;; 回车发出
@@ -195,15 +233,17 @@
            (let ((reply (find :assistant messages :key #'eikonal.chat:chat-message-role)))
              (and reply (search *page-mark* (eikonal.chat:chat-message-text reply)))))
     (check "回合跑完回到空闲" (eq (eikonal.chat:chat-session-state session) :idle))
-    (check "发完输入行空了、人还在输入行里"
-           (and (eikonal.clim.base::frame-chat-input-active *climacs*)
-                (string= "" (eikonal.clim.base::frame-chat-input-text *climacs*))))))
+    (check "发完输入框空了、人还在输入框里（编辑器那块没被动过）"
+           (and (input-focused-p)
+                (string= "" (input-text))
+                (search *page-mark* (buffer-text)))
+           (format nil "输入框 ~s，编辑器缓冲区 ~s" (input-text) (buffer-text)))))
 (shoot *climacs* "/tmp/eikonal-panel-2.ppm" "发过一条之后")
 
 ;;; 2) Escape 出来，编辑器重新收键
 (push-key #\Escape)
 (sleep 1)
-(check "Escape 之后退出了输入行" (not (eikonal.clim.base::frame-chat-input-active *climacs*)))
+(check "Escape 之后退出了输入框（字交回编辑器）" (not (input-focused-p)))
 (let ((before (buffer-text)))
   (type-string "abc" 0.1)
   (sleep 1)
@@ -265,8 +305,7 @@
 ;;;     这一块刚落盘、没改过，AI 要读盘上那份自己读得着，也不该传。
 (push-key #\r +cm+)
 (sleep 1.5)
-(check "文件标签页上 C-M-R 也进得了输入行"
-       (eikonal.clim.base::frame-chat-input-active *climacs*))
+(check "文件标签页上 C-M-R 也进得了输入框" (input-focused-p))
 (type-string "second question" 0.03)
 (sleep 0.5)
 (push-key #\Return)
@@ -350,15 +389,14 @@
 
 (push-key #\r +cm+)
 (sleep 1.5)
-(when (eikonal.clim.base::frame-chat-input-active *climacs*)
+(when (input-focused-p)
   (type-string "你好" 0.2)
   (sleep 0.8)
-  (format t "~&@@@ 输入行（送了两个汉字之后）：~s~%"
-          (eikonal.clim.base::frame-chat-input-text *climacs*))
-  (check "聊天输入行里汉字也收得下"
-         (string= "你好" (eikonal.clim.base::frame-chat-input-text *climacs*))
-         (format nil "~s" (eikonal.clim.base::frame-chat-input-text *climacs*)))
-  (shoot *climacs* "/tmp/eikonal-panel-5.ppm" "输入行里打了汉字")
+  (format t "~&@@@ 输入框（送了两个汉字之后）：~s~%" (input-text))
+  (check "聊天输入框里汉字也收得下"
+         (string= "你好" (input-text))
+         (format nil "~s" (input-text)))
+  (shoot *climacs* "/tmp/eikonal-panel-5.ppm" "输入框里打了汉字")
   (push-key #\Escape)
   (sleep 1))
 

@@ -47,17 +47,58 @@
    :display-time :command-loop
    :incremental-redisplay nil))
 
-;;; 输入行。与编辑器的迷你缓冲同一类（同样的字号、同样一行高）：平时显示一句提示，
-;;; 按 C-M-R 之后由 READ-MINIBUFFER-LINE 在同一行上画提示与已打的字。
-(defclass chat-input-pane (mini:minibuffer-pane) ()
-  (:default-initargs
-   :text-style *minibuffer-pane-text-style*
-   :height *status-pane-height*
-   :max-height *status-pane-height*
-   :min-height *status-pane-height*
-   :display-function 'display-chat-input
-   :display-time :command-loop
-   :incremental-redisplay nil))
+;;; 输入框：一块**真文本窗格**，与编辑窗格同一类（所以光标、插入、退格、移动、
+;;; 多行、C-k 这些全都走现成那套命令，一个字都不用另写），只是名字不同
+;;; （'STUFF 留给编辑窗格，FIND-PANE-NAMED 会按名字找它）。它在面板底下占三行。
+;;;
+;;; 它不是迷你缓冲：没有「先起一个提示、再等一行」那回事 —— 点它就进去写，
+;;; 按回车就发出去（见下面「输入框」一节）。
+(defclass chat-input-pane (text-pane) ())
+
+;; 定义在文件末尾（模式与它的构造函数在那边，紧挨着命令表读起来顺），这里先说一声。
+(declaim (ftype (function (t) t) prepare-chat-input-buffer))
+
+(defun make-chat-input-pane ()
+  (let ((pane (eikonal.clim:make-pane 'chat-input-pane
+                                      :name 'chat-input
+                                      :left-gutter (make-gutter-pane)
+                                      :default-view eikonal.clim:+textual-view+
+                                      :width eikonal.clim:+fill+
+                                      :height eikonal.clim:+fill+
+                                      :display-time nil)))
+    (setf (eikonal.clim:stream-recording-p pane) nil)
+    (setf (eikonal.clim:stream-end-of-line-action pane) :allow)
+    pane))
+
+(defun make-chat-rack (frame)
+  "把聊天面板搭出来：对话区在上、输入框在下，竖着摞在一个 rack 里（逻辑全在本文件）。
+
+输入框那个缓冲区在这里造、模式在这里设、视图在这里挂。挂上的视图会被 ATTACH-VIEW
+推给 `(BASE:VIEWS FRAME)`，而那张表就是「标签表」—— 所以 FRAME:BUFFERS 与 FRAME:WINDOWS
+都要把输入框滤掉（见 GUI.LISP），否则面板底下那块会变成一个标签页。
+
+**两个窗格都自带 scroller**：渲染代码假定窗格的父级就是 scroller（见 MAKE-SCROLLED-WINDOW）。
+输入框的高度是三行，写长了它自己滚。"
+  (let* ((transcript (eikonal.clim:make-pane 'chat-transcript-pane))
+         (input (make-chat-input-pane))
+         (buffer (prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
+         ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
+         ;; 分区之后文本区那块 rack 会被换成一个没有宽度提示的新 rack，布局引擎于是把
+         ;; 多出来的空间全塞给面板（实测收成一块之后：面板 981、文本只剩 583）。
+         (rack (eikonal.clim:make-pane 'vrack-pane
+                                       :width *chat-panel-width*
+                                       :max-width *chat-panel-width*
+                                       :min-width *chat-panel-width*)))
+    (setf (frame-chat-transcript frame) transcript
+          (frame-chat-input frame) input
+          (frame-chat-input-buffer frame) buffer)
+    ;; 先设模式再造视图：视图是按缓冲区**当时**的模式给的（见 MAKE-VIEW-FOR-BUFFER）。
+    (attach-view input (make-view-for-buffer buffer))
+    (eikonal.clim:sheet-adopt-child
+     rack (eikonal.clim:scrolling (:height *chat-scroll-height*) transcript))
+    (eikonal.clim:sheet-adopt-child
+     rack (eikonal.clim:scrolling (:height *chat-input-height*) input))
+    rack))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 画一段对话
@@ -171,12 +212,24 @@
         (format nil "~a，改动还没保存" name)
         name)))
 
+(defun editor-page-buffer (frame)
+  "编辑器那一块当前页面的缓冲区：**聊天输入框不算**（见 GUI.LISP 的 EDITOR-WINDOW）。
+
+「随回合带给 AI 的正文」「面板跟着哪个标签页」问的都是它 —— 人把字交给输入框之后，
+这两件事不该跟着变。"
+  (let ((window (editor-window frame)))
+    (and window (buffer-of-pane window))))
+
 (defun current-page-context (frame)
   "当前页面那一块要随回合带给 AI 的正文；不该附就给 NIL。
 
 返回两个值：正文与它的名字（写在给模型的那句话里）。判定见本节开头那两条门槛。"
-  (let ((buffer (frame:present-buffer frame)))
-    (when (and buffer (base:buffer-modified-p buffer))
+  ;; **问编辑器那一块，不问 PRESENT-WINDOW**：发送那一刻字正打在输入框里，当前窗格是
+  ;; 输入框，而它不是我正在编辑的那个页面 —— 那正是我发出去的这句话本身。所以页面
+  ;; 指的是编辑区那一块（见 GUI.LISP 的 EDITOR-WINDOW）。
+  (let ((buffer (editor-page-buffer frame)))
+    (when (and buffer
+               (base:buffer-modified-p buffer))
       (let ((text (base:buffer-text buffer)))
         (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) text)))
           (values text (current-page-label buffer)))))))
@@ -227,90 +280,81 @@
              (redraw))))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 输入行：点进去就能打字（Trae 的输入框）
+;;; 输入框：一块真窗格，点进去就能写（Trae 的输入框）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 一个字一个字地收，而不是「提示一行、等回车」：`CHAT-INPUT-TABLE` 把可打印字符绑到
-;;; COM-CHAT-INSERT，而那张表只在输入行**被点中**（或按了 C-M-R）时才是命令循环查的表。
-;;; Return 发出、Escape 退出、点一下文本区也退出。
+;;; 它**不是**「先起个提示、再等一行」的迷你缓冲，也没有另一个模式开关：输入框自己就是
+;;; 一块文本窗格加一个缓冲区。「打进哪个光标、按键查哪张表」只由**当前窗格**一件事决定
+;;; （见 GUI.LISP 的 PRESENT-WINDOW 与下面的 CHAT-INPUT-FOCUS）—— 于是插入、退格、
+;;; 移动、多行、C-k 全都走编辑器现成那套命令，这里一个字都不用另写。
+;;;
+;;; 输入框那个缓冲区带 `CHAT-INPUT-MODE`（见文件末尾），于是按键查的是 CHAT-INPUT-TABLE：
+;;; 它继承 fundamental-table（编辑键照旧有效），只把回车换成「发出去」、Escape 换成
+;;; 「交给编辑器」。
+;;;
+;;; 它在面板里占三行，前面的 12 像素灰条与编辑窗格一样，是它自己的边。
 
-(defun chat-input-redraw (frame)
-  "让输入行重画一次。"
+(defun chat-input-focus (frame)
+  "把字交给输入框：PRESENT-WINDOW 从此指向它（见 GUI.LISP 的同名方法）。"
+  (setf (frame-chat-input-active frame) t)
   (let ((pane (frame-chat-input frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (update-view pane (eikonal.clim:stream-default-view pane))))
+  ;; 模式行显示的是当前缓冲区，换焦点它就该跟着变；它不是文本窗格，走整帧那一路最省事。
+  (eikonal.clim:redisplay-frame-panes frame :force-p t))
 
-(defun chat-input-insert (frame char)
-  "把一个字符接到输入行的尾巴上。"
-  (setf (frame-chat-input-text frame)
-        (concatenate 'string (frame-chat-input-text frame) (string char)))
-  (chat-input-redraw frame))
-
-(defun chat-input-backspace (frame)
-  "删掉输入行最后一个字符。"
-  (let ((text (frame-chat-input-text frame)))
-    (when (plusp (length text))
-      (setf (frame-chat-input-text frame) (subseq text 0 (1- (length text))))
-      (chat-input-redraw frame))))
-
-(defun chat-input-activate (frame)
-  "进输入行：命令循环从下一轮起查 CHAT-INPUT-TABLE。
-已经在里面就不动已打的字（点第二下不该把话擦掉）。"
-  (unless (frame-chat-input-active frame)
-    (setf (frame-chat-input-text frame) ""))
-  (setf (frame-chat-input-active frame) t)
-  (chat-input-redraw frame))
-
-(defun chat-input-deactivate (frame)
-  "交回编辑器：命令循环重新去查缓冲区当前模式那张表。"
+(defun chat-input-leave (frame)
+  "交回编辑器：字再打进编辑窗格那块缓冲区（点编辑区也一样）。"
   (when (frame-chat-input-active frame)
     (setf (frame-chat-input-active frame) nil)
-    (setf (frame-chat-input-text frame) "")
-    (chat-input-redraw frame)))
+    (eikonal.clim:redisplay-frame-panes frame :force-p t)))
 
-(defun chat-input-submit (frame)
-  "把输入行上的那句发出去（空的不发），清空之后**留在输入行里**接着写。"
-  (let ((text (frame-chat-input-text frame)))
-    (setf (frame-chat-input-text frame) "")
-    (unless (zerop (length (string-trim '(#\Space #\Tab) text)))
-      (send-chat-message frame text))
-    (chat-input-redraw frame)))
+(defun chat-input-refresh (frame)
+  "把输入框重画一次（光标与刚打的字要立刻看得见）。"
+  (let ((pane (frame-chat-input frame)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (update-view pane (eikonal.clim:stream-default-view pane)))))
 
-(defun display-chat-input (frame pane)
-  "输入行：正在写就画「Message: 已打的字」，没在写就画一句提示。"
-  (declare (ignore frame))
-  (let* ((frame (eikonal.clim:pane-frame pane))
-         (session (and (typep frame 'climacs) (frame-chat-session frame)))
-         (active (and (typep frame 'climacs) (frame-chat-input-active frame))))
-    (cond
-      ((null session)
-       (format pane "C-M-O 打开一个目录或文件，AI 就接到这个标签页上"))
-      (active
-       ;; 铺一条淡黄底色：一眼看出字现在会打到哪里去（纯 +YELLOW+ 太扎眼）。
-       (eikonal.clim:draw-rectangle* pane 0 0
-                                     (eikonal.clim:bounding-rectangle-width pane)
-                                     (eikonal.clim:bounding-rectangle-height pane)
-                                     :filled t
-                                     :ink (eikonal.clim:make-rgb-color 1.0 0.97 0.78))
-       (format pane "Message: ~a" (frame-chat-input-text frame)))
-      ((eq (chat:chat-session-state session) :running)
-       (format pane "（等回答……）"))
-      (t
-       (format pane "点这一行或按 C-M-R 就能写一条，回车发出")))))
+(defun chat-input-clear (buffer)
+  "清空输入缓冲区（只留一个空行），光标回到开头。
+
+不用编辑命令 `COM-ERASE-BUFFER`：它按 UNIT 走，而这里要的是「**无论光标停在哪**都清干净」。
+往前删到末尾、再往后删到开头，两条终止条件都是光标协议自己的谓词，停得住。"
+  (let ((cursor (edit:point buffer)))
+    (loop until (eikonal.cluffer:end-of-buffer-p cursor)
+          do (edit:delete-item-forward cursor))
+    (loop until (eikonal.cluffer:beginning-of-buffer-p cursor)
+          do (edit:delete-item-backward cursor))))
+
+(defun chat-input-send (frame)
+  "把输入框里的正文发给 AI（全是空白就不发），然后清空它、光标留在里面。"
+  (let* ((buffer (frame-chat-input-buffer frame))
+         (text (and buffer (base:buffer-text buffer)))
+         (trimmed (and text
+                       (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
+    (when (and trimmed (plusp (length trimmed)))
+      (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))
+    (when buffer
+      (chat-input-clear buffer)
+      (chat-input-focus frame))
+    (chat-input-refresh frame)))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))
-  "点输入行就进去写。"
+  "点输入框就进去写。光标落在哪儿由文本窗格那套命中测试另管（这一下只管焦点）。"
   (declare (ignore event))
-  (chat-input-activate (eikonal.clim:pane-frame pane)))
+  (chat-input-focus (eikonal.clim:pane-frame pane)))
 
 (defmethod eikonal.clim:handle-event :before
     ((pane text-pane) (event eikonal.clim:pointer-button-press-event))
-  "点文本区就把输入行交回去（与 Trae 一样：点哪儿就谁收字）。"
+  "点编辑区就把字交回编辑器（与 Trae 一样：点哪儿就谁收字）。
+
+输入框自己也是文本窗格，所以要把它跳过去 —— 它那个方法紧跟着会把焦点收回来。"
   (declare (ignore event))
-  (let ((frame (eikonal.clim:pane-frame pane)))
-    (when (typep frame 'climacs)
-      (chat-input-deactivate frame))))
+  (unless (typep pane 'chat-input-pane)
+    (let ((frame (eikonal.clim:pane-frame pane)))
+      (when (typep frame 'climacs)
+        (chat-input-leave frame)))))
 
 (defmethod cmd:command-for-unbound-gestures ((frame climacs) gestures)
   "**没人绑过的按键**：只要它是个打得出来的字符，就当成「把这个字插进去」。
@@ -318,16 +362,18 @@
 命令表里只有 ASCII 32–126 逐个绑了（见 insert-table.lisp），所以汉字以及别的非 ASCII
 可打印字符走到这里是「一个命令都没匹配上」。ESA 留了这个口子专门给这种情形
 （`COMMAND-FOR-UNBOUND-GESTURES`，它自己的文档字符串就写着子类该实现它），于是汉字
-不再是「is not bound」：人待在聊天输入行里就接到输入行尾巴上，否则插进缓冲区。
+不再是「is not bound」。
+
+**一律插进当前窗格那块缓冲区**：编辑区与聊天输入框现在都是缓冲区（输入框也是真文本
+窗格），所以这里不必再分两路 —— 原来那一路「人在输入行里就接到输入行尾巴上」随着
+输入行换成真窗格一并没了。
 
 **这里是本树唯一一处「输入汉字」的路**：渲染那一侧早就通了（见 §6.2），输入这一侧原先
 两边都缺。合成按键能验到这条路（探针里送一个 `#\\中` 过去），但真键盘上还取决于输入法
 能不能把候选字交给 SDL2 的 textinput 事件 —— 那一段没验过。"
   (let ((gesture (car (last gestures))))
     (when (and (characterp gesture) (graphic-char-p gesture))
-      (if (frame-chat-input-active frame)
-          (list 'com-chat-insert gesture)
-          (list 'com-insert-item gesture)))))
+      (list 'com-insert-item gesture))))
 
 (defun send-chat-message (frame text)
   "把 TEXT 送进当前会话：立刻记下用户那条并重画，回合本身交给另一个线程。
@@ -381,49 +427,52 @@
   ;; 直接报「invalid number of arguments: 1」，窗口还没显示就整个崩掉。frame 自己就是
   ;; esclados 实例，直接问它。
   (when (typep frame 'climacs)
-    (let ((buffer (frame:present-buffer frame)))
+    ;; 同样问编辑区那一块（见 EDITOR-PAGE-BUFFER）：字在输入框里时，面板该显示的还是
+    ;; 那块页面所属的会话。
+    (let ((buffer (editor-page-buffer frame)))
       (when buffer
         (show-chat-session frame (buffer-chat-session buffer))))))
 
 (eikonal.clim:define-command (com-chat-write :name "Write a chat message"
                                              :command-table global-table) ()
-  "进聊天输入行里写一条（也可以直接点面板那一行）。
+  "把字交给输入框（也可以直接点它那三行）。
 
-进去之后**命令循环查的就是 CHAT-INPUT-TABLE 那张表**（见 gui.lisp 的
-FIND-APPLICABLE-COMMAND-TABLE），所以打出来的字落到聊天输入行上；Return 发出、Escape
-或点一下文本区就出来。"
+这时**当前窗格就是输入框**（见 GUI.LISP 的 PRESENT-WINDOW），于是打的字进它；回车
+发出、Escape 或点一下编辑区就交回编辑器。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (null (frame-chat-session frame))
         (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
-        (chat-input-activate frame))))
+        (chat-input-focus frame))))
 
-;;; 输入行自己那张命令表：只管把那几个编辑键与「结束」键挑出来。
-;;; **可打印字符不在这里逐个绑** —— 它们走 `COMMAND-FOR-UNBOUND-GESTURES`（见下），
-;;; 于是汉字这样的非 ASCII 字符也照样收得到（编辑器那张表只绑了 ASCII 32–126）。
-;;; 继承 GLOBAL-TABLE，因此人在输入行里还能按 C-M-O 打开对象、C-M-N 开标签。
+;;; 输入框自己那张命令表：它**继承 fundamental-table**，所以打字、退格、移动、C-k
+;;; 这些编辑键照旧有效（输入框是一个真缓冲区，那些命令本来就作用于当前窗格），
+;;; 这里只挑出两个键换掉 —— 回车改成「发出去」、Escape 改成「交给编辑器」。
 (eikonal.clim:define-command-table chat-input-table
-  :inherit-from (global-table))
+  :inherit-from (eikonal.clim.view.fundamental:fundamental-table))
 
-(eikonal.clim:define-command (com-chat-insert :name t :command-table chat-input-table)
-    ((char 'character))
-  (chat-input-insert eikonal.clim:*application-frame* char))
+(eikonal.clim:define-command (com-chat-send :name "Send chat message"
+                                            :command-table chat-input-table) ()
+  (chat-input-send eikonal.clim:*application-frame*))
 
-(eikonal.clim:define-command (com-chat-backspace :name t :command-table chat-input-table) ()
-  (chat-input-backspace eikonal.clim:*application-frame*))
-
-(eikonal.clim:define-command (com-chat-submit :name "Send chat message"
-                                              :command-table chat-input-table) ()
-  (chat-input-submit eikonal.clim:*application-frame*))
-
-(eikonal.clim:define-command (com-chat-leave-input :name "Leave the chat input line"
+(eikonal.clim:define-command (com-chat-leave-input :name "Leave the chat input"
                                                    :command-table chat-input-table) ()
-  (chat-input-deactivate eikonal.clim:*application-frame*))
+  (chat-input-leave eikonal.clim:*application-frame*))
 
-(bind-key 'chat-input-table '(#\Return) 'com-chat-submit)
-(bind-key 'chat-input-table '(#\Newline) 'com-chat-submit)
-(bind-key 'chat-input-table '(#\Backspace) 'com-chat-backspace)
-(bind-key 'chat-input-table '(#\Rubout) 'com-chat-backspace)
+(bind-key 'chat-input-table '(#\Return) 'com-chat-send)
+(bind-key 'chat-input-table '(#\Newline) 'com-chat-send)
 (bind-key 'chat-input-table '(#\Escape) 'com-chat-leave-input)
+
+;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
+;;; 当前窗格走，GUI 那边不用为输入框判任何开关（见 MAKE-VIEW-FOR-BUFFER 与
+;;; fundamental 的 COMMAND-TABLE）。
+(base:define-mode chat-input-mode
+    (:description "Chat input"
+     :command-table 'chat-input-table))
+
+(defun prepare-chat-input-buffer (buffer)
+  "把输入框那个缓冲区设成它该有的样子（见 CHAT-INPUT-MODE），返回它。"
+  (set-buffer-mode buffer chat-input-mode)
+  buffer)
 
 ;;; C-M-R 写一条（打开路径那几条键在 files.lisp：C-M-O / C-x C-f / C-x C-s / C-x C-w）。
 ;;; 面板自己跟着当前标签页走，所以不再有「切到哪条会话」的按键。

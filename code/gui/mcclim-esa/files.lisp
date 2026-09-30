@@ -93,6 +93,11 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
 
 (defun save-buffer (buffer &optional (frame eikonal.clim:*application-frame*))
   "存 BUFFER：有文件就写回去；没有（或者那是个目录标签页）就问一个路径，当成另存。"
+  ;; 聊天输入框那块缓冲区不是页面、也没有文件（见 chat.lisp）—— 人可能正把字打在那里
+  ;; 时按了 C-x C-s，那不该变成「给这句话找一个文件存起来」。
+  (when (eq buffer (frame-chat-input-buffer frame))
+    (mini:display-message "那块是聊天输入框，不用存盘。")
+    (return-from save-buffer nil))
   (let ((path (buffer-file buffer)))
     (if path
         (progn (write-buffer-to-path buffer path)

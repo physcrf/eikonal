@@ -32,7 +32,7 @@
      (let ((rows '()))
        (eikonal.clim:map-over-sheets
         (lambda (sheet)
-          (when (typep sheet 'eikonal.clim.base::text-pane)
+          (when (editor-text-pane-p sheet *frame*)
             (multiple-value-bind (x y)
                 (eikonal.clim:transform-position
                  (eikonal.clim:sheet-native-transformation sheet) 0 0)

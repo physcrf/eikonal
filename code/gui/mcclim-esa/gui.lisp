@@ -6,6 +6,10 @@
 ;;; 初始窗口大小。frame 的尺寸来自布局的首选尺寸，也就是各窗格首选尺寸之和，
 ;;; 所以真正决定开窗高度的是下面 :PANES 里 scroller 的高度。显示器是
 ;;; 8192x2304，这两个值都还有很大上调空间。
+;; CHAT.LISP 比这个文件后加载（见 ASDF 的顺序：gui → tab-bar → windows → mode → chat），
+;; 而 `chat' 那一项要它搭面板 —— 先说一声，免得编译时当成没这个函数。
+(declaim (ftype (function (t) t) make-chat-rack))
+
 (defparameter *window-width* 1600)
 
 ;;; 标签栏的高度：一行字加一点边距。它和 info 窗格、minibuffer 一样是「由字号推导的
@@ -52,16 +56,22 @@
   ;; 有一部分没被摆放（实测：split rack 在 y=66，而第一块分组停在 y=29，正好压在
   ;; modeline 底下）。
   (let ((pane (frame:present-window frame)))
-    (if (or (null pane) (null (frame:current-buffer)))
-        (format info-pane " ")
-        (let* ((clim-view (eikonal.clim:stream-default-view pane))
-               (climacs-view (climacs-view clim-view))
-               (object (buffer-object (frame:current-buffer))))
-          (format info-pane
-                  " ~@[~a · ~]~a (~a)"
-                  (and object (base:object-name object))
-                  (utils:name (frame:current-buffer))
-                  (base:view-name climacs-view))))))
+    (cond
+      ((or (null pane) (null (frame:current-buffer)))
+       (format info-pane " "))
+      ;; 字在聊天输入框里：这一行就说清楚打在哪儿、怎么发 —— 它没有对象、也不是文件，
+      ;; 照下面那一种（「对象 · 缓冲区 (视图)」）写出来只会是一串没意义的 *chat*。
+      ((eq (frame:current-buffer) (frame-chat-input-buffer frame))
+       (format info-pane " 写一条给 AI（回车发出，Escape 回编辑器）"))
+      (t
+       (let* ((clim-view (eikonal.clim:stream-default-view pane))
+              (climacs-view (climacs-view clim-view))
+              (object (buffer-object (frame:current-buffer))))
+         (format info-pane
+                 " ~@[~a · ~]~a (~a)"
+                 (and object (base:object-name object))
+                 (utils:name (frame:current-buffer))
+                 (base:view-name climacs-view)))))))
 
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
@@ -177,7 +187,8 @@
 ;;; 面板在左，于是文本区那块 rack 要**右移一个面板的宽**——那笔偏移在 WINDOWS.LISP 的
 ;;; PLACE-WINDOWS 里（这个文件上的布局引擎摆放不一致，文本区的位置是手工摆的，见那里）。
 (defparameter *chat-panel-width* 560)
-(defparameter *chat-input-height* *status-pane-height*)
+;;; 输入框给三行高：它是块真文本窗格，写长了会自己滚（见 chat.lisp）。
+(defparameter *chat-input-height* (* 3 *status-pane-height*))
 (defparameter *chat-scroll-height* (- *window-scroll-height* *chat-input-height*))
 (defparameter *editor-pane-width* (- *window-width* *chat-panel-width*))
 
@@ -198,16 +209,19 @@ scroller，父级永远是 viewport。"
                :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
    (first-window-group :accessor frame-first-window-group :initform nil
                        :documentation "第一块窗格的分组，等 frame 建好再挂进 split-rack。")
-   ;; 右侧聊天面板（见 chat.lisp）：面板正在显示哪个会话，以及它那两个窗格。
-   ;; 窗格在这里建（`chat' 那一项），槽在这里存，逻辑全在 chat.lisp。
+   ;; 左侧聊天面板（见 chat.lisp）：面板正在显示哪个会话，以及它那两个窗格。
+   ;; 窗格在 CHAT.LISP 的 MAKE-CHAT-RACK 里建（`chat' 那一项就是它），槽在这里存，
+   ;; 逻辑全在 chat.lisp。
    (chat-session :accessor frame-chat-session :initform nil
                  :documentation "聊天面板正在显示的那个会话。")
    (chat-transcript :accessor frame-chat-transcript :initform nil)
-   (chat-input :accessor frame-chat-input :initform nil)
-   ;; 输入行是不是「进去写」的状态：为真时命令循环查的是 CHAT-INPUT-TABLE（见 chat.lisp）。
-   (chat-input-active :accessor frame-chat-input-active :initform nil)
-   (chat-input-text :accessor frame-chat-input-text :initform ""
-                    :documentation "输入行上已经打了的字。"))
+   (chat-input :accessor frame-chat-input :initform nil
+               :documentation "输入框那块**文本窗格**（不是迷你缓冲，见 chat.lisp）。")
+   (chat-input-buffer :accessor frame-chat-input-buffer :initform nil
+                      :documentation "输入框自己的缓冲区。它不是一个标签页，也没有对象。")
+   ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
+   ;; FRAME:PRESENT-WINDOW）。于是插入、退格、移动全按平常那套走 —— 输入框是一个真缓冲区。
+   (chat-input-active :accessor frame-chat-input-active :initform nil))
   ;; 「Buffers」菜单（每项一个缓冲区，点了切过去）+ 开/关；见 tab-bar.lisp。
   (:menu-bar buffer-menu)
   (:panes
@@ -242,27 +256,9 @@ scroller，父级永远是 viewport。"
           (eikonal.clim:sheet-adopt-child rack group)
           (setf (frame-split-rack eikonal.clim:*application-frame*) rack)
           rack))))
-   ;; 左侧常驻的聊天面板（逻辑见 chat.lisp）：对话面板 + 输入行，竖着摞在自己这个 rack 里。
-   ;; 对话面板也自带 scroller（理由同 MAKE-SCROLLED-WINDOW：渲染代码假定窗格的父级就是
-   ;; scroller），高度取「文本区的高减去输入行那一条」，与文本区正好齐。
-   (chat
-    (let* ((transcript (eikonal.clim:make-pane 'chat-transcript-pane))
-           (input (eikonal.clim:make-pane 'chat-input-pane :width *chat-panel-width*))
-           ;; **宽要 min = max = 指定的宽**：只写 :WIDTH 的话，那一侧就成了「剩下多少
-           ;; 给我多少」——分区之后文本区那块 rack 会被换成一个没有宽度提示的新 rack
-           ;; （见 WINDOWS.LISP 的 SPLIT-WINDOW），布局引擎于是把多出来的空间全塞给面板
-           ;; （实测收成一块之后：面板 981、文本只剩 583 ✗，而面板本该一直是 560）。
-           ;; 钉死上下限，面板就不会再去跟文本区抢宽。
-           (rack (eikonal.clim:make-pane 'vrack-pane
-                                         :width *chat-panel-width*
-                                         :max-width *chat-panel-width*
-                                         :min-width *chat-panel-width*)))
-      (setf (frame-chat-transcript eikonal.clim:*application-frame*) transcript
-            (frame-chat-input eikonal.clim:*application-frame*) input)
-      (eikonal.clim:sheet-adopt-child
-       rack (eikonal.clim:scrolling (:height *chat-scroll-height*) transcript))
-      (eikonal.clim:sheet-adopt-child rack input)
-      rack))
+   ;; 左侧常驻的聊天面板（逻辑见 chat.lisp）：对话区 + 输入框，竖着摞在 MAKE-CHAT-RACK
+   ;; 造的那个 rack 里。
+   (chat (make-chat-rack eikonal.clim:*application-frame*))
    (status (eikonal.clim:make-pane 'info-pane
                            :width *window-width*
                            :height *status-pane-height*))
@@ -306,22 +302,53 @@ scroller，父级永远是 viewport。"
     (unless (member entry (base:views frame) :test #'eq)
       (push entry (base:views frame)))))
 
+(defun editor-window (frame)
+  "编辑器那一块当前窗格。
+
+**与 PRESENT-WINDOW 分开**：字交给聊天输入框之后，PRESENT-WINDOW 指的是输入框（打字要
+打到那儿），而「当前页面」「当前标签页」「往哪块分区」说的都是**编辑区** —— 它们都该看
+这个。窗口分区出来的多块窗格里，「当前那一块」这棵树原本认的就是第一块（见 TAB-BAR.LISP
+的 FRAME:PRESENT-BUFFER 那段说明）。"
+  (first (frame:windows frame)))
+
+(defmethod frame:present-window ((frame climacs))
+  "当前窗格：字现在打给谁就是谁。
+
+平时是第一块编辑窗格（ESCLADOS 的老行为）；**人把字交给聊天输入框之后**就是那块输入
+窗格（见 chat.lisp 的 CHAT-INPUT-FOCUS）—— 这一跳就是「直接输入」的全部机关：编辑器
+的命令都作用于当前窗格，于是插入、退格、移动、多行一条都不用为输入框另写。
+
+**为什么不用 CLIM 的键盘焦点**（set-keyboard-focus / sheet-with-keyboard-focus）：
+这棵树里按键事件是**整个 frame 共享**的一条队列，读它的是命令循环
+（`READ-GESTURE`，见 chat.lisp 文件头），事件根本到不了窗格的 HANDLE-EVENT。所以
+「谁收字」这件事只能由这里这个变量说了算。"
+  (or (and (frame-chat-input-active frame) (frame-chat-input frame))
+      (editor-window frame)))
+
 (defmethod frame:windows ((frame climacs))
   ;; (BASE:VIEWS FRAME) 装的是语法 view（ADOPT-FRAME 就是 push 它的），而
   ;; BASE:WINDOW 只对 climacs 的 clim-view 有方法：直接调会在语法 view 上抛
   ;; NO-APPLICABLE-METHOD，于是「走命令」这条路上的重画整个挂掉（点标签、开新
   ;; 缓冲区都要走它）。没有窗口的 view 跳过就是。
+  ;;
+  ;; **输入框那块窗格要排掉**：它是块文本窗格、也确实挂着视图，但它是面板的一部分，
+  ;; 不是一块编辑窗口 —— 留在里面的话 C-M-1 / C-M-2 会去关它、分它。
   (loop for view in (base:views frame)
         for window = (ignore-errors (base:window view))
-        unless (null window)
+        unless (or (null window) (eq window (frame-chat-input frame)))
           collect window))
 
 (defmethod frame:buffers ((frame climacs))
   ;; :FROM-END T 保留**第一次**出现，标签顺序因此是稳定的——默认保留最后一次，
   ;; 于是每切一次缓冲区，那个标签就跳到最前面（浏览器不这样）。
+  ;;
+  ;; **输入框那个缓冲区要排掉**：它就是面板底下那块（挂视图时 ATTACH-VIEW 会把它推进
+  ;; BASE:VIEWS，而那张表就是标签表），它不是标签页、没有对象、也不该被存盘。
   (remove-duplicates (loop for view in (base:views frame)
                            for analyzer = (base:analyzer view)
-                           collect (base:buffer analyzer))
+                           for buffer = (base:buffer analyzer)
+                           unless (eq buffer (frame-chat-input-buffer frame))
+                             collect buffer)
                      :test #'eq :from-end t))
 
 (defun climacs (&key new-process (process-name "Climacs"))
@@ -341,9 +368,25 @@ scroller，父级永远是 viewport。"
 
 (defmethod eikonal.clim:redisplay-frame-panes :after ((frame climacs) &key force-p)
   (declare (ignore force-p))
-  (let* ((pane (eikonal.clim:find-pane-named eikonal.clim:*application-frame* 'stuff))
-         (clim-view (eikonal.clim:stream-default-view pane)))
-    (update-view pane clim-view)))
+  ;; 用传进来的 FRAME，**不读 `*APPLICATION-FRAME*`**：这条路也会从没有那个绑定的地方
+  ;; 被调到（脚本、或者直接从窗格的事件处理里推一次重画）—— 那时查出来的是 NIL 窗格，
+  ;; 而 UPDATE-VIEW 对 NIL 没有方法，那个错误会把整次重画打断（实测：合成一次「点输入框」
+  ;; 就崩在这里）。frame 自己就知道它的窗格。
+  (let ((pane (eikonal.clim:find-pane-named frame 'stuff)))
+    (when pane
+      (let ((clim-view (eikonal.clim:stream-default-view pane)))
+        (when (typep clim-view 'climacs-clim-view)
+          (update-view pane clim-view)))))
+  ;; 聊天输入框那块窗格也要跟着每一次命令走一遍同一条路：文本窗格都是
+  ;; `:DISPLAY-TIME NIL`，REDISPLAY-FRAME-PANES 不碰它们，而 UPDATE-VIEW 才是把缓冲区
+  ;; 并进分析器再重放输出记录的那一步 —— 少了它，打进去的字在屏幕上一个都不出现
+  ;; （实测：合成按键打完，缓冲区里有、输入框里看不见）。
+  (let ((input (frame-chat-input frame)))
+    (when (and input (eikonal.clim:sheet-grafted-p input))
+      (ignore-errors
+        (let ((clim-view (eikonal.clim:stream-default-view input)))
+          (when (typep clim-view 'climacs-clim-view)
+            (update-view input clim-view)))))))
 
 (defmethod eikonal.clim:execute-frame-command :around ((frame climacs) command)
   (handler-case
@@ -359,16 +402,16 @@ scroller，父级永远是 viewport。"
       (mini:display-message "~a" condition))))
 
 (defmethod frame:find-applicable-command-table ((frame climacs))
-  ;; 人正待在聊天输入行里时，按键查聊天那张表 —— 于是打出来的字落到输入行上，而不是
-  ;; 缓冲区里（见 chat.lisp 的「输入行」一节）。这条方法**每轮命令循环都会被调一次**
-  ;; （esclados 顶层把 `(command-table frame:applicable-command-table)` 写在循环体里），
-  ;; 所以在这里判一次开关就够了，进出输入行不用另外去动任何东西。
-  (if (frame-chat-input-active frame)
-      (eikonal.clim:find-command-table 'chat-input-table)
-      (let* ((pane (frame:present-window frame))
-             (climacs-clim-view (eikonal.clim:stream-default-view pane))
-             (climacs-view (climacs-view climacs-clim-view)))
-        (command-table climacs-view))))
+  ;; 按键查哪张表，由**当前窗格上那个视图**说了算，而视图是照缓冲区的模式给的
+  ;; （见 MAKE-VIEW-FOR-BUFFER；表在 fundamental 的 COMMAND-TABLE 里解出来）。
+  ;; 于是「人待在聊天输入框里就查聊天那张表」这件事不用在这里判 —— 输入框那块缓冲区
+  ;; 带 CHAT-INPUT-MODE，而当前窗格换到输入框时这一问自然就换了答案（见 PRESENT-WINDOW）。
+  ;; 这条方法**每轮命令循环都会被调一次**（esclados 顶层把
+  ;; `(command-table frame:applicable-command-table)` 写在循环体里）。
+  (let* ((pane (frame:present-window frame))
+         (climacs-clim-view (eikonal.clim:stream-default-view pane))
+         (climacs-view (climacs-view climacs-clim-view)))
+    (command-table climacs-view)))
 
 ;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。
 ;;;

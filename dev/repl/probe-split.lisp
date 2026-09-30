@@ -21,7 +21,7 @@
      (let ((frame *frame*) (rows '()))
        (eikonal.clim:map-over-sheets
         (lambda (sheet)
-          (when (typep sheet 'eikonal.clim.base::text-pane)
+          (when (editor-text-pane-p sheet frame)
             (push (probe-region sheet) rows)))
         (eikonal.clim:frame-top-level-sheet frame))
        (list :panes (nreverse rows)

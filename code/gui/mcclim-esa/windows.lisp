@@ -242,7 +242,16 @@ PANE-NEEDS-REDISPLAY 不看它们）。框架给这类窗格准备的路是 `UPD
     (ignore-errors
       (let ((view (eikonal.clim:stream-default-view window)))
         (when (typep view 'climacs-clim-view)
-          (update-view window view))))))
+          (update-view window view)))))
+  ;; 聊天输入框那块窗格**不在 FRAME:WINDOWS 里**（见 GUI.LISP 的说明），所以上面那一圈
+  ;; 走不到它，这里单独来一遍：分区、收合之后每块窗格的宽度都变了，不重排的话它会留着
+  ;; 按旧宽度折的行。
+  (let ((input (frame-chat-input frame)))
+    (when (and input (eikonal.clim:sheet-grafted-p input))
+      (ignore-errors
+        (let ((view (eikonal.clim:stream-default-view input)))
+          (when (typep view 'climacs-clim-view)
+            (update-view input view)))))))
 
 (defun replace-child (parent old new)
   "把 PARENT 里的 OLD 换成 NEW，**位置不变**。
@@ -263,7 +272,9 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
 
 (defun split-window (&optional (frame eikonal.clim:*application-frame*)
                        (direction :horizontal)
-                       (window (frame:present-window frame)))
+                       ;; EDITOR-WINDOW，不是 PRESENT-WINDOW：字交给聊天输入框时后者指的
+                       ;; 是输入框，照着它分就把面板底下那个框分成两块了（见 GUI.LISP）。
+                       (window (editor-window frame)))
   "把当前窗格一分为二：新的一块显示同一个缓冲区，插在旁边（:horizontal）或下面（:vertical）。
 
 现有窗格一律不动，只**添兄弟**：同方向就往现有 rack 里加一个分组；换方向就造一个新的
@@ -317,7 +328,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
         kid))))
 
 (defun delete-window (&optional (frame eikonal.clim:*application-frame*)
-                        (window (frame:present-window frame)))
+                        (window (editor-window frame)))
   "关掉 WINDOW；只剩一块时不动。"
   (let ((windows (frame:windows frame)))
     (when (and (> (length windows) 1) (member window windows))
@@ -335,7 +346,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
 
 (defun delete-other-windows (&optional (frame eikonal.clim:*application-frame*)
-                               (window (frame:present-window frame)))
+                               (window (editor-window frame)))
   "只留 WINDOW，别的都关掉。"
   (dolist (other (frame:windows frame))
     (unless (eq other window)

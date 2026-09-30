@@ -309,8 +309,11 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
   ;; 定下来），那时就会走到 (SETF STREAM-DEFAULT-VIEW NIL) ✗ 报
   ;; NO-APPLICABLE-METHOD ✗（实测：点菜单栏的 Close buffer 直接把 app 打崩 ✗）。
   ;; 所以再退一步，用 frame 里第一块活着的文本窗格 ✓。
+  ;;
+  ;; **用 EDITOR-WINDOW 而不是 PRESENT-WINDOW**：字交给聊天输入框时，后者指的是输入框
+  ;; （见 GUI.LISP），照着它切标签就把编辑器那块缓冲区塞进面板底下那个框里了。
   (let ((pane (or pane
-                  (frame:present-window frame)
+                  (editor-window frame)
                   (find-if (lambda (w) (typep w 'eikonal.clim.base:text-pane))
                            (frame:windows frame)))))
     (when (null pane)
@@ -335,6 +338,11 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
 
 (defun close-buffer-tab (buffer &optional (frame eikonal.clim:*application-frame*))
   "关掉 BUFFER 的标签；关的是当前那个就切到剩下的第一个。"
+  ;; 聊天输入框那个缓冲区不是标签页（它不在 FRAME:BUFFERS 里，见 GUI.LISP），但人可能
+  ;; 正好把字打在那里时按了关标签 —— 别把面板底下那块关掉。
+  (when (eq buffer (frame-chat-input-buffer frame))
+    (mini:display-message "那块是聊天输入框，不是标签页。")
+    (return-from close-buffer-tab nil))
   (let* ((views (base:views frame))
          (view (find buffer views
                      :key (lambda (view) (base:buffer (base:analyzer view)))
