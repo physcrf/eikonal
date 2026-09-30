@@ -169,10 +169,13 @@
 (defparameter *window-scroll-height*
   (- *window-height* (* 2 *status-pane-height*) *tab-bar-height*))
 
-;;; 右侧聊天面板（见 chat.lisp）：宽固定，高与文本区一样（滚动区 + 输入行两条），
+;;; 左侧聊天面板（见 chat.lisp）：宽固定，高与文本区一样（滚动区 + 输入行两条），
 ;;; 于是面板与文本编辑并排时上下都对齐。文本区拿剩下的宽 —— **两边都要给具体值**：
 ;;; 只给一边的话，横向 rack 会把多出来的空间按 +FILL+ 分掉，实测面板拿到了 912 而不是
 ;;; 指定的 560（文本区被挤到 652）。
+;;;
+;;; 面板在左，于是文本区那块 rack 要**右移一个面板的宽**——那笔偏移在 WINDOWS.LISP 的
+;;; PLACE-WINDOWS 里（这个文件上的布局引擎摆放不一致，文本区的位置是手工摆的，见那里）。
 (defparameter *chat-panel-width* 560)
 (defparameter *chat-input-height* *status-pane-height*)
 (defparameter *chat-scroll-height* (- *window-scroll-height* *chat-input-height*))
@@ -239,13 +242,21 @@ scroller，父级永远是 viewport。"
           (eikonal.clim:sheet-adopt-child rack group)
           (setf (frame-split-rack eikonal.clim:*application-frame*) rack)
           rack))))
-   ;; 右侧常驻的聊天面板（逻辑见 chat.lisp）：对话面板 + 输入行，竖着摞在自己这个 rack 里。
+   ;; 左侧常驻的聊天面板（逻辑见 chat.lisp）：对话面板 + 输入行，竖着摞在自己这个 rack 里。
    ;; 对话面板也自带 scroller（理由同 MAKE-SCROLLED-WINDOW：渲染代码假定窗格的父级就是
-   ;; scroller），高度取「文本区的高减去输入行那一条」，与左边正好齐。
+   ;; scroller），高度取「文本区的高减去输入行那一条」，与文本区正好齐。
    (chat
     (let* ((transcript (eikonal.clim:make-pane 'chat-transcript-pane))
            (input (eikonal.clim:make-pane 'chat-input-pane :width *chat-panel-width*))
-           (rack (eikonal.clim:make-pane 'vrack-pane :width *chat-panel-width*)))
+           ;; **宽要 min = max = 指定的宽**：只写 :WIDTH 的话，那一侧就成了「剩下多少
+           ;; 给我多少」——分区之后文本区那块 rack 会被换成一个没有宽度提示的新 rack
+           ;; （见 WINDOWS.LISP 的 SPLIT-WINDOW），布局引擎于是把多出来的空间全塞给面板
+           ;; （实测收成一块之后：面板 981、文本只剩 583 ✗，而面板本该一直是 560）。
+           ;; 钉死上下限，面板就不会再去跟文本区抢宽。
+           (rack (eikonal.clim:make-pane 'vrack-pane
+                                         :width *chat-panel-width*
+                                         :max-width *chat-panel-width*
+                                         :min-width *chat-panel-width*)))
       (setf (frame-chat-transcript eikonal.clim:*application-frame*) transcript
             (frame-chat-input eikonal.clim:*application-frame*) input)
       (eikonal.clim:sheet-adopt-child
@@ -259,10 +270,10 @@ scroller，父级永远是 viewport。"
   (:layouts
    (default (eikonal.clim:vertically ()
               tab-bar
-              ;; 文本编辑在左、聊天面板在右，同处一个窗口（Trae 的构型，见 chat.lisp）。
+              ;; 聊天面板在左、文本编辑在右，同处一个窗口（Trae solo 的构型，见 chat.lisp）。
               (eikonal.clim:horizontally ()
-                window
-                chat)
+                chat
+                window)
               status
               minibuffer)))
   (:top-level (top:top-level)))

@@ -2,8 +2,9 @@
 ;;;
 ;;; 两种外部表示，**由后缀分派**（见 eikonal.base 的 DOCUMENT-FILE-P）：
 ;;;
-;;;   * `.eik` —— eikonal 文档：正文是一串 Lisp 对象，公式、富文本这样的行内对象原样
-;;;     保住（见 eikonal.base 的 file-io.lisp）；
+;;;   * `.eik` —— eikonal 文档：一个页面，写成可运行的形式。读它**就是跑它**（跑完
+;;;     得到一个页面，见 eikonal.base 的 LOAD-DOCUMENT-FROM-STREAM），公式这样的行内
+;;;     对象原样保住；
 ;;;   * 其余 —— 纯文本，按 UTF-8 读写。
 ;;;
 ;;; 打开一条路径得到两种东西：
@@ -32,12 +33,18 @@
 (defun read-path-into-buffer (buffer path)
   "把 PATH 的正文读进 BUFFER（.eik 走文档、其余按 UTF-8 纯文本），读完就算「盘上那份」。
 
+`.eik` 那一支是**载入并运行**：文件跑完给出一个页面，把它的元素插进缓冲区（见
+eikonal.base 的 LOAD-DOCUMENT）。所以打开一个 .eik 与 `(load \"…\")` 是一回事 —— 它是
+可执行文件，只该打开信得过的（见 file-io.lisp 文件头那段）。
+
 BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块里插」—— 落盘的标签页都是新造
 的缓冲区（见 MAKE-FILE-BUFFER），所以这里不擦也不删。"
   (let ((cursor (edit:point buffer)))
-    (with-open-file (in path :direction :input :external-format :utf-8)
-      (if (eq (path-file-format path) :document)
-          (insert-document buffer (base:read-document-from-stream in) :cursor cursor)
+    (if (eq (path-file-format path) :document)
+        (insert-document buffer
+                         (base:document-elements (base:load-document path))
+                         :cursor cursor)
+        (with-open-file (in path :direction :input :external-format :utf-8)
           (base:fill-buffer-from-stream cursor in))))
   (base:note-buffer-saved buffer)
   buffer)

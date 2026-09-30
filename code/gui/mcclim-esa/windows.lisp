@@ -183,7 +183,8 @@ y=66，或者 y=29 和 y=102，差一个 modeline 的高度，于是有一块的
 **位置由调用者设，PLACE 只设大小**：一个 sheet 的变换是**相对父容器**的，所以「第 i 个
 槽位」这件事只有父那一层知道。原来 PLACE 自己也把变换设成 (0 Y-OFFSET)，于是递归进孩子
 时正好把父刚按槽位算好的那个偏移**覆盖掉** ✗（循环里那句 setf 白写了）——嵌套 rack 的
-分组就全叠在父的原点上。现在只有最外层那次调用设 Y（要空出标签栏的高度）。"
+分组就全叠在父的原点上。现在只有最外层那次调用设位置（Y 空出标签栏，X 空出左边的
+聊天面板）。"
   (labels ((place (rack width height)
              ;; 只设 rack 自己的大小；位置留给它的父按槽位摆。
              (setf (eikonal.clim:sheet-region rack)
@@ -208,9 +209,14 @@ y=66，或者 y=29 和 y=102，差一个 modeline 的高度，于是有一块的
         ;; **Y 要下移一个标签栏的高度**：rack 的父级是 :LAYOUTS 里那个 VERTICALLY，
         ;; 它的第一个孩子是标签栏（占 y=0..*TAB-BAR-HEIGHT*）。不偏移的话这里会把
         ;; rack 钉在 (0, 0)，正好压在标签栏底下。
+        ;;
+        ;; **X 要右移一个聊天面板的宽**：面板在左（见 GUI.LISP 的 :LAYOUTS，是为了让
+        ;; 这里也只摆文本这一块）。钉在 x=0 的话文本区会落到面板底下 —— 面板盖住每一行
+        ;; 的开头，而宽度又按整窗算，右边还会多出一截画在窗口外面。
         (setf (eikonal.clim:sheet-transformation rack)
-              (eikonal.clim:make-translation-transformation 0 *tab-bar-height*))
-        (place rack *window-width* *window-scroll-height*)))))
+              (eikonal.clim:make-translation-transformation *chat-panel-width*
+                                                            *tab-bar-height*))
+        (place rack *editor-pane-width* *window-scroll-height*)))))
 
 (defun layout-after-change (frame)
   "改完窗格树之后：重排，再手工摆一次，然后逐个窗格走框架自己的重绘路径。

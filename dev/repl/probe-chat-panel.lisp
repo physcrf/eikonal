@@ -1,4 +1,4 @@
-;;; 聊天面板的活窗口探针：真开一个编辑器窗口，看右侧那块面板画出来什么、按键走不走得通。
+;;; 聊天面板的活窗口探针：真开一个编辑器窗口，看左侧那块面板画出来什么、按键走不走得通。
 ;;;
 ;;;   sbcl --non-interactive --load probe-chat-panel.lisp
 ;;;
@@ -103,6 +103,10 @@
                   do (loop for item across (eikonal.cluffer:items line)
                            do (format s "~a" item)))))))))
 
+(defun pane-native-x (pane)
+  "PANE 原点在窗口坐标里的 x。"
+  (eikonal.clim:transform-position (eikonal.clim:sheet-native-transformation pane) 0 0))
+
 (let ((tw (eikonal.clim:bounding-rectangle-width *transcript*))
       (xw (eikonal.clim:bounding-rectangle-width *text*)))
   (format t "~&@@@ 对话 ~ax~a 输入 ~ax~a 文本 ~ax~a~%"
@@ -111,7 +115,16 @@
           (eikonal.clim:bounding-rectangle-height *input*)
           xw (eikonal.clim:bounding-rectangle-height *text*))
   (check "面板宽就是指定的 560（差值 12 是滚动条那一列）" (<= 548 tw 560) (format nil "~a" tw))
-  (check "文本区拿到剩下的一整块" (and (> xw 1000) (< xw 1600)) (format nil "~a" xw)))
+  (check "文本区拿到剩下的一整块（窗口宽 1600 减掉面板 560，再减 gutter 与滚动条）"
+         (<= 980 xw 1040) (format nil "~a" xw))
+  ;; 面板在左、文本区在右：那笔 X 偏移是 WINDOWS.LISP 的 PLACE-WINDOWS 手工设的
+  ;; （面板不是它摆的），所以这里量的是两块的绝对 x，钉住「没有一块盖在另一块上」。
+  (check "面板在左、文本区在右（互不重叠）"
+         (and (<= (pane-native-x *transcript*) 2)
+              (>= (pane-native-x *text*) 572))
+         (format nil "对话 x=~a 文本 x=~a"
+                 (round (pane-native-x *transcript*))
+                 (round (pane-native-x *text*)))))
 
 (shoot *climacs* "/tmp/eikonal-panel-0.ppm" "初始窗口")
 

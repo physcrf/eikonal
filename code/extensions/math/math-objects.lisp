@@ -367,24 +367,23 @@ they move over a character."
   :object)
 
 ;;; ---------------------------------------------------------------------------
-;;; A formula in an .eik file
+;;; A formula in an .eik file: MAKE-LOAD-FORM
 ;;; ---------------------------------------------------------------------------
+;;;
+;;; MAKE-LOAD-FORM is the standard answer to "how is this object built back from
+;;; something written down" -- compile-file asks the same question, so a formula
+;;; that goes into an .eik file goes into a compiled file the same way.
 ;;;
 ;;; What is written down is the **expression** it was made from, not the typeset
 ;;; box: the box is what this machine's fonts produced, the expression is the
-;;; formula.  Reading one back typesets it again (MAKE-MATH-FORMULA), so a
-;;; formula in a file stays a formula on any machine and at any text size.  The
-;;; scale and the ink are carried along when they were given; a colour goes
-;;; through the clim-base codec for inks (DOCUMENT-FORMS.LISP).
+;;; formula.  Reading one back typesets it again, so a formula in a file stays a
+;;; formula on any machine and at any text size.  The scale and the ink are
+;;; carried along when they were given; an ink writes itself (McCLIM has its own
+;;; MAKE-LOAD-FORM for colours, which keeps a named colour's name).
 
-(defmethod base:document-object-form ((object formula))
-  (list* :object :eikonal.math.formula
-         (formula-expression object)
-         (append (when (formula-scale object) (list :scale (formula-scale object)))
-                 (when (formula-ink object)
-                   (list :ink (base:document-value-form (formula-ink object)))))))
-
-(defmethod base:document-object-from-form ((tag (eql :eikonal.math.formula)) &rest payload)
-  (destructuring-bind (expression &key scale ink) payload
-    (make-math-formula expression :scale scale :ink (base:document-value-object ink))))
+(defmethod make-load-form ((object formula) &optional environment)
+  (declare (ignore environment))
+  `(make-math-formula ',(formula-expression object)
+                      :scale ,(formula-scale object)
+                      :ink ,(base:document-value-form (formula-ink object))))
 

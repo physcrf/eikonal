@@ -51,29 +51,22 @@ which is what makes the run a presentation on screen."
                              :cursor (eikonal.text.editing:point buffer)))
 
 ;;; ---------------------------------------------------------------------------
-;;; A run in an .eik file
+;;; A run in an .eik file: MAKE-LOAD-FORM
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; The text and the attributes, each attribute value through the value codec so
-;;; that a :TEXT-STYLE or an :INK (a CLIM object, not plain data) goes through
-;;; its own method (see clim-base's DOCUMENT-FORMS.LISP) while keywords and
-;;; strings are written as they are.  Reading one back makes the run again; the
-;;; decoration over it is put there by INSERT-DOCUMENT-OBJECT as always.
+;;; that a :TEXT-STYLE or an :INK (a CLIM object, not plain data) is written as
+;;; the form that builds it back -- McCLIM has MAKE-LOAD-FORM methods for both
+;;; already -- while keywords and strings are written as they are.  Reading one
+;;; back makes the run again; the decoration over it is put there by
+;;; INSERT-DOCUMENT-OBJECT as always.
 
-(defmethod base:document-object-form ((object rich-text))
-  (list* :object :eikonal.rich.text.run
-         (rich-text-text object)
-         (loop for (key value) on (rich-text-attributes object) by #'cddr
-               collect key
-               collect (base:document-value-form value))))
-
-(defmethod base:document-object-from-form ((tag (eql :eikonal.rich.text.run)) &rest payload)
-  (destructuring-bind (text &rest attributes) payload
-    (apply #'make-rich-text
-           text
-           (loop for (key value) on attributes by #'cddr
-                 collect key
-                 collect (base:document-value-object value)))))
+(defmethod make-load-form ((object rich-text) &optional environment)
+  (declare (ignore environment))
+  `(make-rich-text ,(rich-text-text object)
+                   ,@(loop for (key value) on (rich-text-attributes object) by #'cddr
+                           collect key
+                           collect (base:document-value-form value))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Presenting one

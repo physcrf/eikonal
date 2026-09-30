@@ -6,7 +6,8 @@
 
   (:local-nicknames
    (#:clim-base #:eikonal.clim.base)
-   ;; .eik 文档的编解码泛函数在 eikonal.base 里（见 MATH-OBJECTS.LISP 末尾）。
+   ;; 对象怎么写进 .eik 看 MAKE-LOAD-FORM，值的分流在 eikonal.base 里
+   ;; （见 MATH-OBJECTS.LISP 末尾那个方法）。
    (#:base      #:eikonal.base)
    (#:tex       #:eikonal.typesetting))
 

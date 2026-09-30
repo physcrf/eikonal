@@ -193,12 +193,13 @@
                   (eikonal.clim.base:inline-object-metrics *run* canvas)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 6. 写进 .eik 再读回来：属性里的 CLIM 对象走各自的编解码
+;;; 6. 写进 .eik 再载入回来：属性里的 CLIM 对象走各自的 MAKE-LOAD-FORM
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 属性的值由 DOCUMENT-VALUE-FORM 分流：关键字、字符串这样的普通数据原样写，CLIM 的
-;;; 对象（:TEXT-STYLE、:INK）走 DOCUMENT-OBJECT-FORM —— 那两个方法在 clim-base 的
-;;; DOCUMENT-FORMS.LISP 里。富文本那两个方法在 RICH-TEXT.LISP 末尾。
+;;; 对象（:TEXT-STYLE、:INK）问它们的 MAKE-LOAD-FORM —— 那两个是 McCLIM 自带的
+;;; （silex 的 text-style 与 design 里），富文本自己的在 RICH-TEXT.LISP 末尾。文件里
+;;; 因此是真构造函数名加真参数，载入就是 Lisp 自己求值。
 ;;;
 ;;; 保得住的是**作为 item 的**富文本（下面这一段）。「字符 + 装饰」那一路（INSERT-
 ;;; DOCUMENT-OBJECT 对富文本的默认落法）在缓冲区里已经不剩对象了 —— 插入是单向的，
@@ -209,10 +210,10 @@
   (with-output-to-string (stream)
     (eikonal.base:write-document-to-stream buffer stream)))
 
-(defun read-document-string (text)
-  "把一串 .eik 文本读回那份文档（走真流，但不开文件）。"
+(defun load-document-string (text)
+  "把一串 .eik 文本**载入**成页面（走真流，但不开文件）。"
   (with-input-from-string (stream text)
-    (eikonal.base:read-document-from-stream stream)))
+    (eikonal.base:load-document-from-stream stream)))
 
 (let* ((buffer (eikonal.base:make-empty-standard-buffer))
        (object (eikonal.rich.text:make-rich-text
@@ -220,21 +221,20 @@
                                :link "https://example.invalid")))
   (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) object)
   (let* ((text (write-document-string buffer))
-         (back (read-document-string text))
+         (back (eikonal.base:document-elements (load-document-string text)))
          (again (find-if (lambda (item) (typep item 'eikonal.rich.text:rich-text)) back)))
-    (check "写下来的是对象标签与属性，不是对象的打印形式"
-           (and (search ":eikonal.rich.text.run" text)
-                (search ":eikonal.clim.text-style" text)
-                (search ":eikonal.clim.ink" text)
+    (check "写下来的是构造函数名（带包名）加参数，不是对象的打印形式"
+           (and (search "eikonal.rich.text:make-rich-text" text)
+                (search "eikonal.clim:make-text-style" text)
                 (null (search "#<" text)))
            (format nil "~s" text))
-    (check "读回来还是那个富文本，文本一字不差"
+    (check "载入回来还是那个富文本，文本一字不差"
            (and again (string= (eikonal.rich.text:rich-text-text again) "汉字 bold 红")))
     (let ((attributes (and again (eikonal.rich.text:rich-text-attributes again))))
       (check "属性里的普通数据（:link）原样带着"
              (string= (getf attributes :link) "https://example.invalid")
              (format nil "~s" attributes))
-      (check "文本样式读回来字族/字面/字号都对得上"
+      (check "文本样式载入回来字族/字面/字号都对得上"
              (let ((style (getf attributes :text-style)))
                (and style
                     (eq (eikonal.clim:text-style-family style)
@@ -244,7 +244,7 @@
                     (equal (eikonal.clim:text-style-size style)
                            (eikonal.clim:text-style-size *bold*))))
              (format nil "~s" (getf attributes :text-style)))
-      (check "颜色读回来是同一种红（红绿蓝三个分量）"
+      (check "颜色载入回来是同一种红（红绿蓝三个分量）"
              (let ((ink (getf attributes :ink)))
                (and ink
                     (equalp (multiple-value-list (eikonal.clim:color-rgb ink))
@@ -254,7 +254,7 @@
       (eikonal.clim.base:insert-document fresh back)
       (let ((attributes (eikonal.base:decoration-attributes-at
                          (eikonal.base:buffer-decorations fresh) 0 0)))
-        (check "读回来的文档插进缓冲区：字符落下去，装饰盖上来，:presentation 是那个新对象"
+        (check "载入回来的页面插进缓冲区：字符落下去，装饰盖上来，:presentation 是新对象"
                (and (string= "汉字 bold 红" (eikonal.base:buffer-text fresh))
                     (typep (getf attributes :presentation) 'eikonal.rich.text:rich-text)
                     (eq (getf attributes :text-style) (getf (eikonal.rich.text:rich-text-attributes again)
@@ -268,7 +268,7 @@
    buffer (list (eikonal.rich.text:make-rich-text "bold" :text-style *bold*)))
   (let ((text (write-document-string buffer)))
     (check "字符 + 装饰那一路写下来是纯文本（属性不进文件，插入是单向的）"
-           (and (search "\"bold\"" text) (null (search ":eikonal.clim.text-style" text)))
+           (and (search "\"bold\"" text) (null (search "make-text-style" text)))
            (format nil "~s" text))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)

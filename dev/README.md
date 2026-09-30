@@ -292,9 +292,9 @@ cd dev/repl
 | `check-variable-text-layout.lisp` | 不等宽/不等高布局：行高/行顶/列→x/命中/bounding/墨迹（8 项） |
 | `check-math-objects.lisp` | **对象 API**：公式用 Lisp 表达式写、present 成 presentation、表语法、原子间距、符号表与度量、字形墨迹盒映射、颜色、`insert-document`、写进 `.eik` 再读回来（写的是表达式，不是排好版的盒子）（59 项） |
 | `check-math-forms.lisp` | **形式表与几何不变量**：文件头那张表里 43 种写法逐个排得出（式子拿得回来）、上下标/关系/横线/重音的几何差别、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式在离屏画布上量像素）、**重音的记号不是空框**（.notdef 也有度量也在盒内，所以单有一条）、**括号**（名字两种拼法同一个括号、字形是图形字符而不是空框/字母、跟着内容长高、长大了画 CM 自己的轮廓 —— 轮廓名只对 cmex 生效、轮廓表与轮廓数据一致、墨迹正好落在盒里）、度量是纯函数、`:scale` 线性、重音出错路径（153 项） |
-| `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再读回来（颜色与文本样式各走自己的编解码）（22 项） |
+| `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再载入回来（文本样式与颜色写成各自的构造形式）（22 项） |
 | `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重（54 项） |
-| `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、`.eik` 的编解码与它拒收的东西（空文件、版本过新、没登记的标签、`#.`）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（38 项） |
+| `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、页面与元素、写出去的形式（可运行的 Lisp）、载入就是跑它（`LOAD-DOCUMENT` 返回页面、CL 的 `LOAD` 也能跑、跑完不是页面就报错）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（41 项） |
 | `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |
 
 `repl/check-live-*.lisp` 是同一批事在真实窗口里的版本。

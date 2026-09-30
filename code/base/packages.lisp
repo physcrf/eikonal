@@ -70,26 +70,25 @@
    #:find-object
    #:all-objects
    ;; Reading and writing files (see FILE-IO.LISP): the text of a buffer, whether
-   ;; it differs from what is on disk, and the codec for the eikonal document
-   ;; format (.eik, a sequence of Lisp objects).  Extensions register their own
-   ;; objects by adding methods on DOCUMENT-OBJECT-FORM and
-   ;; DOCUMENT-OBJECT-FROM-FORM.
+   ;; it differs from what is on disk, and the eikonal document format (.eik).  An
+   ;; .eik file is a runnable form -- loading it runs it and yields a DOCUMENT
+   ;; (a page); objects in it are written through the standard MAKE-LOAD-FORM,
+   ;; so extensions say how their objects are built back by adding a method.
    #:buffer-text
    #:buffer-modified-p
    #:buffer-saved-document
    #:note-buffer-saved
    #:document-file-p
+   #:document
+   #:document-elements
    #:document-of-buffer
    #:document-form
-   #:document-from-form
-   #:document-object-form
-   #:document-object-from-form
    #:document-value-form
-   #:document-value-object
    #:document-plain-value-p
    #:write-buffer-to-stream
    #:write-document-to-stream
-   #:read-document-from-stream
+   #:load-document
+   #:load-document-from-stream
    #:analyzer
    #:view
    #:view-name

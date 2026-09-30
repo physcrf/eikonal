@@ -11,15 +11,28 @@ McCLIM fork 上，渲染后端是 SDL2。
 经 CLIM presentation 呈现。编辑能力只保留三样，打字与光标、命令与键绑定、
 多窗口与分区与标签栏。语言支持不在核心里。
 
-文件读写有两种外部表示，**由后缀分派**：纯文本（UTF-8）与 `.eik`（eikonal 文档，
-里面是一串 Lisp 对象，公式这样的行内对象原样保住，见下）。`C-x C-f` 找文件、
-`C-x C-s` 保存、`C-x C-w` 另存，`C-M-O` 打开一条路径 —— 目录开成只记路径的锚点
-标签页，文件把正文读进来。
+文件读写有两种外部表示，**由后缀分派**：纯文本（UTF-8）与 `.eik`（eikonal 文档）。
+`.eik` **就是一个页面，写成一个可以直接运行的 Lisp 形式** —— 载入它就是跑它，跑完得到
+一个页面对象：
+
+```lisp
+(eikonal.base:document
+  "第一行"
+  :line
+  (eikonal.math:make-math-formula '(= x 1)))
+```
+
+元素只有三类：字符串（文本）、`:line`（换行）、对象。**对象写成它自己的构造函数名
+（带包名）加参数**，这件事由 CL 标准的 `make-load-form` 给出：给公式、富文本各写一个
+方法就够（颜色与文本样式 McCLIM 自己就有）。所以 `(load "x.eik")` 能跑，
+`eikonal.base:load-document` 跑完把那个页面交给你。`C-x C-f` 找文件、`C-x C-s` 保存、
+`C-x C-w` 另存，`C-M-O` 打开一条路径 —— 目录开成只记路径的锚点标签页，文件把正文读进来
+（打开一个 `.eik` 就是跑它，与打开一个 `.lisp` 一样，只该打开信得过的文件）。
 
 在此之上有**对象**这个概念：目录与文件都是对象，每个对象可以展示为一个标签页，也都
 接通一个 AI 聊天框。AI 管理的地方就是它被打开的地方，目录就在该目录上、文件就在它
 所在的目录上（eikonal 不列目录，AI 要看哪份文件自己读）。**聊天面板在编辑器窗口的
-右侧**，与文本编辑并排（Trae 的构型），不开新窗口，永远显示**当前标签页**的那条对话：
+左侧**，与文本编辑并排（Trae solo 的构型），不开新窗口，永远显示**当前标签页**的那条对话：
 点面板那一行（或 `C-M-R`）就能直接打字、回车发出。
 一条规则管住继承：**在一个目录打开 AI 之后，再打开它下面（或子目录下面）的文件，聊天框
 继承最靠根那个已有会话的祖先目录；直接打开文件而没有祖先会话时，就挂在它自己的目录上。**
@@ -104,7 +117,7 @@ EIKONAL_EXTENSIONS=1 ./run.sh
   对应的分析器与视图。
 * [`code/gui/mcclim-esa/`](code/gui/mcclim-esa) GUI 层。frame 与窗口布局、标签栏、
   光标、命令表与编辑命令（插入、删除、移动、变换）、文档协议、行内对象、
-  模式接线，以及按行实测的视图与布局引擎。右侧常驻的聊天面板（与文本编辑并排，
+  模式接线，以及按行实测的视图与布局引擎。左侧常驻的聊天面板（与文本编辑并排，
   [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/dsh/`](code/chat/dsh) 是可选的
@@ -113,9 +126,9 @@ EIKONAL_EXTENSIONS=1 ./run.sh
   文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录。它只记路径，文件内容
   不在这里（读写在下面的 `file-io.lisp`）。
 * [`code/base/file-io.lisp`](code/base/file-io.lisp) 文件的读与写：正文怎么取、
-  「改没改」，以及 eikonal 文档（`.eik`）的编解码。格式是一个带版本头的 S 表达式，
-  元素只有三类：字符串、`(:line)`、`(:object 标签 …)`；对象由扩展自己登记（公式与
-  富文本各有一对方法），颜色与文本样式在 GUI 基础层。读的时候 `#.` 不执行。
+  「改没改」，以及 eikonal 文档（`.eik`）—— 一个页面写成一个可运行的形式，**载入就是
+  跑它**（`load-document` 返回页面），对象由 CL 标准的 `make-load-form` 写成它自己的
+  构造函数名加参数（公式与富文本各有方法，颜色与文本样式 McCLIM 自带）。
 * [`code/gui/mcclim-esa/files.lisp`](code/gui/mcclim-esa/files.lisp) 打开路径与存盘：
   按后缀分派（`.eik` 还是纯文本）、`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`，
   以及「打开文件时把正文读进来」。
@@ -228,15 +241,15 @@ sbcl --non-interactive --load check-math-forms.lisp
 ```
 
 `dev/audits/` 下的十六个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 337 项（`check-math-forms` 153、`check-math-objects` 59、`check-chat` 54、
-`check-file-io` 38、`check-rich-text-objects` 22、`check-chat-dsh` 11），另有
+合计 340 项（`check-math-forms` 153、`check-math-objects` 59、`check-chat` 54、
+`check-file-io` 41、`check-rich-text-objects` 22、`check-chat-dsh` 11），另有
 typesetting 自身的 639 项。`check-chat-dsh` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
-另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，看右侧聊天面板与文本区
+另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，看左侧聊天面板与文本区
 并排、面板跟着当前标签页、进输入行打字时**缓冲区一个字都不长**、退格、回车发出、`Escape`
 出来之后编辑器重新收键、`C-M-O` 打开目录对象再打开其子目录里的文件时**继承那个目录的
 会话**且**把正文读进来**、当前页面的正文只在跟盘上那份不一样时才随回合传出去、`C-x C-s`
-把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入行两边都收得下，36 项断言）。风格检查
+把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入行两边都收得下，37 项断言）。风格检查
 
 ```sh
 python3 tools/check-style.py

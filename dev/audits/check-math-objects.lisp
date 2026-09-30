@@ -438,12 +438,13 @@
                 '(+ a b))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 7. 文档写进 .eik 再读回来：公式写下来的是**表达式**，不是排好版的盒子
+;;; 7. 页面写进 .eik 再载入回来：公式写下来的是**表达式**，不是排好版的盒子
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 编解码由扩展自己登记（eikonal.base 的 DOCUMENT-OBJECT-FORM /
-;;; DOCUMENT-OBJECT-FROM-FORM，公式那两个方法在 MATH-OBJECTS.LISP 末尾）。写表达式
-;;; 而不是盒子的道理也在这里：盒子是这台机器的字体排出来的，表达式才是那个公式。
+;;; 写法由 MAKE-LOAD-FORM 给出（MATH-OBJECTS.LISP 末尾那个方法）：文件里就是
+;;; `(eikonal.math:make-math-formula '(= x 1) :scale …)` —— 真构造函数名（带包名）加真
+;;; 参数；载入就是跑它，Lisp 自己求值。写表达式而不是盒子的道理也在这里：盒子是这台
+;;; 机器的字体排出来的，表达式才是那个公式。
 
 (defun buffer-document-items (buffer)
   "BUFFER 里所有 item，按行连着排。"
@@ -456,28 +457,28 @@
   (with-output-to-string (stream)
     (eikonal.base:write-document-to-stream buffer stream)))
 
-(defun read-document-text-into-buffer (text)
-  "把一串 .eik 文本读回一块缓冲区（走真流，但不开文件）。"
+(defun load-document-text-into-buffer (text)
+  "把一串 .eik 文本**载入**成一块缓冲区（走真流，但不开文件）。"
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (with-input-from-string (stream text)
       (eikonal.clim.base:insert-document
-       buffer (eikonal.base:read-document-from-stream stream)))
+       buffer (eikonal.base:document-elements
+               (eikonal.base:load-document-from-stream stream))))
     buffer))
 
 (defparameter *document-file* (document-file-text *document-buffer*))
 
-(check "写出来的是公式的表达式（可读的一串 Lisp 对象），不是排好版的盒子"
-       (and (search ":eikonal.math.formula" *document-file*)
-            (search "(+ a b)" *document-file*)
+(check "写下来的是构造函数名（带包名）加参数，不是对象的打印形式"
+       (and (search "eikonal.math:make-math-formula" *document-file*)
             (null (search "#<" *document-file*)))
        (format nil "~s" *document-file*))
 
-(defparameter *back-buffer* (read-document-text-into-buffer *document-file*))
+(defparameter *back-buffer* (load-document-text-into-buffer *document-file*))
 (defparameter *back-formulas*
   (remove-if-not (lambda (item) (typep item 'eikonal.math:formula))
                  (buffer-document-items *back-buffer*)))
 
-(check "读回来还是两块缓冲区，两个公式"
+(check "载入回来还是两块缓冲区，两个公式"
        (and (= (eikonal.cluffer:line-count *back-buffer*) 2)
             (= (length *back-formulas*) 2))
        (format nil "~a 行，公式 ~a 个" (eikonal.cluffer:line-count *back-buffer*)
@@ -489,7 +490,7 @@
 (check "公式的 scale 也带回来了"
        (every (lambda (object) (= (eikonal.math:formula-scale object) *formula-scale*))
               *back-formulas*))
-(check "读回来的公式还能排版（有宽度、有高度）"
+(check "载入回来的公式还能排版（有宽度、有高度）"
        (multiple-value-bind (width ascent descent)
            (eikonal.math:formula-size (first *back-formulas*))
          (and (plusp width) (plusp (+ ascent descent))))
@@ -499,19 +500,22 @@
        (string= (eikonal.base:buffer-text *document-buffer*)
                 (eikonal.base:buffer-text *back-buffer*)))
 
-;; 颜色是 CLIM 的对象（不是普通数据），所以走的是颜色自己的编解码（见 clim-base 的
-;; DOCUMENT-FORMS.LISP）。写下来是红绿蓝三个分量 —— 回来以后不再叫 +RED+，颜色一样。
+;; 颜色是 CLIM 的对象（不是普通数据），写它的是 **McCLIM 自己的 MAKE-LOAD-FORM**
+;; （命名颜色连名字一起保住：`(climi::make-named-color '"red" …)`），我们这边一句都不用
+;; 写。分量照样对得上。
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
   (eikonal.clim.base:insert-document
    buffer (list (formula '(frac 1 2) :ink eikonal.clim:+red+)))
   (let ((text (document-file-text buffer)))
-    (check "颜色写成红绿蓝三个分量"
-           (search ":eikonal.clim.ink" text)
+    (check "颜色是它自己的构造形式，不是对象的打印形式"
+           (and (search "make-named-color" text)
+                (null (search "#<" text)))
            (format nil "~s" text))
-    (let* ((back (eikonal.base:read-document-from-stream
-                  (make-string-input-stream text)))
+    (let* ((back (eikonal.base:document-elements
+                  (eikonal.base:load-document-from-stream
+                   (make-string-input-stream text))))
            (object (find-if (lambda (item) (typep item 'eikonal.math:formula)) back)))
-      (check "读回来的公式还是红的（三个分量都是那个红）"
+      (check "载入回来的公式还是红的（三个分量都是那个红）"
              (equalp (multiple-value-list
                       (eikonal.clim:color-rgb (eikonal.math:formula-ink object)))
                      (multiple-value-list (eikonal.clim:color-rgb eikonal.clim:+red+)))

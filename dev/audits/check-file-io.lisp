@@ -2,10 +2,12 @@
 ;;;
 ;;;   sbcl --non-interactive --load check-file-io.lisp
 ;;;
-;;; 前半是核心那一层（eikonal.base 的 file-io.lisp）：正文怎么取、改没改、文档
-;;; （.eik）怎么编解码、读的时候什么不许发生（`#.`）。后半是落到真文件上的那一层
-;;; （eikonal.clim.base 的 READ-PATH-INTO-BUFFER / WRITE-BUFFER-TO-PATH）：按后缀
-;;; 分派、UTF-8、快照与 filepath。
+;;; 前半是核心那一层（eikonal.base 的 file-io.lisp）：「改没改」、页面与元素、写出去的
+;;; 形式、以及**载入**（读就是跑）。后半是落到真文件上的那一层（eikonal.clim.base 的
+;;; READ-PATH-INTO-BUFFER / WRITE-BUFFER-TO-PATH 与 MAKE-FILE-BUFFER）：按后缀分派、
+;;; UTF-8、filepath。
+;;;
+;;; `.eik` 是**可执行文件**：这里也要就着这一点验 —— `(load "x.eik")` 跑完给出页面。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
@@ -24,25 +26,32 @@
     (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) text)
     buffer))
 
-(defun buffer-of-document (document)
-  "把 DOCUMENT 插进一块新缓冲区（界面层的 INSERT-DOCUMENT 走的就是它）。"
+(defun buffer-of-document (elements)
+  "把 ELEMENTS 插进一块新缓冲区（界面层的 INSERT-DOCUMENT 走的就是它）。"
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.clim.base:insert-document buffer document)
+    (eikonal.clim.base:insert-document buffer elements)
     buffer))
 
-(defun read-string-as-document (string)
-  "把 STRING 当成一份 .eik 文件读回来（不开真文件，但走的是同一条路）。"
-  (with-input-from-string (stream string)
-    (eikonal.base:read-document-from-stream stream)))
-
 (defun document-string (buffer)
-  "把 BUFFER 写成 .eik 的字符串（不开真文件，但走的是同一条路）。"
+  "把 BUFFER 写成 .eik 的那串文本（不开真文件，但走的是同一条路）。"
   (with-output-to-string (stream)
     (eikonal.base:write-document-to-stream buffer stream)))
+
+(defun load-string (string)
+  "把 STRING 当成一个 .eik 载入（不开真文件，但走的是同一条路）。"
+  (with-input-from-string (stream string)
+    (eikonal.base:load-document-from-stream stream)))
 
 (defun file-string (path)
   "PATH 上的文本，一整个字符串（按 UTF-8 读）。"
   (uiop:read-file-string path :external-format :utf-8))
+
+(defun write-file-string (string path)
+  "把 STRING 原样写进 PATH（UTF-8）—— 手写一个文件给载入用。"
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :if-does-not-exist :create :external-format :utf-8)
+    (write-string string out))
+  path)
 
 (defmacro signals-error (name expression &optional needle)
   "跑 EXPRESSION，断言它报错（NEEDLE 给了就还要在消息里找得到）。"
@@ -58,9 +67,7 @@
 ;;; 1. 正文与「改没改」
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *buffer* (make-buffer "abc
-def
-"))
+(defparameter *buffer* (make-buffer (format nil "abc~%def~%")))
 (check "正文取出来就是打进去的那些（行间补换行）"
        (string= (format nil "abc~%def~%") (eikonal.base:buffer-text *buffer*))
        (format nil "~s" (eikonal.base:buffer-text *buffer*)))
@@ -73,7 +80,7 @@ def
 
 (let ((empty (eikonal.base:make-empty-standard-buffer)))
   (check "空缓冲区的正文是空串" (string= "" (eikonal.base:buffer-text empty)))
-  (check "空缓冲区还没有文档" (null (eikonal.base:document-of-buffer empty))))
+  (check "空缓冲区还没有元素" (null (eikonal.base:document-of-buffer empty))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 哪些文件是 eikonal 文档
@@ -86,73 +93,64 @@ def
 (check "目录 pathname 也不是" (not (eikonal.base:document-file-p #p"/tmp/eikonal-file-io-audit/")))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. 文档：缓冲区 → 一串对象 → 可读形式 → 读回来 → 缓冲区
+;;; 3. 缓冲区 → 元素 → 可运行的形式
 ;;; ---------------------------------------------------------------------------
 
-(check "文档把相邻的字符并成一段，行间是 (:line)"
+(check "元素：相邻的字符并成一段，行间是 :LINE"
        (equal (eikonal.base:document-of-buffer *buffer*)
-              (list "abc" '(:line) "def" '(:line) "x"))
+              (list "abc" :line "def" :line "x"))
        (format nil "~s" (eikonal.base:document-of-buffer *buffer*)))
 
+(check "页面的形式是 (DOCUMENT 元素…)，头一个符号带包名"
+       (let ((form (eikonal.base:document-form (eikonal.base:document-of-buffer *buffer*))))
+         (and (equal (first form) 'eikonal.base:document)
+              (equal (rest form) (list "abc" :line "def" :line "x"))))
+       (format nil "~s" (eikonal.base:document-form
+                         (eikonal.base:document-of-buffer *buffer*))))
+
 (let* ((buffer (make-buffer (format nil "第一行~%第二行~%")))
-       (document (eikonal.base:document-of-buffer buffer))
-       (form (eikonal.base:document-form document))
-       (back (eikonal.base:document-from-form form)))
-  (check "文档的可读形式往返不变" (equal document back) (format nil "~s" form))
-  (check "读回来的文档插进缓冲区，正文一模一样"
-         (string= (eikonal.base:buffer-text buffer)
-                  (eikonal.base:buffer-text (buffer-of-document back)))))
-
-(let* ((buffer (make-buffer "汉字与 λ\n"))
        (text (document-string buffer)))
-  (check "写出去的 .eik 是一份带版本头的 S 表达式"
-         (and (search ":eikonal-document" text)
-              (search ":version 1" text)
-              (search "汉字与 λ" text))
+  (check "写出去的 .eik 是一份可运行的 Lisp（头是 EIKONAL.BASE:DOCUMENT）"
+         (and (search "(eikonal.base:document" text) (search ":line" text))
          (format nil "~s" text))
-  (check "写出去再读回来，正文一模一样"
-         (string= "汉字与 λ\n"
+  (check "写出去的都是数据，没有打印不出来的东西"
+         (null (search "#<" text))
+         (format nil "~s" text))
+  (check "载入回来是一块一模一样的缓冲区"
+         (string= (eikonal.base:buffer-text buffer)
                   (eikonal.base:buffer-text
-                   (buffer-of-document (read-string-as-document text)))))
-  (check "空缓冲区写出去读回来还是空"
-         (null (read-string-as-document (document-string (eikonal.base:make-empty-standard-buffer))))))
+                   (buffer-of-document (eikonal.base:document-elements (load-string text))))))
+  (check "空缓冲区写出去载回来还是空"
+         (null (eikonal.base:document-elements
+                (load-string (document-string (eikonal.base:make-empty-standard-buffer)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 4. 读的时候什么不许发生
+;;; 4. 载入：读就是跑
 ;;; ---------------------------------------------------------------------------
 
-(signals-error "空文件读不出来（说得出它是空的）"
-               (read-string-as-document "")
-               "空")
-(signals-error "不是 eikonal 文档就报错"
-               (read-string-as-document "(hello world)")
-               ":EIKONAL-DOCUMENT")
-(signals-error "没写版本号就报错"
-               (read-string-as-document "(:eikonal-document :document (\"x\"))")
-               "版本")
-(signals-error "比认识的版本新就报错"
-               (read-string-as-document "(:eikonal-document :version 99 :document (\"x\"))")
-               "99")
-(signals-error ":DOCUMENT 不是一串对象就报错"
-               (read-string-as-document "(:eikonal-document :version 1 :document 42)")
-               ":DOCUMENT")
-(signals-error "认不出来的元素就报错"
-               (read-string-as-document "(:eikonal-document :version 1 :document (42))")
-               "42")
-(signals-error "没登记过的对象标签就报错（消息里点它的名）"
-               (read-string-as-document
-                "(:eikonal-document :version 1 :document ((:object :eikonal.nope 1)))")
-               ":EIKONAL.NOPE")
+(let ((page (load-string "(eikonal.base:document \"一\" :line \"二\")")))
+  (check "载入得到的是一个页面（DOCUMENT 的实例）"
+         (typep page 'eikonal.base:document)
+         (format nil "~s" page))
+  (check "页面里的元素就是文件里写的那些"
+         (equal (eikonal.base:document-elements page) (list "一" :line "二"))
+         (format nil "~s" (eikonal.base:document-elements page))))
 
-(defparameter *executed* nil)
-(check "文件里的 #. 不会被执行（读的时候就报错）"
-       (let ((result (handler-case
-                         (progn (read-string-as-document
-                                 "(:eikonal-document :version 1
-                                   :document (#.(setf *executed* t)))")
-                                nil)
-                       (error () :refused))))
-         (and (eq result :refused) (null *executed*))))
+(check "可以先有别的东西，取最后一个形式的值当页面"
+       (equal (eikonal.base:document-elements
+               (load-string "(defparameter *audit-x* 1) (eikonal.base:document \"x\")"))
+              '("x")))
+
+(signals-error "空文件载入不出来（说得出它是空的）" (load-string "") "空")
+(signals-error "最后一个形式不是页面就报错"
+               (load-string "(+ 1 2)")
+               "不是一个页面")
+(signals-error "只写了一个字符串（自求值，但不是页面）也报错"
+               (load-string "\"只是一句话\"")
+               "不是一个页面")
+(signals-error "文件里写了不存在的函数就报错（它就是代码）"
+               (load-string "(eikonal.base:document (eikonal.base:没有这个函数 1))")
+               "没有这个函数")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. 纯文本写不出来行内对象
@@ -214,20 +212,40 @@ def
 (let* ((path (merge-pathnames "doc.eik" *dir*))
        (buffer (make-buffer (format nil "文档的正文~%第二行~%"))))
   (eikonal.clim.base::write-buffer-to-path buffer path)
-  (check "写出来的 .eik 里有版本头与正文"
-         (search ":eikonal-document" (file-string path))
+  (check "写出来的 .eik 头一行是说明、正文是可运行的形式"
+         (and (search "eikonal 文档" (file-string path))
+              (search "(eikonal.base:document" (file-string path)))
          (format nil "~s" (file-string path)))
+  (check "反正它是一份能跑的 Lisp：CL 的 LOAD 直接跑它不出错"
+         (progn (load path) t)
+         (format nil "~s" (file-string path)))
+  (let ((page (eikonal.base:load-document path)))
+    (check "LOAD-DOCUMENT 载入并**返回页面**（载入运行，拿到一个 Lisp 对象）"
+           (typep page 'eikonal.base:document)
+           (format nil "~s" page))
+    (check "页面里的正文与写出去的缓冲区一致"
+           (string= (eikonal.base:buffer-text buffer)
+                    (eikonal.base:buffer-text
+                     (buffer-of-document (eikonal.base:document-elements page))))
+           (format nil "~s" (eikonal.base:document-elements page))))
   (let ((again (eikonal.base:make-empty-standard-buffer)))
     (eikonal.clim.base::read-path-into-buffer again path)
     (check ".eik 读回来的正文与原来一模一样"
            (string= (eikonal.base:buffer-text buffer)
                     (eikonal.base:buffer-text again)))
-    (check ".eik 读回来的文档形式也一模一样"
-           (equal (eikonal.base:document-form
-                   (eikonal.base:document-of-buffer buffer))
-                  (eikonal.base:document-form
-                   (eikonal.base:document-of-buffer again))))
+    (check ".eik 读回来的页面形式也一模一样"
+           (equal (eikonal.base:document-form (eikonal.base:document-of-buffer buffer))
+                  (eikonal.base:document-form (eikonal.base:document-of-buffer again))))
     (check "读进来的 .eik 不算有改动" (not (eikonal.base:buffer-modified-p again)))))
+
+(let ((path (merge-pathnames "literal.eik" *dir*)))
+  ;; 手打一个页面文件：没有编译器参与，就是一个 Lisp 形式（这正说明格式是普通 Lisp）。
+  (write-file-string "(eikonal.base:document \"手写的\" :line \"第二行\")" path)
+  (check "手写一个页面文件也能载入（它就是一个 Lisp 形式）"
+         (let ((page (eikonal.base:load-document path)))
+           (and (typep page 'eikonal.base:document)
+                (equal (eikonal.base:document-elements page) '("手写的" :line "第二行"))))
+         (format nil "~s" (file-string path))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
