@@ -1,4 +1,0 @@
-@anchor{Generic-Function clim:clear-output-record}
-@deffn {Generic Function} {@symbol{clear-output-record,clim}} record
-Sets the parent of all children of @var{record} to @code{nil}.
-@end deffn
