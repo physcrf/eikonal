@@ -31,8 +31,10 @@ McCLIM fork 上，渲染后端是 SDL2。
 
 在此之上有**对象**这个概念：目录与文件都是对象，每个对象可以展示为一个标签页，也都
 接通一个 AI 聊天框。AI 管理的地方就是它被打开的地方，目录就在该目录上、文件就在它
-所在的目录上（eikonal 不列目录，AI 要看哪份文件自己读）。**聊天面板在编辑器窗口的
-左侧**，与文本编辑并排（Trae solo 的构型），不开新窗口，永远显示**当前标签页**的那条对话。
+所在的目录上（eikonal 不列目录，AI 要看哪份文件自己读）。**开窗默认只显示聊天面板**
+（Trae solo 的构型：整幅窗口就是那条对话与下面的输入框），不开新窗口，永远显示**当前
+标签页**的那条对话；`C-x e` 把右侧那块编辑区开出来 / 收回去，收着的时候字直接进输入框，
+开着的时候面板回到窗口左侧、与文本编辑并排。
 面板下头是**输入框**：点它就直接写（`C-M-R` 也行），它是一块真文本窗格，光标、退格、
 移动、多行全走编辑器现成那套命令，回车发出、`Escape` 交回编辑器 —— 不是另开一个
 迷你缓冲读一行。
@@ -43,7 +45,7 @@ McCLIM fork 上，渲染后端是 SDL2。
 盘上那份旧的回答就等于骗它）；别的标签页不传，存过之后也不再传。
 聊天的回答方是一层后端协议，自带的假后端不发任何请求；接入隔壁的
 [dsh（cl-deepseek-harness）](../dsh) 是加载可选的 `eikonal.chat.dsh`（同进程接它的
-minimal driver）。
+minimal driver 跑回合，装哪棵树分 minimal / standard 两档，见「快速开始」）。
 
 ## 快速开始
 
@@ -78,11 +80,37 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 ```
 
 要把聊天接到隔壁的 dsh，再显式加载它的后端（要拉进 dsh 的一大批系统，所以不在默认
-构建里；真跑模型需要 `DEEPSEEK_API_KEY`）
+构建里；真跑模型需要凭据，见下）
 
 ```lisp
 (asdf:load-system "eikonal.chat.dsh")
 ```
+
+凭据放 `~/.eikonalrc`（`export DEEPSEEK_API_KEY=…`）—— 它在**仓库之外**，`run.sh` 会
+source 它并把里面的变量导进环境。本机的实际文件放在 `~/Nutstore/.eikonalrc`，软链到
+`~/.eikonalrc`（与 `~/.doom.d` 同一个做法，换机器靠同步）。也可以按 dsh 的约定直接导出
+成环境变量（它自己的顺序是「进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` >
+`~/.dsh/.env`」）。
+
+后端装哪一档由 `EIKONAL_CHAT_PROFILE` 选（**在加载上面那个系统之前设**），默认极简：
+
+```sh
+EIKONAL_CHAT_PROFILE=standard sbcl --non-interactive \
+  --eval '(asdf:load-system "eikonal.chat.dsh")' \
+  --eval '(eikonal.clim.base:climacs)'
+```
+
+或者在同一个进程里显式造一个（登记表按名字 `dsh` 去重，它会顶掉加载时登记的那个默认后端）：
+
+```lisp
+(eikonal.chat:register-chat-backend
+ (make-instance 'eikonal.chat.dsh:dsh-chat-backend :profile :standard))
+```
+
+`standard` 档装的是 dsh 标准模式的 host 面 + agent 面（文件编辑、shell、检索、skills、
+计划、目标……），`minimal` 档只有一个持久 shell。**回合那一套是同一个**（minimal driver
+的装树/建 agent/跑回合/读记录），差别只在挂哪棵树 —— standard 树挂的服务是 minimal 的
+超集，`create-agent` 只在 ctx 里取 `agent-loop` 服务。
 
 `run.sh` 交给 `run.lisp` 与 `dev/bootstrap.lisp` 处理，编译产物被重定向到工作区内的
 `_eikonal-fasl/`，不写 `~/.cache/common-lisp`。
@@ -119,11 +147,13 @@ EIKONAL_EXTENSIONS=1 ./run.sh
   对应的分析器与视图。
 * [`code/gui/mcclim-esa/`](code/gui/mcclim-esa) GUI 层。frame 与窗口布局、标签栏、
   光标、命令表与编辑命令（插入、删除、移动、变换）、文档协议、行内对象、
-  模式接线，以及按行实测的视图与布局引擎。左侧常驻的聊天面板（与文本编辑并排，
+  模式接线，以及按行实测的视图与布局引擎。常驻的聊天面板（`C-x e` 决定编辑区开不开，
+  开着就与文本编辑并排，
   [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/dsh/`](code/chat/dsh) 是可选的
-  `eikonal.chat.dsh`，把隔壁的 dsh 同进程接进来（一个工作目录一棵树，一次对话一个 agent）。
+  `eikonal.chat.dsh`，把隔壁的 dsh 同进程接进来（一个工作目录一棵树，一次对话一个
+  agent；装哪棵树分 minimal / standard 两档，`EIKONAL_CHAT_PROFILE` 选）。
 * [`code/base/object.lisp`](code/base/object.lisp) 对象：磁盘上的一条路径（目录或
   文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录。它只记路径，文件内容
   不在这里（读写在下面的 `file-io.lisp`）。
@@ -242,17 +272,19 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的十六个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 340 项（`check-math-forms` 153、`check-math-objects` 59、`check-chat` 54、
-`check-file-io` 41、`check-rich-text-objects` 22、`check-chat-dsh` 11），另有
+`dev/audits/` 下的十七个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 375 项（`check-math-forms` 163、`check-math-objects` 59、`check-chat` 63、
+`check-file-io` 41、`check-rich-text-objects` 25、`check-analyzer-lines` 7、
+`check-chat-dsh` 17），另有
 typesetting 自身的 639 项。`check-chat-dsh` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
-另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，看左侧聊天面板与文本区
-并排、面板跟着当前标签页、**点输入框就能直接写**且打字时编辑器**缓冲区一个字都不长**、
+另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`
+把编辑区开出来**、编辑区开着时面板在左、文本区在右，面板跟着当前标签页、**点输入框就能
+直接写**且打字时编辑器**缓冲区一个字都不长**、
 输入框不算标签页也不算编辑窗口、退格、回车发出并清空输入框、`Escape` 出来之后编辑器
 重新收键、`C-M-O` 打开目录对象再打开其子目录里的文件时**继承那个目录的会话**且
 **把正文读进来**、当前页面的正文只在跟盘上那份不一样时才随回合传出去、`C-x C-s`
-把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有，52 项断言）。风格检查
+把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有，56 项断言）。风格检查
 
 ```sh
 python3 tools/check-style.py

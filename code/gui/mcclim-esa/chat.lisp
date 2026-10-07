@@ -93,11 +93,16 @@
          ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
          ;; 分区之后文本区那块 rack 会被换成一个没有宽度提示的新 rack，布局引擎于是把
          ;; 多出来的空间全塞给面板（实测收成一块之后：面板 981、文本只剩 583）。
+         ;;
+         ;; **编辑区藏起来时面板铺满整幅**（EDITOR-VISIBLE-P，开窗默认就是藏）：宽度跟着
+         ;; 定，否则面板只占左边 560、右边空一大块（见 SET-EDITOR-VISIBLE）。
+         (width (if (frame-editor-visible-p frame) *chat-panel-width* *window-width*))
          (rack (eikonal.clim:make-pane 'vrack-pane
-                                       :width *chat-panel-width*
-                                       :max-width *chat-panel-width*
-                                       :min-width *chat-panel-width*)))
-    (setf (frame-chat-transcript frame) transcript
+                                       :width width
+                                       :max-width width
+                                       :min-width width)))
+    (setf (frame-chat-rack frame) rack
+          (frame-chat-transcript frame) transcript
           (frame-chat-input frame) input
           (frame-chat-input-buffer frame) buffer)
     ;; 先设模式再造视图：视图是按缓冲区**当时**的模式给的（见 MAKE-VIEW-FOR-BUFFER）。
@@ -341,16 +346,18 @@
           do (edit:delete-item-backward cursor))))
 
 (defun chat-input-send (frame)
-  "把输入框里的正文发给 AI（全是空白就不发），然后清空它、光标留在里面。"
+  "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。"
   (let* ((buffer (frame-chat-input-buffer frame))
          (text (and buffer (base:buffer-text buffer)))
          (trimmed (and text
                        (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
-    (when (and trimmed (plusp (length trimmed)))
-      (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))
-    (when buffer
-      (chat-input-clear buffer)
-      (chat-input-focus frame))
+    (let ((sent (when (and trimmed (plusp (length trimmed)))
+                  (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))))
+      ;; 回合没开成（上一回合还在跑）就把字留在输入框里，别让它悄悄消失。
+      (when (and buffer sent)
+        (chat-input-clear buffer))
+      (when buffer
+        (chat-input-focus frame)))
     (chat-input-refresh frame)))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
@@ -398,21 +405,29 @@
 
 回合是**同步**的（dsh 这个移植里没有事件循环），在编辑器线程上跑会把整个编辑器冻住
 （打字、切标签、滚动全不响应），所以真正阻塞的那一半走 `CHAT-FINISH-TURN`，在另一个
-线程上跑完再重画一次。"
+线程上跑完再重画一次。
+
+返回 T 表示回合已经开出去，NIL 表示没有会话、或者**上一回合还在跑**（CHAT-BEGIN-TURN
+拒绝重入）—— 调用方据此把输入框里的字留住，不要让它们被悄悄吞掉。"
   (let ((session (frame-chat-session frame)))
-    (when session
-      ;; 当前页面的正文在这里取（还在命令循环线程上）：只有当前页面、且跟盘上那份不一样
-      ;; 的那块，详见上面那两条门槛。取不到就 NIL，这一回合就只发用户打的那句。
-      (multiple-value-bind (context label) (current-page-context frame)
-        (let ((prompt (chat:chat-begin-turn session text)))
-          (when prompt
-            (refresh-chat-transcript frame)
-            (eikonal.clim.sys:make-process
-             (lambda ()
-               (unwind-protect
-                    (chat:chat-finish-turn session prompt :context context :label label)
-                 (refresh-chat-transcript frame)))
-             :name "eikonal chat turn")))))))
+    (if (null session)
+        nil
+        (multiple-value-bind (context label) (current-page-context frame)
+          (let ((prompt (chat:chat-begin-turn session text)))
+            (if (null prompt)
+                (progn
+                  (mini:display-message "上一回合还在跑，等它答完再发")
+                  nil)
+                (progn
+                  (refresh-chat-transcript frame)
+                  (eikonal.clim.sys:make-process
+                   (lambda ()
+                     (unwind-protect
+                          (chat:chat-finish-turn session prompt
+                                                 :context context :label label)
+                       (refresh-chat-transcript frame)))
+                   :name "eikonal chat turn")
+                  t)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令

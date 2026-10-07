@@ -25,8 +25,10 @@
 (defsystem "eikonal.math"
   ;; MATH-OBJECTS.LISP 直接把公式当 CLUFFER 的 item 插进缓冲区，显式声明
   ;; （以前靠 EIKONAL.CLIM.BASE 传递）；.eik 的编解码泛函数在 EIKONAL.BASE 里，同样
-  ;; 显式声明。
+  ;; 显式声明。公式的绘制与度量直接引用 EIKONAL.CLIM 包（行内对象那套），那是 McCLIM
+  ;; 提供的，也显式声明成 EIKONAL.MCCLIM。
   :depends-on ("eikonal.clim.base"
+               "eikonal.mcclim"
                "eikonal.base"
                "eikonal.cluffer"
                "eikonal.typesetting")

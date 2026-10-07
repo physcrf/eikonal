@@ -98,6 +98,13 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
   (when (eq buffer (frame-chat-input-buffer frame))
     (mini:display-message "那块是聊天输入框，不用存盘。")
     (return-from save-buffer nil))
+  ;; 目录标签页是 AI 的锚点，正文只有一行路径：BUFFER-FILE 对它给 NIL，于是原来会掉进
+  ;; 「另存为」——把那一行路径写进一个新文件，还顺手把标签页的 filepath 改成它，锚点跟
+  ;; 着变了。C-x C-s 该说清楚这里没有内容可存。
+  (let ((filepath (ignore-errors (buf:filepath buffer))))
+    (when (and filepath (base:directory-pathname-p filepath))
+      (mini:display-message "这是一个目录标签页（AI 的锚点），没有内容可存。")
+      (return-from save-buffer nil)))
   (let ((path (buffer-file buffer)))
     (if path
         (progn (write-buffer-to-path buffer path)

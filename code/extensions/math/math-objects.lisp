@@ -55,6 +55,11 @@
 by the caller: NL clears the links of the nodes it is given, so a chain must
 never be linked twice."
   (cond
+    ((null expression)
+     ;; A missing argument is NIL, and NIL *is* a symbol, so without this it walks
+     ;; into NAME-NOADS and is typeset as the upright word "nil": (frac x),
+     ;; (^ a), (sqrt), (over) would quietly draw something that looks deliberate.
+     (error "A formula argument is missing (NIL)."))
     ((numberp expression) (number-noads expression))
     ((stringp expression) (text-noads expression))
     ((symbolp expression) (name-noads expression))
@@ -163,12 +168,18 @@ is the class TeXmacs gives these (spacing none default)."
   (if (null arguments)
       ;; (mod) with nothing to divide is just the name.
       (list (function-noad name nil))
-      (let ((noads nil)
-            (operator (list (class-noad :bin (tex:make-sub-mlist-field
-                                              (upright-mlist name))))))
+      (let ((noads nil))
         (loop for (argument . more) on arguments
               do (setf noads (append noads (math-noads argument)))
-                 (when more (setf noads (append noads operator))))
+                 (when more
+                   ;; A fresh operator node for every gap.  TEX:NL re-links the
+                   ;; nodes it is given, so appending one shared node twice wiped
+                   ;; the link to the argument between the two occurrences and
+                   ;; (mod a b c) came out as A O C - b was dropped.
+                   (setf noads (append noads
+                                       (list (class-noad
+                                              :bin (tex:make-sub-mlist-field
+                                                    (upright-mlist name))))))))
         noads)))
 
 (defun nucleus-field (expression)
@@ -271,6 +282,15 @@ formula reads the same whichever package it is written in."
         ((string= head "matrix")
          (list (tex:make-matrix-noad
                 (loop for row in arguments
+                      ;; The form comes from whatever package the caller writes
+                      ;; it in, so compare the head by name, the way FORM-NOADS
+                      ;; looks its own head up - (eq (first row) 'row) is false
+                      ;; for a ROW from another package.
+                      do (unless (and (consp row)
+                                      (symbolp (first row))
+                                      (string-equal (symbol-name (first row)) "row"))
+                           (error "~s is not a row: a matrix is (matrix (row ...) ...)."
+                                  row))
                       collect (loop for cell in (rest row)
                                     collect (link-noads (math-noads cell)))))))
         ((string= head "row")
@@ -283,7 +303,13 @@ formula reads the same whichever package it is written in."
            (case (length arguments)
              (0 (name-noads name))
              (1 (append (name-noads name) (argument 0)))
-             (t (operator-noads (list name) arguments)))))
+             ;; N-ary use needs the operator once per gap: OPERATOR-NOADS walks
+             ;; NAMES by index, so passing a one-element list put the symbol
+             ;; between the first two arguments only and (cup a b c) came out
+             ;; as a union b c.
+             (t (operator-noads (loop repeat (1- (length arguments))
+                                      collect name)
+                                arguments)))))
         ((member head *limit-function-names* :test #'string-equal)
          (limit-noads head arguments))
         ((member head *binary-function-names* :test #'string-equal)
@@ -322,6 +348,11 @@ single one, exactly as for the symbols."
   "(big NAME lower upper BODY...): a big operator (a name from the big-operator
 table) with its limits on it and the body after it, the way the importer attaches
 <rsub>/<rsup> to the operator."
+  ;; (big) with no name would fall through to the plain-name path and be typeset
+  ;; as the word "nil" instead of pointing at the missing name.
+  (unless (and arguments (symbolp (first arguments)))
+    (error "(big NAME lower upper BODY...) needs a big-operator NAME, got ~s."
+           arguments))
   (destructuring-bind (name &optional lower upper &rest body) arguments
     (let ((noads (big-operator-noads (string-downcase (symbol-name name)))))
       (when (or lower upper)

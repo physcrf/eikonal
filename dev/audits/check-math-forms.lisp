@@ -817,6 +817,69 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
                  (error (c) (format nil "~a" c)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 7. n 元运算符与非 ASCII 字母
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 原来 (cup a b c) 只插了一个 ∪（排成 a ∪ b c），(mod a b c) 还把中间那个 b 丢了
+;;; （同一个 operator 节点被 TEX:NL 重链）。数 noad 最直接：n 个参数 -> 2n-1 个 noad。
+;;; 非 ASCII 字母原来按「字符码当 cmmi 槽位」走（α 是 945），FETCH 找不到度量、
+;;; 整个字消失；字面 α 与名字 alpha 必须排出同一个盒。
+
+(defun noad-count (expression)
+  (length (eikonal.math::math-noads expression)))
+
+(check "n 元运算符 cup：三个参数有两个 ∪"
+       (= (noad-count '(cup a b c)) 5)
+       (format nil "~a" (noad-count '(cup a b c))))
+(check "n 元运算符 mod：三个参数不丢中间那个"
+       (= (noad-count '(mod a b c)) 5)
+       (format nil "~a" (noad-count '(mod a b c))))
+(check "二元运算符的 noad 数不变"
+       (and (= (noad-count '(cup a b)) 3)
+            (= (noad-count '(mod a b)) 3))
+       (format nil "cup=~a mod=~a" (noad-count '(cup a b)) (noad-count '(mod a b))))
+(check "α（字面字符）与 alpha（名字）排出同一个盒子"
+       (let ((by-character (width "α"))
+             (by-name (width 'alpha)))
+         (and (plusp by-character) (= by-character by-name)))
+       (format nil "字面 ~s 名字 ~s" (size "α") (size 'alpha)))
+(check "混在文本里的非 ASCII 字母也有宽度"
+       (plusp (width '(list "hello α" x)))
+       (fmt '(list "hello α" x)))
+
+;;; ---------------------------------------------------------------------------
+;;; 8. 缺参数 / 畸形结构要报错，不能悄悄排成别的样子
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 缺一个参数就是 NIL，而 NIL **是**符号：原来它会被 NAME-NOADS 排成正体的 "nil"，
+;;; (frac x)、(^ a)、(sqrt)、(over) 都看起来像是"排好了"。(big) 的名字、matrix 的行
+;;; 与畸形码位名 "#" 也会以别的面貌炸开（前者排成 nil，后两者是原始 type/subseq 错误）。
+
+(check "缺参数的公式报错，而不是排出「NIL」"
+       (loop for form in '((frac x) (^ a) (_ a) (sqrt) (over) (under))
+             always (handler-case (progn (formula form) nil) (error () t)))
+       (format nil "~s"
+               (mapcar (lambda (form)
+                         (handler-case (progn (formula form) :no-error)
+                           (error () :error)))
+                       '((frac x) (^ a) (_ a) (sqrt) (over) (under)))))
+(check "直接量 NIL 也报错"
+       (handler-case (progn (formula nil) nil) (error () t))
+       (format nil "~s" (handler-case (formula nil)
+                          (error (c) (format nil "~a" c)))))
+(check "(big) 少了名字报错"
+       (handler-case (progn (formula '(big)) nil) (error () t))
+       (format nil "~s" (handler-case (formula '(big))
+                          (error (c) (format nil "~a" c)))))
+(check "(matrix a) 的行不是 (row ...) 时报错"
+       (handler-case (progn (formula '(matrix a)) nil) (error () t))
+       (format nil "~s" (handler-case (formula '(matrix a))
+                          (error (c) (format nil "~a" c)))))
+(check "畸形码位名 \"#\" 不再 SUBSEQ 越界（当普通字符排）"
+       (plusp (width (intern "#" :keyword)))
+       (fmt (intern "#" :keyword)))
+
+;;; ---------------------------------------------------------------------------
 
 (format t "~&@@@ 各形式的 (宽 asc desc)：~%~{@@@   ~a~%~}"
         (loop for (label expression) in *forms*

@@ -129,6 +129,28 @@
                (mapcar #'eikonal.chat:chat-message-text
                        (eikonal.chat:chat-session-messages *session*))))
 
+;;; 第三轮用掉脚本最后一条；第四轮脚本空了，adapter 报错 —— 这种「回合没有任何可渲染
+;;; 产出」的失败原来在面板上完全看不见（只剩用户那一句，像消息没发出去），现在落成
+;;; 一条 :error 消息。
+(eikonal.chat:chat-send *session* "第三问")
+(check "第三轮用掉脚本最后一条，排在第六个"
+       (string= "第三答"
+                (eikonal.chat:chat-message-text
+                 (nth 5 (eikonal.chat:chat-session-messages *session*))))
+       (format nil "~s"
+               (mapcar #'eikonal.chat:chat-message-text
+                       (eikonal.chat:chat-session-messages *session*))))
+(let ((replies (eikonal.chat:chat-send *session* "第四问")))
+  (check "脚本用完后失败的一回合落成一条 :error 消息（不再静默无响应）"
+         (and (= (length replies) 1)
+              (eq (eikonal.chat:chat-message-kind (first replies)) :error)
+              (eikonal.chat:chat-message-error-p (first replies)))
+         (format nil "~s"
+                 (mapcar (lambda (message)
+                           (list (eikonal.chat:chat-message-kind message)
+                                 (eikonal.chat:chat-message-text message)))
+                         replies))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 拆树
 ;;; ---------------------------------------------------------------------------
@@ -137,6 +159,59 @@
 
 (check "拆过之后 deployment 表空了（临时文件随之删掉）"
        (zerop (hash-table-count (eikonal.chat.dsh:dsh-chat-backend-deployments *backend*))))
+
+;;; ---------------------------------------------------------------------------
+;;; standard 档：同一套回合机制驱动 standard 树（dsh 的「标准模式」）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 这里不重跑 minimal 那一套，只验「换一档装树，一个回合照样跑得通」。standard 树比
+;;; minimal 树大得多（standard 档的 host 面 + agent 面），装树那一步也就多花一点时间。
+
+(defparameter *standard-workspace* #p"/tmp/eikonal-chat-audit/dsh-standard-project/")
+(ensure-directories-exist *standard-workspace*)
+
+(defparameter *standard-backend*
+  (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+                 :profile :standard
+                 ;; standard 树里有会写 HOME 的行（会话持久化等）；审计把 HOME 指到临时
+                 ;; 目录，不去动真的 ~/.dsh。
+                 :config-overrides (list :provider "scripted" :model "scripted"
+                                         :home (namestring (uiop:temporary-directory)))))
+
+(check "显式 :PROFILE :STANDARD 记在后端上"
+       (eq :standard (eikonal.chat.dsh:dsh-chat-backend-profile *standard-backend*)))
+
+(defparameter *standard-session*
+  (eikonal.chat:make-chat-session :anchor *standard-workspace* :backend *standard-backend*))
+
+(eikonal.chat:chat-backend-open *standard-backend* *standard-session*)
+
+(let ((deployment (gethash (namestring *standard-workspace*)
+                           (eikonal.chat.dsh:dsh-chat-backend-deployments *standard-backend*))))
+  (check "standard 档装出了自己的树（根上下文在，profile 记着）"
+         (and deployment
+              (not (null (getf deployment :ctx)))
+              (eq :standard (getf deployment :profile)))
+         (format nil "deployment profile=~s" (and deployment (getf deployment :profile))))
+  (let ((ctx (getf deployment :ctx)))
+    (dsh.llm.llm:llm-register-adapter
+     ctx (list "scripted")
+     (make-instance 'scripted-adapter
+                    :script (list (text-response "标准档答一"))))
+    (eikonal.chat:chat-send *standard-session* "标准档你好")
+    (check "standard 档一个回合也回得来"
+           (let ((messages (eikonal.chat:chat-session-messages *standard-session*)))
+             (and (= (length messages) 2)
+                  (eq (eikonal.chat:chat-message-role (second messages)) :assistant)
+                  (string= "标准档答一" (eikonal.chat:chat-message-text (second messages)))))
+           (format nil "~s"
+                   (mapcar #'eikonal.chat:chat-message-text
+                           (eikonal.chat:chat-session-messages *standard-session*))))))
+
+(eikonal.chat.dsh:dsh-chat-backend-stop *standard-backend*)
+(check "standard 档拆过之后 deployment 表空了"
+       (zerop (hash-table-count
+               (eikonal.chat.dsh:dsh-chat-backend-deployments *standard-backend*))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

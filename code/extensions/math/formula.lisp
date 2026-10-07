@@ -561,6 +561,12 @@ bars and the slashes do not line up with CM's 12/18/24/30pt (divides.v1 is
   (and (equal (tex:math-font-name font) "cmex")
        (cdr (assoc code *cmex-outline-glyph-names*))))
 
+(defparameter *draw-trace* nil
+  "When true, DRAW-CHAR prints the size and the baseline it picks for a glyph
+that is drawn scaled.  Bound from the REPL when a glyph does not look right.
+Defined before DRAW-GLYPH-OUTLINE, which reads it - defining it after the
+function made the compiler treat it as an undefined variable.")
+
 (defun draw-glyph-outline (stream x baseline font code scale)
   "Draw FONT's CODE as its outline inside the TeX box, or return NIL when this
 glyph has no outline (the caller then draws the display font's glyph instead).
@@ -619,10 +625,6 @@ ink top/bottom=~a/~a~%"
                  :filled t)
                 (eikonal.clim:draw-polygon* stream (first polygons) :filled t))))
         t))))
-
-(defparameter *draw-trace* nil
-  "When true, DRAW-CHAR prints the size and the baseline it picks for a glyph
-that is drawn scaled.  Bound from the REPL when a glyph does not look right.")
 
 (defun draw-char (stream x baseline font code scale)
   "One glyph, positioned by TeX's metrics: the x comes from the caller (the

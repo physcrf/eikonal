@@ -65,7 +65,9 @@ which is what makes the run a presentation on screen."
   (declare (ignore environment))
   `(make-rich-text ,(rich-text-text object)
                    ,@(loop for (key value) on (rich-text-attributes object) by #'cddr
-                           collect key
+                           ;; The keys go through the same codec as the values:
+                           ;; a keyword is self-evaluating, a plain symbol is not.
+                           collect (base:document-value-form key)
                            collect (base:document-value-form value))))
 
 ;;; ---------------------------------------------------------------------------
@@ -104,7 +106,12 @@ cursor, and step over it.  VIEW is unused; DECLARE is not allowed here."
 (defmethod clim-base:inline-object-metrics ((object rich-text) stream)
   (let ((style (or (getf (rich-text-attributes object) :text-style)
                    (eikonal.clim:medium-text-style stream))))
-    (values (eikonal.clim:text-style-width style stream)
+    ;; The width is the width of the whole run, not one character: TEXT-STYLE-WIDTH
+    ;; is the style's canonical character width (an "M"), so measuring a run laid
+    ;; out as an inline item with it made every run one character wide however long
+    ;; it was drawn - the run overlapped what followed it and hit testing was off.
+    (values (eikonal.clim:stream-string-width stream (rich-text-text object)
+                                              :text-style style)
             (eikonal.clim:text-style-ascent style stream)
             (eikonal.clim:text-style-descent style stream))))
 

@@ -33,7 +33,14 @@ ROLE 是 `:user` / `:assistant` / `:system`；KIND 是 `:text` / `:reasoning` /
   (error-p nil :read-only t :type boolean))
 
 (defun make-chat-message (role text &key (kind :text) error-p)
-  "造一条消息。ROLE 是 `:user` / `:assistant` / `:system`。"
+  "造一条消息。ROLE 是 `:user` / `:assistant` / `:system`。
+
+四个槽都校验：后端回一个 nil 正文或非关键字的 role，原来会一路带到绘制/拼接那里才以
+别的面貌炸开（比如 STRING-TRIM 一个 nil），在这里报清楚得多。"
+  (check-type role keyword)
+  (check-type text string)
+  (check-type kind keyword)
+  (check-type error-p boolean)
   (%make-chat-message :role role :text text :kind kind :error-p error-p))
 
 ;;; ---------------------------------------------------------------------------
@@ -79,8 +86,11 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
   (chat-session-anchor-key (chat-session-anchor session)))
 
 (defun chat-session-messages (session)
-  "SESSION 的消息，从最早到最新。"
-  (%chat-message-list session))
+  "SESSION 的消息，从最早到最新。
+
+**给一份副本**：界面在重画时遍历它，而后端那个 worker 线程可能正在 CHAT-APPEND 里
+`NCONC` 同一条链；副本让正在遍历的那一次拿到的是调用那一刻的快照。"
+  (copy-list (%chat-message-list session)))
 
 (defun chat-append (session message)
   "把已经造好的 MESSAGE 追到 SESSION 末尾，返回它。"
@@ -173,6 +183,24 @@ SESSION。"))
   (declare (ignore backend session))
   nil)
 
+(defgeneric chat-backend-shutdown (backend)
+  (:documentation
+   "释放 BACKEND 为**整个进程**留下的东西（连接、装出来的临时树……），编辑器退出前
+调一次。默认什么都不做；按会话的东西归 CHAT-BACKEND-CLOSE。")
+  (:method ((backend chat-backend))
+    (declare (ignore backend))
+    nil))
+
+(defun shutdown-chat ()
+  "编辑器退出前收尾：先让每个会话的后端关掉（CHAT-BACKEND-CLOSE，默认什么都不做），
+再让每个已登记的后端整个收尾（CHAT-BACKEND-SHUTDOWN）。dsh 后端在这里拆掉它装过的树、
+删掉临时文件（见 code/chat/dsh/dsh.lisp）。"
+  (dolist (session (all-chat-sessions))
+    (ignore-errors (chat-backend-close (chat-session-backend session) session)))
+  (loop for backend being the hash-values of *chat-backends*
+        do (ignore-errors (chat-backend-shutdown backend)))
+  t)
+
 ;;; ---------------------------------------------------------------------------
 ;;; 后端登记表
 ;;; ---------------------------------------------------------------------------
@@ -218,8 +246,13 @@ SESSION。"))
 (defun chat-begin-turn (session prompt)
   "开一个回合：把 PROMPT 记成用户那条、状态转 :RUNNING，返回后端要处理的 PROMPT。
 
-空白输入不算一个回合，返回 NIL。**与 CHAT-FINISH-TURN 分开**是为了让界面能把用户那条
-立刻画出来、把真正阻塞的调用（后端、网络）丢到别的线程去（见 GUI 层的 SEND-CHAT-MESSAGE）。"
+空白输入不算一个回合，返回 NIL。**会话正在跑一个回合时也返回 NIL**（界面据此提示、
+把输入框里的字留住）：一个会话同时跑两个回合，两个 worker 会操作同一个后端 agent 与
+同一份消息表，答案会重复、丢失或乱序，而 :IDLE 还会被先回来的那个提前置回。
+**与 CHAT-FINISH-TURN 分开**是为了让界面能把用户那条立刻画出来、把真正阻塞的调用
+（后端、网络）丢到别的线程去（见 GUI 层的 SEND-CHAT-MESSAGE）。"
+  (when (eq (chat-session-state session) :running)
+    (return-from chat-begin-turn nil))
   (let ((prompt (string-trim '(#\Space #\Tab #\Newline #\Return) prompt)))
     (when (plusp (length prompt))
       (chat-append-message session :user prompt)
@@ -254,22 +287,32 @@ CONTEXT 与 LABEL 交给 CHAT-ATTACH-CONTEXT 拼进发给后端的文本；**不
 （记下的仍是 PROMPT 原文，聊天面板上显示的也是它）。
 
 返回的只有**后端给的**消息（不含用户那条）。后端报错就把它变成一条 `:error` 的助手
-消息记下来并返回它 —— 一次失败的回合不该让整个聊天停摆，用户还能接着问。"
-  (let ((outgoing (chat-attach-context session prompt context label)))
+消息记下来并返回它 —— 一次失败的回合不该让整个聊天停摆，用户还能接着问。拼正文这一步
+也在这个 `handler-case` 里面：它在 `unwind-protect` 之外时，一旦拼正文出错，状态复位
+就不会执行，会话会永远卡在 :RUNNING（面板上一直写着「回合进行中……」）。
+
+**附过的正文要等后端答了才算数**：`CHAT-ATTACH-CONTEXT` 会在拼的时候记下「最近附过的
+那一份」，这一回合若失败（没凭据、网络断），记号要退回去 —— 否则下一次再问同一段没变过
+的未保存正文时它就不再附上，模型只能照盘上那份旧内容答。"
+  (let ((previous-context (chat-session-last-context session)))
     (unwind-protect
-         (let ((replies
-                 (handler-case
-                     (let ((result (chat-backend-send (chat-session-backend session)
-                                                      session outgoing)))
-                       (cond ((null result) '())
-                             ((listp result) result)
-                             (t (list result))))
-                   (error (condition)
-                     (list (make-chat-message :assistant (princ-to-string condition)
-                                              :kind :error :error-p t))))))
-           (dolist (message replies)
-             (chat-append session message))
-           replies)
+         (handler-case
+             (let* ((outgoing (chat-attach-context session prompt context label))
+                    (replies
+                      (let ((result (chat-backend-send (chat-session-backend session)
+                                                       session outgoing)))
+                        (cond ((null result) '())
+                              ((listp result) result)
+                              (t (list result))))))
+               (dolist (message replies)
+                 (chat-append session message))
+               replies)
+           (error (condition)
+             (setf (chat-session-last-context session) previous-context)
+             (let ((message (make-chat-message :assistant (princ-to-string condition)
+                                               :kind :error :error-p t)))
+               (chat-append session message)
+               (list message))))
       (setf (chat-session-state session) :idle))))
 
 (defun chat-send (session prompt &key context label)

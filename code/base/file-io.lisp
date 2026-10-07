@@ -164,23 +164,38 @@ DOCUMENT-FORM，把对象变成可运行的形式）。
     (vector (every #'document-plain-value-p value))
     (t nil)))
 
+(defun document-self-evaluating-p (value)
+  "VALUE 是不是「写出去、读回来还是它自己」的**自求值**普通数据：数、字符、字符串、
+路径名、关键字、T 与 NIL，以及由它们搭起来的向量。
+
+普通数据不都自求值：一个 cons 或一个非关键字符号也是普通数据，但写成裸形式读回来时会被
+**求值**（表当函数调用、符号当变量）。所以 DOCUMENT-VALUE-FORM 要给那两类加引号 ——
+少了它，带一个 list 值或符号值属性的富文本写出去就载不回来。"
+  (typecase value
+    ((or number character string pathname) t)
+    (symbol (or (eq value t) (eq value nil) (keywordp value)))
+    (vector (every #'document-self-evaluating-p value))
+    (t nil)))
+
 (defun document-value-form (value)
-  "一个值 → 可运行的形式：普通数据原样，其余问 MAKE-LOAD-FORM。
+  "一个值 → 可运行的形式：自求值的普通数据原样，别的普通数据加引号，其余问
+MAKE-LOAD-FORM。
 
 富文本的属性值、公式的 :INK 都走这里。没有方法的类报错时点它的名（那样扩展才知道该
 给谁写方法）。"
-  (if (document-plain-value-p value)
-      value
-      (multiple-value-bind (form initialization)
-          (handler-case (make-load-form value)
-            (error (condition)
-              (error "不知道怎么把 ~s 写进 .eik（~a 类的对象）：~a"
-                     value (class-name (class-of value)) condition)))
-        (when initialization
-          (error "写不了 ~s：它是一个循环结构里的对象（MAKE-LOAD-FORM 给了两个形式，~@
-                  一个 .eik 形式写不下）。"
-                 value))
-        form)))
+  (cond ((document-self-evaluating-p value) value)
+        ((document-plain-value-p value) `(quote ,value))
+        (t
+         (multiple-value-bind (form initialization)
+             (handler-case (make-load-form value)
+               (error (condition)
+                 (error "不知道怎么把 ~s 写进 .eik（~a 类的对象）：~a"
+                        value (class-name (class-of value)) condition)))
+           (when initialization
+             (error "写不了 ~s：它是一个循环结构里的对象（MAKE-LOAD-FORM 给了两个形式，~@
+                     一个 .eik 形式写不下）。"
+                    value))
+           form))))
 
 (defun element-form (element)
   "一个文档元素 → 可运行的形式：字符串与 `:LINE` 原样（它们是自求值的），其余是对象，

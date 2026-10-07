@@ -191,6 +191,37 @@
   (let ((geometry (caret-geometry pane 0 0)))
     (and (plusp (third geometry)) (plusp (fourth geometry)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 开窗默认：只留聊天面板（EDITOR-VISIBLE-P 为 NIL，见 WINDOWS.LISP 与 GUI.LISP）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 下面这一整套（光标只画在编辑区、两栏布局量 548 / 1016、字打给编辑区）量的是
+;;; **编辑区可见**那套；开窗默认是藏起来的，所以先用 C-x e 把它打开。
+
+(defun push-key (char &optional (modifier-state 0))
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *climacs*)
+                  :x 0 :y 0
+                  :modifier-state modifier-state
+                  :key-name (intern (string-upcase (string char)) :keyword)
+                  :key-character char)))
+
+(check "开窗默认只留聊天面板（编辑区藏起来）"
+       (not (eikonal.clim.base::frame-editor-visible-p *climacs*)))
+(check "开窗默认聊天面板铺满整幅（窗口宽 1600 那一档）"
+       (>= (eikonal.clim:bounding-rectangle-width *transcript*) 1500)
+       (format nil "~a" (eikonal.clim:bounding-rectangle-width *transcript*)))
+(check "开窗默认字打给聊天输入框（编辑区不可见时 PRESENT-WINDOW 落到它）"
+       (eq (eikonal.esclados.frame::present-window *climacs*) *input*))
+(push-key #\x eikonal.clim:+control-key+)
+(sleep 0.3)
+(push-key #\e)
+(sleep 1.5)
+(check "C-x e 打开编辑区（EDITOR-VISIBLE-P 为真）"
+       (eikonal.clim.base::frame-editor-visible-p *climacs*))
+
 ;; 空缓冲区里光标就该看得见：行一个 item 都没有，可它占的高度是字体给的。这一条原来
 ;; 是坏的 —— 空行的 ascent/descent 算成 0，光标块跟着高 0（见 view/fundamental/view.lisp
 ;; 的 COMPUTE-LINE-LAYOUT）。
@@ -271,20 +302,40 @@
        (same-path (panel-anchor) (uiop:getcwd))
        (format nil "~a" (panel-anchor)))
 
-(defun push-key (char &optional (modifier-state 0))
-  (eikonal.clim:distribute-event
-   (eikonal.clim:find-port)
-   (make-instance 'eikonal.clim:key-press-event
-                  :sheet (eikonal.clim:frame-top-level-sheet *climacs*)
-                  :x 0 :y 0
-                  :modifier-state modifier-state
-                  :key-name (intern (string-upcase (string char)) :keyword)
-                  :key-character char)))
-
 (defun type-string (string &optional (delay 0.03))
   (dolist (char (coerce string 'list)) (push-key char) (sleep delay)))
 
 (defparameter +cm+ (logior eikonal.clim:+control-key+ eikonal.clim:+meta-key+))
+
+(defun open-path-via-keys (path)
+  "用合成按键走一遍 C-M-O 打开 PATH（C-M-O、敲路径、回车），返回标签页切过去了没有。
+
+  合成键是**异步**的：那一下 `C-M-O` 偶尔会在命令循环还没开始读迷你缓冲时被吃掉，
+  路径于是落进编辑区（实测：三条断言一起红）。所以每试一次都看结果；没成、而路径确实
+  躺在编辑区里，就把它退掉再试一趟 —— 一次丢键不该把后面几节的缓冲区也搅了。"
+  (loop repeat 3
+        do (progn
+             (push-key #\o +cm+)
+             (sleep 0.8)
+             (type-string path)
+             (sleep 0.3)
+             (push-key #\Return)
+             (sleep 1.5)
+             (when (same-path (current-filepath) path)
+               (return t))
+             (let ((text (buffer-text)))
+               (when (and text
+                          (>= (length text) (length path))
+                          (string= path text :start2 (- (length text) (length path))))
+                 (dotimes (i (length path)) (push-key #\Backspace))
+                 (sleep 0.5)
+                 (let ((text (buffer-text)))
+                   (when (and text (plusp (length text))
+                              (member (char text (1- (length text)))
+                                      '(#\Return #\Newline)))
+                     (push-key #\Backspace)
+                     (sleep 0.3))))))
+        finally (return nil)))
 
 ;;; 1) 输入框是一块真窗格：点它就直接写（不必先按 C-M-R），字进它自己的缓冲区
 ;;
@@ -379,12 +430,8 @@
 (with-open-file (out *file* :direction :output :if-exists :supersede :if-does-not-exist :create)
   (format out "~a~%" *file-mark*))
 
-(push-key #\o +cm+)
-(sleep 0.8)
-(type-string (namestring *proj*))
-(sleep 0.3)
-(push-key #\Return)
-(sleep 1.5)
+(unless (open-path-via-keys (namestring *proj*))
+  (format t "~&@@@ 目录那一下没打开（重试也没成）~%"))
 (check "打开目录对象后当前标签页的 filepath 是那个目录"
        (same-path (current-filepath) *proj*)
        (format nil "~a" (current-filepath)))
@@ -395,12 +442,8 @@
 (shoot *climacs* "/tmp/eikonal-panel-3.ppm" "打开目录对象之后")
 
 ;;; 4) 再打开它子目录下的一个文件：继承**最上级**（那个目录）的会话；正文读进来
-(push-key #\o +cm+)
-(sleep 0.8)
-(type-string (namestring *file*))
-(sleep 0.3)
-(push-key #\Return)
-(sleep 1.5)
+(unless (open-path-via-keys (namestring *file*))
+  (format t "~&@@@ 文件那一下没打开（重试也没成）~%"))
 (check "打开文件对象后当前标签页的 filepath 是那个文件"
        (same-path (current-filepath) *file*)
        (format nil "~a" (current-filepath)))

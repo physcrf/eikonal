@@ -292,5 +292,85 @@
   (check "不给正文就照旧" (string= "echo: 问三" (last-reply-text session)))
   (check "没附过就不会有「最近附过的」" (null (eikonal.chat:chat-session-last-context session))))
 
+;;; ---------------------------------------------------------------------------
+;;; 9. 重入与状态复位
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 一个会话同时跑两个回合，两个 worker 会操作同一个后端 agent 与同一份消息表，答案重复、
+;;; 丢失或乱序，而 :IDLE 还会被先回来的那个提前置回。CHAT-BEGIN-TURN 因此在 :RUNNING 时
+;;; 拒绝新回合。拼正文那一步也挪进了 CHAT-FINISH-TURN 的 handler-case：它原来在
+;;; unwind-protect 之外，一旦出错，状态复位不执行，会话会永远卡在 :RUNNING。
+
+(let ((session (eikonal.chat:make-chat-session :anchor *anchor*)))
+  (check "BEGIN-TURN 起了回合，状态是 :running"
+         (let ((prompt (eikonal.chat:chat-begin-turn session "第一问")))
+           (and prompt (eq (eikonal.chat:chat-session-state session) :running))))
+  (check "回合进行中再 BEGIN 被拒绝，且不追加用户消息"
+         (and (null (eikonal.chat:chat-begin-turn session "第二问"))
+              (= (length (eikonal.chat:chat-session-messages session)) 1)))
+  (eikonal.chat:chat-finish-turn session "第一问")
+  (check "回合跑完复位到 :idle"
+         (eq (eikonal.chat:chat-session-state session) :idle))
+  (check "复位后能再起一个回合"
+         (and (eikonal.chat:chat-begin-turn session "第二问")
+              (eq (eikonal.chat:chat-session-state session) :running)))
+  (eikonal.chat:chat-finish-turn session "第二问"))
+
+;;; 拼正文出错（context 不是能动 string-trim 的东西）也只记一条 :error，并复位。
+(let ((session (eikonal.chat:make-chat-session :anchor *anchor*)))
+  (let ((prompt (eikonal.chat:chat-begin-turn session "问")))
+    (let ((replies (eikonal.chat:chat-finish-turn session prompt :context 42 :label "x")))
+      (check "拼正文出错也记成 :error 消息"
+             (and (= (length replies) 1)
+                  (eq (eikonal.chat:chat-message-kind (first replies)) :error)))
+      (check "拼正文出错后状态仍复位到 :idle"
+             (eq (eikonal.chat:chat-session-state session) :idle)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 10. 失败的回合不记正文；退出收尾
+;;; ---------------------------------------------------------------------------
+
+;; 附过的正文要等后端答了才算数：失败的回合把记号退回，下一次同一段没变过的未保存正文
+;; 还会再带上（不然模型只能照盘上那份旧内容答）。
+(let ((session (eikonal.chat:make-chat-session
+                :anchor *anchor* :backend (make-instance 'failing-backend))))
+  (eikonal.chat:chat-send session "问" :context "正文" :label "草稿")
+  (check "失败的回合不记「最近附过的正文」"
+         (null (eikonal.chat:chat-session-last-context session))
+         (format nil "~s" (eikonal.chat:chat-session-last-context session))))
+
+;; SHUTDOWN-CHAT：每个会话关一次 + 每个后端整体收尾一次。
+(defclass shutdown-recording-backend (eikonal.chat:chat-backend)
+  ((%close-count :initform 0 :accessor close-count)
+   (%shutdown-count :initform 0 :accessor shutdown-count)))
+
+(defmethod eikonal.chat:chat-backend-name ((backend shutdown-recording-backend))
+  (declare (ignore backend))
+  "shutdown-recording")
+
+(defmethod eikonal.chat:chat-backend-close ((backend shutdown-recording-backend) session)
+  (declare (ignore session))
+  (incf (close-count backend)))
+
+(defmethod eikonal.chat:chat-backend-shutdown ((backend shutdown-recording-backend))
+  (incf (shutdown-count backend)))
+
+(let* ((backend (make-instance 'shutdown-recording-backend))
+       (session (eikonal.chat:make-chat-session :anchor *anchor* :backend backend)))
+  (eikonal.chat:register-chat-backend backend)
+  (eikonal.chat:register-chat-session session)
+  (eikonal.chat:shutdown-chat)
+  (check "SHUTDOWN-CHAT 关每个会话、收每个后端"
+         (and (plusp (close-count backend)) (plusp (shutdown-count backend)))
+         (format nil "close=~a shutdown=~a"
+                 (close-count backend) (shutdown-count backend))))
+
+(check "MAKE-CHAT-MESSAGE 校验 role 与 text"
+       (and (handler-case (progn (eikonal.chat:make-chat-message :user nil) nil)
+              (error () t))
+            (handler-case (progn (eikonal.chat:make-chat-message "user" "x") nil)
+              (error () t)))
+       "role/text 给错的值都要报错")
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

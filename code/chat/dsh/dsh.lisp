@@ -1,16 +1,25 @@
-;;; dsh 后端：把隔壁的 dsh（cl-deepseek-harness）接成聊天框的回答方。
+;;; dsh 后端把隔壁的 dsh（cl-deepseek-harness）接成聊天框的回答方。
 ;;;
 ;;; dsh 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/dsh），
-;;; 它把 DeepSeek harness 的核心移植成了 58 个 ASDF 系统。这里用的是它的
-;;; `dsh.boot.minimal-driver`：那个系统装一棵最小的插件树、创建一个 agent、跑一个回合、
-;;; 再把回合的记录读出来 —— 正好是一次对话需要的一整套。
+;;; 它把 DeepSeek harness 的核心移植成了 58 个 ASDF 系统。**回合那一套**（装树、建 agent、
+;;; 跑一个回合、把记录读出来）在 `dsh.boot.minimal-driver` 里，这里直接用它；**装哪棵树**
+;;; 分两档（`:PROFILE`，也可用环境变量 `EIKONAL_CHAT_PROFILE` 选）：
+;;;
+;;;   :MINIMAL   默认。minimal 档的树：持久 shell 一个工具的最小组合。
+;;;   :STANDARD  standard 档的树（`dsh.boot.standard-driver`）：host 面 + agent 面 ——
+;;;              文件编辑、shell、检索、skills、计划、目标……，也就是 dsh 的「标准模式」。
+;;;
+;;; 两档共用同一套回合机制，是因为 standard 树挂的服务是 minimal 树的超集：`CREATE-AGENT`
+;;; 只是在 ctx 里取 `agent-loop` 服务（standard 树挂的正是它；standard driver 的文档也
+;;; 写明「模型侧那些面仍由 minimal driver 驱动」）。差别只在挂哪棵树。
 ;;;
 ;;; **同进程直连，不走它的 socket。** minimal driver 的公开入口 START 会额外绑一个 TCP
-;;; 监听（那是给进程外的宿主用的）；这里不需要监听，于是走它内部那两步
-;;; （%RESOLVE-CONFIG + BOOT-TREE），与它自己的交互式入口 TERMINAL.LISP 是同一扇门。
-;;; 它那几个入口里只有 START/STOP/MAIN/REPL 是导出的，其余（BOOT-TREE、CREATE-AGENT、
-;;; RUN-TURN、TURN-TRANSCRIPT）是内部符号 —— 这里**故意**用内部符号：它们正是「一次
-;;; 回合」本身，而导出面是围绕 socket 设计的。dsh 那边若改了导出面，这里要跟着改。
+;;; 监听（那是给进程外的宿主用的）；这里不需要监听，于是走它内部那两步（%RESOLVE-CONFIG +
+;;; BOOT-TREE），与它自己的交互式入口 TERMINAL.LISP 是同一扇门。standard driver 的
+;;; RESOLVE-CONFIG/BOOT-TREE 则是导出的（它本来就没有 socket）。两个驱动里「一次回合」
+;;; 那几个符号（CREATE-AGENT、RUN-TURN、TURN-TRANSCRIPT）都是 minimal 的内部符号 ——
+;;; 这里**故意**用内部符号：它们正是「一次回合」本身，而导出面是围绕 socket 设计的。
+;;; dsh 那边若改了导出面，这里要跟着改。
 ;;;
 ;;; 一个工作目录一棵树，一次对话一个 agent：树按工作目录共享（装树要读配置、写临时
 ;;; 文件、起若干服务，不该每个聊天框各装一棵）；agent 不共享，每个锚点目录因此各有各
@@ -27,19 +36,39 @@
 (cl:in-package #:eikonal.chat.dsh)
 
 (defparameter +backend-name+ "dsh"
-  "这个后端在聊天登记表里的名字。")
+  "这个后端在聊天登记表里的名字（两档共用同一个名字，登记表因此只有一个 dsh 后端）。")
+
+(defparameter +chat-profiles+ '(:minimal :standard)
+  "可选的 dsh 档：:MINIMAL（默认）与 :STANDARD。")
+
+(defun chat-profile-from-environment ()
+  "环境变量 EIKONAL_CHAT_PROFILE 指定的档；没设（或空）就是 :MINIMAL。
+
+它只在后端**造出来的时候**读一次（系统加载时登记的那个默认后端因此取的是加载时的值）；
+要在同一个进程里换档，显式 (make-instance 'dsh-chat-backend :profile :standard)。"
+  (let ((value (uiop:getenv "EIKONAL_CHAT_PROFILE")))
+    (cond ((or (null value) (zerop (length value))) :minimal)
+          ((string-equal value "minimal") :minimal)
+          ((string-equal value "standard") :standard)
+          (t (error "EIKONAL_CHAT_PROFILE=~s 不是 ~s 里的一档。"
+                    value +chat-profiles+)))))
 
 (defclass dsh-chat-backend (chat:chat-backend)
   ((%config-overrides :initarg :config-overrides :initform nil
                       :reader dsh-chat-backend-config-overrides)
+   ;; 装哪棵树（见文件头）。不给就按环境变量定，默认 :MINIMAL。
+   (%profile :initarg :profile :initform (chat-profile-from-environment)
+             :reader dsh-chat-backend-profile)
    (%deployments :initform (make-hash-table :test #'equal)
                  :reader dsh-chat-backend-deployments)
    (%agents :initform (make-hash-table :test #'eq)
             :reader dsh-chat-backend-agents))
-  (:documentation "用 dsh 的 minimal driver 回答对话的后端。
+  (:documentation "用 dsh 回答对话的后端。
 
-CONFIG-OVERRIDES 是并进 dsh 那份驱动配置的 plist（`:PROVIDER`、`:MODEL`、`:PROTOCOL`、
-`:BASE-URL` 等）—— 默认全走 dsh 自己的默认值，审计用它把 provider 换成脚本化的。
+PROFILE 是 :MINIMAL（默认）或 :STANDARD（dsh 的标准模式，见文件头）；没给就按环境变量
+EIKONAL_CHAT_PROFILE 定。CONFIG-OVERRIDES 是并进 dsh 那份驱动配置的 plist（`:PROVIDER`、
+`:MODEL`、`:PROTOCOL`、`:BASE-URL`，standard 档还可给 `:HOME`、`:PERMISSION-MODE` 等）——
+默认全走 dsh 自己的默认值，审计用它把 provider 换成脚本化的。
 DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。"))
 
 (defmethod chat:chat-backend-name ((backend dsh-chat-backend))
@@ -52,20 +81,43 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。"))
         (namestring anchor)
         (namestring (uiop:getcwd)))))
 
+;;; 装树/拆树按 PROFILE 分派；「一次回合」那几个符号（CREATE-AGENT、RUN-TURN、
+;;; TURN-TRANSCRIPT）不在这里分派 —— 它们始终是 minimal driver 的（见文件头）。
+
+(defun dsh-driver-config (profile options)
+  "按 PROFILE 解出驱动配置。两边的 RESOLVE-CONFIG 都收 :WORKSPACE 与 :CONFIG-OVERRIDES。"
+  (ecase profile
+    (:minimal (dsh.boot.minimal-driver::%resolve-config options))
+    (:standard (dsh.boot.standard-driver:resolve-config options))))
+
+(defun dsh-driver-boot-tree (profile config)
+  "按 PROFILE 挂起 CONFIG 那棵树，返回 (VALUES CTX TREE-PATH)。"
+  (ecase profile
+    (:minimal (dsh.boot.minimal-driver::boot-tree config))
+    (:standard (dsh.boot.standard-driver:boot-tree config))))
+
+(defun dsh-driver-dispose-tree (profile ctx path)
+  "按 PROFILE 拆掉 CTX 与临时文件 PATH（幂等）。"
+  (ecase profile
+    (:minimal (dsh.boot.minimal-driver::dispose-tree ctx path))
+    (:standard (dsh.boot.standard-driver::dispose-tree ctx path))))
+
 (defun ensure-dsh-deployment (backend session)
   "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
 
-deployment 是 `(:ctx ... :config ... :path ...)`：根上下文、解好的配置、装树时写下的那个
-临时文件。同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
+deployment 是 `(:ctx ... :config ... :path ... :profile ...)`：根上下文、解好的配置、装树
+时写下的那个临时文件、装的是哪一档。同一个工作目录只装一次 —— 反复打开同一个目录不会攒出
+多棵树。"
   (let* ((workspace (chat-workspace session))
+         (profile (dsh-chat-backend-profile backend))
          (deployments (dsh-chat-backend-deployments backend)))
     (or (gethash workspace deployments)
-        (let* ((config (dsh.boot.minimal-driver::%resolve-config
+        (let* ((config (dsh-driver-config
+                        profile
                         (list :workspace workspace
                               :config-overrides (dsh-chat-backend-config-overrides backend)))))
-          (multiple-value-bind (ctx path)
-              (dsh.boot.minimal-driver::boot-tree config)
-            (let ((deployment (list :ctx ctx :config config :path path)))
+          (multiple-value-bind (ctx path) (dsh-driver-boot-tree profile config)
+            (let ((deployment (list :ctx ctx :config config :path path :profile profile)))
               (setf (gethash workspace deployments) deployment)
               deployment))))))
 
@@ -81,6 +133,8 @@ deployment 是 `(:ctx ... :config ... :path ...)`：根上下文、解好的配�
   (let* ((deployment (ensure-dsh-deployment backend session))
          (ctx (getf deployment :ctx))
          (config (getf deployment :config)))
+    ;; CREATE-AGENT 是 minimal driver 的符号，但它只从 ctx 里取 agent-loop 服务，
+    ;; standard 树挂的正是同一个服务 —— 两档共用（见文件头）。
     (setf (gethash session (dsh-chat-backend-agents backend))
           (dsh.boot.minimal-driver::create-agent ctx config (getf config :workspace)))
     session))
@@ -97,9 +151,18 @@ deployment 是 `(:ctx ... :config ... :path ...)`：根上下文、解好的配�
       (setf agent (gethash session (dsh-chat-backend-agents backend))))
     (let* ((before (dsh.core.agent:agent-session agent))
            (since (length (dsh.core.session:session-derive-messages before)))
-           (after (dsh.boot.minimal-driver::run-turn agent prompt)))
-      (mapcar #'transcript-row-message
-              (dsh.boot.minimal-driver::turn-transcript after since)))))
+           (after (dsh.boot.minimal-driver::run-turn agent prompt))
+           (rows (dsh.boot.minimal-driver::turn-transcript after since)))
+      (if rows
+          (mapcar #'transcript-row-message rows)
+          ;; 一个回合**没有任何可渲染的产出**，实践中就是失败：dsh 把出错原因记在
+          ;; 「回合」上，而不是记成一条消息（传输失败就是最常见的例子），于是面板上
+          ;; 只剩用户那一句、看着像消息根本没发出去 —— standard 树漏了 HTTP transport
+          ;; 那次就是这么表现的。这里把它落成一条 :error 消息。
+          (list (chat:make-chat-message
+                 :assistant
+                 "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）"
+                 :kind :error :error-p t))))))
 
 (defun transcript-row-message (row)
   "把 dsh 回合记录里的一行翻成一条聊天消息。
@@ -125,13 +188,20 @@ deployment 是 `(:ctx ... :config ... :path ...)`：根上下文、解好的配�
 (defun dsh-chat-backend-stop (backend)
   "把 BACKEND 装过的每棵树都拆掉（树写下的临时文件随之删除），清空两张表。
 
-编辑器退出时该调它；不管也不会错，只是留下那些临时文件。"
+编辑器退出时由 CHAT:SHUTDOWN-CHAT 经 CHAT-BACKEND-SHUTDOWN 调到这里；不管也不会错，
+只是留下那些临时文件与活着的服务。"
   (maphash (lambda (workspace deployment)
              (declare (ignore workspace))
-             (dsh.boot.minimal-driver::dispose-tree (getf deployment :ctx) (getf deployment :path)))
+             (dsh-driver-dispose-tree (getf deployment :profile :minimal)
+                                      (getf deployment :ctx)
+                                      (getf deployment :path)))
            (dsh-chat-backend-deployments backend))
   (clrhash (dsh-chat-backend-deployments backend))
   (clrhash (dsh-chat-backend-agents backend))
   t)
+
+(defmethod chat:chat-backend-shutdown ((backend dsh-chat-backend))
+  "按进程的收尾：拆掉 BACKEND 装过的树（见 DSH-CHAT-BACKEND-STOP）。"
+  (dsh-chat-backend-stop backend))
 
 (chat:register-chat-backend (make-instance 'dsh-chat-backend))

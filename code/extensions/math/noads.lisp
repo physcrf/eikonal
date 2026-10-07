@@ -108,6 +108,29 @@ bare symbol both reach the same glyph.")
   (class-noad class (tex:make-math-char-field
                      (tex:make-mchar :family family :code code))))
 
+;;; *SYMBOLS-BY-UNICODE* is defined further down (it needs the generated table);
+;;; LETTER-NOAD reads it at call time, so only the special declaration is needed
+;;; here to keep the compiler from taking it for an undefined lexical variable.
+(declaim (special *symbols-by-unicode*))
+
+(defun letter-noad (character)
+  "A single letter as a math variable.
+
+An ASCII letter is a cmmi slot whose code is the character code.  A non-ASCII
+letter has no cmmi slot: the code of α is 945, FETCH finds no metric for it and
+the glyph silently disappears.  Such a letter therefore goes through the same
+tables SYMBOL-NOADS uses, by codepoint: the canonical symbol-table entry when
+there is one (α is cmmi 11, the same glyph as \"alpha\"), otherwise the
+borrowed-metric cmr entry INSTALL-UNICODE-GLYPHS put there."
+  (if (< (char-code character) #x80)
+      (char-noad :ord 1 (char-code character))
+      (let ((canonical (gethash (char-code character) *symbols-by-unicode*)))
+        (if canonical
+            (destructuring-bind (name unicode class family code) canonical
+              (declare (ignore name unicode))
+              (char-noad class family code))
+            (char-noad :ord 0 (char-code character))))))
+
 (defun text-noads (string)
   "A run of ordinary characters, as noads: a single letter is a math variable
 (cmmi, italic), a recognised function name is an upright operator, and a digit
@@ -134,9 +157,9 @@ or punctuation is the character plain.tex maps it to."
                          ;; Not a function name: TeX reads each letter as a
                          ;; variable of its own.
                          (loop for letter across word
-                               do (add (char-noad :ord 1 (char-code letter)))))
+                               do (add (letter-noad letter))))
                         (t
-                         (add (char-noad :ord 1 (char-code character)))))
+                         (add (letter-noad character))))
                       (setf index end))))
                  (t
                   (destructuring-bind (class family code)
@@ -196,8 +219,10 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
     (when alias
       (return-from symbol-noads (symbol-noads alias))))
   (cond
-    ;; \<#4E2D\> is a character given by its codepoint.
-    ((and (plusp (length name)) (char= (char name 0) #\#)
+    ;; \<#4E2D\> is a character given by its codepoint.  The length check is
+    ;; strictly greater than one: "#" alone passed the vacuous EVERY and then
+    ;; signalled SUBSEQ-OUT-OF-BOUNDS from PARSE-INTEGER.
+    ((and (> (length name) 1) (char= (char name 0) #\#)
           (every (lambda (c) (digit-char-p c 16)) (subseq name 1)))
      (list (char-noad :ord 0 (parse-integer name :start 1 :radix 16))))
     ((string= name "nobracket") nil)

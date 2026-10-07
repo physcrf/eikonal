@@ -226,9 +226,16 @@ scroller，父级永远是 viewport。"
                       :documentation "输入框自己的缓冲区。它不是一个标签页，也没有对象。")
    ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
    ;; FRAME:PRESENT-WINDOW）。于是插入、退格、移动全按平常那套走 —— 输入框是一个真缓冲区。
-   (chat-input-active :accessor frame-chat-input-active :initform nil))
-  ;; 「Buffers」菜单（每项一个缓冲区，点了切过去）+ 开/关；见 tab-bar.lisp。
-  (:menu-bar buffer-menu)
+   (chat-input-active :accessor frame-chat-input-active :initform nil)
+   ;; 右侧编辑区显不显示：NIL 时聊天面板铺满整幅（**开窗默认如此**，见 SET-EDITOR-VISIBLE
+   ;; 与 C-x e）。PLACE-WINDOWS 按它摆编辑区，MAKE-CHAT-RACK 按它给聊天面板定宽。
+   (editor-visible-p :accessor frame-editor-visible-p :initform nil
+                     :documentation "为真时右侧编辑区可见；NIL 时聊天面板铺满整幅。")
+   (chat-rack :accessor frame-chat-rack :initform nil
+              :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。"))
+  ;; 菜单栏去掉了：顶部只留标签栏。缓冲区相关的命令仍在命令表与快捷键里
+  ;; （C-M-N 新建、C-M-W 关闭、C-x C-f / C-x C-s / C-x C-w、C-M-O 打开），
+  ;; REFRESH-BUFFER-MENU 找不到菜单栏会自己跳过。
   (:panes
    ;; 浏览器式的标签栏：窗口顶部一行标签，每个缓冲区一个（见 tab-bar.lisp）。
    ;; 它是**独立的 frame pane**（不在下面那个 rack 里）：分区命令只动 rack，标签栏
@@ -340,9 +347,15 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
 **为什么不用 CLIM 的键盘焦点**（set-keyboard-focus / sheet-with-keyboard-focus）：
 这棵树里按键事件是**整个 frame 共享**的一条队列，读它的是命令循环
 （`READ-GESTURE`，见 chat.lisp 文件头），事件根本到不了窗格的 HANDLE-EVENT。所以
-「谁收字」这件事只能由这里这个变量说了算。"
-  (or (and (frame-chat-input-active frame) (frame-chat-input frame))
-      (editor-window frame)))
+「谁收字」这件事只能由这里这个变量说了算。
+
+**编辑区藏起来时**（EDITOR-VISIBLE-P 为 NIL，开窗默认，见 WINDOWS.LISP 的 SET-EDITOR-VISIBLE）
+字没有别处可去：直接给聊天输入框 —— 否则会打进那块看不见的编辑区，屏幕上什么也不动。"
+  (cond ((and (frame-chat-input-active frame) (frame-chat-input frame))
+         (frame-chat-input frame))
+        ((and (not (frame-editor-visible-p frame)) (frame-chat-input frame))
+         (frame-chat-input frame))
+        (t (editor-window frame))))
 
 (defmethod frame:windows ((frame climacs))
   ;; (BASE:VIEWS FRAME) 装的是语法 view（ADOPT-FRAME 就是 push 它的），而
@@ -377,7 +390,12 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
     (unless (null stream)
       (load stream)))
   (let ((frame (eikonal.clim:make-application-frame 'climacs)))
-    (flet ((run () (eikonal.clim:run-frame-top-level frame)))
+    (flet ((run ()
+             ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时
+             ;; 文件）；放 UNWIND-PROTECT 里，窗口异常关掉也不会漏。核心只依赖
+             ;; EIKONAL.CHAT 的协议，具体后端注册在那边。
+             (unwind-protect (eikonal.clim:run-frame-top-level frame)
+               (chat:shutdown-chat))))
       (if new-process
           (eikonal.clim.sys:make-process #'run :name process-name)
           (run)))))
@@ -412,8 +430,11 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
       (progn
         (call-next-method)
         ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
+        ;; CURRENT-WINDOW 在布局早期、或者窗格树正在重排时可能是 NIL（同文件别处也为它
+        ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法 —— 那个错误不在下面
+        ;; handler-case 捕获的类型里，会逃出命令循环把窗口冻住。
         (let ((pane (frame:current-window)))
-          (move-viewport-to-cursor pane)))
+          (when pane (move-viewport-to-cursor pane))))
     ((or eikonal.cluffer:cluffer-error
          eikonal.text.editing:editing-condition
          base:climacs-error)

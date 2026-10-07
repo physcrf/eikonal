@@ -54,9 +54,9 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 模式（mode） | ✅ 模式 = 命令表 + 每缓冲区状态 + 编辑器变量 + 视图工厂；切模式换视图与命令表，未设模式时老行为逐字节不变；模式状态在缓冲区上（一个缓冲区切模式不动别的）；`M-x Set mode` 作用于当前窗格上显示的缓冲区；66 项断言全过（含真按键） | `dev/repl/test-modes.lisp`（66/66）；见 §4 与 §8 2026-09-24 会话 10 |
 | 对象（目录与文件） | ✅ 磁盘上的一条路径（目录或文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录；每个对象可展示为一个标签页（只记路径，目录不列不读） | `dev/audits/check-chat.lisp`（对象那 12 项）；见 §8 2026-09-29 末 |
 | 文件读写 | ✅ 两种外部表示按后缀分派：纯文本（UTF-8）与 `.eik`（一个页面，写成可运行的 Lisp 形式 —— 头是构造函数 `DOCUMENT`，行内对象写成带包名的构造函数名加参数，由 `MAKE-LOAD-FORM` 给出）；载入就是跑它、返回页面对象；`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`；「改没改」拿现在的页面形式与上次读写盘时那份比 | `dev/audits/check-file-io.lisp`（41/41）；见 §8 2026-09-29 收尾与「.eik 改成可运行的页面」 |
-| 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；会话按锚点去重，文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（54/54） |
-| 聊天面板（界面） | ✅ 面板常驻在编辑器窗口**左侧**，与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前标签页**的那条会话（切标签即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻 | `dev/repl/probe-chat-panel.lisp`（52/52，合成按键）；见 §8 2026-09-30 之二 |
-| dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（11/11）；见 §8 2026-09-29 |
+| 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；会话按锚点去重，文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（63/63） |
+| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶上那一行缓冲区按钮已去掉，只留标签栏），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前标签页**的那条会话（切标签即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻 | `dev/repl/probe-chat-panel.lisp`（56/56，合成按键）；见 §8 2026-10-03 之五 |
+| dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（17/17）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
 ## 3. 相对上游的本地改动（精简前的记录）
@@ -376,6 +376,177 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-03 之五（开窗只留聊天面板：去掉顶上那行缓冲区按钮，`C-x e` 开关编辑区）
+
+用户用起来之后提的界面要求：**开窗时只显示 AI 窗口，去掉最上面那一行 buffer 按钮**。
+问清楚是两件事 —— 顶上那行是**菜单栏**（`Buffers / New buffer / …`），不是标签栏；「只
+显示 AI 窗口」是要**默认把右侧编辑区收起来，只留左边那块聊天面板**，而且得有路切回去。
+那一行是 `code/gui/mcclim-esa/gui.lisp` 的 `(:menu-bar buffer-menu)`。
+
+- **去掉菜单栏。** 删掉 frame 的 `(:menu-bar buffer-menu)` 一项。那一行里的命令全都在命令
+  表与快捷键上（`C-M-N` 新建、`C-M-W` 关、`C-x C-f` / `C-x C-s` / `C-x C-w`、`C-M-O`），
+  所以只少了一条点击入口；`REFRESH-BUFFER-MENU` 找不到菜单栏本来就自己跳过（见
+  `tab-bar.lisp`），不报错。窗口顶上一行现在只剩标签栏。
+- **编辑区开关。** frame 多两个槽：`EDITOR-VISIBLE-P`（`initform NIL`，**开窗默认就是
+  收着**）与 `CHAT-RACK`（聊天面板那条 vrack，`MAKE-CHAT-RACK` 建）。三处按它分派：
+  `MAKE-CHAT-RACK` 给面板定宽（开着 = `*CHAT-PANEL-WIDTH*` 560，收着 = 整幅
+  `*WINDOW-WIDTH*`）；`PLACE-WINDOWS` 摆编辑区（收着时宽 0、x 推到窗口右边，等于不在画面
+  里）；`FRAME:PRESENT-WINDOW` 在收着时直接给聊天输入框 —— 否则字会打进那块看不见的编辑
+  区，屏幕上什么也不动。
+  `SET-EDITOR-VISIBLE` 负责切换：改面板的 space requirement（560 ↔ 1600）、
+  `LAYOUT-AFTER-CHANGE`、**开出来时把 `CHAT-INPUT-ACTIVE` 清掉**（字交回编辑区）。
+  `COM-TOGGLE-EDITOR` 绑在 `C-x e`（`TBL:SET-KEY` 的两手势写法，与 `C-x C-f` 一族同）。
+- **关掉标签页时不再误判。** `CLOSE-BUFFER-TAB` 原来拿「还剩几个视图」决定要不要连窗口一起
+  收，聊天输入框那块视图也算在内 —— 于是关掉最后一个真标签页时窗口留着（`test-tabs` 里
+  炸出来过）。现在判「还有没有别的视图」时把输入框那块视图排除掉；`test-tabs` 20/20。
+- **验证**：真窗口（`DISPLAY=:0`，standard 档）起来就是聊天面板铺满（实测宽 1588）、没有
+  菜单栏、迷你缓冲写着「写一条给 AI…」；`C-x e` → 编辑区出来、迷你缓冲「编辑区：开」，
+  再按一次回去「编辑区：关（C-x e 再开）」。探针 `probe-chat-panel.lisp` 加 4 条断言
+  （52 → **56/56**）：默认只留面板、面板铺满（宽 ≥ 1500）、默认字打给输入框
+  （`PRESENT-WINDOW` 落到它）、`C-x e` 之后编辑区可见。**探针里合成按键的一处老毛病也顺手
+  治了**：`C-M-O` 那一下偶尔会在命令循环开始读迷你缓冲之前被吃掉，路径落进编辑区
+  （实测三条断言一起红，同一份代码再跑又全绿）；现在 `OPEN-PATH-VIA-KEYS` 每试一次都看结
+  果，没成且路径确实在编辑区里就把它退掉再试，最多三趟。这套老毛病与这次改动无关，只是
+  它挡着「探针得是全绿」这件事。
+- 十七套审计失败数全 0（合计 375 项）；风格检查 0 问题。README 的聊天面板那一段与
+  `documentation/local-progress.md` §2 的计数（`check-chat` 63、`check-chat-dsh` 17）一并跟上。
+
+### 2026-10-03 之四（真用起来之后：standard 树漏 HTTP transport，失败回合不再静默）
+
+接上 standard 档、把 key 放进 `~/Nutstore/.eikonalrc` 之后真的开窗用了一次，第一回合面板
+上只有用户那句、没有任何回复。查 dsh 的会话记录：
+
+```
+assistant/attempt → chunk finish reason=error:
+  "DeepSeek Messages request to https://api.deepseek.com/anthropic failed", code=TRANSPORT
+```
+
+- **根因在 dsh，不在 eikonal。** `llm-deepseek` 的 `fetch` 默认是 `NO-HTTP-TRANSPORT`：
+  挂这行的人得把 HTTP transport 传进去。minimal 树的 `llm-deepseek` 行传了
+  `:fetch 'dsh.util.http:http-request`，**standard 树那行漏了** —— 于是每次请求在本地
+  立刻失败（实测 seq 10→13 只隔 8ms），被包成 `TRANSPORT`。修法：给 standard 树的
+  `llm-deepseek` 行补上同一个符号，并在 `dsh.boot.standard-driver.asd` 的 `:depends-on`
+  里声明 `dsh.util.http`。修完真跑一个 standard 回合，回的是「收到」。
+- **eikonal 这一侧：没有产出的回合不再静默。** dsh 把出错原因记在「回合」上而不是记成
+  一条消息，`TURN-TRANSCRIPT` 因此一行都没有，原来的 `CHAT-BACKEND-SEND` 直接返回空 ——
+  面板上只剩用户那句，看着像消息根本没发出去（用户就是这么报的）。现在 transcripts 为空
+  时落一条 `:error` 消息；`check-chat-dsh` 用「脚本用完后 adapter 报错」验这一条
+  （11 → 15 → 17 项）。
+
+### 2026-10-03 之三（聊天接上 dsh 的 standard 档）
+
+用户要「接上 standard mode」。做法不是换一套回合机制，而是**换一棵树**：
+
+- **两档驱动，一套回合。** `dsh.boot.standard-driver` 今天刚落（它把 standard 档的 host 面
+  + agent 面挂起来），但它**没有 transport、也没有回合入口** —— 它自己的文档写着「模型侧
+  那些面仍由 minimal driver 驱动」。而 minimal driver 的 `CREATE-AGENT` 只是在 ctx 里取
+  `agent-loop` 服务，standard 树挂的正是同一个（超集）。所以 `eikonal.chat.dsh` 的
+  `CREATE-AGENT`/`RUN-TURN`/`TURN-TRANSCRIPT` 一句不动，只在**装树/拆树**那两步按
+  `:PROFILE` 分派：minimal 走内部符号 `%RESOLVE-CONFIG`/`BOOT-TREE`，standard 走它导出的
+  `RESOLVE-CONFIG`/`BOOT-TREE`。deployment plist 多记一个 `:profile`，拆的时候照它分派。
+- **怎么选档。** 后端多一个 `:PROFILE` 槽（`DSH-CHAT-BACKEND-PROFILE` 读它），默认按环境
+  变量 `EIKONAL_CHAT_PROFILE`（没设/空 = `:MINIMAL`；只认 `minimal`/`standard`，别的值报
+  错）。系统加载时登记的那个默认后端取的是**加载时**的值；同一进程里换档就显式
+  `(make-instance 'dsh-chat-backend :profile :standard)`。后端在登记表里的名字仍是 `dsh`
+  —— 两档共用一个后端，不是两个。
+- **审计**：`check-chat-dsh` 加一段 standard 档：显式 `:PROFILE :STANDARD` → 装出 standard
+  树（deployment 记着 `:STANDARD`）→ 把脚本化 adapter 注册进那棵树 → 一个回合回得来 →
+  拆干净。11 → 15 项。standard 树里有会写 HOME 的行（会话持久化等），审计把 `:HOME` 指到
+  临时目录，不动真的 `~/.dsh`。
+
+验证：`check-chat-dsh` 15/15；整套十七套审计失败数全 0（合计 373 项）；风格检查 0 问题；
+`eikonal.clim` + `eikonal.extensions` 编译通过、`CORE-LEAKS: NIL`。另外单独跑过 standard
+driver 自己的 `MAIN`：**68 rows declared, 0 inactive**、`STANDARD-MAIN => T` —— standard
+档那棵树本身挂得干净，这里接的就是它。
+
+### 2026-10-03 之二（审查后第二批：chat 收尾、公式出错路径、几处小口子）
+
+接着上一批往下修，仍是每处配断言。
+
+- **chat 退出时不再漏树。** 会话/agent/装出来的 dsh 树原来没人回收：`CHAT-BACKEND-CLOSE`
+  在模型层无人调用，`DSH-CHAT-BACKEND-STOP` 全仓只有审计在调。新增按进程的
+  `CHAT-BACKEND-SHUTDOWN`（默认什么都不做）与 `CHAT:SHUTDOWN-CHAT`（先关每个会话，再收
+  每个已登记的后端）；dsh 后端实现前者（拆树 + 删临时文件），`CLIMACS` 在
+  `RUN-FRAME-TOP-LEVEL` 返回后用 `UNWIND-PROTECT` 调它。`check-chat` 用一个记账后端验
+  「每个会话关一次、每个后端收一次」。
+- **失败的回合不再把「正文已经给过」记下。** `CHAT-ATTACH-CONTEXT` 是在拼的时候记的，
+  后端失败（没凭据、网络断）后原来那份记号还在，下一回合同一段没变过的未保存正文就不再
+  附上，模型只能照盘上旧内容答。`CHAT-FINISH-TURN` 现在记下旧值，出错时退回。
+- **chat 的消息与校验更稳一点。** `MAKE-CHAT-MESSAGE` 校验 role/text/kind/error-p
+  （后端回 nil 正文原来会在绘制/拼接处以别的面貌炸开）；`CHAT-SESSION-MESSAGES` 给副本
+  （界面遍历时 worker 可能正在 `NCONC`）。
+- **公式的缺参数/畸形结构不再静默排成别的样子。** 缺一个参数就是 NIL，而 NIL 是符号，
+  原来会被排成正体的 “nil”（`(frac x)`、`(^ a)`、`(sqrt)`、`(over)` 都看起来排好了）；
+  `(big)` 少了名字同理；`(matrix a)` 的行不是 `(row …)` 时抛的是原始 type-error；畸形
+  码位名 `"#"` 会 `SUBSEQ` 越界。现在 `MATH-NOADS` 显式拒绝 NIL，`BIG-NOADS` 校验名字，
+  `MATRIX` 校验每一行（按符号名比较，跨包也认），`"#"` 落到普通字符那条路。
+  `check-math-forms` 补五条。
+- **分窗时「关标签」关得掉了。** 同一缓冲区在两个窗格里各有一个 view，原来只摘第一个，
+  另一个还撑着标签（点了没反应），那个窗格也没人管。`CLOSE-BUFFER-TAB` 现在把该缓冲区
+  的 view 都摘掉，每个曾显示它的窗格各自换显示别的缓冲区（退回 `EDITOR-WINDOW`，不用
+  `PRESENT-WINDOW` —— 免得把聊天输入框那块换掉）。**活窗口复核又抓出一条旧 bug**：
+  聊天输入框那个 view 也在 `BASE:VIEWS` 里（可 `FRAME:BUFFERS` 把它滤掉了），原来判
+  「还剩别的标签吗」时把它算作 remaining，于是**最后一个真标签会被关掉**（关完标签表就
+  空了，还会把 `*chat*` 显示进编辑窗格）。现在判据只用能当标签的 view，改 `BASE:VIEWS`
+  时仍保留输入框那个。
+- **收字那一块的光标缓存补齐。** 实际增量重绘用的是 `LINE-FINGERPRINT`，它原来没带
+  `CARET-SHOWN-P`（只有没接线的 `DISPLAY-LINES` 缓存值带了）；现在两处一致，焦点在编辑器
+  与聊天输入框之间切换时不会留下残影。
+- **几个小口子。** 目录锚点标签按 `C-x C-s` 不再掉进「另存为」（原来会把那一行路径写进
+  新文件、还把锚点改掉）；`EXECUTE-FRAME-COMMAND :AROUND` 里 `CURRENT-WINDOW` 为 NIL 时
+  不再调 `MOVE-VIEWPORT-TO-CURSOR`（那个错误会逃出命令循环冻住窗口）；`EIKONAL.CHAT`
+  补声明 `uiop`；`EIKONAL.RICH.TEXT` / `EIKONAL.MATH` 补声明直接引用的 `EIKONAL.MCCLIM`；
+  dsh 包里没人用的 `base` nickname 删掉；`*DRAW-TRACE*` 的定义挪到用它之前（原来编译期
+  当成未定义变量）。
+
+验证：十七套审计失败数全 0（`check-math-forms` 163、`check-chat` 63，合计 369 项）；
+`eikonal.clim` 与 `eikonal.extensions` 编译通过、`CORE-LEAKS: NIL`；风格检查 0 问题。
+**真窗口复核也做了**（`DISPLAY=:0`）：`probe-chat-panel` **52/52**（含「字交给输入框后
+编辑区光标灭、`Escape` 后重新亮」——`LINE-FINGERPRINT` 那条）、`test-tabs` **20/20**、
+另加一条自写的分窗关标签探针 **5/5**；跑完屏幕上 0 个 Climacs 窗口（没有僵尸窗）。
+
+### 2026-10-03（代码审查后的一批修复）
+
+对 `code/` 通读审查了一遍，高严重度的先修，每处都补了断言（审查报告里列的低优先级项、
+chat 生命周期/超时、dsh 部署竞态等还没动）。
+
+- **删尾行后 analyzer 多一行（幽灵行）。** cluffer 的 update 协议不报告「缓冲区末尾的行
+  被合并掉」（遍历停在 :MODIFY，CREATE 也不清理），被删行的 entry 一直留在 suffix，
+  `prefix + suffix` 比缓冲区多，视图把那行陈旧内容又画出来（实测 3 行合并最后一行：
+  buffer=2 而 analyzer=3）。`scavenge` 现在在 update 之后调 `trim-analyzer-to-buffer`
+  把账收平。注意 suffix 那侧的 `list-length` 槽是「入栈时 suffix 的条数」而不是行号
+  （`line-count` 读的就是 front 那个槽），收的时候按这个约定重标，不是按行号。
+  新增审计 `check-analyzer-lines`：合并、合并再切分、删末尾换行、改中间一行（suffix 非空）。
+- **行切分时下面各行不下移。** `map-position-after-line-split` 先比列后判行，`line >
+  split-line` 且 `column <= split-column` 的端点原样返回，于是切点下面那几行的装饰不跟着
+  走（实测第 1 行的 span 在切第 0 行后停在第 1 行）。改成先判行、只对切点所在行看列。
+  `check-decoration-editing` 补两条（切点在上面、隔一行）。
+- **行内富文本的宽度是一个「M」。** `TEXT-STYLE-WIDTH` 是单个字符的宽度（实测 11px），
+  拿它当行内 item 的宽度，任意长的 run 只占一格，后面的内容全叠上来、命中也不对。改用
+  `STREAM-STRING-WIDTH` 量整串。`check-rich-text-objects` 的断言从「> 0」改成与整串宽度比。
+- **公式的多参数运算符丢参数/丢运算符。** `(cup a b c)` 只插一个 ∪（`operator-noads` 按
+  index 取名字，这里只传了一个）；`(mod a b c)` 中间那个参数被 `tex:nl` 重链抹掉（同一个
+  operator 节点 append 了两次）。改成每个间隙现造一个节点、按间隙数重复名字。
+  `check-math-forms` 补三条（数 noad：n 个参数 -> 2n-1 个）。
+- **非 ASCII 字母在公式里消失。** 字母一律按「字符码当 cmmi 槽位」走，α 是 945，找不到
+  度量、整字不见。新增 `letter-noad`：ASCII 走 cmmi，其余按码位查符号表（α 就是 cmmi 11
+  的 alpha；查不到再退到 cmr 的码位）。`check-math-forms` 补两条（字面 α 与 alpha 同盒、
+  混排文本里的字母有宽度）。
+- **`.eik` 里不自求值的属性写不回来。** `document-value-form` 对普通数据原样返回，可一个
+  list 或非关键字符号不是自求值的：`(make-rich-text "x" :tags '("a" "b"))` 写出去读回来会
+  被当函数调用。新增 `document-self-evaluating-p`，那两类加引号；富文本的属性键也走同一个
+  编码器。`check-rich-text-objects` 补两条（list 与符号属性往返）。
+- **chat 能并发跑两个回合，且拼正文出错会把会话卡在 :RUNNING。** `chat-begin-turn` 现在
+  在 :RUNNING 时拒绝（两个 worker 会同时动一个后端 agent 与一份消息表，答案会重复/丢失/
+  乱序，:IDLE 还会被先回来的那个提前置回）；拼正文那一步挪进 `chat-finish-turn` 的
+  `handler-case` + `unwind-protect` 里面，出错也记一条 :error 并复位；面板据此把输入框里
+  的字留住（原来会先清空，字就没了）。`check-chat` 补六条。
+- README 的审计计数跟着更新（十六 → 十七，340 → 361）。
+
+验证：十七套审计失败数全 0；`eikonal.clim` 与 `eikonal.extensions` 都编译通过、
+`CORE-LEAKS: NIL`；风格检查 121 文件 0 问题。**没验**：真窗口的 `probe-chat-panel` ——
+这一批没动绘制路径，但聊天输入框那两条改到了交互，值得真鼠标/真键盘复核一次。
 
 ### 2026-09-30 之七（输入框的提示符）
 

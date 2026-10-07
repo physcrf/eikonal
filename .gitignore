@@ -37,3 +37,8 @@ __pycache__/
 # 编辑器临时文件
 *.swp
 *.swo
+
+# 本地一次性探针与抓图（跑完即弃，不入库）
+.e2e-*.lisp
+.sandbox-tree-check.lisp
+.live-now.png

@@ -203,11 +203,18 @@ deleted; a decoration whose text is all gone is dropped."
 (defun map-position-after-line-split (line column split-line split-column)
   "Where (LINE, COLUMN) ends up when SPLIT-LINE is split at SPLIT-COLUMN."
   (cond ((< line split-line) (values line column))
-        ((< split-column column)
-         (if (= line split-line)
+        ;; Only the split line itself cares about the column: text at or before
+        ;; the split stays, text after it moves down and shifts left.  Every
+        ;; line BELOW the split moves down whole, whatever its column - checking
+        ;; the column first here used to leave a position on line > SPLIT-LINE
+        ;; with COLUMN <= SPLIT-COLUMN on its old line, so a decoration on a
+        ;; lower line did not follow the line it sits on (measured: a span on
+        ;; line 1 stayed on line 1 after splitting line 0 at column 3).
+        ((= line split-line)
+         (if (< split-column column)
              (values (1+ line) (- column split-column))
-             (values (1+ line) column)))
-        (t (values line column))))
+             (values line column)))
+        (t (values (1+ line) column))))
 
 (defun map-position-after-line-join (line column joined-line joined-length)
   "Where (LINE, COLUMN) ends up when the line after JOINED-LINE is joined to it.

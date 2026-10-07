@@ -82,6 +82,48 @@
     (loop until (>= (list-length prefix) line-number)
           do (suffix-to-prefix analyzer))))
 
+;;; The update protocol reports lines that are modified, created or synced.  It
+;;; does not report a line that disappears at the end of the buffer: when the
+;;; last line is joined away cluffer ends the traversal in the :MODIFY state
+;;; (no final SYNC), and CREATE never prunes.  The ENTRY of that line therefore
+;;; stays in SUFFIX forever, PREFIX + SUFFIX overcounts the buffer, and the view
+;;; draws the stale line again (measured: 3 lines, join the last one, buffer 2
+;;; but analyzer 3).
+;;;
+;;; The invariant is that PREFIX covers lines [0, P) and SUFFIX covers
+;;; [P, BUFFER-LINE-COUNT).  PREFIX is ordered highest line first and SUFFIX
+;;; lowest line first, so the stale entries - which are always the highest line
+;;; numbers - are at the FRONT of PREFIX and the TAIL of SUFFIX.
+(defun trim-analyzer-to-buffer (analyzer buffer)
+  "Drop the entries of lines BUFFER no longer has, restoring PREFIX/SUFFIX."
+  (let* ((buffer-line-count (eikonal.cluffer:line-count buffer))
+         (prefix (prefix analyzer))
+         (suffix (suffix analyzer))
+         (prefix-length (list-length prefix))
+         (kept-prefix (min prefix-length buffer-line-count))
+         (kept-suffix (max 0 (- buffer-line-count kept-prefix))))
+    ;; Keep the KEPT-PREFIX lowest lines of PREFIX (its tail), and relabel them
+    ;; so that LIST-LENGTH is again the entry's position from the top of the
+    ;; buffer - ADJUST-PREFIX-AND-SUFFIX compares that number with a line index.
+    (let ((new-prefix (if (zerop kept-prefix)
+                          nil
+                          (nthcdr (- prefix-length kept-prefix) prefix))))
+      (loop for entry in new-prefix
+            for n from kept-prefix downto 1
+            do (setf (list-length entry) n))
+      (setf (prefix analyzer) new-prefix))
+    ;; Keep the KEPT-SUFFIX lowest lines of SUFFIX (its front).  A suffix entry's
+    ;; LIST-LENGTH is the count of the suffix as of the push that added it, so the
+    ;; front entry carries the total count - LINE-COUNT reads exactly that slot.
+    (let ((new-suffix (if (or (null suffix) (zerop kept-suffix))
+                          nil
+                          (subseq suffix 0 kept-suffix))))
+      (loop for entry in new-suffix
+            for n from kept-suffix downto 1
+            do (setf (list-length entry) n))
+      (setf (suffix analyzer) new-suffix)))
+  analyzer)
+
 (defun scavenge (analyzer buffer)
   (let ((line-counter 0))
     (with-accessors ((prefix prefix) (suffix suffix)) analyzer
@@ -113,4 +155,5 @@
           (setf (time-stamp analyzer)
                 (eikonal.cluffer:update buffer
                                 (time-stamp analyzer)
-                                #'sync #'skip #'modify #'create)))))))
+                                #'sync #'skip #'modify #'create))
+          (trim-analyzer-to-buffer analyzer buffer))))))

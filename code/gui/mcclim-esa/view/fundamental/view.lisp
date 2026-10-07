@@ -1200,6 +1200,13 @@ of the contents alone stays the same, so the line is not redrawn and its pixels
 stay where they were - the old cursor block is left behind on screen, and a line
 that was cleared at its new position reads as a white band.
 
+Whether this pane draws a caret at all is part of it too (see
+CLIM-BASE:CARET-SHOWN-P): handing the keys to the chat input box takes the caret
+away from the editor's line, and that line's contents and cursor are unchanged -
+without this the row would look identical and the stale caret block would stay
+on screen.  DISPLAY-LINES' per-line cache value carries the same thing, but this
+is the copy the replay actually compares.
+
 The layout comes first on purpose: asking for it is what re-measures the line
 when its key changed, and a re-measured line can invalidate the tops of the lines
 below it (see LINE-LAYOUT-FOR).  Reading the position afterwards is what makes
@@ -1210,7 +1217,8 @@ the box erased here the box DRAWL-LINE draws into."
          (top (line-top-of analyzer pane line-number))
          (height (line-height-of analyzer pane line-number)))
     (values (list top height layout-key
-                  (and (= (eikonal.cluffer:line-number cursor) line-number)
+                  (and (clim-base:caret-shown-p pane)
+                       (= (eikonal.cluffer:line-number cursor) line-number)
                        (eikonal.cluffer:cursor-position cursor)))
             top
             height)))

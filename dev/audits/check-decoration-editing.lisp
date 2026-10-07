@@ -141,6 +141,22 @@
   (check "切点在 span 之后 -> 不变" (equal (span* buffer) '(0 0 0 2))
          (format nil "~s" (span* buffer))))
 
+;;; 11b. 切点在**下面一行**之前：那一行整体下移，与它自己的列无关
+;;;      —— 这一条原来会红：列 <= 切点列时下面各行不下移（实测 span (1,0)-(1,2)
+;;;      在第 0 行第 3 列切分后停在 (1,0)-(1,2)，而它该到第 2 行）。
+(let ((buffer (make-buffer (format nil "abcdef~%ghijkl"))))
+  (decorate-line buffer 1 0 1 2)
+  (eikonal.base:adjust-decorations-for-line-split buffer 0 3)
+  (check "切点在上面 -> 下面那一行整体下移" (equal (span* buffer) '(2 0 2 2))
+         (format nil "~s" (span* buffer))))
+
+;;; 11c. 更下面的一行同理（列同样小于切点列）
+(let ((buffer (make-buffer (format nil "abcdef~%ghijkl~%mnopqr"))))
+  (decorate-line buffer 2 1 2 3)
+  (eikonal.base:adjust-decorations-for-line-split buffer 0 3)
+  (check "切点隔一行 -> 更下面那行也下移" (equal (span* buffer) '(3 1 3 3))
+         (format nil "~s" (span* buffer))))
+
 ;;; 12. 合并两行：下一行的 span 移到本行末尾之后
 (let ((buffer (decorate-line (make-buffer (format nil "abc~%def")) 1 0 1 2)))
   (eikonal.base:adjust-decorations-for-line-join buffer 0 3)

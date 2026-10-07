@@ -46,6 +46,9 @@
    #:chat-backend-open
    #:chat-backend-send
    #:chat-backend-close
+   ;; 退出前的整体收尾（按进程，不是按会话）：见 SHUTDOWN-CHAT
+   #:chat-backend-shutdown
+   #:shutdown-chat
    #:register-chat-backend
    #:find-chat-backend
    #:all-chat-backends

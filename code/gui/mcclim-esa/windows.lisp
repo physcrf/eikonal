@@ -204,7 +204,8 @@ y=66，或者 y=29 和 y=102，差一个 modeline 的高度，于是有一块的
                                    (if vertical 0 (* i w))
                                    (if vertical (* i h) 0)))
                             (place child w h)))))))
-    (let ((rack (frame-split-rack frame)))
+    (let ((rack (frame-split-rack frame))
+          (visible (frame-editor-visible-p frame)))
       (when rack
         ;; **Y 要下移一个标签栏的高度**：rack 的父级是 :LAYOUTS 里那个 VERTICALLY，
         ;; 它的第一个孩子是标签栏（占 y=0..*TAB-BAR-HEIGHT*）。不偏移的话这里会把
@@ -213,10 +214,35 @@ y=66，或者 y=29 和 y=102，差一个 modeline 的高度，于是有一块的
         ;; **X 要右移一个聊天面板的宽**：面板在左（见 GUI.LISP 的 :LAYOUTS，是为了让
         ;; 这里也只摆文本这一块）。钉在 x=0 的话文本区会落到面板底下 —— 面板盖住每一行
         ;; 的开头，而宽度又按整窗算，右边还会多出一截画在窗口外面。
+        ;;
+        ;; **编辑区藏起来时**（EDITOR-VISIBLE-P 为 NIL，开窗默认）：把它挪到窗口右缘
+        ;; 之外、宽度给 0。聊天面板那一侧 SET-EDITOR-VISIBLE 已把宽度要求改成整幅，布局
+        ;; 引擎会把它铺满；编辑区只是不画出来 —— 它的窗格仍在 sheet 树里，所以
+        ;; FIND-PANE-NAMED / 重画都找得到它。
         (setf (eikonal.clim:sheet-transformation rack)
-              (eikonal.clim:make-translation-transformation *chat-panel-width*
-                                                            *tab-bar-height*))
-        (place rack *editor-pane-width* *window-scroll-height*)))))
+              (eikonal.clim:make-translation-transformation
+               (if visible *chat-panel-width* *window-width*)
+               *tab-bar-height*))
+        (place rack (if visible *editor-pane-width* 0) *window-scroll-height*)))))
+
+(defun set-editor-visible (frame visible)
+  "显/隐右侧编辑区，返回 VISIBLE。
+
+藏起来时把聊天面板的宽度要求改成整幅（`*CHAT-PANEL-WIDTH*` -> `*WINDOW-WIDTH*`），布局
+引擎因此把它那两个 scroll 窗格重排到整幅；编辑区由 PLACE-WINDOWS 挪出窗口。显回来反过来。
+
+**顺带把字交给对的一方**：藏起来时 PRESENT-WINDOW 本来就落到聊天输入框（见 GUI.LISP 的
+FRAME:PRESENT-WINDOW），显回来时把「字在输入框里」那个开关清掉，字交回编辑器。"
+  (setf (frame-editor-visible-p frame) visible)
+  (let ((chat (frame-chat-rack frame)))
+    (when chat
+      (let ((width (if visible *chat-panel-width* *window-width*)))
+        (eikonal.clim:change-space-requirements
+         chat :width width :min-width width :max-width width))))
+  (when visible
+    (setf (frame-chat-input-active frame) nil))
+  (layout-after-change frame)
+  visible)
 
 (defun layout-after-change (frame)
   "改完窗格树之后：重排，再手工摆一次，然后逐个窗格走框架自己的重绘路径。
@@ -377,3 +403,17 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
 (bind-key 'global-table '(#\3 :control :meta) 'com-split-window :direction :horizontal)
 (bind-key 'global-table '(#\0 :control :meta) 'com-delete-window)
 (bind-key 'global-table '(#\1 :control :meta) 'com-delete-other-windows)
+
+;;; C-x e：开/关右侧编辑区。**开窗默认是关**（只留聊天面板，见 FRAME 的 EDITOR-VISIBLE-P
+;;; 与 SET-EDITOR-VISIBLE）。C-x 一族是文件那几条（C-x C-f / C-x C-s / C-x C-w /
+;;; C-x C-x），C-x e 空着。
+(eikonal.clim:define-command (com-toggle-editor :name "Toggle the editor area"
+                                        :command-table global-table) ()
+  "开/关右侧编辑区：关掉时聊天面板铺满整幅（开窗默认就是关）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (set-editor-visible frame (not (frame-editor-visible-p frame)))
+    (mini:display-message "~a" (if (frame-editor-visible-p frame)
+                                   "编辑区：开"
+                                   "编辑区：关（C-x e 再开）"))))
+
+(tbl:set-key 'com-toggle-editor 'global-table '((#\x :control) (#\e)))

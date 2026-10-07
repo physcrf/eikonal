@@ -190,7 +190,20 @@
            (and (plusp width) (plusp ascent)))
          (format nil "~s"
                  (multiple-value-list
-                  (eikonal.clim.base:inline-object-metrics *run* canvas)))))
+                  (eikonal.clim.base:inline-object-metrics *run* canvas))))
+  ;; 宽度必须是**整串**的宽度。TEXT-STYLE-WIDTH 只量一个「M」，用它当行内 item 的
+  ;; 宽度会让任意长的 run 只占一格，后面的内容全叠上来（这一条原来只断言 > 0，漏了）。
+  (check "当 item 用时宽度 = 整串的宽度，不是单字符宽"
+         (multiple-value-bind (width)
+             (eikonal.clim.base:inline-object-metrics *run* canvas)
+           (= width (eikonal.clim:stream-string-width
+                     canvas (eikonal.rich.text:rich-text-text *run*)
+                     :text-style *bold*)))
+         (format nil "量到 ~s，整串 ~s"
+                 (eikonal.clim.base:inline-object-metrics *run* canvas)
+                 (eikonal.clim:stream-string-width
+                  canvas (eikonal.rich.text:rich-text-text *run*)
+                  :text-style *bold*))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 写进 .eik 再载入回来：属性里的 CLIM 对象走各自的 MAKE-LOAD-FORM
@@ -260,6 +273,24 @@
                     (eq (getf attributes :text-style) (getf (eikonal.rich.text:rich-text-attributes again)
                                                             :text-style)))
                (format nil "~s" attributes))))))
+
+;; 普通数据里也有不自求值的：一个 list、一个非关键字符号。写成裸形式再读回来会被求值
+;; （list 当函数调用、符号当变量），所以 DOCUMENT-VALUE-FORM 要给这两类加引号 ——
+;; 少了它，带这种属性的富文本写出去就载不回来（原来会报「illegal function call」）。
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (object (eikonal.rich.text:make-rich-text
+                "x" :tags '("a" "b") :mode 'foo)))
+  (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) object)
+  (let* ((text (write-document-string buffer))
+         (back (eikonal.base:document-elements (load-document-string text)))
+         (again (find-if (lambda (item) (typep item 'eikonal.rich.text:rich-text)) back))
+         (attributes (and again (eikonal.rich.text:rich-text-attributes again))))
+    (check "list 属性写出来带引号，载得回来"
+           (equal (getf attributes :tags) '("a" "b"))
+           (format nil "~s" attributes))
+    (check "符号属性写出来带引号，载得回来"
+           (eq (getf attributes :mode) 'foo)
+           (format nil "~s" attributes))))
 
 ;; 「字符 + 装饰」那一路写下来没有对象可写：缓冲区里是一串字符与一条装饰，写 .eik 只看
 ;; item，所以出去的是**纯文本**。属性留在编辑器的内存里，不进文件 —— 插入是单向的。

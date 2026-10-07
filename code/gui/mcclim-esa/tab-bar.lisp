@@ -337,45 +337,54 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     pane))
 
 (defun close-buffer-tab (buffer &optional (frame eikonal.clim:*application-frame*))
-  "关掉 BUFFER 的标签；关的是当前那个就切到剩下的第一个。"
-  ;; 聊天输入框那个缓冲区不是标签页（它不在 FRAME:BUFFERS 里，见 GUI.LISP），但人可能
-  ;; 正好把字打在那里时按了关标签 —— 别把面板底下那块关掉。
+  "关掉 BUFFER 的标签；关的是当前那个就切到剩下的第一个。
+
+**一个缓冲区可以不止一个 view**：窗口分区（C-M-3 / C-M-2）会给同一块缓冲区在两个窗格里
+各造一个 view（见 SPLIT-WINDOW）。原来只 FIND 第一个来摘，另一个还挂在 `BASE:VIEWS` 里
+撑着标签，于是「关标签」点了没反应（标签还在），而那个 view 的窗格也没人管。这里把它们
+都摘掉，每个曾经显示它的窗格再各自换显示别的缓冲区 —— 不换的话窗格会停在一块已经不在
+`BASE:VIEWS` 里的缓冲区上：既不是标签，也编辑不到。
+
+**聊天输入框那个 view 不算「别的标签」**：它也在 `BASE:VIEWS` 里（挂面板时 ATTACH-VIEW
+推进去的），可 `FRAME:BUFFERS` 把它滤掉了。判「这是不是最后一个标签」时若把它算作
+remaining，最后一个真标签就会被关掉（实测：关完之后标签表空了）；它也不能当替换目标。
+所以判据只用能当标签的 view，但改 `BASE:VIEWS` 时仍保留它。"
   (when (eq buffer (frame-chat-input-buffer frame))
     (mini:display-message "那块是聊天输入框，不是标签页。")
     (return-from close-buffer-tab nil))
   (let* ((views (base:views frame))
-         (view (find buffer views
-                     :key (lambda (view) (base:buffer (base:analyzer view)))
-                     :test #'eq))
-         (remaining (remove view views)))
-    ;; 这是「不允许」而不是「出错」：原来这里 signal 一个 plain ERROR，它不在
-    ;; gui.lisp 那个 handler-case 的捕获类型里（那里接的是 CLIMACS-ERROR），于是
-    ;; 逃到命令循环，而 frame 线程上报错又进不了调试器——窗口就此冻住。改成在
-    ;; 迷你缓冲里说一声，缓冲区不动。
-    (unless remaining
+         (buffer-of (lambda (view) (base:buffer (base:analyzer view))))
+         (input-buffer (frame-chat-input-buffer frame))
+         (doomed (remove-if-not (lambda (view) (eq buffer (funcall buffer-of view)))
+                                views))
+         (kept (remove-if (lambda (view) (eq buffer (funcall buffer-of view)))
+                          views))
+         ;; 能撑标签的那些：把聊天输入框那个 view 排掉。
+         (tab-kept (remove-if (lambda (view)
+                                (eq input-buffer (funcall buffer-of view)))
+                              kept)))
+    (unless tab-kept
       (mini:display-message "最后一个标签不能关：先 New buffer 开一个。")
       (return-from close-buffer-tab))
     ;; **先记住窗格，再动手摘**：HIDE-VIEW 会把那个 view 的 window 清掉，而
-    ;; FRAME:WINDOWS 只看有 window 的 view —— 关掉的若是当前那个，PRESENT-WINDOW
-    ;; 立刻变成 NIL，之后再想问「窗格在哪」就问不到了（原来就是在这里折的：窗格
-    ;; 一直停在已经关掉的那个缓冲区上，而 present-window 是 NIL）。
-    (let ((pane (frame:present-window frame))
-          (remaining-buffers (mapcar (lambda (view)
-                                       (base:buffer (base:analyzer view)))
-                                     remaining)))
-      (setf (base:views frame) remaining)
-      (when view (ignore-errors (base:hide-view view)))
+    ;; FRAME:WINDOWS 只看有 window 的 view。
+    (let ((panes (remove nil (mapcar #'base:window doomed)))
+          (remaining-buffers (mapcar buffer-of tab-kept)))
+      (setf (base:views frame) kept)
+      (dolist (view doomed) (ignore-errors (base:hide-view view)))
       (refresh-buffer-menu frame)
       (refresh-tab-bar frame)
-      ;; 关掉的若是窗格正在显示的那个，就换到剩下的第一个。**比的是缓冲区**：
-      ;; 原来这里拿一个缓冲区去 MEMBER 一个 view 列表 ✗，永远不成立 ✗，于是每次都
-      ;; 走一遍 SHOW-BUFFER（而那又顺手造了个新 view ✗）。
-      (let ((pane (or pane
-                      (find-if (lambda (window) (typep window 'eikonal.clim.base:text-pane))
-                               (frame:windows frame)))))
-        (when (and pane
-                   (not (member (buffer-of-pane pane) remaining-buffers :test #'eq)))
-          (show-buffer (first remaining-buffers) frame pane))))))
+      ;; 关掉的那些 view 原来占的窗格，各自换成剩下的第一个缓冲区。没有占着窗格的
+      ;; （缓冲区本来就没显示）就退回编辑器那一块 —— 用 EDITOR-WINDOW 而不是
+      ;; PRESENT-WINDOW：字在聊天输入框里时后者指的是那块输入窗格，拿它当替换目标会
+      ;; 把面板底下的输入框换成普通缓冲区。
+      (let ((replacement (first remaining-buffers)))
+        (dolist (pane (or panes (list (editor-window frame))))
+          (when (and pane
+                     (typep pane 'eikonal.clim.base:text-pane)
+                     (not (eq pane (frame-chat-input frame)))
+                     (not (member (buffer-of-pane pane) remaining-buffers :test #'eq)))
+            (show-buffer replacement frame pane)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
