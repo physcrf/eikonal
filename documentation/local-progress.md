@@ -93,6 +93,11 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 
 ### 3.2 McCLIM（本地 fork：14 个提交 + 工作区 15 处改动）
 
+> **2026-10-07 更新**：这个 fork 已移出本仓，成独立仓
+> [physcrf/mcclim](https://github.com/physcrf/mcclim)（本地按 `local-projects/mcclim/`
+> 检出）；移出时那份 git 元数据（当时叫 `.git-local`）已经没有 `objects/`、`refs/`，
+> 下面这段「14 个提交」是当时的历史记录，新仓是从工作树起的快照提交。见 §8。
+
 这个 checkout **没有 remote**，14 个提交就是本地历史（不是上游 master）。最近几条：
 
 ```
@@ -134,6 +139,9 @@ da63e48 panes: flat light theme, flat scroll bars, larger default fonts
 | McCLIM | `94f1cd1` | Remove the bundled Climacs application |
 | McCLIM | `38a4d2b` | Fix typing, input gestures and software rendering for the SDL2 port |
 | esclados | `d944e88` | Adapt to the SDL2 input layer and let the minibuffer honour :HEIGHT |
+
+> **2026-10-07 更新**：McCLIM 那一份已移出为独立仓并推送（见 §8），本表记的是当时
+> 并入在本仓里的状态；esclados 仍在 `esclados/` 随本仓走。
 
 之后本仓库还有几个本地提交（同样没有 push）：`09c6e32` 只留富文本框架、`684db62`
 把数学例子移出默认扩展集、`fde6838` 修框架审计的断言数、`d917ecb` repaint 之后重画、
@@ -376,6 +384,40 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-07（mcclim 与 sdl2 移出为独立仓；两个 CI workflow 跟上）
+
+把本仓里的两份「收编」checkout 拆出去：`eikonal/mcclim` 与 `eikonal/sdl2` 移到
+`local-projects/` 根下、各自成仓并推送（[physcrf/mcclim](https://github.com/physcrf/mcclim)、
+[physcrf/sdl2](https://github.com/physcrf/sdl2)）。两者都没有可用的本地历史 —— mcclim
+的 `.git-local` 是个没有 `objects/`、`refs/` 的空壳，sdl2 连 git 目录都没有 —— 所以新仓
+各是一次快照提交：mcclim 698 个文件、sdl2 51 个。系统名（`eikonal.mcclim*` /
+`eikonal.sdl2`）没变，`dev/bootstrap.lisp` 注册的源码树是整棵 `local-projects/`，所以
+编辑器构建照旧找得到它们（`asdf:find-system` 与 `eikonal.clim.lisp` 从新位置编译都复核过）。
+本仓随之删掉这两个目录（767 个文件）。
+
+拆完 CI 立刻红了两处，原因与修法：
+
+- **两个 workflow 都只 checkout 自己那一个仓。** 拆仓前 mcclim、sdl2 就在树里，所以
+  `build-binary` 能编；拆出去之后它要 `eikonal.mcclim`（mcclim 仓）与 `eikonal.sdl2`
+  （sdl2 仓），而 mcclim 的 `CI.yml` 要 `eikonal.sdl2`（sdl2 仓）与 `eikonal.cluffer*`
+  （**本仓**：CLIM core 依赖 cluffer 的 fork，依赖闭包实测）。现在两边都在自己那次
+  checkout 之后把兄弟仓检进工作区（`path: mcclim` / `path: sdl2` / `path: eikonal`），
+  递归扫描的源码树即可发现。三个仓都是私有的，跨仓 checkout 用默认 `GITHUB_TOKEN`
+  读不到，所以 workflow 写的是 `token: ${{ secrets.CI_TOKEN || github.token }}`：在
+  mcclim 与 eikonal 两个仓各加一个名为 `CI_TOKEN` 的 PAT secret（对三个仓
+  Contents: Read）即可，或者把三个仓设为 public 走默认 token。
+- **mcclim 的 `CI.yml` 测试步骤改成先 `ql:quickload` 再 `asdf:test-system`。** ASDF 能
+  通过 dist 索引找到 Quicklisp 的系统，但它们的源码只有被载入时才解包，直接
+  `asdf:test-system` 会缺依赖；`libsdl2-2.0-0` 也换成 `libsdl2-dev`，编 SDL2 绑定那步
+  要头文件。
+- **mcclim 的 `test-keyboard-events` 在 headless 下会把整个套件中止。** 它还按「可打印键
+  的 keydown 也作为 key 事件投递」的老行为断言，而后端 `keyboard.lisp` 的 `:keydown`
+  handler 故意丢掉它（字符由 `:TEXTINPUT` 事件带，两个都投就插两遍）；于是它等 3 个事件
+  只来 2 个，`keyboard-event-key-name` 收到 NIL 抛 `NO-APPLICABLE-METHOD`。现在断言按
+  后端实际行为写（文本事件带字符与派生键名、keyup 带键名无字符），且每条检查都容忍事件
+  缺失 —— 超时算一条 `[FAIL]`，不再中止套件。`SDL_VIDEODRIVER=offscreen` 本机实测
+  **135 checks、0 failures**。
 
 ### 2026-10-03 之五（开窗只留聊天面板：去掉顶上那行缓冲区按钮，`C-x e` 开关编辑区）
 
@@ -2048,15 +2090,16 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 │   ├── snapshots/                         真实窗口的截图（PPM 中间产物不入库）
 │   ├── tools/                             符号表与字体度量生成、探针
 │   └── bootstrap.lisp                     各脚本共用的 ASDF 重定向前置
-├── mcclim/                                本地 SDL2 fork（原独立 checkout，已并入）
 ├── esclados/                              本地改动的 ESA 框架
-├── cluffer/ text-editing/ stealth-mixin/ sdl2/    依赖项目
+├── cluffer/ text-editing/ stealth-mixin/  依赖项目
 ├── typesetting/                           排版库（公式扩展用）
 ├── utilities/print-items/                 工具库
 ├── papers/ TeXmacs/                       论文与只读的 TeXmacs 源码参考
 └── tools/                                 check-style.py、inventory.py 等仓库工具
 
 local-projects/                            （仓库之外）
+├── mcclim/                                本地 SDL2 fork（独立仓 physcrf/mcclim，2026-10-07 移出）
+├── sdl2/                                  SDL2 的 Lisp 绑定（独立仓 physcrf/sdl2，同批移出）
 ├── system-index.txt                       外部工具自动生成的 ASDF 系统索引（勿手工维护）
 └── _eikonal-fasl/                         编译缓存
 ```

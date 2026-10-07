@@ -52,6 +52,7 @@ minimal driver 跑回合，装哪棵树分 minimal / standard 两档，见「快
 前提条件
 
 * 64 位 SBCL 与 Quicklisp
+* 与本仓并列的 `mcclim/`、`sdl2/` 两份 checkout（各自是独立仓，见「目录与部件」）
 * 系统里装有 SDL2 运行库（Debian 系 `sudo apt-get install libsdl2-dev`）
 
 构建并校验，不开窗
@@ -120,8 +121,6 @@ EIKONAL_CHAT_PROFILE=standard sbcl --non-interactive \
 | 路径 | 来源 | 作用 |
 | --- | --- | --- |
 | [`code/`](code) | 本项目 | 编辑器本体 |
-| [`mcclim/`](mcclim) | 收编 | CLIM 实现，含 SDL2 后端 |
-| [`sdl2/`](sdl2) | 收编 | SDL2 的 Lisp 绑定 |
 | [`esclados/`](esclados) | 收编 | Emacs 风格的应用框架 |
 | [`cluffer/`](cluffer) | 收编 | 缓冲区协议库 |
 | [`text-editing/`](text-editing) | 收编 | 文本编辑操作协议 |
@@ -136,6 +135,13 @@ EIKONAL_CHAT_PROFILE=standard sbcl --non-interactive \
 
 「收编」指这个部件是直接从上游挪进来的，不是本项目写的。它保留自己的许可，
 本地只做了必要的适配改动。
+
+其中两块**不在本仓**：McCLIM fork 与 SDL2 绑定各自成仓
+（[physcrf/mcclim](https://github.com/physcrf/mcclim)、
+[physcrf/sdl2](https://github.com/physcrf/sdl2)），使用时按 `local-projects/` 里与本仓
+并列的两份 checkout（`mcclim/`、`sdl2/`）取出。ASDF 的源码树是整棵
+`local-projects/`，所以编辑器照旧按系统名找到 `eikonal.mcclim*` 与 `eikonal.sdl2`
+—— 构建前这两个目录要在。
 
 ### code/ 编辑器本体
 
@@ -167,7 +173,7 @@ EIKONAL_CHAT_PROFILE=standard sbcl --non-interactive \
 * [`code/extensions/`](code/extensions) 扩展。`math/` 把 TeX 盒变成行内公式，
   带符号表与度量数据；`rich-text/` 是富文本对象。
 
-### mcclim/ McCLIM，收编
+### McCLIM（独立仓 [physcrf/mcclim](https://github.com/physcrf/mcclim)）
 
 CLIM II 的一个实现，本地维护成单后端 fork，只留 CLIM 核心与 SDL2 后端。它提供
 编辑器用到的全部窗口、绘图、字体、事件与 presentation 机制，目录里是
@@ -178,10 +184,15 @@ CLIM II 的一个实现，本地维护成单后端 fork，只留 CLIM 核心与 
 擦除坐标，删掉 fork 自带的那个 Climacs 应用，另有主题与字号调整。改动快照在
 [documentation/local-changes/mcclim.patch](documentation/local-changes/mcclim.patch)。
 
-### sdl2/ cl-sdl2，收编
+它原先并在本仓（`mcclim/`），2026-10-07 移出为独立仓并推送，本地按
+`local-projects/mcclim/` 检出。移出时它留下的 git 元数据只剩一个没有 `objects/`、
+`refs/` 的空壳，所以新仓是从工作树起的快照提交；系统名（`eikonal.mcclim*`）没有变。
+
+### cl-sdl2（独立仓 [physcrf/sdl2](https://github.com/physcrf/sdl2)）
 
 SDL 2.0 的 Common Lisp 绑定，McCLIM 的 SDL2 后端通过它调用 C 库。这份是从
-Quicklisp 分发的 `cl-sdl2-20231021-git` 复制进来的，没有 git 历史。
+Quicklisp 分发的 `cl-sdl2-20231021-git` 复制进来的。原先并在本仓（`sdl2/`），
+2026-10-07 移出为独立仓并推送，本地按 `local-projects/sdl2/` 检出。
 
 ### esclados/ ESA 框架，收编
 
