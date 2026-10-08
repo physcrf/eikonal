@@ -35,16 +35,31 @@
 ;;; 会把刚执行的命令记到当前窗格上，而那个写入口只有 PANE-MIXIN 有 —— 不混的话每条命令
 ;;; 都会报 NO-APPLICABLE-METHOD。
 ;;;
-;;; :INCREMENTAL-REDISPLAY NIL 是**故意**的：重画时 McCLIM 会先把窗格清掉再调显示函数
-;;; （见 mcclim 的 REDISPLAY.LISP 与 PANE-NEEDS-REDISPLAY），于是显示函数只要把整段
-;;; 对话按顺序写一遍就行，不用自己做增量。
+;;; :DISPLAY-TIME T（默认值）而不是 :COMMAND-LOOP 是**必须**的（2026-10-08 改）：
+;;;
+;;; McCLIM 那边这块窗格的重画规则是（见 frames.lisp 的 REDISPLAY-FRAME-PANE）：
+;;; PANE-NEEDS-REDISPLAY 的值就是这里的 :DISPLAY-TIME，而重画一次之后**会把它落回 NIL**
+;;; —— 除非那个值是 :COMMAND-LOOP 或 :NO-CLEAR。所以
+;;;
+;;;   * :COMMAND-LOOP = **每执行一个命令都重画一遍** —— 打字就是每按一个键一遍；
+;;;   * T = 第一遍画出来后就不再自动画，等显式刷新（REFRESH-CHAT-TRANSCRIPT 那几处）。
+;;;
+;;; 原来这里是 :COMMAND-LOOP，短对话时看不出来，会话长到几十条、几千字（这里多半是汉字，
+;;; 这个 SDL2 软件端口画一个汉字约 0.37MS）之后，每按一个键都要把整段对话重放一遍：
+;;; 实测 34 条 / 3190 字时一次重放 1155MS，而真正插入那个字只要 5MS —— 于是「输入卡顿
+;;; 很严重」（聊天输入框与编辑区都一样，因为两块窗格共用一个 frame 的重画）。
+;;;
+;;; 增量重画（:INCREMENTAL-REDISPLAY T + 显示函数里的 UPDATING-OUTPUT）在这里**靠不住**：
+;;; 实测「不强制」的那条路（frames.lisp 里走 REDISPLAY 旧记录）画不出**新追加**的消息
+;;; （墨迹一点没变），而强制重画又总是整段重放。所以这里干脆不用增量，只靠显式刷新 ——
+;;; 面板内容只在 FOLLOW 那几处变（回合开始/结束、追加一条、切标签、开新对话）。
 (defclass chat-transcript-pane (pane:pane-mixin eikonal.clim:application-pane) ()
   (:default-initargs
    :background eikonal.clim:+white+
    :text-style *info-pane-text-style*
    :end-of-line-action :wrap
    :display-function 'display-chat-transcript
-   :display-time :command-loop
+   :display-time t
    :incremental-redisplay nil))
 
 ;;; 输入框：一块**真文本窗格**，与编辑窗格同一类（所以光标、插入、退格、移动、
@@ -162,7 +177,11 @@
                                  (chat:chat-message-text message))))))
 
 (defun display-chat-transcript (frame pane)
-  "把这一块面板的整段对话画出来（重画前 McCLIM 已经清过窗格）。"
+  "把这一块面板的整段对话画出来（重画前 McCLIM 已经清过窗格）。
+
+**只在显式刷新时才被调到**（窗格的 :DISPLAY-TIME 是 T，见上面那段注释）：这里每次都把
+整段对话按顺序写一遍，所以跟着「面板内容什么时候变」走 —— 回合开始/结束、追加一条、
+切标签、开新对话，都在 REFRESH-CHAT-TRANSCRIPT 那一处收口。"
   (declare (ignore frame))
   (let* ((frame (eikonal.clim:pane-frame pane))
          (session (and (typep frame 'climacs) (frame-chat-session frame))))
@@ -179,7 +198,7 @@
             (chat-draw-message pane message))))))
 
 (defun refresh-chat-transcript (frame)
-  "让对话面板重画一次。"
+  "让对话面板重画一次（**面板内容变了的每一处都要调到这儿**，见窗格那段注释）。"
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
