@@ -387,6 +387,12 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 
 ### 2026-10-07（mcclim 与 sdl2 移出为独立仓；两个 CI workflow 跟上）
 
+> **同日追加（应要求）**：CI 整体去掉 —— `eikonal/.github/workflows/build-binary.yml`
+> 与 `mcclim/.github/workflows/CI.yml` 两个文件删除，仓库里不再有 workflow，所以下面
+> 那段里的 `CI_TOKEN`／兄弟仓 checkout 都不再需要（远端 Actions 里那几次失败的 run
+> 记录还留着，仓库页上不再触发新的）。mcclim 那处键盘测试与后端行为的对齐是独立的
+> 修正，留在提交里：手动 `asdf:test-system` 仍可跑，headless 下 135 checks 全过。
+
 把本仓里的两份「收编」checkout 拆出去：`eikonal/mcclim` 与 `eikonal/sdl2` 移到
 `local-projects/` 根下、各自成仓并推送（[physcrf/mcclim](https://github.com/physcrf/mcclim)、
 [physcrf/sdl2](https://github.com/physcrf/sdl2)）。两者都没有可用的本地历史 —— mcclim
