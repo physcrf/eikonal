@@ -479,6 +479,28 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-08 之八（迷你缓冲读行：真键盘的手势形状要认全，否则「按回车没反应」）
+
+用户报「选择的时候无法回车」——模型用 `ask_user_question` 问出来、面板上也写了那条
+`问题：`，敲了数字按回车却不结束。从会话记录能看出症状：那一问的答案是
+`selected: []`、`custom: "111111"` —— 数字**进去了**（读行那条路在跑），前面几次回车被
+**吃掉**，最后那次把攒着的一行交上去当成了「自定义答案」。
+
+根因是 `READ-MINIBUFFER-LINE` 只认三种形状里的两种：**字符**（`#\Return` / `#\Newline`）、
+`ACTIVATION-GESTURE-P`、和几个写死的键名（`:TAB` / `:BACKTAB`）。真键盘上编辑键的字符是
+SDL2 后端照自己的 `*KEY-NAME->CHARACTER*` 补的（只有 `:RETURN` / `:BACKSPACE` / `:TAB` /
+`:DELETE` 四格），**小键盘回车之类没有那一格**：那种手势只有键名（`:KP-ENTER`），既不是字
+符、`ACTIVATION-GESTURE-P` 也未必认，于是被 `COND` 默默丢掉。合成按键（`PUSH-KEY`）自己
+带着 `:KEY-CHARACTER`，所以一直测不出来 —— 这也是为什么 live 检查全绿而真人按不动。
+
+- 新 `GESTURE-CHAR-OR-KEY-NAME`：先把手势规整成「字符或键名关键字」（字符原样；关键字原
+  样；**事件对象**取 `KEYBOARD-EVENT-CHARACTER` / `KEYBOARD-EVENT-KEY-NAME`），读行那条
+  `COND` 三种形状都判。
+- 结束手势放宽到 `#\Return` / `#\Newline` / `:RETURN` / `:NEWLINE` / `:ENTER` / `:KP-ENTER`
+  / `:LINEFEED`；退格放宽到 `:BACKSPACE` / `:DELETE`；补全放宽到 `:ISO-LEFT-TAB`。
+- 验证：`./run.sh` 的 `BUILD-OK`；`check-style.py` 134 个文件 0 问题。**真键盘那一趟要用户
+  在窗口里按**（`dev/repl/x-test-input.py` 那条路要在别人的窗口上按键，不适合代跑）。
+
 ### 2026-10-08 之七（`~/.eikonalrc` 变成 Lisp 初始化文件，像 .emacs）
 
 用户在面板里让 agent 做的（「`.eikonalrc` 用 lisp 代码，像 `.emacs` 那样」）。它问清了三个

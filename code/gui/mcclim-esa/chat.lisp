@@ -312,6 +312,28 @@
           (t (let ((prefix (longest-common-prefix matches)))
                (values prefix (not (string= prefix input))))))))
 
+(defun gesture-char-or-key-name (gesture)
+  "把手势规整成「字符或键名关键字」；认不出给 NIL。
+
+**真键盘与合成按键送来的形状不一样**，读行那条路三种都要认：
+
+  * 合成按键（`PUSH-KEY` / `DISTRIBUTE-EVENT`）自己带着 `:KEY-CHARACTER`，读手势直接拿到
+    **字符**（`#\\Return` 之类）；
+  * 真键盘上，SDL2 后端只给**编辑键**补字符（它自己的 `*KEY-NAME->CHARACTER*`：Return /
+    Backspace / Tab / Delete），**小键盘回车之类没有那一格** —— 那种手势就是**键名**
+    （`:KP-ENTER`），而且 `ACTIVATION-GESTURE-P` 也未必认；
+  * 别的后端（或 CLIM 直接把事件交出来时）还可能是**事件对象**本身。
+
+少了这一手，前两种里没被认出的那一半会被 `COND` 默默丢掉 —— 表现就是「字打进去了、
+按回车没反应」（用户报的正是这个：那一问的答案是 `selected: []`、`custom: \"111111\"`，
+前面几次回车全被吃掉，最后一次才把攒着的一行交上去）。"
+  (cond ((characterp gesture) gesture)
+        ((and (symbolp gesture) (keywordp gesture)) gesture)
+        ((typep gesture 'eikonal.clim:keyboard-event)
+         (or (eikonal.clim:keyboard-event-character gesture)
+             (eikonal.clim:keyboard-event-key-name gesture)))
+        (t nil)))
+
 (defun read-minibuffer-line (pane prompt &key default completions)
   "在 PANE 上读一整行（先显示 PROMPT）：可打印字符累积、退格删一个、Return 结束、Escape 取消。
 
@@ -361,24 +383,29 @@
                       (> (length completions) 10)))))))
       (redraw)
       (loop
-        (let ((gesture (eikonal.clim:read-gesture :stream pane)))
+        (let* ((raw (eikonal.clim:read-gesture :stream pane))
+               (gesture (gesture-char-or-key-name raw)))
           (cond
             ;; Escape 取消：返回 NIL，让调用方知道「什么都没输入」和「输入了空串」的区别。
             ((or (and (characterp gesture) (char= gesture #\Escape))
                  (eq gesture :escape))
              (return (values nil t)))
-            ;; Return／Newline 两种字符都当结束：`ACTIVATION-GESTURE-P` 对**裸字符**手势
-            ;; 未必认得（它内部走 EVENT-MATCHES-GESTURE-NAME-P，而那个对裸字符不可靠 ——
-            ;; esclados 的输入层注释里记着同一件事），所以自己再判一次。少了这一判，
-            ;; 打字进去、按 Return 不结束（实测：消息发不出去）。
-            ((or (eikonal.clim:activation-gesture-p gesture)
+            ;; Return／Newline／小键盘回车都当结束。这里**三种形状都要认**（见
+            ;; GESTURE-CHAR-OR-KEY-NAME 的注释）：光认字符时，小键盘回车那种「只有键名、
+            ;; 没有字符」的手势会被整个丢掉，表现就是「按回车没反应」（用户报的正是这个）。
+            ;; `ACTIVATION-GESTURE-P` 对自己判一次（它对裸字符手势未必可靠 —— esclados
+            ;; 的输入层注释里记着同一件事），所以两个都留着。
+            ((or (eikonal.clim:activation-gesture-p raw)
                  (and (characterp gesture)
-                      (or (char= gesture #\Return) (char= gesture #\Newline))))
+                      (or (char= gesture #\Return) (char= gesture #\Newline)))
+                 (member gesture '(:return :newline :enter :kp-enter :linefeed)
+                         :test #'eq))
              (let ((line (text)))
                (return (values (if (and (zerop (length line)) default) default line)
                                nil))))
-            ((and (characterp gesture)
-                  (or (char= gesture #\Backspace) (char= gesture #\Rubout)))
+            ((or (and (characterp gesture)
+                      (or (char= gesture #\Backspace) (char= gesture #\Rubout)))
+                 (member gesture '(:backspace :delete) :test #'eq))
              (when (plusp (fill-pointer chars))
                (decf (fill-pointer chars))
                (redraw)))
@@ -388,7 +415,8 @@
             ;; 一列）。
             ((or (and (characterp gesture) (char= gesture #\Tab))
                  (eq gesture :tab)
-                 (eq gesture :backtab))
+                 (eq gesture :backtab)
+                 (eq gesture :iso-left-tab))
              (try-complete))
             ((and (characterp gesture) (graphic-char-p gesture))
              (vector-push-extend gesture chars)
