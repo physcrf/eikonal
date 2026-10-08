@@ -90,7 +90,7 @@ def climacs_windows(d):
     tree = subprocess.run(["xwininfo", "-root", "-tree"], capture_output=True, text=True).stdout
     ids = []
     for line in tree.splitlines():
-        if '"Climacs"' in line and '("sbcl" "sbcl")' in line:
+        if '"Eikonal"' in line and '("sbcl" "sbcl")' in line:
             ids.append(int(line.split()[0], 16))
     return ids
 

@@ -195,7 +195,7 @@ REDISPLAY-FRAME-PANE：McCLIM 的输出属于 frame 自己的事件线程，别�
                                   :output :string :ignore-error-status t))))
     (when tree
       (loop for line in (uiop:split-string tree :separator '(#\Newline))
-            when (and (search "\"Climacs\"" line)
+            when (and (search "\"Eikonal\"" line)
                       (search "(\"sbcl\" \"sbcl\")" line))
               collect (first (uiop:split-string line))))))
 

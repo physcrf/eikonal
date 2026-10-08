@@ -29,7 +29,7 @@
                                   :output :string :ignore-error-status t))))
     (if tree
         (loop with start = 0
-              for at = (search "\"Climacs\"" tree :start2 start)
+              for at = (search "\"Eikonal\"" tree :start2 start)
               while at
               do (setf start (1+ at))
               count (let ((line-end (or (position #\Newline tree :start at) (length tree))))

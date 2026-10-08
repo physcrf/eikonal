@@ -242,6 +242,9 @@ scroller，父级永远是 viewport。"
    ;; 用 EXECUTE-FRAME-COMMAND 请 frame 线程去问，然后自己等答案。
    (user-question :accessor frame-user-question :initform nil
                   :documentation "模型正在问人的问题（PENDING-QUESTION），没有就是 NIL。"))
+  ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 CLIMACS → "Climacs"，
+  ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
+  (:pretty-name "Eikonal")
   ;; 菜单栏去掉了：顶部只留标签栏。缓冲区相关的命令仍在命令表与快捷键里
   ;; （C-M-N 新建、C-M-W 关闭、C-x C-f / C-x C-s / C-x C-w、C-M-O 打开），
   ;; REFRESH-BUFFER-MENU 找不到菜单栏会自己跳过。
@@ -395,7 +398,7 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
                              collect buffer)
                      :test #'eq :from-end t))
 
-(defun climacs (&key new-process (process-name "Climacs"))
+(defun climacs (&key new-process (process-name "Eikonal"))
   (with-open-file (stream
                    (uiop:xdg-config-home "eikonal" "init.lisp")
                    :if-does-not-exist nil)

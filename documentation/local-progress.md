@@ -474,6 +474,22 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-08 之五（应用名改成 Eikonal：窗口标题、进程名，以及按名字找窗口的脚本）
+
+用户让面板里的 agent 做「把本 app 名字改成 Eikonal」；它改到「验证构建」那一步时窗口被
+关掉，回合随进程一起断了，改动留在工作区。这一条是把它收口、验证、提交。
+
+- `gui.lisp`：frame 加 `(:pretty-name "Eikonal")`（不给的话取 frame 类名 CLIMACS →
+  "Climacs"），`CLIMACS` 的 `process-name` 也从 `"Climacs"` 改成 `"Eikonal"`。
+- `dev/repl` 四个**按窗口名找窗口**的地方跟着改（`climacs-tools.lisp` 的
+  `CLIMACS-WINDOW-IDS`、`close-stray-windows.py`、`test-multi-window.lisp`、
+  `x-test-input.py`）：窗口标题变了，脚本不改就找不到窗口，输入测试与关窗工具都会失灵。
+- **类名与命令表名不动**（frame 类 `CLIMACS`、`climacs` 命令表、`climacs-init.lisp`
+  这些）：那是内部标识，不是给人看的名字。
+- 验证：`./run.sh` 的 `BUILD-OK` 与 `CORE-IS-LANGUAGE-NEUTRAL`；窗口真以 "Eikonal" 开出来
+  （`xwininfo` 里 `0x… "Eikonal": ("sbcl" "sbcl")`），改过的 `close-stray-windows.py`
+  能列到它；`dev/audits` 二十套失败数都是 0；`check-style.py` 132 个文件 0 问题。
+
 ### 2026-10-08 之四（模型问人：面板上问、迷你缓冲答；没界面就立刻拒掉）
 
 用户报的是「第二条消息没有回应」。查下来不是没回应：那一回合**卡在 `ask_user_question`

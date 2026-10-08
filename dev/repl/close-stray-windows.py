@@ -34,7 +34,7 @@ tree = subprocess.run(["xwininfo", "-root", "-tree", "-display", display],
 
 
 def windows(pattern):
-    return re.findall(r'(0x[0-9a-f]+) "Climacs"[^\n]*' + pattern, tree)
+    return re.findall(r'(0x[0-9a-f]+) "Eikonal"[^\n]*' + pattern, tree)
 
 
 clients = windows(r'\("sbcl" "sbcl"\)')
