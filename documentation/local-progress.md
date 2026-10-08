@@ -368,6 +368,9 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   这既是一个缺口（没有输入编辑的历史、补全），也意味着以后要用 `ACCEPT` 的地方
   得先把 McCLIM/ESCLADOS 那一套修好。聊天输入框也不走它 —— 但它现在是一块普通缓冲区
   （2026-09-30 起），按键照常走命令循环，见下一条。
+- **后端接进窗口的开关**（2026-10-08 之三，见 §8）：`EIKONAL_CHAT=1
+  EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh` 一条起来；真窗口里跑通 standard 档
+  那一回合的证据在 `dev/repl/check-live-chat-dsh.lisp`（要凭据与网络）。
 
 ### 6.5 撤销/重做（2026-10-08 实现）
 
@@ -465,6 +468,45 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-08 之三（在 climacs 里拉起 dsh 的 standard 档）
+
+用户的要求就一句：「先在 climacs 拉起 dsh 的标准模式」。标准档的驱动早就接好了（见
+2026-10-03 之三/之四），这一轮补的是**让它在这台机器上真能跑起来**的三件事。
+
+- **缺的第三方系统补齐了。** `eikonal.chat.dsh` 依赖整棵 `dsh`，而 dsh 的 `util/json`
+  直接依赖 `com.inuoe.jzon`、`util/http` 直接依赖 `dexador` —— 本机 quicklisp 里这两个
+  （连同依赖树）都不在（只有 45 个系统）。**开发沙盒不让 quicklisp 往 `~/.quicklisp`
+  写**（`ensure-installed` 报 `Read-only file system`），所以按**分发版的原始 tarball**
+  （版本与 dist 完全一致，不是 git HEAD）解到 `local-projects/_quicklisp-extra/` 下，
+  ASDF 的源码树扫描自己就找到了。一共 21 个包：jzon、dexador、usocket、quri、fast-http、
+  smart-buffer、chunga、chipz、cl+ssl、cl-base64、cl-cookie、cl-utilities、fast-io、idna、
+  local-time、proc-parse、static-vectors、trivial-mimes、xsubseq，以及后来才发现还差的
+  两个 —— plump、array-utils（第一轮只按 HTTP 那条闭包算，漏了整棵 dsh 伞；后来用 ASDF
+  静态走了一遍整棵树，203 个系统，比一个个试快得多）。正常 shell 里一条
+  `(ql:quickload "dexador")` + `(ql:quickload "com.inuoe.jzon")` 就够；
+  `_quicklisp-extra/` 只是沙盒里的替代放置，随时可删。
+- **`run.sh` 多了 `EIKONAL_CHAT=1` 开关。** 以前要把后端接进窗口，得照 README 手抄两句
+  `--eval`（`asdf:load-system` + `climacs`），而那两句会绕过 `dev/bootstrap.lisp` 给 ASDF
+  做的重定向与源码树注册。现在 `EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=standard
+  EIKONAL_RUN=1 ./run.sh` 一条就起来；不带 `EIKONAL_RUN=1` 时它把登记到的档打印出来
+  （`=== CHAT-BACKEND-LOADED: dsh (STANDARD) ===`），是「后端装没装起来」最快的检查。
+  开关放在 `CORE-IS-LANGUAGE-NEUTRAL` 断言**之后**：核心仍然不依赖它。
+  写这一块时又踩到「`run.lisp` 是被 `LOAD` 当**源码**读的」：直接写 `eikonal.chat.dsh:…`
+  会在**读取期**报「Package EIKONAL.CHAT.DSH does not exist」，改成运行期 `find-symbol`。
+- **验证。** `dev/audits/check-chat-dsh.lisp` 现在 **17 项 0 失败**（它本来就有一段
+  standard 档：显式 `:PROFILE :STANDARD` → 装树 → 跑一个脚本化回合 → 拆干净）；两个档都
+  经 `run.sh` 加载成功；真模型那边 standard 档一回合拿到 `4`。最后
+  **9 项在真窗口里全过** —— 新脚本 `dev/repl/check-live-chat-dsh.lisp`：
+  `EIKONAL_CHAT_PROFILE=standard` 起编辑器，往面板输入框打「只回答一个数字：2+2 等于几？」
+  按回车，面板那条会话的后端是 dsh、档是 STANDARD、回合跑完状态回 `:idle`、拿回来的是
+  真回答而不是兜底那条 `:error`，屏幕上墨迹也真的多了。
+- **两个只有沙盒里才需要的环境变量**（正常 shell 都不用）：
+  `DSH_HOME=…/local-projects/_dsh-home` —— standard 树的家目录（会话与存储写在它下面），
+  沙盒不让写 `~/.dsh`；那种失败的表现就是「这一回合没有产出任何内容」，查法是读 dsh 会话
+  `:turn/end` 记录里的 `:reason`（两次实测分别是 `MKDIR Read-only file system` 与
+  `MISSING_CREDENTIAL` —— 后者是因为 REPL harness 不像 `run.sh` 会 source
+  `~/.eikonalrc`）。两条都写在 `check-live-chat-dsh.lisp` 的头注释里。
 
 ### 2026-10-08 之二（`C-x b`：按名字切缓冲区，读一行那条路加补全 / 默认值 / 取消）
 

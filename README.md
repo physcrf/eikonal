@@ -80,8 +80,16 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 (eikonal.clim.base:climacs)
 ```
 
-要把聊天接到隔壁的 dsh，再显式加载它的后端（要拉进 dsh 的一大批系统，所以不在默认
-构建里；真跑模型需要凭据，见下）
+要把聊天接到隔壁的 dsh，把后端加进启动那一趟就行（要拉进 dsh 的一大批系统，所以不在
+默认构建里；真跑模型需要凭据，见下）：
+
+```sh
+EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh
+```
+
+`EIKONAL_CHAT=1` 不带 `EIKONAL_RUN=1` 单独跑一次是「后端装没装起来」最快的检查：它加载
+后端并把登记到的档打出来（`=== CHAT-BACKEND-LOADED: dsh (STANDARD) ===`）。REPL 里
+则是显式加载：
 
 ```lisp
 (asdf:load-system "eikonal.chat.dsh")
@@ -93,12 +101,12 @@ source 它并把里面的变量导进环境。本机的实际文件放在 `~/Nut
 成环境变量（它自己的顺序是「进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` >
 `~/.dsh/.env`」）。
 
-后端装哪一档由 `EIKONAL_CHAT_PROFILE` 选（**在加载上面那个系统之前设**），默认极简：
+后端装哪一档由 `EIKONAL_CHAT_PROFILE` 选（**在加载那个系统之前设**，所以是环境变量而不是
+REPL 里的一句话），默认极简：
 
 ```sh
-EIKONAL_CHAT_PROFILE=standard sbcl --non-interactive \
-  --eval '(asdf:load-system "eikonal.chat.dsh")' \
-  --eval '(eikonal.clim.base:climacs)'
+EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=minimal  EIKONAL_RUN=1 ./run.sh   # 极简（默认）
+EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh   # dsh 的标准模式
 ```
 
 或者在同一个进程里显式造一个（登记表按名字 `dsh` 去重，它会顶掉加载时登记的那个默认后端）：
@@ -107,6 +115,10 @@ EIKONAL_CHAT_PROFILE=standard sbcl --non-interactive \
 (eikonal.chat:register-chat-backend
  (make-instance 'eikonal.chat.dsh:dsh-chat-backend :profile :standard))
 ```
+
+本机上调试时还有一个环境变量会用到：`DSH_HOME`（默认 `~/.dsh`）是 dsh 那棵树的家目录，
+会话与存储都写在它下面。开发沙盒只允许写工作区，所以在**沙盒里**要把它指进去
+（`DSH_HOME=…/local-projects/_dsh-home`），正常 shell 里不用管。
 
 `standard` 档装的是 dsh 标准模式的 host 面 + agent 面（文件编辑、shell、检索、skills、
 计划、目标……），`minimal` 档只有一个持久 shell。**回合那一套是同一个**（minimal driver
@@ -302,7 +314,10 @@ dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 `dev/repl/check-live-undo.lisp`（先 `C-x e` 打开编辑区，再按真实按键：三个打字命令合成
 一步、一次 `C-_` 全撤、`C-?` 重做、换行断开，15 项全过）；切缓冲区另有
 `dev/repl/check-live-buffer-switch.lisp`（C-x b 空输入、TAB 补全、新名字开新块、来回跳、
-Escape 取消，10 项全过）。风格检查
+Escape 取消，10 项全过）；还有一份**真连模型**的
+`dev/repl/check-live-chat-dsh.lisp`（`EIKONAL_CHAT_PROFILE=standard` 起编辑器的真窗口，
+往面板输入框打一句话按回车，验会话后端是 dsh、standard 档、拿回来的是真回答而不是兜底的
+`:error`，9 项全过；它要凭据与网络，所以不在不开窗那一套里）。风格检查
 
 ```sh
 python3 tools/check-style.py

@@ -67,6 +67,41 @@
         (format t "~&=== EXTENSIONS-FAILED: ~a ===~%" c)
         (uiop:quit 5)))))
 
+;;; The model backend is the other opt-in: EIKONAL_CHAT=1 loads the dsh backend
+;;; (the same-process bridge to the checkout next door), and
+;;; EIKONAL_CHAT_PROFILE=minimal|standard picks which tree it boots - standard
+;;; is dsh's "standard mode" (file editing, shell, search, skills, plan, goal).
+;;; It reads the profile when the backend is made, i.e. while loading the
+;;; system, so the variable has to be set before this block runs - which is why
+;;; it is a run.sh environment variable and not a REPL call.
+;;;
+;;; Loading it here (rather than asking everyone to paste the two forms from
+;;; README) also means EIKONAL_CHAT=1 **without** EIKONAL_RUN=1 is a usable
+;;; check on its own: it prints which profile the registered backend got.
+;;; It stays after the CORE-IS-LANGUAGE-NEUTRAL assertion above on purpose -
+;;; the core must still build without it.
+(let ((chat (uiop:getenv "EIKONAL_CHAT")))
+  (when (and chat (plusp (length chat)) (not (string-equal chat "0")))
+    (handler-bind ((warning #'muffle-warning))
+      (handler-case
+          (progn
+            (ql:quickload "eikonal.chat.dsh" :silent t)
+            (let* ((backend (eikonal.chat:find-chat-backend "dsh"))
+                   ;; Look the reader up **at run time**: this file is LOADed as
+                   ;; source, and EIKONAL.CHAT.DSH only came into existence on
+                   ;; the line above - writing `eikonal.chat.dsh:...` here is a
+                   ;; read-time "Package EIKONAL.CHAT.DSH does not exist".
+                   (profile (and backend
+                                 (let ((reader (find-symbol "DSH-CHAT-BACKEND-PROFILE"
+                                                            "EIKONAL.CHAT.DSH")))
+                                   (and reader (fboundp reader) (funcall reader backend))))))
+              (format t "~&=== CHAT-BACKEND-LOADED: ~a (~a) ===~%"
+                      (if backend (eikonal.chat:chat-backend-name backend) :unregistered)
+                      (or profile :unknown))))
+        (error (c)
+          (format t "~&=== CHAT-BACKEND-FAILED: ~a ===~%" c)
+          (uiop:quit 6))))))
+
 ;;; Only open a window when asked, so the build can be validated on its own.
 (unless (uiop:getenv "EIKONAL_RUN")
   (format t "~&=== (set EIKONAL_RUN=1 to launch the frame) ===~%")
