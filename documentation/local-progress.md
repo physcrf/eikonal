@@ -530,6 +530,16 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
   `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK`、`CORE-IS-LANGUAGE-NEUTRAL`、
   `CHAT-BACKEND-LOADED: dsh (STANDARD)`，随后打印「set EIKONAL_RUN=1 to launch the
   frame」并退出 0，全程没有窗口。
+- **（同日补）默认目录改成工作区根。** 编辑器的「默认目录」就是进程当前目录：没有
+  filepath 的缓冲区（scratch 页、聊天输入框）的 AI 锚点取 `(uiop:getcwd)`（`chat.lisp`
+  的 `BUFFER-ANCHOR`），`C-x C-f` 的相对路径也从它算（`files.lisp`）。原来它跟着启动时
+  所在的目录走 —— 在 `eikonal/` 里跑就是 eikonal 自己。现在 `run.sh` 在 exec 之前
+  `cd` 到**本 checkout 的上一级**（本机 `~/.quicklisp/local-projects`，即工作区根），
+  要换就设 `EIKONAL_DIRECTORY`。验证：默认 `pwd` = `local-projects`、
+  `EIKONAL_DIRECTORY=/tmp` 覆盖生效；镜像内
+  `(eikonal.clim.base::buffer-anchor (eikonal.base:make-empty-standard-buffer))` =
+  `/home/crf/.quicklisp/local-projects/`；`EIKONAL_RUN=0 ./run.sh` 照常
+  `BUILD-OK` + `CHAT-BACKEND-LOADED` 且不开窗。
 
 ### 2026-10-08 之九（把思考过程实时刷在面板上：边跑边画，不用等回合结束）
 

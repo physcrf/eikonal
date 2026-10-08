@@ -89,7 +89,13 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 EIKONAL_RUN=0 ./run.sh            # 只做构建与加载检查，不开窗
 EIKONAL_CHAT=0 ./run.sh           # 完全不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
+EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是本 checkout 的上一级）
 ```
+
+**默认目录**就是进程当前目录：没有 filepath 的缓冲区（scratch 页、聊天输入框）的 AI 锚点、
+`C-x C-f` 的相对路径都从它算。`run.sh` 开跑前会 `cd` 到本 checkout 的上一级 —— 本机也就是
+工作区根 `~/.quicklisp/local-projects` —— 所以开箱看到的是**整片工作区**而不是 eikonal 自己；
+要换用 `EIKONAL_DIRECTORY=/some/dir`。
 
 `EIKONAL_RUN=0` 只加载后端时会把登记到的档打出来（`=== CHAT-BACKEND-LOADED: dsh
 (STANDARD) ===`），是「后端装没装起来」最快的检查。REPL 里则是显式加载：
