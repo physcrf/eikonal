@@ -230,12 +230,11 @@ sbcl --non-interactive --load check-rich-text-framework.lisp
 
 ### 6.1 通用（与语言无关）
 
-- 缓冲区切换只有标签栏与「Buffers」菜单两条路，没有 `C-x b` 命令。
 - 没有 query-replace / 正则搜索（只有字面量增量搜索 `C-s`/`C-r`）。
 - CLIM 原生增量重绘（`display-lines` + `updating-output`）已写好但未接线：
   `gui.lisp` 保持 `:display-time nil` 且关掉 output recording，实际生效的是
   `view/fundamental/view.lisp` 里的行指纹方案（该文件 `gui.lisp:66-77` 有 NOTE 说明还差哪两件事）。
-  （撤销/重做 2026-10-08 做掉了，见 §6.5。）
+  （撤销/重做 2026-10-08 做掉了，见 §6.5；`C-x b` 也做掉了，见 §6.6。）
 
 ### 6.2 文本度量模型：每行实测（2026-09-20 实现，不等宽 / 不等高）
 
@@ -423,19 +422,97 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 - 一次命令里若先删后插同一个位置，逆操作靠断言（`invert-undo-entry` 里那条 `error`）保证
   对得上；真对不上时报错而不是静默改错地方，但还没有「历史与缓冲区脱节」时的恢复路径。
 
+### 6.6 按名字切缓冲区（`C-x b`，2026-10-08 实现）
+
+命令 `com-switch-to-buffer-by-name`（`code/gui/mcclim-esa/buffers.lisp`），三条都是 Emacs
+的行为：
+
+- **空输入 = 上一个缓冲区**：frame 上有一张「最近显示过的缓冲区」表（最近的在前），
+  `show-buffer` 每次显示都往里挪一条，`other-buffer` 取第一个不是当前那块、又还在标签栏
+  里的。于是连按两次 `C-x b` 在最常用的两块之间来回跳。
+- **TAB 补全**：候选是全部标签页的名字（聊天输入框那块不算）。规则在 `chat.lisp` 的
+  `complete-string` / `longest-common-prefix`：只剩一个候选就整个补上，否则补到最长公共
+  前缀；补不动就 BEEP 并把候选列在迷你缓冲上（下次按键重画时擦掉）。大小写敏感。
+- **名字不认识就开一块同名的**（Emacs 的 `C-x b 新名字 RET`）：名字撞车由
+  `unique-buffer-name` 加 `<2>` 后缀。
+- **编辑区收着时会自己开出来**（`set-editor-visible`）：开窗默认只留聊天面板，而 C-x b 的
+  意思就是「我要去编辑那块」；它顺带把字从聊天输入框交回编辑器。
+- Escape 取消（返回 NIL，与「输入了空串」区分开）。
+
+**读一行那条路（`read-minibuffer-line`）这一轮长出了三样**：`:default`（空输入取默认值）、
+`:completions`（TAB 补全）、Escape 取消。它是本树里读自由文本的唯一一条路，所以补全、
+默认值、取消三件事对**所有**问文本的命令都生效（`C-x C-f` 那一族问路径时也吃到了取消）。
+
+**仍然缺的**：
+
+- 补全只到最长公共前缀，没有「循环切换候选」、没有模糊/子串匹配（`C-x b` 那一套
+  ido/helm 式即时收窄没有）。
+- 没有「最近用过的名字」的输入历史（迷你缓冲里按 `M-p` 之类翻上一次输入的东西）。
+- 名字是唯一标识：两块缓冲区不能同名（`unique-buffer-name` 自动加后缀），所以没有
+  Emacs 那种「同名不同文件」的区分问题。
+- 标签切换仍然只有 `C-TAB` / `C-M-N` / `C-x b` 与点标签这几条；没有 `C-x C-b` 那样的
+  缓冲区列表。
+
 ## 7. 下一步（按性价比）
 
-1. `C-x b` 之类的缓冲区切换命令（标签栏与菜单已能切，缺一个键盘入口）。
-2. query-replace 与正则搜索。
-3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
+1. query-replace 与正则搜索。
+2. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关与按显示行移动 → 公式字形保真 / LaTeX 解析。
-4. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
+3. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
    （minor mode、按文件类型自动选模式、模式 hook）也记在 §4 末尾。
-5. 聊天（见 §6.4 与 §8 2026-09-29）：把对话面板自动滚到底 → 会话的清理（会话按锚点目录
+4. 聊天（见 §6.4 与 §8 2026-09-29）：把对话面板自动滚到底 → 会话的清理（会话按锚点目录
    常驻，目录对象关掉之后它的对话要不要回收） → 流式输出（那要先给 dsh 那一层补事件循环）。
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-08 之二（`C-x b`：按名字切缓冲区，读一行那条路加补全 / 默认值 / 取消）
+
+§7 里的下一项（当时写的是「`C-x b` 之类的缓冲区切换命令」）。状态见 §6.6；新文件
+`code/gui/mcclim-esa/buffers.lisp`、`dev/audits/check-buffer-switch.lisp`（36 项断言）、
+`dev/repl/check-live-buffer-switch.lisp`（真窗口 10 项）。
+
+- **切缓冲区本身早就有了**（`com-switch-to-buffer`，点标签与菜单走的就是它），缺的是
+  「从键盘给一个名字」这条路。所以这一轮加的不是「怎么切」，而是**怎么读一个名字**：
+  `com-switch-to-buffer-by-name` 在迷你缓冲上读一行，空输入取默认值、TAB 补全、Escape
+  取消、不认识的名字开一块新的。
+- **读一行那条路（`read-minibuffer-line`，chat.lisp）长出三个关键字参数**：`:default`
+  空输入取默认值、`:completions` TAB 补全、以及 Escape 返回 `(values NIL T)`。
+  「空串」与「NIL」因此是两件事：前者是「读到了空输入」（调用方可以拿默认值），后者才是
+  取消。`C-x C-f` 那一族问路径的 `read-path-argument` 顺带也吃到了取消（Escape 不再被
+  无声吞掉）。
+- **补全规则**（`complete-string` / `longest-common-prefix`）：候选里以输入开头的那些，
+  只剩一个就整个补上，否则补到最长公共前缀；补不动就 BEEP 并把候选列在迷你缓冲上。
+  按**字符**比，不按字节（候选里有汉字时按 `string=` 一段段砍会砍出半个字符）。
+  写这一对函数时踩到一个真窟窿：`longest-common-prefix` 原来拿 `(rest strings)` 当被比的
+  一侧，而 `first` 是从 `strings` 里挑出来的 —— 两个候选等长时 `reduce` 返回后一个，
+  于是「自己跟自己比」永远相等，`"abc"`/`"def"` 的前缀算成了 `"def"`。审计里那条
+  「没有公共字符给空串」就是它。
+- **「上一个缓冲区」是一张 MRU 表**，挂在 frame 上（`buffer-history`）：`show-buffer` 每次
+  显示都把它挪到最前（`note-buffer-in-history`，纯函数），`other-buffer` 取第一个不是当前
+  那块、还在标签栏里的（跳过已经关掉的）。于是连按两次 `C-x b` 在最常用的两块之间来回跳。
+  没有历史时退回标签顺序里的下一个；只有一块标签时给 NIL（那时没有「另一个」）。
+- **编辑区收着时会自己开出来**：开窗默认只留聊天面板，字交给聊天输入框（2026-10-03 之五），
+  而 `C-x b` 的意思是「我要去编辑那块」—— `switch-to-buffer-by-name` 先
+  `set-editor-visible`，顺带把字交回编辑器。
+- **一个把「什么都没发生」演得一模一样的分支**：`read-minibuffer-line` 里新加的四个局部
+  函数（`text` / `redraw` / `replace-text` / `try-complete`）互相调用，第一版写的是
+  `flet` —— `flet` 的名字只在 body 里可见、**不在彼此的定义里**，于是那些调用被编成对
+  全局函数的调用，运行时一进来就报 `The function EIKONAL.CLIM.BASE::TEXT is undefined`。
+  这个错误不是 `climacs-error`，从 `execute-frame-command` 的 handler-case 里逃出去，
+  表现是「按下 C-x b 什么都没发生」（第一次真窗口检查 6 条红全是它）。改成 `labels`，
+  并在 `dev/audits/audit-tools.lisp` 里顺手修掉同一类问题：那里用
+  `CLIMI::COMMAND-MENU-ITEM-COMMAND-NAME`（这棵树里没有这个函数）被 `ignore-errors`
+  静默吞掉，命令表的 dump 一直打的是 `#<...>`。
+- **验证**：`dev/audits/check-buffer-switch.lisp` **36 项断言 0 失败**（补全规则 9、
+  最长公共前缀 4、名字查找 6、MRU 表 4、另一个缓冲区 7、按键与命令表 5，以及
+  「这条命令没有必填参数」—— 有必填参数的话按键会去 ACCEPT 一个 presentation，而
+  ACCEPT 在这棵树的迷你缓冲上不可用）；`dev/repl/check-live-buffer-switch.lisp` 在真窗口里
+  **10 项全过**（C-x b 空输入切上一个并自己开编辑区、`"*s"` + TAB 补成 `"*scratch*"` 而
+  不是新开 `"*s"`、`fresh` 新开一块、连按两次来回跳、Escape 取消）。
+  回归：`check-chat`、`check-file-io`、`check-keybindings`、`check-undo`、
+  `check-decoration-editing`、`check-soft-wrap`、`check-rich-text` 全部 0 失败；
+  `tools/check-style.py` 128 个文件 0 问题。
 
 ### 2026-10-08（撤销/重做）
 
@@ -2189,16 +2266,17 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 ├── eikonal.extensions.asd                 扩展唯一入口（目前是空壳：语言支持已删）
 ├── code/                                  核心与扩展
 │   ├── base/ syntax/fundamental/          语言中立的编辑器核心（含 object.lisp、undo.lisp）
-│   ├── gui/mcclim-esa/                    GUI：窗口、标签栏、分区、视图、聊天面板（chat.lisp）
+│   ├── gui/mcclim-esa/                    GUI：窗口、标签栏、分区、视图、聊天面板（chat.lisp）、
+│   │                                      C-x b 按名字切缓冲区（buffers.lisp）
 │   ├── chat/ dsh/ 聊天：会话模型与后端协议；同进程接 dsh 的后端（可选系统）
 │   └── extensions/math/ rich-text/        扩展：公式、富文本（显式加载，不在默认清单）
 ├── documentation/
-│   ├── local-progress.md                  本文件（§6.5 撤销/重做）
+│   ├── local-progress.md                  本文件（§6.5 撤销/重做、§6.6 C-x b）
 │   ├── rich-text.md                       富文本架构（decorations / segments / 行内对象 / 图片 / 公式）
 │   └── local-changes/*.patch              改动快照
 ├── dev/                                   调试外围（见其 README.md）
 │   ├── repl/                              常驻 REPL 通道与调试工具（check-live-*.lisp）
-│   ├── audits/                            能力/按键/布局/富文本/撤销审计脚本
+│   ├── audits/                            能力/按键/布局/富文本/撤销/切缓冲区审计脚本
 │   ├── snapshots/                         真实窗口的截图（PPM 中间产物不入库）
 │   ├── tools/                             符号表与字体度量生成、探针
 │   └── bootstrap.lisp                     各脚本共用的 ASDF 重定向前置

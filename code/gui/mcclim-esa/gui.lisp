@@ -232,7 +232,12 @@ scroller，父级永远是 viewport。"
    (editor-visible-p :accessor frame-editor-visible-p :initform nil
                      :documentation "为真时右侧编辑区可见；NIL 时聊天面板铺满整幅。")
    (chat-rack :accessor frame-chat-rack :initform nil
-              :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。"))
+              :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。")
+   ;; 最近显示过的缓冲区，最近的在前（SHOW-BUFFER 里挪，见 TAB-BAR.LISP 的
+   ;; NOTE-BUFFER-SHOWN）。`C-x b` 空输入时的默认值就是这里第一个不是当前那个 ——
+   ;; Emacs 的 other-buffer 用一张全局 MRU 表，我们这张挂在 frame 上（见 BUFFERS.LISP）。
+   (buffer-history :accessor frame-buffer-history :initform '()
+                   :documentation "最近显示过的缓冲区，最近的在前；C-x b 的默认值看它。"))
   ;; 菜单栏去掉了：顶部只留标签栏。缓冲区相关的命令仍在命令表与快捷键里
   ;; （C-M-N 新建、C-M-W 关闭、C-x C-f / C-x C-s / C-x C-w、C-M-O 打开），
   ;; REFRESH-BUFFER-MENU 找不到菜单栏会自己跳过。

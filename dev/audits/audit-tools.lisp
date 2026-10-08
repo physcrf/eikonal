@@ -34,8 +34,16 @@
          (lambda (menu-name keystroke item)
            (declare (ignore menu-name))
            (push (cons (keystroke-string keystroke)
-                       (or (ignore-errors (climi::command-menu-item-command-name item))
-                           (princ-to-string item)))
+                       ;; 按菜单项的类型取值。**不要**用
+                       ;; CLIMI::COMMAND-MENU-ITEM-COMMAND-NAME —— 这棵树里没有这个函数
+                       ;; （原来那行是 IGNORE-ERRORS 包着的，于是每次都静默掉到
+                       ;; PRINC-TO-STRING，打出来是 `#<...>` 而不是命令名）。
+                       (case (eikonal.clim:command-menu-item-type item)
+                         (:menu (format nil "子命令表 ~a"
+                                        (eikonal.clim:command-menu-item-value item)))
+                         (:command (prin1-to-string
+                                    (eikonal.clim:command-menu-item-value item)))
+                         (t (princ-to-string item))))
                  rows))
          (eikonal.clim:find-command-table name))
       (error (c) (format t "~&@@@   出错: ~a" c)))

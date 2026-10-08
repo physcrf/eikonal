@@ -26,7 +26,7 @@ McCLIM fork 上，渲染后端是 SDL2。
 （带包名）加参数**，这件事由 CL 标准的 `make-load-form` 给出：给公式、富文本各写一个
 方法就够（颜色与文本样式 McCLIM 自己就有）。所以 `(load "x.eik")` 能跑，
 `eikonal.base:load-document` 跑完把那个页面交给你。`C-x C-f` 找文件、`C-x C-s` 保存、
-`C-x C-w` 另存，`C-M-O` 打开一条路径 —— 目录开成只记路径的锚点标签页，文件把正文读进来
+`C-x C-w` 另存、`C-x b` 按名字切缓冲区（TAB 补全），`C-M-O` 打开一条路径 —— 目录开成只记路径的锚点标签页，文件把正文读进来
 （打开一个 `.eik` 就是跑它，与打开一个 `.lisp` 一样，只该打开信得过的文件）。
 
 在此之上有**对象**这个概念：目录与文件都是对象，每个对象可以展示为一个标签页，也都
@@ -170,6 +170,9 @@ EIKONAL_CHAT_PROFILE=standard sbcl --non-interactive \
 * [`code/gui/mcclim-esa/files.lisp`](code/gui/mcclim-esa/files.lisp) 打开路径与存盘：
   按后缀分派（`.eik` 还是纯文本）、`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`，
   以及「打开文件时把正文读进来」。
+* [`code/gui/mcclim-esa/buffers.lisp`](code/gui/mcclim-esa/buffers.lisp) `C-x b`：
+  迷你缓冲上按名字切缓冲区，TAB 补全、空输入是上一个缓冲区、不认识的名字开一块新的
+  （`chat.lisp` 的读行那条路也在这里加上了补全与取消）。
 * [`code/extensions/`](code/extensions) 扩展。`math/` 把 TeX 盒变成行内公式，
   带符号表与度量数据；`rich-text/` 是富文本对象。
 
@@ -283,10 +286,10 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的十八个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 438 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
-`check-math-objects` 59、`check-file-io` 41、`check-rich-text-objects` 25、
-`check-analyzer-lines` 7、`check-chat-dsh` 17），另有
+`dev/audits/` 下的十九个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 474 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
+`check-math-objects` 59、`check-file-io` 41、`check-buffer-switch` 36、
+`check-rich-text-objects` 25、`check-analyzer-lines` 7、`check-chat-dsh` 17），另有
 typesetting 自身的 639 项。`check-chat-dsh` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`
@@ -297,7 +300,9 @@ dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 **把正文读进来**、当前页面的正文只在跟盘上那份不一样时才随回合传出去、`C-x C-s`
 把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有，56 项断言）；撤销/重做另有真窗口的
 `dev/repl/check-live-undo.lisp`（先 `C-x e` 打开编辑区，再按真实按键：三个打字命令合成
-一步、一次 `C-_` 全撤、`C-?` 重做、换行断开，15 项全过）。风格检查
+一步、一次 `C-_` 全撤、`C-?` 重做、换行断开，15 项全过）；切缓冲区另有
+`dev/repl/check-live-buffer-switch.lisp`（C-x b 空输入、TAB 补全、新名字开新块、来回跳、
+Escape 取消，10 项全过）。风格检查
 
 ```sh
 python3 tools/check-style.py

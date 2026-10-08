@@ -82,18 +82,19 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
 ;;; ---------------------------------------------------------------------------
 
 (defun read-path-argument (frame prompt)
-  "在迷你缓冲上问一条路径，相对路径按进程当前目录补全；空串算取消，给 NIL。
+  "在迷你缓冲上问一条路径，相对路径按进程当前目录补全；空串与 Escape 都算取消，给 NIL。
 
 用 READ-MINIBUFFER-LINE 而不是 CLIM 的 ACCEPT：理由见它的文档字符串（ACCEPT 在迷你
 缓冲上要么吃键要么报错）。"
-  (let ((input (string-trim '(#\Space #\Tab #\Return #\Newline)
-                            (read-minibuffer-line
-                             (eikonal.clim:frame-standard-input frame) prompt))))
-    (when (plusp (length input))
-      (let ((given (uiop:parse-native-namestring input)))
-        (if (uiop:absolute-pathname-p given)
-            given
-            (merge-pathnames given (uiop:getcwd)))))))
+  (let ((input (read-minibuffer-line
+                (eikonal.clim:frame-standard-input frame) prompt)))
+    (when input                       ; NIL = Escape 取消
+      (let ((input (string-trim '(#\Space #\Tab #\Return #\Newline) input)))
+        (when (plusp (length input))
+          (let ((given (uiop:parse-native-namestring input)))
+            (if (uiop:absolute-pathname-p given)
+                given
+                (merge-pathnames given (uiop:getcwd)))))))))
 
 (defun save-buffer (buffer &optional (frame eikonal.clim:*application-frame*))
   "存 BUFFER：有文件就写回去；没有（或者那是个目录标签页）就问一个路径，当成另存。"

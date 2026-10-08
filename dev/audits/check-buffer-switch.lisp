@@ -1,0 +1,204 @@
+;;; 审计 14：按名字切缓冲区（C-x b）。
+;;;
+;;; 这里验的是**纯逻辑**（不开窗、不建 frame）：
+;;;
+;;;   * COMPLETE-STRING / LONGEST-COMMON-PREFIX：迷你缓冲 TAB 补全的规则（只有一个候选
+;;;     就整个补上，否则补到最长公共前缀，补不动就说没补动）；
+;;;   * BUFFER-FOR-NAME：名字 → 缓冲区（精确、大小写敏感、没有给 NIL）；
+;;;   * NOTE-BUFFER-IN-HISTORY：最近用过的缓冲区那张表（去重、挪到最前、摘掉聊天输入框）；
+;;;   * CHOOSE-OTHER-BUFFER：空输入的默认值（历史优先、跳过已经关掉的、退回标签顺序）；
+;;;   * 按键与命令：C-x b 真的绑到 COM-SWITCH-TO-BUFFER-BY-NAME，而且这条命令**没有必填
+;;;     参数**（有的话按键会去 ACCEPT 一个 buffer presentation —— 那条路在迷你缓冲上
+;;;     不可用，见 READ-MINIBUFFER-LINE 的文档字符串）。
+;;;
+;;; 真窗口那一路（读名字、TAB、空输入、开新缓冲区）在 DEV/REPL/CHECK-LIVE-BUFFER-SWITCH.LISP。
+;;;
+;;;   sbcl --non-interactive --load check-buffer-switch.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.clim" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (label ok &optional detail)
+  (incf *checks*)
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok label detail)
+  (unless ok (incf *failures*)))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 补全规则
+;;; ---------------------------------------------------------------------------
+
+(let ((completions '("alpha" "alpine" "beta")))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "al" completions)
+    (check "多个候选：补到最长公共前缀" (string= result "alp")
+           (format nil "~s ~s" result changed-p))
+    (check "补动了要给 T" (and changed-p t)))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "beta" completions)
+    (check "打的正好是唯一候选的完整名字：没补动"
+           (and (string= result "beta") (null changed-p))
+           (format nil "~s ~s" result changed-p)))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "be" completions)
+    (check "唯一候选（还没打完）：补成整个名字" (and (string= result "beta") changed-p)
+           (format nil "~s ~s" result changed-p)))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "zz" completions)
+    (check "没有候选：原样返回、没补动" (and (string= result "zz") (null changed-p))
+           (format nil "~s ~s" result changed-p)))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "" completions)
+    (check "空输入：补到全部候选的最长公共前缀（这里是空）"
+           (and (string= result "") (null changed-p))
+           (format nil "~s ~s" result changed-p)))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "A" completions)
+    (check "大小写敏感：\"A\" 对 \"alpha\" 不算匹配"
+           (and (string= result "A") (null changed-p))
+           (format nil "~s ~s" result changed-p)))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "alphabet" completions)
+    (check "候选比输入短：不算匹配，原样返回"
+           (and (string= result "alphabet") (null changed-p))
+           (format nil "~s ~s" result changed-p)))
+  (multiple-value-bind (result changed-p)
+      (eikonal.clim.base::complete-string "文" '("文档一" "文档二"))
+    (check "汉字按字符补（不会砍出半个字符）" (and (string= result "文档") changed-p)
+           (format nil "~s ~s" result changed-p))))
+
+;; 已经就在最长公共前缀上：补不动（候选自己也在被比的一侧，见 LONGEST-COMMON-PREFIX 注释）。
+(multiple-value-bind (result changed-p)
+    (eikonal.clim.base::complete-string "alp" '("alpha" "alpine"))
+  (check "已经是最长公共前缀：只说没补动"
+         (and (string= result "alp") (null changed-p))
+         (format nil "~s ~s" result changed-p)))
+
+(check "最长公共前缀：没有公共字符给空串"
+       (string= (eikonal.clim.base::longest-common-prefix '("abc" "def")) ""))
+(check "最长公共前缀：只剩一个候选时就是它自己"
+       (string= (eikonal.clim.base::longest-common-prefix '("solo")) "solo"))
+(check "最长公共前缀：空表给空串"
+       (string= (eikonal.clim.base::longest-common-prefix '()) ""))
+(check "最长公共前缀：候选里有空串时给空串"
+       (string= (eikonal.clim.base::longest-common-prefix '("" "abc")) ""))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 名字 → 缓冲区
+;;; ---------------------------------------------------------------------------
+
+(defun named-buffers (&rest names)
+  (loop for name in names
+        collect (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+                  (setf (eikonal.esclados.utils:name buffer) name)
+                  buffer)))
+
+(let* ((buffers (named-buffers "one" "two" "three"))
+       (two (second buffers)))
+  (check "按名字精确找到" (eq (eikonal.clim.base::buffer-for-name "two" buffers) two))
+  (check "没有这个名字给 NIL" (null (eikonal.clim.base::buffer-for-name "four" buffers)))
+  (check "大小写敏感：\"TWO\" 找不到" (null (eikonal.clim.base::buffer-for-name "TWO" buffers)))
+  (check "空名字给 NIL" (null (eikonal.clim.base::buffer-for-name "" buffers)))
+  (check "空表给 NIL" (null (eikonal.clim.base::buffer-for-name "two" '())))
+  (check "名字是前缀也算找不到（要精确）"
+         (null (eikonal.clim.base::buffer-for-name "tw" buffers))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 最近用过的缓冲区那张表
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffers (named-buffers "one" "two" "three"))
+       (one (first buffers)) (two (second buffers)) (three (third buffers))
+       (input (eikonal.base:make-empty-standard-buffer)))
+  (check "记一块新缓冲区：它在最前"
+         (equal (eikonal.clim.base::note-buffer-in-history one '() input)
+                (list one)))
+  (check "再记一块：新的一块在最前"
+         (equal (eikonal.clim.base::note-buffer-in-history two (list one) input)
+                (list two one)))
+  (check "重复记同一块：挪到最前，不留两份"
+         (equal (eikonal.clim.base::note-buffer-in-history one (list two one three) input)
+                (list one two three)))
+  (check "聊天输入框那块永远进不来（已有的也摘掉）"
+         (equal (eikonal.clim.base::note-buffer-in-history three (list input one) input)
+                (list three one))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 空输入的默认值（「另一个缓冲区」）
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffers (named-buffers "one" "two" "three"))
+       (one (first buffers)) (two (second buffers)) (three (third buffers)))
+  (check "历史优先：最近用过的那块"
+         (eq (eikonal.clim.base::choose-other-buffer one buffers (list two)) two))
+  (check "历史里是当前那块就跳过"
+         (eq (eikonal.clim.base::choose-other-buffer one buffers (list one two)) two))
+  (check "历史里已经关掉的（不在 BUFFERS 里）也跳过"
+         (eq (eikonal.clim.base::choose-other-buffer
+              one buffers (list (eikonal.base:make-empty-standard-buffer) three))
+             three))
+  (check "没有历史：标签顺序里的下一个"
+         (eq (eikonal.clim.base::choose-other-buffer one buffers '()) two))
+  (check "当前是最后一个又没有历史：绕回第一个"
+         (eq (eikonal.clim.base::choose-other-buffer three buffers '()) one))
+  (check "当前不在 BUFFERS 里：给第一个"
+         (eq (eikonal.clim.base::choose-other-buffer
+              (eikonal.base:make-empty-standard-buffer) buffers '())
+             one))
+  (check "只有一块：给的就是它（外层 OTHER-BUFFER 会因此给 NIL）"
+         (eq (eikonal.clim.base::choose-other-buffer one (list one) '()) one)))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 按键、命令、命令表
+;;; ---------------------------------------------------------------------------
+
+(defun find-gesture-item (table char &rest modifiers)
+  (block nil
+    (eikonal.clim:map-over-command-table-keystrokes
+     (lambda (name gesture item)
+       (declare (ignore name))
+       (when (and (eql (car gesture) char)
+                  (eql (apply #'eikonal.clim:make-modifier-state (cdr gesture))
+                       (apply #'eikonal.clim:make-modifier-state modifiers)))
+         (return item)))
+     table)))
+
+(defun bound-command (table char &rest modifiers)
+  (let ((item (apply #'find-gesture-item table char modifiers)))
+    (when item
+      (case (eikonal.clim:command-menu-item-type item)
+        (:menu (eikonal.clim:find-command-table
+                (eikonal.clim:command-menu-item-value item)))
+        (:command (eikonal.clim:command-menu-item-value item))
+        (otherwise nil)))))
+
+(let* ((table (eikonal.clim:find-command-table 'eikonal.clim.base::global-table))
+       (prefix (bound-command table #\x :control))
+       (command (list 'eikonal.clim.base::com-switch-to-buffer-by-name)))
+  (check "C-x 是前缀命令表" (typep prefix 'eikonal.clim:command-table)
+         (format nil "~s" prefix))
+  (check "C-x b 绑到 com-switch-to-buffer-by-name"
+         (equal (and prefix (bound-command prefix #\b)) command)
+         (format nil "~s" (and prefix (bound-command prefix #\b))))
+  (check "编辑区那张表继承 global-table（所以编辑区里按 C-x b 也查得到）"
+         (member table (eikonal.clim:command-table-inherit-from
+                        (eikonal.clim:find-command-table
+                         'eikonal.clim.view.fundamental:fundamental-table))))
+  (check "命令有函数体" (fboundp 'eikonal.clim.base::com-switch-to-buffer-by-name))
+  ;; 必填参数 = 按键跑的时候要去读一个 presentation —— ACCEPT 在这棵树的迷你缓冲上
+  ;; 不可用（见 READ-MINIBUFFER-LINE），所以这条命令必须是零参数的。
+  (let ((parsers (gethash 'eikonal.clim.base::com-switch-to-buffer-by-name
+                          eikonal.clim.internals::*command-parser-table*)))
+    (check "这条命令没有必填参数（按键直接跑，不去 ACCEPT）"
+           (and parsers (null (eikonal.clim.internals::required-args parsers)))
+           (format nil "~s" (and parsers (eikonal.clim.internals::required-args parsers))))))
+
+(format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
+        (- *checks* *failures*) *failures*)
+(finish-output)

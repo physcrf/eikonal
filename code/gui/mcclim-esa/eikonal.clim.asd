@@ -24,6 +24,9 @@
                (:file "mode")
                ;; 聊天框：独立的 frame（主聊天口）与每个标签页自己的那个，见 chat.lisp
                (:file "chat")
+               ;; 按名字切缓冲区（C-x b）：读名字用的是 chat.lisp 的 READ-MINIBUFFER-LINE，
+               ;; 所以必须排在它后面，见 buffers.lisp。
+               (:file "buffers")
                ;; 文件的读与写：打开路径、存回盘上，见 files.lisp。**接在 chat 之后**：
                ;; 它问路径用的是 chat.lisp 里的 READ-MINIBUFFER-LINE。
                (:file "files"))

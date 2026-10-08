@@ -291,6 +291,46 @@ BASE:VIEWS 就是「标签表」——于是同一个缓冲区攒出好几个 vi
                   (eq (base:buffer (base:analyzer view)) buffer)))
            (base:views frame)))
 
+(defun note-buffer-in-history (buffer history input-buffer)
+  "把 BUFFER 记进 HISTORY（最近在前）：去重，顺手摘掉聊天输入框那块缓冲区。
+
+**纯函数**，审计直接验。输入框那块不该进历史 —— 它不是标签页，`C-x b` 的默认值不能
+落到它头上。"
+  (cons buffer (remove buffer (remove input-buffer history) :test #'eq)))
+
+(defun note-buffer-shown (buffer frame)
+  "SHOW-BUFFER 每显示一次就把 BUFFER 挪到 FRAME 缓冲区历史的最前。"
+  (when (and buffer frame)
+    (setf (frame-buffer-history frame)
+          (note-buffer-in-history buffer (frame-buffer-history frame)
+                                  (frame-chat-input-buffer frame))))
+  buffer)
+
+(defun choose-other-buffer (current buffers history)
+  "「另一个缓冲区」：HISTORY（最近在前）里第一个还在 BUFFERS 里、又不是 CURRENT 的；
+没有就按标签顺序取 CURRENT 后面那个；再没有就取第一个。
+
+**纯函数**，审计直接验。Emacs 的 other-buffer 是「最近用过的另一块」，我们这张表就是
+NOTE-BUFFER-SHOWN 攒的那张；标签顺序只是兜底（历史还没攒起来时）。"
+  (or (find-if (lambda (buffer)
+                 (and (not (eq buffer current)) (member buffer buffers :test #'eq)))
+               history)
+      (let ((rest (cdr (member current buffers :test #'eq))))
+        (or (first rest) (first buffers)))))
+
+(defun other-buffer (frame)
+  "FRAME 里「另一个缓冲区」，只有一块标签时给 NIL（那时没有「另一个」）。
+
+当前那块按**编辑区**算（EDITOR-WINDOW），不吃 PRESENT-WINDOW —— 字交在聊天输入框里时
+后者指的是输入框，而 C-x b 是编辑区的事。"
+  (let ((buffers (frame:buffers frame)))
+    (when (cdr buffers)
+      (choose-other-buffer (or (and (editor-window frame)
+                                    (buffer-of-pane (editor-window frame)))
+                               (first buffers))
+                           buffers
+                           (frame-buffer-history frame)))))
+
 (defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil))
   "让 PANE（默认当前窗格）显示 BUFFER，也就是切到这个标签。
 
@@ -325,6 +365,9 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
                    (or (hidden-view-of buffer frame)
                        (make-view-for-buffer buffer))
                    :replace t))
+    ;; 「最近用过的另一块」记在这里（`C-x b` 空输入的默认值，见 OTHER-BUFFER）：
+    ;; 点标签、C-TAB、打开文件、关标签后的替换走的都是这条路。
+    (note-buffer-shown buffer frame)
     (refresh-buffer-menu frame)
     (refresh-tab-bar frame)
     ;; 右侧聊天面板跟着换成这个标签页的会话（见 chat.lisp）。
@@ -352,6 +395,10 @@ remaining，最后一个真标签就会被关掉（实测：关完之后标签�
   (when (eq buffer (frame-chat-input-buffer frame))
     (mini:display-message "那块是聊天输入框，不是标签页。")
     (return-from close-buffer-tab nil))
+  ;; 关掉的那块从「最近用过」里也摘掉：历史里留着已经不在的缓冲区只是让 OTHER-BUFFER
+  ;; 多绕一次弯（它本来也会跳过不在的），但早摘早干净。
+  (setf (frame-buffer-history frame)
+        (remove buffer (frame-buffer-history frame) :test #'eq))
   (let* ((views (base:views frame))
          (buffer-of (lambda (view) (base:buffer (base:analyzer view))))
          (input-buffer (frame-chat-input-buffer frame))
