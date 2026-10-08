@@ -558,6 +558,55 @@
   (push-key #\Escape)
   (sleep 1))
 
+;;; 6) 思考过程的略缩框：默认略缩成一行，点那个框展开，再点一下收回
+;;;
+;;; 状态的算法在无窗审计里（dev/audits/check-chat-reasoning.lisp）；这里验的是真窗口上
+;;; 那几件只有画出来才知道的事：**框的位置被记下来了**（量的是框自己的输出记录，不是文本
+;;; 光标 —— 照光标量会得到零高度的框）、**两个框不重叠**（框画完光标真的往下走了）、
+;;; 点得中，以及展开之后框真的变高。
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (message (eikonal.chat:chat-append-message
+                 session :assistant
+                 (format nil "第一步：读一遍代码~%第二步：改一处~%第三步：跑审计")
+                 :kind :reasoning))
+       (second (eikonal.chat:chat-append-message
+                session :assistant "再想一段" :kind :reasoning)))
+  ;; 框后面再放一条正文：验证思考框后面照旧画得下去。
+  (eikonal.chat:chat-append-message session :assistant "思考后面的正文" :kind :text)
+  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+  (sleep 0.8)
+  (shoot *climacs* "/tmp/eikonal-panel-6.ppm" "思考框（略缩）")
+  (check "思考默认是略缩的"
+         (and (not (eikonal.clim.base::chat-reasoning-expanded-p message))
+              (not (eikonal.clim.base::chat-reasoning-expanded-p second))))
+  (let* ((regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+         (region (find message regions :key #'first))
+         (next (find second regions :key #'first)))
+    (check "重画之后两个思考框的位置都记下来了" (and region next)
+           (format nil "~s" (mapcar #'rest regions)))
+    (check "两个框不重叠（框画完光标真的往下走了）"
+           (and region next (<= (third region) (second next)))
+           (format nil "第一个 ~s，第二个 ~s" (rest region) (and next (rest next))))
+    (when region
+      (let* ((y1 (second region))
+             (y2 (third region))
+             (collapsed-height (- y2 y1))
+             (y (round (+ y1 y2) 2)))
+        (click-pane *transcript* 20 y)
+        (sleep 0.5)
+        (check "点一下框就展开" (eikonal.clim.base::chat-reasoning-expanded-p message))
+        (let* ((after (find message
+                            (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*)
+                            :key #'first))
+               (expanded-height (and after (- (third after) (second after)))))
+          (check "展开之后框更高（全文真画出来了）"
+                 (and expanded-height (> expanded-height collapsed-height))
+                 (format nil "略缩 ~a，展开 ~a" collapsed-height expanded-height)))
+        (click-pane *transcript* 20 y)
+        (sleep 0.5)
+        (check "再点一下收回去"
+               (not (eikonal.clim.base::chat-reasoning-expanded-p message)))))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")
 (finish-output)

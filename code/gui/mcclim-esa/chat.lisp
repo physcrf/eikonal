@@ -168,13 +168,113 @@
       (eikonal.clim:make-text-style :fix :bold *font-size*)
       *info-pane-text-style*))
 
+;;; ---------------------------------------------------------------------------
+;;; 思考过程：略缩框
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 模型想什么可以很长（一个回合几十上百行），全铺在面板上会把对话挤没。所以思考一律画
+;;; 成一个**框**：默认略缩成一行「N 行 / M 字」，**点那个框**展开成全文，再点一下收回。
+;;; 展开状态按**消息**记（同一个会话里可以只展开你关心的那几段）；键盘另有 `C-x t`
+;;; 一条「全部展开 / 全部收起」。
+;;;
+;;; 点得到哪一块，靠显示时记下的纵向区间：面板每次整段重画，画每个框的前后各读一次
+;;; STREAM-CURSOR-POSITION，得到 (message y1 y2)，HANDLE-EVENT 拿点击的 y 去撞这些区间
+;;; —— 与标签栏同一套做法（那里的区间是横的）。
+
+(defvar *chat-expanded-reasoning* (make-hash-table :test #'eq)
+  "已经展开的思考消息（消息对象 → T）。表一开始是空的，也就是**默认全部略缩**。
+
+按消息对象认（EQ），不按位置：会话里追加新消息、面板整段重画都不会让某一段的展开状态
+跑到别段身上。")
+
+(defvar *chat-reasoning-regions* (make-hash-table :test #'eq)
+  "面板 → 最近一帧里每个思考框的纵向区间 (message y1 y2)。
+
+显示函数整段重画，所以它在开头把这条面板的清空、边画边记；HANDLE-EVENT 只用这一份
+（不是每次点击都重新算一遍布局）。")
+
+(defun chat-reasoning-expanded-p (message)
+  "这条思考现在是不是展开的。"
+  (and (gethash message *chat-expanded-reasoning*) t))
+
+(defun set-chat-reasoning-expanded (message expanded)
+  "把这条思考设成展开 / 略缩，返回它现在是不是展开的。"
+  (if expanded
+      (setf (gethash message *chat-expanded-reasoning*) t)
+      (remhash message *chat-expanded-reasoning*))
+  (chat-reasoning-expanded-p message))
+
+(defun toggle-chat-reasoning (message)
+  "把这条思考在展开 / 略缩之间翻一下，返回翻完之后的状态。"
+  (set-chat-reasoning-expanded message (not (chat-reasoning-expanded-p message))))
+
+(defun chat-reasoning-summary (text)
+  "思考正文的略缩说法：「N 行 / M 字」。
+
+两端空白去掉再数：模型常常把整段思考包在一串换行里，不去掉的话一个字的思考也会显示成
+「3 行」。"
+  (let ((trimmed (string-trim '(#\Newline #\Return #\Space #\Tab) text)))
+    (format nil "~d 行 / ~d 字"
+            (if (zerop (length trimmed)) 0 (1+ (count #\Newline trimmed)))
+            (length trimmed))))
+
+(defun reasoning-messages (session)
+  "SESSION 里所有思考消息，按时间顺序。"
+  (remove-if-not (lambda (message) (eq (chat:chat-message-kind message) :reasoning))
+                 (chat:chat-session-messages session)))
+
+(defun set-all-chat-reasoning-expanded (session expanded)
+  "把 SESSION 里每一条思考都设成展开 / 略缩，返回 EXPANDED。"
+  (dolist (message (reasoning-messages session))
+    (set-chat-reasoning-expanded message expanded))
+  (and expanded t))
+
+(defun toggle-all-chat-reasoning (session)
+  "全部展开 / 全部收起：**只要还有收着的就全展开**，否则全收起。
+
+这样一下是「都给我看」、再一下是「都收起来」，不会翻出一堆半开半合的状态。"
+  (set-all-chat-reasoning-expanded
+   session
+   (some (lambda (message) (not (chat-reasoning-expanded-p message)))
+         (reasoning-messages session))))
+
+(defun chat-draw-reasoning (pane message)
+  "把一条思考画成一个框：略缩时框里只有一行略缩说法，展开时框住全文。
+
+顺带把框的纵向区间记进 *CHAT-REASONING-REGIONS*（点击靠它命中）。区间是**画框前后各读
+一次文本光标**得到的，但每次读之前都先 FINISH-OUTPUT：不先把挂着的文本输出记录收掉，
+STREAM-CURSOR-POSITION 读到的还是上一次文本输出时的位置（真窗口里实测：不 FINISH 的话
+前后两次读到同一个 y，框的区间就成了零高度，点不中）；FINISH-OUTPUT 会关掉那条记录，
+光标于是落到框下面。"
+  (let ((text (string-right-trim '(#\Newline #\Return)
+                                 (chat:chat-message-text message)))
+        (expanded (chat-reasoning-expanded-p message)))
+    (finish-output pane)
+    (let ((y1 (nth-value 1 (eikonal.clim:stream-cursor-position pane))))
+      (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+        (eikonal.clim:surrounding-output-with-border
+            (pane :shape :rounded :padding-x 6 :padding-y 4)
+          (format pane "思考 ~a ~a~a~%"
+                  (if expanded "▾" "▸")
+                  (chat-reasoning-summary text)
+                  (if expanded "（点一下收起）" "（点一下展开）"))
+          (when expanded
+            (format pane "~a~%" text))))
+      (finish-output pane)
+      (push (list message y1 (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
+            (gethash pane *chat-reasoning-regions*)))))
+
 (defun chat-draw-message (pane message)
-  "把一条消息写进 PANE：一行前缀 + 正文，正文里的换行照原样保留。"
-  (eikonal.clim:with-text-style (pane (chat-message-text-style message))
-    (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
-      (format pane "~a~a~%" (chat-message-label message)
-              (string-right-trim '(#\Newline #\Return)
-                                 (chat:chat-message-text message))))))
+  "把一条消息写进 PANE：一行前缀 + 正文，正文里的换行照原样保留。
+
+思考过程例外：它走 CHAT-DRAW-REASONING 的略缩框，不铺全文。"
+  (if (eq (chat:chat-message-kind message) :reasoning)
+      (chat-draw-reasoning pane message)
+      (eikonal.clim:with-text-style (pane (chat-message-text-style message))
+        (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
+          (format pane "~a~a~%" (chat-message-label message)
+                  (string-right-trim '(#\Newline #\Return)
+                                     (chat:chat-message-text message)))))))
 
 (defun display-chat-transcript (frame pane)
   "把这一块面板的整段对话画出来（重画前 McCLIM 已经清过窗格）。
@@ -183,6 +283,9 @@
 整段对话按顺序写一遍，所以跟着「面板内容什么时候变」走 —— 回合开始/结束、追加一条、
 切标签、开新对话，都在 REFRESH-CHAT-TRANSCRIPT 那一处收口。"
   (declare (ignore frame))
+  ;; 这一帧的思考框区间从现在开始重记（见 *CHAT-REASONING-REGIONS*）：整段重画，旧的
+  ;; 区间是上一帧的，留着就会点错。
+  (setf (gethash pane *chat-reasoning-regions*) '())
   (let* ((frame (eikonal.clim:pane-frame pane))
          (session (and (typep frame 'climacs) (frame-chat-session frame))))
     (if (null session)
@@ -216,6 +319,22 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+
+(defmethod eikonal.clim:handle-event ((pane chat-transcript-pane)
+                                      (event eikonal.clim:pointer-button-press-event))
+  "点面板上的思考框：展开 / 收起那一条。
+
+命中靠最近一帧记下的区间（见 *CHAT-REASONING-REGIONS*），所以只有**框自己**那几行是
+开关；点别处照旧什么都不做（面板没有别的点击行为）。"
+  (let* ((y (eikonal.clim:pointer-event-y event))
+         (hit (find-if (lambda (region)
+                         (destructuring-bind (message y1 y2) region
+                           (declare (ignore message))
+                           (and (<= y1 y) (< y y2))))
+                       (gethash pane *chat-reasoning-regions*))))
+    (when hit
+      (toggle-chat-reasoning (first hit))
+      (refresh-chat-transcript (eikonal.clim:pane-frame pane)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话：按当前标签页的对象（锚点目录）取
@@ -668,6 +787,18 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
         (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
         (chat-input-focus frame))))
 
+(eikonal.clim:define-command (com-chat-toggle-reasoning :name "Fold or unfold the thinking"
+                                                        :command-table global-table) ()
+  "全部展开 / 全部收起这条会话里的思考过程。
+
+一条一条地翻也可以：**点那个框**（见「思考过程：略缩框」）。这条键是「都给我看 / 都收
+起来」那个整体开关。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'climacs) (frame-chat-session frame))))
+    (when session
+      (toggle-all-chat-reasoning session)
+      (refresh-chat-transcript frame))))
+
 ;;; 输入框自己那张命令表：它**继承 fundamental-table**，所以打字、退格、移动、C-k
 ;;; 这些编辑键照旧有效（输入框是一个真缓冲区，那些命令本来就作用于当前窗格），
 ;;; 这里只挑出两个键换掉 —— 回车改成「发出去」、Escape 改成「交给编辑器」。
@@ -702,3 +833,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 ;;; 面板自己跟着当前标签页走，所以不再有「切到哪条会话」的按键。
 ;;; （C-M-B 是 backward-expression、C-M-T 是 transpose，都已有主，避开。）
 (bind-key 'global-table '(#\r :control :meta) 'com-chat-write)
+
+;;; C-x t：思考过程「全部展开 / 全部收起」。C-x 那一族里 t 还空着（b 切缓冲区、e 收放
+;;; 编辑区、C-f/C-s/C-w 文件、u 撤销、x 换光标与 mark 都已有主）。
+(tbl:set-key 'com-chat-toggle-reasoning 'global-table '((#\x :control) (#\t)))
