@@ -607,6 +607,41 @@
         (check "再点一下收回去"
                (not (eikonal.clim.base::chat-reasoning-expanded-p message)))))))
 
+;;; 7) 面板最下面那行状态：回合跑着是耗时，跑完是 token 用量与总时间
+;;;
+;;; 文字怎么算在无窗审计里（dev/audits/check-chat-status.lisp）；这里验的是它**画在面板
+;;; 最下面那一行**（对话区下面、输入框上面）、而且真画出了字。
+(let ((status (eikonal.clim.base::frame-chat-status *climacs*))
+      (transcript *transcript*)
+      (input *input*))
+  (check "底下那行状态是块真窗格、也挂上了"
+         (and (typep status 'eikonal.clim:application-pane)
+              (eikonal.clim:sheet-grafted-p status)))
+  (let ((status-rect (pane-rect status))
+        (transcript-rect (pane-rect transcript))
+        (input-rect (pane-rect input)))
+    (check "它在对话区下面、输入框上面（面板最下面那行）"
+           (and (>= (second status-rect) (fourth transcript-rect))
+                (<= (fourth status-rect) (second input-rect)))
+           (format nil "对话 ~s，状态 ~s，输入 ~s"
+                   transcript-rect status-rect input-rect)))
+  ;; 到这儿当前会话可能还没跑过回合（那行就是空的）：没有就发一条，等它跑完。
+  (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+    (unless (plusp (length (eikonal.clim.base::chat-status-text session)))
+      (eikonal.clim.base::send-chat-message *climacs* "status probe")
+      (wait-until (lambda () (eq (eikonal.chat:chat-session-state session) :idle))
+                  :seconds 15))
+    (sleep 0.5)
+    (let ((text (eikonal.clim.base::chat-status-text session))
+          (rect (pane-rect status)))
+      (check "跑完的回合：那行写着用时"
+             (and (stringp text) (search "用时" text))
+             (format nil "~s" text))
+      (check "那行真画出了字（暗像素）"
+             (plusp (apply #'dark-pixels-in rect))
+             (format nil "~s" rect))
+      (shoot *climacs* "/tmp/eikonal-panel-7.ppm" "面板最下面那行状态"))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")
 (finish-output)

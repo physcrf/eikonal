@@ -28,8 +28,12 @@
 ;;; 剧本的一项是一条流式回复的完整分片序列（与 dsh 自己的测试夹具同形）。adapter 每被
 ;;; 调用一次就取走一条，取空了就报错。
 
-(defun text-response (text)
-  "一条只含正文的脚本回复：块开始、逐字增量、块结束、用量、收尾。"
+(defun text-response (text &optional usage)
+  "一条只含正文的脚本回复：块开始、逐字增量、块结束、用量、收尾。
+
+USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —— dsh 的 token-meter 对**不完整**
+的样本一律不给账（见它的 TURN-USAGE：少了精确的 TOTAL、又没同时给出缓存读写，整个不算），
+所以验「用量记到会话上」那条断言用一条完整的样本（见下面第一轮的调用）。"
   (let ((chunks (list (list :type :block-start :index 0 :block-type :text))))
     (loop for character across text
           do (setf chunks
@@ -38,8 +42,10 @@
     (coerce (append chunks
                     (list (list :type :block-end :index 0
                                 :block (list :type :text :text text))
-                          (list :type :usage :usage (list :input-tokens 10
-                                                          :output-tokens (length text)))
+                          (list :type :usage
+                                :usage (or usage
+                                           (list :input-tokens 10
+                                                 :output-tokens (length text))))
                           (list :type :finish :reason (list :kind :stop))))
             'vector)))
 
@@ -90,7 +96,13 @@
   (dsh.llm.llm:llm-register-adapter
    ctx (list "scripted")
    (make-instance 'scripted-adapter
-                  :script (list (text-response "第一答")
+                  :script (list (text-response "第一答"
+                                               ;; 完整样本：精确的 total，缓存读写也都在
+                                               ;; ——缺一项 token-meter 就不给账。
+                                               (list :input-tokens 10 :output-tokens 3
+                                                     :cache-read-tokens 0
+                                                     :cache-write-tokens 0
+                                                     :total-tokens 13))
                                 (text-response "第二答")
                                 (text-response "第三答")))))
 
@@ -115,6 +127,21 @@
          (and (eq (eikonal.chat:chat-message-role answer) :assistant)
               (eq (eikonal.chat:chat-message-kind answer) :text)
               (null (eikonal.chat:chat-message-error-p answer)))))
+
+;;; 回合的 token 用量：dsh 的 token-meter 从这一回合自己的事件折算（见 DSH.LISP 的
+;;; NOTE-TURN-USAGE），面板底下那行状态在回合结束时显示它。剧本那条回复报了
+;;; `:input-tokens 10' 与 `:output-tokens (length "第一答")' = 3。
+(check "回合的 token 用量记到了会话上（面板底下那行状态画的就是它）"
+       (let ((usage (eikonal.chat:chat-session-turn-usage *session*)))
+         (and usage
+              (= 10 (getf usage :uncached-input-tokens))
+              (= 3 (getf usage :output-tokens))
+              (= 13 (getf usage :total-tokens))))
+       (format nil "~s" (eikonal.chat:chat-session-turn-usage *session*)))
+
+(check "回合的耗时也记下来了"
+       (let ((elapsed (eikonal.chat:chat-session-turn-elapsed *session*)))
+         (and elapsed (>= elapsed 0))))
 
 ;;; 第二轮：`since` 从上一轮之后算起，所以旧的答复不会被重复记一遍。
 (eikonal.chat:chat-send *session* "再问一句")

@@ -32,6 +32,11 @@
    #:chat-session-state
    #:chat-session-messages
    #:chat-session-last-context
+   ;; 这一回合的计时与用量：面板底下那行状态画的就是它们（见 GUI 的 CHAT-STATUS-TEXT）。
+   #:chat-seconds-since
+   #:chat-session-turn-elapsed
+   #:chat-session-turn-duration
+   #:chat-session-turn-usage
    #:chat-append
    #:chat-append-message
    #:chat-send

@@ -40,6 +40,9 @@ McCLIM fork 上，渲染后端是 SDL2。
 迷你缓冲读一行。
 模型的思考过程（reasoning）在面板上画成一个**略缩框**：默认只有一行「N 行 / M 字」，
 **点那个框**展开成全文、再点一下收回；`C-x t` 是「全部展开 / 全部收起」。
+面板**最下面那一行**是状态：回合跑着的时候是「思考中…… 12.3 秒」（每半秒走一格），
+回合结束时换成这一回合的 **token 用量与总时间**（`输入 … / 输出 … / 合计 …，用时 …`；
+后端没报用量就只写用时）。
 一条规则管住继承：**在一个目录打开 AI 之后，再打开它下面（或子目录下面）的文件，聊天框
 继承最靠根那个已有会话的祖先目录；直接打开文件而没有祖先会话时，就挂在它自己的目录上。**
 另有一条管住「传什么」：随回合带给模型的正文只有**当前页面**那一块，而且只在它跟盘上
@@ -323,12 +326,12 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的二十三个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 538 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
+`dev/audits/` 下的二十四个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 556 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
 `check-math-objects` 59、`check-file-io` 41、`check-buffer-switch` 36、
 `check-chat-questions` 28、`check-rich-text-objects` 25、`check-chat-stream` 10、
-`check-init-file` 11、`check-analyzer-lines` 7、`check-chat-dsh` 17、
-`check-chat-reasoning` 15），另有
+`check-init-file` 11、`check-analyzer-lines` 7、`check-chat-dsh` 19、
+`check-chat-reasoning` 15、`check-chat-status` 16），另有
 typesetting 自身的 639 项。`check-chat-dsh` 与 `check-chat-questions` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`
@@ -337,7 +340,7 @@ dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 输入框不算标签页也不算编辑窗口、退格、回车发出并清空输入框、`Escape` 出来之后编辑器
 重新收键、`C-M-O` 打开目录对象再打开其子目录里的文件时**继承那个目录的会话**且
 **把正文读进来**、当前页面的正文只在跟盘上那份不一样时才随回合传出去、`C-x C-s`
-把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有、**思考过程默认略缩成一个框**（位置记得下来、点一下展开、再点收回），62 项断言）；撤销/重做另有真窗口的
+把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有、**思考过程默认略缩成一个框**（位置记得下来、点一下展开、再点收回）、**面板最下面那行状态**在对话区下面输入框上面且跑完写着用时，66 项断言）；撤销/重做另有真窗口的
 `dev/repl/check-live-undo.lisp`（先 `C-x e` 打开编辑区，再按真实按键：三个打字命令合成
 一步、一次 `C-_` 全撤、`C-?` 重做、换行断开，15 项全过）；切缓冲区另有
 `dev/repl/check-live-buffer-switch.lisp`（C-x b 空输入、TAB 补全、新名字开新块、来回跳、

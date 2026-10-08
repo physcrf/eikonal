@@ -1,0 +1,152 @@
+;;; 审计 19：面板底下那行状态（回合跑着时的耗时、跑完的 token 用量与总时间）。
+;;;
+;;; 用户要的是：AI 框最下面跑着的时候显示「深想」了多久，回合结束显示 token 用量与总时间。
+;;; 这一份验的是**不开窗就能验的**那一半：
+;;;
+;;;   1. 两种写法：秒数（不到一分钟一位小数、过了分钟写分秒）与用量（输入 / 输出 / 合计，
+;;;      有思考与缓存那几项也带上）；
+;;;   2. 那行文字：没跑过是空的、跑着写「思考中…… N 秒」、跑完写用量与「用时」；
+;;;   3. 生命期：开回合立时钟并清掉上一回合的用量与秒数，收尾记下总秒数、状态回 :IDLE；
+;;;      用量由后端在回合里报（这里用一个自己报用量的假后端演那一步）。
+;;;
+;;; 「画在面板最下面那一行、字真的出现在窗口里」要真窗口，在 dev/repl/probe-chat-panel.lisp 里。
+;;;
+;;;   sbcl --non-interactive --load check-chat-status.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.clim" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+(defun status-text (session)
+  (eikonal.clim.base::chat-status-text session))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 两种写法
+;;; ---------------------------------------------------------------------------
+
+(check "秒数：不到一分钟写一位小数"
+       (string= "12.3 秒" (eikonal.clim.base::chat-format-duration 12.34))
+       (eikonal.clim.base::chat-format-duration 12.34))
+
+(check "秒数：过了分钟写分秒（秒数补零）"
+       (string= "1 分 05 秒" (eikonal.clim.base::chat-format-duration 65))
+       (eikonal.clim.base::chat-format-duration 65))
+
+(check "秒数：负数当 0（时钟不会倒着走，但不该写出负数）"
+       (string= "0.0 秒" (eikonal.clim.base::chat-format-duration -3)))
+
+(check "用量：输入 / 输出 / 合计"
+       (string= "输入 1,200 / 输出 340 / 合计 1,540"
+                (eikonal.clim.base::chat-format-usage
+                 (list :uncached-input-tokens 1200 :output-tokens 340 :total-tokens 1540)))
+       (eikonal.clim.base::chat-format-usage
+        (list :uncached-input-tokens 1200 :output-tokens 340 :total-tokens 1540)))
+
+(check "用量：有思考与缓存那几项就一起写"
+       (string= "输入 10 / 输出 20 / 合计 30 / 思考 7 / 缓存读 100 / 缓存写 5"
+                (eikonal.clim.base::chat-format-usage
+                 (list :uncached-input-tokens 10 :output-tokens 20 :total-tokens 30
+                       :reasoning-tokens 7 :cache-read-tokens 100 :cache-write-tokens 5))))
+
+(check "用量：没有用量就什么都不写" (null (eikonal.clim.base::chat-format-usage nil)))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 一个自己报用量的假后端（真后端在 CHAT-BACKEND-SEND 里把用量记到会话上）
+;;; ---------------------------------------------------------------------------
+
+(defclass usage-backend (eikonal.chat:chat-backend)
+  ((usage :initarg :usage :initform nil :accessor usage-backend-usage)))
+
+(defmethod eikonal.chat:chat-backend-name ((backend usage-backend))
+  "usage-test")
+
+(defmethod eikonal.chat:chat-backend-send ((backend usage-backend) session prompt
+                                           &key on-message)
+  (declare (ignore prompt on-message))
+  (setf (eikonal.chat:chat-session-turn-usage session) (usage-backend-usage backend))
+  (sleep 0.05)
+  (list (eikonal.chat:make-chat-message :assistant "答")))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 那行文字与生命期
+;;; ---------------------------------------------------------------------------
+
+(let ((session (eikonal.chat:make-chat-session
+                :backend (make-instance 'usage-backend))))
+  (check "没跑过：那行是空的" (string= "" (status-text session)))
+  (check "没跑过：耗时是 NIL" (null (eikonal.chat:chat-session-turn-elapsed session))))
+
+(let* ((backend (make-instance 'usage-backend
+                               :usage (list :uncached-input-tokens 1200
+                                            :output-tokens 340
+                                            :total-tokens 1540)))
+       (session (eikonal.chat:make-chat-session :backend backend))
+       (prompt (eikonal.chat:chat-begin-turn session "问")))
+  (check "开回合：状态转 :RUNNING、时钟立起来了"
+         (and (eq (eikonal.chat:chat-session-state session) :running)
+              (eikonal.chat::chat-session-turn-started-at session)))
+  (check "跑着：那行写「思考中…… N 秒」"
+         (let ((text (status-text session)))
+           (and (search "思考中" text) (search "秒" text)))
+         (status-text session))
+  (eikonal.chat:chat-finish-turn session prompt)
+  (check "收尾：状态回 :IDLE" (eq (eikonal.chat:chat-session-state session) :idle))
+  (check "收尾：总秒数记下来了（这一回合睡了 0.05 秒）"
+         (let ((elapsed (eikonal.chat:chat-session-turn-elapsed session)))
+           (and elapsed (>= elapsed 0.04) (< elapsed 5)))
+         (format nil "~s" (eikonal.chat:chat-session-turn-elapsed session)))
+  (check "收尾：那行是用量 + 用时"
+         (let ((text (status-text session)))
+           (and (search "输入 1,200" text) (search "输出 340" text)
+                (search "合计 1,540" text) (search "用时" text)))
+         (status-text session))
+  ;; 再开一个回合：上一个回合的用量与秒数先清掉，那行从「这一回合跑了多久」重新开始。
+  (eikonal.chat:chat-begin-turn session "再问")
+  (check "新回合开始：上一回合的用量不再显示、那行回到「思考中」"
+         (and (null (eikonal.chat:chat-session-turn-usage session))
+              (search "思考中" (status-text session)))
+         (status-text session)))
+
+;;; 后端没报用量（假后端、或者模型没给）：那行只写用时，不假装知道 token。
+(let* ((session (eikonal.chat:make-chat-session
+                 :backend (make-instance 'usage-backend :usage nil)))
+       (prompt (eikonal.chat:chat-begin-turn session "问")))
+  (eikonal.chat:chat-finish-turn session prompt)
+  (check "后端没报用量：只写用时"
+         (let ((text (status-text session)))
+           (and (search "用时" text) (not (search "输入" text))))
+         (status-text session)))
+
+;;; 一次失败的回合也要收尾记时间（CHAT-FINISH-TURN 的 handler-case 那条路）。
+(defclass failing-backend (eikonal.chat:chat-backend) ())
+
+(defmethod eikonal.chat:chat-backend-name ((backend failing-backend))
+  "fail-test")
+
+(defmethod eikonal.chat:chat-backend-send ((backend failing-backend) session prompt
+                                           &key on-message)
+  (declare (ignore session prompt on-message))
+  (error "假装的失败"))
+
+(let* ((session (eikonal.chat:make-chat-session
+                 :backend (make-instance 'failing-backend)))
+       (prompt (eikonal.chat:chat-begin-turn session "问")))
+  (eikonal.chat:chat-finish-turn session prompt)
+  (check "失败的回合：也记下用时、状态回 :IDLE"
+         (and (eq (eikonal.chat:chat-session-state session) :idle)
+              (eikonal.chat:chat-session-turn-elapsed session))))
+
+(format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

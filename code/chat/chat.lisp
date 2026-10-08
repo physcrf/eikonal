@@ -55,7 +55,16 @@ ROLE 是 `:user` / `:assistant` / `:system`；KIND 是 `:text` / `:reasoning` /
    (%state :initform :idle :accessor chat-session-state)
    ;; 最近一次随回合附给后端的「当前页面正文」原文（没附过就是 NIL）；见
    ;; CHAT-ATTACH-CONTEXT。留着它只为不把同一段正文重复堆进会话历史。
-   (%last-context :initform nil :accessor chat-session-last-context))
+   (%last-context :initform nil :accessor chat-session-last-context)
+   ;; 这一回合的计时与用量（面板底下那行状态画的就是它，见 CHAT-SESSION-TURN-ELAPSED）：
+   ;; 开回合记起始时钟，收尾记总秒数；用量由**后端**在回合里报上来（dsh 那边从回合事件
+   ;; 折算，见 EIKONAL.CHAT.DSH::NOTE-TURN-USAGE），后端不报就是 NIL。用量是个 plist，
+   ;; 键用 dsh token-meter 那套：`:UNCACHED-INPUT-TOKENS'／`:OUTPUT-TOKENS'／
+   ;; `:TOTAL-TOKENS'，可能还有 `:CACHE-READ-TOKENS'／`:CACHE-WRITE-TOKENS'／
+   ;; `:REASONING-TOKENS'；界面只认前三个。
+   (%turn-started-at :initform nil :accessor chat-session-turn-started-at)
+   (%turn-duration :initform nil :accessor chat-session-turn-duration)
+   (%turn-usage :initform nil :accessor chat-session-turn-usage))
   (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
 
 ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。会话按锚点去重（见 CHAT-SESSION-FOR-
@@ -248,6 +257,20 @@ MESSAGE)`，并且**只返回没能当场交出去的那些**（通常就是 NIL
 ;;; 一次回合
 ;;; ---------------------------------------------------------------------------
 
+(defun chat-seconds-since (started-at)
+  "从 STARTED-AT（GET-INTERNAL-REAL-TIME 的读数）到现在的秒数，浮点。"
+  (/ (float (- (get-internal-real-time) started-at) 1.0d0)
+     internal-time-units-per-second))
+
+(defun chat-session-turn-elapsed (session)
+  "这一回合用了多少秒：**正在跑**就是「到现在」，**跑完**就是那一回合的总秒数。
+
+一次都没跑过给 NIL（面板那行状态据此什么都不画）。"
+  (if (eq (chat-session-state session) :running)
+      (let ((started (chat-session-turn-started-at session)))
+        (and started (chat-seconds-since started)))
+      (chat-session-turn-duration session)))
+
 (defun chat-begin-turn (session prompt)
   "开一个回合：把 PROMPT 记成用户那条、状态转 :RUNNING，返回后端要处理的 PROMPT。
 
@@ -255,13 +278,19 @@ MESSAGE)`，并且**只返回没能当场交出去的那些**（通常就是 NIL
 把输入框里的字留住）：一个会话同时跑两个回合，两个 worker 会操作同一个后端 agent 与
 同一份消息表，答案会重复、丢失或乱序，而 :IDLE 还会被先回来的那个提前置回。
 **与 CHAT-FINISH-TURN 分开**是为了让界面能把用户那条立刻画出来、把真正阻塞的调用
-（后端、网络）丢到别的线程去（见 GUI 层的 SEND-CHAT-MESSAGE）。"
+（后端、网络）丢到别的线程去（见 GUI 层的 SEND-CHAT-MESSAGE）。
+
+开回合时把时钟立起来，并清掉上一个回合的秒数与用量：面板底下那行状态于是从「这一回合
+跑了多久」重新开始，不会把上一个回合的数字当成这一次的。"
   (when (eq (chat-session-state session) :running)
     (return-from chat-begin-turn nil))
   (let ((prompt (string-trim '(#\Space #\Tab #\Newline #\Return) prompt)))
     (when (plusp (length prompt))
       (chat-append-message session :user prompt)
-      (setf (chat-session-state session) :running)
+      (setf (chat-session-state session) :running
+            (chat-session-turn-started-at session) (get-internal-real-time)
+            (chat-session-turn-duration session) nil
+            (chat-session-turn-usage session) nil)
       prompt)))
 
 (defun chat-attach-context (session prompt context &optional label)
@@ -329,6 +358,11 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
                                                :kind :error :error-p t)))
                (chat-append session message)
                (list message))))
+      ;; 收尾：把这一回合的秒数记下来（面板底下那行状态跑完就显示它），状态回 :IDLE。
+      ;; 用量不在这儿算 —— 它由后端在 CHAT-BACKEND-SEND 里报（见会话槽的注释）。
+      (let ((started (chat-session-turn-started-at session)))
+        (when started
+          (setf (chat-session-turn-duration session) (chat-seconds-since started))))
       (setf (chat-session-state session) :idle))))
 
 (defun chat-send (session prompt &key context label on-message)

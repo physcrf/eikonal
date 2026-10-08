@@ -246,6 +246,27 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...])`�
         do (funcall on-message (transcript-row-message row)))
   (length rows))
 
+(defun note-turn-usage (session dsh-session mark)
+  "把这一回合的 token 用量记到聊天 SESSION 上（算不出来就记 NIL）。
+
+dsh 的 token-meter 拿**这一回合自己的事件**（`turn/start' 到 `turn/end'）折算精确用量；
+MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就是这一回合那些。**但要从
+其中的 `turn/start' 起算**：那一段的开头还夹着回合之外的事件（实测有
+`agent/inbox/spliced'），token-meter 见到「回合开始之前就有事件」会直接判不成立、整笔账
+不给。
+
+模型没报用量、事件不完整、或者这棵树根本没被告知用量时 `DERIVE-TURN-TOKEN-USAGE' 一律
+给 NIL —— 面板那行状态于是只写时间，不假装知道。"
+  (ignore-errors
+    (let* ((events (subseq (dsh.core.session:session-events dsh-session) mark))
+           (start (position :turn/start events
+                            :key #'dsh.core.session:event-type)))
+      (setf (chat:chat-session-turn-usage session)
+            (and start
+                 (dsh.llm.token-meter:derive-turn-token-usage
+                  (subseq events start))))))
+  session)
+
 (defmethod chat:chat-backend-send ((backend dsh-chat-backend) session prompt &key on-message)
   "把 PROMPT 当成一次 follow-up 跑一个回合，把它这一轮的记录翻成聊天消息。
 
@@ -253,17 +274,23 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...])`�
 不会把前面几轮的答复重复记一遍。PROMPT 用户那条由 CHAT-SEND 自己记，dsh 的记录里
 本来也把它排除了（见 TURN-TRANSCRIPT 的注释）。
 
-给了 ON-MESSAGE 就走上一节那条实时的路：边跑边交，返回值只剩收尾时多出来的那些。"
+给了 ON-MESSAGE 就走上一节那条实时的路：边跑边交，返回值只剩收尾时多出来的那些。
+
+回合跑完顺手把 token 用量记到 SESSION 上（见 NOTE-TURN-USAGE）：面板底下那行状态在回合
+结束时显示它。"
   (let ((agent (gethash session (dsh-chat-backend-agents backend))))
     (unless agent
       (chat:chat-backend-open backend session)
       (setf agent (gethash session (dsh-chat-backend-agents backend))))
     (let* ((before (dsh.core.agent:agent-session agent))
-           (since (length (dsh.core.session:session-derive-messages before))))
+           (since (length (dsh.core.session:session-derive-messages before)))
+           ;; 事件条数：回合开始时先记下来，收尾时只折算这一回合新长出来的那些事件。
+           (mark (length (dsh.core.session:session-events before))))
       (multiple-value-bind (after streamed)
           (if on-message
               (run-turn-streaming agent prompt since on-message)
               (values (dsh.boot.minimal-driver::run-turn agent prompt) nil))
+        (note-turn-usage session before mark)
         (let ((rows (dsh.boot.minimal-driver::turn-transcript after since)))
           (cond
             ;; 实时那条路：交出去的已经在面板上了，只补收尾多出来的。

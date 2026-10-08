@@ -62,6 +62,23 @@
    :display-time t
    :incremental-redisplay nil))
 
+;;; 面板**底下那一行状态**：回合跑着的时候是「思考中…… 12.3 秒」（每半秒走一格），跑完
+;;; 显示上一个回合的 token 用量与总时间（见 DISPLAY-CHAT-STATUS）。它夹在对话区与输入框
+;;; 之间，自己**不滚** —— 对话区滚它的，这行永远在输入框上面那一行。
+;;;
+;;; 与对话区一样 :DISPLAY-TIME T：只在显式刷新时重画（回合线程每半秒排一条，见
+;;; START-CHAT-CLOCK），所以底下这行写字不会带着整段对话一起重放。
+(defclass chat-status-pane (pane:pane-mixin eikonal.clim:application-pane) ()
+  (:default-initargs
+   :background eikonal.clim:+white+
+   :text-style *info-pane-text-style*
+   :height *chat-status-height*
+   :max-height *chat-status-height*
+   :min-height *chat-status-height*
+   :display-function 'display-chat-status
+   :display-time t
+   :incremental-redisplay nil))
+
 ;;; 输入框：一块**真文本窗格**，与编辑窗格同一类（所以光标、插入、退格、移动、
 ;;; 多行、C-k 这些全都走现成那套命令，一个字都不用另写），只是名字不同
 ;;; （'STUFF 留给编辑窗格，FIND-PANE-NAMED 会按名字找它）。它在面板底下占三行。
@@ -103,6 +120,7 @@
 **两个窗格都自带 scroller**：渲染代码假定窗格的父级就是 scroller（见 MAKE-SCROLLED-WINDOW）。
 输入框的高度是三行，写长了它自己滚。"
   (let* ((transcript (eikonal.clim:make-pane 'chat-transcript-pane))
+         (status (eikonal.clim:make-pane 'chat-status-pane))
          (input (make-chat-input-pane))
          (buffer (prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
          ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
@@ -118,6 +136,7 @@
                                        :min-width width)))
     (setf (frame-chat-rack frame) rack
           (frame-chat-transcript frame) transcript
+          (frame-chat-status frame) status
           (frame-chat-input frame) input
           (frame-chat-input-buffer frame) buffer)
     ;; 先设模式再造视图：视图是按缓冲区**当时**的模式给的（见 MAKE-VIEW-FOR-BUFFER）。
@@ -129,6 +148,8 @@
           *chat-input-prompt*)
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:scrolling (:height *chat-scroll-height*) transcript))
+    ;; 状态那行不进 scroller：它只有一行、自己也不滚（见 CHAT-STATUS-PANE）。
+    (eikonal.clim:sheet-adopt-child rack status)
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:scrolling (:height *chat-input-height*) input))
     rack))
@@ -335,6 +356,82 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
     (when hit
       (toggle-chat-reasoning (first hit))
       (refresh-chat-transcript (eikonal.clim:pane-frame pane)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 底下那行状态：这一回合跑了多久 / 上一个回合的 token 用量
+;;; ---------------------------------------------------------------------------
+
+(defun chat-format-duration (seconds)
+  "秒数写成人看的样子：不到一分钟「12.3 秒」，到了就「1 分 05 秒」。"
+  (let ((seconds (max 0 seconds)))
+    (if (< seconds 60)
+        (format nil "~,1f 秒" seconds)
+        (multiple-value-bind (minutes rest) (floor seconds 60)
+          (format nil "~d 分 ~2,'0d 秒" minutes (round rest))))))
+
+(defun chat-format-usage (usage)
+  "token 用量写成一段话：输入 / 输出 / 合计（有思考与缓存那几项也带上）。NIL 给 NIL。"
+  (when usage
+    (format nil "~@[输入 ~:d~]~@[ / 输出 ~:d~]~@[ / 合计 ~:d~]~@[ / 思考 ~:d~]~@[ / 缓存读 ~:d~]~@[ / 缓存写 ~:d~]"
+            (getf usage :uncached-input-tokens)
+            (getf usage :output-tokens)
+            (getf usage :total-tokens)
+            (getf usage :reasoning-tokens)
+            (getf usage :cache-read-tokens)
+            (getf usage :cache-write-tokens))))
+
+(defun chat-status-text (session)
+  "底下那行状态写什么。**纯函数**，审计直接调它。
+
+- 没有会话、或者一次回合都还没跑过 → 空串（那行就空着）；
+- 回合跑着 → `思考中…… 12.3 秒'（每半秒重算一次，所以数字是走的）；
+- 跑完 → `输入 … / 输出 … / 合计 …，用时 45.6 秒'；后端没报用量就只写用时。"
+  (when session
+    (let ((elapsed (chat:chat-session-turn-elapsed session)))
+      (cond
+        ((null elapsed) "")
+        ((eq (chat:chat-session-state session) :running)
+         (format nil "思考中…… ~a" (chat-format-duration elapsed)))
+        (t
+         (let ((usage (chat:chat-session-turn-usage session)))
+           (if usage
+               (format nil "~a，用时 ~a" (chat-format-usage usage)
+                       (chat-format-duration elapsed))
+               (format nil "用时 ~a" (chat-format-duration elapsed)))))))))
+
+(defun display-chat-status (frame pane)
+  "把底下那行状态写进 PANE（只在显式刷新时被调到，见 REFRESH-CHAT-STATUS）。"
+  (declare (ignore frame))
+  (let* ((frame (eikonal.clim:pane-frame pane))
+         (session (and (typep frame 'climacs) (frame-chat-session frame))))
+    (format pane " ~a" (chat-status-text session))))
+
+(defun refresh-chat-status (frame)
+  "让底下那行状态重画一次（回合跑着时每半秒调一次，见 START-CHAT-CLOCK）。"
+  (let ((pane (frame-chat-status frame)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+
+(defparameter +chat-clock-interval+ 0.5
+  "底下那行「跑了多久」多久走一格（秒）。
+
+0.5 够跟得上眼睛，也不会让 frame 线程一直重画：每一拍只重画**那一行**，不是整段对话。")
+
+(defun start-chat-clock (frame session)
+  "回合跑着的时候，让底下那行状态自己走。
+
+模型想事儿时可能几十秒不吐一个字，没有这一拍那行时间就冻在开始那一刻。拍子只请 frame
+线程重画那一行；回合结束（状态不再是 :RUNNING）就自己停，并补最后一拍 —— 用量与总时间
+到那时才定下来。"
+  (eikonal.clim.sys:make-process
+   (lambda ()
+     (loop while (eq (chat:chat-session-state session) :running)
+           do (sleep +chat-clock-interval+)
+              (ignore-errors
+               (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))))
+     (ignore-errors
+      (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))))
+   :name "eikonal chat clock"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话：按当前标签页的对象（锚点目录）取
@@ -667,6 +764,16 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
       ;; REFRESH-CHAT-TRANSCRIPT 里）。
       (refresh-chat-transcript frame))))
 
+(eikonal.clim:define-command (com-chat-refresh-status :name "Refresh the chat status line"
+                                                      ;; global-table 的道理同 COM-CHAT-REFRESH：
+                                                      ;; 这条命令由回合线程（那口钟）排队请
+                                                      ;; frame 线程执行。
+                                                      :command-table global-table) ()
+  "把面板底下那行状态重画一次（回合计时每半秒排一条，见 START-CHAT-CLOCK）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'climacs)
+      (refresh-chat-status frame))))
+
 (defun note-chat-message-live (frame message)
   "回合跑着的时候后端交出的一条消息：请 frame 线程重画一次（**合并**，见下）。
 
@@ -722,6 +829,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                   nil)
                 (progn
                   (refresh-chat-transcript frame)
+                  ;; 底下那行状态立刻转成「思考中…… 0.0 秒」，并由那口钟接着走（见
+                  ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行
+                  ;; 就冻着。
+                  (refresh-chat-status frame)
+                  (start-chat-clock frame session)
                   ;; 这一回合期间，模型可能问人（QUESTIONS.LISP）：把会话与窗口的对应
                   ;; 登记上，会话结束再摘掉。
                   (setf (gethash session *chat-session-frames*) frame)
@@ -739,7 +851,10 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                                    (note-chat-message-live
                                                     frame message)))
                        (remhash session *chat-session-frames*)
-                       (refresh-chat-transcript frame)))
+                       ;; 收尾：状态那行这时候才拿得到用量与总时间（那口钟的最后一拍
+                       ;; 也会刷，但这里立刻刷一次，不用等它醒来）。
+                       (refresh-chat-transcript frame)
+                       (refresh-chat-status frame)))
                    :name "eikonal chat turn")
                   t)))))))
 
@@ -748,9 +863,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 ;;; ---------------------------------------------------------------------------
 
 (defun show-chat-session (frame session)
-  "让面板显示 SESSION，并重画一遍。"
+  "让面板显示 SESSION，并重画一遍（对话、底下那行状态、输入行）。"
   (setf (frame-chat-session frame) session)
   (refresh-chat-transcript frame)
+  ;; 底下那行状态也跟着换（每会话各记各的回合计时与用量）。
+  (refresh-chat-status frame)
   ;; 输入行同样只在挂载之后才重画：ENABLE-FRAME 那一次它可能还没挂上（同
   ;; REFRESH-CHAT-TRANSCRIPT 的道理）。
   (let ((input (frame-chat-input frame)))

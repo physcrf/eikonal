@@ -160,8 +160,12 @@
   (declare (ignore backend))
   "failing")
 
-(defmethod eikonal.chat:chat-backend-send ((backend failing-backend) session prompt)
-  (declare (ignore backend session prompt))
+;;; 方法要让出 `&key on-message`：实时投影给 CHAT-BACKEND-SEND 加了这个关键字参数之后，
+;;; 不带 &key 的方法与泛函数**不再同余**，SBCL 加方法时会当场报错（这一条以前漏跑了，
+;;; 加载这份审计就会在下面这行炸掉）。
+(defmethod eikonal.chat:chat-backend-send ((backend failing-backend) session prompt
+                                           &key on-message)
+  (declare (ignore backend session prompt on-message))
   (error "后端炸了"))
 
 (let* ((session (eikonal.chat:make-chat-session
