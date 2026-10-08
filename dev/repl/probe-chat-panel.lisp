@@ -151,6 +151,24 @@
                           (incf count)))))
     count))
 
+(defun inked-fraction (x1 y1 x2 y2)
+  "那块矩形里**不是白底**的像素占比 —— 量「整条有色的线」用这个（暗像素那个阈值太严）。"
+  (let* ((image (mirror-image *climacs*))
+         (array (climi::pattern-array image))
+         (w (climi::pattern-width image))
+         (h (climi::pattern-height image))
+         (total 0)
+         (inked 0))
+    (loop for y from (max 0 y1) below (min h y2)
+          do (loop for x from (max 0 x1) below (min w x2)
+                   do (incf total)
+                      (let ((pixel (aref array y x)))
+                        (unless (and (> (ldb (byte 8 16) pixel) 240)
+                                     (> (ldb (byte 8 8) pixel) 240)
+                                     (> (ldb (byte 8 0) pixel) 240))
+                          (incf inked)))))
+    (if (zerop total) 0 (/ inked total))))
+
 (defun pane-rect (pane &key height)
   "PANE 在窗口坐标里的矩形 (x1 y1 x2 y2)；HEIGHT 只取上面那几像素（够量到左上角的光标）。"
   (multiple-value-bind (x y)
@@ -620,17 +638,49 @@
   (let* ((status-rect (pane-rect status))
          (transcript-rect (pane-rect transcript))
          (input-rect (pane-rect input))
-         ;; 对话区外面那层 scroller：状态行该紧贴它的下缘（「输出框的最下面一行」）。
-         (scroller (eikonal.clim:sheet-parent (eikonal.clim:sheet-parent transcript)))
-         (scroller-rect (pane-rect scroller)))
+         ;; 对话区外面那两层：viewport 是对话区真正的可视区，scroller 套在它外面。
+         (viewport (eikonal.clim:sheet-parent transcript))
+         (scroller (eikonal.clim:sheet-parent viewport))
+         (viewport-rect (pane-rect viewport)))
     (check "它在对话区下面、输入框上面（面板最下面那行）"
            (and (>= (second status-rect) (fourth transcript-rect))
                 (<= (fourth status-rect) (second input-rect)))
            (format nil "对话 ~s，状态 ~s，输入 ~s"
                    transcript-rect status-rect input-rect))
-    (check "它紧贴输出框（scroller）的下缘 —— 中间没有横条、没有缝"
-           (= (fourth scroller-rect) (second status-rect))
-           (format nil "scroller ~s，状态 ~s" scroller-rect status-rect)))
+    ;; **量 viewport 的下缘，别量 scroller 的**：横滚动条是 scroller 内部的子窗格，卡在
+    ;; viewport 与 scroller 下缘之间，只把 viewport 往上压 12 像素 —— scroller 自己的矩形
+    ;; 下缘一动不动。量 scroller 的话，有没有横条都「贴齐」，这条断言等于白测。
+    (check "它紧贴输出框（viewport）的下缘 —— 中间没有横条、没有缝"
+           (= (fourth viewport-rect) (second status-rect))
+           (format nil "viewport ~s，状态 ~s" viewport-rect status-rect))
+    (check "输出框的 scroller 只留竖滚动条（横条会卡在 viewport 与状态行之间）"
+           (eq (eikonal.clim.internals::scroller-pane-scroll-bar scroller) :vertical)
+           (format nil "scroll-bar ~s"
+                   (eikonal.clim.internals::scroller-pane-scroll-bar scroller))))
+  ;; 输入框上面那条**看得见的分隔线**：一块两像素高的灰条窗格，夹在状态行与输入框之间，
+  ;; 整条真的有颜色（不是一块白底）。
+  (let* ((separator (eikonal.clim.base::frame-chat-separator *climacs*))
+         (separator-rect (and separator (pane-rect separator)))
+         (status-rect (pane-rect status))
+         (input-rect (pane-rect input)))
+    (check "输入框上面那条分隔线是块真窗格、也挂上了"
+           (and (typep separator 'eikonal.clim:application-pane)
+                (eikonal.clim:sheet-grafted-p separator)))
+    (check "它夹在状态行与输入框之间"
+           (and separator-rect
+                (>= (second separator-rect) (fourth status-rect))
+                (<= (fourth separator-rect) (second input-rect)))
+           (format nil "状态 ~s，线 ~s，输入 ~s" status-rect separator-rect input-rect))
+    (check "整条线真的画出来了（那一条上不是白底）"
+           (and separator-rect
+                (>= (inked-fraction (first separator-rect) (second separator-rect)
+                                    (third separator-rect) (fourth separator-rect))
+                    0.9))
+           (format nil "有色像素占比 ~,2f"
+                   (if separator-rect
+                       (inked-fraction (first separator-rect) (second separator-rect)
+                                       (third separator-rect) (fourth separator-rect))
+                       0))))
   ;; 到这儿当前会话可能还没跑过回合（那行就是空的）：没有就发一条，等它跑完。
   (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
     (unless (plusp (length (eikonal.clim.base::chat-status-text session)))

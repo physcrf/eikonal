@@ -63,8 +63,9 @@
    :incremental-redisplay nil))
 
 ;;; 面板**底下那一行状态**：回合跑着的时候是「思考中…… 12.3 秒」（每半秒走一格），跑完
-;;; 显示上一个回合的 token 用量与总时间（见 DISPLAY-CHAT-STATUS）。它夹在对话区与输入框
-;;; 之间，自己**不滚** —— 对话区滚它的，这行永远在输入框上面那一行。
+;;; 显示上一个回合的 token 用量与总时间（见 DISPLAY-CHAT-STATUS）。它是**输出框（上面那块
+;;; 对话区）的最下面一行**：紧贴对话区 scroller 的下缘，下面再接一条灰线（CHAT-SEPARATOR-
+;;; PANE），灰线以下才是输入框。
 ;;;
 ;;; 与对话区一样 :DISPLAY-TIME T：只在显式刷新时重画（回合线程每半秒排一条，见
 ;;; START-CHAT-CLOCK），所以底下这行写字不会带着整段对话一起重放。
@@ -78,6 +79,20 @@
    :display-function 'display-chat-status
    :display-time t
    :incremental-redisplay nil))
+
+;;; 状态行与输入框之间那条**看得见的分隔线**：一块两像素高的灰条。
+;;;
+;;; 它是**一块窗格**，不是谁显示函数里画出来的线：试过在 CHAT-STATUS-PANE 的显示函数里
+;;; DRAW-RECTANGLE*，结果 `C-x e` 那次布局不生效（编辑区收不回来、面板一直铺满整幅，画面
+;;; 里还不报错）。一块带背景色的窗格由 McCLIM 自己刷，没有这个风险 —— 用户要的也只是
+;;; 「一条看得见的分隔线」。
+(defclass chat-separator-pane (pane:pane-mixin eikonal.clim:application-pane) ()
+  (:default-initargs
+   :background eikonal.clim:+gray+
+   :height *chat-separator-height*
+   :max-height *chat-separator-height*
+   :min-height *chat-separator-height*
+   :display-time nil))
 
 ;;; 输入框：一块**真文本窗格**，与编辑窗格同一类（所以光标、插入、退格、移动、
 ;;; 多行、C-k 这些全都走现成那套命令，一个字都不用另写），只是名字不同
@@ -121,6 +136,7 @@
 输入框的高度是三行，写长了它自己滚。"
   (let* ((transcript (eikonal.clim:make-pane 'chat-transcript-pane))
          (status (eikonal.clim:make-pane 'chat-status-pane))
+         (separator (eikonal.clim:make-pane 'chat-separator-pane))
          (input (make-chat-input-pane))
          (buffer (prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
          ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
@@ -137,6 +153,7 @@
     (setf (frame-chat-rack frame) rack
           (frame-chat-transcript frame) transcript
           (frame-chat-status frame) status
+          (frame-chat-separator frame) separator
           (frame-chat-input frame) input
           (frame-chat-input-buffer frame) buffer)
     ;; 先设模式再造视图：视图是按缓冲区**当时**的模式给的（见 MAKE-VIEW-FOR-BUFFER）。
@@ -154,6 +171,8 @@
     ;; 像两截，状态行倒像是输入框那一块的头（用户要的是「输出框的最下方」）。纵向那条
     ;; 照留：长对话还要滚。
     (eikonal.clim:sheet-adopt-child rack status)
+    ;; 灰线以下才是输入框：输入框因此有自己的上界，而状态行留在输出框那一块里。
+    (eikonal.clim:sheet-adopt-child rack separator)
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:scrolling (:height *chat-input-height*) input))
     rack))
