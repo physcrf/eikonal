@@ -135,14 +135,16 @@
     (:reasoning "思考：")
     (:tool-call "工具：")
     (:tool-result (if (chat:chat-message-error-p message) "工具报错：" "工具结果："))
+    (:question "问题：")
     (:error "出错：")
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
 
 (defun chat-message-ink (message)
-  "一条消息用什么颜色画：错误是红的，过程（思考、工具）是灰的，正文是黑的。"
+  "一条消息用什么颜色画：错误是红的，过程（思考、工具）是灰的，问题显眼一点，正文是黑的。"
   (case (chat:chat-message-kind message)
     (:error eikonal.clim:+red+)
     ((:reasoning :tool-call :tool-result) eikonal.clim:+gray+)
+    (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
 
 (defun chat-message-text-style (message)
@@ -472,6 +474,19 @@
     (when (and (characterp gesture) (graphic-char-p gesture))
       (list 'com-insert-item gesture))))
 
+(defvar *chat-session-frames* (make-hash-table :test #'eq)
+  "正在跑回合的会话 → 它的窗口。SEND-CHAT-MESSAGE 进回合时登记、出来时摘。
+
+模型向人提问时（见 QUESTIONS.LISP）只有 agent，后端反查出会话，界面再靠这张表找到该问
+哪扇窗口。")
+
+(defvar *last-chat-frame* nil
+  "最近一次接管的 climacs 窗口：认不出会话时的回落目标（见 QUESTIONS.LISP）。")
+
+(defun note-chat-frame (frame)
+  (setf *last-chat-frame* frame)
+  frame)
+
 (defun send-chat-message (frame text)
   "把 TEXT 送进当前会话：立刻记下用户那条并重画，回合本身交给另一个线程。
 
@@ -496,11 +511,15 @@
                   nil)
                 (progn
                   (refresh-chat-transcript frame)
+                  ;; 这一回合期间，模型可能问人（QUESTIONS.LISP）：把会话与窗口的对应
+                  ;; 登记上，会话结束再摘掉。
+                  (setf (gethash session *chat-session-frames*) frame)
                   (eikonal.clim.sys:make-process
                    (lambda ()
                      (unwind-protect
                           (chat:chat-finish-turn session prompt
                                                  :context context :label label)
+                       (remhash session *chat-session-frames*)
                        (refresh-chat-transcript frame)))
                    :name "eikonal chat turn")
                   t)))))))

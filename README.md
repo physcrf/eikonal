@@ -125,6 +125,12 @@ EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh   # dsh 的�
 的装树/建 agent/跑回合/读记录），差别只在挂哪棵树 —— standard 树挂的服务是 minimal 的
 超集，`create-agent` 只在 ctx 里取 `agent-loop` 服务。
 
+standard 档下模型可以**停下回合问人**（dsh 的 `ask_user_question`）：问题以一条 `问题：`
+消息画在对话面板上（几个选项、可能可多选，也可能让你自己写一段），答案在迷你缓冲里给 ——
+**写选项编号**（`1`；多选写 `1 3` 或 `1,3`）、**直接写一段**（就当你自己写的答案）、空输入
+是「什么都不选」，`Escape` 是取消这一问。没有窗口（比如只加载后端不开窗）时这一问会被
+**立刻拒掉**，模型拿到一个工具错误自己接着走 —— 不会干等着把回合挂死。
+
 `run.sh` 交给 `run.lisp` 与 `dev/bootstrap.lisp` 处理，编译产物被重定向到工作区内的
 `_eikonal-fasl/`，不写 `~/.cache/common-lisp`。
 
@@ -167,7 +173,9 @@ EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh   # dsh 的�
   光标、命令表与编辑命令（插入、删除、移动、变换）、文档协议、行内对象、
   模式接线，以及按行实测的视图与布局引擎。常驻的聊天面板（`C-x e` 决定编辑区开不开，
   开着就与文本编辑并排，
-  [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里。
+  [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里；
+  [`questions.lisp`](code/gui/mcclim-esa/questions.lisp) 是模型问人时的那一问答（问题画在
+  面板上、答案在迷你缓冲里读，见上面聊天那一节）。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/dsh/`](code/chat/dsh) 是可选的
   `eikonal.chat.dsh`，把隔壁的 dsh 同进程接进来（一个工作目录一棵树，一次对话一个
@@ -298,11 +306,12 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的十九个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 474 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
+`dev/audits/` 下的二十个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 502 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
 `check-math-objects` 59、`check-file-io` 41、`check-buffer-switch` 36、
-`check-rich-text-objects` 25、`check-analyzer-lines` 7、`check-chat-dsh` 17），另有
-typesetting 自身的 639 项。`check-chat-dsh` 会拉进整棵
+`check-chat-questions` 28、`check-rich-text-objects` 25、`check-analyzer-lines` 7、
+`check-chat-dsh` 17），另有
+typesetting 自身的 639 项。`check-chat-dsh` 与 `check-chat-questions` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`
 把编辑区开出来**、编辑区开着时面板在左、文本区在右，面板跟着当前标签页、**点输入框就能

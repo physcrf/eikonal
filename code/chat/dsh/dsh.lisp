@@ -102,11 +102,89 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。"))
     (:minimal (dsh.boot.minimal-driver::dispose-tree ctx path))
     (:standard (dsh.boot.standard-driver::dispose-tree ctx path))))
 
+;;; ---------------------------------------------------------------------------
+;;; 人回答问题（dsh 的 ask_user_question）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; standard 树挂了 `tool-ask-user`：模型可以**停下回合问人一句**（一个问题带几个选项，
+;;; multi-select 也行，还能让人自己写一段），拿到答案再接着走。dsh 那侧走它自己的
+;;; answerer waterfall（事件 `user-questions/request`，按 agent 的 scope 派发），**没有
+;;; answerer 时本该 fail closed**；而 eikonal 第一次真跑 standard 档时没人接，工具调用就
+;;; 永远不返回 —— 回合卡死、面板一直等（实测：会话记录停在那条 tool/call 上）。
+;;;
+;;; 所以这里挂一个 answerer：把请求交给 `eikonal.chat:*user-question-answerer*`（界面那侧
+;;; 的函数，见 GUI 的 QUESTIONS.LISP），把回答原样交回 waterfall；**没有界面函数时直接
+;;; 交给 NEXT**（waterfall 会报它自己的 NO_PROVIDER，模型拿到一个工具错误自己接着走）
+;;; —— 无论如何都不干等。
+;;;
+;;; 注册在**树**的上下文上、一棵树一份：waterfall 的准入规则里**没打标签的 listener 全局
+;;; 准入**（core/scope 的 %CARRIER-ADMITS-P），所以 agent 按 scope 派发也听得到；每棵树
+;;; 一份就够了，也不随会话增减。
+
+(defparameter +user-questions-package+ "DSH.INTERACTION.USER-QUESTIONS"
+  "dsh 那个模块的包名。事件名与失败类都在里面，而它是**内部**符号（没导出），所以按名字查。")
+
+(defun session-of-agent (backend agent)
+  "AGENT 是 BACKEND 哪个会话的（反查 AGENTS 表）；不是它的就给 NIL。
+
+问答请求里只有 agent，而界面要按会话找窗口（见 GUI 的 QUESTIONS.LISP），所以反查一下。"
+  (when agent
+    (maphash (lambda (session candidate)
+               (when (eq candidate agent)
+                 (return-from session-of-agent session)))
+             (dsh-chat-backend-agents backend)))
+  nil)
+
+(defun answer-user-question-request (backend request next)
+  "一个问答请求进来时做什么：交给界面，或把请求交回 NEXT。
+
+**声明式地认领**：返回自己的答案就是不调 NEXT；没有界面时把请求交回 NEXT，由 waterfall
+报 NO_PROVIDER（别自己造那个条件，符号是人家的内部的）。界面自己的拒绝（用户取消之类）
+原样过 —— 那已经是给模型看的形状；界面**别的**错误包成一个 user-question-error 的
+EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到、回合又断在这儿）。
+
+单独一个函数是为了让审计能直接调它（注册进 cordis 的那个 listener 只是它的闭包）。"
+  (let ((answerer chat:*user-question-answerer*))
+    (if (null answerer)
+        (funcall next request)
+        (handler-case
+            (funcall answerer request
+                     (session-of-agent backend (getf request :agent))
+                     ;; 中止谓词：dsh 的信号是它自己的类型，界面不认识也不该认识
+                     ;; （见 EIKONAL.CHAT 的钩子说明），所以在这儿包成一个谓词传过去。
+                     :abort-p (let ((signal (getf request :signal)))
+                                (and signal
+                                     (lambda ()
+                                       (dsh.util.timeout:abort-signal-aborted-p
+                                        signal)))))
+          (dsh.interaction.user-questions:user-question-error (condition)
+            (error condition))
+          (error (condition)
+            (error (make-condition
+                    'dsh.interaction.user-questions:user-question-error
+                    :code "EIKONAL_UI_ERROR"
+                    :message (format nil "eikonal 的界面没能问完这个问题：~a" condition)
+                    :cause condition)))))))
+
+(defun register-user-question-answerer (backend ctx)
+  "在树的上下文 CTX 上挂 answerer，返回它的 disposer（挂不上就给 NIL）。
+
+挂不上只可能是这棵树里没有 user-questions 那一套（minimal 档就没有）—— 那不是错误，
+那种档本来也没人问。"
+  (let ((event (find-symbol "USER-QUESTIONS/REQUEST" +user-questions-package+)))
+    (unless event
+      (return-from register-user-question-answerer nil))
+    (cordis:context-on
+     ctx event
+     (lambda (request next)
+       (answer-user-question-request backend request next)))))
+
 (defun ensure-dsh-deployment (backend session)
   "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
 
-deployment 是 `(:ctx ... :config ... :path ... :profile ...)`：根上下文、解好的配置、装树
-时写下的那个临时文件、装的是哪一档。同一个工作目录只装一次 —— 反复打开同一个目录不会攒出
+deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...])`：根上下文、
+解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的 disposer**
+（standard 档才有，见上一节）。同一个工作目录只装一次 —— 反复打开同一个目录不会攒出
 多棵树。"
   (let* ((workspace (chat-workspace session))
          (profile (dsh-chat-backend-profile backend))
@@ -117,7 +195,8 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ...)`：根上下文、
                         (list :workspace workspace
                               :config-overrides (dsh-chat-backend-config-overrides backend)))))
           (multiple-value-bind (ctx path) (dsh-driver-boot-tree profile config)
-            (let ((deployment (list :ctx ctx :config config :path path :profile profile)))
+            (let ((deployment (list :ctx ctx :config config :path path :profile profile
+                                    :answerer (register-user-question-answerer backend ctx))))
               (setf (gethash workspace deployments) deployment)
               deployment))))))
 
@@ -192,6 +271,10 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ...)`：根上下文、
 只是留下那些临时文件与活着的服务。"
   (maphash (lambda (workspace deployment)
              (declare (ignore workspace))
+             ;; 先把挂在这棵树上的问题 answerer 摘掉，再拆树（顺序反过来就是在拆过的上下文
+             ;; 上摘 listener）。
+             (let ((disposer (getf deployment :answerer)))
+               (when disposer (ignore-errors (funcall disposer))))
              (dsh-driver-dispose-tree (getf deployment :profile :minimal)
                                       (getf deployment :ctx)
                                       (getf deployment :path)))

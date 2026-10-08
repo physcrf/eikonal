@@ -54,6 +54,8 @@
    #:all-chat-backends
    #:default-chat-backend
    #:*default-chat-backend-name*
+   ;; 模型向人提问时界面从哪儿拿答案（见 CHAT.LISP 末尾那一节）
+   #:*user-question-answerer*
    ;; 自带的假后端
    #:echo-chat-backend
    #:echo-chat-backend-script))

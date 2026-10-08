@@ -371,6 +371,11 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 - **后端接进窗口的开关**（2026-10-08 之三，见 §8）：`EIKONAL_CHAT=1
   EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh` 一条起来；真窗口里跑通 standard 档
   那一回合的证据在 `dev/repl/check-live-chat-dsh.lisp`（要凭据与网络）。
+- **模型能停下回合问人，面板上问、迷你缓冲答（2026-10-08 之四，见 §8）**：standard 树挂了
+  `ask_user_question`；问题（带选项、可多选、也能让人自己写一段）以一条 `:QUESTION` 消息
+  画在对话面板上，答案在迷你缓冲里用「选项编号」或「直接写一段」给。**没有窗口时立刻
+  拒掉**（模型拿到一个工具错误自己接着走）—— 这一条是硬要求：没人接的时候干等会把回合
+  永远挂住（第一次真跑 standard 档就是这么卡死的）。
 
 ### 6.5 撤销/重做（2026-10-08 实现）
 
@@ -468,6 +473,48 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-08 之四（模型问人：面板上问、迷你缓冲答；没界面就立刻拒掉）
+
+用户报的是「第二条消息没有回应」。查下来不是没回应：那一回合**卡在 `ask_user_question`
+这个工具调用上**。standard 树挂了 `tool-ask-user`（模型可以停下回合问人一句，带选项、可
+多选、也能让人自己写一段），dsh 那侧走它自己的 answerer waterfall（事件
+`user-questions/request`，按 agent 的 scope 派发）；**eikonal 这边一个 answerer 都没有**，
+于是那个调用永远不返回 —— 会话记录停在那条 `tool/call` 上，面板一直等，回合永远不结束。
+
+- **接缝放在中立层**：`eikonal.chat:*user-question-answerer*` —— 一个
+  `(REQUEST SESSION &KEY ABORT-P)` 的函数，没装（NIL）就是「这个宿主没有界面」。请求与
+  回答的形状照抄 dsh 的约定（写在 CHAT.LISP 那一节的注释里，省得两边漂）。界面**不认识**
+  dsh 的中止信号，所以后端把「这一问被没被中止」包成一个谓词传进去（`ABORT-P`）——
+  这一层是分层的关键：GUI 里没有一行 dsh 的类型（第一版在 GUI 里直接引了
+  `dsh.util.timeout`，读文件时就报 `Package DSH.UTIL.TIMEOUT does not exist`，正好说明
+  依赖方向反了）。
+- **后端（CODE/CHAT/DSH）挂 answerer**：装树之后在**树的上下文**上挂一个
+  `user-questions/request` listener，一棵树一份（waterfall 的准入规则里**没打标签的
+  listener 全局准入**，所以按 agent 的 scope 派发也听得到）。有界面就把答案交回；没有
+  界面就把请求交回 NEXT，由 waterfall 报它自己的 NO_PROVIDER —— **绝不干等**。界面别的
+  错误包成 `user-question-error` 的 `EIKONAL_UI_ERROR`，界面自己的拒绝（用户取消之类）
+  原样过。listener 的正文单独抽成 `ANSWER-USER-QUESTION-REQUEST`，审计直接调它。
+- **界面（GUI 的 QUESTIONS.LISP）分两个线程**：回合线程在 `ANSWER-USER-QUESTIONS` 里等，
+  frame 线程跑 `COM-ANSWER-USER-QUESTION` 读键 —— 键是**整个 frame 共享**的那一串，只有
+  命令循环能读（CHAT.LISP 里 READ-MINIBUFFER-LINE 那段注释说过）。交接是「填 frame 的
+  USER-QUESTION 槽 → 从回合线程 `EXECUTE-FRAME-COMMAND`（会排队）→ 轮询等答案」，轮询
+  同时看答案、取消、中止谓词、窗口还在不在、以及一个一小时的上限。
+- **问题整段写进面板**（一条 `:QUESTION`，蓝色「问题：」），答案在迷你缓冲里按编号读：
+  `1 3`／`1,3` 是多选、单个数字是单选、越界数字与别的内容都当「自己写的答案」、空输入是
+  「什么都不选」。迷你缓冲只有一行，装不下三个选项，所以问题卡片走面板。
+- 两个踩到的坑，都写进代码注释了：**① 这条命令必须在 `global-table` 里**。命令循环按
+  **焦点窗格**那张表筛命令（聊天输入框是 `chat-input-table`），挂在 `climacs` 表上会被当
+  「现在够不着」丢掉 —— 实测命令一直没跑、卡片也没出现。**② 回答里的 `:custom` 只在真有
+  自定义答案时才带上**：dsh 的输出 schema 说它是「可选的字符串」，带成 NIL 就是
+  `"custom": null`，工具当场拒收（`invalid output: value.answers[0].custom must be a
+  string`）；第一版每问都带上，全被拒。
+- **验证**：新审计 `dev/audits/check-chat-questions.lisp` **28 项 0 失败**（解析那一行输入
+  的十一种情形、卡片与提示两段文字、有界面/没界面/界面拒绝/界面崩了/中止谓词五条路）；
+  新窗口检查 `dev/repl/check-live-chat-dsh-question.lisp` **9 项 0 失败**（真模型：它问
+  「午饭吃什么？面/饭」，用真按键在迷你缓冲里打 `1` 回车，工具结果
+  `{"answers":[{"id":"lunch","selected":["面"]}]}`，模型最后回「好，那就吃面。」）；
+  `check-chat-dsh` 17 项仍 0 失败；风格检查 132 个文件 0 问题。
 
 ### 2026-10-08 之三（在 climacs 里拉起 dsh 的 standard 档）
 

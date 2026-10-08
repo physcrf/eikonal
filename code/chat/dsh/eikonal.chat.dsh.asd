@@ -6,6 +6,10 @@
   :depends-on ("eikonal.chat"
                "eikonal.base"
                "uiop"
+               ;; 直接引用的东西写全（不能指望伞的传递）：CORDIS 的 CONTEXT-ON 用来挂问题
+               ;; answerer，USER-QUESTIONS 是那个模块的失败类（见 DSH.LISP 的问答一节）。
+               "cordis"
+               "dsh.interaction.user-questions"
                ;; 依赖写成整个 dsh：「dsh」是那棵检出的一把**伞**（它自己的 dsh.asd，
                ;; 只把系统名列一遍，自己没有组件）。代码直接引用的
                ;; dsh.boot.minimal-driver、dsh.boot.standard-driver、dsh.core.agent、

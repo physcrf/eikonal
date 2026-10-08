@@ -237,7 +237,11 @@ scroller，父级永远是 viewport。"
    ;; NOTE-BUFFER-SHOWN）。`C-x b` 空输入时的默认值就是这里第一个不是当前那个 ——
    ;; Emacs 的 other-buffer 用一张全局 MRU 表，我们这张挂在 frame 上（见 BUFFERS.LISP）。
    (buffer-history :accessor frame-buffer-history :initform '()
-                   :documentation "最近显示过的缓冲区，最近的在前；C-x b 的默认值看它。"))
+                   :documentation "最近显示过的缓冲区，最近的在前；C-x b 的默认值看它。")
+   ;; 模型正在问人的那个问题（没有就是 NIL）：见 QUESTIONS.LISP。回合线程把它填进来、
+   ;; 用 EXECUTE-FRAME-COMMAND 请 frame 线程去问，然后自己等答案。
+   (user-question :accessor frame-user-question :initform nil
+                  :documentation "模型正在问人的问题（PENDING-QUESTION），没有就是 NIL。"))
   ;; 菜单栏去掉了：顶部只留标签栏。缓冲区相关的命令仍在命令表与快捷键里
   ;; （C-M-N 新建、C-M-W 关闭、C-x C-f / C-x C-s / C-x C-w、C-M-O 打开），
   ;; REFRESH-BUFFER-MENU 找不到菜单栏会自己跳过。
@@ -304,6 +308,9 @@ scroller，父级永远是 viewport。"
 
 (defmethod eikonal.clim:adopt-frame :after (frame-manager (frame climacs))
   (declare (ignore frame-manager))
+  ;; 记成「最近接管的窗口」：模型向人提问时（见 QUESTIONS.LISP）按会话找不到窗口就回落
+  ;; 到它。
+  (note-chat-frame frame)
   ;; 按**目标**尺寸排一次，再手工摆一次（见 WINDOWS.LISP 的 PLACE-WINDOWS：
   ;; 这个 frame 上的布局引擎摆放不一致，不能只靠它）。
   (eikonal.clim:layout-frame frame *window-width* *window-height*)
