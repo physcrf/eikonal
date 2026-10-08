@@ -310,11 +310,11 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的二十一个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 511 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
+`dev/audits/` 下的二十二个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 521 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
 `check-math-objects` 59、`check-file-io` 41、`check-buffer-switch` 36、
-`check-chat-questions` 28、`check-rich-text-objects` 25、`check-init-file` 9、
-`check-analyzer-lines` 7、`check-chat-dsh` 17），另有
+`check-chat-questions` 28、`check-rich-text-objects` 25、`check-chat-stream` 10、
+`check-init-file` 9、`check-analyzer-lines` 7、`check-chat-dsh` 17），另有
 typesetting 自身的 639 项。`check-chat-dsh` 与 `check-chat-questions` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`

@@ -169,8 +169,13 @@ CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
   (:documentation "开始为 SESSION 服务：建连接、建模型侧的会话等。默认什么都不做，返回
 SESSION。"))
 
-(defgeneric chat-backend-send (backend session prompt)
-  (:documentation "把 PROMPT 发出去，返回这一轮**后端新增**的消息列表（不含用户那条）。"))
+(defgeneric chat-backend-send (backend session prompt &key on-message)
+  (:documentation "把 PROMPT 发出去，返回这一轮**后端新增**的消息列表（不含用户那条）。
+
+ON-MESSAGE 给了就表示界面**想边跑边看**：后端每产出一条消息就立刻 `(funcall on-message
+MESSAGE)`，并且**只返回没能当场交出去的那些**（通常就是 NIL）。没给就照老样子：跑完
+一次性把这一轮的消息全返回。两种都支持是故意的 —— 假后端、脚本化审计只要返回值就够，
+而真模型那边用户要看见「思考到哪儿了」（见 DSH 后端里的实时投影）。"))
 
 (defgeneric chat-backend-close (backend session)
   (:documentation "结束 SESSION：释放后端为它留的东西。默认什么都不做。"))
@@ -280,11 +285,15 @@ CONTEXT）。LABEL 是这段正文的名字，只用来写开头那句话。
                  context
                  prompt))))
 
-(defun chat-finish-turn (session prompt &key context label)
+(defun chat-finish-turn (session prompt &key context label on-message)
   "把 BEGIN-TURN 开下的那个回合跑完：交给后端，把答复追加上去，返回那些答复。
 
 CONTEXT 与 LABEL 交给 CHAT-ATTACH-CONTEXT 拼进发给后端的文本；**不改变**用户那条消息
 （记下的仍是 PROMPT 原文，聊天面板上显示的也是它）。
+
+ON-MESSAGE 直接转给后端（见 CHAT-BACKEND-SEND）：它能边跑边交出来的那些消息，**这里先记进
+SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重画」，不用自己记，也不会漏；
+后端返回的则是**没能当场交出去的那些**（它自己不会再交一遍），两边合起来每条恰好一次。
 
 返回的只有**后端给的**消息（不含用户那条）。后端报错就把它变成一条 `:error` 的助手
 消息记下来并返回它 —— 一次失败的回合不该让整个聊天停摆，用户还能接着问。拼正文这一步
@@ -294,13 +303,20 @@ CONTEXT 与 LABEL 交给 CHAT-ATTACH-CONTEXT 拼进发给后端的文本；**不
 **附过的正文要等后端答了才算数**：`CHAT-ATTACH-CONTEXT` 会在拼的时候记下「最近附过的
 那一份」，这一回合若失败（没凭据、网络断），记号要退回去 —— 否则下一次再问同一段没变过
 的未保存正文时它就不再附上，模型只能照盘上那份旧内容答。"
-  (let ((previous-context (chat-session-last-context session)))
+  (let ((previous-context (chat-session-last-context session))
+        ;; 记 + 转：见上面 ON-MESSAGE 那段。回调抛错不该把回合带崩（界面重画失败而已），
+        ;; 所以它只包在 ignore-errors 里 —— 消息已经记下了。
+        (on-message (and on-message
+                         (lambda (message)
+                           (chat-append session message)
+                           (ignore-errors (funcall on-message message))))))
     (unwind-protect
          (handler-case
              (let* ((outgoing (chat-attach-context session prompt context label))
                     (replies
                       (let ((result (chat-backend-send (chat-session-backend session)
-                                                       session outgoing)))
+                                                       session outgoing
+                                                       :on-message on-message)))
                         (cond ((null result) '())
                               ((listp result) result)
                               (t (list result))))))
@@ -315,14 +331,15 @@ CONTEXT 与 LABEL 交给 CHAT-ATTACH-CONTEXT 拼进发给后端的文本；**不
                (list message))))
       (setf (chat-session-state session) :idle))))
 
-(defun chat-send (session prompt &key context label)
+(defun chat-send (session prompt &key context label on-message)
   "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。
 
 界面要用异步的版本，见 GUI 层的 SEND-CHAT-MESSAGE；这个是它的同步内核，也是审计直接
-调的那一个。CONTEXT / LABEL 见 CHAT-FINISH-TURN。"
+调的那一个。CONTEXT / LABEL / ON-MESSAGE 见 CHAT-FINISH-TURN。"
   (let ((prompt (chat-begin-turn session prompt)))
     (if prompt
-        (chat-finish-turn session prompt :context context :label label)
+        (chat-finish-turn session prompt :context context :label label
+                                          :on-message on-message)
         '())))
 
 ;;; ---------------------------------------------------------------------------
@@ -370,8 +387,10 @@ CHAT-BACKEND-SEND 取走一条；脚本空了就回到 echo 行为。脚本可�
 (defmethod chat-backend-name ((backend echo-chat-backend))
   "echo")
 
-(defmethod chat-backend-send ((backend echo-chat-backend) session prompt)
-  (declare (ignore session))
+(defmethod chat-backend-send ((backend echo-chat-backend) session prompt &key on-message)
+  ;; 假后端不「边跑边出」：ON-MESSAGE 收了也不用（它本来就是脚本化的），消息走返回值，
+  ;; 由 CHAT-FINISH-TURN 记上 —— 两条路都不会丢，见 CHAT-BACKEND-SEND 的约定。
+  (declare (ignore session on-message))
   ;; POP 要作用在**槽本身**上（它是个 place），不能在局部变量上 POP —— 那样每次取到的
   ;; 都是同一个表头，脚本永远停在第一条（审计当场抓到过）。
   (let ((next (pop (echo-chat-backend-script backend))))

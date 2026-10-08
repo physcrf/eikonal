@@ -521,6 +521,30 @@
     (when (and (characterp gesture) (graphic-char-p gesture))
       (list 'com-insert-item gesture))))
 
+(eikonal.clim:define-command (com-chat-refresh :name "Refresh the chat panel"
+                                               ;; global-table 的道理同
+                                               ;; COM-ANSWER-USER-QUESTION：这条命令由
+                                               ;; 回合线程排队请 frame 线程执行，而命令循环
+                                               ;; 按焦点窗格那张表筛。
+                                               :command-table global-table) ()
+  "把对话面板重画一次（frame 线程）。回合线程每收到一段新的思考/工具结果就排一条。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'climacs)
+      (refresh-chat-transcript frame))))
+
+(defun note-chat-message-live (frame message)
+  "回合跑着的时候后端交出的一条消息：请 frame 线程重画一次。
+
+**消息本身不用在这里记**：CHAT-FINISH-TURN 已经先记进会话再转给回调（见 CHAT.LISP 的
+ON-MESSAGE 那段），这里只负责「让面板立刻看见」。
+
+**在回合线程上跑**：重画必须交给 frame 线程 —— 排一条 COM-CHAT-REFRESH 就够（跨线程
+EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里同一条路）。"
+  (declare (ignore message))
+  (ignore-errors
+   (eikonal.clim:execute-frame-command frame '(com-chat-refresh)))
+  message)
+
 (defvar *chat-session-frames* (make-hash-table :test #'eq)
   "正在跑回合的会话 → 它的窗口。SEND-CHAT-MESSAGE 进回合时登记、出来时摘。
 
@@ -564,8 +588,16 @@
                   (eikonal.clim.sys:make-process
                    (lambda ()
                      (unwind-protect
+                          ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
+                          ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
+                          ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
+                          ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
                           (chat:chat-finish-turn session prompt
-                                                 :context context :label label)
+                                                 :context context :label label
+                                                 :on-message
+                                                 (lambda (message)
+                                                   (note-chat-message-live
+                                                    frame message)))
                        (remhash session *chat-session-frames*)
                        (refresh-chat-transcript frame)))
                    :name "eikonal chat turn")

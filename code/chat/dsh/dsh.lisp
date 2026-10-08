@@ -218,30 +218,94 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...])`�
           (dsh.boot.minimal-driver::create-agent ctx config (getf config :workspace)))
     session))
 
-(defmethod chat:chat-backend-send ((backend dsh-chat-backend) session prompt)
+;;; ---------------------------------------------------------------------------
+;;; 实时把思考过程交出来（ON-MESSAGE）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 面板原来要等整个回合跑完才看得到东西 —— RUN-TURN 是同步的，返回时回合已经结束。
+;;; 可**事件本来就是边跑边记的**：dsh 把 step/assistant/tool 实时追加进会话，只是没人去
+;;; 读（实测：卡住的那一趟里三条 tool/call 的时间戳是 14:40:27/29/32，面板却一片空白）。
+;;;
+;;; 所以这里在跑回合的同时另起一个线程，每隔 +TURN-POLL-INTERVAL+ 把「这一轮新长出来的
+;;; 行」读出来交给 ON-MESSAGE；面板因此能边跑边画思考、工具调用与工具结果。回合结束时
+;;; 再收一次尾，把轮询没来得及交出去的那些**当返回值**交回（见 CHAT-BACKEND-SEND 的约定：
+;;; 交出去的不能再返回，否则会记两遍）。
+
+(defparameter +turn-poll-interval+ 0.3
+  "实时投影的间隔（秒）。0.3 够跟上模型与工具，也不会让读会话这件事变成负担。")
+
+(defun turn-rows-now (agent since)
+  "此刻 AGENT 那本会话里、第 SINCE 条之后的行（回合没跑完也读得到）。"
+  (dsh.boot.minimal-driver::turn-transcript
+   (dsh.core.agent:agent-session agent) since))
+
+(defun emit-turn-rows (rows emitted on-message)
+  "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE，返回新的 EMITTED。"
+
+  (loop for row in (nthcdr emitted rows)
+        do (funcall on-message (transcript-row-message row)))
+  (length rows))
+
+(defmethod chat:chat-backend-send ((backend dsh-chat-backend) session prompt &key on-message)
   "把 PROMPT 当成一次 follow-up 跑一个回合，把它这一轮的记录翻成聊天消息。
 
 `since` 是回合开始前那份会话历史的消息条数：只把这一轮新长的那些读出来，所以多轮对话
 不会把前面几轮的答复重复记一遍。PROMPT 用户那条由 CHAT-SEND 自己记，dsh 的记录里
-本来也把它排除了（见 TURN-TRANSCRIPT 的注释）。"
+本来也把它排除了（见 TURN-TRANSCRIPT 的注释）。
+
+给了 ON-MESSAGE 就走上一节那条实时的路：边跑边交，返回值只剩收尾时多出来的那些。"
   (let ((agent (gethash session (dsh-chat-backend-agents backend))))
     (unless agent
       (chat:chat-backend-open backend session)
       (setf agent (gethash session (dsh-chat-backend-agents backend))))
     (let* ((before (dsh.core.agent:agent-session agent))
-           (since (length (dsh.core.session:session-derive-messages before)))
-           (after (dsh.boot.minimal-driver::run-turn agent prompt))
-           (rows (dsh.boot.minimal-driver::turn-transcript after since)))
-      (if rows
-          (mapcar #'transcript-row-message rows)
-          ;; 一个回合**没有任何可渲染的产出**，实践中就是失败：dsh 把出错原因记在
-          ;; 「回合」上，而不是记成一条消息（传输失败就是最常见的例子），于是面板上
-          ;; 只剩用户那一句、看着像消息根本没发出去 —— standard 树漏了 HTTP transport
-          ;; 那次就是这么表现的。这里把它落成一条 :error 消息。
-          (list (chat:make-chat-message
-                 :assistant
-                 "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）"
-                 :kind :error :error-p t))))))
+           (since (length (dsh.core.session:session-derive-messages before))))
+      (multiple-value-bind (after streamed)
+          (if on-message
+              (run-turn-streaming agent prompt since on-message)
+              (values (dsh.boot.minimal-driver::run-turn agent prompt) nil))
+        (let ((rows (dsh.boot.minimal-driver::turn-transcript after since)))
+          (cond
+            ;; 实时那条路：交出去的已经在面板上了，只补收尾多出来的。
+            (on-message
+             (mapcar #'transcript-row-message (nthcdr (or streamed 0) rows)))
+            (rows (mapcar #'transcript-row-message rows))
+            (t
+             ;; 一个回合**没有任何可渲染的产出**，实践中就是失败：dsh 把出错原因记在
+             ;; 「回合」上，而不是记成一条消息（传输失败就是最常见的例子），于是面板上
+             ;; 只剩用户那一句、看着像消息根本没发出去 —— standard 树漏了 HTTP transport
+             ;; 那次就是这么表现的。这里把它落成一条 :error 消息。
+             (list (chat:make-chat-message
+                    :assistant
+                    "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）"
+                    :kind :error :error-p t)))))))))
+
+(defun run-turn-streaming (agent prompt since on-message)
+  "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数）两个值。
+
+轮询线程只碰 EMITTED 这一个共享计数，而且是在回合线程 `JOIN` 之后才被读的，所以不用锁。
+读会话那一步可能撞上别的线程正在追加消息，出错就跳过这一拍 —— 下一拍会读到。"
+  (let ((emitted 0)
+        (done nil)
+        (result nil))
+    (let ((poller (bt:make-thread
+                   (lambda ()
+                     (loop until done
+                           do (ignore-errors
+                                (setf emitted (emit-turn-rows (turn-rows-now agent since)
+                                                              emitted on-message)))
+                              (sleep +turn-poll-interval+))
+                     ;; 收尾：把最后一拍之后再长出来的补交给面板。
+                     (ignore-errors
+                      (setf emitted (emit-turn-rows (turn-rows-now agent since)
+                                                    emitted on-message))))
+                   :name "dsh turn stream")))
+      (unwind-protect
+           (setf result (dsh.boot.minimal-driver::run-turn agent prompt))
+        (setf done t)
+        (bt:join-thread poller)))
+    (values result emitted)))
+
 
 (defun transcript-row-message (row)
   "把 dsh 回合记录里的一行翻成一条聊天消息。
