@@ -197,8 +197,22 @@
           (dolist (message messages)
             (chat-draw-message pane message))))))
 
+(defvar *chat-refresh-queued* (make-hash-table :test #'eq)
+  "窗口 → 是不是已经排了一次重画。用来把一串消息的重画**合并成一次**。
+
+为什么必须合并：面板重画是**整段重放**（见 CHAT-TRANSCRIPT-PANE 那段注释），长会话一次要
+好几秒；实时投影（见 NOTE-CHAT-MESSAGE-LIVE）一个回合能交出十条上下，一条排一次就会让
+frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、后来的结果显示不出来」的样子。
+合并之后每个回合最多积压一次，而且每次刷新显示的都是**此刻**的整段内容，不会丢东西。
+
+清掉它的地方只有一个：REFRESH-CHAT-TRANSCRIPT（所有的重画都从它走）。")
+
 (defun refresh-chat-transcript (frame)
-  "让对话面板重画一次（**面板内容变了的每一处都要调到这儿**，见窗格那段注释）。"
+  "让对话面板重画一次（**面板内容变了的每一处都要调到这儿**，见窗格那段注释）。
+
+顺带清掉「已经排了一次重画」那个合并标记（见 *CHAT-REFRESH-QUEUED*）：这里是所有重画的
+唯一出口，所以标记只会在这儿落回去。"
+  (setf (gethash frame *chat-refresh-queued*) nil)
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
@@ -527,22 +541,29 @@
                                                ;; 回合线程排队请 frame 线程执行，而命令循环
                                                ;; 按焦点窗格那张表筛。
                                                :command-table global-table) ()
-  "把对话面板重画一次（frame 线程）。回合线程每收到一段新的思考/工具结果就排一条。"
+  "把对话面板重画一次（frame 线程）。回合线程收到新的思考/工具结果时排一条。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'climacs)
+      ;; 排在后面的那些合并成这一次：一次刷新就把此刻该显示的都显示出来了（清标记在
+      ;; REFRESH-CHAT-TRANSCRIPT 里）。
       (refresh-chat-transcript frame))))
 
 (defun note-chat-message-live (frame message)
-  "回合跑着的时候后端交出的一条消息：请 frame 线程重画一次。
+  "回合跑着的时候后端交出的一条消息：请 frame 线程重画一次（**合并**，见下）。
 
 **消息本身不用在这里记**：CHAT-FINISH-TURN 已经先记进会话再转给回调（见 CHAT.LISP 的
 ON-MESSAGE 那段），这里只负责「让面板立刻看见」。
 
 **在回合线程上跑**：重画必须交给 frame 线程 —— 排一条 COM-CHAT-REFRESH 就够（跨线程
-EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里同一条路）。"
+EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里同一条路）。
+
+**合并**：已经排过一次就不再排（标记由 REFRESH-CHAT-TRANSCRIPT 清掉）—— 一次重画就把
+此刻该显示的都显示出来了，而面板重画是整段重放的，一条消息排一次会把 frame 线程压死。"
   (declare (ignore message))
-  (ignore-errors
-   (eikonal.clim:execute-frame-command frame '(com-chat-refresh)))
+  (unless (gethash frame *chat-refresh-queued*)
+    (setf (gethash frame *chat-refresh-queued*) t)
+    (ignore-errors
+     (eikonal.clim:execute-frame-command frame '(com-chat-refresh))))
   message)
 
 (defvar *chat-session-frames* (make-hash-table :test #'eq)

@@ -49,6 +49,15 @@
   (com-forward-toplevel-expression  (:unit edit.exp:toplevel-expression :direction :forward)  (#\e :control :meta))
   (com-backward-toplevel-expression (:unit edit.exp:toplevel-expression :direction :backward) (#\a :control :meta)))
 
+;;; The arrow keys.  SDL2 reports them as the key names :LEFT and :RIGHT with no
+;;; character (they produce no text input event), so a gesture written as the
+;;; #\Left character could never match.  Until now only the control-modified
+;;; forms had a binding (transform-table's eject/absorb), and a bare arrow key
+;;; raised UNBOUND-GESTURE-SEQUENCE ("... is not bound").  Mirror C-b / C-f:
+;;; move by one buffer item, the same unit those keys use.
+(bind-key 'motion-table '(:right) 'com-forward-item)
+(bind-key 'motion-table '(:left) 'com-backward-item)
+
 (define-motion-command com-back-to-indentation ()
   (edit:perform buffer 'edit:back-to-indentation))
 (bind-key 'motion-table '(#\m :meta) 'com-back-to-indentation)

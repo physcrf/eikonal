@@ -44,7 +44,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 扩展可选加载 | ✅ `=== EXTENSIONS-LOADED ===` | `EIKONAL_EXTENSIONS=1 ./run.sh` |
 | 核心不含任何语言扩展 | ✅ 语言支持已整体从树里删掉（见 §0），扩展入口是空壳 | `./run.sh` 的 `CORE-IS-LANGUAGE-NEUTRAL` 断言 |
 | 开窗 + 渲染 | ✅ SDL2 窗口出现，文字/光标正常 | `dev/snapshots/` 里的窗口截图 |
-| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、字符不重复、`C-Space` | `dev/audits/check-keybindings.lisp` |
+| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、字符不重复、`C-Space`、左右方向键（`(:left)`/`(:right)` → `com-backward-item`/`com-forward-item`） | `dev/audits/check-keybindings.lisp` |
 | 光标几何 | ✅ 列位置按实际字宽、光标块高度按 ascent/descent | `dev/audits/check-variable-text-layout.lisp` |
 | 按键重绘性能 | ✅ 纯文本视图按行指纹局部重绘；SDL2 只提交变更矩形 | `view/fundamental/view.lisp` 注释中的实测数字 |
 | 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `dev/audits/check-variable-text-layout.lisp`、`dev/repl/check-live-layout.lisp`；见 §6.2 |
@@ -76,7 +76,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 
 | 文件 | 改动 |
 |---|---|
-| `code/gui/mcclim-esa/base/motion-table.lisp` | `C-Space` 绑成 `(:space :control)`（带命令修饰键时 SDL2 不发 text input，事件只有键名 `:SPACE`）；两处 lambda list 默认值 `buffer` → `'buffer` |
+| `code/gui/mcclim-esa/base/motion-table.lisp` | `C-Space` 绑成 `(:space :control)`（带命令修饰键时 SDL2 不发 text input，事件只有键名 `:SPACE`）；两处 lambda list 默认值 `buffer` → `'buffer`；补左右方向键 `(:left)`/`(:right)` → `com-backward-item`/`com-forward-item`（见 §8 2026-10-08 之十一） |
 
 扩展拆分（2026-09-20）：核心去掉对 CL 分析器与 CL 视图的依赖，`packages.lisp` 只留
 语言中立的系统名。这条路上的 CL 侧文件（`view/common-lisp/*`、CL 命令表、调试表里的
@@ -479,6 +479,27 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-08 之十一（左右方向键：绑到按 item 移动，之前一直报 "is not bound"）
+
+用户报「把左右按键实现了，之前一直是 ubound」——在编辑区/聊天输入框里按 ← / →，迷你缓冲
+回一句 `... is not bound`。
+
+- **根因不是「没这条命令」，而是「键名与手势写法对不上」**：SDL2 后端的箭头键不在那张
+  `*KEY-NAME->CHARACTER*` 里（那张表只补 `Return` / `Backspace` / `Tab` / `Delete`），
+  所以事件只有**键名** `:LEFT` / `:RIGHT`、没有字符；命令表里原先只有 transform-table 那
+  两条**带修饰**的 `(:left :control)` / `(:right :control)`（eject/absorb），裸箭头一条都
+  没绑，于是掉进 `COMMAND-FOR-UNBOUND-GESTURES` → `UNBOUND-GESTURE-SEQUENCE` →「is not
+  bound」。写成 `(#\Left)` 那种字符手势也救不了：事件与它根本匹配不上。
+- **修法**：在 `motion-table` 补两条 `bind-key`，`(:right)` → `com-forward-item`、
+  `(:left)` → `com-backward-item`（就是 `C-f` / `C-b` 那两条，单位同为 `edit:item`）。
+  编辑区用的 `fundamental-table` 与聊天输入框的 `chat-input-table` 都继承 motion-table，
+  所以两处一起生效。
+- **只做左右、不做上下**：上下要按**显示行**（折行）移动，是 §7 第 2 条里的缺口；现在按
+  逻辑行上下跳反而更糟，等折行那条做完再一起配。
+- 验证：`dev/audits/check-keybindings.lisp` dump 出 `left → COM-BACKWARD-ITEM`、
+  `right → COM-FORWARD-ITEM`；该审计新加两条断言（`@@@ 通过 方向键 :left/:right …`，
+  `@@@ 失败数 = 0`），绑丢了就会红。`tools/check-style.py` 135 个文件 0 问题。
 
 ### 2026-10-08 之十（配置迁到 `~/.eikonal.d/config.lisp`；默认启动参数写进 `run.sh`）
 
