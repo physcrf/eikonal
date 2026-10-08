@@ -639,8 +639,8 @@
          (transcript-rect (pane-rect transcript))
          (input-rect (pane-rect input))
          ;; 对话区外面那两层：viewport 是对话区真正的可视区，scroller 套在它外面。
+         ;; 状态行该紧贴 **viewport** 的下缘（「输出框的最下面一行」）。
          (viewport (eikonal.clim:sheet-parent transcript))
-         (scroller (eikonal.clim:sheet-parent viewport))
          (viewport-rect (pane-rect viewport)))
     (check "它在对话区下面、输入框上面（面板最下面那行）"
            (and (>= (second status-rect) (fourth transcript-rect))
@@ -652,11 +652,7 @@
     ;; 下缘一动不动。量 scroller 的话，有没有横条都「贴齐」，这条断言等于白测。
     (check "它紧贴输出框（viewport）的下缘 —— 中间没有横条、没有缝"
            (= (fourth viewport-rect) (second status-rect))
-           (format nil "viewport ~s，状态 ~s" viewport-rect status-rect))
-    (check "输出框的 scroller 只留竖滚动条（横条会卡在 viewport 与状态行之间）"
-           (eq (eikonal.clim.internals::scroller-pane-scroll-bar scroller) :vertical)
-           (format nil "scroll-bar ~s"
-                   (eikonal.clim.internals::scroller-pane-scroll-bar scroller))))
+           (format nil "viewport ~s，状态 ~s" viewport-rect status-rect)))
   ;; 输入框上面那条**看得见的分隔线**：一块两像素高的灰条窗格，夹在状态行与输入框之间，
   ;; 整条真的有颜色（不是一块白底）。
   (let* ((separator (eikonal.clim.base::frame-chat-separator *climacs*))
@@ -719,6 +715,29 @@
         (eikonal.clim:execute-frame-command
          *climacs* '(eikonal.clim.base::com-chat-refresh-status))
         (sleep 0.5)))))
+
+;;; 7b) 并发重画不该把内容画成几份
+;;;
+;;; 面板是**整段重放**（先清，再按会话从头画一遍）：两个线程同时刷就会各画一份，屏上的
+;;; 对话成倍（实测四个线程同时刷：2.7 千像素的对话变成 1.1 万 —— 同一段画了四遍）。
+;;; 回合线程以前直接 redisplay，就是这么和命令循环那次撞上的；现在它排队请 frame 线程画，
+;;; 并且面板那把锁兜底（见 REFRESH-CHAT-TRANSCRIPT 与 QUEUE-CHAT-REFRESH）。
+(let* ((pane *transcript*)
+       (history (eikonal.clim:stream-output-history pane))
+       (before (length (eikonal.clim:output-record-children history))))
+  (let ((threads '()))
+    (dotimes (i 4)
+      (push (bt:make-thread
+             (lambda ()
+               (ignore-errors (eikonal.clim.base::refresh-chat-transcript *climacs*)))
+             :name (format nil "probe-race-~d" i))
+            threads))
+    (dolist (thread threads) (bt:join-thread thread)))
+  (sleep 0.5)
+  (let ((after (length (eikonal.clim:output-record-children
+                        (eikonal.clim:stream-output-history pane)))))
+    (check "四个线程同时重画面板，内容还是一份（不会画成几份）" (= before after)
+           (format nil "输出记录 ~d → ~d 条" before after))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

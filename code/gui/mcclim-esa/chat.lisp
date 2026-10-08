@@ -355,15 +355,30 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
 
 清掉它的地方只有一个：REFRESH-CHAT-TRANSCRIPT（所有的重画都从它走）。")
 
+(defvar *chat-pane-locks* (make-hash-table :test #'eq)
+  "窗口 → 聊天面板重画那把锁（见 REFRESH-CHAT-TRANSCRIPT）。")
+
+(defun chat-pane-lock (frame)
+  "FRAME 的面板重画锁：每窗口一把，第一次用时建。"
+  (or (gethash frame *chat-pane-locks*)
+      (setf (gethash frame *chat-pane-locks*)
+            (eikonal.clim.sys:make-lock "eikonal chat panel"))))
+
 (defun refresh-chat-transcript (frame)
   "让对话面板重画一次（**面板内容变了的每一处都要调到这儿**，见窗格那段注释）。
 
 顺带清掉「已经排了一次重画」那个合并标记（见 *CHAT-REFRESH-QUEUED*）：这里是所有重画的
-唯一出口，所以标记只会在这儿落回去。"
+唯一出口，所以标记只会在这儿落回去。
+
+**同一块窗格同一时刻只许一个线程重放**：面板是整段重放（先清、再按会话从头画一遍），
+两个线程同时跑就会各画一份、屏幕上的内容成倍 —— 实测四个线程同时刷，2.7 千像素的对话
+变成 1.1 万（同一段对话画了四遍），而且下一次干净的刷新才会恢复。所以这里上一把锁；
+**回合线程更该走 QUEUE-CHAT-REFRESH**（排队请 frame 线程画），锁只是兜底。"
   (setf (gethash frame *chat-refresh-queued*) nil)
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-pane)
                                       (event eikonal.clim:pointer-button-press-event))
@@ -436,10 +451,24 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
     (format pane " ~a" (chat-status-text session))))
 
 (defun refresh-chat-status (frame)
-  "让底下那行状态重画一次（回合跑着时每半秒调一次，见 START-CHAT-CLOCK）。"
+  "让底下那行状态重画一次（回合跑着时每半秒调一次，见 START-CHAT-CLOCK）。
+
+与对话区用**同一把锁**：两块窗格整段重放的道理一样，跨线程撞上一样会把内容画成几份。"
   (let ((pane (frame-chat-status frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defun queue-chat-refresh (frame)
+  "请 frame 线程把面板与底下那行状态各重画一次。
+
+**回合线程只能用这条**：`REDISPLAY-FRAME-PANE` 得跑在 frame 线程上（它要碰窗口系统与
+输出记录）；跨线程直接调就会和命令循环那次撞上 —— 面板整段重放，两个线程各画一份，屏上
+内容成倍（见 REFRESH-CHAT-TRANSCRIPT 里实测的数字）。
+`EXECUTE-FRAME-COMMAND` 跨线程是排队，由命令循环接走（同 NOTE-CHAT-MESSAGE-LIVE）。"
+  (ignore-errors (eikonal.clim:execute-frame-command frame '(com-chat-refresh)))
+  (ignore-errors (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
+  frame)
 
 (defparameter +chat-clock-interval+ 0.5
   "底下那行「跑了多久」多久走一格（秒）。
@@ -880,10 +909,10 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                                    (note-chat-message-live
                                                     frame message)))
                        (remhash session *chat-session-frames*)
-                       ;; 收尾：状态那行这时候才拿得到用量与总时间（那口钟的最后一拍
-                       ;; 也会刷，但这里立刻刷一次，不用等它醒来）。
-                       (refresh-chat-transcript frame)
-                       (refresh-chat-status frame)))
+                       ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
+                       ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
+                       ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
+                       (queue-chat-refresh frame)))
                    :name "eikonal chat turn")
                   t)))))))
 
