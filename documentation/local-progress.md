@@ -480,6 +480,29 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-08 之十（配置迁到 `~/.eikonal.d/config.lisp`；默认启动参数写进 `run.sh`）
+
+两件事凑在一起：面板里那个 agent 把用户要的「配置收进 `~/.eikonal.d`」做完了（未提交），
+用户又要「eikonal 默认启动参数直接写进 `run.sh`」。
+
+- **配置目录**：初始化文件的首选路径从 `~/.eikonalrc` 改成 **`~/.eikonal.d/config.lisp`**
+  （`~/.eikonal.d` 软链到 `~/Nutstore/.eikonal.d`，`config.lisp` 指到那份真文件）；
+  旧的 `~/.eikonalrc`、更旧的 XDG `~/.config/eikonal/init.lisp` **依次兜底**。本机那份
+  已经从 `~/Nutstore/.eikonalrc` 迁到 `~/Nutstore/.eikonal.d/config.lisp`（`~/.eikonalrc`
+  已不在）。
+- **`run.sh` 的默认启动参数**：`EIKONAL_RUN=1`、`EIKONAL_CHAT=1`、
+  `EIKONAL_CHAT_PROFILE=standard` 用 `: "${VAR:=默认}"` 写在 `run.sh` 开头并 export ——
+  于是**直接跑 `./run.sh` 就是「开窗 + dsh 标准档」**，而 `EIKONAL_RUN=0`（只构建）、
+  `EIKONAL_CHAT=0`（不加载后端）、`EIKONAL_CHAT_PROFILE=minimal` 这些覆盖照常生效
+  （`:=` 只在「没给」或「给了空」时才填 ✓）。要改默认值就改那三行。
+- 验证：`./run.sh` 不带任何环境变量**真的开出了窗口**（这是默认值生效的直接证据）；
+  `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)` 且**不开窗**
+  （屏幕上没有多出窗口）；`EIKONAL_CHAT=0` → 不打那行；`EIKONAL_CHAT_PROFILE=minimal` →
+  `dsh (MINIMAL)`；`check-init-file` 审计 **11 项 0 失败**（首选/两处兜底/run.sh 不再 source
+  ✓）；另外拿本机真文件跑了一遍：首选路径 = `~/.eikonal.d/config.lisp`，实际读了
+  `~/Nutstore/.eikonal.d/config.lisp`，读之前 KEY=无 → 读之后 KEY=有（35 字符）、
+  MODE=`danger-full-access`；`check-style.py` 135 个文件 0 问题。
+
 ### 2026-10-08 之九（把思考过程实时刷在面板上：边跑边画，不用等回合结束）
 
 用户要「把思考过程实时的显示出来」。以前面板要等**整个回合跑完**才看到东西 ——

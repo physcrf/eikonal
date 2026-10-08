@@ -1,8 +1,8 @@
-;;; 审计：用户初始化文件（~/.eikonalrc，像 .emacs）。
+;;; 审计：用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）。
 ;;;
 ;;; 验的是启动时读初始化文件这条路：
 ;;;
-;;;   * INIT-FILE-PATHNAME 就是 ~/.eikonalrc；
+;;;   * INIT-FILE-PATHNAME 就是 ~/.eikonal.d/config.lisp，旧位置仍作为兜底；
 ;;;   * LOAD-INIT-FILE 真的把文件当 Lisp 跑（副作用看得见），并返回读了的路径；
 ;;;   * 读的时候 *PACKAGE* 绑在 CL-USER；
 ;;;   * 文件不存在给 NIL，什么都不做；
@@ -43,9 +43,17 @@
 ;;; 1. 路径
 ;;; ---------------------------------------------------------------------------
 
-(check "初始化文件路径就是 ~/.eikonalrc"
+(check "初始化文件首选路径就是 ~/.eikonal.d/config.lisp"
        (equal (eikonal.clim.base:init-file-pathname)
+              (merge-pathnames ".eikonal.d/config.lisp" (user-homedir-pathname))))
+
+(check "旧的首选路径 ~/.eikonalrc 仍保留兜底"
+       (equal (eikonal.clim.base::old-init-file-pathname)
               (merge-pathnames ".eikonalrc" (user-homedir-pathname))))
+
+(check "更旧的 XDG 路径 ~/.config/eikonal/init.lisp 仍保留兜底"
+       (equal (eikonal.clim.base::legacy-init-file-pathname)
+              (uiop:xdg-config-home "eikonal" "init.lisp")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 真的当 Lisp 跑：设环境变量 + 两个只有 CL-USER 里看得见的副作用

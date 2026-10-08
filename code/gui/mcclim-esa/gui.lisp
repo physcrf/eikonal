@@ -399,7 +399,7 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
                      :test #'eq :from-end t))
 
 (defun climacs (&key new-process (process-name "Eikonal"))
-  ;; 用户初始化文件（~/.eikonalrc，像 .emacs）：在造 frame 之前读，配置才来得及生效。
+  ;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：在造 frame 之前读，配置才来得及生效。
   ;; 里面可以设凭据、改键表等；出错只报告不挡启动（见 init-file.lisp）。
   (load-init-file)
   (let ((frame (eikonal.clim:make-application-frame 'climacs)))

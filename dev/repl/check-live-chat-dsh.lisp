@@ -5,7 +5,7 @@
 ;;;   ./repl-eval.sh climacs-tools.lisp
 ;;;   ./repl-eval.sh check-live-chat-dsh.lisp
 ;;;
-;;; **这一份真连模型**（其余 live 检查都不连网）：要 `~/.eikonalrc` 里的 DEEPSEEK_API_KEY
+;;; **这一份真连模型**（其余 live 检查都不连网）：要 `~/.eikonal.d/config.lisp` 里的 DEEPSEEK_API_KEY
 ;;; 与能到 api.deepseek.com 的网络。它验的是「在 climacs 里拉起 dsh 的标准模式」这一件事：
 ;;;
 ;;;   1. 加载 eikonal.chat.dsh 后登记的后端就是 dsh，档 = STANDARD；
@@ -22,7 +22,7 @@
 ;;;                                  开发沙盒只允许写工作区，所以沙盒里把它指进工作区；
 ;;;                                  普通 shell 里不必设，用默认的 ~/.dsh 就好。
 ;;;
-;;; **凭据由 ~/.eikonalrc 带进来**：它是 Lisp 初始化文件（像 .emacs），真编辑器在被
+;;; **凭据由 ~/.eikonal.d/config.lisp 带进来**：它是 Lisp 初始化文件（像 .emacs），真编辑器在被
 ;;; CLIMACS 调用时读，调试镜像由 MAKE-CLIMACS-FRAME 读（见 climacs-init.lisp）—— 所以
 ;;; 不必再（也没法）用 shell source 它；少了它回合会以 MISSING_CREDENTIAL 结束（表现同样
 ;;; 是那条「没有产出任何内容」的兜底 error）。起 harness 时只要文件在：

@@ -15,7 +15,7 @@
                "eikonal.esclados.frame"
                "eikonal.esclados.utilities")
   :serial t
-  :components (;; 用户初始化文件（~/.eikonalrc，像 .emacs）：GUI 排在它后面，CLIMACS 才
+  :components (;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：GUI 排在它后面，CLIMACS 才
                ;; 调得到 LOAD-INIT-FILE。
                (:file "init-file")
                (:file "gui")
