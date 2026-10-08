@@ -39,6 +39,10 @@ eikonal.base 的 LOAD-DOCUMENT）。所以打开一个 .eik 与 `(load \"…\")`
 
 BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块里插」—— 落盘的标签页都是新造
 的缓冲区（见 MAKE-FILE-BUFFER），所以这里不擦也不删。"
+  ;; 读进来的是「盘上那份」，不是用户的编辑：撤销历史从这里重新开始。命令边界之外本来
+  ;; 就什么都不记（见 CODE/BASE/UNDO.LISP），这一句是给「往一块已经有历史的缓冲区里
+  ;; 重读」留的保证 —— 那种时候旧历史已经对不上了。
+  (base:clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
     (if (eq (path-file-format path) :document)
         (insert-document buffer

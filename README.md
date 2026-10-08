@@ -283,10 +283,10 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的十七个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 375 项（`check-math-forms` 163、`check-math-objects` 59、`check-chat` 63、
-`check-file-io` 41、`check-rich-text-objects` 25、`check-analyzer-lines` 7、
-`check-chat-dsh` 17），另有
+`dev/audits/` 下的十八个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 438 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
+`check-math-objects` 59、`check-file-io` 41、`check-rich-text-objects` 25、
+`check-analyzer-lines` 7、`check-chat-dsh` 17），另有
 typesetting 自身的 639 项。`check-chat-dsh` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`
@@ -295,13 +295,15 @@ dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 输入框不算标签页也不算编辑窗口、退格、回车发出并清空输入框、`Escape` 出来之后编辑器
 重新收键、`C-M-O` 打开目录对象再打开其子目录里的文件时**继承那个目录的会话**且
 **把正文读进来**、当前页面的正文只在跟盘上那份不一样时才随回合传出去、`C-x C-s`
-把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有，56 项断言）。风格检查
+把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有，56 项断言）；撤销/重做另有真窗口的
+`dev/repl/check-live-undo.lisp`（先 `C-x e` 打开编辑区，再按真实按键：三个打字命令合成
+一步、一次 `C-_` 全撤、`C-?` 重做、换行断开，15 项全过）。风格检查
 
 ```sh
 python3 tools/check-style.py
 ```
 
-当前的验证状态与已知缺口，包括撤销重做、竖线括号的段间空隙、输入法到 SDL2 那一段还没
+当前的验证状态与已知缺口，包括撤销历史还没有长度上限、竖线括号的段间空隙、输入法到 SDL2 那一段还没
 在真键盘上验过（合成按键这条路已经通了）等，记在
 [documentation/local-progress.md](documentation/local-progress.md)。
 

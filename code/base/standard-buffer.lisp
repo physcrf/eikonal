@@ -11,6 +11,8 @@
                            edit:site-mixin
                            eikonal.cluffer.standard.buffer:buffer
                            decorated-buffer-mixin
+                           ;; 撤销/重做历史跟着缓冲区走（见 UNDO.LISP）。
+                           undoable-buffer-mixin
                            ;; 缓冲区自己记着处于哪个模式（见 MODE.LISP）。
                            mode-mixin
                            buffer)

@@ -33,6 +33,30 @@
    #:adjust-decorations-for-deletion
    #:adjust-decorations-for-line-split
    #:adjust-decorations-for-line-join
+   ;; Undo/redo: every primitive edit is recorded as "how to put it back", grouped
+   ;; into commands (see UNDO.LISP).
+   #:undoable-buffer-mixin
+   #:undo-once
+   #:redo-once
+   #:clear-undo-history
+   #:seal-undo-group
+   #:with-undo-group
+   #:undo-groups
+   #:redo-groups
+   #:undo-open-group
+   #:undo-group-entries
+   #:undo-group-direction
+   #:undo-group-entry-count
+   #:undo-entry
+   #:undo-entry-kind
+   #:undo-entry-line
+   #:undo-entry-position
+   #:undo-entry-item
+   #:undo-entry-decorations
+   #:+undo-amalgamation-limit+
+   #:*undo-recording*
+   #:*undo-touched-buffers*
+   #:*undo-direction*
    ;; Modes: a named state a buffer can be in - which command table its keystrokes
    ;; are looked up in, what its editor variables default to, and which view
    ;; displays it (see MODE.LISP).

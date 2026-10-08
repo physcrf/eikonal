@@ -425,21 +425,45 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
           (when (typep clim-view 'climacs-clim-view)
             (update-view input clim-view)))))))
 
+(defmethod eikonal.clim:redisplay-frame-panes :around ((frame climacs) &key force-p)
+  (declare (ignore force-p))
+  ;; 重画期间不记撤销：这里跑的是分析器与扩展（重新着色、重算布局），改的是**派生**
+  ;; 状态，不是用户的编辑。富文本扩展就会在这条路上重新铺装饰（见 RICH-TEXT.LISP），
+  ;; 记进历史的话，一次 C-_ 会撤出一堆用户根本没做过的「编辑」。
+  (let ((base:*undo-recording* nil))
+    (call-next-method)))
+
 (defmethod eikonal.clim:execute-frame-command :around ((frame climacs) command)
-  (handler-case
-      (progn
-        (call-next-method)
-        ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
-        ;; CURRENT-WINDOW 在布局早期、或者窗格树正在重排时可能是 NIL（同文件别处也为它
-        ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法 —— 那个错误不在下面
-        ;; handler-case 捕获的类型里，会逃出命令循环把窗口冻住。
-        (let ((pane (frame:current-window)))
-          (when pane (move-viewport-to-cursor pane))))
-    ((or eikonal.cluffer:cluffer-error
-         eikonal.text.editing:editing-condition
-         base:climacs-error)
-        (condition)
-      (mini:display-message "~a" condition))))
+  ;; 命令边界就是撤销的分组边界（见 CODE/BASE/UNDO.LISP）：命令期间记，结束时封口。
+  ;; 连续打字的普通字符不封口 —— 于是打一个词再 C-_ 撤的是整个词。命令报错也要封口
+  ;; （UNWIND-PROTECT）：报错前已经改掉的那部分照样得是一条能撤销的历史。
+  (let ((base:*undo-recording*      t)
+        (base:*undo-touched-buffers* '())
+        (base:*undo-direction*      :undo))
+    (unless (undo-amalgamating-command-p command)
+      ;; 打字攒着那一组要在命令**执行之前**封口：不然这条命令自己的编辑会先并进
+      ;; 「上一段打字」，再在末尾连它一起封成一组 —— 实测「打 ab、回车、再打 cd」，
+      ;; 第二次 C-_ 会把 ab 也撤掉。
+      (let ((buffer (ignore-errors (current-buffer))))
+        (when buffer (base:seal-undo-group buffer))))
+    (unwind-protect
+         (handler-case
+             (progn
+               (call-next-method)
+               ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
+               ;; CURRENT-WINDOW 在布局早期、或者窗格树正在重排时可能是 NIL（同文件别处也为它
+               ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法 —— 那个错误不在下面
+               ;; handler-case 捕获的类型里，会逃出命令循环把窗口冻住。
+               (let ((pane (frame:current-window)))
+                 (when pane (move-viewport-to-cursor pane))))
+           ((or eikonal.cluffer:cluffer-error
+                eikonal.text.editing:editing-condition
+                base:climacs-error)
+                (condition)
+             (mini:display-message "~a" condition)))
+      (unless (undo-amalgamating-command-p command)
+        (dolist (buffer base:*undo-touched-buffers*)
+          (base:seal-undo-group buffer))))))
 
 (defmethod frame:find-applicable-command-table ((frame climacs))
   ;; 按键查哪张表，由**当前窗格上那个视图**说了算，而视图是照缓冲区的模式给的

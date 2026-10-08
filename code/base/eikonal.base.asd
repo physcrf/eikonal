@@ -9,6 +9,9 @@
                ;; 在 BUFFER 之后（默认方法要特化到 BUFFER 上）。
                (:file "mode")
                (:file "decorations")
+               ;; 撤销/重做：要在 STANDARD-BUFFER 之前（那个类把 UNDOABLE-BUFFER-MIXIN
+               ;; 混进去），在 DECORATIONS 之后（装饰的写入口也要记一笔）。
+               (:file "undo")
                (:file "standard-buffer")
                (:file "analyzer")
                (:file "view")

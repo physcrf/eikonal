@@ -1,0 +1,39 @@
+;;; undo-table：撤销/重做的命令与按键。
+;;;
+;;; 引擎在 EIKONAL.BASE（见 CODE/BASE/UNDO.LISP）：原始编辑怎么记、一组怎么封口、
+;;; 倒着放怎么放。这里只做命令层的三件事：
+;;;
+;;;   * COM-UNDO / COM-REDO 两条命令；
+;;;   * 按键绑定（Emacs 的 C-_ / C-/ / C-x u 撤销，C-? 重做）；
+;;;   * UNDO-AMALGAMATING-COMMAND-P —— 界面层（GUI.LISP 的 execute-frame-command）
+;;;     用它决定「命令结束时要不要封口」：连续打字的普通字符不封口，于是打一个词再
+;;;     C-_ 撤的是整个词，而不是最后一个字符。
+(cl:in-package #:eikonal.clim.base)
+
+(eikonal.clim:define-command (com-undo :name "Undo" :command-table global-table) ()
+  (let ((buffer (current-buffer)))
+    (unless (base:undo-once buffer)
+      (mini:display-message "没有可撤销的改动"))))
+
+(eikonal.clim:define-command (com-redo :name "Redo" :command-table global-table) ()
+  (let ((buffer (current-buffer)))
+    (unless (base:redo-once buffer)
+      (mini:display-message "没有可重做的改动"))))
+
+;;; 几条 Emacs 的撤销键都绑上。C-x u 是 Emacs 的 advertised-undo，写在多键那条路上
+;;; （FILES.LISP 的 C-x C-f 就是这么绑的）。
+(tbl:set-key 'com-undo 'global-table '((#\_ :control)))
+(tbl:set-key 'com-undo 'global-table '((#\/ :control)))
+(tbl:set-key 'com-undo 'global-table '((#\x :control) (#\u)))
+;;; Emacs 自己只有撤销，没有默认的重做；这个组合取自 undo-fu（Doom 的 C-?）。
+(tbl:set-key 'com-redo 'global-table '((#\? :control)))
+
+(defun undo-amalgamating-command-p (command)
+  "COMMAND 的编辑要不要跟上一组合并成一步（连续打字）。
+
+界面层在命令结束时问这一句：答「是」就不封口，下一组编辑接着长。换行不算打字 —— 它
+改的是行结构（拆行），自成一步。"
+  (and (consp command)
+       (eq (car command) 'com-insert-item)
+       (characterp (cadr command))
+       (not (member (cadr command) '(#\Newline #\Return)))))

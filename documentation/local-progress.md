@@ -230,12 +230,12 @@ sbcl --non-interactive --load check-rich-text-framework.lisp
 
 ### 6.1 通用（与语言无关）
 
-- 没有撤销/重做：`text.editing` 与 `cluffer` 里都没有 undo 机制。
 - 缓冲区切换只有标签栏与「Buffers」菜单两条路，没有 `C-x b` 命令。
 - 没有 query-replace / 正则搜索（只有字面量增量搜索 `C-s`/`C-r`）。
 - CLIM 原生增量重绘（`display-lines` + `updating-output`）已写好但未接线：
   `gui.lisp` 保持 `:display-time nil` 且关掉 output recording，实际生效的是
   `view/fundamental/view.lisp` 里的行指纹方案（该文件 `gui.lisp:66-77` 有 NOTE 说明还差哪两件事）。
+  （撤销/重做 2026-10-08 做掉了，见 §6.5。）
 
 ### 6.2 文本度量模型：每行实测（2026-09-20 实现，不等宽 / 不等高）
 
@@ -370,20 +370,123 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   得先把 McCLIM/ESCLADOS 那一套修好。聊天输入框也不走它 —— 但它现在是一块普通缓冲区
   （2026-09-30 起），按键照常走命令循环，见下一条。
 
+### 6.5 撤销/重做（2026-10-08 实现）
+
+架构与理由写在 `code/base/undo.lisp` 的文件头；这里只记状态与缺口。
+
+**记在哪一层**：Cluffer 的**四个原始编辑**（`insert-item-at-position`、
+`delete-item-at-position`、`split-line-at-position`、`join-line`）上挂 `:around`，记下
+「怎么倒回去」。打字、`C-d`、`Backspace`、`C-k`、粘贴、大小写变换都只是在这四个之上换
+单位（`text.editing` 的 `perform`）或者换命令，所以**新命令不用各自申报怎么撤销**。
+
+- 撤销按时间**倒着**放：放到第 i 条时缓冲区恰好回到「第 i 条刚做完」的那一刻，于是记录
+  里存**行号**（不存行对象）。合行会销毁后一行那个对象，存对象的话更早那条「插入」的逆
+  操作会落在已经不在缓冲区里的对象上、静默失效 —— `check-undo.lisp` 第 6 节就是这条回归。
+- 装饰也进历史，入口是唯一的写口 `(setf decorations)`（`add-decoration` /
+  `clear-decorations` / `adjust-decorations-*` 最后都走它）。表不可变，旧表存引用即可。
+- **分组 = 一次命令**，边界由 `gui.lisp` 的 `execute-frame-command :around` 给：非打字的
+  命令**执行前**先把攒着的打字封口（不然这条命令自己的编辑会并进上一段打字），执行完再把
+  这条命令碰过的缓冲区封口。`com-insert-item` 的普通字符**不封口**，于是打一个词再 `C-_`
+  撤的是整个词（Emacs 的 amalgamation），上限 `+undo-amalgamation-limit+`（1000 条）。
+  `C-_` 自己会先封口，所以打字打到一半按它撤的是刚打的这段。
+- **重做就是再倒一次**：撤销期间执行的原始编辑照样被记录，只是进另一个方向的组；重做栈在
+  新的编辑落定（组封口）时作废。
+- **光标不单独记**：它按行/位置的粘性语义自然跟着回去（撤一次删除，恢复出来的 item 停在
+  光标左边）。
+- **「改没改」是比出来的**（`buffer-modified-p` 拿当前正文跟落盘那份比）：撤销回到落盘
+  那一份时自然又变回「没改」，不需要谁去置位。
+- **命令之外不记**：读文件（`read-path-into-buffer` 还会显式 `clear-undo-history`）、
+  重画期间分析器/扩展改装饰（`redisplay-frame-panes :around` 把记录关掉）都不进历史。
+
+**按键**：`C-_`、`C-/`、`C-x u` 撤销；`C-?` 重做（Emacs 自己没有默认重做，这个组合取自
+undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区的 `fundamental-table`
+继承它），扩展也可以用 `eikonal.base:undo-once` / `redo-once` 直接驱动。**没进菜单**：菜单栏
+2026-10-03 已经去掉了，现在没有可点的菜单。
+
+**验证**：
+
+| 验的是什么 | 怎么验 | 结果 |
+|---|---|---|
+| 引擎、分组、装饰、行号回归、modified、上限、绑定 | `dev/audits/check-undo.lisp` | 63 项断言全过 |
+| 真窗口里按 `C-_`/`C-?`、打字合并、换行断开 | `dev/repl/check-live-undo.lisp`（常驻 REPL） | 15 项全过 |
+
+**仍然缺的**：
+
+- **历史没有长度上限**：组一直攒着（只限制「一组最多多少条」，不限制「一共多少组」）。
+  长会话里内存会一直长，将来得给个总量上限或者丢弃最旧的组。
+- **不记光标与 mark**（Emacs 的 undo 会恢复 point/mark）：现在只按粘性语义回到附近。
+  撤销一个删除时，恢复出来的 item 停在光标**左边**，而 Emacs 会停在它左边那个位置
+  （两者在「打字打到一半」这类情形下观感不同）。
+- **没有「区域撤销」**（`undo-in-region`）、没有撤销历史落盘。
+- `text.editing` 里那个 `operation-history-mixin`（`site.lisp`）**不是**这套东西：它只按
+  `perform` 记下调用序列、没有逆操作、而且无上限，本仓库没用它 —— 别把它当成撤销的底座。
+- 一次命令里若先删后插同一个位置，逆操作靠断言（`invert-undo-entry` 里那条 `error`）保证
+  对得上；真对不上时报错而不是静默改错地方，但还没有「历史与缓冲区脱节」时的恢复路径。
+
 ## 7. 下一步（按性价比）
 
-1. 撤销/重做（新做，或基于 `text.editing` 已有的 insertion-stack 做逆操作）。
-2. `C-x b` 之类的缓冲区切换命令（标签栏与菜单已能切，缺一个键盘入口）。
-3. query-replace 与正则搜索。
-4. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
+1. `C-x b` 之类的缓冲区切换命令（标签栏与菜单已能切，缺一个键盘入口）。
+2. query-replace 与正则搜索。
+3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关与按显示行移动 → 公式字形保真 / LaTeX 解析。
-5. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
+4. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
    （minor mode、按文件类型自动选模式、模式 hook）也记在 §4 末尾。
-6. 聊天（见 §6.4 与 §8 2026-09-29）：把对话面板自动滚到底 → 会话的清理（会话按锚点目录
+5. 聊天（见 §6.4 与 §8 2026-09-29）：把对话面板自动滚到底 → 会话的清理（会话按锚点目录
    常驻，目录对象关掉之后它的对话要不要回收） → 流式输出（那要先给 dsh 那一层补事件循环）。
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-08（撤销/重做）
+
+§7 的下一步第一项。新文件 `code/base/undo.lisp`（引擎）、
+`code/gui/mcclim-esa/base/undo-table.lisp`（命令与按键）、
+`dev/audits/check-undo.lisp`（63 项断言）、`dev/repl/check-live-undo.lisp`（真窗口 15 项）；
+状态与缺口见 §6.5。
+
+- **挂在四个原始编辑上，不挂在命令上。** 缓冲区的一切改动都走 Cluffer 的
+  `insert-item-at-position` / `delete-item-at-position` / `split-line-at-position` /
+  `join-line`，在这四个上挂 `:around` 记「怎么倒回去」，命令层一声不用吭 —— 以后新命令
+  （包括扩展里的）自带撤销。加进去的 `:around` 特化在 `eikonal.cluffer:line` 上，所以
+  `simple-line` 那些实现也一样经过；缓冲区不是 `undoable-buffer-mixin` 就什么都不记。
+- **记行号，不记行对象。** 合行把后一行并进前一行，后一行那个对象从此不在缓冲区里；
+  撤销是倒着放、放到第 i 条时缓冲区正好是「第 i 条刚做完」的状态，那一刻的**行号**才对得
+  上。第一版按行对象写，`check-undo.lisp` 第 6 节那条回归（先往第二行插字、再合行、再撤）
+  就会静默不动 —— 现在是按行号重新找。
+- **装饰也进历史**，入口取唯一的写口 `(setf decorations)`（`decorations.lisp` 里
+  `add-decoration` / `clear-decorations` / `adjust-decorations-*` / `map-decorations`
+  最后都走它）。装饰结构体不可变，旧表存引用就够；写回去时顺手 `note-decoration-change`
+  把「从哪一行起布局作废」也算成新旧两表的较小者。
+- **分组 = 一次命令，边界在 `gui.lisp` 的 `execute-frame-command :around`。** 第一版只在
+  命令末尾封口，于是「打 ab、回车、再打 cd」时回车那条命令的拆行会先并进上一段打字、
+  再一起被末尾那一封口封成一组 —— 第二次 `C-_` 把 ab 也撤掉了（审计里量出来的）。
+  现在非打字的命令**执行前**先封掉攒着的打字；`com-insert-item` 的普通字符两头都不封，
+  于是打一个词再 `C-_` 撤整个词（Emacs 的 amalgamation），上限 1000 条
+  （`+undo-amalgamation-limit+`），换行/`C-o` 不算打字、自成一步。
+- **重做是同一个机制的另一个方向**：撤销期间执行的原始编辑照样被记，只是进 :REDO 方向的
+  组；`KEEP-REDO-P` 让「连着按重做」一次往回走一步，而新的编辑一落定就把重做栈作废。
+- **不记光标与 mark**：撤销删掉的东西时，恢复出来的 item 按右粘语义停在光标左边。
+  这是有意的（少一份状态、少一处不一致），缺口记在 §6.5。
+- **命令之外不记**：`*undo-recording*` 只在命令边界与 `with-undo-group` 里为真；读文件
+  （`read-path-into-buffer` 另外显式 `clear-undo-history`，读进来的是「盘上那份」）、
+  重画期间分析器/扩展改装饰（`redisplay-frame-panes :around` 关掉记录）都不进历史。
+- **「改没改」不用改**：`buffer-modified-p` 本来就是拿当前正文跟落盘那份比出来的
+  （`file-io.lisp`），撤销回落盘那一份自然回到「没改」—— 这条当初写日志时就预见到了
+  （「以后的 undo 都会直接动缓冲区」），现在兑现了。
+- **按键**：`C-_`、`C-/`、`C-x u` 撤销，`C-?` 重做（Emacs 没有默认重做，取自 undo-fu）。
+  命令进 `global-table`，纯文本编辑区用的 `fundamental-table` 从它继承（审计里连这条继承
+  一起验）；扩展/脚本也可以直接调 `eikonal.base:undo-once` / `redo-once`。菜单栏已去掉，
+  所以没有菜单入口。
+- **验证**：`dev/audits/check-undo.lisp` **63 项断言 0 失败**（打字合并、一次撤销撤一组、
+  换行断组、删除的逆操作、拆行/合行、行号回归、装饰往返、modified 往返、重做作废、
+  命令外不记、合并上限 1001 字符、两块缓冲区互不影响、`C-_`/`C-/`/`C-x u`/`C-?` 真的绑到
+  两条命令）；`dev/repl/check-live-undo.lisp` 在真窗口里（先 `C-x e` 打开编辑区）
+  **15 项全过**：三个真实按键命令合成一组、一次 C-_ 全撤、C-? 重做、换行断开、
+  一步一步撤销/重做、光标收在 (1 2)。
+  回归：`check-decoration-editing`、`check-analyzer-lines`、`check-buffer-items`、
+  `check-rich-text*`、`check-soft-wrap`、`check-variable-text-layout`、`check-file-io`、
+  `check-keybindings`、`check-chat`、`check-formula-inline` 全部 0 失败；
+  `tools/check-style.py` 125 个文件 0 问题。
 
 ### 2026-10-07（mcclim 与 sdl2 移出为独立仓；两个 CI workflow 跟上）
 
@@ -2085,17 +2188,17 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 ├── run.sh / run.lisp                      构建入口（构建 + 加载校验，可开窗）
 ├── eikonal.extensions.asd                 扩展唯一入口（目前是空壳：语言支持已删）
 ├── code/                                  核心与扩展
-│   ├── base/ syntax/fundamental/          语言中立的编辑器核心（含 object.lisp）
+│   ├── base/ syntax/fundamental/          语言中立的编辑器核心（含 object.lisp、undo.lisp）
 │   ├── gui/mcclim-esa/                    GUI：窗口、标签栏、分区、视图、聊天面板（chat.lisp）
 │   ├── chat/ dsh/ 聊天：会话模型与后端协议；同进程接 dsh 的后端（可选系统）
 │   └── extensions/math/ rich-text/        扩展：公式、富文本（显式加载，不在默认清单）
 ├── documentation/
-│   ├── local-progress.md                  本文件
+│   ├── local-progress.md                  本文件（§6.5 撤销/重做）
 │   ├── rich-text.md                       富文本架构（decorations / segments / 行内对象 / 图片 / 公式）
 │   └── local-changes/*.patch              改动快照
 ├── dev/                                   调试外围（见其 README.md）
-│   ├── repl/                              常驻 REPL 通道与调试工具
-│   ├── audits/                            能力/按键/布局/富文本审计脚本
+│   ├── repl/                              常驻 REPL 通道与调试工具（check-live-*.lisp）
+│   ├── audits/                            能力/按键/布局/富文本/撤销审计脚本
 │   ├── snapshots/                         真实窗口的截图（PPM 中间产物不入库）
 │   ├── tools/                             符号表与字体度量生成、探针
 │   └── bootstrap.lisp                     各脚本共用的 ASDF 重定向前置
