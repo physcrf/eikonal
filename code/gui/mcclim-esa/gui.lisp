@@ -399,11 +399,9 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
                      :test #'eq :from-end t))
 
 (defun climacs (&key new-process (process-name "Eikonal"))
-  (with-open-file (stream
-                   (uiop:xdg-config-home "eikonal" "init.lisp")
-                   :if-does-not-exist nil)
-    (unless (null stream)
-      (load stream)))
+  ;; 用户初始化文件（~/.eikonalrc，像 .emacs）：在造 frame 之前读，配置才来得及生效。
+  ;; 里面可以设凭据、改键表等；出错只报告不挡启动（见 init-file.lisp）。
+  (load-init-file)
   (let ((frame (eikonal.clim:make-application-frame 'climacs)))
     (flet ((run ()
              ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时

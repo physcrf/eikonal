@@ -22,11 +22,11 @@
 ;;;                                  开发沙盒只允许写工作区，所以沙盒里把它指进工作区；
 ;;;                                  普通 shell 里不必设，用默认的 ~/.dsh 就好。
 ;;;
-;;; **凭据要自己带进 harness**：`run.sh` 会 source `~/.eikonalrc`，而
-;;; `climacs-repl-up.sh` 不会 —— 少了它回合会以 MISSING_CREDENTIAL 结束（表现同样是那条
-;;; 「没有产出任何内容」的兜底 error）。所以起 harness 时：
+;;; **凭据由 ~/.eikonalrc 带进来**：它是 Lisp 初始化文件（像 .emacs），真编辑器在被
+;;; CLIMACS 调用时读，调试镜像由 MAKE-CLIMACS-FRAME 读（见 climacs-init.lisp）—— 所以
+;;; 不必再（也没法）用 shell source 它；少了它回合会以 MISSING_CREDENTIAL 结束（表现同样
+;;; 是那条「没有产出任何内容」的兜底 error）。起 harness 时只要文件在：
 ;;;
-;;;   set -a; . ~/Nutstore/.eikonalrc; set +a
 ;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./climacs-repl-up.sh
 ;;;
 ;;; 需要凭据与网络，所以它**不在**「不开窗、不连网」的 dev/audits 那一套里。

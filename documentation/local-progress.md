@@ -479,6 +479,30 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-08 之七（`~/.eikonalrc` 变成 Lisp 初始化文件，像 .emacs）
+
+用户在面板里让 agent 做的（「`.eikonalrc` 用 lisp 代码，像 `.emacs` 那样」）。它问清了三个
+设计问题、写完代码、把本机那份文件也迁了，窗口一关改动留在工作区；这一条是把它验完、提交。
+
+- 新 `code/gui/mcclim-esa/init-file.lisp`（48 行）：`INIT-FILE-PATHNAME` = `~/.eikonalrc`，
+  `LOAD-INIT-FILE` 把它当 Lisp 读（`*PACKAGE*` 绑在 `CL-USER`，所以能写不带包名的 Lisp，
+  文件自己的 `(in-package …)` 照常生效），文件不存在给 NIL，**读/跑出错只报到 stderr、
+  继续启动**（和 Emacs 对 init file 一样，不把编辑器挡在门外）。老位置
+  `~/.config/eikonal/init.lisp` 仍然兜底（只在 `~/.eikonalrc` 不在时才读）。
+- `climacs`（GUI.LISP）在造 frame 之前调它；`run.sh` **不再 source** 这个文件（里面是
+  Lisp，shell 读不了）—— 凭据改由文件里的 `(setf (uiop:getenv "DEEPSEEK_API_KEY") …)` 设进
+  进程环境。dsh 的凭据层把进程环境当最高优先级来源，而凭据是**跑回合时**才读的，所以开窗
+  时设也来得及。
+- 本机那份 `~/Nutstore/.eikonalrc`（软链到 `~/.eikonalrc`）已迁成 Lisp：两处 `setf getenv`
+  （key 与 `DSH_PERMISSION_MODE`），**没有另留 .shell.bak** —— 旧内容只有那两行 export，
+  Nutstore 的版本历史里拿得回来。
+- 验证：新审计 `dev/audits/check-init-file.lisp` **9 项 0 失败**（路径、文件里的 Lisp 真跑
+  了、能设环境变量、`*PACKAGE*` 绑在 CL-USER、文件不存在给 NIL、报错不挡启动、`run.sh`
+  不再 source）；另外直接拿**本机那份真文件**跑了一遍：读之前 KEY=无、MODE=NIL，
+  `LOAD-INIT-FILE` 读了 `~/Nutstore/.eikonalrc` 之后 KEY=有（35 字符）、
+  MODE=`danger-full-access`；`./run.sh` 的 `BUILD-OK`；`check-style.py` 134 个文件 0 问题
+  （agent 在 `base/packages.lisp` 里写了中文注释，那是英文注释的文件，提交前改成英文）。
+
 ### 2026-10-08 之六（输入卡顿：对话面板不再每个命令都重画）
 
 用户报「输入卡顿很严重」。量出来的数字是：**聊天输入框打一个字 ~1100MS，编辑区也一样**

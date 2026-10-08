@@ -44,7 +44,11 @@ thread；还有 ASSERT-SDL2-THREAD）。以前创建在一个 process、命令�
 （比如掉进调试器）窗口立刻冻住——看得出来，因为屏幕上的画面一动不动。
 
 所以：**一个专用进程，创建完就地运行**。REPL 主线程保持空闲，窗口的事件循环也一直活着。
-（要真正交互测试就用它；这也是 dev/repl/x-test-input.py 能生效的前提。）"
+（要真正交互测试就用它；这也是 dev/repl/x-test-input.py 能生效的前提。）
+
+真编辑器在 EIKONAL.CLIM.BASE:CLIMACS 里读用户初始化文件 ~/.eikonalrc（像 .emacs），这个
+调试镜像绕过 CLIMACS 直接造 frame，所以这里补读一次，凭据等配置才和开窗时一致。"
+  (eikonal.clim.base:load-init-file)
   (let ((frame nil))
     (eikonal.clim.sys:make-process
      (lambda ()

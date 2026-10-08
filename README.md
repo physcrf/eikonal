@@ -95,14 +95,18 @@ EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh
 (asdf:load-system "eikonal.chat.dsh")
 ```
 
-凭据放 `~/.eikonalrc`（`export DEEPSEEK_API_KEY=…`）—— 它在**仓库之外**，`run.sh` 会
-source 它并把里面的变量导进环境。本机的实际文件放在 `~/Nutstore/.eikonalrc`，软链到
-`~/.eikonalrc`（与 `~/.doom.d` 同一个做法，换机器靠同步）。也可以按 dsh 的约定直接导出
-成环境变量（它自己的顺序是「进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` >
-`~/.dsh/.env`」）。
+凭据放 `~/.eikonalrc` —— 它是**编辑器的 Lisp 初始化文件**（像 `.emacs`），开窗时由
+`CLIMACS` 读进来跑，里面用 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")` 把变量设进
+进程环境。它在**仓库之外**，本机的实际文件放在 `~/Nutstore/.eikonalrc`，软链到
+`~/.eikonalrc`（与 `~/.doom.d` 同一个做法，换机器靠同步）。读的时候 `*PACKAGE*` 绑在
+`CL-USER`，所以可以写不带包名的 Lisp；文件自己的 `(in-package …)` 也照常生效。旧位置
+`~/.config/eikonal/init.lisp` 仍然兜底，只有 `~/.eikonalrc` 不在时才读它；文件里的错误
+只打到 stderr 后继续启动（和 Emacs 对 init file 一样，不把编辑器挡在门外）。也可以按
+dsh 的约定直接导出成环境变量（它自己的顺序是「进程环境 > `~/.dsh/.credentials.json` >
+`<cwd>/.env` > `~/.dsh/.env`」）。
 
 后端装哪一档由 `EIKONAL_CHAT_PROFILE` 选（**在加载那个系统之前设**，所以是环境变量而不是
-REPL 里的一句话），默认极简：
+REPL 里的一句话，也不能写进 `~/.eikonalrc` —— 那个文件在系统加载之后才读），默认极简：
 
 ```sh
 EIKONAL_CHAT=1 EIKONAL_CHAT_PROFILE=minimal  EIKONAL_RUN=1 ./run.sh   # 极简（默认）
@@ -306,11 +310,11 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的二十个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 502 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
+`dev/audits/` 下的二十一个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 511 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
 `check-math-objects` 59、`check-file-io` 41、`check-buffer-switch` 36、
-`check-chat-questions` 28、`check-rich-text-objects` 25、`check-analyzer-lines` 7、
-`check-chat-dsh` 17），另有
+`check-chat-questions` 28、`check-rich-text-objects` 25、`check-init-file` 9、
+`check-analyzer-lines` 7、`check-chat-dsh` 17），另有
 typesetting 自身的 639 项。`check-chat-dsh` 与 `check-chat-questions` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`

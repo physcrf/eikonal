@@ -35,6 +35,10 @@
 
   (:export
    #:climacs
+   ;; The user's init file ~/.eikonalrc (like .emacs): see INIT-FILE.LISP and
+   ;; CLIMACS in GUI.LISP.
+   #:load-init-file
+   #:init-file-pathname
    #:text-pane
    #:global-table
    #:motion-table

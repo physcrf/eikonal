@@ -1,7 +1,7 @@
 ;;; 在常驻 REPL 里跑：面板里**模型问人**这一圈真的通 —— 它问，你在迷你缓冲里选，回合接着
 ;;; 走完（见 GUI 的 QUESTIONS.LISP 与 CODE/CHAT/DSH 的问答一节）。
 ;;;
-;;;   set -a; . ~/Nutstore/.eikonalrc; set +a          # 凭据：harness 不像 run.sh 会 source
+;;;   # 凭据由 ~/.eikonalrc 在 MAKE-CLIMACS-FRAME 里读入（像开窗时那样），无需 shell source
 ;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./climacs-repl-up.sh
 ;;;   ./repl-eval.sh climacs-tools.lisp                # 先装工具（本文件用其中的 FIND-TEXT-PANE）
 ;;;   ./repl-eval.sh check-live-chat-dsh-question.lisp

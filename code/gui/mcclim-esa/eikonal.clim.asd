@@ -15,7 +15,10 @@
                "eikonal.esclados.frame"
                "eikonal.esclados.utilities")
   :serial t
-  :components ((:file "gui")
+  :components (;; 用户初始化文件（~/.eikonalrc，像 .emacs）：GUI 排在它后面，CLIMACS 才
+               ;; 调得到 LOAD-INIT-FILE。
+               (:file "init-file")
+               (:file "gui")
                ;; 标签栏：浏览器式的一行标签，每个缓冲区一个（见 tab-bar.lisp）
                (:file "tab-bar")
                ;; 窗口分区（分/合窗格）：见 windows.lisp

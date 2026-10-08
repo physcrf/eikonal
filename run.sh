@@ -8,15 +8,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 : "${DISPLAY:=:0}"
 export DISPLAY
 
-# Local secrets live outside the repository: the canonical copy is
-# ~/Nutstore/.eikonalrc, symlinked to ~/.eikonalrc (the same pattern as
-# ~/.doom.d).  Source it when it is there and export what it sets, so dsh and any
-# child process see it whichever directory the editor was started from.
-if [ -f "$HOME/.eikonalrc" ]; then
-  set -a
-  . "$HOME/.eikonalrc"
-  set +a
-fi
+# 本机私密设置放在 ~/.eikonalrc —— 它现在是**编辑器的 Lisp 初始化文件**（像 .emacs），
+# 由 CLIMACS 启动时 LOAD-INIT-FILE 读进来（~/.eikonalrc 软链到 ~/Nutstore/.eikonalrc）。
+# 这里不再 source 它：里面是 Lisp，shell 读不了；凭据在开窗时由 `(setf (uiop:getenv …))`
+# 设进进程环境。
 
 mkdir -p /home/crf/.quicklisp/local-projects/_eikonal-fasl
 
