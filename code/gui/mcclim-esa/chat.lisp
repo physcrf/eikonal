@@ -147,8 +147,12 @@
     (setf (view-prompt (eikonal.clim:stream-default-view input))
           *chat-input-prompt*)
     (eikonal.clim:sheet-adopt-child
-     rack (eikonal.clim:scrolling (:height *chat-scroll-height*) transcript))
-    ;; 状态那行不进 scroller：它只有一行、自己也不滚（见 CHAT-STATUS-PANE）。
+     rack (eikonal.clim:scrolling (:height *chat-scroll-height* :scroll-bar :vertical)
+             transcript))
+    ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**：对话是折行的，不需要横向
+    ;; 滚动条，而那条 12 像素的横条正好卡在对话区与状态行之间 —— 于是「对话 / 状态」看着
+    ;; 像两截，状态行倒像是输入框那一块的头（用户要的是「输出框的最下方」）。纵向那条
+    ;; 照留：长对话还要滚。
     (eikonal.clim:sheet-adopt-child rack status)
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:scrolling (:height *chat-input-height*) input))
@@ -401,7 +405,12 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
                (format nil "用时 ~a" (chat-format-duration elapsed)))))))))
 
 (defun display-chat-status (frame pane)
-  "把底下那行状态写进 PANE（只在显式刷新时被调到，见 REFRESH-CHAT-STATUS）。"
+  "把底下那行状态写进 PANE（只在显式刷新时被调到，见 REFRESH-CHAT-STATUS）。
+
+**只写字，不画框**：在这块窗格的显示函数里 `DRAW-RECTANGLE*` 会让 `C-x e` 那次布局
+不生效（实测：编辑区收不回来、面板一直铺满整幅；画面里也不报错），所以「它是输出框的
+最后一行」这件事靠**位置**表达 —— 状态行紧贴对话区 scroller 的下缘（那边原来那条 12 像素
+的横向滚动条已经关掉，见 MAKE-CHAT-RACK），中间不留缝。"
   (declare (ignore frame))
   (let* ((frame (eikonal.clim:pane-frame pane))
          (session (and (typep frame 'climacs) (frame-chat-session frame))))

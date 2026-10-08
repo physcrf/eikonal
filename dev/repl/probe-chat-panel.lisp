@@ -609,22 +609,28 @@
 
 ;;; 7) 面板最下面那行状态：回合跑着是耗时，跑完是 token 用量与总时间
 ;;;
-;;; 文字怎么算在无窗审计里（dev/audits/check-chat-status.lisp）；这里验的是它**画在面板
-;;; 最下面那一行**（对话区下面、输入框上面）、而且真画出了字。
+;;; 文字怎么算在无窗审计里（dev/audits/check-chat-status.lisp）；这里验的是它**画在输出框
+;;; （上面那块）的最下面一行**（紧贴对话区的下缘、在输入框上面）、而且真画出了字。
 (let ((status (eikonal.clim.base::frame-chat-status *climacs*))
       (transcript *transcript*)
       (input *input*))
   (check "底下那行状态是块真窗格、也挂上了"
          (and (typep status 'eikonal.clim:application-pane)
               (eikonal.clim:sheet-grafted-p status)))
-  (let ((status-rect (pane-rect status))
-        (transcript-rect (pane-rect transcript))
-        (input-rect (pane-rect input)))
+  (let* ((status-rect (pane-rect status))
+         (transcript-rect (pane-rect transcript))
+         (input-rect (pane-rect input))
+         ;; 对话区外面那层 scroller：状态行该紧贴它的下缘（「输出框的最下面一行」）。
+         (scroller (eikonal.clim:sheet-parent (eikonal.clim:sheet-parent transcript)))
+         (scroller-rect (pane-rect scroller)))
     (check "它在对话区下面、输入框上面（面板最下面那行）"
            (and (>= (second status-rect) (fourth transcript-rect))
                 (<= (fourth status-rect) (second input-rect)))
            (format nil "对话 ~s，状态 ~s，输入 ~s"
-                   transcript-rect status-rect input-rect)))
+                   transcript-rect status-rect input-rect))
+    (check "它紧贴输出框（scroller）的下缘 —— 中间没有横条、没有缝"
+           (= (fourth scroller-rect) (second status-rect))
+           (format nil "scroller ~s，状态 ~s" scroller-rect status-rect)))
   ;; 到这儿当前会话可能还没跑过回合（那行就是空的）：没有就发一条，等它跑完。
   (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
     (unless (plusp (length (eikonal.clim.base::chat-status-text session)))
