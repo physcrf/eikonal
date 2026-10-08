@@ -523,6 +523,13 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
   ✓）；另外拿本机真文件跑了一遍：首选路径 = `~/.eikonal.d/config.lisp`，实际读了
   `~/Nutstore/.eikonal.d/config.lisp`，读之前 KEY=无 → 读之后 KEY=有（35 字符）、
   MODE=`danger-full-access`；`check-style.py` 135 个文件 0 问题。
+- **（2026-10-08 补）上面那条「`EIKONAL_RUN=0` 且不开窗」当时并不成立。** `run.lisp` 用的是
+  `(unless (uiop:getenv "EIKONAL_RUN") …)` —— 它看的是「设没设」，而 `"0"` 也是非空字符串，
+  所以 `EIKONAL_RUN=0` 照样走到开窗那一支（实测：SDL2 循环启动、窗口出现在 `DISPLAY=:0`）。
+  现在改成**只有等于 `"1"` 才开窗**，其余任何值（含 `0`）只做构建与加载校验。复验：
+  `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK`、`CORE-IS-LANGUAGE-NEUTRAL`、
+  `CHAT-BACKEND-LOADED: dsh (STANDARD)`，随后打印「set EIKONAL_RUN=1 to launch the
+  frame」并退出 0，全程没有窗口。
 
 ### 2026-10-08 之九（把思考过程实时刷在面板上：边跑边画，不用等回合结束）
 

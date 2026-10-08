@@ -103,7 +103,10 @@
           (uiop:quit 6))))))
 
 ;;; Only open a window when asked, so the build can be validated on its own.
-(unless (uiop:getenv "EIKONAL_RUN")
+;;; The VALUE decides, not whether the variable is set: RUN.SH exports
+;;; EIKONAL_RUN=0 for "build and load check only", and a test of "is it set at
+;;; all" would launch the frame for that too.  Anything but 1 validates only.
+(unless (equal "1" (uiop:getenv "EIKONAL_RUN"))
   (format t "~&=== (set EIKONAL_RUN=1 to launch the frame) ===~%")
   (uiop:quit 0))
 
