@@ -640,7 +640,29 @@
       (check "那行真画出了字（暗像素）"
              (plusp (apply #'dark-pixels-in rect))
              (format nil "~s" rect))
-      (shoot *climacs* "/tmp/eikonal-panel-7.ppm" "面板最下面那行状态"))))
+      (shoot *climacs* "/tmp/eikonal-panel-7.ppm" "面板最下面那行状态")
+      ;; 「思考中……」也在这同一行（对话区顶上那句旧的已经删了）。把会话临时摆成「跑着」
+      ;; 的样子刷一次那行 —— 秒数是纯函数算的（见无窗审计），这里看它真画在底下。
+      (let ((state (eikonal.chat:chat-session-state session))
+            (started (eikonal.chat::chat-session-turn-started-at session)))
+        (setf (eikonal.chat:chat-session-state session) :running
+              (eikonal.chat::chat-session-turn-started-at session) (get-internal-real-time))
+        (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+        (eikonal.clim:execute-frame-command
+         *climacs* '(eikonal.clim.base::com-chat-refresh-status))
+        (sleep 0.8)
+        (check "跑着的时候那行写「思考中……」"
+               (search "思考中" (eikonal.clim.base::chat-status-text session))
+               (format nil "~s" (eikonal.clim.base::chat-status-text session)))
+        (check "「思考中……」画在最下面那一行（暗像素）"
+               (plusp (apply #'dark-pixels-in (pane-rect status))))
+        (shoot *climacs* "/tmp/eikonal-panel-8.ppm" "跑着时的状态行")
+        ;; 还原成跑完的样子，别把状态留给后面的收尾。
+        (setf (eikonal.chat:chat-session-state session) state
+              (eikonal.chat::chat-session-turn-started-at session) started)
+        (eikonal.clim:execute-frame-command
+         *climacs* '(eikonal.clim.base::com-chat-refresh-status))
+        (sleep 0.5)))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

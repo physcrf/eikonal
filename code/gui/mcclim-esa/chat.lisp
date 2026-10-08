@@ -315,8 +315,9 @@ STREAM-CURSOR-POSITION 读到的还是上一次文本输出时的位置（真窗
           (format pane "后端：~a    AI 管着：~a~%"
                   (chat:chat-backend-name (chat:chat-session-backend session))
                   (chat-session-label session))
-          (when (eq (chat:chat-session-state session) :running)
-            (format pane "（回合进行中……）~%"))
+          ;; 「回合进行中」不再写在这里：跑着时的提示与耗时刻在面板**最下面那一行**
+          ;; （见 DISPLAY-CHAT-STATUS）。以前这里也写一句「（回合进行中……）」，于是同一件事
+          ;; 在顶上和底下各说一遍 —— 用户要的是「都在最下面」。
           (format pane "~%")
           (dolist (message messages)
             (chat-draw-message pane message))))))
