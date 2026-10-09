@@ -59,15 +59,18 @@
 (defmethod fundamental-syntax:push-to-prefix :before
     ((analyzer output-history) entry)
   (declare (ignore entry))
-  (invalidate-layout analyzer
-                     (fundamental-syntax:list-length
-                      (fundamental-syntax:prefix analyzer))))
+  ;; TOPS, not LAYOUT: the lines are only being renumbered between the prefix
+  ;; and the suffix, and a line whose contents did not change keeps its measured
+  ;; layout (see INVALIDATE-LAYOUT-TOPS).
+  (invalidate-layout-tops analyzer
+                          (fundamental-syntax:list-length
+                           (fundamental-syntax:prefix analyzer))))
 
 (defmethod fundamental-syntax:pop-from-prefix :after
     ((analyzer output-history))
-  (invalidate-layout analyzer
-                     (fundamental-syntax:list-length
-                      (fundamental-syntax:prefix analyzer))))
+  (invalidate-layout-tops analyzer
+                          (fundamental-syntax:list-length
+                           (fundamental-syntax:prefix analyzer))))
 
 (defclass fundamental-view (clim-base:climacs-clim-view)
   ((;; When this is a function, it is called as (LINE-NUMBER CONTENTS) and
@@ -541,27 +544,75 @@ width the pane wraps to)."
           (when (and (< line-number (metric-count record))
                      (/= (aref (metric-heights record) line-number)
                          (line-layout-height layout)))
-            (invalidate-layout record line-number))
+            ;; The line's height changed, so the rows below have moved; their
+            ;; measurements are still good (their keys did not change), only
+            ;; their tops are wrong - hence TOPS.
+            (invalidate-layout-tops record line-number))
           layout))))
 
-(defun invalidate-layout (record &optional (from 0))
-  "Forget the measured layout of FROM and below, keeping everything above it.
-An extension that changes a line's text style must call this with the first
-line it changed (or with 0 to throw the whole thing away)."
+(defun invalidate-layout-tops (record &optional (from 0))
+  "Forget the cumulative layout of FROM and below - the TOPS, HEIGHTS and
+WIDTHS, which a changed line can move or resize for everything below it - but
+KEEP every line's measured layout in METRIC-TABLE.
+
+The table is keyed by what a line's layout depends on (its items, the
+decorations over it and the width it wraps to), so when ENSURE-LAYOUT walks the
+tail again after a truncation, LINE-LAYOUT-FOR finds each line whose key still
+matches and reuses its layout: the tops are recomputed, the lines are not
+measured again.  A line that really changed has a different key and is measured
+again, exactly once.  This is the variant the redisplay uses - the analyzer
+moving lines between its prefix and suffix (PUSH-TO-PREFIX / POP-FROM-PREFIX),
+the height-change hook in LINE-LAYOUT-FOR, and a decoration change - so that an
+edit near the top of a file costs one line's measuring, not the whole buffer's.
+
+Only the layouts of lines the buffer no longer has are dropped: those can never
+be looked up again, so keeping them would just be a leak."
   (let ((count (min (metric-count record) (max 0 from))))
     (setf (metric-count record) count
           (fill-pointer (metric-tops record)) count
           (fill-pointer (metric-heights record)) count
           (fill-pointer (metric-widths record)) count
           (metric-max-width record) nil)
-    (let ((table (metric-table record)))
-      (loop for line-number being the hash-keys of table
-            when (>= line-number count)
-              do (remhash line-number table))))
+    (let ((table (metric-table record))
+          (live (ignore-errors
+                  (eikonal.cluffer:line-count (base:buffer record)))))
+      (when live
+        (loop for line-number being the hash-keys of table
+              when (>= line-number live)
+                do (remhash line-number table)))))
   (let ((painted (painted-heights record)))
     (loop for line-number being the hash-keys of painted
           when (>= line-number from)
             do (remhash line-number painted))))
+
+(defun invalidate-layout (record &optional (from 0))
+  "Forget the measured layout of FROM and below, keeping everything above it.
+An extension that changes a line's text style must call this with the first
+line it changed (or with 0 to throw the whole thing away).
+
+This drops the lines' measured layouts themselves, because a TEXT STYLE is not
+part of a layout's key (see COMPUTE-LINE-LAYOUT-KEY): a caller that changed one
+has no other way to make the line be measured again.
+
+When it is only a line's CONTENTS that changed - which is what an edit does -
+the redisplay uses INVALIDATE-LAYOUT-TOPS instead.  Contents ARE part of the
+key, so the unchanged lines below keep their measurements and only the tops
+have to be recomputed.  Calling this entry point on every edit is what used to
+make an edit near the top of a file re-measure the WHOLE buffer on every
+keystroke: CHANGE-SPACE-REQUIREMENTS forces the total height and width through
+BOUNDING-RECTANGLE* on every redisplay, so every line below the edit was
+measured afresh.  Measured: a 1600-line buffer cost ~865ms per keystroke at the
+top of the file and ~217ms at 400 lines, essentially all of it font queries for
+lines that had not changed."
+  (invalidate-layout-tops record from)
+  ;; The layouts this entry point is responsible for dropping: everything from
+  ;; the truncated line number down.
+  (let ((table (metric-table record))
+        (count (min (metric-count record) (max 0 from))))
+    (loop for line-number being the hash-keys of table
+          when (>= line-number count)
+            do (remhash line-number table)))
+  record)
 
 (defun ensure-layout (record stream line-number)
   "Measure every line up to LINE-NUMBER that has not been measured yet."
@@ -1342,7 +1393,13 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
                                       (decoration-change-seen analyzer))
     (when changed-from
       (setf (decoration-change-seen analyzer) serial)
-      (invalidate-layout analyzer changed-from)
+      ;; TOPS, not LAYOUT: the decorations a line's layout depends on are part
+      ;; of its key, so a line this change did not touch reuses its measurement
+      ;; and only the tops below are recomputed.  (An edit to a document with
+      ;; decorations - a formula, rich text, anything font-locked - signals a
+      ;; decoration change on every keystroke, so this path has to be cheap the
+      ;; same way the plain-text one is.)
+      (invalidate-layout-tops analyzer changed-from)
       (clrhash (line-fingerprints analyzer))
       (clrhash (painted-heights analyzer))
       (setf (painted-bottom analyzer) nil)))
