@@ -44,7 +44,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 扩展可选加载 | ✅ `=== EXTENSIONS-LOADED ===` | `EIKONAL_EXTENSIONS=1 ./run.sh` |
 | 核心不含任何语言扩展 | ✅ 语言支持已整体从树里删掉（见 §0），扩展入口是空壳 | `./run.sh` 的 `CORE-IS-LANGUAGE-NEUTRAL` 断言 |
 | 开窗 + 渲染 | ✅ SDL2 窗口出现，文字/光标正常 | `dev/snapshots/` 里的窗口截图 |
-| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、字符不重复、`C-Space`、左右方向键（`(:left)`/`(:right)` → `com-backward-item`/`com-forward-item`） | `dev/audits/check-keybindings.lisp` |
+| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、字符不重复、`C-Space`、四个方向键（左右按 item，上下按**显示行**：`(:left)`/`(:right)`/`(:up)`/`(:down)`） | `dev/audits/check-keybindings.lisp`、`dev/audits/check-soft-wrap.lisp` |
 | 光标几何 | ✅ 列位置按实际字宽、光标块高度按 ascent/descent | `dev/audits/check-variable-text-layout.lisp` |
 | 按键重绘性能 | ✅ 纯文本视图按行指纹局部重绘；SDL2 只提交变更矩形 | `view/fundamental/view.lisp` 注释中的实测数字 |
 | 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `dev/audits/check-variable-text-layout.lisp`、`dev/repl/check-live-layout.lisp`；见 §6.2 |
@@ -471,7 +471,8 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 1. query-replace 与正则搜索。
 2. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
-   粒度 → 折行开关与按显示行移动 → 公式字形保真 / LaTeX 解析。
+   粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
+   LaTeX 解析。
 3. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
    （minor mode、按文件类型自动选模式、模式 hook）也记在 §4 末尾。
 4. 聊天（见 §6.4 与 §8 2026-09-29）：把对话面板自动滚到底 → 会话的清理（会话按锚点目录
@@ -479,6 +480,37 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-09（上下方向键：绑到按**显示行**移动，左右之外那半截接上了）
+
+用户报「上下键依然没有绑定」—— 在编辑区或聊天输入框里按 ↑ / ↓，迷你缓冲回一句
+`... is not bound`。2026-10-08 之十一补左右时**故意留了上下**：上下要按显示行走，而当时
+软换行还没做。现在软换行（见 `dev/audits/check-soft-wrap.lisp`）已经在了，把这半截接上。
+
+- **根因与左右同源**：SDL2 后端的箭头键只有**键名** `:UP` / `:DOWN`、没有字符，命令表里
+  一条裸上下都没绑，于是掉进 `COMMAND-FOR-UNBOUND-GESTURES` →「is not bound」。写成
+  `(#\Up)` 那种字符手势也匹配不上。
+- **不能简单镜像 C-p / C-n**：那两条走 `edit:line` 单位、按**缓冲区行**跳，而软换行把一行
+  画成好几个显示行 —— 逻辑行一跳会把中间那几个折行整个跳过去。修法是按**显示行**挪：
+  `DISPLAY-ROW-NEIGHBOR` 先用 `VIEW-POSITION-PIXELS` 问光标在哪（得到窗格坐标里的 x、相对
+  行顶的 y，以及该显示行的 ascent/descent），把 y 加/减**这一显示行的高**，再用
+  `VIEW-POSITION-AT-PIXEL` 问那个像素落在哪个（行, 列）—— 和鼠标命中测试走同一套几何。
+  往下时「行顶 + 行高」正好是下一显示行的行顶；往上减 1 像素，免得正好落在边界上又回到
+  自己那一行。命令是 `(:down)` → `com-next-display-line`、`(:up)` →
+  `com-previous-display-line`，多光标逐个按各自位置挪；挪完顺手把 site 的 preferred
+  column 设成新列 —— 这条移动没走 `PERFORM`，不设的话之后的 C-n / C-p 会跳回箭头之前
+  的旧列。
+- **一处顺带**：光标 x 走进下一显示行/下一缓冲区行时，若那边更短就落到行尾（和鼠标、和
+  C-p/C-n 的「列被截到行尾」一致）—— 不做 Emacs 那种跨多次按键的 goal column。
+- 验证：
+  * `dev/audits/check-keybindings.lisp` 新加两条断言，`:up` / `:down` 都绑到显示行命令，
+    `@@@ 失败数 = 0`（左右两条仍在）。
+  * `dev/audits/check-soft-wrap.lisp` 新增 6 项断言，直接盯 `DISPLAY-ROW-NEIGHBOR`：
+    20 字符折成 `(0 . 12) (12 . 20)` 两行后，`(0,0)` 下移 = `(0,12)`、`(0,12)` 上移 =
+    `(0,0)`、行内 `(0,5)` 下移 = `(0,17)`（保留列）、`(0,19)` 下移落到下一缓冲区行
+    `(1,4)`、顶上 `(0,0)` 上移不动、末尾下移不动；`@@@ 失败数 = 0`（共 18 项）。
+  * `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` / `CORE-IS-LANGUAGE-NEUTRAL` /
+    `CHAT-BACKEND-LOADED: dsh (STANDARD)`；`tools/check-style.py` 140 个文件 0 问题。
 
 ### 2026-10-09（思考框点不中：区间不该靠文本光标）
 

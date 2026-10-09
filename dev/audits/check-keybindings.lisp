@@ -21,10 +21,12 @@
             (when (search "NEEDS-SAVING" (symbol-name s)) (push (symbol-name s) r)))
           r))
 
-;;; 左右方向键必须绑在**键名**手势上。SDL2 后端把箭头键报成 :LEFT / :RIGHT，而且不带
-;;; 字符（它不发 text input），所以 (#\Left) 那种字符写法永远匹配不上；早先只有
-;;; (:left :control) 一类带修饰的绑（transform-table 的 eject/absorb），光按箭头会掉到
-;;; COMMAND-FOR-UNBOUND-GESTURES 再报 "... is not bound"。这段盯住它别再丢。
+;;; 四个方向键必须绑在**键名**手势上。SDL2 后端把箭头键报成 :LEFT / :RIGHT / :UP /
+;;; :DOWN，而且不带字符（它不发 text input），所以 (#\Left) 那种字符写法永远匹配不上；
+;;; 早先只有 (:left :control) 一类带修饰的绑（transform-table 的 eject/absorb），光按箭头
+;;; 会掉到 COMMAND-FOR-UNBOUND-GESTURES 再报 "... is not bound"。左右按 item 走（镜像
+;;; C-b / C-f），上下按**显示行**走（软换行折出来的行，不是逻辑行，见 MOTION-TABLE）。
+;;; 这段盯住它们别再丢。
 (defun keystroke-command-name (table keystroke)
   "在命令表 TABLE（含继承）里找 KEYSTROKE 绑的命令名；没有给 NIL。"
   (let ((found nil))
@@ -48,7 +50,11 @@
     (check-arrow "方向键 :left 绑到 com-backward-item"
                  '(:left) 'eikonal.clim.base::com-backward-item)
     (check-arrow "方向键 :right 绑到 com-forward-item"
-                 '(:right) 'eikonal.clim.base::com-forward-item))
+                 '(:right) 'eikonal.clim.base::com-forward-item)
+    (check-arrow "方向键 :up 绑到 com-previous-display-line"
+                 '(:up) 'eikonal.clim.base::com-previous-display-line)
+    (check-arrow "方向键 :down 绑到 com-next-display-line"
+                 '(:down) 'eikonal.clim.base::com-next-display-line))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 (format t "~&@@@ DONE~%")

@@ -166,7 +166,25 @@
   (let* ((buffer (make-buffer "abc" 1))
          (view (make-view stream buffer))
          (layout (layout-of view)))
-    (setf (gethash :d-ranges *result*) (ranges layout))))
+    (setf (gethash :d-ranges *result*) (ranges layout)))
+
+  ;; E. 上下箭头按**显示行**走：折出来的第二行要能一步跨到、跨回，而且从一行的
+  ;; 最后一个显示行再往下，落到的是下一**缓冲区行**（x 尽量保留，短行落到行尾）。
+  (let* ((buffer (make-buffer (format nil "aaaaaaaaaaaaaaaaaaaa~%bbbb")))
+         (view (make-view stream buffer)))
+    (flet ((neighbor (line column direction)
+             (multiple-value-list
+              (eikonal.clim.base::display-row-neighbor
+               view line column direction))))
+      (setf (gethash :e-down-from-first *result*) (neighbor 0 0 :forward)
+            (gethash :e-up-from-second  *result*) (neighbor 0 12 :backward)
+            (gethash :e-down-in-row     *result*) (neighbor 0 5 :forward)
+            (gethash :e-down-over-line  *result*) (neighbor 0 19 :forward)
+            (gethash :e-up-at-top       *result*) (neighbor 0 0 :backward)
+            (gethash :e-down-at-end     *result*)
+            (neighbor 1 (eikonal.cluffer:item-count
+                         (eikonal.cluffer:find-line buffer 1))
+                      :forward)))))
 
 (let ((a-ranges (gethash :a-ranges *result*))
       (b-ranges (gethash :b-ranges *result*))
@@ -186,6 +204,13 @@
           (gethash :b-strings *result*))
   (format t "~&@@@ C 行范围 = ~s~%@@@ D 行范围 = ~s~%"
           (gethash :c-ranges *result*) d-ranges)
+  (format t "~&@@@ E 显示行上下：首行下移=~s 次行上移=~s 行内下移=~s 跨行下移=~s 顶上=~s 末尾=~s~%"
+          (gethash :e-down-from-first *result*)
+          (gethash :e-up-from-second *result*)
+          (gethash :e-down-in-row *result*)
+          (gethash :e-down-over-line *result*)
+          (gethash :e-up-at-top *result*)
+          (gethash :e-down-at-end *result*))
 
   (check "长行折成两行" (equal a-ranges '((0 . 12) (12 . 20)))
          (format nil "~s" a-ranges))
@@ -229,7 +254,25 @@
   (check "放得下就不折" (equal (gethash :c-ranges *result*) '((0 . 3)))
          (format nil "~s" (gethash :c-ranges *result*)))
   (check "超宽的 item 独占一行" (member '(1 . 2) d-ranges :test #'equal)
-         (format nil "~s" d-ranges)))
+         (format nil "~s" d-ranges))
+  (check "下箭头：折行首行 → 第二显示行的同一列（列 12）"
+         (equal (gethash :e-down-from-first *result*) '(0 12))
+         (format nil "~s" (gethash :e-down-from-first *result*)))
+  (check "上箭头：第二显示行 → 首行（列 0）"
+         (equal (gethash :e-up-from-second *result*) '(0 0))
+         (format nil "~s" (gethash :e-up-from-second *result*)))
+  (check "下箭头在行内保留列（列 5 → 列 17）"
+         (equal (gethash :e-down-in-row *result*) '(0 17))
+         (format nil "~s" (gethash :e-down-in-row *result*)))
+  (check "下箭头从最后一个显示行落到下一缓冲区行"
+         (equal (gethash :e-down-over-line *result*) '(1 4))
+         (format nil "~s" (gethash :e-down-over-line *result*)))
+  (check "上箭头在缓冲区顶上不动"
+         (equal (gethash :e-up-at-top *result*) '(0 0))
+         (format nil "~s" (gethash :e-up-at-top *result*)))
+  (check "下箭头在缓冲区末尾不动"
+         (equal (gethash :e-down-at-end *result*) '(1 4))
+         (format nil "~s" (gethash :e-down-at-end *result*))))
 
 (format t "~&@@@ 失败数 = ~a~%@@@ DONE~%" *failures*)
 (finish-output)

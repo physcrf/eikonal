@@ -58,6 +58,48 @@
 (bind-key 'motion-table '(:right) 'com-forward-item)
 (bind-key 'motion-table '(:left) 'com-backward-item)
 
+;;; The up/down arrow keys.  SDL2 reports them as the key names :UP / :DOWN with
+;;; no character, the same as :LEFT / :RIGHT above.  They must **not** simply
+;;; mirror C-p / C-n: those move by buffer line, and a long line is shown as
+;;; several display rows by soft wrap, so a buffer-line jump skips the rows in
+;;; between.  Move by display row instead - the same geometry the pointer's hit
+;;; test uses (VIEW-POSITION-AT-PIXEL): ask the view where the caret is, walk one
+;;; row's height up or down, and ask it which (line, column) is there.  A row is
+;;; one ascent plus one descent tall and the rows of a line are stacked without
+;;; a gap, so the row's top plus its height is exactly the next row's top.
+(defun display-row-neighbor (view line column direction)
+  "The (line, column) one display row from (LINE, COLUMN) on VIEW, as two values.
+DIRECTION is :forward (down) or :backward (up)."
+  (multiple-value-bind (x y ascent descent)
+      (view-position-pixels view line column)
+    (view-position-at-pixel
+     view x
+     (+ (view-line-top view line) y
+        (ecase direction
+          (:forward (+ ascent descent))
+          ;; One pixel into the row above: at the exact boundary Y is still
+          ;; inside the caret's own row (see ROW-AT-Y-IN-LAYOUT).
+          (:backward -1))))))
+
+(define-motion-command com-move-display-line (&key (direction 'direction))
+  (let ((view (eikonal.clim:stream-default-view (frame:current-window))))
+    (dolist (site (edit:sites buffer))
+      (let ((cursor (edit:point site)))
+        (multiple-value-bind (line column)
+            (display-row-neighbor view
+                                  (eikonal.cluffer:line-number cursor)
+                                  (eikonal.cluffer:cursor-position cursor)
+                                  direction)
+          (edit:move-cursor-to-line cursor line column)
+          ;; The move did not go through PERFORM (see the helper above), so the
+          ;; site's preferred column has to follow by hand - otherwise a later
+          ;; C-n / C-p would jump back to a column from before the arrow.
+          (setf (edit:preferred-column site) column))))))
+
+(define-command-specializations (motion-table com-move-display-line)
+  (com-next-display-line     (:direction :forward)  (:down))
+  (com-previous-display-line (:direction :backward) (:up)))
+
 (define-motion-command com-back-to-indentation ()
   (edit:perform buffer 'edit:back-to-indentation))
 (bind-key 'motion-table '(#\m :meta) 'com-back-to-indentation)
