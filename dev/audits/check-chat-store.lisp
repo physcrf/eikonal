@@ -164,6 +164,112 @@
                                     (eikonal.chat:find-chat-session #p"/tmp/eikonal-chat-store-audit/truncate/")))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2b. 落盘时每条正文截到 16 KB，带明确标记；内存里的会话一个字不截
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 目的只是别让 chats.lisp 随对话无界增长（实测那条 288 条的会话正文 480728 字符，工具
+;;; 结果一家占 346676），**不是**为了加速 —— 写入本来就快。所以这里钉住：盘上截、内存
+;;; 不截，标记写清原文字数，截点在字符边界上（不切坏 UTF-8）。
+
+(defparameter *limit* eikonal.chat:+chat-store-message-text-limit+)
+
+(check "落盘上限是 16384 字符（16K）" (= *limit* 16384) (format nil "~a" *limit*))
+
+;; 用汉字造**远超**上限的正文：正好验「按字符算、截在字符边界、标记里的字数是字符数」。
+;; 造得比上限多得多，是因为那个截断标记自己也有十几个字符 —— 只超几个字时截完反而更长
+;; （标记比省下的还长），那是正常现象，不是这里要测的。
+(defparameter *long-text*
+  (with-output-to-string (out)
+    (dotimes (i 4096)
+      (write-string "一二三四五六七八" out))))
+
+(defparameter *short-text* "这一条没超限，读回来要一字不差。")
+
+(reset-store)
+(clear-state-dir)
+(let ((session (eikonal.chat:make-chat-session
+                :anchor #p"/tmp/eikonal-chat-store-audit/limit/")))
+  (eikonal.chat:register-chat-session session)
+  (eikonal.chat:chat-append-message session :assistant *short-text*)
+  (eikonal.chat:chat-append-message session :assistant *long-text* :kind :tool-result)
+  (eikonal.chat:chat-store-save)
+  (check "保存之后内存里那条长正文还是全文（一个字都不截）"
+         (string= *long-text*
+                  (eikonal.chat:chat-message-text
+                   (second (eikonal.chat:chat-session-messages session))))
+         (format nil "内存 ~a 字，原文 ~a 字"
+                 (length (eikonal.chat:chat-message-text
+                          (second (eikonal.chat:chat-session-messages session))))
+                 (length *long-text*))))
+
+;; 盘上那份读回来：超限的截断且带标记，未超限的一字不差。
+(reset-store)
+(eikonal.chat:chat-store-load)
+(let* ((restored (eikonal.chat:find-chat-session #p"/tmp/eikonal-chat-store-audit/limit/"))
+       (messages (eikonal.chat:chat-session-messages restored))
+       (short (first messages))
+       (long-text (eikonal.chat:chat-message-text (second messages))))
+  (check "未超限的那条读回来一字不差"
+         (string= *short-text* (eikonal.chat:chat-message-text short))
+         (eikonal.chat:chat-message-text short))
+  (check "超限那条读回来是截断的（比原文短）"
+         (< (length long-text) (length *long-text*))
+         (format nil "盘上 ~a 字，原文 ~a 字" (length long-text) (length *long-text*)))
+  (check "截断处带明确标记（含原文字符数）"
+         (and (search "…（已截断，原文 " long-text)
+              (search (format nil "原文 ~d 字）" (length *long-text*)) long-text))
+         (subseq long-text (max 0 (- (length long-text) 40))))
+  (check "截断正文的前 16384 字就是原文前 16384 字（截在字符边界，没切坏）"
+         (string= (subseq long-text 0 *limit*) (subseq *long-text* 0 *limit*))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2c. 坏记录会被跳过，但会出声（不是静默丢会话）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 起因：用户量到文件里有过两条 `:ANCHOR`、而 `CHAT-STORE-LOAD` 只恢复出一条。查下来
+;;; 「坏记录」这条路上原来是 `IGNORE-ERRORS`：读不动的记录被静默跳过，文件里明明有、
+;;; 恢复出来却没有，从外面完全看不出来。现在改成带 warning（说清第几条、哪个锚点），
+;;; 照样跳过它、别的照常恢复。
+
+(reset-store)
+(clear-state-dir)
+(with-open-file (out (eikonal.chat:chat-store-pathname)
+                     :direction :output :if-exists :supersede :if-does-not-exist :create
+                     :external-format :utf-8)
+  (let ((*print-pretty* nil) (*print-circle* nil) (*print-length* nil) (*print-level* nil))
+    (prin1 (list :version 1
+                 :sessions
+                 (list ;; 好的那条
+                       (list :anchor "/tmp/eikonal-chat-store-audit/good/"
+                             :backend "echo" :state :idle
+                             :messages (list (list :role :user :text "好的这一条"
+                                                   :kind :text :error-p nil)))
+                       ;; 坏的这条：正文是 NIL，MAKE-CHAT-MESSAGE 会在这里报错
+                       (list :anchor "/tmp/eikonal-chat-store-audit/broken/"
+                             :backend "echo" :state :idle
+                             :messages (list (list :role :assistant :text nil
+                                                   :kind :text :error-p nil)))))
+          out)))
+
+(reset-store)
+(let ((warnings '())
+      (count nil))
+  (handler-bind ((warning (lambda (w)
+                            (push (princ-to-string w) warnings)
+                            (muffle-warning w))))
+    (setf count (eikonal.chat:chat-store-load)))
+  (check "坏记录被跳过但好的那条照常恢复（只算真恢复的，返回 1）"
+         (and (eql count 1)
+              (eikonal.chat:find-chat-session #p"/tmp/eikonal-chat-store-audit/good/")
+              (null (eikonal.chat:find-chat-session #p"/tmp/eikonal-chat-store-audit/broken/"))))
+  (check "跳过坏记录会出声：warning 说清第几条与哪个锚点"
+         (let ((text (format nil "~{~a~^ | ~}" warnings)))
+           (and (plusp (length warnings))
+                (search "第 1 条" text)
+                (search "broken" text)))
+         (format nil "~s" warnings)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 3. 没登记的会话不写；没有已登记会话就不覆盖已有文件
 ;;; ---------------------------------------------------------------------------
 

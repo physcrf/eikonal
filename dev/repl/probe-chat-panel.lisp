@@ -6,7 +6,8 @@
 ;;; （启动时接上当前缓冲区的锚点会话）、**点输入框就能直接写**（输入框是一块真文本窗格，
 ;;; 字进它自己的缓冲区，编辑器缓冲区一个字都不长）、回车把那句发出去并清空输入框、
 ;;; `Escape` 出来之后编辑器重新收键、C-M-O 打开一个目录对象再打开它子目录下的文件时
-;;; **文件继承那个目录的会话**。测完退出。
+;;; **文件继承那个目录的会话**、**思考与长消息默认略缩成一行摘要**（点一下展开、再点收回，
+;;; `C-x t` 全部展开/收起）。测完退出。
 ;;;
 ;;; 为什么要有它：这一整条路（面板布局、命令循环换查哪张表、打开对象后会话怎么接、回合
 ;;; 丢到别的线程）只有真窗口能证明，无窗审计碰不到。
@@ -620,7 +621,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (check "思考默认是略缩的"
          (and (not (eikonal.clim.base::chat-reasoning-expanded-p message))
               (not (eikonal.clim.base::chat-reasoning-expanded-p second))))
-  (let* ((regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+  (let* ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
          (region (find message regions :key #'first))
          (next (find second regions :key #'first)))
     (check "重画之后两个思考框的位置都记下来了" (and region next)
@@ -640,7 +641,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
         (sleep 0.5)
         (check "点一下框就展开" (eikonal.clim.base::chat-reasoning-expanded-p message))
         (let* ((after (find message
-                            (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*)
+                            (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
                             :key #'first))
                (expanded-height (and after (- (third after) (second after)))))
           (check "展开之后框更高（全文真画出来了）"
@@ -665,7 +666,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (sleep 0.8)
   (let* ((messages (eikonal.clim.base::reasoning-messages
                     (eikonal.clim.base::frame-chat-session *climacs*)))
-         (regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+         (regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
          (rs (remove nil (mapcar (lambda (m) (find m regions :key #'first)) messages))))
     (check "满幅面板下每个思考框的区间都不是零高度"
            (and rs (every (lambda (r) (plusp (- (third r) (second r)))) rs))
@@ -699,7 +700,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (incf *transcript-clicks*)
   (call-next-method))
 
-(let* ((regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+(let* ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
        (region (first regions)))
   (when region
     (destructuring-bind (message y1 y2) region
@@ -733,7 +734,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
 ;;;
 ;;; 面板里对话一长就要往下滚，这时用户点的坐标（窗口坐标）和区间（窗格内容坐标）差着
 ;;; 一个滚动偏移 —— 上面那条没滚，测不出这一层。
-(when (plusp (length (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*)))
+(when (plusp (length (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)))
   ;; 先保证有内容可滚：没有就再塞几条。
   (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
     (dotimes (i 12)
@@ -748,7 +749,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
          (offset (nth-value 1 (eikonal.clim:untransform-position
                                (eikonal.clim:sheet-transformation *transcript*) 0 0)))
          (viewport-height (eikonal.clim:bounding-rectangle-height viewport))
-         (regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+         (regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
          ;; 挑一个**现在看得见**的框（区间与可视区有交集），点它的可见部分中间。
          (candidate
            (find-if (lambda (region)
@@ -982,6 +983,133 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (shoot *climacs* "/tmp/eikonal-panel-9.ppm" "输入框里翻历史")
     (push-key #\Escape)
     (sleep 0.8)))
+
+;;; ---------------------------------------------------------------------------
+;;; 9) 长消息默认略缩：长工具结果 / 长正文默认只画一行摘要，点一下展开；C-x t 全部展开/收起
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 起因是用户实测：那条 288 条消息、47 万字符的会话，启动慢的根因不是读盘（读回只要
+;;; 0.004 秒），而是面板**逐条建输出记录**。面板每次刷新都是整段重画
+;;; （DISPLAY-CHAT-TRANSCRIPT 从头 `dolist` 一遍），所以每来一条新消息都要重排全部消息 ——
+;;; 折叠之后默认只画摘要行，这一笔成本必须跟着降下来。这一节造一条很长的工具结果与一段
+;;; 很长的正文，断言默认画的是摘要行（区间与内容高度都远小于全文），并量折叠前/后整段
+;;; 重画的耗时与输出记录数。
+
+(defun count-output-records (record)
+  "递归数一棵输出记录树里的记录条数（叶子的文本记录也算）。
+
+顶层 `OUTPUT-RECORD-CHILDREN` 数不出折叠的差别：折着与展开都只是**一条**消息记录，多出来
+的全在它里面。要看清「默认没排全文」，得连里面的文本记录一起数。"
+  (let ((children (ignore-errors (eikonal.clim:output-record-children record))))
+    (if children
+        (1+ (reduce #'+ children :key #'count-output-records))
+        1)))
+
+(defun transcript-record-count ()
+  "面板输出历史里的输出记录总数（整段重画一次之后的读数）。"
+  (count-output-records (eikonal.clim:stream-output-history *transcript*)))
+
+(defun transcript-content-height ()
+  "面板输出历史的外接矩形高度 —— 排出来的内容总高（折叠省下的就是它）。"
+  (eikonal.clim:bounding-rectangle-height
+   (eikonal.clim:stream-output-history *transcript*)))
+
+(defun transcript-replay-ms ()
+  "让面板整段重画一次，返回毫秒（面板每次刷新都是整段重画，这就是「每来一条新消息」那一笔）。"
+  (let ((start (get-internal-real-time)))
+    (eikonal.clim.base::refresh-chat-transcript *climacs*)
+    (round (* 1000 (- (get-internal-real-time) start)) internal-time-units-per-second)))
+
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (long-tool (eikonal.chat:chat-append-message
+                   session :assistant
+                   (with-output-to-string (out)
+                     (dotimes (i 300)
+                       (format out "工具输出第 ~d 行：这一行是一段很长的工具结果，用来验证默认只画一行。~%" i)))
+                   :kind :tool-result))
+       (long-text (eikonal.chat:chat-append-message
+                   session :assistant
+                   (with-output-to-string (out)
+                     (dotimes (i 600)
+                       (format out "正文第 ~d 行：这一行是一段很长的助手正文，用来验证默认只画一行。~%" i)))
+                   :kind :text)))
+  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+  (sleep 1)
+  (flet ((region-of (m)
+           (find m (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
+                 :key #'first))
+         (region-height (r) (and r (- (third r) (second r)))))
+    (let ((tool-region (region-of long-tool))
+          (text-region (region-of long-text)))
+      (check "很长的工具结果与很长的正文默认都折（判据说折）"
+             (and (eikonal.chat:chat-message-default-fold-p long-tool)
+                  (eikonal.chat:chat-message-default-fold-p long-text)))
+      (check "重画之后两个长消息都画成了略缩框（区间记下来了）"
+             (and tool-region text-region)
+             (format nil "~s" (mapcar #'rest (remove nil (list tool-region text-region)))))
+      (check "略缩框只有一行摘要那么高（默认没排全文）"
+             (and tool-region text-region
+                  (< (region-height tool-region) 200)
+                  (< (region-height text-region) 200))
+             (format nil "工具 ~a 像素、正文 ~a 像素"
+                     (region-height tool-region) (region-height text-region)))
+      (let ((folded-ms (transcript-replay-ms))
+            (folded-records (transcript-record-count))
+            (folded-height (transcript-content-height)))
+        (sleep 0.3)
+        ;; 点一下长工具结果那一行摘要 → 展开
+        (when tool-region
+          (click-pane *transcript* 20
+                      (round (+ (second tool-region) (third tool-region)) 2))
+          (sleep 0.6)
+          (check "点一下长工具结果的摘要行就展开"
+                 (eikonal.clim.base::chat-message-expanded-p long-tool))
+          (let ((expanded (region-of long-tool)))
+            (check "展开之后那个框高得多（全文真画出来了）"
+                   (and expanded
+                        (> (region-height expanded)
+                           (* 5 (region-height tool-region))))
+                   (format nil "略缩 ~a → 展开 ~a"
+                           (region-height tool-region) (region-height expanded))))
+          (click-pane *transcript* 20
+                      (round (+ (second tool-region) (third tool-region)) 2))
+          (sleep 0.5)
+          (check "再点一下收回" (not (eikonal.clim.base::chat-message-expanded-p long-tool))))
+        ;; C-x t：全部展开 / 全部收起（推广之后管的是「思考 + 长消息」这一整批）
+        (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-toggle-folded))
+        (sleep 0.8)
+        (let ((foldable (eikonal.clim.base::foldable-messages session)))
+          (check "C-x t 全部展开：这一批（含思考）都展开了"
+                 (and foldable
+                      (every #'eikonal.clim.base::chat-message-expanded-p foldable))
+                 (format nil "~d 条要折的" (length foldable)))
+          (check "长工具结果与长正文都在这一批里（不只思考）"
+                 (and (member long-tool foldable :test #'eq)
+                      (member long-text foldable :test #'eq))))
+        (let ((expanded-ms (transcript-replay-ms))
+              (expanded-records (transcript-record-count))
+              (expanded-height (transcript-content-height)))
+          (sleep 0.3)
+          (check "全部展开后整段重画的成本明显高于折着（内容高度涨一大截）"
+                 (> expanded-height (* 10 folded-height))
+                 (format nil "折着：高 ~a / ~a 条输出记录 / ~a ms；全展开：高 ~a / ~a 条 / ~a ms"
+                         folded-height folded-records folded-ms
+                         expanded-height expanded-records expanded-ms))
+          (format t "~&@@@ 折叠前后整段重画实测：折着 ~a ms（~a 条输出记录、内容高 ~a）；全展开 ~a ms（~a 条、高 ~a）~%"
+                  folded-ms folded-records folded-height
+                  expanded-ms expanded-records expanded-height)
+          (shoot *climacs* "/tmp/eikonal-panel-10.ppm" "长消息全部展开")
+          ;; 收回去，给后面的收尾一个干净状态，并验「再按一下全收起」。
+          (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-toggle-folded))
+          (sleep 0.8)
+          (check "C-x t 再按一下全部收起"
+                 (not (some #'eikonal.clim.base::chat-message-expanded-p
+                            (eikonal.clim.base::foldable-messages session)))))
+        ;; 思考框那套的区间照旧记着：长消息接进来没把它带坏。
+        (check "收起之后思考框那套的区间照旧记着（思考那套回归没被长消息带坏）"
+               (let ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)))
+                 (every (lambda (m) (find m regions :key #'first))
+                        (eikonal.clim.base::reasoning-messages session))))))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

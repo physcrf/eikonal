@@ -53,11 +53,20 @@
    #:chat-history-reset
    #:chat-history-previous
    #:chat-history-next
+   ;; 长消息的默认略缩（见 FOLD.LISP）：判断一条消息折不折、以及那一行摘要写什么。
+   #:chat-message-default-fold-p
+   #:chat-message-fold-summary
+   #:chat-message-fold-label
+   #:chat-text-fold-summary
+   #:+chat-fold-tool-message-chars+
+   #:+chat-fold-text-message-chars+
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
    #:chat-store-pathname
    #:chat-store-save
    #:chat-store-load
+   ;; 落盘时每条消息正文的上限（字符数；见 STORE.LISP）
+   #:+chat-store-message-text-limit+
    ;; 回合停滞看门狗（见 WATCHDOG.LISP）：连着这么久没有新消息就 dump 一次线程栈。
    #:*chat-turn-stall-seconds*
    ;; 把「当前页面正文」拼到发给后端的文本前面（见 GUI 的 CURRENT-PAGE-CONTEXT）

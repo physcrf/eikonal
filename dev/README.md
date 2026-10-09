@@ -272,7 +272,7 @@ cd dev/repl
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
-#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字
+#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/思考与长消息略缩（103 项）
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 #       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
@@ -294,7 +294,8 @@ cd dev/repl
 | `check-math-forms.lisp` | **形式表与几何不变量**：文件头那张表里 43 种写法逐个排得出（式子拿得回来）、上下标/关系/横线/重音的几何差别、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式在离屏画布上量像素）、**重音的记号不是空框**（.notdef 也有度量也在盒内，所以单有一条）、**括号**（名字两种拼法同一个括号、字形是图形字符而不是空框/字母、跟着内容长高、长大了画 CM 自己的轮廓 —— 轮廓名只对 cmex 生效、轮廓表与轮廓数据一致、墨迹正好落在盒里）、度量是纯函数、`:scale` 线性、重音出错路径（153 项） |
 | `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再载入回来（文本样式与颜色写成各自的构造形式）（22 项） |
 | `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重（63 项） |
-| `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、读取幂等（25 项） |
+| `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、**每条正文落盘截到 16K 字符并带明确标记（内存里一个字不截）**、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、**坏记录被跳过会出声（warning 说清第几条/哪个锚点）**、读取幂等（33 项） |
+| `check-chat-fold.lisp` | **长消息默认略缩（语言中立判断）**：工具调用/工具结果超过 400 字符折、别的种类超过 2000 才折（助手的正常回答不被折）、`:reasoning` 一律折且不受上限影响、两个上限可传参（边界逐个数）、摘要文本按种类认得出（工具结果/工具调用/工具报错/很长的正文）且数法与 `CHAT-TEXT-FOLD-SUMMARY` 一致（19 项） |
 | `check-chat-stall.lisp` | **回合停滞看门狗**：阈值绑到 1 秒、假后端睡 6 秒，说明消息（`:error`）到了面板那侧、线程栈 dump 下来、同一段停滞只 dump 一次、一直有进度就不报、回合结束守护线程退出（16 项） |
 | `check-chat-history.lisp` | **输入框历史**：历史只挑用户消息、最旧在前；游标从 draft 按上到最新、到最旧停住、按下逐条回来、过了最新恢复 draft；翻之前改过的那行写回工作副本而**会话里真正的用户消息一字不动**；空历史与只有一条的边界；发送/换会话复位（43 项） |
 | `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、页面与元素、写出去的形式（可运行的 Lisp）、载入就是跑它（`LOAD-DOCUMENT` 返回页面、CL 的 `LOAD` 也能跑、跑完不是页面就报错）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（41 项） |

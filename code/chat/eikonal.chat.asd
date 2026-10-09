@@ -12,5 +12,7 @@
                (:file "chat")
                ;; 输入框历史（按上下键翻）建立在会话消息之上，所以排在 CHAT 之后。
                (:file "history")
+               ;; 长消息的默认略缩判断与摘要文本：只依赖消息访问器（见 FOLD.LISP 文件头）。
+               (:file "fold")
                (:file "store")
                (:file "watchdog")))

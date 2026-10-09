@@ -130,6 +130,55 @@
   "正在读会话文件。读的过程中重建会话会触发 CHAT-APPEND，从而触发保存 —— 必须挡住：
 否则第一条恢复完就落盘，把文件里还没读到的会话覆盖掉。")
 
+;;; ---------------------------------------------------------------------------
+;;; 落盘时每条消息正文的上限
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 会话里最大的东西是工具结果与工具调用：实测那条 288 条消息的会话正文共 480728 字符，
+;;; 其中工具结果一家占 346676（最长一条 19440 字符）。文件会随对话**无界增长**，所以落盘
+;;; 时给每条正文设个上限。注意两件事：
+;;;
+;;;   1. **内存里的会话一个字都不截**：这里只在写出去那一刻按副本截，`CHAT-MESSAGE-TEXT`
+;;;      拿到的仍是原文 —— 面板上展开那条消息看得到全文，接着问也不会少字。
+;;;   2. 上限按**字符**算（不是字节）：会话里多半是中文，按字节算会让同一段中文比同一段
+;;;      英文早三倍被截。截在字符边界上，UTF-8 写出时不会把多字节字符切坏。标记里说的
+;;;      「字」与这里算的是同一件事。
+
+(defparameter +chat-store-message-text-limit+ (* 16 1024)
+  "一条消息正文落盘时的上限（**字符数**，16384）。超出就在后面接一个明确的截断标记。
+
+为什么是 16K：工具结果动辄几万字，落一份完整的进 chats.lisp 只会让文件无界长；16K 足够
+保留「这条工具干了什么」的来龙去脉，真要全文还有会话本身（内存里没截）。")
+
+(defun chat-store-truncate-text (text)
+  "把一条正文截到 +CHAT-STORE-MESSAGE-TEXT-LIMIT+ 并接上明确标记；没超限就原样返回。
+
+标记里写的是**原文字符数**（与上限同一口径）。截点在字符边界上，不会切出半个 UTF-8
+字符（CL 的字符串按字符索引，UTF-8 只在写文件时才编码）。"
+  (if (<= (length text) +chat-store-message-text-limit+)
+      text
+      (concatenate 'string
+                   (subseq text 0 +chat-store-message-text-limit+)
+                   (format nil "…（已截断，原文 ~d 字）" (length text)))))
+
+(defun chat-store-truncate-message-plist (plist)
+  "把一条消息 plist 的 `:TEXT` 截到上限（其余字段原样）。没超限时连副本都不造。
+
+**返回的是副本**：改它不会碰到内存里那条消息的任何东西。"
+  (let ((text (getf plist :text)))
+    (if (and (stringp text) (> (length text) +chat-store-message-text-limit+))
+        (let ((copy (copy-list plist)))
+          (setf (getf copy :text) (chat-store-truncate-text text))
+          copy)
+        plist)))
+
+(defun chat-store-truncate-session-plist (plist)
+  "把一条会话 plist 里每条消息都过一遍 CHAT-STORE-TRUNCATE-MESSAGE-PLIST。"
+  (let ((copy (copy-list plist)))
+    (setf (getf copy :messages)
+          (mapcar #'chat-store-truncate-message-plist (getf plist :messages)))
+    copy))
+
 (defun chat-store-write (sessions path)
   "把 SESSIONS 原子地写到 PATH：先写同目录的临时文件，再一次 rename 覆盖。"
   (let ((temporary (merge-pathnames
@@ -151,7 +200,9 @@
                   ;; 就是**静默丢消息**，而且文件看着还挺正常。
                   (*print-length* nil)
                   (*print-level* nil))
-              (prin1 (list :version 1 :sessions sessions) out)
+              (prin1 (list :version 1
+                           :sessions (mapcar #'chat-store-truncate-session-plist sessions))
+                     out)
               (terpri out)))
           (uiop:rename-file-overwriting-target temporary path)
           t)
@@ -214,12 +265,26 @@ NIL —— 否则会把用户在这期间接着聊的那几条换成盘上的旧
                     (warn "会话文件版本不认识（~s），整份忽略：~a" (getf data :version) path)
                     (return-from chat-store-load nil))
                   (let ((count 0))
-                    (dolist (record sessions)
-                      ;; 单条坏掉不该连累别的会话：跳过它，后面的照常恢复。
-                      (when (ignore-errors
-                              (register-chat-session (chat-session-from-plist record))
-                              t)
-                        (incf count)))
+                    (loop for record in sessions
+                          for index from 0
+                          do (handler-case
+                                 (let* ((session (chat-session-from-plist record))
+                                        (anchor (chat-session-anchor session))
+                                        ;; 注册前先看同一个锚点有没有已经在册：REGISTER-CHAT-
+                                        ;; SESSION 按锚点去重，重复的那条会被换掉（静默少一条）。
+                                        (existing (find-chat-session anchor)))
+                                   (when existing
+                                     (warn "会话文件里第 ~d 条与前面锚点重复（~a），后一条覆盖前一条。"
+                                           index (if anchor (namestring anchor) "（没有锚点）")))
+                                   (register-chat-session session)
+                                   (incf count))
+                               (error (condition)
+                                 ;; 单条坏掉不该连累别的会话：跳过它，后面的照常恢复 —— 但
+                                 ;; **必须出声**。以前这里是 IGNORE-ERRORS，坏记录被静默跳过
+                                 ;; （文件里明明有、恢复出来却没有），从外面完全看不出来。
+                                 ;; 警告里带序号与锚点，好让人回去看是哪一条坏了。
+                                 (warn "会话文件里第 ~d 条读不动，跳过这一条（锚点 ~s）：~a"
+                                       index (getf record :anchor) condition))))
                     count))))
           (error (condition)
             (warn "读会话文件失败（当没有就是了）：~a" condition)
