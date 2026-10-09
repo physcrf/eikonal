@@ -4,12 +4,14 @@
 ;;; 不是读盘。修法之一是让长消息默认只画一行摘要。折哪些、那一行写什么放在语言中立那一层
 ;;; （EIKONAL.CHAT），所以这份审计不开窗就能把规则钉住：
 ;;;
-;;;   1. 阈值：工具调用 / 工具结果超过 400 字符折；别的种类超过 2000 才折；**助手的正常
-;;;      回答不许被折**；`:reasoning` 一律折（它自己那套，不看长度 —— 行为与阈值一个字
-;;;      没改）；
-;;;   2. 两个上限可传参，边界（正好等于上限不算超、上限+1 才算）逐个数；
-;;;   3. 摘要文本按种类认出是哪一种消息（工具结果 / 工具调用 / 很长的正文 …），行数与
-;;;      字数与 CHAT-TEXT-FOLD-SUMMARY 一致（两端空白不算）。
+;;;   1. **报错不折**：`:error` 与带 error-p 的「工具报错」一律不折（要一眼看见，颜色那半
+;;;      在界面层，无窗验不到）；
+;;;   2. 阈值：过程性的三种（`:reasoning` / `:tool-call` / `:tool-result`）**一律折**
+;;;      （不看长度 —— 思考、工具调用那行「bash {参数…}」、工具结果都是过程噪音）；
+;;;      别的种类超过 2000 才折；**助手的正常回答不许被折**；
+;;;   3. 正文上限可传参，边界（正好等于上限不算超、上限+1 才算）逐个数；
+;;;   4. 摘要文本按种类认出是哪一种消息（工具结果 / 工具调用 / 工具报错 / 很长的正文 …），
+;;;      行数与字数与 CHAT-TEXT-FOLD-SUMMARY 一致（两端空白不算）。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp。
@@ -42,38 +44,60 @@
   (make-string count :initial-element char))
 
 ;;; ---------------------------------------------------------------------------
-;;; 1. 阈值：工具 400、别的 2000、思考一律折
+;;; 1. 阈值：过程性的三种（思考/工具调用/工具结果）一律折、别的 2000
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *tool-limit* eikonal.chat:+chat-fold-tool-message-chars+)
 (defparameter *text-limit* eikonal.chat:+chat-fold-text-message-chars+)
 
-(check "两个默认上限就是文档说的 400 / 2000"
-       (and (= *tool-limit* 400) (= *text-limit* 2000))
-       (format nil "工具 ~a、正文 ~a" *tool-limit* *text-limit*))
+(check "正文那个默认上限就是文档说的 2000"
+       (= *text-limit* 2000)
+       (format nil "正文 ~a" *text-limit*))
 
-(check "工具调用：正好 400 字符不折，401 才折"
-       (and (not (fold-p :tool-call (repeat-char #\x *tool-limit*)))
-            (fold-p :tool-call (repeat-char #\x (1+ *tool-limit*))))
-       (format nil "400=~s 401=~s"
-               (fold-p :tool-call (repeat-char #\x *tool-limit*))
-               (fold-p :tool-call (repeat-char #\x (1+ *tool-limit*)))))
+(check "工具调用一律折：空、短、400、401 全折（不看长度，与思考同档）"
+       (and (fold-p :tool-call "")
+            (fold-p :tool-call "bash {\"command\": \"ls\"}")
+            (fold-p :tool-call (repeat-char #\x 400))
+            (fold-p :tool-call (repeat-char #\x 401)))
+       (format nil "空=~s 短=~s 400=~s 401=~s"
+               (fold-p :tool-call "")
+               (fold-p :tool-call "bash {\"command\": \"ls\"}")
+               (fold-p :tool-call (repeat-char #\x 400))
+               (fold-p :tool-call (repeat-char #\x 401))))
 
-(check "工具结果：正好 400 字符不折，401 才折"
-       (and (not (fold-p :tool-result (repeat-char #\x *tool-limit*)))
-            (fold-p :tool-result (repeat-char #\x (1+ *tool-limit*)))))
+(check "工具结果一律折：空、很短、400、401 全折（不看长度，与思考同档）"
+       (and (fold-p :tool-result "")
+            (fold-p :tool-result "(no output)")
+            (fold-p :tool-result (repeat-char #\x 400))
+            (fold-p :tool-result (repeat-char #\x 401)))
+       (format nil "空=~s 短=~s 400=~s 401=~s"
+               (fold-p :tool-result "")
+               (fold-p :tool-result "(no output)")
+               (fold-p :tool-result (repeat-char #\x 400))
+               (fold-p :tool-result (repeat-char #\x 401))))
 
-(check "工具结果带 error-p 也按同一档（出错不改变折的阈值）"
-       (and (not (fold-p :tool-result (repeat-char #\x *tool-limit*) :error-p t))
-            (fold-p :tool-result (repeat-char #\x (1+ *tool-limit*)) :error-p t)))
+(check "工具结果带 error-p 是「工具报错」：不折（要一眼看见）"
+       (and (not (fold-p :tool-result "" :error-p t))
+            (not (fold-p :tool-result "(no output)" :error-p t))
+            (not (fold-p :tool-result (repeat-char #\x 5000) :error-p t))))
+
+(check "过程性的三种都不受上限影响（传再大的上限也折）"
+       (and (eikonal.chat:chat-message-default-fold-p (message :reasoning "想")
+                                                     :text-limit 1000000)
+            (eikonal.chat:chat-message-default-fold-p (message :tool-call "bash")
+                                                     :text-limit 1000000)
+            (eikonal.chat:chat-message-default-fold-p (message :tool-result "ok")
+                                                     :text-limit 1000000)))
 
 (check "正文：正好 2000 字符不折，2001 才折"
        (and (not (fold-p :text (repeat-char #\x *text-limit*)))
             (fold-p :text (repeat-char #\x (1+ *text-limit*)))))
 
-(check "出错消息（:error）与正文同一档"
-       (and (not (fold-p :error (repeat-char #\x *text-limit*)))
-            (fold-p :error (repeat-char #\x (1+ *text-limit*)))))
+(check "出错消息（:error）不折：再长也不折（要一眼看见）"
+       (and (not (fold-p :error ""))
+            (not (fold-p :error "出错的一句话"))
+            (not (fold-p :error (repeat-char #\x 5000)))
+            ;; 带 error-p 的 :error 同样不折
+            (not (fold-p :error (repeat-char #\x 5000) :error-p t))))
 
 (check "问题（:question）也算「别的种类」，同一档"
        (and (not (fold-p :question (repeat-char #\x *text-limit*)))
@@ -90,19 +114,14 @@
             (fold-p :reasoning "")
             (fold-p :reasoning (repeat-char #\x 10))))
 
-(check "思考不受两个上限影响（传再大的上限也折）"
-       (eikonal.chat:chat-message-default-fold-p
-        (message :reasoning "想")
-        :tool-limit 1000000 :text-limit 1000000))
-
 ;;; 上限可传参：审计据此验边界，也说明规则是参数化的。
-(check "两个上限可传参：传 10 / 20 就按它们算"
-       (let ((tool (message :tool-result (repeat-char #\x 11)))
-             (text (message :text (repeat-char #\x 21)))
-             (short (message :text (repeat-char #\x 19))))
-         (and (eikonal.chat:chat-message-default-fold-p tool :tool-limit 10 :text-limit 20)
-              (eikonal.chat:chat-message-default-fold-p text :tool-limit 10 :text-limit 20)
-              (not (eikonal.chat:chat-message-default-fold-p short :tool-limit 10 :text-limit 20)))))
+(check "上限可传参：传 20 就按它算（过程性的仍一律折）"
+       (let ((text (message :text (repeat-char #\x 21)))
+             (short (message :text (repeat-char #\x 19)))
+             (tool (message :tool-result (repeat-char #\x 5))))
+         (and (eikonal.chat:chat-message-default-fold-p text :text-limit 20)
+              (not (eikonal.chat:chat-message-default-fold-p short :text-limit 20))
+              (eikonal.chat:chat-message-default-fold-p tool :text-limit 20))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 摘要文本：认得出是哪种消息，行数/字数与数法一致

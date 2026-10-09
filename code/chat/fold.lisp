@@ -4,32 +4,28 @@
 ;;; 重画）不必去排几十万字符。判断与摘要文本放这儿，GUI 只负责画那个框、管展开状态 ——
 ;;; 于是无窗审计（dev/audits/check-chat-fold.lisp）能直接验规则，不必开窗。
 ;;;
-;;; 规则（两个上限都可传参，见 CHAT-MESSAGE-DEFAULT-FOLD-P）：
+;;; 规则（TEXT-LIMIT 可传参，见 CHAT-MESSAGE-DEFAULT-FOLD-P）：
 ;;;
-;;;   1. `:tool-call` / `:tool-result` 超过 `+CHAT-FOLD-TOOL-MESSAGE-CHARS+`（默认 400）就折
-;;;      —— 工具调用的参数与工具结果往往是几万字的长文本，是会话里最大的一摊；
-;;;   2. 别的种类（`:text` / `:error` / `:question` …）要超过
-;;;      `+CHAT-FOLD-TEXT-MESSAGE-CHARS+`（默认 2000）才折 —— 这个上限是**故意放宽**的：
-;;;      助手正常的一段回答不该被折，用户要看见它；
-;;;   3. `:reasoning` **不看长度，一律折**：它本来就是「思考过程」那个略缩框（默认一行
-;;;      「N 行 / M 字」，点开看全文），这一层只是把同一套机制推广到上面两类长消息，
-;;;      reasoning 的行为与阈值一个字没改。
+;;;   1. **报错一律不折**：`:error` 那种、以及带 ERROR-P 的「工具报错」都不折 —— 出错的
+;;;      正文要一眼看见，不能藏在「N 行 / M 字」的摘要后面（颜色那一半在界面层，见 GUI 的
+;;;      CHAT-MESSAGE-INK）；
+;;;   2. 其余过程性的三种 —— `:reasoning`、`:tool-call`、`:tool-result` **一律折**（不看
+;;;      长度）：思考、工具调用（一行「bash {参数…}」）、工具结果都是「模型跑了什么」的
+;;;      过程噪音，默认各折成一行摘要，点开才看全文；
+;;;   3. 别的种类（`:text` / `:question` …）要超过 `+CHAT-FOLD-TEXT-MESSAGE-CHARS+`
+;;;      （默认 2000）才折 —— 这个上限是**故意放宽**的：助手正常的一段回答不该被折，
+;;;      用户要看见它。
 ;;;
 ;;; 展开状态不在这里：那是界面的东西（面板按消息对象记，见 GUI 那侧）。这里只回答
 ;;; 「默认折不折」与「那一行摘要写什么」。
 (cl:in-package #:eikonal.chat)
 
-(defparameter +chat-fold-tool-message-chars+ 400
-  "工具调用 / 工具结果正文超过这么多**字符**就默认略缩。
-
-按字符算，不按字节：会话里多半是中文，一个汉字在 UTF-8 里三个字节，按字节算会让同一段
-中文比同一段英文早三倍被折。")
-
 (defparameter +chat-fold-text-message-chars+ 2000
-  "别的种类（`:text` / `:error` / `:question` …）超过这么多**字符**才默认略缩。
+  "非过程的那些种类（`:text` / `:error` / `:question` …）超过这么多**字符**才默认略缩。
 
-比工具那一档宽得多是故意的：助手正常的一段回答（一两千字的说明、几段代码）不该被折掉，
-用户要一眼看见；只有真的是一大段正文时才折。")
+**故意放宽**：助手正常的一段回答（一两千字的说明、几段代码）不该被折掉，用户要一眼看见；
+只有真的是一大段正文时才折。过程性的那三种（思考 / 工具调用 / 工具结果）一律折，不看长度
+（见 CHAT-MESSAGE-DEFAULT-FOLD-P）。")
 
 (defun chat-text-fold-summary (text)
   "一段正文的略缩说法：「N 行 / M 字」。
@@ -66,15 +62,19 @@
           (chat-message-fold-label message)
           (chat-text-fold-summary (chat-message-text message))))
 
-(defun chat-message-default-fold-p (message &key (tool-limit +chat-fold-tool-message-chars+)
-                                                  (text-limit +chat-fold-text-message-chars+))
+(defun chat-message-default-fold-p (message &key (text-limit +chat-fold-text-message-chars+))
   "这条消息要不要**默认**折成一行摘要。
 
-规则见文件头：`:reasoning` 一律折（它自己那套，不看长度）；`:tool-call` / `:tool-result`
-超过 TOOL-LIMIT 才折；别的种类超过 TEXT-LIMIT 才折。两个上限可传参，审计据此验边界。
+规则见文件头：**报错一律不折**（`:error` 那种，以及带 ERROR-P 的「工具报错」—— 出错的正文
+要一眼看见，不能藏在摘要后面）；其余过程性的三种（`:reasoning` / `:tool-call` / `:tool-result`）
+一律折（不看长度）；别的种类超过 TEXT-LIMIT 才折。TEXT-LIMIT 可传参，审计据此验边界。
 
 这里只回答「默认折不折」；**展开状态是界面按消息对象记的**，不在这一层。"
-  (case (chat-message-kind message)
-    (:reasoning t)
-    ((:tool-call :tool-result) (> (length (chat-message-text message)) tool-limit))
+  (cond
+    ;; 报错不折：出错的正文要一眼看见，不能藏在摘要后面。
+    ((or (eq (chat-message-kind message) :error)
+         (chat-message-error-p message))
+     nil)
+    ((member (chat-message-kind message) '(:reasoning :tool-call :tool-result))
+     t)
     (t (> (length (chat-message-text message)) text-limit))))
