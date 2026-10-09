@@ -69,11 +69,13 @@
 
 ;;; The model backend is the other opt-in: EIKONAL_CHAT=1 loads the dsh backend
 ;;; (the same-process bridge to the checkout next door), and
-;;; EIKONAL_CHAT_PROFILE=minimal|standard picks which tree it boots - standard
-;;; is dsh's "standard mode" (file editing, shell, search, skills, plan, goal).
-;;; It reads the profile when the backend is made, i.e. while loading the
-;;; system, so the variable has to be set before this block runs - which is why
-;;; it is a run.sh environment variable and not a REPL call.
+;;; EIKONAL_CHAT_PROFILE=minimal|standard picks which tree it boots - the default
+;;; is standard, dsh's "standard mode" (file editing, shell, search, skills,
+;;; plan, goal, and the goal-round-driver that auto-continues after a turn);
+;;; minimal is the one-tool tree, for plain question-and-answer, which never
+;;; continues on its own.  The profile is read when the backend is made, i.e.
+;;; while loading the system, so the variable has to be set before this block
+;;; runs - which is why it is a run.sh environment variable and not a REPL call.
 ;;;
 ;;; Loading it here (rather than asking everyone to paste the two forms from
 ;;; README) also means EIKONAL_CHAT=1 **without** EIKONAL_RUN=1 is a usable

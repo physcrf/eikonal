@@ -16,7 +16,7 @@
 ;;;
 ;;; 两个环境变量（都在启动 REPL 之前给）：
 ;;;
-;;;   EIKONAL_CHAT_PROFILE=standard  选档（默认 minimal）。
+;;;   EIKONAL_CHAT_PROFILE=standard  选档（默认已改为 standard；这里显式写出来以免依赖默认）。
 ;;;   DSH_HOME=/…/local-projects/_dsh-home
 ;;;                                  standard 树要往它的家目录（默认 ~/.dsh）写会话与存储。
 ;;;                                  开发沙盒只允许写工作区，所以沙盒里把它指进工作区；

@@ -5,9 +5,11 @@
 ;;; 跑一个回合、把记录读出来）在 `dsh.boot.minimal-driver` 里，这里直接用它；**装哪棵树**
 ;;; 分两档（`:PROFILE`，也可用环境变量 `EIKONAL_CHAT_PROFILE` 选）：
 ;;;
-;;;   :MINIMAL   默认。minimal 档的树：持久 shell 一个工具的最小组合。
-;;;   :STANDARD  standard 档的树（`dsh.boot.standard-driver`）：host 面 + agent 面 ——
+;;;   :STANDARD  默认。standard 档的树（`dsh.boot.standard-driver`）：host 面 + agent 面 ——
 ;;;              文件编辑、shell、检索、skills、计划、目标……，也就是 dsh 的「标准模式」。
+;;;              挂 goal-round-driver，模型建了 armed goal 之后回合结束会自动续跑。
+;;;   :MINIMAL   minimal 档的树：持久 shell 一个工具的最小组合。没有 goal/计划/待办，
+;;;              回合结束不会有任何自动续跑 —— 只做「问一句答一句」时用它更轻。
 ;;;
 ;;; 两档共用同一套回合机制，是因为 standard 树挂的服务是 minimal 树的超集：`CREATE-AGENT`
 ;;; 只是在 ctx 里取 `agent-loop` 服务（standard 树挂的正是它；standard driver 的文档也
@@ -39,15 +41,17 @@
   "这个后端在聊天登记表里的名字（两档共用同一个名字，登记表因此只有一个 dsh 后端）。")
 
 (defparameter +chat-profiles+ '(:minimal :standard)
-  "可选的 dsh 档：:MINIMAL（默认）与 :STANDARD。")
+  "可选的 dsh 档：:STANDARD（默认）与 :MINIMAL。")
 
 (defun chat-profile-from-environment ()
-  "环境变量 EIKONAL_CHAT_PROFILE 指定的档；没设（或空）就是 :MINIMAL。
+  "环境变量 EIKONAL_CHAT_PROFILE 指定的档；没设（或空）就是 :STANDARD。
 
 它只在后端**造出来的时候**读一次（系统加载时登记的那个默认后端因此取的是加载时的值）；
-要在同一个进程里换档，显式 (make-instance 'dsh-chat-backend :profile :standard)。"
+要在同一个进程里换档，显式 (make-instance 'dsh-chat-backend :profile :minimal)。
+默认取 standard 是因为它才挂 goal/计划/待办与自动续跑；只要「问一句答一句」的轻量用法
+用 EIKONAL_CHAT_PROFILE=minimal 换成最小树。"
   (let ((value (uiop:getenv "EIKONAL_CHAT_PROFILE")))
-    (cond ((or (null value) (zerop (length value))) :minimal)
+    (cond ((or (null value) (zerop (length value))) :standard)
           ((string-equal value "minimal") :minimal)
           ((string-equal value "standard") :standard)
           (t (error "EIKONAL_CHAT_PROFILE=~s 不是 ~s 里的一档。"
@@ -56,16 +60,19 @@
 (defclass dsh-chat-backend (chat:chat-backend)
   ((%config-overrides :initarg :config-overrides :initform nil
                       :reader dsh-chat-backend-config-overrides)
-   ;; 装哪棵树（见文件头）。不给就按环境变量定，默认 :MINIMAL。
+   ;; 装哪棵树（见文件头）。不给就按环境变量定，默认 :STANDARD。
    (%profile :initarg :profile :initform (chat-profile-from-environment)
              :reader dsh-chat-backend-profile)
    (%deployments :initform (make-hash-table :test #'equal)
                  :reader dsh-chat-backend-deployments)
    (%agents :initform (make-hash-table :test #'eq)
-            :reader dsh-chat-backend-agents))
+            :reader dsh-chat-backend-agents)
+   ;; 模型的可读名字：第一次问 CHAT-BACKEND-MODEL 时从解好的配置里解出来记住（配置在同一个
+   ;; 后端上不会变，见 DSH-BACKEND-MODEL-NAME）。
+   (%model-name :initform nil :accessor dsh-chat-backend-model-name))
   (:documentation "用 dsh 回答对话的后端。
 
-PROFILE 是 :MINIMAL（默认）或 :STANDARD（dsh 的标准模式，见文件头）；没给就按环境变量
+PROFILE 是 :STANDARD（默认，dsh 的标准模式）或 :MINIMAL（见文件头）；没给就按环境变量
 EIKONAL_CHAT_PROFILE 定。CONFIG-OVERRIDES 是并进 dsh 那份驱动配置的 plist（`:PROVIDER`、
 `:MODEL`、`:PROTOCOL`、`:BASE-URL`，standard 档还可给 `:HOME`、`:PERMISSION-MODE` 等）——
 默认全走 dsh 自己的默认值，审计用它把 provider 换成脚本化的。
@@ -101,6 +108,37 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。"))
   (ecase profile
     (:minimal (dsh.boot.minimal-driver::dispose-tree ctx path))
     (:standard (dsh.boot.standard-driver::dispose-tree ctx path))))
+
+;;; ---------------------------------------------------------------------------
+;;; 模型的可读名字（界面画在对话面板顶上）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 驱动配置里的 `:MODEL` 是**目录里的 id**（默认 deepseek-flash），而给人看的是目录里
+;;; 那个 `:NAME`（DeepSeek-V41-Flash）。目录就是 llm-deepseek 那份 `+DEFAULT-MODELS+`。
+
+(defun dsh-model-display-name (id)
+  "模型目录里 ID 对应的可读名字（`:NAME`）；目录里没有这个 id 就原样给 ID。
+
+部署可以换掉那份目录，所以查不到不算错 —— 名字退化成 id，界面照样显示得出来。
+脚本化那条路（审计把 `:MODEL` 覆盖成 \"scripted\"）走的就是这一支。"
+  (let ((entry (find id dsh.llm.llm-deepseek:+default-models+
+                     :key #'dsh.llm.llm-deepseek:catalog-model-id
+                     :test #'string=)))
+    (or (and entry (dsh.llm.llm-deepseek:catalog-model-name entry)) id)))
+
+(defmethod chat:chat-backend-model ((backend dsh-chat-backend))
+  "这个后端用的模型的可读名字。
+
+模型来自**解好的驱动配置**（见 DSH-DRIVER-CONFIG）：解一遍配置不装树 —— RESOLVE-CONFIG
+只是拼一个 plist、读几个环境变量，不起任何服务，所以在画面板的时候问它也是安全的。第一次
+问过之后记住：配置在同一个后端上不会变。"
+  (or (dsh-chat-backend-model-name backend)
+      (setf (dsh-chat-backend-model-name backend)
+            (dsh-model-display-name
+             (getf (dsh-driver-config
+                    (dsh-chat-backend-profile backend)
+                    (list :config-overrides (dsh-chat-backend-config-overrides backend)))
+                   :model)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 人回答问题（dsh 的 ask_user_question）
@@ -179,13 +217,50 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
      (lambda (request next)
        (answer-user-question-request backend request next)))))
 
+;;; ---------------------------------------------------------------------------
+;;; system prompt：改文件前先 read
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户实测撞过一次：模型只用 `bash grep/sed` 看过 extended-input/protocol.lisp，就直接调
+;;; `edit`，被 dsh 的 fs 观察策略拒了（`FS_NOT_OBSERVED`：「file has not been read」）——
+;;; 那道闸只认 fs 自己的 `read` 类操作记下的观察，走 shell 看文件不算。`edit` 工具自己的
+;;; 提示里其实已有半句「Read the file first」，但那句埋在工具说明里，容易漏。这里再从
+;;; **system prompt** 明确说一遍，摆在 persona 之后（见下面 ORDER 那处）。
+;;;
+;;; 注册在**树**的上下文上：standard 树挂了 `system-prompt` 服务，minimal 档没有（那种树只有
+;;; shell 一个工具），拿不到服务就跳过 —— 不是错误。返回值是那个 section 的 disposer，拆树
+;;; 时摘掉（见 DSH-CHAT-BACKEND-STOP）。
+
+(defparameter +tool-usage-guidance+
+  "Read a file with the read tool before editing it: the default filesystem
+observation policy refuses an edit to a file that has not been observed in this
+session, and inspecting a file through the shell (cat, grep, sed) does not count
+as reading it. A file you just created or edited in this session is already
+observed."
+  "补进 system prompt 的那段工具用法说明（英文，与 persona 同一语言）。")
+
+(defun register-tool-usage-guidance (ctx)
+  "在树的上下文 CTX 上注册「改文件前先 read」那段 system prompt，返回它的 disposer。
+这棵树没有 system-prompt 服务（minimal 档）就给 NIL。"
+  (let ((prompts (cordis:context-get
+                  ctx dsh.core.system-prompt:+system-prompt-service-name+)))
+    (unless prompts
+      (return-from register-tool-usage-guidance nil))
+    (dsh.core.system-prompt:system-prompt-section
+     prompts ctx
+     (list :name "eikonal:tool-usage-guidance"
+           ;; 与 persona 前缀同档（order 0），名字排在它后面 —— prompt 一开头就看得见。
+           :order (dsh.core.system-prompt:system-prompt-get-section-order
+                   prompts :deployment-persona-prefix)
+           :text +tool-usage-guidance+))))
+
 (defun ensure-dsh-deployment (backend session)
   "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
 
-deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...])`：根上下文、
-解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的 disposer**
-（standard 档才有，见上一节）。同一个工作目录只装一次 —— 反复打开同一个目录不会攒出
-多棵树。"
+deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:guidance ...])`：
+根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的 disposer**
+（standard 档才有，见上一节）与**那段 system prompt section 的 disposer**（同样 standard 档才有）。
+同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
   (let* ((workspace (chat-workspace session))
          (profile (dsh-chat-backend-profile backend))
          (deployments (dsh-chat-backend-deployments backend)))
@@ -196,7 +271,8 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...])`�
                               :config-overrides (dsh-chat-backend-config-overrides backend)))))
           (multiple-value-bind (ctx path) (dsh-driver-boot-tree profile config)
             (let ((deployment (list :ctx ctx :config config :path path :profile profile
-                                    :answerer (register-user-question-answerer backend ctx))))
+                                    :answerer (register-user-question-answerer backend ctx)
+                                    :guidance (register-tool-usage-guidance ctx))))
               (setf (gethash workspace deployments) deployment)
               deployment))))))
 
@@ -362,10 +438,12 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
 只是留下那些临时文件与活着的服务。"
   (maphash (lambda (workspace deployment)
              (declare (ignore workspace))
-             ;; 先把挂在这棵树上的问题 answerer 摘掉，再拆树（顺序反过来就是在拆过的上下文
-             ;; 上摘 listener）。
-             (let ((disposer (getf deployment :answerer)))
-               (when disposer (ignore-errors (funcall disposer))))
+             ;; 先把挂在这棵树上的问题 answerer 与那段 system prompt section 摘掉，再拆树
+             ;;（顺序反过来就是在拆过的上下文上摘 listener / section）。
+             (let ((answerer (getf deployment :answerer))
+                   (guidance (getf deployment :guidance)))
+               (when answerer (ignore-errors (funcall answerer)))
+               (when guidance (ignore-errors (funcall guidance))))
              (dsh-driver-dispose-tree (getf deployment :profile :minimal)
                                       (getf deployment :ctx)
                                       (getf deployment :path)))

@@ -58,7 +58,6 @@
    #:chat-message-fold-summary
    #:chat-message-fold-label
    #:chat-text-fold-summary
-   #:+chat-fold-tool-message-chars+
    #:+chat-fold-text-message-chars+
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
@@ -74,6 +73,9 @@
    ;; 后端协议
    #:chat-backend
    #:chat-backend-name
+   ;; 后端用的模型的可读名字（界面写在窗口最下面那条 info 行上，见 GUI 的
+   ;; CHAT-DIRECTORY-AND-MODEL-LINE）
+   #:chat-backend-model
    #:chat-backend-open
    #:chat-backend-send
    #:chat-backend-close

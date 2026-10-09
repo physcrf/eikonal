@@ -65,7 +65,10 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 (ensure-directories-exist *workspace*)
 
 (defparameter *backend*
+  ;; 显式 pin 成 minimal：这一节验的就是最小树（见文件头），也免得默认改成 standard 之后
+  ;; standard 树往真的 ~/.dsh 写会话/存储（standard 那一节自己把 HOME 指到临时目录）。
   (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+                 :profile :minimal
                  :config-overrides (list :provider "scripted" :model "scripted")))
 
 (defparameter *session*

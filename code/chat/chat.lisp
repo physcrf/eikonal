@@ -186,6 +186,15 @@ CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
 (defgeneric chat-backend-name (backend)
   (:documentation "后端在登记表里的名字（字符串，不分大小写）。"))
 
+(defgeneric chat-backend-model (backend)
+  (:documentation "后端用的模型的可读名字（给界面显示，比如 \"DeepSeek-V41-Flash\"）。
+
+不是登记表里的键，只是给人看的标签 —— 界面把它画在窗口最下面那条 info 行的右边（见 GUI 层
+的 CHAT-DIRECTORY-AND-MODEL-LINE）。不知道是哪个模型就给 NIL，界面那边就只画目录。")
+  (:method ((backend chat-backend))
+    (declare (ignore backend))
+    nil))
+
 (defgeneric chat-backend-open (backend session)
   (:documentation "开始为 SESSION 服务：建连接、建模型侧的会话等。默认什么都不做，返回
 SESSION。"))

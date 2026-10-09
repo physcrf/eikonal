@@ -11,7 +11,7 @@
 
   (:export
    #:dsh-chat-backend
-   ;; 装哪一档：:MINIMAL（默认）或 :STANDARD（dsh 的标准模式）
+   ;; 装哪一档：:STANDARD（默认，dsh 的标准模式）或 :MINIMAL
    #:dsh-chat-backend-profile
    #:dsh-chat-backend-config-overrides
    #:dsh-chat-backend-deployments
