@@ -528,8 +528,9 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
     本次没顺手修**：实测给 `(:menu-bar nil)` 之后左右分会两块完全重叠（布局引擎重画时又把
     分组摆了一遍），要连布局一起处理，另开一件。
   * `dev/audits/check-chat.lisp` **63 项 0 失败**（确认没被连带弄坏）。
-  * `python3 tools/check-style.py` **138 个 .lisp 文件 0 问题**（临时脚手架用 `.e2e-*.lisp`，
-    跑完删掉；顺手清掉一个 `dev/audits/.dump-cmd-args.lisp` 临时脚本）。
+  * `python3 tools/check-style.py` **137 个 .lisp 文件 0 问题**（临时脚手架用 `.e2e-*.lisp`，
+    跑完删掉；顺手清掉两个遗留的未跟踪临时脚本 `dev/audits/.dump-cmd-args.lisp` 与
+    `dev/repl/.probe-mx-diag.lisp` —— 后一个在时计数是 138，删干净才是常态的 137）。
   * `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL`。
 - **没验到的**：
   * **真窗口/真显示器上没看过**：所有断言都在 `SDL_VIDEODRIVER=offscreen` 下跑，没在真 X 上
