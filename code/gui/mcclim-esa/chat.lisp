@@ -164,17 +164,18 @@
     (setf (view-prompt (eikonal.clim:stream-default-view input))
           *chat-input-prompt*)
     (eikonal.clim:sheet-adopt-child
-     rack (eikonal.clim:scrolling (:height *chat-scroll-height* :scroll-bar :vertical)
+     rack (eikonal.clim:scrolling (:height *chat-scroll-height* :scroll-bar nil)
              transcript))
-    ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**：对话是折行的，不需要横向
-    ;; 滚动条，而那条 12 像素的横条正好卡在对话区与状态行之间 —— 于是「对话 / 状态」看着
-    ;; 像两截，状态行倒像是输入框那一块的头（用户要的是「输出框的最下方」）。纵向那条
-    ;; 照留：长对话还要滚。
+    ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**：对话是折行的，那条 12 像素的
+    ;; 横条正好卡在对话区与状态行之间 —— 于是「对话 / 状态」看着像两截，状态行倒像是输入框
+    ;; 那一块的头（用户要的是「输出框的最下方」）。**上下滑动块也不要**（用户要求，对话区与
+    ;; 输入框两条都是，见下面输入框那一处）。滚轮照走：滚动是 scroller 的 SCROLL-EXTENT 走
+    ;; 视口那条路（见 mcclim 的 SCROLL-SHEET），不碰滚动条那个 gadget。
     (eikonal.clim:sheet-adopt-child rack status)
     ;; 灰线以下才是输入框：输入框因此有自己的上界，而状态行留在输出框那一块里。
     (eikonal.clim:sheet-adopt-child rack separator)
     (eikonal.clim:sheet-adopt-child
-     rack (eikonal.clim:scrolling (:height *chat-input-height*) input))
+     rack (eikonal.clim:scrolling (:height *chat-input-height* :scroll-bar nil) input))
     rack))
 
 ;;; ---------------------------------------------------------------------------
@@ -199,10 +200,14 @@
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
 
 (defun chat-message-ink (message)
-  "一条消息用什么颜色画：错误是红的，过程（思考、工具）是灰的，问题显眼一点，正文是黑的。"
+  "一条消息用什么颜色画：**报错是红的**（`:error` 那种，以及带 error-p 的「工具报错」），
+别的工具过程（思考、工具调用、没出错的工具结果）是灰的，问题显眼一点，正文是黑的。"
   (case (chat:chat-message-kind message)
     (:error eikonal.clim:+red+)
-    ((:reasoning :tool-call :tool-result) eikonal.clim:+gray+)
+    (:tool-result (if (chat:chat-message-error-p message)
+                      eikonal.clim:+red+
+                      eikonal.clim:+gray+))
+    ((:reasoning :tool-call) eikonal.clim:+gray+)
     (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
 
@@ -224,9 +229,9 @@
 ;;;
 ;;; 折哪些、摘要写什么由**语言中立那一层**判断（EIKONAL.CHAT 的
 ;;; CHAT-MESSAGE-DEFAULT-FOLD-P / CHAT-MESSAGE-FOLD-SUMMARY，见 code/chat/fold.lisp）：
-;;; 思考一律折、工具调用与工具结果超过 400 字符折、别的种类超过 2000 字符才折（助手的
-;;; 正常回答因此不会被折掉）。这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来，
-;;; 不是另抄一份。
+;;; **报错一律不折**（`:error` 与「工具报错」要一眼看见）；其余过程性的三种（思考 / 工具
+;;; 调用 / 工具结果）一律折；别的种类超过 2000 字符才折（助手的正常回答因此不会被折掉）。
+;;; 这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来，不是另抄一份。
 ;;;
 ;;; 点得到哪一块，靠显示时记下的纵向区间：面板每次整段重画，画每个框的前后各读一次
 ;;; STREAM-CURSOR-POSITION，得到 (message y1 y2)，HANDLE-EVENT 拿点击的 y 去撞这些区间
@@ -291,8 +296,9 @@
 (defun foldable-messages (session)
   "SESSION 里所有**默认要略缩**的消息（思考 + 超限的工具/正文），按时间顺序。
 
-判断在语言中立那一层（CHAT-MESSAGE-DEFAULT-FOLD-P）：思考一律算，工具调用与工具结果超过
-400 字符算，别的种类超过 2000 字符算。`C-x t` 翻的就是这一批。"
+判断在语言中立那一层（CHAT-MESSAGE-DEFAULT-FOLD-P）：报错一律不算（要一眼看见）；其余
+过程性的三种（思考 / 工具调用 / 工具结果）一律算，别的种类超过 2000 字符算。`C-x t` 翻的
+就是这一批。"
   (remove-if-not #'chat:chat-message-default-fold-p
                  (chat:chat-session-messages session)))
 
@@ -386,30 +392,125 @@ EIKONAL.CHAT 的 CHAT-MESSAGE-DEFAULT-FOLD-P）—— 面板启动、以及回�
                   (string-right-trim '(#\Newline #\Return)
                                      (chat:chat-message-text message)))))))
 
+(defun chat-header-model-name (session)
+  "这条会话用的模型的可读名字（后端不报就给 NIL，比如自带的 echo 后端）。"
+  (let ((backend (chat:chat-session-backend session)))
+    (and backend (chat:chat-backend-model backend))))
+
+(defun chat-string-width (stream string)
+  "STRING 在 STREAM 上有多宽（像素）。量不到按 0 算 —— **宁可当它很窄，别当它很宽**：
+  反过来会把模型名挤出窗格，那正是「窗口一缩模型名就不见了」。"
+  (or (ignore-errors (eikonal.clim:stream-string-width stream string)) 0))
+
+(defun chat-fit-directory (stream directory room)
+  "把 DIRECTORY **从前面丢整段**，直到不宽于 ROOM 像素；丢过就冠一个「…」。
+
+末尾那几段才是有用的信息（`/home/crf/…/eikonal/` 里要看的是 eikonal），所以从前面丢。
+一个都放不下就给 NIL —— 那就只画模型名（模型名短，留得住）。
+没有 `/` 的（比如「（没有锚点）」那种标签）不截：它不是路径，截出来只会是怪字符串。
+
+**为什么非截不可**：info 行只有一行高，那一行只要比窗格宽就会折行，折到第二行的部分
+**看不见** —— 实测窗口 1600 时那一行 1420 像素（目录 1060 + 模型名 360）装得下，
+缩到 1200（窗格 1248）时退化成「目录 + 两个空格 + 模型名」= 1460 像素，于是模型名被折出去，
+看上去就是「缩放一下模型名就不见了」。"
+  (if (<= (chat-string-width stream directory) room)
+      directory
+      (when (position #\/ directory)
+        (let ((parts (delete "" (uiop:split-string directory :separator "/")
+                             :test #'string=))
+              (tail '())
+              (best nil))
+          (dolist (part (reverse parts) best)
+            (push part tail)
+            (let ((text (format nil "…/~{~a~^/~}/" tail)))
+              (when (<= (chat-string-width stream text) room)
+                (setf best text))))))))
+
+(defun chat-directory-and-model-line (stream session)
+  "「目录在左、模型名在右」这一行的字符串 —— **窗口最下面那条 info 行用它**。
+
+「后端：…    AI 管着：…」那一句不要了（用户要求），面板顶上也不再写任何东西 —— 目录与
+模型名只剩 info 行这一处（见 GUI.LISP 的 DISPLAY-INFO）。
+
+宽度是拿 STREAM 量出来的：STREAM-LINE-WIDTH 是这一行的可用宽度（折行判断用的就是它），
+模型名靠右放，中间的空格按余量摊；**余量不够就把目录从前面截短**（见 CHAT-FIT-DIRECTORY），
+免得那一行折行、把模型名折到看不见的地方去。取不到模型名（自带的 echo 后端）就只写目录。
+
+`STREAM-LINE-WIDTH` 是 McCLIM 扩展（`eikonal.clim` 没导出，在 `eikonal.clim.extensions`
+里），所以这里按全名引。"
+  (let ((directory (chat-session-label session))
+        (model (chat-header-model-name session))
+        (page (ignore-errors (eikonal.clim.extensions:stream-line-width stream))))
+    (if (null page)
+        ;; 量不到宽度（不是流窗格）：照老样子拼一行就是了。
+        (if model (format nil "~a  ~a" directory model) directory)
+        (let* ((space (or (ignore-errors
+                           (eikonal.clim:stream-character-width stream #\Space))
+                          0))
+               ;; 留一格保险：折行是按 PAGE 判的，算到刚好会擦边折出去。
+               (room (- page space))
+               (model-px (if model (chat-string-width stream model) 0))
+               (dir (chat-fit-directory stream directory
+                                       (if model (max 0 (- room model-px)) room))))
+          (cond ((null model) (or dir ""))
+                ((null dir) model)
+                (t (let* ((dir-px (chat-string-width stream dir))
+                          (gaps (if (and (plusp space)
+                                         (> room (+ dir-px model-px)))
+                                    (max 1 (floor (- room dir-px model-px) space))
+                                    1)))
+                     (format nil "~a~a~a" dir
+                             (make-string gaps :initial-element #\Space)
+                             model))))))))
+
 (defun display-chat-transcript (frame pane)
   "把这一块面板的整段对话画出来（重画前 McCLIM 已经清过窗格）。
 
 **只在显式刷新时才被调到**（窗格的 :DISPLAY-TIME 是 T，见上面那段注释）：这里每次都把
 整段对话按顺序写一遍，所以跟着「面板内容什么时候变」走 —— 回合开始/结束、追加一条、
-切标签、开新对话，都在 REFRESH-CHAT-TRANSCRIPT 那一处收口。"
+切标签、开新对话，都在 REFRESH-CHAT-TRANSCRIPT 那一处收口。
+
+**写入期间必须把 force-output 压住**（`*CHANGING-STREAM*` 非 NIL，见下），否则每条消息都
+要付一次整帧重画的代价：
+
+  面板是**活的、可滚动的 CLIM 流窗格**（`standard-extended-output-stream`），每写一次字都会
+  走到 `stream-force-output` 的后置方法 → `seos-finish-output` → 滚动/`change-space-
+  requirements`/重画那一块。平常一屏几十行看不出来，可这里一帧要写几百条消息（实测用户那条
+  288 条的会话），于是**每条都重画一遍**：整段重画 8.4 秒（冷启动第一次 108 秒），而其中
+  「建输出记录」其实只要 0.2 秒、最后那一次真正的重画只要 85 毫秒 —— 慢的全是被逐条触发的
+  那次重画。`DO-REDISPLAY-PANE` 的 `with-output-buffered` 挡不住它：它对
+  `output-recording-stream` 只把缓冲交到 medium（像素），不碰 `*CHANGING-STREAM*`。
+  （`:draw nil` 也一样挡不住 —— force-output 走的是另一条路。）
+
+  所以这里绑定 `*CHANGING-STREAM*`：`stream-force-output` 的 `:around` 方法看到它就只把流
+  记进 `*DEFERRED-STREAM-CHANGES*`，不再真去刷；记录照建（`stream-add-text-output` 不看
+  这个变量），折叠框要读的光标位置、外接矩形也照样对（`CHAT-DRAW-FOLDED` 自己收文本记录）。
+  真正的那一次重画由 `DO-REDISPLAY-PANE` 末尾的 `SEOS-FINISH-OUTPUT` + `DISPATCH-REPAINT`
+  收口 —— 那时这两个绑定已经出栈，所以它是真刷。列表里攒下的「推迟」故意丢掉：它们要的只是
+  「立刻重画一次」，而末尾那一次会把此刻该显示的都画出来。
+
+  实测（用户那条 288 条的会话，`SDL_VIDEODRIVER=offscreen`）：整段重画 12508ms → **286ms**
+  （建记录 201ms + 收尾重画 85ms）。"
   (declare (ignore frame))
-  ;; 这一帧的略缩框区间从现在开始重记（见 *CHAT-FOLDED-REGIONS*）：整段重画，旧的区间
-  ;; 是上一帧的，留着就会点错。
-  (setf (gethash pane *chat-folded-regions*) '())
-  (let* ((frame (eikonal.clim:pane-frame pane))
-         (session (and (typep frame 'climacs) (frame-chat-session frame))))
-    (if (null session)
-        (format pane "还没有对话。C-M-O 打开一个目录或文件，它的 AI 就接到这里。~%~%")
-        (let ((messages (chat:chat-session-messages session)))
-          (format pane "后端：~a    AI 管着：~a~%"
-                  (chat:chat-backend-name (chat:chat-session-backend session))
-                  (chat-session-label session))
-          ;; 「回合进行中」不再写在这里：跑着时的提示与耗时刻在面板**最下面那一行**
-          ;; （见 DISPLAY-CHAT-STATUS）。以前这里也写一句「（回合进行中……）」，于是同一件事
-          ;; 在顶上和底下各说一遍 —— 用户要的是「都在最下面」。
-          (format pane "~%")
-          (dolist (message messages)
-            (chat-draw-message pane message))))))
+  (let ((eikonal.clim.internals::*changing-stream* pane)
+        (eikonal.clim.internals::*deferred-stream-changes* '()))
+    ;; 这一帧的略缩框区间从现在开始重记（见 *CHAT-FOLDED-REGIONS*）：整段重画，旧的区间
+    ;; 是上一帧的，留着就会点错。
+    (setf (gethash pane *chat-folded-regions*) '())
+    (let* ((frame (eikonal.clim:pane-frame pane))
+           (session (and (typep frame 'climacs) (frame-chat-session frame))))
+      (if (null session)
+          (format pane "还没有对话。C-M-O 打开一个目录或文件，它的 AI 就接到这里。~%~%")
+          (let ((messages (chat:chat-session-messages session)))
+            ;; **顶上什么都不写**（目录与模型名只在窗口最下面那条 info 行上，见 GUI.LISP 的
+            ;; DISPLAY-INFO）：这一块面板从第一条消息开始。原来顶上有一行「后端：…    AI 管着：…」，
+            ;; 后来改成「目录 + 模型名」，用户最后要的是**两处都不要**，面板顶上于是空了。
+            ;;
+            ;; 「回合进行中」也不写在这里：跑着时的提示与耗时刻在面板**最下面那一行**
+            ;; （见 DISPLAY-CHAT-STATUS）。以前这里也写一句「（回合进行中……）」，于是同一件事
+            ;; 在顶上和底下各说一遍 —— 用户要的是「都在最下面」。
+            (dolist (message messages)
+              (chat-draw-message pane message)))))))
 
 (defvar *chat-refresh-queued* (make-hash-table :test #'eq)
   "窗口 → 是不是已经排了一次重画。用来把一串消息的重画**合并成一次**。

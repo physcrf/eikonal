@@ -323,7 +323,9 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
           (eikonal.clim:bounding-rectangle-width *input*)
           (eikonal.clim:bounding-rectangle-height *input*)
           xw (eikonal.clim:bounding-rectangle-height *text*))
-  (check "面板宽就是指定的 560（差值 12 是滚动条那一列）" (<= 548 tw 560) (format nil "~a" tw))
+  ;; 面板里的滚动条已经全关（见 MAKE-CHAT-RACK 的 `:scroll-bar nil`），所以对话区拿到的
+  ;; 就是整块 560（截图抓过 548 那阵，那 12 像素是滚动条那一列）。
+  (check "面板宽就是指定的 560（不再留滚动条那一列）" (= 560 tw) (format nil "~a" tw))
   (check "文本区拿到剩下的一整块（窗口宽 1600 减掉面板 560，再减 gutter 与滚动条）"
          (<= 980 xw 1040) (format nil "~a" xw))
   ;; 面板在左、文本区在右：那笔 X 偏移是 WINDOWS.LISP 的 PLACE-WINDOWS 手工设的

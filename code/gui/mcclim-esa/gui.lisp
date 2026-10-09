@@ -9,6 +9,8 @@
 ;; CHAT.LISP 比这个文件后加载（见 ASDF 的顺序：gui → tab-bar → windows → mode → chat），
 ;; 而 `chat' 那一项要它搭面板 —— 先说一声，免得编译时当成没这个函数。
 (declaim (ftype (function (t) t) make-chat-rack))
+;; 同理：DISPLAY-INFO 要它写「目录 + 模型名」那一行（见 CHAT-DIRECTORY-AND-MODEL-LINE）。
+(declaim (ftype (function (t t) t) chat-directory-and-model-line))
 
 (defparameter *window-width* 1600)
 
@@ -55,10 +57,15 @@
     (cond
       ((or (null pane) (null (frame:current-buffer)))
        (format info-pane " "))
-      ;; 字在聊天输入框里：这一行就说清楚打在哪儿、怎么发 —— 它没有对象、也不是文件，
-      ;; 照下面那一种（「对象 · 缓冲区 (视图)」）写出来只会是一串没意义的 *chat*。
+      ;; 字在聊天输入框里：这一行写**目录与模型名**（目录在左、模型名靠右，与对话面板顶上
+      ;; 那一行同一份内容，见 chat.lisp 的 CHAT-DIRECTORY-AND-MODEL-LINE）。还没有会话时
+      ;; 退回到原来那句「打在哪儿、怎么发」。
       ((eq (frame:current-buffer) (frame-chat-input-buffer frame))
-       (format info-pane " 写一条给 AI（回车发出，Escape 回编辑器）"))
+       (let ((session (frame-chat-session frame)))
+         (if session
+             (format info-pane "~a"
+                     (chat-directory-and-model-line info-pane session))
+             (format info-pane " 写一条给 AI（回车发出，Escape 回编辑器）"))))
       (t
        (let* ((clim-view (eikonal.clim:stream-default-view pane))
               (climacs-view (climacs-view clim-view))
@@ -241,6 +248,11 @@ scroller，父级永远是 viewport。"
    ;; 与 C-x e）。PLACE-WINDOWS 按它摆编辑区，MAKE-CHAT-RACK 按它给聊天面板定宽。
    (editor-visible-p :accessor frame-editor-visible-p :initform nil
                      :documentation "为真时右侧编辑区可见；NIL 时聊天面板铺满整幅。")
+   ;; 上一次布局用的窗口 (宽 高)：窗口被窗口管理器缩放时按它判断尺寸是否真变了
+   ;; （见 WINDOWS.LISP 的 ON-WINDOW-RESIZE）。:MOVED 那类事件很频繁，每次都全量重排会拖慢拖动。
+   (window-size :accessor frame-window-size
+                :initform (list *window-width* *window-height*)
+                :documentation "上一次布局用的窗口 (宽 高)；用来挡住尺寸没变的配置事件。")
    (chat-rack :accessor frame-chat-rack :initform nil
               :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。")
    ;; 最近显示过的缓冲区，最近的在前（SHOW-BUFFER 里挪，见 TAB-BAR.LISP 的

@@ -166,6 +166,52 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
                            (typep child 'eikonal.clim:vrack-pane)))
                      children)))))
 
+(defun frame-window-dimensions (frame)
+  "FRAME 顶层 sheet 现在的 (宽 高)。
+
+窗口被窗口管理器缩放后，布局要按**实际**窗口尺寸重算 —— `*WINDOW-WIDTH*` /
+`*WINDOW-HEIGHT*` 那几个常量只在开窗那一瞬间是对的。"
+  (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
+    (if (and sheet (eikonal.clim:sheet-grafted-p sheet))
+        (values (round (eikonal.clim:bounding-rectangle-width sheet))
+                (round (eikonal.clim:bounding-rectangle-height sheet)))
+        (values *window-width* *window-height*))))
+
+(defun sync-pane-widths (frame width)
+  "按窗口宽 WIDTH 重设**聊天面板**的宽度要求。
+
+面板由 frame 布局里那个 HORIZONTALLY 摆（PLACE-WINDOWS 只管编辑区那棵 split rack），而
+HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `*WINDOW-WIDTH*`（编辑区藏
+起来时）之后，窗口一缩小它仍是 1600 宽，右边那块文本区也跟着停在旧位置。整棵树的最小宽
+又是从这里往上算的，于是**顶层 sheet 的宽度也被钳在 1600**（实测缩到 1100 之后面板仍报
+1600x704）。所以缩放时要把面板的宽（width / min-width / max-width 三处）按实际窗口宽
+重设一遍 —— 这一记 CHANGE-SPACE-REQUIREMENTS 会逐级往上清掉各层的尺寸缓存，并触发一次
+按**当前**尺寸的布局。"
+  (let* ((chat-width (if (frame-editor-visible-p frame) *chat-panel-width* width))
+         (chat (frame-chat-rack frame)))
+    (when chat
+      (eikonal.clim:change-space-requirements
+       chat :width chat-width :min-width chat-width :max-width chat-width))))
+
+(defun on-window-resize (frame)
+  "窗口被窗口管理器缩放：按新尺寸重设面板宽，再重画各窗格（见 SYNC-PANE-WIDTHS /
+REFRESH-PANE-CONTENTS）。
+
+**不走 LAYOUT-AFTER-CHANGE 那一套**（它会先用「(1+ 宽)」逼一次重排）：那条路会把顶层
+sheet 的区域先改成「宽 + 1」，而顶层 sheet 是**有镜像**的，区域一变就 SET-MIRROR-GEOMETRY
+—— 也就是真的去把窗口缩放一下（这棵树的 LAYOUT-FRAME-WITH-CURRENT-SIZE 注释说的手法）。
+缩放事件里本来绑着防这个的开关，但只在事件方法体内有效，这里早已出界。改尺寸要求本身
+则会引起一次按**当前尺寸**的布局（%LAYOUT-SHEET 发现尺寸没变，走 ALLOCATE-SPACE，不动
+顶层区域），不会踩到那条路。
+
+尺寸没变就不动：窗口管理器拖动窗口时每条像素都送一个配置事件（:MOVED / :SIZE-CHANGED），
+每次都重排 + 重放文本会明显拖慢拖动。"
+  (multiple-value-bind (width height) (frame-window-dimensions frame)
+    (unless (equal (list width height) (frame-window-size frame))
+      (setf (frame-window-size frame) (list width height))
+      (sync-pane-widths frame width)
+      (refresh-pane-contents frame))))
+
 (defun place-windows (frame)
   "手工把各窗格分组摆成等分，**嵌套的也递归摆**。
 
@@ -204,55 +250,64 @@ X 空出左边的聊天面板）。"
                                    (if vertical 0 (* i w))
                                    (if vertical (* i h) 0)))
                             (place child w h)))))))
-    (let ((rack (frame-split-rack frame))
-          (visible (frame-editor-visible-p frame)))
-      (when rack
-        ;; **Y 就是 0**：顶部那条标签栏已经去掉，:LAYOUTS 里 VERTICALLY 的第一个孩子
-        ;; 就是这一行（聊天面板 | 文本区），它的上缘贴着窗口上缘，没有需要空出的横条。
-        ;;
-        ;; **X 要右移一个聊天面板的宽**：面板在左（见 GUI.LISP 的 :LAYOUTS，是为了让
-        ;; 这里也只摆文本这一块）。钉在 x=0 的话文本区会落到面板底下 —— 面板盖住每一行
-        ;; 的开头，而宽度又按整窗算，右边还会多出一截画在窗口外面。
-        ;;
-        ;; **编辑区藏起来时**（EDITOR-VISIBLE-P 为 NIL，开窗默认）：把它挪到窗口右缘
-        ;; 之外、宽度给 0。聊天面板那一侧 SET-EDITOR-VISIBLE 已把宽度要求改成整幅，布局
-        ;; 引擎会把它铺满；编辑区只是不画出来 —— 它的窗格仍在 sheet 树里，所以
-        ;; FIND-PANE-NAMED / 重画都找得到它。
-        (setf (eikonal.clim:sheet-transformation rack)
-              (eikonal.clim:make-translation-transformation
-               (if visible *chat-panel-width* *window-width*)
-               0))
-        (place rack (if visible *editor-pane-width* 0) *window-scroll-height*)))))
+    (multiple-value-bind (window-width window-height) (frame-window-dimensions frame)
+      (let ((rack (frame-split-rack frame))
+            (visible (frame-editor-visible-p frame)))
+        (when rack
+          ;; **Y 就是 0**：顶部那条标签栏已经去掉，:LAYOUTS 里 VERTICALLY 的第一个孩子
+          ;; 就是这一行（聊天面板 | 文本区），它的上缘贴着窗口上缘，没有需要空出的横条。
+          ;;
+          ;; **X 要右移一个聊天面板的宽**：面板在左（见 GUI.LISP 的 :LAYOUTS，是为了让
+          ;; 这里也只摆文本这一块）。钉在 x=0 的话文本区会落到面板底下 —— 面板盖住每一行
+          ;; 的开头，而宽度又按整窗算，右边还会多出一截画在窗口外面。
+          ;;
+          ;; **编辑区藏起来时**（EDITOR-VISIBLE-P 为 NIL，开窗默认）：把它挪到窗口右缘
+          ;; 之外、宽度给 0。聊天面板那一侧 SET-EDITOR-VISIBLE 已把宽度要求改成整幅，布局
+          ;; 引擎会把它铺满；编辑区只是不画出来 —— 它的窗格仍在 sheet 树里，所以
+          ;; FIND-PANE-NAMED / 重画都找得到它。
+          ;;
+          ;; **尺寸按实际窗口算，不用常量**：窗口被缩放之后 *WINDOW-WIDTH* /
+          ;; *WINDOW-SCROLL-HEIGHT* 都是旧值（见 FRAME-WINDOW-DIMENSIONS）。
+          (let ((chat-width (if visible *chat-panel-width* window-width))
+                (scroll-height (- window-height (* 2 *status-pane-height*))))
+            (setf (eikonal.clim:sheet-transformation rack)
+                  (eikonal.clim:make-translation-transformation chat-width 0))
+            (place rack (if visible (- window-width chat-width) 0)
+                   scroll-height)))))))
 
 (defun set-editor-visible (frame visible)
   "显/隐右侧编辑区，返回 VISIBLE。
 
-藏起来时把聊天面板的宽度要求改成整幅（`*CHAT-PANEL-WIDTH*` -> `*WINDOW-WIDTH*`），布局
-引擎因此把它那两个 scroll 窗格重排到整幅；编辑区由 PLACE-WINDOWS 挪出窗口。显回来反过来。
+藏起来时把聊天面板的宽度要求改成整幅（`*CHAT-PANEL-WIDTH*` -> 实际窗口宽），布局引擎因此
+把它那两个 scroll 窗格重排到整幅；编辑区由 PLACE-WINDOWS 挪出窗口。显回来反过来。
+
+**整幅那一档要用实际窗口宽**（不是 `*WINDOW-WIDTH*`）：窗口被缩放之后再按常量写，面板会
+又变成 1600 宽（见 SYNC-PANE-WIDTHS）。
 
 **顺带把字交给对的一方**：藏起来时 PRESENT-WINDOW 本来就落到聊天输入框（见 GUI.LISP 的
 FRAME:PRESENT-WINDOW），显回来时把「字在输入框里」那个开关清掉，字交回编辑器。"
   (setf (frame-editor-visible-p frame) visible)
-  (let ((chat (frame-chat-rack frame)))
-    (when chat
-      (let ((width (if visible *chat-panel-width* *window-width*)))
-        (eikonal.clim:change-space-requirements
-         chat :width width :min-width width :max-width width))))
+  (multiple-value-bind (width) (frame-window-dimensions frame)
+    (sync-pane-widths frame width))
   (when visible
     (setf (frame-chat-input-active frame) nil))
   (layout-after-change frame)
   visible)
 
 (defun layout-after-change (frame)
-  "改完窗格树之后：重排，再手工摆一次，然后逐个窗格走框架自己的重绘路径。
+  "改完窗格树之后：重排，再手工摆一次，然后重画各窗格内容（见 REFRESH-PANE-CONTENTS）。"
+  (layout-frame-with-current-size frame)
+  (place-windows frame)
+  (refresh-pane-contents frame))
+
+(defun refresh-pane-contents (frame)
+  "整帧重画，再逐块重放文本窗格的内容 —— 按它们**新的可视区宽度**重新折行。
 
 文本窗格是 :DISPLAY-TIME NIL，REDISPLAY-FRAME-PANES 会跳过它们（McCLIM 的
 PANE-NEEDS-REDISPLAY 不看它们）。框架给这类窗格准备的路是 `UPDATE-VIEW`：它按窗格的
 **可视区宽度**更新 wrap、把缓冲区的新内容并进分析器、再重放输出记录。所以这里对每块
 窗格显式调用它——只调 HANDLE-REPAINT 的话分析器不会更新（度量布局留在旧状态，
 重放自然画不出东西）。"
-  (layout-frame-with-current-size frame)
-  (place-windows frame)
   ;; **顺序要紧**：先让 McCLIM 做整帧重画（背景、分界、其它窗格），再逐块重放文本窗格
   ;; 的行——行必须是**最后**画上去的。反过来（先画窗格再整帧重画）的话，整帧那一步会
   ;; 用背景把先画的窗格擦掉，看起来就像「某一块窗格不绘制」（追踪里它明明画了：
@@ -416,3 +471,26 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
                                    "编辑区：关（C-x e 再开）"))))
 
 (tbl:set-key 'com-toggle-editor 'global-table '((#\x :control) (#\e)))
+
+;;; ---------------------------------------------------------------------------
+;;; 窗口缩放
+;;; ---------------------------------------------------------------------------
+
+(defmethod eikonal.clim:handle-event :after
+    ((sheet eikonal.clim:sheet) (event eikonal.clim:window-configuration-event))
+  "窗口被窗口管理器缩放：按新尺寸重排内部各块（见 ON-WINDOW-RESIZE）。
+
+**特化在最一般的 SHEET 上、再用「是不是这个 frame 的顶层 sheet」过滤**：顶层那一类
+（TOP-LEVEL-SHEET-PANE）没有从 eikonal.clim 导出。顶层 sheet 的区域由这条事件更早的
+方法设成新尺寸（见 COMPOSITION.LISP 的 HANDLE-EVENT），所以过滤通过之后读到的就是新宽高。
+
+**为什么不是特化在顶层那一类上**：那样还得在 eikonal 侧引一堆没导出的符号；这里只需要
+两个已导出的（HANDLE-EVENT、WINDOW-CONFIGURATION-EVENT、SHEET、PANE-FRAME）。
+
+这一步跑在**命令循环线程**上（事件队列由命令循环里 minibuffer 的 STREAM-INPUT-WAIT 读，
+见 dev/repl/climacs-init.lisp），所以在里面重排/重画是安全的，与分区命令那条路一致。"
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (and frame
+               (typep frame 'climacs)
+               (eq sheet (eikonal.clim:frame-top-level-sheet frame)))
+      (on-window-resize frame))))
