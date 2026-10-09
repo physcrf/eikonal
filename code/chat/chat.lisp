@@ -16,6 +16,14 @@
 ;;; 丢掉对话内容。
 (cl:in-package #:eikonal.chat)
 
+;; 落盘（STORE.LISP）与停滞看门狗（WATCHDOG.LISP）在本文件**之后**加载，而 CHAT-APPEND /
+;; CHAT-BEGIN-TURN / CHAT-FINISH-TURN / SHUTDOWN-CHAT 运行时要用它们 —— 先说一声，免得
+;; 编译本文件时当成没这几个函数（照 GUI 层给 MAKE-CHAT-RACK 写 ftype 的做法）。
+(declaim (ftype (function () t) chat-store-note-change))
+(declaim (ftype (function () t) chat-store-save))
+(declaim (ftype (function (t t t t) t) chat-watchdog-start))
+(declaim (ftype (function (t) t) chat-watchdog-stop))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 一条消息
 ;;; ---------------------------------------------------------------------------
@@ -102,9 +110,13 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
   (copy-list (%chat-message-list session)))
 
 (defun chat-append (session message)
-  "把已经造好的 MESSAGE 追到 SESSION 末尾，返回它。"
+  "把已经造好的 MESSAGE 追到 SESSION 末尾，返回它。
+
+顺手告诉落盘那边「会话变了」（见 STORE.LISP 的 CHAT-STORE-NOTE-CHANGE）：那里有节流，
+一条消息不会立刻全量重写一次；真正的兜底写发生在回合收尾与退出前。"
   (setf (%chat-message-list session)
         (nconc (%chat-message-list session) (list message)))
+  (chat-store-note-change)
   message)
 
 (defun chat-append-message (session role text &key (kind :text) error-p)
@@ -206,9 +218,13 @@ MESSAGE)`，并且**只返回没能当场交出去的那些**（通常就是 NIL
     nil))
 
 (defun shutdown-chat ()
-  "编辑器退出前收尾：先让每个会话的后端关掉（CHAT-BACKEND-CLOSE，默认什么都不做），
-再让每个已登记的后端整个收尾（CHAT-BACKEND-SHUTDOWN）。dsh 后端在这里拆掉它装过的树、
-删掉临时文件（见 code/chat/dsh/dsh.lisp）。"
+  "编辑器退出前收尾：**先把会话落盘**，再让每个会话的后端关掉（CHAT-BACKEND-CLOSE，默认
+什么都不做），最后让每个已登记的后端整个收尾（CHAT-BACKEND-SHUTDOWN）。dsh 后端在这里
+拆掉它装过的树、删掉临时文件（见 code/chat/dsh/dsh.lisp）。
+
+落盘放在最前面是故意的：还在跑的回合**以 `:running` 落盘**，下次启动才认得出「上次被
+打断了」、补上那条说明；放到后面的话，后端收尾一出错就可能漏掉这一写。"
+  (chat-store-save)
   (dolist (session (all-chat-sessions))
     (ignore-errors (chat-backend-close (chat-session-backend session) session)))
   (loop for backend being the hash-values of *chat-backends*
@@ -291,6 +307,9 @@ MESSAGE)`，并且**只返回没能当场交出去的那些**（通常就是 NIL
             (chat-session-turn-started-at session) (get-internal-real-time)
             (chat-session-turn-duration session) nil
             (chat-session-turn-usage session) nil)
+      ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
+      ;; 「还有一个回合在跑」，下次启动据此补那条「被打断」的说明。
+      (chat-store-save)
       prompt)))
 
 (defun chat-attach-context (session prompt context &optional label)
@@ -331,21 +350,34 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
 
 **附过的正文要等后端答了才算数**：`CHAT-ATTACH-CONTEXT` 会在拼的时候记下「最近附过的
 那一份」，这一回合若失败（没凭据、网络断），记号要退回去 —— 否则下一次再问同一段没变过
-的未保存正文时它就不再附上，模型只能照盘上那份旧内容答。"
-  (let ((previous-context (chat-session-last-context session))
-        ;; 记 + 转：见上面 ON-MESSAGE 那段。回调抛错不该把回合带崩（界面重画失败而已），
-        ;; 所以它只包在 ignore-errors 里 —— 消息已经记下了。
-        (on-message (and on-message
-                         (lambda (message)
-                           (chat-append session message)
-                           (ignore-errors (funcall on-message message))))))
+的未保存正文时它就不再附上，模型只能照盘上那份旧内容答。
+
+回合期间另有一条**停滞看门狗**（见 WATCHDOG.LISP）：它拿「后端交出来的消息条数」当进度，
+连着 `*CHAT-TURN-STALL-SECONDS*` 秒不动就写一条说明、并 dump 跑这一回合的线程栈。"
+  (let* ((previous-context (chat-session-last-context session))
+         ;; 这一回合后端产出了多少条消息：看门狗的进度就是它。
+         (progress 0)
+         ;; 记 + 转：见上面 ON-MESSAGE 那段。回调抛错不该把回合带崩（界面重画失败而已），
+         ;; 所以它只包在 ignore-errors 里 —— 消息已经记下了。
+         (publish (and on-message
+                       (lambda (message)
+                         (chat-append session message)
+                         (ignore-errors (funcall on-message message)))))
+         ;; 交给**后端**的那个回调：先记进度、再走 PUBLISH。看门狗自己写的那条说明**不走
+         ;; 这一层** —— 它不算进度新消息，否则同一次停滞会被它自己清掉标记、反复 dump。
+         (deliver (and publish
+                       (lambda (message)
+                         (incf progress)
+                         (funcall publish message))))
+         (watchdog (chat-watchdog-start session (lambda () progress) publish
+                                        *chat-turn-stall-seconds*)))
     (unwind-protect
          (handler-case
              (let* ((outgoing (chat-attach-context session prompt context label))
                     (replies
                       (let ((result (chat-backend-send (chat-session-backend session)
                                                        session outgoing
-                                                       :on-message on-message)))
+                                                       :on-message deliver)))
                         (cond ((null result) '())
                               ((listp result) result)
                               (t (list result))))))
@@ -358,12 +390,16 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
                                                :kind :error :error-p t)))
                (chat-append session message)
                (list message))))
-      ;; 收尾：把这一回合的秒数记下来（面板底下那行状态跑完就显示它），状态回 :IDLE。
-      ;; 用量不在这儿算 —— 它由后端在 CHAT-BACKEND-SEND 里报（见会话槽的注释）。
+      ;; 收尾：先让看门狗退出（它可能正拿着 SESSION 在写说明，得等它把手放下），再把这一
+      ;; 回合的秒数记下来（面板底下那行状态跑完就显示它），状态回 :IDLE。用量不在这儿算
+      ;; —— 它由后端在 CHAT-BACKEND-SEND 里报（见会话槽的注释）。最后落一次盘：期间
+      ;; CHAT-STORE-NOTE-CHANGE 可能一直只在标脏，这一次把它落定。
+      (chat-watchdog-stop watchdog)
       (let ((started (chat-session-turn-started-at session)))
         (when started
           (setf (chat-session-turn-duration session) (chat-seconds-since started))))
-      (setf (chat-session-state session) :idle))))
+      (setf (chat-session-state session) :idle)
+      (chat-store-save))))
 
 (defun chat-send (session prompt &key context label on-message)
   "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。

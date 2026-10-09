@@ -1,0 +1,226 @@
+;;; 会话落盘：把内存里的对话写成状态目录下的 chats.lisp，下次开编辑器接回来。
+;;;
+;;; 为什么要落盘：会话按锚点常驻的是**进程**（见 CHAT.LISP 的登记表），编辑器一退就全
+;;; 没了 —— 用户第二天打开同一个目录，昨天的对话不该像没发生过。落盘的形状是 **Lisp 可
+;;; 读数据**（不是自定义文本格式）：读回就是 `read`，不用维护一套解析器，消息里的换行、
+;;; 引号、中文也由 `prin1` 原样保住，round-trip 一字不差。
+;;;
+;;; 三条必须守住的约定：
+;;;
+;;;   1. **原子替换**：先写同目录的临时文件，再 rename 覆盖。写一半崩掉不会留下半截
+;;;      chats.lisp —— 它是下次启动的唯一起点，半截等于全丢。一把 bt 锁把并发写串起来：
+;;;      流式回合里轮询线程会频繁触发保存。
+;;;   2. **没有已登记会话就什么都不做**：绝不用一个空文件把用户已有的 chats.lisp 覆盖掉
+;;;      （只开了一次空编辑器、或者一次审计跑完没建会话，都会走到这里）。
+;;;   3. **落盘失败不冒泡**：聊天不能因为写不了盘就跑不动；出错只 warning。
+;;;
+;;; 状态目录：环境变量 `EIKONAL_STATE_DIR` 非空就用它，否则 `~/.eikonal.d/`。审计与探针
+;;; 靠这个变量把状态指到临时目录，绝不碰用户真实的配置目录。注意那条路径在本机是个
+;;; **坚果云同步目录**（`~/.eikonal.d` → `~/Nutstore/.eikonal.d`）：chats.lisp 会被同步到
+;;; 云端，而它是频繁整体重写的 —— 这也是「原子替换」在这里尤其要紧的原因（同步客户端
+;;; 不该看到半截文件）。
+;;;
+;;; 写出去的是 `:state` 原样（跑着的回合就以 `:running` 落盘）—— 恢复时据此判「上次被打
+;;; 断了」。什么时候存见 `CHAT-STORE-NOTE-CHANGE` 与 CHAT.LISP 里的几处调用。
+(cl:in-package #:eikonal.chat)
+
+;;; ---------------------------------------------------------------------------
+;;; 状态目录与文件名
+;;; ---------------------------------------------------------------------------
+
+(defparameter +chat-store-file-name+ "chats.lisp"
+  "状态目录里那个文件的文件名。")
+
+(defparameter +chat-store-directory-name+ ".eikonal.d"
+  "没有 EIKONAL_STATE_DIR 时用的目录名（挂在用户主目录下）。
+
+它与 GUI 的 +INIT-FILE-DIRECTORY+ 是同一个名字，但那一份在别的系统里，聊天这一层不
+依赖 GUI，所以这里再写一次。")
+
+(defun chat-state-directory ()
+  "会话状态放在哪个目录：环境变量 `EIKONAL_STATE_DIR` 非空就用它，否则 `~/.eikonal.d/`。
+
+返回值一定是带尾斜杠的目录 pathname —— 调用方直接 `merge-pathnames` 拼文件名就行。"
+  (let ((env (uiop:getenv "EIKONAL_STATE_DIR")))
+    (if (and env (plusp (length env)))
+        (uiop:ensure-directory-pathname env)
+        (merge-pathnames (make-pathname :directory (list :relative +chat-store-directory-name+))
+                         (user-homedir-pathname)))))
+
+(defun chat-store-pathname ()
+  "会话落盘文件：状态目录下的 chats.lisp。"
+  (merge-pathnames +chat-store-file-name+ (chat-state-directory)))
+
+;;; ---------------------------------------------------------------------------
+;;; 会话 ↔ Lisp 可读数据
+;;; ---------------------------------------------------------------------------
+
+(defun chat-message-plist (message)
+  "把一条消息化成要写出去的形式。"
+  (list :role (chat-message-role message)
+        :text (chat-message-text message)
+        :kind (chat-message-kind message)
+        :error-p (chat-message-error-p message)))
+
+(defun chat-message-from-plist (plist)
+  "把读回来的形式化回一条消息。字段缺了按消息自己的默认（`:TEXT` / 不是错误）。"
+  (make-chat-message (getf plist :role)
+                     (getf plist :text)
+                     :kind (getf plist :kind :text)
+                     :error-p (getf plist :error-p nil)))
+
+(defun chat-session-plist (session)
+  "把一条会话化成要写出去的形式：锚点、后端名、状态、上一回合的秒数与用量、全部消息。"
+  (list :anchor (let ((anchor (chat-session-anchor session)))
+                  (and anchor (namestring anchor)))
+        :backend (ignore-errors (chat-backend-name (chat-session-backend session)))
+        :state (chat-session-state session)
+        :turn-duration (chat-session-turn-duration session)
+        :turn-usage (chat-session-turn-usage session)
+        :messages (mapcar #'chat-message-plist (chat-session-messages session))))
+
+(defun chat-session-from-plist (plist)
+  "把读回来的一条会话化回会话对象（**不登记**，登记由 CHAT-STORE-LOAD 做）。
+
+后端按记录里的名字找回；那个后端这一趟没加载（比如上次用 dsh、这次没接）就退回默认
+后端，聊天框不至于指着一个空的。`:state` 是 `:running` 的按「上次被打断」处理：状态回
+`:idle`，并补一条说明消息 —— 否则面板会永远停在「思考中」。
+
+**不恢复 `%last-context`**：新进程里模型侧的上下文是空的，下一次该重新把当前页面附上；
+把这个记号带过来会让 CHAT-ATTACH-CONTEXT 以为「这段正文已经附过了」，反而不再传。"
+  (let* ((anchor (getf plist :anchor))
+         (name (getf plist :backend))
+         (session (make-chat-session
+                   :anchor (and anchor (uiop:ensure-directory-pathname anchor))
+                   :backend (or (and name (find-chat-backend name))
+                                (default-chat-backend)))))
+    (setf (%chat-message-list session)
+          (mapcar #'chat-message-from-plist (getf plist :messages))
+          (chat-session-turn-duration session) (getf plist :turn-duration)
+          (chat-session-turn-usage session) (getf plist :turn-usage))
+    (if (eq (getf plist :state) :running)
+        (progn
+          (setf (chat-session-state session) :idle)
+          (chat-append-message session :assistant
+                               "上一次回合在编辑器退出时被打断，没有跑完。"
+                               :kind :error :error-p t))
+        (setf (chat-session-state session) :idle))
+    session))
+
+;;; ---------------------------------------------------------------------------
+;;; 写出去（原子替换 + 一把锁 + 节流）
+;;; ---------------------------------------------------------------------------
+
+(defvar *chat-store-lock* (bt:make-lock "eikonal chat store")
+  "保护落盘的那把锁：流式回合里轮询线程会频繁触发保存，别让两次写撞在一起。")
+
+(defvar *chat-store-last-save* nil
+  "上一次真写成的时间（GET-INTERNAL-REAL-TIME 的读数），还没存过是 NIL。")
+
+(defparameter +chat-store-throttle-seconds+ 0.5
+  "两次全量重写之间至少隔这么多秒。一条消息一次全量重写太浪费，期间只标脏。")
+
+(defvar *chat-store-dirty-p* nil
+  "从上一次真写之后又有过改动。收尾、退出前会强制再写一次，脏标记不会永远丢着。")
+
+(defvar *chat-store-loaded-p* nil
+  "这个进程里已经真读过一次会话文件（CHAT-STORE-LOAD 的幂等靠它）。")
+
+(defvar *chat-store-loading-p* nil
+  "正在读会话文件。读的过程中重建会话会触发 CHAT-APPEND，从而触发保存 —— 必须挡住：
+否则第一条恢复完就落盘，把文件里还没读到的会话覆盖掉。")
+
+(defun chat-store-write (sessions path)
+  "把 SESSIONS 原子地写到 PATH：先写同目录的临时文件，再一次 rename 覆盖。"
+  (let ((temporary (merge-pathnames
+                    (format nil ".chats-~d-~d.tmp" (get-universal-time)
+                            (random 1000000))
+                    (uiop:pathname-directory-pathname path))))
+    (ensure-directories-exist path)
+    (handler-case
+        (progn
+          (with-open-file (out temporary :direction :output :if-exists :supersede
+                                          :if-does-not-exist :create
+                                          :external-format :utf-8)
+            (let ((*print-pretty* t)
+                  (*print-right-margin* 100)
+                  (*print-circle* nil)
+                  ;; **截断类设置绝不能写进落盘文件**：宿主的 config.lisp / 某个 REPL 里
+                  ;; 若设过 *PRINT-LENGTH* 或 *PRINT-LEVEL*，PRIN1 会把会话或消息那两个
+                  ;; 列表截成 `...` —— 读回来是个合法符号，getf 拆不动、又被容错吞掉，表现
+                  ;; 就是**静默丢消息**，而且文件看着还挺正常。
+                  (*print-length* nil)
+                  (*print-level* nil))
+              (prin1 (list :version 1 :sessions sessions) out)
+              (terpri out)))
+          (uiop:rename-file-overwriting-target temporary path)
+          t)
+      (error (condition)
+        ;; 失败时别把临时文件留在状态目录里（会被坚果云同步上去）。
+        (ignore-errors (delete-file temporary))
+        (warn "会话落盘失败（聊天照常）：~a" condition)
+        nil))))
+
+(defun chat-store-save ()
+  "把 `(ALL-CHAT-SESSIONS)` 全写出去，返回写没写。
+
+**没有任何已登记会话时什么都不做**：这是故意的，一次空保存会把用户已有的 chats.lisp
+覆盖成一个空文件。出错不冒泡（见 CHAT-STORE-WRITE），落盘失败不该影响聊天。"
+  (when (and (not *chat-store-loading-p*) (all-chat-sessions))
+    (bt:with-lock-held (*chat-store-lock*)
+      (let ((written (chat-store-write (mapcar #'chat-session-plist (all-chat-sessions))
+                                       (chat-store-pathname))))
+        (when written
+          (setf *chat-store-last-save* (get-internal-real-time)
+                *chat-store-dirty-p* nil))
+        written))))
+
+(defun chat-store-note-change ()
+  "会话变了一下（追加了消息等）：标脏，必要时立刻全量重写。
+
+距上次写不足 `+CHAT-STORE-THROTTLE-SECONDS+` 就只标脏 —— 回合里每产出一条消息都全量
+重写一次太浪费（长对话尤其明显）。脏标记由 CHAT-BEGIN-TURN / CHAT-FINISH-TURN /
+SHUTDOWN-CHAT 那几处兜底写掉。"
+  (unless *chat-store-loading-p*
+    (setf *chat-store-dirty-p* t)
+    (when (or (null *chat-store-last-save*)
+              (>= (chat-seconds-since *chat-store-last-save*)
+                  +chat-store-throttle-seconds+))
+      (chat-store-save))))
+
+;;; ---------------------------------------------------------------------------
+;;; 读回来（一个进程只真读一次）
+;;; ---------------------------------------------------------------------------
+
+(defun chat-store-load (&key force)
+  "把会话文件读回来，按记录重建会话并登记，返回恢复的会话条数。
+
+**幂等**：一个进程只真读一次（`*chat-store-loaded-p*`）；第二次调用什么都不做，返回
+NIL —— 否则会把用户在这期间接着聊的那几条换成盘上的旧版本。FORCE 给 T 时重读一遍。
+
+文件不存在、读不动、版本不认识，都当作「没有」：启动时不该因为一个坏文件弹错误，用户
+还能从空白状态接着用。"
+  (when (or force (not *chat-store-loaded-p*))
+    (setf *chat-store-loaded-p* t)
+    (let ((path (chat-store-pathname)))
+      (when (probe-file path)
+        (handler-case
+            (let ((*chat-store-loading-p* t)
+                  (*read-eval* nil))
+              (with-open-file (in path :direction :input :external-format :utf-8)
+                (let* ((data (read in nil nil))
+                       (sessions (and (listp data) (getf data :sessions))))
+                  (unless (eql (getf data :version) 1)
+                    (warn "会话文件版本不认识（~s），整份忽略：~a" (getf data :version) path)
+                    (return-from chat-store-load nil))
+                  (let ((count 0))
+                    (dolist (record sessions)
+                      ;; 单条坏掉不该连累别的会话：跳过它，后面的照常恢复。
+                      (when (ignore-errors
+                              (register-chat-session (chat-session-from-plist record))
+                              t)
+                        (incf count)))
+                    count))))
+          (error (condition)
+            (warn "读会话文件失败（当没有就是了）：~a" condition)
+            nil))))))

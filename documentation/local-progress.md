@@ -55,7 +55,8 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 对象（目录与文件） | ✅ 磁盘上的一条路径（目录或文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录；每个对象可展示为一个标签页（只记路径，目录不列不读） | `dev/audits/check-chat.lisp`（对象那 12 项）；见 §8 2026-09-29 末 |
 | 文件读写 | ✅ 两种外部表示按后缀分派：纯文本（UTF-8）与 `.eik`（一个页面，写成可运行的 Lisp 形式 —— 头是构造函数 `DOCUMENT`，行内对象写成带包名的构造函数名加参数，由 `MAKE-LOAD-FORM` 给出）；载入就是跑它、返回页面对象；`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`；「改没改」拿现在的页面形式与上次读写盘时那份比 | `dev/audits/check-file-io.lisp`（41/41）；见 §8 2026-09-29 收尾与「.eik 改成可运行的页面」 |
 | 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；会话按锚点去重，文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（63/63） |
-| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶上那一行缓冲区按钮已去掉，只留标签栏），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前标签页**的那条会话（切标签即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程画成**略缩框**（默认一行「N 行 / M 字」，点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（73/73，合成按键）；见 §8 2026-10-08 之十三 |
+| 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（25/25）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗） |
+| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶上那一行缓冲区按钮已去掉，只留标签栏），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前标签页**的那条会话（切标签即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程画成**略缩框**（默认一行「N 行 / M 字」，点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（80/80，合成按键）；见 §8 2026-10-08 之十三 |
 | dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（17/17）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
@@ -480,6 +481,75 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-09（会话落盘 + 回合停滞看门狗）
+
+用户要两件事：对话要**活过编辑器重启**（存到 `~/.eikonal.d/`，下次打开接着聊），以及回合
+卡住时能**留下现场**（这个移植版的 dsh 没有 idle watchdog，一次卡住的请求或工具调用没有
+上限）。
+
+- **会话落盘（新文件 `code/chat/store.lisp`）**：把 `(ALL-CHAT-SESSIONS)` 写成一个 Lisp
+  可读的 plist —— `(:version 1 :sessions ((:anchor … :backend … :state … :turn-duration …
+  :turn-usage … :messages ((:role … :text … :kind … :error-p …) …)) …))`。用 `prin1` 写、
+  `*read-eval*` 绑 NIL 读，消息里的换行 / 引号 / 中文 / 制表符 / 反斜杠 round-trip 一字不差；
+  写入端另外把 `*print-length*` / `*print-level*` 绑成 NIL（宿主的 config.lisp 若设过它们，
+  `prin1` 会把列表截成 `...`，读回来是个合法符号 —— 表现是静默丢消息）。
+- **状态目录**：`EIKONAL_STATE_DIR` 非空就用它，否则 `~/.eikonal.d/`。**注意本机的
+  `~/.eikonal.d` 是个符号链接 → `~/Nutstore/.eikonal.d`：`chats.lisp` 会被坚果云同步到
+  云端，而它是频繁整体重写的** —— 这也正是「原子替换」在这儿尤其要紧的原因（同步客户端
+  不该看到半截文件）。
+- **写入是原子的**：先写同目录临时文件，再 `uiop:rename-file-overwriting-target` 覆盖；
+  一把 `bt` 锁把并发写串起来（流式回合里轮询线程会频繁触发保存）；**没有任何已登记会话时
+  什么都不做**（绝不用一个空文件把用户已有的 `chats.lisp` 覆盖掉）；出错只 warning、不冒泡。
+  触发点：`CHAT-APPEND` 之后（**0.5 秒节流**，期间只标脏）、`CHAT-BEGIN-TURN` 之后、
+  `CHAT-FINISH-TURN` 收尾（状态回 `:idle` 之后）、`SHUTDOWN-CHAT` **最前面** —— 正在跑的
+  回合因此以 `:running` 落盘。读的时候用一个「正在读」标志挡住保存：否则第一条恢复完就
+  落盘，会把文件里还没读到的会话覆盖掉。
+- **恢复（`CHAT-STORE-LOAD`）**：GUI 的 `CLIMACS` 在 `LOAD-INIT-FILE` 之后、造 frame 之前
+  调一次（那时 dsh 已加载，`DEFAULT-CHAT-BACKEND` 才是 dsh）。**幂等**（一个进程只真读
+  一次）；后端按记录里的名字找回，那个后端没加载就退回默认后端；`:state` 是 `:running`
+  的恢复成 `:idle` 并补一条「上一次回合在编辑器退出时被打断，没有跑完」的 `:error` 消息，
+  `turn-duration` / `turn-usage` 一并恢复（面板底下那行还有上一回合的数字）。**不恢复
+  `%last-context`**：新进程里模型侧上下文是空的，下一次该重新附上当前页面。
+- **回合停滞看门狗（新文件 `code/chat/watchdog.lisp`）**：`CHAT-FINISH-TURN` 起回合时起一条
+  守护线程，拿「这一回合产出的消息条数」当进度（包在 `on-message` 外面一层；**看门狗自己
+  写的那条说明不走这一层**，否则同一次停滞会被它自己清掉标记、反复 dump）。每 1 秒看一次，
+  连着 `*chat-turn-stall-seconds*`（默认 300）秒不动就：**(A)** 往会话追加一条 `:error`
+  说明（「可能卡在某个工具调用或请求上」，措辞是**可能**不是断言；带上 dump 路径），走
+  `CHAT-FINISH-TURN` 包好的那个 `on-message`（界面重画与落盘都走到）；**(B)** 把跑这一回合
+  那个线程的栈 dump 到状态目录的 `turn-stall-<时间戳>.log`。打栈用
+  `sb-thread:interrupt-thread` + `sb-debug:print-backtrace`，配一个「跑完了」标志加有限
+  等待，确认写完再关文件。同一段停滞只 dump 一次，进度恢复后再停滞可以再 dump；回合收尾
+  `chat-watchdog-stop` 置标志 + `bt:join-thread`，不留线程在进程里。任何一步出错都只
+  `ignore-errors`。**先 dump 再写说明**：拿不到栈时说明里就写「没能拿到」，不假装知道。
+  **为什么阈值默认给 300 秒**：一次 `./run.sh` 构建本来就会长时间不吐消息，阈值再小会天天
+  误报。
+- **顺手**：`code/chat/eikonal.chat.asd` 加 `bordeaux-threads` 依赖与两个新组件；
+  `code/chat/packages.lisp` 导出状态目录 / 落盘 / 恢复 / 停滞阈值；`chat.lisp` 里
+  `CHAT-APPEND` / `CHAT-BEGIN-TURN` / `CHAT-FINISH-TURN` / `SHUTDOWN-CHAT` 接上落盘，
+  `CHAT-FINISH-TURN` 接上看门狗（用 `(declaim (ftype …))` 先说一声，和 GUI 的
+  `MAKE-CHAT-RACK` 一个做法，免得编译 `chat.lisp` 时报「没这个函数」）。
+- **隔离真实状态目录**：`check-chat`、两个新审计、`probe-chat-panel` 与两个
+  `check-live-chat-dsh*` 都把 `EIKONAL_STATE_DIR` 指到 `/tmp/…` —— 否则它们真登记会话，
+  会往用户真实的 `~/.eikonal.d/chats.lisp`（坚果云同步目录）里塞假会话。`dev/bootstrap.lisp`
+  是审计**与真编辑器共用**的前置，所以不动它。
+- 验证：
+  * 新审计 `dev/audits/check-chat-store.lisp` **25 项 0 失败**（状态目录与文件名、消息/锚点/
+    用量 round-trip 一字不差、`*PRINT-LENGTH*` 截断陷阱、没登记的会话不写、没有已登记会话
+    时不覆盖已有文件、`:running` 存下来恢复成 `:idle` 并多出一条「被打断」说明、读取幂等、
+    文件不在不报错）。
+  * 新审计 `dev/audits/check-chat-stall.lisp` **16 项 0 失败**（睡 6 秒的假后端 + 阈值 1 秒：
+    面板侧拿到说明、说明是 `:error`、写了「没有任何新进展」与 dump 路径、dump 文件里认得出
+    `SLEEP` 帧、开头写了锚点、同一段停滞只有一个文件、一直有新消息就不 dump、同步路径也
+    追加进会话、回合结束后看门狗线程退出）。
+  * 原有 `check-chat` 63、`check-chat-stream` 10、`check-chat-reasoning` 15、
+    `check-chat-status` 16、`check-chat-questions` 28、`check-chat-dsh` 19 **全 0 失败**。
+  * `python3 tools/check-style.py` **141 个 .lisp 文件 0 问题**；`EIKONAL_RUN=0 ./run.sh`
+    → `BUILD-OK` / `CORE-IS-LANGUAGE-NEUTRAL` / `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+  * 真窗口探针 `dev/repl/probe-chat-panel.lisp`（`SDL_VIDEODRIVER=offscreen`）**80/80**。
+  * **没验到的**：真窗口里看门狗会不会误报（那要真跑一次卡住的模型回合；审计验的是阈值
+    与报的机制）；`chats.lisp` 被坚果云真同步之后的行为；GUI 启动恢复只在探针里间接碰到
+    （无窗审计验的是 `CHAT-STORE-LOAD` 本身）。
 
 ### 2026-10-09（上下方向键：绑到按**显示行**移动，左右之外那半截接上了）
 

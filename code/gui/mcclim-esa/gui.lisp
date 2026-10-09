@@ -413,6 +413,10 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
   ;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：在造 frame 之前读，配置才来得及生效。
   ;; 里面可以设凭据、改键表等；出错只报告不挡启动（见 init-file.lisp）。
   (load-init-file)
+  ;; 把上次的会话接回来（见 code/chat/store.lisp）。放在这儿的理由：初始化文件已经读完，
+  ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 dsh，恢复
+  ;; 出来的会话才接得上真后端。文件不在/读不动都当没有，不挡启动。
+  (chat:chat-store-load)
   (let ((frame (eikonal.clim:make-application-frame 'climacs)))
     (flet ((run ()
              ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时

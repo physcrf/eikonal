@@ -9,6 +9,11 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+;; 这一份会真的登记会话（CHAT-SESSION-FOR-ANCHOR 等）—— 把落盘指到临时目录，绝不往用户
+;; 真实的 ~/.eikonal.d/（本机是个坚果云同步目录）里写进审计造出来的假会话。
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-audit/state/")
+
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat" :silent t))
 

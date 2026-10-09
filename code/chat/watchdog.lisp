@@ -1,0 +1,179 @@
+;;; 回合停滞看门狗：一个回合连着好久没有新消息，就把跑回合那个线程的调用栈 dump 到状态
+;;; 目录，并往会话里写一条说明。
+;;;
+;;; 为什么要有它：**这个移植版里，一次卡住的请求或工具调用没有上限**。上游 TypeScript
+;;; 对空闲的流是有截止的（`deepseek-harness/packages/llm/llm-deepseek/src/protocols/
+;;; chat-completions/adapter.ts` 用 `idleWatchdog(upstream, connection.streamIdleTimeoutMs, …)`，
+;;; 报 `DeepSeek stream idle timeout after Nms`，messages 协议同款）；本端口**明确没移植
+;;; 那个 idle watchdog**，而且自己把这件事记在源码里（`llm/llm-deepseek/src/
+;;; messages-adapter.lisp` 与 `chat-adapter.lisp` 都写着 no idle watchdog / no abort
+;;; controller）。配置字段 `stream-idle-timeout-ms` 照旧解析进连接并校验取值（默认 300000
+;;; 毫秒），但**没有任何地方读它** —— 那条 300 秒的上限在移植版里不生效。于是模型卡在
+;;; 一次工具调用或一次请求上时，面板只会一直写「思考中……」，用户除了强杀没有别的办法，
+;;; 事后也查不出卡在哪。看门狗至少把现场留下来。
+;;;
+;;; 两点分寸：
+;;;
+;;;   * **进度不是时间**：正常的回合也可能长时间不吐字（模型正在跑一次 `./run.sh` 构建、
+;;;     或者一次很慢的工具调用）。所以判据是「连着 N 秒**没有新消息**」，默认 N 给 300 秒，
+;;;     说明文本里写「可能卡住」而不是断言卡住。
+;;;   * **别把回合带崩**：dump 栈、写文件、追加消息，任何一步出错都只 `ignore-errors`。
+;;;     看门狗是旁观者，它自己出问题不能影响正在跑的回合。
+;;;
+;;; 打断线程打栈（SBCL 的做法）：`sb-thread:interrupt-thread` 把一段函数塞给**跑回合的
+;;; 那个线程**去执行，那段函数里调 `sb-debug:print-backtrace`，打的才是那个线程的栈。
+;;; 打断是异步的，所以要一个「跑完了」的标志加有限等待：确认那段函数写完再关文件，不然
+;;; 文件可能在它写的时候被关掉。
+;;;
+;;; 生命周期：看门狗由 CHAT-FINISH-TURN 在回合开始时起、回合收尾时停（标志 + `bt:join-thread`），
+;;; 不留线程在进程里。
+(cl:in-package #:eikonal.chat)
+
+(defvar *chat-turn-stall-seconds* 300
+  "一个回合连着多少秒没有新消息才算「可能卡住」。
+
+默认给 300 秒是照顾**正跑得久**的工具（一次构建、一次大批量请求）：它们本来就不吐消息，
+阈值太小会天天误报。审计会绑到 1~2 秒来验这条路本身。")
+
+(defparameter +chat-watchdog-poll-seconds+ 1
+  "看门狗每隔多少秒看一次进度。")
+
+(defparameter +chat-watchdog-dump-wait-seconds+ 5
+  "打断线程之后最多等多少秒让它把栈写完。超时就放弃这一份栈，回合照常。")
+
+(defstruct (chat-watchdog (:constructor %make-chat-watchdog))
+  thread                                  ;守护线程本身
+  stop-p                                  ;置 T 让它退出（收尾时连 JOIN）
+  target)                                 ;跑这个回合的线程：dump 的是它的栈
+
+(defun chat-watchdog-nap (watchdog seconds)
+  "睡 SECONDS 秒，但每 0.1 秒醒一次看停止标志 —— 回合收尾时能马上退出，不用等满一拍。"
+  (loop repeat (max 1 (round (* seconds 10)))
+        until (chat-watchdog-stop-p watchdog)
+        do (sleep 0.1)))
+
+(defun chat-watchdog-timestamp ()
+  "写进 dump 文件开头的时间，人能读的本地时间。"
+  (multiple-value-bind (second minute hour day month year) (get-decoded-time)
+    (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d:~2,'0d:~2,'0d"
+            year month day hour minute second)))
+
+(defun chat-watchdog-dump-pathname ()
+  "这一份栈写到哪儿：状态目录下的 `turn-stall-<时间戳>.log`（和 chats.lisp 同一个目录）。"
+  (merge-pathnames (format nil "turn-stall-~d.log" (get-universal-time))
+                   (chat-state-directory)))
+
+(defun chat-watchdog-dump-stack (session watchdog path)
+  "把跑这个回合那个线程的调用栈 dump 到 PATH，返回拿没拿到（拿不到给 NIL）。
+
+`sb-thread:interrupt-thread` 是异步的：打断函数写完会立一个标志，这里等它立起来再关
+文件。目标线程已经死了、或者正卡在不可中断的调用里，都只是拿不到栈而已。"
+  (let ((target (chat-watchdog-target watchdog))
+        (done (list nil)))
+    (ensure-directories-exist path)
+    (with-open-file (out path :direction :output :if-exists :supersede
+                              :if-does-not-exist :create
+                              :external-format :utf-8)
+      (format out "~&会话锚点：~a~%时间：~a~%说明：下面这份调用栈是线程被**中断**时打的（interrupt-thread），不是它自己暂停时的完整现场；能看到它当时正停在哪一层。~2%"
+              (or (chat-session-anchor session) "(没有锚点)")
+              (chat-watchdog-timestamp))
+      (finish-output out)
+      (when (and target (bt:thread-alive-p target))
+        (ignore-errors
+         (sb-thread:interrupt-thread
+          target
+          (lambda ()
+            (ignore-errors (sb-debug:print-backtrace :stream out :count 200))
+            (ignore-errors (finish-output out))
+            (setf (car done) t))))
+        (loop repeat (round (* +chat-watchdog-dump-wait-seconds+ 10))
+              until (car done)
+              do (sleep 0.1)))
+      (format out "~2%~:[没能在超时内拿到线程栈（它可能正卡在不可中断的调用里）~;调用栈到此为止~]~%"
+              (car done)))
+    (and (car done) path)))
+
+(defun chat-watchdog-stall-text (seconds path dumped)
+  "看门狗那条说明的正文：停滞了多少秒、dump 文件在哪，以及**实际** dump 成功没有。
+
+`dumped` 为真写「已 dump 到」，为假写「没能拿到」—— dump 有可能超时/线程已死，那时
+不能写「已 dump 到 X」假装知道。抽成函数是为了把那两处长句子从 REPORT 里拿出来。"
+  (format nil "这一回合已经 ~d 秒没有任何新进展，dsh 那边可能卡在某个工具调用或请求上（也可能只是工具跑得久，比如一次构建）。~a"
+          seconds
+          (if dumped
+              (format nil "跑这一回合那个线程的调用栈已 dump 到 ~a" path)
+              (format nil "想 dump 跑这一回合那个线程的调用栈，但没能拿到（写入 ~a 时超时，文件里只有头部）"
+                      path))))
+
+(defun chat-watchdog-report (session watchdog seconds publish)
+  "停滞够了：**(A)** dump 跑这个回合那个线程的栈，**(B)** 往会话里写一条说明（带结果）。
+
+**先 dump、再写说明**：dump 有可能拿不到栈（线程已死、或卡在不可中断的调用里超时）。
+那时说明里就不能写「已 dump 到 X」假装知道 —— 按实际拿没拿到分开写。
+
+说明消息走 `PUBLISH`（CHAT-FINISH-TURN 包好的那个 on-message：先记进会话、再交给界面
+重画，落盘也随之触发）。同步路径没有 `PUBLISH`，就只记进会话。
+
+**不能走** CHAT-FINISH-TURN 里那层「计数」的包装：那条说明本身不算回合的进度新消息，
+算进去会把「已经 dump 过」的标记清掉，同一段停滞就会反复 dump。"
+  (let* ((path (chat-watchdog-dump-pathname))
+         (dumped (ignore-errors (chat-watchdog-dump-stack session watchdog path))))
+    (ignore-errors
+     (let ((message (make-chat-message :assistant
+                                       (chat-watchdog-stall-text seconds path dumped)
+                                       :kind :error :error-p t)))
+       (if publish (funcall publish message) (chat-append session message))))
+    dumped))
+
+(defun chat-watchdog-loop (watchdog session progress publish stall-seconds)
+  "看门狗的主循环：每 `+CHAT-WATCHDOG-POLL-SECONDS+` 秒看一次进度。
+
+进度（`PROGRESS`，读「这一回合已经产出了多少条消息」）涨了就记住新的时间点、清掉「已经
+dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同一段停滞只报一次** —— 进度
+恢复之后再停滞，可以再报。"
+  (let ((last-progress (ignore-errors (funcall progress)))
+        (last-change (get-internal-real-time))
+        (dumped-p nil))
+    (loop until (chat-watchdog-stop-p watchdog)
+          do (chat-watchdog-nap watchdog +chat-watchdog-poll-seconds+)
+             (unless (chat-watchdog-stop-p watchdog)
+               (let ((now (ignore-errors (funcall progress))))
+                 (cond ((and now (> now (or last-progress 0)))
+                        (setf last-progress now
+                              last-change (get-internal-real-time)
+                              dumped-p nil))
+                       ((and (not dumped-p)
+                             (>= (chat-seconds-since last-change) stall-seconds))
+                        (setf dumped-p t)
+                        (ignore-errors
+                         (chat-watchdog-report session watchdog
+                                               (round (chat-seconds-since last-change))
+                                               publish)))))))))
+
+(defun chat-watchdog-start (session progress publish stall-seconds)
+  "为这一回合起一条看门狗，返回它；起不来给 NIL（回合照常跑）。
+
+`progress` 是一个无参函数，读这一回合已产出的消息条数；`publish` 是收说明消息的那个
+函数（可能是 NIL）。`stall-seconds` 在这里就取好值传进去 —— 看门狗线程在别的线程里跑，
+把阈值当参数带过去，别指望它继承调用处的动态绑定。"
+  (handler-case
+      (let ((watchdog (%make-chat-watchdog
+                       :stop-p nil
+                       ;; dump 的是**跑回合的那个线程**：现在就在它上面，先抓住。
+                       :target (bt:current-thread))))
+        (setf (chat-watchdog-thread watchdog)
+              (bt:make-thread
+               (lambda ()
+                 (chat-watchdog-loop watchdog session progress publish stall-seconds))
+               :name "eikonal 回合停滞看门狗"))
+        watchdog)
+    (error (condition)
+      (warn "起不了回合停滞看门狗（回合照常跑）：~a" condition)
+      nil)))
+
+(defun chat-watchdog-stop (watchdog)
+  "让看门狗退出并等它真的退出（回合收尾调用）。WATCHDOG 是 NIL 时什么都没做。"
+  (when watchdog
+    (setf (chat-watchdog-stop-p watchdog) t)
+    (ignore-errors (bt:join-thread (chat-watchdog-thread watchdog)))
+    t))

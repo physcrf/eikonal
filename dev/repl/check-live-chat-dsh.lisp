@@ -33,6 +33,11 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
+;; 这一趟会登记会话、跑回合，落盘别往用户真实的 ~/.eikonal.d/（坚果云同步目录）写。
+;; 注意：编辑器启动那一下已经过去，想连启动时的登记也隔离，要在起 REPL 之前 export
+;; EIKONAL_STATE_DIR；这一行至少把本脚本之后的所有落盘指到临时目录。
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-live-chat-dsh/")
+
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat.dsh" :silent t))
 

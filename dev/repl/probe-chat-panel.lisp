@@ -12,6 +12,9 @@
 ;;; 丢到别的线程）只有真窗口能证明，无窗审计碰不到。
 (cl:in-package #:cl-user)
 (load "/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
+;; 探针会真的登记会话（面板启动就接上当前标签页的锚点，打开目录时还建新的）—— 把落盘
+;; 指到临时目录，绝不往用户真实的 ~/.eikonal.d/（本机是个坚果云同步目录）塞垃圾会话。
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-panel-probe/")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim" :silent t)
   (ql:quickload "eikonal.mcclim.render" :silent t))

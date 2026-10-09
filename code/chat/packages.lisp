@@ -43,6 +43,13 @@
    ;; 一次回合的两半：界面拿它们把「记下用户那条」与「跑后端」分到不同线程上（见 GUI 层）。
    #:chat-begin-turn
    #:chat-finish-turn
+   ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
+   #:chat-state-directory
+   #:chat-store-pathname
+   #:chat-store-save
+   #:chat-store-load
+   ;; 回合停滞看门狗（见 WATCHDOG.LISP）：连着这么久没有新消息就 dump 一次线程栈。
+   #:*chat-turn-stall-seconds*
    ;; 把「当前页面正文」拼到发给后端的文本前面（见 GUI 的 CURRENT-PAGE-CONTEXT）
    #:chat-attach-context
    ;; 后端协议

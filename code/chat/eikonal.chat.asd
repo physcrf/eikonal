@@ -3,7 +3,12 @@
   ;; 系统里（EIKONAL.CHAT.DSH），加载时自己登记进后端的登记表。
   :depends-on ("eikonal.base"
                ;; CHAT.LISP 直接用 uiop 的路径名工具；与 EIKONAL.CHAT.DSH.ASD 的声明一致。
-               "uiop")
+               "uiop"
+               ;; 落盘用 bt 的锁把并发写串起来，停滞看门狗用 bt 的线程与 join。
+               "bordeaux-threads")
   :serial t
+  ;; 先会话模型，再落盘与看门狗：后两者都直接用 CHAT.LISP 里的会话、消息与计时。
   :components ((:file "packages")
-               (:file "chat")))
+               (:file "chat")
+               (:file "store")
+               (:file "watchdog")))

@@ -1,0 +1,188 @@
+;;; 审计 21：回合停滞看门狗（code/chat/watchdog.lisp）—— 连着几秒没有新消息就写说明、
+;;; dump 跑这一回合那个线程的栈，同一段停滞只 dump 一次，回合结束线程就退出。
+;;;
+;;; 为什么要有它：移植版的 dsh 传输层没移植上游的 idle watchdog（见 WATCHDOG.LISP 文件头），
+;;; 一次卡住的请求或工具调用没有上限。看门狗是事后唯一能查的东西，所以它自己必须真的会响、
+;;; 响的时候栈真的打下来了、而且不能把正在跑的回合带崩。
+;;;
+;;; 阈值绑到 1 秒、假后端睡 6 秒来验这条路本身；**真窗口里会不会误报**不在这儿验。
+;;;
+;;; **全程把 EIKONAL_STATE_DIR 指到临时目录**：dump 文件就写在状态目录里，不能往用户真实
+;;; 的 `~/.eikonal.d/` 丢垃圾。
+;;;
+;;;   sbcl --non-interactive --load check-chat-stall.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+;; 状态指到临时目录（dump 文件落在这儿）。
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-stall-audit/")
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.chat" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+;; 阈值必须**全局**设小：回合在线程里跑，动态绑定的 let 不会跟着线程走（实测），
+;; 而 `CHAT-FINISH-TURN` 是在那条线程上读这个变量的。审计是独立进程，改全局没有副作用。
+(setf eikonal.chat:*chat-turn-stall-seconds* 1)
+
+(defun reset-sessions ()
+  (setf eikonal.chat::*chat-sessions* '()
+        eikonal.chat::*chat-store-loaded-p* nil))
+
+(defun clear-state-dir ()
+  (ignore-errors (uiop:delete-directory-tree
+                  (uiop:ensure-directory-pathname
+                   (eikonal.chat:chat-state-directory)) :validate t))
+  (ensure-directories-exist (eikonal.chat:chat-state-directory)))
+
+(defun dump-files ()
+  "状态目录里的 dump 文件，按名字排序。"
+  (sort (directory (merge-pathnames "turn-stall-*.log"
+                                    (eikonal.chat:chat-state-directory)))
+        #'string< :key #'namestring))
+
+(defun file-string (path)
+  (with-open-file (in path :external-format :utf-8)
+    (let ((text (make-string (file-length in))))
+      (subseq text 0 (read-sequence text in)))))
+
+(defun last-message (session)
+  (car (last (eikonal.chat:chat-session-messages session))))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 什么都不做、只睡 6 秒的假后端：看门狗该响
+;;; ---------------------------------------------------------------------------
+
+(defclass sleeping-backend (eikonal.chat:chat-backend) ())
+
+(defmethod eikonal.chat:chat-backend-name ((backend sleeping-backend))
+  "stall-test")
+
+(defmethod eikonal.chat:chat-backend-send ((backend sleeping-backend) session prompt
+                                           &key on-message)
+  (declare (ignore backend session prompt on-message))
+  (sleep 6)
+  (list (eikonal.chat:make-chat-message :assistant "慢答")))
+
+(reset-sessions)
+(clear-state-dir)
+(let* ((seen '())
+       (session (eikonal.chat:make-chat-session
+                 :anchor #p"/tmp/eikonal-chat-stall-audit/stall/"
+                 :backend (make-instance 'sleeping-backend)))
+       (thread (bt:make-thread
+                (lambda ()
+                  (eikonal.chat:chat-send session "问"
+                                          :on-message (lambda (message) (push message seen)))))))
+  (bt:join-thread thread)
+  (let ((stall (first seen)))
+    (check "面板那侧（ON-MESSAGE）拿到一条说明消息" (not (null stall)))
+    (check "说明消息是 :error / error-p（不是普通回答）"
+           (and stall
+                (eq (eikonal.chat:chat-message-kind stall) :error)
+                (eikonal.chat:chat-message-error-p stall)))
+    (check "说明文本写的是「没有新进展」（措辞是可能卡住，不是断言卡住）"
+           (and stall (search "没有任何新进展" (eikonal.chat:chat-message-text stall)))
+           (and stall (eikonal.chat:chat-message-text stall)))
+    (check "说明文本里写了 dump 文件的路径"
+           (and stall (search "turn-stall" (eikonal.chat:chat-message-text stall))))
+    (check "会话里也有了这条说明，回合收尾状态回 :idle"
+           (and (eq (eikonal.chat:chat-session-state session) :idle)
+                (find "没有任何新进展" (eikonal.chat:chat-session-messages session)
+                      :key #'eikonal.chat:chat-message-text :test #'search)))
+    (check "后端那条答复照常收尾进来（看门狗没把回合带崩）"
+           (let ((last (last-message session)))
+             (and (eq (eikonal.chat:chat-message-kind last) :text)
+                  (string= (eikonal.chat:chat-message-text last) "慢答")))))
+  (let ((dumps (dump-files)))
+    (check "状态目录里出现了一个 dump 文件" (= (length dumps) 1)
+           (format nil "~a 个" (length dumps)))
+    (check "同一段停滞只 dump 一次（睡 6 秒，阈值 1 秒，仍然只有一个文件）"
+           (= (length dumps) 1)
+           (format nil "~s" (mapcar #'namestring dumps)))
+    (when dumps
+      (let ((text (file-string (first dumps))))
+        (check "dump 文件里能认出击中时的栈（含 SLEEP 之类的帧）"
+               (not (null (search "SLEEP" (string-upcase text))))
+               (subseq text 0 (min 200 (length text))))
+        (check "dump 文件开头写了会话锚点"
+               (search "stall/" text))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 有进度就不 dump：每 0.4 秒交一条消息的假后端
+;;; ---------------------------------------------------------------------------
+
+(defclass chatty-backend (eikonal.chat:chat-backend)
+  ((count :initarg :count :initform 6 :accessor chatty-backend-count)))
+
+(defmethod eikonal.chat:chat-backend-name ((backend chatty-backend))
+  "chatty-test")
+
+(defmethod eikonal.chat:chat-backend-send ((backend chatty-backend) session prompt
+                                           &key on-message)
+  (declare (ignore session prompt))
+  (dotimes (index (chatty-backend-count backend))
+    (sleep 0.4)
+    (when on-message
+      (funcall on-message
+               (eikonal.chat:make-chat-message :assistant (format nil "第 ~d 步" index)
+                                               :kind :reasoning))))
+  '())
+
+(reset-sessions)
+(clear-state-dir)
+(let* ((seen '())
+       (session (eikonal.chat:make-chat-session
+                 :anchor #p"/tmp/eikonal-chat-stall-audit/chatty/"
+                 :backend (make-instance 'chatty-backend)))
+       (thread (bt:make-thread
+                (lambda ()
+                  (eikonal.chat:chat-send session "问"
+                                          :on-message (lambda (message) (push message seen)))))))
+  (bt:join-thread thread)
+  (check "一直有新消息就不报停滞（进度涨了，计时重置）"
+         (null (dump-files))
+         (format nil "~s" (mapcar #'namestring (dump-files))))
+  (check "边跑边交的六条一条不少地到了面板那侧" (= (length seen) 6)
+         (format nil "~a 条" (length seen)))
+  (check "这种回合照常收尾回 :idle"
+         (eq (eikonal.chat:chat-session-state session) :idle)))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 同步路径（没有 ON-MESSAGE）：说明只记进会话，照样 dump
+;;; ---------------------------------------------------------------------------
+
+(reset-sessions)
+(clear-state-dir)
+(let* ((session (eikonal.chat:make-chat-session
+                 :anchor #p"/tmp/eikonal-chat-stall-audit/sync/"
+                 :backend (make-instance 'sleeping-backend)))
+       (thread (bt:make-thread (lambda () (eikonal.chat:chat-send session "问")))))
+  (bt:join-thread thread)
+  (let ((stall (find "没有任何新进展" (eikonal.chat:chat-session-messages session)
+                     :key #'eikonal.chat:chat-message-text :test #'search)))
+    (check "没有 ON-MESSAGE 时，说明只追加到会话里" (not (null stall)))
+    (check "没有 ON-MESSAGE 时也照样 dump 了线程栈" (= (length (dump-files)) 1)
+           (format nil "~a 个" (length (dump-files))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 回合结束，守护线程必须退出（别留在进程里）
+;;; ---------------------------------------------------------------------------
+
+(check "所有看门狗线程都退出了"
+       (null (remove-if-not (lambda (thread)
+                              (search "看门狗" (or (bt:thread-name thread) "")))
+                            (bt:all-threads))))
+
+(format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))
