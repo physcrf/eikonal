@@ -285,28 +285,45 @@
 (defun chat-draw-reasoning (pane message)
   "把一条思考画成一个框：略缩时框里只有一行略缩说法，展开时框住全文。
 
-顺带把框的纵向区间记进 *CHAT-REASONING-REGIONS*（点击靠它命中）。区间是**画框前后各读
-一次文本光标**得到的，但每次读之前都先 FINISH-OUTPUT：不先把挂着的文本输出记录收掉，
-STREAM-CURSOR-POSITION 读到的还是上一次文本输出时的位置（真窗口里实测：不 FINISH 的话
-前后两次读到同一个 y，框的区间就成了零高度，点不中）；FINISH-OUTPUT 会关掉那条记录，
-光标于是落到框下面。"
+顺带把框的纵向区间记进 *CHAT-REASONING-REGIONS*（点击靠它命中）。区间直接取**框那条
+输出记录**的外接矩形，**不靠文本光标** —— 在真窗口的重画路上光标靠不住（2026-10-09 实测）：
+
+  1. `FINISH-OUTPUT` 在重画期间可能被推迟：`STREAM-FINISH-OUTPUT` 的 `:AROUND` 方法在
+     `*CHANGING-STREAM*` 非 NIL 时把整件事压后，文本输出记录因此不收，
+     `STREAM-CURSOR-POSITION` 读到的还是画框之前那个 y —— 于是每个框都记成同一个零高度
+     区间，点它永远不中（原来那条「先 FINISH-OUTPUT 就好了」只在某些重画路上成立）。
+  2. 就算改用 `STREAM-CLOSE-TEXT-OUTPUT-RECORD` 直接把文本记录收掉，`SURROUNDING-OUTPUT-
+     WITH-BORDER` 插进来的那条框记录也**不会让文本光标往下走** —— 实测两个框画在同一行
+     上（后一个 x 接着前一个），后面的正文跟着排到框右边。
+
+所以这里：画完框先收掉文本记录（框记录这时才被摆进流坐标，外接矩形才是流坐标；在那之前
+读到的是它自己的局部坐标，从负值起算），取它的 `y1`/`y2` 当区间，再把光标显式挪到框
+下沿 —— 后面的内容（下一个框、正文）才会排在它下面。"
   (let ((text (string-right-trim '(#\Newline #\Return)
                                  (chat:chat-message-text message)))
         (expanded (chat-reasoning-expanded-p message)))
-    (finish-output pane)
-    (let ((y1 (nth-value 1 (eikonal.clim:stream-cursor-position pane))))
-      (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
-        (eikonal.clim:surrounding-output-with-border
-            (pane :shape :rounded :padding-x 6 :padding-y 4)
-          (format pane "思考 ~a ~a~a~%"
-                  (if expanded "▾" "▸")
-                  (chat-reasoning-summary text)
-                  (if expanded "（点一下收起）" "（点一下展开）"))
-          (when expanded
-            (format pane "~a~%" text))))
-      (finish-output pane)
-      (push (list message y1 (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
-            (gethash pane *chat-reasoning-regions*)))))
+    (eikonal.clim:stream-close-text-output-record pane)
+    (multiple-value-bind (cx cy)
+        (eikonal.clim:stream-cursor-position pane)
+      (declare (ignore cy))
+      (let ((record
+              (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+                (eikonal.clim:surrounding-output-with-border
+                    (pane :shape :rounded :padding-x 6 :padding-y 4)
+                  (format pane "思考 ~a ~a~a~%"
+                          (if expanded "▾" "▸")
+                          (chat-reasoning-summary text)
+                          (if expanded "（点一下收起）" "（点一下展开）"))
+                  (when expanded
+                    (format pane "~a~%" text))))))
+        ;; 收掉文本记录，框记录这时才在流坐标里（见函数注释）。
+        (eikonal.clim:stream-close-text-output-record pane)
+        (multiple-value-bind (x1 y1 x2 y2)
+            (eikonal.clim:bounding-rectangle* record)
+          (declare (ignore x1 x2))
+          (push (list message y1 y2) (gethash pane *chat-reasoning-regions*))
+          ;; 光标挪到框下沿：后面的内容排在框下面（不这么做会接着画在框右边）。
+          (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
 
 (defun chat-draw-message (pane message)
   "把一条消息写进 PANE：一行前缀 + 正文，正文里的换行照原样保留。

@@ -183,12 +183,19 @@
   (apply #'blue-pixels-in (pane-rect pane :height height)))
 
 (defun click-pane (pane x y)
-  "在 PANE 的 (X, Y) 上合成一次左键按下 —— 走的就是窗格自己的 HANDLE-EVENT。"
-  (eikonal.clim:handle-event
-   pane (make-instance 'eikonal.clim:pointer-button-press-event
-                       :sheet pane :x x :y y :modifier-state 0
-                       :pointer (eikonal.clim:port-pointer (eikonal.clim:find-port))
-                       :button eikonal.clim:+pointer-left-button+)))
+  "在 PANE 的 (X, Y)（**窗格坐标**）上合成一次左键按下 —— 走的就是窗格自己的 HANDLE-EVENT。
+
+DEVICE-EVENT 的初始化会用窗格的原生变换把 :X/:Y 反算一次（sheet-x = untransform(native,
+x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**成原生坐标再传进去 —— 原来直接
+把窗格坐标当原生坐标传，等于多减了一次窗格在窗口里的原点；区间大的时候碰巧还能中，
+正是那个「一个略缩框高 123 像素」的错误区间把它盖住了（2026-10-09 改）。"
+  (multiple-value-bind (nx ny)
+      (eikonal.clim:transform-position (eikonal.clim:sheet-native-transformation pane) x y)
+    (eikonal.clim:handle-event
+     pane (make-instance 'eikonal.clim:pointer-button-press-event
+                         :sheet pane :x (round nx) :y (round ny) :modifier-state 0
+                         :pointer (eikonal.clim:port-pointer (eikonal.clim:find-port))
+                         :button eikonal.clim:+pointer-left-button+))))
 
 ;; 输入框是**面板的一部分**，不是一块编辑窗口、也不是一个标签页：它挂在标签表里（视图
 ;; 一挂就进去），所以这两条要把它挡住（见 GUI.LISP 的 FRAME:BUFFERS / FRAME:WINDOWS）。
@@ -602,8 +609,11 @@
          (next (find second regions :key #'first)))
     (check "重画之后两个思考框的位置都记下来了" (and region next)
            (format nil "~s" (mapcar #'rest regions)))
-    (check "两个框不重叠（框画完光标真的往下走了）"
-           (and region next (<= (third region) (second next)))
+    (check "两个框不重叠、都在对方下面（框画完光标真的往下走了）"
+           (and region next
+                (plusp (- (third region) (second region)))
+                (plusp (- (third next) (second next)))
+                (< (third region) (second next)))
            (format nil "第一个 ~s，第二个 ~s" (rest region) (and next (rest next))))
     (when region
       (let* ((y1 (second region))
@@ -624,6 +634,139 @@
         (sleep 0.5)
         (check "再点一下收回去"
                (not (eikonal.clim.base::chat-reasoning-expanded-p message)))))))
+
+;;; 6b) **满幅面板**（开窗默认：编辑区藏起来，面板铺满整幅）下同样成立。
+;;;
+;;; 这是用户默认看到的构型，也是最容易把这个 bug 露出来的地方：略缩框那条输出记录
+;;; （SURROUNDING-OUTPUT-WITH-BORDER 插进来的）不推进文本光标时，下一个框会画在前一个
+;;; **右边**（同一 y），记下的区间是零高度 —— 点它永远不中。窄面板里框折行到下一行，
+;;; 症状被盖住了，所以上面那条在编辑区可见的布局下测不出来。这一条把编辑区先收起来再量。
+(let ((was-visible (eikonal.clim.base::frame-editor-visible-p *climacs*)))
+  (when was-visible
+    (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-toggle-editor))
+    (sleep 0.8))
+  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+  (sleep 0.8)
+  (let* ((messages (eikonal.clim.base::reasoning-messages
+                    (eikonal.clim.base::frame-chat-session *climacs*)))
+         (regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+         (rs (remove nil (mapcar (lambda (m) (find m regions :key #'first)) messages))))
+    (check "满幅面板下每个思考框的区间都不是零高度"
+           (and rs (every (lambda (r) (plusp (- (third r) (second r)))) rs))
+           (format nil "~s" (mapcar #'rest rs)))
+    (check "满幅面板下两个框纵向不相交（真的一个在另一个下面）"
+           (and (>= (length rs) 2)
+                (< (third (first rs)) (second (second rs))))
+           (format nil "~s" (mapcar #'rest rs)))
+    (when rs
+      (let ((m (first (first rs)))
+            (y (round (+ (second (first rs)) (third (first rs))) 2)))
+        (eikonal.clim.base::set-chat-reasoning-expanded m nil)
+        (click-pane *transcript* 20 y)
+        (sleep 0.5)
+        (check "满幅面板下点一下框也能展开"
+               (eikonal.clim.base::chat-reasoning-expanded-p m)))))
+  (when was-visible
+    (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-toggle-editor))
+    (sleep 0.8)))
+
+;;; 7c) 真鼠标那一路：事件从 port 进来（坐标要经过「屏幕 → 窗格」的变换，滚动跟着换算）。
+;;;
+;;; 上面那两次点的是**近路**：直接调 HANDLE-EVENT，坐标原样当窗格坐标用 —— 事件分发那一层
+;;; 的坐标变换、以及「这一下到底落到哪块窗格」都没经过。用户点的却是后面这条。
+(defparameter *transcript-clicks* 0
+  "真事件落到对话区窗格上的次数（诊断用）。")
+
+(defmethod eikonal.clim:handle-event :around
+    ((pane eikonal.clim.base::chat-transcript-pane)
+     (event eikonal.clim:pointer-button-press-event))
+  (incf *transcript-clicks*)
+  (call-next-method))
+
+(let* ((regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+       (region (first regions)))
+  (when region
+    (destructuring-bind (message y1 y2) region
+      (let* ((x 20)
+             (y (round (+ y1 y2) 2))
+             (port (eikonal.clim:find-port))
+             (top (eikonal.clim:frame-top-level-sheet *climacs*))
+             (before *transcript-clicks*))
+        (multiple-value-bind (nx ny)
+            (eikonal.clim:transform-position
+             (eikonal.clim:sheet-native-transformation *transcript*) x y)
+          (eikonal.clim:distribute-event
+           port
+           (make-instance 'eikonal.clim:pointer-button-press-event
+                          :sheet top :x (round nx) :y (round ny)
+                          :modifier-state 0
+                          :pointer (eikonal.clim:port-pointer port)
+                          :button eikonal.clim:+pointer-left-button+))
+          (sleep 0.8)
+          (check "真鼠标那一路：事件确实落到对话区窗格上"
+                 (> *transcript-clicks* before)
+                 (format nil "点击计数 ~d → ~d（窗格 (~d ~d) → 窗口 (~d ~d)）"
+                         before *transcript-clicks* x y (round nx) (round ny)))
+          (check "真鼠标那一路点思考框也能展开"
+                 (eikonal.clim.base::chat-reasoning-expanded-p message)
+                 (format nil "展开=~s（框区间 ~s）"
+                         (eikonal.clim.base::chat-reasoning-expanded-p message)
+                         (rest region))))))))
+
+;;; 7d) **滚动之后**再点：真鼠标的坐标要经过「屏幕 → 窗格」的变换，滚动偏移也在里面。
+;;;
+;;; 面板里对话一长就要往下滚，这时用户点的坐标（窗口坐标）和区间（窗格内容坐标）差着
+;;; 一个滚动偏移 —— 上面那条没滚，测不出这一层。
+(when (plusp (length (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*)))
+  ;; 先保证有内容可滚：没有就再塞几条。
+  (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+    (dotimes (i 12)
+      (eikonal.chat:chat-append-message session :assistant
+                                         (format nil "滚一滚 ~d" i)))
+    (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+    (sleep 0.8))
+  ;; 滚到底（向下 4000 像素；超了会被夹住）。
+  (ignore-errors (eikonal.clim:scroll-extent *transcript* 0 4000))
+  (sleep 0.8)
+  (let* ((viewport (eikonal.clim:sheet-parent *transcript*))
+         (offset (nth-value 1 (eikonal.clim:untransform-position
+                               (eikonal.clim:sheet-transformation *transcript*) 0 0)))
+         (viewport-height (eikonal.clim:bounding-rectangle-height viewport))
+         (regions (gethash *transcript* eikonal.clim.base::*chat-reasoning-regions*))
+         ;; 挑一个**现在看得见**的框（区间与可视区有交集），点它的可见部分中间。
+         (candidate
+           (find-if (lambda (region)
+                      (destructuring-bind (message y1 y2) region
+                        (declare (ignore message))
+                        (and (> y2 offset) (< y1 (+ offset viewport-height)))))
+                    regions)))
+    (check "滚过之后画面里还有思考框可点" (not (null candidate))
+           (format nil "滚动偏移 ~a，可视高 ~a，框 ~s"
+                   (round offset) (round viewport-height)
+                   (mapcar #'rest regions)))
+    (when candidate
+      (destructuring-bind (message y1 y2) candidate
+        (let* ((x 20)
+               (y (round (/ (+ (max y1 offset) (min y2 (+ offset viewport-height))) 2)))
+               (port (eikonal.clim:find-port))
+               (top (eikonal.clim:frame-top-level-sheet *climacs*)))
+          (eikonal.clim.base::set-chat-reasoning-expanded message nil)
+          (multiple-value-bind (nx ny)
+              (eikonal.clim:transform-position
+               (eikonal.clim:sheet-native-transformation *transcript*) x y)
+            (eikonal.clim:distribute-event
+             port
+             (make-instance 'eikonal.clim:pointer-button-press-event
+                            :sheet top :x (round nx) :y (round ny)
+                            :modifier-state 0
+                            :pointer (eikonal.clim:port-pointer port)
+                            :button eikonal.clim:+pointer-left-button+))
+            (sleep 0.8)
+            (check "滚过之后真鼠标点思考框也能展开"
+                   (eikonal.clim.base::chat-reasoning-expanded-p message)
+                   (format nil "展开=~s（点的是窗格 (~d ~d) → 窗口 (~d ~d)，框区间 ~s）"
+                           (eikonal.clim.base::chat-reasoning-expanded-p message)
+                           x y (round nx) (round ny) (list y1 y2)))))))))
 
 ;;; 7) 面板最下面那行状态：回合跑着是耗时，跑完是 token 用量与总时间
 ;;;
