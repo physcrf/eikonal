@@ -112,6 +112,9 @@
 (when (and *frame* (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :enabled))
   (stop-climacs *frame*))
 (start-climacs)
+;; **编辑区要开出来**：开窗默认只留聊天面板（Trae solo），那时字打给聊天输入框、编辑键
+;; 到不了编辑缓冲区（模式表里那条 C-l、com-set-mode 都会红）。这个测试说的是编辑区的事。
+(eikonal.clim.base::set-editor-visible *frame* t)
 ;; **计数器要清零**：同一个镜像里可能已经跑过别的测试（它们也用这两个变量）。
 (setf *checks* 0 *failures* 0)
 (sleep 2)

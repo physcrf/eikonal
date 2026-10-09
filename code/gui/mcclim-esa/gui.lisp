@@ -1,5 +1,5 @@
 ;;; climacs frame 本身：窗口尺寸、窗格（文本区 + info + minibuffer）的构建、
-;;; 「Buffers」菜单栏、滚动时的光标跟随，以及命令执行与重画的各个 method。
+;;; 「Buffers」菜单表、滚动时的光标跟随，以及命令执行与重画的各个 method。
 ;;; 窗口分区用的 rack 子类也在这里（见下面 HRACK-PANE 的说明）。
 (cl:in-package #:eikonal.clim.base)
 
@@ -12,14 +12,10 @@
 
 (defparameter *window-width* 1600)
 
-;;; 标签栏的高度：一行字加一点边距。它和 info 窗格、minibuffer 一样是「由字号推导的
-;;; 固定高度」，而且 frame 的布局要按它给文本区留位置，所以定义放在这里、和它们一起
-;;; （窗格类 TAB-BAR-PANE 仍在 TAB-BAR.LISP）。
-(defparameter *tab-bar-height* (round (* 1.6 *font-size*)))
-
-;;; 1300 是「标签栏接进来之前」文本区 + info + minibuffer 的总高。标签栏是从上面
-;;; **加**上去的，所以窗口跟着长高这么多——文本区因此和以前一样大。
-(defparameter *window-height* (+ 1300 *tab-bar-height*))
+;;; 1300 是文本区 + info + minibuffer 的总高。窗口顶部那条浏览器式标签栏已经去掉，
+;;; 所以窗口高度就是这份内容的高度：开窗比带标签栏时矮一条，文本区像素高度不变。
+;;; 缓冲区名现在由底部 info 窗格那条 mode line 承担（Emacs 惯例，见 DISPLAY-INFO）。
+(defparameter *window-height* 1300)
 
 ;;; info 窗格和 minibuffer 只放一行，高度就是当前字体的一行加一点内边距——
 ;;; 写死数字的话，*FONT-SIZE* 一变大就会把文字裁掉。
@@ -157,8 +153,8 @@
     (eikonal.clim.view.fundamental:forget-painted-state history)
     (setf (eikonal.clim:stream-default-view pane) climacs-clim-view)
     (when previous (ignore-errors (base:hide-view previous)))
-    ;; 挂上窗格的 view 就是这个 frame 的一个 view：frame:buffers（标签栏、modeline
-    ;; 都读它）从 (BASE:VIEWS FRAME) 来。这里必须和 ADOPT-FRAME 推**同一种对象**
+    ;; 挂上窗格的 view 就是这个 frame 的一个 view：frame:buffers（mode line 等读它）从
+    ;; (BASE:VIEWS FRAME) 来。这里必须和 ADOPT-FRAME 推**同一种对象**
     ;; （它推 (CLIMACS-VIEW CLIM-VIEW)），否则列表里混两种 view，帧的两个方法
     ;; （frame:buffers 走 base:analyzer、frame:windows 走 base:window）就各自按
     ;; 自己认的那种去找方法，另一半会抛 NO-APPLICABLE-METHOD。
@@ -181,8 +177,11 @@
 
 ;;; 文本窗格的可视区高度。scroller 的高度必须给具体值：eikonal.clim:+FILL+ 到后端会变成
 ;;; 10^18 像素，MAKE-IMAGE 不接受。这个值也决定窗口开多高（见 *WINDOW-HEIGHT*）。
+;;;
+;;; 顶部标签栏去掉之后，窗口高度就是内容高度，这里只减上下两块 status（info + minibuffer）；
+;;; 文本区的可见像素高度因此和带标签栏时**完全一样**。
 (defparameter *window-scroll-height*
-  (- *window-height* (* 2 *status-pane-height*) *tab-bar-height*))
+  (- *window-height* (* 2 *status-pane-height*)))
 
 ;;; 左侧聊天面板（见 chat.lisp）：宽固定，高与文本区一样（滚动区 + 输入行两条），
 ;;; 于是面板与文本编辑并排时上下都对齐。文本区拿剩下的宽 —— **两边都要给具体值**：
@@ -256,14 +255,17 @@ scroller，父级永远是 viewport。"
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 CLIMACS → "Climacs"，
   ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
-  ;; 菜单栏去掉了：顶部只留标签栏。缓冲区相关的命令仍在命令表与快捷键里
-  ;; （C-M-N 新建、C-M-W 关闭、C-x C-f / C-x C-s / C-x C-w、C-M-O 打开），
-  ;; REFRESH-BUFFER-MENU 找不到菜单栏会自己跳过。
+  ;; 顶部的浏览器式标签栏去掉了：缓冲区名由底部 info 那条 mode line 承担（Emacs 惯例）。
+  ;; 切缓冲区走 C-x b / C-M-N / C-M-W / C-x C-f / C-M-O 这些命令。
+  ;;
+  ;; **注意那条菜单栏并没有真的去掉**：`DEFINE-APPLICATION-FRAME` 里没有 `(:MENU-BAR ...)`
+  ;; 时 McCLIM 的默认值是 **T**（define-application-frame.lisp 的 `(menu-bar t menu-bar-p)`），
+  ;; 它会照 frame 的命令表造一条 HMENU-PANE，REFRESH-BUFFER-MENU 随后把「Buffers」那一套
+  ;; 填进去 —— 实测顶部有一条 29 像素的菜单栏，还把文本区往下压 29 像素。这是本次改动
+  ;; **之前就存在**的问题（见 dev/repl/test-split-layout.lisp 的基线差异，改动前后一样红），
+  ;; 没有顺手改：实测给它 `(:MENU-BAR NIL)` 之后左右分会两块完全重叠（布局引擎在重画时又
+  ;; 把分组重摆了一遍），要单独处理，不在「去标签栏」这件事里。
   (:panes
-   ;; 浏览器式的标签栏：窗口顶部一行标签，每个缓冲区一个（见 tab-bar.lisp）。
-   ;; 它是**独立的 frame pane**（不在下面那个 rack 里）：分区命令只动 rack，标签栏
-   ;; 与分区无关，永远横跨整个窗口。
-   (tab-bar (eikonal.clim:make-pane 'tab-bar-pane :width *window-width*))
    (window
     (let ((buffer (base::make-empty-standard-buffer)))
       (let* ((gutter (make-gutter-pane))
@@ -300,8 +302,9 @@ scroller，父级永远是 viewport。"
    (minibuffer (eikonal.clim:make-pane 'minibuffer-pane :width *window-width*)))
   (:layouts
    (default (eikonal.clim:vertically ()
-              tab-bar
               ;; 聊天面板在左、文本编辑在右，同处一个窗口（Trae solo 的构型，见 chat.lisp）。
+              ;; 顶部不再有标签栏：这一行就是本布局的第一个孩子（菜单栏是 frame manager
+              ;; 另加的，不在这里，见上面 :PRETTY-NAME 那一段）。
               (eikonal.clim:horizontally ()
                 chat
                 window)

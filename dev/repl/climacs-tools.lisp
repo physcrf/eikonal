@@ -50,20 +50,6 @@
      (eikonal.clim:frame-top-level-sheet frame))
     found))
 
-(defun find-tab-bar (&optional frame)
-  "FRAME（默认 *FRAME*）里的标签栏窗格。
-
-按**类型**找，不按名字：窗格的名字是建它那个包里的符号，测试里写 'tab-bar 是另一个
-包的同名符号，FIND-PANE-NAMED 认不出来。"
-  (let ((frame (or frame *frame*))
-        (found nil))
-    (eikonal.clim:map-over-sheets
-     (lambda (sheet)
-       (when (typep sheet 'eikonal.clim.base::tab-bar-pane)
-         (setf found sheet)))
-     (eikonal.clim:frame-top-level-sheet frame))
-    found))
-
 (defun current-buffer (&optional frame)
   "FRAME（默认 *FRAME*）的文本窗格现在显示哪个缓冲区。"
   (let ((frame (or frame *frame*)))
@@ -171,10 +157,10 @@
 (defun push-key (char &optional (modifier-state 0) frame)
   "往 FRAME（默认 *FRAME*）的文本窗格送一个按键事件。
 
-**推重绘要用不会报错的键**：命令一报错，frame 的那次重绘就中断，其它窗格（比如标签栏）
+**推重绘要用不会报错的键**：命令一报错，frame 的那次重绘就中断，其它窗格（比如聊天面板）
 会停在旧图上——曾经用 C-b（backward-char）当推手，光标在第 0 列时它报
-「Attempt to access beyond the beginning of the buffer」，于是标签栏一直只显示旧内容，
-连带着「点标签」看起来也没反应。C-l 在这个编辑器里没有绑定，既安全又能触发重绘。
+「Attempt to access beyond the beginning of the buffer」，于是那块窗格一直只显示旧内容，
+连带着「点它」看起来也没反应。C-l 在这个编辑器里没有绑定，既安全又能触发重绘。
 
 让编辑器重画要用这个，不能在别的线程里直接调 eikonal.clim:DRAWING 或
 REDISPLAY-FRAME-PANE：McCLIM 的输出属于 frame 自己的事件线程，别的线程里画会被丢掉
@@ -201,8 +187,9 @@ REDISPLAY-FRAME-PANE：McCLIM 的输出属于 frame 自己的事件线程，别�
 
 (defun push-button (x y &optional frame (sheet nil) native-p)
   ;; 注意：鼠标手势只有**会读手势的窗格**才处理——CLIM 里那是跑命令循环的窗格。
-  ;; 一个只做 DISPLAY-FUNCTION 的窗格（比如标签栏）收不到 presentation 的
-  ;; translation，得自己在 eikonal.clim:HANDLE-EVENT 里处理 pointer-button-press-event。
+  ;; 一个只做 DISPLAY-FUNCTION 的窗格（比如聊天面板里那些自己画出来的框）收不到
+  ;; presentation 的 translation，得自己在 eikonal.clim:HANDLE-EVENT 里处理
+  ;; pointer-button-press-event。
 
   "在 SHEET（默认文本窗格）上的 (X, Y) 合成一次左键点击。
 
@@ -210,11 +197,11 @@ NATIVE-P 为真时把 (X, Y) 当窗格坐标，先换算成 port 的原生坐标
 原生坐标。"
   "在 FRAME（默认 *FRAME*）上合成一次左键点击（按下+松开）。
 
-和 PUSH-KEY 一个道理：要测「点标签」这类交互就得走事件，让 frame 自己的命令循环去
-翻 presentation、执行命令——直接调命令函数既绕过了这条路径，也不在 frame 的上下文里
-（那里 eikonal.clim:*APPLICATION-FRAME* 是 NIL，命令会拿窗格拿到 NIL）。"
+和 PUSH-KEY 一个道理：要测「点聊天面板里的思考框」这类交互就得走事件，让 frame 自己的
+命令循环去翻 presentation、执行命令——直接调命令函数既绕过了这条路径，也不在 frame 的
+上下文里（那里 eikonal.clim:*APPLICATION-FRAME* 是 NIL，命令会拿窗格拿到 NIL）。"
   (let* ((frame (or frame *frame*))
-         ;; 点在哪个窗格上：默认文本窗格；点标签栏要显式传 (FIND-TAB-BAR)。
+         ;; 点在哪个窗格上：默认文本窗格；点别的窗格（比如对话区）要显式传。
          (sheet (or sheet (find-text-pane frame))))
     (when native-p
       (multiple-value-bind (nx ny)

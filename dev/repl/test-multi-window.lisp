@@ -71,6 +71,11 @@
 (defparameter *math-frame* (make-climacs-frame))
 (defparameter *text-frame* (make-climacs-frame))
 
+;; **两个 frame 都把编辑区开出来**：开窗默认只留聊天面板，那时 `BUFFER-SUMMARY` 读的是
+;; 聊天输入框那块缓冲区（不是编辑缓冲区），「两块内容不同」会因此假红。
+(dolist (frame (list *math-frame* *text-frame*))
+  (eikonal.clim.base::set-editor-visible frame t))
+
 (format t "~&@@@ 两个 frame：~s 和 ~s~%" *math-frame* *text-frame*)
 
 (on-frame-result

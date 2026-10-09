@@ -119,7 +119,7 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
 (defun save-buffer-as (buffer &optional (frame eikonal.clim:*application-frame*))
   "问一个路径把 BUFFER 存过去（另存），此后它就是本缓冲区的文件。
 
-原来没有文件的（新缓冲区、目录标签页）顺手改个名：标签栏与菜单栏都是按名字建条目的，
+原来没有文件的（新缓冲区、目录标签页）顺手改个名：菜单表是按名字建条目的，
 叫「*scratch*」而盘上叫 note.txt 会让人以为存错了地方。已经有过文件的就**不动名字**
 （Emacs 也这样：另存不改一个本来就有名字的缓冲区）。"
   (let ((path (read-path-argument frame "Write file: ")))
@@ -132,8 +132,7 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
         (setf (utils:name buffer)
               (unique-buffer-name
                frame (base:object-name (base:make-object path :kind :file))))
-        (refresh-buffer-menu frame)
-        (refresh-tab-bar frame))
+        (refresh-buffer-menu frame))
       (mini:display-message "已保存：~a" (namestring path))
       path)))
 

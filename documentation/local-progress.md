@@ -49,15 +49,15 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 按键重绘性能 | ✅ 纯文本视图按行指纹局部重绘；SDL2 只提交变更矩形 | `view/fundamental/view.lisp` 注释中的实测数字 |
 | 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `dev/audits/check-variable-text-layout.lisp`、`dev/repl/check-live-layout.lisp`；见 §6.2 |
 | 富文本（一行内混排 + 行内对象） | ✅ decorations 属性 span + segment 布局 + 行内对象协议（图片/公式的机制）；断言全过，真实窗口验证 | `dev/audits/check-rich-text.lisp`、`dev/repl/check-live-rich-text.lisp`；见 §6.3 与 `documentation/rich-text.md` |
-| 标签栏（浏览器式标签） | ✅ 顶部一行可点标签，当前那个白底凸起；点击 → 窗格 `HANDLE-EVENT` → 切缓冲区，**画面跟着重画**；新建缓冲区名字不重复（`*scratch*`、`*scratch*<2>`…）；20 项断言全过，截图确认 | `dev/repl/test-tabs.lisp`（20/20）、`dev/snapshots/tab-bar.png`；见 §8 2026-09-25 与 2026-09-24 |
-| 窗口分区（分/合） | ✅ 左右分、上下分、混合分、收成一块，落点全部正确（两块同 x、同宽、上边 83、下边 1246）；18 项断言全过 | `dev/repl/test-split-layout.lisp`（18/18）；见 §8 2026-09-24 会话 9 |
+| 标签栏（浏览器式标签） | ⛔ **已去掉**（2026-10-09）：曾经是窗口顶部一行可点标签，现在缓冲名由底部 info 那条 mode line 承担（Emacs 惯例），切缓冲区走 `C-x b`（TAB 补全、空输入回上一个缓冲区）/ `C-M-N` / `C-M-W` / `C-x C-f` / `C-M-O`；窗格类、绘制、点击区间与只测标签栏的探针都删了 | 见 §8 2026-10-09；历史记录见 §8 2026-09-25 与 2026-09-24 |
+| 窗口分区（分/合） | ⚠ 分区本身落点正确（左右分 `(572 0 496 1192)` + `(1092 0 496 1192)`、两块同 x/同宽；上下分上边 29、底 1192；收成一块回基线），但 **`test-split-layout.lisp` 现在 12/18**：红的是 6 条「基线与分区后逐项相等」，根因是**菜单栏**（它第一次命令之后才长出 29 像素，基线量在它长出来之前；改动前后一样红，见 §8 2026-10-09） | `dev/repl/test-split-layout.lisp`；见 §8 2026-09-24 会话 9 与 2026-10-09 |
 | 模式（mode） | ✅ 模式 = 命令表 + 每缓冲区状态 + 编辑器变量 + 视图工厂；切模式换视图与命令表，未设模式时老行为逐字节不变；模式状态在缓冲区上（一个缓冲区切模式不动别的）；`M-x Set mode` 作用于当前窗格上显示的缓冲区；66 项断言全过（含真按键） | `dev/repl/test-modes.lisp`（66/66）；见 §4 与 §8 2026-09-24 会话 10 |
 | 对象（目录与文件） | ✅ 磁盘上的一条路径（目录或文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录；每个对象可展示为一个标签页（只记路径，目录不列不读） | `dev/audits/check-chat.lisp`（对象那 12 项）；见 §8 2026-09-29 末 |
 | 文件读写 | ✅ 两种外部表示按后缀分派：纯文本（UTF-8）与 `.eik`（一个页面，写成可运行的 Lisp 形式 —— 头是构造函数 `DOCUMENT`，行内对象写成带包名的构造函数名加参数，由 `MAKE-LOAD-FORM` 给出）；载入就是跑它、返回页面对象；`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`；「改没改」拿现在的页面形式与上次读写盘时那份比 | `dev/audits/check-file-io.lisp`（41/41）；见 §8 2026-09-29 收尾与「.eik 改成可运行的页面」 |
 | 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；会话按锚点去重，文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（63/63） |
 | 输入框历史（上下键翻） | ✅ 输入框里按上/下像 bash/readline 那样翻**这条会话里已经发出去的用户消息**（会话落盘，所以跨编辑器重启保留）：从正在编辑的那行按上先把它记成 draft、再跳到最新那条；逐条往前，到最旧那条停住；按下逐条回来，过了最新那条恢复 draft（一个字不改）；翻之前那一行若改过，改动写回**工作副本**（翻回去还看得见改过的样子），而会话里真正的用户消息一字不动；空历史什么都不做；发送成功与换会话时复位 | `dev/audits/check-chat-history.lisp`（43/43）；见 §8 2026-10-09（输入框上下键翻历史） |
 | 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（25/25）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗） |
-| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶上那一行缓冲区按钮已去掉，只留标签栏），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前标签页**的那条会话（切标签即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程画成**略缩框**（默认一行「N 行 / M 字」，点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（92/92，合成按键）；见 §8 2026-10-08 之十三 |
+| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程画成**略缩框**（默认一行「N 行 / M 字」，点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（92/92，合成按键）；见 §8 2026-10-08 之十三 |
 | dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（17/17）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
@@ -482,6 +482,61 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-09（去掉窗口顶部的浏览器式标签栏：缓冲名归底部 mode line）
+
+用户要：把窗口顶部那条浏览器式标签栏去掉，缓冲区名由底部已有的 mode line
+（`info-pane` → `DISPLAY-INFO`）承担（Emacs 惯例）；只动 eikonal 仓库。
+
+- **拆掉标签栏窗格**：`code/gui/mcclim-esa/gui.lisp` 的 `:PANES` / `:LAYOUTS` 去掉
+  `tab-bar`（`:LAYOUTS` 里 `VERTICALLY` 的第一个孩子不再是它）；`code/gui/mcclim-esa/tab-bar.lisp`
+  删掉窗格类 `TAB-BAR-PANE`、`DISPLAY-TAB-BAR`、`TAB-REGIONS`、`*TAB-PADDING*`、
+  `TAB-NATIVE-POSITION`、点击用的 `HANDLE-EVENT`，以及只为它们服务的 `REFRESH-TAB-BAR`
+  （`files.lisp` / `mode.lisp` 里那两次调用一并删）。**保留**切缓冲区要用的 `SHOW-BUFFER` /
+  `HIDDEN-VIEW-OF` / `UNIQUE-BUFFER-NAME` / `FRAME:PRESENT-BUFFER` 与「Buffers」菜单表
+  （`BUFFERS-TABLE` / `BUFFER-MENU` / `REFRESH-BUFFER-MENU`）。
+- **高度算式**：规则是「编辑区可见的像素高度不变」—— 窗口整体矮掉一条标签栏。
+  `*WINDOW-HEIGHT*` = 1300（原来是 1300 + `*TAB-BAR-HEIGHT*`）；`*WINDOW-SCROLL-HEIGHT*`
+  = window − 2×status（不减标签栏，值仍是 1204 = 1300 − 2×48）；`WINDOWS.LISP` 的
+  `PLACE-WINDOWS` 里那笔 Y 偏移删掉（给 0）；`*TAB-BAR-HEIGHT*` 整个删掉
+  （`grep -rn "\*tab-bar-height\*"` 为空）。窗口宽度、status/minibuffer 高度都没动。
+- **删脚本**：`dev/repl/` 的 `test-tabs.lisp`、`probe-tab-click.lisp`、`probe-tab-layout.lisp`、
+  `probe-tab-repaint.lisp`、`probe-multi-tabs.lisp`、`probe-menu-bar.lisp` 一并删
+  （最后一个测的就是菜单栏/标签栏那套）；`dev/repl/climacs-tools.lisp` 里只为它们服务的
+  `FIND-TAB-BAR` 删掉（`PUSH-KEY` / `PUSH-BUTTON` 注释里拿标签栏举例的地方改成聊天面板）。
+- **三个真窗口脚本显式开编辑区**：`test-split-layout.lisp` / `test-modes.lisp` /
+  `test-multi-window.lisp` 在 `START-CLIMACS`（或 `MAKE-CLIMACS-FRAME`）之后补
+  `SET-EDITOR-VISIBLE` —— 开窗默认只留聊天面板（Trae solo），那时编辑键到不了编辑缓冲区、
+  `BUFFER-SUMMARY` 读的是输入框；这些脚本说的都是编辑区的事。
+- **后果与文档**：顶部标签栏去掉之后，切缓冲区只能走键盘 —— `C-x b`（TAB 补全、空输入回
+  上一个缓冲区）、`C-TAB` / `C-S-TAB` 换下一个/上一个、`C-M-N` 新建、`C-M-W` 关闭、
+  `C-x C-f` / `C-M-O` 打开。README、`dev/README.md` 与本文件 §2 表都写清了这一点。
+- **验证**（`SDL_VIDEODRIVER=offscreen`）：
+  * `dev/repl/probe-chat-panel.lisp` **92/92**（0 失败）。缓冲名那条 mode line 就是它在看的
+    那行，本来就在底部，没动它。
+  * `dev/repl/test-modes.lisp` **66/66**。
+  * `dev/repl/test-multi-window.lisp` **9/11**：红的两项是「屏幕上有几个 climacs 窗口」——
+    `offscreen` 后端不建 X 窗口，`xwininfo` 数到 0，这两项在这个驱动下必然红（不是这次改的）。
+  * `dev/repl/test-split-layout.lisp` **12/18**：分区本身落点对（左右分 `(572 0 496 1192)` +
+    `(1092 0 496 1192)`、上下分上边 29 底 1192、收成一块回基线），红的 6 条是「基线与分区后
+    逐项相等」；**改动前后一模一样**（改动前用同一套脚手架跑过，也是 18 项 6 红）。根因不在
+    标签栏：`DEFINE-APPLICATION-FRAME` 里 `:MENU-BAR` 的**缺省值是 T**
+    （`define-application-frame.lisp` 的 `(menu-bar t menu-bar-p)`），所以 2026-10-07 那次
+    「去掉菜单栏」只删了 `(:menu-bar buffer-menu)` 一项，McCLIM 又照默认造了一条 **1600×29**
+    的 `HMENU-PANE`，`REFRESH-BUFFER-MENU` 把「Buffers」那一套填进去（8 条），它第一次命令
+    之后才长出 29 像素 —— 基线量在它长出来之前，于是和分区后差 29。**这条缺陷是既有的，
+    本次没顺手修**：实测给 `(:menu-bar nil)` 之后左右分会两块完全重叠（布局引擎重画时又把
+    分组摆了一遍），要连布局一起处理，另开一件。
+  * `dev/audits/check-chat.lisp` **63 项 0 失败**（确认没被连带弄坏）。
+  * `python3 tools/check-style.py` **138 个 .lisp 文件 0 问题**（临时脚手架用 `.e2e-*.lisp`，
+    跑完删掉；顺手清掉一个 `dev/audits/.dump-cmd-args.lisp` 临时脚本）。
+  * `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL`。
+- **没验到的**：
+  * **真窗口/真显示器上没看过**：所有断言都在 `SDL_VIDEODRIVER=offscreen` 下跑，没在真 X 上
+    开窗、没截新图（改的是顶栏少一条，画面靠合成事件与几何量，没有肉眼确认）。
+  * 真鼠标/真键盘没按过（标签栏那套点击已经删掉，现在顶栏没有可点的东西）。
+  * `test-split-layout` 那 6 条红项只解释、没修（菜单栏那件要单独做）；菜单栏的发现
+    （`:menu-bar` 默认 T）没有改代码，只记在注释与文档里。
 
 ### 2026-10-09（输入框上下键翻历史：像 bash 那样）
 
