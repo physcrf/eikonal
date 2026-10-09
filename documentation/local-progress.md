@@ -57,8 +57,8 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；会话按锚点去重，文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（63/63） |
 | 输入框历史（上下键翻） | ✅ 输入框里按上/下像 bash/readline 那样翻**这条会话里已经发出去的用户消息**（会话落盘，所以跨编辑器重启保留）：从正在编辑的那行按上先把它记成 draft、再跳到最新那条；逐条往前，到最旧那条停住；按下逐条回来，过了最新那条恢复 draft（一个字不改）；翻之前那一行若改过，改动写回**工作副本**（翻回去还看得见改过的样子），而会话里真正的用户消息一字不动；空历史什么都不做；发送成功与换会话时复位 | `dev/audits/check-chat-history.lisp`（43/43）；见 §8 2026-10-09（输入框上下键翻历史） |
 | 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（33/33）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| 长消息默认略缩（语言中立判断） | ✅ 工具调用 / 工具结果正文超过 400 字符、别的种类（`:text` / `:error` / `:question`）超过 2000 字符默认折成一行（助手的正常回答因此不被折），`:reasoning` 一律折（照旧）；摘要一行看得出是哪种消息（「工具结果：N 行 / M 字」…）；两个上限可传参；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），**不开窗就能验** | `dev/audits/check-chat-fold.lisp`（19/19）；见 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（默认一行「思考：N 行 / M 字」「工具结果：N 行 / M 字」；工具调用/结果超过 400 字符、别的正文超过 2000 字符才折，助手正常回答不折；点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（103/103，合成按键）；见 §8 2026-10-08 之十三与 §8 2026-10-09（长消息略缩 + 落盘上限） |
+| 长消息默认略缩（语言中立判断） | ✅ **报错不折**（`:error` 那类与「工具报错」整段显示 —— 界面层再用**红色**画，一眼看见）；**过程性的三种一律折**（不看长度 —— 思考、工具调用那行「bash {参数…}」、工具结果）；别的种类（`:text` / `:question`）超过 2000 字符默认折成一行（助手的正常回答因此不被折）；摘要一行看得出是哪种消息（「工具结果：N 行 / M 字」…）；正文那个上限可传参；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），**不开窗就能验** | `dev/audits/check-chat-fold.lisp`（19/19）；见 §8 2026-10-09（工具调用与工具结果一律折、报错不折） |
+| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（默认一行「思考：N 行 / M 字」「工具结果：N 行 / M 字」；过程性的三种 —— 思考、工具调用、工具结果 —— 一律折，别的正文超过 2000 字符才折，助手正常回答不折，**报错（出错 / 工具报错）不折并用红色画**；点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（103/103，合成按键）；见 §8 2026-10-08 之十三与 §8 2026-10-09（长消息略缩 + 落盘上限） |
 | dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（17/17）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
@@ -483,6 +483,249 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-09（聊天面板去掉上下滑动块）
+
+用户要求「去掉上下滑动块」；问清后是**对话区与输入框两条都去掉**，而且**滚轮还要能滚**。
+
+- `MAKE-CHAT-RACK`（`chat.lisp`）里那两个 scroller 都改成 `:scroll-bar nil`：对话区原来是
+  `:scroll-bar :vertical`（只去掉横条），输入框那处没写 `:scroll-bar`，而 McCLIM 的默认值是
+  `t`（横竖都造）。现在两条都不造滚动条，正文因此拿到面板的整块宽度（对话区 548 → **560**）。
+- **滚轮照旧能滚**：滚动走的是 scroller 的 `SCROLL-EXTENT`（由 `SCROLL-SHEET` 调）→
+  `scroller-pane/scroll-boundaries` 算边界、`MOVE-SHEET` 搬视口 —— 全程不碰滚动条那个 gadget
+  （`scroll-extent` 里对滚动条的两次写都包在 `(when hscrollbar …)` / `(when vscrollbar …)` 里）。
+- **审计**：`dev/repl/probe-chat-panel.lisp` 那条「面板宽就是指定的 560（差值 12 是滚动条那一列）」
+  改成 `(= 560 tw)`，名字也改成「不再留滚动条那一列」。
+- **验证**：不 muffle warning 重编译 0 warning；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` +
+  `CORE-IS-LANGUAGE-NEUTRAL` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`；`tools/check-style.py`
+  140 文件 0 问题。临时真窗口探针（跑完已删）：两条 scroller 的孩子里**除 viewport 外一个都没有**
+  （滚动条没了）、对话区与输入框都拿到面板整块宽（1600，编辑器藏着那档）、往会话塞 120 条把内容
+  撑到 5163 像素（视口 1010）之后**滚轮向上 y 4153 → 3321、再向下 3321 → 4153**，滚轮那条路
+  照走。
+- **没验到的**：真窗口里肉眼看（面板右侧那 12 像素的列没了之后观感如何）。
+
+### 2026-10-09（目录与模型名只写在 info 行上；缩窄窗口时目录自动截短）
+
+用户先要「把『后端：dsh    AI 管着：…』那一句放最下面，替换『写一条给 AI』」，随后改口定下来：
+**info 行显示目录与模型名称，「后端 / AI 管着」那一句不要了**，最后连**面板顶上那一行也不要了**
+—— 目录与模型名只剩窗口最下面那条 info 行这一处。之后又报「左右缩放一下面板，DeepSeek-V41-Flash
+就不见了」，这一条一并修了。
+
+- **对话面板顶上不再写任何东西**（`chat.lisp` 的 `DISPLAY-CHAT-TRANSCRIPT`）：面板从第一条消息
+  开始，原来顶上那一行（起先是「后端：…    AI 管着：…」，中途改过「目录 + 模型名」）整段去掉，
+  连它后面那个空行一并去掉；`CHAT-DRAW-HEADER` 这个函数因此删了。
+- **窗口最下面那条 info 行**（`gui.lisp` 的 `DISPLAY-INFO` 里「字在聊天输入框里」那一支）
+  写**目录在左、模型名在右**（`CHAT-DIRECTORY-AND-MODEL-LINE`，把 info 窗格当流交给它量宽度）；
+  还没有会话时退回原来那句「写一条给 AI（回车发出，Escape 回编辑器）」。`gui.lisp` 比
+  `chat.lisp` 先加载，所以照 `MAKE-CHAT-RACK` 的做法补了 `DECLAIM`。
+- **缩窄窗口时目录自动截短**（`CHAT-FIT-DIRECTORY`，修「模型名不见了」）：那一行比窗格宽就会
+  折行，而 info 行**只有一行高**，折出去的部分看不见 —— 实测窗口 1600 时那一行 1420 像素
+  （目录 1060 + 模型名 360）装得下；缩到 1200（窗格 1248，page 1238）时原来会退化成「目录 +
+  两个空格 + 模型名」= 1460 像素 → 折行 → 模型名看不见。现在余量不够就**从前面丢掉目录的整段**
+  （冠一个「…」，末尾那几段才是有用的信息），模型名总是留着；连最后一段都放不下就只画模型名。
+  细处：宽度按 `PAGE - 一个空格` 算（留一格保险，折行是按 page 判的），量不到宽度的那一项按 0
+  算（宁可当它窄，别当它宽）。
+- **模型名**走新加的后端泛函 `chat-backend-model`（`eikonal.chat`，默认 NIL）：dsh 后端实现它
+  —— 从**解好的驱动配置**里取 `:MODEL`（目录里的 id，默认 `deepseek-flash`），再到 llm-deepseek
+  那份模型目录（`+DEFAULT-MODELS+`）里换成给人看的 `:NAME`（`DeepSeek-V41-Flash`）。解配置
+  不装树（`RESOLVE-CONFIG` 只是拼一个 plist、读几个环境变量），第一次问过之后记在后端上
+  （配置在同一个后端上不会变）。
+- **验证**：`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL` +
+  `CHAT-BACKEND-LOADED: dsh (STANDARD)`；不 muffle warning 重编译改过的文件 **0 warning**；
+  `tools/check-style.py` 140 个文件 0 问题。临时探针（跑完已删）：① 直接问后端，实得
+  `chat-backend-model` → `"DeepSeek-V41-Flash"`、echo → NIL、目录里没有的 id 原样给 id；
+  ② 一条假流上（固定字宽 20，与真字体下实测的 20 像素/字一致）**把窗格宽从 1648 一路扫到 400**：
+  每一档那一行都 ≤ 该档的窗格宽（前版在 1200/1248 这一档超宽，正是这个 bug），且模型名每一档
+  都在；③ 真窗口里造配置事件把窗口缩到 1200 / 1000 / 900 / 700 再放大回 1600，在 **frame 线程
+  的显示路径里**记下的「那一行像素 vs page 宽」每一档都装得下（修前 1200 那档是 1460 > 1238）。
+- **没验到的**：真窗口里肉眼看那一行的观感（截短成「…/eikonal/dev/repl/」好不好看、右对齐是否
+  贴着边）。
+- **顺带发现（不是本次改动引起的）**：`probe-chat-panel.lisp` 现在 **91/134（43 红）**，根因是
+  **合成按键被拉慢又丢字**（实测 20 个合成按键要 ~4 秒、只进去 10~11 个），与面板那两行无关 ——
+  那些按键期间对话面板**一次都没重画**（0 次）、`DISPLAY-INFO` 一共 3~5 ms、`ON-WINDOW-RESIZE`
+  /`PLACE-WINDOWS`/`REFRESH-PANE-CONTENTS` 全是 0 次；把 IME 的 `NOTE-CARET-POSITION` 换成空操作
+  之后一模一样。所以它不是这次的两行带来的，但也**没查清是谁带来的**（另案）。
+
+### 2026-10-09（窗口缩放时内部面板跟着缩放）
+
+用户报：用窗口管理器把 eikonal 窗口拉大/缩小时，窗口本身变了，里面的**聊天面板**不跟着变
+（右边那块文本区也停在旧位置）。
+
+根因：聊天面板的宽度要求写死成 `*WINDOW-WIDTH*`（编辑区藏起来时），而 McCLIM 顶层 sheet 的
+宽度会被**逐级 sum 上来的最小宽**钳住 —— `ALLOCATE-SPACE ((PANE TOP-LEVEL-SHEET-PANE) ...)`
+把 width clamp 到缓存的 space requirement 的 min/max 再往下传。面板 min-width 写死 1600，
+顶层 sheet 的 min-width 也就是 1600，于是窗口缩到 1100 时子布局仍拿到 1600（实测：顶层
+`1100x800`，而聊天 rack 仍是 `1600x704`）。编辑区**可见**时没有这个问题 —— 那种情况下
+`horizontally` 按各孩子 min/max 分宽，面板固定 560，文本区拿剩余，宽度本来就跟着缩。
+
+- **改动**（都在 `code/gui/mcclim-esa/`）：
+  1. `gui.lisp`：`climacs` frame 加一个 `window-size` 槽（`frame-window-size`），记上一次
+     布局用的 `(宽 高)`，用来挡住尺寸没变的配置事件。
+  2. `windows.lisp`：新增 `frame-window-dimensions`（读顶层 sheet 现在的宽高，没 graft 时退回
+     常量）、`sync-pane-widths`（按实际窗口宽重设聊天面板的 `width`/`min-width`/`max-width` 三处）、
+     `on-window-resize`（尺寸真变了才动：重设面板宽 + 重画各窗格）。
+  3. `windows.lisp`：`place-windows` 尾部不再用常量，改按 `frame-window-dimensions` 推
+     chat-width / scroll-height / 编辑区宽；`set-editor-visible` 原内联的整幅宽也改用
+     `sync-pane-widths`；把 `layout-after-change` 尾部的重画逻辑抽成 `refresh-pane-contents`
+     （整帧重画 + 逐块 `update-view` 重放文本，按新的可视区宽度重新折行）。
+  4. `windows.lisp` 末尾加 `handle-event :after`（特化在最一般的 `sheet` 上，
+     `top-level-sheet-pane` 未从 `eikonal.clim` 导出）—— 事件落到顶层 sheet 时调 `on-window-resize`。
+- **为什么不走 `layout-after-change`**：它内部用 `layout-frame frame (1+ width) height` 那套
+  「先给个不同尺寸逼重排」的手法，会让顶层 sheet 区域先变成「宽 + 1」；顶层 sheet 有镜像，
+  区域一变就 `set-mirror-geometry` → 真去缩放 OS 窗口（实测日志出现过 `Window size changed to
+  1601 1300`），可能形成反馈。改尺寸要求本身则只触发一次按**当前**尺寸的 `allocate-space`，
+  不动顶层区域。
+- **验证**：`dev/repl` 的真窗口探针实测 —— 初始（编辑区隐藏）顶层 `1600x1300` / chat-rack
+  `1600x1204`；缩到 `1100x800` 后 chat-rack 变 `1100x704`、split-rack x 变 1100；打开编辑区
+  得 split-rack `(560 0) 540x704` / 文本窗格 `(572 0) 516x692`；再缩到 `900x700`、放大到
+  `1300x1000` 文本窗格都跟着变。clean compile（`ql:quickload "eikonal.clim"` 不 muffle warning）
+  0 warning；`test-split-layout` 与文档记载基线一致（18 项 6-7 红，全是已知的菜单栏/宽度漂移项，
+  非本次回归）。
+- **没验到的**：真鼠标拖动窗口边框时肉眼确认（探针是直接设窗口尺寸触发的配置事件，没走真拖动）。
+
+### 2026-10-09（输入法候选框跟随文本光标）
+
+用户报：eikonal 里输入法的候选框出现在窗口左上角，不在文本光标附近。根因：SDL2 后端的代码
+**从不调 `SDL_SetTextInputRect`**（`sdl` 那个函数由 autowrap 生成、但没人用），SDL 于是拿默认
+矩形 (0,0)，候选框就贴在窗口左上角。
+
+- **三层改动**（跨三个仓库）：
+  1. `sdl2`：`src/keyboard.lisp` 加薄包装 `SET-TEXT-INPUT-RECT (x y width height)`（用生成的
+     `with-rects` 造 `SDL_Rect` 再调 autowrap 的 `sdl-set-text-input-rect`），`src/package.lisp`
+     导出。
+  2. `mcclim` 核心：`silex/windowing/protocol.lisp` 加一条 port 泛函
+     `NOTE-TEXT-INPUT-POSITION (port sheet x y width height)`（坐标是 **sheet 坐标**，默认方法
+     什么都不做，所以没有 IME 的后端不受影响），`silex/system/packages.lisp` 从公共包
+     `eikonal.clim` 导出。
+  3. `mcclim` 的 SDL2 后端：`backends/sdl2/keyboard.lisp` 特化到 `sdl2-port` —— 用
+     `(transform-position (sheet-native-transformation sheet) x y)` 把 sheet 坐标换成窗口坐标
+     （`sheet-native-transformation` 是「sheet → native」，mirrored sheet 的 native 是 identity，
+     所以对普通 pane 就是窗口坐标），再经 `define-sdl2-request` 发请求（跨线程同步由宏负责）。
+  4. `eikonal`：`code/gui/mcclim-esa/view/fundamental/view.lisp` 在**画光标那一处**
+     （`caret-shown-p` 为真时）顺带上报光标框 —— 新增私有 `NOTE-CARET-POSITION`，`ignore-errors`
+     包住（上报失败绝不影响重画）。
+- **验证**：`EIKONAL_RUN=0 EIKONAL_CHAT=0 ./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL`；
+  另用 `dev/bootstrap.lisp` 的临时脚本 `ql:quickload` 加载 `eikonal.sdl2` 与 `eikonal.mcclim.sdl2`
+  编译 0 warning，且确认 `eikonal.sdl2:set-text-input-rect` 已 fbound、
+  `eikonal.clim:note-text-input-position` 是 external 泛函、后端有 `(sdl2-port ...)` 方法；eikonal
+  `tools/check-style.py` 140 个 .lisp 文件 0 问题。
+- **没验到的**：候选框的**真实落点**。这需要真机 + 真输入法（还要开窗），本次没有开窗、也没
+  装输入法可测；坐标换算的方向是读 `sheet-native-transformation` 的实现推出来的，逻辑上成立，
+  但没在真 X + fcitx/ibus 下肉眼确认过。
+
+### 2026-10-09（system prompt 里补一句「改文件前先 read」）
+
+用户实测撞过一次工具报错：模型只用 `bash grep/sed` 看过
+`mcclim/toolkits/clim/extended-input/protocol.lisp`，就直接调 `edit`，被 dsh 的 fs 观察策略
+拒了（`FS_NOT_OBSERVED`：「file has not been read — read the file, then retry」）—— 那道闸
+只认 fs 自己的 `read` 类操作记下的观察，**走 shell 看文件不算**。`edit` 工具自己的提示里其实
+已有半句「Read the file first」，但埋在工具说明里容易漏。用户要求把这条规则明确补进
+**system prompt**。
+
+- **做法（只动 eikonal，不改 dsh）**：`code/chat/dsh/dsh.lisp` 新增
+  `+TOOL-USAGE-GUIDANCE+` 与 `REGISTER-TOOL-USAGE-GUIDANCE` —— 在**这棵树的上下文**上，
+  经 dsh 的 `DSH.CORE.SYSTEM-PROMPT:SYSTEM-PROMPT-SECTION` 注册一段 section
+  （名字 `"eikonal:tool-usage-guidance"`，`ORDER` 取 `:deployment-persona-prefix` 那一档、
+  名字排在它后面，于是紧跟 persona 前缀）。`ENSURE-DSH-DEPLOYMENT` 建树时挂上、disposer 记进
+  deployment 的 `:guidance`，`DSH-CHAT-BACKEND-STOP` 拆树前先摘。
+  persona 文本本身在 dsh 的 standard 树里硬编码（`boot/standard-driver/src/tree.lisp` 的
+  `system-prompt` 行），没有配置入口 —— 从 eikonal 侧加一段自己的 section 是最省事、也不跨仓
+  的做法。
+- **档的差异**：standard 树挂了 `system-prompt` 服务，这段就生效；minimal 树没有该服务，
+  `REGISTER-TOOL-USAGE-GUIDANCE` 拿不到服务直接给 NIL（跳过）—— 不是错误。
+- **验证**：无窗起 standard 树，`SYSTEM-PROMPT-ASSEMBLE` 出来的 sections 里**有**这一条
+  （`@@@ 有我们的 section = T`），且它前面那个正是 `"deployment:persona-prefix"`；minimal
+  档走 `check-chat-dsh.lisp` **19/0 全通过**（第一节就是 minimal）。`check-style.py` 140 个
+  .lisp 文件 0 问题。
+- **没验到的**：没在真会话里跑一回合看模型是否真的照着做（那要凭据与网络）；也没确认它不会再
+  犯 —— 这是提示性规则，不是硬约束（硬约束本来就是 fs 那道闸）。
+
+### 2026-10-09（工具调用与工具结果一律折、报错不折并标红）
+
+用户先后报三件：面板上有「工具：bash {…}」这样的行没折；修完又报「有些工具结果还是没折」；
+再要求「报错不折叠，并且标红」。
+查下来**都不是折叠逻辑有 bug，是阈值不匹配**：`:tool-call` 与 `:tool-result` 共用
+`+chat-fold-tool-message-chars+` = 400 字符，超过才折。把用户那条落盘会话读出来数过：
+
+- `:tool-call` 的正文是 dsh 后端拼的 `"bash " + 参数 JSON`（见 `transcript-row-message`），
+  **79 条全部 ≤ 2069，其中 75 条 ≤ 400**（量级 ~330）—— 绝大多数够不到 400，永远不折；
+- `:tool-result` 79 条里 **62 条 > 400**（本来会折），剩下 **17 条 ≤ 400**（最短 4 字符
+  `---`、11 字符 `(no output)`，最长 389）按规则不折 —— 就是「还是有些没折」那些。
+
+那个 400 本是给工具结果那几万字定的，对一行命令与短回执都偏高。既已决定工具调用一笔一律折，
+工具结果同样属「模型跑了什么」的过程噪音，一并收进来。
+
+- **改动**：`code/chat/fold.lisp` 的 `CHAT-MESSAGE-DEFAULT-FOLD-P` —— **报错一律不折**
+  （`:error` 那类与带 `error-p` 的「工具报错」，再长也不折，先判这一条），其余**过程性的三种**
+  （`:reasoning` / `:tool-call` / `:tool-result`）**一律折，不看长度**；别的种类
+  仍按 `+chat-fold-text-message-chars+`（2000）。`:tool-call`/`:tool-result` 不再按长度判断，
+  于是 `+chat-fold-tool-message-chars+` 与那个 `TOOL-LIMIT` 关键字**没人用了，一并删掉**
+  （`packages.lisp` 的导出也去掉）。界面侧 `chat-message-ink`（同一文件）把**报错都画红**：
+  `:error` 本来就是红，「工具报错」（`:tool-result` + `error-p`）原来跟工具结果一样是灰的，
+  现在也改红。文件头规则、GUI 里那两处「折哪些」的注释、README 与 `dev/README.md` 一并跟上。
+- **审计**：`dev/audits/check-chat-fold.lisp` 把两条工具边界断言换成「工具调用一律折」
+  「工具结果一律折」（空/短/400/401 全折），再加「工具报错不折」「`:error` 不折（再长也不折）」
+  「过程性三种不受上限影响」；「两个上限可传参」收成「正文上限可传参（过程性的仍一律折）」。
+  **19 项 0 失败**。
+- **验证**：`check-chat-fold.lisp` 19/19；`python3 tools/check-style.py` 140 个 .lisp 文件 0 问题。
+- **没验到的**：探针与颜色都没跑 —— 探针合成的会话里没有 `:tool-call`、也没断言墨色（它只量
+  高度/像素数），**红色那一半无窗验不到**（只有 `chat-message-ink` 这个纯函数可单独测，本次
+  没为它加断言）；要看真窗口效果得在真会话里跑一回合。
+
+### 2026-10-09（dsh 后端默认档：minimal → standard）
+
+用户报「答完不自动继续」。查下来**不是续跑坏了**：回合结束后的自动续跑只有 dsh 的
+`goal-round-driver` 一家（监听 `agent/status` 变 `:idle`，再 `agent-followup` 起下一轮），
+触发条件是**该 agent 有 armed、active 的 goal**；而 minimal 档的树（timer / llm /
+tool-runtime / persistent-bash / agent-loop）根本没有 goal/计划/待办，也就没有续跑。
+
+- **改动**：`code/chat/dsh/dsh.lisp` 的 `CHAT-PROFILE-FROM-ENVIRONMENT` 默认档从 `:MINIMAL`
+  改成 `:STANDARD`（`+CHAT-PROFILES+`、类槽注释、`CHAT-PROFILE-FROM-ENVIRONMENT` 文档串、
+  类文档串、`PACKAGES.LISP` 的导出注释、`run.lisp` 与 `check-live-chat-dsh.lisp` 的说明
+  一处一处跟上）。`run.sh` 本来就 `EIKONAL_CHAT_PROFILE:=standard`，所以这只把**代码层
+  默认**与它对齐 —— 不经过 `run.sh`（REPL 里 quickload、或在别处 `EIKONAL_CHAT=1`）的
+  路径也会拿到 standard 的 goal/计划/待办与自动续跑。要轻量只问答仍可用
+  `EIKONAL_CHAT_PROFILE=minimal`。
+- **审计**：`dev/audits/check-chat-dsh.lisp` 第一节原来靠默认档 = minimal，现在显式
+  `:profile :minimal`（既保住那一节验的就是最小树，也免得 standard 树往真的 `~/.dsh` 写
+  会话/存储 —— standard 那一节自己把 `:home` 指到临时目录）。
+- **验证**：`env -u EIKONAL_CHAT_PROFILE` 下 quickload 后端，档 = `:STANDARD`；
+  `EIKONAL_CHAT_PROFILE=minimal` 下 = `:MINIMAL`（覆盖仍生效）。`python3 tools/check-style.py`
+  **140 个 .lisp 文件 0 问题**。
+- **没做的**：eikonal 仍**没有**设置 goal 的入口（没有命令/面板调 `goal-service-create`），
+  所以 standard 档下若模型不自己建 goal，普通对话仍是「答完即停」。要真会自己续跑，还得
+  加一个设目标的命令（把 `dsh-chat-backend-context` 取出的 ctx 上的 goal 服务接进来）。
+
+### 2026-10-09（启动慢的真正根因：面板写入逐条触发整帧重画）
+
+用户报「启动很久，似乎是历史消息渲染太慢」。实测（`SDL_VIDEODRIVER=offscreen`，用户那条
+**288 条消息的会话**，落盘截断后正文共 123491 字符）：面板**整段重画一次 12.5 秒**，冷启动
+第一次 **108 秒**；而上一节做的「长消息默认略缩」只把它从 8.4s 压到 6.0s —— 因为它省的是
+**字符**，慢的却是**每条消息**。
+
+- **剖析结论**（`sb-sprof` + 分步计时）：把整段重画拆开后，「建输出记录」本身只要 **201ms**、
+  末尾那一次真正的重画只要 **85ms**；那 12 秒全在**写入期间被逐条触发**的重画上 ——
+  每写一次字都走到 `stream-force-output` 的后置方法 → `seos-finish-output` → 滚动 /
+  `change-space-requirements` / 重画那一块，**288 条就是 288 次**（实测：每条消息的固定开销
+  **~18ms，与正文长度无关**；空消息也一样）。所以折叠帮不上忙，`with-output-buffered`（只把
+  缓冲交到 medium 的像素层）与 `:draw nil`（force-output 走的是另一条路）都挡不住它。
+- **修法（只动 eikonal 一侧，McCLIM fork 不碰）**：`code/gui/mcclim-esa/chat.lisp` 的
+  `DISPLAY-CHAT-TRANSCRIPT` 里，把整段写入包在 `*CHANGING-STREAM*` 非 NIL 的绑定里
+  （`eikonal.clim.internals::*changing-stream*` = pane、`*deferred-stream-changes*` = `'()`）：
+  这样 `stream-force-output` 的 `:around` 只把流记进推迟表、不再真刷。记录照建（`stream-add-
+  text-output` 不看这个变量），折叠框要读的光标位置/外接矩形也照样对。真正的那一次重画由
+  `DO-REDISPLAY-PANE` 末尾的 `SEOS-FINISH-OUTPUT` + `DISPATCH-REPAINT` 收口（那时绑定已出栈，
+  是真刷）。推迟表**故意丢掉**：它们要的只是「立刻重画一次」，末尾那一次已经画出此刻该显示的
+  全部内容。
+- **结果**：整段重画 **12508ms → 286ms**（建记录 201ms + 收尾重画 85ms）；冷启动那 ~100 秒的
+  一次性开销一并消失（第一次就是 545ms）。探针里合成的那条长会话：折着 **345ms → 41ms**、
+  全展开 **638ms → 308ms**。
+- **验证**（`SDL_VIDEODRIVER=offscreen`）：`dev/repl/probe-chat-panel.lisp` **103/103**（含
+  像素断言 —— 折叠框、点击展开、光标墨迹、状态行都照旧）；无窗审计 `check-chat-fold` 19、
+  `check-chat-reasoning` 15、`check-chat` 63、`check-chat-status` 16、`check-chat-history` 43
+  全 0 失败；`python3 tools/check-style.py` **140 个 .lisp 文件 0 问题**。
+- **没验到的**：只在 `offscreen` 后端量过，没在真 X 上肉眼看过启动；也没量真实窗口后端
+  （SDL2 + 真渲染器）上的绝对耗时 —— 但省下的是同一个「逐条重画」量，方向与量级应一致。
 
 ### 2026-10-09（长消息默认略缩 + 落盘正文 16 KB 上限）
 
