@@ -775,6 +775,64 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
     (loop until (eikonal.cluffer:beginning-of-buffer-p cursor)
           do (edit:delete-item-backward cursor))))
 
+;;; ---------------------------------------------------------------------------
+;;; 输入框历史：上下方向键像 bash 那样翻
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 翻历史的**语义**全在语言中立那一层（见 CHAT 的 HISTORY.LISP）：这一层只做三件事 ——
+;;; 按键时把输入框当前文本喂进去、拿回该显示什么；发送成功 / 换会话时复位；游标按输入框
+;;; 缓冲区存。历史条目就是这条会话里已经发出去的用户消息（会话落盘，所以跨重启保留）。
+
+(defvar *chat-input-history* (make-hash-table :test #'eq)
+  "输入框缓冲区 → 它的翻历史游标（见 CHAT 的 CHAT-HISTORY-CURSOR）。
+
+按缓冲区认（EQ）：一个 frame 的输入框只有一个缓冲区，换了会话还是同一个缓冲区 —— 所以
+换会话时要显式复位（见 SHOW-CHAT-SESSION），不能等游标自己发现。")
+
+(defun chat-input-history-cursor (buffer session)
+  "BUFFER 的翻历史游标；没有就照 SESSION 当前的历史造一个。"
+  (or (gethash buffer *chat-input-history*)
+      (setf (gethash buffer *chat-input-history*)
+            (chat:make-chat-history-cursor
+             :entries (and session (chat:chat-history-entries session))))))
+
+(defun reset-chat-input-history (frame)
+  "把 FRAME 输入框的翻历史状态复位（发送成功、换会话时调）。
+
+历史条目此时**重新照当前会话取一遍**：刚发出去的那条用户消息因此立刻能翻到。游标还没
+造过（人还没按过上/下）就什么都不做 —— 第一次按的时候自然照那时取的历史造。"
+  (let ((buffer (and frame (frame-chat-input-buffer frame))))
+    (when buffer
+      (let ((cursor (gethash buffer *chat-input-history*)))
+        (when cursor
+          (chat:chat-history-reset
+           cursor
+           (let ((session (frame-chat-session frame)))
+             (and session (chat:chat-history-entries session)))))))))
+
+(defun chat-input-set-text (buffer text)
+  "把输入框缓冲区的内容整个换成 TEXT，光标留在**末尾**（翻出来就能接着改）。"
+  (chat-input-clear buffer)
+  (edit:insert-items (edit:point buffer) text)
+  text)
+
+(defun chat-input-history (frame direction)
+  "输入框里按上/下：问翻历史那层该显示什么，**变了才**动输入框。
+
+DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容的末尾（bash 就是这样）。
+翻之前那一行若有改动，改动由那一层记在工作副本上 —— 会话里真正的用户消息一个字不动。"
+  (let ((buffer (and frame (frame-chat-input-buffer frame))))
+    (when buffer
+      (let* ((session (and frame (frame-chat-session frame)))
+             (cursor (chat-input-history-cursor buffer session)))
+        (multiple-value-bind (text changed-p)
+            (ecase direction
+              (:previous (chat:chat-history-previous cursor (base:buffer-text buffer)))
+              (:next     (chat:chat-history-next cursor (base:buffer-text buffer))))
+          (when changed-p
+            (chat-input-set-text buffer text)
+            (chat-input-refresh frame)))))))
+
 (defun chat-input-send (frame)
   "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。"
   (let* ((buffer (frame-chat-input-buffer frame))
@@ -785,7 +843,10 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
                   (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))))
       ;; 回合没开成（上一回合还在跑）就把字留在输入框里，别让它悄悄消失。
       (when (and buffer sent)
-        (chat-input-clear buffer))
+        (chat-input-clear buffer)
+        ;; 发出去了：翻历史的状态复位（index 回 draft、draft 清空），并重新取一遍历史 ——
+        ;; 刚发的这条立刻能翻到。
+        (reset-chat-input-history frame))
       (when buffer
         (chat-input-focus frame)))
     (chat-input-refresh frame)))
@@ -939,7 +1000,12 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 
 (defun show-chat-session (frame session)
   "让面板显示 SESSION，并重画一遍（对话、底下那行状态、输入行）。"
-  (setf (frame-chat-session frame) session)
+  ;; 换了会话：输入框的翻历史状态要复位，否则会把上一条会话的历史串过来（游标按输入框
+  ;; 缓冲区存，会话换了它自己发现不了）。还是同一条会话就别动 —— 用户在翻历史时面板
+  ;; 因为重画/切回同一个锚点又走一遍这里，复位会把正在翻的位置清掉。
+  (let ((changed (not (eq (frame-chat-session frame) session))))
+    (setf (frame-chat-session frame) session)
+    (when changed (reset-chat-input-history frame)))
   (refresh-chat-transcript frame)
   ;; 底下那行状态也跟着换（每会话各记各的回合计时与用量）。
   (refresh-chat-status frame)
@@ -1005,9 +1071,23 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                                    :command-table chat-input-table) ()
   (chat-input-leave eikonal.clim:*application-frame*))
 
+;;; 上/下：翻历史。这张表继承 fundamental-table，而上下在 motion-table 里绑的是「按显示行
+;;; 移动」—— 在这里直接绑就**覆盖**了那一对，编辑区照旧按显示行移动（见
+;;; BASE/MOTION-TABLE.LISP，那里一个字不动）。手势是**键名** `(:up)` / `(:down)`：SDL2
+;;; 把箭头键报成没有字符的键名，写成字符手势永远匹配不上。
+(eikonal.clim:define-command (com-chat-history-previous :name "Previous chat input history"
+                                                        :command-table chat-input-table) ()
+  (chat-input-history eikonal.clim:*application-frame* :previous))
+
+(eikonal.clim:define-command (com-chat-history-next :name "Next chat input history"
+                                                    :command-table chat-input-table) ()
+  (chat-input-history eikonal.clim:*application-frame* :next))
+
 (bind-key 'chat-input-table '(#\Return) 'com-chat-send)
 (bind-key 'chat-input-table '(#\Newline) 'com-chat-send)
 (bind-key 'chat-input-table '(#\Escape) 'com-chat-leave-input)
+(bind-key 'chat-input-table '(:up) 'com-chat-history-previous)
+(bind-key 'chat-input-table '(:down) 'com-chat-history-next)
 
 ;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
 ;;; 当前窗格走，GUI 那边不用为输入框判任何开关（见 MAKE-VIEW-FOR-BUFFER 与

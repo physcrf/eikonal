@@ -236,6 +236,19 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                   :key-name (intern (string-upcase (string char)) :keyword)
                   :key-character char)))
 
+(defun push-key-name (name &optional (modifier-state 0))
+  "合成一次**只有键名**的按键。箭头键就是这样来的：SDL2 把它们报成 :UP / :DOWN，而且
+不带字符（它不发 text input 事件），所以 PUSH-KEY 那条路（要一个字符）合成不出来。
+键名与真实后端的写法一致（见 mcclim 的 SDL2 后端：MAKE-KEYWORD 大写成 :UP）。"
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *climacs*)
+                  :x 0 :y 0
+                  :modifier-state modifier-state
+                  :key-name name
+                  :key-character nil)))
+
 (check "开窗默认只留聊天面板（编辑区藏起来）"
        (not (eikonal.clim.base::frame-editor-visible-p *climacs*)))
 (check "开窗默认聊天面板铺满整幅（窗口宽 1600 那一档）"
@@ -884,6 +897,91 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                         (eikonal.clim:stream-output-history pane)))))
     (check "四个线程同时重画面板，内容还是一份（不会画成几份）" (= before after)
            (format nil "输出记录 ~d → ~d 条" before after))))
+
+;;; 8) 输入框历史：上下方向键像 bash 那样翻（见 CHAT 的 HISTORY.LISP 与 GUI 的
+;;;    CHAT-INPUT-HISTORY）。
+;;;
+;;; 语义那一层在无窗审计里（dev/audits/check-chat-history.lisp 43 项）；这里验的是只有真
+;;; 窗口才知道的那一段：按键真进了输入框那张命令表（`(:up)` / `(:down)` 覆盖了编辑区那套
+;;; 「按显示行移动」，而编辑区不受影响）、输入框缓冲区真被换成历史那一条、光标落在行尾、
+;;; 发送与换会话时复位。
+(push-key #\r +cm+)
+(sleep 1.5)
+(check "历史那一段：C-M-R 进得了输入框" (input-focused-p))
+;; 输入框里可能还留着上一节没发出去的「你好」（Escape 只是交回编辑器，不删字）：先清
+;; 干净，好让这一节发出去的两条确实就是「第一条」「第二条」。
+(eikonal.clim.base::chat-input-clear (input-buffer))
+(eikonal.clim.base::chat-input-refresh *climacs*)
+(sleep 0.5)
+(let ((session (eikonal.clim.base::frame-chat-session *climacs*))
+      (users-before 0))
+  (type-string "第一条" 0.15)
+  (push-key #\Return)
+  (sleep 2)
+  (type-string "第二条" 0.15)
+  (push-key #\Return)
+  (sleep 2)
+  (flet ((user-messages ()
+           (remove-if-not (lambda (m) (eq (eikonal.chat:chat-message-role m) :user))
+                          (eikonal.chat:chat-session-messages session))))
+    (setf users-before (length (user-messages)))
+    (check "两条都发出去了（会话里最后两条用户消息就是它们）"
+           (equal (mapcar #'eikonal.chat:chat-message-text (last (user-messages) 2))
+                  '("第一条" "第二条"))
+           (format nil "~s" (mapcar #'eikonal.chat:chat-message-text (user-messages))))
+    (check "发送之后输入框复位成空的" (string= "" (input-text))
+           (format nil "~s" (input-text)))
+    (push-key-name :up)
+    (sleep 0.5)
+    (check "按上：输入框显示最新那条" (string= "第二条" (input-text))
+           (format nil "~s" (input-text)))
+    (push-key-name :up)
+    (sleep 0.5)
+    (check "再按上：前一条" (string= "第一条" (input-text))
+           (format nil "~s" (input-text)))
+    (push-key-name :down)
+    (sleep 0.5)
+    (check "按下：回到最新那条" (string= "第二条" (input-text))
+           (format nil "~s" (input-text)))
+    (push-key-name :down)
+    (sleep 0.5)
+    (check "再按下：回到 draft（空）" (string= "" (input-text))
+           (format nil "~s" (input-text)))
+    ;; 光标在行尾：翻出来的那条上接着打字接在后面（bash 就是这样）。
+    (push-key-name :up)
+    (sleep 0.5)
+    (type-string "X" 0.1)
+    (sleep 0.5)
+    (check "翻出来的那条上接着打字接在末尾（光标在行尾）"
+           (string= "第二条X" (input-text)) (format nil "~s" (input-text)))
+    ;; 改动只留工作副本：翻走再翻回来还看得见，会话里那条真正的消息不变。
+    (push-key-name :up)
+    (sleep 0.5)
+    (push-key-name :down)
+    (sleep 0.5)
+    (check "改过的那条翻走再翻回来还看得见改动（工作副本）"
+           (string= "第二条X" (input-text)) (format nil "~s" (input-text)))
+    (check "翻历史没动会话里真正的用户消息（条数与正文都没变）"
+           (and (= (length (user-messages)) users-before)
+                (string= "第二条"
+                         (eikonal.chat:chat-message-text (car (last (user-messages))))))
+           (format nil "~s" (mapcar #'eikonal.chat:chat-message-text (user-messages))))
+    ;; draft 里写一半再翻上去、翻回来：内容还在。
+    (push-key-name :down)
+    (sleep 0.5)
+    (type-string "半句草稿" 0.12)
+    (sleep 0.5)
+    (push-key-name :up)
+    (sleep 0.5)
+    (check "draft 里写一半按上：翻到最新那条（改过的那一份）"
+           (string= "第二条X" (input-text)) (format nil "~s" (input-text)))
+    (push-key-name :down)
+    (sleep 0.5)
+    (check "再按回来：draft 一字不改" (string= "半句草稿" (input-text))
+           (format nil "~s" (input-text)))
+    (shoot *climacs* "/tmp/eikonal-panel-9.ppm" "输入框里翻历史")
+    (push-key #\Escape)
+    (sleep 0.8)))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

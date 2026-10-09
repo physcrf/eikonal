@@ -296,6 +296,7 @@ cd dev/repl
 | `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重（63 项） |
 | `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、读取幂等（25 项） |
 | `check-chat-stall.lisp` | **回合停滞看门狗**：阈值绑到 1 秒、假后端睡 6 秒，说明消息（`:error`）到了面板那侧、线程栈 dump 下来、同一段停滞只 dump 一次、一直有进度就不报、回合结束守护线程退出（16 项） |
+| `check-chat-history.lisp` | **输入框历史**：历史只挑用户消息、最旧在前；游标从 draft 按上到最新、到最旧停住、按下逐条回来、过了最新恢复 draft；翻之前改过的那行写回工作副本而**会话里真正的用户消息一字不动**；空历史与只有一条的边界；发送/换会话复位（43 项） |
 | `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、页面与元素、写出去的形式（可运行的 Lisp）、载入就是跑它（`LOAD-DOCUMENT` 返回页面、CL 的 `LOAD` 也能跑、跑完不是页面就报错）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（41 项） |
 | `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定（含左右方向键 `(:left)`/`(:right)` 真的有主两条断言）、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |
 

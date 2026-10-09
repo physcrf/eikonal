@@ -10,5 +10,7 @@
   ;; 先会话模型，再落盘与看门狗：后两者都直接用 CHAT.LISP 里的会话、消息与计时。
   :components ((:file "packages")
                (:file "chat")
+               ;; 输入框历史（按上下键翻）建立在会话消息之上，所以排在 CHAT 之后。
+               (:file "history")
                (:file "store")
                (:file "watchdog")))

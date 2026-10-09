@@ -43,6 +43,16 @@
    ;; 一次回合的两半：界面拿它们把「记下用户那条」与「跑后端」分到不同线程上（见 GUI 层）。
    #:chat-begin-turn
    #:chat-finish-turn
+   ;; 输入框历史（见 HISTORY.LISP）：历史条目、翻历史的游标与两个翻页接口。
+   #:chat-history-entries
+   #:chat-history-cursor
+   #:chat-history-cursor-entries
+   #:chat-history-cursor-index
+   #:chat-history-cursor-draft
+   #:make-chat-history-cursor
+   #:chat-history-reset
+   #:chat-history-previous
+   #:chat-history-next
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
    #:chat-store-pathname

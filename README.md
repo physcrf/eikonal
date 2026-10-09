@@ -327,13 +327,13 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的二十六个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 597 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
-`check-math-objects` 59、`check-file-io` 41、`check-buffer-switch` 36、
-`check-chat-questions` 28、`check-rich-text-objects` 25、`check-chat-stream` 10、
-`check-init-file` 11、`check-analyzer-lines` 7、`check-chat-dsh` 19、
-`check-chat-reasoning` 15、`check-chat-status` 16、`check-chat-store` 25、
-`check-chat-stall` 16），另有
+`dev/audits/` 下的二十七个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 640 项（`check-math-forms` 163、`check-chat` 63、`check-undo` 63、
+`check-math-objects` 59、`check-chat-history` 43、`check-file-io` 41、
+`check-buffer-switch` 36、`check-chat-questions` 28、`check-rich-text-objects` 25、
+`check-chat-stream` 10、`check-init-file` 11、`check-analyzer-lines` 7、
+`check-chat-dsh` 19、`check-chat-reasoning` 15、`check-chat-status` 16、
+`check-chat-store` 25、`check-chat-stall` 16），另有
 typesetting 自身的 639 项。`check-chat-dsh` 与 `check-chat-questions` 会拉进整棵
 dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`
@@ -342,7 +342,7 @@ dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 输入框不算标签页也不算编辑窗口、退格、回车发出并清空输入框、`Escape` 出来之后编辑器
 重新收键、`C-M-O` 打开目录对象再打开其子目录里的文件时**继承那个目录的会话**且
 **把正文读进来**、当前页面的正文只在跟盘上那份不一样时才随回合传出去、`C-x C-s`
-把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有、**思考过程默认略缩成一个框**（位置记得下来、点一下展开、再点收回；**开窗默认的满幅面板下也验**：区间非零、两个框纵向不相交）、**状态行就在输出框（对话区）的最下面一行**（紧贴对话区下缘、跑完写着用时、跑着写「思考中……」；下面那条灰线真画出来了；四个线程同时重画面板也不重复），80 项断言）；撤销/重做另有真窗口的
+把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有、**思考过程默认略缩成一个框**（位置记得下来、点一下展开、再点收回；**开窗默认的满幅面板下也验**：区间非零、两个框纵向不相交）、**状态行就在输出框（对话区）的最下面一行**（紧贴对话区下缘、跑完写着用时、跑着写「思考中……」；下面那条灰线真画出来了；四个线程同时重画面板也不重复）、**输入框里上/下方向键像 bash 那样翻历史**（真发两条再翻：最新 → 前一条 → 按下回来 → 再按下恢复 draft；翻出来接着打字接在行尾；改过的工作副本翻回来还看得见，而会话里那条真正的用户消息一个字不动），92 项断言）；撤销/重做另有真窗口的
 `dev/repl/check-live-undo.lisp`（先 `C-x e` 打开编辑区，再按真实按键：三个打字命令合成
 一步、一次 `C-_` 全撤、`C-?` 重做、换行断开，15 项全过）；切缓冲区另有
 `dev/repl/check-live-buffer-switch.lisp`（C-x b 空输入、TAB 补全、新名字开新块、来回跳、
