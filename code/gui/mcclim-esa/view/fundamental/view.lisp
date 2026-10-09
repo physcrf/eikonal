@@ -1032,6 +1032,21 @@ LINE-NUMBER's top."
   (eikonal.clim:draw-rectangle* pane (1- x) (- y ascent) (+ x 2) (+ y descent)
                         :ink eikonal.clim:+blue+))
 
+(defun note-caret-position (pane x y width height)
+  "Tell the port where the text cursor is, so an input method (IME) can put its
+candidate window next to the caret instead of at the top-left corner of the
+window.  X, Y, WIDTH and HEIGHT are pane coordinates and Y is the top of the
+caret box.
+
+Reporting the position must never break a redraw, so a failure is ignored: a
+backend without an input method does nothing (see the default method of
+NOTE-TEXT-INPUT-POSITION), and a pane which is not grafted yet has no port and
+no native transformation to map the coordinates with."
+  (ignore-errors
+    (let ((port (eikonal.clim:port pane)))
+      (when port
+        (eikonal.clim:note-text-input-position port pane x y width height)))))
+
 (defun draw-text-segment (pane segment baseline)
   (let ((ink (segment-ink segment))
         (background (segment-background segment))
@@ -1103,8 +1118,17 @@ the item it is on."
                                      (+ top y ascent))))
         ;; Only the pane the keys go to draws the caret (see CARET-SHOWN-P).
         (when (clim-base:caret-shown-p pane)
-          (draw-cursor pane (+ (line-inset pane) (max 1 x))
-                       (+ top y ascent) ascent descent))))))
+          ;; The caret block: X is the caret position on the line, Y is the
+          ;; baseline, so the block spans the line box around it.
+          (let* ((caret-x (+ (line-inset pane) (max 1 x)))
+                 (caret-y (+ top y ascent)))
+            (draw-cursor pane caret-x caret-y ascent descent)
+            ;; The input method (IME) draws its candidate window next to the text
+            ;; cursor, so it has to be told where the caret is.  The rectangle
+            ;; reported is the caret box: its top is ASCENT above the baseline
+            ;; and its height is the whole line box.
+            (note-caret-position pane caret-x (- caret-y ascent)
+                                 2 (+ ascent descent))))))))
 
 (defun display-lines (frame pane)
   "Display function of the text pane: draws the visible lines, one
