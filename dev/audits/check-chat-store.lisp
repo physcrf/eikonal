@@ -103,6 +103,9 @@
   (eikonal.chat:register-chat-session session)
   (eikonal.chat:chat-append-message session :user *weird-text*)
   (eikonal.chat:chat-append-message session :assistant "想了一想" :kind :reasoning)
+  (let ((tool (eikonal.chat:chat-append-message session :assistant "工具跑完了"
+                                                :kind :tool-result)))
+    (setf (eikonal.chat:chat-message-duration tool) 2.5))
   (eikonal.chat:chat-append-message session :assistant "出错了" :kind :error :error-p t)
   (setf (eikonal.chat:chat-session-turn-duration session) 12.5
         (eikonal.chat:chat-session-turn-usage session)
@@ -134,7 +137,16 @@
                                 (eikonal.chat:chat-message-kind message)
                                 (eikonal.chat:chat-message-error-p message)))
                         (eikonal.chat:chat-session-messages restored))
-                '((:user :text nil) (:assistant :reasoning nil) (:assistant :error t))))
+                '((:user :text nil) (:assistant :reasoning nil)
+                  (:assistant :tool-result nil) (:assistant :error t))))
+  (check "每条消息自己的耗时 round-trip（工具那条 2.5 秒；没有的不写、读回 NIL）"
+         (let ((messages (eikonal.chat:chat-session-messages restored)))
+           (and (eql 2.5 (eikonal.chat:chat-message-duration (third messages)))
+                (null (eikonal.chat:chat-message-duration (first messages)))
+                (null (eikonal.chat:chat-message-duration (fourth messages)))))
+         (format nil "~s"
+                 (mapcar #'eikonal.chat:chat-message-duration
+                         (eikonal.chat:chat-session-messages restored))))
   (check "上一回合的秒数与用量 round-trip"
          (and (= (eikonal.chat:chat-session-turn-duration restored) 12.5)
               (equal (eikonal.chat:chat-session-turn-usage restored)

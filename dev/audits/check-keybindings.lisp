@@ -57,5 +57,45 @@
                  '(:down) 'eikonal.clim.base::com-next-display-line))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
+;;; 没人绑过的字符走 COMMAND-FOR-UNBOUND-GESTURES（见 chat.lisp）。真键盘上**按住 Shift
+;;; 打出来的字符是一条带字符的事件对象**（Shift 位还在；后端按当时修饰键态构造 textinput
+;;; 事件），中文全角括号 `（` / `）` 就是这么来的。回调只认裸 `CHARACTERP` 的话会落空、
+;;; 报成「NIL is not bound」（事件没有键名，GESTURE-NAME 打出来就是 NIL）。这里把两种
+;;; 形状都钉住。
+(let ((failures 0)
+      (insert-command 'eikonal.clim.base::com-insert-item))
+  (flet ((unbound-command (gestures)
+           (eikonal.esclados.command.processor:command-for-unbound-gestures
+            (allocate-instance (find-class 'eikonal.clim.base::climacs))
+            gestures))
+         (check (name got expected)
+           (if (equal got expected)
+               (format t "~&@@@ 通过 ~a~%" name)
+               (progn
+                 (incf failures)
+                 (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected)))))
+    (let ((shifted-paren
+            (make-instance 'eikonal.clim:key-press-event
+                           :sheet nil :x 0 :y 0
+                           :modifier-state eikonal.clim:+shift-key+
+                           :key-character #\（)))
+      (check "按住 Shift 交出来的全角括号（事件对象）插得进去"
+             (unbound-command (list shifted-paren))
+             (list insert-command #\（))
+      (check "读行那条路从事件里也取得到全角括号"
+             (eikonal.clim.base::gesture-char-or-key-name shifted-paren)
+             #\（))
+    (check "裸字符手势照旧插得进去"
+           (unbound-command (list #\中))
+           (list insert-command #\中))
+    (let ((key-only
+            (make-instance 'eikonal.clim:key-press-event
+                           :sheet nil :x 0 :y 0
+                           :key-name :kp-enter)))
+      (check "只有键名、没有字符的手势不插东西"
+             (unbound-command (list key-only))
+             nil)))
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
 (format t "~&@@@ DONE~%")
 (finish-output)

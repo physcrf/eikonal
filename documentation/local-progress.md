@@ -44,7 +44,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 扩展可选加载 | ✅ `=== EXTENSIONS-LOADED ===` | `EIKONAL_EXTENSIONS=1 ./run.sh` |
 | 核心不含任何语言扩展 | ✅ 语言支持已整体从树里删掉（见 §0），扩展入口是空壳 | `./run.sh` 的 `CORE-IS-LANGUAGE-NEUTRAL` 断言 |
 | 开窗 + 渲染 | ✅ SDL2 窗口出现，文字/光标正常 | `dev/snapshots/` 里的窗口截图 |
-| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、字符不重复、`C-Space`、四个方向键（左右按 item，上下按**显示行**：`(:left)`/`(:right)`/`(:up)`/`(:down)`） | `dev/audits/check-keybindings.lisp`、`dev/audits/check-soft-wrap.lisp` |
+| 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、Shift 下的非 ASCII 字符（中文全角括号）、字符不重复、`C-Space`、四个方向键（左右按 item，上下按**显示行**：`(:left)`/`(:right)`/`(:up)`/`(:down)`） | `dev/audits/check-keybindings.lisp`、`dev/audits/check-soft-wrap.lisp` |
 | 光标几何 | ✅ 列位置按实际字宽、光标块高度按 ascent/descent | `dev/audits/check-variable-text-layout.lisp` |
 | 按键重绘性能 | ✅ 纯文本视图按行指纹局部重绘；SDL2 只提交变更矩形 | `view/fundamental/view.lisp` 注释中的实测数字 |
 | 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `dev/audits/check-variable-text-layout.lisp`、`dev/repl/check-live-layout.lisp`；见 §6.2 |
@@ -56,10 +56,12 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 文件读写 | ✅ 两种外部表示按后缀分派：纯文本（UTF-8）与 `.eik`（一个页面，写成可运行的 Lisp 形式 —— 头是构造函数 `DOCUMENT`，行内对象写成带包名的构造函数名加参数，由 `MAKE-LOAD-FORM` 给出）；载入就是跑它、返回页面对象；`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`；「改没改」拿现在的页面形式与上次读写盘时那份比 | `dev/audits/check-file-io.lisp`（41/41）；见 §8 2026-09-29 收尾与「.eik 改成可运行的页面」 |
 | 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；会话按锚点去重，文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（63/63） |
 | 输入框历史（上下键翻） | ✅ 输入框里按上/下像 bash/readline 那样翻**这条会话里已经发出去的用户消息**（会话落盘，所以跨编辑器重启保留）：从正在编辑的那行按上先把它记成 draft、再跳到最新那条；逐条往前，到最旧那条停住；按下逐条回来，过了最新那条恢复 draft（一个字不改）；翻之前那一行若改过，改动写回**工作副本**（翻回去还看得见改过的样子），而会话里真正的用户消息一字不动；空历史什么都不做；发送成功与换会话时复位 | `dev/audits/check-chat-history.lisp`（43/43）；见 §8 2026-10-09（输入框上下键翻历史） |
-| 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（33/33）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| 长消息默认略缩（语言中立判断） | ✅ **报错不折**（`:error` 那类与「工具报错」整段显示 —— 界面层再用**红色**画，一眼看见）；**过程性的三种一律折**（不看长度 —— 思考、工具调用那行「bash {参数…}」、工具结果）；别的种类（`:text` / `:question`）超过 2000 字符默认折成一行（助手的正常回答因此不被折）；摘要一行看得出是哪种消息（「工具结果：N 行 / M 字」…）；正文那个上限可传参；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），**不开窗就能验** | `dev/audits/check-chat-fold.lisp`（19/19）；见 §8 2026-10-09（工具调用与工具结果一律折、报错不折） |
+| 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（34/34）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
+| 长消息默认略缩（语言中立判断） | ✅ **报错不折**（`:error` 那类与「工具报错」整段显示 —— 界面层再用**红色**画，一眼看见）；**过程性的三种一律折**（不看长度 —— 思考、工具调用那行「bash {参数…}」、工具结果）；别的种类（`:text` / `:question`）超过 2000 字符默认折成一行（助手的正常回答因此不被折）；摘要一行看得出是哪种消息（「工具结果：N 行 / M 字」…）；正文那个上限可传参；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），**不开窗就能验** | `dev/audits/check-chat-fold.lisp`（23/23）；见 §8 2026-10-09（工具调用与工具结果一律折、报错不折） |
+| 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）；见 §8 2026-10-10（本机 Markdown 渲染） |
+| 每条消息自己的耗时 | ✅ 折叠框上写「（N.N 秒）」取代没用的「点一下展开 / 收起」：工具从调用到结果、思考那一步的生成时间；没有就只留箭头，不硬编 | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`；见 §8 2026-10-10（每条消息自己的耗时） |
 | 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（默认一行「思考：N 行 / M 字」「工具结果：N 行 / M 字」；过程性的三种 —— 思考、工具调用、工具结果 —— 一律折，别的正文超过 2000 字符才折，助手正常回答不折，**报错（出错 / 工具报错）不折并用红色画**；点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（103/103，合成按键）；见 §8 2026-10-08 之十三与 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（17/17）；见 §8 2026-09-29 |
+| dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（22/22）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
 ## 3. 相对上游的本地改动（精简前的记录）
@@ -483,6 +485,262 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-10（助手回答按**本机** Markdown 渲染成富文本：不请云端模型再转一遍）
+
+用户要求：面板里模型的回答要按 eikonal 的富文本显示，**转换在本机做**，不再请云端模型把
+Markdown 转一遍。解析放在语言中立那一层，于是无窗审计就能把规则钉住。
+
+- **新文件 `code/chat/markdown.lisp`**（`EIKONAL.CHAT`，不认识 CLIM）：`CHAT-MARKDOWN-BLOCKS`
+  把一段回答解析成「块」与「行内 run」。行内认 `**加粗**`／`__加粗__`、`*斜体*`／`_斜体_`、
+  `` `行内代码` ``、`~~删除线~~`、`[文字](URL)`，且能嵌套（`**a `b` c**` 里那个代码 run
+  同时带 `:BOLD` 与 `:CODE`）；不误伤 snake_case、`a * b`、转义 `\*`，配不上的定界符原样留。
+  块认 1–6 级标题、无序／有序列表、引用、分隔线、空行、围栏代码（info 串当语言、闭合行不进
+  结果、里面不再解析行内标记）。故意只做「模型回答里常用的那点」，不是完整 CommonMark、不做 HTML。
+- **界面**（`code/gui/mcclim-esa/chat.lisp`）：`CHAT-MARKDOWN-MESSAGE-P` 只认**助手的正常
+  回答**（用户那侧、思考、工具过程、错误照旧纯文本），`CHAT-DRAW-MARKDOWN` 按 run 的属性
+  分段画（加粗／斜体／代码／删除线／链接、标题字号、列表 marker、分隔线、引用）。
+- **接线**：`code/chat/eikonal.chat.asd` 加 `markdown`，`code/chat/packages.lisp` 导出
+  `CHAT-MARKDOWN-BLOCKS`。
+- **验证**：新增 `dev/audits/check-chat-markdown.lisp` **25/25 全过**（行内与嵌套、不误伤、
+  各类块、空回答）；`dev/repl/probe-chat-panel.lisp` 真窗口 **103/103**（面板整体无回归）；
+  `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+  审计里有一条断言原来去看 `:TEXT` 块的顶层 `:TEXT`（那类块把文字放在 `:RUNS` 里），已改成
+  看 run 文本。
+- **没验到的**：真窗口里画出来是什么样（加粗／代码／标题／列表的观感）。
+
+### 2026-10-10（每条消息自己的耗时：折叠框上的「（2.3 秒）」取代「点一下展开 / 收起」）
+
+用户嫌折叠框上那句「（点一下展开 / 收起）」没用（可点本来就由行首箭头表示），要去掉，
+省下的位置写**这件事自己的耗时**（工具从调用到结果、思考那一步的生成时间）。
+
+- **消息模型**（`code/chat/chat.lisp`）：`CHAT-MESSAGE` 多一个 `DURATION` 槽（秒，可为
+  NIL），`MAKE-CHAT-MESSAGE` 收 `:DURATION`；没有耗时的消息（假后端、旧会话、与时间无关的
+  正文）就是 NIL。
+- **落盘**（`code/chat/store.lisp`）：`:DURATION` **只在有**的时候才写（旧格式读回 NIL），
+  重启之后折叠框还写得出那个数。
+- **dsh 后端**（`code/chat/dsh/dsh.lisp`）：工具调用与工具结果那条要等结果回来才算得出耗时，
+  由回合收尾的 `TURN-ROW-DURATIONS` 补写；正文那条不给。
+- **界面**（`code/gui/mcclim-esa/chat.lisp`）：摘要后面画「（2.3 秒）」，算不出就只留箭头，
+  不硬编一个数。
+- **验证**：`dev/audits/check-chat-fold.lisp` **23/23**（新增 4 项：默认 NIL、能造能补、
+  耗时**不进摘要字符串**）；`dev/audits/check-chat-store.lisp` **34/34**（新增 round-trip 1 项）；
+  `dev/audits/check-chat-dsh.lisp` **22/22**（新增 5 项：工具调用与工具结果写同一个非负秒数、
+  正文那条没有）；`dev/repl/probe-chat-panel.lisp` 真窗口 **103/103**（面板整体无回归）；
+  `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+- **没验到的**：真窗口里肉眼看那个「（N.N 秒）」（合成按键与真窗口探针都没跑这一条）。
+
+### 2026-10-10（回合不再被卡住的工具挂死：dsh 并行派发加 180 秒有界等待，超时 dump 全部线程栈）
+
+承接前面几节查到的现场：卡住的回合是 **dsh 的并行工具派发在 `receive-result` 上无限等一个卡住的
+工具 body** —— `turn/end` 永不写、面板一个字不出。修在 **dsh 侧**（见 dsh `log.md` §4.11）：
+`%run-group` 改用有界接收（`lparallel:try-receive-result`，默认 180 秒），超时即抛新条件
+`DISPATCH-TIMEOUT-ERROR`、回合带结构化错误结束，并在超时那一刻把所有线程的栈 dump 到终端。
+
+- **对面板的效果**：以前是**无声挂死**（面板停在「思考中」、不出字）；现在最坏情况是 180 秒后回合
+  结束、面板出现一条结构化错误，终端同时打出全部线程的栈 —— 正是这次一直拿不到的那份现场。
+- **位置**：改动全在 dsh `core/agent-loop`（`src/{dispatch-pool,tool-calls,errors,package}.lisp`
+  与 `tests/tool-calls.lisp`）；eikonal 侧一个字没动。
+- **验证**：`dsh.core.agent-loop` **2429 全过**（原 2425 + 新增 4）；`dsh.boot.standard-driver`
+  **151 全过**；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+- **没验到的**：真窗口里再撞一次卡住，看终端是否真的打出线程栈 —— 那一步才能指认 body 卡在哪把锁
+  （本次审计已排除 lparallel 用法与弱哈希表并发，真正的锁仍要栈才能定）。
+- **两点注意**：① 180 秒是保守值，一次 >180 秒不出任何结果的长工具（如一次很长的构建）会被当成
+  卡住而中止，要调就改 dsh 的 `*DISPATCH-TIMEOUT-SECONDS*`；② 改动要**重启 eikonal 重编译 dsh**
+  才生效。
+
+### 2026-10-10（按 Alt+X 显示 undefined：M-x 改走 READ-MINIBUFFER-LINE，不再碰 ACCEPT）
+
+用户报「按 alt+x（M-x）显示 undefined」。**根因**：M-x 一直绑在 ESA 的
+`COM-EXTENDED-COMMAND`（`esclados/standard-key-bindings`），它用 `eikonal.clim:accept` 读命令名
+与参数；而本树把输入行换成了真窗格之后，迷你缓冲**不是 interactor pane**，`accept` 在那条路上
+内部会报「The function COMMON-LISP:STREAM is undefined」——用户看到的那个 `undefined` 就是它。
+同一原因早先已经让 `C-x b` 与「模型提问」改走 `READ-MINIBUFFER-LINE`（本树读自由文本的唯一
+一条路），只有 M-x 这条 ESA 留下的老绑定没换。
+
+- **改法**（新文件 `code/gui/mcclim-esa/extended-command.lisp`，接在 `files.lisp` 之后）：
+  `com-execute-extended-command` 在迷你缓冲上读命令名（TAB 补全的候选**直接从命令表来** ——
+  `MAP-OVER-COMMAND-TABLE-NAMES` 的显示名，去重排序；菜单里看得见的名字就是 M-x 认的名字），
+  先按显示名、再按符号名（`save-buffer` 这种）找命令，必填参数逐个读（`mode` 走 `FIND-MODE`、
+  `(member …)`/`(or …)`/`completion`/`string`/`integer` 各按各的读法，其余退化成只读一个完整
+  对象的 `READ-FROM-STRING`，`*READ-EVAL*` 为 NIL）。最后 `EXECUTE-FRAME-COMMAND`。
+  命令绑在**本树的** `global-table`（子表自己的按键先查，盖掉继承来的 ESA 那条；
+  `SET-KEY` 对 `:meta` 手势顺带补上 `ESC x`）。
+- **验证**：新增 `dev/audits/check-extended-command.lisp` **20/20 全过**（M-x 在 `global-table`、
+  编辑区的 `fundamental-table`、输入框的 `chat-input-table` 三处都按命令循环真正的走法
+  `FIND-GESTURES-WITH-INHERITANCE` 解析到本树的命令而不是 ESA 那条、命令名有序去重且含
+  `Set mode`/`Save buffer`、按显示名与符号名都找得到、`com-set-mode` 一个必填参数而
+  `com-save-buffer` 没有、`mode`/`member`/`or`/`integer`/`string` 与默认值的解析、`mode`
+  与 `member` 的补全）；`check-keybindings` 0 失败；`EIKONAL_RUN=0
+  ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`；风格检查 144 文件 0 问题
+  （顺带把看门狗那条 132 字的格式串拆了一行）。
+- **没验到的**：真窗口里按 M-x 走完整一趟（合成按键/真键盘都没有）—— headless 审计钉的是命令表
+  与参数解析，`READ-MINIBUFFER-LINE` 那条读取路本身由 `C-x b` 在真窗口里一直跑着。
+
+### 2026-10-10（加固回合停滞看门狗：卡住时 dump **全部**线程的栈、文件无条件落盘、终端也打一行）
+
+用户报「eikonal 很多时候没有最后回答，现在似乎又停止了」。查用户自己起的实例 pid 174302：
+dsh 会话日志里 `turn/start` 有、`turn/end` 没有，`step/start` 82 次、`step/end` 81 次 —— 回合
+停在 **step 82**：模型吐了两条 `read` 工具调用，之后**再没有 `tool/result`**；进程 14 条线程
+全在睡、主线程卡 `futex_do_wait`、CPU≈0 —— 是**死锁/等锁**，不是崩溃、也不是面板不重画。
+
+问题在于看门狗本该把栈留下来，可**全盘找不到 `turn-stall-*.log`**；而且它原来只 dump 跑回合
+那**一个**线程的栈 —— 死锁要同时看「谁拿着锁、谁在等锁」，只看一个够不着根因。所以先加固
+它，下次卡住才拿得到现场。
+
+- **改法**（`code/chat/watchdog.lisp`）：`CHAT-WATCHDOG-DUMP-STACK` 改成先把跑回合那个线程打
+  一遍（完整等 `+CHAT-WATCHDOG-DUMP-WAIT-SECONDS+`=5 秒），再把**其余活着的线程**逐个
+  `sb-thread:interrupt-thread` 打一遍（每个 `+CHAT-WATCHDOG-OTHER-THREAD-WAIT-SECONDS+`=1
+  秒），每段带线程名；文件**无条件**写出来（一份栈没拿到也留头部与线程清单），返回答上来的
+  线程条数。`CHAT-WATCHDOG-REPORT` 另外往 `*error-output*` 打一行（万一面板那条路也走不动，
+  终端仍能看到卡了、栈在哪儿）；`CHAT-WATCHDOG-STALL-TEXT` 改成照实写「N 条线程答上了栈」。
+- **验证**：`dev/audits/check-chat-stall.lisp` **16/16 全过**（含「dump 里有 SLEEP 帧」、
+  「同一段停滞只 dump 一次」、「守护线程都退出」）；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` +
+  `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+- **下一步**：重启后再撞一次卡住，终端会打出 dump 路径，`~/.eikonal.d/turn-stall-*.log` 里就是
+  全部线程的栈 —— 拿它定位真正的死锁点（怀疑在 poller 线程 / lparallel 工具派发池 / 面板重画
+  锁这条链上）。
+
+### 2026-10-10（eikonal 打不开：面板 AI 改坏的 `chat.lisp` 少一个右括号，构建被卡住）
+
+用户报「eikonal 打不开了」。上一节把 dsh 的沙箱修复做进去之后要重启，杀掉旧进程、`EIKONAL_RUN=0
+./run.sh` 验证构建时 `BUILD-FAILED`：`code/gui/mcclim-esa/chat.lisp` 从第 338 行 `CHAT-DRAW-FOLDED`
+起 form 读不到结尾（`end of file`）。这是面板里那个 AI 之前写 fold 展开框时留下的括号账：
+它的 `(let ((record (with-drawing-options …)))` 少关了一层 —— 第 385 行 `text))))))` 只关了
+format / if / when / surrounding-output-with-border / with-drawing-options / record 绑定，
+**漏了关 bindings 列表**那层，于是 386 行往后的正文全被当成绑定、整段 defun 一直没闭。
+
+- **改法**：第 385 行末尾补一个 `)`（`))))))` → `)))))))`）。语义恢复成「record 绑定之后、
+  let 正文照排」，就是它本来要写的样子。
+- **验证**：`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL` +
+  `CHAT-BACKEND-LOADED: dsh (STANDARD)`；随后 `./run.sh` 开窗成功（窗口 shown / exposed）。
+
+### 2026-10-10（面板里 `write` 全量覆盖既有文件必炸「NIL is not of type REAL」：根因在 dsh 的沙箱子类漏声明 `config`）
+
+用户报「现在又出现 Error 了」。会话落盘最后那几条原样是：模型用 `write` 去**整体重写**
+`code/chat/markdown.lisp`（一个已存在的文件），工具结果标红
+`Error: The value NIL is not of type REAL`；模型反复重试、改用 `edit` 逐行修括号，锚点又对不上
+（`old_string was not found`），回合就耗在那里。这条 `NIL is not of type REAL` 正是之前
+「窗口出现 error 然后不动了」那次记下的同一条 —— 这次把**根子**找到了，在 dsh 侧。
+
+**根因。** standard 档挂的是 `sandboxed-file-system`（`fs/fs-sandbox`），它继承本地后端的写入。
+本地写入在「目标已存在」这一支要算一次 diff 基准的字节上限（`fs/fs-local/src/index.lisp` 的
+`(and existing (< (%utf8-byte-length content) limit))`），`limit` 来自服务的 `:config` 校验器
+补齐的 schema 默认值（10 MiB）。上游 TS 里 `static Config` 是继承的，但本移植按**类名**登记
+校验器、子类不继承，而 `sandboxed-file-system` 的 `defservice` **漏写了 `:config`**，于是它的
+`SERVICE-CONFIG` 是那一行原样的配置（standard 树里那行没给配置 → `NIL`），`limit` 读到 `NIL`，
+`(< 字节数 NIL)` 直接抛 REAL 类型错。**新建**文件能让过，是因为 `and` 在 `existing` 为假时短路、
+根本没走到那个 `<` —— 这正解释了为什么「新建」一直没事、只有「覆盖既有文件」必炸。
+
+**修法**（dsh 侧，一处）：给 `sandboxed-file-system` 的 `defservice` 补
+`:config #'dsh.fs.fs-local:validate-config`，文件头「Differences from the original」记下这个偏差。
+见 dsh 的 `log.md` §4.10。
+
+**验证**：`dsh.fs.fs-sandbox` **46 全过**（新增一条「覆盖既有文件落地」用例 —— 原来只测新建与
+越界，覆盖这条恰好没人测）；`dsh.fs.fs-local` 371 全过；`dsh.fs.tool-fs` 422 全过；
+`dsh.boot.standard-driver` 151 全过。另用真机树探针（装 standard 树、取 `fs` 服务）确认修复前
+`SERVICE-CONFIG` 为 `NIL`、覆盖抛 REAL 错，修复后为 `(:CWD … :DIFF-BASIS-MAX-BYTES 10485760)`、
+覆盖成功。
+
+**没验到的**：eikonal 正在跑的旧进程要**重启重编译 dsh** 才会带上这个修复；重启前面板里覆盖既有
+文件仍会炸。
+
+### 2026-10-10（中文全角括号报「NIL is not bound」：Shift 字符是一条**事件对象**，回调只认裸字符）
+
+用户报「中文的括号输入的时候显示 NIL is not bound」。中文全角括号 `（` / `）` 是在
+**按住 Shift** 敲 `(` / `)` 时由输入法交出来的，而 SDL2 后端的 textinput 事件按**当时**
+的修饰键态构造（见 `backends/sdl2/keyboard.lisp` 的 `translate-text-input`）——Shift 还
+按着，事件就带着 Shift 位。这条事件在这一版 McCLIM 里**不会被折成字符**（扩展输入流的
+`STREAM-PROCESS-GESTURE` 要求修饰键态为 0；带 Shift 的字符改由命令表匹配前清 Shift 位，
+见 `toolkits/clim/extended-input/gestures.lisp`），所以命令循环拿到的是**带字符的事件对象**。
+
+`COMMAND-FOR-UNBOUND-GESTURES`（`chat.lisp`）原先只认 `(CHARACTERP gesture)`，事件对象
+落空 → 返回 NIL → 顶层循环按 `UNBOUND-GESTURE-SEQUENCE` 报 `"~A is not bound"`，而事件
+没有键名（textinput 那条路不设 `:KEY-NAME`），`GESTURE-NAME` 打出来正是 **NIL**，于是
+「NIL is not bound」。汉字平时不按 Shift，事件是裸字符，所以那一路一直是通的 —— 只有
+**需要 Shift 的非 ASCII 字符**（中文全角括号、全角冒号等）会撞上。
+
+- **改法**：新增 `GESTURE-CHARACTER`（`chat.lisp`）——裸字符给字符、`KEYBOARD-EVENT` 走
+  `KEYBOARD-EVENT-CHARACTER`（事件里的字符不看修饰键态），`COMMAND-FOR-UNBOUND-GESTURES`
+  与 `GESTURE-CHAR-OR-KEY-NAME`（读行那条路）都改从它取字符。功能与语义没变，只是不再漏
+  事件这一种形状。
+- **验证**：`dev/audits/check-keybindings.lisp` 新增 4 项断言（合成一条带 Shift、带全角
+  括号文字的 `:KEY-PRESS-EVENT`）：插得进去、读行那条路取得到、裸字符照旧、只有键名不带
+  字符的不插东西 —— **4/4 通过**，另有方向键那 4 项与失败数 0 照旧。审计不开窗。
+- **没验到的**：真键盘上 fcitx / ibus 把 `（` 交给 SDL2 `textinput` 之后、到这条回调之间
+  的整段（与汉字那条路同一个缺口，见 §6.2 / 上面的「输入正确性」行）。
+
+### 2026-10-10（「又出现了写之前没有读」：那条规则其实已经在 prompt 里、出现两次）
+
+用户报面板里的 AI 又一次没读就改文件（这次是 `README.md`）。会话落盘里那一串原样是：先
+`bash` 用 `sed -n '38,50p' README.md` 看了要改的那一段，紧接着 `edit` 那个文件 →
+`cannot modify "…/README.md": file has not been read — read the file, then retry`
+（`FS_NOT_OBSERVED`）。
+
+顺手把「那条规则到底进没进 prompt」验了一遍（原来只验到编译一级）：新探针装 standard 树，取
+`system-prompt` 服务、`SYSTEM-PROMPT-ASSEMBLE` + 检查各节 —— **规则在**，而且排在
+**第 3 / 16 节**（1 `harness:identity`、2 `deployment:persona-prefix`、3 我们那段
+`eikonal:tool-usage-guidance`，之后才是 `plan:policy` 与各 `tool:*` 节）；dsh 自己那节
+`tool:edit` 的正文里也写着「Read the file first (the default fs-observation-policy requires
+it)」。也就是**规则出现两次、位置很靠前，模型照样犯规** —— 这不是「没写规则」，是模型行为
+加上闸太死。
+
+**改在 dsh 那一侧**（用户选定）：`edit` 收到 `FS_NOT_OBSERVED` 时，若 `old_string` **确实在文件
+当前的正文里**，工具自己把目标读一遍（这次读就是那条观察，与 `read` 工具同一条路径）、再重试
+一次；`old_string` 不在文件里就照旧拒绝（那才是闸要拦的盲改），`write` 全量覆盖**要求一点没变**。
+见 dsh 的 `fs/tool-fs/src/edit.lisp`（新函数 `%OBSERVE-ANCHORED-EDIT-TARGET`）与它 `log.md` 的
+§4.9。`fs/fs-observation-policy` 与错误文本一个字没动 —— 策略照旧拒绝，是工具侧放行。
+
+**验证**：`asdf:test-system "dsh.fs.tool-fs"` → **422 checks 全过**（原 421 + 新增 1：锚点不在
+文件里仍旧拒）；`dsh.fs.tool-str-replace-editor` 113 全过（另一个编辑工具，未改）；`dsh.boot.standard-driver`
+151 全过（挂 `edit` 工具那棵树）；`asdf:load-system "dsh"` 无新 warning。eikonal 侧仍
+`EIKONAL_RUN=0 ./run.sh` `BUILD-OK`。
+
+**没验到的**：真回合里模型再撞那条闸时是否真的被这张网接住（要重启 eikonal 之后有真回合才知道）。
+
+### 2026-10-10（info 行按**窗口**宽度量，不再被 status 窗格那 48 像素带出去）
+
+用户报「eikonal 窗口出现 error，然后就不动了」，去查那条（见下一条）：顺手把「模型名被切掉一截」
+这个老毛病查清了并修了。
+
+- **根因**：status 窗格（info 行那块）**比顶层 sheet（就是窗口）宽 48 像素** —— 实测 sheet 1600
+  时窗格 1648、sheet 1400 时 1448、sheet 1000 时 1048。右端那 48 像素永远在窗口外面，而
+  `CHAT-DIRECTORY-AND-MODEL-LINE` 原来只按窗格自己那份宽度（`STREAM-LINE-WIDTH`）算右对齐，
+  于是模型名的尾巴正好落进那 48 像素里 —— 看着就是「模型名不见了」（用户截图里是
+  `DeepSeek-V41-Flas` 加半个字）。
+- **改法**：新增 `CHAT-VISIBLE-LINE-WIDTH` —— 可用宽度取「窗格那份」与「窗口宽 - 窗格左边距」
+  里小的那个；量不到就直接用窗格那份（老样子总比不画好）。
+- **验证**：真窗口探针（跑完已删）在 sheet 1600 / 1400 / 1200 / 1000 四档各量一次，那一行都
+  落在**窗口**里面；再按用户那个窗口宽度（**1402**）配一条带模型名的会话：那一行 1380 像素 ≤
+  看得见的 1402 → 整行都看得见（修前约 1420~1440，尾巴被切）。
+- **没验到的**：真窗口里肉眼看那一行（截短后的样子）。
+
+### 2026-10-10（「窗口出现 error 然后不动了」查到的：那条 error 是 dsh 的写文件闸，窗口是**不再重画**）
+
+**那条 error**：不是 eikonal 报的，是 dsh 侧两个 `write` 工具失败，面板按规矩红着整段显示
+（`工具报错`）：
+
+1. `Error: The value NIL is not of type REAL`；
+2. 重试时 `cannot write "…/dev/repl/probe-resize-model.lisp": file no longer exists — re-read the
+   file, then retry` —— 这是 dsh 的文件观察闸：模型先把文件观察了一遍、接着用 `rm` 删掉它，
+   再写同一个路径，闸就判「观察失效」。第 1 条看着像同一个闸里拿 `file-write-date` 的 NIL 去
+   比大小（dsh 侧的事，不是 eikonal）。
+
+**「不动了」**：实测**窗口不再重画**，但进程没死：
+
+- 进程还活着（线程全在 futex/poll，CPU 几乎为 0）；
+- **真 X 输入仍被收下**：用 `dev/repl/x-test-input.py` 合成按键，SDL2 主循环那条线程
+  CPU 明显在涨（100 个键 +67 tick）；
+- **但窗口一个像素都没变**：前后两张 `import` 截图**逐字节相同**（md5 一样），中途还打了
+  三个 ASCII 字符进去也没出现 —— 也就是「输入进得来、画面出不去」。
+- 会话落盘那头是好的：`~/.eikonal.d/chats.lisp` 里那条会话已经 `:IDLE`、回合用时 2 分 57 秒、
+  用量 409 万 token（那一回合是面板里的 AI 在仓库里干活，工具调用很多）。
+
+**没查到的**：为什么画面出不去。从外面拿不到那台 Lisp 的调用栈（没有 REPL、`/proc/*/syscall`
+也读不到），而这条路的嫌疑点不止一个（SDL2 后端的 staging / image 两把锁，以及
+`%mirror-force-output` 那条异步上传链路；它的注释自己就写着「classic deadlock」那类风险）。
+**待办**：让用户把出问题那一刻终端里的输出的贴回来（后端忽略错误时会写 `Ignoring the error …`），
+或者按「黑屏时按 C-x e 看窗口会不会变」这类最小实验再缩一缩范围。
 
 ### 2026-10-09（聊天面板去掉上下滑动块）
 

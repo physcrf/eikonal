@@ -227,6 +227,11 @@
 ;;; M 字」），**点那个框**展开成全文，再点一下收回。展开状态按**消息对象**记（同一个会话
 ;;; 里可以只展开你关心的那几段）；键盘另有 `C-x t` 一条「全部展开 / 全部收起」。
 ;;;
+;;; 摘要后面跟的是**这件事自己的耗时**（「（2.3 秒）」），由后端算好填在
+;;; CHAT-MESSAGE-DURATION 上（见 DSH 后端的 TURN-ROW-DURATIONS）。原来那一句「（点一下
+;;; 展开 / 收起）」用户嫌它没用，去掉了 —— 可点用行首的箭头表示，省下的位置给耗时；算不出
+;;; 耗时就只留箭头，不硬编一个数。
+;;;
 ;;; 折哪些、摘要写什么由**语言中立那一层**判断（EIKONAL.CHAT 的
 ;;; CHAT-MESSAGE-DEFAULT-FOLD-P / CHAT-MESSAGE-FOLD-SUMMARY，见 code/chat/fold.lisp）：
 ;;; **报错一律不折**（`:error` 与「工具报错」要一眼看见）；其余过程性的三种（思考 / 工具
@@ -335,8 +340,12 @@
  框住全文。
 
 摘要那一行由语言中立那一层造（EIKONAL.CHAT 的 CHAT-MESSAGE-FOLD-SUMMARY）；这里加箭头
-与「点一下展开/收起」以及边框。边框颜色跟这条消息平常的墨色一致（思考与工具是灰的，
-长正文是黑的），见 CHAT-MESSAGE-INK。
+与**这件事自己的耗时**（见 CHAT-MESSAGE-DURATION），以及边框。边框颜色跟这条消息平常的
+墨色一致（思考与工具是灰的，长正文是黑的），见 CHAT-MESSAGE-INK。
+
+箭头就是「可点」的提示（原来还写一句「（点一下展开 / 收起）」，用户要求换成耗时）；耗时
+没有（假后端、旧会话、算不出来）就只留箭头，别硬编一个数。耗时与摘要一样由界面量宽，
+短得很，不会把摘要挤掉。
 
 顺带把框的纵向区间记进 *CHAT-FOLDED-REGIONS*（点击靠它命中）。区间直接取**框那条
 输出记录**的外接矩形，**不靠文本光标** —— 在真窗口的重画路上光标靠不住（2026-10-09 实测）：
@@ -363,12 +372,17 @@
               (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
                 (eikonal.clim:surrounding-output-with-border
                     (pane :shape :rounded :padding-x 6 :padding-y 4)
-                  (format pane "~a ~a ~a~%"
+                  (format pane "~a ~a~@[（~a）~]~%"
                           (if expanded "▾" "▸")
                           (chat:chat-message-fold-summary message)
-                          (if expanded "（点一下收起）" "（点一下展开）"))
+                          (let ((duration (chat:chat-message-duration message)))
+                            (and duration (chat-format-duration duration))))
                   (when expanded
-                    (format pane "~a~%" text))))))
+                    ;; 助手的正常回答展开后也走本地富文本（与 CHAT-DRAW-MESSAGE 同一条路）；
+                    ;; 过程性的那些仍按原文整段画。
+                    (if (chat-markdown-message-p message)
+                        (chat-draw-markdown pane message text)
+                        (format pane "~a~%" text)))))))
         ;; 收掉文本记录，框记录这时才在流坐标里（见函数注释）。
         (eikonal.clim:stream-close-text-output-record pane)
         (multiple-value-bind (x1 y1 x2 y2)
@@ -378,19 +392,124 @@
           ;; 光标挪到框下沿：后面的内容排在框下面（不这么做会接着画在框右边）。
           (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 助手回答的富文本（本地 Markdown，不请云端模型）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 模型用 Markdown 写回答（`**粗体**`、`*斜体*`、行内 `代码`、标题、列表、围栏代码、
+;;; 引用、链接……）。面板不做完整的 Markdown 渲染，也**不请云端模型再转一遍** —— 解析在
+;;; 本机做（EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS，语言中立、无窗可验），这里只按解析出来
+;;; 的块与 run 分段画：粗体/斜体换字形、行内代码与代码块换颜色、链接蓝色、引用灰色、标题
+;;; 加粗放大、列表加项目符号、分隔线一条灰线。
+;;;
+;;; **只对助手的正常回答这么做**（CHAT-MARKDOWN-MESSAGE-P）：用户那条、思考、工具过程、
+;;; 报错照旧整段纯文本 —— 那些不是给人「读」的正文，转它们只会让日志更难认（过程性的那
+;;; 些本来就是折起来的，展开也按原文看）。
+
+(defun chat-markdown-message-p (message)
+  "这条消息是不是「助手的正常回答」：只有这种消息渲染 Markdown。"
+  (and (eq (chat:chat-message-role message) :assistant)
+       (eq (chat:chat-message-kind message) :text)))
+
+(defun chat-markdown-run-style (run base-style &optional size)
+  "把 RUN 的字形属性并到 BASE-STYLE 上（只换 face/字号，族随默认）。"
+  (let ((bold (getf run :bold))
+        (italic (getf run :italic)))
+    (eikonal.clim:merge-text-styles
+     (eikonal.clim:make-text-style
+      nil
+      (cond ((and bold italic) :bold-italic)
+            (bold :bold)
+            (italic :italic)
+            (t nil))
+      size)
+     base-style)))
+
+(defun chat-draw-markdown-runs (pane runs base-style base-ink &key size ink)
+  "把一串 run 连着画出来。
+
+SIZE 给标题那档放大；INK 给引用那档换灰，缺省用 BASE-INK。链接一律蓝、行内代码一律暗红
+（这两个是「这是链接 / 这是代码」的记号，不跟消息颜色走）。"
+  (dolist (run runs)
+    (let ((text (getf run :text)))
+      (when (plusp (length text))
+        (eikonal.clim:with-text-style (pane (chat-markdown-run-style run base-style size))
+          (eikonal.clim:with-drawing-options
+              (pane :ink (cond ((getf run :link) eikonal.clim:+blue+)
+                               ((getf run :code) eikonal.clim:+dark-red+)
+                               ((or ink base-ink))))
+            (write-string text pane)))))))
+
+(defun chat-draw-markdown-rule (pane)
+  "分隔线：按窗格宽度铺一列灰 `─`（`─` 是单宽，字宽量不到就按 8 像素估）。"
+  (let* ((room (or (ignore-errors (eikonal.clim.extensions:stream-line-width pane)) 320))
+         (char-width (or (ignore-errors
+                          (eikonal.clim:stream-character-width pane #\─))
+                         8))
+         (count (max 1 (floor room char-width))))
+    (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+      (format pane "~a~%" (make-string count :initial-element #\─)))))
+
+(defun chat-draw-markdown-block (pane block base-style base-ink)
+  "画一个块（见 EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS）。"
+  (case (getf block :kind)
+    (:blank (terpri pane))
+    (:rule (chat-draw-markdown-rule pane))
+    (:heading
+     (let* ((level (or (getf block :level) 1))
+            (size (+ *font-size* (case level (1 8) (2 5) (3 3) (t 1)))))
+       (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink :size size)
+       (terpri pane)))
+    (:bullet
+     (format pane "• ")
+     (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink)
+     (terpri pane))
+    (:numbered
+     (format pane "~a " (getf block :marker))
+     (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink)
+     (terpri pane))
+    (:quote
+     (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+       (format pane "│ "))
+     (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink
+                              :ink eikonal.clim:+gray+)
+     (terpri pane))
+    (:code
+     (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+dark-red+)
+       (format pane "    ~a" (getf block :text)))
+     (terpri pane))
+    (t
+     (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink)
+     (terpri pane))))
+
+(defun chat-draw-markdown (pane message text)
+  "把助手回答的 Markdown 画成富文本：本地解析（EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS），
+按块与 run 分段画。**不调用云端模型**，解析全在本机。"
+  (let ((base-style (chat-message-text-style message))
+        (base-ink (chat-message-ink message)))
+    (dolist (block (chat:chat-markdown-blocks text))
+      (chat-draw-markdown-block pane block base-style base-ink))))
+
 (defun chat-draw-message (pane message)
   "把一条消息写进 PANE：一行前缀 + 正文，正文里的换行照原样保留。
 
 **要略缩的长消息例外**：它走 CHAT-DRAW-FOLDED 的框，默认只画一行摘要（判断见
 EIKONAL.CHAT 的 CHAT-MESSAGE-DEFAULT-FOLD-P）—— 面板启动、以及回合里每来一条新消息时
-的整段重画，因此不必去排那些几万字的正文。"
+的整段重画，因此不必去排那些几万字的正文。
+
+**助手的正常回答走富文本**（见 CHAT-DRAW-MARKDOWN）：模型用 Markdown 写回答，这里在本地
+把 `**粗体**` / 行内代码 / 标题 / 列表那些解析出来分段画，不请云端模型再转一遍。别的消息
+（用户那条、思考、工具过程、报错）整段纯文本 —— 那些不是给人「读」的正文。"
   (if (chat:chat-message-default-fold-p message)
       (chat-draw-folded pane message)
       (eikonal.clim:with-text-style (pane (chat-message-text-style message))
         (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
-          (format pane "~a~a~%" (chat-message-label message)
-                  (string-right-trim '(#\Newline #\Return)
-                                     (chat:chat-message-text message)))))))
+          (let ((text (string-right-trim '(#\Newline #\Return)
+                                         (chat:chat-message-text message))))
+            (format pane "~a" (chat-message-label message))
+            (if (chat-markdown-message-p message)
+                (chat-draw-markdown pane message text)
+                (format pane "~a~%" text)))))))
 
 (defun chat-header-model-name (session)
   "这条会话用的模型的可读名字（后端不报就给 NIL，比如自带的 echo 后端）。"
@@ -426,42 +545,71 @@ EIKONAL.CHAT 的 CHAT-MESSAGE-DEFAULT-FOLD-P）—— 面板启动、以及回�
               (when (<= (chat-string-width stream text) room)
                 (setf best text))))))))
 
+(defun chat-visible-line-width (stream page)
+  "这一行**看得见**的宽度（像素）：PAGE 与「窗口宽 - 窗格左边距」里小的那个。
+
+PAGE 是 STREAM 自己那份可用宽度（`STREAM-LINE-WIDTH`），可**窗格不一定整条都在窗口里**：
+status 窗格比顶层 sheet（就是窗口）宽 **48 像素**（实测 sheet 1600 时窗格 1648、sheet 1000
+时 1048、sheet 1400 时 1448），右边那一截落在窗口外面 —— 画在那儿的东西（右对齐的模型名）
+就是「不见了」。所以再拿窗口截一次。
+
+量不到（不是流窗格、算不出窗格左边距）就把 PAGE 原样给它 —— 老样子总比不画好。"
+  (unless page
+    (return-from chat-visible-line-width nil))
+  (let* ((frame (ignore-errors (eikonal.clim:pane-frame stream)))
+         (top (and frame (ignore-errors
+                          (eikonal.clim:frame-top-level-sheet frame))))
+         (x (ignore-errors
+             (round (nth-value
+                     0
+                     (eikonal.clim:transform-position
+                      (eikonal.clim:sheet-native-transformation stream) 0 0)))))
+         (visible (and top x
+                       (- (round (eikonal.clim:bounding-rectangle-width
+                                  (eikonal.clim:sheet-region top)))
+                          x))))
+    (if (and visible (plusp visible))
+        (min page visible)
+        page)))
+
 (defun chat-directory-and-model-line (stream session)
   "「目录在左、模型名在右」这一行的字符串 —— **窗口最下面那条 info 行用它**。
 
 「后端：…    AI 管着：…」那一句不要了（用户要求），面板顶上也不再写任何东西 —— 目录与
 模型名只剩 info 行这一处（见 GUI.LISP 的 DISPLAY-INFO）。
 
-宽度是拿 STREAM 量出来的：STREAM-LINE-WIDTH 是这一行的可用宽度（折行判断用的就是它），
-模型名靠右放，中间的空格按余量摊；**余量不够就把目录从前面截短**（见 CHAT-FIT-DIRECTORY），
-免得那一行折行、把模型名折到看不见的地方去。取不到模型名（自带的 echo 后端）就只写目录。
+宽度是拿 STREAM 量出来的：模型名靠右放，中间的空格按余量摊；**余量不够就把目录从前面截短**
+（见 CHAT-FIT-DIRECTORY），免得那一行折行、把模型名折到看不见的地方去。取不到模型名（自带的
+echo 后端）就只写目录。
 
+可用宽度走 CHAT-VISIBLE-LINE-WIDTH（不只是窗格自己那份，还有窗口那一刀）。
 `STREAM-LINE-WIDTH` 是 McCLIM 扩展（`eikonal.clim` 没导出，在 `eikonal.clim.extensions`
 里），所以这里按全名引。"
   (let ((directory (chat-session-label session))
         (model (chat-header-model-name session))
         (page (ignore-errors (eikonal.clim.extensions:stream-line-width stream))))
-    (if (null page)
-        ;; 量不到宽度（不是流窗格）：照老样子拼一行就是了。
-        (if model (format nil "~a  ~a" directory model) directory)
-        (let* ((space (or (ignore-errors
-                           (eikonal.clim:stream-character-width stream #\Space))
-                          0))
-               ;; 留一格保险：折行是按 PAGE 判的，算到刚好会擦边折出去。
-               (room (- page space))
-               (model-px (if model (chat-string-width stream model) 0))
-               (dir (chat-fit-directory stream directory
-                                       (if model (max 0 (- room model-px)) room))))
-          (cond ((null model) (or dir ""))
-                ((null dir) model)
-                (t (let* ((dir-px (chat-string-width stream dir))
-                          (gaps (if (and (plusp space)
-                                         (> room (+ dir-px model-px)))
-                                    (max 1 (floor (- room dir-px model-px) space))
-                                    1)))
-                     (format nil "~a~a~a" dir
-                             (make-string gaps :initial-element #\Space)
-                             model))))))))
+    (let ((room0 (chat-visible-line-width stream page)))
+      (if (null room0)
+          ;; 量不到宽度（不是流窗格）：照老样子拼一行就是了。
+          (if model (format nil "~a  ~a" directory model) directory)
+          (let* ((space (or (ignore-errors
+                             (eikonal.clim:stream-character-width stream #\Space))
+                            0))
+                 ;; 留一格保险：折行是按 PAGE 判的，算到刚好会擦边折出去。
+                 (room (- room0 space))
+                 (model-px (if model (chat-string-width stream model) 0))
+                 (dir (chat-fit-directory stream directory
+                                         (if model (max 0 (- room model-px)) room))))
+            (cond ((null model) (or dir ""))
+                  ((null dir) model)
+                  (t (let* ((dir-px (chat-string-width stream dir))
+                            (gaps (if (and (plusp space)
+                                           (> room (+ dir-px model-px)))
+                                      (max 1 (floor (- room dir-px model-px) space))
+                                      1)))
+                       (format nil "~a~a~a" dir
+                               (make-string gaps :initial-element #\Space)
+                               model)))))))))
 
 (defun display-chat-transcript (frame pane)
   "把这一块面板的整段对话画出来（重画前 McCLIM 已经清过窗格）。
@@ -767,6 +915,20 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
           (t (let ((prefix (longest-common-prefix matches)))
                (values prefix (not (string= prefix input))))))))
 
+(defun gesture-character (gesture)
+  "GESTURE 里那个**字符**；不是字符手势（键名、没有字符的事件）给 NIL。
+
+**别只看 `CHARACTERP`**：真键盘上带 Shift 的字符（`#\\A`、`#\\!`，以及输入法在按住
+Shift 时交出来的 `（`）在后端那边是**事件对象**，字符挂在 `KEYBOARD-EVENT-CHARACTER`
+上而不是手势本身 —— SDL2 的 textinput 事件按当时的修饰键态构造，Shift 还按着就带着
+Shift 位；命令表匹配会把 Shift 位清掉（见 McCLIM 的 `EVENT-MATCHES-GESTURE-P`），
+可「没人绑过的字符」这条回调拿到的是事件对象。只认 `CHARACTERP` 的话，按住 Shift 打
+出来的非 ASCII 字（中文全角括号就是）会被当成认不出，报成「NIL is not bound」。"
+  (typecase gesture
+    (character gesture)
+    (eikonal.clim:keyboard-event (eikonal.clim:keyboard-event-character gesture))
+    (t nil)))
+
 (defun gesture-char-or-key-name (gesture)
   "把手势规整成「字符或键名关键字」；认不出给 NIL。
 
@@ -782,11 +944,10 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
 少了这一手，前两种里没被认出的那一半会被 `COND` 默默丢掉 —— 表现就是「字打进去了、
 按回车没反应」（用户报的正是这个：那一问的答案是 `selected: []`、`custom: \"111111\"`，
 前面几次回车全被吃掉，最后一次才把攒着的一行交上去）。"
-  (cond ((characterp gesture) gesture)
+  (cond ((gesture-character gesture))
         ((and (symbolp gesture) (keywordp gesture)) gesture)
         ((typep gesture 'eikonal.clim:keyboard-event)
-         (or (eikonal.clim:keyboard-event-character gesture)
-             (eikonal.clim:keyboard-event-key-name gesture)))
+         (eikonal.clim:keyboard-event-key-name gesture))
         (t nil)))
 
 (defun read-minibuffer-line (pane prompt &key default completions)
@@ -1032,10 +1193,14 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
 
 **这里是本树唯一一处「输入汉字」的路**：渲染那一侧早就通了（见 §6.2），输入这一侧原先
 两边都缺。合成按键能验到这条路（探针里送一个 `#\\中` 过去），但真键盘上还取决于输入法
-能不能把候选字交给 SDL2 的 textinput 事件 —— 那一段没验过。"
-  (let ((gesture (car (last gestures))))
-    (when (and (characterp gesture) (graphic-char-p gesture))
-      (list 'com-insert-item gesture))))
+能不能把候选字交给 SDL2 的 textinput 事件 —— 那一段没验过。
+
+**字符要从事件里取（见 `GESTURE-CHARACTER`），不能只看 `CHARACTERP`**：中文全角括号
+`（`/`）` 是在按住 Shift 敲 `(`/`)` 时由输入法交出来的，后端把它做成**带字符的事件
+对象**，只看 `CHARACTERP` 会落空、报成「NIL is not bound」。"
+  (let ((character (gesture-character (car (last gestures)))))
+    (when (and character (graphic-char-p character))
+      (list 'com-insert-item character))))
 
 (eikonal.clim:define-command (com-chat-refresh :name "Refresh the chat panel"
                                                ;; global-table 的道理同

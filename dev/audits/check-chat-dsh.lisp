@@ -243,5 +243,72 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
        (zerop (hash-table-count
                (eikonal.chat.dsh:dsh-chat-backend-deployments *standard-backend*))))
 
+;;; ---------------------------------------------------------------------------
+;;; 每条消息自己的耗时（折叠框上写的「（2.3 秒）」）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 工具那两条要等结果回来才算得出耗时（见 DSH.LISP 的 TURN-ROW-DURATIONS），所以这里必须
+;;; 真跑一次工具。最小树只有 bash，而它要一个 pty；没有 pty 的宿主就跳过这一节（与 dsh
+;;; 自己的测试夹具同一规矩，见它的 PTY-AVAILABLE-P）。
+
+(defun pty-available-p ()
+  "这个宿主能不能开一个 pty 主设备（bash 工具要在它上面起 shell）。"
+  (handler-case
+      (let ((fd (sb-posix:open "/dev/ptmx" sb-posix:o-rdwr)))
+        (sb-posix:close fd)
+        t)
+    (error () nil)))
+
+(defun tool-call-response (call-id name args)
+  "一条要调用工具 NAME（参数 ARGS）的脚本回复（与 dsh 自己的测试夹具同形）。"
+  (let ((arguments (dsh.util.json:json-stringify args)))
+    (coerce (list (list :type :block-start :index 0 :block-type :tool-call)
+                  (list :type :tool-call-delta :index 0
+                        :id call-id :name name :arguments-delta (subseq arguments 0 5))
+                  (list :type :tool-call-delta :index 0 :id call-id
+                        :arguments-delta (subseq arguments 5))
+                  (list :type :block-end :index 0
+                        :block (list :type :tool-call :id call-id :name name
+                                     :arguments arguments))
+                  (list :type :usage :usage (list :input-tokens 10 :output-tokens 5))
+                  (list :type :finish :reason (list :kind :tool-calls)))
+            'vector)))
+
+(if (not (pty-available-p))
+    (format t "~&@@@ 跳过「每条消息自己的耗时」（这个宿主开不了 /dev/ptmx）~%")
+    (let* ((workspace #p"/tmp/eikonal-chat-audit/dsh-timing/")
+           (backend (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+                                   :profile :minimal
+                                   :config-overrides (list :provider "scripted"
+                                                           :model "scripted")))
+           (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
+      (ensure-directories-exist workspace)
+      (eikonal.chat:chat-backend-open backend session)
+      (let ((ctx (eikonal.chat.dsh:dsh-chat-backend-context backend session)))
+        (dsh.llm.llm:llm-register-adapter
+         ctx (list "scripted")
+         (make-instance 'scripted-adapter
+                        :script (list (tool-call-response "t1" "bash"
+                                                          (list "command" "echo timing-ok"))
+                                      (text-response "工具跑完了"))))
+        (eikonal.chat:chat-send session "跑一下")
+        (let* ((messages (eikonal.chat:chat-session-messages session))
+               (tool-call (find :tool-call messages
+                                :key #'eikonal.chat:chat-message-kind))
+               (tool-result (find :tool-result messages
+                                  :key #'eikonal.chat:chat-message-kind))
+               (answer (first (last messages)))
+               (call-duration (and tool-call
+                                   (eikonal.chat:chat-message-duration tool-call))))
+          (check "工具调用那条算出了自己的耗时（一个非负的秒数）"
+                 (and call-duration (realp call-duration) (>= call-duration 0))
+                 (format nil "~s" call-duration))
+          (check "工具结果那条写的是同一个耗时"
+                 (eql call-duration
+                      (eikonal.chat:chat-message-duration tool-result)))
+          (check "正文那条没有耗时（它跟时间无关）"
+                 (null (eikonal.chat:chat-message-duration answer)))))
+      (eikonal.chat.dsh:dsh-chat-backend-stop backend)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

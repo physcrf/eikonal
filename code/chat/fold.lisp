@@ -54,10 +54,12 @@
          (t "很长的正文")))))
 
 (defun chat-message-fold-summary (message)
-  "一条要略缩的消息的**一行摘要**（不含箭头，也不含「点一下展开」那类提示；那些由界面
-   决定怎么画）。例如「工具结果：12 行 / 3456 字」。
+  "一条要略缩的消息的**一行摘要**（不含箭头，也不含耗时那类提示；那些由界面决定怎么画）。
+例如「工具结果：12 行 / 3456 字」。
 
-这一层只造字符串，不碰 CLIM、不画画。"
+这一层只造字符串，不碰 CLIM、不画画。**耗时**（CHAT-MESSAGE-DURATION）也不在这里 ——
+它是一条消息自己的秒数，由算出它的后端填、由界面决定格式，摘要里塞进去只会让「认得出是
+哪一种消息」这件事变糊。"
   (format nil "~a：~a"
           (chat-message-fold-label message)
           (chat-text-fold-summary (chat-message-text message))))

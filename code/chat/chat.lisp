@@ -29,27 +29,37 @@
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (chat-message (:constructor %make-chat-message))
-  "对话里的一条：谁说的（ROLE）、说了什么（TEXT）、它属于哪一类（KIND），以及它是不是
-一条错误（ERROR-P）。
+  "对话里的一条：谁说的（ROLE）、说了什么（TEXT）、它属于哪一类（KIND），它是不是
+一条错误（ERROR-P），以及这件事**花了多久**（DURATION，秒）。
 
 ROLE 是 `:user` / `:assistant` / `:system`；KIND 是 `:text` / `:reasoning` /
 `:tool-call` / `:tool-result` / `:error`。工具调用与推理过程也各算一条，这样聊天框
-一条不漏地按顺序显示，而不用知道后端挂了哪些工具。"
+一条不漏地按顺序显示，而不用知道后端挂了哪些工具。
+
+DURATION 是**这件事自己的**耗时（工具从调用到结果、思考那一步的生成时间），没有就
+是 NIL —— 后端不知道（假后端、旧会话）、或者这件事本身就与时间无关（正文）。它是可读
+可写的：后端在回合收尾、耗时算得出来之后才补上（工具开始那一刻还不知道结果几时回来，
+见 DSH 后端的 RUN-TURN-STREAMING / TURN-ROW-DURATIONS）。"
   (role :assistant :read-only t :type keyword)
   (text "" :read-only t :type string)
   (kind :text :read-only t :type keyword)
-  (error-p nil :read-only t :type boolean))
+  (error-p nil :read-only t :type boolean)
+  (duration nil :type (or null real)))
 
-(defun make-chat-message (role text &key (kind :text) error-p)
+(defun make-chat-message (role text &key (kind :text) error-p duration)
   "造一条消息。ROLE 是 `:user` / `:assistant` / `:system`。
 
-四个槽都校验：后端回一个 nil 正文或非关键字的 role，原来会一路带到绘制/拼接那里才以
-别的面貌炸开（比如 STRING-TRIM 一个 nil），在这里报清楚得多。"
+五个槽都校验：后端回一个 nil 正文或非关键字的 role，原来会一路带到绘制/拼接那里才以
+别的面貌炸开（比如 STRING-TRIM 一个 nil），在这里报清楚得多。
+
+DURATION 这件事花了多少秒（可缺，NIL = 不知道），见 CHAT-MESSAGE 那一段。"
   (check-type role keyword)
   (check-type text string)
   (check-type kind keyword)
   (check-type error-p boolean)
-  (%make-chat-message :role role :text text :kind kind :error-p error-p))
+  (check-type duration (or null real))
+  (%make-chat-message :role role :text text :kind kind :error-p error-p
+                      :duration duration))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一次对话

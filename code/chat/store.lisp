@@ -56,18 +56,24 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-message-plist (message)
-  "把一条消息化成要写出去的形式。"
-  (list :role (chat-message-role message)
-        :text (chat-message-text message)
-        :kind (chat-message-kind message)
-        :error-p (chat-message-error-p message)))
+  "把一条消息化成要写出去的形式。
+
+`:DURATION` 只在**有**的时候才写（旧格式读回来是 NIL，少一个键更干净）：它是这一条
+自己的耗时，重启之后面板上那个折叠框还要写「（2.3 秒）」。"
+  (list* :role (chat-message-role message)
+         :text (chat-message-text message)
+         :kind (chat-message-kind message)
+         :error-p (chat-message-error-p message)
+         (when (chat-message-duration message)
+           (list :duration (chat-message-duration message)))))
 
 (defun chat-message-from-plist (plist)
-  "把读回来的形式化回一条消息。字段缺了按消息自己的默认（`:TEXT` / 不是错误）。"
+  "把读回来的形式化回一条消息。字段缺了按消息自己的默认（`:TEXT` / 不是错误 / 没有耗时）。"
   (make-chat-message (getf plist :role)
                      (getf plist :text)
                      :kind (getf plist :kind :text)
-                     :error-p (getf plist :error-p nil)))
+                     :error-p (getf plist :error-p nil)
+                     :duration (getf plist :duration)))
 
 (defun chat-session-plist (session)
   "把一条会话化成要写出去的形式：锚点、后端名、状态、上一回合的秒数与用量、全部消息。"

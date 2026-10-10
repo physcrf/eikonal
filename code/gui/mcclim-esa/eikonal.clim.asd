@@ -36,7 +36,10 @@
                (:file "buffers")
                ;; 文件的读与写：打开路径、存回盘上，见 files.lisp。**接在 chat 之后**：
                ;; 它问路径用的是 chat.lisp 里的 READ-MINIBUFFER-LINE。
-               (:file "files"))
+               (:file "files")
+               ;; M-x（执行扩展命令）：也要 READ-MINIBUFFER-LINE，并且要盖掉 ESA 那条走
+               ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined），见 extended-command.lisp。
+               (:file "extended-command"))
   ;; Executable
   :build-operation asdf:program-op
   :build-pathname  "eikonal"

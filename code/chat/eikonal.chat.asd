@@ -14,5 +14,7 @@
                (:file "history")
                ;; 长消息的默认略缩判断与摘要文本：只依赖消息访问器（见 FOLD.LISP 文件头）。
                (:file "fold")
+               ;; 助手回答的 Markdown → 富文本块（纯字符串，不依赖消息/CLIM；界面拿去画）。
+               (:file "markdown")
                (:file "store")
                (:file "watchdog")))

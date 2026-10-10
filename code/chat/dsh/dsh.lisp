@@ -316,11 +316,17 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:g
    (dsh.core.agent:agent-session agent) since))
 
 (defun emit-turn-rows (rows emitted on-message)
-  "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE，返回新的 EMITTED。"
+  "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE。
 
-  (loop for row in (nthcdr emitted rows)
-        do (funcall on-message (transcript-row-message row)))
-  (length rows))
+返回 (VALUES 新的 EMITTED 交给它的那些消息)：消息按发出的顺序，而且**创建它们的正是
+这里** —— 调用方拿这份就能在回合收尾、耗时算得出来之后按同一顺序补上每条的
+CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。"
+  (let ((messages '()))
+    (loop for row in (nthcdr emitted rows)
+          for message = (transcript-row-message row)
+          do (push message messages)
+             (funcall on-message message))
+    (values (length rows) (nreverse messages))))
 
 (defun note-turn-usage (session dsh-session mark)
   "把这一回合的 token 用量记到聊天 SESSION 上（算不出来就记 NIL）。
@@ -353,7 +359,9 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
 给了 ON-MESSAGE 就走上一节那条实时的路：边跑边交，返回值只剩收尾时多出来的那些。
 
 回合跑完顺手把 token 用量记到 SESSION 上（见 NOTE-TURN-USAGE）：面板底下那行状态在回合
-结束时显示它。"
+结束时显示它。每一条消息的**自己的耗时**也在收尾时补上（见 TURN-ROW-DURATIONS）——
+工具开始那一刻还不知道结果几时回来，只有回合跑完才算得出来；实时交出去的那些消息对象由
+RUN-TURN-STREAMING 交回，这里按同一顺序补。"
   (let ((agent (gethash session (dsh-chat-backend-agents backend))))
     (unless agent
       (chat:chat-backend-open backend session)
@@ -362,17 +370,29 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
            (since (length (dsh.core.session:session-derive-messages before)))
            ;; 事件条数：回合开始时先记下来，收尾时只折算这一回合新长出来的那些事件。
            (mark (length (dsh.core.session:session-events before))))
-      (multiple-value-bind (after streamed)
+      (multiple-value-bind (after streamed streamed-messages)
           (if on-message
               (run-turn-streaming agent prompt since on-message)
-              (values (dsh.boot.minimal-driver::run-turn agent prompt) nil))
+              (values (dsh.boot.minimal-driver::run-turn agent prompt) nil nil))
         (note-turn-usage session before mark)
-        (let ((rows (dsh.boot.minimal-driver::turn-transcript after since)))
+        (let* ((rows (dsh.boot.minimal-driver::turn-transcript after since))
+               ;; 每行的耗时，与 ROWS 逐条对齐；对不齐（表面有过替换之类）就整批当
+               ;; 不知道 —— 宁可少写一个时间，也不能把某一行的耗时安到别的行头上。
+               (durations (let ((computed (turn-row-durations after since mark)))
+                            (if (= (length computed) (length rows))
+                                computed
+                                (make-list (length rows))))))
+          ;; 实时那条路：交出去的消息已经在面板上了，按同一顺序把耗时补到消息对象上，
+          ;; 界面下次重画（回合结束一定会刷一次）就带上。
+          (loop for message in streamed-messages
+                for remaining = durations then (rest remaining)
+                do (setf (chat:chat-message-duration message) (first remaining)))
           (cond
             ;; 实时那条路：交出去的已经在面板上了，只补收尾多出来的。
             (on-message
-             (mapcar #'transcript-row-message (nthcdr (or streamed 0) rows)))
-            (rows (mapcar #'transcript-row-message rows))
+             (transcript-row-messages (nthcdr (or streamed 0) rows)
+                                      (nthcdr (or streamed 0) durations)))
+            (rows (transcript-row-messages rows durations))
             (t
              ;; 一个回合**没有任何可渲染的产出**，实践中就是失败：dsh 把出错原因记在
              ;; 「回合」上，而不是记成一条消息（传输失败就是最常见的例子），于是面板上
@@ -384,30 +404,37 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
                     :kind :error :error-p t)))))))))
 
 (defun run-turn-streaming (agent prompt since on-message)
-  "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数）两个值。
+  "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数，那些消息）三个值。
 
-轮询线程只碰 EMITTED 这一个共享计数，而且是在回合线程 `JOIN` 之后才被读的，所以不用锁。
-读会话那一步可能撞上别的线程正在追加消息，出错就跳过这一拍 —— 下一拍会读到。"
+轮询线程只碰 EMITTED 与 MESSAGES 这两个共享量，而且都是在回合线程 `JOIN` 之后才被读的，
+所以不用锁。读会话那一步可能撞上别的线程正在追加消息，出错就跳过这一拍 —— 下一拍会读到。"
   (let ((emitted 0)
+        (messages '())
         (done nil)
         (result nil))
     (let ((poller (bt:make-thread
                    (lambda ()
                      (loop until done
                            do (ignore-errors
-                                (setf emitted (emit-turn-rows (turn-rows-now agent since)
-                                                              emitted on-message)))
+                                (multiple-value-bind (count emitted-now)
+                                    (emit-turn-rows (turn-rows-now agent since)
+                                                    emitted on-message)
+                                  (setf emitted count)
+                                  (setf messages (nconc messages emitted-now))))
                               (sleep +turn-poll-interval+))
                      ;; 收尾：把最后一拍之后再长出来的补交给面板。
                      (ignore-errors
-                      (setf emitted (emit-turn-rows (turn-rows-now agent since)
-                                                    emitted on-message))))
+                      (multiple-value-bind (count emitted-now)
+                          (emit-turn-rows (turn-rows-now agent since)
+                                          emitted on-message)
+                        (setf emitted count)
+                        (setf messages (nconc messages emitted-now)))))
                    :name "dsh turn stream")))
       (unwind-protect
            (setf result (dsh.boot.minimal-driver::run-turn agent prompt))
         (setf done t)
         (bt:join-thread poller)))
-    (values result emitted)))
+    (values result emitted messages)))
 
 
 (defun transcript-row-message (row)
@@ -430,6 +457,112 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
      (chat:make-chat-message :assistant (getf row :text)
                              :kind :tool-result
                              :error-p (and (getf row :is-error) t)))))
+
+(defun transcript-row-messages (rows durations)
+  "把 ROWS（TURN-TRANSCRIPT 的行）翻成聊天消息，逐条配上 DURATIONS 里同位置的耗时。
+
+DURATIONS 短了（或压根没给）就按 NIL 算 —— **宁可少写一个时间，也不能少一条消息**。"
+  (loop for row in rows
+        for remaining = durations then (rest remaining)
+        collect (let ((message (transcript-row-message row)))
+                  (setf (chat:chat-message-duration message) (first remaining))
+                  message)))
+
+;;; ---------------------------------------------------------------------------
+;;; 每条消息自己的耗时（面板那个折叠框上写的「（2.3 秒）」）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 一个回合的耗时（会话上的 TURN-DURATION）只有**一个数**，画在面板最下面那行状态上；
+;;; 用户还想要每条工具/每段思考**各自**花了多久。dsh 的事件里本来就有 `:time`（Unix
+;;; 毫秒），所以这里从这一回合新长出来的事件里算：
+;;;
+;;;   * 一次工具调用：配对的 `:tool/call' 到 `:tool/result'（按 call id 配），就是那次
+;;;     工具跑的时间；调用与结果两条消息写的是同一个数。
+;;;   * 一段思考：那一步从 `:step/start' 到带着它的助手消息落笔 —— 也就是模型这一步
+;;;     生成花了多久。
+;;;
+;;; 算不出来的（工具没有结果、没有 step/start、事件被表面替换过）一律 NIL，界面不写时间。
+;;; 结果与 TURN-TRANSCRIPT 的行**逐条对齐**：那个函数按同样的顺序走派生消息的每个内容块，
+;;; 这里照它的规矩再走一遍、按块取耗时。
+
+(defun turn-tool-durations (session mark)
+  "这一回合每次工具调用的耗时（call id → 秒）。
+
+SESSION 是 dsh 的 agent 会话，MARK 是回合开始前的事件条数：只读这一回合长出来的那些。
+没有配对结果的调用不在表里。时间戳是毫秒，这里折成秒（浮点）。"
+  (let ((started (make-hash-table :test #'equal))
+        (durations (make-hash-table :test #'equal)))
+    (loop for event in (nthcdr mark (coerce (dsh.core.session:session-events session) 'list))
+          for type = (dsh.core.session:event-type event)
+          for time = (dsh.core.session:event-time event)
+          do (case type
+               (:tool/call
+                (let ((id (getf (dsh.core.session:event-data event) :call-id)))
+                  (when id (setf (gethash id started) time))))
+               (:tool/result
+                (let* ((message (getf (dsh.core.session:event-data event) :message))
+                       (content (getf message :content))
+                       (block (and content (plusp (length content)) (elt content 0)))
+                       (id (and block (dsh.llm.llm:content-block-tool-call-id block)))
+                       (from (and id (gethash id started))))
+                  (when (and id from time)
+                    (setf (gethash id durations) (/ (- time from) 1000.0)))))))
+    durations))
+
+(defun turn-reasoning-durations (session mark)
+  "这一回合每段思考花了多少秒，按出现顺序（一个推理块记一个）。
+
+算法：`step/start' 到带着它的 `:assistant/message' 落笔那一刻。没有 `:step/start' 可算的
+给 NIL。事件里一个助手消息带几个推理块就记几个（通常一个）。"
+  (let ((step-start nil)
+        (durations '()))
+    (loop for event in (nthcdr mark (coerce (dsh.core.session:session-events session) 'list))
+          for type = (dsh.core.session:event-type event)
+          for time = (dsh.core.session:event-time event)
+          do (case type
+               (:step/start (setf step-start time))
+               (:assistant/message
+                (let* ((message (getf (dsh.core.session:event-data event) :message))
+                       (content (getf message :content))
+                       (count (and content
+                                   (count :reasoning content
+                                          :key (lambda (block) (getf block :type))))))
+                  (dotimes (index (or count 0))
+                    (declare (ignore index))
+                    (push (and step-start time
+                               (/ (- time step-start) 1000.0))
+                          durations))))))
+    (nreverse durations)))
+
+(defun turn-row-durations (session since mark)
+  "这一回合每条记录行的耗时（秒，或 NIL），与 TURN-TRANSCRIPT 的行**逐条对齐**。
+
+按 TURN-TRANSCRIPT 的规矩走一遍派生消息的内容块：工具调用/工具结果取那次调用的耗时，
+推理取那一步的生成耗时，正文与认不出的块给 NIL（TURN-TRANSCRIPT 也不为它们出行）。"
+  (let ((tool-durations (turn-tool-durations session mark))
+        (reasoning (turn-reasoning-durations session mark))
+        (durations '()))
+    (loop for message across (dsh.core.session:session-derive-messages session)
+          for index from 0
+          when (>= index since)
+            do (loop for block across (getf message :content)
+                     do (case (getf block :type)
+                          (:reasoning
+                           (push (pop reasoning) durations))
+                          (:text
+                           ;; 用户那条正文由调用方自己记，TURN-TRANSCRIPT 不为它出行。
+                           (when (eq (getf message :role) :assistant)
+                             (push nil durations)))
+                          (:tool-call
+                           (push (gethash (dsh.llm.llm:content-block-id block)
+                                          tool-durations)
+                                 durations))
+                          (:tool-result
+                           (push (gethash (dsh.llm.llm:content-block-tool-call-id block)
+                                          tool-durations)
+                                 durations))
+                          (t nil))))
+    (nreverse durations)))
 
 (defun dsh-chat-backend-stop (backend)
   "把 BACKEND 装过的每棵树都拆掉（树写下的临时文件随之删除），清空两张表。

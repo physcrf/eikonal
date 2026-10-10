@@ -15,6 +15,8 @@
    #:chat-message-text
    #:chat-message-kind
    #:chat-message-error-p
+   ;; 这一条自己的耗时（秒；工具从调用到结果、思考那一步的生成时间），见 CHAT.LISP
+   #:chat-message-duration
    #:make-chat-message
    ;; 一次对话
    #:chat-session
@@ -59,6 +61,8 @@
    #:chat-message-fold-label
    #:chat-text-fold-summary
    #:+chat-fold-text-message-chars+
+   ;; 助手回答的 Markdown → 富文本块（见 MARKDOWN.LISP）：界面本地渲染，不请云端模型。
+   #:chat-markdown-blocks
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
    #:chat-store-pathname

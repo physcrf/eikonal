@@ -1,0 +1,196 @@
+;;; 审计 33：助手回答的 Markdown → 富文本块（code/chat/markdown.lisp）—— 纯解析，**无窗**。
+;;;
+;;; 用户要求：面板里的回答要按 eikonal 的富文本显示，**不请云端模型再转一遍**，转换在本机
+;;; 做。解析放在语言中立那一层（EIKONAL.CHAT），所以这份审计不开窗就能把规则钉住：
+;;;
+;;;   1. 行内：**加粗** / *斜体* / `行内代码` / ~~删除线~~ / [链接](URL)，以及它们能嵌套
+;;;      （`**a `b` c**` 里那个代码 run 同时带 :BOLD 与 :CODE）；
+;;;   2. 不误伤：snake_case 的 `_` 不当斜体、`a * b` 的空格不当斜体、转义 `\*` 是字面量、
+;;;      配不上的定界符原样留着；
+;;;   3. 块：标题（1-6 级）、无序 / 有序列表、引用、分隔线、空行、围栏代码（info 串当语言、
+;;;      里面不再解析行内标记）；
+;;;   4. 给界面画的那几个字段（:KIND / :LEVEL / :MARKER / :TEXT / :RUNS 的 :TEXT/:BOLD/
+;;;      :ITALIC/:CODE/:LINK/:STRIKETHROUGH）都在。
+;;;
+;;; 「真窗口里画出来是什么样」那一半要真窗口，不在无窗审计里。
+;;;
+;;;   sbcl --non-interactive --load check-chat-markdown.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.chat" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+(defun blocks (text)
+  (eikonal.chat:chat-markdown-blocks text))
+
+(defun runs (block)
+  (getf block :runs))
+
+(defun run-texts (block)
+  (mapcar (lambda (run) (getf run :text)) (runs block)))
+
+(defun run-of (block text)
+  "取 RUNS 里 :TEXT 等于 TEXT 的那个 run；没有给 NIL。"
+  (find text (runs block) :key (lambda (run) (getf run :text)) :test #'string=))
+
+(defun attr (block text key)
+  (let ((run (run-of block text)))
+    (and run (getf run key))))
+
+(defun runs-with-italic (block)
+  "这个块里有没有斜体 run。"
+  (find-if (lambda (run) (getf run :italic)) (runs block)))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 行内：加粗 / 斜体 / 代码 / 删除线 / 链接，以及嵌套
+;;; ---------------------------------------------------------------------------
+
+(check "普通一行就是一个 :TEXT 块、一个 run，原文照留"
+       (let* ((bs (blocks "just plain text"))
+              (b (first bs)))
+         (and (= (length bs) 1)
+              (eq (getf b :kind) :text)
+              (equal (run-texts b) '("just plain text"))))
+       (format nil "~s" (blocks "just plain text")))
+
+(check "**加粗** 与 __加粗__ 都出 :BOLD run，前后文字原样分成 run"
+       (let* ((b (first (blocks "a **bold** b __also__ c"))))
+         (and (attr b "bold" :bold)
+              (attr b "also" :bold)
+              (equal (run-texts b) '("a " "bold" " b " "also" " c"))))
+       (format nil "~s" (run-texts (first (blocks "a **bold** b __also__ c")))))
+
+(check "*斜体* 与 _斜体_ 都出 :ITALIC run"
+       (let ((b (first (blocks "a *i* b _j_ c"))))
+         (and (attr b "i" :italic)
+              (attr b "j" :italic))))
+
+(check "`行内代码` 出 :CODE run，里面的 ** 不再解析"
+       (let ((b (first (blocks "see `a ** b` end"))))
+         (and (attr b "a ** b" :code)
+              (equal (run-texts b) '("see " "a ** b" " end")))))
+
+(check "嵌套：**a `b` c** 里代码 run 同时带 :BOLD 与 :CODE，前后段是纯 :BOLD"
+       (let ((b (first (blocks "**a `b` c**"))))
+         (and (attr b "a " :bold)
+              (not (attr b "a " :code))
+              (attr b "b" :bold)
+              (attr b "b" :code)
+              (attr b " c" :bold))))
+
+(check "~~删除线~~ 出 :STRIKETHROUGH run"
+       (let ((b (first (blocks "a ~~gone~~ b"))))
+         (attr b "gone" :strikethrough)))
+
+(check "[文字](URL) 出 :LINK=URL 的 run；链接文字里的标记照常解析"
+       (let* ((b (first (blocks "go [the `docs`](http://example.com/x) now")))
+              (docs (run-of b "docs")))
+         (and docs
+              (string= "http://example.com/x" (getf docs :link))
+              (getf docs :code)
+              (string= "http://example.com/x" (attr b "the " :link))
+              (equal (run-texts b) '("go " "the " "docs" " now")))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 不误伤：snake_case、空格旁的 *、转义、配不上的定界符
+;;; ---------------------------------------------------------------------------
+
+(check "snake_case 的下划线不当斜体（`_` 只在词边界开）"
+       (let* ((b (first (blocks "foo_bar_baz"))))
+         (and (equal (run-texts b) '("foo_bar_baz")) (not (runs-with-italic b)))))
+
+(check "`a * b` 里两侧带空格的单个 * 不当斜体"
+       (let ((b (first (blocks "a * b"))))
+         (and (equal (run-texts b) '("a * b")) (not (runs-with-italic b)))))
+
+(check "转义 \\* 是字面量，不当斜体"
+       (let ((b (first (blocks "\\*not italic\\*"))))
+         (and (equal (run-texts b) '("*not italic*")) (not (runs-with-italic b)))))
+
+(check "配不上的 ** 原样留着"
+       (let ((b (first (blocks "**oops"))))
+         (equal (run-texts b) '("**oops"))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 块：标题 / 列表 / 引用 / 分隔线 / 空行 / 围栏代码
+;;; ---------------------------------------------------------------------------
+
+(dolist (case '((1 . "# one") (2 . "## two") (3 . "### three")
+                (4 . "#### four") (6 . "###### six")))
+  (destructuring-bind (level . line) case
+    (let ((b (first (blocks line))))
+      (check (format nil "~a 级标题：:KIND=:HEADING、:LEVEL=~a" level level)
+             (and (eq (getf b :kind) :heading)
+                  (= (getf b :level) level)
+                  (equal (run-texts b) (list (subseq line (+ level 1)))))))))
+
+(check "没有空格的 `#foo` 不是标题，是普通正文"
+       (eq (getf (first (blocks "#foo")) :kind) :text))
+
+(check "无序列表：-, *, + 都出 :BULLET 与 :MARKER"
+       (let ((dash (first (blocks "- item")))
+             (star (first (blocks "* item")))
+             (plus (first (blocks "+ item"))))
+         (and (eq (getf dash :kind) :bullet) (string= "-" (getf dash :marker))
+              (equal (run-texts dash) '("item"))
+              (eq (getf star :kind) :bullet) (string= "*" (getf star :marker))
+              (eq (getf plus :kind) :bullet) (string= "+" (getf plus :marker)))))
+
+(check "有序列表：`12.` 与 `2)` 都行，:MARKER 保留原样"
+       (let ((dot (first (blocks "12. item")))
+             (paren (first (blocks "2) item"))))
+         (and (eq (getf dot :kind) :numbered) (string= "12." (getf dot :marker))
+              (equal (run-texts dot) '("item"))
+              (eq (getf paren :kind) :numbered) (string= "2)" (getf paren :marker)))))
+
+(check "引用：> 后跟空白，:KIND=:QUOTE，正文去掉 >"
+       (let ((b (first (blocks "> note **here**"))))
+         (and (eq (getf b :kind) :quote)
+              (attr b "here" :bold))))
+
+(check "分隔线：---、***、___ 都出 :RULE"
+       (and (eq (getf (first (blocks "---")) :kind) :rule)
+            (eq (getf (first (blocks "***")) :kind) :rule)
+            (eq (getf (first (blocks "___")) :kind) :rule)))
+
+(check "空行出 :BLANK（保留段间距）"
+       (let ((bs (blocks (format nil "a~%~%b"))))
+         (and (= (length bs) 3)
+              (eq (getf (first bs) :kind) :text)
+              (eq (getf (second bs) :kind) :blank)
+              (eq (getf (third bs) :kind) :text))))
+
+(check "围栏代码：:LANGUAGE 认 info 串、:TEXT 是原文、里面不再解析行内标记"
+       (let* ((bs (blocks (format nil "```lisp~%(format t \"**not bold**\")~%```")))
+              (b (first bs)))
+         (and (= (length bs) 1)
+              (eq (getf b :kind) :code)
+              (string= "lisp" (getf b :language))
+              (string= "(format t \"**not bold**\")" (getf b :text)))))
+
+(check "围栏代码：闭合行不进结果；闭合之前每一行各成一个 :CODE 块"
+       (let ((bs (blocks (format nil "```~%one~%two~%```~%after"))))
+         (and (= (length bs) 3)
+              (eq (getf (first bs) :kind) :code) (string= "one" (getf (first bs) :text))
+              (eq (getf (second bs) :kind) :code) (string= "two" (getf (second bs) :text))
+              (eq (getf (third bs) :kind) :text) (equal (run-texts (third bs)) '("after"))))
+       (format nil "~s" (blocks (format nil "```~%one~%two~%```~%after"))))
+
+(check "空回答给一个 :BLANK 块（不是零块，也不是崩）"
+       (let ((bs (blocks "")))
+         (and (= (length bs) 1) (eq (getf (first bs) :kind) :blank))))
+
+(format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

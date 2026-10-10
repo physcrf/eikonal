@@ -11,7 +11,9 @@
 ;;;      别的种类超过 2000 才折；**助手的正常回答不许被折**；
 ;;;   3. 正文上限可传参，边界（正好等于上限不算超、上限+1 才算）逐个数；
 ;;;   4. 摘要文本按种类认出是哪一种消息（工具结果 / 工具调用 / 工具报错 / 很长的正文 …），
-;;;      行数与字数与 CHAT-TEXT-FOLD-SUMMARY 一致（两端空白不算）。
+;;;      行数与字数与 CHAT-TEXT-FOLD-SUMMARY 一致（两端空白不算）；
+;;;   5. 消息自己的耗时（CHAT-MESSAGE-DURATION）：默认 NIL、能造能补、**不进摘要字符串**
+;;;      （那个「2.5 秒」由界面画，见 GUI 的 CHAT-DRAW-FOLDED）。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp。
@@ -167,6 +169,33 @@
             (string= "0 行 / 0 字" (eikonal.chat:chat-text-fold-summary ""))
             (string= "0 行 / 0 字" (eikonal.chat:chat-text-fold-summary
                                    (format nil "   ~%  ")))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 消息自己的耗时：折叠框上写「（2.3 秒）」的那个数
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 摘要是**认得出哪一种消息**，耗时是**这件事花了多久**，两件事分开：耗时不在摘要字符串
+;;; 里（界面自己决定怎么画），摘要也不随耗时变。
+
+(check "没有耗时的消息默认就是 NIL（旧会话、假后端）"
+       (null (eikonal.chat:chat-message-duration (message :tool-result "ok"))))
+
+(check "耗时能造出来、原样读回（工具的秒数）"
+       (let ((m (eikonal.chat:make-chat-message :assistant "ok" :kind :tool-result
+                                                :duration 2.5)))
+         (eql 2.5 (eikonal.chat:chat-message-duration m))))
+
+(check "耗时能事后补上（后端回合收尾才算得出来，见 DSH 的 TURN-ROW-DURATIONS）"
+       (let ((m (message :tool-call "bash {}")))
+         (setf (eikonal.chat:chat-message-duration m) 1.25)
+         (eql 1.25 (eikonal.chat:chat-message-duration m))))
+
+(check "摘要是认消息用哪种，不含耗时（同一个数不进字符串）"
+       (let ((m (eikonal.chat:make-chat-message :assistant *three-lines*
+                                                :kind :tool-result :duration 2.5)))
+         (and (string= "工具结果：3 行 / 13 字"
+                       (eikonal.chat:chat-message-fold-summary m))
+              (null (search "2.5" (eikonal.chat:chat-message-fold-summary m))))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
