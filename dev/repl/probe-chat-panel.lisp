@@ -1121,6 +1121,15 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
        (anchor (eikonal.clim.base::buffer-anchor
                 (eikonal.clim.base::editor-page-buffer frame)))
        (old (eikonal.clim.base::frame-chat-session frame)))
+  ;; M-x 真正查的就是这张表（见 EXTENDED-COMMAND.LISP：`(frame:applicable-command-table)`），
+  ;; 先在活窗口里按它的两条找法各验一次「找得到」，再执行命令。
+  (let ((table (eikonal.esclados.frame:find-applicable-command-table frame)))
+    (check "M-x 的适用命令表里按显示名找得到 \"Start a new chat\""
+           (eq (eikonal.clim.base::find-command-by-name "Start a new chat" table)
+               'eikonal.clim.base::com-chat-new))
+    (check "M-x 的适用命令表里按符号名 chat-new 也找得到"
+           (eq (eikonal.clim.base::find-command-by-name "chat-new" table)
+               'eikonal.clim.base::com-chat-new)))
   (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-new))
   (sleep 0.5)
   (let ((new (eikonal.clim.base::frame-chat-session frame)))
