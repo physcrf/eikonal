@@ -1113,6 +1113,28 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                  (every (lambda (m) (find m regions :key #'first))
                         (eikonal.clim.base::reasoning-messages session))))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 10) 开新对话：命令给当前标签页的锚点换一条干净会话（M-x 里叫 "Start a new chat"）
+;;; ---------------------------------------------------------------------------
+
+(let* ((frame *climacs*)
+       (anchor (eikonal.clim.base::buffer-anchor
+                (eikonal.clim.base::editor-page-buffer frame)))
+       (old (eikonal.clim.base::frame-chat-session frame)))
+  (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-new))
+  (sleep 0.5)
+  (let ((new (eikonal.clim.base::frame-chat-session frame)))
+    (check "开新对话给的是另一条会话，而且是干净的（没有消息）"
+           (and new (not (eq new old))
+                (null (eikonal.chat:chat-session-messages new)))
+           (format nil "old=~a new=~a" old new))
+    (check "新会话就是这个锚点的当前会话"
+           (eq new (eikonal.chat:find-chat-session anchor)))
+    (check "旧会话没有被删（消息还在，照常落盘）"
+           (and (member old (eikonal.chat:all-chat-sessions) :test #'eq)
+                (plusp (length (eikonal.chat:chat-session-messages old)))))
+    (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")
 (finish-output)

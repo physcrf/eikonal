@@ -294,6 +294,14 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:g
           (dsh.boot.minimal-driver::create-agent ctx config (getf config :workspace)))
     session))
 
+(defmethod chat:chat-backend-close ((backend dsh-chat-backend) session)
+  "释放 SESSION 的那条 agent（开新对话后旧会话不再用它）；工作目录那棵树是共享的，不拆。
+
+只是把 agent 从 AGENTS 表里摘掉，它的会话历史随对象一起被回收。这条会话若之后再被发送
+（比如别的窗口还显示着它），RUN-TURN 见表里没有 agent 会重新 OPEN 一个（见它的那半段）。"
+  (remhash session (dsh-chat-backend-agents backend))
+  session)
+
 ;;; ---------------------------------------------------------------------------
 ;;; 实时把思考过程交出来（ON-MESSAGE）
 ;;; ---------------------------------------------------------------------------

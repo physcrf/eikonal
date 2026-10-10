@@ -348,7 +348,6 @@
   (check "被中断那回合的用量也恢复了（面板底下那行还能显示数字）"
          (equal (eikonal.chat:chat-session-turn-usage restored) '(:total-tokens 42))))
 
-;;; ---------------------------------------------------------------------------
 ;;; 5. 幂等；文件不在时当没有
 ;;; ---------------------------------------------------------------------------
 
@@ -366,6 +365,46 @@
 (clear-state-dir)
 (check "文件不在时 CHAT-STORE-LOAD 当作没有（返回 NIL，不报错）"
        (null (eikonal.chat:chat-store-load)))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 开新对话：同一个锚点的多条会话都落盘，读回后当前会话是最新的
+;;; ---------------------------------------------------------------------------
+
+(reset-store)
+(clear-state-dir)
+(let* ((anchor #p"/tmp/eikonal-chat-store-audit/new-chat/")
+       (old (eikonal.chat:chat-session-for-anchor anchor)))
+  (eikonal.chat:chat-append-message old :user "旧对话")
+  (let ((new (eikonal.chat:chat-new-session anchor)))
+    (eikonal.chat:chat-append-message new :user "新对话")
+    (eikonal.chat:chat-store-save)
+    (check "同一个锚点的两条会话都写进了文件（不再按锚点去重）"
+           (let ((records (getf (read-store-file) :sessions)))
+             (and (= (length records) 2)
+                  (every (lambda (record)
+                           (string= (getf record :anchor) (namestring anchor)))
+                         records)))
+           (format nil "~s" (mapcar (lambda (r) (getf r :anchor))
+                                    (getf (read-store-file) :sessions))))
+    (reset-store)
+    (eikonal.chat:chat-store-load)
+    (let ((current (eikonal.chat:find-chat-session anchor))
+          (all (eikonal.chat:all-chat-sessions)))
+      (check "读回后当前会话是新的那条"
+             (find "新对话" (eikonal.chat:chat-session-messages current)
+                   :key #'eikonal.chat:chat-message-text :test #'string=))
+      (check "旧的那条也读回来了（没有被去重覆盖）"
+             (let ((mine (remove-if-not
+                          (lambda (session)
+                            (string= (namestring (eikonal.chat:chat-session-anchor session))
+                                     (namestring anchor)))
+                          all)))
+               (and (= (length mine) 2)
+                    (some (lambda (session)
+                            (find "旧对话" (eikonal.chat:chat-session-messages session)
+                                  :key #'eikonal.chat:chat-message-text :test #'string=))
+                          mine)))
+             (format nil "~s" (mapcar #'eikonal.chat:chat-session-messages all))))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

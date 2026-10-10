@@ -274,14 +274,11 @@ NIL —— 否则会把用户在这期间接着聊的那几条换成盘上的旧
                     (loop for record in sessions
                           for index from 0
                           do (handler-case
-                                 (let* ((session (chat-session-from-plist record))
-                                        (anchor (chat-session-anchor session))
-                                        ;; 注册前先看同一个锚点有没有已经在册：REGISTER-CHAT-
-                                        ;; SESSION 按锚点去重，重复的那条会被换掉（静默少一条）。
-                                        (existing (find-chat-session anchor)))
-                                   (when existing
-                                     (warn "会话文件里第 ~d 条与前面锚点重复（~a），后一条覆盖前一条。"
-                                           index (if anchor (namestring anchor) "（没有锚点）")))
+                                 (let ((session (chat-session-from-plist record)))
+                                   ;; 同一个锚点可以有多条（开过新对话）：**全部**登记，
+                                   ;; 不去重也不覆盖。REGISTER-CHAT-SESSION 把后登记的顶到
+                                   ;; 最前，而文件按「最早的在前」写（见 ALL-CHAT-SESSIONS），
+                                   ;; 所以最后恢复出来的那条正是这个锚点的当前会话。
                                    (register-chat-session session)
                                    (incf count))
                                (error (condition)

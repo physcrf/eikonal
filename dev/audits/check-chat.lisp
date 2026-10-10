@@ -374,6 +374,56 @@
          (format nil "close=~a shutdown=~a"
                  (close-count backend) (shutdown-count backend))))
 
+;;; ---------------------------------------------------------------------------
+;;; 11. 开新对话：同一个锚点换一条新的当前会话，旧的留着
+;;; ---------------------------------------------------------------------------
+
+(let* ((anchor #p"/tmp/eikonal-chat-audit/new-chat/")
+       (old (eikonal.chat:chat-session-for-anchor anchor)))
+  (eikonal.chat:chat-send old "旧对话的问题")
+  (let ((new (eikonal.chat:chat-new-session anchor)))
+    (check "开新对话给的是另一条会话" (and new (not (eq new old))))
+    (check "新对话成为这个锚点的当前会话"
+           (eq new (eikonal.chat:chat-session-for-anchor anchor)))
+    (check "新对话是干净的（没有消息、状态 :idle）"
+           (and (null (eikonal.chat:chat-session-messages new))
+                (eq (eikonal.chat:chat-session-state new) :idle)))
+    (check "新对话沿用旧会话的锚点"
+           (same-path (eikonal.chat:chat-session-anchor new) anchor))
+    (check "旧对话没有被删：还在 ALL-CHAT-SESSIONS 里、消息也在"
+           (let ((all (eikonal.chat:all-chat-sessions)))
+             (and (member old all :test #'eq)
+                  (find "旧对话的问题" (eikonal.chat:chat-session-messages old)
+                        :key #'eikonal.chat:chat-message-text :test #'string=))))
+    (eikonal.chat:chat-send (eikonal.chat:chat-session-for-anchor anchor) "新对话的问题")
+    (check "新对话可以接着聊：用户那条与回复都进了新会话"
+           (let* ((current (eikonal.chat:chat-session-for-anchor anchor))
+                  (messages (eikonal.chat:chat-session-messages current)))
+             (and (eq current new)
+                  (= (length messages) 2)
+                  (string= "新对话的问题"
+                           (eikonal.chat:chat-message-text (first messages))))))))
+
+;; 上一回合还在跑时不换：返回 NIL，当前会话不变。
+(let* ((anchor #p"/tmp/eikonal-chat-audit/new-chat-busy/")
+       (busy (eikonal.chat:chat-session-for-anchor anchor)))
+  (eikonal.chat:chat-begin-turn busy "先挂着")
+  (check "上一回合还在跑时开新对话被拒（返回 NIL、当前会话不变）"
+         (and (null (eikonal.chat:chat-new-session anchor))
+              (eq busy (eikonal.chat:chat-session-for-anchor anchor))))
+  (eikonal.chat:chat-finish-turn busy "先挂着"))
+
+;; 开新对话会释放旧会话的后端（CHAT-BACKEND-CLOSE）。
+(let* ((backend (make-instance 'shutdown-recording-backend))
+       (anchor #p"/tmp/eikonal-chat-audit/new-chat-close/")
+       (old (eikonal.chat:make-chat-session :anchor anchor :backend backend)))
+  (eikonal.chat:register-chat-session old)
+  (setf (close-count backend) 0)
+  (eikonal.chat:chat-new-session anchor :backend backend)
+  (check "开新对话会关掉旧会话的后端"
+         (plusp (close-count backend))
+         (format nil "close=~a" (close-count backend))))
+
 (check "MAKE-CHAT-MESSAGE 校验 role 与 text"
        (and (handler-case (progn (eikonal.chat:make-chat-message :user nil) nil)
               (error () t))

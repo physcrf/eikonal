@@ -22,9 +22,11 @@
    #:chat-session
    #:make-chat-session
    #:chat-session-anchor
-   ;; 会话登记表与锚点继承：一个目录一条会话，文件继承最靠根的祖先会话
+   ;; 会话登记表与锚点继承：一个目录一条**当前**会话，文件继承最靠根的祖先会话
    #:find-chat-session
    #:chat-session-for-anchor
+   ;; 开新对话：给同一个锚点再登记一条当前会话，旧的留下（照常落盘）
+   #:chat-new-session
    #:chat-anchor-for-path
    #:chat-session-for-path
    #:inherit-chat-anchor

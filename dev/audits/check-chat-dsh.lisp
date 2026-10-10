@@ -94,7 +94,13 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
     (check "第二个会话有自己的 agent"
            (= (hash-table-count (eikonal.chat.dsh:dsh-chat-backend-agents *backend*)) 2))
     (check "同一个项目的两个会话拿到的是同一个上下文"
-           (eq ctx (eikonal.chat.dsh:dsh-chat-backend-context *backend* second))))
+           (eq ctx (eikonal.chat.dsh:dsh-chat-backend-context *backend* second)))
+    ;; 关掉一条会话会释放它那条 agent（开新对话用），共享的那棵树不拆。
+    (eikonal.chat:chat-backend-close *backend* second)
+    (check "CHAT-BACKEND-CLOSE 丢掉这个会话的 agent"
+           (= (hash-table-count (eikonal.chat.dsh:dsh-chat-backend-agents *backend*)) 1))
+    (check "关会话不拆共享的那棵树（还是一棵）"
+           (= (hash-table-count (eikonal.chat.dsh:dsh-chat-backend-deployments *backend*)) 1)))
   ;; 把脚本化 adapter 注册进那棵树 —— dsh 自己的测试接缝。
   (dsh.llm.llm:llm-register-adapter
    ctx (list "scripted")

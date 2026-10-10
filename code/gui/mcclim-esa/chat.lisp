@@ -1372,6 +1372,24 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
       (toggle-all-chat-message-expanded session)
       (refresh-chat-transcript frame))))
 
+(eikonal.clim:define-command (com-chat-new :name "Start a new chat"
+                                           :command-table global-table) ()
+  "为当前标签页的目录开一条**新对话**：面板清空，模型侧的上下文从头开始（M-x 里叫
+\"Start a new chat\"，也可按 C-x n）。
+
+旧的那条对话不删，仍留在登记表里（照常落盘，见 CHAT 的 CHAT-NEW-SESSION）；上一回合还在
+跑时不开，提示等它答完。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (buffer (and (typep frame 'climacs) (editor-page-buffer frame))))
+    (if (null buffer)
+        (mini:display-message "没有可用的标签页，开不了新对话")
+        (let ((session (chat:chat-new-session (buffer-anchor buffer))))
+          (if (null session)
+              (mini:display-message "上一回合还在跑，等它答完再开新对话")
+              (progn
+                (show-chat-session frame session)
+                (mini:display-message "开了一条新对话")))))))
+
 ;;; 输入框自己那张命令表：它**继承 fundamental-table**，所以打字、退格、移动、C-k
 ;;; 这些编辑键照旧有效（输入框是一个真缓冲区，那些命令本来就作用于当前窗格），
 ;;; 这里只挑出两个键换掉 —— 回车改成「发出去」、Escape 改成「交给编辑器」。
@@ -1424,3 +1442,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 ;;; C-x t：略缩消息（思考 + 超限的工具/正文）「全部展开 / 全部收起」。C-x 那一族里 t 还
 ;;; 空着（b 切缓冲区、e 收放编辑区、C-f/C-s/C-w 文件、u 撤销、x 换光标与 mark 都已有主）。
 (tbl:set-key 'com-chat-toggle-folded 'global-table '((#\x :control) (#\t)))
+
+;;; C-x n：开一条新对话（n = new；M-x 里那条命令叫 "Start a new chat"）。C-x 那一族里
+;;; n 也空着 —— C-M-N 是新缓冲区，两回事。
+(tbl:set-key 'com-chat-new 'global-table '((#\x :control) (#\n)))

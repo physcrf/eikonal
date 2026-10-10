@@ -85,9 +85,10 @@ DURATION 这件事花了多少秒（可缺，NIL = 不知道），见 CHAT-MESSA
    (%turn-usage :initform nil :accessor chat-session-turn-usage))
   (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
 
-ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。会话按锚点去重（见 CHAT-SESSION-FOR-
-ANCHOR）：挂在同一个目录下的标签页共享同一条对话，这正是「打开子目录里的文件时继承
-上级 AI」那条规则要的效果。"))
+ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。同一个锚点共享同一条**当前**会话（见
+CHAT-SESSION-FOR-ANCHOR）：挂在同一个目录下的标签页因此共享同一条对话，这正是「打开子目录
+里的文件时继承上级 AI」那条规则要的效果。开新对话（CHAT-NEW-SESSION）会给同一个锚点再登记
+一条新的当前会话，旧的那条留在表里（照常落盘）。"))
 
 (defmethod print-object ((session chat-session) stream)
   (print-unreadable-object (session stream :type t)
@@ -138,28 +139,64 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
 ;;; ---------------------------------------------------------------------------
 
 (defvar *chat-sessions* '()
-  "已在用的会话，最近登记/取用的在前。按锚点目录去重。")
+  "已在用的会话，最近登记/取用的在前。
+
+**同一个锚点目录可以有多条**：开新对话（CHAT-NEW-SESSION）会为同一个目录再登记一条新的、
+并把它顶到最前，旧的那条**留在表里**（照常落盘，不删 —— 登录时也不用去重）。所以这个表
+不是「一个锚点一条」，而是「一个锚点一组，最近的那条是当前会话」（见 FIND-CHAT-SESSION）。")
 
 (defun all-chat-sessions ()
   "所有已登记的会话，按登记顺序（最早的在前）。"
   (reverse *chat-sessions*))
 
 (defun register-chat-session (session)
-  "把 SESSION 登记进 *CHAT-SESSIONS*（按锚点去重），返回它。"
+  "把 SESSION 登记进 *CHAT-SESSIONS* 的**最前**（于是成为它锚点的当前会话），返回它。
+
+只去重**同一个对象**（同一个 SESSION 反复登记不会在表里出现两次）；**同一个锚点上的另一条
+会话一个字不动** —— 开新对话后旧会话要留着，见 *CHAT-SESSIONS*。"
   (setf *chat-sessions*
-        (cons session (remove (chat-session-key session) *chat-sessions*
-                              :key #'chat-session-key :test #'equal)))
+        (cons session (remove session *chat-sessions* :test #'eq)))
   session)
 
 (defun find-chat-session (anchor)
-  "锚点在 ANCHOR 目录的会话，没有就 NIL。ANCHOR 为 NIL 时找那条没有锚点的会话。"
+  "锚点在 ANCHOR 目录的**当前**会话（该锚点最近登记的那条），没有就 NIL。
+
+ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过新对话时，这里给的是新的那条；
+旧的仍能在 ALL-CHAT-SESSIONS 里看到。"
   (find (chat-session-anchor-key anchor) *chat-sessions*
         :key #'chat-session-key :test #'equal))
 
 (defun chat-session-for-anchor (anchor &key backend)
-  "锚点在 ANCHOR 目录的会话，没有就建一条（并登记）。同一个目录反复问拿到同一条。"
+  "锚点在 ANCHOR 目录的**当前**会话，没有就建一条（并登记）。同一个目录反复问拿到同一条；
+开过新对话之后，给的是新的那条（见 CHAT-NEW-SESSION）。"
   (or (find-chat-session anchor)
       (register-chat-session (make-chat-session :anchor anchor :backend backend))))
+
+(defun chat-new-session (anchor &key backend)
+  "为 ANCHOR 目录开一条**新对话**：登记一条新会话、把它顶成这个锚点的当前会话，返回它。
+
+旧会话**不删**，仍留在登记表里（照常落盘，见 *CHAT-SESSIONS*），只是不再是当前会话；它的
+后端在这里释放（CHAT-BACKEND-CLOSE，dsh 据此丢掉那条 agent；工作目录那棵树是共享的，
+不拆）。BACKEND 不给就沿用旧会话的后端 —— 换一条新对话不该顺带换后端；一条旧会话都没有时
+才落到默认后端。
+
+**上一回合还在跑时不换**：返回 NIL（新会话与旧会话的落盘、计时、后端状态会互相打架，用户
+也看不到旧回合的答案）。新会话是干净的：没有消息、没有上一回合的计时与用量，模型侧的上下文
+由后端在第一次发送时按需重建（见 DSH 的 RUN-TURN：agent 不在就 CHAT-BACKEND-OPEN）。"
+  (let ((current (find-chat-session anchor)))
+    (when (and current (eq (chat-session-state current) :running))
+      (return-from chat-new-session nil))
+    (let ((session (register-chat-session
+                    (make-chat-session
+                     :anchor anchor
+                     :backend (or backend
+                                  (and current (chat-session-backend current)))))))
+      ;; 登记顺序就是「谁是当前会话」，落盘的自然后果要跟上：新的在前、旧的在后，
+      ;; 下次读回来当前会话还是这条新的（见 STORE.LISP 的 CHAT-STORE-NOTE-CHANGE）。
+      (chat-store-note-change)
+      (when current
+        (ignore-errors (chat-backend-close (chat-session-backend current) current)))
+      session)))
 
 (defun inherit-chat-anchor (directory)
   "文件对象该挂哪个锚点：DIRECTORY 以及它的各级祖先里**最靠根**那个已有会话的目录；
