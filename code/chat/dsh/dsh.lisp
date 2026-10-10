@@ -67,6 +67,14 @@
                  :reader dsh-chat-backend-deployments)
    (%agents :initform (make-hash-table :test #'eq)
             :reader dsh-chat-backend-agents)
+   ;; 请求打断过、那个回合还没收尾的会话（见 CHAT-BACKEND-INTERRUPT）。收尾时拿它与
+   ;; dsh 回合记录里的结果一起判，决定要不要落一条打断说明（见 TURN-OUTCOME）。
+   (%interrupts :initform (make-hash-table :test #'eq)
+                :reader dsh-chat-backend-interrupts)
+   ;; 保护 AGENTS / INTERRUPTS 两张表：按下 C-c C-c 的是命令线程，开 agent、跑回合的是
+   ;; 回合线程，两张表都是两边都会碰的（见 BACKEND-AGENT 一族）。
+   (%lock :initform (bt:make-lock "eikonal chat dsh backend")
+          :reader dsh-chat-backend-lock)
    ;; 模型的可读名字：第一次问 CHAT-BACKEND-MODEL 时从解好的配置里解出来记住（配置在同一个
    ;; 后端上不会变，见 DSH-BACKEND-MODEL-NAME）。
    (%model-name :initform nil :accessor dsh-chat-backend-model-name))
@@ -76,7 +84,8 @@ PROFILE 是 :STANDARD（默认，dsh 的标准模式）或 :MINIMAL（见文件�
 EIKONAL_CHAT_PROFILE 定。CONFIG-OVERRIDES 是并进 dsh 那份驱动配置的 plist（`:PROVIDER`、
 `:MODEL`、`:PROTOCOL`、`:BASE-URL`，standard 档还可给 `:HOME`、`:PERMISSION-MODE` 等）——
 默认全走 dsh 自己的默认值，审计用它把 provider 换成脚本化的。
-DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。"))
+DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRUPTS 记「请求打断过、
+还没收尾」的会话（C-c C-c，见 CHAT-BACKEND-INTERRUPT）。"))
 
 (defmethod chat:chat-backend-name ((backend dsh-chat-backend))
   +backend-name+)
@@ -87,6 +96,42 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。"))
     (if anchor
         (namestring anchor)
         (namestring (uiop:getcwd)))))
+
+;;; ---------------------------------------------------------------------------
+;;; AGENTS / INTERRUPTS 两张表（跨线程）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 按下 C-c C-c 的是**命令线程**（它要看这条会话有没有在跑的 agent、把「请求打断过」
+;;; 记下来），开 agent、跑回合、收尾的是**回合线程**。所以这两张表上的每一次读写都从
+;;; BACKEND-AGENT 一族过，锁在 DSH-CHAT-BACKEND-LOCK 上；锁的范围只有哈希表那一下，
+;;; 不包整棵回合（否则一个回合会把别人的请求也挡住）。
+
+(defun backend-agent (backend session)
+  "BACKEND 为 SESSION 开的那条 agent，没有就 NIL。"
+  (bt:with-lock-held ((dsh-chat-backend-lock backend))
+    (gethash session (dsh-chat-backend-agents backend))))
+
+(defun (setf backend-agent) (agent backend session)
+  "把 SESSION 的 agent 记成 AGENT（CHAT-BACKEND-OPEN 用）。"
+  (bt:with-lock-held ((dsh-chat-backend-lock backend))
+    (setf (gethash session (dsh-chat-backend-agents backend)) agent)))
+
+(defun backend-forget (backend session)
+  "把 SESSION 从两张表里摘掉（CHAT-BACKEND-CLOSE 用）：agent 丢了，待处理的打断请求也不再等它。"
+  (bt:with-lock-held ((dsh-chat-backend-lock backend))
+    (remhash session (dsh-chat-backend-agents backend))
+    (remhash session (dsh-chat-backend-interrupts backend))))
+
+(defun backend-note-interrupt (backend session)
+  "记下「SESSION 的回合被打断请求过」（CHAT-BACKEND-INTERRUPT 用）。"
+  (bt:with-lock-held ((dsh-chat-backend-lock backend))
+    (setf (gethash session (dsh-chat-backend-interrupts backend)) t)))
+
+(defun backend-take-interrupt (backend session)
+  "取走并清掉「SESSION 的回合被打断请求过」这个记号（收尾时用），返回取到的值。"
+  (bt:with-lock-held ((dsh-chat-backend-lock backend))
+    (prog1 (gethash session (dsh-chat-backend-interrupts backend))
+      (remhash session (dsh-chat-backend-interrupts backend)))))
 
 ;;; 装树/拆树按 PROFILE 分派；「一次回合」那几个符号（CREATE-AGENT、RUN-TURN、
 ;;; TURN-TRANSCRIPT）不在这里分派 —— 它们始终是 minimal driver 的（见文件头）。
@@ -167,10 +212,11 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。"))
 
 问答请求里只有 agent，而界面要按会话找窗口（见 GUI 的 QUESTIONS.LISP），所以反查一下。"
   (when agent
-    (maphash (lambda (session candidate)
-               (when (eq candidate agent)
-                 (return-from session-of-agent session)))
-             (dsh-chat-backend-agents backend)))
+    (bt:with-lock-held ((dsh-chat-backend-lock backend))
+      (maphash (lambda (session candidate)
+                 (when (eq candidate agent)
+                   (return-from session-of-agent session)))
+               (dsh-chat-backend-agents backend))))
   nil)
 
 (defun answer-user-question-request (backend request next)
@@ -290,7 +336,7 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:g
          (config (getf deployment :config)))
     ;; CREATE-AGENT 是 minimal driver 的符号，但它只从 ctx 里取 agent-loop 服务，
     ;; standard 树挂的正是同一个服务 —— 两档共用（见文件头）。
-    (setf (gethash session (dsh-chat-backend-agents backend))
+    (setf (backend-agent backend session)
           (dsh.boot.minimal-driver::create-agent ctx config (getf config :workspace)))
     session))
 
@@ -299,8 +345,25 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:g
 
 只是把 agent 从 AGENTS 表里摘掉，它的会话历史随对象一起被回收。这条会话若之后再被发送
 （比如别的窗口还显示着它），RUN-TURN 见表里没有 agent 会重新 OPEN 一个（见它的那半段）。"
-  (remhash session (dsh-chat-backend-agents backend))
+  (backend-forget backend session)
   session)
+
+(defmethod chat:chat-backend-interrupt ((backend dsh-chat-backend) session)
+  "请 dsh 取消 SESSION 正在跑的那个回合（C-c C-c 那条路），返回请求是否接下。
+
+dsh 把这件事叫 `AGENT-CANCEL`：清掉排队的输入，并中止当前活动的信号。它本来就是
+**跨线程**的公开接口（上游是 `machine.cancel(...)` 从别处调），所以从命令线程调正是
+它的用法；跑回合那个线程会在下一个检查点看到中止，回合以 `:aborted` 收尾（见
+core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是用户）。
+
+没有 agent（这条会话还没开过）或它已经空闲（回合早收尾了）就给 NIL —— 那两种情况下
+没有东西可打断。接下了就把会话记进 INTERRUPTS：收尾时据此判断要不要落一条打断说明
+（见 TURN-OUTCOME 那一段）。"
+  (let ((agent (backend-agent backend session)))
+    (when (and agent (not (dsh.core.agent:agent-when-idle agent)))
+      (backend-note-interrupt backend session)
+      (dsh.core.agent:agent-cancel agent (list :kind :user))
+      t)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 实时把思考过程交出来（ON-MESSAGE）
@@ -357,6 +420,19 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
                   (subseq events start))))))
   session)
 
+(defun turn-outcome (session mark)
+  "SESSION 从事件 MARK 起最后一次 :turn/end 的 :kind（`:completed` / `:aborted` / `:error` …）。
+
+这一回合**没有** turn/end（比如打断落在 turn/start 之前）就给 NIL。"
+  (let ((events (dsh.core.session:session-events session))
+        (outcome nil))
+    (loop for index from mark below (length events)
+          for event = (aref events index)
+          when (eq (dsh.core.session:event-type event) :turn/end)
+            do (setf outcome (getf (getf (dsh.core.session:event-data event) :reason)
+                                   :kind)))
+    outcome))
+
 (defmethod chat:chat-backend-send ((backend dsh-chat-backend) session prompt &key on-message)
   "把 PROMPT 当成一次 follow-up 跑一个回合，把它这一轮的记录翻成聊天消息。
 
@@ -369,11 +445,14 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
 回合跑完顺手把 token 用量记到 SESSION 上（见 NOTE-TURN-USAGE）：面板底下那行状态在回合
 结束时显示它。每一条消息的**自己的耗时**也在收尾时补上（见 TURN-ROW-DURATIONS）——
 工具开始那一刻还不知道结果几时回来，只有回合跑完才算得出来；实时交出去的那些消息对象由
-RUN-TURN-STREAMING 交回，这里按同一顺序补。"
-  (let ((agent (gethash session (dsh-chat-backend-agents backend))))
+RUN-TURN-STREAMING 交回，这里按同一顺序补。
+
+被打断的回合额外落一条 `:kind :interrupt` 的说明（C-c C-c，见 CHAT-BACKEND-INTERRUPT）：
+面板上要看得出「这不是模型说完的」。"
+  (let ((agent (backend-agent backend session)))
     (unless agent
       (chat:chat-backend-open backend session)
-      (setf agent (gethash session (dsh-chat-backend-agents backend))))
+      (setf agent (backend-agent backend session)))
     (let* ((before (dsh.core.agent:agent-session agent))
            (since (length (dsh.core.session:session-derive-messages before)))
            ;; 事件条数：回合开始时先记下来，收尾时只折算这一回合新长出来的那些事件。
@@ -389,27 +468,46 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。"
                (durations (let ((computed (turn-row-durations after since mark)))
                             (if (= (length computed) (length rows))
                                 computed
-                                (make-list (length rows))))))
+                                (make-list (length rows)))))
+               ;; 这一回合是不是被打断的：dsh 的记录最准（`:aborted'）；打断落在 turn/start
+               ;; 之前时记录里没有 turn/end，退一步看 INTERRUPTS 那张表（见
+               ;; CHAT-BACKEND-INTERRUPT）。两条都不成立才当普通失败。这张表的记号在这里
+               ;; **取走即清**：下一回合重新记。
+               (outcome (turn-outcome after mark))
+               (pending (backend-take-interrupt backend session))
+               (interrupted (or (eq outcome :aborted)
+                                (and (null outcome) pending))))
           ;; 实时那条路：交出去的消息已经在面板上了，按同一顺序把耗时补到消息对象上，
           ;; 界面下次重画（回合结束一定会刷一次）就带上。
           (loop for message in streamed-messages
                 for remaining = durations then (rest remaining)
                 do (setf (chat:chat-message-duration message) (first remaining)))
-          (cond
-            ;; 实时那条路：交出去的已经在面板上了，只补收尾多出来的。
-            (on-message
-             (transcript-row-messages (nthcdr (or streamed 0) rows)
-                                      (nthcdr (or streamed 0) durations)))
-            (rows (transcript-row-messages rows durations))
-            (t
-             ;; 一个回合**没有任何可渲染的产出**，实践中就是失败：dsh 把出错原因记在
-             ;; 「回合」上，而不是记成一条消息（传输失败就是最常见的例子），于是面板上
-             ;; 只剩用户那一句、看着像消息根本没发出去 —— standard 树漏了 HTTP transport
-             ;; 那次就是这么表现的。这里把它落成一条 :error 消息。
-             (list (chat:make-chat-message
-                    :assistant
-                    "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）"
-                    :kind :error :error-p t)))))))))
+          (let ((messages
+                  (cond
+                    ;; 实时那条路：交出去的已经在面板上了，只补收尾多出来的。
+                    (on-message
+                     (transcript-row-messages (nthcdr (or streamed 0) rows)
+                                              (nthcdr (or streamed 0) durations)))
+                    (rows (transcript-row-messages rows durations))
+                    (t nil))))
+            (cond
+              (interrupted
+               (append messages
+                       (list (chat:make-chat-message
+                              :assistant "这一回合被打断了。"
+                              :kind :interrupt))))
+              ;; 分支按 ON-MESSAGE / ROWS 选，与原来一样：实时那条路即便收尾没多出东西，
+              ;; 也不能落到下面的「没有产出」那条去。
+              ((or on-message rows) messages)
+              (t
+               ;; 一个回合**没有任何可渲染的产出**，实践中就是失败：dsh 把出错原因记在
+               ;; 「回合」上，而不是记成一条消息（传输失败就是最常见的例子），于是面板上
+               ;; 只剩用户那一句、看着像消息根本没发出去 —— standard 树漏了 HTTP transport
+               ;; 那次就是这么表现的。这里把它落成一条 :error 消息。
+               (list (chat:make-chat-message
+                      :assistant
+                      "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）"
+                      :kind :error :error-p t))))))))))
 
 (defun run-turn-streaming (agent prompt since on-message)
   "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数，那些消息）三个值。
@@ -573,7 +671,7 @@ SESSION 是 dsh 的 agent 会话，MARK 是回合开始前的事件条数：只�
     (nreverse durations)))
 
 (defun dsh-chat-backend-stop (backend)
-  "把 BACKEND 装过的每棵树都拆掉（树写下的临时文件随之删除），清空两张表。
+  "把 BACKEND 装过的每棵树都拆掉（树写下的临时文件随之删除），清空那几张表。
 
 编辑器退出时由 CHAT:SHUTDOWN-CHAT 经 CHAT-BACKEND-SHUTDOWN 调到这里；不管也不会错，
 只是留下那些临时文件与活着的服务。"
@@ -590,7 +688,9 @@ SESSION 是 dsh 的 agent 会话，MARK 是回合开始前的事件条数：只�
                                       (getf deployment :path)))
            (dsh-chat-backend-deployments backend))
   (clrhash (dsh-chat-backend-deployments backend))
-  (clrhash (dsh-chat-backend-agents backend))
+  (bt:with-lock-held ((dsh-chat-backend-lock backend))
+    (clrhash (dsh-chat-backend-agents backend))
+    (clrhash (dsh-chat-backend-interrupts backend)))
   t)
 
 (defmethod chat:chat-backend-shutdown ((backend dsh-chat-backend))

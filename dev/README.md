@@ -272,7 +272,7 @@ cd dev/repl
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
-#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/思考与长消息略缩（103 项）
+#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/思考与长消息略缩/开新对话/C-c C-c 打断命令（111 项）
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 #       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
@@ -301,7 +301,8 @@ cd dev/repl
 | `check-chat-history.lisp` | **输入框历史**：历史只挑用户消息、最旧在前；游标从 draft 按上到最新、到最旧停住、按下逐条回来、过了最新恢复 draft；翻之前改过的那行写回工作副本而**会话里真正的用户消息一字不动**；空历史与只有一条的边界；发送/换会话复位（43 项） |
 | `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、页面与元素、写出去的形式（可运行的 Lisp）、载入就是跑它（`LOAD-DOCUMENT` 返回页面、CL 的 `LOAD` 也能跑、跑完不是页面就报错）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（41 项） |
 | `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定（含左右方向键 `(:left)`/`(:right)` 真的有主两条断言）、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |
-| `check-extended-command.lisp` | **M-x**：M-x 在 `global-table` / `fundamental-table` / `chat-input-table` 三处都解析到本树的 `com-execute-extended-command`（不是 ESA 那条走 ACCEPT、报 undefined 的）、命令名从命令表来（有序去重）、按显示名/符号名都找得到、必填参数个数、`mode`/`member`/`or`/`integer`/`string` 与默认值的解析、`mode` 与 `member` 的补全、**开新对话那条命令（"Start a new chat" / 符号名 `chat-new`）在表里且没有必填参数**（23 项） |
+| `check-extended-command.lisp` | **M-x**：M-x 在 `global-table` / `fundamental-table` / `chat-input-table` 三处都解析到本树的 `com-execute-extended-command`（不是 ESA 那条走 ACCEPT、报 undefined 的）、命令名从命令表来（有序去重）、按显示名/符号名都找得到、必填参数个数、`mode`/`member`/`or`/`integer`/`string` 与默认值的解析、`mode` 与 `member` 的补全、**开新对话那条命令（"Start a new chat" / 符号名 `new-chat`）在表里且没有必填参数**（23 项） |
+| `check-chat-interrupt.lisp` | **C-c C-c 打断回合**：后端协议默认 NIL、空闲时不打扰后端、跑着且后端接了才把「已请求打断」的记号立起来、下一个回合开始时清掉、状态行跑着时写「打断中……」、**C-c C-c 在 `global-table` / 编辑区 `fundamental-table` / 输入框 `chat-input-table` 三处都解析到 `com-chat-interrupt`**、M-x 命令名与必填参数（18 项） |
 
 `repl/check-live-*.lisp` 是同一批事在真实窗口里的版本。
 

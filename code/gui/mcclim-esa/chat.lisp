@@ -197,6 +197,8 @@
     (:tool-result (if (chat:chat-message-error-p message) "工具报错：" "工具结果："))
     (:question "问题：")
     (:error "出错：")
+    ;; 回合被人打断（C-c C-c）：不是模型说完了，也不是出错，单独一种说法。
+    (:interrupt "打断：")
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
 
 (defun chat-message-ink (message)
@@ -207,7 +209,7 @@
     (:tool-result (if (chat:chat-message-error-p message)
                       eikonal.clim:+red+
                       eikonal.clim:+gray+))
-    ((:reasoning :tool-call) eikonal.clim:+gray+)
+    ((:reasoning :tool-call :interrupt) eikonal.clim:+gray+)
     (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
 
@@ -738,14 +740,20 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
   "底下那行状态写什么。**纯函数**，审计直接调它。
 
 - 没有会话、或者一次回合都还没跑过 → 空串（那行就空着）；
-- 回合跑着 → `思考中…… 12.3 秒'（每半秒重算一次，所以数字是走的）；
-- 跑完 → `输入 … / 输出 … / 合计 …，用时 45.6 秒'；后端没报用量就只写用时。"
+- 回合跑着 → `思考中…… 12.3 秒'（每半秒重算一次，所以数字是走的）；已经按过 C-c C-c
+  请求打断就写 `打断中…… 12.3 秒'（见 CHAT-INTERRUPT-TURN 与那个记号）；
+- 跑完 → `输入 … / 输出 … / 合计 …，用时 45.6 秒'；后端没报用量就只写用时。收尾后那行
+  不写「已打断」—— 是不是真打断了以会话里那条打断说明为准（见 DSH 后端）。"
   (when session
     (let ((elapsed (chat:chat-session-turn-elapsed session)))
       (cond
         ((null elapsed) "")
         ((eq (chat:chat-session-state session) :running)
-         (format nil "思考中…… ~a" (chat-format-duration elapsed)))
+         (format nil "~a ~a"
+                 (if (chat:chat-session-interrupt-requested-p session)
+                     "打断中……"
+                     "思考中……")
+                 (chat-format-duration elapsed)))
         (t
          (let ((usage (chat:chat-session-turn-usage session)))
            (if usage
@@ -1372,23 +1380,46 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
       (toggle-all-chat-message-expanded session)
       (refresh-chat-transcript frame))))
 
-(eikonal.clim:define-command (com-chat-new :name "Start a new chat"
+(eikonal.clim:define-command (com-new-chat :name "Start a new chat"
                                            :command-table global-table) ()
   "为当前标签页的目录开一条**新对话**：面板清空，模型侧的上下文从头开始（M-x 里叫
 \"Start a new chat\"，也可按 C-x n）。
 
-旧的那条对话不删，仍留在登记表里（照常落盘，见 CHAT 的 CHAT-NEW-SESSION）；上一回合还在
+旧的那条对话不删，仍留在登记表里（照常落盘，见 CHAT 的 NEW-CHAT-SESSION）；上一回合还在
 跑时不开，提示等它答完。"
   (let* ((frame eikonal.clim:*application-frame*)
          (buffer (and (typep frame 'climacs) (editor-page-buffer frame))))
     (if (null buffer)
         (mini:display-message "没有可用的标签页，开不了新对话")
-        (let ((session (chat:chat-new-session (buffer-anchor buffer))))
+        (let ((session (chat:new-chat-session (buffer-anchor buffer))))
           (if (null session)
               (mini:display-message "上一回合还在跑，等它答完再开新对话")
               (progn
                 (show-chat-session frame session)
                 (mini:display-message "开了一条新对话")))))))
+
+(eikonal.clim:define-command (com-chat-interrupt :name "Interrupt the running turn"
+                                                 :command-table global-table) ()
+  "请后端打断当前会话正在跑的那一个回合（M-x 里叫 \"Interrupt the running turn\"，也可按 C-c C-c）。
+
+回合线程不会被硬杀：请求送给后端的 AGENT-CANCEL 那条路（见 DSH 后端），它清掉排队的工作、
+中止当前活动的信号，跑回合那个线程在下一个检查点收尾；面板接着显示已经产出的部分，并落一条
+打断说明。没有在跑的回合、或者后端接不了这一请求，就只提示一下，什么也不动。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'climacs) (frame-chat-session frame))))
+    (cond
+      ((null session)
+       (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件"))
+      ((not (eq (chat:chat-session-state session) :running))
+       (mini:display-message "现在没有在跑的回合"))
+      ((chat:chat-interrupt-turn session)
+       ;; 记号已经立起来，底下那行状态立刻写成「打断中……」；真正收尾后由回合线程
+       ;; 排队刷新（见 SEND-CHAT-MESSAGE 的收尾）。
+       (refresh-chat-status frame)
+       (mini:display-message "已请求打断这一回合，等它收尾"))
+      (t
+       (mini:display-message "这一回合已经收尾，没打断成")))
+    t))
 
 ;;; 输入框自己那张命令表：它**继承 fundamental-table**，所以打字、退格、移动、C-k
 ;;; 这些编辑键照旧有效（输入框是一个真缓冲区，那些命令本来就作用于当前窗格），
@@ -1445,4 +1476,10 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 
 ;;; C-x n：开一条新对话（n = new；M-x 里那条命令叫 "Start a new chat"）。C-x 那一族里
 ;;; n 也空着 —— C-M-N 是新缓冲区，两回事。
-(tbl:set-key 'com-chat-new 'global-table '((#\x :control) (#\n)))
+(tbl:set-key 'com-new-chat 'global-table '((#\x :control) (#\n)))
+
+;;; C-c C-c：打断正在跑的那个回合（照终端里 Ctrl-C 的习惯）。C-c 此前**整条都空着**
+;;; （C-x C-c 是退出，那是另一条前缀），所以给它开一个 C-c 前缀、下面只挂这一条。
+;;; 绑在 global-table 上，编辑区（fundamental-table）与输入框（chat-input-table）都继承
+;;; 得到，字打在哪儿都按得动。
+(tbl:set-key 'com-chat-interrupt 'global-table '((#\c :control) (#\c :control)))

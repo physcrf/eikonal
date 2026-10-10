@@ -67,10 +67,10 @@
            (eikonal.clim.base::find-command-by-name
             "save-buffer" 'eikonal.clim.base::global-table)
            'eikonal.clim.base::com-save-buffer)
-    (check "按符号名找到 com-chat-new（照 Emacs 习惯敲 chat-new）"
+    (check "按符号名找到 com-new-chat（照 Emacs 习惯敲 new-chat）"
            (eikonal.clim.base::find-command-by-name
-            "chat-new" 'eikonal.clim.base::global-table)
-           'eikonal.clim.base::com-chat-new)
+            "new-chat" 'eikonal.clim.base::global-table)
+           'eikonal.clim.base::com-new-chat)
     (check "不认识的名字给 NIL"
            (eikonal.clim.base::find-command-by-name
             "no-such-command-xyz" 'eikonal.clim.base::global-table)
@@ -85,9 +85,9 @@
            (eikonal.clim.base::command-required-args
             'eikonal.clim.base::com-save-buffer)
            nil)
-    (check "com-chat-new 没有必填参数（M-x 选了名字就直接执行）"
+    (check "com-new-chat 没有必填参数（M-x 选了名字就直接执行）"
            (eikonal.clim.base::command-required-args
-            'eikonal.clim.base::com-chat-new)
+            'eikonal.clim.base::com-new-chat)
            nil)
 
     ;; 5. 参数解析：mode 走 FIND-MODE、member/or/integer/string 各按各的读法。

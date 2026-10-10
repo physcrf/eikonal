@@ -1126,11 +1126,11 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (let ((table (eikonal.esclados.frame:find-applicable-command-table frame)))
     (check "M-x 的适用命令表里按显示名找得到 \"Start a new chat\""
            (eq (eikonal.clim.base::find-command-by-name "Start a new chat" table)
-               'eikonal.clim.base::com-chat-new))
-    (check "M-x 的适用命令表里按符号名 chat-new 也找得到"
-           (eq (eikonal.clim.base::find-command-by-name "chat-new" table)
-               'eikonal.clim.base::com-chat-new)))
-  (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-new))
+               'eikonal.clim.base::com-new-chat))
+    (check "M-x 的适用命令表里按符号名 new-chat 也找得到"
+           (eq (eikonal.clim.base::find-command-by-name "new-chat" table)
+               'eikonal.clim.base::com-new-chat)))
+  (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-new-chat))
   (sleep 0.5)
   (let ((new (eikonal.clim.base::frame-chat-session frame)))
     (check "开新对话给的是另一条会话，而且是干净的（没有消息）"
@@ -1143,6 +1143,31 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
            (and (member old (eikonal.chat:all-chat-sessions) :test #'eq)
                 (plusp (length (eikonal.chat:chat-session-messages old)))))
     (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))))
+
+;;; ---------------------------------------------------------------------------
+;;; 11) C-c C-c 打断回合：命令在活窗口的适用表里，没有回合时执行它不报错
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 真按 C-c C-c（合成按键）与真跑一个回合时打断都要真模型或更复杂的夹具，这里只钉住
+;;; 「命令找得到、活窗口里执行不炸」—— 按键解析那一段由无窗审计逐张表验（含编辑区的
+;;; fundamental-table 与输入框的 chat-input-table）。
+
+(let* ((frame *climacs*)
+       (table (eikonal.esclados.frame:find-applicable-command-table frame)))
+  (check "M-x 的适用命令表里按显示名找得到 \"Interrupt the running turn\""
+         (eq (eikonal.clim.base::find-command-by-name "Interrupt the running turn" table)
+             'eikonal.clim.base::com-chat-interrupt))
+  (check "M-x 的适用命令表里按符号名 chat-interrupt 也找得到"
+         (eq (eikonal.clim.base::find-command-by-name "chat-interrupt" table)
+             'eikonal.clim.base::com-chat-interrupt))
+  (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-interrupt))
+  (sleep 0.2)
+  (check "没有回合在跑时执行打断命令不报错、状态也没变"
+         (eq (eikonal.chat:chat-session-state (eikonal.clim.base::frame-chat-session frame))
+             :idle)
+         (format nil "state=~s"
+                 (eikonal.chat:chat-session-state
+                  (eikonal.clim.base::frame-chat-session frame)))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

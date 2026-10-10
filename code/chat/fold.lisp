@@ -48,6 +48,7 @@
     (:tool-result (if (chat-message-error-p message) "工具报错" "工具结果"))
     (:question "问题")
     (:error "出错")
+    (:interrupt "打断")
     (t (case (chat-message-role message)
          (:user "你的长消息")
          (:system "系统消息")

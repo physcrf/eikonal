@@ -316,5 +316,60 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                  (null (eikonal.chat:chat-message-duration answer)))))
       (eikonal.chat.dsh:dsh-chat-backend-stop backend)))
 
+;;; ---------------------------------------------------------------------------
+;;; C-c C-c：请求打断一个正在跑的回合
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 这里复刻 dsh 自己的 `acting-call` 夹具：模型这一趟自己按 C-c C-c，然后交一条**不会
+;;; 被消费**的回复（abort 已经立起来，驱动在消费它之前就抛了）。于是整条路走通：
+;;; `CHAT-INTERRUPT-TURN' → dsh 的 `AGENT-CANCEL' → 回合以 `:aborted' 收尾 → 面板落一条
+;;; 打断说明（而不是那条「没有产出任何内容」的通用错误）。
+
+(defclass interrupting-adapter (dsh.llm.llm:llm-adapter)
+  ((backend :initarg :backend :accessor interrupting-adapter-backend)
+   (%session :initarg :session :accessor interrupting-adapter-session)
+   (result :initform nil :accessor interrupting-adapter-result)))
+
+(defmethod dsh.llm.llm:adapter-stream ((adapter interrupting-adapter) options)
+  (declare (ignore options))
+  (setf (interrupting-adapter-result adapter)
+        (eikonal.chat:chat-interrupt-turn (interrupting-adapter-session adapter)))
+  (text-response "这一条不该被消费"))
+
+(let* ((workspace #p"/tmp/eikonal-chat-audit/dsh-interrupt/")
+       (backend (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+                               :profile :minimal
+                               :config-overrides (list :provider "scripted"
+                                                       :model "scripted")))
+       (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
+  (ensure-directories-exist workspace)
+  (eikonal.chat:chat-backend-open backend session)
+  (let* ((ctx (eikonal.chat.dsh:dsh-chat-backend-context backend session))
+         (adapter (make-instance 'interrupting-adapter :backend backend :session session)))
+    (dsh.llm.llm:llm-register-adapter ctx (list "scripted") adapter)
+    (check "空闲时请求打断给 NIL（后端知道没有回合可打断）"
+           (null (eikonal.chat:chat-backend-interrupt backend session)))
+    (eikonal.chat:chat-send session "打断我")
+    (check "回合里按 C-c C-c：请求被接下" (interrupting-adapter-result adapter))
+    (check "打断的回合以 :idle 收尾"
+           (eq (eikonal.chat:chat-session-state session) :idle))
+    (check "会话上的「已请求打断」记号立起来了"
+           (eikonal.chat:chat-session-interrupt-requested-p session))
+    (let ((messages (eikonal.chat:chat-session-messages session)))
+      (check "被打断的回合落了用户那条 + 一条打断说明（不是「没有产出」那种错误）"
+             (and (= (length messages) 2)
+                  (eq (eikonal.chat:chat-message-kind (second messages)) :interrupt)
+                  (string= "这一回合被打断了。"
+                           (eikonal.chat:chat-message-text (second messages))))
+             (format nil "~s"
+                     (mapcar (lambda (message)
+                               (list (eikonal.chat:chat-message-kind message)
+                                     (eikonal.chat:chat-message-text message)))
+                             messages))))
+    (check "回合收尾后那张「请求打断过」的表清空了"
+           (zerop (hash-table-count
+                   (eikonal.chat.dsh::dsh-chat-backend-interrupts backend)))))
+  (eikonal.chat.dsh:dsh-chat-backend-stop backend))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

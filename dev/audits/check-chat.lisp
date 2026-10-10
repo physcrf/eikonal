@@ -381,7 +381,7 @@
 (let* ((anchor #p"/tmp/eikonal-chat-audit/new-chat/")
        (old (eikonal.chat:chat-session-for-anchor anchor)))
   (eikonal.chat:chat-send old "旧对话的问题")
-  (let ((new (eikonal.chat:chat-new-session anchor)))
+  (let ((new (eikonal.chat:new-chat-session anchor)))
     (check "开新对话给的是另一条会话" (and new (not (eq new old))))
     (check "新对话成为这个锚点的当前会话"
            (eq new (eikonal.chat:chat-session-for-anchor anchor)))
@@ -409,7 +409,7 @@
        (busy (eikonal.chat:chat-session-for-anchor anchor)))
   (eikonal.chat:chat-begin-turn busy "先挂着")
   (check "上一回合还在跑时开新对话被拒（返回 NIL、当前会话不变）"
-         (and (null (eikonal.chat:chat-new-session anchor))
+         (and (null (eikonal.chat:new-chat-session anchor))
               (eq busy (eikonal.chat:chat-session-for-anchor anchor))))
   (eikonal.chat:chat-finish-turn busy "先挂着"))
 
@@ -419,7 +419,7 @@
        (old (eikonal.chat:make-chat-session :anchor anchor :backend backend)))
   (eikonal.chat:register-chat-session old)
   (setf (close-count backend) 0)
-  (eikonal.chat:chat-new-session anchor :backend backend)
+  (eikonal.chat:new-chat-session anchor :backend backend)
   (check "开新对话会关掉旧会话的后端"
          (plusp (close-count backend))
          (format nil "close=~a" (close-count backend))))

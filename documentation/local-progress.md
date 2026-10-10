@@ -61,6 +61,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 长消息默认略缩（语言中立判断） | ✅ **报错不折**（`:error` 那类与「工具报错」整段显示 —— 界面层再用**红色**画，一眼看见）；**过程性的三种一律折**（不看长度 —— 思考、工具调用那行「bash {参数…}」、工具结果）；别的种类（`:text` / `:question`）超过 2000 字符默认折成一行（助手的正常回答因此不被折）；摘要一行看得出是哪种消息（「工具结果：N 行 / M 字」…）；正文那个上限可传参；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），**不开窗就能验** | `dev/audits/check-chat-fold.lisp`（23/23）；见 §8 2026-10-09（工具调用与工具结果一律折、报错不折） |
 | 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）；见 §8 2026-10-10（本机 Markdown 渲染） |
 | 每条消息自己的耗时 | ✅ 折叠框上写「（N.N 秒）」取代没用的「点一下展开 / 收起」：工具从调用到结果、思考那一步的生成时间；没有就只留箭头，不硬编 | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`；见 §8 2026-10-10（每条消息自己的耗时） |
+| C-c C-c 打断回合 | ✅ 正在跑的回合可以按 `C-c C-c`（命令 `com-chat-interrupt`，M-x 里叫 "Interrupt the running turn"）请求打断：后端接 `CHAT-BACKEND-INTERRUPT`，dsh 落到 `AGENT-CANCEL (:kind :user)`；跑着时底下那行状态写「打断中……」，收尾落一条 `:interrupt` 说明「这一回合被打断了。」；空闲时不打扰后端，下一个回合开始清掉记号 | `dev/audits/check-chat-interrupt.lisp`（18/18）、`dev/audits/check-chat-dsh.lisp`（30/30）、`dev/repl/probe-chat-panel.lisp`（111/111）；见 §8 2026-10-10（C-c C-c 打断） |
 | 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（默认一行「思考：N 行 / M 字」「工具结果：N 行 / M 字」；过程性的三种 —— 思考、工具调用、工具结果 —— 一律折，别的正文超过 2000 字符才折，助手正常回答不折，**报错（出错 / 工具报错）不折并用红色画**；点框展开、再点收回，`C-x t` 全部展开/收起）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（108/108，合成按键）；见 §8 2026-10-08 之十三与 §8 2026-10-09（长消息略缩 + 落盘上限） |
 | dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（24/24）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
@@ -487,29 +488,67 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-10（C-c C-c 打断正在跑的回合：回合不再只能等它自己跑完）
+
+用户要一条 C-c C-c 打断模型运行的键。做出来是命令 `com-chat-interrupt`（显示名 "Interrupt
+the running turn"，M-x 里敲 `chat-interrupt` 也认），按键 `C-c C-c`。它把请求交给后端新增的
+`CHAT-BACKEND-INTERRUPT`，dsh 后端落到 `AGENT-CANCEL`（cause 用 `:user`）：清掉排队的输入、
+中止当前活动的信号，跑回合那个线程在下一个检查点收尾（回合以 `:aborted` 结束）。
+
+- **语言中立那一层**（`code/chat/chat.lisp`）：新泛函 `CHAT-BACKEND-INTERRUPT`（默认返回
+  NIL —— 不会打断的后端什么都不做）；`CHAT-INTERRUPT-TURN` 只在会话正跑着时打扰后端，
+  后端接了才把新槽 `%INTERRUPT-REQUESTED-P` 立起来（`CHAT-BEGIN-TURN` 在下一回合开始时清掉）。
+  这个记号只表示「请求送出去了」，**不是「真打断了」** —— 那件事以回合记录为准。
+- **dsh 后端**（`code/chat/dsh/dsh.lisp`）：`AGENT-CANCEL` 本来就是**跨线程**的公开接口
+  （上游是 `machine.cancel(...)` 从别处调），所以从命令线程调正合它的用法；回合收尾时
+  `TURN-OUTCOME` 读 dsh 记录里最后一次 `turn/end` 的 `:kind`，是 `:aborted` 就落一条
+  `:kind :interrupt` 的说明「这一回合被打断了。」。`INTERRUPTS` 表只在「请求送出去了、记录里
+  又还没有 turn/end」时兜底（打断落在 turn/start 之前），收尾时清掉。没有它的话，一个什么都没
+  产出的打断回合会落成那条「这一回合没有产出任何内容（多半是请求失败）」的通用错误 —— 不对。
+- **界面**（`code/gui/mcclim-esa/chat.lisp`）：新命令 `com-chat-interrupt` + `C-c C-c`（绑在
+  `global-table` 上，编辑区 `fundamental-table` 与输入框 `chat-input-table` 都继承得到）；
+  `:interrupt` 那种消息画成灰的「打断：」；跑着时若记号已立，底下那行状态写「打断中…… N 秒」
+  （没记号照旧「思考中……」）。
+- **验证**：新增 `dev/audits/check-chat-interrupt.lisp` **18/18**（默认协议 NIL、空闲不打扰
+  后端、跑着且后端接了才立记号、下一个回合清掉、后端不接就不立、状态行两种写法、C-c C-c 在
+  三张命令表里都解析到 `com-chat-interrupt`、M-x 的命令名与必填参数）；`check-chat-dsh`
+  **24 → 30**（复刻 dsh 自己的 `acting-call` 夹具：模型这一趟自己按 C-c C-c、那条回复不会被
+  消费，回合以 `:aborted` 收尾、面板落打断说明、`INTERRUPTS` 表收尾后清空）；`check-chat`
+  **71/71**、`check-chat-status` **16/16**、`check-chat-fold` **23/23**、`check-chat-store`
+  **37/37**、`check-chat-stream` **10/10**、`check-chat-questions` **28/28**、
+  `check-keybindings`、`check-extended-command` 全过；`dev/repl/probe-chat-panel.lisp` 真窗口
+  **108 → 111**（新增一节：活窗口的适用命令表里按显示名与符号名找得到那条打断命令、没有回合
+  时执行它不报错也不改状态）；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` +
+  `CHAT-BACKEND-LOADED: dsh (STANDARD)`；风格检查 145 文件 0 问题。
+- **没验到的**：真按 C-c C-c（合成按键与真键盘都没跑这一条）—— 活窗口那一节只查了命令表与
+  命令执行，`C-c C-c` 这个**手势**解析在无窗审计里逐张命令表验过，真按键路径由命令循环一直
+  跑着。另有一处**实现上的限度**：dsh 的 aborts 要到**下一个检查点**才被看到，模型请求正卡在
+  socket 上时按 C-c C-c，回合要等那个请求返回（或撞上 `util/http` 的 300 秒上限）才收尾 ——
+  这跟 dsh 自己的取消语义一致，不是这次引入的。
+
 ### 2026-10-10（开新对话：M-x 的 "Start a new chat" / `C-x n`，同一个目录换一条新会话）
 
-用户要一条 M-x 命令开新对话。做出来是命令 `com-chat-new`（显示名 "Start a new chat"，M-x 里
-敲 `chat-new` 也认），按键 `C-x n`：给当前标签页的锚点目录**再登记一条当前会话**，面板清空、
+用户要一条 M-x 命令开新对话。做出来是命令 `com-new-chat`（显示名 "Start a new chat"，M-x 里
+敲 `new-chat` 也认），按键 `C-x n`：给当前标签页的锚点目录**再登记一条当前会话**，面板清空、
 模型侧的上下文从头开始。旧会话**不删**（照常落盘，不丢历史），只是当前不再显示它。
 
 - **登记表改成「一个锚点一组」**（`code/chat/chat.lisp`）：原来 `REGISTER-CHAT-SESSION` 按锚点
   去重，开新对话会把旧会话顶掉。现在只去重**同一个对象**；同一个锚点上的另一条一个字不动。
   `FIND-CHAT-SESSION` 仍按锚点找，给的是**最近登记的那条**（当前会话）；旧的仍能在
-  `ALL-CHAT-SESSIONS` 里看到。`CHAT-NEW-SESSION` 就是「登记一条新的、返回它」。
-- **旧后端的释放**：`CHAT-NEW-SESSION` 会 `CHAT-BACKEND-CLOSE` 旧会话；dsh 补了那个方法，
+  `ALL-CHAT-SESSIONS` 里看到。`NEW-CHAT-SESSION` 就是「登记一条新的、返回它」。
+- **旧后端的释放**：`NEW-CHAT-SESSION` 会 `CHAT-BACKEND-CLOSE` 旧会话；dsh 补了那个方法，
   把该会话的 agent 从 `AGENTS` 表里摘掉（工作目录那棵树是共享的，不拆）。这条会话若之后再
   被发送（别的窗口还显示着它），`RUN-TURN` 见没有 agent 会按需重新 `OPEN`。
 - **上一回合还在跑时不换**：返回 NIL，界面提示「等它答完再开新对话」—— 换掉会让那个回合的
   收尾落到一条已经不在显示位置的会话上，用户也看不到它的答案。
 - **落盘读回**（`code/chat/store.lisp`）：不再把「同一个锚点重复」当异常丢弃 —— 全部登记；
   文件按「最早的在前」写、后登记的顶到最前，所以读回来当前会话仍是最新的那条。
-- **界面**（`code/gui/mcclim-esa/chat.lisp`）：新命令 `com-chat-new` + `C-x n`；命令在
+- **界面**（`code/gui/mcclim-esa/chat.lisp`）：新命令 `com-new-chat` + `C-x n`；命令在
   `global-table` 上，M-x 因此按显示名与符号名都找得到（扩展命令审计补了断言）。
 - **验证**：`check-chat` **71/71**（新增 8 项）、`check-chat-store` **37/37**（新增 3 项：
   两条都写进文件、读回当前是新的、旧的那条也在）、`check-chat-dsh` **24/24**（新增 2 项：
   `CLOSE` 丢掉 agent、不拆共享的树）、`check-extended-command` **23/23**（新增 3 项：命令名里
-  有 "Start a new chat"、按符号名 `chat-new` 找得到、没有必填参数）；
+  有 "Start a new chat"、按符号名 `new-chat` 找得到、没有必填参数）；
   `dev/repl/probe-chat-panel.lisp` 真窗口 **108/108**（新增一节：在活窗口的
   `find-applicable-command-table` 上按显示名与符号名各找一次 —— 那正是 M-x 的查表 ——
   再直接执行命令，旧会话 27 条 → 新会话 0 条、当前会话换成新的、旧的还在）；
@@ -562,6 +601,22 @@ Markdown 转一遍。解析放在语言中立那一层，于是无窗审计就�
   正文那条没有）；`dev/repl/probe-chat-panel.lisp` 真窗口 **103/103**（面板整体无回归）；
   `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
 - **没验到的**：真窗口里肉眼看那个「（N.N 秒）」（合成按键与真窗口探针都没跑这一条）。
+
+### 2026-10-10（模型请求的 SSL 写卡死也有超时了：dsh 传输层加 300 秒请求上限）
+
+上一节查现场时，加固后的看门狗**第一次成功 dump 出全部 15 条线程的栈**，栈证实这次的挂死不是并行
+派发，而是**模型请求的 SSL 写**：跑回合的线程卡在 `poll(:OUTPUT)` 写 POST 请求体去 DeepSeek 的
+socket，全程没有超时。修在 dsh 的 `util/http`（见 dsh `log.md` §4.12）：`HTTP-REQUEST` 给整条请求
+加 `*REQUEST-DEADLINE-SECONDS*`（默认 300，与 `streamIdleTimeoutMs` 同值），超时抛
+`HTTP-REQUEST-TIMEOUT-ERROR`。
+
+- **对面板的效果**：这种「请求卡在写上」以前也是无限挂；现在最坏 300 秒后回合带着错误结束、面板出得来。
+- **位置**：改动全在 dsh `util/http`（`src/{http,errors,package}.lisp` 与 `tests/transport.lisp`）；
+  eikonal 侧一个字没动。
+- **验证**：`dsh.util.http` **37 全过**（原 35 + 新增 2）；`dsh.llm.llm-deepseek` **496 全过**；
+  `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+- **注意**：① 这是**整条请求**的上限（一次 API 调用 = 一个 model step），不是 idle 上限；真正做 idle
+  超时得改用逐块读，代价更大。② 改动要**重启 eikonal 重编译 dsh** 才生效。
 
 ### 2026-10-10（回合不再被卡住的工具挂死：dsh 并行派发加 180 秒有界等待，超时 dump 全部线程栈）
 

@@ -375,7 +375,7 @@
 (let* ((anchor #p"/tmp/eikonal-chat-store-audit/new-chat/")
        (old (eikonal.chat:chat-session-for-anchor anchor)))
   (eikonal.chat:chat-append-message old :user "旧对话")
-  (let ((new (eikonal.chat:chat-new-session anchor)))
+  (let ((new (eikonal.chat:new-chat-session anchor)))
     (eikonal.chat:chat-append-message new :user "新对话")
     (eikonal.chat:chat-store-save)
     (check "同一个锚点的两条会话都写进了文件（不再按锚点去重）"

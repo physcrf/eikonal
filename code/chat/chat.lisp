@@ -33,8 +33,9 @@
 一条错误（ERROR-P），以及这件事**花了多久**（DURATION，秒）。
 
 ROLE 是 `:user` / `:assistant` / `:system`；KIND 是 `:text` / `:reasoning` /
-`:tool-call` / `:tool-result` / `:error`。工具调用与推理过程也各算一条，这样聊天框
-一条不漏地按顺序显示，而不用知道后端挂了哪些工具。
+`:tool-call` / `:tool-result` / `:error` / `:interrupt`。工具调用与推理过程也各算一条，
+这样聊天框一条不漏地按顺序显示，而不用知道后端挂了哪些工具。`:interrupt` 不是模型说的，
+是「这一回合被人按 C-c C-c 打断了」那条界面说明（见 DSH 后端）。
 
 DURATION 是**这件事自己的**耗时（工具从调用到结果、思考那一步的生成时间），没有就
 是 NIL —— 后端不知道（假后端、旧会话）、或者这件事本身就与时间无关（正文）。它是可读
@@ -82,12 +83,17 @@ DURATION 这件事花了多少秒（可缺，NIL = 不知道），见 CHAT-MESSA
    ;; `:REASONING-TOKENS'；界面只认前三个。
    (%turn-started-at :initform nil :accessor chat-session-turn-started-at)
    (%turn-duration :initform nil :accessor chat-session-turn-duration)
-   (%turn-usage :initform nil :accessor chat-session-turn-usage))
+   (%turn-usage :initform nil :accessor chat-session-turn-usage)
+   ;; 有人按 C-c C-c 要打断**这一回合**（见 CHAT-INTERRUPT-TURN）。它只在后端确认
+   ;; 「请求送出去了」之后才立起来，下一个回合开始时清掉：界面据此把底下那行状态画成
+   ;; 「打断中……」（见 GUI 的 CHAT-STATUS-TEXT）。**不是「真的被打断了」** —— 那件事
+   ;; 只有回合收尾时的记录与那条打断说明说得准（见 DSH 后端的 TURN-OUTCOME）。
+   (%interrupt-requested-p :initform nil :accessor chat-session-interrupt-requested-p))
   (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
 
 ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。同一个锚点共享同一条**当前**会话（见
 CHAT-SESSION-FOR-ANCHOR）：挂在同一个目录下的标签页因此共享同一条对话，这正是「打开子目录
-里的文件时继承上级 AI」那条规则要的效果。开新对话（CHAT-NEW-SESSION）会给同一个锚点再登记
+里的文件时继承上级 AI」那条规则要的效果。开新对话（NEW-CHAT-SESSION）会给同一个锚点再登记
 一条新的当前会话，旧的那条留在表里（照常落盘）。"))
 
 (defmethod print-object ((session chat-session) stream)
@@ -141,7 +147,7 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
 (defvar *chat-sessions* '()
   "已在用的会话，最近登记/取用的在前。
 
-**同一个锚点目录可以有多条**：开新对话（CHAT-NEW-SESSION）会为同一个目录再登记一条新的、
+**同一个锚点目录可以有多条**：开新对话（NEW-CHAT-SESSION）会为同一个目录再登记一条新的、
 并把它顶到最前，旧的那条**留在表里**（照常落盘，不删 —— 登录时也不用去重）。所以这个表
 不是「一个锚点一条」，而是「一个锚点一组，最近的那条是当前会话」（见 FIND-CHAT-SESSION）。")
 
@@ -168,11 +174,11 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
 
 (defun chat-session-for-anchor (anchor &key backend)
   "锚点在 ANCHOR 目录的**当前**会话，没有就建一条（并登记）。同一个目录反复问拿到同一条；
-开过新对话之后，给的是新的那条（见 CHAT-NEW-SESSION）。"
+开过新对话之后，给的是新的那条（见 NEW-CHAT-SESSION）。"
   (or (find-chat-session anchor)
       (register-chat-session (make-chat-session :anchor anchor :backend backend))))
 
-(defun chat-new-session (anchor &key backend)
+(defun new-chat-session (anchor &key backend)
   "为 ANCHOR 目录开一条**新对话**：登记一条新会话、把它顶成这个锚点的当前会话，返回它。
 
 旧会话**不删**，仍留在登记表里（照常落盘，见 *CHAT-SESSIONS*），只是不再是当前会话；它的
@@ -185,7 +191,7 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
 由后端在第一次发送时按需重建（见 DSH 的 RUN-TURN：agent 不在就 CHAT-BACKEND-OPEN）。"
   (let ((current (find-chat-session anchor)))
     (when (and current (eq (chat-session-state current) :running))
-      (return-from chat-new-session nil))
+      (return-from new-chat-session nil))
     (let ((session (register-chat-session
                     (make-chat-session
                      :anchor anchor
@@ -264,6 +270,19 @@ MESSAGE)`，并且**只返回没能当场交出去的那些**（通常就是 NIL
 (defmethod chat-backend-close ((backend chat-backend) session)
   (declare (ignore backend session))
   nil)
+
+(defgeneric chat-backend-interrupt (backend session)
+  (:documentation "请求打断 SESSION 正在跑的那一个回合，返回「请求是否送出去了」。
+
+这是**跨线程**的一条：真正在跑回合的是界面自己起的另一个线程（见 GUI 的
+SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个「有人要它停」的信号，
+什么时候收尾、收尾后记下什么，仍由 CHAT-FINISH-TURN 那条路决定；所以返回 T 只表示
+「后端接下了这一请求」，不表示回合已经结束。
+
+没有在跑的回合、或这个后端根本不会打断，返回 NIL。默认什么都不做。")
+  (:method ((backend chat-backend) session)
+    (declare (ignore backend session))
+    nil))
 
 (defgeneric chat-backend-shutdown (backend)
   (:documentation
@@ -362,7 +381,9 @@ MESSAGE)`，并且**只返回没能当场交出去的那些**（通常就是 NIL
       (setf (chat-session-state session) :running
             (chat-session-turn-started-at session) (get-internal-real-time)
             (chat-session-turn-duration session) nil
-            (chat-session-turn-usage session) nil)
+            (chat-session-turn-usage session) nil
+            ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来。
+            (chat-session-interrupt-requested-p session) nil)
       ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
       ;; 「还有一个回合在跑」，下次启动据此补那条「被打断」的说明。
       (chat-store-save)
@@ -467,6 +488,21 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
         (chat-finish-turn session prompt :context context :label label
                                           :on-message on-message)
         '())))
+
+(defun chat-interrupt-turn (session)
+  "请后端打断 SESSION 当前那个回合，返回「请求是否送出去了」。
+
+只有会话正跑着一个回合（状态 :RUNNING）才打扰后端；否则返回 NIL。后端接了（返回真）
+就把会话上那个「已请求打断」的记号立起来，界面那行状态随之写成「打断中……」（见 GUI 的
+CHAT-STATUS-TEXT）；记号到下一个回合开始时清掉（见 CHAT-BEGIN-TURN）。
+
+**它是异步的**：请求送出去时回合可能还在跑（多半正卡在模型请求里），回合真正收尾由
+CHAT-FINISH-TURN 那条路走；后端收尾时决定要不要落一条打断说明（见 DSH 后端）。"
+  (when (and session (eq (chat-session-state session) :running))
+    (let ((requested (chat-backend-interrupt (chat-session-backend session) session)))
+      (when requested
+        (setf (chat-session-interrupt-requested-p session) t))
+      requested)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 模型向人提问（界面从哪儿拿答案）
