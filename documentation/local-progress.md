@@ -74,7 +74,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 
 | 文件 | 改动 |
 |---|---|
-| `code/gui/mcclim-esa/base/text-pane.lisp` | 新增唯一字号开关 `*font-size*`（按设备像素；此显示器 ~175 DPI，故 26 看着偏小，现为 34） |
+| `code/gui/mcclim-esa/base/text-pane.lisp` | 新增唯一字号开关 `*font-size*`（按设备像素；此显示器 ~175 DPI；取 26，对齐旁边那份 Emacs 的 JetBrains Mono——像素字号 26、字格 16×35） |
 | `code/gui/mcclim-esa/gui.lisp` | 窗口 1600x1300；状态栏/迷你缓冲高度由字号推导；scratch buffer 改用 `fundamental-syntax:view`；scroller 给具体高度（SDL2 后端把 `+FILL+` 当 10^18 像素，`MAKE-IMAGE` 会拒） |
 | `code/gui/mcclim-esa/view/fundamental/view.lisp` | 光标块用 ascent/descent；列→x 用实际绘制宽度；新增**行指纹增量重绘**（`replay-output-record` 只重画指纹变化的行） |
 | `code/gui/mcclim-esa/view/fundamental/packages.lisp` | 导出 `display-lines`（CLIM 原生增量重绘路径，尚未接线，见 §5） |
@@ -487,6 +487,21 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-10（字号 34 → 26：以旁边那份 Emacs 为准）
+
+用户开着 Emacs，让字号参考它。用 `emacsclient -e` 直接问了那份 Emacs（Doom，
+JetBrains Mono）：`(font-info (frame-parameter nil 'font))` 给出的像素字号是 26，
+字格 16×35（ascent 27 / descent 8）。
+
+eikonal 这边 `*font-size*` 就是设备像素（SDL2 端口的字体 DPI 钉在 `*METRICS-DPI*` = 72，
+所以 `units->pixels = size / em`），于是 34 → 26。26 px 下 DejaVu Sans Mono（`:fix
+:roman` 那份）的 cap / x 高 18.95 / 14.22 px，JetBrains Mono 18.98 / 14.30 px —— 字形
+一样大；只有行高 DejaVu 天生紧（30 px），JetBrains Mono 是 35 px。`*status-pane-height*`
+等从 `*font-size*` 推出来的值自动跟着走。
+
+验证：`tools/check-style.py` 145 文件 0 问题；`EIKONAL_RUN=0 ./run.sh` BUILD-OK +
+CORE-IS-LANGUAGE-NEUTRAL + CHAT-BACKEND-LOADED: dsh (STANDARD)。
 
 ### 2026-10-10（C-c C-c 打断正在跑的回合：回合不再只能等它自己跑完）
 

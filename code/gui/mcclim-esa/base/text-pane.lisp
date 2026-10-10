@@ -11,7 +11,13 @@
 ;;; toolkit - this display reports ~175 DPI.  McCLIM's +font-sizes+ table
 ;;; (silex/drawing/text-style.lisp) uses :TINY 11, :VERY-SMALL 13, :SMALL 15,
 ;;; :NORMAL 18, :LARGE 23, :VERY-LARGE 26, :HUGE 31, but any number works.
-(defparameter *font-size* 34)
+;;;
+;;; 26 is the size of the Emacs it is used next to (Doom: JetBrains Mono, pixel
+;;; size 26, a 16x35 cell - per (font-info (frame-parameter nil 'font))).  At
+;;; 26 px DejaVu Sans Mono, the :FIX :ROMAN face, has the same cap and x height
+;;; as JetBrains Mono (18.95/14.22 px vs 18.98/14.30 px); only the line height
+;;; is tighter (DejaVu 30 px, JetBrains Mono 35 px).
+(defparameter *font-size* 26)
 
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
