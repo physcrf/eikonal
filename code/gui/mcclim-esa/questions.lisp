@@ -232,23 +232,52 @@
                 (question-choice-custom-selected-p choice))
       (nreverse rows))))
 
+(defvar *chat-question-choice-records* (make-hash-table :test #'eq)
+  "面板 → 最近一帧画出来的那个选择框的**输出记录**（见 CHAT-DRAW-QUESTION-CHOICE）。
+
+面板整段重画时框记录会重建，所以显示函数每次都把新的那条记进来；挪高亮只要
+`REDISPLAY` 这一条，不必把整段对话重放一遍（见 REFRESH-QUESTION-CHOICE）。面板被清掉时
+McCLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因此只是「下一次整段重画之前」
+的临时值 —— 真要用它之前都先看窗格还在不在（SHEET-GRAFTED-P）。")
+
 (defun chat-draw-question-choice (pane pending)
   "把 PENDING 那一问的选择框画在面板最后面（高亮那一行蓝字加粗）。
 
 调用者是 CHAT.LISP 的 DISPLAY-CHAT-TRANSCRIPT：它把整段对话写完之后接上这一块 ——
-选择框是**临时**界面，不进会话，所以按 frame 上挂着的那一问画，任何一次重画都画得出它。"
+选择框是**临时**界面，不进会话，所以按 frame 上挂着的那一问画，任何一次重画都画得出它。
+
+框整体包在 `UPDATING-OUTPUT` 里（带一个固定的 UNIQUE-ID），返回的那条记录记进
+`*CHAT-QUESTION-CHOICE-RECORDS*`：挪高亮时按它局部重画（见 REFRESH-QUESTION-CHOICE），
+不必整段重放 —— 会话一长，方向键的迟钝就全出在这一遍重放上（实测 2 万字时一次 65MS，
+整趟 150MS）。记录在哪儿画、`UPDATING-OUTPUT` 的语义本来就是为这种「一小块会变」准备的。"
   (let ((choice (pending-question-choice pending)))
     (when choice
       (terpri pane)
-      (eikonal.clim:surrounding-output-with-border
-          (pane :shape :rounded :padding-x 6 :padding-y 4)
-        (dolist (row (question-choice-rows choice))
-          (destructuring-bind (text kind highlighted-p) row
-            (declare (ignore kind))
-            (eikonal.clim:with-drawing-options
-                (pane :ink (if highlighted-p eikonal.clim:+blue+ eikonal.clim:+black+)
-                      :text-face (if highlighted-p :bold :roman))
-              (format pane "~a~%" text))))))))
+      (setf (gethash pane *chat-question-choice-records*)
+            (eikonal.clim:updating-output (pane :unique-id 'chat-question-choice)
+              (eikonal.clim:surrounding-output-with-border
+                  (pane :shape :rounded :padding-x 6 :padding-y 4)
+                (dolist (row (question-choice-rows choice))
+                  (destructuring-bind (text kind highlighted-p) row
+                    (declare (ignore kind))
+                    (eikonal.clim:with-drawing-options
+                        (pane :ink (if highlighted-p eikonal.clim:+blue+ eikonal.clim:+black+)
+                              :text-face (if highlighted-p :bold :roman))
+                      (format pane "~a~%" text))))))))))
+
+(defun refresh-question-choice (frame)
+  "挪高亮 / 打勾之后只重画选择框那一条记录（不整段重放对话面板）。
+
+**必须在 frame 线程上调**（和 REFRESH-CHAT-TRANSCRIPT 一样）：它动的是窗格上的输出
+记录。没有记录（框还没画过）、窗格没了或没挂上时回落到整段重画 —— 那几种时候本来就该
+从头画一遍。锁与 REFRESH-CHAT-TRANSCRIPT 共用同一把，免得和别处的整段重放撞上（见那里
+的注释）；回落的调用放在锁**外面**，不然同那把不递归的锁会自己等自己。"
+  (let* ((pane (frame-chat-transcript frame))
+         (record (and pane (gethash pane *chat-question-choice-records*))))
+    (if (and pane record (eikonal.clim:sheet-grafted-p pane))
+        (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+          (eikonal.clim:redisplay record pane))
+        (refresh-chat-transcript frame))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; frame 线程上读一个答案（↑/↓/回车/Esc）
@@ -275,7 +304,8 @@
 
 只能**在 frame 线程**上调（读键那一段与 READ-MINIBUFFER-LINE 同一套：键是整个 frame
 共享的那串事件，只有命令循环能读）。读一个键就改一下 CHOICE 的状态、再请面板重画一次，
-于是高亮跟着走。"
+于是高亮跟着走；挪高亮 / 打勾只重画框那一条记录（REFRESH-QUESTION-CHOICE），不整段重放
+对话面板 —— 会话一长，整段重放就是方向键迟钝的全部来源。"
   (let ((choice (%make-question-choice question (option-labels question)))
         (multi (getf question :multi-select)))
     (setf (pending-question-choice pending) choice)
@@ -297,15 +327,15 @@
                   (return (values '() nil t)))
                  ((member gesture '(:up :kp-up) :test #'eq)
                   (question-choice-move choice -1)
-                  (refresh-chat-transcript frame))
+                  (refresh-question-choice frame))
                  ((member gesture '(:down :kp-down) :test #'eq)
                   (question-choice-move choice 1)
-                  (refresh-chat-transcript frame))
+                  (refresh-question-choice frame))
                  ((and (question-choice-multi-select-p choice)
                        (or (and (characterp gesture) (char= gesture #\Space))
                            (eq gesture :space)))
                   (question-choice-toggle choice)
-                  (refresh-chat-transcript frame))
+                  (refresh-question-choice frame))
                  ;; 回车：单选就交高亮那一行；多选交打勾的那些；高亮在「自己写…」上
                  ;; 就回到迷你缓冲读一行（与从前一样）。三种手势形状都要认，见
                  ;; GESTURE-CHAR-OR-KEY-NAME 的注释。
@@ -327,7 +357,7 @@
                        (digit-char-p gesture)
                        (<= 1 (digit-char-p gesture) (length (question-choice-labels choice))))
                   (setf (question-choice-index choice) (1- (digit-char-p gesture)))
-                  (refresh-chat-transcript frame))))))
+                  (refresh-question-choice frame))))))
       ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
       (setf (pending-question-choice pending) nil))))
 

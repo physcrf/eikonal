@@ -386,17 +386,22 @@ core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是
   (dsh.boot.minimal-driver::turn-transcript
    (dsh.core.agent:agent-session agent) since))
 
-(defun emit-turn-rows (rows emitted on-message)
+(defun emit-turn-rows (rows emitted session on-message)
   "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE。
 
 返回 (VALUES 新的 EMITTED 交给它的那些消息)：消息按发出的顺序，而且**创建它们的正是
 这里** —— 调用方拿这份就能在回合收尾、耗时算得出来之后按同一顺序补上每条的
-CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。"
+CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。
+
+有行被交出去就说明**某一步已经落盘**（思考连同正文/工具调用一起）：模型正在生成的那段
+思考已经有了正式那条消息，实时框清掉（见 WATCH-LIVE-REASONING）。"
   (let ((messages '()))
     (loop for row in (nthcdr emitted rows)
           for message = (transcript-row-message row)
           do (push message messages)
              (funcall on-message message))
+    (when (> (length rows) emitted)
+      (chat:chat-session-clear-live-reasoning session))
     (values (length rows) (nreverse messages))))
 
 (defun note-turn-usage (session dsh-session mark)
@@ -460,6 +465,24 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
    "。常见成因：dsh 里还有一个更早的回合没结束、这条消息被排进了它的待办；"
    "也可能回合循环中途退出。"))
 
+(defmethod chat:chat-backend-turn-open-p ((backend dsh-chat-backend) session)
+  "dsh 侧是不是还有回合没写 turn/end（最后一个 `turn/start` 落在最后一个 `turn/end` 之后）。
+
+界面收回合与 dsh 收回合**不保证同一时刻**：dsh 可能先返回、它那边却还留着一个没写 turn/end
+的回合。看门狗据此决定要不要继续盯着（见 CHAT-BACKEND-TURN-OPEN-P 与 WATCHDOG.LISP）。"
+  (let ((agent (backend-agent backend session)))
+    (when agent
+      (let ((events (dsh.core.session:session-events
+                     (dsh.core.agent:agent-session agent)))
+            (last-start -1)
+            (last-end -1))
+        (loop for index from 0 below (length events)
+              for event = (aref events index)
+              do (case (dsh.core.session:event-type event)
+                   (:turn/start (setf last-start index))
+                   (:turn/end (setf last-end index))))
+        (> last-start last-end)))))
+
 (defmethod chat:chat-backend-send ((backend dsh-chat-backend) session prompt &key on-message)
   "把 PROMPT 当成一次 follow-up 跑一个回合，把它这一轮的记录翻成聊天消息。
 
@@ -486,7 +509,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
            (mark (length (dsh.core.session:session-events before))))
       (multiple-value-bind (after streamed streamed-messages)
           (if on-message
-              (run-turn-streaming agent prompt since on-message)
+              (run-turn-streaming agent session prompt since on-message)
               (values (dsh.boot.minimal-driver::run-turn agent prompt) nil nil))
         (note-turn-usage session before mark)
         (let* ((rows (dsh.boot.minimal-driver::turn-transcript after since))
@@ -547,37 +570,87 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                       "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）"
                       :kind :error :error-p t))))))))))
 
-(defun run-turn-streaming (agent prompt since on-message)
+;;; ---------------------------------------------------------------------------
+;;; 模型此刻正在生成的那段思考：直接听流式分片，不等整步落盘
+;;; ---------------------------------------------------------------------------
+;;;
+;;; TURN-TRANSCRIPT 只读「已经落盘的派生消息」，而助手那一步的消息要等**整步跑完**
+;;; （reasoning + text + tool calls 都定了）才追加进会话 —— 所以轮询那条路在模型思考的
+;;; 那几十秒里读不到任何思考，面板只能干等。dsh 的 agent-loop 其实每来一片就 emit 一次
+;;; `agent/assistant-stream`（见 core/agent-loop/src/assistant-stream.lisp），这里挂在
+;;; **agent 自己的 scope** 上把 `:reasoning-delta` 接起来，写到会话的实时思考槽（见
+;;; CHAT 的 CHAT-SESSION-NOTE-LIVE-REASONING）。界面画一个固定高度的实时框，那一步一落盘
+;;; 就把槽清掉、换成正式那条「思考」消息（见 EMIT-TURN-ROWS）。
+
+(defun note-live-reasoning-frame (session frame)
+  "把一帧流式 frame 折进 SESSION 的实时思考。
+
+    `:start`     新一次尝试：清空（重试时不该把上一次的残片接上）；
+    `:chunk`     是 `:reasoning-delta` 就追加它的文本，别的分片不关心；
+    别的（`:end` 等）什么都不做 —— 清空由「整步落成消息」那一处做，见 EMIT-TURN-ROWS。
+
+单独一个函数是为了让审计直接喂合成帧（不开窗、不连模型）。"
+  (case (getf frame :type)
+    (:start (chat:chat-session-clear-live-reasoning session))
+    (:chunk
+     (let ((chunk (getf frame :chunk)))
+       (when (eq (getf chunk :type) :reasoning-delta)
+         (chat:chat-session-note-live-reasoning session (getf chunk :text)))))
+    (t nil))
+  nil)
+
+(defun watch-live-reasoning (agent session)
+  "在 AGENT 自己的 scope 上挂一个流式分片监听，把思考折进 SESSION；返回 disposer。
+
+挂在 agent 的 scope 上，所以别的 agent 的事件听不到（见 dsh 的 AGENT-CARRIER）。挂不上
+（没有 agent-loop 这一套、或 scope 已经不在）就不挂，返回 NIL —— 实时框没有就算了，不能
+因此把回合弄挂。"
+  (ignore-errors
+    (cordis:context-on
+     (dsh.core.agent:agent-ctx agent)
+     :agent/assistant-stream
+     (lambda (payload)
+       (note-live-reasoning-frame session (getf payload :frame))))))
+
+(defun run-turn-streaming (agent session prompt since on-message)
   "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数，那些消息）三个值。
 
 轮询线程只碰 EMITTED 与 MESSAGES 这两个共享量，而且都是在回合线程 `JOIN` 之后才被读的，
-所以不用锁。读会话那一步可能撞上别的线程正在追加消息，出错就跳过这一拍 —— 下一拍会读到。"
+所以不用锁。读会话那一步可能撞上别的线程正在追加消息，出错就跳过这一拍 —— 下一拍会读到。
+
+顺带在 agent 的 scope 上挂一个思考分片监听（见 WATCH-LIVE-REASONING）：面板因此在模型
+思考的那几十秒里也看得到内容，而不是等整步落盘。"
   (let ((emitted 0)
         (messages '())
         (done nil)
-        (result nil))
-    (let ((poller (bt:make-thread
-                   (lambda ()
-                     (loop until done
-                           do (ignore-errors
-                                (multiple-value-bind (count emitted-now)
-                                    (emit-turn-rows (turn-rows-now agent since)
-                                                    emitted on-message)
-                                  (setf emitted count)
-                                  (setf messages (nconc messages emitted-now))))
-                              (sleep +turn-poll-interval+))
-                     ;; 收尾：把最后一拍之后再长出来的补交给面板。
-                     (ignore-errors
-                      (multiple-value-bind (count emitted-now)
-                          (emit-turn-rows (turn-rows-now agent since)
-                                          emitted on-message)
-                        (setf emitted count)
-                        (setf messages (nconc messages emitted-now)))))
-                   :name "dsh turn stream")))
-      (unwind-protect
-           (setf result (dsh.boot.minimal-driver::run-turn agent prompt))
-        (setf done t)
-        (bt:join-thread poller)))
+        (result nil)
+        (live-watch (watch-live-reasoning agent session)))
+    (unwind-protect
+         (let ((poller (bt:make-thread
+                        (lambda ()
+                          (loop until done
+                                do (ignore-errors
+                                     (multiple-value-bind (count emitted-now)
+                                         (emit-turn-rows (turn-rows-now agent since)
+                                                         emitted session on-message)
+                                       (setf emitted count)
+                                       (setf messages (nconc messages emitted-now))))
+                                   (sleep +turn-poll-interval+))
+                          ;; 收尾：把最后一拍之后再长出来的补交给面板。
+                          (ignore-errors
+                            (multiple-value-bind (count emitted-now)
+                                (emit-turn-rows (turn-rows-now agent since)
+                                                emitted session on-message)
+                              (setf emitted count)
+                              (setf messages (nconc messages emitted-now)))))
+                        :name "dsh turn stream")))
+           (unwind-protect
+                (setf result (dsh.boot.minimal-driver::run-turn agent prompt))
+             (setf done t)
+             (bt:join-thread poller)))
+      (when live-watch (ignore-errors (funcall live-watch)))
+      ;; 回合收尾兜底：最后那段思考若没等到落盘（出错 / 被打断），实时框也要收掉。
+      (chat:chat-session-clear-live-reasoning session))
     (values result emitted messages)))
 
 
@@ -585,12 +658,14 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
   "把 dsh 回合记录里的一行翻成一条聊天消息。
 
 四种行与 TURN-TRANSCRIPT 的约定一一对应；多出别的种类就直接报错（宁可看见，也不要把
-不认识的东西悄悄当成正文）。"
+不认识的东西悄悄当成正文）。`:text` 行的 `:FINAL` 决定这条是不是**正式回答**：助手那一步
+没有工具调用的才是（见 CHAT-MESSAGE 的 FINAL-P 与 FOLD.LISP），中间叙述明确标 NIL。"
   (ecase (getf row :kind)
     (:reasoning
      (chat:make-chat-message :assistant (getf row :text) :kind :reasoning))
     (:text
-     (chat:make-chat-message :assistant (getf row :text)))
+     (chat:make-chat-message :assistant (getf row :text)
+                             :final-p (and (getf row :final) t)))
     (:tool-call
      (chat:make-chat-message :assistant
                              (format nil "~a ~a"

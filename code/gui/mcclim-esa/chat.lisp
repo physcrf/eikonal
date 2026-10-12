@@ -240,9 +240,10 @@
 ;;;
 ;;; 折哪些、摘要写什么由**语言中立那一层**判断（EIKONAL.CHAT 的
 ;;; CHAT-MESSAGE-DEFAULT-FOLD-P / CHAT-MESSAGE-FOLD-SUMMARY，见 code/chat/fold.lisp）：
-;;; **报错一律不折**（`:error` 与「工具报错」要一眼看见）；其余过程性的三种（思考 / 工具
-;;; 调用 / 工具结果）一律折；别的种类超过 2000 字符才折（助手的正常回答因此不会被折掉）。
-;;; 这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来，不是另抄一份。
+;;; **只有正式回答（助手那步没有工具调用的 text，FINAL-P）整段铺开**；两个正式回答之间的
+;;; 一切 —— 思考、工具调用与结果、中间叙述、报错、打断 —— 一律折、并进同一个框（用户
+;;; 2026-10-12 改的）；你的消息与模型提问照旧整段显示。整段含报错时框画成红色（见
+;;; CHAT-FOLD-ITEM-INK）。这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来。
 ;;;
 ;;; 点得到哪一块，靠显示时记下的纵向区间：面板每次整段重画，画每个框的前后各读一次
 ;;; STREAM-CURSOR-POSITION，得到 (message y1 y2)，HANDLE-EVENT 拿点击的 y 去撞这些区间
@@ -318,9 +319,17 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
       (chat:chat-message-duration item)))
 
 (defun chat-fold-item-ink (item)
-  "这一项用什么颜色画框：过程串是灰的（与思考、工具一致），单条消息按它自己（见
-CHAT-MESSAGE-INK）。"
-  (if (consp item) eikonal.clim:+gray+ (chat-message-ink item)))
+  "这一项用什么颜色画框：一串里**只要含报错就红**（整段之间藏过错误，摘要一行看不出全部，
+  红色是最省事的一眼提示）；别的过程串是灰的；单条消息按它自己（见 CHAT-MESSAGE-INK）。"
+  (cond
+    ((consp item)
+     (if (some (lambda (message)
+                 (or (eq (chat:chat-message-kind message) :error)
+                     (chat:chat-message-error-p message)))
+               item)
+         eikonal.clim:+red+
+         eikonal.clim:+gray+))
+    (t (chat-message-ink item))))
 
 ;; 下面这几个 `chat-reasoning-*` 是**旧名字**，现在只包一层：思考框那套的行为与阈值一个
 ;; 字节没改（dev/audits/check-chat-reasoning.lisp 与 probe-chat-panel 直接按这些名字验），
@@ -468,6 +477,113 @@ CHAT-FOLD-ITEM-INK）。
           (push (list item y1 y2) (gethash pane *chat-folded-regions*))
           ;; 光标挪到框下沿：后面的内容排在框下面（不这么做会接着画在框右边）。
           (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 模型此刻正在生成的思考：一个固定高度的实时框（见 EIKONAL.CHAT 的会话实时槽）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 轮询那条路只能看到**已经落盘**的消息，而助手那一步要整步跑完才落盘 —— 模型思考的
+;;; 几十秒里面板本来是空的（只有底下那行「思考中」在走）。dsh 的流式分片
+;;; （`:reasoning-delta`）由后端写进会话的实时槽（见 DSH 桥的 WATCH-LIVE-REASONING），
+;;; 这里画出来：框固定最多 6 行，只看**最新**那几行（tail），跟着新内容往下滚；那一步一
+;;; 落盘就清空、换成正式那条折叠「思考」消息（见 DSH 桥的 EMIT-TURN-ROWS）。
+;;;
+;;; 局部重画：这个框跟选择框（QUESTIONS.LISP）一样包在 UPDATING-OUTPUT 里并记下返回的
+;;; 记录，刷新只 REDISPLAY 这一条，不整段重放对话面板 —— 实时内容每 0.25 秒来一段，
+;;; 整段重放的代价全出在这儿（长会话尤其）。
+
+(defparameter +chat-live-reasoning-lines+ 6
+  "实时思考框最多显示几行（最新的那几行）。固定高度，面板不随思考无限往下长。")
+
+(defparameter +chat-live-reasoning-tail-chars+ 4000
+  "折行前只看正文尾部这么多字符：够铺满那 6 行就行，没必要每条分片都把整段思考重折一遍。")
+
+(defvar *chat-live-reasoning-records* (make-hash-table :test #'eq)
+  "面板 → 最近一帧画出来的那个实时思考框的**输出记录**（见 CHAT-DRAW-LIVE-REASONING）。
+面板整段重画时重建，所以显示函数每次都把新的那条记进来；刷新只 REDISPLAY 这一条。")
+
+(defun chat-live-tail-text (text)
+  "从尾部取够折出那几行的一截：先找 +CHAT-LIVE-REASONING-TAIL-CHARS+ 之后的第一个换行
+（从那里起是新的一段），找不到就从那个位置切。"
+  (let* ((limit +chat-live-reasoning-tail-chars+)
+         (length (length text)))
+    (if (<= length limit)
+        text
+        (let* ((start (- length limit))
+               (newline (position #\Newline text :start start)))
+          (subseq text (or newline start))))))
+
+(defun chat-wrap-lines (stream text width)
+  "把 TEXT 按 WIDTH 像素贪心折成若干行，返回字符串列表。
+
+**按字符折**（不是按词）：这里多半是中文，空格断不开；宽度现量（STREAM-CHARACTER-WIDTH），
+量不到按 0 算。空行也保留 —— 模型的思考里有换行时，尾巴那几行的形状才对得上。"
+  (let ((lines '())
+        (buffer (make-string-output-stream))
+        (line-width 0))
+    (flet ((flush ()
+             (push (get-output-stream-string buffer) lines)
+             (setf line-width 0)))
+      (loop for char across text
+            do (cond
+                 ((member char '(#\Newline #\Return))
+                  (flush))
+                 (t
+                  (let ((char-width
+                          (or (ignore-errors
+                               (eikonal.clim:stream-character-width stream char))
+                              0)))
+                    (when (and (plusp line-width) (> (+ line-width char-width) width))
+                      (flush))
+                    (write-char char buffer)
+                    (incf line-width char-width)))))
+      (flush))
+    (nreverse lines)))
+
+(defun chat-live-reasoning-lines (stream text)
+  "实时框要画的那几行：把尾部一截折行，去掉结尾空行，取最后
++CHAT-LIVE-REASONING-LINES+ 行。"
+  (let* ((page (ignore-errors (eikonal.clim.extensions:stream-line-width stream)))
+         (width (if (and page (> page 80)) (- page 28) 600))
+         (lines (chat-wrap-lines stream (chat-live-tail-text text) width))
+         (last-nonempty (position-if-not (lambda (line) (zerop (length line)))
+                                         lines :from-end t))
+         (trimmed (if last-nonempty (subseq lines 0 (1+ last-nonempty)) lines))
+         (tail (last trimmed +chat-live-reasoning-lines+)))
+    (or tail (list ""))))
+
+(defun chat-draw-live-reasoning (pane session)
+  "把模型此刻正在生成的思考画成一个固定高度的实时框。
+
+框整体包在 UPDATING-OUTPUT 里（固定 UNIQUE-ID），返回的记录记进
+*CHAT-LIVE-REASONING-RECORDS*：刷新只 REDISPLAY 这一条（见 REFRESH-LIVE-REASONING）。
+第一行是标题，后面是尾部那几行。收尾与 CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、
+把光标挪到框下沿），否则后面的内容会接着画在框右边。
+
+**正文在更新块里现读会话的槽，不是外面传进来的字符串**：UPDATING-OUTPUT 的显示体是一段
+闭包，REDISPLAY 时重跑它 —— 闭包捕获的字符串永远是建记录那一刻的旧值（实测局部刷新之后
+抠出来的文本一直不动）。传进来的 SESSION 是个可变对象，重跑时读到的就是此刻的槽，与选择框
+那套（QUESTIONS.LISP 捕获可变的 CHOICE）同一个道理。"
+  (terpri pane)
+  (eikonal.clim:stream-close-text-output-record pane)
+  (multiple-value-bind (cx cy)
+      (eikonal.clim:stream-cursor-position pane)
+    (declare (ignore cy))
+    (let ((record
+            (eikonal.clim:updating-output (pane :unique-id 'chat-live-reasoning)
+              (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+                (eikonal.clim:surrounding-output-with-border
+                    (pane :shape :rounded :padding-x 6 :padding-y 4)
+                  (format pane "▾ 思考（实时）~%")
+                  (dolist (line (chat-live-reasoning-lines
+                                 pane (chat:chat-session-live-reasoning session)))
+                    (format pane "~a~%" line)))))))
+      (eikonal.clim:stream-close-text-output-record pane)
+      (setf (gethash pane *chat-live-reasoning-records*) record)
+      (multiple-value-bind (x1 y1 x2 y2)
+          (eikonal.clim:bounding-rectangle* record)
+        (declare (ignore x1 x2 y1))
+        (setf (eikonal.clim:stream-cursor-position pane) (values cx y2))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 助手回答的富文本（本地 Markdown，不请云端模型）
@@ -732,6 +848,13 @@ echo 后端）就只写目录。
             ;; 工具结果并成**一个**折叠框（两个回答之间只占一个框），别的消息一项一条。
             (dolist (item (chat:chat-transcript-items messages))
               (chat-draw-item pane item))))
+      ;; 模型此刻正在生成的那段思考接在最后面（见本文件上面那一节）：它不是一条消息、
+      ;; 不进会话，所以不跟着消息表画，而按会话上的实时槽画。槽空了就把旧记录摘掉 ——
+      ;; 那表示这一步已经落成正式消息了（见 DSH 桥的 EMIT-TURN-ROWS）。
+      (let ((live (and session (chat:chat-session-live-reasoning session))))
+        (if (and live (plusp (length live)))
+            (chat-draw-live-reasoning pane session)
+            (remhash pane *chat-live-reasoning-records*)))
       ;; 模型正在问人时，选项框接在整段对话后面（见 QUESTIONS.LISP）：它**不是**一条消息，
       ;; 不进会话，所以不跟着消息画，而按 frame 上挂着的那一问画 —— 任何一次重画（不止这一
       ;; 处刷新的那几次）都画得出它，窗口缩放之类也不会把框弄丢。
@@ -773,6 +896,25 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defun refresh-live-reasoning (frame)
+  "实时思考框变了一下：只重画框那一条记录（不整段重放对话面板）。
+
+记录不在（框还没画过）或槽已经空了（那一步刚落成正式消息）就回落到整段重画 —— 那两种
+时候本来就该把面板收拾成新的样子。局部重画与整段重放共用同一把面板锁（见
+REFRESH-CHAT-TRANSCRIPT）；回落的调用放在锁**外面**，不然同一把不递归的锁会自己等自己。"
+  (let* ((pane (frame-chat-transcript frame))
+         (session (and (typep frame 'climacs) (frame-chat-session frame)))
+         (live (and session (chat:chat-session-live-reasoning session)))
+         (record (and pane (gethash pane *chat-live-reasoning-records*))))
+    (cond
+      ((and pane live (plusp (length live)) record
+            (eikonal.clim:sheet-grafted-p pane))
+       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+         (eikonal.clim:redisplay record pane)))
+      ((and pane (or (and live (plusp (length live))) record)
+            (eikonal.clim:sheet-grafted-p pane))
+       (refresh-chat-transcript frame)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-pane)
                                       (event eikonal.clim:pointer-button-press-event))
@@ -872,25 +1014,37 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
   (ignore-errors (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
   frame)
 
-(defparameter +chat-clock-interval+ 0.5
-  "底下那行「跑了多久」多久走一格（秒）。
+(defparameter +chat-clock-interval+ 0.25
+  "那一拍多久走一格（秒）。
 
-0.5 够跟得上眼睛，也不会让 frame 线程一直重画：每一拍只重画**那一行**，不是整段对话。")
+0.5 → 0.25：底下那行「跑了多久」只要跟得上眼睛，可**实时思考框**要更勤地看会话上那个
+槽（模型吐字比 0.5 秒密得多），0.25 是「看着实时」与「frame 线程别太忙」之间的折中。
+每一拍只重画一行状态；实时框只在槽真变了的那一拍请 frame 线程局部重画。")
+
+(defvar *chat-live-reasoning-seen* (make-hash-table :test #'eq)
+  "窗口 → 上一拍看到的实时思考正文。用来只在**真变了**的时候请 frame 线程重画。")
 
 (defun start-chat-clock (frame session)
-  "回合跑着的时候，让底下那行状态自己走。
+  "回合跑着的时候，让底下那行状态自己走，并盯着实时思考框。
 
-模型想事儿时可能几十秒不吐一个字，没有这一拍那行时间就冻在开始那一刻。拍子只请 frame
-线程重画那一行；回合结束（状态不再是 :RUNNING）就自己停，并补最后一拍 —— 用量与总时间
-到那时才定下来。"
+模型想事儿时可能几十秒不吐一个字，没有这一拍那行时间就冻在开始那一刻；实时思考框也靠
+这一拍把会话上的槽搬上屏幕（每 +CHAT-CLOCK-INTERVAL+ 看一次，变了才请 frame 线程局部
+重画那一块，见 REFRESH-LIVE-REASONING）。回合结束（状态不再是 :RUNNING）就自己停，并补
+最后一拍 —— 用量与总时间到那时才定下来。"
   (eikonal.clim.sys:make-process
    (lambda ()
      (loop while (eq (chat:chat-session-state session) :running)
            do (sleep +chat-clock-interval+)
+              (let ((live (chat:chat-session-live-reasoning session)))
+                (unless (equal live (gethash frame *chat-live-reasoning-seen*))
+                  (setf (gethash frame *chat-live-reasoning-seen*) live)
+                  (ignore-errors
+                   (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live)))))
               (ignore-errors
                (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))))
      (ignore-errors
-      (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))))
+      (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
+     (remhash frame *chat-live-reasoning-seen*))
    :name "eikonal chat clock"))
 
 ;;; ---------------------------------------------------------------------------
@@ -1307,10 +1461,19 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
                                                       ;; 这条命令由回合线程（那口钟）排队请
                                                       ;; frame 线程执行。
                                                       :command-table global-table) ()
-  "把面板底下那行状态重画一次（回合计时每半秒排一条，见 START-CHAT-CLOCK）。"
+  "把面板底下那行状态重画一次（回合计时每 0.25 秒排一条，见 START-CHAT-CLOCK）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'climacs)
       (refresh-chat-status frame))))
+
+(eikonal.clim:define-command (com-chat-refresh-live :name "Refresh the live thinking view"
+                                                   ;; 同 COM-CHAT-REFRESH-STATUS：由那口钟排队
+                                                   ;; 请 frame 线程执行。
+                                                   :command-table global-table) ()
+  "把实时思考框重画一次（那口钟看到会话上的槽变了才排，见 START-CHAT-CLOCK）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'climacs)
+      (refresh-live-reasoning frame))))
 
 (defun note-chat-message-live (frame message)
   "回合跑着的时候后端交出的一条消息：请 frame 线程重画一次（**合并**，见下）。

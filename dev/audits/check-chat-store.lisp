@@ -406,6 +406,32 @@
                           mine)))
              (format nil "~s" (mapcar #'eikonal.chat:chat-session-messages all))))))
 
+;;; ---------------------------------------------------------------------------
+;;; final-p（「这是不是正式回答」）也要 round-trip：中间叙述读回来不能变回正式回答
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-10-12 起面板只把正式回答整段铺开，两个正式回答之间的东西全并进折叠块。中间叙述
+;;; （助手 :text 但 FINAL-P NIL）若读回来被当成正式回答，重启之后那一段就会整段铺在面板上。
+;;; 纯函数那一层直接验，不依赖文件。
+
+(check "final-p 落盘读回：中间叙述仍是中间叙述，正式回答仍是正式回答"
+       (let ((narration (eikonal.chat:make-chat-message
+                         :assistant "我先看看文件" :final-p nil))
+             (answer (eikonal.chat:make-chat-message :assistant "这是正式回答")))
+         (and (null (eikonal.chat:chat-message-final-p
+                     (eikonal.chat::chat-message-from-plist
+                      (eikonal.chat::chat-message-plist narration))))
+              (eikonal.chat:chat-message-final-p
+               (eikonal.chat::chat-message-from-plist
+                (eikonal.chat::chat-message-plist answer)))
+              ;; 写出去的形式里那个键在，而且中间叙述写的是 NIL。
+              (null (getf (eikonal.chat::chat-message-plist narration) :final-p)))))
+
+(check "旧记录缺 :final-p 时按角色 + 种类回退：助手的 text 仍是正式回答"
+       (eikonal.chat:chat-message-final-p
+        (eikonal.chat::chat-message-from-plist
+         (list :role :assistant :text "旧回答" :kind :text :error-p nil))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

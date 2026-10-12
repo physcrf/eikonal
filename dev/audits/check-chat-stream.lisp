@@ -123,23 +123,38 @@
 (let* ((rows (list (list :kind :reasoning :text "想一")
                    (list :kind :tool-call :name "bash" :arguments "ls")
                    (list :kind :tool-result :text "文件" :is-error nil)))
+       (session (eikonal.chat:make-chat-session))
        (seen '())
-       (emitted (eikonal.chat.dsh::emit-turn-rows rows 0
+       (emitted (eikonal.chat.dsh::emit-turn-rows rows 0 session
                                                   (lambda (message) (push message seen)))))
   (check "行投影：第一次全交出来" (= emitted 3) (format nil "emitted=~a" emitted))
   (check "行投影：交出来的翻成了聊天消息（思考 / 工具调用 / 工具结果）"
          (equal (mapcar #'eikonal.chat:chat-message-kind (reverse seen))
                 '(:reasoning :tool-call :tool-result))
          (format nil "~s" (mapcar #'eikonal.chat:chat-message-kind (reverse seen))))
+  (check "行投影：没有实时思考可清时也不炸（会话的槽本来是空的）"
+         (string= "" (eikonal.chat:chat-session-live-reasoning session)))
   (let ((seen2 '()))
+    (eikonal.chat:chat-session-note-live-reasoning session "这一步还在生成")
     (let ((emitted2 (eikonal.chat.dsh::emit-turn-rows
-                     (append rows (list (list :kind :text :text "答案"))) emitted
+                     ;; `:FINAL T` 就是 TURN-TRANSCRIPT 给「没有工具调用的那步」打的记号。
+                     (append rows (list (list :kind :text :final t :text "答案")))
+                     emitted session
                      (lambda (message) (push message seen2)))))
       (check "行投影：第二次只交新长出来的那一条"
              (and (= emitted2 4)
                   (= (length seen2) 1)
                   (string= (eikonal.chat:chat-message-text (first seen2)) "答案"))
-             (format nil "emitted=~a 新交 ~a 条" emitted2 (length seen2))))))
+             (format nil "emitted=~a 新交 ~a 条" emitted2 (length seen2)))
+      (check "行投影：正式回答那条带上 FINAL-P（dsh 的 :final t 翻过来）"
+             (eikonal.chat:chat-message-final-p (first seen2)))
+      (check "行投影：中间叙述（:final NIL）翻成非正式回答"
+             (not (eikonal.chat:chat-message-final-p
+                   (eikonal.chat.dsh::transcript-row-message
+                    (list :kind :text :final nil :text "我先看看"))))))
+    (check "行投影：有行交出去就把实时思考槽清掉（那一步已经落成正式消息）"
+           (string= "" (eikonal.chat:chat-session-live-reasoning session))
+           (format nil "~s" (eikonal.chat:chat-session-live-reasoning session)))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)

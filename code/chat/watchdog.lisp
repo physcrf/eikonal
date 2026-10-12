@@ -54,14 +54,28 @@
 
 (defstruct (chat-watchdog (:constructor %make-chat-watchdog))
   thread                                  ;守护线程本身
-  stop-p                                  ;置 T 让它退出（收尾时连 JOIN）
+  stop-p                                  ;置 T 表示「界面这侧收尾了」
+  ;; 一个无参函数：后端那边**是不是还有回合没收尾**（见 CHAT-BACKEND-TURN-OPEN-P）。界面这侧
+  ;; 收尾而它仍为真时，看门狗继续盯着 —— 「界面以为结束了、后端其实还开着」正是最需要栈的时刻。
+  ;; NIL 表示没有这个判据，当作「已经关了」。
+  turn-open-p
   target)                                 ;跑这个回合的线程：dump 的是它的栈
 
+(defun chat-watchdog-open-p (watchdog)
+  "后端那边是不是还留着一个没收尾的回合。没有判据就当「没有」。"
+  (let ((predicate (chat-watchdog-turn-open-p watchdog)))
+    (and predicate
+         (not (null (ignore-errors (funcall predicate)))))))
+
 (defun chat-watchdog-nap (watchdog seconds)
-  "睡 SECONDS 秒，但每 0.1 秒醒一次看停止标志 —— 回合收尾时能马上退出，不用等满一拍。"
+  "睡 SECONDS 秒，每 0.1 秒醒一次看停止标志。
+
+**先睡再查**：标志置起来之后看门狗可能还要继续盯（见 TURN-OPEN-P 那个槽），所以不能一置标志
+就立刻返回 —— 那样外层循环会空转。粒度 0.1 秒，界面收尾时照样退得很快。"
   (loop repeat (max 1 (round (* seconds 10)))
-        until (chat-watchdog-stop-p watchdog)
-        do (sleep 0.1)))
+        do (sleep 0.1)
+           (when (chat-watchdog-stop-p watchdog)
+             (return))))
 
 (defun chat-watchdog-timestamp ()
   "写进 dump 文件开头的时间，人能读的本地时间。"
@@ -173,35 +187,45 @@
 
 进度（`PROGRESS`，读「这一回合已经产出了多少条消息」）涨了就记住新的时间点、清掉「已经
 dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同一段停滞只报一次** —— 进度
-恢复之后再停滞，可以再报。"
+恢复之后再停滞，可以再报。
+
+**收工条件是两个**：界面这侧收了（`STOP-P`）**并且**后端那边也关了（`TURN-OPEN-P` 不再是真）。
+只按前者退会漏掉「界面以为结束、后端其实还开着」那种时刻 —— 那正是最该留栈的情形。已在这种
+孤儿状态下报过一次就退出：要的就是那一份栈，没必要一直守着。"
   (let ((last-progress (ignore-errors (funcall progress)))
         (last-change (get-internal-real-time))
         (dumped-p nil))
-    (loop until (chat-watchdog-stop-p watchdog)
-          do (chat-watchdog-nap watchdog +chat-watchdog-poll-seconds+)
-             (unless (chat-watchdog-stop-p watchdog)
-               (let ((now (ignore-errors (funcall progress))))
-                 (cond ((and now (> now (or last-progress 0)))
-                        (setf last-progress now
-                              last-change (get-internal-real-time)
-                              dumped-p nil))
-                       ((and (not dumped-p)
-                             (>= (chat-seconds-since last-change) stall-seconds))
-                        (setf dumped-p t)
-                        (ignore-errors
-                         (chat-watchdog-report session watchdog
-                                               (round (chat-seconds-since last-change))
-                                               publish)))))))))
+    (loop
+      (chat-watchdog-nap watchdog +chat-watchdog-poll-seconds+)
+      (when (and (chat-watchdog-stop-p watchdog)
+                 (not (chat-watchdog-open-p watchdog)))
+        (return))
+      (let ((now (ignore-errors (funcall progress))))
+        (cond ((and now (> now (or last-progress 0)))
+               (setf last-progress now
+                     last-change (get-internal-real-time)
+                     dumped-p nil))
+              ((and (not dumped-p)
+                    (>= (chat-seconds-since last-change) stall-seconds))
+               (setf dumped-p t)
+               (ignore-errors
+                (chat-watchdog-report session watchdog
+                                      (round (chat-seconds-since last-change))
+                                      publish))
+               ;; 界面那侧已经收尾、只是后端还开着：报一次就够，报完退出，别留孤儿线程。
+               (when (chat-watchdog-stop-p watchdog)
+                 (return))))))))
 
-(defun chat-watchdog-start (session progress publish stall-seconds)
+(defun chat-watchdog-start (session progress publish stall-seconds &key turn-open-p)
   "为这一回合起一条看门狗，返回它；起不来给 NIL（回合照常跑）。
 
 `progress` 是一个无参函数，读这一回合已产出的消息条数；`publish` 是收说明消息的那个
 函数（可能是 NIL）。`stall-seconds` 在这里就取好值传进去 —— 看门狗线程在别的线程里跑，
-把阈值当参数带过去，别指望它继承调用处的动态绑定。"
+把阈值当参数带过去，别指望它继承调用处的动态绑定。`turn-open-p` 见那个槽的注释。"
   (handler-case
       (let ((watchdog (%make-chat-watchdog
                        :stop-p nil
+                       :turn-open-p turn-open-p
                        ;; dump 的是**跑回合的那个线程**：现在就在它上面，先抓住。
                        :target (bt:current-thread))))
         (setf (chat-watchdog-thread watchdog)
@@ -215,8 +239,12 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
       nil)))
 
 (defun chat-watchdog-stop (watchdog)
-  "让看门狗退出并等它真的退出（回合收尾调用）。WATCHDOG 是 NIL 时什么都没做。"
+  "界面这侧收尾了：置上停止标志。WATCHDOG 是 NIL 时什么都没做。
+
+**后端那边还开着就不等它**（见 TURN-OPEN-P）：它要继续盯着、必要时 dump 一次，在这里 JOIN
+会把回合收尾卡住。它自己会在后端关掉（或报过一次）之后退出。"
   (when watchdog
     (setf (chat-watchdog-stop-p watchdog) t)
-    (ignore-errors (bt:join-thread (chat-watchdog-thread watchdog)))
+    (unless (chat-watchdog-open-p watchdog)
+      (ignore-errors (bt:join-thread (chat-watchdog-thread watchdog))))
     t))

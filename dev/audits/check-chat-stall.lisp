@@ -175,8 +175,52 @@
            (format nil "~a 个" (length (dump-files))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 4. 回合结束，守护线程必须退出（别留在进程里）
+;;; 4. 界面收尾了、后端那边还开着：看门狗不退，照旧 dump 一次再自己退
+;;;
+;;; 反过来的情形（界面收尾、后端也真的关了）由第 1~3 节覆盖：那三节跑完不留线程，
+;;; 末尾那条「所有看门狗线程都退出了」就是它们的收尾断言。
 ;;; ---------------------------------------------------------------------------
+
+(defclass orphan-backend (eikonal.chat:chat-backend) ())
+
+(defmethod eikonal.chat:chat-backend-name ((backend orphan-backend))
+  "orphan-test")
+
+;; 后端立刻返回（界面这侧收尾了），却一直回答「我那边还开着」。
+(defmethod eikonal.chat:chat-backend-send ((backend orphan-backend) session prompt
+                                           &key on-message)
+  (declare (ignore backend session prompt on-message))
+  (list (eikonal.chat:make-chat-message :assistant "答")))
+
+(defmethod eikonal.chat:chat-backend-turn-open-p ((backend orphan-backend) session)
+  (declare (ignore backend session))
+  t)
+
+(defun orphan-watchdogs ()
+  (remove-if-not (lambda (thread) (search "看门狗" (or (bt:thread-name thread) "")))
+                 (bt:all-threads)))
+
+(defun orphan-wait-for (predicate seconds)
+  (let ((deadline (+ (get-internal-real-time)
+                     (* seconds internal-time-units-per-second))))
+    (loop until (or (funcall predicate) (>= (get-internal-real-time) deadline))
+          do (sleep 0.1))
+    (funcall predicate)))
+
+(reset-sessions)
+(clear-state-dir)
+(let ((session (eikonal.chat:make-chat-session
+                :anchor #p"/tmp/eikonal-chat-stall-audit/orphan/"
+                :backend (make-instance 'orphan-backend))))
+  (bt:join-thread (bt:make-thread (lambda () (eikonal.chat:chat-send session "问"))))
+  (check "界面这侧收尾了（回合状态回 :idle）"
+         (eq (eikonal.chat:chat-session-state session) :idle))
+  ;; 后端那句「还开着」是真的，所以看门狗没被界面收尾停掉 —— 它照旧在阈值后留一份 dump。
+  (check "后端还开着时看门狗没被停掉：照旧留下了一份 dump"
+         (orphan-wait-for (lambda () (= 1 (length (dump-files)))) 6)
+         (format nil "~a 个" (length (dump-files))))
+  (check "报过一次之后它自己退了（不留孤儿线程）"
+         (orphan-wait-for (lambda () (null (orphan-watchdogs))) 6)))
 
 (check "所有看门狗线程都退出了"
        (null (remove-if-not (lambda (thread)

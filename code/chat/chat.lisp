@@ -21,7 +21,7 @@
 ;; 编译本文件时当成没这几个函数（照 GUI 层给 MAKE-CHAT-RACK 写 ftype 的做法）。
 (declaim (ftype (function () t) chat-store-note-change))
 (declaim (ftype (function () t) chat-store-save))
-(declaim (ftype (function (t t t t) t) chat-watchdog-start))
+(declaim (ftype (function (t t t t &key (:turn-open-p t) (:waiting-p t)) t) chat-watchdog-start))
 (declaim (ftype (function (t) t) chat-watchdog-stop))
 
 ;;; ---------------------------------------------------------------------------
@@ -30,12 +30,19 @@
 
 (defstruct (chat-message (:constructor %make-chat-message))
   "对话里的一条：谁说的（ROLE）、说了什么（TEXT）、它属于哪一类（KIND），它是不是
-一条错误（ERROR-P），以及这件事**花了多久**（DURATION，秒）。
+一条错误（ERROR-P），它是不是一次**正式回答**（FINAL-P），以及这件事**花了多久**
+（DURATION，秒）。
 
 ROLE 是 `:user` / `:assistant` / `:system`；KIND 是 `:text` / `:reasoning` /
 `:tool-call` / `:tool-result` / `:error` / `:interrupt`。工具调用与推理过程也各算一条，
 这样聊天框一条不漏地按顺序显示，而不用知道后端挂了哪些工具。`:interrupt` 不是模型说的，
 是「这一回合被人按 C-c C-c 打断了」那条界面说明（见 DSH 后端）。
+
+FINAL-P 是「这是模型这一回合的**正式回答**」：助手那一步没有工具调用的 text。界面据此
+只把**正式回答**整段铺开，两个正式回答之间的东西（思考、工具调用与结果、中间叙述、
+报错、打断）全并进一个折叠框（见 FOLD.LISP）。后端的最终回答默认就带这个记号（见
+MAKE-CHAT-MESSAGE 的默认）；中间叙述由后端明确传 NIL 压掉。用户自己那条不是正式回答
+（它靠 role 保持可见，不靠这个记号）。
 
 DURATION 是**这件事自己的**耗时（工具从调用到结果、思考那一步的生成时间），没有就
 是 NIL —— 后端不知道（假后端、旧会话）、或者这件事本身就与时间无关（正文）。它是可读
@@ -45,22 +52,31 @@ DURATION 是**这件事自己的**耗时（工具从调用到结果、思考那�
   (text "" :read-only t :type string)
   (kind :text :read-only t :type keyword)
   (error-p nil :read-only t :type boolean)
+  (final-p nil :read-only t :type boolean)
   (duration nil :type (or null real)))
 
-(defun make-chat-message (role text &key (kind :text) error-p duration)
+(defun make-chat-message (role text &key (kind :text) error-p
+                                       (final-p (and (eq role :assistant)
+                                                     (eq kind :text)))
+                                       duration)
   "造一条消息。ROLE 是 `:user` / `:assistant` / `:system`。
 
-五个槽都校验：后端回一个 nil 正文或非关键字的 role，原来会一路带到绘制/拼接那里才以
+六个槽都校验：后端回一个 nil 正文或非关键字的 role，原来会一路带到绘制/拼接那里才以
 别的面貌炸开（比如 STRING-TRIM 一个 nil），在这里报清楚得多。
+
+FINAL-P 缺省是「这就是一次正式回答」：助手 + `:text` 才算（见 CHAT-MESSAGE 那段）。
+后端要标**中间叙述**（模型在两步工具调用之间写的那句话）就显式传 `:final-p nil` ——
+那种正文不该整段铺开，它属于「两个正式回答之间」的东西。用户与系统消息的默认都是 NIL。
 
 DURATION 这件事花了多少秒（可缺，NIL = 不知道），见 CHAT-MESSAGE 那一段。"
   (check-type role keyword)
   (check-type text string)
   (check-type kind keyword)
   (check-type error-p boolean)
+  (check-type final-p boolean)
   (check-type duration (or null real))
   (%make-chat-message :role role :text text :kind kind :error-p error-p
-                      :duration duration))
+                      :final-p final-p :duration duration))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一次对话
@@ -88,7 +104,16 @@ DURATION 这件事花了多少秒（可缺，NIL = 不知道），见 CHAT-MESSA
    ;; 「请求送出去了」之后才立起来，下一个回合开始时清掉：界面据此把底下那行状态画成
    ;; 「打断中……」（见 GUI 的 CHAT-STATUS-TEXT）。**不是「真的被打断了」** —— 那件事
    ;; 只有回合收尾时的记录与那条打断说明说得准（见 DSH 后端的 TURN-OUTCOME）。
-   (%interrupt-requested-p :initform nil :accessor chat-session-interrupt-requested-p))
+   (%interrupt-requested-p :initform nil :accessor chat-session-interrupt-requested-p)
+   ;; 模型**此刻正在生成**的思考正文（还没落成一条消息）。后端边收流式分片边追加（见
+   ;; CHAT-SESSION-NOTE-LIVE-REASONING）；界面在面板末尾画一个固定高度的实时框（见 GUI
+   ;; 的 CHAT-DRAW-LIVE-REASONING），那一步一结束就清空、换成正式那条「思考」消息。
+   ;; 它是**短暂状态**，不进消息表、不落盘。
+   (%live-reasoning :initform "" :accessor %chat-session-live-reasoning)
+   ;; 模型是不是**正停在面板上等用户回答**（问人工具；见 QUESTIONS.LISP）。等人期间停滞
+   ;; 看门狗不该 dump —— 那是有界的等待，不是卡在不可打断的调用上（见 WATCHDOG.LISP）。
+   ;; 同样是**短暂状态**，不进消息表、不落盘。
+   (%awaiting-user-p :initform nil :accessor %chat-session-awaiting-user-p))
   (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
 
 ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。同一个锚点共享同一条**当前**会话（见
@@ -136,9 +161,79 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
   (chat-store-note-change)
   message)
 
-(defun chat-append-message (session role text &key (kind :text) error-p)
-  "照参数造一条消息并追加，返回它。"
-  (chat-append session (make-chat-message role text :kind kind :error-p error-p)))
+(defun chat-append-message (session role text &key (kind :text) error-p
+                                               (final-p nil final-p-supplied-p))
+  "照参数造一条消息并追加，返回它。
+
+FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回答）；传了（哪怕是 NIL）
+就按传的来 —— 中间叙述要显式 `:final-p nil`。"
+  (chat-append session
+               (if final-p-supplied-p
+                   (make-chat-message role text :kind kind :error-p error-p
+                                           :final-p final-p)
+                   (make-chat-message role text :kind kind :error-p error-p))))
+
+;;; ---------------------------------------------------------------------------
+;;; 模型此刻正在生成的思考（实时那一份，见 CHAT-SESSION 的 %LIVE-REASONING）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 后端从模型的流式分片里拿 `:reasoning-delta`，每来一片就往这里追加一句。界面不去
+;;; 猜「现在有没有在想」——它只读这个槽：非空就画那个实时框，空就什么都没有。真正那条
+;;; 「思考」消息要等这一步跑完才有（模型侧先把整步的 message 定下来），所以实时框与
+;;; 正式那条在时间上前后接续、不重叠。
+;;;
+;;; **一把锁只护「读改写」**：写是累加（读旧串、拼新串、写回），读是界面那一侧。两边都
+;;; 走 CHAT-SESSION-LIVE-REASONING，就不会读到「拼到一半」的串。串本身每片都是新建的
+;;; （不原地改），所以就算某次读没赶上锁，最坏也只是读到上一片，不会看到半个字符。
+
+(defvar *chat-live-reasoning-lock* (bt:make-lock "eikonal chat live reasoning")
+  "护实时思考那一段读改写的一把锁（见上面那段注释）。")
+
+(defun chat-session-live-reasoning (session)
+  "SESSION 此刻正在生成的思考正文；没有就是空串（不是 NIL）。
+
+界面据此决定画不画那个实时框。返回的是**当时**那一份串：下一次追加会造一条新串。"
+  (if session
+      (bt:with-lock-held (*chat-live-reasoning-lock*)
+        (%chat-session-live-reasoning session))
+      ""))
+
+(defun chat-session-note-live-reasoning (session delta)
+  "把流式分片 DELTA 接到 SESSION 的实时思考后面，返回追加后的正文。
+
+DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
+  (if (and session (stringp delta) (plusp (length delta)))
+      (bt:with-lock-held (*chat-live-reasoning-lock*)
+        (setf (%chat-session-live-reasoning session)
+              (concatenate 'string (%chat-session-live-reasoning session) delta)))
+      (chat-session-live-reasoning session)))
+
+(defun chat-session-clear-live-reasoning (session)
+  "把 SESSION 的实时思考清空（那一步结束了、或者整个回合收尾了）。返回空串。"
+  (if session
+      (bt:with-lock-held (*chat-live-reasoning-lock*)
+        (setf (%chat-session-live-reasoning session) ""))
+      ""))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 模型正停在面板上等用户回答（问人工具；见 QUESTIONS.LISP 的 ANSWER-USER-QUESTIONS）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 界面读键问人时，回合线程在轮询等答案（可能好几分钟），这段时间**没有任何新消息** ——
+;;; 停滞看门狗只按消息进度判，会把它误报成「可能卡住」。所以由问人那一层把记号立起来，
+;;; 看门狗见它为真就把停滞计时往后推。**等人不是卡住**：那一问自己有过期时间，是有界的。
+
+(defun chat-session-awaiting-user-p (session)
+  "模型是不是正停在面板上等用户回答。没会话就是 NIL。"
+  (and session (not (null (%chat-session-awaiting-user-p session)))))
+
+(defun chat-session-note-awaiting-user (session awaiting-p)
+  "把 SESSION 的「正等用户回答」记号立起来或放下去，返回立/放之后的取值。没会话时 NIL。"
+  (when session
+    (setf (%chat-session-awaiting-user-p session) (and awaiting-p t)))
+  (chat-session-awaiting-user-p session))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话登记表与锚点继承
@@ -284,6 +379,18 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
     (declare (ignore backend session))
     nil))
 
+(defgeneric chat-backend-turn-open-p (backend session)
+  (:documentation "SESSION 在**后端侧**是不是还有一个回合没有收尾（没有 `turn/end`）。
+
+界面收回合（CHAT-FINISH-TURN）与后端收回合**不保证同一时刻**：后端可能先返回，它那一侧却还留着
+一个没写 turn/end 的回合。看门狗拿这个判据决定「要不要继续盯着」—— 界面这侧收尾了、后端那边还
+开着，就说明现场值得多留一会儿（见 WATCHDOG.LISP 里那一段）。
+
+拿不到、或这个后端没有「回合」这个概念，返回 NIL。默认 NIL。")
+  (:method ((backend chat-backend) session)
+    (declare (ignore backend session))
+    nil))
+
 (defgeneric chat-backend-shutdown (backend)
   (:documentation
    "释放 BACKEND 为**整个进程**留下的东西（连接、装出来的临时树……），编辑器退出前
@@ -382,8 +489,12 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
             (chat-session-turn-started-at session) (get-internal-real-time)
             (chat-session-turn-duration session) nil
             (chat-session-turn-usage session) nil
-            ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来。
+            ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来；上一条实时思考
+            ;; 残留（上回合异常收尾）也不该跟过来。
             (chat-session-interrupt-requested-p session) nil)
+      (chat-session-clear-live-reasoning session)
+      ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
+      (chat-session-note-awaiting-user session nil)
       ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
       ;; 「还有一个回合在跑」，下次启动据此补那条「被打断」的说明。
       (chat-store-save)
@@ -446,8 +557,15 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
                        (lambda (message)
                          (incf progress)
                          (funcall publish message))))
-         (watchdog (chat-watchdog-start session (lambda () progress) publish
-                                        *chat-turn-stall-seconds*)))
+         (watchdog (chat-watchdog-start
+                    session (lambda () progress) publish
+                    *chat-turn-stall-seconds*
+                    ;; 界面这侧收尾了、后端那边却还留着没写 turn/end 的回合时，让看门狗继续
+                    ;; 盯着：那种时刻最需要栈（见 CHAT-BACKEND-TURN-OPEN-P 与 WATCHDOG.LISP）。
+                    :turn-open-p
+                    (lambda ()
+                      (chat-backend-turn-open-p (chat-session-backend session)
+                                                session)))))
     (unwind-protect
          (handler-case
              (let* ((outgoing (chat-attach-context session prompt context label))
@@ -476,6 +594,9 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
         (when started
           (setf (chat-session-turn-duration session) (chat-seconds-since started))))
       (setf (chat-session-state session) :idle)
+      ;; 回合收尾时实时框一并收掉（正常情况下后端在最后一步落成消息时就清了；这里兜底，
+      ;; 免得被打断 / 出错时那个框一直挂在面板最下面）。
+      (chat-session-clear-live-reasoning session)
       (chat-store-save))))
 
 (defun chat-send (session prompt &key context label on-message)

@@ -129,6 +129,17 @@
          (progn (eikonal.clim.base::toggle-all-chat-reasoning session)
                 (not (eikonal.clim.base::chat-reasoning-expanded-p plain)))))
 
+;;; 折叠框配色（2026-10-12 起报错也并进折叠块）：整串里只要含报错就画红，普通过程串仍是灰。
+(check "折叠框配色：一串里含报错就是红的（报错不再整段铺开，靠颜色提示）"
+       (eq (eikonal.clim.base::chat-fold-item-ink
+            (list (reasoning "想")
+                  (eikonal.chat:make-chat-message
+                   :assistant "boom" :kind :tool-result :error-p t)))
+           eikonal.clim:+red+))
+(check "折叠框配色：普通过程串是灰的"
+       (eq (eikonal.clim.base::chat-fold-item-ink (list (reasoning "想")))
+           eikonal.clim:+gray+))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

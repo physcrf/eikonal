@@ -1074,18 +1074,28 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (round (* 1000 (- (get-internal-real-time) start)) internal-time-units-per-second)))
 
 (let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       ;; 2026-10-12 起「两个正式回答之间的东西全并成一个折叠块」：长工具结果与长正文若
+       ;; 挨在一起会被并进同一个框，就不再各有一个区间。所以各用一条**正式回答**隔开，
+       ;; 让它们各自成一项（单独一条要折的东西仍不包成列表）。
+       (sep1 (eikonal.chat:chat-append-message
+              session :assistant "分隔：一条正式回答（长消息那一节之一）"))
        (long-tool (eikonal.chat:chat-append-message
                    session :assistant
                    (with-output-to-string (out)
                      (dotimes (i 300)
                        (format out "工具输出第 ~d 行：这一行是一段很长的工具结果，用来验证默认只画一行。~%" i)))
                    :kind :tool-result))
+       (sep2 (eikonal.chat:chat-append-message
+              session :assistant "分隔：一条正式回答（长消息那一节之二）"))
        (long-text (eikonal.chat:chat-append-message
                    session :assistant
                    (with-output-to-string (out)
                      (dotimes (i 600)
                        (format out "正文第 ~d 行：这一行是一段很长的助手正文，用来验证默认只画一行。~%" i)))
-                   :kind :text)))
+                   :kind :text
+                   ;; 2026-10-12 起只有**正式回答**整段铺开；要验「很长的正文默认也折」，
+                   ;; 这条得是中间叙述（助手 :text 但 FINAL-P NIL），见 FOLD.LISP 文件头。
+                   :final-p nil)))
   (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
   (sleep 1)
   (flet ((region-of (m)

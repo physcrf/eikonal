@@ -272,8 +272,10 @@ cd dev/repl
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
-#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/思考与长消息略缩/相邻过程内容合并/开新对话/C-c C-c 打断命令（115 项）
+#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/正式回答整段、之间含中间叙述与报错全折、开新对话/C-c C-c 打断命令（116 项）
 #   sbcl --non-interactive --load probe-question-box.lisp  # 模型问人时那个选择框：真画出来、↑/↓ 挪高亮、回车交答案（8 项；不用模型/网络）
+#   sbcl --non-interactive --load probe-question-choice-redraw.lisp  # 选择框 ↑/↓ 只局部重画那条记录、不整段重放对话面板（17 项）
+#   sbcl --non-interactive --load probe-live-reasoning.lisp          # 实时思考框：固定 6 行往上滚、刷新 0 次整段重放、槽清空后收掉、那口钟自己驱动（10 项）
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 #       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
@@ -295,10 +297,11 @@ cd dev/repl
 | `check-math-forms.lisp` | **形式表与几何不变量**：文件头那张表里 43 种写法逐个排得出（式子拿得回来）、上下标/关系/横线/重音的几何差别、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式在离屏画布上量像素）、**重音的记号不是空框**（.notdef 也有度量也在盒内，所以单有一条）、**括号**（名字两种拼法同一个括号、字形是图形字符而不是空框/字母、跟着内容长高、长大了画 CM 自己的轮廓 —— 轮廓名只对 cmex 生效、轮廓表与轮廓数据一致、墨迹正好落在盒里）、度量是纯函数、`:scale` 线性、重音出错路径（153 项） |
 | `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再载入回来（文本样式与颜色写成各自的构造形式）（22 项） |
 | `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重、**开新对话（同一个锚点换一条新的当前会话、旧的留着、跑着时拒绝、释放旧后端）**（71 项） |
-| `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、**每条正文落盘截到 16K 字符并带明确标记（内存里一个字不截）**、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、**坏记录被跳过会出声（warning 说清第几条/哪个锚点）**、读取幂等、**每条消息自己的耗时 round-trip（有则写、无则读回 NIL）**、**同一个锚点的多条会话（开新对话）都落盘、读回当前是最新的那条**（37 项） |
-| `check-chat-fold.lisp` | **长消息默认略缩 + 过程内容合并（语言中立判断）**：**报错不折**（`:error` 与带 error-p 的「工具报错」，再长也不折）、过程性的三种（`:reasoning`/`:tool-call`/`:tool-result`）**一律折**（不看长度）、别的种类超过 2000 才折（助手的正常回答不被折）、过程性三种不受上限影响、正文上限可传参（边界逐个数）、摘要文本按种类认得出（工具结果/工具调用/工具报错/很长的正文）且数法与 `CHAT-TEXT-FOLD-SUMMARY` 一致、**消息自己的耗时（默认 NIL、能造能补、不进摘要字符串）**、**相邻的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻合并 / 单独一条不包列表 / 工具报错把串截成两段；`CHAT-PROCESS-GROUP-SUMMARY` 报总账）（37 项） |
+| `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、**每条正文落盘截到 16K 字符并带明确标记（内存里一个字不截）**、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、**坏记录被跳过会出声（warning 说清第几条/哪个锚点）**、读取幂等、**每条消息自己的耗时 round-trip（有则写、无则读回 NIL）**、**`FINAL-P` round-trip（中间叙述读回来不会变回正式回答；旧记录缺键按角色+种类回退）**、**同一个锚点的多条会话（开新对话）都落盘、读回当前是最新的那条**（39 项） |
+| `check-chat-fold.lisp` | **只有正式回答整段铺开、其余全折并成一串（语言中立判断）**：正式回答 = 助手那步没有工具调用的 `:text`（`FINAL-P`，默认如此）；你的消息与模型提问不折；其余（思考/工具调用/工具结果/中间叙述/报错/打断/系统消息）**一律折**（含报错 —— 用户 2026-10-12 明确要的）；摘要按种类认得出且数法一致；**消息自己的耗时（默认 NIL、能造能补、不进摘要字符串）**；**两个正式回答之间的东西并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS`：相邻合并 / 单独一条不包列表 / 报错不再截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账）；实时思考那个槽的追加/读回/清空（44 项） |
+| `check-chat-live-reasoning.lisp` | **模型此刻正在生成的思考（实时框的 dsh 那一半）**：流式分片 `REASONING-DELTA` 折进会话的实时槽（`:start` 清空、text-delta 不进、`:end` 不清）、`TURN-TRANSCRIPT` 给 `:text` 行的 `:FINAL`（有工具调用=中间叙述、没有=正式回答）、`TRANSCRIPT-ROW-MESSAGE` 翻成消息的 `FINAL-P`、在真 agent 的 scope 上挂/摘监听并真送一条事件进去（13 项；要加载整棵 dsh） |
 | `check-chat-markdown.lisp` | **助手回答的本机 Markdown**：行内加粗/斜体/代码/删除线/链接与嵌套、不误伤（snake_case、`a * b`、转义 `\*`、配不上的定界符）、块（1–6 级标题、无序/有序列表、引用、分隔线、空行、围栏代码的 info 串与闭合行）、空回答不崩（25 项） |
-| `check-chat-stall.lisp` | **回合停滞看门狗**：阈值绑到 1 秒、假后端睡 6 秒，说明消息（`:error`）到了面板那侧、线程栈 dump 下来、同一段停滞只 dump 一次、一直有进度就不报、回合结束守护线程退出（16 项） |
+| `check-chat-stall.lisp` | **回合停滞看门狗**：阈值绑到 1 秒、假后端睡 6 秒，说明消息（`:error`）到了面板那侧、线程栈 dump 下来、同一段停滞只 dump 一次、一直有进度就不报、回合结束守护线程退出；**界面收了但后端那边还开着时不被停掉、照旧留一份 dump、报过一次就自己退（不留孤儿线程）**（19 项） |
 | `check-chat-history.lisp` | **输入框历史**：历史只挑用户消息、最旧在前；游标从 draft 按上到最新、到最旧停住、按下逐条回来、过了最新恢复 draft；翻之前改过的那行写回工作副本而**会话里真正的用户消息一字不动**；空历史与只有一条的边界；发送/换会话复位（43 项） |
 | `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、页面与元素、写出去的形式（可运行的 Lisp）、载入就是跑它（`LOAD-DOCUMENT` 返回页面、CL 的 `LOAD` 也能跑、跑完不是页面就报错）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（41 项） |
 | `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定（含左右方向键 `(:left)`/`(:right)` 真的有主两条断言）、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |

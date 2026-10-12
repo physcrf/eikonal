@@ -1,0 +1,170 @@
+;;; 审计：模型此刻正在生成的那段思考（实时框的 dsh 那一半）与正式回答的记号。
+;;;
+;;; 用户 2026-10-12 要「在思考的时候，折叠框实时滚动显示思考内容」。轮询那条路（读已经
+;;; 落盘的派生消息）在思考期间读不到东西 —— 助手那一步要整步跑完才落盘；dsh 每来一片
+;;; 就 emit 一次 `agent/assistant-stream`，EIKONAL.CHAT.DSH 挂一个监听把
+;;; `:reasoning-delta` 折进会话的实时槽。这一份验**不开窗、不连模型**的那几件事：
+;;;
+;;;   1. NOTE-LIVE-REASONING-FRAME：`:start` 清空、`:reasoning-delta` 追加、别的分片不动；
+;;;   2. TURN-TRANSCRIPT 给 `:text` 行的 `:FINAL`：助手这一步**没有工具调用**才是正式回答，
+;;;      有工具调用的那句是**中间叙述**；
+;;;   3. TRANSCRIPT-ROW-MESSAGE 把 `:FINAL` 翻成消息的 FINAL-P；
+;;;   4. WATCH-LIVE-REASONING 能在真实 agent 的 scope 上挂上/摘掉（注册回传的 disposer）。
+;;;
+;;; 画框、尾行折行、局部重画那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里。
+;;;
+;;;   sbcl --non-interactive --load check-chat-live-reasoning.lisp
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.chat.dsh" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+(defun delta-frame (text)
+  "一帧 `:chunk`，里面是 `:reasoning-delta`。"
+  (list :type :chunk
+        :chunk (list :type :reasoning-delta :index 0 :text text)))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. NOTE-LIVE-REASONING-FRAME：合成帧直接喂
+;;; ---------------------------------------------------------------------------
+
+(let ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat.dsh::note-live-reasoning-frame session (delta-frame "先"))
+  (eikonal.chat.dsh::note-live-reasoning-frame session (delta-frame "想一步"))
+  (check "reasoning-delta 追加进会话的实时槽"
+         (string= "先想一步" (eikonal.chat:chat-session-live-reasoning session))
+         (format nil "~s" (eikonal.chat:chat-session-live-reasoning session)))
+  (eikonal.chat.dsh::note-live-reasoning-frame
+   session (list :type :chunk :chunk (list :type :text-delta :text "不该进来")))
+  (check "别的分片（text-delta）不进实时槽"
+         (string= "先想一步" (eikonal.chat:chat-session-live-reasoning session)))
+  (eikonal.chat.dsh::note-live-reasoning-frame
+   session (list :type :start :attempt-id "a"))
+  (check "新的尝试（:start）清空实时槽"
+         (string= "" (eikonal.chat:chat-session-live-reasoning session)))
+  (eikonal.chat.dsh::note-live-reasoning-frame session (delta-frame "再看"))
+  (eikonal.chat.dsh::note-live-reasoning-frame session (list :type :end :outcome :ok))
+  (check ":end 自己不清空（清空交给「整步落盘」那一处，见 EMIT-TURN-ROWS）"
+         (string= "再看" (eikonal.chat:chat-session-live-reasoning session))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. TURN-TRANSCRIPT 的 :FINAL（有工具调用=中间叙述，没有=正式回答）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 直接搭一份 dsh 会话：一条带 text + tool-call 的助手消息（中间叙述 + 工具调用），一条
+;;; 只有 text 的助手消息（正式回答）。会话 API 是 dsh 导出的（session-create /
+;;; session-append / create-assistant-message）。
+
+(defun assistant-message (blocks)
+  (dsh.llm.llm:create-assistant-message (coerce blocks 'vector) "audit" "audit"))
+
+(defun append-assistant (session message turn step)
+  (dsh.core.session:session-append
+   session :assistant/message
+   (list :turn turn :step step :message message :stream #())
+   :surface-op :append))
+
+(defparameter *transcript-rows*
+  (ignore-errors
+    (let ((session (dsh.core.session:session-create "eikonal-live-reasoning-audit")))
+      (append-assistant session
+                        (assistant-message (list (list :type :text :text "我先看看文件")
+                                                 (list :type :tool-call :id "c1"
+                                                       :name "bash" :arguments "{}")))
+                        1 1)
+      (append-assistant session
+                        (assistant-message (list (list :type :text :text "做完了，这是回答")))
+                        1 2)
+      (dsh.boot.minimal-driver::turn-transcript session 0))))
+
+(check "搭出一份 dsh 会话并读出转录行（无工具调用那句是正式回答）"
+       (let ((text-rows (remove-if-not (lambda (row) (eq (getf row :kind) :text))
+                                       *transcript-rows*)))
+         (and (= 2 (length text-rows))
+              (string= "我先看看文件" (getf (first text-rows) :text))
+              (null (getf (first text-rows) :final))
+              (string= "做完了，这是回答" (getf (second text-rows) :text))
+              (eq t (getf (second text-rows) :final))))
+       (format nil "~s" *transcript-rows*))
+
+(check "有工具调用的那一步，工具调用行照旧在、reasoning 行照旧没有 :final"
+       (let ((tool (find :tool-call *transcript-rows* :key (lambda (row) (getf row :kind)))))
+         (and tool
+              (string= "bash" (getf tool :name))
+              (string= "{}" (getf tool :arguments))
+              (null (getf tool :final)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. TRANSCRIPT-ROW-MESSAGE 把 :FINAL 翻成 FINAL-P
+;;; ---------------------------------------------------------------------------
+
+(check "TRANSCRIPT-ROW-MESSAGE：:final t 的 text 行是正式回答"
+       (eikonal.chat:chat-message-final-p
+        (eikonal.chat.dsh::transcript-row-message
+         (list :kind :text :final t :text "回答"))))
+
+(check "TRANSCRIPT-ROW-MESSAGE：没有 :final（或 NIL）的 text 行是中间叙述"
+       (and (not (eikonal.chat:chat-message-final-p
+                  (eikonal.chat.dsh::transcript-row-message
+                   (list :kind :text :text "我先看看"))))
+            (not (eikonal.chat:chat-message-final-p
+                  (eikonal.chat.dsh::transcript-row-message
+                   (list :kind :text :final nil :text "叙述"))))))
+
+(check "TRANSCRIPT-ROW-MESSAGE：reasoning / tool 行照旧、没有被误标成正式回答"
+       (and (not (eikonal.chat:chat-message-final-p
+                  (eikonal.chat.dsh::transcript-row-message
+                   (list :kind :reasoning :text "想"))))
+            (not (eikonal.chat:chat-message-final-p
+                  (eikonal.chat.dsh::transcript-row-message
+                   (list :kind :tool-call :name "bash" :arguments "{}"))))
+            (not (eikonal.chat:chat-message-final-p
+                  (eikonal.chat.dsh::transcript-row-message
+                   (list :kind :tool-result :text "ok"))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. WATCH-LIVE-REASONING：能在真实 agent 的 scope 上挂上 / 摘掉
+;;; ---------------------------------------------------------------------------
+
+(let* ((workspace #p"/tmp/eikonal-chat-audit/live-reasoning-project/")
+       (_ (ensure-directories-exist workspace))
+       (backend (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+                               :profile :minimal
+                               :config-overrides (list :provider "scripted"
+                                                       :model "scripted")))
+       (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
+  (declare (ignore _))
+  (eikonal.chat:chat-backend-open backend session)
+  (let* ((agent (eikonal.chat.dsh::backend-agent backend session))
+         (disposer (and agent (eikonal.chat.dsh::watch-live-reasoning agent session))))
+    (check "真实 agent 的 scope 上挂得上监听（拿到 disposer）"
+           (functionp disposer))
+    (when (and disposer agent)
+      (dsh.core.agent:emit-agent-event
+       (dsh.core.agent:agent-ctx agent) agent :agent/assistant-stream
+       (list :frame (delta-frame "实时一句")))
+      (check "真事件送到会话的实时槽（agent scope 过滤没挡掉）"
+             (string= "实时一句" (eikonal.chat:chat-session-live-reasoning session))
+             (format nil "~s" (eikonal.chat:chat-session-live-reasoning session)))
+      (check "摘掉监听不报错（回合收尾走的就是这一步）"
+             (progn (funcall disposer) t))
+      (eikonal.chat:chat-session-clear-live-reasoning session)
+      (dsh.core.agent:emit-agent-event
+       (dsh.core.agent:agent-ctx agent) agent :agent/assistant-stream
+       (list :frame (delta-frame "摘掉之后不该进来")))
+      (check "摘掉之后事件不再进实时槽"
+             (string= "" (eikonal.chat:chat-session-live-reasoning session))
+             (format nil "~s" (eikonal.chat:chat-session-live-reasoning session))))
+    (eikonal.chat.dsh:dsh-chat-backend-stop backend)))
+
+(format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

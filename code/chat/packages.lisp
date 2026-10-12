@@ -15,6 +15,10 @@
    #:chat-message-text
    #:chat-message-kind
    #:chat-message-error-p
+   ;; 这条是不是模型这一回合的**正式回答**（助手那步没有工具调用的 text）；界面据此只把
+   ;; 正式回答整段铺开，两个正式回答之间的东西全并进一个折叠框（见 FOLD.LISP）。
+   #:chat-message-final-p
+   #:chat-message-final-answer-p
    ;; 这一条自己的耗时（秒；工具从调用到结果、思考那一步的生成时间），见 CHAT.LISP
    #:chat-message-duration
    #:make-chat-message
@@ -67,11 +71,16 @@
    #:chat-message-fold-label
    #:chat-text-fold-summary
    #:chat-text-fold-size
-   #:+chat-fold-text-message-chars+
-   ;; 一串过程内容并成一个折叠块（见 FOLD.LISP）：切项、判定、合并后的摘要。
+   ;; 一串东西并成一个折叠块（见 FOLD.LISP）：切项、判定、合并后的摘要。
+   #:chat-message-foldable-p
    #:chat-message-process-p
    #:chat-transcript-items
    #:chat-process-group-summary
+   ;; 模型**此刻正在生成**的思考（还没落成一条消息）：后端边收流式分片边追加，界面画一个
+   ;; 固定高度的实时框（见 CHAT.LISP 与 GUI 的 CHAT-DRAW-LIVE-REASONING）。
+   #:chat-session-live-reasoning
+   #:chat-session-note-live-reasoning
+   #:chat-session-clear-live-reasoning
    ;; 助手回答的 Markdown → 富文本块（见 MARKDOWN.LISP）：界面本地渲染，不请云端模型。
    #:chat-markdown-blocks
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
@@ -96,6 +105,7 @@
    #:chat-backend-close
    ;; 打断当前回合的请求（C-c C-c；跨线程的一条）
    #:chat-backend-interrupt
+   #:chat-backend-turn-open-p
    ;; 退出前的整体收尾（按进程，不是按会话）：见 SHUTDOWN-CHAT
    #:chat-backend-shutdown
    #:shutdown-chat
