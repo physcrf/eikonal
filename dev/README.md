@@ -272,7 +272,8 @@ cd dev/repl
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
-#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/思考与长消息略缩/开新对话/C-c C-c 打断命令（111 项）
+#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/思考与长消息略缩/相邻过程内容合并/开新对话/C-c C-c 打断命令（115 项）
+#   sbcl --non-interactive --load probe-question-box.lisp  # 模型问人时那个选择框：真画出来、↑/↓ 挪高亮、回车交答案（8 项；不用模型/网络）
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 #       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
@@ -295,7 +296,7 @@ cd dev/repl
 | `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再载入回来（文本样式与颜色写成各自的构造形式）（22 项） |
 | `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重、**开新对话（同一个锚点换一条新的当前会话、旧的留着、跑着时拒绝、释放旧后端）**（71 项） |
 | `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、**每条正文落盘截到 16K 字符并带明确标记（内存里一个字不截）**、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、**坏记录被跳过会出声（warning 说清第几条/哪个锚点）**、读取幂等、**每条消息自己的耗时 round-trip（有则写、无则读回 NIL）**、**同一个锚点的多条会话（开新对话）都落盘、读回当前是最新的那条**（37 项） |
-| `check-chat-fold.lisp` | **长消息默认略缩（语言中立判断）**：**报错不折**（`:error` 与带 error-p 的「工具报错」，再长也不折）、过程性的三种（`:reasoning`/`:tool-call`/`:tool-result`）**一律折**（不看长度）、别的种类超过 2000 才折（助手的正常回答不被折）、过程性三种不受上限影响、正文上限可传参（边界逐个数）、摘要文本按种类认得出（工具结果/工具调用/工具报错/很长的正文）且数法与 `CHAT-TEXT-FOLD-SUMMARY` 一致、**消息自己的耗时（默认 NIL、能造能补、不进摘要字符串）**（23 项） |
+| `check-chat-fold.lisp` | **长消息默认略缩 + 过程内容合并（语言中立判断）**：**报错不折**（`:error` 与带 error-p 的「工具报错」，再长也不折）、过程性的三种（`:reasoning`/`:tool-call`/`:tool-result`）**一律折**（不看长度）、别的种类超过 2000 才折（助手的正常回答不被折）、过程性三种不受上限影响、正文上限可传参（边界逐个数）、摘要文本按种类认得出（工具结果/工具调用/工具报错/很长的正文）且数法与 `CHAT-TEXT-FOLD-SUMMARY` 一致、**消息自己的耗时（默认 NIL、能造能补、不进摘要字符串）**、**相邻的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻合并 / 单独一条不包列表 / 工具报错把串截成两段；`CHAT-PROCESS-GROUP-SUMMARY` 报总账）（37 项） |
 | `check-chat-markdown.lisp` | **助手回答的本机 Markdown**：行内加粗/斜体/代码/删除线/链接与嵌套、不误伤（snake_case、`a * b`、转义 `\*`、配不上的定界符）、块（1–6 级标题、无序/有序列表、引用、分隔线、空行、围栏代码的 info 串与闭合行）、空回答不崩（25 项） |
 | `check-chat-stall.lisp` | **回合停滞看门狗**：阈值绑到 1 秒、假后端睡 6 秒，说明消息（`:error`）到了面板那侧、线程栈 dump 下来、同一段停滞只 dump 一次、一直有进度就不报、回合结束守护线程退出（16 项） |
 | `check-chat-history.lisp` | **输入框历史**：历史只挑用户消息、最旧在前；游标从 draft 按上到最新、到最旧停住、按下逐条回来、过了最新恢复 draft；翻之前改过的那行写回工作副本而**会话里真正的用户消息一字不动**；空历史与只有一条的边界；发送/换会话复位（43 项） |

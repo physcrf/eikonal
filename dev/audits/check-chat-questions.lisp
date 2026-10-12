@@ -105,6 +105,121 @@
               '("面" "饭")))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2b. 面板上的选择框：↑/↓ / 空格 / 回车（纯逻辑，见 QUESTIONS.LISP）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 界面那半现在不读迷你缓冲里那一行数字了 —— 选项在面板上摆成一个框，↑/↓ 挪高亮、
+;;; 回车交答案。这里验的就是那个框的状态机：往下挪一行高亮跟着走、到底绕回另一头、
+;;; 多选空格打勾 / 取消、单选交高亮那一项、高亮在「自己写…」上时什么都不选，
+;;; 以及框里每一行写成什么（行首 ▸、多选的 [×]/[ ]、高亮那一项的说明）。
+
+(defparameter *choice-question*
+  (list :id "lunch" :question "午饭吃什么？"
+        :options (vector (list :label "面" :description "汤面")
+                         (list :label "饭"))
+        :multi-select nil))
+
+(defparameter *choice-multi*
+  (list :id "side" :question "配什么？"
+        :options (vector (list :label "茶") (list :label "咖啡"))
+        :multi-select t))
+
+(defun make-choice (question)
+  (eikonal.clim.base::%make-question-choice
+   question (eikonal.clim.base::option-labels question)))
+
+(defun choice-row-texts (choice)
+  (mapcar #'first (eikonal.clim.base::question-choice-rows choice)))
+
+(defun choice-row-highlights (choice)
+  (mapcar #'third (eikonal.clim.base::question-choice-rows choice)))
+
+(let ((choice (make-choice *choice-question*)))
+  (check "框：顶上那句、两个选项、说明、自己写…都在"
+         (equal (choice-row-texts choice)
+                '("请选择：↑/↓ 移动，回车确认，Esc 取消"
+                  "▸ 1. 面"
+                  "  2. 饭"
+                  "     汤面"
+                  "  自己写…"))
+         (format nil "~s" (choice-row-texts choice)))
+  (check "框：只有高亮那一行带 ▸（默认第一项）"
+         (equal (choice-row-highlights choice) '(nil t nil nil nil))
+         (format nil "~s" (choice-row-highlights choice)))
+  (check "单选：默认交高亮那一项（面）"
+         (equal (eikonal.clim.base::question-choice-selected-labels choice) '("面")))
+  (eikonal.clim.base::question-choice-move choice 1)
+  (check "↓：高亮挪到第二项，交的就是饭"
+         (and (equal (eikonal.clim.base::question-choice-selected-labels choice) '("饭"))
+              (equal (choice-row-texts choice)
+                     '("请选择：↑/↓ 移动，回车确认，Esc 取消"
+                       "  1. 面"
+                       "▸ 2. 饭"
+                       "  自己写…")))
+         (format nil "~s" (choice-row-texts choice)))
+  (eikonal.clim.base::question-choice-move choice 1)
+  (check "↓ 到底：高亮落到「自己写…」，单选这时什么都不选"
+         (and (eikonal.clim.base::question-choice-custom-selected-p choice)
+              (null (eikonal.clim.base::question-choice-selected-labels choice)))
+         (format nil "~s" (choice-row-texts choice)))
+  (eikonal.clim.base::question-choice-move choice 1)
+  (check "↓ 再一下：绕回第一项"
+         (equal (choice-row-highlights choice) '(nil t nil nil nil))
+         (format nil "~s" (choice-row-highlights choice)))
+  (eikonal.clim.base::question-choice-move choice -1)
+  (check "↑ 从第一项：绕到最后一行的「自己写…」"
+         (eikonal.clim.base::question-choice-custom-selected-p choice)))
+
+(let ((choice (make-choice *choice-multi*)))
+  (check "多选：提示里有空格打勾"
+         (search "空格打勾" (first (choice-row-texts choice)))
+         (format nil "~s" (first (choice-row-texts choice))))
+  (check "多选：默认一个都没勾、交空表"
+         (and (equal (choice-row-texts choice)
+                     '("请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消"
+                       "▸ [ ] 1. 茶"
+                       "  [ ] 2. 咖啡"
+                       "      自己写…"))
+              (null (eikonal.clim.base::question-choice-selected-labels choice)))
+         (format nil "~s" (choice-row-texts choice)))
+  (eikonal.clim.base::question-choice-toggle choice)
+  (eikonal.clim.base::question-choice-move choice 1)
+  (eikonal.clim.base::question-choice-toggle choice)
+  (check "多选：空格打勾、↓ 再空格，两个都勾上且按选项顺序交回"
+         (and (equal (choice-row-texts choice)
+                     '("请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消"
+                       "  [×] 1. 茶"
+                       "▸ [×] 2. 咖啡"
+                       "      自己写…"))
+              (equal (eikonal.clim.base::question-choice-selected-labels choice)
+                     '("茶" "咖啡")))
+         (format nil "~s" (choice-row-texts choice)))
+  (eikonal.clim.base::question-choice-toggle choice)
+  (check "多选：再空格就是取消打勾"
+         (equal (eikonal.clim.base::question-choice-selected-labels choice) '("茶"))
+         (format nil "~s" (choice-row-texts choice)))
+  (eikonal.clim.base::question-choice-move choice 1)   ; 落到「自己写…」
+  (eikonal.clim.base::question-choice-toggle choice)
+  (check "多选：「自己写…」那一行空格不动已选的勾"
+         (equal (eikonal.clim.base::question-choice-selected-labels choice) '("茶"))
+         (format nil "~s" (choice-row-texts choice))))
+
+(check "没有选项的问：不摆框（有选项才摆，没选项直接走迷你缓冲）"
+       (and (not (eikonal.clim.base::question-choice-needed-p
+                  (list :question "自由回答？")))
+            (eikonal.clim.base::question-choice-needed-p *choice-question*)))
+
+(defparameter *choice-request*
+  (list :questions (vector *choice-question*)))
+(let ((pending (eikonal.clim.base::%make-pending-question *choice-request*)))
+  (check "pending 建出来时没有框（画框那一侧按这个槽决定画不画）"
+         (null (eikonal.clim.base::pending-question-choice pending)))
+  (setf (eikonal.clim.base::pending-question-choice pending)
+        (make-choice *choice-question*))
+  (check "选择框状态挂得进 pending"
+         (not (null (eikonal.clim.base::pending-question-choice pending)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 3. 后端：有界面 / 没界面 / 界面出错
 ;;; ---------------------------------------------------------------------------
 

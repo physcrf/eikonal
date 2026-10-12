@@ -433,6 +433,33 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
                                    :kind)))
     outcome))
 
+(defun unclosed-turn-stalled-tool (session mark)
+  "从事件 MARK 起，按模型顺序**第一个没有对应 `:tool/result' 的 `:tool/call' 的 :name**。
+
+一个回合没有 turn/end 时，说明里要点出还挂着哪个工具 —— 那正是「停了」的地方。dsh 的调度器
+保证结果按模型顺序**从头连续**落盘（见其 tool-calls 的 head-of-line 规则），所以第
+（已答数 + 1）个调用就是第一个没答的。读不出来就 NIL。"
+  (ignore-errors
+   (let* ((events (dsh.core.session:session-events session))
+          (names '())
+          (results 0))
+     (loop for index from mark below (length events)
+           for event = (aref events index)
+           do (case (dsh.core.session:event-type event)
+                (:tool/call
+                 (push (getf (dsh.core.session:event-data event) :name) names))
+                (:tool/result (incf results))))
+     (nth results (nreverse names)))))
+
+(defun unclosed-turn-note (tool)
+  "回合没有在 dsh 侧收尾时，那条 `:error' 的正文（TOOL 是还挂着的工具名，可为 NIL）。"
+  (concatenate
+   'string
+   "这一回合在 dsh 侧没有正常收尾（没有 turn/end，也不是被打断）"
+   (if tool (format nil "，还挂着工具 `~a` 的调用没有结果" tool) "")
+   "。常见成因：dsh 里还有一个更早的回合没结束、这条消息被排进了它的待办；"
+   "也可能回合循环中途退出。"))
+
 (defmethod chat:chat-backend-send ((backend dsh-chat-backend) session prompt &key on-message)
   "把 PROMPT 当成一次 follow-up 跑一个回合，把它这一轮的记录翻成聊天消息。
 
@@ -496,6 +523,17 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                        (list (chat:make-chat-message
                               :assistant "这一回合被打断了。"
                               :kind :interrupt))))
+              ;; dsh 侧这一回合**没有正常收尾**：没有 turn/end，也不是被打断（打断那条
+              ;; 已在上一个分支里处理 —— `interrupted` 就是「:aborted 或 无 turn/end 且有
+              ;; 打断记号」）。以前这里落到下面当**正常回合**，于是面板静悄悄地停在半路
+              ;; （用户报的「然后就停止了」）。现在明确落一条 :error，点出还挂着哪个工具。
+              ((null outcome)
+               (append messages
+                       (list (chat:make-chat-message
+                              :assistant
+                              (unclosed-turn-note
+                               (unclosed-turn-stalled-tool after mark))
+                              :kind :error :error-p t))))
               ;; 分支按 ON-MESSAGE / ROWS 选，与原来一样：实时那条路即便收尾没多出东西，
               ;; 也不能落到下面的「没有产出」那条去。
               ((or on-message rows) messages)

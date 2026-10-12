@@ -13,7 +13,10 @@
 ;;;   4. 摘要文本按种类认出是哪一种消息（工具结果 / 工具调用 / 工具报错 / 很长的正文 …），
 ;;;      行数与字数与 CHAT-TEXT-FOLD-SUMMARY 一致（两端空白不算）；
 ;;;   5. 消息自己的耗时（CHAT-MESSAGE-DURATION）：默认 NIL、能造能补、**不进摘要字符串**
-;;;      （那个「2.5 秒」由界面画，见 GUI 的 CHAT-DRAW-FOLDED）。
+;;;      （那个「2.5 秒」由界面画，见 GUI 的 CHAT-DRAW-FOLDED）；
+;;;   6. **相邻的过程内容并成一个折叠块**（CHAT-TRANSCRIPT-ITEMS / CHAT-PROCESS-GROUP-SUMMARY）：
+;;;      切项只并**相邻**的思考 / 工具调用 / 工具结果，工具报错不参与（也把串截成两段）；
+;;;      合并后那一行报个总账（按种类数条数，行数与字数按各条去两端空白后相加）。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp。
@@ -196,6 +199,106 @@
          (and (string= "工具结果：3 行 / 13 字"
                        (eikonal.chat:chat-message-fold-summary m))
               (null (search "2.5" (eikonal.chat:chat-message-fold-summary m))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 一串过程内容并成一个折叠块（CHAT-TRANSCRIPT-ITEMS / CHAT-PROCESS-GROUP-SUMMARY）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 两个回答之间往往夹着十几条过程内容（思考、工具调用、工具结果），一条一个折叠框照样把
+;;; 面板占满。这一节钉住**语言中立**的那一半：哪几条并成一项、合并后那一行摘要报什么总账。
+;;; **画成一个框、点得中、展开 / 略缩**那一半在界面层（code/gui/mcclim-esa/chat.lisp），
+;;; 无窗验不到，在 dev/repl/probe-chat-panel.lisp 里。
+
+(check "过程内容的判定：思考 / 工具调用 / 工具结果（没报错）都是"
+       (and (eikonal.chat:chat-message-process-p (message :reasoning "想"))
+            (eikonal.chat:chat-message-process-p (message :tool-call "bash {}"))
+            (eikonal.chat:chat-message-process-p (message :tool-result "ok"))))
+
+(check "过程内容的判定：工具报错不算（要一眼看见，也把过程串截成两段）"
+       (not (eikonal.chat:chat-message-process-p
+             (message :tool-result "boom" :error-p t))))
+
+(check "过程内容的判定：正文 / 问题 / 报错都不算"
+       (and (not (eikonal.chat:chat-message-process-p (message :text "回答")))
+            (not (eikonal.chat:chat-message-process-p (message :question "问")))
+            (not (eikonal.chat:chat-message-process-p (message :error "错")))))
+
+(defparameter *g-text1* (message :text "第一段回答"))
+(defparameter *g-text2* (message :text "第二段回答"))
+(defparameter *g-reasoning1* (message :reasoning "想"))
+(defparameter *g-reasoning2* (message :reasoning "再想"))
+(defparameter *g-tool-call* (message :tool-call "bash {}"))
+(defparameter *g-tool-result* (message :tool-result "ok"))
+
+(check "相邻的过程内容并成一项：回答 / 过程 3 条 / 回答 → 三个项，中间那个是列表"
+       (let ((items (eikonal.chat:chat-transcript-items
+                     (list *g-text1* *g-reasoning1* *g-tool-call*
+                           *g-tool-result* *g-text2*))))
+         (and (= 3 (length items))
+              (eq *g-text1* (first items))
+              (eq *g-text2* (third items))
+              (equal (list *g-reasoning1* *g-tool-call* *g-tool-result*)
+                     (second items)))))
+
+(check "一条过程内容仍是一项：不包成单元素列表（只有一条思考时与旧形状逐字节一样）"
+       (let ((items (eikonal.chat:chat-transcript-items
+                     (list *g-text1* *g-reasoning1* *g-text2*))))
+         (and (= 3 (length items))
+              (eq *g-reasoning1* (second items))
+              (not (consp (second items))))))
+
+(check "工具报错不参与合并，并把过程串截成两段"
+       (let* ((error-result (message :tool-result "boom" :error-p t))
+              (items (eikonal.chat:chat-transcript-items
+                      (list *g-reasoning1* error-result *g-reasoning2*))))
+         (and (= 3 (length items))
+              (eq *g-reasoning1* (first items))
+              (eq error-result (second items))
+              (eq *g-reasoning2* (third items)))))
+
+(check "没有过程内容时一项一条、顺序不变"
+       (let ((items (eikonal.chat:chat-transcript-items (list *g-text1* *g-text2*))))
+         (and (equal (list *g-text1* *g-text2*) items)
+              (notany #'consp items))))
+
+(check "整段都是过程内容就并成一项"
+       (let ((items (eikonal.chat:chat-transcript-items
+                     (list *g-reasoning1* *g-reasoning2* *g-tool-call*))))
+         (and (= 1 (length items))
+              (equal (list *g-reasoning1* *g-reasoning2* *g-tool-call*)
+                     (first items)))))
+
+(check "空消息列表还是空"
+       (null (eikonal.chat:chat-transcript-items '())))
+
+(check "合并摘要：按种类数条数，行数 / 字数按各条去两端空白后相加"
+       (string= "过程：思考 2 · 工具调用 1 · 工具结果 2 · 共 5 条 / 5 行 / 16 字"
+                (eikonal.chat:chat-process-group-summary
+                 (list *g-reasoning1* *g-reasoning2* *g-tool-call* *g-tool-result*
+                       (message :tool-result "done")))))
+
+(check "合并摘要：只带出现过的种类（没有工具调用就不写它）"
+       (string= "过程：思考 2 · 共 2 条 / 2 行 / 3 字"
+                (eikonal.chat:chat-process-group-summary
+                 (list *g-reasoning1* *g-reasoning2*))))
+
+(check "合并摘要：只有一条时照它自己的说法（与一个消息一个框一致）"
+       (and (string= (eikonal.chat:chat-message-fold-summary *g-reasoning1*)
+                     (eikonal.chat:chat-process-group-summary (list *g-reasoning1*)))
+            (string= "思考：1 行 / 1 字"
+                     (eikonal.chat:chat-process-group-summary (list *g-reasoning1*)))))
+
+(check "合并摘要：两端空白不进总账（各条自己先 trim）"
+       (string= "过程：思考 1 · 工具结果 1 · 共 2 条 / 2 行 / 4 字"
+                (eikonal.chat:chat-process-group-summary
+                 (list (message :reasoning (format nil "~%~%ab~%~%"))
+                       (message :tool-result "  cd  ")))))
+
+(check "CHAT-TEXT-FOLD-SIZE 直接给出（行数 字数）两个值，数法与摘要一致"
+       (multiple-value-bind (lines chars)
+           (eikonal.chat:chat-text-fold-size *three-lines*)
+         (and (= 3 lines) (= 13 chars)))
+       (multiple-value-list (eikonal.chat:chat-text-fold-size *three-lines*)))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

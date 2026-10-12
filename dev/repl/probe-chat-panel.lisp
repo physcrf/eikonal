@@ -613,8 +613,13 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                  session :assistant
                  (format nil "第一步：读一遍代码~%第二步：改一处~%第三步：跑审计")
                  :kind :reasoning))
+       ;; **中间隔一条正文**：相邻的过程内容现在会并成一个折叠框（§6c 专门验合并），
+       ;; 这里要的是两个各自独立的思考框，所以拿一条正文把它们分开。
+       (separator (eikonal.chat:chat-append-message
+                   session :assistant "两条思考之间的一条正文" :kind :text))
        (second (eikonal.chat:chat-append-message
                 session :assistant "再想一段" :kind :reasoning)))
+  (declare (ignore separator))
   ;; 框后面再放一条正文：验证思考框后面照旧画得下去。
   (eikonal.chat:chat-append-message session :assistant "思考后面的正文" :kind :text)
   (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
@@ -689,6 +694,47 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-toggle-editor))
     (sleep 0.8)))
 
+;;; 6c) 相邻的过程内容并成**一个**折叠框（见 EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS）
+;;;
+;;; 两个回答之间夹着十几条思考 / 工具调用 / 工具结果时，一条一个框照样把面板占满。这一节
+;;; 造两条**相邻**的思考（中间不隔正文），断言它们合成一个框、点一下整框展开（两条过程内容
+;;; 一起画出来），再点一下收回。
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (first (eikonal.chat:chat-append-message
+               session :assistant "合并第一段" :kind :reasoning))
+       (second (eikonal.chat:chat-append-message
+                session :assistant "合并第二段" :kind :reasoning))
+       (key (eikonal.clim.base::chat-fold-item-key (list first second))))
+  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+  (sleep 0.8)
+  (flet ((region-of-key ()
+           (find key (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
+                 :key (lambda (region)
+                        (eikonal.clim.base::chat-fold-item-key (first region))))))
+    (let ((region (region-of-key)))
+      (check "相邻的两条思考并成一个折叠框（键是第一条消息）"
+             (and region (eq key first))
+             (format nil "区间 ~s" (and region (rest region))))
+      (check "合并框只有一行摘要那么高（默认没排全文）"
+             (and region (< (- (third region) (second region)) 200))
+             (format nil "~s" (and region (rest region))))
+      (when region
+        (let ((y (round (+ (second region) (third region)) 2))
+              (collapsed-height (- (third region) (second region))))
+          (click-pane *transcript* 20 y)
+          (sleep 0.5)
+          (check "点一下合并框就展开（状态记在键上）"
+                 (eikonal.clim.base::chat-message-expanded-p first))
+          (let ((after (region-of-key)))
+            (check "展开之后框更高（两条过程内容都画出来了）"
+                   (and after (> (- (third after) (second after)) collapsed-height))
+                   (format nil "略缩 ~a → 展开 ~a"
+                           collapsed-height (and after (- (third after) (second after))))))
+          (click-pane *transcript* 20 y)
+          (sleep 0.5)
+          (check "再点一下收回去"
+                 (not (eikonal.clim.base::chat-message-expanded-p first))))))))
+
 ;;; 7c) 真鼠标那一路：事件从 port 进来（坐标要经过「屏幕 → 窗格」的变换，滚动跟着换算）。
 ;;;
 ;;; 上面那两次点的是**近路**：直接调 HANDLE-EVENT，坐标原样当窗格坐标用 —— 事件分发那一层
@@ -705,12 +751,16 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
 (let* ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
        (region (first regions)))
   (when region
-    (destructuring-bind (message y1 y2) region
-      (let* ((x 20)
+    (destructuring-bind (item y1 y2) region
+      (let* ((key (eikonal.clim.base::chat-fold-item-key item))
+             (x 20)
              (y (round (+ y1 y2) 2))
              (port (eikonal.clim:find-port))
              (top (eikonal.clim:frame-top-level-sheet *climacs*))
              (before *transcript-clicks*))
+        ;; 先钉成收着（这一步只走那条近路），点击之后必须变展开 —— 展开状态记在**项键**上
+        ;; （一串过程内容取第一条消息，见 §6c）。
+        (eikonal.clim.base::set-chat-message-expanded key nil)
         (multiple-value-bind (nx ny)
             (eikonal.clim:transform-position
              (eikonal.clim:sheet-native-transformation *transcript*) x y)
@@ -727,9 +777,9 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                  (format nil "点击计数 ~d → ~d（窗格 (~d ~d) → 窗口 (~d ~d)）"
                          before *transcript-clicks* x y (round nx) (round ny)))
           (check "真鼠标那一路点思考框也能展开"
-                 (eikonal.clim.base::chat-reasoning-expanded-p message)
+                 (eikonal.clim.base::chat-message-expanded-p key)
                  (format nil "展开=~s（框区间 ~s）"
-                         (eikonal.clim.base::chat-reasoning-expanded-p message)
+                         (eikonal.clim.base::chat-message-expanded-p key)
                          (rest region))))))))
 
 ;;; 7d) **滚动之后**再点：真鼠标的坐标要经过「屏幕 → 窗格」的变换，滚动偏移也在里面。
@@ -764,12 +814,13 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                    (round offset) (round viewport-height)
                    (mapcar #'rest regions)))
     (when candidate
-      (destructuring-bind (message y1 y2) candidate
-        (let* ((x 20)
+      (destructuring-bind (item y1 y2) candidate
+        (let* ((key (eikonal.clim.base::chat-fold-item-key item))
+               (x 20)
                (y (round (/ (+ (max y1 offset) (min y2 (+ offset viewport-height))) 2)))
                (port (eikonal.clim:find-port))
                (top (eikonal.clim:frame-top-level-sheet *climacs*)))
-          (eikonal.clim.base::set-chat-reasoning-expanded message nil)
+          (eikonal.clim.base::set-chat-message-expanded key nil)
           (multiple-value-bind (nx ny)
               (eikonal.clim:transform-position
                (eikonal.clim:sheet-native-transformation *transcript*) x y)
@@ -782,9 +833,9 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                             :button eikonal.clim:+pointer-left-button+))
             (sleep 0.8)
             (check "滚过之后真鼠标点思考框也能展开"
-                   (eikonal.clim.base::chat-reasoning-expanded-p message)
+                   (eikonal.clim.base::chat-message-expanded-p key)
                    (format nil "展开=~s（点的是窗格 (~d ~d) → 窗口 (~d ~d)，框区间 ~s）"
-                           (eikonal.clim.base::chat-reasoning-expanded-p message)
+                           (eikonal.clim.base::chat-message-expanded-p key)
                            x y (round nx) (round ny) (list y1 y2)))))))))
 
 ;;; 7) 面板最下面那行状态：回合跑着是耗时，跑完是 token 用量与总时间
@@ -1107,10 +1158,17 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
           (check "C-x t 再按一下全部收起"
                  (not (some #'eikonal.clim.base::chat-message-expanded-p
                             (eikonal.clim.base::foldable-messages session)))))
-        ;; 思考框那套的区间照旧记着：长消息接进来没把它带坏。
+        ;; 思考框那套的区间照旧记着：长消息接进来没把它带坏。**按项找**（相邻的两条思考
+        ;; 并成一个框，所以「每条思考各有一个区间」不再成立，见 §6c）。
         (check "收起之后思考框那套的区间照旧记着（思考那套回归没被长消息带坏）"
                (let ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)))
-                 (every (lambda (m) (find m regions :key #'first))
+                 (every (lambda (m)
+                          (find-if (lambda (region)
+                                     (let ((item (first region)))
+                                       (if (consp item)
+                                           (member m item :test #'eq)
+                                           (eq m item))))
+                                   regions))
                         (eikonal.clim.base::reasoning-messages session))))))))
 
 ;;; ---------------------------------------------------------------------------

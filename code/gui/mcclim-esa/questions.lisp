@@ -1,22 +1,32 @@
-;;; 模型向人提问：把问题画在面板上，用迷你缓冲把人选的答案读回来（见 CHAT.LISP 末尾
-;;; 的钩子一节与 CODE/CHAT/DSH 的问答一节）。
+;;; 模型向人提问：把问题写进对话面板，选项在面板上摆成一个**选择框**，↑/↓ 移动、回车确认
+;;; （见 CHAT.LISP 末尾的钩子一节与 CODE/CHAT/DSH 的问答一节）。
 ;;;
 ;;; 两件不同的事，分在两个线程上：
 ;;;
 ;;;   * **回合线程**（后端跑一个回合的那个）在 ANSWER-USER-QUESTIONS 里等着。它不能自己
 ;;;     读键 —— 键是**整个 frame 共享**的那串事件，读它的是命令循环（同 CHAT.LISP 里
 ;;;     READ-MINIBUFFER-LINE 那段注释）。
-;;;   * **frame 线程**跑 COM-ANSWER-USER-QUESTION：把问题写进对话面板、用迷你缓冲一问
-;;;     一问地读，读完把答案放进 PENDING-QUESTION，再叫醒等着的那个线程。
+;;;   * **frame 线程**跑 COM-ANSWER-USER-QUESTION：把问题写进对话面板、选项框跟着画出来
+;;;     （CHAT-DRAW-QUESTION-CHOICE，由面板的显示函数接在整段对话后面画），↑/↓ 挪高亮、
+;;;     回车交答案，读完把答案放进 PENDING-QUESTION，再叫醒等着的那个线程。
 ;;;
 ;;; 交接靠 frame 的 USER-QUESTION 槽 + 轮询：从别的线程调 EXECUTE-FRAME-COMMAND 会**排队**
 ;;; （GUI.LISP 的 primary method 只在「就是本线程」时才同步跑），所以把它当成「请 frame
 ;;; 线程去问」的入口正合适。等待是轮询而不是条件变量 —— 一次问答唯一的超时来源是用户在
 ;;; 那儿想很久，轮询睡得着，条件变量还得处理跨线程通知与窗口消失两种唤醒。
 ;;;
-;;; **界面在哪儿写问题**：写进对话面板那条会话（CHAT-APPEND-MESSAGE，种类 :QUESTION），
-;;; 于是问题、细节、选项整段都看得见（迷你缓冲只有一行，装不下三个选项）；人选的答案
-;;; 用迷你缓冲读（`read-minibuffer-line`，本树里读自由文本的唯一一条路）。
+;;; **界面在哪儿写**：问题整段写进对话面板那条 :QUESTION 消息（CHAT-APPEND-MESSAGE）——
+;;; 标题、细节、选项整段都看得见；选择框接在面板最后面，样子是：
+;;;
+;;;     请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消
+;;;     ▸ 1. 面
+;;;       2. 饭
+;;;         （高亮那一项的说明，有才写）
+;;;       自己写…
+;;;
+;;; 高亮那一行蓝字加粗，多选打勾的行带 `[×]`/`[ ]`。「自己写…」那一行回车后回到
+;;; READ-MINIBUFFER-LINE（本树里读自由文本的唯一一条路）；一问**没有选项**时不出框，直接
+;;; 读一行（与从前一模一样）。
 (cl:in-package #:eikonal.clim.base)
 
 ;;; ---------------------------------------------------------------------------
@@ -37,10 +47,17 @@
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (pending-question (:constructor %make-pending-question (request)))
-  "正在问人的那一问：请求、答案、取消标志。"
+  "正在问人的那一问：请求、答案、取消标志，以及**选择框的当前状态**。
+
+  * REQUEST —— 后端交过来的整份请求（一问或多问）；
+  * ANSWER —— 读完的答案 plist（回合线程按它走）；
+  * CANCELLED-P —— 人按了 Esc（与「答了空答案」是两件事）；
+  * CHOICE —— 正在画的那个选择框的状态（QUESTION-CHOICE 结构）。面板的显示函数按它
+    决定画不画框、高亮在哪一行；一问没问完之前一直有值，问完清掉（于是框自然收起）。"
   (request nil :read-only t)
   (answer nil)
-  (cancelled-p nil))
+  (cancelled-p nil)
+  (choice nil))
 
 (defun option-labels (question)
   "QUESTION 的选项标签，一个字符串列表。"
@@ -55,7 +72,10 @@
   * 别的 → 当作**自己写的答案**（值 NIL、自定义文本是那一行）。
 
 **纯函数**，审计直接验。范围外的数字算「自己写的答案」—— 人敲 `9` 而只有三个选项时，
-把它当成一段正文比当成错误更不容易让人白敲一遍。"
+把它当成一段正文比当成错误更不容易让人白敲一遍。
+
+面板上的选择框（下面那一段）是主要的选法；这一条现在留给「自己写…」那一行 —— 人接着在
+迷你缓冲里敲字，敲数字照样按老规矩当选项选。"
   (let ((line (string-trim '(#\Space #\Tab #\Return #\Newline) line)))
     (if (zerop (length line))
         (values '() nil)
@@ -90,14 +110,15 @@
                    for option-index from 1
                    do (format stream "     ~d. ~a~%" option-index label))
              (when (getf question :multi-select)
-               (format stream "     （可多选：写 1 3 或 1,3）~%"))
+               (format stream "     （可多选）~%"))
              (unless (getf question :options)
                (format stream "     （直接写你的答案）~%"))
              (when (< index (length (getf request :questions)))
                (terpri stream)))))
 
 (defun question-prompt (index count question)
-  "迷你缓冲那一行提示：第几个、问题、选项编号（挤在一行里）。"
+  "迷你缓冲那一行提示：第几个、问题、选项编号（挤在一行里）。
+一问有选项时它只当「自己写…」那一行回车后的提示；没有选项时（自由文本）就是正题。"
   (format nil "[~d/~d] ~a  ~@[~{ ~{~a.~a~}~}~] "
           index count (getf question :question)
           (when (plusp (length (option-labels question)))
@@ -108,54 +129,255 @@
                                     (concatenate 'string (subseq label 0 18) "…")
                                     label))))))
 
-(defun ask-one-question (pane index count question)
-  "在迷你缓冲里问 QUESTION，返回 (选中标签 自定义文本 取消了吗)。"
-  (let ((labels (option-labels question)))
-    (when (getf question :detail)
-      ;; 细节（比如一份计划）迷你缓冲放不下，已经在面板那一条 :QUESTION 里写全了。
-      (mini:display-message "细节见对话面板"))
-    (multiple-value-bind (line cancelled-p)
-        (read-minibuffer-line pane (question-prompt index count question)
-                              :default (when (and (= count 1) (= (length labels) 1))
-                                         "1"))
-      (if cancelled-p
-          (values '() nil t)
-          (multiple-value-bind (selected custom)
-              (parse-question-answer line labels
-                                     :multi-select-p (getf question :multi-select))
-            (values selected custom nil))))))
+;;; ---------------------------------------------------------------------------
+;;; 选择框的状态：↑/↓ 挪到哪一行、多选打了哪几个勾
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 这一层全是**纯逻辑**（只有 QUESTION-CHOICE-ROWS 把状态翻成一行行文本，也一样无窗可验），
+;;; 界面那侧只负责「照着画」与「按一个键改一下状态再重画」。审计直接调这些函数。
 
-(defun answer-request-via-minibuffer (frame request)
+(defstruct (question-choice (:constructor %make-question-choice (question labels)))
+  "面板上那个选择框的当前状态。
+
+  * QUESTION —— 正在问的这一问（dsh 的形状）；
+  * LABELS —— 选项标签（OPTION-LABELS 取出来缓存一份）；
+  * INDEX —— 高亮在第几行，0 起；等于 LABELS 长度那一行是「自己写…」；
+  * CHOSEN —— 多选时已经打勾的选项下标（0 起，升序），单选时不用。"
+  (question nil :read-only t)
+  (labels '() :read-only t)
+  (index 0)
+  (chosen '()))
+
+(defun question-choice-multi-select-p (choice)
+  "这一问是不是可多选。"
+  (getf (question-choice-question choice) :multi-select))
+
+(defun question-choice-row-count (choice)
+  "选择框一共有几行（选项数 + 「自己写…」那一行）。"
+  (1+ (length (question-choice-labels choice))))
+
+(defun question-choice-move (choice delta)
+  "把高亮上下挪 DELTA 行（到底绕回另一头），返回挪完的位置。"
+  (setf (question-choice-index choice)
+        (mod (+ (question-choice-index choice) delta)
+             (question-choice-row-count choice))))
+
+(defun question-choice-toggle (choice)
+  "多选：把当前高亮那一行打勾 / 取消打勾（「自己写…」那一行不动），返回新的已选下标。
+单选或高亮在「自己写…」上时什么都不做。"
+  (let ((index (question-choice-index choice)))
+    (when (and (question-choice-multi-select-p choice)
+               (< index (length (question-choice-labels choice))))
+      (let ((chosen (question-choice-chosen choice)))
+        (setf (question-choice-chosen choice)
+              (if (member index chosen)
+                  (remove index chosen)
+                  (sort (cons index chosen) #'<)))))))
+
+(defun question-choice-custom-selected-p (choice)
+  "高亮现在是不是在「自己写…」那一行。"
+  (= (question-choice-index choice) (length (question-choice-labels choice))))
+
+(defun question-choice-selected-labels (choice)
+  "现在该交回去的选中标签：
+
+  * 多选 —— 打勾的那些，按选项顺序；
+  * 单选 —— 高亮那一行；高亮在「自己写…」上时什么都不选。"
+  (let ((labels (question-choice-labels choice)))
+    (if (question-choice-multi-select-p choice)
+        (loop for index in (question-choice-chosen choice)
+              collect (nth index labels))
+        (let ((index (question-choice-index choice)))
+          (if (< index (length labels)) (list (nth index labels)) '())))))
+
+(defun question-choice-rows (choice)
+  "选择框里每一行写什么，返回一串 `(文本 种类 高亮吗)`：
+
+  * 种类 :TITLE —— 顶上那句用法说明；:OPTION —— 一个选项；:DETAIL —— 高亮那一项的
+    说明（有才写）；:CUSTOM —— 最后那行「自己写…」；
+  * 高亮吗 —— 界面按它换墨色 / 加粗。
+
+**纯函数**（审计直接验）：行首 `▸ ` 是高亮，多选打勾带 `[×]` / `[ ]`。"
+  (let* ((labels (question-choice-labels choice))
+         (multi (question-choice-multi-select-p choice))
+         (index (question-choice-index choice))
+         (chosen (question-choice-chosen choice))
+         (options (getf (question-choice-question choice) :options))
+         (rows '()))
+    (flet ((push-row (text kind highlighted)
+             (push (list text kind highlighted) rows)))
+      (push-row (format nil "请选择：↑/↓ 移动，回车确认~:[~;，空格打勾~]，Esc 取消"
+                        multi)
+                :title nil)
+      (loop for label in labels
+            for row from 0
+            do (push-row (format nil "~a~a~d. ~a"
+                                 (if (= row index) "▸ " "  ")
+                                 (if multi (if (member row chosen) "[×] " "[ ] ") "")
+                                 (1+ row)
+                                 label)
+                         :option
+                         (= row index)))
+      (let ((description (and options
+                              (< index (length labels))
+                              (getf (aref options index) :description))))
+        (when description
+          ;; 缩进对齐到「标签」那一列（多选前面多了 [ ] 那四格）。
+          (push-row (format nil "~a~a" (if multi "         " "     ") description)
+                    :detail nil)))
+      (push-row (format nil "~a~a自己写…"
+                        (if (question-choice-custom-selected-p choice) "▸ " "  ")
+                        (if multi "    " ""))
+                :custom
+                (question-choice-custom-selected-p choice))
+      (nreverse rows))))
+
+(defun chat-draw-question-choice (pane pending)
+  "把 PENDING 那一问的选择框画在面板最后面（高亮那一行蓝字加粗）。
+
+调用者是 CHAT.LISP 的 DISPLAY-CHAT-TRANSCRIPT：它把整段对话写完之后接上这一块 ——
+选择框是**临时**界面，不进会话，所以按 frame 上挂着的那一问画，任何一次重画都画得出它。"
+  (let ((choice (pending-question-choice pending)))
+    (when choice
+      (terpri pane)
+      (eikonal.clim:surrounding-output-with-border
+          (pane :shape :rounded :padding-x 6 :padding-y 4)
+        (dolist (row (question-choice-rows choice))
+          (destructuring-bind (text kind highlighted-p) row
+            (declare (ignore kind))
+            (eikonal.clim:with-drawing-options
+                (pane :ink (if highlighted-p eikonal.clim:+blue+ eikonal.clim:+black+)
+                      :text-face (if highlighted-p :bold :roman))
+              (format pane "~a~%" text))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; frame 线程上读一个答案（↑/↓/回车/Esc）
+;;; ---------------------------------------------------------------------------
+
+(defun question-choice-needed-p (question)
+  "这一问该不该摆选择框：**有选项才摆**。没有选项就是自由文本，直接回迷你缓冲读一行
+（与从前一样），面板上就不出那个框。"
+  (and (option-labels question) t))
+
+(defun read-free-text-question (pane index count question)
+  "一问没有选项（或人要走「自己写…」）时读一行：返回 (选中标签 自定义文本 取消了吗)。"
+  (multiple-value-bind (line cancelled-p)
+      (read-minibuffer-line pane (question-prompt index count question))
+    (if cancelled-p
+        (values '() nil t)
+        (multiple-value-bind (selected custom)
+            (parse-question-answer line (option-labels question)
+                                   :multi-select-p (getf question :multi-select))
+          (values selected custom nil)))))
+
+(defun read-question-choice (frame pane pending index count question)
+  "把 QUESTION 的选择框摆出来，读 ↑/↓/空格/回车/Esc，返回 (选中标签 自定义文本 取消了吗)。
+
+只能**在 frame 线程**上调（读键那一段与 READ-MINIBUFFER-LINE 同一套：键是整个 frame
+共享的那串事件，只有命令循环能读）。读一个键就改一下 CHOICE 的状态、再请面板重画一次，
+于是高亮跟着走。"
+  (let ((choice (%make-question-choice question (option-labels question)))
+        (multi (getf question :multi-select)))
+    (setf (pending-question-choice pending) choice)
+    (unwind-protect
+         (progn
+           ;; 面板上那框是正题；迷你缓冲这一行只写一句用法，免得人不知道按什么。
+           (eikonal.clim:window-clear pane)
+           (format pane "[~d/~d] ~a  ↑/↓ 移动，回车确认~:[~;，空格打勾~]，Esc 取消"
+                   index count (getf question :question) multi)
+           (finish-output pane)
+           (refresh-chat-transcript frame)
+           (loop
+             (let* ((raw (eikonal.clim:read-gesture :stream pane))
+                    (gesture (gesture-char-or-key-name raw)))
+               (cond
+                 ;; Esc 取消整份请求（模型会知道人没答）。
+                 ((or (and (characterp gesture) (char= gesture #\Escape))
+                      (eq gesture :escape))
+                  (return (values '() nil t)))
+                 ((member gesture '(:up :kp-up) :test #'eq)
+                  (question-choice-move choice -1)
+                  (refresh-chat-transcript frame))
+                 ((member gesture '(:down :kp-down) :test #'eq)
+                  (question-choice-move choice 1)
+                  (refresh-chat-transcript frame))
+                 ((and (question-choice-multi-select-p choice)
+                       (or (and (characterp gesture) (char= gesture #\Space))
+                           (eq gesture :space)))
+                  (question-choice-toggle choice)
+                  (refresh-chat-transcript frame))
+                 ;; 回车：单选就交高亮那一行；多选交打勾的那些；高亮在「自己写…」上
+                 ;; 就回到迷你缓冲读一行（与从前一样）。三种手势形状都要认，见
+                 ;; GESTURE-CHAR-OR-KEY-NAME 的注释。
+                 ((or (eikonal.clim:activation-gesture-p raw)
+                      (and (characterp gesture)
+                           (or (char= gesture #\Return) (char= gesture #\Newline)))
+                      (member gesture '(:return :newline :enter :kp-enter :linefeed)
+                              :test #'eq))
+                  (if (question-choice-custom-selected-p choice)
+                      (multiple-value-bind (selected custom cancelled-p)
+                          (read-free-text-question pane index count question)
+                        (return (values (or selected
+                                            (question-choice-selected-labels choice))
+                                        custom
+                                        cancelled-p)))
+                      (return (values (question-choice-selected-labels choice) nil nil))))
+                 ;; 老习惯的顺延：敲 1..n 直接把高亮挪到第 n 个（再多按一次回车）。
+                 ((and (characterp gesture)
+                       (digit-char-p gesture)
+                       (<= 1 (digit-char-p gesture) (length (question-choice-labels choice))))
+                  (setf (question-choice-index choice) (1- (digit-char-p gesture)))
+                  (refresh-chat-transcript frame))))))
+      ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
+      (setf (pending-question-choice pending) nil))))
+
+(defun ask-one-question-in-panel (frame pane pending index count question)
+  "问 QUESTION：有选项就摆选择框（READ-QUESTION-CHOICE），没有就回迷你缓冲读一行。
+返回 (选中标签 自定义文本 取消了吗)。"
+  (if (question-choice-needed-p question)
+      (read-question-choice frame pane pending index count question)
+      (read-free-text-question pane index count question)))
+
+(defun answer-request-in-panel (frame request)
   "在 FRAME 上把 REQUEST 问完，返回回答 plist（用户取消时返回 NIL）。
 
 只能在 **frame 线程**上调（读键）。"
   (let ((pane (eikonal.clim:frame-standard-input frame))
-        (session (frame-chat-session frame)))
+        (session (frame-chat-session frame))
+        (pending (frame-user-question frame)))
     (unless (typep pane 'eikonal.clim:standard-extended-input-stream)
       ;; 没地方读键（没有迷你缓冲的窗口）：当作答不了。
-      (return-from answer-request-via-minibuffer nil))
-    ;; 问题整段写进对话面板：一行迷你缓冲装不下三个选项，面板上看得全。
+      (return-from answer-request-in-panel nil))
+    ;; 问题整段写进对话面板（标题、细节、选项都在那一条里）：选择框接在它后面。
     (when session
       (chat:chat-append-message session :assistant (question-card-text request)
                                 :kind :question)
       (refresh-chat-transcript frame))
-    (let ((answers '()))
-      (loop for question across (getf request :questions)
-            for index from 1
-            do (multiple-value-bind (selected custom cancelled-p)
-                   (ask-one-question pane index (length (getf request :questions)) question)
-                 (when cancelled-p
-                   (mini:display-message "取消这一问（模型会知道你没答）")
-                   (return-from answer-request-via-minibuffer nil))
-                 ;; `:CUSTOM` **只在真有自定义答案时才带上**：dsh 那边的输出 schema
-                 ;; 说它是「可选的字符串」，而带成 NIL 就是 `"custom": null` —— 工具当场
-                 ;; 拒收（实测：invalid output: value.answers[0].custom must be a string）。
-                 (push (list* :id (getf question :id)
-                              :selected (coerce selected 'vector)
-                              (when (and custom (plusp (length custom)))
-                                (list :custom custom)))
-                       answers)))
-      (list :answers (coerce (nreverse answers) 'vector)))))
+    (unwind-protect
+         (let ((answers '()))
+           (loop for question across (getf request :questions)
+                 for index from 1
+                 do (multiple-value-bind (selected custom cancelled-p)
+                        (ask-one-question-in-panel frame pane pending index
+                                                   (length (getf request :questions))
+                                                   question)
+                      (when cancelled-p
+                        (mini:display-message "取消这一问（模型会知道你没答）")
+                        (return-from answer-request-in-panel nil))
+                      ;; `:CUSTOM` **只在真有自定义答案时才带上**：dsh 那边的输出 schema
+                      ;; 说它是「可选的字符串」，而带成 NIL 就是 `"custom": null` —— 工具当场
+                      ;; 拒收（实测：invalid output: value.answers[0].custom must be a string）。
+                      (push (list* :id (getf question :id)
+                                   :selected (coerce selected 'vector)
+                                   (when (and custom (plusp (length custom)))
+                                     (list :custom custom)))
+                            answers)))
+           (list :answers (coerce (nreverse answers) 'vector)))
+      ;; 问完了：迷你缓冲那一句用法提示擦掉，并请面板再画一次 —— CHOICE 已经在
+      ;; READ-QUESTION-CHOICE 里清掉，这一次重画才把选择框从屏幕上收走（不然最后那一问
+      ;; 的框要等到下一条消息来时才会消失）。
+      (eikonal.clim:window-clear pane)
+      (refresh-chat-transcript frame))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令：frame 线程上的那一半
@@ -175,7 +397,7 @@
          (pending (and (typep frame 'climacs) (frame-user-question frame))))
     (when pending
       (setf (pending-question-answer pending)
-            (answer-request-via-minibuffer frame (pending-question-request pending)))
+            (answer-request-in-panel frame (pending-question-request pending)))
       ;; 取消也算「答完了」：等着的那个线程看到 cancelled-p 就去拒绝那一问。
       (setf (pending-question-cancelled-p pending) (null (pending-question-answer pending))))))
 

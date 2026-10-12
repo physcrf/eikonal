@@ -242,7 +242,14 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                   (string= "标准档答一" (eikonal.chat:chat-message-text (second messages)))))
            (format nil "~s"
                    (mapcar #'eikonal.chat:chat-message-text
-                           (eikonal.chat:chat-session-messages *standard-session*))))))
+                           (eikonal.chat:chat-session-messages *standard-session*))))
+    ;; 新那条「回合没正常收尾」的错误分支不能在健康回合上误报：正常收尾的回合里，每个工具
+    ;; 调用都有结果（或者压根没有工具调用），`UNCLOSED-TURN-STALLED-TOOL` 必须给 NIL。
+    (check "正常收尾的回合不报「挂着没答的工具调用」（新分支不误报）"
+           (null (eikonal.chat.dsh::unclosed-turn-stalled-tool
+                  (dsh.core.agent:agent-session
+                   (eikonal.chat.dsh::backend-agent *standard-backend* *standard-session*))
+                  0)))))
 
 (eikonal.chat.dsh:dsh-chat-backend-stop *standard-backend*)
 (check "standard 档拆过之后 deployment 表空了"

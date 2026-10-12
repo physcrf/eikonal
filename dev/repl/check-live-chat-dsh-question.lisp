@@ -1,5 +1,5 @@
-;;; 在常驻 REPL 里跑：面板里**模型问人**这一圈真的通 —— 它问，你在迷你缓冲里选，回合接着
-;;; 走完（见 GUI 的 QUESTIONS.LISP 与 CODE/CHAT/DSH 的问答一节）。
+;;; 在常驻 REPL 里跑：面板里**模型问人**这一圈真的通 —— 它问，你在面板的选择框里按 ↑/↓
+;;; 选、回车确认，回合接着走完（见 GUI 的 QUESTIONS.LISP 与 CODE/CHAT/DSH 的问答一节）。
 ;;;
 ;;;   # 凭据由 ~/.eikonal.d/config.lisp 在 MAKE-CLIMACS-FRAME 里读入（像开窗时那样），无需 shell source
 ;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./climacs-repl-up.sh
@@ -10,8 +10,10 @@
 ;;;
 ;;;   1. 后端登记的是 dsh、档是 STANDARD，`chat:*user-question-answerer*` 已经装上；
 ;;;   2. 让模型用 ask_user_question 问一个选择题，回合开始（面板记下你那条）；
-;;;   3. 它在等的时候，frame 的 USER-QUESTION 槽里有那一问，面板上多出一条 :QUESTION；
-;;;   4. 用真实按键在迷你缓冲里选一个（"1" + 回车），回合接着跑完；
+;;;   3. 它在等的时候，frame 的 USER-QUESTION 槽里有那一问、槽里还挂着选择框状态、面板上
+;;;      多出一条 :QUESTION 与那个框；
+;;;   4. 用真实按键在**面板的选择框**里按 ↓ / ↑ 挪高亮，再回车（选中第一个：面），回合接着
+;;;      跑完；
 ;;;   5. 模型最后的正文里提到你选的那个选项（说明答案真送到了它手里）。
 ;;;
 ;;; 沙盒里的 DSH_HOME 与凭据两件事见 CHECK-LIVE-CHAT-DSH.LISP 的头注释。
@@ -42,6 +44,16 @@
                   :modifier-state modifier-state
                   :key-name (intern (string-upcase (string char)) :keyword)
                   :key-character char)))
+
+(defun push-key-name (name)
+  "送一个**只有键名、没有字符**的真实按键事件：方向键、小键盘回车这类。
+（真键盘上方向键就长这样，见 CHAT.LISP 的 GESTURE-CHAR-OR-KEY-NAME。）"
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (find-text-pane) :x 0 :y 0
+                  :modifier-state 0
+                  :key-name name)))
 
 (defun wait-until (thunk &key (timeout 240) (interval 0.5))
   (loop repeat (round (/ timeout interval))
@@ -121,16 +133,31 @@
                                     (subseq (eikonal.chat:chat-message-text card) 0
                                             (min 120 (length (eikonal.chat:chat-message-text card))))))))
 
+(live-check "面板上那个选择框也摆出来了（pending 上挂着 CHOICE）"
+            (wait-until (lambda ()
+                          (let ((pending (pending-question)))
+                            (and pending
+                                 (eikonal.clim.base::pending-question-choice pending))))
+                        :timeout 30)
+            (let* ((pending (pending-question))
+                   (choice (and pending
+                                (eikonal.clim.base::pending-question-choice pending))))
+              (format nil "~s" (and choice
+                                    (eikonal.clim.base::question-choice-labels choice)))))
+
 ;;; ---------------------------------------------------------------------------
-;;; 3. 在迷你缓冲里选一个
+;;; 3. 在面板的选择框里选一个
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 一问一行：选第一个选项就是打 "1" 再回车。**等卡片先出现**（那是读键前最后一步：
-;;; 卡片是命令里第一件事，写完就进 READ-MINIBUFFER-LINE）再送键 —— 送早了会被别处接走
-;;; （聊天输入框会把它们当成一条新消息）。
+;;; 默认高亮就是第一个选项（面）：按一次 ↓ 挪到第二个，再按 ↑ 挪回第一个，回车交答案 ——
+;;; 这样两个方向键都真的走过一遍。**等框先出来**（pending 上有 CHOICE 是读键前最后一步）
+;;; 再送键 —— 送早了会被别处接走（聊天输入框会把它们当成一条新消息）。
 
 (sleep 1)
-(press-string "1")
+(push-key-name :down)
+(sleep 0.2)
+(push-key-name :up)
+(sleep 0.2)
 (push-key #\Return)
 
 (defun tool-results ()

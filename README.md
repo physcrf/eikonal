@@ -153,10 +153,10 @@ EIKONAL_CHAT_PROFILE=minimal ./run.sh    # 极简，只有一个持久 shell
 超集，`create-agent` 只在 ctx 里取 `agent-loop` 服务。
 
 standard 档下模型可以**停下回合问人**（dsh 的 `ask_user_question`）：问题以一条 `问题：`
-消息画在对话面板上（几个选项、可能可多选，也可能让你自己写一段），答案在迷你缓冲里给 ——
-**写选项编号**（`1`；多选写 `1 3` 或 `1,3`）、**直接写一段**（就当你自己写的答案）、空输入
-是「什么都不选」，`Escape` 是取消这一问。没有窗口（比如只加载后端不开窗）时这一问会被
-**立刻拒掉**，模型拿到一个工具错误自己接着走 —— 不会干等着把回合挂死。
+消息画在对话面板上，选项接在它下面摆成一个**选择框** —— `↑` / `↓` 挪高亮、`回车` 交答案、
+`Esc` 取消这一问；可多选的那一问 `空格` 打勾 / 取消打勾，框里最后一行「自己写…」回车后
+回到迷你缓冲自由写一段（`1`、`1 3` 这种老写法也照收）。没有窗口（比如只加载后端不开窗）
+时这一问会被**立刻拒掉**，模型拿到一个工具错误自己接着走 —— 不会干等着把回合挂死。
 
 `run.sh` 交给 `run.lisp` 与 `dev/bootstrap.lisp` 处理，编译产物被重定向到工作区内的
 `_eikonal-fasl/`，不写 `~/.cache/common-lisp`。
@@ -202,8 +202,8 @@ standard 档下模型可以**停下回合问人**（dsh 的 `ask_user_question`�
   模式接线，以及按行实测的视图与布局引擎。常驻的聊天面板（`C-x e` 决定编辑区开不开，
   开着就与文本编辑并排，
   [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里；
-  [`questions.lisp`](code/gui/mcclim-esa/questions.lisp) 是模型问人时的那一问答（问题画在
-  面板上、答案在迷你缓冲里读，见上面聊天那一节）。
+  [`questions.lisp`](code/gui/mcclim-esa/questions.lisp) 是模型问人时的那一问答（问题与
+  选项框画在面板上，`↑` / `↓` 挪高亮、回车选，见上面聊天那一节）。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/dsh/`](code/chat/dsh) 是可选的
   `eikonal.chat.dsh`，把隔壁的 dsh 同进程接进来（一个工作目录一棵树，一次对话一个
@@ -335,11 +335,11 @@ sbcl --non-interactive --load check-math-forms.lisp
 ```
 
 `dev/audits/` 下的三十二个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 712 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
-`check-math-objects` 59、`check-chat-history` 43、`check-file-io` 41、
-`check-buffer-switch` 36、`check-chat-questions` 28、`check-rich-text-objects` 25、
-`check-chat-store` 37、`check-chat-fold` 23、`check-chat-stream` 10、
-`check-init-file` 11、`check-analyzer-lines` 7、`check-chat-dsh` 30、
+合计 742 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
+`check-math-objects` 59、`check-chat-questions` 43、`check-chat-history` 43、
+`check-file-io` 41、`check-chat-fold` 37、`check-chat-store` 37、
+`check-buffer-switch` 36、`check-chat-dsh` 31、`check-rich-text-objects` 25、
+`check-chat-stream` 10、`check-init-file` 11、`check-analyzer-lines` 7、
 `check-chat-interrupt` 18、`check-chat-reasoning` 15、`check-chat-status` 16、
 `check-chat-stall` 16），另有
 typesetting 自身的 639 项。`check-chat-dsh` 与 `check-chat-questions` 会拉进整棵
@@ -350,7 +350,7 @@ dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 输入框不算标签页也不算编辑窗口、退格、回车发出并清空输入框、`Escape` 出来之后编辑器
 重新收键、`C-M-O` 打开目录对象再打开其子目录里的文件时**继承那个目录的会话**且
 **把正文读进来**、当前页面的正文只在跟盘上那份不一样时才随回合传出去、`C-x C-s`
-把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有、**思考过程默认略缩成一个框**（位置记得下来、点一下展开、再点收回；**开窗默认的满幅面板下也验**：区间非零、两个框纵向不相交）、**很长的工具结果与很长的正文也默认略缩成一行摘要**（区间只有一行高、点一下展开、`C-x t` 全部展开/收起仍有效，展开后整段内容高度明显涨上去）、**状态行就在输出框（对话区）的最下面一行**（紧贴对话区下缘、跑完写着用时、跑着写「思考中……」；下面那条灰线真画出来了；四个线程同时重画面板也不重复）、**输入框里上/下方向键像 bash 那样翻历史**（真发两条再翻：最新 → 前一条 → 按下回来 → 再按下恢复 draft；翻出来接着打字接在行尾；改过的工作副本翻回来还看得见，而会话里那条真正的用户消息一个字不动）、**开新对话那条命令在 M-x 的适用命令表里按显示名与符号名都找得到**、**`C-c C-c` 那条打断命令同样找得到、没有回合在跑时执行它不报错也不改状态**，111 项断言）。
+把改动真正写回盘上之后就不再多传、汉字在缓冲区与输入框两边都收得下、空缓冲区与空输入框里光标都看得见、**光标只画在收字那一块**（输入框拿到字时编辑区那个就灭）、输入框左边有 `❯` 提示符而编辑区没有、**思考过程默认略缩成一个框**（位置记得下来、点一下展开、再点收回；**开窗默认的满幅面板下也验**：区间非零、两个框纵向不相交）、**很长的工具结果与很长的正文也默认略缩成一行摘要**（区间只有一行高、点一下展开、`C-x t` 全部展开/收起仍有效，展开后整段内容高度明显涨上去）、**状态行就在输出框（对话区）的最下面一行**（紧贴对话区下缘、跑完写着用时、跑着写「思考中……」；下面那条灰线真画出来了；四个线程同时重画面板也不重复）、**输入框里上/下方向键像 bash 那样翻历史**（真发两条再翻：最新 → 前一条 → 按下回来 → 再按下恢复 draft；翻出来接着打字接在行尾；改过的工作副本翻回来还看得见，而会话里那条真正的用户消息一个字不动）、**开新对话那条命令在 M-x 的适用命令表里按显示名与符号名都找得到**、**`C-c C-c` 那条打断命令同样找得到、没有回合在跑时执行它不报错也不改状态**、**相邻的过程内容（思考 / 工具调用 / 工具结果）并成一个折叠框**（点一下整个框展开、再点收回），116 项断言）。
 另有三个真窗口脚本：`dev/repl/test-modes.lisp`（模式）**66/66**、
 `dev/repl/test-multi-window.lisp`（多窗口）**9/11**（两项「屏幕上有几个窗口」在
 `SDL_VIDEODRIVER=offscreen` 下数不到 X 窗口，必然红）、`dev/repl/test-split-layout.lisp`

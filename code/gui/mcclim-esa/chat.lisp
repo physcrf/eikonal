@@ -113,6 +113,10 @@
 ;; 定义在文件末尾（模式与它的构造函数在那边，紧挨着命令表读起来顺），这里先说一声。
 (declaim (ftype (function (t) t) prepare-chat-input-buffer))
 
+;; 模型问人时那个选择框画在 QUESTIONS.LISP 里（提问那一圈的逻辑都在那儿），这里也先说
+;; 一声：CHAT.LISP 排在它前面编（见 eikonal.clim.asd 的 :serial t），可显示函数要调它。
+(declaim (ftype (function (t t) t) chat-draw-question-choice))
+
 (defun make-chat-input-pane ()
   (let ((pane (eikonal.clim:make-pane 'chat-input-pane
                                       :name 'chat-input
@@ -252,10 +256,10 @@
 跑到别段身上。思考与长消息**共用这一张表**（同一套机制，不另开一份状态）。")
 
 (defvar *chat-folded-regions* (make-hash-table :test #'eq)
-  "面板 → 最近一帧里每个略缩框的纵向区间 (message y1 y2)。
+  "面板 → 最近一帧里每个略缩框的纵向区间 (item y1 y2)。
 
-显示函数整段重画，所以它在开头把这条面板的清空、边画边记；HANDLE-EVENT 只用这一份
-（不是每次点击都重新算一遍布局）。")
+ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函数整段重画，所以它在开头把这条
+面板的清空、边画边记；HANDLE-EVENT 只用这一份（不是每次点击都重新算一遍布局）。")
 
 (defun chat-message-expanded-p (message)
   "这条消息现在是不是展开的。"
@@ -271,6 +275,52 @@
 (defun toggle-chat-message (message)
   "把这条消息在展开 / 略缩之间翻一下，返回翻完之后的状态。"
   (set-chat-message-expanded message (not (chat-message-expanded-p message))))
+
+;;; 一个**折叠项**：要么是一条消息（很长的正文，或单独一条过程内容），要么是一串过程内容
+;;; （见 EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS —— 相邻的思考/工具调用/工具结果并成的一个
+;;; 消息列表）。展开状态都记在**键**上：过程串的键是它的第一条消息（串是往后长的，第一条
+;;; 稳定，新来的过程内容不会把状态抖掉），别的消息的键就是它自己。下面这几个是面板画框、
+;;; 命中与 `C-x t` 共用的那套。
+
+(defun chat-fold-item-key (item)
+  "折叠项 ITEM 的展开状态键：过程串取第一条消息，单条消息就是它自己。"
+  (if (consp item) (first item) item))
+
+(defun chat-fold-item-expanded-p (item)
+  "这一项现在是不是展开的。"
+  (chat-message-expanded-p (chat-fold-item-key item)))
+
+(defun set-chat-fold-item-expanded (item expanded)
+  "把这一项设成展开 / 略缩，返回它现在是不是展开的。"
+  (set-chat-message-expanded (chat-fold-item-key item) expanded))
+
+(defun toggle-chat-fold-item (item)
+  "把这一项在展开 / 略缩之间翻一下，返回翻完之后的状态。"
+  (toggle-chat-message (chat-fold-item-key item)))
+
+(defun chat-fold-item-summary (item)
+  "这一项的那行摘要：过程串走合并摘要（EIKONAL.CHAT 的 CHAT-PROCESS-GROUP-SUMMARY），
+别的消息走它自己那条（CHAT-MESSAGE-FOLD-SUMMARY）。"
+  (if (consp item)
+      (chat:chat-process-group-summary item)
+      (chat:chat-message-fold-summary item)))
+
+(defun chat-fold-item-duration (item)
+  "这一项自己的耗时：单条消息就是它自己的；一串过程内容把各条有耗时的加起来（一条都没有
+就是 NIL，界面照旧只留箭头，不硬编一个数）。"
+  (if (consp item)
+      (let ((total nil))
+        (dolist (message item)
+          (let ((duration (chat:chat-message-duration message)))
+            (when duration
+              (setf total (+ (or total 0) duration)))))
+        total)
+      (chat:chat-message-duration item)))
+
+(defun chat-fold-item-ink (item)
+  "这一项用什么颜色画框：过程串是灰的（与思考、工具一致），单条消息按它自己（见
+CHAT-MESSAGE-INK）。"
+  (if (consp item) eikonal.clim:+gray+ (chat-message-ink item)))
 
 ;; 下面这几个 `chat-reasoning-*` 是**旧名字**，现在只包一层：思考框那套的行为与阈值一个
 ;; 字节没改（dev/audits/check-chat-reasoning.lisp 与 probe-chat-panel 直接按这些名字验），
@@ -301,13 +351,17 @@
                  (chat:chat-session-messages session)))
 
 (defun foldable-messages (session)
-  "SESSION 里所有**默认要略缩**的消息（思考 + 超限的工具/正文），按时间顺序。
+  "SESSION 里所有**默认要略缩的项**的键，按时间顺序。
 
 判断在语言中立那一层（CHAT-MESSAGE-DEFAULT-FOLD-P）：报错一律不算（要一眼看见）；其余
-过程性的三种（思考 / 工具调用 / 工具结果）一律算，别的种类超过 2000 字符算。`C-x t` 翻的
-就是这一批。"
-  (remove-if-not #'chat:chat-message-default-fold-p
-                 (chat:chat-session-messages session)))
+过程性的三种（思考 / 工具调用 / 工具结果）一律算，别的种类超过 2000 字符算。**一串过程
+内容只算一个键**（它的第一条消息，见 CHAT-FOLD-ITEM-KEY），因为面板把它画成一个框。
+`C-x t` 翻的就是这一批。"
+  (let ((keys '()))
+    (dolist (item (chat:chat-transcript-items (chat:chat-session-messages session)))
+      (cond ((consp item) (push (first item) keys))
+            ((chat:chat-message-default-fold-p item) (push item keys))))
+    (nreverse keys)))
 
 (defun set-all-chat-message-expanded (session expanded)
   "把 SESSION 里每一条要略缩的消息都设成展开 / 略缩，返回 EXPANDED。"
@@ -337,13 +391,34 @@
    (some (lambda (message) (not (chat-reasoning-expanded-p message)))
          (reasoning-messages session))))
 
-(defun chat-draw-folded (pane message)
-  "把一条要略缩的消息（思考、超限的工具/正文）画成一个框：略缩时框里只有一行摘要，展开时
- 框住全文。
+(defun chat-draw-message-unfolded (pane message &key label)
+  "把一条消息的全文写出来。LABEL 为真时先写它那个前缀（「思考：」「工具：」…）—— 折叠框里
+ 并着多条过程内容时靠它认得出谁是谁；单条时不写（框上那行摘要已经报过是哪一种了）。
 
-摘要那一行由语言中立那一层造（EIKONAL.CHAT 的 CHAT-MESSAGE-FOLD-SUMMARY）；这里加箭头
-与**这件事自己的耗时**（见 CHAT-MESSAGE-DURATION），以及边框。边框颜色跟这条消息平常的
-墨色一致（思考与工具是灰的，长正文是黑的），见 CHAT-MESSAGE-INK。
+**助手的正常回答走本地富文本**（与 CHAT-DRAW-MESSAGE 同一条路）；过程性的那些按原文整段
+画（它们本来就不是给人「读」的正文）。"
+  (eikonal.clim:with-text-style (pane (chat-message-text-style message))
+    (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
+      (let ((text (string-right-trim '(#\Newline #\Return)
+                                     (chat:chat-message-text message))))
+        (when label
+          (format pane "~a" (chat-message-label message)))
+        (if (chat-markdown-message-p message)
+            (chat-draw-markdown pane message text)
+            (format pane "~a~%" text))))))
+
+(defun chat-draw-folded (pane item)
+  "把一项要略缩的内容画成一个框：略缩时框里只有一行摘要，展开时框住全文。
+
+ITEM 要么是一条消息（很长的正文，或单独一条过程内容），要么是一串过程内容（相邻的思考/
+工具调用/工具结果并成的一个消息列表，见 EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS）。合并之后
+两个回答之间只占**一个**框、报个总账（见 CHAT-FOLD-ITEM-SUMMARY）；展开时框里一条条按
+时间顺序画全文。展开状态记在这一项的键上（见 CHAT-FOLD-ITEM-KEY）。
+
+摘要那一行由语言中立那一层造（CHAT-MESSAGE-FOLD-SUMMARY / CHAT-PROCESS-GROUP-SUMMARY）；
+这里加箭头与**这一项自己的耗时**（单条是它自己的，一串是各条之和，见
+CHAT-FOLD-ITEM-DURATION），以及边框。边框颜色：过程串是灰的，单条按它自己的墨色（见
+CHAT-FOLD-ITEM-INK）。
 
 箭头就是「可点」的提示（原来还写一句「（点一下展开 / 收起）」，用户要求换成耗时）；耗时
 没有（假后端、旧会话、算不出来）就只留箭头，别硬编一个数。耗时与摘要一样由界面量宽，
@@ -363,34 +438,34 @@
 所以这里：画完框先收掉文本记录（框记录这时才被摆进流坐标，外接矩形才是流坐标；在那之前
 读到的是它自己的局部坐标，从负值起算），取它的 `y1`/`y2` 当区间，再把光标显式挪到框
 下沿 —— 后面的内容（下一个框、正文）才会排在它下面。"
-  (let ((text (string-right-trim '(#\Newline #\Return)
-                                 (chat:chat-message-text message)))
-        (expanded (chat-message-expanded-p message)))
+  (let ((expanded (chat-fold-item-expanded-p item))
+        (messages (if (consp item) item (list item))))
     (eikonal.clim:stream-close-text-output-record pane)
     (multiple-value-bind (cx cy)
         (eikonal.clim:stream-cursor-position pane)
       (declare (ignore cy))
       (let ((record
-              (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
+              (eikonal.clim:with-drawing-options (pane :ink (chat-fold-item-ink item))
                 (eikonal.clim:surrounding-output-with-border
                     (pane :shape :rounded :padding-x 6 :padding-y 4)
                   (format pane "~a ~a~@[（~a）~]~%"
                           (if expanded "▾" "▸")
-                          (chat:chat-message-fold-summary message)
-                          (let ((duration (chat:chat-message-duration message)))
+                          (chat-fold-item-summary item)
+                          (let ((duration (chat-fold-item-duration item)))
                             (and duration (chat-format-duration duration))))
                   (when expanded
-                    ;; 助手的正常回答展开后也走本地富文本（与 CHAT-DRAW-MESSAGE 同一条路）；
-                    ;; 过程性的那些仍按原文整段画。
-                    (if (chat-markdown-message-p message)
-                        (chat-draw-markdown pane message text)
-                        (format pane "~a~%" text)))))))
+                    (if (consp item)
+                        ;; 一串过程内容：一条条列出来，各带自己的前缀。
+                        (dolist (message messages)
+                          (chat-draw-message-unfolded pane message :label t))
+                        ;; 单独一条：框上那行摘要已经报过是哪一种，正文不再重复前缀。
+                        (chat-draw-message-unfolded pane (first messages))))))))
         ;; 收掉文本记录，框记录这时才在流坐标里（见函数注释）。
         (eikonal.clim:stream-close-text-output-record pane)
         (multiple-value-bind (x1 y1 x2 y2)
             (eikonal.clim:bounding-rectangle* record)
           (declare (ignore x1 x2))
-          (push (list message y1 y2) (gethash pane *chat-folded-regions*))
+          (push (list item y1 y2) (gethash pane *chat-folded-regions*))
           ;; 光标挪到框下沿：后面的内容排在框下面（不这么做会接着画在框右边）。
           (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
 
@@ -492,26 +567,20 @@ SIZE 给标题那档放大；INK 给引用那档换灰，缺省用 BASE-INK。�
     (dolist (block (chat:chat-markdown-blocks text))
       (chat-draw-markdown-block pane block base-style base-ink))))
 
-(defun chat-draw-message (pane message)
-  "把一条消息写进 PANE：一行前缀 + 正文，正文里的换行照原样保留。
+(defun chat-draw-item (pane item)
+  "画面板上的一项。
 
-**要略缩的长消息例外**：它走 CHAT-DRAW-FOLDED 的框，默认只画一行摘要（判断见
-EIKONAL.CHAT 的 CHAT-MESSAGE-DEFAULT-FOLD-P）—— 面板启动、以及回合里每来一条新消息时
-的整段重画，因此不必去排那些几万字的正文。
+ITEM 要么是一串过程内容（一个消息列表），要么是一条消息（见 EIKONAL.CHAT 的
+CHAT-TRANSCRIPT-ITEMS）。过程串与要略缩的长消息走 CHAT-DRAW-FOLDED 的框；别的消息整段
+写出来（CHAT-DRAW-MESSAGE-UNFOLDED）。合并之后，两个正式回答之间的过程内容只占**一个**
+框，而不是一条消息一个框。
 
 **助手的正常回答走富文本**（见 CHAT-DRAW-MARKDOWN）：模型用 Markdown 写回答，这里在本地
 把 `**粗体**` / 行内代码 / 标题 / 列表那些解析出来分段画，不请云端模型再转一遍。别的消息
 （用户那条、思考、工具过程、报错）整段纯文本 —— 那些不是给人「读」的正文。"
-  (if (chat:chat-message-default-fold-p message)
-      (chat-draw-folded pane message)
-      (eikonal.clim:with-text-style (pane (chat-message-text-style message))
-        (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
-          (let ((text (string-right-trim '(#\Newline #\Return)
-                                         (chat:chat-message-text message))))
-            (format pane "~a" (chat-message-label message))
-            (if (chat-markdown-message-p message)
-                (chat-draw-markdown pane message text)
-                (format pane "~a~%" text)))))))
+  (if (or (consp item) (chat:chat-message-default-fold-p item))
+      (chat-draw-folded pane item)
+      (chat-draw-message-unfolded pane item :label t)))
 
 (defun chat-header-model-name (session)
   "这条会话用的模型的可读名字（后端不报就给 NIL，比如自带的 echo 后端）。"
@@ -659,8 +728,16 @@ echo 后端）就只写目录。
             ;; 「回合进行中」也不写在这里：跑着时的提示与耗时刻在面板**最下面那一行**
             ;; （见 DISPLAY-CHAT-STATUS）。以前这里也写一句「（回合进行中……）」，于是同一件事
             ;; 在顶上和底下各说一遍 —— 用户要的是「都在最下面」。
-            (dolist (message messages)
-              (chat-draw-message pane message)))))))
+            ;; 面板按**项**画（EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS）：相邻的思考 / 工具调用 /
+            ;; 工具结果并成**一个**折叠框（两个回答之间只占一个框），别的消息一项一条。
+            (dolist (item (chat:chat-transcript-items messages))
+              (chat-draw-item pane item))))
+      ;; 模型正在问人时，选项框接在整段对话后面（见 QUESTIONS.LISP）：它**不是**一条消息，
+      ;; 不进会话，所以不跟着消息画，而按 frame 上挂着的那一问画 —— 任何一次重画（不止这一
+      ;; 处刷新的那几次）都画得出它，窗口缩放之类也不会把框弄丢。
+      (let ((pending (and (typep frame 'climacs) (frame-user-question frame))))
+        (when pending
+          (chat-draw-question-choice pane pending))))))
 
 (defvar *chat-refresh-queued* (make-hash-table :test #'eq)
   "窗口 → 是不是已经排了一次重画。用来把一串消息的重画**合并成一次**。
@@ -705,12 +782,14 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
 开关；点别处照旧什么都不做（面板没有别的点击行为）。"
   (let* ((y (eikonal.clim:pointer-event-y event))
          (hit (find-if (lambda (region)
-                         (destructuring-bind (message y1 y2) region
-                           (declare (ignore message))
+                         (destructuring-bind (item y1 y2) region
+                           (declare (ignore item))
                            (and (<= y1 y) (< y y2))))
                        (gethash pane *chat-folded-regions*))))
     (when hit
-      (toggle-chat-message (first hit))
+      ;; 命中键是**项**（一串过程内容时是那个列表，见 CHAT-DRAW-FOLDED 与
+      ;; CHAT-FOLD-ITEM-KEY）；用 TOGGLE-CHAT-FOLD-ITEM 而不是 TOGGLE-CHAT-MESSAGE。
+      (toggle-chat-fold-item (first hit))
       (refresh-chat-transcript (eikonal.clim:pane-frame pane)))))
 
 ;;; ---------------------------------------------------------------------------

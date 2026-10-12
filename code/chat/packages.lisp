@@ -66,7 +66,12 @@
    #:chat-message-fold-summary
    #:chat-message-fold-label
    #:chat-text-fold-summary
+   #:chat-text-fold-size
    #:+chat-fold-text-message-chars+
+   ;; 一串过程内容并成一个折叠块（见 FOLD.LISP）：切项、判定、合并后的摘要。
+   #:chat-message-process-p
+   #:chat-transcript-items
+   #:chat-process-group-summary
    ;; 助手回答的 Markdown → 富文本块（见 MARKDOWN.LISP）：界面本地渲染，不请云端模型。
    #:chat-markdown-blocks
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
