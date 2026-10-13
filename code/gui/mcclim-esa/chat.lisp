@@ -252,6 +252,10 @@
 ;;; 2026-10-12 改的）；你的消息与模型提问照旧整段显示。整段含报错时框画成红色（见
 ;;; CHAT-FOLD-ITEM-INK）。这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来。
 ;;;
+;;; **回合跑着时上面那套先不生效**（用户 2026-10-13）：会话状态是 `:RUNNING` 时一条都不
+;;; 折、也不并串，思考与工具行整段铺开，收尾那一下才整块折起来（见
+;;; DISPLAY-CHAT-TRANSCRIPT；判断在语言中立那一层的 `:RUNNING` 关键字）。
+;;;
 ;;; 点得到哪一块，靠显示时记下的纵向区间：面板每次整段重画，画每个框 / 每条成员行之后
 ;;; 取**它那条输出记录**的外接矩形，得到 (item y1 y2)（不是文本光标，理由见
 ;;; CHAT-DRAW-FOLDED）；HANDLE-EVENT 拿点击的 y 去撞这些区间（有多个同时盖住时取最矮
@@ -482,10 +486,11 @@ CHAT-DRAW-FOLDED-MEMBER），所以 `C-x t` 会把整串里每一条也一起翻
 
 (defun chat-draw-message-unfolded (pane message &key label)
   "把一条消息的全文写出来。LABEL 为真时先写它那个**行内前缀**（「你：」「dsh：」「问题：」，
-  见 CHAT-MESSAGE-LABEL）—— 现在走这条路的只有**不折的**那几种消息（正式回答、你的消息、
-  模型提问，见 GUI 的 CHAT-DRAW-ITEM）；过程行各自有一个折叠行，前缀在那里画（见
-  CHAT-DRAW-FOLDED-MEMBER）。单条过程内容展开时正文也不写前缀（框上那行摘要已经报过是
-  哪一种、也画过图标了）。
+  见 CHAT-MESSAGE-LABEL）—— 走这条路的一是**本来就不折**的那几种消息（正式回答、你的
+  消息、模型提问，见 GUI 的 CHAT-DRAW-ITEM），二是**回合跑着时**的过程行（那时整段铺开、
+  一条都不折，见 DISPLAY-CHAT-TRANSCRIPT）。收尾之后过程行各自有一个折叠行，前缀在那里画
+  （见 CHAT-DRAW-FOLDED-MEMBER）；单条过程内容展开时正文也不写前缀（框上那行摘要已经报过
+  是哪一种、也画过图标了）。
 
 **助手的正常回答走本地富文本**（与 CHAT-DRAW-MESSAGE 同一条路）；过程性的那些按原文整段
 画（它们本来就不是给人「读」的正文）。"
@@ -639,39 +644,23 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
 ;;; 轮询那条路只能看到**已经落盘**的消息，而助手那一步要整步跑完才落盘 —— 模型思考的
 ;;; 几十秒里面板本来是空的（只有底下那行「思考中」在走）。dsh 的流式分片
 ;;; （`:reasoning-delta`）由后端写进会话的实时槽（见 DSH 桥的 WATCH-LIVE-REASONING），
-;;; 这里画出来：框固定最多 6 行，只看**最新**那几行（tail），跟着新内容往下滚；那一步一
-;;; 落盘就清空、换成正式那条折叠「思考」消息（见 DSH 桥的 EMIT-TURN-ROWS）。
+;;; 这里画出来：**整段铺开**、跟着新内容往下长（用户 2026-10-13 要的「思考的时候先不折，
+;;; 最后再整块折」）；那一步一落盘就清空、换成正式那条「思考」消息（回合收尾后折进过程
+;;; 框，见 DSH 桥的 EMIT-TURN-ROWS）。
 ;;;
 ;;; 局部重画：这个框跟选择框（QUESTIONS.LISP）一样包在 UPDATING-OUTPUT 里并记下返回的
 ;;; 记录，刷新只 REDISPLAY 这一条，不整段重放对话面板 —— 实时内容每 0.25 秒来一段，
 ;;; 整段重放的代价全出在这儿（长会话尤其）。
 
-(defparameter +chat-live-reasoning-lines+ 6
-  "实时思考框最多显示几行（最新的那几行）。固定高度，面板不随思考无限往下长。")
-
-(defparameter +chat-live-reasoning-tail-chars+ 4000
-  "折行前只看正文尾部这么多字符：够铺满那 6 行就行，没必要每条分片都把整段思考重折一遍。")
-
 (defvar *chat-live-reasoning-records* (make-hash-table :test #'eq)
   "面板 → 最近一帧画出来的那个实时思考框的**输出记录**（见 CHAT-DRAW-LIVE-REASONING）。
 面板整段重画时重建，所以显示函数每次都把新的那条记进来；刷新只 REDISPLAY 这一条。")
-
-(defun chat-live-tail-text (text)
-  "从尾部取够折出那几行的一截：先找 +CHAT-LIVE-REASONING-TAIL-CHARS+ 之后的第一个换行
-（从那里起是新的一段），找不到就从那个位置切。"
-  (let* ((limit +chat-live-reasoning-tail-chars+)
-         (length (length text)))
-    (if (<= length limit)
-        text
-        (let* ((start (- length limit))
-               (newline (position #\Newline text :start start)))
-          (subseq text (or newline start))))))
 
 (defun chat-wrap-lines (stream text width)
   "把 TEXT 按 WIDTH 像素贪心折成若干行，返回字符串列表。
 
 **按字符折**（不是按词）：这里多半是中文，空格断不开；宽度现量（STREAM-CHARACTER-WIDTH），
-量不到按 0 算。空行也保留 —— 模型的思考里有换行时，尾巴那几行的形状才对得上。"
+量不到按 0 算。空行也保留 —— 模型的思考里有换行时，每一行的形状才对得上。"
   (let ((lines '())
         (buffer (make-string-output-stream))
         (line-width 0))
@@ -695,23 +684,24 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
     (nreverse lines)))
 
 (defun chat-live-reasoning-lines (stream text)
-  "实时框要画的那几行：把尾部一截折行，去掉结尾空行，取最后
-+CHAT-LIVE-REASONING-LINES+ 行。"
+  "实时框要画的那几行：把**整段**正文折行，去掉结尾空行。
+
+不再只取尾部若干行（原来是固定 6 行的视口）：回合跑着时思考整段铺开，收尾那一下才折
+（见本文件上面那一节与 EIKONAL.CHAT 的 CHAT-MESSAGE-DEFAULT-FOLD-P）。"
   (let* ((page (ignore-errors (eikonal.clim.extensions:stream-line-width stream)))
          (width (if (and page (> page 80)) (- page 28) 600))
-         (lines (chat-wrap-lines stream (chat-live-tail-text text) width))
+         (lines (chat-wrap-lines stream text width))
          (last-nonempty (position-if-not (lambda (line) (zerop (length line)))
-                                         lines :from-end t))
-         (trimmed (if last-nonempty (subseq lines 0 (1+ last-nonempty)) lines))
-         (tail (last trimmed +chat-live-reasoning-lines+)))
-    (or tail (list ""))))
+                                         lines :from-end t)))
+    (or (if last-nonempty (subseq lines 0 (1+ last-nonempty)) lines)
+        (list ""))))
 
 (defun chat-draw-live-reasoning (pane session)
-  "把模型此刻正在生成的思考画成一个固定高度的实时框。
+  "把模型此刻正在生成的思考整段画出来（一个跟着内容长的实时框）。
 
 框整体包在 UPDATING-OUTPUT 里（固定 UNIQUE-ID），返回的记录记进
 *CHAT-LIVE-REASONING-RECORDS*：刷新只 REDISPLAY 这一条（见 REFRESH-LIVE-REASONING）。
-第一行是标题，后面是尾部那几行。收尾与 CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、
+第一行是标题，后面是整段思考。收尾与 CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、
 把光标挪到框下沿），否则后面的内容会接着画在框右边。
 
 **正文在更新块里现读会话的槽，不是外面传进来的字符串**：UPDATING-OUTPUT 的显示体是一段
@@ -728,7 +718,7 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
               (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
                 (eikonal.clim:surrounding-output-with-border
                     (pane :shape :rounded :padding-x 6 :padding-y 4)
-                  (format pane "▾ 思考（实时）~%")
+                  (format pane "思考（实时）~%")
                   (dolist (line (chat-live-reasoning-lines
                                  pane (chat:chat-session-live-reasoning session)))
                     (format pane "~a~%" line)))))))
@@ -837,7 +827,7 @@ SIZE 给标题那档放大；INK 给引用那档换灰，缺省用 BASE-INK。�
     (dolist (block (chat:chat-markdown-blocks text))
       (chat-draw-markdown-block pane block base-style base-ink))))
 
-(defun chat-draw-item (pane item)
+(defun chat-draw-item (pane item &key running)
   "画面板上的一项。
 
 ITEM 要么是一串过程内容（一个消息列表），要么是一条消息（见 EIKONAL.CHAT 的
@@ -845,10 +835,15 @@ CHAT-TRANSCRIPT-ITEMS）。过程串与要略缩的长消息走 CHAT-DRAW-FOLDED
 写出来（CHAT-DRAW-MESSAGE-UNFOLDED）。合并之后，两个正式回答之间的过程内容只占**一个**
 框，而不是一条消息一个框。
 
+RUNNING（回合跑着）为真时**一律整段画**：那时 CHAT-TRANSCRIPT-ITEMS 不并串、每条各成
+一项，逐条铺开给用户看，收尾那一下才整块折起来（用户 2026-10-13 要的「思考的时候先不折，
+最后再整块折」）。
+
 **助手的正常回答走富文本**（见 CHAT-DRAW-MARKDOWN）：模型用 Markdown 写回答，这里在本地
 把 `**粗体**` / 行内代码 / 标题 / 列表那些解析出来分段画，不请云端模型再转一遍。别的消息
 （用户那条、思考、工具过程、报错）整段纯文本 —— 那些不是给人「读」的正文。"
-  (if (or (consp item) (chat:chat-message-default-fold-p item))
+  (if (and (not running)
+           (or (consp item) (chat:chat-message-default-fold-p item)))
       (chat-draw-folded pane item)
       (chat-draw-message-unfolded pane item :label t)))
 
@@ -1000,8 +995,11 @@ echo 后端）就只写目录。
             ;; 在顶上和底下各说一遍 —— 用户要的是「都在最下面」。
             ;; 面板按**项**画（EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS）：相邻的思考 / 工具调用 /
             ;; 工具结果并成**一个**折叠框（两个回答之间只占一个框），别的消息一项一条。
-            (dolist (item (chat:chat-transcript-items messages))
-              (chat-draw-item pane item))))
+            ;; **回合跑着时不折**（用户 2026-10-13 要的「思考的时候先不折，最后再整块折」）：
+            ;; 那时每一段过程都整段铺开，收尾之后才并成折叠框。
+            (let ((running (eq (chat:chat-session-state session) :running)))
+              (dolist (item (chat:chat-transcript-items messages :running running))
+                (chat-draw-item pane item :running running)))))
       ;; 模型此刻正在生成的那段思考接在最后面（见本文件上面那一节）：它不是一条消息、
       ;; 不进会话，所以不跟着消息表画，而按会话上的实时槽画。槽空了就把旧记录摘掉 ——
       ;; 那表示这一步已经落成正式消息了（见 DSH 桥的 EMIT-TURN-ROWS）。

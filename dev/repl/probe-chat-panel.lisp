@@ -999,9 +999,12 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
         (check "「思考中……」画在最下面那一行（暗像素）"
                (plusp (apply #'dark-pixels-in (pane-rect status))))
         (shoot *climacs* "/tmp/eikonal-panel-8.ppm" "跑着时的状态行")
-        ;; 还原成跑完的样子，别把状态留给后面的收尾。
+        ;; 还原成跑完的样子，别把状态留给后面的收尾。**顺手整段重画一次**：跑着时面板不折、
+        ;; 整段铺开（用户 2026-10-13），不重画的话下一节（7b 量记录条数）会拿「跑着时铺开」
+        ;; 的条数去跟收尾后折起来的条数比，白红一条。
         (setf (eikonal.chat:chat-session-state session) state
               (eikonal.chat::chat-session-turn-started-at session) started)
+        (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
         (eikonal.clim:execute-frame-command
          *climacs* '(eikonal.clim.base::com-chat-refresh-status))
         (sleep 0.5)))))

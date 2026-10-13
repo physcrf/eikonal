@@ -20,6 +20,12 @@
 ;;;      含报错，界面把框画成红色（见 GUI 的 CHAT-FOLD-ITEM-INK），摘要里也点得出「工具报错」
 ;;;      「出错」。
 ;;;
+;;; **回合跑着时不折**（用户 2026-10-13 要的「思考的时候先不折，收尾再整块折」）：规则
+;;; 1–4 说的是**收尾之后**的样子；回合还在跑（`CHAT-SESSION-STATE` 是 `:RUNNING`）时一条
+;;; 都不折、也不并串 —— 思考、工具行整段铺开给你看，回合收尾那一下才整块折起来。这一层
+;;; 用 `:RUNNING` 关键字表达，界面把会话状态翻成那个关键字；有窗那一半（整段画、实时思考
+;;; 铺开）见 GUI 的 DISPLAY-CHAT-TRANSCRIPT 与 CHAT-DRAW-LIVE-REASONING。
+;;;
 ;;; 展开状态不在这里：那是界面的东西（面板按项记，见 GUI 那侧）。这里只回答
 ;;; 「默认折不折」「那一行摘要写什么」「哪几条并成一项」。
 (cl:in-package #:eikonal.chat)
@@ -175,13 +181,18 @@ CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断
     ((:tool-call :tool-result) (chat-tool-display-title (chat-message-tool-name message)))
     (t (chat-message-fold-label message))))
 
-(defun chat-message-default-fold-p (message)
+(defun chat-message-default-fold-p (message &key running)
   "这条消息要不要**默认**折成一行摘要。
 
 规则见文件头：**正式回答整段铺开**（FINAL-P 的助手 `:text`）；**你的消息与模型提问照旧
 整段显示**；其余的一切 —— 思考、工具调用、工具结果、中间叙述、报错、打断、系统消息 ——
-一律折。这里只回答「默认折不折」；**展开状态是界面按项记的**，不在这一层。"
+一律折。这里只回答「默认折不折」；**展开状态是界面按项记的**，不在这一层。
+
+RUNNING 为真表示**回合还跑着**（`CHAT-SESSION-STATE` 是 `:RUNNING`）：用户 2026-10-13
+要「思考的时候先不折，收尾再整块折」，所以跑着时**一条都不折**。"
   (cond
+    ;; 回合跑着：整段铺开，收尾那一下才折（见文件头）。
+    (running nil)
     ;; 你的消息：你要看见自己问了什么（再长也不折）。
     ((eq (chat-message-role message) :user) nil)
     ;; 模型提问：选项框/问题正文得看得见（它通常不是一条消息，但留着这条兜底）。
@@ -191,15 +202,16 @@ CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断
     ;; 其余全是「两个正式回答之间」的东西：折。
     (t t)))
 
-(defun chat-message-foldable-p (message)
+(defun chat-message-foldable-p (message &key running)
   "这条消息是不是**要折的项**（并成一个折叠块的元素）—— 就是 CHAT-MESSAGE-DEFAULT-FOLD-P。
-单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。"
-  (chat-message-default-fold-p message))
+单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。RUNNING 见
+CHAT-MESSAGE-DEFAULT-FOLD-P。"
+  (chat-message-default-fold-p message :running running))
 
-(defun chat-message-process-p (message)
+(defun chat-message-process-p (message &key running)
   "旧名字；现在等同于 CHAT-MESSAGE-FOLDABLE-P（规则已从「只并过程内容」扩大成「并所有
 非正式回答的东西」，见文件头）。留着只为不弄坏旧脚本。"
-  (chat-message-foldable-p message))
+  (chat-message-foldable-p message :running running))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 两个正式回答之间的一串东西并成一个折叠块
@@ -210,7 +222,7 @@ CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断
 ;;; **相邻的、要折的**消息并成一项，界面只画一个框、报个总账（见 CHAT-PROCESS-GROUP-SUMMARY）；
 ;;; 点开才一条条看。这一层只负责切项与写摘要，展开状态仍在界面按项记。
 
-(defun chat-transcript-items (messages)
+(defun chat-transcript-items (messages &key running)
   "把 MESSAGES 切成面板要画的**项**，返回一个列表，元素有两种：
 
   - 一条消息（消息对象本身）—— 不折的（正式回答、你的消息、模型提问），或者单独一条
@@ -219,7 +231,10 @@ CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断
 
 相邻的要折的东西并成一项正是「两个正式回答之间的内容合成一个折叠块」；单独一条不包成
 列表，是为了让「一个回合只有一条思考」这种最常见的形状与原来一个消息一个框时**逐字节
-一样**（摘要也还是「思考：N 行 / M 字」）。"
+一样**（摘要也还是「思考：N 行 / M 字」）。
+
+RUNNING（回合跑着）为真时**不折也不并**：每条消息各成一项（`CHAT-MESSAGE-FOLDABLE-P`
+在 RUNNING 下对谁都说不），面板于是逐条整段铺开，收尾后才回到上面的并串规则。"
   (let ((items '())
         (run '()))
     (labels ((flush ()
@@ -227,7 +242,7 @@ CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断
                  (push (if (null (rest run)) (first run) (nreverse run)) items)
                  (setf run '()))))
       (dolist (message messages)
-        (if (chat-message-foldable-p message)
+        (if (chat-message-foldable-p message :running running)
             (push message run)
             (progn (flush) (push message items))))
       ;; 收尾这一下必须在 LABELS 的作用域里：串一直连到消息表末尾时（很常见，回合常以

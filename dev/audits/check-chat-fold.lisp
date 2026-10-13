@@ -16,6 +16,9 @@
 ;;;   6. **一条过程行怎么露面**（照 dsh web 的工具行）：工具名从 %TOOL-NAME 或正文认、
 ;;;      档位（图标）与标题按工具名分、总账里的分类；实时思考那个槽（第 7 节）：
 ;;;      追加、读回、清空。
+;;;   7. **回合跑着时不折**（用户 2026-10-13 要的「思考的时候先不折，最后再整块折」）：
+;;;      `:RUNNING` 下一条都不折、也不并串，每条各成一项；收尾（不带 `:RUNNING`）回到
+;;;      上面的并串规则。画出来的样子在有窗探针（dev/repl/probe-live-reasoning.lisp）里。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp；实时分片那条 dsh 回路在
@@ -281,6 +284,53 @@
 
 (check "空消息列表还是空"
        (null (eikonal.chat:chat-transcript-items '())))
+
+;;; ---------------------------------------------------------------------------
+;;; 5c. 回合跑着时（:RUNNING）不折：整段铺开、不并串，收尾后才并
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-10-13 要「思考的时候先不折，最后再整块折」：规则本身在语言中立这一层（界面
+;;; 把 CHAT-SESSION-STATE 是 :RUNNING 翻成 :RUNNING 关键字），画出来的样子在有窗探针里
+;;; 验（dev/repl/probe-live-reasoning.lisp）。
+
+(check "跑着时思考 / 工具 / 中间叙述 / 报错都不折"
+       (and (not (eikonal.chat:chat-message-default-fold-p *reasoning1* :running t))
+            (not (eikonal.chat:chat-message-default-fold-p *tool-call* :running t))
+            (not (eikonal.chat:chat-message-default-fold-p *narration* :running t))
+            (not (eikonal.chat:chat-message-default-fold-p *error* :running t))
+            (not (eikonal.chat:chat-message-default-fold-p *tool-error* :running t))))
+
+(check "跑着时正式回答 / 你的消息本来就不折，照旧"
+       (and (not (eikonal.chat:chat-message-default-fold-p *answer1* :running t))
+            (not (eikonal.chat:chat-message-default-fold-p *ask* :running t))))
+
+(check "跑着时不并串：每条各成一项、顺序不变"
+       (let ((items (eikonal.chat:chat-transcript-items
+                     (list *answer1* *reasoning1* *tool-call* *tool-result* *answer2*)
+                     :running t)))
+         (and (equal (list *answer1* *reasoning1* *tool-call* *tool-result* *answer2*)
+                     items)
+              (notany #'consp items))))
+
+(check "收尾（没有 :RUNNING）仍旧并串：与跑着时的切法不同"
+       (let ((running (eikonal.chat:chat-transcript-items
+                       (list *reasoning1* *tool-call* *reasoning2*) :running t))
+             (idle (eikonal.chat:chat-transcript-items
+                    (list *reasoning1* *tool-call* *reasoning2*))))
+         (and (= 3 (length running))
+              (notany #'consp running)
+              (= 1 (length idle))
+              (consp (first idle)))))
+
+(check "跑着时 CHAT-MESSAGE-FOLDABLE-P / -PROCESS-P 也都不折（旧名字一起走）"
+       (and (not (eikonal.chat:chat-message-foldable-p *reasoning1* :running t))
+            (not (eikonal.chat:chat-message-process-p *reasoning1* :running t))))
+
+(check "跑着时只有一条思考也照样那一项就是它自己（不包单元素列表）"
+       (let ((items (eikonal.chat:chat-transcript-items (list *reasoning1*)
+                                                        :running t)))
+         (and (equal (list *reasoning1*) items)
+              (not (consp (first items))))))
 
 (check "合并摘要：按种类数条数（工具报错并进「工具结果」一档，照 dsh web 只报规模不报行数）"
        (string= "过程：思考 2 · 工具调用 1 · 工具结果 2 · 中间叙述 1 · 出错 1"
