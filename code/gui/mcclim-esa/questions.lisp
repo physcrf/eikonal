@@ -16,9 +16,10 @@
 ;;; 那儿想很久，轮询睡得着，条件变量还得处理跨线程通知与窗口消失两种唤醒。
 ;;;
 ;;; **界面在哪儿写**：问题整段写进对话面板那条 :QUESTION 消息（CHAT-APPEND-MESSAGE）——
-;;; 标题、细节、选项整段都看得见；选择框接在面板最后面，样子是：
+;;; 标题、细节、选项整段都看得见；选择框接在面板最后面，**框里第一行就是这一问的问题**
+;;; （带它的 header），用法提示只留在最下面的迷你缓冲那一行，样子是：
 ;;;
-;;;     请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消
+;;;     【午饭】午饭吃什么？
 ;;;     ▸ 1. 面
 ;;;       2. 饭
 ;;;         （高亮那一项的说明，有才写）
@@ -190,11 +191,18 @@
         (let ((index (question-choice-index choice)))
           (if (< index (length labels)) (list (nth index labels)) '())))))
 
+(defun question-choice-hint (multi-select-p)
+  "选择框的用法提示：画在最下面的迷你缓冲那一行，按 MULTI-SELECT-P 决定有没有空格打勾。
+
+  **纯函数**，审计直接验。放在这儿而不是散在 READ-QUESTION-CHOICE 里，是因为框里第一行
+  已经是问题本身（见 QUESTION-CHOICE-ROWS），用法提示只剩这一处。"
+  (format nil "请选择：↑/↓ 移动，回车确认~:[~;，空格打勾~]，Esc 取消" multi-select-p))
+
 (defun question-choice-rows (choice)
   "选择框里每一行写什么，返回一串 `(文本 种类 高亮吗)`：
 
-  * 种类 :TITLE —— 顶上那句用法说明；:OPTION —— 一个选项；:DETAIL —— 高亮那一项的
-    说明（有才写）；:CUSTOM —— 最后那行「自己写…」；
+  * 种类 :TITLE —— 顶上那一行问题（带 header）；:OPTION —— 一个选项；:DETAIL —— 高亮
+    那一项的说明（有才写）；:CUSTOM —— 最后那行「自己写…」；
   * 高亮吗 —— 界面按它换墨色 / 加粗。
 
 **纯函数**（审计直接验）：行首 `▸ ` 是高亮，多选打勾带 `[×]` / `[ ]`。"
@@ -202,12 +210,16 @@
          (multi (question-choice-multi-select-p choice))
          (index (question-choice-index choice))
          (chosen (question-choice-chosen choice))
-         (options (getf (question-choice-question choice) :options))
+         (question (question-choice-question choice))
+         (options (getf question :options))
          (rows '()))
     (flet ((push-row (text kind highlighted)
              (push (list text kind highlighted) rows)))
-      (push-row (format nil "请选择：↑/↓ 移动，回车确认~:[~;，空格打勾~]，Esc 取消"
-                        multi)
+      ;; 顶上这一行是**问题本身**（带 header）：问的是哪一问，就贴在选项正上方 ——
+      ;; 而不是让它只出现在最下面的迷你缓冲里（见 READ-QUESTION-CHOICE 那一行）。
+      (push-row (format nil "~@[【~a】~]~a"
+                        (getf question :header)
+                        (getf question :question))
                 :title nil)
       (loop for label in labels
             for row from 0
@@ -311,10 +323,10 @@ McCLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录�
     (setf (pending-question-choice pending) choice)
     (unwind-protect
          (progn
-           ;; 面板上那框是正题；迷你缓冲这一行只写一句用法，免得人不知道按什么。
+           ;; 问题写在面板的选择框头上（QUESTION-CHOICE-ROWS）；迷你缓冲这一行只写进度与
+           ;; 用法，免得同一句话在上下两处各说一遍。
            (eikonal.clim:window-clear pane)
-           (format pane "[~d/~d] ~a  ↑/↓ 移动，回车确认~:[~;，空格打勾~]，Esc 取消"
-                   index count (getf question :question) multi)
+           (format pane "[~d/~d] ~a" index count (question-choice-hint multi))
            (finish-output pane)
            (refresh-chat-transcript frame)
            (loop

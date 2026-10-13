@@ -111,10 +111,11 @@
 ;;; 界面那半现在不读迷你缓冲里那一行数字了 —— 选项在面板上摆成一个框，↑/↓ 挪高亮、
 ;;; 回车交答案。这里验的就是那个框的状态机：往下挪一行高亮跟着走、到底绕回另一头、
 ;;; 多选空格打勾 / 取消、单选交高亮那一项、高亮在「自己写…」上时什么都不选，
-;;; 以及框里每一行写成什么（行首 ▸、多选的 [×]/[ ]、高亮那一项的说明）。
+;;; 以及框里每一行写成什么（顶上第一行是问题本身、行首 ▸、多选的 [×]/[ ]、高亮那一项的
+;;; 说明）；用法提示那一句现在单拎成 QUESTION-CHOICE-HINT，只画在最下面的迷你缓冲。
 
 (defparameter *choice-question*
-  (list :id "lunch" :question "午饭吃什么？"
+  (list :id "lunch" :header "午饭" :question "午饭吃什么？"
         :options (vector (list :label "面" :description "汤面")
                          (list :label "饭"))
         :multi-select nil))
@@ -135,9 +136,9 @@
   (mapcar #'third (eikonal.clim.base::question-choice-rows choice)))
 
 (let ((choice (make-choice *choice-question*)))
-  (check "框：顶上那句、两个选项、说明、自己写…都在"
+  (check "框：顶上是问题（带 header）、两个选项、说明、自己写…都在"
          (equal (choice-row-texts choice)
-                '("请选择：↑/↓ 移动，回车确认，Esc 取消"
+                '("【午饭】午饭吃什么？"
                   "▸ 1. 面"
                   "  2. 饭"
                   "     汤面"
@@ -152,7 +153,7 @@
   (check "↓：高亮挪到第二项，交的就是饭"
          (and (equal (eikonal.clim.base::question-choice-selected-labels choice) '("饭"))
               (equal (choice-row-texts choice)
-                     '("请选择：↑/↓ 移动，回车确认，Esc 取消"
+                     '("【午饭】午饭吃什么？"
                        "  1. 面"
                        "▸ 2. 饭"
                        "  自己写…")))
@@ -171,12 +172,16 @@
          (eikonal.clim.base::question-choice-custom-selected-p choice)))
 
 (let ((choice (make-choice *choice-multi*)))
-  (check "多选：提示里有空格打勾"
-         (search "空格打勾" (first (choice-row-texts choice)))
+  (check "多选：顶上还是问题本身（这一问没有 header）"
+         (equal (first (choice-row-texts choice)) "配什么？")
          (format nil "~s" (first (choice-row-texts choice))))
+  (check "用法提示（画在迷你缓冲那一行）：多选带空格打勾、单选不带"
+         (and (search "空格打勾" (eikonal.clim.base::question-choice-hint t))
+              (not (search "空格打勾" (eikonal.clim.base::question-choice-hint nil))))
+         (format nil "~s" (eikonal.clim.base::question-choice-hint t)))
   (check "多选：默认一个都没勾、交空表"
          (and (equal (choice-row-texts choice)
-                     '("请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消"
+                     '("配什么？"
                        "▸ [ ] 1. 茶"
                        "  [ ] 2. 咖啡"
                        "      自己写…"))
@@ -187,7 +192,7 @@
   (eikonal.clim.base::question-choice-toggle choice)
   (check "多选：空格打勾、↓ 再空格，两个都勾上且按选项顺序交回"
          (and (equal (choice-row-texts choice)
-                     '("请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消"
+                     '("配什么？"
                        "  [×] 1. 茶"
                        "▸ [×] 2. 咖啡"
                        "      自己写…"))

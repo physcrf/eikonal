@@ -119,6 +119,21 @@
             (incf n)))))
     n))
 
+(defun box-record (frame)
+  "面板上选择框那一条输出记录（QUESTIONS.LISP 的 *CHAT-QUESTION-CHOICE-RECORDS*）。"
+  (gethash (eikonal.clim.base::frame-chat-transcript frame)
+           eikonal.clim.base::*chat-question-choice-records*))
+
+(defun output-record-strings (record)
+  "把 RECORD 这棵树里的文本按顺序拼起来（只认文本记录，别的子记录跳过）。"
+  (let ((out (make-string-output-stream)))
+    (labels ((walk (r)
+               (when (eikonal.clim:text-displayed-output-record-p r)
+                 (write-string (eikonal.clim:text-displayed-output-record-string r) out))
+               (map nil #'walk (eikonal.clim:output-record-children r))))
+      (walk record))
+    (get-output-stream-string out)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 摆一问，请 frame 线程真的去问，再从这儿送键
 ;;; ---------------------------------------------------------------------------
@@ -159,7 +174,13 @@
              (format nil "~s" (and choice (eikonal.clim.base::question-choice-labels choice))))
       (check "面板上真多出了东西（墨迹比没有框时多）"
              (and before after (> after before))
-             (format nil "before=~a after=~a" before after)))))
+             (format nil "before=~a after=~a" before after))
+      (check "框记录抠出来的文本：顶上是问题本身，选项跟在它后面"
+             (let* ((record (box-record *frame*))
+                    (text (and record (output-record-strings record)))
+                    (question-at (and text (search "午饭吃什么？" text)))
+                    (option-at (and text (search "▸ 1. 面" text))))
+               (and question-at option-at (< question-at option-at)))))))
 
 ;; ↓：高亮挪到第二个（饭）
 (push-key-name :down)
