@@ -458,6 +458,9 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
     (let ((pending (%make-pending-question request))
           (deadline (+ (get-universal-time) +user-question-timeout+)))
       (setf (frame-user-question frame) pending)
+      ;; 从这一刻到答完为止，这回合的**正经进度为零**（人在想，机器在等）。把记号立起来，
+      ;; 停滞看门狗见它为真就把计时往后推，不把有界的等待误报成卡住（见 WATCHDOG.LISP）。
+      (chat:chat-session-note-awaiting-user session t)
       (unwind-protect
            (progn
              ;; 从回合线程调：会排队，由 frame 线程的命令循环接走（见文件头）。
@@ -476,7 +479,8 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
                      ((not (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
                       (return nil))
                      (t (sleep +user-question-poll-interval+)))))
-        (setf (frame-user-question frame) nil)))))
+        (setf (frame-user-question frame) nil)
+        (chat:chat-session-note-awaiting-user session nil)))))
 
 ;;; 装钩子：**加载时就装**（而不是等某一扇窗口建出来）—— 没有窗口时
 ;;; ANSWER-USER-QUESTIONS 自己会给 NIL，后端因此立刻拒掉那一问，而不是干等。

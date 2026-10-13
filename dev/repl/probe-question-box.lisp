@@ -12,7 +12,9 @@
 ;;;
 ;;; 它检查这几件事：框摆出来了（pending 上有 CHOICE、两个选项、默认高亮第一个）、面板墨迹
 ;;; 比没有框时多（真画出来了）、↓ 高亮到第二项、↑ 回到第一项、回车交回的答案是第一个、
-;;; 交完框收起来了、也没算成取消。最后抓一张 `/tmp/eikonal-question-box.ppm` 留着看。
+;;; 交完框收起来了、也没算成取消。第 2 节改走回合线程真路子（ANSWER-USER-QUESTIONS）：
+;;; 等答案期间「正停在面板上等用户回答」的记号立起来、答完放下 —— 停滞看门狗读它，免得
+;;; 把有界的等人误报成卡住。最后抓一张 `/tmp/eikonal-question-box.ppm` 留着看。
 (cl:in-package #:cl-user)
 (load "/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
 ;; 探针会登记会话、往会话里写一条问题卡片 —— 落盘指到临时目录，别丢进用户真实的
@@ -192,6 +194,43 @@
 (setf (eikonal.clim.base::frame-user-question *frame*) nil)
 (eikonal.clim:execute-frame-command *frame* '(eikonal.clim.base::com-chat-refresh))
 (sleep 0.5)
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 走回合线程那一半（ANSWER-USER-QUESTIONS）：等人记号立起来 / 放下去
+;;;
+;;; 第 1 节是手动摆 pending 再请 frame 线程问；这一节改走真路子 —— 回合线程调
+;;; ANSWER-USER-QUESTIONS，由它把记号立起来、给 frame 排队、轮询等答案。停滞看门狗读
+;;; 的就是这个记号（见 WATCHDOG.LISP）：人在想的时候不该被误报成卡住。
+;;; ---------------------------------------------------------------------------
+
+(defparameter *awaiting-answer* :没跑完)
+
+(let ((session (eikonal.clim.base::frame-chat-session *frame*)))
+  (setf (gethash session eikonal.clim.base::*chat-session-frames*) *frame*)
+  (check "开问之前等人记号是干净的"
+         (null (eikonal.chat:chat-session-awaiting-user-p session)))
+  (let ((thread (bt:make-thread
+                 (lambda ()
+                   (setf *awaiting-answer*
+                         (eikonal.clim.base::answer-user-questions
+                          *request* session))))))
+    (check "回合线程等答案时，等人记号立起来了"
+           (wait-until (lambda () (eikonal.chat:chat-session-awaiting-user-p session))
+                       :seconds 10))
+    (check "这一问确实摆在了 frame 上（pending 有值）"
+           (not (null (eikonal.clim.base::frame-user-question *frame*))))
+    ;; 回车交答案（默认高亮第一项「面」）。
+    (push-key #\Return)
+    (bt:join-thread thread)
+    (check "答完之后等人记号放下了"
+           (null (eikonal.chat:chat-session-awaiting-user-p session)))
+    (check "答案交回来了（选中的是「面」）"
+           (and *awaiting-answer*
+                (search "面" (format nil "~s" *awaiting-answer*)))
+           (format nil "~s" *awaiting-answer*))))
+
+;; 收起 frame 那一问，别把它留在那儿。
+(setf (eikonal.clim.base::frame-user-question *frame*) nil)
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ PROBE-DONE~%" *checks* *failures*)
 (finish-output)

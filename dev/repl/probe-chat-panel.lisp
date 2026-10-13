@@ -201,6 +201,17 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                          :pointer (eikonal.clim:port-pointer (eikonal.clim:find-port))
                          :button eikonal.clim:+pointer-left-button+))))
 
+(defun transcript-text ()
+  "把对话区最近一帧画出来的文本按顺序拼起来（只认文本记录，别的子记录跳过）。"
+  (let ((out (make-string-output-stream)))
+    (labels ((walk (record)
+               (when (eikonal.clim:text-displayed-output-record-p record)
+                 (write-string
+                  (eikonal.clim:text-displayed-output-record-string record) out))
+               (map nil #'walk (eikonal.clim:output-record-children record))))
+      (walk (eikonal.clim:stream-output-history *transcript*)))
+    (get-output-stream-string out)))
+
 ;; 输入框是**面板的一部分**，不是一块编辑窗口、也不是一个标签页：它挂在标签表里（视图
 ;; 一挂就进去），所以这两条要把它挡住（见 GUI.LISP 的 FRAME:BUFFERS / FRAME:WINDOWS）。
 (check "输入框有它自己的缓冲区"
@@ -734,6 +745,35 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
           (sleep 0.5)
           (check "再点一下收回去"
                  (not (eikonal.clim.base::chat-message-expanded-p first))))))))
+
+;;; 6d) 一条过程行照 dsh web 的工具行露面：图标 + 标题 · 摘要
+;;;
+;;; 单条（不跟别的过程内容相邻）的折叠框那行应当是「[图标] 标题 · N 行 / M 字」，展开的
+;;; 串里每条前面也画「[图标] 标题」。这里造一条**孤立**的思考（两边各垫一条正式回答），
+;;; 断言摘要行有思考那个图标与「思考 · 」，展开之后正文真画出来。
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+  (eikonal.chat:chat-append-message session :assistant "隔离用正式回答一")
+  (let ((m (eikonal.chat:chat-append-message session :assistant "隔离的思考正文"
+                                             :kind :reasoning)))
+    (eikonal.chat:chat-append-message session :assistant "隔离用正式回答二")
+    (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+    (sleep 0.8)
+    (let* ((text (transcript-text))
+           (icon (string (eikonal.clim.base::chat-category-glyph :think)))
+           (at (search "思考 · " text)))
+      (check "孤立思考那行是 web 口径「[图标] 思考 · N 行 / M 字」"
+             (and at (search icon text))
+             (format nil "~s" (and at (subseq text at (min (length text) (+ at 10))))))
+      (let ((region (find m (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
+                          :key (lambda (r)
+                                 (eikonal.clim.base::chat-fold-item-key (first r))))))
+        (when region
+          (click-pane *transcript* 20 (round (+ (second region) (third region)) 2))
+          (sleep 0.5)
+          (check "点一下展开：图标 + 标题那行也在，正文真画出来"
+                 (let ((after (transcript-text)))
+                   (and (search "隔离的思考正文" after)
+                        (search icon after)))))))))
 
 ;;; 7c) 真鼠标那一路：事件从 port 进来（坐标要经过「屏幕 → 窗格」的变换，滚动跟着换算）。
 ;;;

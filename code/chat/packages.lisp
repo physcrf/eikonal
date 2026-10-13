@@ -71,6 +71,14 @@
    #:chat-message-fold-label
    #:chat-text-fold-summary
    #:chat-text-fold-size
+   ;; 一块过程内容里每一行怎么露面（见 FOLD.LISP）：dsh web 那套「图标 + 标题」按工具名分档，
+   ;; 界面照 CHAT-MESSAGE-DISPLAY-CATEGORY / -TITLE 挑图标与标题，摘要走 CHAT-MESSAGE-FOLD-SUMMARY。
+   #:chat-message-tool-name
+   #:chat-tool-display-category
+   #:chat-message-display-category
+   #:chat-tool-display-title
+   #:chat-message-display-title
+   #:chat-process-kind-label
    ;; 一串东西并成一个折叠块（见 FOLD.LISP）：切项、判定、合并后的摘要。
    #:chat-message-foldable-p
    #:chat-message-process-p
@@ -81,6 +89,10 @@
    #:chat-session-live-reasoning
    #:chat-session-note-live-reasoning
    #:chat-session-clear-live-reasoning
+   ;; 模型正停在面板上等用户回答（问人工具；见 CHAT.LISP 与 QUESTIONS.LISP）：等人期间
+   ;; 停滞看门狗把计时往后推，不把有界的等待误报成卡住。
+   #:chat-session-awaiting-user-p
+   #:chat-session-note-awaiting-user
    ;; 助手回答的 Markdown → 富文本块（见 MARKDOWN.LISP）：界面本地渲染，不请云端模型。
    #:chat-markdown-blocks
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。

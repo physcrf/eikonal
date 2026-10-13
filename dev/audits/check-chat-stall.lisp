@@ -222,6 +222,42 @@
   (check "报过一次之后它自己退了（不留孤儿线程）"
          (orphan-wait-for (lambda () (null (orphan-watchdogs))) 6)))
 
+;;; ---------------------------------------------------------------------------
+;;; 5. 正停在面板上等用户回答：有界的等待，不算停滞
+;;;
+;;; 直接驱动看门狗（不经回合）：拿一个可变的「在等人」标志当 `:waiting-p`，验三件事 ——
+;;; 等人期间计时被推后、答完的那一瞬间不报、等人结束之后真的不动了照旧报。
+;;; ---------------------------------------------------------------------------
+
+(reset-sessions)
+(clear-state-dir)
+(let* ((session (eikonal.chat:make-chat-session
+                 :anchor #p"/tmp/eikonal-chat-stall-audit/awaiting/"
+                 :backend (make-instance 'sleeping-backend)))
+       (waiting t)
+       (watchdog (eikonal.chat::chat-watchdog-start
+                  session (lambda () 0) nil 2
+                  :waiting-p (lambda () waiting))))
+  ;; 阈值 2 秒，等人连着等 5 秒：计时一直被推后，不该有 dump。
+  (sleep 5)
+  (check "等人期间停滞计时往后推：超过阈值也不写说明 / 不 dump"
+         (null (dump-files))
+         (format nil "~s" (mapcar #'namestring (dump-files))))
+  (check "等人期间会话里没有那条停滞说明"
+         (null (find "没有任何新进展" (eikonal.chat:chat-session-messages session)
+                     :key #'eikonal.chat:chat-message-text :test #'search)))
+  ;; 人答完了：等待结束，计时从这一刻重新起算 —— 刚结束的一瞬间不该马上报。
+  (setf waiting nil)
+  (sleep 0.4)
+  (check "刚答完的一瞬间不报（计时是从等待结束重新起算的）"
+         (null (dump-files))
+         (format nil "~s" (mapcar #'namestring (dump-files))))
+  ;; 之后真的又不动了：该报。说明等人结束之后的停滞照常被抓住。
+  (check "等人结束、之后真的不动了：照旧报一次"
+         (orphan-wait-for (lambda () (plusp (length (dump-files)))) 6)
+         (format nil "~s" (mapcar #'namestring (dump-files))))
+  (eikonal.chat::chat-watchdog-stop watchdog))
+
 (check "所有看门狗线程都退出了"
        (null (remove-if-not (lambda (thread)
                               (search "看门狗" (or (bt:thread-name thread) "")))

@@ -309,6 +309,21 @@
                 (list :questions #() :agent *agent* :signal (dsh.util.timeout:make-abort-signal)))
   (check "中止谓词：signal 没中止时为 NIL" (null seen) (format nil "~s" seen)))
 
+;;; ---------------------------------------------------------------------------
+;;; 等人记号：问人那一层立起来 / 放下去的那面旗（停滞看门狗读它，见 WATCHDOG.LISP）
+;;; ---------------------------------------------------------------------------
+
+(let ((session (eikonal.chat:make-chat-session)))
+  (check "等人记号默认没立起来"
+         (null (eikonal.chat:chat-session-awaiting-user-p session)))
+  (check "立起来再放下去会往返"
+         (and (eikonal.chat:chat-session-note-awaiting-user session t)
+              (eikonal.chat:chat-session-awaiting-user-p session)
+              (null (eikonal.chat:chat-session-note-awaiting-user session nil))
+              (null (eikonal.chat:chat-session-awaiting-user-p session))))
+  (check "没会话时既不报错也答 NIL"
+         (null (eikonal.chat:chat-session-note-awaiting-user nil t))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)
 (finish-output)

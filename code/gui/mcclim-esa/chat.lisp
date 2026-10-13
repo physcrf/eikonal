@@ -300,11 +300,14 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
   (toggle-chat-message (chat-fold-item-key item)))
 
 (defun chat-fold-item-summary (item)
-  "这一项的那行摘要：过程串走合并摘要（EIKONAL.CHAT 的 CHAT-PROCESS-GROUP-SUMMARY），
-别的消息走它自己那条（CHAT-MESSAGE-FOLD-SUMMARY）。"
+  "这一项的那行摘要，照 dsh web 的笔法：**一条过程行**是「标题 · N 行 / M 字」
+（标题按工具名给，见 EIKONAL.CHAT 的 CHAT-MESSAGE-DISPLAY-TITLE），**一串过程内容**走
+合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「过程：思考 3 · 工具结果 2」）。"
   (if (consp item)
       (chat:chat-process-group-summary item)
-      (chat:chat-message-fold-summary item)))
+      (format nil "~a · ~a"
+              (chat:chat-message-display-title item)
+              (chat:chat-text-fold-summary (chat:chat-message-text item)))))
 
 (defun chat-fold-item-duration (item)
   "这一项自己的耗时：单条消息就是它自己的；一串过程内容把各条有耗时的加起来（一条都没有
@@ -400,9 +403,39 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
    (some (lambda (message) (not (chat-reasoning-expanded-p message)))
          (reasoning-messages session))))
 
+;;; ---------------------------------------------------------------------------
+;;; 过程行前面那个图标（照 dsh web 的工具行）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; dsh web 每一行是「[图标] 标题 · 摘要 [chevron]」。那边图标是 SVG，这里用 DejaVu Sans
+;;; Mono 里有的单个符号顶替（一档共用一个）：思考是星号、搜索是放大镜、读取是文稿、终端是
+;;; 提示符、编辑是铅笔、代码是 λ、认不出的工具是圆点。都只有一个字符宽，跟正文同一套排版，
+;;; 不必为它造行内对象。
+
+(defparameter +chat-category-glyphs+
+  '((:think . #\u273B)
+    (:search . #\u2315)
+    (:browse . #\u25A4)
+    (:terminal . #\u276F)
+    (:edit . #\u270E)
+    (:code . #\u03BB)
+    (:generic . #\u2022))
+  "展示档 → 一个字符的图标（档位见 EIKONAL.CHAT 的 CHAT-MESSAGE-DISPLAY-CATEGORY）。
+这些字符在 DejaVu Sans Mono 里都有字形（2026-10-13 用 check-glyph-dump 那一套实测过）。")
+
+(defun chat-category-glyph (category)
+  "这一档用哪个字符。认不出的档给圆点。"
+  (or (cdr (assoc category +chat-category-glyphs+)) #\u2022))
+
+(defun chat-draw-icon (pane category)
+  "在 PANE 当前墨色下写出 CATEGORY 那个图标字符（不换行、不带空格）。"
+  (format pane "~c" (chat-category-glyph category)))
+
 (defun chat-draw-message-unfolded (pane message &key label)
-  "把一条消息的全文写出来。LABEL 为真时先写它那个前缀（「思考：」「工具：」…）—— 折叠框里
- 并着多条过程内容时靠它认得出谁是谁；单条时不写（框上那行摘要已经报过是哪一种了）。
+  "把一条消息的全文写出来。LABEL 为真时先写它那一行**图标 + 标题**（照 dsh web 的笔法：
+  思考 / Bash / 读取 / 编辑……，见 EIKONAL.CHAT 的 CHAT-MESSAGE-DISPLAY-CATEGORY 与
+  -TITLE）—— 折叠框里并着多条过程内容时靠它认得出谁是谁；单条时不写（框上那行摘要已经
+  报过是哪一种、也画过图标了）。
 
 **助手的正常回答走本地富文本**（与 CHAT-DRAW-MESSAGE 同一条路）；过程性的那些按原文整段
 画（它们本来就不是给人「读」的正文）。"
@@ -411,7 +444,8 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
       (let ((text (string-right-trim '(#\Newline #\Return)
                                      (chat:chat-message-text message))))
         (when label
-          (format pane "~a" (chat-message-label message)))
+          (chat-draw-icon pane (chat:chat-message-display-category message))
+          (format pane " ~a~%" (chat:chat-message-display-title message)))
         (if (chat-markdown-message-p message)
             (chat-draw-markdown pane message text)
             (format pane "~a~%" text))))))
@@ -424,10 +458,11 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
 两个回答之间只占**一个**框、报个总账（见 CHAT-FOLD-ITEM-SUMMARY）；展开时框里一条条按
 时间顺序画全文。展开状态记在这一项的键上（见 CHAT-FOLD-ITEM-KEY）。
 
-摘要那一行由语言中立那一层造（CHAT-MESSAGE-FOLD-SUMMARY / CHAT-PROCESS-GROUP-SUMMARY）；
-这里加箭头与**这一项自己的耗时**（单条是它自己的，一串是各条之和，见
-CHAT-FOLD-ITEM-DURATION），以及边框。边框颜色：过程串是灰的，单条按它自己的墨色（见
-CHAT-FOLD-ITEM-INK）。
+摘要那一行由界面按语言中立那一层造（见 CHAT-FOLD-ITEM-SUMMARY）：单条过程行是「[图标]
+标题 · N 行 / M 字」，串起来那块是 CHAT-PROCESS-GROUP-SUMMARY 的总账。这里加箭头与
+**这一项自己的耗时**（单条是它自己的，一串是各条之和，见 CHAT-FOLD-ITEM-DURATION），
+以及边框。边框颜色：过程串是灰的，单条按它自己的墨色（见 CHAT-FOLD-ITEM-INK）。展开时
+一串里的每一条各画一行**图标 + 标题**再跟正文（见 CHAT-DRAW-MESSAGE-UNFOLDED）。
 
 箭头就是「可点」的提示（原来还写一句「（点一下展开 / 收起）」，用户要求换成耗时）；耗时
 没有（假后端、旧会话、算不出来）就只留箭头，别硬编一个数。耗时与摘要一样由界面量宽，
@@ -457,17 +492,22 @@ CHAT-FOLD-ITEM-INK）。
               (eikonal.clim:with-drawing-options (pane :ink (chat-fold-item-ink item))
                 (eikonal.clim:surrounding-output-with-border
                     (pane :shape :rounded :padding-x 6 :padding-y 4)
-                  (format pane "~a ~a~@[（~a）~]~%"
-                          (if expanded "▾" "▸")
+                  (format pane "~a " (if expanded "▾" "▸"))
+                  ;; 单条过程行跟 dsh web 一样带自己的图标（串起来的那块不加 —— web 那块
+                  ;; 总账行本来就没有图标，见 CHAT-DRAW-FOLDED 的注释）。
+                  (unless (consp item)
+                    (chat-draw-icon pane (chat:chat-message-display-category item))
+                    (format pane " "))
+                  (format pane "~a~@[（~a）~]~%"
                           (chat-fold-item-summary item)
                           (let ((duration (chat-fold-item-duration item)))
                             (and duration (chat-format-duration duration))))
                   (when expanded
                     (if (consp item)
-                        ;; 一串过程内容：一条条列出来，各带自己的前缀。
+                        ;; 一串过程内容：一条条列出来，各带自己的图标 + 标题一行。
                         (dolist (message messages)
                           (chat-draw-message-unfolded pane message :label t))
-                        ;; 单独一条：框上那行摘要已经报过是哪一种，正文不再重复前缀。
+                        ;; 单独一条：框上那行摘要已经报过是哪一种、也画过图标了，正文不再重复。
                         (chat-draw-message-unfolded pane (first messages))))))))
         ;; 收掉文本记录，框记录这时才在流坐标里（见函数注释）。
         (eikonal.clim:stream-close-text-output-record pane)

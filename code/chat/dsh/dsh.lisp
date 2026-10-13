@@ -68,7 +68,7 @@
    (%agents :initform (make-hash-table :test #'eq)
             :reader dsh-chat-backend-agents)
    ;; 请求打断过、那个回合还没收尾的会话（见 CHAT-BACKEND-INTERRUPT）。收尾时拿它与
-   ;; dsh 回合记录里的结果一起判，决定要不要落一条打断说明（见 TURN-OUTCOME）。
+   ;; dsh 回合记录里的结果一起判，决定要不要落一条打断说明（见 TURN-END-REASON）。
    (%interrupts :initform (make-hash-table :test #'eq)
                 :reader dsh-chat-backend-interrupts)
    ;; 保护 AGENTS / INTERRUPTS 两张表：按下 C-c C-c 的是命令线程，开 agent、跑回合的是
@@ -358,7 +358,7 @@ core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是
 
 没有 agent（这条会话还没开过）或它已经空闲（回合早收尾了）就给 NIL —— 那两种情况下
 没有东西可打断。接下了就把会话记进 INTERRUPTS：收尾时据此判断要不要落一条打断说明
-（见 TURN-OUTCOME 那一段）。"
+（见 TURN-END-REASON 那一段）。"
   (let ((agent (backend-agent backend session)))
     (when (and agent (not (dsh.core.agent:agent-when-idle agent)))
       (backend-note-interrupt backend session)
@@ -395,9 +395,16 @@ CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。
 
 有行被交出去就说明**某一步已经落盘**（思考连同正文/工具调用一起）：模型正在生成的那段
 思考已经有了正式那条消息，实时框清掉（见 WATCH-LIVE-REASONING）。"
-  (let ((messages '()))
+  (let ((messages '())
+        (last-tool-name nil))
     (loop for row in (nthcdr emitted rows)
-          for message = (transcript-row-message row)
+          ;; 工具结果那行要借**上一条工具调用**的名字（面板照它挑图标/标题）；dsh 的
+          ;; tool/result 行自己不带名字（见 deployment.lisp 的 TURN-TRANSCRIPT）。
+          for tool-name = (case (getf row :kind)
+                            (:tool-call (setf last-tool-name (getf row :name)))
+                            (:tool-result last-tool-name)
+                            (t nil))
+          for message = (transcript-row-message row :tool-name tool-name)
           do (push message messages)
              (funcall on-message message))
     (when (> (length rows) emitted)
@@ -425,18 +432,41 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
                   (subseq events start))))))
   session)
 
-(defun turn-outcome (session mark)
-  "SESSION 从事件 MARK 起最后一次 :turn/end 的 :kind（`:completed` / `:aborted` / `:error` …）。
+(defun turn-end-reason (session mark)
+  "SESSION 从事件 MARK 起最后一次 :turn/end 的 :reason（一个 plist），没有就给 NIL。
 
-这一回合**没有** turn/end（比如打断落在 turn/start 之前）就给 NIL。"
+`:kind` 是 `:completed` / `:aborted` / `:error` / `:max-tokens` …；`:error` 时 dsh 还在这份
+原因里折了出错事实（`(:error (:message … :code …))`，见它 core/agent-loop 的 `%TURN`），
+面板要拿它说清是哪一种失败 —— 见 TURN-ERROR-TEXT。这一回合**没有** turn/end（比如打断落在
+turn/start 之前）才给 NIL。"
   (let ((events (dsh.core.session:session-events session))
-        (outcome nil))
+        (reason nil))
     (loop for index from mark below (length events)
           for event = (aref events index)
           when (eq (dsh.core.session:event-type event) :turn/end)
-            do (setf outcome (getf (getf (dsh.core.session:event-data event) :reason)
-                                   :kind)))
-    outcome))
+            do (setf reason (getf (dsh.core.session:event-data event) :reason)))
+    reason))
+
+(defun turn-error-facts (reason)
+  "REASON（TURN-END-REASON 的返回值）里 dsh 记的出错事实，别的收尾给 NIL。
+
+失败在 dsh 那一侧被折成 `(:kind :error :error (:message … :code …))`：`:error` 那格就是要的
+东西。正常收尾、打断、`max-tokens` 都没有它。"
+  (and (eq (getf reason :kind) :error)
+       (let ((failure (getf reason :error)))
+         (and (consp failure) failure))))
+
+(defun turn-error-text (reason)
+  "把 dsh 记的出错事实拼成一句「出错代码 X：message」，没有就给 NIL。
+
+面板以前只印得出收尾原因的 `:kind`（永远是「error」），真实的那一格（`EMPTY_RESPONSE` /
+`TRANSPORT` / `RATE_LIMIT` / `CONTEXT_WINDOW_EXCEEDED` …）就丢在这里 —— 用户看到的只剩
+「报错」两个字，分不出是模型交了空回复、还是请求压根没发出去（见 CHAT 的 §8 2026-10-13）。"
+  (let ((failure (turn-error-facts reason)))
+    (when failure
+      (format nil "出错代码 ~a~@[：~a~]"
+              (or (getf failure :code) "?")
+              (getf failure :message)))))
 
 (defun unclosed-turn-stalled-tool (session mark)
   "从事件 MARK 起，按模型顺序**第一个没有对应 `:tool/result' 的 `:tool/call' 的 :name**。
@@ -464,6 +494,59 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
    (if tool (format nil "，还挂着工具 `~a` 的调用没有结果" tool) "")
    "。常见成因：dsh 里还有一个更早的回合没结束、这条消息被排进了它的待办；"
    "也可能回合循环中途退出。"))
+
+(defun turn-final-answer-p (rows)
+  "这一回合的行里有没有**正式回答**：助手那一步没有工具调用、而且**有正文**的 `:text` 行。
+
+dsh 的收尾规则是「这一步没有工具调用 = 这一趟结束」（见 core/agent-loop 的 `%STEP`），所以
+正常收尾的回合，最后一步都带着一条 `:text` 行，TURN-TRANSCRIPT 给它标 `:FINAL`。模型那一步
+若交了一条**空回复**（一个内容块都没有），那一行压根不产出 —— 回合仍以 `:completed` 收尾，
+面板上却什么都没多出来（用户报的「思考完成之后没有动作」；见 EMPTY-ANSWER-NOTE）。
+
+全是空白的正文（只有换行/空格）同样不算：`CHAT-TEXT-FOLD-SIZE` 也把它当 0 行 0 字，面板上
+与没有正文一样看不见。"
+  (loop for row in rows
+        for text = (getf row :text)
+        thereis (and (eq (getf row :kind) :text)
+                     (getf row :final)
+                     (stringp text)
+                     (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                                 text))))))
+
+(defun empty-answer-note (reason)
+  "回合收尾了、却**没有正式回答**时那条 `:error' 的正文（REASON 是 dsh 记的收尾原因）。
+
+这是 UNCLOSED-TURN-NOTE 的另一半：那边管「dsh 侧压根没收尾」，这边管「收尾了，但模型最后
+一步什么都没说」。dsh 认为这一趟正常结束（`:completed`），可面板上除了工具调用与结果什么都
+没有 —— 静悄悄地停在半路，看着就像「思考完就没动静了」。
+
+REASON 的 `:kind` 是 `:error` 时，dsh 其实已经记下了原因（`EMPTY_RESPONSE` 这类退化收尾、
+`TRANSPORT` 这类请求失败……），这里把它一并印出来：不然那句「多半是模型返回空回复」只是猜的，
+用户没法照着往下查。"
+  (concatenate
+   'string
+   (format nil "这一回合收尾了（dsh 记的收尾原因：~(~a~)~@[；~a~]），"
+           (getf reason :kind) (turn-error-text reason))
+   (if (turn-error-facts reason)
+       (concatenate
+        'string
+        "但模型这一步没有正文 —— 上面那些过程内容就是这一回合的全部产出。这次不是模型说完的，"
+        "是请求那一层先失败了（出错代码见上）；重发一句通常就过，连着失败就得看 dsh 那边。")
+       (concatenate
+        'string
+        "但模型最后一步没有正文 —— 既没有回答、也没有工具调用，上面那些过程内容就是这一回合的"
+        "全部产出。多半是模型那侧返回了空回复（这一步若有过思考，也在过程里）；再问一句通常就好。"))))
+
+(defun no-output-note (reason)
+  "一个回合**没有任何可渲染的产出**时那条 `:error' 的正文（REASON 是 dsh 记的收尾原因）。
+
+实践中这就是失败：dsh 把出错原因记在「回合」上，而不是记成一条消息（传输失败、退化收尾都是
+最常见的例子），于是面板上只剩用户那一句、看着像消息根本没发出去。REASON 里有出错事实就照实
+写出来（见 TURN-ERROR-TEXT），没有才退回原来那句泛泛的话。"
+  (let ((error (turn-error-text reason)))
+    (if error
+        (format nil "这一回合没有产出任何内容（~a）。" error)
+        "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）")))
 
 (defmethod chat:chat-backend-turn-open-p ((backend dsh-chat-backend) session)
   "dsh 侧是不是还有回合没写 turn/end（最后一个 `turn/start` 落在最后一个 `turn/end` 之后）。
@@ -523,10 +606,10 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                ;; 之前时记录里没有 turn/end，退一步看 INTERRUPTS 那张表（见
                ;; CHAT-BACKEND-INTERRUPT）。两条都不成立才当普通失败。这张表的记号在这里
                ;; **取走即清**：下一回合重新记。
-               (outcome (turn-outcome after mark))
+               (reason (turn-end-reason after mark))
                (pending (backend-take-interrupt backend session))
-               (interrupted (or (eq outcome :aborted)
-                                (and (null outcome) pending))))
+               (interrupted (or (eq (getf reason :kind) :aborted)
+                                (and (null reason) pending))))
           ;; 实时那条路：交出去的消息已经在面板上了，按同一顺序把耗时补到消息对象上，
           ;; 界面下次重画（回合结束一定会刷一次）就带上。
           (loop for message in streamed-messages
@@ -550,24 +633,40 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
               ;; 已在上一个分支里处理 —— `interrupted` 就是「:aborted 或 无 turn/end 且有
               ;; 打断记号」）。以前这里落到下面当**正常回合**，于是面板静悄悄地停在半路
               ;; （用户报的「然后就停止了」）。现在明确落一条 :error，点出还挂着哪个工具。
-              ((null outcome)
+              ((null reason)
                (append messages
                        (list (chat:make-chat-message
                               :assistant
                               (unclosed-turn-note
                                (unclosed-turn-stalled-tool after mark))
                               :kind :error :error-p t))))
-              ;; 分支按 ON-MESSAGE / ROWS 选，与原来一样：实时那条路即便收尾没多出东西，
-              ;; 也不能落到下面的「没有产出」那条去。
-              ((or on-message rows) messages)
+              ;; 回合**收尾了却没有正式回答**：模型最后一步交了一条空回复（一个内容块都
+              ;; 没有），或者只有思考、没有正文也没有工具调用。dsh 那边这算正常收尾
+              ;; （`:completed`），可 TURN-TRANSCRIPT 对那样的消息一行都不产出 —— 面板上
+              ;; 除了工具调用与结果什么都没多出来，静悄悄地停在半路（用户报的「思考完成
+              ;; 之后没有动作」）。落一条 :error 说明：它进折叠块会把框画成红色，摘要里
+              ;; 也点得出「出错」（见 FOLD.LISP）。
+              ;;
+              ;; 收尾原因是 `:error` 时走的是同一格（dsh 的 `%TURN` 把请求级的失败也记成
+              ;; 一次没有正文的收尾），说明里因此带上它记的出错代码 —— 见 EMPTY-ANSWER-NOTE。
+              ((and rows (not (turn-final-answer-p rows)))
+               (append messages
+                       (list (chat:make-chat-message
+                              :assistant (empty-answer-note reason)
+                              :kind :error :error-p t))))
+              ;; 有产出（ROWS 非空）就是正常收尾：实时那条路收尾时 `messages' 常常是空的
+              ;; （早就一条条交出去了），不能因此落到下面那条「没有产出」去；反过来，连
+              ;; ROWS 都空才是真的什么都没产出 —— 那时实时那条路也得报一声，不能静悄悄
+              ;; 收尾（见下面那条的注释）。
+              ((or rows messages) messages)
               (t
                ;; 一个回合**没有任何可渲染的产出**，实践中就是失败：dsh 把出错原因记在
-               ;; 「回合」上，而不是记成一条消息（传输失败就是最常见的例子），于是面板上
-               ;; 只剩用户那一句、看着像消息根本没发出去 —— standard 树漏了 HTTP transport
-               ;; 那次就是这么表现的。这里把它落成一条 :error 消息。
+               ;; 「回合」上，而不是记成一条消息（传输失败、退化收尾都是最常见的例子），
+               ;; 于是面板上只剩用户那一句、看着像消息根本没发出去 —— standard 树漏了
+               ;; HTTP transport 那次就是这么表现的。这里把它落成一条 :error 消息，带上
+               ;; dsh 记的出错代码（见 NO-OUTPUT-NOTE）。
                (list (chat:make-chat-message
-                      :assistant
-                      "这一回合没有产出任何内容（多半是请求失败；dsh 的会话记录里有这一回合的出错原因）"
+                      :assistant (no-output-note reason)
                       :kind :error :error-p t))))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -654,12 +753,15 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
     (values result emitted messages)))
 
 
-(defun transcript-row-message (row)
+(defun transcript-row-message (row &key tool-name)
   "把 dsh 回合记录里的一行翻成一条聊天消息。
 
 四种行与 TURN-TRANSCRIPT 的约定一一对应；多出别的种类就直接报错（宁可看见，也不要把
 不认识的东西悄悄当成正文）。`:text` 行的 `:FINAL` 决定这条是不是**正式回答**：助手那一步
-没有工具调用的才是（见 CHAT-MESSAGE 的 FINAL-P 与 FOLD.LISP），中间叙述明确标 NIL。"
+没有工具调用的才是（见 CHAT-MESSAGE 的 FINAL-P 与 FOLD.LISP），中间叙述明确标 NIL。
+
+TOOL-NAME 是这一行要挂在哪个工具上（工具结果那行由调用方从**上一条工具调用**借来，见
+EMIT-TURN-ROWS）：面板照它挑图标与标题（见 CHAT-MESSAGE-DISPLAY-CATEGORY）。"
   (ecase (getf row :kind)
     (:reasoning
      (chat:make-chat-message :assistant (getf row :text) :kind :reasoning))
@@ -671,11 +773,17 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                              (format nil "~a ~a"
                                      (getf row :name)
                                      (or (getf row :arguments) ""))
-                             :kind :tool-call))
+                             :kind :tool-call
+                             ;; 工具名带给面板：它照名字挑图标与标题（见
+                             ;; CHAT-MESSAGE-DISPLAY-CATEGORY）。
+                             :tool-name (or tool-name (getf row :name))))
     (:tool-result
      (chat:make-chat-message :assistant (getf row :text)
                              :kind :tool-result
-                             :error-p (and (getf row :is-error) t)))))
+                             :error-p (and (getf row :is-error) t)
+                             ;; 结果这行自己不带名字（见 TURN-TRANSCRIPT），由调用方从上一条
+                             ;; 工具调用借来。
+                             :tool-name tool-name))))
 
 (defun transcript-row-messages (rows durations)
   "把 ROWS（TURN-TRANSCRIPT 的行）翻成聊天消息，逐条配上 DURATIONS 里同位置的耗时。

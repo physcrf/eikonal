@@ -13,7 +13,9 @@
 ;;;   4. 消息自己的耗时（CHAT-MESSAGE-DURATION）：默认 NIL、能造能补、**不进摘要字符串**；
 ;;;   5. **相邻的要折的东西并成一个折叠块**（CHAT-TRANSCRIPT-ITEMS / CHAT-PROCESS-GROUP-SUMMARY）：
 ;;;      正式回答 / 你的消息 / 模型提问把串截断，别的都并；合并后那一行报个总账；
-;;;   6. 实时思考那个槽（CHAT-SESSION-LIVE-REASONING 一族）：追加、读回、清空。
+;;;   6. **一条过程行怎么露面**（照 dsh web 的工具行）：工具名从 %TOOL-NAME 或正文认、
+;;;      档位（图标）与标题按工具名分、总账里的分类；实时思考那个槽（第 7 节）：
+;;;      追加、读回、清空。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp；实时分片那条 dsh 回路在
@@ -280,16 +282,21 @@
 (check "空消息列表还是空"
        (null (eikonal.chat:chat-transcript-items '())))
 
-(check "合并摘要：按种类数条数（含中间叙述 / 工具报错 / 出错），行数 / 字数按各条去两端空白后相加"
-       (string= "过程：思考 2 · 工具调用 1 · 工具结果 1 · 中间叙述 1 · 工具报错 1 · 出错 1 · 共 7 条 / 7 行 / 22 字"
+(check "合并摘要：按种类数条数（工具报错并进「工具结果」一档，照 dsh web 只报规模不报行数）"
+       (string= "过程：思考 2 · 工具调用 1 · 工具结果 2 · 中间叙述 1 · 出错 1"
                 (eikonal.chat:chat-process-group-summary
                  (list *reasoning1* *reasoning2* *tool-call* *tool-result*
                        *narration* *tool-error* *error*))))
 
 (check "合并摘要：只带出现过的种类（没有工具调用就不写它）"
-       (string= "过程：思考 2 · 共 2 条 / 2 行 / 3 字"
+       (string= "过程：思考 2"
                 (eikonal.chat:chat-process-group-summary
                  (list *reasoning1* *reasoning2*))))
+
+(check "合并摘要：全是工具行时前缀写「工具」（照 dsh web 那块总账的口气）"
+       (string= "工具：工具调用 1 · 工具结果 1"
+                (eikonal.chat:chat-process-group-summary
+                 (list *tool-call* *tool-result*))))
 
 (check "合并摘要：只有一条时照它自己的说法（与一个消息一个框一致）"
        (and (string= (eikonal.chat:chat-message-fold-summary *reasoning1*)
@@ -297,14 +304,87 @@
             (string= "思考：1 行 / 1 字"
                      (eikonal.chat:chat-process-group-summary (list *reasoning1*)))))
 
-(check "合并摘要：两端空白不进总账（各条自己先 trim）"
-       (string= "过程：思考 1 · 工具结果 1 · 共 2 条 / 2 行 / 4 字"
+(check "合并摘要：各条自己先 trim（总账只数种类与条数，dsh web 那行不报行数 / 字数）"
+       (string= "过程：思考 1 · 工具结果 1"
                 (eikonal.chat:chat-process-group-summary
                  (list (message :reasoning (format nil "~%~%ab~%~%"))
                        (message :tool-result "  cd  ")))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 6. 实时思考那个槽：追加、读回、清空
+;;; 5b. 一条过程行怎么露面：工具名、档位（图标）、标题（照 dsh web 的工具行）
+;;; ---------------------------------------------------------------------------
+
+(check "工具名：后端写在 %TOOL-NAME 上的直接用"
+       (let ((m (eikonal.chat:make-chat-message :assistant "随便" :kind :tool-call
+                                                :tool-name "bash")))
+         (string= "bash" (eikonal.chat:chat-message-tool-name m))))
+
+(check "工具名：旧会话没有那一格时从正文开头认回来（工具调用那行是「名字 参数」）"
+       (and (string= "read" (eikonal.chat:chat-message-tool-name
+                            (message :tool-call "read {\"file_path\": \"a.txt\"}")))
+            (string= "bash" (eikonal.chat:chat-message-tool-name
+                             (message :tool-call "bash {\"command\": \"ls\"}")))))
+
+(check "工具名：工具结果的正文是结果本身，认不出名字（旧会话给 NIL，新会话靠 %TOOL-NAME）"
+       (null (eikonal.chat:chat-message-tool-name (message :tool-result "ok"))))
+
+(check "档位：搜索 / 读取 / 终端 / 编辑 / 代码 各按 dsh web 的 TOOL_VARIANTS 分"
+       (and (eq :search (eikonal.chat:chat-tool-display-category "grep"))
+            (eq :search (eikonal.chat:chat-tool-display-category "glob"))
+            (eq :search (eikonal.chat:chat-tool-display-category "web_search"))
+            (eq :browse (eikonal.chat:chat-tool-display-category "read"))
+            (eq :browse (eikonal.chat:chat-tool-display-category "read_image"))
+            (eq :browse (eikonal.chat:chat-tool-display-category "web_fetch"))
+            (eq :browse (eikonal.chat:chat-tool-display-category "cordis_package_inspect"))
+            (eq :terminal (eikonal.chat:chat-tool-display-category "bash"))
+            (eq :terminal (eikonal.chat:chat-tool-display-category "pwsh"))
+            (eq :edit (eikonal.chat:chat-tool-display-category "edit"))
+            (eq :edit (eikonal.chat:chat-tool-display-category "write"))
+            (eq :code (eikonal.chat:chat-tool-display-category "run_code"))))
+
+(check "档位：认不出的工具与没有名字都算 :generic"
+       (and (eq :generic (eikonal.chat:chat-tool-display-category "mystery_tool"))
+            (eq :generic (eikonal.chat:chat-tool-display-category nil))))
+
+(check "标题：按工具名给（照 dsh web 的 TOOL_TITLE_KEYS），认不出给「工具调用」"
+       (and (string= "Grep" (eikonal.chat:chat-tool-display-title "grep"))
+            (string= "读取" (eikonal.chat:chat-tool-display-title "read"))
+            (string= "读取图片" (eikonal.chat:chat-tool-display-title "read_image"))
+            (string= "Bash" (eikonal.chat:chat-tool-display-title "bash"))
+            (string= "写入" (eikonal.chat:chat-tool-display-title "write"))
+            (string= "代码" (eikonal.chat:chat-tool-display-title "run_code"))
+            (string= "查看" (eikonal.chat:chat-tool-display-title "cordis_runtime_inspect"))
+            (string= "运行 Cordis 插件" (eikonal.chat:chat-tool-display-title "cordis_run"))
+            (string= "工具调用" (eikonal.chat:chat-tool-display-title "mystery_tool"))))
+
+(check "这条消息那行画哪个图标：思考是 :think，工具行按工具名，别的 :generic"
+       (and (eq :think (eikonal.chat:chat-message-display-category
+                        (message :reasoning "想")))
+            (eq :terminal (eikonal.chat:chat-message-display-category
+                           (eikonal.chat:make-chat-message :assistant "bash {}"
+                                                           :kind :tool-call
+                                                           :tool-name "bash")))
+            (eq :generic (eikonal.chat:chat-message-display-category
+                          (message :error "炸了")))))
+
+(check "这条消息那行的标题：思考写「思考」，工具行按工具名，出错走它原来的说法"
+       (and (string= "思考" (eikonal.chat:chat-message-display-title
+                            (message :reasoning "想")))
+            (string= "Bash" (eikonal.chat:chat-message-display-title
+                             (eikonal.chat:make-chat-message :assistant "bash {}"
+                                                             :kind :tool-call
+                                                             :tool-name "bash")))
+            (string= "出错" (eikonal.chat:chat-message-display-title
+                             (message :error "炸了")))))
+
+(check "总账里的分类：工具报错不分对错，仍并进「工具结果」一档"
+       (and (string= "工具结果" (eikonal.chat:chat-process-kind-label *tool-result*))
+            (string= "工具结果" (eikonal.chat:chat-process-kind-label *tool-error*))
+            (string= "思考" (eikonal.chat:chat-process-kind-label *reasoning1*))
+            (string= "中间叙述" (eikonal.chat:chat-process-kind-label *narration*))))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 实时思考那个槽：追加、读回、清空
 ;;; ---------------------------------------------------------------------------
 
 (let ((session (eikonal.chat:make-chat-session)))

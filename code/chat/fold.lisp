@@ -85,6 +85,96 @@
           (chat-message-fold-label message)
           (chat-text-fold-summary (chat-message-text message))))
 
+;;; ---------------------------------------------------------------------------
+;;; 一条过程行怎么露面：图标与标题（照 dsh web 的笔法）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 面板把「两个正式回答之间」的过程画成一块折叠块（见 CHAT-TRANSCRIPT-ITEMS），块里
+;;; 每一行长什么样由这里决定：**哪个图标 + 什么标题 + 一行摘要**。dsh web 那边每一行是
+;;; 「[图标] 标题 · 摘要 [chevron]」（工具名决定图标与标题：Bash、读取、Grep、编辑、
+;;; 写入……）。这一层只说「哪一档图标、标题是什么」，图标本身由界面画（见 GUI 的
+;;; CHAT-DRAW-ICON）；于是无窗审计也能把这张对应表钉死。
+
+(defun chat-message-tool-name (message)
+  "这条工具行用的是哪个工具（后端给的名字）；不知道就从正文开头认回来。
+
+后端新写的消息把名字放在 CHAT-MESSAGE 的 `%TOOL-NAME` 上；**旧会话**（以及只经假后端的
+那种）没有这一格，而工具调用那条的正文是「名字 参数」（见 DSH 后端的
+TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。工具结果的正文是结果本身，
+认不出名字，给 NIL。"
+  (let ((name (%chat-message-tool-name message)))
+    (if (and (stringp name) (plusp (length name)))
+        name
+        (when (eq (chat-message-kind message) :tool-call)
+          (let* ((text (chat-message-text message))
+                 (end (position-if (lambda (char)
+                                     (member char '(#\Space #\Tab #\Newline #\Return)))
+                                   text)))
+            (when (and end (plusp end))
+              (subseq text 0 end)))))))
+
+(defun chat-tool-display-category (tool-name)
+  "工具名 → 展示档（图标 + 标题）。认不出的（含 NIL）算 `:generic`。
+
+档位照 dsh web 的工具行分类（见其 TOOL_VARIANTS）：搜索（grep/glob/web_search）、读取
+（read/read_image/web_fetch/查看类）、终端（bash/pwsh）、编辑（edit/write）、代码
+（run_code）。各档共用一种图标：搜索是放大镜、读取是文稿、终端是提示符、编辑是铅笔、
+代码是 λ。"
+  (cond
+    ((null tool-name) :generic)
+    ((member tool-name '("grep" "glob" "web_search") :test #'string-equal) :search)
+    ((member tool-name '("read" "read_image" "web_fetch"
+                         "cordis_package_inspect" "cordis_runtime_inspect")
+             :test #'string-equal)
+     :browse)
+    ((member tool-name '("bash" "pwsh") :test #'string-equal) :terminal)
+    ((member tool-name '("edit" "write") :test #'string-equal) :edit)
+    ((member tool-name '("run_code") :test #'string-equal) :code)
+    (t :generic)))
+
+(defun chat-message-display-category (message)
+  "这条消息那行前面画哪个图标：`:think` / `:search` / `:browse` / `:terminal` /
+`:edit` / `:code` / `:generic`。
+
+推理是 `:think`（dsh web 的 IconThinkOutline）；工具调用与工具结果按工具名分档（见
+CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断）是 `:generic`。"
+  (case (chat-message-kind message)
+    (:reasoning :think)
+    ((:tool-call :tool-result) (chat-tool-display-category (chat-message-tool-name message)))
+    (t :generic)))
+
+(defparameter +chat-tool-display-titles+
+  '(("grep" . "Grep")
+    ("glob" . "Glob")
+    ("web_search" . "网页搜索")
+    ("web_fetch" . "网页获取")
+    ("read" . "读取")
+    ("read_image" . "读取图片")
+    ("bash" . "Bash")
+    ("pwsh" . "Pwsh")
+    ("edit" . "编辑")
+    ("write" . "写入")
+    ("run_code" . "代码")
+    ("cordis_package_inspect" . "查看")
+    ("cordis_runtime_inspect" . "查看")
+    ("cordis_run" . "运行 Cordis 插件")
+    ("cordis_stop" . "停止 Cordis 插件")
+    ("cordis_undefine" . "移除 Cordis 插件"))
+  "工具名 → 行标题（照 dsh web 的 TOOL_TITLE_KEYS 那几张表）。认不出的走 `工具调用`。")
+
+(defun chat-tool-display-title (tool-name)
+  "工具名那一行的标题（认不出给 `工具调用`）。"
+  (or (cdr (assoc tool-name +chat-tool-display-titles+ :test #'string-equal))
+      "工具调用"))
+
+(defun chat-message-display-title (message)
+  "这条过程行的标题：推理写「思考」；工具行按工具名给（Bash / 读取 / 编辑……）；别的
+按它原来的说法（中间叙述 / 出错 / 打断……，见 CHAT-MESSAGE-FOLD-LABEL）。"
+  (case (chat-message-kind message)
+    (:reasoning "思考")
+    ((:tool-call :tool-result) (chat-tool-display-title (chat-message-tool-name message)))
+    (t (chat-message-fold-label message))))
+
 (defun chat-message-default-fold-p (message)
   "这条消息要不要**默认**折成一行摘要。
 
@@ -145,31 +235,37 @@
       (flush))
     (nreverse items)))
 
+(defun chat-process-kind-label (message)
+  "一串过程内容报总账时，这条算哪一类（工具结果不分对错，都并进「工具结果」一档）。"
+  (case (chat-message-kind message)
+    (:reasoning "思考")
+    (:tool-call "工具调用")
+    (:tool-result "工具结果")
+    (t (chat-message-fold-label message))))
+
 (defun chat-process-group-summary (messages)
-  "一串要折的内容（不止一条）的一行摘要，例如
-「过程：思考 3 · 工具结果 2 · 共 5 条 / 88 行 / 12345 字」。
+  "一串要折的内容（不止一条）的一行摘要，照 dsh web 的笔法报个总账，例如
+「过程：思考 3 · 工具调用 2 · 工具结果 2」。
 
 只给一条就照它自己的说法（与一个消息一个框时一致）；不止一条才报总账：按**种类**数条数
-（思考 / 工具调用 / 工具结果 / 工具报错 / 中间叙述 / 出错 / 打断 …，按第一次出现的顺序写），
-再把各条的「N 行 / M 字」加起来（数法见 CHAT-TEXT-FOLD-SIZE，两端空白不算）。"
+（思考 / 工具调用 / 工具结果 / 中间叙述 / 出错 / 打断 …，按第一次出现的顺序写）。**不报
+行数与字数**：dsh web 那行只报「N 次工具调用 · N 条消息」这种规模，行数/字数由每一条
+自己的摘要说（见 CHAT-MESSAGE-FOLD-SUMMARY）。
+
+前缀给读者一个「这是什么」：全是工具行时写「工具」，别的一律「过程」。"
   (if (null (rest messages))
       (chat-message-fold-summary (first messages))
       (let ((order '())
             (counts (make-hash-table :test #'equal))
-            (lines 0)
-            (chars 0))
+            (tool-only t))
         (dolist (message messages)
-          (let ((label (chat-message-fold-label message)))
+          (let ((label (chat-process-kind-label message)))
             (unless (gethash label counts)
               (push label order))
             (incf (gethash label counts 0)))
-          (multiple-value-bind (message-lines message-chars)
-              (chat-text-fold-size (chat-message-text message))
-            (incf lines message-lines)
-            (incf chars message-chars)))
-        (format nil "过程：~{~a~^ · ~} · 共 ~d 条 / ~d 行 / ~d 字"
+          (unless (member (chat-message-kind message) '(:tool-call :tool-result))
+            (setf tool-only nil)))
+        (format nil "~a：~{~a~^ · ~}"
+                (if tool-only "工具" "过程")
                 (loop for label in (nreverse order)
-                      collect (format nil "~a ~d" label (gethash label counts)))
-                (length messages)
-                lines
-                chars))))
+                      collect (format nil "~a ~d" label (gethash label counts)))))))
