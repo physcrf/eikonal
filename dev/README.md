@@ -272,7 +272,7 @@ cd dev/repl
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
-#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/正式回答整段、之间含中间叙述与报错全折、过程行的图标+标题、开新对话/C-c C-c 打断命令（118 项）
+#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/正式回答整段、之间含中间叙述与报错全折、过程行的图标+标题、过程串的**行级展开**（点整串展开、点某条成员只翻那一条）、开新对话/C-c C-c 打断命令（122 项）
 #   sbcl --non-interactive --load probe-question-box.lisp  # 模型问人时那个选择框：真画出来、↑/↓ 挪高亮、回车交答案；走真 ANSWER-USER-QUESTIONS 时等人记号立/放（13 项；不用模型/网络）
 #   sbcl --non-interactive --load probe-question-choice-redraw.lisp  # 选择框 ↑/↓ 只局部重画那条记录、不整段重放对话面板（17 项）
 #   sbcl --non-interactive --load probe-live-reasoning.lisp          # 实时思考框：固定 6 行往上滚、刷新 0 次整段重放、槽清空后收掉、那口钟自己驱动（10 项）

@@ -233,6 +233,13 @@
 ;;; M 字」），**点那个框**展开成全文，再点一下收回。展开状态按**消息对象**记（同一个会话
 ;;; 里可以只展开你关心的那几段）；键盘另有 `C-x t` 一条「全部展开 / 全部收起」。
 ;;;
+;;; **一串过程内容里还能逐行展开**（用户 2026-10-13 要的，照 dsh web 的行级 DisclosureRow）：
+;;; 两个正式回答之间的东西并成一个框（见 CHAT-TRANSCRIPT-ITEMS），整串收着时只有一行总账；
+;;; 点开整串之后，里面**每一条**各是一个自己的折叠行（图标 + 标题 · 摘要），**作为整串框
+;;; 的兄弟接在它下面**、缩进 16 像素（套在里面会拿到局部坐标，点击撞不上 —— 见
+;;; CHAT-DRAW-FOLDED），点哪条翻哪条。串自己的状态与成员各自的状态分开两张表
+;;; （*CHAT-EXPANDED-GROUPS* / *CHAT-EXPANDED-MESSAGES*）。
+;;;
 ;;; 摘要后面跟的是**这件事自己的耗时**（「（2.3 秒）」），由后端算好填在
 ;;; CHAT-MESSAGE-DURATION 上（见 DSH 后端的 TURN-ROW-DURATIONS）。原来那一句「（点一下
 ;;; 展开 / 收起）」用户嫌它没用，去掉了 —— 可点用行首的箭头表示，省下的位置给耗时；算不出
@@ -245,22 +252,32 @@
 ;;; 2026-10-12 改的）；你的消息与模型提问照旧整段显示。整段含报错时框画成红色（见
 ;;; CHAT-FOLD-ITEM-INK）。这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来。
 ;;;
-;;; 点得到哪一块，靠显示时记下的纵向区间：面板每次整段重画，画每个框的前后各读一次
-;;; STREAM-CURSOR-POSITION，得到 (message y1 y2)，HANDLE-EVENT 拿点击的 y 去撞这些区间
-;;; （以前窗口顶部的标签栏也用同一套「显示时记区间、点击撞区间」的做法，只是区间是横的；
-;;; 那条标签栏已经去掉，这里仍是面板自己的点击通路）。
+;;; 点得到哪一块，靠显示时记下的纵向区间：面板每次整段重画，画每个框 / 每条成员行之后
+;;; 取**它那条输出记录**的外接矩形，得到 (item y1 y2)（不是文本光标，理由见
+;;; CHAT-DRAW-FOLDED）；HANDLE-EVENT 拿点击的 y 去撞这些区间（有多个同时盖住时取最矮
+;;; 那条，见 CHAT-FOLDED-REGION-AT），于是成员行不会跟整串那行总账抢点击。
 
 (defvar *chat-expanded-messages* (make-hash-table :test #'eq)
   "已经展开的略缩消息（消息对象 → T）。表一开始是空的，也就是**默认全部略缩**。
 
 按消息对象认（EQ），不按位置：会话里追加新消息、面板整段重画都不会让某一段的展开状态
-跑到别段身上。思考与长消息**共用这一张表**（同一套机制，不另开一份状态）。")
+跑到别段身上。思考与长消息**共用这一张表**（同一套机制，不另开一份状态）；过程串自己的
+展开状态另有一张（见 *CHAT-EXPANDED-GROUPS*）。")
+
+(defvar *chat-expanded-groups* (make-hash-table :test #'eq)
+  "已经展开的**过程串**（键 = 那一串的第一条消息 → T）。与 *CHAT-EXPANDED-MESSAGES* 分开记。
+
+分开是必须的：串的键一直是它的第一条消息（串往后长时第一条稳定），而串展开之后**那一条
+自己**也是一行、也能单独点开（见 CHAT-DRAW-FOLDED-MEMBER）——两件事要是共用一格状态，
+点整串与点第一行就成了同一个开关。")
 
 (defvar *chat-folded-regions* (make-hash-table :test #'eq)
-  "面板 → 最近一帧里每个略缩框的纵向区间 (item y1 y2)。
+  "面板 → 最近一帧里每个略缩框 / 成员行的纵向区间 (item y1 y2)。
 
-ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函数整段重画，所以它在开头把这条
-面板的清空、边画边记；HANDLE-EVENT 只用这一份（不是每次点击都重新算一遍布局）。")
+ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED 与 CHAT-DRAW-FOLDED-MEMBER）。一串
+展开后，那行总账与里面各成员行**各记一个区间**（成员是它的兄弟、画在下面，互不重叠）。
+显示函数整段重画，所以它在开头把这条面板的清空、边画边记；HANDLE-EVENT 只用这一份
+（不是每次点击都重新算一遍布局）。")
 
 (defun chat-message-expanded-p (message)
   "这条消息现在是不是展开的。"
@@ -277,27 +294,48 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
   "把这条消息在展开 / 略缩之间翻一下，返回翻完之后的状态。"
   (set-chat-message-expanded message (not (chat-message-expanded-p message))))
 
+(defun chat-group-expanded-p (key)
+  "这一串过程内容（KEY 是它的第一条消息）现在是不是展开的。"
+  (and (gethash key *chat-expanded-groups*) t))
+
+(defun set-chat-group-expanded (key expanded)
+  "把这一串过程内容设成展开 / 略缩，返回它现在是不是展开的。"
+  (if expanded
+      (setf (gethash key *chat-expanded-groups*) t)
+      (remhash key *chat-expanded-groups*))
+  (chat-group-expanded-p key))
+
+(defun toggle-chat-group (key)
+  "把这一串过程内容在展开 / 略缩之间翻一下，返回翻完之后的状态。"
+  (set-chat-group-expanded key (not (chat-group-expanded-p key))))
+
 ;;; 一个**折叠项**：要么是一条消息（很长的正文，或单独一条过程内容），要么是一串过程内容
 ;;; （见 EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS —— 相邻的思考/工具调用/工具结果并成的一个
-;;; 消息列表）。展开状态都记在**键**上：过程串的键是它的第一条消息（串是往后长的，第一条
-;;; 稳定，新来的过程内容不会把状态抖掉），别的消息的键就是它自己。下面这几个是面板画框、
-;;; 命中与 `C-x t` 共用的那套。
+;;; 消息列表）。状态分两格记：**整串**一格（键是它的第一条消息，串是往后长的，第一条
+;;; 稳定）、**每条成员消息**各一格（键就是它自己）。所以点开整串、再点开里面第一条，是
+;;; 两个独立的开关。下面这几个是面板画框、命中与 `C-x t` 共用的那套。
 
 (defun chat-fold-item-key (item)
   "折叠项 ITEM 的展开状态键：过程串取第一条消息，单条消息就是它自己。"
   (if (consp item) (first item) item))
 
 (defun chat-fold-item-expanded-p (item)
-  "这一项现在是不是展开的。"
-  (chat-message-expanded-p (chat-fold-item-key item)))
+  "这一项现在是不是展开的：过程串看串自己的状态，单条消息看它自己的。"
+  (if (consp item)
+      (chat-group-expanded-p (first item))
+      (chat-message-expanded-p item)))
 
 (defun set-chat-fold-item-expanded (item expanded)
   "把这一项设成展开 / 略缩，返回它现在是不是展开的。"
-  (set-chat-message-expanded (chat-fold-item-key item) expanded))
+  (if (consp item)
+      (set-chat-group-expanded (first item) expanded)
+      (set-chat-message-expanded item expanded)))
 
 (defun toggle-chat-fold-item (item)
   "把这一项在展开 / 略缩之间翻一下，返回翻完之后的状态。"
-  (toggle-chat-message (chat-fold-item-key item)))
+  (if (consp item)
+      (toggle-chat-group (first item))
+      (toggle-chat-message item)))
 
 (defun chat-fold-item-summary (item)
   "这一项的那行摘要，照 dsh web 的笔法：**一条过程行**是「标题 · N 行 / M 字」
@@ -363,32 +401,43 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
                  (chat:chat-session-messages session)))
 
 (defun foldable-messages (session)
-  "SESSION 里所有**默认要略缩的项**的键，按时间顺序。
+  "SESSION 里所有**要折的消息**，按时间顺序。
 
-判断在语言中立那一层（CHAT-MESSAGE-DEFAULT-FOLD-P）：报错一律不算（要一眼看见）；其余
-过程性的三种（思考 / 工具调用 / 工具结果）一律算，别的种类超过 2000 字符算。**一串过程
-内容只算一个键**（它的第一条消息，见 CHAT-FOLD-ITEM-KEY），因为面板把它画成一个框。
-`C-x t` 翻的就是这一批。"
+判断在语言中立那一层（CHAT-MESSAGE-DEFAULT-FOLD-P）：正式回答 / 你的消息 / 模型提问不算，
+其余一律算。现在**每条过程行各算一个**（面板展开一串之后，每行都能单独点开，见
+CHAT-DRAW-FOLDED-MEMBER），所以 `C-x t` 会把整串里每一条也一起翻。"
+  (remove-if-not #'chat:chat-message-default-fold-p
+                 (chat:chat-session-messages session)))
+
+(defun foldable-groups (session)
+  "SESSION 里所有**过程串**的键（串的第一条消息），按时间顺序。
+
+串自己的展开状态记在 *CHAT-EXPANDED-GROUPS* 上（见 CHAT-GROUP-EXPANDED-P），与成员各自
+的状态分开；`C-x t` 也要翻整串，所以单列这一批。"
   (let ((keys '()))
     (dolist (item (chat:chat-transcript-items (chat:chat-session-messages session)))
-      (cond ((consp item) (push (first item) keys))
-            ((chat:chat-message-default-fold-p item) (push item keys))))
+      (when (consp item) (push (first item) keys)))
     (nreverse keys)))
 
 (defun set-all-chat-message-expanded (session expanded)
-  "把 SESSION 里每一条要略缩的消息都设成展开 / 略缩，返回 EXPANDED。"
+  "把 SESSION 里每条要折的消息、以及每个过程串都设成展开 / 略缩，返回 EXPANDED。"
   (dolist (message (foldable-messages session))
     (set-chat-message-expanded message expanded))
+  (dolist (key (foldable-groups session))
+    (set-chat-group-expanded key expanded))
   (and expanded t))
 
 (defun toggle-all-chat-message-expanded (session)
   "全部展开 / 全部收起：**只要还有收着的就全展开**，否则全收起。
 
-这样一下是「都给我看」、再一下是「都收起来」，不会翻出一堆半开半合的状态。"
+收着的既可能是某条过程行，也可能是某个过程串（串收着时里面的行根本看不见），所以两批
+都要看。这样一下是「都给我看」、再一下是「都收起来」，不会翻出一堆半开半合的状态。"
   (set-all-chat-message-expanded
    session
-   (some (lambda (message) (not (chat-message-expanded-p message)))
-         (foldable-messages session))))
+   (or (some (lambda (message) (not (chat-message-expanded-p message)))
+             (foldable-messages session))
+       (some (lambda (key) (not (chat-group-expanded-p key)))
+             (foldable-groups session)))))
 
 (defun set-all-chat-reasoning-expanded (session expanded)
   "把 SESSION 里每一条思考都设成展开 / 略缩（旧名字；只作用于思考消息）。"
@@ -432,10 +481,11 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
   (format pane "~c" (chat-category-glyph category)))
 
 (defun chat-draw-message-unfolded (pane message &key label)
-  "把一条消息的全文写出来。LABEL 为真时先写它那一行**图标 + 标题**（照 dsh web 的笔法：
-  思考 / Bash / 读取 / 编辑……，见 EIKONAL.CHAT 的 CHAT-MESSAGE-DISPLAY-CATEGORY 与
-  -TITLE）—— 折叠框里并着多条过程内容时靠它认得出谁是谁；单条时不写（框上那行摘要已经
-  报过是哪一种、也画过图标了）。
+  "把一条消息的全文写出来。LABEL 为真时先写它那个**行内前缀**（「你：」「dsh：」「问题：」，
+  见 CHAT-MESSAGE-LABEL）—— 现在走这条路的只有**不折的**那几种消息（正式回答、你的消息、
+  模型提问，见 GUI 的 CHAT-DRAW-ITEM）；过程行各自有一个折叠行，前缀在那里画（见
+  CHAT-DRAW-FOLDED-MEMBER）。单条过程内容展开时正文也不写前缀（框上那行摘要已经报过是
+  哪一种、也画过图标了）。
 
 **助手的正常回答走本地富文本**（与 CHAT-DRAW-MESSAGE 同一条路）；过程性的那些按原文整段
 画（它们本来就不是给人「读」的正文）。"
@@ -443,12 +493,51 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
     (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
       (let ((text (string-right-trim '(#\Newline #\Return)
                                      (chat:chat-message-text message))))
+        ;; 过程行的图标 + 标题（照 dsh web）由 CHAT-DRAW-FOLDED-MEMBER 画；这里只可能是
+        ;; 不折的那几种消息，恢复它们原本的行内前缀（原来这里误写成了图标 + 标题，于是
+        ;; 正式回答顶上会多出「• 中间叙述」，2026-10-13 行级折叠这一批改回来）。
         (when label
-          (chat-draw-icon pane (chat:chat-message-display-category message))
-          (format pane " ~a~%" (chat:chat-message-display-title message)))
+          (format pane "~a" (chat-message-label message)))
         (if (chat-markdown-message-p message)
             (chat-draw-markdown pane message text)
             (format pane "~a~%" text))))))
+
+(defun chat-draw-folded-member (pane message)
+  "把一串过程内容里的**一条**画成它自己的折叠行（照 dsh web 的 DisclosureRow）。
+
+略缩时是「▸ [图标] 标题 · N 行 / M 字（耗时）」，展开时那行下面跟这条的全文。区间按
+**这条消息**记进 *CHAT-FOLDED-REGIONS*，于是点它只翻这一条；整串那行总账另有自己的区间
+（见 CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻整串。
+
+只在外层那一串**已经展开**时才会被画到（收着时整串只剩一行总账）。它是整串框的**兄弟**
+（顶层记录，坐标就是流坐标；套在里面会拿到局部坐标，点击撞不上，见 CHAT-DRAW-FOLDED 的
+注释）。整串自己的展开状态另记在 *CHAT-EXPANDED-GROUPS* 上，与这一条的状态分开。"
+  (let ((expanded (chat-message-expanded-p message)))
+    (eikonal.clim:stream-close-text-output-record pane)
+    (multiple-value-bind (cx cy)
+        (eikonal.clim:stream-cursor-position pane)
+      (declare (ignore cy))
+      (let ((record
+              (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
+                (eikonal.clim:surrounding-output-with-border
+                    (pane :shape :rounded :padding-x 6 :padding-y 2)
+                  (format pane "~a " (if expanded "▾" "▸"))
+                  (chat-draw-icon pane (chat:chat-message-display-category message))
+                  (format pane " ~a · ~a~@[（~a）~]~%"
+                          (chat:chat-message-display-title message)
+                          (chat:chat-text-fold-summary (chat:chat-message-text message))
+                          (let ((duration (chat:chat-message-duration message)))
+                            (and duration (chat-format-duration duration))))
+                  (when expanded
+                    (chat-draw-message-unfolded pane message))))))
+        ;; 收掉文本记录，框记录这时才在流坐标里（见 CHAT-DRAW-FOLDED 的注释）。
+        (eikonal.clim:stream-close-text-output-record pane)
+        (multiple-value-bind (x1 y1 x2 y2)
+            (eikonal.clim:bounding-rectangle* record)
+          (declare (ignore x1 x2))
+          (push (list message y1 y2) (gethash pane *chat-folded-regions*))
+          ;; 光标挪到框下沿：下一条成员 / 后面的内容排在它下面。
+          (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
 
 (defun chat-draw-folded (pane item)
   "把一项要略缩的内容画成一个框：略缩时框里只有一行摘要，展开时框住全文。
@@ -456,13 +545,21 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED）。显示函�
 ITEM 要么是一条消息（很长的正文，或单独一条过程内容），要么是一串过程内容（相邻的思考/
 工具调用/工具结果并成的一个消息列表，见 EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS）。合并之后
 两个回答之间只占**一个**框、报个总账（见 CHAT-FOLD-ITEM-SUMMARY）；展开时框里一条条按
-时间顺序画全文。展开状态记在这一项的键上（见 CHAT-FOLD-ITEM-KEY）。
+时间顺序各画成一个**自己的折叠行**（见 CHAT-DRAW-FOLDED-MEMBER，行级展开是用户
+2026-10-13 要的）。展开状态按**项**记：整串一格（*CHAT-EXPANDED-GROUPS*）、每条成员
+各一格（*CHAT-EXPANDED-MESSAGES*），两者分开（见 *CHAT-EXPANDED-GROUPS* 的注释）。
 
 摘要那一行由界面按语言中立那一层造（见 CHAT-FOLD-ITEM-SUMMARY）：单条过程行是「[图标]
 标题 · N 行 / M 字」，串起来那块是 CHAT-PROCESS-GROUP-SUMMARY 的总账。这里加箭头与
 **这一项自己的耗时**（单条是它自己的，一串是各条之和，见 CHAT-FOLD-ITEM-DURATION），
 以及边框。边框颜色：过程串是灰的，单条按它自己的墨色（见 CHAT-FOLD-ITEM-INK）。展开时
-一串里的每一条各画一行**图标 + 标题**再跟正文（见 CHAT-DRAW-MESSAGE-UNFOLDED）。
+一串里的每一条各画成一个自己的折叠行（见 CHAT-DRAW-FOLDED-MEMBER），**作为整串框的兄弟
+接在它下面**、缩进 16 像素 —— 不套在整串框里面：内层记录的坐标是外层记录的局部坐标
+（见下），点击撞的是流坐标。
+
+**两处区间**：整串那行总账一个区间（只有那一行高）、里面每条成员各自一个（画在它下面，
+互不重叠）。命中取**最矮**那条（见 CHAT-FOLDED-REGION-AT）：点总账那行翻整串，点某条
+成员翻那一条。
 
 箭头就是「可点」的提示（原来还写一句「（点一下展开 / 收起）」，用户要求换成耗时）；耗时
 没有（假后端、旧会话、算不出来）就只留箭头，别硬编一个数。耗时与摘要一样由界面量宽，
@@ -478,6 +575,11 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
   2. 就算改用 `STREAM-CLOSE-TEXT-OUTPUT-RECORD` 直接把文本记录收掉，`SURROUNDING-OUTPUT-
      WITH-BORDER` 插进来的那条框记录也**不会让文本光标往下走** —— 实测两个框画在同一行
      上（后一个 x 接着前一个），后面的正文跟着排到框右边。
+
+  3. **记录套记录时坐标不是流坐标**：成员行要是画在整串那条框的 `WITH-OUTPUT-TO-OUTPUT-
+     RECORD` 里面，它的外接矩形是**外层记录的局部坐标**（实测：整串 y=(727 891)，成员
+     却是 (56 94)），拿它去撞点击的流坐标永远不中。所以成员行是整串框的**兄弟**，各是
+     顶层记录。
 
 所以这里：画完框先收掉文本记录（框记录这时才被摆进流坐标，外接矩形才是流坐标；在那之前
 读到的是它自己的局部坐标，从负值起算），取它的 `y1`/`y2` 当区间，再把光标显式挪到框
@@ -502,13 +604,11 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
                           (chat-fold-item-summary item)
                           (let ((duration (chat-fold-item-duration item)))
                             (and duration (chat-format-duration duration))))
-                  (when expanded
-                    (if (consp item)
-                        ;; 一串过程内容：一条条列出来，各带自己的图标 + 标题一行。
-                        (dolist (message messages)
-                          (chat-draw-message-unfolded pane message :label t))
-                        ;; 单独一条：框上那行摘要已经报过是哪一种、也画过图标了，正文不再重复。
-                        (chat-draw-message-unfolded pane (first messages))))))))
+                  (when (and expanded (not (consp item)))
+                    ;; 单独一条：框上那行摘要已经报过是哪一种、也画过图标了，正文不再重复。
+                    ;; 一串的成员**不画在这里** —— 它们要作为兄弟框接在整串下面画（理由见
+                    ;; 函数注释里那条「内层记录是局部坐标」的实测）。
+                    (chat-draw-message-unfolded pane (first messages)))))))
         ;; 收掉文本记录，框记录这时才在流坐标里（见函数注释）。
         (eikonal.clim:stream-close-text-output-record pane)
         (multiple-value-bind (x1 y1 x2 y2)
@@ -516,7 +616,21 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
           (declare (ignore x1 x2))
           (push (list item y1 y2) (gethash pane *chat-folded-regions*))
           ;; 光标挪到框下沿：后面的内容排在框下面（不这么做会接着画在框右边）。
-          (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
+          (setf (eikonal.clim:stream-cursor-position pane) (values cx y2))
+          ;; 一串展开：里面每条各画一个自己的折叠行，作为整串框的**兄弟**接在下面，右边
+          ;; 缩进 16 像素表示从属。**不能套在整串框里面**：内层 `SURROUNDING-OUTPUT-WITH-
+          ;; BORDER` 记录建在外层那条 `WITH-OUTPUT-TO-OUTPUT-RECORD` 的局部坐标里，它的
+          ;; 外接矩形是局部坐标（实测：整串区间 y=(727 891)，成员却是 (56 94)），点击
+          ;; 撞的是流坐标，套在里面永远不中。兄弟框各是顶层记录，坐标就是流坐标。
+          (when (and expanded (consp item))
+            (setf (eikonal.clim:stream-cursor-position pane) (values (+ cx 16) y2))
+            (dolist (message messages)
+              (chat-draw-folded-member pane message))
+            ;; 收尾把 x 挪回这一项的左沿：后面的项不跟着缩进。
+            (multiple-value-bind (ex ey)
+                (eikonal.clim:stream-cursor-position pane)
+              (declare (ignore ex))
+              (setf (eikonal.clim:stream-cursor-position pane) (values cx ey)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 模型此刻正在生成的思考：一个固定高度的实时框（见 EIKONAL.CHAT 的会话实时槽）
@@ -956,21 +1070,34 @@ REFRESH-CHAT-TRANSCRIPT）；回落的调用放在锁**外面**，不然同一�
             (eikonal.clim:sheet-grafted-p pane))
        (refresh-chat-transcript frame)))))
 
+(defun chat-folded-region-at (pane y)
+  "Y 落在的那个略缩区间，没有就是 NIL；万一有几个同时盖住 Y，取**最矮**的一条。
+
+一串过程内容展开后，整串那行总账与里面每条成员各记一个区间，它们**互不重叠**（成员画在
+整串下面，见 CHAT-DRAW-FOLDED）；取最矮只是兜底：真出现嵌套时也总是点到里面那个更细的
+目标。"
+  (let ((hit nil)
+        (hit-height nil))
+    (dolist (region (gethash pane *chat-folded-regions*) hit)
+      (destructuring-bind (item y1 y2) region
+        (declare (ignore item))
+        (when (and (<= y1 y) (< y y2))
+          (let ((height (- y2 y1)))
+            (when (or (null hit) (< height hit-height))
+              (setf hit region hit-height height))))))))
+
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-pane)
                                       (event eikonal.clim:pointer-button-press-event))
-  "点面板上的略缩框（思考 / 超限的工具或正文）：展开 / 收起那一条。
+  "点面板上的略缩行 / 框：展开 / 收起那一条或那一串。
 
 命中靠最近一帧记下的区间（见 *CHAT-FOLDED-REGIONS*），所以只有**框自己**那几行是
-开关；点别处照旧什么都不做（面板没有别的点击行为）。"
+开关；点别处照旧什么都不做（面板没有别的点击行为）。整串展开后里面每条成员各有一个
+区间（见 CHAT-FOLDED-REGION-AT）：点某条成员只翻那一条，点整串那行总账才翻整串。"
   (let* ((y (eikonal.clim:pointer-event-y event))
-         (hit (find-if (lambda (region)
-                         (destructuring-bind (item y1 y2) region
-                           (declare (ignore item))
-                           (and (<= y1 y) (< y y2))))
-                       (gethash pane *chat-folded-regions*))))
+         (hit (chat-folded-region-at pane y)))
     (when hit
-      ;; 命中键是**项**（一串过程内容时是那个列表，见 CHAT-DRAW-FOLDED 与
-      ;; CHAT-FOLD-ITEM-KEY）；用 TOGGLE-CHAT-FOLD-ITEM 而不是 TOGGLE-CHAT-MESSAGE。
+      ;; 命中项是**项**（一串过程内容时是那个列表，见 CHAT-DRAW-FOLDED 与
+      ;; CHAT-FOLD-ITEM-KEY）；用 TOGGLE-CHAT-FOLD-ITEM 分派到串 / 单条那两格状态。
       (toggle-chat-fold-item (first hit))
       (refresh-chat-transcript (eikonal.clim:pane-frame pane)))))
 
@@ -1652,10 +1779,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 
 (eikonal.clim:define-command (com-chat-toggle-folded :name "Fold or unfold long messages"
                                                      :command-table global-table) ()
-  "全部展开 / 全部收起这条会话里**要略缩的消息**（思考 + 超限的工具/正文）。
+  "全部展开 / 全部收起这条会话里**要略缩的消息与过程串**（思考 + 超限的工具/正文；串打开
+后里面每条也一起翻）。
 
-一条一条地翻也可以：**点那个框**（见「长消息（含思考）：略缩框」）。这条键是「都给我看 /
-都收起来」那个整体开关 —— 思考框那套推广过来之后，它管的就不只是思考了。"
+一条一条地翻也可以：**点那个框 / 那条行**（见「长消息（含思考）：略缩框」）。这条键是
+「都给我看 / 都收起来」那个整体开关 —— 思考框那套推广过来之后，它管的就不只是思考了。"
   (let* ((frame eikonal.clim:*application-frame*)
          (session (and (typep frame 'climacs) (frame-chat-session frame))))
     (when session

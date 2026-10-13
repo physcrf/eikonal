@@ -7,7 +7,9 @@
 ;;;   1. 略缩说法怎么算（两端空白不算，行数是正文自己的行数）；
 ;;;   2. 默认全部略缩；展开状态**按消息对象**记，翻一条不动别的；翻两下回到原样；
 ;;;   3. 全部展开 / 全部收起：只要还有收着的就全展开，否则全收起；
-;;;   4. 只有思考消息参与（同会话里的正文、工具消息不受影响）。
+;;;   4. 只有思考消息参与（同会话里的正文、工具消息不受影响）；
+;;;   5. 行级展开（2026-10-13）：一串过程内容自己的状态与里面每条成员的状态分成两格记，
+;;;      翻整串不动成员，翻成员不动整串；`C-x t` 两批都管。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里。
 ;;;
@@ -128,6 +130,52 @@
   (check "会话里没有思考时按一下什么也不做"
          (progn (eikonal.clim.base::toggle-all-chat-reasoning session)
                 (not (eikonal.clim.base::chat-reasoning-expanded-p plain)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 行级展开（2026-10-13）：串自己的状态与里面每条成员的状态分开
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 一串过程内容打开之后，里面每条各自是一个折叠行（GUI 的 CHAT-DRAW-FOLDED-MEMBER）。
+;;; 这里验的是**状态那一半**：整串与第一条不是同一个开关（键都是第一条消息，所以必须用
+;;; 两张表）、翻一条不动别的、`C-x t` 两批都管、`FOLDABLE-MESSAGES` 不再只算串头。
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (first (eikonal.chat:chat-append-message session :assistant "one" :kind :reasoning))
+       (second (eikonal.chat:chat-append-message session :assistant "two" :kind :reasoning))
+       (group (list first second)))
+  (check "默认整串与里面每一条都收着"
+         (and (not (eikonal.clim.base::chat-fold-item-expanded-p group))
+              (not (eikonal.clim.base::chat-message-expanded-p first))
+              (not (eikonal.clim.base::chat-message-expanded-p second))))
+  (check "展开整串不动里面每一条（串与第一行不是同一个开关）"
+         (and (eikonal.clim.base::toggle-chat-fold-item group)
+              (eikonal.clim.base::chat-group-expanded-p first)
+              (not (eikonal.clim.base::chat-message-expanded-p first))
+              (not (eikonal.clim.base::chat-message-expanded-p second))))
+  (check "单翻第一条：串还开着、第二条不动"
+         (and (eikonal.clim.base::toggle-chat-message first)
+              (eikonal.clim.base::chat-group-expanded-p first)
+              (eikonal.clim.base::chat-message-expanded-p first)
+              (not (eikonal.clim.base::chat-message-expanded-p second))))
+  (check "整串收起：第一条自己的状态留着（再打开整串那条还开着）"
+         (and (not (eikonal.clim.base::toggle-chat-group first))
+              (not (eikonal.clim.base::chat-group-expanded-p first))
+              (eikonal.clim.base::chat-message-expanded-p first)))
+  (check "FOLDABLE-MESSAGES 现在每条成员都算，FOLDABLE-GROUPS 只列串头"
+         (let ((foldable (eikonal.clim.base::foldable-messages session))
+               (groups (eikonal.clim.base::foldable-groups session)))
+           (and (member first foldable :test #'eq)
+                (member second foldable :test #'eq)
+                (equal groups (list first)))))
+  (check "C-x t 全展开：串与里面每一条都开；再按一次全收"
+         (and (eikonal.clim.base::toggle-all-chat-message-expanded session)
+              (eikonal.clim.base::chat-group-expanded-p first)
+              (eikonal.clim.base::chat-message-expanded-p first)
+              (eikonal.clim.base::chat-message-expanded-p second)
+              (not (eikonal.clim.base::toggle-all-chat-message-expanded session))
+              (not (eikonal.clim.base::chat-group-expanded-p first))
+              (not (eikonal.clim.base::chat-message-expanded-p first))
+              (not (eikonal.clim.base::chat-message-expanded-p second)))))
 
 ;;; 折叠框配色（2026-10-12 起报错也并进折叠块）：整串里只要含报错就画红，普通过程串仍是灰。
 (check "折叠框配色：一串里含报错就是红的（报错不再整段铺开，靠颜色提示）"
