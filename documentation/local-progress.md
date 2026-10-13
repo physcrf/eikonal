@@ -61,7 +61,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **只有正式回答整段铺开**（助手那步没有工具调用的 `:text`，`FINAL-P`）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **中间叙述** / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红）；**两个正式回答之间的东西并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「过程：思考 N · 工具结果 M」，全是工具行时前缀写「工具」，工具报错并进「工具结果」一档）；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · N 行 / M 字」，展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时不折**（2026-10-13：`CHAT-SESSION-STATE` 是 `:RUNNING` 时一条都不折、也不并串，思考与工具行整段铺开，收尾那一下才整块折）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/mcclim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（60/60）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（本轮 offscreen **121/122**；唯一红的是分隔线像素检查，见 §8 2026-10-13）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（过程行按 web 的图标＋标题）与 2026-10-13（过程行的行级展开） |
 | 思考实时铺开（流式） | ✅ 模型**正在生成**的思考由 dsh 的 `agent/assistant-stream` 分片折进会话的实时槽，面板画一个「思考（实时）」框：**整段铺开、跟着内容往下长**（2026-10-13 改的：不再截成尾部 6 行），槽变了只局部重画那一条记录（那口钟 0.25 秒看一次），**不整段重放**；那一步一落盘就清空、换成正式那条「思考」消息（跑着时它照「跑着时不折」整段显示，收尾后才折进过程框） | `dev/audits/check-chat-live-reasoning.lisp`（13/13）、`dev/repl/probe-live-reasoning.lisp`（14/14，真窗口）；见 §8 2026-10-12 与 2026-10-13 |
 | 请求级失败的说明（`turn/end` 为 `:error`） | ✅ 收尾说明里带上 dsh 记的**出错代码与消息**（`EMPTY_RESPONSE` / `TRANSPORT` / `RATE_LIMIT` / `CONTEXT_WINDOW_EXCEEDED` …），不再只剩「（收尾原因：error）」；「收尾了但没有正文」与「整回合没有任何产出」两条兜底都带；退化收尾（`EMPTY_RESPONSE`）由 dsh 自动重试，面板最后拿到的是正式回答 | `dev/audits/check-chat-empty-reply.lisp`（33/33）；见 §8 2026-10-13（`:error` 收尾带出错代码） |
-| 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）；见 §8 2026-10-10（本机 Markdown 渲染） |
+| 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**标题（大字）走黑体**（`:HEI` 族，LXGW Neo XiHei，正文不受影响）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）、`dev/audits/check-chat-heading-font.lisp`（17/17）；见 §8 2026-10-10（本机 Markdown 渲染）与 §8 2026-10-13（标题改黑体） |
 | 每条消息自己的耗时 | ✅ 折叠框上写「（N.N 秒）」取代没用的「点一下展开 / 收起」：工具从调用到结果、思考那一步的生成时间；没有就只留箭头，不硬编 | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`；见 §8 2026-10-10（每条消息自己的耗时） |
 | C-c C-c 打断回合 | ✅ 正在跑的回合可以按 `C-c C-c`（命令 `com-chat-interrupt`，M-x 里叫 "Interrupt the running turn"）请求打断：后端接 `CHAT-BACKEND-INTERRUPT`，dsh 落到 `AGENT-CANCEL (:kind :user)`；跑着时底下那行状态写「打断中……」，收尾落一条 `:interrupt` 说明「这一回合被打断了。」；空闲时不打扰后端，下一个回合开始清掉记号 | `dev/audits/check-chat-interrupt.lisp`（18/18）、`dev/audits/check-chat-dsh.lisp`（31/31）、`dev/repl/probe-chat-panel.lisp`（122/122）；见 §8 2026-10-10（C-c C-c 打断） |
 | 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（**只有正式回答整段铺开，两个回答之间的东西并成一个折叠框**，口径与「图标 + 标题」看上面「正式回答整段、之间全折」那一行；点框展开、再点收回，**一串展开后里面每条也能单独点开**，`C-x t` 全部展开/收起；框里含报错就画红）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（122/122，合成按键）；见 §8 2026-10-08 之十三与 §8 2026-10-09（长消息略缩 + 落盘上限） |
@@ -492,6 +492,29 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-13（助手回答的标题改用黑体）
+
+用户要「回复里面的大字应该用黑体」——面板里助手回答的 Markdown 标题是唯一被放大的字，
+而它原来只把字号加大、族仍随正文；正文的汉字走 McCLIM 那个全局回退字体 GBSN00LP（宋体，
+见 §6.2），所以放大的汉字还是宋体。
+
+- **黑体来源**：系统里现成的中文黑体多是 Noto CJK 那类 .ttc，ZPB-TTF 打不开；用的是
+  texlive 里那份纯 .ttf 的 LXGW Neo XiHei（霞鹜新晰黑，
+  `/usr/share/texlive/texmf-dist/fonts/truetype/public/lxgw-fonts/LXGWNeoXiHei.ttf`），
+  简繁都收，ZPB-TTF 实测能开（family=`LXGW Neo XiHei`，`中`/`这`/`A` 都有）。
+- **怎么接进 McCLIM**：`code/gui/mcclim-esa/chat.lisp` 把这份 .ttf 注册成一个新族 `:HEI`
+  —— 往 `EIKONAL.MCCLIM.TRUETYPE:*FAMILIES/FACES*` 里加 `:ROMAN` / `:BOLD` / `:ITALIC`
+  等五个 face 的条目 —— 画标题那一档把族传成它；正文、思考、用户那条一个字节都不动。
+  注册只在这份文件存在时发生，机器上没有就退回原样（标题随窗格默认族）。
+- **为什么五个 face 都指同一份文件**：标题里可以嵌 `**加粗**`，而这份黑体只有 Regular
+  一个字重；不指过去的话，一个粗体 run 会让 `TEXT-STYLE-MAPPING` 报「can't map the text
+  style」，把整段回答打断。
+- **验证**：新增 `dev/audits/check-chat-heading-font.lisp` **17/17**（:HEI 注册与五个 face、
+  标题 run 的族/字号、正文不被牵连、RasterImage 下「中」在标题黑体与回退宋体下的位图不同且
+  都有墨迹、标题里嵌 `**加粗**` 能映射）；`check-chat-markdown` 25/25 不变；
+  `tools/check-style.py` 152 文件 0 问题。
+- **没验到的**：真窗口里的观感（黑体标题与等宽正文并排的字重与行高），探针没单独量标题。
 
 ### 2026-10-13（思考的时候先不折，最后再整块折：跑着的回合整段铺开）
 

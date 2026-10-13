@@ -748,13 +748,40 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
   (and (eq (chat:chat-message-role message) :assistant)
        (eq (chat:chat-message-kind message) :text)))
 
-(defun chat-markdown-run-style (run base-style &optional size)
-  "把 RUN 的字形属性并到 BASE-STYLE 上（只换 face/字号，族随默认）。"
+;;; 标题（用户说的「大字」）用黑体。
+;;;
+;;; 正文的汉字走 McCLIM 那个全局回退字体 GBSN00LP（宋体，见 documentation/local-progress.md
+;;; §6.2），拿它画放大的标题不好看。系统里现成的中文黑体多是 Noto CJK 那类 .ttc，ZPB-TTF
+;;; 打不开；这里用一份纯 .ttf 的黑体（LXGW Neo XiHei，简繁都收）注册成 McCLIM 的 :HEI 族，
+;;; 只给标题用。机器上没有这份文件就不注册，标题退回窗格默认族（与改动前一致）。
+(defparameter *chat-heading-font-pathnames*
+  '(#p"/usr/share/texlive/texmf-dist/fonts/truetype/public/lxgw-fonts/LXGWNeoXiHei.ttf")
+  "标题黑体的候选 .ttf，取第一个存在的。")
+
+(defun chat-register-heading-font-family (pathnames)
+  "把 PATHNAMES 里第一个存在的 .ttf 注册成 McCLIM 的 :HEI 族；注册到给 T，否则 NIL。
+
+除 :ROMAN 外，:BOLD / :ITALIC 也指到同一份文件：标题里可以嵌 `**加粗**`，而这份黑体只有
+Regular 一个字重；不指过去的话，一个粗体 run 会让 TEXT-STYLE-MAPPING 报「can't map the
+text style」，把整段回答打断。"
+  (let ((path (find-if #'probe-file pathnames)))
+    (when path
+      (dolist (face '(:roman :bold :italic (:bold :italic) (:italic :bold)) t)
+        (pushnew (cons (list :hei face) path)
+                 eikonal.mcclim.truetype:*families/faces*
+                 :test #'equal :key #'car)))))
+
+(defparameter *chat-heading-font-family*
+  (and (chat-register-heading-font-family *chat-heading-font-pathnames*) :hei)
+  "助手回答里 Markdown 标题用的族：:HEI（黑体）。没有那份字体文件就是 NIL，随窗格默认。")
+
+(defun chat-markdown-run-style (run base-style &optional size family)
+  "把 RUN 的字形属性并到 BASE-STYLE 上（换族 / face / 字号，缺省都随 BASE-STYLE）。"
   (let ((bold (getf run :bold))
         (italic (getf run :italic)))
     (eikonal.clim:merge-text-styles
      (eikonal.clim:make-text-style
-      nil
+      family
       (cond ((and bold italic) :bold-italic)
             (bold :bold)
             (italic :italic)
@@ -762,15 +789,15 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
       size)
      base-style)))
 
-(defun chat-draw-markdown-runs (pane runs base-style base-ink &key size ink)
+(defun chat-draw-markdown-runs (pane runs base-style base-ink &key size ink family)
   "把一串 run 连着画出来。
 
-SIZE 给标题那档放大；INK 给引用那档换灰，缺省用 BASE-INK。链接一律蓝、行内代码一律暗红
-（这两个是「这是链接 / 这是代码」的记号，不跟消息颜色走）。"
+SIZE 给标题那档放大，FAMILY 给标题那档换族（黑体）；INK 给引用那档换灰，缺省用 BASE-INK。
+链接一律蓝、行内代码一律暗红（这两个是「这是链接 / 这是代码」的记号，不跟消息颜色走）。"
   (dolist (run runs)
     (let ((text (getf run :text)))
       (when (plusp (length text))
-        (eikonal.clim:with-text-style (pane (chat-markdown-run-style run base-style size))
+        (eikonal.clim:with-text-style (pane (chat-markdown-run-style run base-style size family))
           (eikonal.clim:with-drawing-options
               (pane :ink (cond ((getf run :link) eikonal.clim:+blue+)
                                ((getf run :code) eikonal.clim:+dark-red+)
@@ -795,7 +822,8 @@ SIZE 给标题那档放大；INK 给引用那档换灰，缺省用 BASE-INK。�
     (:heading
      (let* ((level (or (getf block :level) 1))
             (size (+ *font-size* (case level (1 8) (2 5) (3 3) (t 1)))))
-       (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink :size size)
+       (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink
+                                :size size :family *chat-heading-font-family*)
        (terpri pane)))
     (:bullet
      (format pane "• ")
