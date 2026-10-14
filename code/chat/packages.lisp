@@ -84,6 +84,17 @@
    #:chat-message-process-p
    #:chat-transcript-items
    #:chat-process-group-summary
+   ;; 折叠行上那句**总结语句**（见 SUMMARY.LISP）：本地模型现生成、按消息缓存、后台串行跑；
+   ;; 语言中立的这一层只登记提供方 / 回调、排队与缓存，真正的模型调用由界面那侧登记。
+   #:chat-message-summary
+   #:chat-summary-cached
+   #:chat-summary-preview
+   #:chat-summary-provider
+   #:chat-register-summary-provider
+   #:chat-summary-updated-hook
+   #:chat-register-summary-updated-hook
+   #:chat-summary-clear
+   #:+chat-summary-preview-limit+
    ;; 模型**此刻正在生成**的思考（还没落成一条消息）：后端边收流式分片边追加，界面画一个
    ;; 固定高度的实时框（见 CHAT.LISP 与 GUI 的 CHAT-DRAW-LIVE-REASONING）。
    #:chat-session-live-reasoning

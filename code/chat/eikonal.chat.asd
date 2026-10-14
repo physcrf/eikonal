@@ -14,6 +14,9 @@
                (:file "history")
                ;; 长消息的默认略缩判断与摘要文本：只依赖消息访问器（见 FOLD.LISP 文件头）。
                (:file "fold")
+               ;; 折叠行上那句总结语句：提供方登记、按消息缓存、一条后台线程串行生成。
+               ;; 接在 FOLD 之后，它用消息访问器与 BT 的线程/锁/条件变量。
+               (:file "summary")
                ;; 助手回答的 Markdown → 富文本块（纯字符串，不依赖消息/CLIM；界面拿去画）。
                (:file "markdown")
                (:file "store")

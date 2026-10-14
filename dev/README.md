@@ -243,6 +243,7 @@ PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
 cd dev/audits
 for f in check-formula-inline check-rich-text-framework check-rich-text \
          check-decoration-editing check-soft-wrap check-variable-text-layout \
+         check-cursor \
          check-math-objects check-math-forms check-rich-text-objects \
          check-chat check-file-io; do
   printf '%-30s ' "$f"
@@ -272,10 +273,11 @@ cd dev/repl
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
 # 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
-#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/正式回答整段、之间含中间叙述与报错全折、过程行的图标+标题、过程串的**行级展开**（点整串展开、点某条成员只翻那一条）、开新对话/C-c C-c 打断命令（122 项）
+#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/正式回答整段、之间含中间叙述与报错全折、过程行的图标+标题+一句总结、**折叠箭头贴最右**、过程串的**行级展开**（点整串展开、点某条成员只翻那一条）、开新对话/C-c C-c 打断命令（123 项）
 #   sbcl --non-interactive --load probe-question-box.lisp  # 模型问人时那个选择框：真画出来、框顶上就是问题本身、↑/↓ 挪高亮、回车交答案；走真 ANSWER-USER-QUESTIONS 时等人记号立/放（14 项；不用模型/网络）
 #   sbcl --non-interactive --load probe-question-choice-redraw.lisp  # 选择框 ↑/↓ 只局部重画那条记录、不整段重放对话面板（17 项）
-#   sbcl --non-interactive --load probe-live-reasoning.lisp          # 实时思考框：固定 6 行往上滚、刷新 0 次整段重放、槽清空后收掉、那口钟自己驱动（10 项）
+#   sbcl --non-interactive --load probe-live-reasoning.lisp          # 实时思考框：固定一行、只显示最新那一行、刷新 0 次整段重放、槽清空后收掉；回合跑着时过程各占一行（先不并串；行上是本机预览一句总结、箭头贴最右）、收尾才并成一条；那口钟自己驱动（14 项）
+#   sbcl --non-interactive --load probe-heading-bold.lisp            # 标题字体：真面板流上标题只出现一遍（粗来自 Bold 字重，不叠画）、后面正文回左边距；:HEI 在 FreeType 表上指 Noto Sans CJK SC Bold（5 项）
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 #       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
@@ -293,12 +295,15 @@ cd dev/repl
 | `check-decoration-editing.lisp` | 属性随编辑移动：插入/删除、切开/合并、删换行（21 项） |
 | `check-soft-wrap.lisp` | 软换行：折行范围/宽度、不切词、caret 跨行、命中、逐行墨迹（12 项） |
 | `check-variable-text-layout.lisp` | 不等宽/不等高布局：行高/行顶/列→x/命中/bounding/墨迹（8 项） |
+| `check-cursor.lisp` | 光标是 Emacs 那种**实心方块**：宽=字符格、高=行高、左沿=inset+前文、行尾空格宽；压在字上时反白（块里有近白字迹）；旧的 3px 竖条不够宽（11 项） |
 | `check-math-objects.lisp` | **对象 API**：公式用 Lisp 表达式写、present 成 presentation、表语法、原子间距、符号表与度量、字形墨迹盒映射、颜色、`insert-document`、写进 `.eik` 再读回来（写的是表达式，不是排好版的盒子）（59 项） |
 | `check-math-forms.lisp` | **形式表与几何不变量**：文件头那张表里 43 种写法逐个排得出（式子拿得回来）、上下标/关系/横线/重音的几何差别、嵌套只会更高更宽、**墨迹不越出盒**（25 个形式在离屏画布上量像素）、**重音的记号不是空框**（.notdef 也有度量也在盒内，所以单有一条）、**括号**（名字两种拼法同一个括号、字形是图形字符而不是空框/字母、跟着内容长高、长大了画 CM 自己的轮廓 —— 轮廓名只对 cmex 生效、轮廓表与轮廓数据一致、墨迹正好落在盒里）、度量是纯函数、`:scale` 线性、重音出错路径（153 项） |
 | `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再载入回来（文本样式与颜色写成各自的构造形式）（22 项） |
 | `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重、**开新对话（同一个锚点换一条新的当前会话、旧的留着、跑着时拒绝、释放旧后端）**（71 项） |
 | `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、**每条正文落盘截到 16K 字符并带明确标记（内存里一个字不截）**、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、**坏记录被跳过会出声（warning 说清第几条/哪个锚点）**、读取幂等、**每条消息自己的耗时 round-trip（有则写、无则读回 NIL）**、**`FINAL-P` round-trip（中间叙述读回来不会变回正式回答；旧记录缺键按角色+种类回退）**、**同一个锚点的多条会话（开新对话）都落盘、读回当前是最新的那条**（39 项） |
-| `check-chat-fold.lisp` | **只有正式回答整段铺开、其余全折并成一串（语言中立判断）**：正式回答 = 助手那步没有工具调用的 `:text`（`FINAL-P`，默认如此）；你的消息与模型提问不折；其余（思考/工具调用/工具结果/中间叙述/报错/打断/系统消息）**一律折**（含报错 —— 用户 2026-10-12 明确要的）；摘要按种类认得出且数法一致；**消息自己的耗时（默认 NIL、能造能补、不进摘要字符串）**；**两个正式回答之间的东西并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS`：相邻合并 / 单独一条不包列表 / 报错不再截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账，全是工具行时前缀写「工具」）；**一条过程行怎么露面**（照 dsh web 的工具行）：工具名从 `%TOOL-NAME` 或正文开头认、档位（图标）与标题按工具名分（搜索/读取/终端/编辑/代码/认不出）、总账里工具报错并进「工具结果」一档（54 项） |
+| `check-chat-fold.lisp` | **只有正式回答整段铺开、其余全折并成一串（语言中立判断）**：正式回答 = 助手那步没有工具调用的 `:text`（`FINAL-P`，默认如此）；你的消息与模型提问不折；其余（思考/工具调用/工具结果/中间叙述/报错/打断/系统消息）**一律折**（含报错 —— 用户 2026-10-12 明确要的）；摘要按种类认得出且数法一致；**消息自己的耗时（默认 NIL、能造能补、不进摘要字符串）**；**两个正式回答之间的东西并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS`：相邻合并 / 单独一条不包列表 / 报错不再截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账，全是工具行时前缀写「工具」）；**一条过程行怎么露面**（照 dsh web 的工具行）：工具名从 `%TOOL-NAME` 或正文开头认、档位（图标）与标题按工具名分（搜索/读取/终端/编辑/代码/认不出）、总账里工具报错并进「工具结果」一档；**回合跑着时（`:RUNNING`）也折、只是先不并串**（每条过程各占一行，收尾才并成最终那一条总账）（60 项） |
+| `check-chat-summary.lisp` | **折叠行上那句总结的调度层（语言中立）**：本机预览（正文第一非空行、压空白、超长截断）、没登记提供方时什么都不做也不起后台线程、有提供方时先返回 NIL 再由后台线程生成（生成好写缓存并回调 `(CONTEXT MESSAGE SUMMARY)`，回调在**别的线程**上）、同一条消息生成期间连问多次只排队一次、已有缓存不再调提供方、提供方返回 NIL / 抛错都只记一次失败并按 `+CHAT-SUMMARY-RETRY-SECONDS+` 节流、`CLEAR` 后恢复、多条消息按排队顺序串行生成（23 项） |
+| `check-chat-qwen.lisp` | **折叠行总结的本地模型提供方（~/.qwen 的 Ollama）**：JSON 转义（引号/反斜杠/换行/其它控制字符）、JSON 字符串解码（`\n \" \\ \/ \uXXXX`、坏输入 NIL）、从 Ollama 回答里抠 `response`（转义还原、`thinking` 里的 response 字样不干扰、缺字段/非 JSON NIL）、清理模型那句（去空白、剥成对引号、去句末句号、空串 NIL）、提示词（类型按消息种类给、超长正文按上限截断）、请求体（`model`/`think:false`/`stream:false`、正文转义后不破坏 JSON）、开关登记/撤掉、端点打不通时返回 NIL（26 项；不连模型，失败路径用打不通的端点验） |
 | `check-chat-live-reasoning.lisp` | **模型此刻正在生成的思考（实时框的 dsh 那一半）**：流式分片 `REASONING-DELTA` 折进会话的实时槽（`:start` 清空、text-delta 不进、`:end` 不清）、`TURN-TRANSCRIPT` 给 `:text` 行的 `:FINAL`（有工具调用=中间叙述、没有=正式回答）、`TRANSCRIPT-ROW-MESSAGE` 翻成消息的 `FINAL-P`、在真 agent 的 scope 上挂/摘监听并真送一条事件进去（13 项；要加载整棵 dsh） |
 | `check-chat-empty-reply.lisp` | **模型最后一步没有正文时面板不能静悄悄收尾**（用户报的「思考完成之后没有动作」）：真跑 dsh（脚本化 adapter，不连网）—— 工具跑完 → 空回复（一个内容块都没有）→ 回合仍以 `:completed` 收尾、`TURN-TRANSCRIPT` 一行不产；此时面板要落一条 `:error` 说明（点得出 dsh 记的收尾原因、是收尾时补交的而不是实时那路重复交的）、只有思考的同样落、正常正文**不**多落（对照组）、整段空回复（`ROWS` 全空）落「没有产出任何内容」（实时那条路也得报，以前被 `(or ON-MESSAGE ROWS)` 挡掉）；**请求级失败（`turn/end` 为 `:error`）的两条路都要带 dsh 记的出错代码与消息**（有产出的那条、一行产出都没有那条）；**退化收尾（`EMPTY_RESPONSE`）被 dsh 自动重试**：面板最后拿到的是正式回答、整场没有出错说明、dsh 记下 `llm/retry` 与 `llm/retry-started`（33 项；要加载整棵 dsh） |
 | `check-chat-markdown.lisp` | **助手回答的本机 Markdown**：行内加粗/斜体/代码/删除线/链接与嵌套、不误伤（snake_case、`a * b`、转义 `\*`、配不上的定界符）、块（1–6 级标题、无序/有序列表、引用、分隔线、空行、围栏代码的 info 串与闭合行）、空回答不崩（25 项） |

@@ -45,7 +45,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 核心不含任何语言扩展 | ✅ 语言支持已整体从树里删掉（见 §0），扩展入口是空壳 | `./run.sh` 的 `CORE-IS-LANGUAGE-NEUTRAL` 断言 |
 | 开窗 + 渲染 | ✅ SDL2 窗口出现，文字/光标正常 | `dev/snapshots/` 里的窗口截图 |
 | 输入正确性 | ✅ 编辑键（Return/Backspace/Tab）、Shift 字符、Shift 下的非 ASCII 字符（中文全角括号）、字符不重复、`C-Space`、四个方向键（左右按 item，上下按**显示行**：`(:left)`/`(:right)`/`(:up)`/`(:down)`） | `dev/audits/check-keybindings.lisp`、`dev/audits/check-soft-wrap.lisp` |
-| 光标几何 | ✅ 列位置按实际字宽、光标块高度按 ascent/descent | `dev/audits/check-variable-text-layout.lisp` |
+| 光标几何 | ✅ 列位置按实际字宽、光标块高度按 ascent/descent；光标画成 Emacs 那种**实心方块**（box cursor，一个字符格宽、反白字迹），不是细竖条 | `dev/audits/check-variable-text-layout.lisp`、`dev/audits/check-cursor.lisp`；见 §8 2026-10-13（光标改成 Emacs 实心方块） |
 | 按键重绘性能 | ✅ 纯文本视图按行指纹局部重绘；SDL2 只提交变更矩形 | `view/fundamental/view.lisp` 注释中的实测数字 |
 | 不等宽 / 不等高文本 | ✅ fundamental 视图按行实测宽高、每行一个 text style、列→x 实测、命中测试/滚动走布局协议（8 项断言 + 真实窗口各一次） | `dev/audits/check-variable-text-layout.lisp`、`dev/repl/check-live-layout.lisp`；见 §6.2 |
 | 富文本（一行内混排 + 行内对象） | ✅ decorations 属性 span + segment 布局 + 行内对象协议（图片/公式的机制）；断言全过，真实窗口验证 | `dev/audits/check-rich-text.lisp`、`dev/repl/check-live-rich-text.lisp`；见 §6.3 与 `documentation/rich-text.md` |
@@ -58,10 +58,10 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 开新对话（M-x / `C-x n`） | ✅ 为当前标签页的锚点目录再开一条干净会话：面板清空、模型侧上下文从头开始，旧会话不删（照常落盘）；上一回合还在跑时拒绝（提示等它答完）；旧会话的后端在这里释放（dsh 的 agent 摘掉，共享的树不拆） | `dev/audits/check-chat.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`、`dev/audits/check-extended-command.lisp`；见 §8 2026-10-10（开新对话） |
 | 输入框历史（上下键翻） | ✅ 输入框里按上/下像 bash/readline 那样翻**这条会话里已经发出去的用户消息**（会话落盘，所以跨编辑器重启保留）：从正在编辑的那行按上先把它记成 draft、再跳到最新那条；逐条往前，到最旧那条停住；按下逐条回来，过了最新那条恢复 draft（一个字不改）；翻之前那一行若改过，改动写回**工作副本**（翻回去还看得见改过的样子），而会话里真正的用户消息一字不动；空历史什么都不做；发送成功与换会话时复位 | `dev/audits/check-chat-history.lisp`（43/43）；见 §8 2026-10-09（输入框上下键翻历史） |
 | 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（37/37）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **只有正式回答整段铺开**（助手那步没有工具调用的 `:text`，`FINAL-P`）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **中间叙述** / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红）；**两个正式回答之间的东西并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「过程：思考 N · 工具结果 M」，全是工具行时前缀写「工具」，工具报错并进「工具结果」一档）；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · N 行 / M 字」，展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时不折**（2026-10-13：`CHAT-SESSION-STATE` 是 `:RUNNING` 时一条都不折、也不并串，思考与工具行整段铺开，收尾那一下才整块折）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/mcclim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（60/60）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（本轮 offscreen **121/122**；唯一红的是分隔线像素检查，见 §8 2026-10-13）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（过程行按 web 的图标＋标题）与 2026-10-13（过程行的行级展开） |
-| 思考实时铺开（流式） | ✅ 模型**正在生成**的思考由 dsh 的 `agent/assistant-stream` 分片折进会话的实时槽，面板画一个「思考（实时）」框：**整段铺开、跟着内容往下长**（2026-10-13 改的：不再截成尾部 6 行），槽变了只局部重画那一条记录（那口钟 0.25 秒看一次），**不整段重放**；那一步一落盘就清空、换成正式那条「思考」消息（跑着时它照「跑着时不折」整段显示，收尾后才折进过程框） | `dev/audits/check-chat-live-reasoning.lisp`（13/13）、`dev/repl/probe-live-reasoning.lisp`（14/14，真窗口）；见 §8 2026-10-12 与 2026-10-13 |
+| 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **助手写的正文一律整段铺开**（正式回答＝助手那步没有工具调用的 `:text`，`FINAL-P`；**中间叙述**＝同一对 role/kind 但显式 `FINAL-P NIL` —— 用户 2026-10-13 明确要「中间叙述不折叠」，那是模型写给用户看的说明）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红）；**助手两次写话之间的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项 —— 助手正文把串截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「过程：思考 N · 工具结果 M」，全是工具行时前缀写「工具」，工具报错并进「工具结果」一档）；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · N 行 / M 字」，展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时（:RUNNING）也折、只是先不并串**（2026-10-13 改的口径：跑着时每条过程各折成自己那一行、先不并成总账，收尾那一下才并成最终那一条；模型正在生成的思考另有固定一行的实时框，见下一行）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/mcclim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（60/60）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（本轮 offscreen **122/123**；唯一红的是那条已知的分隔线像素抖动，见 §8 2026-10-13）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（中间叙述不折）、2026-10-13（过程行按 web 的图标＋标题）、2026-10-13（过程行的行级展开）与 2026-10-13（跑着时也折、先不并串） |
+| 思考实时一行滚动（流式） | ✅ 模型**正在生成**的思考由 dsh 的 `agent/assistant-stream` 分片折进会话的实时槽，面板画一个「思考（实时）」框：**固定一行、只显示最新那一行**（2026-10-13 改的：原来固定 6 行看尾部，中间还试过整段铺开，都作废），槽变了只局部重画那一条记录（那口钟 0.25 秒看一次），**不整段重放**；那一步一落盘就清空、换成正式那条「思考」消息（跑着时它折成自己那一行，收尾后才并进过程总账） | `dev/audits/check-chat-live-reasoning.lisp`（13/13）、`dev/repl/probe-live-reasoning.lisp`（14/14，真窗口）；见 §8 2026-10-12 与 2026-10-13（实时框收成一行） |
 | 请求级失败的说明（`turn/end` 为 `:error`） | ✅ 收尾说明里带上 dsh 记的**出错代码与消息**（`EMPTY_RESPONSE` / `TRANSPORT` / `RATE_LIMIT` / `CONTEXT_WINDOW_EXCEEDED` …），不再只剩「（收尾原因：error）」；「收尾了但没有正文」与「整回合没有任何产出」两条兜底都带；退化收尾（`EMPTY_RESPONSE`）由 dsh 自动重试，面板最后拿到的是正式回答 | `dev/audits/check-chat-empty-reply.lisp`（33/33）；见 §8 2026-10-13（`:error` 收尾带出错代码） |
-| 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**标题（大字）走黑体**（`:HEI` 族，LXGW Neo XiHei，正文不受影响）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）、`dev/audits/check-chat-heading-font.lisp`（17/17）；见 §8 2026-10-10（本机 Markdown 渲染）与 §8 2026-10-13（标题改黑体） |
+| 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**标题（大字）走粗体黑体**（`:HEI` 族 → 系统里的 Noto Sans CJK SC **Bold**，正文不受影响），字体的粗来自真正的 Bold 字重，不再叠画合成（见 §8 2026-10-13「字体层加 FreeType：标题用上真粗体」；再早的「标题再加重」已作废）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）、`dev/audits/check-chat-heading-font.lisp`（20/20）、`dev/repl/probe-heading-bold.lisp`（5/5，真窗口）；见 §8 2026-10-10（本机 Markdown 渲染）与 §8 2026-10-13（字体层加 FreeType） |
 | 每条消息自己的耗时 | ✅ 折叠框上写「（N.N 秒）」取代没用的「点一下展开 / 收起」：工具从调用到结果、思考那一步的生成时间；没有就只留箭头，不硬编 | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`；见 §8 2026-10-10（每条消息自己的耗时） |
 | C-c C-c 打断回合 | ✅ 正在跑的回合可以按 `C-c C-c`（命令 `com-chat-interrupt`，M-x 里叫 "Interrupt the running turn"）请求打断：后端接 `CHAT-BACKEND-INTERRUPT`，dsh 落到 `AGENT-CANCEL (:kind :user)`；跑着时底下那行状态写「打断中……」，收尾落一条 `:interrupt` 说明「这一回合被打断了。」；空闲时不打扰后端，下一个回合开始清掉记号 | `dev/audits/check-chat-interrupt.lisp`（18/18）、`dev/audits/check-chat-dsh.lisp`（31/31）、`dev/repl/probe-chat-panel.lisp`（122/122）；见 §8 2026-10-10（C-c C-c 打断） |
 | 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（**只有正式回答整段铺开，两个回答之间的东西并成一个折叠框**，口径与「图标 + 标题」看上面「正式回答整段、之间全折」那一行；点框展开、再点收回，**一串展开后里面每条也能单独点开**，`C-x t` 全部展开/收起；框里含报错就画红）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（122/122，合成按键）；见 §8 2026-10-08 之十三与 §8 2026-10-09（长消息略缩 + 落盘上限） |
@@ -493,7 +493,199 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-13（中间叙述不折：助手写的正文一律整段铺开）
+
+用户要「**中间叙述不折叠**」（这句话当天先在 dsh web 那侧落实，口径记在工作区的
+`dsh-web-live-fold.md`：折叠窗只收思考 / 工具行 / 上下文注入 / 重试行，**助手叙述与正式回答
+都始终可见**；随后要求把这套语义落回 eikonal 面板、dsh 源码不动）。eikonal 原来按「两个正式
+回答之间的东西全折」把中间叙述也折进过程块，模型写给用户看的说明就此看不见了。
+
+- **判断层**（`code/chat/fold.lisp`）：`CHAT-MESSAGE-DEFAULT-FOLD-P` 里那条「其余全是过程
+  噪音：折」前面多一条 —— **助手 + `:text` 一律不折**（正式回答与中间叙述都留着）；
+  `CHAT-MESSAGE-FINAL-ANSWER-P` 继续区分「哪一条才是这一回合的正式回答」（它不再决定折
+  不折），文件头与相关 docstring 一并改口径。并串那一步不受影响：助手正文把要折的串截断，
+  于是过程内容仍各自并框、只是中间叙述自己占一条。
+- **验证**：`dev/audits/check-chat-fold.lisp` **60/60**（四处旧口径改掉：显式 NIL 的中间叙述
+  不折、超长中间叙述不折、并串用例里中间叙述把串截成两段 —— 前后各一个过程框、跑着时助手
+  正文照旧不折）；`check-chat` 71/71、`check-chat-markdown` 25/25、`check-chat-reasoning`
+  23/23、`check-chat-live-reasoning` 13/13；`tools/check-style.py --scope main` 153 文件
+  0 问题。**要重启 eikonal 才生效。**
+- **没验到的**：真窗口里「中间叙述整段铺开」的观感（有窗探针那一节用的夹具里没有中间叙述）。
+
+### 2026-10-13（折叠行显示本地模型生成的一句总结；折叠箭头挪到最右）
+
+用户要「折叠框里面显示总结语句，而不是多少字多少行。折叠箭头放最右边」，并点明 `~/.qwen`
+里有一个本地模型可以用它生成摘要；随后明确**合并后的总账保留计数**（那一行继续报「过程：
+思考 3 · 工具调用 2」）。
+
+- **折叠行那一行换内容**（`code/gui/mcclim-esa/chat.lisp`）：单条过程行从「[图标] 标题 ·
+  N 行 / M 字」变成「[图标] 标题 · 一句话总结」；那句总结由本地模型现生成，等它的时候先显示
+  **本机预览**（正文第一个非空行，压掉连续空白、超长截断补「…」，见 `CHAT-SUMMARY-PREVIEW`）。
+  合并后的总账（`CHAT-PROCESS-GROUP-SUMMARY`）照旧报计数 —— 用户明确要的。
+- **箭头贴最右**：新 `CHAT-DRAW-FOLD-LINE` 把「图标 + 标题 · 摘要（耗时）」靠左写、用空格顶到
+  右沿、再画 ▸/▾、换行；`CHAT-FOLD-FIT` 按**像素**截断摘要、`CHAT-FOLD-PAD-STRING` 按空格宽
+  算顶多少格。右沿取 `STREAM-LINE-WIDTH`，当前左沿取 `STREAM-CURSOR-POSITION`（展开后的成员
+  行缩进 16 像素要减掉）。`CHAT-DRAW-ICON` 换成 `CHAT-CATEGORY-ICON-STRING`（整行要先拼成一个
+  字符串去量宽）。
+- **语言中立的调度层**（新 `code/chat/summary.lisp`，系统 `eikonal.chat`）：提供方登记
+  （`CHAT-REGISTER-SUMMARY-PROVIDER`）、按消息 EQ 缓存、**一条后台线程串行**生成（不与界面
+  线程抢 GPU）、生成好之后回调（`CHAT-REGISTER-SUMMARY-UPDATED-HOOK`；界面拿它请 frame 线程
+  重画）、失败记时刻并按 `+CHAT-SUMMARY-RETRY-SECONDS+` 节流重试。`CHAT-MESSAGE-SUMMARY` 只查
+  缓存 / 排队、**立刻返回 NIL**，绝不阻塞画面。
+- **本地模型提供方**（新系统 `eikonal.chat.qwen`，`code/chat/qwen/`）：把消息拼成提示词
+  （系统提示词钉成「一句不超过 30 字的摘要」，正文按 4000 字截断），用 `curl` 打 Ollama 的
+  `/api/generate`（`think:false`、`temperature 0.2`、`num_predict 96`），从回答里抠 `response`
+  字段（自带 JSON 转义 / 字符串解码，不拉 JSON 库）。模型 / 端点 / curl / 超时都能用环境变量
+  覆盖（`EIKONAL_SUMMARY_MODEL` / `_URL` / `_CURL` / `_TIMEOUT`）；`EIKONAL_SUMMARY=0` 或
+  `QWEN-SUMMARY-DISABLE` 关掉，关掉只是退回本机预览。`RUN.LISP` 默认加载它 —— 加载只登记一个
+  函数，不连模型、不起线程，第一条折叠行出现时才生成。
+- **验证**：
+  - `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CORE-IS-LANGUAGE-NEUTRAL` +
+    `SUMMARY-PROVIDER: qwen` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`；
+  - 新无窗审计 `dev/audits/check-chat-summary.lisp` **23/23**（预览、缓存、后台线程、待办去重、
+    失败节流、回调、串行顺序）；`dev/audits/check-chat-qwen.lisp` **26/26**（JSON 转义 / 解码、
+    抠 `response`、清理那句、提示词、请求体、开关、端点打不通返回 NIL）；既有 `check-chat-fold`
+    **60/60**；
+  - **真模型试跑**：拿现场这段思考问 `qwen3.8:27b`（Ollama 已起、权重热着），约 0.5 秒回
+    「检查store.lisp会话持久化非原子写入问题」；
+  - 活窗口（offscreen）`probe-live-reasoning` **14/14**（跑着时那行显示本机预览「思考 ·
+    line-40」、箭头在右端；收尾并成总账「过程：思考 1 · 工具调用 1」照旧计数）；`probe-chat-panel`
+    **123 通过 / 1 红**，红的还是那条已知分隔线像素抖动；
+  - `tools/check-style.py` 159 文件 0 问题。**要重启 eikonal 才生效。**
+- **没验到的 / 已知缺口**：总结是**内存缓存**，不进会话落盘，重启后重新生成；两个活窗口探针都
+  **不加载** `eikonal.chat.qwen`，所以它们看到的仍会是本机预览（真模型那一句只在 REPL 手验过，
+  真窗口里的观感没看）；第一次请求要把 16G 权重量进显存（约十几秒），
+  `EIKONAL_SUMMARY_TIMEOUT` 默认 120 秒兜住；提供方假定 `ollama serve` 已经起着（端点是
+  `http://127.0.0.1:11434`），没起时按「这次没生成出来」处理、60 秒后重试。
+
+### 2026-10-13（光标改成 Emacs 那种实心方块）
+
+用户要「光标改成 emacs 那种，粗的」。原来 `DRAW-CURSOR` 画的是 3px 宽的蓝竖条
+（`(1- x)` 到 `(+ x 2)`）。改成 Emacs 的 **box cursor**：
+
+- **实心方块**（`code/gui/mcclim-esa/view/fundamental/view.lisp` 的 `DRAW-CURSOR`）：
+  宽 = 光标下那个字符格子的宽（行尾没有字就用一个空格的宽，按该行结束时的样式量），
+  高 = 行高（`ascent + descent`），左沿 = 行的 inset + 光标前那些字的宽度。
+- **反白**：方块先画蓝，再把光标下那个字按它自己的 text style 用**背景色（白）**重画
+  一遍 —— 就是 Emacs 的反显。字符所在的 segment 由已有的 `SEGMENT-OF-ITEM` 找出来，
+  样式对得上；行尾没有字就不画。
+- **行尾样式**：方块跨到行尾时用 `LINE-CARET-STYLE`（该行最后一个 segment 的样式）量空格，
+  不能顺手用窗格当前样式 —— 那是默认样式，`TEXT-STYLE-FUNCTION` 给这一行换过字体就不对。
+- **IME 候选框**：`NOTE-CARET-POSITION` 报的宽度从 2 改成方块宽，候选框跟着方块走。
+- **验证**：新增无窗审计 `dev/audits/check-cursor.lisp` **11/11**（等宽 26 下字格 11px >
+  旧竖条；方块左沿/上沿/高对得上布局；压在 `b` 上有 23 个近白像素 = 反白；行尾是空格宽的
+  空蓝块、没有反白字迹）；回归 `check-soft-wrap`、`check-variable-text-layout` 失败数 0；
+  `probe-chat-panel`（真窗口/offscreen）**122 通过 / 1 红**，红的还是那条已知分隔线像素抖动；
+  `tools/check-style.py --scope main` 153 文件 0 问题。
+- **一处坑**：新加的取 segment 的辅助函数一开始也叫 `SEGMENT-OF-ITEM`，与同文件已有的
+  那个（接 segment 列表、`ITEM-X-IN-ROW` 在用）重名，把软换行弄坏了（`check-soft-wrap`
+  立刻报 type error）；改成复用已有的那个（`ROW-OF-ITEM` 找行、再 `SEGMENT-OF-ITEM` 找
+  segment）。
+
+### 2026-10-13（字体层加 FreeType：标题用上真正的粗体黑体）
+
+上一轮找不到粗体中文，只好在画标题时叠画几遍假装加粗。用户说「系统里面字体应该是齐全的，
+你再检查一下」。这次把整个文件系统扫了一遍（6329 个字体文件，按 CJK 覆盖 + 字重 + 轮廓
+类型筛）：**粗体中文是有的**，Noto Sans CJK / Noto Serif CJK / Fandol / Harano Aji 全是
+OpenType/PostScript（CFF，sfnt magic `OTTO`），而且大多在 `.ttc` 集合里；纯 TrueType
+`glyf` 且 weight ≥ 700 的中文一个也没有（`glyf` 的粗体 CJK 只有韩文 Un 那两份，简体覆盖
+不全）。上一轮的说法里有一处错：`zpb-ttf` **并不是打不开 `.ttc`**（它支持 collection，
+`open-font-loader` 有 `:collection-index`，实测能开 `uming.ttc`）；它拒绝的是 **CFF
+轮廓**。也就是说字体不缺，缺的是渲染层读 CFF 的能力。
+
+- **新字体层**（`mcclim/extensions/fonts/freetype-font.lisp`，新文件）：用 CFFI 接系统
+  `libfreetype`（只声明读得到的字段：`FT_FaceRec` 到 `glyph`、`FT_GlyphSlotRec` 到
+  `bitmap-top`），实现 McCLIM 那套字形协议（`FONT-PORT` / `FONT-GLYPH-INFO` /
+  `FONT-ASCENT` 等），度量算术与 `MAKE-GLYPH-PIXARRAY` 一字不差（`ORIGIN-X/Y`、
+  `ADVANCE-DX/DY`、包围盒），所以中排与布局不用改。`FONT-GLYPH-INFO` 是共用的，只是多一个
+  `FREETYPE-FONT` 分支。
+- **接进映射**（`mcclim-native-ttf.lisp`）：`*FREETYPE-FAMILIES/FACES*` 与 `*FAMILIES/FACES*`
+  同形，值是 `(:PATH … :INDEX n)`（集合里选脸）；`TEXT-STYLE-MAPPING` 先查这张表、
+  再落回 zpb-ttf；端口上多一张 `FREETYPE-FONT-CACHE`（`(路径 索引 字号)` → 字体），
+  `INVALIDATE-PORT-FONT-CACHE` 会 `FT_Done_Face`。`FT_Face` 不线程安全，加载/取位图
+  一步上锁（`*FREETYPE-LOCK*`）。
+- **面板**（`code/gui/mcclim-esa/chat.lisp`）：`:HEI` 改注册到 FreeType 表，指到
+  `/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc` 的 **SC** 脸（索引 2）；五个 face
+  都指过去。**叠画加重（`*CHAT-HEADING-THICKEN-OFFSETS*` / `CHAT-DRAW-THICKENED-STRING`）
+  整个删掉**，标题的粗来自 Bold 字重。机器上没有那份文件时退回 LXGW Neo XiHei。
+- **验证**：`check-chat-heading-font` **20/20**（`:HEI` 在 FreeType 表上、五个 face 都指 SC
+  Bold；标题 run 换族换字号、正文不受影响；同一个「中」标题黑体与正文回退宋体位图不同、
+  都有墨；**同族 Bold 比 Regular 暗像素明显更多**（392 vs 267）；五个 face 与 `**加粗**`
+  都映射得开；一个 CJK 标题字宽 34 = 全角）；`probe-heading-bold`（真窗口/offscreen）
+  **5/5**（标题在输出记录里只出现**一遍**，后面正文回左边距 x=6）。回归：`check-chat-fold`
+  60/60、`check-chat-markdown` 25/25、`check-chat-reasoning` 23/23、`check-chat` 71/71；
+  `tools/check-style.py --scope main` 153 文件 0 问题。
+- **没验到的**：真窗口里 Bold 标题的观感（审计只量了墨量、位置、宽度）；`FT_LOAD_RENDER`
+  的 hinting 开关对观感的影响；竖排（`:top-to-bottom`）路径只按水平度量近似（聊天不用）。
+
+### 2026-10-13（跑着时也折、只是先不并串；实时思考框收成一行）
+
+上一条刚落「跑着时不折、整段铺开」，用户看完又改口径：**「在运行的时候，还是要折叠，只是
+不折叠成最终的一条。思考框留一行滚动思考内容」**。问清后选定：跑着时**每条过程各自折一行、
+先不并串**；实时思考框**固定一行、只显示最新那一行（跟随结尾）**。上一条那个「跑着时不折」
+于是作废。
+
+- **判断层**（`code/chat/fold.lisp`）：`CHAT-MESSAGE-DEFAULT-FOLD-P` 不再因 `:RUNNING` 说不折
+  —— 跑着时折哪些与收尾后**完全一样**（正式回答 / 你的消息 / 模型提问不折，其余全折），
+  `:RUNNING` 关键字留着只为接口兼容（旧脚本按它调用）。**区别只剩并串**：
+  `CHAT-TRANSCRIPT-ITEMS` 在 `:RUNNING` 时把每条要折的**各自成一项**（不攒串），收尾时才回到
+  「相邻要折项并成一项」的老规则 —— 于是跑着时面板是一列一行高的过程行，收尾那一下才并成
+  「过程：思考 N · 工具结果 M」那一条总账。
+- **画面层**（`code/gui/mcclim-esa/chat.lisp`）：`CHAT-DRAW-ITEM` 去掉 `:RUNNING` 分叉 ——
+  它只按语言中立那层说的折不折走，跑着的切法由 `CHAT-TRANSCRIPT-ITEMS` 决定；于是跑着时每个
+  过程框照旧记区间、点得开（上一条跑着时不记区间）。
+- **实时思考框**：`CHAT-LIVE-REASONING-LINES`（整段折行）换成 `CHAT-LIVE-REASONING-LINE` ——
+  只取尾部一截（新常量 `+CHAT-LIVE-REASONING-TAIL-CHARS+` 4000，只为最后一行不为整段重折）
+  按窗宽折行后的**最后一行**（结尾空行不算）。框固定一行高；局部重画那套（`UPDATING-OUTPUT`
+  + 只 `REDISPLAY` 这一条）原样不动，尺寸稳定后每次重画还更省。
+- **验证**：`check-chat-fold` **60/60**（5c 节六条改口径：跑着时各色过程都折、正式回答与你照旧、
+  要折的也各成一项且顺序不变、收尾才并串、旧名字照旧说折、单条思考也那一项就是自己）；
+  `check-chat-live-reasoning` 13/13 不变；`probe-live-reasoning`（真窗口、offscreen）**14/14**
+  （框里只有最新一行、只画一行、局部刷新 0 次整段重放、换行时老行让位、跑着时思考折一行且正文
+  抠不出、两条过程各占一行且没有「过程：」、收尾才并成一条且只剩一个框、那口钟带最新一行上屏）；
+  `probe-chat-panel`（真窗口、offscreen）**122 通过 / 1 红**，红的还是那条
+  `整条线真的画出来了（那一条上不是白底）` 分隔线像素检查（有色像素占比 0.50，与上一条同款、
+  上一次跑还是绿的，属像素抖动，代码没碰那一段）；顺带回归 `check-chat-reasoning` 23/23、
+  `check-chat` 71/71；`tools/check-style.py --scope main` 152 文件 0 问题。
+- **没验到的**：真模型长思考时「一行滚动」的观感（0.25 秒一拍的换行手感）；极窄窗宽下中文按字符
+  折行取最后一行的裁切形状。
+
+### 2026-10-13（标题再加重：叠画几遍，因为系统里没有粗体 CJK .ttf）
+
+> **已被取代**：用户当天说「系统里面字体应该是齐全的，你再检查一下」，重查发现粗体中文是
+> 有的，只是 CFF 轮廓 zpb-ttf 读不了；字体层因此加了 FreeType，标题改用真正的 Bold，叠画
+> 加重整个删掉。见上面那条「字体层加 FreeType：标题用上真正的粗体黑体」。下面记的是当时
+> 那个权宜做法。
+
+用户看了上一条的黑体标题，说「不够黑」。查了一圈：系统里根本没有能用的粗体 CJK 字体 ——
+`fc-list` 里带 bold/black 的中文字体只有 Noto Sans CJK / Fandol 那几份，而它们是 `.ttc`
+（OpenType Collection）或 CFF 轮廓的 `.otf`，ZPB-TTF 两种都直接拒（实测报
+「PostScript outlines not supported」）；纯 TrueType `glyf` 的中文 `.ttf` 只有 arphic 那一套
+（宋/楷）和 Droid Sans Fallback（Regular），都不比 LXGW Neo XiHei 重。
+
+- **改法：在界面这一层合成加粗**（`code/gui/mcclim-esa/chat.lisp`）：
+  `*CHAT-HEADING-THICKEN-OFFSETS*` = `((0 . 0) (1 . 0) (0 . 1) (1 . 1))`；标题的每一串走
+  `CHAT-DRAW-THICKENED-STRING` —— 第一遍正常写、后面三遍把光标往右下各错一格再写，画完把
+  光标放回第一遍的结尾。第一遍不偏，所以汉字左沿仍与正文对齐；后面的内容位置一个像素不动。
+  只有标题这么画（`CHAT-DRAW-MARKDOWN-RUNS` 多一个 `:THICKEN`，`CHAT-DRAW-MARKDOWN-BLOCK`
+  的 `:HEADING` 传它），正文/列表/引用一个字节不动。
+- **为什么用 `WRITE-STRING` 而不是 `DRAW-TEXT*`**：面板是可滚动、可重画的输出记录流，只有
+  `WRITE-STRING` 的每一遍才进记录；`DRAW-TEXT*` 画在记录流上不保证进文本记录，滚动重画会丢。
+- **加重多少**：离屏量同一串（34 号「你要做的」）的暗像素，单遍 654 → 叠画四遍 **1223**
+  （约 +87%）。
+- **验证**：`check-chat-heading-font` **17 → 20**（新增三条：按偏移叠画的墨明显更多、偏移
+  第一遍不偏且其余只往右下、偏移不止一遍）；新增活窗口 `probe-heading-bold` **4/4**（真面板
+  流上标题进输出记录四遍 —— 证明四遍都走了记录、滚动重画不丢；标题后面那行正文记录左沿
+  x=6，证明光标放回了一串结尾）；`check-chat-markdown` 25/25 不变；`tools/check-style.py
+  --scope main` 153 文件 0 问题。
+- **没验到的**：真窗口里的观感（加重后的字重与行高），探针只量了墨量与位置；1–6 级标题各
+  字号档的加重观感也没逐档看。
+
 ### 2026-10-13（助手回答的标题改用黑体）
+
+> **后续**：用户说这份黑体标题「不够黑」，当天先加了叠画加重，随后又改成用系统里的真粗体
+> （字体层加 FreeType，见上面那条「字体层加 FreeType：标题用上真正的粗体黑体」）。这份
+> LXGW 现在只是机器上没有 Noto CJK 时的退回。
 
 用户要「回复里面的大字应该用黑体」——面板里助手回答的 Markdown 标题是唯一被放大的字，
 而它原来只把字号加大、族仍随正文；正文的汉字走 McCLIM 那个全局回退字体 GBSN00LP（宋体，
@@ -517,6 +709,9 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 - **没验到的**：真窗口里的观感（黑体标题与等宽正文并排的字重与行高），探针没单独量标题。
 
 ### 2026-10-13（思考的时候先不折，最后再整块折：跑着的回合整段铺开）
+
+> **已被取代**：用户当天又改成「跑着时也折、只是先不并串；实时思考框收成一行」，见上面那条
+> 「跑着时也折、只是先不并串；实时思考框收成一行」。下面记的是当时那个口径。
 
 用户要「eikonal 在思考的时候先不总折叠，最后再整块折」。原来的口径（2026-10-12）是**任何时候**
 都把两个正式回答之间的东西并成一个折叠框，实时思考只露尾部 6 行滚动 —— 也就是**边跑边折**。
