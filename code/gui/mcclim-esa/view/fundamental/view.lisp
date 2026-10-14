@@ -1024,13 +1024,80 @@ LINE-NUMBER's top."
 
 (defgeneric draw-line (pane analyzer contents line-number))
 
-(defun draw-cursor (pane x y ascent descent)
-  ;; Y is the baseline of the line, so the cursor has to cover the line box
-  ;; around it: ASCENT above the baseline and DESCENT below it.  Drawing it from
-  ;; (- Y HEIGHT) to Y - where HEIGHT is ASCENT + DESCENT - put the whole block
-  ;; one DESCENT too high (6 pixels at size 26).
-  (eikonal.clim:draw-rectangle* pane (1- x) (- y ascent) (+ x 2) (+ y descent)
-                        :ink eikonal.clim:+blue+))
+(defun line-caret-style (layout)
+  "The text style a caret past the end of the line should use: the last
+segment's on the line's last row."
+  (let* ((rows (line-layout-rows layout))
+         (row (car (last rows)))
+         (segments (and row (row-segments row)))
+         (segment (car (last segments))))
+    (and segment (segment-style segment))))
+
+(defun draw-cursor (pane x y ascent descent width &optional item segment)
+  "Draw point the way Emacs draws it: a solid block over the whole character
+cell (Emacs' `box' cursor), with the character under it redrawn in the pane's
+background ink -- reverse video.
+
+Y is the baseline of the line, so the block covers the line box around it:
+ASCENT above the baseline and DESCENT below it.  Drawing it from (- Y HEIGHT) to
+Y - where HEIGHT is ASCENT + DESCENT - put the whole block one DESCENT too high
+(6 pixels at size 26).
+
+WIDTH is the cell's width: the item under point, or a space at the end of the
+line.  ITEM is the character under point, when there is one.  SEGMENT, when
+given, is the one it was drawn in, so the reverse-video copy keeps its text
+style instead of whatever was drawn last."
+  (eikonal.clim:draw-rectangle* pane x (- y ascent) (+ x width) (+ y descent)
+                                :filled t :ink eikonal.clim:+blue+)
+  (when (characterp item)
+    (flet ((reverse-video ()
+             (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+white+)
+               (eikonal.clim:draw-text* pane (string item) x y))))
+      (if segment
+          (eikonal.clim:with-drawing-options (pane :text-style (segment-style segment))
+            (reverse-video))
+          (reverse-video)))))
+
+(defun pane-text-editing (pane)
+  "The composition (\"preedit\") the input method is editing in PANE, and the
+position of the input method's own cursor within it, as (VALUES TEXT CARET).
+
+The backend reports it while the user composes (see NOTE-TEXT-EDITING in McCLIM):
+SDL2 does not draw the composition itself, so the pane has to.  A backend without
+an input method - or one which draws the composition on its own - reports
+nothing, so this is NIL.  Reading must never break a redraw, hence the IGNORE-ERRORS
+(the same reason NOTE-CARET-POSITION has one)."
+  (ignore-errors
+    (let ((port (eikonal.clim:port pane)))
+      (when port
+        (eikonal.clim:text-editing-state port pane)))))
+
+(defun draw-text-editing (pane x baseline ascent descent text caret)
+  "Draw the composition TEXT at the text cursor (X, BASELINE), with the input
+method's own cursor at CARET characters into it.
+
+The composition stands where the text is about to be inserted - at the cursor,
+over the text that follows it - in the pane's own text style and underlined, so
+it reads as \"not in the buffer yet\".  The rest of the line is not moved out of
+the way: the layout would have to be re-measured for that, and accepting the
+candidate inserts the text for real anyway."
+  (let* ((caret (min (max 0 caret) (length text)))
+         (caret-item (and (< caret (length text)) (char text caret)))
+         (caret-x (+ x (if (plusp caret)
+                           (eikonal.clim:stream-string-width pane (subseq text 0 caret))
+                           0))))
+    (eikonal.clim:draw-text* pane text x baseline)
+    ;; Underline the whole composition: it marks the text as being composed and
+    ;; keeps it readable where it sits over the text after the cursor.
+    (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
+                             (+ x (eikonal.clim:stream-string-width pane text))
+                             (- (+ baseline descent) 1)
+                             :ink eikonal.clim:+blue+)
+    ;; The input method's own cursor inside the composition replaces the common
+    ;; caret: with a composition going on, that is where the next character goes.
+    (draw-cursor pane caret-x baseline ascent descent
+                 (eikonal.clim:stream-character-width pane (or caret-item #\Space))
+                 caret-item)))
 
 (defun note-caret-position (pane x y width height)
   "Tell the port where the text cursor is, so an input method (IME) can put its
@@ -1119,16 +1186,46 @@ the item it is on."
         ;; Only the pane the keys go to draws the caret (see CARET-SHOWN-P).
         (when (clim-base:caret-shown-p pane)
           ;; The caret block: X is the caret position on the line, Y is the
-          ;; baseline, so the block spans the line box around it.
-          (let* ((caret-x (+ (line-inset pane) (max 1 x)))
-                 (caret-y (+ top y ascent)))
-            (draw-cursor pane caret-x caret-y ascent descent)
+          ;; baseline, so the block spans the line box around it.  Its width is
+          ;; the item under point (a space past the end of the line), the way
+          ;; Emacs' box cursor covers the character cell.
+          (let* ((caret-x (+ (line-inset pane) x))
+                 (caret-y (+ top y ascent))
+                 (caret-row (row-of-item layout cursor-index))
+                 (caret-segment (and caret-row
+                                     (segment-of-item (row-segments caret-row)
+                                                      cursor-index)))
+                 (caret-item (and (< cursor-index (length contents))
+                                  (aref contents cursor-index)))
+                 (caret-width
+                   (max 1
+                        (if caret-segment
+                            (item-width-in-segment caret-segment cursor-index)
+                            ;; Past the end of the line there is no item to
+                            ;; measure: a space, in the style the line ends in
+                            ;; (the pane's current style is the default, not the
+                            ;; one TEXT-STYLE-FUNCTION gave this line).
+                            (let ((style (line-caret-style layout)))
+                              (if style
+                                  (eikonal.clim:with-drawing-options
+                                      (pane :text-style style)
+                                    (eikonal.clim:stream-character-width pane #\Space))
+                                  (eikonal.clim:stream-character-width pane #\Space)))))))
+            ;; While an input method composes, the composition is drawn at the
+            ;; caret and carries the input method's own cursor - there is no
+            ;; separate caret then (see DRAW-TEXT-EDITING).
+            (multiple-value-bind (text editing-caret) (pane-text-editing pane)
+              (if (and text (plusp (length text)))
+                  (draw-text-editing pane caret-x caret-y ascent descent
+                                     text editing-caret)
+                  (draw-cursor pane caret-x caret-y ascent descent
+                               caret-width caret-item caret-segment)))
             ;; The input method (IME) draws its candidate window next to the text
             ;; cursor, so it has to be told where the caret is.  The rectangle
             ;; reported is the caret box: its top is ASCENT above the baseline
             ;; and its height is the whole line box.
             (note-caret-position pane caret-x (- caret-y ascent)
-                                 2 (+ ascent descent))))))))
+                                 caret-width (+ ascent descent))))))))
 
 (defun display-lines (frame pane)
   "Display function of the text pane: draws the visible lines, one
@@ -1197,7 +1294,13 @@ line, which made the command loop wait for a full repaint on each keystroke."
                                                 (coerce contents 'string)
                                                 (and (clim-base:caret-shown-p pane)
                                                      (= line-number cursor-line)
-                                                     cursor-column))
+                                                     ;; The composition and its
+                                                     ;; cursor change what is drawn
+                                                     ;; on the caret's line (see
+                                                     ;; DRAW-TEXT-EDITING).
+                                                     (list cursor-column
+                                                           (multiple-value-list
+                                                            (pane-text-editing pane)))))
                              :cache-test #'equal)
                      (draw-line pane analyzer contents line-number))))))))
 
@@ -1294,7 +1397,11 @@ the box erased here the box DRAWL-LINE draws into."
     (values (list top height layout-key
                   (and (clim-base:caret-shown-p pane)
                        (= (eikonal.cluffer:line-number cursor) line-number)
-                       (eikonal.cluffer:cursor-position cursor)))
+                       ;; The composition (if any) and its cursor are part of the
+                       ;; pixels too: composing another letter must redraw this
+                       ;; row even though the buffer did not change.
+                       (list (eikonal.cluffer:cursor-position cursor)
+                             (multiple-value-list (pane-text-editing pane)))))
             top
             height)))
 
