@@ -366,18 +366,6 @@ CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型
                 (chat:chat-message-display-title item)
                 (if (zerop (length summary)) "（空）" summary)))))
 
-(defun chat-fold-item-duration (item)
-  "这一项自己的耗时：单条消息就是它自己的；一串过程内容把各条有耗时的加起来（一条都没有
-就是 NIL，界面照旧只留箭头，不硬编一个数）。"
-  (if (consp item)
-      (let ((total nil))
-        (dolist (message item)
-          (let ((duration (chat:chat-message-duration message)))
-            (when duration
-              (setf total (+ (or total 0) duration)))))
-        total)
-      (chat:chat-message-duration item)))
-
 (defun chat-fold-item-ink (item)
   "这一项用什么颜色画框：一串里**只要含报错就红**（整段之间藏过错误，摘要一行看不出全部，
   红色是最省事的一眼提示）；别的过程串是灰的；单条消息按它自己（见 CHAT-MESSAGE-INK）。"
@@ -475,25 +463,31 @@ CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型
 ;;; 过程行前面那个图标（照 dsh web 的工具行）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; dsh web 每一行是「[图标] 标题 · 摘要 [chevron]」。那边图标是 SVG，这里用 DejaVu Sans
-;;; Mono 里有的单个符号顶替（一档共用一个）：思考是星号、搜索是放大镜、读取是文稿、终端是
-;;; 提示符、编辑是铅笔、代码是 λ、认不出的工具是圆点。都只有一个字符宽，跟正文同一套排版，
-;;; 不必为它造行内对象。
+;;; dsh web 每一行是「[图标] 标题 · 摘要 [chevron]」。那边的图标是 SVG（见 ui-tool 的
+;;; VARIANT_ICONS：search=放大镜、read=文稿、**bash=Api 图标**、write/edit=铅笔、code=代码、
+;;; **others=Sparkle 火花**；另有 reasoning=ThinkOutline、web_search=Globe、ask_user 提问=
+;;; Question），这里用 DejaVu Sans Mono 里有的单个符号顶替（一档共用一个）。都只有一个
+;;; 字符宽，跟正文同一套排版，不必为它造行内对象。
 
 (defparameter +chat-category-glyphs+
   '((:think . #\u273B)
     (:search . #\u2315)
+    (:globe . #\u233E)
     (:browse . #\u25A4)
-    (:terminal . #\u276F)
+    (:terminal . #\u2318)
     (:edit . #\u270E)
     (:code . #\u03BB)
-    (:generic . #\u2022))
+    (:question . #\?)
+    (:generic . #\u2726))
   "展示档 → 一个字符的图标（档位见 EIKONAL.CHAT 的 CHAT-MESSAGE-DISPLAY-CATEGORY）。
-这些字符在 DejaVu Sans Mono 里都有字形（2026-10-13 用 check-glyph-dump 那一套实测过）。")
+这些字符在 DejaVu Sans Mono 里都有字形（2026-10-13 与 2026-10-15 都用 check-glyph-dump
+那一套实测过）。对应 DSH 默认：思考 ✻（ThinkOutline）、搜索 ⌕（Search）、网页搜索 ⌾
+（Globe）、读取 ▤（Browse）、Bash ⌘（它用的 Api 图标）、编辑 ✎（Edit）、代码 λ（Code）、
+提问 ?（Question）、别的 ✦（Sparkle 火花）。")
 
 (defun chat-category-glyph (category)
-  "这一档用哪个字符。认不出的档给圆点。"
-  (or (cdr (assoc category +chat-category-glyphs+)) #\u2022))
+  "这一档用哪个字符。认不出的档给 ✦（DSH 默认的 others 就是 Sparkle）。"
+  (or (cdr (assoc category +chat-category-glyphs+)) #\u2726))
 
 (defun chat-category-icon-string (category)
   "这一档用哪个图标字符，转成字符串。
@@ -703,11 +697,7 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这里加**贴最右的箭头**（见 CHA
                          (format nil "~a "
                                  (chat-category-icon-string
                                   (chat:chat-message-display-category item))))
-                     (chat-fold-item-summary item :context frame)
-                     (let ((duration (chat-fold-item-duration item)))
-                       (if duration
-                           (format nil "（~a）" (chat-format-duration duration))
-                           "")))
+                     (chat-fold-item-summary item :context frame))
                     expanded)
                    (when (and expanded (not (consp item)))
                      ;; 单独一条：框上那行摘要已经报过是哪一种、也画过图标了，正文不再重复。

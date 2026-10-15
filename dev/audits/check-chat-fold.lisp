@@ -8,8 +8,8 @@
 ;;; 这一份把规则钉死（无窗、只加载 EIKONAL.CHAT）：
 ;;;
 ;;;   1. FINAL-P 的默认与判定：助手 `:text` 默认是正式回答；中间叙述显式 NIL；
-;;;   2. 折哪些：**助手写的正文**（正式回答与中间叙述 —— 用户 2026-10-13 明确要「中间叙述
-;;;      不折叠」，那是模型写给用户看的说明）、你的消息、模型提问不折；其余全折（含报错）；
+;;;   2. 折哪些（照 DSH 默认）：**过程噪音**折 —— 思考、工具调用、工具结果、**中间叙述**；
+;;;      正式回答、你的消息、模型提问、出错 / 打断 / 系统消息不折；回合跑着时一概不折；
 ;;;   3. 摘要按种类认出是哪一种，行数与字数与 CHAT-TEXT-FOLD-SUMMARY 一致（两端空白不算）；
 ;;;   4. 消息自己的耗时（CHAT-MESSAGE-DURATION）：默认 NIL、能造能补、**不进摘要字符串**；
 ;;;   5. **相邻的要折的东西并成一个折叠块**（CHAT-TRANSCRIPT-ITEMS / CHAT-PROCESS-GROUP-SUMMARY）：
@@ -76,10 +76,10 @@
             (not (eikonal.chat:chat-message-final-p (message :reasoning "想")))
             (not (eikonal.chat:chat-message-final-p (message :tool-result "ok")))))
 
-(check "中间叙述显式 NIL：助手的 text 也可以不是正式回答（但一样整段铺开）"
+(check "中间叙述显式 NIL：助手的 text 也可以不是正式回答（它就折 —— 属过程窗口）"
        (let ((m (message :text "我先看看文件" :final-p nil :final-p-given-p t)))
          (and (null (eikonal.chat:chat-message-final-p m))
-              (not (eikonal.chat:chat-message-default-fold-p m)))))
+              (eikonal.chat:chat-message-default-fold-p m))))
 
 (check "CHAT-MESSAGE-FINAL-ANSWER-P：只看 FINAL-P + 助手 + text"
        (and (eikonal.chat:chat-message-final-answer-p (message :text "回答"))
@@ -97,9 +97,9 @@
        (and (not (fold-p :text "这就是回答，一两句话，用户要一眼看见。"))
             (not (fold-p :text (repeat-char #\x 50000)))))
 
-(check "中间叙述不折：助手写的正文一律整段铺开（用户 2026-10-13「中间叙述不折叠」）"
-       (and (not (fold-p :text "我先看看文件" :final-p nil :final-p-given-p t))
-            (not (fold-p :text (repeat-char #\x 50000) :final-p nil :final-p-given-p t))))
+(check "中间叙述折：它属过程窗口，正式回答才整段铺开（照 DSH 默认）"
+       (and (fold-p :text "我先看看文件" :final-p nil :final-p-given-p t)
+            (fold-p :text (repeat-char #\x 50000) :final-p nil :final-p-given-p t)))
 
 (check "你的消息不折：短的、长的都不折（你要看见自己问了什么）"
        (and (not (fold-p :text "帮我看看这段代码" :role :user))
@@ -119,17 +119,17 @@
        (and (fold-p :tool-result "boom" :error-p t)
             (fold-p :tool-result (repeat-char #\x 5000) :error-p t)))
 
-(check "出错（:error）也折：再长也折"
-       (and (fold-p :error "")
-            (fold-p :error "出错的一句话")
-            (fold-p :error (repeat-char #\x 5000))
-            (fold-p :error (repeat-char #\x 5000) :error-p t)))
+(check "出错（:error）不折（DSH 默认把 turn-error 当独立节点，不进过程块）"
+       (and (not (fold-p :error ""))
+            (not (fold-p :error "出错的一句话"))
+            (not (fold-p :error (repeat-char #\x 5000)))
+            (not (fold-p :error (repeat-char #\x 5000) :error-p t))))
 
-(check "打断（:interrupt）也折"
-       (fold-p :interrupt "这一回合被打断了。"))
+(check "打断（:interrupt）不折"
+       (not (fold-p :interrupt "这一回合被打断了。")))
 
-(check "系统消息也折"
-       (fold-p :text "系统消息" :role :system))
+(check "系统消息不折"
+       (not (fold-p :text "系统消息" :role :system)))
 
 (check "CHAT-MESSAGE-FOLDABLE-P 与默认判定同义（CHAT-TRANSCRIPT-ITEMS 读的就是它）"
        (let ((m (message :reasoning "想")))
@@ -237,17 +237,17 @@
 (defparameter *tool-error* (message :tool-result "boom" :error-p t))
 (defparameter *error* (message :error "炸了"))
 
-(check "相邻的要折的东西并成一项：过程内容并框、中间叙述自己一条（助手正文一律铺开）"
+(check "相邻的要折的东西并成一项：中间叙述也算过程内容（DSH 默认），报错自己一条"
        (let ((items (eikonal.chat:chat-transcript-items
                      (list *answer1* *reasoning1* *tool-call* *tool-result*
                            *narration* *tool-error* *error* *answer2*))))
-         (and (= 5 (length items))
+         (and (= 4 (length items))
               (eq *answer1* (first items))
-              (eq *narration* (third items))
-              (eq *answer2* (fifth items))
-              ;; 中间叙述把要折的串截成两段：报错在后一段里，不和前一段并。
-              (equal (list *reasoning1* *tool-call* *tool-result*) (second items))
-              (equal (list *tool-error* *error*) (fourth items)))))
+              ;; 中间叙述与工具报错都进同一串；出错（turn-error 那种独立节点）把它截断。
+              (equal (list *reasoning1* *tool-call* *tool-result* *narration* *tool-error*)
+                     (second items))
+              (eq *error* (third items))
+              (eq *answer2* (fourth items)))))
 
 (check "你的消息与模型提问把串截断，自己也一项一条"
        (let ((items (eikonal.chat:chat-transcript-items
@@ -267,11 +267,13 @@
               (eq *reasoning1* (second items))
               (not (consp (second items))))))
 
-(check "报错不再把串截断（与过程内容并进同一项）"
+(check "报错把串截断（DSH 默认：它是独立节点，不并进过程块）"
        (let* ((items (eikonal.chat:chat-transcript-items
                       (list *reasoning1* *error* *reasoning2*))))
-         (and (= 1 (length items))
-              (equal (list *reasoning1* *error* *reasoning2*) (first items)))))
+         (and (= 3 (length items))
+              (eq *reasoning1* (first items))
+              (eq *error* (second items))
+              (eq *reasoning2* (third items)))))
 
 (check "没有要折的东西时一项一条、顺序不变"
        (let ((items (eikonal.chat:chat-transcript-items (list *answer1* *answer2*))))
@@ -297,12 +299,12 @@
 ;;; 语言中立这一层（界面把 CHAT-SESSION-STATE 是 :RUNNING 翻成 :RUNNING 关键字），画出来的
 ;;; 样子在有窗探针里验（dev/repl/probe-live-reasoning.lisp）。
 
-(check "跑着时思考 / 工具 / 报错照旧都折（各自一行；助手正文照旧不折）"
-       (and (eikonal.chat:chat-message-default-fold-p *reasoning1* :running t)
-            (eikonal.chat:chat-message-default-fold-p *tool-call* :running t)
+(check "跑着时一概不折（DSH 默认：foldable 要求回合已收尾）"
+       (and (not (eikonal.chat:chat-message-default-fold-p *reasoning1* :running t))
+            (not (eikonal.chat:chat-message-default-fold-p *tool-call* :running t))
             (not (eikonal.chat:chat-message-default-fold-p *narration* :running t))
-            (eikonal.chat:chat-message-default-fold-p *error* :running t)
-            (eikonal.chat:chat-message-default-fold-p *tool-error* :running t)))
+            (not (eikonal.chat:chat-message-default-fold-p *error* :running t))
+            (not (eikonal.chat:chat-message-default-fold-p *tool-error* :running t))))
 
 (check "跑着时正式回答 / 你的消息本来就不折，照旧"
        (and (not (eikonal.chat:chat-message-default-fold-p *answer1* :running t))
@@ -326,9 +328,9 @@
               (= 1 (length idle))
               (consp (first idle)))))
 
-(check "跑着时 CHAT-MESSAGE-FOLDABLE-P / -PROCESS-P 照旧说折（旧名字一起走）"
-       (and (eikonal.chat:chat-message-foldable-p *reasoning1* :running t)
-            (eikonal.chat:chat-message-process-p *reasoning1* :running t)))
+(check "跑着时 CHAT-MESSAGE-FOLDABLE-P / -PROCESS-P 也说不折（旧名字一起走）"
+       (and (not (eikonal.chat:chat-message-foldable-p *reasoning1* :running t))
+            (not (eikonal.chat:chat-message-process-p *reasoning1* :running t))))
 
 (check "跑着时只有一条思考也照样那一项就是它自己（不包单元素列表）"
        (let ((items (eikonal.chat:chat-transcript-items (list *reasoning1*)
@@ -336,19 +338,19 @@
          (and (equal (list *reasoning1*) items)
               (not (consp (first items))))))
 
-(check "合并摘要：按种类数条数（工具报错并进「工具结果」一档，照 dsh web 只报规模不报行数）"
-       (string= "过程：思考 2 · 工具调用 1 · 工具结果 2 · 中间叙述 1 · 出错 1"
+(check "合并摘要：只报工具调用数 / 消息数 / subagent 数（照 DSH 默认的组行文案）"
+       (string= "1 次工具调用 · 7 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list *reasoning1* *reasoning2* *tool-call* *tool-result*
                        *narration* *tool-error* *error*))))
 
-(check "合并摘要：只带出现过的种类（没有工具调用就不写它）"
-       (string= "过程：思考 2"
+(check "合并摘要：没有工具调用时就只写消息数（不再按种类罗列）"
+       (string= "2 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list *reasoning1* *reasoning2*))))
 
-(check "合并摘要：全是工具行时前缀写「工具」（照 dsh web 那块总账的口气）"
-       (string= "工具：工具调用 1 · 工具结果 1"
+(check "合并摘要：工具行那串只写次数与条数（不再有「工具：」前缀）"
+       (string= "1 次工具调用 · 2 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list *tool-call* *tool-result*))))
 
@@ -358,8 +360,8 @@
             (string= "思考：1 行 / 1 字"
                      (eikonal.chat:chat-process-group-summary (list *reasoning1*)))))
 
-(check "合并摘要：各条自己先 trim（总账只数种类与条数，dsh web 那行不报行数 / 字数）"
-       (string= "过程：思考 1 · 工具结果 1"
+(check "合并摘要：不报行数 / 字数 / 耗时（DSH 默认那行只有计数）"
+       (string= "2 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list (message :reasoning (format nil "~%~%ab~%~%"))
                        (message :tool-result "  cd  ")))))
@@ -382,10 +384,11 @@
 (check "工具名：工具结果的正文是结果本身，认不出名字（旧会话给 NIL，新会话靠 %TOOL-NAME）"
        (null (eikonal.chat:chat-message-tool-name (message :tool-result "ok"))))
 
-(check "档位：搜索 / 读取 / 终端 / 编辑 / 代码 各按 dsh web 的 TOOL_VARIANTS 分"
+(check "档位：搜索 / 网页搜索 / 读取 / 终端 / 编辑 / 代码 各按 DSH 默认的 TOOL_VARIANTS 分"
        (and (eq :search (eikonal.chat:chat-tool-display-category "grep"))
             (eq :search (eikonal.chat:chat-tool-display-category "glob"))
-            (eq :search (eikonal.chat:chat-tool-display-category "web_search"))
+            ;; web_search 另有专用行（Globe 那一档），不并进 search。
+            (eq :globe (eikonal.chat:chat-tool-display-category "web_search"))
             (eq :browse (eikonal.chat:chat-tool-display-category "read"))
             (eq :browse (eikonal.chat:chat-tool-display-category "read_image"))
             (eq :browse (eikonal.chat:chat-tool-display-category "web_fetch"))

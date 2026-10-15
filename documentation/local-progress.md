@@ -493,6 +493,40 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-15（面板折叠策略与图标改成 DSH 默认那一套）
+
+用户：「把 eikonal 面板的折叠策略和图标按你（deepseek harness 默认）的来做」。对照的权威
+来源是 DSH 客户端：`ui-chat`（`ChatNodeSeat` 的 `processWindowReady`、`turn-process.ts` 的
+`TURN_PROCESS_INDEPENDENT_KINDS`、`TurnProcessNodeView`＋`locales.ts` 的组行文案、
+`ReasoningRow`）、`ui-tool`（`tool-call-model.ts` 的 `TOOL_VARIANTS`/`TOOL_TITLE_KEYS`、
+`GenericToolCard.tsx` 的 `VARIANT_ICONS`）。
+
+- **折叠策略**（`code/chat/fold.lisp` 的 `chat-message-default-fold-p`）：折的只有**过程
+  噪音** —— 思考、工具调用、工具结果、**中间叙述**；不折 —— 正式回答（DSH 那边它就是
+  answer 锚点、不在过程窗口里）、你的消息、模型提问、出错 / 打断 / 系统消息（DSH 把
+  turn-error 等当独立节点）。**回合跑着时一概不折**（DSH 的 foldable 要求 `turnClosed`），
+  收尾才并成折叠块；`chat-transcript-items` 里那个 `running` 分支因此删掉。
+  **这两条与 2026-10-13 的用户口径相反**（当时要「中间叙述不折叠」与「跑着时也折（先不并
+  串）」）—— 按用户这次「照默认做」的要求改过来。
+- **组行文案**（`chat-process-group-summary`）：照 `TurnProcessNodeView`＋`locales.ts` 的
+  `message.turnProcess.*` —— 只报非零的 `N 次工具调用 · N 条消息 · N 个 subagent`，全零写
+  「已思考」；不再有「过程：思考 3 · 工具结果 2」那种按种类罗列，也不报行数/字数。
+- **单行摘要去耗时**：DSH 那一行没有耗时（用时在回合那一级），`chat-fold-item-duration`
+  与折叠行末尾的「（1.2s）」一并删掉。摘要本身仍是「标题 · 本机预览（正文第一非空行）」，
+  与默认的「原始片段」（首行；跑着时最后一行）一致（模型总结那条路已随 Qwen 一起去掉）。
+- **图标**（`+chat-category-glyphs+`，都实测过 DejaVu Sans Mono 有字形）：`others`（认不出
+  的工具）从 `•` 换成 **✦**（默认的 `IconSparkle`）；bash/pwsh 从 `❯` 换成 **⌘**（默认的
+  `IconApiOutline`，不是终端图标）；`web_search` 另立 **globe 档 ⌾**（默认的
+  `IconGlobeOutline`，不再并进 search）；模型提问是 **?**（`IconQuestionOutline`）。其余
+  （思考 ✻、搜索 ⌕、读取 ▤、编辑 ✎、代码 λ）与标题表本来就和默认逐字一致，未动。
+- **没做的一条**：DSH 的**单行** chevron 在 leading（悬停/展开时替换图标），eikonal 仍按
+  2026-10-13 的要求贴最右（组行在右这条两边一致）。这条要不要也照默认挪，等用户定。
+
+验证：`./run.sh`（默认参数）`BUILD-OK`＋`CHAT-BACKEND-LOADED: dsh (STANDARD)`；
+`check-chat-fold` **60 项 0 失败**（其中 12 条断言按新口径改过）；`check-chat-live-reasoning`
+13、`check-chat-reasoning` 23、`check-chat-empty-reply` 33，失败数都是 0；`check-style.py`
+156 个文件 0 问题。（`dev/repl` 里那几个真窗口探针断言的是旧文案，下次动它们时一起改。）
+
 ### 2026-10-15（去掉本地 Qwen 提供方：折叠行的总结改回本机预览）
 
 用户：「之前我让 eikonal 接入本地的 qwen 模型，现在去掉」。

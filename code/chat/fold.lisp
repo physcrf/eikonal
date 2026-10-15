@@ -60,9 +60,8 @@
   "这条消息是不是**一次正式回答**：助手那一步没有工具调用的 `:text`。
 
 后端在收尾时把它标出来（CHAT-MESSAGE 的 FINAL-P）；中间叙述（模型在工具调用之间写的那句）
-是同一对 role/kind，但明确标成不是正式回答。**2026-10-13 起两者都不折**（用户要「中间叙述
-不折叠」），所以这个判定不再决定折不折（见 CHAT-MESSAGE-DEFAULT-FOLD-P）；留着是为了别的
-消费者还能认出「哪一条才是这一回合的正式回答」。"
+是同一对 role/kind，但明确标成不是正式回答。**2026-10-15 起它决定折不折**（照 DSH 默认：
+正式回答不进过程窗口、不折；中间叙述属窗口内容、折 —— 见 CHAT-MESSAGE-DEFAULT-FOLD-P）。"
   (and (chat-message-final-p message)
        (eq (chat-message-role message) :assistant)
        (eq (chat-message-kind message) :text)))
@@ -128,13 +127,14 @@ TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。�
 (defun chat-tool-display-category (tool-name)
   "工具名 → 展示档（图标 + 标题）。认不出的（含 NIL）算 `:generic`。
 
-档位照 dsh web 的工具行分类（见其 TOOL_VARIANTS）：搜索（grep/glob/web_search）、读取
-（read/read_image/web_fetch/查看类）、终端（bash/pwsh）、编辑（edit/write）、代码
-（run_code）。各档共用一种图标：搜索是放大镜、读取是文稿、终端是提示符、编辑是铅笔、
-代码是 λ。"
+档位照 DSH 默认的工具行分类（`ui-tool` 的 TOOL_VARIANTS）：搜索（grep/glob）、网页搜索
+（web_search —— 它另有专用行，用 globe 那一档）、读取（read/read_image/web_fetch/查看类）、
+终端（bash/pwsh）、编辑（edit/write）、代码（run_code）、别的（others）。图标本身由界面画
+（见 GUI 的 CHAT-CATEGORY-GLYPH）。"
   (cond
     ((null tool-name) :generic)
-    ((member tool-name '("grep" "glob" "web_search") :test #'string-equal) :search)
+    ((member tool-name '("grep" "glob") :test #'string-equal) :search)
+    ((member tool-name '("web_search") :test #'string-equal) :globe)
     ((member tool-name '("read" "read_image" "web_fetch"
                          "cordis_package_inspect" "cordis_runtime_inspect")
              :test #'string-equal)
@@ -145,13 +145,15 @@ TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。�
     (t :generic)))
 
 (defun chat-message-display-category (message)
-  "这条消息那行前面画哪个图标：`:think` / `:search` / `:browse` / `:terminal` /
-`:edit` / `:code` / `:generic`。
+  "这条消息那行前面画哪个图标：`:think` / `:search` / `:globe` / `:browse` / `:terminal` /
+`:edit` / `:code` / `:question` / `:generic`。
 
-推理是 `:think`（dsh web 的 IconThinkOutline）；工具调用与工具结果按工具名分档（见
-CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断）是 `:generic`。"
+推理是 `:think`（DSH 默认的 IconThinkOutline）；工具调用与工具结果按工具名分档（见
+CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutline）；别的
+（出错、打断、系统消息）是 `:generic`（DSH 默认的 others 用 Sparkle 图标）。"
   (case (chat-message-kind message)
     (:reasoning :think)
+    (:question :question)
     ((:tool-call :tool-result) (chat-tool-display-category (chat-message-tool-name message)))
     (t :generic)))
 
@@ -190,31 +192,38 @@ CHAT-TOOL-DISPLAY-CATEGORY）；别的（中间叙述、系统、错误、打断
 (defun chat-message-default-fold-p (message &key running)
   "这条消息要不要**默认**折成一行摘要。
 
-规则见文件头：**助手写的正文一律整段铺开** —— 正式回答（FINAL-P）与中间叙述都不折（用户
-2026-10-13 要「中间叙述不折叠」）；**你的消息与模型提问照旧整段显示**；其余的一切 —— 思考、
-工具调用、工具结果、报错、打断、系统消息 —— 一律折。这里只回答「默认折不折」；**展开状态
-是界面按项记的**，不在这一层。
+规则照 DSH 默认（见它的 TURN-PROCESS-INDEPENDENT-KINDS 与 ChatNodeSeat 的
+`processWindowReady`）：
 
-RUNNING 留着只为接口兼容（旧脚本按它调用）：2026-10-13 改口径之后，**跑着时折哪些与收尾
-后完全一样**，跑着与收尾的区别只在**并串**（见 CHAT-TRANSCRIPT-ITEMS）。"
-  (declare (ignore running))
+  * **折**的只有过程噪音 —— 思考、工具调用、工具结果（那条判据里的窗口内内容）；
+  * **不折**：你的消息、模型提问、**助手写的一切正文**（正式回答与中间叙述 —— 中间叙述
+    也属窗口内容、默认折，这是 2026-10-15 按 DSH 默认改的口径）、出错、打断、系统消息；
+  * **回合跑着时一概不折**（DSH 那边 foldable 要求 turnClosed）：过程行全铺开，收尾才
+    合成折叠块。RUNNING 就是这个开关。
+
+展开状态是界面按项记的，不在这一层。"
   (cond
-    ;; 你的消息：你要看见自己问了什么（再长也不折）。
+    (running nil)
+    ;; 你的消息：你要看见自己问了什么。
     ((eq (chat-message-role message) :user) nil)
-    ;; 模型提问：选项框/问题正文得看得见（它通常不是一条消息，但留着这条兜底）。
+    ;; 模型提问：选项框/问题正文得看得见。
     ((eq (chat-message-kind message) :question) nil)
-    ;; 助手写的正文（正式回答与中间叙述）：整段铺开。中间叙述是模型写给用户看的说明，
-    ;; 折进过程块就看不见了（用户 2026-10-13 明确要的）。
+    ;; 助手写的**正式回答**不折：在 DSH 那边它就是那个 answer 锚点，不在过程窗口里。
+    ((chat-message-final-answer-p message) nil)
+    ;; 过程噪音：折 —— 思考、工具调用、工具结果，**以及中间叙述**（同一对 role/kind，
+    ;; 由 CHAT-MESSAGE-FINAL-ANSWER-P 与上面那条区分开）。
+    ((member (chat-message-kind message) '(:reasoning :tool-call :tool-result))
+     t)
     ((and (eq (chat-message-role message) :assistant)
           (eq (chat-message-kind message) :text))
-     nil)
-    ;; 其余全是过程噪音：折。
-    (t t)))
+     t)
+    ;; 其余（出错、打断、系统消息……）照旧整段显示。
+    (t nil)))
 
 (defun chat-message-foldable-p (message &key running)
   "这条消息是不是**要折的项**（并成一个折叠块的元素）—— 就是 CHAT-MESSAGE-DEFAULT-FOLD-P。
 单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。RUNNING 见
-CHAT-MESSAGE-DEFAULT-FOLD-P（只影响并串那一步，不影响折不折）。"
+CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
   (chat-message-default-fold-p message :running running))
 
 (defun chat-message-process-p (message &key running)
@@ -235,18 +244,18 @@ CHAT-MESSAGE-DEFAULT-FOLD-P（只影响并串那一步，不影响折不折）�
 (defun chat-transcript-items (messages &key running)
   "把 MESSAGES 切成面板要画的**项**，返回一个列表，元素有两种：
 
-  - 一条消息（消息对象本身）—— 不折的（助手正文、你的消息、模型提问），或者单独一条
-    要折的东西（一个框照旧）；
+  - 一条消息（消息对象本身）—— 不折的（助手正文、你的消息、模型提问、出错……），或者
+    单独一条要折的东西（一个框照旧）；
   - 一个消息列表 —— **相邻的**要折的东西并成的一项，按时间顺序。
 
 相邻的要折的东西并成一项正是「助手两段正文之间的过程内容合成一个折叠块」；助手正文
-（含中间叙述，见 CHAT-MESSAGE-DEFAULT-FOLD-P）不折，于是它把串截断 —— 这是用户
-2026-10-13 要的「中间叙述不折叠」。单独一条不包成列表，是为了让「一个回合只有一条思考」
-这种最常见的形状与原来一个消息一个框时**逐字节一样**（摘要也还是「思考：N 行 / M 字」）。
+（含中间叙述）不折，于是它把串截断。
 
-RUNNING（回合跑着）为真时**折、但不并串**（用户 2026-10-13 改的口径）：每条要折的消息
-各成一项，面板于是画成一列一行高的过程行；收尾（不带 `:RUNNING`）才回到上面的并串规则，
-把助手两段正文之间的那些行并成最终那一条总账。"
+RUNNING（回合跑着）为真时**一概不折**（照 DSH 默认：foldable 要求回合已收尾）—— 每条
+过程消息各成一项，面板于是画成一列整段铺开的过程内容；收尾才回到上面的并串规则，把助手
+两段正文之间的那些行并成一条折叠块的摘要行。
+
+**循环里不再需要 RUNNING 分支**：CHAT-MESSAGE-FOLDABLE-P 已经把「跑着不折」算进去了。"
   (let ((items '())
         (run '()))
     (labels ((flush ()
@@ -254,22 +263,21 @@ RUNNING（回合跑着）为真时**折、但不并串**（用户 2026-10-13 改
                  (push (if (null (rest run)) (first run) (nreverse run)) items)
                  (setf run '()))))
       (dolist (message messages)
-        (cond
-          ;; 不折的：照旧自己一项，并把前面攒的串落下来。
-          ((not (chat-message-foldable-p message :running running))
-           (flush)
-           (push message items))
-          ;; 跑着：要折的也各自一项（先不并串）。
-          (running (push message items))
-          ;; 收尾后：相邻的要折项攒起来并串。
-          (t (push message run))))
+        (if (not (chat-message-foldable-p message :running running))
+            ;; 不折的：照旧自己一项，并把前面攒的串落下来。
+            (progn (flush) (push message items))
+            ;; 要折的：攒起来，收尾那一下（或遇到不折的）并成一项。
+            (push message run)))
       ;; 收尾这一下必须在 LABELS 的作用域里：串一直连到消息表末尾时（很常见，回合常以
       ;; 工具结果收尾）就靠它落成最后一项。
       (flush))
     (nreverse items)))
 
 (defun chat-process-kind-label (message)
-  "一串过程内容报总账时，这条算哪一类（工具结果不分对错，都并进「工具结果」一档）。"
+  "一串过程内容报总账时，这条算哪一类（工具结果不分对错，都并进「工具结果」一档）。
+
+**总账文案本身已照 DSH 默认改成只报工具调用数/消息数/subagent 数**（见
+CHAT-PROCESS-GROUP-SUMMARY），这个 label 只在「一组里只有一类」的旧式单条摘要里还用得到。"
   (case (chat-message-kind message)
     (:reasoning "思考")
     (:tool-call "工具调用")
@@ -277,28 +285,29 @@ RUNNING（回合跑着）为真时**折、但不并串**（用户 2026-10-13 改
     (t (chat-message-fold-label message))))
 
 (defun chat-process-group-summary (messages)
-  "一串要折的内容（不止一条）的一行摘要，照 dsh web 的笔法报个总账，例如
-「过程：思考 3 · 工具调用 2 · 工具结果 2」。
+  "一串要折的内容（不止一条）那一行的文案，照 DSH 默认的笔法（见它 TurnProcessNodeView 与
+locales.ts 的 message.turnProcess.*）：
 
-只给一条就照它自己的说法（与一个消息一个框时一致）；不止一条才报总账：按**种类**数条数
-（思考 / 工具调用 / 工具结果 / 中间叙述 / 出错 / 打断 …，按第一次出现的顺序写）。**不报
-行数与字数**：dsh web 那行只报「N 次工具调用 · N 条消息」这种规模，行数/字数由每一条
-自己的摘要说（见 CHAT-MESSAGE-FOLD-SUMMARY）。
+  「N 次工具调用 · N 条消息 · N 个 subagent」——**只报非零的那些**，顺序就是这三个；
+  一个非零都没有（整串只有思考、没有别的）才写「已思考」。
 
-前缀给读者一个「这是什么」：全是工具行时写「工具」，别的一律「过程」。"
+不报行数、字数、也不报耗时（DSH 默认那一行都没有；用时的位置在回合那一级）。"
   (if (null (rest messages))
       (chat-message-fold-summary (first messages))
-      (let ((order '())
-            (counts (make-hash-table :test #'equal))
-            (tool-only t))
+      (let ((tool-calls 0)
+            (subagents 0))
         (dolist (message messages)
-          (let ((label (chat-process-kind-label message)))
-            (unless (gethash label counts)
-              (push label order))
-            (incf (gethash label counts 0)))
-          (unless (member (chat-message-kind message) '(:tool-call :tool-result))
-            (setf tool-only nil)))
-        (format nil "~a：~{~a~^ · ~}"
-                (if tool-only "工具" "过程")
-                (loop for label in (nreverse order)
-                      collect (format nil "~a ~d" label (gethash label counts)))))))
+          (case (chat-message-kind message)
+            (:tool-call (incf tool-calls))
+            (:subagent (incf subagents))
+            (t nil)))
+        (let ((labels '()))
+          (when (plusp tool-calls)
+            (push (format nil "~d 次工具调用" tool-calls) labels))
+          (when (plusp (length messages))
+            (push (format nil "~d 条消息" (length messages)) labels))
+          (when (plusp subagents)
+            (push (format nil "~d 个 subagent" subagents) labels))
+          (if labels
+              (format nil "~{~a~^ · ~}" (nreverse labels))
+              "已思考")))))
