@@ -840,10 +840,33 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
         (when region
           (click-pane *transcript* 20 (round (+ (second region) (third region)) 2))
           (sleep 0.5)
-          (check "点一下展开：图标 + 标题那行也在，正文真画出来"
-                 (let ((after (transcript-text)))
-                   (and (search "隔离的思考正文" after)
-                        (search icon after)))))))))
+           (check "点一下展开：图标 + 标题那行也在，正文真画出来"
+                  (let ((after (transcript-text)))
+                    (and (search "隔离的思考正文" after)
+                         (search icon after)))))))))
+
+;;; 6e) 中间叙述不带「dsh：」前缀（用户 2026-10-15 要的）；正式回答照旧带
+;;;
+;;; 中间叙述与正式回答是同一对 role/kind（助手 + `:text`），只靠 `FINAL-P` 分：中间叙述
+;;; （显式 `FINAL-P NIL`）是模型两步工具调用之间的说明，不是一条新发言，顶上不该再写
+;;; 「dsh：」；正式回答（默认 `FINAL-P` 真）照旧。两者都造一条，看拼出来的屏文。
+
+(let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+  (eikonal.chat:chat-append-message session :assistant "叙述正文：这句话不带前缀"
+                                     :final-p nil)
+  (eikonal.chat:chat-append-message session :assistant "正式回答正文：这句带前缀")
+  ;; 用**整段重放**那条命令：不依赖会话当时是不是 :RUNNING（增量续画只在跑着时生效）。
+  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh-all))
+  (sleep 0.8)
+  (let ((text (transcript-text)))
+    (check "中间叙述前面没有「dsh：」"
+           (and (search "叙述正文：这句话不带前缀" text)
+                (null (search "dsh：叙述正文" text)))
+           (format nil "~s"
+                   (let ((at (search "叙述正文" text)))
+                     (and at (subseq text (max 0 (- at 8)) (+ at 20))))))
+    (check "正式回答前面照旧有「dsh：」"
+           (search "dsh：正式回答正文" text))))
 
 ;;; 7c) 真鼠标那一路：事件从 port 进来（坐标要经过「屏幕 → 窗格」的变换，滚动跟着换算）。
 ;;;
