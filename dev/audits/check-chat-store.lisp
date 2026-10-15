@@ -475,6 +475,43 @@
                     (eikonal.chat:make-chat-message :user "无时间" :timestamp nil))
                    :timestamp)))
 
+;;; ---------------------------------------------------------------------------
+;;; 一次回车只落一次盘：CHAT-BEGIN-TURN 追加用户消息时挡掉那次节流保存
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-10-15 加：4.6MB 的会话落一次盘约 57ms，而 CHAT-BEGIN-TURN 里「追加用户消息」
+;;; （CHAT-STORE-NOTE-CHANGE 的节流那次）与「写 :RUNNING」各会存一次，一次回车白等两拍。
+;;; 现在前者由 *CHAT-STORE-HOLD-SAVES* 挡掉。这里不数函数调用，直接数**文件被写了几次**：
+;;; 临时把 CHAT-STORE-WRITE 包一层。
+
+(clear-state-dir)
+(reset-store)
+(let* ((anchor (uiop:ensure-directory-pathname "/tmp/eikonal-chat-store-audit/proj/"))
+       (session (eikonal.chat:make-chat-session :anchor anchor))
+       (writes 0)
+       (original (symbol-function 'eikonal.chat::chat-store-write)))
+  (eikonal.chat:register-chat-session session)
+  (unwind-protect
+       (progn
+         (setf (symbol-function 'eikonal.chat::chat-store-write)
+               (lambda (sessions path)
+                 (incf writes)
+                 (funcall original sessions path)))
+         ;; 把节流清掉：不清的话「该存」那次本来就不会存，验不出「挡掉」这件事。
+         (setf eikonal.chat::*chat-store-last-save* nil)
+         (eikonal.chat:chat-begin-turn session "回车那一下")
+         (check "一次回车只写一次盘（节流的追加那次被挡掉，只留 :RUNNING 那次）"
+                (= 1 writes)
+                (format nil "写了 ~d 次" writes))
+         (check "挡掉之后消息与 :RUNNING 都还在盘上"
+                (let* ((data (read-store-file))
+                       (record (first (getf data :sessions))))
+                  (and (eq :running (getf record :state))
+                       (find "回车那一下" (getf record :messages)
+                             :key (lambda (message) (getf message :text))
+                             :test #'string=)))))
+    (setf (symbol-function 'eikonal.chat::chat-store-write) original)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

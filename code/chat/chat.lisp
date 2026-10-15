@@ -21,6 +21,11 @@
 ;; 编译本文件时当成没这几个函数（照 GUI 层给 MAKE-CHAT-RACK 写 ftype 的做法）。
 (declaim (ftype (function () t) chat-store-note-change))
 (declaim (ftype (function () t) chat-store-save))
+;; *CHAT-STORE-HOLD-SAVES* 的 defvar 在 STORE.LISP（本文件之后加载）。**必须在这儿先说是
+;; special**：不然 CHAT-BEGIN-TURN 里那个 LET 会被当词法绑定，而 STORE.LISP 里读的是全局
+;; 值 —— 实测「一次回车只写一次盘」直接失效（写了两次）。同 CHAT-STORE-SAVE 那些 ftype
+;; 的道理：跨文件、后加载的编译期声明要先立。
+(declaim (special *chat-store-hold-saves*))
 (declaim (ftype (function (t t t t &key (:turn-open-p t) (:waiting-p t)) t) chat-watchdog-start))
 (declaim (ftype (function (t) t) chat-watchdog-stop))
 
@@ -519,17 +524,20 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
     (return-from chat-begin-turn nil))
   (let ((prompt (string-trim '(#\Space #\Tab #\Newline #\Return) prompt)))
     (when (plusp (length prompt))
-      (chat-append-message session :user prompt)
-      (setf (chat-session-state session) :running
-            (chat-session-turn-started-at session) (get-internal-real-time)
-            (chat-session-turn-duration session) nil
-            (chat-session-turn-usage session) nil
-            ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来；上一条实时思考
-            ;; 残留（上回合异常收尾）也不该跟过来。
-            (chat-session-interrupt-requested-p session) nil)
-      (chat-session-clear-live-reasoning session)
-      ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
-      (chat-session-note-awaiting-user session nil)
+      ;; 这次追加会触发一次节流保存；紧接着还要为 :RUNNING 状态存一次。挡掉前者，整趟只写
+      ;; 一次盘（见 *CHAT-STORE-HOLD-SAVES*；一次回车别把整份会话写两遍）。
+      (let ((*chat-store-hold-saves* t))
+        (chat-append-message session :user prompt)
+        (setf (chat-session-state session) :running
+              (chat-session-turn-started-at session) (get-internal-real-time)
+              (chat-session-turn-duration session) nil
+              (chat-session-turn-usage session) nil
+              ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来；上一条实时思考
+              ;; 残留（上回合异常收尾）也不该跟过来。
+              (chat-session-interrupt-requested-p session) nil)
+        (chat-session-clear-live-reasoning session)
+        ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
+        (chat-session-note-awaiting-user session nil))
       ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
       ;; 「还有一个回合在跑」，下次启动据此补那条「被打断」的说明。
       (chat-store-save)

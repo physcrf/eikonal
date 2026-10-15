@@ -324,6 +324,29 @@
                      items)
               (notany #'consp items))))
 
+(check "跑着时不并串**只限最后一回合**：更早那些回合照旧并串（历史不再被铺成几千行）"
+       ;; 用户 2026-10-15 报「回车之后卡顿」的根因之一：跑着时旧口径把**整段历史**都拆成
+       ;; 单项，2926 条消息的会话一次重画要建 2926 项（实测 1.7~2.5 秒）；其实更早的回合
+       ;; 收尾时早就并成总账了，重画不该再拆开。这里钉住：你那条消息**之前**的过程噪音并成
+       ;; 一项，之后的各成一项。
+       (let ((items (eikonal.chat:chat-transcript-items
+                     (list *reasoning1* *tool-call* *tool-result*
+                           *ask* *reasoning2* *tool-error*)
+                     :running t)))
+         (and (= 4 (length items))
+              (equal (list *reasoning1* *tool-call* *tool-result*) (first items))
+              (eq *ask* (second items))
+              (eq *reasoning2* (third items))
+              (eq *tool-error* (fourth items))
+              (notany #'consp (cdr items)))))
+
+(check "跑着时一条你的消息都没有：整段都算本回合，全不并串（照旧）"
+       (let ((items (eikonal.chat:chat-transcript-items
+                     (list *reasoning1* *tool-call* *reasoning2*) :running t)))
+         (and (= 3 (length items))
+              (equal (list *reasoning1* *tool-call* *reasoning2*) items)
+              (notany #'consp items))))
+
 (check "收尾（没有 :RUNNING）才并串：与跑着时的切法不同"
        (let ((running (eikonal.chat:chat-transcript-items
                        (list *reasoning1* *tool-call* *reasoning2*) :running t))

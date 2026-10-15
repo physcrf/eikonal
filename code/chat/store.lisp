@@ -155,6 +155,11 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
   "正在读会话文件。读的过程中重建会话会触发 CHAT-APPEND，从而触发保存 —— 必须挡住：
 否则第一条恢复完就落盘，把文件里还没读到的会话覆盖掉。")
 
+(defvar *chat-store-hold-saves* nil
+  "为真时 CHAT-STORE-NOTE-CHANGE **只标脏、不落盘**。给「马上要自己强制存一次」的调用方
+用（见 CHAT-BEGIN-TURN）：那里先追加用户消息（会触发一次节流保存），紧接着又要为 :RUNNING
+状态存一次 —— 不挡的话一次回车把整份会话写两遍（实测 4.6MB 的会话一次 57ms，白等一拍）。")
+
 ;;; ---------------------------------------------------------------------------
 ;;; 落盘时每条消息正文的上限
 ;;; ---------------------------------------------------------------------------
@@ -256,12 +261,16 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
 
 距上次写不足 `+CHAT-STORE-THROTTLE-SECONDS+` 就只标脏 —— 回合里每产出一条消息都全量
 重写一次太浪费（长对话尤其明显）。脏标记由 CHAT-BEGIN-TURN / CHAT-FINISH-TURN /
-SHUTDOWN-CHAT 那几处兜底写掉。"
+SHUTDOWN-CHAT 那几处兜底写掉。
+
+`*CHAT-STORE-HOLD-SAVES*` 为真时**连节流那次也不写**：调用方马上会自己存（见那个变量的
+注释）。脏标记照旧标上，不会丢。"
   (unless *chat-store-loading-p*
     (setf *chat-store-dirty-p* t)
-    (when (or (null *chat-store-last-save*)
-              (>= (chat-seconds-since *chat-store-last-save*)
-                  +chat-store-throttle-seconds+))
+    (when (and (not *chat-store-hold-saves*)
+               (or (null *chat-store-last-save*)
+                   (>= (chat-seconds-since *chat-store-last-save*)
+                       +chat-store-throttle-seconds+)))
       (chat-store-save))))
 
 ;;; ---------------------------------------------------------------------------

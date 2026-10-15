@@ -802,16 +802,17 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
           (check "点整串那行总账：整串收回去"
                  (not (eikonal.clim.base::chat-group-expanded-p first))))))))
 
-;;; 6d) 一条过程行照 dsh web 的工具行露面：图标 + 标题 · 摘要，折叠箭头贴最右
+;;; 6d) 一条过程行照 dsh web 的工具行露面：图标 + 标题 · 摘要
 ;;;
-;;; 单条（不跟别的过程内容相邻）的折叠框那行应当是「[图标] 标题 · 一句话总结 …▸」，展开的
-;;; 串里每条前面也画「[图标] 标题」。总结平时由登记的提供方生成（默认没有），所以这里看到
-;;; 的是**本机预览** = 正文第一个非空行。这里造一条
-;;; **孤立**的思考（两边各垫一条正式回答），断言摘要行有思考那个图标与「思考 · 」，箭头
-;;; 在那一行的**最右端**（摘要之后先是一串空格、才轮到箭头），展开之后正文真画出来。
+;;; 单条（不跟别的过程内容相邻）的折叠框那行应当是「[图标] 标题 · 一句话总结」，**不带
+;;; 边框、也不带最右端的箭头**（用户 2026-10-15 去掉的；更早是「…▸」贴最右、外面套圆角
+;;; 框）。展开的串里每条前面也画「[图标] 标题」。总结平时由登记的提供方生成（默认没有），
+;;; 所以这里看到的是**本机预览** = 正文第一个非空行。这里造一条**孤立**的思考（两边各垫
+;;; 一条正式回答），断言摘要行有思考那个图标与「思考 · 」，而且**后面没有箭头**，展开之后
+;;; 正文真画出来。
 ;;;
 ;;; 注意：TRANSCRIPT-TEXT 把各输出记录的字符串**首尾相接**，没有换行符（实测这里
-;;; `(position #\Newline …)` 是 NIL），所以「这一行」靠「摘要之后到箭头之间只有空格」来界定。
+;;; `(position #\Newline …)` 是 NIL），所以「摘要之后没有箭头」靠全串搜 ▸/▾ 来判。
 (let* ((session (eikonal.clim.base::frame-chat-session *climacs*)))
   (eikonal.chat:chat-append-message session :assistant "隔离用正式回答一")
   (let ((m (eikonal.chat:chat-append-message session :assistant "隔离的思考正文"
@@ -823,18 +824,16 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
            (icon (string (eikonal.clim.base::chat-category-glyph :think)))
            (at (search "思考 · " text))
            (summary-at (search "隔离的思考正文" text))
-           (summary-end (and summary-at (+ summary-at (length "隔离的思考正文"))))
-           (arrow-at (and summary-end (position #\▸ text :start summary-end)))
-           (padding (and arrow-at (subseq text summary-end arrow-at))))
+           (summary-end (and summary-at (+ summary-at (length "隔离的思考正文")))))
       (check "孤立思考那行是「[图标] 思考 · 一句话总结」"
              (and at (search icon text) summary-at)
              (format nil "~s" (subseq text at (min (length text) (+ at 20)))))
-      (check "折叠箭头贴在那一行的最右端（摘要后面是一串空格，才轮到箭头）"
-             (and arrow-at
-                  (> arrow-at summary-end)
-                  (>= (length padding) 2)
-                  (every (lambda (char) (char= char #\Space)) padding))
-             (format nil "箭头前 ~a 个空格" (and padding (length padding))))
+      (check "折叠行不画最右端的箭头（用户 2026-10-15 去掉的）"
+             (and summary-at
+                  (null (position #\▸ text :start summary-end))
+                  (null (position #\▾ text :start summary-end)))
+             (format nil "整串里 ▸ 在 ~a、▾ 在 ~a"
+                     (position #\▸ text) (position #\▾ text)))
       (let ((region (find m (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
                           :key (lambda (r)
                                  (eikonal.clim.base::chat-fold-item-key (first r))))))

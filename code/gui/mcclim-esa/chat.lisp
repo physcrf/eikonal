@@ -898,7 +898,18 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-
 
 (defvar *chat-live-reasoning-records* (make-hash-table :test #'eq)
   "面板 → 最近一帧画出来的那个实时思考框的**输出记录**（见 CHAT-DRAW-LIVE-REASONING）。
-面板整段重画时重建，所以显示函数每次都把新的那条记进来；刷新只 REDISPLAY 这一条。")
+面板整段重画时重建，所以显示函数每次都把新的那条记进来；刷新只 REDISPLAY 这一条。
+
+**它非空也是增量续画的一条闸**（见 REFRESH-CHAT-TRANSCRIPT-LIVE）：框在的时候新消息得插到
+它前面，那条路不走。")
+
+(defvar *chat-rendered-count* (make-hash-table :test #'eq)
+  "面板 → 最近一次**整段重放**画了多少条会话消息。增量续画靠它算「这一帧新来了哪几条」
+（见 REFRESH-CHAT-TRANSCRIPT-LIVE）。NIL = 还没整段重放过，只能回落整段。")
+
+(defvar *chat-rendered-running-p* (make-hash-table :test #'eq)
+  "面板 → 最近一次整段重放时回合在不在跑。只有**前后都在跑**才敢增量续画：回合收尾要把
+本回合的过程行并成一条总账，那会改动前面已经画好的项，必须整段重放。")
 
 (defun chat-wrap-lines (stream text width)
   "把 TEXT 按 WIDTH 像素贪心折成若干行，返回字符串列表。
@@ -1311,7 +1322,15 @@ echo 后端）就只写目录。
       ;; 处刷新的那几次）都画得出它，窗口缩放之类也不会把框弄丢。
       (let ((pending (and (typep frame 'climacs) (frame-user-question frame))))
         (when pending
-          (chat-draw-question-choice pane pending))))))
+          (chat-draw-question-choice pane pending)))
+      ;; 记下这一帧画到哪一条消息、当时回合在不在跑：增量续画（见
+      ;; REFRESH-CHAT-TRANSCRIPT-LIVE）靠这两个读数算「这一帧新来了哪几条」，只在两个都
+      ;; 对得上时才敢只画尾巴。
+      (when session
+        (setf (gethash pane *chat-rendered-count*)
+              (length (chat:chat-session-messages session))
+              (gethash pane *chat-rendered-running-p*)
+              (eq (chat:chat-session-state session) :running))))))
 
 (defvar *chat-refresh-queued* (make-hash-table :test #'eq)
   "窗口 → 是不是已经排了一次重画。用来把一串消息的重画**合并成一次**。
@@ -1321,7 +1340,8 @@ echo 后端）就只写目录。
 frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、后来的结果显示不出来」的样子。
 合并之后每个回合最多积压一次，而且每次刷新显示的都是**此刻**的整段内容，不会丢东西。
 
-清掉它的地方只有一个：REFRESH-CHAT-TRANSCRIPT（所有的重画都从它走）。")
+清掉它的地方只有两个：REFRESH-CHAT-TRANSCRIPT（整段重放）与 REFRESH-CHAT-TRANSCRIPT-LIVE
+（只续画尾巴）—— 面板的两条重画出口都在它们那儿。")
 
 (defvar *chat-pane-locks* (make-hash-table :test #'eq)
   "窗口 → 聊天面板重画那把锁（见 REFRESH-CHAT-TRANSCRIPT）。")
@@ -1333,20 +1353,80 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
             (eikonal.clim.sys:make-lock "eikonal chat panel"))))
 
 (defun refresh-chat-transcript (frame)
-  "让对话面板重画一次（**面板内容变了的每一处都要调到这儿**，见窗格那段注释）。
+  "让对话面板**整段重放**一次（先清、再按会话从头画一遍）。
 
-顺带清掉「已经排了一次重画」那个合并标记（见 *CHAT-REFRESH-QUEUED*）：这里是所有重画的
-唯一出口，所以标记只会在这儿落回去。
+顺带清掉「已经排了一次重画」那个合并标记（见 *CHAT-REFRESH-QUEUED*）：这里与
+REFRESH-CHAT-TRANSCRIPT-LIVE 是面板仅有的两条重画出口，标记只会在它们那儿落回去。
 
-**同一块窗格同一时刻只许一个线程重放**：面板是整段重放（先清、再按会话从头画一遍），
-两个线程同时跑就会各画一份、屏幕上的内容成倍 —— 实测四个线程同时刷，2.7 千像素的对话
-变成 1.1 万（同一段对话画了四遍），而且下一次干净的刷新才会恢复。所以这里上一把锁；
-**回合线程更该走 QUEUE-CHAT-REFRESH**（排队请 frame 线程画），锁只是兜底。"
+**同一块窗格同一时刻只许一个线程重放**：面板是整段重放，两个线程同时跑就会各画一份、
+屏幕上的内容成倍 —— 实测四个线程同时刷，2.7 千像素的对话变成 1.1 万（同一段对话画了四
+遍），而且下一次干净的刷新才会恢复。所以这里上一把锁；**回合线程更该走
+QUEUE-CHAT-REFRESH**（排队请 frame 线程画），锁只是兜底。"
   (setf (gethash frame *chat-refresh-queued*) nil)
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defun chat-transcript-deferred-draw (pane thunk)
+  "在 PANE 上画一串输出记录：中途把 force-output 压住，末尾只真刷一次。
+
+道理与 DISPLAY-CHAT-TRANSCRIPT 那段长注释一样：不压的话每个 FORMAT 都触发一次
+`seos-finish-output`（实测长会话里约 33~37 毫秒），一条用户消息几行就白等几拍 —— 实测
+一次追加 73~87ms，压住之后只剩末尾那一次刷（约 35ms）。末尾那次刷**必须在绑定出栈之后**
+调，不然 `stream-force-output` 的 :around 会把它也当成「推迟」丢掉、屏上什么都不变。"
+  (let ((eikonal.clim.internals::*changing-stream* pane)
+        (eikonal.clim.internals::*deferred-stream-changes* '()))
+    (funcall thunk))
+  (eikonal.clim:stream-finish-output pane))
+
+(defun append-chat-transcript-items (pane items)
+  "把 ITEMS 续画在 PANE 末尾，**不整段重放**（末尾只刷一次，见 CHAT-TRANSCRIPT-DEFERRED-DRAW）。
+
+调用方已持有面板锁（见 APPEND-CHAT-TRANSCRIPT-MESSAGE）。"
+  (chat-transcript-deferred-draw
+   pane
+   (lambda ()
+     (dolist (item items)
+       (chat-draw-item pane item)))))
+
+(defun refresh-chat-transcript-live (frame)
+  "面板内容变了一下：**能只续画尾巴就只续画**，不行回落整段重放（REFRESH-CHAT-TRANSCRIPT）。
+
+回合跑着时新来的消息一定接在末尾（见 EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS：跑着时本回合
+的过程行各成一项、不并串），所以只要「上一次也是**在跑着时**整段重放过的」就能安全续画。
+这很要紧：整段重放在长会话里一次约 0.3 秒（修折叠口径之前跑着时是 2 秒上下），一个回合能来
+十几条消息；只画新来的那几条是几十毫秒。
+
+**实时思考框在的时候不走这条**：框画在最后，新消息得接在它**前面**，续画就得先把框摘下
+来 —— 那条路在像素级验证里会跟整段重放差出一段（摘框让面板总高变短、滚动位置对不上）。
+所以框的出现 / 消失都交回整段重放、框的**内容**变化只局部重画（见 REFRESH-LIVE-REASONING）。
+**别的时候也都回落整段**：回合收尾要把过程行并成总账、切会话/切标签、折叠开关、问人选择框
+—— 那些都会改动前面已经画好的项。"
+  (setf (gethash frame *chat-refresh-queued*) nil)
+  (let* ((pane (frame-chat-transcript frame))
+         (session (and (typep frame 'climacs) (frame-chat-session frame)))
+         (messages (and session (chat:chat-session-messages session)))
+         (count (and pane (gethash pane *chat-rendered-count*))))
+    (if (and pane session messages
+             (eikonal.clim:sheet-grafted-p pane)
+             (eq (chat:chat-session-state session) :running)
+             (gethash pane *chat-rendered-running-p*)
+             (integerp count)
+             (<= count (length messages))
+             ;; 实时思考框不在（它的记录与槽都空）：在的话新消息得插到它前面，见上。
+             (null (gethash pane *chat-live-reasoning-records*))
+             (zerop (length (chat:chat-session-live-reasoning session)))
+             ;; 问人选择框画在最后，续画这条路不碰它：有待答问题就整段重放。
+             (null (frame-user-question frame)))
+        (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+          (chat-transcript-deferred-draw
+           pane
+           (lambda ()
+             (dolist (item (nthcdr count messages))
+               (chat-draw-item pane item))))
+          (setf (gethash pane *chat-rendered-count*) (length messages)))
+        (refresh-chat-transcript frame))))
 
 (defun append-chat-transcript-message (frame message)
   "把刚追加上的一条消息直接写在面板末尾，**不整段重放**。
@@ -1357,21 +1437,31 @@ CHAT-TRANSCRIPT-ITEMS 与 CHAT-MESSAGE-DEFAULT-FOLD-P），所以它作为独立
 重放的结果一致。整段重放的代价随会话长度走 —— 实测 2461 条消息时一次 1.8 秒，回车那一下
 前后两次就是 4.4 秒的卡顿；只画这一条是毫秒级。
 
-**别的一律走 REFRESH-CHAT-TRANSCRIPT**：回合收尾要把相邻过程内容并成一条总账、折叠展开
-状态变化要重排，那些都会改动前面已经画好的项的排版，只有整段重放才收得回来。"
+顺手把**增量续画**的读数（*CHAT-RENDERED-COUNT*）推到这一条之后：这条用户消息已经在屏上
+了，回合跑着时随后来的消息才好在它后面接着画（见 REFRESH-CHAT-TRANSCRIPT-LIVE）。
+
+**别的一律走 REFRESH-CHAT-TRANSCRIPT-LIVE / REFRESH-CHAT-TRANSCRIPT**：回合收尾要把相邻
+过程内容并成一条总账、折叠展开状态变化要重排，那些都会改动前面已经画好的项的排版，只有
+整段重放才收得回来。"
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       ;; 与整段重放共用同一把面板锁：别的线程（回合收尾排队那次）也在画这块窗格。
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
-        (chat-draw-item pane message)
-        (eikonal.clim:stream-finish-output pane)))))
+        (append-chat-transcript-items pane (list message))
+        (let ((session (frame-chat-session frame)))
+          (when session
+            (setf (gethash pane *chat-rendered-count*)
+                  (length (chat:chat-session-messages session))
+                  (gethash pane *chat-rendered-running-p*)
+                  (eq (chat:chat-session-state session) :running))))))))
 
 (defun refresh-live-reasoning (frame)
   "实时思考框变了一下：只重画框那一条记录（不整段重放对话面板）。
 
-记录不在（框还没画过）或槽已经空了（那一步刚落成正式消息）就回落到整段重画 —— 那两种
-时候本来就该把面板收拾成新的样子。局部重画与整段重放共用同一把面板锁（见
-REFRESH-CHAT-TRANSCRIPT）；回落的调用放在锁**外面**，不然同一把不递归的锁会自己等自己。"
+记录不在（框还没画过）或槽已经空了（那一步刚落成正式消息）就回落到
+REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样子（框画上 / 框撤走），
+跑着时那条路只续画尾巴。局部重画与整段重放共用同一把面板锁（见 REFRESH-CHAT-TRANSCRIPT）；
+回落的调用放在锁**外面**，不然同一把不递归的锁会自己等自己。"
   (let* ((pane (frame-chat-transcript frame))
          (session (and (typep frame 'climacs) (frame-chat-session frame)))
          (live (and session (chat:chat-session-live-reasoning session)))
@@ -1383,7 +1473,7 @@ REFRESH-CHAT-TRANSCRIPT）；回落的调用放在锁**外面**，不然同一�
          (eikonal.clim:redisplay record pane)))
       ((and pane (or (and live (plusp (length live))) record)
             (eikonal.clim:sheet-grafted-p pane))
-       (refresh-chat-transcript frame)))))
+       (refresh-chat-transcript-live frame)))))
 
 (defun chat-folded-region-at (pane y)
   "Y 落在的那个略缩区间，没有就是 NIL；万一有几个同时盖住 Y，取**最矮**的一条。
@@ -1485,14 +1575,21 @@ REFRESH-CHAT-TRANSCRIPT）；回落的调用放在锁**外面**，不然同一�
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
-(defun queue-chat-refresh (frame)
+(defun queue-chat-refresh (frame &key full)
   "请 frame 线程把面板与底下那行状态各重画一次。
 
 **回合线程只能用这条**：`REDISPLAY-FRAME-PANE` 得跑在 frame 线程上（它要碰窗口系统与
 输出记录）；跨线程直接调就会和命令循环那次撞上 —— 面板整段重放，两个线程各画一份，屏上
 内容成倍（见 REFRESH-CHAT-TRANSCRIPT 里实测的数字）。
-`EXECUTE-FRAME-COMMAND` 跨线程是排队，由命令循环接走（同 NOTE-CHAT-MESSAGE-LIVE）。"
-  (ignore-errors (eikonal.clim:execute-frame-command frame '(com-chat-refresh)))
+`EXECUTE-FRAME-COMMAND` 跨线程是排队，由命令循环接走（同 NOTE-CHAT-MESSAGE-LIVE）。
+
+FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能增量续画尾巴的那条
+（COM-CHAT-REFRESH，见 REFRESH-CHAT-TRANSCRIPT-LIVE）。"
+  (ignore-errors
+   (eikonal.clim:execute-frame-command frame
+                                       (if full
+                                           '(com-chat-refresh-all)
+                                           '(com-chat-refresh))))
   (ignore-errors (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
   frame)
 
@@ -1500,11 +1597,14 @@ REFRESH-CHAT-TRANSCRIPT）；回落的调用放在锁**外面**，不然同一�
 ;;; CONTEXT 就是请求时随消息一起排队的那个对象 —— CHAT-FOLD-ITEM-SUMMARY 传的是 frame。
 ;;; 回调在**那条后台生成线程**上跑（见 EIKONAL.CHAT 的 CHAT-SUMMARY-STORE），所以只能走
 ;;; QUEUE-CHAT-REFRESH 这条跨线程排队的路，不能自己去碰输出记录。
+;;;
+;;; **要走整段重放**（FULL）：总结换的是**已经画好的那一行**的字，增量续画只画末尾、碰
+;;; 不到它（见 REFRESH-CHAT-TRANSCRIPT-LIVE）。
 (chat:chat-register-summary-updated-hook
  (lambda (context message summary)
    (declare (ignore message summary))
    (when context
-     (ignore-errors (queue-chat-refresh context)))))
+     (ignore-errors (queue-chat-refresh context :full t)))))
 
 (defparameter +chat-clock-interval+ 0.25
   "那一拍多久走一格（秒）。
@@ -1945,11 +2045,24 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
                                                ;; 回合线程排队请 frame 线程执行，而命令循环
                                                ;; 按焦点窗格那张表筛。
                                                :command-table global-table) ()
-  "把对话面板重画一次（frame 线程）。回合线程收到新的思考/工具结果时排一条。"
+  "把对话面板重画一次（frame 线程）。回合线程收到新的思考/工具结果时排一条。
+
+**能只续画尾巴就只续画**（见 REFRESH-CHAT-TRANSCRIPT-LIVE）：回合跑着时一个回合能来十几
+条消息，整段重放在长会话里一次要好几秒。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'climacs)
       ;; 排在后面的那些合并成这一次：一次刷新就把此刻该显示的都显示出来了（清标记在
-      ;; REFRESH-CHAT-TRANSCRIPT 里）。
+      ;; REFRESH-CHAT-TRANSCRIPT / REFRESH-CHAT-TRANSCRIPT-LIVE 里）。
+      (refresh-chat-transcript-live frame))))
+
+(eikonal.clim:define-command (com-chat-refresh-all :name "Refresh the chat panel (full)"
+                                                   ;; 同 COM-CHAT-REFRESH：由别的线程（折叠摘要
+                                                   ;; 生成那条）排队请 frame 线程执行。
+                                                   :command-table global-table) ()
+  "把对话面板**整段重放**一次（frame 线程）。折叠摘要有新内容时排这条（见
+QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，续画尾巴碰不到。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'climacs)
       (refresh-chat-transcript frame))))
 
 (eikonal.clim:define-command (com-chat-refresh-status :name "Refresh the chat status line"
