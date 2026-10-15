@@ -209,16 +209,6 @@
     (:interrupt "打断：")
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
 
-(defun chat-narration-p (message)
-  "这条是不是**中间叙述**：助手写的 `:text`，但不是正式回答（`FINAL-P` NIL）。
-
-中间叙述前面**不写「dsh：」**（用户 2026-10-15 要「中间叙述不用 dsh: 开头，直接回答就行」）：
-它是同一段回答里的说明，不是一条新的发言，顶上那个前缀看着像模型又开口一次。正式回答
-（同一对 role/kind 但 `FINAL-P` 真）照旧带「dsh：」。"
-  (and (eq (chat:chat-message-role message) :assistant)
-       (eq (chat:chat-message-kind message) :text)
-       (not (chat:chat-message-final-p message))))
-
 (defun chat-message-ink (message)
   "一条消息用什么颜色画：**报错是红的**（`:error` 那种，以及带 error-p 的「工具报错」），
 别的工具过程（思考、工具调用、没出错的工具结果）是灰的，问题显眼一点，正文是黑的。"
@@ -1164,13 +1154,15 @@ CHAT-MESSAGE-DEFAULT-FOLD-P 与 CHAT-TRANSCRIPT-ITEMS）。所以这里不必再
 （思考、工具过程、报错）整段纯文本 —— 那些不是给人「读」的正文。
 
 **你自己发的那条靠右画、还带一行发送时间**（见 CHAT-DRAW-USER-MESSAGE，用户 2026-10-15
-要的）：它因此不走 CHAT-DRAW-MESSAGE-UNFOLDED 那条「写前缀 + 正文」的路。**中间叙述不带
-「dsh：」前缀**（见 CHAT-NARRATION-P，用户 2026-10-15 要的）。"
+要的）：它因此不走 CHAT-DRAW-MESSAGE-UNFOLDED 那条「写前缀 + 正文」的路。**助手写的正文
+（正式回答与中间叙述）都不带「dsh：」前缀** —— 直接铺正文（用户 2026-10-15 要的）；只有
+模型提问 / 报错 / 打断 / 系统消息那几种才写前缀（见 CHAT-MESSAGE-LABEL）。"
   (cond
     ((consp item) (chat-draw-folded pane item))
     ((chat-user-message-p item) (chat-draw-user-message pane item))
     ((chat:chat-message-default-fold-p item) (chat-draw-folded pane item))
-    (t (chat-draw-message-unfolded pane item :label (not (chat-narration-p item))))))
+    (t (chat-draw-message-unfolded pane item
+                                   :label (not (chat-markdown-message-p item))))))
 
 (defun chat-header-model-name (session)
   "这条会话用的模型的可读名字（后端不报就给 NIL，比如自带的 echo 后端）。"

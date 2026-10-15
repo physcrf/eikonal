@@ -845,16 +845,15 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                     (and (search "隔离的思考正文" after)
                          (search icon after)))))))))
 
-;;; 6e) 中间叙述不带「dsh：」前缀（用户 2026-10-15 要的）；正式回答照旧带
+;;; 6e) 助手写的正文（正式回答与中间叙述）都不带「dsh：」前缀（用户 2026-10-15 要的）
 ;;;
-;;; 中间叙述与正式回答是同一对 role/kind（助手 + `:text`），只靠 `FINAL-P` 分：中间叙述
-;;; （显式 `FINAL-P NIL`）是模型两步工具调用之间的说明，不是一条新发言，顶上不该再写
-;;; 「dsh：」；正式回答（默认 `FINAL-P` 真）照旧。两者都造一条，看拼出来的屏文。
+;;; 两者是同一对 role/kind（助手 + `:text`），只靠 `FINAL-P` 分。前缀只留给模型提问 /
+;;; 报错 / 打断 / 系统消息那几种；助手的正文一律直接铺。这里各造一条看拼出来的屏文。
 
 (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
   (eikonal.chat:chat-append-message session :assistant "叙述正文：这句话不带前缀"
                                      :final-p nil)
-  (eikonal.chat:chat-append-message session :assistant "正式回答正文：这句带前缀")
+  (eikonal.chat:chat-append-message session :assistant "正式回答正文：这句也不带前缀")
   ;; 用**整段重放**那条命令：不依赖会话当时是不是 :RUNNING（增量续画只在跑着时生效）。
   (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh-all))
   (sleep 0.8)
@@ -865,8 +864,9 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
            (format nil "~s"
                    (let ((at (search "叙述正文" text)))
                      (and at (subseq text (max 0 (- at 8)) (+ at 20))))))
-    (check "正式回答前面照旧有「dsh：」"
-           (search "dsh：正式回答正文" text))))
+    (check "正式回答前面也没有「dsh：」"
+           (and (search "正式回答正文：这句也不带前缀" text)
+                (null (search "dsh：正式回答正文" text))))))
 
 ;;; 7c) 真鼠标那一路：事件从 port 进来（坐标要经过「屏幕 → 窗格」的变换，滚动跟着换算）。
 ;;;
