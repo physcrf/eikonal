@@ -464,26 +464,30 @@ CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; dsh web 每一行是「[图标] 标题 · 摘要 [chevron]」。那边的图标是 SVG（见 ui-tool 的
-;;; VARIANT_ICONS：search=放大镜、read=文稿、**bash=Api 图标**、write/edit=铅笔、code=代码、
-;;; **others=Sparkle 火花**；另有 reasoning=ThinkOutline、web_search=Globe、ask_user 提问=
-;;; Question），这里用 DejaVu Sans Mono 里有的单个符号顶替（一档共用一个）。都只有一个
-;;; 字符宽，跟正文同一套排版，不必为它造行内对象。
+;;; VARIANT_ICONS：search=放大镜、read=带横线的卡片、**bash=圆角框里的 `>_` 提示符**（它叫
+;;; ApiOutline，其实就是个终端窗）、write/edit=铅笔、code=井号那种形状、**others=大小两颗
+;;; 四角星**；另有 reasoning=**原子**（ThinkOutline）、web_search=带经纬线的地球、ask_user
+;;; 提问=圈里的问号），这里用 DejaVu Sans Mono 里有的单个符号顶替（一档共用一个）。都只有
+;;; 一个字符宽，跟正文同一套排版，不必为它造行内对象。
+;;;
+;;; 这套对应是 2026-10-15 把上游那 12 个 SVG 逐个渲染成图看过之后定的（不是照名字猜的：
+;;; Think 是原子而不是星号、Api 是终端提示符而不是命令键）。
 
 (defparameter +chat-category-glyphs+
-  '((:think . #\u273B)
+  '((:think . #\u269B)
     (:search . #\u2315)
-    (:globe . #\u233E)
+    (:globe . #\u2295)
     (:browse . #\u25A4)
-    (:terminal . #\u2318)
+    (:terminal . #\u276F)
     (:edit . #\u270E)
     (:code . #\u03BB)
     (:question . #\?)
     (:generic . #\u2726))
   "展示档 → 一个字符的图标（档位见 EIKONAL.CHAT 的 CHAT-MESSAGE-DISPLAY-CATEGORY）。
-这些字符在 DejaVu Sans Mono 里都有字形（2026-10-13 与 2026-10-15 都用 check-glyph-dump
-那一套实测过）。对应 DSH 默认：思考 ✻（ThinkOutline）、搜索 ⌕（Search）、网页搜索 ⌾
-（Globe）、读取 ▤（Browse）、Bash ⌘（它用的 Api 图标）、编辑 ✎（Edit）、代码 λ（Code）、
-提问 ?（Question）、别的 ✦（Sparkle 火花）。")
+这些字符在 DejaVu Sans Mono 里都有字形（2026-10-13、2026-10-15 两次都用 check-glyph-dump
+与 fontTools 实测过）。对应 DSH 默认：思考 ⚛（原子，ThinkOutline）、搜索 ⌕（放大镜）、
+网页搜索 ⊕（地球）、读取 ▤（带横线的卡片）、Bash ❯（`>_` 终端提示符）、编辑 ✎（铅笔）、
+代码 λ、提问 ?、别的 ✦（Sparkle）。")
 
 (defun chat-category-glyph (category)
   "这一档用哪个字符。认不出的档给 ✦（DSH 默认的 others 就是 Sparkle）。"

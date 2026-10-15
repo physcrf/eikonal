@@ -514,11 +514,13 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 - **单行摘要去耗时**：DSH 那一行没有耗时（用时在回合那一级），`chat-fold-item-duration`
   与折叠行末尾的「（1.2s）」一并删掉。摘要本身仍是「标题 · 本机预览（正文第一非空行）」，
   与默认的「原始片段」（首行；跑着时最后一行）一致（模型总结那条路已随 Qwen 一起去掉）。
-- **图标**（`+chat-category-glyphs+`，都实测过 DejaVu Sans Mono 有字形）：`others`（认不出
-  的工具）从 `•` 换成 **✦**（默认的 `IconSparkle`）；bash/pwsh 从 `❯` 换成 **⌘**（默认的
-  `IconApiOutline`，不是终端图标）；`web_search` 另立 **globe 档 ⌾**（默认的
-  `IconGlobeOutline`，不再并进 search）；模型提问是 **?**（`IconQuestionOutline`）。其余
-  （思考 ✻、搜索 ⌕、读取 ▤、编辑 ✎、代码 λ）与标题表本来就和默认逐字一致，未动。
+- **图标**（`+chat-category-glyphs+`，都实测过 DejaVu Sans Mono 有字形）：**先把上游那 12
+  个 SVG 逐个渲染成图看过**（不是照名字猜 —— 这一步纠了两处：`IconThinkOutline` 是**原子**
+  不是星号，`IconApiOutline`（bash 那档）是**圆角框里的 `>_` 终端提示符**、不是命令键）。
+  于是：`others`（认不出的工具）从 `•` 换成 **✦**（默认的 Sparkle，大小两颗四角星）；
+  `web_search` 另立 **globe 档 ⊕**（带经纬线的地球，不再并进 search）；模型提问是 **?**；
+  **思考从 ✻ 换成 ⚛（原子）**；bash/pwsh 仍是 **❯**（终端提示符，本来就对）；其余（搜索 ⌕、
+  读取 ▤、编辑 ✎、代码 λ）与标题表本来就和默认一致，未动。
 - **没做的一条**：DSH 的**单行** chevron 在 leading（悬停/展开时替换图标），eikonal 仍按
   2026-10-13 的要求贴最右（组行在右这条两边一致）。这条要不要也照默认挪，等用户定。
 
