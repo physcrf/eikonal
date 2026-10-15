@@ -1,16 +1,20 @@
-;;; 折叠行上那句**总结语句**：本地模型现生成、按消息缓存、后台串行跑。
+;;; 折叠行上那句**总结语句**：由登记的提供方现生成、按消息缓存、后台串行跑。
 ;;;
 ;;; 折叠框那一行原来写的是「工具结果：12 行 / 3456 字」这种规模数字（见 FOLD.LISP 的
-;;; CHAT-MESSAGE-FOLD-SUMMARY）。用户 2026-10-13 要的是**一句总结**：把这一条的内容压成
-;;; 一句话放在那一行上。总结不是本机规则能算出来的，用 ~/.qwen 那个本地模型（Ollama，
-;;; qwen3.8:27b）现生成。
+;;; CHAT-MESSAGE-FOLD-SUMMARY）。用户要的是**一句总结**：把这一条的内容压成一句话放在那
+;;; 一行上。那句话不是本机规则能算出来的，得由外面（一个模型）现生成 —— 所以这一层只留
+;;; 一条**提供方登记**的口子，谁登记谁来算。
+;;;
+;;; **默认没有提供方**（2026-10-13 起：原来登记的那个本地模型提供方，见
+;;; code/chat/qwen/，按用户要求整套删掉了）。没提供方时 CHAT-MESSAGE-SUMMARY 直接给 NIL，
+;;; 折叠行画的是本机预览（正文第一非空行，见 CHAT-SUMMARY-PREVIEW），功能照常可用。
 ;;;
 ;;; 为什么这一层是**语言中立**的：模型调用（HTTP、Ollama、提示词）不是聊天模型的语义，
 ;;; 不该写进这里。这一层只定义：**谁**负责生成（提供方登记表，见
 ;;; CHAT-REGISTER-SUMMARY-PROVIDER）、生成好的怎么**记**（按消息 EQ 缓存）、生成请求怎么
 ;;; **排队**（一条后台线程串行跑，不与界面线程抢 GPU）、以及生成好之后**通知谁**（界面
-;;; 登记的回调，见 CHAT-REGISTER-SUMMARY-UPDATED-HOOK）。真正的提供方（拿 curl 打
-;;; Ollama）在 eikonal.chat.qwen 里登记，见 CODE/CHAT/QWEN/QWEN.LISP。
+;;; 登记的回调，见 CHAT-REGISTER-SUMMARY-UPDATED-HOOK）。提供方由宿主（界面那一侧）
+;;; 决定并登记；本仓库默认不装任何提供方（见文件头）。
 ;;;
 ;;; 三件事定下了这里的样子：
 ;;;
@@ -38,8 +42,8 @@
 (defvar *chat-summary-provider* nil
   "生成一句总结的函数，接收一条 CHAT-MESSAGE，返回一句字符串（认不出返回 NIL）。
 
-默认 NIL = 没登记，CHAT-MESSAGE-SUMMARY 于是什么都不做（无窗审计、没装本地模型的
-机器照常跑）。真正的那一份在 GUI 那侧登记（打 ~/.qwen 的 Ollama）。")
+默认 NIL = 没登记，CHAT-MESSAGE-SUMMARY 于是什么都不做（无窗审计、没装模型的机器照常
+跑，折叠行画本机预览）。要接模型就由界面那一侧登记一个。")
 
 (defvar *chat-summary-updated-hook* nil
   "某条消息的总结生成好之后调的函数，接收 (CONTEXT MESSAGE SUMMARY)。

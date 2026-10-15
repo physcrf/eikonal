@@ -57,23 +57,11 @@
       (format t "~&=== CORE-LEAKS-EXTENSION: ~a ===~%" leaked)
       (format t "~&=== CORE-IS-LANGUAGE-NEUTRAL ===~%")))
 
-;;; The fold-row summary provider: the local model in ~/.qwen (Ollama).  It is
-;;; deliberately NOT a dependency of the core: a machine without that model still
-;;; builds and runs, and a fold row then shows the local preview (the first
-;;; non-blank line).  Loaded by default; EIKONAL_SUMMARY=0 loads the system but
-;;; leaves the provider unregistered (QWEN-SUMMARY-DISABLE in
-;;; ~/.eikonal.d/config.lisp turns it off at run time too).  Loading only
-;;; registers one function - it never contacts the model nor starts a thread;
-;;; that happens when the first fold row appears.
-(when (asdf:find-system "eikonal.chat.qwen" nil)
-  (handler-bind ((warning #'muffle-warning))
-    (handler-case
-        (progn
-          (ql:quickload "eikonal.chat.qwen" :silent t)
-          (format t "~&=== SUMMARY-PROVIDER: ~a ===~%"
-                  (if (eikonal.chat:chat-summary-provider) "qwen" "off")))
-      (error (c)
-        (format t "~&=== SUMMARY-PROVIDER-FAILED: ~a ===~%" c)))))
+;;; The fold-row summary **provider** used to be loaded here (the local model in
+;;; ~/.qwen, see code/chat/qwen/).  Removed on 2026-10-13 at the user's request,
+;;; whole system included.  The summary layer itself stays (code/chat/summary.lisp)
+;;; and is provider-agnostic: with no provider registered a fold row draws the
+;;; local preview (the first non-blank line), so nothing here has to be set up.
 
 (when (uiop:getenv "EIKONAL_EXTENSIONS")
   (handler-bind ((warning #'muffle-warning))

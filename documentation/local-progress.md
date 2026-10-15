@@ -493,6 +493,27 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-15（去掉本地 Qwen 提供方：折叠行的总结改回本机预览）
+
+用户：「之前我让 eikonal 接入本地的 qwen 模型，现在去掉」。
+
+- 删掉 `code/chat/qwen/`（整个 `eikonal.chat.qwen`，310 行：拼提示词、拿 curl 打
+  `127.0.0.1:11434` 的 Ollama、从回答里抠 `response`、清理模型那句）与它的审计
+  `dev/audits/check-chat-qwen.lisp`（26 项）。
+- `run.lisp` 里那段「按需加载并提供 `SUMMARY-PROVIDER` 横幅」一并去掉（它是**可选**加载，
+  所以删掉只影响折叠行那句话的来源）。构建输出里不再有那一行。
+- **总结那一层保留**（`code/chat/summary.lisp`）：它本来就是提供方无关的（提供方登记、
+  按消息缓存、后台串行、失败节流、生成好回调），没有提供方时 `CHAT-MESSAGE-SUMMARY`
+  直接给 NIL，折叠行画**本机预览**（正文第一非空行），功能照常。代码与注释里指向 qwen 的
+  地方改成「由宿主登记，本仓库默认不装」。
+- 顺带清掉指向它的文档/探针注释（`dev/README.md` 里那一行、`dev/repl` 两个探针、
+  `check-chat-summary.lisp` 的文件头）；§8 里 2026-10-13 那两条是历史，留着。
+- 本机没留残骸：`~/.qwen` 不存在，`~/.eikonal.d/config.lisp` 里也没有 qwen 开关。
+
+验证：`./run.sh`（默认参数）`BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`，构建输出里
+**没有** `SUMMARY-PROVIDER` 那一行；`check-style.py` 156 个文件 0 问题；`check-chat-summary`
+23 项、`check-chat-fold` 60 项、`check-chat-live-reasoning` 13 项，失败数都是 0。
+
 ### 2026-10-13（中间叙述不折：助手写的正文一律整段铺开）
 
 用户要「**中间叙述不折叠**」（这句话当天先在 dsh web 那侧落实，口径记在工作区的
