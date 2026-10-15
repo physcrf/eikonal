@@ -1,26 +1,29 @@
 ;;; 审计 21：消息的默认略缩（code/chat/fold.lisp）—— 判断与摘要文本，**无窗**。
 ;;;
-;;; 用户 2026-10-12 把规则改成「所有正式回答之间的内容全部折叠」：面板上只有**正式回答**
-;;; （助手那一步没有工具调用的 `:text`，FINAL-P）整段铺开；两个正式回答之间的一切 ——
-;;; 思考、工具调用、工具结果、中间叙述、报错、打断 —— 一律折、并进**同一个**折叠块；
-;;; 你的消息与模型提问照旧整段显示。
+;;; 用户 2026-10-15 重申「中间叙述不折叠，也不放进折叠框」：面板上**助手写的一切正文**
+;;; （正式回答与中间叙述）都整段铺开；要折的只有过程噪音 —— 思考、工具调用、工具结果；
+;;; 报错、打断、系统消息也不折（DSH 默认把 turn-error 当独立节点）；你的消息与模型提问
+;;; 照旧整段显示；回合一跑着也折、只是先不并串（见第 7 条）。
 ;;;
 ;;; 这一份把规则钉死（无窗、只加载 EIKONAL.CHAT）：
 ;;;
-;;;   1. FINAL-P 的默认与判定：助手 `:text` 默认是正式回答；中间叙述显式 NIL；
-;;;   2. 折哪些（照 DSH 默认）：**过程噪音**折 —— 思考、工具调用、工具结果、**中间叙述**；
-;;;      正式回答、你的消息、模型提问、出错 / 打断 / 系统消息不折；回合跑着时一概不折；
+;;;   1. FINAL-P 的默认与判定：助手 `:text` 默认是正式回答；中间叙述显式 NIL；但两者都
+;;;      不折（2026-10-15 起 FINAL-P 不再决定折不折）；
+;;;   2. 折哪些：**过程噪音**折 —— 思考、工具调用、工具结果；助手正文（正式回答与中间
+;;;      叙述）、你的消息、模型提问、出错 / 打断 / 系统消息不折；
 ;;;   3. 摘要按种类认出是哪一种，行数与字数与 CHAT-TEXT-FOLD-SUMMARY 一致（两端空白不算）；
 ;;;   4. 消息自己的耗时（CHAT-MESSAGE-DURATION）：默认 NIL、能造能补、**不进摘要字符串**；
 ;;;   5. **相邻的要折的东西并成一个折叠块**（CHAT-TRANSCRIPT-ITEMS / CHAT-PROCESS-GROUP-SUMMARY）：
-;;;      正式回答 / 你的消息 / 模型提问把串截断，别的都并；合并后那一行报个总账；
+;;;      助手正文（含中间叙述）/ 你的消息 / 模型提问 / 出错 / 打断 / 系统消息把串截断，
+;;;      其余相邻的要折项并起来；合并后那一行报个总账；
 ;;;   6. **一条过程行怎么露面**（照 dsh web 的工具行）：工具名从 %TOOL-NAME 或正文认、
 ;;;      档位（图标）与标题按工具名分、总账里的分类；实时思考那个槽（第 7 节）：
 ;;;      追加、读回、清空。
 ;;;   7. **回合跑着时（:RUNNING）也折、只是先不并串**（用户 2026-10-13 改的口径）：
-;;;      `CHAT-MESSAGE-DEFAULT-FOLD-P` 折哪些与收尾后一样；区别只在 `CHAT-TRANSCRIPT-ITEMS`
-;;;      —— 跑着时每条要折的各自成一项（一列一行高的过程行），收尾（不带 `:RUNNING`）才
-;;;      并成最终那一条总账。画出来的样子在有窗探针（dev/repl/probe-live-reasoning.lisp）里。
+;;;      `CHAT-MESSAGE-DEFAULT-FOLD-P` 传 `:RUNNING` 时返回 NIL（不并串），可界面
+;;;      `CHAT-DRAW-ITEM` 仍把每条过程各自折成一行；区别只在 `CHAT-TRANSCRIPT-ITEMS`
+;;;      不并串 —— 收尾（不带 `:RUNNING`）才并成最终那一条总账。画出来的样子在有窗探针
+;;;      （dev/repl/probe-live-reasoning.lisp）里。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp；实时分片那条 dsh 回路在
@@ -76,10 +79,10 @@
             (not (eikonal.chat:chat-message-final-p (message :reasoning "想")))
             (not (eikonal.chat:chat-message-final-p (message :tool-result "ok")))))
 
-(check "中间叙述显式 NIL：助手的 text 也可以不是正式回答（它就折 —— 属过程窗口）"
+(check "中间叙述显式 NIL：助手的 text 也可以不是正式回答，但照旧不折、也不进折叠框"
        (let ((m (message :text "我先看看文件" :final-p nil :final-p-given-p t)))
          (and (null (eikonal.chat:chat-message-final-p m))
-              (eikonal.chat:chat-message-default-fold-p m))))
+              (not (eikonal.chat:chat-message-default-fold-p m)))))
 
 (check "CHAT-MESSAGE-FINAL-ANSWER-P：只看 FINAL-P + 助手 + text"
        (and (eikonal.chat:chat-message-final-answer-p (message :text "回答"))
@@ -97,9 +100,9 @@
        (and (not (fold-p :text "这就是回答，一两句话，用户要一眼看见。"))
             (not (fold-p :text (repeat-char #\x 50000)))))
 
-(check "中间叙述折：它属过程窗口，正式回答才整段铺开（照 DSH 默认）"
-       (and (fold-p :text "我先看看文件" :final-p nil :final-p-given-p t)
-            (fold-p :text (repeat-char #\x 50000) :final-p nil :final-p-given-p t)))
+(check "中间叙述不折、也不进折叠框：再长也整段铺开（用户 2026-10-15 明确要的）"
+       (and (not (fold-p :text "我先看看文件" :final-p nil :final-p-given-p t))
+            (not (fold-p :text (repeat-char #\x 50000) :final-p nil :final-p-given-p t))))
 
 (check "你的消息不折：短的、长的都不折（你要看见自己问了什么）"
        (and (not (fold-p :text "帮我看看这段代码" :role :user))
@@ -237,17 +240,18 @@
 (defparameter *tool-error* (message :tool-result "boom" :error-p t))
 (defparameter *error* (message :error "炸了"))
 
-(check "相邻的要折的东西并成一项：中间叙述也算过程内容（DSH 默认），报错自己一条"
+(check "相邻的要折的东西并成一项：中间叙述不折，把过程串在这里截断"
        (let ((items (eikonal.chat:chat-transcript-items
                      (list *answer1* *reasoning1* *tool-call* *tool-result*
                            *narration* *tool-error* *error* *answer2*))))
-         (and (= 4 (length items))
+         (and (= 6 (length items))
               (eq *answer1* (first items))
-              ;; 中间叙述与工具报错都进同一串；出错（turn-error 那种独立节点）把它截断。
-              (equal (list *reasoning1* *tool-call* *tool-result* *narration* *tool-error*)
-                     (second items))
-              (eq *error* (third items))
-              (eq *answer2* (fourth items)))))
+              ;; 思考 / 工具调用 / 工具结果并成一项；中间叙述不折，于是它在这里截断。
+              (equal (list *reasoning1* *tool-call* *tool-result*) (second items))
+              (eq *narration* (third items))
+              (eq *tool-error* (fourth items))
+              (eq *error* (fifth items))
+              (eq *answer2* (sixth items)))))
 
 (check "你的消息与模型提问把串截断，自己也一项一条"
        (let ((items (eikonal.chat:chat-transcript-items
@@ -295,11 +299,13 @@
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 用户 2026-10-13 改的口径（先是「跑着时不折、整段铺开」，再改成「还是要折，只是不折成
-;;; 最终那一条；思考框留一行滚动」）：跑着时「折哪些」与收尾后一样，区别只在并串。规则在
-;;; 语言中立这一层（界面把 CHAT-SESSION-STATE 是 :RUNNING 翻成 :RUNNING 关键字），画出来的
-;;; 样子在有窗探针里验（dev/repl/probe-live-reasoning.lisp）。
+;;; 最终那一条；思考框留一行滚动」）：跑着时 CHAT-MESSAGE-DEFAULT-FOLD-P 传 :RUNNING 返回
+;;; NIL，于是 CHAT-TRANSCRIPT-ITEMS **不并串**（各成一项）；界面 CHAT-DRAW-ITEM 对单项仍
+;;; 按默认规则折成一行，所以画面上是一列一行高的过程行。收尾（不带 :RUNNING）才并成一条
+;;; 总账。规则在语言中立这一层（界面把 CHAT-SESSION-STATE 是 :RUNNING 翻成 :RUNNING
+;;; 关键字），画出来的样子在有窗探针里验（dev/repl/probe-live-reasoning.lisp）。
 
-(check "跑着时一概不折（DSH 默认：foldable 要求回合已收尾）"
+(check "跑着时判据返回 NIL（不并串；渲染仍各自折一行，见有窗探针）"
        (and (not (eikonal.chat:chat-message-default-fold-p *reasoning1* :running t))
             (not (eikonal.chat:chat-message-default-fold-p *tool-call* :running t))
             (not (eikonal.chat:chat-message-default-fold-p *narration* :running t))

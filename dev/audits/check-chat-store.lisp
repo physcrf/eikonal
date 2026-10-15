@@ -10,7 +10,9 @@
 ;;;   2. **没有任何已登记会话时绝不写**（不能用一个空文件把用户已有的 chats.lisp 覆盖掉），
 ;;;      没登记的会话也不许混进文件；
 ;;;   3. 以 `:running` 落盘的会话，恢复时回 `:idle` 并补一条「被打断」说明；
-;;;   4. `CHAT-STORE-LOAD` 幂等：同一进程第二次调用不再重建会话。
+;;;   4. `CHAT-STORE-LOAD` 幂等：同一进程第二次调用不再重建会话；
+;;;   5. **每条消息的发送时间**（`:TIMESTAMP`）round-trip 一字不差，旧记录缺键读回 NIL
+;;;      —— 面板 2026-10-15 起拿它给你那条靠右的消息写一行 `HH:MM`（见 GUI 那边）。
 ;;;
 ;;; **全程把 EIKONAL_STATE_DIR 指到临时目录**，绝不碰用户真实的 `~/.eikonal.d/`
 ;;; （本机那是个坚果云同步目录，写进去会被同步到云端）。
@@ -98,6 +100,9 @@
 
 (reset-store)
 (clear-state-dir)
+;; 造消息时记下各自的发送时间，读回来逐条比对（见下面那条 round-trip 断言）：消息是
+;; CHAT-APPEND-MESSAGE 造的，时间戳缺省「现在」，五条可能落在同一秒，所以只能整体比。
+(defparameter *sent-stamps* nil)
 (let ((session (eikonal.chat:make-chat-session
                 :anchor *anchor* :backend (eikonal.chat:find-chat-backend "echo"))))
   (eikonal.chat:register-chat-session session)
@@ -107,7 +112,9 @@
                                                 :kind :tool-result)))
     (setf (eikonal.chat:chat-message-duration tool) 2.5))
   (eikonal.chat:chat-append-message session :assistant "出错了" :kind :error :error-p t)
-  (setf (eikonal.chat:chat-session-turn-duration session) 12.5
+  (setf *sent-stamps* (mapcar #'eikonal.chat:chat-message-timestamp
+                              (eikonal.chat:chat-session-messages session))
+        (eikonal.chat:chat-session-turn-duration session) 12.5
         (eikonal.chat:chat-session-turn-usage session)
         (list :uncached-input-tokens 1200 :output-tokens 340 :total-tokens 1540))
   (eikonal.chat:chat-store-save))
@@ -146,6 +153,13 @@
                 (null (eikonal.chat:chat-message-duration (fourth messages)))))
          (format nil "~s"
                  (mapcar #'eikonal.chat:chat-message-duration
+                         (eikonal.chat:chat-session-messages restored))))
+  (check "每条消息的发送时间 round-trip 一字不差（五条都有、顺序不变）"
+         (equal (mapcar #'eikonal.chat:chat-message-timestamp
+                        (eikonal.chat:chat-session-messages restored))
+                *sent-stamps*)
+         (format nil "发送 ~s / 读回 ~s" *sent-stamps*
+                 (mapcar #'eikonal.chat:chat-message-timestamp
                          (eikonal.chat:chat-session-messages restored))))
   (check "上一回合的秒数与用量 round-trip"
          (and (= (eikonal.chat:chat-session-turn-duration restored) 12.5)
@@ -431,6 +445,35 @@
        (eikonal.chat:chat-message-final-p
         (eikonal.chat::chat-message-from-plist
          (list :role :assistant :text "旧回答" :kind :text :error-p nil))))
+
+;;; ---------------------------------------------------------------------------
+;;; 发送时间（面板靠右那条消息要写的一行）也要 round-trip；旧记录缺键读回 NIL
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-10-15 起你自己那条在面板上靠右显示、并带一行 `HH:MM`。**旧记录缺 `:TIMESTAMP`
+;;; 时必须读回 NIL** —— 若让它落到 MAKE-CHAT-MESSAGE 的「缺省现在」，昨天问的那句会被
+;;; 标成今天问的。纯函数那一层直接验，不依赖文件。
+
+(check "显式时间戳写成 plist 再读回来一字不差"
+       (let ((stamp (encode-universal-time 0 30 8 1 1 2024)))
+         (eql stamp (eikonal.chat:chat-message-timestamp
+                     (eikonal.chat::chat-message-from-plist
+                      (eikonal.chat::chat-message-plist
+                       (eikonal.chat:make-chat-message :user "带时间的" :timestamp stamp))))))
+       (format nil "~s"
+               (eikonal.chat::chat-message-plist
+                (eikonal.chat:make-chat-message :user "带时间的"
+                                                :timestamp (encode-universal-time 0 30 8 1 1 2024)))))
+
+(check "旧记录缺 :timestamp 时读回 NIL（不能再按「现在」填回去）"
+       (null (eikonal.chat:chat-message-timestamp
+              (eikonal.chat::chat-message-from-plist
+               (list :role :user :text "旧问题" :kind :text :error-p nil)))))
+
+(check "没有时间戳的消息落盘也不写 :timestamp 这个键"
+       (null (getf (eikonal.chat::chat-message-plist
+                    (eikonal.chat:make-chat-message :user "无时间" :timestamp nil))
+                   :timestamp)))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

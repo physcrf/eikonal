@@ -5,29 +5,25 @@
 ;;; 重画）不必去排几十万字符。判断与摘要文本放这儿，GUI 只负责画那个框、管展开状态 ——
 ;;; 于是无窗审计（dev/audits/check-chat-fold.lisp）能直接验规则，不必开窗。
 ;;;
-;;; 规则（2026-10-13 用户改成「中间叙述不折叠」）：
+;;; 规则（2026-10-15 用户重申「中间叙述不折叠，也不放进折叠框」）：
 ;;;
-;;;   1. **助手写的正文一律整段铺开**：正式回答（助手那一步没有工具调用的 `:text`，FINAL-P）
-;;;      与**中间叙述**（模型在两步工具调用之间写的那句话，同一个 role/kind 但 FINAL-P NIL）
-;;;      都留着 —— 用户 2026-10-13 明确要「中间叙述不折叠」，因为那是模型写给用户看的说明，
-;;;      折进过程块就看不见了；
+;;;   1. **助手写的一切正文都整段铺开**：正式回答（助手那一步没有工具调用的 `:text`，FINAL-P）
+;;;      与**中间叙述**（同一个 role/kind 但 FINAL-P NIL）都不折、也不并进过程块 —— 那是模型
+;;;      写给用户看的说明，折起来就看不见了；
 ;;;   2. **你的消息与模型提问照旧整段显示**：你要看见自己问了什么，模型的选项框也得看得见
 ;;;      （它根本不是消息，见 QUESTIONS.LISP）；用户那条怎么长都不折；
-;;;   3. **其余的一切都要折**：思考、工具调用、工具结果、报错、打断、系统消息 —— **一律折**；
-;;;      相邻的要折项并成**一个**框、报个总账（CHAT-TRANSCRIPT-ITEMS /
-;;;      CHAT-PROCESS-GROUP-SUMMARY，例如「过程：思考 3 · 工具结果 2」），点开才一条条看；
-;;;   4. 报错不例外：它也在「其余」里，照样并进折叠块（用户 2026-10-12 明确要的）。整块若
-;;;      含报错，界面把框画成红色（见 GUI 的 CHAT-FOLD-ITEM-INK），摘要里也点得出「工具报错」
-;;;      「出错」。
+;;;   3. **要折的只有过程噪音**：思考、工具调用、工具结果 —— 相邻的要折项并成**一个**框、
+;;;      报个总账（CHAT-TRANSCRIPT-ITEMS / CHAT-PROCESS-GROUP-SUMMARY），点开才一条条看；
+;;;   4. **报错、打断、系统消息不折**（DSH 默认把 turn-error 当独立节点，不进过程块）：它们
+;;;      整段显示，也把过程串截断；一串要折的内容里含报错时，界面把框画成红色（见 GUI 的
+;;;      CHAT-FOLD-ITEM-INK）。
 ;;;
-;;; **回合跑着时也折，只是先不并串**（用户 2026-10-13 改的口径）：原来是「跑着时一条都不
-;;; 折、整段铺开」，再改成「还是要折，只是不折成最终那一条；思考框留一行滚动」。于是回合
-;;; 还在跑（`CHAT-SESSION-STATE` 是 `:RUNNING`）时，规则 1–4 照旧 —— 助手正文照旧整段铺开，
-;;; 要折的过程内容各自折成**自己那一行**摘要，但**不**并成一串总账（规则 3 的并串留到收尾
-;;; 之后）：跑着时面板上是一列一行高的过程行（思考 / 工具调用 / 工具结果各一行），再配 GUI
-;;; 那侧固定一行的实时思考框（CHAT-DRAW-LIVE-REASONING）；回合收尾那一下才并成最终那一条
-;;; 总账。这一层用 `:RUNNING` 关键字表达，界面把会话状态翻成它（见 GUI 的
-;;; DISPLAY-CHAT-TRANSCRIPT）。
+;;; **回合跑着时也折，只是先不并串**（用户 2026-10-13 改的口径）：回合还在跑
+;;; （`CHAT-SESSION-STATE` 是 `:RUNNING`）时，这一层把每条都看成**不可并串**（`running` 为
+;;; 真直接 NIL）；界面据此不并串 —— 每条过程各自成一项、由 GUI 的 CHAT-DRAW-ITEM 各折成
+;;; **自己那一行**摘要，收尾那一下才并成最终那一条总账；跑着时另配 GUI 那侧固定一行的实时
+;;; 思考框（CHAT-DRAW-LIVE-REASONING）。这一层用 `:RUNNING` 关键字表达，界面把会话状态翻成
+;;; 它（见 GUI 的 DISPLAY-CHAT-TRANSCRIPT）。
 ;;;
 ;;; 展开状态不在这里：那是界面的东西（面板按项记，见 GUI 那侧）。这里只回答
 ;;; 「默认折不折」「那一行摘要写什么」「哪几条并成一项」。
@@ -60,8 +56,10 @@
   "这条消息是不是**一次正式回答**：助手那一步没有工具调用的 `:text`。
 
 后端在收尾时把它标出来（CHAT-MESSAGE 的 FINAL-P）；中间叙述（模型在工具调用之间写的那句）
-是同一对 role/kind，但明确标成不是正式回答。**2026-10-15 起它决定折不折**（照 DSH 默认：
-正式回答不进过程窗口、不折；中间叙述属窗口内容、折 —— 见 CHAT-MESSAGE-DEFAULT-FOLD-P）。"
+是同一对 role/kind，但明确标成不是正式回答。**它不决定折不折**（用户 2026-10-15 要「中间
+叙述不折叠，也不放进折叠框」）：两者都整段铺开，折的只有思考 / 工具调用 / 工具结果（见
+CHAT-MESSAGE-DEFAULT-FOLD-P）。这个判据留着，是因为 DSH 那边正式回答是 answer 锚点、中间
+叙述属过程窗口，界面与摘要还要认得出两者。"
   (and (chat-message-final-p message)
        (eq (chat-message-role message) :assistant)
        (eq (chat-message-kind message) :text)))
@@ -196,10 +194,11 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
 `processWindowReady`）：
 
   * **折**的只有过程噪音 —— 思考、工具调用、工具结果（那条判据里的窗口内内容）；
-  * **不折**：你的消息、模型提问、**助手写的一切正文**（正式回答与中间叙述 —— 中间叙述
-    也属窗口内容、默认折，这是 2026-10-15 按 DSH 默认改的口径）、出错、打断、系统消息；
-  * **回合跑着时一概不折**（DSH 那边 foldable 要求 turnClosed）：过程行全铺开，收尾才
-    合成折叠块。RUNNING 就是这个开关。
+  * **不折**：你的消息、模型提问、**助手写的一切正文**（正式回答与中间叙述都不折，用户
+    2026-10-15 明确要「中间叙述不折叠，也不放进折叠框」）、出错、打断、系统消息；
+  * **回合跑着时返回 NIL**（DSH 那边 foldable 要求 turnClosed）：这里只说「不并串」——
+    界面 CHAT-DRAW-ITEM 对单项仍按默认规则折成一行（它不传 RUNNING），所以画面上是一条条
+    各自折起来的行，收尾才并成折叠块。RUNNING 就是这个开关。
 
 展开状态是界面按项记的，不在这一层。"
   (cond
@@ -208,14 +207,15 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
     ((eq (chat-message-role message) :user) nil)
     ;; 模型提问：选项框/问题正文得看得见。
     ((eq (chat-message-kind message) :question) nil)
-    ;; 助手写的**正式回答**不折：在 DSH 那边它就是那个 answer 锚点，不在过程窗口里。
-    ((chat-message-final-answer-p message) nil)
-    ;; 过程噪音：折 —— 思考、工具调用、工具结果，**以及中间叙述**（同一对 role/kind，
-    ;; 由 CHAT-MESSAGE-FINAL-ANSWER-P 与上面那条区分开）。
-    ((member (chat-message-kind message) '(:reasoning :tool-call :tool-result))
-     t)
+    ;; 助手写的**一切正文**都不折：正式回答（FINAL-P）与**中间叙述**（模型在两步工具调用
+    ;; 之间写的那句，同一个 role/kind 但 FINAL-P NIL）。用户 2026-10-15 明确要「中间叙述
+    ;; 不折叠，也不放进折叠框」—— 那是模型写给用户看的说明，折进过程块就看不见了（文件头
+    ;; 规则 1）。所以这里只看 role/kind，不再看 FINAL-P 区分两者。
     ((and (eq (chat-message-role message) :assistant)
           (eq (chat-message-kind message) :text))
+     nil)
+    ;; 过程噪音：折 —— 思考、工具调用、工具结果。
+    ((member (chat-message-kind message) '(:reasoning :tool-call :tool-result))
      t)
     ;; 其余（出错、打断、系统消息……）照旧整段显示。
     (t nil)))

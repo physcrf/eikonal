@@ -58,8 +58,9 @@
 (defun chat-message-plist (message)
   "把一条消息化成要写出去的形式。
 
-`:DURATION` 只在**有**的时候才写（旧格式读回来是 NIL，少一个键更干净）：它是这一条
-自己的耗时，重启之后面板上那个折叠框还要写「（2.3 秒）」。
+`:DURATION` 与 `:TIMESTAMP` 只在**有**的时候才写（旧格式读回来是 NIL，少一个键更干净）：
+前者是这一条自己的耗时，重启之后面板上那个折叠框还要写「（2.3 秒）」；后者是发送时间，
+重启之后你的那条消息还要在右边写 `HH:MM`（见 GUI 的 CHAT-DRAW-USER-MESSAGE）。
 
 `:FINAL-P` **每次都写**：中间叙述（助手 `:text` 但不是正式回答）靠它跟正式回答分开，
 不写的话读回来会按默认当成正式回答、整段铺在面板上。"
@@ -68,15 +69,20 @@
          :kind (chat-message-kind message)
          :error-p (chat-message-error-p message)
          :final-p (chat-message-final-p message)
-         (when (chat-message-duration message)
-           (list :duration (chat-message-duration message)))))
+         (append (when (chat-message-duration message)
+                   (list :duration (chat-message-duration message)))
+                 (when (chat-message-timestamp message)
+                   (list :timestamp (chat-message-timestamp message))))))
 
 (defun chat-message-from-plist (plist)
   "把读回来的形式化回一条消息。字段缺了按消息自己的默认（`:TEXT` / 不是错误 / 没有耗时）。
 
 `:FINAL-P` 缺了（旧文件）按**角色 + 种类**回退（助手 `:text` 算正式回答，见
 MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个记号，那时的助手正文本来就都
-当正式回答铺开，回退过去与当时看到的一致。"
+当正式回答铺开，回退过去与当时看到的一致。
+
+`:TIMESTAMP` 缺了（旧文件）就是 NIL：面板不给你那条画时间，**不能**让 MAKE-CHAT-MESSAGE
+的默认把「这次启动的时刻」填进去 —— 那会把昨天的问题标成今天问的。"
   (let ((role (getf plist :role))
         (kind (getf plist :kind :text)))
     (make-chat-message role
@@ -85,7 +91,8 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                        :error-p (getf plist :error-p nil)
                        :final-p (getf plist :final-p
                                            (and (eq role :assistant) (eq kind :text)))
-                       :duration (getf plist :duration))))
+                       :duration (getf plist :duration)
+                       :timestamp (getf plist :timestamp))))
 
 (defun chat-session-plist (session)
   "把一条会话化成要写出去的形式：锚点、后端名、状态、上一回合的秒数与用量、全部消息。"

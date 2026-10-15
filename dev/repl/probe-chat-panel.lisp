@@ -212,6 +212,23 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
       (walk (eikonal.clim:stream-output-history *transcript*)))
     (get-output-stream-string out)))
 
+(defun transcript-text-records ()
+  "对话区最近一帧里的文本记录：((字符串 x1 y1 x2 y2) …)，按绘制顺序。
+
+「你的消息靠右」这一条是**画在哪儿**的问题，所以要拿绘制层给的矩形来量（不是它有没有
+出现在拼出来的文本里，那件事 TRANSCRIPT-TEXT 已经答过了）。"
+  (let ((records '()))
+    (labels ((walk (record)
+               (when (eikonal.clim:text-displayed-output-record-p record)
+                 (multiple-value-bind (x1 y1 x2 y2)
+                     (eikonal.clim:bounding-rectangle* record)
+                   (push (list (eikonal.clim:text-displayed-output-record-string record)
+                               x1 y1 x2 y2)
+                         records)))
+               (map nil #'walk (eikonal.clim:output-record-children record))))
+      (walk (eikonal.clim:stream-output-history *transcript*)))
+    (nreverse records)))
+
 ;; 输入框是**面板的一部分**，不是一块编辑窗口、也不是一个标签页：它挂在标签表里（视图
 ;; 一挂就进去），所以这两条要把它挡住（见 GUI.LISP 的 FRAME:BUFFERS / FRAME:WINDOWS）。
 (check "输入框有它自己的缓冲区"
@@ -1133,15 +1150,18 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (sleep 0.8)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 9) 长消息默认略缩：长工具结果 / 长正文默认只画一行摘要，点一下展开；C-x t 全部展开/收起
+;;; 9) 长消息默认略缩：长工具结果 / 长思考默认只画一行摘要，点一下展开；C-x t 全部展开/收起
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 起因是用户实测：那条 288 条消息、47 万字符的会话，启动慢的根因不是读盘（读回只要
 ;;; 0.004 秒），而是面板**逐条建输出记录**。面板每次刷新都是整段重画
 ;;; （DISPLAY-CHAT-TRANSCRIPT 从头 `dolist` 一遍），所以每来一条新消息都要重排全部消息 ——
 ;;; 折叠之后默认只画摘要行，这一笔成本必须跟着降下来。这一节造一条很长的工具结果与一段
-;;; 很长的正文，断言默认画的是摘要行（区间与内容高度都远小于全文），并量折叠前/后整段
-;;; 重画的耗时与输出记录数。
+;;; 很长的思考（两者都属要折的过程噪音），断言默认画的是摘要行（区间与内容高度都远小于
+;;; 全文），并量折叠前/后整段重画的耗时与输出记录数。
+;;;
+;;; **中间叙述不折、也不进折叠框**（用户 2026-10-15 要的）：这里另摆一条叙述，断言它没有
+;;; 略缩区间、正文整段在面板上（要折的是思考 / 工具调用 / 工具结果，不再包括它）。
 
 (defun count-output-records (record)
   "递归数一棵输出记录树里的记录条数（叶子的文本记录也算）。
@@ -1169,8 +1189,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (round (* 1000 (- (get-internal-real-time) start)) internal-time-units-per-second)))
 
 (let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
-       ;; 2026-10-12 起「两个正式回答之间的东西全并成一个折叠块」：长工具结果与长正文若
-       ;; 挨在一起会被并进同一个框，就不再各有一个区间。所以各用一条**正式回答**隔开，
+       ;; 相邻的要折项会并成一个框，就不再各有一个区间。所以各用一条**正式回答**隔开，
        ;; 让它们各自成一项（单独一条要折的东西仍不包成列表）。
        (sep1 (eikonal.chat:chat-append-message
               session :assistant "分隔：一条正式回答（长消息那一节之一）"))
@@ -1182,14 +1201,21 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                    :kind :tool-result))
        (sep2 (eikonal.chat:chat-append-message
               session :assistant "分隔：一条正式回答（长消息那一节之二）"))
+       (long-reason (eikonal.chat:chat-append-message
+                     session :assistant
+                     (with-output-to-string (out)
+                       (dotimes (i 600)
+                         (format out "思考第 ~d 行：这一行是一段很长的思考，用来验证默认只画一行。~%" i)))
+                     :kind :reasoning))
+       (sep3 (eikonal.chat:chat-append-message
+              session :assistant "分隔：一条正式回答（长消息那一节之三）"))
        (long-text (eikonal.chat:chat-append-message
                    session :assistant
                    (with-output-to-string (out)
-                     (dotimes (i 600)
-                       (format out "正文第 ~d 行：这一行是一段很长的助手正文，用来验证默认只画一行。~%" i)))
+                     (dotimes (i 20)
+                       (format out "叙述第 ~d 行：中间叙述不折、整段铺开。~%" i)))
                    :kind :text
-                   ;; 2026-10-12 起只有**正式回答**整段铺开；要验「很长的正文默认也折」，
-                   ;; 这条得是中间叙述（助手 :text 但 FINAL-P NIL），见 FOLD.LISP 文件头。
+                   ;; 中间叙述：用户 2026-10-15 要「不折叠，也不放进折叠框」。
                    :final-p nil)))
   (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
   (sleep 1)
@@ -1198,19 +1224,26 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                  :key #'first))
          (region-height (r) (and r (- (third r) (second r)))))
     (let ((tool-region (region-of long-tool))
+          (reason-region (region-of long-reason))
           (text-region (region-of long-text)))
-      (check "很长的工具结果与很长的正文默认都折（判据说折）"
+      (check "很长的工具结果与很长的思考默认都折（判据说折）"
              (and (eikonal.chat:chat-message-default-fold-p long-tool)
-                  (eikonal.chat:chat-message-default-fold-p long-text)))
-      (check "重画之后两个长消息都画成了略缩框（区间记下来了）"
-             (and tool-region text-region)
-             (format nil "~s" (mapcar #'rest (remove nil (list tool-region text-region)))))
+                  (eikonal.chat:chat-message-default-fold-p long-reason)))
+      (check "中间叙述不折、也不进折叠框：判据说不折、面板上也真没有它的略缩框，正文整段在"
+             (and (not (eikonal.chat:chat-message-default-fold-p long-text))
+                  (null text-region)
+                  (search "叙述第 0 行" (transcript-text))
+                  (search "叙述第 19 行" (transcript-text)))
+             (format nil "叙述区间 ~s" text-region))
+      (check "重画之后两个要折的长消息都画成了略缩框（区间记下来了）"
+             (and tool-region reason-region)
+             (format nil "~s" (mapcar #'rest (remove nil (list tool-region reason-region)))))
       (check "略缩框只有一行摘要那么高（默认没排全文）"
-             (and tool-region text-region
+             (and tool-region reason-region
                   (< (region-height tool-region) 200)
-                  (< (region-height text-region) 200))
-             (format nil "工具 ~a 像素、正文 ~a 像素"
-                     (region-height tool-region) (region-height text-region)))
+                  (< (region-height reason-region) 200))
+             (format nil "工具 ~a 像素、思考 ~a 像素"
+                     (region-height tool-region) (region-height reason-region)))
       (let ((folded-ms (transcript-replay-ms))
             (folded-records (transcript-record-count))
             (folded-height (transcript-content-height)))
@@ -1243,9 +1276,10 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                       (every #'eikonal.clim.base::chat-message-expanded-p foldable)
                       (every #'eikonal.clim.base::chat-group-expanded-p groups))
                  (format nil "~d 条要折的、~d 个过程串" (length foldable) (length groups)))
-          (check "长工具结果与长正文都在这一批里（不只思考）"
+          (check "长工具结果与长思考都在这一批里；中间叙述不在（它本来就不折）"
                  (and (member long-tool foldable :test #'eq)
-                      (member long-text foldable :test #'eq))))
+                      (member long-reason foldable :test #'eq)
+                      (not (member long-text foldable :test #'eq)))))
         (let ((expanded-ms (transcript-replay-ms))
               (expanded-records (transcript-record-count))
               (expanded-height (transcript-content-height)))
@@ -1335,6 +1369,49 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
          (format nil "state=~s"
                  (eikonal.chat:chat-session-state
                   (eikonal.clim.base::frame-chat-session frame)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 12) 你发的那条：靠右显示 + 一行发送时间
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-10-15 要的。这里直接往当前会话里追一条**时间戳固定**的用户消息与一条助手
+;;; 正文（不走回合），重画之后按文本输出记录的矩形量位置：你的正文块的**右沿**贴着面板
+;;; 右边（留一档边距），助手正文作对照 —— 它仍靠左。时间那行的字符串里带上 `HH:MM`。
+;;;
+;;; 为什么按矩形量：这一条问的就是「画在哪儿」，而矩形是绘制层给出的事实；只查字符串
+;;; 出没出现证明不了靠右。
+
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (stamp (encode-universal-time 0 45 9 1 1 2024))
+       (mine "靠右这一条"))
+  (eikonal.chat:chat-append session
+                            (eikonal.chat:make-chat-message :user mine :timestamp stamp))
+  (eikonal.chat:chat-append session
+                            (eikonal.chat:make-chat-message :assistant "左边那条作对照"))
+  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+  (sleep 0.8)
+  (let* ((records (transcript-text-records))
+         (width (eikonal.clim:bounding-rectangle-width *transcript*))
+         (body (find-if (lambda (record) (search mine (first record))) records))
+         (header (find-if (lambda (record)
+                            (and (search "你 · " (first record))
+                                 (search "09:45" (first record))))
+                          records))
+         (reply (find-if (lambda (record) (search "左边那条作对照" (first record)))
+                         records)))
+    (check "你的消息**靠右**画：右沿贴到面板右边（留一档边距）"
+           (and body (>= (fourth body) (- width 80)))
+           (format nil "面板宽 ~a；你的正文 x=(~a ~a)" width (second body) (fourth body)))
+    (check "那条消息带上发送时间：`你 · 09:45` 那一行也在，且同样贴右"
+           (and header
+                (search "你 · 09:45" (first header))
+                (>= (fourth header) (- width 80)))
+           (format nil "~s" (and header (first header))))
+    (check "助手正文仍靠左（作对照：它的右沿明显不贴面板右边）"
+           (and reply
+                (< (fourth reply) (- width 80))
+                (> (fourth body) (fourth reply)))
+           (format nil "面板宽 ~a；助手正文 x=(~a ~a)" width (second reply) (fourth reply)))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

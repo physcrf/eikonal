@@ -117,6 +117,10 @@
 ;; 一声：CHAT.LISP 排在它前面编（见 eikonal.clim.asd 的 :serial t），可显示函数要调它。
 (declaim (ftype (function (t t) t) chat-draw-question-choice))
 
+;; 你的消息要**自己折行**才能保住右沿（见下面「你发的消息」那一节），折行器与实时思考框
+;; 共用、定义在本文件靠后那一节。先声明一下，读的人不必往下翻才知道有这个函数。
+(declaim (ftype (function (t t t) t) chat-wrap-lines))
+
 (defun make-chat-input-pane ()
   (let ((pane (eikonal.clim:make-pane 'chat-input-pane
                                       :name 'chat-input
@@ -244,22 +248,23 @@
 ;;; （*CHAT-EXPANDED-GROUPS* / *CHAT-EXPANDED-MESSAGES*）。
 ;;;
 ;;; 那一行不跟耗时（2026-10-15 起照 DSH 默认：它的单行没有耗时，用时在回合那一级）；
-;;; 原来那句「（点一下展开 / 收起）」用户嫌它没用，早去掉了 —— 可点用行尾的箭头表示。
+;;; 原来那句「（点一下展开 / 收起）」用户嫌它没用，早去掉了，之后一直靠行尾那个箭头表示
+;;; 「这里能点」——**2026-10-15 连箭头也去掉了**（用户要的）。于是这一行**没有任何「能点」
+;;; 的视觉提示**了，只剩点上去会翻；可点区域不受影响，命中只看 y（见 CHAT-FOLDED-REGION-AT）。
 ;;;
 ;;; 折哪些、摘要写什么由**语言中立那一层**判断（EIKONAL.CHAT 的
 ;;; CHAT-MESSAGE-DEFAULT-FOLD-P / CHAT-MESSAGE-FOLD-SUMMARY，见 code/chat/fold.lisp）：
 ;;; **助手写的正文一律整段铺开** —— 正式回答（助手那步没有工具调用的 text，FINAL-P）与
-;;; **中间叙述**（模型在两步工具调用之间写的说明）都留着（用户 2026-10-13 要「中间叙述
-;;; 不折叠」）；其余的一切 —— 思考、工具调用与结果、报错、打断、系统消息 —— 一律折、并进
-;;; 同一个框；你的消息与模型提问照旧整段显示。整段含报错时框画成红色（见
-;;; CHAT-FOLD-ITEM-INK）。这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来。
+;;; **中间叙述**（模型在两步工具调用之间写的说明）都不折、也不并进过程块（用户 2026-10-15
+;;; 要「中间叙述不折叠，也不放进折叠框」）；**要折的只有过程噪音** —— 思考、工具调用与
+;;; 结果；报错、打断、系统消息也不折（DSH 默认把 turn-error 当独立节点），它们整段显示、
+;;; 也把过程串截断；你的消息与模型提问照旧整段显示。一串要折的内容里含报错时框画成红色
+;;; （见 CHAT-FOLD-ITEM-INK）。这里只管画框、记区间、翻状态 —— 思考框那套原样推广过来。
 ;;;
 ;;; **回合跑着时也折，只是先不并串**（用户 2026-10-13 改的口径）：会话状态是 `:RUNNING`
-;;; 时，上面那条「折哪些」照旧 —— 助手正文照旧铺开、每条过程各自折成**自己那一行**摘要；
-;;; 只有**并串**那一步留到收尾之后（判断在语言中立那一层的 `:RUNNING` 关键字，见
-;;; EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS）。于是跑着时面板上是一列一行高的过程行，收尾
-;;; 那一下才并成最终那一条总账；模型正在生成的那段思考另有一个固定一行的实时框（见
-;;; CHAT-DRAW-LIVE-REASONING）。
+;;; 时，判断在语言中立那一层不并串（CHAT-TRANSCRIPT-ITEMS 的 `:RUNNING` 关键字），每条过程
+;;; 各自成一项、由 CHAT-DRAW-ITEM 各折成**自己那一行**摘要；收尾那一下才并成最终那一条
+;;; 总账。模型正在生成的那段思考另有一个固定一行的实时框（见 CHAT-DRAW-LIVE-REASONING）。
 ;;;
 ;;; 点得到哪一块，靠显示时记下的纵向区间：面板每次整段重画，画每个框 / 每条成员行之后
 ;;; 取**它那条输出记录**的外接矩形，得到 (item y1 y2)（不是文本光标，理由见
@@ -497,45 +502,61 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 (defun chat-category-icon-string (category)
   "这一档用哪个图标字符，转成字符串。
 
-折叠行要先把「图标 + 标题 · 摘要」拼成一个字符串去量宽、截断、顶到右沿（见
-CHAT-DRAW-FOLD-LINE），所以这里给字符串；单看字符用 CHAT-CATEGORY-GLYPH。"
+折叠行要把它跟「标题 · 摘要」分别量宽（图标那一截用放大一档的样式，见
+CHAT-FOLD-ICON-TEXT-STYLE），所以这里给字符串；单看字符用 CHAT-CATEGORY-GLYPH。"
   (string (chat-category-glyph category)))
 
+;;; 行首那个图标**比正文大一档**（用户 2026-10-15 要「放大一点」）。
+;;;
+;;; 图标是单个字符，跟正文走同一套文本排版，所以「放大」就是换一档字号：**族与 face 照面板
+;;; 正文那档、只把字号加 +CHAT-FOLD-ICON-BOOST+**。不换族是有意的 —— CHAT-CATEGORY-GLYPHS
+;;; 那张表里的字（⚛ ⌕ ⊕ ▤ ❯ ✎ λ ? ✦）是照 DejaVu Sans Mono 里有的字形挑的，换了族要重新
+;;; 逐个验字形。
+;;;
+;;; 量宽必须用**画它时那一档样式**：同一段文字换个字号宽度就不一样，用正文样式量出来的宽度
+;;; 去截断摘要，行尾会漂（见 CHAT-DRAW-FOLD-LINE）。
+
+(defparameter +chat-fold-icon-boost+ 6
+  "折叠行行首图标比正文大多少（磅）。正文 26（见 *FONT-SIZE*）配 +6 = 32。")
+
+(defun chat-fold-icon-text-style ()
+  "折叠行行首图标用的文本样式：字号 +CHAT-FOLD-ICON-BOOST+，族与 face 照面板正文那档。
+
+写法与 Markdown 标题那档一样（把缺省的分量并到基准样式上，见 CHAT-MARKDOWN-RUN-STYLE）：
+`MAKE-TEXT-STYLE` 的族 / face 给 NIL（「这一档不动」），再并上 *INFO-PANE-TEXT-STYLE*。"
+  (eikonal.clim:merge-text-styles
+   (eikonal.clim:make-text-style nil nil (+ *font-size* +chat-fold-icon-boost+))
+   *info-pane-text-style*))
+
 ;;; ---------------------------------------------------------------------------
-;;; 折叠行的排版：摘要靠左、**箭头贴最右**，超宽截断
+;;; 折叠行的排版：图标 + 标题 · 摘要，靠左一行，超宽截断
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 用户 2026-10-13 要「折叠箭头放最右边」。原来箭头画在行首（「▸ [图标] 标题 · 摘要」），
-;;; 现在改成：[图标] 标题 · 摘要 …（空格顶开）箭头。右沿由 STREAM-LINE-WIDTH 给（页宽），
-;;; 当前左沿由 STREAM-CURSOR-POSITION 给 —— 展开后的成员行缩进 16 像素，能用的宽度要减掉
-;;; 这一截。整行写满，SURROUNDING-OUTPUT-WITH-BORDER 那个框于是撑到右沿附近、箭头停在
-;;; 最右边。
+;;; 用户 2026-10-15 定的样子：**行首图标放大一档**（见 CHAT-FOLD-ICON-TEXT-STYLE）、
+;;; **不画边框**、**最右边的箭头去掉**。那之前是 2026-10-13 定的一套：[图标] 标题 · 摘要 …
+;;; （空格顶开）箭头贴最右、整条外面套一个圆角框。箭头是这一行里唯一要贴右沿的东西，它一去，
+;;; 「用空格把摘要顶开、让整行写满」那半截也跟着去 —— 现在就是靠左的一段文字。
 ;;;
-;;; 摘要可能很长（模型那句一般短，本机预览可到 60 字），放不下就按**像素**截断补「…」；
-;;; 顶开的空格宁可少一个也不越过右沿（越过会让箭头折到下一行）。
+;;; **行宽缩到文字宽度，点击不受影响**：命中只看 y（见 CHAT-FOLDED-REGION-AT，它不碰 x），
+;;; 一行里点哪儿都翻这一项，所以不必再撑满整行去凑可点区域。
 ;;;
-;;; **右边要离面板边沿留一点空白**（用户 2026-10-15 两次提）：整行写满时框的右边几乎贴在
-;;; 窗格右沿上（留白给 12 那次框右沿直接落在窗格右沿上），看着就是「贴着边」。见
-;;; +CHAT-FOLD-RIGHT-MARGIN+。
+;;; 摘要可能很长（模型那句一般短，本机预览可到 60 字），放不下就按**像素**截断补「…」——
+;;; 不能让它自己折行：窗格的 `:END-OF-LINE-ACTION` 是 `:WRAP`，折出来的续行从窗格左沿起排，
+;;; 行首那个图标就对不上了。截到哪儿为止由 +CHAT-FOLD-RIGHT-MARGIN+ 说了算。
 ;;;
-;;; 留白要按**框记录的外接矩形**量，不能按算出来的文本宽度：边框自己还往外撑一截（padding-x
-;;; 6 加描边），顶开的空格又只能整格（一格 16 像素）取整、零头丢掉，于是框右沿离面板右沿的
-;;; 实际留白 ≈ 这个常量 - 10～26 像素，随摘要长短在一格之内跳（离屏实测：留白 24 与 32 两档
-;;; 都只剩 14 像素，怎么加都不动；40/48 档是 30）。
-;;;
-;;; 试过两种「精确」画法都不成，记在这儿免得再试一遍：拿 `STREAM-TEXT-MARGIN` 的绝对右沿、
-;;; 再用 `STREAM-INCREMENT-CURSOR-POSITION` 把箭头钉到固定 x。在 SURROUNDING-OUTPUT-WITH-
-;;; BORDER 的**内层记录**里，`STREAM-CURSOR-POSITION` 读到的是那条记录的局部坐标（写完整行
-;;; 摘要也还是 (0 0)），光标跳动并不改变文本落笔的位置 —— 实测框右沿反而更靠右。所以还是
-;;; 用空格顶，留白给得够宽就行。
+;;; **边框不画了，那条框记录还得留着**：这一项的纵向区间（y1 y2）只有它给，点击就靠它
+;;; （见 CHAT-DRAW-FOLDED 的注释）。所以还是拿 SURROUNDING-OUTPUT-WITH-BORDER 建记录，只是
+;;; 让描边一笔不落：`:filled t` 时 McCLIM 那两遍画法都不描边（bordered-output.lisp 里
+;;; `:rounded` 那两条 —— over 那一遍被 `(and (not filled) …)` 挡掉，under 那一遍用的是
+;;; **窗格自己的背景色**），面板底是白的，白底上填白＝看不见。
 
 (defparameter +chat-fold-right-margin+ 56
   "折叠行右侧给面板边沿留的空白（像素）—— 见这一节的注释。
 
-原来是 12（框直接贴着窗格右沿），32 时用户仍报「还是太靠近」（离屏实测只剩 14 像素）。56 是
-**实测选的**（离屏开窗跑 `dev/repl/probe-fold-margin.lisp`，量带边框那条记录的外接矩形）：
-面板铺满窗口时留白 46 像素、编辑区露出来（面板宽 560）时 37 像素；同一段文字换个长度会在
-一格（16 像素）之内跳。再多留只是把摘要截得更短，没有意义。")
+原来这个数是给**框的右沿**留的：用户 2026-10-15 两次提「太贴着边」，而那圈边框自己还往外
+撑一截、顶开的空格又只能整格取整，于是离屏量出来 12 时框右沿直接落在窗格右沿上、32 时只剩
+14 像素（怎么加都不动），56 是实测选的。**2026-10-15 边框去掉之后**「框贴着边」这回事没有
+了，值照旧留着：它是现在唯一的用处 —— 长摘要截到离右沿这么远为止，别顶到窗格边上。")
 
 (defun chat-string-width (stream string)
   "STRING 在 STREAM 上有多宽（像素）。量不到按 0 算 —— **宁可当它很窄，别当它很宽**：
@@ -568,35 +589,42 @@ CHAT-DRAW-FOLD-LINE），所以这里给字符串；单看字符用 CHAT-CATEGOR
         ""
         (make-string (max 0 (floor pixels space-width)) :initial-element #\Space))))
 
-(defun chat-draw-fold-line (pane text expanded)
-  "在当前行画一条折叠摘要：TEXT 靠左，箭头（展开 ▾ / 收着 ▸）贴最右，然后换行。
+(defun chat-draw-fold-line (pane icon text)
+  "在当前行画一条折叠摘要：ICON（可能是 NIL）画在行首、用**放大一档**的样式（见
+CHAT-FOLD-ICON-TEXT-STYLE），TEXT 接着画，然后换行。
 
-TEXT 放不下就截断补「…」；箭头与右沿之间用空格顶开。箭头落在最右边，只是整条框的右边
-给面板边沿留一点空白（+CHAT-FOLD-RIGHT-MARGIN+，用户 2026-10-15 要的）。"
+**不画箭头、也不拿空格顶到右沿**（用户 2026-10-15 要的，见这一节的注释）：这一行没有要贴
+右沿的东西了，就是靠左的一段。TEXT 放不下就按**像素**截断补「…」（CHAT-FOLD-FIT），截到
+离右沿 +CHAT-FOLD-RIGHT-MARGIN+ 为止；不能让它自己折行 —— 窗格是 `:END-OF-LINE-ACTION`
+`:WRAP`，折出来的续行从窗格左沿起排，行首那个图标就对不上了。
+
+图标那一截的宽度用**它自己那一档样式**量（画它时用同一档），否则留给摘要的预算会算错。"
   (multiple-value-bind (x0 y0)
       (eikonal.clim:stream-cursor-position pane)
     (declare (ignore y0))
-    (let* ((arrow (if expanded "▾" "▸"))
-           (page (ignore-errors (eikonal.clim.extensions:stream-line-width pane)))
+    (let* ((page (ignore-errors (eikonal.clim.extensions:stream-line-width pane)))
            (width (if (and page (numberp page) (> page 80)) page 600))
            (inner (max 80 (- width (max 0 x0) +chat-fold-right-margin+)))
-           (arrow-width (chat-string-width pane arrow))
            (gap (max 1 (chat-string-width pane " ")))
-           (shown (chat-fold-fit pane text (max 0 (- inner arrow-width gap))))
-           (used (chat-string-width pane shown))
-           (pad (- inner arrow-width used)))
-      (format pane "~a" shown)
-      (format pane "~a" (chat-fold-pad-string pane pad))
-      (format pane "~a" arrow)
-      (terpri pane))))
+           (icon-width (if icon
+                           (eikonal.clim:with-text-style (pane (chat-fold-icon-text-style))
+                             (chat-string-width pane icon))
+                           0))
+           (shown (chat-fold-fit pane text
+                                 (max 0 (- inner icon-width (if icon gap 0))))))
+      (when icon
+        (eikonal.clim:with-text-style (pane (chat-fold-icon-text-style))
+          (format pane "~a" icon))
+        (format pane " "))
+      (format pane "~a~%" shown))))
 
 (defun chat-draw-message-unfolded (pane message &key label)
-  "把一条消息的全文写出来。LABEL 为真时先写它那个**行内前缀**（「你：」「dsh：」「问题：」，
+  "把一条消息的全文写出来。LABEL 为真时先写它那个**行内前缀**（「dsh：」「问题：」，
   见 CHAT-MESSAGE-LABEL）—— 走这条路的只有**本来就不折**的那几种消息（助手正文（正式
-  回答与中间叙述）、你的消息、模型提问，见 GUI 的 CHAT-DRAW-ITEM）。要折的过程行（收尾后
-  的成员行、或回合跑着时的那一列过程行）各自有一个折叠行，前缀在那里画（见
-  CHAT-DRAW-FOLDED-MEMBER）；单条过程内容展开时正文也不写前缀（框上那行摘要已经报过是
-  哪一种、也画过图标了）。
+  回答与中间叙述）、模型提问，见 GUI 的 CHAT-DRAW-ITEM）。**你的消息不在这里**：它靠右
+  画、还带一行时间，走 CHAT-DRAW-USER-MESSAGE。要折的过程行（收尾后的成员行、或回合
+  跑着时的那一列过程行）各自有一个折叠行，前缀在那里画（见 CHAT-DRAW-FOLDED-MEMBER）；
+  单条过程内容展开时正文也不写前缀（框上那行摘要已经报过是哪一种、也画过图标了）。
 
 **助手的正常回答走本地富文本**（与 CHAT-DRAW-MESSAGE 同一条路）；过程性的那些按原文整段
 画（它们本来就不是给人「读」的正文）。"
@@ -613,13 +641,109 @@ TEXT 放不下就截断补「…」；箭头与右沿之间用空格顶开。箭
             (chat-draw-markdown pane message text)
             (format pane "~a~%" text))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 你发的消息：整块靠右，还带一行发送时间
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-10-15 要的：自己发的那条在面板上**靠右**显示，并且带上发送时间。面板是纯
+;;; 文本流（没有气泡），所以「靠右」这样落实：正文先按可用宽度**自己折行**，再整块贴到
+;;; 面板右沿 —— 每行的左沿对齐（块内仍是左对齐），块的右沿与 dsh 那边靠左的正文形成对照。
+;;; 一行一行各自右对齐（行尾齐、行首参差）也能叫靠右，可多行正文读起来是散的，所以取
+;;; 「整块靠右、块内左对齐」。
+;;;
+;;; 折行**不能交给窗格自己**：对话区的 :END-OF-LINE-ACTION 是 :WRAP，自动折出来的续行从
+;;; 窗格左沿起排，右沿就保不住了。所以像折叠行那样先量宽、再自己写（CHAT-WRAP-LINES 是
+;;; 实时思考框那套现成的：按像素贪心折、保留原有换行）。宽度按**当前正文样式**（用户那条
+;;; 是粗体）量 —— 量宽用什么样式就得用什么样式画，不然右沿会漂。
+;;;
+;;; 时间取自消息自己的时间戳（CHAT-MESSAGE-TIMESTAMP，落盘会 round-trip）：旧会话里没有
+;;; 这一格就只写「你」、不硬编一个时间。取的是**本机时区的墙上时间**（DECODE-UNIVERSAL-
+;;; TIME 不传时区）—— 面板是给人看的，人看的是自己墙上的钟。
+
+(defparameter +chat-user-message-right-margin+ 20
+  "你的消息右边给面板边沿留的空白（像素）。
+
+折叠行那边留 56（见 +CHAT-FOLD-RIGHT-MARGIN+，那是给长摘要截到哪儿为止留的）；你的消息是
+纯文字、没有边框，20 就够，别贴着边。")
+
+(defparameter +chat-user-message-max-width-fraction+ 0.85
+  "你的消息最多占可用宽度的几分之几。
+
+不留这一块空当的话，长消息会铺满整幅、右沿贴着边，「靠右」就看不出来了。0.85 是「短
+消息本来就靠右、长消息也留出左边一截」的折中；算出来是像素，不是字符数。")
+
+(defun chat-user-message-p (message)
+  "这条是不是**你自己发**的那条：`:USER` 的正文（面板把它靠右画，见 CHAT-DRAW-USER-MESSAGE）。"
+  (and (eq (chat:chat-message-role message) :user)
+       (eq (chat:chat-message-kind message) :text)))
+
+(defun chat-format-message-time (message)
+  "这条消息的发送时间，写成 `HH:MM`（本机时区）；没有时间戳（旧会话）就是 NIL。
+
+**纯函数**：给定时间戳就只做格式化，审计直接调它 —— 时间显示不必靠真时钟才能验。"
+  (let ((stamp (chat:chat-message-timestamp message)))
+    (when stamp
+      (multiple-value-bind (second minute hour) (decode-universal-time stamp)
+        (declare (ignore second))
+        (format nil "~2,'0d:~2,'0d" hour minute)))))
+
+(defun chat-page-width (stream)
+  "面板这一块可用的行宽（像素）：STREAM-LINE-WIDTH；量不到或小得不像话按 600。
+
+折叠行那边（CHAT-DRAW-FOLD-LINE）就是这么取的，这里跟它保持一致 —— 两种靠右 / 贴边的
+东西用同一个宽度，画出来才对得齐。"
+  (let ((page (ignore-errors (eikonal.clim.extensions:stream-line-width stream))))
+    (if (and page (numberp page) (> page 80)) page 600)))
+
+(defun chat-draw-user-message (pane message)
+  "把**你自己发**的那条画在面板**右边**：正文是一整块贴右沿的段落，前面一行是发送时间。
+
+右沿 = 页宽 - +CHAT-USER-MESSAGE-RIGHT-MARGIN+；正文的可用宽再乘
++CHAT-USER-MESSAGE-MAX-WIDTH-FRACTION+（长消息留出左边一截）。正文自己折行（见
+CHAT-WRAP-LINES），整块的左沿 = 右沿 - 块宽，每行补空格顶到那个左沿 —— 所以多行正文在
+块内仍是左对齐，读起来不散。
+
+时间那一行（「你 · 14:32」）用灰色画、右沿与正文一致；那条消息没有时间戳（旧会话）就
+只写「你」，不硬编一个时间。"
+  (multiple-value-bind (x0 y0)
+      (eikonal.clim:stream-cursor-position pane)
+    (declare (ignore y0))
+    (let* ((page (chat-page-width pane))
+           (right (max 40 (- page +chat-user-message-right-margin+)))
+           (room (max 40 (- right x0)))
+           (avail (max 40 (floor (* room +chat-user-message-max-width-fraction+))))
+           (text (string-right-trim '(#\Newline #\Return)
+                                    (chat:chat-message-text message))))
+      ;; 正文按用户那一档样式（粗体）量宽、折行（见本函数注释）。
+      (eikonal.clim:with-text-style (pane (chat-message-text-style message))
+        (let* ((lines (or (chat-wrap-lines pane text avail) (list "")))
+               (block (reduce (lambda (width line)
+                                (max width (chat-string-width pane line)))
+                              lines :initial-value 0))
+               (indent (max 0 (- right x0 block))))
+          ;; 时间那一行：不跟着粗体（时间不该抢正文），右沿与正文一致。
+          (eikonal.clim:with-text-style (pane *info-pane-text-style*)
+            (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+              (let* ((header (let ((time (chat-format-message-time message)))
+                               (if time (format nil "你 · ~a" time) "你")))
+                     (pad (max 0 (- right x0 (chat-string-width pane header)))))
+                (format pane "~a~a~%" (chat-fold-pad-string pane pad) header))))
+          ;; 正文：每行前面补空格，把整块顶到右边那个左沿（块内左对齐）。
+          (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
+            (dolist (line lines)
+              (if (zerop (length line))
+                  (terpri pane)
+                  (format pane "~a~a~%"
+                          (chat-fold-pad-string pane indent) line)))))))))
+
 (defun chat-draw-folded-member (pane message)
   "把一串过程内容里的**一条**画成它自己的折叠行（照 dsh web 的 DisclosureRow）。
 
-略缩时是「[图标] 标题 · 一句话总结…▸」—— 总结是本地模型现生成的（见
-CHAT-FOLD-ITEM-SUMMARY），箭头贴最右（用户 2026-10-13 要的）；展开时那行下面跟这条的
-全文。区间按**这条消息**记进 *CHAT-FOLDED-REGIONS*，于是点它只翻这一条；整串那行总账
-另有自己的区间（见 CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻整串。
+略缩时是「[图标] 标题 · 一句话总结」（图标放大一档、不画边框、行尾也没有箭头 —— 用户
+2026-10-15 要的样子，见「折叠行的排版」那一节）—— 总结是本地模型现生成的（见
+CHAT-FOLD-ITEM-SUMMARY）；展开时那行下面跟这条的全文。区间按**这条消息**记进
+*CHAT-FOLDED-REGIONS*，于是点它只翻这一条；整串那行总账另有自己的区间（见
+CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻整串。
 
 只在外层那一串**已经展开**时才会被画到（收着时整串只剩一行总账）。它是整串框的**兄弟**
 （顶层记录，坐标就是流坐标；套在里面会拿到局部坐标，点击撞不上，见 CHAT-DRAW-FOLDED 的
@@ -634,16 +758,16 @@ CHAT-FOLD-ITEM-SUMMARY），箭头贴最右（用户 2026-10-13 要的）；展�
                           (chat:chat-summary-preview message)))
              (record
                (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
+                 ;; `:filled t` 是「留着记录、别描边」：白底填白看不见，见「折叠行的排版」一节。
                  (eikonal.clim:surrounding-output-with-border
-                     (pane :shape :rounded :padding-x 6 :padding-y 2)
+                     (pane :shape :rounded :padding-x 6 :padding-y 2 :filled t)
                    (chat-draw-fold-line
                     pane
-                    (format nil "~a ~a · ~a"
-                            (chat-category-icon-string
-                             (chat:chat-message-display-category message))
+                    (chat-category-icon-string
+                     (chat:chat-message-display-category message))
+                    (format nil "~a · ~a"
                             (chat:chat-message-display-title message)
-                            (if (zerop (length summary)) "（空）" summary))
-                    expanded)
+                            (if (zerop (length summary)) "（空）" summary)))
                    (when expanded
                      (chat-draw-message-unfolded pane message))))))
         ;; 收掉文本记录，框记录这时才在流坐标里（见 CHAT-DRAW-FOLDED 的注释）。
@@ -667,20 +791,22 @@ ITEM 要么是一条消息（很长的正文，或单独一条过程内容），
 
 摘要那一行由界面按语言中立那一层造（见 CHAT-FOLD-ITEM-SUMMARY）：单条过程行是「[图标]
 标题 · 一句话总结」（总结由本地模型现生成，等待时先显示本机预览），串起来那块是
-CHAT-PROCESS-GROUP-SUMMARY 的总账。这里加**贴最右的箭头**（见 CHAT-DRAW-FOLD-LINE）与
-**这一项自己的耗时**（单条是它自己的，一串是各条之和，见 CHAT-FOLD-ITEM-DURATION），
-以及边框。边框颜色：过程串是灰的，单条按它自己的墨色（见 CHAT-FOLD-ITEM-INK）。展开时
-一串里的每一条各画成一个自己的折叠行（见 CHAT-DRAW-FOLDED-MEMBER），**作为整串框的兄弟
-接在它下面**、缩进 16 像素 —— 不套在整串框里面：内层记录的坐标是外层记录的局部坐标
-（见下），点击撞的是流坐标。
+CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-LINE 与「折叠行的
+排版」那一节说了算（图标放大一档、不画边框、没有行尾箭头 —— 用户 2026-10-15 定的）；
+墨色：过程串是灰的，单条按它自己的颜色（见 CHAT-FOLD-ITEM-INK）。展开时一串里的每一条各
+画成一个自己的折叠行（见 CHAT-DRAW-FOLDED-MEMBER），**作为整串框的兄弟接在它下面**、缩进
+16 像素 —— 不套在整串框里面：内层记录的坐标是外层记录的局部坐标（见下），点击撞的是流
+坐标。
 
 **两处区间**：整串那行总账一个区间（只有那一行高）、里面每条成员各自一个（画在它下面，
 互不重叠）。命中取**最矮**那条（见 CHAT-FOLDED-REGION-AT）：点总账那行翻整串，点某条
 成员翻那一条。
 
-箭头就是「可点」的提示（原来还写一句「（点一下展开 / 收起）」，用户要求换成耗时）；耗时
-没有（假后端、旧会话、算不出来）就只留箭头，别硬编一个数。耗时与摘要一样由界面量宽，
-短得很，不会把摘要挤掉。
+**可点现在没有任何视觉提示**：原来那句「（点一下展开 / 收起）」用户嫌没用先去了，
+2026-10-15 连箭头也去了（见「折叠行的排版」那一节）—— 只剩点上去会翻。这一段原来还写着
+「耗时顺带画在箭头旁边、算不出来就只留箭头」，那个 `CHAT-FOLD-ITEM-DURATION` 如今源码里
+已经没有调用者了（用时显示的正主在回合那一级），一并删掉，免得有人照着它去找一个不存在的
+函数。
 
 顺带把框的纵向区间记进 *CHAT-FOLDED-REGIONS*（点击靠它命中）。区间直接取**框那条
 输出记录**的外接矩形，**不靠文本光标** —— 在真窗口的重画路上光标靠不住（2026-10-09 实测）：
@@ -710,22 +836,19 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这里加**贴最右的箭头**（见 CHA
       (let* ((frame (eikonal.clim:pane-frame pane))
              (record
                (eikonal.clim:with-drawing-options (pane :ink (chat-fold-item-ink item))
+                 ;; `:filled t` 是「留着记录、别描边」：白底填白看不见，见「折叠行的排版」一节。
                  (eikonal.clim:surrounding-output-with-border
-                     (pane :shape :rounded :padding-x 6 :padding-y 4)
+                     (pane :shape :rounded :padding-x 6 :padding-y 4 :filled t)
                    ;; 单条过程行跟 dsh web 一样带自己的图标（串起来的那块不加 —— web 那块
-                   ;; 总账行本来就没有图标，见 CHAT-DRAW-FOLDED 的注释）。箭头统一由
-                   ;; CHAT-DRAW-FOLD-LINE 贴到最右边（用户 2026-10-13 要的）。
+                   ;; 总账行本来就没有图标，见 CHAT-DRAW-FOLDED 的注释）。图标与正文是**两段
+                   ;; 分开画**的：图标那一截用放大一档的样式（见 CHAT-DRAW-FOLD-LINE）。
                    (chat-draw-fold-line
                     pane
-                    (concatenate
-                     'string
-                     (if (consp item)
-                         ""
-                         (format nil "~a "
-                                 (chat-category-icon-string
-                                  (chat:chat-message-display-category item))))
-                     (chat-fold-item-summary item :context frame))
-                    expanded)
+                    (if (consp item)
+                        nil
+                        (chat-category-icon-string
+                         (chat:chat-message-display-category item)))
+                    (chat-fold-item-summary item :context frame))
                    (when (and expanded (not (consp item)))
                      ;; 单独一条：框上那行摘要已经报过是哪一种、也画过图标了，正文不再重复。
                      ;; 一串的成员**不画在这里** —— 它们要作为兄弟框接在整串下面画（理由见
@@ -1017,10 +1140,15 @@ CHAT-MESSAGE-DEFAULT-FOLD-P 与 CHAT-TRANSCRIPT-ITEMS）。所以这里不必再
 
 **助手的正常回答走富文本**（见 CHAT-DRAW-MARKDOWN）：模型用 Markdown 写回答，这里在本地
 把 `**粗体**` / 行内代码 / 标题 / 列表那些解析出来分段画，不请云端模型再转一遍。别的消息
-（用户那条、思考、工具过程、报错）整段纯文本 —— 那些不是给人「读」的正文。"
-  (if (or (consp item) (chat:chat-message-default-fold-p item))
-      (chat-draw-folded pane item)
-      (chat-draw-message-unfolded pane item :label t)))
+（思考、工具过程、报错）整段纯文本 —— 那些不是给人「读」的正文。
+
+**你自己发的那条靠右画、还带一行发送时间**（见 CHAT-DRAW-USER-MESSAGE，用户 2026-10-15
+要的）：它因此不走 CHAT-DRAW-MESSAGE-UNFOLDED 那条「写前缀 + 正文」的路。"
+  (cond
+    ((consp item) (chat-draw-folded pane item))
+    ((chat-user-message-p item) (chat-draw-user-message pane item))
+    ((chat:chat-message-default-fold-p item) (chat-draw-folded pane item))
+    (t (chat-draw-message-unfolded pane item :label t))))
 
 (defun chat-header-model-name (session)
   "这条会话用的模型的可读名字（后端不报就给 NIL，比如自带的 echo 后端）。"
@@ -1219,6 +1347,24 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defun append-chat-transcript-message (frame message)
+  "把刚追加上的一条消息直接写在面板末尾，**不整段重放**。
+
+只有「新内容一定接在最后、前面那些项已经画好的排版一个字不变」时才走这条。发送那一刻的
+**用户消息**正是这样：它接在末尾，而且你自己的消息从不折、也从不并串（见 EIKONAL.CHAT 的
+CHAT-TRANSCRIPT-ITEMS 与 CHAT-MESSAGE-DEFAULT-FOLD-P），所以它作为独立一项画出来，与整段
+重放的结果一致。整段重放的代价随会话长度走 —— 实测 2461 条消息时一次 1.8 秒，回车那一下
+前后两次就是 4.4 秒的卡顿；只画这一条是毫秒级。
+
+**别的一律走 REFRESH-CHAT-TRANSCRIPT**：回合收尾要把相邻过程内容并成一条总账、折叠展开
+状态变化要重排，那些都会改动前面已经画好的项的排版，只有整段重放才收得回来。"
+  (let ((pane (frame-chat-transcript frame)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      ;; 与整段重放共用同一把面板锁：别的线程（回合收尾排队那次）也在画这块窗格。
+      (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+        (chat-draw-item pane message)
+        (eikonal.clim:stream-finish-output pane)))))
 
 (defun refresh-live-reasoning (frame)
   "实时思考框变了一下：只重画框那一条记录（不整段重放对话面板）。
@@ -1746,7 +1892,11 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
         ;; 刚发的这条立刻能翻到。
         (reset-chat-input-history frame))
       (when buffer
-        (chat-input-focus frame)))
+        ;; **这里以前调 CHAT-INPUT-FOCUS**：它做的是 `REDISPLAY-FRAME-PANES :FORCE-P T`
+        ;; —— 整个 frame（含整段对话面板）又重放一遍，于是回车那一下前后两次整段重放
+        ;; （实测 2461 条消息时共 4.4 秒）。输入框本来就是焦点，回车只需要把清空后的
+        ;; 那一行更新一下（下面的 CHAT-INPUT-REFRESH），所以只把焦点标记立住、不整帧重画。
+        (setf (frame-chat-input-active frame) t)))
     (chat-input-refresh frame)))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
@@ -1875,7 +2025,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                   (mini:display-message "上一回合还在跑，等它答完再发")
                   nil)
                 (progn
-                  (refresh-chat-transcript frame)
+                  ;; 刚发的那条接在最后，只画它一条就够 —— **不整段重放**（长会话下那是
+                  ;; 好几秒的卡顿，见 APPEND-CHAT-TRANSCRIPT-MESSAGE）。
+                  (let ((message (car (last (chat:chat-session-messages session)))))
+                    (when (chat-user-message-p message)
+                      (append-chat-transcript-message frame message)))
                   ;; 底下那行状态立刻转成「思考中…… 0.0 秒」，并由那口钟接着走（见
                   ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行
                   ;; 就冻着。

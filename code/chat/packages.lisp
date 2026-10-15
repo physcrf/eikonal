@@ -21,6 +21,9 @@
    #:chat-message-final-answer-p
    ;; 这一条自己的耗时（秒；工具从调用到结果、思考那一步的生成时间），见 CHAT.LISP
    #:chat-message-duration
+   ;; 这一条的发送时间（GET-UNIVERSAL-TIME 的读数；旧会话是 NIL），面板拿它给你的消息画
+   ;; 一行 `HH:MM`（见 GUI 的 CHAT-DRAW-USER-MESSAGE）。
+   #:chat-message-timestamp
    #:make-chat-message
    ;; 一次对话
    #:chat-session
