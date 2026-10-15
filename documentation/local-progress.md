@@ -58,14 +58,14 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 开新对话（M-x / `C-x n`） | ✅ 为当前标签页的锚点目录再开一条干净会话：面板清空、模型侧上下文从头开始，旧会话不删（照常落盘）；上一回合还在跑时拒绝（提示等它答完）；旧会话的后端在这里释放（dsh 的 agent 摘掉，共享的树不拆） | `dev/audits/check-chat.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`、`dev/audits/check-extended-command.lisp`；见 §8 2026-10-10（开新对话） |
 | 输入框历史（上下键翻） | ✅ 输入框里按上/下像 bash/readline 那样翻**这条会话里已经发出去的用户消息**（会话落盘，所以跨编辑器重启保留）：从正在编辑的那行按上先把它记成 draft、再跳到最新那条；逐条往前，到最旧那条停住；按下逐条回来，过了最新那条恢复 draft（一个字不改）；翻之前那一行若改过，改动写回**工作副本**（翻回去还看得见改过的样子），而会话里真正的用户消息一字不动；空历史什么都不做；发送成功与换会话时复位 | `dev/audits/check-chat-history.lisp`（43/43）；见 §8 2026-10-09（输入框上下键翻历史） |
 | 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（37/37）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **助手写的正文一律整段铺开**（正式回答＝助手那步没有工具调用的 `:text`，`FINAL-P`；**中间叙述**＝同一对 role/kind 但显式 `FINAL-P NIL` —— 用户 2026-10-13 明确要「中间叙述不折叠」，那是模型写给用户看的说明）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红）；**助手两次写话之间的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项 —— 助手正文把串截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「过程：思考 N · 工具结果 M」，全是工具行时前缀写「工具」，工具报错并进「工具结果」一档）；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · N 行 / M 字」，展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时（:RUNNING）也折、只是先不并串**（2026-10-13 改的口径：跑着时每条过程各折成自己那一行、先不并成总账，收尾那一下才并成最终那一条；模型正在生成的思考另有固定一行的实时框，见下一行）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/mcclim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（60/60）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（本轮 offscreen **122/123**；唯一红的是那条已知的分隔线像素抖动，见 §8 2026-10-13）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（中间叙述不折）、2026-10-13（过程行按 web 的图标＋标题）、2026-10-13（过程行的行级展开）与 2026-10-13（跑着时也折、先不并串） |
+| 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **助手写的正文一律整段铺开**（正式回答＝助手那步没有工具调用的 `:text`，`FINAL-P`；**中间叙述**＝同一对 role/kind 但显式 `FINAL-P NIL` —— 用户 2026-10-13 明确要「中间叙述不折叠」，那是模型写给用户看的说明）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红）；**助手两次写话之间的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项 —— 助手正文把串截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「N 次工具调用 · N 条消息 · N 个 subagent」，只报非零的计数、全零写「已思考」，2026-10-15 起照 DSH 默认笔法）；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · 一句总结」（那句总结＝正文**第一句**，`CHAT-SUMMARY-PREVIEW`；模型那侧另有 system prompt 要求**第一句先给总结**，见 §8 2026-10-15），展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时一概不折、收尾那一下才并成最终那一条**（2026-10-15 起照 DSH 默认：可折要求回合已收尾；模型正在生成的思考另有固定一行的实时框，见下一行）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/mcclim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（60/60）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（本轮 offscreen **122/123**；唯一红的是那条已知的分隔线像素抖动，见 §8 2026-10-13）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（中间叙述不折）、2026-10-13（过程行按 web 的图标＋标题）、2026-10-13（过程行的行级展开）、2026-10-15（折叠策略与图标照 DSH 默认）与 2026-10-15（折叠行显示正文第一句、右边留白） |
 | 思考实时一行滚动（流式） | ✅ 模型**正在生成**的思考由 dsh 的 `agent/assistant-stream` 分片折进会话的实时槽，面板画一个「思考（实时）」框：**固定一行、只显示最新那一行**（2026-10-13 改的：原来固定 6 行看尾部，中间还试过整段铺开，都作废），槽变了只局部重画那一条记录（那口钟 0.25 秒看一次），**不整段重放**；那一步一落盘就清空、换成正式那条「思考」消息（跑着时它折成自己那一行，收尾后才并进过程总账） | `dev/audits/check-chat-live-reasoning.lisp`（13/13）、`dev/repl/probe-live-reasoning.lisp`（14/14，真窗口）；见 §8 2026-10-12 与 2026-10-13（实时框收成一行） |
 | 请求级失败的说明（`turn/end` 为 `:error`） | ✅ 收尾说明里带上 dsh 记的**出错代码与消息**（`EMPTY_RESPONSE` / `TRANSPORT` / `RATE_LIMIT` / `CONTEXT_WINDOW_EXCEEDED` …），不再只剩「（收尾原因：error）」；「收尾了但没有正文」与「整回合没有任何产出」两条兜底都带；退化收尾（`EMPTY_RESPONSE`）由 dsh 自动重试，面板最后拿到的是正式回答 | `dev/audits/check-chat-empty-reply.lisp`（33/33）；见 §8 2026-10-13（`:error` 收尾带出错代码） |
 | 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**标题（大字）走粗体黑体**（`:HEI` 族 → 系统里的 Noto Sans CJK SC **Bold**，正文不受影响），字体的粗来自真正的 Bold 字重，不再叠画合成（见 §8 2026-10-13「字体层加 FreeType：标题用上真粗体」；再早的「标题再加重」已作废）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）、`dev/audits/check-chat-heading-font.lisp`（20/20）、`dev/repl/probe-heading-bold.lisp`（5/5，真窗口）；见 §8 2026-10-10（本机 Markdown 渲染）与 §8 2026-10-13（字体层加 FreeType） |
-| 每条消息自己的耗时 | ✅ 折叠框上写「（N.N 秒）」取代没用的「点一下展开 / 收起」：工具从调用到结果、思考那一步的生成时间；没有就只留箭头，不硬编 | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`；见 §8 2026-10-10（每条消息自己的耗时） |
-| C-c C-c 打断回合 | ✅ 正在跑的回合可以按 `C-c C-c`（命令 `com-chat-interrupt`，M-x 里叫 "Interrupt the running turn"）请求打断：后端接 `CHAT-BACKEND-INTERRUPT`，dsh 落到 `AGENT-CANCEL (:kind :user)`；跑着时底下那行状态写「打断中……」，收尾落一条 `:interrupt` 说明「这一回合被打断了。」；空闲时不打扰后端，下一个回合开始清掉记号 | `dev/audits/check-chat-interrupt.lisp`（18/18）、`dev/audits/check-chat-dsh.lisp`（31/31）、`dev/repl/probe-chat-panel.lisp`（122/122）；见 §8 2026-10-10（C-c C-c 打断） |
+| 每条消息自己的耗时 | ⚠ 后端仍把每条自己的耗时算好记在消息上（工具从调用到结果、思考那一步的生成时间；见 `dev/audits/check-chat-dsh.lisp`），但**折叠行不再画**它（2026-10-15 起照 DSH 默认：单行没有耗时，用时在回合那一级的状态行） | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`；见 §8 2026-10-10（每条消息自己的耗时）与 §8 2026-10-15（照 DSH 默认去掉单行耗时） |
+| C-c C-c 打断回合 | ✅ 正在跑的回合可以按 `C-c C-c`（命令 `com-chat-interrupt`，M-x 里叫 "Interrupt the running turn"）请求打断：后端接 `CHAT-BACKEND-INTERRUPT`，dsh 落到 `AGENT-CANCEL (:kind :user)`；跑着时底下那行状态写「打断中……」，收尾落一条 `:interrupt` 说明「这一回合被打断了。」；空闲时不打扰后端，下一个回合开始清掉记号 | `dev/audits/check-chat-interrupt.lisp`（18/18）、`dev/audits/check-chat-dsh.lisp`（33/33）、`dev/repl/probe-chat-panel.lisp`（122/122）；见 §8 2026-10-10（C-c C-c 打断） |
 | 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（**只有正式回答整段铺开，两个回答之间的东西并成一个折叠框**，口径与「图标 + 标题」看上面「正式回答整段、之间全折」那一行；点框展开、再点收回，**一串展开后里面每条也能单独点开**，`C-x t` 全部展开/收起；框里含报错就画红）；**输出框（对话区）最下面一行**是状态（跑着是「思考中…… N 秒」，跑完是这一回合的 token 用量与总时间） | `dev/repl/probe-chat-panel.lisp`（122/122，合成按键）；见 §8 2026-10-08 之十三与 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（24/24）；见 §8 2026-09-29 |
+| dsh 后端（同进程） | ✅ 加载 `eikonal.chat.dsh` 后，聊天由隔壁的 dsh 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-dsh.lisp`（33/33）；见 §8 2026-09-29 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
 ## 3. 相对上游的本地改动（精简前的记录）
@@ -492,6 +492,49 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-15（折叠行显示正文**第一句**：模型第一句先给总结；框右边留白）
+
+用户要「折叠框折叠完后显示第一句」，随后两次提折叠行「贴着面板右边」、要离边沿留一点空白。
+两件事都在这一轮：折叠行那句本机预览从「正文第一**行**」改成「正文第一**句**」，另外请模型
+把**第一句就写成总结**（这样那一行不等模型压句也看得懂）；折叠框右侧新增常量留白。
+
+- **本机预览取第一句**（`code/chat/summary.lisp`）：新增 `CHAT-SUMMARY-SENTENCE-END` ——
+  句末标点（中文 `。！？` 与 ASCII `!?`）算进这一句，**换行也断句**；ASCII 的 `.` 要后面跟
+  空白或行尾才算句末（`store.lisp`、`3.14` 这类不从中间切开）。`.` 后面又是句末标点或
+  另一个 `.` 也算（`...` 的常见写法）。找不到句末标点就回到行尾/文末。`CHAT-SUMMARY-PREVIEW`
+  仍压掉行内连续空白并按 +CHAT-SUMMARY-PREVIEW-LIMIT+ 截断。
+- **模型侧第一句先给总结**（`code/chat/dsh/dsh.lisp`）：新增 system prompt section
+  `eikonal:reply-summary-first`（函数 `REGISTER-REPLY-SUMMARY-GUIDANCE`），内容要求每条写给
+  用户的回复**第一句就是总结**、并明说**思考不在此列**（思考那条自己会折，第一句就是思维的
+  开头，先写总结反而挤掉真正的想法）。注册方式与既有的「改文件前先 read」那段完全相同：
+  标准档树上才有 system-prompt 服务，minimal 档跳过；disposer 记在 deployment plist 的
+  `:reply-guidance` 上，`DSH-CHAT-BACKEND-STOP` 拆树前按 answerer / guidance 同样的顺序摘掉。
+- **框右边留白**（`code/gui/mcclim-esa/chat.lisp`）：新增 `+CHAT-FOLD-RIGHT-MARGIN+` = **56**
+  （原来写死 12）。留白按**框记录的外接矩形**实测，不能按文本宽度算（边框自己还往外撑一截，
+  顶开的空格又只能整格取整）。新增探针 `dev/repl/probe-fold-margin.lisp` 扫 12～72 各档，
+  56 档离屏实测：面板铺满窗口时框右沿离右沿 **46 像素**、编辑区露出来（面板宽 560）时
+  **37 像素**（24/32 只剩 14，40/48 是 30）。
+- **顺带补一处上一条漏掉的**：上一轮（06a77dc）只把耗时从「单条/整串那一行」去掉，
+  **展开后每条成员行**（`CHAT-DRAW-FOLDED-MEMBER`）还印着「（1.2 秒）」。这次一并去掉，
+  与 DSH 默认一致（它的单行没有耗时）。
+- **顺带修一处探针旧文案**：`dev/repl/probe-live-reasoning.lisp` 收尾那条还在找
+  「过程：思考 1 · 工具调用 1」，而 06a77dc 已把总账改成只报计数 —— 改成
+  「1 次工具调用 · 2 条消息」；跑着时那条原来只判「没有「过程：」」，现在拿计数文案判
+  「有没有并串」，否则文案一改它就自动变空断言。
+- **验证**：`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`；
+  `check-chat-summary` **23 → 27**（新增第一句、换行断句、中文问叹号、英文句点跟空白四条，
+  `store.lisp` 那条改写成「句点不算句末」）；`check-chat-dsh` **31 → 33**（新增两条：标准档
+  树上挂着「第一句先给总结」与「改文件前先 read」两段 section —— 只看 `SYSTEM-PROMPT-ASSEMBLE`
+  装出来的 section，不调 `RENDER-PROMPT`，免得给 persona 的 `{{model}}` 插值）；回归
+  `check-chat-fold` 60、`check-chat-live-reasoning` 13、`check-chat-reasoning` 23、
+  `check-chat` 71，失败数都是 0；`probe-fold-margin`（离屏开窗）打出上表各档数字；
+  `probe-live-reasoning`（离屏开窗）**14/14**；`probe-chat-panel`（离屏开窗）**122/123**，
+  唯一红的还是那条已知的分隔线像素抖动；`tools/check-style.py` **157 个文件 0 问题**。
+  **要重启 eikonal 才生效。**
+- **没验到的**：真模型看到这段 prompt 后**第一句真的是总结**（只验到 section 挂进了标准档
+  的组装结果）；真窗口里右侧留白的观感（探针只量了几何）；同一段文字换个长度时留白在一格
+  之内的跳动（探针只跑了夹具那一段）。
 
 ### 2026-10-15（面板折叠策略与图标改成 DSH 默认那一套）
 

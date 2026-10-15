@@ -230,6 +230,27 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
               (eq :standard (getf deployment :profile)))
          (format nil "deployment profile=~s" (and deployment (getf deployment :profile))))
   (let ((ctx (getf deployment :ctx)))
+    ;; prompt 里那两段 eikonal 补的说明：`第一句先给总结` 与 `改文件前先 read`。跑模型
+    ;; 之前先看装好的 prompt section —— **不调 RENDER-PROMPT**：那一步要给 persona 的
+    ;; `{{model}}` 插值（变量由真回合提供），这里只看 section 挂没挂上。
+    (let* ((registry (cordis:context-get
+                      ctx dsh.core.system-prompt:+system-prompt-service-name+))
+           (sections (and registry
+                          (getf (dsh.core.system-prompt:system-prompt-assemble registry ctx)
+                                :sections))))
+      (flet ((section-text (name)
+               (loop for section across (or sections #())
+                     when (string= (getf section :name) name)
+                       return (let ((text (getf section :text)))
+                                (if (functionp text) (funcall text nil) text)))))
+        (check "system prompt 里挂上了「第一句先给总结」那段（standard 档才有）"
+               (and sections
+                    (search eikonal.chat.dsh::+reply-summary-first-guidance+
+                            (section-text "eikonal:reply-summary-first"))))
+        (check "system prompt 里也还挂着「改文件前先 read」那段"
+               (and sections
+                    (search eikonal.chat.dsh::+tool-usage-guidance+
+                            (section-text "eikonal:tool-usage-guidance"))))))
     (dsh.llm.llm:llm-register-adapter
      ctx (list "scripted")
      (make-instance 'scripted-adapter

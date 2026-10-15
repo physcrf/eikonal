@@ -46,7 +46,7 @@
   (eikonal.chat:chat-summary-clear))
 
 ;;; ---------------------------------------------------------------------------
-;;; 1. 本机预览：正文第一个非空行，压缩空白、超长截断
+;;; 1. 本机预览：正文第一句，压缩空白、超长截断
 ;;; ---------------------------------------------------------------------------
 
 (check "预览：只有一个字也原样给出"
@@ -57,10 +57,31 @@
                 (eikonal.chat:chat-summary-preview
                  (message :reasoning (format nil "~%~%   第一句~%第二句")))))
 
-(check "预览：行内连续空白折成一个空格（首尾不留）"
+(check "预览：只取第一句，句末标点算进这一句（后面的丢掉）"
+       (string= "第一句。"
+                (eikonal.chat:chat-summary-preview
+                 (message :reasoning "第一句。第二句。第三句。"))))
+
+(check "预览：换行也断句（第一句不跨行）"
+       (string= "第一句"
+                (eikonal.chat:chat-summary-preview
+                 (message :reasoning (format nil "第一句~%第二句。")))))
+
+(check "预览：中文的问号叹号也是句末"
+       (and (string= "真的吗？" (eikonal.chat:chat-summary-preview
+                                (message :reasoning "真的吗？后面还有")))
+            (string= "太好了！" (eikonal.chat:chat-summary-preview
+                                (message :reasoning "太好了！然后呢")))))
+
+(check "预览：store.lisp 里的句点不算句末（后面不是空白）"
        (string= "读 store.lisp, 看看写入"
                 (eikonal.chat:chat-summary-preview
                  (message :reasoning "   读   store.lisp,   看看写入  "))))
+
+(check "预览：英文句点后面跟空白才算句末"
+       (string= "Read store.lisp."
+                (eikonal.chat:chat-summary-preview
+                 (message :reasoning "Read store.lisp. Then continue."))))
 
 (check "预览：超过上限截断并补省略号"
        (let* ((limit eikonal.chat:+chat-summary-preview-limit+)

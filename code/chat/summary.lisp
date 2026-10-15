@@ -7,7 +7,7 @@
 ;;;
 ;;; **默认没有提供方**（2026-10-13 起：原来登记的那个本地模型提供方，见
 ;;; code/chat/qwen/，按用户要求整套删掉了）。没提供方时 CHAT-MESSAGE-SUMMARY 直接给 NIL，
-;;; 折叠行画的是本机预览（正文第一非空行，见 CHAT-SUMMARY-PREVIEW），功能照常可用。
+;;; 折叠行画的是本机预览（正文第一句，见 CHAT-SUMMARY-PREVIEW），功能照常可用。
 ;;;
 ;;; 为什么这一层是**语言中立**的：模型调用（HTTP、Ollama、提示词）不是聊天模型的语义，
 ;;; 不该写进这里。这一层只定义：**谁**负责生成（提供方登记表，见
@@ -20,7 +20,7 @@
 ;;;
 ;;;   1. **绝不阻塞画面**：一次生成要几百毫秒（模型热着时约 0.5 秒，冷启动十秒级）。
 ;;;      CHAT-MESSAGE-SUMMARY 只查缓存，没有就把请求丢进队列、**立刻返回 NIL**；界面那侧
-;;;      拿 NIL 时先画本机预览（CHAT-SUMMARY-PREVIEW，正文第一非空行），生成好之后回调
+;;;      拿 NIL 时先画本机预览（CHAT-SUMMARY-PREVIEW，正文第一句），生成好之后回调
 ;;;      再重画一次换成模型那句。
 ;;;   2. **一条后台线程串行跑**：模型在 GPU 上，几十条请求并发打过去只会互相排队、还把
 ;;;      显存挤爆。队列先进先出，一条一条来；同样的消息已经在队列里就不再排第二次
@@ -74,15 +74,45 @@ CHAT-MESSAGE-SUMMARY）。"
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 生成要等，等待期间那一行不能空着，也不能又退回「N 行 / M 字」——退回数字正是这次要
-;;; 改掉的东西。取**正文第一个非空行**（跳过开头空白与空行）压掉行内连续空白、超长截断，
-;;; 至少让人一眼看出这一段大概在讲什么。模型那句一到就换掉它。
+;;; 改掉的东西。取**正文第一句**（跳过开头空白与空行；句末标点算进这一句，换行也断句），
+;;; 压掉行内连续空白、超长截断，至少让人一眼看出这一段大概在讲什么。模型那句一到就换掉它。
+;;;
+;;; 用户 2026-10-15 要的就是「第一句」：模型那侧由 system prompt 要求**第一句先给总结**
+;;; （见 code/chat/dsh/dsh.lisp 的 REGISTER-REPLY-SUMMARY-GUIDANCE），于是这一句通常正是
+;;; 那一步的总结 —— 不必再请一个专门的模型来压这一句。
 
 (defparameter +chat-summary-preview-limit+ 60
   "本机预览最多留多少个字符，多出的截掉并补一个省略号。")
 
+(defparameter +chat-summary-sentence-enders+ '(#\u3002 #\uFF01 #\uFF1F #\! #\?)
+  "句末标点：中文的 。！？ 与 ASCII 的 !?。
+
+ASCII 的句点（.）不列在这里，另按一条规则处理（见 CHAT-SUMMARY-SENTENCE-END）：它后面要跟
+空白或行尾才算句末，免得把 store.lisp、3.14 这类从中间切开。")
+
 (defun chat-summary-blank-char-p (char)
   "这个字符算不算「空白」（预览里要折掉的）。"
   (member char '(#\Space #\Tab #\Newline #\Return #\Page)))
+
+(defun chat-summary-sentence-end (text start)
+  "TEXT 里从 START（第一个非空字符）起**第一句**到哪儿结束（返回 END，不含）。
+
+句末标点算进这一句；换行也断句（第一句不跨行）。找不到句末标点就回到行尾或文末。"
+  (loop for index from start below (length text)
+        for char = (char text index)
+        do (cond
+             ((member char '(#\Newline #\Return))
+              (return index))
+             ((char= char #\.)
+              (let ((next (and (< (1+ index) (length text)) (char text (1+ index)))))
+                (when (or (null next)
+                          (chat-summary-blank-char-p next)
+                          (char= next #\.)
+                          (member next +chat-summary-sentence-enders+))
+                  (return (1+ index)))))
+             ((member char +chat-summary-sentence-enders+)
+              (return (1+ index))))
+        finally (return (length text))))
 
 (defun chat-summary-truncate (text limit)
   "TEXT 超过 LIMIT 个字符就截到 LIMIT 个并补「…」；没超过原样返回。"
@@ -91,7 +121,8 @@ CHAT-MESSAGE-SUMMARY）。"
       (concatenate 'string (subseq text 0 (max 1 (1- limit))) "…")))
 
 (defun chat-summary-preview (message)
-  "这条消息的**本机预览**：正文第一个非空行（压缩连续空白、超长截断）。空正文是空串。
+  "这条消息的**本机预览**：正文第一句（跳过开头空白与空行、压缩行内空白、超长截断）。
+空正文是空串。
 
 模型那句总结还没生成好、或者这台机器压根没登记提供方时，折叠行先画它（见 GUI 的
 CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。"
@@ -99,13 +130,13 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。"
     (if (or (not (stringp text)) (zerop (length text)))
         ""
         (let* ((start (position-if-not #'chat-summary-blank-char-p text))
-               (end (and start (position #\Newline text :start start)))
-               (line (if start (subseq text start (or end (length text))) ""))
+               (end (and start (chat-summary-sentence-end text start)))
+               (sentence (if start (subseq text start (or end (length text))) ""))
                (out (make-string-output-stream))
                (pending-space nil)
                (wrote nil))
           ;; 行内连续空白折成一个空格（首尾不留）：中文里空格断不开，折了只为紧凑。
-          (loop for char across line
+          (loop for char across sentence
                 do (if (chat-summary-blank-char-p char)
                        (when wrote (setf pending-space t))
                        (progn

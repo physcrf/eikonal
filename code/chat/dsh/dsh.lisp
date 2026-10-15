@@ -300,12 +300,48 @@ observed."
                    prompts :deployment-persona-prefix)
            :text +tool-usage-guidance+))))
 
+;;; ---------------------------------------------------------------------------
+;;; system prompt：第一句先给总结
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-10-15 要「折叠框折叠完后显示第一句」：面板那行画的是正文**第一句**（见
+;;; EIKONAL.CHAT 的 CHAT-SUMMARY-PREVIEW）。于是这里请模型把**第一句就写成总结** ——
+;;; 那行才看得出这一步在干什么，也不必再请一个专门的模型来压这一句。**思考不在此列**：
+;;; 思考那条自己会折、第一句就是思维的开头，先写一句总结反而挤掉真正的想法。
+;;;
+;;; 注册方式与上一节完全相同（树上有 system-prompt 服务才挂，minimal 档跳过）。
+
+(defparameter +reply-summary-first-guidance+
+  "Begin every reply you write to the user with one sentence that summarizes it: what
+this step is about, or what the answer says. The collapsed process row in the Eikonal
+chat panel shows exactly that first sentence, so make it stand on its own. This does
+not apply to your reasoning: think freely there, and do not preface the reasoning with
+a summary."
+  "补进 system prompt 的那段「第一句先给总结」说明（英文，与 persona 同一语言）。")
+
+(defun register-reply-summary-guidance (ctx)
+  "在树的上下文 CTX 上注册「第一句先给总结」那段 system prompt，返回它的 disposer。
+这棵树没有 system-prompt 服务（minimal 档）就给 NIL。"
+  (let ((prompts (cordis:context-get
+                  ctx dsh.core.system-prompt:+system-prompt-service-name+)))
+    (unless prompts
+      (return-from register-reply-summary-guidance nil))
+    (dsh.core.system-prompt:system-prompt-section
+     prompts ctx
+     (list :name "eikonal:reply-summary-first"
+           ;; 与 persona 前缀同档（order 0）；同一档里按名字排，这段排在 tool-usage 之前。
+           :order (dsh.core.system-prompt:system-prompt-get-section-order
+                   prompts :deployment-persona-prefix)
+           :text +reply-summary-first-guidance+))))
+
 (defun ensure-dsh-deployment (backend session)
   "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
 
-deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:guidance ...])`：
-根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的 disposer**
-（standard 档才有，见上一节）与**那段 system prompt section 的 disposer**（同样 standard 档才有）。
+deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:guidance ...]
+[:reply-guidance ...])`：
+根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
+disposer**（standard 档才有，见上一节）与**两段 system prompt section 的 disposer**
+（工具用法 + 第一句先给总结，同样 standard 档才有）。
 同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
   (let* ((workspace (chat-workspace session))
          (profile (dsh-chat-backend-profile backend))
@@ -318,7 +354,8 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:g
           (multiple-value-bind (ctx path) (dsh-driver-boot-tree profile config)
             (let ((deployment (list :ctx ctx :config config :path path :profile profile
                                     :answerer (register-user-question-answerer backend ctx)
-                                    :guidance (register-tool-usage-guidance ctx))))
+                                    :guidance (register-tool-usage-guidance ctx)
+                                    :reply-guidance (register-reply-summary-guidance ctx))))
               (setf (gethash workspace deployments) deployment)
               deployment))))))
 
@@ -898,12 +935,14 @@ SESSION 是 dsh 的 agent 会话，MARK 是回合开始前的事件条数：只�
 只是留下那些临时文件与活着的服务。"
   (maphash (lambda (workspace deployment)
              (declare (ignore workspace))
-             ;; 先把挂在这棵树上的问题 answerer 与那段 system prompt section 摘掉，再拆树
+             ;; 先把挂在这棵树上的问题 answerer 与那两段 system prompt section 摘掉，再拆树
              ;;（顺序反过来就是在拆过的上下文上摘 listener / section）。
              (let ((answerer (getf deployment :answerer))
-                   (guidance (getf deployment :guidance)))
+                   (guidance (getf deployment :guidance))
+                   (reply-guidance (getf deployment :reply-guidance)))
                (when answerer (ignore-errors (funcall answerer)))
-               (when guidance (ignore-errors (funcall guidance))))
+               (when guidance (ignore-errors (funcall guidance)))
+               (when reply-guidance (ignore-errors (funcall reply-guidance))))
              (dsh-driver-dispose-tree (getf deployment :profile :minimal)
                                       (getf deployment :ctx)
                                       (getf deployment :path)))

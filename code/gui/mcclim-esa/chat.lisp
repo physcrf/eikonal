@@ -230,7 +230,7 @@
 ;;; 模型想什么、工具调用的参数与工具结果都可以很长（一个回合几十上百行，会话里工具结果
 ;;; 能到几万字），全铺在面板上会把对话挤没，也让每次整段重画去排那几十万字符。所以**要
 ;;; 折的消息一律画成一个框**：默认略缩成一行摘要（单条是「[图标] 标题 · 一句话总结」，那句
-;;; 总结由本地模型现生成、等待时先显示正文第一非空行的本机预览，见 CHAT-FOLD-ITEM-SUMMARY），
+;;; 总结由本地模型现生成、等待时先显示正文第一句的本机预览，见 CHAT-FOLD-ITEM-SUMMARY），
 ;;; **点那个框**展开成全文，再点一下收回。展开状态按**消息对象**记（同一个会话
 ;;; 里可以只展开你关心的那几段）；键盘另有 `C-x t` 一条「全部展开 / 全部收起」。
 ;;;
@@ -243,10 +243,8 @@
 ;;; CHAT-DRAW-FOLDED），点哪条翻哪条。串自己的状态与成员各自的状态分开两张表
 ;;; （*CHAT-EXPANDED-GROUPS* / *CHAT-EXPANDED-MESSAGES*）。
 ;;;
-;;; 摘要后面跟的是**这件事自己的耗时**（「（2.3 秒）」），由后端算好填在
-;;; CHAT-MESSAGE-DURATION 上（见 DSH 后端的 TURN-ROW-DURATIONS）。原来那一句「（点一下
-;;; 展开 / 收起）」用户嫌它没用，去掉了 —— 可点用行首的箭头表示，省下的位置给耗时；算不出
-;;; 耗时就只留箭头，不硬编一个数。
+;;; 那一行不跟耗时（2026-10-15 起照 DSH 默认：它的单行没有耗时，用时在回合那一级）；
+;;; 原来那句「（点一下展开 / 收起）」用户嫌它没用，早去掉了 —— 可点用行尾的箭头表示。
 ;;;
 ;;; 折哪些、摘要写什么由**语言中立那一层**判断（EIKONAL.CHAT 的
 ;;; CHAT-MESSAGE-DEFAULT-FOLD-P / CHAT-MESSAGE-FOLD-SUMMARY，见 code/chat/fold.lisp）：
@@ -352,12 +350,15 @@ ITEM 是一条消息或一串过程内容（见 CHAT-DRAW-FOLDED 与 CHAT-DRAW-F
   "这一项的那行摘要。
 
 **一条过程行**是「标题 · 一句话总结」：那句总结由本地模型现生成（见 EIKONAL.CHAT 的
-CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型时，先显示正文第一非空行的
+CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型时，先显示正文**第一句**的
 本机预览（CHAT-SUMMARY-PREVIEW），生成好之后回调会请面板重画、换成模型那句。CONTEXT 随
 生成请求一起排队（界面传 frame），见 CHAT-REGISTER-SUMMARY-UPDATED-HOOK。
 
-**一串过程内容**走合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「过程：思考 3 · 工具结果
-2」）—— 用户 2026-10-13 明确要总账**保留计数**，不给它逐句总结。"
+不用等模型：dsh 那侧的 system prompt 要求模型**第一句先给总结**（见
+code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步的总结。
+
+**一串过程内容**走合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「3 次工具调用 · 5 条消息」）
+—— 总账只报计数，不给它逐句总结（2026-10-15 起照 DSH 默认笔法）。"
   (if (consp item)
       (chat:chat-process-group-summary item)
       (let ((summary (or (chat:chat-message-summary item :context context)
@@ -507,10 +508,34 @@ CHAT-DRAW-FOLD-LINE），所以这里给字符串；单看字符用 CHAT-CATEGOR
 ;;; 用户 2026-10-13 要「折叠箭头放最右边」。原来箭头画在行首（「▸ [图标] 标题 · 摘要」），
 ;;; 现在改成：[图标] 标题 · 摘要 …（空格顶开）箭头。右沿由 STREAM-LINE-WIDTH 给（页宽），
 ;;; 当前左沿由 STREAM-CURSOR-POSITION 给 —— 展开后的成员行缩进 16 像素，能用的宽度要减掉
-;;; 这一截。整行写满，SURROUNDING-OUTPUT-WITH-BORDER 那个框于是撑满整行、箭头停在最右边。
+;;; 这一截。整行写满，SURROUNDING-OUTPUT-WITH-BORDER 那个框于是撑到右沿附近、箭头停在
+;;; 最右边。
 ;;;
 ;;; 摘要可能很长（模型那句一般短，本机预览可到 60 字），放不下就按**像素**截断补「…」；
 ;;; 顶开的空格宁可少一个也不越过右沿（越过会让箭头折到下一行）。
+;;;
+;;; **右边要离面板边沿留一点空白**（用户 2026-10-15 两次提）：整行写满时框的右边几乎贴在
+;;; 窗格右沿上（留白给 12 那次框右沿直接落在窗格右沿上），看着就是「贴着边」。见
+;;; +CHAT-FOLD-RIGHT-MARGIN+。
+;;;
+;;; 留白要按**框记录的外接矩形**量，不能按算出来的文本宽度：边框自己还往外撑一截（padding-x
+;;; 6 加描边），顶开的空格又只能整格（一格 16 像素）取整、零头丢掉，于是框右沿离面板右沿的
+;;; 实际留白 ≈ 这个常量 - 10～26 像素，随摘要长短在一格之内跳（离屏实测：留白 24 与 32 两档
+;;; 都只剩 14 像素，怎么加都不动；40/48 档是 30）。
+;;;
+;;; 试过两种「精确」画法都不成，记在这儿免得再试一遍：拿 `STREAM-TEXT-MARGIN` 的绝对右沿、
+;;; 再用 `STREAM-INCREMENT-CURSOR-POSITION` 把箭头钉到固定 x。在 SURROUNDING-OUTPUT-WITH-
+;;; BORDER 的**内层记录**里，`STREAM-CURSOR-POSITION` 读到的是那条记录的局部坐标（写完整行
+;;; 摘要也还是 (0 0)），光标跳动并不改变文本落笔的位置 —— 实测框右沿反而更靠右。所以还是
+;;; 用空格顶，留白给得够宽就行。
+
+(defparameter +chat-fold-right-margin+ 56
+  "折叠行右侧给面板边沿留的空白（像素）—— 见这一节的注释。
+
+原来是 12（框直接贴着窗格右沿），32 时用户仍报「还是太靠近」（离屏实测只剩 14 像素）。56 是
+**实测选的**（离屏开窗跑 `dev/repl/probe-fold-margin.lisp`，量带边框那条记录的外接矩形）：
+面板铺满窗口时留白 46 像素、编辑区露出来（面板宽 560）时 37 像素；同一段文字换个长度会在
+一格（16 像素）之内跳。再多留只是把摘要截得更短，没有意义。")
 
 (defun chat-string-width (stream string)
   "STRING 在 STREAM 上有多宽（像素）。量不到按 0 算 —— **宁可当它很窄，别当它很宽**：
@@ -546,15 +571,15 @@ CHAT-DRAW-FOLD-LINE），所以这里给字符串；单看字符用 CHAT-CATEGOR
 (defun chat-draw-fold-line (pane text expanded)
   "在当前行画一条折叠摘要：TEXT 靠左，箭头（展开 ▾ / 收着 ▸）贴最右，然后换行。
 
-TEXT 放不下就截断补「…」；箭头与右沿之间用空格顶开 —— 于是框撑满整行、箭头在最右边
-（用户 2026-10-13 要的样子）。"
+TEXT 放不下就截断补「…」；箭头与右沿之间用空格顶开。箭头落在最右边，只是整条框的右边
+给面板边沿留一点空白（+CHAT-FOLD-RIGHT-MARGIN+，用户 2026-10-15 要的）。"
   (multiple-value-bind (x0 y0)
       (eikonal.clim:stream-cursor-position pane)
     (declare (ignore y0))
     (let* ((arrow (if expanded "▾" "▸"))
            (page (ignore-errors (eikonal.clim.extensions:stream-line-width pane)))
            (width (if (and page (numberp page) (> page 80)) page 600))
-           (inner (max 80 (- width (max 0 x0) 12)))
+           (inner (max 80 (- width (max 0 x0) +chat-fold-right-margin+)))
            (arrow-width (chat-string-width pane arrow))
            (gap (max 1 (chat-string-width pane " ")))
            (shown (chat-fold-fit pane text (max 0 (- inner arrow-width gap))))
@@ -591,7 +616,7 @@ TEXT 放不下就截断补「…」；箭头与右沿之间用空格顶开 —�
 (defun chat-draw-folded-member (pane message)
   "把一串过程内容里的**一条**画成它自己的折叠行（照 dsh web 的 DisclosureRow）。
 
-略缩时是「[图标] 标题 · 一句话总结（耗时）…▸」—— 总结是本地模型现生成的（见
+略缩时是「[图标] 标题 · 一句话总结…▸」—— 总结是本地模型现生成的（见
 CHAT-FOLD-ITEM-SUMMARY），箭头贴最右（用户 2026-10-13 要的）；展开时那行下面跟这条的
 全文。区间按**这条消息**记进 *CHAT-FOLDED-REGIONS*，于是点它只翻这一条；整串那行总账
 另有自己的区间（见 CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻整串。
@@ -613,13 +638,11 @@ CHAT-FOLD-ITEM-SUMMARY），箭头贴最右（用户 2026-10-13 要的）；展�
                      (pane :shape :rounded :padding-x 6 :padding-y 2)
                    (chat-draw-fold-line
                     pane
-                    (format nil "~a ~a · ~a~@[（~a）~]"
+                    (format nil "~a ~a · ~a"
                             (chat-category-icon-string
                              (chat:chat-message-display-category message))
                             (chat:chat-message-display-title message)
-                            (if (zerop (length summary)) "（空）" summary)
-                            (let ((duration (chat:chat-message-duration message)))
-                              (and duration (chat-format-duration duration))))
+                            (if (zerop (length summary)) "（空）" summary))
                     expanded)
                    (when expanded
                      (chat-draw-message-unfolded pane message))))))

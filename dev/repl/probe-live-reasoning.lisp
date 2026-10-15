@@ -200,8 +200,8 @@
 
 ;; 回合跑着时也折、只是先不并串：放一条长的思考，状态 :running 时面板应当把它折成**自己
 ;; 那一行**（那一行在有提供方时显示模型生成的一句总结，默认没有提供方，所以显示的是
-;; **本机预览** = 正文第一非空行「思考 · line-40」；正文
-;; 抠不出来），而且**先不并串**；收尾回 :idle 后相邻的过程内容才并成最终那一条总账。规则
+;; **本机预览** = 正文第一句「思考 · line-40」（这一段没有句末标点，第一句就是第一行）；
+;; 正文抠不出来），而且**先不并串**；收尾回 :idle 后相邻的过程内容才并成最终那一条总账。规则
 ;; 本身在无窗审计里（dev/audits/check-chat-fold.lisp 第 5c 节 + check-chat-summary.lisp），
 ;; 这里验画出来的样子。
 (let ((session (frame-session)))
@@ -225,14 +225,14 @@
                                     :kind :tool-call)
   (refresh-all)
   (sleep 0.6)
-  (check "跑着时两条过程各占一行、先不并串（没有「过程：」总账）"
+  (check "跑着时两条过程各占一行、先不并串（没有总账那一行）"
          (let ((text (transcript-text))
                (regions (gethash (transcript-pane)
                                  eikonal.clim.base::*chat-folded-regions*)))
            (and text
                 (search "思考 · line-40" text)
                 (search "Bash · bash {\"command\":\"echo hi\"}" text)
-                (null (search "过程：" text))
+                (null (search "次工具调用" text))
                 (= 2 (length regions))))
          (format nil "~s / ~s" (transcript-text)
                  (gethash (transcript-pane) eikonal.clim.base::*chat-folded-regions*)))
@@ -244,7 +244,8 @@
                (regions (gethash (transcript-pane)
                                  eikonal.clim.base::*chat-folded-regions*)))
            (and text
-                (search "过程：思考 1 · 工具调用 1" text)
+                ;; 收尾后的总账文案照 DSH 默认：只报非零计数（见 CHAT-PROCESS-GROUP-SUMMARY）。
+                (search "1 次工具调用 · 2 条消息" text)
                 (null (search "line-51" text))
                 (= 1 (length regions))))
          (format nil "~s / ~s" (transcript-text)
