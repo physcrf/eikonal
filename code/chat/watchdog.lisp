@@ -1,16 +1,19 @@
 ;;; 回合停滞看门狗：一个回合连着好久没有新消息，就把跑回合那个线程的调用栈 dump 到状态
 ;;; 目录，并往会话里写一条说明。
 ;;;
-;;; 为什么要有它：**这个移植版里，一次卡住的请求或工具调用没有上限**。上游 TypeScript
-;;; 对空闲的流是有截止的（`deepseek-harness/packages/llm/llm-deepseek/src/protocols/
-;;; chat-completions/adapter.ts` 用 `idleWatchdog(upstream, connection.streamIdleTimeoutMs, …)`，
-;;; 报 `DeepSeek stream idle timeout after Nms`，messages 协议同款）；本端口**明确没移植
-;;; 那个 idle watchdog**，而且自己把这件事记在源码里（`llm/llm-deepseek/src/
-;;; messages-adapter.lisp` 与 `chat-adapter.lisp` 都写着 no idle watchdog / no abort
-;;; controller）。配置字段 `stream-idle-timeout-ms` 照旧解析进连接并校验取值（默认 300000
-;;; 毫秒），但**没有任何地方读它** —— 那条 300 秒的上限在移植版里不生效。于是模型卡在
-;;; 一次工具调用或一次请求上时，面板只会一直写「思考中……」，用户除了强杀没有别的办法，
-;;; 事后也查不出卡在哪。看门狗至少把现场留下来。
+;;; 为什么要有它：**工具调用没有上限，模型请求的上限是「空闲」而不是总时长**。
+;;;
+;;; 2026-10-15 之前不是这样：那时 dsh 只有一条**整次交换 300 秒**的传输上限（上游的
+;;; `streamIdleTimeoutMs` 在端口里只解析不使用，HTTP 接缝又是整段读完才返回），于是任何总
+;;; 时长超过 300 秒的答复都会被砍掉、分类成可重试的传输失败、再重试一次 —— 面板每到 300 秒
+;;; 没有新消息就写一条说明，就是用户看到的「多次 300 秒没有新进展」。那一轮改完之后（dsh 的
+;;; `log.md` §4.35）：请求按 `streamIdleTimeoutMs`（默认 300000 毫秒）判**两次数据之间**的
+;;; 沉默，长答复只要一直在流就不会被打断，真沉默才报上游那句
+;;; `DeepSeek stream idle timeout after Nms`（代码 `TIMEOUT`，可重试）。
+;;;
+;;; 所以这条看门狗现在盯的是：**工具**（一次构建、一次离屏探针本来就会几百秒不吐消息）、
+;;; 以及「两把锁对上」那种整机停滞。一次真正的流沉默仍会同时留下它和 dsh 的 `TIMEOUT`
+;;; —— 那时它是**如实**的旁证，不再是误报。
 ;;;
 ;;; 两点分寸：
 ;;;
