@@ -209,15 +209,24 @@
     (:interrupt "打断：")
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
 
+(defparameter +chat-fold-ink+ (eikonal.clim:make-gray-color 0.50)
+  "**过程噪音**（思考 / 工具调用 / 工具结果 / 打断）用的灰：折叠行那一行、展开后的正文、
+实时思考框都是它。
+
+原来是 CLIM 的 `+GRAY+`（0.7451，偏「银灰」）。用户 2026-10-15 报「折叠的消息灰色有点淡」
+—— 白底上太浅、读着费劲。这里换成自定的中灰 0.50：比正文黑淡（过程噪音不该抢正文的风头），
+但读得清。想再深/再浅改这一个数就行（正文黑与报错红都不动）。")
+
 (defun chat-message-ink (message)
   "一条消息用什么颜色画：**报错是红的**（`:error` 那种，以及带 error-p 的「工具报错」），
-别的工具过程（思考、工具调用、没出错的工具结果）是灰的，问题显眼一点，正文是黑的。"
+别的工具过程（思考、工具调用、没出错的工具结果）是折叠灰（见 +CHAT-FOLD-INK+），
+问题显眼一点，正文是黑的。"
   (case (chat:chat-message-kind message)
     (:error eikonal.clim:+red+)
     (:tool-result (if (chat:chat-message-error-p message)
                       eikonal.clim:+red+
-                      eikonal.clim:+gray+))
-    ((:reasoning :tool-call :interrupt) eikonal.clim:+gray+)
+                      +chat-fold-ink+))
+    ((:reasoning :tool-call :interrupt) +chat-fold-ink+)
     (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
 
@@ -382,7 +391,7 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
                      (chat:chat-message-error-p message)))
                item)
          eikonal.clim:+red+
-         eikonal.clim:+gray+))
+         +chat-fold-ink+))
     (t (chat-message-ink item))))
 
 ;; 下面这几个 `chat-reasoning-*` 是**旧名字**，现在只包一层：思考框那套的行为与阈值一个
@@ -982,7 +991,7 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
     (declare (ignore cy))
     (let ((record
             (eikonal.clim:updating-output (pane :unique-id 'chat-live-reasoning)
-              (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+              (eikonal.clim:with-drawing-options (pane :ink +chat-fold-ink+)
                 (eikonal.clim:surrounding-output-with-border
                     (pane :shape :rounded :padding-x 6 :padding-y 4)
                   (format pane "思考（实时）~%")
