@@ -118,12 +118,19 @@ PATTERN-ARRAY/PATTERN-WIDTH，见 climacs-tools.lisp）。"
 (sleep 1)
 (push-key #\Return)
 
+(defun session-state ()
+  (on-frame-result (lambda () (eikonal.chat:chat-session-state *session*))))
+
+;; **先等回合真的起来**：回车只是把一个事件排进队列，frame 线程稍后才处理它，
+;; 于是「直接等回 :idle」的第一次轮询会撞上还没开始的 :idle 而立刻通过 —— 那是个假通过
+;; （实测：面板只有用户那一条消息，助手的正文还要等几秒才落）。
+(live-check "回合真的起了（状态离开 :idle）"
+            (wait-until (lambda () (not (eq (session-state) :idle))) :timeout 60)
+            (format nil "~s" (session-state)))
+
 (live-check "回合在后台跑完（状态回到 :idle）"
-            (wait-until (lambda ()
-                          (on-frame-result
-                           (lambda () (eq (eikonal.chat:chat-session-state *session*) :idle))))
-                        :timeout 240)
-            (format nil "~s" (eikonal.chat:chat-session-state *session*)))
+            (wait-until (lambda () (eq (session-state) :idle)) :timeout 240)
+            (format nil "~s" (session-state)))
 
 (let* ((messages (eikonal.chat:chat-session-messages *session*))
        ;; **取最后一条带正文的助手消息**：一趟里助手可能先给一条 reasoning（正文为空）、
