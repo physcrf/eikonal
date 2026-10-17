@@ -499,6 +499,17 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-17（真窗复验：代码块 banner 0.92 + 两处「复制」）
+
+seed 会话在 `DISPLAY=:0` 复验最新组合：代码卡 0.92 banner 在真窗里可见，`lisp` 标签
+和右上「复制」在 banner 上；助手回答下面的「复制」在页区左沿；表格外框、composer、
+状态提示都正常。真窗截图替换 `dev/snapshots/panel-real.png`。
+
+**没有改代码**：这是对 `a56aeb7`（banner 0.92）与 `61f2c29`（无语言 banner）的联合确认；
+探针数字保持 panel 141/141、look 11/11、code-block 4/4、code-copy 4/4、copy-action 3/3。
+
+**没验到的**：真窗点击/系统剪贴板；表格外框在真窗里仍比较淡。
+
 ### 2026-10-17（代码块 banner 底色 0.92）
 
 dsh 的代码块 banner 和代码体有底色差；面板的代码卡原来整张 0.955，语言那一条看不出来。
