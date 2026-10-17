@@ -1,4 +1,4 @@
-;;; 出错行前面的红点：照 dsh web 的 turnErrorRow（红点 + 红色「出错：」+ 消息）。
+;;; 出错行前面的红点：照 dsh web 的 turnErrorRow（红点 + 红色「处理失败：」+ 消息）。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-error-marker.lisp
 (cl:in-package #:cl-user)
@@ -51,7 +51,9 @@
   (setf (eikonal.chat:chat-session-state session) :idle)
   (setf (eikonal.chat::%chat-message-list session) nil)
   (eikonal.chat:chat-append-message
-   session :assistant "后端连接失败：connection refused。" :kind :error :final-p t))
+   session :assistant "后端连接失败：connection refused。" :kind :error :final-p t)
+  (eikonal.chat:chat-append-message
+   session :assistant "这一回合被打断了。" :kind :interrupt :final-p t))
 (eikonal.clim.base::refresh-chat-transcript *climacs*)
 (sleep 1.5)
 
@@ -72,9 +74,9 @@
 (let* ((records (text-records))
        (joined (format nil "~{~a~}" (mapcar #'first records)))
        (dot (find-if (lambda (record) (search "●" (first record))) records))
-       (label (find-if (lambda (record) (search "出错" (first record))) records)))
+       (label (find-if (lambda (record) (search "处理失败" (first record))) records)))
   (check "出错行前面画了红点（输出历史里有 `●`）" (and dot label) (format nil "~s" (and dot (first dot))))
-  (check "红点与「出错：」都在同一行附近"
+  (check "红点与「处理失败：」都在同一行附近"
          (and dot label
               (<= (abs (- (second (second dot)) (second (second label)))) 30))
          (format nil "dot y=~a label y=~a"
@@ -86,7 +88,7 @@
        (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
        (array (and image (climi::pattern-array image)))
        (records (text-records))
-       (label (find-if (lambda (record) (search "出错" (first record))) records))
+       (label (find-if (lambda (record) (search "处理失败" (first record))) records))
        (rect (and label (second label)))
        (red 0))
   (when (and array rect)
@@ -98,8 +100,12 @@
                               (b (ldb (byte 8 0) pixel)))
                           (when (and (> r 150) (< g 100) (< b 100))
                             (incf red)))))))
-  (check "出错行真有红色墨（红点 + 红字）" (> red 50)
-         (format nil "~a 个红色像素" red)))
+  (check "处理失败行真有红色墨（红点 + 红字）" (> red 50)
+         (format nil "~a 个红色像素" red))
+  (let ((joined (format nil "~{~a~}" (mapcar #'first (text-records)))))
+    (check "打断说明照 dsh 写「已停止：」"
+           (search "已停止" joined)
+           (format nil "~s" (subseq joined 0 (min 100 (length joined)))))))
 
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
                 (eikonal.clim:frame-top-level-sheet *climacs*)))

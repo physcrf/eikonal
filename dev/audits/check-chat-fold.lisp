@@ -168,12 +168,12 @@
                  (message :text *three-lines* :final-p nil :final-p-given-p t))))
 
 (check "出错的摘要：认得出「出错」"
-       (string= "出错：3 行 / 13 字"
+       (string= "处理失败：3 行 / 13 字"
                 (eikonal.chat:chat-message-fold-summary
                  (message :error *three-lines*))))
 
 (check "打断的摘要：认得出「打断」"
-       (string= "打断：3 行 / 13 字"
+       (string= "已停止：3 行 / 13 字"
                 (eikonal.chat:chat-message-fold-summary
                  (message :interrupt *three-lines*))))
 
@@ -455,14 +455,14 @@
             (eq :generic (eikonal.chat:chat-message-display-category
                           (message :error "炸了")))))
 
-(check "这条消息那行的标题：思考写「思考」，工具行按工具名，出错走它原来的说法"
+(check "这条消息那行的标题：思考写「思考」，工具行按工具名，出错写「处理失败」"
        (and (string= "思考" (eikonal.chat:chat-message-display-title
                             (message :reasoning "想")))
             (string= "Bash" (eikonal.chat:chat-message-display-title
                              (eikonal.chat:make-chat-message :assistant "bash {}"
                                                              :kind :tool-call
                                                              :tool-name "bash")))
-            (string= "出错" (eikonal.chat:chat-message-display-title
+            (string= "处理失败" (eikonal.chat:chat-message-display-title
                              (message :error "炸了")))))
 
 (check "总账里的分类：工具报错不分对错，仍并进「工具结果」一档"

@@ -284,7 +284,7 @@ cd dev/repl
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-markdown-indent.lisp  # 列表 / 引用的悬挂缩进：长列表续行在行首标记右边、引用整块左边一条连续竖线；留一张 dev/snapshots/panel-markdown-indent.png（6 项）
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-running-status.lisp  # 运行状态行：左边蓝色鲸鱼图标 + 蓝色「深度求索中，用时 N 秒」；留一张 dev/snapshots/panel-running.png（3 项）
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-heading-spacing.lisp  # Markdown 标题上下留白：没写空行时标题与相邻段落之间也有一档 gap（43 px）；留一张 dev/snapshots/panel-heading.png（3 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-error-marker.lisp  # 出错行前面的红点：输出历史里有 `●`、与「出错：」同一行、红色像素；留一张 dev/snapshots/panel-error.png（3 项）
+#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-error-marker.lisp  # 处理失败行前面的红点 + 「处理失败：」/「已停止：」文案：输出历史里有 `●`、同一行、红色像素；留一张 dev/snapshots/panel-error.png（4 项）
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-table.lisp  # Markdown 表格：表头加粗 + 浅灰底、竖线、表头横线、表体底线、按像素对齐、单元格行内 run（粗体/代码/链接）；留一张 dev/snapshots/panel-table.png（9 项）
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-tail.lisp  # **只续画尾巴**：合成一条长会话，回合跑着时新来的消息 / 你自己那条 / **折叠行下面接着的正文**各自续画之后，屏与整段重放**逐像素一致**、且比整段重放快（6 项；你那条的浅蓝框按**光标 y** 量，增量路比整段路少画框顶约 2% 的抗锯齿淡边 —— 局部重画按脏区裁剪，容差 8 后可见像素一致；见 §8 2026-10-15「回车之后卡顿」与 §8 2026-10-16「折叠行与正文之间空一行」）
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-blue-box-scroll.lisp  # **长会话里你那条的浅蓝框真在可视区**：合成 541 条消息、框落在 y≈9500 附近，增量续画与整段重放都数得到那一圈浅蓝像素（4 项；防的是 2026-10-17 那个坑 —— 按「输出历史里第几条子记录」量框的 y，而那个顺序不是绘制顺序，短会话碰巧对、长会话把框画到几百像素以上的旧消息那儿，用户报「长会话里我的输入没有蓝框」）

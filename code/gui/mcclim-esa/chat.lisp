@@ -266,9 +266,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (:tool-call "工具：")
     (:tool-result (if (chat:chat-message-error-p message) "工具报错：" "工具结果："))
     (:question "问题：")
-    (:error "出错：")
-    ;; 回合被人打断（C-c C-c）：不是模型说完了，也不是出错，单独一种说法。
-    (:interrupt "打断：")
+    (:error "处理失败：")
+    ;; 回合被人打断（C-c C-c）：照 dsh web 的 message.stopped 写「已停止」。
+    (:interrupt "已停止：")
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
 
 (defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.86)
