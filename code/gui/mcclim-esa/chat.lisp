@@ -1293,6 +1293,9 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
 (defparameter +chat-code-block-border-ink+ (eikonal.clim:make-gray-color 0.88)
   "代码块那圈更浅的描边（dsh web 有一圈 0.5px 的边框）。")
 
+(defparameter +chat-code-block-header-ink+ (eikonal.clim:make-gray-color 0.92)
+  "代码块 banner 的底色（比代码体 0.955 深一点；0.94 太淡，改成 0.92）。")
+
 (defun chat-code-line-chunks (pane line available style)
   "把一行代码按 AVAILABLE 像素宽切成若干段（每段都放得下），返回字符串列表。
 
@@ -1368,6 +1371,12 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
                  :ink +chat-code-block-ink+
                  :radius +chat-code-block-radius+
                  :filled t)
+                (when header-p
+                  (eikonal.clim.extensions:draw-rounded-rectangle*
+                   pane x0 top right (+ top +chat-code-block-padding-y+ header-height)
+                   :ink +chat-code-block-header-ink+
+                   :radius 4
+                   :filled t))
                 (eikonal.clim.extensions:draw-rounded-rectangle*
                  pane x0 top right bottom
                  :ink +chat-code-block-border-ink+
