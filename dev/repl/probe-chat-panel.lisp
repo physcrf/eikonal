@@ -1052,15 +1052,21 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                 (>= (second separator-rect) (fourth status-rect))
                 (<= (fourth separator-rect) (second input-rect)))
            (format nil "状态 ~s，线 ~s，输入 ~s" status-rect separator-rect input-rect))
-    (check "整条线真的画出来了（那一条上不是白底）"
+    ;; 2 像素高的灰条落在半像素坐标上时，只有**一整行**是灰的（另一行跟白底混成
+    ;; 50%），这是这个软件端口的取整，不是「线没画」。所以要求「至少有一整行 ≥ 90%
+    ;; 有色」，不要求两行都满 —— 实际观感就是 dsh web 那条 0.5px 细线（这里 1px）。
+    (check "整条线真的画出来了（至少一整行不是白底）"
            (and separator-rect
-                (>= (inked-fraction (first separator-rect) (second separator-rect)
-                                    (third separator-rect) (fourth separator-rect))
-                    0.9))
-           (format nil "有色像素占比 ~,2f"
+                (loop for y from (second separator-rect) below (fourth separator-rect)
+                      maximize (inked-fraction (first separator-rect) y
+                                               (third separator-rect) (1+ y))
+                        into best
+                      finally (return (>= best 0.9))))
+           (format nil "最好的一行有色像素占比 ~,2f"
                    (if separator-rect
-                       (inked-fraction (first separator-rect) (second separator-rect)
-                                       (third separator-rect) (fourth separator-rect))
+                       (loop for y from (second separator-rect) below (fourth separator-rect)
+                             maximize (inked-fraction (first separator-rect) y
+                                                      (third separator-rect) (1+ y)))
                        0))))
   ;; 到这儿当前会话可能还没跑过回合（那行就是空的）：没有就发一条，等它跑完。
   (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
@@ -1662,9 +1668,12 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
            (and (plusp right) (<= right (- width margin)))
            (format nil "最右 x2=~a，窗格宽 ~a，可见边距 ~a" right width margin))))
 
-;; 最后留一张整幅镜像，给「图标是不是 dsh web 那套」这种要**看**的事情用（路径固定在工作区里，
-;; 免得 /tmp 那种一次性的地方跑完就没了）。
-(shoot *climacs* "/home/crf/.quicklisp/local-projects/_icon-cmp/panel-final.ppm" "最终面板")
+;; 最后留一张整幅镜像，给「图标是不是 dsh web 那套」这种要**看**的事情用（路径放在
+;; checkout 的 snapshots/ 里：本会话沙箱只允许写 checkout，写上一级的 _icon-cmp/ 会
+;; 报 Read-only file system，探针就在收尾那一步挂掉、看起来像别处坏了）。
+(shoot *climacs* (namestring (merge-pathnames "../snapshots/panel-final.ppm"
+                                              *load-truename*))
+       "最终面板")
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

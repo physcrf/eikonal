@@ -2,9 +2,14 @@
 ;;;
 ;;; 为什么需要它：文件沙箱只允许写工作区，而 ASDF 默认把 fasl 写进
 ;;; ~/.cache/common-lisp，会直接报 "Can't create directory" 而失败。所以每个脚本
-;;; 都得先把编译产物与 ASDF 用户缓存重定向到工作区的 _eikonal-fasl/，并把
+;;; 都得先把编译产物与 ASDF 用户缓存重定向到**本 checkout** 的 _eikonal-fasl/，并把
 ;;; 工作区注册为源码树。这段以前在 29 个脚本里各抄了一份，且已经抄漂（有的写
 ;;; _dsh-fasl/、有的用 defvar、有的漏了 ensure-directories-exist），故集中于此。
+;;;
+;;; **缓存放在 checkout 里，不是放在工作区根**：本会话的沙箱只允许写
+;;; `~/.quicklisp/local-projects/eikonal/`（checkout），写到上一级会报
+;;; "Read-only file system" —— 改过源码之后第一次编译就失败，看起来像探针坏了。
+;;; 源码树仍注册整个工作区（dsh / mcclim / esclados 都在上一级）。
 ;;;
 ;;; 用法（各脚本按自己的位置取相对路径）：
 ;;;   dev/audits、dev/repl、dev/tools 下的脚本：
@@ -18,7 +23,10 @@
                                         (user-homedir-pathname))))
 
 (defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
-(defparameter *fasl* (merge-pathnames "_eikonal-fasl/" *workspace*))
+(defparameter *checkout*
+  (merge-pathnames "../" (directory-namestring *load-truename*))
+  "本 checkout 的根（bootstrap.lisp 在 dev/ 下面）。")
+(defparameter *fasl* (merge-pathnames "_eikonal-fasl/" *checkout*))
 
 (ensure-directories-exist *fasl*)
 (setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))

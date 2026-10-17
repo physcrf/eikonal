@@ -32,7 +32,7 @@ cd "$EIKONAL_DIRECTORY"
 # 这里不再 source 它：里面是 Lisp，shell 读不了；凭据在开窗时由 `(setf (uiop:getenv …))`
 # 设进进程环境。
 
-mkdir -p /home/crf/.quicklisp/local-projects/_eikonal-fasl
+mkdir -p "$here/_eikonal-fasl"
 
 exec sbcl --non-interactive \
      --eval '(declaim (sb-ext:muffle-conditions sb-ext:compiler-note))' \

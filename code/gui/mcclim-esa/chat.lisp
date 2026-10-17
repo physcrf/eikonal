@@ -71,6 +71,17 @@
 ;;; 16**、与左边一致 —— 这正是原来把整条边距加到 32 在办的事，只是不必把左边也一起加宽。
 (defparameter +chat-transcript-side-margin+ 16)
 
+(defparameter +chat-transcript-vertical-margin+ 16
+  "对话区正文**上下**留的空白（像素）。
+
+dsh web 的滚动区是 `padding:16px <左右>`（见它 ChatView 的 `.EvIC1a_scroll`），上下也各
+留一档；面板原来只设了左右，上沿沿用 CLIM 的 5 像素默认值，于是第一条消息（尤其是你自己
+那条带边框的）贴着窗格顶边，框的上边被裁掉。这里补成和左右同一档 **16**，上下都留出来。
+
+CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），对 `:bottom` 用
+`:relative`（离窗格底边多少）—— 两个方向都写 `:absolute` 的话底沿会被钉在 y=16，页区
+高度直接变负。")
+
 (defparameter +chat-transcript-right-ink-slack+ 8
   "右边额外让出的「墨外溢」余量（像素）：CLIM 逐输出记录换行时，一行里多段 run 的最后一段
 最多探出页区右沿这么多（2026-10-16 实测 8）。见 +CHAT-TRANSCRIPT-SIDE-MARGIN+ 上的长注释。")
@@ -82,12 +93,16 @@
    :end-of-line-action :wrap
    ;; 左右各让一档、右边再加一档墨外溢余量（见 +CHAT-TRANSCRIPT-SIDE-MARGIN+ 与
    ;; +CHAT-TRANSCRIPT-RIGHT-INK-SLACK+）：页区按这两个数缩，左沿、换行宽度、右沿
-   ;; （STREAM-TEXT-MARGIN，靠右的东西拿它当基准）全都跟着走。上下沿用默认那 5 像素。
+   ;; （STREAM-TEXT-MARGIN，靠右的东西拿它当基准）全都跟着走。上下也各让一档
+   ;; （+CHAT-TRANSCRIPT-VERTICAL-MARGIN+）：第一项不贴着窗格顶边，最后一项下面也留出
+   ;; 呼吸的空白，照 dsh web 滚动区那圈 16 像素。
    ;; **右边必须是 `:relative`**：CLIM 的 `:absolute` 在右沿上是「绝对 x 坐标」的意思，
    ;; 写成 `(:absolute 16)` 会把页区右沿钉在 x=16（实测页宽直接变 0、每行都折成一两个字）。
    :text-margins `(:left (:absolute ,+chat-transcript-side-margin+)
+                   :top (:absolute ,+chat-transcript-vertical-margin+)
                    :right (:relative ,(+ +chat-transcript-side-margin+
-                                         +chat-transcript-right-ink-slack+)))
+                                         +chat-transcript-right-ink-slack+))
+                   :bottom (:relative ,+chat-transcript-vertical-margin+))
    :display-function 'display-chat-transcript
    :display-time t
    :incremental-redisplay nil))
