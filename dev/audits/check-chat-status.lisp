@@ -5,7 +5,7 @@
 ;;;
 ;;;   1. 两种写法：秒数（不到一分钟一位小数、过了分钟写分秒）与用量（输入 / 输出 / 合计，
 ;;;      有思考与缓存那几项也带上）；
-;;;   2. 那行文字：没跑过是空的、跑着写「思考中…… N 秒」、跑完写用量与「用时」；
+;;;   2. 那行文字：没跑过是空的、跑着写「深度求索中，用时 N 秒」、跑完写用量与「用时」；
 ;;;   3. 生命期：开回合立时钟并清掉上一回合的用量与秒数，收尾记下总秒数、状态回 :IDLE；
 ;;;      用量由后端在回合里报（这里用一个自己报用量的假后端演那一步）。
 ;;;
@@ -96,9 +96,9 @@
   (check "开回合：状态转 :RUNNING、时钟立起来了"
          (and (eq (eikonal.chat:chat-session-state session) :running)
               (eikonal.chat::chat-session-turn-started-at session)))
-  (check "跑着：那行写「思考中…… N 秒」"
+  (check "跑着：那行写「深度求索中，用时 N 秒」"
          (let ((text (status-text session)))
-           (and (search "思考中" text) (search "秒" text)))
+           (and (search "深度求索中" text) (search "用时" text) (search "秒" text)))
          (status-text session))
   (eikonal.chat:chat-finish-turn session prompt)
   (check "收尾：状态回 :IDLE" (eq (eikonal.chat:chat-session-state session) :idle))
@@ -113,9 +113,9 @@
          (status-text session))
   ;; 再开一个回合：上一个回合的用量与秒数先清掉，那行从「这一回合跑了多久」重新开始。
   (eikonal.chat:chat-begin-turn session "再问")
-  (check "新回合开始：上一回合的用量不再显示、那行回到「思考中」"
+  (check "新回合开始：上一回合的用量不再显示、那行回到「深度求索中」"
          (and (null (eikonal.chat:chat-session-turn-usage session))
-              (search "思考中" (status-text session)))
+              (search "深度求索中" (status-text session)))
          (status-text session)))
 
 ;;; 后端没报用量（假后端、或者模型没给）：那行只写用时，不假装知道 token。

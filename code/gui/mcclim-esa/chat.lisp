@@ -107,10 +107,10 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    :display-time t
    :incremental-redisplay nil))
 
-;;; 面板**底下那一行状态**：回合跑着的时候是「思考中…… 12.3 秒」（每半秒走一格），跑完
-;;; 显示上一个回合的 token 用量与总时间（见 DISPLAY-CHAT-STATUS）。它是**输出框（上面那块
-;;; 对话区）的最下面一行**：紧贴对话区 scroller 的下缘，下面再接一条灰线（CHAT-SEPARATOR-
-;;; PANE），灰线以下才是输入框。
+;;; 面板**底下那一行状态**：回合跑着的时候是「深度求索中，用时 12.3 秒」（每半秒走一格；
+;;; 照 dsh web 的运行文案），跑完显示上一个回合的 token 用量与总时间（见
+;;; DISPLAY-CHAT-STATUS）。它是**输出框（上面那块对话区）的最下面一行**：紧贴对话区
+;;; scroller 的下缘，下面再接一条灰线（CHAT-SEPARATOR-PANE），灰线以下才是输入框。
 ;;;
 ;;; 与对话区一样 :DISPLAY-TIME T：只在显式刷新时重画（回合线程每半秒排一条，见
 ;;; START-CHAT-CLOCK），所以底下这行写字不会带着整段对话一起重放。
@@ -705,7 +705,7 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 折叠行那边留 56（见 +CHAT-FOLD-RIGHT-MARGIN+，那是给长摘要截到哪儿为止留的）；你的消息
 这里留 20。**2026-10-16 起这条消息外面多了一圈浅蓝边框**（见
 +CHAT-USER-MESSAGE-BORDER-INK+），框自己还往外撑 +CHAT-USER-MESSAGE-BORDER-PADDING-X+
-像素（8），所以边框离面板右沿其实只剩 12 像素 —— 还是留着了一档，正文没变、靠右的量法
+像素（12），所以边框离面板右沿其实只剩 8 像素 —— 还是留着了一档，正文没变、靠右的量法
 （CHAT-PAGE-RIGHT-EDGE 减这个数）也没变。")
 
 (defparameter +chat-user-message-max-width-fraction+ 0.85
@@ -721,11 +721,18 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 只描边、**不填底色**：面板的底是白的，填一层浅蓝反而把正文压暗。0.60/0.78/0.94 是白底上
 看得清、又不抢正文的一档浅蓝；要更深/更浅改这一个数就行（正文黑、时间灰都不动）。")
 
-(defparameter +chat-user-message-border-padding-x+ 8
+(defparameter +chat-user-message-border-padding-x+ 12
   "框的左右两条边离正文各留多少像素（见 CHAT-DRAW-USER-MESSAGE 画的圆角矩形）。")
 
 (defparameter +chat-user-message-border-padding-y+ 5
-  "框的上下两条边离正文各留多少像素（见 CHAT-DRAW-USER-MESSAGE 画的圆角矩形）。")
+  "框的上下两条边离正文各留多少像素（见 CHAT-DRAW-USER-MESSAGE 画的圆角矩形）。
+
+上下仍是 5：上面只有对话区 16 像素的上边距，再大框的上边就贴到窗格顶了（见
++CHAT-TRANSCRIPT-VERTICAL-MARGIN+）。")
+
+(defparameter +chat-user-message-border-radius+ 16
+  "框的圆角半径（像素）。7 是 CLIM 默认值，看着还是个直角框；16 更接近 dsh web 的用户气泡
+（它 20px 圆角 / 14px 正文），又不至于把一条正文框成胶囊。")
 
 (defun chat-user-message-p (message)
   "这条是不是**你自己发**的那条：`:USER` 的正文（面板把它靠右画，见 CHAT-DRAW-USER-MESSAGE）。"
@@ -797,6 +804,7 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
              (eikonal.clim.extensions:draw-rounded-rectangle*
               pane x1 y1 x2 y2
               :ink +chat-user-message-border-ink+
+              :radius +chat-user-message-border-radius+
               :filled nil))))
     (eikonal.clim:stream-add-output-record pane record)
     record))
@@ -1028,7 +1036,7 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 轮询那条路只能看到**已经落盘**的消息，而助手那一步要整步跑完才落盘 —— 模型思考的
-;;; 几十秒里面板本来是空的（只有底下那行「思考中」在走）。dsh 的流式分片
+;;; 几十秒里面板本来是空的（只有底下那行「深度求索中」在走）。dsh 的流式分片
 ;;; （`:reasoning-delta`）由后端写进会话的实时槽（见 DSH 桥的 WATCH-LIVE-REASONING），
 ;;; 这里画出来：**不画框、只占一行**，一行里是「⚛ 思考（实时） · 最新那一行」思考（用户
 ;;; 2026-10-13 要的「思考框留一行滚动思考内容」；2026-10-16 又要「不显式把框画出来，只占
@@ -1995,8 +2003,9 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
   "底下那行状态写什么。**纯函数**，审计直接调它。
 
 - 没有会话、或者一次回合都还没跑过 → 空串（那行就空着）；
-- 回合跑着 → `思考中…… 12.3 秒'（每半秒重算一次，所以数字是走的）；已经按过 C-c C-c
-  请求打断就写 `打断中…… 12.3 秒'（见 CHAT-INTERRUPT-TURN 与那个记号）；
+- 回合跑着 → `深度求索中，用时 12.3 秒'（每半秒重算一次，所以数字是走的；文案照 dsh web
+  的 `chat.deepDivingFor`）；已经按过 C-c C-c 请求打断就写 `打断中…… 12.3 秒'（见
+  CHAT-INTERRUPT-TURN 与那个记号）；
 - 跑完 → `输入 … / 输出 … / 合计 …，用时 45.6 秒'；后端没报用量就只写用时。收尾后那行
   不写「已打断」—— 是不是真打断了以会话里那条打断说明为准（见 DSH 后端）。"
   (when session
@@ -2004,11 +2013,9 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
       (cond
         ((null elapsed) "")
         ((eq (chat:chat-session-state session) :running)
-         (format nil "~a ~a"
-                 (if (chat:chat-session-interrupt-requested-p session)
-                     "打断中……"
-                     "思考中……")
-                 (chat-format-duration elapsed)))
+         (if (chat:chat-session-interrupt-requested-p session)
+             (format nil "打断中…… ~a" (chat-format-duration elapsed))
+             (format nil "深度求索中，用时 ~a" (chat-format-duration elapsed))))
         (t
          (let ((usage (chat:chat-session-turn-usage session)))
            (if usage
@@ -2671,7 +2678,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                   (let ((message (car (last (chat:chat-session-messages session)))))
                     (when (chat-user-message-p message)
                       (append-chat-transcript-message frame message)))
-                  ;; 底下那行状态立刻转成「思考中…… 0.0 秒」，并由那口钟接着走（见
+                  ;; 底下那行状态立刻转成「深度求索中，用时 0.0 秒」，并由那口钟接着走（见
                   ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行
                   ;; 就冻着。
                   (refresh-chat-status frame)
