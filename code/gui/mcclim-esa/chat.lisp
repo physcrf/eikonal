@@ -235,8 +235,19 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (eikonal.clim:sheet-adopt-child rack status)
     ;; 灰线以下才是输入框：输入框因此有自己的上界，而状态行留在输出框那一块里。
     (eikonal.clim:sheet-adopt-child rack separator)
+    ;; 输入框照 dsh web 的 composer 做一张卡片：四周留 8 像素、一圈 1 像素淡灰边。
+    ;; 卡片总高仍是 *CHAT-INPUT-HEIGHT*（内层 scroller 少 18），所以
+    ;; *CHAT-SCROLL-HEIGHT* 不用动，对话区高度与原来一样。
     (eikonal.clim:sheet-adopt-child
-     rack (eikonal.clim:scrolling (:height *chat-input-height* :scroll-bar nil) input))
+     rack (eikonal.clim:spacing
+               (:thickness +chat-composer-inset+ :background eikonal.clim:+white+)
+           (eikonal.clim:outlining
+               (:thickness 1 :background +chat-composer-border-ink+)
+             (eikonal.clim:scrolling
+                 (:height (- *chat-input-height*
+                             (+ (* 2 +chat-composer-inset+) 2))
+                  :scroll-bar nil)
+               input))))
     rack))
 
 ;;; ---------------------------------------------------------------------------
@@ -261,6 +272,12 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     ;; 回合被人打断（C-c C-c）：不是模型说完了，也不是出错，单独一种说法。
     (:interrupt "打断：")
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
+
+(defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.86)
+  "输入框那张卡片的 1 像素边框色（dsh web 的 composer 有一圈很淡的边）。")
+
+(defparameter +chat-composer-inset+ 8
+  "输入框卡片离面板左右 / 下沿的留白（像素）。")
 
 (defparameter +chat-fold-ink+ (eikonal.clim:make-gray-color 0.50)
   "**过程噪音**（思考 / 工具调用 / 工具结果 / 打断）用的灰：折叠行那一行、展开后的正文、

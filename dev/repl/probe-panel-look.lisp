@@ -189,7 +189,28 @@
                             (incf gray)))))))
   (check "占位提示真画成灰字（输入框第一行数得到灰色像素）"
          (and array (> gray 50))
-         (format nil "~a 个灰色像素" gray)))
+         (format nil "~a 个灰色像素" gray))
+  ;; 输入框外面那张卡片：8 像素留白 + 1 像素淡灰边（照 dsh web 的 composer）。
+  (let* ((rack (eikonal.clim.base::frame-chat-rack *climacs*))
+         (rack-rect (pane-rect rack))
+         (border-y (1- (second rect)))
+         (border 0))
+    (check "输入框左边缩进 9 像素（8 留白 + 1 边框）"
+           (= (- (first rect) (first rack-rect)) 9)
+           (format nil "输入 x=~a，rack x=~a" (first rect) (first rack-rect)))
+    (when array
+      (loop for x from (1- (first rect)) below (third rect)
+            do (let ((pixel (aref array border-y x)))
+                 (let ((r (ldb (byte 8 16) pixel))
+                       (g (ldb (byte 8 8) pixel))
+                       (b (ldb (byte 8 0) pixel)))
+                   (when (and (<= 200 r 238)
+                              (<= (abs (- r g)) 2)
+                              (<= (abs (- g b)) 2))
+                     (incf border))))))
+    (check "输入框上沿有一圈淡灰卡片边框"
+           (> border 100)
+           (format nil "~a 个边框像素（y=~a）" border border-y))))
 
 ;;; 留一张图给人看。
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
