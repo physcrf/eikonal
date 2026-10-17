@@ -241,10 +241,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:make-pane
            'chat-composer-pane
-           :thickness 17
            :contents
            (list (eikonal.clim:scrolling
-                     (:height (- *chat-input-height* 34) :scroll-bar nil)
+                     (:height (- *chat-input-height* 18) :scroll-bar nil)
                    input))))
     rack))
 
@@ -276,8 +275,11 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 白底上几乎看不见，0.80 在真窗里仍偏淡（2026-10-17 真窗截图），改成 0.76。")
 
 (defparameter +chat-composer-inset+ 16
-  "输入框卡片离面板左右 / 下沿的留白（像素）。照 dsh web 的
+  "输入框卡片离面板左右两沿的留白（像素）。照 dsh web 的
 `--dsh-composer-side-clearance: 16px`；2026-10-17 从 8 改成 16。")
+
+(defparameter +chat-composer-inset-y+ 8
+  "输入框卡片离面板上 / 下两沿的留白（像素）。横向 16、竖向 8，竖向把高度还给输入区。")
 
 (defparameter +chat-composer-radius+ 16
   "输入框卡片的圆角半径（照 dsh web composer 的 `--dsw-radius-lg: 16px`）。")
@@ -285,11 +287,21 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 
 (defclass chat-composer-pane (eikonal.clim:spacing-pane)
   ()
-  (:default-initargs :thickness 17 :background eikonal.clim:+white+)
+  (:default-initargs :thickness 9 :background eikonal.clim:+white+)
   (:documentation
-   "输入框外面的圆角卡片：子窗格四周留 9 像素，边框画在离面板 8 像素处（1 像素线）。
-   用 HANDLE-REPAINT 直接画，而不是在 display-function 里 DRAW-RECTANGLE* ——
-   后者 2026-10-17 在状态行上实测会让 `C-x e` 的重新布局不生效。"))
+   "输入框外面的圆角卡片：左右各留 16 像素、上下各留 8 像素，边框画在留白的内沿
+（1 像素线）。横向和纵向分开，所以不用 SPACING-PANE 那个两向相同的 THICKNESS。
+用 HANDLE-REPAINT 直接画，而不是在 display-function 里 DRAW-RECTANGLE* ——
+后者 2026-10-17 在状态行上实测会让 `C-x e` 的重新布局不生效。"))
+
+(defmethod eikonal.clim:allocate-space ((pane chat-composer-pane) width height)
+  (let ((child (first (eikonal.clim:sheet-children pane))))
+    (eikonal.clim:resize-sheet child
+                               (- width (* 2 (1+ +chat-composer-inset+)))
+                               (- height (* 2 (1+ +chat-composer-inset-y+))))
+    (eikonal.clim:move-sheet child
+                             (1+ +chat-composer-inset+)
+                             (1+ +chat-composer-inset-y+))))
 
 (defmethod eikonal.clim:handle-repaint :after ((pane chat-composer-pane) region)
   (declare (ignore region))
@@ -297,10 +309,10 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
       (eikonal.clim:bounding-rectangle* (eikonal.clim:sheet-region pane))
     (eikonal.clim.extensions:draw-rounded-rectangle*
      pane
-     (+ x1 +chat-composer-inset+ 0.5)
-     (+ y1 +chat-composer-inset+ 0.5)
-     (- x2 +chat-composer-inset+ 0.5)
-     (- y2 +chat-composer-inset+ 0.5)
+     (+ x1 +chat-composer-inset+)
+     (+ y1 +chat-composer-inset-y+)
+     (- x2 +chat-composer-inset+)
+     (- y2 +chat-composer-inset-y+)
      :radius +chat-composer-radius+
      :filled nil
      :ink +chat-composer-border-ink+
