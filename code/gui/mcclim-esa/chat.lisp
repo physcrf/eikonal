@@ -235,19 +235,17 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (eikonal.clim:sheet-adopt-child rack status)
     ;; 灰线以下才是输入框：输入框因此有自己的上界，而状态行留在输出框那一块里。
     (eikonal.clim:sheet-adopt-child rack separator)
-    ;; 输入框照 dsh web 的 composer 做一张卡片：四周留 8 像素、一圈 1 像素淡灰边。
-    ;; 卡片总高仍是 *CHAT-INPUT-HEIGHT*（内层 scroller 少 18），所以
+    ;; 输入框照 dsh web 的 composer 做一张圆角卡片：四周留 8 像素、1 像素淡灰边。
+    ;; 卡片总高仍是 *CHAT-INPUT-HEIGHT*（子 scroller 少 18），所以
     ;; *CHAT-SCROLL-HEIGHT* 不用动，对话区高度与原来一样。
     (eikonal.clim:sheet-adopt-child
-     rack (eikonal.clim:spacing
-               (:thickness +chat-composer-inset+ :background eikonal.clim:+white+)
-           (eikonal.clim:outlining
-               (:thickness 1 :background +chat-composer-border-ink+)
-             (eikonal.clim:scrolling
-                 (:height (- *chat-input-height*
-                             (+ (* 2 +chat-composer-inset+) 2))
-                  :scroll-bar nil)
-               input))))
+     rack (eikonal.clim:make-pane
+           'chat-composer-pane
+           :thickness 9
+           :contents
+           (list (eikonal.clim:scrolling
+                     (:height (- *chat-input-height* 18) :scroll-bar nil)
+                   input))))
     rack))
 
 ;;; ---------------------------------------------------------------------------
@@ -278,6 +276,32 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 
 (defparameter +chat-composer-inset+ 8
   "输入框卡片离面板左右 / 下沿的留白（像素）。")
+
+(defparameter +chat-composer-radius+ 16
+  "输入框卡片的圆角半径（照 dsh web composer 的 `--dsw-radius-lg: 16px`）。")
+
+(defclass chat-composer-pane (eikonal.clim:spacing-pane)
+  ()
+  (:default-initargs :thickness 9 :background eikonal.clim:+white+)
+  (:documentation
+   "输入框外面的圆角卡片：子窗格四周留 9 像素，边框画在离面板 8 像素处（1 像素线）。
+   用 HANDLE-REPAINT 直接画，而不是在 display-function 里 DRAW-RECTANGLE* ——
+   后者 2026-10-17 在状态行上实测会让 `C-x e` 的重新布局不生效。"))
+
+(defmethod eikonal.clim:handle-repaint :after ((pane chat-composer-pane) region)
+  (declare (ignore region))
+  (multiple-value-bind (x1 y1 x2 y2)
+      (eikonal.clim:bounding-rectangle* (eikonal.clim:sheet-region pane))
+    (eikonal.clim.extensions:draw-rounded-rectangle*
+     pane
+     (+ x1 +chat-composer-inset+ 0.5)
+     (+ y1 +chat-composer-inset+ 0.5)
+     (- x2 +chat-composer-inset+ 0.5)
+     (- y2 +chat-composer-inset+ 0.5)
+     :radius +chat-composer-radius+
+     :filled nil
+     :ink +chat-composer-border-ink+
+     :line-thickness 1)))
 
 (defparameter +chat-fold-ink+ (eikonal.clim:make-gray-color 0.50)
   "**过程噪音**（思考 / 工具调用 / 工具结果 / 打断）用的灰：折叠行那一行、展开后的正文、
