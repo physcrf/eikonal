@@ -1382,6 +1382,43 @@ SIZE 给标题那档放大，FAMILY 给标题那档换族（黑体）；INK 给�
     (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
       (format pane "~a~%" (make-string count :initial-element #\─)))))
 
+(defun chat-draw-markdown-indented-block (pane marker marker-ink thunk &key bar)
+  "画一个带悬挂缩进的块：MARKER 画在左边，正文（THUNK）从 MARKER 右边起排。
+
+列表项 / 引用原先只把 `• ` / `1. ` / `│ ` 写在行首，长起来交给窗格 `:wrap`，续行就回到
+页区左沿（16），看起来像另起一段、而不是同一项。这里用 CLIM 的 `WITH-TEMPORARY-MARGINS`
+把**这一块的页区左沿**挪到正文起点，续行于是和第一行文字对齐；MARKER 在临时页区外面画，
+不跟着缩进。画完把光标 x 摆回原处（y 已经由 `TERPRI` 往下走了一行）。
+
+BAR 为真时（引用）不画 `│ ` 那个字，改成在整块左边画一条 2 像素竖线（一条输出记录）：
+dsh web 的引用是 CSS `border-left`，每一行都有；只画第一行那个 `│` 会让续行像普通缩进
+段落。竖线画在 MARKER 的宽度以内，不会压到正文。"
+  (multiple-value-bind (x0 y0)
+      (eikonal.clim:stream-cursor-position pane)
+    (let* ((marker-width (or (ignore-errors
+                              (eikonal.clim:stream-string-width pane marker))
+                             0))
+           (indent (+ x0 marker-width)))
+      (unless bar
+        (eikonal.clim:with-drawing-options (pane :ink marker-ink)
+          (format pane "~a" marker)))
+      (setf (eikonal.clim:stream-cursor-position pane) (values indent y0))
+      (eikonal.clim.extensions:with-temporary-margins
+          (pane :left `(:absolute ,indent))
+        (funcall thunk)
+        (terpri pane))
+      (when bar
+        (let ((y-end (nth-value 1 (eikonal.clim:stream-cursor-position pane))))
+          (eikonal.clim:stream-close-text-output-record pane)
+          (let ((record
+                  (eikonal.clim:with-output-to-output-record
+                      (pane 'eikonal.clim:standard-sequence-output-record)
+                    (eikonal.clim:draw-rectangle* pane (+ x0 4) y0 (+ x0 6) y-end
+                                                  :filled t :ink marker-ink))))
+            (eikonal.clim:stream-add-output-record pane record))))
+      (setf (eikonal.clim:stream-cursor-position pane)
+            (values x0 (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))))
+
 (defun chat-draw-markdown-block (pane block base-style base-ink)
   "画一个块（见 EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS）。"
   (case (getf block :kind)
@@ -1394,19 +1431,22 @@ SIZE 给标题那档放大，FAMILY 给标题那档换族（黑体）；INK 给�
                                 :size size :family *chat-heading-font-family*)
        (terpri pane)))
     (:bullet
-     (format pane "• ")
-     (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink)
-     (terpri pane))
+     (chat-draw-markdown-indented-block
+      pane "• " base-ink
+      (lambda ()
+        (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink))))
     (:numbered
-     (format pane "~a " (getf block :marker))
-     (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink)
-     (terpri pane))
+     (chat-draw-markdown-indented-block
+      pane (format nil "~a " (getf block :marker)) base-ink
+      (lambda ()
+        (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink))))
     (:quote
-     (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
-       (format pane "│ "))
-     (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink
-                              :ink eikonal.clim:+gray+)
-     (terpri pane))
+     (chat-draw-markdown-indented-block
+      pane "│ " eikonal.clim:+gray+
+      (lambda ()
+        (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink
+                                 :ink eikonal.clim:+gray+))
+      :bar t))
     (:code
      ;; CHAT-DRAW-MARKDOWN 会把相邻的 :CODE 块并成一组交给
      ;; CHAT-DRAW-MARKDOWN-CODE-BLOCK；这一支只兜底单块调用。
