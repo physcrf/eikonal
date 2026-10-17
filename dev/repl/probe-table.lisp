@@ -137,7 +137,29 @@
                  (and note-head (round (/ (+ (first (bbox note-head))
                                              (third (bbox note-head))) 2)))
                  (and code (round (/ (+ (first (bbox code)) (third (bbox code))) 2)))
-                 (and link (round (/ (+ (first (bbox link)) (third (bbox link))) 2))))))
+                 (and link (round (/ (+ (first (bbox link)) (third (bbox link))) 2)))))
+  ;; 表头那一行应该铺一层浅灰底（0.965 灰 ≈ 246）。
+  (let* ((mirror (eikonal.clim:sheet-direct-mirror
+                  (eikonal.clim:frame-top-level-sheet *climacs*)))
+         (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+         (array (and image (climi::pattern-array image)))
+         (header-rect (and note-head (bbox note-head)))
+         (gray 0))
+    (when (and array header-rect)
+      (loop for y from (second header-rect) below (fourth header-rect)
+            do (loop for x from (first header-rect)
+                     below (+ (third (bbox note-head)) 24)
+                     do (let ((pixel (aref array y x)))
+                          (let ((r (ldb (byte 8 16) pixel))
+                                (g (ldb (byte 8 8) pixel))
+                                (b (ldb (byte 8 0) pixel)))
+                            (when (and (<= 240 r 252)
+                                       (<= (abs (- r g)) 2)
+                                       (<= (abs (- g b)) 2))
+                              (incf gray)))))))
+    (check "表头铺了浅灰底"
+           (> gray 100)
+           (format nil "~a 个浅灰像素" gray))))
 
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
                 (eikonal.clim:frame-top-level-sheet *climacs*)))

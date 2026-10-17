@@ -1455,6 +1455,9 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
 (defparameter +chat-table-cell-padding+ 4
   "表格单元格左右各留的像素。")
 
+(defparameter +chat-table-header-ink+ (eikonal.clim:make-gray-color 0.965)
+  "表格表头那一行的浅灰底（dsh web 的表头有底色）。")
+
 (defun chat-table-fit-widths (pane widths available)
   "把列宽 WIDTHS 缩到总宽（含竖线）不超过 AVAILABLE；最小每列 8 像素。"
   (let* ((sep-width (chat-string-width pane " │ "))
@@ -1539,7 +1542,18 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
          (widths (chat-table-fit-widths pane widths available))
          (header-style (eikonal.clim:merge-text-styles
                         (eikonal.clim:make-text-style nil :bold nil)
-                        base-style)))
+                        base-style))
+         (total (+ (reduce #'+ widths)
+                   (* (chat-string-width pane " │ ") (1- cols))))
+         (y0 (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
+         (header-height (+ (eikonal.clim:text-style-ascent header-style pane)
+                           (eikonal.clim:text-style-descent header-style pane))))
+    ;; 表头那一行先铺一层浅灰底；画完再把光标放回表头左上，正文照常排。
+    (eikonal.clim:with-drawing-options (pane :ink +chat-table-header-ink+)
+      (eikonal.clim.extensions:draw-rounded-rectangle*
+       pane x0 y0 (+ x0 total) (+ y0 header-height)
+       :radius 4 :filled t))
+    (setf (eikonal.clim:stream-cursor-position pane) (values x0 y0))
     (labels ((draw-row (cells cell-runs style)
                (let ((y (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
                      (x x0))
@@ -1561,9 +1575,7 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
                             (incf x (+ width (chat-string-width pane " │ ")))))
                  (terpri pane))))
       (draw-row header header-runs header-style)
-      (let* ((total (+ (reduce #'+ widths)
-                       (* (chat-string-width pane " │ ") (1- cols))))
-             (char-width (max 1 (or (ignore-errors
+      (let* ((char-width (max 1 (or (ignore-errors
                                       (eikonal.clim:stream-character-width pane #\─))
                                     8))))
         (eikonal.clim:with-drawing-options (pane :ink +chat-table-border-ink+)
