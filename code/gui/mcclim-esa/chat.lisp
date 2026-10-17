@@ -1165,6 +1165,129 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
   (and (eq (chat:chat-message-role message) :assistant)
        (eq (chat:chat-message-kind message) :text)))
 
+;;; ---------------------------------------------------------------------------
+;;; 围栏代码块：一整块浅灰底卡片（照 dsh web 的 markdown code block）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; dsh web 的代码块是一整块浅灰卡片：语言标签在左上角，代码行在下面，右侧还有复制按钮。
+;;; 面板原来一行一个 `:CODE` 块、各自缩进四格画成暗红正文，块与块之间没有「这是一整块」的
+;;; 视觉边界。这里把相邻的 `:CODE` 块合成一张卡片：**背景是一条输出记录**（直接画不进
+;;; 输出历史，滚一下就没了 —— 同 CHAT-DRAW-USER-MESSAGE-BOX 那条实测），代码行照旧是顶层
+;;; 文本记录，卡片只负责底色与内边距。
+;;;
+;;; 字号比正文小一档（正文 26、代码 22）：dsh web 的代码块也是 11px 对正文 14px。语言标签
+;;; 再小一档、灰色；代码本身沿用原来的暗红。**不做复制按钮 / 语法高亮**：那要剪贴板与
+;;; 词法分析器，这一轮只对齐「一整块灰底卡片」这个形。
+
+(defparameter +chat-code-font-size+ (max 16 (- *font-size* 4))
+  "代码块字号：比正文小一档（dsh web 的代码块也比正文小）。")
+
+(defparameter +chat-code-block-padding-x+ 12)
+(defparameter +chat-code-block-padding-y+ 8)
+(defparameter +chat-code-block-header-height+ 24)
+(defparameter +chat-code-block-radius+ 8)
+(defparameter +chat-code-block-gap+ 6
+  "卡片与上一段 / 下一段之间的空隙（像素）。")
+
+(defparameter +chat-code-block-ink+ (eikonal.clim:make-gray-color 0.955)
+  "代码块底色：白底上极浅的一层灰。")
+
+(defparameter +chat-code-block-border-ink+ (eikonal.clim:make-gray-color 0.88)
+  "代码块那圈更浅的描边（dsh web 有一圈 0.5px 的边框）。")
+
+(defun chat-code-line-chunks (pane line available style)
+  "把一行代码按 AVAILABLE 像素宽切成若干段（每段都放得下），返回字符串列表。
+
+**自己切，不交给窗格的 `:wrap`**：CLIM 折出来的续行从页区左沿（16）起排，不会从卡片
+的代码内边距（x0+12）起排；长代码行会贴着卡片左边，看着像漏出去了。按字符量宽自己切，
+每一段都从同一个 x 开始画，卡片高度也就等于段数，不必再估折行。
+"
+  (if (zerop (length line))
+      (list "")
+      (eikonal.clim:with-text-style (pane style)
+        (let ((chunks '())
+              (start 0)
+              (length (length line)))
+          (loop while (< start length)
+                do (let ((end start)
+                         (width 0))
+                     (loop while (< end length)
+                           for char = (char line end)
+                           for char-width = (or (ignore-errors
+                                                 (eikonal.clim:stream-character-width
+                                                  pane char))
+                                                0)
+                           while (<= (+ width char-width) available)
+                           do (incf width char-width)
+                              (incf end))
+                     (when (= end start) (incf end))
+                     (push (subseq line start end) chunks)
+                     (setf start end)))
+          (nreverse chunks)))))
+
+(defun chat-draw-markdown-code-block (pane codes)
+  "把相邻的若干 `:CODE` 块画成一整张浅灰卡片；CODES 至少一块。
+
+卡片顶从当前光标 y 往下让 +CHAT-CODE-BLOCK-GAP+，高度按「内边距 + 可选语言标签 + 行数×
+行高 + 内边距」算；底是另一条边界。**背景先画**（一条输出记录），代码行后画，于是文字压
+在底色上。画完把光标挪到卡片下方，后面的正文不会压到卡片上。"
+  (when codes
+    (let* ((x0 (nth-value 0 (eikonal.clim:stream-cursor-position pane)))
+           (y0 (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
+           (right (chat-page-right-edge pane))
+           (style (eikonal.clim:make-text-style :fix :roman +chat-code-font-size+))
+           (ascent (eikonal.clim:text-style-ascent style pane))
+           (descent (eikonal.clim:text-style-descent style pane))
+           (line-height (+ ascent descent))
+           (language (getf (first codes) :language))
+           (header-p (and language (plusp (length language))))
+           (header-style (eikonal.clim:make-text-style :fix :roman
+                                                       (max 14 (- +chat-code-font-size+ 4))))
+           (header-height (if header-p +chat-code-block-header-height+ 0))
+           (available (max 1 (- right x0 (* 2 +chat-code-block-padding-x+))))
+           ;; 每一行先按可用宽度切成若干段（见 CHAT-CODE-LINE-CHUNKS）：段数就是卡片里
+           ;; 真正的显示行数，长行不会从卡片底下漏出去，续行也从代码内边距起排。
+           (code-chunks
+             (loop for code in codes
+                   append (chat-code-line-chunks
+                           pane (getf code :text) available style)))
+           (code-rows (length code-chunks))
+           (top (+ y0 +chat-code-block-gap+))
+           (bottom (+ top +chat-code-block-padding-y+ header-height
+                      (* line-height code-rows)
+                      +chat-code-block-padding-y+)))
+      (eikonal.clim:stream-close-text-output-record pane)
+      (let ((record
+              (eikonal.clim:with-output-to-output-record
+                  (pane 'eikonal.clim:standard-sequence-output-record)
+                (eikonal.clim.extensions:draw-rounded-rectangle*
+                 pane x0 top right bottom
+                 :ink +chat-code-block-ink+
+                 :radius +chat-code-block-radius+
+                 :filled t)
+                (eikonal.clim.extensions:draw-rounded-rectangle*
+                 pane x0 top right bottom
+                 :ink +chat-code-block-border-ink+
+                 :radius +chat-code-block-radius+
+                 :filled nil))))
+        (eikonal.clim:stream-add-output-record pane record))
+      (when header-p
+        (setf (eikonal.clim:stream-cursor-position pane)
+              (values (+ x0 +chat-code-block-padding-x+)
+                      (+ top +chat-code-block-padding-y+)))
+        (eikonal.clim:with-text-style (pane header-style)
+          (eikonal.clim:with-drawing-options (pane :ink +chat-fold-ink+)
+            (format pane "~a" language))))
+      (setf (eikonal.clim:stream-cursor-position pane)
+            (values (+ x0 +chat-code-block-padding-x+)
+                    (+ top +chat-code-block-padding-y+ header-height)))
+      (eikonal.clim:with-text-style (pane style)
+        (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+dark-red+)
+          (dolist (chunk code-chunks)
+            (format pane "~a~%" chunk))))
+      (setf (eikonal.clim:stream-cursor-position pane)
+            (values x0 (+ bottom +chat-code-block-gap+))))))
+
 ;;; 标题（用户说的「大字」）用黑体，而且是真正的粗体字重。
 ;;;
 ;;; 正文的汉字走 McCLIM 那个全局回退字体 GBSN00LP（宋体，见 documentation/local-progress.md
@@ -1273,20 +1396,33 @@ SIZE 给标题那档放大，FAMILY 给标题那档换族（黑体）；INK 给�
                               :ink eikonal.clim:+gray+)
      (terpri pane))
     (:code
-     (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+dark-red+)
-       (format pane "    ~a" (getf block :text)))
-     (terpri pane))
+     ;; CHAT-DRAW-MARKDOWN 会把相邻的 :CODE 块并成一组交给
+     ;; CHAT-DRAW-MARKDOWN-CODE-BLOCK；这一支只兜底单块调用。
+     (chat-draw-markdown-code-block pane (list block)))
     (t
      (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink)
      (terpri pane))))
 
 (defun chat-draw-markdown (pane message text)
   "把助手回答的 Markdown 画成富文本：本地解析（EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS），
-按块与 run 分段画。**不调用云端模型**，解析全在本机。"
+按块与 run 分段画。**不调用云端模型**，解析全在本机。
+
+相邻的 `:CODE` 块并成一组交给 CHAT-DRAW-MARKDOWN-CODE-BLOCK（一整张灰底卡片）；别的块
+逐块画。"
   (let ((base-style (chat-message-text-style message))
-        (base-ink (chat-message-ink message)))
-    (dolist (block (chat:chat-markdown-blocks text))
-      (chat-draw-markdown-block pane block base-style base-ink))))
+        (base-ink (chat-message-ink message))
+        (blocks (chat:chat-markdown-blocks text)))
+    (loop while blocks
+          do (let ((block (first blocks)))
+               (if (eq (getf block :kind) :code)
+                   (let ((codes '()))
+                     (loop while (and blocks
+                                      (eq (getf (first blocks) :kind) :code))
+                           do (push (pop blocks) codes))
+                     (chat-draw-markdown-code-block pane (nreverse codes)))
+                   (progn
+                     (pop blocks)
+                     (chat-draw-markdown-block pane block base-style base-ink)))))))
 
 (defun chat-draw-item (pane item)
   "画面板上的一项。

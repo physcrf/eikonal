@@ -62,7 +62,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **助手写的正文一律整段铺开**（正式回答＝助手那步没有工具调用的 `:text`，`FINAL-P`；**中间叙述**＝同一对 role/kind 但显式 `FINAL-P NIL` —— 用户 2026-10-13 明确要「中间叙述不折叠」，那是模型写给用户看的说明）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红；普通过程串是**折叠灰** `+CHAT-FOLD-INK+`，2026-10-15 从 CLIM 的 `+GRAY+` 加深成自定的 0.50）；**助手两次写话之间的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项 —— 助手正文把串截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「N 次工具调用 · N 条消息 · N 个 subagent」，只报非零的计数、全零写「已思考」，2026-10-15 起照 DSH 默认笔法）；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · 一句总结」——行首图标 2026-10-17 起是照 dsh web 那套 SVG **画**的 16×16 线稿（方框边长取正文字号 26，见 `code/gui/mcclim-esa/chat-icons.lisp`：放大镜/子午线地球/文档框/方框 `>_`/铅笔/井号/清单/问号/四角星/原子），不再用单个字符顶替（那句总结＝正文**第一句**，`CHAT-SUMMARY-PREVIEW`；**显示多长由面板宽度按像素定** —— 本机预览不按字数截断，用户 2026-10-16 要的，见 §8 2026-10-16；模型那侧另有 system prompt 要求**第一句先给总结**，见 §8 2026-10-15），展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时本回合的过程行一概不折、收尾那一下才并成最终那一条**（2026-10-15 起照 DSH 默认：可折要求回合已收尾；**更早那些回合照旧并串** —— 跑着时把整段历史都拆成单项会让一次重画从 0.3 秒涨到 2 秒以上，见 §8 2026-10-15「回车之后卡顿」；模型正在生成的思考另有固定一行的实时框，见下一行）；**折叠行与助手正文（中间叙述 / 正式回答）之间、以及你发的那条之前空一行**（2026-10-16 起：折叠行彼此之间那道缝来自折叠行自己的上边距，而折叠行下面紧接正文时没有缝；同日又要「我输入的内容前面也要空一行」，见 §8 2026-10-16；**2026-10-17 起回合收尾那段（正式回答 / 出错 / 打断说明）前面也一律空一行** —— 上一项是中间叙述时同样空，见 §8 2026-10-17）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/mcclim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（62/62）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（offscreen **140/140**；状态线跟对话区那 1 像素重叠随上下留白一起消失，见 §8 2026-10-17）、`dev/audits/check-chat-icons.lisp`（10/10，逐档离屏渲染点阵）、`dev/repl/probe-chat-icons.lisp`（面板上的图标样张，留 PPM 给人看）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（中间叙述不折）、2026-10-13（过程行按 web 的图标＋标题）、2026-10-13（过程行的行级展开）、2026-10-15（折叠策略与图标照 DSH 默认）、2026-10-15（折叠行显示正文第一句、右边留白）与 2026-10-15（回车之后卡顿） |
 | 思考实时一行滚动（流式） | ✅ 模型**正在生成**的思考由 dsh 的 `agent/assistant-stream` 分片折进会话的实时槽，面板画一行「⚛ 思考（实时） · 最新那一行」：**不画框、只占一行**（2026-10-16 去掉边框、标题与内容并成一行，见 §8 2026-10-16；2026-10-13 起内容只留最新那一行，原来固定 6 行看尾部、中间还试过整段铺开，都作废），槽变了只局部重画那一条记录（那口钟 0.25 秒看一次），**不整段重放**；那一步一落盘就清空、换成正式那条「思考」消息（跑着时它折成自己那一行，收尾后才并进过程总账） | `dev/audits/check-chat-live-reasoning.lisp`（13/13）、`dev/repl/probe-live-reasoning.lisp`（16/16，真窗口）；见 §8 2026-10-12 与 2026-10-13（实时框收成一行）、2026-10-16（不画框） |
 | 请求级失败的说明（`turn/end` 为 `:error`） | ✅ 收尾说明里带上 dsh 记的**出错代码与消息**（`EMPTY_RESPONSE` / `TRANSPORT` / `RATE_LIMIT` / `CONTEXT_WINDOW_EXCEEDED` …），不再只剩「（收尾原因：error）」；「收尾了但没有正文」与「整回合没有任何产出」两条兜底都带；退化收尾（`EMPTY_RESPONSE`）由 dsh 自动重试，面板最后拿到的是正式回答 | `dev/audits/check-chat-empty-reply.lisp`（33/33）；见 §8 2026-10-13（`:error` 收尾带出错代码） |
-| 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码）；**标题（大字）走粗体黑体**（`:HEI` 族 → 系统里的 Noto Sans CJK SC **Bold**，正文不受影响），字体的粗来自真正的 Bold 字重，不再叠画合成（见 §8 2026-10-13「字体层加 FreeType：标题用上真粗体」；再早的「标题再加重」已作废）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）、`dev/audits/check-chat-heading-font.lisp`（20/20）、`dev/repl/probe-heading-bold.lisp`（5/5，真窗口）；见 §8 2026-10-10（本机 Markdown 渲染）与 §8 2026-10-13（字体层加 FreeType） |
+| 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码；**围栏代码块 2026-10-17 起画成一整张浅灰卡片**：语言标签 + 小一档的代码字，见 §8 2026-10-17「围栏代码块」）；**标题（大字）走粗体黑体**（`:HEI` 族 → 系统里的 Noto Sans CJK SC **Bold**，正文不受影响），字体的粗来自真正的 Bold 字重，不再叠画合成（见 §8 2026-10-13「字体层加 FreeType：标题用上真粗体」；再早的「标题再加重」已作废）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（25/25）、`dev/audits/check-chat-heading-font.lisp`（20/20）、`dev/repl/probe-heading-bold.lisp`（5/5，真窗口）；见 §8 2026-10-10（本机 Markdown 渲染）与 §8 2026-10-13（字体层加 FreeType） |
 | 正文字体（中英文同一套） | ✅ 正文（编辑器、聊天、迷你缓冲）的 `:FIX` 映射到系统里的 **`Noto Sans Mono CJK SC`**（黑体，思源黑体同款设计）：拉丁**半宽**、汉字全宽（34 号下 17 / 34），等宽网格不破；`:ROMAN` / `:BOLD` 都指到它（Regular / Bold，`.ttc` 脸 7）。Noto 是 CFF 的 `.ttc`、zpb-ttf 打不开，走字体层的 FreeType 表（`*FREETYPE-FAMILIES/FACES*`）；它没有的图标字符（⚛ ⌕ ❯ ✎ ✦）与 emoji 由一条新的**「FreeType 主字体缺字 → zpb-ttf 退回」**交给 DejaVu Sans Mono 画。**斜体仍是 DejaVu Oblique**（Noto CJK 没有斜体那张脸），其中的汉字照旧由 FreeType 逐字退回（Noto Sans CJK SC Regular，脸 2）补。助手回答的标题另走 `:HEI`（同一份的 Bold），不受影响。**要重启 eikonal 才生效** | `dev/audits/check-body-font.lisp`（30/30）、`dev/audits/check-chat-heading-font.lisp`（20/20）；见 §8 2026-10-16（中文字体改成 Noto，英文字体一起换） |
 | 每条消息自己的耗时 | ⚠ 后端仍把每条自己的耗时算好记在消息上（工具从调用到结果、思考那一步的生成时间；见 `dev/audits/check-chat-dsh.lisp`），但**折叠行不再画**它（2026-10-15 起照 DSH 默认：单行没有耗时，用时在回合那一级的状态行） | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-dsh.lisp`；见 §8 2026-10-10（每条消息自己的耗时）与 §8 2026-10-15（照 DSH 默认去掉单行耗时） |
 | C-c C-c 打断回合 | ✅ 正在跑的回合可以按 `C-c C-c`（命令 `com-chat-interrupt`，M-x 里叫 "Interrupt the running turn"）请求打断：后端接 `CHAT-BACKEND-INTERRUPT`，dsh 落到 `AGENT-CANCEL (:kind :user)`；跑着时底下那行状态写「打断中……」，收尾落一条 `:interrupt` 说明「这一回合被打断了。」；空闲时不打扰后端，下一个回合开始清掉记号 | `dev/audits/check-chat-interrupt.lisp`（18/18）、`dev/audits/check-chat-dsh.lisp`（33/33）、`dev/repl/probe-chat-panel.lisp`（131/132，唯一红的是已知的分隔线像素抖动）；见 §8 2026-10-10（C-c C-c 打断） |
@@ -498,6 +498,41 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
    汉字输入已经通了。
 
 ## 8. 变更记录
+
+### 2026-10-17（围栏代码块照 dsh web 画成一整张浅灰卡片）
+
+dsh web 的 Markdown 代码块是一整块浅灰卡片：语言标签在左上角、代码在下面、右侧还有复制
+按钮。面板原来把围栏里每一行各画成一个 `:CODE` 块，只缩进四格、用暗红正文画，行与行之间
+没有「这是一整块」的视觉边界 —— 一段代码看起来像缩进过的普通段落。
+
+- **相邻 `:CODE` 块并成一组**（`chat-draw-markdown`）：`chat-markdown-blocks` 仍一行一个
+  `:CODE` 块（语言只在首行给），界面把连续的几块收成一组交给
+  `CHAT-DRAW-MARKDOWN-CODE-BLOCK`。
+- **卡片是一条输出记录**（`with-output-to-output-record` + `STREAM-ADD-OUTPUT-RECORD`）：
+  先画浅灰底 + 一圈更浅的描边，再画语言标签和代码行 —— 直接画矩形不进输出历史，滚一下
+  就没了（同 2026-10-16「我发的消息蓝框」那条实测）。卡片满页宽（左沿 = 正文左沿，右沿 =
+  页区右沿），内边距 12/8，圆角 8，上下各留 6 像素。
+- **代码字比正文小一档**：`+CHAT-CODE-FONT-SIZE+` = 22（正文 26），照 dsh web 的
+  11px 对 14px；语言标签再小一档、灰色。代码仍用原来的暗红，不做语法高亮 / 复制按钮。
+- **长代码行自己按字符宽度切段**（`CHAT-CODE-LINE-CHUNKS`）：窗格是 `:wrap`，但 CLIM
+  折出来的续行从页区左沿（16）起排，不会从卡片代码内边距（x0+12）起排；长行会贴着卡片
+  左边，像漏出去了。按可用宽度逐字符切段、每段从同一个 x 画，段数就是卡片里的显示行数，
+  卡片高度不再估折行，续行也保持缩进。
+- 画完把光标挪到卡片下方（卡片底 + 6），后面的正文不会压在卡片上。
+
+**验证**：
+
+- 新探针 `dev/repl/probe-code-block.lisp` **4/4**：代码块是一条非文本卡片记录 (15 231
+  1577 337)、代码文本记录落在卡片里面 (31 264 189 297)、卡片下面还有后续正文、卡片
+  内部取色是浅灰（不是白底）；留一张标准像 `dev/snapshots/panel-code-block.png`。
+- `probe-chat-panel` **140/140**、`probe-chat-tail` **6/6**（续画/整段重放仍逐像素一致）、
+  `check-chat-markdown` **25/25**、`check-chat-fold` **62/62**、`check-chat-user-message`
+  **23/23**；`EIKONAL_RUN=0 ./run.sh` BUILD-OK + CORE-IS-LANGUAGE-NEUTRAL +
+  CHAT-BACKEND-LOADED；`tools/check-style.py --scope main` 169 文件 0 问题。
+
+**没验到的**：真窗口里长代码行折行后的观感（探针用 1600 宽、代码行没折；窄面板按字符
+切段的逻辑没有单独截一张图）；复制按钮 / 语法高亮 / 横向滚动都没有做 —— 只对齐了「一整
+块灰底卡片」这个形。
 
 ### 2026-10-17（滚动归属：翻上去看历史时，新消息不把人拽回底部）
 
