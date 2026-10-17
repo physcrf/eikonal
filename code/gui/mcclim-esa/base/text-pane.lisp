@@ -17,6 +17,12 @@
 ;;; 26 px DejaVu Sans Mono, the :FIX :ROMAN face, has the same cap and x height
 ;;; as JetBrains Mono (18.95/14.22 px vs 18.98/14.30 px); only the line height
 ;;; is tighter (DejaVu 30 px, JetBrains Mono 35 px).
+;;;
+;;; 2026-10-16: the :FIX body font became Noto Sans Mono CJK SC (see
+;;; cjk-font.lisp) and this size was left at 26.  Noto Mono's Latin is
+;;; half-width (a 13 px cell at 26), narrower than DejaVu's, so the cells no
+;;; longer line up with the Emacs beside it.  Ask before changing it: this one
+;;; number feeds the body, the line height and the initial window size.
 (defparameter *font-size* 26)
 
 (defparameter *default-text-style*

@@ -24,8 +24,15 @@
                (:file "tab-bar")
                ;; 窗口分区（分/合窗格）：见 windows.lisp
                (:file "windows")
+               ;; 窗口在屏幕上的位置（上次开在哪儿，下次开回哪儿）：见 window-position.lisp。
+               ;; 接在 gui 之后 —— 它给 climacs frame 挂窗口事件方法；与 windows 同属窗口
+               ;; 几何这一摊。
+               (:file "window-position")
                ;; 切模式：换掉各窗格上的视图，见 mode.lisp
                (:file "mode")
+               ;; 过程行/工具行的行首图标：照 dsh web 的线稿在 16×16 网格上画，
+               ;; 见 chat-icons.lisp。**接在 chat 之前**：chat.lisp 的折叠行要用它。
+               (:file "chat-icons")
                ;; 聊天框：独立的 frame（主聊天口）与每个标签页自己的那个，见 chat.lisp
                (:file "chat")
                ;; 模型向人提问（面板上问、迷你缓冲读答案）：接着 chat.lisp，它要用那里的

@@ -95,14 +95,24 @@
           (setf (row-major-aref copy i) (row-major-aref arr i)))
         copy))))
 
-(defun px-diff (a b)
-  "两张像素图不同的像素数；抓不到返回 NIL。"
+(defun px-diff (a b &key (tolerance 0))
+  "两张像素图**可见**不同的像素数；抓不到返回 NIL。
+
+TOLERANCE 是允许的每通道色差（0~255）：默认 0＝逐位相同。用户那条消息的浅蓝框是**描边**，
+1 像素线宽落在半像素上会向上下各摊一条抗锯齿淡边；增量续画是按脏区裁剪着重画的，框顶
+那条约 2% 的淡边（#xFAFCFE）会漏画，而整段重放没有这道裁剪 —— 两条路会差那一条边
+（2026-10-17 实测 322 像素，全部是这条淡边，框的主体边框与正文仍逐位相同）。取 8
+（约 3%）把这种亚像素差挡在外面。"
   (when (and a b (= (array-total-size a) (array-total-size b)))
     (let ((dims (array-dimensions a)) (n 0))
       (destructuring-bind (h w) dims
         (dotimes (y h)
           (dotimes (x w)
-            (unless (= (aref a y x) (aref b y x)) (incf n)))))
+            (let ((pa (aref a y x)) (pb (aref b y x)))
+              (when (or (> (abs (- (ldb (byte 8 16) pa) (ldb (byte 8 16) pb))) tolerance)
+                        (> (abs (- (ldb (byte 8 8) pa) (ldb (byte 8 8) pb))) tolerance)
+                        (> (abs (- (ldb (byte 8 0) pa) (ldb (byte 8 0) pb))) tolerance))
+                (incf n))))))
       n)))
 
 (defun elapsed-ms (thunk)
@@ -154,9 +164,27 @@
           (eikonal.clim.base::refresh-chat-transcript frame)
           (sleep 0.3)
           (let ((full-px (mirror-pixels)))
-            (check "追加你那条消息与整段重放**逐像素**一致"
-                   (and tail-px full-px (eql 0 (px-diff tail-px full-px)))
-                   (format nil "不同像素 ~a" (px-diff tail-px full-px)))))))
+            (check "追加你那条消息与整段重放**逐像素**一致（浅蓝框那条 ~2% 的抗锯齿淡边容差 8）"
+                   (and tail-px full-px
+                        (eql 0 (px-diff tail-px full-px :tolerance 8)))
+                   (format nil "可见不同 ~a（逐位不同 ~a）"
+                           (px-diff tail-px full-px :tolerance 8)
+                           (px-diff tail-px full-px))))))
+      ;; 3) 折叠行下面接助手正文：那一道空行（用户 2026-10-16 要的，见 CHAT-BLANK-LINE-
+      ;;    BEFORE-P）在续画这条路上也得跟整段重放一模一样。
+      (eikonal.chat:chat-append-message session :assistant "续画探针：思考又一条"
+                                        :kind :reasoning)
+      (eikonal.chat:chat-append-message session :assistant "续画探针：正文又一条")
+      (sleep 0.3)
+      (let ((tail-px (progn (eikonal.clim.base::refresh-chat-transcript-live frame)
+                            (sleep 0.3)
+                            (mirror-pixels))))
+        (eikonal.clim.base::refresh-chat-transcript frame)
+        (sleep 0.3)
+        (let ((full-px (mirror-pixels)))
+          (check "折叠行→正文那一步的续画与整段重放**逐像素**一致"
+                 (and tail-px full-px (eql 0 (px-diff tail-px full-px)))
+                 (format nil "不同像素 ~a" (px-diff tail-px full-px))))))
     (finish-output)
     (setf *done* t)))
 

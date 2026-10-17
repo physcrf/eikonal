@@ -125,10 +125,11 @@ TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。�
 (defun chat-tool-display-category (tool-name)
   "工具名 → 展示档（图标 + 标题）。认不出的（含 NIL）算 `:generic`。
 
-档位照 DSH 默认的工具行分类（`ui-tool` 的 TOOL_VARIANTS）：搜索（grep/glob）、网页搜索
-（web_search —— 它另有专用行，用 globe 那一档）、读取（read/read_image/web_fetch/查看类）、
-终端（bash/pwsh）、编辑（edit/write）、代码（run_code）、别的（others）。图标本身由界面画
-（见 GUI 的 CHAT-CATEGORY-GLYPH）。"
+档位照 DSH 默认的工具行分类（`ui-tool` 的 TOOL_VARIANTS、以及 web_search / todo_write 那两条
+带自己行的 keyed toolview）：搜索（grep/glob）、网页搜索（web_search —— 它另有专用行，用
+globe 那一档）、读取（read/read_image/web_fetch/查看类）、终端（bash/pwsh）、编辑
+（edit/write）、代码（run_code）、清单（todo_write）、别的（others）。图标本身由界面**画**
+（见 GUI 的 CHAT-ICONS.LISP：照 dsh web 那套 SVG 的 16×16 线稿）。"
   (cond
     ((null tool-name) :generic)
     ((member tool-name '("grep" "glob") :test #'string-equal) :search)
@@ -140,11 +141,12 @@ TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。�
     ((member tool-name '("bash" "pwsh") :test #'string-equal) :terminal)
     ((member tool-name '("edit" "write") :test #'string-equal) :edit)
     ((member tool-name '("run_code") :test #'string-equal) :code)
+    ((member tool-name '("todo_write") :test #'string-equal) :checklist)
     (t :generic)))
 
 (defun chat-message-display-category (message)
   "这条消息那行前面画哪个图标：`:think` / `:search` / `:globe` / `:browse` / `:terminal` /
-`:edit` / `:code` / `:question` / `:generic`。
+`:edit` / `:code` / `:checklist` / `:question` / `:generic`。
 
 推理是 `:think`（DSH 默认的 IconThinkOutline）；工具调用与工具结果按工具名分档（见
 CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutline）；别的
@@ -167,6 +169,7 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
     ("edit" . "编辑")
     ("write" . "写入")
     ("run_code" . "代码")
+    ("todo_write" . "更新任务清单")
     ("cordis_package_inspect" . "查看")
     ("cordis_runtime_inspect" . "查看")
     ("cordis_run" . "运行 Cordis 插件")

@@ -821,13 +821,46 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
     (sleep 0.8)
     (let* ((text (transcript-text))
-           (icon (string (eikonal.clim.base::chat-category-glyph :think)))
            (at (search "思考 · " text))
            (summary-at (search "隔离的思考正文" text))
            (summary-end (and summary-at (+ summary-at (length "隔离的思考正文")))))
       (check "孤立思考那行是「[图标] 思考 · 一句话总结」"
-             (and at (search icon text) summary-at)
+             (and at summary-at)
              (format nil "~s" (subseq text at (min (length text) (+ at 20)))))
+      ;; 行首那个图标现在是**画**出来的 +CHAT-ICON-BOX+ 方框（见 chat-icons.lisp），不在
+      ;; 文本里 —— 所以这里量像素：「思考 · 」那条文本记录左边那 16 px 里要有墨。
+      (let* ((records (transcript-text-records))
+             (title (find-if (lambda (record) (search "思考 · " (first record))) records)))
+        ;; 行首那个图标是**画**上去的一条输出记录（见 chat-icons.lisp），不在文本里 ——
+        ;; 文本记录那棵树里找不到它，于是这一条查**输出历史**：那条记录的外接矩形应当是
+        ;; 方框大小、就在「思考 · 」那条文本记录的左边，而且 y 与它同一行。
+        ;;
+        ;; 为什么不量镜像像素：文本记录的坐标是**输出历史坐标**（滚动量算在里面），过窗格
+        ;; 原生变换会再减一次滚动，量到窗口外去（2026-10-17 实测：y 量成 1330，窗口只有
+        ;; 1300）。记录之间比坐标是对的，跨到镜像要另找映射 —— 不值得，这一条查结构更准。
+        (let* ((box eikonal.clim.base::+chat-icon-box+)
+               (records '()))
+          (labels ((walk (record)
+                     (push record records)
+                     (map nil #'walk (eikonal.clim:output-record-children record))))
+            (walk (eikonal.clim:stream-output-history *transcript*)))
+          (let ((icon (and title
+                           (find-if (lambda (record)
+                                      (multiple-value-bind (x1 y1 x2 y2)
+                                          (eikonal.clim:bounding-rectangle* record)
+                                        (and (<= (- box 4) (- x2 x1) (+ box 4))
+                                             (<= (- box 4) (- y2 y1) (+ box 4))
+                                             (<= x2 (second title))
+                                             (>= x2 (- (second title) 40))
+                                             (<= y1 (fifth title))
+                                             (>= y2 (third title)))))
+                                    records))))
+            (check "行首真画着思考那个图标（输出历史里有一条方框大小的记录，就在标题左边）"
+                   (not (null icon))
+                   (if icon
+                       (format nil "图标记录 ~a" (type-of icon))
+                       (format nil "标题 x1=~a，历史里 ~a 条记录，没找到方框大小的那条"
+                               (and title (second title)) (length records)))))))
       (check "折叠行不画最右端的箭头（用户 2026-10-15 去掉的）"
              (and summary-at
                   (null (position #\▸ text :start summary-end))
@@ -840,10 +873,8 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
         (when region
           (click-pane *transcript* 20 (round (+ (second region) (third region)) 2))
           (sleep 0.5)
-           (check "点一下展开：图标 + 标题那行也在，正文真画出来"
-                  (let ((after (transcript-text)))
-                    (and (search "隔离的思考正文" after)
-                         (search icon after)))))))))
+           (check "点一下展开：标题那行也在，正文真画出来"
+                  (search "隔离的思考正文" (transcript-text))))))))
 
 ;;; 6e) 助手写的正文（正式回答与中间叙述）都不带「dsh：」前缀（用户 2026-10-15 要的）
 ;;;
@@ -1393,15 +1424,17 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                   (eikonal.clim.base::frame-chat-session frame)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 12) 你发的那条：靠右显示 + 一行发送时间
+;;; 12) 你发的那条：靠右显示 + 发送时间在正文下面 + 外面一圈浅蓝框
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 用户 2026-10-15 要的。这里直接往当前会话里追一条**时间戳固定**的用户消息与一条助手
-;;; 正文（不走回合），重画之后按文本输出记录的矩形量位置：你的正文块的**右沿**贴着面板
-;;; 右边（留一档边距），助手正文作对照 —— 它仍靠左。时间那行的字符串里带上 `HH:MM`。
+;;; 用户 2026-10-15 要的靠右；2026-10-16 又要求**不写「你」、时间放内容下面**，再要求
+;;; 「我输入的内容用浅蓝色框住」。这里直接往当前会话里追一条**时间戳固定**的用户消息与一条
+;;; 助手正文（不走回合），重画之后按文本输出记录的矩形量位置：你的正文块的**右沿**贴着面板
+;;; 右边（留一档边距），助手正文作对照 —— 它仍靠左。时间那行只写 `HH:MM`、按矩形 y 量在正
+;;; 文**下面**，字符串里不再有「你」；浅蓝框另数像素（框是另画的，不在文本记录树里）。
 ;;;
 ;;; 为什么按矩形量：这一条问的就是「画在哪儿」，而矩形是绘制层给出的事实；只查字符串
-;;; 出没出现证明不了靠右。
+;;; 出没出现证明不了靠右、也证明不了时间在下面。
 
 (let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
        (stamp (encode-universal-time 0 45 9 1 1 2024))
@@ -1415,25 +1448,197 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (let* ((records (transcript-text-records))
          (width (eikonal.clim:bounding-rectangle-width *transcript*))
          (body (find-if (lambda (record) (search mine (first record))) records))
-         (header (find-if (lambda (record)
-                            (and (search "你 · " (first record))
-                                 (search "09:45" (first record))))
-                          records))
+         (time-line (find-if (lambda (record) (search "09:45" (first record)))
+                             records))
          (reply (find-if (lambda (record) (search "左边那条作对照" (first record)))
                          records)))
     (check "你的消息**靠右**画：右沿贴到面板右边（留一档边距）"
            (and body (>= (fourth body) (- width 80)))
            (format nil "面板宽 ~a；你的正文 x=(~a ~a)" width (second body) (fourth body)))
-    (check "那条消息带上发送时间：`你 · 09:45` 那一行也在，且同样贴右"
-           (and header
-                (search "你 · 09:45" (first header))
-                (>= (fourth header) (- width 80)))
-           (format nil "~s" (and header (first header))))
+    (check "发送时间只写 `09:45`（不带「你」）、贴右、且在**正文下面**"
+           (and time-line
+                (not (search "你" (first time-line)))
+                (>= (fourth time-line) (- width 80))
+                ;; 「在下面」按矩形量：时间那行的顶在正文那行的顶**之下**（y 向下增），
+                ;; 比按 records 的下标稳 —— 一条 format 会被拆成几段文本记录。
+                (> (third time-line) (third body)))
+           (format nil "~s  y: 正文 ~a / 时间 ~a；右沿 ~a/~a"
+                   (and time-line (first time-line))
+                   (and body (third body)) (and time-line (third time-line))
+                   (and body (fourth body)) (and time-line (fourth time-line))))
     (check "助手正文仍靠左（作对照：它的右沿明显不贴面板右边）"
            (and reply
                 (< (fourth reply) (- width 80))
                 (> (fourth body) (fourth reply)))
            (format nil "面板宽 ~a；助手正文 x=(~a ~a)" width (second reply) (fourth reply)))))
+
+;;; 用户 2026-10-16 又要「我输入的内容用浅蓝色框住」。框是一条**自己的顶层输出记录**
+;;; （`WITH-OUTPUT-TO-OUTPUT-RECORD` + `STREAM-ADD-OUTPUT-RECORD`，见 chat.lisp 的
+;;; CHAT-DRAW-USER-MESSAGE-BOX），不套在正文外面（理由见 CHAT-DRAW-USER-MESSAGE），所以在
+;;; **文本**记录那棵树里看不到它 —— 但它在输出历史里（那正是它能在滚动/重放后活下来的
+;;; 原因）。这里验两件事：直接数**像素**（框真画在镜像上），再验**框是输出历史里的一条
+;;; 非文本顶层记录**（框能在滚动后重画，2026-10-16 用户报「没有蓝色框」的根因就是原来那条
+;;; 直接 DRAW-* 的墨不进输出历史）。像素那段：+CHAT-USER-MESSAGE-BORDER-INK+ 那一档浅蓝，
+;;; 那 1 像素宽的边线落在分数坐标上、跟白底各混一半，实测最常见的是 (204 226 247)
+;;; （全色 (153 199 240) 与白各半）；取这段混合色，并要 G 明显高于 R 一档，把链接 / 高亮
+;;; 那种纯蓝的抗锯齿过渡挡在外面。
+
+(let* ((image (mirror-image *climacs*))
+       (array (and image (climi::pattern-array image)))
+       (iw (and image (climi::pattern-width image)))
+       (ih (and image (climi::pattern-height image)))
+       (count 0))
+  (when (and array iw ih)
+    (dotimes (y ih)
+      (dotimes (x iw)
+        (let* ((pixel (aref array y x))
+               (r (ldb (byte 8 16) pixel))
+               (g (ldb (byte 8 8) pixel))
+               (b (ldb (byte 8 0) pixel)))
+          (when (and (<= 175 r 215) (<= 210 g 235) (<= 242 b 252)
+                     (>= (- g r) 8))
+            (incf count))))))
+  (check "你自己那条外面真画出了浅蓝框（整幅镜像里数得到那一圈浅蓝像素）"
+         (>= count 50)
+         (format nil "浅蓝像素 ~a 个（镜像 ~a x ~a）" count iw ih)))
+
+;; 框是输出历史里的一条**非文本**顶层记录：不是文本记录（TEXT-DISPLAYED-OUTPUT-RECORD-P），
+;; 但外接矩形是那一条消息的框（宽 ≥ 100、高 ≥ 20）。有它才算「框进了输出历史」。
+(let ((box (find-if (lambda (record)
+                      (and (not (eikonal.clim:text-displayed-output-record-p record))
+                           (>= (eikonal.clim:bounding-rectangle-width record) 100)
+                           (>= (eikonal.clim:bounding-rectangle-height record) 20)))
+                    (eikonal.clim:output-record-children
+                     (eikonal.clim:stream-output-history *transcript*)))))
+  (check "浅蓝框是输出历史里的一条非文本顶层记录（滚动/重放后还能画回来）"
+         (not (null box))
+         (format nil "框记录 ~s，矩形 ~s"
+                 (and box (class-name (class-of box)))
+                 (and box (multiple-value-list
+                           (eikonal.clim:bounding-rectangle* box))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 13) 折叠行与助手正文之间空一行（用户 2026-10-16 要的）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 折叠行彼此之间本来就隔着一行（折叠行自身带的那道上边距），可折叠行**下面**紧接助手的
+;;; 中间叙述 / 正式回答时一点缝都没有。这一节造「折叠项 → 中间叙述 → 折叠项 → 正式回答」，
+;;; 按文本输出记录的矩形量：折叠行下面那道缝至少半个行高；并且**只补这一侧** —— 正文下面接
+;;; 折叠行的那道间隔来自折叠行自己的上边距，不该被加成两行。
+;;;
+;;; 为什么按矩形量：这是「隔了多高」的问题，字符串里看不出来（空行本身是个空文本记录）。
+
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+  (eikonal.chat:chat-append-message
+   session :assistant "间隔甲：一条折叠的工具结果。" :kind :tool-result)
+  (eikonal.chat:chat-append-message
+   session :assistant "间隔乙：中间叙述不折。" :kind :text :final-p nil)
+  (eikonal.chat:chat-append-message
+   session :assistant "间隔丙：一条折叠的思考。" :kind :reasoning)
+  (eikonal.chat:chat-append-message
+   session :assistant "间隔丁：正式回答不折。" :kind :text :final-p t)
+  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+  (sleep 0.8)
+  (let* ((records (transcript-text-records))
+         (row (lambda (needle)
+                (find-if (lambda (record) (search needle (first record))) records)))
+         (fold-a (funcall row "间隔甲"))
+         (narration (funcall row "间隔乙"))
+         (fold-b (funcall row "间隔丙"))
+         (final (funcall row "间隔丁"))
+         (fold-to-narration (and fold-a narration
+                                 (- (third narration) (fifth fold-a))))
+         (narration-to-fold (and narration fold-b
+                                 (- (third fold-b) (fifth narration))))
+         (fold-to-final (and fold-b final
+                             (- (third final) (fifth fold-b))))
+         (line-height (and narration (- (fifth narration) (third narration)))))
+    (check "折叠行下面接**中间叙述**：空出了一档行高（不是粘在一起）"
+           (and fold-to-narration line-height
+                (> fold-to-narration (* 0.6 line-height)))
+           (format nil "折叠→叙述 ~a 像素，行高 ~a" fold-to-narration line-height))
+    (check "折叠行下面接**正式回答**：同样空出一档行高"
+           (and fold-to-final line-height
+                (> fold-to-final (* 0.6 line-height)))
+           (format nil "折叠→回答 ~a 像素，行高 ~a" fold-to-final line-height))
+    (check "只补**折叠行 → 正文**这一侧：正文下面接折叠行那道间隔没被加成两行"
+           (and fold-to-narration narration-to-fold
+                (> fold-to-narration narration-to-fold))
+           (format nil "折叠→叙述 ~a，叙述→折叠 ~a" fold-to-narration narration-to-fold))))
+
+;;; ---------------------------------------------------------------------------
+;;; 14) 对话显示区域离面板左右边沿各留一档
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-10-16 要「面板显示区域离左右边界稍微留一点距离」。做法是给对话窗格一条
+;;; TEXT-MARGINS（见 +CHAT-TRANSCRIPT-SIDE-MARGIN+，左右各一档；右边另有
+;;; +CHAT-TRANSCRIPT-RIGHT-INK-SLACK+ 一档墨外溢余量，见 §8 2026-10-16「正式回答撞右边」）。
+;;; 这里按文本输出记录的矩形与窗格宽度量：最左的 x1 要真让开一档，**可见的**最右 x2 不许顶到
+;;; 窗格右沿（右边那档 slack 是让多段 run 探出的墨吃在里面的，可见边界仍是 side-margin），
+;;; 页宽正好比窗格窄「左 + 右（side + slack）」。
+;;;
+;;; 为什么按矩形量：这是「画在哪儿」的问题，字符串里看不出来；页宽那一条顺手钉住
+;;; CHAT-PAGE-RIGHT-EDGE 取的确实是页区右沿 —— 第 12 节那些靠右的东西都拿它当基准。
+;;;
+;;; 用的还是前面那些消息（第 12、13 节造的都在当前帧里），不必再动会话。
+
+(let* ((records (transcript-text-records))
+       (width (eikonal.clim:bounding-rectangle-width *transcript*))
+       (margin eikonal.clim.base::+chat-transcript-side-margin+)
+       (slack eikonal.clim.base::+chat-transcript-right-ink-slack+)
+       (left (reduce #'min records :key #'second :initial-value width))
+       (right (reduce #'max records :key #'fourth :initial-value 0))
+       (page (ignore-errors
+              (eikonal.clim.extensions:stream-line-width *transcript*))))
+  (check "对话正文左边真让开了一档（最左的文本 x1 就在边距上）"
+         (>= left (- margin 4))
+         (format nil "页面最左 x1=~a，边距 ~a，窗格宽 ~a" left margin width))
+  (check "对话正文右边留着那一档（最右的文本 x2 没顶到窗格右沿）"
+         (and (plusp right) (<= right (- width margin)))
+         (format nil "页面最右 x2=~a，窗格宽 ~a，可见边距 ~a" right width margin))
+  (check "页宽正好比窗格窄「左 + 右（side + slack）」（两档都生效了）"
+         (and page (numberp page)
+              (<= (abs (- page (- width (* 2 margin) slack))) 2))
+         (format nil "页宽 ~a，窗格宽 ~a，边距 ~a，右余量 ~a" page width margin slack)))
+
+;;; ---------------------------------------------------------------------------
+;;; 15) 多段 run 的行（行内代码 / 链接）不会探出**可见的**右边距
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-10-16 报「正式回答和右边边界撞上了」。查下来是 CLIM 逐输出记录换行：
+;;; 一行里带行内代码 / 链接这种多段 run 时，最后一段的墨会探出页区右沿约 8 像素
+;;;（单段纯文本不探）。右边因此加了 +CHAT-TRANSCRIPT-RIGHT-INK-SLACK+ 一档（见 chat.lisp
+;;; 上的长注释）：页区右沿提前，探出来的墨吃在余量里，**可见的最右墨**仍落在离窗格
+;;; SIDE-MARGIN 以内。这一节真塞进这种内容，按记录矩形量最右的 x2 不许超过
+;;; WIDTH - SIDE-MARGIN（旧行为下这条会红：实测最右到 1592，阈值 1584）。
+
+(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+       (inline (concatenate 'string
+                            "看看行内代码 "
+                            (with-output-to-string (o)
+                              (dotimes (i 40)
+                                (write-string "`some/path/to/a/file.lisp` " o)))
+                            "完"))
+       (link (concatenate 'string
+                          "见这个链接 "
+                          (with-output-to-string (o)
+                            (dotimes (i 10)
+                              (write-string "https://example.com/a/very/long/path/no/spaces " o))))))
+  (eikonal.chat:chat-append-message session :assistant inline :kind :text)
+  (eikonal.chat:chat-append-message session :assistant link :kind :text)
+  (eikonal.clim.base::refresh-chat-transcript *climacs*)
+  (sleep 1)
+  (let* ((records (transcript-text-records))
+         (width (eikonal.clim:bounding-rectangle-width *transcript*))
+         (margin eikonal.clim.base::+chat-transcript-side-margin+)
+         (right (reduce #'max records :key #'fourth :initial-value 0)))
+    (check "带行内代码/链接的多段行没探出可见的右边距（没撞到窗格右沿）"
+           (and (plusp right) (<= right (- width margin)))
+           (format nil "最右 x2=~a，窗格宽 ~a，可见边距 ~a" right width margin))))
+
+;; 最后留一张整幅镜像，给「图标是不是 dsh web 那套」这种要**看**的事情用（路径固定在工作区里，
+;; 免得 /tmp 那种一次性的地方跑完就没了）。
+(shoot *climacs* "/home/crf/.quicklisp/local-projects/_icon-cmp/panel-final.ppm" "最终面板")
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%" *checks* *failures*)
 (format t "~&@@@ PROBE-DONE~%")

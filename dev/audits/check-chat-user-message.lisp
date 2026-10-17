@@ -92,6 +92,52 @@
              (eikonal.chat:make-chat-message :user "过程" :kind :reasoning))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 3b. 你那条之前空一行（CHAT-BLANK-LINE-BEFORE-P）：用户 2026-10-16 要的
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 上一回合的回答与这一问之间原来始终连着，蓝框像贴在回答尾巴上；现在只要前面画过东西
+;;; 就先空一行（会话第一句之前没东西，不空）。折叠行 → 助手正文那道空行照旧。
+
+(let* ((ask (eikonal.chat:make-chat-message :user "我问一句"))
+       (answer (eikonal.chat:make-chat-message :assistant "回答"))
+       (reasoning (eikonal.chat:make-chat-message :assistant "想" :kind :reasoning))
+       (blank-p (lambda (previous item)
+                  (eikonal.clim.base::chat-blank-line-before-p previous item))))
+  (check "上一项是助手回答时，你那条之前空一行"
+         (funcall blank-p answer ask))
+  (check "会话第一句（前面没东西）不空行"
+         (not (funcall blank-p nil ask)))
+  (check "上一项也是你那条时照旧空一行（连着问也不粘）"
+         (funcall blank-p ask ask))
+  (check "助手正文之前仍按旧规则：只有紧跟折叠行才空一行"
+         (and (funcall blank-p reasoning answer)
+              (not (funcall blank-p answer answer))
+              (not (funcall blank-p nil answer))))
+  (check "反方向（你那条 → 折叠行）不空：折叠行自带那道缝"
+         (not (funcall blank-p ask reasoning))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3b. 你那条的正文字重：不是粗体（用户 2026-10-16 要的「字体不用黑体」）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 面板原来把你自己那条画成粗体，用它跟回答分开；用户看过之后说「字体不用黑体」（指的是
+;;; 自己那条的字重，别的都不动）。现在与别的消息同一档常规字重，身份只靠靠右 + 浅蓝框 +
+;;; 下面的时间。这里钉住「不是 :BOLD」；框与靠右的排版在真窗口探针里。
+
+(check "你那条的正文是常规字重（不是粗体）"
+       (let ((style (eikonal.clim.base::chat-message-text-style
+                     (eikonal.chat:make-chat-message :user "我说的"))))
+         (eq (eikonal.clim:text-style-face style) :roman))
+       (format nil "~s"
+               (eikonal.clim.base::chat-message-text-style
+                (eikonal.chat:make-chat-message :user "我说的"))))
+
+(check "助手正文没被牵连（仍是窗格默认那一档）"
+       (eq (eikonal.clim.base::chat-message-text-style
+            (eikonal.chat:make-chat-message :assistant "它说的"))
+           eikonal.clim.base::*info-pane-text-style*))
+
+;;; ---------------------------------------------------------------------------
 ;;; 4. 宽度量不到时的兜底
 ;;; ---------------------------------------------------------------------------
 

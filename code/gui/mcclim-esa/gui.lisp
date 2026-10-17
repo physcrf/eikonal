@@ -11,6 +11,11 @@
 (declaim (ftype (function (t) t) make-chat-rack))
 ;; 同理：DISPLAY-INFO 要它写「目录 + 模型名」那一行（见 CHAT-DIRECTORY-AND-MODEL-LINE）。
 (declaim (ftype (function (t t) t) chat-directory-and-model-line))
+;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
+;; window-position），而 CLIMACS 要读/写它 —— 先说一声，免得编译时当成没这个函数。
+(declaim (ftype (function () t) read-window-position))
+(declaim (ftype (function (t) t) restore-window-position-at-startup))
+(declaim (ftype (function () t) flush-window-position))
 
 (defparameter *window-width* 1600)
 
@@ -432,16 +437,29 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
   ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 dsh，恢复
   ;; 出来的会话才接得上真后端。文件不在/读不动都当没有，不挡启动。
   (chat:chat-store-load)
-  (let ((frame (eikonal.clim:make-application-frame 'climacs)))
-    (flet ((run ()
-             ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时
-             ;; 文件）；放 UNWIND-PROTECT 里，窗口异常关掉也不会漏。核心只依赖
-             ;; EIKONAL.CHAT 的协议，具体后端注册在那边。
-             (unwind-protect (eikonal.clim:run-frame-top-level frame)
-               (chat:shutdown-chat))))
-      (if new-process
-          (eikonal.clim.sys:make-process #'run :name process-name)
-          (run)))))
+  ;; 上次退出时窗口在屏幕上的位置（见 window-position.lisp）：分两道摆。先交给 frame 的
+  ;; 几何槽 `:LEFT` / `:TOP`，让窗口**显示时就靠近**目标位置；再由窗口位置那一层在窗口
+  ;; 显示出来后精确摆一次。只走几何槽会被窗口管理器按标题栏加一道偏移，每重启一次就往下漂
+  ;; 一点；只等显示出来再摆则窗口会先从窗口管理器的默认位置跳过去。两道都做，起点近、
+  ;; 终点准。没有上次的位置（第一次开、或文件读不回来）就什么都不做，照旧由窗口管理器摆。
+  (let ((position (read-window-position)))
+    (restore-window-position-at-startup position)
+    (let ((frame (if position
+                     (eikonal.clim:make-application-frame 'climacs
+                                                          :left (first position)
+                                                          :top (second position))
+                     (eikonal.clim:make-application-frame 'climacs))))
+      (flet ((run ()
+               ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时
+               ;; 文件）；放 UNWIND-PROTECT 里，窗口异常关掉也不会漏。核心只依赖
+               ;; EIKONAL.CHAT 的协议，具体后端注册在那边。窗口位置也在这时兜底写一次：
+               ;; 拖动时按秒节流，最后一下可能还没落盘（见 FLUSH-WINDOW-POSITION）。
+               (unwind-protect (eikonal.clim:run-frame-top-level frame)
+                 (flush-window-position)
+                 (chat:shutdown-chat))))
+        (if new-process
+            (eikonal.clim.sys:make-process #'run :name process-name)
+            (run))))))
 
 (defmethod eikonal.clim:frame-standard-input ((frame climacs))
   (eikonal.clim:find-pane-named frame 'minibuffer))

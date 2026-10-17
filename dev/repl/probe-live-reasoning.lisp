@@ -1,7 +1,7 @@
-;;; 实时思考框的活窗口探针：真开一个编辑器窗口，往会话的实时槽里灌思考，看面板上那个
-;;; 「思考（实时）」框**固定一行、只显示最新那一行**、刷新只局部重画这一条记录（不整段重放
-;;; 对话面板），槽清空之后框收掉；再看**回合跑着时过程内容也折、只是先不并串**（每条过程
-;;; 各占一行摘要，收尾回 :idle 才并成最终那一条总账）。
+;;; 实时思考行的活窗口探针：真开一个编辑器窗口，往会话的实时槽里灌思考，看面板上那行
+;;; 「⚛ 思考（实时） · 最新那一行」**不画框、只占一行**、刷新只局部重画这一条记录（不整段
+;;; 重放对话面板），槽清空之后那行收掉；再看**回合跑着时过程内容也折、只是先不并串**（每条
+;;; 过程各占一行摘要，收尾回 :idle 才并成最终那一条总账）。
 ;;;
 ;;;   sbcl --non-interactive --load probe-live-reasoning.lisp
 ;;;   # 不占屏幕：SDL_VIDEODRIVER=offscreen DISPLAY=:0 sbcl --non-interactive --load …
@@ -99,6 +99,17 @@
   (let ((record (live-record)))
     (and record (output-record-strings record))))
 
+(defun record-has-border-p (record)
+  "RECORD 这棵树里有没有「带边框」的记录（类名里含 BORDER）。
+
+用户 2026-10-16 要实时行「不显式把框画出来」：实现上直接不再调
+SURROUNDING-OUTPUT-WITH-BORDER，所以记录树里一个 BORDER 记录都不该有 —— 这条比数像素
+便宜，也正好钉住「那一笔不画」这件事。"
+  (labels ((walk (r)
+             (or (search "BORDER" (symbol-name (class-name (class-of r))))
+                 (some #'walk (ignore-errors (eikonal.clim:output-record-children r))))))
+    (walk record)))
+
 (defun transcript-text ()
   "把对话区最近一帧画出来的文本按顺序拼起来（抠整段面板用）。"
   (output-record-strings (eikonal.clim:stream-output-history (transcript-pane))))
@@ -136,11 +147,19 @@
 (eikonal.chat:chat-session-note-live-reasoning (frame-session) (show-text 12))
 (refresh-all)
 (sleep 0.5)
-(check "实时思考框画出来了（记录在、标题在）"
+(check "实时行画出来了（记录在、标题在）"
        (let ((text (live-text)))
          (and text (search "思考（实时）" text)))
        (format nil "~s" (live-text)))
-(check "框里只有最新一行：line-12 在、line-01 不在"
+(check "不显式画框：记录树里没有一个带边框的记录"
+       (let ((record (live-record)))
+         (and record (not (record-has-border-p record))))
+       (format nil "~s" (live-record)))
+(check "标题与内容同一行（「思考（实时） · line-12」整串在）"
+       (let ((text (live-text)))
+         (and text (search "思考（实时） · line-12" text)))
+       (format nil "~s" (live-text)))
+(check "行里只有最新一行：line-12 在、line-01 不在"
        (let ((text (live-text)))
          (and text
               (search "line-12" text)

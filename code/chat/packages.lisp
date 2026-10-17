@@ -97,7 +97,6 @@
    #:chat-summary-updated-hook
    #:chat-register-summary-updated-hook
    #:chat-summary-clear
-   #:+chat-summary-preview-limit+
    ;; 模型**此刻正在生成**的思考（还没落成一条消息）：后端边收流式分片边追加，界面画一个
    ;; 固定高度的实时框（见 CHAT.LISP 与 GUI 的 CHAT-DRAW-LIVE-REASONING）。
    #:chat-session-live-reasoning

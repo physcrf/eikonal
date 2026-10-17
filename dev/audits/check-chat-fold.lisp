@@ -413,7 +413,7 @@
 (check "工具名：工具结果的正文是结果本身，认不出名字（旧会话给 NIL，新会话靠 %TOOL-NAME）"
        (null (eikonal.chat:chat-message-tool-name (message :tool-result "ok"))))
 
-(check "档位：搜索 / 网页搜索 / 读取 / 终端 / 编辑 / 代码 各按 DSH 默认的 TOOL_VARIANTS 分"
+(check "档位：搜索 / 网页搜索 / 读取 / 终端 / 编辑 / 代码 / 清单 各按 DSH 默认的 TOOL_VARIANTS 分"
        (and (eq :search (eikonal.chat:chat-tool-display-category "grep"))
             (eq :search (eikonal.chat:chat-tool-display-category "glob"))
             ;; web_search 另有专用行（Globe 那一档），不并进 search。
@@ -426,7 +426,9 @@
             (eq :terminal (eikonal.chat:chat-tool-display-category "pwsh"))
             (eq :edit (eikonal.chat:chat-tool-display-category "edit"))
             (eq :edit (eikonal.chat:chat-tool-display-category "write"))
-            (eq :code (eikonal.chat:chat-tool-display-category "run_code"))))
+            (eq :code (eikonal.chat:chat-tool-display-category "run_code"))
+            ;; todo_write 在 dsh web 另有专用行（Checklist 那一档）。
+            (eq :checklist (eikonal.chat:chat-tool-display-category "todo_write"))))
 
 (check "档位：认不出的工具与没有名字都算 :generic"
        (and (eq :generic (eikonal.chat:chat-tool-display-category "mystery_tool"))

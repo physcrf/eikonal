@@ -66,10 +66,10 @@ TIMESTAMP 是这条消息的发送时间（GET-UNIVERSAL-TIME 的读数，可读
   (error-p nil :read-only t :type boolean)
   (final-p nil :read-only t :type boolean)
   (duration nil :type (or null real))
-  ;; 这条消息的**发送时间**（GET-UNIVERSAL-TIME 的读数）。面板拿它给你的每条消息画一行
-  ;; `HH:MM`（见 GUI 的 CHAT-DRAW-USER-MESSAGE）；落盘会 round-trip（见 STORE.LISP），
-  ;; 重启之后时间还在。旧会话、以及手工按位置造出来的消息是 NIL —— 那时面板只写「你」，
-  ;; 不硬编一个时间。
+  ;; 这条消息的**发送时间**（GET-UNIVERSAL-TIME 的读数）。面板拿它给你的每条消息在正文
+  ;; **下面**画一行 `HH:MM`（见 GUI 的 CHAT-DRAW-USER-MESSAGE）；落盘会 round-trip（见
+  ;; STORE.LISP），重启之后时间还在。旧会话、以及手工按位置造出来的消息是 NIL —— 那时
+  ;; 面板不给它画时间行，不硬编一个时间。
   (timestamp nil :read-only t :type (or null integer))
   ;; 这一次工具调用/结果用的是**哪个工具**（`bash` / `read` / `edit` …；后端给的名字，
   ;; 界面据此挑图标与标题，见 CHAT-MESSAGE-DISPLAY-CATEGORY）。别的种类是 NIL。旧会话

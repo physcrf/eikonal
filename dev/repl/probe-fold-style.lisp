@@ -4,9 +4,9 @@
 ;;;
 ;;; 三件事都**在像素上**量，光看代码不算数：
 ;;;
-;;;   1. **图标放大**：同一段内容画两遍（+CHAT-FOLD-ICON-BOOST+ 先 0、再 6），各量行首那团
-;;;      墨迹的高与宽。字形是不是真照那个字号画出来的，只有量了才知道 —— 字体映射完全可能
-;;;      把 32 磅落到别的档上。两遍的差就是「放大」在画面上的证据。
+;;;   1. **行首图标**：量行首那团墨迹的高与宽 —— 图标 2026-10-17 起是**画**的方框
+;;;      （+CHAT-ICON-BOX+，见 chat-icons.lisp），不是字，所以「它有多大、画没画出来」只能
+;;;      在镜像上量。
 ;;;   2. **不画边框**：框记录外接矩形最外那几条（padding 那圈）本该一笔墨都没有。画了边框
 ;;;      的话，那里就是上下两条横线加左右两条竖线。判据取**只属于 padding 的行 / 列**：
 ;;;      边框落在外接矩形边上，而正文缩进 6 / 4 像素，两者不重叠。
@@ -176,11 +176,10 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
 ;;; 摆一段内容，然后把三件事量出来
 ;;; ---------------------------------------------------------------------------
 
-(defun analyse-once (label boost)
-  "把 +CHAT-FOLD-ICON-BOOST+ 设成 BOOST、重画一遍，量三件事并打印。"
+(defun analyse-once (label)
+  "重画一遍，量三件事并打印。"
   (let* ((frame *frame*)
          (transcript (eikonal.clim.base::frame-chat-transcript frame)))
-    (setf eikonal.clim.base::+chat-fold-icon-boost+ boost)
     (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))
     (sleep 1.2)
     (let* ((image (mirror-image frame))
@@ -188,7 +187,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
            (iw (and image (climi::pattern-width image)))
            (ih (and image (climi::pattern-height image)))
            (boxes (fold-boxes transcript)))
-      (format t "~&@@@ ===== ~a（+CHAT-FOLD-ICON-BOOST+ = ~a）=====~%" label boost)
+      (format t "~&@@@ ===== ~a =====~%" label)
       (unless image
         (format t "~&@@@ 没有镜像（离屏后端没给镜像图），量不了~%")
         (return-from analyse-once nil))
@@ -255,14 +254,10 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
   (eikonal.chat:chat-append-message session :assistant "正式回答二")
   (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))
   (sleep 1.5)
-  (analyse-once "小图标（对照：boost 0，等于改动前的字号）" 0)
+  (analyse-once "带图标的那条折叠行")
   (let ((image (mirror-image frame)))
-    (when image (format t "~&@@@ PPM(boost 0) -> ~s~%"
-                        (write-ppm image "/tmp/eikonal-fold-boost0.ppm"))))
-  (analyse-once "放大后（用户要的样子：boost 6）" 6)
-  (let ((image (mirror-image frame)))
-    (when image (format t "~&@@@ PPM(boost 6) -> ~s~%"
-                        (write-ppm image "/tmp/eikonal-fold-boost6.ppm"))))
+    (when image (format t "~&@@@ PPM(带图标) -> ~s~%"
+                        (write-ppm image "/tmp/eikonal-fold-icon.ppm"))))
   ;; 再摆**另一种形状**：两条相邻的思考并成一个串（那行没有图标，走 CHAT-DRAW-FOLDED 的
   ;; CONS 分支，实际用得最多的就是它）。两种形状都量一遍，免得只验了带图标那一种。
   ;; 取的是**最后一个**折叠区间（*CHAT-FOLDED-REGIONS* 是 PUSH 出来的，第一个就是最后画的
@@ -274,7 +269,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
   (eikonal.chat:chat-append-message session :assistant "正式回答三")
   (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))
   (sleep 1.5)
-  (analyse-once "并成串的总账行（没有图标）" 6)
+  (analyse-once "并成串的总账行（没有图标）")
   (let ((image (mirror-image frame)))
     (when image (format t "~&@@@ PPM(并串) -> ~s~%"
                         (write-ppm image "/tmp/eikonal-fold-group.ppm")))))

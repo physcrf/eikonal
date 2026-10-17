@@ -75,14 +75,16 @@ CHAT-MESSAGE-SUMMARY）。"
 ;;;
 ;;; 生成要等，等待期间那一行不能空着，也不能又退回「N 行 / M 字」——退回数字正是这次要
 ;;; 改掉的东西。取**正文第一句**（跳过开头空白与空行；句末标点算进这一句，换行也断句），
-;;; 压掉行内连续空白、超长截断，至少让人一眼看出这一段大概在讲什么。模型那句一到就换掉它。
+;;; 压掉行内连续空白，至少让人一眼看出这一段大概在讲什么。模型那句一到就换掉它。
+;;;
+;;; **不在这里按字数截断**（用户 2026-10-16 要求「折叠行的显示长度根据面板宽度来定，不用
+;;; 提前省略号」）：这一层语言中立、不知道面板有多宽，提前砍一刀再补「…」会在面板还放得
+;;; 下的时候就先省略了。这里给完整的第一句，放不下时由画那一行的那一层按**像素**截
+;;; （见 GUI 的 CHAT-FOLD-FIT）。
 ;;;
 ;;; 用户 2026-10-15 要的就是「第一句」：模型那侧由 system prompt 要求**第一句先给总结**
 ;;; （见 code/chat/dsh/dsh.lisp 的 REGISTER-REPLY-SUMMARY-GUIDANCE），于是这一句通常正是
 ;;; 那一步的总结 —— 不必再请一个专门的模型来压这一句。
-
-(defparameter +chat-summary-preview-limit+ 60
-  "本机预览最多留多少个字符，多出的截掉并补一个省略号。")
 
 (defparameter +chat-summary-sentence-enders+ '(#\u3002 #\uFF01 #\uFF1F #\! #\?)
   "句末标点：中文的 。！？ 与 ASCII 的 !?。
@@ -114,15 +116,11 @@ ASCII 的句点（.）不列在这里，另按一条规则处理（见 CHAT-SUMM
               (return (1+ index))))
         finally (return (length text))))
 
-(defun chat-summary-truncate (text limit)
-  "TEXT 超过 LIMIT 个字符就截到 LIMIT 个并补「…」；没超过原样返回。"
-  (if (<= (length text) limit)
-      text
-      (concatenate 'string (subseq text 0 (max 1 (1- limit))) "…")))
-
 (defun chat-summary-preview (message)
-  "这条消息的**本机预览**：正文第一句（跳过开头空白与空行、压缩行内空白、超长截断）。
-空正文是空串。
+  "这条消息的**本机预览**：正文第一句（跳过开头空白与空行、压缩行内空白）。空正文是空串。
+
+**不按字数截断**（见上面「本机预览」一节的注释）：整句都给出来，放不下由画折叠行那一层按
+像素截（见 GUI 的 CHAT-FOLD-FIT）。
 
 模型那句总结还没生成好、或者这台机器压根没登记提供方时，折叠行先画它（见 GUI 的
 CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。"
@@ -144,8 +142,7 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。"
                          (setf pending-space nil
                                wrote t)
                          (write-char char out))))
-          (chat-summary-truncate (get-output-stream-string out)
-                                 +chat-summary-preview-limit+)))))
+          (get-output-stream-string out)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 缓存、队列与那条后台线程

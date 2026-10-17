@@ -46,7 +46,7 @@
   (eikonal.chat:chat-summary-clear))
 
 ;;; ---------------------------------------------------------------------------
-;;; 1. 本机预览：正文第一句，压缩空白、超长截断
+;;; 1. 本机预览：正文第一句，压缩空白、不按字数截断（长度交给面板按像素截）
 ;;; ---------------------------------------------------------------------------
 
 (check "预览：只有一个字也原样给出"
@@ -83,12 +83,11 @@
                 (eikonal.chat:chat-summary-preview
                  (message :reasoning "Read store.lisp. Then continue."))))
 
-(check "预览：超过上限截断并补省略号"
-       (let* ((limit eikonal.chat:+chat-summary-preview-limit+)
-              (long (make-string (* 3 limit) :initial-element #\x))
+(check "预览：不按字数截断、也不补省略号（用户 2026-10-16 要的：长度交给面板按像素截）"
+       (let* ((long (make-string 180 :initial-element #\x))
               (preview (eikonal.chat:chat-summary-preview (message :reasoning long))))
-         (and (= limit (length preview))
-              (char= #\… (char preview (1- limit))))))
+         (and (= 180 (length preview))
+              (not (find #\… preview)))))
 
 (check "预览：空正文是空串、NIL 消息也是空串"
        (and (string= "" (eikonal.chat:chat-summary-preview (message :reasoning "")))

@@ -10,7 +10,9 @@
 ;;;   1. :HEI 族注册在 FreeType 那张表（*FREETYPE-FAMILIES/FACES*）上，五个 face 都指到
 ;;;      Noto Sans CJK SC Bold（.ttc 索引 2），不是 zpb-ttf 的退回表；
 ;;;   2. 标题 run 的样式族是 :HEI、字号是放大那档；正文 run 不给 FAMILY，族仍是 :FIX；
-;;;   3. RasterImage 后端下，标题黑体与正文回退宋体画同一个「中」**位图不同**、两边都有墨；
+;;;   3. RasterImage 后端下，标题黑体与正文的缺字退回字体画同一个「中」**位图不同**、
+;;;      两边都有墨（正文 2026-10-16 起是 Noto Sans **Mono** CJK SC Regular，见
+;;;      check-body-font.lisp）；
 ;;;   4. **真的更黑**：同一份 Noto Sans CJK 的 Bold 与 Regular 两个 face 比，标题那档的
 ;;;      暗像素明显更多（证明用的是 Bold 字重，不是名字里带 Bold 的 Regular）；
 ;;;   5. 五个 face 与标题里嵌 `**加粗**` 的 run 都映射得开（不报 can't map the text style）。
@@ -109,18 +111,18 @@
          (format nil "~s" body)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. 真字体：标题黑体与正文回退宋体画出来的「中」位图不同、都有墨
+;;; 3. 真字体：标题黑体与正文的缺字退回字体画出来的「中」位图不同、都有墨
 ;;; ---------------------------------------------------------------------------
 
 (let* ((body-style (eikonal.clim:make-text-style :fix :roman 34))
        (heading-style (eikonal.clim:make-text-style :hei :roman 34))
        (body-cjk (render-glyph body-style #\中))
        (heading-cjk (render-glyph heading-style #\中)))
-  (check "正文的「中」真画出来了（回退宋体有墨迹）"
+  (check "正文的「中」真画出来了（正文退回字体有墨迹）"
          (pattern-ink-p body-cjk))
   (check "标题的「中」真画出来了（Noto 黑体有墨迹）"
          (pattern-ink-p heading-cjk))
-  (check "同一个「中」：标题黑体与正文回退宋体的位图不同"
+  (check "同一个「中」：标题黑体与正文退回字体的位图不同"
          (not (equalp (climi::pattern-array body-cjk)
                       (climi::pattern-array heading-cjk)))))
 
