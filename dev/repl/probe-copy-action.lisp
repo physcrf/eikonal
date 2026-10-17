@@ -81,6 +81,14 @@
                (equal text "复制我这段回答。")
                (format nil "~s" text))))))
 
+(ignore-errors (eikonal.clim.extensions:publish-selection *pane* :clipboard "copy-test" 'string))
+(let ((clipboard (ignore-errors
+                   (eikonal.clim.extensions:request-selection
+                    *pane* :clipboard 'string :timeout 1))))
+  (check "内部剪贴板往返（publish → request）"
+         (equal clipboard "copy-test")
+         (format nil "~s" clipboard)))
+
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
                 (eikonal.clim:frame-top-level-sheet *climacs*)))
        (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))

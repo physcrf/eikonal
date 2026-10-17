@@ -513,15 +513,17 @@ dsh web 的助手回答下面有一排 action（复制等）；面板一直没�
 
 **验证**：
 
-- 新探针 `dev/repl/probe-copy-action.lisp` **2/2**：回答下面画出了「复制」；点它的
-  区间中心，`CHAT-COPY-REGION-AT` 返回整条回答正文；留一张
+- 新探针 `dev/repl/probe-copy-action.lisp` **3/3**：回答下面画出了「复制」；点它的
+  区间中心，`CHAT-COPY-REGION-AT` 返回整条回答正文；内部剪贴板
+  `PUBLISH-SELECTION → REQUEST-SELECTION` 往返得到 `"copy-test"`；留一张
   `dev/snapshots/panel-copy-action.png`。
 - `probe-chat-panel` **141/141**、`probe-chat-tail` **6/6**、`probe-chat-scroll`
   **12/12**；`EIKONAL_RUN=0 ./run.sh` BUILD-OK + CORE-IS-LANGUAGE-NEUTRAL +
   CHAT-BACKEND-LOADED；`tools/check-style.py --scope main` 176 文件 0 问题。
 
-**没验到的**：真窗口里点「复制」后剪贴板是否真的变（只验了区间和
-`PUBLISH-SELECTION` 调用）；小字按钮常驻，dsh 那边是 hover 工具条。
+**没验到的**：真窗口里点「复制」后系统剪贴板是否真的变（内部 publish/request 往返已过；
+XTest 的鼠标按键在真窗里没撞到动作区，系统剪贴板读回来是空，未定性）；小字按钮常驻，
+dsh 那边是 hover 工具条。
 
 ### 2026-10-17（表格外框：圆角 8、0.82 灰，替代原来的表体底线）
 
