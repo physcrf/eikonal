@@ -187,6 +187,24 @@
               (eq (getf (third bs) :kind) :text) (equal (run-texts (third bs)) '("after"))))
        (format nil "~s" (blocks (format nil "```~%one~%two~%```~%after"))))
 
+(check "表格：表头 + 分隔行 + 数据行 -> 一个 :TABLE 块"
+       (let* ((bs (blocks (format nil "| a | b |~%| --- | :---: |~%| 1 | 2 |")))
+              (table (first bs)))
+         (and (= 1 (length bs))
+              (eq :table (getf table :kind))
+              (equal '("a" "b") (getf table :header))
+              (equal '(:left :center) (getf table :aligns))
+              (equal '(("1" "2")) (getf table :rows))))
+       (format nil "~s"
+               (blocks (format nil "| a | b |~%| --- | :---: |~%| 1 | 2 |"))))
+
+(check "表格：没有分隔行就不算表格（仍按普通正文）"
+       (let* ((bs (blocks (format nil "a | b~%not a separator~%1 | 2")))
+              (kinds (mapcar (lambda (block) (getf block :kind)) bs)))
+         (and (not (member :table kinds))
+              (= (length bs) 3)))
+       (format nil "~s" (blocks (format nil "a | b~%not a separator~%1 | 2"))))
+
 (check "空回答给一个 :BLANK 块（不是零块，也不是崩）"
        (let ((bs (blocks "")))
          (and (= (length bs) 1) (eq (getf (first bs) :kind) :blank))))

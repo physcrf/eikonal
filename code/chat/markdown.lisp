@@ -9,7 +9,7 @@
 ;;;; 能直接验解析结果，不必开窗。**转换全在本机做**，不请云端模型再转一遍。
 ;;;;
 ;;;; 块是 plist，:KIND 取 :text / :heading / :bullet / :numbered / :code / :quote /
-;;;; :rule / :blank：
+;;;; :table / :rule / :blank：
 ;;;;
 ;;;;   :text     普通一行，:RUNS 是 run 表
 ;;;;   :heading  标题，:LEVEL 1-6，:RUNS
@@ -17,6 +17,8 @@
 ;;;;   :numbered 有序列表项，:MARKER（"1." 这样），:RUNS
 ;;;;   :code     围栏代码里的一行，:TEXT 是那一行的原文，:LANGUAGE 只在首行给
 ;;;;   :quote    引用的一行，:RUNS
+;;;;   :table    表头 + 分隔行 + 数据行；:HEADER / :ALIGNS / :ROWS 都是**纯文本**单元格
+;;;;             的列表（单元格里的行内标记暂不解析，渲染层也不做富文本）
 ;;;;   :rule     分隔线
 ;;;;   :blank    空行
 ;;;;
@@ -220,6 +222,55 @@
               (string-left-trim '(#\Space #\Tab)
                                 (subseq string (+ digits 2)))))))
 
+(defun chat-md-table-cells (line)
+  "如果 LINE 是表格行（有 `|`），返回去掉首尾竖线、按 `|` 切开的单元格；否则 NIL。
+
+不处理转义竖线 / 单元格里的竖线（现有 Markdown 解析层也没有做）；表格单元格里的行内标记
+先当纯文本，渲染层不做富文本 —— 表格先对齐行列，再谈单元格里的粗体 / 代码。"
+  (let ((trimmed (chat-md-trim line)))
+    (when (and (plusp (length trimmed)) (find #\| trimmed))
+      (let* ((start (if (char= (char trimmed 0) #\|) 1 0))
+             (end (if (and (> (length trimmed) start)
+                           (char= (char trimmed (1- (length trimmed))) #\|))
+                      (1- (length trimmed))
+                      (length trimmed)))
+             (body (subseq trimmed start end)))
+        (let ((cells '())
+              (from 0))
+          (loop
+            for bar = (position #\| body :start from)
+            do (push (chat-md-trim (subseq body from (or bar (length body)))) cells)
+            while bar
+            do (setf from (1+ bar)))
+          (nreverse cells))))))
+
+(defun chat-md-table-align (cell)
+  "分隔行里的一个单元格 `---` / `:---` / `---:` / `:---:` → :LEFT / :RIGHT / :CENTER。
+不是合法的对齐单元格给 NIL。"
+  (let* ((cell (chat-md-trim cell))
+         (length (length cell)))
+    (when (>= length 3)
+      (let* ((left (char= (char cell 0) #\:))
+             (right (char= (char cell (1- length)) #\:))
+             (start (if left 1 0))
+             (end (if right (1- length) length)))
+        (when (and (>= (- end start) 3)
+                   (loop for index from start below end
+                         always (char= (char cell index) #\-)))
+          (cond ((and left right) :center)
+                (right :right)
+                (t :left)))))))
+
+(defun chat-md-table-start-p (line next-line)
+  "LINE 是表头、NEXT-LINE 是分隔行时，返回 (VALUES HEADER-CELLS ALIGNS)；否则 NIL。"
+  (let ((header (chat-md-table-cells line))
+        (separator (and next-line (chat-md-table-cells next-line))))
+    (when (and header separator
+               (= (length header) (length separator)))
+      (let ((aligns (mapcar #'chat-md-table-align separator)))
+        (when (every #'identity aligns)
+          (values header aligns))))))
+
 (defun chat-md-block (line)
   "把非围栏的一行解析成一个块（见文件头）。"
   (let ((trimmed (chat-md-trim line)))
@@ -244,7 +295,8 @@
   "把 TEXT 解析成块的序列（纯 Lisp，不依赖 CLIM）。规则见文件头。
 
 围栏代码块里的行不解析，原样放进若干 :CODE 块（:LANGUAGE 只在首行给）；闭合围栏那一行
-自己不进结果。除此之外逐行成块，空行给 :BLANK（保留段间距）。"
+自己不进结果。表格（表头行 + 对齐分隔行）先认成一块 :TABLE，后面的数据行并进去，直到列数
+不匹配或行里没有 `|` 为止。除此之外逐行成块，空行给 :BLANK（保留段间距）。"
   (let ((blocks '())
         (lines (chat-md-split-lines (or text "")))
         (count 0)
@@ -254,8 +306,24 @@
       (multiple-value-bind (fence-p language)
           (chat-md-fence-p (chat-md-trim (nth i lines)))
         (if (not fence-p)
-            (progn (push (chat-md-block (nth i lines)) blocks)
-                   (incf i))
+            (multiple-value-bind (header aligns)
+                (chat-md-table-start-p (nth i lines)
+                                       (and (< (1+ i) count) (nth (1+ i) lines)))
+              (if header
+                  (let ((rows '()))
+                    (incf i 2)          ; 表头 + 分隔行
+                    (loop while (< i count)
+                          for cells = (chat-md-table-cells (nth i lines))
+                          while (and cells (= (length cells) (length header)))
+                          do (push cells rows)
+                             (incf i))
+                    (push (list :kind :table
+                                :header header
+                                :aligns aligns
+                                :rows (nreverse rows))
+                          blocks))
+                  (progn (push (chat-md-block (nth i lines)) blocks)
+                         (incf i))))
             (progn
               (incf i)
               (loop while (< i count) do
