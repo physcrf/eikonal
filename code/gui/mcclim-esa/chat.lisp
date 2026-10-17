@@ -271,8 +271,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (:interrupt "已停止：")
     (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
 
-(defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.86)
-  "输入框那张卡片的 1 像素边框色（dsh web 的 composer 有一圈很淡的边）。")
+(defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.80)
+  "输入框那张卡片的 1 像素边框色（dsh web 的 composer 有一圈很淡的边）。0.86 时在
+白底上几乎看不见（2026-10-17 真窗截图里只剩一条影子），改成 0.80。")
 
 (defparameter +chat-composer-inset+ 16
   "输入框卡片离面板左右 / 下沿的留白（像素）。照 dsh web 的
