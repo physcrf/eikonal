@@ -2363,6 +2363,9 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
             (getf usage :cache-read-tokens)
             (getf usage :cache-write-tokens))))
 
+(defparameter +chat-status-hint+ "Enter 发送 · C-c C-c 打断"
+  "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
+
 (defun chat-status-text (session)
   "底下那行状态写什么。**纯函数**，审计直接调它。
 
@@ -2408,6 +2411,8 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
   (let* ((frame (eikonal.clim:pane-frame pane))
          (session (and (typep frame 'climacs) (frame-chat-session frame)))
          (status (and session (chat-status-text session)))
+         (hint-p (or (null status) (zerop (length status))))
+         (status (if hint-p +chat-status-hint+ status))
          (running (and session (eq (chat:chat-session-state session) :running)
                        (not (chat:chat-session-interrupt-requested-p session))))
          (page (ignore-errors
@@ -2431,7 +2436,9 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
       (setf (eikonal.clim:stream-cursor-position pane)
             (values text-x (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))
     (eikonal.clim:with-drawing-options
-        (pane :ink (if running eikonal.clim:+blue+ eikonal.clim:+black+))
+        (pane :ink (cond (running eikonal.clim:+blue+)
+                         (hint-p eikonal.clim:+gray+)
+                         (t eikonal.clim:+black+)))
       (format pane "~a" text))
     (when (chat-transcript-scrolled-up-p frame)
       (let* ((space (or (ignore-errors
