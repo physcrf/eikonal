@@ -1575,6 +1575,15 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
       (setf (gethash frame *chat-pane-locks*)
             (eikonal.clim.sys:make-lock "eikonal chat panel"))))
 
+(defvar *chat-scrolling-programmatically* nil
+  "我们自己把面板滚到底时绑成 T：别让 SCROLL-EXTENT 的后置方法再刷一次状态行。
+
+读者自己滚（滚轮 / 拖动）时不绑，后置方法才会更新状态行上那个「回到底部」箭头。")
+
+(defvar *chat-pane-drawing* nil
+  "面板正在重画 / 续画（已经拿着 CHAT-PANE-LOCK）时绑成 T：SCROLL-EXTENT 的后置方法
+不要在这里再刷状态行 —— 那会去拿同一把**非递归**锁，直接报 recursive lock。")
+
 (defun chat-transcript-max-scroll-y (pane viewport)
   "PANE 的内容比 VIEWPORT 高多少：滚动位置的最大值（像素）。"
   (max 0 (- (eikonal.clim:bounding-rectangle-height pane)
@@ -1618,7 +1627,23 @@ dsh web 的滚动归属：读者在底部时新内容跟着走；读者翻上去
                  (target (if (or follow at-bottom-p)
                              new-max
                              (min y new-max))))
-            (ignore-errors (eikonal.clim:scroll-extent pane 0 target))))))))
+            (let ((*chat-scrolling-programmatically* t))
+              (ignore-errors (eikonal.clim:scroll-extent pane 0 target)))))))))
+
+(defun chat-transcript-scrolled-up-p (frame)
+  "读者是不是**翻在上面**（不在底部）。"
+  (let* ((pane (and (typep frame 'climacs) (frame-chat-transcript frame)))
+         (state (and pane (chat-transcript-scroll-state pane))))
+    (and state (not (third state)))))
+
+(defun chat-scroll-transcript-to-bottom (pane)
+  "把对话面板滚到当前内容的底部（状态行那个「↓」按钮点下去走这条）。"
+  (let ((viewport (and pane (eikonal.clim:sheet-parent pane))))
+    (when viewport
+      (let ((*chat-scrolling-programmatically* t))
+        (ignore-errors
+         (eikonal.clim:scroll-extent
+          pane 0 (chat-transcript-max-scroll-y pane viewport)))))))
 
 (defun refresh-chat-transcript (frame &key follow)
   "让对话面板**整段重放**一次（先清、再按会话从头画一遍）。
@@ -1637,7 +1662,8 @@ QUEUE-CHAT-REFRESH**（排队请 frame 线程画），锁只是兜底。"
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
-        (let ((state (chat-transcript-scroll-state pane)))
+        (let ((*chat-pane-drawing* t)
+              (state (chat-transcript-scroll-state pane)))
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (chat-transcript-restore-scroll pane state :follow follow))))))
 
@@ -1695,7 +1721,8 @@ PREVIOUS-ITEM 是 ITEMS 之前刚画过的最后一项（见 CHAT-DRAW-TRANSCRIP
              ;; 问人选择框画在最后，续画这条路不碰它：有待答问题就整段重放。
              (null (frame-user-question frame)))
         (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
-          (let ((state (chat-transcript-scroll-state pane)))
+          (let ((*chat-pane-drawing* t)
+                (state (chat-transcript-scroll-state pane)))
             (chat-transcript-deferred-draw
              pane
              (lambda ()
@@ -1731,7 +1758,8 @@ CHAT-TRANSCRIPT-ITEMS 与 CHAT-MESSAGE-DEFAULT-FOLD-P），所以它作为独立
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       ;; 与整段重放共用同一把面板锁：别的线程（回合收尾排队那次）也在画这块窗格。
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
-        (let* ((session (frame-chat-session frame))
+        (let* ((*chat-pane-drawing* t)
+               (session (frame-chat-session frame))
                (messages (and session (chat:chat-session-messages session)))
                ;; 这一条之前刚画过的那一条：会话第一句之前没有东西，给 NIL（那时不空行）。
                (previous (and messages
@@ -1763,7 +1791,8 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
       ((and pane live (plusp (length live)) record
             (eikonal.clim:sheet-grafted-p pane))
        (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
-         (eikonal.clim:redisplay record pane)))
+         (let ((*chat-pane-drawing* t))
+           (eikonal.clim:redisplay record pane))))
       ((and pane (or (and live (plusp (length live))) record)
             (eikonal.clim:sheet-grafted-p pane))
        (refresh-chat-transcript-live frame)))))
@@ -1847,17 +1876,53 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
                        (chat-format-duration elapsed))
                (format nil "用时 ~a" (chat-format-duration elapsed)))))))))
 
+(defvar *chat-status-button-regions* (make-hash-table :test #'eq)
+  "状态行 → 最近一帧「回到底部」箭头所在的横向区间 (X1 X2)；没有箭头就是 NIL。
+
+箭头是**状态行上的一个文字按钮**（不是浮动圆钮）：dsh web 在读者翻上去时显示一个
+回到底部按钮，这里把它放在始终可见的状态行右端，省掉一块浮动窗格。区间按流坐标记，
+HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画上了才记。")
+
 (defun display-chat-status (frame pane)
   "把底下那行状态写进 PANE（只在显式刷新时被调到，见 REFRESH-CHAT-STATUS）。
 
 **只写字，不画框**：在这块窗格的显示函数里 `DRAW-RECTANGLE*` 会让 `C-x e` 那次布局
 不生效（实测：编辑区收不回来、面板一直铺满整幅；画面里也不报错），所以「它是输出框的
 最后一行」这件事靠**位置**表达 —— 状态行紧贴对话区 scroller 的下缘（那边原来那条 12 像素
-的横向滚动条已经关掉，见 MAKE-CHAT-RACK），中间不留缝。"
+的横向滚动条已经关掉，见 MAKE-CHAT-RACK），中间不留缝。
+
+读者翻在上面时，行尾多一个 `↓`（见 *CHAT-STATUS-BUTTON-REGIONS*）：点到它就把对话滚回
+底部（见 HANDLE-EVENT 与 COM-CHAT-SCROLL-TO-BOTTOM）。"
   (declare (ignore frame))
   (let* ((frame (eikonal.clim:pane-frame pane))
-         (session (and (typep frame 'climacs) (frame-chat-session frame))))
-    (format pane " ~a" (chat-status-text session))))
+         (session (and (typep frame 'climacs) (frame-chat-session frame)))
+         (status (and session (chat-status-text session)))
+         (text (format nil " ~a" (or status ""))))
+    (setf (gethash pane *chat-status-button-regions*) nil)
+    (format pane "~a" text)
+    (when (chat-transcript-scrolled-up-p frame)
+      (let* ((page (ignore-errors
+                     (eikonal.clim.extensions:stream-line-width pane)))
+             (right (ignore-errors (eikonal.clim:stream-text-margin pane)))
+             (space (or (ignore-errors
+                         (eikonal.clim:stream-character-width pane #\Space))
+                        0))
+             (arrow "↓")
+             (arrow-width (or (ignore-errors
+                               (eikonal.clim:stream-string-width pane arrow))
+                              0))
+             (text-width (or (ignore-errors
+                              (eikonal.clim:stream-string-width pane text))
+                             0))
+             (available (and page (- page text-width arrow-width)))
+             (gaps (and available (plusp space)
+                        (floor available space))))
+        (when (and page right gaps (>= gaps 1) (plusp arrow-width))
+          (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+            (format pane "~a~a" (make-string gaps :initial-element #\Space) arrow))
+          (let* ((x1 (+ (- right page) text-width (* gaps space)))
+                 (x2 (+ x1 arrow-width)))
+            (setf (gethash pane *chat-status-button-regions*) (list x1 x2))))))))
 
 (defun refresh-chat-status (frame)
   "让底下那行状态重画一次（回合跑着时每半秒调一次，见 START-CHAT-CLOCK）。
@@ -1867,6 +1932,36 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defmethod eikonal.clim:handle-event ((pane chat-status-pane)
+                                      (event eikonal.clim:pointer-button-press-event))
+  "点状态行右端那个 `↓`：把对话滚回底部，再把状态行重画一次（箭头该收了）。
+
+只有最近一帧真画了箭头、而且点在箭头的横向区间里才算；状态行其余地方照旧什么都不做。
+"
+  (let ((region (gethash pane *chat-status-button-regions*)))
+    (when (and region
+               (<= (first region) (eikonal.clim:pointer-event-x event)
+                   (second region))
+               (<= 0 (eikonal.clim:pointer-event-y event)
+                   (eikonal.clim:bounding-rectangle-height pane)))
+      (let* ((frame (eikonal.clim:pane-frame pane))
+             (transcript (and (typep frame 'climacs)
+                              (frame-chat-transcript frame))))
+        (when transcript
+          (chat-scroll-transcript-to-bottom transcript)
+          (refresh-chat-status frame))))))
+
+(defmethod eikonal.clim:scroll-extent :after ((pane chat-transcript-pane) x y)
+  "读者自己滚了面板（滚轮 / 拖动）：状态行上那个 `↓` 跟着出现 / 消失。
+
+我们程序化滚到底时绑着 *CHAT-SCROLLING-PROGRAMMATICALLY*，不在这里再刷一次（避免在
+重画/收尾路径里重入状态行的 REDISPLAY-FRAME-PANE）。"
+  (declare (ignore x y))
+  (unless (or *chat-scrolling-programmatically* *chat-pane-drawing*)
+    (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+      (when (typep frame 'climacs)
+        (refresh-chat-status frame)))))
 
 (defun queue-chat-refresh (frame &key full)
   "请 frame 线程把面板与底下那行状态各重画一次。
@@ -2517,6 +2612,17 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
     (if (null (frame-chat-session frame))
         (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
         (chat-input-focus frame))))
+
+(eikonal.clim:define-command (com-chat-scroll-to-bottom
+                                :name "Scroll the chat panel to the bottom"
+                                :command-table global-table) ()
+  "把对话面板滚回最新一条（与状态行右端那个 `↓` 同一个动作）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'climacs)
+      (let ((transcript (frame-chat-transcript frame)))
+        (when transcript
+          (chat-scroll-transcript-to-bottom transcript)
+          (refresh-chat-status frame))))))
 
 (eikonal.clim:define-command (com-chat-toggle-folded :name "Fold or unfold long messages"
                                                      :command-table global-table) ()

@@ -61,6 +61,18 @@
   (eikonal.clim:scroll-extent *pane* 0 y)
   (sleep 0.6))
 
+(defun click-status (pane x y)
+  "在状态行 PANE 的 (X, Y) 上合成一次左键按下（窗格坐标）。"
+  (multiple-value-bind (nx ny)
+      (eikonal.clim:transform-position
+       (eikonal.clim:sheet-native-transformation pane) x y)
+    (eikonal.clim:handle-event
+     pane (make-instance 'eikonal.clim:pointer-button-press-event
+                         :sheet pane :x (round nx) :y (round ny)
+                         :modifier-state 0
+                         :pointer (eikonal.clim:port-pointer (eikonal.clim:find-port))
+                         :button eikonal.clim:+pointer-left-button+))))
+
 (defun append-and (text &key live)
   (eikonal.chat:chat-append-message *session* :assistant text
                                     :kind (if live :reasoning :text))
@@ -149,6 +161,32 @@
     (check "提交自己那条（之前翻在上面）之后跟到新底部"
            (and at-bottom (< (abs (- new-y new-max)) 1.5))
            (format nil "y ~,1f → ~,1f（max ~,1f）" old-y new-y new-max))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4) 状态行右端的「回到底部」箭头（dsh web 那个浮动按钮的等价物）
+;;; ---------------------------------------------------------------------------
+
+(scroll-to 5000)
+(eikonal.clim.base::refresh-chat-status *climacs*)
+(sleep 0.6)
+(let* ((status (eikonal.clim.base::frame-chat-status *climacs*))
+       (region (gethash status eikonal.clim.base::*chat-status-button-regions*)))
+  (check "读者翻在上面时，状态行右端出现 `↓` 回到底部按钮"
+         (and region (< (first region) (second region)))
+         (format nil "区间 ~s" region))
+  (when region
+    (let ((x (/ (+ (first region) (second region)) 2))
+          (y (/ (eikonal.clim:bounding-rectangle-height status) 2)))
+      (click-status status x y)
+      (sleep 0.9)
+      (multiple-value-bind (new-y new-max at-bottom) (scroll-state)
+        (check "点一下 `↓`：对话回到新底部"
+               (and at-bottom (< (abs (- new-y new-max)) 1.5))
+               (format nil "y=~,1f / max=~,1f" new-y new-max)))
+      (check "回到 底部之后箭头收掉（状态行重画过）"
+             (null (gethash status eikonal.clim.base::*chat-status-button-regions*))
+             (format nil "~s"
+                     (gethash status eikonal.clim.base::*chat-status-button-regions*))))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
