@@ -747,9 +747,10 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 上下仍是 5：上面只有对话区 16 像素的上边距，再大框的上边就贴到窗格顶了（见
 +CHAT-TRANSCRIPT-VERTICAL-MARGIN+）。")
 
-(defparameter +chat-user-message-border-radius+ 16
-  "框的圆角半径（像素）。7 是 CLIM 默认值，看着还是个直角框；16 更接近 dsh web 的用户气泡
-（它 20px 圆角 / 14px 正文），又不至于把一条正文框成胶囊。")
+(defparameter +chat-user-message-border-radius+ 20
+  "框的圆角半径（像素）。7 是 CLIM 默认值，看着还是个直角框；dsh web 的用户气泡是
+`--dsw-radius-xl: 20px`（正文 14px），面板正文 26 仍取同一个 token，不按字号放大 ——
+再大就会把一条正文框成胶囊。2026-10-17 从 16 改成 20。")
 
 (defun chat-user-message-p (message)
   "这条是不是**你自己发**的那条：`:USER` 的正文（面板把它靠右画，见 CHAT-DRAW-USER-MESSAGE）。"
@@ -1584,7 +1585,13 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
                                :initial-element #\─))))
       (loop for row in rows
             for runs in row-runs
-            do (draw-row row runs base-style)))))
+            do (draw-row row runs base-style))
+      ;; 表体最后一条下面再收一条浅灰底线；位置取最后一行下沿（光标已经在下一行顶）。
+      (when rows
+        (let ((bottom (1- (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))
+          (eikonal.clim:with-drawing-options (pane :ink +chat-table-border-ink+)
+            (eikonal.clim:draw-line* pane x0 bottom (+ x0 total) bottom
+                                     :line-thickness 1)))))))
 
 (defun chat-draw-markdown-block (pane block base-style base-ink)
   "画一个块（见 EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS）。"
