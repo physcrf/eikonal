@@ -1476,18 +1476,32 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
 逐块画。"
   (let ((base-style (chat-message-text-style message))
         (base-ink (chat-message-ink message))
-        (blocks (chat:chat-markdown-blocks text)))
+        (blocks (chat:chat-markdown-blocks text))
+        (previous nil))
     (loop while blocks
           do (let ((block (first blocks)))
-               (if (eq (getf block :kind) :code)
-                   (let ((codes '()))
-                     (loop while (and blocks
-                                      (eq (getf (first blocks) :kind) :code))
-                           do (push (pop blocks) codes))
-                     (chat-draw-markdown-code-block pane (nreverse codes)))
-                   (progn
-                     (pop blocks)
-                     (chat-draw-markdown-block pane block base-style base-ink)))))))
+               (cond
+                 ((eq (getf block :kind) :code)
+                  (let ((codes '()))
+                    (loop while (and blocks
+                                     (eq (getf (first blocks) :kind) :code))
+                          do (push (pop blocks) codes))
+                    (chat-draw-markdown-code-block pane (nreverse codes))
+                    (setf previous (car (last codes)))))
+                 (t
+                  ;; dsh web 的标题有上下 margin；Markdown 里没写空行时这里补一档空行，
+                  ;; 免得标题贴住上一段 / 下一段。已经有 `:BLANK` 的不重复补。
+                  (when (and (eq (getf block :kind) :heading)
+                             previous
+                             (not (eq (getf previous :kind) :blank)))
+                    (terpri pane))
+                  (pop blocks)
+                  (chat-draw-markdown-block pane block base-style base-ink)
+                  (when (and (eq (getf block :kind) :heading)
+                             blocks
+                             (not (eq (getf (first blocks) :kind) :blank)))
+                    (terpri pane))
+                  (setf previous block)))))))
 
 (defun chat-draw-item (pane item)
   "画面板上的一项。
