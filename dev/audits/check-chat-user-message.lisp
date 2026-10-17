@@ -92,15 +92,23 @@
              (eikonal.chat:make-chat-message :user "过程" :kind :reasoning))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3b. 你那条之前空一行（CHAT-BLANK-LINE-BEFORE-P）：用户 2026-10-16 要的
+;;; 3b. 谁之前空一行（CHAT-BLANK-LINE-BEFORE-P）：用户 2026-10-16 / 2026-10-17 要的
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 上一回合的回答与这一问之间原来始终连着，蓝框像贴在回答尾巴上；现在只要前面画过东西
-;;; 就先空一行（会话第一句之前没东西，不空）。折叠行 → 助手正文那道空行照旧。
+;;; 就先空一行（会话第一句之前没东西，不空）。折叠行 → 助手正文那道空行照旧。2026-10-17
+;;; 又补第三条：**回合最后那段正文之前也空一行** —— 收尾那句总结不再只管「上一项是折叠
+;;; 行」，上一项是中间叙述时同样空，正式回答自成一段。
 
 (let* ((ask (eikonal.chat:make-chat-message :user "我问一句"))
        (answer (eikonal.chat:make-chat-message :assistant "回答"))
+       (narration (eikonal.chat:make-chat-message
+                   :assistant "先说一句" :kind :text :final-p nil))
        (reasoning (eikonal.chat:make-chat-message :assistant "想" :kind :reasoning))
+       (failure (eikonal.chat:make-chat-message
+                 :assistant "出错了" :kind :error :error-p t))
+       (interrupt (eikonal.chat:make-chat-message
+                   :assistant "这一回合被打断了。" :kind :interrupt))
        (blank-p (lambda (previous item)
                   (eikonal.clim.base::chat-blank-line-before-p previous item))))
   (check "上一项是助手回答时，你那条之前空一行"
@@ -109,12 +117,26 @@
          (not (funcall blank-p nil ask)))
   (check "上一项也是你那条时照旧空一行（连着问也不粘）"
          (funcall blank-p ask ask))
-  (check "助手正文之前仍按旧规则：只有紧跟折叠行才空一行"
-         (and (funcall blank-p reasoning answer)
-              (not (funcall blank-p answer answer))
-              (not (funcall blank-p nil answer))))
-  (check "反方向（你那条 → 折叠行）不空：折叠行自带那道缝"
-         (not (funcall blank-p ask reasoning))))
+  (check "折叠行 → 助手正文：照旧空一行（2026-10-16 那条）"
+         (funcall blank-p reasoning answer))
+  (check "中间叙述 → 正式回答：也空一行（2026-10-17 补的那条）"
+         (funcall blank-p narration answer))
+  (check "你自己那条 → 正式回答（这一问直接得到回答）：同样空一行"
+         (funcall blank-p ask answer))
+  (check "正式回答之前若是会话开头（前面没东西）不空行"
+         (not (funcall blank-p nil answer)))
+  (check "正式回答 → 中间叙述不空：那还是同一段正文"
+         (not (funcall blank-p answer narration)))
+  (check "中间叙述 → 中间叙述不空（助手连着写下来的两段说明）"
+         (not (funcall blank-p narration narration)))
+  (check "收尾的出错说明 / 打断说明前面也空一行（它们不折、带标签整段显示）"
+         (and (funcall blank-p narration failure)
+              (funcall blank-p reasoning failure)
+              (funcall blank-p narration interrupt)
+              (funcall blank-p ask interrupt)))
+  (check "反方向（你那条 / 正文 → 折叠行）不空：折叠行自带那道缝"
+         (and (not (funcall blank-p ask reasoning))
+              (not (funcall blank-p answer reasoning)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3b. 你那条的正文字重：不是粗体（用户 2026-10-16 要的「字体不用黑体」）

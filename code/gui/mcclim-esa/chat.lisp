@@ -1295,9 +1295,9 @@ CHAT-DRAW-MESSAGE-UNFOLDED 那条「写前缀 + 正文」的路。**助手写的
 （正式回答与中间叙述）都不带「dsh：」前缀** —— 直接铺正文（用户 2026-10-15 要的）；只有
 模型提问 / 报错 / 打断 / 系统消息那几种才写前缀（见 CHAT-MESSAGE-LABEL）。
 
-**这一项自己不带上下留白**：折叠行与助手正文之间、以及你自己那条之前那道空行由调用方
-CHAT-DRAW-TRANSCRIPT-ITEMS 统一加（用户 2026-10-16 要的，见 CHAT-BLANK-LINE-BEFORE-P）
-—— 这里只画这一项本身。"
+**这一项自己不带上下留白**：折叠行与助手正文之间、你自己那条之前、以及回合最后那段正文
+之前那道空行由调用方 CHAT-DRAW-TRANSCRIPT-ITEMS 统一加（用户 2026-10-16 与 2026-10-17
+要的，见 CHAT-BLANK-LINE-BEFORE-P）—— 这里只画这一项本身。"
   (cond
     ((consp item) (chat-draw-folded pane item))
     ((chat-user-message-p item) (chat-draw-user-message pane item))
@@ -1311,28 +1311,50 @@ CHAT-DRAW-TRANSCRIPT-ITEMS 统一加（用户 2026-10-16 要的，见 CHAT-BLANK
 判据与 CHAT-DRAW-ITEM 的分派一致 —— 那里正是把这两种交给 CHAT-DRAW-FOLDED。"
   (or (consp item) (chat:chat-message-default-fold-p item)))
 
+(defun chat-turn-closing-item-p (item)
+  "ITEM 是不是**回合收尾的那一项**：助手的正式回答，或收尾的说明（出错 / 打断 / 系统消息）。
+
+正式回答是助手那步没有工具调用的 `:text`（FINAL-P 为真，见 EIKONAL.CHAT 的
+CHAT-MESSAGE）；中间叙述（同一对 role / kind，但 FINAL-P 显式 NIL）不算 —— 那是两次
+工具调用之间的一句说明，属于同一段正文，不是收尾给人读的那段。
+
+出错 / 打断 / 系统消息一落就是这一回合的最后一条（后端在收尾时追加，见
+`code/chat/chat.lisp` 的 `CHAT-FINISH-TURN` 与 dsh 那一侧），而且它们不折、整段带标签
+显示，于是也算「收尾那一段」—— 前面同样空一行，别贴着上一条。"
+  (and (not (consp item))
+       (or (and (chat-markdown-message-p item)
+                (chat:chat-message-final-p item))
+           (member (chat:chat-message-kind item) '(:error :interrupt :system)))))
+
 (defun chat-blank-line-before-p (previous item)
-  "**折叠行与助手写的正文之间**、以及**你发的那条之前**要不要先空一行。
+  "要画 ITEM 之前，先空一行吗（PREVIOUS 是刚画过的那一项，会话开头是 NIL）。
 
-用户 2026-10-16 要的：折叠行彼此之间本来就隔着一行（折叠行自身带的那道上边距，见「折叠行的
-排版」一节），可折叠行**下面**紧接助手的中间叙述 / 正式回答时一点缝都没有，正文像粘在折叠行
-上。这条只补这一处：PREVIOUS 是折叠行、ITEM 是助手正文时，先空一行再画。
+三种时候空：
 
-同日又要的：**自己发的那条（靠右的浅蓝框，见 CHAT-DRAW-USER-MESSAGE）之前也要空一行** ——
-上一回合的回答与这一问之间始终连着，蓝框像贴在回答尾巴上。所以 ITEM 是你那条消息时，只要
-前面画过东西（PREVIOUS 不是 NIL）就先空一行；会话第一句之前本来就没东西，不空。
+1. **折叠行下面接助手写的正文**（中间叙述 / 正式回答）。用户 2026-10-16 要的：折叠行
+   彼此之间本来就隔着一行（折叠行自身带的那道上边距），可折叠行**下面**紧接正文时一点缝
+   都没有，正文像粘在折叠行上。
+2. **你自己发的那条之前**（靠右的浅蓝框，见 CHAT-DRAW-USER-MESSAGE）。同日要的：上一回合
+   的回答与这一问之间始终连着，蓝框像贴在回答尾巴上。只要前面画过东西就空，会话第一句
+   之前本来就没东西，不空。
+3. **回合收尾那一段之前**（正式回答 / 出错 / 打断 / 系统消息，见
+   CHAT-TURN-CLOSING-ITEM-P）。用户 2026-10-17 要的：这一句收尾的总结前面也要空一行。
+   于是它不再只管「上一项是折叠行」——上一项是中间叙述（助手自己连着写下来的那段说明）
+   时同样空一行，正式回答自成一段；这一问直接得到回答（中间没有过程）时也空，回答不贴着
+   蓝框下面的时间。
 
-反方向（正文 → 折叠行）本来就有那道间隔，不重复加；助手正文与助手正文之间也不加（那是同一
-段正文里的事，用户没要）。"
+反方向（正文 → 折叠行）本来就有那道间隔，不重复加；中间叙述与中间叙述之间也不加（那是
+同一段正文里的事，用户没要）。"
   (and previous
        (not (consp item))
        (or (chat-user-message-p item)
+           (chat-turn-closing-item-p item)
            (and (chat-markdown-message-p item)
                 (chat-fold-item-p previous)))))
 
 (defun chat-draw-transcript-items (pane items &optional previous-item)
-  "按顺序画 ITEMS，折叠行与助手正文之间、以及你自己那条之前先空一行（见
-CHAT-BLANK-LINE-BEFORE-P），返回最后画的那一项。
+  "按顺序画 ITEMS，折叠行与助手正文之间、你自己那条之前、以及回合最后那段正文之前先空一行
+（见 CHAT-BLANK-LINE-BEFORE-P），返回最后画的那一项。
 
 ITEMS 可以是 CHAT-TRANSCRIPT-ITEMS 切出来的项（消息或消息列表），也可以是**裸的消息表** ——
 回合跑着时的增量续画那条路就是这么给的。PREVIOUS-ITEM 是 ITEMS 之前刚画过的最后一项：整段重

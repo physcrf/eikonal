@@ -957,8 +957,18 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                                          (format nil "滚一滚 ~d" i)))
     (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
     (sleep 0.8))
-  ;; 滚到底（向下 4000 像素；超了会被夹住）。
-  (ignore-errors (eikonal.clim:scroll-extent *transcript* 0 4000))
+  ;; 滚到「最后一个折叠框落在可视区中间」再点 —— 要的是**滚动偏移非零**，不是滚到底。
+  ;; 原来一路往下滚 4000 像素（超了会被夹住，等于滚到底），底部那段是最后几条回答，
+  ;; 框就被顶出可视区、挑不出 candidate；2026-10-17 起正式回答前面又空一行，回答更高，
+  ;; 更挑不到。按最后一个框的 y1 定偏移，随内容长短自己走。
+  (let* ((viewport (eikonal.clim:sheet-parent *transcript*))
+         (viewport-height (eikonal.clim:bounding-rectangle-height viewport))
+         (last-region (car (last (gethash *transcript*
+                                          eikonal.clim.base::*chat-folded-regions*)))))
+    (ignore-errors
+      (eikonal.clim:scroll-extent
+       *transcript* 0
+       (max 0 (- (second last-region) (round viewport-height 2))))))
   (sleep 0.8)
   (let* ((viewport (eikonal.clim:sheet-parent *transcript*))
          (offset (nth-value 1 (eikonal.clim:untransform-position
@@ -1518,13 +1528,17 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                            (eikonal.clim:bounding-rectangle* box))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 13) 折叠行与助手正文之间空一行（用户 2026-10-16 要的）
+;;; 13) 折叠行与助手正文之间空一行（用户 2026-10-16 与 2026-10-17 要的）
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 折叠行彼此之间本来就隔着一行（折叠行自身带的那道上边距），可折叠行**下面**紧接助手的
-;;; 中间叙述 / 正式回答时一点缝都没有。这一节造「折叠项 → 中间叙述 → 折叠项 → 正式回答」，
-;;; 按文本输出记录的矩形量：折叠行下面那道缝至少半个行高；并且**只补这一侧** —— 正文下面接
-;;; 折叠行的那道间隔来自折叠行自己的上边距，不该被加成两行。
+;;; 中间叙述 / 正式回答时一点缝都没有。这一节造「折叠项 → 中间叙述 → 折叠项 → 正式回答
+;;; → 中间叙述 → 正式回答」，按文本输出记录的矩形量：折叠行下面那道缝至少半个行高；并且
+;;; **只补这一侧** —— 正文下面接折叠行的那道间隔来自折叠行自己的上边距，不该被加成两行。
+;;;
+;;; 2026-10-17 补的那条（用户：「最后总结句前面也要有空格」）：**回合最后那段正文**
+;;; （正式回答）前面也空一行，哪怕上一项是助手自己的中间叙述 —— 那两段都是不折的正文，
+;;; 原来紧紧连着，收尾那句总结像挂在上一条说明的尾巴上。
 ;;;
 ;;; 为什么按矩形量：这是「隔了多高」的问题，字符串里看不出来（空行本身是个空文本记录）。
 
@@ -1537,6 +1551,10 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
    session :assistant "间隔丙：一条折叠的思考。" :kind :reasoning)
   (eikonal.chat:chat-append-message
    session :assistant "间隔丁：正式回答不折。" :kind :text :final-p t)
+  (eikonal.chat:chat-append-message
+   session :assistant "间隔戊：回答之后又一句中间叙述。" :kind :text :final-p nil)
+  (eikonal.chat:chat-append-message
+   session :assistant "间隔己：回合最后那段正文。" :kind :text :final-p t)
   (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
   (sleep 0.8)
   (let* ((records (transcript-text-records))
@@ -1546,12 +1564,16 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
          (narration (funcall row "间隔乙"))
          (fold-b (funcall row "间隔丙"))
          (final (funcall row "间隔丁"))
+         (narration-2 (funcall row "间隔戊"))
+         (final-2 (funcall row "间隔己"))
          (fold-to-narration (and fold-a narration
                                  (- (third narration) (fifth fold-a))))
          (narration-to-fold (and narration fold-b
                                  (- (third fold-b) (fifth narration))))
          (fold-to-final (and fold-b final
                              (- (third final) (fifth fold-b))))
+         (narration-to-final (and narration-2 final-2
+                                  (- (third final-2) (fifth narration-2))))
          (line-height (and narration (- (fifth narration) (third narration)))))
     (check "折叠行下面接**中间叙述**：空出了一档行高（不是粘在一起）"
            (and fold-to-narration line-height
@@ -1561,6 +1583,10 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
            (and fold-to-final line-height
                 (> fold-to-final (* 0.6 line-height)))
            (format nil "折叠→回答 ~a 像素，行高 ~a" fold-to-final line-height))
+    (check "**回合最后那段正文**（正式回答）前面也空一行，哪怕上一项是中间叙述"
+           (and narration-to-final line-height
+                (> narration-to-final (* 0.6 line-height)))
+           (format nil "叙述→回答 ~a 像素，行高 ~a" narration-to-final line-height))
     (check "只补**折叠行 → 正文**这一侧：正文下面接折叠行那道间隔没被加成两行"
            (and fold-to-narration narration-to-fold
                 (> fold-to-narration narration-to-fold))
