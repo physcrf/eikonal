@@ -127,6 +127,60 @@
                              (* s (/ 1.129 14))
                              :filled t))
 
+(defparameter +chat-whale-curves+
+  ;; dsh web `RunningWhaleTail` 的静态 SVG path（viewBox 0 0 16 16）：
+  ;; `M8.844 13.742` 后面 15 段 C。每段是 (起点 x y、两个控制点、终点)。
+  '((8.844 13.742 8.967 12.328 8.450 10.400 8.450 9.650)
+    (8.450 9.650 8.450 8.940 8.880 8.430 9.600 8.430)
+    (9.600 8.430 11.285 8.430 12.106 8.281 12.685 8.104)
+    (12.685 8.104 13.710 7.791 14.585 6.768 15.055 5.945)
+    (15.055 5.945 15.137 5.803 14.990 5.641 14.829 5.671)
+    (14.829 5.671 13.829 5.860 12.828 5.376 11.827 4.978)
+    (11.827 4.978 10.659 4.514 9.491 4.707 8.935 4.876)
+    (8.935 4.876 8.805 4.915 8.658 4.819 8.636 4.686)
+    (8.636 4.686 8.468 3.643 7.405 2.615 5.498 2.238)
+    (5.498 2.238 4.540 2.048 3.748 1.574 3.347 1.202)
+    (3.347 1.202 3.252 1.113 3.088 1.125 3.030 1.242)
+    (3.030 1.242 2.628 2.059 2.168 3.820 5.248 6.115)
+    (5.248 6.115 5.820 6.494 6.310 6.785 6.574 7.637)
+    (6.574 7.637 6.720 8.104 6.157 9.168 6.061 9.368)
+    (6.061 9.368 5.157 11.270 5.089 12.190 4.926 13.742))
+  "运行状态那只鲸鱼的 SVG 曲线（dsh web 的 RunningWhaleTail 静态回退）。")
+
+(defun chat-whale-points (&optional (steps 6))
+  "把 +CHAT-WHALE-CURVES+ 的 C 段按 STEPS 段采样成折线点表 ((X . Y) …)。"
+  (let ((points '()))
+    (dolist (curve +chat-whale-curves+)
+      (destructuring-bind (x0 y0 c1x c1y c2x c2y x1 y1) curve
+        (unless points (push (cons x0 y0) points))
+        (loop for index from 1 to steps
+              for time = (/ index (float steps))
+              for complement = (- 1 time)
+              do (push (cons (+ (* complement complement complement x0)
+                                (* 3 complement complement time c1x)
+                                (* 3 complement time time c2x)
+                                (* time time time x1))
+                             (+ (* complement complement complement y0)
+                                (* 3 complement complement time c1y)
+                                (* 3 complement time time c2y)
+                                (* time time time y1)))
+                       points))))
+    (nreverse points)))
+
+(defparameter +chat-whale-points+ (chat-whale-points))
+
+(defun chat-draw-whale-icon (pane x y s)
+  "dsh web 的运行鲸鱼：16 网格上的线稿，画进 (X,Y) 左上、边长 S 的方框。"
+  (flet ((px (u) (+ x (* s (/ u 16))))
+         (py (u) (+ y (* s (/ u 16)))))
+    (loop for (a . rest) on +chat-whale-points+
+          while rest
+          for b = (first rest)
+          do (eikonal.clim:draw-line* pane
+                                      (px (car a)) (py (cdr a))
+                                      (px (car b)) (py (cdr b))
+                                      :line-thickness (chat-icon-line-thickness)))))
+
 (defun chat-draw-category-icon (pane category x y)
   "把 CATEGORY 那一档的图标画进 PANE 上以 (X, Y) 为左上角、+CHAT-ICON-BOX+ 见方的方框。
 
@@ -229,6 +283,9 @@
         ;; IconThinkOutline14：思考 —— 一枚**交织的环结** + 中心一点。这个不是拿椭圆拼的近似：
         ;; 照 SVG 那条 path 拍平成多边形画（数据见 +CHAT-THINK-ICON+，画法见 CHAT-DRAW-THINK-ICON）。
         (:think (chat-draw-think-icon pane x y s))
+
+        ;; RunningWhaleTail：运行状态的鲸鱼（dsh web 的静态 SVG 回退），路径数据见上。
+        (:whale (chat-draw-whale-icon pane x y s))
 
         ;; IconSparkle16（以及 others）：两颗四角星 + 一颗小的 —— 控制点取自 path 的
         ;; Q 曲线（外径 5.2 / 3.0 / 1.7，内腰约外径的 0.13）。

@@ -1098,8 +1098,15 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
         (check "跑着的时候那行写「深度求索中」"
                (search "深度求索中" (eikonal.clim.base::chat-status-text session))
                (format nil "~s" (eikonal.clim.base::chat-status-text session)))
-        (check "「深度求索中」画在最下面那一行（暗像素）"
-               (plusp (apply #'dark-pixels-in (pane-rect status))))
+        (let ((rect (pane-rect status)))
+          (check "「深度求索中」画在最下面那一行（蓝色字）"
+                 (plusp (apply #'blue-pixels-in rect))
+                 (format nil "~s" rect))
+          (check "运行行左边画了鲸鱼图标（图标那一小条有蓝色像素）"
+                 (plusp (apply #'blue-pixels-in
+                               (list (+ (first rect) 4) (+ (second rect) 4)
+                                     (+ (first rect) 32) (- (fourth rect) 4))))
+                 (format nil "~s" rect)))
         (shoot *climacs* "/tmp/eikonal-panel-8.ppm" "跑着时的状态行")
         ;; 还原成跑完的样子，别把状态留给后面的收尾。**顺手整段重画一次**：跑着与收尾的
         ;; 折叠切法不同（跑着时每条过程各占一行、先不并串，用户 2026-10-13），不重画的话

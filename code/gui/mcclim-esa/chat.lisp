@@ -2084,14 +2084,33 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
   (let* ((frame (eikonal.clim:pane-frame pane))
          (session (and (typep frame 'climacs) (frame-chat-session frame)))
          (status (and session (chat-status-text session)))
-         (text (format nil " ~a" (or status ""))))
+         (running (and session (eq (chat:chat-session-state session) :running)
+                       (not (chat:chat-session-interrupt-requested-p session))))
+         (page (ignore-errors
+                 (eikonal.clim.extensions:stream-line-width pane)))
+         (right (ignore-errors (eikonal.clim:stream-text-margin pane)))
+         (left (and page right (- right page)))
+         (icon-gap 6)
+         (text-offset (if running (+ +chat-icon-box+ icon-gap) 0))
+         (text (if running (or status "")
+                   (format nil " ~a" (or status ""))))
+         (text-x (and left (+ left text-offset))))
     (setf (gethash pane *chat-status-button-regions*) nil)
-    (format pane "~a" text)
+    (when (and running left)
+      (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+blue+)
+        (chat-draw-category-icon
+         pane :whale left
+         (round (/ (- (eikonal.clim:bounding-rectangle-height pane)
+                       +chat-icon-box+)
+                   2)))))
+    (when text-x
+      (setf (eikonal.clim:stream-cursor-position pane)
+            (values text-x (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))
+    (eikonal.clim:with-drawing-options
+        (pane :ink (if running eikonal.clim:+blue+ eikonal.clim:+black+))
+      (format pane "~a" text))
     (when (chat-transcript-scrolled-up-p frame)
-      (let* ((page (ignore-errors
-                     (eikonal.clim.extensions:stream-line-width pane)))
-             (right (ignore-errors (eikonal.clim:stream-text-margin pane)))
-             (space (or (ignore-errors
+      (let* ((space (or (ignore-errors
                          (eikonal.clim:stream-character-width pane #\Space))
                         0))
              (arrow "↓")
@@ -2101,13 +2120,13 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
              (text-width (or (ignore-errors
                               (eikonal.clim:stream-string-width pane text))
                              0))
-             (available (and page (- page text-width arrow-width)))
+             (available (and page (- page text-offset text-width arrow-width)))
              (gaps (and available (plusp space)
                         (floor available space))))
-        (when (and page right gaps (>= gaps 1) (plusp arrow-width))
+        (when (and page right left gaps (>= gaps 1) (plusp arrow-width))
           (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
             (format pane "~a~a" (make-string gaps :initial-element #\Space) arrow))
-          (let* ((x1 (+ (- right page) text-width (* gaps space)))
+          (let* ((x1 (+ left text-offset text-width (* gaps space)))
                  (x2 (+ x1 arrow-width)))
             (setf (gethash pane *chat-status-button-regions*) (list x1 x2))))))))
 
