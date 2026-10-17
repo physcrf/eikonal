@@ -110,6 +110,11 @@
          (eq (eikonal.clim:text-style-family body) :fix)
          (format nil "~s" body)))
 
+(check "标题字号照 dsh web 的比例：H1…H6 = 39/35/33/26/26/26"
+       (equal (mapcar #'eikonal.clim.base::chat-heading-size '(1 2 3 4 5 6))
+              '(39 35 33 26 26 26))
+       (format nil "~s" (mapcar #'eikonal.clim.base::chat-heading-size '(1 2 3 4 5 6))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 真字体：标题黑体与正文的缺字退回字体画出来的「中」位图不同、都有墨
 ;;; ---------------------------------------------------------------------------

@@ -1419,6 +1419,19 @@ dsh web 的引用是 CSS `border-left`，每一行都有；只画第一行那个
       (setf (eikonal.clim:stream-cursor-position pane)
             (values x0 (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))))
 
+(defparameter +chat-heading-size-steps+ '(13 9 7 0 0 0)
+  "Markdown 标题相对正文字号的增量，按 H1…H6。
+
+dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26，按同一比例就是
+39/35/33/26。原来取 +8/+5/+3/+1（34/31/29/27），H1 比 dsh web 的比例小一截、H4 反而
+大一档；这里按 dsh web 的比例重排。H4 以下与正文同号（仍用标题黑体，靠字重区分）。")
+
+(defun chat-heading-size (level)
+  "H1…H6 的字号（像素）；LEVEL 不合法时按 H1。"
+  (let* ((level (or level 1))
+         (level (if (and (integerp level) (<= 1 level 6)) level 1)))
+    (+ *font-size* (nth (1- level) +chat-heading-size-steps+))))
+
 (defun chat-draw-markdown-block (pane block base-style base-ink)
   "画一个块（见 EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS）。"
   (case (getf block :kind)
@@ -1426,7 +1439,7 @@ dsh web 的引用是 CSS `border-left`，每一行都有；只画第一行那个
     (:rule (chat-draw-markdown-rule pane))
     (:heading
      (let* ((level (or (getf block :level) 1))
-            (size (+ *font-size* (case level (1 8) (2 5) (3 3) (t 1)))))
+            (size (chat-heading-size level)))
        (chat-draw-markdown-runs pane (getf block :runs) base-style base-ink
                                 :size size :family *chat-heading-font-family*)
        (terpri pane)))
