@@ -499,6 +499,23 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-17（「复制」按钮固定回页区左沿）
+
+助手回答下面的「复制」原来按**当前光标 x** 画；如果回答最后一块是代码卡/表格，光标 x
+可能停在卡片右边，按钮跟着跑到右边（实测 x=1536），点击区间和正文不对齐。改成固定
+`+CHAT-TRANSCRIPT-SIDE-MARGIN+`（16）后，复制按钮始终跟正文左边对齐；记录区间仍取
+文本输出记录的外接矩形，不受影响。
+
+**验证**：
+
+- `probe-copy-action` **3/3**（文字、点击区间、内部剪贴板往返）；留一张
+  `dev/snapshots/panel-copy-action.png`。
+- `probe-chat-panel` **141/141**、`probe-chat-tail` **6/6**、`probe-chat-scroll`
+  **12/12**；`EIKONAL_RUN=0 ./run.sh` BUILD-OK + CORE-IS-LANGUAGE-NEUTRAL +
+  CHAT-BACKEND-LOADED；`tools/check-style.py --scope main` 176 文件 0 问题。
+
+**没验到的**：代码卡/表格后面的复制按钮真窗位置（截图只覆盖纯回答）。
+
 ### 2026-10-17（助手正式回答下面的「复制」小按钮）
 
 dsh web 的助手回答下面有一排 action（复制等）；面板一直没有。这一轮加一个**常驻小字

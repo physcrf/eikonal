@@ -1753,11 +1753,16 @@ dsh web 的回答下面有一排 action（复制等）；面板没有 hover 工�
 **常驻的小字按钮**，点击把整条回答正文放进剪贴板（见 HANDLE-EVENT）。
 "
   (let* ((text (chat:chat-message-text message))
-         (style (eikonal.clim:make-text-style :fix :roman 16)))
+         (style (eikonal.clim:make-text-style :fix :roman 16))
+         ;; 固定回页区左沿：Markdown 最后一块若是代码卡/表格，光标 x 可能停在卡片右边；
+         ;; 复制按钮要像 dsh 的 action 一样跟正文左边对齐。
+         (x +chat-transcript-side-margin+)
+         (y (nth-value 1 (eikonal.clim:stream-cursor-position pane))))
     (when (plusp (length text))
       ;; 先把回答自己的文本记录收掉，再画「复制」并单独收一条记录；区间直接取那条记录的
       ;; 外接矩形（流坐标），不拿光标 y 猜基线（字号不同，猜出来会对不上）。
       (eikonal.clim:stream-close-text-output-record pane)
+      (setf (eikonal.clim:stream-cursor-position pane) (values x y))
       (let ((history (eikonal.clim:stream-output-history pane)))
         (eikonal.clim:with-text-style (pane style)
           (eikonal.clim:with-drawing-options (pane :ink +chat-copy-action-ink+)
