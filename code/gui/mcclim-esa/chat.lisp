@@ -429,7 +429,7 @@ CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型
 不用等模型：dsh 那侧的 system prompt 要求模型**第一句先给总结**（见
 code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步的总结。
 
-**一串过程内容**走合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「3 次工具调用 · 5 条消息」）
+**一串过程内容**走合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「已完成 · 3 次工具调用 · 5 条消息」）
 —— 总账只报计数，不给它逐句总结（2026-10-15 起照 DSH 默认笔法）。"
   (if (consp item)
       (chat:chat-process-group-summary item)

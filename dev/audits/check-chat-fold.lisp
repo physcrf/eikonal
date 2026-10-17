@@ -367,19 +367,19 @@
          (and (equal (list *reasoning1*) items)
               (not (consp (first items))))))
 
-(check "合并摘要：只报工具调用数 / 消息数 / subagent 数（照 DSH 默认的组行文案）"
-       (string= "1 次工具调用 · 7 条消息"
+(check "合并摘要：状态词 + 工具调用数 / 消息数 / subagent 数（照 DSH 默认的组行文案）"
+       (string= "已完成 · 1 次工具调用 · 7 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list *reasoning1* *reasoning2* *tool-call* *tool-result*
                        *narration* *tool-error* *error*))))
 
-(check "合并摘要：没有工具调用时就只写消息数（不再按种类罗列）"
-       (string= "2 条消息"
+(check "合并摘要：没有工具调用时写「已思考」+ 消息数（不再按种类罗列）"
+       (string= "已思考 · 2 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list *reasoning1* *reasoning2*))))
 
-(check "合并摘要：工具行那串只写次数与条数（不再有「工具：」前缀）"
-       (string= "1 次工具调用 · 2 条消息"
+(check "合并摘要：工具行那串写状态词 + 次数与条数（不再有「工具：」前缀）"
+       (string= "已完成 · 1 次工具调用 · 2 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list *tool-call* *tool-result*))))
 
@@ -389,8 +389,8 @@
             (string= "思考：1 行 / 1 字"
                      (eikonal.chat:chat-process-group-summary (list *reasoning1*)))))
 
-(check "合并摘要：不报行数 / 字数 / 耗时（DSH 默认那行只有计数）"
-       (string= "2 条消息"
+(check "合并摘要：不报行数 / 字数 / 耗时（DSH 默认那行只有状态词 + 计数）"
+       (string= "已完成 · 2 条消息"
                 (eikonal.chat:chat-process-group-summary
                  (list (message :reasoning (format nil "~%~%ab~%~%"))
                        (message :tool-result "  cd  ")))))

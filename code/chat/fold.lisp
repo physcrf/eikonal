@@ -307,17 +307,21 @@ CHAT-PROCESS-GROUP-SUMMARY），这个 label 只在「一组里只有一类」�
   "一串要折的内容（不止一条）那一行的文案，照 DSH 默认的笔法（见它 TurnProcessNodeView 与
 locales.ts 的 message.turnProcess.*）：
 
-  「N 次工具调用 · N 条消息 · N 个 subagent」——**只报非零的那些**，顺序就是这三个；
-  一个非零都没有（整串只有思考、没有别的）才写「已思考」。
+  `已完成 · N 次工具调用 · N 条消息 · N 个 subagent` —— **只报非零的那些**，顺序就是
+  这三个；整串一个工具都没有（只有思考）写 `已思考 · N 条消息`。开头那个状态词照 dsh web
+  的 turn-process 标题（`message.turnProcess.worked` / `thoughtForAWhile`），后面的计数是
+  用户 2026-10-13 明确要保留的。
 
 不报行数、字数、也不报耗时（DSH 默认那一行都没有；用时的位置在回合那一级）。"
   (if (null (rest messages))
       (chat-message-fold-summary (first messages))
       (let ((tool-calls 0)
+            (tool-activity-p nil)
             (subagents 0))
         (dolist (message messages)
           (case (chat-message-kind message)
-            (:tool-call (incf tool-calls))
+            (:tool-call (incf tool-calls) (setf tool-activity-p t))
+            (:tool-result (setf tool-activity-p t))
             (:subagent (incf subagents))
             (t nil)))
         (let ((labels '()))
@@ -327,6 +331,9 @@ locales.ts 的 message.turnProcess.*）：
             (push (format nil "~d 条消息" (length messages)) labels))
           (when (plusp subagents)
             (push (format nil "~d 个 subagent" subagents) labels))
-          (if labels
-              (format nil "~{~a~^ · ~}" (nreverse labels))
-              "已思考")))))
+          (let ((status (if (or tool-activity-p (plusp subagents))
+                            "已完成"
+                            "已思考")))
+            (if labels
+                (format nil "~a · ~{~a~^ · ~}" status (nreverse labels))
+                status))))))
