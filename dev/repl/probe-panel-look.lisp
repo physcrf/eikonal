@@ -204,7 +204,7 @@
                  (let ((r (ldb (byte 8 16) pixel))
                        (g (ldb (byte 8 8) pixel))
                        (b (ldb (byte 8 0) pixel)))
-                   (when (and (<= 200 r 238)
+                   (when (and (<= 185 r 238)
                               (<= (abs (- r g)) 2)
                               (<= (abs (- g b)) 2))
                      (incf border))))))
