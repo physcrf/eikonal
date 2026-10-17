@@ -1525,8 +1525,9 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
   "表格单元格左右各留的像素。dsh web 的表格单元有横向内边距；4 时文字几乎贴着竖线，
   2026-10-17 改成 8。")
 
-(defparameter +chat-table-outer-border-ink+ (eikonal.clim:make-gray-color 0.82)
-  "表格外框的颜色（比内部竖线略深一点，但仍是淡灰）。")
+(defparameter +chat-table-outer-border-ink+ (eikonal.clim:make-gray-color 0.78)
+  "表格外框的颜色（比内部竖线略深一点，但仍是淡灰）。0.82 在真窗里偏淡，2026-10-17
+改成 0.78。")
 
 (defparameter +chat-table-header-ink+ (eikonal.clim:make-gray-color 0.95)
   "表格表头那一行的浅灰底（dsh web 的表头有底色）。0.965 在真窗里几乎和白底一样，
