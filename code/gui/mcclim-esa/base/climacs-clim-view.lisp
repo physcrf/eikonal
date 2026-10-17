@@ -46,7 +46,12 @@
    ;; default) means no prompt and no room kept for one; the chat input box sets
    ;; it (see CHAT.LISP).  The text of such a view starts one prompt-width
    ;; further right, and the layout protocol accounts for that.
-   (%prompt :initform nil :accessor view-prompt)))
+   (%prompt :initform nil :accessor view-prompt)
+   ;; A grey placeholder drawn after the prompt on the first line while the
+   ;; buffer is empty - the chat input box sets it (see CHAT.LISP), the editor
+   ;; leaves it NIL.  It is decoration only: it does not enter the layout, the
+   ;; cursor geometry or the buffer text.
+   (%placeholder :initform nil :accessor view-placeholder)))
 
 ;;; This function takes an instance of a Climacs view and returns an
 ;;; instance of the corresponding subclass of CLIMACS-CLIM-VIEW.

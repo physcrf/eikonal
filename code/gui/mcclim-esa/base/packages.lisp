@@ -83,7 +83,9 @@
    #:view-position-pixels
    #:view-wrap-width
    ;; A short string a view keeps in its left inset, drawn on the caret's line.
-   #:view-prompt)
+   #:view-prompt
+   ;; A grey placeholder drawn while the buffer is empty (chat input box).
+   #:view-placeholder)
 
   ;; Inline objects: buffer items that are not characters and draw themselves
   ;; inside a line - an image, a formula, or anything else an extension

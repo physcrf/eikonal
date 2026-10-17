@@ -253,6 +253,15 @@ this, so a prompt shifts the text, the hit testing and the caret together."
            0
            (text-width stream prompt (eikonal.clim:medium-text-style stream) nil)))))
 
+(defun line-placeholder (stream)
+  "The empty-buffer placeholder of the view on STREAM, or NIL when it has none.
+
+Drawn after the prompt, in grey, on the first line while the buffer is empty;
+decoration only (see CLIMACS-CLIM-VIEW's %PLACEHOLDER)."
+  (let ((view (eikonal.clim:stream-default-view stream)))
+    (and (typep view 'clim-base:climacs-clim-view)
+         (clim-base:view-placeholder view))))
+
 (defun pane-viewport-width (pane)
   "How wide the pane's visible area is, in pixels, or NIL when it is not laid
 out yet.  This reads the pane, so it is only called from the redisplay (see
@@ -1166,6 +1175,25 @@ the item it is on."
                                               (+ (line-inset pane) (segment-x segment))
                                               baseline
                                               (segment-ascent segment)))))))
+    ;; Grey placeholder for an empty buffer (the chat input uses it; the editor leaves
+    ;; it NIL). First empty line only; it is decoration, not part of the layout, hit
+    ;; testing or the caret geometry.
+    (let ((placeholder (line-placeholder pane)))
+      (when (and placeholder
+                 (zerop line-number)
+                 (let ((text (base:buffer-text buffer)))
+                   (and text (zerop (length text)))))
+        (let ((row (first (line-layout-rows layout))))
+          (when row
+            ;; Start one character cell to the right: the block caret would otherwise
+            ;; cover the first character of the placeholder text.
+            (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+              (eikonal.clim:draw-text* pane placeholder
+                                       (+ (line-inset pane)
+                                          (eikonal.clim:stream-character-width
+                                           pane #\Space))
+                                       (+ top (row-top-in-layout layout row)
+                                          (row-ascent row))))))))
     ;; Only the pane the keys go to draws a caret: a buffer's point belongs to the
     ;; buffer, so every pane displaying it would draw one - which is right for the
     ;; editor's split views (same buffer, same position) and wrong for the chat

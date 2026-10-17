@@ -220,6 +220,10 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     ;; 光标那一行上的那个符号。
     (setf (view-prompt (eikonal.clim:stream-default-view input))
           *chat-input-prompt*)
+    ;; dsh web 的输入框在空着时有一行灰色占位提示；这里用短版「发消息…」，输入一个字
+    ;; 就消失，退光又回来（见 LOW-LEVEL DRAW-LINE 里的 LINE-PLACEHOLDER）。
+    (setf (view-placeholder (eikonal.clim:stream-default-view input))
+          "发消息…")
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:scrolling (:height *chat-scroll-height* :scroll-bar nil)
              transcript))

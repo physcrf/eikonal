@@ -42,6 +42,15 @@
               (write-byte (ldb (byte 8 0) pixel) out)))))))
   path)
 
+(defun pane-rect (pane)
+  "PANE 在窗口坐标里的矩形 (x1 y1 x2 y2)。"
+  (multiple-value-bind (x y)
+      (eikonal.clim:transform-position
+       (eikonal.clim:sheet-native-transformation pane) 0 0)
+    (list (round x) (round y)
+          (round (+ x (eikonal.clim:bounding-rectangle-width pane)))
+          (round (+ y (eikonal.clim:bounding-rectangle-height pane))))))
+
 (defparameter *climacs* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
@@ -153,6 +162,34 @@
   (check "窗格最上面 8 行是白底（没有裁剩的框线/字头）"
          (and array (zerop inked))
          (format nil "~a 个有色像素" inked)))
+
+;;; 输入框空着时的占位提示（dsh web 的 composer placeholder）。
+(let* ((input (eikonal.clim.base::frame-chat-input *climacs*))
+       (view (eikonal.clim:stream-default-view input))
+       (mirror (eikonal.clim:sheet-direct-mirror
+                (eikonal.clim:frame-top-level-sheet *climacs*)))
+       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+       (array (and image (climi::pattern-array image)))
+       (rect (pane-rect input))
+       (gray 0))
+  (check "空输入框的视图上带着占位提示（view-placeholder）"
+         (string= "发消息…" (eikonal.clim.base:view-placeholder view))
+         (format nil "~s" (eikonal.clim.base:view-placeholder view)))
+  (when array
+    (loop for y from (second rect) below (min (+ (second rect) 45)
+                                              (climi::pattern-height image))
+          do (loop for x from (+ (first rect) 30) below (third rect)
+                   do (let ((pixel (aref array y x)))
+                        (let ((r (ldb (byte 8 16) pixel))
+                              (g (ldb (byte 8 8) pixel))
+                              (b (ldb (byte 8 0) pixel)))
+                          (when (and (<= 120 r 230)
+                                     (<= (abs (- r g)) 2)
+                                     (<= (abs (- g b)) 2))
+                            (incf gray)))))))
+  (check "占位提示真画成灰字（输入框第一行数得到灰色像素）"
+         (and array (> gray 50))
+         (format nil "~a 个灰色像素" gray)))
 
 ;;; 留一张图给人看。
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
