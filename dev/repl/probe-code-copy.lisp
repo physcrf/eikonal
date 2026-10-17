@@ -41,6 +41,10 @@
   (eikonal.chat:chat-append-message
    session :assistant
    (format nil "先看这段：~%```lisp~%(defun foo (x)~%  (+ x 1))~%```~%改好了。")
+   :kind :text :final-p t)
+  (eikonal.chat:chat-append-message
+   session :assistant
+   (format nil "没写语言：~%```~%(no language)~%```")
    :kind :text :final-p t))
 (eikonal.clim.base::refresh-chat-transcript *climacs*)
 (sleep 1.5)
@@ -61,13 +65,23 @@
                   *pane*
                   (/ (+ (getf code-region :x1) (getf code-region :x2)) 2)
                   (/ (+ (getf code-region :y1) (getf code-region :y2)) 2))))
-       (labels (text-records)))
+       (labels (text-records))
+       (no-language (format nil "(no language)"))
+       (no-lang-region (find-if (lambda (r) (string= (getf r :text) no-language)) regions))
+       (no-lang-copied (when no-lang-region
+                         (eikonal.clim.base::chat-copy-region-at
+                          *pane*
+                          (/ (+ (getf no-lang-region :x1) (getf no-lang-region :x2)) 2)
+                          (/ (+ (getf no-lang-region :y1) (getf no-lang-region :y2)) 2)))))
   (check "代码卡里有「复制」按钮" (member "复制" labels :test #'string=)
          (format nil "~s" labels))
   (check "代码复制区间存在且文本是原始代码" (and code-region)
          (format nil "~s" regions))
   (check "点代码复制区间拿到原始代码" (equal copied expected)
-         (format nil "~s" copied)))
+         (format nil "~s" copied))
+  (check "没写语言的代码卡也有「复制」并返回代码"
+         (equal no-lang-copied no-language)
+         (format nil "~s" no-lang-copied)))
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
                 (eikonal.clim:frame-top-level-sheet *climacs*)))
        (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))

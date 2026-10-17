@@ -1338,15 +1338,18 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
            (descent (eikonal.clim:text-style-descent style pane))
            (line-height (+ ascent descent))
            (language (getf (first codes) :language))
-           (header-p (and language (plusp (length language))))
+           (label-p (and language (plusp (length language))))
+           (code-text (format nil "~{~a~^~%~}"
+                              (mapcar (lambda (code) (getf code :text)) codes)))
+           ;; 没写语言的代码块也留 banner 高度：右上角仍有「复制」，dsh 的代码块
+           ;; 没有语言时也不是没有 toolbar。
+           (header-p (plusp (length code-text)))
            (header-style (eikonal.clim:make-text-style :fix :roman
                                                        (max 14 (- +chat-code-font-size+ 4))))
            (header-height (if header-p +chat-code-block-header-height+ 0))
            (available (max 1 (- right x0 (* 2 +chat-code-block-padding-x+))))
            ;; 每一行先按可用宽度切成若干段（见 CHAT-CODE-LINE-CHUNKS）：段数就是卡片里
            ;; 真正的显示行数，长行不会从卡片底下漏出去，续行也从代码内边距起排。
-           (code-text (format nil "~{~a~^~%~}"
-                              (mapcar (lambda (code) (getf code :text)) codes)))
            (code-chunks
              (loop for code in codes
                    append (chat-code-line-chunks
@@ -1375,9 +1378,10 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
         (setf (eikonal.clim:stream-cursor-position pane)
               (values (+ x0 +chat-code-block-padding-x+)
                       (+ top +chat-code-block-padding-y+)))
-        (eikonal.clim:with-text-style (pane header-style)
-          (eikonal.clim:with-drawing-options (pane :ink +chat-fold-ink+)
-            (format pane "~a" language)))
+        (when label-p
+          (eikonal.clim:with-text-style (pane header-style)
+            (eikonal.clim:with-drawing-options (pane :ink +chat-fold-ink+)
+              (format pane "~a" language))))
         ;; 代码卡右上角也放一个小「复制」，照 dsh 代码块 banner 的 copy 动作。
         (let* ((action-style (eikonal.clim:make-text-style :fix :roman 14))
                (label "复制")
