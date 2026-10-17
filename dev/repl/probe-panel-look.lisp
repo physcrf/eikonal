@@ -211,7 +211,23 @@
                               (incf border)))))))
     (check "输入框上沿有一圈淡灰卡片边框"
            (> border 100)
-           (format nil "~a 个边框像素（输入框上沿 y=~a）" border (second rect)))))
+           (format nil "~a 个边框像素（输入框上沿 y=~a）" border (second rect)))
+    ;; 卡片底边下面三道 0.90/0.92/0.94 的阴影线。
+    (let ((shadow 0))
+      (when array
+        (loop for shadow-y from (fourth rect) below (+ (fourth rect) 5)
+              do (loop for x from (first rect) below (third rect)
+                       do (let ((pixel (aref array shadow-y x)))
+                            (let ((r (ldb (byte 8 16) pixel))
+                                  (g (ldb (byte 8 8) pixel))
+                                  (b (ldb (byte 8 0) pixel)))
+                              (when (and (<= 225 r 245)
+                                         (<= (abs (- r g)) 2)
+                                         (<= (abs (- g b)) 2))
+                                (incf shadow)))))))
+      (check "卡片底部有三道淡阴影线"
+             (> shadow 100)
+             (format nil "~a 个阴影像素（输入框下沿 y=~a）" shadow (fourth rect))))))
 
 ;;; 留一张图给人看。
 (let* ((mirror (eikonal.clim:sheet-direct-mirror

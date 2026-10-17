@@ -318,8 +318,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
      :ink +chat-composer-border-ink+
      :line-thickness 1)
     ;; 卡片底下三道很淡的横线，近似 dsh composer 的 elevation 阴影（不做高斯模糊）。
+    ;; 0.93/0.95/0.97 在真窗里几乎看不见，改成 0.90/0.92/0.94。
     (loop for step from 1 to 3
-          for level in '(0.93 0.95 0.97)
+          for level in '(0.90 0.92 0.94)
           do (eikonal.clim:with-drawing-options
                  (pane :ink (eikonal.clim:make-gray-color level))
                (eikonal.clim:draw-line*
