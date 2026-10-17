@@ -1453,57 +1453,97 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
            (decf (nth index widths) space)))
     widths))
 
-(defun chat-table-pad-cell (pane text width align)
-  "把 TEXT 截/补到 WIDTH 像素，按 ALIGN 对齐（左 / 右 / 中）。"
-  (let* ((text (chat-fold-fit pane (or text "") width))
-         (text-width (chat-string-width pane text))
-         (padding (max 0 (- width text-width)))
-         (left (case align (:right padding) (:center (floor padding 2)) (t 0)))
-         (right (- padding left)))
-    (concatenate 'string
-                 (chat-fold-pad-string pane left)
-                 text
-                 (chat-fold-pad-string pane right))))
+(defun chat-runs-text (runs)
+  "把 run 表拼回纯文本（量宽 / 截断用）。"
+  (with-output-to-string (out)
+    (dolist (run runs)
+      (write-string (or (getf run :text) "") out))))
+
+(defun chat-table-draw-cell (pane runs text width align style ink)
+  "在当前位置画一个单元格：RUNS 有样式就按 run 画，放不下就截纯文本补「…」。
+
+画完把光标摆到「单元格左沿 + WIDTH」，后面的竖线 / 下一列从这个位置起排；这样不管
+单元格里是粗体、行内代码还是普通字，列边界都不会漂。
+"
+  (let* ((x (nth-value 0 (eikonal.clim:stream-cursor-position pane)))
+         (y (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
+         (text (or text ""))
+         (truncated-p nil)
+         (shown text)
+         (shown-width 0)
+         (padding 0)
+         (left 0))
+    (eikonal.clim:with-text-style (pane style)
+      (let ((text-width (chat-string-width pane text)))
+        (if (> text-width width)
+            (setf truncated-p t
+                  shown (chat-fold-fit pane text width)
+                  shown-width (chat-string-width pane shown))
+            (setf shown-width text-width))
+        (setf padding (max 0 (- width shown-width)))
+        (setf left (case align
+                     (:right padding)
+                     (:center (floor padding 2))
+                     (t 0)))))
+    (setf (eikonal.clim:stream-cursor-position pane) (values (+ x left) y))
+    (if (and (not truncated-p) runs)
+        (chat-draw-markdown-runs pane runs style ink)
+        (eikonal.clim:with-text-style (pane style)
+          (eikonal.clim:with-drawing-options (pane :ink ink)
+            (format pane "~a" shown))))
+    (setf (eikonal.clim:stream-cursor-position pane) (values (+ x width) y))))
 
 (defun chat-draw-markdown-table (pane block base-style base-ink)
   "把 `:TABLE` 块画成一张对齐的表格：表头加粗、竖线 `│`、表头下面一条 `─`。
 
-单元格按**纯文本**画（解析层还没做单元格行内 run）：先按每列最宽内容算列宽，总宽超过页宽
-就从最宽列开始一格格缩，单元格放不下补「…」。列宽是像素，所以中英文混排也能对齐。
+单元格按**行内 run** 画（粗体 / 行内代码 / 链接保留），列宽按纯文本的像素宽算；总宽超过
+页宽就从最宽列开始缩，单元格放不下截纯文本补「…」。列宽是像素，所以中英文混排也能对齐。
 "
   (let* ((header (getf block :header))
          (rows (getf block :rows))
          (aligns (getf block :aligns))
          (cols (length header))
+         (header-runs (or (getf block :header-runs)
+                          (mapcar (lambda (cell) (list (list :text cell))) header)))
+         (row-runs (or (getf block :row-runs)
+                       (mapcar (lambda (row)
+                                 (mapcar (lambda (cell) (list (list :text cell)))
+                                         row))
+                               rows)))
          (x0 (nth-value 0 (eikonal.clim:stream-cursor-position pane)))
          (right (chat-page-right-edge pane))
          (available (max 40 (- right x0)))
          (widths
            (loop for col below cols
                  collect (+ +chat-table-cell-padding+
-                            (loop for row in (cons header rows)
+                            (loop for runs in (cons header-runs row-runs)
                                   maximize (chat-string-width
-                                            pane (or (nth col row) ""))))))
+                                            pane (chat-runs-text (nth col runs)))))))
          (widths (chat-table-fit-widths pane widths available))
          (header-style (eikonal.clim:merge-text-styles
                         (eikonal.clim:make-text-style nil :bold nil)
                         base-style)))
-    (labels ((draw-row (cells style)
-               (eikonal.clim:with-text-style (pane style)
+    (labels ((draw-row (cells cell-runs style)
+               (let ((y (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
+                     (x x0))
                  (loop for cell in cells
+                       for runs in cell-runs
                        for align in aligns
                        for width in widths
                        for index from 0
-                       do (when (plusp index)
+                       do (setf (eikonal.clim:stream-cursor-position pane)
+                                (values x y))
+                          (chat-table-draw-cell pane runs (chat-runs-text runs)
+                                                width align style base-ink)
+                          (when (< index (1- cols))
+                            (setf (eikonal.clim:stream-cursor-position pane)
+                                  (values (+ x width) y))
                             (eikonal.clim:with-drawing-options
                                 (pane :ink +chat-table-border-ink+)
-                              (format pane " │ ")))
-                          (eikonal.clim:with-drawing-options
-                              (pane :ink base-ink)
-                            (format pane "~a"
-                                    (chat-table-pad-cell pane cell width align)))))
-               (terpri pane)))
-      (draw-row header header-style)
+                              (format pane " │ "))
+                            (incf x (+ width (chat-string-width pane " │ ")))))
+                 (terpri pane))))
+      (draw-row header header-runs header-style)
       (let* ((total (+ (reduce #'+ widths)
                        (* (chat-string-width pane " │ ") (1- cols))))
              (char-width (max 1 (or (ignore-errors
@@ -1513,8 +1553,9 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
           (format pane "~a~%"
                   (make-string (max 1 (floor total char-width))
                                :initial-element #\─))))
-      (dolist (row rows)
-        (draw-row row base-style)))))
+      (loop for row in rows
+            for runs in row-runs
+            do (draw-row row runs base-style)))))
 
 (defun chat-draw-markdown-block (pane block base-style base-ink)
   "画一个块（见 EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS）。"

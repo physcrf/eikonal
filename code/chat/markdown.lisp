@@ -317,11 +317,17 @@
                           while (and cells (= (length cells) (length header)))
                           do (push cells rows)
                              (incf i))
-                    (push (list :kind :table
-                                :header header
-                                :aligns aligns
-                                :rows (nreverse rows))
-                          blocks))
+                    (let ((rows (nreverse rows)))
+                      (push (list :kind :table
+                                  :header header
+                                  :aligns aligns
+                                  :header-runs (mapcar #'chat-md-inline header)
+                                  :rows rows
+                                  :row-runs (mapcar
+                                             (lambda (row)
+                                               (mapcar #'chat-md-inline row))
+                                             rows))
+                            blocks)))
                   (progn (push (chat-md-block (nth i lines)) blocks)
                          (incf i))))
             (progn

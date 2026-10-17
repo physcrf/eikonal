@@ -1,4 +1,4 @@
-;;; Markdown 表格：表头加粗、竖线、表头横线，列内容按像素对齐。
+;;; Markdown 表格：表头加粗、竖线、表头横线，列内容按像素对齐，单元格行内 run 保留。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-table.lisp
 (cl:in-package #:cl-user)
@@ -52,7 +52,11 @@
   (setf (eikonal.chat::%chat-message-list session) nil)
   (eikonal.chat:chat-append-message
    session :assistant
-   (format nil "| 名称 | 数量 | 说明 |~%| :--- | ---: | :---: |~%| foo | 12 | 第一行 |~%| 中文 | 3 | 第二行 |")
+   (format nil "~a~%~a~%~a~%~a"
+           "| 名称 | 数量 | 说明 |"
+           "| :--- | ---: | :---: |"
+           "| **foo** | 12 | `code` |"
+           "| 中文 | 3 | [链接](https://example.com) |")
    :kind :text :final-p t))
 (eikonal.clim.base::refresh-chat-transcript *climacs*)
 (sleep 1.5)
@@ -71,33 +75,69 @@
             (eikonal.clim:stream-output-history *pane*))))
     (nreverse out)))
 
-(defun seq (needle records)
-  "RECORDS 里有没有含 NEEDLE 的文本记录（这里只要非空）。"
-  (declare (ignore needle))
-  (and records (plusp (length records))))
+(defun record-for (needle records)
+  (find-if (lambda (record) (search needle (first record))) records))
+
+(defun bbox (record) (second record))
 
 (let* ((records (text-records))
        (joined (format nil "~{~a~}" (mapcar #'first records)))
        (right (eikonal.clim.base::chat-page-right-edge *pane*))
-       (max-x (reduce #'max records :key (lambda (record) (third (second record)))
-                      :initial-value 0)))
-  (check "表头文字画出来了"
-         (search "名称" joined)
-         (format nil "~s" (subseq joined 0 (min 80 (length joined)))))
-  (check "表体文字画出来了（数字 + 中文）"
-         (and (search "12" joined) (search "中文" joined)))
-  (check "表头下面那条 `─` 横线画出来了"
-         (search "──" joined)
-         (format nil "~a 条文本记录" (length records)))
+       (max-x (reduce #'max records :key (lambda (record) (third (bbox record)))
+                      :initial-value 0))
+       (name (record-for "名称" records))
+       (foo (record-for "foo" records))
+       (zh (record-for "中文" records))
+       (count-head (record-for "数量" records))
+       (twelve (record-for "12" records))
+       (three (record-for "3" records))
+       (note-head (record-for "说明" records))
+       (code (record-for "code" records))
+       (link (record-for "链接" records)))
+  (format t "~&@@@ TABLE ~s~%"
+          (mapcar (lambda (record) (list (first record) (mapcar #'round (bbox record))))
+                  records))
+  (check "表头文字画出来了" (and name count-head note-head))
+  (check "表体文字画出来了（粗体 / 行内代码 / 链接）"
+         (and foo code link)
+         (format nil "foo=~s code=~s link=~s"
+                 (and foo t) (and code t) (and link t)))
+  (check "表头下面那条 `─` 横线画出来了" (search "──" joined))
   (check "表格没探出页区右沿"
          (<= max-x right)
          (format nil "最右 x=~a / 页右沿 ~a" max-x right))
   (check "三列之间画了竖线 `│`"
-         (seq "│" (remove-if-not (lambda (record) (search "│" (first record)))
-                                records))))
-
-(defun seq (needle records)
-  (and records (plusp (length records))))
+         (plusp (length (remove-if-not (lambda (record) (search "│" (first record)))
+                                       records))))
+  (check "第一列左对齐：表头 / 粗体 / 中文 左沿一致"
+         (and name foo zh
+              (<= (abs (- (first (bbox name)) (first (bbox foo)))) 2)
+              (<= (abs (- (first (bbox name)) (first (bbox zh)))) 2))
+         (format nil "x1: ~a / ~a / ~a"
+                 (and name (round (first (bbox name))))
+                 (and foo (round (first (bbox foo))))
+                 (and zh (round (first (bbox zh))))))
+  (check "第二列右对齐：表头 / 12 / 3 右沿一致"
+         (and count-head twelve three
+              (<= (abs (- (third (bbox count-head)) (third (bbox twelve)))) 2)
+              (<= (abs (- (third (bbox count-head)) (third (bbox three)))) 2))
+         (format nil "x2: ~a / ~a / ~a"
+                 (and count-head (round (third (bbox count-head))))
+                 (and twelve (round (third (bbox twelve))))
+                 (and three (round (third (bbox three))))))
+  (check "第三列居中：表头 / code / 链接 中心一致"
+         (and note-head code link
+              (<= (abs (- (/ (+ (first (bbox note-head)) (third (bbox note-head))) 2)
+                          (/ (+ (first (bbox code)) (third (bbox code))) 2)))
+                  2)
+              (<= (abs (- (/ (+ (first (bbox note-head)) (third (bbox note-head))) 2)
+                          (/ (+ (first (bbox link)) (third (bbox link))) 2)))
+                  2))
+         (format nil "中心: ~a / ~a / ~a"
+                 (and note-head (round (/ (+ (first (bbox note-head))
+                                             (third (bbox note-head))) 2)))
+                 (and code (round (/ (+ (first (bbox code)) (third (bbox code))) 2)))
+                 (and link (round (/ (+ (first (bbox link)) (third (bbox link))) 2))))))
 
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
                 (eikonal.clim:frame-top-level-sheet *climacs*)))
