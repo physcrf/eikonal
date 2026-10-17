@@ -1575,8 +1575,56 @@ frame 线程一直陷在重画里 —— 实测那正是「面板看着冻住、
       (setf (gethash frame *chat-pane-locks*)
             (eikonal.clim.sys:make-lock "eikonal chat panel"))))
 
-(defun refresh-chat-transcript (frame)
+(defun chat-transcript-max-scroll-y (pane viewport)
+  "PANE 的内容比 VIEWPORT 高多少：滚动位置的最大值（像素）。"
+  (max 0 (- (eikonal.clim:bounding-rectangle-height pane)
+            (eikonal.clim:bounding-rectangle-height viewport))))
+
+(defun chat-transcript-scroll-state (pane)
+  "PANE 现在的滚动状态「(Y MAX-Y AT-BOTTOM-P)」；量不到给 NIL。
+
+Y 是离内容顶部的距离（0 = 顶），MAX-Y 是滚到底时的 Y。**AT-BOTTOM-P 留 2 像素容差**：
+scroller 的坐标是分数，贴底时可能差半个像素；不认这一点，每次刷新都会当成「读者在上
+面」而把位置钉住，反而永远不跟底。
+
+dsh web 的滚动归属：读者在底部时新内容跟着走；读者翻上去看历史时，新消息**不该把人拽
+回底部**（见它 README 的「滚动归属」）。面板原来每次整段重放都会落到新底部 —— 实测
+`scroll-extent` 到 5000 之后追加一条再刷新，位置直接跳到新的 MAX-Y。"
+  (when (and pane (eikonal.clim:sheet-grafted-p pane))
+    (let ((viewport (eikonal.clim:sheet-parent pane)))
+      (when viewport
+        (let ((position
+                (ignore-errors
+                 (multiple-value-list
+                  (eikonal.clim:untransform-position
+                   (eikonal.clim:sheet-delta-transformation pane viewport)
+                   0 0)))))
+          (when position
+            (let ((y (float (second position) 1.0d0))
+                  (max-y (chat-transcript-max-scroll-y pane viewport)))
+              (list y max-y (<= (- max-y y) 2)))))))))
+
+(defun chat-transcript-restore-scroll (pane state &key follow)
+  "把 PANE 的滚动位置恢复成 STATE；FOLLOW 为真、或读者本来就在底部时，跟到新底部。
+
+新内容可能把 MAX-Y 撑大，所以「恢复旧位置」要拿新的上限再夹一次；读者在底部时则要取
+**新的** MAX-Y，而不是 STATE 里那个旧值。"
+  (when (and pane state (eikonal.clim:sheet-grafted-p pane))
+    (let ((viewport (eikonal.clim:sheet-parent pane)))
+      (when viewport
+        (destructuring-bind (y max-y at-bottom-p) state
+          (declare (ignore max-y))
+          (let* ((new-max (chat-transcript-max-scroll-y pane viewport))
+                 (target (if (or follow at-bottom-p)
+                             new-max
+                             (min y new-max))))
+            (ignore-errors (eikonal.clim:scroll-extent pane 0 target))))))))
+
+(defun refresh-chat-transcript (frame &key follow)
   "让对话面板**整段重放**一次（先清、再按会话从头画一遍）。
+
+FOLLOW 为真时重画后滚到新底部（切会话 / 开新对话）；缺省**保持读者的滚动位置**，只有
+刷新前本来就在底部才跟底（见 CHAT-TRANSCRIPT-SCROLL-STATE 的注释）。
 
 顺带清掉「已经排了一次重画」那个合并标记（见 *CHAT-REFRESH-QUEUED*）：这里与
 REFRESH-CHAT-TRANSCRIPT-LIVE 是面板仅有的两条重画出口，标记只会在它们那儿落回去。
@@ -1589,7 +1637,9 @@ QUEUE-CHAT-REFRESH**（排队请 frame 线程画），锁只是兜底。"
   (let ((pane (frame-chat-transcript frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+        (let ((state (chat-transcript-scroll-state pane)))
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          (chat-transcript-restore-scroll pane state :follow follow))))))
 
 (defun chat-transcript-deferred-draw (pane thunk)
   "在 PANE 上画一串输出记录：中途把 force-output 压住，末尾只真刷一次。
@@ -1645,15 +1695,18 @@ PREVIOUS-ITEM 是 ITEMS 之前刚画过的最后一项（见 CHAT-DRAW-TRANSCRIP
              ;; 问人选择框画在最后，续画这条路不碰它：有待答问题就整段重放。
              (null (frame-user-question frame)))
         (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
-          (chat-transcript-deferred-draw
-           pane
-           (lambda ()
-             ;; 上一条已经画好的消息也要交给绘制口：**第一条新消息**该不该先空一行靠它判
-             ;; （见 CHAT-BLANK-LINE-BEFORE-P）。整段重放那条路从会话开头画起，所以不用给。
-             (chat-draw-transcript-items
-              pane (nthcdr count messages)
-              (and (plusp count) (nth (1- count) messages)))))
-          (setf (gethash pane *chat-rendered-count*) (length messages)))
+          (let ((state (chat-transcript-scroll-state pane)))
+            (chat-transcript-deferred-draw
+             pane
+             (lambda ()
+               ;; 上一条已经画好的消息也要交给绘制口：**第一条新消息**该不该先空一行靠它判
+               ;; （见 CHAT-BLANK-LINE-BEFORE-P）。整段重放那条路从会话开头画起，所以不用给。
+               (chat-draw-transcript-items
+                pane (nthcdr count messages)
+                (and (plusp count) (nth (1- count) messages)))))
+            (setf (gethash pane *chat-rendered-count*) (length messages))
+            ;; 读者翻在上面时别把新消息甩到底部（见 CHAT-TRANSCRIPT-SCROLL-STATE）。
+            (chat-transcript-restore-scroll pane state)))
         (refresh-chat-transcript frame))))
 
 (defun append-chat-transcript-message (frame message)
@@ -1683,13 +1736,17 @@ CHAT-TRANSCRIPT-ITEMS 与 CHAT-MESSAGE-DEFAULT-FOLD-P），所以它作为独立
                ;; 这一条之前刚画过的那一条：会话第一句之前没有东西，给 NIL（那时不空行）。
                (previous (and messages
                               (rest messages)
-                              (nth (- (length messages) 2) messages))))
+                              (nth (- (length messages) 2) messages)))
+               (state (chat-transcript-scroll-state pane)))
           (append-chat-transcript-items pane (list message) previous)
           (when session
             (setf (gethash pane *chat-rendered-count*)
                   (length messages)
                   (gethash pane *chat-rendered-running-p*)
-                  (eq (chat:chat-session-state session) :running))))))))
+                  (eq (chat:chat-session-state session) :running)))
+          ;; 发送本身就是「回到最新」：读者即使翻在上面，发出这一条之后也跟到底部
+          ;; （dsh web 的输入提交同样会恢复跟随）。
+          (chat-transcript-restore-scroll pane state :follow t))))))
 
 (defun refresh-live-reasoning (frame)
   "实时思考框变了一下：只重画框那一条记录（不整段重放对话面板）。
@@ -2419,8 +2476,10 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
   ;; 因为重画/切回同一个锚点又走一遍这里，复位会把正在翻的位置清掉。
   (let ((changed (not (eq (frame-chat-session frame) session))))
     (setf (frame-chat-session frame) session)
-    (when changed (reset-chat-input-history frame)))
-  (refresh-chat-transcript frame)
+    (when changed (reset-chat-input-history frame))
+    ;; 换了会话就从新会话的底部看起；还是同一条会话（切回同一个锚点、面板重画）则保持
+    ;; 读者当前的位置（见 REFRESH-CHAT-TRANSCRIPT 的 FOLLOW）。
+    (refresh-chat-transcript frame :follow changed))
   ;; 底下那行状态也跟着换（每会话各记各的回合计时与用量）。
   (refresh-chat-status frame)
   ;; 输入行同样只在挂载之后才重画：ENABLE-FRAME 那一次它可能还没挂上（同

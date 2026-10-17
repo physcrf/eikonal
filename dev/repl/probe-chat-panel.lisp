@@ -1021,17 +1021,18 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
          (and (typep status 'eikonal.clim:application-pane)
               (eikonal.clim:sheet-grafted-p status)))
   (let* ((status-rect (pane-rect status))
-         (transcript-rect (pane-rect transcript))
          (input-rect (pane-rect input))
          ;; 对话区外面那两层：viewport 是对话区真正的可视区，scroller 套在它外面。
-         ;; 状态行该紧贴 **viewport** 的下缘（「输出框的最下面一行」）。
+         ;; 状态行该紧贴 **viewport** 的下缘（「输出框的最下面一行」）。**别拿
+         ;; TRANSCRIPT 自己的矩形**：那是滚动内容的外接矩形，读者翻在上面时它会伸到
+         ;; viewport 外面（滚动归属那条修好之后，探针跑到这里不一定在底部）。
          (viewport (eikonal.clim:sheet-parent transcript))
          (viewport-rect (pane-rect viewport)))
     (check "它在对话区下面、输入框上面（面板最下面那行）"
-           (and (>= (second status-rect) (fourth transcript-rect))
+           (and (>= (second status-rect) (fourth viewport-rect))
                 (<= (fourth status-rect) (second input-rect)))
-           (format nil "对话 ~s，状态 ~s，输入 ~s"
-                   transcript-rect status-rect input-rect))
+           (format nil "viewport ~s，状态 ~s，输入 ~s"
+                   viewport-rect status-rect input-rect))
     ;; **量 viewport 的下缘，别量 scroller 的**：横滚动条是 scroller 内部的子窗格，卡在
     ;; viewport 与 scroller 下缘之间，只把 viewport 往上压 12 像素 —— scroller 自己的矩形
     ;; 下缘一动不动。量 scroller 的话，有没有横条都「贴齐」，这条断言等于白测。
