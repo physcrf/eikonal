@@ -2451,6 +2451,12 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
                        (chat-format-duration elapsed))
                (format nil "用时 ~a" (chat-format-duration elapsed)))))))))
 
+(defvar *chat-status-send-regions* (make-hash-table :test #'eq)
+  "状态行 → 「发送」箭头所在的横向区间 (X1 X2)；没有箭头就是 NIL。
+
+状态行空闲时在右端画一个蓝色 `↑`，点它执行 COM-CHAT-SEND（和回车同一个命令）。读者翻在
+上面时右端显示的是回到底部 `↓`，两者不同时出现。")
+
 (defvar *chat-status-button-regions* (make-hash-table :test #'eq)
   "状态行 → 最近一帧「回到底部」箭头所在的横向区间 (X1 X2)；没有箭头就是 NIL。
 
@@ -2485,7 +2491,8 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
          (text (if running (or status "")
                    (format nil " ~a" (or status ""))))
          (text-x (and left (+ left text-offset))))
-    (setf (gethash pane *chat-status-button-regions*) nil)
+    (setf (gethash pane *chat-status-button-regions*) nil
+          (gethash pane *chat-status-send-regions*) nil)
     (when (and running left)
       (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+blue+)
         (chat-draw-category-icon
@@ -2501,6 +2508,19 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
                          (hint-p eikonal.clim:+gray+)
                          (t eikonal.clim:+black+)))
       (format pane "~a" text))
+    (unless (or (chat-transcript-scrolled-up-p frame) running)
+      (let* ((arrow "↑")
+             (arrow-width (or (ignore-errors
+                                (eikonal.clim:stream-string-width pane arrow))
+                              0))
+             (x (nth-value 0 (eikonal.clim:stream-cursor-position pane))))
+        (when (plusp arrow-width)
+          (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+blue+)
+            (format pane " ~a" arrow))
+          (setf (gethash pane *chat-status-send-regions*)
+                (list (+ x (eikonal.clim:stream-character-width pane #\Space))
+                      (+ x (eikonal.clim:stream-character-width pane #\Space)
+                         arrow-width))))))
     (when (chat-transcript-scrolled-up-p frame)
       (let* ((space (or (ignore-errors
                          (eikonal.clim:stream-character-width pane #\Space))
@@ -2533,16 +2553,25 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
 
 (defmethod eikonal.clim:handle-event ((pane chat-status-pane)
                                       (event eikonal.clim:pointer-button-press-event))
-  "点状态行右端那个 `↓`：把对话滚回底部，再把状态行重画一次（箭头该收了）。
+  "点状态行右端的 `↑` 发送 / `↓` 回到底部。
 
 只有最近一帧真画了箭头、而且点在箭头的横向区间里才算；状态行其余地方照旧什么都不做。
+`↑` 执行和回车同一个 COM-CHAT-SEND。
 "
-  (let ((region (gethash pane *chat-status-button-regions*)))
+  (let ((x (eikonal.clim:pointer-event-x event))
+        (y (eikonal.clim:pointer-event-y event))
+        (send (gethash pane *chat-status-send-regions*))
+        (region (gethash pane *chat-status-button-regions*)))
+    (when (and send
+               (<= (first send) x (second send))
+               (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
+      (let ((frame (eikonal.clim:pane-frame pane)))
+        (eikonal.clim:execute-frame-command frame
+                                            '(eikonal.clim.base::com-chat-send))
+        (return-from eikonal.clim:handle-event nil)))
     (when (and region
-               (<= (first region) (eikonal.clim:pointer-event-x event)
-                   (second region))
-               (<= 0 (eikonal.clim:pointer-event-y event)
-                   (eikonal.clim:bounding-rectangle-height pane)))
+               (<= (first region) x (second region))
+               (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
       (let* ((frame (eikonal.clim:pane-frame pane))
              (transcript (and (typep frame 'climacs)
                               (frame-chat-transcript frame))))
