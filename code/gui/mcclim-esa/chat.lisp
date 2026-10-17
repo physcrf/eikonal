@@ -704,6 +704,14 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
         ;; 不折的那几种消息，恢复它们原本的行内前缀（原来这里误写成了图标 + 标题，于是
         ;; 正式回答顶上会多出「• 中间叙述」，2026-10-13 行级折叠这一批改回来）。
         (when label
+          ;; dsh web 的出错行前面是一个红点（`turnErrorRow` 的 `turnErrorDot`）；这里用一个
+          ;; 小一号的 `●` 文本，而不是直接 DRAW-CIRCLE* —— 直接画在窗格上的墨不进输出历史，
+          ;; 一滚就没了（同 CHAT-ICONS.LISP 那条实测）。
+          (when (eq (chat:chat-message-kind message) :error)
+            (eikonal.clim:with-text-style
+                (pane (eikonal.clim:make-text-style nil nil 14))
+              (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
+                (format pane "● "))))
           (format pane "~a" (chat-message-label message)))
         (if (chat-markdown-message-p message)
             (chat-draw-markdown pane message text)
