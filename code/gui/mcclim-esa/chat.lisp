@@ -1345,6 +1345,8 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
            (available (max 1 (- right x0 (* 2 +chat-code-block-padding-x+))))
            ;; 每一行先按可用宽度切成若干段（见 CHAT-CODE-LINE-CHUNKS）：段数就是卡片里
            ;; 真正的显示行数，长行不会从卡片底下漏出去，续行也从代码内边距起排。
+           (code-text (format nil "~{~a~^~%~}"
+                              (mapcar (lambda (code) (getf code :text)) codes)))
            (code-chunks
              (loop for code in codes
                    append (chat-code-line-chunks
@@ -1375,7 +1377,42 @@ CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到
                       (+ top +chat-code-block-padding-y+)))
         (eikonal.clim:with-text-style (pane header-style)
           (eikonal.clim:with-drawing-options (pane :ink +chat-fold-ink+)
-            (format pane "~a" language))))
+            (format pane "~a" language)))
+        ;; 代码卡右上角也放一个小「复制」，照 dsh 代码块 banner 的 copy 动作。
+        (let* ((action-style (eikonal.clim:make-text-style :fix :roman 14))
+               (label "复制")
+               (action-x (eikonal.clim:with-text-style (pane action-style)
+                           (- right +chat-code-block-padding-x+
+                              (chat-string-width pane label))))
+               (action-y (+ top +chat-code-block-padding-y+))
+               (history (eikonal.clim:stream-output-history pane)))
+          (eikonal.clim:stream-close-text-output-record pane)
+          (setf (eikonal.clim:stream-cursor-position pane)
+                (values action-x action-y))
+          (eikonal.clim:with-text-style (pane action-style)
+            (eikonal.clim:with-drawing-options (pane :ink +chat-copy-action-ink+)
+              (format pane "~a" label)))
+          (eikonal.clim:stream-close-text-output-record pane)
+          (let* ((matches
+                   (remove-if-not
+                    (lambda (candidate)
+                      (and (eikonal.clim:text-displayed-output-record-p candidate)
+                           (string= (eikonal.clim:text-displayed-output-record-string
+                                     candidate)
+                                    label)))
+                    (eikonal.clim:output-record-children history)))
+                 (record
+                   (when matches
+                     (reduce (lambda (a b)
+                               (if (> (nth-value 1 (eikonal.clim:bounding-rectangle* a))
+                                      (nth-value 1 (eikonal.clim:bounding-rectangle* b)))
+                                   a b))
+                             matches))))
+            (when record
+              (multiple-value-bind (x1 y1 x2 y2)
+                  (eikonal.clim:bounding-rectangle* record)
+                (push (list :x1 x1 :y1 y1 :x2 x2 :y2 y2 :text code-text)
+                      (gethash pane *chat-copy-regions*)))))))
       (setf (eikonal.clim:stream-cursor-position pane)
             (values (+ x0 +chat-code-block-padding-x+)
                     (+ top +chat-code-block-padding-y+ header-height)))
@@ -1784,11 +1821,21 @@ dsh web 的回答下面有一排 action（复制等）；面板没有 hover 工�
       (terpri pane))))
 
 (defun chat-copy-region-at (pane x y)
-  "点 (X, Y) 落在哪个「复制」按钮上，返回要复制的正文；没有给 NIL。"
-  (dolist (region (gethash pane *chat-copy-regions*) nil)
-    (when (and (<= (getf region :x1) x (getf region :x2))
-               (<= (getf region :y1) y (getf region :y2)))
-      (return (getf region :text)))))
+  "点 (X, Y) 落在哪个「复制」按钮上，返回要复制的正文；没有给 NIL。
+
+  两个复制动作（回答下面 / 代码卡右上角）偶尔会重叠：取**正文最短**的那个。代码卡的
+  正文通常比整条回答短，重叠时优先代码；不重叠时各自照常。"
+  (let ((matches '()))
+    (dolist (region (gethash pane *chat-copy-regions*))
+      (when (and (<= (getf region :x1) x (getf region :x2))
+                 (<= (getf region :y1) y (getf region :y2)))
+        (push region matches)))
+    (when matches
+      (getf (reduce (lambda (a b)
+                      (if (< (length (getf a :text)) (length (getf b :text)))
+                          a b))
+                    matches)
+            :text))))
 
 (defun chat-draw-item (pane item)
   "画面板上的一项。
