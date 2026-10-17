@@ -204,7 +204,9 @@
 ;;; PLACE-WINDOWS 里（这个文件上的布局引擎摆放不一致，文本区的位置是手工摆的，见那里）。
 (defparameter *chat-panel-width* 560)
 ;;; 输入框给三行高：它是块真文本窗格，写长了会自己滚（见 chat.lisp）。
-(defparameter *chat-input-height* (* 3 *status-pane-height*))
+;;; 2026-10-17 起外面多包了一张 composer 卡片（上下各 8 像素 + 1 像素边框），
+;;; 所以这个数要再加上卡片的 18 像素；否则 vrack 只分到 3 行高，卡片底边会被裁掉。
+(defparameter *chat-input-height* (+ (* 3 *status-pane-height*) 18))
 ;;; 面板底下那行状态（这一回合跑了多久 / 上一个回合的 token 用量）只占一行，见 chat.lisp。
 (defparameter *chat-status-height* *status-pane-height*)
 ;;; 状态行与输入框之间那条**看得见的分隔线**：一块两像素高的灰条窗格（见 chat.lisp 的

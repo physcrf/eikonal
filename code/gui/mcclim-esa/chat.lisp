@@ -316,7 +316,19 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
      :radius +chat-composer-radius+
      :filled nil
      :ink +chat-composer-border-ink+
-     :line-thickness 1)))
+     :line-thickness 1)
+    ;; 卡片底下三道很淡的横线，近似 dsh composer 的 elevation 阴影（不做高斯模糊）。
+    (loop for step from 1 to 3
+          for level in '(0.93 0.95 0.97)
+          do (eikonal.clim:with-drawing-options
+                 (pane :ink (eikonal.clim:make-gray-color level))
+               (eikonal.clim:draw-line*
+                pane
+                (+ x1 +chat-composer-inset+ +chat-composer-radius+)
+                (+ y2 (- +chat-composer-inset-y+) step)
+                (- x2 +chat-composer-inset+ +chat-composer-radius+)
+                (+ y2 (- +chat-composer-inset-y+) step)
+                :line-thickness 1)))))
 
 (defparameter +chat-fold-ink+ (eikonal.clim:make-gray-color 0.50)
   "**过程噪音**（思考 / 工具调用 / 工具结果 / 打断）用的灰：折叠行那一行、展开后的正文、
