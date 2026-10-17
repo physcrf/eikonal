@@ -166,6 +166,15 @@
 (check "面板宽度量不到（不是扩展输出流）时退回 600，不是 NIL"
        (eql 600 (eikonal.clim.base::chat-page-width (make-string-output-stream))))
 
+(check "用户气泡的尺寸照 dsh：内边距 14/5、最大宽度 82%"
+       (and (= 14 eikonal.clim.base::+chat-user-message-border-padding-x+)
+            (= 5 eikonal.clim.base::+chat-user-message-border-padding-y+)
+            (= 0.82 eikonal.clim.base::+chat-user-message-max-width-fraction+))
+       (format nil "~s / ~s / ~s"
+               eikonal.clim.base::+chat-user-message-border-padding-x+
+               eikonal.clim.base::+chat-user-message-border-padding-y+
+               eikonal.clim.base::+chat-user-message-max-width-fraction+))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

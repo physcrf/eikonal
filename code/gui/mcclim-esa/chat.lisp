@@ -756,14 +756,15 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 折叠行那边留 56（见 +CHAT-FOLD-RIGHT-MARGIN+，那是给长摘要截到哪儿为止留的）；你的消息
 这里留 20。**2026-10-16 起这条消息外面多了一圈浅蓝边框**（见
 +CHAT-USER-MESSAGE-BORDER-INK+），框自己还往外撑 +CHAT-USER-MESSAGE-BORDER-PADDING-X+
-像素（12），所以边框离面板右沿其实只剩 8 像素 —— 还是留着了一档，正文没变、靠右的量法
+像素（14），所以边框离面板右沿其实只剩 6 像素 —— 还是留着了一档，正文没变、靠右的量法
 （CHAT-PAGE-RIGHT-EDGE 减这个数）也没变。")
 
-(defparameter +chat-user-message-max-width-fraction+ 0.85
+(defparameter +chat-user-message-max-width-fraction+ 0.82
   "你的消息最多占可用宽度的几分之几。
 
-不留这一块空当的话，长消息会铺满整幅、右沿贴着边，「靠右」就看不出来了。0.85 是「短
-消息本来就靠右、长消息也留出左边一截」的折中；算出来是像素，不是字符数。")
+不留这一块空当的话，长消息会铺满整幅、右沿贴着边，「靠右」就看不出来了。0.82 是「短
+消息本来就靠右、长消息也留出左边一截」的折中，也正好是 dsh web userStack 的 82% 上限；
+算出来是像素，不是字符数。2026-10-17 从 0.85 改成 0.82。")
 
 (defparameter +chat-user-message-border-ink+ (eikonal.clim:make-rgb-color 0.60 0.78 0.94)
   "你自己那条消息外面那圈**浅蓝**描边的颜色（用户 2026-10-16 要的「我输入的内容用浅蓝色
@@ -772,8 +773,9 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 只描边、**不填底色**：面板的底是白的，填一层浅蓝反而把正文压暗。0.60/0.78/0.94 是白底上
 看得清、又不抢正文的一档浅蓝；要更深/更浅改这一个数就行（正文黑、时间灰都不动）。")
 
-(defparameter +chat-user-message-border-padding-x+ 12
-  "框的左右两条边离正文各留多少像素（见 CHAT-DRAW-USER-MESSAGE 画的圆角矩形）。")
+(defparameter +chat-user-message-border-padding-x+ 14
+  "框的左右两条边离正文各留多少像素（见 CHAT-DRAW-USER-MESSAGE 画的圆角矩形）。
+2026-10-17 从 12 改成 14，向 dsh 用户气泡的 16px 横向内边距靠。")
 
 (defparameter +chat-user-message-border-padding-y+ 5
   "框的上下两条边离正文各留多少像素（见 CHAT-DRAW-USER-MESSAGE 画的圆角矩形）。
