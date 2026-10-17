@@ -1519,6 +1519,9 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
   "表格单元格左右各留的像素。dsh web 的表格单元有横向内边距；4 时文字几乎贴着竖线，
   2026-10-17 改成 8。")
 
+(defparameter +chat-table-outer-border-ink+ (eikonal.clim:make-gray-color 0.82)
+  "表格外框的颜色（比内部竖线略深一点，但仍是淡灰）。")
+
 (defparameter +chat-table-header-ink+ (eikonal.clim:make-gray-color 0.95)
   "表格表头那一行的浅灰底（dsh web 的表头有底色）。0.965 在真窗里几乎和白底一样，
 2026-10-17 改成 0.95。")
@@ -1618,6 +1621,15 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
       (eikonal.clim.extensions:draw-rounded-rectangle*
        pane x0 y0 (+ x0 total) (+ y0 header-height)
        :radius 4 :filled t))
+    ;; 整张表外面再套一个圆角外框；画在表头底色之后、文字之前，边框不会被底色盖住。
+    (let* ((line-height (max 1 (or (ignore-errors
+                                     (eikonal.clim:stream-line-height pane))
+                                   39)))
+           (table-bottom (+ y0 (* line-height (+ 2 (length rows))))))
+      (eikonal.clim:with-drawing-options (pane :ink +chat-table-outer-border-ink+)
+        (eikonal.clim.extensions:draw-rounded-rectangle*
+         pane x0 y0 (+ x0 total) table-bottom
+         :radius 8 :filled nil :line-thickness 1)))
     (setf (eikonal.clim:stream-cursor-position pane) (values x0 y0))
     (labels ((draw-row (cells cell-runs style)
                (let ((y (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
@@ -1649,13 +1661,8 @@ dsh web 的 markdown 标题是 21/19/18/14 px（正文 14）；面板正文 26�
                                :initial-element #\─))))
       (loop for row in rows
             for runs in row-runs
-            do (draw-row row runs base-style))
-      ;; 表体最后一条下面再收一条浅灰底线；位置取最后一行下沿（光标已经在下一行顶）。
-      (when rows
-        (let ((bottom (1- (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))
-          (eikonal.clim:with-drawing-options (pane :ink +chat-table-border-ink+)
-            (eikonal.clim:draw-line* pane x0 bottom (+ x0 total) bottom
-                                     :line-thickness 1)))))))
+            do (draw-row row runs base-style)))))
+
 
 (defun chat-draw-markdown-block (pane block base-style base-ink)
   "画一个块（见 EIKONAL.CHAT 的 CHAT-MARKDOWN-BLOCKS）。"
