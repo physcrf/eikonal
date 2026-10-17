@@ -195,8 +195,8 @@
          (rack-rect (pane-rect rack))
          (border-y (1- (second rect)))
          (border 0))
-    (check "输入框左边缩进 9 像素（8 留白 + 1 边框）"
-           (= (- (first rect) (first rack-rect)) 9)
+    (check "输入框左边缩进 17 像素（16 留白 + 1 边框）"
+           (= (- (first rect) (first rack-rect)) 17)
            (format nil "输入 x=~a，rack x=~a" (first rect) (first rack-rect)))
     (when array
       (loop for x from (1- (first rect)) below (third rect)

@@ -241,10 +241,10 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:make-pane
            'chat-composer-pane
-           :thickness 9
+           :thickness 17
            :contents
            (list (eikonal.clim:scrolling
-                     (:height (- *chat-input-height* 18) :scroll-bar nil)
+                     (:height (- *chat-input-height* 34) :scroll-bar nil)
                    input))))
     rack))
 
@@ -274,15 +274,17 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 (defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.86)
   "输入框那张卡片的 1 像素边框色（dsh web 的 composer 有一圈很淡的边）。")
 
-(defparameter +chat-composer-inset+ 8
-  "输入框卡片离面板左右 / 下沿的留白（像素）。")
+(defparameter +chat-composer-inset+ 16
+  "输入框卡片离面板左右 / 下沿的留白（像素）。照 dsh web 的
+`--dsh-composer-side-clearance: 16px`；2026-10-17 从 8 改成 16。")
 
 (defparameter +chat-composer-radius+ 16
   "输入框卡片的圆角半径（照 dsh web composer 的 `--dsw-radius-lg: 16px`）。")
 
+
 (defclass chat-composer-pane (eikonal.clim:spacing-pane)
   ()
-  (:default-initargs :thickness 9 :background eikonal.clim:+white+)
+  (:default-initargs :thickness 17 :background eikonal.clim:+white+)
   (:documentation
    "输入框外面的圆角卡片：子窗格四周留 9 像素，边框画在离面板 8 像素处（1 像素线）。
    用 HANDLE-REPAINT 直接画，而不是在 display-function 里 DRAW-RECTANGLE* ——
