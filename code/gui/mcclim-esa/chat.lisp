@@ -1843,10 +1843,26 @@ ITEMS 可以是 CHAT-TRANSCRIPT-ITEMS 切出来的项（消息或消息列表）
       (chat-draw-item pane item)
       (setf previous item))))
 
+(defun chat-reasoning-effort-label (effort)
+  "把后端报的思考强度写成中文标签；不认识就原样显示。"
+  (let ((key (and effort (string-downcase effort))))
+    (cond ((or (null key) (string= key "")) nil)
+          ((string= key "off") "关闭")
+          ((string= key "low") "低")
+          ((string= key "high") "高")
+          ((string= key "max") "最高")
+          (t effort))))
+
 (defun chat-header-model-name (session)
-  "这条会话用的模型的可读名字（后端不报就给 NIL，比如自带的 echo 后端）。"
-  (let ((backend (chat:chat-session-backend session)))
-    (and backend (chat:chat-backend-model backend))))
+  "这条会话用的模型名 + 思考强度（后端不报模型就给 NIL，比如自带的 echo 后端）。"
+  (let* ((backend (chat:chat-session-backend session))
+         (model (and backend (chat:chat-backend-model backend)))
+         (effort (and backend (chat:chat-backend-reasoning-effort backend)))
+         (label (chat-reasoning-effort-label effort)))
+    (cond ((and model label)
+           (format nil "~a · 思考强度 ~a" model label))
+          (model model)
+          (t nil))))
 
 (defun chat-fit-directory (stream directory room)
   "把 DIRECTORY **从前面丢整段**，直到不宽于 ROOM 像素；丢过就冠一个「…」。

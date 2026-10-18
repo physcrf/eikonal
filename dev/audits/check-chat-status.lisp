@@ -71,6 +71,14 @@
 (defmethod eikonal.chat:chat-backend-name ((backend usage-backend))
   "usage-test")
 
+(defmethod eikonal.chat:chat-backend-model ((backend usage-backend))
+  (declare (ignore backend))
+  "Test-Model")
+
+(defmethod eikonal.chat:chat-backend-reasoning-effort ((backend usage-backend))
+  (declare (ignore backend))
+  "high")
+
 (defmethod eikonal.chat:chat-backend-send ((backend usage-backend) session prompt
                                            &key on-message)
   (declare (ignore prompt on-message))
@@ -137,6 +145,14 @@
                 (search "1.5k tok" text) (search "缓存38%" text)
                 (search "上下文19%" text) (search ":" text)))
          (status-text session)))
+
+;;; info 行的模型名后面跟思考强度（dsh 后端默认 high，配置覆盖再改）。
+(let ((session (eikonal.chat:make-chat-session
+                :backend (make-instance 'usage-backend))))
+  (check "info 行的模型名带思考强度"
+         (string= "Test-Model · 思考强度 高"
+                  (eikonal.clim.base::chat-header-model-name session))
+         (eikonal.clim.base::chat-header-model-name session)))
 
 ;;; 后端没报用量（假后端、或者模型没给）：那行只写用时，不假装知道 token。
 (let* ((session (eikonal.chat:make-chat-session

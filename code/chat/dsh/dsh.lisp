@@ -171,6 +171,14 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
                      :test #'string=)))
     (or (and entry (dsh.llm.llm-deepseek:catalog-model-name entry)) id)))
 
+(defmethod chat:chat-backend-reasoning-effort ((backend dsh-chat-backend))
+  "这个后端用的思考强度。
+
+eikonal 建 agent 时只传 provider/model（见 CREATE-AGENT），没显式传 effort，所以 dsh 模型
+目录的默认档是 `high`；配置覆盖里若写了 `:REASONING-EFFORT` 就按它。"
+  (or (getf (dsh-chat-backend-config-overrides backend) :reasoning-effort)
+      "high"))
+
 (defmethod chat:chat-backend-model ((backend dsh-chat-backend))
   "这个后端用的模型的可读名字。
 

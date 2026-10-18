@@ -388,6 +388,15 @@ CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
     (declare (ignore backend))
     nil))
 
+(defgeneric chat-backend-reasoning-effort (backend)
+  (:documentation "后端用的模型思考强度（`off` / `low` / `high` / `max`），给界面显示。
+
+和 CHAT-BACKEND-MODEL 一样只是给人看的标签，不是模型参数；不知道就给 NIL。dsh 后端默认
+用 `high`（它的模型目录默认档），有配置覆盖再按覆盖值。")
+  (:method ((backend chat-backend))
+    (declare (ignore backend))
+    nil))
+
 (defgeneric chat-backend-open (backend session)
   (:documentation "开始为 SESSION 服务：建连接、建模型侧的会话等。默认什么都不做，返回
 SESSION。"))

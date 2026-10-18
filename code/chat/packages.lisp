@@ -128,6 +128,7 @@
    ;; 后端用的模型的可读名字（界面写在窗口最下面那条 info 行上，见 GUI 的
    ;; CHAT-DIRECTORY-AND-MODEL-LINE）
    #:chat-backend-model
+   #:chat-backend-reasoning-effort
    #:chat-backend-open
    #:chat-backend-send
    #:chat-backend-close

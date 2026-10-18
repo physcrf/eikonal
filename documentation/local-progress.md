@@ -499,6 +499,31 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-18（info 行：模型名后面跟思考强度）
+
+用户要求面板 info 栏也写模型思考强度。现在 info 行右边显示：
+
+`DeepSeek-V41-Flash · 思考强度 高`
+
+- 新增通用接口 `CHAT-BACKEND-REASONING-EFFORT`；dsh 后端默认回 `"high"`（eikonal 建 agent
+  时只传 provider/model，dsh 模型目录默认档是 high），配置覆盖里有 `:REASONING-EFFORT`
+  就按覆盖值；
+- 显示层把 `off/low/high/max` 映射成 `关闭/低/高/最高`，未知值原样显示；
+- 仍然走 `CHAT-DIRECTORY-AND-MODEL-LINE`：模型名变长后目录会自动从前面截短，info 行
+  不会折行。
+
+**验证**：
+
+- `check-chat-status` **18/18**：新增「info 行的模型名带思考强度」断言（假后端
+  `Test-Model` + `high` → `Test-Model · 思考强度 高`）。
+- 真窗 seed 会话确认 info 行显示 `DeepSeek-V41-Flash · 思考强度 高`；截图
+  `dev/snapshots/panel-real.png`。
+- `EIKONAL_RUN=0 ./run.sh` BUILD-OK + CORE-IS-LANGUAGE-NEUTRAL + CHAT-BACKEND-LOADED；
+  `tools/check-style.py --scope main` 176 文件 0 问题。
+
+**没验到的**：dsh 设置里把思考强度改成 `max` 后是否立刻反映（当前显示默认 high / 配置
+覆盖；没有读用户 settings 文档）。
+
 ### 2026-10-18（回合结束统计：步数 / 速度 / token / 缓存 / 上下文 / 结束时间）
 
 dsh 完成之后会统计步数、输出速度、token 用量、缓存命中、上下文占用量与结束时间；面板
