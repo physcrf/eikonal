@@ -140,6 +140,11 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
    (%turn-started-at :initform nil :accessor chat-session-turn-started-at)
    (%turn-duration :initform nil :accessor chat-session-turn-duration)
    (%turn-usage :initform nil :accessor chat-session-turn-usage)
+   ;; 回合统计（dsh web 收尾那排数字 / 后面的状态行）：步数（模型请求次数）、结束时间
+   ;; （UNIVERSAL-TIME）与上下文占用（plist `:USED` / `:WINDOW`）。后端不报就 NIL。
+   (%turn-steps :initform nil :accessor chat-session-turn-steps)
+   (%turn-ended-at :initform nil :accessor chat-session-turn-ended-at)
+   (%turn-context :initform nil :accessor chat-session-turn-context)
    ;; 有人按 C-c C-c 要打断**这一回合**（见 CHAT-INTERRUPT-TURN）。它只在后端确认
    ;; 「请求送出去了」之后才立起来，下一个回合开始时清掉：界面据此把底下那行状态画成
    ;; 「打断中……」（见 GUI 的 CHAT-STATUS-TEXT）。**不是「真的被打断了」** —— 那件事
@@ -532,6 +537,9 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
               (chat-session-turn-started-at session) (get-internal-real-time)
               (chat-session-turn-duration session) nil
               (chat-session-turn-usage session) nil
+              (chat-session-turn-steps session) nil
+              (chat-session-turn-ended-at session) nil
+              (chat-session-turn-context session) nil
               ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来；上一条实时思考
               ;; 残留（上回合异常收尾）也不该跟过来。
               (chat-session-interrupt-requested-p session) nil)
@@ -640,7 +648,10 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
       (chat-watchdog-stop watchdog)
       (let ((started (chat-session-turn-started-at session)))
         (when started
-          (setf (chat-session-turn-duration session) (chat-seconds-since started))))
+          (setf (chat-session-turn-duration session) (chat-seconds-since started)
+                ;; 后端（dsh）已经从 turn/end 事件算过结束时间就别覆盖；通用后端才用现在。
+                (chat-session-turn-ended-at session)
+                (or (chat-session-turn-ended-at session) (get-universal-time)))))
       (setf (chat-session-state session) :idle)
       ;; 回合收尾时实时框一并收掉（正常情况下后端在最后一步落成消息时就清了；这里兜底，
       ;; 免得被打断 / 出错时那个框一直挂在面板最下面）。

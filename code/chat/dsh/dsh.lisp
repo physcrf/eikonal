@@ -462,11 +462,39 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
   (ignore-errors
     (let* ((events (subseq (dsh.core.session:session-events dsh-session) mark))
            (start (position :turn/start events
-                            :key #'dsh.core.session:event-type)))
-      (setf (chat:chat-session-turn-usage session)
-            (and start
-                 (dsh.llm.token-meter:derive-turn-token-usage
-                  (subseq events start))))))
+                            :key #'dsh.core.session:event-type))
+           (turn-events (and start (subseq events start)))
+           (usage (and turn-events
+                       (dsh.llm.token-meter:derive-turn-token-usage turn-events)))
+           (steps (and turn-events
+                       (count :step/start turn-events
+                              :key #'dsh.core.session:event-type)))
+           (end (and turn-events
+                     (find :turn/end turn-events :from-end t
+                           :key #'dsh.core.session:event-type)))
+           (end-time (and end (dsh.core.session:event-time end)))
+           (context-event
+             (and turn-events
+                  (find :request/context turn-events :from-end t
+                        :key #'dsh.core.session:event-type)))
+           (window (and context-event
+                        (getf (dsh.core.session:event-data context-event) :context-window)))
+           (prompt-tokens
+             (and usage
+                  (or (and (getf usage :total-tokens) (getf usage :output-tokens)
+                           (- (getf usage :total-tokens) (getf usage :output-tokens)))
+                      (and (getf usage :uncached-input-tokens)
+                           (+ (getf usage :uncached-input-tokens)
+                              (or (getf usage :cache-read-tokens) 0)
+                              (or (getf usage :cache-write-tokens) 0)))))))
+      (setf (chat:chat-session-turn-usage session) usage
+            (chat:chat-session-turn-steps session) steps
+            (chat:chat-session-turn-ended-at session)
+            (if end-time
+                (+ 2208988800 (floor end-time 1000))
+                (get-universal-time))
+            (chat:chat-session-turn-context session)
+            (and prompt-tokens window (list :used prompt-tokens :window window)))))
   session)
 
 (defun turn-end-reason (session mark)

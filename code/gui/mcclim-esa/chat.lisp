@@ -2310,8 +2310,53 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
             (getf usage :cache-read-tokens)
             (getf usage :cache-write-tokens))))
 
+(defun chat-format-compact-tokens (count)
+  "Token 数写成紧凑的 `1.2k` / `1.5M`；整数原样。"
+  (cond ((null count) nil)
+        ((< count 1000) (format nil "~d" count))
+        ((< count 1000000) (format nil "~,1fk" (/ count 1000.0)))
+        (t (format nil "~,1fM" (/ count 1000000.0)))))
+
+(defun chat-format-speed (usage elapsed)
+  "输出速度（tok/s）：OUTPUT / ELAPSED；缺一项就不写。"
+  (let ((output (and usage (getf usage :output-tokens))))
+    (when (and output (plusp output) elapsed (plusp elapsed))
+      (format nil "~,1f tok/s" (/ output (float elapsed 1.0d0))))))
+
+(defun chat-format-cache-hit (usage)
+  "缓存命中百分比：CACHE-READ / (UNCACHED + CACHE-READ + CACHE-WRITE)。
+
+没有缓存读数、或分母为 0 就给 NIL；四舍五入到整数，满 100 不写成 99.9。"
+  (let* ((read (and usage (getf usage :cache-read-tokens)))
+         (billed (and read
+                      (+ (or (getf usage :uncached-input-tokens) 0)
+                         read
+                         (or (getf usage :cache-write-tokens) 0)))))
+    (when (and read billed (plusp billed))
+      (let ((percent (* 100.0 (/ read billed))))
+        (if (>= percent 99.95) 100 (round percent))))))
+
+(defun chat-format-context-percent (context)
+  "上下文占用的整数百分比：`:USED` / `:WINDOW`；缺一项就不写。"
+  (let ((used (and context (getf context :used)))
+        (window (and context (getf context :window))))
+    (when (and used window (plusp window))
+      (round (* 100.0 (/ used window))))))
+
+(defun chat-format-clock-time (universal-time)
+  "UNIVERSAL-TIME 的本机墙上时间，`HH:MM`；NIL 给 NIL。"
+  (when universal-time
+    (multiple-value-bind (second minute hour)
+        (decode-universal-time universal-time)
+      (declare (ignore second))
+      (format nil "~2,'0d:~2,'0d" hour minute))))
+
 (defparameter +chat-status-hint+ "Enter 发送 · C-c C-c 打断"
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
+
+(defparameter +chat-status-stats-text-style+
+  (eikonal.clim:make-text-style :fix :roman 18)
+  "回合结束后那排统计用小一档的字（18pt）；20pt 实测宽 610，560 像素面板放不下。")
 
 (defun chat-status-text (session)
   "底下那行状态写什么。**纯函数**，审计直接调它。
@@ -2331,10 +2376,29 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
              (format nil "打断中…… ~a" (chat-format-duration elapsed))
              (format nil "深度求索中，用时 ~a" (chat-format-duration elapsed))))
         (t
-         (let ((usage (chat:chat-session-turn-usage session)))
-           (if usage
-               (format nil "~a，用时 ~a" (chat-format-usage usage)
-                       (chat-format-duration elapsed))
+         (let* ((usage (chat:chat-session-turn-usage session))
+                (steps (chat:chat-session-turn-steps session))
+                (context (chat:chat-session-turn-context session))
+                (end (chat:chat-session-turn-ended-at session))
+                (speed (chat-format-speed usage elapsed))
+                (cache (chat-format-cache-hit usage))
+                (context-percent (chat-format-context-percent context))
+                (total (and usage (getf usage :total-tokens)))
+                (parts '()))
+           (when steps
+             (push (format nil "~d步" steps) parts))
+           (when speed
+             (push speed parts))
+           (when total
+             (push (format nil "~a tok" (chat-format-compact-tokens total)) parts))
+           (when cache
+             (push (format nil "缓存~d%" cache) parts))
+           (when context-percent
+             (push (format nil "上下文~d%" context-percent) parts))
+           (when end
+             (push (chat-format-clock-time end) parts))
+           (if parts
+               (format nil "~{~a~^ · ~}" (nreverse parts))
                (format nil "用时 ~a" (chat-format-duration elapsed)))))))))
 
 (defvar *chat-status-send-regions* (make-hash-table :test #'eq)
@@ -2368,6 +2432,7 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
          (status (if hint-p +chat-status-hint+ status))
          (running (and session (eq (chat:chat-session-state session) :running)
                        (not (chat:chat-session-interrupt-requested-p session))))
+         (stats-p (and session (not running) (not hint-p)))
          (page (ignore-errors
                  (eikonal.clim.extensions:stream-line-width pane)))
          (right (ignore-errors (eikonal.clim:stream-text-margin pane)))
@@ -2393,8 +2458,11 @@ HANDLE-EVENT 拿点击的 x/y 来撞；显示函数每次重画先清空，画�
         (pane :ink (cond (running eikonal.clim:+blue+)
                          (hint-p eikonal.clim:+gray+)
                          (t eikonal.clim:+black+)))
-      (format pane "~a" text))
-    (unless (or (chat-transcript-scrolled-up-p frame) running)
+      (if stats-p
+          (eikonal.clim:with-text-style (pane +chat-status-stats-text-style+)
+            (format pane "~a" text))
+          (format pane "~a" text)))
+    (unless (or (chat-transcript-scrolled-up-p frame) running stats-p)
       (let* ((arrow "↑")
              (arrow-width (or (ignore-errors
                                 (eikonal.clim:stream-string-width pane arrow))

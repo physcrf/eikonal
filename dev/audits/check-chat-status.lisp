@@ -106,10 +106,10 @@
          (let ((elapsed (eikonal.chat:chat-session-turn-elapsed session)))
            (and elapsed (>= elapsed 0.04) (< elapsed 5)))
          (format nil "~s" (eikonal.chat:chat-session-turn-elapsed session)))
-  (check "收尾：那行是用量 + 用时"
+  (check "收尾：那行有速度、总 token、结束时间"
          (let ((text (status-text session)))
-           (and (search "输入 1,200" text) (search "输出 340" text)
-                (search "合计 1,540" text) (search "用时" text)))
+           (and (search "tok/s" text) (search "1.5k tok" text)
+                (search ":" text)))
          (status-text session))
   ;; 再开一个回合：上一个回合的用量与秒数先清掉，那行从「这一回合跑了多久」重新开始。
   (eikonal.chat:chat-begin-turn session "再问")
@@ -118,14 +118,35 @@
               (search "深度求索中" (status-text session)))
          (status-text session)))
 
+;;; 步数 / 缓存命中 / 上下文占用 / 结束时间都齐的时候，那一行把这些拼起来。
+(let* ((backend (make-instance 'usage-backend
+                               :usage (list :uncached-input-tokens 1200
+                                            :output-tokens 340
+                                            :total-tokens 1540
+                                            :cache-read-tokens 800
+                                            :cache-write-tokens 100)))
+       (session (eikonal.chat:make-chat-session :backend backend))
+       (prompt (eikonal.chat:chat-begin-turn session "问")))
+  (eikonal.chat:chat-finish-turn session prompt)
+  (setf (eikonal.chat:chat-session-turn-steps session) 3
+        (eikonal.chat:chat-session-turn-context session)
+        (list :used 12000 :window 64000))
+  (check "全量统计：步数 / 速度 / 总 token / 缓存 / 上下文 / 结束时间"
+         (let ((text (status-text session)))
+           (and (search "3步" text) (search "tok/s" text)
+                (search "1.5k tok" text) (search "缓存38%" text)
+                (search "上下文19%" text) (search ":" text)))
+         (status-text session)))
+
 ;;; 后端没报用量（假后端、或者模型没给）：那行只写用时，不假装知道 token。
 (let* ((session (eikonal.chat:make-chat-session
                  :backend (make-instance 'usage-backend :usage nil)))
        (prompt (eikonal.chat:chat-begin-turn session "问")))
   (eikonal.chat:chat-finish-turn session prompt)
-  (check "后端没报用量：只写用时"
+  (check "后端没报用量：仍写结束时间、不假装有 token"
          (let ((text (status-text session)))
-           (and (search "用时" text) (not (search "输入" text))))
+           (and (search ":" text) (not (search "tok" text))
+                (not (search "缓存" text))))
          (status-text session)))
 
 ;;; 一次失败的回合也要收尾记时间（CHAT-FINISH-TURN 的 handler-case 那条路）。

@@ -102,6 +102,9 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
         :state (chat-session-state session)
         :turn-duration (chat-session-turn-duration session)
         :turn-usage (chat-session-turn-usage session)
+        :turn-steps (chat-session-turn-steps session)
+        :turn-ended-at (chat-session-turn-ended-at session)
+        :turn-context (chat-session-turn-context session)
         :messages (mapcar #'chat-message-plist (chat-session-messages session))))
 
 (defun chat-session-from-plist (plist)
@@ -122,7 +125,10 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
     (setf (%chat-message-list session)
           (mapcar #'chat-message-from-plist (getf plist :messages))
           (chat-session-turn-duration session) (getf plist :turn-duration)
-          (chat-session-turn-usage session) (getf plist :turn-usage))
+          (chat-session-turn-usage session) (getf plist :turn-usage)
+          (chat-session-turn-steps session) (getf plist :turn-steps)
+          (chat-session-turn-ended-at session) (getf plist :turn-ended-at)
+          (chat-session-turn-context session) (getf plist :turn-context))
     (if (eq (getf plist :state) :running)
         (progn
           (setf (chat-session-state session) :idle)

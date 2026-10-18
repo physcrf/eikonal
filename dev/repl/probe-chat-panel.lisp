@@ -1048,8 +1048,10 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (sleep 0.5)
     (let ((text (eikonal.clim.base::chat-status-text session))
           (rect (pane-rect status)))
-      (check "跑完的回合：那行写着用时"
-             (and (stringp text) (search "用时" text))
+      (check "跑完的回合：那行写着统计 / 结束时间"
+             (and (stringp text)
+                  (or (search "用时" text) (search "tok" text)
+                      (search "步" text) (search ":" text)))
              (format nil "~s" text))
       (check "那行真画出了字（暗像素）"
              (plusp (apply #'dark-pixels-in rect))
