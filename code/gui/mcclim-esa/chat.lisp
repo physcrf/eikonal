@@ -110,7 +110,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 ;;; 面板**底下那一行状态**：回合跑着的时候是「深度求索中，用时 12.3 秒」（每半秒走一格；
 ;;; 照 dsh web 的运行文案），跑完显示上一个回合的 token 用量与总时间（见
 ;;; DISPLAY-CHAT-STATUS）。它是**输出框（上面那块对话区）的最下面一行**：紧贴对话区
-;;; scroller 的下缘，下面再接一条灰线（CHAT-SEPARATOR-PANE），灰线以下才是输入框。
+;;; scroller 的下缘，下面直接接输入框（2026-10-18 去掉了中间那条灰线）。
 ;;;
 ;;; 与对话区一样 :DISPLAY-TIME T：只在显式刷新时重画（回合线程每半秒排一条，见
 ;;; START-CHAT-CLOCK），所以底下这行写字不会带着整段对话一起重放。
@@ -124,20 +124,6 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    :display-function 'display-chat-status
    :display-time t
    :incremental-redisplay nil))
-
-;;; 状态行与输入框之间那条**看得见的分隔线**：一块两像素高的灰条。
-;;;
-;;; 它是**一块窗格**，不是谁显示函数里画出来的线：试过在 CHAT-STATUS-PANE 的显示函数里
-;;; DRAW-RECTANGLE*，结果 `C-x e` 那次布局不生效（编辑区收不回来、面板一直铺满整幅，画面
-;;; 里还不报错）。一块带背景色的窗格由 McCLIM 自己刷，没有这个风险 —— 用户要的也只是
-;;; 「一条看得见的分隔线」。
-(defclass chat-separator-pane (pane:pane-mixin eikonal.clim:application-pane) ()
-  (:default-initargs
-   :background eikonal.clim:+gray+
-   :height *chat-separator-height*
-   :max-height *chat-separator-height*
-   :min-height *chat-separator-height*
-   :display-time nil))
 
 ;;; 输入框：一块**真文本窗格**，与编辑窗格同一类（所以光标、插入、退格、移动、
 ;;; 多行、C-k 这些全都走现成那套命令，一个字都不用另写），只是名字不同
@@ -193,7 +179,6 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 输入框的高度是三行，写长了它自己滚。"
   (let* ((transcript (eikonal.clim:make-pane 'chat-transcript-pane))
          (status (eikonal.clim:make-pane 'chat-status-pane))
-         (separator (eikonal.clim:make-pane 'chat-separator-pane))
          (input (make-chat-input-pane))
          (buffer (prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
          ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
@@ -210,7 +195,6 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (setf (frame-chat-rack frame) rack
           (frame-chat-transcript frame) transcript
           (frame-chat-status frame) status
-          (frame-chat-separator frame) separator
           (frame-chat-input frame) input
           (frame-chat-input-buffer frame) buffer)
     ;; 先设模式再造视图：视图是按缓冲区**当时**的模式给的（见 MAKE-VIEW-FOR-BUFFER）。
@@ -233,8 +217,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     ;; 输入框两条都是，见下面输入框那一处）。滚轮照走：滚动是 scroller 的 SCROLL-EXTENT 走
     ;; 视口那条路（见 mcclim 的 SCROLL-SHEET），不碰滚动条那个 gadget。
     (eikonal.clim:sheet-adopt-child rack status)
-    ;; 灰线以下才是输入框：输入框因此有自己的上界，而状态行留在输出框那一块里。
-    (eikonal.clim:sheet-adopt-child rack separator)
+    ;; 状态行下面直接就是输入框；用户 2026-10-18 要去掉原先那条 2 像素灰分隔线。
     ;; 输入框照 dsh web 的 composer 做一张圆角卡片：四周留 8 像素、1 像素淡灰边。
     ;; 卡片总高仍是 *CHAT-INPUT-HEIGHT*（子 scroller 少 18），所以
     ;; *CHAT-SCROLL-HEIGHT* 不用动，对话区高度与原来一样。
@@ -303,20 +286,27 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                              (1+ +chat-composer-inset+)
                              (1+ +chat-composer-inset-y+))))
 
-(defmethod eikonal.clim:handle-repaint :after ((pane chat-composer-pane) region)
+(defmethod eikonal.clim:handle-repaint :after ((pane chat-input-pane) region)
+  "在输入窗格自己的 repaint 收尾时画一圈圆角边框。
+
+卡片边框原来画在 CHAT-COMPOSER-PANE 的 HANDLE-REPAINT :AFTER 上；可输入 scroller 的
+子窗格盖住上沿和四角，真窗里看不到上边与圆角（用户 2026-10-18 报「消息框四个角显示
+缺失」）。输入窗格是最后画的，贴在它自己的可见区里画一圈，四角就都在文字层之上。
+边框比卡片外沿缩进 1 像素，避免被 scroller 视口裁掉。"
   (declare (ignore region))
   (multiple-value-bind (x1 y1 x2 y2)
       (eikonal.clim:bounding-rectangle* (eikonal.clim:sheet-region pane))
     (eikonal.clim.extensions:draw-rounded-rectangle*
-     pane
-     (+ x1 +chat-composer-inset+)
-     (+ y1 +chat-composer-inset-y+)
-     (- x2 +chat-composer-inset+)
-     (- y2 +chat-composer-inset-y+)
+     pane (1+ x1) (1+ y1) (1- x2) (1- y2)
      :radius +chat-composer-radius+
      :filled nil
      :ink +chat-composer-border-ink+
-     :line-thickness 1)
+     :line-thickness 1)))
+
+(defmethod eikonal.clim:handle-repaint :after ((pane chat-composer-pane) region)
+  (declare (ignore region))
+  (multiple-value-bind (x1 y1 x2 y2)
+      (eikonal.clim:bounding-rectangle* (eikonal.clim:sheet-region pane))
     ;; 卡片底下三道很淡的横线，近似 dsh composer 的 elevation 阴影（不做高斯模糊）。
     ;; 0.93/0.95/0.97 在真窗里几乎看不见，改成 0.90/0.92/0.94。
     (loop for step from 1 to 3

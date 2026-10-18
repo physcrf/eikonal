@@ -1039,36 +1039,6 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
     (check "它紧贴输出框（viewport）的下缘 —— 中间没有横条、没有缝"
            (= (fourth viewport-rect) (second status-rect))
            (format nil "viewport ~s，状态 ~s" viewport-rect status-rect)))
-  ;; 输入框上面那条**看得见的分隔线**：一块两像素高的灰条窗格，夹在状态行与输入框之间，
-  ;; 整条真的有颜色（不是一块白底）。
-  (let* ((separator (eikonal.clim.base::frame-chat-separator *climacs*))
-         (separator-rect (and separator (pane-rect separator)))
-         (status-rect (pane-rect status))
-         (input-rect (pane-rect input)))
-    (check "输入框上面那条分隔线是块真窗格、也挂上了"
-           (and (typep separator 'eikonal.clim:application-pane)
-                (eikonal.clim:sheet-grafted-p separator)))
-    (check "它夹在状态行与输入框之间"
-           (and separator-rect
-                (>= (second separator-rect) (fourth status-rect))
-                (<= (fourth separator-rect) (second input-rect)))
-           (format nil "状态 ~s，线 ~s，输入 ~s" status-rect separator-rect input-rect))
-    ;; 2 像素高的灰条落在半像素坐标上时，只有**一整行**是灰的（另一行跟白底混成
-    ;; 50%），这是这个软件端口的取整，不是「线没画」。所以要求「至少有一整行 ≥ 90%
-    ;; 有色」，不要求两行都满 —— 实际观感就是 dsh web 那条 0.5px 细线（这里 1px）。
-    (check "整条线真的画出来了（至少一整行不是白底）"
-           (and separator-rect
-                (loop for y from (second separator-rect) below (fourth separator-rect)
-                      maximize (inked-fraction (first separator-rect) y
-                                               (third separator-rect) (1+ y))
-                        into best
-                      finally (return (>= best 0.9))))
-           (format nil "最好的一行有色像素占比 ~,2f"
-                   (if separator-rect
-                       (loop for y from (second separator-rect) below (fourth separator-rect)
-                             maximize (inked-fraction (first separator-rect) y
-                                                      (third separator-rect) (1+ y)))
-                       0))))
   ;; 到这儿当前会话可能还没跑过回合（那行就是空的）：没有就发一条，等它跑完。
   (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
     (unless (plusp (length (eikonal.clim.base::chat-status-text session)))

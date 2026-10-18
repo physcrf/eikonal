@@ -199,7 +199,9 @@
            (format nil "输入 x=~a，rack x=~a" (first rect) (first rack-rect)))
     (when array
       ;; 线宽 1 像素，四舍五入可能落在 input 上沿的前一两行；扫输入框上沿附近三行。
-      (loop for border-y from (- (second rect) 3) below (second rect)
+      ;; 边框现在画在输入窗格自己的可见区里（比外沿缩进 1 像素），所以要从
+      ;; 输入框 y 上方 3 行扫到下方 3 行，才能数到上沿那条线和圆角。
+      (loop for border-y from (- (second rect) 3) below (+ (second rect) 3)
             do (loop for x from (1- (first rect)) below (third rect)
                      do (let ((pixel (aref array border-y x)))
                           (let ((r (ldb (byte 8 16) pixel))

@@ -209,12 +209,8 @@
 (defparameter *chat-input-height* (+ (* 3 *status-pane-height*) 18))
 ;;; 面板底下那行状态（这一回合跑了多久 / 上一个回合的 token 用量）只占一行，见 chat.lisp。
 (defparameter *chat-status-height* *status-pane-height*)
-;;; 状态行与输入框之间那条**看得见的分隔线**：一块两像素高的灰条窗格（见 chat.lisp 的
-;;; CHAT-SEPARATOR-PANE）。它让输入框有自己的上界，同时状态行留在输出框那一块里。
-(defparameter *chat-separator-height* 2)
 (defparameter *chat-scroll-height*
-  (- *window-scroll-height* *chat-input-height* *chat-status-height*
-     *chat-separator-height*))
+  (- *window-scroll-height* *chat-input-height* *chat-status-height*))
 (defparameter *editor-pane-width* (- *window-width* *chat-panel-width*))
 
 (defun make-scrolled-window (pane)
@@ -242,8 +238,6 @@ scroller，父级永远是 viewport。"
    (chat-transcript :accessor frame-chat-transcript :initform nil)
    (chat-status :accessor frame-chat-status :initform nil
                 :documentation "面板底下那行状态：回合计时 / token 用量（见 chat.lisp）。")
-   (chat-separator :accessor frame-chat-separator :initform nil
-                   :documentation "状态行与输入框之间那条灰线（见 chat.lisp）。")
    (chat-input :accessor frame-chat-input :initform nil
                :documentation "输入框那块**文本窗格**（不是迷你缓冲，见 chat.lisp）。")
    (chat-input-buffer :accessor frame-chat-input-buffer :initform nil
