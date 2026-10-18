@@ -343,12 +343,12 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (t eikonal.clim:+black+)))
 
 (defun chat-message-text-style (message)
-  "用户那条与别的消息同一档正文字重（`:ROMAN`），只靠**靠右 + 浅蓝框**跟回答分开；别的都随
+  "用户那条与别的消息同一档正文字重（`:ROMAN`），只靠**靠右 + 浅蓝填充**跟回答分开；别的都随
 窗格默认样式。
 
 原来用户那条是 `:BOLD`（与回答分开）。用户 2026-10-16 说「字体不用黑体」——他指的是自己
 那条的字重，别的都不动：粗体看着太「黑」、和框一起显得重。正文字重统一之后，用户消息的
-身份由排版（靠右、浅蓝框、时间跟在下面）给，不靠字重。"
+身份由排版（靠右、浅蓝填充、时间跟在下面）给，不靠字重。"
   (if (eq (chat:chat-message-role message) :user)
       (eikonal.clim:make-text-style :fix :roman *font-size*)
       *info-pane-text-style*))
@@ -740,8 +740,8 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 用户 2026-10-15 要的：自己发的那条在面板上**靠右**显示，并且带上发送时间；2026-10-16
-;;; 又要「我输入的内容用浅蓝色框住」，于是整块外面再套一圈**浅蓝描边**（见
-;;; +CHAT-USER-MESSAGE-BORDER-INK+，只描边、不填底色）；同日又说「字体不用黑体」——那条的
+;;; 又要「我输入的内容用浅蓝色框住」；2026-10-18 进一步要求**只要填充、不要边框**，于是整块
+;;; 填一层很淡的浅蓝（见 +CHAT-USER-MESSAGE-FILL-INK+）；同日又说「字体不用黑体」——那条的
 ;;; 正文字重从粗体改回常规（见 CHAT-MESSAGE-TEXT-STYLE），身份全靠靠右 + 框 + 下面的时间。
 ;;; 面板仍是纯文本流（没有填色气泡），所以「靠右」这样落实：正文先按可用宽度**自己折行**，
 ;;; 再整块贴到面板右沿 —— 每行的左沿对齐（块内仍是左对齐），块的右沿与 dsh 那边靠左的正文
@@ -782,12 +782,12 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
 消息本来就靠右、长消息也留出左边一截」的折中，也正好是 dsh web userStack 的 82% 上限；
 算出来是像素，不是字符数。2026-10-17 从 0.85 改成 0.82。")
 
-(defparameter +chat-user-message-border-ink+ (eikonal.clim:make-rgb-color 0.60 0.78 0.94)
-  "你自己那条消息外面那圈**浅蓝**描边的颜色（用户 2026-10-16 要的「我输入的内容用浅蓝色
-框住」）。
+(defparameter +chat-user-message-fill-ink+ (eikonal.clim:make-rgb-color 0.93 0.96 1.00)
+  "你自己那条消息的**浅蓝填充**色（用户 2026-10-16 先要框、2026-10-18 又明确「只要填充
+不要边框」）。
 
-只描边、**不填底色**：面板的底是白的，填一层浅蓝反而把正文压暗。0.60/0.78/0.94 是白底上
-看得清、又不抢正文的一档浅蓝；要更深/更浅改这一个数就行（正文黑、时间灰都不动）。")
+填充要很淡：0.93/0.96/1.00 在白底上是一层看得出的浅蓝，正文黑、时间灰都不动；不画任何
+描边。要更深/更浅改这一个数就行。")
 
 (defparameter +chat-user-message-border-padding-x+ 14
   "框的左右两条边离正文各留多少像素（见 CHAT-DRAW-USER-MESSAGE 画的圆角矩形）。
@@ -857,32 +857,31 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
   (values y-before (nth-value 1 (eikonal.clim:stream-cursor-position pane))))
 
 (defun chat-draw-user-message-box (pane x1 y1 x2 y2)
-  "把你自己那条消息的浅蓝框画成一条**顶层输出记录**（只框，不含正文；坐标是流坐标）。
+  "把你自己那条消息的**浅蓝填充**画成一条**顶层输出记录**（不含正文；坐标是流坐标）。
 
 **为什么必须走记录**：`DRAW-ROUNDED-RECTANGLE*` 在这个窗格上画出来的墨**不进输出历史**
 （2026-10-16 实测：顶层记录里只有文本记录，没有矩形那条）—— 它只挂在「画的那一瞬间」的
-镜像上，面板一滚动或重绘就被擦掉、再也画不回来。长会话里发一条消息面板就会滚，于是框
-当场消失，用户报「我输入的没有蓝色框」正是它。所以这一笔用 `WITH-OUTPUT-TO-OUTPUT-RECORD`
-收进一条记录、再 `STREAM-ADD-OUTPUT-RECORD` 挂到输出历史：滚动重放时框跟着正文一起重画。
+镜像上，面板一滚动或重绘就被擦掉、再也画不回来。长会话里发一条消息面板就会滚，于是填充
+当场消失。所以这一笔用 `WITH-OUTPUT-TO-OUTPUT-RECORD` 收进一条记录、再
+`STREAM-ADD-OUTPUT-RECORD` 挂到输出历史：滚动重放时填充跟着正文一起重画。
 
-**不套 `SURROUNDING-OUTPUT-WITH-BORDER`**：那会把正文收成它的子记录、坐标变成局部坐标
-（见 CHAT-DRAW-USER-MESSAGE 的注释），探针与别处量正文位置靠的正是顶层记录。这里正文仍是
-顶层文本记录，框是**另一条**顶层记录。"
+**填在正文之前画**：这条记录先挂上，正文/时间随后写在它上面；否则填充会把字盖住。
+**只填充、不描边**：用户 2026-10-18 明确「只要填充不要边框」。"
   (let* ((type 'eikonal.clim:standard-sequence-output-record)
          (record
            (eikonal.clim:with-output-to-output-record (pane type)
              (eikonal.clim.extensions:draw-rounded-rectangle*
               pane x1 y1 x2 y2
-              :ink +chat-user-message-border-ink+
+              :ink +chat-user-message-fill-ink+
               :radius +chat-user-message-border-radius+
-              :filled nil))))
+              :filled t))))
     (eikonal.clim:stream-add-output-record pane record)
     record))
 
 (defun chat-draw-user-message (pane message)
-  "把**你自己发**的那条画在面板**右边**、整块框在**浅蓝描边**里：正文是一整块贴右沿的
-段落，**下面**跟一行发送时间（用户 2026-10-16 要的「我输入的内容用浅蓝色框住」，墨色见
-+CHAT-USER-MESSAGE-BORDER-INK+，只描边、不填底色）。
+  "把**你自己发**的那条画在面板**右边**、整块垫在**淡蓝填充**上：正文是一整块贴右沿的
+段落，**下面**跟一行发送时间（用户 2026-10-16 要的「我输入的内容用浅蓝色框住」，
+2026-10-18 又明确「只要填充不要边框」，墨色见 +CHAT-USER-MESSAGE-FILL-INK+）。
 
 右沿 = 页区右沿（CHAT-PAGE-RIGHT-EDGE） - +CHAT-USER-MESSAGE-RIGHT-MARGIN+；正文的可用宽
 再乘 +CHAT-USER-MESSAGE-MAX-WIDTH-FRACTION+（长消息留出左边一截）。正文自己折行（见
@@ -929,7 +928,28 @@ CHAT-DRAW-FOLDED 的注释）；探针与别处量正文位置靠的又正是**�
                                  (chat-string-width pane time))
                                0))
                (time-left (max x0 (- right time-width)))
-               (content-left (min left time-left)))
+               (content-left (min left time-left))
+               ;; 填充的上下沿先按行高估：正文行数 × 正文行高 + 时间那一行；画在正文
+               ;; 之前，文字才会盖在填充上面。
+               (text-height (max 1 (or (ignore-errors
+                                         (eikonal.clim:stream-line-height pane))
+                                       0)))
+               (time-height (if time
+                                (eikonal.clim:with-text-style (pane *info-pane-text-style*)
+                                  (max 1 (or (ignore-errors
+                                               (eikonal.clim:stream-line-height pane))
+                                             0)))
+                                0))
+               (fill-top (- y0 +chat-user-message-border-padding-y+))
+               (fill-bottom (+ y0 (* (max 1 (length lines)) text-height)
+                                time-height
+                                +chat-user-message-border-padding-y+)))
+          (chat-draw-user-message-box
+           pane
+           (- content-left +chat-user-message-border-padding-x+)
+           fill-top
+           (+ right +chat-user-message-border-padding-x+)
+           fill-bottom)
           ;; 正文：每行前面补空格，把整块顶到右边那个左沿（块内左对齐）。
           (eikonal.clim:with-drawing-options (pane :ink (chat-message-ink message))
             (dolist (line lines)
@@ -946,23 +966,11 @@ CHAT-DRAW-FOLDED 的注释）；探针与别处量正文位置靠的又正是**�
               (eikonal.clim:with-text-style (pane *info-pane-text-style*)
                 (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
                   (format pane "~a~a~%" time-pad time)))))
-          ;; 框：上下沿用**光标 y**量（画之前那个 y 是上沿、画完是下沿，理由见
-          ;; CHAT-USER-MESSAGE-DRAWN-EXTENT），左右按正文块算（见本函数注释）。
-          (eikonal.clim:stream-close-text-output-record pane)
-          (multiple-value-bind (y1 y2)
-              (chat-user-message-drawn-extent pane y0)
-            (when (and y1 y2)
-              (chat-draw-user-message-box
-               pane
-               (- content-left +chat-user-message-border-padding-x+)
-               (- y1 +chat-user-message-border-padding-y+)
-               (+ right +chat-user-message-border-padding-x+)
-               (+ y2 +chat-user-message-border-padding-y+))
-              ;; 光标挪到框下沿：后面的内容才会排在框下面，不压在框的下边上。
-              (setf (eikonal.clim:stream-cursor-position pane)
-                    (values x0
-                            (max (nth-value 1 (eikonal.clim:stream-cursor-position pane))
-                                 (+ y2 +chat-user-message-border-padding-y+)))))))))))
+          ;; 光标挪到填充下沿：后面的内容才会排在填充下面，不压在填充的下边上。
+          (setf (eikonal.clim:stream-cursor-position pane)
+                (values x0
+                        (max (nth-value 1 (eikonal.clim:stream-cursor-position pane))
+                             fill-bottom))))))))
 
 (defun chat-draw-folded-member (pane message)
   "把一串过程内容里的**一条**画成它自己的折叠行（照 dsh web 的 DisclosureRow）。

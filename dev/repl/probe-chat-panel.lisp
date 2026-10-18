@@ -1466,16 +1466,16 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                 (> (fourth body) (fourth reply)))
            (format nil "面板宽 ~a；助手正文 x=(~a ~a)" width (second reply) (fourth reply)))))
 
-;;; 用户 2026-10-16 又要「我输入的内容用浅蓝色框住」。框是一条**自己的顶层输出记录**
+;;; 用户 2026-10-16 要「我输入的内容用浅蓝色框住」，2026-10-18 又改成**只要填充、不要
+;;; 边框**。填充是一条**自己的顶层输出记录**
 ;;; （`WITH-OUTPUT-TO-OUTPUT-RECORD` + `STREAM-ADD-OUTPUT-RECORD`，见 chat.lisp 的
 ;;; CHAT-DRAW-USER-MESSAGE-BOX），不套在正文外面（理由见 CHAT-DRAW-USER-MESSAGE），所以在
 ;;; **文本**记录那棵树里看不到它 —— 但它在输出历史里（那正是它能在滚动/重放后活下来的
 ;;; 原因）。这里验两件事：直接数**像素**（框真画在镜像上），再验**框是输出历史里的一条
-;;; 非文本顶层记录**（框能在滚动后重画，2026-10-16 用户报「没有蓝色框」的根因就是原来那条
-;;; 直接 DRAW-* 的墨不进输出历史）。像素那段：+CHAT-USER-MESSAGE-BORDER-INK+ 那一档浅蓝，
-;;; 那 1 像素宽的边线落在分数坐标上、跟白底各混一半，实测最常见的是 (204 226 247)
-;;; （全色 (153 199 240) 与白各半）；取这段混合色，并要 G 明显高于 R 一档，把链接 / 高亮
-;;; 那种纯蓝的抗锯齿过渡挡在外面。
+;;; 非文本顶层记录**（填充能在滚动后重画，2026-10-16 用户报「没有蓝色框」的根因就是原来
+;;; 那条直接 DRAW-* 的墨不进输出历史）。像素那段取 +CHAT-USER-MESSAGE-FILL-INK+
+;;; (0.93 0.96 1.00) ≈ (237 245 255) 那一带，要一大片（≥1000 个像素），不再是数 1 像素
+;;; 宽的边线。
 
 (let* ((image (mirror-image *climacs*))
        (array (and image (climi::pattern-array image)))
@@ -1489,11 +1489,11 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                (r (ldb (byte 8 16) pixel))
                (g (ldb (byte 8 8) pixel))
                (b (ldb (byte 8 0) pixel)))
-          (when (and (<= 175 r 215) (<= 210 g 235) (<= 242 b 252)
-                     (>= (- g r) 8))
+          (when (and (<= 225 r 245) (<= 238 g 252) (<= 250 b 255)
+                     (>= (- g r) 5))
             (incf count))))))
-  (check "你自己那条外面真画出了浅蓝框（整幅镜像里数得到那一圈浅蓝像素）"
-         (>= count 50)
+  (check "你自己那条真填了浅蓝底色（整幅镜像里数得到一大片浅蓝像素）"
+         (>= count 1000)
          (format nil "浅蓝像素 ~a 个（镜像 ~a x ~a）" count iw ih)))
 
 ;; 框是输出历史里的一条**非文本**顶层记录：不是文本记录（TEXT-DISPLAYED-OUTPUT-RECORD-P），
@@ -1504,7 +1504,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                            (>= (eikonal.clim:bounding-rectangle-height record) 20)))
                     (eikonal.clim:output-record-children
                      (eikonal.clim:stream-output-history *transcript*)))))
-  (check "浅蓝框是输出历史里的一条非文本顶层记录（滚动/重放后还能画回来）"
+  (check "浅蓝填充是输出历史里的一条非文本顶层记录（滚动/重放后还能画回来）"
          (not (null box))
          (format nil "框记录 ~s，矩形 ~s"
                  (and box (class-name (class-of box)))
