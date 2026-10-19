@@ -33,16 +33,29 @@
         (list :used 12000 :window 64000))
   (let* ((text (eikonal.clim.base::chat-status-text session))
          (line (format nil " ~a" text))
-         (width (eikonal.clim:with-text-style
-                    (status eikonal.clim.base::+chat-status-stats-text-style+)
-                  (eikonal.clim:stream-string-width status line))))
+         ;; 字号由 CHAT-STATUS-STATS-STYLE 按页区宽度挑：560 是编辑区开着时面板那一档。
+         (narrow-style (eikonal.clim.base::chat-status-stats-style status line 560))
+         (narrow-width (eikonal.clim:with-text-style (status narrow-style)
+                         (eikonal.clim:stream-string-width status line)))
+         (wide-style (eikonal.clim.base::chat-status-stats-style status line 1592))
+         (wide-width (eikonal.clim:with-text-style (status wide-style)
+                        (eikonal.clim:stream-string-width status line))))
     (check "统计行字段齐全"
            (and (search "3步" text) (search "tok/s" text)
-                (search "1.5k tok" text) (search "缓存38%" text)
+                (search "1.5k tok" text) (search "缓存命中38%" text)
                 (search "上下文19%" text) (search "18:42" text))
            text)
-    (check "统计行（含行首空格）在 560 像素里面不折行" (<= width 560)
-           (format nil "宽 ~,1f，文本 ~s" width line))))
+    (check "窄面板（560）：统计行挑一档放得下的字号，不折行"
+           (<= narrow-width 560)
+           (format nil "~a，宽 ~,1f，文本 ~s"
+                   (eikonal.clim:text-style-size narrow-style) narrow-width line))
+    (check "宽面板（1592）：统计行用最大那档（22pt 那一档，比原来的 16 大）"
+           (and (= (eikonal.clim:text-style-size wide-style)
+                   (eikonal.clim:text-style-size
+                    eikonal.clim.base::+chat-status-stats-text-style+))
+                (<= wide-width 1592))
+           (format nil "~a，宽 ~,1f" (eikonal.clim:text-style-size wide-style)
+                   wide-width))))
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

@@ -124,7 +124,8 @@
   (eikonal.clim.base::frame-chat-input-active *climacs*))
 
 (defun blue-pixels-in (x1 y1 x2 y2)
-  "窗口坐标那块矩形里的蓝像素个数 —— 光标块就是蓝的（见 DRAW-CURSOR）。"
+  "窗口坐标那块矩形里的蓝像素个数 —— 光标块就是蓝的（见 DRAW-CURSOR；2026-10-19
+起是淡一档的蓝，判据按「蓝通道明显压过红绿」而不是「红绿都很低」）。"
   (let* ((image (mirror-image *climacs*))
          (array (climi::pattern-array image))
          (w (climi::pattern-width image))
@@ -134,8 +135,12 @@
           do (loop for x from (max 0 x1) below (min w x2)
                    do (let ((pixel (aref array y x)))
                         (when (and (> (ldb (byte 8 0) pixel) 200)
-                                   (< (ldb (byte 8 16) pixel) 120)
-                                   (< (ldb (byte 8 8) pixel) 120))
+                                   (> (- (ldb (byte 8 0) pixel)
+                                         (ldb (byte 8 16) pixel))
+                                      100)
+                                   (> (- (ldb (byte 8 0) pixel)
+                                         (ldb (byte 8 8) pixel))
+                                      60))
                           (incf count)))))
     count))
 
@@ -305,35 +310,27 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
             (zerop (caret-ink-in *input*)))
        (format nil "编辑区 ~a 个、输入框 ~a 个"
                (caret-ink-in *text* :height 200) (caret-ink-in *input*)))
-(check "提示符设在视图上（输入框有，编辑区没有）"
-       (let ((input-view (eikonal.clim:stream-default-view *input*)))
-         (and (string= (eikonal.clim.base:view-prompt input-view) "❯")
-              (null (eikonal.clim.base:view-prompt
-                     (eikonal.clim:stream-default-view *text*)))))
-       (format nil "输入框 ~s，编辑区 ~s"
-               (eikonal.clim.base:view-prompt
-                (eikonal.clim:stream-default-view *input*))
-               (eikonal.clim.base:view-prompt
-                (eikonal.clim:stream-default-view *text*))))
-;; 提示符占了左边一圈，正文与光标跟着右让：x 应当大于光那一条内边距（6）。
-(check "提示符把正文与光标往右让开（x > 内边距）"
-       (> (first (caret-geometry *input* 0 0)) 8)
+;; 输入框**不画提示符**（用户 2026-10-19 要去掉左边那个 ❯）：正文与光标从与编辑区相同
+;; 的内边距起，不用再给提示符让出宽度。
+(check "输入框正文与光标从内边距起（与编辑区一样，没有提示符让位）"
+       (= (first (caret-geometry *input* 0 0))
+          (first (caret-geometry *text* 0 0)))
        (format nil "输入框里光标 x=~a（编辑区里是 ~a）"
                (first (caret-geometry *input* 0 0))
                (first (caret-geometry *text* 0 0))))
-;; 提示符得真画出来：光标左边那一小条上要有墨迹（它不是蓝的，所以单独数）。
-(check "输入框左边真画着提示符（那一小条上有墨迹）"
+;; 左边那一条该是干净的：不画提示符，占位提示从内边距之后一格才开始。
+(check "输入框最左边那一条没有提示符墨迹"
        (let ((rect (pane-rect *input* :height 40)))
-         (plusp (apply #'dark-pixels-in
+         (zerop (apply #'dark-pixels-in
                        (list (first rect) (second rect)
-                             (+ (first rect) 18) (fourth rect)))))
-       (format nil "提示符那一条上的暗像素 ~a 个"
+                             (+ (first rect) 4) (fourth rect)))))
+       (format nil "输入框左边那一条上的暗像素 ~a 个"
                (let ((rect (pane-rect *input* :height 40)))
                  (apply #'dark-pixels-in
                         (list (first rect) (second rect)
-                              (+ (first rect) 18) (fourth rect))))))
-;; 编辑区正文从内边距（6）起，所以只量最左边那 4 像素：那里该是干净的。
-(check "编辑区没有提示符（正文左边那一条干净）"
+                              (+ (first rect) 4) (fourth rect))))))
+;; 编辑区同一位置也该干净；这条与上面那条一起证明两边用同一条内边距。
+(check "编辑区正文左边那一条也干净"
        (let ((rect (pane-rect *text* :height 40)))
          (zerop (apply #'dark-pixels-in
                        (list (first rect) (second rect)

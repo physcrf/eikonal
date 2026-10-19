@@ -193,6 +193,33 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
       (eikonal.clim:change-space-requirements
        chat :width chat-width :min-width chat-width :max-width chat-width))))
 
+;;; ---------------------------------------------------------------------------
+;;; Resize debounce
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Dragging a window edge emits a :size-changed for every pixel.  The redraw it
+;;; used to trigger is the expensive part: REFRESH-PANE-CONTENTS calls
+;;; REDISPLAY-FRAME-PANES :force-p t, and the chat transcript's display function
+;;; rebuilds the whole conversation (measured 286 ms for 288 messages, see
+;;; CHAT.LISP's DISPLAY-CHAT-TRANSCRIPT).  A drag therefore spends hundreds of
+;;; milliseconds per pixel and the command loop cannot keep up.
+;;;
+;;; Keep the cheap geometry update synchronous (the window and panes follow the
+;;; drag) but defer the redraw until the size has been stable for
+;;; +WINDOW-RESIZE-DEBOUNCE-DELAY+ seconds.  Every event bumps the generation
+;;; and schedules a timer carrying that generation; a timer whose generation is
+;;; stale is ignored, so only the last one redraws.
+
+(defparameter +window-resize-debounce-delay+ 0.15
+  "Seconds of stable size before the deferred resize redraw.")
+
+(defvar *window-resize-generation* (make-hash-table :test #'eq)
+  "Frame -> generation of the latest :size-changed.  See ON-WINDOW-RESIZE.")
+
+(defclass resize-debounce-event (eikonal.clim:timer-event)
+  ()
+  (:documentation "One-shot timer event that performs the deferred resize redraw."))
+
 (defun on-window-resize (frame)
   "窗口被窗口管理器缩放：按新尺寸重设面板宽，再重画各窗格（见 SYNC-PANE-WIDTHS /
 REFRESH-PANE-CONTENTS）。
@@ -205,12 +232,24 @@ sheet 的区域先改成「宽 + 1」，而顶层 sheet 是**有镜像**的，�
 顶层区域），不会踩到那条路。
 
 尺寸没变就不动：窗口管理器拖动窗口时每条像素都送一个配置事件（:MOVED / :SIZE-CHANGED），
-每次都重排 + 重放文本会明显拖慢拖动。"
+每次重排 + 重放文本会明显拖慢拖动。尺寸变了也只做便宜的 SYNC-PANE-WIDTHS，昂贵的
+REFRESH-PANE-CONTENTS 交给 +WINDOW-RESIZE-DEBOUNCE-DELAY+ 之后的定时器（见上面的说明）。"
   (multiple-value-bind (width height) (frame-window-dimensions frame)
     (unless (equal (list width height) (frame-window-size frame))
       (setf (frame-window-size frame) (list width height))
       (sync-pane-widths frame width)
-      (refresh-pane-contents frame))))
+      (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
+        (if sheet
+            (let ((generation (incf (gethash frame *window-resize-generation* 0))))
+              (unless (ignore-errors
+                        (eikonal.clim.extensions:schedule-event
+                         sheet
+                         (make-instance 'resize-debounce-event
+                                        :sheet sheet :qualifier generation)
+                         +window-resize-debounce-delay+)
+                        t)
+                (refresh-pane-contents frame)))
+            (refresh-pane-contents frame))))))
 
 (defun place-windows (frame)
   "手工把各窗格分组摆成等分，**嵌套的也递归摆**。
@@ -269,7 +308,7 @@ X 空出左边的聊天面板）。"
           ;; **尺寸按实际窗口算，不用常量**：窗口被缩放之后 *WINDOW-WIDTH* /
           ;; *WINDOW-SCROLL-HEIGHT* 都是旧值（见 FRAME-WINDOW-DIMENSIONS）。
           (let ((chat-width (if visible *chat-panel-width* window-width))
-                (scroll-height (- window-height (* 2 *status-pane-height*))))
+                (scroll-height (- window-height (* 2 *bottom-bar-height*))))
             (setf (eikonal.clim:sheet-transformation rack)
                   (eikonal.clim:make-translation-transformation chat-width 0))
             (place rack (if visible (- window-width chat-width) 0)
@@ -332,6 +371,21 @@ PANE-NEEDS-REDISPLAY 不看它们）。框架给这类窗格准备的路是 `UPD
         (let ((view (eikonal.clim:stream-default-view input)))
           (when (typep view 'climacs-clim-view)
             (update-view input view)))))))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event resize-debounce-event))
+  "Perform the deferred redraw of the last :size-changed tick.
+
+The timer is one-shot; a later resize bumps *WINDOW-RESIZE-GENERATION*, so a
+timer carrying an older generation is stale and is ignored.  The event is
+delivered on the command loop, which is where drawing is allowed to happen."
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (and frame
+               (typep frame 'climacs)
+               (eq sheet (eikonal.clim:frame-top-level-sheet frame))
+               (eql (eikonal.clim.extensions:timer-event-qualifier event)
+                    (gethash frame *window-resize-generation* 0)))
+      (refresh-pane-contents frame))))
 
 (defun replace-child (parent old new)
   "把 PARENT 里的 OLD 换成 NEW，**位置不变**。

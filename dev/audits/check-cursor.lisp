@@ -4,10 +4,11 @@
 ;;; 上、让 point 落在某一行，再真的 `draw-line` 一次，量蓝块：
 ;;;
 ;;;   1. 方块宽 = 光标下那个字符格子的宽（等宽 26 号下是一个字宽，不是旧竖条的 3px）；
-;;;   2. 方块高 = 行高（ascent + descent），上沿贴行顶；
+;;;   2. 方块高 = 行高减去上下各收进的一小档（上 10%、下 5%），上沿比行顶低一点；
 ;;;   3. 方块左沿 = 行的 inset + 光标前那些字的宽度；
 ;;;   4. 行尾（光标下没有字）也画一个空格宽的方块；
-;;;   5. 压在字符上时**反白**：块里既有蓝，也有近白的字迹（白字画在蓝块上）。
+;;;   5. 压在字符上时**反白**：块里既有蓝，也有近白的字迹（白字画在蓝块上）；
+;;;   6. 方块是**淡一档的蓝**（2026-10-19 用户要「颜色稍微淡一点」），不是 0,0,255。
 ;;;
 ;;;   sbcl --non-interactive --load check-cursor.lisp
 (cl:in-package #:cl-user)
@@ -72,8 +73,12 @@ no blue at all.  Bounds are inclusive."
       (dotimes (x w)
         (let ((pixel (row-major-aref array (+ (* y w) x))))
           (when (and (> (ldb (byte 8 0) pixel) 200)
-                     (< (ldb (byte 8 16) pixel) 120)
-                     (< (ldb (byte 8 8) pixel) 120))
+                     (> (- (ldb (byte 8 0) pixel)
+                           (ldb (byte 8 16) pixel))
+                        100)
+                     (> (- (ldb (byte 8 0) pixel)
+                           (ldb (byte 8 8) pixel))
+                        60))
             (incf count)
             (setf x1 (if x1 (min x1 x) x)
                   y1 (if y1 (min y1 y) y)
@@ -81,6 +86,15 @@ no blue at all.  Bounds are inclusive."
                   y2 (if y2 (max y2 y) y))))))
     (when (plusp count)
       (values count x1 y1 x2 y2))))
+
+(defun pixel-rgb (pattern x y)
+  "The (values R G B) of PATTERN at X, Y (0-255 each)."
+  (let* ((array (climi::pattern-array pattern))
+         (w (array-dimension array 1))
+         (pixel (row-major-aref array (+ (* y w) x))))
+    (values (ldb (byte 8 16) pixel)
+            (ldb (byte 8 8) pixel)
+            (ldb (byte 8 0) pixel))))
 
 (defun white-pixels-in (pattern x1 y1 x2 y2)
   "Near-white pixels inside the block: the reverse-video copy of the glyph."
@@ -129,7 +143,10 @@ no blue at all.  Bounds are inclusive."
 (let* ((pattern (draw-with-cursor "abc" 1))
        (block (multiple-value-list (blue-pixels pattern))))
   (destructuring-bind (count x1 y1 x2 y2) block
-    (let ((facts (layout-facts "abc")))
+    (let* ((facts (layout-facts "abc"))
+           (line-height (getf facts :height))
+           (top-inset (round (* line-height 0.10)))
+           (bottom-inset (round (* line-height 0.05))))
       (check "光标是一个实心方块（蓝像素足够多）"
              (> count 60)
              (format nil "~d 个蓝像素" count))
@@ -137,13 +154,21 @@ no blue at all.  Bounds are inclusive."
              (eql x1 (+ (getf facts :inset) (getf facts :cell)))
              (format nil "左沿 ~a，期望 ~a"
                      x1 (+ (getf facts :inset) (getf facts :cell))))
-      (check "方块上沿贴行顶"
-             (eql y1 0)
-             (format nil "上沿 ~a" y1))
-      (check "方块高 = 行高"
-             (<= (abs (- (1+ (- y2 y1)) (ceiling (getf facts :height)))) 1)
+      (check "方块上沿比行顶低一小档"
+             (eql y1 top-inset)
+             (format nil "上沿 ~a，期望 ~a" y1 top-inset))
+      (check "方块高 = 行高减去上下收进的两小档"
+             (<= (abs (- (1+ (- y2 y1))
+                         (- (ceiling line-height) top-inset bottom-inset)))
+                 1)
              (format nil "高 ~a，期望 ~a"
-                     (1+ (- y2 y1)) (ceiling (getf facts :height))))
+                     (1+ (- y2 y1))
+                     (- (ceiling line-height) top-inset bottom-inset)))
+      (multiple-value-bind (r g b) (pixel-rgb pattern (1+ x1) (1+ y1))
+        (check "方块是淡一档的蓝（不是 +BLUE+ 的 0,0,255）"
+               (and (> b 200) (> r 30) (> g 70)
+                    (> b r) (> b g))
+               (format nil "~d,~d,~d" r g b)))
       (check "压在 'b' 上时反白：块里有近白的字迹"
              (plusp (white-pixels-in pattern x1 y1 x2 y2))
              (format nil "~d 个白像素"

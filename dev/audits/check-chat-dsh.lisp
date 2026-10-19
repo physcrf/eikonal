@@ -52,8 +52,8 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 (defclass scripted-adapter (dsh.llm.llm:llm-adapter)
   ((script :initarg :script :accessor scripted-adapter-script)))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter scripted-adapter) options)
-  (declare (ignore options))
+(defmethod dsh.llm.llm:adapter-stream ((adapter scripted-adapter) options &key on-chunk)
+  (declare (ignore options on-chunk))
   (or (pop (scripted-adapter-script adapter))
       (error "脚本化 adapter 的剧本用完了")))
 
@@ -358,8 +358,8 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
    (%session :initarg :session :accessor interrupting-adapter-session)
    (result :initform nil :accessor interrupting-adapter-result)))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter interrupting-adapter) options)
-  (declare (ignore options))
+(defmethod dsh.llm.llm:adapter-stream ((adapter interrupting-adapter) options &key on-chunk)
+  (declare (ignore options on-chunk))
   (setf (interrupting-adapter-result adapter)
         (eikonal.chat:chat-interrupt-turn (interrupting-adapter-session adapter)))
   (text-response "这一条不该被消费"))
@@ -398,6 +398,126 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
            (zerop (hash-table-count
                    (eikonal.chat.dsh::dsh-chat-backend-interrupts backend)))))
   (eikonal.chat.dsh:dsh-chat-backend-stop backend))
+
+;;; ---------------------------------------------------------------------------
+;;; 「上下文」的接线：模型报了 contextWindow，回合收尾记下 (:USED … :WINDOW …)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 分子是**最后一次请求**的 prompt 侧 token（见 DSH.LISP 的 TURN-LAST-PROMPT-TOKENS）；
+;;; 这里用一个会报 `:context-window' 的 adapter 把整条接线跑一遍。
+;;;
+;;; 还要跑**第二回合**：dsh 只在上下文变了时才发 `:request/context'，一次会话通常只有
+;;; 开头那一条，第二回合的 turn/start…turn/end 之间一条都没有。窗口要是只在本回合的事件
+;;; 里找，「上下文」就会只在每个会话的第一回合显示一次（用户 2026-10-19 报的
+;;; 「现在没有显示上下文了」）。下面顺带断言 dsh 真的只发了一条，证明第二次能记下来靠
+;;; 的是会话级的回退。
+
+(defclass context-scripted-adapter (scripted-adapter) ())
+
+(defmethod dsh.llm.llm:adapter-resolve-model ((adapter context-scripted-adapter)
+                                              provider model &optional signal)
+  (declare (ignore adapter signal))
+  (list :provider provider :id model :name model
+        :context (list :context-window 128000)))
+
+(let* ((workspace #p"/tmp/eikonal-chat-audit/dsh-context/")
+       (backend (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+                               :profile :minimal
+                               :config-overrides (list :provider "scripted-context"
+                                                       :model "scripted")))
+       (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
+  (ensure-directories-exist workspace)
+  (eikonal.chat:chat-backend-open backend session)
+  (let ((ctx (eikonal.chat.dsh:dsh-chat-backend-context backend session)))
+    (dsh.llm.llm:llm-register-adapter
+     ctx (list "scripted-context")
+     (make-instance 'context-scripted-adapter
+                    :script (list (text-response
+                                   "答"
+                                   ;; 完整样本：输入 100 + 缓存读 400 + 缓存写 50 = prompt 550。
+                                   (list :input-tokens 100 :output-tokens 5
+                                         :cache-read-tokens 400
+                                         :cache-write-tokens 50
+                                         :total-tokens 555))
+                                  (text-response
+                                   "再答"
+                                   ;; 第二回合的样本：输入 200 + 缓存读 300 = prompt 500。
+                                   (list :input-tokens 200 :output-tokens 5
+                                         :cache-read-tokens 300
+                                         :total-tokens 505)))))
+    (eikonal.chat:chat-send session "你好")
+    (check "模型报了窗口：上下文记成「最后一次请求的 prompt 侧 token / 窗口」"
+           (equal (list :used 550 :window 128000)
+                  (eikonal.chat:chat-session-turn-context session))
+           (format nil "~s" (eikonal.chat:chat-session-turn-context session)))
+    (eikonal.chat:chat-send session "再来")
+    (let* ((agent (eikonal.chat.dsh::backend-agent backend session))
+           (dsh-session (dsh.core.agent:agent-session agent))
+           (context-events (count :request/context
+                                  (dsh.core.session:session-events dsh-session)
+                                  :key #'dsh.core.session:event-type)))
+      (check "第二回合 dsh 没有再发 request/context（窗口只能从会话里回退）"
+             (= 1 context-events)
+             (format nil "~d 条" context-events))
+      (check "第二回合照样记下上下文（窗口回退到会话开头那条）"
+             (equal (list :used 500 :window 128000)
+                    (eikonal.chat:chat-session-turn-context session))
+             (format nil "~s" (eikonal.chat:chat-session-turn-context session)))))
+  (eikonal.chat.dsh:dsh-chat-backend-stop backend))
+
+;;; ---------------------------------------------------------------------------
+;;; 「上下文」的分子：最后一次请求，不是整回合合计
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 面板那行的「上下文」= 最后一次请求的 prompt 侧 token / 模型窗口。多步回合里每一步
+;;; 都把整段对话重发一遍，token-meter 的回合合计（DERIVE-TURN-TOKEN-USAGE）是这些重发量
+;;; 的总和 —— 拿它当分子会超过 100%（用户 2026-10-19 报的就是这个，见 §8）。
+
+(let* ((step-1 (list :type :assistant/message
+                     :data (list :turn 7 :step 1
+                                 :usage (list :input-tokens 40000
+                                              :output-tokens 500
+                                              :cache-read-tokens 0
+                                              :cache-write-tokens 0
+                                              :total-tokens 40500))))
+       (step-2 (list :type :assistant/message
+                     :data (list :turn 7 :step 2
+                                 :usage (list :input-tokens 60000
+                                              :output-tokens 800
+                                              :cache-read-tokens 0
+                                              :cache-write-tokens 0
+                                              :total-tokens 60800)))))
+  (check "上下文分子取最后一次请求的 prompt（60k），不是两步合计（100k）"
+         (eql 60000 (eikonal.chat.dsh::turn-last-prompt-tokens
+                     (list step-1 step-2)))
+         (format nil "~s" (eikonal.chat.dsh::turn-last-prompt-tokens
+                           (list step-1 step-2))))
+  (check "样本没有 TOTAL 时：输入 + 缓存读 + 缓存写"
+         (eql 5300 (eikonal.chat.dsh::turn-last-prompt-tokens
+                    (list (list :type :assistant/message
+                                :data (list :turn 7 :step 1
+                                            :usage (list :input-tokens 5000
+                                                         :output-tokens 100
+                                                         :cache-read-tokens 200
+                                                         :cache-write-tokens 100))))))
+         (format nil "~s" (eikonal.chat.dsh::turn-last-prompt-tokens
+                           (list (list :type :assistant/message
+                                       :data (list :turn 7 :step 1
+                                                   :usage (list :input-tokens 5000
+                                                                :output-tokens 100
+                                                                :cache-read-tokens 200
+                                                                :cache-write-tokens 100)))))))
+  (check "没有带用量的事件：给 NIL（那行就不写上下文）"
+         (null (eikonal.chat.dsh::turn-last-prompt-tokens
+                (list (list :type :turn/start :data (list :turn 7))
+                      (list :type :step/start :data (list :turn 7 :step 1))))))
+  (check "TOTAL 比输出还小（坏样本）：退回输入那一项，不写出负数"
+         (eql 5000 (eikonal.chat.dsh::turn-last-prompt-tokens
+                    (list (list :type :assistant/message
+                                :data (list :turn 7 :step 1
+                                            :usage (list :input-tokens 5000
+                                                         :output-tokens 9000
+                                                         :total-tokens 100))))))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

@@ -23,7 +23,17 @@
 ;;; half-width (a 13 px cell at 26), narrower than DejaVu's, so the cells no
 ;;; longer line up with the Emacs beside it.  Ask before changing it: this one
 ;;; number feeds the body, the line height and the initial window size.
-(defparameter *font-size* 26)
+;;; The layout is authored at the old 125%-display appearance.  The font/UI-scale
+;;; experiment was reverted on 2026-10-19; the scale hook stays at 1.0 because the
+;;; layout constants in GUI.LISP / CHAT.LISP still multiply by it, so 1.0
+;;; reproduces the literal 26 px / 1600x1300 sizes exactly.
+(defparameter *ui-scale* 1.0
+  "Global layout scale.  Fixed at 1.0 after the font experiment was reverted.
+
+The pixel-sized constants in GUI.LISP / CHAT.LISP / CHAT-ICONS.LISP still
+multiply by it; 1.0 is the original 26 px body and 1600x1300 window.")
+
+(defparameter *font-size* (max 8 (round (* 26 *ui-scale*))))
 
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))

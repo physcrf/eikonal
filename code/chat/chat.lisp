@@ -74,7 +74,15 @@ TIMESTAMP 是这条消息的发送时间（GET-UNIVERSAL-TIME 的读数，可读
   ;; 这一次工具调用/结果用的是**哪个工具**（`bash` / `read` / `edit` …；后端给的名字，
   ;; 界面据此挑图标与标题，见 CHAT-MESSAGE-DISPLAY-CATEGORY）。别的种类是 NIL。旧会话
   ;; 里没有这一格，界面从正文开头认回来 —— 取用一律走 CHAT-MESSAGE-TOOL-NAME。
-  (%tool-name nil :type (or null string)))
+  (%tool-name nil :type (or null string))
+  ;; **渲染缓存**（不落盘、不参与 round-trip）：Markdown 解析结果与折叠行那句本机摘要，
+  ;; 第一次画时算，之后同一对象反复重放直接复用。正文是只读的，缓存不会失效；长会话
+  ;; 每次收尾都要整段重放，省下的就是每个对象重复解析的那部分（见 MARKDOWN.LISP /
+  ;; SUMMARY.LISP 的同名取用函数）。
+  (markdown-cache nil)
+  (markdown-cached-p nil :type boolean)
+  (summary-cache "" :type string)
+  (summary-cached-p nil :type boolean))
 
 (defun make-chat-message (role text &key (kind :text) error-p
                                        (final-p (and (eq role :assistant)
@@ -125,6 +133,11 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
 (defclass chat-session ()
   ((%anchor :initarg :anchor :initform nil :reader chat-session-anchor)
    (%backend :initarg :backend :initform nil :accessor chat-session-backend)
+   ;; 后端给这条对话的**持久身份**：dsh 那边是它自己的 session id（见
+   ;; EIKONAL.CHAT.DSH 的 CHAT-BACKEND-OPEN）。跨进程要续上同一条模型会话，所以它
+   ;; **要落盘**（见 STORE.LISP 的 CHAT-SESSION-PLIST）；后端不认这个身份就留 NIL，
+   ;; 别的后端照旧每次新开。聊天层不解释它，只负责搬运与保存。
+   (%backend-session :initform nil :accessor chat-session-backend-session)
    ;; 消息按时间顺序存（末尾追加）；CHAT-SESSION-MESSAGES 直接交出这份。
    (%messages :initform '() :accessor %chat-message-list)
    (%state :initform :idle :accessor chat-session-state)
@@ -155,6 +168,10 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
    ;; 的 CHAT-DRAW-LIVE-REASONING），那一步一结束就清空、换成正式那条「思考」消息。
    ;; 它是**短暂状态**，不进消息表、不落盘。
    (%live-reasoning :initform "" :accessor %chat-session-live-reasoning)
+   ;; 模型**此刻正在生成**的回答正文（还没落成一条消息）。与上面那条同一个机制，
+   ;; 只是分片类型是 `:text-delta`（见 DSH 后端的 NOTE-LIVE-REASONING-FRAME）；那一步
+   ;; 落成正式消息、或整个回合收尾时清空。同样是**短暂状态**，不进消息表、不落盘。
+   (%live-answer :initform "" :accessor %chat-session-live-answer)
    ;; 模型是不是**正停在面板上等用户回答**（问人工具；见 QUESTIONS.LISP）。等人期间停滞
    ;; 看门狗不该 dump —— 那是有界的等待，不是卡在不可打断的调用上（见 WATCHDOG.LISP）。
    ;; 同样是**短暂状态**，不进消息表、不落盘。
@@ -258,6 +275,43 @@ DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边�
   (if session
       (bt:with-lock-held (*chat-live-reasoning-lock*)
         (setf (%chat-session-live-reasoning session) ""))
+      ""))
+
+;;; ---------------------------------------------------------------------------
+;;; 模型此刻正在生成的回答（实时那一份，见 CHAT-SESSION 的 %LIVE-ANSWER）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 与上面那条对称：`agent/assistant-stream` 的 `:text-delta` 分片接到这里。界面在
+;;; 实时行那一块把最后几行画出来；那一步落成正式消息、或回合收尾时清空，正式那条
+;;; 回答随后由记录翻成消息。
+;;;
+;;; 锁与上面那条分开：思考与回答是两个槽，各写各的，读的时候也各读各的。
+
+(defvar *chat-live-answer-lock* (bt:make-lock "eikonal chat live answer")
+  "护实时回答那一段读改写的一把锁（见上面那段注释）。")
+
+(defun chat-session-live-answer (session)
+  "SESSION 此刻正在生成的回答正文；没有就是空串（不是 NIL）。"
+  (if session
+      (bt:with-lock-held (*chat-live-answer-lock*)
+        (%chat-session-live-answer session))
+      ""))
+
+(defun chat-session-note-live-answer (session delta)
+  "把流式分片 DELTA 接到 SESSION 的实时回答后面，返回追加后的正文。
+
+DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
+  (if (and session (stringp delta) (plusp (length delta)))
+      (bt:with-lock-held (*chat-live-answer-lock*)
+        (setf (%chat-session-live-answer session)
+              (concatenate 'string (%chat-session-live-answer session) delta)))
+      (chat-session-live-answer session)))
+
+(defun chat-session-clear-live-answer (session)
+  "把 SESSION 的实时回答清空（那一步落成消息、或者整个回合收尾了）。返回空串。"
+  (if session
+      (bt:with-lock-held (*chat-live-answer-lock*)
+        (setf (%chat-session-live-answer session) ""))
       ""))
 
 
@@ -445,6 +499,17 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
     (declare (ignore backend session))
     nil))
 
+(defgeneric chat-backend-reclaim-idle (backend &optional idle)
+  (:documentation "拆掉后端手里**空着**的资源，返回拆掉的个数。
+
+dsh 那边是「没有 agent、空闲至少 IDLE 秒的工作目录树」（见 EIKONAL.CHAT.DSH 的
+DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。界面给一个手动入口
+（M-x \"Reclaim idle agent trees\"），传 0 表示「现在就拆所有没有 agent 的」；自动回收的
+时长由后端自己定（dsh 读 EIKONAL_DSH_TREE_IDLE_SECONDS，默认 30 分钟）。")
+  (:method ((backend chat-backend) &optional idle)
+    (declare (ignore backend idle))
+    0))
+
 (defgeneric chat-backend-shutdown (backend)
   (:documentation
    "释放 BACKEND 为**整个进程**留下的东西（连接、装出来的临时树……），编辑器退出前
@@ -553,6 +618,7 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
               ;; 残留（上回合异常收尾）也不该跟过来。
               (chat-session-interrupt-requested-p session) nil)
         (chat-session-clear-live-reasoning session)
+      (chat-session-clear-live-answer session)
         ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
         (chat-session-note-awaiting-user session nil))
       ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
@@ -665,6 +731,7 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
       ;; 回合收尾时实时框一并收掉（正常情况下后端在最后一步落成消息时就清了；这里兜底，
       ;; 免得被打断 / 出错时那个框一直挂在面板最下面）。
       (chat-session-clear-live-reasoning session)
+      (chat-session-clear-live-answer session)
       ;; 「正等用户回答」的记号同理：正常由问人那一层在答完时放下（见 QUESTIONS.LISP），
       ;; 这里兜底，免得异常收尾把记号留给下一个回合、让看门狗一直不报停滞。
       (chat-session-note-awaiting-user session nil)

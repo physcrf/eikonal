@@ -80,6 +80,16 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
         (< (ldb (byte 8 8) v) 240)
         (< (ldb (byte 8 0) v) 240))))
 
+(defun ink-rows-in (array x1 y1 x2 y2)
+  "闭区间 [X1 X2] × [Y1 Y2] 里有墨的最上 / 最下一行；没有墨给 NIL。"
+  (let ((top nil) (bottom nil))
+    (loop for y from y1 to y2
+          do (loop for x from x1 to x2
+                   when (ink-at-p array x y)
+                     do (setf top (if top (min top y) y)
+                              bottom (if bottom (max bottom y) y))))
+    (and top (list top bottom))))
+
 (defun ink-count (array x1 y1 x2 y2)
   "闭区间 [X1 X2] × [Y1 Y2] 里非白像素的个数；越界的坐标一律不算。"
   (let ((w (array-dimension array 1))
@@ -114,7 +124,8 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
                              do (setf min-y (if min-y (min min-y y) y)
                                       max-y (if max-y (max max-y y) y))))
             (when min-y
-              (list c0 c1 (1+ (- max-y min-y)) (1+ (- c1 c0))))))))))
+              (list c0 c1 min-y max-y
+                    (1+ (- max-y min-y)) (1+ (- c1 c0))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 诊断：墨都在哪几行（先认镜像的 y 方向，再谈量得对不对）
@@ -237,9 +248,20 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
                         (format t "~&@@@ [~a] 行带=(~d ~d) 边框那圈暗像素=~d 行右端~d像素内暗像素=~d~%"
                                 (if flip "翻转" "正向") rt rb ring 120 tail)
                         (if metrics
-                            (destructuring-bind (c0 c1 hh ww) metrics
-                              (format t "~&@@@ [~a] 行首图标：列 ~d..~d 高=~d 宽=~d~%"
-                                      (if flip "翻转" "正向") c0 c1 hh ww))
+                            (destructuring-bind (c0 c1 iy1 iy2 hh ww) metrics
+                              (format t "~&@@@ [~a] 行首图标：列 ~d..~d 行 ~d..~d 高=~d 宽=~d~%"
+                                      (if flip "翻转" "正向") c0 c1 iy1 iy2 hh ww)
+                              ;; 图标与正文的纵向中线差：只是诊断，不在这里判失败。
+                              (let ((text-rows
+                                      (ink-rows-in array (+ c1 8) rt
+                                                   (round wx2) rb)))
+                                (when text-rows
+                                  (format t "~&@@@ [~a] 图标中线 ~,1f，正文中线 ~,1f，差 ~,1f~%"
+                                          (if flip "翻转" "正向")
+                                          (/ (+ iy1 iy2) 2.0)
+                                          (/ (+ (first text-rows) (second text-rows)) 2.0)
+                                          (- (/ (+ iy1 iy2) 2.0)
+                                             (/ (+ (first text-rows) (second text-rows)) 2.0))))))
                             (format t "~&@@@ [~a] 行首图标：没找到墨~%"
                                     (if flip "翻转" "正向"))))))))))))))
 

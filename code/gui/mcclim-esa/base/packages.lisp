@@ -40,6 +40,9 @@
    #:load-init-file
    #:init-file-pathname
    #:text-pane
+   ;; The global UI scale, so a package outside this one that states a pixel
+   ;; constant can derive it from the same number (see TEXT-PANE.LISP).
+   #:*ui-scale*
    #:global-table
    #:motion-table
    #:ascii-insert-table
@@ -82,8 +85,6 @@
    #:view-position-at-pixel
    #:view-position-pixels
    #:view-wrap-width
-   ;; A short string a view keeps in its left inset, drawn on the caret's line.
-   #:view-prompt
    ;; A grey placeholder drawn while the buffer is empty (chat input box).
    #:view-placeholder)
 

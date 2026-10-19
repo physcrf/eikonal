@@ -40,6 +40,8 @@
    #:register-chat-session
    #:all-chat-sessions
    #:chat-session-backend
+   ;; 后端给这条对话的持久身份（dsh 是 session id）；跨进程续聊靠它，见 CHAT-BACKEND-OPEN
+   #:chat-session-backend-session
    #:chat-session-state
    ;; 有人按 C-c C-c 要打断**这一回合**（后端确认请求送出后立起来，下一个回合开始时清掉）
    #:chat-session-interrupt-requested-p
@@ -105,12 +107,18 @@
    #:chat-session-live-reasoning
    #:chat-session-note-live-reasoning
    #:chat-session-clear-live-reasoning
+   ;; 模型此刻正在生成的回答正文（`:text-delta`；与思考对称，见 CHAT.LISP）。
+   #:chat-session-live-answer
+   #:chat-session-note-live-answer
+   #:chat-session-clear-live-answer
    ;; 模型正停在面板上等用户回答（问人工具；见 CHAT.LISP 与 QUESTIONS.LISP）：等人期间
    ;; 停滞看门狗把计时往后推，不把有界的等待误报成卡住。
    #:chat-session-awaiting-user-p
    #:chat-session-note-awaiting-user
    ;; 助手回答的 Markdown → 富文本块（见 MARKDOWN.LISP）：界面本地渲染，不请云端模型。
    #:chat-markdown-blocks
+   ;; 带渲染缓存的那一个：同一消息反复重放不再重复解析（见 MARKDOWN.LISP）
+   #:chat-message-markdown-blocks
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
    #:chat-store-pathname
@@ -135,6 +143,8 @@
    ;; 打断当前回合的请求（C-c C-c；跨线程的一条）
    #:chat-backend-interrupt
    #:chat-backend-turn-open-p
+   ;; 拆掉后端空着的资源（dsh：没有 agent 的空闲树；手动/定时回收共用）
+   #:chat-backend-reclaim-idle
    ;; 退出前的整体收尾（按进程，不是按会话）：见 SHUTDOWN-CHAT
    #:chat-backend-shutdown
    #:shutdown-chat

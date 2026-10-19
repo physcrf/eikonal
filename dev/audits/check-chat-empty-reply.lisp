@@ -83,8 +83,8 @@
 (defclass scripted-adapter (dsh.llm.llm:llm-adapter)
   ((script :initarg :script :accessor scripted-adapter-script)))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter scripted-adapter) options)
-  (declare (ignore options))
+(defmethod dsh.llm.llm:adapter-stream ((adapter scripted-adapter) options &key on-chunk)
+  (declare (ignore options on-chunk))
   (or (pop (scripted-adapter-script adapter))
       (error "脚本化 adapter 的剧本用完了")))
 

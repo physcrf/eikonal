@@ -142,9 +142,29 @@
   (check "全量统计：步数 / 速度 / 总 token / 缓存 / 上下文 / 结束时间"
          (let ((text (status-text session)))
            (and (search "3步" text) (search "tok/s" text)
-                (search "1.5k tok" text) (search "缓存38%" text)
+                (search "1.5k tok" text) (search "缓存命中38%" text)
                 (search "上下文19%" text) (search ":" text)))
          (status-text session)))
+
+;; 「上下文」的分子是**最后一次请求**的 prompt 侧 token（见 DSH.LISP 的
+;; TURN-LAST-PROMPT-TOKENS），本来就不该超过窗口；真超了也照 dsh web 的
+;; `Math.min(100, …)' 封顶 —— 用户 2026-10-19 看到 >100% 是因为旧代码拿整回合合计当分子。
+(check "上下文百分比：照常四舍五入"
+       (eql 19 (eikonal.clim.base::chat-format-context-percent
+                (list :used 12000 :window 64000)))
+       (format nil "~s" (eikonal.clim.base::chat-format-context-percent
+                         (list :used 12000 :window 64000))))
+(check "上下文百分比：超了封顶 100（不写 102%）"
+       (eql 100 (eikonal.clim.base::chat-format-context-percent
+                 (list :used 131000 :window 128000)))
+       (format nil "~s" (eikonal.clim.base::chat-format-context-percent
+                         (list :used 131000 :window 128000))))
+(check "上下文百分比：没有窗口 / 分子就不写"
+       (and (null (eikonal.clim.base::chat-format-context-percent nil))
+            (null (eikonal.clim.base::chat-format-context-percent
+                   (list :used 10)))
+            (null (eikonal.clim.base::chat-format-context-percent
+                   (list :window 0)))))
 
 ;;; info 行的模型名后面跟思考强度（dsh 后端默认 high，配置覆盖再改）。
 (let ((session (eikonal.chat:make-chat-session

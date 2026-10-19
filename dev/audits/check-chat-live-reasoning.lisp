@@ -32,6 +32,11 @@
   (list :type :chunk
         :chunk (list :type :reasoning-delta :index 0 :text text)))
 
+(defun text-frame (text)
+  "一帧 `:chunk`，里面是 `:text-delta`（助手正在写的回答）。"
+  (list :type :chunk
+        :chunk (list :type :text-delta :index 0 :text text)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 1. NOTE-LIVE-REASONING-FRAME：合成帧直接喂
 ;;; ---------------------------------------------------------------------------
@@ -42,14 +47,21 @@
   (check "reasoning-delta 追加进会话的实时槽"
          (string= "先想一步" (eikonal.chat:chat-session-live-reasoning session))
          (format nil "~s" (eikonal.chat:chat-session-live-reasoning session)))
-  (eikonal.chat.dsh::note-live-reasoning-frame
-   session (list :type :chunk :chunk (list :type :text-delta :text "不该进来")))
-  (check "别的分片（text-delta）不进实时槽"
-         (string= "先想一步" (eikonal.chat:chat-session-live-reasoning session)))
+  (eikonal.chat.dsh::note-live-reasoning-frame session (text-frame "回答甲"))
+  (check "text-delta 进实时回答，不串进实时思考"
+         (and (string= "先想一步" (eikonal.chat:chat-session-live-reasoning session))
+              (string= "回答甲" (eikonal.chat:chat-session-live-answer session)))
+         (format nil "思考=~s 回答=~s"
+                 (eikonal.chat:chat-session-live-reasoning session)
+                 (eikonal.chat:chat-session-live-answer session)))
+  (eikonal.chat.dsh::note-live-reasoning-frame session (text-frame "回答乙"))
+  (check "text-delta 追加进实时回答"
+         (string= "回答甲回答乙" (eikonal.chat:chat-session-live-answer session)))
   (eikonal.chat.dsh::note-live-reasoning-frame
    session (list :type :start :attempt-id "a"))
-  (check "新的尝试（:start）清空实时槽"
-         (string= "" (eikonal.chat:chat-session-live-reasoning session)))
+  (check "新的尝试（:start）把思考与回答都清空"
+         (and (string= "" (eikonal.chat:chat-session-live-reasoning session))
+              (string= "" (eikonal.chat:chat-session-live-answer session))))
   (eikonal.chat.dsh::note-live-reasoning-frame session (delta-frame "再看"))
   (eikonal.chat.dsh::note-live-reasoning-frame session (list :type :end :outcome :ok))
   (check ":end 自己不清空（清空交给「整步落盘」那一处，见 EMIT-TURN-ROWS）"

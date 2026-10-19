@@ -18,4 +18,7 @@
    #:dsh-chat-backend-agents
    #:dsh-chat-backend-context
    #:ensure-dsh-deployment
+   ;; 空闲回收：显式拆掉「没有 agent、空闲够久」的树（见 DSH.LISP 的回收一节）
+   #:dsh-chat-backend-reclaim-idle
+   #:tree-idle-seconds
    #:dsh-chat-backend-stop))

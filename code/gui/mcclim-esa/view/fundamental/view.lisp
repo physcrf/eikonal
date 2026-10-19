@@ -233,31 +233,20 @@ no others, and a window that changes width remeasures everything."
 ;;; line ends against the scrollbar.  Drawing and the whole layout protocol (wrap
 ;;; width, hit testing, caret geometry) go through this one number, so the text and
 ;;; the position reports cannot drift apart.
-(defparameter *text-margin* 6)
-
-(defun line-prompt (stream)
-  "The prompt of the view on STREAM, or NIL when it has none (see LINE-INSET)."
-  (let ((view (eikonal.clim:stream-default-view stream)))
-    (and (typep view 'clim-base:climacs-clim-view)
-         (clim-base:view-prompt view))))
+(defparameter *text-margin* (round (* 6 clim-base:*ui-scale*)))
 
 (defun line-inset (stream)
   "Where the text of a line starts, measured from the pane's left edge: the
-margin, plus room for the view's prompt (0 when it has none).
-
-Everything that turns a row-relative x into a pane x - or back - goes through
-this, so a prompt shifts the text, the hit testing and the caret together."
-  (+ *text-margin*
-     (let ((prompt (line-prompt stream)))
-       (if (null prompt)
-           0
-           (text-width stream prompt (eikonal.clim:medium-text-style stream) nil)))))
+margin.  Drawing, the whole layout protocol and the caret geometry all ask this
+one function, so they cannot drift apart."
+  (declare (ignore stream))
+  *text-margin*)
 
 (defun line-placeholder (stream)
   "The empty-buffer placeholder of the view on STREAM, or NIL when it has none.
 
-Drawn after the prompt, in grey, on the first line while the buffer is empty;
-decoration only (see CLIMACS-CLIM-VIEW's %PLACEHOLDER)."
+Drawn in grey on the first line while the buffer is empty; decoration only (see
+CLIMACS-CLIM-VIEW's %PLACEHOLDER)."
   (let ((view (eikonal.clim:stream-default-view stream)))
     (and (typep view 'clim-base:climacs-clim-view)
          (clim-base:view-placeholder view))))
@@ -1018,8 +1007,8 @@ inside it from Y, and the item from X inside that row."
 (defmethod clim-base:view-position-pixels
     ((view fundamental-view) line-number column)
   "The caret before COLUMN as (values x y ascent descent), where X is a pane
-coordinate - the margin and the prompt are already in it - and Y is relative to
-LINE-NUMBER's top."
+coordinate - the margin is already in it - and Y is relative to LINE-NUMBER's
+top."
   (let* ((record (clim-base:output-history view))
          (stream (clim-base:view-stream view))
          (contents (contents-of-line record line-number)))
@@ -1042,22 +1031,47 @@ segment's on the line's last row."
          (segment (car (last segments))))
     (and segment (segment-style segment))))
 
+(defparameter *caret-ink* (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
+  "The ink the block caret is filled with.
+
+A softer blue than CLIM's `+BLUE+`: filled at full strength the block read as a
+heavy pure-blue bar beside the chat input's card (user 2026-10-19 asked for
+\"颜色稍微淡一点\").  White still reads as reverse video on it.")
+
+(defun caret-block-insets (ascent descent)
+  "How far the caret block is pulled in from the line box, as (values TOP BOTTOM).
+
+The block used to span the whole line box (ASCENT + DESCENT).  At the first line
+of the chat input that put its top edge flush against the composer's border, and
+38 pixels of solid blue next to a 26 pixel font read as too tall (user
+2026-10-19 asked for \"高度稍微低一点\").  A share of the line height keeps the
+proportions right at every UI scale."
+  (let ((height (+ ascent descent)))
+    (values (round (* height 0.10))
+            (round (* height 0.05)))))
+
 (defun draw-cursor (pane x y ascent descent width &optional item segment)
-  "Draw point the way Emacs draws it: a solid block over the whole character
+  "Draw point the way Emacs draws it: a solid block over most of the character
 cell (Emacs' `box' cursor), with the character under it redrawn in the pane's
 background ink -- reverse video.
 
-Y is the baseline of the line, so the block covers the line box around it:
-ASCENT above the baseline and DESCENT below it.  Drawing it from (- Y HEIGHT) to
-Y - where HEIGHT is ASCENT + DESCENT - put the whole block one DESCENT too high
-(6 pixels at size 26).
+Y is the baseline of the line, so the line box around it is ASCENT above the
+baseline and DESCENT below it.  The block is pulled in a little at the top and
+the bottom (see CARET-BLOCK-INSETS); the inset is small enough that the glyph
+under point stays inside it.  Drawing it from (- Y HEIGHT) to Y - where HEIGHT
+is ASCENT + DESCENT - put the whole block one DESCENT too high (6 pixels at
+size 26).
 
 WIDTH is the cell's width: the item under point, or a space at the end of the
 line.  ITEM is the character under point, when there is one.  SEGMENT, when
 given, is the one it was drawn in, so the reverse-video copy keeps its text
 style instead of whatever was drawn last."
-  (eikonal.clim:draw-rectangle* pane x (- y ascent) (+ x width) (+ y descent)
-                                :filled t :ink eikonal.clim:+blue+)
+  (multiple-value-bind (top-inset bottom-inset)
+      (caret-block-insets ascent descent)
+    (eikonal.clim:draw-rectangle* pane
+                                  x (+ (- y ascent) top-inset)
+                                  (+ x width) (- (+ y descent) bottom-inset)
+                                  :filled t :ink *caret-ink*))
   (when (characterp item)
     (flet ((reverse-video ()
              (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+white+)
@@ -1204,17 +1218,11 @@ the item it is on."
       ;; that item is - with wrapping that is not always the first row.
       (multiple-value-bind (x y ascent descent)
           (caret-position-in-layout layout cursor-index)
-        ;; The prompt goes in the inset, on the line the caret is on: it marks
-        ;; where the typing goes, the way a shell's prompt does.  It is there
-        ;; whether or not this pane has the keys - it says what the box is for.
-        (let ((prompt (line-prompt pane)))
-          (when prompt
-            (eikonal.clim:draw-text* pane prompt *text-margin*
-                                     (+ top y ascent))))
         ;; Only the pane the keys go to draws the caret (see CARET-SHOWN-P).
         (when (clim-base:caret-shown-p pane)
           ;; The caret block: X is the caret position on the line, Y is the
-          ;; baseline, so the block spans the line box around it.  Its width is
+          ;; baseline, so the block spans the line box around it (pulled in a
+          ;; little at the top and the bottom, see DRAW-CURSOR).  Its width is
           ;; the item under point (a space past the end of the line), the way
           ;; Emacs' box cursor covers the character cell.
           (let* ((caret-x (+ (line-inset pane) x))
@@ -1701,18 +1709,11 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
 
 (defmethod clim-base:update-view (pane (view fundamental-view))
   (let ((history (eikonal.clim:stream-output-history pane)))
-    ;; Lines wrap to what is visible, minus the margins on both sides and, for a
-    ;; view with a prompt, the room the prompt keeps in the left inset.  This is
+    ;; Lines wrap to what is visible, minus the margin on both sides.  This is
     ;; done here, in the redisplay, because reading the pane's viewport belongs to
     ;; the pane's thread.
     (setf (clim-base:view-wrap-width view)
-          (let* ((prompt (clim-base:view-prompt view))
-                 (kept (+ (* 2 *text-margin*)
-                          (if (null prompt)
-                              0
-                              (text-width pane prompt
-                                          (eikonal.clim:medium-text-style pane)
-                                          nil))))
+          (let* ((kept (* 2 *text-margin*))
                  (width (pane-viewport-width pane)))
             (cond ((null width) nil)
                   ((> width (+ kept 32)) (- width kept))

@@ -116,6 +116,27 @@ ASCII 的句点（.）不列在这里，另按一条规则处理（见 CHAT-SUMM
               (return (1+ index))))
         finally (return (length text))))
 
+(defun %chat-summary-preview-text (text)
+  "TEXT 的本机预览（第一句、压缩行内空白）；不做缓存判断，见 CHAT-SUMMARY-PREVIEW。"
+  (if (or (not (stringp text)) (zerop (length text)))
+      ""
+      (let* ((start (position-if-not #'chat-summary-blank-char-p text))
+             (end (and start (chat-summary-sentence-end text start)))
+             (sentence (if start (subseq text start (or end (length text))) ""))
+             (out (make-string-output-stream))
+             (pending-space nil)
+             (wrote nil))
+        ;; 行内连续空白折成一个空格（首尾不留）：中文里空格断不开，折了只为紧凑。
+        (loop for char across sentence
+              do (if (chat-summary-blank-char-p char)
+                     (when wrote (setf pending-space t))
+                     (progn
+                       (when pending-space (write-char #\Space out))
+                       (setf pending-space nil
+                             wrote t)
+                       (write-char char out))))
+        (get-output-stream-string out))))
+
 (defun chat-summary-preview (message)
   "这条消息的**本机预览**：正文第一句（跳过开头空白与空行、压缩行内空白）。空正文是空串。
 
@@ -123,26 +144,19 @@ ASCII 的句点（.）不列在这里，另按一条规则处理（见 CHAT-SUMM
 像素截（见 GUI 的 CHAT-FOLD-FIT）。
 
 模型那句总结还没生成好、或者这台机器压根没登记提供方时，折叠行先画它（见 GUI 的
-CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。"
-  (let ((text (and message (chat-message-text message))))
-    (if (or (not (stringp text)) (zerop (length text)))
-        ""
-        (let* ((start (position-if-not #'chat-summary-blank-char-p text))
-               (end (and start (chat-summary-sentence-end text start)))
-               (sentence (if start (subseq text start (or end (length text))) ""))
-               (out (make-string-output-stream))
-               (pending-space nil)
-               (wrote nil))
-          ;; 行内连续空白折成一个空格（首尾不留）：中文里空格断不开，折了只为紧凑。
-          (loop for char across sentence
-                do (if (chat-summary-blank-char-p char)
-                       (when wrote (setf pending-space t))
-                       (progn
-                         (when pending-space (write-char #\Space out))
-                         (setf pending-space nil
-                               wrote t)
-                         (write-char char out))))
-          (get-output-stream-string out)))))
+CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。
+
+**结果缓存在消息对象上**（渲染缓存，不落盘）：长会话每次收尾整段重放，同一批消息的摘要
+不必重算。正文只读，缓存不会失效。"
+  (cond
+    ((null message) "")
+    ((chat-message-summary-cached-p message)
+     (chat-message-summary-cache message))
+    (t
+     (let ((value (%chat-summary-preview-text (chat-message-text message))))
+       (setf (chat-message-summary-cached-p message) t
+             (chat-message-summary-cache message) value)
+       value))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 缓存、队列与那条后台线程

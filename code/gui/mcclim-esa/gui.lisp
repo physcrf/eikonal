@@ -17,16 +17,29 @@
 (declaim (ftype (function (t) t) restore-window-position-at-startup))
 (declaim (ftype (function () t) flush-window-position))
 
-(defparameter *window-width* 1600)
+(defparameter *window-width* (round (* 1600 *ui-scale*)))
 
 ;;; 1300 是文本区 + info + minibuffer 的总高。窗口顶部那条浏览器式标签栏已经去掉，
 ;;; 所以窗口高度就是这份内容的高度：开窗比带标签栏时矮一条，文本区像素高度不变。
 ;;; 缓冲区名现在由底部 info 窗格那条 mode line 承担（Emacs 惯例，见 DISPLAY-INFO）。
-(defparameter *window-height* 1300)
+(defparameter *window-height* (round (* 1300 *ui-scale*)))
 
-;;; info 窗格和 minibuffer 只放一行，高度就是当前字体的一行加一点内边距——
-;;; 写死数字的话，*FONT-SIZE* 一变大就会把文字裁掉。
+;;; 一行的高度，给**面板内部**那几条用：输入框 3 行、底下那行回合状态（见
+;;; *CHAT-INPUT-HEIGHT* / *CHAT-STATUS-HEIGHT*）。写死数字的话，*FONT-SIZE* 一变大
+;;; 就会把文字裁掉。
+;;;
+;;; **不要拿它当 info / minibuffer 的高度**：1.4×26=36 比 26pt 的行高 39.648 还矮，
+;;; 最底下那条消息会被窗格自己裁掉（用户 2026-10-19 报的「位置偏低」）。窗口最底下
+;;; 两条用下面的 *BOTTOM-BAR-HEIGHT*。
 (defparameter *status-pane-height* (round (* 1.4 *font-size*)))
+
+;;; 窗口**最底下那两条**（info / minibuffer）的高度要按**行高**算，不能按字号比例猜：
+;;; minibuffer 的 COMPOSE-SPACE 认死 `:HEIGHT`，写 36 就只给 36，比它自己那行字还矮。
+;;; 1.8×26=47 留得下两行空白（0.625 缩放、16pt 那一档行高 25.17：1.7×16=27 只剩
+;;; 一行、字的尾巴仍贴到底；1.8×16=29 与那边 info 窗格被撑到的 29 一致）。面板内部
+;;; 那几行（输入框 3 行、回合状态行）仍按 *STATUS-PANE-HEIGHT* 算，字号和布局各自
+;;; 独立，不跟着这条变。
+(defparameter *bottom-bar-height* (round (* 1.8 *font-size*)))
 
 (defparameter *info-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
@@ -34,9 +47,9 @@
 (defclass info-pane (info:info-pane)
   ()
   (:default-initargs
-   :height *status-pane-height*
-   :max-height *status-pane-height*
-   :min-height *status-pane-height*
+   :height *bottom-bar-height*
+   :max-height *bottom-bar-height*
+   :min-height *bottom-bar-height*
    :text-style *info-pane-text-style*
    :display-function 'display-info
    :incremental-redisplay t))
@@ -88,9 +101,9 @@
   ()
   (:default-initargs
    :text-style *minibuffer-pane-text-style*
-   :height *status-pane-height*
-   :max-height *status-pane-height*
-   :min-height *status-pane-height*))
+   :height *bottom-bar-height*
+   :max-height *bottom-bar-height*
+   :min-height *bottom-bar-height*))
 
 (defun make-gutter-pane ()
   "窗格左边那条窄边（见 WINDOWS.LISP：它顺便也是左右两块的竖分界）。
@@ -190,10 +203,11 @@
 ;;; 文本窗格的可视区高度。scroller 的高度必须给具体值：eikonal.clim:+FILL+ 到后端会变成
 ;;; 10^18 像素，MAKE-IMAGE 不接受。这个值也决定窗口开多高（见 *WINDOW-HEIGHT*）。
 ;;;
-;;; 顶部标签栏去掉之后，窗口高度就是内容高度，这里只减上下两块 status（info + minibuffer）；
-;;; 文本区的可见像素高度因此和带标签栏时**完全一样**。
+;;; 顶部标签栏去掉之后，窗口高度就是内容高度：这里减掉底下两条（info + minibuffer，
+;;; 见 *BOTTOM-BAR-HEIGHT*）。这两条 2026-10-19 从 36 改成 47 —— 26pt 的字行高
+;;; 39.648，写在 36 的窗格里会把最下面那行字裁掉；文本区跟着矮一截（1228 → 1206）。
 (defparameter *window-scroll-height*
-  (- *window-height* (* 2 *status-pane-height*)))
+  (- *window-height* (* 2 *bottom-bar-height*)))
 
 ;;; 左侧聊天面板（见 chat.lisp）：宽固定，高与文本区一样（滚动区 + 输入行两条），
 ;;; 于是面板与文本编辑并排时上下都对齐。文本区拿剩下的宽 —— **两边都要给具体值**：
@@ -202,11 +216,12 @@
 ;;;
 ;;; 面板在左，于是文本区那块 rack 要**右移一个面板的宽**——那笔偏移在 WINDOWS.LISP 的
 ;;; PLACE-WINDOWS 里（这个文件上的布局引擎摆放不一致，文本区的位置是手工摆的，见那里）。
-(defparameter *chat-panel-width* 560)
+(defparameter *chat-panel-width* (round (* 560 *ui-scale*)))
 ;;; 输入框给三行高：它是块真文本窗格，写长了会自己滚（见 chat.lisp）。
 ;;; 2026-10-17 起外面多包了一张 composer 卡片（上下各 8 像素 + 1 像素边框），
 ;;; 所以这个数要再加上卡片的 18 像素；否则 vrack 只分到 3 行高，卡片底边会被裁掉。
-(defparameter *chat-input-height* (+ (* 3 *status-pane-height*) 18))
+(defparameter *chat-input-height* (+ (* 3 *status-pane-height*)
+                                      (round (* 18 *ui-scale*))))
 ;;; 面板底下那行状态（这一回合跑了多久 / 上一个回合的 token 用量）只占一行，见 chat.lisp。
 (defparameter *chat-status-height* *status-pane-height*)
 (defparameter *chat-scroll-height*
@@ -245,6 +260,26 @@ scroller，父级永远是 viewport。"
    ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
    ;; FRAME:PRESENT-WINDOW）。于是插入、退格、移动全按平常那套走 —— 输入框是一个真缓冲区。
    (chat-input-active :accessor frame-chat-input-active :initform nil)
+   ;; 字现在是不是交给**输出面板**（对话区）。它与 CHAT-INPUT-ACTIVE 是互斥的两个
+   ;; 焦点，但**不改变 PRESENT-WINDOW**：面板不是文本窗格，没有缓冲区，也不该让
+   ;; frame:present-buffer / 光标可见性这些老代码去猜。按键查哪张表、输入框的光标画
+   ;; 不画、面板上那根光标画在哪儿，都看这个开关（见 CHAT.LISP 的
+   ;; CHAT-TRANSCRIPT-FOCUS 与 CHAT-TRANSCRIPT-TABLE）。
+   (chat-transcript-active :accessor frame-chat-transcript-active :initform nil
+                           :documentation "焦点在输出面板上：按键走 chat-transcript-table。")
+   ;; 面板光标的锚：**项的身份**（过程串取第一条消息，单条就是消息自己，见
+   ;; CHAT.LISP 的 CHAT-FOLD-ITEM-KEY）加**项内第几行、行内第几个字**。锚项不锚 y：
+   ;; 新消息插进来、折叠框展开收起都会让同一项的 y 变，锚项才跟得住；行 / 列对同一段
+   ;; 内容稳定，整段重放之后也还落回原处（见 CHAT.LISP 的 CHAT-TRANSCRIPT-CURSOR-STATE）。
+   (chat-transcript-cursor-key :accessor frame-chat-transcript-cursor-key :initform nil
+                               :documentation "输出面板光标停在哪一项上（项的稳定身份）。")
+   (chat-transcript-cursor-line :accessor frame-chat-transcript-cursor-line :initform 0
+                                :documentation "光标在那一项的第几行（0 起，按屏幕上的行算）。")
+   (chat-transcript-cursor-column :accessor frame-chat-transcript-cursor-column :initform 0
+                                  :documentation "光标在那一行第几个字（0 起，0 = 行首）。")
+   (chat-transcript-cursor-goal-column :accessor frame-chat-transcript-cursor-goal-column
+                                       :initform 0
+                                       :documentation "上下移动时想保住的那一列（行长不够就夹到行尾）。")
    ;; 右侧编辑区显不显示：NIL 时聊天面板铺满整幅（**开窗默认如此**，见 SET-EDITOR-VISIBLE
    ;; 与 C-x e）。PLACE-WINDOWS 按它摆编辑区，MAKE-CHAT-RACK 按它给聊天面板定宽。
    (editor-visible-p :accessor frame-editor-visible-p :initform nil
@@ -311,7 +346,7 @@ scroller，父级永远是 viewport。"
    (chat (make-chat-rack eikonal.clim:*application-frame*))
    (status (eikonal.clim:make-pane 'info-pane
                            :width *window-width*
-                           :height *status-pane-height*))
+                           :height *bottom-bar-height*))
    (minibuffer (eikonal.clim:make-pane 'minibuffer-pane :width *window-width*)))
   (:layouts
    (default (eikonal.clim:vertically ()
@@ -365,10 +400,15 @@ scroller，父级永远是 viewport。"
 就不对了 —— 它是一块真文本窗格，自己的 point 会亮起第二个光标，而编辑区那个还在，
 两个光标同时亮着，看不出字到底会打到哪里（实测就是这样，用户也报了「两个窗口都有
 光标」）。所以只留当前窗格那一块：分区出来的其它窗格是**被动视图**（这棵树里
-PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就不收字。"
+PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就不收字。
+
+**焦点在输出面板上时，文本窗格一个光标也不画**：面板自己那根光标由 CHAT.LISP 画
+（见 CHAT-DRAW-TRANSCRIPT-CURSOR）。输入框/编辑区这时只是「上一次的焦点」，再亮一个
+块光标就等于说「字还会打到这里」，与面板上那根冲突。"
   (let ((frame (eikonal.clim:pane-frame pane)))
     (or (not (typep frame 'climacs))
-        (eq pane (frame:present-window frame)))))
+        (and (not (frame-chat-transcript-active frame))
+             (eq pane (frame:present-window frame))))))
 
 (defun editor-window (frame)
   "编辑器那一块当前窗格。
@@ -392,7 +432,10 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
 「谁收字」这件事只能由这里这个变量说了算。
 
 **编辑区藏起来时**（EDITOR-VISIBLE-P 为 NIL，开窗默认，见 WINDOWS.LISP 的 SET-EDITOR-VISIBLE）
-字没有别处可去：直接给聊天输入框 —— 否则会打进那块看不见的编辑区，屏幕上什么也不动。"
+字没有别处可去：直接给聊天输入框 —— 否则会打进那块看不见的编辑区，屏幕上什么也不动。
+
+**焦点在输出面板上不在这里体现**：面板没有缓冲区，PRESENT-WINDOW 仍指输入框/编辑区，
+面板自己的焦点是 FRAME-CHAT-TRANSCRIPT-ACTIVE（见上面的槽与 CHAT.LISP）。"
   (cond ((and (frame-chat-input-active frame) (frame-chat-input frame))
          (frame-chat-input frame))
         ((and (not (frame-editor-visible-p frame)) (frame-chat-input frame))
@@ -529,10 +572,21 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
   ;; 带 CHAT-INPUT-MODE，而当前窗格换到输入框时这一问自然就换了答案（见 PRESENT-WINDOW）。
   ;; 这条方法**每轮命令循环都会被调一次**（esclados 顶层把
   ;; `(command-table frame:applicable-command-table)` 写在循环体里）。
-  (let* ((pane (frame:present-window frame))
-         (climacs-clim-view (eikonal.clim:stream-default-view pane))
-         (climacs-view (climacs-view climacs-clim-view)))
-    (command-table climacs-view)))
+  ;;
+  ;; **输出面板是例外**：它不是文本窗格、没有视图，也不改 PRESENT-WINDOW（那里仍
+  ;; 指向输入框/编辑区，frame:present-buffer 与光标可见性照旧），所以焦点在面板上时
+  ;; 直接查它自己的那张表。表在 CHAT.LISP 里定义（比本文件后加载），因此按名字找，
+  ;; 找不到就落回原来的答案 —— 启动早期那一轮不能因为表还没建就报错。
+  (if (frame-chat-transcript-active frame)
+      (or (ignore-errors
+           (eikonal.clim:find-command-table 'chat-transcript-table))
+          (let ((pane (frame:present-window frame)))
+            (command-table
+             (climacs-view (eikonal.clim:stream-default-view pane)))))
+      (let* ((pane (frame:present-window frame))
+             (climacs-clim-view (eikonal.clim:stream-default-view pane))
+             (climacs-view (climacs-view climacs-clim-view)))
+        (command-table climacs-view))))
 
 ;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。
 ;;;

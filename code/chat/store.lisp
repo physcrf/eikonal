@@ -95,10 +95,12 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                        :timestamp (getf plist :timestamp))))
 
 (defun chat-session-plist (session)
-  "把一条会话化成要写出去的形式：锚点、后端名、状态、上一回合的秒数与用量、全部消息。"
+  "把一条会话化成要写出去的形式：锚点、后端名、后端身份、状态、上一回合的秒数与用量、全部消息。"
   (list :anchor (let ((anchor (chat-session-anchor session)))
                   (and anchor (namestring anchor)))
         :backend (ignore-errors (chat-backend-name (chat-session-backend session)))
+        ;; 后端的持久身份（dsh 是 session id）：不写出去，重启后就没法续上同一条模型会话
+        :backend-session (chat-session-backend-session session)
         :state (chat-session-state session)
         :turn-duration (chat-session-turn-duration session)
         :turn-usage (chat-session-turn-usage session)
@@ -124,6 +126,7 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                                 (default-chat-backend)))))
     (setf (%chat-message-list session)
           (mapcar #'chat-message-from-plist (getf plist :messages))
+          (chat-session-backend-session session) (getf plist :backend-session)
           (chat-session-turn-duration session) (getf plist :turn-duration)
           (chat-session-turn-usage session) (getf plist :turn-usage)
           (chat-session-turn-steps session) (getf plist :turn-steps)

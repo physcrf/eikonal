@@ -345,3 +345,17 @@
                              (setf language nil)
                              (incf i)))))))))
     (nreverse blocks)))
+
+(defun chat-message-markdown-blocks (message)
+  "MESSAGE 解析好的 Markdown 块，**第一次算、之后复用**（渲染缓存，不落盘）。
+
+正文是只读的，缓存不会失效。长会话每次收尾整段重放，省下的就是同一批消息重复解析的
+那一部分（2461 条消息的会话里，解析本身能占到重放成本的一截；见 §6.4）。"
+  (if (chat-message-markdown-cached-p message)
+      (chat-message-markdown-cache message)
+      (let ((blocks (chat-markdown-blocks
+                     (string-right-trim '(#\Newline #\Return)
+                                        (chat-message-text message)))))
+        (setf (chat-message-markdown-cached-p message) t
+              (chat-message-markdown-cache message) blocks)
+        blocks)))
