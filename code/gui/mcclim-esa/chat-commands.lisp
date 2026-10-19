@@ -88,6 +88,34 @@
       (toggle-all-chat-message-expanded session)
       (refresh-chat-transcript frame))))
 
+;; Shift + 左键点一条消息：走它的 presentation，不翻折叠框。普通左键的手感不变。
+(eikonal.clim:define-gesture-name :describe-chat-message :pointer-button-press
+  (:left :shift))
+
+(eikonal.clim:define-command (com-describe-chat-message
+                                :name "Describe chat message"
+                                :command-table global-table)
+    ((message 'chat-message-presentation :prompt "message"))
+  "在迷你缓冲里报一条消息的 role/kind/字数/工具名与前 80 个字。"
+  (let* ((text (chat:chat-message-text message))
+         (preview (if (> (length text) 80)
+                      (concatenate 'string (subseq text 0 80) "…")
+                      text)))
+    (mini:display-message "~(~a~)/~(~a~) · ~d 字~@[ · ~a~]：~a"
+                          (chat:chat-message-role message)
+                          (chat:chat-message-kind message)
+                          (length text)
+                          (chat:chat-message-tool-name message)
+                          preview)))
+
+(eikonal.clim:define-presentation-to-command-translator
+    chat-message->com-describe-chat-message
+    (chat-message-presentation com-describe-chat-message global-table
+     :gesture :describe-chat-message
+     :priority 1)
+    (object)
+  (list object))
+
 (eikonal.clim:define-command (com-new-chat :name "Start a new chat"
                                            :command-table global-table) ()
   "为当前标签页的目录开一条**新对话**：面板清空，模型侧的上下文从头开始（M-x 里叫

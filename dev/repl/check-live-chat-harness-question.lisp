@@ -4,7 +4,7 @@
 ;;;   # 凭据由 ~/.eikonal.d/config.lisp 在 MAKE-CLIMACS-FRAME 里读入（像开窗时那样），无需 shell source
 ;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./climacs-repl-up.sh
 ;;;   ./repl-eval.sh climacs-tools.lisp                # 先装工具（本文件用其中的 FIND-TEXT-PANE）
-;;;   ./repl-eval.sh check-live-chat-dsh-question.lisp
+;;;   ./repl-eval.sh check-live-chat-harness-question.lisp
 ;;;
 ;;; **这一份真连模型**（要凭据与网络），而且真的开窗：验的是
 ;;;
@@ -16,7 +16,7 @@
 ;;;      跑完；
 ;;;   5. 模型最后的正文里提到你选的那个选项（说明答案真送到了它手里）。
 ;;;
-;;; 沙盒里的 DSH_HOME 与凭据两件事见 CHECK-LIVE-CHAT-DSH.LISP 的头注释。
+;;; 沙盒里的 DSH_HOME 与凭据两件事见 CHECK-LIVE-CHAT-HARNESS.LISP 的头注释。
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
@@ -25,7 +25,7 @@
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-live-chat-dsh/")
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.chat.dsh" :silent t))
+  (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defparameter *live-checks* 0)
 (defparameter *live-failures* 0)
@@ -68,10 +68,10 @@
 ;;; 1. 后端与钩子
 ;;; ---------------------------------------------------------------------------
 
-(let ((backend (eikonal.chat:find-chat-backend "dsh")))
+(let ((backend (eikonal.chat:find-chat-backend "harness")))
   (live-check "dsh 后端登记在案，档 = STANDARD"
               (and backend
-                   (eq (eikonal.chat.dsh:dsh-chat-backend-profile backend) :standard)))
+                   (eq (eikonal.chat.harness:harness-chat-backend-profile backend) :standard)))
   (live-check "界面已经把问题钩子装上（CHAT:*USER-QUESTION-ANSWERER*）"
               (not (null eikonal.chat:*user-question-answerer*))))
 

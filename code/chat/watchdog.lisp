@@ -23,8 +23,8 @@
 ;;;   * **别把回合带崩**：dump 栈、写文件、追加消息，任何一步出错都只 `ignore-errors`。
 ;;;     看门狗是旁观者，它自己出问题不能影响正在跑的回合。
 ;;;
-;;; 打断线程打栈（SBCL 的做法）：`sb-thread:interrupt-thread` 把一段函数塞给目标线程去
-;;; 执行，那段函数里调 `sb-debug:print-backtrace`，打的才是**那个线程**的栈。打断是异步
+;;; 打断线程打栈：`bt:interrupt-thread` 把一段函数塞给目标线程去执行，那段函数里调
+;;; `trivial-backtrace:print-backtrace-to-stream`，打的才是**那个线程**的栈。打断是异步
 ;;; 的，所以要一个「跑完了」的标志加有限等待：确认那段函数写完再关文件，不然文件可能在
 ;;; 它写的时候被关掉。
 ;;;
@@ -108,15 +108,15 @@
 (defun %chat-watchdog-dump-one-thread (thread out wait-seconds)
   "打断 THREAD，让它把自己的调用栈打到 OUT；返回它答没答得上（答了 T）。
 
-`sb-thread:interrupt-thread` 是异步的：打断函数写完会立一个标志，这里等它立起来。目标
+`bt:interrupt-thread` 是异步的：打断函数写完会立一个标志，这里等它立起来。目标
 已死、或者正卡在不可中断的调用里，都只是拿不到这一份栈，不影响别的线程。"
   (let ((done (list nil)))
     (when (and thread (ignore-errors (bt:thread-alive-p thread)))
       (ignore-errors
-       (sb-thread:interrupt-thread
+       (bt:interrupt-thread
         thread
         (lambda ()
-          (ignore-errors (sb-debug:print-backtrace :stream out :count 200))
+          (ignore-errors (trivial-backtrace:print-backtrace-to-stream out))
           (ignore-errors (finish-output out))
           (setf (car done) t))))
       (loop repeat (max 1 (round (* wait-seconds 10)))

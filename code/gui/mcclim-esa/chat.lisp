@@ -11,7 +11,7 @@
 ;;;      之后，再打开它下面（或子目录下面）的文件，聊天框继承最上级那个 AI」。另外，
 ;;;      随回合带给模型的还有**当前页面**那块正文 —— 但只有它跟盘上那份不一样时
 ;;;      （还没落盘的临时缓冲区、或者改过还没保存的文件），见 CURRENT-PAGE-CONTEXT。
-;;;   3. **回合在别的线程上跑**。dsh 这个移植里回合是同步的（没有事件循环，见 dsh 的
+;;;   3. **回合在别的线程上跑**。eikonal.harness 这个移植里回合是同步的（没有事件循环，见 dsh 的
 ;;;      log.md §4.4），在编辑器线程上跑就等于把**整个编辑器**冻住 —— 比原来冻一个
 ;;;      独立窗口更糟。所以：先记下用户那条并立刻重画，把真正阻塞的那一半丢到另一个
 ;;;      线程，回来再重画一次（见 SEND-CHAT-MESSAGE）。
@@ -102,6 +102,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                  :accessor chat-transcript-item-regions)
    (live-reasoning-record :initform nil
                           :accessor chat-transcript-live-reasoning-record)
+   ;; 这一帧画的那条光标记录：移动光标时只删它、重画它，不整段重放（见
+   ;; CHAT-TRANSCRIPT-REDRAW-CURSOR）。
+   (cursor-output-record :initform nil :accessor chat-transcript-cursor-output-record)
    (rendered-count :initform nil :accessor chat-transcript-rendered-count)
    (rendered-running-p :initform nil :accessor chat-transcript-rendered-running-p))
   (:default-initargs
@@ -165,6 +168,8 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 ;; 你的消息要**自己折行**才能保住右沿（见下面「你发的消息」那一节），折行器与实时思考框
 ;; 共用、定义在本文件靠后那一节。先声明一下，读的人不必往下翻才知道有这个函数。
 (declaim (ftype (function (t t t) t) chat-wrap-lines))
+;; 命中 presentation 的那一步在 chat-render.lisp 里（它比本文件晚编）。
+(declaim (ftype (function (t t) t) chat-dispatch-presentation-click))
 
 ;; 「页区右沿」那把小尺子定义在「你发的消息」那一节（紧挨 CHAT-PAGE-WIDTH），而折叠行那
 ;; 一节排在它前面就要用（摘要截到离右沿留白处为止）。同样先说一声。
@@ -267,7 +272,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
     (:error "处理失败：")
     ;; 回合被人打断（C-c C-c）：照 dsh web 的 message.stopped 写「已停止」。
     (:interrupt "已停止：")
-    (t (if (eq (chat:chat-message-role message) :user) "你：" "dsh："))))
+    (t (if (eq (chat:chat-message-role message) :user) "你：" "harness："))))
 
 (defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.76)
   "输入框那张卡片的 1 像素边框色（dsh web 的 composer 有一圈很淡的边）。0.86 时在
@@ -275,7 +280,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 
 (defparameter +chat-composer-inset+ (round (* 16 *ui-scale*))
   "输入框卡片**左边**离面板左沿的留白（像素）。照 dsh web 的
-`--dsh-composer-side-clearance: 16px`；2026-10-17 从 8 改成 16。")
+`--harness-composer-side-clearance: 16px`；2026-10-17 从 8 改成 16。")
 
 (defparameter +chat-composer-right-inset+
     (+ +chat-composer-inset+ +chat-transcript-right-ink-slack+)
@@ -760,8 +765,8 @@ CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型
 本机预览（CHAT-SUMMARY-PREVIEW），生成好之后回调会请面板重画、换成模型那句。CONTEXT 随
 生成请求一起排队（界面传 frame），见 CHAT-REGISTER-SUMMARY-UPDATED-HOOK。
 
-不用等模型：dsh 那侧的 system prompt 要求模型**第一句先给总结**（见
-code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步的总结。
+不用等模型：eikonal.harness 那侧的 system prompt 要求模型**第一句先给总结**（见
+code/chat/harness/harness.lisp），所以这条本机预览通常本来就是那一步的总结。
 
 **一串过程内容**走合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「已完成 · 3 次工具调用 · 5 条消息」）
 —— 总账只报计数，不给它逐句总结（2026-10-15 起照 DSH 默认笔法）。"
@@ -983,7 +988,7 @@ code/chat/dsh/dsh.lisp），所以这条本机预览通常本来就是那一步�
       (format pane "~a~%" shown))))
 
 (defun chat-draw-message-unfolded (pane message &key label)
-  "把一条消息的全文写出来。LABEL 为真时先写它那个**行内前缀**（「dsh：」「问题：」，
+  "把一条消息的全文写出来。LABEL 为真时先写它那个**行内前缀**（「harness：」「问题：」，
   见 CHAT-MESSAGE-LABEL）—— 走这条路的只有**本来就不折**的那几种消息（助手正文（正式
   回答与中间叙述）、模型提问，见 GUI 的 CHAT-DRAW-ITEM）。**你的消息不在这里**：它靠右
   画、还带一行时间，走 CHAT-DRAW-USER-MESSAGE。要折的过程行（收尾后的成员行、或回合
@@ -1034,7 +1039,7 @@ CHAT-MESSAGE-DEFAULT-FOLD-P 与 CHAT-TRANSCRIPT-ITEMS）。所以这里不必再
 **你自己发的那条靠右画、时间跟在正文下面**（见 CHAT-DRAW-USER-MESSAGE，用户 2026-10-15
 要的靠右、2026-10-16 要的「不写『你』、时间放内容下面」）：它因此不走
 CHAT-DRAW-MESSAGE-UNFOLDED 那条「写前缀 + 正文」的路。**助手写的正文
-（正式回答与中间叙述）都不带「dsh：」前缀** —— 直接铺正文（用户 2026-10-15 要的）；只有
+（正式回答与中间叙述）都不带「harness：」前缀** —— 直接铺正文（用户 2026-10-15 要的）；只有
 模型提问 / 报错 / 打断 / 系统消息那几种才写前缀（见 CHAT-MESSAGE-LABEL）。
 
 **这一项自己不带上下留白**：折叠行与助手正文之间、你自己那条之前、以及回合最后那段正文
@@ -1061,7 +1066,7 @@ CHAT-MESSAGE）；中间叙述（同一对 role / kind，但 FINAL-P 显式 NIL�
 工具调用之间的一句说明，属于同一段正文，不是收尾给人读的那段。
 
 出错 / 打断 / 系统消息一落就是这一回合的最后一条（后端在收尾时追加，见
-`code/chat/chat.lisp` 的 `CHAT-FINISH-TURN` 与 dsh 那一侧），而且它们不折、整段带标签
+`code/chat/chat.lisp` 的 `CHAT-FINISH-TURN` 与 eikonal.harness 那一侧），而且它们不折、整段带标签
 显示，于是也算「收尾那一段」—— 前面同样空一行，别贴着上一条。"
   (and (not (consp item))
        (or (and (chat-markdown-message-p item)
@@ -1199,7 +1204,7 @@ ITEMS 可以是 CHAT-TRANSCRIPT-ITEMS 切出来的项（消息或消息列表）
   这个函数是三条绘制路（整段重放、追加一条、续画尾巴）共用的唯一排版口 —— 空行的判据只写在
   这里，三条路才不会画出三种间距。
 
-  **每一项画完都记一条区间**（见 *CHAT-TRANSCRIPT-ITEM-REGIONS*）：输出面板那根光标靠
+  **每一项画完都记一条区间**（见 CHAT-TRANSCRIPT-ITEM-REGIONS）：输出面板那根光标靠
   它把「项 + 行号」换算成屏幕上的 y。画之前先把上一段文本记录收掉再读 y1，画完再收一次
   读 y2 —— 不收的话 `STREAM-CURSOR-POSITION` 读到的可能还是这一段之前的值（同一个坑
   在 CHAT-DRAW-FOLDED 的注释里写过）。
@@ -1368,12 +1373,14 @@ echo 后端）就只写目录。
   (declare (ignore frame))
   (let ((eikonal.clim.internals::*changing-stream* pane)
         (eikonal.clim.internals::*deferred-stream-changes* '()))
-    ;; 这一帧的略缩框区间从现在开始重记（见 *CHAT-FOLDED-REGIONS*）：整段重画，旧的区间
+    ;; 这一帧的略缩框区间从现在开始重记（见 CHAT-TRANSCRIPT-FOLDED-REGIONS）：整段重画，旧的区间
     ;; 是上一帧的，留着就会点错。项区间同理（光标靠它换算 y，见
-    ;; *CHAT-TRANSCRIPT-ITEM-REGIONS*）。
+    ;; CHAT-TRANSCRIPT-ITEM-REGIONS）。光标记录也作废：窗格已经清空，旧记录不在历史里了
+    ;; （见 CHAT-TRANSCRIPT-REDRAW-CURSOR）。
     (setf (chat-transcript-folded-regions pane) '())
     (setf (chat-transcript-item-regions pane)
           (make-array 0 :adjustable t :fill-pointer 0))
+    (setf (chat-transcript-cursor-output-record pane) nil)
     (let* ((frame (eikonal.clim:pane-frame pane))
            (session (and (typep frame 'climacs) (frame-chat-session frame))))
       (if (null session)
@@ -1504,7 +1511,7 @@ dsh web 的滚动归属：读者在底部时新内容跟着走；读者翻上去
 FOLLOW 为真时重画后滚到新底部（切会话 / 开新对话）；缺省**保持读者的滚动位置**，只有
 刷新前本来就在底部才跟底（见 CHAT-TRANSCRIPT-SCROLL-STATE 的注释）。
 
-顺带清掉「已经排了一次重画」那个合并标记（见 *CHAT-REFRESH-QUEUED*）：这里与
+顺带清掉「已经排了一次重画」那个合并标记（见 FRAME-CHAT-REFRESH-QUEUED）：这里与
 REFRESH-CHAT-TRANSCRIPT-LIVE 是面板仅有的两条重画出口，标记只会在它们那儿落回去。
 
 **同一块窗格同一时刻只许一个线程重放**：面板是整段重放，两个线程同时跑就会各画一份、
@@ -1600,7 +1607,7 @@ CHAT-TRANSCRIPT-ITEMS 与 CHAT-MESSAGE-DEFAULT-FOLD-P），所以它作为独立
 重放的结果一致。整段重放的代价随会话长度走 —— 实测 2461 条消息时一次 1.8 秒，回车那一下
 前后两次就是 4.4 秒的卡顿；只画这一条是毫秒级。
 
-顺手把**增量续画**的读数（*CHAT-RENDERED-COUNT*）推到这一条之后：这条用户消息已经在屏上
+顺手把**增量续画**的读数（CHAT-TRANSCRIPT-RENDERED-COUNT）推到这一条之后：这条用户消息已经在屏上
 了，回合跑着时随后来的消息才好在它后面接着画（见 REFRESH-CHAT-TRANSCRIPT-LIVE）。
 
 **你那条之前的那道空行也走同一条判据**（见 CHAT-BLANK-LINE-BEFORE-P）：这一条接在末尾，
@@ -1681,7 +1688,7 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
 ;;; **项 + 第几行 + 行内第几个字**（同日又报「只能在行首」，所以从像素偏移改成了
 ;;; 行 / 列）：上下方向键在一项里逐行走，走到头就跨到相邻项（一串展开后里面几十行也
 ;;; 走得进去），左右方向键在一行里逐字走；Tab 拿光标当前 y 去撞
-;;; *CHAT-FOLDED-REGIONS*，撞上哪个折叠框就翻哪个。
+;;; CHAT-TRANSCRIPT-FOLDED-REGIONS，撞上哪个折叠框就翻哪个。
 ;;;
 ;;; **为什么锚项不锚 y**：新消息总是追加在末尾，但折叠框展开/收起、实时思考框出现/
 ;;; 消失、切会话，都会让同一项在屏幕上的 y 变；只记 y 的话一次重画之后光标就跑到
@@ -1690,9 +1697,10 @@ REFRESH-CHAT-TRANSCRIPT-LIVE —— 那两种时候面板要收拾成新的样�
 ;;; 整段重放之后也还落回原处；行与字宽从这一项的输出记录里反查（见下面「面板光标的
 ;;; 文本坐标」）。
 ;;;
-;;; 光标画在**正文的字与字之间**（一根 3 像素宽的蓝竖条），不是页区左边那条留白里；
-;;; 它是一条自己的顶层输出记录（同 CHAT-DRAW-USER-MESSAGE-BOX 的理由：直接画在镜像上
-;;; 的像素不进输出历史，一滚就没了），在显示函数最后画，所以盖在别的东西上面。
+;;; 光标画在**正文的字上**：一块与输入框同款的实心方块（盖住整个字、字反白，见
+;;; CHAT-DRAW-TRANSCRIPT-CURSOR），不是页区左边那条留白里的细竖条；它是一条自己的
+;;; 顶层输出记录（同 CHAT-DRAW-USER-MESSAGE-BOX 的理由：直接画在镜像上的像素不进输出
+;;; 历史，一滚就没了），在显示函数最后画，所以盖在别的东西上面。
 
 (defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
   "面板光标的颜色：与编辑区/输入框那块实心光标同一个蓝（见 view/fundamental/view.lisp
@@ -1767,18 +1775,32 @@ ACCUM 是一个**共享的 CONS**、不是列表本身：递归里 `push` 改的
           (chat-transcript-line-indent line) (or indent base))
     line))
 
+(defclass chat-transcript-cursor-record (eikonal.clim:standard-sequence-output-record)
+  ()
+  (:documentation "面板光标那一条顶层输出记录。
+
+光标画成实心方块之后，方块上的字要在记录里用白字反白重画一遍（见
+CHAT-DRAW-TRANSCRIPT-CURSOR），于是这条记录里也有一条文本记录。收行（见
+CHAT-TRANSCRIPT-ITEM-LINES）时必须**跳过这一条**：不然那个反白的字会被当成正文的
+一个字，行长度每次重画都多一，光标在行尾就会多走一格。"))
+
 (defun chat-transcript-item-lines (pane y1 y2)
   "PANE 上落在 [Y1, Y2) 这一项里的文本行，按屏幕从上到下（向量）。
 
 面板这一帧的输出记录刚画完（见 DISPLAY-CHAT-TRANSCRIPT），输出历史是一棵按矩形剪枝的
 树（STANDARD-TREE-OUTPUT-HISTORY），所以拿这一项的 y 区间做一次区域查询即可 —— 不用
 在画的时候另记一份。同一 y 上的 run 归一行：表格一行里的单元格是几条独立的文本记录，
-归在一起光标才会整行走，而不是逐格跳。"
+归在一起光标才会整行走，而不是逐格跳。
+
+光标自己那条记录要跳过（见 CHAT-TRANSCRIPT-CURSOR-RECORD）：它里面反白重画的那个字
+不是正文。"
   (let ((runs (list '()))
         (history (eikonal.clim:stream-output-history pane)))
     (when history
       (eikonal.clim:map-over-output-records-overlapping-region
-       (lambda (record) (chat-transcript-collect-runs record runs))
+       (lambda (record)
+         (unless (typep record 'chat-transcript-cursor-record)
+           (chat-transcript-collect-runs record runs)))
        history
        (eikonal.clim:make-rectangle* 0 y1
                                      (max 1 (eikonal.clim:bounding-rectangle-width pane))
@@ -1842,8 +1864,17 @@ INDENT）。"
     (max (chat-transcript-line-indent line)
          (or column (chat-transcript-line-length line)))))
 
-(defun chat-transcript-column-position (pane line column)
-  "LINE 里第 COLUMN 个字（0..LENGTH）的屏幕位置：返回 (VALUES X Y HEIGHT)。"
+(defun chat-transcript-column-cell (pane line column)
+  "LINE 里第 COLUMN 个字（0..LENGTH）的屏幕位置与字符格：返回
+(VALUES X Y HEIGHT WIDTH CHAR STYLE BASELINE)。
+
+X、Y 是字符格的左上角（Y 是行顶），HEIGHT 是行高；WIDTH 是这一格的字宽 —— 有字就量
+这个字（中文全宽、粗体/行内代码各按自己那档），行尾（COLUMN = LENGTH）取一个空格宽。
+CHAR 是格里的字（行尾为 NIL），STYLE 是这一格所在 run 的 text-style，BASELINE 是同一个
+run 的基线。
+
+面板光标画成与输入框一样的实心方块（用户 2026-10-19 要「和输入框一致」），所以除了
+左上角还得知道格宽与字体：方块盖住的那个字要在上面用白字照原位重画一遍，才是反白。"
   (let* ((runs (chat-transcript-line-runs line))
          (column (max 0 (min column (chat-transcript-line-length line))))
          (height (max 1 (- (chat-transcript-line-y2 line)
@@ -1851,22 +1882,56 @@ INDENT）。"
          (base 0)
          (last nil))
     (dolist (run runs)
-      (let ((count (length (chat-transcript-run-string run))))
+      (let* ((string (chat-transcript-run-string run))
+             (count (length string)))
         (if (< column (+ base count))
-            (multiple-value-bind (x y)
-                (eikonal.clim.internals::position-from-text-index
-                 pane (chat-transcript-run-record run) (- column base))
-              (return-from chat-transcript-column-position
-                (values x y height)))
+            (let* ((record (chat-transcript-run-record run))
+                   (index (- column base))
+                   (style (eikonal.clim.internals::graphics-state-text-style record)))
+              (multiple-value-bind (x y)
+                  (eikonal.clim.internals::position-from-text-index pane record index)
+                (let* ((x2 (if (< (1+ index) count)
+                               (eikonal.clim.internals::position-from-text-index
+                                pane record (1+ index))
+                               (chat-transcript-run-x2 run)))
+                       (descent (nth-value 3 (eikonal.clim.internals::text-metrics
+                                              pane record))))
+                  (return-from chat-transcript-column-cell
+                    (values x y height (max 1 (- x2 x)) (char string index) style
+                            (- (chat-transcript-run-y2 run) descent))))))
             (setf last run)))
       (incf base))
+    ;; 行尾：这里没有字，格宽取最后一个 run 里一个空格的宽度（字体也用它）；整行没有
+    ;; run（空行）就退回窗格当前字体，光标画一个空格宽的方块。
     (if last
-        (values (chat-transcript-run-x2 last)
-                (chat-transcript-run-y1 last)
-                height)
-        (values (if runs (chat-transcript-run-x1 (first runs)) 0)
+        (let* ((record (chat-transcript-run-record last))
+               (style (eikonal.clim.internals::graphics-state-text-style record))
+               (descent (nth-value 3 (eikonal.clim.internals::text-metrics pane record)))
+               (width (max 1 (eikonal.clim:with-drawing-options (pane :text-style style)
+                                (eikonal.clim:stream-character-width pane #\Space)))))
+          (values (chat-transcript-run-x2 last)
+                  (chat-transcript-run-y1 last)
+                  height
+                  width
+                  nil
+                  style
+                  (- (chat-transcript-run-y2 last) descent)))
+        (values 0
                 (chat-transcript-line-y1 line)
-                height))))
+                height
+                (max 1 (eikonal.clim:stream-character-width pane #\Space))
+                nil
+                nil
+                (+ (chat-transcript-line-y1 line) height)))))
+
+(defun chat-transcript-column-position (pane line column)
+  "LINE 里第 COLUMN 个字（0..LENGTH）的屏幕位置：返回 (VALUES X Y HEIGHT)。
+
+只要位置的老接口（滚动、Tab 撞折叠框、探针都按三个值解构），要画方块光标用
+CHAT-TRANSCRIPT-COLUMN-CELL。"
+  (multiple-value-bind (x y height)
+      (chat-transcript-column-cell pane line column)
+    (values x y height)))
 
 (defun chat-transcript-cursor-state (frame)
   "光标现在在 (VALUES REGION-INDEX REGION LINES LINE-INDEX LINE COLUMN)。
@@ -1958,6 +2023,16 @@ CHAT-TRANSCRIPT-ITEM-LINES），所以「点在哪儿就停在哪个字上」，
     (declare (ignore index region lines line-index))
     (chat-transcript-column-position pane line column)))
 
+(defun chat-transcript-cursor-cell (pane frame)
+  "面板光标的字符格：返回 (VALUES X Y HEIGHT WIDTH CHAR STYLE BASELINE)；没有光标给 NIL。
+
+后四个值是画「与输入框一致的实心方块」用的：格宽、格里的字、字所在 run 的 text-style
+与基线（见 CHAT-TRANSCRIPT-COLUMN-CELL）。"
+  (multiple-value-bind (index region lines line-index line column)
+      (chat-transcript-cursor-state frame)
+    (declare (ignore index region lines line-index))
+    (chat-transcript-column-cell pane line column)))
+
 (defun chat-transcript-cursor-y (pane frame)
   "面板光标在流坐标里的上沿与行高，返回 (VALUES Y LINE-HEIGHT)；没有光标给 NIL。
 
@@ -1968,35 +2043,82 @@ CHAT-TRANSCRIPT-TOGGLE-FOLD-AT-CURSOR）都要这个 y。"
     (when y (values y height))))
 
 (defun chat-draw-transcript-cursor (pane frame)
-  "把面板光标画出来（焦点在面板上才画）：一根落在字与字之间的淡蓝竖条。
+  "把面板光标画出来（焦点在面板上才画）：与输入框一样的实心方块光标。
 
-位置来自 CHAT-TRANSCRIPT-COLUMN-POSITION（这一行第几个字画在哪），所以光标会跟着正文
-走，不再钉在页区左边。它是一条自己的顶层输出记录（同用户消息那块填充：直接画在镜像上
-的像素不进输出历史，一滚就没了），在显示函数最后画，盖在正文上面。"
+位置与字符格来自 CHAT-TRANSCRIPT-CURSOR-CELL（这一行第几个字、那个字多宽）：方块
+盖住那个字（行尾则盖住一个空格宽），上下按输入框同样的比例收一点（顶 10%、底 5%，见
+VIEW/FUNDAMENTAL/VIEW.LISP 的 CARET-BLOCK-INSETS），颜色同一个蓝；方块上的字照原基线
+用白字重画一遍 —— 就是输入框那种 Emacs 式反白光标（见同文件的 DRAW-CURSOR）。
+
+它是一条自己的顶层输出记录（同用户消息那块填充：直接画在镜像上的像素不进输出历史，
+一滚就没了），在显示函数最后画，盖在正文上面；移动光标时这条记录会被
+CHAT-TRANSCRIPT-REDRAW-CURSOR 删掉重画，所以返回它、并记在窗格上。"
   (when (and (typep frame 'climacs)
              (frame-chat-transcript-active frame))
-    (multiple-value-bind (x y height) (chat-transcript-cursor-position pane frame)
+    (multiple-value-bind (x y height width char style baseline)
+        (chat-transcript-cursor-cell pane frame)
       (when (and x y)
         ;; 先收掉这一帧最后那段文本记录：下面的记录要按流坐标摆。
         (eikonal.clim:stream-close-text-output-record pane)
-        (let* ((scale *ui-scale*)
-               (width (max 2 (round (* 3 scale))))
-               ;; 上下各收进一小档：整档行高贴着上下两行，看着像一根柱子。
-               (inset (max 1 (round (* 0.10 height))))
-               (top (+ y inset))
-               (bottom (- (+ y height) inset))
+        (let* ((width (max 1 (round width)))
+               ;; 与输入框的 CARET-BLOCK-INSETS 同一套比例：整档行高贴着上下两行，
+               ;; 方块看着像一堵墙。
+               (top (+ y (round (* height 0.10))))
+               (bottom (- (+ y height) (round (* height 0.05))))
                (x (max 0 (min (round x)
                               (max 0 (- (round (eikonal.clim:bounding-rectangle-width pane))
                                         width)))))
                (record
                  (eikonal.clim:with-output-to-output-record
-                     (pane 'eikonal.clim:standard-sequence-output-record)
-                   (eikonal.clim.extensions:draw-rounded-rectangle*
-                    pane x top (+ x width) bottom
-                    :ink +chat-transcript-cursor-ink+
-                    :radius (max 1 (round (* 1.5 scale)))
-                    :filled t))))
-          (eikonal.clim:stream-add-output-record pane record))))))
+                     (pane 'chat-transcript-cursor-record)
+                   (eikonal.clim:draw-rectangle* pane x top (+ x width) bottom
+                                                 :ink +chat-transcript-cursor-ink+
+                                                 :filled t)
+                   ;; 反白：方块盖住了原来那个字，照原基线用白字再画一遍（与输入框的
+                   ;; DRAW-CURSOR 一样），不然光标落上去那个字就看不见了。
+                   (when (characterp char)
+                     (eikonal.clim:with-drawing-options
+                         (pane :ink eikonal.clim:+white+ :text-style style)
+                       (eikonal.clim:draw-text* pane (string char) x baseline))))))
+          (eikonal.clim:stream-add-output-record pane record)
+          (setf (chat-transcript-cursor-output-record pane) record)
+          record)))))
+
+(defun chat-transcript-redraw-cursor (frame)
+  "只重画面板光标：删掉旧记录、在新位置画一条，再只重放旧、新两块矩形覆盖的输出历史。
+
+**为什么不整段重放**：光标每走一步都 `REFRESH-CHAT-TRANSCRIPT` 的话，整条会话要从头画
+一遍 —— 实测 160 条回答的会话一步 59ms，真会话更长，按住方向键就像卡住（用户
+2026-10-19 报「在面板移动光标的时候卡顿严重」）。光标移动不改正文，所以这里只动方块：
+删除旧记录后，旧位置那块的正文由 `REPAINT-SHEET` 重放输出历史补回来（`STREAM-REPLAY`
+只走与那块矩形相交的记录，几十条以内），新记录盖上去。
+
+没有旧记录（面板刚聚焦、这一帧还没重画过）或焦点已经不在面板上时回落到整段重放。"
+  (let* ((pane (frame-chat-transcript frame))
+         (old (and pane (chat-transcript-cursor-output-record pane))))
+    (if (and pane old
+             (frame-chat-transcript-active frame)
+             (eikonal.clim:sheet-grafted-p pane))
+        (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+          (let ((old-box (multiple-value-list
+                          (eikonal.clim:bounding-rectangle* old))))
+            (eikonal.clim:delete-output-record
+             old (eikonal.clim:stream-output-history pane) nil)
+            (setf (chat-transcript-cursor-output-record pane) nil)
+            (let* ((new (chat-draw-transcript-cursor pane frame))
+                   (new-box (if new
+                                (multiple-value-list
+                                 (eikonal.clim:bounding-rectangle* new))
+                                old-box)))
+              (eikonal.clim:repaint-sheet
+               pane
+               (eikonal.clim:make-rectangle*
+                (min (first old-box) (first new-box))
+                (min (second old-box) (second new-box))
+                (max (third old-box) (third new-box))
+                (max (fourth old-box) (fourth new-box)))))
+            t))
+        (progn (refresh-chat-transcript frame) t))))
 
 (defun chat-transcript-scroll-cursor-into-view (frame)
   "光标跑出视口就把它拉回来（与编辑区的 MOVE-VIEWPORT-TO-CURSOR 同一个意思）。"
@@ -2136,8 +2258,10 @@ C-c C-p，不该被甩回底部。"
                   (frame-chat-transcript-cursor-column frame) column)
             (when goal-p
               (setf (frame-chat-transcript-cursor-goal-column frame) column))
-            (refresh-chat-transcript frame)
+            ;; 先滚动（可能把视口挪到光标上），再只重画光标 —— 不整段重放，见
+            ;; CHAT-TRANSCRIPT-REDRAW-CURSOR。
             (chat-transcript-scroll-cursor-into-view frame)
+            (chat-transcript-redraw-cursor frame)
             t))))))
 
 (defun chat-transcript-toggle-fold-at-cursor (frame)
@@ -2181,26 +2305,31 @@ C-c C-p，不该被甩回底部。"
 
 2026-10-19 之前面板不接受键盘焦点（只有输入框有光标），点击唯二的作用是翻折叠框；
 现在点哪儿都先把焦点与光标拿过来（见 CHAT-TRANSCRIPT-FOCUS），**点到折叠框仍然翻它**
-（用户原有的手感不变）。命中靠最近一帧记下的区间（见 *CHAT-FOLDED-REGIONS*）。
+（用户原有的手感不变）。命中靠最近一帧记下的区间（见 CHAT-TRANSCRIPT-FOLDED-REGIONS）。
 整串展开后里面每条成员各有一个区间（见 CHAT-FOLDED-REGION-AT）：点某条成员只翻那一条，
-点整串那行总账才翻整串。"
+点整串那行总账才翻整串。
+
+**Shift + 左键**点一条消息不翻，而是走它的 presentation 命令（目前是
+COM-DESCRIBE-CHAT-MESSAGE）：presentation 的 translator 只绑在这个手势上，
+所以普通左键的手感与命中逻辑完全不变。"
   (let* ((frame (eikonal.clim:pane-frame pane))
          (x (eikonal.clim:pointer-event-x event))
          (y (eikonal.clim:pointer-event-y event))
          (hit (chat-folded-region-at pane y)))
     (chat-transcript-focus frame :x x :y y)
-    (when hit
-      ;; 命中项是**项**（一串过程内容时是那个列表，见 CHAT-DRAW-FOLDED 与
-      ;; CHAT-FOLD-ITEM-KEY）；用 TOGGLE-CHAT-FOLD-ITEM 分派到串 / 单条那两格状态。
-      (toggle-chat-fold-item (first hit))
-      ;; 焦点刚才落在 y/x 那个字上；翻完重新排版，锚挪到被翻的这一项本身（第一行第一字）。
-      (setf (frame-chat-transcript-cursor-key frame)
-            (chat-fold-item-key (first hit))
-            (frame-chat-transcript-cursor-line frame) 0
-            (frame-chat-transcript-cursor-column frame) 0
-            (frame-chat-transcript-cursor-goal-column frame) 0)
-      (refresh-chat-transcript frame)
-      (chat-transcript-scroll-cursor-into-view frame))))
+    (unless (chat-dispatch-presentation-click pane event)
+      (when hit
+        ;; 命中项是**项**（一串过程内容时是那个列表，见 CHAT-DRAW-FOLDED 与
+        ;; CHAT-FOLD-ITEM-KEY）；用 TOGGLE-CHAT-FOLD-ITEM 分派到串 / 单条那两格状态。
+        (toggle-chat-fold-item (first hit))
+        ;; 焦点刚才落在 y/x 那个字上；翻完重新排版，锚挪到被翻的这一项本身（第一行第一字）。
+        (setf (frame-chat-transcript-cursor-key frame)
+              (chat-fold-item-key (first hit))
+              (frame-chat-transcript-cursor-line frame) 0
+              (frame-chat-transcript-cursor-column frame) 0
+              (frame-chat-transcript-cursor-goal-column frame) 0)
+        (refresh-chat-transcript frame)
+        (chat-transcript-scroll-cursor-into-view frame)))))
 
 ;;; 底下那行状态与「回到底部」按钮：见 chat-status.lisp（本文件只留面板与对话绘制）。
 

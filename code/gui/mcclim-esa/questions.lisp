@@ -140,7 +140,7 @@
 (defstruct (question-choice (:constructor %make-question-choice (question labels)))
   "面板上那个选择框的当前状态。
 
-  * QUESTION —— 正在问的这一问（dsh 的形状）；
+  * QUESTION —— 正在问的这一问（eikonal.harness 的形状）；
   * LABELS —— 选项标签（OPTION-LABELS 取出来缓存一份）；
   * INDEX —— 高亮在第几行，0 起；等于 LABELS 长度那一行是「自己写…」；
   * CHOSEN —— 多选时已经打勾的选项下标（0 起，升序），单选时不用。"
@@ -406,7 +406,7 @@ McCLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录�
                       (when cancelled-p
                         (mini:display-message "取消这一问（模型会知道你没答）")
                         (return-from answer-request-in-panel nil))
-                      ;; `:CUSTOM` **只在真有自定义答案时才带上**：dsh 那边的输出 schema
+                      ;; `:CUSTOM` **只在真有自定义答案时才带上**：eikonal.harness 那边的输出 schema
                       ;; 说它是「可选的字符串」，而带成 NIL 就是 `"custom": null` —— 工具当场
                       ;; 拒收（实测：invalid output: value.answers[0].custom must be a string）。
                       (push (list* :id (getf question :id)

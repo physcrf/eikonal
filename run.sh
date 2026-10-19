@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build eikonal against the local McCLIM checkout.
 #
-#   ./run.sh                          # 开窗 + dsh 标准档（默认）
+#   ./run.sh                          # 开窗 + harness 标准档（默认）
 #   EIKONAL_RUN=0 ./run.sh            # 只做构建与加载检查，不开窗
 #   EIKONAL_CHAT=0 ./run.sh           # 完全不加载聊天后端
 #   EIKONAL_CHAT_PROFILE=minimal ./run.sh
@@ -11,7 +11,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 : "${DISPLAY:=:0}"
 export DISPLAY
 
-# 默认启动参数：直接跑 ./run.sh 就是「开窗 + dsh 标准档」。**用 := 只在「没给」或「给了
+# 默认启动参数：直接跑 ./run.sh 就是「开窗 + harness 标准档」。**用 := 只在「没给」或「给了
 # 空」时才填默认值**，所以上面那几种覆盖照常生效；想改默认值就改这几行。
 # （EIKONAL_CHAT_PROFILE 必须在这儿之前设好：后端在被加载那一趟读它，见 run.lisp。）
 : "${EIKONAL_RUN:=1}"

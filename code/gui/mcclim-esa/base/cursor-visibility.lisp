@@ -10,9 +10,6 @@
 
 ;;; Return the pane's grid as two values.  Only for callers that cannot ask the
 ;;; view; anything that has a view should use the protocol.
-(defun text-style-dimensions (pane)
-  (view-text-dimensions (eikonal.clim:stream-default-view pane)))
-
 ;;; Return the area of the viewport of PANE in units of line and
 ;;; column number.  Four values are returned: The column and the line
 ;;; of the upper-left corner and the column and the line of the

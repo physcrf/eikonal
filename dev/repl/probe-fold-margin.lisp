@@ -17,7 +17,7 @@
 ;;; 右沿一列：STREAM-LINE-WIDTH 是页区**宽**、STREAM-TEXT-MARGIN 是页区右沿的绝对 x；两个
 ;;; 都印出来，才能分辨「框靠右」是留白不够还是坐标取错。
 (cl:in-package #:cl-user)
-(load "/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-fold-margin-probe/")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim" :silent t))

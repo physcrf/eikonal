@@ -8,7 +8,8 @@
 ;;; 这条路上只有真窗口能证明的事：
 ;;;
 ;;;   1. 焦点确实交给面板：CHAT-TRANSCRIPT-ACTIVE 为真、输入框不再收字、适用的命令表换成
-;;;      CHAT-TRANSCRIPT-TABLE（输入框直接亮着的那块光标也要灭），左边距里真画出一根蓝条；
+;;;      CHAT-TRANSCRIPT-TABLE（输入框直接亮着的那块光标也要灭），正文的字上真画出一块
+;;;      与输入框同款的实心方块（字反白），不是一根细竖条；
 ;;;   2. 每画完一项都记下了区间（KEY ITEM Y1 Y2），上下键是**按行**走，y 真的变大/变小；
 ;;;   3. Tab 用光标 y 撞 *CHAT-FOLDED-REGIONS*：停在折叠行上时那一项展开（区间变高），
 ;;;      再按一次收回；
@@ -144,7 +145,7 @@
     (blue-pixels-in x1 y1 x2 y2)))
 
 (defun blue-near-cursor ()
-  "光标那根竖条附近（左右各 6 像素、整行高）的深蓝像素数 —— 证明光标真画在算出来的 x 上。"
+  "光标方块附近（左右各 6 像素、整行高）的深蓝像素数 —— 证明光标真画在算出来的 x 上。"
   (destructuring-bind (x y h) (multiple-value-list
                                (eikonal.clim.base::chat-transcript-cursor-position
                                 *transcript* *climacs*))
@@ -152,6 +153,50 @@
       (declare (ignore px2 py2))
       (blue-pixels-in (+ px (round x) -6) (+ py (round y))
                       (+ px (round x) 7) (+ py (round y) (round h))))))
+
+(defun deep-blue-pixel-p (pixel)
+  "PIXEL 是不是光标那个深蓝（0.28/0.47/1.00）；浅蓝填充、+BLUE+ 都不算。"
+  (and (> (ldb (byte 8 0) pixel) 200)
+       (> (- (ldb (byte 8 0) pixel) (ldb (byte 8 16) pixel)) 100)))
+
+(defun blue-extent-in-row (y x1 x2)
+  "窗口坐标第 Y 行、X1..X2 里深蓝像素的左右沿：返回 (VALUES MIN-X MAX-X COUNT)。"
+  (let* ((image (mirror-image *climacs*))
+         (array (and image (climi::pattern-array image)))
+         (w (and image (climi::pattern-width image)))
+         (h (and image (climi::pattern-height image)))
+         (min-x nil)
+         (max-x nil)
+         (count 0))
+    (when array
+      (loop for x from (max 0 x1) to (min (1- w) x2)
+            when (and (< 0 y) (< y h) (deep-blue-pixel-p (aref array y x)))
+              do (incf count)
+                 (setf min-x (if min-x (min min-x x) x)
+                       max-x (if max-x (max max-x x) x))))
+    (values min-x max-x count)))
+
+(defun white-pixels-in (x1 y1 x2 y2)
+  "窗口坐标那块矩形里的近白像素数：方块上反白的字迹（白字画在蓝块上）。"
+  (let* ((image (mirror-image *climacs*))
+         (array (and image (climi::pattern-array image)))
+         (w (and image (climi::pattern-width image)))
+         (h (and image (climi::pattern-height image)))
+         (count 0))
+    (when array
+      (loop for y from (max 0 y1) to (min (1- h) y2)
+            do (loop for x from (max 0 x1) to (min (1- w) x2)
+                     do (let ((pixel (aref array y x)))
+                          (when (and (> (ldb (byte 8 16) pixel) 240)
+                                     (> (ldb (byte 8 8) pixel) 240)
+                                     (> (ldb (byte 8 0) pixel) 240))
+                            (incf count))))))
+    count))
+
+(defun blue-in-y-range (y1 y2)
+  "对话区里窗口坐标 Y1..Y2 这几行的深蓝像素数（光标方块残留用）。"
+  (destructuring-bind (px py px2 py2) (pane-rect *transcript*)
+    (blue-pixels-in px (+ py y1) px2 (+ py y2))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 造一段有折叠框的对话（会话不登记、不落盘）
@@ -230,14 +275,40 @@
             (plusp (seventh (cursor))))
        (format nil "~s" (cursor)))
 
-;; 用户 2026-10-19 报「面板光标只能在行首」：光标现在落在**正文的字上**（页区左边那条
-;; 16 像素留白之外），而且右/左方向键能在同一行里按字走。
+;; 用户 2026-10-19 报「面板光标只能在行首」：光标现在落在**正文的字上**，而且右/左方向键
+;; 能在同一行里按字走。正文从页区左边距（16 像素）起画，第 0 列就落在 x=16 上，所以判据
+;; 是「不在 0..15 那条留白里」，不是「严格大于 16」。
 (check "光标不在页区左边留白里（落在正文的字上）"
-       (> (cursor-x) 16)
+       (>= (cursor-x) 16)
        (format nil "x=~a" (cursor-x)))
-(check "光标那根竖条真画在算出来的 x 上（附近有深蓝像素）"
+(check "光标方块真画在算出来的 x 上（附近有深蓝像素）"
        (> (blue-near-cursor) 10)
        (format nil "x=~a 附近 ~d 个深蓝像素" (cursor-x) (blue-near-cursor)))
+
+;; 用户 2026-10-19 要「输出面板光标也和输入框一致」：输入框那块是**实心方块**（盖住
+;; 整个字、字反白，见 dev/audits/check-cursor.lisp），面板这根也得一样 —— 量方块宽度
+;; 与块里的白字，别又画回一根 3 像素竖条。
+(multiple-value-bind (x y height width char)
+    (eikonal.clim.base::chat-transcript-cursor-cell *transcript* *climacs*)
+  (destructuring-bind (px py px2 py2) (pane-rect *transcript*)
+    (declare (ignore px2 py2))
+    (let* ((rx (+ px (round x)))
+           (ry (+ py (round y)))
+           (rw (max 1 (round width)))
+           (rh (max 1 (round height))))
+      (multiple-value-bind (bx1 bx2)
+          (blue-extent-in-row (+ ry (floor rh 2)) (- rx 2) (+ rx rw 2))
+        (check "面板光标画成实心方块（宽 = 字宽，不是 3px 竖条）"
+               (and bx1 bx2
+                    (>= (- bx2 bx1 -1) (* 0.6 rw))
+                    (<= (- bx2 bx1) (+ rw 2)))
+               (format nil "宽 ~a，字宽 ~a" (and bx1 (- bx2 bx1 -1)) rw)))
+      (let ((white (white-pixels-in (+ rx 1) (+ ry (round (* rh 0.12)))
+                                    (- (+ rx rw) 2)
+                                    (- (+ ry rh) (round (* rh 0.06))))))
+        (check "方块上的字反白了（块里有近白的字迹）"
+               (and (characterp char) (plusp white))
+               (format nil "字 ~s，白像素 ~d" char white))))))
 
 (let ((before (cursor)))
   (push-key-name :right)
@@ -247,7 +318,12 @@
            (and (= (third before) (cursor-line))
                 (= (1+ (fourth before)) (cursor-column))
                 (> (cursor-x) (fifth before)))
-           (format nil "~s -> ~s" before after))))
+           (format nil "~s -> ~s" before after))
+    ;; 光标移动走的是「删旧记录、画新记录、只重放两块矩形」（见
+    ;; CHAT-TRANSCRIPT-REDRAW-CURSOR）：旧方块必须被擦掉，屏上只剩一块。
+    (check "只重画光标：往右走一步屏上仍只有一块方块（没有旧方块残留）"
+           (< (transcript-blue) 1000)
+           (format nil "~d 个深蓝像素" (transcript-blue)))))
 
 (let ((before (cursor)))
   (push-key-name :left)
@@ -265,7 +341,15 @@
   (let ((after (cursor)))
     (check "按一上方向键：光标往上走了一行（y 变小）"
            (and (cursor-y) (sixth before) (< (cursor-y) (sixth before)))
-           (format nil "~s -> ~s" before after))))
+           (format nil "~s -> ~s" before after))
+    ;; 跨行走一步之后，旧那一行（离新方块一整行）不该再有方块像素。
+    (check "只重画光标：上移之后旧那一行没有残留方块"
+           (zerop (blue-in-y-range (+ (sixth before) 8)
+                                   (- (+ (sixth before) (seventh before)) 8)))
+           (format nil "旧 y=~a 那行 ~d 个深蓝像素"
+                   (sixth before)
+                   (blue-in-y-range (+ (sixth before) 8)
+                                    (- (+ (sixth before) (seventh before)) 8))))))
 
 ;;; 命令本身也直接走一遍：把「键没送到」与「命令没执行」分开。
 (let ((before (cursor)))

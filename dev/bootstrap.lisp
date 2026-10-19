@@ -4,7 +4,7 @@
 ;;; ~/.cache/common-lisp，会直接报 "Can't create directory" 而失败。所以每个脚本
 ;;; 都得先把编译产物与 ASDF 用户缓存重定向到**本 checkout** 的 _eikonal-fasl/，并把
 ;;; 工作区注册为源码树。这段以前在 29 个脚本里各抄了一份，且已经抄漂（有的写
-;;; _dsh-fasl/、有的用 defvar、有的漏了 ensure-directories-exist），故集中于此。
+;;; _harness-fasl/、有的用 defvar、有的漏了 ensure-directories-exist），故集中于此。
 ;;;
 ;;; **缓存放在 checkout 里，不是放在工作区根**：本会话的沙箱只允许写
 ;;; `~/.quicklisp/local-projects/eikonal/`（checkout），写到上一级会报

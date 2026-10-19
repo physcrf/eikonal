@@ -2,7 +2,7 @@
 ;;;
 ;;; 用户 2026-10-12 要「在思考的时候，折叠框实时滚动显示思考内容」。轮询那条路（读已经
 ;;; 落盘的派生消息）在思考期间读不到东西 —— 助手那一步要整步跑完才落盘；dsh 每来一片
-;;; 就 emit 一次 `agent/assistant-stream`，EIKONAL.CHAT.DSH 挂一个监听把
+;;; 就 emit 一次 `agent/assistant-stream`，EIKONAL.CHAT.HARNESS 挂一个监听把
 ;;; `:reasoning-delta` 折进会话的实时槽。这一份验**不开窗、不连模型**的那几件事：
 ;;;
 ;;;   1. NOTE-LIVE-REASONING-FRAME：`:start` 清空、`:reasoning-delta` 追加、别的分片不动；
@@ -17,7 +17,7 @@
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.chat.dsh" :silent t))
+  (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -42,28 +42,28 @@
 ;;; ---------------------------------------------------------------------------
 
 (let ((session (eikonal.chat:make-chat-session)))
-  (eikonal.chat.dsh::note-live-reasoning-frame session (delta-frame "先"))
-  (eikonal.chat.dsh::note-live-reasoning-frame session (delta-frame "想一步"))
+  (eikonal.chat.harness::note-live-reasoning-frame session (delta-frame "先"))
+  (eikonal.chat.harness::note-live-reasoning-frame session (delta-frame "想一步"))
   (check "reasoning-delta 追加进会话的实时槽"
          (string= "先想一步" (eikonal.chat:chat-session-live-reasoning session))
          (format nil "~s" (eikonal.chat:chat-session-live-reasoning session)))
-  (eikonal.chat.dsh::note-live-reasoning-frame session (text-frame "回答甲"))
+  (eikonal.chat.harness::note-live-reasoning-frame session (text-frame "回答甲"))
   (check "text-delta 进实时回答，不串进实时思考"
          (and (string= "先想一步" (eikonal.chat:chat-session-live-reasoning session))
               (string= "回答甲" (eikonal.chat:chat-session-live-answer session)))
          (format nil "思考=~s 回答=~s"
                  (eikonal.chat:chat-session-live-reasoning session)
                  (eikonal.chat:chat-session-live-answer session)))
-  (eikonal.chat.dsh::note-live-reasoning-frame session (text-frame "回答乙"))
+  (eikonal.chat.harness::note-live-reasoning-frame session (text-frame "回答乙"))
   (check "text-delta 追加进实时回答"
          (string= "回答甲回答乙" (eikonal.chat:chat-session-live-answer session)))
-  (eikonal.chat.dsh::note-live-reasoning-frame
+  (eikonal.chat.harness::note-live-reasoning-frame
    session (list :type :start :attempt-id "a"))
   (check "新的尝试（:start）把思考与回答都清空"
          (and (string= "" (eikonal.chat:chat-session-live-reasoning session))
               (string= "" (eikonal.chat:chat-session-live-answer session))))
-  (eikonal.chat.dsh::note-live-reasoning-frame session (delta-frame "再看"))
-  (eikonal.chat.dsh::note-live-reasoning-frame session (list :type :end :outcome :ok))
+  (eikonal.chat.harness::note-live-reasoning-frame session (delta-frame "再看"))
+  (eikonal.chat.harness::note-live-reasoning-frame session (list :type :end :outcome :ok))
   (check ":end 自己不清空（清空交给「整步落盘」那一处，见 EMIT-TURN-ROWS）"
          (string= "再看" (eikonal.chat:chat-session-live-reasoning session))))
 
@@ -76,17 +76,17 @@
 ;;; session-append / create-assistant-message）。
 
 (defun assistant-message (blocks)
-  (dsh.llm.llm:create-assistant-message (coerce blocks 'vector) "audit" "audit"))
+  (eikonal.harness.llm.llm:create-assistant-message (coerce blocks 'vector) "audit" "audit"))
 
 (defun append-assistant (session message turn step)
-  (dsh.core.session:session-append
+  (eikonal.harness.core.session:session-append
    session :assistant/message
    (list :turn turn :step step :message message :stream #())
    :surface-op :append))
 
 (defparameter *transcript-rows*
   (ignore-errors
-    (let ((session (dsh.core.session:session-create "eikonal-live-reasoning-audit")))
+    (let ((session (eikonal.harness.core.session:session-create "eikonal-live-reasoning-audit")))
       (append-assistant session
                         (assistant-message (list (list :type :text :text "我先看看文件")
                                                  (list :type :tool-call :id "c1"
@@ -95,7 +95,7 @@
       (append-assistant session
                         (assistant-message (list (list :type :text :text "做完了，这是回答")))
                         1 2)
-      (dsh.boot.minimal-driver::turn-transcript session 0))))
+      (eikonal.harness.boot.minimal-driver::turn-transcript session 0))))
 
 (check "搭出一份 dsh 会话并读出转录行（无工具调用那句是正式回答）"
        (let ((text-rows (remove-if-not (lambda (row) (eq (getf row :kind) :text))
@@ -120,26 +120,26 @@
 
 (check "TRANSCRIPT-ROW-MESSAGE：:final t 的 text 行是正式回答"
        (eikonal.chat:chat-message-final-p
-        (eikonal.chat.dsh::transcript-row-message
+        (eikonal.chat.harness::transcript-row-message
          (list :kind :text :final t :text "回答"))))
 
 (check "TRANSCRIPT-ROW-MESSAGE：没有 :final（或 NIL）的 text 行是中间叙述"
        (and (not (eikonal.chat:chat-message-final-p
-                  (eikonal.chat.dsh::transcript-row-message
+                  (eikonal.chat.harness::transcript-row-message
                    (list :kind :text :text "我先看看"))))
             (not (eikonal.chat:chat-message-final-p
-                  (eikonal.chat.dsh::transcript-row-message
+                  (eikonal.chat.harness::transcript-row-message
                    (list :kind :text :final nil :text "叙述"))))))
 
 (check "TRANSCRIPT-ROW-MESSAGE：reasoning / tool 行照旧、没有被误标成正式回答"
        (and (not (eikonal.chat:chat-message-final-p
-                  (eikonal.chat.dsh::transcript-row-message
+                  (eikonal.chat.harness::transcript-row-message
                    (list :kind :reasoning :text "想"))))
             (not (eikonal.chat:chat-message-final-p
-                  (eikonal.chat.dsh::transcript-row-message
+                  (eikonal.chat.harness::transcript-row-message
                    (list :kind :tool-call :name "bash" :arguments "{}"))))
             (not (eikonal.chat:chat-message-final-p
-                  (eikonal.chat.dsh::transcript-row-message
+                  (eikonal.chat.harness::transcript-row-message
                    (list :kind :tool-result :text "ok"))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -148,20 +148,20 @@
 
 (let* ((workspace #p"/tmp/eikonal-chat-audit/live-reasoning-project/")
        (_ (ensure-directories-exist workspace))
-       (backend (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+       (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
                                :profile :minimal
                                :config-overrides (list :provider "scripted"
                                                        :model "scripted")))
        (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
   (declare (ignore _))
   (eikonal.chat:chat-backend-open backend session)
-  (let* ((agent (eikonal.chat.dsh::backend-agent backend session))
-         (disposer (and agent (eikonal.chat.dsh::watch-live-reasoning agent session))))
+  (let* ((agent (eikonal.chat.harness::backend-agent backend session))
+         (disposer (and agent (eikonal.chat.harness::watch-live-reasoning agent session))))
     (check "真实 agent 的 scope 上挂得上监听（拿到 disposer）"
            (functionp disposer))
     (when (and disposer agent)
-      (dsh.core.agent:emit-agent-event
-       (dsh.core.agent:agent-ctx agent) agent :agent/assistant-stream
+      (eikonal.harness.core.agent:emit-agent-event
+       (eikonal.harness.core.agent:agent-ctx agent) agent :agent/assistant-stream
        (list :frame (delta-frame "实时一句")))
       (check "真事件送到会话的实时槽（agent scope 过滤没挡掉）"
              (string= "实时一句" (eikonal.chat:chat-session-live-reasoning session))
@@ -169,13 +169,13 @@
       (check "摘掉监听不报错（回合收尾走的就是这一步）"
              (progn (funcall disposer) t))
       (eikonal.chat:chat-session-clear-live-reasoning session)
-      (dsh.core.agent:emit-agent-event
-       (dsh.core.agent:agent-ctx agent) agent :agent/assistant-stream
+      (eikonal.harness.core.agent:emit-agent-event
+       (eikonal.harness.core.agent:agent-ctx agent) agent :agent/assistant-stream
        (list :frame (delta-frame "摘掉之后不该进来")))
       (check "摘掉之后事件不再进实时槽"
              (string= "" (eikonal.chat:chat-session-live-reasoning session))
              (format nil "~s" (eikonal.chat:chat-session-live-reasoning session))))
-    (eikonal.chat.dsh:dsh-chat-backend-stop backend)))
+    (eikonal.chat.harness:harness-chat-backend-stop backend)))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

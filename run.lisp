@@ -30,9 +30,9 @@
 (dolist (name '("eikonal.extensions"
                 "eikonal.math"
                 "eikonal.rich.text"
-                ;; 聊天框的模型后端（同进程接隔壁的 dsh）也在这一档：它要拉进 dsh 的
-                ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.dsh")。
-                "eikonal.chat.dsh"))
+                ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
+                ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
+                "eikonal.chat.harness"))
   (let ((system (asdf:find-system name nil)))
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
@@ -49,7 +49,7 @@
 ;;; Assert that the core really did not drag any extension in: extensions are
 ;;; always loaded explicitly.
 (let ((leaked (loop for name in '("eikonal.extensions" "eikonal.math" "eikonal.rich.text"
-                                  "eikonal.chat.dsh")
+                                  "eikonal.chat.harness")
                     for system = (asdf:find-system name nil)
                     when (and system (asdf:component-loaded-p system))
                       collect name)))
@@ -73,10 +73,10 @@
         (format t "~&=== EXTENSIONS-FAILED: ~a ===~%" c)
         (uiop:quit 5)))))
 
-;;; The model backend is the other opt-in: EIKONAL_CHAT=1 loads the dsh backend
+;;; The model backend is the other opt-in: EIKONAL_CHAT=1 loads the harness backend
 ;;; (the same-process bridge to the checkout next door), and
 ;;; EIKONAL_CHAT_PROFILE=minimal|standard picks which tree it boots - the default
-;;; is standard, dsh's "standard mode" (file editing, shell, search, skills,
+;;; is standard, harness's "standard mode" (file editing, shell, search, skills,
 ;;; plan, goal, and the goal-round-driver that auto-continues after a turn);
 ;;; minimal is the one-tool tree, for plain question-and-answer, which never
 ;;; continues on its own.  The profile is read when the backend is made, i.e.
@@ -93,15 +93,15 @@
     (handler-bind ((warning #'muffle-warning))
       (handler-case
           (progn
-            (ql:quickload "eikonal.chat.dsh" :silent t)
-            (let* ((backend (eikonal.chat:find-chat-backend "dsh"))
+            (ql:quickload "eikonal.chat.harness" :silent t)
+            (let* ((backend (eikonal.chat:find-chat-backend "harness"))
                    ;; Look the reader up **at run time**: this file is LOADed as
-                   ;; source, and EIKONAL.CHAT.DSH only came into existence on
-                   ;; the line above - writing `eikonal.chat.dsh:...` here is a
-                   ;; read-time "Package EIKONAL.CHAT.DSH does not exist".
+                   ;; source, and EIKONAL.CHAT.HARNESS only came into existence on
+                   ;; the line above - writing `eikonal.chat.harness:...` here is a
+                   ;; read-time "Package EIKONAL.CHAT.HARNESS does not exist".
                    (profile (and backend
-                                 (let ((reader (find-symbol "DSH-CHAT-BACKEND-PROFILE"
-                                                            "EIKONAL.CHAT.DSH")))
+                                 (let ((reader (find-symbol "HARNESS-CHAT-BACKEND-PROFILE"
+                                                            "EIKONAL.CHAT.HARNESS")))
                                    (and reader (fboundp reader) (funcall reader backend))))))
               (format t "~&=== CHAT-BACKEND-LOADED: ~a (~a) ===~%"
                       (if backend (eikonal.chat:chat-backend-name backend) :unregistered)
@@ -125,7 +125,9 @@
 ;;; The editor runs its command loop in a separate thread; an unhandled error
 ;;; there used to kill the image without printing anything, which made
 ;;; debugging impossible.  Log every unhandled condition with a backtrace and
-;;; flush before giving up.
+;;; flush before giving up.  The debugger hook itself is SBCL-specific; the
+;;; thread name and backtrace now go through bordeaux-threads / trivial-backtrace.
+#+sbcl
 (setf sb-ext:*invoke-debugger-hook*
       (lambda (condition hook)
         (declare (ignore hook))
@@ -133,9 +135,9 @@
          (format *error-output*
                  "~&!!! UNHANDLED ~a in thread ~a~%   ~a~%"
                  (type-of condition)
-                 (sb-thread:thread-name sb-thread:*current-thread*)
+                 (bt:thread-name (bt:current-thread))
                  condition)
-         (sb-debug:print-backtrace :count 30 :stream *error-output*)
+         (trivial-backtrace:print-backtrace-to-stream *error-output*)
          (finish-output *error-output*))
         (uiop:quit 3)))
 
@@ -143,6 +145,6 @@
   (error (c)
     (ignore-errors
      (format *error-output* "~&!!! UNHANDLED (outer) ~a~%   ~a~%" (type-of c) c)
-     (sb-debug:print-backtrace :count 30 :stream *error-output*)
+     (trivial-backtrace:print-backtrace-to-stream *error-output*)
      (finish-output *error-output*))
     (uiop:quit 4)))

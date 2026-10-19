@@ -1,16 +1,20 @@
-;;; 常驻 REPL 探针：让每个线程自己打印 backtrace（SBCL 的 LIST-BACKTRACE 不接受
-;;; :THREAD，得用 interrupt-thread 在目标线程里跑）。
+;;; 常驻 REPL 探针：让每个线程自己打印 backtrace。
+;;; bordeaux-threads 负责线程枚举与 interrupt，trivial-backtrace 负责当前线程的栈。
 ;;;   ./repl-eval.sh probe-threads.lisp
 (cl:in-package #:cl-user)
 
-(dolist (thread (sb-thread:list-all-threads))
-  (unless (eq thread sb-thread:*current-thread*)
-    (format t "~&@@@THREAD ~a~%" (sb-thread:thread-name thread))
+(ql:quickload "bordeaux-threads" :silent t)
+(ql:quickload "trivial-backtrace" :silent t)
+
+(dolist (thread (bt:all-threads))
+  (unless (eq thread (bt:current-thread))
+    (format t "~&@@@THREAD ~a~%" (bt:thread-name thread))
     (ignore-errors
-      (sb-thread:interrupt-thread
+      (bt:interrupt-thread
        thread
        (lambda ()
-         (handler-case (sb-debug:print-backtrace :count 40 :stream *standard-output*)
+         (handler-case
+             (trivial-backtrace:print-backtrace-to-stream *standard-output*)
            (error (c) (format t "~&@@@BT-ERR ~a~%" c))))))
     (sleep 0.5)))
 (finish-output)

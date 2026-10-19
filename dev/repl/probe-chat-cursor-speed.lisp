@@ -111,6 +111,14 @@
              (< (/ total move-steps) 30)
              (format nil "平均 ~,1f ms/步" (/ total move-steps))))))
 
+;; 命令循环每轮都问 PANE-NEEDS-REDISPLAY：它要是 T，走一步之后还会整段重放一次，
+;; 局部重画就白做了。面板是 :DISPLAY-TIME T，但 CLIM 在每次重画之后把这个读数清成
+;; NIL（见 FRAMES.LISP 的 REDISPLAY-FRAME-PANE :AROUND），这里把假设量出来。
+(let ((needs (climi::pane-needs-redisplay *transcript*)))
+  (check "命令循环不会再自动整段重放（PANE-NEEDS-REDISPLAY 已清）"
+         (null needs)
+         (format nil "~s" needs)))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

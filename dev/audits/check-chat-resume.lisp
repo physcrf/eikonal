@@ -12,7 +12,7 @@
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.chat.dsh" :silent t))
+  (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -53,15 +53,15 @@
 (defun message-text (message)
   "MESSAGE 里所有 text 块的正文拼起来。"
   (with-output-to-string (out)
-    (loop for block across (dsh.llm.llm:message-content message)
-          when (eq (dsh.llm.llm:content-block-type block) :text)
-            do (write-string (dsh.llm.llm:content-block-text block) out))))
+    (loop for block across (eikonal.harness.llm.llm:message-content message)
+          when (eq (eikonal.harness.llm.llm:content-block-type block) :text)
+            do (write-string (eikonal.harness.llm.llm:content-block-text block) out))))
 
-(defclass recording-adapter (dsh.llm.llm:llm-adapter)
+(defclass recording-adapter (eikonal.harness.llm.llm:llm-adapter)
   ((script :initarg :script :accessor recording-adapter-script)
    (requests :initform '() :accessor recording-adapter-requests)))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter recording-adapter) options &key on-chunk)
+(defmethod eikonal.harness.llm.llm:adapter-stream ((adapter recording-adapter) options &key on-chunk)
   (declare (ignore on-chunk))
   (push (map 'list #'message-text (getf options :messages))
         (recording-adapter-requests adapter))
@@ -73,7 +73,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *backend*
-  (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+  (make-instance 'eikonal.chat.harness:harness-chat-backend
                  :profile :standard
                  :config-overrides (list :provider "scripted" :model "scripted"
                                          :home (namestring *home*))))
@@ -92,10 +92,10 @@
 ;;; 第一轮
 ;;; ---------------------------------------------------------------------------
 
-(let* ((ctx (eikonal.chat.dsh:dsh-chat-backend-context *backend* *session*))
+(let* ((ctx (eikonal.chat.harness:harness-chat-backend-context *backend* *session*))
        (adapter (make-instance 'recording-adapter
                                :script (list (text-response "第一答")))))
-  (dsh.llm.llm:llm-register-adapter ctx (list "scripted") adapter)
+  (eikonal.harness.llm.llm:llm-register-adapter ctx (list "scripted") adapter)
   (eikonal.chat:chat-send *session* "续聊前的问题")
   (check "第一轮回得来，面板两条消息"
          (= 2 (length (eikonal.chat:chat-session-messages *session*)))
@@ -109,14 +109,14 @@
 ;;; 拆树 = 编辑器退出；再把同一条会话 open 回来
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.chat.dsh:dsh-chat-backend-stop *backend*)
+(eikonal.chat.harness:harness-chat-backend-stop *backend*)
 
 (check "拆树后 deployment 表空了（模拟进程退出）"
        (zerop (hash-table-count
-               (eikonal.chat.dsh:dsh-chat-backend-deployments *backend*))))
+               (eikonal.chat.harness:harness-chat-backend-deployments *backend*))))
 (check "拆树后 agent 表空了"
        (zerop (hash-table-count
-               (eikonal.chat.dsh:dsh-chat-backend-agents *backend*))))
+               (eikonal.chat.harness:harness-chat-backend-agents *backend*))))
 (check "会话上的持久身份没有被拆树抹掉"
        (string= *first-id* (eikonal.chat:chat-session-backend-session *session*)))
 
@@ -127,16 +127,16 @@
        (format nil "id=~s" (eikonal.chat:chat-session-backend-session *session*)))
 (check "重开只装回一棵树"
        (= 1 (hash-table-count
-             (eikonal.chat.dsh:dsh-chat-backend-deployments *backend*))))
+             (eikonal.chat.harness:harness-chat-backend-deployments *backend*))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 第二轮：模型请求里要看得见上一轮
 ;;; ---------------------------------------------------------------------------
 
-(let* ((ctx (eikonal.chat.dsh:dsh-chat-backend-context *backend* *session*))
+(let* ((ctx (eikonal.chat.harness:harness-chat-backend-context *backend* *session*))
        (adapter (make-instance 'recording-adapter
                                :script (list (text-response "第二答")))))
-  (dsh.llm.llm:llm-register-adapter ctx (list "scripted") adapter)
+  (eikonal.harness.llm.llm:llm-register-adapter ctx (list "scripted") adapter)
   (eikonal.chat:chat-send *session* "续聊后的问题")
   (let ((request (first (recording-adapter-requests adapter))))
     (check "续聊的请求带着上一轮的用户消息"
@@ -186,26 +186,26 @@
        (format nil "id=~s" (eikonal.chat:chat-session-backend-session *session*)))
 (eikonal.chat:chat-backend-close *backend* *session*)
 
-(let ((reclaimed (eikonal.chat.dsh:dsh-chat-backend-reclaim-idle *backend* 0)))
+(let ((reclaimed (eikonal.chat.harness:harness-chat-backend-reclaim-idle *backend* 0)))
   (check "空闲回收拆掉了没有 agent 的树" (plusp reclaimed)
          (format nil "拆了 ~d 棵" reclaimed))
   (check "回收后主线那棵树不在表里了"
          (null (gethash (namestring *workspace*)
-                        (eikonal.chat.dsh:dsh-chat-backend-deployments *backend*)))))
+                        (eikonal.chat.harness:harness-chat-backend-deployments *backend*)))))
 
 (eikonal.chat:chat-backend-open *backend* *session*)
 (check "回收后再开：装回一棵树，并按原 id 续上"
        (and (gethash (namestring *workspace*)
-                     (eikonal.chat.dsh:dsh-chat-backend-deployments *backend*))
+                     (eikonal.chat.harness:harness-chat-backend-deployments *backend*))
             (string= *first-id* (eikonal.chat:chat-session-backend-session *session*)))
        (format nil "deployments=~d id=~s msgs=~s"
                (hash-table-count
-                (eikonal.chat.dsh:dsh-chat-backend-deployments *backend*))
+                (eikonal.chat.harness:harness-chat-backend-deployments *backend*))
                (eikonal.chat:chat-session-backend-session *session*)
                (mapcar #'eikonal.chat:chat-message-text
                        (eikonal.chat:chat-session-messages *session*))))
 
-(eikonal.chat.dsh:dsh-chat-backend-stop *backend*)
+(eikonal.chat.harness:harness-chat-backend-stop *backend*)
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)

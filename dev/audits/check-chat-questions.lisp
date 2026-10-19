@@ -4,12 +4,12 @@
 ;;;
 ;;;   * 界面那半（GUI 的 QUESTIONS.LISP）：把人在迷你缓冲里敲的一行解析成选项 —— 单选、
 ;;;     多选、写自己的答案、空输入、越界数字，以及问题卡片/提示那两段文字都在；
-;;;   * 后端那半（DSH.LISP 的 ANSWER-USER-QUESTION-REQUEST）：有界面就把答案交出去，
+;;;   * 后端那半（HARNESS.LISP 的 ANSWER-USER-QUESTION-REQUEST）：有界面就把答案交出去，
 ;;;     **没有界面就把请求交回 NEXT**（由 dsh 的 waterfall 报 NO_PROVIDER —— 这是这一圈
 ;;;     最重要的一条：没人接时**不能干等**，第一次真跑 standard 档就是在那儿卡死的），
 ;;;     界面自己的拒绝原样过，界面别的错误包成 EIKONAL_UI_ERROR。
 ;;;
-;;; 它要加载 eikonal.chat.dsh（整棵 dsh），所以慢；真窗口那一圈在
+;;; 它要加载 eikonal.chat.harness（整棵 dsh），所以慢；真窗口那一圈在
 ;;; DEV/REPL/CHECK-LIVE-CHAT-DSH-QUESTION.LISP。
 ;;;
 ;;;   sbcl --non-interactive --load check-chat-questions.lisp
@@ -20,7 +20,7 @@
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.chat.dsh" :silent t))
+  (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -228,23 +228,23 @@
 ;;; 3. 后端：有界面 / 没界面 / 界面出错
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *backend* (make-instance 'eikonal.chat.dsh:dsh-chat-backend :profile :standard))
+(defparameter *backend* (make-instance 'eikonal.chat.harness:harness-chat-backend :profile :standard))
 (defparameter *session* (eikonal.chat:make-chat-session :backend *backend*))
 (defparameter *agent* (list :fake-agent))
 
-(setf (gethash *session* (eikonal.chat.dsh:dsh-chat-backend-agents *backend*)) *agent*)
+(setf (gethash *session* (eikonal.chat.harness:harness-chat-backend-agents *backend*)) *agent*)
 
 (check "反查：agent → 会话"
-       (eq (eikonal.chat.dsh::session-of-agent *backend* *agent*) *session*))
+       (eq (eikonal.chat.harness::session-of-agent *backend* *agent*) *session*))
 (check "反查：不是它的 agent 给 NIL"
-       (null (eikonal.chat.dsh::session-of-agent *backend* (list :别的))))
+       (null (eikonal.chat.harness::session-of-agent *backend* (list :别的))))
 
 (defun call-request (answerer request)
   "把 REQUEST 走一遍 ANSWER-USER-QUESTION-REQUEST：绑定界面函数，收集 NEXT 被调没有。"
   (let ((eikonal.chat:*user-question-answerer* answerer)
         (next-called-p nil))
     (let ((result (handler-case
-                      (eikonal.chat.dsh::answer-user-question-request
+                      (eikonal.chat.harness::answer-user-question-request
                        *backend* request
                        (lambda (req) (setf next-called-p t) (list :delegated req)))
                     (error (condition) condition))))
@@ -271,15 +271,15 @@
     (call-request (lambda (request session &key abort-p)
                     (declare (ignore request session abort-p))
                     (error (make-condition
-                            'dsh.interaction.user-questions:user-question-error
+                            'eikonal.harness.interaction.user-questions:user-question-error
                             :code "ASK_ABORTED" :message "用户取消了")))
                   (list :questions #() :agent *agent*))
   (check "界面自己的拒绝原样过（ASK_ABORTED 没被改掉）"
-         (and (typep result 'dsh.interaction.user-questions:user-question-error)
-              (string= (dsh.interaction.user-questions:user-question-error-code result)
+         (and (typep result 'eikonal.harness.interaction.user-questions:user-question-error)
+              (string= (eikonal.harness.interaction.user-questions:user-question-error-code result)
                        "ASK_ABORTED"))
-         (format nil "~s" (and (typep result 'dsh.interaction.user-questions:user-question-error)
-                               (dsh.interaction.user-questions:user-question-error-code result))))
+         (format nil "~s" (and (typep result 'eikonal.harness.interaction.user-questions:user-question-error)
+                               (eikonal.harness.interaction.user-questions:user-question-error-code result))))
   (check "界面自己的拒绝也不调 NEXT" (null next-called-p)))
 
 (multiple-value-bind (result next-called-p)
@@ -288,17 +288,17 @@
                     (error "界面炸了"))
                   (list :questions #() :agent *agent*))
   (check "界面别的错误包成 EIKONAL_UI_ERROR"
-         (and (typep result 'dsh.interaction.user-questions:user-question-error)
-              (string= (dsh.interaction.user-questions:user-question-error-code result)
+         (and (typep result 'eikonal.harness.interaction.user-questions:user-question-error)
+              (string= (eikonal.harness.interaction.user-questions:user-question-error-code result)
                        "EIKONAL_UI_ERROR"))
-         (format nil "~s" (and (typep result 'dsh.interaction.user-questions:user-question-error)
-                               (dsh.interaction.user-questions:user-question-error-code result))))
+         (format nil "~s" (and (typep result 'eikonal.harness.interaction.user-questions:user-question-error)
+                               (eikonal.harness.interaction.user-questions:user-question-error-code result))))
   (check "包过之后也不调 NEXT" (null next-called-p)))
 
 ;;; 中止谓词：请求里带一个已经中止的 signal 时，界面拿到的 ABORT-P 应当为真。
-(let* ((signal (dsh.util.timeout:make-abort-signal))
+(let* ((signal (eikonal.harness.util.timeout:make-abort-signal))
        (seen nil))
-  (dsh.util.timeout:abort-signal-abort signal "测试中止")
+  (eikonal.harness.util.timeout:abort-signal-abort signal "测试中止")
   (call-request (lambda (request session &key abort-p)
                   (declare (ignore request session))
                   (setf seen (and abort-p (funcall abort-p)))
@@ -311,7 +311,7 @@
                   (declare (ignore request session))
                   (setf seen (and abort-p (funcall abort-p)))
                   *answer*)
-                (list :questions #() :agent *agent* :signal (dsh.util.timeout:make-abort-signal)))
+                (list :questions #() :agent *agent* :signal (eikonal.harness.util.timeout:make-abort-signal)))
   (check "中止谓词：signal 没中止时为 NIL" (null seen) (format nil "~s" seen)))
 
 ;;; ---------------------------------------------------------------------------

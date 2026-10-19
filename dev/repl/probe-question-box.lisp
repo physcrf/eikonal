@@ -16,7 +16,7 @@
 ;;; 等答案期间「正停在面板上等用户回答」的记号立起来、答完放下 —— 停滞看门狗读它，免得
 ;;; 把有界的等人误报成卡住。最后抓一张 `/tmp/eikonal-question-box.ppm` 留着看。
 (cl:in-package #:cl-user)
-(load "/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 ;; 探针会登记会话、往会话里写一条问题卡片 —— 落盘指到临时目录，别丢进用户真实的
 ;; ~/.eikonal.d/（本机是个坚果云同步目录）。
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-question-box-probe/")

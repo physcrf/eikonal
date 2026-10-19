@@ -23,7 +23,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 ### 1. 窗口的生命周期
 
-- **关窗口走 `(stop-climacs)`，然后 `(sb-ext:exit)`**。`stop-climacs` 往顶层 sheet 送
+- **关窗口走 `(stop-climacs)`，然后 `(uiop:quit)`**。`stop-climacs` 往顶层 sheet 送
   `clim:window-manager-delete-event`，等于用户点了关闭按钮，frame 在自己的线程里
   `signal frame-exit`、disown、销毁窗口。
 - **这条路成立的条件**（2026-09-24 查过）：一个 frame 的**所有 pane 共用同一个事件队列**
@@ -275,7 +275,8 @@ cd dev/repl
 # 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-icons.lisp   # 图标样张：九条工具行（每档一行）+ 一条思考真画在面板上，留一张 PPM 给人看（像不像最终要眼睛判）
 #   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/正式回答与中间叙述都整段铺开、**中间叙述不折也不进折叠框**、过程噪音（思考/工具结果）折、过程行的**画上去的**图标（照 dsh web 的线稿）+标题+一句总结、**折叠行不画边框也不画箭头**、过程串的**行级展开**（点整串展开、点某条成员只翻那一条）、**你发的那条靠右画、发送时间只写 `HH:MM` 跟在正文下面（不写「你」）、整块浅蓝填充、无边框**（靠右与时间按输出记录矩形量右沿与 y、填充另按镜像数像素，填充是另画的、不在文本记录树里）、**折叠行与助手正文（中间叙述/正式回答）之间空一行**（按矩形量那道缝 ≥ 半个行高，且只补折叠→正文这一侧）、**对话显示区域四边各留一档（左右 16、右边再加墨余量 8；上下也 16）**（按记录矩形量最左 x1 就在边距上、**可见的**最右 x2 不顶窗格右沿；第 15 节真塞带行内代码/链接的长正式回答，断言多段 run 的墨不探出可见边距）、助手写的正文（正式回答与中间叙述）都不带 `dsh：` 前缀、开新对话/C-c C-c 打断命令（**138 项全过**）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-transcript-cursor.lisp  # **输出面板上的光标**：点面板 / C-c C-p / 输入框里 Shift-Tab 把焦点交过去（命令表换成 CHAT-TRANSCRIPT-TABLE、输入框光标灭、面板里真数到深蓝竖条且落在正文的字上）、↑/↓ 按行移动、←/→ 行内按字移动、点行中间落在点中的字上、Tab 撞折叠框展开 / 再按收回、Escape 回输入框（31 项）
+#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-transcript-cursor.lisp  # **输出面板上的光标**：点面板 / C-c C-p / 输入框里 Shift-Tab 把焦点交过去（命令表换成 CHAT-TRANSCRIPT-TABLE、输入框光标灭、面板里数到深蓝**方块**且落在正文的字上、方块宽 = 字宽、块里的字反白）、↑/↓ 按行移动、←/→ 行内按字移动、点行中间落在点中的字上、Tab 撞折叠框展开 / 再按收回、Escape 回输入框；每走一步之后量像素，确认**旧方块没有残留**（35 项）
+#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-cursor-speed.lisp  # **面板光标的速度**：160 条回答的会话里，整段重放一次 ~36ms，而走一步只 ~3ms（阈值 < 30ms）；顺带断言命令循环不会再自动整段重放（5 项）
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-input-height.lisp  # **输入框高度不随窗口拉伸**：窗口 1800 / 900 高来回拉伸，卡片始终 126、输入区始终 108，多出/少掉的高度全算在对话区上（12 项）
 #   sbcl --non-interactive --load probe-question-box.lisp  # 模型问人时那个选择框：真画出来、框顶上就是问题本身、↑/↓ 挪高亮、回车交答案；走真 ANSWER-USER-QUESTIONS 时等人记号立/放（14 项；不用模型/网络）
 #   sbcl --non-interactive --load probe-question-choice-redraw.lisp  # 选择框 ↑/↓ 只局部重画那条记录、不整段重放对话面板（17 项）
@@ -295,7 +296,7 @@ cd dev/repl
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-fold-margin.lisp  # 折叠框右沿留白：扫 12~72 各档、量带边框记录的外接矩形（只打印几何、不做断言；定 +CHAT-FOLD-RIGHT-MARGIN+ 用的）
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
-#       echo '(sb-ext:exit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+#       echo '(uiop:quit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 ```
 
 ---

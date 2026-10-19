@@ -16,7 +16,7 @@
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat" :silent t)
-  (ql:quickload "eikonal.chat.dsh" :silent t))
+  (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -125,7 +125,7 @@
                    (list :kind :tool-result :text "文件" :is-error nil)))
        (session (eikonal.chat:make-chat-session))
        (seen '())
-       (emitted (eikonal.chat.dsh::emit-turn-rows rows 0 session
+       (emitted (eikonal.chat.harness::emit-turn-rows rows 0 session
                                                   (lambda (message) (push message seen)))))
   (check "行投影：第一次全交出来" (= emitted 3) (format nil "emitted=~a" emitted))
   (check "行投影：交出来的翻成了聊天消息（思考 / 工具调用 / 工具结果）"
@@ -136,7 +136,7 @@
          (string= "" (eikonal.chat:chat-session-live-reasoning session)))
   (let ((seen2 '()))
     (eikonal.chat:chat-session-note-live-reasoning session "这一步还在生成")
-    (let ((emitted2 (eikonal.chat.dsh::emit-turn-rows
+    (let ((emitted2 (eikonal.chat.harness::emit-turn-rows
                      ;; `:FINAL T` 就是 TURN-TRANSCRIPT 给「没有工具调用的那步」打的记号。
                      (append rows (list (list :kind :text :final t :text "答案")))
                      emitted session
@@ -150,7 +150,7 @@
              (eikonal.chat:chat-message-final-p (first seen2)))
       (check "行投影：中间叙述（:final NIL）翻成非正式回答"
              (not (eikonal.chat:chat-message-final-p
-                   (eikonal.chat.dsh::transcript-row-message
+                   (eikonal.chat.harness::transcript-row-message
                     (list :kind :text :final nil :text "我先看看"))))))
     (check "行投影：有行交出去就把实时思考槽清掉（那一步已经落成正式消息）"
            (string= "" (eikonal.chat:chat-session-live-reasoning session))

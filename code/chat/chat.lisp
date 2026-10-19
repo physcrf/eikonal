@@ -9,7 +9,7 @@
 ;;;
 ;;; 后端按名字登记（*CHAT-BACKENDS*）。ECHO-CHAT-BACKEND 是本包自带的假后端，不发
 ;;; 任何请求 —— 无窗审计用它，dsh 后端还没加载时聊天框也不至于空转。真正的后端在
-;;; 别的系统里（EIKONAL.CHAT.DSH 把 dsh 的 minimal driver 接进来），加载时自己登记，
+;;; 别的系统里（EIKONAL.CHAT.HARNESS 把 dsh 的 minimal driver 接进来），加载时自己登记，
 ;;; 所以这个包不依赖任何模型侧的东西。
 ;;;
 ;;; 一次对话是「会话」而不是「窗口」：同一个会话可以被多个窗口显示，窗口关掉也不该
@@ -134,7 +134,7 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
   ((%anchor :initarg :anchor :initform nil :reader chat-session-anchor)
    (%backend :initarg :backend :initform nil :accessor chat-session-backend)
    ;; 后端给这条对话的**持久身份**：dsh 那边是它自己的 session id（见
-   ;; EIKONAL.CHAT.DSH 的 CHAT-BACKEND-OPEN）。跨进程要续上同一条模型会话，所以它
+   ;; EIKONAL.CHAT.HARNESS 的 CHAT-BACKEND-OPEN）。跨进程要续上同一条模型会话，所以它
    ;; **要落盘**（见 STORE.LISP 的 CHAT-SESSION-PLIST）；后端不认这个身份就留 NIL，
    ;; 别的后端照旧每次新开。聊天层不解释它，只负责搬运与保存。
    (%backend-session :initform nil :accessor chat-session-backend-session)
@@ -151,7 +151,7 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
    (%last-context :initform nil :accessor chat-session-last-context)
    ;; 这一回合的计时与用量（面板底下那行状态画的就是它，见 CHAT-SESSION-TURN-ELAPSED）：
    ;; 开回合记起始时钟，收尾记总秒数；用量由**后端**在回合里报上来（dsh 那边从回合事件
-   ;; 折算，见 EIKONAL.CHAT.DSH::NOTE-TURN-USAGE），后端不报就是 NIL。用量是个 plist，
+   ;; 折算，见 EIKONAL.CHAT.HARNESS::NOTE-TURN-USAGE），后端不报就是 NIL。用量是个 plist，
    ;; 键用 dsh token-meter 那套：`:UNCACHED-INPUT-TOKENS'／`:OUTPUT-TOKENS'／
    ;; `:TOTAL-TOKENS'，可能还有 `:CACHE-READ-TOKENS'／`:CACHE-WRITE-TOKENS'／
    ;; `:REASONING-TOKENS'；界面只认前三个。
@@ -527,10 +527,10 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
 (defgeneric chat-backend-reclaim-idle (backend &optional idle)
   (:documentation "拆掉后端手里**空着**的资源，返回拆掉的个数。
 
-dsh 那边是「没有 agent、空闲至少 IDLE 秒的工作目录树」（见 EIKONAL.CHAT.DSH 的
+dsh 那边是「没有 agent、空闲至少 IDLE 秒的工作目录树」（见 EIKONAL.CHAT.HARNESS 的
 DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。界面给一个手动入口
 （M-x \"Reclaim idle agent trees\"），传 0 表示「现在就拆所有没有 agent 的」；自动回收的
-时长由后端自己定（dsh 读 EIKONAL_DSH_TREE_IDLE_SECONDS，默认 30 分钟）。")
+时长由后端自己定（harness 读 EIKONAL_HARNESS_TREE_IDLE_SECONDS，默认 30 分钟）。")
   (:method ((backend chat-backend) &optional idle)
     (declare (ignore backend idle))
     0))
@@ -546,7 +546,7 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
 (defun shutdown-chat ()
   "编辑器退出前收尾：**先把会话落盘**，再让每个会话的后端关掉（CHAT-BACKEND-CLOSE，默认
 什么都不做），最后让每个已登记的后端整个收尾（CHAT-BACKEND-SHUTDOWN）。dsh 后端在这里
-拆掉它装过的树、删掉临时文件（见 code/chat/dsh/dsh.lisp）。
+拆掉它装过的树、删掉临时文件（见 code/chat/harness/harness.lisp）。
 
 落盘放在最前面是故意的：还在跑的回合**以 `:running` 落盘**，下次启动才认得出「上次被
 打断了」、补上那条说明；放到后面的话，后端收尾一出错就可能漏掉这一写。"
@@ -586,7 +586,7 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
               collect backend)
         #'string-lessp :key #'chat-backend-name))
 
-(defvar *default-chat-backend-name* "dsh"
+(defvar *default-chat-backend-name* "harness"
   "没显式指定后端时先用哪个。它没登记（那个系统没加载）就退回 \"echo\"。")
 
 (defun default-chat-backend ()
@@ -844,3 +844,45 @@ CHAT-BACKEND-SEND 取走一条；脚本空了就回到 echo 行为。脚本可�
                              (or next (format nil "echo: ~a" prompt))))))
 
 (register-chat-backend (make-instance 'echo-chat-backend))
+
+;;; ---------------------------------------------------------------------------
+;;; REPL 里的可读对象
+;;; ---------------------------------------------------------------------------
+;;; 聊天层不依赖界面，调试时最常拿到的是会话与消息本身。会话已有一个短打印器
+;;; （状态 + 条数），这里补 describe，并给消息补短视图与 describe。
+
+(defmethod describe-object ((session chat-session) stream)
+  (let ((backend (chat-session-backend session)))
+    (format stream "~&~a~%  anchor: ~a~%  state: ~(~a~)~%  messages: ~d~%"
+            session
+            (or (chat-session-anchor session) "(scratch)")
+            (chat-session-state session)
+            (chat-session-message-count session))
+    (format stream "  backend: ~a~@[ session=~a~]~%"
+            (if backend (class-name (class-of backend)) "(none)")
+            (chat-session-backend-session session))
+    (format stream "  turn: steps=~a duration=~a usage=~s~%"
+            (chat-session-turn-steps session)
+            (chat-session-turn-duration session)
+            (chat-session-turn-usage session))))
+
+(defmethod print-object ((message chat-message) stream)
+  (print-unreadable-object (message stream :type t :identity t)
+    (format stream "~(~a~)/~(~a~) ~d chars~@[ tool=~a~]"
+            (chat-message-role message)
+            (chat-message-kind message)
+            (length (chat-message-text message))
+            (chat-message-tool-name message))))
+
+(defmethod describe-object ((message chat-message) stream)
+  (format stream "~&~a~%  role: ~(~a~)~%  kind: ~(~a~)~%  tool: ~a~%"
+          message
+          (chat-message-role message)
+          (chat-message-kind message)
+          (or (chat-message-tool-name message) "(none)"))
+  (format stream "  chars: ~d~%  error: ~a~%  final: ~a~%  duration: ~a~%  timestamp: ~a~%"
+          (length (chat-message-text message))
+          (chat-message-error-p message)
+          (chat-message-final-p message)
+          (chat-message-duration message)
+          (chat-message-timestamp message)))

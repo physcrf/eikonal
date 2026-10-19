@@ -21,6 +21,7 @@
           (chat-transcript-item-regions pane)
           (make-array 0 :adjustable t :fill-pointer 0)
           (chat-transcript-live-reasoning-record pane) nil
+          (chat-transcript-cursor-output-record pane) nil
           (chat-transcript-rendered-count pane) nil
           (chat-transcript-rendered-running-p pane) nil))
   (when (typep pane 'chat-status-pane)

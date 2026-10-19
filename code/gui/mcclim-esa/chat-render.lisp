@@ -5,6 +5,51 @@
 (cl:in-package #:eikonal.clim.base)
 
 ;;; ---------------------------------------------------------------------------
+;;; 一条聊天消息的 presentation
+;;; ---------------------------------------------------------------------------
+;;; 折叠行照旧先画、再在同一个矩形上记一条 presentation（见 INLINE-OBJECT 的
+;;; PRESENT-TEXT-SPAN）：这样命令可以指到某条消息，而绘制与坐标都不变。
+;;; 点击由 CHAT-DISPATCH-PRESENTATION-CLICK 翻译；translator 只绑 Shift + 左键，
+;;; 普通左键仍走面板自己的折叠命中。
+
+(eikonal.clim:define-presentation-type chat-message-presentation ())
+
+(defmethod inline-object-presentation-type ((message chat:chat-message))
+  "The presentation type a chat message is recorded under."
+  'chat-message-presentation)
+
+(eikonal.clim:define-presentation-method eikonal.clim:present
+    (object (type chat-message-presentation) stream view &key)
+  "Present MESSAGE's text when a command asks for it."
+  (let ((view view))
+    (declare (ignore view))
+    (format stream "~a" (chat:chat-message-text object))))
+
+(defun chat-dispatch-presentation-click (pane event)
+  "Dispatch PANE's pointer EVENT to the presentation under it, answering T when
+a translator ran.
+
+Only a gesture with an applicable translator reaches THROW-HIGHLIGHTED-PRESENTATION;
+the chat message translator uses Shift + left, so a plain click still falls through
+to the fold hit test.  A click outside any presentation, or a frame whose input
+context is not active, answers NIL and lets the caller keep its own handling."
+  (handler-case
+      (let ((context eikonal.clim:*input-context*))
+        (when context
+          (multiple-value-bind (presentation translator translator-context)
+              (eikonal.clim:find-innermost-applicable-presentation
+               context pane
+               (eikonal.clim:pointer-event-x event)
+               (eikonal.clim:pointer-event-y event)
+               :frame (eikonal.clim:pane-frame pane)
+               :event event)
+            (declare (ignore translator translator-context))
+            (when presentation
+              (eikonal.clim:throw-highlighted-presentation presentation context event)
+              t))))
+    (error () nil)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 你发的消息：整块靠右，发送时间跟在正文下面
 ;;; ---------------------------------------------------------------------------
 ;;;
@@ -109,21 +154,6 @@
     (if (and margin (numberp margin) (> margin 80))
         margin
         (+ (chat-page-width stream) +chat-transcript-side-margin+))))
-
-(defun chat-user-message-drawn-extent (pane y-before)
-  "你自己那条消息这一块占的**纵向**范围，返回 (VALUES Y1 Y2)；两把尺子都在流坐标里。
-
-**不能按「输出历史里第几条子记录」量**（2026-10-17 用户报长会话里框没了）：输出历史是棵
-`STANDARD-TREE-OUTPUT-HISTORY`，`OUTPUT-RECORD-CHILDREN` 的顺序**不是绘制顺序** —— 长会话
-里这条消息的文本记录落在下标中间（实测 541 条消息、183 条顶层记录，它在第 69 条），照
-「画之前记下条数 N、之后取下标 ≥ N」量到的是别人的记录，框于是画到几百像素以上的旧消息
-那儿：实测框记录在 y≈4552，而这条消息在 y≈9425，所以可视区里一个浅蓝像素都没有。
-（短会话里碰巧下标就是绘制顺序，所以旧探针没抓到。）
-
-改成量**光标 y**：Y-BEFORE 是画之前那个 y（正文块的上沿），画完正文与时间之后当前光标 y
-就是这一块的下沿（正文最后一行 `~%` 之后落在下一行顶上＝时间那行的下沿）。两把尺子都在
-流坐标里，与文本记录的外接矩形是同一个坐标系。"
-  (values y-before (nth-value 1 (eikonal.clim:stream-cursor-position pane))))
 
 (defun chat-draw-user-message-box (pane x1 y1 x2 y2)
   "把你自己那条消息的**浅蓝填充**画成一条**顶层输出记录**（不含正文；坐标是流坐标）。
@@ -247,7 +277,7 @@ CHAT-DRAW-FOLDED 的注释）；探针与别处量正文位置靠的又正是**�
 略缩时是「[图标] 标题 · 一句话总结」（图标放大一档、不画边框、行尾也没有箭头 —— 用户
 2026-10-15 要的样子，见「折叠行的排版」那一节）—— 总结是本地模型现生成的（见
 CHAT-FOLD-ITEM-SUMMARY）；展开时那行下面跟这条的全文。区间按**这条消息**记进
-*CHAT-FOLDED-REGIONS*，于是点它只翻这一条；整串那行总账另有自己的区间（见
+CHAT-TRANSCRIPT-FOLDED-REGIONS，于是点它只翻这一条；整串那行总账另有自己的区间（见
 CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻整串。
 
 只在外层那一串**已经展开**时才会被画到（收着时整串只剩一行总账）。它是整串框的**兄弟**
@@ -278,8 +308,10 @@ CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻�
         (eikonal.clim:stream-close-text-output-record pane)
         (multiple-value-bind (x1 y1 x2 y2)
             (eikonal.clim:bounding-rectangle* record)
-          (declare (ignore x1 x2))
           (push (list message y1 y2) (chat-transcript-folded-regions pane))
+          ;; Record the row as a presentation over the same rectangle; nothing is
+          ;; redrawn and the cursor below is unaffected.
+          (present-text-span message pane x1 y1 x2 y2)
           ;; 光标挪到框下沿：下一条成员 / 后面的内容排在它下面。
           (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
 
@@ -312,7 +344,7 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-
 已经没有调用者了（用时显示的正主在回合那一级），一并删掉，免得有人照着它去找一个不存在的
 函数。
 
-顺带把框的纵向区间记进 *CHAT-FOLDED-REGIONS*（点击靠它命中）。区间直接取**框那条
+顺带把框的纵向区间记进 CHAT-TRANSCRIPT-FOLDED-REGIONS（点击靠它命中）。区间直接取**框那条
 输出记录**的外接矩形，**不靠文本光标** —— 在真窗口的重画路上光标靠不住（2026-10-09 实测）：
 
   1. `FINISH-OUTPUT` 在重画期间可能被推迟：`STREAM-FINISH-OUTPUT` 的 `:AROUND` 方法在
@@ -359,8 +391,11 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-
         (eikonal.clim:stream-close-text-output-record pane)
         (multiple-value-bind (x1 y1 x2 y2)
             (eikonal.clim:bounding-rectangle* record)
-          (declare (ignore x1 x2))
           (push (list item y1 y2) (chat-transcript-folded-regions pane))
+          ;; A single message is one presentation; a group's members are recorded
+          ;; by CHAT-DRAW-FOLDED-MEMBER below.
+          (when (not (consp item))
+            (present-text-span item pane x1 y1 x2 y2))
           ;; 光标挪到框下沿：后面的内容排在框下面（不这么做会接着画在框右边）。
           (setf (eikonal.clim:stream-cursor-position pane) (values cx y2))
           ;; 一串展开：里面每条各画一个自己的折叠行，作为整串框的**兄弟**接在下面，右边
@@ -460,7 +495,7 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-
 （2026-10-16 定的一行，见 CHAT-LIVE-REASONING-LINE）；正式回答仍在那一步落盘后整段出现。
 
 行整体包在 UPDATING-OUTPUT 里（固定 UNIQUE-ID），返回的记录记进
-*CHAT-LIVE-REASONING-RECORDS*：刷新只 REDISPLAY 这一条（见 REFRESH-LIVE-REASONING）。
+CHAT-TRANSCRIPT-LIVE-REASONING-RECORD：刷新只 REDISPLAY 这一条（见 REFRESH-LIVE-REASONING）。
 收尾与 CHAT-DRAW-FOLDED 同一套（收文本记录、取外接矩形、把光标挪到行下沿），否则后面的
 内容会接着画在行右边。
 

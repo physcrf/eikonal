@@ -148,17 +148,12 @@
 (defun pane-has-attached-view-p (pane)
   (typep (eikonal.clim:stream-default-view pane) 'climacs-clim-view))
 
-(defun detach-view (pane)
-  (assert (pane-has-attached-view-p pane))
-  (base:hide-view (climacs-view (eikonal.clim:stream-default-view pane)))
-  (setf (eikonal.clim:stream-default-view pane) eikonal.clim:+textual-view+))
-
 (defun attach-view (pane view &key replace)
   "把 VIEW 挂到 PANE 上。REPLACE 为真时替换窗格上已有的 view。
 
-替换必须是一次 SETF：先 DETACH-VIEW（它把窗格设回 +TEXTUAL-VIEW+）再挂，中间那一
-瞬间窗格是个普通文本视图，而窗格的重画可能在别的线程上跑——它问视图要几何信息，
-+textual-view+ 没有方法，于是报 "no applicable method for VIEW-POSITION-AT-PIXEL"。
+替换必须是一次 SETF：不能先把窗格拆回 +TEXTUAL-VIEW+ 再挂，中间那一瞬间窗格是个
+普通文本视图，而窗格的重画可能在别的线程上跑——它问视图要几何信息，+textual-view+
+没有方法，于是报 "no applicable method for VIEW-POSITION-AT-PIXEL"。
 所以旧 view 只在最后 HIDE 一下（那只是把 window 槽清掉）。"
   (assert (or replace (not (pane-has-attached-view-p pane))))
   (let ((previous (and replace
@@ -482,7 +477,7 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
   ;; 里面可以设凭据、改键表等；出错只报告不挡启动（见 init-file.lisp）。
   (load-init-file)
   ;; 把上次的会话接回来（见 code/chat/store.lisp）。放在这儿的理由：初始化文件已经读完，
-  ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 dsh，恢复
+  ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 harness，恢复
   ;; 出来的会话才接得上真后端。文件不在/读不动都当没有，不挡启动。
   (chat:chat-store-load)
   ;; 上次退出时窗口在屏幕上的位置（见 window-position.lisp）：分两道摆。先交给 frame 的

@@ -3,12 +3,12 @@
 ;;;   ./climacs-repl-up.sh
 ;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 ;;;   ./repl-eval.sh climacs-tools.lisp
-;;;   ./repl-eval.sh check-live-chat-dsh.lisp
+;;;   ./repl-eval.sh check-live-chat-harness.lisp
 ;;;
 ;;; **这一份真连模型**（其余 live 检查都不连网）：要 `~/.eikonal.d/config.lisp` 里的 DEEPSEEK_API_KEY
 ;;; 与能到 api.deepseek.com 的网络。它验的是「在 climacs 里拉起 dsh 的标准模式」这一件事：
 ;;;
-;;;   1. 加载 eikonal.chat.dsh 后登记的后端就是 dsh，档 = STANDARD；
+;;;   1. 加载 eikonal.chat.harness 后登记的后端就是 dsh，档 = STANDARD；
 ;;;   2. 面板那一条会话的后端是它；
 ;;;   3. 往面板输入框里打一句话、按回车（真实按键，走 COM-CHAT-SEND）之后，
 ;;;      回合在后台线程里跑完，面板拿到的是**真回答**而不是那条「没有产出」的兜底 error；
@@ -17,7 +17,7 @@
 ;;; 两个环境变量（都在启动 REPL 之前给）：
 ;;;
 ;;;   EIKONAL_CHAT_PROFILE=standard  选档（默认已改为 standard；这里显式写出来以免依赖默认）。
-;;;   DSH_HOME=/…/local-projects/_dsh-home
+;;;   DSH_HOME=/…/local-projects/_harness-home
 ;;;                                  standard 树要往它的家目录（默认 ~/.dsh）写会话与存储。
 ;;;                                  开发沙盒只允许写工作区，所以沙盒里把它指进工作区；
 ;;;                                  普通 shell 里不必设，用默认的 ~/.dsh 就好。
@@ -39,7 +39,7 @@
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-live-chat-dsh/")
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.chat.dsh" :silent t))
+  (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defparameter *live-checks* 0)
 (defparameter *live-failures* 0)
@@ -60,13 +60,13 @@
 ;;; 1. 后端与档
 ;;; ---------------------------------------------------------------------------
 
-(let ((backend (eikonal.chat:find-chat-backend "dsh")))
+(let ((backend (eikonal.chat:find-chat-backend "harness")))
   (live-check "dsh 后端登记在案" (not (null backend)))
   (live-check "档 = STANDARD"
               (and backend
-                   (eq (eikonal.chat.dsh:dsh-chat-backend-profile backend) :standard))
+                   (eq (eikonal.chat.harness:harness-chat-backend-profile backend) :standard))
               (format nil "~a" (and backend
-                                    (eikonal.chat.dsh:dsh-chat-backend-profile backend)))))
+                                    (eikonal.chat.harness:harness-chat-backend-profile backend)))))
 
 (start-climacs)
 
@@ -104,7 +104,7 @@ PATTERN-ARRAY/PATTERN-WIDTH，见 climacs-tools.lisp）。"
 (live-check "面板有会话" (not (null *session*)))
 (live-check "会话的后端是 dsh"
             (eq (eikonal.chat:chat-session-backend *session*)
-                (eikonal.chat:find-chat-backend "dsh")))
+                (eikonal.chat:find-chat-backend "harness")))
 
 (defparameter *question* "只回答一个数字：2+2 等于几？")
 (defparameter *before-pixels*

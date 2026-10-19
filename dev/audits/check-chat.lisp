@@ -5,7 +5,7 @@
 ;;; 前半是「对象」这个概念：一条路径（目录或文件）、按路径去重、按名字找、取所在目录、
 ;;; 列祖先目录。后半是聊天模型：会话的锚点、会话登记表、锚点继承规则、后端协议、登记表、
 ;;; 以及自带的假后端。dsh 后端不在这一份里 —— 它要拉进整棵 dsh 的依赖，单独一份
-;;; check-chat-dsh.lisp。
+;;; check-chat-harness.lisp。
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))

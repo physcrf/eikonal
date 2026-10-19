@@ -11,7 +11,7 @@
 ;;; CHAT-TOOL-DISPLAY-CATEGORY）+ 一条思考，刷新，然后把镜像写成 PPM。图落在工作区的
 ;;; `_icon-cmp/` 下（不是 /tmp：那里跑完就没了），文件名与档位一一对应。
 (cl:in-package #:cl-user)
-(load "/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-icons-probe/")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim" :silent t)

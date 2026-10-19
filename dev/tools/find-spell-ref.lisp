@@ -11,6 +11,8 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "trivial-backtrace" :silent t))
 
 ;; 让 ASDF 把「正在编译的文件」打出来 ✓
 (setf *compile-verbose* t)
@@ -21,7 +23,7 @@
 (handler-bind ((error
                  (lambda (condition)
                    (format t "~&@@@CAUGHT ~a : ~a~%" (type-of condition) condition)
-                   (sb-debug:print-backtrace :count 40 :stream *standard-output*)
+                   (trivial-backtrace:print-backtrace-to-stream *standard-output*)
                    (finish-output)
                    (uiop:quit 1))))
   (handler-bind ((warning #'muffle-warning))

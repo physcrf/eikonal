@@ -3,7 +3,7 @@
 #
 #   ./climacs-repl-up.sh
 #   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
-#   echo '(sb-ext:exit)'   | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+#   echo '(uiop:quit)'   | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 : "${DISPLAY:=:0}"

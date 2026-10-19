@@ -11,7 +11,7 @@
 ;;;   4. C-c C-c 在 global-table / 编辑区 fundamental-table / 输入框 chat-input-table 三处
 ;;;      都解析到 com-chat-interrupt，M-x 的命令名里有 "Interrupt the running turn"。
 ;;;
-;;; dsh 后端真把回合取消掉那一半（含回合记录与打断说明）在 check-chat-dsh.lisp 里。
+;;; dsh 后端真把回合取消掉那一半（含回合记录与打断说明）在 check-chat-harness.lisp 里。
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 

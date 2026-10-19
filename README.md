@@ -64,7 +64,7 @@ McCLIM fork 上，渲染后端是 SDL2。
 那份**不一样**时才带（还没落盘的临时缓冲区，或者改了还没保存的文件 —— 那种时候 AI 按
 盘上那份旧的回答就等于骗它）；别的标签页不传，存过之后也不再传。
 聊天的回答方是一层后端协议，自带的假后端不发任何请求；接入隔壁的
-[dsh（cl-deepseek-harness）](../dsh) 是加载可选的 `eikonal.chat.dsh`（同进程接它的
+[eikonal.harness（cl-deepseek-harness）](../dsh) 是加载可选的 `eikonal.chat.harness`（同进程接它的
 minimal driver 跑回合，装哪棵树分 minimal / standard 两档，见「快速开始」）。
 
 ## 快速开始
@@ -100,11 +100,11 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 (eikonal.clim.base:climacs)
 ```
 
-把聊天接到隔壁的 dsh：**这三个参数就是 `run.sh` 里的默认值**，直接跑就是「开窗 + dsh
-标准档」（要拉进 dsh 的一大批系统，所以不在默认构建里；真跑模型需要凭据，见下）：
+把聊天接到隔壁的 harness：**这三个参数就是 `run.sh` 里的默认值**，直接跑就是「开窗 + harness
+标准档」（要拉进 harness 的一大批系统，所以不在默认构建里；真跑模型需要凭据，见下）：
 
 ```sh
-./run.sh                          # 开窗 + dsh 标准档（= EIKONAL_RUN=1 EIKONAL_CHAT=1
+./run.sh                          # 开窗 + harness 标准档（= EIKONAL_RUN=1 EIKONAL_CHAT=1
                                   #   EIKONAL_CHAT_PROFILE=standard）
 EIKONAL_RUN=0 ./run.sh            # 只做构建与加载检查，不开窗
 EIKONAL_CHAT=0 ./run.sh           # 完全不加载聊天后端
@@ -117,11 +117,11 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是本 checkout 的�
 工作区根 `~/.quicklisp/local-projects` —— 所以开箱看到的是**整片工作区**而不是 eikonal 自己；
 要换用 `EIKONAL_DIRECTORY=/some/dir`。
 
-`EIKONAL_RUN=0` 只加载后端时会把登记到的档打出来（`=== CHAT-BACKEND-LOADED: dsh
+`EIKONAL_RUN=0` 只加载后端时会把登记到的档打出来（`=== CHAT-BACKEND-LOADED: harness
 (STANDARD) ===`），是「后端装没装起来」最快的检查。REPL 里则是显式加载：
 
 ```lisp
-(asdf:load-system "eikonal.chat.dsh")
+(asdf:load-system "eikonal.chat.harness")
 ```
 
 凭据放 `~/.eikonal.d/config.lisp` —— 它是**编辑器的 Lisp 初始化文件**（像 `.emacs`），
@@ -132,7 +132,7 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是本 checkout 的�
 `~/.eikonalrc` 与 XDG 的 `~/.config/eikonal/init.lisp` 仍然兜底，只有新位置不在时才依次
 读它们；文件里的错误只打到 stderr 后继续启动（和 Emacs 对 init file 一样，不把编辑器挡
 在门外）。也可以按
-dsh 的约定直接导出成环境变量（它自己的顺序是「进程环境 > `~/.dsh/.credentials.json` >
+harness 的约定直接导出成环境变量（它自己的顺序是「进程环境 > `~/.dsh/.credentials.json` >
 `<cwd>/.env` > `~/.dsh/.env`」）。
 
 后端装哪一档由 `EIKONAL_CHAT_PROFILE` 选（**在加载那个系统之前设**，所以是环境变量而不是
@@ -144,23 +144,23 @@ EIKONAL_CHAT_PROFILE=minimal ./run.sh    # 极简，只有一个持久 shell
 ./run.sh                                 # 标准档（默认）
 ```
 
-或者在同一个进程里显式造一个（登记表按名字 `dsh` 去重，它会顶掉加载时登记的那个默认后端）：
+或者在同一个进程里显式造一个（登记表按名字 `harness` 去重，它会顶掉加载时登记的那个默认后端）：
 
 ```lisp
 (eikonal.chat:register-chat-backend
- (make-instance 'eikonal.chat.dsh:dsh-chat-backend :profile :standard))
+ (make-instance 'eikonal.chat.harness:harness-chat-backend :profile :standard))
 ```
 
-本机上调试时还有一个环境变量会用到：`DSH_HOME`（默认 `~/.dsh`）是 dsh 那棵树的家目录，
+本机上调试时还有一个环境变量会用到：`DSH_HOME`（默认 `~/.dsh`）是 harness 那棵树的家目录，
 会话与存储都写在它下面。开发沙盒只允许写工作区，所以在**沙盒里**要把它指进去
 （`DSH_HOME=…/local-projects/_dsh-home`），正常 shell 里不用管。
 
-`standard` 档装的是 dsh 标准模式的 host 面 + agent 面（文件编辑、shell、检索、skills、
+`standard` 档装的是 harness 标准模式的 host 面 + agent 面（文件编辑、shell、检索、skills、
 计划、目标……），`minimal` 档只有一个持久 shell。**回合那一套是同一个**（minimal driver
 的装树/建 agent/跑回合/读记录），差别只在挂哪棵树 —— standard 树挂的服务是 minimal 的
 超集，`create-agent` 只在 ctx 里取 `agent-loop` 服务。
 
-standard 档下模型可以**停下回合问人**（dsh 的 `ask_user_question`）：问题以一条 `问题：`
+standard 档下模型可以**停下回合问人**（harness 的 `ask_user_question`）：问题以一条 `问题：`
 消息画在对话面板上，选项接在它下面摆成一个**选择框**，框里第一行就是这一问的问题
 （带它的 header）—— `↑` / `↓` 挪高亮、`回车` 交答案、`Esc` 取消这一问；可多选的那一问
 `空格` 打勾 / 取消打勾，框里最后一行「自己写…」回车后回到迷你缓冲自由写一段（`1`、`1 3`
@@ -219,8 +219,8 @@ standard 档下模型可以**停下回合问人**（dsh 的 `ask_user_question`�
   [`questions.lisp`](code/gui/mcclim-esa/questions.lisp) 是模型问人时的那一问答（问题与
   选项框画在面板上，`↑` / `↓` 挪高亮、回车选，见上面聊天那一节）。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
-  自带一个不发请求的假后端；[`code/chat/dsh/`](code/chat/dsh) 是可选的
-  `eikonal.chat.dsh`，把隔壁的 dsh 同进程接进来（一个工作目录一棵树，一次对话一个
+  自带一个不发请求的假后端；[`code/chat/harness/`](code/chat/harness) 是可选的
+  `eikonal.chat.harness`，把隔壁的 harness 同进程接进来（一个工作目录一棵树，一次对话一个
   agent；装哪棵树分 minimal / standard 两档，`EIKONAL_CHAT_PROFILE` 选）。
 * [`code/base/object.lisp`](code/base/object.lisp) 对象：磁盘上的一条路径（目录或
   文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录。它只记路径，文件内容
@@ -336,7 +336,7 @@ Common Lisp 语言支持已从树里删除。加一门语言要写一个模式�
 最靠根的已有会话祖先，没有就取它自己的目录）。当前页面那一块正文若跟盘上那份不一样
 （还没落盘、或者改了没保存），随回合一并带给模型 —— **只有当前页面那块**，别的标签页
 不传。聊天分两层，模型与后端协议在
-`eikonal.chat`（语言中立、界面无关），界面在 GUI 里；dsh 后端是可选的系统，加载时自己
+`eikonal.chat`（语言中立、界面无关），界面在 GUI 里；harness 后端是可选的系统，加载时自己
 登记，所以核心不依赖任何模型侧的东西。
 
 ## 测试与验证
@@ -352,12 +352,12 @@ sbcl --non-interactive --load check-math-forms.lisp
 合计 742 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
 `check-math-objects` 59、`check-chat-questions` 43、`check-chat-history` 43、
 `check-file-io` 41、`check-chat-fold` 37、`check-chat-store` 37、
-`check-buffer-switch` 36、`check-chat-dsh` 31、`check-rich-text-objects` 25、
+`check-buffer-switch` 36、`check-chat-harness` 31、`check-rich-text-objects` 25、
 `check-chat-stream` 10、`check-init-file` 11、`check-analyzer-lines` 7、
 `check-chat-interrupt` 18、`check-chat-reasoning` 15、`check-chat-status` 16、
 `check-chat-stall` 16），另有
-typesetting 自身的 639 项。`check-chat-dsh` 与 `check-chat-questions` 会拉进整棵
-dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
+typesetting 自身的 639 项。`check-chat-harness` 与 `check-chat-questions` 会拉进整棵
+harness 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`
 把编辑区开出来**、编辑区开着时面板在左、文本区在右，面板跟着当前标签页、**点输入框就能
 直接写**且打字时编辑器**缓冲区一个字都不长**、
@@ -378,8 +378,8 @@ dsh 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 一步、一次 `C-_` 全撤、`C-?` 重做、换行断开，15 项全过）；切缓冲区另有
 `dev/repl/check-live-buffer-switch.lisp`（C-x b 空输入、TAB 补全、新名字开新块、来回跳、
 Escape 取消，10 项全过）；还有一份**真连模型**的
-`dev/repl/check-live-chat-dsh.lisp`（`EIKONAL_CHAT_PROFILE=standard` 起编辑器的真窗口，
-往面板输入框打一句话按回车，验会话后端是 dsh、standard 档、拿回来的是真回答而不是兜底的
+`dev/repl/check-live-chat-harness.lisp`（`EIKONAL_CHAT_PROFILE=standard` 起编辑器的真窗口，
+往面板输入框打一句话按回车，验会话后端是 harness、standard 档、拿回来的是真回答而不是兜底的
 `:error`，9 项全过；它要凭据与网络，所以不在不开窗那一套里）。风格检查
 
 ```sh

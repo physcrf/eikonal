@@ -146,7 +146,7 @@
                 (search "上下文19%" text) (search ":" text)))
          (status-text session)))
 
-;; 「上下文」的分子是**最后一次请求**的 prompt 侧 token（见 DSH.LISP 的
+;; 「上下文」的分子是**最后一次请求**的 prompt 侧 token（见 HARNESS.LISP 的
 ;; TURN-LAST-PROMPT-TOKENS），本来就不该超过窗口；真超了也照 dsh web 的
 ;; `Math.min(100, …)' 封顶 —— 用户 2026-10-19 看到 >100% 是因为旧代码拿整回合合计当分子。
 (check "上下文百分比：照常四舍五入"

@@ -183,4 +183,4 @@
 (sleep 2)
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
-(sb-ext:exit :code (if (zerop *failures*) 0 1))
+(uiop:quit (if (zerop *failures*) 0 1))

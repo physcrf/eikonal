@@ -83,7 +83,7 @@ CHAT-MESSAGE-SUMMARY）。"
 ;;; （见 GUI 的 CHAT-FOLD-FIT）。
 ;;;
 ;;; 用户 2026-10-15 要的就是「第一句」：模型那侧由 system prompt 要求**第一句先给总结**
-;;; （见 code/chat/dsh/dsh.lisp 的 REGISTER-REPLY-SUMMARY-GUIDANCE），于是这一句通常正是
+;;; （见 code/chat/harness/harness.lisp 的 REGISTER-REPLY-SUMMARY-GUIDANCE），于是这一句通常正是
 ;;; 那一步的总结 —— 不必再请一个专门的模型来压这一句。
 
 (defparameter +chat-summary-sentence-enders+ '(#\u3002 #\uFF01 #\uFF1F #\! #\?)

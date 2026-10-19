@@ -447,7 +447,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
 
 (eikonal.clim:define-command (com-chat-reclaim-trees :name "Reclaim idle agent trees"
                                                     :command-table global-table) ()
-  "手动拆掉没有 agent 的空闲树（dsh 后端；自动回收见 EIKONAL_DSH_TREE_IDLE_SECONDS）。
+  "手动拆掉没有 agent 的空闲树（harness 后端；自动回收见 EIKONAL_HARNESS_TREE_IDLE_SECONDS）。
 
 传 0 意思是「现在就拆所有没有 agent 的」：正在跑或在等下一句的会话有 agent，不会被拆。
 拆完再打开同一个目录会重新装树，会话按 BACKEND-SESSION 续上，对话不丢。"
@@ -471,7 +471,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 此刻该显示的都显示出来了，而面板重画是整段重放的，一条消息排一次会把 frame 线程压死。"
   (declare (ignore message))
   ;; 窗口已经拆掉（frame-manager 为 NIL）就别再排队：否则回合线程收尾时会往
-  ;; *CHAT-REFRESH-QUEUED* 里给死窗口补一条，CHAT-FORGET-FRAME 刚摘完又长回来。
+  ;; FRAME-CHAT-REFRESH-QUEUED 里给死窗口补一条，CHAT-FORGET-FRAME 刚摘完又长回来。
   (when (and (eikonal.clim:frame-manager frame)
              (not (frame-chat-refresh-queued frame)))
     (setf (frame-chat-refresh-queued frame) t)

@@ -57,7 +57,7 @@
   "上下文占用的整数百分比：`:USED` / `:WINDOW`；缺一项就不写。
 
 照 dsh web 的 `contextOccupancy'：`Math.min(100, Math.round(…))' —— 封顶 100。
-分子是**最后一次请求**的 prompt 侧 token（见 DSH.LISP 的 TURN-LAST-PROMPT-TOKENS），
+分子是**最后一次请求**的 prompt 侧 token（见 HARNESS.LISP 的 TURN-LAST-PROMPT-TOKENS），
 本来就不该超过窗口；封顶只是防投影/取整把它顶出去（多步回合的**合计**曾经被误当分子，
 那种算法会真超出去）。"
   (let ((used (and context (getf context :used)))
@@ -164,7 +164,7 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
 最后一行」这件事靠**位置**表达 —— 状态行紧贴对话区 scroller 的下缘（那边原来那条 12 像素
 的横向滚动条已经关掉，见 MAKE-CHAT-RACK），中间不留缝。
 
-读者翻在上面时，行尾多一个 `↓`（见 *CHAT-STATUS-BUTTON-REGIONS*）：点到它就把对话滚回
+读者翻在上面时，行尾多一个 `↓`（见 CHAT-STATUS-BUTTON-REGION）：点到它就把对话滚回
 底部（见 HANDLE-EVENT 与 COM-CHAT-SCROLL-TO-BOTTOM）。"
   (declare (ignore frame))
   (let* ((frame (eikonal.clim:pane-frame pane))

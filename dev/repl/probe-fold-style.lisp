@@ -19,7 +19,7 @@
 ;;; 都按两种方向各算一遍印出来（`正向` / `翻转`），哪个方向量得出结构就用哪个。
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
-(load "/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-fold-style-probe/")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim" :silent t))
