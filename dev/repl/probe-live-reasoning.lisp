@@ -83,7 +83,7 @@
   (eikonal.clim.base::frame-chat-transcript *climacs*))
 
 (defun live-record ()
-  (gethash (transcript-pane) eikonal.clim.base::*chat-live-reasoning-records*))
+  (eikonal.clim.base::chat-transcript-live-reasoning-record (transcript-pane)))
 
 (defun output-record-strings (record)
   "把 RECORD 这棵树里的文本按顺序拼起来（只认文本记录，别的子记录跳过）。"
@@ -236,9 +236,8 @@ SURROUNDING-OUTPUT-WITH-BORDER，所以记录树里一个 BORDER 记录都不该
                 (null (search "line-51" text))))
          (format nil "~s" (transcript-text)))
   (check "跑着时折叠区间记下来了（一行高、点得中）"
-         (plusp (length (gethash (transcript-pane)
-                                 eikonal.clim.base::*chat-folded-regions*)))
-         (format nil "~s" (gethash (transcript-pane) eikonal.clim.base::*chat-folded-regions*)))
+         (plusp (length (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
+         (format nil "~s" (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
   ;; 再挨着放一条工具行：跑着时应当**各占一行、先不并串**。
   (eikonal.chat:chat-append-message session :assistant "bash {\"command\":\"echo hi\"}"
                                     :kind :tool-call)
@@ -246,29 +245,27 @@ SURROUNDING-OUTPUT-WITH-BORDER，所以记录树里一个 BORDER 记录都不该
   (sleep 0.6)
   (check "跑着时两条过程各占一行、先不并串（没有总账那一行）"
          (let ((text (transcript-text))
-               (regions (gethash (transcript-pane)
-                                 eikonal.clim.base::*chat-folded-regions*)))
+               (regions (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
            (and text
                 (search "思考 · line-40" text)
                 (search "Bash · bash {\"command\":\"echo hi\"}" text)
                 (null (search "次工具调用" text))
                 (= 2 (length regions))))
          (format nil "~s / ~s" (transcript-text)
-                 (gethash (transcript-pane) eikonal.clim.base::*chat-folded-regions*)))
+                 (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
   (setf (eikonal.chat:chat-session-state session) :idle)
   (refresh-all)
   (sleep 0.6)
   (check "收尾之后才并成最终那一条总账：全文收掉、总账在、只剩一个框"
          (let ((text (transcript-text))
-               (regions (gethash (transcript-pane)
-                                 eikonal.clim.base::*chat-folded-regions*)))
+               (regions (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
            (and text
                 ;; 收尾后的总账文案照 DSH 默认：只报非零计数（见 CHAT-PROCESS-GROUP-SUMMARY）。
                 (search "1 次工具调用 · 2 条消息" text)
                 (null (search "line-51" text))
                 (= 1 (length regions))))
          (format nil "~s / ~s" (transcript-text)
-                 (gethash (transcript-pane) eikonal.clim.base::*chat-folded-regions*))))
+                 (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane)))))
 
 ;; 那口钟自己驱动：状态设成 :running，灌料之后**不手动刷新**，等钟把框带上来。
 ;; （真回合里就是这个样子：回合在别的线程上跑，槽一直长，钟每 0.25 秒看一次。）

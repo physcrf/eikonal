@@ -22,10 +22,13 @@
                        (merge-pathnames ".quicklisp/"
                                         (user-homedir-pathname))))
 
-(defparameter *workspace* #p"/home/crf/.quicklisp/local-projects/")
 (defparameter *checkout*
   (merge-pathnames "../" (directory-namestring *load-truename*))
   "本 checkout 的根（bootstrap.lisp 在 dev/ 下面）。")
+(defparameter *workspace*
+  (uiop:pathname-parent-directory-pathname *checkout*)
+  "与 checkout 并列的那个工作区（mcclim / sdl2 / dsh 都在这里）。
+**从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。")
 (defparameter *fasl* (merge-pathnames "_eikonal-fasl/" *checkout*))
 
 (ensure-directories-exist *fasl*)

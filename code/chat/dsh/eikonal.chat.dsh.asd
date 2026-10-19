@@ -6,18 +6,25 @@
   :depends-on ("eikonal.chat"
                "eikonal.base"
                "uiop"
-               ;; 直接引用的东西写全（不能指望伞的传递）：CORDIS 的 CONTEXT-ON 用来挂问题
-               ;; answerer，USER-QUESTIONS 是那个模块的失败类（见 DSH.LISP 的问答一节）。
+               ;; 直接引用的东西写全（不能指望伞的传递）：CORDIS 的 CONTEXT-ON 用来挂
+               ;; 问题 answerer 与 session/event 订阅，USER-QUESTIONS 是那个模块的失败类。
                "cordis"
-               ;; 实时投影要另起一个轮询线程（BORDEAUX-THREADS，与 dsh 自己用的是同一个）。
+               ;; 回收线程与（订阅挂不上时的）轮询回退都要 BORDEAUX-THREADS。
                "bordeaux-threads"
                "dsh.interaction.user-questions"
-               ;; 依赖写成整个 dsh：「dsh」是那棵检出的一把**伞**（它自己的 dsh.asd，
-               ;; 只把系统名列一遍，自己没有组件）。代码直接引用的
-               ;; dsh.boot.minimal-driver、dsh.boot.standard-driver、dsh.core.agent、
-               ;; dsh.core.session 都在其中，所以这里不再逐个点名 —— 点名等于把树里的
-               ;; 分组抄一份过来，抄了会漂。
-               "dsh")
+               ;; **按实际引用点名，不要整个 `dsh` 伞**：伞把检出里的 122 个系统（连
+               ;; `.../tests` 一起）都列进 :depends-on，加载一个聊天后端会把 telemetry、
+               ;; web、mcp、subagent 测试全编译进来。下面这些是 dsh.lisp 直接引用的
+               ;; 系统；它们自己会把要用的子依赖带上。
+               "dsh.boot.minimal-driver"
+               "dsh.boot.standard-driver"
+               "dsh.core.agent"
+               "dsh.core.session"
+               "dsh.core.system-prompt"
+               "dsh.llm.llm"
+               "dsh.llm.llm-deepseek"
+               "dsh.llm.token-meter"
+               "dsh.util.timeout")
   :serial t
   :components ((:file "packages")
                (:file "dsh")))

@@ -12,7 +12,7 @@
 ;;; 为什么要有它：这一整条路（面板布局、命令循环换查哪张表、打开对象后会话怎么接、回合
 ;;; 丢到别的线程）只有真窗口能证明，无窗审计碰不到。
 (cl:in-package #:cl-user)
-(load "/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 ;; 探针会真的登记会话（面板启动就接上当前标签页的锚点，打开目录时还建新的）—— 把落盘
 ;; 指到临时目录，绝不往用户真实的 ~/.eikonal.d/（本机是个坚果云同步目录）塞垃圾会话。
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-panel-probe/")
@@ -653,7 +653,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (check "思考默认是略缩的"
          (and (not (eikonal.clim.base::chat-reasoning-expanded-p message))
               (not (eikonal.clim.base::chat-reasoning-expanded-p second))))
-  (let* ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
+  (let* ((regions (eikonal.clim.base::chat-transcript-folded-regions *transcript*))
          (region (find message regions :key #'first))
          (next (find second regions :key #'first)))
     (check "重画之后两个思考框的位置都记下来了" (and region next)
@@ -673,7 +673,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
         (sleep 0.5)
         (check "点一下框就展开" (eikonal.clim.base::chat-reasoning-expanded-p message))
         (let* ((after (find message
-                            (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
+                            (eikonal.clim.base::chat-transcript-folded-regions *transcript*)
                             :key #'first))
                (expanded-height (and after (- (third after) (second after)))))
           (check "展开之后框更高（全文真画出来了）"
@@ -698,7 +698,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (sleep 0.8)
   (let* ((messages (eikonal.clim.base::reasoning-messages
                     (eikonal.clim.base::frame-chat-session *climacs*)))
-         (regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
+         (regions (eikonal.clim.base::chat-transcript-folded-regions *transcript*))
          (rs (remove nil (mapcar (lambda (m) (find m regions :key #'first)) messages))))
     (check "满幅面板下每个思考框的区间都不是零高度"
            (and rs (every (lambda (r) (plusp (- (third r) (second r)))) rs))
@@ -733,7 +733,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
        (key (eikonal.clim.base::chat-fold-item-key (list first second))))
   (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
   (sleep 0.8)
-  (labels ((regions () (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
+  (labels ((regions () (eikonal.clim.base::chat-transcript-folded-regions *transcript*))
            (region-of-group ()
              (find-if (lambda (region)
                         (let ((item (first region)))
@@ -864,7 +864,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                   (null (position #\▾ text :start summary-end)))
              (format nil "整串里 ▸ 在 ~a、▾ 在 ~a"
                      (position #\▸ text) (position #\▾ text)))
-      (let ((region (find m (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
+      (let ((region (find m (eikonal.clim.base::chat-transcript-folded-regions *transcript*)
                           :key (lambda (r)
                                  (eikonal.clim.base::chat-fold-item-key (first r))))))
         (when region
@@ -909,7 +909,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (incf *transcript-clicks*)
   (call-next-method))
 
-(let* ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
+(let* ((regions (eikonal.clim.base::chat-transcript-folded-regions *transcript*))
        (region (first regions)))
   (when region
     (destructuring-bind (item y1 y2) region
@@ -946,7 +946,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
 ;;;
 ;;; 面板里对话一长就要往下滚，这时用户点的坐标（窗口坐标）和区间（窗格内容坐标）差着
 ;;; 一个滚动偏移 —— 上面那条没滚，测不出这一层。
-(when (plusp (length (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)))
+(when (plusp (length (eikonal.clim.base::chat-transcript-folded-regions *transcript*)))
   ;; 先保证有内容可滚：没有就再塞几条。
   (let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
     (dotimes (i 12)
@@ -960,8 +960,8 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   ;; 更挑不到。按最后一个框的 y1 定偏移，随内容长短自己走。
   (let* ((viewport (eikonal.clim:sheet-parent *transcript*))
          (viewport-height (eikonal.clim:bounding-rectangle-height viewport))
-         (last-region (car (last (gethash *transcript*
-                                          eikonal.clim.base::*chat-folded-regions*)))))
+         (last-region (car (last (eikonal.clim.base::chat-transcript-folded-regions
+                          *transcript*)))))
     (ignore-errors
       (eikonal.clim:scroll-extent
        *transcript* 0
@@ -971,7 +971,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
          (offset (nth-value 1 (eikonal.clim:untransform-position
                                (eikonal.clim:sheet-transformation *transcript*) 0 0)))
          (viewport-height (eikonal.clim:bounding-rectangle-height viewport))
-         (regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*))
+         (regions (eikonal.clim.base::chat-transcript-folded-regions *transcript*))
          ;; 挑一个**现在看得见**的框（区间与可视区有交集），点它的可见部分中间。
          (candidate
            (find-if (lambda (region)
@@ -1266,7 +1266,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
   (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
   (sleep 1)
   (flet ((region-of (m)
-           (find m (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
+           (find m (eikonal.clim.base::chat-transcript-folded-regions *transcript*)
                  :key #'first))
          (region-height (r) (and r (- (third r) (second r)))))
     (let ((tool-region (region-of long-tool))
@@ -1350,7 +1350,7 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
         ;; 思考框那套的区间照旧记着：长消息接进来没把它带坏。**按项找**（相邻的两条思考
         ;; 并成一个框，所以「每条思考各有一个区间」不再成立，见 §6c）。
         (check "收起之后思考框那套的区间照旧记着（思考那套回归没被长消息带坏）"
-               (let ((regions (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)))
+               (let ((regions (eikonal.clim.base::chat-transcript-folded-regions *transcript*)))
                  (every (lambda (m)
                           (find-if (lambda (region)
                                      (let ((item (first region)))
@@ -1633,17 +1633,36 @@ x, y)），所以想「按窗格坐标点」必须先把窗格坐标**正算**�
                           (with-output-to-string (o)
                             (dotimes (i 10)
                               (write-string "https://example.com/a/very/long/path/no/spaces " o))))))
-  (eikonal.chat:chat-append-message session :assistant inline :kind :text)
-  (eikonal.chat:chat-append-message session :assistant link :kind :text)
-  (eikonal.clim.base::refresh-chat-transcript *climacs*)
-  (sleep 1)
-  (let* ((records (transcript-text-records))
-         (width (eikonal.clim:bounding-rectangle-width *transcript*))
-         (margin eikonal.clim.base::+chat-transcript-side-margin+)
-         (right (reduce #'max records :key #'fourth :initial-value 0)))
-    (check "带行内代码/链接的多段行没探出可见的右边距（没撞到窗格右沿）"
-           (and (plusp right) (<= right (- width margin)))
-           (format nil "最右 x2=~a，窗格宽 ~a，可见边距 ~a" right width margin))))
+  (let ((inline-message (eikonal.chat:chat-append-message session :assistant inline :kind :text))
+        (link-message (eikonal.chat:chat-append-message session :assistant link :kind :text)))
+    (eikonal.clim.base::refresh-chat-transcript *climacs*)
+    (sleep 1)
+    (let* ((records (transcript-text-records))
+           (width (eikonal.clim:bounding-rectangle-width *transcript*))
+           (margin eikonal.clim.base::+chat-transcript-side-margin+)
+           (right (reduce #'max records :key #'fourth :initial-value 0)))
+      (check "带行内代码/链接的多段行没探出可见的右边距（没撞到窗格右沿）"
+             (and (plusp right) (<= right (- width margin)))
+             (format nil "最右 x2=~a，窗格宽 ~a，可见边距 ~a" right width margin)))
+    ;; 长回答的输出记录缓存：第一条长回答排一次，之后整段重放复用同一条记录。
+    (let* ((cache eikonal.clim.base::*chat-item-record-cache*)
+           (key (eikonal.clim.base::chat-item-record-cache-key *transcript* link-message))
+           (entry (gethash key cache))
+           (record (and entry (car entry))))
+      (check "长回答缓存了输出记录（项级缓存，非折叠）"
+             (and record (eikonal.clim:output-record-p record))
+             (format nil "cache entries=~d" (hash-table-count cache)))
+      (eikonal.clim.base::refresh-chat-transcript *climacs*)
+      (sleep 0.5)
+      (check "再整段重放时复用同一条输出记录（不是重排）"
+             (eq record (car (gethash key cache))))
+      ;; 量化一下：同内容、缓存热着跑一次，清空缓存再跑一次。
+      (let ((warm-ms (transcript-replay-ms)))
+        (clrhash cache)
+        (let ((cold-ms (transcript-replay-ms)))
+          (check "清掉记录缓存后重放不比重排快（热缓存 <= 冷重排）"
+                 (<= warm-ms cold-ms)
+                 (format nil "热 ~a ms / 冷 ~a ms" warm-ms cold-ms)))))))
 
 ;; 最后留一张整幅镜像，给「图标是不是 dsh web 那套」这种要**看**的事情用（路径放在
 ;; checkout 的 snapshots/ 里：本会话沙箱只允许写 checkout，写上一级的 _icon-cmp/ 会

@@ -170,7 +170,7 @@
 (eikonal.clim.base::refresh-chat-status *climacs*)
 (sleep 0.6)
 (let* ((status (eikonal.clim.base::frame-chat-status *climacs*))
-       (region (gethash status eikonal.clim.base::*chat-status-button-regions*)))
+       (region (eikonal.clim.base::chat-status-button-region status)))
   (check "读者翻在上面时，状态行右端出现 `↓` 回到底部按钮"
          (and region (< (first region) (second region)))
          (format nil "区间 ~s" region))
@@ -184,9 +184,9 @@
                (and at-bottom (< (abs (- new-y new-max)) 1.5))
                (format nil "y=~,1f / max=~,1f" new-y new-max)))
       (check "回到 底部之后箭头收掉（状态行重画过）"
-             (null (gethash status eikonal.clim.base::*chat-status-button-regions*))
+             (null (eikonal.clim.base::chat-status-button-region status))
              (format nil "~s"
-                     (gethash status eikonal.clim.base::*chat-status-button-regions*))))))
+                     (eikonal.clim.base::chat-status-button-region status))))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

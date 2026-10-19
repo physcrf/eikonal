@@ -46,6 +46,7 @@
    ;; 有人按 C-c C-c 要打断**这一回合**（后端确认请求送出后立起来，下一个回合开始时清掉）
    #:chat-session-interrupt-requested-p
    #:chat-session-messages
+   #:chat-session-message-count
    #:chat-session-last-context
    ;; 这一回合的计时与用量：面板底下那行状态画的就是它们（见 GUI 的 CHAT-STATUS-TEXT）。
    #:chat-seconds-since

@@ -33,8 +33,19 @@
                ;; 过程行/工具行的行首图标：照 dsh web 的线稿在 16×16 网格上画，
                ;; 见 chat-icons.lisp。**接在 chat 之前**：chat.lisp 的折叠行要用它。
                (:file "chat-icons")
-               ;; 聊天框：独立的 frame（主聊天口）与每个标签页自己的那个，见 chat.lisp
+               ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat")
+               ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
+               (:file "chat-render")
+               ;; 当前页面正文、读一行、输入框、历史与发送，见 chat-input.lisp
+               (:file "chat-input")
+               ;; 底下那行状态（回合计时 / token 用量 / 回到底部），见 chat-status.lisp。
+               ;; 放在 chat 之后：它用 chat 里的会话槽与 frame 访问器。
+               (:file "chat-status")
+               ;; 命令表与按键，见 chat-commands.lisp。放在 status 之后：命令会调状态函数。
+               (:file "chat-commands")
+               ;; 窗口销毁清理，见 chat-lifecycle.lisp。放最后：要引用上面几张按窗口索引的表。
+               (:file "chat-lifecycle")
                ;; 模型向人提问（面板上问、迷你缓冲读答案）：接着 chat.lisp，它要用那里的
                ;; 会话→窗口表与 READ-MINIBUFFER-LINE，见 questions.lisp。
                (:file "questions")

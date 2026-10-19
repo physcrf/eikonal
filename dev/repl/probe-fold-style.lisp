@@ -172,7 +172,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
 
 (defun fold-boxes (transcript)
   "折叠区间那条 y 上、类名带 BORDER 的记录，给一份 (x1 y1 x2 y2)。"
-  (let* ((region (first (gethash transcript eikonal.clim.base::*chat-folded-regions*)))
+  (let* ((region (first (eikonal.clim.base::chat-transcript-folded-regions transcript)))
          (y (and region (/ (+ (second region) (third region)) 2))))
     (when y
       (let ((hits nil))
@@ -205,7 +205,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
       (format t "~&@@@ 镜像 ~ax~a~%" iw ih)
       (format t "~&@@@ 整图有墨的行段（图像行号）：~s~%" (ink-row-ranges array))
       (format t "~&@@@ 折叠区间（流坐标）：~s~%"
-              (gethash transcript eikonal.clim.base::*chat-folded-regions*))
+              (eikonal.clim.base::chat-transcript-folded-regions transcript))
       (multiple-value-bind (nx ny)
           (eikonal.clim:transform-position
            (eikonal.clim:sheet-native-transformation transcript) 0 0)
@@ -216,7 +216,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
           (format t "~&@@@ 面板原点=(~,1f ~,1f) 宽=~,1f 右沿=~,1f~%" nx ny pane-w pane-right)
           (if (null box)
               (format t "~&@@@ 没找到框记录（折叠区间=~s）~%"
-                      (gethash transcript eikonal.clim.base::*chat-folded-regions*))
+                      (eikonal.clim.base::chat-transcript-folded-regions transcript))
               (destructuring-bind (bx1 by1 bx2 by2) box
                 (let ((wx1 (+ nx bx1)) (wy1 (+ ny by1))
                       (wx2 (+ nx bx2)) (wy2 (+ ny by2)))

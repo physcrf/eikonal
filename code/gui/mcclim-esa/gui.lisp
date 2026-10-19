@@ -257,6 +257,15 @@ scroller，父级永远是 viewport。"
                :documentation "输入框那块**文本窗格**（不是迷你缓冲，见 chat.lisp）。")
    (chat-input-buffer :accessor frame-chat-input-buffer :initform nil
                       :documentation "输入框自己的缓冲区。它不是一个标签页，也没有对象。")
+   ;; 聊天面板按窗口索引的状态：以前是三张全局哈希表，2026-10-19 搬进 frame 槽。
+   ;; 窗格自己那七张更细的缓存在 CHAT-TRANSCRIPT-PANE / CHAT-STATUS-PANE 的槽里。
+   (chat-refresh-queued :accessor frame-chat-refresh-queued :initform nil
+                        :documentation "是不是已经排了一次面板重画（合并连发的刷新）。")
+   (chat-pane-lock :accessor frame-chat-pane-lock
+                   :initform (eikonal.clim.sys:make-lock "eikonal chat panel")
+                   :documentation "面板整段重画的那把锁；每窗口一把。")
+   (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
+                             :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
    ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
    ;; FRAME:PRESENT-WINDOW）。于是插入、退格、移动全按平常那套走 —— 输入框是一个真缓冲区。
    (chat-input-active :accessor frame-chat-input-active :initform nil)

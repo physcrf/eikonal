@@ -139,7 +139,12 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
    ;; 别的后端照旧每次新开。聊天层不解释它，只负责搬运与保存。
    (%backend-session :initform nil :accessor chat-session-backend-session)
    ;; 消息按时间顺序存（末尾追加）；CHAT-SESSION-MESSAGES 直接交出这份。
+   ;; **尾指针 + 条数**：只存表头的话，每次 CHAT-APPEND 都要 NCONC 走一遍整条链
+   ;; （O(n)），长会话里每条消息都付一次；条数也省掉界面反复 LENGTH。两者都由
+   ;; (SETF %CHAT-MESSAGE-LIST) 的 :AFTER 方法和 CHAT-APPEND 维护，读的地方不必自己算。
    (%messages :initform '() :accessor %chat-message-list)
+   (%message-tail :initform nil :accessor %chat-message-tail)
+   (%message-count :initform 0 :accessor %chat-message-count)
    (%state :initform :idle :accessor chat-session-state)
    ;; 最近一次随回合附给后端的「当前页面正文」原文（没附过就是 NIL）；见
    ;; CHAT-ATTACH-CONTEXT。留着它只为不把同一段正文重复堆进会话历史。
@@ -183,10 +188,18 @@ CHAT-SESSION-FOR-ANCHOR）：挂在同一个目录下的标签页因此共享同
 里的文件时继承上级 AI」那条规则要的效果。开新对话（NEW-CHAT-SESSION）会给同一个锚点再登记
 一条新的当前会话，旧的那条留在表里（照常落盘）。"))
 
+(defmethod (setf %chat-message-list) :after (messages (session chat-session))
+  "换了整条消息链之后把尾指针与条数一起对齐（STORE 恢复、探针清空都走这条）。"
+  (declare (ignore messages))
+  (let ((list (%chat-message-list session)))
+    (setf (%chat-message-tail session) (last list)
+          (%chat-message-count session) (length list)))
+  (%chat-message-list session))
+
 (defmethod print-object ((session chat-session) stream)
   (print-unreadable-object (session stream :type t)
     (format stream "~a ~d message~:p"
-            (chat-session-state session) (length (%chat-message-list session)))))
+            (chat-session-state session) (%chat-message-count session))))
 
 (defun make-chat-session (&key anchor backend)
   "造一次对话。BACKEND 不给就用 DEFAULT-CHAT-BACKEND。
@@ -213,13 +226,25 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
 `NCONC` 同一条链；副本让正在遍历的那一次拿到的是调用那一刻的快照。"
   (copy-list (%chat-message-list session)))
 
+(defun chat-session-message-count (session)
+  "SESSION 现在有多少条消息。O(1)，不必为了 LENGTH 再复制/遍历整条链。"
+  (%chat-message-count session))
+
 (defun chat-append (session message)
   "把已经造好的 MESSAGE 追到 SESSION 末尾，返回它。
 
+用尾指针接链，**不遍历整条消息表**：长会话里每条新消息都是 O(1)，不是 O(n)。
 顺手告诉落盘那边「会话变了」（见 STORE.LISP 的 CHAT-STORE-NOTE-CHANGE）：那里有节流，
 一条消息不会立刻全量重写一次；真正的兜底写发生在回合收尾与退出前。"
-  (setf (%chat-message-list session)
-        (nconc (%chat-message-list session) (list message)))
+  (let ((cell (list message)))
+    (if (%chat-message-tail session)
+        (progn
+          (setf (cdr (%chat-message-tail session)) cell)
+          (setf (%chat-message-tail session) cell)
+          (incf (%chat-message-count session)))
+        ;; 第一条：走 (SETF %CHAT-MESSAGE-LIST) 的 :AFTER 方法，由它把 TAIL / COUNT
+        ;; 一起立起来。这里**不能再 INCF**，否则第一条会被数两次（审计抓到过 3 vs 2）。
+        (setf (%chat-message-list session) cell)))
   (chat-store-note-change)
   message)
 

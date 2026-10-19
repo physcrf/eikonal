@@ -116,6 +116,12 @@
                 (eq (eikonal.chat:chat-message-role (first messages)) :user)
                 (eq (eikonal.chat:chat-message-role (second messages)) :assistant))))
   (check "回合结束后状态回到空闲" (eq (eikonal.chat:chat-session-state session) :idle))
+  (check "O(1) 的消息条数与消息表一致"
+         (= (eikonal.chat:chat-session-message-count session)
+            (length (eikonal.chat:chat-session-messages session)))
+         (format nil "count=~a list=~a"
+                 (eikonal.chat:chat-session-message-count session)
+                 (length (eikonal.chat:chat-session-messages session))))
   (check "会话记着它挂在哪个目录（锚点，正规化成目录 pathname）"
          (same-path (eikonal.chat:chat-session-anchor session) *anchor*))
   (check "没有锚点的会话锚点是 NIL"

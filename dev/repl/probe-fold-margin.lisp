@@ -49,7 +49,7 @@
 
 (defun fold-boxes (transcript)
   "折叠区间那条 y 上、类名带 BORDER 的记录，按 x2 从大到小给 (类名 x1 x2)。"
-  (let* ((region (first (gethash transcript eikonal.clim.base::*chat-folded-regions*)))
+  (let* ((region (first (eikonal.clim.base::chat-transcript-folded-regions transcript)))
          (y (and region (/ (+ (second region) (third region)) 2))))
     (when y
       (let ((hits nil))

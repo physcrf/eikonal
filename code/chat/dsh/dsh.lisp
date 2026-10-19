@@ -173,6 +173,9 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
     (bt:with-lock-held ((dsh-chat-backend-lock backend))
       (maphash (lambda (workspace deployment)
                  (when (and (not (workspace-has-agent-p backend workspace))
+                            ;; 「正在打开」也算在用：CHAT-BACKEND-OPEN 查到树之后还要建
+                            ;; agent，中间那一小段表里还没有 agent，不能在这时拆。
+                            (not (plusp (getf deployment :opening 0)))
                             (<= (+ (or (getf deployment :last-used) 0) idle)
                                 (get-universal-time)))
                    (push (cons workspace deployment) dead)))
@@ -481,8 +484,12 @@ a summary."
                    prompts :deployment-persona-prefix)
            :text +reply-summary-first-guidance+))))
 
-(defun ensure-dsh-deployment (backend session)
+(defun ensure-dsh-deployment (backend session &key (hold t))
   "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
+
+HOLD 为真（默认）时这次取用算一个「正在打开」的引用：调用方用完必须
+RELEASE-DSH-DEPLOYMENT，回收线程见到引用就不拆（见 RECLAIM-IDLE 的 :OPENING 判据）。
+只有审计那种「拿到 ctx 只注册一个 adapter、不建 agent」的调用才传 NIL。
 
 deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:guidance ...]
 [:reply-guidance ...])`：
@@ -493,32 +500,51 @@ disposer**（standard 档才有，见上一节）与**两段 system prompt secti
   (let* ((workspace (chat-workspace session))
          (profile (dsh-chat-backend-profile backend))
          (deployments (dsh-chat-backend-deployments backend)))
-    (let ((existing (gethash workspace deployments)))
-      (if existing
-          (progn
-            ;; 每次有人要用这棵树就记一笔：回收线程看的是「最后用过之后空了多久」。
-            (setf (getf existing :last-used) (get-universal-time))
-            existing)
-          (let* ((config (dsh-driver-config
-                          profile
-                          (list :workspace workspace
-                                :config-overrides (dsh-chat-backend-config-overrides backend)))))
-            (multiple-value-bind (ctx path) (dsh-driver-boot-tree profile config)
-              (let ((deployment
-                      (list :ctx ctx :config config :path path :profile profile
-                            :last-used (get-universal-time)
-                            :answerer (register-user-question-answerer backend ctx)
-                            :guidance (register-tool-usage-guidance ctx)
-                            :reply-guidance (register-reply-summary-guidance ctx))))
-                (setf (gethash workspace deployments) deployment)
-                deployment)))))))
+    ;; **查表 + 装树整段拿着 BACKEND 的锁**：这不是热路径（一个工作目录一辈子装一次），
+    ;; 但必须原子 —— 两个会话同时打开同一个目录时，否则会各装一棵树、后写的覆盖先写的，
+    ;; 先装的那棵就永远泄漏了。回收线程也拿这把锁，于是它不会在「刚查到、还没建 agent」
+    ;; 的窗口里把树拆走。装树可能读配置、起服务，慢一点可以接受；它挡住的只是别的
+    ;; deployment 操作，不挡回合。
+    (bt:with-lock-held ((dsh-chat-backend-lock backend))
+      (let ((existing (gethash workspace deployments)))
+        (if existing
+            (progn
+              ;; 每次有人要用这棵树就记一笔：回收线程看的是「最后用过之后空了多久」，
+              ;; 以及还有没有正在打开它的引用。
+              (setf (getf existing :last-used) (get-universal-time))
+              (when hold (incf (getf existing :opening 0)))
+              existing)
+            (let* ((config (dsh-driver-config
+                            profile
+                            (list :workspace workspace
+                                  :config-overrides (dsh-chat-backend-config-overrides backend)))))
+              (multiple-value-bind (ctx path) (dsh-driver-boot-tree profile config)
+                (let ((deployment
+                        (list :ctx ctx :config config :path path :profile profile
+                              :last-used (get-universal-time)
+                              :opening (if hold 1 0)
+                              :answerer (register-user-question-answerer backend ctx)
+                              :guidance (register-tool-usage-guidance ctx)
+                              :reply-guidance (register-reply-summary-guidance ctx))))
+                  (setf (gethash workspace deployments) deployment)
+                  deployment))))))))
+
+(defun release-dsh-deployment (backend deployment)
+  "放掉 ENSURE-DSH-DEPLOYMENT 拿的那一个 :OPENING 引用；幂等，deployment 已拆也安全。"
+  (when deployment
+    (bt:with-lock-held ((dsh-chat-backend-lock backend))
+      (let ((opening (getf deployment :opening 0)))
+        (when (plusp opening)
+          (decf (getf deployment :opening))))))
+  deployment)
 
 (defun dsh-chat-backend-context (backend session)
   "BACKEND 为 SESSION 的工作目录装好的那棵树的根上下文（没有就先装）。
 
 审计用它把脚本化的 adapter 注册进那棵树 —— 那是 dsh 自己的测试接缝
-（LLM-REGISTER-ADAPTER），没有它就得真的连模型。"
-  (getf (ensure-dsh-deployment backend session) :ctx))
+（LLM-REGISTER-ADAPTER），没有它就得真的连模型。这里**不占 :OPENING 引用**：拿到的 ctx
+是给审计注册 adapter 的，没有对应的 agent 生命周期可挂；生产路径不要用它取 ctx。"
+  (getf (ensure-dsh-deployment backend session :hold nil) :ctx))
 
 (defun persisted-profile-p (profile)
   "这一档的树挂没挂会话持久化。
@@ -555,19 +581,25 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
   (let* ((deployment (ensure-dsh-deployment backend session))
          (ctx (getf deployment :ctx))
          (config (getf deployment :config)))
-    (multiple-value-bind (agent id dispose)
-        (try-resume-agent backend session ctx config
-                          (chat:chat-session-backend-session session))
-      (unless agent
-        ;; CREATE-AGENT 是 minimal driver 的符号，但它只从 ctx 里取 agent-loop 服务，
-        ;; standard 树挂的正是同一个服务 —— 两档共用（见文件头）。它回的第二个值就是
-        ;; 这条会话的持久身份，第三个值用来关掉它。
-        (multiple-value-setq (agent id dispose)
-          (dsh.boot.minimal-driver:create-agent
-           ctx config (getf config :workspace)))
-        (setf (chat:chat-session-backend-session session) id))
-      (backend-set-agent backend session agent dispose))
-    session))
+    (unwind-protect
+         (progn
+           (multiple-value-bind (agent id dispose)
+               (try-resume-agent backend session ctx config
+                                 (chat:chat-session-backend-session session))
+             (unless agent
+               ;; CREATE-AGENT 是 minimal driver 的符号，但它只从 ctx 里取 agent-loop 服务，
+               ;; standard 树挂的正是同一个服务 —— 两档共用（见文件头）。它回的第二个值就是
+               ;; 这条会话的持久身份，第三个值用来关掉它。
+               (multiple-value-setq (agent id dispose)
+                 (dsh.boot.minimal-driver:create-agent
+                  ctx config (getf config :workspace)))
+               (setf (chat:chat-session-backend-session session) id))
+             (backend-set-agent backend session agent dispose))
+           session)
+      ;; agent 已经记进 AGENTS 表（或者这次打开失败）：无论哪条路，「正在打开」这个短
+      ;; 引用都要放掉，否则回收线程会永远以为这棵树有人在用。之后这棵树由 AGENTS 表
+      ;; 本身证明「还在用」（见 WORKSPACE-HAS-AGENT-P）。
+      (release-dsh-deployment backend deployment))))
 
 (defmethod chat:chat-backend-close ((backend dsh-chat-backend) session)
   "释放 SESSION 的那条 agent（开新对话后旧会话不再用它）；工作目录那棵树是共享的，不拆。
@@ -704,7 +736,9 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
 `:request/context' 的 `:context-window'（不是只在本回合里找，见下面的注释）；两样都在
 才记 `(:USED … :WINDOW …)'。"
   (ignore-errors
-    (let* ((events (subseq (dsh.core.session:session-events dsh-session) mark))
+    ;; SESSION-EVENTS 的第二个参数就是 FROM：直接要 MARK 之后那一截，不要先复制整份
+    ;; 事件向量再 SUBSEQ（长会话里每回合都要算一次，省下的是 O(全部事件)）。
+    (let* ((events (dsh.core.session:session-events dsh-session mark))
            (start (position :turn/start events
                             :key #'dsh.core.session:event-type))
            (turn-events (and start (subseq events start)))
@@ -748,10 +782,9 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
 原因里折了出错事实（`(:error (:message … :code …))`，见它 core/agent-loop 的 `%TURN`），
 面板要拿它说清是哪一种失败 —— 见 TURN-ERROR-TEXT。这一回合**没有** turn/end（比如打断落在
 turn/start 之前）才给 NIL。"
-  (let ((events (dsh.core.session:session-events session))
+  (let ((events (dsh.core.session:session-events session mark))
         (reason nil))
-    (loop for index from mark below (length events)
-          for event = (aref events index)
+    (loop for event across events
           when (eq (dsh.core.session:event-type event) :turn/end)
             do (setf reason (getf (dsh.core.session:event-data event) :reason)))
     reason))
@@ -1026,42 +1059,84 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
      (lambda (payload)
        (note-live-reasoning-frame session (getf payload :frame))))))
 
+(defparameter +turn-event-flush-interval+ 0.1
+  "事件驱动那条路两次真正读会话之间至少隔多少秒。
+
+`session/event` 在一个回合里可能来几十条（step/start、assistant/message、tool/call、
+tool/result……），每条都重算一遍行投影是浪费；事件只当「有变化」的信号，真正把新行交给
+面板按这个间隔合并一次。收尾那一次无条件补，所以不会漏最后几条。")
+
+(defun watch-turn-events (agent session flush)
+  "订阅 AGENT 那本会话的 `session/event`，每来一条就叫一次 FLUSH；返回 disposer 或 NIL。
+
+挂法与思考分片监听（WATCH-LIVE-REASONING）相同：在 agent 自己的 scope 上注册，别的
+agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可能有子 agent / 别的会话。
+挂不上（没有 agent-loop、scope 已不在）返回 NIL，调用方回落到轮询。"
+  (ignore-errors
+    (let ((target (dsh.core.agent:agent-session agent)))
+      (cordis:context-on
+       (dsh.core.agent:agent-ctx agent)
+       :session/event
+       (lambda (subject event)
+         (declare (ignore event))
+         (when (eq subject target)
+           (funcall flush)))))))
+
 (defun run-turn-streaming (agent session prompt since on-message)
   "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数，那些消息）三个值。
 
-轮询线程只碰 EMITTED 与 MESSAGES 这两个共享量，而且都是在回合线程 `JOIN` 之后才被读的，
-所以不用锁。读会话那一步可能撞上别的线程正在追加消息，出错就跳过这一拍 —— 下一拍会读到。
+**主路是 `session/event` 订阅**（见 WATCH-TURN-EVENTS）：dsh 每追加一条已提交事件就
+叫一次，不再起 0.3 秒的轮询线程。事件只当信号用，按 +TURN-EVENT-FLUSH-INTERVAL+ 合并，
+收尾无条件补一次 —— 所以既有实时性，也不会每条事件都重算行投影。
+
+挂不上订阅时（没有 agent-loop 的树、scope 已不在）回落到原来的 0.3 秒轮询，行为不变。
+两条路都只碰 EMITTED / MESSAGES 这两个词法量；订阅回调在回合线程上跑，回落的轮询线程
+在 JOIN 之前不会被读，所以不用锁。
 
 顺带在 agent 的 scope 上挂一个思考分片监听（见 WATCH-LIVE-REASONING）：面板因此在模型
 思考的那几十秒里也看得到内容，而不是等整步落盘。"
-  (let ((emitted 0)
-        (messages '())
-        (done nil)
-        (result nil)
-        (live-watch (watch-live-reasoning agent session)))
+  ;; LET*：FLUSH 的初值要看见前面绑的 EMITTED / MESSAGES / LAST-FLUSH，并在调用时
+  ;; SETF 它们；用 LET 的话闭包建在绑定之外，运行时报「EMITTED is unbound」。
+  (let* ((emitted 0)
+         (messages '())
+         (done nil)
+         (result nil)
+         (last-flush 0)
+         (live-watch (watch-live-reasoning agent session))
+         (flush (lambda (&optional force)
+                  (let ((now (get-internal-real-time)))
+                    (when (or force
+                              (>= (- now last-flush)
+                                  (* +turn-event-flush-interval+
+                                     internal-time-units-per-second)))
+                      (setf last-flush now)
+                      (ignore-errors
+                        (multiple-value-bind (count emitted-now)
+                            (emit-turn-rows (turn-rows-now agent since)
+                                            emitted session on-message)
+                          (setf emitted count)
+                          ;; 每条只交一次；这里条数很少，用 APPEND 保持顺序即可。
+                          (setf messages (append messages emitted-now)))))))))
     (unwind-protect
-         (let ((poller (bt:make-thread
-                        (lambda ()
-                          (loop until done
-                                do (ignore-errors
-                                     (multiple-value-bind (count emitted-now)
-                                         (emit-turn-rows (turn-rows-now agent since)
-                                                         emitted session on-message)
-                                       (setf emitted count)
-                                       (setf messages (nconc messages emitted-now))))
-                                   (sleep +turn-poll-interval+))
-                          ;; 收尾：把最后一拍之后再长出来的补交给面板。
-                          (ignore-errors
-                            (multiple-value-bind (count emitted-now)
-                                (emit-turn-rows (turn-rows-now agent since)
-                                                emitted session on-message)
-                              (setf emitted count)
-                              (setf messages (nconc messages emitted-now)))))
-                        :name "dsh turn stream")))
+         (let ((watch (watch-turn-events
+                       agent session (lambda () (funcall flush))))
+               (poller nil))
+           (unless watch
+             (setf poller
+                   (bt:make-thread
+                    (lambda ()
+                      (loop until done
+                            do (funcall flush)
+                               (sleep +turn-poll-interval+))
+                      (funcall flush t))
+                    :name "dsh turn stream fallback")))
            (unwind-protect
                 (setf result (dsh.boot.minimal-driver:run-turn agent prompt))
+             (when watch (ignore-errors (funcall watch)))
              (setf done t)
-             (bt:join-thread poller)))
+             (when poller (bt:join-thread poller))
+             ;; 收尾：把最后一拍之后再长出来的补交给面板。
+             (funcall flush t)))
       (when live-watch (ignore-errors (funcall live-watch)))
       ;; 回合收尾兜底：最后那段思考/回答若没等到落盘（出错 / 被打断），实时框也要收掉。
       (chat:chat-session-clear-live-reasoning session)
@@ -1136,7 +1211,7 @@ SESSION 是 dsh 的 agent 会话，MARK 是回合开始前的事件条数：只�
 `:tool` 角色消息，call id 就在消息自己的 `:tool-call-id` 上。"
   (let ((started (make-hash-table :test #'equal))
         (durations (make-hash-table :test #'equal)))
-    (loop for event in (nthcdr mark (coerce (dsh.core.session:session-events session) 'list))
+    (loop for event across (dsh.core.session:session-events session mark)
           for type = (dsh.core.session:event-type event)
           for time = (dsh.core.session:event-time event)
           do (case type
@@ -1158,7 +1233,7 @@ SESSION 是 dsh 的 agent 会话，MARK 是回合开始前的事件条数：只�
 给 NIL。事件里一个助手消息带几个推理块就记几个（通常一个）。"
   (let ((step-start nil)
         (durations '()))
-    (loop for event in (nthcdr mark (coerce (dsh.core.session:session-events session) 'list))
+    (loop for event across (dsh.core.session:session-events session mark)
           for type = (dsh.core.session:event-type event)
           for time = (dsh.core.session:event-time event)
           do (case type
@@ -1217,15 +1292,20 @@ SESSION 是 dsh 的 agent 会话，MARK 是回合开始前的事件条数：只�
   (let ((reaper (dsh-chat-backend-reaper backend)))
     (when (and reaper (bt:thread-alive-p reaper))
       (ignore-errors (bt:join-thread reaper))))
-  (maphash (lambda (workspace deployment)
-             (declare (ignore workspace))
-             (dispose-deployment deployment))
-           (dsh-chat-backend-deployments backend))
-  (clrhash (dsh-chat-backend-deployments backend))
-  (bt:with-lock-held ((dsh-chat-backend-lock backend))
-    (clrhash (dsh-chat-backend-agents backend))
-    (clrhash (dsh-chat-backend-agent-disposers backend))
-    (clrhash (dsh-chat-backend-interrupts backend)))
+  ;; 先锁着把表里的东西**搬到局部**再清表，最后在锁外逐棵拆：拆树要花时间，不能拿着
+  ;; 表锁等它；而 MAPHASH 期间别的线程若还在这张表上增删，SBCL 的行为不可靠。
+  (let ((deployments '()))
+    (bt:with-lock-held ((dsh-chat-backend-lock backend))
+      (maphash (lambda (workspace deployment)
+                 (declare (ignore workspace))
+                 (push deployment deployments))
+               (dsh-chat-backend-deployments backend))
+      (clrhash (dsh-chat-backend-deployments backend))
+      (clrhash (dsh-chat-backend-agents backend))
+      (clrhash (dsh-chat-backend-agent-disposers backend))
+      (clrhash (dsh-chat-backend-interrupts backend)))
+    (dolist (deployment deployments)
+      (dispose-deployment deployment)))
   t)
 
 (defmethod chat:chat-backend-shutdown ((backend dsh-chat-backend))

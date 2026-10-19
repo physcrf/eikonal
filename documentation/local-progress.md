@@ -507,6 +507,56 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ## 8. 变更记录
 
+### 2026-10-19（架构收口：会话追加 O(1)、窗口缓存清理、dsh 事件驱动、装树原子化）
+
+按 2026-10-19 的代码结构评估先做一轮低风险收口，不碰渲染层的整段重放：
+
+- **会话消息追加 O(1)**：`chat-session` 加尾指针与条数（`%MESSAGE-TAIL` / `%MESSAGE-COUNT`），
+  `CHAT-APPEND` 不再 `NCONC` 走整条链；`CHAT-SESSION-MESSAGE-COUNT` 让界面不必反复
+  `LENGTH`。`STORE` 恢复与探针直接 `(SETF %CHAT-MESSAGE-LIST)` 的路径由 `:AFTER` 方法
+  同步尾指针/条数（这里踩过一次「第一条被数两次」，审计 `check-chat` 抓到 3 vs 2）。
+- **窗口缓存搬进窗格 / frame 槽 + 销毁清理**：折叠区间、项区间、实时行记录、已画条数、
+  在跑标记、状态行两个按钮区间这七张按 pane 索引的表，搬进 `CHAT-TRANSCRIPT-PANE` /
+  `CHAT-STATUS-PANE` 的槽（窗格死、缓存死）；重画排队、面板锁、实时行上一拍搬进
+  `climacs` 的 frame 槽。`DISOWN-FRAME` / `DISABLE-FRAME` 的 `CHAT-FORGET-FRAME` 复位
+  这些槽，并摘掉会话→窗口表里指向死窗口的条目。新增
+  `dev/audits/check-chat-frame-cleanup.lisp`（12 项）覆盖槽复位与 frame 级清理。
+- **dsh 回合改成 `session/event` 驱动**：不再每 0.3 秒轮询并整份复制事件向量；事件只当
+  「有变化」信号，按 0.1 秒合并，收尾无条件补一拍。订阅挂不上时保留原轮询回退。
+  `session/event` 回调在回合线程上跑，`ON-MESSAGE` 实测交出了回答且收尾不重复。
+- **装树原子化**：`ENSURE-DSH-DEPLOYMENT` 的查表 + `BOOT-TREE` 整段拿 backend 锁，消除两个
+  会话同时打开同一目录各装一棵树的竞态；新增 `:OPENING` 短引用（`CHAT-BACKEND-OPEN` 在
+  `UNWIND-PROTECT` 里放掉），回收线程见到引用不拆。审计加了一项「OPEN 之后引用归零」。
+- **dsh 依赖收窄**：`eikonal.chat.dsh` 不再依赖整个 `dsh` 伞（伞连 `.../tests` 都列），
+  改成按实际引用点名 9 个系统。热 fasl、不开窗实测：`6.49s / 188MB` → `5.5s / 170MB` 左右。
+- **构建路径可移植**：`dev/bootstrap.lisp` 的 `*WORKSPACE*` 从 `*CHECKOUT*` 的父目录推导，
+  不再写死 `/home/crf/.quicklisp/local-projects/`。
+- **CHAT.LISP 拆分**：输入（当前页面正文、读一行、输入框、历史、发送）拆到
+  `chat-input.lisp`，状态行拆到 `chat-status.lisp`，命令表/按键拆到 `chat-commands.lisp`，
+  窗口销毁清理拆到 `chat-lifecycle.lisp`，用户消息/实时思考/Markdown/代码块/标题渲染拆到
+  `chat-render.lisp`；主文件 4335 → **2229** 行。ASDF 顺序为
+  chat → chat-render → chat-input → chat-status → chat-commands → chat-lifecycle；主文件
+  对后几个文件的前向调用用 `declaim ftype` 声明。真窗探针 `probe-chat-panel.lisp` 复跑
+  **140/140**。
+- **项级输出记录缓存**：每个项（一条消息或一串过程内容）的整条排版结果缓存成一条输出
+  记录；整段重放只把记录按当前 y 挂回去，不再量字/建子记录。键包含项身份、页宽、整串/
+  成员展开状态、每条消息的耗时；宽度/折叠/耗时变了就重排。用
+  `WITH-OUTPUT-TO-PARENT-RECORD` 在真实流上下文里排版，避免 pristine viewport 把行宽
+  算成窗格全宽（踩过一次：右边距顶到窗格沿）；记录挂回时补页区左边距（第二次踩到：
+  用户消息 x1=0）。折叠区间按相对 y 存，重放时随记录平移。缓存上限 256 项。
+  真窗探针加了两项：长回答命中缓存、再刷新复用同一记录；71 项热缓存 **16ms** /
+  清缓存冷重排 **31ms**。
+- 相关审计：`check-chat` 72、`check-chat-dsh` 43、`check-chat-store` 45、
+  `check-chat-frame-cleanup` 12、`check-chat-stream` 14、`check-chat-history` 43、
+  `check-chat-resume` 18、`check-chat-render-cache` 7，失败数均为 0。
+
+**还没做**：`CHAT.LISP` 主文件仍有 2229 行（面板/折叠/项循环/光标/刷新还在里面）；
+长会话每次刷新仍**整段重放**，现在所有项都复用输出记录（排版不再重做），但每次仍要把
+全部记录按 y 重新挂进输出历史；进一步要做可视区渲染/增量历史（见 §7 第 4 条）；
+`CHATS.LISP` 仍是全量重写。
+按 frame 索引的重画排队 / 面板锁 / 实时行上一拍也已搬进 `climacs` 的 frame 槽；
+只剩按会话索引的两张（会话→窗口、last-chat-frame）还是全局。
+
 ### 2026-10-19（聊天后端：续聊、空闲回收、关会话真拆 agent、实时回答）
 
 上一轮审计列出的几个缺口一起处理了。核心是**让 dsh 的会话身份跨拆树/重启活下来**：

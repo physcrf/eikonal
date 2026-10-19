@@ -194,27 +194,23 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
        chat :width chat-width :min-width chat-width :max-width chat-width))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Resize debounce
+;;; 缩放去抖
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; Dragging a window edge emits a :size-changed for every pixel.  The redraw it
-;;; used to trigger is the expensive part: REFRESH-PANE-CONTENTS calls
-;;; REDISPLAY-FRAME-PANES :force-p t, and the chat transcript's display function
-;;; rebuilds the whole conversation (measured 286 ms for 288 messages, see
-;;; CHAT.LISP's DISPLAY-CHAT-TRANSCRIPT).  A drag therefore spends hundreds of
-;;; milliseconds per pixel and the command loop cannot keep up.
+;;; 拖窗口边缘时每动一个像素就发一条 :size-changed，而它触发的那次重画才是贵的：
+;;; REFRESH-PANE-CONTENTS 调 REDISPLAY-FRAME-PANES :force-p t，聊天面板的显示函数又把
+;;; 整段对话重建一遍（288 条消息实测 286ms，见 CHAT.LISP 的 DISPLAY-CHAT-TRANSCRIPT）。
+;;; 于是拖动时一个像素要花几百毫秒，命令循环根本追不上。
 ;;;
-;;; Keep the cheap geometry update synchronous (the window and panes follow the
-;;; drag) but defer the redraw until the size has been stable for
-;;; +WINDOW-RESIZE-DEBOUNCE-DELAY+ seconds.  Every event bumps the generation
-;;; and schedules a timer carrying that generation; a timer whose generation is
-;;; stale is ignored, so only the last one redraws.
+;;; 做法：**便宜的那半同步做**（窗口与窗格跟着拖动走），重画推迟到尺寸稳定
+;;; +WINDOW-RESIZE-DEBOUNCE-DELAY+ 秒之后。每条事件把代数加一、并排一个带着当代数的
+;;; 定时器；代数已经过期的定时器直接丢掉，于是只有最后一个真正重画。
 
 (defparameter +window-resize-debounce-delay+ 0.15
-  "Seconds of stable size before the deferred resize redraw.")
+  "尺寸稳定多少秒之后才做推迟的那次重画。")
 
 (defvar *window-resize-generation* (make-hash-table :test #'eq)
-  "Frame -> generation of the latest :size-changed.  See ON-WINDOW-RESIZE.")
+  "窗口 → 最近一条 :size-changed 的代数。见 ON-WINDOW-RESIZE。")
 
 (defclass resize-debounce-event (eikonal.clim:timer-event)
   ()

@@ -282,7 +282,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun first-fold-region ()
-  (first (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)))
+  (first (eikonal.clim.base::chat-transcript-folded-regions *transcript*)))
 
 (let* ((region (first-fold-region))
        (message (first region)))
@@ -303,7 +303,7 @@
     (check "Tab 展开光标下面的折叠框"
            (eikonal.clim.base::chat-reasoning-expanded-p message))
     (let* ((after (find message
-                        (gethash *transcript* eikonal.clim.base::*chat-folded-regions*)
+                        (eikonal.clim.base::chat-transcript-folded-regions *transcript*)
                         :key #'first))
            (height-after (and after (- (third after) (second after)))))
       (check "展开之后框变高了（正文真画出来）"

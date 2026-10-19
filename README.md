@@ -211,6 +211,11 @@ standard 档下模型可以**停下回合问人**（dsh 的 `ask_user_question`�
   模式接线，以及按行实测的视图与布局引擎。常驻的聊天面板（`C-x e` 决定编辑区开不开，
   开着就与文本编辑并排，
   [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里；
+  输入框与发送拆在 [`chat-input.lisp`](code/gui/mcclim-esa/chat-input.lisp)、底下状态行在
+  [`chat-status.lisp`](code/gui/mcclim-esa/chat-status.lisp)、命令表与按键在
+  [`chat-commands.lisp`](code/gui/mcclim-esa/chat-commands.lisp)、窗口销毁清理在
+  [`chat-lifecycle.lisp`](code/gui/mcclim-esa/chat-lifecycle.lisp)、用户消息/实时思考/
+  Markdown 等富内容渲染在 [`chat-render.lisp`](code/gui/mcclim-esa/chat-render.lisp)。
   [`questions.lisp`](code/gui/mcclim-esa/questions.lisp) 是模型问人时的那一问答（问题与
   选项框画在面板上，`↑` / `↓` 挪高亮、回车选，见上面聊天那一节）。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，

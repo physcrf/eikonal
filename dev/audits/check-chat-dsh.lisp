@@ -229,6 +229,9 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
               (not (null (getf deployment :ctx)))
               (eq :standard (getf deployment :profile)))
          (format nil "deployment profile=~s" (and deployment (getf deployment :profile))))
+  (check "CHAT-BACKEND-OPEN 之后「正在打开」的引用已经放掉"
+         (and deployment (zerop (getf deployment :opening 0)))
+         (format nil ":OPENING = ~s" (and deployment (getf deployment :opening))))
   (let ((ctx (getf deployment :ctx)))
     ;; prompt 里那两段 eikonal 补的说明：`第一句先给总结` 与 `改文件前先 read`。跑模型
     ;; 之前先看装好的 prompt section —— **不调 RENDER-PROMPT**：那一步要给 persona 的
@@ -518,6 +521,48 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                                             :usage (list :input-tokens 5000
                                                          :output-tokens 9000
                                                          :total-tokens 100))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 事件驱动：ON-MESSAGE 那条路不再靠 0.3 秒轮询
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 最小树 + 脚本化 adapter 跑一个**带 ON-MESSAGE** 的回合：`session/event` 订阅在
+;;; 事件到达时就把行交出去，收尾再补最后一拍。这里不验「多快」，只验那条路真的能交、
+;;; 且交出去的消息不会收尾时重复记一遍（总数 = 用户那条 + 一条回答）。
+
+(let* ((workspace #p"/tmp/eikonal-chat-audit/dsh-stream/")
+       (backend (make-instance 'eikonal.chat.dsh:dsh-chat-backend
+                               :profile :minimal
+                               :config-overrides (list :provider "scripted"
+                                                       :model "scripted")))
+       (session (eikonal.chat:make-chat-session :anchor workspace :backend backend))
+       (seen '()))
+  (ensure-directories-exist workspace)
+  (eikonal.chat:chat-backend-open backend session)
+  (let ((ctx (eikonal.chat.dsh:dsh-chat-backend-context backend session)))
+    (dsh.llm.llm:llm-register-adapter
+     ctx (list "scripted")
+     (make-instance 'scripted-adapter
+                    :script (list (text-response "事件流答")))))
+  (let ((prompt (eikonal.chat:chat-begin-turn session "事件流")))
+    (eikonal.chat:chat-finish-turn
+     session prompt
+     :on-message (lambda (message) (push message seen))))
+  (check "ON-MESSAGE：事件驱动那条路交出了回答"
+         (some (lambda (message)
+                 (and (eq (eikonal.chat:chat-message-role message) :assistant)
+                      (string= "事件流答" (eikonal.chat:chat-message-text message))))
+               seen)
+         (format nil "~s" (mapcar #'eikonal.chat:chat-message-text seen)))
+  (check "ON-MESSAGE：交出去的消息没有在收尾时重复记一遍"
+         (let ((messages (eikonal.chat:chat-session-messages session)))
+           (and (= (length messages) 2)
+                (eq (eikonal.chat:chat-message-role (second messages)) :assistant)
+                (string= "事件流答" (eikonal.chat:chat-message-text (second messages)))))
+         (format nil "~s"
+                 (mapcar #'eikonal.chat:chat-message-text
+                         (eikonal.chat:chat-session-messages session))))
+  (eikonal.chat.dsh:dsh-chat-backend-stop backend))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
