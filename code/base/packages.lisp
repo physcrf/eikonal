@@ -59,24 +59,96 @@
    #:*undo-direction*
    ;; Modes: a named state a buffer can be in - which command table its keystrokes
    ;; are looked up in, what its editor variables default to, and which view
-   ;; displays it (see MODE.LISP).
+   ;; displays it (see MODE.LISP).  A major mode plus any number of minor modes.
    #:mode
+   #:minor-mode
+   #:global-minor-mode
    #:mode-name
    #:mode-description
    #:mode-parent
    #:mode-variables
    #:mode-command-table
    #:mode-view-maker
+   #:mode-hook
+   #:mode-source
    #:define-mode
+   #:define-minor-mode
+   #:define-global-minor-mode
    #:register-mode
    #:find-mode
    #:all-modes
+   #:all-registered-modes
+   #:all-minor-modes
+   #:ensure-mode-object
    #:mode-variable
    #:mode-mixin
    #:buffer-mode
    #:buffer-editor-variables
+   #:buffer-minor-modes
+   #:buffer-command-table-cache
+   #:minor-mode-active-p
+   #:active-minor-modes
+   #:all-active-modes
+   #:active-mode-command-tables
+   #:active-minor-mode-names
+   #:invalidate-buffer-command-table
+   #:enable-minor-mode
+   #:disable-minor-mode
+   #:toggle-minor-mode
+   #:run-mode-hook
+   #:run-minor-mode-hook
    #:editor-variable
    #:global-editor-variable
+   ;; File types: which major mode a path opens in (see FILE-TYPE.LISP).
+   #:define-file-type
+   #:define-file-association
+   #:define-file-associations
+   #:define-interpreter-mode
+   #:register-file-type
+   #:register-file-name-association
+   #:register-interpreter-mode
+   #:find-mode-for-pathname
+   #:all-file-type-associations
+   ;; Extensions: the declarative manifest a loadable system publishes (see
+   ;; EXTENSION.LISP).  Loading is EIKONAL.EXTENSIONS' job; this is the registry.
+   #:extension
+   #:extension-name
+   #:extension-description
+   #:extension-systems
+   #:extension-modes
+   #:extension-file-types
+   #:extension-hooks
+   #:extension-commands
+   #:extension-source
+   #:extension-source-string
+   #:extension-loaded-p
+   #:make-extension
+   #:define-extension
+   #:register-extension
+   #:find-extension
+   #:all-extensions
+   ;; Hooks: named callback lists, global plus an optional buffer-local layer
+   ;; (see HOOKS.LISP).
+   #:hook
+   #:hook-p
+   #:hook-name
+   #:hook-documentation
+   #:hook-entries
+   #:hook-local-entries
+   #:hook-functions
+   #:define-hook
+   #:register-hook
+   #:find-hook
+   #:all-hooks
+   #:add-hook
+   #:remove-hook
+   #:clear-hook
+   #:run-hook
+   #:run-hook-for-buffer
+   ;; Definition sources: where a mode/extension came from (see SOURCE.LISP).
+   #:definition-source
+   #:source-location-p
+   #:source-location-string
    ;; Objects: a directory or a file (see OBJECT.LISP).  An object is just a path
    ;; plus its kind; it owns no file contents.  It is the thing a chat session is
    ;; anchored at, so it can tell which directory it lives in and which

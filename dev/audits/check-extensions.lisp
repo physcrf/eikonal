@@ -1,0 +1,270 @@
+;;; 审计：钩子、major/minor 模式、文件类型 auto-mode、扩展清单。
+;;;   sbcl --non-interactive --load check-extensions.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.extensions" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 钩子：深度、去重、局部层
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:define-hook audit-hook)
+(let ((order '()))
+  (flet ((entry (tag) (lambda () (push tag order))))
+    (eikonal.base:add-hook 'audit-hook (entry :late) :depth 10)
+    (eikonal.base:add-hook 'audit-hook (entry :early) :depth -10)
+    (let ((middle (entry :mid)))
+      (eikonal.base:add-hook 'audit-hook middle)
+      (eikonal.base:add-hook 'audit-hook middle)) ; 同一个函数只留一份
+    (eikonal.base:run-hook 'audit-hook)
+    (check "钩子按深度从小到大跑，重复挂只留一份"
+           (equal (reverse order) '(:early :mid :late))
+           (reverse order))
+    (check "钩子对象能按名字找回来"
+           (eq (eikonal.base:find-hook 'audit-hook) audit-hook))
+    (check "字符串钩子名从别的包也找得到"
+           (eq (eikonal.base:find-hook "audit-hook") audit-hook))))
+
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (hook (eikonal.base:find-hook 'audit-hook))
+       (calls '()))
+  (eikonal.base:add-hook 'audit-hook (lambda () (push :global calls)))
+  (eikonal.base:add-hook 'audit-hook (lambda () (push :local calls)) :buffer buffer)
+  (eikonal.base:run-hook-for-buffer 'audit-hook buffer)
+  (check "局部钩子先跑，T 让全局也跑"
+         (equal (reverse calls) '(:local :global))
+         (reverse calls))
+  (setf calls '())
+  (setf (gethash buffer (eikonal.base::hook-local hook))
+        (remove t (gethash buffer (eikonal.base::hook-local hook))))
+  (eikonal.base:run-hook-for-buffer 'audit-hook buffer)
+  (check "去掉 T 后只跑局部"
+         (equal calls '(:local))
+         calls))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. major / minor 模式注册表
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:define-mode audit-major-mode
+    (:description "Audit major"
+     :variables ((audit-indent 4) (audit-name "major"))
+     :command-table 'eikonal.clim.view.fundamental:fundamental-table
+     :hook audit-major-hook)
+  nil)
+
+(eikonal.base:define-mode audit-child-mode
+    (:description "Audit child"
+     :parent audit-major-mode
+     :variables ((audit-name "child")))
+  nil)
+
+(eikonal.base:define-minor-mode audit-minor-mode
+    (:description "Audit minor"
+     :variables ((audit-minor-flag t))
+     :enable-hook audit-minor-on-hook
+     :disable-hook audit-minor-off-hook)
+  nil)
+
+(eikonal.base:define-global-minor-mode audit-global-minor
+    (:description "Audit global minor")
+  nil)
+
+(check "major 模式按名字找得到"
+       (eq (eikonal.base:find-mode "audit-major-mode") audit-major-mode))
+(check "子模式沿父链继承变量"
+       (multiple-value-bind (value found)
+           (eikonal.base:mode-variable audit-child-mode 'audit-indent)
+         (and found (= value 4))))
+(check "子模式覆盖自己的变量"
+       (multiple-value-bind (value found)
+           (eikonal.base:mode-variable audit-child-mode 'audit-name)
+         (and found (equal value "child"))))
+(check "模式记下了定义来源"
+       (and (eikonal.base:source-location-p (eikonal.base:mode-source audit-major-mode))
+            (search "check-extensions"
+                    (eikonal.base:source-location-string
+                     (eikonal.base:mode-source audit-major-mode)))))
+(check "all-modes 只列 major"
+       (and (member audit-major-mode (eikonal.base:all-modes))
+            (not (member audit-minor-mode (eikonal.base:all-modes)))))
+(check "all-minor-modes 列 minor"
+       (member audit-minor-mode (eikonal.base:all-minor-modes)))
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.base:enable-minor-mode buffer audit-minor-mode)
+  (check "minor mode 开在缓冲区上"
+         (eikonal.base:minor-mode-active-p buffer audit-minor-mode))
+  (check "minor 的变量参与查找"
+         (eq (eikonal.base:editor-variable buffer 'audit-minor-flag) t))
+  (check "minor 的可读名字给模式行用"
+         (equal (eikonal.base:active-minor-mode-names buffer)
+                '("Audit minor")))
+  (eikonal.base:disable-minor-mode buffer audit-minor-mode)
+  (check "minor mode 能关掉"
+         (not (eikonal.base:minor-mode-active-p buffer audit-minor-mode))))
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.base:enable-minor-mode buffer audit-global-minor)
+  (check "global minor 对所有缓冲区生效"
+         (eikonal.base:minor-mode-active-p buffer audit-global-minor))
+  (eikonal.base:disable-minor-mode buffer audit-global-minor)
+  (check "global minor 能关掉"
+         (not (eikonal.base:minor-mode-active-p buffer audit-global-minor))))
+
+;;; 模式钩子：set-buffer-mode 换模式时跑，参数是缓冲区。
+(let ((buffer (eikonal.base:make-empty-standard-buffer))
+      (ran nil))
+  (eikonal.base:add-hook 'audit-major-hook
+                         (lambda (b) (setf ran (eq b buffer))))
+  (eikonal.clim.base:set-buffer-mode buffer audit-major-mode nil)
+  (check "set-buffer-mode 跑模式钩子，参数是缓冲区" ran))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 文件类型：后缀、精确文件名、shebang、modeline、优先级
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:define-file-type ("audittest") audit-major-mode)
+(eikonal.base:define-file-type ("txt") audit-child-mode)
+(eikonal.base:define-file-association ("AUDITFILE") audit-major-mode)
+(eikonal.base:define-interpreter-mode ("audit-interp") audit-child-mode)
+
+(let ((path "/tmp/eikonal-audit-sample.audittest"))
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :if-does-not-exist :create)
+    (format stream "hello~%"))
+  (check "后缀关联"
+         (eq (eikonal.base:find-mode-for-pathname path) audit-major-mode)))
+
+(let ((path "/tmp/AUDITFILE"))
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :if-does-not-exist :create)
+    (format stream "hello~%"))
+  (check "精确文件名关联"
+         (eq (eikonal.base:find-mode-for-pathname path) audit-major-mode)))
+
+(let ((path "/tmp/eikonal-audit-shebang"))
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :if-does-not-exist :create)
+    (format stream "#!/usr/bin/env audit-interp~%(print 1)~%"))
+  (check "shebang 关联"
+         (eq (eikonal.base:find-mode-for-pathname path) audit-child-mode)))
+
+(let ((path "/tmp/eikonal-audit-modeline.txt"))
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :if-does-not-exist :create)
+    (format stream ";; -*- mode: audit-major-mode -*-~%body~%"))
+  (check "modeline 优先于后缀"
+         (eq (eikonal.base:find-mode-for-pathname path) audit-major-mode)))
+
+;;; auto-mode 接线：make-file-buffer 读完正文后按文件类型设模式。
+(let ((path "/tmp/eikonal-audit-auto.audittest")
+      (ran nil))
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :if-does-not-exist :create)
+    (format stream "auto~%"))
+  (eikonal.base:add-hook 'audit-major-hook (lambda (buffer)
+                                            (declare (ignore buffer))
+                                            (setf ran t)))
+  (let* ((object (eikonal.base:make-object path :kind :file))
+         (buffer (eikonal.clim.base::make-file-buffer object nil)))
+    (check "make-file-buffer 自动设 major mode"
+           (eq (eikonal.base:buffer-mode buffer) audit-major-mode))
+    (check "自动设模式时模式钩子跑了" ran)
+    (check "自动设模式后正文仍读进来"
+           (search "auto" (eikonal.base:buffer-text buffer)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 命令表叠加：minor 优先于 major
+;;; ---------------------------------------------------------------------------
+
+(eikonal.clim:define-command-table audit-minor-table
+  :inherit-from (eikonal.clim.base::global-table))
+
+(eikonal.base:define-minor-mode audit-table-minor
+    (:description "Audit table minor"
+     :command-table 'audit-minor-table)
+  nil)
+
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (major (eikonal.base:find-mode "audit-major-mode")))
+  ;; audit-major-mode 没有命令表，用 fundamental-table 做 major 那一层。
+  (eikonal.clim.base:set-buffer-mode buffer major nil)
+  (eikonal.base:enable-minor-mode buffer audit-table-minor)
+  (let* ((table (eikonal.clim.base:effective-command-table buffer))
+         (inherits (eikonal.clim:command-table-inherit-from table)))
+    (check "minor 表排在 major 表前面"
+           (and (eq (first inherits)
+                    (eikonal.clim:find-command-table 'audit-minor-table))
+                (eq (second inherits)
+                    (eikonal.clim:find-command-table
+                     'eikonal.clim.view.fundamental:fundamental-table))))
+    (eikonal.base:disable-minor-mode buffer audit-table-minor)
+    (check "关掉 minor 后回到 major 表"
+           (eq (eikonal.clim.base:effective-command-table buffer)
+               (eikonal.clim:find-command-table
+                'eikonal.clim.view.fundamental:fundamental-table)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 扩展清单
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:define-extension "audit-ext"
+    :description "Audit extension"
+    :systems nil
+    :modes (audit-major-mode)
+    :file-types ("audittest")
+    :hooks (audit-major-hook))
+
+(let ((extension (eikonal.base:find-extension "audit-ext")))
+  (check "扩展按名字找得到" (not (null extension)))
+  (check "扩展记下了系统/模式/钩子"
+         (and (equal (eikonal.base:extension-systems extension) nil)
+              (equal (eikonal.base:extension-modes extension)
+                     (list 'audit-major-mode))
+              (equal (eikonal.base:extension-hooks extension)
+                     (list 'audit-major-hook))))
+  (check "扩展记下了定义来源"
+         (search "check-extensions"
+                 (eikonal.base:extension-source-string extension)))
+  (check "扩展能按需加载（没有系统的空扩展）"
+         (progn (eikonal.extensions:load-extension "audit-ext")
+                (eikonal.extensions:extension-loaded-p "audit-ext"))))
+
+(check "清单里有 math / rich-text"
+       (and (eikonal.base:find-extension "math")
+            (eikonal.base:find-extension "rich-text")))
+
+(check "M-x 里有 Toggle minor mode"
+       (and (member "Toggle minor mode"
+                    (eikonal.clim.base::command-line-names-of-table
+                     'eikonal.clim.base::global-table)
+                    :test #'string=)
+            t))
+
+;;; 扩展系统自己也会 DEFINE-EXTENSION：加载后清单要指向**新**对象，LOADED-P 记在
+;;; 新对象上；来源不再是 NIL。
+(let ((extension (eikonal.extensions:load-extension "rich-text")))
+  (check "扩展自己登记后，加载器仍能找到它"
+         (eq extension (eikonal.base:find-extension "rich-text")))
+  (check "扩展自己的登记带来源"
+         (search "rich-text"
+                 (eikonal.base:extension-source-string extension)))
+  (check "LOADED-P 记在加载后的对象上"
+         (eikonal.extensions:extension-loaded-p "rich-text")))
+
+(format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(format t "~&@@@ DONE~%")
+(finish-output)

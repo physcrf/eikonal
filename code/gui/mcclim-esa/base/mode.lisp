@@ -18,3 +18,37 @@
     (if maker
         (funcall maker buffer)
         (make-instance 'fundamental-syntax:view :buffer buffer))))
+
+(defun %fallback-command-table ()
+  "没有模式表时退回 `FUNDAMENTAL-TABLE`；它还没建好就退回 `GLOBAL-TABLE`。
+
+FUNDAMENTAL-TABLE 在 EIKONAL.CLIM.VIEW.FUNDAMENTAL 包里，而本系统不能依赖它
+（那个系统依赖本系统），所以按**名字**在运行时找符号，不在读代码时写包限定名。"
+  (or (let ((package (find-package '#:eikonal.clim.view.fundamental)))
+        (when package
+          (multiple-value-bind (symbol status)
+              (find-symbol "FUNDAMENTAL-TABLE" package)
+            (when status
+              (eikonal.clim:find-command-table symbol :errorp nil)))))
+      (eikonal.clim:find-command-table 'global-table :errorp nil)))
+
+(defun effective-command-table (buffer)
+  "BUFFER 的有效命令表：局部 minor、major、global minor 的表按优先级叠起来。
+
+单张表直接返回它；多张就现造一张匿名 CLIM 命令表，`:INHERIT-FROM` 的顺序就是
+优先级（CLIM 先查第一张）。结果缓存在 BUFFER 上，模式一变由
+`BASE:INVALIDATE-BUFFER-COMMAND-TABLE` 丢掉。
+
+没有模式、或模式都没带表时退回 `FUNDAMENTAL-TABLE`——和没有模式时的老行为一致。"
+  (or (base:buffer-command-table-cache buffer)
+      (let* ((designators (base:active-mode-command-tables buffer))
+             (tables (loop for designator in designators
+                           for table = (eikonal.clim:find-command-table
+                                        designator :errorp nil)
+                           when table collect table))
+             (table (cond ((null tables) (%fallback-command-table))
+                          ((null (cdr tables)) (first tables))
+                          (t (eikonal.clim:make-command-table
+                              nil :inherit-from tables :errorp nil)))))
+        (setf (base:buffer-command-table-cache buffer) table)
+        table)))

@@ -418,3 +418,10 @@ they move over a character."
                       :scale ,(formula-scale object)
                       :ink ,(base:document-value-form (formula-ink object))))
 
+
+;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.EXTENSIONS 里那份声明让它
+;;; **还没加载**时也能被 LIST-EXTENSIONS 枚举到。两处名字相同，加载时后者覆盖前者，
+;;; 加载器会在加载完再按名字取一次，把 LOADED-P 记到新对象上。
+(base:define-extension "math"
+    :description "TeX 数学排版：公式对象与行内公式视图"
+    :systems ("eikonal.math"))

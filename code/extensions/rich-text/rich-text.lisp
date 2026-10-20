@@ -123,3 +123,9 @@ cursor, and step over it.  VIEW is unused; DECLARE is not allowed here."
                                 :text-style (or style (eikonal.clim:medium-text-style stream))
                                 :ink (or ink eikonal.clim:+black+))
       (eikonal.clim:draw-text* stream (rich-text-text object) x y))))
+
+;;; 见 MATH-OBJECTS.LISP 末尾：直接加载也能登记，EIKONAL.EXTENSIONS 里的那份声明
+;;; 负责让未加载的系统可枚举。
+(base:define-extension "rich-text"
+    :description "富文本对象：缓冲区之外的属性表与行内对象"
+    :systems ("eikonal.rich.text"))

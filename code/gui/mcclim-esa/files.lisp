@@ -168,11 +168,17 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 正文从盘上读进来（.eik 走文档，其余按 UTF-8 纯文本，见 READ-PATH-INTO-BUFFER）。
 
 **filepath 要在读之前记上**：读的一侧（还有「改了没改」的判断、C-x C-s 存回哪儿）都是
-照 filepath 认这块缓冲区是哪个文件的。"
+照 filepath 认这块缓冲区是哪个文件的。
+
+读完按文件类型选 major mode（见 BASE:FIND-MODE-FOR-PATHNAME）：显式 `-*- mode:`、
+精确文件名、shebang、后缀，四选一；没有关联就保持没有模式（fundamental 行为）。"
   (let ((buffer (base:make-empty-standard-buffer)))
     (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
     (setf (buf:filepath buffer) (base:object-path object))
     (read-path-into-buffer buffer (base:object-path object))
+    (let ((mode (base:find-mode-for-pathname (base:object-path object))))
+      (when mode
+        (set-buffer-mode buffer mode frame)))
     buffer))
 
 (defun open-path (input)

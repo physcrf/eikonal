@@ -31,8 +31,17 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
 
 每个显示着 BUFFER 的窗格都会换成按 MODE 建的新视图（同一个缓冲区在分区里可以有好几个
 窗格，都得换）。缓冲区自己的编辑器变量不受影响——模式给的是默认值，用户设过的值仍然
-压过它（见 BASE:EDITOR-VARIABLE）。"
+压过它（见 BASE:EDITOR-VARIABLE）。
+
+模式自己的钩子（`MODE-HOOK`，参数是 BUFFER）在换视图之前跑：钩子可能给缓冲区加
+装饰或改变量，视图建出来就该看见它们。钩子报错只报一条消息，不把切模式本身打断
+（同 INIT-FILE 的处理：配置错误不该让人卡在命令循环里）。"
   (setf (base:buffer-mode buffer) mode)
+  (base:invalidate-buffer-command-table buffer)
+  (handler-case
+      (base:run-mode-hook buffer mode)
+    (error (condition)
+      (mini:display-message "模式钩子出错：~a" condition)))
   (when frame
     (let ((displayed nil))
       (dolist (pane (frame:windows frame))
@@ -86,3 +95,32 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
     ((mode 'mode :prompt "Mode"))
   "把当前缓冲区换到 MODE。"
   (set-buffer-mode (frame:current-buffer) mode))
+
+;;; ---------------------------------------------------------------------------
+;;; M-x toggle-minor-mode
+;;; ---------------------------------------------------------------------------
+
+;;; minor mode 自己的呈现类型：补全只列 minor，不把 major 混进来。`mode` 那个类型
+;;; 仍只列 major（`ALL-MODES` 已经过滤）。
+(eikonal.clim:define-presentation-type minor-mode () :inherit-from t)
+
+(eikonal.clim:define-presentation-method eikonal.clim:accept
+    ((type minor-mode) stream (view eikonal.clim:textual-view) &key &allow-other-keys)
+  "让用户从已登记的 minor mode 里挑一个，按名字补全。"
+  (multiple-value-bind (object success string)
+      (eikonal.clim:completing-from-suggestions (stream)
+        (dolist (mode (base:all-minor-modes))
+          (eikonal.clim:suggest (base:mode-name mode) mode)))
+    (if success
+        object
+        (eikonal.clim:simple-parse-error "~a 不是已知的 minor mode 名" string))))
+
+(eikonal.clim:define-command (com-toggle-minor-mode :name "Toggle minor mode"
+                                                   :command-table global-table)
+    ((mode 'minor-mode :prompt "Minor mode"))
+  "在当前缓冲区上打开/关掉 MODE。"
+  (let* ((buffer (frame:current-buffer))
+         (was-active (base:minor-mode-active-p buffer mode)))
+    (base:toggle-minor-mode buffer mode)
+    (mini:display-message "~a：~a" (base:mode-name mode)
+                          (if was-active "关掉" "打开"))))

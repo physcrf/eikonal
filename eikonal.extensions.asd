@@ -2,34 +2,35 @@
 ;;;;
 ;;;; The core editor (EIKONAL.CLIM) is language-neutral: it ships the
 ;;;; fundamental view and the generic editing command tables, and it depends on
-;;;; no syntax analyzer.  Everything language-specific is an extension that
-;;;; enters here.
+;;;; no syntax analyzer.  Everything language-specific is an extension.
 ;;;;
-;;;; Adding an extension means:
+;;;; An extension now has two halves:
 ;;;;
-;;;;   1. write it as its own ASDF system, somewhere under CODE/, that brings
-;;;;      its own view or object classes along;
-;;;;   2. list the system in the :DEPENDS-ON below - if you want it loaded by
-;;;;      default.  A system that is not listed is still buildable on its own:
-;;;;          (asdf:load-system "my-extension")
-;;;;      which is how a display extension that only some users want - the
-;;;;      formulas in CODE/EXTENSIONS/MATH, say - stays out of the way.
+;;;;   1. its own ASDF system, somewhere under CODE/, that brings its own view,
+;;;;      mode, object classes or file-type associations along;
+;;;;   2. a declaration in the manifest (see CODE/EXTENSIONS/REGISTRY.LISP):
+;;;;      name, description, systems, modes, file types, hooks.
 ;;;;
-;;;; Loading this system is therefore the single opt-in step that turns the
-;;;; core editor into "the editor with the extensions I asked for".  The core
-;;;; never loads it on its own, and the extensions themselves depend only on
-;;;; the core base - not on the application system - so that a language
-;;;; extension never drags the GUI in by itself.
+;;;; The manifest is what M-x / the audit can enumerate; loading still goes
+;;;; through ASDF.  A system that is not declared here is still buildable on its
+;;;; own: (asdf:load-system "my-extension").  A declared extension can be loaded
+;;;; on demand with (eikonal.extensions:load-extension "math") — or all at once
+;;;; with LOAD-DEFAULT-EXTENSIONS.
+;;;;
+;;;; The default list is deliberately EMPTY: MATH and RICH-TEXT are display
+;;;; support that only some users want, so they are declared but not loaded
+;;;; unless asked for.
 ;;;;
 ;;;;   (asdf:load-system "eikonal.clim")        ; the core editor
-;;;;   (asdf:load-system "eikonal.extensions")  ; plus what I asked for
+;;;;   (asdf:load-system "eikonal.extensions")  ; the manifest + loader
+;;;;   (eikonal.extensions:load-extension "math")
 ;;;;   (eikonal.clim.base:climacs)
 
 (defsystem "eikonal.extensions"
-  ;; The default list is deliberately EMPTY right now: the Common Lisp language
-  ;; support that used to be here (analyzer, CL view, indentation) was removed
-  ;; from the tree, and what remains under CODE/EXTENSIONS - MATH and RICH-TEXT
-  ;; - is "only if you want it" display support that stays out of the way
-  ;; ((asdf:load-system "eikonal.math") loads it explicitly).  Add a language
-  ;; system back here when there is one again.
-  :depends-on ())
+  :description "Extension manifest and on-demand loader for eikonal"
+  :depends-on ("eikonal.base"
+               ;; The loader is the only place that talks to ASDF; the base
+               ;; registry stays a pure data structure.
+               "asdf")
+  :serial t
+  :components ((:file "code/extensions/registry")))

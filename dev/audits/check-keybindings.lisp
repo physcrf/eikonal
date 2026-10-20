@@ -65,9 +65,16 @@
 (let ((failures 0)
       (insert-command 'eikonal.clim.base::com-insert-item))
   (flet ((unbound-command (gestures)
-           (eikonal.esclados.command.processor:command-for-unbound-gestures
-            (allocate-instance (find-class 'eikonal.clim.base::climacs))
-            gestures))
+           ;; ALLOCATE-INSTANCE 不跑 initform；`command-for-unbound-gestures`
+           ;; 会读 `chat-transcript-active`，这里先把它置成 NIL（审计只测
+           ;; 手势分派，不测 frame 初始化）。
+           (let ((frame (allocate-instance
+                         (find-class 'eikonal.clim.base::climacs))))
+             (setf (slot-value frame
+                               'eikonal.clim.base::chat-transcript-active)
+                   nil)
+             (eikonal.esclados.command.processor:command-for-unbound-gestures
+              frame gestures)))
          (check (name got expected)
            (if (equal got expected)
                (format t "~&@@@ 通过 ~a~%" name)

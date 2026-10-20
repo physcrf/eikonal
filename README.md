@@ -87,7 +87,7 @@ minimal driver 跑回合，装哪棵树分 minimal / standard 两档，见「快
 EIKONAL_RUN=1 ./run.sh
 ```
 
-连扩展一起加载，扩展默认不加载
+加载扩展清单（清单本身不加载 math / rich-text；它们仍按需加载）
 
 ```sh
 EIKONAL_EXTENSIONS=1 ./run.sh
@@ -97,6 +97,7 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 
 ```lisp
 (ql:quickload "eikonal.clim")
+(eikonal.extensions:load-extension "math")   ; 需要先 (asdf:load-system "eikonal.extensions")
 (eikonal.clim.base:climacs)
 ```
 
@@ -202,7 +203,8 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
 分四块。
 
 * [`code/base/`](code/base) 语言中立的编辑器核心。缓冲区协议、视图基类、分析器
-  接口、属性表（decorations）、模式机制、应用与条件。
+  接口、属性表（decorations）、模式机制（major/minor/global minor）、钩子、
+  文件类型关联、扩展清单、应用与条件。
 * [`code/syntax/fundamental/`](code/syntax/fundamental) 纯文本（fundamental）语法，
   对应的分析器与视图。
 * [`code/gui/mcclim-esa/`](code/gui/mcclim-esa) GUI 层。frame 与窗口布局、切缓冲区
@@ -230,13 +232,14 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
   跑它**（`load-document` 返回页面），对象由 CL 标准的 `make-load-form` 写成它自己的
   构造函数名加参数（公式与富文本各有方法，颜色与文本样式 McCLIM 自带）。
 * [`code/gui/mcclim-esa/files.lisp`](code/gui/mcclim-esa/files.lisp) 打开路径与存盘：
-  按后缀分派（`.eik` 还是纯文本）、`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`，
-  以及「打开文件时把正文读进来」。
+  按后缀分派（`.eik` 还是纯文本）、按文件类型自动设 major mode、`C-x C-f` / `C-x C-s` /
+  `C-x C-w` / `C-M-O`，以及「打开文件时把正文读进来」。
 * [`code/gui/mcclim-esa/buffers.lisp`](code/gui/mcclim-esa/buffers.lisp) `C-x b`：
   迷你缓冲上按名字切缓冲区，TAB 补全、空输入是上一个缓冲区、不认识的名字开一块新的
   （`chat.lisp` 的读行那条路也在这里加上了补全与取消）。
-* [`code/extensions/`](code/extensions) 扩展。`math/` 把 TeX 盒变成行内公式，
-  带符号表与度量数据；`rich-text/` 是富文本对象。
+* [`code/extensions/`](code/extensions) 扩展与清单。`math/` 把 TeX 盒变成行内公式，
+  带符号表与度量数据；`rich-text/` 是富文本对象；`registry.lisp` 是
+  `eikonal.extensions` 的清单与按需加载入口（`list-extensions` / `load-extension`）。
 
 ### McCLIM（独立仓 [physcrf/mcclim](https://github.com/physcrf/mcclim)）
 
@@ -317,9 +320,10 @@ LaTeX 书稿（`eikonal.tex` 与各章）、富文本架构文档 `rich-text.md`
 ## 架构要点
 
 **核心语言中立。** 核心只带 fundamental 视图与通用命令表，不加载任何语法分析器。
-语言支持经 [eikonal.extensions.asd](eikonal.extensions.asd) 进入，目前该入口是空壳，
-Common Lisp 语言支持已从树里删除。加一门语言要写一个模式，三步见
-[documentation/local-progress.md](documentation/local-progress.md) 第 4 节。
+语言支持经 [eikonal.extensions.asd](eikonal.extensions.asd) 的清单进入：每个扩展声明
+自己的 ASDF 系统、模式、文件类型与钩子，`(eikonal.extensions:load-extension "名字")`
+按需加载。Common Lisp 语言支持已从树里删除，加一门语言要写一个模式 + 文件类型关联，
+四步见 [documentation/local-progress.md](documentation/local-progress.md) 第 4 节。
 
 **四类对象都是 Lisp 对象。** 富文本用缓冲区之外的属性表加行内对象协议实现，
 图片直接用 CLIM pattern，公式用 typesetting 的 TeX 盒，它们经 CLIM presentation
@@ -328,8 +332,11 @@ Common Lisp 语言支持已从树里删除。加一门语言要写一个模式�
 **布局按行实测。** fundamental 视图记每行自己的宽高，支持一行内多段样式、行内
 对象与软换行，光标与命中测试都走同一套几何协议。
 
-**模式是组合。** 一个模式包含命令表、每缓冲区状态、编辑器变量与视图工厂，
-用 `M-x Set mode` 切换，状态放在缓冲区上。
+**模式是组合，并且分 major / minor。** major mode 决定视图与基础命令表，minor mode
+只叠命令表/钩子，`DEFINE-GLOBAL-MINOR-MODE` 对所有缓冲区生效；命令表按
+局部 minor → major → global minor 叠，状态放在缓冲区上。模式切换会跑
+`<名字>-HOOK`；`M-x Toggle minor mode` 开关 minor；打开文件按显式 modeline →
+精确文件名 → shebang → 后缀自动选 major mode（`FIND-MODE-FOR-PATHNAME`）。
 
 **对象是上下文，聊天是后端协议。** 目录与文件都是对象，每个对象是一个标签页的锚点；
 聊天以对象的锚点目录为工作目录去问模型，同一个锚点共享同一条对话（文件对象的锚点取
@@ -348,14 +355,14 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的三十二个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 742 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
+`dev/audits/` 下的三十三个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 778 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
 `check-math-objects` 59、`check-chat-questions` 43、`check-chat-history` 43、
 `check-file-io` 41、`check-chat-fold` 37、`check-chat-store` 37、
-`check-buffer-switch` 36、`check-chat-harness` 31、`check-rich-text-objects` 25、
-`check-chat-stream` 10、`check-init-file` 11、`check-analyzer-lines` 7、
-`check-chat-interrupt` 18、`check-chat-reasoning` 15、`check-chat-status` 16、
-`check-chat-stall` 16），另有
+`check-buffer-switch` 36、`check-extensions` 36、`check-chat-harness` 31、
+`check-rich-text-objects` 25、`check-chat-stream` 10、`check-init-file` 11、
+`check-analyzer-lines` 7、`check-chat-interrupt` 18、`check-chat-reasoning` 15、
+`check-chat-status` 16、`check-chat-stall` 16），另有
 typesetting 自身的 639 项。`check-chat-harness` 与 `check-chat-questions` 会拉进整棵
 harness 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 另有真窗口的探针 `dev/repl/probe-chat-panel.lisp`（开编辑器，**开窗默认只留聊天面板、`C-x e`

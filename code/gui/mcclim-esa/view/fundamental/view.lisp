@@ -1750,17 +1750,15 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
   (update-analyzer view analyzer))
 
 (defmethod clim-base:command-table ((view fundamental-syntax:view))
-  "这个视图的按键在哪张命令表里查：缓冲区当前模式给的那张；缓冲区没有模式（或模式没
-带表）就退回 FUNDAMENTAL-TABLE —— 也就是没有模式时的老行为。
+  "这个视图的按键在哪张命令表里查：缓冲区当前模式（加开着的 minor mode）给的那张。
 
 读的是**缓冲区**的模式，不是视图的：一个缓冲区可以在多个窗格里各有一个视图（窗口分区
 就是这样），而模式是缓冲区的东西（见 BASE:MODE-LISP），所以分区出来的两块查到的按键
-必须一样。改缓冲区的模式就换掉了这里的答案，命令表不用另外去动。
+必须一样。改缓冲区的模式、开关 minor mode 都会让缓存失效，命令表不用另外去动。
 
-模式给的是**表的指称**（表名符号/字符串，或者表对象本身），在这里解成表：模式那一层
-与界面管理器无关，不认得表名怎么查（FIND-COMMAND-TABLE 两种都收）。"
-  (let* ((buffer (base:buffer (base:analyzer view)))
-         (mode (and buffer (base:buffer-mode buffer)))
-         (designator (and mode (base:mode-command-table mode))))
-    (or (and designator (eikonal.clim:find-command-table designator :errorp nil))
+叠表本身在 `CLIM-BASE:EFFECTIVE-COMMAND-TABLE` 里：局部 minor 优先于 major，major
+优先于 global minor；没有模式、或模式都没带表时退回 FUNDAMENTAL-TABLE。"
+  (let ((buffer (base:buffer (base:analyzer view))))
+    (if buffer
+        (clim-base:effective-command-table buffer)
         (eikonal.clim:find-command-table 'fundamental-table))))

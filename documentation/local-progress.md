@@ -185,7 +185,17 @@ esclados.patch          92 行（3 个文件）
 
 核心**没有**视图注册表，也**没有**默认的模式对象：开缓冲区时直接实例化 fundamental 视图，
 `buffer-mode` 是 NIL 就等于「fundamental 行为」（命令表 `fundamental-table`、视图纯文本）。
-加一门语言 = 写一个**模式**，三步：
+
+现在的模式系统按 Emacs / Lem 的分工做成了三层：
+
+* **major mode**：`DEFINE-MODE` 定义，决定视图、基础命令表和变量默认值；一个缓冲区一个。
+* **minor mode**：`DEFINE-MINOR-MODE` 定义，只叠命令表和钩子，不换视图；一个缓冲区可以
+  开任意多个，`DEFINE-GLOBAL-MINOR-MODE` 定义的则对所有缓冲区生效。
+* **钩子**：`DEFINE-HOOK` / `ADD-HOOK` / `RUN-HOOK`；`DEFINE-MODE` 默认给
+  `<名字>-HOOK`，`SET-BUFFER-MODE` 换模式时跑，参数是缓冲区。`ADD-HOOK :BUFFER` 挂
+  缓冲区局部层，语义同 Emacs（局部表里有 `T` 才连全局一起跑）。
+
+加一门语言 = 写一个**模式 + 文件类型关联**，四步：
 
 1. 定义模式自己的命令表：`(eikonal.clim:define-command-table 名字 :inherit-from
    (eikonal.clim.view.fundamental:fundamental-table))` —— 继承 fundamental-table 是为了
@@ -197,24 +207,48 @@ esclados.patch          92 行（3 个文件）
         :parent 某个父模式            ; 可选，变量沿这条链继承
         :variables ((缩进宽度 4))     ; 可选
         :command-table '那张表        ; 可选，**指称**（符号/字符串/表对象）
+        :hook 我的模式-hook           ; 可选，不给就是 我的模式-hook
         :view-maker #'造视图)         ; 可选，一个参数的函数（缓冲区 → 视图）
      ;; 这里给这张表绑按键
      )
    ```
    视图工厂返回 `eikonal.syntax.fundamental:view` 的子类实例（富文本/公式的机制就在那
    个视图上，见 §6.3 与 `documentation/rich-text.md`）。
-3. 写进 `eikonal.extensions.asd` 的 `:depends-on`（模式随扩展系统一起加载）。
+3. 把后缀/文件名/shebang 关联到模式（可选）：
+   ```lisp
+   (eikonal.base:define-file-type ("foo" "bar") 我的模式)
+   (eikonal.base:define-file-association ("Makefile") 我的模式)
+   (eikonal.base:define-interpreter-mode ("mylang") 我的模式)
+   ```
+   打开文件时 `MAKE-FILE-BUFFER` 调 `FIND-MODE-FOR-PATHNAME`，匹配顺序是
+   **显式 `-*- mode: … -*-` → 精确文件名 → shebang → 后缀**。
+4. 在扩展清单里声明（这样 `M-x`/审计/用户都能枚举到它）：
+   ```lisp
+   (eikonal.base:define-extension "mylang"
+       :description "…"
+       :systems ("eikonal.mylang")
+       :modes (我的模式)
+       :file-types ("foo" "bar"))
+   ```
+   然后把系统加进 `eikonal.extensions` 的 `*KNOWN-EXTENSIONS*`，或直接
+   `(eikonal.extensions:load-extension "mylang")`。清单只登记元数据；加载仍然走 ASDF。
+   扩展系统也可以在加载时自己调 `DEFINE-EXTENSION`（同一个宏），这样不必改中央表；
+   `*KNOWN-EXTENSIONS*` 的作用是让**还没加载**的系统也能被枚举到。
 
 切模式用 `M-x Set mode`（`com-set-mode`），它会换掉显示这个缓冲区的每个窗格上的视图，
-并保持标签表不变。缓冲区局部变量用 `(setf (eikonal.base:editor-variable 缓冲区 名字) 值)`，
-查找顺序是**缓冲区 → 模式（沿父链）→ 全局表 → 调用方给的默认值**。
+并保持标签表不变；minor mode 用 `M-x Toggle minor mode` 开关。命令表是**叠**出来的：
+局部 minor 优先于 major，major 优先于 global minor（见 GUI 的
+`EFFECTIVE-COMMAND-TABLE`）。缓冲区局部变量用
+`(setf (eikonal.base:editor-variable 缓冲区 名字) 值)`，查找顺序是**缓冲区 → major
+mode（沿父链）→ 局部 minor（最近开的优先）→ global minor → 全局表 → 调用方给的默认值**。
 
 Common Lisp 原来走的是另一条路（分析器在 `eikonal.syntax.common.lisp`，GUI 侧是
 `eikonal.clim.common.lisp.view`），**没有任何特殊待遇**；这套东西后来整体从树里
-删掉了（见 §0），所以扩展入口现在是空的 —— 加回语言支持时就按上面三步走。
+删掉了（见 §0），所以扩展入口现在是空的 —— 加回语言支持时就按上面四步走。
 
-**还没做**：minor mode、按文件类型自动选模式（`com-find-file` 现在有了，选模式那张表
-接上去就有调用者了）、模式 hook。
+**还没做**：按项目/目录的 `dir-locals` 覆盖、命令的 source location（CLIM 的
+`DEFINE-COMMAND` 还记不到定义文件）、卸载已加载的扩展（ASDF 没有 unload；只能重启）、
+扩展清单的自动扫描/包管理器（现在是 `code/extensions/registry.lisp` 里的一张表）。
 
 ## 5. 怎么构建 / 运行 / 调试
 

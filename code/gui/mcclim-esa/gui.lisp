@@ -85,14 +85,17 @@
                      (chat-directory-and-model-line info-pane session))
              (format info-pane " 写一条给 AI（回车发出，Escape 回编辑器）"))))
       (t
-       (let* ((clim-view (eikonal.clim:stream-default-view pane))
+       (let* ((buffer (frame:current-buffer))
+              (clim-view (eikonal.clim:stream-default-view pane))
               (climacs-view (climacs-view clim-view))
-              (object (buffer-object (frame:current-buffer))))
+              (object (buffer-object buffer))
+              (minor-modes (base:active-minor-mode-names buffer)))
          (format info-pane
-                 " ~@[~a · ~]~a (~a)"
+                 " ~@[~a · ~]~a (~a)~@[ [~{~a~^, ~}]~]"
                  (and object (base:object-name object))
-                 (utils:name (frame:current-buffer))
-                 (base:view-name climacs-view)))))))
+                 (utils:name buffer)
+                 (base:view-name climacs-view)
+                 minor-modes))))))
 
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
