@@ -336,7 +336,15 @@ LaTeX 书稿（`eikonal.tex` 与各章）、富文本架构文档 `rich-text.md`
 只叠命令表/钩子，`DEFINE-GLOBAL-MINOR-MODE` 对所有缓冲区生效；命令表按
 局部 minor → major → global minor 叠，状态放在缓冲区上。模式切换会跑
 `<名字>-HOOK`；`M-x Toggle minor mode` 开关 minor；打开文件按显式 modeline →
-精确文件名 → shebang → 后缀自动选 major mode（`FIND-MODE-FOR-PATHNAME`）。
+目录级 `.eikonal-modes` → 精确文件名 → shebang → 后缀自动选 major mode
+（`FIND-MODE-FOR-PATHNAME`）。目录配置支持 `:file-types` / `:file-names` /
+`:interpreters` / `:mode`，最近的目录先赢；`*read-eval*` 关掉，只当数据读。
+
+**注册表都带来源。** 模式和扩展记 `SOURCE-LOCATION`；内部命令走
+`EIKONAL.CLIM.BASE:DEFINE-COMMAND` 包装，命令符号 → 定义文件也进注册表
+（`COMMAND-SOURCE`）。扩展可以 `DISABLE-EXTENSION` / `ENABLE-EXTENSION` /
+`UNLOAD-EXTENSION`：禁用后拒绝再加载；ASDF 没有 unload，已进镜像的代码仍在，
+真正卸载要重启（见 `local-progress.md`）。
 
 **对象是上下文，聊天是后端协议。** 目录与文件都是对象，每个对象是一个标签页的锚点；
 聊天以对象的锚点目录为工作目录去问模型，同一个锚点共享同一条对话（文件对象的锚点取
@@ -356,10 +364,10 @@ sbcl --non-interactive --load check-math-forms.lisp
 ```
 
 `dev/audits/` 下的三十三个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 778 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
+合计 792 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
 `check-math-objects` 59、`check-chat-questions` 43、`check-chat-history` 43、
 `check-file-io` 41、`check-chat-fold` 37、`check-chat-store` 37、
-`check-buffer-switch` 36、`check-extensions` 36、`check-chat-harness` 31、
+`check-buffer-switch` 36、`check-extensions` 50、`check-chat-harness` 31、
 `check-rich-text-objects` 25、`check-chat-stream` 10、`check-init-file` 11、
 `check-analyzer-lines` 7、`check-chat-interrupt` 18、`check-chat-reasoning` 15、
 `check-chat-status` 16、`check-chat-stall` 16），另有

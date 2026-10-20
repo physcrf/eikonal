@@ -36,7 +36,7 @@
               :else :if (eq section :key)
                 :collect item :into key
             :finally (return (values required key)))
-    `(eikonal.clim:define-command (,function-name :command-table ,command-table
+    `(eikonal.clim.base:define-command (,function-name :command-table ,command-table
                                           :name          ,name)
          (,@required &key ,@key (buffer 'buffer :default (current-buffer)))
        ,@body)))
@@ -45,7 +45,7 @@
                                           &optional keystroke)
                                          &body arguments)
   `(progn
-     (eikonal.clim:define-command (,name :name t :command-table ,command-table)
+     (eikonal.clim.base:define-command (,name :name t :command-table ,command-table)
          ()
        (,base-command ,@arguments))
 

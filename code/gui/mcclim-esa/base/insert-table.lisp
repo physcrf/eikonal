@@ -4,7 +4,7 @@
 
 (eikonal.clim:define-command-table ascii-insert-table)
 
-(eikonal.clim:define-command (com-insert-item :name          t
+(eikonal.clim.base:define-command (com-insert-item :name          t
                                       :command-table ascii-insert-table)
     ((item 'character))
   (let* ((buffer (current-buffer))

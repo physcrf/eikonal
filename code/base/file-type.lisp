@@ -9,7 +9,7 @@
 ;;;
 ;;; 再加一条文件第一行/第二行的 `-*- mode: foo; ... -*-`。匹配顺序是：
 ;;;
-;;;   显式 modeline → 精确文件名 → shebang → 后缀
+;;;   显式 modeline → 目录级 `.eikonal-modes` → 精确文件名 → shebang → 后缀
 ;;;
 ;;; 显式指令优先于命名约定，和 Emacs 的 `SET-AUTO-MODE` 一致；Lem 的顺序略不同（先
 ;;; 文件名/后缀再 shebang/modeline），这里取更不容易「猜错」的那一个。
@@ -152,6 +152,7 @@
              (loop for line in lines
                    for mode = (%modeline-mode line)
                    when mode return mode))
+        (find-directory-mode-for-pathname pathname lines)
         (%mode-designator-mode
          (cdr (assoc (%normalize-name name)
                      *file-name-associations* :test #'equal)))

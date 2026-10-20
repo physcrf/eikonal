@@ -487,16 +487,16 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
 ;;; 命令与按键
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.clim:define-command (com-split-window :name "Split window" :command-table climacs)
+(eikonal.clim.base:define-command (com-split-window :name "Split window" :command-table climacs)
     ((direction 'keyword :default :horizontal :prompt "direction"))
   "把当前窗格一分为二（:horizontal 并排，:vertical 上下）。"
   (split-window eikonal.clim:*application-frame* direction))
 
-(eikonal.clim:define-command (com-delete-window :name "Delete window" :command-table climacs) ()
+(eikonal.clim.base:define-command (com-delete-window :name "Delete window" :command-table climacs) ()
   "关掉当前窗格（只剩一块时不动）。"
   (delete-window eikonal.clim:*application-frame*))
 
-(eikonal.clim:define-command (com-delete-other-windows :name "Delete other windows"
+(eikonal.clim.base:define-command (com-delete-other-windows :name "Delete other windows"
                                                :command-table climacs) ()
   "只留当前窗格。"
   (delete-other-windows eikonal.clim:*application-frame*))
@@ -511,7 +511,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
 ;;; C-x e：开/关右侧编辑区。**开窗默认是关**（只留聊天面板，见 FRAME 的 EDITOR-VISIBLE-P
 ;;; 与 SET-EDITOR-VISIBLE）。C-x 一族是文件那几条（C-x C-f / C-x C-s / C-x C-w /
 ;;; C-x C-x），C-x e 空着。
-(eikonal.clim:define-command (com-toggle-editor :name "Toggle the editor area"
+(eikonal.clim.base:define-command (com-toggle-editor :name "Toggle the editor area"
                                         :command-table global-table) ()
   "开/关右侧编辑区：关掉时聊天面板铺满整幅（开窗默认就是关）。"
   (let ((frame eikonal.clim:*application-frame*))

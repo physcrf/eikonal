@@ -168,7 +168,7 @@
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.clim:define-command (com-execute-extended-command
+(eikonal.clim.base:define-command (com-execute-extended-command
                               :name "Execute extended command (M-x)"
                               :command-table global-table) ()
   "M-x：迷你缓冲上读一个命令名（TAB 补全），必填参数逐个读，然后执行。

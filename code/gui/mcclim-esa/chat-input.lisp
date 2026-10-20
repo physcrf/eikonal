@@ -400,7 +400,7 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
     (when (and character (graphic-char-p character))
       (list 'com-insert-item character))))
 
-(eikonal.clim:define-command (com-chat-refresh :name "Refresh the chat panel"
+(eikonal.clim.base:define-command (com-chat-refresh :name "Refresh the chat panel"
                                                ;; global-table 的道理同
                                                ;; COM-ANSWER-USER-QUESTION：这条命令由
                                                ;; 回合线程排队请 frame 线程执行，而命令循环
@@ -416,7 +416,7 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
       ;; REFRESH-CHAT-TRANSCRIPT / REFRESH-CHAT-TRANSCRIPT-LIVE 里）。
       (refresh-chat-transcript-live frame))))
 
-(eikonal.clim:define-command (com-chat-refresh-all :name "Refresh the chat panel (full)"
+(eikonal.clim.base:define-command (com-chat-refresh-all :name "Refresh the chat panel (full)"
                                                    ;; 同 COM-CHAT-REFRESH：由别的线程（折叠摘要
                                                    ;; 生成那条）排队请 frame 线程执行。
                                                    :command-table global-table) ()
@@ -426,7 +426,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'climacs)
       (refresh-chat-transcript frame))))
 
-(eikonal.clim:define-command (com-chat-refresh-status :name "Refresh the chat status line"
+(eikonal.clim.base:define-command (com-chat-refresh-status :name "Refresh the chat status line"
                                                       ;; global-table 的道理同 COM-CHAT-REFRESH：
                                                       ;; 这条命令由回合线程（那口钟）排队请
                                                       ;; frame 线程执行。
@@ -436,7 +436,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'climacs)
       (refresh-chat-status frame))))
 
-(eikonal.clim:define-command (com-chat-refresh-live :name "Refresh the live thinking view"
+(eikonal.clim.base:define-command (com-chat-refresh-live :name "Refresh the live thinking view"
                                                    ;; 同 COM-CHAT-REFRESH-STATUS：由那口钟排队
                                                    ;; 请 frame 线程执行。
                                                    :command-table global-table) ()
@@ -445,7 +445,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'climacs)
       (refresh-live-reasoning frame))))
 
-(eikonal.clim:define-command (com-chat-reclaim-trees :name "Reclaim idle agent trees"
+(eikonal.clim.base:define-command (com-chat-reclaim-trees :name "Reclaim idle agent trees"
                                                     :command-table global-table) ()
   "手动拆掉没有 agent 的空闲树（harness 后端；自动回收见 EIKONAL_HARNESS_TREE_IDLE_SECONDS）。
 

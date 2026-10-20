@@ -48,7 +48,7 @@
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.clim:define-command (com-switch-to-buffer-by-name
+(eikonal.clim.base:define-command (com-switch-to-buffer-by-name
                               :name "Switch buffer (C-x b)"
                               :command-table climacs) ()
   "C-x b：迷你缓冲上读一个缓冲区名字（TAB 补全到最长公共前缀）。

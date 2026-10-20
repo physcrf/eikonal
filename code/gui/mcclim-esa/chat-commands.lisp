@@ -53,7 +53,7 @@
       (when buffer
         (show-chat-session frame (buffer-chat-session buffer))))))
 
-(eikonal.clim:define-command (com-chat-write :name "Write a chat message"
+(eikonal.clim.base:define-command (com-chat-write :name "Write a chat message"
                                              :command-table global-table) ()
   "把字交给输入框（也可以直接点它那三行）。
 
@@ -64,7 +64,7 @@
         (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
         (chat-input-focus frame))))
 
-(eikonal.clim:define-command (com-chat-scroll-to-bottom
+(eikonal.clim.base:define-command (com-chat-scroll-to-bottom
                                 :name "Scroll the chat panel to the bottom"
                                 :command-table global-table) ()
   "把对话面板滚回最新一条（与状态行右端那个 `↓` 同一个动作）。"
@@ -75,7 +75,7 @@
           (chat-scroll-transcript-to-bottom transcript)
           (refresh-chat-status frame))))))
 
-(eikonal.clim:define-command (com-chat-toggle-folded :name "Fold or unfold long messages"
+(eikonal.clim.base:define-command (com-chat-toggle-folded :name "Fold or unfold long messages"
                                                      :command-table global-table) ()
   "全部展开 / 全部收起这条会话里**要略缩的消息与过程串**（思考 + 超限的工具/正文；串打开
 后里面每条也一起翻）。
@@ -92,7 +92,7 @@
 (eikonal.clim:define-gesture-name :describe-chat-message :pointer-button-press
   (:left :shift))
 
-(eikonal.clim:define-command (com-describe-chat-message
+(eikonal.clim.base:define-command (com-describe-chat-message
                                 :name "Describe chat message"
                                 :command-table global-table)
     ((message 'chat-message-presentation :prompt "message"))
@@ -116,7 +116,7 @@
     (object)
   (list object))
 
-(eikonal.clim:define-command (com-new-chat :name "Start a new chat"
+(eikonal.clim.base:define-command (com-new-chat :name "Start a new chat"
                                            :command-table global-table) ()
   "为当前标签页的目录开一条**新对话**：面板清空，模型侧的上下文从头开始（M-x 里叫
 \"Start a new chat\"，也可按 C-x n）。
@@ -134,7 +134,7 @@
                 (show-chat-session frame session)
                 (mini:display-message "开了一条新对话")))))))
 
-(eikonal.clim:define-command (com-chat-interrupt :name "Interrupt the running turn"
+(eikonal.clim.base:define-command (com-chat-interrupt :name "Interrupt the running turn"
                                                  :command-table global-table) ()
   "请后端打断当前会话正在跑的那一个回合（M-x 里叫 \"Interrupt the running turn\"，也可按 C-c C-c）。
 
@@ -163,11 +163,11 @@
 (eikonal.clim:define-command-table chat-input-table
   :inherit-from (eikonal.clim.view.fundamental:fundamental-table))
 
-(eikonal.clim:define-command (com-chat-send :name "Send chat message"
+(eikonal.clim.base:define-command (com-chat-send :name "Send chat message"
                                             :command-table chat-input-table) ()
   (chat-input-send eikonal.clim:*application-frame*))
 
-(eikonal.clim:define-command (com-chat-leave-input :name "Leave the chat input"
+(eikonal.clim.base:define-command (com-chat-leave-input :name "Leave the chat input"
                                                    :command-table chat-input-table) ()
   (chat-input-leave eikonal.clim:*application-frame*))
 
@@ -175,11 +175,11 @@
 ;;; 移动」—— 在这里直接绑就**覆盖**了那一对，编辑区照旧按显示行移动（见
 ;;; BASE/MOTION-TABLE.LISP，那里一个字不动）。手势是**键名** `(:up)` / `(:down)`：SDL2
 ;;; 把箭头键报成没有字符的键名，写成字符手势永远匹配不上。
-(eikonal.clim:define-command (com-chat-history-previous :name "Previous chat input history"
+(eikonal.clim.base:define-command (com-chat-history-previous :name "Previous chat input history"
                                                         :command-table chat-input-table) ()
   (chat-input-history eikonal.clim:*application-frame* :previous))
 
-(eikonal.clim:define-command (com-chat-history-next :name "Next chat input history"
+(eikonal.clim.base:define-command (com-chat-history-next :name "Next chat input history"
                                                     :command-table chat-input-table) ()
   (chat-input-history eikonal.clim:*application-frame* :next))
 
@@ -232,31 +232,31 @@
 (eikonal.clim:define-command-table chat-transcript-table
   :inherit-from (global-table))
 
-(eikonal.clim:define-command (com-chat-transcript-previous
+(eikonal.clim.base:define-command (com-chat-transcript-previous
                               :name "Move the chat cursor up"
                               :command-table chat-transcript-table) ()
   "面板光标上移一行（到项首再按就跨到上一项的最后一行）。"
   (chat-transcript-move eikonal.clim:*application-frame* :previous))
 
-(eikonal.clim:define-command (com-chat-transcript-next
+(eikonal.clim.base:define-command (com-chat-transcript-next
                               :name "Move the chat cursor down"
                               :command-table chat-transcript-table) ()
   "面板光标下移一行（到项尾再按就跨到下一项的第一行）。"
   (chat-transcript-move eikonal.clim:*application-frame* :next))
 
-(eikonal.clim:define-command (com-chat-transcript-left
+(eikonal.clim.base:define-command (com-chat-transcript-left
                               :name "Move the chat cursor left"
                               :command-table chat-transcript-table) ()
   "面板光标左移一个字（到行首再按就跨到上一行的行尾）。"
   (chat-transcript-move eikonal.clim:*application-frame* :left))
 
-(eikonal.clim:define-command (com-chat-transcript-right
+(eikonal.clim.base:define-command (com-chat-transcript-right
                               :name "Move the chat cursor right"
                               :command-table chat-transcript-table) ()
   "面板光标右移一个字（到行尾再按就跨到下一行的行首）。"
   (chat-transcript-move eikonal.clim:*application-frame* :right))
 
-(eikonal.clim:define-command (com-chat-transcript-toggle-fold
+(eikonal.clim.base:define-command (com-chat-transcript-toggle-fold
                               :name "Unfold the message under the chat cursor"
                               :command-table chat-transcript-table) ()
   "Tab：展开 / 收起光标下面的那个折叠框（键是用户 2026-10-19 点名的）。
@@ -267,13 +267,13 @@
     (unless (chat-transcript-toggle-fold-at-cursor frame)
       (mini:display-message "光标下面没有可展开的内容"))))
 
-(eikonal.clim:define-command (com-chat-transcript-leave
+(eikonal.clim.base:define-command (com-chat-transcript-leave
                               :name "Leave the chat output"
                               :command-table chat-transcript-table) ()
   "Escape：把焦点交回输入框（接着打字；再按 Escape 才回编辑区）。"
   (chat-input-focus eikonal.clim:*application-frame*))
 
-(eikonal.clim:define-command (com-chat-transcript-ignore
+(eikonal.clim.base:define-command (com-chat-transcript-ignore
                               :name "Ignore the key"
                               :command-table chat-transcript-table) ()
   "焦点在面板上时打出来的普通字符：什么也不做（见
@@ -282,7 +282,7 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 
 ;;; 输出面板 / 输入框之间那道门：C-c C-p 去面板（p = panel），面板里 Escape / C-M-R 回
 ;;; 输入框。C-c C-p 在 C-c 前缀下还没有主（那条前缀目前只有 C-c C-c）。
-(eikonal.clim:define-command (com-chat-focus-transcript
+(eikonal.clim.base:define-command (com-chat-focus-transcript
                               :name "Focus the chat output"
                               :command-table global-table) ()
   "把焦点交给输出面板：方向键移动光标（上下按行、左右按字），Tab 展开光标下的折叠框。"

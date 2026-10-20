@@ -14,6 +14,8 @@
                (:file "mode")
                ;; 文件类型 → 模式的关联表（见 §4 的 auto-mode）。
                (:file "file-type")
+               ;; 目录级覆盖：项目目录里的 `.eikonal-modes`。
+               (:file "directory-modes")
                ;; 扩展清单：系统名、模式、文件类型、钩子与定义来源。
                (:file "extension")
                (:file "decorations")

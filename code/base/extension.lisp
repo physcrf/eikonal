@@ -15,7 +15,7 @@
 (defstruct (extension
              (:constructor make-extension
                  (&key name description systems modes file-types hooks commands
-                       source (loaded-p nil))))
+                       source (loaded-p nil) (enabled-p t))))
   "一个扩展的声明。NAME 是清单键（字符串，小写）；SYSTEMS 是 ASDF 系统名（字符串）。"
   (name "" :read-only t :type string)
   (description nil)
@@ -25,7 +25,10 @@
   (hooks '())
   (commands '())
   (source nil)
-  (loaded-p nil))
+  (loaded-p nil)
+  ;; 禁用只改这一格：已经加载进镜像的代码不会消失（ASDF 没有 unload），
+  ;; 但 LOAD-EXTENSION 会拒绝再加载它。见 EIKONAL.EXTENSIONS。
+  (enabled-p t))
 
 (defvar *extensions* (make-hash-table :test #'equalp)
   "扩展名（字符串，不分大小写）→ EXTENSION。")
@@ -51,6 +54,10 @@
             key
             (source-location-string (extension-source old))
             (source-location-string (extension-source extension))))
+    ;; 已经禁用的扩展被重新声明（比如它的系统又被加载了一次）时保留禁用状态；
+    ;; 否则加载时自己的 DEFINE-EXTENSION 会把用户的禁用悄悄撤销。
+    (when (and old (not (extension-enabled-p old)))
+      (setf (extension-enabled-p extension) nil))
     (setf (gethash key *extensions*) extension)
     extension))
 

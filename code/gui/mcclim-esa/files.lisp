@@ -219,7 +219,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.clim:define-command (com-open-object :name "Open object" :command-table global-table) ()
+(eikonal.clim.base:define-command (com-open-object :name "Open object" :command-table global-table) ()
   "问一条路径（目录或文件）打开成标签页：目录只当锚点，文件把正文读进来。
 
 它的 AI 接到右边的面板上（见 chat.lisp）。路径用 READ-MINIBUFFER-LINE 在迷你缓冲里读
@@ -231,7 +231,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
         (open-path (namestring path))
         (mini:display-message "没有输入路径，取消"))))
 
-(eikonal.clim:define-command (com-find-file :name "Find file" :command-table global-table) ()
+(eikonal.clim.base:define-command (com-find-file :name "Find file" :command-table global-table) ()
   "问一条路径，把文件读进来（C-x C-f）。目录也收 —— 它就开成锚点标签页。"
   (let* ((frame eikonal.clim:*application-frame*)
          (path (read-path-argument frame "Find file: ")))

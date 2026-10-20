@@ -31,6 +31,8 @@
                "eikonal.esclados.utilities")
   :serial t
   :components ((:file "packages")
+               ;; 命令来源：包在 CLIM 的 DEFINE-COMMAND 外面，记定义文件（见 §4）。
+               (:file "command-source")
                ;; 缺字（汉字、全角标点）由系统里的 Noto Sans CJK SC 黑体补：
                ;; 字体层的 FreeType 逐字退回在这里定「用哪一份」，见 cjk-font.lisp。
                (:file "cjk-font")

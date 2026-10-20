@@ -221,7 +221,16 @@ esclados.patch          92 行（3 个文件）
    (eikonal.base:define-interpreter-mode ("mylang") 我的模式)
    ```
    打开文件时 `MAKE-FILE-BUFFER` 调 `FIND-MODE-FOR-PATHNAME`，匹配顺序是
-   **显式 `-*- mode: … -*-` → 精确文件名 → shebang → 后缀**。
+   **显式 `-*- mode: … -*-` → 目录级 `.eikonal-modes` → 精确文件名 → shebang → 后缀**。
+   项目目录还可以放一份 `.eikonal-modes` 覆盖全局关联（最近的目录先赢）：
+   ```lisp
+   (:file-types (("foo" . 我的模式))
+    :file-names (("Makefile" . 我的模式))
+    :interpreters (("mylang" . 我的模式))
+    :mode 兜底模式)
+   ```
+   文件按数据读（`*read-eval*` 关掉，符号读成 keyword 再按名字 `FIND-MODE`），
+   坏掉的配置只 warning 并忽略。
 4. 在扩展清单里声明（这样 `M-x`/审计/用户都能枚举到它）：
    ```lisp
    (eikonal.base:define-extension "mylang"
@@ -234,6 +243,13 @@ esclados.patch          92 行（3 个文件）
    `(eikonal.extensions:load-extension "mylang")`。清单只登记元数据；加载仍然走 ASDF。
    扩展系统也可以在加载时自己调 `DEFINE-EXTENSION`（同一个宏），这样不必改中央表；
    `*KNOWN-EXTENSIONS*` 的作用是让**还没加载**的系统也能被枚举到。
+   加载后可以 `DISABLE-EXTENSION` / `ENABLE-EXTENSION` / `UNLOAD-EXTENSION`：
+   禁用后 `LOAD-EXTENSION` 拒绝再加载；ASDF 没有 unload，已进镜像的代码仍在，
+   真正卸载要重启。
+
+命令的来源也进注册表：内部命令都走 `EIKONAL.CLIM.BASE:DEFINE-COMMAND` 包装，
+`COMMAND-SOURCE` / `COMMAND-SOURCE-STRING` 能回答“这条命令从哪个文件来”；直接用
+CLIM 宏定义的三方命令没有来源，返回 NIL。
 
 切模式用 `M-x Set mode`（`com-set-mode`），它会换掉显示这个缓冲区的每个窗格上的视图，
 并保持标签表不变；minor mode 用 `M-x Toggle minor mode` 开关。命令表是**叠**出来的：
@@ -244,11 +260,12 @@ mode（沿父链）→ 局部 minor（最近开的优先）→ global minor → 
 
 Common Lisp 原来走的是另一条路（分析器在 `eikonal.syntax.common.lisp`，GUI 侧是
 `eikonal.clim.common.lisp.view`），**没有任何特殊待遇**；这套东西后来整体从树里
-删掉了（见 §0），所以扩展入口现在是空的 —— 加回语言支持时就按上面四步走。
+删掉了（见 §0），所以扩展入口现在只带清单、没有默认语言 —— 加回语言支持时就按
+上面四步走。
 
-**还没做**：按项目/目录的 `dir-locals` 覆盖、命令的 source location（CLIM 的
-`DEFINE-COMMAND` 还记不到定义文件）、卸载已加载的扩展（ASDF 没有 unload；只能重启）、
-扩展清单的自动扫描/包管理器（现在是 `code/extensions/registry.lisp` 里的一张表）。
+**还没做**：完整 `dir-locals` 的变量/求值（现在只做模式关联）、卸载已加载的**代码**
+（ASDF 没有 unload；现在只有禁用/半套卸载，重启才干净）、扩展清单的自动扫描/包管理器
+（现在是 `code/extensions/registry.lisp` 里的一张表）。
 
 ## 5. 怎么构建 / 运行 / 调试
 
@@ -256,7 +273,7 @@ Common Lisp 原来走的是另一条路（分析器在 `eikonal.syntax.common.li
 # 核心：构建 + 加载校验（不开窗）
 cd eikonal && ./run.sh
 
-# 核心 + 扩展（扩展入口目前是空壳，等于只多加载 eikonal.extensions 本身）
+# 核心 + 扩展清单（清单默认不加载 math/rich-text；用 load-extension 按需加载）
 EIKONAL_EXTENSIONS=1 ./run.sh
 
 # 开窗

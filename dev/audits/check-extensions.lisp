@@ -169,6 +169,88 @@
   (check "modeline 优先于后缀"
          (eq (eikonal.base:find-mode-for-pathname path) audit-major-mode)))
 
+;;; ---------------------------------------------------------------------------
+;;; 3b. 目录级 `.eikonal-modes`
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:define-mode audit-dir-mode (:description "Audit dir"))
+(eikonal.base:define-mode audit-dir-child-mode (:description "Audit dir child"))
+(eikonal.base:define-mode audit-dir-default-mode (:description "Audit dir default"))
+(eikonal.base:define-file-type ("badext") audit-child-mode)
+
+(let* ((root #P"/tmp/eikonal-dir-audit/")
+       (sub (merge-pathnames "sub/" root))
+       (default-dir #P"/tmp/eikonal-dir-default/")
+       (bad-dir #P"/tmp/eikonal-dir-bad/"))
+  (ensure-directories-exist (merge-pathnames "x" root))
+  (ensure-directories-exist (merge-pathnames "x" sub))
+  (ensure-directories-exist (merge-pathnames "x" default-dir))
+  (ensure-directories-exist (merge-pathnames "x" bad-dir))
+
+  (with-open-file (stream (merge-pathnames ".eikonal-modes" root)
+                          :direction :output :if-exists :supersede
+                          :if-does-not-exist :create)
+    (format stream "(:file-types ((\"dirfoo\" . audit-dir-mode))~%~
+                    :file-names ((\"DIRMAKE\" . audit-dir-mode))~%~
+                    :interpreters ((\"audit-dir-interp\" . audit-dir-mode)))~%"))
+  (with-open-file (stream (merge-pathnames ".eikonal-modes" sub)
+                          :direction :output :if-exists :supersede
+                          :if-does-not-exist :create)
+    (format stream "(:file-types ((\"dirfoo\" . audit-dir-child-mode)))~%"))
+  (with-open-file (stream (merge-pathnames ".eikonal-modes" default-dir)
+                          :direction :output :if-exists :supersede
+                          :if-does-not-exist :create)
+    (format stream "(:mode audit-dir-default-mode)~%"))
+  (with-open-file (stream (merge-pathnames ".eikonal-modes" bad-dir)
+                          :direction :output :if-exists :supersede
+                          :if-does-not-exist :create)
+    (format stream "(:file-types ((~%"))
+
+  (flet ((write-text (path text)
+           (with-open-file (stream path :direction :output
+                                        :if-exists :supersede
+                                        :if-does-not-exist :create)
+             (format stream "~a~%" text))))
+    (write-text (merge-pathnames "a.dirfoo" root) "x")
+    (write-text (merge-pathnames "a.dirfoo" sub) "x")
+    (write-text (merge-pathnames "DIRMAKE" root) "x")
+    (write-text (merge-pathnames "script" root)
+                "#!/usr/bin/env audit-dir-interp")
+    (write-text (merge-pathnames "modeline.dirfoo" root)
+                ";; -*- mode: audit-major-mode -*-")
+    (write-text (merge-pathnames "default.any" default-dir) "x")
+    (write-text (merge-pathnames "bad.badext" bad-dir) "x"))
+
+  (check "目录级后缀覆盖"
+         (eq (eikonal.base:find-mode-for-pathname
+              (merge-pathnames "a.dirfoo" root))
+             audit-dir-mode))
+  (check "最近的目录先赢"
+         (eq (eikonal.base:find-mode-for-pathname
+              (merge-pathnames "a.dirfoo" sub))
+             audit-dir-child-mode))
+  (check "目录级精确文件名"
+         (eq (eikonal.base:find-mode-for-pathname
+              (merge-pathnames "DIRMAKE" root))
+             audit-dir-mode))
+  (check "目录级 shebang"
+         (eq (eikonal.base:find-mode-for-pathname
+              (merge-pathnames "script" root))
+             audit-dir-mode))
+  (check "目录级 :mode 兜底"
+         (eq (eikonal.base:find-mode-for-pathname
+              (merge-pathnames "default.any" default-dir))
+             audit-dir-default-mode))
+  (check "显式 modeline 仍压过目录级"
+         (eq (eikonal.base:find-mode-for-pathname
+              (merge-pathnames "modeline.dirfoo" root))
+             audit-major-mode))
+  (handler-bind ((warning #'muffle-warning))
+    (check "坏掉的目录配置被忽略，退回全局后缀"
+           (eq (eikonal.base:find-mode-for-pathname
+                (merge-pathnames "bad.badext" bad-dir))
+               audit-child-mode))))
+
 ;;; auto-mode 接线：make-file-buffer 读完正文后按文件类型设模式。
 (let ((path "/tmp/eikonal-audit-auto.audittest")
       (ran nil))
@@ -254,6 +336,24 @@
                     :test #'string=)
             t))
 
+;;; 命令来源：内部命令现在都走 CLIM.BASE:DEFINE-COMMAND 包装。
+(eikonal.clim.base:define-command (com-audit-source
+                                   :name "Audit command source"
+                                   :command-table eikonal.clim.base::global-table)
+    ()
+  "审计用：只验证来源登记。"
+  nil)
+
+(check "已有命令记下了来源文件"
+       (search "mode.lisp"
+               (eikonal.clim.base:command-source-string
+                'eikonal.clim.base::com-set-mode)))
+(check "新命令的来源是当前审计文件"
+       (search "check-extensions"
+               (eikonal.clim.base:command-source-string 'com-audit-source)))
+(check "没登记的命令来源是 NIL"
+       (null (eikonal.clim.base:command-source-string 'com-no-such-command)))
+
 ;;; 扩展系统自己也会 DEFINE-EXTENSION：加载后清单要指向**新**对象，LOADED-P 记在
 ;;; 新对象上；来源不再是 NIL。
 (let ((extension (eikonal.extensions:load-extension "rich-text")))
@@ -264,6 +364,35 @@
                  (eikonal.base:extension-source-string extension)))
   (check "LOADED-P 记在加载后的对象上"
          (eikonal.extensions:extension-loaded-p "rich-text")))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 禁用 / 半套卸载
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:define-extension "audit-disable-ext"
+    :description "Audit disable"
+    :systems nil)
+
+(eikonal.extensions:load-extension "audit-disable-ext")
+(eikonal.extensions:disable-extension "audit-disable-ext")
+(check "禁用后 ENABLED-P 为 NIL"
+       (not (eikonal.extensions:extension-enabled-p "audit-disable-ext")))
+(check "禁用后 LOAD-EXTENSION 拒绝加载"
+       (handler-case
+           (progn (eikonal.extensions:load-extension "audit-disable-ext") nil)
+         (eikonal.extensions:extension-disabled-error () t)
+         (error () nil)))
+
+(eikonal.extensions:enable-extension "audit-disable-ext")
+(check "重新允许后能再加载"
+       (progn (eikonal.extensions:load-extension "audit-disable-ext")
+              (eikonal.extensions:extension-loaded-p "audit-disable-ext")))
+
+(eikonal.extensions:unload-extension "audit-disable-ext")
+(check "UNLOAD 把加载/启用两步都清掉"
+       (and (not (eikonal.extensions:extension-enabled-p "audit-disable-ext"))
+            (not (eikonal.extensions:extension-loaded-p "audit-disable-ext"))))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")

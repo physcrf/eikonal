@@ -21,9 +21,20 @@
    #:load-extension
    #:load-extensions
    #:load-default-extensions
-   #:extension-loaded-p))
+   #:extension-loaded-p
+   #:extension-enabled-p
+   #:disable-extension
+   #:enable-extension
+   #:unload-extension
+   #:extension-disabled-error))
 
 (in-package #:eikonal.extensions)
+
+(define-condition extension-disabled-error (error)
+  ((name :initarg :name :reader extension-disabled-error-name))
+  (:report (lambda (condition stream)
+             (format stream "扩展 ~a 已被禁用；ENABLE-EXTENSION 之后才能加载。"
+                     (extension-disabled-error-name condition)))))
 
 (defparameter *known-extensions*
   '(("math"
@@ -59,14 +70,16 @@
   (%register-known-extension spec))
 
 (defun list-extensions ()
-  "列出清单里的扩展名与加载状态，一行一个；返回名字列表。"
+  "列出清单里的扩展名与状态，一行一个；返回名字列表。"
   (let ((names '()))
     (dolist (extension (base:all-extensions) (nreverse names))
-      (push (base:extension-name extension) names)
-      (format t "~&~a~30t~:[未加载~;已加载~] ~@[— ~a~]~%"
-              (base:extension-name extension)
-              (base:extension-loaded-p extension)
-              (base:extension-description extension)))
+      (let ((name (base:extension-name extension))
+            (status (cond ((not (base:extension-enabled-p extension)) "禁用")
+                          ((base:extension-loaded-p extension) "已加载")
+                          (t "未加载"))))
+        (push name names)
+        (format t "~&~a~30t~a ~@[— ~a~]~%"
+                name status (base:extension-description extension))))
     names))
 
 (defun load-extension (name &key force)
@@ -75,6 +88,8 @@
 按 `:SYSTEMS` 的顺序 `ASDF:LOAD-SYSTEM`；已经加载过且 FORCE 为 NIL 就直接返回。
 系统名不在 ASDF 里时让 ASDF 的错误原样抛出——加载失败不该被吞成「没这个扩展」。"
   (let ((extension (base:find-extension name :errorp t)))
+    (unless (base:extension-enabled-p extension)
+      (error 'extension-disabled-error :name (base:extension-name extension)))
     (unless (and (base:extension-loaded-p extension) (not force))
       (dolist (system (base:extension-systems extension))
         (asdf:load-system system))
@@ -91,10 +106,42 @@
         collect (load-extension name :force force)))
 
 (defun load-default-extensions (&key force)
-  "加载 `*DEFAULT-EXTENSIONS*`（默认空），返回加载到的 EXTENSION 列表。"
-  (load-extensions *default-extensions* :force force))
+  "加载 `*DEFAULT-EXTENSIONS*` 里**没被禁用**的扩展，返回加载到的列表。"
+  (load-extensions (remove-if-not #'extension-enabled-p *default-extensions*)
+                   :force force))
+
+(defun disable-extension (name)
+  "禁用扩展 NAME，返回它。
+
+只改清单里的 `ENABLED-P`：已加载进镜像的代码不会消失（ASDF 没有 unload），
+但 `LOAD-EXTENSION` 会拒绝再加载它；已经定义的模式/命令仍在，重启才是最干净的
+卸载。"
+  (let ((extension (base:find-extension name :errorp t)))
+    (setf (base:extension-enabled-p extension) nil)
+    extension))
+
+(defun enable-extension (name)
+  "重新允许加载扩展 NAME，返回它；不会自动加载。"
+  (let ((extension (base:find-extension name :errorp t)))
+    (setf (base:extension-enabled-p extension) t)
+    extension))
+
+(defun unload-extension (name)
+  "把扩展 NAME 标成禁用且未加载，返回它。
+
+这是**半套卸载**：ASDF 没有 unload，代码还在镜像里；`LOAD-EXTENSION` 之后不会
+再碰它，除非先 `ENABLE-EXTENSION`。"
+  (let ((extension (base:find-extension name :errorp t)))
+    (setf (base:extension-enabled-p extension) nil
+          (base:extension-loaded-p extension) nil)
+    extension))
 
 (defun extension-loaded-p (name)
   "NAME 这个扩展是不是已经通过本系统加载过。"
   (let ((extension (base:find-extension name)))
     (and extension (base:extension-loaded-p extension))))
+
+(defun extension-enabled-p (name)
+  "NAME 这个扩展现在允许加载吗。"
+  (let ((extension (base:find-extension name)))
+    (and extension (base:extension-enabled-p extension))))

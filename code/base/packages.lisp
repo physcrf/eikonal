@@ -109,6 +109,13 @@
    #:register-interpreter-mode
    #:find-mode-for-pathname
    #:all-file-type-associations
+   ;; Directory-local mode overrides: `.eikonal-modes` in a project directory
+   ;; (see DIRECTORY-MODES.LISP).
+   #:+directory-modes-filename+
+   #:directory-modes-file
+   #:read-directory-modes
+   #:find-directory-mode-for-pathname
+   #:all-directory-modes-files
    ;; Extensions: the declarative manifest a loadable system publishes (see
    ;; EXTENSION.LISP).  Loading is EIKONAL.EXTENSIONS' job; this is the registry.
    #:extension
@@ -122,6 +129,7 @@
    #:extension-source
    #:extension-source-string
    #:extension-loaded-p
+   #:extension-enabled-p
    #:make-extension
    #:define-extension
    #:register-extension

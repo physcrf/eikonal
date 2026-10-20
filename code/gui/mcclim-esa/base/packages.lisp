@@ -54,6 +54,12 @@
    ;; The buffer's effective command table: minor + major + global minor
    ;; stacked (see MODE.LISP).
    #:effective-command-table
+   ;; Command sources: which file defines a command (see COMMAND-SOURCE.LISP).
+   #:define-command
+   #:register-command-source
+   #:command-source
+   #:command-source-string
+   #:all-command-sources
    ;; 切模式：换掉显示该缓冲区的各窗格上的视图（见 MODE.LISP）。
    #:set-buffer-mode
    #:climacs-clim-view

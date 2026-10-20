@@ -10,7 +10,7 @@
 
 ;;; View
 
-(eikonal.clim:define-command (com-scroll :command-table motion-table)
+(eikonal.clim.base:define-command (com-scroll :command-table motion-table)
     ((amount 'integer))
   (let ((pane   (frame:current-window))
         (buffer (current-buffer)))
@@ -157,7 +157,7 @@ point at, so answer NIL and let the caller do nothing."
   (edit:push-site-relative buffer unit direction))
 (bind-key 'motion-table '(#\+ :meta) 'com-add-cursor :unit edit:line :direction :forward)
 
-(eikonal.clim:define-command (com-add-cursor-at-pointer :command-table motion-table)
+(eikonal.clim.base:define-command (com-add-cursor-at-pointer :command-table motion-table)
     (&key (buffer 'buffer :default (current-buffer))
           (event  t))
   (let ((view (pointer-event-view event)))
@@ -184,7 +184,7 @@ point at, so answer NIL and let the caller do nothing."
 
 ;;; TODO: this will become more useful once we present cursors with
 ;;; the `cursor' presentation type.
-(eikonal.clim:define-command (com-remove-cursor :command-table motion-table
+(eikonal.clim.base:define-command (com-remove-cursor :command-table motion-table
                                         :name          t)
     ((site 'cursor :gesture (:delete))
      &key (buffer 'buffer :default (current-buffer)))
@@ -192,7 +192,7 @@ point at, so answer NIL and let the caller do nothing."
 
 ;;; TODO: this will become more useful once we present cursors with
 ;;; the `cursor' presentation type.
-(eikonal.clim:define-command (com-choose-primary-cursor :command-table motion-table
+(eikonal.clim.base:define-command (com-choose-primary-cursor :command-table motion-table
                                                 :name          t)
     ((site 'cursor :gesture (:select))
      &key (buffer 'buffer :default (current-buffer)))
@@ -206,7 +206,7 @@ point at, so answer NIL and let the caller do nothing."
 (define-motion-command com-remove-other-cursors ()
   (edit:remove-other-sites buffer))
 
-(eikonal.clim:define-command (com-move-to-pointer :command-table motion-table)
+(eikonal.clim.base:define-command (com-move-to-pointer :command-table motion-table)
     (&key (buffer 'buffer :default (current-buffer))
           (event  t))
   (let ((view (pointer-event-view event)))

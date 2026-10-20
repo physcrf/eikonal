@@ -10,12 +10,12 @@
 ;;;     C-_ 撤的是整个词，而不是最后一个字符。
 (cl:in-package #:eikonal.clim.base)
 
-(eikonal.clim:define-command (com-undo :name "Undo" :command-table global-table) ()
+(eikonal.clim.base:define-command (com-undo :name "Undo" :command-table global-table) ()
   (let ((buffer (current-buffer)))
     (unless (base:undo-once buffer)
       (mini:display-message "没有可撤销的改动"))))
 
-(eikonal.clim:define-command (com-redo :name "Redo" :command-table global-table) ()
+(eikonal.clim.base:define-command (com-redo :name "Redo" :command-table global-table) ()
   (let ((buffer (current-buffer)))
     (unless (base:redo-once buffer)
       (mini:display-message "没有可重做的改动"))))

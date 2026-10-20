@@ -7,7 +7,7 @@
 
 ;;; Font size commands
 
-(eikonal.clim:define-command (com-set-font-size :name t :command-table global-table)
+(eikonal.clim.base:define-command (com-set-font-size :name t :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
      &key (window 't :default (frame:current-window)))
   ;; TODO: this should be tied into a configuration system, of course

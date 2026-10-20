@@ -350,13 +350,13 @@ remaining，最后一个真标签就会被关掉（实测：关完之后标签�
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.clim:define-command (com-switch-to-buffer :name "Switch buffer"
+(eikonal.clim.base:define-command (com-switch-to-buffer :name "Switch buffer"
                                            :command-table climacs)
     ((buffer 'buffer :prompt "buffer"))
   "切到这个缓冲区（`C-x b` 走的就是它）。"
   (show-buffer buffer))
 
-(eikonal.clim:define-command (com-new-buffer :name "New buffer" :command-table climacs) ()
+(eikonal.clim.base:define-command (com-new-buffer :name "New buffer" :command-table climacs) ()
   "开一个新缓冲区，并切过去。
 
 名字走 MAKE-NEW-BUFFER（不重复）：默认名字都是 \"*scratch*\" 的话，第二个就会和第一个
@@ -364,12 +364,12 @@ remaining，最后一个真标签就会被关掉（实测：关完之后标签�
 UNIQUE-BUFFER-NAME）。"
   (show-buffer (make-new-buffer)))
 
-(eikonal.clim:define-command (com-close-buffer :name "Close buffer"
+(eikonal.clim.base:define-command (com-close-buffer :name "Close buffer"
                                        :command-table climacs) ()
   "关掉当前缓冲区。"
   (close-buffer-tab (frame:current-buffer)))
 
-(eikonal.clim:define-command (com-next-buffer :name "Next buffer" :command-table climacs)
+(eikonal.clim.base:define-command (com-next-buffer :name "Next buffer" :command-table climacs)
     ((count 'integer :default 1 :prompt "count"))
   "往后（COUNT 个）切缓冲区，绕回开头；COUNT 为负就往前。"
   (let* ((frame eikonal.clim:*application-frame*)

@@ -91,7 +91,7 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
         object
         (eikonal.clim:simple-parse-error "~a 不是已知的模式名" string))))
 
-(eikonal.clim:define-command (com-set-mode :name "Set mode" :command-table global-table)
+(eikonal.clim.base:define-command (com-set-mode :name "Set mode" :command-table global-table)
     ((mode 'mode :prompt "Mode"))
   "把当前缓冲区换到 MODE。"
   (set-buffer-mode (frame:current-buffer) mode))
@@ -115,7 +115,7 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
         object
         (eikonal.clim:simple-parse-error "~a 不是已知的 minor mode 名" string))))
 
-(eikonal.clim:define-command (com-toggle-minor-mode :name "Toggle minor mode"
+(eikonal.clim.base:define-command (com-toggle-minor-mode :name "Toggle minor mode"
                                                    :command-table global-table)
     ((mode 'minor-mode :prompt "Minor mode"))
   "在当前缓冲区上打开/关掉 MODE。"
