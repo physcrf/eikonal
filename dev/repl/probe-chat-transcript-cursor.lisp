@@ -298,10 +298,12 @@
            (rh (max 1 (round height))))
       (multiple-value-bind (bx1 bx2)
           (blue-extent-in-row (+ ry (floor rh 2)) (- rx 2) (+ rx rw 2))
-        (check "面板光标画成实心方块（宽 = 字宽，不是 3px 竖条）"
+        (check "面板光标画成实心方块（宽 = 字宽 + 左右 bearing 余量，不是 3px 竖条）"
                (and bx1 bx2
                     (>= (- bx2 bx1 -1) (* 0.6 rw))
-                    (<= (- bx2 bx1) (+ rw 2)))
+                    ;; 方块左右各让 2px 盖住字形的 bearing（见 CHAT-DRAW-TRANSCRIPT-
+                    ;; CURSOR）：名义字宽之外最多再多 4 像素。
+                    (<= (- bx2 bx1) (+ rw 6)))
                (format nil "宽 ~a，字宽 ~a" (and bx1 (- bx2 bx1 -1)) rw)))
       (let ((white (white-pixels-in (+ rx 1) (+ ry (round (* rh 0.12)))
                                     (- (+ rx rw) 2)

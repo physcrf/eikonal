@@ -30,6 +30,9 @@
                (:file "window-position")
                ;; 切模式：换掉各窗格上的视图，见 mode.lisp
                (:file "mode")
+               ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
+               ;; chat-whale-frames.lisp。**接在 chat-icons 之前**：画图标的那几个函数要读它。
+               (:file "chat-whale-frames")
                ;; 过程行/工具行的行首图标：照 dsh web 的线稿在 16×16 网格上画，
                ;; 见 chat-icons.lisp。**接在 chat 之前**：chat.lisp 的折叠行要用它。
                (:file "chat-icons")
@@ -55,6 +58,12 @@
                ;; 文件的读与写：打开路径、存回盘上，见 files.lisp。**接在 chat 之后**：
                ;; 它问路径用的是 chat.lisp 里的 READ-MINIBUFFER-LINE。
                (:file "files")
+               ;; 模型改缓冲区那一半：回合线程 → frame 线程的 EDITOR_WRITE，见
+               ;; editor-tools.lisp。接在 files 之后：它要用 chat-input 的
+               ;; BUFFER-OBJECT-BEARING-P 与 gui 的 EDITOR-BUFFER-BY-DESIGNATOR。
+               (:file "editor-tools")
+               (:file "read-only-command")
+               (:file "chat-transcript-render")
                ;; M-x（执行扩展命令）：也要 READ-MINIBUFFER-LINE，并且要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined），见 extended-command.lisp。
                (:file "extended-command"))

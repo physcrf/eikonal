@@ -107,7 +107,11 @@
    #:present-inline-object
    #:present-text-span
    #:insert-document
+   #:current-buffer
+   #:item-at-point
+   #:refresh-current-pane
    #:insert-document-object
+   #:insert-characters
    #:inline-object-presentation-type
    #:box-object
    #:box-object-name

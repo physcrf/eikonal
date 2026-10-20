@@ -14,6 +14,30 @@
 ;;; **不碰按消息 / 会话索引的表**（*CHAT-EXPANDED-MESSAGES*、*CHAT-INPUT-HISTORY* 等）：
 ;;; 那些属于会话，换个窗口显示同一条会话还要用，不能跟着窗口一起丢。
 
+(defvar *editor-bridges* (make-hash-table :test #'eq)
+  "frame → 该窗口的编辑器桥（见 GUI.LISP 的 EDITOR-BRIDGE-FOR-FRAME）。
+
+多窗口时工具按会话找到它所属的 frame；`CHAT:*EDITOR-BRIDGE*' 只是最后的回落。
+")
+
+(defun note-editor-bridge (frame bridge)
+  "记下 FRAME 的编辑器桥，返回 BRIDGE。"
+  (setf (gethash frame *editor-bridges*) bridge))
+
+(defun forget-editor-bridge (frame)
+  "摘掉 FRAME 的桥；幂等。"
+  (remhash frame *editor-bridges*)
+  frame)
+
+(defun install-editor-bridge-selector ()
+  "让聊天层按会话找 frame：`*CHAT-SESSION-FRAMES*' → frame → 该 frame 的桥。"
+  (setf chat:*editor-bridge-selector*
+        (lambda (session)
+          (let ((frame (and (boundp '*chat-session-frames*)
+                            (gethash session *chat-session-frames*))))
+            (and frame (gethash frame *editor-bridges*)))))
+  t)
+
 (defun chat-forget-pane (pane)
   "把 PANE 名下的窗格缓存复位，返回 PANE。幂等；不是聊天窗格就原样返回。"
   (when (typep pane 'chat-transcript-pane)
@@ -44,6 +68,21 @@
            *chat-session-frames*)
   (when (eq *last-chat-frame* frame)
     (setf *last-chat-frame* nil))
+  ;; 按窗格索引的选择框记录：值是一条 updating-output 记录，记录里的显示闭包捕获了
+  ;; SESSION；窗口关了还留在全局表里就是真泄漏。项渲染缓存同理（键里不含 frame，
+  ;; 关窗时整表清掉最省心；下一次重画会重新生成本窗口需要的那些）。
+  (dolist (pane (list (frame-chat-transcript frame)
+                      (frame-chat-status frame)
+                      (frame-chat-input frame)))
+    (when (and pane (boundp '*chat-question-choice-records*))
+      (remhash pane *chat-question-choice-records*)))
+  (when (boundp '*chat-item-record-cache*)
+    (clrhash *chat-item-record-cache*))
+  (forget-editor-bridge frame)
+  (when (boundp '*chat-transcript-follow*)
+    (remhash frame *chat-transcript-follow*))
+  (when (boundp '*chat-transcript-snapshots*)
+    (remhash frame *chat-transcript-snapshots*))
   frame)
 
 (defmethod eikonal.clim:disown-frame :after

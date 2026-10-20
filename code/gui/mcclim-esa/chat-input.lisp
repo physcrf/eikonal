@@ -6,6 +6,7 @@
 (cl:in-package #:eikonal.clim.base)
 
 (declaim (ftype (function (t) t) refresh-chat-status)
+         (ftype (function (t) t) animate-chat-status-whale)
          (ftype (function (t t) t) start-chat-clock)
          (ftype (function (t &key (:full t)) t) queue-chat-refresh))
 
@@ -42,6 +43,32 @@
   (let ((window (editor-window frame)))
     (and window (buffer-of-pane window))))
 
+(defun buffer-object-bearing-p (buffer)
+  "BUFFER 里有没有不是字符/换行的文档元素（公式、富文本、图片）。
+
+只用来决定随回合发给模型的正文用哪种写法：纯文本照旧发原文，带对象的发
+DOCUMENT-FORM —— 否则公式在模型眼里只是 `#<FORMULA …>` 这段打印形式。
+"
+  (some (lambda (element)
+          (not (or (stringp element) (eq element :line))))
+        (base:document-of-buffer buffer)))
+
+(defun buffer-ai-text (buffer)
+  "把 BUFFER 的正文写成模型能理解的一段文本。
+
+纯文本给原文；含对象时给 `.eik` 的可运行形式（带包名的真构造函数 + 真参数），
+与存盘用的是同一个 DOCUMENT-FORM —— 模型因此看得到 `(make-rich-text "bold" :ink …)`
+或 `(make-math-formula '(= x 1))`，而不是 `#<FORMULA …>`。
+"
+  (if (buffer-object-bearing-p buffer)
+      (with-output-to-string (out)
+        (let ((*package* (find-package '#:cl-user))
+              (*print-readably* t)
+              (*print-pretty* t)
+              (*print-case* :downcase))
+          (prin1 (base:document-form (base:document-of-buffer buffer)) out)))
+      (base:buffer-text buffer)))
+
 (defun current-page-context (frame)
   "当前页面那一块要随回合带给 AI 的正文；不该附就给 NIL。
 
@@ -52,7 +79,7 @@
   (let ((buffer (editor-page-buffer frame)))
     (when (and buffer
                (base:buffer-modified-p buffer))
-      (let ((text (base:buffer-text buffer)))
+      (let ((text (buffer-ai-text buffer)))
         (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) text)))
           (values text (current-page-label buffer)))))))
 
@@ -445,6 +472,15 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'climacs)
       (refresh-live-reasoning frame))))
 
+(eikonal.clim.base:define-command (com-chat-animate-whale :name "Advance the running whale"
+                                                     ;; 同 COM-CHAT-REFRESH-STATUS：那口钟每
+                                                     ;; 50 毫秒排一条，由 frame 线程画。
+                                                     :command-table global-table) ()
+  "把状态行左边那只鲸鱼推到当前帧（照 dsh web 的 20 fps，见 ANIMATE-CHAT-STATUS-WHALE）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'climacs)
+      (animate-chat-status-whale frame))))
+
 (eikonal.clim.base:define-command (com-chat-reclaim-trees :name "Reclaim idle agent trees"
                                                     :command-table global-table) ()
   "手动拆掉没有 agent 的空闲树（harness 后端；自动回收见 EIKONAL_HARNESS_TREE_IDLE_SECONDS）。
@@ -506,45 +542,54 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 返回 T 表示回合已经开出去，NIL 表示没有会话、或者**上一回合还在跑**（CHAT-BEGIN-TURN
 拒绝重入）—— 调用方据此把输入框里的字留住，不要让它们被悄悄吞掉。"
   (let ((session (frame-chat-session frame)))
-    (if (null session)
-        nil
-        (multiple-value-bind (context label) (current-page-context frame)
-          (let ((prompt (chat:chat-begin-turn session text)))
-            (if (null prompt)
-                (progn
-                  (mini:display-message "上一回合还在跑，等它答完再发")
-                  nil)
-                (progn
-                  ;; 刚发的那条接在最后，只画它一条就够 —— **不整段重放**（长会话下那是
-                  ;; 好几秒的卡顿，见 APPEND-CHAT-TRANSCRIPT-MESSAGE）。
-                  (let ((message (car (last (chat:chat-session-messages session)))))
-                    (when (chat-user-message-p message)
-                      (append-chat-transcript-message frame message)))
-                  ;; 底下那行状态立刻转成「深度求索中，用时 0.0 秒」，并由那口钟接着走（见
-                  ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行
-                  ;; 就冻着。
-                  (refresh-chat-status frame)
-                  (start-chat-clock frame session)
-                  ;; 这一回合期间，模型可能问人（QUESTIONS.LISP）：把会话与窗口的对应
-                  ;; 登记上，会话结束再摘掉。
-                  (setf (gethash session *chat-session-frames*) frame)
-                  (eikonal.clim.sys:make-process
-                   (lambda ()
-                     (unwind-protect
-                          ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
-                          ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
-                          ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
-                          ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
-                          (chat:chat-finish-turn session prompt
-                                                 :context context :label label
-                                                 :on-message
-                                                 (lambda (message)
-                                                   (note-chat-message-live
-                                                    frame message)))
-                       (remhash session *chat-session-frames*)
-                       ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
-                       ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
-                       ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
-                       (queue-chat-refresh frame)))
-                   :name "eikonal chat turn")
-                  t)))))))
+    (when session
+      (multiple-value-bind (context label) (current-page-context frame)
+        (let ((prompt (chat:chat-begin-turn session text)))
+          (cond
+            ((null prompt)
+             (mini:display-message "上一回合还在跑，等它答完再发")
+             nil)
+            (t
+             ;; 刚发的那条接在最后，只画它一条就够 —— **不整段重放**（长会话下那是
+             ;; 好几秒的卡顿，见 APPEND-CHAT-TRANSCRIPT-MESSAGE）。
+             (let ((message (car (last (chat:chat-session-messages session)))))
+               (when (chat-user-message-p message)
+                 (append-chat-transcript-message frame message)))
+             ;; 底下那行状态立刻转成「深度求索中，用时 0.0 秒」，并由那口钟接着走（见
+             ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行就冻着。
+             (refresh-chat-status frame)
+             (start-chat-clock frame session)
+             ;; 这一回合期间，模型可能问人（QUESTIONS.LISP）：把会话与窗口的对应登记上，
+             ;; 会话结束再摘掉。
+             (setf (gethash session *chat-session-frames*) frame)
+             ;; 起线程失败时**必须**把会话复位：BEGIN-TURN 已经把用户那条记下、状态置成
+             ;; :RUNNING 并落盘。不复位的话之后每次发送都被「上一回合还在跑」拒掉，重启后
+             ;; 又只剩一条「上次被打断」（见 CHAT-ABORT-TURN）。
+             (handler-case
+                 (progn
+                   (eikonal.clim.sys:make-process
+                    (lambda ()
+                      (unwind-protect
+                           ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
+                           ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
+                           ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
+                           ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
+                           (chat:chat-finish-turn session prompt
+                                                  :context context :label label
+                                                  :on-message
+                                                  (lambda (message)
+                                                    (note-chat-message-live
+                                                     frame message)))
+                        (remhash session *chat-session-frames*)
+                        ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
+                        ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
+                        ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
+                        (queue-chat-refresh frame)))
+                    :name "eikonal chat turn")
+                   t)
+               (error (condition)
+                 (remhash session *chat-session-frames*)
+                 (chat:chat-abort-turn session condition)
+                 (queue-chat-refresh frame)
+                 (mini:display-message "回合线程起不来：~a" condition)
+                 nil)))))))))

@@ -1697,18 +1697,39 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
         (setf (painted-bottom analyzer) painted-end)))))
 
 (defmethod eikonal.clim:bounding-rectangle* ((history output-history))
-  (let ((stream (climi::output-history-stream history)))
-    (values 0
-            0
-            (layout-max-width history stream)
-            (layout-height history stream))))
+  (let* ((stream (climi::output-history-stream history))
+         (buffer (ignore-errors
+                  (base:buffer (base:analyzer
+                                (clim-base:climacs-view
+                                 (eikonal.clim:stream-default-view stream)))))))
+    (if (and buffer (base:buffer-lazy-layout-p buffer))
+        ;; COMPOSE-SPACE asks the output history for its bounding rectangle, and
+        ;; the old answer measured every line (LAYOUT-MAX-WIDTH / LAYOUT-HEIGHT
+        ;; both call ENSURE-LAYOUT for the last line).  A 20k-line transcript
+        ;; then cost seconds on every CHANGE-SPACE-REQUIREMENTS, even when the
+        ;; pane only ever draws the first screenful.  For a lazy buffer answer
+        ;; from the line count and the text style; REPLAY still measures the rows
+        ;; it actually draws.
+        (let* ((line-height (eikonal.clim:text-style-height
+                             (eikonal.clim:medium-text-style stream) stream))
+               (width (or (pane-viewport-width stream) 640))
+               (height (max line-height
+                            (* (line-count history) line-height))))
+          (values 0 0 width height))
+        (values 0
+                0
+                (layout-max-width history stream)
+                (layout-height history stream)))))
 
 ;;; I don't know why this one is called at all
 (defmethod eikonal.clim:clear-output-record ((history output-history))
   nil)
 
 (defmethod clim-base:update-view (pane (view fundamental-view))
-  (let ((history (eikonal.clim:stream-output-history pane)))
+  (let* ((history (eikonal.clim:stream-output-history pane))
+         (buffer (and (typep view 'clim-base:climacs-clim-view)
+                      (base:buffer
+                       (base:analyzer (clim-base:climacs-view view))))))
     ;; Lines wrap to what is visible, minus the margin on both sides.  This is
     ;; done here, in the redisplay, because reading the pane's viewport belongs to
     ;; the pane's thread.
@@ -1719,13 +1740,29 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
                   ((> width (+ kept 32)) (- width kept))
                   (t width))))
     (base:update-view (clim-base:climacs-view view))
-    (eikonal.clim:with-bounding-rectangle* (x1 y1 x2 y2) history
-      (declare (ignore x1 y1))
-      (eikonal.clim:change-space-requirements
-       (climi::output-history-stream history)
-       :width x2
-       :height y2))
-    (eikonal.clim:replay history pane)))
+    (if (and buffer (base:buffer-lazy-layout-p buffer))
+        ;; A long transcript must not measure every line just to answer "how tall
+        ;; is the output history": ENSURE-LAYOUT-for-the-last-line costs ~16
+        ;; seconds on a 20k-line session.  Estimate the scrollable height from
+        ;; the line count and let REPLAY measure only the rows it actually draws;
+        ;; SHOW-BUFFER scrolls a lazy buffer to the top when it is first shown.
+        (let* ((line-height (eikonal.clim:text-style-height
+                             (eikonal.clim:medium-text-style pane) pane))
+               (width (or (pane-viewport-width pane) 640))
+               (height (max line-height
+                            (* (line-count history) line-height))))
+          (eikonal.clim:change-space-requirements pane
+                                                 :width width
+                                                 :height height)
+          (eikonal.clim:replay history pane))
+        (progn
+          (eikonal.clim:with-bounding-rectangle* (x1 y1 x2 y2) history
+            (declare (ignore x1 y1))
+            (eikonal.clim:change-space-requirements
+             (climi::output-history-stream history)
+             :width x2
+             :height y2))
+          (eikonal.clim:replay history pane)))))
 
 (defmethod eikonal.clim:map-over-output-records-containing-position
     (function

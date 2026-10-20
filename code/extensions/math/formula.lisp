@@ -22,7 +22,7 @@
 ;;; caller that wants a fixed size passes SCALE and keeps it.
 
 (defclass formula ()
-  ((%box :initarg :box :reader formula-box
+  ((%box :initarg :box :accessor formula-box
          :documentation "The TeX box TYPESET-MATH-TREE produced.")
    (%scale :initarg :scale :initform nil :reader formula-scale
            :documentation "Pixels per scaled point, or NIL to follow the text
@@ -31,7 +31,7 @@ size of the stream the formula is drawn on (see FORMULA-EFFECTIVE-SCALE).")
          :documentation "The ink to draw in, or NIL for the stream's own.  A
 TeXmacs formula can be wrapped in <with|color|red|...>, and that is the one
 setting a display can honour.")
-   (%source :initarg :source :initform nil :reader formula-expression
+   (%source :initarg :source :initform nil :accessor formula-expression
             :documentation "What the formula was made from: a math tree, or
 the TeXmacs markup string TEXMACS.LISP read it from, so that the formula can be
 re-typeset later.")))
@@ -54,6 +54,18 @@ only the fallback for callers that have no stream, such as PRINT-OBJECT.")
 pixels per scaled point, in INK when one is given.  Without SCALE the formula
 follows the text size of the stream it is drawn on."
   (make-instance 'formula :box box :scale scale :source source :ink ink))
+
+(defun retypeset-formula (formula expression)
+  "Re-run the math typesetter on EXPRESSION and install the new box.
+
+Only a Lisp math tree (what MAKE-MATH-FORMULA takes) is supported; a formula read
+from TeXmacs markup keeps its original source, which this function does not parse.
+The object identity is preserved, so a buffer item keeps its place.
+"
+  (let ((box (math-formula-box expression)))
+    (setf (formula-box formula) box
+          (formula-expression formula) expression)
+    formula))
 
 (defun formula-scale-for-stream (stream)
   "The scale that draws a formula at the size of STREAM's own text.

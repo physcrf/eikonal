@@ -13,4 +13,7 @@
    #:make-rich-text
    #:rich-text-text
    #:rich-text-attributes
+   #:refresh-rich-text-decorations
+   #:refresh-rich-text-in-frame
+   #:rich-text-at-point
    #:insert-rich-text))

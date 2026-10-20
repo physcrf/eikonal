@@ -56,12 +56,17 @@
     (or (loop for (file-name . designator) in (getf config :file-names)
               when (equal (%normalize-name file-name) (%normalize-name name))
                 return (resolve designator))
-        (loop for (type . designator) in (getf config :file-types)
-              when (%string-ends-with-p (%normalize-name name)
-                                        (concatenate 'string
-                                                     "."
-                                                     (%normalize-type type)))
-                return (resolve designator))
+        (let ((normalized (%normalize-name name))
+              (best nil)
+              (best-length -1))
+          (dolist (pair (getf config :file-types) best)
+            (let ((suffix (concatenate 'string "."
+                                       (%normalize-type (car pair)))))
+              (when (and (> (length suffix) best-length)
+                         (%string-ends-with-p normalized suffix))
+                (setf best pair
+                      best-length (length suffix)))))
+          (and best (resolve (cdr best))))
         (and lines
              (loop for line in lines
                    for program = (%shebang-program line)

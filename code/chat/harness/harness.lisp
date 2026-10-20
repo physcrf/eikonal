@@ -1,8 +1,8 @@
 ;;; harness 后端把隔壁的 harness（cl-deepseek-harness）接成聊天框的回答方。
 ;;;
 ;;; harness 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/dsh），
-;;; 它把 DeepSeek harness 的核心移植成了 58 个 ASDF 系统。**回合那一套**（装树、建 agent、
-;;; 跑一个回合、把记录读出来）在 `eikonal.harness.boot.minimal-driver` 里，这里直接用它；**装哪棵树**
+;;; 它把 DeepSeek harness 的核心移植成了一套 eikonal.harness.* 系统。**回合那一套**（建 agent、
+;;; 跑一个回合、把记录读出来）在 `eikonal.harness.boot.turn` 里，这里直接用它；**装哪棵树**
 ;;; 分两档（`:PROFILE`，也可用环境变量 `EIKONAL_CHAT_PROFILE` 选）：
 ;;;
 ;;;   :STANDARD  默认。standard 档的树（`eikonal.harness.boot.standard-driver`）：host 面 + agent 面 ——
@@ -12,16 +12,14 @@
 ;;;              回合结束不会有任何自动续跑 —— 只做「问一句答一句」时用它更轻。
 ;;;
 ;;; 两档共用同一套回合机制，是因为 standard 树挂的服务是 minimal 树的超集：`CREATE-AGENT`
-;;; 只是在 ctx 里取 `agent-loop` 服务（standard 树挂的正是它；standard driver 的文档也
-;;; 写明「模型侧那些面仍由 minimal driver 驱动」）。差别只在挂哪棵树。
+;;; 只是在 ctx 里取 `agent-loop` 服务（standard 树挂的正是它）。差别只在挂哪棵树。
 ;;;
-;;; **同进程直连，不走它的 socket。** minimal driver 的公开入口 START 会额外绑一个 TCP
-;;; 监听（那是给进程外的宿主用的）；这里不需要监听，于是走它内部那两步（%RESOLVE-CONFIG +
-;;; BOOT-TREE），与它自己的交互式入口 TERMINAL.LISP 是同一扇门。standard driver 的
-;;; RESOLVE-CONFIG/BOOT-TREE 则是导出的（它本来就没有 socket）。两个驱动里「一次回合」
-;;; 那几个符号（CREATE-AGENT、RUN-TURN、TURN-TRANSCRIPT）都是 minimal 的内部符号 ——
-;;; 这里**故意**用内部符号：它们正是「一次回合」本身，而导出面是围绕 socket 设计的。
-;;; harness 那边若改了导出面，这里要跟着改。
+;;; **同进程直连，不走它的 socket。** 进程宿主（`eikonal.harness.boot.minimal-driver`）
+;;; 的 START 会绑一个 TCP 监听，那是给进程外的宿主用的；这里不需要，于是走
+;;; `eikonal.harness.boot.minimal` 的 RESOLVE-CONFIG/BOOT-TREE 与
+;;; `eikonal.harness.boot.turn` 的 CREATE-AGENT/RUN-TURN/TURN-TRANSCRIPT —— 都是导出的
+;;; 公开面，不是内部符号。standard 档的 RESOLVE-CONFIG/BOOT-TREE 同样导出（它本来就没
+;;; 有 socket）。
 ;;;
 ;;; 一个工作目录一棵树，一次对话一个 agent：树按工作目录共享（装树要读配置、写临时
 ;;; 文件、起若干服务，不该每个聊天框各装一棵）；agent 不共享，每个锚点目录因此各有各
@@ -275,19 +273,27 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
 (defun harness-driver-config (profile options)
   "按 PROFILE 解出驱动配置。两边的 RESOLVE-CONFIG 都收 :WORKSPACE 与 :CONFIG-OVERRIDES。"
   (ecase profile
-    (:minimal (eikonal.harness.boot.minimal-driver:resolve-config options))
+    (:minimal (eikonal.harness.boot.minimal:resolve-config options))
     (:standard (eikonal.harness.boot.standard-driver:resolve-config options))))
 
 (defun harness-driver-boot-tree (profile config)
-  "按 PROFILE 挂起 CONFIG 那棵树，返回 (VALUES CTX TREE-PATH)。"
-  (ecase profile
-    (:minimal (eikonal.harness.boot.minimal-driver:boot-tree config))
-    (:standard (eikonal.harness.boot.standard-driver:boot-tree config))))
+  "按 PROFILE 挂起 CONFIG 那棵树，返回 (VALUES CTX TREE-PATH)。
+
+配置里的 `:EXTRA-ROWS` / `:PATCHES` 原样交给驱动：宿主（编辑器、插件包）因此能在不
+改 eikonal.harness 驱动源码的前提下往树里追加一个插件行。CONFIG-OVERRIDES 里给这两格
+即可（见 HARNESS-CHAT-BACKEND 的文档字符串）。"
+  (let ((rows (getf config :extra-rows))
+        (patches (getf config :patches)))
+    (ecase profile
+      (:minimal (eikonal.harness.boot.minimal:boot-tree
+                 config :extra-rows rows :patches patches))
+      (:standard (eikonal.harness.boot.standard-driver:boot-tree
+                  config :extra-rows rows :patches patches)))))
 
 (defun harness-driver-dispose-tree (profile ctx path)
   "按 PROFILE 拆掉 CTX 与临时文件 PATH（幂等）。"
   (ecase profile
-    (:minimal (eikonal.harness.boot.minimal-driver:dispose-tree ctx path))
+    (:minimal (eikonal.harness.boot.minimal:dispose-tree ctx path))
     (:standard (eikonal.harness.boot.standard-driver:dispose-tree ctx path))))
 
 ;;; ---------------------------------------------------------------------------
@@ -478,6 +484,151 @@ a summary."
                    prompts :deployment-persona-prefix)
            :text +reply-summary-first-guidance+))))
 
+;;; ---------------------------------------------------------------------------
+;;; 编辑器桥 → 模型可读的只读工具
+;;; ---------------------------------------------------------------------------
+;;;
+;;; dsh 的 fs 工具读磁盘；模型因此看不见「改了还没保存」的缓冲区。聊天层提供一个只读
+;;; editor bridge（见 EIKONAL.CHAT 的 EDITOR-BRIDGE），这里把它注册成两个工具：
+;;;
+;;;   editor_buffers   列出打开的缓冲区（名字、路径、改没改、是不是当前）
+;;;   editor_read      按名字或路径读一块缓冲区，返回正文 / 文档形式
+;;;
+;;; 只读是有意的：写缓冲区要经过编辑器的 undo、装饰、重画与命令线程，不是一两次
+;;; FUNCALL 能承诺的；模型要改盘上的文件仍用 fs 工具，编辑器在保存前会提示外部改动。
+
+(defun %editor-tool-output ()
+  "The one-string output contract shared by the editor tools."
+  (list "type" "object" "additionalProperties" nil
+        "properties" (list "text" (list "type" "string" "required" t))))
+
+(defun %editor-tool-render (args value)
+  (declare (ignore args))
+  (vector (list :type :text :text (or (getf value "text") ""))))
+
+(defun %editor-session (exec)
+  "The chat session the tool call belongs to, or NIL for a direct caller."
+  (let ((agent (getf exec :agent)))
+    (and agent (eikonal.harness.core.agent:agent-session agent))))
+
+(defun %editor-buffers-text (&optional filter session)
+  "One line per open buffer; FILTER, when non-empty, keeps name/path substrings."
+  (if (not (chat:editor-bridge-active-p))
+      "当前窗口没有提供编辑器桥。"
+      (let ((buffers (chat:editor-buffers session)))
+        (setf buffers
+              (if (and filter (plusp (length filter)))
+                  (remove-if-not
+                   (lambda (buffer)
+                     (search filter
+                             (format nil "~a ~a"
+                                     (getf buffer :name)
+                                     (or (getf buffer :path) ""))
+                             :test #'char-equal))
+                   buffers)
+                  buffers))
+        (if (null buffers)
+            "没有匹配的缓冲区。"
+            (with-output-to-string (out)
+              (dolist (buffer buffers)
+                (format out "~a~@[  (~a)~]~:[~;  [未保存]~]~:[~;  [当前]~]~%"
+                        (getf buffer :name)
+                        (getf buffer :path)
+                        (getf buffer :modified)
+                        (getf buffer :current))))))))
+
+(defun %editor-read-text (designator &optional session)
+  (if (not (chat:editor-bridge-active-p))
+      (error "当前窗口没有提供编辑器桥，读不到未保存的缓冲区。")
+      (let ((buffer (chat:editor-buffer designator session)))
+        (unless buffer
+          (error "没有打开的缓冲区叫 ~s（可用 editor_buffers 列出）。" designator))
+        (getf buffer :text))))
+
+(defun %editor-arg (args key)
+  "Read KEY from the tool's JSON arguments, answering \"\" when it is absent."
+  (multiple-value-bind (value present)
+      (eikonal.harness.util.json:json-object-field args key)
+    (if present value "")))
+
+(defun %editor-tool (name description parameters execute)
+  "One editor tool definition over the shared one-string output contract."
+  (eikonal.harness.core.tools:define-tool
+   (list :name name
+         :description description
+         :parameters parameters
+         :output (list :schema (%editor-tool-output)
+                       :render #'%editor-tool-render)
+         :execute execute)))
+
+(defun register-editor-tools (ctx)
+  "Register the editor tools on CTX, answering the definitions.
+
+No bridge (a headless run, or a backend booted before the window exists) registers
+nothing: the model then simply has no editor tools, which is honest.  A bridge
+added later is not picked up until the tree is torn down and booted again; the
+editor installs it before any chat turn starts in practice.
+"
+  (when (chat:editor-bridge-active-p)
+    (let ((registry (cordis:context-get
+                     ctx eikonal.harness.core.tools:+tool-runtime-service-name+
+                     :strict nil)))
+      (when registry
+        (list
+         (%editor-tool
+          "editor_buffers"
+          "List the editor's open buffers (name, path, unsaved state, current)."
+          (list "filter"
+                (list "type" "string"
+                      "description" "Optional name/path substring filter."))
+          (lambda (args exec)
+            (list "text" (%editor-buffers-text
+                          (%editor-arg args "filter")
+                          (%editor-session exec)))))
+         (%editor-tool
+          "editor_read"
+          (format nil "Read an open editor buffer by name or file path, ~
+including unsaved edits. Object-bearing buffers are returned as their .eik ~
+document form.")
+          (list "buffer"
+                (list "type" "string" "required" t
+                      "description" "Buffer name or file path."))
+          (lambda (args exec)
+            (list "text" (%editor-read-text
+                          (%editor-arg args "buffer")
+                          (%editor-session exec)))))
+         (%editor-tool
+          "editor_write"
+          (format nil "Replace the first occurrence of OLD with NEW in an open ~
+buffer. Unsaved edits are kept; the change goes through the editor's undo group. ~
+In a buffer with objects (formulas, rich text, images), OLD must lie entirely in ~
+character items on one line; objects are never rewritten.")
+          (list "buffer"
+                (list "type" "string" "required" t
+                      "description" "Buffer name or file path.")
+                "old" (list "type" "string" "required" t
+                            "description" "Exact text to replace.")
+                "new" (list "type" "string" "required" t
+                            "description" "Replacement text."))
+          (lambda (args exec)
+            (list "text"
+                  (chat:editor-replace-text
+                   (%editor-arg args "buffer")
+                   (%editor-arg args "old")
+                   (%editor-arg args "new")
+                   (%editor-session exec))))))))))
+
+(defun %install-editor-tools (ctx)
+  "Register the editor tools, containing a failure so it cannot take the tree down."
+  (handler-case
+      (dolist (definition (register-editor-tools ctx))
+        (eikonal.harness.core.tools:tool-runtime-register
+         (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)
+         ctx definition))
+    (error (condition)
+      (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
+  t)
+
 (defun ensure-harness-deployment (backend session &key (hold t))
   "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
 
@@ -519,7 +670,8 @@ disposer**（standard 档才有，见上一节）与**两段 system prompt secti
                               :opening (if hold 1 0)
                               :answerer (register-user-question-answerer backend ctx)
                               :guidance (register-tool-usage-guidance ctx)
-                              :reply-guidance (register-reply-summary-guidance ctx))))
+                              :reply-guidance (register-reply-summary-guidance ctx)
+                              :editor-tools (%install-editor-tools ctx))))
                   (setf (gethash workspace deployments) deployment)
                   deployment))))))))
 
@@ -556,7 +708,7 @@ CHAT-BACKEND-CLOSE）。只有 standard 档有持久化。失败的原因不止�
 `:error` 说明：否则面板里明明还是旧对话，模型却从零开始，用户看不出来。"
   (when (and id (persisted-profile-p (harness-chat-backend-profile backend)))
     (handler-case
-        (eikonal.harness.boot.minimal-driver:resume-agent ctx config id)
+        (eikonal.harness.boot.turn:resume-agent ctx config id)
       (error (condition)
         (chat:chat-append-message
          session :assistant
@@ -581,11 +733,11 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
                (try-resume-agent backend session ctx config
                                  (chat:chat-session-backend-session session))
              (unless agent
-               ;; CREATE-AGENT 是 minimal driver 的符号，但它只从 ctx 里取 agent-loop 服务，
-               ;; standard 树挂的正是同一个服务 —— 两档共用（见文件头）。它回的第二个值就是
+               ;; CREATE-AGENT 只从 ctx 里取 agent-loop 服务，standard 树挂的正是同一个
+               ;; 服务 —— 两档共用（见文件头）。它回的第二个值就是
                ;; 这条会话的持久身份，第三个值用来关掉它。
                (multiple-value-setq (agent id dispose)
-                 (eikonal.harness.boot.minimal-driver:create-agent
+                 (eikonal.harness.boot.turn:create-agent
                   ctx config (getf config :workspace)))
                (setf (chat:chat-session-backend-session session) id))
              (backend-set-agent backend session agent dispose))
@@ -638,10 +790,13 @@ core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是
 (defparameter +turn-poll-interval+ 0.3
   "实时投影的间隔（秒）。0.3 够跟上模型与工具，也不会让读会话这件事变成负担。")
 
-(defun turn-rows-now (agent since)
-  "此刻 AGENT 那本会话里、第 SINCE 条之后的行（回合没跑完也读得到）。"
-  (eikonal.harness.boot.minimal-driver:turn-transcript
-   (eikonal.harness.core.agent:agent-session agent) since))
+(defun turn-rows-now (agent since-seq)
+  "此刻 AGENT 那本会话里、事件序号 SINCE-SEQ 之后的行（回合没跑完也读得到）。
+
+SINCE-SEQ 是**事件序号**，不是派生消息下标：compaction 在回合中途改写 surface 时，
+消息下标会整体漂移，事件序号不会（见 TURN-TRANSCRIPT 的 :SINCE-SEQ）。"
+  (eikonal.harness.boot.turn:turn-transcript
+   (eikonal.harness.core.agent:agent-session agent) since-seq :since-seq t))
 
 (defun emit-turn-rows (rows emitted session on-message)
   "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE。
@@ -923,18 +1078,23 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
       (chat:chat-backend-open backend session)
       (setf agent (backend-agent backend session)))
     (let* ((before (eikonal.harness.core.agent:agent-session agent))
-           (since (length (eikonal.harness.core.session:session-derive-messages before)))
-           ;; 事件条数：回合开始时先记下来，收尾时只折算这一回合新长出来的那些事件。
-           (mark (length (eikonal.harness.core.session:session-events before))))
+           ;; 稳定游标：事件条数（同时用作 turn-transcript 的 :SINCE-SEQ 与用量折算的
+           ;; MARK）。以前这里用派生消息条数，compaction 在回合中途替换 surface 后下标
+           ;; 会漂移，面板就会漏行/错行（见 TURN-TRANSCRIPT）。
+           (mark (length (eikonal.harness.core.session:session-events before)))
+           (since mark)
+           ;; 耗时那一支仍按派生消息下标走；它自己的对齐失败会整批当「不知道」。
+           (since-index
+             (length (eikonal.harness.core.session:session-derive-messages before))))
       (multiple-value-bind (after streamed streamed-messages)
           (if on-message
               (run-turn-streaming agent session prompt since on-message)
-              (values (eikonal.harness.boot.minimal-driver:run-turn agent prompt) nil nil))
+              (values (eikonal.harness.boot.turn:run-turn agent prompt) nil nil))
         (note-turn-usage session before mark)
-        (let* ((rows (eikonal.harness.boot.minimal-driver:turn-transcript after since))
+        (let* ((rows (eikonal.harness.boot.turn:turn-transcript after since :since-seq t))
                ;; 每行的耗时，与 ROWS 逐条对齐；对不齐（表面有过替换之类）就整批当
                ;; 不知道 —— 宁可少写一个时间，也不能把某一行的耗时安到别的行头上。
-               (durations (let ((computed (turn-row-durations after since mark)))
+               (durations (let ((computed (turn-row-durations after since-index mark)))
                             (if (= (length computed) (length rows))
                                 computed
                                 (make-list (length rows)))))
@@ -1125,7 +1285,7 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
                       (funcall flush t))
                     :name "harness turn stream fallback")))
            (unwind-protect
-                (setf result (eikonal.harness.boot.minimal-driver:run-turn agent prompt))
+                (setf result (eikonal.harness.boot.turn:run-turn agent prompt))
              (when watch (ignore-errors (funcall watch)))
              (setf done t)
              (when poller (bt:join-thread poller))

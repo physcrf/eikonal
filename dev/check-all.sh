@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# The project-level gate: four checkouts, one command.
+#
+#   dev/check-all.sh          structure + editor build (fast, no window)
+#   dev/check-all.sh --full   also runs the chat-backend audit
+#
+# The four checkouts are eikonal/, ../mcclim/, ../sdl2/ and ../dsh/; ASDF finds
+# them through the workspace source registry that dev/bootstrap.lisp registers.
+# Stages:
+#
+#   1. dsh/tools/generate-umbrellas.py --check
+#        The two umbrella files are generated from the tree; a stale one fails.
+#   2. dev/check-structure.lisp
+#        Core umbrella loads (no tests), editor builds without the process
+#        host, optional host umbrella loads.
+#   3. run.sh EIKONAL_RUN=0
+#        The editor's own build entry, including its chat backend.
+#   4. --full only: dev/audits/check-chat-harness.lisp
+#        The editor/harness wiring audit (scripted adapter, no network).
+#   5. --full only: dev/audits/check-editor-tools.lisp
+#        The editor bridge -> dsh tool wiring audit (unsaved buffers, no window).
+#   6. --full only: dev/audits/check-image-object.lisp
+#        The image object's persistence and placeholder metrics (no bitmap reader).
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+eikonal=$(cd "$here/.." && pwd)
+workspace=$(cd "$eikonal/.." && pwd)
+dsh="$workspace/dsh"
+
+echo "=== 1/6 umbrella freshness ==="
+python3 "$dsh/tools/generate-umbrellas.py" --check
+
+echo "=== 2/6 structure: umbrellas, editor, host split ==="
+( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
+
+echo "=== 3/6 editor build (no window) ==="
+( cd "$eikonal" && EIKONAL_RUN=0 ./run.sh ) | tail -n 4
+
+if [ "${1:-}" = "--full" ]; then
+    echo "=== 4/6 chat backend audit ==="
+    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-harness.lisp ) | tail -n 3
+    echo "=== 5/6 editor tools audit ==="
+    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-editor-tools.lisp ) | tail -n 3
+    echo "=== 6/6 image object audit ==="
+    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-image-object.lisp ) | tail -n 3
+else
+    echo "=== 4/6, 5/6, 6/6 skipped (pass --full for the backend audits) ==="
+fi
+
+echo "=== CHECK-ALL-OK ==="

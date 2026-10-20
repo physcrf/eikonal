@@ -219,6 +219,25 @@
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
+;;; Generic function DELETE-ITEMS-AT-POSITION.
+;;;
+;;; Delete COUNT items starting at POSITION in LINE, as one edit.  Used
+;;; by the chat transcript renderer to clear/rewrite a large buffer
+;;; without paying one edit operation per character.
+
+(defgeneric eikonal.cluffer:delete-items-at-position (line position count))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Generic function CLEAR-LINE.
+;;;
+;;; Remove every item from LINE, leaving the line object itself in
+;;; place.  Cursors attached to LINE end up at position 0.
+
+(defgeneric eikonal.cluffer:clear-line (line))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
 ;;; Generic function INSERT-ITEM.
 ;;;
 ;;; Insert ITEM into the line to which CURSOR is attached at the

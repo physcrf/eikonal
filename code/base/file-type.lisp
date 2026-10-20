@@ -61,6 +61,39 @@
                    (remove key *interpreter-associations* :key #'car :test #'equal)))))
   mode)
 
+(defun unregister-file-type (types)
+  "摘掉后缀 TYPES（字符串或列表）的关联，返回摘掉的条数。
+
+禁用/卸载扩展时用：ASDF 没有 unload，但关联表是可以撤回的。
+"
+  (let ((keys (mapcar #'%normalize-type
+                      (if (listp types) types (list types))))
+        (before (length *file-type-associations*)))
+    (setf *file-type-associations*
+          (remove-if (lambda (pair) (member (car pair) keys :test #'equal))
+                     *file-type-associations*))
+    (- before (length *file-type-associations*))))
+
+(defun unregister-file-name-association (names)
+  "摘掉精确文件名 NAMES 的关联，返回摘掉的条数。"
+  (let ((keys (mapcar #'%normalize-name
+                      (if (listp names) names (list names))))
+        (before (length *file-name-associations*)))
+    (setf *file-name-associations*
+          (remove-if (lambda (pair) (member (car pair) keys :test #'equal))
+                     *file-name-associations*))
+    (- before (length *file-name-associations*))))
+
+(defun unregister-interpreter-mode (programs)
+  "摘掉 shebang 程序名 PROGRAMS 的关联，返回摘掉的条数。"
+  (let ((keys (mapcar #'%normalize-name
+                      (if (listp programs) programs (list programs))))
+        (before (length *interpreter-associations*)))
+    (setf *interpreter-associations*
+          (remove-if (lambda (pair) (member (car pair) keys :test #'equal))
+                     *interpreter-associations*))
+    (- before (length *interpreter-associations*))))
+
 (defmacro define-file-type (types mode)
   "把后缀 TYPES（如 (\"lisp\" \"asd\")）关联到 MODE。"
   `(register-file-type ',types ',mode))
@@ -139,6 +172,29 @@
 (defun %mode-designator-mode (designator)
   (and designator (find-mode designator)))
 
+(defun %string-ends-with-p (string suffix)
+  "STRING 是否以 SUFFIX 结尾（都按已经小写化的字符串比较）。"
+  (let ((start (- (length string) (length suffix))))
+    (and (>= start 0)
+         (string= string suffix :start1 start))))
+
+(defun %file-type-mode (name)
+  "NAME 的后缀关联里**最长**的那个后缀对应的模式；没有给 NIL。
+
+按最长后缀匹配，不是按登记顺序：先登记 \"tar.gz\"、再登记 \"gz\" 时，`x.tar.gz` 仍然
+落到 tar.gz 那一条。以前用 `(assoc ...)` 的顺序，后登记的短后缀会反压先登记的长后缀。
+"
+  (let ((normalized (%normalize-name name))
+        (best nil)
+        (best-length -1))
+    (dolist (pair *file-type-associations* best)
+      (let ((suffix (concatenate 'string "." (car pair))))
+        (when (and (> (length suffix) best-length)
+                   (%string-ends-with-p normalized suffix))
+          (setf best pair
+                best-length (length suffix)))))
+    (and best (%mode-designator-mode (cdr best)))))
+
 (defun find-mode-for-pathname (pathname)
   "PATHNAME 该用的 major mode 对象；没有关联就给 NIL。
 
@@ -161,16 +217,7 @@
                    for designator = (%interpreter-mode line)
                    when designator
                      return (%mode-designator-mode designator)))
-        (loop for (type . designator) in *file-type-associations*
-              when (%string-ends-with-p (%normalize-name name)
-                                        (concatenate 'string "." type))
-                return (%mode-designator-mode designator)))))
-
-(defun %string-ends-with-p (string suffix)
-  "STRING 是否以 SUFFIX 结尾（都按已经小写化的字符串比较）。"
-  (let ((start (- (length string) (length suffix))))
-    (and (>= start 0)
-         (string= string suffix :start1 start))))
+        (%file-type-mode name))))
 
 (defun all-file-type-associations ()
   "所有后缀关联的副本，按后缀排序；给 `M-x describe`/审计用。"

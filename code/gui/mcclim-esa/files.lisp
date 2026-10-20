@@ -27,8 +27,33 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun path-file-format (path)
-  "PATH 该按哪种外部表示读写：:DOCUMENT（.eik）还是 :TEXT（纯文本）。"
-  (if (base:document-file-p path) :document :text))
+  "PATH 该按哪种外部表示读写；由 BASE:*FILE-FORMATS* 按后缀决定。
+
+默认只有 :DOCUMENT（.eik）与 :TEXT（纯文本）；扩展用 BASE:REGISTER-FILE-FORMAT 登记
+新的格式，再在下面 READ-PATH-INTO-BUFFER / %WRITE-BUFFER-TO-STREAM 里加一个 case 分支。
+"
+  (base:file-format-for-path path))
+
+(defun file-writable-p (path)
+  "Whether the process may write PATH; missing/unreadable files count as writable.
+
+Uses POSIX access, so a chmod-readonly file opens read-only in the editor without
+needing a sidecar state file.
+"
+  (handler-case
+      (progn (sb-posix:access path sb-posix:w-ok) t)
+    (error () nil)))
+
+(defun refresh-buffer-read-only (buffer)
+  "Re-check BUFFER's file permissions; a now-unwritable file becomes read-only.
+
+Does not clear a read-only flag that came from the file's own `.eik` header: it only
+adds the filesystem-level refusal.
+"
+  (let ((path (and buffer (buffer-file buffer))))
+    (when (and path (not (file-writable-p path)))
+      (setf (base:buffer-read-only-p buffer) t))
+    buffer))
 
 (defun read-path-into-buffer (buffer path)
   "把 PATH 的正文读进 BUFFER（.eik 走文档、其余按 UTF-8 纯文本），读完就算「盘上那份」。
@@ -42,33 +67,78 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   ;; 读进来的是「盘上那份」，不是用户的编辑：撤销历史从这里重新开始。命令边界之外本来
   ;; 就什么都不记（见 CODE/BASE/UNDO.LISP），这一句是给「往一块已经有历史的缓冲区里
   ;; 重读」留的保证 —— 那种时候旧历史已经对不上了。
+  (base:run-hook-for-buffer base:before-read-hook buffer path)
   (base:clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
     (if (eq (path-file-format path) :document)
-        (insert-document buffer
-                         (base:document-elements (base:load-document path))
-                         :cursor cursor)
+        (let ((document (base:load-document path)))
+          (insert-document buffer (base:document-elements document) :cursor cursor)
+          (setf (base:buffer-read-only-p buffer)
+                (base:document-read-only-p document)))
         (with-open-file (in path :direction :input :external-format :utf-8)
           (base:fill-buffer-from-stream cursor in))))
+  ;; 文件系统层面的只读（chmod -w）直接反映到缓冲区；.eik 头里的标志已在上面的分支设过。
+  (unless (file-writable-p path)
+    (setf (base:buffer-read-only-p buffer) t))
   (base:note-buffer-saved buffer)
+  ;; 读入也是一次「与盘同步」：记下写盘时间，之后 SAVE-BUFFER 才比得出「盘上又变了」；
+  ;; 不记的话外部改动检查永远看到 NIL，静默覆盖照旧。
+  (setf (buf:file-write-time buffer) (file-write-date path)
+        (buf:file-saved-p buffer) t
+        (base:buffer-file-format buffer) (path-file-format path))
+  (base:run-hook-for-buffer base:after-read-hook buffer path)
   buffer)
+
+(defun %temporary-save-path (path)
+  "PATH 同目录下一个还没人用的临时文件名。
+
+同目录是必须的：跨文件系统的 rename 不是原子的。名字带时间与随机数，两个编辑器同时
+存同一个文件也不会互相覆盖临时文件。"
+  (merge-pathnames
+   (format nil ".~a.save-~d-~d.tmp"
+           (or (pathname-name path) "buffer")
+           (get-universal-time)
+           (random 1000000))
+   (uiop:pathname-directory-pathname path)))
+
+(defun %write-buffer-to-stream (buffer path stream)
+  "把 BUFFER 按 PATH 的后缀选定的格式写进 STREAM。编码失败在关流之前抛。"
+  (if (eq (path-file-format path) :document)
+      (base:write-document-to-stream buffer stream)
+      (base:write-buffer-to-stream buffer stream)))
 
 (defun write-buffer-to-path (buffer path)
   "把 BUFFER 的正文写进 PATH（.eik 走文档、其余按 UTF-8 纯文本），并把它记成「盘上那份」：
 filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
 
-写不成功就报错，**不**动 filepath —— 没写成的文件不该被当成本缓冲区以后的地方。"
-  (with-open-file (out path :direction :output :if-exists :supersede
-                            :if-does-not-exist :create
-                            :external-format :utf-8)
-    (if (eq (path-file-format path) :document)
-        (base:write-document-to-stream buffer out)
-        (base:write-buffer-to-stream buffer out)))
-  (setf (buf:filepath buffer) path
-        (buf:file-write-time buffer) (file-write-date path)
-        (buf:file-saved-p buffer) t)
-  (base:note-buffer-saved buffer)
-  path)
+**先写同目录临时文件，成功后再 rename**。以前这里直接 `:supersede` 打开目标文件，SBCL
+在打开那一刻就把旧文件截断了；随后某个对象的 MAKE-LOAD-FORM 一报错，用户手里就只剩
+一个空文件（实测：一个 208 字节的 .eik 插入 box-object 后保存，文件直接消失）。原子替换
+把「编码失败」与「已有文件」分开：失败只删临时文件，旧文件一个字节不动。
+
+写不成功就报错，**不**动 filepath、不更新写盘时间 —— 没写成的文件不该被当成本缓冲区
+以后的地方。"
+  (let* ((path (pathname path))
+         (temporary (%temporary-save-path path)))
+    ;; 存盘前钩子：可以在这里拒绝写盘（报错），此时旧文件一个字节都还没动。
+    (base:run-hook-for-buffer base:before-save-hook buffer path)
+    (handler-case
+        (progn
+          (with-open-file (out temporary :direction :output :if-exists :supersede
+                                         :if-does-not-exist :create
+                                         :external-format :utf-8)
+            (%write-buffer-to-stream buffer path out))
+          (uiop:rename-file-overwriting-target temporary path))
+      (error (condition)
+        (ignore-errors (delete-file temporary))
+        (error condition)))
+    (setf (buf:filepath buffer) path
+          (buf:file-write-time buffer) (file-write-date path)
+          (buf:file-saved-p buffer) t
+          (base:buffer-file-format buffer) (path-file-format path))
+    (base:note-buffer-saved buffer)
+    (base:run-hook-for-buffer base:after-save-hook buffer path)
+    path))
 
 (defun buffer-file (buffer)
   "BUFFER 已经落盘的那个**文件**路径；没落过盘、或者落的是个目录就给 NIL。
@@ -96,6 +166,18 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
                 given
                 (merge-pathnames given (uiop:getcwd)))))))))
 
+(defun buffer-external-change-p (buffer)
+  "BUFFER 的文件在盘上是不是比它读入/存出时更新。
+
+只对**已经落过盘**的缓冲区有意义：从没读写过的（file-write-time 为 NIL）没有可比基准。
+AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前问一声，别静默覆盖。
+"
+  (let ((path (buffer-file buffer))
+        (known (ignore-errors (buf:file-write-time buffer))))
+    (and path known
+         (let ((disk (ignore-errors (file-write-date path))))
+           (and disk (> disk known))))))
+
 (defun save-buffer (buffer &optional (frame eikonal.clim:*application-frame*))
   "存 BUFFER：有文件就写回去；没有（或者那是个目录标签页）就问一个路径，当成另存。"
   ;; 聊天输入框那块缓冲区不是页面、也没有文件（见 chat.lisp）—— 人可能正把字打在那里
@@ -112,8 +194,19 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
       (return-from save-buffer nil)))
   (let ((path (buffer-file buffer)))
     (if path
-        (progn (write-buffer-to-path buffer path)
-               (mini:display-message "已保存：~a" (namestring path)))
+        (progn
+          (when (buffer-external-change-p buffer)
+            ;; 盘上的版本更新了：AI 的 edit/write、另一个编辑器、git 都可能。默认不覆盖，
+            ;; 用户明确输入 yes 才存。C-x C-r 可以把盘上那份读回来。
+            (let ((answer (read-minibuffer-line
+                           (eikonal.clim:frame-standard-input frame)
+                           "磁盘上的文件已更新；仍要覆盖？(yes/no) ")))
+              (unless (and answer (string-equal (string-trim '(#\Space #\Tab) answer)
+                                                "yes"))
+                (mini:display-message "没有覆盖；C-x C-r 可重读磁盘版本")
+                (return-from save-buffer nil))))
+          (write-buffer-to-path buffer path)
+          (mini:display-message "已保存：~a" (namestring path)))
         (save-buffer-as buffer frame))))
 
 (defun save-buffer-as (buffer &optional (frame eikonal.clim:*application-frame*))
@@ -135,6 +228,25 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
         (refresh-buffer-menu frame))
       (mini:display-message "已保存：~a" (namestring path))
       path)))
+
+(eikonal.clim.base:define-command (com-revert-buffer :name "Revert buffer from disk"
+                                          :command-table global-table) ()
+  "把当前缓冲区的正文按盘上那份重读，丢掉未保存的修改。
+
+只在缓冲区有文件时有效；读之前不追问（这是显式的「放弃我的修改」命令）。
+"
+  (let* ((buffer (frame:current-buffer))
+         (path (and buffer (buffer-file buffer))))
+    (if (null path)
+        (mini:display-message "这块缓冲区没有对应的文件")
+        (progn
+          ;; READ-PATH-INTO-BUFFER 要求空缓冲区（它是「打开」，不是「往里插」）。
+          (edit:perform buffer 'edit:delete 'edit:buffer :forward)
+          (base:clear-decorations buffer)
+          (read-path-into-buffer buffer path)
+          (mini:display-message "已从磁盘重读：~a" (namestring path))))))
+
+(tbl:set-key 'com-revert-buffer 'global-table '((#\x :control) (#\r :control)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 开
@@ -260,3 +372,16 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 (tbl:set-key 'com-save-buffer 'global-table '((#\x :control) (#\s :control)))
 (tbl:set-key 'com-write-file 'global-table '((#\x :control) (#\w :control)))
 (tbl:set-key 'com-open-object 'global-table '((#\o :control :meta)))
+
+
+(define-command (com-refresh-read-only
+                 :name "Re-check read-only from the file's permissions"
+                 :command-table global-table) ()
+  "文件权限在编辑器运行期间变化后，手动重新应用只读状态。"
+  (let ((buffer (current-buffer)))
+    (if buffer
+        (progn
+          (refresh-buffer-read-only buffer)
+          (mini:display-message "只读：~:[否~;是~]"
+                                (base:buffer-read-only-p buffer)))
+        (mini:display-message "没有当前缓冲区。"))))

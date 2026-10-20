@@ -170,3 +170,34 @@ DEPTH 越小越先跑（默认 0）。给了 BUFFER 就挂到该缓冲区的局�
   (dolist (function (hook-functions hook buffer))
     (apply function args))
   nil)
+
+;;; ---------------------------------------------------------------------------
+;;; 文件/缓冲区生命周期钩子
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 模式钩子只覆盖「进入/离开一个 mode」。扩展还需要在**读盘前/存盘前/存盘后/关缓冲区**
+;;; 插手：把未保存的派生状态刷新、检查磁盘上的版本、记录最近文件……没有这些收口点，
+;;; 扩展只能改 GUI 的 FILES.LISP / TAB-BAR.LISP —— 那等于改核心。
+;;;
+;;; 参数约定统一为 `(BUFFER PATH)`；关闭钩子 PATH 可能为 NIL（从没落过盘的缓冲区）。
+
+(define-hook before-read-hook
+  :documentation "读一个文件进缓冲区之前跑；参数 (BUFFER PATH)。可以报错来阻止读入。")
+
+(define-hook after-read-hook
+  :documentation "读一个文件进缓冲区之后跑；参数 (BUFFER PATH)。")
+
+(define-hook before-save-hook
+  :documentation "把缓冲区写盘之前跑；参数 (BUFFER PATH)。可以报错来阻止写盘。")
+
+(define-hook after-save-hook
+  :documentation "把缓冲区写盘之后跑；参数 (BUFFER PATH)。")
+
+(define-hook buffer-closed-hook
+  :documentation "一个缓冲区被关闭时跑；参数 (BUFFER PATH)。路径可能为 NIL。")
+
+(define-hook after-command-hook
+  :documentation
+  "命令循环执行完一条命令后跑；参数是命令名（符号）与 frame。
+
+给扩展一个「每条命令后」的观察点，例如刷新派生显示或记录最近使用的命令。")

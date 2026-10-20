@@ -43,8 +43,11 @@ context is not active, answers NIL and lets the caller keep its own handling."
                (eikonal.clim:pointer-event-y event)
                :frame (eikonal.clim:pane-frame pane)
                :event event)
-            (declare (ignore translator translator-context))
-            (when presentation
+            (declare (ignore translator-context))
+            ;; 只有真的找到适用的 translator 才吞掉这次点击。只判断
+            ;; PRESENTATION 非 NIL 会把普通左键也吃掉：折叠框上正好压着一条
+            ;; 消息 presentation 时，点击就不再翻框（实测）。
+            (when (and presentation translator)
               (eikonal.clim:throw-highlighted-presentation presentation context event)
               t))))
     (error () nil)))
@@ -287,7 +290,6 @@ CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻�
     (eikonal.clim:stream-close-text-output-record pane)
     (multiple-value-bind (cx cy)
         (eikonal.clim:stream-cursor-position pane)
-      (declare (ignore cy))
       (let* ((frame (eikonal.clim:pane-frame pane))
              (summary (or (chat:chat-message-summary message :context frame)
                           (chat:chat-summary-preview message)))
@@ -308,10 +310,12 @@ CHAT-FOLDED-MEMBER 的调用者 CHAT-DRAW-FOLDED）—— 点整串那行才翻�
         (eikonal.clim:stream-close-text-output-record pane)
         (multiple-value-bind (x1 y1 x2 y2)
             (eikonal.clim:bounding-rectangle* record)
-          (push (list message y1 y2) (chat-transcript-folded-regions pane))
-          ;; Record the row as a presentation over the same rectangle; nothing is
-          ;; redrawn and the cursor below is unaffected.
-          (present-text-span message pane x1 y1 x2 y2)
+          ;; 框记录是在这一项的记录里量的，外接矩形的 y 比流坐标多出「项首到框顶」那一截
+          ;; （实测 +26，见 CHAT-DRAW-FOLDED 的注释）；命中与展示都改用**画框前的光标 CY**
+          ;; 起算、高度不变。
+          (let ((height (- y2 y1)))
+            (push (list message cy (+ cy height)) (chat-transcript-folded-regions pane))
+            (present-text-span message pane x1 y1 x2 y2))
           ;; 光标挪到框下沿：下一条成员 / 后面的内容排在它下面。
           (setf (eikonal.clim:stream-cursor-position pane) (values cx y2)))))))
 
@@ -360,15 +364,16 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-
      却是 (56 94)），拿它去撞点击的流坐标永远不中。所以成员行是整串框的**兄弟**，各是
      顶层记录。
 
-所以这里：画完框先收掉文本记录（框记录这时才被摆进流坐标，外接矩形才是流坐标；在那之前
-读到的是它自己的局部坐标，从负值起算），取它的 `y1`/`y2` 当区间，再把光标显式挪到框
-下沿 —— 后面的内容（下一个框、正文）才会排在它下面。"
+所以这里：画完框先收掉文本记录，再取外接矩形。**但 y 不能直接拿来当区间**：框记录是在
+这一项自己的记录里量的，纵坐标比流坐标多出「项首到框顶」那一截（实测 +26：项 55..105、
+框记录却报 81..130），拿它去撞光标 y 永远差一行 —— 用户 2026-10-20 报的「光标停在折叠框
+上却不在框的区间里」就是这个。区间改用**画框前的流光标 CY** 起算、高度用框记录自己的高，
+再把光标显式挪到框下沿 —— 后面的内容（下一个框、正文）才会排在它下面。"
   (let ((expanded (chat-fold-item-expanded-p item))
         (messages (if (consp item) item (list item))))
     (eikonal.clim:stream-close-text-output-record pane)
     (multiple-value-bind (cx cy)
         (eikonal.clim:stream-cursor-position pane)
-      (declare (ignore cy))
       (let* ((frame (eikonal.clim:pane-frame pane))
              (record
                (eikonal.clim:with-drawing-options (pane :ink (chat-fold-item-ink item))
@@ -391,11 +396,14 @@ CHAT-PROCESS-GROUP-SUMMARY 的总账。这一行的**样子**由 CHAT-DRAW-FOLD-
         (eikonal.clim:stream-close-text-output-record pane)
         (multiple-value-bind (x1 y1 x2 y2)
             (eikonal.clim:bounding-rectangle* record)
-          (push (list item y1 y2) (chat-transcript-folded-regions pane))
-          ;; A single message is one presentation; a group's members are recorded
-          ;; by CHAT-DRAW-FOLDED-MEMBER below.
-          (when (not (consp item))
-            (present-text-span item pane x1 y1 x2 y2))
+          ;; 框记录是在这一项的记录里量的，外接矩形的 y 比流坐标多出「项首到框顶」那一截
+          ;; （实测 +26）；命中与展示都改用**画框前的光标 CY** 起算、高度不变。
+          (let ((height (- y2 y1)))
+            (push (list item cy (+ cy height)) (chat-transcript-folded-regions pane))
+            ;; A single message is one presentation; a group's members are recorded
+            ;; by CHAT-DRAW-FOLDED-MEMBER below.
+            (when (not (consp item))
+              (present-text-span item pane x1 y1 x2 y2)))
           ;; 光标挪到框下沿：后面的内容排在框下面（不这么做会接着画在框右边）。
           (setf (eikonal.clim:stream-cursor-position pane) (values cx y2))
           ;; 一串展开：里面每条各画一个自己的折叠行，作为整串框的**兄弟**接在下面，右边

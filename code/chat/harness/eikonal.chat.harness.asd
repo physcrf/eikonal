@@ -1,8 +1,11 @@
 (defsystem "eikonal.chat.harness"
-  ;; 把 eikonal.harness 接成聊天后端（回合那一套用 minimal driver，装哪棵树可选 minimal / standard
-  ;; 两档，见 HARNESS.LISP 文件头）。它**不在默认构建里**：装 eikonal.harness 那棵树要拉进它的一大批依赖，
-  ;; 只有要真连模型时才加载（(asdf:load-system "eikonal.chat.harness")）；加载时它自己登记进
-  ;; EIKONAL.CHAT 的后端表，聊天框随即可用。
+  ;; 把 eikonal.harness 接成聊天后端：回合那一套走 `eikonal.harness.boot.turn`，装哪棵树可选
+  ;; minimal / standard 两档（见 HARNESS.LISP 文件头）。它**不在默认构建里**：装 harness 那棵树
+  ;; 要拉进它的一大批依赖，只有要真连模型时才加载（(asdf:load-system "eikonal.chat.harness")）；
+  ;; 加载时它自己登记进 EIKONAL.CHAT 的后端表，聊天框随即可用。
+  ;;
+  ;; 只依赖档位树与回合 API，不依赖 `eikonal.harness.boot.minimal-driver`：那是进程宿主
+  ;; （TCP socket + 交互终端），编辑器同进程直连，不该把它和 sb-bsd-sockets 编进来。
   :depends-on ("eikonal.chat"
                "eikonal.base"
                "uiop"
@@ -12,18 +15,20 @@
                ;; 回收线程与（订阅挂不上时的）轮询回退都要 BORDEAUX-THREADS。
                "bordeaux-threads"
                "eikonal.harness.interaction.user-questions"
-               ;; **按实际引用点名，不要整个 `eikonal.harness` 伞**：伞把检出里的 122 个系统（连
-               ;; `.../tests` 一起）都列进 :depends-on，加载一个聊天后端会把 telemetry、
-               ;; web、mcp、subagent 测试全编译进来。下面这些是 harness.lisp 直接引用的
-               ;; 系统；它们自己会把要用的子依赖带上。
-               "eikonal.harness.boot.minimal-driver"
+               ;; **按实际引用点名，不要整个 `eikonal.harness` 伞**：伞只装无宿主的核心，
+               ;; 而且加载一个聊天后端不该把 telemetry、web、mcp、subagent 全编译进来。
+               ;; 下面这些是 harness.lisp 直接引用的系统；它们自己会把要用的子依赖带上。
+               "eikonal.harness.boot.minimal"
+               "eikonal.harness.boot.turn"
                "eikonal.harness.boot.standard-driver"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
+               "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.llm.llm"
                "eikonal.harness.llm.llm-deepseek"
                "eikonal.harness.llm.token-meter"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:file "packages")

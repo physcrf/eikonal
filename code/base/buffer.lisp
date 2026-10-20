@@ -16,7 +16,49 @@
   ;; has never been to disk, which counts as modified.  A document form rather
   ;; than a string because an .eik buffer holds objects a string cannot tell
   ;; apart.
-  ((%saved-document :initform nil :accessor buffer-saved-document)))
+  ((%saved-document :initform nil :accessor buffer-saved-document)
+   ;; The external representation this buffer was read from / last written to
+   ;; (:TEXT or :DOCUMENT, or a format an extension registered).  The path still
+   ;; decides on Save As; this records what the buffer actually contains so a
+   ;; consumer can tell a plain-text buffer from an object-bearing one without
+   ;; re-reading the path.
+   (%file-format :initform nil :accessor buffer-file-format)
+   ;; A read-only buffer still records and shows text; it refuses the editing
+   ;; entry points (typing, delete commands, undo/redo).  Direct cluffer calls
+   ;; from extensions bypass this by design: the flag is the UI contract, not a
+   ;; capability the buffer can enforce against its own implementation.
+   (%read-only-p :initform nil :accessor buffer-read-only-p)
+   ;; Bumped when a controlled writer (the chat transcript mirror) replaces the
+   ;; whole contents with direct cluffer edits, which do not go through the
+   ;; per-line timestamps SCAVENGE normally watches.  An analyzer that sees a
+   ;; generation different from its own throws its cache away and rebuilds.
+   (%change-generation :initform 0 :accessor buffer-change-generation)
+   ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
+   ;; view may skip measuring every line up front and only measure what it draws
+   ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).
+   (%lazy-layout-p :initform nil :accessor buffer-lazy-layout-p)))
+
+(defun note-whole-buffer-change (buffer)
+  "Record that BUFFER's contents were replaced by a direct writer."
+  (incf (buffer-change-generation buffer))
+  buffer)
+
+(defvar *allow-read-only-edit* nil
+  "Dynamically true while a controlled writer (the chat transcript mirror) edits a
+read-only buffer.")
+
+(defun check-buffer-writable (buffer)
+  "Signal an error unless BUFFER is writable or the caller holds the override."
+  (when (and (buffer-read-only-p buffer) (not *allow-read-only-edit*))
+    (error "缓冲区是只读的：~a" buffer))
+  buffer)
+
+(defmethod edit:perform :around ((target buffer) (operation t) &rest arguments)
+  "Refuse mutating operations on a read-only buffer, but allow `copy'."
+  (unless (or (eq operation 'edit:copy)
+              *allow-read-only-edit*)
+    (check-buffer-writable target))
+  (apply #'call-next-method target operation arguments))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;

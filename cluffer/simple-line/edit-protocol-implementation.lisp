@@ -75,6 +75,24 @@
           do (when (> (eikonal.cluffer:cursor-position cursor) position)
                (decf (eikonal.cluffer:cursor-position cursor))))))
 
+(defmethod eikonal.cluffer:delete-items-at-position ((line line) position count)
+  (let* ((contents (contents line))
+         (count (max 0 (min count (- (length contents) position)))))
+    (when (plusp count)
+      (setf (contents line)
+            (concatenate 'vector
+                         (subseq contents 0 position)
+                         (subseq contents (+ position count))))
+      (loop for cursor in (cursors line)
+            for cursor-position = (eikonal.cluffer:cursor-position cursor)
+            do (when (> cursor-position position)
+                 (setf (eikonal.cluffer:cursor-position cursor)
+                       (max position (- cursor-position count))))))
+  nil))
+
+(defmethod eikonal.cluffer:clear-line ((line line))
+  (delete-items-at-position line 0 (eikonal.cluffer:item-count line)))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
 ;;; Method on ITEM-AT-POSITION.

@@ -204,6 +204,20 @@
          (and (eq (eikonal.chat:chat-session-state session) :idle)
               (eikonal.chat:chat-session-turn-elapsed session))))
 
+;;; ---------------------------------------------------------------------------
+;;; 4. 状态行那只鲸鱼的帧号（20 fps、60 帧、3 秒一轮，照 dsh web 的 APNG）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 帧数据本身（每帧有墨、静止帧与静态 SVG 重合）在 check-chat-icons.lisp；
+;;; 「那口钟真把它推起来」要真窗口，在 dev/repl/probe-chat-whale.lisp。
+(flet ((index (elapsed)
+         (eikonal.clim.base::chat-whale-frame-index-for-elapsed elapsed)))
+  (check "鲸鱼：开回合是静止帧（第 0 帧）" (zerop (index 0)) (index 0))
+  (check "鲸鱼：50 毫秒走一帧" (= 1 (index 0.05)) (index 0.05))
+  (check "鲸鱼：快到 3 秒时是第 59 帧" (= 59 (index 2.95)) (index 2.95))
+  (check "鲸鱼：3 秒整回到第 0 帧（一轮）" (zerop (index 3.0)) (index 3.0))
+  (check "鲸鱼：没有用时按第 0 帧" (zerop (index nil)) (index nil)))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

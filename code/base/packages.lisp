@@ -24,11 +24,14 @@
    #:decoration-attributes
    #:decorated-buffer-mixin
    #:buffer-decorations
+   #:make-decoration
+   #:replace-decorations
    #:add-decoration
    #:clear-decorations
    #:consume-decoration-change
    #:line-decoration-list
    #:decoration-attributes-at
+   #:decoration-covers-p
    #:adjust-decorations-for-insertion
    #:adjust-decorations-for-deletion
    #:adjust-decorations-for-line-split
@@ -70,11 +73,14 @@
    #:mode-command-table
    #:mode-view-maker
    #:mode-hook
+   #:mode-leave-hook
    #:mode-source
    #:define-mode
    #:define-minor-mode
+   #:read-only-mode
    #:define-global-minor-mode
    #:register-mode
+   #:unregister-mode
    #:find-mode
    #:all-modes
    #:all-registered-modes
@@ -86,6 +92,9 @@
    #:buffer-editor-variables
    #:buffer-minor-modes
    #:buffer-command-table-cache
+   #:buffer-command-table-generation
+   #:*command-table-generation*
+   #:note-global-mode-change
    #:minor-mode-active-p
    #:active-minor-modes
    #:all-active-modes
@@ -96,6 +105,7 @@
    #:disable-minor-mode
    #:toggle-minor-mode
    #:run-mode-hook
+   #:run-mode-leave-hook
    #:run-minor-mode-hook
    #:editor-variable
    #:global-editor-variable
@@ -107,6 +117,9 @@
    #:register-file-type
    #:register-file-name-association
    #:register-interpreter-mode
+   #:unregister-file-type
+   #:unregister-file-name-association
+   #:unregister-interpreter-mode
    #:find-mode-for-pathname
    #:all-file-type-associations
    ;; Directory-local mode overrides: `.eikonal-modes` in a project directory
@@ -153,6 +166,13 @@
    #:clear-hook
    #:run-hook
    #:run-hook-for-buffer
+   ;; File/buffer lifecycle hooks (see HOOKS.LISP).
+   #:before-read-hook
+   #:after-read-hook
+   #:before-save-hook
+   #:after-save-hook
+   #:buffer-closed-hook
+   #:after-command-hook
    ;; Definition sources: where a mode/extension came from (see SOURCE.LISP).
    #:definition-source
    #:source-location-p
@@ -181,11 +201,26 @@
    #:buffer-text
    #:buffer-modified-p
    #:buffer-saved-document
+   #:buffer-file-format
+   #:buffer-read-only-p
+   #:buffer-change-generation
+   #:buffer-lazy-layout-p
+   #:note-whole-buffer-change
+   #:*allow-read-only-edit*
+   #:check-buffer-writable
    #:note-buffer-saved
    #:document-file-p
+   #:register-file-format
+   #:unregister-file-format
+   #:file-format-for-path
+   #:*file-formats*
    #:document
    #:document-elements
+   #:document-read-only-p
+   #:+document-read-only-header+
    #:document-of-buffer
+   #:document-decoration-object
+   #:document-decoration-presentation-p
    #:document-form
    #:document-value-form
    #:document-plain-value-p

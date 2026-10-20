@@ -4,7 +4,7 @@
 (defclass rich-text ()
   ((%text :initarg :text :reader rich-text-text
           :documentation "The characters, as one string.")
-   (%attributes :initarg :attributes :initform '() :reader rich-text-attributes
+   (%attributes :initarg :attributes :initform '() :accessor rich-text-attributes
                 :documentation "A property list: :text-style, :ink,
 :background-ink, and anything else an extension wants to carry."))
   (:documentation
@@ -31,17 +31,36 @@ along; they go into the decoration unchanged."
 (defmethod clim-base:insert-document-object (buffer cursor (object rich-text))
   "The characters into the buffer, a decoration over exactly them.  The
 decoration carries the attributes plus the object itself under :PRESENTATION,
-which is what makes the run a presentation on screen."
-  (let ((line (eikonal.cluffer:line-number cursor))
-        (start (eikonal.cluffer:cursor-position cursor))
+which is what makes the run a presentation on screen.
+
+The characters go through CLIM-BASE:INSERT-CHARACTERS, so a run that contains a
+line break splits lines and moves the decorations already on those lines; a
+multi-line run then gets one decoration per line (a decoration is a single-line
+span by construction).  The same :PRESENTATION object is put on every segment,
+so saving writes the run back as several adjacent runs instead of losing it."
+  (let ((start-line (eikonal.cluffer:line-number cursor))
+        (start-column (eikonal.cluffer:cursor-position cursor))
         (text (rich-text-text object)))
-    (loop for character across text
-          do (eikonal.cluffer:insert-item cursor character))
-    (let ((end (eikonal.cluffer:cursor-position cursor)))
-      (when (> end start)
-        (base:add-decoration buffer line start line end
-                             (list* :presentation object
-                                    (rich-text-attributes object)))))
+    (clim-base:insert-characters buffer cursor text)
+    (let ((end-line (eikonal.cluffer:line-number cursor))
+          (end-column (eikonal.cluffer:cursor-position cursor)))
+      (flet ((decorate (line start end)
+               (when (< start end)
+                 (base:add-decoration buffer line start line end
+                                      (list* :presentation object
+                                             (rich-text-attributes object))))))
+        (cond
+          ((= start-line end-line)
+           (decorate start-line start-column end-column))
+          (t
+           (decorate start-line start-column
+                     (eikonal.cluffer:item-count
+                      (eikonal.cluffer:find-line buffer start-line)))
+           (loop for line from (1+ start-line) below end-line
+                 do (decorate line 0
+                              (eikonal.cluffer:item-count
+                               (eikonal.cluffer:find-line buffer line))))
+           (decorate end-line 0 end-column)))))
     :object))
 
 (defun insert-rich-text (buffer text &rest attributes)
@@ -65,10 +84,36 @@ which is what makes the run a presentation on screen."
   (declare (ignore environment))
   `(make-rich-text ,(rich-text-text object)
                    ,@(loop for (key value) on (rich-text-attributes object) by #'cddr
-                           ;; The keys go through the same codec as the values:
-                           ;; a keyword is self-evaluating, a plain symbol is not.
-                           collect (base:document-value-form key)
-                           collect (base:document-value-form value))))
+                           ;; :PRESENTATION is the buffer wiring, never a document
+                           ;; attribute; writing it would recurse through the old
+                           ;; object.
+                           unless (eq key :presentation)
+                             ;; The keys go through the same codec as the values:
+                             ;; a keyword is self-evaluating, a plain symbol is not.
+                             collect (base:document-value-form key)
+                             collect (base:document-value-form value))))
+
+;;; ---------------------------------------------------------------------------
+;;; Back into a document (see EIKONAL.BASE's DOCUMENT-DECORATION-OBJECT)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; In the buffer a run is characters plus a decoration.  Saving must not write
+;;; the old RICH-TEXT object verbatim: the user may have typed inside the run or
+;;; deleted part of it since, so the object's own TEXT is stale.  The base layer
+;;; hands us the decoration's :PRESENTATION object and the characters it covers
+;;; now; answer a fresh run with those characters and the same attributes.
+
+(defmethod base:document-decoration-presentation-p ((object rich-text))
+  (declare (ignore object))
+  t)
+
+(defmethod base:document-decoration-object ((object rich-text) text)
+  "TEXT (the current characters under the decoration) with OBJECT's attributes."
+  (apply #'make-rich-text
+         text
+         (loop for (key value) on (rich-text-attributes object) by #'cddr
+               unless (eq key :presentation)
+                 append (list key value))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Presenting one
@@ -126,6 +171,105 @@ cursor, and step over it.  VIEW is unused; DECLARE is not allowed here."
 
 ;;; 见 MATH-OBJECTS.LISP 末尾：直接加载也能登记，EIKONAL.EXTENSIONS 里的那份声明
 ;;; 负责让未加载的系统可枚举。
+(defun refresh-rich-text-decorations (buffer object)
+  "Rebuild every decoration in BUFFER that points at OBJECT with its new attributes.
+
+A rich-text run is stored as characters plus one decoration per line; the
+decoration carries :PRESENTATION OBJECT plus the attributes captured at insert
+time.  Changing the object's attribute list alone would leave the view reading
+the stale copy.
+"
+  (let ((changed nil)
+        (decorations (base:buffer-decorations buffer)))
+    (dolist (decoration decorations)
+      (when (eq (getf (base:decoration-attributes decoration) :presentation) object)
+        (setf changed t)))
+    (when changed
+      (base:replace-decorations
+       buffer
+       (mapcar (lambda (decoration)
+                 (if (eq (getf (base:decoration-attributes decoration) :presentation)
+                         object)
+                     (base:make-decoration
+                      (base:decoration-start-line decoration)
+                      (base:decoration-start-column decoration)
+                      (base:decoration-end-line decoration)
+                      (base:decoration-end-column decoration)
+                      (list* :presentation object (rich-text-attributes object)))
+                     decoration))
+               decorations)))
+    buffer))
+
+(defun refresh-rich-text-in-frame (frame object)
+  "Refresh OBJECT's decorations in every buffer of FRAME."
+  (dolist (buffer (eikonal.esclados.frame:buffers frame))
+    (refresh-rich-text-decorations buffer object))
+  object)
+
+(clim-base:define-command (com-edit-rich-text-attributes
+                                :name "Edit a rich-text run's attributes"
+                                :command-table eikonal.clim.base::global-table)
+    ((object 'rich-text-run :prompt "rich text"))
+  "读一个 plist 作为新的属性表；改对象并刷新所有引用它的 decoration。"
+  (let* ((default (format nil "~s" (rich-text-attributes object)))
+         (text (eikonal.clim:accept 'string :prompt "Attributes (plist)"
+                                    :default default))
+         (attributes (let ((*read-eval* nil)
+                           (*package* (find-package '#:cl-user)))
+                       (read-from-string text))))
+    (unless (and (listp attributes) (evenp (length attributes)))
+      (error "属性表必须是偶数长度的 plist：~s" attributes))
+    (setf (rich-text-attributes object) attributes)
+    (refresh-rich-text-in-frame eikonal.clim:*application-frame* object)
+    (clim-base:refresh-current-pane eikonal.clim:*application-frame*)
+    attributes))
+
+(defun rich-text-at-point (&optional (buffer (clim-base:current-buffer)))
+  "The rich-text run covering BUFFER's point, or NIL.
+
+A run is characters plus a decoration whose :PRESENTATION is the object; a
+multi-line run has one decoration per line, so the line-local decoration list is
+enough.
+"
+  (when buffer
+    (let* ((point (eikonal.text.editing:point buffer))
+           (line (eikonal.cluffer:line-number point))
+           (column (eikonal.cluffer:cursor-position point)))
+      (loop for decoration in (base:line-decoration-list buffer line)
+            for object = (getf (base:decoration-attributes decoration) :presentation)
+            when (and (typep object 'rich-text)
+                      (or (base:decoration-covers-p decoration line column)
+                          ;; Cursor immediately after the run on its last line:
+                          ;; the span is half-open, but "the run at point" should
+                          ;; still find it from that side.
+                          (and (= line (base:decoration-end-line decoration))
+                               (= column (base:decoration-end-column decoration)))))
+              return object))))
+
+(clim-base:define-command (com-edit-rich-text-at-point
+                            :name "Edit the rich-text run at point"
+                            :command-table eikonal.clim.base::global-table) ()
+  "改光标处富文本 run 的属性；不需要 presentation 选择。"
+  (let ((object (rich-text-at-point)))
+    (if (null object)
+        (eikonal.esclados.minibuffer:display-message "光标处没有富文本。")
+        (let* ((default (format nil "~s" (rich-text-attributes object)))
+               (text (eikonal.clim:accept 'string :prompt "Attributes (plist)"
+                                          :default default))
+               (attributes (let ((*read-eval* nil)
+                                 (*package* (find-package '#:cl-user)))
+                             (read-from-string text))))
+          (unless (and (listp attributes) (evenp (length attributes)))
+            (error "属性表必须是偶数长度的 plist：~s" attributes))
+          (setf (rich-text-attributes object) attributes)
+          (refresh-rich-text-in-frame eikonal.clim:*application-frame* object)
+          (clim-base:refresh-current-pane eikonal.clim:*application-frame*)
+          attributes))))
+
+(eikonal.esclados.command.table.manipulation:set-key
+ 'com-edit-rich-text-at-point 'eikonal.clim.base::global-table
+ '((#\c :control) (#\r :control)))
+
 (base:define-extension "rich-text"
     :description "富文本对象：缓冲区之外的属性表与行内对象"
     :systems ("eikonal.rich.text"))

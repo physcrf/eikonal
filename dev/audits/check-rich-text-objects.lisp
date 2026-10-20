@@ -292,15 +292,59 @@
            (eq (getf attributes :mode) 'foo)
            (format nil "~s" attributes))))
 
-;; 「字符 + 装饰」那一路写下来没有对象可写：缓冲区里是一串字符与一条装饰，写 .eik 只看
-;; item，所以出去的是**纯文本**。属性留在编辑器的内存里，不进文件 —— 插入是单向的。
+;; 「字符 + 装饰」那一路现在会**合回**一个 rich-text：document-of-buffer 读装饰上的
+;; :PRESENTATION，用当前覆盖的字符与属性造一个新的对象（见 DOCUMENT-DECORATION-OBJECT）。
+;; 属性因此进文件，插入不再是单向的。
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
   (eikonal.clim.base:insert-document
    buffer (list (eikonal.rich.text:make-rich-text "bold" :text-style *bold*)))
   (let ((text (write-document-string buffer)))
-    (check "字符 + 装饰那一路写下来是纯文本（属性不进文件，插入是单向的）"
-           (and (search "\"bold\"" text) (null (search "make-text-style" text)))
+    (check "字符 + 装饰那一路写下来保住 rich-text 与属性"
+           (and (search "make-rich-text" text) (search "make-text-style" text))
            (format nil "~s" text))))
+
+(let* ((object (eikonal.rich.text:make-rich-text "bold" :ink :red))
+       (buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.clim.base:insert-document buffer (list object))
+  (setf (eikonal.rich.text:rich-text-attributes object) '(:ink :blue))
+  (eikonal.rich.text:refresh-rich-text-decorations buffer object)
+  (let ((decoration (find-if (lambda (item)
+                               (eq object (getf (eikonal.base:decoration-attributes item)
+                                               :presentation)))
+                             (eikonal.base:buffer-decorations buffer))))
+    (check "改富文本属性：对象与 decoration 同步"
+           (and decoration
+                (eq :blue (getf (eikonal.base:decoration-attributes decoration) :ink))
+                (eq :blue (getf (eikonal.rich.text:rich-text-attributes object) :ink)))
+           (and decoration (eikonal.base:decoration-attributes decoration))))
+  (check "文档形式写出新属性"
+         (search ":ink :blue"
+                 (with-output-to-string (stream)
+                   (let ((*print-case* :downcase))
+                     (prin1 (eikonal.base:document-form
+                             (eikonal.base:document-of-buffer buffer))
+                            stream))))))
+
+(let* ((object (eikonal.rich.text:make-rich-text "bold" :ink :red))
+       (buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.clim.base:insert-document buffer (list "x " object))
+  (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 0 3)
+  (check "光标在富文本末尾也能被找到"
+         (eq object (eikonal.rich.text:rich-text-at-point buffer)))
+  (check "光标处富文本能被找到"
+         (eq object (eikonal.rich.text:rich-text-at-point buffer))))
+
+(let* ((object (eikonal.rich.text:make-rich-text (format nil "ab~%cd") :ink :red))
+       (buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.clim.base:insert-document buffer (list object))
+  (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 0 2)
+  (check "多行富文本中间行末尾也能找到"
+         (eq object (eikonal.rich.text:rich-text-at-point buffer)))
+  (check "多行富文本拆成两段 decoration"
+         (= 2 (count-if (lambda (decoration)
+                          (eq object (getf (eikonal.base:decoration-attributes decoration)
+                                          :presentation)))
+                        (eikonal.base:buffer-decorations buffer)))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

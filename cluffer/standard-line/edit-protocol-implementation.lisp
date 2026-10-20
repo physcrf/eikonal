@@ -136,7 +136,8 @@
 
 ;;; Helper function to capture commonalities between the two methods.
 ;;; LINE is always an open line.
-(defun delete-item-at-position (line position)
+(defun move-gap-to-position (line position)
+  "Move LINE's gap so that GAP-START is exactly POSITION."
   (let ((contents (contents line)))
     (cond ((< position (gap-start line))
            (decf (gap-end line) (- (gap-start line) position))
@@ -149,11 +150,11 @@
                     :start2 (gap-end line)
                     :start1 (gap-start line) :end1 position)
            (incf (gap-end line) (- position (gap-start line)))
-           (setf (gap-start line) position))
-          (t
-           nil))
-    (setf (aref contents (gap-end line)) 0)  ; for the GC
-    (incf (gap-end line))
+           (setf (gap-start line) position))))
+  nil)
+
+(defun shrink-gap-if-needed (line)
+  (let* ((contents (contents line)))
     (when (and (> (length contents) 32)
                (> (- (gap-end line) (gap-start line))
                   (* 3/4 (length contents))))
@@ -165,11 +166,28 @@
         (replace new-contents contents
                  :start2 (gap-end line) :start1 (- (gap-end line) diff))
         (decf (gap-end line) diff)
-        (setf (contents line) new-contents)))
-    (loop for cursor in (cursors line)
-          do (when (> (eikonal.cluffer:cursor-position cursor) position)
-               (decf (eikonal.cluffer:cursor-position cursor)))))
+        (setf (contents line) new-contents))))
   nil)
+
+(defun delete-items-at-position (line position count)
+  "Delete COUNT items from LINE at POSITION in one gap move."
+  (move-gap-to-position line position)
+  (let* ((contents (contents line))
+         (available (- (length contents) (gap-end line)))
+         (count (max 0 (min count available))))
+    (when (plusp count)
+      (fill contents 0 :start (gap-end line) :end (+ (gap-end line) count))
+      (incf (gap-end line) count)
+      (shrink-gap-if-needed line)
+      (loop for cursor in (cursors line)
+            for cursor-position = (eikonal.cluffer:cursor-position cursor)
+            do (when (> cursor-position position)
+                 (setf (eikonal.cluffer:cursor-position cursor)
+                       (max position (- cursor-position count)))))))
+  nil)
+
+(defun delete-item-at-position (line position)
+  (delete-items-at-position line position 1))
 
 (defmethod eikonal.cluffer:delete-item-at-position ((line closed-line) position)
   (open-line line)
@@ -177,6 +195,21 @@
 
 (defmethod eikonal.cluffer:delete-item-at-position ((line open-line) position)
   (delete-item-at-position line position))
+
+(defmethod eikonal.cluffer:delete-items-at-position ((line closed-line)
+                                                     position count)
+  (open-line line)
+  (delete-items-at-position line position count))
+
+(defmethod eikonal.cluffer:delete-items-at-position ((line open-line)
+                                                     position count)
+  (delete-items-at-position line position count))
+
+(defmethod eikonal.cluffer:clear-line ((line open-line))
+  (eikonal.cluffer:delete-items-at-position line 0 (eikonal.cluffer:item-count line)))
+
+(defmethod eikonal.cluffer:clear-line ((line closed-line))
+  (eikonal.cluffer:delete-items-at-position line 0 (eikonal.cluffer:item-count line)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;

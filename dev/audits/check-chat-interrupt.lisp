@@ -88,9 +88,9 @@
   (eikonal.chat:chat-begin-turn session "再问")
   (check "新回合开始记号清掉"
          (null (eikonal.chat:chat-session-interrupt-requested-p session)))
-  (check "没记号时状态那行照旧「思考中……」"
+  (check "没记号时状态那行照旧「深度求索中……」"
          (let ((text (eikonal.clim.base::chat-status-text session)))
-           (and (search "思考中" text) (not (search "打断中" text)))))
+           (and (search "深度求索中" text) (not (search "打断中" text)))))
   (eikonal.chat:chat-finish-turn session "再问"))
 
 ;; 后端不接（返回 NIL）：记号不立，照旧「思考中……」。
@@ -101,9 +101,9 @@
          (null (eikonal.chat:chat-interrupt-turn session)))
   (check "后端不接时记号不立"
          (null (eikonal.chat:chat-session-interrupt-requested-p session)))
-  (check "后端不接时状态那行照旧「思考中……」"
+  (check "后端不接时状态那行照旧「深度求索中……」"
          (let ((text (eikonal.clim.base::chat-status-text session)))
-           (and (search "思考中" text) (not (search "打断中" text)))))
+           (and (search "深度求索中" text) (not (search "打断中" text)))))
   (eikonal.chat:chat-finish-turn session "问"))
 
 ;;; ---------------------------------------------------------------------------

@@ -122,6 +122,28 @@ TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。�
             (when (and end (plusp end))
               (subseq text 0 end)))))))
 
+(defvar *chat-tool-presentations* (make-hash-table :test #'equalp)
+  "工具名（不分大小写）→ `(:CATEGORY … :TITLE …)`，插件登记自己的工具行。
+
+这是给**环境**用的：dsh 的插件可以带任意工具名（MCP、cordis、项目自己的），而面板的
+图标/标题不该硬编码在语言中立的聊天层里。没登记的名字仍然走下面那张 dsh 默认表。
+")
+
+(defun register-chat-tool-presentation (tool-name &key category title)
+  "登记 TOOL-NAME 的展示档与标题，返回登记后的 plist。
+
+CATEGORY 是折叠行图标那一档（:search / :globe / :browse / :terminal / :edit / :code /
+:checklist / :generic …）；TITLE 是行首标题。重复登记覆盖前一条。工具名按字符串比，
+不分大小写。"
+  (let ((entry (list :category category :title title)))
+    (setf (gethash (string tool-name) *chat-tool-presentations*) entry)
+    entry))
+
+(defun chat-tool-presentation (tool-name)
+  "TOOL-NAME 登记的展示信息；没有给 NIL。"
+  (and tool-name
+       (gethash (string tool-name) *chat-tool-presentations*)))
+
 (defun chat-tool-display-category (tool-name)
   "工具名 → 展示档（图标 + 标题）。认不出的（含 NIL）算 `:generic`。
 
@@ -130,19 +152,20 @@ TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。�
 globe 那一档）、读取（read/read_image/web_fetch/查看类）、终端（bash/pwsh）、编辑
 （edit/write）、代码（run_code）、清单（todo_write）、别的（others）。图标本身由界面**画**
 （见 GUI 的 CHAT-ICONS.LISP：照 dsh web 那套 SVG 的 16×16 线稿）。"
-  (cond
-    ((null tool-name) :generic)
-    ((member tool-name '("grep" "glob") :test #'string-equal) :search)
-    ((member tool-name '("web_search") :test #'string-equal) :globe)
-    ((member tool-name '("read" "read_image" "web_fetch"
-                         "cordis_package_inspect" "cordis_runtime_inspect")
-             :test #'string-equal)
-     :browse)
-    ((member tool-name '("bash" "pwsh") :test #'string-equal) :terminal)
-    ((member tool-name '("edit" "write") :test #'string-equal) :edit)
-    ((member tool-name '("run_code") :test #'string-equal) :code)
-    ((member tool-name '("todo_write") :test #'string-equal) :checklist)
-    (t :generic)))
+  (or (getf (chat-tool-presentation tool-name) :category)
+      (cond
+        ((null tool-name) :generic)
+        ((member tool-name '("grep" "glob") :test #'string-equal) :search)
+        ((member tool-name '("web_search") :test #'string-equal) :globe)
+        ((member tool-name '("read" "read_image" "web_fetch"
+                             "cordis_package_inspect" "cordis_runtime_inspect")
+                 :test #'string-equal)
+         :browse)
+        ((member tool-name '("bash" "pwsh") :test #'string-equal) :terminal)
+        ((member tool-name '("edit" "write") :test #'string-equal) :edit)
+        ((member tool-name '("run_code") :test #'string-equal) :code)
+        ((member tool-name '("todo_write") :test #'string-equal) :checklist)
+        (t :generic))))
 
 (defun chat-message-display-category (message)
   "这条消息那行前面画哪个图标：`:think` / `:search` / `:globe` / `:browse` / `:terminal` /
@@ -178,8 +201,9 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
   "工具名 → 行标题（照 dsh web 的 TOOL_TITLE_KEYS 那几张表）。认不出的走 `工具调用`。")
 
 (defun chat-tool-display-title (tool-name)
-  "工具名那一行的标题（认不出给 `工具调用`）。"
-  (or (cdr (assoc tool-name +chat-tool-display-titles+ :test #'string-equal))
+  "工具名那一行的标题（先看插件登记，再看 dsh 默认表，认不出给 `工具调用`）。"
+  (or (getf (chat-tool-presentation tool-name) :title)
+      (cdr (assoc tool-name +chat-tool-display-titles+ :test #'string-equal))
       "工具调用"))
 
 (defun chat-message-display-title (message)

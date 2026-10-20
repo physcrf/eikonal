@@ -4,6 +4,12 @@
 ;;; chat-status.lisp 之后。
 (cl:in-package #:eikonal.clim.base)
 
+;; Defined after this file (it uses CHAT-TRANSCRIPT-HEADER /
+;; CHAT-MESSAGE-TRANSCRIPT-TEXT); the command bodies only run after load.
+(declaim (ftype (function (t t) t) render-chat-transcript)
+         (ftype (function (t t) t) chat-transcript-intervals)
+         (ftype (function (t t) t) decorate-chat-transcript))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
@@ -23,9 +29,11 @@
             (frame-chat-transcript-cursor-line frame) 0
             (frame-chat-transcript-cursor-column frame) 0
             (frame-chat-transcript-cursor-goal-column frame) 0))
-    ;; 换了会话就从新会话的底部看起；还是同一条会话（切回同一个锚点、面板重画）则保持
-    ;; 读者当前的位置（见 REFRESH-CHAT-TRANSCRIPT 的 FOLLOW）。
-    (refresh-chat-transcript frame :follow changed))
+    ;; 换了会话才重画：还是同一条会话时，面板上已经画着同一段对话，
+    ;; SHOW-BUFFER 切到 `*chat-transcript*` 之类不该把整段几千条消息重放一遍
+    ;; （实测 4000 条要 5.5 秒，C-c C-t 的时间大半花在这里）。
+    (when changed
+      (refresh-chat-transcript frame :follow t)))
   ;; 底下那行状态也跟着换（每会话各记各的回合计时与用量）。
   (refresh-chat-status frame)
   ;; 输入行同样只在挂载之后才重画：ENABLE-FRAME 那一次它可能还没挂上（同
@@ -53,6 +61,462 @@
       (when buffer
         (show-chat-session frame (buffer-chat-session buffer))))))
 
+(defun chat-transcript-header (session)
+  "The transcript snapshot's opening line (the anchor, when there is one)."
+  (format nil "~@[~a~%~]" (chat:chat-session-anchor session)))
+
+(defvar *chat-message-transcript-cache*
+  (make-hash-table :test #'eq :weakness :key)
+  "message → (TEXT ROLE KIND TOOL . RENDERED), so a streaming turn only re-renders
+the message whose TEXT actually changed.
+
+UPDATE-CHAT-TRANSCRIPT-BUFFER walks every message on every refresh; formatting
+all of them again made a 4000-message session pay the whole transcript cost for
+one appended token.  The key is weak, and the value does not refer back to the
+message, so finished messages do not keep the session alive.
+")
+
+(defun chat-message-transcript-text (message)
+  "One message as the plain-text snapshot renders it, including its heading."
+  (let* ((role (chat:chat-message-role message))
+         (kind (chat:chat-message-kind message))
+         (tool (chat:chat-message-tool-name message))
+         (text (chat:chat-message-text message))
+         (cached (gethash message *chat-message-transcript-cache*)))
+    (if (and cached
+             (eq text (first cached))
+             (eq role (second cached))
+             (eq kind (third cached))
+             (equal tool (fourth cached)))
+        (fifth cached)
+        (let ((rendered
+                (with-output-to-string (out)
+                  (format out "~a~%"
+                          (cond
+                            ((eq role :user) "【你】")
+                            ((eq role :assistant)
+                             (if (and tool kind (eq kind :tool))
+                                 (format nil "【工具 ~a】" tool)
+                                 "【助手】"))
+                            (t (format nil "【~(~a~)】" role))))
+                  (format out "~a~%~%" text))))
+          (setf (gethash message *chat-message-transcript-cache*)
+                (list text role kind tool rendered))
+          rendered))))
+
+(defun chat-transcript-text (session)
+  "SESSION 的纯文本副本：每条消息一段，带角色/工具抬头。"
+  (with-output-to-string (out)
+    (write-string (chat-transcript-header session) out)
+    (dolist (message (chat:chat-session-messages session))
+      (write-string (chat-message-transcript-text message) out))))
+
+(defvar *chat-transcript-snapshots* (make-hash-table :test #'eq)
+  "frame → (HEADER . ENTRIES) 的上一份镜像，ENTRIES 是 (MESSAGE . TEXT) 列表。")
+
+(defvar *chat-transcript-follow* (make-hash-table :test #'eq)
+  "frame → 真 表示「跟随」开着：面板每次整段重放，也把 *CHAT-TRANSCRIPT* 缓冲区原地刷新
+（见 COM-CHAT-TRANSCRIPT-FOLLOW 与 UPDATE-CHAT-TRANSCRIPT-BUFFER）。
+
+2026-10-20 补上这个定义：CHAT-COMMANDS / CHAT-LIFECYCLE 里已经在读写它，但前面几处
+`GETHASH` 没有 `BOUNDP` 保护，漏了定义会让每次 `REFRESH-CHAT-TRANSCRIPT`（以及面板的
+点击/重画）在运行时炸「variable unbound」。默认全空 = 跟随关着，行为与以前一样。")
+
+(defun %transcript-common-prefix (previous current)
+  "How many leading (MESSAGE . TEXT) entries PREVIOUS and CURRENT share."
+  (loop for old in previous
+        for new in current
+        while (and old new
+                   (eq (car old) (car new))
+                   (string= (cdr old) (cdr new)))
+        count 1))
+
+(defun %buffer-position-of-offset (buffer offset)
+  "Return (VALUES LINE COLUMN) of character OFFSET in BUFFER's plain text."
+  (let ((text (base:buffer-text buffer)))
+    (loop with line = 0
+          with column = 0
+          for index from 0 below (min offset (length text))
+          for character = (char text index)
+          do (if (char= character #\Newline)
+                 (progn (incf line) (setf column 0))
+                 (incf column))
+          finally (return (values line column)))))
+
+(defun %clear-line-items (line)
+  "Remove every item from LINE and keep the buffer's item counts honest.
+
+CLEAR-LINE is a direct cluffer edit, so unlike INSERT-ITEM/DELETE-ITEM it does
+not update the node's ITEM-COUNT; the transcript buffer asks for the buffer's
+total item count when it moves the point to the end, and a stale count there is
+exactly the kind of error that shows up as \"end of buffer\" in the middle of the
+text.
+"
+  (let ((old (eikonal.cluffer:item-count line)))
+    (eikonal.cluffer:clear-line line)
+    (unless (zerop old)
+      (eikonal.cluffer.internal:notify-item-count-changed
+       (eikonal.cluffer.internal:dock line) (- old)))
+    old))
+
+(defun clear-buffer-text (buffer)
+  "Drop BUFFER's text, line by line, leaving one empty line.
+
+The old REPLACE-BUFFER-TEXT deleted one item at a time; for a long transcript
+that is one EDIT:PERFORM per character (740k characters ≈ 3 seconds).  Clearing
+a line is a single gap move, and the joins below concatenate empty lines, so the
+whole clear is proportional to the number of LINES, not characters.
+"
+  (let ((line-count (eikonal.cluffer:line-count buffer)))
+    (dotimes (index line-count)
+      (%clear-line-items (eikonal.cluffer:find-line buffer index)))
+    ;; All lines are empty now: joining two empty lines is a vector
+    ;; concatenation of length 0, so this is cheap even for 20k lines.
+    (loop while (> (eikonal.cluffer:line-count buffer) 1)
+          do (eikonal.cluffer:join-line
+              (eikonal.cluffer:find-line buffer
+                                          (- (eikonal.cluffer:line-count buffer) 2))))
+    (base:clear-decorations buffer)
+    buffer))
+
+(defun truncate-buffer-at (buffer line column)
+  "Delete BUFFER's text from (LINE, COLUMN) to the end.
+
+The current line is cut with one bulk gap move; the following lines are cleared
+and joined away as empty lines (see CLEAR-BUFFER-TEXT).  Leaves the point on
+LINE/COLUMN when it was after the cut.
+"
+  (let* ((line-object (eikonal.cluffer:find-line buffer line))
+         (old (eikonal.cluffer:item-count line-object)))
+    (when (< column old)
+      (eikonal.cluffer:delete-items-at-position line-object column
+                                                 (- old column))
+      (eikonal.cluffer.internal:notify-item-count-changed
+       (eikonal.cluffer.internal:dock line-object) (- old column))))
+  (let ((line-count (eikonal.cluffer:line-count buffer)))
+    (loop for index from (1+ line) below line-count
+          do (%clear-line-items (eikonal.cluffer:find-line buffer index))))
+  (loop while (> (eikonal.cluffer:line-count buffer) (1+ line))
+        do (eikonal.cluffer:join-line
+            (eikonal.cluffer:find-line buffer
+                                        (- (eikonal.cluffer:line-count buffer) 2))))
+  (base:clear-decorations buffer)
+  buffer)
+
+(defun replace-buffer-tail (buffer offset text)
+  "Replace BUFFER's text from character OFFSET onward with TEXT, without undo."
+  (let ((current (base:buffer-text buffer)))
+    (if (<= offset (length current))
+        (multiple-value-bind (old-line old-column at-end-p)
+            (%transcript-point-location buffer)
+          (multiple-value-bind (line column)
+              (%buffer-position-of-offset buffer offset)
+            (truncate-buffer-at buffer line column)
+            (let ((point (edit:point buffer)))
+              (edit:move-cursor-to-line point line column)
+              (let ((base:*undo-recording* nil))
+                (insert-document buffer (list text) :cursor point)))
+            (base:note-whole-buffer-change buffer))
+          (unless at-end-p
+            (%restore-transcript-point buffer old-line old-column)))
+        (error "替换尾巴的偏移 ~d 超过缓冲区长度 ~d。" offset (length current))))
+  text)
+
+(defun %transcript-point-location (buffer)
+  "Return (VALUES LINE COLUMN AT-END-P) for BUFFER's point."
+  (let ((point (edit:point buffer)))
+    (values (eikonal.cluffer:line-number point)
+            (eikonal.cluffer:cursor-position point)
+            (eikonal.cluffer:end-of-buffer-p point))))
+
+(defun %restore-transcript-point (buffer line column)
+  "Put BUFFER's point back at LINE/COLUMN, clamping to the line end."
+  (let ((point (edit:point buffer)))
+    (handler-case
+        (edit:move-cursor-to-line point line column)
+      (error ()
+        (edit:move-cursor-to-line point line :end))))
+  buffer)
+
+(defun append-buffer-text (buffer text)
+  "Append TEXT at BUFFER's end without undo, preserving a point that was not at end.
+
+Keeping the point is what lets a reader keep a selection while new messages arrive;
+only a point already at the end follows the new tail.
+"
+  (multiple-value-bind (line column at-end-p)
+      (%transcript-point-location buffer)
+    (let ((point (edit:point buffer)))
+      (edit:move-cursor-to-line point (1- (eikonal.cluffer:line-count buffer)) :end)
+      (let ((base:*undo-recording* nil))
+        (insert-document buffer (list text) :cursor (edit:point buffer)))
+      (unless at-end-p
+        (%restore-transcript-point buffer line column))))
+  text)
+
+(defun update-chat-transcript-buffer (frame &key buffer (force nil))
+  "Refresh BUFFER (default: the *chat-transcript* snapshot) in place.
+
+Only the changed message tail is rewritten: the snapshot stores each message's
+rendered text, so appending a message is one append and a streaming last message
+replaces just that message's segment.  FORCE updates the pane's own buffer even
+when the user has not turned on C-c C-f for the snapshot.
+"
+  (when (or force (gethash frame *chat-transcript-follow*))
+    (let ((buffer (or buffer
+                      (buffer-for-name "*chat-transcript*"
+                                       (frame:buffers frame))))
+          (session (and (typep frame 'climacs) (frame-chat-session frame))))
+      (when (and buffer session)
+        (let ((base:*allow-read-only-edit* t))
+          (let* ((header (chat-transcript-header session))
+                 (entries (mapcar (lambda (message)
+                                    (cons message
+                                          (chat-message-transcript-text message)))
+                                  (chat:chat-session-messages session)))
+                 (previous (gethash buffer *chat-transcript-snapshots*))
+                 (old-header (car previous))
+                 (old-entries (cdr previous))
+                 (common (if (and (equal header old-header) old-entries)
+                             (%transcript-common-prefix old-entries entries)
+                             0)))
+            (if (and previous (= common (length old-entries)))
+                (let ((tail (with-output-to-string (out)
+                              (loop for entry in (nthcdr common entries)
+                                    do (write-string (cdr entry) out)))))
+                  ;; 先清装饰再追加：INSERT-CHARACTERS 每插一个字都会遍历全部
+                  ;; decoration 调整位置，4000 条消息时一次追加会变成几十万次比较；
+                  ;; 追加完统一重建（下面 DECORATE-CHAT-TRANSCRIPT）更便宜。
+                  (base:clear-decorations buffer)
+                  (append-buffer-text buffer tail))
+                (let* ((offset (+ (length header)
+                                  (loop for entry in (subseq entries 0 common)
+                                        sum (length (cdr entry)))))
+                       (tail (with-output-to-string (out)
+                               (loop for entry in (nthcdr common entries)
+                                     do (write-string (cdr entry) out)))))
+                  (if (zerop common)
+                      (replace-buffer-text
+                       buffer (concatenate 'string header tail)
+                       :record-undo-p nil)
+                      (replace-buffer-tail buffer offset tail))))
+            (let ((intervals (chat-transcript-intervals header entries)))
+              (setf (gethash buffer *chat-transcript-snapshots*)
+                    (cons header entries)
+                    (gethash buffer *chat-transcript-intervals*) intervals
+                    (gethash buffer *chat-transcript-interval-vectors*)
+                    (coerce intervals 'vector))
+              (decorate-chat-transcript buffer intervals))))))
+    t))
+
+(defun replace-buffer-text (buffer text &key (record-undo-p t))
+  "Replace BUFFER's whole text with TEXT, answering TEXT.
+
+Used by the chat-transcript snapshot: the same buffer can be refreshed in place
+instead of accumulating `*chat-transcript*<2>`, `<3>`.  The old text goes away in
+one bulk clear (see CLEAR-BUFFER-TEXT), and the generation bump tells every
+view/analyzer to rebuild instead of trusting the per-line timestamps that a
+direct cluffer edit never updated.
+
+RECORD-UNDO-P is accepted for the callers that still pass it; the bulk clear is
+not recorded (the transcript buffer is read-only, so there is nothing to undo).
+"
+  (declare (ignore record-undo-p))
+  (let ((point (edit:point buffer)))
+    (clear-buffer-text buffer)
+    (edit:move-cursor-to-line point 0 0)
+    (let ((base:*undo-recording* nil))
+      (insert-document buffer (list text) :cursor point))
+    (base:note-whole-buffer-change buffer)
+    text))
+
+(eikonal.clim.base:define-command (com-chat-transcript-buffer
+                                :name "Open the chat transcript in a buffer"
+                                :command-table global-table) ()
+  "把当前会话的纯文本副本放进一个普通缓冲区（可搜索、复制、另存）。
+
+面板仍是渲染层；这个命令先给「把对话拿出来」一条实用路径，不假装已经替换面板。
+"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'climacs) (frame-chat-session frame))))
+    (if (null session)
+        (mini:display-message "还没有对话。")
+        (let* ((buffer (or (buffer-for-name "*chat-transcript*"
+                                           (frame:buffers frame))
+                           (make-new-buffer frame "*chat-transcript*"))))
+          ;; 同一个缓冲区原地刷新，不攒 *chat-transcript*<2>；渲染器同时建立
+          ;; 消息区间表（供 message-at-point / 后续 presentation 用）。
+          (render-chat-transcript buffer session)
+          (show-buffer buffer frame)
+          buffer))))
+
+(eikonal.clim.base:define-command (com-chat-transcript-follow
+                                :name "Follow the chat in *chat-transcript*"
+                                :command-table global-table) ()
+  "开关对话缓冲区的跟随：开着时每次面板整段重放，也把 *chat-transcript* 原地刷新。
+
+这是「把对话拿出来」的第二层：不再是手动快照，而是面板的纯文本镜像。面板仍是渲染层。
+"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'climacs) (frame-chat-session frame))))
+    (cond
+      ((null session)
+       (mini:display-message "还没有对话。"))
+      ((gethash frame *chat-transcript-follow*)
+       (remhash frame *chat-transcript-follow*)
+       (mini:display-message "对话缓冲区：停止跟随。"))
+      (t
+       (let ((buffer (or (buffer-for-name "*chat-transcript*"
+                                          (frame:buffers frame))
+                         (make-new-buffer frame "*chat-transcript*"))))
+         ;; 用同一个渲染器：只读、lazy 布局、消息区间与快照都会一起建好；
+         ;; 否则下面的 REFRESH 会因为快照是空的再把整段替换一遍（多花约 1 秒）。
+         (render-chat-transcript buffer session)
+         (base:enable-minor-mode buffer base:read-only-mode)
+         (setf (gethash frame *chat-transcript-follow*) t)
+         (show-buffer buffer frame)
+         (mini:display-message "对话缓冲区：跟随中（C-c C-f 停止）。"))))))
+
+(eikonal.clim.base:define-command (com-chat-transcript-buffer-mode
+                                :name "Toggle the chat panel's buffer view"
+                                :command-table global-table) ()
+  "实验开关：让对话面板直接画 `*chat-transcript*` 缓冲区，而不是重放消息记录。
+
+这是 buffer 化的第 2 步原型：还没有 presentation/折叠/光标，只证明面板可以读缓冲区。
+"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'climacs) (frame-chat-session frame)))
+         (pane (and (typep frame 'climacs) (frame-chat-transcript frame))))
+    (cond
+      ((null session) (mini:display-message "还没有对话。"))
+      ((null pane) (mini:display-message "对话面板还没挂上。"))
+      (t
+       (let ((enabled (not (chat-transcript-buffer-mode-p pane))))
+         (when enabled
+           (let ((buffer (or (buffer-for-name "*chat-transcript*"
+                                              (frame:buffers frame))
+                             (make-new-buffer frame "*chat-transcript*"))))
+             (render-chat-transcript buffer session)))
+         (setf (chat-transcript-buffer-mode-p pane) enabled
+               (chat-transcript-buffer-scroll pane) 0)
+         (refresh-chat-transcript frame :follow t)
+         (mini:display-message "对话面板：~:[消息视图~;缓冲区视图~]" enabled))))))
+
+(defun chat-transcript-buffer-scroll-by (frame delta)
+  "Move the visible transcript pane by DELTA rows (positive = older), then refresh."
+  (let* ((buffer-pane (and (typep frame 'climacs)
+                           (frame-chat-buffer-pane frame)))
+         (pane (if (and buffer-pane
+                        (eikonal.clim:sheet-grafted-p buffer-pane))
+                   buffer-pane
+                   (and (typep frame 'climacs) (frame-chat-transcript frame)))))
+    (when (and pane
+               (or (typep pane 'chat-transcript-buffer-pane)
+                   (chat-transcript-buffer-mode-p pane)))
+      (let ((scroll (max 0 (+ (chat-transcript-buffer-scroll pane) delta))))
+        (setf (chat-transcript-buffer-scroll pane) scroll)
+        (if (typep pane 'chat-transcript-buffer-pane)
+            (refresh-chat-buffer-pane frame)
+            (refresh-chat-transcript frame))
+        scroll))))
+
+(eikonal.clim.base:define-command (com-chat-transcript-buffer-scroll-up
+                                :name "Scroll the buffer-mode chat panel up"
+                                :command-table global-table) ()
+  "缓冲区面板向旧消息方向翻 10 行。"
+  (chat-transcript-buffer-scroll-by eikonal.clim:*application-frame* 10))
+
+(eikonal.clim.base:define-command (com-chat-transcript-buffer-scroll-down
+                                :name "Scroll the buffer-mode chat panel down"
+                                :command-table global-table) ()
+  "缓冲区面板向新消息方向翻 10 行。"
+  (chat-transcript-buffer-scroll-by eikonal.clim:*application-frame* -10))
+
+(eikonal.clim.base:define-command (com-chat-transcript-buffer-scroll-bottom
+                                :name "Jump the buffer-mode chat panel to the latest"
+                                :command-table global-table) ()
+  "缓冲区面板跳到底部（最新一条）。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (buffer-pane (and (typep frame 'climacs)
+                           (frame-chat-buffer-pane frame)))
+         (old-pane (and (typep frame 'climacs)
+                        (frame-chat-transcript frame))))
+    (cond
+      ((and buffer-pane (eikonal.clim:sheet-grafted-p buffer-pane))
+       (setf (chat-transcript-buffer-scroll buffer-pane) 0)
+       (refresh-chat-buffer-pane frame :follow t))
+      ((and old-pane (chat-transcript-buffer-mode-p old-pane))
+       (setf (chat-transcript-buffer-scroll old-pane) 0)
+       (refresh-chat-transcript frame)))))
+
+(eikonal.clim.base:define-command (com-chat-transcript-buffer-pane
+                                :name "Toggle the real buffer-backed transcript pane"
+                                :command-table global-table) ()
+  "在旧消息面板与只读的 `*chat-transcript-pane*` 缓冲区窗格之间切换。
+
+窗格自己按页画缓冲区文本（不是 climacs view，也没有文本光标/选区）；旧面板保留作回退。
+"
+  (unless (or *chat-transcript-buffer-pane-enabled*
+              (and (typep eikonal.clim:*application-frame* 'climacs)
+                   (frame-chat-buffer-pane eikonal.clim:*application-frame*)))
+    (mini:display-message "缓冲区窗格原型暂时停用（切换会卡住，待修）。")
+    (return-from com-chat-transcript-buffer-pane nil))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'climacs) (frame-chat-session frame)))
+         (old (and (typep frame 'climacs) (frame-chat-transcript-scroller frame)))
+         ;; 第一次切换时按需搭：总开关可以在 REPL/初始化文件里打开，不必重开窗口。
+         (new (and (typep frame 'climacs)
+                   (install-chat-transcript-pane frame)))
+         (switcher (and (typep frame 'climacs)
+                        (frame-chat-transcript-switcher frame)))
+         (buffer (and (typep frame 'climacs) (frame-chat-buffer-buffer frame))))
+    (cond
+      ((null session) (mini:display-message "还没有对话。"))
+      ((or (null old) (null new) (null switcher) (null buffer))
+       (mini:display-message "缓冲区面板还没搭好。"))
+      (t
+       (let ((enable (not (eq (eikonal.clim:sheet-parent new) switcher))))
+         (if enable
+             (progn
+               ;; 第一次切过来才整段渲染；以后再切只补尾部（消息可能已经多了几条）。
+               (if (gethash buffer *chat-transcript-snapshots*)
+                   (update-chat-transcript-buffer frame :buffer buffer :force t)
+                   (render-chat-transcript buffer session))
+               (when (eq (eikonal.clim:sheet-parent old) switcher)
+                 (eikonal.clim:sheet-disown-child switcher old))
+               (unless (eq (eikonal.clim:sheet-parent new) switcher)
+                 (eikonal.clim:sheet-adopt-child switcher new)))
+             (progn
+               (when (eq (eikonal.clim:sheet-parent new) switcher)
+                 (eikonal.clim:sheet-disown-child switcher new))
+               (unless (eq (eikonal.clim:sheet-parent old) switcher)
+                 (eikonal.clim:sheet-adopt-child switcher old))))
+         ;; 跟随是 `C-c C-f` 的状态，不能拿它当「这块窗格开着」的开关：切回旧面板时
+         ;; 顺手把用户的跟随关掉是另一件事。
+         (layout-after-change frame :refresh-panes nil)
+         ;; 第一次把窗格塞进 switcher 时，layout 之后还要让整帧重画一次，
+         ;; 窗格才会按最终 region 画第一页；只调 REFRESH-CHAT-BUFFER-PANE
+         ;; 有时拿到的还是排之前的 region（第一次点击偏、切两次才对的根因）。
+         (when enable
+           (eikonal.clim:redisplay-frame-panes frame :force-p t)
+           ;; 窗格树刚换过而鼠标没动：port 的 pointer-sheet 还可能是旧面板，
+           ;; 第一次按键会被送到旧窗格。合成一条 motion 让 port 按当前鼠标
+           ;; 位置重新算一次 pointer sheet。
+           (ignore-errors
+             (let* ((port (eikonal.clim:find-port))
+                    (pointer (and port (eikonal.clim:port-pointer port))))
+               (when (and port pointer)
+                 (eikonal.clim:distribute-event
+                  port
+                  (eikonal.clim.backend:synthesize-pointer-motion-event port pointer))))))
+         (if enable
+             ;; 旧面板已经摘下来，不要再 REFRESH-CHAT-TRANSCRIPT：它会在持有
+             ;; CHAT-PANE-LOCK 时去重画那块已经不显示的窗格，和 frame 线程的
+             ;; repaint 锁形成死锁（实测）。新面板自己刷新。
+             (refresh-chat-buffer-pane frame :follow t)
+             (refresh-chat-transcript frame :follow t))
+         (mini:display-message "对话面板：~:[消息视图~;缓冲区窗格~]" enable))))))
+
 (eikonal.clim.base:define-command (com-chat-write :name "Write a chat message"
                                              :command-table global-table) ()
   "把字交给输入框（也可以直接点它那三行）。
@@ -70,10 +534,14 @@
   "把对话面板滚回最新一条（与状态行右端那个 `↓` 同一个动作）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'climacs)
-      (let ((transcript (frame-chat-transcript frame)))
-        (when transcript
-          (chat-scroll-transcript-to-bottom transcript)
-          (refresh-chat-status frame))))))
+      (let ((buffer-pane (frame-chat-buffer-pane frame))
+            (transcript (frame-chat-transcript frame)))
+        (cond
+          ((and buffer-pane (eikonal.clim:sheet-grafted-p buffer-pane))
+           (refresh-chat-buffer-pane frame :follow t))
+          (transcript
+           (chat-scroll-transcript-to-bottom transcript)))
+        (refresh-chat-status frame)))))
 
 (eikonal.clim.base:define-command (com-chat-toggle-folded :name "Fold or unfold long messages"
                                                      :command-table global-table) ()
@@ -115,6 +583,16 @@
      :priority 1)
     (object)
   (list object))
+
+(defmethod inline-object-presentation-type ((object chat:chat-message))
+  "消息的 decoration 用 CHAT-MESSAGE-PRESENTATION，点击才能走 translator。"
+  'chat-message-presentation)
+
+;; 不给普通左键挂 translator：点击由 CHAT-TRANSCRIPT-BUFFER-PANE 的 HANDLE-EVENT
+;; 直接按画出来的记录/行区间处理（它还要做重画与兜底）。挂了 :SELECT 之后，CLIM
+;; 的 input context 会先吃掉点击，窗格的 HANDLE-EVENT 根本收不到 —— 第一次切换
+;; 时 presentation 命中又用的是旧坐标，表现就是“偏两行且调不到”。
+;; 旧面板的 Shift+左键 describe 仍走上面的 :DESCRIBE-CHAT-MESSAGE。
 
 (eikonal.clim.base:define-command (com-new-chat :name "Start a new chat"
                                            :command-table global-table) ()
@@ -188,6 +666,19 @@
 (bind-key 'chat-input-table '(#\Escape) 'com-chat-leave-input)
 (bind-key 'chat-input-table '(:up) 'com-chat-history-previous)
 (bind-key 'chat-input-table '(:down) 'com-chat-history-next)
+
+;; C-c C-t：把当前对话倒进普通缓冲区（可搜索/复制/另存）。
+(tbl:set-key 'com-chat-transcript-buffer 'global-table '((#\c :control) (#\t :control)))
+(tbl:set-key 'com-chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
+(tbl:set-key 'com-chat-transcript-buffer-mode 'global-table '((#\c :control) (#\b :control)))
+;; C-c C-v：在旧消息面板与只读的缓冲区窗格之间切换（新的滚动翻页见 C-c C-u/n/e）。
+(tbl:set-key 'com-chat-transcript-buffer-pane 'global-table '((#\c :control) (#\v :control)))
+(tbl:set-key 'com-chat-transcript-buffer-scroll-up 'global-table
+             '((#\c :control) (#\u :control)))
+(tbl:set-key 'com-chat-transcript-buffer-scroll-down 'global-table
+             '((#\c :control) (#\n :control)))
+(tbl:set-key 'com-chat-transcript-buffer-scroll-bottom 'global-table
+             '((#\c :control) (#\e :control)))
 
 ;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
 ;;; 当前窗格走，GUI 那边不用为输入框判任何开关（见 MAKE-VIEW-FOR-BUFFER 与

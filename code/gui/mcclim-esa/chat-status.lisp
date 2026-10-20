@@ -76,6 +76,16 @@
 (defparameter +chat-status-hint+ "Enter 发送 · C-c C-c 打断"
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
 
+(defparameter +chat-status-icon-gap+ (round (* 10 *ui-scale*))
+  "跑着时鲸鱼方框与「深度求索中」之间留多少像素。
+
+原来是 6（照 dsh web `.runningContent` 的 `gap: 6px` 抄的），可那边图标只有 14px，这边
+方框是 +CHAT-ICON-BOX+（26 × UI 缩放）—— 6 摆在 26px 的图标旁边看着贴太近（用户
+2026-10-20 要「深度求索中几个字稍微右移一点」）。10 与 web 那边「缝约等于图标高的四分之
+一」的观感相当；1.0 缩放下比原来的 6 只多 4 像素。")
+
+
+
 ;;; 回合结束后那排统计（`56步 · 28.3 tok/s · 1.5k tok · 缓存命中99% · 上下文19% · 18:42'）
 ;;; 用小一档的字，但**别小到看不清**（用户 2026-10-19 报「字体太小」，16pt 比正文 26 小
 ;;; 太多）。dsh web 的统计行是 12px、正文 14px，取同一个比例：26 × 12/14 ≈ 22。
@@ -156,6 +166,51 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
                (format nil "~{~a~^ · ~}" (nreverse parts))
                (format nil "用时 ~a" (chat-format-duration elapsed)))))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 跑着时那只鲸鱼：照 dsh web 的 60 帧 APNG 逐帧动
+;;; ---------------------------------------------------------------------------
+;;;
+;;; dsh web 的 `RunningWhaleTail` 用一个 28×28、60 帧、每帧 50 ms 的 APNG 当蒙版，浏览器
+;;; 自己播；面板没有位图，逐帧的笔画中心线抽成了数据（见 CHAT-WHALE-FRAMES.LISP），这里
+;;; 只负责「现在该第几帧」与「把那一帧挂成一条输出记录」。
+
+(defun chat-whale-frame-index-for-elapsed (elapsed)
+  "回合跑了 ELAPSED 秒时该播第几帧（20 fps，0–59 循环；NIL 给 0）。
+
+APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几个 50 毫秒」对 60 取模。
+从 0 开始意味着开回合那一刻是**静止帧**，与静态图标逐点重合 —— 和 web 那边刚挂上组件
+时一样，不会一出现就已经游到一半。"
+  (if elapsed
+      (mod (floor elapsed +chat-whale-frame-duration+) +chat-whale-loop-frames+)
+      0))
+
+(defun chat-whale-frame-index (session)
+  "这一回合此刻该播第几帧；没有会话 / 还没跑过就当第 0 帧。"
+  (chat-whale-frame-index-for-elapsed
+   (and session (chat:chat-session-turn-elapsed session))))
+
+(defclass chat-status-whale-icon-record (eikonal.clim:standard-sequence-output-record)
+  ((x :initarg :x :reader chat-status-whale-icon-x)
+   (y :initarg :y :reader chat-status-whale-icon-y))
+  (:documentation "状态行左边那只鲸鱼的一帧（一条输出记录）。
+
+记录自己记着方框左上角 (X, Y)：动画那一拍要删掉旧帧、在**同一位置**画下一帧，而输出
+记录的 POSITION 是 (0, 0)（画的时候用的是绝对坐标，同 CHAT-DRAW-CATEGORY-ICON-RECORD），
+拿 BOUNDING-RECTANGLE 的左上角当方框起点会每帧往右下漂一点 —— 墨迹的包围盒不是方框。"))
+
+(defun chat-draw-status-whale-record (pane x y frame-index)
+  "把第 FRAME-INDEX 帧的鲸鱼画成一条输出记录挂到 PANE 上，返回它。
+
+显示函数（DISPLAY-CHAT-STATUS）与动画那一拍（ANIMATE-CHAT-STATUS-WHALE）都走这里；
+颜色与状态行正文的运行色一样是蓝的。"
+  (let ((record (eikonal.clim:with-output-to-output-record
+                    (pane 'chat-status-whale-icon-record nil :x x :y y)
+                  (eikonal.clim:with-drawing-options
+                      (pane :ink eikonal.clim:+blue+)
+                    (chat-draw-whale-frame pane x y +chat-icon-box+ frame-index)))))
+    (eikonal.clim:stream-add-output-record pane record)
+    record))
+
 (defun display-chat-status (frame pane)
   "把底下那行状态写进 PANE（只在显式刷新时被调到，见 REFRESH-CHAT-STATUS）。
 
@@ -179,8 +234,15 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
                  (eikonal.clim.extensions:stream-line-width pane)))
          (right (ignore-errors (eikonal.clim:stream-text-margin pane)))
          (left (and page right (- right page)))
-         (icon-gap 6)
-         (text-offset (if running (+ +chat-icon-box+ icon-gap) 0))
+         ;; 跑着时整块（鲸鱼 + 字）对齐到对话区正文的左沿（+CHAT-TRANSCRIPT-SIDE-MARGIN+）：
+         ;; 状态窗格自己的页区左沿只有 5 像素，不对齐的话鲸鱼会比上面的正文探出 11 像素。
+         ;; 用户 2026-10-20 连着要「字右移一点」「鲸鱼尾巴也一起」「多移动一点」，最后
+         ;; 就落到正文那一列 —— 和折叠行的「[图标] 标题」同一条左沿。
+         (run-indent (if (and running left)
+                         (max 0 (- +chat-transcript-side-margin+ left))
+                         0))
+         (icon-gap +chat-status-icon-gap+)
+         (text-offset (if running (+ run-indent +chat-icon-box+ icon-gap) 0))
          (text (if running (or status "")
                    (format nil " ~a" (or status ""))))
          ;; 统计行那一档字号按**这一帧的页区宽度**挑（见 CHAT-STATUS-STATS-STYLE）：
@@ -190,13 +252,17 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
          (text-x (and left (+ left text-offset))))
     (setf (chat-status-button-region pane) nil
           (chat-status-send-region pane) nil)
-    (when (and running left)
-      (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+blue+)
-        (chat-draw-category-icon
-         pane :whale left
-         (round (/ (- (eikonal.clim:bounding-rectangle-height pane)
-                       +chat-icon-box+)
-                   2)))))
+    ;; 鲸鱼单独挂一条记录（动画那一拍要删它重画，见 ANIMATE-CHAT-STATUS-WHALE）；不跑
+    ;; 回合时把这格清掉，动画那一拍据此知道没有可推进的东西。
+    (if (and running left)
+        (setf (chat-status-whale-record pane)
+              (chat-draw-status-whale-record
+               pane (+ left run-indent)
+               (round (/ (- (eikonal.clim:bounding-rectangle-height pane)
+                             +chat-icon-box+)
+                         2))
+               (chat-whale-frame-index session)))
+        (setf (chat-status-whale-record pane) nil))
     (when text-x
       (setf (eikonal.clim:stream-cursor-position pane)
             (values text-x (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))
@@ -250,6 +316,44 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defun animate-chat-status-whale (frame)
+  "把状态行左边那只鲸鱼推进到当前这一帧（跑在 frame 线程上，那口钟每 50 ms 排一条）。
+
+**只碰图标那一条记录**：删掉上一帧、按同一左上角画这一帧，再 REPAINT-SHEET 两块墨迹合
+起来的那块小矩形（26 见方）。状态行那行字一个字都不重画 —— 时间那个数字照旧每 0.25 秒
+刷一次（见 START-CHAT-CLOCK），两者互不拖累。
+
+没有记录（还没刷过状态行、或上一次显示时已经不在跑）就什么都不做：那行字下一次刷新
+会把鲸鱼连同记录一起建好。请求了打断也一样 —— 显示函数那时已经不画鲸鱼了。"
+  (let ((pane (frame-chat-status frame)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (let ((session (and (typep frame 'climacs) (frame-chat-session frame))))
+        (when (and session
+                   (eq (chat:chat-session-state session) :running)
+                   (not (chat:chat-session-interrupt-requested-p session)))
+          (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+            (let ((old (chat-status-whale-record pane)))
+              (when old
+                (let* ((old-box (multiple-value-list
+                                 (eikonal.clim:bounding-rectangle* old)))
+                       (x (chat-status-whale-icon-x old))
+                       (y (chat-status-whale-icon-y old)))
+                  (eikonal.clim:delete-output-record
+                   old (eikonal.clim:stream-output-history pane) nil)
+                  (setf (chat-status-whale-record pane) nil)
+                  (let* ((new (chat-draw-status-whale-record
+                               pane x y (chat-whale-frame-index session)))
+                         (new-box (multiple-value-list
+                                   (eikonal.clim:bounding-rectangle* new))))
+                    (setf (chat-status-whale-record pane) new)
+                    (eikonal.clim:repaint-sheet
+                     pane
+                     (eikonal.clim:make-rectangle*
+                      (min (first old-box) (first new-box))
+                      (min (second old-box) (second new-box))
+                      (max (third old-box) (third new-box))
+                      (max (fourth old-box) (fourth new-box))))))))))))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-status-pane)
                                       (event eikonal.clim:pointer-button-press-event))
@@ -324,32 +428,48 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
      (ignore-errors (queue-chat-refresh context :full t)))))
 
 (defparameter +chat-clock-interval+ 0.25
-  "那一拍多久走一格（秒）。
+  "那一拍里「字」多久走一格（秒）。
 
 0.5 → 0.25：底下那行「跑了多久」只要跟得上眼睛，可**实时思考框**要更勤地看会话上那个
 槽（模型吐字比 0.5 秒密得多），0.25 是「看着实时」与「frame 线程别太忙」之间的折中。
-每一拍只重画一行状态；实时框只在槽真变了的那一拍请 frame 线程局部重画。")
+每一拍只重画一行状态；实时框只在槽真变了的那一拍请 frame 线程局部重画。
+
+那口钟本身醒得比这勤（见 +CHAT-WHALE-CLOCK-INTERVAL+）：多出来的那几拍只推鲸鱼，不刷字。")
+
+(defparameter +chat-whale-clock-interval+ +chat-whale-frame-duration+
+  "鲸鱼那一拍（秒）：与 +CHAT-WHALE-FRAME-DURATION+ 同一个数（20 fps，照 dsh web 的 APNG）。
+
+那口钟按这个间隔醒，每 5 拍（0.25 秒）才刷一次状态行与实时思考框；中间那几拍只删/画
+鲸鱼那一条输出记录，重放的是一块 26×26 的小矩形（见 ANIMATE-CHAT-STATUS-WHALE）。")
 
 (defun start-chat-clock (frame session)
-  "回合跑着的时候，让底下那行状态自己走，并盯着实时思考框。
+  "回合跑着的时候，让底下那行状态自己走、鲸鱼逐帧游，并盯着实时思考框。
 
 模型想事儿时可能几十秒不吐一个字，没有这一拍那行时间就冻在开始那一刻；实时思考框也靠
 这一拍把会话上的槽搬上屏幕（每 +CHAT-CLOCK-INTERVAL+ 看一次，变了才请 frame 线程局部
-重画那一块，见 REFRESH-LIVE-REASONING）。回合结束（状态不再是 :RUNNING）就自己停，并补
-最后一拍 —— 用量与总时间到那时才定下来。"
+重画那一块，见 REFRESH-LIVE-REASONING）。中间那几拍（+CHAT-WHALE-CLOCK-INTERVAL+）只
+推进鲸鱼，画的是一小块图标。回合结束（状态不再是 :RUNNING）就自己停，并补最后一拍 ——
+用量与总时间到那时才定下来。"
   (eikonal.clim.sys:make-process
    (lambda ()
-     (loop while (eq (chat:chat-session-state session) :running)
-           do (sleep +chat-clock-interval+)
-              ;; 实时行上的两样（思考 / 回答）一起看：哪一个变了都要重画那一行。
-              (let ((live (list (chat:chat-session-live-reasoning session)
-                                (chat:chat-session-live-answer session))))
-                (unless (equal live (frame-chat-live-reasoning-seen frame))
-                  (setf (frame-chat-live-reasoning-seen frame) live)
-                  (ignore-errors
-                   (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live)))))
+     (loop with status-every = (max 1 (round +chat-clock-interval+
+                                            +chat-whale-clock-interval+))
+           for tick from 1
+           while (eq (chat:chat-session-state session) :running)
+           do (sleep +chat-whale-clock-interval+)
+              ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
               (ignore-errors
-               (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))))
+               (eikonal.clim:execute-frame-command frame '(com-chat-animate-whale)))
+              (when (zerop (mod tick status-every))
+                ;; 实时行上的两样（思考 / 回答）一起看：哪一个变了都要重画那一行。
+                (let ((live (list (chat:chat-session-live-reasoning session)
+                                  (chat:chat-session-live-answer session))))
+                  (unless (equal live (frame-chat-live-reasoning-seen frame))
+                    (setf (frame-chat-live-reasoning-seen frame) live)
+                    (ignore-errors
+                     (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live)))))
+                (ignore-errors
+                 (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))))
      (ignore-errors
       (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
      (setf (frame-chat-live-reasoning-seen frame) nil))

@@ -523,5 +523,20 @@
                      (multiple-value-list
                       (eikonal.clim:color-rgb (eikonal.math:formula-ink object))))))))
 
+(let ((object (eikonal.math:make-math-formula '(= x 1))))
+  (eikonal.math:retypeset-formula object '(= y 2))
+  (check "改公式表达式：对象身份不变、文档形式更新"
+         (and (equal '(= y 2) (eikonal.math:formula-expression object))
+              (search "(= Y 2)"
+                      (princ-to-string
+                       (eikonal.base:document-form (list object)))))
+         (eikonal.base:document-form (list object))))
+
+(let* ((object (eikonal.math:make-math-formula '(= x 1)))
+       (buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.clim.base:insert-document buffer (list "x " object))
+  (check "光标处公式能被找到"
+         (eq object (eikonal.math:formula-at-point buffer))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

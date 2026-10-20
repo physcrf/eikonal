@@ -54,10 +54,13 @@
   * ANSWER —— 读完的答案 plist（回合线程按它走）；
   * CANCELLED-P —— 人按了 Esc（与「答了空答案」是两件事）；
   * CHOICE —— 正在画的那个选择框的状态（QUESTION-CHOICE 结构）。面板的显示函数按它
-    决定画不画框、高亮在哪一行；一问没问完之前一直有值，问完清掉（于是框自然收起）。"
+    决定画不画框、高亮在哪一行；一问没问完之前一直有值，问完清掉（于是框自然收起）；
+  * ABORTED-P —— 回合那边已经不等了（超时、打断、窗口关掉）。选择框读键时每 0.2 秒
+    看一次这个标志，看到就收起；否则模型早走了，界面还停在模态框里吃键。"
   (request nil :read-only t)
   (answer nil)
   (cancelled-p nil)
+  (aborted-p nil)
   (choice nil))
 
 (defun option-labels (question)
@@ -330,46 +333,53 @@ McCLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录�
            (finish-output pane)
            (refresh-chat-transcript frame)
            (loop
-             (let* ((raw (eikonal.clim:read-gesture :stream pane))
-                    (gesture (gesture-char-or-key-name raw)))
-               (cond
-                 ;; Esc 取消整份请求（模型会知道人没答）。
-                 ((or (and (characterp gesture) (char= gesture #\Escape))
-                      (eq gesture :escape))
-                  (return (values '() nil t)))
-                 ((member gesture '(:up :kp-up) :test #'eq)
-                  (question-choice-move choice -1)
-                  (refresh-question-choice frame))
-                 ((member gesture '(:down :kp-down) :test #'eq)
-                  (question-choice-move choice 1)
-                  (refresh-question-choice frame))
-                 ((and (question-choice-multi-select-p choice)
-                       (or (and (characterp gesture) (char= gesture #\Space))
-                           (eq gesture :space)))
-                  (question-choice-toggle choice)
-                  (refresh-question-choice frame))
-                 ;; 回车：单选就交高亮那一行；多选交打勾的那些；高亮在「自己写…」上
-                 ;; 就回到迷你缓冲读一行（与从前一样）。三种手势形状都要认，见
-                 ;; GESTURE-CHAR-OR-KEY-NAME 的注释。
-                 ((or (eikonal.clim:activation-gesture-p raw)
-                      (and (characterp gesture)
-                           (or (char= gesture #\Return) (char= gesture #\Newline)))
-                      (member gesture '(:return :newline :enter :kp-enter :linefeed)
-                              :test #'eq))
-                  (if (question-choice-custom-selected-p choice)
-                      (multiple-value-bind (selected custom cancelled-p)
-                          (read-free-text-question pane index count question)
-                        (return (values (or selected
-                                            (question-choice-selected-labels choice))
-                                        custom
-                                        cancelled-p)))
-                      (return (values (question-choice-selected-labels choice) nil nil))))
-                 ;; 老习惯的顺延：敲 1..n 直接把高亮挪到第 n 个（再多按一次回车）。
-                 ((and (characterp gesture)
-                       (digit-char-p gesture)
-                       (<= 1 (digit-char-p gesture) (length (question-choice-labels choice))))
-                  (setf (question-choice-index choice) (1- (digit-char-p gesture)))
-                  (refresh-question-choice frame))))))
+             (let ((raw (eikonal.clim:read-gesture :stream pane :timeout 0.2)))
+               (if (null raw)
+                   ;; 回合已经不等这一问了（超时/打断/窗口关掉）：别再吃键。
+                   (when (pending-question-aborted-p pending)
+                     (return (values '() nil t)))
+                   (let* ((gesture (gesture-char-or-key-name raw)))
+                     (cond
+                       ;; Esc 取消整份请求（模型会知道人没答）。
+                       ((or (and (characterp gesture) (char= gesture #\Escape))
+                            (eq gesture :escape))
+                        (return (values '() nil t)))
+                       ((member gesture '(:up :kp-up) :test #'eq)
+                        (question-choice-move choice -1)
+                        (refresh-question-choice frame))
+                       ((member gesture '(:down :kp-down) :test #'eq)
+                        (question-choice-move choice 1)
+                        (refresh-question-choice frame))
+                       ((and (question-choice-multi-select-p choice)
+                             (or (and (characterp gesture) (char= gesture #\Space))
+                                 (eq gesture :space)))
+                        (question-choice-toggle choice)
+                        (refresh-question-choice frame))
+                       ;; 回车：单选就交高亮那一行；多选交打勾的那些；高亮在「自己写…」上
+                       ;; 就回到迷你缓冲读一行（与从前一样）。三种手势形状都要认，见
+                       ;; GESTURE-CHAR-OR-KEY-NAME 的注释。
+                       ((or (eikonal.clim:activation-gesture-p raw)
+                            (and (characterp gesture)
+                                 (or (char= gesture #\Return) (char= gesture #\Newline)))
+                            (member gesture '(:return :newline :enter :kp-enter :linefeed)
+                                    :test #'eq))
+                        (if (question-choice-custom-selected-p choice)
+                            (multiple-value-bind (selected custom cancelled-p)
+                                (read-free-text-question pane index count question)
+                              (return (values (or selected
+                                                  (question-choice-selected-labels choice))
+                                              custom
+                                              cancelled-p)))
+                            (return (values (question-choice-selected-labels choice)
+                                            nil nil))))
+                       ;; 老习惯的顺延：敲 1..n 直接把高亮挪到第 n 个（再多按一次回车）。
+                       ((and (characterp gesture)
+                             (digit-char-p gesture)
+                             (<= 1 (digit-char-p gesture)
+                                 (length (question-choice-labels choice))))
+                        (setf (question-choice-index choice)
+                              (1- (digit-char-p gesture)))
+                        (refresh-question-choice frame))))))))
       ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
       (setf (pending-question-choice pending) nil))))
 
@@ -425,6 +435,29 @@ McCLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录�
 ;;; 命令：frame 线程上的那一半
 ;;; ---------------------------------------------------------------------------
 
+(defun %advance-question-queue (frame answering)
+  "Remove ANSWERING from the frame's question state and show the next one, if any.
+
+ANSWERING may be the current question or one still waiting in the queue.  The
+queue exists because one window can run several sessions' turns at once: without
+it the second question overwrote the first, whose turn thread then waited for
+the full hour before giving up."
+  (let ((promote nil))
+    (eikonal.clim.sys:with-lock-held ((frame-user-question-lock frame))
+      (cond
+        ((eq (frame-user-question frame) answering)
+         (setf (frame-user-question frame) nil)
+         (when (frame-user-question-queue frame)
+           (setf (frame-user-question frame)
+                 (pop (frame-user-question-queue frame))
+                 promote t)))
+        (t
+         (setf (frame-user-question-queue frame)
+               (remove answering (frame-user-question-queue frame) :test #'eq)))))
+    (when promote
+      (ignore-errors
+       (eikonal.clim:execute-frame-command frame '(com-answer-user-question))))))
+
 (eikonal.clim.base:define-command (com-answer-user-question :name "Answer the model's question"
                                                ;; **global-table**，不是 climacs 表：这条命令
                                                ;; 由回合线程排队请 frame 线程执行，而命令循环
@@ -441,7 +474,8 @@ McCLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录�
       (setf (pending-question-answer pending)
             (answer-request-in-panel frame (pending-question-request pending)))
       ;; 取消也算「答完了」：等着的那个线程看到 cancelled-p 就去拒绝那一问。
-      (setf (pending-question-cancelled-p pending) (null (pending-question-answer pending))))))
+      (setf (pending-question-cancelled-p pending) (null (pending-question-answer pending)))
+      (%advance-question-queue frame pending))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 回合线程上的那一半 + 装钩子
@@ -468,30 +502,44 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
       ;; 窗口已经不在了（关掉之后 frame 会 :DISOWNED）：答不了。
       (return-from answer-user-questions nil))
     (let ((pending (%make-pending-question request))
-          (deadline (+ (get-universal-time) +user-question-timeout+)))
-      (setf (frame-user-question frame) pending)
+          (deadline (+ (get-universal-time) +user-question-timeout+))
+          (show nil))
+      ;; One frame, one visible question: a second turn's question waits in the
+      ;; queue instead of overwriting the first (see %ADVANCE-QUESTION-QUEUE).
+      (eikonal.clim.sys:with-lock-held ((frame-user-question-lock frame))
+        (if (frame-user-question frame)
+            (setf (frame-user-question-queue frame)
+                  (nconc (frame-user-question-queue frame) (list pending)))
+            (progn
+              (setf (frame-user-question frame) pending)
+              (setf show t))))
       ;; 从这一刻到答完为止，这回合的**正经进度为零**（人在想，机器在等）。把记号立起来，
       ;; 停滞看门狗见它为真就把计时往后推，不把有界的等待误报成卡住（见 WATCHDOG.LISP）。
       (chat:chat-session-note-awaiting-user session t)
       (unwind-protect
            (progn
              ;; 从回合线程调：会排队，由 frame 线程的命令循环接走（见文件头）。
-             (ignore-errors
-              (eikonal.clim:execute-frame-command frame '(com-answer-user-question)))
+             (when show
+               (ignore-errors
+                (eikonal.clim:execute-frame-command frame '(com-answer-user-question))))
              (loop
                (cond ((pending-question-answer pending)
                       (return (pending-question-answer pending)))
                      ((pending-question-cancelled-p pending)
                       (return nil))
-                     ;; 后端说这一问已经中止了：别再等。
+                     ;; 后端说这一问已经中止了：别再等，并让模态框收起。
                      ((and abort-p (ignore-errors (funcall abort-p)))
+                      (setf (pending-question-aborted-p pending) t)
                       (return nil))
                      ((> (get-universal-time) deadline)
+                      (setf (pending-question-aborted-p pending) t)
                       (return nil))
                      ((not (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+                      (setf (pending-question-aborted-p pending) t)
                       (return nil))
                      (t (sleep +user-question-poll-interval+)))))
-        (setf (frame-user-question frame) nil)
+        ;; 超时/中止/关窗：把自己从队列里摘掉；若问的正是当前这一问，顺手让下一问露面。
+        (%advance-question-queue frame pending)
         (chat:chat-session-note-awaiting-user session nil)))))
 
 ;;; 装钩子：**加载时就装**（而不是等某一扇窗口建出来）—— 没有窗口时

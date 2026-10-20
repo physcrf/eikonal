@@ -290,6 +290,10 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     ;; REDISPLAY-FRAME-PANES 不看它们，而只派发 REPAINT-SHEET 也不会更新分析器——
     ;; 新挂上的 view 的分析器还是空的，于是切过去一片空白。
     ;; 同上：UPDATE-VIEW 要的是 clim-view 本身，不是解出来的语法 view。
+    ;; 长 transcript 的 lazy 布局只看可视行；先把旧窗格的滚动位置归零，否则
+    ;; UPDATE-VIEW 会为了「现在停在第 2 万行」把前面所有行重量一遍。
+    (when (base:buffer-lazy-layout-p buffer)
+      (ignore-errors (eikonal.clim:scroll-extent pane 0 0)))
     (update-view pane (eikonal.clim:stream-default-view pane))
     pane))
 
@@ -344,7 +348,14 @@ remaining，最后一个真标签就会被关掉（实测：关完之后标签�
                      (typep pane 'eikonal.clim.base:text-pane)
                      (not (eq pane (frame-chat-input frame)))
                      (not (member (buffer-of-pane pane) remaining-buffers :test #'eq)))
-            (show-buffer replacement frame pane)))))))
+            (show-buffer replacement frame pane))))
+      ;; 缓冲区真的摘掉了才跑关闭钩子：扩展在这里释放挂在它上面的观察者/缓存。
+      ;; 钩子报错只报消息 —— 已经关掉的标签不能因此半途复活。
+      (handler-case
+          (base:run-hook-for-buffer base:buffer-closed-hook buffer
+                                    (ignore-errors (buffer-file buffer)))
+        (error (condition)
+          (mini:display-message "关闭钩子出错：~a" condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令

@@ -27,6 +27,8 @@
    #:make-chat-message
    ;; 一次对话
    #:chat-session
+   #:chat-session-id
+   #:generate-chat-session-id
    #:make-chat-session
    #:chat-session-anchor
    ;; 会话登记表与锚点继承：一个目录一条**当前**会话，文件继承最靠根的祖先会话
@@ -62,6 +64,7 @@
    ;; 一次回合的两半：界面拿它们把「记下用户那条」与「跑后端」分到不同线程上（见 GUI 层）。
    #:chat-begin-turn
    #:chat-finish-turn
+   #:chat-abort-turn
    ;; 请后端打断当前回合（C-c C-c；跨线程的一条，见 CHAT.LISP 的 CHAT-INTERRUPT-TURN）
    #:chat-interrupt-turn
    ;; 输入框历史（见 HISTORY.LISP）：历史条目、翻历史的游标与两个翻页接口。
@@ -86,6 +89,8 @@
    #:chat-tool-display-category
    #:chat-message-display-category
    #:chat-tool-display-title
+   #:register-chat-tool-presentation
+   #:chat-tool-presentation
    #:chat-message-display-title
    #:chat-process-kind-label
    ;; 一串东西并成一个折叠块（见 FOLD.LISP）：切项、判定、合并后的摘要。
@@ -149,6 +154,17 @@
    ;; 退出前的整体收尾（按进程，不是按会话）：见 SHUTDOWN-CHAT
    #:chat-backend-shutdown
    #:shutdown-chat
+   ;; editor bridge: what the model may read from open buffers
+   #:editor-bridge
+   #:make-editor-bridge
+   #:*editor-bridge*
+   #:editor-bridge-active-p
+   #:editor-bridge-for-session
+   #:*editor-bridge-selector*
+   #:editor-buffers
+   #:editor-buffer
+   #:editor-current-buffer
+   #:editor-replace-text
    #:register-chat-backend
    #:find-chat-backend
    #:all-chat-backends

@@ -181,6 +181,25 @@
                                       (px (car b)) (py (cdr b))
                                       :line-thickness (chat-icon-line-thickness)))))
 
+(defun chat-draw-whale-frame (pane x y s frame-index)
+  "画运行鲸鱼的第 FRAME-INDEX 帧（0–59，超出就按一轮取模），画进 (X,Y) 左上、边长 S 的方框。
+
+数据是 `CHAT-WHALE-FRAMES.LISP` 里那 46 个形状，经 `+CHAT-WHALE-TIMELINE+` 映射成 60 帧：
+静止帧与 `CHAT-DRAW-WHALE-ICON` 那条静态路径逐点重合，别的帧是同一组 24 个弧长点上的形变。
+帧号按 20 fps 走（见 `CHAT-STATUS.LISP` 的 `CHAT-WHALE-FRAME-INDEX`）。"
+  (let* ((index (aref +chat-whale-timeline+
+                      (mod frame-index +chat-whale-loop-frames+)))
+         (points (aref +chat-whale-frames+ index))
+         (scale (/ s 16))
+         (thickness (chat-icon-line-thickness)))
+    (loop for i from 0 below (- (length points) 2) by 2
+          do (eikonal.clim:draw-line* pane
+                                      (+ x (* scale (aref points i)))
+                                      (+ y (* scale (aref points (+ i 1))))
+                                      (+ x (* scale (aref points (+ i 2))))
+                                      (+ y (* scale (aref points (+ i 3))))
+                                      :line-thickness thickness))))
+
 (defun chat-draw-category-icon (pane category x y)
   "把 CATEGORY 那一档的图标画进 PANE 上以 (X, Y) 为左上角、+CHAT-ICON-BOX+ 见方的方框。
 

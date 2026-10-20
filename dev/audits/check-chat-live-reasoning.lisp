@@ -95,7 +95,7 @@
       (append-assistant session
                         (assistant-message (list (list :type :text :text "做完了，这是回答")))
                         1 2)
-      (eikonal.harness.boot.minimal-driver::turn-transcript session 0))))
+      (eikonal.harness.boot.turn:turn-transcript session 0))))
 
 (check "搭出一份 dsh 会话并读出转录行（无工具调用那句是正式回答）"
        (let ((text-rows (remove-if-not (lambda (row) (eq (getf row :kind) :text))

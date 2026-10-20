@@ -19,7 +19,7 @@
 ;; 落盘（STORE.LISP）与停滞看门狗（WATCHDOG.LISP）在本文件**之后**加载，而 CHAT-APPEND /
 ;; CHAT-BEGIN-TURN / CHAT-FINISH-TURN / SHUTDOWN-CHAT 运行时要用它们 —— 先说一声，免得
 ;; 编译本文件时当成没这几个函数（照 GUI 层给 MAKE-CHAT-RACK 写 ftype 的做法）。
-(declaim (ftype (function () t) chat-store-note-change))
+(declaim (ftype (function (&optional t) t) chat-store-note-change))
 (declaim (ftype (function () t) chat-store-save))
 ;; *CHAT-STORE-HOLD-SAVES* 的 defvar 在 STORE.LISP（本文件之后加载）。**必须在这儿先说是
 ;; special**：不然 CHAT-BEGIN-TURN 里那个 LET 会被当词法绑定，而 STORE.LISP 里读的是全局
@@ -131,7 +131,8 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
 ;;; ---------------------------------------------------------------------------
 
 (defclass chat-session ()
-  ((%anchor :initarg :anchor :initform nil :reader chat-session-anchor)
+  ((%id :initarg :id :initform nil :accessor chat-session-id)
+   (%anchor :initarg :anchor :initform nil :reader chat-session-anchor)
    (%backend :initarg :backend :initform nil :accessor chat-session-backend)
    ;; 后端给这条对话的**持久身份**：dsh 那边是它自己的 session id（见
    ;; EIKONAL.CHAT.HARNESS 的 CHAT-BACKEND-OPEN）。跨进程要续上同一条模型会话，所以它
@@ -145,7 +146,17 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
    (%messages :initform '() :accessor %chat-message-list)
    (%message-tail :initform nil :accessor %chat-message-tail)
    (%message-count :initform 0 :accessor %chat-message-count)
+   ;; 消息链的写锁。回合线程（后端 publish）、看门狗线程（停滞说明）、frame 线程
+   ;; （模型提问的卡片）都会 CHAT-APPEND；没有锁时并发 append 会丢消息或把 tail 指到
+   ;; 一条已经不在链上的 cons。读侧仍然交副本（见 CHAT-SESSION-MESSAGES），但复制也要
+   ;; 在锁里做，否则可能复制到「cdr 已接上、count 还没加」的中间态。
+   (%message-lock :initform (bt:make-lock "eikonal chat session messages")
+                  :reader chat-session-message-lock)
    (%state :initform :idle :accessor chat-session-state)
+   ;; 回合代际：每开一个回合加一。看门狗在别的线程上跑，收尾时若后端还有回合没关，
+   ;; 它会继续盯；下一回合开始后旧看门狗的 progress 闭包已经过时，代际对不上就不该
+   ;; 再往会话里写「这一回合卡住」。见 WATCHDOG.LISP 的 TURN-SERIAL。
+   (%turn-serial :initform 0 :accessor chat-session-turn-serial)
    ;; 最近一次随回合附给后端的「当前页面正文」原文（没附过就是 NIL）；见
    ;; CHAT-ATTACH-CONTEXT。留着它只为不把同一段正文重复堆进会话历史。
    (%last-context :initform nil :accessor chat-session-last-context)
@@ -201,13 +212,29 @@ CHAT-SESSION-FOR-ANCHOR）：挂在同一个目录下的标签页因此共享同
     (format stream "~a ~d message~:p"
             (chat-session-state session) (%chat-message-count session))))
 
-(defun make-chat-session (&key anchor backend)
+(defvar *chat-session-id-counter* 0
+  "Monotonic within one process; makes two sessions created in the same clock tick
+sort in creation order (the loader's oldest-first registration depends on it).")
+
+(defun generate-chat-session-id ()
+  "A short, process-unique session id used as the per-session file name."
+  ;; Zero-padded decimal so the file names sort in creation order: the loader
+  ;; registers oldest first, which is what makes the newest session of an anchor
+  ;; the current one after a restart.
+  (format nil "~10,'0d-~10,'0d-~8,'0d-~6,'0d"
+          (get-universal-time)
+          (get-internal-real-time)
+          (incf *chat-session-id-counter*)
+          (random 1000000)))
+
+(defun make-chat-session (&key anchor backend id)
   "造一次对话。BACKEND 不给就用 DEFAULT-CHAT-BACKEND。
 
 **它不登记会话**：要「按锚点取会话、没有才建」用 CHAT-SESSION-FOR-ANCHOR。留给
 MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（两次同一个锚点各造一条，
 各自独立）。"
   (make-instance 'chat-session
+                 :id (or id (generate-chat-session-id))
                  :anchor (and anchor (uiop:ensure-directory-pathname anchor))
                  :backend (or backend (default-chat-backend))))
 
@@ -222,34 +249,44 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
 (defun chat-session-messages (session)
   "SESSION 的消息，从最早到最新。
 
-**给一份副本**：界面在重画时遍历它，而后端那个 worker 线程可能正在 CHAT-APPEND 里
-`NCONC` 同一条链；副本让正在遍历的那一次拿到的是调用那一刻的快照。"
-  (copy-list (%chat-message-list session)))
+**给一份副本**：界面在重画时遍历它，而后端 worker / 看门狗线程可能正在 CHAT-APPEND
+同一条链；复制在会话的写锁里做，所以拿到的是某一刻的完整快照 —— 不会复制到「cdr 接上
+了、count 还没加」的中间态。"
+  (bt:with-lock-held ((chat-session-message-lock session))
+    (copy-list (%chat-message-list session))))
 
 (defun chat-session-message-count (session)
   "SESSION 现在有多少条消息。O(1)，不必为了 LENGTH 再复制/遍历整条链。"
-  (%chat-message-count session))
+  (bt:with-lock-held ((chat-session-message-lock session))
+    (%chat-message-count session)))
 
 (defun chat-append (session message)
   "把已经造好的 MESSAGE 追到 SESSION 末尾，返回它。
 
 用尾指针接链，**不遍历整条消息表**：长会话里每条新消息都是 O(1)，不是 O(n)。
+写锁护住 TAIL / COUNT / 链头三者的更新；读侧 CHAT-SESSION-MESSAGES 也在同一把锁里
+复制，所以多线程 append 不会丢消息、不会把 tail 指到链外。
+
 顺手告诉落盘那边「会话变了」（见 STORE.LISP 的 CHAT-STORE-NOTE-CHANGE）：那里有节流，
-一条消息不会立刻全量重写一次；真正的兜底写发生在回合收尾与退出前。"
-  (let ((cell (list message)))
-    (if (%chat-message-tail session)
-        (progn
-          (setf (cdr (%chat-message-tail session)) cell)
-          (setf (%chat-message-tail session) cell)
-          (incf (%chat-message-count session)))
-        ;; 第一条：走 (SETF %CHAT-MESSAGE-LIST) 的 :AFTER 方法，由它把 TAIL / COUNT
-        ;; 一起立起来。这里**不能再 INCF**，否则第一条会被数两次（审计抓到过 3 vs 2）。
-        (setf (%chat-message-list session) cell)))
-  (chat-store-note-change)
+一条消息不会立刻全量重写一次；真正的兜底写发生在回合收尾与退出前。**落盘在锁外叫**：
+CHAT-STORE-SAVE 会反过来问 CHAT-SESSION-MESSAGES，锁不可重入，持锁保存会自锁。"
+  (bt:with-lock-held ((chat-session-message-lock session))
+    (let ((cell (list message)))
+      (if (%chat-message-tail session)
+          (progn
+            (setf (cdr (%chat-message-tail session)) cell)
+            (setf (%chat-message-tail session) cell)
+            (incf (%chat-message-count session)))
+          ;; 第一条：走 (SETF %CHAT-MESSAGE-LIST) 的 :AFTER 方法，由它把 TAIL / COUNT
+          ;; 一起立起来。这里**不能再 INCF**，否则第一条会被数两次（审计抓到过 3 vs 2）。
+          (setf (%chat-message-list session) cell))))
+  (chat-store-note-change session)
   message)
 
 (defun chat-append-message (session role text &key (kind :text) error-p
-                                               (final-p nil final-p-supplied-p))
+                                               (final-p nil final-p-supplied-p)
+                                               duration tool-name
+                                               (timestamp (get-universal-time)))
   "照参数造一条消息并追加，返回它。
 
 FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回答）；传了（哪怕是 NIL）
@@ -257,8 +294,11 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
   (chat-append session
                (if final-p-supplied-p
                    (make-chat-message role text :kind kind :error-p error-p
-                                           :final-p final-p)
-                   (make-chat-message role text :kind kind :error-p error-p))))
+                                           :final-p final-p :duration duration
+                                           :tool-name tool-name :timestamp timestamp)
+                   (make-chat-message role text :kind kind :error-p error-p
+                                           :duration duration :tool-name tool-name
+                                           :timestamp timestamp))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 模型此刻正在生成的思考（实时那一份，见 CHAT-SESSION 的 %LIVE-REASONING）
@@ -418,7 +458,7 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
                                   (and current (chat-session-backend current)))))))
       ;; 登记顺序就是「谁是当前会话」，落盘的自然后果要跟上：新的在前、旧的在后，
       ;; 下次读回来当前会话还是这条新的（见 STORE.LISP 的 CHAT-STORE-NOTE-CHANGE）。
-      (chat-store-note-change)
+      (chat-store-note-change session)
       (when current
         (ignore-errors (chat-backend-close (chat-session-backend current) current)))
       session)))
@@ -453,7 +493,13 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
 (defclass chat-backend ()
   ()
   (:documentation "回答一次对话的东西。子类至少要实现 CHAT-BACKEND-NAME 与
-CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。"))
+CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
+
+**会话真源归后端。** 这一层只记「显示什么」：消息、时间、耗时、折叠方式。模型侧的会话
+（上下文、日志、续聊的身份）由后端自己持久化 —— harness 后端把 SESSION 的
+`BACKEND-SESSION` 交给 harness，standard 档由它自己的 JSONL 日志续上。所以 STORE.LISP
+把整段对话写进 `chats.lisp` 时，那是一份**显示缓存**，不是模型上下文的备份：两边不一致
+时以 harness 的日志为准（见 TRY-RESUME-AGENT 续不上时的处理）。"))
 
 (defgeneric chat-backend-name (backend)
   (:documentation "后端在登记表里的名字（字符串，不分大小写）。"))
@@ -549,13 +595,111 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
 拆掉它装过的树、删掉临时文件（见 code/chat/harness/harness.lisp）。
 
 落盘放在最前面是故意的：还在跑的回合**以 `:running` 落盘**，下次启动才认得出「上次被
-打断了」、补上那条说明；放到后面的话，后端收尾一出错就可能漏掉这一写。"
-  (chat-store-save)
+打断了」、补上那条说明；放到后面的话，后端收尾一出错就可能漏掉这一写。
+
+这一次同时写旧版单文件镜像：日常按会话增量，退出时给降级/导出留一份完整的 chats.lisp。
+
+退出前先**请求打断**还在跑的回合，最多等两秒让它们收尾，再关后端、拆树。以前直接
+close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条消息与收尾记录都可能丢在
+拆到一半的 ctx 上。"
+  (let ((*chat-store-write-legacy-p* t))
+    (chat-store-save))
+  ;; 1. 请求打断；2. 有限等待；3. 关会话；4. 拆后端。
+  (dolist (session (all-chat-sessions))
+    (when (eq (chat-session-state session) :running)
+      (ignore-errors (chat-backend-interrupt (chat-session-backend session) session))))
+  (loop repeat 20
+        while (some (lambda (session)
+                      (eq (chat-session-state session) :running))
+                    (all-chat-sessions))
+        do (sleep 0.1))
   (dolist (session (all-chat-sessions))
     (ignore-errors (chat-backend-close (chat-session-backend session) session)))
   (loop for backend being the hash-values of *chat-backends*
         do (ignore-errors (chat-backend-shutdown backend)))
   t)
+
+;;; ---------------------------------------------------------------------------
+;;; 编辑器桥（谁在编辑什么）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 聊天层不认识缓冲区，也不该认识 CLIM。但模型需要看见**还没落盘**的缓冲区：
+;;; dsh 的文件工具读的是磁盘，改了没保存的正文它一个字都看不到。这里放一个极小的
+;;; 桥：界面层在启动时填三个函数，后端（eikonal.chat.harness）把它注册成只读工具。
+;;;
+;;; 只有**读**。写缓冲区要走编辑器自己的 undo/装饰/重画，不在这里承诺；模型要改，
+;;; 仍然用文件工具改盘，再由编辑器在保存前提示外部改动（见 FILES.LISP）。
+
+(defstruct (editor-bridge
+             (:constructor make-editor-bridge
+                 (&key list-buffers read-buffer current-buffer replace-text)))
+  "界面层填的函数；见 EDITOR-BUFFERS / EDITOR-BUFFER / EDITOR-REPLACE-TEXT.
+
+REPLACE-TEXT 是唯一会改缓冲区的一个：参数 (DESIGNATOR OLD NEW)，在文本缓冲区里把
+第一处 OLD 换成 NEW，返回新正文。它必须在 frame 线程上做（undo、装饰、重画），
+界面层自己负责把调用送过去并等完成；聊天层只转交。
+"
+  (list-buffers nil)
+  (read-buffer nil)
+  (current-buffer nil)
+  (replace-text nil))
+
+(defvar *editor-bridge* nil
+  "当前的编辑器桥（最后一个窗口填的）；没有窗口就是 NIL。")
+
+(defvar *editor-bridge-selector* nil
+  "一个 (SESSION) → BRIDGE 的函数；界面层用它把回合映射回它所在的 frame。
+
+多窗口时 `*EDITOR-BRIDGE*' 只能是「最后那个」，而工具属于某条会话；选择器让
+EDITOR-BUFFERS / EDITOR-READ 等按会话找到正确的窗口。NIL 或返回 NIL 时退回
+`*EDITOR-BRIDGE*'。")
+
+(defun editor-bridge-active-p ()
+  "有没有界面提供编辑器桥。"
+  (not (null *editor-bridge*)))
+
+(defun editor-bridge-for-session (session)
+  "SESSION 该用哪个编辑器桥：选择器优先，没有就退回当前桥。"
+  (or (and *editor-bridge-selector* session
+           (funcall *editor-bridge-selector* session))
+      *editor-bridge*))
+
+(defun editor-buffers (&optional session)
+  "所有打开的缓冲区，每项是 `(:NAME … :PATH … :MODIFIED … :FORMAT … :CURRENT …)`。
+
+没有界面时给 NIL；给了 SESSION 就按它选窗口（多 frame）。
+"
+  (let ((bridge (editor-bridge-for-session session)))
+    (and bridge (editor-bridge-list-buffers bridge)
+         (funcall (editor-bridge-list-buffers bridge)))))
+
+(defun editor-buffer (designator &optional session)
+  "按名字或路径取一个打开的缓冲区，返回 `(:NAME … :PATH … :TEXT … :MODIFIED …)`。
+
+DESIGNATOR 先按缓冲区名精确匹配，再按文件路径（namestring 相等）匹配；找不到给 NIL。
+TEXT 是给模型看的正文：纯文本是原文，带对象的缓冲区是 DOCUMENT-FORM（见 GUI 的
+BUFFER-AI-TEXT）。
+"
+  (let ((bridge (editor-bridge-for-session session)))
+    (and bridge (editor-bridge-read-buffer bridge)
+         (funcall (editor-bridge-read-buffer bridge) designator))))
+
+(defun editor-current-buffer (&optional session)
+  "当前编辑区那块缓冲区；没有给 NIL。"
+  (let ((bridge (editor-bridge-for-session session)))
+    (and bridge (editor-bridge-current-buffer bridge)
+         (funcall (editor-bridge-current-buffer bridge)))))
+
+(defun editor-replace-text (designator old new &optional session)
+  "把 DESIGNATOR 那块文本缓冲区里的第一处 OLD 换成 NEW，返回新正文。
+
+没有界面、没有这个能力、或者缓冲区里有对象（公式/富文本/图片）时报错 —— 只改纯文本；
+对象缓冲区的编辑要保住 item 身份，不能按字符串整块替换。
+"
+  (let ((bridge (editor-bridge-for-session session)))
+    (unless (and bridge (editor-bridge-replace-text bridge))
+      (error "当前窗口没有提供写缓冲区的能力。"))
+    (funcall (editor-bridge-replace-text bridge) designator old new)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 后端登记表
@@ -633,6 +777,7 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
       (let ((*chat-store-hold-saves* t))
         (chat-append-message session :user prompt)
         (setf (chat-session-state session) :running
+              (chat-session-turn-serial session) (1+ (chat-session-turn-serial session))
               (chat-session-turn-started-at session) (get-internal-real-time)
               (chat-session-turn-duration session) nil
               (chat-session-turn-usage session) nil
@@ -761,6 +906,28 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
       ;; 这里兜底，免得异常收尾把记号留给下一个回合、让看门狗一直不报停滞。
       (chat-session-note-awaiting-user session nil)
       (chat-store-save))))
+
+(defun chat-abort-turn (session condition)
+  "把 SESSION 从「回合跑着」复位到空闲，并落一条出错说明。
+
+用在**回合线程根本没起来**的时候（图形层 MAKE-PROCESS 抛错）：CHAT-BEGIN-TURN 已经把
+用户那条记下、状态置成 :RUNNING 并落了盘，如果不复位，之后每次发送都会被
+「上一回合还在跑」拒掉，重启后又只剩一条「上次被打断」。复位与写说明在一次调用里，
+调用方不必知道会话槽。"
+  (when (eq (chat-session-state session) :running)
+    (chat-append-message session :assistant
+                         (format nil "这一回合没能开始：~a" condition)
+                         :kind :error :error-p t)
+    (let ((started (chat-session-turn-started-at session)))
+      (when started
+        (setf (chat-session-turn-duration session) (chat-seconds-since started)
+              (chat-session-turn-ended-at session) (get-universal-time))))
+    (setf (chat-session-state session) :idle)
+    (chat-session-clear-live-reasoning session)
+    (chat-session-clear-live-answer session)
+    (chat-session-note-awaiting-user session nil)
+    (chat-store-save))
+  session)
 
 (defun chat-send (session prompt &key context label on-message)
   "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。

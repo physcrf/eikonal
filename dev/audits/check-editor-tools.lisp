@@ -1,0 +1,189 @@
+;;; 编辑器只读桥 → dsh 工具的接线审计（不开窗、不连网）。
+;;;
+;;;   sbcl --non-interactive --load check-editor-tools.lisp
+;;;
+;;; 它证明：窗口填进 CHAT:*EDITOR-BRIDGE* 后，dsh 的 minimal 树能把
+;;; EDITOR_BUFFERS / EDITOR_READ 注册进工具运行时；EDITOR_READ 返回的正文来自桥
+;;; （包括没落盘的缓冲区），而不是磁盘。
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.chat.harness" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+(defparameter *bridge-buffer*
+  (list :name "scratch" :path nil :modified t :format nil :current t :text "unsaved body"))
+
+(setf eikonal.chat:*editor-bridge*
+      (eikonal.chat:make-editor-bridge
+       :list-buffers (lambda () (list *bridge-buffer*))
+       :read-buffer (lambda (name)
+                      (when (string= name "scratch") *bridge-buffer*))
+       :current-buffer (lambda () *bridge-buffer*)))
+
+(defparameter *config*
+  (eikonal.harness.boot.minimal:resolve-config (list :workspace "/tmp")))
+(defparameter *ctx* (eikonal.harness.boot.minimal:boot-tree *config*))
+(defparameter *registry*
+  (cordis:context-get *ctx* eikonal.harness.core.tools:+tool-runtime-service-name+))
+(defparameter *signal* (eikonal.harness.util.timeout:make-abort-signal))
+
+(unwind-protect
+     (progn
+       (eikonal.chat.harness::%install-editor-tools *ctx*)
+       (check "editor_buffers 注册进了工具运行时"
+              (not (null (eikonal.harness.core.tools:tool-runtime-get
+                          *registry* "editor_buffers" nil))))
+       (check "editor_read 注册进了工具运行时"
+              (not (null (eikonal.harness.core.tools:tool-runtime-get
+                          *registry* "editor_read" nil))))
+       (check "editor_write 注册进了工具运行时"
+              (not (null (eikonal.harness.core.tools:tool-runtime-get
+                          *registry* "editor_write" nil))))
+       (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+         (eikonal.clim.base:insert-document buffer (list "hello world"))
+         (check "纯文本替换成功"
+                (equal "hello there"
+                       (eikonal.clim.base::apply-editor-text-edit
+                        buffer "world" "there"))
+                (eikonal.base:buffer-text buffer)))
+       (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+         (eikonal.clim.base:insert-document
+          buffer (list (format nil "one~%two~%three")))
+         (eikonal.base:add-decoration buffer 2 0 2 5 (list :ink :blue))
+         (check "带装饰的多行替换保留后缀 span"
+                (and (string= "one
+TWO
+three"
+                              (eikonal.clim.base::apply-editor-text-edit
+                               buffer (format nil "two~%") "TWO
+"))
+                     (let ((decoration (find 2 (eikonal.base:buffer-decorations buffer)
+                                             :key #'eikonal.base:decoration-start-line)))
+                       (and decoration
+                            (= 0 (eikonal.base:decoration-start-column decoration))
+                            (= 5 (eikonal.base:decoration-end-column decoration)))))
+                (mapcar (lambda (d)
+                          (list (eikonal.base:decoration-start-line d)
+                                (eikonal.base:decoration-start-column d)
+                                (eikonal.base:decoration-end-line d)
+                                (eikonal.base:decoration-end-column d)))
+                        (eikonal.base:buffer-decorations buffer))))
+       (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+         (eikonal.clim.base:insert-document
+          buffer (list (format nil "one~%two~%three")))
+         (check "无装饰的多行 old 本地替换"
+                (string= "one
+TWO
+three"
+                         (eikonal.clim.base::apply-editor-text-edit
+                          buffer (format nil "two~%three") "TWO
+three"))
+                (eikonal.base:buffer-text buffer)))
+       (let ((result
+               (eikonal.harness.core.tools:tool-runtime-execute
+                *registry*
+                (list :call-id "editor-tools-probe"
+                      :name "editor_read"
+                      :arguments (list "buffer" "scratch")
+                      :signal *signal*))))
+         (check "editor_read 返回未保存的正文"
+                (search "unsaved body" (princ-to-string result))
+                (princ-to-string result)))
+       (let ((result
+               (eikonal.harness.core.tools:tool-runtime-execute
+                *registry*
+                (list :call-id "editor-tools-probe-2"
+                      :name "editor_buffers"
+                      :arguments (list "filter" "")
+                      :signal *signal*))))
+         (check "editor_buffers 列出 scratch"
+                (search "scratch" (princ-to-string result))
+                (princ-to-string result)))
+       ;; 只读缓冲区：打字/删除被拒，受控写入（override）可通过。
+       (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+         (eikonal.clim.base:insert-document buffer (list "abc"))
+         (setf (eikonal.base:buffer-read-only-p buffer) t)
+         (check "只读时打字被拒"
+                (handler-case
+                    (progn (eikonal.clim.base:insert-characters
+                            buffer (eikonal.text.editing:point buffer) "x")
+                           nil)
+                  (error () t)))
+         (check "受控写入绕过只读"
+                (let ((eikonal.base:*allow-read-only-edit* t))
+                  (eikonal.clim.base:insert-characters
+                   buffer (eikonal.text.editing:point buffer) "x")
+                  (string= "abcx" (eikonal.base:buffer-text buffer)))
+                (eikonal.base:buffer-text buffer)))
+       ;; 聊天记录 buffer 化第 1 步：消息 → 缓冲区 + 区间表。
+       (let* ((session (eikonal.chat:make-chat-session
+                        :anchor (uiop:ensure-directory-pathname "/tmp/audit-chat/")))
+              (message (eikonal.chat:chat-append-message session :user "hello"))
+              (buffer (eikonal.base:make-empty-standard-buffer))
+              (intervals (eikonal.clim.base::render-chat-transcript buffer session)))
+         (check "聊天记录渲染成只读缓冲区"
+                (and (eikonal.base:buffer-read-only-p buffer)
+                     (search "hello" (eikonal.base:buffer-text buffer))))
+         (check "消息区间能按位置找回"
+                (let ((start (getf (first intervals) :start)))
+                  (eq message
+                      (getf (eikonal.clim.base::chat-message-at-position
+                             buffer (first start) (second start))
+                            :message))))
+         (check "消息文本带 presentation decoration"
+                (not (null (find message (eikonal.base:buffer-decorations buffer)
+                                 :key (lambda (decoration)
+                                        (getf (eikonal.base:decoration-attributes
+                                               decoration)
+                                              :presentation)))))))
+       ;; 跟随刷新不应打断读者光标/选区：只追加时点不在末尾就保持。
+       (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+         (eikonal.clim.base:insert-document buffer (list "a"))
+         (eikonal.text.editing:move-cursor-to-line
+          (eikonal.text.editing:point buffer) 0 0)
+         (eikonal.clim.base::append-buffer-text buffer "b")
+         (check "追加时非末尾光标保持"
+                (equal '(0 0 nil)
+                       (multiple-value-list
+                        (eikonal.clim.base::%transcript-point-location buffer)))))
+       ;; 消息 decoration 的 presentation 类型：新 buffer pane 的点击靠它。
+       (let ((message (eikonal.chat:make-chat-message :user "click")))
+         (check "消息的 presentation 类型是 chat-message-presentation"
+                (eq 'eikonal.clim.base::chat-message-presentation
+                    (eikonal.clim.base::inline-object-presentation-type message))))
+       ;; 模式级只读：enable/disable-minor-mode 直接接线。
+       (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+         (eikonal.base:enable-minor-mode buffer eikonal.base:read-only-mode)
+         (check "READ-ONLY-MODE 打开即只读"
+                (eikonal.base:buffer-read-only-p buffer))
+         (eikonal.base:disable-minor-mode buffer eikonal.base:read-only-mode)
+         (check "READ-ONLY-MODE 关闭即恢复可写"
+                (not (eikonal.base:buffer-read-only-p buffer))))
+       ;; 多窗口：选择器按会话选桥，NIL 回落全局。
+       (let ((a (eikonal.chat:make-editor-bridge
+                 :list-buffers (lambda () (list (list :name "A")))))
+             (b (eikonal.chat:make-editor-bridge
+                 :list-buffers (lambda () (list (list :name "B"))))))
+         (setf eikonal.chat:*editor-bridge* a
+               eikonal.chat:*editor-bridge-selector*
+               (lambda (session) (if (eq session :b) b nil)))
+         (check "会话选择器优先"
+                (equal "B" (getf (first (eikonal.chat:editor-buffers :b)) :name)))
+         (check "选择器 NIL 回落全局"
+                (equal "A" (getf (first (eikonal.chat:editor-buffers :a)) :name)))
+         (setf eikonal.chat:*editor-bridge-selector* nil)))
+  (eikonal.harness.boot.minimal:dispose-tree *ctx* nil)
+  (setf eikonal.chat:*editor-bridge* nil))
+
+(format t "~&@@@ 检查数 = ~d，失败数 = ~d~%@@@ DONE~%" *checks* *failures*)
+(finish-output)

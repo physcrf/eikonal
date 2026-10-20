@@ -422,6 +422,59 @@ they move over a character."
 ;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.EXTENSIONS 里那份声明让它
 ;;; **还没加载**时也能被 LIST-EXTENSIONS 枚举到。两处名字相同，加载时后者覆盖前者，
 ;;; 加载器会在加载完再按名字取一次，把 LOADED-P 记到新对象上。
+(clim-base:define-command (com-edit-formula-expression
+                                :name "Edit a formula's Lisp expression"
+                                :command-table eikonal.clim.base::global-table)
+    ((object 'math-formula :prompt "formula"))
+  "读一个 Lisp 数学表达式，重新排版同一个 formula 对象。
+
+公式来自 TeXmacs 标记时，表达式是字符串；这里仍会尝试 `READ-FROM-STRING`，读不成或
+排版不了就报错，不会把对象改成半坏状态。
+"
+  (let* ((default (format nil "~s" (formula-expression object)))
+         (text (eikonal.clim:accept 'string :prompt "Lisp expression"
+                                    :default default))
+         (form (let ((*read-eval* nil)
+                     (*package* (find-package '#:cl-user)))
+                 (read-from-string text))))
+    (handler-case
+        (progn
+          (retypeset-formula object form)
+          (clim-base:refresh-current-pane eikonal.clim:*application-frame*)
+          (eikonal.esclados.minibuffer:display-message "公式已重新排版：~s" form))
+      (error (condition)
+        (eikonal.esclados.minibuffer:display-message "公式没改：~a" condition)))))
+
+(defun formula-at-point (&optional (buffer (clim-base:current-buffer)))
+  "The formula item at BUFFER's point, or NIL."
+  (let ((item (and buffer (clim-base:item-at-point buffer))))
+    (and (typep item 'formula) item)))
+
+(clim-base:define-command (com-edit-formula-at-point
+                            :name "Edit the formula at point"
+                            :command-table eikonal.clim.base::global-table) ()
+  "改光标处公式的 Lisp 表达式；不需要 presentation 选择。"
+  (let ((object (formula-at-point)))
+    (if (null object)
+        (eikonal.esclados.minibuffer:display-message "光标处没有公式。")
+        (let* ((default (format nil "~s" (formula-expression object)))
+               (text (eikonal.clim:accept 'string :prompt "Lisp expression"
+                                          :default default))
+               (form (let ((*read-eval* nil)
+                           (*package* (find-package '#:cl-user)))
+                       (read-from-string text))))
+          (handler-case
+              (progn
+                (retypeset-formula object form)
+                (clim-base:refresh-current-pane eikonal.clim:*application-frame*)
+                (eikonal.esclados.minibuffer:display-message "公式已重新排版：~s" form))
+            (error (condition)
+              (eikonal.esclados.minibuffer:display-message "公式没改：~a" condition)))))))
+
+(eikonal.esclados.command.table.manipulation:set-key
+ 'com-edit-formula-at-point 'eikonal.clim.base::global-table
+ '((#\c :control) (#\m :control)))
+
 (base:define-extension "math"
     :description "TeX 数学排版：公式对象与行内公式视图"
     :systems ("eikonal.math"))

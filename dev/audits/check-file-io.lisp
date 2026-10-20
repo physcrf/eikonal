@@ -247,5 +247,43 @@
                 (equal (eikonal.base:document-elements page) '("手写的" :line "第二行"))))
          (format nil "~s" (file-string path))))
 
+(let ((path #p"/tmp/eikonal-audit-runtime-ro.txt"))
+  (with-open-file (out path :direction :output :if-exists :supersede)
+    (write-string "x" out))
+  (sb-posix:chmod path #o644)
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (setf (eikonal.esclados.buffer:filepath buffer) path)
+    (eikonal.clim.base::read-path-into-buffer buffer path)
+    (sb-posix:chmod path #o444)
+    (eikonal.clim.base::refresh-buffer-read-only buffer)
+    (check "运行期权限变化后同步只读"
+           (eikonal.base:buffer-read-only-p buffer)))
+  (sb-posix:chmod path #o644)
+  (delete-file path))
+
+(let ((path #p"/tmp/eikonal-audit-readonly.txt"))
+  (with-open-file (out path :direction :output :if-exists :supersede)
+    (write-string "readonly" out))
+  (sb-posix:chmod path #o444)
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (eikonal.clim.base::read-path-into-buffer buffer path)
+    (check "chmod -w 的文件打开成只读"
+           (and (eikonal.base:buffer-read-only-p buffer)
+                (string= "readonly" (eikonal.base:buffer-text buffer)))))
+  (sb-posix:chmod path #o644)
+  (delete-file path))
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.clim.base:insert-document buffer (list "只读文档"))
+  (setf (eikonal.base:buffer-read-only-p buffer) t)
+  (let* ((text (with-output-to-string (stream)
+                 (eikonal.base:write-document-to-stream buffer stream)))
+         (page (with-input-from-string (stream text)
+                 (eikonal.base:load-document-from-stream stream))))
+    (check "只读状态写进 .eik 并读回"
+           (and (search "eikonal-read-only: t" text)
+                (eikonal.base:document-read-only-p page))
+           text)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

@@ -22,6 +22,46 @@
 ;;; editor edits (characters and items), and the objects that produced it are
 ;;; the caller's business.
 
+(defun insert-characters (buffer cursor string)
+  "Insert STRING at CURSOR, one character at a time, splitting lines and moving
+decorations.
+
+`#\\Newline` and `#\\Return` are line breaks, not buffer items: cluffer keeps a
+line as a vector of items without newline characters, so inserting a newline
+character the way a plain character would break that invariant.  A CRLF counts
+as one break.
+
+The decoration adjustment is the same arithmetic the typing commands do (see
+INSERT-TABLE.LISP / DECORATIONS.LISP); doing it here is what makes
+INSERT-DOCUMENT -- the `.eik` reader and every extension's object insertion --
+behave like typing instead of silently invalidating existing spans.
+
+Returns the number of line breaks inserted."
+  (base:check-buffer-writable buffer)
+  (loop with index = 0
+        with lines = 0
+        while (< index (length string))
+        do (let ((character (char string index)))
+             (cond
+               ((or (char= character #\Newline) (char= character #\Return))
+                ;; CRLF is one break: the LF that follows a CR is not a second one.
+                (when (and (char= character #\Return)
+                           (< (1+ index) (length string))
+                           (char= (char string (1+ index)) #\Newline))
+                  (incf index))
+                (let ((line (eikonal.cluffer:line-number cursor))
+                      (column (eikonal.cluffer:cursor-position cursor)))
+                  (eikonal.cluffer:split-line cursor)
+                  (base:adjust-decorations-for-line-split buffer line column))
+                (incf lines))
+               (t
+                (let ((line (eikonal.cluffer:line-number cursor))
+                      (column (eikonal.cluffer:cursor-position cursor)))
+                  (eikonal.cluffer:insert-item cursor character)
+                  (base:adjust-decorations-for-insertion buffer line column 1)))))
+           (incf index)
+        finally (return lines)))
+
 (defgeneric insert-document-object (buffer cursor object)
   (:documentation
    "Put OBJECT into BUFFER at CURSOR.  Extensions add methods for their own
@@ -30,15 +70,14 @@ objects; the framework knows text and line breaks.")
     (declare (ignore buffer cursor))
     (error "Nothing knows how to insert ~s into a buffer." object))
   (:method (buffer cursor (object string))
-    (declare (ignore buffer))
-    (loop for character across object
-          do (eikonal.cluffer:insert-item cursor character))
-    :text)
+    (values :text (insert-characters buffer cursor object)))
   (:method (buffer cursor (object (eql :line)))
     "A line break.  `:line` is self-evaluating, which is why an .eik file can
 carry it as a form of its own."
-    (declare (ignore buffer))
-    (eikonal.cluffer:split-line cursor)
+    (let ((line (eikonal.cluffer:line-number cursor))
+          (column (eikonal.cluffer:cursor-position cursor)))
+      (eikonal.cluffer:split-line cursor)
+      (base:adjust-decorations-for-line-split buffer line column))
     :line)
   (:method (buffer cursor (object cons))
     ;; A cons is a group: a nested sequence of objects.  (The older `(:line)`
@@ -49,15 +88,57 @@ carry it as a form of its own."
 
 (defun insert-document (buffer objects &key cursor)
   "Put OBJECTS into BUFFER, in order.  Returns the number of lines added and the
-number of objects that were not text."
+number of objects that were not text.
+
+A string may itself contain line breaks; those count as lines too (see
+INSERT-CHARACTERS), so the first value is the number of visual lines the caller
+added, not just the number of `:line` elements."
+  (base:check-buffer-writable buffer)
   (let ((cursor (or cursor (eikonal.text.editing:point buffer)))
         (lines 0)
         (objects-count 0))
     (dolist (object objects)
-      (let ((what (insert-document-object buffer cursor object)))
+      (multiple-value-bind (what string-lines)
+          (insert-document-object buffer cursor object)
         (case what
           (:line (incf lines))
-          (:text)
+          (:text (incf lines (or string-lines 0)))
           (:group)
           (otherwise (incf objects-count)))))   ; an extension placed something
     (values lines objects-count)))
+
+(defun refresh-current-pane (&optional (frame eikonal.clim:*application-frame*))
+  "Redisplay every current pane of FRAME, forcing a full repaint.
+
+Object-edit commands change the model behind a pane that is already on screen; they
+call this rather than waiting for the next unrelated redisplay.  All current panes
+are repainted because the command does not know which pane the presentation came
+from, and a split layout can show the same buffer in more than one.
+"
+  (when frame
+    (dolist (pane (ignore-errors (eikonal.clim:frame-current-panes frame)))
+      (ignore-errors
+       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+  frame)
+
+(defun item-at-point (&optional (buffer (current-buffer)))
+  "The cluffer item at/next to BUFFER's point, or NIL.
+
+Objects like images and formulas are single cluffer items, so this is how an
+at-point command finds them without a presentation.  A rich-text run is characters
+plus a decoration, so its own extension looks it up from the decoration instead.
+"
+  (when buffer
+    (let* ((point (eikonal.text.editing:point buffer))
+           (line (eikonal.cluffer:line point))
+           (position (eikonal.cluffer:cursor-position point))
+           (items (eikonal.cluffer:items line)))
+      (let ((before (and (plusp position) (aref items (1- position))))
+            (after (and (< position (length items)) (aref items position))))
+        ;; Cursor immediately before an object: the object is the item at point.
+        ;; Immediately after: it is the item before point.  Prefer a non-character
+        ;; either way, so "the object at point" works from both sides.
+        (or (and after (not (characterp after)) after)
+            (and before (not (characterp before)) before)
+            before
+            after)))))

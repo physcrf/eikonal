@@ -37,19 +37,67 @@
 (defparameter +document-file-type+ "eik"
   "eikonal 文档的后缀（.eik）。")
 
+(defparameter +document-format-version+ 1
+  "`.eik` 现在写出的格式版本；读侧拒绝比它更新的版本，见 CHECK-DOCUMENT-VERSION。")
+
+(defvar *file-formats* '(("eik" . :document))
+  "后缀（不带点，小写）→ 外部表示。
+
+`:DOCUMENT` 是 `.eik`（页面、可运行形式），`:TEXT` 是 UTF-8 纯文本，没登记的后缀也按
+纯文本。扩展可以 `REGISTER-FILE-FORMAT` 一种新的容器/二进制格式；真正的读写在界面层的
+FILES.LISP，那里按这里给出的格式分派，不再写死 `(if document ...)`。")
+
+(defun register-file-format (types format)
+  "把后缀 TYPES（字符串或列表）登记成 FORMAT，返回 FORMAT。
+
+登记是**覆盖**的：同一个后缀后登记的赢。格式本身怎么读写由界面层按 FORMAT 分派。"
+  (dolist (type (if (listp types) types (list types)) format)
+    (let ((key (string-downcase (string-left-trim "." (string type)))))
+      (setf *file-formats*
+            (acons key format (remove key *file-formats* :key #'car :test #'equal)))))
+  format)
+
+(defun unregister-file-format (types)
+  "摘掉后缀 TYPES 的格式关联，返回摘掉的条数。"
+  (let ((keys (mapcar (lambda (type)
+                        (string-downcase (string-left-trim "." (string type))))
+                      (if (listp types) types (list types))))
+        (before (length *file-formats*)))
+    (setf *file-formats*
+          (remove-if (lambda (pair) (member (car pair) keys :test #'equal))
+                     *file-formats*))
+    (- before (length *file-formats*))))
+
+(defun file-format-for-path (path)
+  "PATH 按后缀该用哪种外部表示；没登记就是 `:TEXT`。
+
+最长后缀先赢（`x.tar.gz` 不会被 `gz` 反压），规则与文件类型关联一致。"
+  (let* ((name (if path (string-downcase (file-namestring path)) ""))
+         (best nil)
+         (best-length -1))
+    (when (plusp (length name))
+      (dolist (pair *file-formats* (or best :text))
+        (let ((suffix (concatenate 'string "." (car pair))))
+          (when (and (> (length suffix) best-length)
+                     (<= (length suffix) (length name))
+                     (string= name suffix
+                              :start1 (- (length name) (length suffix))))
+            (setf best (cdr pair)
+                  best-length (length suffix))))))))
+
 (defun document-file-p (path)
   "PATH 是不是一个 eikonal 文档（后缀 .eik，不分大小写）。
 
 只看名字，不碰磁盘 —— 该不该读、该不该写都由它决定，所以打不开文件时也要问得出来。"
-  (and path
-       (string-equal (or (pathname-type path) "") +document-file-type+)))
+  (eq (file-format-for-path path) :document))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 页面
 ;;; ---------------------------------------------------------------------------
 
 (defclass document ()
-  ((%elements :initarg :elements :reader document-elements))
+  ((%elements :initarg :elements :reader document-elements)
+   (%read-only-p :initform nil :accessor document-read-only-p))
   (:documentation "一个页面：一串文档对象（字符串、`:LINE`、行内对象）。
 
 `.eik` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
@@ -115,34 +163,119 @@ FILEPATH、写盘时间、NEEDS-SAVING 这些是工具层的事，这里一概�
 ;;; 缓冲区 → 页面元素
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric document-decoration-object (presentation text)
+  (:documentation
+   "把一个装饰上的 PRESENTATION 对象与它现在覆盖的 TEXT 合回一个文档元素。
+
+富文本在缓冲区里是「字符 + 装饰」，装饰的 `:PRESENTATION` 属性挂着当初插入的那个
+RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能在它中间打过字、删过字，对象
+自己的 TEXT 已经旧了。这一层让扩展用**当前的 TEXT** 造一个新的文档元素；返回 NIL 表示
+这个装饰不参与文档（例如语法高亮的 `:INK` 只是显示属性，不是文档内容）。
+
+默认不参与：只有明确实现这个泛函数的扩展（富文本）才会让 `.eik` 保住它的属性。")
+  (:method ((presentation t) text)
+    (declare (ignore presentation text))
+    nil))
+
+(defgeneric document-decoration-presentation-p (presentation)
+  (:documentation
+   "PRESENTATION 这个装饰值能不能变成文档元素；见 DOCUMENT-DECORATION-OBJECT。
+
+分开一个谓词是为了让扫描装饰时不必为每个字符先造一个临时对象。")
+  (:method ((presentation t))
+    (declare (ignore presentation))
+    nil))
+
+(defun %line-presentation-decoration (decorations line column)
+  "DECORATIONS（一行上的，旧的在前）里覆盖 (LINE, COLUMN) 的、最靠上的可文档化装饰。"
+  (loop for decoration in (reverse decorations)
+        for presentation = (getf (decoration-attributes decoration) :presentation)
+        when (and presentation
+                  (document-decoration-presentation-p presentation)
+                  (decoration-covers-p decoration line column))
+          return decoration))
+
+(defun %document-line-elements (buffer line-number items decorations)
+  "One line's document elements: plain runs, decorated objects, and non-character items.
+
+DECORATIONS are the line's decorations, oldest first.  A run covered by a
+decoration that answers DOCUMENT-DECORATION-PRESENTATION-P becomes one object
+(see DOCUMENT-DECORATION-OBJECT); everything else stays plain characters."
+  (let ((elements '())
+        (run '()))
+    (labels ((flush ()
+               (when run
+                 (push (coerce (nreverse run) 'string) elements)
+                 (setf run '())))
+             (push-object (object)
+               (flush)
+               (push object elements)))
+      (loop with column = 0
+            with count = (length items)
+            while (< column count)
+            do (let ((item (aref items column)))
+                 (cond
+                   ((not (characterp item))
+                    (push-object item)
+                    (incf column))
+                   ((null (%line-presentation-decoration
+                           decorations line-number column))
+                    (push item run)
+                    (incf column))
+                   (t
+                    (let* ((decoration
+                             (%line-presentation-decoration
+                              decorations line-number column))
+                           (presentation
+                             (getf (decoration-attributes decoration)
+                                   :presentation))
+                           (span '()))
+                      ;; The same decoration over consecutive characters is one run.
+                      (loop while (and (< column count)
+                                       (characterp (aref items column))
+                                       (eq (%line-presentation-decoration
+                                            decorations line-number column)
+                                           decoration))
+                            do (push (aref items column) span)
+                               (incf column))
+                      (flush)
+                      (let ((object (document-decoration-object
+                                     presentation
+                                     (coerce (nreverse span) 'string))))
+                        (if object
+                            (push object elements)
+                            ;; The extension says this decoration is not document
+                            ;; content: keep the characters as plain text.
+                            (push (coerce (nreverse span) 'string) elements))))))))
+      (flush)
+      (nreverse elements))))
+
 (defun document-of-buffer (buffer)
   "BUFFER 的正文，当成一串文档对象：相邻的字符并成一个字符串，行与行之间是 `:LINE`，
-其余 item（公式、图片）就是对象本身。
+其余 item（公式、图片）就是对象本身，富文本装饰则合回一个富文本对象。
 
 这是 INSERT-DOCUMENT 吃的那个序列（界面层），也是写 `.eik` 的第一步（第二步是
 DOCUMENT-FORM，把对象变成可运行的形式）。
 
+**装饰也参与**：富文本在缓冲区里是字符 + 装饰（见 RICH-TEXT.LISP），只看 cluffer item
+会把样式静默丢掉；所以每一行先问一遍覆盖该列的最上层装饰，能变成文档元素（见
+DOCUMENT-DECORATION-OBJECT）就把那一段字符合成一个对象，不能就按普通字符。
+
 **规范的**：同一份正文只有一种分法（字符尽量并成一段），所以拿它比改动是可靠的
 （见 BUFFER-MODIFIED-P）。"
   (let ((text (eikonal.cluffer:buffer (edit:point buffer)))
-        (document '())
-        (run '()))
-    (flet ((flush-run ()
-             (when run
-               (push (coerce (nreverse run) 'string) document)
-               (setf run '()))))
-      (loop for index from 0 below (eikonal.cluffer:line-count text)
-            for line = (eikonal.cluffer:find-line text index)
-            do (when (plusp index)
-                 (flush-run)
-                 (push :line document))
-               (loop for item across (eikonal.cluffer:items line)
-                     do (if (characterp item)
-                            (push item run)
-                            (progn (flush-run) (push item document)))))
-      (flush-run))
+        (document '()))
+    (loop for index from 0 below (eikonal.cluffer:line-count text)
+          for line = (eikonal.cluffer:find-line text index)
+          do (when (plusp index)
+               (push :line document))
+             (dolist (element
+                       (%document-line-elements
+                        buffer index
+                        (eikonal.cluffer:items line)
+                        (line-decoration-list buffer index)))
+               (push element document)))
     (nreverse document)))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 元素 → 可运行的形式
 ;;; ---------------------------------------------------------------------------
@@ -216,6 +349,9 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
 ;;; 流
 ;;; ---------------------------------------------------------------------------
 
+(defparameter +document-read-only-header+ ";;; eikonal-read-only: t"
+  "Optional .eik header marking the file read-only when opened.")
+
 (defun write-document-to-stream (buffer stream)
   "把 BUFFER 的正文写成一个页面形式（`.eik`）：一个可运行的形式 + 一行说明。
 
@@ -226,11 +362,50 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
         (*print-pretty* t)
         (*print-case* :downcase)
         (*print-circle* t))
+    (format stream ";;; eikonal-version: ~d~%" +document-format-version+)
+    (when (buffer-read-only-p buffer)
+      (format stream "~a~%" +document-read-only-header+))
     (format stream ";;; eikonal 文档（.eik）：一个页面。~%")
     (format stream ";;; 载入它就是跑它 —— (load \"…\") 或 load-document-from-stream ~
                     拿到 (eikonal.base:document …) 那个对象。~%")
     (write (document-form (document-of-buffer buffer)) :stream stream)
     (terpri stream)))
+
+(defun check-document-version (stream)
+  "看 STREAM 第一行有没有 `;;; eikonal-version: N`，版本比本程序新就报错。
+
+老文件没有这一行：当作版本 1（它本来就是版本 1 的形状），不打扰。读之前先记下文件位置，
+看完把流复位 —— 检查不能吃掉文件里的第一个形式。字符串流与文件流都支持 FILE-POSITION；
+不支持的流（管道之类）跳过检查。
+"
+  (let ((position (ignore-errors (file-position stream)))
+        (read-only-p nil))
+    (when position
+      (unwind-protect
+           (loop for line = (read-line stream nil nil)
+                 while (and line (plusp (length line)) (char= (char line 0) #\;))
+                 do (cond
+                      ((search "eikonal-version:" line)
+                       (let* ((start (search "eikonal-version:" line))
+                              (rest (subseq line (+ start (length "eikonal-version:"))))
+                              (end (position-if-not
+                                    (lambda (char)
+                                      (or (digit-char-p char)
+                                          (member char '(#\Space #\Tab))))
+                                    rest))
+                              (text (string-trim '(#\Space #\Tab)
+                                                 (subseq rest 0 end)))
+                              (version (ignore-errors (parse-integer text))))
+                         (cond ((null version)
+                                (warn "~a 的 eikonal-version 读不懂（~s），按版本 1 读。"
+                                      line text))
+                               ((> version +document-format-version+)
+                                (error "这个 .eik 的格式版本是 ~d，本编辑器只认到 ~d。"
+                                       version +document-format-version+)))))
+                      ((search "eikonal-read-only:" line)
+                       (setf read-only-p t))))
+        (ignore-errors (file-position stream position))))
+    read-only-p))
 
 (defun load-document-from-stream (stream)
   "从 STREAM 载入一个页面：把流里的形式**一个个求值**，返回最后一个形式的值 ——
@@ -241,7 +416,8 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
 
 文件跑完给出的不是一个页面就报错 —— 硬塞进缓冲区只会让人以为读成功了。旧格式（头是
 `:EIKONAL-DOCUMENT` 的那一份）在这里点名说出来，免得它被当代码跑出一个看不懂的错。"
-  (let ((*package* (find-package '#:cl-user))
+  (let ((read-only-p (check-document-version stream))
+        (*package* (find-package '#:cl-user))
         (value nil)
         (any-p nil))
     (loop for form = (read stream nil :eof)
@@ -258,6 +434,8 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
       (error "这个文件跑完给出的是 ~s，不是一个页面。~@
               一个 .eik 的最后那个形式该是 (eikonal.base:document 元素…)。"
              value))
+    (when read-only-p
+      (setf (document-read-only-p value) t))
     value))
 
 (defun load-document (path)
@@ -267,8 +445,11 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
 上、`#.` 与函数调用都照跑）。与 LOAD 的两点不同：不去找同名编译文件、不打印载入日志 ——
 最要紧的是**返回页面本身**（CL 的 LOAD 按标准只回报「加载成功」，SBCL 给的是 T，拿不到
 形式的值；要那个值就得自己读一个形式、求值一个形式，那正是这里做的事）。"
-  (with-open-file (in path :direction :input :external-format :utf-8)
-    (load-document-from-stream in)))
+  ;; 相对引用（图片路径之类）按文档所在目录解析，而不是按进程 cwd。
+  (let ((*load-pathname* path)
+        (*default-pathname-defaults* (uiop:pathname-directory-pathname path)))
+    (with-open-file (in path :direction :input :external-format :utf-8)
+      (load-document-from-stream in))))
 
 (defun write-buffer-to-stream (buffer stream)
   "把 BUFFER 的正文按**纯文本**写进 STREAM：一行行字符。

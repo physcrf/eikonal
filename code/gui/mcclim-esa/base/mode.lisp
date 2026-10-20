@@ -39,16 +39,24 @@ FUNDAMENTAL-TABLE 在 EIKONAL.CLIM.VIEW.FUNDAMENTAL 包里，而本系统不能�
 优先级（CLIM 先查第一张）。结果缓存在 BUFFER 上，模式一变由
 `BASE:INVALIDATE-BUFFER-COMMAND-TABLE` 丢掉。
 
-没有模式、或模式都没带表时退回 `FUNDAMENTAL-TABLE`——和没有模式时的老行为一致。"
-  (or (base:buffer-command-table-cache buffer)
-      (let* ((designators (base:active-mode-command-tables buffer))
-             (tables (loop for designator in designators
-                           for table = (eikonal.clim:find-command-table
-                                        designator :errorp nil)
-                           when table collect table))
-             (table (cond ((null tables) (%fallback-command-table))
-                          ((null (cdr tables)) (first tables))
-                          (t (eikonal.clim:make-command-table
-                              nil :inherit-from tables :errorp nil)))))
-        (setf (base:buffer-command-table-cache buffer) table)
-        table)))
+缓存还带**全局代数**（`BASE:*COMMAND-TABLE-GENERATION*`）：global minor mode 对所有
+缓冲区生效，开关它只失效调用方那一个缓冲区是不够的。代数对不上就重算，于是别的缓冲区
+下一次按键就能看见这次开关。"
+  (let ((cache (base:buffer-command-table-cache buffer)))
+    (if (and cache
+             (eql (base:buffer-command-table-generation buffer)
+                  base:*command-table-generation*))
+        cache
+        (let* ((designators (base:active-mode-command-tables buffer))
+               (tables (loop for designator in designators
+                             for table = (eikonal.clim:find-command-table
+                                          designator :errorp nil)
+                             when table collect table))
+               (table (cond ((null tables) (%fallback-command-table))
+                            ((null (cdr tables)) (first tables))
+                            (t (eikonal.clim:make-command-table
+                                nil :inherit-from tables :errorp nil)))))
+          (setf (base:buffer-command-table-cache buffer) table
+                (base:buffer-command-table-generation buffer)
+                base:*command-table-generation*)
+          table))))

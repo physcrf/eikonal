@@ -67,6 +67,9 @@
   ;; 把停滞计时往后推 —— 等人是有界的等待，不是卡在不可打断的调用上，不该 dump。NIL 表示没有
   ;; 这个判据，当作「没在等人」。
   waiting-p
+  ;; 起这条看门狗时的回合代际（CHAT-SESSION-TURN-SERIAL）。报告前核对：界面收尾后
+  ;; 看门狗可能还在盯后端的孤儿回合，但下一回合一开始，这条就过期了。
+  turn-serial
   target)                                 ;跑这个回合的线程：dump 的是它的栈
 
 (defun chat-watchdog-open-p (watchdog)
@@ -183,6 +186,11 @@
 
 **不能走** CHAT-FINISH-TURN 里那层「计数」的包装：那条说明本身不算回合的进度新消息，
 算进去会把「已经 dump 过」的标记清掉，同一段停滞就会反复 dump。"
+  ;; 代际对不上：这是上一回合留下的看门狗，当前会话已经开了新回合。不要往新回合里
+  ;; 写「这一回合卡住」，也不要 dump 已经结束的旧线程。
+  (unless (eql (chat-watchdog-turn-serial watchdog)
+               (chat-session-turn-serial session))
+    (return-from chat-watchdog-report nil))
   (let* ((path (chat-watchdog-dump-pathname))
          (answered (ignore-errors (chat-watchdog-dump-stack session watchdog path))))
     ;; 终端也打一行：万一连「辅助说明落盘/画到面板」那条路也走不动，终端里仍能看到卡了、
@@ -241,7 +249,8 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
              (return))))))))
 
 (defun chat-watchdog-start (session progress publish stall-seconds
-                            &key turn-open-p waiting-p)
+                            &key turn-open-p waiting-p
+                              (turn-serial (chat-session-turn-serial session)))
   "为这一回合起一条看门狗，返回它；起不来给 NIL（回合照常跑）。
 
 `progress` 是一个无参函数，读这一回合已产出的消息条数；`publish` 是收说明消息的那个
@@ -253,6 +262,7 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
                        :stop-p nil
                        :turn-open-p turn-open-p
                        :waiting-p waiting-p
+                       :turn-serial turn-serial
                        ;; dump 的是**跑回合的那个线程**：现在就在它上面，先抓住。
                        :target (bt:current-thread))))
         (setf (chat-watchdog-thread watchdog)

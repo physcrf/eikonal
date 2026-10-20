@@ -223,7 +223,10 @@
 ;;; 面板底下那行状态（这一回合跑了多久 / 上一个回合的 token 用量）只占一行，见 chat.lisp。
 (defparameter *chat-status-height* *status-pane-height*)
 (defparameter *chat-scroll-height*
-  (- *window-scroll-height* *chat-input-height* *chat-status-height*))
+  ;; 再留出输入卡片那 18 像素：chat rack 实际高度 = 对话区 + status + 输入卡片，
+  ;; 不减这一笔时 rack 会顶到窗口底，把 minibuffer 挤到可视区外（启动时看不到）。
+  (- *window-scroll-height* *chat-input-height* *chat-status-height*
+     (round (* 18 *ui-scale*))))
 (defparameter *editor-pane-width* (- *window-width* *chat-panel-width*))
 
 (defun make-scrolled-window (pane)
@@ -249,6 +252,13 @@ scroller，父级永远是 viewport。"
    (chat-session :accessor frame-chat-session :initform nil
                  :documentation "聊天面板正在显示的那个会话。")
    (chat-transcript :accessor frame-chat-transcript :initform nil)
+   ;; 并排原型：真正的 climacs 缓冲区面板（显示 *chat-transcript*），与旧面板可切换。
+   (chat-transcript-scroller :accessor frame-chat-transcript-scroller :initform nil)
+   (chat-transcript-switcher :accessor frame-chat-transcript-switcher :initform nil)
+   (chat-buffer-pane :accessor frame-chat-buffer-pane :initform nil)
+   ;; 这块槽现在直接存缓冲区窗格本身：它自己按页画，不再包一层 scroller。
+   (chat-buffer-scroller :accessor frame-chat-buffer-scroller :initform nil)
+   (chat-buffer-buffer :accessor frame-chat-buffer-buffer :initform nil)
    (chat-status :accessor frame-chat-status :initform nil
                 :documentation "面板底下那行状态：回合计时 / token 用量（见 chat.lisp）。")
    (chat-input :accessor frame-chat-input :initform nil
@@ -262,6 +272,9 @@ scroller，父级永远是 viewport。"
    (chat-pane-lock :accessor frame-chat-pane-lock
                    :initform (eikonal.clim.sys:make-lock "eikonal chat panel")
                    :documentation "面板整段重画的那把锁；每窗口一把。")
+   (chat-transcript-drawing-p :accessor frame-chat-transcript-drawing-p
+                              :initform nil
+                              :documentation "旧消息面板是否正在重画；重画中不再进第二次。")
    (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
                              :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
    ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
@@ -306,7 +319,18 @@ scroller，父级永远是 viewport。"
    ;; 模型正在问人的那个问题（没有就是 NIL）：见 QUESTIONS.LISP。回合线程把它填进来、
    ;; 用 EXECUTE-FRAME-COMMAND 请 frame 线程去问，然后自己等答案。
    (user-question :accessor frame-user-question :initform nil
-                  :documentation "模型正在问人的问题（PENDING-QUESTION），没有就是 NIL。"))
+                  :documentation "模型正在问人的问题（PENDING-QUESTION），没有就是 NIL。")
+   ;; 同一个窗口可以同时跑几条会话的回合（切缓冲区再发）。第二条问题不能覆盖第一条，
+   ;; 否则第一条的回合线程等到超时；排队，一次只显示/回答队头。
+   (user-question-queue :accessor frame-user-question-queue :initform '()
+                        :documentation "还没轮到显示的 PENDING-QUESTION 队列（FIFO）。")
+   (user-question-lock :initform (eikonal.clim.sys:make-lock "eikonal user questions")
+                       :reader frame-user-question-lock
+                       :documentation "护 USER-QUESTION / USER-QUESTION-QUEUE 的读写。")
+   ;; 模型请求改一块缓冲区（EDITOR_WRITE 工具）的那个待办；见 EDITOR-TOOLS.LISP。
+   ;; 回合线程填它、用 EXECUTE-FRAME-COMMAND 请 frame 线程改，然后等 done。
+   (editor-edit :accessor frame-editor-edit :initform nil
+                :documentation "PENDING-EDITOR-EDIT，或 NIL。"))
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 CLIMACS → "Climacs"，
   ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
@@ -459,21 +483,74 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
   ;; 不是一块编辑窗口 —— 留在里面的话 C-M-1 / C-M-2 会去关它、分它。
   (loop for view in (base:views frame)
         for window = (ignore-errors (base:window view))
-        unless (or (null window) (eq window (frame-chat-input frame)))
+        unless (or (null window)
+                   (eq window (frame-chat-input frame))
+                   (eq window (frame-chat-buffer-pane frame)))
           collect window))
 
 (defmethod frame:buffers ((frame climacs))
   ;; :FROM-END T 保留**第一次**出现，标签顺序因此是稳定的——默认保留最后一次，
   ;; 于是每切一次缓冲区，那个标签就跳到最前面（浏览器不这样）。
   ;;
-  ;; **输入框那个缓冲区要排掉**：它就是面板底下那块（挂视图时 ATTACH-VIEW 会把它推进
-  ;; BASE:VIEWS，而那张表就是标签表），它不是标签页、没有对象、也不该被存盘。
+  ;; **输入框与缓冲区窗格那两块要排掉**：它们都是面板的一部分（挂视图时 ATTACH-VIEW
+  ;; 会把它们推进 BASE:VIEWS，而那张表就是标签表），不是标签页、没有对象、也不该被存盘。
+  ;; 缓冲区窗格用的是自己的 `*chat-transcript-pane*`，与 `C-c C-t` 导出的
+  ;; `*chat-transcript*` 分开 —— 后者是用户要的普通缓冲区，仍然照常出现在标签里。
   (remove-duplicates (loop for view in (base:views frame)
                            for analyzer = (base:analyzer view)
                            for buffer = (base:buffer analyzer)
-                           unless (eq buffer (frame-chat-input-buffer frame))
+                           unless (or (eq buffer (frame-chat-input-buffer frame))
+                                      (eq buffer (frame-chat-buffer-buffer frame)))
                              collect buffer)
                      :test #'eq :from-end t))
+
+(defun editor-buffer-description (buffer frame)
+  "One open buffer as the editor bridge describes it (see EIKONAL.CHAT)."
+  (let ((path (ignore-errors (buf:filepath buffer))))
+    (list :name (ignore-errors (utils:name buffer))
+          :path (and path (namestring path))
+          :modified (ignore-errors (base:buffer-modified-p buffer))
+          :format (ignore-errors (base:buffer-file-format buffer))
+          :current (eq buffer (editor-page-buffer frame)))))
+
+(defun editor-buffer-by-designator (designator frame)
+  "The open buffer named DESIGNATOR (name first, then file path), or NIL."
+  (let ((buffers (remove (frame-chat-input-buffer frame) (frame:buffers frame))))
+    (or (find designator buffers
+              :key (lambda (buffer) (ignore-errors (utils:name buffer)))
+              :test #'equal)
+        (find (namestring (uiop:ensure-pathname designator))
+              buffers
+              :key (lambda (buffer)
+                     (let ((path (ignore-errors (buf:filepath buffer))))
+                       (and path (namestring path))))
+              :test #'equal))))
+
+(defun editor-bridge-for-frame (frame)
+  "Build the read-only bridge the chat backend exposes to the model.
+
+Only reads: see EIKONAL.CHAT's EDITOR-BRIDGE.  TEXT is BUFFER-AI-TEXT, so an
+object-bearing buffer is shown as its runnable document form rather than the
+printed `#<FORMULA …>`.
+"
+  (chat:make-editor-bridge
+   :list-buffers (lambda ()
+                   (mapcar (lambda (buffer)
+                             (editor-buffer-description buffer frame))
+                           (remove (frame-chat-input-buffer frame)
+                                   (frame:buffers frame))))
+   :read-buffer (lambda (designator)
+                  (let ((buffer (editor-buffer-by-designator designator frame)))
+                    (when buffer
+                      (append (editor-buffer-description buffer frame)
+                              (list :text (buffer-ai-text buffer))))))
+   :current-buffer (lambda ()
+                     (let ((buffer (editor-page-buffer frame)))
+                       (when buffer
+                         (append (editor-buffer-description buffer frame)
+                                 (list :text (buffer-ai-text buffer))))))
+   :replace-text (lambda (designator old new)
+                   (editor-replace-text-in-frame designator old new))))
 
 (defun climacs (&key new-process (process-name "Eikonal"))
   ;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：在造 frame 之前读，配置才来得及生效。
@@ -483,6 +560,8 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
   ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 harness，恢复
   ;; 出来的会话才接得上真后端。文件不在/读不动都当没有，不挡启动。
   (chat:chat-store-load)
+  ;; 日常保存按会话分文件；旧版单文件只在退出时镜像一次（见 CHAT:SHUTDOWN-CHAT）。
+  (setf chat::*chat-store-write-legacy-p* nil)
   ;; 上次退出时窗口在屏幕上的位置（见 window-position.lisp）：分两道摆。先交给 frame 的
   ;; 几何槽 `:LEFT` / `:TOP`，让窗口**显示时就靠近**目标位置；再由窗口位置那一层在窗口
   ;; 显示出来后精确摆一次。只走几何槽会被窗口管理器按标题栏加一道偏移，每重启一次就往下漂
@@ -495,6 +574,11 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
                                                           :left (first position)
                                                           :top (second position))
                      (eikonal.clim:make-application-frame 'climacs))))
+      ;; 让模型能读到/改**没落盘**的缓冲区。多窗口时按会话找 frame，全局那只作回落。
+      (let ((bridge (editor-bridge-for-frame frame)))
+        (setf chat:*editor-bridge* bridge)
+        (note-editor-bridge frame bridge)
+        (install-editor-bridge-selector))
       (flet ((run ()
                ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时
                ;; 文件）；放 UNWIND-PROTECT 里，窗口异常关掉也不会漏。核心只依赖
@@ -531,6 +615,9 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
         (let ((clim-view (eikonal.clim:stream-default-view input)))
           (when (typep clim-view 'climacs-clim-view)
             (update-view input clim-view)))))))
+  ;; 缓冲区面板的 UPDATE-VIEW 不放在这里：它是整块长文本，每次按键/光标移动都
+  ;; 重新分析会把编辑区拖卡。只在聊天内容真的变了时由 CHAT-COMMANDS 显式调用
+  ;; REFRESH-CHAT-BUFFER-PANE。
 
 (defmethod eikonal.clim:redisplay-frame-panes :around ((frame climacs) &key force-p)
   (declare (ignore force-p))
@@ -568,6 +655,9 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
                 base:climacs-error)
                 (condition)
              (mini:display-message "~a" condition)))
+      ;; 每条命令之后给扩展一个观察点；钩子出错不能把命令循环带崩。
+      (ignore-errors
+       (base:run-hook base:after-command-hook (first command) frame))
       (unless (undo-amalgamating-command-p command)
         (dolist (buffer base:*undo-touched-buffers*)
           (base:seal-undo-group buffer))))))

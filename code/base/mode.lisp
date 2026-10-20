@@ -34,6 +34,9 @@
    ;; 进入这个模式（或切换 minor 的开/关）时跑的钩子名。DEFINE-MODE /
    ;; DEFINE-MINOR-MODE 默认给 `<名字>-HOOK`，也可以显式传 :HOOK。
    (%hook :initarg :hook :initform nil :reader mode-hook)
+   ;; 离开一个 major mode 之前跑的钩子；见 SET-BUFFER-MODE。扩展在进入时装的装饰、
+   ;; 观察者、minor mode 应该在这里撤掉，否则切走之后没有第二个收口点。
+   (%leave-hook :initarg :leave-hook :initform nil :reader mode-leave-hook)
    ;; 定义来源（SB-C:SOURCE-LOCATION 或 NIL）；见 SOURCE.LISP。
    (%source :initarg :source :initform nil :reader mode-source)))
 
@@ -96,6 +99,14 @@ MINOR-MODE 不另开一个 `mode` 概念：名字、父模式、变量、命令�
     (setf (gethash key *modes*) mode)
     mode))
 
+(defun unregister-mode (designator)
+  "把 MODE（对象、名字或符号）从注册表里摘掉，返回摘没摘到。
+
+只影响**之后**的 FIND-MODE 与按文件类型自动选择；已经打开着的缓冲区仍然持有那个模式
+对象（Lisp 没有 unload，ASDF 里的代码也还在）。禁用扩展时用它让新缓冲区不再选中它。
+"
+  (remhash (mode-name-of designator) *modes*))
+
 (defun find-mode (designator)
   "按名字找模式，没有就 NIL。"
   (gethash (mode-name-of designator) *modes*))
@@ -144,7 +155,10 @@ MINOR-MODE 不另开一个 `mode` 概念：名字、父模式、变量、命令�
    (%minor-modes :initform '() :accessor buffer-minor-modes)
    ;; 界面层算出来的复合命令表缓存；模式一变就 INVALIDATE 掉。base 只存指针，
    ;; 不解释它是什么。
-   (%command-table-cache :initform nil :accessor buffer-command-table-cache)))
+   (%command-table-cache :initform nil :accessor buffer-command-table-cache)
+   ;; 缓存是按哪一代全局模式表算出来的；见 *COMMAND-TABLE-GENERATION*。
+   (%command-table-generation :initform -1
+                              :accessor buffer-command-table-generation)))
 
 (defmethod buffer-mode ((buffer buffer))
   nil)
@@ -157,6 +171,21 @@ MINOR-MODE 不另开一个 `mode` 概念：名字、父模式、变量、命令�
 
 (defmethod buffer-command-table-cache ((buffer buffer))
   nil)
+
+(defmethod buffer-command-table-generation ((buffer buffer))
+  -1)
+
+(defvar *command-table-generation* 0
+  "全局模式表的代数：每次开关 **global minor mode** 就加一。
+
+有效命令表缓存在每个缓冲区上（见 BUFFER-COMMAND-TABLE-CACHE），而 global minor 对
+**所有**缓冲区生效。只失效调用方传进来的那个缓冲区是不够的：在 A 里打开 global minor，
+B 的缓存还是旧表，B 里新键按不出来、关掉的键还在按。界面层把这一代记在缓冲区上，
+对不上就重算 —— 不必维护一张「所有缓冲区」的表。")
+
+(defun note-global-mode-change ()
+  "告诉界面层：全局模式表变了，所有缓冲区的缓存都作废。返回新的代数。"
+  (incf *command-table-generation*))
 
 (defvar *global-minor-modes* '()
   "对所有缓冲区生效的 minor mode，最近开的在前。")
@@ -212,33 +241,47 @@ MINOR-MODE 不另开一个 `mode` 概念：名字、父模式、变量、命令�
   (when (and mode (mode-hook mode))
     (run-hook-for-buffer (mode-hook mode) buffer buffer)))
 
+(defun run-mode-leave-hook (buffer mode)
+  "跑 BUFFER 离开 MODE 之前的钩子；MODE 的 :LEAVE-HOOK 为 NIL 就什么都不做。
+
+参数是缓冲区和**旧模式**，与进入钩子区分开：扩展在进入时装的装饰/观察者/minor mode
+应该在这里按旧模式撤掉。"
+  (when (and mode (mode-leave-hook mode))
+    (run-hook-for-buffer (mode-leave-hook mode) buffer buffer mode)))
+
 (defun enable-minor-mode (buffer mode)
   "在 BUFFER 上打开 MINOR MODE，返回它。
 
 GLOBAL-MINOR-MODE 只改 `*GLOBAL-MINOR-MODES*`；普通的写 BUFFER 的局部列表。
 两者都会让命令表缓存失效，并跑 :ENABLE-HOOK、再跑模式自己的 :HOOK。"
-  (let ((mode (ensure-mode-object mode)))
+  (let ((mode (ensure-mode-object mode))
+        (global nil))
     (check-type mode minor-mode)
     (cond ((typep mode 'global-minor-mode)
-           (pushnew mode *global-minor-modes* :test #'eq))
+           (pushnew mode *global-minor-modes* :test #'eq)
+           (setf global t))
           ((null (member mode (buffer-minor-modes buffer) :test #'eq))
            (push mode (buffer-minor-modes buffer))))
     (invalidate-buffer-command-table buffer)
+    (when global (note-global-mode-change))
     (run-minor-mode-hook mode (minor-mode-enable-hook mode) buffer)
     (run-mode-hook buffer mode)
     mode))
 
 (defun disable-minor-mode (buffer mode)
   "在 BUFFER 上关掉 MINOR MODE，返回它。"
-  (let ((mode (ensure-mode-object mode)))
+  (let ((mode (ensure-mode-object mode))
+        (global nil))
     (check-type mode minor-mode)
     (cond ((typep mode 'global-minor-mode)
            (setf *global-minor-modes*
-                 (delete mode *global-minor-modes* :test #'eq)))
+                 (delete mode *global-minor-modes* :test #'eq))
+           (setf global t))
           (t
            (setf (buffer-minor-modes buffer)
                  (delete mode (buffer-minor-modes buffer) :test #'eq))))
     (invalidate-buffer-command-table buffer)
+    (when global (note-global-mode-change))
     (run-minor-mode-hook mode (minor-mode-disable-hook mode) buffer)
     (run-mode-hook buffer mode)
     mode))
@@ -315,13 +358,33 @@ GLOBAL-MINOR-MODE 只改 `*GLOBAL-MINOR-MODES*`；普通的写 BUFFER 的局部�
 ;;; 定义模式
 ;;; ========
 
+(defun %unquote (form)
+  "FORM 如果是 `(QUOTE X)` 就给 X，否则原样；宏参数里的钩子名两种写法都收。"
+  (if (and (consp form) (eq (car form) 'quote) (consp (cdr form)))
+      (second form)
+      form))
+
 (defun %mode-hook-name (mode-name)
   "模式默认的钩子名：`<MODE-NAME>-HOOK`，放在定义它的包里。"
   (intern (format nil "~A-HOOK" (symbol-name mode-name))
           (or (symbol-package mode-name) *package*)))
 
+(defun %ensure-mode-instance (class name &rest initargs)
+  "Make the mode instance for NAME, reusing the registered one when its class agrees.
+
+Hot reload is the reason: a buffer stores the **mode object**, so a fresh object from
+re-evaluating DEFINE-MODE would leave every existing buffer pointing at the old
+table/view-maker.  Reinitializing the registered object in place keeps the identity
+and lets the new definition take effect.  A class change (major → minor or the
+reverse) cannot be reinitialized, so a fresh object is made and the registry
+replaces the old one."
+  (let ((old (find-mode name)))
+    (if (and old (eq (class-of old) (find-class class)))
+        (apply #'reinitialize-instance old initargs)
+        (apply #'make-instance class initargs))))
+
 (defmacro define-mode (name (&key description parent variables
-                                 command-table view-maker hook)
+                                 command-table view-maker hook leave-hook)
                             &body body)
   "把 NAME 定义成一个 **major** 模式并登记它。
 
@@ -335,24 +398,34 @@ COMMAND-TABLE 这个模式的缓冲区在哪张命令表里查按键。给**表�
               仍然有效），这里只收下它。
 VIEW-MAKER    一个参数的函数（缓冲区 → 视图）；不给就用编辑器默认的纯文本视图。
 HOOK          进入模式时跑的钩子名；不给就用 `<NAME>-HOOK`（自动登记）。
+LEAVE-HOOK    离开这个模式之前跑的钩子名；不给就不跑。参数是缓冲区与旧模式。
 BODY          登记之后跑的式子 —— 通常是给这个模式的命令表绑按键。这时 NAME 已经
               是模式对象（一个变量），而 COMMAND-TABLE 要写成符号：
-              (SET-KEY 'CMD 'MY-MODE-TABLE ...)。"
-  (let ((hook-name (or hook (%mode-hook-name name))))
+              (SET-KEY 'CMD 'MY-MODE-TABLE ...)。
+
+重载同一个定义时**就地** reinitialize 已登记的模式对象：缓冲区存的是对象本身，造一个
+新对象会让已经打开它的缓冲区继续用旧表/旧视图工厂。"
+  (let* ((hook-name (or (%unquote hook) (%mode-hook-name name)))
+         (leave-name (%unquote leave-hook)))
     `(progn
        (define-hook ,hook-name
          :documentation ,(format nil "~a 的钩子（进入/切换时跑，参数是缓冲区）。" name))
+       ,@(when leave-name
+           `((define-hook ,leave-name
+               :documentation ,(format nil "~a 的离开钩子。" name))))
        (defparameter ,name
-         (make-instance 'mode
-                        :name ,(string-downcase (symbol-name name))
-                        :description ,description
-                        :parent ,parent
-                        :variables (list ,@(loop for (variable value) in variables
-                                                 collect `(cons ',variable ,value)))
-                        :command-table ,command-table
-                        :view-maker ,view-maker
-                        :hook ',hook-name
-                        :source (definition-source)))
+         (%ensure-mode-instance
+          'mode ,(string-downcase (symbol-name name))
+          :name ,(string-downcase (symbol-name name))
+          :description ,description
+          :parent ,parent
+          :variables (list ,@(loop for (variable value) in variables
+                                   collect `(cons ',variable ,value)))
+          :command-table ,command-table
+          :view-maker ,view-maker
+          :hook ',hook-name
+          :leave-hook ',leave-name
+          :source (definition-source)))
        (register-mode ,name)
        ,@body)))
 
@@ -365,7 +438,7 @@ BODY          登记之后跑的式子 —— 通常是给这个模式的命令�
 参数与 DEFINE-MODE 相同，但没有 VIEW-MAKER；多了两个钩子：
 ENABLE-HOOK 在打开时跑，DISABLE-HOOK 在关掉时跑，HOOK 在两种切换后都跑。
 GLOBAL 为真时定义的是 GLOBAL-MINOR-MODE，对所有缓冲区生效。"
-  (let ((hook-name (or hook (%mode-hook-name name)))
+  (let ((hook-name (or (%unquote hook) (%mode-hook-name name)))
         (class (if global 'global-minor-mode 'minor-mode)))
     `(progn
        (define-hook ,hook-name
@@ -377,17 +450,18 @@ GLOBAL 为真时定义的是 GLOBAL-MINOR-MODE，对所有缓冲区生效。"
            `((define-hook ,disable-hook
                :documentation ,(format nil "~a 关掉时的钩子。" name))))
        (defparameter ,name
-         (make-instance ',class
-                        :name ,(string-downcase (symbol-name name))
-                        :description ,description
-                        :parent ,parent
-                        :variables (list ,@(loop for (variable value) in variables
-                                                 collect `(cons ',variable ,value)))
-                        :command-table ,command-table
-                        :hook ',hook-name
-                        :enable-hook ',enable-hook
-                        :disable-hook ',disable-hook
-                        :source (definition-source)))
+         (%ensure-mode-instance
+          ',class ,(string-downcase (symbol-name name))
+          :name ,(string-downcase (symbol-name name))
+          :description ,description
+          :parent ,parent
+          :variables (list ,@(loop for (variable value) in variables
+                                   collect `(cons ',variable ,value)))
+          :command-table ,command-table
+          :hook ',hook-name
+          :enable-hook ',enable-hook
+          :disable-hook ',disable-hook
+          :source (definition-source)))
        (register-mode ,name)
        ,@body)))
 

@@ -1,0 +1,293 @@
+;;; 模型改缓冲区的那一半：EDITOR_WRITE 工具从回合线程来，必须由 frame 线程做。
+;;;
+;;; 回合线程不能直接动 cluffer：undo 记录、装饰位置、光标与重画都归命令循环。这里用
+;;; 一个 PENDING-EDITOR-EDIT 把请求交给 EXECUTE-FRAME-COMMAND，回合线程等 done 再拿结果；
+;;; 与 QUESTIONS.LISP 是同一个交接方式。
+;;;
+;;; 只改**纯文本**缓冲区：对象（公式/富文本/图片）在缓冲区里是 item，按字符串整块替换会
+;;; 把对象身份与装饰一起丢掉，那不该由一个通用工具悄悄做。对象文档的编辑留给专门的命令。
+(cl:in-package #:eikonal.clim.base)
+
+(defstruct (pending-editor-edit
+             (:constructor %make-pending-editor-edit (designator old new)))
+  designator
+  old
+  new
+  ;; 结果/错误/完成三格由 frame 线程写、回合线程读；用独立锁，别拿 frame 的聊天锁。
+  (lock (eikonal.clim.sys:make-lock "eikonal editor edit") :read-only t)
+  (done-p nil)
+  (result nil)
+  (error nil))
+
+(defun %text-position (text offset)
+  "Return (VALUES LINE COLUMN) of character OFFSET in TEXT.
+
+Columns are zero-based, like cluffer's cursor positions; a newline increments the
+line and resets the column.
+"
+  (loop with line = 0
+        with column = 0
+        for index from 0 below offset
+        for character = (char text index)
+        do (if (char= character #\Newline)
+               (progn (incf line) (setf column 0))
+               (incf column))
+        finally (return (values line column))))
+
+(defun %position<= (line1 column1 line2 column2)
+  (or (< line1 line2) (and (= line1 line2) (<= column1 column2))))
+
+(defun %position< (line1 column1 line2 column2)
+  (or (< line1 line2) (and (= line1 line2) (< column1 column2))))
+
+(defun %map-after-replacement
+    (line column end-line end-column start-line new-line-count new-last-column
+     old-line-count)
+  "Where (LINE, COLUMN) ends up after a replaced multi-line region.
+
+Positions on the old end line move to the last new line; later lines only shift by
+the line-count delta.
+"
+  (if (= line end-line)
+      (values (+ start-line (1- new-line-count))
+              (+ new-last-column (- column end-column)))
+      (values (+ line (- new-line-count old-line-count)) column)))
+
+(defun %remap-decorations
+    (decorations start-line start-column end-line end-column old-line-count new)
+  "Map DECORATIONS across replacing the region with NEW.
+
+A span wholly before or after the region survives; one that merely touches a
+boundary is trimmed; one that spans the whole region is split into its before and
+after pieces.  A span wholly inside the region is dropped, because NEW is plain
+text — this is what keeps a decoration on the suffix from bleeding onto the
+replacement.
+"
+  (let* ((new-line-count (1+ (count #\Newline new)))
+         (last-newline (position #\Newline new :from-end t))
+         (new-last-column (if last-newline (- (length new) last-newline 1)
+                              (length new))))
+    (loop for decoration in decorations
+          for sline = (base:decoration-start-line decoration)
+          for scol = (base:decoration-start-column decoration)
+          for eline = (base:decoration-end-line decoration)
+          for ecol = (base:decoration-end-column decoration)
+          for attributes = (base:decoration-attributes decoration)
+          append
+          (cond
+            ;; 完全在区域之前：原样保留。
+            ((%position<= eline ecol start-line start-column)
+             (list decoration))
+            ;; 完全在区域末尾之后：按行/列偏移搬过去。
+            ((%position<= end-line end-column sline scol)
+             (multiple-value-bind (nsline nscol)
+                 (%map-after-replacement sline scol end-line end-column
+                                         start-line new-line-count new-last-column
+                                         old-line-count)
+               (multiple-value-bind (neline necol)
+                   (%map-after-replacement eline ecol end-line end-column
+                                           start-line new-line-count new-last-column
+                                           old-line-count)
+                 (list (base:make-decoration nsline nscol neline necol attributes)))))
+            ;; 起点在前、终点在区域内：只保留区域前的那一段。
+            ((and (%position< sline scol start-line start-column)
+                  (%position<= eline ecol end-line end-column)
+                  (%position< start-line start-column eline ecol))
+             (list (base:make-decoration sline scol start-line start-column attributes)))
+            ;; 起点在区域内、终点在后：只保留区域后的那一段。
+            ((and (%position<= start-line start-column sline scol)
+                  (%position<= sline scol end-line end-column)
+                  (%position< end-line end-column eline ecol))
+             ;; 保留下来的那一段从 NEW 的末尾开始，不能按旧的 start 行做行偏移；
+             ;; 否则区域内的起点会留在原来那一行。
+             (multiple-value-bind (nsline nscol)
+                 (values (+ start-line (1- new-line-count)) new-last-column)
+               (multiple-value-bind (neline necol)
+                   (%map-after-replacement eline ecol end-line end-column
+                                           start-line new-line-count new-last-column
+                                           old-line-count)
+                 (list (base:make-decoration nsline nscol neline necol attributes)))))
+            ;; 横跨整个区域：拆成区域前、区域后两段。
+            ((and (%position< sline scol start-line start-column)
+                  (%position< end-line end-column eline ecol))
+             (multiple-value-bind (neline necol)
+                 (%map-after-replacement eline ecol end-line end-column
+                                         start-line new-line-count new-last-column
+                                         old-line-count)
+               (multiple-value-bind (nsline nscol)
+                   (%map-after-replacement end-line end-column end-line end-column
+                                           start-line new-line-count new-last-column
+                                           old-line-count)
+                 (list (base:make-decoration sline scol start-line start-column attributes)
+                       (base:make-decoration nsline nscol neline necol attributes)))))
+            (t nil)))))
+
+(defun %replace-text-locally (buffer old new)
+  "Replace the first OLD with NEW in place, answering the new text.
+
+OLD may span lines.  A single-line OLD adjusts the decorations on its line
+incrementally.  A multi-line OLD captures the decoration list, deletes the region
+one item at a time (a forward delete at end-of-line joins the next line, which
+consumes the newline), inserts NEW, and then installs the remapped spans.  Spans
+outside the region survive; spans wholly inside it are dropped because NEW is
+plain text.
+"
+  (let* ((text (base:buffer-text buffer))
+         (start (search old text)))
+    (when start
+      (let* ((count (length old))
+             (multiline (or (find #\Newline old) (find #\Return old)))
+             (old-decorations (and multiline
+                                   (copy-list (base:buffer-decorations buffer)))))
+        (multiple-value-bind (line column) (%text-position text start)
+          (multiple-value-bind (end-line end-column)
+              (%text-position text (+ start count))
+            (let ((point (edit:point buffer)))
+              (edit:move-cursor-to-line point line column)
+              (dotimes (index count)
+                (declare (ignore index))
+                (edit:perform buffer 'edit:delete edit:item :forward))
+              (unless multiline
+                (when (plusp count)
+                  (base:adjust-decorations-for-deletion buffer line column count)))
+              (insert-characters buffer point new)
+              (when (and multiline old-decorations)
+                (base:replace-decorations
+                 buffer
+                 (%remap-decorations old-decorations line column end-line end-column
+                                     (1+ (count #\Newline old)) new)))
+              (concatenate 'string
+                           (subseq text 0 start)
+                           new
+                           (subseq text (+ start count))))))))))
+
+(defun %replace-text-in-object-buffer (buffer old new)
+  "Replace OLD when it lies entirely in character items of one line.
+
+Object buffers are edited only where the target is plain characters: the object
+items themselves, and their printed representations in `BUFFER-TEXT`, are left
+alone.  A target that contains a newline, or that touches an object's printed
+span, is refused (NIL) rather than rewriting the document and losing item identity.
+"
+  (when (and (plusp (length old))
+             (not (find #\Newline old))
+             (not (find #\Return old)))
+    (let ((text (eikonal.cluffer:buffer (edit:point buffer))))
+      (loop for line-number from 0 below (eikonal.cluffer:line-count text)
+            for line = (eikonal.cluffer:find-line text line-number)
+            do (let* ((items (eikonal.cluffer:items line))
+                      (line-text (with-output-to-string (stream)
+                                   (loop for item across items
+                                         do (format stream "~a" item))))
+                      (char-columns (make-array (length line-text)
+                                                :element-type 'bit
+                                                :initial-element 0))
+                      (item-columns (make-array (length line-text)
+                                                :element-type 'fixnum
+                                                :initial-element 0))
+                      (column 0))
+                 ;; CHAR-COLUMNS marks real character items; ITEM-COLUMNS maps a
+                 ;; text column back to the cluffer item index (an object's printed
+                 ;; form is several text columns wide but one item).
+                 (loop for item across items
+                       for item-index from 0
+                       for printed = (format nil "~a" item)
+                       do (when (characterp item)
+                            (setf (aref char-columns column) 1))
+                          (loop for offset from 0 below (length printed)
+                                do (setf (aref item-columns (+ column offset)) item-index))
+                          (incf column (length printed)))
+                 (loop for start = (search old line-text)
+                       then (search old line-text :start2 (1+ start))
+                       while start
+                       when (loop for offset from start below (+ start (length old))
+                                  always (= 1 (aref char-columns offset)))
+                         do (let ((point (edit:point buffer))
+                                  (item-column (aref item-columns start)))
+                              (edit:move-cursor-to-line point line-number item-column)
+                              (dotimes (index (length old))
+                                (declare (ignore index))
+                                (edit:perform buffer 'edit:delete edit:item :forward))
+                              (base:adjust-decorations-for-deletion
+                               buffer line-number item-column (length old))
+                              (insert-characters buffer point new)
+                              (return-from %replace-text-in-object-buffer (base:buffer-text buffer)))))))
+    nil))
+
+(defun apply-editor-text-edit (buffer old new)
+  "Replace the first OLD with NEW in BUFFER, answering the new text.
+
+A plain-text buffer is replaced locally.  In an object-bearing buffer, OLD must
+lie entirely in character items on one line: the object items are never rewritten
+or deleted, and their identity survives.  The command wrapper's undo group records
+every primitive edit.
+"
+  (if (buffer-object-bearing-p buffer)
+      (or (%replace-text-in-object-buffer buffer old new)
+          (error "对象缓冲区里 OLD 不在同一行的纯字符段内；EDITOR_WRITE 不改对象本身。"))
+      (let* ((text (base:buffer-text buffer))
+             (start (search old text)))
+        (unless start
+          (error "缓冲区 ~a 里找不到要替换的文本。"
+                 (or (ignore-errors (utils:name buffer)) "?")))
+        (or (%replace-text-locally buffer old new)
+            (error "替换失败：位置无法映射。")))))
+
+(eikonal.clim.base:define-command (com-editor-apply-edit
+                                   :name "Apply an editor edit"
+                                   :command-table global-table) ()
+  "把 FRAME 上挂着的那次 EDITOR_WRITE 落到 buffer（frame 线程）。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pending (and (typep frame 'climacs) (frame-editor-edit frame))))
+    (when pending
+      (handler-case
+          (let ((buffer (editor-buffer-by-designator
+                         (pending-editor-edit-designator pending) frame)))
+            (unless buffer
+              (error "没有打开的缓冲区叫 ~s。"
+                     (pending-editor-edit-designator pending)))
+            (let ((result (apply-editor-text-edit
+                           buffer
+                           (pending-editor-edit-old pending)
+                           (pending-editor-edit-new pending))))
+              (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
+                (setf (pending-editor-edit-result pending) result))))
+        (error (condition)
+          (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
+            (setf (pending-editor-edit-error pending) condition))))
+      (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
+        (setf (pending-editor-edit-done-p pending) t)))))
+
+(defun wait-for-editor-edit (pending)
+  "Wait up to ten seconds for PENDING; answer its result or signal its error."
+  (loop repeat 200
+        until (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
+                (pending-editor-edit-done-p pending))
+        do (sleep 0.05))
+  (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
+    (unless (pending-editor-edit-done-p pending)
+      (error "编辑器在十秒内没有完成这次修改。"))
+    (let ((error (pending-editor-edit-error pending)))
+      (when error (error error))
+      (pending-editor-edit-result pending))))
+
+(defun editor-replace-text-in-frame (designator old new)
+  "Ask the frame thread to replace OLD with NEW in DESIGNATOR's buffer.
+
+Called from the chat turn thread (the dsh tool body).  The frame slot allows one
+pending edit at a time; a second concurrent request is refused rather than
+queued, because two tools rewriting the same buffer would race on the undo group.
+"
+  (let ((frame eikonal.clim:*application-frame*))
+    (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+      (error "没有可用的编辑器窗口。"))
+    (when (frame-editor-edit frame)
+      (error "另一条缓冲区修改还没完成，稍后再试。"))
+    (let ((pending (%make-pending-editor-edit designator old new)))
+      (setf (frame-editor-edit frame) pending)
+      (unwind-protect
+           (progn
+             (ignore-errors
+              (eikonal.clim:execute-frame-command frame '(com-editor-apply-edit)))
+             (wait-for-editor-edit pending))
+        (setf (frame-editor-edit frame) nil)))))

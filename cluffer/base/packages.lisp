@@ -31,6 +31,8 @@
    #:item-after-cursor
    #:insert-item-at-position
    #:delete-item-at-position
+   #:delete-items-at-position
+   #:clear-line
    #:insert-item
    #:delete-item
    #:erase-item

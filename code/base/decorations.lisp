@@ -39,6 +39,14 @@
   (end-column 0 :read-only t)
   (attributes '() :read-only t))
 
+(defun make-decoration (start-line start-column end-line end-column attributes)
+  "A decoration value for a caller that needs to rebuild a span list.
+
+The struct is otherwise immutable; this constructor plus `REPLACE-DECORATIONS` is
+how a command that replaces a multi-line region keeps the spans outside it.
+"
+  (%make-decoration start-line start-column end-line end-column attributes))
+
 (defmethod print-object ((object decoration) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~a:~a-~a:~a ~s"
@@ -58,6 +66,18 @@
    ;; looked at, which is what makes the note readable by *several* views of the
    ;; same buffer - see CONSUME-DECORATION-CHANGE.
    (%decoration-change-serial :initform 0 :accessor decoration-change-serial)))
+
+(defun replace-decorations (buffer new-decorations)
+  "Install NEW-DECORATIONS as BUFFER's decoration list, replacing the old one.
+
+Used after a multi-line edit whose incremental span adjustments were discarded:
+the caller has already mapped the old spans to the new coordinates.  Answers
+BUFFER.
+"
+  (when (typep buffer 'decorated-buffer-mixin)
+    (setf (decorations buffer) new-decorations)
+    (note-decoration-change buffer 0))
+  buffer)
 
 (defgeneric buffer-decorations (buffer)
   (:documentation "The decorations of BUFFER, newest first.")

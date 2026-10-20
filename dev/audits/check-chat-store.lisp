@@ -44,7 +44,9 @@
   (setf eikonal.chat::*chat-sessions* '()
         eikonal.chat::*chat-store-loaded-p* nil
         eikonal.chat::*chat-store-dirty-p* nil
-        eikonal.chat::*chat-store-last-save* nil))
+        eikonal.chat::*chat-store-last-save* nil
+        eikonal.chat::*chat-store-write-legacy-p* t)
+  (clrhash eikonal.chat::*chat-store-dirty-sessions*))
 
 (defun clear-state-dir ()
   "清空临时状态目录，让每个场景的文件计数从零开始。"
@@ -509,7 +511,21 @@
                   (and (eq :running (getf record :state))
                        (find "回车那一下" (getf record :messages)
                              :key (lambda (message) (getf message :text))
-                             :test #'string=)))))
+                             :test #'string=))))
+         ;; 生产路径：日常不写旧版单文件，只写 chats/<id>.lisp。
+         (setf eikonal.chat::*chat-store-write-legacy-p* nil)
+         (eikonal.chat:chat-append-message session :user "只进会话文件的那条")
+         (eikonal.chat:chat-store-save)
+         (check "每会话文件真的写出来了"
+                (not (null (probe-file (eikonal.chat::chat-session-pathname session))))
+                (namestring (eikonal.chat::chat-session-pathname session)))
+         (check "关闭旧版镜像时 chats.lisp 不含新消息"
+                (not (search "只进会话文件的那条"
+                             (file-string (eikonal.chat:chat-store-pathname)))))
+         (check "会话文件里含新消息"
+                (search "只进会话文件的那条"
+                        (file-string (eikonal.chat::chat-session-pathname session))))
+         (setf eikonal.chat::*chat-store-write-legacy-p* t))
     (setf (symbol-function 'eikonal.chat::chat-store-write) original)))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)

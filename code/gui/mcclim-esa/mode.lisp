@@ -35,7 +35,17 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
 
 模式自己的钩子（`MODE-HOOK`，参数是 BUFFER）在换视图之前跑：钩子可能给缓冲区加
 装饰或改变量，视图建出来就该看见它们。钩子报错只报一条消息，不把切模式本身打断
-（同 INIT-FILE 的处理：配置错误不该让人卡在命令循环里）。"
+（同 INIT-FILE 的处理：配置错误不该让人卡在命令循环里）。
+
+**旧模式的离开钩子**（`MODE-LEAVE-HOOK`）先跑，参数是 BUFFER 与旧模式。扩展在进入时
+装的装饰、观察者、minor mode 应该在这里撤掉：没有第二个收口点。离开钩子报错同样只报
+消息，不阻止切换。"
+  (let ((old (base:buffer-mode buffer)))
+    (when (and old (not (eq old mode)))
+      (handler-case
+          (base:run-mode-leave-hook buffer old)
+        (error (condition)
+          (mini:display-message "模式离开钩子出错：~a" condition)))))
   (setf (base:buffer-mode buffer) mode)
   (base:invalidate-buffer-command-table buffer)
   (handler-case

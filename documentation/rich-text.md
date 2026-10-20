@@ -181,6 +181,13 @@ view-text-style / view-wrap-width
 一个富文本对象也可以直接当一个 item 放进缓冲区（它是一个 inline object：有自己的度量
 和绘制方法），那时它是**不可分**的一段；要逐字编辑就用插入那条路。
 
+**落盘时装饰会合回对象**（2026-10-20）：`document-of-buffer` 会读每一行装饰上的
+`:presentation`，用装饰**当前**覆盖的字符造一个新的 `rich-text`（见
+`document-decoration-object` / `document-decoration-presentation-p`）。所以「字符 + 装饰」
+这一路不再是单向的：存一次 `.eik` 再读回来，样式还在，改属性也会让
+`buffer-modified-p` 变脏。字符串里的换行由 `insert-characters` 拆行并移动已有装饰；
+富文本跨行时每行一段装饰，保存会写成相邻的几个 run。
+
 ## 5. 明确不在框架范围内
 
 框架只保证这条通路：**属性（decorations）+ 任意对象（inline object）+ 几何协议（view-*）**。

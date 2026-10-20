@@ -329,11 +329,16 @@ FRAME:PRESENT-WINDOW），显回来时把「字在输入框里」那个开关清
   (layout-after-change frame)
   visible)
 
-(defun layout-after-change (frame)
-  "改完窗格树之后：重排，再手工摆一次，然后重画各窗格内容（见 REFRESH-PANE-CONTENTS）。"
+(defun layout-after-change (frame &key (refresh-panes t))
+  "改完窗格树之后：重排，再手工摆一次，然后重画各窗格内容（见 REFRESH-PANE-CONTENTS）。
+
+切聊天面板那一块时只需要重排/摆位，随后由调用方显式刷新目标窗格；把
+REFRESH-PANE-CONTENTS 也跑一遍会把整帧的文本窗格重新分析一遍，1.3 秒起步。
+"
   (layout-frame-with-current-size frame)
   (place-windows frame)
-  (refresh-pane-contents frame))
+  (when refresh-panes
+    (refresh-pane-contents frame)))
 
 (defun refresh-pane-contents (frame)
   "整帧重画，再逐块重放文本窗格的内容 —— 按它们**新的可视区宽度**重新折行。

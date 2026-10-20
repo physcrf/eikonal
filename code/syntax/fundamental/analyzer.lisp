@@ -39,7 +39,11 @@
 (defclass analyzer (base:analyzer)
   ((%prefix :initform () :accessor prefix)
    (%suffix :initform () :accessor suffix)
-   (%time-stamp :initform nil :accessor time-stamp)))
+   (%time-stamp :initform nil :accessor time-stamp)
+   ;; BUFFER-CHANGE-GENERATION as of the last SCAVENGE.  A whole-buffer rewrite
+   ;; bumps the buffer's generation without touching per-line timestamps, so a
+   ;; difference here means "throw the cache away and rebuild".
+   (%generation :initform nil :accessor generation)))
 
 (defgeneric push-to-prefix (analyzer entry)
   (:method ((analyzer analyzer) (entry entry))
@@ -101,7 +105,11 @@
          (suffix (suffix analyzer))
          (prefix-length (list-length prefix))
          (kept-prefix (min prefix-length buffer-line-count))
-         (kept-suffix (max 0 (- buffer-line-count kept-prefix))))
+         ;; SUFFIX 不一定是满的：分析器可能只扫过前面一段（例如缓冲区在两次
+         ;; SCAVENGE 之间被整段换掉，中间又有一次重画只看到旧的前 99 行）。按
+         ;; 「缓冲区还差多少行」去 SUBSEQ 会直接越界；先按 SUFFIX 自己的长度夹住。
+         (kept-suffix (min (max 0 (- buffer-line-count kept-prefix))
+                           (length suffix))))
     ;; Keep the KEPT-PREFIX lowest lines of PREFIX (its tail), and relabel them
     ;; so that LIST-LENGTH is again the entry's position from the top of the
     ;; buffer - ADJUST-PREFIX-AND-SUFFIX compares that number with a line index.
@@ -124,7 +132,25 @@
       (setf (suffix analyzer) new-suffix)))
   analyzer)
 
-(defun scavenge (analyzer buffer)
+(defun analyzer-line-count (analyzer)
+  "How many lines the analyzer currently believes the buffer has."
+  (with-accessors ((prefix prefix) (suffix suffix)) analyzer
+    (+ (if (null prefix) 0 (list-length (first prefix)))
+       (if (null suffix) 0 (list-length (first suffix))))))
+
+(defun reset-analyzer (analyzer)
+  "Forget every scanned line, so the next SCAVENGE rebuilds from line 0."
+  (setf (prefix analyzer) nil
+        (suffix analyzer) nil
+        (time-stamp analyzer) nil)
+  analyzer)
+
+(defun scavenge (analyzer buffer &optional (retry-p t))
+  ;; A direct whole-buffer writer (the chat transcript mirror) does not go
+  ;; through the per-line timestamps; the generation tells us to start over.
+  (unless (eql (generation analyzer) (base:buffer-change-generation buffer))
+    (reset-analyzer analyzer)
+    (setf (generation analyzer) (base:buffer-change-generation buffer)))
   (let ((line-counter 0))
     (with-accessors ((prefix prefix) (suffix suffix)) analyzer
       (flet ((remove-deleted-lines (line)
@@ -156,4 +182,13 @@
                 (eikonal.cluffer:update buffer
                                 (time-stamp analyzer)
                                 #'sync #'skip #'modify #'create))
-          (trim-analyzer-to-buffer analyzer buffer))))))
+          (trim-analyzer-to-buffer analyzer buffer)
+          ;; UPDATE 只报它看见的变化；如果缓冲区被整段换掉、而分析器还停在中途
+          ;; （上一次重画只扫到第 99 行），两边就会对不上。对不上就从头再来一遍：
+          ;; 时间戳清成 NIL 会让 UPDATE 把每一行都当作 CREATE。
+          (when (and retry-p
+                     (/= (analyzer-line-count analyzer)
+                         (eikonal.cluffer:line-count buffer)))
+            (reset-analyzer analyzer)
+            (scavenge analyzer buffer nil))))))
+  analyzer)

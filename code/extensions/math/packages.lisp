@@ -22,6 +22,8 @@
    #:formula-ink
    #:formula-size
    #:formula-expression
+   #:retypeset-formula
+   #:formula-at-point
    #:draw-tex-box
    ;; 对象 API：公式直接从 Lisp 表达式建，不经过任何标记文本
    #:make-math-formula

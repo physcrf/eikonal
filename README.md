@@ -64,8 +64,8 @@ McCLIM fork 上，渲染后端是 SDL2。
 那份**不一样**时才带（还没落盘的临时缓冲区，或者改了还没保存的文件 —— 那种时候 AI 按
 盘上那份旧的回答就等于骗它）；别的标签页不传，存过之后也不再传。
 聊天的回答方是一层后端协议，自带的假后端不发任何请求；接入隔壁的
-[eikonal.harness（cl-deepseek-harness）](../dsh) 是加载可选的 `eikonal.chat.harness`（同进程接它的
-minimal driver 跑回合，装哪棵树分 minimal / standard 两档，见「快速开始」）。
+[eikonal.harness（cl-deepseek-harness）](../dsh) 是加载可选的 `eikonal.chat.harness`（同进程调
+它的 `boot/turn` 跑回合，装哪棵树分 minimal / standard 两档，见「快速开始」）。
 
 ## 快速开始
 
@@ -157,9 +157,11 @@ EIKONAL_CHAT_PROFILE=minimal ./run.sh    # 极简，只有一个持久 shell
 （`DSH_HOME=…/local-projects/_dsh-home`），正常 shell 里不用管。
 
 `standard` 档装的是 harness 标准模式的 host 面 + agent 面（文件编辑、shell、检索、skills、
-计划、目标……），`minimal` 档只有一个持久 shell。**回合那一套是同一个**（minimal driver
-的装树/建 agent/跑回合/读记录），差别只在挂哪棵树 —— standard 树挂的服务是 minimal 的
-超集，`create-agent` 只在 ctx 里取 `agent-loop` 服务。
+计划、目标……），`minimal` 档只有一个持久 shell。**回合那一套是同一个**（
+`eikonal.harness.boot.turn` 的建 agent/跑回合/读记录），差别只在挂哪棵树 —— standard 树挂的
+服务是 minimal 的超集，`create-agent` 只在 ctx 里取 `agent-loop` 服务。编辑器只依赖
+`boot/turn` 与两棵树，**不依赖进程宿主**（`boot/minimal-driver` 的 TCP socket 与交互终端）：
+构建编辑器不会把 socket 和 `sb-bsd-sockets` 编进来。
 
 standard 档下模型可以**停下回合问人**（harness 的 `ask_user_question`）：问题以一条 `问题：`
 消息画在对话面板上，选项接在它下面摆成一个**选择框**，框里第一行就是这一问的问题
@@ -238,8 +240,11 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
   迷你缓冲上按名字切缓冲区，TAB 补全、空输入是上一个缓冲区、不认识的名字开一块新的
   （`chat.lisp` 的读行那条路也在这里加上了补全与取消）。
 * [`code/extensions/`](code/extensions) 扩展与清单。`math/` 把 TeX 盒变成行内公式，
-  带符号表与度量数据；`rich-text/` 是富文本对象；`registry.lisp` 是
-  `eikonal.extensions` 的清单与按需加载入口（`list-extensions` / `load-extension`）。
+  带符号表与度量数据；`rich-text/` 是富文本对象；`image/` 是图片对象（按路径延迟解码，
+  缺 reader/缺图时画占位框，`.eik` 里写成 `(eikonal.image:make-image "x.png")`，
+  或用 `make-image-from-bytes` 把 octet 向量嵌进去）；
+  `registry.lisp` 是 `eikonal.extensions` 的清单与按需加载入口
+  （`list-extensions` / `load-extension`）。
 
 ### McCLIM（独立仓 [physcrf/mcclim](https://github.com/physcrf/mcclim)）
 
@@ -255,6 +260,11 @@ CLIM II 的一个实现，本地维护成单后端 fork，只留 CLIM 核心与 
 它原先并在本仓（`mcclim/`），2026-10-07 移出为独立仓并推送，本地按
 `local-projects/mcclim/` 检出。移出时它留下的 git 元数据只剩一个没有 `objects/`、
 `refs/` 的空壳，所以新仓是从工作树起的快照提交；系统名（`eikonal.mcclim*`）没有变。
+
+编辑器只加载 `eikonal.clim.core`、`eikonal.silex`、`eikonal.mcclim`、
+`eikonal.mcclim.null`、`eikonal.mcclim.sdl2` 与 `eikonal.mcclim.render`（后端的
+staging 层）。同仓的 `examples/`、`extensions/`（字体、位图、tab 布局）、`tests/` 与
+`backends/rasterimage`（只在 `dev/audits` 的像素检查里用）都是可选系统，不进编辑器构建。
 
 ### cl-sdl2（独立仓 [physcrf/sdl2](https://github.com/physcrf/sdl2)）
 
@@ -399,6 +409,13 @@ Escape 取消，10 项全过）；还有一份**真连模型**的
 
 ```sh
 python3 tools/check-style.py
+```
+
+四个 checkout（本仓、`../mcclim`、`../sdl2`、`../dsh`）的结构门禁：
+
+```sh
+./dev/check-all.sh          # 伞表是否过期 + 编辑器不误装进程宿主 + host 伞单独加载
+./dev/check-all.sh --full   # 另跑聊天后端审计
 ```
 
 当前的验证状态与已知缺口，包括撤销历史还没有长度上限、竖线括号的段间空隙、输入法到 SDL2 那一段还没
