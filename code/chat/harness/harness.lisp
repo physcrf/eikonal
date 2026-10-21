@@ -1,6 +1,6 @@
 ;;; harness 后端把隔壁的 harness（cl-deepseek-harness）接成聊天框的回答方。
 ;;;
-;;; harness 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/dsh），
+;;; harness 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/cl-deepseek-harness），
 ;;; 它把 DeepSeek harness 的核心移植成了一套 eikonal.harness.* 系统。**回合那一套**（建 agent、
 ;;; 跑一个回合、把记录读出来）在 `eikonal.harness.boot.turn` 里，这里直接用它；**装哪棵树**
 ;;; 分两档（`:PROFILE`，也可用环境变量 `EIKONAL_CHAT_PROFILE` 选）：

@@ -806,7 +806,7 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 local-projects/                            （仓库之外）
 ├── clim/                                本地 SDL2 fork（独立仓 physcrf/mcclim，2026-10-07 移出）
 ├── sdl2/                                  SDL2 的 Lisp 绑定（独立仓 physcrf/sdl2，同批移出）
-├── dsh/                                   harness（eikonal.harness.*；独立仓，2026-10-20 拆出 host 层）
+├── cl-deepseek-harness/                   harness（eikonal.harness.*；独立仓，2026-10-20 拆出 host 层）
 ├── system-index.txt                       外部工具自动生成的 ASDF 系统索引（勿手工维护）
 └── _eikonal-fasl/                         编译缓存
 ```

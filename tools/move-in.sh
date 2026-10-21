@@ -5,7 +5,7 @@
 # tools/import-history.sh 抓进本仓库的 import/<名字> 标签里了 ✓，所以这里
 # 可以安全地删掉子仓库的 .git。
 #
-# 明确不动：svg/、dsh/（别的项目）、lem/（另一个编辑器）、
+# 明确不动：svg/、cl-deepseek-harness/（别的项目）、lem/（另一个编辑器）、
 #           _dsh-fasl/、_eikonal-fasl/、system-index.txt（缓存与索引）。
 #
 # 用法： sh eikonal/tools/move-in.sh        （在 local-projects/ 下执行）
