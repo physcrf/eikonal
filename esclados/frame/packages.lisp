@@ -16,4 +16,5 @@
    #:frame-mixin
    #:minibuffer
    #:find-applicable-command-table
-   #:applicable-command-table))
+   #:applicable-command-table
+   #:command-inhibits-frame-redisplay-p))

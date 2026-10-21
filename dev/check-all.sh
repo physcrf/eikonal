@@ -21,6 +21,9 @@
 #        The editor bridge -> dsh tool wiring audit (unsaved buffers, no window).
 #   6. --full only: dev/audits/check-image-object.lisp
 #        The image object's persistence and placeholder metrics (no bitmap reader).
+#   7. --full only: dev/audits/check-chat-transcript-pane.lisp
+#        The buffer-backed chat pane's view, cursor, selection and fold logic
+#        (headless; rendering is covered by the dev/repl probes).
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -28,24 +31,26 @@ eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 dsh="$workspace/cl-deepseek-harness"
 
-echo "=== 1/6 umbrella freshness ==="
+echo "=== 1/7 umbrella freshness ==="
 python3 "$dsh/tools/generate-umbrellas.py" --check
 
-echo "=== 2/6 structure: umbrellas, editor, host split ==="
+echo "=== 2/7 structure: umbrellas, editor, host split ==="
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 
-echo "=== 3/6 editor build (no window) ==="
+echo "=== 3/7 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_RUN=0 ./run.sh ) | tail -n 4
 
 if [ "${1:-}" = "--full" ]; then
-    echo "=== 4/6 chat backend audit ==="
+    echo "=== 4/7 chat backend audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-harness.lisp ) | tail -n 3
-    echo "=== 5/6 editor tools audit ==="
+    echo "=== 5/7 editor tools audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-editor-tools.lisp ) | tail -n 3
-    echo "=== 6/6 image object audit ==="
+    echo "=== 6/7 image object audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-image-object.lisp ) | tail -n 3
+    echo "=== 7/7 chat transcript pane audit ==="
+    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-transcript-pane.lisp ) | tail -n 3
 else
-    echo "=== 4/6, 5/6, 6/6 skipped (pass --full for the backend audits) ==="
+    echo "=== 4/7, 5/7, 6/7, 7/7 skipped (pass --full for the backend audits) ==="
 fi
 
 echo "=== CHECK-ALL-OK ==="

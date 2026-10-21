@@ -82,11 +82,19 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 ### 2.1 2026-10-20 设计审查修复
 
 **聊天记录 buffer 化（2026-10-20 实装）**：`C-c C-v` 在旧消息面板与只读的
-`CHAT-TRANSCRIPT-BUFFER-PANE` 之间切换，默认仍是旧的有样式消息面板。新窗格用独立的
+`CHAT-TRANSCRIPT-BUFFER-PANE` 之间切换；**2026-10-21 起开窗默认显示缓冲区窗格**，旧面板是回退。新窗格用独立的
 `*chat-transcript-pane*` 缓冲区，只画最后一页（滚轮、`C-c C-u/n/e` 翻页），不走 eikonal
-view 的整段测量；点击消息行仍可 describe，文本光标/选区/折叠还没有。`C-c C-t` 把快照导出到
-普通缓冲区 `*chat-transcript*`（可搜索/复制/另存），`C-c C-f` 跟随它；`C-c C-b` 是旧面板
-里的纯文本原型。`*chat-transcript-pane*` 不再混进 `C-x b` / 标签表/模型缓冲区表。
+view 的整段测量。**2026-10-21 补完交互**：新窗格按 `CHAT-TRANSCRIPT-BUFFER-VIEW` 画折叠后
+的纯文本，带自己的光标、选区和折叠 —— 方向键逐行/逐字、`C-SPC` 放锚点（再按取消）、
+`Shift+方向键` 或鼠标拖动拉选区、`C-c C-w` 复制、`C-x h` 全选、`Tab` 翻摘要、`Escape`
+先取消选区再交回输入框；普通左键落光标，`Shift+左键` 仍走 presentation describe。
+方向键的性能也收口了：视图按会话指纹缓存、光标快路径只画两个字符格，并用
+`COMMAND-INHIBITS-FRAME-REDISPLAY-P` 避免每个方向键再整帧 redisplay 一遍
+（离屏 3000 条消息实测约 15–20ms/步，翻页约 60ms）；光标方块宽按实际排版步进算，
+不再用会把拉丁字报成 em 宽的 `STREAM-CHARACTER-WIDTH`（否则左移时会擦到邻字）。
+`C-c C-t` 把快照导出到普通缓冲区 `*chat-transcript*`（可搜索/复制/另存），`C-c C-f`
+跟随它；`C-c C-b` 是旧面板里的纯文本原型。`*chat-transcript-pane*` 不再混进 `C-x b` /
+标签表/模型缓冲区表。
 
 这一轮先修掉了真实窗口里切过去会卡死/空白的根因：整段 `replace-buffer-text` 逐字删除、
 eikonal view 为 2 万行做全量 `update-view`（16 秒）、以及新窗格从不更新分析器。现在：
@@ -101,8 +109,9 @@ lazy 布局（只量可视行）；新窗格按页画，并接上滚轮/翻页�
 `check-file-io` 44/44、`check-decoration-editing` 0 失败、`check-chat` 72/72、
 `check-chat-store` 48/48、`check-chat-fold` 62/62、`check-chat-presentation` 4/4、
 `check-keybindings`、`check-buffer-switch` 36/36、`check-chat-harness` 43/43、
-`check-editor-tools` 19/19、`check-chat-stream` 14/14、`check-transcript-buffer` 12/12；
-`probe-chat-panel` 140/140（真实鼠标/滚动/折叠）；cluffer test system T。
+`check-editor-tools` 19/19、`check-chat-stream` 14/14、`check-transcript-buffer` 12/12、
+`check-chat-transcript-pane` 12/12、`probe-chat-transcript-pane` 30/30（真窗口命令循环/
+键鼠/窄面板）；`probe-chat-panel` 140/140（真实鼠标/滚动/折叠）；cluffer test system T。
 见 [`chat-transcript-buffer.md`](chat-transcript-buffer.md)。
 
 **回归**：本轮之后又跑了一轮关键审计：`check-file-io` 41、`check-undo` 63、
@@ -755,9 +764,10 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 - **面板光标**：与输入框一致的实心方块，行内按字、跨项按行；移动只重画方块区（约 3ms/步）。
 - **输入框**：高度固定（三行 + 8px），卡片竖边与正文页区对齐，四边/四角补实。
 - **折叠**：回合跑着时不折、收尾并成一条；图标 16×16 线稿；`C-x t` 全部展开/收起。
-- **缓冲区窗格**：`C-c C-v` 切换；独立只读缓冲区 `*chat-transcript-pane*`，按页画最后一屏，
-  滚轮/`C-c C-u/n/e` 翻页，presentation 点击；`C-c C-t`/`C-c C-f` 的 snapshot 仍可搜索/另存。
-  还没做文本光标/选区/折叠，见 `chat-transcript-buffer.md`。
+- **缓冲区窗格**：`C-c C-v` 切换；独立只读缓冲区 `*chat-transcript-pane*`，按页画折叠后的
+  纯文本，滚轮/`C-c C-u/n/e` 翻页；自绘光标/选区/折叠已完工（方向键、`C-SPC`、Shift+方向键、
+  鼠标拖动、`C-c C-w`、`C-x h`、Tab、Escape），点击消息行落光标、Shift+左键 describe；
+  `C-c C-t`/`C-c C-f` 的 snapshot 仍可搜索/另存。见 `chat-transcript-buffer.md`。
 - **2026-10-20 结构精简**：`eikonal.harness` 拆成核心伞 + host 伞；`boot/turn` 抽为两档共用的
   回合 API；minimal 档的 profile 与进程宿主流分开；编辑器镜像不再含 socket/terminal。
   详见 [../../cl-deepseek-harness/log.md](../../cl-deepseek-harness/log.md) §零 与 [README](../README.md)。

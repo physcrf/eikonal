@@ -454,7 +454,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                                 :command-table global-table) ()
   "在旧消息面板与只读的 `*chat-transcript-pane*` 缓冲区窗格之间切换。
 
-窗格自己按页画缓冲区文本（不是 eikonal view，也没有文本光标/选区）；旧面板保留作回退。
+窗格自己按页画折叠后的纯文本，带光标、选区、Tab 翻折与拖动选字；旧面板保留作回退。
 "
   (unless (or *chat-transcript-buffer-pane-enabled*
               (and (typep eikonal.clim:*application-frame* 'eikonal)
@@ -482,6 +482,10 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                (if (gethash buffer *chat-transcript-snapshots*)
                    (update-chat-transcript-buffer frame :buffer buffer :force t)
                    (render-chat-transcript buffer session))
+               ;; 隐藏期间折叠开关/摘要可能变了，会话指纹看不出来：切回来强制重建视图。
+               (let ((buffer-pane (frame-chat-buffer-pane frame)))
+                 (setf (chat-transcript-buffer-view buffer-pane) nil
+                       (chat-transcript-buffer-view-stamp buffer-pane) nil))
                (when (eq (eikonal.clim:sheet-parent old) switcher)
                  (eikonal.clim:sheet-disown-child switcher old))
                (unless (eq (eikonal.clim:sheet-parent new) switcher)
@@ -513,8 +517,13 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
              ;; 旧面板已经摘下来，不要再 REFRESH-CHAT-TRANSCRIPT：它会在持有
              ;; CHAT-PANE-LOCK 时去重画那块已经不显示的窗格，和 frame 线程的
              ;; repaint 锁形成死锁（实测）。新面板自己刷新。
-             (refresh-chat-buffer-pane frame :follow t)
-             (refresh-chat-transcript frame :follow t))
+             (progn
+               (refresh-chat-buffer-pane frame :follow t)
+               ;; 切过来就把焦点交给它：方向键能直接走、光标画在最后一页。
+               (chat-transcript-buffer-focus frame))
+             (progn
+               (setf (frame-chat-transcript-active frame) nil)
+               (refresh-chat-transcript frame :follow t)))
          (mini:display-message "对话面板：~:[消息视图~;缓冲区窗格~]" enable))))))
 
 (eikonal.editor.base:define-command (com-chat-write :name "Write a chat message"
@@ -727,25 +736,73 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                               :name "Move the chat cursor up"
                               :command-table chat-transcript-table) ()
   "面板光标上移一行（到项首再按就跨到上一项的最后一行）。"
-  (chat-transcript-move eikonal.clim:*application-frame* :previous))
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :previous)
+        (chat-transcript-move frame :previous))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-next
                               :name "Move the chat cursor down"
                               :command-table chat-transcript-table) ()
   "面板光标下移一行（到项尾再按就跨到下一项的第一行）。"
-  (chat-transcript-move eikonal.clim:*application-frame* :next))
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :next)
+        (chat-transcript-move frame :next))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-left
                               :name "Move the chat cursor left"
                               :command-table chat-transcript-table) ()
   "面板光标左移一个字（到行首再按就跨到上一行的行尾）。"
-  (chat-transcript-move eikonal.clim:*application-frame* :left))
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :left)
+        (chat-transcript-move frame :left))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-right
                               :name "Move the chat cursor right"
                               :command-table chat-transcript-table) ()
   "面板光标右移一个字（到行尾再按就跨到下一行的行首）。"
-  (chat-transcript-move eikonal.clim:*application-frame* :right))
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :right)
+        (chat-transcript-move frame :right))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-extend-previous
+                              :name "Extend the chat selection up"
+                              :command-table chat-transcript-table) ()
+  "Shift+↑：从当前光标向上拉一行选区（还没有锚点就把起点放在原处）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :previous :extend t)
+        (chat-transcript-move frame :previous))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-extend-next
+                              :name "Extend the chat selection down"
+                              :command-table chat-transcript-table) ()
+  "Shift+↓：从当前光标向下拉一行选区。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :next :extend t)
+        (chat-transcript-move frame :next))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-extend-left
+                              :name "Extend the chat selection left"
+                              :command-table chat-transcript-table) ()
+  "Shift+←：从当前光标向左拉一个字（行首再按跨到上一行行尾）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :left :extend t)
+        (chat-transcript-move frame :left))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-extend-right
+                              :name "Extend the chat selection right"
+                              :command-table chat-transcript-table) ()
+  "Shift+→：从当前光标向右拉一个字（行尾再按跨到下一行行首）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-transcript-buffer-shown-p frame)
+        (chat-transcript-buffer-move frame :right :extend t)
+        (chat-transcript-move frame :right))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-toggle-fold
                               :name "Unfold the message under the chat cursor"
@@ -755,14 +812,59 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 光标停在一串过程内容里展开出来的某条成员行上时，翻的是**那一条**（与鼠标点它一样）；
 停在整串的总账行上才翻整串。停在不能折的正文上时提示一下，什么也不改。"
   (let ((frame eikonal.clim:*application-frame*))
-    (unless (chat-transcript-toggle-fold-at-cursor frame)
-      (mini:display-message "光标下面没有可展开的内容"))))
+    (let ((done (if (chat-transcript-buffer-shown-p frame)
+                    (chat-transcript-buffer-toggle-fold-at-point frame)
+                    (chat-transcript-toggle-fold-at-cursor frame))))
+      (unless done
+        (mini:display-message "光标下面没有可展开的内容")))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-set-mark
+                              :name "Start a selection in the chat output"
+                              :command-table chat-transcript-table) ()
+  "C-SPC：把选区锚点放在当前光标处；再按一次取消选区（Esc 也行）。
+之后的移动键（以及 Shift+方向键）都从锚点拉开选区。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+    (when (and pane (chat-transcript-buffer-shown-p frame))
+      (if (chat-transcript-buffer-anchor-line pane)
+          (progn
+            (setf (chat-transcript-buffer-anchor-line pane) nil)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+            (mini:display-message "已取消选区。"))
+          (progn
+            (setf (chat-transcript-buffer-anchor-line pane)
+                  (chat-transcript-buffer-point-line pane)
+                  (chat-transcript-buffer-anchor-column pane)
+                  (chat-transcript-buffer-point-column pane))
+            (mini:display-message "选区起点已设；移动光标即可选取，再按 C-SPC 取消。"))))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-copy
+                              :name "Copy the chat selection"
+                              :command-table chat-transcript-table) ()
+  "C-c C-w：把选区（没有选区时当前行）复制到系统剪贴板。"
+  (chat-transcript-buffer-copy eikonal.clim:*application-frame*))
+
+(eikonal.editor.base:define-command (com-chat-transcript-select-all
+                              :name "Select the whole chat transcript"
+                              :command-table chat-transcript-table) ()
+  "C-x h：选中整份视图文本。"
+  (chat-transcript-buffer-select-all eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-command (com-chat-transcript-leave
                               :name "Leave the chat output"
                               :command-table chat-transcript-table) ()
-  "Escape：把焦点交回输入框（接着打字；再按 Escape 才回编辑区）。"
-  (chat-input-focus eikonal.clim:*application-frame*))
+  "Escape：有选区先取消选区；没有选区才把焦点交回输入框（接着打字）。
+再按一次 Escape 才回编辑区。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+    (if (and pane
+             (chat-transcript-buffer-shown-p frame)
+             (chat-transcript-buffer-anchor-line pane))
+        (progn
+          (setf (chat-transcript-buffer-anchor-line pane) nil)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          (mini:display-message "已取消选区。"))
+        (chat-input-focus frame))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-ignore
                               :name "Ignore the key"
@@ -778,9 +880,13 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
                               :command-table global-table) ()
   "把焦点交给输出面板：方向键移动光标（上下按行、左右按字），Tab 展开光标下的折叠框。"
   (let ((frame eikonal.clim:*application-frame*))
-    (if (and (typep frame 'eikonal) (frame-chat-transcript frame))
-        (chat-transcript-focus frame)
-        (mini:display-message "还没有对话面板"))))
+    (cond
+      ((and (typep frame 'eikonal) (chat-transcript-buffer-shown-p frame))
+       (chat-transcript-buffer-focus frame))
+      ((and (typep frame 'eikonal) (frame-chat-transcript frame))
+       (chat-transcript-focus frame))
+      (t
+       (mini:display-message "还没有对话面板")))))
 
 (tbl:set-key 'com-chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
 
@@ -792,6 +898,12 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 (bind-key 'chat-transcript-table '(:left) 'com-chat-transcript-left)
 (bind-key 'chat-transcript-table '(:right) 'com-chat-transcript-right)
 
+;; Shift+方向键：从当前光标拉选区（与 C-SPC 的 mark 同一条路，只是起点自动放在按下前的位置）。
+(bind-key 'chat-transcript-table '(:up :shift) 'com-chat-transcript-extend-previous)
+(bind-key 'chat-transcript-table '(:down :shift) 'com-chat-transcript-extend-next)
+(bind-key 'chat-transcript-table '(:left :shift) 'com-chat-transcript-extend-left)
+(bind-key 'chat-transcript-table '(:right :shift) 'com-chat-transcript-extend-right)
+
 ;;; Tab 展开 / 收起。SDL2 那边 Tab 既可能是字符 `#\Tab`，也可能是键名 `:TAB`；Shift-Tab
 ;;; 是 `:BACKTAB` —— 三种都收（与输入框那套读手势的写法一致，见 CHAT-READ-LINE 的补全）。
 (bind-key 'chat-transcript-table '(#\Tab) 'com-chat-transcript-toggle-fold)
@@ -801,7 +913,41 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 
 (bind-key 'chat-transcript-table '(#\Escape) 'com-chat-transcript-leave)
 
+;;; 选区与复制：C-SPC 放锚点（再按一次取消）/ Shift+方向键拉选区、C-c C-w 复制，
+;;; C-x h 全选。C-g 是 *ABORT-GESTURES* 里的全局 abort（命令处理器在查表之前就吃掉），
+;;; 不能用它清选区；Escape 在面板上也会先取消选区（见 COM-CHAT-TRANSCRIPT-LEAVE）。
+(bind-key 'chat-transcript-table '(#\Space :control) 'com-chat-transcript-set-mark)
+(tbl:set-key 'com-chat-transcript-copy 'chat-transcript-table '((#\c :control) (#\w :control)))
+(tbl:set-key 'com-chat-transcript-select-all 'chat-transcript-table '((#\x :control) (#\h)))
+
 ;;; Shift-Tab 从输入框直接上到面板（Tab 在输入框里是补全/缩进，不动它）。这样不开鼠标
 ;;; 也能进面板：C-c C-p，或者 Shift-Tab。
 (bind-key 'chat-input-table '(:backtab) 'com-chat-focus-transcript)
 (bind-key 'chat-input-table '(:iso-left-tab) 'com-chat-focus-transcript)
+
+;;; 输出面板的光标/选区/翻页命令：它们自己就只重画该重画的那一块（方向键只动光标格，
+;;; 选区变化重画这一页，翻页改页偏移后重画），不必让 EXECUTE-FRAME-COMMAND 再整帧
+;;; REDISPLAY-FRAME-PANES 一遍 —— 那一遍会把编辑区与输入框的 UPDATE-VIEW 也跑一次，
+;;; 实测每个方向键多出约 70ms。焦点不在面板上时这些命令本来也不会进来。
+(defmethod frame:command-inhibits-frame-redisplay-p ((frame eikonal) command)
+  (declare (ignore frame))
+  (and (consp command)
+       (member (first command)
+               '(com-chat-transcript-previous
+                 com-chat-transcript-next
+                 com-chat-transcript-left
+                 com-chat-transcript-right
+                 com-chat-transcript-extend-previous
+                 com-chat-transcript-extend-next
+                 com-chat-transcript-extend-left
+                 com-chat-transcript-extend-right
+                 com-chat-transcript-toggle-fold
+                 com-chat-transcript-set-mark
+                 com-chat-transcript-copy
+                 com-chat-transcript-select-all
+                 com-chat-transcript-leave
+                 com-chat-transcript-ignore
+                 com-chat-focus-transcript
+                 com-chat-transcript-buffer-scroll-up
+                 com-chat-transcript-buffer-scroll-down
+                 com-chat-transcript-buffer-scroll-bottom))))

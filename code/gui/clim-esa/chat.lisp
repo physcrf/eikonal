@@ -113,9 +113,6 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    (buffer-mode-p :initform nil :accessor chat-transcript-buffer-mode-p)
    ;; Lines scrolled away from the bottom in buffer mode (0 = latest).
    (buffer-scroll-lines :initform 0 :accessor chat-transcript-buffer-scroll)
-   ;; 这一帧画出来的页行：((MESSAGE Y1 Y2) ...)，点击时按它找消息，
-   ;; 不靠 presentation 的逐字命中框（空白行/行间空隙会点不中）。
-   (buffer-page-rows :initform nil :accessor chat-transcript-buffer-page-rows)
    ;; 屏幕行 chunk 的缓存：宽度变化失效，文本变化用 STRING= 检测；每次重画都量所有行
    ;; 是慢路径。
    (chunk-cache-text :initform nil :accessor chat-transcript-chunk-text)
@@ -176,7 +173,31 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 
 (defclass chat-transcript-buffer-pane (chat-transcript-pane)
   ((buffer :initarg :buffer :accessor chat-transcript-buffer-pane-buffer
-           :documentation "这块窗格显示的只读 transcript 缓冲区。"))
+           :documentation "这块窗格显示的只读 transcript 缓冲区。")
+   ;; 这一帧的折叠视图（见 BUILD-CHAT-TRANSCRIPT-BUFFER-VIEW）：文本、行、消息区间、
+   ;; 折叠行。光标/选区都活在这份**视图文本**的 (行, 列) 里，而不是 cluffer 光标。
+   (view :initform nil :accessor chat-transcript-buffer-view)
+   ;; 建 VIEW 时的会话指纹。方向键只动光标，会话没变就复用这份视图 —— 每一步重拼
+   ;; 整段 700k 字的文本会把移动拖成 100ms 级（见 CHAT-TRANSCRIPT-BUFFER-VIEW-SIGNATURE）。
+   (view-stamp :initform nil :accessor chat-transcript-buffer-view-stamp)
+   (point-line :initform nil :accessor chat-transcript-buffer-point-line)
+   (point-column :initform 0 :accessor chat-transcript-buffer-point-column)
+   (goal-column :initform 0 :accessor chat-transcript-buffer-goal-column)
+   ;; 选区的另一端；NIL 表示没有选区。point 与 anchor 谁前谁后无所谓，用时归一。
+   (anchor-line :initform nil :accessor chat-transcript-buffer-anchor-line)
+   (anchor-column :initform 0 :accessor chat-transcript-buffer-anchor-column)
+   ;; 鼠标左键按下后正在拖：位移时更新 point，松开时结束。
+   (dragging-p :initform nil :accessor chat-transcript-buffer-dragging-p)
+   ;; 这一帧画出来的屏幕行：((LINE-INDEX CHUNK-START X1 X2 Y1 Y2 CHUNK) ...)，
+   ;; 点鼠标时按它反查 (行, 列)，不靠逐字 presentation 命中框。
+   (page-entry-boxes :initform nil :accessor chat-transcript-buffer-page-entry-boxes)
+   (page-top :initform 0 :accessor chat-transcript-buffer-page-top)
+   ;; 这一帧画的光标记录：方向键只动它，不整页重画（见
+   ;; CHAT-TRANSCRIPT-BUFFER-REDRAW-CARET）。
+   (caret-record :initform nil :accessor chat-transcript-buffer-caret-record)
+   ;; 光标方块的几何（LEFT TOP RIGHT BOTTOM CHARACTER BASELINE STYLE）。方向键快路径
+   ;; 拿它把旧方块擦掉、把旧字补回去，不碰输出历史（见 CHAT-TRANSCRIPT-BUFFER-REDRAW-CARET）。
+   (caret-geometry :initform nil :accessor chat-transcript-buffer-caret-state))
   (:default-initargs
    ;; 不挂 eikonal view：这块窗格直接从缓冲区文本画一个个屏幕行。 这样做有两个原因：
    ;; 1) 它不能把缓冲区推进 BASE:VIEWS，否则会多出一个标签页；2) eikonal view 量整段
@@ -234,10 +255,11 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 (defparameter *chat-transcript-buffer-pane-enabled* t
   "缓冲区窗格总开关。NIL 时 C-c C-v 只提示、不做布局切换。
 
-2026-10-20：切换路径改成「只画最后一页 + 增量追加」之后重新打开；旧消息面板仍是默认。
+2026-10-20：切换路径改成「只画最后一页 + 增量追加」之后重新打开。2026-10-21 起
+`*CHAT-TRANSCRIPT-BUFFER-PANE-DEFAULT*` 为 T，开窗默认就是它；旧消息面板用 C-c C-v 回退。
 ")
 
-(defparameter *chat-transcript-buffer-pane-default* nil
+(defparameter *chat-transcript-buffer-pane-default* t
   "开窗时默认显示真正的缓冲区窗格；NIL 则仍显示旧消息面板。
 
 **注意**：这块窗格用的是自己的只读缓冲区 `*chat-transcript-pane*`，不是 `C-c C-t`
@@ -1512,6 +1534,782 @@ every substring: a transcript line is one row of that grid.
                      (setf start break)))
               finally (return (nreverse chunks))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 新窗格的折叠视图：项 → 文本 + 区间 + 折叠行
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 旧面板按项画（富文本、图标、折叠框、用户消息靠右）；缓冲区窗格则只有一条文本流：
+;;; **正式回答整段铺开，过程内容收成一行摘要**，点摘要展开。这里把
+;;; `CHAT-TRANSCRIPT-ITEMS` 的项变成纯文本，同时记下每个消息 / 折叠行占哪几行 ——
+;;; 光标、选区、点击、Tab 翻折都只认这份视图，不碰 cluffer，也不给 2 万行做全量布局。
+;;;
+;;; 视图文本是**每次重画现拼**的：每条消息的文本已有缓存（CHAT-MESSAGE-TRANSCRIPT-TEXT），
+;;; 拼 740k 字符是毫秒级；真正贵的是按窗格宽度折行，那一步本来就要做。
+
+(defvar +chat-transcript-cursor-ink+)
+
+(defparameter +chat-transcript-selection-ink+ (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
+  "缓冲区窗格选区的底色（浅蓝，和用户消息的填充区分开：这里是不透明的一层，画在字下面）。")
+
+(defstruct (chat-transcript-buffer-view
+             (:constructor %make-chat-transcript-buffer-view))
+  text lines intervals fold-lines line-intervals)
+
+(defun chat-transcript-buffer-entries (pane text width)
+  "把 TEXT 按 WIDTH 折成屏幕行，返回 ((CHUNK LINE-INDEX START-COLUMN) ...)。
+
+和旧缓冲区原型共用窗格的 chunk 缓存：文本或宽度变了才重新折行；每一段还记下它在
+**原行**里的起始列，光标/选区按列反查 x 时不用再数一遍整个前缀。
+"
+  (if (and (chat-transcript-chunk-text pane)
+           (string= text (chat-transcript-chunk-text pane))
+           (equal width (chat-transcript-chunk-width pane))
+           (chat-transcript-chunks pane))
+      (chat-transcript-chunks pane)
+      (let* ((computed
+               (loop for line in (uiop:split-string text :separator '(#\Newline))
+                     for line-index from 0
+                     append (let ((start-column 0))
+                              (loop for chunk in (%wrap-line-chunks pane line width)
+                                    collect (list chunk line-index start-column)
+                                    do (incf start-column (length chunk))))))
+             ;; 文末的空行留着会让最后一页多出几行空白，最新一条停在半空。
+             (last-visible
+               (position-if-not
+                (lambda (entry)
+                  (plusp (length (string-trim '(#\Space #\Tab)
+                                              (first entry)))))
+                computed :from-end t))
+             (computed (if last-visible
+                           (subseq computed 0 (1+ last-visible))
+                           computed)))
+        (setf (chat-transcript-chunk-text pane) text
+              (chat-transcript-chunk-width pane) width
+              (chat-transcript-chunks pane) computed)
+        computed)))
+
+(defun chat-transcript-buffer-advance-position (line column string)
+  "Where (LINE, COLUMN) ends after writing STRING."
+  (loop for character across string
+        do (if (char= character #\Newline)
+               (progn (incf line) (setf column 0))
+               (incf column)))
+  (values line column))
+
+(defun chat-transcript-buffer-view-signature (frame)
+  "当前会话里会影响视图文本的那几样：消息数、各条文本的总长、回合状态与实时槽。
+
+方向键每走一步都会重画一次窗格；没有这份指纹的话每次都要把整段对话重新折成文本。
+指纹只做 O(消息数) 的 LENGTH 求和，不拼字符串；折叠状态的变化由各切换命令显式
+把 VIEW 置空（见 CHAT-TRANSCRIPT-BUFFER-TOGGLE-FOLD-AT-POINT 与刷新路径）。
+"
+  (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (when session
+      (let ((messages (chat:chat-session-messages session)))
+        (list (length messages)
+              (eq (chat:chat-session-state session) :running)
+              (loop for message in messages
+                    sum (length (chat:chat-message-text message)))
+              (length (chat:chat-session-live-answer session))
+              (length (chat:chat-session-live-reasoning session)))))))
+
+(defun build-chat-transcript-buffer-view (frame)
+  "把 FRAME 的当前会话折成新窗格要显示的纯文本视图。
+
+返回 `CHAT-TRANSCRIPT-BUFFER-VIEW`：
+
+  - TEXT / LINES：屏幕文本与按行切开的结果；
+  - INTERVALS：消息或折叠行的 `(:MESSAGE :FOLD-ITEM :FOLD-KIND :START-LINE ...)` 向量，
+    按出现顺序；
+  - FOLD-LINES：行号 → `(:ITEM ... :KIND :GROUP/:MESSAGE :MESSAGE ...)`，Tab / 点击用；
+  - LINE-INTERVALS：行号 → 那条区间，画 presentation 与命中用。
+
+折叠口径与旧面板共用 `CHAT-TRANSCRIPT-ITEMS` / `CHAT-FOLD-ITEM-SUMMARY`：正式回答整段铺开，
+过程内容收成 `【过程】…` 一行；一串过程展开后，里面每条收起的成员各占一行摘要，展开的成员
+写全文。
+"
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (messages (and session (chat:chat-session-messages session)))
+         (running (and session (eq (chat:chat-session-state session) :running)))
+         (items (if session
+                    (chat:chat-transcript-items messages :running running)
+                    '()))
+         (line 0)
+         (column 0)
+         (intervals '())
+         (fold-lines (make-hash-table :test #'eql))
+         (line-intervals (make-hash-table :test #'eql))
+         (out (make-string-output-stream)))
+    (labels ((emit (string &key message fold-item fold-kind)
+               (let ((start-line line)
+                     (start-column column))
+                 (write-string string out)
+                 (multiple-value-setq (line column)
+                   (chat-transcript-buffer-advance-position line column string))
+                 (when (or message fold-item)
+                   (let* ((end-line line)
+                          (interval (list :message message
+                                          :fold-item fold-item
+                                          :fold-kind fold-kind
+                                          :start-line start-line
+                                          :start-column start-column
+                                          :end-line end-line
+                                          :end-column column)))
+                     (push interval intervals)
+                     (loop for row from start-line
+                             below (max (1+ start-line) end-line)
+                           do (setf (gethash row line-intervals) interval))
+                     (when fold-item
+                       (setf (gethash start-line fold-lines)
+                             (list :item fold-item
+                                   :kind fold-kind
+                                   :message message))))))))
+      (dolist (item items)
+        (cond
+          ((consp item)
+           (let ((expanded (chat-group-expanded-p (first item))))
+             (emit (format nil "【过程】~a~%" (chat:chat-process-group-summary item))
+                   :fold-item item :fold-kind :group)
+             (when expanded
+               (dolist (member item)
+                 (if (chat-message-expanded-p member)
+                     (emit (chat-message-transcript-text member) :message member)
+                     (emit (format nil "  【过程】~a~%~%"
+                                   (chat-fold-item-summary member :context frame))
+                           :fold-item member :fold-kind :message))))))
+          ((chat:chat-message-default-fold-p item)
+           (if (chat-message-expanded-p item)
+               (emit (chat-message-transcript-text item) :message item)
+               (emit (format nil "【过程】~a~%~%"
+                             (chat-fold-item-summary item :context frame))
+                     :fold-item item :fold-kind :message)))
+          (t
+           (emit (chat-message-transcript-text item) :message item))))
+      (let* ((text (get-output-stream-string out))
+             (all-lines (coerce (uiop:split-string text :separator '(#\Newline))
+                                'vector))
+             ;; 视图文本每条消息都以空行收尾，最后会多出一两行空白。把它们从光标/选区的行表里
+             ;; 去掉：否则聚焦时 point 落在最后一**空**行上，光标块悬在正文下面，方向键也要先
+             ;; 越过空白才动得了。页的折行本来就会截掉尾部空行（见
+             ;; CHAT-TRANSCRIPT-BUFFER-ENTRIES），这里让视图与页对齐。
+             (last (position-if-not
+                    (lambda (line)
+                      (zerop (length (string-trim '(#\Space #\Tab) line))))
+                    all-lines :from-end t))
+             (lines (if last
+                        (subseq all-lines 0 (1+ last))
+                        (vector ""))))
+        (%make-chat-transcript-buffer-view
+         :text text
+         :lines lines
+         :intervals (coerce (nreverse intervals) 'vector)
+         :fold-lines fold-lines
+         :line-intervals line-intervals)))))
+
+(defun chat-transcript-buffer-line-length (view line)
+  "视图第 LINE 行的字符数（没有这一行给 0）。"
+  (let ((lines (chat-transcript-buffer-view-lines view)))
+    (if (and lines (< -1 line (length lines)))
+        (length (aref lines line))
+        0)))
+
+(defun chat-transcript-buffer-position< (a-line a-column b-line b-column)
+  "视图坐标 (A-LINE, A-COLUMN) 是否在 (B-LINE, B-COLUMN) 之前。"
+  (or (< a-line b-line)
+      (and (= a-line b-line) (< a-column b-column))))
+
+(defun chat-transcript-buffer-line-selection (pane view line)
+  "这一行被选中的 [START, END) 列区间；没有选区或这一行不在选区里给 NIL。
+
+选区按 point / anchor 归一：先比行、再比列。END 是半开的，正好落在行尾时整行选上。
+"
+  (let ((anchor-line (chat-transcript-buffer-anchor-line pane))
+        (anchor-column (chat-transcript-buffer-anchor-column pane))
+        (point-line (chat-transcript-buffer-point-line pane))
+        (point-column (chat-transcript-buffer-point-column pane)))
+    (when (and anchor-line point-line)
+      (multiple-value-bind (start-line start-column end-line end-column)
+          (if (chat-transcript-buffer-position< anchor-line anchor-column
+                                                point-line point-column)
+              (values anchor-line anchor-column point-line point-column)
+              (values point-line point-column anchor-line anchor-column))
+        (when (and (<= start-line line end-line)
+                   (not (and (= start-line end-line)
+                             (= start-column end-column))))
+          (let* ((line-length (chat-transcript-buffer-line-length view line))
+                 (start (if (= line start-line) start-column 0))
+                 (end (if (= line end-line) end-column line-length)))
+            (setf start (max 0 (min start line-length))
+                  end (max 0 (min end line-length)))
+            (when (< start end)
+              (values start end))))))))
+
+(defun display-chat-transcript-buffer-view (frame pane)
+  "Draw the folded view of CHAT-TRANSCRIPT-BUFFER-PANE, with caret and selection."
+  (eikonal.clim:window-clear pane)
+  (setf (chat-transcript-buffer-caret-record pane) nil
+        (chat-transcript-buffer-caret-state pane) nil)
+  (ignore-errors (eikonal.clim:stream-set-cursor-position pane 0 0))
+  (ignore-errors
+    (setf (eikonal.clim:window-viewport-position pane) (values 0 0)))
+  (let* ((frame (or frame (eikonal.clim:pane-frame pane)))
+         (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (if (null session)
+        (eikonal.clim:draw-text* pane
+                                 "没有对话。"
+                                 +chat-transcript-side-margin+
+                                 +chat-transcript-vertical-margin+)
+        (let* ((signature (chat-transcript-buffer-view-signature frame))
+               (cached (chat-transcript-buffer-view pane))
+               (view (if (and cached
+                              (equal signature
+                                     (chat-transcript-buffer-view-stamp pane)))
+                         cached
+                         (build-chat-transcript-buffer-view frame)))
+               (text (chat-transcript-buffer-view-text view))
+               (lines (chat-transcript-buffer-view-lines view))
+               (x +chat-transcript-side-margin+)
+               (line-height (or (ignore-errors (eikonal.clim:stream-line-height pane))
+                                (round (* 18 *ui-scale*))))
+               (line-ascent (or (ignore-errors
+                                 (eikonal.clim:text-style-ascent
+                                  (eikonal.clim:medium-text-style pane) pane))
+                                (round (* 0.8 line-height))))
+               (width (max 80 (- (or (ignore-errors
+                                       (eikonal.clim:stream-text-margin pane))
+                                     (+ x 640))
+                                 x)))
+               (entries (chat-transcript-buffer-entries pane text width))
+               (height *chat-scroll-height*)
+               (page-lines (max 1 (floor (- height
+                                            (* 2 +chat-transcript-vertical-margin+))
+                                         line-height)))
+               (total (length entries))
+               (scroll (max 0 (chat-transcript-buffer-scroll pane)))
+               (start (max 0 (- total page-lines scroll)))
+               (page-entries (nthcdr start entries))
+               (rows (min page-lines (length page-entries)))
+               (y (if (zerop scroll)
+                      (max +chat-transcript-vertical-margin+
+                           (- height +chat-transcript-vertical-margin+
+                              (* rows line-height)))
+                      +chat-transcript-vertical-margin+))
+               (boxes '()))
+          (setf (chat-transcript-buffer-view pane) view
+                (chat-transcript-buffer-view-stamp pane) signature
+                (chat-transcript-buffer-page-top pane) y)
+          ;; 光标越界就夹回来（折叠 / 新消息都会让行数变）。
+          (let ((point-line (chat-transcript-buffer-point-line pane)))
+            (when point-line
+              (setf point-line (max 0 (min point-line (1- (length lines))))
+                    (chat-transcript-buffer-point-line pane) point-line
+                    (chat-transcript-buffer-point-column pane)
+                    (max 0 (min (chat-transcript-buffer-point-column pane)
+                                (chat-transcript-buffer-line-length view point-line))))))
+          ;; 先排几何：选区要在字下面铺色，光标要按字格落在上面。
+          (loop for (chunk line-index start-column) in page-entries
+                repeat rows
+                for x2 = (+ x (eikonal.clim:stream-string-width pane chunk))
+                do (push (list line-index start-column x x2 y (+ y line-height) chunk)
+                         boxes)
+                   (incf y line-height))
+          (setf boxes (nreverse boxes)
+                (chat-transcript-buffer-page-entry-boxes pane) boxes)
+          ;; 选区先画，正文后画：底色不能盖住字。
+          (dolist (box boxes)
+            (destructuring-bind (line-index start-column x1 x2 y1 y2 chunk) box
+              (declare (ignore x2))
+              (multiple-value-bind (sel-start sel-end)
+                  (chat-transcript-buffer-line-selection pane view line-index)
+                (when sel-start
+                  (let ((a (max sel-start start-column))
+                        (b (min sel-end (+ start-column (length chunk)))))
+                    (when (< a b)
+                      (let* ((prefix-a (subseq chunk 0 (- a start-column)))
+                             (prefix-b (subseq chunk 0 (- b start-column)))
+                             (left (+ x1 (eikonal.clim:stream-string-width pane prefix-a)))
+                             (right (+ x1 (eikonal.clim:stream-string-width pane prefix-b))))
+                        (eikonal.clim:draw-rectangle* pane left y1 right y2
+                                                      :ink +chat-transcript-selection-ink+
+                                                      :filled t))))))))
+          ;; 正文 + presentation（Shift+左键走消息 presentation）。
+          (let ((eikonal.clim.internals::*changing-stream* pane)
+                (eikonal.clim.internals::*deferred-stream-changes* '()))
+            (dolist (box boxes)
+              (destructuring-bind (line-index start-column x1 x2 y1 y2 chunk)
+                  box
+                (declare (ignore start-column x2))
+                (let* ((interval (gethash line-index
+                                          (chat-transcript-buffer-view-line-intervals view)))
+                       (message (getf interval :message)))
+                  (when (and message
+                             (plusp (length (string-trim '(#\Space #\Tab) chunk))))
+                    (eikonal.clim:with-output-as-presentation
+                        (pane message 'chat-message-presentation)
+                      (eikonal.clim:draw-text* pane chunk x1 (+ y1 line-ascent))))
+                  (unless message
+                    (eikonal.clim:draw-text* pane chunk x1 (+ y1 line-ascent)))))))
+          ;; 光标最后画，盖在字上。
+          (when (and (frame-chat-transcript-active frame)
+                     (chat-transcript-buffer-point-line pane))
+            (chat-transcript-buffer-draw-caret
+             pane view boxes line-height line-ascent))
+          (eikonal.clim:stream-finish-output pane)))))
+
+(defun chat-transcript-buffer-caret-geometry (pane view boxes line-height)
+  "光标方块在这一页上的几何；point 不在本页时给 NIL。
+
+返回 `(LEFT TOP RIGHT BOTTOM CHARACTER BASELINE STYLE)`。CHARACTER 可能在行尾为 NIL；
+BASELINE 是字原来的基线（方块上的反白字照它画）。"
+  (let ((point-line (chat-transcript-buffer-point-line pane))
+        (point-column (chat-transcript-buffer-point-column pane)))
+    (when point-line
+      (let ((box (find-if (lambda (box)
+                            (and (= (first box) point-line)
+                                 (<= (second box) point-column)
+                                 (<= point-column
+                                     (+ (second box) (length (seventh box))))))
+                          boxes)))
+        (when box
+          (destructuring-bind (line-index start-column x1 x2 y1 y2 chunk) box
+            (declare (ignore line-index x2))
+            (let* ((offset (- point-column start-column))
+                   (prefix (subseq chunk 0 (min offset (length chunk))))
+                   (prefix-width (eikonal.clim:stream-string-width pane prefix))
+                   (left (+ x1 prefix-width))
+                   (character (and (< offset (length chunk)) (char chunk offset)))
+                   ;; 格宽 = **下一个前缀宽度 - 这个前缀宽度**，也就是窗格真正排出来的
+                   ;; 步进。不能用 STREAM-CHARACTER-WIDTH：在中文等宽字体里它对拉丁字
+                   ;; 会报整个字体 em 宽（26 而不是 13），方块于是盖住右边的字；左移时
+                   ;; 擦掉邻字的一半、只补回旧字，屏幕上就少一笔（用户 2026-10-21 报的
+                   ;; 「路过过程两个字之后，过字不见了」）。
+                   (width (max 1 (round
+                                  (- (eikonal.clim:stream-string-width
+                                      pane (if character
+                                               (subseq chunk 0 (1+ offset))
+                                               (concatenate 'string prefix " ")))
+                                     prefix-width))))
+                   (top (+ y1 (round (* line-height 0.10))))
+                   (bottom (- y2 (round (* line-height 0.05))))
+                   (pane-width (round (eikonal.clim:bounding-rectangle-width pane)))
+                   (left (max 0 (min (round left) (max 0 (- pane-width width))))))
+              (list left top (+ left width) bottom character
+                    (+ y1 (round (* line-height 0.80)))
+                    (eikonal.clim:medium-text-style pane)))))))))
+
+(defun chat-transcript-buffer-draw-caret (pane view boxes line-height line-ascent)
+  "Draw the block caret as its own output record; return the record (or NIL).
+
+独立记录是为了让方向键只删/画这一小块（见 CHAT-TRANSCRIPT-BUFFER-REDRAW-CARET），
+不用把整页几十条输出记录重放一遍。"
+  (declare (ignore line-ascent))
+  (let ((geometry (chat-transcript-buffer-caret-geometry pane view boxes line-height)))
+    (when geometry
+      (destructuring-bind (left top right bottom character baseline style) geometry
+        (let ((record
+                (eikonal.clim:with-output-to-output-record
+                    (pane 'chat-transcript-cursor-record)
+                  (eikonal.clim:draw-rectangle* pane left top right bottom
+                                                :ink +chat-transcript-cursor-ink+
+                                                :filled t)
+                  (when character
+                    (eikonal.clim:with-drawing-options
+                        (pane :ink eikonal.clim:+white+ :text-style style)
+                      (eikonal.clim:draw-text* pane (string character) left baseline))))))
+          (eikonal.clim:stream-add-output-record pane record)
+          (setf (chat-transcript-buffer-caret-record pane) record
+                (chat-transcript-buffer-caret-state pane) geometry)
+          record)))))
+
+(defmethod eikonal.clim:handle-repaint :after ((pane chat-transcript-buffer-pane) region)
+  "窗口暴露后把光标补回来。
+
+方向键快路径直接画到 medium 上、不建输出记录（见 CHAT-TRANSCRIPT-BUFFER-REDRAW-CARET），
+所以历史里没有光标；重放完这一帧的正文之后，按记下的几何再画一遍。
+"
+  (declare (ignore region))
+  (let* ((frame (eikonal.clim:pane-frame pane))
+         (state (chat-transcript-buffer-caret-state pane)))
+    (when (and state
+               (null (chat-transcript-buffer-caret-record pane))
+               (typep frame 'eikonal)
+               (frame-chat-transcript-active frame))
+      (destructuring-bind (left top right bottom character baseline style) state
+        (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+          (eikonal.clim:draw-rectangle* pane left top right bottom
+                                        :ink +chat-transcript-cursor-ink+ :filled t)
+          (when character
+            (eikonal.clim:with-drawing-options
+                (pane :ink eikonal.clim:+white+ :text-style style)
+              (eikonal.clim:draw-text* pane (string character) left baseline))))))))
+
+(defun chat-transcript-buffer-redraw-caret (frame)
+  "只重画缓冲区窗格的光标：擦旧方块、补回旧字、画新方块。
+
+方向键每走一步整页 REDISPLAY 实测约 100ms；`REPAINT-SHEET` 走一遍输出历史也要几十
+毫秒（小矩形也会重放整页的文本记录）。这里直接画到 medium 上（不记录），只碰两个
+字格：旧方块擦成底色、旧字用黑字补回，新方块盖上去。选区变化不走这条路（那一行/
+那几行的底色要重铺），仍由调用方整页重画。
+"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (old (and pane (chat-transcript-buffer-caret-state pane)))
+         (boxes (and pane (chat-transcript-buffer-page-entry-boxes pane))))
+    (when (and pane old view boxes
+               (frame-chat-transcript-active frame)
+               (eikonal.clim:sheet-grafted-p pane))
+      (let ((line-height (or (ignore-errors (eikonal.clim:stream-line-height pane))
+                             (round (* 18 *ui-scale*))))
+            (old-record (chat-transcript-buffer-caret-record pane)))
+        (when old-record
+          (eikonal.clim:delete-output-record
+           old-record (eikonal.clim:stream-output-history pane) nil)
+          (setf (chat-transcript-buffer-caret-record pane) nil))
+        (let ((new (chat-transcript-buffer-caret-geometry pane view boxes line-height)))
+          (when new
+            (destructuring-bind (left top right bottom character baseline style) new
+              (eikonal.clim:with-output-recording-options
+                  (pane :record nil :draw t)
+                ;; 旧方块连同那个反白的字一起擦掉，再把原来的字用黑字补回去。
+                (destructuring-bind (old-left old-top old-right old-bottom
+                                     old-character old-baseline old-style)
+                    old
+                  (eikonal.clim:draw-rectangle* pane old-left old-top old-right old-bottom
+                                                :ink eikonal.clim:+white+ :filled t)
+                  (when old-character
+                    (eikonal.clim:with-drawing-options
+                        (pane :ink eikonal.clim:+black+ :text-style old-style)
+                      (eikonal.clim:draw-text* pane (string old-character)
+                                               old-left old-baseline))))
+                ;; 新方块 + 反白字。
+                (eikonal.clim:draw-rectangle* pane left top right bottom
+                                              :ink +chat-transcript-cursor-ink+ :filled t)
+                (when character
+                  (eikonal.clim:with-drawing-options
+                      (pane :ink eikonal.clim:+white+ :text-style style)
+                    (eikonal.clim:draw-text* pane (string character) left baseline)))))
+            (setf (chat-transcript-buffer-caret-state pane) new)
+            t))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 新窗格的焦点、光标移动、选区与折叠切换
+;;; ---------------------------------------------------------------------------
+
+(defun chat-transcript-buffer-redraw (frame pane)
+  "重画缓冲区窗格；它还没挂到窗口上时（离屏测试 / 刚造出来）什么也不做。"
+  (when (and pane (eikonal.clim:sheet-grafted-p pane))
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+
+(defun chat-transcript-buffer-shown-p (frame)
+  "FRAME 现在是不是真的显示着缓冲区窗格（而不是旧消息面板 / C-c C-b 原型）。"
+  (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+        (scroller (and (typep frame 'eikonal) (frame-chat-buffer-scroller frame)))
+        (switcher (and (typep frame 'eikonal) (frame-chat-transcript-switcher frame))))
+    (and pane scroller switcher
+         (eikonal.clim:sheet-grafted-p pane)
+         (eq (eikonal.clim:sheet-parent scroller) switcher))))
+
+(defun chat-transcript-buffer-focus (frame &key line column)
+  "把焦点交给缓冲区窗格；LINE / COLUMN 给了就把光标放到那里。
+
+焦点沿用旧面板那套 `FRAME-CHAT-TRANSCRIPT-ACTIVE`：GUI 的
+`FIND-APPLICABLE-COMMAND-TABLE` 看到它就把按键交给 `CHAT-TRANSCRIPT-TABLE`，输入框/编辑区的
+光标也会在这一帧重画时灭掉（见 GUI 的 CARET-SHOWN-P）。
+"
+  (when (typep frame 'eikonal)
+    (setf (frame-chat-input-active frame) nil
+          (frame-chat-transcript-active frame) t)
+    (let ((pane (frame-chat-buffer-pane frame)))
+      (when pane
+        (when line
+          (setf (chat-transcript-buffer-point-line pane) line
+                (chat-transcript-buffer-point-column pane) (max 0 (or column 0))
+                (chat-transcript-buffer-goal-column pane) (max 0 (or column 0))
+                (chat-transcript-buffer-anchor-line pane) nil))
+        (unless (chat-transcript-buffer-point-line pane)
+          (let* ((view (or (chat-transcript-buffer-view pane)
+                           (build-chat-transcript-buffer-view frame)))
+                 (lines (chat-transcript-buffer-view-lines view))
+                 (last (max 0 (1- (length lines)))))
+            (let ((column (chat-transcript-buffer-line-length view last)))
+              (setf (chat-transcript-buffer-point-line pane) last
+                    (chat-transcript-buffer-point-column pane) column
+                    (chat-transcript-buffer-goal-column pane) column))))
+        ;; 整帧重画一次：输入框那根光标要灭；之后只动这一块。
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+      t)))
+
+(defun chat-transcript-buffer-column-at-x (pane chunk start-column x1 x)
+  "CHUNK 从 START-COLUMN 起、左沿 X1：X 落在这个 chunk 的第几列（0 基，右越界给行尾）。"
+  (let ((best start-column)
+        (count (length chunk)))
+    (loop for index from 1 to count
+          for prefix = (subseq chunk 0 index)
+          for px = (+ x1 (eikonal.clim:stream-string-width pane prefix))
+          while (<= px x)
+          do (setf best (+ start-column index)))
+    best))
+
+(defun chat-transcript-buffer-position-at-pane (pane px py)
+  "窗格坐标 (PX, PY) 落在视图的哪一行哪一列，返回 (VALUES LINE COLUMN)；没有内容给 NIL。
+
+按这一帧画出来的屏幕行反查（见 CHAT-TRANSCRIPT-BUFFER-PAGE-ENTRY-BOXES）：折行后的
+续行、空行、行间空隙都算得准，不依赖逐字 presentation 的命中框。
+"
+  (let ((boxes (chat-transcript-buffer-page-entry-boxes pane)))
+    (when boxes
+      (let* ((box (or (find-if (lambda (box)
+                                 (and (<= (fifth box) py) (< py (sixth box))))
+                               boxes)
+                      (let ((nearest (first boxes))
+                            (distance most-positive-fixnum))
+                        (dolist (candidate boxes)
+                          (let ((d (min (abs (- py (fifth candidate)))
+                                        (abs (- py (sixth candidate))))))
+                            (when (< d distance)
+                              (setf distance d nearest candidate))))
+                        nearest))))
+        (when box
+          (destructuring-bind (line-index start-column x1 x2 y1 y2 chunk) box
+            (declare (ignore y1 y2))
+            (values line-index
+                    (max start-column
+                         (min (+ start-column (length chunk))
+                              (if (< px x1)
+                                  start-column
+                                  (if (>= px x2)
+                                      (+ start-column (length chunk))
+                                      (chat-transcript-buffer-column-at-x
+                                       pane chunk start-column x1 px))))))))))))
+
+(defun chat-transcript-buffer-reveal-point (frame)
+  "把页偏移挪到能看见 point 的位置（折行后的屏幕行，不是源行）。"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (point-line (and pane (chat-transcript-buffer-point-line pane))))
+    (when (and pane view point-line (eikonal.clim:sheet-grafted-p pane))
+      (let ((scroll-before (chat-transcript-buffer-scroll pane)))
+      (let* ((text (chat-transcript-buffer-view-text view))
+             (width (max 80 (- (or (ignore-errors
+                                     (eikonal.clim:stream-text-margin pane))
+                                   (+ +chat-transcript-side-margin+ 640))
+                               +chat-transcript-side-margin+)))
+             (entries (chat-transcript-buffer-entries pane text width))
+             (point-column (chat-transcript-buffer-point-column pane))
+             (index (or (loop for entry in entries
+                              for i from 0
+                              when (and (= (second entry) point-line)
+                                        (<= (third entry) point-column)
+                                        (<= point-column
+                                            (+ (third entry) (length (first entry)))))
+                                return i)
+                        (loop for entry in entries
+                              for i from 0
+                              when (= (second entry) point-line)
+                                return i)))
+             (line-height (or (ignore-errors (eikonal.clim:stream-line-height pane))
+                              (round (* 18 *ui-scale*))))
+             (page-lines (max 1 (floor (- *chat-scroll-height*
+                                          (* 2 +chat-transcript-vertical-margin+))
+                                       line-height)))
+             (total (length entries))
+             (scroll (max 0 (min (chat-transcript-buffer-scroll pane)
+                                 (max 0 (- total page-lines)))))
+             (start (max 0 (- total page-lines scroll))))
+        (when index
+          (cond
+            ((< index start)
+             (setf scroll (- total page-lines index)))
+            ((>= index (+ start page-lines))
+             (setf scroll (- total index 1))))
+          (setf (chat-transcript-buffer-scroll pane)
+                (max 0 (min scroll (max 0 (- total page-lines)))))
+          (/= scroll-before (chat-transcript-buffer-scroll pane))))))))
+
+(defun chat-transcript-buffer-move (frame direction &key extend)
+  "移动缓冲区窗格的光标；EXTEND 为真、或已经设了 mark（C-SPC）时选区跟着长。
+
+方向是 :previous / :next / :left / :right。上下保留目标列（行长不同时先夹到行尾，
+再往下还回原来的那一列，跟编辑区一样）；左右越过行首/行尾时跨到相邻行。
+"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane))))
+    (when (and pane view)
+      (let* ((lines (chat-transcript-buffer-view-lines view))
+             (last (1- (length lines)))
+             (line (max 0 (min (or (chat-transcript-buffer-point-line pane) last) last)))
+             (column (max 0 (min (chat-transcript-buffer-point-column pane)
+                                 (chat-transcript-buffer-line-length view line))))
+             (goal (max (chat-transcript-buffer-goal-column pane) column))
+             (old-line line)
+             (old-column column)
+             (moved nil))
+        (labels ((line-length (line) (chat-transcript-buffer-line-length view line)))
+          (ecase direction
+            (:previous
+             (when (plusp line)
+               (decf line)
+               (setf column (min goal (line-length line))
+                     moved t)))
+            (:next
+             (when (< line last)
+               (incf line)
+               (setf column (min goal (line-length line))
+                     moved t)))
+            (:left
+             (cond
+               ((plusp column) (decf column) (setf moved t))
+               ((plusp line)
+                (decf line)
+                (setf column (line-length line) moved t))))
+            (:right
+             (cond
+               ((< column (line-length line)) (incf column) (setf moved t))
+               ((< line last)
+                (incf line)
+                (setf column 0 moved t)))))
+          (when moved
+            (let ((extending (or extend
+                                 (chat-transcript-buffer-anchor-line pane))))
+              (if (and extending
+                       (null (chat-transcript-buffer-anchor-line pane)))
+                  (setf (chat-transcript-buffer-anchor-line pane) old-line
+                        (chat-transcript-buffer-anchor-column pane) old-column)
+                  (unless extending
+                    (setf (chat-transcript-buffer-anchor-line pane) nil)))
+              (setf (chat-transcript-buffer-point-line pane) line
+                    (chat-transcript-buffer-point-column pane) column
+                    (chat-transcript-buffer-goal-column pane)
+                    (if (member direction '(:left :right))
+                        column
+                        (if (and (plusp goal) (member direction '(:previous :next)))
+                            goal
+                            column))))
+            (let ((scrolled (chat-transcript-buffer-reveal-point frame)))
+              (if (and (not scrolled)
+                       (null (chat-transcript-buffer-anchor-line pane))
+                       (chat-transcript-buffer-redraw-caret frame))
+                  t
+                  (chat-transcript-buffer-redraw frame pane)))
+            t))))))
+
+(defun chat-transcript-buffer-select-all (frame)
+  "选中整份视图文本。"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (or (chat-transcript-buffer-view pane)
+                             (build-chat-transcript-buffer-view frame)))))
+    (when (and pane view)
+      (let* ((lines (chat-transcript-buffer-view-lines view))
+             (last (max 0 (1- (length lines)))))
+        (setf (chat-transcript-buffer-anchor-line pane) 0
+              (chat-transcript-buffer-anchor-column pane) 0
+              (chat-transcript-buffer-point-line pane) last
+              (chat-transcript-buffer-point-column pane)
+              (chat-transcript-buffer-line-length view last)
+              (chat-transcript-buffer-goal-column pane) 0)
+        (chat-transcript-buffer-reveal-point frame)
+        (chat-transcript-buffer-redraw frame pane)
+        t))))
+
+(defun chat-transcript-buffer-selection-text (pane)
+  "选区里的文本；没有选区给 NIL。"
+  (let ((view (chat-transcript-buffer-view pane))
+        (anchor-line (chat-transcript-buffer-anchor-line pane))
+        (point-line (chat-transcript-buffer-point-line pane)))
+    (when (and view anchor-line point-line)
+      (let* ((anchor-column (chat-transcript-buffer-anchor-column pane))
+             (point-column (chat-transcript-buffer-point-column pane))
+             (start-line (if (chat-transcript-buffer-position<
+                              anchor-line anchor-column point-line point-column)
+                             anchor-line point-line))
+             (start-column (if (= start-line anchor-line) anchor-column point-column))
+             (end-line (if (= start-line anchor-line) point-line anchor-line))
+             (end-column (if (= end-line point-line) point-column anchor-column))
+             (lines (chat-transcript-buffer-view-lines view))
+             ;; 视图会因为折叠/新消息变短变长；锚点可能落在旧行号上（比如刚做过全选，
+             ;; 又在别处用 C-x t 把一串过程收了起来）。复制时按当前视图夹一次，
+             ;; 不要因为一个过期的行号把整个命令打崩。
+             (last (max 0 (1- (length lines))))
+             (start-line (max 0 (min start-line last)))
+             (end-line (max 0 (min end-line last)))
+             (start-column (max 0 (min start-column (length (aref lines start-line)))))
+             (end-column (max 0 (min end-column (length (aref lines end-line))))))
+        (when (or (< start-line end-line)
+                  (< start-column end-column))
+          (with-output-to-string (out)
+            (loop for line from start-line to end-line
+                  for text = (aref lines line)
+                  do (write-string
+                      (cond
+                        ((= start-line end-line)
+                         (subseq text start-column (min end-column (length text))))
+                        ((= line start-line) (subseq text start-column))
+                        ((= line end-line) (subseq text 0 (min end-column (length text))))
+                        (t text))
+                      out)
+                     (when (< line end-line)
+                       (write-char #\Newline out)))))))))
+
+(defun chat-transcript-buffer-copy (frame)
+  "把选区（没有选区时当前行）放进系统剪贴板。"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (line (and pane (chat-transcript-buffer-point-line pane)))
+         (text (or (and pane (chat-transcript-buffer-selection-text pane))
+                   (and view line
+                        (aref (chat-transcript-buffer-view-lines view)
+                              (max 0 (min line (1- (length
+                                                    (chat-transcript-buffer-view-lines view))))))))))
+    (if (and pane text (plusp (length text)))
+        (progn
+          (clime:publish-selection pane :clipboard text 'string)
+          (mini:display-message "已复制 ~d 字。" (length text))
+          t)
+        (progn
+          (mini:display-message "没有可复制的内容。")
+          nil))))
+
+(defun chat-transcript-buffer-item-key (item)
+  "折叠项的稳定身份（过程串取第一条消息，与旧面板 CHAT-FOLD-ITEM-KEY 一致）。"
+  (if (consp item) (first item) item))
+
+(defun chat-transcript-buffer-item-line (view item)
+  "ITEM（消息或过程串）在 VIEW 里的摘要行；找不到给 NIL。"
+  (let ((key (chat-transcript-buffer-item-key item))
+        (intervals (chat-transcript-buffer-view-intervals view)))
+    (loop for interval across intervals
+          for fold-item = (getf interval :fold-item)
+          for message = (getf interval :message)
+          when (or (and fold-item
+                        (eq (chat-transcript-buffer-item-key fold-item) key))
+                   (eq message key))
+            return (getf interval :start-line))))
+
+(defun chat-transcript-buffer-toggle-fold-at-point (frame)
+  "Tab / 点击：翻光标所在行的折叠摘要；不是折叠行就什么也不做。"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (line (and pane (chat-transcript-buffer-point-line pane))))
+    (when (and pane view line)
+      (let ((fold (gethash line (chat-transcript-buffer-view-fold-lines view))))
+        (when fold
+          (let ((item (getf fold :item)))
+            (toggle-chat-fold-item item)
+            (let* ((new-view (build-chat-transcript-buffer-view frame))
+                   (target (chat-transcript-buffer-item-line new-view item)))
+              (setf (chat-transcript-buffer-view pane) new-view
+                    (chat-transcript-buffer-view-stamp pane)
+                    (chat-transcript-buffer-view-signature frame)
+                    (chat-transcript-buffer-anchor-line pane) nil
+                    (chat-transcript-buffer-goal-column pane) 0)
+              (when target
+                (setf (chat-transcript-buffer-point-line pane) target
+                      (chat-transcript-buffer-point-column pane) 0))
+              (chat-transcript-buffer-reveal-point frame)
+              (chat-transcript-buffer-redraw frame pane)
+              t)))))))
+
 (defun display-chat-transcript-buffer (frame pane)
   "Draw one screenful of the rendered transcript buffer into PANE.
 
@@ -1525,6 +2323,11 @@ otherwise cost seconds per redraw just to create output records.
 Each row that belongs to a message carries a `chat-message-presentation`, so a
 click can describe it.
 "
+  ;; 真正的缓冲区窗格显示折叠视图（光标/选区/折叠）；旧面板的 C-c C-b 纯文本原型仍走
+  ;; 下面这段按消息镜像的代码。
+  (when (typep pane 'chat-transcript-buffer-pane)
+    (return-from display-chat-transcript-buffer
+      (display-chat-transcript-buffer-view frame pane)))
   (eikonal.clim:window-clear pane)
   ;; WINDOW-CLEAR 只清记录，不保证光标回到原点；第一次切换时残留的光标
   ;; 会把新页整体画低（行表仍是新 y，屏幕上却偏了一截）。
@@ -1608,8 +2411,7 @@ click can describe it.
                       (max +chat-transcript-vertical-margin+
                            (- height +chat-transcript-vertical-margin+
                               (* rows line-height)))
-                      +chat-transcript-vertical-margin+))
-               (page-rows '()))
+                      +chat-transcript-vertical-margin+)))
           ;; 一页几十行：把 force-output 压住，但**不要把整页包进一个复合记录**。
           ;; presentation 的命中测试只沿着输出的直接子记录找；包一层之后 Shift+左键就
           ;; 找不到任何消息（点击像是飘的/没反应）。这里每行直接进历史。
@@ -1620,157 +2422,78 @@ click can describe it.
                   for interval = (ignore-errors
                                   (chat-message-at-position buffer line-index 0))
                   for message = (and interval (getf interval :message))
-                  do (when (and message
-                               (plusp (length (string-trim '(#\Space #\Tab)
-                                                           chunk))))
-                       (push (list message y (+ y line-height)) page-rows))
-                     (if message
+                  do (if message
                          (eikonal.clim:with-output-as-presentation
                              (pane message 'chat-message-presentation)
                            (eikonal.clim:draw-text* pane chunk x (+ y line-ascent)))
                          (eikonal.clim:draw-text* pane chunk x (+ y line-ascent)))
                      (incf y line-height))
-            (setf (chat-transcript-buffer-page-rows pane)
-                  (nreverse page-rows)))
-          (eikonal.clim:stream-finish-output pane)))))
+          (eikonal.clim:stream-finish-output pane))))))
 
-(defun chat-buffer-message-at-pane-position (pane x y)
-  "The chat message whose drawn row covers (X, Y), or NIL.
-
-Uses the **output records that were actually drawn**, not the page-row table:
-the first toggle can leave that table from an earlier layout, while the pixels
-on screen are the ones the user is pointing at.  A presentation record for a
-blank row can be zero-width, so this is only the precise hit; the caller falls
-back to the row table for blank areas.
-"
-  (let* ((history (eikonal.clim:stream-output-history pane))
-         (children (and history
-                        (ignore-errors (eikonal.clim:output-record-children history))))
-         (best nil)
-         (best-area nil))
-    (when children
-      (loop for child in children
-            for object = (ignore-errors (eikonal.clim:presentation-object child))
-            when (typep object 'chat:chat-message)
-              do (multiple-value-bind (x1 y1 x2 y2)
-                     (ignore-errors (eikonal.clim:bounding-rectangle* child))
-                   (when (and x1 y1 x2 y2
-                              (<= x1 x x2) (<= y1 y y2)
-                              (< (* (- x2 x1) (- y2 y1))
-                                 (or best-area most-positive-fixnum)))
-                     (setf best object
-                           best-area (* (- x2 x1) (- y2 y1)))))))
-    best))
-
-(defun chat-buffer-nearest-page-row (pane y)
-  "离 Y 最近的消息行；落在两行之间时优先取下面那一行。"
-  (let ((best nil) (best-distance nil))
-    (dolist (row (chat-transcript-buffer-page-rows pane))
-      (let* ((y1 (second row))
-             (y2 (third row))
-             (distance (cond ((< y y1) (- y1 y))
-                             ((> y y2) (- y y2))
-                             (t 0))))
-        (when (or (null best)
-                  (< distance best-distance)
-                  (and (= distance best-distance)
-                       (< y1 (second best))))
-          (setf best row best-distance distance))))
-    best))
+;;; 下面三个方法**覆盖**上面原型里的左键行为：新窗格现在先落光标，拖动选字；Shift+左键
+;;; 仍走消息 presentation（describe），点折叠摘要仍翻框。
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-buffer-pane)
                                       (event eikonal.clim:pointer-button-press-event))
-  "Describe the message under a plain left click.
-
-The page is synchronised and redrawn first so the hit test and the pixels come
-from the same pass; the presentation records are tried before the page-row
-table, and clicks below the status bar/scroller viewport are ignored.
-"
-  (handler-case
-      (progn
-        (ignore-errors
-          (let ((frame (eikonal.clim:pane-frame pane)))
-            (when frame
-              (when (fboundp 'update-chat-transcript-pane)
-                (update-chat-transcript-pane frame))
-              (refresh-chat-buffer-pane frame))))
-        (let* ((native-x (or (ignore-errors (eikonal.clim:pointer-event-native-x event))
-                             (eikonal.clim:pointer-event-x event)))
-               (native-y (or (ignore-errors (eikonal.clim:pointer-event-native-y event))
-                             (eikonal.clim:pointer-event-y event)))
-               (delta (multiple-value-list
-                       (ignore-errors
-                        (eikonal.clim:transform-position
-                         (eikonal.clim:sheet-delta-transformation
-                          pane
-                          (eikonal.clim:frame-top-level-sheet
-                           (eikonal.clim:pane-frame pane)))
-                         0 0))))
-               (scale-y (if delta
-                            (let ((v (ignore-errors
-                                      (nth-value 1
-                                                 (eikonal.clim:transform-position
-                                                  (eikonal.clim:sheet-delta-transformation
-                                                   pane
-                                                   (eikonal.clim:frame-top-level-sheet
-                                                    (eikonal.clim:pane-frame pane)))
-                                                  0 1)))))
-                              (if (and v (plusp v)) v 1))
-                            1))
-               (scale-x (if delta
-                            (let ((v (ignore-errors
-                                      (nth-value 0
-                                                 (eikonal.clim:transform-position
-                                                  (eikonal.clim:sheet-delta-transformation
-                                                   pane
-                                                   (eikonal.clim:frame-top-level-sheet
-                                                    (eikonal.clim:pane-frame pane)))
-                                                  1 0)))))
-                              (if (and v (plusp v)) v 1))
-                            1))
-               (pane-x (if delta (/ (- native-x (first delta)) scale-x)
-                           (eikonal.clim:pointer-event-x event)))
-               (pane-y (if delta (/ (- native-y (second delta)) scale-y)
-                           (eikonal.clim:pointer-event-y event)))
-               (record-message
-                 (or (chat-buffer-message-at-pane-position pane pane-x pane-y)
-                     (chat-buffer-message-at-pane-position
-                      pane
-                      (eikonal.clim:pointer-event-x event)
-                      (eikonal.clim:pointer-event-y event))))
-               (status (ignore-errors
-                        (eikonal.editor.base::frame-chat-status
-                         (eikonal.clim:pane-frame pane))))
-               (status-top
-                 (and status
-                      (nth-value 1
-                                 (eikonal.clim:transform-position
-                                  (eikonal.clim:sheet-native-transformation status)
-                                  0 0))))
-               (below-status (and status-top (>= native-y status-top)))
-               (viewport (ignore-errors (eikonal.clim:sheet-parent pane)))
-               (viewport-bottom
-                 (and viewport
-                      (ignore-errors
-                       (nth-value 3
-                                  (eikonal.clim:bounding-rectangle* viewport)))))
-               (below-viewport (and viewport-bottom
-                                    (>= native-y viewport-bottom)))
-               (row (chat-buffer-nearest-page-row pane pane-y))
-               (message (or record-message (and row (first row)))))
-          (when (and message (not below-status) (not below-viewport))
-            (com-describe-chat-message message)
-            t)))
-    (error () nil)))
+  "左键：落光标（Shift 时 describe 那条消息）；拖动开始选区；点折叠摘要翻框。"
+  (let ((frame (eikonal.clim:pane-frame pane)))
+    (cond
+      ;; Shift + 左键：presentation（CHAT-MESSAGE-PRESENTATION）在 chat-render 里绑的就是它。
+      ((logtest (eikonal.clim:event-modifier-state event)
+                eikonal.clim.internals::+shift-key+)
+       (chat-dispatch-presentation-click pane event)
+       t)
+      (t
+       (multiple-value-bind (line column)
+           (chat-transcript-buffer-position-at-pane
+            pane (eikonal.clim:pointer-event-x event)
+            (eikonal.clim:pointer-event-y event))
+         (when line
+           (chat-transcript-buffer-focus frame :line line :column column)
+           (let* ((view (chat-transcript-buffer-view pane))
+                  (fold (and view
+                             (gethash line
+                                      (chat-transcript-buffer-view-fold-lines view)))))
+             (cond
+               ;; 折叠摘要：点一下翻框，不进入拖选。
+               (fold
+                (chat-transcript-buffer-toggle-fold-at-point frame))
+               (t
+                (setf (chat-transcript-buffer-anchor-line pane) line
+                      (chat-transcript-buffer-anchor-column pane) column
+                      (chat-transcript-buffer-dragging-p pane) t)
+                (chat-transcript-buffer-redraw frame pane)))))
+         t)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-buffer-pane)
-                                      (event eikonal.clim.extensions:pointer-scroll-event))
-  "鼠标滚轮翻页：向上滚看旧消息，向下滚回新消息。"
-  (let ((delta (eikonal.clim.extensions:pointer-event-delta-y event)))
-    (unless (zerop delta)
-      (chat-transcript-buffer-scroll-by (eikonal.clim:pane-frame pane)
-                                        (* 3 delta))))
-  nil)
+                                      (event eikonal.clim:pointer-motion-event))
+  "按住左键拖：point 跟着鼠标走，选区从按下的那一格长出来。"
+  (when (chat-transcript-buffer-dragging-p pane)
+    (multiple-value-bind (line column)
+        (chat-transcript-buffer-position-at-pane
+         pane (eikonal.clim:pointer-event-x event) (eikonal.clim:pointer-event-y event))
+      (when line
+        (setf (chat-transcript-buffer-point-line pane) line
+              (chat-transcript-buffer-point-column pane) column
+              (chat-transcript-buffer-goal-column pane) column)
+        (chat-transcript-buffer-reveal-point (eikonal.clim:pane-frame pane))
+        (chat-transcript-buffer-redraw (eikonal.clim:pane-frame pane) pane)))
+    t))
+
+(defmethod eikonal.clim:handle-event ((pane chat-transcript-buffer-pane)
+                                      (event eikonal.clim:pointer-button-release-event))
+  "松开左键：拖过就留下选区；只是点一下就把 anchor 收掉。"
+  (declare (ignore event))
+  (when (chat-transcript-buffer-dragging-p pane)
+    (setf (chat-transcript-buffer-dragging-p pane) nil)
+    (when (and (chat-transcript-buffer-anchor-line pane)
+               (= (chat-transcript-buffer-anchor-line pane)
+                  (chat-transcript-buffer-point-line pane))
+               (= (chat-transcript-buffer-anchor-column pane)
+                  (chat-transcript-buffer-point-column pane)))
+      (setf (chat-transcript-buffer-anchor-line pane) nil))
+    (chat-transcript-buffer-redraw (eikonal.clim:pane-frame pane) pane))
+  t)
 
 (defun display-chat-transcript (frame pane)
   "把这一块面板的整段对话画出来（重画前 CLIM 已经清过窗格）。
@@ -1969,6 +2692,9 @@ dsh web 的滚动归属：读者在底部时新内容跟着走；读者翻上去
       ;; 读者翻在上面时别把新消息甩到底部（与旧面板的滚动归属一致）。
       (let ((at-bottom (zerop (chat-transcript-buffer-scroll pane))))
         (update-chat-transcript-buffer frame :buffer buffer :force t)
+        ;; 消息变了，视图必须重建（指纹只看总长度，流式里等长替换 / 摘要换字看不出来）。
+        (setf (chat-transcript-buffer-view pane) nil
+              (chat-transcript-buffer-view-stamp pane) nil)
         (when (and refresh (eikonal.clim:sheet-grafted-p pane))
           (refresh-chat-buffer-pane frame :follow at-bottom))))
     pane))

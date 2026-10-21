@@ -49,10 +49,23 @@
     (when pane
       (setf (pane:previous-command pane) command))))
 
+(defgeneric command-inhibits-frame-redisplay-p (frame command)
+  (:documentation "Does COMMAND already redraw everything it changed itself?
+
+When true, EXECUTE-FRAME-COMMAND skips the frame-wide REDISPLAY-FRAME-PANES that
+follows every command.  The chat output pane needs this: its cursor commands
+redraw the two character cells they touch, and a frame-wide redisplay also
+re-runs UPDATE-VIEW on the editor and chat input buffers — measured ~70ms per
+arrow key even when those panes are hidden.
+")
+  (:method ((frame frame-mixin) command)
+    (declare (ignore frame command))
+    nil))
+
 (defmethod eikonal.clim:execute-frame-command :around ((frame frame-mixin) command)
-  (declare (ignore command))
   (call-next-method)
-  (when (eq frame eikonal.clim:*application-frame*)
+  (when (and (eq frame eikonal.clim:*application-frame*)
+             (not (command-inhibits-frame-redisplay-p frame command)))
     (eikonal.clim:redisplay-frame-panes frame)))
 
 (defgeneric find-applicable-command-table (frame)
