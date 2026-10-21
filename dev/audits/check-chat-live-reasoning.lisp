@@ -148,7 +148,7 @@
 
 (let* ((workspace #p"/tmp/eikonal-chat-audit/live-reasoning-project/")
        (_ (ensure-directories-exist workspace))
-       (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
+       (backend (make-instance 'eikonal.chat.harness:harness.chat.backend
                                :profile :minimal
                                :config-overrides (list :provider "scripted"
                                                        :model "scripted")))
@@ -175,7 +175,7 @@
       (check "摘掉之后事件不再进实时槽"
              (string= "" (eikonal.chat:chat-session-live-reasoning session))
              (format nil "~s" (eikonal.chat:chat-session-live-reasoning session))))
-    (eikonal.chat.harness:harness-chat-backend-stop backend)))
+    (eikonal.chat.harness:harness.chat.backend.stop backend)))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

@@ -1,7 +1,7 @@
 ;;; 取证：滚动时可视行范围与「真正画了哪些行」。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./eikonal-repl-up.sh
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh probe-scroll.lisp
 ;;;
 ;;; 要回答的是：滚下去之后 (a) 视图认得的可视行范围对不对，(b) 重放真的把
@@ -14,7 +14,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(start-climacs)
+(start-eikonal)
 
 (defparameter *snap-dir* "/home/crf/.quicklisp/local-projects/eikonal/dev/snapshots/")
 
@@ -26,7 +26,7 @@
            (let* ((view (eikonal.clim:stream-default-view (find-text-pane)))
                   (buffer (eikonal.base:buffer
                            (eikonal.base:analyzer
-                            (eikonal.clim.base:climacs-view view))))
+                            (eikonal.editor.base:eikonal.view view))))
                   (cursor (eikonal.text.editing:point buffer)))
              (when (< (eikonal.cluffer:line-count buffer) 60)
                ;; 用 text.editing 的 INSERT-ITEMS：它认得 #\Newline（走 SPLIT-LINE），
@@ -47,20 +47,20 @@
        (let* ((pane (find-text-pane frame))
               (view (eikonal.clim:stream-default-view pane))
               (analyzer (eikonal.base:analyzer
-                         (eikonal.clim.base:climacs-view view)))
+                         (eikonal.editor.base:eikonal.view view)))
               (region (eikonal.clim:pane-viewport-region pane)))
          (multiple-value-bind (l top r bottom)
              (eikonal.clim:bounding-rectangle* region)
            (declare (ignore l r))
-           (let ((first (eikonal.clim.base:view-line-at-y view top))
-                 (last (eikonal.clim.base:view-line-at-y view (max 0 (1- bottom)))))
+           (let ((first (eikonal.editor.base:view-line-at-y view top))
+                 (last (eikonal.editor.base:view-line-at-y view (max 0 (1- bottom)))))
              (list :scroll (pane-scroll-y frame)
                    :region-y (list (round top) (round bottom))
                    :first first
                    :last last
                    :expected-count (1+ (- last first))
                    :painted (sort (loop for k being the hash-keys
-                                          of (eikonal.clim.view.fundamental::line-fingerprints
+                                          of (eikonal.editor.fundamental-view::line-fingerprints
                                               analyzer)
                                         collect k)
                                   #'<)))))))))

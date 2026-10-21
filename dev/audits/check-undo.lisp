@@ -24,7 +24,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -74,17 +74,17 @@
   (let ((eikonal.base:*undo-recording*      t)
         (eikonal.base:*undo-touched-buffers* '())
         (eikonal.base:*undo-direction*      :undo))
-    (unless (eikonal.clim.base::undo-amalgamating-command-p command)
+    (unless (eikonal.editor.base::undo-amalgamating-command-p command)
       (eikonal.base:seal-undo-group buffer))
     (unwind-protect (funcall thunk)
-      (unless (eikonal.clim.base::undo-amalgamating-command-p command)
+      (unless (eikonal.editor.base::undo-amalgamating-command-p command)
         (dolist (buffer eikonal.base:*undo-touched-buffers*)
           (eikonal.base:seal-undo-group buffer))))))
 
 (defun type-command (buffer char)
   "当作一次 COM-INSERT-ITEM 命令插一个字符。"
   (let ((cursor (eikonal.text.editing:point buffer)))
-    (run-command (list 'eikonal.clim.base::com-insert-item char) buffer
+    (run-command (list 'eikonal.editor.base::com-insert-item char) buffer
                  (lambda () (eikonal.text.editing:insert-item cursor char)))))
 
 (defun type-command-string (buffer string)
@@ -95,7 +95,7 @@
   "当作一次删除命令：删掉 POINT 处那一个 item（C-d 走的就是这条路）。"
   (let ((cursor (eikonal.text.editing:point buffer)))
     (setf (eikonal.cluffer:cursor-position cursor) position)
-    (run-command '(eikonal.clim.base::com-delete-item) buffer
+    (run-command '(eikonal.editor.base::com-delete-item) buffer
                  (lambda () (eikonal.text.editing:delete-item-forward cursor)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -178,7 +178,7 @@
     ;; 把 POINT 挪到第二行行首，Backspace 一下：合行。
     (eikonal.cluffer:detach-cursor cursor)
     (eikonal.cluffer:attach-cursor cursor (eikonal.cluffer:find-line buffer 1) 0)
-    (run-command '(eikonal.clim.base::com-erase-item) buffer
+    (run-command '(eikonal.editor.base::com-erase-item) buffer
                  (lambda () (eikonal.text.editing:delete-item-backward cursor))))
   (check "Backspace 在行首把两行并起来" (equal (text-of buffer) "abcdef")
          (format nil "~s" (text-of buffer)))
@@ -368,12 +368,12 @@
         (:command (eikonal.clim:command-menu-item-value item))
         (otherwise nil)))))
 
-(let* ((table (eikonal.clim:find-command-table 'eikonal.clim.base::global-table))
+(let* ((table (eikonal.clim:find-command-table 'eikonal.editor.base::global-table))
        (fundamental (eikonal.clim:find-command-table
-                     'eikonal.clim.view.fundamental:fundamental-table))
+                     'eikonal.editor.fundamental-view:fundamental-table))
        (prefix (bound-command table #\x :control))
-       (undo (list 'eikonal.clim.base::com-undo))
-       (redo (list 'eikonal.clim.base::com-redo)))
+       (undo (list 'eikonal.editor.base::com-undo))
+       (redo (list 'eikonal.editor.base::com-redo)))
   ;; 按键绑在 global-table 上，而文本窗格查的是 fundamental-table（它继承前者）——
   ;; 两件事都要验：绑定在不在，以及编辑区那张表真的继承得到。MAP-OVER-COMMAND-TABLE-
   ;; KEYSTROKES 默认**不**看继承（INHERIT-KEYSTROKES 是另一回事），所以这里分开验。
@@ -392,14 +392,14 @@
          (format nil "~s" (bound-command table #\? :control))))
 
 (check "打字的命令算合并（普通字符）"
-       (eikonal.clim.base::undo-amalgamating-command-p
-        (list 'eikonal.clim.base::com-insert-item #\a)))
+       (eikonal.editor.base::undo-amalgamating-command-p
+        (list 'eikonal.editor.base::com-insert-item #\a)))
 (check "换行的 command 不算合并"
-       (not (eikonal.clim.base::undo-amalgamating-command-p
-             (list 'eikonal.clim.base::com-insert-item #\Newline))))
+       (not (eikonal.editor.base::undo-amalgamating-command-p
+             (list 'eikonal.editor.base::com-insert-item #\Newline))))
 (check "删除命令不算合并"
-       (not (eikonal.clim.base::undo-amalgamating-command-p
-             '(eikonal.clim.base::com-delete-item))))
+       (not (eikonal.editor.base::undo-amalgamating-command-p
+             '(eikonal.editor.base::com-delete-item))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)

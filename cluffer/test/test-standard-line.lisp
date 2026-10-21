@@ -5,16 +5,16 @@
         (random (1+ (eikonal.cluffer:item-count cursor)))))
 
 (defun random-insertions-iteration ()
-  (let ((linea (make-instance 'eikonal.cluffer.simple.line:line))
-        (lineb (make-instance 'eikonal.cluffer.standard.line:closed-line))
+  (let ((linea (make-instance 'eikonal.cluffer.simple-line:line))
+        (lineb (make-instance 'eikonal.cluffer.standard-line:closed-line))
         (cursorla (make-instance
-                      'eikonal.cluffer.simple.line:left-sticky-cursor))
+                      'eikonal.cluffer.simple-line:left-sticky-cursor))
         (cursorra (make-instance
-                      'eikonal.cluffer.simple.line:right-sticky-cursor))
+                      'eikonal.cluffer.simple-line:right-sticky-cursor))
         (cursorlb (make-instance
-                      'eikonal.cluffer.standard.line:left-sticky-cursor))
+                      'eikonal.cluffer.standard-line:left-sticky-cursor))
         (cursorrb (make-instance
-                      'eikonal.cluffer.standard.line:right-sticky-cursor)))
+                      'eikonal.cluffer.standard-line:right-sticky-cursor)))
     (eikonal.cluffer:attach-cursor cursorla linea)
     (eikonal.cluffer:attach-cursor cursorra linea)
     (eikonal.cluffer:attach-cursor cursorlb lineb)
@@ -44,16 +44,16 @@
         do (random-insertions-iteration)))
 
 (defun random-deletions-iteration ()
-  (let ((linea (make-instance 'eikonal.cluffer.simple.line:line))
-        (lineb (make-instance 'eikonal.cluffer.standard.line:closed-line))
+  (let ((linea (make-instance 'eikonal.cluffer.simple-line:line))
+        (lineb (make-instance 'eikonal.cluffer.standard-line:closed-line))
         (cursorla (make-instance
-                      'eikonal.cluffer.simple.line:left-sticky-cursor))
+                      'eikonal.cluffer.simple-line:left-sticky-cursor))
         (cursorra (make-instance
-                      'eikonal.cluffer.simple.line:right-sticky-cursor))
+                      'eikonal.cluffer.simple-line:right-sticky-cursor))
         (cursorlb (make-instance
-                      'eikonal.cluffer.standard.line:left-sticky-cursor))
+                      'eikonal.cluffer.standard-line:left-sticky-cursor))
         (cursorrb (make-instance
-                      'eikonal.cluffer.standard.line:right-sticky-cursor)))
+                      'eikonal.cluffer.standard-line:right-sticky-cursor)))
     (eikonal.cluffer:attach-cursor cursorla linea)
     (eikonal.cluffer:attach-cursor cursorra linea)
     (eikonal.cluffer:attach-cursor cursorlb lineb)

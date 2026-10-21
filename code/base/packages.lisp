@@ -239,4 +239,4 @@
    #:expose-view
    #:application
    #:views
-   #:climacs-error))
+   #:eikonal.error))

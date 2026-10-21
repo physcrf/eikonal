@@ -3,7 +3,7 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.math" :silent t))
 
 (defun size-of (formula)
@@ -17,8 +17,8 @@
 
 (format t "~&@@@ 1) 公式对象 = ~s~%" *quadratic*)
 (format t "~&@@@ 2) inline-object-p = ~s  presentation 类型 = ~s~%"
-        (eikonal.clim.base:inline-object-p *quadratic*)
-        (eikonal.clim.base:inline-object-presentation-type *quadratic*))
+        (eikonal.editor.base:inline-object-p *quadratic*)
+        (eikonal.editor.base:inline-object-presentation-type *quadratic*))
 (format t "~&@@@ 3) 度量 = ~s~%" (size-of *quadratic*))
 
 ;; 对几个表达式逐个量

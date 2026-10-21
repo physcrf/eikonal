@@ -18,7 +18,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -58,21 +58,21 @@
 
 (check "时间写成 HH:MM（本机时区的墙上时间）"
        (string= "09:45"
-                (eikonal.clim.base::chat-format-message-time
+                (eikonal.editor.base::chat-format-message-time
                  (eikonal.chat:make-chat-message
                   :user "x" :timestamp (encode-universal-time 30 45 9 1 1 2024))))
-       (eikonal.clim.base::chat-format-message-time
+       (eikonal.editor.base::chat-format-message-time
         (eikonal.chat:make-chat-message
          :user "x" :timestamp (encode-universal-time 30 45 9 1 1 2024))))
 
 (check "个位小时 / 分钟补零（8:05 写成 08:05）"
        (string= "08:05"
-                (eikonal.clim.base::chat-format-message-time
+                (eikonal.editor.base::chat-format-message-time
                  (eikonal.chat:make-chat-message
                   :user "x" :timestamp (encode-universal-time 0 5 8 1 1 2024)))))
 
 (check "没有时间戳就不写时间（旧会话）"
-       (null (eikonal.clim.base::chat-format-message-time
+       (null (eikonal.editor.base::chat-format-message-time
               (eikonal.chat:make-chat-message :user "x" :timestamp nil))))
 
 ;;; ---------------------------------------------------------------------------
@@ -80,15 +80,15 @@
 ;;; ---------------------------------------------------------------------------
 
 (check "你的正文是靠右画的那条"
-       (eikonal.clim.base::chat-user-message-p
+       (eikonal.editor.base::chat-user-message-p
         (eikonal.chat:make-chat-message :user "我说的")))
 
 (check "助手的正文不靠右（仍靠左）"
-       (not (eikonal.clim.base::chat-user-message-p
+       (not (eikonal.editor.base::chat-user-message-p
              (eikonal.chat:make-chat-message :assistant "它说的"))))
 
 (check "用户的非正文（过程 / 系统类）不靠右"
-       (not (eikonal.clim.base::chat-user-message-p
+       (not (eikonal.editor.base::chat-user-message-p
              (eikonal.chat:make-chat-message :user "过程" :kind :reasoning))))
 
 ;;; ---------------------------------------------------------------------------
@@ -110,7 +110,7 @@
        (interrupt (eikonal.chat:make-chat-message
                    :assistant "这一回合被打断了。" :kind :interrupt))
        (blank-p (lambda (previous item)
-                  (eikonal.clim.base::chat-blank-line-before-p previous item))))
+                  (eikonal.editor.base::chat-blank-line-before-p previous item))))
   (check "上一项是助手回答时，你那条之前空一行"
          (funcall blank-p answer ask))
   (check "会话第一句（前面没东西）不空行"
@@ -147,33 +147,33 @@
 ;;; 下面的时间。这里钉住「不是 :BOLD」；框与靠右的排版在真窗口探针里。
 
 (check "你那条的正文是常规字重（不是粗体）"
-       (let ((style (eikonal.clim.base::chat-message-text-style
+       (let ((style (eikonal.editor.base::chat-message-text-style
                      (eikonal.chat:make-chat-message :user "我说的"))))
          (eq (eikonal.clim:text-style-face style) :roman))
        (format nil "~s"
-               (eikonal.clim.base::chat-message-text-style
+               (eikonal.editor.base::chat-message-text-style
                 (eikonal.chat:make-chat-message :user "我说的"))))
 
 (check "助手正文没被牵连（仍是窗格默认那一档）"
-       (eq (eikonal.clim.base::chat-message-text-style
+       (eq (eikonal.editor.base::chat-message-text-style
             (eikonal.chat:make-chat-message :assistant "它说的"))
-           eikonal.clim.base::*info-pane-text-style*))
+           eikonal.editor.base::*info-pane-text-style*))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 宽度量不到时的兜底
 ;;; ---------------------------------------------------------------------------
 
 (check "面板宽度量不到（不是扩展输出流）时退回 600，不是 NIL"
-       (eql 600 (eikonal.clim.base::chat-page-width (make-string-output-stream))))
+       (eql 600 (eikonal.editor.base::chat-page-width (make-string-output-stream))))
 
 (check "用户气泡的尺寸照 dsh：内边距 14/5、最大宽度 82%"
-       (and (= 14 eikonal.clim.base::+chat-user-message-border-padding-x+)
-            (= 5 eikonal.clim.base::+chat-user-message-border-padding-y+)
-            (= 0.82 eikonal.clim.base::+chat-user-message-max-width-fraction+))
+       (and (= 14 eikonal.editor.base::+chat-user-message-border-padding-x+)
+            (= 5 eikonal.editor.base::+chat-user-message-border-padding-y+)
+            (= 0.82 eikonal.editor.base::+chat-user-message-max-width-fraction+))
        (format nil "~s / ~s / ~s"
-               eikonal.clim.base::+chat-user-message-border-padding-x+
-               eikonal.clim.base::+chat-user-message-border-padding-y+
-               eikonal.clim.base::+chat-user-message-max-width-fraction+))
+               eikonal.editor.base::+chat-user-message-border-padding-x+
+               eikonal.editor.base::+chat-user-message-border-padding-y+
+               eikonal.editor.base::+chat-user-message-max-width-fraction+))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

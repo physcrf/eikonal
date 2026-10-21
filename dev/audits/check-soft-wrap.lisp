@@ -15,8 +15,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *failures* 0)
 
@@ -34,51 +34,51 @@
     (when object-at
       (setf (eikonal.cluffer:cursor-position cursor) object-at)
       (eikonal.cluffer:insert-item cursor
-                           (eikonal.clim.base:make-box-object
+                           (eikonal.editor.base:make-box-object
                             :name "wide" :width 150 :height 20 :ascent 20)))
     buffer))
 
 (defun make-view (stream buffer)
   (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
-         (record (eikonal.clim.base:output-history clim-view)))
+         (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
+         (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
     (setf (eikonal.clim:stream-default-view stream) clim-view)
     ;; 真实编辑器在 UPDATE-VIEW 里从 pane 视口设这个值；测试里显式给。
-    (setf (eikonal.clim.base:view-wrap-width clim-view) *wrap-width*)
+    (setf (eikonal.editor.base:view-wrap-width clim-view) *wrap-width*)
     (eikonal.base:update-view-from-analyzer syntax-view record)
     clim-view))
 
 (defun layout-of (view)
-  (let* ((record (eikonal.clim.base:output-history view))
-         (stream (eikonal.clim.base:view-stream view)))
-    (eikonal.clim.view.fundamental::line-layout-for
+  (let* ((record (eikonal.editor.base:output-history view))
+         (stream (eikonal.editor.base:view-stream view)))
+    (eikonal.editor.fundamental-view::line-layout-for
      record stream 0
-     (eikonal.clim.view.fundamental::contents-of-line record 0))))
+     (eikonal.editor.fundamental-view::contents-of-line record 0))))
 
 (defun ranges (layout)
   (mapcar (lambda (row)
-            (cons (eikonal.clim.view.fundamental::row-start row)
-                  (eikonal.clim.view.fundamental::row-end row)))
-          (eikonal.clim.view.fundamental::line-layout-rows layout)))
+            (cons (eikonal.editor.fundamental-view::row-start row)
+                  (eikonal.editor.fundamental-view::row-end row)))
+          (eikonal.editor.fundamental-view::line-layout-rows layout)))
 
 (defun row-strings (layout contents)
   (mapcar (lambda (row)
             (with-output-to-string (out)
               (dolist (segment
-                       (eikonal.clim.view.fundamental::row-segments row))
-                (unless (eq (eikonal.clim.view.fundamental::segment-kind
+                       (eikonal.editor.fundamental-view::row-segments row))
+                (unless (eq (eikonal.editor.fundamental-view::segment-kind
                              segment)
                             :object)
                   (write-string
-                   (eikonal.clim.view.fundamental::segment-string segment)
+                   (eikonal.editor.fundamental-view::segment-string segment)
                    out)))))
-          (eikonal.clim.view.fundamental::line-layout-rows layout)))
+          (eikonal.editor.fundamental-view::line-layout-rows layout)))
 
 (defun row-row-widths (layout)
-  (mapcar #'eikonal.clim.view.fundamental::row-width
-          (eikonal.clim.view.fundamental::line-layout-rows layout)))
+  (mapcar #'eikonal.editor.fundamental-view::row-width
+          (eikonal.editor.fundamental-view::line-layout-rows layout)))
 
 (defun dark-p (pixel)
   (and (> (ldb (byte 8 24) pixel) 128)
@@ -99,7 +99,7 @@
 
 (defparameter *result* (make-hash-table))
 
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+(eikonal.clim.raster-image:with-output-to-rgba-pattern
     (stream :width *wrap-width* :height 300)
   (setf (gethash :text-height *result*)
         (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))
@@ -107,41 +107,41 @@
   (let* ((buffer (make-buffer "aaaaaaaaaaaaaaaaaaaa"))
          (view (make-view stream buffer))
          (layout (layout-of view))
-         (contents (eikonal.clim.view.fundamental::contents-of-line
-                    (eikonal.clim.base:output-history view) 0)))
+         (contents (eikonal.editor.fundamental-view::contents-of-line
+                    (eikonal.editor.base:output-history view) 0)))
     (setf (gethash :a-ranges *result*) (ranges layout)
           (gethash :a-widths *result*) (row-row-widths layout)
           (gethash :a-height *result*)
-          (eikonal.clim.base:view-line-height view 0)
+          (eikonal.editor.base:view-line-height view 0)
           (gethash :a-layout-width *result*)
-          (eikonal.clim.base:view-layout-width view))
+          (eikonal.editor.base:view-layout-width view))
     ;; 光标：列 15 在第二行
     (setf (gethash :a-caret *result*)
           (multiple-value-list
-           (eikonal.clim.base:view-position-pixels view 0 15)))
+           (eikonal.editor.base:view-position-pixels view 0 15)))
     ;; 命中：第二行中间（y = 第一行高 + 一半）
-    (let ((y (+ (eikonal.clim.view.fundamental::row-ascent
-                 (first (eikonal.clim.view.fundamental::line-layout-rows
+    (let ((y (+ (eikonal.editor.fundamental-view::row-ascent
+                 (first (eikonal.editor.fundamental-view::line-layout-rows
                          layout)))
-                (/ (eikonal.clim.view.fundamental::row-ascent
-                    (second (eikonal.clim.view.fundamental::line-layout-rows
+                (/ (eikonal.editor.fundamental-view::row-ascent
+                    (second (eikonal.editor.fundamental-view::line-layout-rows
                              layout)))
                    2))))
       (setf (gethash :a-hit *result*)
             (multiple-value-list
-             (eikonal.clim.base:view-position-at-pixel
+             (eikonal.editor.base:view-position-at-pixel
               ;; 24 是行内位置，加上 view 给每一行留的那圈内边距才是窗格坐标 ——
               ;; VIEW-POSITION-AT-PIXEL 收的是后者（见 view 的 LINE-INSET）。
-              view (+ eikonal.clim.view.fundamental::*text-margin* 24 2) y))))
+              view (+ eikonal.editor.fundamental-view::*text-margin* 24 2) y))))
     ;; 画出来：第二行的 y 区间里有墨迹
-    (let* ((image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+    (let* ((image (eikonal.clim.raster-image:with-output-to-rgba-pattern
                       (canvas :width *wrap-width* :height 300)
                     (setf (eikonal.clim:stream-default-view canvas) view)
-                    (eikonal.clim.view.fundamental::draw-line
-                     canvas (eikonal.clim.base:output-history view)
+                    (eikonal.editor.fundamental-view::draw-line
+                     canvas (eikonal.editor.base:output-history view)
                      contents 0)))
-           (rows (eikonal.clim.view.fundamental::line-layout-rows layout))
-           (row1-top (eikonal.clim.view.fundamental::row-ascent
+           (rows (eikonal.editor.fundamental-view::line-layout-rows layout))
+           (row1-top (eikonal.editor.fundamental-view::row-ascent
                       (first rows))))
       (setf (gethash :a-ink-row0 *result*)
             (count-dark-in-band image 0 (1- (ceiling row1-top)))
@@ -152,8 +152,8 @@
   (let* ((buffer (make-buffer "aaaa bbbb cccc dddd"))
          (view (make-view stream buffer))
          (layout (layout-of view))
-         (contents (eikonal.clim.view.fundamental::contents-of-line
-                    (eikonal.clim.base:output-history view) 0)))
+         (contents (eikonal.editor.fundamental-view::contents-of-line
+                    (eikonal.editor.base:output-history view) 0)))
     (setf (gethash :b-ranges *result*) (ranges layout)
           (gethash :b-strings *result*) (row-strings layout contents)))
 
@@ -174,7 +174,7 @@
          (view (make-view stream buffer)))
     (flet ((neighbor (line column direction)
              (multiple-value-list
-              (eikonal.clim.base::display-row-neighbor
+              (eikonal.editor.base::display-row-neighbor
                view line column direction))))
       (setf (gethash :e-down-from-first *result*) (neighbor 0 0 :forward)
             (gethash :e-up-from-second  *result*) (neighbor 0 12 :backward)
@@ -233,7 +233,7 @@
   ;; 还要加上 view 给每一行留的那圈内边距。
   (check "第二行的 caret x 是窗格坐标里的位置（行内 24 + 内边距）"
          (< (abs (- (first (gethash :a-caret *result*))
-                    (+ eikonal.clim.view.fundamental::*text-margin* 24)))
+                    (+ eikonal.editor.fundamental-view::*text-margin* 24)))
             1)
          (format nil "~s" (gethash :a-caret *result*)))
   (check "命中第二行得到行内列"

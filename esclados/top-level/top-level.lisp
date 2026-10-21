@@ -1,4 +1,4 @@
-(cl:in-package #:eikonal.esclados.top.level)
+(cl:in-package #:eikonal.esclados.top-level)
 
 (defgeneric top-level
     (frame

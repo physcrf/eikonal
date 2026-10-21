@@ -4,7 +4,7 @@
 要改三处，缺一不可：
 
 1. **.asd 文件名**：ASDF 要求「主系统的名字」与「文件名」一致，
-   mcclim.asd 必须定义 mcclim；改成 eikonal.mcclim 之后文件名也得跟着改。
+   eikonal.clim.asd 必须定义 eikonal.clim；改名之后文件名也得跟着改。
 2. **.asd 内容**：defsystem 的名字，以及所有 :depends-on / :defsystem-depends-on /
    :in-order-to 里引用的系统名。.asd 里出现的字符串只要**恰好等于**已知系统名，
    就当作系统引用改掉（组件名如 "package"、"utils" 不会撞上系统名）。
@@ -55,10 +55,10 @@ def load_mapping():
 def rewrite_asd(text, mapping):
     """改 .asd 内容：恰好等于系统名的字符串**和关键字**。
 
-    关键字是必须的 ✗：McCLIM 的 mcclim.asd 里有
-    (defmethod perform :after ((op load-op) (c (eql (find-system :mcclim)))) …)，
-    系统名写成 :mcclim —— 只改字符串的话，这里会在加载 eikonal.mcclim.asd 时报
-    「Component "mcclim" not found」✗（实测踩到）。关键字比较不区分大小写 ✓。
+    关键字是必须的 ✗：CLIM 的 eikonal.clim.asd 里有
+    (defmethod perform :after ((op load-op) (c (eql (find-system :eikonal.clim)))) …)，
+    系统名写成 :eikonal.clim —— 只改字符串的话，这里会在加载 eikonal.clim.asd 时报
+    「Component "eikonal.clim" not found」✗（实测踩到）。关键字比较不区分大小写 ✓。
     """
     lower = {k.lower(): v for k, v in mapping.items()}
 
@@ -89,7 +89,7 @@ def rewrite_asd(text, mapping):
     # 还有第三种写法：名字是**裸符号** ✗，例如 esclados 的
     # (defsystem esclados-command-processing …) —— 既没有引号也不是关键字，
     # 上面两步都抓不到，于是那个系统名一直没变 ✗（实测：加载时报
-    # 「System "eikonal.esclados.command.processing" not found」✗）。
+    # 「System "eikonal.esclados.command-processing" not found」✗）。
     # 统一改成字符串形式，最稳 ✓。
     def sub_symbol(m):
         head, name = m.group(1), m.group(2)

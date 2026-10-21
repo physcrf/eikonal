@@ -60,7 +60,7 @@ that)
 @item
 Input handling or a command processor (This aspect obviously heavily
 depends on the application and there are many ways to do it.
-@uref{https://codeberg.org/McCLIM/McCLIM, McCLIM} is one library
+@uref{https://codeberg.org/CLIM/CLIM, CLIM} is one library
 which provides both input handling and command processing.)
 
 @item
@@ -74,7 +74,7 @@ Syntax highlighting
 @item
 Presentation/rendering/display functions for the contents of text
 buffers (Like command processing, this aspect heavily depends on the
-application it.  Again, @uref{https://codeberg.org/McCLIM/McCLIM,
-McCLIM} is one library that could be used.)
+application it.  Again, @uref{https://codeberg.org/CLIM/CLIM,
+CLIM} is one library that could be used.)
 
 @end itemize

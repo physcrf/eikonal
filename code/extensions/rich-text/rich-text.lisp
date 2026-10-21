@@ -1,5 +1,5 @@
 ;;;; rich-text.lisp — 富文本是 Lisp 对象
-(cl:in-package #:eikonal.rich.text)
+(cl:in-package #:eikonal.rich-text)
 
 (defclass rich-text ()
   ((%text :initarg :text :reader rich-text-text
@@ -75,7 +75,7 @@ so saving writes the run back as several adjacent runs instead of losing it."
 ;;;
 ;;; The text and the attributes, each attribute value through the value codec so
 ;;; that a :TEXT-STYLE or an :INK (a CLIM object, not plain data) is written as
-;;; the form that builds it back -- McCLIM has MAKE-LOAD-FORM methods for both
+;;; the form that builds it back -- CLIM has MAKE-LOAD-FORM methods for both
 ;;; already -- while keywords and strings are written as they are.  Reading one
 ;;; back makes the run again; the decoration over it is put there by
 ;;; INSERT-DOCUMENT-OBJECT as always.
@@ -208,7 +208,7 @@ the stale copy.
 
 (clim-base:define-command (com-edit-rich-text-attributes
                                 :name "Edit a rich-text run's attributes"
-                                :command-table eikonal.clim.base::global-table)
+                                :command-table eikonal.editor.base::global-table)
     ((object 'rich-text-run :prompt "rich text"))
   "读一个 plist 作为新的属性表；改对象并刷新所有引用它的 decoration。"
   (let* ((default (format nil "~s" (rich-text-attributes object)))
@@ -248,7 +248,7 @@ enough.
 
 (clim-base:define-command (com-edit-rich-text-at-point
                             :name "Edit the rich-text run at point"
-                            :command-table eikonal.clim.base::global-table) ()
+                            :command-table eikonal.editor.base::global-table) ()
   "改光标处富文本 run 的属性；不需要 presentation 选择。"
   (let ((object (rich-text-at-point)))
     (if (null object)
@@ -266,10 +266,10 @@ enough.
           (clim-base:refresh-current-pane eikonal.clim:*application-frame*)
           attributes))))
 
-(eikonal.esclados.command.table.manipulation:set-key
- 'com-edit-rich-text-at-point 'eikonal.clim.base::global-table
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-edit-rich-text-at-point 'eikonal.editor.base::global-table
  '((#\c :control) (#\r :control)))
 
 (base:define-extension "rich-text"
     :description "富文本对象：缓冲区之外的属性表与行内对象"
-    :systems ("eikonal.rich.text"))
+    :systems ("eikonal.rich-text"))

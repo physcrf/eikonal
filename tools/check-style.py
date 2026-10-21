@@ -15,7 +15,7 @@ r"""eikonal 代码风格检查器（规范见 STYLE.md）。
 
 用法：
     python3 tools/check-style.py                 # 只查主体（code/、dev/、根目录）
-    python3 tools/check-style.py --scope=all     # 连 mcclim/、sdl2/、辅助项目一起查
+    python3 tools/check-style.py --scope=all     # 连 clim/、sdl2/、辅助项目一起查
     python3 tools/check-style.py --quiet         # 只打印汇总
     python3 tools/check-style.py --fix           # 自动修机械问题
 
@@ -37,7 +37,7 @@ MAX_LINE = 120
 CJK = re.compile(r"[\u4e00-\u9fff]")
 
 # 「主体」= 我们自己的代码：CODE/ 与 DEV/，外加根目录下的脚本（run.lisp）。
-# 其余顶层目录（MCCLIM/、SDL2/、CLUFFER/、ECLECTOR/ …）是 vendored 的上游项目，
+# 其余顶层目录（CLIM/、SDL2/、CLUFFER/、ECLECTOR/ …）是 vendored 的上游项目，
 # 只有 --scope=all 才查它们。
 #
 # 别再用「路径段不以 eikonal. 开头」这类判据 ✗ —— 目录改名把 eikonal. 前缀去掉

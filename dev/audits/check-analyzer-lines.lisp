@@ -13,7 +13,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -31,7 +31,7 @@
     buffer))
 
 (defun make-view (buffer)
-  (eikonal.clim.base::make-view-for-buffer buffer))
+  (eikonal.editor.base::make-view-for-buffer buffer))
 
 (defun line-list-length (list)
   (if list (eikonal.syntax.fundamental:list-length (first list)) 0))

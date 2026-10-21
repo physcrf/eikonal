@@ -5,8 +5,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-markdown-indent-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -35,19 +35,19 @@
 (defparameter *out*
   (merge-pathnames "../snapshots/panel-markdown-indent.ppm" *load-truename*))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "markdown indent probe")
 (loop repeat 80
-      until (and *climacs* (eikonal.clim.base::frame-chat-transcript *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-transcript *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
-(defparameter *pane* (eikonal.clim.base::frame-chat-transcript *climacs*))
-(let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+(defparameter *pane* (eikonal.editor.base::frame-chat-transcript *eikonal*))
+(let ((session (eikonal.editor.base::frame-chat-session *eikonal*)))
   (setf (eikonal.chat:chat-session-state session) :idle)
   (setf (eikonal.chat::%chat-message-list session) nil)
   ;; 一条长到必须折行的列表项 + 一条短项 + 一条长引用。
@@ -57,13 +57,13 @@
            (make-string 180 :initial-element #\中)
            (make-string 120 :initial-element #\引))
    :kind :text :final-p t))
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 1.5)
 
 ;; 先留一张图，断言失败也能看。
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                (eikonal.clim:frame-top-level-sheet *climacs*)))
-       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+                (eikonal.clim:frame-top-level-sheet *eikonal*)))
+       (image (and mirror (eikonal.clim.render:image-mirror-image mirror))))
   (format t "~&@@@ 抓图 -> ~a~%"
           (and image (write-ppm image *out*))))
 
@@ -137,8 +137,8 @@
                  (and quote-body (round (first (second quote-body)))))))
 
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                (eikonal.clim:frame-top-level-sheet *climacs*)))
-       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+                (eikonal.clim:frame-top-level-sheet *eikonal*)))
+       (image (and mirror (eikonal.clim.render:image-mirror-image mirror))))
   (format t "~&@@@ 抓图 -> ~a~%"
           (and image (write-ppm image *out*))))
 

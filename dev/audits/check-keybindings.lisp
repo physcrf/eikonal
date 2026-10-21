@@ -6,13 +6,13 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 ;; 必须在 eikonal.clim 加载之后：audit-tools 读取期就要 eikonal.clim 这个包存在。
 (load (merge-pathnames "audit-tools.lisp" *load-truename*))
 
-(dump-table 'eikonal.esclados.standard.key.bindings::global-table)
-(dump-table 'eikonal.clim.base::motion-table)
+(dump-table 'eikonal.esclados.standard-key-bindings::global-table)
+(dump-table 'eikonal.editor.base::motion-table)
 
 (format t "~&@@@ ===== com-insert-item 是否置脏标志 =====")
 (format t "~&@@@ needs-saving 相关：~s~%"
@@ -41,20 +41,20 @@
 
 (let ((failures 0))
   (flet ((check-arrow (name keystroke expected)
-           (let ((got (keystroke-command-name 'eikonal.clim.base::motion-table keystroke)))
+           (let ((got (keystroke-command-name 'eikonal.editor.base::motion-table keystroke)))
              (if (eq got expected)
                  (format t "~&@@@ 通过 ~a~%" name)
                  (progn
                    (incf failures)
                    (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
     (check-arrow "方向键 :left 绑到 com-backward-item"
-                 '(:left) 'eikonal.clim.base::com-backward-item)
+                 '(:left) 'eikonal.editor.base::com-backward-item)
     (check-arrow "方向键 :right 绑到 com-forward-item"
-                 '(:right) 'eikonal.clim.base::com-forward-item)
+                 '(:right) 'eikonal.editor.base::com-forward-item)
     (check-arrow "方向键 :up 绑到 com-previous-display-line"
-                 '(:up) 'eikonal.clim.base::com-previous-display-line)
+                 '(:up) 'eikonal.editor.base::com-previous-display-line)
     (check-arrow "方向键 :down 绑到 com-next-display-line"
-                 '(:down) 'eikonal.clim.base::com-next-display-line))
+                 '(:down) 'eikonal.editor.base::com-next-display-line))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; 没人绑过的字符走 COMMAND-FOR-UNBOUND-GESTURES（见 chat.lisp）。真键盘上**按住 Shift
@@ -63,17 +63,17 @@
 ;;; 报成「NIL is not bound」（事件没有键名，GESTURE-NAME 打出来就是 NIL）。这里把两种
 ;;; 形状都钉住。
 (let ((failures 0)
-      (insert-command 'eikonal.clim.base::com-insert-item))
+      (insert-command 'eikonal.editor.base::com-insert-item))
   (flet ((unbound-command (gestures)
            ;; ALLOCATE-INSTANCE 不跑 initform；`command-for-unbound-gestures`
            ;; 会读 `chat-transcript-active`，这里先把它置成 NIL（审计只测
            ;; 手势分派，不测 frame 初始化）。
            (let ((frame (allocate-instance
-                         (find-class 'eikonal.clim.base::climacs))))
+                         (find-class 'eikonal.editor.base::eikonal))))
              (setf (slot-value frame
-                               'eikonal.clim.base::chat-transcript-active)
+                               'eikonal.editor.base::chat-transcript-active)
                    nil)
-             (eikonal.esclados.command.processor:command-for-unbound-gestures
+             (eikonal.esclados.command-processor:command-for-unbound-gestures
               frame gestures)))
          (check (name got expected)
            (if (equal got expected)
@@ -90,7 +90,7 @@
              (unbound-command (list shifted-paren))
              (list insert-command #\（))
       (check "读行那条路从事件里也取得到全角括号"
-             (eikonal.clim.base::gesture-char-or-key-name shifted-paren)
+             (eikonal.editor.base::gesture-char-or-key-name shifted-paren)
              #\（))
     (check "裸字符手势照旧插得进去"
            (unbound-command (list #\中))

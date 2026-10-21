@@ -2,7 +2,7 @@
 ;;;
 ;;; 用户 2026-10-13 先说「回复里面的大字应该用黑体」，又嫌不够黑；查清楚之后发现系统里
 ;;; 其实有粗体中文（Noto Sans CJK SC Bold 等），只是它们是 OpenType/PostScript（CFF）
-;;; 轮廓，McCLIM 原来的 zpb-ttf 字体层读不了。现在字体层多了 FreeType 这条路
+;;; 轮廓，CLIM 原来的 zpb-ttf 字体层读不了。现在字体层多了 FreeType 这条路
 ;;; （extensions/fonts/freetype-font.lisp），标题直接映射到系统里那份 **Bold**。
 ;;;
 ;;; 这份审计不开窗就把它钉住：
@@ -24,8 +24,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -36,19 +36,19 @@
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
 
 (defun hei-entry (face)
-  (assoc (list :hei face) eikonal.mcclim.truetype:*freetype-families/faces* :test #'equal))
+  (assoc (list :hei face) eikonal.clim.truetype:*freetype-families/faces* :test #'equal))
 
 (defun register-regular-comparison ()
   "把同一份 Noto Sans CJK 的 Regular 注册成 :HEI-REG，用来证明标题那档确实是 Bold。"
   (pushnew (cons '(:hei-reg :roman)
                  (list :path #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
                        :index 2))
-           eikonal.mcclim.truetype:*freetype-families/faces*
+           eikonal.clim.truetype:*freetype-families/faces*
            :test #'equal :key #'car))
 
 (defun render-glyph (text-style char)
   "把 CHAR 用 TEXT-STYLE 画成一张 80x80 的位图，返回那个 pattern。"
-  (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 80 :height 80)
+  (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 80 :height 80)
     (eikonal.clim:draw-text* stream (string char) 10 60 :text-style text-style)))
 
 (defun pattern-ink-p (pattern)
@@ -68,7 +68,7 @@
 (defun measure-width (text-style text)
   "用 TEXT-STYLE 量 TEXT 的宽度（RasterImage 后端，量之前会真的做一次字体映射）。"
   (let ((width nil))
-    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 80)
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 400 :height 80)
       (eikonal.clim:with-drawing-options (stream :text-style text-style)
         (setf width (eikonal.clim:stream-string-width stream text))))
     width))
@@ -78,8 +78,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (check ":HEI 族已注册（*CHAT-HEADING-FONT-FAMILY* 是 :HEI）"
-       (eq eikonal.clim.base::*chat-heading-font-family* :hei)
-       (format nil "~s" eikonal.clim.base::*chat-heading-font-family*))
+       (eq eikonal.editor.base::*chat-heading-font-family* :hei)
+       (format nil "~s" eikonal.editor.base::*chat-heading-font-family*))
 
 (dolist (face '(:roman :bold :italic (:bold :italic) (:italic :bold)))
   (let* ((entry (hei-entry face))
@@ -91,16 +91,16 @@
            (format nil "~s" source))))
 
 (check "标题黑体不在 zpb-ttf 那张表里（不是退回的 LXGW）"
-       (null (assoc '(:hei :roman) eikonal.mcclim.truetype:*families/faces* :test #'equal)))
+       (null (assoc '(:hei :roman) eikonal.clim.truetype:*families/faces* :test #'equal)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 标题 run 换族、正文 run 不换
 ;;; ---------------------------------------------------------------------------
 
 (let* ((base (eikonal.clim:make-text-style :fix :roman 26))
-       (heading (eikonal.clim.base::chat-markdown-run-style
-                 '(:text "标题") base 34 eikonal.clim.base::*chat-heading-font-family*))
-       (body (eikonal.clim.base::chat-markdown-run-style
+       (heading (eikonal.editor.base::chat-markdown-run-style
+                 '(:text "标题") base 34 eikonal.editor.base::*chat-heading-font-family*))
+       (body (eikonal.editor.base::chat-markdown-run-style
               '(:text "正文") base)))
   (check "标题 run 的族是 :HEI、字号是放大后的 34"
          (and (eq (eikonal.clim:text-style-family heading) :hei)
@@ -111,9 +111,9 @@
          (format nil "~s" body)))
 
 (check "标题字号照 dsh web 的比例：H1…H6 = 39/35/33/26/26/26"
-       (equal (mapcar #'eikonal.clim.base::chat-heading-size '(1 2 3 4 5 6))
+       (equal (mapcar #'eikonal.editor.base::chat-heading-size '(1 2 3 4 5 6))
               '(39 35 33 26 26 26))
-       (format nil "~s" (mapcar #'eikonal.clim.base::chat-heading-size '(1 2 3 4 5 6))))
+       (format nil "~s" (mapcar #'eikonal.editor.base::chat-heading-size '(1 2 3 4 5 6))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 真字体：标题黑体与正文的缺字退回字体画出来的「中」位图不同、都有墨
@@ -158,9 +158,9 @@
 (check "标题里嵌 `**加粗**` 的 run 能映射（走的是 :HEI :BOLD）"
        (handler-case
            (let* ((base (eikonal.clim:make-text-style :fix :roman 26))
-                  (style (eikonal.clim.base::chat-markdown-run-style
+                  (style (eikonal.editor.base::chat-markdown-run-style
                           '(:text "加粗" :bold t) base 34
-                          eikonal.clim.base::*chat-heading-font-family*)))
+                          eikonal.editor.base::*chat-heading-font-family*)))
              (and (eq (eikonal.clim:text-style-family style) :hei)
                   (measure-width style "加粗")
                   t))

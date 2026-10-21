@@ -26,7 +26,7 @@
 ;;;
 ;;; 这个文件不认识 CLIM，也不认识任何界面：它只知道缓冲区、cluffer 的行与 item、
 ;;; 一个页面长什么样，以及「对象怎么写成一个构造形式」。插进缓冲区那一步
-;;; （INSERT-DOCUMENT）在界面层；CLIM 的几个对象（文本样式、颜色）**McCLIM 自己就有
+;;; （INSERT-DOCUMENT）在界面层；CLIM 的几个对象（文本样式、颜色）**CLIM 自己就有
 ;;; MAKE-LOAD-FORM**，一句都不用我们写。
 (cl:in-package #:eikonal.base)
 

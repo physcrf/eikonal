@@ -21,7 +21,7 @@
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-interrupt-audit/state/")
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -78,9 +78,9 @@
   (check "后端被叫了一次" (= 1 (interrupt-backend-calls backend)))
   (check "记号立起来了" (eikonal.chat:chat-session-interrupt-requested-p session))
   (check "跑着 + 记号：状态那行写「打断中……」"
-         (let ((text (eikonal.clim.base::chat-status-text session)))
+         (let ((text (eikonal.editor.base::chat-status-text session)))
            (and (search "打断中" text) (search "秒" text)))
-         (eikonal.clim.base::chat-status-text session))
+         (eikonal.editor.base::chat-status-text session))
   ;; 这一回合正常收尾（这个假后端不管打断）；记号留到下一个回合开始时才清。
   (eikonal.chat:chat-finish-turn session "问")
   (check "收尾后记号还在（界面还拿得到）"
@@ -89,7 +89,7 @@
   (check "新回合开始记号清掉"
          (null (eikonal.chat:chat-session-interrupt-requested-p session)))
   (check "没记号时状态那行照旧「深度求索中……」"
-         (let ((text (eikonal.clim.base::chat-status-text session)))
+         (let ((text (eikonal.editor.base::chat-status-text session)))
            (and (search "深度求索中" text) (not (search "打断中" text)))))
   (eikonal.chat:chat-finish-turn session "再问"))
 
@@ -102,7 +102,7 @@
   (check "后端不接时记号不立"
          (null (eikonal.chat:chat-session-interrupt-requested-p session)))
   (check "后端不接时状态那行照旧「深度求索中……」"
-         (let ((text (eikonal.clim.base::chat-status-text session)))
+         (let ((text (eikonal.editor.base::chat-status-text session)))
            (and (search "深度求索中" text) (not (search "打断中" text)))))
   (eikonal.chat:chat-finish-turn session "问"))
 
@@ -121,31 +121,31 @@
                  :modifier-state (eikonal.clim:make-modifier-state modifier)))
 
 (defun resolve-c-c-c-c (table)
-  (let ((item (eikonal.esclados.command.processor::find-gestures-with-inheritance
+  (let ((item (eikonal.esclados.command-processor::find-gestures-with-inheritance
                (list (key-event #\c :control) (key-event #\c :control))
                table)))
     (and item (first (eikonal.clim:command-menu-item-value item)))))
 
 (check-equal "C-c C-c 在 global-table 里解析到 com-chat-interrupt"
-             (resolve-c-c-c-c 'eikonal.clim.base::global-table)
-             'eikonal.clim.base::com-chat-interrupt)
+             (resolve-c-c-c-c 'eikonal.editor.base::global-table)
+             'eikonal.editor.base::com-chat-interrupt)
 (check-equal "C-c C-c 在编辑区的 fundamental-table 里解析到 com-chat-interrupt"
-             (resolve-c-c-c-c 'eikonal.clim.view.fundamental:fundamental-table)
-             'eikonal.clim.base::com-chat-interrupt)
+             (resolve-c-c-c-c 'eikonal.editor.fundamental-view:fundamental-table)
+             'eikonal.editor.base::com-chat-interrupt)
 (check-equal "C-c C-c 在输入框的 chat-input-table 里解析到 com-chat-interrupt"
-             (resolve-c-c-c-c 'eikonal.clim.base::chat-input-table)
-             'eikonal.clim.base::com-chat-interrupt)
+             (resolve-c-c-c-c 'eikonal.editor.base::chat-input-table)
+             'eikonal.editor.base::com-chat-interrupt)
 
 (check "M-x 的命令名里有 Interrupt the running turn"
        (and (member "Interrupt the running turn"
-                    (eikonal.clim.base::command-line-names-of-table
-                     'eikonal.clim.base::global-table)
+                    (eikonal.editor.base::command-line-names-of-table
+                     'eikonal.editor.base::global-table)
                     :test #'string=)
             t))
 (check "com-chat-interrupt 没有必填参数（M-x 选了名字就直接执行）"
-       (null (eikonal.clim.base::command-required-args 'eikonal.clim.base::com-chat-interrupt))
-       (format nil "~s" (eikonal.clim.base::command-required-args
-                         'eikonal.clim.base::com-chat-interrupt)))
+       (null (eikonal.editor.base::command-required-args 'eikonal.editor.base::com-chat-interrupt))
+       (format nil "~s" (eikonal.editor.base::command-required-args
+                         'eikonal.editor.base::com-chat-interrupt)))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)

@@ -26,8 +26,8 @@
 ;; 探针会真登记会话；指到临时目录，别碰用户真实的 ~/.eikonal.d/。
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-whale-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -36,25 +36,25 @@
   (unless ok (incf *failures*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "chat whale probe")
 (loop repeat 80
-      until (and *climacs* (eikonal.clim.base::frame-chat-status *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-status *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
-(defparameter *pane* (eikonal.clim.base::frame-chat-status *climacs*))
-(defparameter *session* (eikonal.clim.base::frame-chat-session *climacs*))
-(defparameter *box* eikonal.clim.base::+chat-icon-box+)
+(defparameter *pane* (eikonal.editor.base::frame-chat-status *eikonal*))
+(defparameter *session* (eikonal.editor.base::frame-chat-session *eikonal*))
+(defparameter *box* eikonal.editor.base::+chat-icon-box+)
 
 (defun mirror-array ()
   (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                  (eikonal.clim:frame-top-level-sheet *climacs*)))
-         (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+                  (eikonal.clim:frame-top-level-sheet *eikonal*)))
+         (image (and mirror (eikonal.clim.render:image-mirror-image mirror))))
     (and image (climi::pattern-array image))))
 
 (defun pane-origin (pane)
@@ -66,11 +66,11 @@
 
 (defun whale-origin ()
   "这一帧鲸鱼方框的左上角（窗口坐标）；没有记录时 NIL。"
-  (let ((record (eikonal.clim.base::chat-status-whale-record *pane*)))
+  (let ((record (eikonal.editor.base::chat-status-whale-record *pane*)))
     (when record
       (multiple-value-bind (px py) (pane-origin *pane*)
-        (values (+ px (eikonal.clim.base::chat-status-whale-icon-x record))
-                (+ py (eikonal.clim.base::chat-status-whale-icon-y record)))))))
+        (values (+ px (eikonal.editor.base::chat-status-whale-icon-x record))
+                (+ py (eikonal.editor.base::chat-status-whale-icon-y record)))))))
 
 (defun ink (x0 y0 w h)
   "窗口镜像上 [X0, X0+W) × [Y0, Y0+H) 的墨点表 ((X . Y) …)。"
@@ -111,11 +111,11 @@
         (eikonal.chat::chat-session-turn-started-at *session*)
         (- (get-internal-real-time) internal-time-units-per-second)
         (eikonal.chat:chat-session-interrupt-requested-p *session*) nil)
-  (eikonal.clim.base::refresh-chat-status *climacs*)
+  (eikonal.editor.base::refresh-chat-status *eikonal*)
   (sleep 0.3))
 
 (run-turn)
-(let ((record (eikonal.clim.base::chat-status-whale-record *pane*)))
+(let ((record (eikonal.editor.base::chat-status-whale-record *pane*)))
   (multiple-value-bind (x0 y0) (whale-origin)
     (let ((first (and x0 y0 (box-ink x0 y0))))
       (check "跑回合时鲸鱼挂在输出记录上" (not (null record)))
@@ -126,18 +126,18 @@
                     (eikonal.clim.extensions:stream-line-width *pane*)))
              (right (ignore-errors (eikonal.clim:stream-text-margin *pane*)))
              (left (and page right (- right page)))
-             (margin eikonal.clim.base::+chat-transcript-side-margin+))
+             (margin eikonal.editor.base::+chat-transcript-side-margin+))
         (check "鲸鱼整块对齐到对话区正文的左沿"
                (and record left
-                    (= (eikonal.clim.base::chat-status-whale-icon-x record)
+                    (= (eikonal.editor.base::chat-status-whale-icon-x record)
                        (max left margin)))
                (and record
-                    (list :icon-x (eikonal.clim.base::chat-status-whale-icon-x record)
+                    (list :icon-x (eikonal.editor.base::chat-status-whale-icon-x record)
                           :page-left left :margin margin))))
       ;; 让那口钟真跑起来：它会每 50 ms 排一条 COM-CHAT-ANIMATE-WHALE。
       ;; 连抓 12 拍（约 1.2 秒，超过静止段的 0.7 秒），取与第一帧差得最多的一张：
       ;; 只抓两次可能正好都落在静止段上，那会冤枉动画。
-      (eikonal.clim.base::start-chat-clock *climacs* *session*)
+      (eikonal.editor.base::start-chat-clock *eikonal* *session*)
       (let ((max-diff 0)
             (max-ink 0))
         (loop repeat 12
@@ -151,7 +151,7 @@
                                                           :test #'equal))))
                        (setf max-ink (max max-ink (length pixels)))))))
         (check "隔几拍后换了一条记录（动画那一拍真在跑）"
-               (let ((now (eikonal.clim.base::chat-status-whale-record *pane*)))
+               (let ((now (eikonal.editor.base::chat-status-whale-record *pane*)))
                  (and now (not (eq record now)))))
         (check "前后两帧的墨不一样（真的在动）"
                (>= max-diff 3)
@@ -176,7 +176,7 @@
           ;; 用户 2026-10-20 要「深度求索中几个字稍微右移一点」：字不能贴着鲸鱼尾巴。
           (check "字和鲸鱼之间留出了空当"
                  (>= (- text-left whale-right)
-                     (1- eikonal.clim.base::+chat-status-icon-gap+))
+                     (1- eikonal.editor.base::+chat-status-icon-gap+))
                  (list :whale-right whale-right :text-left text-left
                        :gap (- text-left whale-right))))))))
 
@@ -184,10 +184,10 @@
 (multiple-value-bind (x y) (whale-origin)
   (setf (eikonal.chat:chat-session-state *session*) :idle)
   (sleep 0.5)
-  (eikonal.clim.base::refresh-chat-status *climacs*)
+  (eikonal.editor.base::refresh-chat-status *eikonal*)
   (sleep 0.4)
   (check "收尾后记录清掉了"
-         (null (eikonal.clim.base::chat-status-whale-record *pane*)))
+         (null (eikonal.editor.base::chat-status-whale-record *pane*)))
   (let ((leftover (and x y (blue-pixels x y *box* *box*))))
     (check "收尾后图标那块没有鲸鱼的蓝墨"
            (and (not (null leftover)) (zerop leftover))

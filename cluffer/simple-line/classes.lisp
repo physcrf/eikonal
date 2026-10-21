@@ -1,4 +1,4 @@
-(cl:in-package #:eikonal.cluffer.simple.line)
+(cl:in-package #:eikonal.cluffer.simple-line)
 
 ;;;; All lines are represented the same way, namely as a vector of
 ;;;; objects for the contents and a list of cursors.

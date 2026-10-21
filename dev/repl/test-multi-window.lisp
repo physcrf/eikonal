@@ -1,15 +1,15 @@
 ;;; test-multi-window.lisp — climacs-2 多窗口测试
 ;;;
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh test-multi-window.lisp
 ;;;
 ;;; 开两个 frame，各放一份不同的文档，验证：
 ;;;   1. 屏幕上真的是两个窗口（问 X，不是问自己）；
 ;;;   2. 每个 frame 有自己的文本窗格和缓冲区，内容互不影响；
 ;;;   3. 两边的公式/富文本都画得出来（各自快照）；
-;;;   4. 关掉一个，另一个还在；再关掉，屏幕上没有 climacs 了。
+;;;   4. 关掉一个，另一个还在；再关掉，屏幕上没有 eikonal 了。
 ;;;
-;;; 最后两个关窗都走 (stop-climacs frame)，也就是窗口管理器那条路——
+;;; 最后两个关窗都走 (stop-eikonal frame)，也就是窗口管理器那条路——
 ;;; 直接杀进程会留下关不掉的僵尸窗口（见 repl/README）。
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
@@ -17,10 +17,10 @@
 ;;; 公式和富文本两个扩展：这个测试要往两个窗口里分别铺它们。
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.math" :silent t)
-  (ql:quickload "eikonal.rich.text" :silent t))
+  (ql:quickload "eikonal.rich-text" :silent t))
 
-(defun climacs-window-count ()
-  "屏幕上 climacs 窗口的个数：问 X 服务器，不是问我们自己记了什么。
+(defun eikonal.window-count ()
+  "屏幕上 eikonal 窗口的个数：问 X 服务器，不是问我们自己记了什么。
 
 只数**客户区**（WM_CLASS 是 sbcl 的那个）：mutter 给每个窗口还配一个边框窗口
 （XWM_CLASS 是 mutter-x11-frames），名字一样，按名字数会数出双倍。"
@@ -38,12 +38,12 @@
         0)))
 
 (defun wait-for-window-count (want &key (timeout 15))
-  "等屏幕上的 climacs 客户区窗口变成 WANT 个。
+  "等屏幕上的 eikonal 客户区窗口变成 WANT 个。
 
 关窗口是异步的：frame 先 DISOWN，端口和 SDL2 窗口随后才拆掉，所以刚关完就问会
 看到旧数字。这里轮询到超时为止。"
   (loop with deadline = (+ (get-universal-time) timeout)
-        for got = (climacs-window-count)
+        for got = (eikonal.window-count)
         when (= got want) return got
         when (> (get-universal-time) deadline) return got
         do (sleep 0.5)))
@@ -66,15 +66,15 @@
 ;;; ---------------------------------------------------------------------------
 
 (when (and *frame* (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :enabled))
-  (stop-climacs *frame*))
+  (stop-eikonal *frame*))
 
-(defparameter *math-frame* (make-climacs-frame))
-(defparameter *text-frame* (make-climacs-frame))
+(defparameter *math-frame* (make-eikonal-frame))
+(defparameter *text-frame* (make-eikonal-frame))
 
 ;; **两个 frame 都把编辑区开出来**：开窗默认只留聊天面板，那时 `BUFFER-SUMMARY` 读的是
 ;; 聊天输入框那块缓冲区（不是编辑缓冲区），「两块内容不同」会因此假红。
 (dolist (frame (list *math-frame* *text-frame*))
-  (eikonal.clim.base::set-editor-visible frame t))
+  (eikonal.editor.base::set-editor-visible frame t))
 
 (format t "~&@@@ 两个 frame：~s 和 ~s~%" *math-frame* *text-frame*)
 
@@ -83,8 +83,8 @@
    (let* ((view (eikonal.clim:stream-default-view (find-text-pane *math-frame*)))
           (buffer (eikonal.base:buffer
                    (eikonal.base:analyzer
-                    (eikonal.clim.base:climacs-view view)))))
-     (eikonal.clim.base:insert-document
+                    (eikonal.editor.base:eikonal.view view)))))
+     (eikonal.editor.base:insert-document
       buffer
       (list "公式窗口："
             (eikonal.math:make-math-formula
@@ -101,13 +101,13 @@
    (let* ((view (eikonal.clim:stream-default-view (find-text-pane *text-frame*)))
           (buffer (eikonal.base:buffer
                    (eikonal.base:analyzer
-                    (eikonal.clim.base:climacs-view view)))))
-     (eikonal.clim.base:insert-document
+                    (eikonal.editor.base:eikonal.view view)))))
+     (eikonal.editor.base:insert-document
       buffer
       (list "富文本窗口："
-            (eikonal.rich.text:make-rich-text
+            (eikonal.rich-text:make-rich-text
              "红 " :ink eikonal.clim:+red+)
-            (eikonal.rich.text:make-rich-text
+            (eikonal.rich-text:make-rich-text
              "粗 " :text-style (eikonal.clim:make-text-style :serif :bold 16))
             "普通"
             '(:line)
@@ -120,9 +120,9 @@
 
 (defparameter *windows-before-close* (wait-for-window-count 2))
 
-(format t "~&@@@ X 里 climacs 窗口数 = ~a~%" *windows-before-close*)
+(format t "~&@@@ X 里 eikonal 窗口数 = ~a~%" *windows-before-close*)
 
-(check "屏幕上确实有两个 climacs 窗口"
+(check "屏幕上确实有两个 eikonal 窗口"
        (= *windows-before-close* 2)
        (format nil "数到 ~a 个" *windows-before-close*))
 
@@ -214,7 +214,7 @@
 ;;; 4. 关掉一个，另一个还在；再关掉，屏幕上干净
 ;;; ---------------------------------------------------------------------------
 
-(stop-climacs *text-frame*)
+(stop-eikonal *text-frame*)
 
 (check "关掉富文本窗口后，它还认识自己是 DISOWNED"
        (eq (ignore-errors (eikonal.clim:frame-state *text-frame*)) :disowned)
@@ -225,15 +225,15 @@
 
 (defparameter *windows-after-one-close* (wait-for-window-count 1))
 (format t "~&@@@ 关掉一个之后，X 里还有 ~a 个~%" *windows-after-one-close*)
-(check "屏幕上只剩一个 climacs 窗口"
+(check "屏幕上只剩一个 eikonal 窗口"
        (= *windows-after-one-close* 1)
        (format nil "数到 ~a 个" *windows-after-one-close*))
 
-(stop-climacs *math-frame*)
+(stop-eikonal *math-frame*)
 
 (defparameter *windows-after-all-close* (wait-for-window-count 0))
 (format t "~&@@@ 两个都关了之后，X 里还有 ~a 个~%" *windows-after-all-close*)
-(check "两个都关掉之后，屏幕上没有 climacs 了"
+(check "两个都关掉之后，屏幕上没有 eikonal 了"
        (zerop *windows-after-all-close*)
        (format nil "数到 ~a 个" *windows-after-all-close*))
 (check "*FRAME* 也清空了（不留下僵尸对象）"

@@ -7,7 +7,7 @@
        于是树里所有 `clim:` / `in-package :clim` / `"CLIM"` 引用**原样可用** ✓，
        整棵树必须还能编译 —— 这就是最强的一次验证 ✓。
   S2：把**我们自己的代码**里的前缀引用换成新名 ✓。
-  S3：把**全树**（McCLIM / cl-sdl2 / 第三方）的引用换成新名 ✓。
+  S3：把**全树**（CLIM / cl-sdl2 / 第三方）的引用换成新名 ✓。
   S4：**删掉兼容昵称** ✗ —— 如果还有任何地方在用旧名，这一步会立刻报错 ✓，
        从而证明没有遗漏 ✓。
 
@@ -105,7 +105,7 @@ def rewrite_form(form, old, new):
     # 旧名进 :nicknames ✓
     #
     # 两个坑都在这里 ✗：
-    #  1) 不能用 `old in body` 判断「已经加过」——"clim" 是 "eikonal.clim" 的
+    #  1) 不能用 `old in body` 判断「已经加过」——"clim" 是 "eikonal.editor" 的
     #     **子串** ✗，于是 clim 这个包被跳过、昵称从没加上，构建直接报
     #     The name "CLIM" does not designate any package ✗。改成 token 级比较 ✓。
     #  2) 插入的昵称要**镜像原 token 的写法** ✓：原写法是字符串 → 用字符串

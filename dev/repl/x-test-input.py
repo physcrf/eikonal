@@ -3,7 +3,7 @@
 
 为什么需要它：合成事件有两种，差别很大。
 
-  * CLIM 层的 `clim:distribute-event`（dev/repl/climacs-tools.lisp 的 PUSH-KEY /
+  * CLIM 层的 `clim:distribute-event`（dev/repl/eikonal-tools.lisp 的 PUSH-KEY /
     PUSH-BUTTON）把事件直接塞给某个 sheet，**绕过了后端**，所以它只能证明「那段代码
     收到事件会怎样」，证明不了「真实输入能不能到达」。
   * XTEST 是**服务器层**的合成：X 服务器把它当成真的按键/点击发给焦点窗口/指针所在
@@ -13,9 +13,9 @@
     x-test-input.py key a b c        # 依次敲这些字符
     x-test-input.py key --keysym Tab --control
     x-test-input.py click 300 200    # 在窗口坐标 (300, 200) 点一下左键
-    x-test-input.py focus            # 把焦点给 climacs 窗口（敲键前需要）
+    x-test-input.py focus            # 把焦点给 eikonal 窗口（敲键前需要）
 
-窗口是按 WM_CLASS 里的 sbcl + 窗口名 Climacs 找的（mutter 的边框窗口不算）。
+窗口是按 WM_CLASS 里的 sbcl + 窗口名 Eikonal 找的（mutter 的边框窗口不算）。
 """
 
 import ctypes
@@ -83,8 +83,8 @@ def display():
     return d
 
 
-def climacs_windows(d):
-    """屏幕上 climacs 的客户区窗口 id（从 xwininfo 的树里挑 WM_CLASS 是 sbcl 的）。"""
+def eikonal_windows(d):
+    """屏幕上 eikonal 的客户区窗口 id（从 xwininfo 的树里挑 WM_CLASS 是 sbcl 的）。"""
     import subprocess
 
     tree = subprocess.run(["xwininfo", "-root", "-tree"], capture_output=True, text=True).stdout
@@ -96,13 +96,13 @@ def climacs_windows(d):
 
 
 def focus(d):
-    """把输入焦点给第一个 climacs 窗口。
+    """把输入焦点给第一个 eikonal 窗口。
 
 只调 XSetInputFocus 不够：有窗口管理器（这里是 mutter）时它会按自己的策略重新分配
 焦点，于是按键都跑掉了。要先给窗口管理器发 _NET_ACTIVE_WINDOW，请它把窗口激活。"""
-    ids = climacs_windows(d)
+    ids = eikonal_windows(d)
     if not ids:
-        sys.exit("屏幕上没有 climacs 窗口")
+        sys.exit("屏幕上没有 eikonal 窗口")
     win = ids[0]
     root = X11.XDefaultRootWindow(d)
     ev = XEvent()

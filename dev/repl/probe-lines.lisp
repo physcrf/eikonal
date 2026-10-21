@@ -7,7 +7,7 @@
      (lambda ()
        (let* ((pane (find-text-pane frame))
               (view (eikonal.clim:stream-default-view pane))
-              (v (eikonal.clim.base:climacs-view view))
+              (v (eikonal.editor.base:eikonal.view view))
               (site (eikonal.base:site v))
               (cursor (eikonal.text.editing:point site))
               (buffer (eikonal.base:buffer (eikonal.base:analyzer v))))
@@ -18,9 +18,9 @@
           (loop for n from 0 below (eikonal.cluffer:line-count buffer)
                 for line = (eikonal.cluffer:find-line buffer n)
                 collect (list :n n
-                              :top (round (eikonal.clim.base:view-line-top
+                              :top (round (eikonal.editor.base:view-line-top
                                            view n))
-                              :h (round (eikonal.clim.base:view-line-height
+                              :h (round (eikonal.editor.base:view-line-height
                                          view n))
                               :text (subseq (with-output-to-string (s)
                                               (loop for item across

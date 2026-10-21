@@ -35,7 +35,7 @@ rmdir "$ROOT/Second-Climacs" 2>/dev/null || true
 # 其余项目：各自一个 eikonal.<名字>/ 目录。
 echo "== 搬辅助项目"
 for pair in \
-    "McCLIM:eikonal.mcclim" \
+    "CLIM:eikonal.clim" \
     "esclados:eikonal.esclados" \
     "cluffer:eikonal.cluffer" \
     "cluffer-emacs-compatibility:eikonal.cluffer-emacs-compatibility" \

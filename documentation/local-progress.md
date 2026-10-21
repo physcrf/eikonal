@@ -1,9 +1,9 @@
-# climacs-2 本地进度日志
+# eikonal 本地进度日志（原 climacs-2）
 
 > 最后更新：2026-10-20
-> 基线版本：Second-Climacs `6cf7c3d` / McCLIM `9448ae2` / esclados `61e2698`
-> 已本地提交（未 push）：Second-Climacs `cf29b91` `141b326`；McCLIM `94f1cd1` `38a4d2b`；esclados `d944e88`
-> 环境：SBCL 2.6.0.debian，`DISPLAY=:0`（8192x2304，约 175 DPI），McCLIM 的 SDL2 软件渲染后端
+> 基线版本：Second-Climacs `6cf7c3d` / CLIM `9448ae2` / esclados `61e2698`
+> 已本地提交（未 push）：Second-Climacs `cf29b91` `141b326`；CLIM `94f1cd1` `38a4d2b`；esclados `d944e88`
+> 环境：SBCL 2.6.0.debian，`DISPLAY=:0`（8192x2304，约 175 DPI），CLIM 的 SDL2 软件渲染后端
 >
 > 2026-09-23 起本树做过一次**大幅精简**：Common Lisp 语言支持、文件 I/O、8 个
 > vendored 项目等已删除，全仓旧名统一为 `eikonal`。下面「当前状态」各节
@@ -15,8 +15,8 @@
 
 ## 0. 一句话状态
 
-核心编辑器（纯文本、语言中立）在本地 McCLIM fork 上**已经可用**：能构建、能开窗、能打字、光标位置正确、按键不重复不错位、按键重绘不再是整屏。
-目标收敛为四类对象——**文本、富文本、图片、公式**——都能作为 Lisp 对象经 McCLIM
+核心编辑器（纯文本、语言中立）在本地 CLIM fork 上**已经可用**：能构建、能开窗、能打字、光标位置正确、按键不重复不错位、按键重绘不再是整屏。
+目标收敛为四类对象——**文本、富文本、图片、公式**——都能作为 Lisp 对象经 CLIM
 presentation 展示；编辑器能力只留打字与光标、命令与键绑定、多窗口/分区/标签栏。
 文件读写做了，两种外部表示按后缀分派：纯文本（UTF-8）与 `.eik`（eikonal 文档 —— 一个
 **页面**，写成一个可运行的 Lisp 形式，载入它就是跑它，得到页面对象）。
@@ -26,7 +26,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 
 ## 1. 目标与边界
 
-- 目标：在本地 McCLIM（SDL2 fork）上把编辑器跑成"真的能编辑东西"的样子。
+- 目标：在本地 CLIM（SDL2 fork）上把编辑器跑成"真的能编辑东西"的样子。
 - 架构决定（2026-09-20）：**核心语言中立**。核心不加载任何语法分析器；每种语言（包括 Common Lisp）都是平权的扩展，通过统一入口进入。
   理由：Lisp 专属代码此前被核心依赖，导致"核心必须带着一个半成品 Lisp 实现"；而 Lisp 编辑能力实际并未完成，反而拖住了核心。
 - 文件读写（2026-09-29）：两种外部表示**按后缀分派** —— 纯文本（UTF-8）与 `.eik`
@@ -37,7 +37,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
   自己写而不引 cl-store 那一类持久化库：要人看得懂、能 diff、AI 能 `cat`，也能直接
   `load`，而本机 quicklisp 里没有那些库、装它们要拉整套发行版，且 `code/` 现在不依赖
   任何 quicklisp 系统。格式与编解码在
-  `code/base/file-io.lisp`，路径那一层在 `code/gui/mcclim-esa/files.lisp`。
+  `code/base/file-io.lisp`，路径那一层在 `code/gui/clim-esa/files.lisp`。
 
 ## 2. 当前验证到的状态
 
@@ -61,18 +61,18 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；同一个锚点取**最近登记的当前会话**（开新对话后旧会话留在表里、照常落盘），文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（71/71） |
 | 开新对话（M-x / `C-x n`） | ✅ 为当前标签页的锚点目录再开一条干净会话：面板清空、模型侧上下文从头开始，旧会话不删（照常落盘）；上一回合还在跑时拒绝（提示等它答完）；旧会话的后端在这里释放（dsh 的 agent 摘掉，共享的树不拆） | `dev/audits/check-chat.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-harness.lisp`、`dev/audits/check-extended-command.lisp`；见 §8 2026-10-10（开新对话） |
 | 输入框历史（上下键翻） | ✅ 输入框里按上/下像 bash/readline 那样翻**这条会话里已经发出去的用户消息**（会话落盘，所以跨编辑器重启保留）：从正在编辑的那行按上先把它记成 draft、再跳到最新那条；逐条往前，到最旧那条停住；按下逐条回来，过了最新那条恢复 draft（一个字不改）；翻之前那一行若改过，改动写回**工作副本**（翻回去还看得见改过的样子），而会话里真正的用户消息一字不动；空历史什么都不做；发送成功与换会话时复位 | `dev/audits/check-chat-history.lisp`（43/43）；见 §8 2026-10-09（输入框上下键翻历史） |
-| 输出面板光标（上下走 / Tab 翻折叠框） | ✅ 焦点能从输入框交到**对话区**（点对话区、`C-c C-p`，或输入框里 `Shift-Tab`）：对话区**正文的字上**画一块与输入框同款的**实心方块**（一个字宽、块里的字反白、与编辑区光标同一个蓝；2026-10-19 之前是一根 3 像素竖条，用户当天要「和输入框一致」），`↑` / `↓` 在消息与展开的正文里**逐行**走（保留目标列）、`←` / `→` 在行内**按字**走（列号按每一段 run 的字数累加；2026-10-20 修过一处只加 1 的错 —— 行内代码之后的行按左会停在原地、走到第一段末尾才跳回去），走到项尾 / 行尾跨到下一项 / 下一行，点哪一行哪个字就停在哪个字上；光标压在折叠框上时 `Tab` 展开 / 收起那一项（串展开后停在某条成员上只翻那一条，与鼠标点它一致）；折叠行的命中区间从**画框前的流光标**起算（2026-10-20 修：框记录的外接矩形是在项记录里量的，y 比流坐标多出一行，光标 / Tab / 点击会差一行）；光标格的 x / 宽度与白字位置改用**这一行自己的前缀宽度**量（2026-10-20 修：`POSITION-FROM-TEXT-INDEX` 对「：62/62。」这类汉字标点后跟数字的混排报的字宽不对，方块盖不住原字、白字和原字错位）；`Escape` 回输入框，焦点在面板上时普通字符不会悄悄进输入框，输入框/编辑区那块文本光标同时灭掉。**移动光标只重画方块那一块**（删旧记录、画新记录、只重放旧新两块矩形；160 条回答的会话里一步 3ms，整段重放 36ms），不整段重放。面板没有缓冲区，所以锚的是**项的身份 + 项内第几行 + 行内第几个字**（项区间在每次重画时由 `CHAT-DRAW-TRANSCRIPT-ITEMS` 记下，行与字宽从这一项的输出记录里反查，走 McCLIM 的 `POSITION-FROM-TEXT-INDEX` / `TEXT-INDEX-FROM-POSITION`），不靠文本 point | `dev/repl/probe-chat-transcript-cursor.lisp`（35/35：焦点 / 命令表 / 方块像素与宽度 / 字反白 / 移动后旧方块无残留 / 按行移动 / Tab 展开收起 / Escape 回去）、`dev/repl/probe-chat-cursor-runs.lisp`（7/7：一行多段 run（行内代码 / 粗体）时，从行尾往左每一步 x 都严格变小、往右每一步严格变大，不卡住也不跳回）、`dev/repl/probe-chat-cursor-speed.lisp`（5 项：走一步 ~3ms，整段重放 ~36ms，命令循环不再自动重放）；见 §8 2026-10-19（输出面板光标）、2026-10-19（面板光标改成与输入框一致的实心方块）与 2026-10-19（面板光标移动不再整段重放） |
+| 输出面板光标（上下走 / Tab 翻折叠框） | ✅ 焦点能从输入框交到**对话区**（点对话区、`C-c C-p`，或输入框里 `Shift-Tab`）：对话区**正文的字上**画一块与输入框同款的**实心方块**（一个字宽、块里的字反白、与编辑区光标同一个蓝；2026-10-19 之前是一根 3 像素竖条，用户当天要「和输入框一致」），`↑` / `↓` 在消息与展开的正文里**逐行**走（保留目标列）、`←` / `→` 在行内**按字**走（列号按每一段 run 的字数累加；2026-10-20 修过一处只加 1 的错 —— 行内代码之后的行按左会停在原地、走到第一段末尾才跳回去），走到项尾 / 行尾跨到下一项 / 下一行，点哪一行哪个字就停在哪个字上；光标压在折叠框上时 `Tab` 展开 / 收起那一项（串展开后停在某条成员上只翻那一条，与鼠标点它一致）；折叠行的命中区间从**画框前的流光标**起算（2026-10-20 修：框记录的外接矩形是在项记录里量的，y 比流坐标多出一行，光标 / Tab / 点击会差一行）；光标格的 x / 宽度与白字位置改用**这一行自己的前缀宽度**量（2026-10-20 修：`POSITION-FROM-TEXT-INDEX` 对「：62/62。」这类汉字标点后跟数字的混排报的字宽不对，方块盖不住原字、白字和原字错位）；`Escape` 回输入框，焦点在面板上时普通字符不会悄悄进输入框，输入框/编辑区那块文本光标同时灭掉。**移动光标只重画方块那一块**（删旧记录、画新记录、只重放旧新两块矩形；160 条回答的会话里一步 3ms，整段重放 36ms），不整段重放。面板没有缓冲区，所以锚的是**项的身份 + 项内第几行 + 行内第几个字**（项区间在每次重画时由 `CHAT-DRAW-TRANSCRIPT-ITEMS` 记下，行与字宽从这一项的输出记录里反查，走 CLIM 的 `POSITION-FROM-TEXT-INDEX` / `TEXT-INDEX-FROM-POSITION`），不靠文本 point | `dev/repl/probe-chat-transcript-cursor.lisp`（35/35：焦点 / 命令表 / 方块像素与宽度 / 字反白 / 移动后旧方块无残留 / 按行移动 / Tab 展开收起 / Escape 回去）、`dev/repl/probe-chat-cursor-runs.lisp`（7/7：一行多段 run（行内代码 / 粗体）时，从行尾往左每一步 x 都严格变小、往右每一步严格变大，不卡住也不跳回）、`dev/repl/probe-chat-cursor-speed.lisp`（5 项：走一步 ~3ms，整段重放 ~36ms，命令循环不再自动重放）；见 §8 2026-10-19（输出面板光标）、2026-10-19（面板光标改成与输入框一致的实心方块）与 2026-10-19（面板光标移动不再整段重放） |
 | 输入框高度固定 | ✅ 输入框卡片（`chat-composer-pane`）的高度**永远是 `*CHAT-INPUT-HEIGHT*`**（三行正文 + 上下各 8 像素留白），输入区 scroller 永远是它减 18；窗口拉高 / 压矮时只有对话区跟着变长变短。做法是给卡片加一条 `compose-space`，只钉高度、宽度的 min/max 仍照 SPACING-PANE 算（子 scroller 的 `max-height` 是 `+FILL+`，不钉的话 vrack 会把多出来的高度也分给输入框） | `dev/repl/probe-chat-input-height.lisp`（12/12，离屏：默认 / +500 / -400 / 拉回默认，卡片与输入区高度始终 126 / 108）；另 `probe-input-border` 56/56、`probe-panel-look` 11/11；见 §8 2026-10-19（输入框高度固定） |
 | 输入框边界与正文对齐 | ✅ 卡片的左右两条竖边与对话正文的**页区**边界重合：左边 16，右边 16 + 墨余量 8 = 24（`+CHAT-COMPOSER-RIGHT-INSET+`）。原来卡片两边都缩 16，右边比正文页区多探出 8 像素；现在卡片外沿正好压住页区两条竖边，里面的输入区按左右各 1 像素边框内缩 | `dev/repl/probe-input-border.lisp`（56/56，空着 / 有字 / 发出后 / 再打字 / C-x e 窄面板 / 收尾，每一帧都量卡片外沿 == 页区边界）；见 §8 2026-10-19（输入框边界与正文页区对齐） |
 | 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（45/45）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
-| 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **助手写的正文一律整段铺开**（正式回答＝助手那步没有工具调用的 `:text`，`FINAL-P`；**中间叙述**＝同一对 role/kind 但显式 `FINAL-P NIL` —— 用户 2026-10-13 明确要「中间叙述不折叠」，那是模型写给用户看的说明）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红；普通过程串是**折叠灰** `+CHAT-FOLD-INK+`，2026-10-15 从 CLIM 的 `+GRAY+` 加深成自定的 0.50）；**助手两次写话之间的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项 —— 助手正文把串截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「已完成 / 已思考 · N 次工具调用 · N 条消息 · N 个 subagent」，只报非零的计数，状态词照 dsh web 的 turn-process 标题（2026-10-17 加））；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · 一句总结」——行首图标 2026-10-17 起是照 dsh web 那套 SVG **画**的 16×16 线稿（方框边长取正文字号 26，见 `code/gui/mcclim-esa/chat-icons.lisp`：放大镜/子午线地球/文档框/方框 `>_`/铅笔/井号/清单/问号/四角星/原子），不再用单个字符顶替，且方框在**整行高**里居中（2026-10-19；之前按基线算，图标偏上 5~10 像素）（那句总结＝正文**第一句**，`CHAT-SUMMARY-PREVIEW`；**显示多长由面板宽度按像素定** —— 本机预览不按字数截断，用户 2026-10-16 要的，见 §8 2026-10-16；模型那侧另有 system prompt 要求**第一句先给总结**，见 §8 2026-10-15），展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时本回合的过程行一概不折、收尾那一下才并成最终那一条**（2026-10-15 起照 DSH 默认：可折要求回合已收尾；**更早那些回合照旧并串** —— 跑着时把整段历史都拆成单项会让一次重画从 0.3 秒涨到 2 秒以上，见 §8 2026-10-15「回车之后卡顿」；模型正在生成的思考另有固定一行的实时框，见下一行）；**折叠行与助手正文（中间叙述 / 正式回答）之间、以及你发的那条之前空一行**（2026-10-16 起：折叠行彼此之间那道缝来自折叠行自己的上边距，而折叠行下面紧接正文时没有缝；同日又要「我输入的内容前面也要空一行」，见 §8 2026-10-16；**2026-10-17 起回合收尾那段（正式回答 / 出错 / 打断说明）前面也一律空一行** —— 上一项是中间叙述时同样空，见 §8 2026-10-17）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/mcclim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（62/62）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（offscreen **140/140**；状态线跟对话区那 1 像素重叠随上下留白一起消失，见 §8 2026-10-17）、`dev/audits/check-chat-icons.lisp`（8/8，十档逐档离屏渲染点阵 + 鲸鱼 60 帧有墨/在动/静止帧与静态 SVG 重合）、`dev/repl/probe-chat-icons.lisp`（面板上的图标样张，留 PPM 给人看）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（中间叙述不折）、2026-10-13（过程行按 web 的图标＋标题）、2026-10-13（过程行的行级展开）、2026-10-15（折叠策略与图标照 DSH 默认）、2026-10-15（折叠行显示正文第一句、右边留白）与 2026-10-15（回车之后卡顿） |
+| 正式回答整段、之间全折 + 过程内容合并（语言中立判断） | ✅ **助手写的正文一律整段铺开**（正式回答＝助手那步没有工具调用的 `:text`，`FINAL-P`；**中间叙述**＝同一对 role/kind 但显式 `FINAL-P NIL` —— 用户 2026-10-13 明确要「中间叙述不折叠」，那是模型写给用户看的说明）；**你的消息与模型提问照旧显示**；其余（思考 / 工具调用 / 工具结果 / **报错** / 打断 / 系统消息）**一律折**（2026-10-12 起报错也折，整块含报错就画红；普通过程串是**折叠灰** `+CHAT-FOLD-INK+`，2026-10-15 从 CLIM 的 `+GRAY+` 加深成自定的 0.50）；**助手两次写话之间的过程内容并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS` 切项：相邻的要折项并成一项 —— 助手正文把串截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账「已完成 / 已思考 · N 次工具调用 · N 条消息 · N 个 subagent」，只报非零的计数，状态词照 dsh web 的 turn-process 标题（2026-10-17 加））；**一条过程行照 dsh web 的工具行画**：一行是「[图标] 标题 · 一句总结」——行首图标 2026-10-17 起是照 dsh web 那套 SVG **画**的 16×16 线稿（方框边长取正文字号 26，见 `code/gui/clim-esa/chat-icons.lisp`：放大镜/子午线地球/文档框/方框 `>_`/铅笔/井号/清单/问号/四角星/原子），不再用单个字符顶替，且方框在**整行高**里居中（2026-10-19；之前按基线算，图标偏上 5~10 像素）（那句总结＝正文**第一句**，`CHAT-SUMMARY-PREVIEW`；**显示多长由面板宽度按像素定** —— 本机预览不按字数截断，用户 2026-10-16 要的，见 §8 2026-10-16；模型那侧另有 system prompt 要求**第一句先给总结**，见 §8 2026-10-15），展开的串里每条前面也画「[图标] 标题」（`CHAT-MESSAGE-DISPLAY-CATEGORY` / `-TITLE`：搜索 / 读取 / 终端 / 编辑 / 代码 / 认不出的圆点，标题按工具名给 Bash / 读取 / 编辑……）；**整串展开后里面每条各是一个自己的折叠行**（行级 DisclosureRow，2026-10-13 起：点总账那行翻整串、点某条成员只翻那一条，命中取最里层）；**回合跑着时本回合的过程行一概不折、收尾那一下才并成最终那一条**（2026-10-15 起照 DSH 默认：可折要求回合已收尾；**更早那些回合照旧并串** —— 跑着时把整段历史都拆成单项会让一次重画从 0.3 秒涨到 2 秒以上，见 §8 2026-10-15「回车之后卡顿」；模型正在生成的思考另有固定一行的实时框，见下一行）；**折叠行与助手正文（中间叙述 / 正式回答）之间、以及你发的那条之前空一行**（2026-10-16 起：折叠行彼此之间那道缝来自折叠行自己的上边距，而折叠行下面紧接正文时没有缝；同日又要「我输入的内容前面也要空一行」，见 §8 2026-10-16；**2026-10-17 起回合收尾那段（正式回答 / 出错 / 打断说明）前面也一律空一行** —— 上一项是中间叙述时同样空，见 §8 2026-10-17）；规则在 `EIKONAL.CHAT`（`code/chat/fold.lisp`），状态与点击在 `code/gui/clim-esa/chat.lisp` | `dev/audits/check-chat-fold.lisp`（62/62）、`dev/audits/check-chat-reasoning.lisp`（23/23）、`dev/repl/probe-chat-panel.lisp`（offscreen **140/140**；状态线跟对话区那 1 像素重叠随上下留白一起消失，见 §8 2026-10-17）、`dev/audits/check-chat-icons.lisp`（8/8，十档逐档离屏渲染点阵 + 鲸鱼 60 帧有墨/在动/静止帧与静态 SVG 重合）、`dev/repl/probe-chat-icons.lisp`（面板上的图标样张，留 PPM 给人看）；见 §8 2026-10-12（正式回答之间全折）、2026-10-13（中间叙述不折）、2026-10-13（过程行按 web 的图标＋标题）、2026-10-13（过程行的行级展开）、2026-10-15（折叠策略与图标照 DSH 默认）、2026-10-15（折叠行显示正文第一句、右边留白）与 2026-10-15（回车之后卡顿） |
 | 思考实时一行滚动（流式） | ✅ 模型**正在生成**的思考由 dsh 的 `agent/assistant-stream` 分片折进会话的实时槽，面板画一行「⚛ 思考（实时） · 最新那一行」：**不画框、只占一行**（2026-10-16 去掉边框、标题与内容并成一行，见 §8 2026-10-16；2026-10-13 起内容只留最新那一行，原来固定 6 行看尾部、中间还试过整段铺开，都作废），槽变了只局部重画那一条记录（那口钟 0.25 秒看一次），**不整段重放**；那一步一落盘就清空、换成正式那条「思考」消息（跑着时它折成自己那一行，收尾后才并进过程总账） | `dev/audits/check-chat-live-reasoning.lisp`（13/13）、`dev/repl/probe-live-reasoning.lisp`（16/16，真窗口）；见 §8 2026-10-12 与 2026-10-13（实时框收成一行）、2026-10-16（不画框） |
 | 请求级失败的说明（`turn/end` 为 `:error`） | ✅ 收尾说明里带上 dsh 记的**出错代码与消息**（`EMPTY_RESPONSE` / `TRANSPORT` / `RATE_LIMIT` / `CONTEXT_WINDOW_EXCEEDED` …），不再只剩「（收尾原因：error）」；「收尾了但没有正文」与「整回合没有任何产出」两条兜底都带；退化收尾（`EMPTY_RESPONSE`）由 dsh 自动重试，面板最后拿到的是正式回答 | `dev/audits/check-chat-empty-reply.lisp`（33/33）；见 §8 2026-10-13（`:error` 收尾带出错代码） |
 | 助手回答的富文本（本机 Markdown） | ✅ 模型回答里的常见 Markdown 在**本机**解析成块与行内 run，按富文本画（加粗／斜体／代码／删除线／链接、标题、列表、引用、分隔线、围栏代码；**围栏代码块 2026-10-17 起画成一整张浅灰卡片**：0.92 的 banner + 语言标签 + 小一档的代码字；**表格**认成 `:TABLE` 块后画成表头加粗、竖线 `│`、表头横线、表头 0.95 浅灰底、圆角 8 的 0.78 灰外框、单元格左右各 8 像素内边距的对齐表，单元格里的行内 run（粗体 / 行内代码 / 链接）也保留（2026-10-17）；**列表 / 引用的长条目有悬挂缩进**，引用整块左边是一条连续竖线，见 §8 2026-10-17「列表/引用悬挂缩进」）；**标题（大字）走粗体黑体**（`:HEI` 族 → 系统里的 Noto Sans CJK SC **Bold**，正文不受影响），字体的粗来自真正的 Bold 字重，不再叠画合成；**字号按 dsh web 的比例 H1…H6 = 39/35/33/26/26/26，Markdown 里没写空行时上下各补一档空行**（2026-10-17）（见 §8 2026-10-13「字体层加 FreeType：标题用上真粗体」；再早的「标题再加重」已作废）；**不请云端模型转**，只对助手的正常回答这么做 | `dev/audits/check-chat-markdown.lisp`（27/27）、`dev/audits/check-chat-heading-font.lisp`（21/21）、`dev/repl/probe-heading-bold.lisp`（5/5，真窗口）；见 §8 2026-10-10（本机 Markdown 渲染）与 §8 2026-10-13（字体层加 FreeType） |
 | 正文字体（中英文同一套） | ✅ 正文（编辑器、聊天、迷你缓冲）的 `:FIX` 映射到系统里的 **`Noto Sans Mono CJK SC`**（黑体，思源黑体同款设计）：拉丁**半宽**、汉字全宽（34 号下 17 / 34），等宽网格不破；`:ROMAN` / `:BOLD` 都指到它（Regular / Bold，`.ttc` 脸 7）。Noto 是 CFF 的 `.ttc`、zpb-ttf 打不开，走字体层的 FreeType 表（`*FREETYPE-FAMILIES/FACES*`）；它没有的图标字符（⚛ ⌕ ❯ ✎ ✦）与 emoji 由一条新的**「FreeType 主字体缺字 → zpb-ttf 退回」**交给 DejaVu Sans Mono 画。**斜体仍是 DejaVu Oblique**（Noto CJK 没有斜体那张脸），其中的汉字照旧由 FreeType 逐字退回（Noto Sans CJK SC Regular，脸 2）补。助手回答的标题另走 `:HEI`（同一份的 Bold），不受影响。**要重启 eikonal 才生效** | `dev/audits/check-body-font.lisp`（30/30）、`dev/audits/check-chat-heading-font.lisp`（21/21）；见 §8 2026-10-16（中文字体改成 Noto，英文字体一起换） |
 | 每条消息自己的耗时 | ⚠ 后端仍把每条自己的耗时算好记在消息上（工具从调用到结果、思考那一步的生成时间；见 `dev/audits/check-chat-harness.lisp`），但**折叠行不再画**它（2026-10-15 起照 DSH 默认：单行没有耗时，用时在回合那一级的状态行） | `dev/audits/check-chat-fold.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-harness.lisp`；见 §8 2026-10-10（每条消息自己的耗时）与 §8 2026-10-15（照 DSH 默认去掉单行耗时） |
 | C-c C-c 打断回合 | ✅ 正在跑的回合可以按 `C-c C-c`（命令 `com-chat-interrupt`，M-x 里叫 "Interrupt the running turn"）请求打断：后端接 `CHAT-BACKEND-INTERRUPT`，dsh 落到 `AGENT-CANCEL (:kind :user)`；跑着时底下那行状态写「打断中……」，收尾落一条 `:interrupt` 说明「这一回合被打断了。」；空闲时不打扰后端，下一个回合开始清掉记号 | `dev/audits/check-chat-interrupt.lisp`（18/18）、`dev/audits/check-chat-harness.lisp`（43/43）、`dev/repl/probe-chat-panel.lisp`（138/138）；见 §8 2026-10-10（C-c C-c 打断） |
-| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 McCLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（**只有正式回答整段铺开，两个回答之间的东西并成一个折叠框**，口径与「图标 + 标题」看上面「正式回答整段、之间全折」那一行；点框展开、再点收回，**一串展开后里面每条也能单独点开**，`C-x t` 全部展开/收起；框里含报错就画红；**单条出错行前面一个红点 + 红字「处理失败：」**（2026-10-17，照 dsh web 的 turnErrorRow / message.turnProcess.failed）；**打断说明的标签写「已停止：」**（照 dsh 的 message.stopped））；**折叠行与助手正文（中间叙述 / 正式回答）之间、你发的那条之前、以及回合收尾那段之前空一行**（用户 2026-10-16 两次、2026-10-17 又一次要的，见 §8 2026-10-16 与 §8 2026-10-17）；**显示区域（对话区）离面板四边都留一档：左 16、右 16（另加一档墨余量）、上下也各 16**（左右是用户 2026-10-16 要的；上下 2026-10-17 照 dsh web 滚动区补的，见 §8 2026-10-17，走窗格的 `TEXT-MARGINS`：左 **16**、右 **16 + 8**、上 **16**、下 **16**；右边那 8 是 `+CHAT-TRANSCRIPT-RIGHT-INK-SLACK+` —— CLIM 逐输出记录换行时一行里多段 run（行内代码/链接）的墨会探出页区右沿约 8 像素，加在右边把它吃掉，**可见的右边界仍与左边一样是 16**；当日先定 16、因为 16 时汉字的墨会探出字距顶到右沿而加到 32，随后用户要「离左右两边边界的空白宽度减半」又改回 16，再后来「正式回答撞右边」才发现真正的原因是多段 run 的换行外溢，见 §8 2026-10-16 两条）；**助手写的正文（正式回答与中间叙述）都不带「dsh：」前缀**，直接铺正文（用户 2026-10-15 要的，见 §8 2026-10-15「助手写的正文都不带 dsh：前缀」）；**你自己发的那条靠右画、发送时间只写 `HH:MM` 跟在正文下面**（不写「你」，用户 2026-10-16 要的）、**正文字重与别的消息一样（不是粗体**，用户 2026-10-16 要的「字体不用黑体」）、**整块填一层淡蓝底色、不画边框**（用户 2026-10-16 先要「我输入的内容用浅蓝色框住」，2026-10-18 又明确「只要填充不要边框」；填充色 0.93/0.96/1.00，圆角 20（2026-10-17 照 dsh web 的 `--dsw-radius-xl:20px` 从 16 改）、左右各留 14（同日从 12 改）、最大宽度 82%（同日从 85% 改）；**填充是一条自己的顶层输出记录**，画在正文之前，这样滚动/重放后还能画回来 —— 原来直接画在镜像上的那几像素不进输出历史、一滚就没，是 2026-10-16「没有蓝色框」的根因，见 §8 2026-10-16）；**输出框（对话区）最下面一行**是状态（跑着是「深度求索中，用时 N 秒」+ 左边一只**逐帧在游**的蓝色鲸鱼图标（照 dsh web 的 28×28 / 60 帧 APNG 抽成 24 点折线，20 fps、3 秒一轮，2026-10-20；与字之间留 10 像素，整块（鲸鱼+字）对齐到对话区正文的左沿 16 像素（同日用户连着要「稍微右移一点」「鲸鱼尾巴也要一起右移」「多移动一点」）；数据在 `chat-whale-frames.lisp`）；**跑完照 dsh 统计显示 `N步 · 速度 tok/s · 总 token · 缓存命中N% · 上下文% · 结束 HH:MM`**（2026-10-18；**字号按当下的页区宽度挑**：面板铺满整幅时 22pt（正文 26 的 12/14，照 dsh web 的统计行；2026-10-19 用户报 16pt 太小），编辑区开着、面板 560 时退到 16/14（见 `CHAT-STATUS-STATS-STYLE`）；有统计时不显示发送箭头，避免折行；上下文的分子取最后一次请求的 prompt 侧 token、封顶 100%，2026-10-19；窗口取**整个会话**最后一条 `request/context`，不是只在本回合里找，2026-10-19）；**还没有回合数据时显示灰色操作提示「Enter 发送 · C-c C-c 打断」**，提示末尾有一个蓝色 `↑` 发送按钮（点它执行和回车同一个 COM-CHAT-SEND，2026-10-17）；**输入框空着时有一行灰色占位提示「发消息…」**（2026-10-17，见 §8）；**输入框外面包了一张圆角 16 卡片：左右 16 / 24（右边多 8 是正文页区的墨余量，卡片竖边与正文页区对齐）、上下 8 像素留白 + 1 像素 0.76 灰边（直边是 composer 留白环上的两个填充圆角矩形，四角另按设备像素用中点圆弧补画、并输入窗格重绘收尾再补一遍：四边与四角都整整一像素、0.76 灰，打字/发送/滚动都不消失；矩形从 composer 自己的留白算，上沿外扩 2 像素让开反白光标块，布局落定后再排一次重绘；2026-10-19）+ 底部三道 0.90/0.92/0.94 阴影线；状态行与输入框之间那条 2 像素灰线已去掉（2026-10-18）；卡片总高 126，输入区 108（`*CHAT-INPUT-HEIGHT*` 含卡片那 18 像素，否则 vrack 会裁掉卡片底边）**（2026-10-17，照 dsh web 的 composer，见 §8）；**滚动归属**是在底部跟底、翻上去守住位置，状态行右端另有 `↓` 回到底部（2026-10-17，见 §8） | `dev/repl/probe-chat-panel.lisp`（138/138，合成按键；去掉分隔线后删了 3 条分隔线断言）+ `dev/repl/probe-panel-look.lisp`（11/11，上下留白、第一项/蓝框不裁、空输入框占位提示、输入卡片留白/边框）+ `dev/repl/probe-input-border.lisp`（56/56（0.625 / 1.0 两种缩放），空着 / 有字 / 发出后 / 再打字 / C-x e 窄面板 / 收尾，四条边各恰好一条、四个圆角都有实灰）+ `dev/repl/probe-chat-scroll.lisp`（12/12，滚动归属：翻上去守住、在底部跟底、提交后恢复跟随、状态行 `↓` 回到底部）+ `dev/repl/probe-chat-whale.lisp`（9/9，离屏：记录每拍重挂 / 墨真的变 / 无残影 / 位置不漂 / 字还在 / 收尾清掉）；见 §8 2026-10-08 之十三、§8 2026-10-09（长消息略缩 + 落盘上限）与 §8 2026-10-17（对话区上下也留一档、滚动归属） |
+| 聊天面板（界面） | ✅ **开窗默认只显示聊天面板**（整幅窗口就是对话与输入框；顶部那条浏览器式标签栏已去掉，缓冲区名只在底部那条 mode line 上。**注意**：菜单栏其实还留着 —— `(:menu-bar ...)` 删了但 CLIM 默认 T，见 §8 2026-10-09），`C-x e` 把右侧编辑区开出来/收回去 —— 收着时字直接进输入框，开着时面板回到窗口左侧、与文本编辑并排（Trae solo 的构型），不开新窗口；面板永远显示**当前缓冲区**的那条会话（切缓冲区即换），`C-M-O` 打开目录/文件；面板下头是**输入框** —— 一块真文本窗格加自己的缓冲区（`chat-input-mode` 给出命令表），点它就直接写、光标/退格/移动/多行走编辑器现成那套命令，回车发出、`Escape` 交回编辑器；随回合带给模型的正文只有**当前页面**那一块（输入框自己不算页面），且只在它跟盘上那份不一样时（没落盘、或改了没保存）；回合在**别的线程**上跑，等回答时编辑器不冻；模型的思考过程与**很长的消息**画成**略缩框**（**只有正式回答整段铺开，两个回答之间的东西并成一个折叠框**，口径与「图标 + 标题」看上面「正式回答整段、之间全折」那一行；点框展开、再点收回，**一串展开后里面每条也能单独点开**，`C-x t` 全部展开/收起；框里含报错就画红；**单条出错行前面一个红点 + 红字「处理失败：」**（2026-10-17，照 dsh web 的 turnErrorRow / message.turnProcess.failed）；**打断说明的标签写「已停止：」**（照 dsh 的 message.stopped））；**折叠行与助手正文（中间叙述 / 正式回答）之间、你发的那条之前、以及回合收尾那段之前空一行**（用户 2026-10-16 两次、2026-10-17 又一次要的，见 §8 2026-10-16 与 §8 2026-10-17）；**显示区域（对话区）离面板四边都留一档：左 16、右 16（另加一档墨余量）、上下也各 16**（左右是用户 2026-10-16 要的；上下 2026-10-17 照 dsh web 滚动区补的，见 §8 2026-10-17，走窗格的 `TEXT-MARGINS`：左 **16**、右 **16 + 8**、上 **16**、下 **16**；右边那 8 是 `+CHAT-TRANSCRIPT-RIGHT-INK-SLACK+` —— CLIM 逐输出记录换行时一行里多段 run（行内代码/链接）的墨会探出页区右沿约 8 像素，加在右边把它吃掉，**可见的右边界仍与左边一样是 16**；当日先定 16、因为 16 时汉字的墨会探出字距顶到右沿而加到 32，随后用户要「离左右两边边界的空白宽度减半」又改回 16，再后来「正式回答撞右边」才发现真正的原因是多段 run 的换行外溢，见 §8 2026-10-16 两条）；**助手写的正文（正式回答与中间叙述）都不带「dsh：」前缀**，直接铺正文（用户 2026-10-15 要的，见 §8 2026-10-15「助手写的正文都不带 dsh：前缀」）；**你自己发的那条靠右画、发送时间只写 `HH:MM` 跟在正文下面**（不写「你」，用户 2026-10-16 要的）、**正文字重与别的消息一样（不是粗体**，用户 2026-10-16 要的「字体不用黑体」）、**整块填一层淡蓝底色、不画边框**（用户 2026-10-16 先要「我输入的内容用浅蓝色框住」，2026-10-18 又明确「只要填充不要边框」；填充色 0.93/0.96/1.00，圆角 20（2026-10-17 照 dsh web 的 `--dsw-radius-xl:20px` 从 16 改）、左右各留 14（同日从 12 改）、最大宽度 82%（同日从 85% 改）；**填充是一条自己的顶层输出记录**，画在正文之前，这样滚动/重放后还能画回来 —— 原来直接画在镜像上的那几像素不进输出历史、一滚就没，是 2026-10-16「没有蓝色框」的根因，见 §8 2026-10-16）；**输出框（对话区）最下面一行**是状态（跑着是「深度求索中，用时 N 秒」+ 左边一只**逐帧在游**的蓝色鲸鱼图标（照 dsh web 的 28×28 / 60 帧 APNG 抽成 24 点折线，20 fps、3 秒一轮，2026-10-20；与字之间留 10 像素，整块（鲸鱼+字）对齐到对话区正文的左沿 16 像素（同日用户连着要「稍微右移一点」「鲸鱼尾巴也要一起右移」「多移动一点」）；数据在 `chat-whale-frames.lisp`）；**跑完照 dsh 统计显示 `N步 · 速度 tok/s · 总 token · 缓存命中N% · 上下文% · 结束 HH:MM`**（2026-10-18；**字号按当下的页区宽度挑**：面板铺满整幅时 22pt（正文 26 的 12/14，照 dsh web 的统计行；2026-10-19 用户报 16pt 太小），编辑区开着、面板 560 时退到 16/14（见 `CHAT-STATUS-STATS-STYLE`）；有统计时不显示发送箭头，避免折行；上下文的分子取最后一次请求的 prompt 侧 token、封顶 100%，2026-10-19；窗口取**整个会话**最后一条 `request/context`，不是只在本回合里找，2026-10-19）；**还没有回合数据时显示灰色操作提示「Enter 发送 · C-c C-c 打断」**，提示末尾有一个蓝色 `↑` 发送按钮（点它执行和回车同一个 COM-CHAT-SEND，2026-10-17）；**输入框空着时有一行灰色占位提示「发消息…」**（2026-10-17，见 §8）；**输入框外面包了一张圆角 16 卡片：左右 16 / 24（右边多 8 是正文页区的墨余量，卡片竖边与正文页区对齐）、上下 8 像素留白 + 1 像素 0.76 灰边（直边是 composer 留白环上的两个填充圆角矩形，四角另按设备像素用中点圆弧补画、并输入窗格重绘收尾再补一遍：四边与四角都整整一像素、0.76 灰，打字/发送/滚动都不消失；矩形从 composer 自己的留白算，上沿外扩 2 像素让开反白光标块，布局落定后再排一次重绘；2026-10-19）+ 底部三道 0.90/0.92/0.94 阴影线；状态行与输入框之间那条 2 像素灰线已去掉（2026-10-18）；卡片总高 126，输入区 108（`*CHAT-INPUT-HEIGHT*` 含卡片那 18 像素，否则 vrack 会裁掉卡片底边）**（2026-10-17，照 dsh web 的 composer，见 §8）；**滚动归属**是在底部跟底、翻上去守住位置，状态行右端另有 `↓` 回到底部（2026-10-17，见 §8） | `dev/repl/probe-chat-panel.lisp`（138/138，合成按键；去掉分隔线后删了 3 条分隔线断言）+ `dev/repl/probe-panel-look.lisp`（11/11，上下留白、第一项/蓝框不裁、空输入框占位提示、输入卡片留白/边框）+ `dev/repl/probe-input-border.lisp`（56/56（0.625 / 1.0 两种缩放），空着 / 有字 / 发出后 / 再打字 / C-x e 窄面板 / 收尾，四条边各恰好一条、四个圆角都有实灰）+ `dev/repl/probe-chat-scroll.lisp`（12/12，滚动归属：翻上去守住、在底部跟底、提交后恢复跟随、状态行 `↓` 回到底部）+ `dev/repl/probe-chat-whale.lisp`（9/9，离屏：记录每拍重挂 / 墨真的变 / 无残影 / 位置不漂 / 字还在 / 收尾清掉）；见 §8 2026-10-08 之十三、§8 2026-10-09（长消息略缩 + 落盘上限）与 §8 2026-10-17（对话区上下也留一档、滚动归属） |
 | harness 后端（同进程） | ✅ 加载 `eikonal.chat.harness` 后，聊天由隔壁的 `eikonal.harness` 回答：一个工作目录一棵树、一次对话一个 agent、一回合的记录翻成聊天消息；回合 API 走 `eikonal.harness.boot.turn`，按 `:standard`／`:minimal` 装树；模型侧用脚本化 adapter 顶替 | `dev/audits/check-chat-harness.lisp`（43/43，2026-10-20）；见 §8 |
 | 常驻 REPL 调试通道 | ✅ 从 `dev/repl/` 起停、收发正常（`(+ 1 2)` → `3`） | `dev/repl/` |
 
@@ -83,13 +83,13 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 
 **聊天记录 buffer 化（2026-10-20 实装）**：`C-c C-v` 在旧消息面板与只读的
 `CHAT-TRANSCRIPT-BUFFER-PANE` 之间切换，默认仍是旧的有样式消息面板。新窗格用独立的
-`*chat-transcript-pane*` 缓冲区，只画最后一页（滚轮、`C-c C-u/n/e` 翻页），不走 climacs
+`*chat-transcript-pane*` 缓冲区，只画最后一页（滚轮、`C-c C-u/n/e` 翻页），不走 eikonal
 view 的整段测量；点击消息行仍可 describe，文本光标/选区/折叠还没有。`C-c C-t` 把快照导出到
 普通缓冲区 `*chat-transcript*`（可搜索/复制/另存），`C-c C-f` 跟随它；`C-c C-b` 是旧面板
 里的纯文本原型。`*chat-transcript-pane*` 不再混进 `C-x b` / 标签表/模型缓冲区表。
 
 这一轮先修掉了真实窗口里切过去会卡死/空白的根因：整段 `replace-buffer-text` 逐字删除、
-climacs view 为 2 万行做全量 `update-view`（16 秒）、以及新窗格从不更新分析器。现在：
+eikonal view 为 2 万行做全量 `update-view`（16 秒）、以及新窗格从不更新分析器。现在：
 `replace-buffer-text` 用按行 bulk clear + 插入；`C-c C-t` / `C-c C-f` 的 snapshot 走
 lazy 布局（只量可视行）；新窗格按页画，并接上滚轮/翻页与整行点击（按行区间命中，不依赖逐字 presentation 框）；
 窗格不再包 scroller，页滚动不会改变 native transformation；高度固定 `*chat-scroll-height*`，
@@ -197,7 +197,7 @@ lazy 布局（只量可视行）；新窗格按页画，并接上滚轮/翻页�
   度量/绘制才解码，缺 reader/缺图时画占位框（160×100）。`.eik` 写
   `(make-image "relative.png")`，相对路径按文档目录解析；删掉图片文件也不丢文档。
   `make-image-from-bytes` 可把 octet 向量嵌进 `.eik`（写成 `#(...)`，带 `:format`），
-  解码时临时落一个文件交给 McCLIM reader，随后删掉；路径与字节两种来源都 round-trip。
+  解码时临时落一个文件交给 CLIM reader，随后删掉；路径与字节两种来源都 round-trip。
   审计 `check-image-object.lisp` 9/9。
 - **候选路径跨对象共享**：`*IMAGE-CANDIDATE-CACHE*` 以候选 namestring 列表为 key，
   同一列表的多个图片对象共享解析结果；`refresh-image-object` 会 `remhash`。审计
@@ -217,7 +217,7 @@ lazy 布局（只量可视行）；新窗格按页画，并接上滚轮/翻页�
   「同一行、列等于 end-column」的位置，光标停在 run 末尾也能编辑。
 - **光标处对象判定**：`ITEM-AT-POINT` 先看光标下的非字符 item，再看光标前的非字符
   item，最后才是字符；光标在图片/公式前或后都能找到对象。
-- **光标处对象编辑**：`ITEM-AT-POINT` 上移到 `eikonal.clim.base`；图片、公式都按 cluffer
+- **光标处对象编辑**：`ITEM-AT-POINT` 上移到 `eikonal.editor.base`；图片、公式都按 cluffer
   item 找，富文本按覆盖光标的 decoration 的 `:presentation` 找。`C-c C-i` / `C-c C-m` /
   `C-c C-r` 分别绑定 `com-edit-image-at-point` / `com-edit-formula-at-point` /
   `com-edit-rich-text-at-point`，不再强制 presentation 选择。
@@ -249,16 +249,16 @@ lazy 布局（只量可视行）；新窗格按页画，并接上滚轮/翻页�
 
 | 文件 | 改动 |
 |---|---|
-| `code/gui/mcclim-esa/base/text-pane.lisp` | 新增唯一字号开关 `*font-size*`（按设备像素；此显示器 ~175 DPI；取 26，对齐旁边那份 Emacs 的 JetBrains Mono——像素字号 26、字格 16×35） |
-| `code/gui/mcclim-esa/gui.lisp` | 窗口 1600x1300；状态栏/迷你缓冲高度由字号推导；scratch buffer 改用 `fundamental-syntax:view`；scroller 给具体高度（SDL2 后端把 `+FILL+` 当 10^18 像素，`MAKE-IMAGE` 会拒） |
-| `code/gui/mcclim-esa/view/fundamental/view.lisp` | 光标块用 ascent/descent；列→x 用实际绘制宽度；新增**行指纹增量重绘**（`replay-output-record` 只重画指纹变化的行） |
-| `code/gui/mcclim-esa/view/fundamental/packages.lisp` | 导出 `display-lines`（CLIM 原生增量重绘路径，尚未接线，见 §5） |
+| `code/gui/clim-esa/base/text-pane.lisp` | 新增唯一字号开关 `*font-size*`（按设备像素；此显示器 ~175 DPI；取 26，对齐旁边那份 Emacs 的 JetBrains Mono——像素字号 26、字格 16×35） |
+| `code/gui/clim-esa/gui.lisp` | 窗口 1600x1300；状态栏/迷你缓冲高度由字号推导；scratch buffer 改用 `fundamental-syntax:view`；scroller 给具体高度（SDL2 后端把 `+FILL+` 当 10^18 像素，`MAKE-IMAGE` 会拒） |
+| `code/gui/clim-esa/view/fundamental/view.lisp` | 光标块用 ascent/descent；列→x 用实际绘制宽度；新增**行指纹增量重绘**（`replay-output-record` 只重画指纹变化的行） |
+| `code/gui/clim-esa/view/fundamental/packages.lisp` | 导出 `display-lines`（CLIM 原生增量重绘路径，尚未接线，见 §5） |
 
 输入与命令：
 
 | 文件 | 改动 |
 |---|---|
-| `code/gui/mcclim-esa/base/motion-table.lisp` | `C-Space` 绑成 `(:space :control)`（带命令修饰键时 SDL2 不发 text input，事件只有键名 `:SPACE`）；两处 lambda list 默认值 `buffer` → `'buffer`；补左右方向键 `(:left)`/`(:right)` → `com-backward-item`/`com-forward-item`（见 §8 2026-10-08 之十一） |
+| `code/gui/clim-esa/base/motion-table.lisp` | `C-Space` 绑成 `(:space :control)`（带命令修饰键时 SDL2 不发 text input，事件只有键名 `:SPACE`）；两处 lambda list 默认值 `buffer` → `'buffer`；补左右方向键 `(:left)`/`(:right)` → `com-backward-item`/`com-forward-item`（见 §8 2026-10-08 之十一） |
 
 扩展拆分（2026-09-20）：核心去掉对 CL 分析器与 CL 视图的依赖，`packages.lisp` 只留
 语言中立的系统名。这条路上的 CL 侧文件（`view/common-lisp/*`、CL 命令表、调试表里的
@@ -273,10 +273,10 @@ lazy 布局（只量可视行）；新窗格按页画，并接上滚轮/翻页�
 | `documentation/local-progress.md` | 本文件 |
 | `documentation/local-changes/*.patch` | 三个仓库本地改动的快照（见 §3.4） |
 
-### 3.2 McCLIM（本地 fork：14 个提交 + 工作区 15 处改动）
+### 3.2 CLIM（本地 fork：14 个提交 + 工作区 15 处改动）
 
 > **2026-10-07 更新**：这个 fork 已移出本仓，成独立仓
-> [physcrf/mcclim](https://github.com/physcrf/mcclim)（本地按 `local-projects/mcclim/`
+> [physcrf/mcclim](https://github.com/physcrf/mcclim)（本地按 `local-projects/clim/`
 > 检出）；移出时那份 git 元数据（当时叫 `.git-local`）已经没有 `objects/`、`refs/`，
 > 下面这段「14 个提交」是当时的历史记录，新仓是从工作树起的快照提交。见 §8。
 
@@ -298,9 +298,9 @@ da63e48 panes: flat light theme, flat scroll bars, larger default fonts
 | `backends/sdl2/medium-sw.lisp` | 逐像素 `mem-ref` 改每行一次 `memcpy`；新增 `update-window-surface-region` 用 `SDL_UpdateWindowSurfaceRects` 只提交变更矩形 | 原来每次 present 推整窗 ~8 MB、9.5 ms，且跑在派发按键的同一个 SDL2 线程上 |
 | `silex/drawing/medium.lisp` | 给 `basic-medium` 补一个不画东西的 `medium-draw-polygon*` 主体方法 | 它此前没有 primary method，SW 后端重绘 scroller 时任何线/矩形/椭圆都 `NO-PRIMARY-METHOD-ERROR`（从该方法内部再画会无限递归，所以故意 no-op） |
 | `toolkits/clim/extended-input/gestures.lisp` | 事件带字符时匹配前清掉 shift 位 | 否则 `#\A`、`#\!`、`#\(` 这类 shift 字符一个命令都匹配不上 |
-| `Applications/Climacs/*`（10 个文件，删除） | 删掉 McCLIM 自带的（第一代）Climacs 应用 | 与主体重名，容易混淆；它也不在本地的运行路径上 |
-| `extensions/fonts/mcclim-native-ttf.lisp` | `make-glyph-pixarray` 里加**逐字符字体回退**：主字体没有这个码位就问第二个字体（默认 AR PL SungtiL GB，纯 .ttf，西文与汉字都有），两边各按自己的 units/em 换算缩放 | DejaVu 一个汉字都没有，而 `zpb-ttf:find-glyph` 对没有的码位一律回字形 0，也就是 .notdef 空框；于是界面上每个汉字都是方框（见 §8 2026-09-29） |
-| `extensions/fonts/mcclim-native-ttf.lisp` | 老退回旁边新增 `*freetype-fallback-font-source*`（`(路径 . 脸序号)`）：zpb-ttf 打不开的字体（Noto CJK 那类 CFF `.ttc`）也能当逐字退回 | 把正文的汉字从宋体换成 Noto Sans CJK 黑体，而它是 `.ttc`/CFF、zpb-ttf 打不开（见 §8 2026-10-16） |
+| `Applications/Climacs/*`（10 个文件，删除） | 删掉 CLIM 自带的（第一代）Climacs 应用 | 与主体重名，容易混淆；它也不在本地的运行路径上 |
+| `extensions/fonts/clim-native-ttf.lisp` | `make-glyph-pixarray` 里加**逐字符字体回退**：主字体没有这个码位就问第二个字体（默认 AR PL SungtiL GB，纯 .ttf，西文与汉字都有），两边各按自己的 units/em 换算缩放 | DejaVu 一个汉字都没有，而 `zpb-ttf:find-glyph` 对没有的码位一律回字形 0，也就是 .notdef 空框；于是界面上每个汉字都是方框（见 §8 2026-09-29） |
+| `extensions/fonts/clim-native-ttf.lisp` | 老退回旁边新增 `*freetype-fallback-font-source*`（`(路径 . 脸序号)`）：zpb-ttf 打不开的字体（Noto CJK 那类 CFF `.ttc`）也能当逐字退回 | 把正文的汉字从宋体换成 Noto Sans CJK 黑体，而它是 `.ttc`/CFF、zpb-ttf 打不开（见 §8 2026-10-16） |
 | `extensions/fonts/freetype-font.lisp` | 新增 `freetype-font-has-char-p` 与 `font-generate-glyph` 的 `:around` 方法（`cached-truetype-font`）：主字体没有的字形，若 `*freetype-fallback-font-source*` 指到的 FreeType 脸有，就用它在该字号画；两边都没有才退回老路 | 同上一行：正文缺字改由 Noto Sans CJK SC 画（见 §8 2026-10-16） |
 | `extensions/fonts/freetype-font.lisp` | **反向**那条：新增 `*truetype-fallback-font-pathname*`（一个 zpb-ttf 的 `.ttf`）与 `font-generate-glyph` 的 `:around` 方法（`freetype-font`）：当**主字体本身**是 FreeType 脸、又没有这个字形时，用该文件在该字号画 | 正文换成 Noto Sans Mono CJK 后，它没有面板那几个图标字符（⚛ ⌕ ❯ ✎ ✦）与 emoji，退回 DejaVu Sans Mono（见 §8 2026-10-16「英文字体一起换」） |
 | `extensions/fonts/truetype-package.lisp` | 导出 `*freetype-fallback-font-source*`、`*truetype-fallback-font-pathname*`、`freetype-font-has-char-p` | eikonal 侧要设置这两个开关（见 §8 2026-10-16） |
@@ -309,7 +309,7 @@ da63e48 panes: flat light theme, flat scroll bars, larger default fonts
 
 | 文件 | 改动 |
 |---|---|
-| `command-table-manipulation/command-table-manipulation.lisp` | `:escape` → `#\escape`（McCLIM 只接受字符，关键字会被 `ADD-KEYSTROKE-TO-COMMAND-TABLE` 拒） |
+| `command-table-manipulation/command-table-manipulation.lisp` | `:escape` → `#\escape`（CLIM 只接受字符，关键字会被 `ADD-KEYSTROKE-TO-COMMAND-TABLE` 拒） |
 | `event-handling/event-handling.lisp` | `convert-to-gesture` 增加键名→字符回退（`*key-name->character*` 的第二份，供 esclados 自己的输入层用）；`:space` 故意不在表里 |
 | `minibuffer/minibuffer-pane.lisp` | `compose-space` 不再硬编码 100px，改为尊重 pane 的 `:height`（否则迷你缓冲下方永远空一条） |
 | `command-processing/packages.lisp` | 导出 `command-for-unbound-gestures`（2026-09-29 加）。它的文档字符串早就写着「子类该实现它」，上游只是忘了导出；不导出就得用 `::` 去实现那个方法 |
@@ -322,11 +322,11 @@ da63e48 panes: flat light theme, flat scroll bars, larger default fonts
 |---|---|---|
 | Second-Climacs | `cf29b91` | GUI: make typing, the cursor and redraw correct at a usable font size |
 | Second-Climacs | `141b326` | Make the core language-neutral and let Common Lisp enter as an extension |
-| McCLIM | `94f1cd1` | Remove the bundled Climacs application |
-| McCLIM | `38a4d2b` | Fix typing, input gestures and software rendering for the SDL2 port |
+| CLIM | `94f1cd1` | Remove the bundled Eikonal application |
+| CLIM | `38a4d2b` | Fix typing, input gestures and software rendering for the SDL2 port |
 | esclados | `d944e88` | Adapt to the SDL2 input layer and let the minibuffer honour :HEIGHT |
 
-> **2026-10-07 更新**：McCLIM 那一份已移出为独立仓并推送（见 §8），本表记的是当时
+> **2026-10-07 更新**：CLIM 那一份已移出为独立仓并推送（见 §8），本表记的是当时
 > 并入在本仓里的状态；esclados 仍在 `esclados/` 随本仓走。
 
 之后本仓库还有几个本地提交（同样没有 push）：`09c6e32` 只留富文本框架、`684db62`
@@ -338,7 +338,7 @@ checkout 上 `git apply` 复现：
 
 ```
 second-climacs.patch   629 行（13 个已跟踪文件）
-mcclim.patch          2433 行（含删除 Applications/Climacs 的 2185 行）
+clim.patch          2433 行（含删除 Applications/Climacs 的 2185 行）
 esclados.patch          92 行（3 个文件）
 ```
 
@@ -366,7 +366,7 @@ esclados.patch          92 行（3 个文件）
 加一门语言 = 写一个**模式 + 文件类型关联**，四步：
 
 1. 定义模式自己的命令表：`(eikonal.clim:define-command-table 名字 :inherit-from
-   (eikonal.clim.view.fundamental:fundamental-table))` —— 继承 fundamental-table 是为了
+   (eikonal.editor.fundamental-view:fundamental-table))` —— 继承 fundamental-table 是为了
    基本编辑键仍然有效；然后在里面 `define-command` 并 `set-key`。
 2. 登记模式：
    ```lisp
@@ -415,7 +415,7 @@ esclados.patch          92 行（3 个文件）
    禁用后 `LOAD-EXTENSION` 拒绝再加载；ASDF 没有 unload，已进镜像的代码仍在，
    真正卸载要重启。
 
-命令的来源也进注册表：内部命令都走 `EIKONAL.CLIM.BASE:DEFINE-COMMAND` 包装，
+命令的来源也进注册表：内部命令都走 `EIKONAL.EDITOR.BASE:DEFINE-COMMAND` 包装，
 `COMMAND-SOURCE` / `COMMAND-SOURCE-STRING` 能回答“这条命令从哪个文件来”；直接用
 CLIM 宏定义的三方命令没有来源，返回 NIL。
 
@@ -450,10 +450,10 @@ EIKONAL_EXTENSIONS=1 EIKONAL_RUN=1 ./run.sh
 
 # 常驻 REPL：一边跑编辑器一边查（沙箱里拿不到 TTY，走命名管道）
 cd dev/repl
-./climacs-repl-up.sh
-echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
-./repl-eval.sh climacs-tools.lisp        # 注入调试工具（先做括号配平检查）
-echo '(sb-ext:exit)'   | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+./eikonal-repl-up.sh
+echo '(start-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
+./repl-eval.sh eikonal-tools.lisp        # 注入调试工具（先做括号配平检查）
+echo '(sb-ext:exit)'   | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
 
 # 只加载、不开窗的能力审计（结论以 @@@ 行打印）
 cd ../audits
@@ -478,7 +478,7 @@ sbcl --non-interactive --load check-rich-text-framework.lisp
 **这一节在 2026-09-20 之后变了**：原来布局是"一个字符宽度 × 一个行高"的固定网格，
 现在 fundamental 视图按行实测。下面先写现在的状态，再写仍然缺什么。
 
-现在有的（`view/fundamental/view.lisp` 的 layout engine + `base/climacs-clim-view.lisp`
+现在有的（`view/fundamental/view.lisp` 的 layout engine + `base/eikonal.clim.view.lisp`
 的布局协议）：
 
 - **每行一个 text style**：`CLIM-BASE:VIEW-TEXT-STYLE`（默认是 pane 的样式），
@@ -491,7 +491,7 @@ sbcl --non-interactive --load check-rich-text-framework.lisp
   指针点击落在正确的列上。
 - **几何协议**：`view-line-top/-height/-width`、`view-layout-height/-width`、
   `view-line-at-y`、`view-column-x/-at-x`、`view-position-at-pixel`
-  （`base/climacs-clim-view.lisp`，默认方法仍是网格）。
+  （`base/eikonal.clim.view.lisp`，默认方法仍是网格）。
   `cursor-visibility.lisp` 的 `viewport-area`/`scroll-to` 与 `motion-table.lisp` 的
   指针命令都改走这个协议，不再自己除 `text-style-width/height`。
 - **重绘**：`replay-output-record` 用行顶/行高定位、逐行擦除；指纹 = **行顶 + 行高 +
@@ -521,7 +521,7 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 都对；把某一行的样式改成 40 号并 `invalidate-layout` 后总高从 151.33 变 167.63，
 走一遍真实 `update-view` 重绘没有报错。
 
-**CJK 已经不是方框（2026-09-29 修，见 §8）**：原来 McCLIM 的字体族映射是硬编码的
+**CJK 已经不是方框（2026-09-29 修，见 §8）**：原来 CLIM 的字体族映射是硬编码的
 （`extensions/fonts/fontconfig.lisp` 的 `default-font/family-map`：只有
 `:fix`/`:serif`/`:sans-serif` × 4 个 face → cl-dejavu 的 DejaVu TTF），**没有逐字符
 字体回退**，实测 `中` 在三种族下宽度恒为 11、位图是一个空心方框（.notdef）。现在
@@ -551,7 +551,7 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 - 属性（`:text-style` / `:ink` / 其他）挂在缓冲区之外，按 `(行, 列)` 区间存
   （`code/base/decorations.lisp`，`standard-buffer` 混入 `decorated-buffer-mixin`）；
   一行之内的多种样式因此成立，属性变化只让受影响的行重新度量。
-- 行内对象协议在 `code/gui/mcclim-esa/base/inline-object.lisp`：
+- 行内对象协议在 `code/gui/clim-esa/base/inline-object.lisp`：
   `inline-object-p` / `inline-object-metrics` / `draw-inline-object`；
   **CLIM pattern（图片）开箱即用**，`make-box-object` 供临时对象使用；
   非字符且非对象的 item 按打印形式当文本画（整数 42 → "42"，不再报错）。
@@ -611,7 +611,7 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   用的是哪个后端），免得看起来像「模型答了个 echo」。
 - 命令里的自由文本用自己读手势那条路（见 §8 2026-09-29）：`ACCEPT` 在迷你缓冲上不可用。
   这既是一个缺口（没有输入编辑的历史、补全），也意味着以后要用 `ACCEPT` 的地方
-  得先把 McCLIM/ESCLADOS 那一套修好。聊天输入框也不走它 —— 但它现在是一块普通缓冲区
+  得先把 CLIM/ESCLADOS 那一套修好。聊天输入框也不走它 —— 但它现在是一块普通缓冲区
   （2026-09-30 起），按键照常走命令循环，见下一条。
 - **后端接进窗口的开关**（2026-10-08 之三，见 §8）：`EIKONAL_CHAT=1
   EIKONAL_CHAT_PROFILE=standard EIKONAL_RUN=1 ./run.sh` 一条起来；真窗口里跑通 standard 档
@@ -680,7 +680,7 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 ### 6.6 按名字切缓冲区（`C-x b`，2026-10-08 实现）
 
-命令 `com-switch-to-buffer-by-name`（`code/gui/mcclim-esa/buffers.lisp`），三条都是 Emacs
+命令 `com-switch-to-buffer-by-name`（`code/gui/clim-esa/buffers.lisp`），三条都是 Emacs
 的行为：
 
 - **空输入 = 上一个缓冲区**：frame 上有一张「最近显示过的缓冲区」表（最近的在前），
@@ -740,7 +740,7 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 | 2026-09-29 | 目录与文件是对象；聊天框接 harness；文件读写与 `.eik` |
 | 2026-09-30 | 聊天输入框换成真文本窗格；面板挪左；正文留白与光标 |
 | 2026-10-03 | 聊天接 standard 档；开窗只留聊天面板（`C-x e` 开关编辑区） |
-| 2026-10-07 | mcclim/sdl2 移出为独立仓 |
+| 2026-10-07 | clim/sdl2 移出为独立仓 |
 | 2026-10-08 | 撤销/重做；`C-x b`；模型问人；实时思考；窗口位置；初始化文件 |
 | 2026-10-09 | 标签栏去掉（改由 mode line）；折叠框；落盘与看门狗 |
 | 2026-10-10～16 | Markdown/代码卡/表格；字体换 Noto + FreeType 回退；实时思考单行；输入框高度与边界；滚动归属 |
@@ -760,7 +760,7 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
   还没做文本光标/选区/折叠，见 `chat-transcript-buffer.md`。
 - **2026-10-20 结构精简**：`eikonal.harness` 拆成核心伞 + host 伞；`boot/turn` 抽为两档共用的
   回合 API；minimal 档的 profile 与进程宿主流分开；编辑器镜像不再含 socket/terminal。
-  详见 [../../dsh/log.md](../../dsh/log.md) §零 与 [README](../README.md)。
+  详见 [../../cl-deepseek-harness/log.md](../../cl-deepseek-harness/log.md) §零 与 [README](../README.md)。
 
 ## 9. 文件索引（合并为单仓后的位置）
 
@@ -770,7 +770,7 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 ├── eikonal.extensions.asd                 扩展唯一入口（目前是空壳：语言支持已删）
 ├── code/                                  核心与扩展
 │   ├── base/ syntax/fundamental/          语言中立的编辑器核心（含 object.lisp、undo.lisp）
-│   ├── gui/mcclim-esa/                    GUI：窗口、标签栏、分区、视图、聊天面板（chat.lisp）、
+│   ├── gui/clim-esa/                    GUI：窗口、标签栏、分区、视图、聊天面板（chat.lisp）、
 │   │                                      C-x b 按名字切缓冲区（buffers.lisp）
 │   ├── chat/ 聊天：会话模型与后端协议；harness 后端在 code/chat/harness/
 │   │                                      （eikonal.chat.harness，可选系统）
@@ -794,7 +794,7 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 └── tools/                                 check-style.py、inventory.py 等仓库工具
 
 local-projects/                            （仓库之外）
-├── mcclim/                                本地 SDL2 fork（独立仓 physcrf/mcclim，2026-10-07 移出）
+├── clim/                                本地 SDL2 fork（独立仓 physcrf/mcclim，2026-10-07 移出）
 ├── sdl2/                                  SDL2 的 Lisp 绑定（独立仓 physcrf/sdl2，同批移出）
 ├── dsh/                                   harness（eikonal.harness.*；独立仓，2026-10-20 拆出 host 层）
 ├── system-index.txt                       外部工具自动生成的 ASDF 系统索引（勿手工维护）

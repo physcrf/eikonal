@@ -409,7 +409,7 @@ they move over a character."
 ;;; box: the box is what this machine's fonts produced, the expression is the
 ;;; formula.  Reading one back typesets it again, so a formula in a file stays a
 ;;; formula on any machine and at any text size.  The scale and the ink are
-;;; carried along when they were given; an ink writes itself (McCLIM has its own
+;;; carried along when they were given; an ink writes itself (CLIM has its own
 ;;; MAKE-LOAD-FORM for colours, which keeps a named colour's name).
 
 (defmethod make-load-form ((object formula) &optional environment)
@@ -424,7 +424,7 @@ they move over a character."
 ;;; 加载器会在加载完再按名字取一次，把 LOADED-P 记到新对象上。
 (clim-base:define-command (com-edit-formula-expression
                                 :name "Edit a formula's Lisp expression"
-                                :command-table eikonal.clim.base::global-table)
+                                :command-table eikonal.editor.base::global-table)
     ((object 'math-formula :prompt "formula"))
   "读一个 Lisp 数学表达式，重新排版同一个 formula 对象。
 
@@ -452,7 +452,7 @@ they move over a character."
 
 (clim-base:define-command (com-edit-formula-at-point
                             :name "Edit the formula at point"
-                            :command-table eikonal.clim.base::global-table) ()
+                            :command-table eikonal.editor.base::global-table) ()
   "改光标处公式的 Lisp 表达式；不需要 presentation 选择。"
   (let ((object (formula-at-point)))
     (if (null object)
@@ -471,8 +471,8 @@ they move over a character."
             (error (condition)
               (eikonal.esclados.minibuffer:display-message "公式没改：~a" condition)))))))
 
-(eikonal.esclados.command.table.manipulation:set-key
- 'com-edit-formula-at-point 'eikonal.clim.base::global-table
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-edit-formula-at-point 'eikonal.editor.base::global-table
  '((#\c :control) (#\m :control)))
 
 (base:define-extension "math"

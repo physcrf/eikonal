@@ -14,8 +14,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-mini-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -23,21 +23,21 @@
   (incf *checks*) (unless ok (incf *failures*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "minibuffer probe")
 
-(loop repeat 80 until (and *climacs* (eikonal.clim.base::frame-chat-input *climacs*))
+(loop repeat 80 until (and *eikonal* (eikonal.editor.base::frame-chat-input *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
 (defun mirror-image (frame)
   (let ((mirror (eikonal.clim:sheet-direct-mirror
                  (eikonal.clim:frame-top-level-sheet frame))))
-    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+    (and mirror (eikonal.clim.render:image-mirror-image mirror))))
 
 (defun write-ppm (image path)
   (let ((array (climi::pattern-array image))
@@ -65,11 +65,11 @@
           (round (+ x (eikonal.clim:bounding-rectangle-width pane)))
           (round (+ y (eikonal.clim:bounding-rectangle-height pane))))))
 
-(let* ((frame *climacs*)
+(let* ((frame *eikonal*)
        (top (eikonal.clim:frame-top-level-sheet frame))
-       (mini (eikonal.clim:find-pane-named frame 'eikonal.clim.base::minibuffer))
-       (info (eikonal.clim:find-pane-named frame 'eikonal.clim.base::status))
-       (rack (eikonal.clim.base::frame-chat-rack frame))
+       (mini (eikonal.clim:find-pane-named frame 'eikonal.editor.base::minibuffer))
+       (info (eikonal.clim:find-pane-named frame 'eikonal.editor.base::status))
+       (rack (eikonal.editor.base::frame-chat-rack frame))
        (top-rect (pane-rect top))
        (info-rect (pane-rect info))
        (mini-rect (pane-rect mini))
@@ -98,7 +98,7 @@
   ;; 时向后移一位会报 cluffer 的 "Attempt to access beyond the beginning of the
   ;; buffer"，命令循环的 HANDLER-CASE 把它写进 minibuffer —— 和用户看到的同一条。
   (let ((port (eikonal.clim:find-port))
-        (pane (eikonal.clim.base::frame-chat-input frame)))
+        (pane (eikonal.editor.base::frame-chat-input frame)))
     (eikonal.clim:distribute-event
      port
      (make-instance 'eikonal.clim:key-press-event

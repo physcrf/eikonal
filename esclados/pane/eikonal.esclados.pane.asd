@@ -1,7 +1,7 @@
 (cl:in-package #:asdf-user)
 
 (defsystem "eikonal.esclados.pane"
-  :depends-on ("eikonal.mcclim")
+  :depends-on ("eikonal.clim")
   :serial t
   :components
   ((:file "packages")

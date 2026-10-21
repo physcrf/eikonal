@@ -9,8 +9,8 @@
 set -eu
 file=$1
 here=$(cd "$(dirname "$0")" && pwd)
-fifo=${2:-$here/_climacs-repl.fifo}
-out=${3:-$here/_climacs-repl.out}
+fifo=${2:-$here/_eikonal-repl.fifo}
+out=${3:-$here/_eikonal-repl.out}
 
 python3 - "$file" <<'PY'
 import sys

@@ -5,7 +5,7 @@
   (:use #:common-lisp)
   (:local-nicknames
    (#:base #:eikonal.base)
-   (#:clim-base #:eikonal.clim.base))
+   (#:clim-base #:eikonal.editor.base))
   (:export
    #:image-object
    #:make-image

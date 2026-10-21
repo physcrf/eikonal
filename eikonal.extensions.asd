@@ -1,6 +1,6 @@
 ;;;; Extensions
 ;;;;
-;;;; The core editor (EIKONAL.CLIM) is language-neutral: it ships the
+;;;; The core editor (EIKONAL.EDITOR) is language-neutral: it ships the
 ;;;; fundamental view and the generic editing command tables, and it depends on
 ;;;; no syntax analyzer.  Everything language-specific is an extension.
 ;;;;
@@ -21,10 +21,10 @@
 ;;;; support that only some users want, so they are declared but not loaded
 ;;;; unless asked for.
 ;;;;
-;;;;   (asdf:load-system "eikonal.clim")        ; the core editor
+;;;;   (asdf:load-system "eikonal.editor")        ; the core editor
 ;;;;   (asdf:load-system "eikonal.extensions")  ; the manifest + loader
 ;;;;   (eikonal.extensions:load-extension "math")
-;;;;   (eikonal.clim.base:climacs)
+;;;;   (eikonal.editor.base:eikonal)
 
 (defsystem "eikonal.extensions"
   :description "Extension manifest and on-demand loader for eikonal"

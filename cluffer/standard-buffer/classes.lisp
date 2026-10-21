@@ -1,4 +1,4 @@
-(cl:in-package #:eikonal.cluffer.standard.buffer)
+(cl:in-package #:eikonal.cluffer.standard-buffer)
 
 ;;; The node contains a reference to the buffer in which it is
 ;;; located.  This reference is needed because when a node of the tree

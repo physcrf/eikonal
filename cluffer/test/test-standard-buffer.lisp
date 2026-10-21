@@ -70,11 +70,11 @@
 
 (defun test-standard-buffer-1 (n)
   (setf *operations* '())
-  (let* ((line1 (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer1 (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line1 (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer1 (make-instance 'eikonal.cluffer.simple-buffer:buffer
                     :initial-line line1))
-         (line2 (make-instance 'eikonal.cluffer.standard.line:open-line))
-         (buffer2 (make-instance 'eikonal.cluffer.standard.buffer:buffer
+         (line2 (make-instance 'eikonal.cluffer.standard-line:open-line))
+         (buffer2 (make-instance 'eikonal.cluffer.standard-buffer:buffer
                     :initial-line line2))
          (lc 1)
          (ic 0))
@@ -92,11 +92,11 @@
                (assert (= (eikonal.cluffer:item-count buffer2) ic))))))
 
 (defun replay (operations)
-  (let* ((line1 (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer1 (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line1 (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer1 (make-instance 'eikonal.cluffer.simple-buffer:buffer
                     :initial-line line1))
-         (line2 (make-instance 'eikonal.cluffer.standard.line:open-line))
-         (buffer2 (make-instance 'eikonal.cluffer.standard.buffer:buffer
+         (line2 (make-instance 'eikonal.cluffer.standard-line:open-line))
+         (buffer2 (make-instance 'eikonal.cluffer.standard-buffer:buffer
                     :initial-line line2)))
     (loop for (name line-number . arguments) in operations
           for line1 = (eikonal.cluffer:find-line buffer1 line-number)

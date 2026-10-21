@@ -18,8 +18,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-question-choice-redraw-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -57,8 +57,8 @@
   "REFRESH-CHAT-TRANSCRIPT（整段重放，含最后那一下重画）一共花了多少秒 —— 这是改之前
 每按一下方向键要付的真正代价，用来和 *CHOICE-SECONDS* 对着看。")
 
-(let ((original (fdefinition 'eikonal.clim.base::refresh-chat-transcript)))
-  (setf (fdefinition 'eikonal.clim.base::refresh-chat-transcript)
+(let ((original (fdefinition 'eikonal.editor.base::refresh-chat-transcript)))
+  (setf (fdefinition 'eikonal.editor.base::refresh-chat-transcript)
         (lambda (frame)
           (let ((start (get-internal-real-time)))
             (unwind-protect
@@ -67,8 +67,8 @@
                     (/ (- (get-internal-real-time) start)
                        (float internal-time-units-per-second))))))))
 
-(let ((original (fdefinition 'eikonal.clim.base::display-chat-transcript)))
-  (setf (fdefinition 'eikonal.clim.base::display-chat-transcript)
+(let ((original (fdefinition 'eikonal.editor.base::display-chat-transcript)))
+  (setf (fdefinition 'eikonal.editor.base::display-chat-transcript)
         (lambda (frame pane)
           (incf *transcript-replays*)
           (let ((start (get-internal-real-time)))
@@ -78,8 +78,8 @@
                     (/ (- (get-internal-real-time) start)
                        (float internal-time-units-per-second))))))))
 
-(let ((original (fdefinition 'eikonal.clim.base::refresh-question-choice)))
-  (setf (fdefinition 'eikonal.clim.base::refresh-question-choice)
+(let ((original (fdefinition 'eikonal.editor.base::refresh-question-choice)))
+  (setf (fdefinition 'eikonal.editor.base::refresh-question-choice)
         (lambda (frame)
           (incf *choice-redraws*)
           (let ((start (get-internal-real-time)))
@@ -93,24 +93,24 @@
 ;;; 开窗 + 送键
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "question choice redraw probe")
 
 (check "编辑器窗口起来了"
-       (wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)))
-       (format nil "~s" *climacs*))
+       (wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)))
+       (format nil "~s" *eikonal*))
 (sleep 3)
 
-(defun find-editor-text-pane (&optional (frame *climacs*))
+(defun find-editor-text-pane (&optional (frame *eikonal*))
   (let ((found nil))
     (eikonal.clim:map-over-sheets
      (lambda (s)
-       (when (and (typep s 'eikonal.clim.base::text-pane)
-                  (not (eq s (eikonal.clim.base::frame-chat-input frame))))
+       (when (and (typep s 'eikonal.editor.base::text-pane)
+                  (not (eq s (eikonal.editor.base::frame-chat-input frame))))
          (setf found s)))
      (eikonal.clim:frame-top-level-sheet frame))
     found))
@@ -126,11 +126,11 @@
 (defun mirror-image (frame)
   (let ((mirror (eikonal.clim:sheet-direct-mirror
                  (eikonal.clim:frame-top-level-sheet frame))))
-    (and mirror (image-snapshot (eikonal.mcclim.render:image-mirror-image mirror)))))
+    (and mirror (image-snapshot (eikonal.clim.render:image-mirror-image mirror)))))
 
 (defun box-record (frame)
-  (gethash (eikonal.clim.base::frame-chat-transcript frame)
-           eikonal.clim.base::*chat-question-choice-records*))
+  (gethash (eikonal.editor.base::frame-chat-transcript frame)
+           eikonal.editor.base::*chat-question-choice-records*))
 
 (defun output-record-strings (record)
   "把 RECORD 这棵树里的文本按顺序拼起来（只认文本记录，别的子记录跳过）。"
@@ -169,14 +169,14 @@
 ;;; 摆一段够长的对话，再摆一问
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *frame* *climacs*)
+(defparameter *frame* *eikonal*)
 (defparameter *seed-messages* 100)
 (defparameter *seed-chars* 2000)
 
-(let ((session (eikonal.clim.base::frame-chat-session *frame*)))
+(let ((session (eikonal.editor.base::frame-chat-session *frame*)))
   (unless session
     (setf session (eikonal.chat:make-chat-session)
-          (eikonal.clim.base::frame-chat-session *frame*) session))
+          (eikonal.editor.base::frame-chat-session *frame*) session))
   (dotimes (i *seed-messages*)
     (eikonal.chat:chat-append-message
      session :assistant
@@ -197,17 +197,17 @@
 
 ;; 先量一遍**整段重放**要多久（含最后那一下重画）：这就是改之前每按一下 ↑/↓ 都要付的钱。
 (let ((seconds-before *refresh-seconds*))
-  (eikonal.clim:execute-frame-command *frame* '(eikonal.clim.base::com-chat-refresh))
+  (eikonal.clim:execute-frame-command *frame* '(eikonal.editor.base::com-chat-refresh))
   (wait-tightly (lambda () (> *refresh-seconds* seconds-before)) :seconds 300)
   (sleep 0.5)
   (format t "~&@@@ 整段重放一次（含重画）：~,1fMS（这次会话就是方向键原来每按一下要重放的量）~%"
           (* 1000 (- *refresh-seconds* seconds-before))))
 
 (progn
-  (setf *pending* (eikonal.clim.base::%make-pending-question *request*))
-  (setf (eikonal.clim.base::frame-user-question *frame*) *pending*)
+  (setf *pending* (eikonal.editor.base::%make-pending-question *request*))
+  (setf (eikonal.editor.base::frame-user-question *frame*) *pending*)
   (eikonal.clim:execute-frame-command *frame*
-                                      '(eikonal.clim.base::com-answer-user-question))
+                                      '(eikonal.editor.base::com-answer-user-question))
   ;; 等到框**真画出来**（CHOICE 一设就有了，但记录要等那一遍整段重画才建）。
   (wait-tightly (lambda ()
                   (let ((text (and (box-record *frame*)
@@ -215,7 +215,7 @@
                     (and text (search "▸ 1. 面" text))))
                 :seconds 300)
   (check "选择框摆出来了"
-         (eikonal.clim.base::pending-question-choice *pending*)))
+         (eikonal.editor.base::pending-question-choice *pending*)))
 
 (let ((text (and (box-record *frame*) (output-record-strings (box-record *frame*)))))
   (check "框记录抠出来的文本：默认高亮第一项、带着第一项的说明行"
@@ -284,8 +284,8 @@
            (format nil "变了 ~a 个像素" (and before after (image-diff-count before after))))))
 
 ;; 把窗口收了。
-(setf (eikonal.clim.base::frame-user-question *frame*) nil)
-(eikonal.clim:execute-frame-command *frame* '(eikonal.clim.base::com-chat-refresh))
+(setf (eikonal.editor.base::frame-user-question *frame*) nil)
+(eikonal.clim:execute-frame-command *frame* '(eikonal.editor.base::com-chat-refresh))
 (sleep 0.5)
 
 (format t "~&@@@ 框局部重画：~d 次，平均 ~,1fMS/次（含重画）；整段重放：~d 次~%"

@@ -16,12 +16,12 @@
 (defun test-update ()
   (format *trace-output* "~&; Update protocol test~%")
   (setf *operations* '())
-  (let* ((line1 (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer1 (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line1 (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer1 (make-instance 'eikonal.cluffer.simple-buffer:buffer
                                  :initial-line line1))
          (time1 nil)
-         (line2 (make-instance 'eikonal.cluffer.standard.line:open-line))
-         (buffer2 (make-instance 'eikonal.cluffer.standard.buffer:buffer
+         (line2 (make-instance 'eikonal.cluffer.standard-line:open-line))
+         (buffer2 (make-instance 'eikonal.cluffer.standard-buffer:buffer
                                  :initial-line line2))
          (time2 nil))
     (loop repeat 10000

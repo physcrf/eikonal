@@ -5,7 +5,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.extensions" :silent t))
 
 (defvar *checks* 0)
@@ -61,7 +61,7 @@
 (eikonal.base:define-mode audit-major-mode
     (:description "Audit major"
      :variables ((audit-indent 4) (audit-name "major"))
-     :command-table 'eikonal.clim.view.fundamental:fundamental-table
+     :command-table 'eikonal.editor.fundamental-view:fundamental-table
      :hook audit-major-hook)
   nil)
 
@@ -129,7 +129,7 @@
       (ran nil))
   (eikonal.base:add-hook 'audit-major-hook
                          (lambda (b) (setf ran (eq b buffer))))
-  (eikonal.clim.base:set-buffer-mode buffer audit-major-mode nil)
+  (eikonal.editor.base:set-buffer-mode buffer audit-major-mode nil)
   (check "set-buffer-mode 跑模式钩子，参数是缓冲区" ran))
 
 ;;; ---------------------------------------------------------------------------
@@ -261,7 +261,7 @@
                                             (declare (ignore buffer))
                                             (setf ran t)))
   (let* ((object (eikonal.base:make-object path :kind :file))
-         (buffer (eikonal.clim.base::make-file-buffer object nil)))
+         (buffer (eikonal.editor.base::make-file-buffer object nil)))
     (check "make-file-buffer 自动设 major mode"
            (eq (eikonal.base:buffer-mode buffer) audit-major-mode))
     (check "自动设模式时模式钩子跑了" ran)
@@ -273,7 +273,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.clim:define-command-table audit-minor-table
-  :inherit-from (eikonal.clim.base::global-table))
+  :inherit-from (eikonal.editor.base::global-table))
 
 (eikonal.base:define-minor-mode audit-table-minor
     (:description "Audit table minor"
@@ -283,21 +283,21 @@
 (let* ((buffer (eikonal.base:make-empty-standard-buffer))
        (major (eikonal.base:find-mode "audit-major-mode")))
   ;; audit-major-mode 没有命令表，用 fundamental-table 做 major 那一层。
-  (eikonal.clim.base:set-buffer-mode buffer major nil)
+  (eikonal.editor.base:set-buffer-mode buffer major nil)
   (eikonal.base:enable-minor-mode buffer audit-table-minor)
-  (let* ((table (eikonal.clim.base:effective-command-table buffer))
+  (let* ((table (eikonal.editor.base:effective-command-table buffer))
          (inherits (eikonal.clim:command-table-inherit-from table)))
     (check "minor 表排在 major 表前面"
            (and (eq (first inherits)
                     (eikonal.clim:find-command-table 'audit-minor-table))
                 (eq (second inherits)
                     (eikonal.clim:find-command-table
-                     'eikonal.clim.view.fundamental:fundamental-table))))
+                     'eikonal.editor.fundamental-view:fundamental-table))))
     (eikonal.base:disable-minor-mode buffer audit-table-minor)
     (check "关掉 minor 后回到 major 表"
-           (eq (eikonal.clim.base:effective-command-table buffer)
+           (eq (eikonal.editor.base:effective-command-table buffer)
                (eikonal.clim:find-command-table
-                'eikonal.clim.view.fundamental:fundamental-table)))))
+                'eikonal.editor.fundamental-view:fundamental-table)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. 扩展清单
@@ -331,28 +331,28 @@
 
 (check "M-x 里有 Toggle minor mode"
        (and (member "Toggle minor mode"
-                    (eikonal.clim.base::command-line-names-of-table
-                     'eikonal.clim.base::global-table)
+                    (eikonal.editor.base::command-line-names-of-table
+                     'eikonal.editor.base::global-table)
                     :test #'string=)
             t))
 
 ;;; 命令来源：内部命令现在都走 CLIM.BASE:DEFINE-COMMAND 包装。
-(eikonal.clim.base:define-command (com-audit-source
+(eikonal.editor.base:define-command (com-audit-source
                                    :name "Audit command source"
-                                   :command-table eikonal.clim.base::global-table)
+                                   :command-table eikonal.editor.base::global-table)
     ()
   "审计用：只验证来源登记。"
   nil)
 
 (check "已有命令记下了来源文件"
        (search "mode.lisp"
-               (eikonal.clim.base:command-source-string
-                'eikonal.clim.base::com-set-mode)))
+               (eikonal.editor.base:command-source-string
+                'eikonal.editor.base::com-set-mode)))
 (check "新命令的来源是当前审计文件"
        (search "check-extensions"
-               (eikonal.clim.base:command-source-string 'com-audit-source)))
+               (eikonal.editor.base:command-source-string 'com-audit-source)))
 (check "没登记的命令来源是 NIL"
-       (null (eikonal.clim.base:command-source-string 'com-no-such-command)))
+       (null (eikonal.editor.base:command-source-string 'com-no-such-command)))
 
 ;;; 扩展系统自己也会 DEFINE-EXTENSION：加载后清单要指向**新**对象，LOADED-P 记在
 ;;; 新对象上；来源不再是 NIL。

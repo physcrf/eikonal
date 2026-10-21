@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """PPM(P6) → PNG 转换 / 裁剪 / 文本带测量。
 
-McCLIM 的 SDL2 后端不支持它自己的 bitmap 写出器，所以 REPL 侧只能抓 PPM
-（见 climacs-tools.lisp 的 WRITE-PPM），看图再用这里的小工具转一下。
+CLIM 的 SDL2 后端不支持它自己的 bitmap 写出器，所以 REPL 侧只能抓 PPM
+（见 eikonal-tools.lisp 的 WRITE-PPM），看图再用这里的小工具转一下。
 
   ppm-tools.py convert  in.ppm out.png
   ppm-tools.py crop     in.ppm out.png X0 Y0 X1 Y1

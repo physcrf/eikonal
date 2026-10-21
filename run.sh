@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build eikonal against the local McCLIM checkout.
+# Build eikonal against the local CLIM checkout.
 #
 #   ./run.sh                          # 开窗 + harness 标准档（默认）
 #   EIKONAL_RUN=0 ./run.sh            # 只做构建与加载检查，不开窗
@@ -27,7 +27,7 @@ export EIKONAL_RUN EIKONAL_CHAT EIKONAL_CHAT_PROFILE
 cd "$EIKONAL_DIRECTORY"
 
 # 本机私密设置放在 ~/.eikonal.d/config.lisp —— 它现在是**编辑器的 Lisp 初始化文件**（像
-# .emacs），由 CLIMACS 启动时 LOAD-INIT-FILE 读进来（~/.eikonal.d 软链到
+# .emacs），由 EIKONAL 启动时 LOAD-INIT-FILE 读进来（~/.eikonal.d 软链到
 # ~/Nutstore/.eikonal.d）。
 # 这里不再 source 它：里面是 Lisp，shell 读不了；凭据在开窗时由 `(setf (uiop:getenv …))`
 # 设进进程环境。

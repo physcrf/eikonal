@@ -2,7 +2,7 @@
 ;;; 里 signal FRAME-EXIT（那个 condition 只在 frame 线程里有人接）。
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
-(let ((frame (start-climacs)))
+(let ((frame (start-eikonal)))
   (format t "~&@@@ frame = ~a 状态 ~a~%" frame (eikonal.clim:frame-state frame))
   (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
     (eikonal.clim:distribute-event

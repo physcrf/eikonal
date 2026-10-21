@@ -18,7 +18,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-input-height-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -27,14 +27,14 @@
   (unless ok (incf *failures*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "input height probe")
 (loop repeat 120
-      until (and *climacs* (eikonal.clim.base::frame-chat-transcript *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-transcript *eikonal*))
       do (sleep 0.25))
 (sleep 3)
 
@@ -46,12 +46,12 @@
      (eikonal.clim:frame-top-level-sheet frame))
     found))
 
-(defparameter *transcript* (eikonal.clim.base::frame-chat-transcript *climacs*))
-(defparameter *input* (eikonal.clim.base::frame-chat-input *climacs*))
-(defparameter *composer* (pane-of *climacs* 'eikonal.clim.base::chat-composer-pane))
+(defparameter *transcript* (eikonal.editor.base::frame-chat-transcript *eikonal*))
+(defparameter *input* (eikonal.editor.base::frame-chat-input *eikonal*))
+(defparameter *composer* (pane-of *eikonal* 'eikonal.editor.base::chat-composer-pane))
 (defparameter *input-scroller* (and *input* (eikonal.clim:sheet-parent *input*)))
 (defparameter *transcript-scroller* (and *transcript* (eikonal.clim:sheet-parent *transcript*)))
-(defparameter *status* (eikonal.clim.base::frame-chat-status *climacs*))
+(defparameter *status* (eikonal.editor.base::frame-chat-status *eikonal*))
 
 (defun h (pane)
   (and pane (round (eikonal.clim:bounding-rectangle-height pane))))
@@ -65,17 +65,17 @@
 (defun resize-frame (width height)
   "按新窗口尺寸重排（同一套 LAYOUT-FRAME-WITH-CURRENT-SIZE + PLACE-WINDOWS），
 再让各窗格按新可视区重画。"
-  (eikonal.clim:resize-sheet (eikonal.clim:frame-top-level-sheet *climacs*) width height)
-  (eikonal.clim.base::layout-frame-with-current-size *climacs*)
-  (eikonal.clim.base::place-windows *climacs*)
-  (eikonal.clim.base::refresh-pane-contents *climacs*)
+  (eikonal.clim:resize-sheet (eikonal.clim:frame-top-level-sheet *eikonal*) width height)
+  (eikonal.editor.base::layout-frame-with-current-size *eikonal*)
+  (eikonal.editor.base::place-windows *eikonal*)
+  (eikonal.editor.base::refresh-pane-contents *eikonal*)
   (sleep 0.8))
 
 (let ((base (heights)))
   (check "默认窗口下拿得到卡片、输入区、对话区"
          (and (first base) (second base) (third base)))
   (check "卡片高度就是 *CHAT-INPUT-HEIGHT*"
-         (= (getf base :composer) (round eikonal.clim.base::*chat-input-height*))
+         (= (getf base :composer) (round eikonal.editor.base::*chat-input-height*))
          (format nil "~s" base))
   (check "输入区高度就是卡片高减掉上下各 9 像素留白"
          (= (getf base :input) (- (getf base :composer) 18))
@@ -117,7 +117,7 @@
 (resize-frame 1600 1300)
 (let ((back (heights)))
   (check "拉回默认尺寸后卡片高度仍与最初一致"
-         (= (getf back :composer) (round eikonal.clim.base::*chat-input-height*))
+         (= (getf back :composer) (round eikonal.editor.base::*chat-input-height*))
          (format nil "~s" back)))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)

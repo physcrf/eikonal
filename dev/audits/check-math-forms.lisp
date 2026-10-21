@@ -14,8 +14,8 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t)
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t)
   (ql:quickload "eikonal.math" :silent t))
 
 (defparameter *checks* 0)
@@ -89,9 +89,9 @@
     (multiple-value-bind (w asc desc) (eikonal.math:formula-size object)
       (declare (ignore w desc))
       (ink-rect
-       (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+       (eikonal.clim.raster-image:with-output-to-rgba-pattern
            (canvas :width *canvas-width* :height *canvas-height*)
-         (eikonal.clim.base:draw-inline-object object canvas *origin-x* *baseline* asc))))))
+         (eikonal.editor.base:draw-inline-object object canvas *origin-x* *baseline* asc))))))
 
 (defun check-ink-inside-box (label expression &key (tolerance *ink-tolerance*))
   "画出来，断言墨迹落在盒内（容差 TOLERANCE，默认 *INK-TOLERANCE*）。
@@ -428,9 +428,9 @@
   (let ((object (formula expression)))
     (multiple-value-bind (w asc desc) (eikonal.math:formula-size object)
       (declare (ignore w desc))
-      (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+      (eikonal.clim.raster-image:with-output-to-rgba-pattern
           (canvas :width *canvas-width* :height *canvas-height*)
-        (eikonal.clim.base:draw-inline-object object canvas *origin-x* *baseline* asc)))))
+        (eikonal.editor.base:draw-inline-object object canvas *origin-x* *baseline* asc)))))
 
 (defun ink-above (image y-limit)
   "(left right count)：Y-LIMIT 之上（y < Y-LIMIT）的暗像素外接范围；没有就是 NIL。"
@@ -652,7 +652,7 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
          (top (- *baseline* (* *formula-scale* height)))
          (bottom (+ *baseline* (* *formula-scale* depth)))
          (ink (ink-rect
-               (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+               (eikonal.clim.raster-image:with-output-to-rgba-pattern
                    (canvas :width *canvas-width* :height *canvas-height*)
                  (eikonal.math::draw-glyph-outline
                   canvas *origin-x* *baseline* font code *formula-scale*)))))
@@ -712,7 +712,7 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
 部分覆盖像素。老的逐行 draw-rectangle* 填充一个都没有（边缘是整数行上的硬边）。"
   (let* ((font (cm-font 3))
          (array (climi::pattern-array
-                 (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+                 (eikonal.clim.raster-image:with-output-to-rgba-pattern
                      (canvas :width *canvas-width* :height *canvas-height*)
                    (eikonal.math::draw-glyph-outline
                     canvas *origin-x* *baseline* font code *formula-scale*))))

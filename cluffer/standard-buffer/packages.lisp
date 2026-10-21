@@ -1,6 +1,6 @@
 (cl:in-package #:common-lisp-user)
 
-(defpackage #:eikonal.cluffer.standard.buffer 
+(defpackage #:eikonal.cluffer.standard-buffer 
   (:use #:common-lisp)
 
   (:local-nicknames

@@ -17,8 +17,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *failures* 0)
 
@@ -38,13 +38,13 @@
 (defun make-view (stream buffer)
   (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
-         (record (eikonal.clim.base:output-history clim-view)))
+         (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
+         (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
     (setf (eikonal.clim:stream-default-view stream) clim-view)
     ;; The whole line is one text style: a monospace 26, so one character is one
     ;; cell and the expected block size is the font's character width.
-    (setf (eikonal.clim.view.fundamental:text-style-function clim-view)
+    (setf (eikonal.editor.fundamental-view:text-style-function clim-view)
           (lambda (line-number contents)
             (declare (ignore line-number contents))
             (eikonal.clim:make-text-style :fix :roman *font-size*)))
@@ -53,14 +53,14 @@
 
 (defun draw-with-cursor (text column)
   "Render TEXT on one line with point at COLUMN and return the RGBA pattern."
-  (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 120)
+  (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 400 :height 120)
     (let* ((buffer (make-buffer text))
            (cursor (eikonal.text.editing:point buffer)))
       (setf (eikonal.cluffer:cursor-position cursor) column)
       (let* ((view (make-view stream buffer))
-             (record (eikonal.clim.base:output-history view))
-             (contents (eikonal.clim.view.fundamental::contents-of-line record 0)))
-        (eikonal.clim.view.fundamental::draw-line stream record contents 0)))))
+             (record (eikonal.editor.base:output-history view))
+             (contents (eikonal.editor.fundamental-view::contents-of-line record 0)))
+        (eikonal.editor.fundamental-view::draw-line stream record contents 0)))))
 
 (defun blue-pixels (pattern)
   "The blue block's pixels as (VALUES COUNT X1 Y1 X2 Y2), or NIL when there is
@@ -114,21 +114,21 @@ no blue at all.  Bounds are inclusive."
 ;;; does: the cell of the first character (a monospace 26) and the row height.
 (defun layout-facts (text)
   (let ((facts nil))
-    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 120)
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 400 :height 120)
       (let* ((buffer (make-buffer text))
              (view (make-view stream buffer))
-             (record (eikonal.clim.base:output-history view))
-             (layout (eikonal.clim.view.fundamental::line-layout-for
+             (record (eikonal.editor.base:output-history view))
+             (layout (eikonal.editor.fundamental-view::line-layout-for
                       record stream 0
-                      (eikonal.clim.view.fundamental::contents-of-line record 0)))
-             (row (first (eikonal.clim.view.fundamental::line-layout-rows layout)))
-             (segment (eikonal.clim.view.fundamental::segment-of-item
-                       (eikonal.clim.view.fundamental::row-segments row) 0)))
+                      (eikonal.editor.fundamental-view::contents-of-line record 0)))
+             (row (first (eikonal.editor.fundamental-view::line-layout-rows layout)))
+             (segment (eikonal.editor.fundamental-view::segment-of-item
+                       (eikonal.editor.fundamental-view::row-segments row) 0)))
         (setf facts
-              (list :cell (eikonal.clim.view.fundamental::item-width-in-segment segment 0)
-                    :height (+ (eikonal.clim.view.fundamental::row-ascent row)
-                               (eikonal.clim.view.fundamental::row-descent row))
-                    :inset (eikonal.clim.view.fundamental::line-inset stream)))))
+              (list :cell (eikonal.editor.fundamental-view::item-width-in-segment segment 0)
+                    :height (+ (eikonal.editor.fundamental-view::row-ascent row)
+                               (eikonal.editor.fundamental-view::row-descent row))
+                    :inset (eikonal.editor.fundamental-view::line-inset stream)))))
     facts))
 
 (let ((facts (layout-facts "abc")))

@@ -1,8 +1,8 @@
 ;;; 在常驻 REPL 里跑：真窗口里按键撤销/重做。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./eikonal-repl-up.sh
+;;;   echo '(start-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh check-live-undo.lisp
 ;;;
 ;;; 审计（DEV/AUDITS/CHECK-UNDO.LISP）验的是引擎与命令边界的**模拟**；这里补上只有真
@@ -24,7 +24,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(start-climacs)
+(start-eikonal)
 
 (defparameter *live-checks* 0)
 (defparameter *live-failures* 0)
@@ -60,7 +60,7 @@
 
 (defun focus-depth ()
   "焦点缓冲区的历史深度（在 ON-FRAME-RESULT 的上下文里调）。"
-  (eikonal.clim.base::with-current-cursor (cursor)
+  (eikonal.editor.base::with-current-cursor (cursor)
     (let ((buffer (eikonal.cluffer:buffer cursor)))
       (list :undo (length (eikonal.base:undo-groups buffer))
             :redo (length (eikonal.base:redo-groups buffer))
@@ -74,7 +74,7 @@
   "把焦点缓冲区清成一行、光标回开头，并忘掉历史 —— 一个干净的起点。
 
 直接动 Cluffer（不触发重画，见头注释）。"
-  (eikonal.clim.base::with-current-cursor (cursor)
+  (eikonal.editor.base::with-current-cursor (cursor)
     (let* ((buffer (eikonal.cluffer:buffer cursor))
            (point (eikonal.text.editing:point buffer)))
       (loop while (> (eikonal.cluffer:line-count buffer) 1)
@@ -108,12 +108,12 @@
 (press #\e)
 (live-check "C-x e 打开编辑区（字交给编辑器）"
             (and (on-frame-result
-                  (lambda () (eikonal.clim.base::frame-editor-visible-p *frame*)))
+                  (lambda () (eikonal.editor.base::frame-editor-visible-p *frame*)))
                  (not (on-frame-result
-                       (lambda () (eikonal.clim.base::frame-chat-input-active *frame*)))))
+                       (lambda () (eikonal.editor.base::frame-chat-input-active *frame*)))))
             (format nil "visible=~s chat-input-active=~s"
-                    (on-frame-result (lambda () (eikonal.clim.base::frame-editor-visible-p *frame*)))
-                    (on-frame-result (lambda () (eikonal.clim.base::frame-chat-input-active *frame*)))))
+                    (on-frame-result (lambda () (eikonal.editor.base::frame-editor-visible-p *frame*)))
+                    (on-frame-result (lambda () (eikonal.editor.base::frame-chat-input-active *frame*)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 三个打字命令合成一步：一次 C-_ 全撤，一次 C-? 全回来
@@ -183,13 +183,13 @@
 (live-check "光标停在恢复出来的 cd 右边"
             (equal (on-frame-result
                     (lambda ()
-                      (eikonal.clim.base::with-current-cursor (cursor)
+                      (eikonal.editor.base::with-current-cursor (cursor)
                         (list (eikonal.cluffer:line-number cursor)
                               (eikonal.cluffer:cursor-position cursor)))))
                    '(1 2))
             (format nil "~s" (on-frame-result
                               (lambda ()
-                                (eikonal.clim.base::with-current-cursor (cursor)
+                                (eikonal.editor.base::with-current-cursor (cursor)
                                   (list (eikonal.cluffer:line-number cursor)
                                         (eikonal.cluffer:cursor-position cursor)))))))
 

@@ -7,7 +7,7 @@
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -24,19 +24,19 @@
 (let* ((buffer (eikonal.base:make-empty-standard-buffer))
        (a (make-text "A" 4))
        (b (make-text "B" 7)))
-  (eikonal.clim.base::replace-buffer-text buffer a :record-undo-p nil)
+  (eikonal.editor.base::replace-buffer-text buffer a :record-undo-p nil)
   (check "第一次替换：文本正确" (string= (eikonal.base:buffer-text buffer) a))
   (check "第一次替换：4 行文本 + 末尾空行" (= (eikonal.cluffer:line-count buffer) 5)
          (format nil "~d" (eikonal.cluffer:line-count buffer)))
   (let ((generation (eikonal.base:buffer-change-generation buffer)))
-    (eikonal.clim.base::replace-buffer-text buffer b :record-undo-p nil)
+    (eikonal.editor.base::replace-buffer-text buffer b :record-undo-p nil)
     (check "第二次替换：文本正确" (string= (eikonal.base:buffer-text buffer) b))
     (check "第二次替换：7 行文本 + 末尾空行" (= (eikonal.cluffer:line-count buffer) 8))
     (check "第二次替换：generation 前进"
            (> (eikonal.base:buffer-change-generation buffer) generation)))
   (check "替换后 point 在末尾"
          (eikonal.cluffer:end-of-buffer-p (eikonal.text.editing:point buffer)))
-  (let ((view (eikonal.clim.base::make-view-for-buffer buffer)))
+  (let ((view (eikonal.editor.base::make-view-for-buffer buffer)))
     (eikonal.base:update-view view)
     (let ((analyzer (eikonal.base:analyzer view)))
       (check "analyzer 行数与缓冲区一致"
@@ -50,15 +50,15 @@
 
 (let* ((buffer (eikonal.base:make-empty-standard-buffer))
        (text "one\ntwo\nthree\n"))
-  (eikonal.clim.base::replace-buffer-text buffer text)
-  (eikonal.clim.base::replace-buffer-tail buffer 4 "TWO\nthree\n")
+  (eikonal.editor.base::replace-buffer-text buffer text)
+  (eikonal.editor.base::replace-buffer-tail buffer 4 "TWO\nthree\n")
   (check "尾部替换：文本正确"
          (string= (eikonal.base:buffer-text buffer) "one\nTWO\nthree\n")
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 
 (let* ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.clim.base::replace-buffer-text buffer (make-text "X" 5))
-  (eikonal.clim.base::clear-buffer-text buffer)
+  (eikonal.editor.base::replace-buffer-text buffer (make-text "X" 5))
+  (eikonal.editor.base::clear-buffer-text buffer)
   (check "清空后仍有一行" (= (eikonal.cluffer:line-count buffer) 1))
   (check "清空后文本为空" (string= (eikonal.base:buffer-text buffer) ""))
   (check "清空后项数为 0" (zerop (eikonal.cluffer:item-count buffer))))

@@ -94,7 +94,7 @@
                  buffer point))
          (buffer
           (let ((initial-line (c:find-line buffer 0))
-                (point        (make-instance 'eikonal.cluffer.standard.line:right-sticky-cursor)))
+                (point        (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor)))
             (c:attach-cursor point initial-line 0)
             (setf (point instance) point)))
          (point
@@ -105,7 +105,7 @@
   (let ((point (point object)))
     (when (c:cursor-attached-p point)
       `((:point-line-number
-         "~D" ,(eikonal.cluffer.standard.buffer::maybe-safe-line-number point))
+         "~D" ,(eikonal.cluffer.standard-buffer::maybe-safe-line-number point))
         ((:point-column-number (:after :point-line-number))
          ":~D" ,(c:cursor-position point))))))
 

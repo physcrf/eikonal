@@ -5,8 +5,8 @@
   :author "Robert Strandh <robert.strandh@gmail.com>"
   :license "FreeBSD" ; see file LICENSE.text
   :depends-on (#:eikonal.cluffer.base
-               #:eikonal.cluffer.standard.line
-               #:eikonal.cluffer.standard.buffer
-               #:eikonal.cluffer.simple.line
-               #:eikonal.cluffer.simple.buffer)
+               #:eikonal.cluffer.standard-line
+               #:eikonal.cluffer.standard-buffer
+               #:eikonal.cluffer.simple-line
+               #:eikonal.cluffer.simple-buffer)
   :in-order-to ((test-op (test-op "eikonal.cluffer.test"))))

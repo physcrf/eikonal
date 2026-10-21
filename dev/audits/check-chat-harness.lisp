@@ -67,7 +67,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 (defparameter *backend*
   ;; 显式 pin 成 minimal：这一节验的就是最小树（见文件头），也免得默认改成 standard 之后
   ;; standard 树往真的 ~/.dsh 写会话/存储（standard 那一节自己把 HOME 指到临时目录）。
-  (make-instance 'eikonal.chat.harness:harness-chat-backend
+  (make-instance 'eikonal.chat.harness:harness.chat.backend
                  :profile :minimal
                  :config-overrides (list :provider "scripted" :model "scripted")))
 
@@ -76,31 +76,31 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 
 (eikonal.chat:chat-backend-open *backend* *session*)
 
-(let ((ctx (eikonal.chat.harness:harness-chat-backend-context *backend* *session*)))
+(let ((ctx (eikonal.chat.harness:harness.chat.backend.context *backend* *session*)))
   (check "为工作目录装好了一棵树，拿到了根上下文" (not (null ctx)))
   (check "默认后端换成了 dsh"
          (string= (eikonal.chat:chat-backend-name (eikonal.chat:default-chat-backend)) "harness"))
   (check "一个工作目录只装一棵树（deployment 表只有一项）"
-         (= (hash-table-count (eikonal.chat.harness:harness-chat-backend-deployments *backend*)) 1)
+         (= (hash-table-count (eikonal.chat.harness:harness.chat.backend.deployments *backend*)) 1)
          (format nil "~a 项"
-                 (hash-table-count (eikonal.chat.harness:harness-chat-backend-deployments *backend*))))
+                 (hash-table-count (eikonal.chat.harness:harness.chat.backend.deployments *backend*))))
   (check "一次对话一个 agent"
-         (= (hash-table-count (eikonal.chat.harness:harness-chat-backend-agents *backend*)) 1))
+         (= (hash-table-count (eikonal.chat.harness:harness.chat.backend.agents *backend*)) 1))
   ;; 同一个工作目录的第二次对话复用同一棵树、另起一个 agent。
   (let ((second (eikonal.chat:make-chat-session :anchor *workspace* :backend *backend*)))
     (eikonal.chat:chat-backend-open *backend* second)
     (check "第二个会话复用同一棵树（还是一棵）"
-           (= (hash-table-count (eikonal.chat.harness:harness-chat-backend-deployments *backend*)) 1))
+           (= (hash-table-count (eikonal.chat.harness:harness.chat.backend.deployments *backend*)) 1))
     (check "第二个会话有自己的 agent"
-           (= (hash-table-count (eikonal.chat.harness:harness-chat-backend-agents *backend*)) 2))
+           (= (hash-table-count (eikonal.chat.harness:harness.chat.backend.agents *backend*)) 2))
     (check "同一个项目的两个会话拿到的是同一个上下文"
-           (eq ctx (eikonal.chat.harness:harness-chat-backend-context *backend* second)))
+           (eq ctx (eikonal.chat.harness:harness.chat.backend.context *backend* second)))
     ;; 关掉一条会话会释放它那条 agent（开新对话用），共享的那棵树不拆。
     (eikonal.chat:chat-backend-close *backend* second)
     (check "CHAT-BACKEND-CLOSE 丢掉这个会话的 agent"
-           (= (hash-table-count (eikonal.chat.harness:harness-chat-backend-agents *backend*)) 1))
+           (= (hash-table-count (eikonal.chat.harness:harness.chat.backend.agents *backend*)) 1))
     (check "关会话不拆共享的那棵树（还是一棵）"
-           (= (hash-table-count (eikonal.chat.harness:harness-chat-backend-deployments *backend*)) 1)))
+           (= (hash-table-count (eikonal.chat.harness:harness.chat.backend.deployments *backend*)) 1)))
   ;; 把脚本化 adapter 注册进那棵树 —— dsh 自己的测试接缝。
   (eikonal.harness.llm.llm:llm-register-adapter
    ctx (list "scripted")
@@ -191,10 +191,10 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 ;;; 拆树
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.chat.harness:harness-chat-backend-stop *backend*)
+(eikonal.chat.harness:harness.chat.backend.stop *backend*)
 
 (check "拆过之后 deployment 表空了（临时文件随之删掉）"
-       (zerop (hash-table-count (eikonal.chat.harness:harness-chat-backend-deployments *backend*))))
+       (zerop (hash-table-count (eikonal.chat.harness:harness.chat.backend.deployments *backend*))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; standard 档：同一套回合机制驱动 standard 树（dsh 的「标准模式」）
@@ -207,7 +207,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 (ensure-directories-exist *standard-workspace*)
 
 (defparameter *standard-backend*
-  (make-instance 'eikonal.chat.harness:harness-chat-backend
+  (make-instance 'eikonal.chat.harness:harness.chat.backend
                  :profile :standard
                  ;; standard 树里有会写 HOME 的行（会话持久化等）；审计把 HOME 指到临时
                  ;; 目录，不去动真的 ~/.dsh。
@@ -215,7 +215,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                                          :home (namestring (uiop:temporary-directory)))))
 
 (check "显式 :PROFILE :STANDARD 记在后端上"
-       (eq :standard (eikonal.chat.harness:harness-chat-backend-profile *standard-backend*)))
+       (eq :standard (eikonal.chat.harness:harness.chat.backend.profile *standard-backend*)))
 
 (defparameter *standard-session*
   (eikonal.chat:make-chat-session :anchor *standard-workspace* :backend *standard-backend*))
@@ -223,7 +223,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 (eikonal.chat:chat-backend-open *standard-backend* *standard-session*)
 
 (let ((deployment (gethash (namestring *standard-workspace*)
-                           (eikonal.chat.harness:harness-chat-backend-deployments *standard-backend*))))
+                           (eikonal.chat.harness:harness.chat.backend.deployments *standard-backend*))))
   (check "standard 档装出了自己的树（根上下文在，profile 记着）"
          (and deployment
               (not (null (getf deployment :ctx)))
@@ -275,10 +275,10 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                    (eikonal.chat.harness::backend-agent *standard-backend* *standard-session*))
                   0)))))
 
-(eikonal.chat.harness:harness-chat-backend-stop *standard-backend*)
+(eikonal.chat.harness:harness.chat.backend.stop *standard-backend*)
 (check "standard 档拆过之后 deployment 表空了"
        (zerop (hash-table-count
-               (eikonal.chat.harness:harness-chat-backend-deployments *standard-backend*))))
+               (eikonal.chat.harness:harness.chat.backend.deployments *standard-backend*))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 每条消息自己的耗时（折叠框上写的「（2.3 秒）」）
@@ -314,14 +314,14 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 (if (not (pty-available-p))
     (format t "~&@@@ 跳过「每条消息自己的耗时」（这个宿主开不了 /dev/ptmx）~%")
     (let* ((workspace #p"/tmp/eikonal-chat-audit/harness-timing/")
-           (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
+           (backend (make-instance 'eikonal.chat.harness:harness.chat.backend
                                    :profile :minimal
                                    :config-overrides (list :provider "scripted"
                                                            :model "scripted")))
            (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
       (ensure-directories-exist workspace)
       (eikonal.chat:chat-backend-open backend session)
-      (let ((ctx (eikonal.chat.harness:harness-chat-backend-context backend session)))
+      (let ((ctx (eikonal.chat.harness:harness.chat.backend.context backend session)))
         (eikonal.harness.llm.llm:llm-register-adapter
          ctx (list "scripted")
          (make-instance 'scripted-adapter
@@ -345,7 +345,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                       (eikonal.chat:chat-message-duration tool-result)))
           (check "正文那条没有耗时（它跟时间无关）"
                  (null (eikonal.chat:chat-message-duration answer)))))
-      (eikonal.chat.harness:harness-chat-backend-stop backend)))
+      (eikonal.chat.harness:harness.chat.backend.stop backend)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; C-c C-c：请求打断一个正在跑的回合
@@ -368,14 +368,14 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
   (text-response "这一条不该被消费"))
 
 (let* ((workspace #p"/tmp/eikonal-chat-audit/harness-interrupt/")
-       (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
+       (backend (make-instance 'eikonal.chat.harness:harness.chat.backend
                                :profile :minimal
                                :config-overrides (list :provider "scripted"
                                                        :model "scripted")))
        (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
   (ensure-directories-exist workspace)
   (eikonal.chat:chat-backend-open backend session)
-  (let* ((ctx (eikonal.chat.harness:harness-chat-backend-context backend session))
+  (let* ((ctx (eikonal.chat.harness:harness.chat.backend.context backend session))
          (adapter (make-instance 'interrupting-adapter :backend backend :session session)))
     (eikonal.harness.llm.llm:llm-register-adapter ctx (list "scripted") adapter)
     (check "空闲时请求打断给 NIL（后端知道没有回合可打断）"
@@ -399,8 +399,8 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                              messages))))
     (check "回合收尾后那张「请求打断过」的表清空了"
            (zerop (hash-table-count
-                   (eikonal.chat.harness::harness-chat-backend-interrupts backend)))))
-  (eikonal.chat.harness:harness-chat-backend-stop backend))
+                   (eikonal.chat.harness::harness.chat.backend.interrupts backend)))))
+  (eikonal.chat.harness:harness.chat.backend.stop backend))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 「上下文」的接线：模型报了 contextWindow，回合收尾记下 (:USED … :WINDOW …)
@@ -424,14 +424,14 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
         :context (list :context-window 128000)))
 
 (let* ((workspace #p"/tmp/eikonal-chat-audit/harness-context/")
-       (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
+       (backend (make-instance 'eikonal.chat.harness:harness.chat.backend
                                :profile :minimal
                                :config-overrides (list :provider "scripted-context"
                                                        :model "scripted")))
        (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
   (ensure-directories-exist workspace)
   (eikonal.chat:chat-backend-open backend session)
-  (let ((ctx (eikonal.chat.harness:harness-chat-backend-context backend session)))
+  (let ((ctx (eikonal.chat.harness:harness.chat.backend.context backend session)))
     (eikonal.harness.llm.llm:llm-register-adapter
      ctx (list "scripted-context")
      (make-instance 'context-scripted-adapter
@@ -455,9 +455,9 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
            (format nil "~s" (eikonal.chat:chat-session-turn-context session)))
     (eikonal.chat:chat-send session "再来")
     (let* ((agent (eikonal.chat.harness::backend-agent backend session))
-           (harness-session (eikonal.harness.core.agent:agent-session agent))
+           (harness.session (eikonal.harness.core.agent:agent-session agent))
            (context-events (count :request/context
-                                  (eikonal.harness.core.session:session-events harness-session)
+                                  (eikonal.harness.core.session:session-events harness.session)
                                   :key #'eikonal.harness.core.session:event-type)))
       (check "第二回合 dsh 没有再发 request/context（窗口只能从会话里回退）"
              (= 1 context-events)
@@ -466,7 +466,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
              (equal (list :used 500 :window 128000)
                     (eikonal.chat:chat-session-turn-context session))
              (format nil "~s" (eikonal.chat:chat-session-turn-context session)))))
-  (eikonal.chat.harness:harness-chat-backend-stop backend))
+  (eikonal.chat.harness:harness.chat.backend.stop backend))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 「上下文」的分子：最后一次请求，不是整回合合计
@@ -531,7 +531,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 ;;; 且交出去的消息不会收尾时重复记一遍（总数 = 用户那条 + 一条回答）。
 
 (let* ((workspace #p"/tmp/eikonal-chat-audit/harness-stream/")
-       (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
+       (backend (make-instance 'eikonal.chat.harness:harness.chat.backend
                                :profile :minimal
                                :config-overrides (list :provider "scripted"
                                                        :model "scripted")))
@@ -539,7 +539,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
        (seen '()))
   (ensure-directories-exist workspace)
   (eikonal.chat:chat-backend-open backend session)
-  (let ((ctx (eikonal.chat.harness:harness-chat-backend-context backend session)))
+  (let ((ctx (eikonal.chat.harness:harness.chat.backend.context backend session)))
     (eikonal.harness.llm.llm:llm-register-adapter
      ctx (list "scripted")
      (make-instance 'scripted-adapter
@@ -562,7 +562,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
          (format nil "~s"
                  (mapcar #'eikonal.chat:chat-message-text
                          (eikonal.chat:chat-session-messages session))))
-  (eikonal.chat.harness:harness-chat-backend-stop backend))
+  (eikonal.chat.harness:harness.chat.backend.stop backend))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

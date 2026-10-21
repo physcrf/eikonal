@@ -5,22 +5,22 @@
   (ql:quickload "eikonal.math" :silent t))
 
 ;; 在绘制入口挂错误处理（绘制发生在 frame 的事件线程，错误平时看不见）
-(defmethod eikonal.clim.view.fundamental::draw-line :around
+(defmethod eikonal.editor.fundamental-view::draw-line :around
     (pane analyzer contents line-number)
   (handler-case (call-next-method)
     (error (c)
       (format t "~&@@@DRAW-ERROR 第 ~a 行: ~a~%" line-number c)
       (finish-output))))
 
-(defparameter *probe-frame* (make-climacs-frame))
+(defparameter *probe-frame* (make-eikonal-frame))
 
 (on-frame-result
  (lambda ()
    (let* ((view (eikonal.clim:stream-default-view (find-text-pane *probe-frame*)))
           (buffer (eikonal.base:buffer
                    (eikonal.base:analyzer
-                    (eikonal.clim.base:climacs-view view)))))
-     (eikonal.clim.base:insert-document
+                    (eikonal.editor.base:eikonal.view view)))))
+     (eikonal.editor.base:insert-document
       buffer
       (list "only text first"
             '(:line)

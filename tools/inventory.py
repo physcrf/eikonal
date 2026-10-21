@@ -17,11 +17,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "eikonal"  # 项目根：local-projects/eikonal/
 
-# 收编范围：climacs-2（主体）、McCLIM、cl-sdl2 的本地副本，以及它依赖的辅助项目。
+# 收编范围：climacs-2（主体）、CLIM、cl-sdl2 的本地副本，以及它依赖的辅助项目。
 # svg / dsh 是别的项目，明确不动；lem 是另一个编辑器，也不动。
 PROJECTS = [
     ".",                       # 项目主体（原 Second-Climacs，铺在项目根下）
-    "mcclim",
+    "../clim",
     "sdl2",
     "esclados",
     "cluffer",
@@ -44,7 +44,7 @@ STRING_TOKEN = re.compile(r'^"([^"]+)"')
 
 # 顶层子项目目录（去掉了 eikonal. 前缀 ✓）—— 主体扫描要排除它们 ✓
 SUBPROJECT_DIRS = {
-    "mcclim", "sdl2", "esclados", "cluffer",
+    "clim", "sdl2", "esclados", "cluffer",
     "stealth-mixin", "text-editing", "typesetting",
     "utilities",
 }
@@ -54,7 +54,7 @@ def lisp_files(root: Path, exclude_subprojects=False, exclude_texmacs=False):
     """列出要盘点的 .lisp/.asd。
 
     EXCLUDE-SUBPROJECTS 只在扫**主体**（eikonal/ 根）时为真 ✓：主体的 rglob 会把
-    mcclim/ 等子项目也扫进来 ✗。扫子项目自己时必须关掉，否则它们全都以
+    clim/ 等子项目也扫进来 ✗。扫子项目自己时必须关掉，否则它们全都以
     eikonal. 开头，会被自己误伤 ✗（上一版就是这样，合计只剩 13 个系统 ✗）。
     EXCLUDE-TEXMACS 同理：TeXmacs/ 是 788M 的参考实现，里面有几百个无关的 .lisp。
     """

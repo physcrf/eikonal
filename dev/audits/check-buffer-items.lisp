@@ -6,7 +6,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (let* ((buffer (eikonal.base:make-empty-standard-buffer))
        (cursor (eikonal.text.editing:point buffer)))

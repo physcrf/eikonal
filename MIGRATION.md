@@ -10,7 +10,7 @@
 | 上游仓库 | 现在位置 | 是什么 | 处理 |
 | --- | --- | --- | --- |
 | Second-Climacs | 仓库根 | 编辑器主体 | 内容直接铺在根下 |
-| McCLIM | [`mcclim/`](mcclim) | CLIM 实现与 SDL2 后端 | 挪入，本地有改动 |
+| CLIM | [`../clim/`](../clim) | CLIM 实现与 SDL2 后端（由 McCLIM 修改而来） | 先挪入，2026-10-07 又移出为独立仓 |
 | cl-sdl2 | [`sdl2/`](sdl2) | SDL2 的 Lisp 绑定 | 自 Quicklisp 分发复制，无 git 历史 |
 | esclados | [`esclados/`](esclados) | ESA 应用框架 | 挪入，本地有改动 |
 | cluffer | [`cluffer/`](cluffer) | 缓冲区协议库 | 挪入 |
@@ -46,7 +46,7 @@ git show import/eclector
 
 **系统名** 一律加 `eikonal.` 前缀，原来的 `-` 与 `/` 分层改成 `.`。ASDF 次级系统
 必须保留 `/`，只有 `.asd` 里定义的「主系统名/xxx」形式才有效，例如
-`eikonal.mcclim.sdl2/base`。
+`eikonal.clim.sdl2/base`。
 
 **包名** 一律加 `eikonal.` 前缀。短别名（`climi`、`climb`、`base`、`frame`、
 `utils` 等）是刻意保留的。

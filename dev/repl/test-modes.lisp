@@ -1,6 +1,6 @@
 ;;; test-modes.lisp — 模式（mode）测试
 ;;;
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh test-modes.lisp
 ;;;
 ;;; 在这里定义两个模式（父子关系）和一个模式自己的命令表/视图类，验证：
@@ -18,7 +18,7 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一个演示模式
@@ -26,7 +26,7 @@
 
 ;;; 模式自己的命令表：继承 fundamental-table，所以 C-f / C-a 这些基本编辑键仍然有效。
 (eikonal.clim:define-command-table test-mode-table
-  :inherit-from (eikonal.clim.view.fundamental:fundamental-table))
+  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
 
 ;;; 模式自己的视图类：只为「窗格上那个视图是不是模式给的」能被断言出来。
 (defclass test-mode-view (eikonal.syntax.fundamental:view) ())
@@ -34,17 +34,17 @@
 (defun make-test-mode-view (buffer)
   (make-instance 'test-mode-view :buffer buffer))
 
-;;; 模式表里的一条绑定。C-l 在 fundamental-table 里**没有**绑定（见 climacs-tools 的
+;;; 模式表里的一条绑定。C-l 在 fundamental-table 里**没有**绑定（见 eikonal-tools 的
 ;;; push-key 注释），所以这个键按下与否的差别就是模式在不在。
 (defun bind-test-mode-keys (table)
-  (eikonal.esclados.command.table.manipulation:set-key
+  (eikonal.esclados.command-table-manipulation:set-key
    'com-test-mode-mark table '((#\l :control))))
 
 (eikonal.clim:define-command (com-test-mode-mark :name "Test mode: mark"
                                                  :command-table test-mode-table)
     ()
   "模式表里 C-l 绑的命令：在光标处插一个记号。"
-  (eikonal.clim.base:insert-document (eikonal.esclados.frame:current-buffer)
+  (eikonal.editor.base:insert-document (eikonal.esclados.frame:current-buffer)
                                      (list "TEST-MODE-KEY")))
 
 ;;; 父模式给了两个变量，子模式只改其中一个 —— 另一个要沿父子链继承下来。
@@ -82,16 +82,16 @@
   "当前文本窗格上的语法 view（不是 CLIM 那层包装）。"
   (in-frame
    (lambda ()
-     (eikonal.clim.base:climacs-view
+     (eikonal.editor.base:eikonal.view
       (eikonal.clim:stream-default-view (find-text-pane *frame*))))))
 
 (defun view-command-table ()
-  (in-frame (lambda () (eikonal.clim.base:command-table (syntax-view)))))
+  (in-frame (lambda () (eikonal.editor.base:command-table (syntax-view)))))
 
 (defun set-mode (buffer mode)
   "切模式。走的是命令 COM-SET-MODE 调的那个函数，而且**在 frame 的上下文里**跑：
   它要重画标签栏和菜单栏。"
-  (in-frame (lambda () (eikonal.clim.base:set-buffer-mode buffer mode *frame*))))
+  (in-frame (lambda () (eikonal.editor.base:set-buffer-mode buffer mode *frame*))))
 
 (defun buffer-text ()
   (format nil "~{~a~^~%~}" (getf (buffer-summary *frame*) :text)))
@@ -101,20 +101,20 @@
 
 (defun new-buffer (name)
   (in-frame (lambda ()
-              (eikonal.clim.base::show-buffer
+              (eikonal.editor.base::show-buffer
                (eikonal.base::make-empty-standard-buffer) *frame*)))
   (name-buffer name))
 
 ;;; ---------------------------------------------------------------------------
 
-;; 从干净的一个 frame 开始：START-CLIMACS 会复用已有的 *FRAME*，那样上一次跑剩下的
+;; 从干净的一个 frame 开始：START-EIKONAL 会复用已有的 *FRAME*，那样上一次跑剩下的
 ;; 缓冲区会让标签数对不上。
 (when (and *frame* (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :enabled))
-  (stop-climacs *frame*))
-(start-climacs)
+  (stop-eikonal *frame*))
+(start-eikonal)
 ;; **编辑区要开出来**：开窗默认只留聊天面板（Trae solo），那时字打给聊天输入框、编辑键
 ;; 到不了编辑缓冲区（模式表里那条 C-l、com-set-mode 都会红）。这个测试说的是编辑区的事。
-(eikonal.clim.base::set-editor-visible *frame* t)
+(eikonal.editor.base::set-editor-visible *frame* t)
 ;; **计数器要清零**：同一个镜像里可能已经跑过别的测试（它们也用这两个变量）。
 (setf *checks* 0 *failures* 0)
 (sleep 2)
@@ -136,7 +136,7 @@
 
 (check "没有模式的缓冲区按键仍查 fundamental-table"
        (eq (view-command-table)
-           (eikonal.clim:find-command-table 'eikonal.clim.view.fundamental:fundamental-table))
+           (eikonal.clim:find-command-table 'eikonal.editor.fundamental-view:fundamental-table))
        (format nil "~a" (view-command-table)))
 (check "没有模式的缓冲区拿到的是默认的纯文本视图"
        (typep (syntax-view) 'eikonal.syntax.fundamental:view)
@@ -221,12 +221,12 @@
        (equal (tabs) *tabs-before-hidden*)
        (format nil "~s -> ~s" *tabs-before-hidden* (tabs)))
 (check "…它那个没挂窗格的视图也换成了模式给的视图"
-       (typep (in-frame (lambda () (eikonal.clim.base::hidden-view-of *one* *frame*)))
+       (typep (in-frame (lambda () (eikonal.editor.base::hidden-view-of *one* *frame*)))
               'test-mode-view)
        (format nil "~a" (type-of (in-frame
-                                  (lambda () (eikonal.clim.base::hidden-view-of *one* *frame*))))))
+                                  (lambda () (eikonal.editor.base::hidden-view-of *one* *frame*))))))
 (check "…切过去（复用那个视图）时拿到的是新模式"
-       (progn (in-frame (lambda () (eikonal.clim.base::show-buffer *one* *frame*)))
+       (progn (in-frame (lambda () (eikonal.editor.base::show-buffer *one* *frame*)))
               (and (typep (syntax-view) 'test-mode-view)
                    (eq (view-command-table)
                        (eikonal.clim:find-command-table 'test-mode-table))))
@@ -238,7 +238,7 @@
 
 (check "set-mode 在当前缓冲区的命令表里可达（M-x 敲得到）"
        (and (eikonal.clim:command-accessible-in-command-table-p
-             'eikonal.clim.base::com-set-mode (view-command-table))
+             'eikonal.editor.base::com-set-mode (view-command-table))
             t)
        (format nil "~a" (view-command-table)))
 
@@ -252,7 +252,7 @@
 ;;; 「只想改几个编辑器变量」的模式仍然能用。所以先给它上父模式（父模式两样都有），
 ;;; 这样「退回默认」才看得出来。
 ;;;
-;;; 这里直接调命令函数：命令循环执行一条命令就是 (APPLY NAME ARGS)（见 McCLIM 的
+;;; 这里直接调命令函数：命令循环执行一条命令就是 (APPLY NAME ARGS)（见 CLIM 的
 ;;; EXECUTE-FRAME-COMMAND）。**不要改用 EXECUTE-FRAME-COMMAND 从测试线程推**：从别的
 ;;; 线程调它，命令不会立刻执行 —— 实测它要么在等命令循环的输入上下文（带 presentation
 ;;; 参数的命令尤其如此），要么进了这个顶层循环根本不取的那个命令队列。
@@ -264,7 +264,7 @@
        (format nil "~a" (type-of (syntax-view))))
 
 (in-frame (lambda ()
-            (eikonal.clim.base::com-set-mode test-child-mode)))
+            (eikonal.editor.base::com-set-mode test-child-mode)))
 (sleep 1)
 (check "com-set-mode 把当前缓冲区换到了子模式"
        (eq (eikonal.base:buffer-mode (current-buffer *frame*)) test-child-mode)
@@ -283,7 +283,7 @@
 (check "…模式没给 command-table：按键退回 fundamental-table"
        (eq (view-command-table)
            (eikonal.clim:find-command-table
-            'eikonal.clim.view.fundamental:fundamental-table))
+            'eikonal.editor.fundamental-view:fundamental-table))
        (format nil "~a" (view-command-table)))
 
 ;;; ---------------------------------------------------------------------------
@@ -320,7 +320,7 @@
 
 (defun pane-view (pane)
   "PANE 上的语法 view。"
-  (eikonal.clim.base:climacs-view (eikonal.clim:stream-default-view pane)))
+  (eikonal.editor.base:eikonal.view (eikonal.clim:stream-default-view pane)))
 
 (defun pane-views ()
   (in-frame (lambda () (mapcar #'pane-view (text-panes-list)))))
@@ -341,11 +341,11 @@
     (list (round x2) (round y2))))
 
 (defun split (direction)
-  (in-frame (lambda () (eikonal.clim.base::split-window *frame* direction)))
+  (in-frame (lambda () (eikonal.editor.base::split-window *frame* direction)))
   (sleep 2))
 
 (defun collapse ()
-  (in-frame (lambda () (eikonal.clim.base::delete-other-windows *frame*)))
+  (in-frame (lambda () (eikonal.editor.base::delete-other-windows *frame*)))
   (sleep 2))
 
 (new-buffer "iso-a")
@@ -396,10 +396,10 @@
 ;;; 8. 同一个缓冲区两个窗格（分区）时切模式
 ;;; ---------------------------------------------------------------------------
 
-(in-frame (lambda () (eikonal.clim.base::show-buffer *iso-a* *frame*)))
+(in-frame (lambda () (eikonal.editor.base::show-buffer *iso-a* *frame*)))
 (sleep 1)
 ;; 给它一点内容：下面要断言新视图「真的在窗格上布局过」，空缓冲区量出来的宽可能是 0。
-(in-frame (lambda () (eikonal.clim.base:insert-document *iso-a* (list "iso-a-text"))))
+(in-frame (lambda () (eikonal.editor.base:insert-document *iso-a* (list "iso-a-text"))))
 (sleep 1)
 (defparameter *iso-a-text* (buffer-text))
 (defparameter *iso-a-view-single* (in-frame (lambda () (syntax-view))))
@@ -444,7 +444,7 @@
 (set-mode *iso-a* test-mode)
 (set-mode *iso-b* test-child-mode)
 (let ((panes (text-panes-list)))
-  (in-frame (lambda () (eikonal.clim.base::show-buffer *iso-b* *frame* (second panes)))))
+  (in-frame (lambda () (eikonal.editor.base::show-buffer *iso-b* *frame* (second panes)))))
 (sleep 1)
 (check "右块换成 iso-b、左块还是 iso-a"
        (let ((bs (mapcar #'pane-buffer (text-panes-list))))
@@ -454,15 +454,15 @@
 (check "…两块各按**自己缓冲区**的模式查表（左 test-mode-table、右 fundamental-table）"
        (let ((tables (in-frame
                       (lambda ()
-                        (mapcar (lambda (p) (eikonal.clim.base:command-table (pane-view p)))
+                        (mapcar (lambda (p) (eikonal.editor.base:command-table (pane-view p)))
                                 (text-panes-list))))))
          (and (eq (first tables) (eikonal.clim:find-command-table 'test-mode-table))
               (eq (second tables)
                   (eikonal.clim:find-command-table
-                   'eikonal.clim.view.fundamental:fundamental-table))))
+                   'eikonal.editor.fundamental-view:fundamental-table))))
        (format nil "~s" (in-frame
                         (lambda ()
-                          (mapcar (lambda (p) (eikonal.clim.base:command-table (pane-view p)))
+                          (mapcar (lambda (p) (eikonal.editor.base:command-table (pane-view p)))
                                   (text-panes-list))))))
 
 (defparameter *right-view-before* (pane-view (second (text-panes-list))))
@@ -482,7 +482,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (set-mode *iso-b* test-mode)
-(in-frame (lambda () (eikonal.clim.base::show-buffer *iso-b* *frame*)))
+(in-frame (lambda () (eikonal.editor.base::show-buffer *iso-b* *frame*)))
 (sleep 1)
 (push-key #\l eikonal.clim:+control-key+ *frame*)
 (sleep 1)
@@ -501,7 +501,7 @@
 (check "…按键退回 fundamental-table"
        (eq (view-command-table)
            (eikonal.clim:find-command-table
-            'eikonal.clim.view.fundamental:fundamental-table))
+            'eikonal.editor.fundamental-view:fundamental-table))
        (format nil "~a" (view-command-table)))
 (check "…模式给的变量默认值也没了（落回调用方给的默认值）"
        (eq (eikonal.base:editor-variable *iso-b* 'test-mode-indent :none) :none)
@@ -554,7 +554,7 @@
 ;;; 13. 缓冲区内容与光标：切模式不动它们
 ;;; ---------------------------------------------------------------------------
 
-(in-frame (lambda () (eikonal.clim.base::show-buffer *iso-a* *frame*)))
+(in-frame (lambda () (eikonal.editor.base::show-buffer *iso-a* *frame*)))
 (sleep 1)
 (defparameter *iso-a-text-before* (buffer-text))
 (defparameter *iso-a-column-before* (buffer-cursor-column *frame*))
@@ -602,9 +602,9 @@
 
 ;; 先显示最左那个（可能已经是当前的，那就不动），再显示 TARGET：TARGET 用的是它自己
 ;; 那个没挂窗格的视图，所以标签顺序不变，最左那个也还是它。
-(in-frame (lambda () (eikonal.clim.base::show-buffer *leftmost-buffer* *frame*)))
+(in-frame (lambda () (eikonal.editor.base::show-buffer *leftmost-buffer* *frame*)))
 (sleep 1)
-(in-frame (lambda () (eikonal.clim.base::show-buffer *target-buffer* *frame*)))
+(in-frame (lambda () (eikonal.editor.base::show-buffer *target-buffer* *frame*)))
 (sleep 1)
 (check "前提：窗格上现在显示的是 TARGET，而不是标签表里最左那个"
        (and (not (eq *leftmost-buffer* *target-buffer*))
@@ -621,7 +621,7 @@
 ;; 是 TEST-MODE 的话，旧行为把它再设一遍 TEST-MODE 也看不出差别。
 (set-mode *leftmost-buffer* nil)
 (defparameter *leftmost-mode-before* (eikonal.base:buffer-mode *leftmost-buffer*))
-(in-frame (lambda () (eikonal.clim.base::com-set-mode test-mode)))
+(in-frame (lambda () (eikonal.editor.base::com-set-mode test-mode)))
 (sleep 1)
 (check "com-set-mode 改的是窗格上显示的那个缓冲区"
        (eq (eikonal.base:buffer-mode *target-buffer*) test-mode)

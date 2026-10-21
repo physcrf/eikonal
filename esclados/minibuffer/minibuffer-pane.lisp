@@ -106,7 +106,7 @@ current message was set."))
        :min-width (eikonal.clim:space-requirement-min-width sr)
        :max-width (eikonal.clim:space-requirement-max-width sr)))))
 
-;;; simpler version of McCLIM's internal operators of the same names:
+;;; simpler version of CLIM's internal operators of the same names:
 ;;; HANDLE-EMPTY-INPUT to make default processing work, EMPTY-INPUT-P
 ;;; and INVOKE-HANDLE-EMPTY-INPUT to support it.  We don't support
 ;;; recursive bouncing to see who most wants to handle the empty

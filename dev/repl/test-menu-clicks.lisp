@@ -1,12 +1,12 @@
 ;;; test-menu-clicks.lisp — 后端路径的鼠标点击测试（不需要真人）
 ;;;
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh test-menu-clicks.lisp
 ;;;
 ;;; 为什么要写成文件：REPL 的输入通道是**逐行**读的，长表达式会被截断 ✗（静默失败 ✗）。
 ;;;
 ;;; 这里**完全按后端的做法**合成点击：SDL2 后端的 process-pointer-button-event 把事件的
-;;; :SHEET 设成窗口的顶层 sheet ✗，然后靠 McCLIM 的 distribute-event 做命中测试 ✓
+;;; :SHEET 设成窗口的顶层 sheet ✗，然后靠 CLIM 的 distribute-event 做命中测试 ✓
 ;;; （ports.lisp 的注释：「Events are delivered to the innermost child of the sheet」✓）。
 ;;; 所以这里也用顶层 sheet + 绝对坐标，并且每个条目点**两次** ✓ —— SDL2 后端里留着一条
 ;;; FIXME ✗：刚获得焦点时会吞掉第一次 MOUSEBUTTONDOWN ✗。
@@ -54,28 +54,28 @@ press 到了也没人认领（这一轮先漏了它 ✗，逐个条目点了两�
 
 (defun current-name ()
   (eikonal.esclados.utils:name
-   (eikonal.clim.base::buffer-of-pane (eikonal.esclados.frame:present-window *frame*))))
+   (eikonal.editor.base::buffer-of-pane (eikonal.esclados.frame:present-window *frame*))))
 
-(start-climacs)
+(start-eikonal)
 (sleep 2)
 
 ;; 造第二个缓冲区并起个能认出来的名字，然后切回原来的那个
 (on-frame-result
  (lambda ()
-   (eikonal.clim.base::show-buffer
+   (eikonal.editor.base::show-buffer
     (eikonal.base::make-empty-standard-buffer) *frame*))
  *frame*)
 (on-frame-result
  (lambda () (setf (eikonal.esclados.utils:name
-                   (eikonal.clim.base::buffer-of-pane
+                   (eikonal.editor.base::buffer-of-pane
                     (eikonal.esclados.frame:present-window *frame*)))
                   "TWO"))
  *frame*)
 (on-frame-result
- (lambda () (eikonal.clim.base::show-buffer
+ (lambda () (eikonal.editor.base::show-buffer
              (first (eikonal.esclados.frame:buffers *frame*)) *frame*))
  *frame*)
-(eikonal.clim.base::refresh-buffer-menu *frame*)
+(eikonal.editor.base::refresh-buffer-menu *frame*)
 (sleep 1)
 
 (let ((bar (menu-bar)))

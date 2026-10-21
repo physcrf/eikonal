@@ -24,7 +24,7 @@
         :for character = (elt items i)
         :do (%insert-item cursor character)))
 
-(defmethod insert-items ((cursor eikonal.cluffer.standard.line::left-sticky-cursor)
+(defmethod insert-items ((cursor eikonal.cluffer.standard-line::left-sticky-cursor)
                          (items  sequence)
                          &key (start 0) end)
   (loop :for i :from (1- (or end (length items))) :downto start
@@ -42,7 +42,7 @@
   (defmethod insert-items ((cursor c:cursor) (items list) &key (start 0) end)
     (insert-list cursor items start end))
 
-  (defmethod insert-items ((cursor eikonal.cluffer.standard.line::left-sticky-cursor)
+  (defmethod insert-items ((cursor eikonal.cluffer.standard-line::left-sticky-cursor)
                            (items  list)
                            &key (start 0) end)
     (let ((sub-sequence (subseq items start end)))
@@ -54,7 +54,7 @@
         :for character = (aref items i)
         :do (%insert-item cursor character)))
 
-(defmethod insert-items ((cursor eikonal.cluffer.standard.line::left-sticky-cursor)
+(defmethod insert-items ((cursor eikonal.cluffer.standard-line::left-sticky-cursor)
                          (items  string)
                          &key (start 0) end)
   (loop :for i :from (1- (or end (length items))) :downto start

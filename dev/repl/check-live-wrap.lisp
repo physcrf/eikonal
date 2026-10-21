@@ -1,12 +1,12 @@
 ;;; 在常驻 REPL 里跑：真实窗口里的软换行。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+;;;   ./eikonal-repl-up.sh
+;;;   echo '(start-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
 ;;;   ./repl-eval.sh check-live-wrap.lisp
 ;;;
 ;;; 注意：**不要**用 INSERT-TEXT 往编辑器里塞长文本。它走
 ;;; eikonal.clim:EXECUTE-FRAME-COMMAND，于是 redisplay 跑在 REPL 起的那个线程上，而
-;;; McCLIM 的 SDL2 后端在 redisplay 里会读 SDL2 的全局鼠标状态表
+;;; CLIM 的 SDL2 后端在 redisplay 里会读 SDL2 的全局鼠标状态表
 ;;; (eikonal.sdl2:PUSH-USER-EVENT -> CLIM-SDL2-GET-GLOBAL-MOUSE-STATE)，那张表同时被 SDL2
 ;;; 事件循环线程写，SBCL 会直接报 "Unsafe concurrent operations on #<HASH-TABLE>"。
 ;;; 所以这里只做两件安全的事：
@@ -16,7 +16,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(start-climacs)
+(start-eikonal)
 
 (defun push-key (char)
   (eikonal.clim:distribute-event
@@ -33,7 +33,7 @@
            (let* ((view (eikonal.clim:stream-default-view (find-text-pane)))
                   (buffer (eikonal.base:buffer
                            (eikonal.base:analyzer
-                            (eikonal.clim.base:climacs-view view))))
+                            (eikonal.editor.base:eikonal.view view))))
                   (cursor (eikonal.text.editing:point buffer)))
              (loop for i from 0 below 40
                    do (loop for char across (format nil "word~2,'0d " i)
@@ -50,20 +50,20 @@
          (lambda ()
            (let* ((pane (find-text-pane))
                   (view (eikonal.clim:stream-default-view pane))
-                  (record (eikonal.clim.base:output-history view))
-                  (contents (eikonal.clim.view.fundamental::contents-of-line
+                  (record (eikonal.editor.base:output-history view))
+                  (contents (eikonal.editor.fundamental-view::contents-of-line
                              record 0))
-                  (layout (eikonal.clim.view.fundamental::line-layout-for
-                           record (eikonal.clim.base:view-stream view)
+                  (layout (eikonal.editor.fundamental-view::line-layout-for
+                           record (eikonal.editor.base:view-stream view)
                            0 contents)))
-             (list :wrap-width (eikonal.clim.base:view-wrap-width view)
+             (list :wrap-width (eikonal.editor.base:view-wrap-width view)
                    :items (length contents)
                    :rows (mapcar (lambda (row)
-                                   (list (eikonal.clim.view.fundamental::row-start row)
-                                         (eikonal.clim.view.fundamental::row-end row)
-                                         (round (eikonal.clim.view.fundamental::row-width row))))
-                                 (eikonal.clim.view.fundamental::line-layout-rows layout))
-                   :line-height (eikonal.clim.base:view-line-height view 0)
-                   :layout-width (eikonal.clim.base:view-layout-width view))))))
+                                   (list (eikonal.editor.fundamental-view::row-start row)
+                                         (eikonal.editor.fundamental-view::row-end row)
+                                         (round (eikonal.editor.fundamental-view::row-width row))))
+                                 (eikonal.editor.fundamental-view::line-layout-rows layout))
+                   :line-height (eikonal.editor.base:view-line-height view 0)
+                   :layout-width (eikonal.editor.base:view-layout-width view))))))
 
 (report-render)

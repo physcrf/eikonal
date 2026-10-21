@@ -10,15 +10,15 @@
    (#:chat #:eikonal.chat))
 
   (:export
-   #:harness-chat-backend
+   #:harness.chat.backend
    ;; 装哪一档：:STANDARD（默认，harness 的标准模式）或 :MINIMAL
-   #:harness-chat-backend-profile
-   #:harness-chat-backend-config-overrides
-   #:harness-chat-backend-deployments
-   #:harness-chat-backend-agents
-   #:harness-chat-backend-context
+   #:harness.chat.backend.profile
+   #:harness.chat.backend.config-overrides
+   #:harness.chat.backend.deployments
+   #:harness.chat.backend.agents
+   #:harness.chat.backend.context
    #:ensure-harness-deployment
    ;; 空闲回收：显式拆掉「没有 agent、空闲够久」的树（见 HARNESS.LISP 的回收一节）
-   #:harness-chat-backend-reclaim-idle
+   #:harness.chat.backend.reclaim-idle
    #:tree-idle-seconds
-   #:harness-chat-backend-stop))
+   #:harness.chat.backend.stop))

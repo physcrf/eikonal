@@ -11,7 +11,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *failures* 0)
 
@@ -184,7 +184,7 @@
     (eikonal.cluffer:detach-cursor cursor)
     (eikonal.cluffer:attach-cursor cursor (eikonal.cluffer:find-line buffer line))
     (setf (eikonal.cluffer:cursor-position cursor) column)
-    (eikonal.clim.base::decorated-deletion buffer unit direction)))
+    (eikonal.editor.base::decorated-deletion buffer unit direction)))
 
 (check "C-d 在行中 -> 删一个 item"
        (equal (deletion-at (format nil "abc") 0 1 :forward) '(:items 0 1 1))

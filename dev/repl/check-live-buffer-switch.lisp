@@ -1,8 +1,8 @@
 ;;; 在常驻 REPL 里跑：真窗口里按 C-x b 切缓冲区（读名字、TAB 补全、空输入、取消、开新的）。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./eikonal-repl-up.sh
+;;;   echo '(start-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh check-live-buffer-switch.lisp
 ;;;
 ;;; 审计（DEV/AUDITS/CHECK-BUFFER-SWITCH.LISP）验的是纯逻辑（补全规则、名字查找、MRU）；
@@ -14,7 +14,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(start-climacs)
+(start-eikonal)
 
 (defparameter *live-checks* 0)
 (defparameter *live-failures* 0)
@@ -55,13 +55,13 @@
   (on-frame-result
    (lambda ()
      (let* ((frame *frame*)
-            (editor (eikonal.clim.base::editor-window frame))
-            (current (and editor (eikonal.clim.base::buffer-of-pane editor))))
-       (list :visible (eikonal.clim.base::frame-editor-visible-p frame)
+            (editor (eikonal.editor.base::editor-window frame))
+            (current (and editor (eikonal.editor.base::buffer-of-pane editor))))
+       (list :visible (eikonal.editor.base::frame-editor-visible-p frame)
              :current (buffer-name current)
              :buffers (loop for buffer in (eikonal.esclados.frame:buffers frame)
                             collect (buffer-name buffer))
-             :history (loop for buffer in (eikonal.clim.base::frame-buffer-history frame)
+             :history (loop for buffer in (eikonal.editor.base::frame-buffer-history frame)
                             collect (buffer-name buffer)))))))
 
 (defun current-name () (getf (editor-state) :current))

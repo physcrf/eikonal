@@ -1,4 +1,4 @@
-(cl:in-package #:eikonal.esclados.command.table.manipulation)
+(cl:in-package #:eikonal.esclados.command-table-manipulation)
 
 ;;; Helper to avoid calling find-keystroke-item at load time. In
 ;;; Classic CLIM that function doesn't work if not connected to a
@@ -48,11 +48,11 @@
             table gesture :command eikonal.clim:command :errorp nil)
            (when (and (listp gesture)
                       (find :meta gesture))
-             ;; KLUDGE: this is a workaround for poor McCLIM
+             ;; KLUDGE: this is a workaround for poor CLIM
              ;; behaviour; really this canonization should happen in
-             ;; McCLIM's input layer.
+             ;; CLIM's input layer.
              ;;
-             ;; Local change: McCLIM's trimmed fork (and this McCLIM in
+             ;; Local change: CLIM's trimmed fork (and this CLIM in
              ;; general) spells the escape key as the character #\ESCAPE;
              ;; the keyword :ESCAPE is rejected by
              ;; ADD-KEYSTROKE-TO-COMMAND-TABLE with "not of type CHARACTER".

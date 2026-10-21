@@ -17,8 +17,8 @@
   ;; 核心（含 fundamental 视图）+ 画到位图用的后端 + **显式**加载公式扩展：
   ;; eikonal.math 不在 eikonal.extensions 的默认列表里，它是一个
   ;; "想要才加载"的例子（见仓库根的 eikonal.extensions.asd）。
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t)
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t)
   (ql:quickload "eikonal.math" :silent t))
 
 (defparameter *failures* 0)
@@ -55,8 +55,8 @@
 (defun make-view (stream buffer)
   (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
-         (record (eikonal.clim.base:output-history clim-view)))
+         (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
+         (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
     (setf (eikonal.clim:stream-default-view stream) clim-view)
     (eikonal.base:update-view-from-analyzer syntax-view record)
@@ -94,7 +94,7 @@
 (defparameter *fraction-size* nil)
 (defparameter *fraction-line-height* nil)
 
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 600 :height 200)
+(eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 600 :height 200)
   (setf *text-height*
         (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))
   (setf *formula* (eikonal.math:make-formula (x-squared)
@@ -107,68 +107,68 @@
                                                             :scale *scale*))))
   (let* ((buffer (make-line-buffer *formula*))
          (view (make-view stream buffer))
-         (record (eikonal.clim.base:output-history view))
-         (layout (eikonal.clim.view.fundamental::line-layout-for
+         (record (eikonal.editor.base:output-history view))
+         (layout (eikonal.editor.fundamental-view::line-layout-for
                   record stream 0
-                  (eikonal.clim.view.fundamental::contents-of-line
+                  (eikonal.editor.fundamental-view::contents-of-line
                    record 0))))
-    (setf *line-height* (eikonal.clim.base:view-line-height view 0)
-          *formula-width* (eikonal.clim.base:view-line-width view 0)
+    (setf *line-height* (eikonal.editor.base:view-line-height view 0)
+          *formula-width* (eikonal.editor.base:view-line-width view 0)
           *segments*
           (mapcar (lambda (segment)
-                    (list (eikonal.clim.view.fundamental::segment-kind
+                    (list (eikonal.editor.fundamental-view::segment-kind
                            segment)
-                          (eikonal.clim.view.fundamental::segment-start
+                          (eikonal.editor.fundamental-view::segment-start
                            segment)
-                          (eikonal.clim.view.fundamental::segment-end
+                          (eikonal.editor.fundamental-view::segment-end
                            segment)
-                          (round (eikonal.clim.view.fundamental::segment-x
+                          (round (eikonal.editor.fundamental-view::segment-x
                                   segment))
                           (round
-                           (eikonal.clim.view.fundamental::segment-width
+                           (eikonal.editor.fundamental-view::segment-width
                             segment))))
-                  (eikonal.clim.view.fundamental::line-layout-segments
+                  (eikonal.editor.fundamental-view::line-layout-segments
                    layout)))
     ;; 命中公式中间：x = 公式段起点 + 半个公式宽
     ;;
     ;; SEGMENT-X 是**行内相对**的，而 VIEW-POSITION-AT-PIXEL 收的是窗格坐标 —— view 绘制
     ;; 时会给每一行加上 *TEXT-MARGIN* 那圈内边距（见 view/fundamental/view.lisp），
     ;; 这里跟着加，否则命中测试会落在公式左边的文本上。
-    (let* ((segment (second (eikonal.clim.view.fundamental::line-layout-segments
+    (let* ((segment (second (eikonal.editor.fundamental-view::line-layout-segments
                              layout)))
-           (x (+ eikonal.clim.view.fundamental::*text-margin*
-                 (eikonal.clim.view.fundamental::segment-x segment)
-                 (/ (eikonal.clim.view.fundamental::segment-width segment)
+           (x (+ eikonal.editor.fundamental-view::*text-margin*
+                 (eikonal.editor.fundamental-view::segment-x segment)
+                 (/ (eikonal.editor.fundamental-view::segment-width segment)
                     4))))
       (setf *hit* (multiple-value-list
-                   (eikonal.clim.base:view-position-at-pixel
+                   (eikonal.editor.base:view-position-at-pixel
                     view x 3))))
     ;; 画出来，数公式盒子内 / 外的墨迹
-    (let* ((segment (second (eikonal.clim.view.fundamental::line-layout-segments
+    (let* ((segment (second (eikonal.editor.fundamental-view::line-layout-segments
                              layout)))
-           (x1 (floor (+ eikonal.clim.view.fundamental::*text-margin*
-                         (eikonal.clim.view.fundamental::segment-x segment))))
-           (x2 (ceiling (+ eikonal.clim.view.fundamental::*text-margin*
-                           (eikonal.clim.view.fundamental::segment-x segment)
-                           (eikonal.clim.view.fundamental::segment-width
+           (x1 (floor (+ eikonal.editor.fundamental-view::*text-margin*
+                         (eikonal.editor.fundamental-view::segment-x segment))))
+           (x2 (ceiling (+ eikonal.editor.fundamental-view::*text-margin*
+                           (eikonal.editor.fundamental-view::segment-x segment)
+                           (eikonal.editor.fundamental-view::segment-width
                             segment))))
-           (image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+           (image (eikonal.clim.raster-image:with-output-to-rgba-pattern
                       (canvas :width 600 :height 200)
                     (setf (eikonal.clim:stream-default-view canvas) view)
-                    (eikonal.clim.view.fundamental::draw-line
+                    (eikonal.editor.fundamental-view::draw-line
                      canvas record
-                     (eikonal.clim.view.fundamental::contents-of-line
+                     (eikonal.editor.fundamental-view::contents-of-line
                       record 0) 0))))
       (setf *dark-in-box* (count-dark image :x1 x1 :x2 x2)
             *dark-outside* (count-dark image :x1 (+ x2 4))))))
 
 ;;; 分数那一行单独来一次，看 depth 是否把行撑高
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 600 :height 200)
+(eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 600 :height 200)
   (let* ((buffer (make-line-buffer (eikonal.math:make-formula
                                     (a-over-b) :scale *scale*)))
          (view (make-view stream buffer)))
     (setf *fraction-line-height*
-          (eikonal.clim.base:view-line-height view 0))))
+          (eikonal.editor.base:view-line-height view 0))))
 
 (format t "~&@@@ x^2 的 (width ascent descent) = ~s~%" *sizes*)
 (format t "~&@@@ a/b 的 (width ascent descent) = ~s~%" *fraction-size*)

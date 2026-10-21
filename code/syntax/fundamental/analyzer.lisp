@@ -19,7 +19,7 @@
               ;; Cluffer does not return a string, but a simple
               ;; vector.  So it is not going to work to have a :TYPE
               ;; STRING here.  There are several ways to handle this
-              ;; problem.  First, we have to decide whether Climacs
+              ;; problem.  First, we have to decide whether Eikonal
               ;; should be able to handle items that are not
               ;; characters.  If we decide that the answer is "no", we
               ;; can either have Cluffer coerce to STRING when every

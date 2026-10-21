@@ -21,8 +21,8 @@
 ;; ~/.eikonal.d/（本机是个坚果云同步目录）。
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-question-box-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -39,25 +39,25 @@
 ;;; 开窗 + 送键 / 抓图的小工具
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "question box probe")
 
 (check "编辑器窗口起来了"
-       (wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)))
-       (format nil "~s" *climacs*))
+       (wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)))
+       (format nil "~s" *eikonal*))
 (sleep 3)
 
-(defun find-editor-text-pane (&optional (frame *climacs*))
+(defun find-editor-text-pane (&optional (frame *eikonal*))
   "FRAME 里的编辑文本窗格（聊天输入框那块不算，见 CHAT.LISP 的 MAKE-CHAT-INPUT-PANE）。"
   (let ((found nil))
     (eikonal.clim:map-over-sheets
      (lambda (s)
-       (when (and (typep s 'eikonal.clim.base::text-pane)
-                  (not (eq s (eikonal.clim.base::frame-chat-input frame))))
+       (when (and (typep s 'eikonal.editor.base::text-pane)
+                  (not (eq s (eikonal.editor.base::frame-chat-input frame))))
          (setf found s)))
      (eikonal.clim:frame-top-level-sheet frame))
     found))
@@ -84,7 +84,7 @@
 (defun mirror-image (frame)
   (let ((mirror (eikonal.clim:sheet-direct-mirror
                  (eikonal.clim:frame-top-level-sheet frame))))
-    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+    (and mirror (eikonal.clim.render:image-mirror-image mirror))))
 
 (defun write-ppm (image path)
   (let ((array (climi::pattern-array image))
@@ -121,8 +121,8 @@
 
 (defun box-record (frame)
   "面板上选择框那一条输出记录（QUESTIONS.LISP 的 *CHAT-QUESTION-CHOICE-RECORDS*）。"
-  (gethash (eikonal.clim.base::frame-chat-transcript frame)
-           eikonal.clim.base::*chat-question-choice-records*))
+  (gethash (eikonal.editor.base::frame-chat-transcript frame)
+           eikonal.editor.base::*chat-question-choice-records*))
 
 (defun output-record-strings (record)
   "把 RECORD 这棵树里的文本按顺序拼起来（只认文本记录，别的子记录跳过）。"
@@ -138,7 +138,7 @@
 ;;; 摆一问，请 frame 线程真的去问，再从这儿送键
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *frame* *climacs*)
+(defparameter *frame* *eikonal*)
 (defparameter *request*
   (list :questions
         (vector (list :id "lunch" :question "午饭吃什么？"
@@ -147,31 +147,31 @@
                       :multi-select nil))))
 (defparameter *pending* nil)
 
-(let ((session (eikonal.clim.base::frame-chat-session *frame*)))
+(let ((session (eikonal.editor.base::frame-chat-session *frame*)))
   (unless session
     (setf session (eikonal.chat:make-chat-session)
-          (eikonal.clim.base::frame-chat-session *frame*) session))
+          (eikonal.editor.base::frame-chat-session *frame*) session))
   ;; 先量一次「没有框」时的墨迹。
-  (eikonal.clim:execute-frame-command *frame* '(eikonal.clim.base::com-chat-refresh))
+  (eikonal.clim:execute-frame-command *frame* '(eikonal.editor.base::com-chat-refresh))
   (sleep 1)
   (let ((before (and (mirror-image *frame*) (dark-pixel-count (mirror-image *frame*)))))
-    (setf *pending* (eikonal.clim.base::%make-pending-question *request*))
-    (setf (eikonal.clim.base::frame-user-question *frame*) *pending*)
+    (setf *pending* (eikonal.editor.base::%make-pending-question *request*))
+    (setf (eikonal.editor.base::frame-user-question *frame*) *pending*)
     ;; 会排队，由 frame 线程接走 —— 然后它停在 READ-QUESTION-CHOICE 里读键。
     (eikonal.clim:execute-frame-command *frame*
-                                        '(eikonal.clim.base::com-answer-user-question))
+                                        '(eikonal.editor.base::com-answer-user-question))
     (sleep 1.5)
-    (let* ((choice (eikonal.clim.base::pending-question-choice *pending*))
+    (let* ((choice (eikonal.editor.base::pending-question-choice *pending*))
            (after (and (mirror-image *frame*) (dark-pixel-count (mirror-image *frame*)))))
       (when (mirror-image *frame*)
         (write-ppm (mirror-image *frame*) "/tmp/eikonal-question-box.ppm")
         (format t "~&@@@ 选择框截图 -> /tmp/eikonal-question-box.ppm~%"))
       (check "选择框摆出来了（pending 上有 CHOICE，两个选项，默认高亮第一个）"
              (and choice
-                  (equal (eikonal.clim.base::question-choice-labels choice) '("面" "饭"))
-                  (zerop (eikonal.clim.base::question-choice-index choice))
-                  (not (eikonal.clim.base::question-choice-custom-selected-p choice)))
-             (format nil "~s" (and choice (eikonal.clim.base::question-choice-labels choice))))
+                  (equal (eikonal.editor.base::question-choice-labels choice) '("面" "饭"))
+                  (zerop (eikonal.editor.base::question-choice-index choice))
+                  (not (eikonal.editor.base::question-choice-custom-selected-p choice)))
+             (format nil "~s" (and choice (eikonal.editor.base::question-choice-labels choice))))
       (check "面板上真多出了东西（墨迹比没有框时多）"
              (and before after (> after before))
              (format nil "before=~a after=~a" before after))
@@ -186,34 +186,34 @@
 (push-key-name :down)
 (sleep 0.6)
 (check "↓ 之后高亮在第二项"
-       (= 1 (eikonal.clim.base::question-choice-index
-             (eikonal.clim.base::pending-question-choice *pending*)))
-       (format nil "~s" (eikonal.clim.base::pending-question-choice *pending*)))
+       (= 1 (eikonal.editor.base::question-choice-index
+             (eikonal.editor.base::pending-question-choice *pending*)))
+       (format nil "~s" (eikonal.editor.base::pending-question-choice *pending*)))
 
 ;; ↑：挪回第一个（面）
 (push-key-name :up)
 (sleep 0.6)
 (check "↑ 之后高亮回到第一项"
-       (zerop (eikonal.clim.base::question-choice-index
-               (eikonal.clim.base::pending-question-choice *pending*)))
-       (format nil "~s" (eikonal.clim.base::pending-question-choice *pending*)))
+       (zerop (eikonal.editor.base::question-choice-index
+               (eikonal.editor.base::pending-question-choice *pending*)))
+       (format nil "~s" (eikonal.editor.base::pending-question-choice *pending*)))
 
 ;; 回车：交答案
 (push-key #\Return)
-(wait-until (lambda () (eikonal.clim.base::pending-question-answer *pending*)) :seconds 10)
-(let ((answer (eikonal.clim.base::pending-question-answer *pending*)))
+(wait-until (lambda () (eikonal.editor.base::pending-question-answer *pending*)) :seconds 10)
+(let ((answer (eikonal.editor.base::pending-question-answer *pending*)))
   (check "回车之后答案回来了，选中的是「面」"
          (and answer (search "面" (format nil "~s" answer)))
          (format nil "~s" answer))
   (check "框收起来了（CHOICE 清空）"
-         (null (eikonal.clim.base::pending-question-choice *pending*))))
+         (null (eikonal.editor.base::pending-question-choice *pending*))))
 (sleep 1)
 (check "没有取消"
-       (not (eikonal.clim.base::pending-question-cancelled-p *pending*)))
+       (not (eikonal.editor.base::pending-question-cancelled-p *pending*)))
 
 ;; 收起 frame 那一问，别把它留在那儿。
-(setf (eikonal.clim.base::frame-user-question *frame*) nil)
-(eikonal.clim:execute-frame-command *frame* '(eikonal.clim.base::com-chat-refresh))
+(setf (eikonal.editor.base::frame-user-question *frame*) nil)
+(eikonal.clim:execute-frame-command *frame* '(eikonal.editor.base::com-chat-refresh))
 (sleep 0.5)
 
 ;;; ---------------------------------------------------------------------------
@@ -226,20 +226,20 @@
 
 (defparameter *awaiting-answer* :没跑完)
 
-(let ((session (eikonal.clim.base::frame-chat-session *frame*)))
-  (setf (gethash session eikonal.clim.base::*chat-session-frames*) *frame*)
+(let ((session (eikonal.editor.base::frame-chat-session *frame*)))
+  (setf (gethash session eikonal.editor.base::*chat-session-frames*) *frame*)
   (check "开问之前等人记号是干净的"
          (null (eikonal.chat:chat-session-awaiting-user-p session)))
   (let ((thread (bt:make-thread
                  (lambda ()
                    (setf *awaiting-answer*
-                         (eikonal.clim.base::answer-user-questions
+                         (eikonal.editor.base::answer-user-questions
                           *request* session))))))
     (check "回合线程等答案时，等人记号立起来了"
            (wait-until (lambda () (eikonal.chat:chat-session-awaiting-user-p session))
                        :seconds 10))
     (check "这一问确实摆在了 frame 上（pending 有值）"
-           (not (null (eikonal.clim.base::frame-user-question *frame*))))
+           (not (null (eikonal.editor.base::frame-user-question *frame*))))
     ;; 回车交答案（默认高亮第一项「面」）。
     (push-key #\Return)
     (bt:join-thread thread)
@@ -251,7 +251,7 @@
            (format nil "~s" *awaiting-answer*))))
 
 ;; 收起 frame 那一问，别把它留在那儿。
-(setf (eikonal.clim.base::frame-user-question *frame*) nil)
+(setf (eikonal.editor.base::frame-user-question *frame*) nil)
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ PROBE-DONE~%" *checks* *failures*)
 (finish-output)

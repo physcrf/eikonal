@@ -16,8 +16,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *failures* 0)
 
@@ -39,11 +39,11 @@ MMMM")
   (let* ((buffer (make-test-buffer))
          (syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
-         (record (eikonal.clim.base:output-history clim-view)))
+         (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
+         (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
     (setf (eikonal.clim:stream-default-view stream) clim-view)
-    (setf (eikonal.clim.view.fundamental:text-style-function clim-view)
+    (setf (eikonal.editor.fundamental-view:text-style-function clim-view)
           style-function)
     ;; The analyzer only knows about the lines after it has scavenged the buffer;
     ;; the editor does this from UPDATE-VIEW before every redisplay.
@@ -87,60 +87,60 @@ MMMM")
 (defparameter *hit* nil)
 (defparameter *height-after-invalidate* nil)
 
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 800 :height 400)
+(eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 800 :height 400)
   (let* ((view (make-test-view stream
                                (demo-style-function
                                 (eikonal.clim:medium-text-style stream))))
-         (record (eikonal.clim.base:output-history view)))
-    (format t "~&@@@ 调试: default-view 类型 = ~a，是 climacs 视图 = ~a，样式函数 = ~a~%"
+         (record (eikonal.editor.base:output-history view)))
+    (format t "~&@@@ 调试: default-view 类型 = ~a，是 eikonal 视图 = ~a，样式函数 = ~a~%"
             (type-of (eikonal.clim:stream-default-view stream))
             (typep (eikonal.clim:stream-default-view stream)
-                   'eikonal.clim.base:climacs-clim-view)
-            (eikonal.clim.view.fundamental:text-style-function view))
+                   'eikonal.editor.base:eikonal.clim.view)
+            (eikonal.editor.fundamental-view:text-style-function view))
     (format t "~&@@@ 调试: 行 1 的样式 = ~s~%"
-            (eikonal.clim.base:view-text-style
+            (eikonal.editor.base:view-text-style
              view 1
-             (eikonal.clim.view.fundamental::contents-of-line record 1)))
+             (eikonal.editor.fundamental-view::contents-of-line record 1)))
     (setf *heights* (loop for n from 0 below 3
-                          collect (eikonal.clim.base:view-line-height
+                          collect (eikonal.editor.base:view-line-height
                                    view n))
           *tops* (loop for n from 0 below 3
-                       collect (eikonal.clim.base:view-line-top view n))
-          *column-1-x* (eikonal.clim.base:view-column-x view 2 1)
-          *column-10-x* (eikonal.clim.base:view-column-x view 2 10))
+                       collect (eikonal.editor.base:view-line-top view n))
+          *column-1-x* (eikonal.editor.base:view-column-x view 2 1)
+          *column-10-x* (eikonal.editor.base:view-column-x view 2 10))
     (multiple-value-bind (x1 y1 x2 y2) (eikonal.clim:bounding-rectangle* record)
       (declare (ignore x1 y1))
       (setf *bbox-width* x2 *bbox-height* y2))
     ;; 命中测试：行 1 的中间
     (setf *hit* (multiple-value-list
-                 (eikonal.clim.base:view-position-at-pixel
+                 (eikonal.editor.base:view-position-at-pixel
                   view 5 (+ (second *tops*) (/ (second *heights*) 2)))))
     ;; 像素证据：把两行分别画到干净画布上
-    (let ((contents-0 (eikonal.clim.view.fundamental::contents-of-line
+    (let ((contents-0 (eikonal.editor.fundamental-view::contents-of-line
                        record 0))
-          (contents-1 (eikonal.clim.view.fundamental::contents-of-line
+          (contents-1 (eikonal.editor.fundamental-view::contents-of-line
                        record 1)))
       (setf *ink-0*
             (multiple-value-list
              (ink-bounding-box
-              (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+              (eikonal.clim.raster-image:with-output-to-rgba-pattern
                   (canvas :width 300 :height 200)
                 (setf (eikonal.clim:stream-default-view canvas) view)
-                (eikonal.clim.view.fundamental::draw-line
+                (eikonal.editor.fundamental-view::draw-line
                  canvas record contents-0 0))))
             *ink-1*
             (multiple-value-list
              (ink-bounding-box
-              (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+              (eikonal.clim.raster-image:with-output-to-rgba-pattern
                   (canvas :width 300 :height 200)
                 (setf (eikonal.clim:stream-default-view canvas) view)
-                (eikonal.clim.view.fundamental::draw-line
+                (eikonal.editor.fundamental-view::draw-line
                  canvas record contents-1 1))))))
     ;; 换掉样式后 invalidate，重新度量
-    (setf (eikonal.clim.view.fundamental:text-style-function view) nil)
-    (eikonal.clim.view.fundamental:invalidate-layout record)
+    (setf (eikonal.editor.fundamental-view:text-style-function view) nil)
+    (eikonal.editor.fundamental-view:invalidate-layout record)
     (setf *height-after-invalidate*
-          (eikonal.clim.base:view-line-height view 1))))
+          (eikonal.editor.base:view-line-height view 1))))
 
 (format t "~&@@@ 行高 = ~s~%@@@ 行顶 = ~s~%" *heights* *tops*)
 (format t "~&@@@ bounding-rectangle* = ~ax~a~%" *bbox-width* *bbox-height*)

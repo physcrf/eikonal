@@ -1,12 +1,12 @@
 (cl:in-package #:eikonal.cluffer.test)
 
 (defun test-cursor-conditions ()
-  (let* ((line1 (make-instance 'eikonal.cluffer.standard.line:closed-line))
-         (buffer1 (make-instance 'eikonal.cluffer.standard.buffer:buffer :initial-line line1))
-         (cursor1 (make-instance 'eikonal.cluffer.standard.line:right-sticky-cursor))
-         (line2 (make-instance 'eikonal.cluffer.standard.line:closed-line))
-         (buffer2 (make-instance 'eikonal.cluffer.standard.buffer:buffer :initial-line line2))
-         (cursor2 (make-instance 'eikonal.cluffer.standard.line:right-sticky-cursor)))
+  (let* ((line1 (make-instance 'eikonal.cluffer.standard-line:closed-line))
+         (buffer1 (make-instance 'eikonal.cluffer.standard-buffer:buffer :initial-line line1))
+         (cursor1 (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor))
+         (line2 (make-instance 'eikonal.cluffer.standard-line:closed-line))
+         (buffer2 (make-instance 'eikonal.cluffer.standard-buffer:buffer :initial-line line2))
+         (cursor2 (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor)))
     (declare (ignore buffer1 buffer2))
     (eikonal.cluffer:attach-cursor cursor1 line1)
     (eikonal.cluffer:attach-cursor cursor2 line2)
@@ -26,10 +26,10 @@
 (defun test-cursor-predicates-iteration (item-count)
   (let* ((cursor-count (+ 1 (random 5)))
          (positions (map-into (make-list cursor-count) (lambda () (random item-count))))
-         (line (make-instance 'eikonal.cluffer.standard.line:closed-line))
-         (buffer (make-instance 'eikonal.cluffer.standard.buffer:buffer
+         (line (make-instance 'eikonal.cluffer.standard-line:closed-line))
+         (buffer (make-instance 'eikonal.cluffer.standard-buffer:buffer
                                 :initial-line line)))
-    (let ((cursor (make-instance 'eikonal.cluffer.standard.line:right-sticky-cursor)))
+    (let ((cursor (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor)))
       (eikonal.cluffer:attach-cursor cursor line)
       (loop repeat item-count
             when (= 1 (random 5))
@@ -37,7 +37,7 @@
             do (eikonal.cluffer:insert-item cursor #\a))
       (eikonal.cluffer:detach-cursor cursor))
     (flet ((add-cursor (position)
-             (let ((cursor (make-instance 'eikonal.cluffer.standard.line:right-sticky-cursor)))
+             (let ((cursor (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor)))
                (eikonal.cluffer:attach-cursor cursor line)
                (loop repeat position
                      do (cond ((eikonal.cluffer:end-of-line-p cursor)

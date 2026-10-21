@@ -1,112 +1,37 @@
 # eikonal 收编清单（由 tools/inventory.py 生成）
 
 ## .
-- asd: 45
-- systems (73): CLIM-spec eikonal.base eikonal.clim eikonal.clim.base eikonal.clim.core eikonal.clim.core/frames eikonal.clim.core/silex eikonal.clim.core/streams eikonal.clim.core/system eikonal.clim.examples eikonal.clim.examples/superapp eikonal.clim.fundamental.view eikonal.clim.lisp eikonal.cluffer eikonal.cluffer.base eikonal.cluffer.simple.buffer eikonal.cluffer.simple.line eikonal.cluffer.standard.buffer eikonal.cluffer.standard.line eikonal.cluffer.test eikonal.esclados eikonal.esclados.buffer eikonal.esclados.command.parser eikonal.esclados.command.processing eikonal.esclados.command.table.manipulation eikonal.esclados.frame eikonal.esclados.info.pane eikonal.esclados.keyboard.macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard.key.bindings eikonal.esclados.top.level eikonal.esclados.utilities eikonal.extensions eikonal.math eikonal.mcclim eikonal.mcclim.bitmaps eikonal.mcclim.fonts eikonal.mcclim.fonts/truetype eikonal.mcclim.layouts eikonal.mcclim.layouts/tab eikonal.mcclim.null eikonal.mcclim.raster.image eikonal.mcclim.raster.image/test eikonal.mcclim.render eikonal.mcclim.sdl2 eikonal.mcclim.sdl2/base eikonal.mcclim.sdl2/fast eikonal.mcclim.sdl2/full eikonal.mcclim.sdl2/slow eikonal.mcclim.sdl2/staging eikonal.mcclim.sdl2/test eikonal.mcclim/extensions eikonal.mcclim/looks eikonal.mcclim/test eikonal.mcclim/test.util eikonal.rich.text eikonal.sdl2 eikonal.sdl2/examples eikonal.silex eikonal.silex/geometry eikonal.silex/graphics eikonal.silex/system eikonal.silex/tests eikonal.silex/windowing eikonal.stealth-mixin eikonal.syntax.fundamental eikonal.text.editing eikonal.text.editing/test eikonal.typesetting eikonal.typesetting/tests eikonal.utilities.print-items eikonal.utilities.print-items/test
-- package: EIKONAL.APP  (nicknames: APP)
-- package: EIKONAL.CLIM.DEMO.ACCEPTING.VALUES  (nicknames: CLIM-DEMO.ACCEPTING-VALUES)
-- package: EIKONAL.CLIM.DEMO.ANIMATION.PULSE  (nicknames: CLIM-DEMO.ANIMATION-PULSE)
-- package: EIKONAL.CLIM.DEMO.AV.TEST  (nicknames: CLIM-DEMO.AV-TEST)
-- package: EIKONAL.CLIM.DEMO.BORDERS.AND.OUTLINES  (nicknames: CLIM-DEMO.BORDERS-AND-OUTLINES)
-- package: EIKONAL.CLIM.DEMO.CONCURRENT.DRAW  (nicknames: CLIM-DEMO.CONCURRENT-DRAW)
-- package: EIKONAL.CLIM.DEMO.CONCURRENT.GRID  (nicknames: CLIM-DEMO.CONCURRENT-GRID)
-- package: EIKONAL.CLIM.DEMO.CONCURRENT.TEXT  (nicknames: CLIM-DEMO.CONCURRENT-TEXT)
-- package: EIKONAL.CLIM.DEMO.DINGUS  (nicknames: CLIM-DEMO.DINGUS)
-- package: EIKONAL.CLIM.DEMO.DRAW.TEXT.TEST  (nicknames: CLIM-DEMO.DRAW-TEXT-TEST)
-- package: EIKONAL.CLIM.DEMO.DRAWING.TESTS  (nicknames: CLIM-DEMO.DRAWING-TESTS)
-- package: EIKONAL.CLIM.DEMO.INDIRECT.GESTURES  (nicknames: CLIM-DEMO.INDIRECT-GESTURES)
-- package: EIKONAL.CLIM.DEMO.SEOS.BASELINE  (nicknames: CLIM-DEMO.SEOS-BASELINE)
-- package: EIKONAL.CLIM.DEMO.SEOS.WRFG  (nicknames: CLIM-DEMO.SEOS-WRFG)
-- package: EIKONAL.CLIM.DEMO.TABLES.WITH.BORDERS  (nicknames: CLIM-DEMO.TABLES-WITH-BORDERS)
-- package: EIKONAL.CLIM.DEMO.TIMER.GESTURES  (nicknames: CLIM-DEMO.TIMER-GESTURES)
-- package: EIKONAL.CLIM.DEMO.TWO.PROMPTS  (nicknames: CLIM-DEMO.TWO-PROMPTS)
-- package: EIKONAL.CLIM.DEMO.UNIQUE.ID.TEST  (nicknames: CLIM-DEMO.UNIQUE-ID-TEST)
-- package: EIKONAL.CLIM.SYS  (nicknames: CLIM-SYS)
-- package: EIKONAL.CLIM.SYS/DYNAMIC.VARS  (nicknames: CLIM-SYS/DYNAMIC-VARS)
-- package: EIKONAL.CLIM.TESTS  (nicknames: CLIM-TESTS)
-- package: EIKONAL.CLUFFER.CLIM  (nicknames: CLUFFER-CLIM)
-- package: EIKONAL.MCCLIM.NULL  (nicknames: CLIM-NULL MCCLIM-NULL)
-- package: EIKONAL.SILEX/TESTS  (nicknames: SILEX/TESTS)
-- package: eikonal.app
+- asd: 34
+- systems (37): eikonal.base eikonal.chat eikonal.chat.harness eikonal.cluffer eikonal.cluffer.base eikonal.cluffer.simple-buffer eikonal.cluffer.simple-line eikonal.cluffer.standard-buffer eikonal.cluffer.standard-line eikonal.cluffer.test eikonal.editor eikonal.editor.base eikonal.editor.fundamental-view eikonal.esclados.buffer eikonal.esclados.command-parser eikonal.esclados.command-processing eikonal.esclados.command-table-manipulation eikonal.esclados.frame eikonal.esclados.info-pane eikonal.esclados.keyboard-macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard-key-bindings eikonal.esclados.top-level eikonal.esclados.utilities eikonal.extensions eikonal.image eikonal.math eikonal.rich-text eikonal.stealth-mixin eikonal.syntax.fundamental eikonal.text.editing eikonal.text.editing/test eikonal.typesetting eikonal.typesetting/tests eikonal.utilities.print-items eikonal.utilities.print-items/test
 - package: eikonal.base
-- package: eikonal.clim
-- package: eikonal.clim.backend  (nicknames: climb)
-- package: eikonal.clim.base
-- package: eikonal.clim.demo
-- package: eikonal.clim.demo.address.book
-- package: eikonal.clim.demo.app
-- package: eikonal.clim.demo.calculator
-- package: eikonal.clim.demo.checkers
-- package: eikonal.clim.demo.clim.fig
-- package: eikonal.clim.demo.colorslider
-- package: eikonal.clim.demo.coord.swizzling
-- package: eikonal.clim.demo.drag.and.drop.example
-- package: eikonal.clim.demo.execute.frame.command
-- package: eikonal.clim.demo.file.manager
-- package: eikonal.clim.demo.graph.formatting.test
-- package: eikonal.clim.demo.hierarchy
-- package: eikonal.clim.demo.image.transform.demo
-- package: eikonal.clim.demo.menu.test
-- package: eikonal.clim.demo.misc
-- package: eikonal.clim.demo.modifier.demo
-- package: eikonal.clim.demo.names.and.icons
-- package: eikonal.clim.demo.nested.clipping
-- package: eikonal.clim.demo.output.record.example.1
-- package: eikonal.clim.demo.patterns
-- package: eikonal.clim.demo.pixmaps
-- package: eikonal.clim.demo.presentation.translators.test
-- package: eikonal.clim.demo.reinitialize.frame
-- package: eikonal.clim.demo.sheet.geometry
-- package: eikonal.clim.demo.slider.test
-- package: eikonal.clim.demo.stopwatch
-- package: eikonal.clim.demo.tabdemo
-- package: eikonal.clim.demo.text.gadgets
-- package: eikonal.clim.demo.town.example
-- package: eikonal.clim.demo.transformations.test
-- package: eikonal.clim.demo.views.example
-- package: eikonal.clim.extensions  (nicknames: clime)
-- package: eikonal.clim.internals  (nicknames: climi)
-- package: eikonal.clim.lisp
-- package: eikonal.clim.lisp.patch
-- package: eikonal.clim.sys
-- package: eikonal.clim.tab.layout
-- package: eikonal.clim.test.util
-- package: eikonal.clim.user
-- package: eikonal.clim.view.fundamental
+- package: eikonal.chat
+- package: eikonal.chat.harness
 - package: eikonal.cluffer
 - package: eikonal.cluffer.base
 - package: eikonal.cluffer.internal
-- package: eikonal.cluffer.simple.buffer
-- package: eikonal.cluffer.simple.line
-- package: eikonal.cluffer.standard.buffer
-- package: eikonal.cluffer.standard.line
+- package: eikonal.cluffer.simple-buffer
+- package: eikonal.cluffer.simple-line
+- package: eikonal.cluffer.standard-buffer
+- package: eikonal.cluffer.standard-line
 - package: eikonal.cluffer.test
+- package: eikonal.editor.base
+- package: eikonal.editor.fundamental-view
 - package: eikonal.esclados.buffer
-- package: eikonal.esclados.command.parser
-- package: eikonal.esclados.command.processor
-- package: eikonal.esclados.command.table.manipulation
+- package: eikonal.esclados.command-parser
+- package: eikonal.esclados.command-processor
+- package: eikonal.esclados.command-table-manipulation
 - package: eikonal.esclados.frame
-- package: eikonal.esclados.info.pane
-- package: eikonal.esclados.keyboard.macros
+- package: eikonal.esclados.info-pane
+- package: eikonal.esclados.keyboard-macros
 - package: eikonal.esclados.minibuffer
 - package: eikonal.esclados.pane
-- package: eikonal.esclados.standard.key.bindings
-- package: eikonal.esclados.top.level
+- package: eikonal.esclados.standard-key-bindings
+- package: eikonal.esclados.top-level
 - package: eikonal.esclados.utils
+- package: eikonal.extensions
+- package: eikonal.image
 - package: eikonal.math
-- package: eikonal.mcclim.font
-- package: eikonal.mcclim.raster.image
-- package: eikonal.mcclim.raster.image.test
-- package: eikonal.mcclim.render  (nicknames: clim-render)
-- package: eikonal.mcclim.sdl2
-- package: eikonal.mcclim.truetype
-- package: eikonal.my.first.app
-- package: eikonal.rich.text
-- package: eikonal.sdl2
-- package: eikonal.sdl2.examples
-- package: eikonal.sdl2.ffi
-- package: eikonal.sdl2.ffi.accessors
-- package: eikonal.sdl2.ffi.functions
+- package: eikonal.rich-text
 - package: eikonal.stealth-mixin
 - package: eikonal.syntax.fundamental
 - package: eikonal.text.editing
@@ -120,119 +45,114 @@
 - package: eikonal.utilities.print-items  (nicknames: print-items)
 - package: eikonal.utilities.print-items.test
 
-## mcclim
-- asd: 12
-- systems (36): CLIM-spec eikonal.clim.core eikonal.clim.core/frames eikonal.clim.core/silex eikonal.clim.core/streams eikonal.clim.core/system eikonal.clim.examples eikonal.clim.examples/superapp eikonal.clim.lisp eikonal.mcclim eikonal.mcclim.bitmaps eikonal.mcclim.fonts eikonal.mcclim.fonts/truetype eikonal.mcclim.layouts eikonal.mcclim.layouts/tab eikonal.mcclim.null eikonal.mcclim.raster.image eikonal.mcclim.raster.image/test eikonal.mcclim.render eikonal.mcclim.sdl2 eikonal.mcclim.sdl2/base eikonal.mcclim.sdl2/fast eikonal.mcclim.sdl2/full eikonal.mcclim.sdl2/slow eikonal.mcclim.sdl2/staging eikonal.mcclim.sdl2/test eikonal.mcclim/extensions eikonal.mcclim/looks eikonal.mcclim/test eikonal.mcclim/test.util eikonal.silex eikonal.silex/geometry eikonal.silex/graphics eikonal.silex/system eikonal.silex/tests eikonal.silex/windowing
+## ../clim
+- asd: 11
+- systems (31): CLIM-spec eikonal.clim eikonal.clim.bitmaps eikonal.clim.core eikonal.clim.core/frames eikonal.clim.core/streams eikonal.clim.examples eikonal.clim.examples/superapp eikonal.clim.fonts eikonal.clim.fonts/truetype eikonal.clim.layouts/tab eikonal.clim.null eikonal.clim.raster-image eikonal.clim.raster-image/test eikonal.clim.render eikonal.clim.sdl2 eikonal.clim.sdl2/base eikonal.clim.sdl2/fast eikonal.clim.sdl2/full eikonal.clim.sdl2/slow eikonal.clim.sdl2/staging eikonal.clim.sdl2/test eikonal.clim/extensions eikonal.clim/test eikonal.clim/test.util eikonal.silex eikonal.silex/geometry eikonal.silex/graphics eikonal.silex/system eikonal.silex/tests eikonal.silex/windowing
 - package: EIKONAL.APP  (nicknames: APP)
-- package: EIKONAL.CLIM.DEMO.ACCEPTING.VALUES  (nicknames: CLIM-DEMO.ACCEPTING-VALUES)
-- package: EIKONAL.CLIM.DEMO.ANIMATION.PULSE  (nicknames: CLIM-DEMO.ANIMATION-PULSE)
-- package: EIKONAL.CLIM.DEMO.AV.TEST  (nicknames: CLIM-DEMO.AV-TEST)
-- package: EIKONAL.CLIM.DEMO.BORDERS.AND.OUTLINES  (nicknames: CLIM-DEMO.BORDERS-AND-OUTLINES)
-- package: EIKONAL.CLIM.DEMO.CONCURRENT.DRAW  (nicknames: CLIM-DEMO.CONCURRENT-DRAW)
-- package: EIKONAL.CLIM.DEMO.CONCURRENT.GRID  (nicknames: CLIM-DEMO.CONCURRENT-GRID)
-- package: EIKONAL.CLIM.DEMO.CONCURRENT.TEXT  (nicknames: CLIM-DEMO.CONCURRENT-TEXT)
+- package: EIKONAL.CLIM.DEMO.ACCEPTING-VALUES  (nicknames: CLIM-DEMO.ACCEPTING-VALUES)
+- package: EIKONAL.CLIM.DEMO.ANIMATION-PULSE  (nicknames: CLIM-DEMO.ANIMATION-PULSE)
+- package: EIKONAL.CLIM.DEMO.AV-TEST  (nicknames: CLIM-DEMO.AV-TEST)
+- package: EIKONAL.CLIM.DEMO.BORDERS-AND-OUTLINES  (nicknames: CLIM-DEMO.BORDERS-AND-OUTLINES)
+- package: EIKONAL.CLIM.DEMO.CONCURRENT-DRAW  (nicknames: CLIM-DEMO.CONCURRENT-DRAW)
+- package: EIKONAL.CLIM.DEMO.CONCURRENT-GRID  (nicknames: CLIM-DEMO.CONCURRENT-GRID)
+- package: EIKONAL.CLIM.DEMO.CONCURRENT-TEXT  (nicknames: CLIM-DEMO.CONCURRENT-TEXT)
 - package: EIKONAL.CLIM.DEMO.DINGUS  (nicknames: CLIM-DEMO.DINGUS)
-- package: EIKONAL.CLIM.DEMO.DRAW.TEXT.TEST  (nicknames: CLIM-DEMO.DRAW-TEXT-TEST)
-- package: EIKONAL.CLIM.DEMO.DRAWING.TESTS  (nicknames: CLIM-DEMO.DRAWING-TESTS)
-- package: EIKONAL.CLIM.DEMO.INDIRECT.GESTURES  (nicknames: CLIM-DEMO.INDIRECT-GESTURES)
-- package: EIKONAL.CLIM.DEMO.SEOS.BASELINE  (nicknames: CLIM-DEMO.SEOS-BASELINE)
-- package: EIKONAL.CLIM.DEMO.SEOS.WRFG  (nicknames: CLIM-DEMO.SEOS-WRFG)
-- package: EIKONAL.CLIM.DEMO.TABLES.WITH.BORDERS  (nicknames: CLIM-DEMO.TABLES-WITH-BORDERS)
-- package: EIKONAL.CLIM.DEMO.TIMER.GESTURES  (nicknames: CLIM-DEMO.TIMER-GESTURES)
-- package: EIKONAL.CLIM.DEMO.TWO.PROMPTS  (nicknames: CLIM-DEMO.TWO-PROMPTS)
-- package: EIKONAL.CLIM.DEMO.UNIQUE.ID.TEST  (nicknames: CLIM-DEMO.UNIQUE-ID-TEST)
+- package: EIKONAL.CLIM.DEMO.DRAW-TEXT-TEST  (nicknames: CLIM-DEMO.DRAW-TEXT-TEST)
+- package: EIKONAL.CLIM.DEMO.DRAWING-TESTS  (nicknames: CLIM-DEMO.DRAWING-TESTS)
+- package: EIKONAL.CLIM.DEMO.INDIRECT-GESTURES  (nicknames: CLIM-DEMO.INDIRECT-GESTURES)
+- package: EIKONAL.CLIM.DEMO.SEOS-BASELINE  (nicknames: CLIM-DEMO.SEOS-BASELINE)
+- package: EIKONAL.CLIM.DEMO.SEOS-WRFG  (nicknames: CLIM-DEMO.SEOS-WRFG)
+- package: EIKONAL.CLIM.DEMO.TABLES-WITH-BORDERS  (nicknames: CLIM-DEMO.TABLES-WITH-BORDERS)
+- package: EIKONAL.CLIM.DEMO.TIMER-GESTURES  (nicknames: CLIM-DEMO.TIMER-GESTURES)
+- package: EIKONAL.CLIM.DEMO.TWO-PROMPTS  (nicknames: CLIM-DEMO.TWO-PROMPTS)
+- package: EIKONAL.CLIM.DEMO.UNIQUE-ID-TEST  (nicknames: CLIM-DEMO.UNIQUE-ID-TEST)
+- package: EIKONAL.CLIM.NULL  (nicknames: CLIM-NULL)
 - package: EIKONAL.CLIM.SYS  (nicknames: CLIM-SYS)
 - package: EIKONAL.CLIM.SYS/DYNAMIC.VARS  (nicknames: CLIM-SYS/DYNAMIC-VARS)
 - package: EIKONAL.CLIM.TESTS  (nicknames: CLIM-TESTS)
 - package: EIKONAL.CLUFFER.CLIM  (nicknames: CLUFFER-CLIM)
-- package: EIKONAL.MCCLIM.NULL  (nicknames: CLIM-NULL MCCLIM-NULL)
 - package: EIKONAL.SILEX/TESTS  (nicknames: SILEX/TESTS)
 - package: eikonal.app
 - package: eikonal.clim
 - package: eikonal.clim.backend  (nicknames: climb)
 - package: eikonal.clim.demo
-- package: eikonal.clim.demo.address.book
+- package: eikonal.clim.demo.address-book
 - package: eikonal.clim.demo.app
 - package: eikonal.clim.demo.calculator
 - package: eikonal.clim.demo.checkers
 - package: eikonal.clim.demo.clim.fig
 - package: eikonal.clim.demo.colorslider
-- package: eikonal.clim.demo.coord.swizzling
-- package: eikonal.clim.demo.drag.and.drop.example
-- package: eikonal.clim.demo.execute.frame.command
-- package: eikonal.clim.demo.file.manager
-- package: eikonal.clim.demo.graph.formatting.test
+- package: eikonal.clim.demo.coord-swizzling
+- package: eikonal.clim.demo.drag-and-drop-example
+- package: eikonal.clim.demo.execute-frame-command
+- package: eikonal.clim.demo.file-manager
+- package: eikonal.clim.demo.graph-formatting-test
 - package: eikonal.clim.demo.hierarchy
-- package: eikonal.clim.demo.image.transform.demo
-- package: eikonal.clim.demo.menu.test
+- package: eikonal.clim.demo.image-transform-demo
+- package: eikonal.clim.demo.menu-test
 - package: eikonal.clim.demo.misc
-- package: eikonal.clim.demo.modifier.demo
-- package: eikonal.clim.demo.names.and.icons
-- package: eikonal.clim.demo.nested.clipping
-- package: eikonal.clim.demo.output.record.example.1
+- package: eikonal.clim.demo.modifier-demo
+- package: eikonal.clim.demo.names-and-icons
+- package: eikonal.clim.demo.nested-clipping
+- package: eikonal.clim.demo.output-record-example-1
 - package: eikonal.clim.demo.patterns
 - package: eikonal.clim.demo.pixmaps
-- package: eikonal.clim.demo.presentation.translators.test
-- package: eikonal.clim.demo.reinitialize.frame
-- package: eikonal.clim.demo.sheet.geometry
-- package: eikonal.clim.demo.slider.test
+- package: eikonal.clim.demo.presentation-translators-test
+- package: eikonal.clim.demo.reinitialize-frame
+- package: eikonal.clim.demo.sheet-geometry
+- package: eikonal.clim.demo.slider-test
 - package: eikonal.clim.demo.stopwatch
 - package: eikonal.clim.demo.tabdemo
-- package: eikonal.clim.demo.text.gadgets
-- package: eikonal.clim.demo.town.example
-- package: eikonal.clim.demo.transformations.test
-- package: eikonal.clim.demo.views.example
+- package: eikonal.clim.demo.text-gadgets
+- package: eikonal.clim.demo.town-example
+- package: eikonal.clim.demo.transformations-test
+- package: eikonal.clim.demo.views-example
 - package: eikonal.clim.extensions  (nicknames: clime)
+- package: eikonal.clim.font
 - package: eikonal.clim.internals  (nicknames: climi)
 - package: eikonal.clim.lisp
 - package: eikonal.clim.lisp.patch
+- package: eikonal.clim.raster-image
+- package: eikonal.clim.raster-image.test
+- package: eikonal.clim.render  (nicknames: clim-render)
+- package: eikonal.clim.sdl2
 - package: eikonal.clim.sys
-- package: eikonal.clim.tab.layout
+- package: eikonal.clim.tab-layout
 - package: eikonal.clim.test.util
+- package: eikonal.clim.truetype
 - package: eikonal.clim.user
-- package: eikonal.mcclim.font
-- package: eikonal.mcclim.raster.image
-- package: eikonal.mcclim.raster.image.test
-- package: eikonal.mcclim.render  (nicknames: clim-render)
-- package: eikonal.mcclim.sdl2
-- package: eikonal.mcclim.truetype
 - package: eikonal.my.first.app
 
 ## sdl2
-- asd: 1
-- systems (2): eikonal.sdl2 eikonal.sdl2/examples
-- package: eikonal.sdl2
-- package: eikonal.sdl2.examples
-- package: eikonal.sdl2.ffi
-- package: eikonal.sdl2.ffi.accessors
-- package: eikonal.sdl2.ffi.functions
+- asd: 0
+- systems (0): 
 
 ## esclados
-- asd: 13
-- systems (13): eikonal.esclados eikonal.esclados.buffer eikonal.esclados.command.parser eikonal.esclados.command.processing eikonal.esclados.command.table.manipulation eikonal.esclados.frame eikonal.esclados.info.pane eikonal.esclados.keyboard.macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard.key.bindings eikonal.esclados.top.level eikonal.esclados.utilities
+- asd: 12
+- systems (12): eikonal.esclados.buffer eikonal.esclados.command-parser eikonal.esclados.command-processing eikonal.esclados.command-table-manipulation eikonal.esclados.frame eikonal.esclados.info-pane eikonal.esclados.keyboard-macros eikonal.esclados.minibuffer eikonal.esclados.pane eikonal.esclados.standard-key-bindings eikonal.esclados.top-level eikonal.esclados.utilities
 - package: eikonal.esclados.buffer
-- package: eikonal.esclados.command.parser
-- package: eikonal.esclados.command.processor
-- package: eikonal.esclados.command.table.manipulation
+- package: eikonal.esclados.command-parser
+- package: eikonal.esclados.command-processor
+- package: eikonal.esclados.command-table-manipulation
 - package: eikonal.esclados.frame
-- package: eikonal.esclados.info.pane
-- package: eikonal.esclados.keyboard.macros
+- package: eikonal.esclados.info-pane
+- package: eikonal.esclados.keyboard-macros
 - package: eikonal.esclados.minibuffer
 - package: eikonal.esclados.pane
-- package: eikonal.esclados.standard.key.bindings
-- package: eikonal.esclados.top.level
+- package: eikonal.esclados.standard-key-bindings
+- package: eikonal.esclados.top-level
 - package: eikonal.esclados.utils
 
 ## cluffer
 - asd: 7
-- systems (7): eikonal.cluffer eikonal.cluffer.base eikonal.cluffer.simple.buffer eikonal.cluffer.simple.line eikonal.cluffer.standard.buffer eikonal.cluffer.standard.line eikonal.cluffer.test
+- systems (7): eikonal.cluffer eikonal.cluffer.base eikonal.cluffer.simple-buffer eikonal.cluffer.simple-line eikonal.cluffer.standard-buffer eikonal.cluffer.standard-line eikonal.cluffer.test
 - package: eikonal.cluffer
 - package: eikonal.cluffer.base
 - package: eikonal.cluffer.internal
-- package: eikonal.cluffer.simple.buffer
-- package: eikonal.cluffer.simple.line
-- package: eikonal.cluffer.standard.buffer
-- package: eikonal.cluffer.standard.line
+- package: eikonal.cluffer.simple-buffer
+- package: eikonal.cluffer.simple-line
+- package: eikonal.cluffer.standard-buffer
+- package: eikonal.cluffer.standard-line
 - package: eikonal.cluffer.test
 
 ## stealth-mixin
@@ -263,69 +183,64 @@
 - package: eikonal.utilities.print-items.test
 
 ## 合计
-- 系统 73 个
-- 包 116 个；昵称 30 个
+- 系统 68 个
+- 包 115 个；昵称 29 个
 
 ### 全部系统名
 CLIM-spec
 eikonal.base
+eikonal.chat
+eikonal.chat.harness
 eikonal.clim
-eikonal.clim.base
+eikonal.clim.bitmaps
 eikonal.clim.core
 eikonal.clim.core/frames
-eikonal.clim.core/silex
 eikonal.clim.core/streams
-eikonal.clim.core/system
 eikonal.clim.examples
 eikonal.clim.examples/superapp
-eikonal.clim.fundamental.view
-eikonal.clim.lisp
+eikonal.clim.fonts
+eikonal.clim.fonts/truetype
+eikonal.clim.layouts/tab
+eikonal.clim.null
+eikonal.clim.raster-image
+eikonal.clim.raster-image/test
+eikonal.clim.render
+eikonal.clim.sdl2
+eikonal.clim.sdl2/base
+eikonal.clim.sdl2/fast
+eikonal.clim.sdl2/full
+eikonal.clim.sdl2/slow
+eikonal.clim.sdl2/staging
+eikonal.clim.sdl2/test
+eikonal.clim/extensions
+eikonal.clim/test
+eikonal.clim/test.util
 eikonal.cluffer
 eikonal.cluffer.base
-eikonal.cluffer.simple.buffer
-eikonal.cluffer.simple.line
-eikonal.cluffer.standard.buffer
-eikonal.cluffer.standard.line
+eikonal.cluffer.simple-buffer
+eikonal.cluffer.simple-line
+eikonal.cluffer.standard-buffer
+eikonal.cluffer.standard-line
 eikonal.cluffer.test
-eikonal.esclados
+eikonal.editor
+eikonal.editor.base
+eikonal.editor.fundamental-view
 eikonal.esclados.buffer
-eikonal.esclados.command.parser
-eikonal.esclados.command.processing
-eikonal.esclados.command.table.manipulation
+eikonal.esclados.command-parser
+eikonal.esclados.command-processing
+eikonal.esclados.command-table-manipulation
 eikonal.esclados.frame
-eikonal.esclados.info.pane
-eikonal.esclados.keyboard.macros
+eikonal.esclados.info-pane
+eikonal.esclados.keyboard-macros
 eikonal.esclados.minibuffer
 eikonal.esclados.pane
-eikonal.esclados.standard.key.bindings
-eikonal.esclados.top.level
+eikonal.esclados.standard-key-bindings
+eikonal.esclados.top-level
 eikonal.esclados.utilities
 eikonal.extensions
+eikonal.image
 eikonal.math
-eikonal.mcclim
-eikonal.mcclim.bitmaps
-eikonal.mcclim.fonts
-eikonal.mcclim.fonts/truetype
-eikonal.mcclim.layouts
-eikonal.mcclim.layouts/tab
-eikonal.mcclim.null
-eikonal.mcclim.raster.image
-eikonal.mcclim.raster.image/test
-eikonal.mcclim.render
-eikonal.mcclim.sdl2
-eikonal.mcclim.sdl2/base
-eikonal.mcclim.sdl2/fast
-eikonal.mcclim.sdl2/full
-eikonal.mcclim.sdl2/slow
-eikonal.mcclim.sdl2/staging
-eikonal.mcclim.sdl2/test
-eikonal.mcclim/extensions
-eikonal.mcclim/looks
-eikonal.mcclim/test
-eikonal.mcclim/test.util
-eikonal.rich.text
-eikonal.sdl2
-eikonal.sdl2/examples
+eikonal.rich-text
 eikonal.silex
 eikonal.silex/geometry
 eikonal.silex/graphics
@@ -343,109 +258,108 @@ eikonal.utilities.print-items/test
 
 ### 全部包名（含昵称，同一行内）
 EIKONAL.APP
-EIKONAL.CLIM.DEMO.ACCEPTING.VALUES
-EIKONAL.CLIM.DEMO.ANIMATION.PULSE
-EIKONAL.CLIM.DEMO.AV.TEST
-EIKONAL.CLIM.DEMO.BORDERS.AND.OUTLINES
-EIKONAL.CLIM.DEMO.CONCURRENT.DRAW
-EIKONAL.CLIM.DEMO.CONCURRENT.GRID
-EIKONAL.CLIM.DEMO.CONCURRENT.TEXT
+EIKONAL.CLIM.DEMO.ACCEPTING-VALUES
+EIKONAL.CLIM.DEMO.ANIMATION-PULSE
+EIKONAL.CLIM.DEMO.AV-TEST
+EIKONAL.CLIM.DEMO.BORDERS-AND-OUTLINES
+EIKONAL.CLIM.DEMO.CONCURRENT-DRAW
+EIKONAL.CLIM.DEMO.CONCURRENT-GRID
+EIKONAL.CLIM.DEMO.CONCURRENT-TEXT
 EIKONAL.CLIM.DEMO.DINGUS
-EIKONAL.CLIM.DEMO.DRAW.TEXT.TEST
-EIKONAL.CLIM.DEMO.DRAWING.TESTS
-EIKONAL.CLIM.DEMO.INDIRECT.GESTURES
-EIKONAL.CLIM.DEMO.SEOS.BASELINE
-EIKONAL.CLIM.DEMO.SEOS.WRFG
-EIKONAL.CLIM.DEMO.TABLES.WITH.BORDERS
-EIKONAL.CLIM.DEMO.TIMER.GESTURES
-EIKONAL.CLIM.DEMO.TWO.PROMPTS
-EIKONAL.CLIM.DEMO.UNIQUE.ID.TEST
+EIKONAL.CLIM.DEMO.DRAW-TEXT-TEST
+EIKONAL.CLIM.DEMO.DRAWING-TESTS
+EIKONAL.CLIM.DEMO.INDIRECT-GESTURES
+EIKONAL.CLIM.DEMO.SEOS-BASELINE
+EIKONAL.CLIM.DEMO.SEOS-WRFG
+EIKONAL.CLIM.DEMO.TABLES-WITH-BORDERS
+EIKONAL.CLIM.DEMO.TIMER-GESTURES
+EIKONAL.CLIM.DEMO.TWO-PROMPTS
+EIKONAL.CLIM.DEMO.UNIQUE-ID-TEST
+EIKONAL.CLIM.NULL
 EIKONAL.CLIM.SYS
 EIKONAL.CLIM.SYS/DYNAMIC.VARS
 EIKONAL.CLIM.TESTS
 EIKONAL.CLUFFER.CLIM
-EIKONAL.MCCLIM.NULL
 EIKONAL.SILEX/TESTS
 eikonal.app
 eikonal.base
+eikonal.chat
+eikonal.chat.harness
 eikonal.clim
 eikonal.clim.backend
-eikonal.clim.base
 eikonal.clim.demo
-eikonal.clim.demo.address.book
+eikonal.clim.demo.address-book
 eikonal.clim.demo.app
 eikonal.clim.demo.calculator
 eikonal.clim.demo.checkers
 eikonal.clim.demo.clim.fig
 eikonal.clim.demo.colorslider
-eikonal.clim.demo.coord.swizzling
-eikonal.clim.demo.drag.and.drop.example
-eikonal.clim.demo.execute.frame.command
-eikonal.clim.demo.file.manager
-eikonal.clim.demo.graph.formatting.test
+eikonal.clim.demo.coord-swizzling
+eikonal.clim.demo.drag-and-drop-example
+eikonal.clim.demo.execute-frame-command
+eikonal.clim.demo.file-manager
+eikonal.clim.demo.graph-formatting-test
 eikonal.clim.demo.hierarchy
-eikonal.clim.demo.image.transform.demo
-eikonal.clim.demo.menu.test
+eikonal.clim.demo.image-transform-demo
+eikonal.clim.demo.menu-test
 eikonal.clim.demo.misc
-eikonal.clim.demo.modifier.demo
-eikonal.clim.demo.names.and.icons
-eikonal.clim.demo.nested.clipping
-eikonal.clim.demo.output.record.example.1
+eikonal.clim.demo.modifier-demo
+eikonal.clim.demo.names-and-icons
+eikonal.clim.demo.nested-clipping
+eikonal.clim.demo.output-record-example-1
 eikonal.clim.demo.patterns
 eikonal.clim.demo.pixmaps
-eikonal.clim.demo.presentation.translators.test
-eikonal.clim.demo.reinitialize.frame
-eikonal.clim.demo.sheet.geometry
-eikonal.clim.demo.slider.test
+eikonal.clim.demo.presentation-translators-test
+eikonal.clim.demo.reinitialize-frame
+eikonal.clim.demo.sheet-geometry
+eikonal.clim.demo.slider-test
 eikonal.clim.demo.stopwatch
 eikonal.clim.demo.tabdemo
-eikonal.clim.demo.text.gadgets
-eikonal.clim.demo.town.example
-eikonal.clim.demo.transformations.test
-eikonal.clim.demo.views.example
+eikonal.clim.demo.text-gadgets
+eikonal.clim.demo.town-example
+eikonal.clim.demo.transformations-test
+eikonal.clim.demo.views-example
 eikonal.clim.extensions
+eikonal.clim.font
 eikonal.clim.internals
 eikonal.clim.lisp
 eikonal.clim.lisp.patch
+eikonal.clim.raster-image
+eikonal.clim.raster-image.test
+eikonal.clim.render
+eikonal.clim.sdl2
 eikonal.clim.sys
-eikonal.clim.tab.layout
+eikonal.clim.tab-layout
 eikonal.clim.test.util
+eikonal.clim.truetype
 eikonal.clim.user
-eikonal.clim.view.fundamental
 eikonal.cluffer
 eikonal.cluffer.base
 eikonal.cluffer.internal
-eikonal.cluffer.simple.buffer
-eikonal.cluffer.simple.line
-eikonal.cluffer.standard.buffer
-eikonal.cluffer.standard.line
+eikonal.cluffer.simple-buffer
+eikonal.cluffer.simple-line
+eikonal.cluffer.standard-buffer
+eikonal.cluffer.standard-line
 eikonal.cluffer.test
+eikonal.editor.base
+eikonal.editor.fundamental-view
 eikonal.esclados.buffer
-eikonal.esclados.command.parser
-eikonal.esclados.command.processor
-eikonal.esclados.command.table.manipulation
+eikonal.esclados.command-parser
+eikonal.esclados.command-processor
+eikonal.esclados.command-table-manipulation
 eikonal.esclados.frame
-eikonal.esclados.info.pane
-eikonal.esclados.keyboard.macros
+eikonal.esclados.info-pane
+eikonal.esclados.keyboard-macros
 eikonal.esclados.minibuffer
 eikonal.esclados.pane
-eikonal.esclados.standard.key.bindings
-eikonal.esclados.top.level
+eikonal.esclados.standard-key-bindings
+eikonal.esclados.top-level
 eikonal.esclados.utils
+eikonal.extensions
+eikonal.image
 eikonal.math
-eikonal.mcclim.font
-eikonal.mcclim.raster.image
-eikonal.mcclim.raster.image.test
-eikonal.mcclim.render
-eikonal.mcclim.sdl2
-eikonal.mcclim.truetype
 eikonal.my.first.app
-eikonal.rich.text
-eikonal.sdl2
-eikonal.sdl2.examples
-eikonal.sdl2.ffi
-eikonal.sdl2.ffi.accessors
-eikonal.sdl2.ffi.functions
+eikonal.rich-text
 eikonal.stealth-mixin
 eikonal.syntax.fundamental
 eikonal.text.editing
@@ -483,7 +397,6 @@ CLIM-SYS
 CLIM-SYS/DYNAMIC-VARS
 CLIM-TESTS
 CLUFFER-CLIM
-MCCLIM-NULL
 SILEX/TESTS
 clim-render
 climb

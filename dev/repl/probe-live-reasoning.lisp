@@ -18,8 +18,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-live-reasoning-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -48,8 +48,8 @@
 (defparameter *transcript-replays* 0
   "显示函数 DISPLAY-CHAT-TRANSCRIPT 被调了几次（每次都是一遍整段重放）。")
 
-(let ((original (fdefinition 'eikonal.clim.base::display-chat-transcript)))
-  (setf (fdefinition 'eikonal.clim.base::display-chat-transcript)
+(let ((original (fdefinition 'eikonal.editor.base::display-chat-transcript)))
+  (setf (fdefinition 'eikonal.editor.base::display-chat-transcript)
         (lambda (frame pane)
           (incf *transcript-replays*)
           (funcall original frame pane))))
@@ -58,32 +58,32 @@
 ;;; 开窗
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "live reasoning probe")
 
 (check "编辑器窗口起来了"
-       (wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)))
-       (format nil "~s" *climacs*))
+       (wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)))
+       (format nil "~s" *eikonal*))
 (sleep 3)
 
 (defun frame-session ()
-  (eikonal.clim.base::frame-chat-session *climacs*))
+  (eikonal.editor.base::frame-chat-session *eikonal*))
 
 (defun ensure-session ()
   (or (frame-session)
       (let ((session (eikonal.chat:make-chat-session)))
-        (setf (eikonal.clim.base::frame-chat-session *climacs*) session)
+        (setf (eikonal.editor.base::frame-chat-session *eikonal*) session)
         session)))
 
 (defun transcript-pane ()
-  (eikonal.clim.base::frame-chat-transcript *climacs*))
+  (eikonal.editor.base::frame-chat-transcript *eikonal*))
 
 (defun live-record ()
-  (eikonal.clim.base::chat-transcript-live-reasoning-record (transcript-pane)))
+  (eikonal.editor.base::chat-transcript-live-reasoning-record (transcript-pane)))
 
 (defun output-record-strings (record)
   "把 RECORD 这棵树里的文本按顺序拼起来（只认文本记录，别的子记录跳过）。"
@@ -125,10 +125,10 @@ SURROUNDING-OUTPUT-WITH-BORDER，所以记录树里一个 BORDER 记录都不该
 
 (defun refresh-live ()
   "请 frame 线程走一遍实时框刷新的那条路（第一次回落整段重画，之后局部）。"
-  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh-live)))
+  (eikonal.clim:execute-frame-command *eikonal* '(eikonal.editor.base::com-chat-refresh-live)))
 
 (defun refresh-all ()
-  (eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh)))
+  (eikonal.clim:execute-frame-command *eikonal* '(eikonal.editor.base::com-chat-refresh)))
 
 (defun show-text (count &key (from 1))
   "COUNT 行「line-NN」，每行短得不会折行（整段行数才好数）。"
@@ -236,8 +236,8 @@ SURROUNDING-OUTPUT-WITH-BORDER，所以记录树里一个 BORDER 记录都不该
                 (null (search "line-51" text))))
          (format nil "~s" (transcript-text)))
   (check "跑着时折叠区间记下来了（一行高、点得中）"
-         (plusp (length (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
-         (format nil "~s" (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
+         (plusp (length (eikonal.editor.base::chat-transcript-folded-regions (transcript-pane))))
+         (format nil "~s" (eikonal.editor.base::chat-transcript-folded-regions (transcript-pane))))
   ;; 再挨着放一条工具行：跑着时应当**各占一行、先不并串**。
   (eikonal.chat:chat-append-message session :assistant "bash {\"command\":\"echo hi\"}"
                                     :kind :tool-call)
@@ -245,33 +245,33 @@ SURROUNDING-OUTPUT-WITH-BORDER，所以记录树里一个 BORDER 记录都不该
   (sleep 0.6)
   (check "跑着时两条过程各占一行、先不并串（没有总账那一行）"
          (let ((text (transcript-text))
-               (regions (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
+               (regions (eikonal.editor.base::chat-transcript-folded-regions (transcript-pane))))
            (and text
                 (search "思考 · line-40" text)
                 (search "Bash · bash {\"command\":\"echo hi\"}" text)
                 (null (search "次工具调用" text))
                 (= 2 (length regions))))
          (format nil "~s / ~s" (transcript-text)
-                 (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
+                 (eikonal.editor.base::chat-transcript-folded-regions (transcript-pane))))
   (setf (eikonal.chat:chat-session-state session) :idle)
   (refresh-all)
   (sleep 0.6)
   (check "收尾之后才并成最终那一条总账：全文收掉、总账在、只剩一个框"
          (let ((text (transcript-text))
-               (regions (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane))))
+               (regions (eikonal.editor.base::chat-transcript-folded-regions (transcript-pane))))
            (and text
                 ;; 收尾后的总账文案照 DSH 默认：只报非零计数（见 CHAT-PROCESS-GROUP-SUMMARY）。
                 (search "1 次工具调用 · 2 条消息" text)
                 (null (search "line-51" text))
                 (= 1 (length regions))))
          (format nil "~s / ~s" (transcript-text)
-                 (eikonal.clim.base::chat-transcript-folded-regions (transcript-pane)))))
+                 (eikonal.editor.base::chat-transcript-folded-regions (transcript-pane)))))
 
 ;; 那口钟自己驱动：状态设成 :running，灌料之后**不手动刷新**，等钟把框带上来。
 ;; （真回合里就是这个样子：回合在别的线程上跑，槽一直长，钟每 0.25 秒看一次。）
 (let ((session (frame-session)))
   (setf (eikonal.chat:chat-session-state session) :running)
-  (eikonal.clim.base::start-chat-clock *climacs* session)
+  (eikonal.editor.base::start-chat-clock *eikonal* session)
   (eikonal.chat:chat-session-note-live-reasoning session (show-text 4 :from 30))
   (check "那口钟自己把最新一行思考带上屏（不手动刷新）"
          (wait-tightly (lambda ()

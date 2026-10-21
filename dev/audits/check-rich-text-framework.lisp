@@ -14,8 +14,8 @@
 
 ;;; 只加载核心：不加载扩展入口，因此没有公式、没有 typesetting
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *failures* 0)
 
@@ -69,14 +69,14 @@
   ((width :initarg :width :reader test-object-width)
    (height :initarg :height :reader test-object-height)))
 
-(defmethod eikonal.clim.base:inline-object-p ((object test-inline-object)) t)
+(defmethod eikonal.editor.base:inline-object-p ((object test-inline-object)) t)
 
-(defmethod eikonal.clim.base:inline-object-metrics
+(defmethod eikonal.editor.base:inline-object-metrics
     ((object test-inline-object) stream)
   (declare (ignore stream))
   (values (test-object-width object) (test-object-height object) 0))
 
-(defmethod eikonal.clim.base:draw-inline-object
+(defmethod eikonal.editor.base:draw-inline-object
     ((object test-inline-object) stream x y ascent)
   (declare (ignore ascent))
   (eikonal.clim:draw-rectangle* stream x (- y (test-object-height object))
@@ -98,8 +98,8 @@
 (defun make-view (stream buffer)
   (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
-         (record (eikonal.clim.base:output-history clim-view)))
+         (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
+         (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
     (setf (eikonal.clim:stream-default-view stream) clim-view)
     (eikonal.base:update-view-from-analyzer syntax-view record)
@@ -123,39 +123,39 @@
 
 (defparameter *result* (make-hash-table))
 
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 200)
+(eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 400 :height 200)
   (let* ((buffer (make-buffer))
          (view (make-view stream buffer))
-         (record (eikonal.clim.base:output-history view))
-         (contents (eikonal.clim.view.fundamental::contents-of-line record 0))
-         (layout (eikonal.clim.view.fundamental::line-layout-for
+         (record (eikonal.editor.base:output-history view))
+         (contents (eikonal.editor.fundamental-view::contents-of-line record 0))
+         (layout (eikonal.editor.fundamental-view::line-layout-for
                   record stream 0 contents)))
     (setf (gethash :segments *result*)
           (mapcar (lambda (segment)
-                    (list (eikonal.clim.view.fundamental::segment-kind segment)
-                          (eikonal.clim.view.fundamental::segment-start segment)
-                          (eikonal.clim.view.fundamental::segment-end segment)
-                          (round (eikonal.clim.view.fundamental::segment-width
+                    (list (eikonal.editor.fundamental-view::segment-kind segment)
+                          (eikonal.editor.fundamental-view::segment-start segment)
+                          (eikonal.editor.fundamental-view::segment-end segment)
+                          (round (eikonal.editor.fundamental-view::segment-width
                                   segment))))
-                  (eikonal.clim.view.fundamental::line-layout-segments layout))
+                  (eikonal.editor.fundamental-view::line-layout-segments layout))
           (gethash :line-height *result*)
-          (eikonal.clim.base:view-line-height view 0)
+          (eikonal.editor.base:view-line-height view 0)
           (gethash :text-height *result*)
           (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream)
           ;; 命中：对象在 x=16..56，左半取 26、右半取 46
           (gethash :hit-left *result*)
           (multiple-value-list
-           (eikonal.clim.base:view-position-at-pixel view 26 3))
+           (eikonal.editor.base:view-position-at-pixel view 26 3))
           (gethash :hit-right *result*)
           (multiple-value-list
-           (eikonal.clim.base:view-position-at-pixel view 46 3)))
+           (eikonal.editor.base:view-position-at-pixel view 46 3)))
     ;; 画出来，数蓝色像素（自定对象的矩形）
     (setf (gethash :blue *result*)
           (count-blue
-           (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+           (eikonal.clim.raster-image:with-output-to-rgba-pattern
                (canvas :width 400 :height 200)
              (setf (eikonal.clim:stream-default-view canvas) view)
-             (eikonal.clim.view.fundamental::draw-line
+             (eikonal.editor.fundamental-view::draw-line
               canvas record contents 0))))))
 
 ;;; ---------------------------------------------------------------------------

@@ -5,8 +5,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-table-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -35,19 +35,19 @@
 (defparameter *out*
   (merge-pathnames "../snapshots/panel-table.ppm" *load-truename*))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "table probe")
 (loop repeat 80
-      until (and *climacs* (eikonal.clim.base::frame-chat-transcript *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-transcript *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
-(defparameter *pane* (eikonal.clim.base::frame-chat-transcript *climacs*))
-(let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+(defparameter *pane* (eikonal.editor.base::frame-chat-transcript *eikonal*))
+(let ((session (eikonal.editor.base::frame-chat-session *eikonal*)))
   (setf (eikonal.chat:chat-session-state session) :idle)
   (setf (eikonal.chat::%chat-message-list session) nil)
   (eikonal.chat:chat-append-message
@@ -58,7 +58,7 @@
            "| **foo** | 12 | `code` |"
            "| 中文 | 3 | [链接](https://example.com) |")
    :kind :text :final-p t))
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 1.5)
 
 (defun text-records ()
@@ -82,7 +82,7 @@
 
 (let* ((records (text-records))
        (joined (format nil "~{~a~}" (mapcar #'first records)))
-       (right (eikonal.clim.base::chat-page-right-edge *pane*))
+       (right (eikonal.editor.base::chat-page-right-edge *pane*))
        (max-x (reduce #'max records :key (lambda (record) (third (bbox record)))
                       :initial-value 0))
        (name (record-for "名称" records))
@@ -140,8 +140,8 @@
                  (and link (round (/ (+ (first (bbox link)) (third (bbox link))) 2)))))
   ;; 表头那一行应该铺一层浅灰底（0.965 灰 ≈ 246）。
   (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                  (eikonal.clim:frame-top-level-sheet *climacs*)))
-         (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+                  (eikonal.clim:frame-top-level-sheet *eikonal*)))
+         (image (and mirror (eikonal.clim.render:image-mirror-image mirror)))
          (array (and image (climi::pattern-array image)))
          (header-rect (and note-head (bbox note-head)))
          (gray 0))
@@ -162,8 +162,8 @@
            (format nil "~a 个浅灰像素" gray))))
 
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                (eikonal.clim:frame-top-level-sheet *climacs*)))
-       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+                (eikonal.clim:frame-top-level-sheet *eikonal*)))
+       (image (and mirror (eikonal.clim.render:image-mirror-image mirror))))
   (format t "~&@@@ 抓图 -> ~a~%" (and image (write-ppm image *out*))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)

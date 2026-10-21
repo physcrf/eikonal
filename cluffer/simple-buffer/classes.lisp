@@ -1,4 +1,4 @@
-(cl:in-package #:eikonal.cluffer.simple.buffer)
+(cl:in-package #:eikonal.cluffer.simple-buffer)
 
 ;;; CURRENT-TIME represents the time stamp of the last operation in
 ;;; the buffer.  If UPDATE is called with a time stamp that is greater

@@ -21,8 +21,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-transcript-cursor-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -35,28 +35,28 @@
   (loop repeat (round (* seconds 20)) until (funcall predicate) do (sleep 0.05))
   (funcall predicate))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "transcript cursor probe")
 (check "编辑器窗口起来了"
        (wait-until (lambda ()
-                     (and (typep *climacs* 'eikonal.clim:application-frame)
-                          (eikonal.clim.base::frame-chat-transcript *climacs*)))
+                     (and (typep *eikonal* 'eikonal.clim:application-frame)
+                          (eikonal.editor.base::frame-chat-transcript *eikonal*)))
                    :seconds 30))
 (sleep 3)
 
-(defparameter *transcript* (eikonal.clim.base::frame-chat-transcript *climacs*))
-(defparameter *input* (eikonal.clim.base::frame-chat-input *climacs*))
+(defparameter *transcript* (eikonal.editor.base::frame-chat-transcript *eikonal*))
+(defparameter *input* (eikonal.editor.base::frame-chat-input *eikonal*))
 
 (defun push-key-name (name &optional (modifier-state 0))
   "合成一次只有键名的按键（箭头键走这条）。"
   (eikonal.clim:distribute-event
    (eikonal.clim:find-port)
    (make-instance 'eikonal.clim:key-press-event
-                  :sheet (eikonal.clim:frame-top-level-sheet *climacs*)
+                  :sheet (eikonal.clim:frame-top-level-sheet *eikonal*)
                   :x 0 :y 0
                   :modifier-state modifier-state
                   :key-name name
@@ -66,7 +66,7 @@
   (eikonal.clim:distribute-event
    (eikonal.clim:find-port)
    (make-instance 'eikonal.clim:key-press-event
-                  :sheet (eikonal.clim:frame-top-level-sheet *climacs*)
+                  :sheet (eikonal.clim:frame-top-level-sheet *eikonal*)
                   :x 0 :y 0
                   :modifier-state modifier-state
                   :key-name (intern (string-upcase (string char)) :keyword)
@@ -85,12 +85,12 @@
 (defun cursor ()
   "面板光标的 (消息正文 KEY 行号 列号 X Y 行高)；调试输出里不打印整个消息对象。"
   (multiple-value-bind (x y h)
-      (eikonal.clim.base::chat-transcript-cursor-position *transcript* *climacs*)
-    (let ((key (eikonal.clim.base::frame-chat-transcript-cursor-key *climacs*)))
+      (eikonal.editor.base::chat-transcript-cursor-position *transcript* *eikonal*)
+    (let ((key (eikonal.editor.base::frame-chat-transcript-cursor-key *eikonal*)))
       (list (and key (ignore-errors (eikonal.chat:chat-message-text key)))
-            (eikonal.clim.base::frame-chat-transcript-cursor-key *climacs*)
-            (eikonal.clim.base::frame-chat-transcript-cursor-line *climacs*)
-            (eikonal.clim.base::frame-chat-transcript-cursor-column *climacs*)
+            (eikonal.editor.base::frame-chat-transcript-cursor-key *eikonal*)
+            (eikonal.editor.base::frame-chat-transcript-cursor-line *eikonal*)
+            (eikonal.editor.base::frame-chat-transcript-cursor-column *eikonal*)
             x y h))))
 
 (defun cursor-key () (second (cursor)))
@@ -106,7 +106,7 @@
 (defun mirror-image (frame)
   (let ((mirror (eikonal.clim:sheet-direct-mirror
                  (eikonal.clim:frame-top-level-sheet frame))))
-    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+    (and mirror (eikonal.clim.render:image-mirror-image mirror))))
 
 (defun pane-rect (pane)
   "PANE 在窗口坐标里的矩形 (x1 y1 x2 y2)。"
@@ -119,7 +119,7 @@
 
 (defun blue-pixels-in (x1 y1 x2 y2)
   "窗口坐标那块矩形里的**深蓝**像素个数（光标色 0.28/0.47/1.00；浅蓝填充不算）。"
-  (let* ((image (mirror-image *climacs*))
+  (let* ((image (mirror-image *eikonal*))
          (array (and image (climi::pattern-array image)))
          (w (and image (climi::pattern-width image)))
          (h (and image (climi::pattern-height image)))
@@ -147,8 +147,8 @@
 (defun blue-near-cursor ()
   "光标方块附近（左右各 6 像素、整行高）的深蓝像素数 —— 证明光标真画在算出来的 x 上。"
   (destructuring-bind (x y h) (multiple-value-list
-                               (eikonal.clim.base::chat-transcript-cursor-position
-                                *transcript* *climacs*))
+                               (eikonal.editor.base::chat-transcript-cursor-position
+                                *transcript* *eikonal*))
     (destructuring-bind (px py px2 py2) (pane-rect *transcript*)
       (declare (ignore px2 py2))
       (blue-pixels-in (+ px (round x) -6) (+ py (round y))
@@ -161,7 +161,7 @@
 
 (defun blue-extent-in-row (y x1 x2)
   "窗口坐标第 Y 行、X1..X2 里深蓝像素的左右沿：返回 (VALUES MIN-X MAX-X COUNT)。"
-  (let* ((image (mirror-image *climacs*))
+  (let* ((image (mirror-image *eikonal*))
          (array (and image (climi::pattern-array image)))
          (w (and image (climi::pattern-width image)))
          (h (and image (climi::pattern-height image)))
@@ -178,7 +178,7 @@
 
 (defun white-pixels-in (x1 y1 x2 y2)
   "窗口坐标那块矩形里的近白像素数：方块上反白的字迹（白字画在蓝块上）。"
-  (let* ((image (mirror-image *climacs*))
+  (let* ((image (mirror-image *eikonal*))
          (array (and image (climi::pattern-array image)))
          (w (and image (climi::pattern-width image)))
          (h (and image (climi::pattern-height image)))
@@ -202,7 +202,7 @@
 ;;; 造一段有折叠框的对话（会话不登记、不落盘）
 ;;; ---------------------------------------------------------------------------
 
-(let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+(let ((session (eikonal.editor.base::frame-chat-session *eikonal*)))
   (setf (eikonal.chat:chat-session-state session) :idle)
   (setf (eikonal.chat::%chat-message-list session) nil)
   (flet ((add (role text &rest args)
@@ -211,10 +211,10 @@
     (add :assistant "中间一条正文，把两条过程分开。" :kind :text :final-p nil)
     (add :assistant "再想一段：这次要记得验证。" :kind :reasoning)
     (add :assistant "最后一条正文，不是正式回答。" :kind :text :final-p nil)))
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 1)
 
-(defparameter *regions* (eikonal.clim.base::chat-transcript-regions *transcript*))
+(defparameter *regions* (eikonal.editor.base::chat-transcript-regions *transcript*))
 (check "整段重放之后每一项都记下了区间"
        (and *regions* (>= (length *regions*) 4))
        (format nil "~d 项" (length *regions*)))
@@ -229,44 +229,44 @@
 
 ;; 键盘入口也走一遍：输入框里 Shift-Tab 应该把焦点交上去（Tab 在输入框里做补全/缩进，
 ;; 不动它）。顺手验「面板里 Escape 回输入框」这条回路。
-(eikonal.clim.base::chat-input-focus *climacs*)
+(eikonal.editor.base::chat-input-focus *eikonal*)
 (sleep 0.6)
 (push-key-name :backtab)
 (sleep 0.8)
 (check "输入框里 Shift-Tab 把焦点交给面板"
-       (eikonal.clim.base::frame-chat-transcript-active *climacs*))
+       (eikonal.editor.base::frame-chat-transcript-active *eikonal*))
 (push-key #\Escape)
 (sleep 0.8)
 (check "面板里 Escape 交回输入框"
-       (and (eikonal.clim.base::frame-chat-input-active *climacs*)
-            (not (eikonal.clim.base::frame-chat-transcript-active *climacs*))))
+       (and (eikonal.editor.base::frame-chat-input-active *eikonal*)
+            (not (eikonal.editor.base::frame-chat-transcript-active *eikonal*))))
 
 ;; C-c C-p 是文档里写的键盘入口；合成前缀键偶尔会被命令循环吞掉一拍，试三次。
 (check "输入框里 C-c C-p 也能把焦点交给面板"
        (loop repeat 3
-             do (eikonal.clim.base::chat-input-focus *climacs*)
+             do (eikonal.editor.base::chat-input-focus *eikonal*)
                 (sleep 0.4)
                 (push-key #\c eikonal.clim:+control-key+)
                 (sleep 0.2)
                 (push-key #\p eikonal.clim:+control-key+)
                 (sleep 0.8)
-             when (eikonal.clim.base::frame-chat-transcript-active *climacs*)
+             when (eikonal.editor.base::frame-chat-transcript-active *eikonal*)
                return t))
 (push-key #\Escape)
 (sleep 0.8)
 
-(eikonal.clim:execute-frame-command *climacs*
-                                   '(eikonal.clim.base::com-chat-focus-transcript))
+(eikonal.clim:execute-frame-command *eikonal*
+                                   '(eikonal.editor.base::com-chat-focus-transcript))
 (sleep 1)
 (check "焦点交给输出面板（CHAT-TRANSCRIPT-ACTIVE 为真）"
-       (eikonal.clim.base::frame-chat-transcript-active *climacs*))
+       (eikonal.editor.base::frame-chat-transcript-active *eikonal*))
 (check "输入框不再是焦点（CHAT-INPUT-ACTIVE 为假）"
-       (not (eikonal.clim.base::frame-chat-input-active *climacs*)))
+       (not (eikonal.editor.base::frame-chat-input-active *eikonal*)))
 (check "输入框那块文本光标不再画（CARET-SHOWN-P 为假）"
-       (not (eikonal.clim.base::caret-shown-p *input*)))
+       (not (eikonal.editor.base::caret-shown-p *input*)))
 (check "适用的命令表换成 CHAT-TRANSCRIPT-TABLE"
-       (eq (eikonal.esclados.frame:find-applicable-command-table *climacs*)
-           (eikonal.clim:find-command-table 'eikonal.clim.base::chat-transcript-table)))
+       (eq (eikonal.esclados.frame:find-applicable-command-table *eikonal*)
+           (eikonal.clim:find-command-table 'eikonal.editor.base::chat-transcript-table)))
 (check "面板上真画出了那根蓝光标（面板里的深蓝像素）"
        (> (transcript-blue) 20)
        (format nil "~d 个深蓝像素" (transcript-blue)))
@@ -289,7 +289,7 @@
 ;; 整个字、字反白，见 dev/audits/check-cursor.lisp），面板这根也得一样 —— 量方块宽度
 ;; 与块里的白字，别又画回一根 3 像素竖条。
 (multiple-value-bind (x y height width char)
-    (eikonal.clim.base::chat-transcript-cursor-cell *transcript* *climacs*)
+    (eikonal.editor.base::chat-transcript-cursor-cell *transcript* *eikonal*)
   (destructuring-bind (px py px2 py2) (pane-rect *transcript*)
     (declare (ignore px2 py2))
     (let* ((rx (+ px (round x)))
@@ -356,7 +356,7 @@
 ;;; 命令本身也直接走一遍：把「键没送到」与「命令没执行」分开。
 (let ((before (cursor)))
   (eikonal.clim:execute-frame-command
-   *climacs* '(eikonal.clim.base::com-chat-transcript-previous))
+   *eikonal* '(eikonal.editor.base::com-chat-transcript-previous))
   (sleep 0.8)
   (let ((after (cursor)))
     (check "直接执行上移命令也移动光标"
@@ -368,16 +368,16 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun first-fold-region ()
-  (first (eikonal.clim.base::chat-transcript-folded-regions *transcript*)))
+  (first (eikonal.editor.base::chat-transcript-folded-regions *transcript*)))
 
 (let* ((region (first-fold-region))
        (message (first region)))
   (check "找到一个折叠框（思考过程）" (not (null region))
          (format nil "~s" (rest region)))
   ;; 把光标放到这个框的第一行上（与鼠标点它走同一个换算）。
-  (eikonal.clim.base::chat-transcript-place-cursor-at-y
-   *climacs* (+ (second region) 2))
-  (eikonal.clim.base::refresh-chat-transcript *climacs*)
+  (eikonal.editor.base::chat-transcript-place-cursor-at-y
+   *eikonal* (+ (second region) 2))
+  (eikonal.editor.base::refresh-chat-transcript *eikonal*)
   (sleep 0.6)
   (check "光标停在折叠框上（y 落在框的区间里）"
          (let ((y (cursor-y)))
@@ -387,9 +387,9 @@
     (push-key #\Tab)
     (sleep 1)
     (check "Tab 展开光标下面的折叠框"
-           (eikonal.clim.base::chat-reasoning-expanded-p message))
+           (eikonal.editor.base::chat-reasoning-expanded-p message))
     (let* ((after (find message
-                        (eikonal.clim.base::chat-transcript-folded-regions *transcript*)
+                        (eikonal.editor.base::chat-transcript-folded-regions *transcript*)
                         :key #'first))
            (height-after (and after (- (third after) (second after)))))
       (check "展开之后框变高了（正文真画出来）"
@@ -399,7 +399,7 @@
     (push-key #\Tab)
     (sleep 1)
     (check "再按一次 Tab 收回（展开状态按消息记）"
-           (not (eikonal.clim.base::chat-reasoning-expanded-p message)))))
+           (not (eikonal.editor.base::chat-reasoning-expanded-p message)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3) Escape 回输入框
@@ -408,12 +408,12 @@
 (push-key #\Escape)
 (sleep 1)
 (check "Escape 之后面板不再是焦点"
-       (not (eikonal.clim.base::frame-chat-transcript-active *climacs*)))
+       (not (eikonal.editor.base::frame-chat-transcript-active *eikonal*)))
 (check "Escape 之后字交回输入框"
-       (eikonal.clim.base::frame-chat-input-active *climacs*))
+       (eikonal.editor.base::frame-chat-input-active *eikonal*))
 (check "适用的命令表回到输入框那张"
-       (eq (eikonal.esclados.frame:find-applicable-command-table *climacs*)
-           (eikonal.clim:find-command-table 'eikonal.clim.base::chat-input-table)))
+       (eq (eikonal.esclados.frame:find-applicable-command-table *eikonal*)
+           (eikonal.clim:find-command-table 'eikonal.editor.base::chat-input-table)))
 (check "交回输入框之后那根蓝光标灭了"
        (zerop (transcript-blue))
        (format nil "~d 个深蓝像素" (transcript-blue)))
@@ -422,8 +422,8 @@
 ;;; 4) 鼠标入口：点对话区（点正文，不碰折叠框）也把焦点与光标拿过来
 ;;; ---------------------------------------------------------------------------
 
-(let* ((regions (eikonal.clim.base::chat-transcript-regions *transcript*))
-       (region (and regions (find-if (lambda (r) (not (eikonal.clim.base::chat-fold-item-p
+(let* ((regions (eikonal.editor.base::chat-transcript-regions *transcript*))
+       (region (and regions (find-if (lambda (r) (not (eikonal.editor.base::chat-fold-item-p
                                                           (second r))))
                                      regions)))
        (y (and region (round (+ (third region) (fourth region)) 2))))
@@ -432,9 +432,9 @@
     (click-pane *transcript* 20 y)
     (sleep 0.8)
     (check "点对话区把焦点拿过来"
-           (eikonal.clim.base::frame-chat-transcript-active *climacs*))
+           (eikonal.editor.base::frame-chat-transcript-active *eikonal*))
     (check "光标停在点中的那一项上"
-           (eq (eikonal.clim.base::frame-chat-transcript-cursor-key *climacs*)
+           (eq (eikonal.editor.base::frame-chat-transcript-cursor-key *eikonal*)
                (first region))
            (format nil "点 y=~a，项 ~s" y (rest region)))
     ;; 点在正文中间（x=200）：光标该落在那个字附近，不是行首 —— 「只能在行首」的反面。

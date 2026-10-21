@@ -4,7 +4,7 @@
 ;;;; Computer Modern does not, so the typesetting engine cannot typeset it and
 ;;;; the symbol would come out as its own name ("bbb-R") on the screen.
 ;;;;
-;;;; The display stack's text font has the character -- McCLIM's fontconfig
+;;;; The display stack's text font has the character -- CLIM's fontconfig
 ;;;; extension maps (:serif :roman) to DejaVuSerif.ttf -- so SYMBOLS-UNICODE.LISP
 ;;;; (generated) lists every TeXmacs symbol name whose codepoint that font can
 ;;;; actually draw, and INSTALL-UNICODE-GLYPHS gives the engine's cmr font an
@@ -31,27 +31,27 @@ cannot even name a letter for.")
 ;;; ---------------------------------------------------------------------------
 ;;; The second font
 ;;; ---------------------------------------------------------------------------
-;;; DejaVu Serif -- what McCLIM maps (:serif :roman) to -- has the letterlike
+;;; DejaVu Serif -- what CLIM maps (:serif :roman) to -- has the letterlike
 ;;; symbols and the double-struck letters, but not the bulk of the Mathematical
 ;;; Alphanumeric block: no Fraktur (U+1D504...), no script (U+1D49C...), no bold
 ;;; math letters (U+1D400...), and no AMS symbols such as \Bumpeq (U+224E).
 ;;;
-;;; FreeSerif has them, and McCLIM offers it as the :FREE-SERIF family when the
+;;; FreeSerif has them, and CLIM offers it as the :FREE-SERIF family when the
 ;;; font is installed (extensions/fonts/fontconfig.lisp builds that entry with
 ;;; fc-match).  The generated table asks for :free-serif on the glyphs only that
 ;;; font has -- 483 of TeXmacs' 1400 math symbols, on top of the 344 Computer
 ;;; Modern and DejaVu Serif cover.
 ;;;
-;;; This file only *asks* McCLIM whether the family is there: on a machine
+;;; This file only *asks* CLIM whether the family is there: on a machine
 ;;; without FreeSerif it is not, and those symbols keep the plain-name fallback,
 ;;; because drawing a .notdef box would be worse.
 
 (defconstant +fallback-family+ :free-serif)
 
 (defun fallback-font-available-p ()
-  "Whether McCLIM's truetype layer has a :FREE-SERIF family.  McCLIM builds it
+  "Whether CLIM's truetype layer has a :FREE-SERIF family.  CLIM builds it
 from FreeSerif when the font is installed; all this does is look."
-  (let* ((package (find-package "EIKONAL.MCCLIM.TRUETYPE"))
+  (let* ((package (find-package "EIKONAL.CLIM.TRUETYPE"))
          (symbol (and package (find-symbol "*FAMILIES/FACES*" package))))
     (and symbol
          (boundp symbol)

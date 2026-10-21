@@ -1,7 +1,7 @@
 ;;; 在常驻 REPL 里跑：开窗 -> 打字 -> 看渲染与几何，验证新的行布局在真实 pane 上没坏。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+;;;   ./eikonal-repl-up.sh
+;;;   echo '(start-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
 ;;;   ./repl-eval.sh check-live-layout.lisp
 ;;;
 ;;; 注意：只有 INSERT-TEXT / ON-FRAME-RESULT 里才有 frame 的动态上下文
@@ -10,7 +10,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
-(start-climacs)
+(start-eikonal)
 (insert-text "Hello layout")
 
 (format t "~&@@@ 缓冲区 = ~s~%"
@@ -22,12 +22,12 @@
            (let* ((pane (find-text-pane))
                   (view (eikonal.clim:stream-default-view pane)))
              (list :view (type-of view)
-                   :line-height-0 (eikonal.clim.base:view-line-height view 0)
-                   :line-top-1 (eikonal.clim.base:view-line-top view 1)
-                   :layout-height (eikonal.clim.base:view-layout-height view)
-                   :layout-width (eikonal.clim.base:view-layout-width view)
+                   :line-height-0 (eikonal.editor.base:view-line-height view 0)
+                   :line-top-1 (eikonal.editor.base:view-line-top view 1)
+                   :layout-height (eikonal.editor.base:view-layout-height view)
+                   :layout-width (eikonal.editor.base:view-layout-width view)
                    :pixel-30-5 (multiple-value-list
-                                (eikonal.clim.base:view-position-at-pixel
+                                (eikonal.editor.base:view-position-at-pixel
                                  view 30 5)))))))
 
 (report-render)

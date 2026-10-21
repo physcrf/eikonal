@@ -1,7 +1,7 @@
 ;;; 滚动搬运的回归探针。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./eikonal-repl-up.sh
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh probe-scroll-blit.lisp
 ;;;
 ;;; 三件事一起看，缺一不可：
@@ -16,15 +16,15 @@
 ;;; 灌文本用直插 Cluffer + push-key，不走 INSERT-TEXT（见 check-live-wrap.lisp）。
 (cl:in-package #:cl-user)
 
-(start-climacs)
+(start-eikonal)
 
 (defparameter *blit-dir*
   "/home/crf/.quicklisp/local-projects/eikonal/dev/snapshots/")
 
 (defparameter *draws* 0)
 
-(defmethod eikonal.clim.view.fundamental::draw-line :around
-    (pane (analyzer eikonal.clim.view.fundamental::output-history) contents
+(defmethod eikonal.editor.fundamental-view::draw-line :around
+    (pane (analyzer eikonal.editor.fundamental-view::output-history) contents
      line-number)
   (incf *draws*)
   (call-next-method))
@@ -33,7 +33,7 @@
   (let* ((frame (or frame *frame*))
          (sheet (eikonal.clim:frame-top-level-sheet frame))
          (mirror (and sheet (eikonal.clim:sheet-mirror sheet)))
-         (img (and mirror (eikonal.mcclim.render::image-mirror-image mirror))))
+         (img (and mirror (eikonal.clim.render::image-mirror-image mirror))))
     (and img (climi::pattern-array img))))
 
 (defun scan-ink (&optional frame)
@@ -76,7 +76,7 @@
        (let* ((view (eikonal.clim:stream-default-view (find-text-pane frame)))
               (buffer (eikonal.base:buffer
                        (eikonal.base:analyzer
-                        (eikonal.clim.base:climacs-view view))))
+                        (eikonal.editor.base:eikonal.view view))))
               (cursor (eikonal.text.editing:point buffer)))
          (when (< (eikonal.cluffer:line-count buffer) 60)
            (loop for i from 0 below 60

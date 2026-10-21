@@ -18,7 +18,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -29,37 +29,37 @@
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
 
 (defun status-text (session)
-  (eikonal.clim.base::chat-status-text session))
+  (eikonal.editor.base::chat-status-text session))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 两种写法
 ;;; ---------------------------------------------------------------------------
 
 (check "秒数：不到一分钟写一位小数"
-       (string= "12.3 秒" (eikonal.clim.base::chat-format-duration 12.34))
-       (eikonal.clim.base::chat-format-duration 12.34))
+       (string= "12.3 秒" (eikonal.editor.base::chat-format-duration 12.34))
+       (eikonal.editor.base::chat-format-duration 12.34))
 
 (check "秒数：过了分钟写分秒（秒数补零）"
-       (string= "1 分 05 秒" (eikonal.clim.base::chat-format-duration 65))
-       (eikonal.clim.base::chat-format-duration 65))
+       (string= "1 分 05 秒" (eikonal.editor.base::chat-format-duration 65))
+       (eikonal.editor.base::chat-format-duration 65))
 
 (check "秒数：负数当 0（时钟不会倒着走，但不该写出负数）"
-       (string= "0.0 秒" (eikonal.clim.base::chat-format-duration -3)))
+       (string= "0.0 秒" (eikonal.editor.base::chat-format-duration -3)))
 
 (check "用量：输入 / 输出 / 合计"
        (string= "输入 1,200 / 输出 340 / 合计 1,540"
-                (eikonal.clim.base::chat-format-usage
+                (eikonal.editor.base::chat-format-usage
                  (list :uncached-input-tokens 1200 :output-tokens 340 :total-tokens 1540)))
-       (eikonal.clim.base::chat-format-usage
+       (eikonal.editor.base::chat-format-usage
         (list :uncached-input-tokens 1200 :output-tokens 340 :total-tokens 1540)))
 
 (check "用量：有思考与缓存那几项就一起写"
        (string= "输入 10 / 输出 20 / 合计 30 / 思考 7 / 缓存读 100 / 缓存写 5"
-                (eikonal.clim.base::chat-format-usage
+                (eikonal.editor.base::chat-format-usage
                  (list :uncached-input-tokens 10 :output-tokens 20 :total-tokens 30
                        :reasoning-tokens 7 :cache-read-tokens 100 :cache-write-tokens 5))))
 
-(check "用量：没有用量就什么都不写" (null (eikonal.clim.base::chat-format-usage nil)))
+(check "用量：没有用量就什么都不写" (null (eikonal.editor.base::chat-format-usage nil)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 一个自己报用量的假后端（真后端在 CHAT-BACKEND-SEND 里把用量记到会话上）
@@ -150,20 +150,20 @@
 ;; TURN-LAST-PROMPT-TOKENS），本来就不该超过窗口；真超了也照 dsh web 的
 ;; `Math.min(100, …)' 封顶 —— 用户 2026-10-19 看到 >100% 是因为旧代码拿整回合合计当分子。
 (check "上下文百分比：照常四舍五入"
-       (eql 19 (eikonal.clim.base::chat-format-context-percent
+       (eql 19 (eikonal.editor.base::chat-format-context-percent
                 (list :used 12000 :window 64000)))
-       (format nil "~s" (eikonal.clim.base::chat-format-context-percent
+       (format nil "~s" (eikonal.editor.base::chat-format-context-percent
                          (list :used 12000 :window 64000))))
 (check "上下文百分比：超了封顶 100（不写 102%）"
-       (eql 100 (eikonal.clim.base::chat-format-context-percent
+       (eql 100 (eikonal.editor.base::chat-format-context-percent
                  (list :used 131000 :window 128000)))
-       (format nil "~s" (eikonal.clim.base::chat-format-context-percent
+       (format nil "~s" (eikonal.editor.base::chat-format-context-percent
                          (list :used 131000 :window 128000))))
 (check "上下文百分比：没有窗口 / 分子就不写"
-       (and (null (eikonal.clim.base::chat-format-context-percent nil))
-            (null (eikonal.clim.base::chat-format-context-percent
+       (and (null (eikonal.editor.base::chat-format-context-percent nil))
+            (null (eikonal.editor.base::chat-format-context-percent
                    (list :used 10)))
-            (null (eikonal.clim.base::chat-format-context-percent
+            (null (eikonal.editor.base::chat-format-context-percent
                    (list :window 0)))))
 
 ;;; info 行的模型名后面跟思考强度（dsh 后端默认 high，配置覆盖再改）。
@@ -171,8 +171,8 @@
                 :backend (make-instance 'usage-backend))))
   (check "info 行的模型名带思考强度"
          (string= "Test-Model · 思考强度 高"
-                  (eikonal.clim.base::chat-header-model-name session))
-         (eikonal.clim.base::chat-header-model-name session)))
+                  (eikonal.editor.base::chat-header-model-name session))
+         (eikonal.editor.base::chat-header-model-name session)))
 
 ;;; 后端没报用量（假后端、或者模型没给）：那行只写用时，不假装知道 token。
 (let* ((session (eikonal.chat:make-chat-session
@@ -211,7 +211,7 @@
 ;;; 帧数据本身（每帧有墨、静止帧与静态 SVG 重合）在 check-chat-icons.lisp；
 ;;; 「那口钟真把它推起来」要真窗口，在 dev/repl/probe-chat-whale.lisp。
 (flet ((index (elapsed)
-         (eikonal.clim.base::chat-whale-frame-index-for-elapsed elapsed)))
+         (eikonal.editor.base::chat-whale-frame-index-for-elapsed elapsed)))
   (check "鲸鱼：开回合是静止帧（第 0 帧）" (zerop (index 0)) (index 0))
   (check "鲸鱼：50 毫秒走一帧" (= 1 (index 0.05)) (index 0.05))
   (check "鲸鱼：快到 3 秒时是第 59 帧" (= 59 (index 2.95)) (index 2.95))

@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.esclados.frame 
   (:use #:common-lisp)
-  (:local-nicknames (#:cmd #:eikonal.esclados.command.processor)
+  (:local-nicknames (#:cmd #:eikonal.esclados.command-processor)
                     (#:pane #:eikonal.esclados.pane))
   (:export
    #:*esclados-instance*

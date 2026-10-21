@@ -1,7 +1,7 @@
 ;;; 富文本演示：把框架的能力铺到一个真实窗口里给你看。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+;;;   ./eikonal-repl-up.sh
+;;;   echo '(start-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
 ;;;   ./repl-eval.sh demo-rich-text.lisp
 ;;;
 ;;; 演示内容（都用框架的公开接口，不碰任何具体语言/标记）：
@@ -22,8 +22,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun make-demo-image ()
-  (let ((image (eikonal.mcclim.render:make-image 64 40))
-        (array (climi::pattern-array (eikonal.mcclim.render:make-image 64 40))))
+  (let ((image (eikonal.clim.render:make-image 64 40))
+        (array (climi::pattern-array (eikonal.clim.render:make-image 64 40))))
     ;; 先建出来再取它自己的数组
     (setf array (climi::pattern-array image))
     (dotimes (y 40)
@@ -47,9 +47,9 @@
    (lambda ()
      (let* ((pane (find-text-pane))
             (view (eikonal.clim:stream-default-view pane))
-            (climacs-view (eikonal.clim.base:climacs-view view))
+            (eikonal.view (eikonal.editor.base:eikonal.view view))
             (buffer (eikonal.base:buffer
-                     (eikonal.base:analyzer climacs-view)))
+                     (eikonal.base:analyzer eikonal.view)))
             (cursor (eikonal.text.editing:point buffer)))
        (when (plusp (eikonal.cluffer:item-count (eikonal.cluffer:find-line buffer 0)))
          (error "演示要求空缓冲区；请先重开 frame（脚本末尾的 DEMO 会做）"))
@@ -93,10 +93,10 @@
                   :key-character char)))
 
 (defun demo (&optional (ppm #p"/home/crf/.quicklisp/local-projects/eikonal/dev/rich-text-demo.ppm"))
-  ;; 重开一个 frame：干净的 scratch 缓冲区，也顺手验证 STOP-CLIMACS 真能把窗口关掉。
+  ;; 重开一个 frame：干净的 scratch 缓冲区，也顺手验证 STOP-EIKONAL 真能把窗口关掉。
   (when (and (boundp '*frame*) *frame*)
-    (stop-climacs))
-  (start-climacs)
+    (stop-eikonal))
+  (start-eikonal)
   (format t "~&@@@ 铺内容 = ~s~%" (install-rich-demo))
   (push-key #\l eikonal.clim:+control-key+)
   (sleep 3)
@@ -105,21 +105,21 @@
            (lambda ()
              (let* ((pane (find-text-pane))
                     (view (eikonal.clim:stream-default-view pane)))
-               (list :wrap-width (eikonal.clim.base:view-wrap-width view)
+               (list :wrap-width (eikonal.editor.base:view-wrap-width view)
                      :line-heights
                      (loop for n from 0 below 4
-                           collect (round (eikonal.clim.base:view-line-height
+                           collect (round (eikonal.editor.base:view-line-height
                                            view n)))
                      :line3-rows
-                     (let* ((record (eikonal.clim.base:output-history view))
-                            (contents (eikonal.clim.view.fundamental::contents-of-line
+                     (let* ((record (eikonal.editor.base:output-history view))
+                            (contents (eikonal.editor.fundamental-view::contents-of-line
                                        record 3))
-                            (layout (eikonal.clim.view.fundamental::line-layout-for
-                                     record (eikonal.clim.base:view-stream view)
+                            (layout (eikonal.editor.fundamental-view::line-layout-for
+                                     record (eikonal.editor.base:view-stream view)
                                      3 contents)))
-                       (length (eikonal.clim.view.fundamental::line-layout-rows
+                       (length (eikonal.editor.fundamental-view::line-layout-rows
                                 layout)))
-                     :layout-width (eikonal.clim.base:view-layout-width view))))))
+                     :layout-width (eikonal.editor.base:view-layout-width view))))))
   (format t "~&@@@ 快照 = ~a~%"
           (on-frame-result (lambda () (snapshot-frame ppm))))
   *frame*)

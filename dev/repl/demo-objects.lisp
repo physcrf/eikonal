@@ -2,8 +2,8 @@
 ;;; 直接排版成对象，富文本由 (MAKE-RICH-TEXT ...) 造，全部 present 到屏幕上——
 ;;; 没有标记文本，没有解析。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./eikonal-repl-up.sh
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh demo-objects.lisp
 ;;;
 ;;; 演示内容：见 (DEMO-DOCUMENT BASE-SIZE)。富文本的样式由**系统字号**算出来
@@ -20,11 +20,11 @@
   (ql:quickload "eikonal.math" :silent t))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.rich.text" :silent t))
+  (ql:quickload "eikonal.rich-text" :silent t))
 
 ;; 把对象 API 的名字引进当前包，这样下面可以直接写 (MATH ...)/(MAKE-RICH-TEXT ...)。
 (import '(eikonal.math:math eikonal.math:make-math-formula
-          eikonal.rich.text:make-rich-text))
+          eikonal.rich-text:make-rich-text))
 
 (defparameter *matrix-table*
   ;; 一段配平的表（<tformat> 包着 <table>），别再手数尖括号了。
@@ -86,9 +86,9 @@
    (lambda ()
      (let* ((pane (find-text-pane))
             (view (eikonal.clim:stream-default-view pane))
-            (climacs-view (eikonal.clim.base:climacs-view view))
+            (eikonal.view (eikonal.editor.base:eikonal.view view))
             (buffer (eikonal.base:buffer
-                     (eikonal.base:analyzer climacs-view)))
+                     (eikonal.base:analyzer eikonal.view)))
             (cursor (eikonal.text.editing:point buffer))
             ;; 系统字号：本窗格当前用的字号。富文本的样式和公式的缩放都由它算，
             ;; 所以这两者都跟着系统字号走。
@@ -98,7 +98,7 @@
          (error "演示要求空缓冲区；请先重开 frame（脚本末尾的 DEMO 会做）"))
        ;; 公式按窗格自己的字号画：formula-scale-for-stream 拿 text style 的
        ;; size 当 10pt 设计尺寸的缩放（引擎的 em 是 655360sp）。
-       (eikonal.clim.base:insert-document buffer (demo-document base))
+       (eikonal.editor.base:insert-document buffer (demo-document base))
        (list :lines (eikonal.cluffer:line-count buffer)
              :formulas (loop for line from 0 below (eikonal.cluffer:line-count buffer)
                              sum (count-if-not
@@ -111,30 +111,30 @@
    (lambda ()
      (let* ((pane (find-text-pane))
             (view (eikonal.clim:stream-default-view pane))
-            (record (eikonal.clim.base:output-history view))
-            (stream (eikonal.clim.base:view-stream view)))
+            (record (eikonal.editor.base:output-history view))
+            (stream (eikonal.editor.base:view-stream view)))
        (list
-        :wrap-width (eikonal.clim.base:view-wrap-width view)
+        :wrap-width (eikonal.editor.base:view-wrap-width view)
         :line-heights
         (loop for n from 0 below (eikonal.cluffer:line-count
                                   (eikonal.base:buffer
                                    (eikonal.base:analyzer
-                                    (eikonal.clim.base:climacs-view view))))
-              collect (round (eikonal.clim.base:view-line-height view n)))
+                                    (eikonal.editor.base:eikonal.view view))))
+              collect (round (eikonal.editor.base:view-line-height view n)))
         :segment-kinds
         (loop for n from 0 below 9
-              collect (mapcar #'eikonal.clim.view.fundamental::segment-kind
-                              (eikonal.clim.view.fundamental::line-layout-segments
-                               (eikonal.clim.view.fundamental::line-layout-for
+              collect (mapcar #'eikonal.editor.fundamental-view::segment-kind
+                              (eikonal.editor.fundamental-view::line-layout-segments
+                               (eikonal.editor.fundamental-view::line-layout-for
                                 record stream n
-                                (eikonal.clim.view.fundamental::contents-of-line
+                                (eikonal.editor.fundamental-view::contents-of-line
                                  record n))))))))))
 
 (defun demo (&optional (ppm #p"/home/crf/.quicklisp/local-projects/eikonal/dev/texmacs-math-demo.ppm"))
   ;; 重开一个 frame：干净的 scratch 缓冲区（也是停掉上一个窗口的机会）。
   (when (and (boundp '*frame*) *frame*)
-    (stop-climacs))
-  (start-climacs)
+    (stop-eikonal))
+  (start-eikonal)
   (format t "~&@@@ 铺内容 = ~s~%" (install-math-demo))
   (push-key #\l eikonal.clim:+control-key+)
   (sleep 3)

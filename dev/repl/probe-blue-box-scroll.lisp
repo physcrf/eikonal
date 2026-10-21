@@ -11,8 +11,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-blue-box-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -32,7 +32,7 @@
 (defun mirror-image (frame)
   (let ((mirror (eikonal.clim:sheet-direct-mirror
                  (eikonal.clim:frame-top-level-sheet frame))))
-    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+    (and mirror (eikonal.clim.render:image-mirror-image mirror))))
 
 (defun blue-pixels (frame)
   "整幅镜像里浅蓝框那一档像素的个数（与 probe-chat-panel 同一套判据）。"
@@ -70,16 +70,16 @@
     (eikonal.chat:register-chat-session session)
     session))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (defparameter *frame* nil)
 (defparameter *done* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "blue box scroll probe")
 (check "编辑器窗口起来了"
-       (wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)) :seconds 40))
+       (wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)) :seconds 40))
 (sleep 3)
 
 (defun find-text-record (needle)
@@ -93,7 +93,7 @@
                  (setf found record))
                (map nil #'walk (eikonal.clim:output-record-children record))))
       (walk (eikonal.clim:stream-output-history
-             (eikonal.clim.base::frame-chat-transcript *frame*))))
+             (eikonal.editor.base::frame-chat-transcript *frame*))))
     found))
 
 (defun records-with (needle)
@@ -108,20 +108,20 @@
                          records)))
                (map nil #'walk (eikonal.clim:output-record-children record))))
       (walk (eikonal.clim:stream-output-history
-             (eikonal.clim.base::frame-chat-transcript *frame*))))
+             (eikonal.editor.base::frame-chat-transcript *frame*))))
     (remove-if-not (lambda (r) (search needle (first r))) (nreverse records))))
 
 (eikonal.clim:define-command (com-blue-box-probe :name "blue box probe"
-                                                 :command-table eikonal.clim.base::global-table) ()
+                                                 :command-table eikonal.editor.base::global-table) ()
   (handler-case
       (let ((frame eikonal.clim:*application-frame*)
             (session *session*))
         (probe-print "~&@@@ [命令开始]~%")
         (setf *frame* frame)
-        (eikonal.clim.base::show-chat-session frame session)
+        (eikonal.editor.base::show-chat-session frame session)
         (sleep 0.5)
         ;; 长会话先整段重放一次，再在末尾追加一条**你自己**的消息。
-        (eikonal.clim.base::refresh-chat-transcript frame)
+        (eikonal.editor.base::refresh-chat-transcript frame)
         (sleep 0.5)
         (let* ((stamp (encode-universal-time 0 45 9 1 1 2024))
                (mine "长会话末尾我发的一条"))
@@ -129,10 +129,10 @@
            session (eikonal.chat:make-chat-message :user mine :timestamp stamp))
           (let ((message (car (last (eikonal.chat:chat-session-messages session)))))
             ;; 走用户真机那条路：只续画这一条。
-            (eikonal.clim.base::append-chat-transcript-message frame message)
+            (eikonal.editor.base::append-chat-transcript-message frame message)
             (sleep 0.5)
             (multiple-value-bind (count iw ih) (blue-pixels frame)
-              (let* ((pane (eikonal.clim.base::frame-chat-transcript frame))
+              (let* ((pane (eikonal.editor.base::frame-chat-transcript frame))
                      (recs (records-with mine)))
                 (probe-print "~&@@@ 增量续画后：浅蓝像素 ~a（镜像 ~a x ~a）~%" count iw ih)
                 (dolist (r recs)
@@ -147,11 +147,11 @@
                        (>= count 50)
                        (format nil "浅蓝像素 ~a" count)))))
           ;; 再整段重放一次，同样数。
-          (eikonal.clim.base::refresh-chat-transcript frame)
+          (eikonal.editor.base::refresh-chat-transcript frame)
           (sleep 0.5)
           (multiple-value-bind (count iw ih) (blue-pixels frame)
             (probe-print "~&@@@ 整段重放后：浅蓝像素 ~a（镜像 ~a x ~a）~%" count iw ih)
-            (let* ((pane (eikonal.clim.base::frame-chat-transcript frame))
+            (let* ((pane (eikonal.editor.base::frame-chat-transcript frame))
                    (history (eikonal.clim:stream-output-history pane))
                    (top (coerce (eikonal.clim:output-record-children history) 'list))
                    (mine-record (find-text-record mine))
@@ -178,7 +178,7 @@
       (probe-print "~&@@@ [命令出错] ~a~%" c)))
   (setf *done* t))
 
-(eikonal.clim:execute-frame-command *climacs* '(com-blue-box-probe))
+(eikonal.clim:execute-frame-command *eikonal* '(com-blue-box-probe))
 (check "探针跑完" (wait-until (lambda () *done*) :seconds 180))
 (sleep 2)
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)

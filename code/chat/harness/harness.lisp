@@ -58,7 +58,7 @@
   "环境变量 EIKONAL_CHAT_PROFILE 指定的档；没设（或空）就是 :STANDARD。
 
 它只在后端**造出来的时候**读一次（系统加载时登记的那个默认后端因此取的是加载时的值）；
-要在同一个进程里换档，显式 (make-instance 'harness-chat-backend :profile :minimal)。
+要在同一个进程里换档，显式 (make-instance 'harness.chat.backend :profile :minimal)。
 默认取 standard 是因为它才挂 goal/计划/待办与自动续跑；只要「问一句答一句」的轻量用法
 用 EIKONAL_CHAT_PROFILE=minimal 换成最小树。"
   (let ((value (uiop:getenv "EIKONAL_CHAT_PROFILE")))
@@ -68,37 +68,37 @@
           (t (error "EIKONAL_CHAT_PROFILE=~s 不是 ~s 里的一档。"
                     value +chat-profiles+)))))
 
-(defclass harness-chat-backend (chat:chat-backend)
+(defclass harness.chat.backend (chat:chat-backend)
   ((%config-overrides :initarg :config-overrides :initform nil
-                      :reader harness-chat-backend-config-overrides)
+                      :reader harness.chat.backend.config-overrides)
    ;; 装哪棵树（见文件头）。不给就按环境变量定，默认 :STANDARD。
    (%profile :initarg :profile :initform (chat-profile-from-environment)
-             :reader harness-chat-backend-profile)
+             :reader harness.chat.backend.profile)
    (%deployments :initform (make-hash-table :test #'equal)
-                 :reader harness-chat-backend-deployments)
+                 :reader harness.chat.backend.deployments)
    (%agents :initform (make-hash-table :test #'eq)
-            :reader harness-chat-backend-agents)
+            :reader harness.chat.backend.agents)
    ;; SESSION → 拆掉它那条 agent 的函数（harness CREATE-AGENT/RESUME-AGENT 的第三个值）。
    ;; CHAT-BACKEND-CLOSE 拿它把 agent 真正拆掉：只从表里摘掉对象不会关掉会话的写句柄，
    ;; 之后按同一个 id 续聊就会被「正被写」挡住。树被回收时这条也兜底。
    (%agent-disposers :initform (make-hash-table :test #'eq)
-                     :reader harness-chat-backend-agent-disposers)
+                     :reader harness.chat.backend.agent-disposers)
    ;; 请求打断过、那个回合还没收尾的会话（见 CHAT-BACKEND-INTERRUPT）。收尾时拿它与
    ;; harness 回合记录里的结果一起判，决定要不要落一条打断说明（见 TURN-END-REASON）。
    (%interrupts :initform (make-hash-table :test #'eq)
-                :reader harness-chat-backend-interrupts)
+                :reader harness.chat.backend.interrupts)
    ;; 保护 AGENTS / INTERRUPTS 两张表：按下 C-c C-c 的是命令线程，开 agent、跑回合的是
    ;; 回合线程，两张表都是两边都会碰的（见 BACKEND-AGENT 一族）。
    (%lock :initform (bt:make-lock "eikonal chat harness backend")
-          :reader harness-chat-backend-lock)
+          :reader harness.chat.backend.lock)
    ;; 模型的可读名字：第一次问 CHAT-BACKEND-MODEL 时从解好的配置里解出来记住（配置在同一个
    ;; 后端上不会变，见 DSH-BACKEND-MODEL-NAME）。
-   (%model-name :initform nil :accessor harness-chat-backend-model-name)
+   (%model-name :initform nil :accessor harness.chat.backend.model-name)
    ;; 空闲树的回收线程（见 TREE-IDLE-SECONDS 与 DSH-CHAT-BACKEND-RECLAIM-IDLE）。
    ;; 一目录一棵树是刻意的，但树会常驻：目录关掉、会话换掉之后没人再碰它，服务与线程
    ;; 就一直在同一个 image 里。这个线程按规定空闲时长把它们拆掉；显式 stop 时置位并 join。
-   (%reaper :initform nil :accessor harness-chat-backend-reaper)
-   (%reaper-stop :initform nil :accessor harness-chat-backend-reaper-stop))
+   (%reaper :initform nil :accessor harness.chat.backend.reaper)
+   (%reaper-stop :initform nil :accessor harness.chat.backend.reaper-stop))
   (:documentation "用 harness 回答对话的后端。
 
 PROFILE 是 :STANDARD（默认，harness 的标准模式）或 :MINIMAL（见文件头）；没给就按环境变量
@@ -108,7 +108,7 @@ EIKONAL_CHAT_PROFILE 定。CONFIG-OVERRIDES 是并进 harness 那份驱动配置
 DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRUPTS 记「请求打断过、
 还没收尾」的会话（C-c C-c，见 CHAT-BACKEND-INTERRUPT）。"))
 
-(defmethod chat:chat-backend-name ((backend harness-chat-backend))
+(defmethod chat:chat-backend-name ((backend harness.chat.backend))
   +backend-name+)
 
 ;;; ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
 ;;; BACKEND-SESSION 续上（见 CHAT-BACKEND-OPEN），所以拆树不丢对话。
 ;;;
 ;;; 默认 30 分钟；EIKONAL_HARNESS_TREE_IDLE_SECONDS 可以改，0 关掉自动回收（显式调用
-;;; HARNESS-CHAT-BACKEND-RECLAIM-IDLE 仍然有效）。回收线程一拍 60 秒：拆树不紧急，别拿它
+;;; HARNESS.CHAT.BACKEND.RECLAIM-IDLE 仍然有效）。回收线程一拍 60 秒：拆树不紧急，别拿它
 ;;; 去抢回合线程的锁。
 
 (defparameter +tree-reaper-interval+ 60
@@ -151,24 +151,24 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
     (when answerer (ignore-errors (funcall answerer)))
     (when guidance (ignore-errors (funcall guidance)))
     (when reply-guidance (ignore-errors (funcall reply-guidance))))
-  (harness-driver-dispose-tree (getf deployment :profile :minimal)
+  (harness.driver.dispose-tree (getf deployment :profile :minimal)
                            (getf deployment :ctx)
                            (getf deployment :path))
   t)
 
 (defun workspace-has-agent-p (backend workspace)
   "BACKEND 还有没有活着的 agent 挂在这个工作目录上（调用方持有 BACKEND 的锁）。"
-  (loop for session being the hash-keys of (harness-chat-backend-agents backend)
+  (loop for session being the hash-keys of (harness.chat.backend.agents backend)
         thereis (equal (chat-workspace session) workspace)))
 
-(defun harness-chat-backend-reclaim-idle (backend &optional (idle (tree-idle-seconds)))
+(defun harness.chat.backend.reclaim-idle (backend &optional (idle (tree-idle-seconds)))
   "拆掉「空闲至少 IDLE 秒、且没有 agent」的树，返回拆掉的棵数。
 
 IDLE 是显式给的（审计用 0 立刻拆；回收线程用配置值）。有 agent 的树一律不拆 ——
 agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 摘掉之后才可能被回收。
 先摘表再拆树：拆树要花时间，别拿着表锁等它。"
   (let ((dead '()))
-    (bt:with-lock-held ((harness-chat-backend-lock backend))
+    (bt:with-lock-held ((harness.chat.backend.lock backend))
       (maphash (lambda (workspace deployment)
                  (when (and (not (workspace-has-agent-p backend workspace))
                             ;; 「正在打开」也算在用：CHAT-BACKEND-OPEN 查到树之后还要建
@@ -177,33 +177,33 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
                             (<= (+ (or (getf deployment :last-used) 0) idle)
                                 (get-universal-time)))
                    (push (cons workspace deployment) dead)))
-               (harness-chat-backend-deployments backend))
+               (harness.chat.backend.deployments backend))
       (dolist (pair dead)
-        (remhash (car pair) (harness-chat-backend-deployments backend))))
+        (remhash (car pair) (harness.chat.backend.deployments backend))))
     (dolist (pair dead)
       (dispose-deployment (cdr pair)))
     (length dead)))
 
-(defmethod chat:chat-backend-reclaim-idle ((backend harness-chat-backend)
+(defmethod chat:chat-backend-reclaim-idle ((backend harness.chat.backend)
                                            &optional (idle 0))
   "见 CHAT 的同一个 generic：界面手动入口传 0（拆掉所有没有 agent 的树）。"
-  (harness-chat-backend-reclaim-idle backend idle))
+  (harness.chat.backend.reclaim-idle backend idle))
 
 (defun reap-trees (backend idle)
   "回收线程的主体：每 +TREE-REAPER-INTERVAL+ 秒试一次，STOP 置位后一秒内退出。
 
 分一秒一拍地睡是为了 JOIN 时不用等满一分钟 —— 编辑器退出不该被这个线程拖住。"
-  (loop until (harness-chat-backend-reaper-stop backend)
+  (loop until (harness.chat.backend.reaper-stop backend)
         do (loop repeat +tree-reaper-interval+
-                 until (harness-chat-backend-reaper-stop backend)
+                 until (harness.chat.backend.reaper-stop backend)
                  do (sleep 1))
-           (unless (harness-chat-backend-reaper-stop backend)
-             (ignore-errors (harness-chat-backend-reclaim-idle backend idle)))))
+           (unless (harness.chat.backend.reaper-stop backend)
+             (ignore-errors (harness.chat.backend.reclaim-idle backend idle)))))
 
-(defmethod initialize-instance :after ((backend harness-chat-backend) &key)
+(defmethod initialize-instance :after ((backend harness.chat.backend) &key)
   (let ((idle (tree-idle-seconds)))
     (when (plusp idle)
-      (setf (harness-chat-backend-reaper backend)
+      (setf (harness.chat.backend.reaper backend)
             (bt:make-thread (lambda () (reap-trees backend idle))
                             :name "eikonal harness tree reaper")))))
 
@@ -225,21 +225,21 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
 
 (defun backend-agent (backend session)
   "BACKEND 为 SESSION 开的那条 agent，没有就 NIL。"
-  (bt:with-lock-held ((harness-chat-backend-lock backend))
-    (gethash session (harness-chat-backend-agents backend))))
+  (bt:with-lock-held ((harness.chat.backend.lock backend))
+    (gethash session (harness.chat.backend.agents backend))))
 
 (defun (setf backend-agent) (agent backend session)
   "把 SESSION 的 agent 记成 AGENT（CHAT-BACKEND-OPEN 用）。"
-  (bt:with-lock-held ((harness-chat-backend-lock backend))
-    (setf (gethash session (harness-chat-backend-agents backend)) agent)))
+  (bt:with-lock-held ((harness.chat.backend.lock backend))
+    (setf (gethash session (harness.chat.backend.agents backend)) agent)))
 
 (defun backend-set-agent (backend session agent &optional dispose)
   "把 SESSION 的 agent 与它的拆解函数一起记下（OPEN 用；DISPOSE 可以没有）。"
-  (bt:with-lock-held ((harness-chat-backend-lock backend))
-    (setf (gethash session (harness-chat-backend-agents backend)) agent)
+  (bt:with-lock-held ((harness.chat.backend.lock backend))
+    (setf (gethash session (harness.chat.backend.agents backend)) agent)
     (if dispose
-        (setf (gethash session (harness-chat-backend-agent-disposers backend)) dispose)
-        (remhash session (harness-chat-backend-agent-disposers backend)))
+        (setf (gethash session (harness.chat.backend.agent-disposers backend)) dispose)
+        (remhash session (harness.chat.backend.agent-disposers backend)))
     agent))
 
 (defun backend-dispose-agent (backend session)
@@ -248,40 +248,40 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
 只摘对象不拆 agent 会留下会话的写句柄：同一个 id 再续聊会被持久化层拒绝（见
 CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界面弄崩。"
   (let ((dispose
-          (bt:with-lock-held ((harness-chat-backend-lock backend))
-            (prog1 (gethash session (harness-chat-backend-agent-disposers backend))
-              (remhash session (harness-chat-backend-agent-disposers backend))
-              (remhash session (harness-chat-backend-agents backend))
-              (remhash session (harness-chat-backend-interrupts backend))))))
+          (bt:with-lock-held ((harness.chat.backend.lock backend))
+            (prog1 (gethash session (harness.chat.backend.agent-disposers backend))
+              (remhash session (harness.chat.backend.agent-disposers backend))
+              (remhash session (harness.chat.backend.agents backend))
+              (remhash session (harness.chat.backend.interrupts backend))))))
     (when dispose (ignore-errors (funcall dispose))))
   t)
 
 (defun backend-note-interrupt (backend session)
   "记下「SESSION 的回合被打断请求过」（CHAT-BACKEND-INTERRUPT 用）。"
-  (bt:with-lock-held ((harness-chat-backend-lock backend))
-    (setf (gethash session (harness-chat-backend-interrupts backend)) t)))
+  (bt:with-lock-held ((harness.chat.backend.lock backend))
+    (setf (gethash session (harness.chat.backend.interrupts backend)) t)))
 
 (defun backend-take-interrupt (backend session)
   "取走并清掉「SESSION 的回合被打断请求过」这个记号（收尾时用），返回取到的值。"
-  (bt:with-lock-held ((harness-chat-backend-lock backend))
-    (prog1 (gethash session (harness-chat-backend-interrupts backend))
-      (remhash session (harness-chat-backend-interrupts backend)))))
+  (bt:with-lock-held ((harness.chat.backend.lock backend))
+    (prog1 (gethash session (harness.chat.backend.interrupts backend))
+      (remhash session (harness.chat.backend.interrupts backend)))))
 
 ;;; 装树/拆树按 PROFILE 分派；「一次回合」那几个符号（CREATE-AGENT、RUN-TURN、
 ;;; TURN-TRANSCRIPT）不在这里分派 —— 它们始终是 minimal driver 的（见文件头）。
 
-(defun harness-driver-config (profile options)
+(defun harness.driver.config (profile options)
   "按 PROFILE 解出驱动配置。两边的 RESOLVE-CONFIG 都收 :WORKSPACE 与 :CONFIG-OVERRIDES。"
   (ecase profile
     (:minimal (eikonal.harness.boot.minimal:resolve-config options))
     (:standard (eikonal.harness.boot.standard-driver:resolve-config options))))
 
-(defun harness-driver-boot-tree (profile config)
+(defun harness.driver.boot-tree (profile config)
   "按 PROFILE 挂起 CONFIG 那棵树，返回 (VALUES CTX TREE-PATH)。
 
 配置里的 `:EXTRA-ROWS` / `:PATCHES` 原样交给驱动：宿主（编辑器、插件包）因此能在不
 改 eikonal.harness 驱动源码的前提下往树里追加一个插件行。CONFIG-OVERRIDES 里给这两格
-即可（见 HARNESS-CHAT-BACKEND 的文档字符串）。"
+即可（见 HARNESS.CHAT.BACKEND 的文档字符串）。"
   (let ((rows (getf config :extra-rows))
         (patches (getf config :patches)))
     (ecase profile
@@ -290,7 +290,7 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
       (:standard (eikonal.harness.boot.standard-driver:boot-tree
                   config :extra-rows rows :patches patches)))))
 
-(defun harness-driver-dispose-tree (profile ctx path)
+(defun harness.driver.dispose-tree (profile ctx path)
   "按 PROFILE 拆掉 CTX 与临时文件 PATH（幂等）。"
   (ecase profile
     (:minimal (eikonal.harness.boot.minimal:dispose-tree ctx path))
@@ -303,7 +303,7 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
 ;;; 驱动配置里的 `:MODEL` 是**目录里的 id**（默认 deepseek-flash），而给人看的是目录里
 ;;; 那个 `:NAME`（DeepSeek-V41-Flash）。目录就是 llm-deepseek 那份 `+DEFAULT-MODELS+`。
 
-(defun harness-model-display-name (id)
+(defun harness.model.display-name (id)
   "模型目录里 ID 对应的可读名字（`:NAME`）；目录里没有这个 id 就原样给 ID。
 
 部署可以换掉那份目录，所以查不到不算错 —— 名字退化成 id，界面照样显示得出来。
@@ -313,26 +313,26 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
                      :test #'string=)))
     (or (and entry (eikonal.harness.llm.llm-deepseek:catalog-model-name entry)) id)))
 
-(defmethod chat:chat-backend-reasoning-effort ((backend harness-chat-backend))
+(defmethod chat:chat-backend-reasoning-effort ((backend harness.chat.backend))
   "这个后端用的思考强度。
 
 eikonal 建 agent 时只传 provider/model（见 CREATE-AGENT），没显式传 effort，所以 harness 模型
 目录的默认档是 `high`；配置覆盖里若写了 `:REASONING-EFFORT` 就按它。"
-  (or (getf (harness-chat-backend-config-overrides backend) :reasoning-effort)
+  (or (getf (harness.chat.backend.config-overrides backend) :reasoning-effort)
       "high"))
 
-(defmethod chat:chat-backend-model ((backend harness-chat-backend))
+(defmethod chat:chat-backend-model ((backend harness.chat.backend))
   "这个后端用的模型的可读名字。
 
 模型来自**解好的驱动配置**（见 DSH-DRIVER-CONFIG）：解一遍配置不装树 —— RESOLVE-CONFIG
 只是拼一个 plist、读几个环境变量，不起任何服务，所以在画面板的时候问它也是安全的。第一次
 问过之后记住：配置在同一个后端上不会变。"
-  (or (harness-chat-backend-model-name backend)
-      (setf (harness-chat-backend-model-name backend)
-            (harness-model-display-name
-             (getf (harness-driver-config
-                    (harness-chat-backend-profile backend)
-                    (list :config-overrides (harness-chat-backend-config-overrides backend)))
+  (or (harness.chat.backend.model-name backend)
+      (setf (harness.chat.backend.model-name backend)
+            (harness.model.display-name
+             (getf (harness.driver.config
+                    (harness.chat.backend.profile backend)
+                    (list :config-overrides (harness.chat.backend.config-overrides backend)))
                    :model)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -362,11 +362,11 @@ eikonal 建 agent 时只传 provider/model（见 CREATE-AGENT），没显式传 
 
 问答请求里只有 agent，而界面要按会话找窗口（见 GUI 的 QUESTIONS.LISP），所以反查一下。"
   (when agent
-    (bt:with-lock-held ((harness-chat-backend-lock backend))
+    (bt:with-lock-held ((harness.chat.backend.lock backend))
       (maphash (lambda (session candidate)
                  (when (eq candidate agent)
                    (return-from session-of-agent session)))
-               (harness-chat-backend-agents backend))))
+               (harness.chat.backend.agents backend))))
   nil)
 
 (defun answer-user-question-request (backend request next)
@@ -643,14 +643,14 @@ disposer**（standard 档才有，见上一节）与**两段 system prompt secti
 （工具用法 + 第一句先给总结，同样 standard 档才有）。
 同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
   (let* ((workspace (chat-workspace session))
-         (profile (harness-chat-backend-profile backend))
-         (deployments (harness-chat-backend-deployments backend)))
+         (profile (harness.chat.backend.profile backend))
+         (deployments (harness.chat.backend.deployments backend)))
     ;; **查表 + 装树整段拿着 BACKEND 的锁**：这不是热路径（一个工作目录一辈子装一次），
     ;; 但必须原子 —— 两个会话同时打开同一个目录时，否则会各装一棵树、后写的覆盖先写的，
     ;; 先装的那棵就永远泄漏了。回收线程也拿这把锁，于是它不会在「刚查到、还没建 agent」
     ;; 的窗口里把树拆走。装树可能读配置、起服务，慢一点可以接受；它挡住的只是别的
     ;; deployment 操作，不挡回合。
-    (bt:with-lock-held ((harness-chat-backend-lock backend))
+    (bt:with-lock-held ((harness.chat.backend.lock backend))
       (let ((existing (gethash workspace deployments)))
         (if existing
             (progn
@@ -659,11 +659,11 @@ disposer**（standard 档才有，见上一节）与**两段 system prompt secti
               (setf (getf existing :last-used) (get-universal-time))
               (when hold (incf (getf existing :opening 0)))
               existing)
-            (let* ((config (harness-driver-config
+            (let* ((config (harness.driver.config
                             profile
                             (list :workspace workspace
-                                  :config-overrides (harness-chat-backend-config-overrides backend)))))
-              (multiple-value-bind (ctx path) (harness-driver-boot-tree profile config)
+                                  :config-overrides (harness.chat.backend.config-overrides backend)))))
+              (multiple-value-bind (ctx path) (harness.driver.boot-tree profile config)
                 (let ((deployment
                         (list :ctx ctx :config config :path path :profile profile
                               :last-used (get-universal-time)
@@ -678,13 +678,13 @@ disposer**（standard 档才有，见上一节）与**两段 system prompt secti
 (defun release-harness-deployment (backend deployment)
   "放掉 ENSURE-DSH-DEPLOYMENT 拿的那一个 :OPENING 引用；幂等，deployment 已拆也安全。"
   (when deployment
-    (bt:with-lock-held ((harness-chat-backend-lock backend))
+    (bt:with-lock-held ((harness.chat.backend.lock backend))
       (let ((opening (getf deployment :opening 0)))
         (when (plusp opening)
           (decf (getf deployment :opening))))))
   deployment)
 
-(defun harness-chat-backend-context (backend session)
+(defun harness.chat.backend.context (backend session)
   "BACKEND 为 SESSION 的工作目录装好的那棵树的根上下文（没有就先装）。
 
 审计用它把脚本化的 adapter 注册进那棵树 —— 那是 harness 自己的测试接缝
@@ -706,7 +706,7 @@ minimal 档**不挂** `session-persistence-jsonl`（见 harness 的 minimal-driv
 CHAT-BACKEND-CLOSE）。只有 standard 档有持久化。失败的原因不止一种（日志不存在、格式
 不认、同一 id 正被另一个 writer 占着），一律按「新会话」处理，并在 standard 档落一条
 `:error` 说明：否则面板里明明还是旧对话，模型却从零开始，用户看不出来。"
-  (when (and id (persisted-profile-p (harness-chat-backend-profile backend)))
+  (when (and id (persisted-profile-p (harness.chat.backend.profile backend)))
     (handler-case
         (eikonal.harness.boot.turn:resume-agent ctx config id)
       (error (condition)
@@ -717,7 +717,7 @@ CHAT-BACKEND-CLOSE）。只有 standard 档有持久化。失败的原因不止�
          :kind :error :error-p t)
         nil))))
 
-(defmethod chat:chat-backend-open ((backend harness-chat-backend) session)
+(defmethod chat:chat-backend-open ((backend harness.chat.backend) session)
   "为 SESSION 建一个 harness 的 agent；有持久身份就读回同一条模型会话。
 
 一次对话一个 agent。第一次开：新 id，记进 SESSION 的 `BACKEND-SESSION`（落盘）；
@@ -747,7 +747,7 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
       ;; 本身证明「还在用」（见 WORKSPACE-HAS-AGENT-P）。
       (release-harness-deployment backend deployment))))
 
-(defmethod chat:chat-backend-close ((backend harness-chat-backend) session)
+(defmethod chat:chat-backend-close ((backend harness.chat.backend) session)
   "释放 SESSION 的那条 agent（开新对话后旧会话不再用它）；工作目录那棵树是共享的，不拆。
 
 只是把 agent 从 AGENTS 表里摘掉，它的会话历史随对象一起被回收。这条会话若之后再被发送
@@ -757,7 +757,7 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
   (backend-dispose-agent backend session)
   session)
 
-(defmethod chat:chat-backend-interrupt ((backend harness-chat-backend) session)
+(defmethod chat:chat-backend-interrupt ((backend harness.chat.backend) session)
   "请 harness 取消 SESSION 正在跑的那个回合（C-c C-c 那条路），返回请求是否接下。
 
 harness 把这件事叫 `AGENT-CANCEL`：清掉排队的输入，并中止当前活动的信号。它本来就是
@@ -867,7 +867,7 @@ CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。
          turn-events)
     (and sample (usage-prompt-tokens sample))))
 
-(defun note-turn-usage (session harness-session mark)
+(defun note-turn-usage (session harness.session mark)
   "把这一回合的 token 用量记到聊天 SESSION 上（算不出来就记 NIL）。
 
 harness 的 token-meter 拿**这一回合自己的事件**（`turn/start' 到 `turn/end'）折算精确用量；
@@ -887,7 +887,7 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
   (ignore-errors
     ;; SESSION-EVENTS 的第二个参数就是 FROM：直接要 MARK 之后那一截，不要先复制整份
     ;; 事件向量再 SUBSEQ（长会话里每回合都要算一次，省下的是 O(全部事件)）。
-    (let* ((events (eikonal.harness.core.session:session-events harness-session mark))
+    (let* ((events (eikonal.harness.core.session:session-events harness.session mark))
            (start (position :turn/start events
                             :key #'eikonal.harness.core.session:event-type))
            (turn-events (and start (subseq events start)))
@@ -907,7 +907,7 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
            ;; 的话，「上下文」只在每个会话的第一回合显示一次，之后那项就没了 ——
            ;; 用户 2026-10-19 报的「现在没有显示上下文了」就是这个。
            (context-event
-             (find :request/context (eikonal.harness.core.session:session-events harness-session)
+             (find :request/context (eikonal.harness.core.session:session-events harness.session)
                    :from-end t :key #'eikonal.harness.core.session:event-type))
            (window (and context-event
                         (getf (eikonal.harness.core.session:event-data context-event) :context-window)))
@@ -1039,7 +1039,7 @@ REASON 的 `:kind` 是 `:error` 时，harness 其实已经记下了原因（`EMP
         (format nil "这一回合没有产出任何内容（~a）。" error)
         "这一回合没有产出任何内容（多半是请求失败；harness 的会话记录里有这一回合的出错原因）")))
 
-(defmethod chat:chat-backend-turn-open-p ((backend harness-chat-backend) session)
+(defmethod chat:chat-backend-turn-open-p ((backend harness.chat.backend) session)
   "harness 侧是不是还有回合没写 turn/end（最后一个 `turn/start` 落在最后一个 `turn/end` 之后）。
 
 界面收回合与 harness 收回合**不保证同一时刻**：harness 可能先返回、它那边却还留着一个没写 turn/end
@@ -1057,7 +1057,7 @@ REASON 的 `:kind` 是 `:error` 时，harness 其实已经记下了原因（`EMP
                    (:turn/end (setf last-end index))))
         (> last-start last-end)))))
 
-(defmethod chat:chat-backend-send ((backend harness-chat-backend) session prompt &key on-message)
+(defmethod chat:chat-backend-send ((backend harness.chat.backend) session prompt &key on-message)
   "把 PROMPT 当成一次 follow-up 跑一个回合，把它这一轮的记录翻成聊天消息。
 
 `since` 是回合开始前那份会话历史的消息条数：只把这一轮新长的那些读出来，所以多轮对话
@@ -1436,34 +1436,34 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
                               (t nil)))))
     (nreverse durations)))
 
-(defun harness-chat-backend-stop (backend)
+(defun harness.chat.backend.stop (backend)
   "把 BACKEND 装过的每棵树都拆掉（树写下的临时文件随之删除），清空那几张表。
 
 先让回收线程退出（它可能正拿着表锁在扫）：置位后最多等一拍 1 秒，再 join。
 编辑器退出时由 CHAT:SHUTDOWN-CHAT 经 CHAT-BACKEND-SHUTDOWN 调到这里；不管也不会错，
 只是留下那些临时文件与活着的服务。"
-  (setf (harness-chat-backend-reaper-stop backend) t)
-  (let ((reaper (harness-chat-backend-reaper backend)))
+  (setf (harness.chat.backend.reaper-stop backend) t)
+  (let ((reaper (harness.chat.backend.reaper backend)))
     (when (and reaper (bt:thread-alive-p reaper))
       (ignore-errors (bt:join-thread reaper))))
   ;; 先锁着把表里的东西**搬到局部**再清表，最后在锁外逐棵拆：拆树要花时间，不能拿着
   ;; 表锁等它；而 MAPHASH 期间别的线程若还在这张表上增删，SBCL 的行为不可靠。
   (let ((deployments '()))
-    (bt:with-lock-held ((harness-chat-backend-lock backend))
+    (bt:with-lock-held ((harness.chat.backend.lock backend))
       (maphash (lambda (workspace deployment)
                  (declare (ignore workspace))
                  (push deployment deployments))
-               (harness-chat-backend-deployments backend))
-      (clrhash (harness-chat-backend-deployments backend))
-      (clrhash (harness-chat-backend-agents backend))
-      (clrhash (harness-chat-backend-agent-disposers backend))
-      (clrhash (harness-chat-backend-interrupts backend)))
+               (harness.chat.backend.deployments backend))
+      (clrhash (harness.chat.backend.deployments backend))
+      (clrhash (harness.chat.backend.agents backend))
+      (clrhash (harness.chat.backend.agent-disposers backend))
+      (clrhash (harness.chat.backend.interrupts backend)))
     (dolist (deployment deployments)
       (dispose-deployment deployment)))
   t)
 
-(defmethod chat:chat-backend-shutdown ((backend harness-chat-backend))
+(defmethod chat:chat-backend-shutdown ((backend harness.chat.backend))
   "按进程的收尾：拆掉 BACKEND 装过的树（见 DSH-CHAT-BACKEND-STOP）。"
-  (harness-chat-backend-stop backend))
+  (harness.chat.backend.stop backend))
 
-(chat:register-chat-backend (make-instance 'harness-chat-backend))
+(chat:register-chat-backend (make-instance 'harness.chat.backend))

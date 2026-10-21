@@ -10,8 +10,8 @@
 
 (defparameter *draw-count* 0)
 
-(defmethod eikonal.clim.view.fundamental::draw-line :around
-    (pane (analyzer eikonal.clim.view.fundamental::output-history) contents
+(defmethod eikonal.editor.fundamental-view::draw-line :around
+    (pane (analyzer eikonal.editor.fundamental-view::output-history) contents
      line-number)
   (incf *draw-count*)
   (call-next-method))

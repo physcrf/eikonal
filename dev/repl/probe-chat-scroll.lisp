@@ -13,7 +13,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-scroll-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -23,19 +23,19 @@
   (unless ok (incf *failures*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "chat scroll probe")
 (loop repeat 80
-      until (and *climacs* (eikonal.clim.base::frame-chat-transcript *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-transcript *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
-(defparameter *pane* (eikonal.clim.base::frame-chat-transcript *climacs*))
-(defparameter *session* (eikonal.clim.base::frame-chat-session *climacs*))
+(defparameter *pane* (eikonal.editor.base::frame-chat-transcript *eikonal*))
+(defparameter *session* (eikonal.editor.base::frame-chat-session *eikonal*))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一条能把内容撑高的会话（80 段，每段一条正文 + 一条思考）
@@ -49,12 +49,12 @@
    (format nil "第 ~d 段：这是一句比较长的正文，用来把对话内容撑到需要滚动的高度。" i))
   (eikonal.chat:chat-append-message
    *session* :assistant (format nil "过程 ~d：想一下。" i) :kind :reasoning))
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 1.5)
 
 (defun scroll-state ()
   "面板的 (VALUES Y MAX-Y AT-BOTTOM-P)，与 CHAT-TRANSCRIPT-SCROLL-STATE 同一套算法。"
-  (let ((state (eikonal.clim.base::chat-transcript-scroll-state *pane*)))
+  (let ((state (eikonal.editor.base::chat-transcript-scroll-state *pane*)))
     (values (first state) (second state) (third state))))
 
 (defun scroll-to (y)
@@ -77,8 +77,8 @@
   (eikonal.chat:chat-append-message *session* :assistant text
                                     :kind (if live :reasoning :text))
   (if live
-      (eikonal.clim.base::refresh-chat-transcript-live *climacs*)
-      (eikonal.clim.base::refresh-chat-transcript *climacs*))
+      (eikonal.editor.base::refresh-chat-transcript-live *eikonal*)
+      (eikonal.editor.base::refresh-chat-transcript *eikonal*))
   (sleep 0.9)
   (scroll-state))
 
@@ -122,7 +122,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (setf (eikonal.chat:chat-session-state *session*) :running)
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 0.9)
 (scroll-to 5000)
 (multiple-value-bind (old-y old-max) (scroll-state)
@@ -149,13 +149,13 @@
 ;;; ---------------------------------------------------------------------------
 
 (setf (eikonal.chat:chat-session-state *session*) :idle)
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 0.9)
 (scroll-to 5000)
 (let ((old-y (scroll-state))
       (message (eikonal.chat:make-chat-message :user "提交一条：应该跟到底部")))
   (eikonal.chat:chat-append *session* message)
-  (eikonal.clim.base::append-chat-transcript-message *climacs* message)
+  (eikonal.editor.base::append-chat-transcript-message *eikonal* message)
   (sleep 0.9)
   (multiple-value-bind (new-y new-max at-bottom) (scroll-state)
     (check "提交自己那条（之前翻在上面）之后跟到新底部"
@@ -167,10 +167,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (scroll-to 5000)
-(eikonal.clim.base::refresh-chat-status *climacs*)
+(eikonal.editor.base::refresh-chat-status *eikonal*)
 (sleep 0.6)
-(let* ((status (eikonal.clim.base::frame-chat-status *climacs*))
-       (region (eikonal.clim.base::chat-status-button-region status)))
+(let* ((status (eikonal.editor.base::frame-chat-status *eikonal*))
+       (region (eikonal.editor.base::chat-status-button-region status)))
   (check "读者翻在上面时，状态行右端出现 `↓` 回到底部按钮"
          (and region (< (first region) (second region)))
          (format nil "区间 ~s" region))
@@ -184,9 +184,9 @@
                (and at-bottom (< (abs (- new-y new-max)) 1.5))
                (format nil "y=~,1f / max=~,1f" new-y new-max)))
       (check "回到 底部之后箭头收掉（状态行重画过）"
-             (null (eikonal.clim.base::chat-status-button-region status))
+             (null (eikonal.editor.base::chat-status-button-region status))
              (format nil "~s"
-                     (eikonal.clim.base::chat-status-button-region status))))))
+                     (eikonal.editor.base::chat-status-button-region status))))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

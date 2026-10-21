@@ -5,8 +5,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-running-status-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -32,23 +32,23 @@
               (write-byte (ldb (byte 8 0) pixel) out)))))))
   path)
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "running status probe")
 (loop repeat 80
-      until (and *climacs* (eikonal.clim.base::frame-chat-status *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-status *eikonal*))
       do (sleep 0.5))
 (sleep 2)
 
-(let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+(let ((session (eikonal.editor.base::frame-chat-session *eikonal*)))
   (setf (eikonal.chat:chat-session-state session) :running
         (eikonal.chat::chat-session-turn-started-at session) (get-internal-real-time)
         (eikonal.chat::chat-session-turn-duration session) nil
         (eikonal.chat::chat-session-turn-usage session) nil)
-  (eikonal.clim.base::refresh-chat-status *climacs*))
+  (eikonal.editor.base::refresh-chat-status *eikonal*))
 (sleep 0.8)
 
 (defun pane-rect (pane)
@@ -61,8 +61,8 @@
 
 (defun blue-pixels-in (x1 y1 x2 y2)
   (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                  (eikonal.clim:frame-top-level-sheet *climacs*)))
-         (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+                  (eikonal.clim:frame-top-level-sheet *eikonal*)))
+         (image (and mirror (eikonal.clim.render:image-mirror-image mirror)))
          (array (and image (climi::pattern-array image)))
          (count 0))
     (when array
@@ -75,10 +75,10 @@
                             (incf count))))))
     count))
 
-(let* ((status (eikonal.clim.base::frame-chat-status *climacs*))
+(let* ((status (eikonal.editor.base::frame-chat-status *eikonal*))
        (rect (pane-rect status))
-       (text (eikonal.clim.base::chat-status-text
-              (eikonal.clim.base::frame-chat-session *climacs*))))
+       (text (eikonal.editor.base::chat-status-text
+              (eikonal.editor.base::frame-chat-session *eikonal*))))
   (check "运行行写「深度求索中，用时 N 秒」"
          (and (search "深度求索中" text) (search "用时" text))
          (format nil "~s" text))
@@ -92,8 +92,8 @@
          (format nil "~s" rect)))
 
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                (eikonal.clim:frame-top-level-sheet *climacs*)))
-       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+                (eikonal.clim:frame-top-level-sheet *eikonal*)))
+       (image (and mirror (eikonal.clim.render:image-mirror-image mirror)))
        (out (merge-pathnames "../snapshots/panel-running.ppm" *load-truename*)))
   (format t "~&@@@ 抓图 -> ~a~%" (and image (write-ppm image out))))
 

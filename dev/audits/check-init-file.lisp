@@ -16,7 +16,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -44,15 +44,15 @@
 ;;; ---------------------------------------------------------------------------
 
 (check "初始化文件首选路径就是 ~/.eikonal.d/config.lisp"
-       (equal (eikonal.clim.base:init-file-pathname)
+       (equal (eikonal.editor.base:init-file-pathname)
               (merge-pathnames ".eikonal.d/config.lisp" (user-homedir-pathname))))
 
 (check "旧的首选路径 ~/.eikonalrc 仍保留兜底"
-       (equal (eikonal.clim.base::old-init-file-pathname)
+       (equal (eikonal.editor.base::old-init-file-pathname)
               (merge-pathnames ".eikonalrc" (user-homedir-pathname))))
 
 (check "更旧的 XDG 路径 ~/.config/eikonal/init.lisp 仍保留兜底"
-       (equal (eikonal.clim.base::legacy-init-file-pathname)
+       (equal (eikonal.editor.base::legacy-init-file-pathname)
               (uiop:xdg-config-home "eikonal" "init.lisp")))
 
 ;;; ---------------------------------------------------------------------------
@@ -66,7 +66,7 @@
 (cl:setf *init-check-marker* t)
 (cl:setf *init-check-package* cl:*package*)
 "))
-       (result (eikonal.clim.base:load-init-file :pathname pathname)))
+       (result (eikonal.editor.base:load-init-file :pathname pathname)))
   (check "LOAD-INIT-FILE 返回读了的路径" (equal result pathname)
          (format nil "~s" result))
   (check "文件里的 Lisp 真的跑了（marker）" (and *init-check-marker* t))
@@ -83,7 +83,7 @@
                                 (uiop:temporary-directory))))
   (when (probe-file missing) (delete-file missing))
   (check "文件不存在给 NIL"
-         (null (eikonal.clim.base:load-init-file :pathname missing))))
+         (null (eikonal.editor.base:load-init-file :pathname missing))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 文件报错：报告后继续（返回路径，不往上传）
@@ -91,7 +91,7 @@
 
 (let* ((pathname (write-temp-init "eikonal-init-check-broken.lisp"
                                   "(cl:error \"审计故意扔的错\")"))
-       (result (eikonal.clim.base:load-init-file :pathname pathname)))
+       (result (eikonal.editor.base:load-init-file :pathname pathname)))
   (check "初始化文件报错不挡启动（返回路径）" (equal result pathname)))
 
 ;;; ---------------------------------------------------------------------------

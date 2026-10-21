@@ -29,8 +29,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -42,7 +42,7 @@
 
 (defun render-glyph (text-style char)
   "把 CHAR 用 TEXT-STYLE 画成一张 80x80 的位图，返回那个 pattern。"
-  (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 80 :height 80)
+  (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 80 :height 80)
     (eikonal.clim:draw-text* stream (string char) 10 60 :text-style text-style)))
 
 (defun pattern-bits (pattern)
@@ -63,7 +63,7 @@
 (defun measure-width (text-style text)
   "用 TEXT-STYLE 量 TEXT 的宽度（RasterImage 后端，量之前会真的做一次字体映射）。"
   (let ((width nil))
-    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 80)
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 400 :height 80)
       (eikonal.clim:with-drawing-options (stream :text-style text-style)
         (setf width (eikonal.clim:stream-string-width stream text))))
     width))
@@ -73,24 +73,24 @@
 (pushnew (cons '(:noto-mono :roman)
                (list :path #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
                      :index 7))
-         eikonal.mcclim.truetype:*freetype-families/faces*
+         eikonal.clim.truetype:*freetype-families/faces*
          :test #'equal :key #'car)
 
 (pushnew (cons '(:noto-mono :bold)
                (list :path #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
                      :index 7))
-         eikonal.mcclim.truetype:*freetype-families/faces*
+         eikonal.clim.truetype:*freetype-families/faces*
          :test #'equal :key #'car)
 
 (pushnew (cons '(:noto-reg :roman)
                (list :path #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
                      :index 2))
-         eikonal.mcclim.truetype:*freetype-families/faces*
+         eikonal.clim.truetype:*freetype-families/faces*
          :test #'equal :key #'car)
 
 (pushnew (cons '(:dejavu-mono :roman)
                #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
-         eikonal.mcclim.truetype:*families/faces*
+         eikonal.clim.truetype:*families/faces*
          :test #'equal :key #'car)
 
 ;;; ---------------------------------------------------------------------------
@@ -98,9 +98,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (let ((roman (assoc '(:fix :roman)
-                    eikonal.mcclim.truetype:*freetype-families/faces* :test #'equal))
+                    eikonal.clim.truetype:*freetype-families/faces* :test #'equal))
       (bold (assoc '(:fix :bold)
-                   eikonal.mcclim.truetype:*freetype-families/faces* :test #'equal)))
+                   eikonal.clim.truetype:*freetype-families/faces* :test #'equal)))
   (check "正文 :FIX :ROMAN 在 FreeType 表上、指到 NotoSansCJK-Regular.ttc 脸 7（Noto Mono SC）"
          (and roman
               (search "NotoSansCJK-Regular" (namestring (getf (cdr roman) :path)))
@@ -113,9 +113,9 @@
          (format nil "~s" (cdr bold)))
   (check "斜体不在 FreeType 表上（Noto 没有斜体，仍走 DejaVu Oblique）"
          (null (assoc '(:fix :italic)
-                      eikonal.mcclim.truetype:*freetype-families/faces* :test #'equal))))
+                      eikonal.clim.truetype:*freetype-families/faces* :test #'equal))))
 
-(let ((fallback eikonal.mcclim.truetype:*truetype-fallback-font-pathname*))
+(let ((fallback eikonal.clim.truetype:*truetype-fallback-font-pathname*))
   (check "缺字退回装上了（*TRUETYPE-FALLBACK-FONT-PATHNAME* 非空）"
          (not (null fallback))
          (format nil "~s" fallback))
@@ -193,7 +193,7 @@
 ;;; 8. 其余 zpb-ttf 主字体（斜体）的汉字退回照旧：:FIX :ITALIC 的「中」== Noto SC Regular
 ;;; ---------------------------------------------------------------------------
 
-(let ((source eikonal.mcclim.truetype:*freetype-fallback-font-source*))
+(let ((source eikonal.clim.truetype:*freetype-fallback-font-source*))
   (check "zpb-ttf 主字体的汉字退回仍装着（*FREETYPE-FALLBACK-FONT-SOURCE* 非空）"
          (not (null source))
          (format nil "~s" source))

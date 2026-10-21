@@ -9,7 +9,7 @@
 (defclass standard-buffer (edit.search:search-state-mixin
                            edit:multiple-site-mixin
                            edit:site-mixin
-                           eikonal.cluffer.standard.buffer:buffer
+                           eikonal.cluffer.standard-buffer:buffer
                            decorated-buffer-mixin
                            ;; 撤销/重做历史跟着缓冲区走（见 UNDO.LISP）。
                            undoable-buffer-mixin
@@ -23,7 +23,7 @@
 ;;; Function MAKE-EMPTY-STANDARD-BUFFER.
 
 (defun make-empty-standard-buffer ()
-  (let* ((line (make-instance 'eikonal.cluffer.standard.line::closed-line :first-line-p t :last-line-p t))
+  (let* ((line (make-instance 'eikonal.cluffer.standard-line::closed-line :first-line-p t :last-line-p t))
          (buffer (make-instance 'standard-buffer :initial-line line)))
     buffer))
 

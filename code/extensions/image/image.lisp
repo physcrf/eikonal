@@ -4,8 +4,8 @@
 ;;; 这样打开一个 .eik 不要求本机装了 bitmap reader，也不要求图片文件就在手边：读回来是
 ;;; 一个 image-object，画的时候解不出来就画一个占位框，另存时仍写回原来的来源。
 ;;;
-;;; 位图解码交给 McCLIM 的 MAKE-PATTERN-FROM-BITMAP-FILE；它需要的 bitmap reader 由
-;;; EIKONAL.MCCLIM.BITMAPS（opticl / XPM）提供，不在核心默认构建里。没有 reader 时
+;;; 位图解码交给 CLIM 的 MAKE-PATTERN-FROM-BITMAP-FILE；它需要的 bitmap reader 由
+;;; EIKONAL.CLIM.BITMAPS（opticl / XPM）提供，不在核心默认构建里。没有 reader 时
 ;;; 这里不崩，只是没有像素。
 (cl:in-package #:eikonal.image)
 
@@ -120,7 +120,7 @@ REFRESH-IMAGE-OBJECT so a file that appears later is found on the next attempt.
   (%pattern object))
 
 (defun %pattern-from-bytes (bytes format)
-  "Decode BYTES by writing them to a short-lived file for McCLIM's reader.
+  "Decode BYTES by writing them to a short-lived file for CLIM's reader.
 
 The bitmap API takes a path, not a byte vector; the temporary file lives only for
 the call, so the pattern must already hold the decoded pixels (it does).
@@ -221,7 +221,7 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
 
 (clim-base:define-command (com-edit-image-at-point
                             :name "Edit the image's alt text at point"
-                            :command-table eikonal.clim.base::global-table) ()
+                            :command-table eikonal.editor.base::global-table) ()
   "改光标处图片的 alt；不需要 presentation 选择。"
   (let ((object (image-object-at-point)))
     (if (null object)
@@ -234,7 +234,7 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
 
 (clim-base:define-command (com-edit-image-alt
                                 :name "Edit an image's alt text"
-                                :command-table eikonal.clim.base::global-table)
+                                :command-table eikonal.editor.base::global-table)
     ((object 'image-object-type :prompt "image"))
   "改一张图片的无障碍/缺图替代文本；对象身份不变，文档形式因此变脏。"
   (let ((alt (eikonal.clim:accept 'string
@@ -246,17 +246,17 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
 
 (clim-base:define-command (com-reload-image
                                 :name "Reload an image"
-                                :command-table eikonal.clim.base::global-table)
+                                :command-table eikonal.editor.base::global-table)
     ((object 'image-object-type :prompt "image"))
   "清掉图片的 pattern/失败缓存，下一次绘制重新解码。"
   (refresh-image-object object)
   (clim-base:refresh-current-pane eikonal.clim:*application-frame*)
   object)
 
-(eikonal.esclados.command.table.manipulation:set-key
- 'com-edit-image-at-point 'eikonal.clim.base::global-table '((#\c :control) (#\i :control)))
-(eikonal.esclados.command.table.manipulation:set-key
- 'com-reload-image 'eikonal.clim.base::global-table '((#\c :control) (#\d :control)))
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-edit-image-at-point 'eikonal.editor.base::global-table '((#\c :control) (#\i :control)))
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-reload-image 'eikonal.editor.base::global-table '((#\c :control) (#\d :control)))
 
 (base:define-extension "image"
     :description "图片对象：文档里的 image-object，按路径延迟解码"

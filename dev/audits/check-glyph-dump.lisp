@@ -1,5 +1,5 @@
 ;;; 审计 7：字形到底画出来了没有 —— 把 "M" / "中" 渲染成位图，打印 ASCII 点阵。
-;;; 用 RasterImage 后端（与 SDL2 软件后端同一套 mcclim-render + TTF 字体机制），
+;;; 用 RasterImage 后端（与 SDL2 软件后端同一套 eikonal.clim.render + TTF 字体机制），
 ;;; 不需要开窗。
 ;;;
 ;;;   sbcl --non-interactive --load check-glyph-dump.lisp
@@ -9,10 +9,10 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun dump-glyph (string text-style label)
-  (let ((image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+  (let ((image (eikonal.clim.raster-image:with-output-to-rgba-pattern
                    (stream :width 40 :height 40)
                  (eikonal.clim:draw-text* stream string 2 32 :text-style text-style))))
     (let ((arr (climi::pattern-array image))
@@ -37,7 +37,7 @@
 ;;; 显式指定一个含 CJK 的字体族（family 用字符串）会怎样？
 (defun measure-cjk (text-style)
   (let (w1 w2)
-    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 60 :height 40)
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 60 :height 40)
       (eikonal.clim:with-drawing-options (stream :text-style text-style)
         (setf w1 (eikonal.clim:stream-string-width stream "中")
               w2 (eikonal.clim:stream-string-width stream "中中"))))

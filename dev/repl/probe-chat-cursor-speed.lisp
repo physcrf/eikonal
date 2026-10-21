@@ -15,8 +15,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-cursor-speed-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -32,26 +32,26 @@
 (defun millis (ticks)
   (/ (* 1000.0 ticks) internal-time-units-per-second))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "cursor speed probe")
 (check "编辑器窗口起来了"
        (wait-until (lambda ()
-                     (and (typep *climacs* 'eikonal.clim:application-frame)
-                          (eikonal.clim.base::frame-chat-transcript *climacs*)))
+                     (and (typep *eikonal* 'eikonal.clim:application-frame)
+                          (eikonal.editor.base::frame-chat-transcript *eikonal*)))
                    :seconds 30))
 (sleep 3)
 
-(defparameter *transcript* (eikonal.clim.base::frame-chat-transcript *climacs*))
+(defparameter *transcript* (eikonal.editor.base::frame-chat-transcript *eikonal*))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 种子：160 条正式回答，每条三行
 ;;; ---------------------------------------------------------------------------
 
-(let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+(let ((session (eikonal.editor.base::frame-chat-session *eikonal*)))
   (setf (eikonal.chat:chat-session-state session) :idle)
   (setf (eikonal.chat::%chat-message-list session) nil)
   (dotimes (i 160)
@@ -60,23 +60,23 @@
      (format nil "第 ~d 条回答：第一行是这一条的开头，写一点东西。~%第二行接着说，长度也差不多，方便折行。~%第三行收尾。"
              i)
      :kind :text :final-p t)))
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 1)
-(let ((regions (eikonal.clim.base::chat-transcript-regions *transcript*)))
+(let ((regions (eikonal.editor.base::chat-transcript-regions *transcript*)))
   (check "种子会话画出来了（至少 100 项）"
          (and regions (>= (length regions) 100))
          (format nil "~d 项" (if regions (length regions) 0))))
 
 ;; 把光标放到第一项第一行，上下都还有得走。
-(let* ((regions (eikonal.clim.base::chat-transcript-regions *transcript*))
+(let* ((regions (eikonal.editor.base::chat-transcript-regions *transcript*))
        (first-region (and regions (aref regions 0))))
   (when first-region
-    (setf (eikonal.clim.base::frame-chat-transcript-active *climacs*) t
-          (eikonal.clim.base::frame-chat-transcript-cursor-key *climacs*) (first first-region)
-          (eikonal.clim.base::frame-chat-transcript-cursor-line *climacs*) 0
-          (eikonal.clim.base::frame-chat-transcript-cursor-column *climacs*) 0
-          (eikonal.clim.base::frame-chat-transcript-cursor-goal-column *climacs*) 0)
-    (eikonal.clim.base::refresh-chat-transcript *climacs*)
+    (setf (eikonal.editor.base::frame-chat-transcript-active *eikonal*) t
+          (eikonal.editor.base::frame-chat-transcript-cursor-key *eikonal*) (first first-region)
+          (eikonal.editor.base::frame-chat-transcript-cursor-line *eikonal*) 0
+          (eikonal.editor.base::frame-chat-transcript-cursor-column *eikonal*) 0
+          (eikonal.editor.base::frame-chat-transcript-cursor-goal-column *eikonal*) 0)
+    (eikonal.editor.base::refresh-chat-transcript *eikonal*)
     (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
@@ -85,14 +85,14 @@
 
 (let ((start (get-internal-real-time))
       (move-steps 20))
-  (eikonal.clim.base::refresh-chat-transcript *climacs*)
+  (eikonal.editor.base::refresh-chat-transcript *eikonal*)
   (let ((full (millis (- (get-internal-real-time) start))))
     (format t "~&@@@ 量 整段重放一次：~,1f ms~%" full)
 
     ;; 20 步「下一行」：每步都跨一项（三行走完就跨）。
     (setf start (get-internal-real-time))
     (dotimes (i move-steps)
-      (eikonal.clim.base::chat-transcript-move *climacs* :next))
+      (eikonal.editor.base::chat-transcript-move *eikonal* :next))
     (let ((total (millis (- (get-internal-real-time) start))))
       (format t "~&@@@ 量 ~d 步「下一行」：~,1f ms（平均 ~,1f ms/步）~%"
               move-steps total (/ total move-steps))
@@ -103,7 +103,7 @@
     ;; 20 步「上一行」回去，方向相反。
     (setf start (get-internal-real-time))
     (dotimes (i move-steps)
-      (eikonal.clim.base::chat-transcript-move *climacs* :previous))
+      (eikonal.editor.base::chat-transcript-move *eikonal* :previous))
     (let ((total (millis (- (get-internal-real-time) start))))
       (format t "~&@@@ 量 ~d 步「上一行」：~,1f ms（平均 ~,1f ms/步）~%"
               move-steps total (/ total move-steps))

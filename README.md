@@ -1,7 +1,7 @@
 # eikonal
 
 eikonal 是一个用 Common Lisp 写的、类 Emacs 的文本编辑器。它跑在本地维护的
-McCLIM fork 上，渲染后端是 SDL2。
+CLIM fork 上，渲染后端是 SDL2。
 
 它由 Second-Climacs 以及它所依赖的一批独立仓库收编而来，代码合并进同一个
 仓库，系统名与包名统一加上 `eikonal.` 前缀。各部件从哪来、怎么改名见
@@ -24,7 +24,7 @@ McCLIM fork 上，渲染后端是 SDL2。
 
 元素只有三类：字符串（文本）、`:line`（换行）、对象。**对象写成它自己的构造函数名
 （带包名）加参数**，这件事由 CL 标准的 `make-load-form` 给出：给公式、富文本各写一个
-方法就够（颜色与文本样式 McCLIM 自己就有）。所以 `(load "x.eik")` 能跑，
+方法就够（颜色与文本样式 CLIM 自己就有）。所以 `(load "x.eik")` 能跑，
 `eikonal.base:load-document` 跑完把那个页面交给你。`C-x C-f` 找文件、`C-x C-s` 保存、
 `C-x C-w` 另存、`C-x b` 按名字切缓冲区（TAB 补全），`C-M-O` 打开一条路径 —— 目录开成只记路径的锚点标签页，文件把正文读进来
 （打开一个 `.eik` 就是跑它，与打开一个 `.lisp` 一样，只该打开信得过的文件）。
@@ -64,7 +64,7 @@ McCLIM fork 上，渲染后端是 SDL2。
 那份**不一样**时才带（还没落盘的临时缓冲区，或者改了还没保存的文件 —— 那种时候 AI 按
 盘上那份旧的回答就等于骗它）；别的标签页不传，存过之后也不再传。
 聊天的回答方是一层后端协议，自带的假后端不发任何请求；接入隔壁的
-[eikonal.harness（cl-deepseek-harness）](../dsh) 是加载可选的 `eikonal.chat.harness`（同进程调
+[eikonal.harness（cl-deepseek-harness）](../cl-deepseek-harness) 是加载可选的 `eikonal.chat.harness`（同进程调
 它的 `boot/turn` 跑回合，装哪棵树分 minimal / standard 两档，见「快速开始」）。
 
 ## 快速开始
@@ -72,7 +72,7 @@ McCLIM fork 上，渲染后端是 SDL2。
 前提条件
 
 * 64 位 SBCL 与 Quicklisp
-* 与本仓并列的 `mcclim/`、`sdl2/` 两份 checkout（各自是独立仓，见「目录与部件」）
+* 与本仓并列的 `clim/`、`sdl2/` 两份 checkout（各自是独立仓，见「目录与部件」）
 * 系统里装有 SDL2 运行库（Debian 系 `sudo apt-get install libsdl2-dev`）
 
 构建并校验，不开窗
@@ -96,9 +96,9 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 也可以在 REPL 里直接来
 
 ```lisp
-(ql:quickload "eikonal.clim")
+(ql:quickload "eikonal.editor")
 (eikonal.extensions:load-extension "math")   ; 需要先 (asdf:load-system "eikonal.extensions")
-(eikonal.clim.base:climacs)
+(eikonal.editor.base:eikonal)
 ```
 
 把聊天接到隔壁的 harness：**这三个参数就是 `run.sh` 里的默认值**，直接跑就是「开窗 + harness
@@ -126,7 +126,7 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是本 checkout 的�
 ```
 
 凭据放 `~/.eikonal.d/config.lisp` —— 它是**编辑器的 Lisp 初始化文件**（像 `.emacs`），
-开窗时由 `CLIMACS` 读进来跑，里面用 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")` 把变量
+开窗时由 `EIKONAL` 读进来跑，里面用 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")` 把变量
 设进进程环境。它在**仓库之外**，本机的实际文件放在 `~/Nutstore/.eikonal.d/`，整个目录软链
 到 `~/.eikonal.d`（与 `~/.doom.d` 同一个做法，换机器靠同步）。读的时候 `*PACKAGE*` 绑在
 `CL-USER`，所以可以写不带包名的 Lisp；文件自己的 `(in-package …)` 也照常生效。旧的
@@ -149,7 +149,7 @@ EIKONAL_CHAT_PROFILE=minimal ./run.sh    # 极简，只有一个持久 shell
 
 ```lisp
 (eikonal.chat:register-chat-backend
- (make-instance 'eikonal.chat.harness:harness-chat-backend :profile :standard))
+ (make-instance 'eikonal.chat.harness:harness.chat.backend :profile :standard))
 ```
 
 本机上调试时还有一个环境变量会用到：`DSH_HOME`（默认 `~/.dsh`）是 harness 那棵树的家目录，
@@ -193,11 +193,11 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
 「收编」指这个部件是直接从上游挪进来的，不是本项目写的。它保留自己的许可，
 本地只做了必要的适配改动。
 
-其中两块**不在本仓**：McCLIM fork 与 SDL2 绑定各自成仓
+其中两块**不在本仓**：CLIM fork 与 SDL2 绑定各自成仓
 （[physcrf/mcclim](https://github.com/physcrf/mcclim)、
 [physcrf/sdl2](https://github.com/physcrf/sdl2)），使用时按 `local-projects/` 里与本仓
-并列的两份 checkout（`mcclim/`、`sdl2/`）取出。ASDF 的源码树是整棵
-`local-projects/`，所以编辑器照旧按系统名找到 `eikonal.mcclim*` 与 `eikonal.sdl2`
+并列的两份 checkout（`clim/`、`sdl2/`）取出。ASDF 的源码树是整棵
+`local-projects/`，所以编辑器照旧按系统名找到 `eikonal.clim*` 与 `eikonal.sdl2`
 —— 构建前这两个目录要在。
 
 ### code/ 编辑器本体
@@ -209,18 +209,18 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
   文件类型关联、扩展清单、应用与条件。
 * [`code/syntax/fundamental/`](code/syntax/fundamental) 纯文本（fundamental）语法，
   对应的分析器与视图。
-* [`code/gui/mcclim-esa/`](code/gui/mcclim-esa) GUI 层。frame 与窗口布局、切缓冲区
+* [`code/gui/clim-esa/`](code/gui/clim-esa) GUI 层。frame 与窗口布局、切缓冲区
   （`C-x b` / `C-M-N` / `C-M-W`，顶部标签栏已去掉、缓冲区名由底部 mode line 承担）、
   光标、命令表与编辑命令（插入、删除、移动、变换）、文档协议、行内对象、
   模式接线，以及按行实测的视图与布局引擎。常驻的聊天面板（`C-x e` 决定编辑区开不开，
   开着就与文本编辑并排，
-  [`chat.lisp`](code/gui/mcclim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里；
-  输入框与发送拆在 [`chat-input.lisp`](code/gui/mcclim-esa/chat-input.lisp)、底下状态行在
-  [`chat-status.lisp`](code/gui/mcclim-esa/chat-status.lisp)、命令表与按键在
-  [`chat-commands.lisp`](code/gui/mcclim-esa/chat-commands.lisp)、窗口销毁清理在
-  [`chat-lifecycle.lisp`](code/gui/mcclim-esa/chat-lifecycle.lisp)、用户消息/实时思考/
-  Markdown 等富内容渲染在 [`chat-render.lisp`](code/gui/mcclim-esa/chat-render.lisp)。
-  [`questions.lisp`](code/gui/mcclim-esa/questions.lisp) 是模型问人时的那一问答（问题与
+  [`chat.lisp`](code/gui/clim-esa/chat.lisp) 加 `gui.lisp` 里 `chat` 那一项）也在这里；
+  输入框与发送拆在 [`chat-input.lisp`](code/gui/clim-esa/chat-input.lisp)、底下状态行在
+  [`chat-status.lisp`](code/gui/clim-esa/chat-status.lisp)、命令表与按键在
+  [`chat-commands.lisp`](code/gui/clim-esa/chat-commands.lisp)、窗口销毁清理在
+  [`chat-lifecycle.lisp`](code/gui/clim-esa/chat-lifecycle.lisp)、用户消息/实时思考/
+  Markdown 等富内容渲染在 [`chat-render.lisp`](code/gui/clim-esa/chat-render.lisp)。
+  [`questions.lisp`](code/gui/clim-esa/questions.lisp) 是模型问人时的那一问答（问题与
   选项框画在面板上，`↑` / `↓` 挪高亮、回车选，见上面聊天那一节）。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/harness/`](code/chat/harness) 是可选的
@@ -232,11 +232,11 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
 * [`code/base/file-io.lisp`](code/base/file-io.lisp) 文件的读与写：正文怎么取、
   「改没改」，以及 eikonal 文档（`.eik`）—— 一个页面写成一个可运行的形式，**载入就是
   跑它**（`load-document` 返回页面），对象由 CL 标准的 `make-load-form` 写成它自己的
-  构造函数名加参数（公式与富文本各有方法，颜色与文本样式 McCLIM 自带）。
-* [`code/gui/mcclim-esa/files.lisp`](code/gui/mcclim-esa/files.lisp) 打开路径与存盘：
+  构造函数名加参数（公式与富文本各有方法，颜色与文本样式 CLIM 自带）。
+* [`code/gui/clim-esa/files.lisp`](code/gui/clim-esa/files.lisp) 打开路径与存盘：
   按后缀分派（`.eik` 还是纯文本）、按文件类型自动设 major mode、`C-x C-f` / `C-x C-s` /
   `C-x C-w` / `C-M-O`，以及「打开文件时把正文读进来」。
-* [`code/gui/mcclim-esa/buffers.lisp`](code/gui/mcclim-esa/buffers.lisp) `C-x b`：
+* [`code/gui/clim-esa/buffers.lisp`](code/gui/clim-esa/buffers.lisp) `C-x b`：
   迷你缓冲上按名字切缓冲区，TAB 补全、空输入是上一个缓冲区、不认识的名字开一块新的
   （`chat.lisp` 的读行那条路也在这里加上了补全与取消）。
 * [`code/extensions/`](code/extensions) 扩展与清单。`math/` 把 TeX 盒变成行内公式，
@@ -246,29 +246,31 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
   `registry.lisp` 是 `eikonal.extensions` 的清单与按需加载入口
   （`list-extensions` / `load-extension`）。
 
-### McCLIM（独立仓 [physcrf/mcclim](https://github.com/physcrf/mcclim)）
+### CLIM（独立仓 [physcrf/mcclim](https://github.com/physcrf/mcclim)）
 
-CLIM II 的一个实现，本地维护成单后端 fork，只留 CLIM 核心与 SDL2 后端。它提供
+由 [McCLIM](https://common-lisp.net/project/mcclim/)（CLIM II 的开源实现）修改而来的单后端
+fork，只留 CLIM 核心与 SDL2 后端；系统与包自 2026-10-21 起统一用 `eikonal.clim*` 前缀。它提供
 编辑器用到的全部窗口、绘图、字体、事件与 presentation 机制，目录里是
 `backends/{sdl2,rasterimage,null}`、`silex/`（可移植层与窗口系统）、
 `toolkits/clim/`（ESA 用的 toolkit）、`extensions/{fonts,render,layouts,bitmap-formats}`。
 
 本地改动集中在三处。补 SDL2 后端的键盘映射与输入手势，修好软件渲染的局部提交与
-擦除坐标，删掉 fork 自带的那个 Climacs 应用，另有主题与字号调整。改动快照在
-[documentation/local-changes/mcclim.patch](documentation/local-changes/mcclim.patch)。
+擦除坐标，删掉 fork 自带的那个 Eikonal 应用，另有主题与字号调整。改动快照在
+[documentation/local-changes/clim.patch](documentation/local-changes/clim.patch)。
 
-它原先并在本仓（`mcclim/`），2026-10-07 移出为独立仓并推送，本地按
-`local-projects/mcclim/` 检出。移出时它留下的 git 元数据只剩一个没有 `objects/`、
-`refs/` 的空壳，所以新仓是从工作树起的快照提交；系统名（`eikonal.mcclim*`）没有变。
+它原先并在本仓（`clim/`），2026-10-07 移出为独立仓并推送，本地按
+`local-projects/clim/` 检出。移出时它留下的 git 元数据只剩一个没有 `objects/`、
+`refs/` 的空壳，所以新仓是从工作树起的快照提交。系统名当时仍是 `eikonal.mcclim*`，
+2026-10-21 统一改为 `eikonal.clim*`（编辑器主系统则改名为 `eikonal.editor`）。
 
-编辑器只加载 `eikonal.clim.core`、`eikonal.silex`、`eikonal.mcclim`、
-`eikonal.mcclim.null`、`eikonal.mcclim.sdl2` 与 `eikonal.mcclim.render`（后端的
+编辑器只加载 `eikonal.clim.core`、`eikonal.silex`、`eikonal.clim`、
+`eikonal.clim.null`、`eikonal.clim.sdl2` 与 `eikonal.clim.render`（后端的
 staging 层）。同仓的 `examples/`、`extensions/`（字体、位图、tab 布局）、`tests/` 与
 `backends/rasterimage`（只在 `dev/audits` 的像素检查里用）都是可选系统，不进编辑器构建。
 
 ### cl-sdl2（独立仓 [physcrf/sdl2](https://github.com/physcrf/sdl2)）
 
-SDL 2.0 的 Common Lisp 绑定，McCLIM 的 SDL2 后端通过它调用 C 库。这份是从
+SDL 2.0 的 Common Lisp 绑定，CLIM 的 SDL2 后端通过它调用 C 库。这份是从
 Quicklisp 分发的 `cl-sdl2-20231021-git` 复制进来的。原先并在本仓（`sdl2/`），
 2026-10-07 移出为独立仓并推送，本地按 `local-projects/sdl2/` 检出。
 
@@ -351,7 +353,7 @@ LaTeX 书稿（`eikonal.tex` 与各章）、富文本架构文档 `rich-text.md`
 `:interpreters` / `:mode`，最近的目录先赢；`*read-eval*` 关掉，只当数据读。
 
 **注册表都带来源。** 模式和扩展记 `SOURCE-LOCATION`；内部命令走
-`EIKONAL.CLIM.BASE:DEFINE-COMMAND` 包装，命令符号 → 定义文件也进注册表
+`EIKONAL.EDITOR.BASE:DEFINE-COMMAND` 包装，命令符号 → 定义文件也进注册表
 （`COMMAND-SOURCE`）。扩展可以 `DISABLE-EXTENSION` / `ENABLE-EXTENSION` /
 `UNLOAD-EXTENSION`：禁用后拒绝再加载；ASDF 没有 unload，已进镜像的代码仍在，
 真正卸载要重启（见 `local-progress.md`）。
@@ -396,7 +398,7 @@ harness 的依赖（假模型 adapter 顶替真调用，不碰网络）。
 （窗口分区）**12/18**（分区本身落点正确：左右分 `(572 …)`/`(1092 …)`、上下分上边 29、
 底 1192、收成一块回基线；红的 6 条是「基线与分区后逐项相等」—— 菜单栏 `HMENU-PANE` 要
 第一次命令之后才长出 29 像素，基线量在它长出来之前，**改动前后一样红**；根因见
-`code/gui/mcclim-esa/gui.lisp` 上 `:pretty-name` 那一段）。这三个脚本都先
+`code/gui/clim-esa/gui.lisp` 上 `:pretty-name` 那一段）。这三个脚本都先
 `set-editor-visible` 把编辑区开出来（开窗默认只留聊天面板）。
 撤销/重做另有真窗口的
 `dev/repl/check-live-undo.lisp`（先 `C-x e` 打开编辑区，再按真实按键：三个打字命令合成
@@ -411,7 +413,7 @@ Escape 取消，10 项全过）；还有一份**真连模型**的
 python3 tools/check-style.py
 ```
 
-四个 checkout（本仓、`../mcclim`、`../sdl2`、`../dsh`）的结构门禁：
+四个 checkout（本仓、`../clim`、`../sdl2`、`../cl-deepseek-harness`）的结构门禁：
 
 ```sh
 ./dev/check-all.sh          # 伞表是否过期 + 编辑器不误装进程宿主 + host 伞单独加载
@@ -426,4 +428,4 @@ python3 tools/check-style.py
 
 各部件保留自己的许可。编辑器主体与文档是 BSD，见 [LICENSE-BSD](LICENSE-BSD)。
 收编的部件里，cl-sdl2 与 typesetting 是 MIT，esclados、cluffer、stealth-mixin
-是 BSD 系，McCLIM、text-editing 与 print-items 是 LGPL。详见各目录下的许可文件。
+是 BSD 系，CLIM、text-editing 与 print-items 是 LGPL。详见各目录下的许可文件。

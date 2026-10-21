@@ -142,7 +142,7 @@
     ,buffer ,@args))
 
 (defun call-with-temporary-cursor (continuation buffer
-                                   &key (cursor-class 'eikonal.cluffer.standard.line:right-sticky-cursor)
+                                   &key (cursor-class 'eikonal.cluffer.standard-line:right-sticky-cursor)
                                         (line         0)
                                         (position     0))
   (let ((cursor (make-instance cursor-class)))

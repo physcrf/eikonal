@@ -96,10 +96,10 @@
   "这一回合 dsh 记录的收尾原因（最后一个 `turn/end' 的 `:kind'）。"
   (let* ((backend (eikonal.chat:chat-session-backend session))
          (agent (eikonal.chat.harness::backend-agent backend session))
-         (harness-session (and agent (eikonal.harness.core.agent:agent-session agent)))
+         (harness.session (and agent (eikonal.harness.core.agent:agent-session agent)))
          (kind nil))
-    (when harness-session
-      (let ((events (eikonal.harness.core.session:session-events harness-session)))
+    (when harness.session
+      (let ((events (eikonal.harness.core.session:session-events harness.session)))
         (loop for index from 0 below (length events)
               for event = (aref events index)
               when (eq (eikonal.harness.core.session:event-type event) :turn/end)
@@ -107,15 +107,15 @@
                                     :kind)))))
     kind))
 
-(defun harness-session-event-types (session)
+(defun harness.session.event-types (session)
   "这个聊天会话对应的 dsh 会话里出现过的全部事件类型（按顺序）。
 
 拆树之前读：`CHAT-BACKEND-STOP' 会把 agent 表清掉，之后就找不到那条 dsh 会话了。"
   (let* ((backend (eikonal.chat:chat-session-backend session))
          (agent (eikonal.chat.harness::backend-agent backend session))
-         (harness-session (and agent (eikonal.harness.core.agent:agent-session agent))))
-    (when harness-session
-      (loop for event across (eikonal.harness.core.session:session-events harness-session)
+         (harness.session (and agent (eikonal.harness.core.agent:agent-session agent))))
+    (when harness.session
+      (loop for event across (eikonal.harness.core.session:session-events harness.session)
             collect (eikonal.harness.core.session:event-type event)))))
 
 (defun note-p (message)
@@ -128,14 +128,14 @@
   "跑一个回合，返回（值 状态 消息表 最后的收尾原因 实时交出去的条数 事件类型表）。"
   (let* ((workspace (merge-pathnames (format nil "empty-reply-~a/" name)
                                      #p"/tmp/eikonal-chat-audit/"))
-         (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
+         (backend (make-instance 'eikonal.chat.harness:harness.chat.backend
                                  :profile :minimal
                                  :config-overrides (list :provider "scripted"
                                                          :model "scripted")))
          (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
     (ensure-directories-exist workspace)
     (eikonal.chat:chat-backend-open backend session)
-    (let ((ctx (eikonal.chat.harness:harness-chat-backend-context backend session))
+    (let ((ctx (eikonal.chat.harness:harness.chat.backend.context backend session))
           (seen '())
           (replies '()))
       (eikonal.harness.llm.llm:llm-register-adapter
@@ -150,8 +150,8 @@
                   (eikonal.chat:chat-session-messages session)
                   (turn-end-kind session)
                   (length seen)
-                  (harness-session-event-types session))
-        (eikonal.chat.harness:harness-chat-backend-stop backend)))))
+                  (harness.session.event-types session))
+        (eikonal.chat.harness:harness.chat.backend.stop backend)))))
 
 ;;; `bash` 要在 pty 上起 shell；这个宿主开不了就换一个不存在的工具名 —— 那会是一条报错的
 ;;; 工具结果，可它照样落盘，本轮要看的「工具结果之后那一步」不受影响。
@@ -254,14 +254,14 @@
        (search "没有产出任何内容" (eikonal.chat:chat-message-text message))))
 
 (let* ((workspace #p"/tmp/eikonal-chat-audit/empty-reply-D/")
-       (backend (make-instance 'eikonal.chat.harness:harness-chat-backend
+       (backend (make-instance 'eikonal.chat.harness:harness.chat.backend
                                :profile :minimal
                                :config-overrides (list :provider "scripted"
                                                        :model "scripted")))
        (session (eikonal.chat:make-chat-session :anchor workspace :backend backend)))
   (ensure-directories-exist workspace)
   (eikonal.chat:chat-backend-open backend session)
-  (let ((ctx (eikonal.chat.harness:harness-chat-backend-context backend session))
+  (let ((ctx (eikonal.chat.harness:harness.chat.backend.context backend session))
         (seen '()))
     (eikonal.harness.llm.llm:llm-register-adapter
      ctx (list "scripted")
@@ -285,7 +285,7 @@
       (check "D 两回合：正式回答一条、说明一条（恰好各一）"
              (and (= 1 (count-if #'eikonal.chat:chat-message-final-p messages))
                   (= 1 (count-if #'no-output-note-p messages))))))
-  (eikonal.chat.harness:harness-chat-backend-stop backend))
+  (eikonal.chat.harness:harness.chat.backend.stop backend))
 
 ;;; ---------------------------------------------------------------------------
 ;;; E. 请求级失败（`:error` 收尾）：说明里必须带 dsh 记的出错代码

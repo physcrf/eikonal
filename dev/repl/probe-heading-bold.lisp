@@ -12,8 +12,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-heading-bold-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -30,29 +30,29 @@
 ;;; 开窗
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "heading font probe")
 
 (check "编辑器窗口起来了"
-       (wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)))
-       (format nil "~s" *climacs*))
+       (wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)))
+       (format nil "~s" *eikonal*))
 (sleep 3)
 
 (defun frame-session ()
-  (eikonal.clim.base::frame-chat-session *climacs*))
+  (eikonal.editor.base::frame-chat-session *eikonal*))
 
 (defun ensure-session ()
   (or (frame-session)
       (let ((session (eikonal.chat:make-chat-session)))
-        (setf (eikonal.clim.base::frame-chat-session *climacs*) session)
+        (setf (eikonal.editor.base::frame-chat-session *eikonal*) session)
         session)))
 
 (defun transcript-pane ()
-  (eikonal.clim.base::frame-chat-transcript *climacs*))
+  (eikonal.editor.base::frame-chat-transcript *eikonal*))
 
 (defun transcript-text ()
   "把对话区最近一帧画出来的文本按顺序拼起来。"
@@ -90,7 +90,7 @@
 ;;; :HEI 注册在 FreeType 表上
 ;;; ---------------------------------------------------------------------------
 
-(let ((entry (assoc '(:hei :roman) eikonal.mcclim.truetype:*freetype-families/faces*
+(let ((entry (assoc '(:hei :roman) eikonal.clim.truetype:*freetype-families/faces*
                     :test #'equal)))
   (check ":HEI 注册在 FreeType 表上、指向 Noto Sans CJK SC Bold"
          (and entry
@@ -106,7 +106,7 @@
 (eikonal.chat:chat-append-message (frame-session) :assistant
                                   "## 标题不够黑
 正文一行 abc 结束")
-(eikonal.clim:execute-frame-command *climacs* '(eikonal.clim.base::com-chat-refresh))
+(eikonal.clim:execute-frame-command *eikonal* '(eikonal.editor.base::com-chat-refresh))
 (sleep 1)
 
 (let ((text (transcript-text)))

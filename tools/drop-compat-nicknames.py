@@ -7,7 +7,7 @@ S1 把旧主名放进 :nicknames ✓，让整棵树在引用未改时也能编�
 
 只删「旧主名」✗：
   * (defpackage #:eikonal.clim (:nicknames :clim))       → 删掉 :clim ✓
-  * (defpackage #:eikonal.mcclim.null (:nicknames #:clim-null #:mcclim-null))
+  * (defpackage #:eikonal.clim.null (:nicknames #:clim-null #:eikonal.clim.null))
         前者是原来就有的短别名 ✓ 保留；后者是 S1 加的旧主名 ✗ 删掉 ✓
 
 用法：

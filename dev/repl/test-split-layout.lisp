@@ -17,7 +17,7 @@
 ;;;
 ;;; **已知的红项（改动前后一样）**：菜单栏（HMENU-PANE）第一次命令之后才长出 29 像素，
 ;;; 基线量在它长出来之前，于是「回到基线」那几条差 29。根因是 `(:menu-bar ...)` 删了
-;;; 但 McCLIM 默认 T，见 gui.lisp 上 `:pretty-name` 那一段。
+;;; 但 CLIM 默认 T，见 gui.lisp 上 `:pretty-name` 那一段。
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
@@ -52,20 +52,20 @@
                              (< (first a) (first b))))))))))
 
 (defun split (direction)
-  (in-frame (lambda () (eikonal.clim.base::split-window *frame* direction)))
+  (in-frame (lambda () (eikonal.editor.base::split-window *frame* direction)))
   (sleep 2))
 
 (defun collapse ()
-  (in-frame (lambda () (eikonal.clim.base::delete-other-windows *frame*)))
+  (in-frame (lambda () (eikonal.editor.base::delete-other-windows *frame*)))
   (sleep 2))
 
 ;;; 干净重来：分区会把窗格树改得越来越深，接着上一次的树跑出来的数字没法比。
 (when (and *frame* (eq (ignore-errors (eikonal.clim:frame-state *frame*)) :enabled))
-  (stop-climacs *frame*))
-(start-climacs)
+  (stop-eikonal *frame*))
+(start-eikonal)
 ;; **编辑区要开出来再量**：开窗默认只留聊天面板（Trae solo），那时编辑区被摆在窗口右缘
 ;; 之外、文字一块是**隐着**的（宽 0），量出来的几何不是这个测试要说的事。这里显式开出来。
-(eikonal.clim.base::set-editor-visible *frame* t)
+(eikonal.editor.base::set-editor-visible *frame* t)
 (sleep 2)
 
 ;; **计数器要清零**：同一个镜像里可能已经跑过别的测试（它们也用这两个变量）✗ ——

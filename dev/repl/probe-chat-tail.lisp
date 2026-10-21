@@ -5,7 +5,7 @@
 ;;; 背景（2026-10-15「回车之后卡顿」）：长会话整段重放一次约 0.3 秒（修折叠口径前跑着时
 ;;; 是 2 秒上下），一个回合能来十几条消息。`REFRESH-CHAT-TRANSCRIPT-LIVE` 在「回合跑着、
 ;;; 上次也是跑着时整段重放过的、实时思考框不在、没有待答问题」时只把新来的那几条续画在
-;;; 面板末尾（见 code/gui/mcclim-esa/chat.lisp）。
+;;; 面板末尾（见 code/gui/clim-esa/chat.lisp）。
 ;;;
 ;;; 这里用**合成会话**（不碰用户真实状态目录，`EIKONAL_STATE_DIR` 指到 /tmp）把两件事钉住：
 ;;;   1. 续画出来的屏与整段重放出来的屏**逐像素一致**（拿窗口镜像比；拼字符串的顺序会因
@@ -18,8 +18,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-tail-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -69,24 +69,24 @@
 ;;; 开窗（离屏）
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (defparameter *frame* nil)
 (defparameter *pane* nil)
 (defparameter *done* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "chat tail probe")
 (check "编辑器窗口起来了"
-       (wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)) :seconds 40))
+       (wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)) :seconds 40))
 (sleep 3)
 
 (defun mirror-pixels ()
   "当前窗口镜像的像素数组（深拷贝一份，后面还要再抓一张比）。"
   (let* ((mirror (eikonal.clim:sheet-direct-mirror
                   (eikonal.clim:frame-top-level-sheet *frame*)))
-         (img (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+         (img (and mirror (eikonal.clim.render:image-mirror-image mirror)))
          (arr (and img (climi::pattern-array img))))
     (when arr
       (let ((copy (make-array (array-dimensions arr)
@@ -125,15 +125,15 @@ TOLERANCE 是允许的每通道色差（0~255）：默认 0＝逐位相同。用
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.clim:define-command (com-tail-probe :name "tail probe"
-                                             :command-table eikonal.clim.base::global-table) ()
+                                             :command-table eikonal.editor.base::global-table) ()
   (let ((frame eikonal.clim:*application-frame*)
         (session *session*))
     (setf *frame* frame)
-    (eikonal.clim.base::show-chat-session frame session)
-    (setf *pane* (eikonal.clim.base::frame-chat-transcript frame))
+    (eikonal.editor.base::show-chat-session frame session)
+    (setf *pane* (eikonal.editor.base::frame-chat-transcript frame))
     (sleep 0.3)
     (let* ((full-ms (elapsed-ms
-                     (lambda () (eikonal.clim.base::refresh-chat-transcript frame)))))
+                     (lambda () (eikonal.editor.base::refresh-chat-transcript frame)))))
       (probe-print "~&@@@ 整段重放 ~d ms（~d 条消息）~%"
                    full-ms (length (eikonal.chat:chat-session-messages session)))
       ;; 1) 回合跑着时两条新消息：只续画尾巴
@@ -142,10 +142,10 @@ TOLERANCE 是允许的每通道色差（0~255）：默认 0＝逐位相同。用
       (sleep 0.3)
       (let ((before (mirror-pixels))
             (tail-ms (elapsed-ms
-                      (lambda () (eikonal.clim.base::refresh-chat-transcript-live frame)))))
+                      (lambda () (eikonal.editor.base::refresh-chat-transcript-live frame)))))
         (sleep 0.3)
         (let ((tail-px (mirror-pixels)))
-          (eikonal.clim.base::refresh-chat-transcript frame)
+          (eikonal.editor.base::refresh-chat-transcript frame)
           (sleep 0.3)
           (let ((full-px (mirror-pixels)))
             (check "续画两条消息与整段重放**逐像素**一致"
@@ -158,10 +158,10 @@ TOLERANCE 是允许的每通道色差（0~255）：默认 0＝逐位相同。用
       ;; 2) 你的那条走 APPEND-CHAT-TRANSCRIPT-MESSAGE，也要与整段重放一致
       (eikonal.chat:chat-append-message session :user "续画探针：我自己发的一条")
       (let ((message (car (last (eikonal.chat:chat-session-messages session)))))
-        (eikonal.clim.base::append-chat-transcript-message frame message)
+        (eikonal.editor.base::append-chat-transcript-message frame message)
         (sleep 0.3)
         (let ((tail-px (mirror-pixels)))
-          (eikonal.clim.base::refresh-chat-transcript frame)
+          (eikonal.editor.base::refresh-chat-transcript frame)
           (sleep 0.3)
           (let ((full-px (mirror-pixels)))
             (check "追加你那条消息与整段重放**逐像素**一致（浅蓝框那条 ~2% 的抗锯齿淡边容差 8）"
@@ -176,10 +176,10 @@ TOLERANCE 是允许的每通道色差（0~255）：默认 0＝逐位相同。用
                                         :kind :reasoning)
       (eikonal.chat:chat-append-message session :assistant "续画探针：正文又一条")
       (sleep 0.3)
-      (let ((tail-px (progn (eikonal.clim.base::refresh-chat-transcript-live frame)
+      (let ((tail-px (progn (eikonal.editor.base::refresh-chat-transcript-live frame)
                             (sleep 0.3)
                             (mirror-pixels))))
-        (eikonal.clim.base::refresh-chat-transcript frame)
+        (eikonal.editor.base::refresh-chat-transcript frame)
         (sleep 0.3)
         (let ((full-px (mirror-pixels)))
           (check "折叠行→正文那一步的续画与整段重放**逐像素**一致"
@@ -188,7 +188,7 @@ TOLERANCE 是允许的每通道色差（0~255）：默认 0＝逐位相同。用
     (finish-output)
     (setf *done* t)))
 
-(eikonal.clim:execute-frame-command *climacs* '(com-tail-probe))
+(eikonal.clim:execute-frame-command *eikonal* '(com-tail-probe))
 (check "探针跑完（断言都在命令里跑）" (wait-until (lambda () *done*) :seconds 180))
 (sleep 3)
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)

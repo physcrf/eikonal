@@ -69,10 +69,10 @@
 ;;; Buffer utilities
 
 (defclass test-buffer (e:site-mixin
-                       eikonal.cluffer.standard.buffer:buffer)
+                       eikonal.cluffer.standard-buffer:buffer)
   ()
   (:default-initargs
-   :initial-line (make-instance 'eikonal.cluffer.standard.line:open-line)))
+   :initial-line (make-instance 'eikonal.cluffer.standard-line:open-line)))
 
 (defun buffer-string (buffer)
   (let ((items (e:items (e:point buffer) e:buffer :forward)))
@@ -89,7 +89,7 @@
 (defun check-leaked-cursors (buffer)
   (let* ((all-cursors (loop :for line-number :below (c:line-count buffer)
                             :for line = (c:find-line buffer line-number)
-                            :appending (eikonal.cluffer.standard.line::cursors
+                            :appending (eikonal.cluffer.standard-line::cursors
                                         line)))
          (leaked      all-cursors))
     (e:map-sites (lambda (site)

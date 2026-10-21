@@ -8,29 +8,29 @@
   (when *trace*
     (apply #'format *trace-stream* fmt args)))
 
-(defmethod eikonal.clim.view.fundamental::draw-line :around
-    (pane (analyzer eikonal.clim.view.fundamental::output-history) contents
+(defmethod eikonal.editor.fundamental-view::draw-line :around
+    (pane (analyzer eikonal.editor.fundamental-view::output-history) contents
      line-number)
-  (let* ((layout (eikonal.clim.view.fundamental::line-layout-for
+  (let* ((layout (eikonal.editor.fundamental-view::line-layout-for
                   analyzer pane line-number contents))
-         (rows (eikonal.clim.view.fundamental::line-layout-rows layout)))
+         (rows (eikonal.editor.fundamental-view::line-layout-rows layout)))
     (tr "~&画行 ~a top=~a h=~a 行数=~a 行高=~a wrap=~a~%"
         line-number
-        (round (eikonal.clim.view.fundamental::line-top-of
+        (round (eikonal.editor.fundamental-view::line-top-of
                 analyzer pane line-number))
-        (round (eikonal.clim.view.fundamental::line-height-of
+        (round (eikonal.editor.fundamental-view::line-height-of
                 analyzer pane line-number))
         (length rows)
         (mapcar (lambda (r)
-                  (round (+ (eikonal.clim.view.fundamental::row-ascent r)
-                            (eikonal.clim.view.fundamental::row-descent r))))
+                  (round (+ (eikonal.editor.fundamental-view::row-ascent r)
+                            (eikonal.editor.fundamental-view::row-descent r))))
                 rows)
-        (eikonal.clim.base:view-wrap-width
-         (eikonal.clim.base:climacs-view
+        (eikonal.editor.base:view-wrap-width
+         (eikonal.editor.base:eikonal.view
           (eikonal.clim:stream-default-view pane)))))
   (call-next-method))
 
-(defun eikonal.clim.view.fundamental::draw-cursor (pane x y ascent descent)
+(defun eikonal.editor.fundamental-view::draw-cursor (pane x y ascent descent)
   (tr "~&    光标 x=~a y=~a asc=~a desc=~a  → 矩形 ~a..~a~%"
       (round x) (round y) (round ascent) (round descent)
       (round (- y ascent)) (round (+ y descent)))
@@ -43,7 +43,7 @@
      (lambda ()
        (let* ((pane (find-text-pane frame))
               (view (eikonal.clim:stream-default-view pane))
-              (v (eikonal.clim.base:climacs-view view))
+              (v (eikonal.editor.base:eikonal.view view))
               (site (eikonal.base:site v))
               (cursor (eikonal.text.editing:point site)))
          (list :line (eikonal.cluffer:line-number cursor)
@@ -56,7 +56,7 @@
      (lambda ()
        (let* ((pane (find-text-pane frame))
               (view (eikonal.clim:stream-default-view pane))
-              (v (eikonal.clim.base:climacs-view view))
+              (v (eikonal.editor.base:eikonal.view view))
               (site (eikonal.base:site v))
               (cursor (eikonal.text.editing:point site)))
          (eikonal.text.editing:move-cursor-to-line cursor line column)
@@ -76,8 +76,8 @@
               (view (eikonal.clim:stream-default-view pane)))
          (loop for n from 0 below 20
                collect (list n
-                             (round (eikonal.clim.base:view-line-top view n))
-                             (round (eikonal.clim.base:view-line-height view n))))))
+                             (round (eikonal.editor.base:view-line-top view n))
+                             (round (eikonal.editor.base:view-line-height view n))))))
      frame)))
 
 (defun run-probe4 ()

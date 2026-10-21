@@ -11,7 +11,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)   # local-projects/
 EIKONAL="$ROOT/eikonal"
 
-REPOS="Second-Climacs McCLIM esclados cluffer cluffer-emacs-compatibility \
+REPOS="Second-Climacs CLIM esclados cluffer cluffer-emacs-compatibility \
 concrete-syntax-tree eclector incrementalist spell stealth-mixin text.editing \
 trucler typesetting utilities.print-items utilities.print-tree"
 

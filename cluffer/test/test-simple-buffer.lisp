@@ -1,30 +1,30 @@
 (cl:in-package #:eikonal.cluffer.test)
 
 (defun test-simple-buffer-1 ()
-  (let* ((line (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer (make-instance 'eikonal.cluffer.simple-buffer:buffer
                    :initial-line line)))
     (assert (= (eikonal.cluffer:line-count buffer) 1))
     (assert (= (eikonal.cluffer:item-count buffer) 0))))
 
 (defun test-simple-buffer-2 ()
-  (let* ((line (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer (make-instance 'eikonal.cluffer.simple-buffer:buffer
                    :initial-line line)))
     (assert (eq line (eikonal.cluffer:find-line buffer 0)))
     (assert (= (eikonal.cluffer:line-number line) 0))))
 
 (defun test-simple-buffer-3 ()
-  (let* ((line (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer (make-instance 'eikonal.cluffer.simple-buffer:buffer
                    :initial-line line)))
     (eikonal.cluffer:split-line-at-position line 0)
     (assert (= (eikonal.cluffer:line-count buffer) 2))
     (assert (= (eikonal.cluffer:item-count buffer) 0))))
 
 (defun test-simple-buffer-4 ()
-  (let* ((line (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer (make-instance 'eikonal.cluffer.simple-buffer:buffer
                    :initial-line line)))
     (loop for i from 0 below 10
           do (eikonal.cluffer:insert-item-at-position line (1+ i) i))
@@ -38,8 +38,8 @@
     (assert (equalp (eikonal.cluffer:items line) #(1 2 3 4 5 6 7 8 9 10)))))
 
 (defun test-simple-buffer-5 ()
-  (let* ((line (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer (make-instance 'eikonal.cluffer.simple-buffer:buffer
                    :initial-line line)))
     (assert-error (eikonal.cluffer:find-line buffer -1)
                   eikonal.cluffer:beginning-of-buffer)
@@ -49,7 +49,7 @@
                   eikonal.cluffer:end-of-buffer)))
 
 (defun test-simple-buffer-6 ()
-  (let ((line (make-instance 'eikonal.cluffer.simple.line:line)))
+  (let ((line (make-instance 'eikonal.cluffer.simple-line:line)))
     (assert-error (eikonal.cluffer:line-number line)
                   eikonal.cluffer:line-detached)
     (assert-error (eikonal.cluffer:split-line-at-position line 0)
@@ -58,10 +58,10 @@
                   eikonal.cluffer:line-detached)))
 
 (defun test-simple-buffer-7 ()
-  (let* ((line (make-instance 'eikonal.cluffer.simple.line:line))
-         (buffer (make-instance 'eikonal.cluffer.simple.buffer:buffer
+  (let* ((line (make-instance 'eikonal.cluffer.simple-line:line))
+         (buffer (make-instance 'eikonal.cluffer.simple-buffer:buffer
                    :initial-line line))
-         (cursor (make-instance 'eikonal.cluffer.simple.line:left-sticky-cursor)))
+         (cursor (make-instance 'eikonal.cluffer.simple-line:left-sticky-cursor)))
     (declare (ignore buffer))
     (eikonal.cluffer:attach-cursor cursor line)
     (assert (eikonal.cluffer:first-line-p line))

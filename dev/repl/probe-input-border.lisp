@@ -18,8 +18,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-input-border/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -29,22 +29,22 @@
   (unless ok (incf *failures*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "input border probe")
 
 (loop repeat 80
-      until (and *climacs* (eikonal.clim.base::frame-chat-input *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-input *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
 (defun mirror-image (frame)
   (let ((mirror (eikonal.clim:sheet-direct-mirror
                  (eikonal.clim:frame-top-level-sheet frame))))
-    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+    (and mirror (eikonal.clim.render:image-mirror-image mirror))))
 
 (defun write-ppm (image path)
   (let ((array (climi::pattern-array image))
@@ -88,7 +88,7 @@
 
 (defun composer-of (frame)
   "输入窗格 → viewport → scroller → composer（见 MAKE-CHAT-RACK 的挂法）。"
-  (let* ((input (eikonal.clim.base::frame-chat-input frame))
+  (let* ((input (eikonal.editor.base::frame-chat-input frame))
          (viewport (eikonal.clim:sheet-parent input))
          (scroller (eikonal.clim:sheet-parent viewport)))
     (eikonal.clim:sheet-parent scroller)))
@@ -103,7 +103,7 @@
   "抓一帧，核四条边：各恰好一条、各有足够多的 0.76 灰像素；再核四个圆角都有实灰。"
   (let* ((image (mirror-image frame))
          (array (and image (climi::pattern-array image)))
-         (rect (pane-rect (eikonal.clim.base::frame-chat-input frame)))
+         (rect (pane-rect (eikonal.editor.base::frame-chat-input frame)))
          (x1 (first rect)) (y1 (second rect))
          (x2 (third rect)) (y2 (fourth rect))
          (top-rows '()) (bottom-rows '()) (left-cols '()) (right-cols '()))
@@ -129,7 +129,7 @@
       (let* ((composer (composer-of frame))
              (ring (and composer
                         (multiple-value-list
-                         (eikonal.clim.base::chat-composer-ring-device-rect composer)))))
+                         (eikonal.editor.base::chat-composer-ring-device-rect composer)))))
         (when (and ring (first ring))
           (destructuring-bind (outer-l outer-t outer-r outer-b &rest inner)
               ring
@@ -137,19 +137,19 @@
             ;; 卡片两条竖边要和**对话正文的页区**对齐：页区左沿 = 16，右沿 =
             ;; 面板宽 - 16 - 墨余量 8。用户 2026-10-19 要的「输入框的边界和面板文字的
             ;; 边界对齐」；这里每抓一帧都量一次（空着 / 有字 / 发出后 / 窄面板都算）。
-            (let* ((transcript (eikonal.clim.base::frame-chat-transcript frame))
+            (let* ((transcript (eikonal.editor.base::frame-chat-transcript frame))
                    (t-rect (pane-rect transcript))
                    (tx (first t-rect))
                    (tw (- (third t-rect) (first t-rect)))
-                   (page-left (+ tx eikonal.clim.base::+chat-transcript-side-margin+))
+                   (page-left (+ tx eikonal.editor.base::+chat-transcript-side-margin+))
                    (page-right (- (+ tx tw)
-                                  eikonal.clim.base::+chat-transcript-side-margin+
-                                  eikonal.clim.base::+chat-transcript-right-ink-slack+)))
+                                  eikonal.editor.base::+chat-transcript-side-margin+
+                                  eikonal.editor.base::+chat-transcript-right-ink-slack+)))
               (check (format nil "~a：卡片两条竖边与对话页区边界对齐" label)
                      (and (= outer-l page-left) (= outer-r page-right))
                      (format nil "卡片 ~a..~a，页区 ~a..~a"
                              outer-l outer-r page-left page-right)))
-            (let* ((radius eikonal.clim.base::+chat-composer-radius+)
+            (let* ((radius eikonal.editor.base::+chat-composer-radius+)
                    (size (+ radius 2))
                    (corners (list (list "左上" outer-l outer-t)
                                   (list "右上" (- outer-r size) outer-t)
@@ -176,15 +176,15 @@
   (eikonal.clim:distribute-event
    (eikonal.clim:find-port)
    (make-instance 'eikonal.clim:key-press-event
-                  :sheet (eikonal.clim:frame-top-level-sheet *climacs*)
+                  :sheet (eikonal.clim:frame-top-level-sheet *eikonal*)
                   :x 0 :y 0
                   :modifier-state modifier-state
                   :key-name (intern (string-upcase (string char)) :keyword)
                   :key-character char)))
 
-(let* ((frame *climacs*)
-       (buffer (eikonal.clim.base::frame-chat-input-buffer frame)))
-  (eikonal.clim.base::chat-input-focus frame)
+(let* ((frame *eikonal*)
+       (buffer (eikonal.editor.base::frame-chat-input-buffer frame)))
+  (eikonal.editor.base::chat-input-focus frame)
   (sleep 0.5)
   (shot-and-check frame "空着")
 
@@ -211,7 +211,7 @@
   (sleep 0.3)
   (push-key #\e)
   (sleep 1.5)
-  (if (eikonal.clim.base::frame-editor-visible-p frame)
+  (if (eikonal.editor.base::frame-editor-visible-p frame)
       (progn
         (shot-and-check frame "编辑区开着（窄面板）")
         (push-key #\x eikonal.clim:+control-key+)
@@ -219,7 +219,7 @@
         (push-key #\e)
         (sleep 1.5)
         (check "C-x e 再把编辑区收起来"
-               (not (eikonal.clim.base::frame-editor-visible-p frame)))
+               (not (eikonal.editor.base::frame-editor-visible-p frame)))
         (let ((image (shot-and-check frame "收尾")))
           (when image
             (write-ppm image

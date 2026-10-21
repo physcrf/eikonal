@@ -3,7 +3,7 @@
 ;;;   sbcl --non-interactive --load check-file-io.lisp
 ;;;
 ;;; 前半是核心那一层（eikonal.base 的 file-io.lisp）：「改没改」、页面与元素、写出去的
-;;; 形式、以及**载入**（读就是跑）。后半是落到真文件上的那一层（eikonal.clim.base 的
+;;; 形式、以及**载入**（读就是跑）。后半是落到真文件上的那一层（eikonal.editor.base 的
 ;;; READ-PATH-INTO-BUFFER / WRITE-BUFFER-TO-PATH 与 MAKE-FILE-BUFFER）：按后缀分派、
 ;;; UTF-8、filepath。
 ;;;
@@ -11,7 +11,7 @@
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -29,7 +29,7 @@
 (defun buffer-of-document (elements)
   "把 ELEMENTS 插进一块新缓冲区（界面层的 INSERT-DOCUMENT 走的就是它）。"
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.clim.base:insert-document buffer elements)
+    (eikonal.editor.base:insert-document buffer elements)
     buffer))
 
 (defun document-string (buffer)
@@ -177,7 +177,7 @@
 
 (let* ((path (merge-pathnames "plain.txt" *dir*))
        (buffer (make-buffer (format nil "盘上的第一行~%盘上的第二行~%"))))
-  (eikonal.clim.base::write-buffer-to-path buffer path)
+  (eikonal.editor.base::write-buffer-to-path buffer path)
   (check "写盘之后 filepath 记着那条路径"
          (equal (namestring path)
                 (namestring (eikonal.esclados.buffer:filepath buffer))))
@@ -185,7 +185,7 @@
   (check "写盘之后的正文与盘上那份一致"
          (string= (eikonal.base:buffer-text buffer) (file-string path)))
   (let ((again (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.clim.base::read-path-into-buffer again path)
+    (eikonal.editor.base::read-path-into-buffer again path)
     (check "读回来的正文与写出去的一模一样"
            (string= (eikonal.base:buffer-text buffer)
                     (eikonal.base:buffer-text again)))
@@ -195,7 +195,7 @@
   ;; 「C-M-O 打开一个文件」造的那块标签页：filepath、正文、改动三样都要对。
   ;; FRAME 传 NIL：这里没有真窗口，名字就按原名取（见 UNIQUE-BUFFER-NAME）。
   (let* ((object (eikonal.base:make-object path :kind :file))
-         (tab (eikonal.clim.base::make-file-buffer object nil)))
+         (tab (eikonal.editor.base::make-file-buffer object nil)))
     (check "打开文件造的标签页：filepath 记着那个文件、正文是盘上那份、不算有改动"
            (and (equal (namestring path)
                        (namestring (eikonal.esclados.buffer:filepath tab)))
@@ -211,7 +211,7 @@
 
 (let* ((path (merge-pathnames "doc.eik" *dir*))
        (buffer (make-buffer (format nil "文档的正文~%第二行~%"))))
-  (eikonal.clim.base::write-buffer-to-path buffer path)
+  (eikonal.editor.base::write-buffer-to-path buffer path)
   (check "写出来的 .eik 头一行是说明、正文是可运行的形式"
          (and (search "eikonal 文档" (file-string path))
               (search "(eikonal.base:document" (file-string path)))
@@ -229,7 +229,7 @@
                      (buffer-of-document (eikonal.base:document-elements page))))
            (format nil "~s" (eikonal.base:document-elements page))))
   (let ((again (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.clim.base::read-path-into-buffer again path)
+    (eikonal.editor.base::read-path-into-buffer again path)
     (check ".eik 读回来的正文与原来一模一样"
            (string= (eikonal.base:buffer-text buffer)
                     (eikonal.base:buffer-text again)))
@@ -253,9 +253,9 @@
   (sb-posix:chmod path #o644)
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (setf (eikonal.esclados.buffer:filepath buffer) path)
-    (eikonal.clim.base::read-path-into-buffer buffer path)
+    (eikonal.editor.base::read-path-into-buffer buffer path)
     (sb-posix:chmod path #o444)
-    (eikonal.clim.base::refresh-buffer-read-only buffer)
+    (eikonal.editor.base::refresh-buffer-read-only buffer)
     (check "运行期权限变化后同步只读"
            (eikonal.base:buffer-read-only-p buffer)))
   (sb-posix:chmod path #o644)
@@ -266,7 +266,7 @@
     (write-string "readonly" out))
   (sb-posix:chmod path #o444)
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.clim.base::read-path-into-buffer buffer path)
+    (eikonal.editor.base::read-path-into-buffer buffer path)
     (check "chmod -w 的文件打开成只读"
            (and (eikonal.base:buffer-read-only-p buffer)
                 (string= "readonly" (eikonal.base:buffer-text buffer)))))
@@ -274,7 +274,7 @@
   (delete-file path))
 
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.clim.base:insert-document buffer (list "只读文档"))
+  (eikonal.editor.base:insert-document buffer (list "只读文档"))
   (setf (eikonal.base:buffer-read-only-p buffer) t)
   (let* ((text (with-output-to-string (stream)
                  (eikonal.base:write-document-to-stream buffer stream)))

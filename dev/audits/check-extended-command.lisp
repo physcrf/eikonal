@@ -5,7 +5,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (let ((failures 0))
   (flet ((check (name got expected)
@@ -28,23 +28,23 @@
                                 (eikonal.clim:make-modifier-state :meta))))
       (flet ((resolve (table)
                (let ((item
-                       (eikonal.esclados.command.processor::find-gestures-with-inheritance
+                       (eikonal.esclados.command-processor::find-gestures-with-inheritance
                         (list event) table)))
                  (and item
                       (first (eikonal.clim:command-menu-item-value item))))))
         (check "M-x 在 global-table 里解析到本树的命令"
-               (resolve 'eikonal.clim.base::global-table)
-               'eikonal.clim.base::com-execute-extended-command)
+               (resolve 'eikonal.editor.base::global-table)
+               'eikonal.editor.base::com-execute-extended-command)
         (check "M-x 在编辑区的 fundamental-table 里解析到本树的命令"
-               (resolve 'eikonal.clim.view.fundamental:fundamental-table)
-               'eikonal.clim.base::com-execute-extended-command)
+               (resolve 'eikonal.editor.fundamental-view:fundamental-table)
+               'eikonal.editor.base::com-execute-extended-command)
         (check "M-x 在输入框的 chat-input-table 里解析到本树的命令"
-               (resolve 'eikonal.clim.base::chat-input-table)
-               'eikonal.clim.base::com-execute-extended-command)))
+               (resolve 'eikonal.editor.base::chat-input-table)
+               'eikonal.editor.base::com-execute-extended-command)))
 
     ;; 2. 命令名从命令表来：显示名、有序、去重，M-x 自己也在里面。
-    (let ((names (eikonal.clim.base::command-line-names-of-table
-                  'eikonal.clim.base::global-table)))
+    (let ((names (eikonal.editor.base::command-line-names-of-table
+                  'eikonal.editor.base::global-table)))
       (check "命令名里有 Set mode"
              (and (member "Set mode" names :test #'string=) t) t)
       (check "命令名里有 Save buffer"
@@ -60,66 +60,66 @@
 
     ;; 3. 按显示名找得到；照 Emacs 习惯敲符号名（save-buffer）也找得到。
     (check "按显示名找到 com-set-mode"
-           (eikonal.clim.base::find-command-by-name
-            "Set mode" 'eikonal.clim.base::global-table)
-           'eikonal.clim.base::com-set-mode)
+           (eikonal.editor.base::find-command-by-name
+            "Set mode" 'eikonal.editor.base::global-table)
+           'eikonal.editor.base::com-set-mode)
     (check "按符号名找到 com-save-buffer"
-           (eikonal.clim.base::find-command-by-name
-            "save-buffer" 'eikonal.clim.base::global-table)
-           'eikonal.clim.base::com-save-buffer)
+           (eikonal.editor.base::find-command-by-name
+            "save-buffer" 'eikonal.editor.base::global-table)
+           'eikonal.editor.base::com-save-buffer)
     (check "按符号名找到 com-new-chat（照 Emacs 习惯敲 new-chat）"
-           (eikonal.clim.base::find-command-by-name
-            "new-chat" 'eikonal.clim.base::global-table)
-           'eikonal.clim.base::com-new-chat)
+           (eikonal.editor.base::find-command-by-name
+            "new-chat" 'eikonal.editor.base::global-table)
+           'eikonal.editor.base::com-new-chat)
     (check "不认识的名字给 NIL"
-           (eikonal.clim.base::find-command-by-name
-            "no-such-command-xyz" 'eikonal.clim.base::global-table)
+           (eikonal.editor.base::find-command-by-name
+            "no-such-command-xyz" 'eikonal.editor.base::global-table)
            nil)
 
     ;; 4. 必填参数从 CLIM 的解析表来：Set mode 一个、Save buffer 没有。
     (check "com-set-mode 有一个必填参数"
-           (length (eikonal.clim.base::command-required-args
-                    'eikonal.clim.base::com-set-mode))
+           (length (eikonal.editor.base::command-required-args
+                    'eikonal.editor.base::com-set-mode))
            1)
     (check "com-save-buffer 没有必填参数"
-           (eikonal.clim.base::command-required-args
-            'eikonal.clim.base::com-save-buffer)
+           (eikonal.editor.base::command-required-args
+            'eikonal.editor.base::com-save-buffer)
            nil)
     (check "com-new-chat 没有必填参数（M-x 选了名字就直接执行）"
-           (eikonal.clim.base::command-required-args
-            'eikonal.clim.base::com-new-chat)
+           (eikonal.editor.base::command-required-args
+            'eikonal.editor.base::com-new-chat)
            nil)
 
     ;; 5. 参数解析：mode 走 FIND-MODE、member/or/integer/string 各按各的读法。
     (check "mode 参数按名字解析"
-           (eikonal.clim.base::parse-command-argument
-            'eikonal.clim.base::mode "chat-input-mode" nil)
-           eikonal.clim.base::chat-input-mode)
+           (eikonal.editor.base::parse-command-argument
+            'eikonal.editor.base::mode "chat-input-mode" nil)
+           eikonal.editor.base::chat-input-mode)
     (check "(member ...) 按名字解析（larger）"
-           (eikonal.clim.base::parse-command-argument
+           (eikonal.editor.base::parse-command-argument
             '(or integer (member :smaller :larger :normal)) "larger" nil)
            :larger)
     (check "or 里的 integer（3）"
-           (eikonal.clim.base::parse-command-argument
+           (eikonal.editor.base::parse-command-argument
             '(or integer (member :smaller :larger :normal)) "3" nil)
            3)
     (check "string 原样"
-           (eikonal.clim.base::parse-command-argument 'string "hi there" nil)
+           (eikonal.editor.base::parse-command-argument 'string "hi there" nil)
            "hi there")
     (check "空输入用默认值"
-           (eikonal.clim.base::parse-command-argument 'string "" "fallback")
+           (eikonal.editor.base::parse-command-argument 'string "" "fallback")
            "fallback")
 
     ;; 6. 补全候选：mode 的名字、member 的小写拼写。
     (check "mode 的补全里有 chat-input-mode"
            (and (member "chat-input-mode"
-                        (eikonal.clim.base::command-argument-completions
-                         'eikonal.clim.base::mode)
+                        (eikonal.editor.base::command-argument-completions
+                         'eikonal.editor.base::mode)
                         :test #'string=)
                 t)
            t)
     (check "member 的补全是小写"
-           (eikonal.clim.base::command-argument-completions
+           (eikonal.editor.base::command-argument-completions
             '(member :smaller :larger :normal))
            '("smaller" "larger" "normal")))
 

@@ -14,8 +14,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-panel-look/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.render" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.render" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -51,24 +51,24 @@
           (round (+ x (eikonal.clim:bounding-rectangle-width pane)))
           (round (+ y (eikonal.clim:bounding-rectangle-height pane))))))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "panel look probe")
 (loop repeat 80
-      until (and *climacs* (eikonal.clim.base::frame-chat-transcript *climacs*))
+      until (and *eikonal* (eikonal.editor.base::frame-chat-transcript *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
-(defparameter *transcript* (eikonal.clim.base::frame-chat-transcript *climacs*))
+(defparameter *transcript* (eikonal.editor.base::frame-chat-transcript *eikonal*))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 造一段**默认状态**的短对话（会话不登记、不落盘）
 ;;; ---------------------------------------------------------------------------
 
-(let ((session (eikonal.clim.base::frame-chat-session *climacs*)))
+(let ((session (eikonal.editor.base::frame-chat-session *eikonal*)))
   (setf (eikonal.chat:chat-session-state session) :idle)
   (setf (eikonal.chat::%chat-message-list session) nil)
   (flet ((add (role text &rest args)
@@ -86,7 +86,7 @@
     (add-tool "已更新 notes.txt。" :tool-result "edit")
     (add :assistant "已经改好了。**标题**现在是「项目笔记（新版）」，正文没有动。"
          :kind :text :final-p t)))
-(eikonal.clim.base::refresh-chat-transcript *climacs*)
+(eikonal.editor.base::refresh-chat-transcript *eikonal*)
 (sleep 1.5)
 
 ;;; ---------------------------------------------------------------------------
@@ -147,8 +147,8 @@
 
 ;;; 像素复核：窗格顶上那 8 行该是干净的白底（框的上边与字都不该出现在那里）。
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                (eikonal.clim:frame-top-level-sheet *climacs*)))
-       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+                (eikonal.clim:frame-top-level-sheet *eikonal*)))
+       (image (and mirror (eikonal.clim.render:image-mirror-image mirror)))
        (array (and image (climi::pattern-array image)))
        (inked 0))
   (when array
@@ -164,17 +164,17 @@
          (format nil "~a 个有色像素" inked)))
 
 ;;; 输入框空着时的占位提示（dsh web 的 composer placeholder）。
-(let* ((input (eikonal.clim.base::frame-chat-input *climacs*))
+(let* ((input (eikonal.editor.base::frame-chat-input *eikonal*))
        (view (eikonal.clim:stream-default-view input))
        (mirror (eikonal.clim:sheet-direct-mirror
-                (eikonal.clim:frame-top-level-sheet *climacs*)))
-       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+                (eikonal.clim:frame-top-level-sheet *eikonal*)))
+       (image (and mirror (eikonal.clim.render:image-mirror-image mirror)))
        (array (and image (climi::pattern-array image)))
        (rect (pane-rect input))
        (gray 0))
   (check "空输入框的视图上带着占位提示（view-placeholder）"
-         (string= "发消息…" (eikonal.clim.base:view-placeholder view))
-         (format nil "~s" (eikonal.clim.base:view-placeholder view)))
+         (string= "发消息…" (eikonal.editor.base:view-placeholder view))
+         (format nil "~s" (eikonal.editor.base:view-placeholder view)))
   (when array
     (loop for y from (second rect) below (min (+ (second rect) 45)
                                               (climi::pattern-height image))
@@ -191,7 +191,7 @@
          (and array (> gray 50))
          (format nil "~a 个灰色像素" gray))
   ;; 输入框外面那张卡片：8 像素留白 + 1 像素淡灰边（照 dsh web 的 composer）。
-  (let* ((rack (eikonal.clim.base::frame-chat-rack *climacs*))
+  (let* ((rack (eikonal.editor.base::frame-chat-rack *eikonal*))
          (rack-rect (pane-rect rack))
          (border 0))
     (check "输入框左边缩进 17 像素（16 留白 + 1 边框）"
@@ -233,8 +233,8 @@
 
 ;;; 留一张图给人看。
 (let* ((mirror (eikonal.clim:sheet-direct-mirror
-                (eikonal.clim:frame-top-level-sheet *climacs*)))
-       (image (and mirror (eikonal.mcclim.render:image-mirror-image mirror)))
+                (eikonal.clim:frame-top-level-sheet *eikonal*)))
+       (image (and mirror (eikonal.clim.render:image-mirror-image mirror)))
        (ppm (and image (write-ppm image
                                   "/home/crf/.quicklisp/local-projects/eikonal/dev/snapshots/panel-look.ppm"))))
   (format t "~&@@@ 抓图 -> ~a~%" ppm))

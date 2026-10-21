@@ -21,9 +21,9 @@
 
 (handler-bind ((warning #'muffle-warning))
   ;; 图标在 eikonal.clim 里（CHAT-ICONS.LISP），离屏渲染那套在 raster.image 里 ——
-  ;; 与 check-glyph-dump.lisp 同一个后端（SDL2 软件后端同款 mcclim-render + TTF）。
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  ;; 与 check-glyph-dump.lisp 同一个后端（SDL2 软件后端同款 eikonal.clim.render + TTF）。
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *icon-categories*
   '(:think :search :globe :browse :terminal :edit :code :checklist :question :generic)
@@ -37,7 +37,7 @@
 
 墨的判法与 CHECK-GLYPH-DUMP 那套一致：不透明、且红/绿都很暗。蓝鲸鱼的红绿也是 0，
 所以这个判法对蓝墨同样成立。"
-  (let* ((size eikonal.clim.base::+chat-icon-box+)
+  (let* ((size eikonal.editor.base::+chat-icon-box+)
          (image (eikonal.clim.extensions:with-output-to-drawing-stream
                      (stream :raster :pattern :width size :height size)
                    (funcall draw stream)))
@@ -58,7 +58,7 @@
   "把 CATEGORY 的图标渲染进 +CHAT-ICON-BOX+ 的方框，打印点阵并回答墨点数。"
   (multiple-value-bind (pixels w h)
       (icon-pixels (lambda (stream)
-                     (eikonal.clim.base::chat-draw-category-icon stream category 0 0)))
+                     (eikonal.editor.base::chat-draw-category-icon stream category 0 0)))
     (format t "~&@@@ ===== ~a (~ax~a) =====" category w h)
     (dotimes (y h)
       (let ((line (make-string w :initial-element #\space)))
@@ -72,10 +72,10 @@
   "运行鲸鱼那一帧（整数 0–59，或 :STATIC 表示静态 SVG 回退）画出来的墨点表。"
   (icon-pixels
    (lambda (stream)
-     (let ((size eikonal.clim.base::+chat-icon-box+))
+     (let ((size eikonal.editor.base::+chat-icon-box+))
        (if (eq frame :static)
-           (eikonal.clim.base::chat-draw-whale-icon stream 0 0 size)
-           (eikonal.clim.base::chat-draw-whale-frame stream 0 0 size frame))))))
+           (eikonal.editor.base::chat-draw-whale-icon stream 0 0 size)
+           (eikonal.editor.base::chat-draw-whale-frame stream 0 0 size frame))))))
 
 (let ((failures 0))
   (flet ((check (name ok &optional detail)

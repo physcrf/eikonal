@@ -59,9 +59,9 @@
     ;; Separator to prevent cursors from merging.
     (when empty-region?
       (c:insert-item end-cursor #\|)
-      (when (typep end-cursor 'eikonal.cluffer.standard.line:left-sticky-cursor)
+      (when (typep end-cursor 'eikonal.cluffer.standard-line:left-sticky-cursor)
         (c:forward-item end-cursor))
-      (when (typep start-cursor 'eikonal.cluffer.standard.line:right-sticky-cursor)
+      (when (typep start-cursor 'eikonal.cluffer.standard-line:right-sticky-cursor)
         (c:backward-item start-cursor)))
     (apply #'insert-words-fill start-cursor words args)
     (delete-range start-cursor end-cursor)

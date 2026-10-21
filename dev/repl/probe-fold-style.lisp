@@ -22,25 +22,25 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-fold-style-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 20)) until (funcall predicate) do (sleep 0.05))
   (funcall predicate))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "fold style probe")
-(wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)) :seconds 30)
+(wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)) :seconds 30)
 (sleep 4)
 
-(defparameter *frame* *climacs*)
+(defparameter *frame* *eikonal*)
 
 ;;; ---------------------------------------------------------------------------
-;;; 像素工具（与 dev/repl/climacs-tools.lisp 那套同一个写法；这里自带一份，不依赖常驻 REPL）
+;;; 像素工具（与 dev/repl/eikonal-tools.lisp 那套同一个写法；这里自带一份，不依赖常驻 REPL）
 ;;; ---------------------------------------------------------------------------
 
 (defun mirror-image (&optional frame)
@@ -49,10 +49,10 @@
                       (ignore-errors
                         (eikonal.clim:sheet-direct-mirror
                          (eikonal.clim:frame-top-level-sheet frame))))))
-    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+    (and mirror (eikonal.clim.render:image-mirror-image mirror))))
 
 (defun write-ppm (image path)
-  "把 IMAGE 写成 P6 PPM（写法与 climacs-tools.lisp 那份一致）。"
+  "把 IMAGE 写成 P6 PPM（写法与 eikonal-tools.lisp 那份一致）。"
   (let ((array (climi::pattern-array image))
         (w (climi::pattern-width image))
         (h (climi::pattern-height image)))
@@ -172,7 +172,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
 
 (defun fold-boxes (transcript)
   "折叠区间那条 y 上、类名带 BORDER 的记录，给一份 (x1 y1 x2 y2)。"
-  (let* ((region (first (eikonal.clim.base::chat-transcript-folded-regions transcript)))
+  (let* ((region (first (eikonal.editor.base::chat-transcript-folded-regions transcript)))
          (y (and region (/ (+ (second region) (third region)) 2))))
     (when y
       (let ((hits nil))
@@ -190,8 +190,8 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
 (defun analyse-once (label)
   "重画一遍，量三件事并打印。"
   (let* ((frame *frame*)
-         (transcript (eikonal.clim.base::frame-chat-transcript frame)))
-    (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))
+         (transcript (eikonal.editor.base::frame-chat-transcript frame)))
+    (eikonal.clim:execute-frame-command frame '(eikonal.editor.base::com-chat-refresh))
     (sleep 1.2)
     (let* ((image (mirror-image frame))
            (array (and image (climi::pattern-array image)))
@@ -205,7 +205,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
       (format t "~&@@@ 镜像 ~ax~a~%" iw ih)
       (format t "~&@@@ 整图有墨的行段（图像行号）：~s~%" (ink-row-ranges array))
       (format t "~&@@@ 折叠区间（流坐标）：~s~%"
-              (eikonal.clim.base::chat-transcript-folded-regions transcript))
+              (eikonal.editor.base::chat-transcript-folded-regions transcript))
       (multiple-value-bind (nx ny)
           (eikonal.clim:transform-position
            (eikonal.clim:sheet-native-transformation transcript) 0 0)
@@ -216,7 +216,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
           (format t "~&@@@ 面板原点=(~,1f ~,1f) 宽=~,1f 右沿=~,1f~%" nx ny pane-w pane-right)
           (if (null box)
               (format t "~&@@@ 没找到框记录（折叠区间=~s）~%"
-                      (eikonal.clim.base::chat-transcript-folded-regions transcript))
+                      (eikonal.editor.base::chat-transcript-folded-regions transcript))
               (destructuring-bind (bx1 by1 bx2 by2) box
                 (let ((wx1 (+ nx bx1)) (wy1 (+ ny by1))
                       (wx2 (+ nx bx2)) (wy2 (+ ny by2)))
@@ -266,15 +266,15 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
                                     (if flip "翻转" "正向"))))))))))))))
 
 (let* ((frame *frame*)
-       (session (eikonal.clim.base::frame-chat-session frame)))
+       (session (eikonal.editor.base::frame-chat-session frame)))
   (unless session
     (setf session (eikonal.chat:make-chat-session)
-          (eikonal.clim.base::frame-chat-session frame) session))
+          (eikonal.editor.base::frame-chat-session frame) session))
   (eikonal.chat:chat-append-message session :assistant "正式回答一")
   (eikonal.chat:chat-append-message
    session :assistant "这是一条会被折起来的思考正文，用来量行首那个图标有多大。" :kind :reasoning)
   (eikonal.chat:chat-append-message session :assistant "正式回答二")
-  (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))
+  (eikonal.clim:execute-frame-command frame '(eikonal.editor.base::com-chat-refresh))
   (sleep 1.5)
   (analyse-once "带图标的那条折叠行")
   (let ((image (mirror-image frame)))
@@ -289,7 +289,7 @@ chat-fold-item-ink），折叠框原来那圈边框也是同一支墨 —— 按
   (eikonal.chat:chat-append-message
    session :assistant "第二条思考：并成串之后那一行只有总账，没有图标。" :kind :reasoning)
   (eikonal.chat:chat-append-message session :assistant "正式回答三")
-  (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))
+  (eikonal.clim:execute-frame-command frame '(eikonal.editor.base::com-chat-refresh))
   (sleep 1.5)
   (analyse-once "并成串的总账行（没有图标）")
   (let ((image (mirror-image frame)))

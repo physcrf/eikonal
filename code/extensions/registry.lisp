@@ -46,7 +46,7 @@
      :file-types ())
     ("rich-text"
      :description "富文本对象：缓冲区之外的属性表与行内对象"
-     :systems ("eikonal.rich.text")
+     :systems ("eikonal.rich-text")
      :modes ()
      :file-types ())
     ("image"

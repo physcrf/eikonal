@@ -1,9 +1,9 @@
 ;;; 在常驻 REPL 里跑：面板里**模型问人**这一圈真的通 —— 它问，你在面板的选择框里按 ↑/↓
 ;;; 选、回车确认，回合接着走完（见 GUI 的 QUESTIONS.LISP 与 CODE/CHAT/DSH 的问答一节）。
 ;;;
-;;;   # 凭据由 ~/.eikonal.d/config.lisp 在 MAKE-CLIMACS-FRAME 里读入（像开窗时那样），无需 shell source
-;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./climacs-repl-up.sh
-;;;   ./repl-eval.sh climacs-tools.lisp                # 先装工具（本文件用其中的 FIND-TEXT-PANE）
+;;;   # 凭据由 ~/.eikonal.d/config.lisp 在 MAKE-EIKONAL-FRAME 里读入（像开窗时那样），无需 shell source
+;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./eikonal-repl-up.sh
+;;;   ./repl-eval.sh eikonal-tools.lisp                # 先装工具（本文件用其中的 FIND-TEXT-PANE）
 ;;;   ./repl-eval.sh check-live-chat-harness-question.lisp
 ;;;
 ;;; **这一份真连模型**（要凭据与网络），而且真的开窗：验的是
@@ -71,26 +71,26 @@
 (let ((backend (eikonal.chat:find-chat-backend "harness")))
   (live-check "dsh 后端登记在案，档 = STANDARD"
               (and backend
-                   (eq (eikonal.chat.harness:harness-chat-backend-profile backend) :standard)))
+                   (eq (eikonal.chat.harness:harness.chat.backend.profile backend) :standard)))
   (live-check "界面已经把问题钩子装上（CHAT:*USER-QUESTION-ANSWERER*）"
               (not (null eikonal.chat:*user-question-answerer*))))
 
-(start-climacs)
+(start-eikonal)
 
 (defun pending-question ()
-  (on-frame-result (lambda () (eikonal.clim.base::frame-user-question *frame*))))
+  (on-frame-result (lambda () (eikonal.editor.base::frame-user-question *frame*))))
 
 (defun session-state ()
   (on-frame-result
    (lambda ()
      (eikonal.chat:chat-session-state
-      (eikonal.clim.base::frame-chat-session *frame*)))))
+      (eikonal.editor.base::frame-chat-session *frame*)))))
 
 (defun session-messages ()
   (on-frame-result
    (lambda ()
      (eikonal.chat:chat-session-messages
-      (eikonal.clim.base::frame-chat-session *frame*)))))
+      (eikonal.editor.base::frame-chat-session *frame*)))))
 
 (defun question-messages ()
   (remove-if-not (lambda (message)
@@ -122,7 +122,7 @@
             (wait-until (lambda () (pending-question)) :timeout 240)
             (let ((pending (pending-question)))
               (format nil "~s" (and pending
-                                    (getf (eikonal.clim.base::pending-question-request pending)
+                                    (getf (eikonal.editor.base::pending-question-request pending)
                                           :questions)))))
 
 (live-check "问题也写进了面板（一条 :QUESTION）"
@@ -137,13 +137,13 @@
             (wait-until (lambda ()
                           (let ((pending (pending-question)))
                             (and pending
-                                 (eikonal.clim.base::pending-question-choice pending))))
+                                 (eikonal.editor.base::pending-question-choice pending))))
                         :timeout 30)
             (let* ((pending (pending-question))
                    (choice (and pending
-                                (eikonal.clim.base::pending-question-choice pending))))
+                                (eikonal.editor.base::pending-question-choice pending))))
               (format nil "~s" (and choice
-                                    (eikonal.clim.base::question-choice-labels choice)))))
+                                    (eikonal.editor.base::question-choice-labels choice)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 在面板的选择框里选一个

@@ -14,9 +14,9 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-icons-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.editor" :silent t)
   ;; 图标带那一条走 :RASTER 后端（离屏渲染），与 check-chat-icons.lisp 同一个后端。
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *out* "/home/crf/.quicklisp/local-projects/_icon-cmp/panel-icons.ppm")
 
@@ -24,7 +24,7 @@
   "整幅窗口镜像（与 probe-chat-panel.lisp 同一个取法）。"
   (let ((mirror (eikonal.clim:sheet-direct-mirror
                  (eikonal.clim:frame-top-level-sheet frame))))
-    (and mirror (eikonal.mcclim.render:image-mirror-image mirror))))
+    (and mirror (eikonal.clim.render:image-mirror-image mirror))))
 
 (defun write-ppm (image path)
   "把镜像写成 P6 PPM，回答 PATH。"
@@ -44,18 +44,18 @@
               (write-byte (ldb (byte 8 0) pixel) out)))))))
   path)
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "chat icons probe")
 
-(loop repeat 60 until (and *climacs* (eikonal.clim.base::frame-chat-transcript *climacs*))
+(loop repeat 60 until (and *eikonal* (eikonal.editor.base::frame-chat-transcript *eikonal*))
       do (sleep 0.5))
 (sleep 3)
 
-(let* ((session (eikonal.clim.base::frame-chat-session *climacs*))
+(let* ((session (eikonal.editor.base::frame-chat-session *eikonal*))
        ;; 工具名 → 那一档（见 EIKONAL.CHAT 的 CHAT-TOOL-DISPLAY-CATEGORY）。每行都用**真**工具名，
        ;; 这样档位是函数自己认出来的，不是这里替它选的。
        (rows '(("grep foo" . "Grep")            ; :search 放大镜
@@ -77,17 +77,17 @@
   (eikonal.chat:chat-append-message session :assistant "回答里也带一行思考的样张")
   ;; 那个过程串默认收着（总账行没有图标，与 dsh web 一致），要**展开**才看得见每一条
   ;; 自己的图标 —— 这一张图看的就是它们。
-  (eikonal.clim.base::set-all-chat-message-expanded session t)
-  (eikonal.clim.base::refresh-chat-transcript *climacs*)
+  (eikonal.editor.base::set-all-chat-message-expanded session t)
+  (eikonal.editor.base::refresh-chat-transcript *eikonal*)
   (sleep 1.5)
-  (let ((image (mirror-image *climacs*)))
+  (let ((image (mirror-image *eikonal*)))
     (if image
         (format t "~&@@@ 抓到图标样张 -> ~a~%" (write-ppm image *out*))
         (format t "~&@@@ 抓不到镜像~%")))
   ;; 再来一条**只有图标**的带子（十档并排、离屏渲染）：对比图要用它，别从面板截图里抠。
   (let* ((categories '(:think :search :globe :browse :terminal :edit :code
                        :checklist :question :generic))
-         (box eikonal.clim.base::+chat-icon-box+)
+         (box eikonal.editor.base::+chat-icon-box+)
          (gap 8)
          (width (+ (* (length categories) box) (* (1- (length categories)) gap)))
          (strip (eikonal.clim.extensions:with-output-to-drawing-stream
@@ -95,7 +95,7 @@
                   (loop for category in categories
                         for index from 0
                         do (eikonal.clim:with-translation (stream (* index (+ box gap)) 0)
-                             (eikonal.clim.base::chat-draw-category-icon stream category 0 0))))))
+                             (eikonal.editor.base::chat-draw-category-icon stream category 0 0))))))
     (format t "~&@@@ 图标带 -> ~a~%"
             (write-ppm strip "/home/crf/.quicklisp/local-projects/_icon-cmp/icon-strip.ppm")))
   (finish-output)

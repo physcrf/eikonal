@@ -2,12 +2,12 @@
 \pagenumbering{arabic}
 
 \sysname{} is an \emacs{}-like editor written entirely in
-\commonlisp{}.  It is a complete rewrite of the \climacs{} text
+\commonlisp{}.  It is a complete rewrite of the \eikonal{} text
 editor.
 
-\climacs{} gave us some significant experience with writing a text
+\eikonal{} gave us some significant experience with writing a text
 editor, and we think we can improve on a number of aspects of it.  As
-a result, there are some major differences between \climacs{} and
+a result, there are some major differences between \eikonal{} and
 \sysname{}:
 
 \begin{itemize}
@@ -16,12 +16,12 @@ a result, there are some major differences between \climacs{} and
   new buffer representation will have better performance, especially
   on large buffers, and it will make it easier to write sophisticated
   parsers for buffer contents.
-\item The incremental parser for \commonlisp{} syntax of \climacs{} is
+\item The incremental parser for \commonlisp{} syntax of \eikonal{} is
   very hard to maintain, and while it is better than that of \emacs{},
   it is still not good enough.  \sysname{} therefore keeps its core
   language-neutral: the core ships no syntax analyzer of its own, and
   every language enters as an extension through a single entry point.
-\item \climacs{} depends on \mcclim{} for its graphic user interface.
+\item \eikonal{} depends on \mcclim{} for its graphic user interface.
   \sysname{} separates the editor core from the user interface: the
   core is language-neutral and independent of any particular interface
   library, and the user interface is a separate layer on top of it.

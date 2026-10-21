@@ -9,8 +9,8 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t)
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t)
   (ql:quickload "eikonal.math" :silent t))
 
 (defparameter *checks* 0)
@@ -41,11 +41,11 @@
 (defun draw-formula-alone (expression &key (x 20) (baseline 120)
                                          (width 400) (height 200) ink)
   (let ((object (formula expression :ink ink)))
-    (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (canvas :width width :height height)
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern (canvas :width width :height height)
       (multiple-value-bind (w ascent descent)
           (eikonal.math:formula-size object)
         (declare (ignore w descent))
-        (eikonal.clim.base:draw-inline-object
+        (eikonal.editor.base:draw-inline-object
          object canvas x baseline ascent)))))
 
 (defun dark-p (pixel)
@@ -124,22 +124,22 @@
 (format t "~&@@@ 对象：~s~%@@@ 度量：~s~%" *object* (size *quadratic*))
 
 (check "公式是 Lisp 对象（inline-object-p）"
-       (eikonal.clim.base:inline-object-p *object*))
+       (eikonal.editor.base:inline-object-p *object*))
 (check "它的 presentation 类型是 MATH-FORMULA"
-       (eq (eikonal.clim.base:inline-object-presentation-type *object*)
+       (eq (eikonal.editor.base:inline-object-presentation-type *object*)
            'eikonal.math::math-formula)
-       (format nil "~s" (eikonal.clim.base:inline-object-presentation-type
+       (format nil "~s" (eikonal.editor.base:inline-object-presentation-type
                          *object*)))
 
 ;; 画进 recording stream：应当记下一个 presentation，而且东西真的画出来了
 (defparameter *recorded* nil)
 (defparameter *record-ink* nil)
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
+(eikonal.clim.raster-image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
   (let ((record (eikonal.clim:with-output-to-output-record (canvas)
-                  (eikonal.clim.base:present-inline-object
+                  (eikonal.editor.base:present-inline-object
                    *object* canvas 20 150
                    (second (multiple-value-list
-                            (eikonal.clim.base:inline-object-metrics
+                            (eikonal.editor.base:inline-object-metrics
                              *object* canvas)))))))
     (let ((presentations 0))
       (eikonal.clim:map-over-output-records
@@ -156,7 +156,7 @@
 
 ;; (eikonal.clim:present ...) 在光标处画，并把光标推过去
 (defparameter *present-width* nil)
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
+(eikonal.clim.raster-image:with-output-to-rgba-pattern (canvas :width 400 :height 200)
   (let ((x0 (eikonal.clim:stream-cursor-position canvas)))
     (eikonal.clim:present *fraction* 'eikonal.math::math-formula :stream canvas)
     (setf *present-width* (- (eikonal.clim:stream-cursor-position canvas) x0))))
@@ -416,7 +416,7 @@
 
 (defparameter *document-buffer*
   (eikonal.base:make-empty-standard-buffer))
-(eikonal.clim.base:insert-document *document-buffer* *document*)
+(eikonal.editor.base:insert-document *document-buffer* *document*)
 
 (let ((items (loop for line from 0 below (eikonal.cluffer:line-count *document-buffer*)
                    append (coerce (eikonal.cluffer:items
@@ -461,7 +461,7 @@
   "把一串 .eik 文本**载入**成一块缓冲区（走真流，但不开文件）。"
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (with-input-from-string (stream text)
-      (eikonal.clim.base:insert-document
+      (eikonal.editor.base:insert-document
        buffer (eikonal.base:document-elements
                (eikonal.base:load-document-from-stream stream))))
     buffer))
@@ -500,11 +500,11 @@
        (string= (eikonal.base:buffer-text *document-buffer*)
                 (eikonal.base:buffer-text *back-buffer*)))
 
-;; 颜色是 CLIM 的对象（不是普通数据），写它的是 **McCLIM 自己的 MAKE-LOAD-FORM**
+;; 颜色是 CLIM 的对象（不是普通数据），写它的是 **CLIM 自己的 MAKE-LOAD-FORM**
 ;; （命名颜色连名字一起保住：`(climi::make-named-color '"red" …)`），我们这边一句都不用
 ;; 写。分量照样对得上。
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.clim.base:insert-document
+  (eikonal.editor.base:insert-document
    buffer (list (formula '(frac 1 2) :ink eikonal.clim:+red+)))
   (let ((text (document-file-text buffer)))
     (check "颜色是它自己的构造形式，不是对象的打印形式"
@@ -534,7 +534,7 @@
 
 (let* ((object (eikonal.math:make-math-formula '(= x 1)))
        (buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.clim.base:insert-document buffer (list "x " object))
+  (eikonal.editor.base:insert-document buffer (list "x " object))
   (check "光标处公式能被找到"
          (eq object (eikonal.math:formula-at-point buffer))))
 

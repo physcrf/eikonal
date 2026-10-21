@@ -1,4 +1,4 @@
-;;; Build (and optionally launch) eikonal on the local McCLIM checkout.
+;;; Build (and optionally launch) eikonal on the local CLIM checkout.
 ;;;
 ;;; The core editor is language-neutral: it never loads a syntax analyzer, and
 ;;; language support enters only through EIKONAL.EXTENSIONS.ASD.  This
@@ -16,8 +16,8 @@
 (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))
 
 (format t "~&=== 核心依赖（语言中立）解析结果 ===~%")
-(dolist (name '("eikonal.mcclim" "eikonal.clim.core" "eikonal.cluffer" "eikonal.text.editing"
-                "eikonal.syntax.fundamental" "eikonal.clim"))
+(dolist (name '("eikonal.clim" "eikonal.clim.core" "eikonal.cluffer" "eikonal.text.editing"
+                "eikonal.syntax.fundamental" "eikonal.editor"))
   (let ((system (asdf:find-system name nil)))
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
@@ -29,7 +29,7 @@
 (format t "~&=== 扩展（默认不加载）===~%")
 (dolist (name '("eikonal.extensions"
                 "eikonal.math"
-                "eikonal.rich.text"
+                "eikonal.rich-text"
                 ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
                 ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
                 "eikonal.chat.harness"))
@@ -40,7 +40,7 @@
 (handler-bind ((warning #'muffle-warning))
   (handler-case
       (progn
-        (ql:quickload "eikonal.clim" :silent t)
+        (ql:quickload "eikonal.editor" :silent t)
         (format t "~&=== BUILD-OK ===~%"))
     (error (c)
       (format t "~&=== BUILD-FAILED: ~a ===~%" c)
@@ -48,7 +48,7 @@
 
 ;;; Assert that the core really did not drag any extension in: extensions are
 ;;; always loaded explicitly.
-(let ((leaked (loop for name in '("eikonal.extensions" "eikonal.math" "eikonal.rich.text"
+(let ((leaked (loop for name in '("eikonal.extensions" "eikonal.math" "eikonal.rich-text"
                                   "eikonal.chat.harness")
                     for system = (asdf:find-system name nil)
                     when (and system (asdf:component-loaded-p system))
@@ -100,7 +100,7 @@
                    ;; the line above - writing `eikonal.chat.harness:...` here is a
                    ;; read-time "Package EIKONAL.CHAT.HARNESS does not exist".
                    (profile (and backend
-                                 (let ((reader (find-symbol "HARNESS-CHAT-BACKEND-PROFILE"
+                                 (let ((reader (find-symbol "HARNESS.CHAT.BACKEND.PROFILE"
                                                             "EIKONAL.CHAT.HARNESS")))
                                    (and reader (fboundp reader) (funcall reader backend))))))
               (format t "~&=== CHAT-BACKEND-LOADED: ~a (~a) ===~%"
@@ -141,7 +141,7 @@
          (finish-output *error-output*))
         (uiop:quit 3)))
 
-(handler-case (eikonal.clim.base:climacs)
+(handler-case (eikonal.editor.base:eikonal)
   (error (c)
     (ignore-errors
      (format *error-output* "~&!!! UNHANDLED (outer) ~a~%   ~a~%" (type-of c) c)

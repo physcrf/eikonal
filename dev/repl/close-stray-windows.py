@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""关掉屏幕上的 climacs 僵尸窗口。
+"""关掉屏幕上的 eikonal 僵尸窗口。
 
 客户端被强杀（kill -9 / job 被杀）时，窗口有可能留在屏幕上：mutter 的边框没有回收，
 而边框窗口没有客户端可接收「关闭」请求，于是点关闭没反应。这个脚本直接跟 X 说话：
@@ -39,7 +39,7 @@ def windows(pattern):
 
 clients = windows(r'\("sbcl" "sbcl"\)')
 frames = windows(r'\("mutter-x11-frames" "mutter-x11-frames"\)')
-print("climacs 客户区:", clients or "无", " mutter 边框:", frames or "无")
+print("eikonal 客户区:", clients or "无", " mutter 边框:", frames or "无")
 if not CLOSE:
     print("加上 --close 才会动手")
     sys.exit(0)

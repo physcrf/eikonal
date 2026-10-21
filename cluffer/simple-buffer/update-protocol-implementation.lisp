@@ -1,4 +1,4 @@
-(cl:in-package #:eikonal.cluffer.simple.buffer)
+(cl:in-package #:eikonal.cluffer.simple-buffer)
 
 (defmethod eikonal.cluffer:update
     ((buffer buffer) time sync skip modify create)

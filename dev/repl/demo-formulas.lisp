@@ -1,6 +1,6 @@
 ;;; demo-formulas.lisp — 把公式扩展现在画得出的东西铺进缓冲区，用眼睛看效果。
 ;;;
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh demo-formulas.lisp
 ;;;
 ;;; 十节，覆盖 `math-objects.lisp` 文件头那张形式表里的每一种写法：
@@ -203,7 +203,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun current-view ()
-  (eikonal.clim.base:climacs-view
+  (eikonal.editor.base:eikonal.view
    (eikonal.clim:stream-default-view (find-text-pane *frame*))))
 
 (defun current-clim-view ()
@@ -213,15 +213,15 @@
 
 ;; 重开一个 frame：干净的 scratch 缓冲区（也是停掉上一个窗口的机会）。
 (when (and (boundp '*frame*) *frame*)
-  (ignore-errors (stop-climacs *frame*)))
-(start-climacs)
+  (ignore-errors (stop-eikonal *frame*)))
+(start-eikonal)
 (sleep 2)
 
 (on-frame-result
  (lambda ()
    (let* ((view (current-view))
           (buffer (eikonal.base:buffer (eikonal.base:analyzer view))))
-     (eikonal.clim.base:insert-document buffer (formulas-document))
+     (eikonal.editor.base:insert-document buffer (formulas-document))
      (setf (eikonal.esclados.utils:name buffer) "formulas")
      (format t "~&@@@ 缓冲区里铺了 ~a 行，其中非字符对象 ~a 个~%"
              (eikonal.cluffer:line-count buffer)
@@ -239,10 +239,10 @@
         (on-frame-result
          (lambda ()
            (let* ((clim-view (current-clim-view))
-                  (view (eikonal.clim.base:climacs-view clim-view))
+                  (view (eikonal.editor.base:eikonal.view clim-view))
                   (buffer (eikonal.base:buffer (eikonal.base:analyzer view))))
              (loop for n from 0 below (eikonal.cluffer:line-count buffer)
-                   collect (round (eikonal.clim.base:view-line-height clim-view n)))))))
+                   collect (round (eikonal.editor.base:view-line-height clim-view n)))))))
 (format t "~&@@@ 窗口里应当是：数字与比例 / 算术与关系（含 ASCII 拼法）/ 上下标·根号·二项式 / ~
 十个重音 / 六种括号各套矩阵（都包住矩阵）/ 大运算符（上下限叠放，显示器变体不是乱码）/ ~
 矩阵·方程组·行列式 / 函数名·lim·div·mod / 希腊字母与符号表 / 六个真式子~%")

@@ -1,4 +1,4 @@
-;;; 审计：聊天折叠行的 CLIM presentation（code/gui/mcclim-esa/chat-render.lisp）
+;;; 审计：聊天折叠行的 CLIM presentation（code/gui/clim-esa/chat-render.lisp）
 ;;; —— 无窗：用 raster 输出记录，只验 presentation 被记在消息对象上。
 ;;;
 ;;;   sbcl --non-interactive --load check-chat-presentation.lisp
@@ -7,8 +7,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -25,15 +25,15 @@
                 :kind :tool-result
                 :tool-name "read")))
   (check "消息的 presentation 类型已登记"
-         (not (null (eikonal.clim.base:inline-object-presentation-type message))))
+         (not (null (eikonal.editor.base:inline-object-presentation-type message))))
   (check "类型名是 chat-message-presentation"
-         (eq 'eikonal.clim.base::chat-message-presentation
-             (eikonal.clim.base:inline-object-presentation-type message)))
+         (eq 'eikonal.editor.base::chat-message-presentation
+             (eikonal.editor.base:inline-object-presentation-type message)))
 
-  (eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 400 :height 100)
+  (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 400 :height 100)
     (let ((record
             (eikonal.clim:with-output-to-output-record (stream)
-              (eikonal.clim.base:present-text-span message stream 10 10 200 30))))
+              (eikonal.editor.base:present-text-span message stream 10 10 200 30))))
       (eikonal.clim:map-over-output-records
        (lambda (child)
          (when (typep child 'eikonal.clim:presentation)
@@ -46,8 +46,8 @@
 
 (check "Shift+左键的 translator 已登记"
        (not (null (eikonal.clim:find-presentation-translator
-                   'eikonal.clim.base::chat-message->com-describe-chat-message
-                   'eikonal.clim.base::global-table))))
+                   'eikonal.editor.base::chat-message->com-describe-chat-message
+                   'eikonal.editor.base::global-table))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

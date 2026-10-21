@@ -20,19 +20,19 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-fold-margin-probe/")
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t))
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 20)) until (funcall predicate) do (sleep 0.05))
   (funcall predicate))
 
-(defparameter *climacs* nil)
+(defparameter *eikonal* nil)
 (eikonal.clim.sys:make-process
  (lambda ()
-   (setf *climacs* (eikonal.clim:make-application-frame 'eikonal.clim.base::climacs))
-   (eikonal.clim:run-frame-top-level *climacs*))
+   (setf *eikonal* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *eikonal*))
  :name "fold margin probe")
-(wait-until (lambda () (typep *climacs* 'eikonal.clim:application-frame)) :seconds 30)
+(wait-until (lambda () (typep *eikonal* 'eikonal.clim:application-frame)) :seconds 30)
 (sleep 4)
 
 (defun record-children (record)
@@ -49,7 +49,7 @@
 
 (defun fold-boxes (transcript)
   "折叠区间那条 y 上、类名带 BORDER 的记录，按 x2 从大到小给 (类名 x1 x2)。"
-  (let* ((region (first (eikonal.clim.base::chat-transcript-folded-regions transcript)))
+  (let* ((region (first (eikonal.editor.base::chat-transcript-folded-regions transcript)))
          (y (and region (/ (+ (second region) (third region)) 2))))
     (when y
       (let ((hits nil))
@@ -63,13 +63,13 @@
         (sort hits #'> :key #'third)))))
 
 (defun refresh (frame)
-  (eikonal.clim:execute-frame-command frame '(eikonal.clim.base::com-chat-refresh))
+  (eikonal.clim:execute-frame-command frame '(eikonal.editor.base::com-chat-refresh))
   (sleep 0.8))
 
-(let* ((frame *climacs*)
-       (transcript (eikonal.clim.base::frame-chat-transcript frame))
+(let* ((frame *eikonal*)
+       (transcript (eikonal.editor.base::frame-chat-transcript frame))
        (top (eikonal.clim:frame-top-level-sheet frame))
-       (session (eikonal.clim.base::frame-chat-session frame)))
+       (session (eikonal.editor.base::frame-chat-session frame)))
   (eikonal.chat:chat-append-message session :assistant "正式回答一")
   (eikonal.chat:chat-append-message
    session :assistant "这是一条会被折起来的思考正文，用来量折叠框的右沿究竟落在哪里。"
@@ -77,7 +77,7 @@
   (eikonal.chat:chat-append-message session :assistant "正式回答二")
   (dolist (state '(:hidden :visible))
     (when (eq state :visible)
-      (eikonal.clim.base::set-editor-visible frame t)
+      (eikonal.editor.base::set-editor-visible frame t)
       (sleep 1.0))
     (let* ((region (eikonal.clim:sheet-region transcript))
            (native-x (round (nth-value
@@ -93,7 +93,7 @@
       (format t "~&@@@ 窗口宽=~s  transcript 区 x=~s 宽=~s  看得见的右沿=~s~%"
               win-w native-x tw panel-right)
       (dolist (margin '(12 24 32 40 48 56 64 72))
-        (setf eikonal.clim.base::+chat-fold-right-margin+ margin)
+        (setf eikonal.editor.base::+chat-fold-right-margin+ margin)
         (refresh frame)
         (let* ((boxes (fold-boxes transcript))
                (page (ignore-errors

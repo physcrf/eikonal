@@ -15,8 +15,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *failures* 0)
 
@@ -28,7 +28,7 @@
 (defparameter *object-height* 20)
 
 (defun make-test-object ()
-  (eikonal.clim.base:make-box-object
+  (eikonal.editor.base:make-box-object
    :name "test-box"
    :width *object-width* :height *object-height* :ascent *object-height*
    :draw (lambda (stream x y ascent)
@@ -50,12 +50,12 @@
 (defun make-view (stream buffer &key text-style-function decorations)
   (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
                                      :buffer buffer))
-         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
-         (record (eikonal.clim.base:output-history clim-view)))
+         (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
+         (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
     (setf (eikonal.clim:stream-default-view stream) clim-view)
     (when text-style-function
-      (setf (eikonal.clim.view.fundamental:text-style-function clim-view)
+      (setf (eikonal.editor.fundamental-view:text-style-function clim-view)
             text-style-function))
     (dolist (decoration decorations)
       (destructuring-bind (start end attributes) decoration
@@ -109,7 +109,7 @@
 (defparameter *integer-width* nil)
 (defparameter *height-plain* nil)
 
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern (stream :width 900 :height 300)
+(eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 900 :height 300)
   (let* ((buffer (make-rich-buffer))
          (view (make-view stream buffer
                           ;; 默认 26 号等宽；[1,3) 用 40 号加粗；[4,7) 用绿色
@@ -118,43 +118,43 @@
                                                 :fix :bold 40)))
                             (4 7 (:ink ,eikonal.clim:+green+
                                        :background-ink ,eikonal.clim:+yellow+)))))
-         (record (eikonal.clim.base:output-history view)))
+         (record (eikonal.editor.base:output-history view)))
     (setf *height-plain*
           (eikonal.clim:text-style-height (eikonal.clim:medium-text-style stream) stream))
-    (setf *heights* (list (eikonal.clim.base:view-line-height view 0))
-          *x1* (eikonal.clim.base:view-column-x view 0 1)
-          *x2* (eikonal.clim.base:view-column-x view 0 2)
-          *x3* (eikonal.clim.base:view-column-x view 0 3)
-          *x4* (eikonal.clim.base:view-column-x view 0 4))
+    (setf *heights* (list (eikonal.editor.base:view-line-height view 0))
+          *x1* (eikonal.editor.base:view-column-x view 0 1)
+          *x2* (eikonal.editor.base:view-column-x view 0 2)
+          *x3* (eikonal.editor.base:view-column-x view 0 3)
+          *x4* (eikonal.editor.base:view-column-x view 0 4))
     (multiple-value-bind (x1 y1 x2 y2) (eikonal.clim:bounding-rectangle* record)
       (declare (ignore x1 y1))
       (setf *bbox-width* x2 *bbox-height* y2))
     (setf *hit-left*
           (multiple-value-list
-           (eikonal.clim.base:view-position-at-pixel view (+ *x3* 3) 5))
+           (eikonal.editor.base:view-position-at-pixel view (+ *x3* 3) 5))
           *hit-right*
           (multiple-value-list
-           (eikonal.clim.base:view-position-at-pixel
+           (eikonal.editor.base:view-position-at-pixel
             view (+ *x3* *object-width* -3) 5)))
     (setf *segments*
           (mapcar (lambda (segment)
-                    (list (eikonal.clim.view.fundamental::segment-kind segment)
-                          (eikonal.clim.view.fundamental::segment-start segment)
-                          (eikonal.clim.view.fundamental::segment-end segment)
-                          (round (eikonal.clim.view.fundamental::segment-x segment))
-                          (round (eikonal.clim.view.fundamental::segment-width
+                    (list (eikonal.editor.fundamental-view::segment-kind segment)
+                          (eikonal.editor.fundamental-view::segment-start segment)
+                          (eikonal.editor.fundamental-view::segment-end segment)
+                          (round (eikonal.editor.fundamental-view::segment-x segment))
+                          (round (eikonal.editor.fundamental-view::segment-width
                                   segment))))
-                  (eikonal.clim.view.fundamental::line-layout-segments
-                   (eikonal.clim.view.fundamental::line-layout-for
-                    record stream 0 (eikonal.clim.view.fundamental::contents-of-line
+                  (eikonal.editor.fundamental-view::line-layout-segments
+                   (eikonal.editor.fundamental-view::line-layout-for
+                    record stream 0 (eikonal.editor.fundamental-view::contents-of-line
                                      record 0)))))
     ;; 真的画出来
-    (let ((image (eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+    (let ((image (eikonal.clim.raster-image:with-output-to-rgba-pattern
                      (canvas :width 900 :height 100)
                    (setf (eikonal.clim:stream-default-view canvas) view)
-                   (eikonal.clim.view.fundamental::draw-line
+                   (eikonal.editor.fundamental-view::draw-line
                     canvas record
-                    (eikonal.clim.view.fundamental::contents-of-line
+                    (eikonal.editor.fundamental-view::contents-of-line
                      record 0) 0))))
       (setf *red* (count-colour image #'red-p)
             *yellow* (count-colour image #'yellow-p)))
@@ -164,19 +164,19 @@
       (eikonal.cluffer:insert-item cursor #\a)
       (eikonal.cluffer:insert-item cursor 42)
       (let* ((plain-view (make-view stream plain-buffer))
-             (layout (eikonal.clim.view.fundamental::line-layout-for
-                      (eikonal.clim.base:output-history plain-view)
+             (layout (eikonal.editor.fundamental-view::line-layout-for
+                      (eikonal.editor.base:output-history plain-view)
                       stream 0
-                      (eikonal.clim.view.fundamental::contents-of-line
-                       (eikonal.clim.base:output-history plain-view) 0))))
+                      (eikonal.editor.fundamental-view::contents-of-line
+                       (eikonal.editor.base:output-history plain-view) 0))))
         (setf *integer-segment*
               ;; 两个 item 样式相同，会合并成一个 run，所以是 "a42"
-              (eikonal.clim.view.fundamental::segment-string
-               (first (eikonal.clim.view.fundamental::line-layout-segments
+              (eikonal.editor.fundamental-view::segment-string
+               (first (eikonal.editor.fundamental-view::line-layout-segments
                        layout)))
               *integer-width*
-              (- (eikonal.clim.base:view-column-x plain-view 0 2)
-                 (eikonal.clim.base:view-column-x plain-view 0 1)))))))
+              (- (eikonal.editor.base:view-column-x plain-view 0 2)
+                 (eikonal.editor.base:view-column-x plain-view 0 1)))))))
 
 (format t "~&@@@ 行高 = ~s（默认样式行高 ~a）~%" *heights* *height-plain*)
 (format t "~&@@@ segments (kind start end x width) = ~s~%" *segments*)

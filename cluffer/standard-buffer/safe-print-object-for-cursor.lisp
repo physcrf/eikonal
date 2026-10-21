@@ -1,11 +1,11 @@
-(cl:in-package #:eikonal.cluffer.standard.buffer)
+(cl:in-package #:eikonal.cluffer.standard-buffer)
 
 ;;;; The purpose of the code in this file is to provide a
-;;;; `print-object' method for the `eikonal.cluffer.standard.line:cursor'
+;;;; `print-object' method for the `eikonal.cluffer.standard-line:cursor'
 ;;;; class that displays the line number of the line to which the
 ;;;; cursor is attached without disturbing any data structures. The
-;;;; latter property is relevant when a `eikonal.cluffer.standard.line:cursor'
-;;;; is used in the context of a `eikonal.cluffer.standard.buffer:buffer'
+;;;; latter property is relevant when a `eikonal.cluffer.standard-line:cursor'
+;;;; is used in the context of a `eikonal.cluffer.standard-buffer:buffer'
 ;;;; because the default implementation of `eikonal.cluffer:line-number' for
 ;;;; that combination can cause splay operations on the splay tree of
 ;;;; the buffer.

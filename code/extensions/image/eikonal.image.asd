@@ -4,8 +4,8 @@
 ;;;; require the bitmap reader or the image file to be present.  A missing image
 ;;;; draws a placeholder and still saves back its source.
 (defsystem "eikonal.image"
-  :depends-on ("eikonal.clim.base"
-               "eikonal.mcclim"
+  :depends-on ("eikonal.editor.base"
+               "eikonal.clim"
                "eikonal.base"
                "eikonal.cluffer")
   :serial t

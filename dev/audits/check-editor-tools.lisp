@@ -9,7 +9,7 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
+  (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defparameter *checks* 0)
@@ -50,21 +50,21 @@
               (not (null (eikonal.harness.core.tools:tool-runtime-get
                           *registry* "editor_write" nil))))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-         (eikonal.clim.base:insert-document buffer (list "hello world"))
+         (eikonal.editor.base:insert-document buffer (list "hello world"))
          (check "纯文本替换成功"
                 (equal "hello there"
-                       (eikonal.clim.base::apply-editor-text-edit
+                       (eikonal.editor.base::apply-editor-text-edit
                         buffer "world" "there"))
                 (eikonal.base:buffer-text buffer)))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-         (eikonal.clim.base:insert-document
+         (eikonal.editor.base:insert-document
           buffer (list (format nil "one~%two~%three")))
          (eikonal.base:add-decoration buffer 2 0 2 5 (list :ink :blue))
          (check "带装饰的多行替换保留后缀 span"
                 (and (string= "one
 TWO
 three"
-                              (eikonal.clim.base::apply-editor-text-edit
+                              (eikonal.editor.base::apply-editor-text-edit
                                buffer (format nil "two~%") "TWO
 "))
                      (let ((decoration (find 2 (eikonal.base:buffer-decorations buffer)
@@ -79,13 +79,13 @@ three"
                                 (eikonal.base:decoration-end-column d)))
                         (eikonal.base:buffer-decorations buffer))))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-         (eikonal.clim.base:insert-document
+         (eikonal.editor.base:insert-document
           buffer (list (format nil "one~%two~%three")))
          (check "无装饰的多行 old 本地替换"
                 (string= "one
 TWO
 three"
-                         (eikonal.clim.base::apply-editor-text-edit
+                         (eikonal.editor.base::apply-editor-text-edit
                           buffer (format nil "two~%three") "TWO
 three"))
                 (eikonal.base:buffer-text buffer)))
@@ -111,17 +111,17 @@ three"))
                 (princ-to-string result)))
        ;; 只读缓冲区：打字/删除被拒，受控写入（override）可通过。
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-         (eikonal.clim.base:insert-document buffer (list "abc"))
+         (eikonal.editor.base:insert-document buffer (list "abc"))
          (setf (eikonal.base:buffer-read-only-p buffer) t)
          (check "只读时打字被拒"
                 (handler-case
-                    (progn (eikonal.clim.base:insert-characters
+                    (progn (eikonal.editor.base:insert-characters
                             buffer (eikonal.text.editing:point buffer) "x")
                            nil)
                   (error () t)))
          (check "受控写入绕过只读"
                 (let ((eikonal.base:*allow-read-only-edit* t))
-                  (eikonal.clim.base:insert-characters
+                  (eikonal.editor.base:insert-characters
                    buffer (eikonal.text.editing:point buffer) "x")
                   (string= "abcx" (eikonal.base:buffer-text buffer)))
                 (eikonal.base:buffer-text buffer)))
@@ -130,14 +130,14 @@ three"))
                         :anchor (uiop:ensure-directory-pathname "/tmp/audit-chat/")))
               (message (eikonal.chat:chat-append-message session :user "hello"))
               (buffer (eikonal.base:make-empty-standard-buffer))
-              (intervals (eikonal.clim.base::render-chat-transcript buffer session)))
+              (intervals (eikonal.editor.base::render-chat-transcript buffer session)))
          (check "聊天记录渲染成只读缓冲区"
                 (and (eikonal.base:buffer-read-only-p buffer)
                      (search "hello" (eikonal.base:buffer-text buffer))))
          (check "消息区间能按位置找回"
                 (let ((start (getf (first intervals) :start)))
                   (eq message
-                      (getf (eikonal.clim.base::chat-message-at-position
+                      (getf (eikonal.editor.base::chat-message-at-position
                              buffer (first start) (second start))
                             :message))))
          (check "消息文本带 presentation decoration"
@@ -148,19 +148,19 @@ three"))
                                               :presentation)))))))
        ;; 跟随刷新不应打断读者光标/选区：只追加时点不在末尾就保持。
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-         (eikonal.clim.base:insert-document buffer (list "a"))
+         (eikonal.editor.base:insert-document buffer (list "a"))
          (eikonal.text.editing:move-cursor-to-line
           (eikonal.text.editing:point buffer) 0 0)
-         (eikonal.clim.base::append-buffer-text buffer "b")
+         (eikonal.editor.base::append-buffer-text buffer "b")
          (check "追加时非末尾光标保持"
                 (equal '(0 0 nil)
                        (multiple-value-list
-                        (eikonal.clim.base::%transcript-point-location buffer)))))
+                        (eikonal.editor.base::%transcript-point-location buffer)))))
        ;; 消息 decoration 的 presentation 类型：新 buffer pane 的点击靠它。
        (let ((message (eikonal.chat:make-chat-message :user "click")))
          (check "消息的 presentation 类型是 chat-message-presentation"
-                (eq 'eikonal.clim.base::chat-message-presentation
-                    (eikonal.clim.base::inline-object-presentation-type message))))
+                (eq 'eikonal.editor.base::chat-message-presentation
+                    (eikonal.editor.base::inline-object-presentation-type message))))
        ;; 模式级只读：enable/disable-minor-mode 直接接线。
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
          (eikonal.base:enable-minor-mode buffer eikonal.base:read-only-mode)

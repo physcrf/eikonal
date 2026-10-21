@@ -24,8 +24,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.clim" :silent t)
-  (ql:quickload "eikonal.mcclim.raster.image" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *failures* 0)
 
@@ -50,11 +50,11 @@
 
 (defun make-view (stream buffer wrap-width)
   (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view :buffer buffer))
-         (clim-view (eikonal.clim.base:make-climacs-clim-view syntax-view))
-         (record (eikonal.clim.base:output-history clim-view)))
+         (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
+         (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
     (setf (eikonal.clim:stream-default-view stream) clim-view)
-    (setf (eikonal.clim.base:view-wrap-width clim-view) wrap-width)
+    (setf (eikonal.editor.base:view-wrap-width clim-view) wrap-width)
     (eikonal.base:update-view-from-analyzer syntax-view record)
     clim-view))
 
@@ -62,34 +62,34 @@
   "LINE-NUMBER 的布局对象。**不碰前缀**：直接拿它在前缀里的那条内容（CONTENTS-OF-LINE
 会 `ADJUST-FOR-RENDERING` 把前缀缩到那一行，布局的实测值会跟着被截掉 —— 那是分析器的
 正常行为，但会把这里要观察的「复用」搅掉）。"
-  (eikonal.clim.view.fundamental::line-layout-for
+  (eikonal.editor.fundamental-view::line-layout-for
    record stream line-number
-   (eikonal.clim.view.fundamental::contents-of-line record line-number)))
+   (eikonal.editor.fundamental-view::contents-of-line record line-number)))
 
 (defun layouts (record stream)
   "每一行的布局对象，按行号存成一个向量（量之前先把前缀铺到末尾，之后不再动它）。"
-  (eikonal.clim.view.fundamental::adjust-for-rendering record (1- *lines*))
+  (eikonal.editor.fundamental-view::adjust-for-rendering record (1- *lines*))
   (let ((table (make-array *lines* :initial-element nil))
         (prefix (eikonal.syntax.fundamental:prefix record)))
     (loop for entry in prefix
           for n = (1- (eikonal.syntax.fundamental:list-length entry))
           when (< n *lines*)
             do (setf (aref table n)
-                     (eikonal.clim.view.fundamental::line-layout-for
+                     (eikonal.editor.fundamental-view::line-layout-for
                       record stream n (eikonal.syntax.fundamental:contents entry))))
     table))
 
-(eikonal.mcclim.raster.image:with-output-to-rgba-pattern
+(eikonal.clim.raster-image:with-output-to-rgba-pattern
     (stream :width 600 :height 400)
   (let* ((buffer (make-buffer))
          (clim-view (make-view stream buffer 580))
-         (syntax-view (eikonal.clim.base:climacs-view clim-view))
-         (record (eikonal.clim.base:output-history clim-view))
+         (syntax-view (eikonal.editor.base:eikonal.view clim-view))
+         (record (eikonal.editor.base:output-history clim-view))
          (cursor (eikonal.text.editing:point buffer)))
     ;; 先把整篇测一遍（模拟「开着文件、看过整篇」）
     (eikonal.clim:bounding-rectangle* record)
     (let ((before (layouts record stream))
-          (before-count (eikonal.clim.view.fundamental::metric-count record)))
+          (before-count (eikonal.editor.fundamental-view::metric-count record)))
       (check "整篇都测过了" (= before-count *lines*) (format nil "~a" before-count))
       ;; 在第 0 行行首插一个字 —— 这正是「在文件顶部打字」
       (eikonal.cluffer:detach-cursor cursor)
@@ -98,7 +98,7 @@
       (eikonal.base:update-view-from-analyzer syntax-view record)
       (eikonal.clim:bounding-rectangle* record)
       (let* ((after (layouts record stream))
-             (after-count (eikonal.clim.view.fundamental::metric-count record))
+             (after-count (eikonal.editor.fundamental-view::metric-count record))
              (remeasured (loop for n from 0 below *lines*
                                unless (eq (aref before n) (aref after n))
                                  collect n)))
@@ -115,24 +115,24 @@
         (let ((tops-ok t))
           (loop for n from 1 below *lines*
                 for expected = (loop for k from 0 below n
-                                     sum (eikonal.clim.base:view-line-height clim-view k))
-                unless (< (abs (- (eikonal.clim.base:view-line-top clim-view n)
+                                     sum (eikonal.editor.base:view-line-height clim-view k))
+                unless (< (abs (- (eikonal.editor.base:view-line-top clim-view n)
                                   expected))
                           1e-6)
                   do (setf tops-ok nil))
           (check "行顶仍然按各自行高累加" tops-ok))))
     ;; 换字体那条入口：字体不在键里，必须靠 INVALIDATE-LAYOUT 丢掉测得的结果。
-    (setf (eikonal.clim.view.fundamental:text-style-function clim-view)
+    (setf (eikonal.editor.fundamental-view:text-style-function clim-view)
           (lambda (line-number contents)
             (declare (ignore line-number contents))
             (eikonal.clim:make-text-style :fix :roman 40)))
-    (eikonal.clim.view.fundamental:invalidate-layout record)
+    (eikonal.editor.fundamental-view:invalidate-layout record)
     (let* ((big (layout-of record stream 5))
-           (big-height (eikonal.clim.view.fundamental::line-layout-height big)))
-      (setf (eikonal.clim.view.fundamental:text-style-function clim-view) nil)
-      (eikonal.clim.view.fundamental:invalidate-layout record)
+           (big-height (eikonal.editor.fundamental-view::line-layout-height big)))
+      (setf (eikonal.editor.fundamental-view:text-style-function clim-view) nil)
+      (eikonal.editor.fundamental-view:invalidate-layout record)
       (let* ((small (layout-of record stream 5))
-             (small-height (eikonal.clim.view.fundamental::line-layout-height small)))
+             (small-height (eikonal.editor.fundamental-view::line-layout-height small)))
         (check "换字体后 INVALIDATE-LAYOUT 真的重测（新对象、行高回到默认）"
                (and (not (eq big small)) (< small-height big-height))
                (format nil "40号 ~a vs 默认 ~a" big-height small-height))))))

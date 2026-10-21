@@ -5,7 +5,7 @@
    #:common-lisp)
 
   (:local-nicknames
-   (#:clim-base #:eikonal.clim.base)
+   (#:clim-base #:eikonal.editor.base)
    ;; 对象怎么写进 .eik 看 MAKE-LOAD-FORM，值的分流在 eikonal.base 里
    ;; （见 MATH-OBJECTS.LISP 末尾那个方法）。
    (#:base      #:eikonal.base)

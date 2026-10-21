@@ -1,6 +1,6 @@
 # dev — 调试与审计用的外围工具
 
-把 Second Climacs（climacs-2）在本地 McCLIM fork 上跑起来时用的审计脚本、探针、演示
+把 Second Climacs（climacs-2）在本地 CLIM fork 上跑起来时用的审计脚本、探针、演示
 和常驻 REPL 的调试通道。它们**不是编辑器源码**（编辑器在 `../code/`），但和它一起
 版本控制，因为它们记录了「怎么验证」和「怎么踩坑」，是这套东西能继续改下去的前提。
 
@@ -23,7 +23,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 ### 1. 窗口的生命周期
 
-- **关窗口走 `(stop-climacs)`，然后 `(uiop:quit)`**。`stop-climacs` 往顶层 sheet 送
+- **关窗口走 `(stop-eikonal)`，然后 `(uiop:quit)`**。`stop-eikonal` 往顶层 sheet 送
   `clim:window-manager-delete-event`，等于用户点了关闭按钮，frame 在自己的线程里
   `signal frame-exit`、disown、销毁窗口。
 - **这条路成立的条件**（2026-09-24 查过）：一个 frame 的**所有 pane 共用同一个事件队列**
@@ -33,7 +33,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
   `handle-event ← stream-input-wait ← read-gesture ← process-gestures-or-command ← …`）。
   也就是说**只有命令循环正停在那处等输入时**，关窗事件才会被处理。循环不在那里（正跑着
   命令、卡在某个嵌套输入里、SDL 那侧的同步镜像拆除挂住）时，事件永远躺在队列里：frame
-  停在 `:ENABLED`、窗口关不掉，**重复送事件也没用**。为此 `stop-climacs` 等 5 秒后会
+  停在 `:ENABLED`、窗口关不掉，**重复送事件也没用**。为此 `stop-eikonal` 等 5 秒后会
   **兜底**直接从调用线程 `disown-frame`（实测安全：不踩 SDL2 线程断言、端口之后还能再开
   窗口；frame 自己收尾时因 frame-manager 已被置成 NIL，会跳过二次 disown）。
 - **别用 `(clim:frame-exit frame)`**：对 `standard-application-frame` 它只是
@@ -47,15 +47,15 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 ### 1.5 真实输入：先确认它到底到不到得了
 
-- **创建 frame 的那个 process 必须就地运行它的命令循环**。McCLIM 的 SDL2 后端要求
+- **创建 frame 的那个 process 必须就地运行它的命令循环**。CLIM 的 SDL2 后端要求
   「初始化 SDL2 的进程」＝「跑事件循环的进程」（`backends/sdl2/utilities.lisp`：
-  SDL2 is expected to run in the main thread；`assert-sdl2-thread`）。`climacs-init.lisp`
-  的 `MAKE-CLIMACS-FRAME` 原来是「一个 process 创建、另一个 process 跑命令循环」，
+  SDL2 is expected to run in the main thread；`assert-sdl2-thread`）。`eikonal-init.lisp`
+  的 `MAKE-EIKONAL-FRAME` 原来是「一个 process 创建、另一个 process 跑命令循环」，
   结果窗口画得很好、**真实键盘和鼠标事件一个都到不了**。也不能图省事搬到 REPL 的主
   线程：那样 SDL2 的事件循环挂在 REPL 上，REPL 一掉进调试器窗口就冻住（画面完全不动，
   很好认）。
 - **合成事件分两层，别混**：
-  * `clim:distribute-event`（`climacs-tools.lisp` 的 `push-key`/`push-button`）把事件
+  * `clim:distribute-event`（`eikonal-tools.lisp` 的 `push-key`/`push-button`）把事件
     直接塞给某个 sheet，**绕过后端**——它能证明「这段代码收到事件会怎样」，证明不了
     「真实输入能不能到达」；
   * **XTEST**（`x-test-input.py`，服务器层合成）才是真人敲键/点击的等价物：SDL2 分辨
@@ -98,7 +98,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 ### 4. 包名：那些缩写是「包内局部昵称」
 
-`frame:` `base:` `utils:` `clim-base:` `tex:` 这些只在 `eikonal.clim.base`
+`frame:` `base:` `utils:` `clim-base:` `tex:` 这些只在 `eikonal.editor.base`
 （以及各扩展自己的包）里有效——它们是 `:local-nicknames`，**CL-USER 里没有**。
 在 REPL / 脚本里要用真名：
 
@@ -107,7 +107,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 | `frame:` | `eikonal.esclados.frame` |
 | `base:` | `eikonal.base` |
 | `utils:` | `eikonal.esclados.utilities` |
-| `clim-base:` | `eikonal.clim.base` |
+| `clim-base:` | `eikonal.editor.base` |
 | `tex:` | `eikonal.typesetting` |
 
 反过来 `CLIM` 的符号在哪儿都能用。症状是读到一个就 `Package FRAME does not exist`
@@ -117,7 +117,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 | 写法 | 读的是 |
 |---|---|
-| `(current-buffer)` / `(current-buffer frame)` —— `repl/climacs-tools.lisp` 里那个，以及 `eikonal.clim.base` 包内那个（`base/with-current-cursor.lisp`） | **窗格上的视图**（`stream-default-view`）→ 一般就是「正在编辑的那个」✓ |
+| `(current-buffer)` / `(current-buffer frame)` —— `repl/eikonal-tools.lisp` 里那个，以及 `eikonal.editor.base` 包内那个（`base/with-current-cursor.lisp`） | **窗格上的视图**（`stream-default-view`）→ 一般就是「正在编辑的那个」✓ |
 | `frame:current-buffer` —— `eikonal.esclados.frame:current-buffer`，**零参数** | 走 `present-buffer`。ESCLADOS 默认实现是 `(FIRST (BUFFERS FRAME))` = **视图表里第一个视图**的缓冲区 ✗ |
 
 **零参数这一点要记住**：`(frame:current-buffer frame)` 报 `invalid number of arguments: 1`
@@ -132,12 +132,12 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 `clim:find-pane-named` 是**符号同一性**匹配：窗格建的时候用的是建它那个包里的符号
 （比如 frame 的 `status`），测试里写 `'status` 是 CL-USER 的同名符号，找不到。按类型在
-sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/climacs-tools.lisp` 的
+sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/eikonal-tools.lisp` 的
 `find-text-pane`。
 
 ### 6. 合成输入
 
-- **按键**：`push-key`（`repl/climacs-tools.lisp`）——送一个 `key-press-event` 到窗格，
+- **按键**：`push-key`（`repl/eikonal-tools.lisp`）——送一个 `key-press-event` 到窗格，
   这是让编辑器重画、也是测试按键绑定的正规路子。**推重绘必须用不会报错的键**：命令报错会
   中断这次重绘（其它窗格停在旧图），一开始用 C-b 当推手，光标在第 0 列时它报
   「beyond the beginning of the buffer」，结果标签栏一直显示旧内容、看起来像「点击没反应」。
@@ -161,7 +161,7 @@ sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/climacs-tools.
   ——`EVENT-SHEET` 已经是那个最内层窗格了。**所以任何窗格都能收到点击**，只要
   （a）它在布局里，（b）它自己处理 `pointer-button-press-event`。聊天面板的思考框就是
   这么做的（`chat.lisp`）。
-- **早先那条「真鼠标点击进不了别的窗格」是错的** ✗：它写于 McCLIM 修
+- **早先那条「真鼠标点击进不了别的窗格」是错的** ✗：它写于 CLIM 修
   `DISTRIBUTE-EVENT` 之前——当时 `POINTER-SHEET` 是 NIL，方法末尾那句
   `(WHEN POINTER-SHEET …)` 把每个指针事件都丢掉了 ✗，而菜单栏走的是另一条路
   （frame manager 自己处理），所以看起来像「只有菜单栏能点」✗。
@@ -171,7 +171,7 @@ sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/climacs-tools.
   切缓冲区走 `C-x b` / `C-M-N` / `C-M-W` / `C-x C-f` / `C-M-O`。
   **但「菜单栏已去掉」这句话目前不成立** ⚠：2026-10-07 只删掉了 frame 的
   `(:menu-bar buffer-menu)` 一项，而 `DEFINE-APPLICATION-FRAME` 里 `:menu-bar` 的默认值
-  是 **T**，McCLIM 于是照默认又造了一条 HMENU-PANE —— 实测顶部有一条 **1600×29** 的菜单
+  是 **T**，CLIM 于是照默认又造了一条 HMENU-PANE —— 实测顶部有一条 **1600×29** 的菜单
   栏，`refresh-buffer-menu` 把「Buffers」那一套填进去（8 条），`FRAME-MENU-BAR-PANE`
   因此拿得到窗格（不会「找不到就跳过」）。它还让文本区在第一次命令之后往下让 29 像素
   （`test-split-layout.lisp` 的基线差异就是它）。真正去掉要给 `(:menu-bar nil)`；实测那样
@@ -185,7 +185,7 @@ sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/climacs-tools.
 
 `snapshot-frame` 先试 `sheet-direct-mirror`，**它经常是 NIL**；这时退回用 X 抓窗口
 （`import -window`），而且**必须套 `timeout`**，否则 `import` 会一直等下去把测试挂住。
-`audits/` 里的像素断言不需要窗口：它们把公式/行直接画进 `mcclim-raster-image` 的离屏画布。
+`audits/` 里的像素断言不需要窗口：它们把公式/行直接画进 `eikonal.clim.raster-image` 的离屏画布。
 PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
 
 **2026-09-25 补：活窗口这两个通道都不可信** ✗。要判断「画面变没变」（比如切缓冲区之后正文
@@ -204,7 +204,7 @@ PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
 
 ### 7.5 REPL 通道是**逐行**的，长的表达式会被截断
 
-`repl-eval.sh` 做的是 `cat <file> >> _climacs-repl.fifo` ✓（外加括号配平检查 ✓）。所以：
+`repl-eval.sh` 做的是 `cat <file> >> _eikonal-repl.fifo` ✓（外加括号配平检查 ✓）。所以：
 
 - **长表达式不要直接 `printf` 进 FIFO** ✗ —— 会被**静默截断** ✗（reader 卡在一个没读完的
   form 上 ✗，看起来像「REPL 没反应」✗）。实测过一次：1.5KB 的表达式整段没执行 ✗、
@@ -214,13 +214,13 @@ PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
   `CLIM` 包**没有导出** ✗ —— 写测试时要用 `clim-internals::hmenu-pane` ✓（写成
   `clim:hmenu-pane` 会让 reader 直接报错 ✗、把 REPL 打进调试器 ✗）。
 - 判断 REPL 还活着：送一条 `(format t "~&@@@ALIVE~%")` ✓ 看输出文件有没有长 ✓。
-- **新起的 REPL 要先把 `climacs-tools.lisp` 装上** ✓（`ON-FRAME-RESULT` / `PUSH-KEY` /
+- **新起的 REPL 要先把 `eikonal-tools.lisp` 装上** ✓（`ON-FRAME-RESULT` / `PUSH-KEY` /
   `FIND-TAB-BAR` 都在那里 ✗）。忘了的话症状是 `ON-FRAME-RESULT is undefined` ✗。
 - **调试器的 restart 编号因错误而异** ✗：同一个 `0` 在一种错误下是 `CONTINUE`、在另一种下
   是 `ABORT` ✓ —— 先看提示符上方的 restart 列表再送数字 ✓。还有可能掉进**底层调试器**：
   提示符是 `ldb>` ✓，那时送进去的 Lisp 表达式会被当成 LDB 命令、一个个回
   `unknown command: ...` ✗，看起来像「REPL 卡死」✗（这一轮就被吃掉了好几次探针 ✗）。
-  在 `ldb>` 里要 `quit`（再确认 `y`）才能退出 ✓；实在乱了就重开一个（`climacs-repl-up.sh`
+  在 `ldb>` 里要 `quit`（再确认 `y`）才能退出 ✓；实在乱了就重开一个（`eikonal-repl-up.sh`
   会 `rm -f` 掉旧的 fifo 和 out ✓，**并且要免沙箱跑** ✗ —— 否则写 fasl 会被拦 ✗）。
 
 ### 8. 审计约定
@@ -256,8 +256,8 @@ done
 
 ```sh
 cd dev/repl
-./climacs-repl-up.sh                       # 后台起一个常驻 SBCL（首次会编译）
-./repl-eval.sh climacs-tools.lisp          # 装上调试工具
+./eikonal-repl-up.sh                       # 后台起一个常驻 SBCL（首次会编译）
+./repl-eval.sh eikonal-tools.lisp          # 装上调试工具
 ./repl-eval.sh demo-objects.lisp           # 演示：对象文档（公式 + 富文本 + 文本）
 ./repl-eval.sh demo-formulas.lisp          # 演示：55 行十节 —— 数字/算术关系/上下标根号/十个重音/
                                            #       每种括号套矩阵/大运算符（上下限叠放 vs 在右边）/
@@ -295,8 +295,8 @@ cd dev/repl
 #   sbcl --non-interactive --load probe-heading-bold.lisp            # 标题字体：真面板流上标题只出现一遍（粗来自 Bold 字重，不叠画）、后面正文回左边距；:HEI 在 FreeType 表上指 Noto Sans CJK SC Bold（5 项）
 #   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-fold-margin.lisp  # 折叠框右沿留白：扫 12~72 各档、量带边框记录的外接矩形（只打印几何、不做断言；定 +CHAT-FOLD-RIGHT-MARGIN+ 用的）
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
-# 关窗： echo '(stop-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
-#       echo '(uiop:quit)'  | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
+# 关窗： echo '(stop-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
+#       echo '(uiop:quit)'  | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
 ```
 
 ---
@@ -317,7 +317,7 @@ cd dev/repl
 | `check-rich-text-objects.lisp` | **富文本对象**：属性、插入成「字符 + 装饰」、装饰里的 `:presentation`、画一行时被 present、红墨、`(clim:present …)`、写进 `.eik` 再载入回来（文本样式与颜色写成各自的构造形式）（26 项） |
 | `check-chat.lisp` | **对象与聊天**：对象按路径去重、锚点继承规则、消息/回合/假后端、随回合带给后端的「当前页面正文」与去重、**开新对话（同一个锚点换一条新的当前会话、旧的留着、跑着时拒绝、释放旧后端）**（71 项） |
 | `check-chat-store.lisp` | **会话落盘**：状态目录（`EIKONAL_STATE_DIR`）、消息/锚点/用量 round-trip 一字不差（含 `*PRINT-LENGTH*` 截断陷阱）、**每条正文落盘截到 16K 字符并带明确标记（内存里一个字不截）**、没登记的会话不写、空登记表不覆盖已有文件、`:running` 恢复成「被打断」、**坏记录被跳过会出声（warning 说清第几条/哪个锚点）**、读取幂等、**每条消息自己的耗时 round-trip（有则写、无则读回 NIL）**、**`FINAL-P` round-trip（中间叙述读回来不会变回正式回答；旧记录缺键按角色+种类回退）**、**每条消息的发送时间 round-trip（旧记录缺键读回 NIL、不会按「现在」填回去）**、**同一个锚点的多条会话（开新对话）都落盘、读回当前是最新的那条**、**一次回车只写一次盘（CHAT-BEGIN-TURN 挡掉追加那次节流保存）**（45 项） |
-| `check-chat-icons.lisp` | **过程行/工具行的行首图标**：十档（思考/搜索/地球/文档/终端/铅笔/井号/清单/问号/四角星）逐个离屏渲染成点阵，要求**每一档都真有墨**（几何写错、包名写错、图元参数不吃都会在这里现形）。图标 2026-10-17 起是照 dsh web 的 SVG **画**的（见 `code/gui/mcclim-esa/chat-icons.lisp`），不是字，所以字形那道审计管不到它（10 项） |
+| `check-chat-icons.lisp` | **过程行/工具行的行首图标**：十档（思考/搜索/地球/文档/终端/铅笔/井号/清单/问号/四角星）逐个离屏渲染成点阵，要求**每一档都真有墨**（几何写错、包名写错、图元参数不吃都会在这里现形）。图标 2026-10-17 起是照 dsh web 的 SVG **画**的（见 `code/gui/clim-esa/chat-icons.lisp`），不是字，所以字形那道审计管不到它（10 项） |
 | `check-chat-fold.lisp` | **折的只有过程噪音、助手正文（含中间叙述）整段铺开（语言中立判断）**：正式回答 = 助手那步没有工具调用的 `:text`（`FINAL-P`，默认如此），但 **`FINAL-P` 不再决定折不折** —— 正式回答与中间叙述都不折、也不进折叠框（用户 2026-10-15 明确要「中间叙述不折叠，也不放进折叠框」）；你的消息与模型提问不折；要折的只有思考/工具调用/工具结果；报错/打断/系统消息也不折（DSH 默认把 turn-error 当独立节点）；摘要按种类认得出且数法一致；**消息自己的耗时（默认 NIL、能造能补、不进摘要字符串）**；**两个正式回答之间相邻的要折项并成一个折叠块**（`CHAT-TRANSCRIPT-ITEMS`：相邻合并 / 单独一条不包列表 / 助手正文（含中间叙述）与报错把串截断；`CHAT-PROCESS-GROUP-SUMMARY` 报总账）；**一条过程行怎么露面**（照 dsh web 的工具行）：工具名从 `%TOOL-NAME` 或正文开头认、档位（图标）与标题按工具名分（搜索/读取/终端/编辑/代码/认不出）、总账里工具报错并进「工具结果」一档；**回合跑着时（`:RUNNING`）也折、只是先不并串**（**只限最后一回合**：最后一条你的消息之后每条过程各占一行，更早的回合照旧并串，收尾才把本回合并成最终那一条总账 —— 整段历史都拆开会让一次重画从 0.3 秒涨到 2 秒以上）（62 项） |
 | `check-chat-summary.lisp` | **折叠行上那句总结的调度层（语言中立）**：本机预览（正文第一句、压空白、**不按字数截断** —— 长度交给面板按像素截）、没登记提供方时什么都不做也不起后台线程、有提供方时先返回 NIL 再由后台线程生成（生成好写缓存并回调 `(CONTEXT MESSAGE SUMMARY)`，回调在**别的线程**上）、同一条消息生成期间连问多次只排队一次、已有缓存不再调提供方、提供方返回 NIL / 抛错都只记一次失败并按 `+CHAT-SUMMARY-RETRY-SECONDS+` 节流、`CLEAR` 后恢复、多条消息按排队顺序串行生成（27 项） |
 | `check-chat-live-reasoning.lisp` | **模型此刻正在生成的思考与回答（实时行的 dsh 那一半）**：流式分片 `REASONING-DELTA` 进实时思考槽、`TEXT-DELTA` 进实时回答槽（两个槽互不串；`:start` 都清空、`:end` 不清）、`TURN-TRANSCRIPT` 给 `:text` 行的 `:FINAL`（有工具调用=中间叙述、没有=正式回答）、`TRANSCRIPT-ROW-MESSAGE` 翻成消息的 `FINAL-P`、在真 agent 的 scope 上挂/摘监听并真送一条事件进去（14 项；要加载整棵 dsh） |
@@ -352,7 +352,7 @@ cd dev/repl
   **读 `tftopl` 的坑**：它的 `O` 是八进制，`NEXTLARGER O 150` 是十进制 104。
 - `generate-symbols-unicode.py` → `../code/extensions/math/symbols-unicode.lisp`：CM 没有
   字形、但显示字体画得出来的符号（DejaVu Serif 与 FreeSerif 两张 cmap 都读；FreeSerif
-  由 McCLIM 以可选家族 `:free-serif` 提供）。同一个脚本还量出「自带尺寸」字形
+  由 CLIM 以可选家族 `:free-serif` 提供）。同一个脚本还量出「自带尺寸」字形
   （定界符/根号/大运算符等 48 个码位）的**墨迹盒**，`formula.lisp` 用它把字形映射到
   TeX 度量盒。
 - `../typesetting/tools/gen-glyph-paths.py` → `../typesetting/src/glyph-paths.lisp`：从
@@ -387,7 +387,7 @@ cd dev/repl
   画（'I' 'K' 'M' 'O' 'a'）。现在按 NEXTLARGER 链把**整条链答同一个字形**（`cmex-larger-chain`），
   排版引擎那张预览表 `*cmex-glyph-unicode*` 的 88..95 也一并改正（它原先把 91/92 当成积分/求和）。
   ⑤ **第 6 节空框**：字形答对了，但 ∪ ∩ ⊕ ⊗ ∐ ∮ 的码位（U+22C2/C3、U+2A00..、U+222E）
-  DejaVu Serif 没有，而唯一有它们的第二字体是个 **CFF OpenType**，McCLIM 的 `zpb-ttf`
+  DejaVu Serif 没有，而唯一有它们的第二字体是个 **CFF OpenType**，CLIM 的 `zpb-ttf`
   只收 TrueType 轮廓（加载直接报 `UNSUPPORTED-FORMAT`）。改法：**也画 LM 轮廓** ——
   `gen-glyph-paths.py` 的 BASES 加上这些 n-ary 算子的码位（生成 169 → 191 个字形），
   `*cmex-outline-glyph-names*` 与排版引擎的 `*cmex-glyph-names*` 各加「基础档 + 显示器档」
@@ -471,7 +471,7 @@ cd dev/repl
   就一定要清掉它的绘制记录。
   **待用户确认**：修完这一条之后**再点一遍**标签（白底、模式行、正文应该**三者一致**地跟着
   换）。第一次真鼠标点击已经验过「白底与模式行跟着走」和「`New buffer` 两次不出错」。
-- **窗口分区**（`code/gui/mcclim-esa/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
+- **窗口分区**（`code/gui/clim-esa/windows.lisp`；`C-M-3` 左右分、`C-M-2` 上下分、
   `C-M-0` 关一块、`C-M-1` 只留一块）：分/合、窗格数都验证过；改完布局要整帧重画
   （见「约定与坑」第 3 条）。**回归测试：`test-split-layout.lisp`**（18 项，含上下分与
   「上下分再左右分」的混合场景）。
@@ -543,13 +543,13 @@ cd dev/repl
     `DISPLAY-INFO` 直接用 `(frame:present-window frame)` ✗ —— 布局早期/重排时它是 NIL ✗ →
     报「PRESENT-WINDOW NIL」✗，而 info pane 是 `:INCREMENTAL-REDISPLAY T` 会被重画 ✓，
     那个错误**同样打断重画/布局链** ✗。
-  * **第 20 轮：鼠标修好了** ✓✓ —— 根因是 **McCLIM 的 `distribute-event`** ✗：
+  * **第 20 轮：鼠标修好了** ✓✓ —— 根因是 **CLIM 的 `distribute-event`** ✗：
     `POINTER-SHEET`（指针"最后进入"的 sheet ✗）只在 **`pointer-enter-event`** 时更新 ✗，
     而这个 SDL2 后端在新窗口上从没合成过 enter ✗ → 它是 **NIL** ✗（实测打印确认 ✓），
     于是该方法最后那句 `(WHEN POINTER-SHEET …)` 把**每一个**按键/释放/移动事件都丢掉了 ✗。
     键盘走的是 ESA top-level 自己读手势那条路 ✓，所以窗口看着是活的 ✓ 而窗格一个都收不到
     点击 ✗ —— 「键鼠只有一个有反应」就是这么来的 ✓。
-    修法（在 McCLIM 里 ✓）：指针没有 sheet 时，**用事件自己的 sheet + 坐标向下命中测试** ✓
+    修法（在 CLIM 里 ✓）：指针没有 sheet 时，**用事件自己的 sheet + 坐标向下命中测试** ✓
     （`COMPUTE-POINTER-EVENT-SHEET` ✓），并在这个方法里所有问「指针在哪个 sheet 上」的地方
     都用这个兜底 ✓；X11 后端本来就维护指针 sheet ✓，兜底不会被用到 ✓，行为不变 ✓。
     **验证** ✓：按后端方式驱动菜单栏（事件 sheet = 顶层 sheet ✓、条目绝对坐标 ✓、
@@ -585,19 +585,19 @@ cd dev/repl
       大约 x≈140 y≈15 ✓），并在两层日志（`SDL2_POINTER_LOG` / `CLIM_POINTER_LOG` ✓）下
       看事件投给了谁 ✓。
   * **第 20 轮：找到了鼠标真正的根因，并修掉了其中一半** ✓✓
-    * **根因** ✓：McCLIM 的 `distribute-event`（`silex/windowing/ports.lisp` ✓）用
+    * **根因** ✓：CLIM 的 `distribute-event`（`silex/windowing/ports.lisp` ✓）用
       `POINTER-SHEET`（指针「最后进入」的 sheet ✗）作为投递目标 ✗，而它**只在
       `pointer-enter-event` 时更新** ✗；这个 SDL2 后端在新窗口上从没合成过 enter ✗ →
       它是 **NIL** ✗（实测打印确认 ✓）→ 方法最后那句 `(WHEN POINTER-SHEET …)` 把
       **每一个** press/release/motion **都丢掉** ✗。键盘走 ESA top-level 自己读手势那条路 ✓，
       所以窗口看着活着 ✓ 而窗格一个都收不到点击 ✗ —— 「键鼠只有一个有反应」正是这么来的 ✓。
-    * **修复** ✓（McCLIM `a3b69ef` ✓）：指针没有 sheet 时，用**事件自己的 sheet + 坐标**
+    * **修复** ✓（CLIM `a3b69ef` ✓）：指针没有 sheet 时，用**事件自己的 sheet + 坐标**
       向下命中测试（`COMPUTE-POINTER-EVENT-SHEET` ✓），并在这个方法里所有问「指针在哪个
       sheet 上」的地方都用它 ✓；X11 后端本来就维护这个槽 ✓，兜底用不到 ✓，行为不变 ✓。
       **验证** ✓：按后端方式注入点击（事件 sheet = 顶层 sheet ✓、条目绝对坐标 ✓、先 motion ✓、
       每项两次 ✓）现在**会改变应用状态** ✓✓（点 `New buffer` 后当前缓冲区变成新的 ✓，
       而修之前点遍所有条目都毫无反应 ✗）。
-    * **还剩一半** ✗：加了临时日志（McCLIM，`SDL2_POINTER_LOG` ✓）之后看到**真实点击确实
+    * **还剩一半** ✗：加了临时日志（CLIM，`SDL2_POINTER_LOG` ✓）之后看到**真实点击确实
       到达了这个后端** ✓（3 对 press/release ✓，坐标 `(256,29)`/`(252,15)`/`(340,6)` ✓ 就在
       菜单栏那条上 ✓，事件 sheet = `TOP-LEVEL-SHEET-PANE` ✓），但**应用仍然没动** ✗
       （`Close buffer` 点过之后菜单栏上的 `*scratch*` 条目还在 ✗）。
@@ -616,18 +616,18 @@ cd dev/repl
       **连 `New buffer` 都没反应** ✗。也就是说即使事件形状和后端完全一样 ✗，应用侧也不会
       响应 ✗。
     → 结论：**这套 frame 里指针事件到不了任何窗格** ✗（键盘走的是 ESA top-level 自己读
-      手势那条路 ✓，所以它没事 ✓）。剩下的排查方向 ✓：McCLIM 的 `distribute-event` 对
+      手势那条路 ✓，所以它没事 ✓）。剩下的排查方向 ✓：CLIM 的 `distribute-event` 对
       指针事件最终投给谁 ✗（加临时打印最快 ✗）、以及 ESA 的 top-level 是否把指针事件
       从端口队列里**吃掉**了 ✗（它在 `process-gestures-or-command` 里从**文本窗格**读手势 ✗）。
     （顺带两条工具教训 ✓：长表达式**不要**直接 `printf` 进 FIFO ✗，要写成文件 ✓；
     屏幕上只留**一个**窗口再请人测输入 ✓。）
   * **第 18 轮：把鼠标链路读了一遍** ✓ ——
-    * McCLIM 的 `distribute-event`（`silex/windowing/ports.lisp` ✓）对指针事件**会做命中
+    * CLIM 的 `distribute-event`（`silex/windowing/ports.lisp` ✓）对指针事件**会做命中
       测试** ✓：注释写着「Events are delivered to the **innermost child** of the sheet」✗
       → **「顶层不向下分发」这条嫌疑不成立** ✗（原文档里那条作废 ✓）。
     * ESA 的 `top-level`（`esclados/top-level/top-level.lisp` ✓）是**自己读手势**的 ✗
       （`cmd:process-gestures-or-command` ✓，`*standard-input*` = 文本窗格 ✓）—— 键盘因此
-      必通 ✓，而其它窗格（菜单栏 ✓）要走 McCLIM 自己的分发 ✓。
+      必通 ✓，而其它窗格（菜单栏 ✓）要走 CLIM 自己的分发 ✓。
     * 于是剩下的最可能原因就是后端里那条 **FIXME** ✗：SDL2 刚获得焦点时会**吞掉第一次
       MOUSEBUTTONDOWN** ✗（源码注释：`requires to press the button again` ✓）。
       → 下一步就是请用户**点两下**试试 ✓（区分这条 ✗ 与别的原因 ✗）。
@@ -646,8 +646,8 @@ cd dev/repl
     于是屏幕上留下一个**僵尸窗口** ✗（画面还在、但已经没有客户端处理输入 ✗）——
     「键鼠完全没反应」就是这么来的 ✗✗。
     错误是 `NO-APPLICABLE-METHOD (TEXT-PANE SYNTAX-VIEW)` ✗：我调 `UPDATE-VIEW` 时
-    **多解了一层** ✗ —— 它的方法特化在 **climacs 的 clim-view**（也就是那个包里叫
-    `fundamental-view` 的类 ✓）上 ✗，不是语法 view ✗，所以 `(climacs-view view)` 是错的 ✗。
+    **多解了一层** ✗ —— 它的方法特化在 **eikonal 的 clim-view**（也就是那个包里叫
+    `fundamental-view` 的类 ✓）上 ✗，不是语法 view ✗，所以 `(eikonal.view view)` 是错的 ✗。
     脚手架里它被 `IGNORE-ERRORS` **吞掉**了 ✗（所以「能跑」是假象 ✗），官方启动没有兜底 ✓
     就崩在 `ADOPT-FRAME` 里 ✓。现在两处都传 clim-view 本身 ✓。
     修完之后：官方启动 **零个 UNHANDLED** ✓、SDL2 循环存活 ✓、窗口是真的活着 ✓。
@@ -729,7 +729,7 @@ cd dev/repl
     - 用框架自己的 `UPDATE-VIEW`（它按可视区宽度更新 wrap、并进缓冲区改动、再重放 ✓）
       也一样 ✗。
     → 差异在**窗格/sheet 这一层** ✓：那块窗格的重放没有落到屏幕上（或者落上即被擦掉）。
-    下一步该用 McCLIM 的 sheet 级追踪（在 `note-sheet-region-changed`/`handle-repaint`
+    下一步该用 CLIM 的 sheet 级追踪（在 `note-sheet-region-changed`/`handle-repaint`
     上临时打印）看它到底有没有被重画 ✗。
   * `LAYOUT-AFTER-CHANGE` 现在对每块窗格调用框架自己的 **`UPDATE-VIEW`** ✓（而不是只
     派发 `REPAINT-SHEET` ✗）：它是框架为这类 `:DISPLAY-TIME NIL` 窗格准备的路 ✓，
@@ -757,7 +757,7 @@ cd dev/repl
      （它在 sheet 树里 ✓、view 和 buffer 都在 ✓、历史是各自独立的对象 ✓，就是不再 draw ✗）。
      试过「分区时不搬旧窗格、直接造两块新的」✗：会先把旧窗格摘掉、新的没装上 ✓ →
      窗格数变 0 ✗，是回归 ✓，已回退 ✓（`windows.lisp` 回到已提交的版本 ✓）。
-     下一步：查 McCLIM 在 `SHEET-ADOPT-CHILD` 之后对**被移动的** sheet 做了什么
+     下一步：查 CLIM 在 `SHEET-ADOPT-CHILD` 之后对**被移动的** sheet 做了什么
      （变换/重绘状态），或者分区只在「刚造出来的窗格」之间进行（例如一开始就造两块，
      隐藏其中一块）。
   2.5 **装饰变化通知是「消费式」的** ✗→✅（框架级）：`CONSUME-DECORATION-CHANGE` 原来
@@ -771,5 +771,5 @@ cd dev/repl
      `frame:windows` 里摘掉。现在只换**当前窗格**的 view（验证：分区后切缓冲区，
      窗格数仍是 2、两块都还有缓冲区）。
 - **代码侧**：`Second-Climacs`（编辑器 + `code/extensions/{math,rich-text}` + 框架的行内
-  对象/presentation/文档协议）与本地 `McCLIM`（唯一一处改动：`extensions/fonts/
+  对象/presentation/文档协议）与本地 `CLIM`（唯一一处改动：`extensions/fonts/
   fontconfig.lisp` 增加可选的 `:free-serif` 家族）两个仓库都是干净的。

@@ -1,12 +1,12 @@
 ;;; 在常驻 REPL 里跑：聊天面板真的用隔壁 dsh 的 **standard 档**回答一个回合。
 ;;;
-;;;   ./climacs-repl-up.sh
-;;;   echo '(start-climacs)' | ./repl-send.sh _climacs-repl.fifo _climacs-repl.out
-;;;   ./repl-eval.sh climacs-tools.lisp
+;;;   ./eikonal-repl-up.sh
+;;;   echo '(start-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
+;;;   ./repl-eval.sh eikonal-tools.lisp
 ;;;   ./repl-eval.sh check-live-chat-harness.lisp
 ;;;
 ;;; **这一份真连模型**（其余 live 检查都不连网）：要 `~/.eikonal.d/config.lisp` 里的 DEEPSEEK_API_KEY
-;;; 与能到 api.deepseek.com 的网络。它验的是「在 climacs 里拉起 dsh 的标准模式」这一件事：
+;;; 与能到 api.deepseek.com 的网络。它验的是「在 eikonal 里拉起 dsh 的标准模式」这一件事：
 ;;;
 ;;;   1. 加载 eikonal.chat.harness 后登记的后端就是 dsh，档 = STANDARD；
 ;;;   2. 面板那一条会话的后端是它；
@@ -23,11 +23,11 @@
 ;;;                                  普通 shell 里不必设，用默认的 ~/.dsh 就好。
 ;;;
 ;;; **凭据由 ~/.eikonal.d/config.lisp 带进来**：它是 Lisp 初始化文件（像 .emacs），真编辑器在被
-;;; CLIMACS 调用时读，调试镜像由 MAKE-CLIMACS-FRAME 读（见 climacs-init.lisp）—— 所以
+;;; EIKONAL 调用时读，调试镜像由 MAKE-EIKONAL-FRAME 读（见 eikonal-init.lisp）—— 所以
 ;;; 不必再（也没法）用 shell source 它；少了它回合会以 MISSING_CREDENTIAL 结束（表现同样
 ;;; 是那条「没有产出任何内容」的兜底 error）。起 harness 时只要文件在：
 ;;;
-;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./climacs-repl-up.sh
+;;;   DSH_HOME=… EIKONAL_CHAT_PROFILE=standard ./eikonal-repl-up.sh
 ;;;
 ;;; 需要凭据与网络，所以它**不在**「不开窗、不连网」的 dev/audits 那一套里。
 (cl:in-package #:cl-user)
@@ -64,11 +64,11 @@
   (live-check "dsh 后端登记在案" (not (null backend)))
   (live-check "档 = STANDARD"
               (and backend
-                   (eq (eikonal.chat.harness:harness-chat-backend-profile backend) :standard))
+                   (eq (eikonal.chat.harness:harness.chat.backend.profile backend) :standard))
               (format nil "~a" (and backend
-                                    (eikonal.chat.harness:harness-chat-backend-profile backend)))))
+                                    (eikonal.chat.harness:harness.chat.backend.profile backend)))))
 
-(start-climacs)
+(start-eikonal)
 
 ;;; 真实按键（与 probe-chat-panel 同一套：送进窗格的事件由 frame 自己的线程处理）。
 (defun push-key (char &optional (modifier-state 0))
@@ -87,7 +87,7 @@
   "整个镜像里「深色」像素的个数（面板上多出一段字，这个数就该涨）。
 
 行数用 CLIMI 的 PATTERN-HEIGHT —— 与 DARK-PIXELS 取自同一层（它用的就是
-PATTERN-ARRAY/PATTERN-WIDTH，见 climacs-tools.lisp）。"
+PATTERN-ARRAY/PATTERN-WIDTH，见 eikonal-tools.lisp）。"
   (loop for y from 0 below (climi::pattern-height image)
         sum (length (dark-pixels image y))))
 
@@ -98,7 +98,7 @@ PATTERN-ARRAY/PATTERN-WIDTH，见 climacs-tools.lisp）。"
 (defparameter *session* nil)
 
 (on-frame-result (lambda ()
-                   (setf *session* (eikonal.clim.base::frame-chat-session *frame*))
+                   (setf *session* (eikonal.editor.base::frame-chat-session *frame*))
                    (eikonal.chat:chat-session-state *session*)))
 
 (live-check "面板有会话" (not (null *session*)))

@@ -1,0 +1,226 @@
+;;; motion-table 命令表：滚动、按 item/word/sentence/expression 等单位移动光标与
+;;; 设置标记，以及多光标（增删、轮转、对齐）和把光标定位到鼠标处的命令。
+(cl:in-package #:eikonal.editor.base)
+
+(eikonal.clim:define-command-table motion-table)
+
+(defmacro define-motion-command (name (&rest extra-parameters) &body body)
+  `(define-buffer-command (,name motion-table) ,extra-parameters
+     ,@body))
+
+;;; View
+
+(eikonal.editor.base:define-command (com-scroll :command-table motion-table)
+    ((amount 'integer))
+  (let ((pane   (frame:current-window))
+        (buffer (current-buffer)))
+    (scroll pane amount 0)
+    (unless (> (edit:site-count buffer) 1)
+      (move-cursor-to-viewport pane))))
+(define-command-specializations (motion-table com-scroll)
+  (com-scroll-down ( 10) (#\v :control))
+  (com-scroll-up   (-10) (#\v :meta)))
+
+;;; Basic movement
+
+(define-motion-command com-move (&key (unit 'unit) (direction 'direction))
+  (edit:perform buffer 'edit:move unit direction))
+
+(define-command-specializations (motion-table com-move)
+  ;; Buffer structure units
+  (com-forward-item                 (:unit edit:item                    :direction :forward)  (#\f :control))
+  (com-backward-item                (:unit edit:item                    :direction :backward) (#\b :control))
+  (com-end-of-line                  (:unit edit:line-boundary           :direction :forward)  (#\e :control))
+  (com-beginning-of-line            (:unit edit:line-boundary           :direction :backward) (#\a :control))
+  (com-next-line                    (:unit edit:line                    :direction :forward)  (#\n :control))
+  (com-previous-line                (:unit edit:line                    :direction :backward) (#\p :control))
+  (com-end-of-buffer                (:unit edit:buffer-boundary         :direction :forward)  (#\> :meta))
+  (com-beginning-of-buffer          (:unit edit:buffer-boundary         :direction :backward) (#\< :meta))
+  ;; Prose units
+  (com-forward-word                 (:unit edit:word                    :direction :forward)  (#\f :meta))
+  (com-backward-word                (:unit edit:word                    :direction :backward) (#\b :meta))
+  (com-forward-sentence             (:unit edit:sentence                :direction :forward)  (#\e :meta))
+  (com-backward-sentence            (:unit edit:sentence                :direction :backward) (#\a :meta))
+  (com-forward-paragraph            (:unit edit:paragraph               :direction :forward)  (#\} :meta))
+  (com-backward-paragraph           (:unit edit:paragraph               :direction :backward) (#\{ :meta))
+  ;; Expressions
+  (com-forward-expression           (:unit edit.exp:expression          :direction :forward)  (#\f :control :meta))
+  (com-backward-expression          (:unit edit.exp:expression          :direction :backward) (#\b :control :meta))
+  (com-forward-toplevel-expression  (:unit edit.exp:toplevel-expression :direction :forward)  (#\e :control :meta))
+  (com-backward-toplevel-expression (:unit edit.exp:toplevel-expression :direction :backward) (#\a :control :meta)))
+
+;;; The arrow keys.  SDL2 reports them as the key names :LEFT and :RIGHT with no
+;;; character (they produce no text input event), so a gesture written as the
+;;; #\Left character could never match.  Until now only the control-modified
+;;; forms had a binding (transform-table's eject/absorb), and a bare arrow key
+;;; raised UNBOUND-GESTURE-SEQUENCE ("... is not bound").  Mirror C-b / C-f:
+;;; move by one buffer item, the same unit those keys use.
+(bind-key 'motion-table '(:right) 'com-forward-item)
+(bind-key 'motion-table '(:left) 'com-backward-item)
+
+;;; The up/down arrow keys.  SDL2 reports them as the key names :UP / :DOWN with
+;;; no character, the same as :LEFT / :RIGHT above.  They must **not** simply
+;;; mirror C-p / C-n: those move by buffer line, and a long line is shown as
+;;; several display rows by soft wrap, so a buffer-line jump skips the rows in
+;;; between.  Move by display row instead - the same geometry the pointer's hit
+;;; test uses (VIEW-POSITION-AT-PIXEL): ask the view where the caret is, walk one
+;;; row's height up or down, and ask it which (line, column) is there.  A row is
+;;; one ascent plus one descent tall and the rows of a line are stacked without
+;;; a gap, so the row's top plus its height is exactly the next row's top.
+(defun display-row-neighbor (view line column direction)
+  "The (line, column) one display row from (LINE, COLUMN) on VIEW, as two values.
+DIRECTION is :forward (down) or :backward (up)."
+  (multiple-value-bind (x y ascent descent)
+      (view-position-pixels view line column)
+    (view-position-at-pixel
+     view x
+     (+ (view-line-top view line) y
+        (ecase direction
+          (:forward (+ ascent descent))
+          ;; One pixel into the row above: at the exact boundary Y is still
+          ;; inside the caret's own row (see ROW-AT-Y-IN-LAYOUT).
+          (:backward -1))))))
+
+(define-motion-command com-move-display-line (&key (direction 'direction))
+  (let ((view (eikonal.clim:stream-default-view (frame:current-window))))
+    (dolist (site (edit:sites buffer))
+      (let ((cursor (edit:point site)))
+        (multiple-value-bind (line column)
+            (display-row-neighbor view
+                                  (eikonal.cluffer:line-number cursor)
+                                  (eikonal.cluffer:cursor-position cursor)
+                                  direction)
+          (edit:move-cursor-to-line cursor line column)
+          ;; The move did not go through PERFORM (see the helper above), so the
+          ;; site's preferred column has to follow by hand - otherwise a later
+          ;; C-n / C-p would jump back to a column from before the arrow.
+          (setf (edit:preferred-column site) column))))))
+
+(define-command-specializations (motion-table com-move-display-line)
+  (com-next-display-line     (:direction :forward)  (:down))
+  (com-previous-display-line (:direction :backward) (:up)))
+
+(define-motion-command com-back-to-indentation ()
+  (edit:perform buffer 'edit:back-to-indentation))
+(bind-key 'motion-table '(#\m :meta) 'com-back-to-indentation)
+
+(define-motion-command com-set-the-mark ()
+  (edit:perform buffer 'edit:set-mark-or-toggle-active))
+;;; :SPACE, not #\Space - a command modifier suppresses the SDL2 text input
+;;; event, so a modified Space reaches the command table as the key name
+;;; :SPACE with no character.  The gesture (#\Space :control) normalises to the
+;;; character #\Space and could never match it.  :SPACE is not one of the key
+;;; names that GESTURE-KEY-NAME-DESIGNATOR canonicalises to a character, so it
+;;; is passed through as a keyword and matches case-insensitively.
+(bind-key 'motion-table '(:space :control) 'com-set-the-mark)
+
+(define-motion-command com-exchange-cursor-and-mark ()
+  (edit:perform buffer 'edit:exchange-point-and-mark))
+(tbl:set-key `(com-exchange-cursor-and-mark)
+             'motion-table
+             '((#\x :control) (#\x :control)))
+
+(define-motion-command com-mark-object (&key (unit      'unit)
+                                             (direction 'direction))
+  (edit:perform buffer 'edit:mark-object unit direction))
+
+(define-command-specializations (motion-table com-mark-object)
+  ;; Buffer structure units
+  (com-mark-item                (:unit edit:item                    :direction :forward))
+  (com-mark-line                (:unit edit:line                    :direction :forward))
+  (com-mark-whole-buffer        (:unit edit:buffer                  :direction :forward))
+  ;; Prose units
+  (com-mark-word                (:unit edit:word                    :direction :forward) (#\@ :meta))
+  (com-mark-sentence            (:unit edit:sentence                :direction :forward))
+  (com-mark-paragraph           (:unit edit:paragraph               :direction :forward) (#\h :meta))
+  ;; Expression
+  (com-mark-expression          (:unit edit.exp:expression          :direction :forward) (#\Space :meta :control))
+  (com-mark-toplevel-expression (:unit edit.exp:toplevel-expression :direction :forward) (#\h :meta :control)))
+
+;;; Cursor commands TODO: different table
+
+(defun pointer-event-view (event)
+  "The eikonal view of the pane a pointer EVENT was delivered to, or NIL.
+
+A pointer event goes to the innermost sheet under the pointer, which is the text
+pane for a click on the text and the menu bar, the left gutter, the info pane or
+the minibuffer for a click anywhere else.  Those panes are ordinary CLIM panes
+whose default view is +TEXTUAL-VIEW+, and VIEW-POSITION-AT-PIXEL has no method
+for it: the error escaped the command loop and the window froze for good (see the
+ERROR clause of TOP-LEVEL).  A click that is not on the text has nothing to
+point at, so answer NIL and let the caller do nothing."
+  (let ((view (eikonal.clim:stream-default-view (eikonal.clim:event-sheet event))))
+    (and (typep view 'eikonal.clim.view) view)))
+
+(define-motion-command com-add-cursor (&key (unit      'unit)
+                                            (direction 'direction))
+  (edit:push-site-relative buffer unit direction))
+(bind-key 'motion-table '(#\+ :meta) 'com-add-cursor :unit edit:line :direction :forward)
+
+(eikonal.editor.base:define-command (com-add-cursor-at-pointer :command-table motion-table)
+    (&key (buffer 'buffer :default (current-buffer))
+          (event  t))
+  (let ((view (pointer-event-view event)))
+    (when view
+      ;; The view knows where its lines and columns are; dividing the pixel by
+      ;; one text-style width is only right for a monospaced grid.
+      (multiple-value-bind (line-number column-number)
+          (view-position-at-pixel view
+                                  (eikonal.clim:pointer-event-x event)
+                                  (eikonal.clim:pointer-event-y event))
+        (edit:push-site-at buffer line-number column-number)))))
+
+(eikonal.clim:define-gesture-name :add-cursor :pointer-button-press
+  (:left :shift :control))
+
+(eikonal.clim:define-presentation-to-command-translator blank-area->com-add-cursor-at-pointer
+    (eikonal.clim:blank-area com-add-cursor-at-pointer motion-table :gesture :add-cursor)
+    (event)
+  (list :event event))
+
+(define-motion-command com-pop-cursor ()
+  (edit:pop-site buffer))
+(bind-key 'motion-table '(#\- :meta) 'com-pop-cursor)
+
+;;; TODO: this will become more useful once we present cursors with
+;;; the `cursor' presentation type.
+(eikonal.editor.base:define-command (com-remove-cursor :command-table motion-table
+                                        :name          t)
+    ((site 'cursor :gesture (:delete))
+     &key (buffer 'buffer :default (current-buffer)))
+  (edit:remove-site site buffer))
+
+;;; TODO: this will become more useful once we present cursors with
+;;; the `cursor' presentation type.
+(eikonal.editor.base:define-command (com-choose-primary-cursor :command-table motion-table
+                                                :name          t)
+    ((site 'cursor :gesture (:select))
+     &key (buffer 'buffer :default (current-buffer)))
+  (loop :until (eq site (edit:site buffer))
+        :do (edit:rotate-sites buffer :forward)))
+
+(define-motion-command com-rotate-cursors (&key (direction 'direction))
+  (edit:rotate-sites buffer direction))
+(bind-key 'motion-table '(#\= :meta) 'com-rotate-cursors :direction :forward)
+
+(define-motion-command com-remove-other-cursors ()
+  (edit:remove-other-sites buffer))
+
+(eikonal.editor.base:define-command (com-move-to-pointer :command-table motion-table)
+    (&key (buffer 'buffer :default (current-buffer))
+          (event  t))
+  (let ((view (pointer-event-view event)))
+    (when view
+      (let ((site (edit:site buffer)))
+        (multiple-value-bind (line-number column-number)
+            (view-position-at-pixel view
+                                    (eikonal.clim:pointer-event-x event)
+                                    (eikonal.clim:pointer-event-y event))
+          (edit:perform site 'edit:move-cursor-to-line line-number column-number))))))
+
+(eikonal.clim:define-presentation-to-command-translator blank-area->com-move-to-pointer
+    (eikonal.clim:blank-area com-move-to-pointer motion-table :gesture :select)
+    (event)
+  (list :event event))
+
+;;; TODO move to some other command table

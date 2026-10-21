@@ -57,7 +57,7 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 时按显示行折（优先在空白处断，超宽 item 独占一行）；缓存键 = **折行宽度 + item 列表 +
 该行 decorations 签名**，所以改一行只重量那一行。
 
-### 2.3 几何协议（`code/gui/mcclim-esa/base/climacs-clim-view.lisp`）
+### 2.3 几何协议（`code/gui/clim-esa/base/eikonal.clim.view.lisp`）
 
 ```
 view-line-top / view-line-height / view-line-width
@@ -76,14 +76,14 @@ view-text-style / view-wrap-width
 |---|---|---|
 | 给某段文本换样式/颜色/底色 | `(base:add-decoration buffer 起行 起列 止行 止列 '(:text-style … :ink … :background-ink …))` | `code/base/decorations.lisp` |
 | 清掉/查询属性 | `base:clear-decorations`、`base:buffer-decorations`、`base:line-decoration-list`、`base:decoration-attributes-at` | 同上 |
-| 让某些行默认用别的样式 | 特化 `clim-base:view-text-style`，或给 `fundamental-view` 设 `text-style-function` | `base/climacs-clim-view.lisp`、`view/fundamental/view.lisp` |
+| 让某些行默认用别的样式 | 特化 `clim-base:view-text-style`，或给 `fundamental-view` 设 `text-style-function` | `base/eikonal.clim.view.lisp`、`view/fundamental/view.lisp` |
 | 把任意对象放进行里 | `clim-base:inline-object-p` / `-metrics` / `draw-inline-object` | `base/inline-object.lisp` |
 | 放一张图片 | 什么都不用做：`clime:pattern` 已经实现了这三个方法 | 同上 |
 | 属性跟着编辑走 | `base:adjust-decorations-for-insertion` / `-deletion` / `-line-split` / `-line-join`（自己维护属性时调用；编辑器命令已经接了单 item 与换行的情形） | `code/base/decorations.lisp` |
-| 改了样式让它重新度量 | `eikonal.clim.view.fundamental:invalidate-layout`（可给起始行） | `view/fundamental/view.lisp` |
-| 折行到哪里 | `clim-base:view-wrap-width`（编辑器在 `update-view` 里从 pane 视口设；命令线程不读 pane） | `base/climacs-clim-view.lisp` |
+| 改了样式让它重新度量 | `eikonal.editor.fundamental-view:invalidate-layout`（可给起始行） | `view/fundamental/view.lisp` |
+| 折行到哪里 | `clim-base:view-wrap-width`（编辑器在 `update-view` 里从 pane 视口设；命令线程不读 pane） | `base/eikonal.clim.view.lisp` |
 | 新语言的视图 | 写成独立系统、自带视图类，再列进 `eikonal.extensions.asd` | 仓库根 |
-| 自己的几何/命中 | 特化上面那组 `view-*` 协议 | `base/climacs-clim-view.lisp` |
+| 自己的几何/命中 | 特化上面那组 `view-*` 协议 | `base/eikonal.clim.view.lisp` |
 
 一个最小行内对象（这就是框架要求扩展做的全部）：
 
@@ -107,8 +107,8 @@ view-text-style / view-wrap-width
 ### 4.1 图片
 
 图片就是 CLIM pattern：`clime:pattern` 已经实现三个方法（度量取 `pattern-width/height`，
-基线在图片底部），所以"插图"不需要写任何代码。从文件加载 PNG/JPEG 交给 McCLIM 的
-`mcclim-bitmaps`，产出的 pattern 直接就能插。
+基线在图片底部），所以"插图"不需要写任何代码。从文件加载 PNG/JPEG 交给 CLIM 的
+`eikonal.clim.bitmaps`，产出的 pattern 直接就能插。
 
 ### 4.2 数学公式（例子扩展 `eikonal.math`，默认不加载）
 
@@ -132,7 +132,7 @@ view-text-style / view-wrap-width
 
 `noads.lisp` 是它下面那一层：一个字符 → 一个 noad（类从 plain.tex 的 `\mathcode`
 来，所以 `+` 是 Bin、`<` 是 Rel，原子间距跟着对）；一个名字 → 符号表里的字形
-（CM 没有的走第二个字体：McCLIM 建家族表时用 `fc-match` 把 FreeSerif 加成可选的
+（CM 没有的走第二个字体：CLIM 建家族表时用 `fc-match` 把 FreeSerif 加成可选的
 `:free-serif` 家族，扩展只查询有没有它——Fraktur/粗体/花体/AMS 都在那儿）。符号表
 （`symbols.lisp`、`symbols-unicode.lisp`）是生成的数据：名字 → 原子类、字体、码位，
 来源是 CM 的 TFM、LaTeX 的 `fontmath.ltx` 和 TeXmacs 的符号表——**TeXmacs 是排版
@@ -149,7 +149,7 @@ view-text-style / view-wrap-width
 里 `*glyph-ink-box*`，用 fontTools 从显示字体的 `glyf` 表量出来）映射到 TeX 的度量盒上
 ——根号的勾因此和横杠齐平，括号正好填满自己的盒子。
 
-### 4.3 富文本（例子扩展 `eikonal.rich.text`，默认不加载）
+### 4.3 富文本（例子扩展 `eikonal.rich-text`，默认不加载）
 
 **富文本也是 Lisp 对象**：`make-rich-text` 收下文本和属性，返回一个对象；文档就是这
 种对象（和字符串、公式混在一起）的序列。
@@ -209,8 +209,8 @@ view-text-style / view-wrap-width
 3. **折行**：开关/边距（现在只跟视口宽度），以及按"显示行"而不是"缓冲区行"的 `C-n/C-p`。
 4. **首次布局遍历所有行**：`bounding-rectangle*` 要总高/最宽，第一次会把每行都量一遍。
 5. **复制/粘贴带属性**。
-6. **CJK / 字体回退**：McCLIM 这一栈只有 DejaVu 的硬编码族映射，没有逐字符回退，CJK 仍是
-   `.notdef` 方框——这是 McCLIM 侧的活，不是框架的。
+6. **CJK / 字体回退**：CLIM 这一栈只有 DejaVu 的硬编码族映射，没有逐字符回退，CJK 仍是
+   `.notdef` 方框——这是 CLIM 侧的活，不是框架的。
 
 ## 7. 现状与证据
 
@@ -274,7 +274,7 @@ C 从**下往上**画脏行，**外加所有被擦除框压到的行**（一个�
 所以上移的行不会擦掉刚画好的行。
 
 **擦除框的落点：后端那一半（2026-09-24 修）**：上面这些「擦的框 == 画的框」的努力，曾经
-整个被后端的坐标错误抵消掉——`mcclim/extensions/render/backend/medium.lisp` 的
+整个被后端的坐标错误抵消掉——`clim/extensions/render/backend/medium.lisp` 的
 `medium-clear-area` 把 sheet 坐标**直接**喂给 `clear-image`，而镜像的像素数组按**设备
 坐标**索引（同一文件里的 `medium-draw-rectangle*` / `medium-draw-text*` 都做了设备变换，
 只有清屏漏了）。文本窗格原点在窗口里的 (12, 29)，于是每个擦除框都落在文字**上方 29 像素**：
@@ -286,7 +286,7 @@ C 从**下往上**画脏行，**外加所有被擦除框压到的行**（一个�
 正确坐标上**才算数。
 
 > 调试通道的坑（不是编辑器的问题）：从 REPL 线程用 `execute-frame-command` 驱动编辑器时，
-> redisplay 跑在那个线程上，而 McCLIM 的 SDL2 后端在 redisplay 里会读 SDL2 的全局鼠标
+> redisplay 跑在那个线程上，而 CLIM 的 SDL2 后端在 redisplay 里会读 SDL2 的全局鼠标
 > 状态表，那张表同时被 SDL2 事件循环线程写 → SBCL 报 `Unsafe concurrent operations on
 > #<HASH-TABLE>`。REPL 里请只改缓冲区 + 用 `clim:distribute-event` 送按键（见
 > `dev/repl/check-live-wrap.lisp`）；布局用到的三张表也已改成 `:synchronized t`。
