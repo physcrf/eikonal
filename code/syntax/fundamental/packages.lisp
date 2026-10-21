@@ -13,6 +13,7 @@
   (:export
    #:analyzer
    #:view
+   #:make-mode-analyzer
    #:list-length
    #:contents
    #:prefix

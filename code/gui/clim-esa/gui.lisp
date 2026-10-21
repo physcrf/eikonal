@@ -251,12 +251,8 @@ scroller，父级永远是 viewport。"
    ;; 逻辑全在 chat.lisp。
    (chat-session :accessor frame-chat-session :initform nil
                  :documentation "聊天面板正在显示的那个会话。")
-   (chat-transcript :accessor frame-chat-transcript :initform nil)
-   ;; 并排原型：真正的 eikonal 缓冲区面板（显示 *chat-transcript*），与旧面板可切换。
-   (chat-transcript-scroller :accessor frame-chat-transcript-scroller :initform nil)
-   (chat-transcript-switcher :accessor frame-chat-transcript-switcher :initform nil)
+   ;; 唯一的对话窗格：只读的缓冲区视图，自己按页画（见 CHAT-TRANSCRIPT-VIEW.LISP）。
    (chat-buffer-pane :accessor frame-chat-buffer-pane :initform nil)
-   ;; 这块槽现在直接存缓冲区窗格本身：它自己按页画，不再包一层 scroller。
    (chat-buffer-scroller :accessor frame-chat-buffer-scroller :initform nil)
    (chat-buffer-buffer :accessor frame-chat-buffer-buffer :initform nil)
    (chat-status :accessor frame-chat-status :initform nil
@@ -266,15 +262,12 @@ scroller，父级永远是 viewport。"
    (chat-input-buffer :accessor frame-chat-input-buffer :initform nil
                       :documentation "输入框自己的缓冲区。它不是一个标签页，也没有对象。")
    ;; 聊天面板按窗口索引的状态：以前是三张全局哈希表，2026-10-19 搬进 frame 槽。
-   ;; 窗格自己那七张更细的缓存在 CHAT-TRANSCRIPT-PANE / CHAT-STATUS-PANE 的槽里。
+   ;; 窗格自己那些更细的缓存在 CHAT-TRANSCRIPT-BUFFER-PANE / CHAT-STATUS-PANE 的槽里。
    (chat-refresh-queued :accessor frame-chat-refresh-queued :initform nil
                         :documentation "是不是已经排了一次面板重画（合并连发的刷新）。")
    (chat-pane-lock :accessor frame-chat-pane-lock
                    :initform (eikonal.clim.sys:make-lock "eikonal chat panel")
                    :documentation "面板整段重画的那把锁；每窗口一把。")
-   (chat-transcript-drawing-p :accessor frame-chat-transcript-drawing-p
-                              :initform nil
-                              :documentation "旧消息面板是否正在重画；重画中不再进第二次。")
    (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
                              :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
    ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
@@ -287,19 +280,6 @@ scroller，父级永远是 viewport。"
    ;; CHAT-TRANSCRIPT-FOCUS 与 CHAT-TRANSCRIPT-TABLE）。
    (chat-transcript-active :accessor frame-chat-transcript-active :initform nil
                            :documentation "焦点在输出面板上：按键走 chat-transcript-table。")
-   ;; 面板光标的锚：**项的身份**（过程串取第一条消息，单条就是消息自己，见
-   ;; CHAT.LISP 的 CHAT-FOLD-ITEM-KEY）加**项内第几行、行内第几个字**。锚项不锚 y：
-   ;; 新消息插进来、折叠框展开收起都会让同一项的 y 变，锚项才跟得住；行 / 列对同一段
-   ;; 内容稳定，整段重放之后也还落回原处（见 CHAT.LISP 的 CHAT-TRANSCRIPT-CURSOR-STATE）。
-   (chat-transcript-cursor-key :accessor frame-chat-transcript-cursor-key :initform nil
-                               :documentation "输出面板光标停在哪一项上（项的稳定身份）。")
-   (chat-transcript-cursor-line :accessor frame-chat-transcript-cursor-line :initform 0
-                                :documentation "光标在那一项的第几行（0 起，按屏幕上的行算）。")
-   (chat-transcript-cursor-column :accessor frame-chat-transcript-cursor-column :initform 0
-                                  :documentation "光标在那一行第几个字（0 起，0 = 行首）。")
-   (chat-transcript-cursor-goal-column :accessor frame-chat-transcript-cursor-goal-column
-                                       :initform 0
-                                       :documentation "上下移动时想保住的那一列（行长不够就夹到行尾）。")
    ;; 右侧编辑区显不显示：NIL 时聊天面板铺满整幅（**开窗默认如此**，见 SET-EDITOR-VISIBLE
    ;; 与 C-x e）。PLACE-WINDOWS 按它摆编辑区，MAKE-CHAT-RACK 按它给聊天面板定宽。
    (editor-visible-p :accessor frame-editor-visible-p :initform nil
@@ -334,16 +314,16 @@ scroller，父级永远是 viewport。"
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
   ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
+  ;; 顶栏用我们自己的 BUFFER-MENU（不是默认的 EIKONAL 命令表）：默认表里的菜单项是
+  ;; 内部生成的 GENSYM 名字，窗口第一条命令之后才长出来、还会把正文顶一下。
+  (:menu-bar buffer-menu)
   ;; 顶部的浏览器式标签栏去掉了：缓冲区名由底部 info 那条 mode line 承担（Emacs 惯例）。
   ;; 切缓冲区走 C-x b / C-M-N / C-M-W / C-x C-f / C-M-O 这些命令。
   ;;
-  ;; **注意那条菜单栏并没有真的去掉**：`DEFINE-APPLICATION-FRAME` 里没有 `(:MENU-BAR ...)`
-  ;; 时 CLIM 的默认值是 **T**（define-application-frame.lisp 的 `(menu-bar t menu-bar-p)`），
-  ;; 它会照 frame 的命令表造一条 HMENU-PANE，REFRESH-BUFFER-MENU 随后把「Buffers」那一套
-  ;; 填进去 —— 实测顶部有一条 29 像素的菜单栏，还把文本区往下压 29 像素。这是本次改动
-  ;; **之前就存在**的问题（见 dev/repl/test-split-layout.lisp 的基线差异，改动前后一样红），
-  ;; 没有顺手改：实测给它 `(:MENU-BAR NIL)` 之后左右分会两块完全重叠（布局引擎在重画时又
-  ;; 把分组重摆了一遍），要单独处理，不在「去标签栏」这件事里。
+  ;; 菜单栏现在显式用 BUFFER-MENU：顶层条目是「Buffers / New buffer / …」这些我们自己
+  ;; 的字符串，不再走默认 T 的 EIKONAL 命令表（那张表的菜单项是内部 GENSYM，实测画出
+  ;; 「G277」「G278」）。它启动即存在，不会等第一条命令才长出来，也不会在那时候把聊天
+  ;; 正文整体顶一下。
   (:panes
    (window
     (let ((buffer (base::make-empty-standard-buffer)))
@@ -434,7 +414,7 @@ scroller，父级永远是 viewport。"
 PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就不收字。
 
 **焦点在输出面板上时，文本窗格一个光标也不画**：面板自己那根光标由 CHAT.LISP 画
-（见 CHAT-DRAW-TRANSCRIPT-CURSOR）。输入框/编辑区这时只是「上一次的焦点」，再亮一个
+（见 CHAT-TRANSCRIPT-BUFFER-DRAW-CARET）。输入框/编辑区这时只是「上一次的焦点」，再亮一个
 块光标就等于说「字还会打到这里」，与面板上那根冲突。"
   (let ((frame (eikonal.clim:pane-frame pane)))
     (or (not (typep frame 'eikonal))
@@ -624,7 +604,7 @@ printed `#<FORMULA …>`.
   ;; 重画期间不记撤销：这里跑的是分析器与扩展（重新着色、重算布局），改的是**派生**
   ;; 状态，不是用户的编辑。富文本扩展就会在这条路上重新铺装饰（见 RICH-TEXT.LISP），
   ;; 记进历史的话，一次 C-_ 会撤出一堆用户根本没做过的「编辑」。
-  (let ((base:*undo-recording* nil))
+  (base:with-undo-suppressed
     (call-next-method)))
 
 (defmethod eikonal.clim:execute-frame-command :around ((frame eikonal) command)
@@ -633,7 +613,12 @@ printed `#<FORMULA …>`.
   ;; （UNWIND-PROTECT）：报错前已经改掉的那部分照样得是一条能撤销的历史。
   (let ((base:*undo-recording*      t)
         (base:*undo-touched-buffers* '())
-        (base:*undo-direction*      :undo))
+        (base:*undo-direction*      :undo)
+        ;; 模式生命周期（MODE-ENTER/LEAVE、状态创建）出错时报到迷你缓冲，别只落在
+        ;; stderr —— 见 BASE:*MODE-ERROR-REPORTER*。
+        (base:*mode-error-reporter*
+          (lambda (control &rest arguments)
+            (apply #'mini:display-message control arguments))))
     (unless (undo-amalgamating-command-p command)
       ;; 打字攒着那一组要在命令**执行之前**封口：不然这条命令自己的编辑会先并进
       ;; 「上一段打字」，再在末尾连它一起封成一组 —— 实测「打 ab、回车、再打 cd」，

@@ -104,7 +104,7 @@
 
 (defmacro define-file-associations (names mode)
   "DEFINE-FILE-ASSOCIATION 的复数拼写（Lem 的名字）。"
-  `(register-file-name-association ',names ',mode))
+  `(define-file-association ,names ,mode))
 
 (defmacro define-interpreter-mode (programs mode)
   "把 shebang 程序名 PROGRAMS 关联到 MODE。"

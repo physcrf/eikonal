@@ -10,13 +10,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (let* ((frame (make-instance 'eikonal.editor.base::eikonal))
        (session (eikonal.chat:make-chat-session))
        (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
@@ -35,9 +29,13 @@
     (check "视图末尾没有空行"
            (plusp (length (aref lines (1- (length lines))))))
     (check "过程内容折成一行摘要"
-           (and (search "【过程】"
-                        (eikonal.editor.base::chat-transcript-buffer-view-text view))
-                t))
+           (let ((text (eikonal.editor.base::chat-transcript-buffer-view-text view)))
+             (and (search "已完成" text)
+                  (not (search "工具输出" text))
+                  t)))
+    (check "折叠行不再用纯文本标记"
+           (not (search "【过程】"
+                        (eikonal.editor.base::chat-transcript-buffer-view-text view))))
     (check "正式回答整段铺开"
            (and (search "正式答案"
                         (eikonal.editor.base::chat-transcript-buffer-view-text view))
@@ -80,6 +78,125 @@
                            (eikonal.editor.base::chat-transcript-buffer-view-text new-view))))
           (check "翻折后视图变化" (and after (not (string= before after))))
           (check "展开后包含思考内容" (and after (search "思考内容" after))))))))
+
+;;; 富文本视图：旧面板照 dsh web 对齐的那套（Markdown / 代码卡 / 表格 / 用户气泡 /
+;;; 折叠图标 / 报错红）现在都排在视图里，不再只画一条纯文本。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (session (eikonal.chat:make-chat-session))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
+       (markdown (format nil "~{~a~^~%~}"
+                         '("# 标题" ""
+                           "正文 **粗体** 和 `代码`。" ""
+                           "| 名称 | 数量 |" "| --- | ---: |" "| foo | 12 |" ""
+                           "```lisp" "(hello)" "```" ""
+                           "改好了。"))))
+  (eikonal.chat:chat-append-message session :user "看看这个。" :kind :text
+                                    :timestamp (get-universal-time))
+  (eikonal.chat:chat-append-message session :assistant "想一想" :kind :reasoning)
+  (eikonal.chat:chat-append-message session :assistant "出错了" :kind :error)
+  (eikonal.chat:chat-append-message session :assistant markdown :kind :text :final-p t)
+  (setf (eikonal.editor.base::frame-chat-session frame) session
+        (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
+         (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view))
+         (runs (eikonal.editor.base::chat-transcript-buffer-view-line-runs view))
+         (all-runs (loop for line across runs append line))
+         (all-metas (loop for meta across metas collect meta)))
+    (check "Markdown 标题是放大的一行"
+           (let* ((index (position-if (lambda (meta)
+                                        (eq (getf meta :kind) :heading))
+                                      all-metas))
+                  (sizes (and index
+                              (loop for run in (aref runs index)
+                                    collect (eikonal.clim:text-style-size
+                                             (or (getf run :style)
+                                                 eikonal.editor.base::*info-pane-text-style*))))))
+             (and sizes
+                  (> (reduce #'max sizes) eikonal.editor.base::*font-size*))))
+    (check "行内粗体保留"
+           (find-if (lambda (run) (eq (getf run :kind) :bold)) all-runs))
+    (check "行内代码保留"
+           (find-if (lambda (run) (eq (getf run :kind) :inline-code)) all-runs))
+    (check "代码块是一张卡片"
+           (find-if (lambda (meta) (eq (getf meta :card) :code)) all-metas))
+    (check "表格行有表格元数据"
+           (find-if (lambda (meta) (getf meta :table)) all-metas))
+    (check "用户消息靠右并成组"
+           (find-if (lambda (meta) (eq (getf meta :group-kind) :user)) all-metas))
+    (check "折叠行带图标"
+           (find-if (lambda (meta) (getf meta :icon)) all-metas))
+    (check "报错用红色"
+           (let* ((line (position-if
+                         (lambda (runs)
+                           (some (lambda (run) (search "出错了" (getf run :text))) runs))
+                         runs))
+                  (ink (and line
+                            (getf (find-if (lambda (run)
+                                             (search "出错了" (getf run :text)))
+                                           (aref runs line))
+                                  :ink))))
+             (and ink (eq ink eikonal.clim:+red+))))))
+
+;;; 实时思考行：模型正在生成时显示在视图末尾，带图标、灰字。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (session (eikonal.chat:make-chat-session))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (eikonal.chat:chat-append-message session :user "在吗？" :kind :text)
+  (eikonal.chat:chat-session-note-live-reasoning session "正在想一个很长的回答。")
+  (setf (eikonal.chat:chat-session-state session) :running
+        (eikonal.editor.base::frame-chat-session frame) session
+        (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
+         (text (eikonal.editor.base::chat-transcript-buffer-view-text view))
+         (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view)))
+    (check "实时思考行在视图末尾"
+           (and (search "思考（实时）" text)
+                (search "正在想一个很长的回答。" text)))
+    (check "实时思考行带图标"
+           (find-if (lambda (meta) (eq (getf meta :icon) :think))
+                    (loop for meta across metas collect meta)))))
+
+;;; 光标落在折行边界 / 行尾：不能停在上一段末尾，行尾要有一个完整方块。
+(let* ((pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
+       (style eikonal.editor.base::*info-pane-text-style*)
+       (runs (list (list :start 0 :end 2 :text "测试" :style style
+                         :ink eikonal.clim:+black+ :kind nil)))
+       (boxes (list (list 0 0 16 70 100 130 "测试" runs nil 0 20)
+                    (list 0 2 16 70 130 160 "套件" runs nil 0 20))))
+  (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) 0
+        (eikonal.editor.base::chat-transcript-buffer-point-column pane) 2)
+  (let ((geometry (eikonal.editor.base::chat-transcript-buffer-caret-geometry
+                   pane nil boxes 0)))
+    (check "折行边界的光标落在下一段开头"
+           (and geometry
+                (= (first geometry) 16)
+                (char= (fifth geometry) #\套))))
+  (setf (eikonal.editor.base::chat-transcript-buffer-point-column pane) 4)
+  (let* ((box (list 0 0 16 122 100 130 "测试套件" runs nil 0 20))
+         (geometry (eikonal.editor.base::chat-transcript-buffer-caret-geometry
+                    pane nil (list box) 0)))
+    (check "行尾光标是一个完整方块"
+           (and geometry
+                (> (- (third geometry) (first geometry)) 1)))))
+
+;;; 光标字符按整行绝对列取：box 的 START-COLUMN 和 CHUNK 不同源时也不能取到前面的字。
+(let* ((pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
+       (view (eikonal.editor.base::%make-chat-transcript-buffer-view
+              :lines (vector "测试。套件")))
+       (box (list 0 2 16 122 100 130 "测试。套件" nil nil 0 20)))
+  (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) 0
+        (eikonal.editor.base::chat-transcript-buffer-point-column pane) 4)
+  (let ((geometry (eikonal.editor.base::chat-transcript-buffer-caret-geometry
+                   pane view (list box) 0)))
+    (check "光标字符按整行绝对列取，不用 chunk 局部偏移"
+           (and geometry (char= (fifth geometry) #\件)))
+    ;; START-COLUMN 与 CHUNK 对不上时，方块也要落在整行的绝对列上：
+    ;; 第 4 列之前是「测试。」四个字，而不是 CHUNK 局部偏移算出来的两个字。
+    (check "光标方块按整行绝对列定位，不用 chunk 局部偏移"
+           (and geometry
+                (= (first geometry)
+                   (+ 16 (* 4 (round (* 0.5 eikonal.editor.base::*font-size*))))))
+           (and geometry (format nil "left = ~a" (first geometry))))))
 
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))

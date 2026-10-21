@@ -1,0 +1,21 @@
+;;; 注释命令：行注释前缀由模式声明（见 BASE:MODE-COMMENT-SYNTAX）。
+;;;
+;;; M-;   注释当前行（在缩进之后插入前缀）
+;;; C-M-; 去掉当前行行首的前缀
+;;;
+;;; 只做单行：region 的 line-wise 操作协议还没有，硬做会把「区域里哪些行该动」这件事
+;;; 藏进命令里。等区域协议成形再加。
+(cl:in-package #:eikonal.editor.base)
+
+(define-buffer-command (com-comment-line global-table :name "Comment line") ()
+  "用当前模式的 `:COMMENT-SYNTAX` 注释当前行。"
+  (edit:comment (edit:point buffer) edit:line :forward
+                :comment-syntax (base:buffer-comment-syntax buffer)))
+
+(define-buffer-command (com-uncomment-line global-table :name "Uncomment line") ()
+  "去掉当前行行首的 `:COMMENT-SYNTAX`。"
+  (edit:uncomment (edit:point buffer) edit:line :forward
+                  :comment-syntax (base:buffer-comment-syntax buffer)))
+
+(bind-key 'global-table '(#\; :meta) 'com-comment-line)
+(bind-key 'global-table '(#\; :control :meta) 'com-uncomment-line)

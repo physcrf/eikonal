@@ -8,20 +8,24 @@
 
 ;;; Line comments
 
-(defmethod comment ((cursor t) (unit line) (direction t)
+;; 光标特化写成 C:CURSOR 而不是 T：下面还有一条 (C:CURSOR, T) 的块注释方法，CLOS 先比
+;; 第一个参数，写 T 的话它永远被块注释那条盖住（实测 "hello" 被注释成 "# hello #"）。
+(defmethod comment ((cursor c:cursor) (unit line) (direction t)
                     &key (comment-syntax ";; "))
   (with-cloned-cursor (cursor cursor)
     (back-to-indentation cursor)
     (insert-items cursor comment-syntax)))
 
-(defmethod uncomment ((cursor t) (unit line) (direction t))
+(defmethod uncomment ((cursor t) (unit line) (direction t)
+                      &key (comment-syntax ";; "))
+  ;; 默认还是 ";; "（旧行为）；调用方可以给别的行注释前缀。逐字符比对，遇到第一个
+  ;; 不匹配就停 —— 不会把 ";;; foo" 的第三层也吃掉，也不会误删行首的其他字符。
   (with-cloned-cursor (cursor cursor)
     (back-to-indentation cursor)
-    (apply-at-cursor-until
-     (lambda (cursor item)
-       (declare (ignore item))
-       (delete-item-forward cursor))
-     cursor #'c:end-of-line-p (a:curry #'char/= #\;) #'item-after-cursor*)))
+    (loop for char across comment-syntax
+          for item = (item-after-cursor* cursor)
+          while (and (characterp item) (char= char item))
+          do (delete-item-forward cursor))))
 
 ;;; Other units
 

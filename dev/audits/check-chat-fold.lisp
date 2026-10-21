@@ -23,9 +23,9 @@
 ;;;      `CHAT-MESSAGE-DEFAULT-FOLD-P` 传 `:RUNNING` 时返回 NIL（不并串），可界面
 ;;;      `CHAT-DRAW-ITEM` 仍把每条过程各自折成一行；区别只在 `CHAT-TRANSCRIPT-ITEMS`
 ;;;      不并串 —— 收尾（不带 `:RUNNING`）才并成最终那一条总账。画出来的样子在有窗探针
-;;;      （dev/repl/probe-live-reasoning.lisp）里。
+;;;      （dev/repl/probe-chat-transcript-pane.lisp）里。
 ;;;
-;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-panel.lisp 里；思考框那套
+;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-transcript-pane.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp；实时分片那条 dsh 回路在
 ;;; dev/audits/check-chat-live-reasoning.lisp。
 ;;;
@@ -38,14 +38,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defun message (kind text &key (role :assistant) error-p final-p final-p-given-p)
   "造一条消息。FINAL-P-GIVEN-P 为真才把 FINAL-P 显式传下去（否则用 MAKE-CHAT-MESSAGE
 自己的默认，好验默认是什么）。"
@@ -303,7 +296,7 @@
 ;;; NIL，于是 CHAT-TRANSCRIPT-ITEMS **不并串**（各成一项）；界面 CHAT-DRAW-ITEM 对单项仍
 ;;; 按默认规则折成一行，所以画面上是一列一行高的过程行。收尾（不带 :RUNNING）才并成一条
 ;;; 总账。规则在语言中立这一层（界面把 CHAT-SESSION-STATE 是 :RUNNING 翻成 :RUNNING
-;;; 关键字），画出来的样子在有窗探针里验（dev/repl/probe-live-reasoning.lisp）。
+;;; 关键字），画出来的样子在有窗探针里验（dev/repl/probe-chat-transcript-pane.lisp）。
 
 (check "跑着时判据返回 NIL（不并串；渲染仍各自折一行，见有窗探针）"
        (and (not (eikonal.chat:chat-message-default-fold-p *reasoning1* :running t))

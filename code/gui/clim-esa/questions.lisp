@@ -287,10 +287,10 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
 记录。没有记录（框还没画过）、窗格没了或没挂上时回落到整段重画 —— 那几种时候本来就该
 从头画一遍。锁与 REFRESH-CHAT-TRANSCRIPT 共用同一把，免得和别处的整段重放撞上（见那里
 的注释）；回落的调用放在锁**外面**，不然同那把不递归的锁会自己等自己。"
-  (let* ((pane (frame-chat-transcript frame))
+  (let* ((pane (frame-chat-buffer-pane frame))
          (record (and pane (gethash pane *chat-question-choice-records*))))
     (if (and pane record (eikonal.clim:sheet-grafted-p pane))
-        (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+        (with-chat-pane-lock (frame)
           (eikonal.clim:redisplay record pane))
         (refresh-chat-transcript frame))))
 

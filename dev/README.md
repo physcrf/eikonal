@@ -272,28 +272,16 @@ cd dev/repl
 ./repl-eval.sh probe-region-repaint.lisp   # 小区域 repaint 只重画与该区域相交的那几行（数 DRAWL-LINE）
 ./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
 ./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
-# 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出，走 REPL 会把 REPL 杀掉）：
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-icons.lisp   # 图标样张：九条工具行（每档一行）+ 一条思考真画在面板上，留一张 PPM 给人看（像不像最终要眼睛判）
-#   sbcl --non-interactive --load probe-chat-panel.lisp    # 面板布局/跟着标签页/输入行/开路径/存盘/汉字/正式回答与中间叙述都整段铺开、**中间叙述不折也不进折叠框**、过程噪音（思考/工具结果）折、过程行的**画上去的**图标（照 dsh web 的线稿）+标题+一句总结、**折叠行不画边框也不画箭头**、过程串的**行级展开**（点整串展开、点某条成员只翻那一条）、**你发的那条靠右画、发送时间只写 `HH:MM` 跟在正文下面（不写「你」）、整块浅蓝填充、无边框**（靠右与时间按输出记录矩形量右沿与 y、填充另按镜像数像素，填充是另画的、不在文本记录树里）、**折叠行与助手正文（中间叙述/正式回答）之间空一行**（按矩形量那道缝 ≥ 半个行高，且只补折叠→正文这一侧）、**对话显示区域四边各留一档（左右 16、右边再加墨余量 8；上下也 16）**（按记录矩形量最左 x1 就在边距上、**可见的**最右 x2 不顶窗格右沿；第 15 节真塞带行内代码/链接的长正式回答，断言多段 run 的墨不探出可见边距）、助手写的正文（正式回答与中间叙述）都不带 `dsh：` 前缀、开新对话/C-c C-c 打断命令（**138 项全过**）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-transcript-cursor.lisp  # **输出面板上的光标**：点面板 / C-c C-p / 输入框里 Shift-Tab 把焦点交过去（命令表换成 CHAT-TRANSCRIPT-TABLE、输入框光标灭、面板里数到深蓝**方块**且落在正文的字上、方块宽 = 字宽、块里的字反白）、↑/↓ 按行移动、←/→ 行内按字移动、点行中间落在点中的字上、Tab 撞折叠框展开 / 再按收回、Escape 回输入框；每走一步之后量像素，确认**旧方块没有残留**（35 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-cursor-speed.lisp  # **面板光标的速度**：160 条回答的会话里，整段重放一次 ~36ms，而走一步只 ~3ms（阈值 < 30ms）；顺带断言命令循环不会再自动整段重放（5 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-input-height.lisp  # **输入框高度不随窗口拉伸**：窗口 1800 / 900 高来回拉伸，卡片始终 126、输入区始终 108，多出/少掉的高度全算在对话区上（12 项）
-#   sbcl --non-interactive --load probe-question-box.lisp  # 模型问人时那个选择框：真画出来、框顶上就是问题本身、↑/↓ 挪高亮、回车交答案；走真 ANSWER-USER-QUESTIONS 时等人记号立/放（14 项；不用模型/网络）
-#   sbcl --non-interactive --load probe-question-choice-redraw.lisp  # 选择框 ↑/↓ 只局部重画那条记录、不整段重放对话面板（17 项）
-#   sbcl --non-interactive --load probe-live-reasoning.lisp          # 实时思考行：**不画框、只占一行**（「⚛ 思考（实时） · 最新那一行」，标题与内容同一行、记录树里没有边框记录）、刷新 0 次整段重放、槽清空后收掉；回合跑着时过程各占一行（先不并串；行上是本机预览一句总结）、收尾才并成一条；那口钟自己驱动（16 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-panel-look.lisp  # 面板的默认状态标准像 + 上下留白回归：页区上/下各 16、页区从 y=16 到「窗格高 − 16」、第一项不裁、最上面 8 行白底、空输入框有灰色占位提示「发消息…」、输入卡片圆角 16 + 左右 16 / 24、上下 8px 留白 + 1px 0.76 灰边框 + 底部三道 0.90/0.92/0.94 阴影线（卡片总高 126，input rack 也按 126 分），留一张 dev/snapshots/panel-look.png（11 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-scroll.lisp  # 滚动归属：翻到 5000 之后整段重放/增量续画都保持 5000，在底部时跟到新 MAX-Y，提交自己那条恢复跟随；翻上去时状态行出现 `↓`、点一下回到底部（12 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-code-block.lisp  # 围栏代码块：一整张浅灰卡片（语言标签 + 小一档代码字），卡片是输出记录、代码文本在卡片里、后续正文在卡片下面；留一张 dev/snapshots/panel-code-block.png（4 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-markdown-indent.lisp  # 列表 / 引用的悬挂缩进：长列表续行在行首标记右边、引用整块左边一条连续竖线；留一张 dev/snapshots/panel-markdown-indent.png（6 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-running-status.lisp  # 运行状态行：左边蓝色鲸鱼图标 + 蓝色「深度求索中，用时 N 秒」；留一张 dev/snapshots/panel-running.png（3 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-heading-spacing.lisp  # Markdown 标题上下留白：没写空行时标题与相邻段落之间也有一档 gap（43 px）；留一张 dev/snapshots/panel-heading.png（3 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-error-marker.lisp  # 处理失败行前面的红点 + 「处理失败：」/「已停止：」文案：输出历史里有 `●`、同一行、红色像素；留一张 dev/snapshots/panel-error.png（4 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-status-stats.lisp  # 回合结束统计行：步数/速度/总 token/缓存命中/上下文占用/结束时间；含行首空格在 560 像素里不折行（2 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-table.lisp  # Markdown 表格：表头加粗 + 浅灰底、竖线、表头横线、圆角 8 外框、单元格内边距 8、按像素对齐、单元格行内 run（粗体/代码/链接）；留一张 dev/snapshots/panel-table.png（9 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-tail.lisp  # **只续画尾巴**：合成一条长会话，回合跑着时新来的消息 / 你自己那条 / **折叠行下面接着的正文**各自续画之后，屏与整段重放**逐像素一致**、且比整段重放快（6 项；你那条的浅蓝框按**光标 y** 量，增量路比整段路少画框顶约 2% 的抗锯齿淡边 —— 局部重画按脏区裁剪，容差 8 后可见像素一致；见 §8 2026-10-15「回车之后卡顿」与 §8 2026-10-16「折叠行与正文之间空一行」）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-blue-box-scroll.lisp  # **长会话里你那条的浅蓝框真在可视区**：合成 541 条消息、框落在 y≈9500 附近，增量续画与整段重放都数得到那一圈浅蓝像素（4 项；防的是 2026-10-17 那个坑 —— 按「输出历史里第几条子记录」量框的 y，而那个顺序不是绘制顺序，短会话碰巧对、长会话把框画到几百像素以上的旧消息那儿，用户报「长会话里我的输入没有蓝框」）
-#   sbcl --non-interactive --load probe-heading-bold.lisp            # 标题字体：真面板流上标题只出现一遍（粗来自 Bold 字重，不叠画）、后面正文回左边距；:HEI 在 FreeType 表上指 Noto Sans CJK SC Bold（5 项）
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-fold-margin.lisp  # 折叠框右沿留白：扫 12~72 各档、量带边框记录的外接矩形（只打印几何、不做断言；定 +CHAT-FOLD-RIGHT-MARGIN+ 用的）
+# 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出）：
+#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-transcript-pane.lisp
+#       唯一的聊天窗格：焦点、方向键、C-SPC / Shift+方向键 / 鼠标拖动选区、C-c C-w、
+#       C-x h、Tab 翻折叠、Escape、C-c C-u/n/e 翻页、C-x e 窄面板不溢出（26 项）。
+#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-running-status.lisp
+#       运行状态行：蓝色鲸鱼 + 「深度求索中，用时 N 秒」（3 项）。
+#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-status-stats.lisp
+#       回合结束统计行：步数 / 速度 / token / 缓存命中 / 上下文 / 结束时间（2 项）。
+#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-whale.lisp
+#       状态行鲸鱼逐帧（9 项）。
 # 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
 # 关窗： echo '(stop-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
 #       echo '(uiop:quit)'  | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
@@ -328,7 +316,6 @@ cd dev/repl
 | `check-body-font.lisp` | **正文字体中英文同一套：Noto Sans Mono CJK SC（黑体）**：`:FIX :ROMAN`/`:BOLD` 注册在 FreeType 表上（`NotoSansCJK-Regular`/`Bold.ttc` 脸 7）、缺字退回指到 `DejaVuSansMono.ttf`；逐像素证明正文的拉丁「A」与 Noto Mono 画的**一模一样**、与旧 DejaVu 画的**不同**；汉字与拉丁同族；半宽/全宽（34 号下 17/34、全角 = 两个半宽、'M'='i'）网格不破；Bold 是真字重；Noto 没有的图标（⚛ ⌕ ❯ ✎ ✦）由新的「FreeType 主字体缺字 → zpb-ttf 退回」交给 DejaVu（逐像素一致）；斜体仍走 DejaVu、其中汉字仍由 `*FREETYPE-FALLBACK-FONT-SOURCE*`（脸 2）补（30 项） |
 | `check-chat-stall.lisp` | **回合停滞看门狗**：阈值绑到 1 秒、假后端睡 6 秒，说明消息（`:error`）到了面板那侧、线程栈 dump 下来、同一段停滞只 dump 一次、一直有进度就不报、回合结束守护线程退出；**界面收了但后端那边还开着时不被停掉、照旧留一份 dump、报过一次就自己退（不留孤儿线程）**；**正停在面板上等用户回答（`:waiting-p`）时计时往后推、答完从那一刻重新起算、之后的真停滞照旧报**（26 项） |
 | `check-chat-history.lisp` | **输入框历史**：历史只挑用户消息、最旧在前；游标从 draft 按上到最新、到最旧停住、按下逐条回来、过了最新恢复 draft；翻之前改过的那行写回工作副本而**会话里真正的用户消息一字不动**；空历史与只有一条的边界；发送/换会话复位（43 项） |
-| `check-chat-user-message.lisp` | **你自己发的那条（发送时间 + 靠右的判定）**：新消息缺省带「现在」的时间戳、显式值原样保留、显式 NIL 就真没有；时间写成 `HH:MM`（本机时区、个位补零）、没有时间戳不写；只有 `:USER` 的正文算「靠右画」，助手正文与用户的非正文都不算；面板宽度量不到时退回 600（10 项）。「时间只写 `HH:MM`、在正文**下面**、不带『你』」是画法，由真窗口的 `probe-chat-panel.lisp` 第 12 节按记录顺序与矩形验 |
 | `check-file-io.lisp` | **文件读写**：正文的取法与「改没改」、页面与元素、写出去的形式（可运行的 Lisp）、载入就是跑它（`LOAD-DOCUMENT` 返回页面、CL 的 `LOAD` 也能跑、跑完不是页面就报错）、纯文本写不出行内对象、真文件上的按后缀分派与 filepath（41 项） |
 | `check-keybindings.lisp` / `check-font-metrics.lisp` / `check-glyph-dump.lisp` / `check-buffer-items.lisp` | 更早期的一批：按键绑定（含左右方向键 `(:left)`/`(:right)` 真的有主两条断言）、字体栈实测、字形点阵、缓冲区 item（同批里测 CL 分析器、缩进、扩展解耦的那几个随语言支持一起删了） |
 | `check-extended-command.lisp` | **M-x**：M-x 在 `global-table` / `fundamental-table` / `chat-input-table` 三处都解析到本树的 `com-execute-extended-command`（不是 ESA 那条走 ACCEPT、报 undefined 的）、命令名从命令表来（有序去重）、按显示名/符号名都找得到、必填参数个数、`mode`/`member`/`or`/`integer`/`string` 与默认值的解析、`mode` 与 `member` 的补全、**开新对话那条命令（"Start a new chat" / 符号名 `new-chat`）在表里且没有必填参数**（26 项） |

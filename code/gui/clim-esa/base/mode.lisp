@@ -7,17 +7,56 @@
 ;;; 属于应用系统，见 code/gui/clim-esa/mode.lisp。
 (cl:in-package #:eikonal.editor.base)
 
+(defgeneric make-mode-view (mode buffer)
+  (:documentation "按 MODE 给 BUFFER 造一个视图。
+
+默认方法按 `:VIEW-MAKER`（逃生口，优先）> `:VIEW-CLASS` > 编辑器默认纯文本视图的顺序
+取。需要更细的控制就直接 `DEFMETHOD` —— 模式是类，可以特化。"))
+
+(defmethod make-mode-view ((mode base:mode) buffer)
+  "模式给视图的三条路：函数槽（旧）、视图类（声明式）、fundamental（兜底）。"
+  (let ((maker (base:mode-view-maker mode))
+        (class (base:mode-view-class mode)))
+    (cond (maker
+           (funcall maker buffer))
+          (class
+           (make-instance class :buffer buffer))
+          (t
+           (make-instance 'fundamental-syntax:view :buffer buffer)))))
+
 (defun make-view-for-buffer (buffer)
-  "显示 BUFFER 该用哪个视图：它模式给的（BASE:MODE-VIEW-MAKER）；缓冲区没有模式、
-或模式没给视图工厂时用编辑器默认的纯文本视图。
+  "显示 BUFFER 该用哪个视图：有模式就问 `MAKE-MODE-VIEW`，没有就用默认纯文本视图。
 
 **每次显示缓冲区时都现问一遍**，不要把结果缓存起来：模式可以换（M-x set-mode），
 换过之后显示这个缓冲区的每个窗格都得重新建视图。"
-  (let* ((mode (base:buffer-mode buffer))
-         (maker (and mode (base:mode-view-maker mode))))
-    (if maker
-        (funcall maker buffer)
+  (let ((mode (base:buffer-mode buffer)))
+    (if mode
+        (make-mode-view mode buffer)
         (make-instance 'fundamental-syntax:view :buffer buffer))))
+
+;;; ---------------------------------------------------------------------------
+;;; :KEYS 的落表
+;;;
+;;; 模式把 `:KEYS` 声明存在自己身上（见 BASE:MODE-KEY-BINDINGS）；base 只发
+;;; `INSTALL-MODE-KEYS-HOOK`，这里挂一个安装器把声明写进 CLIM 命令表 —— 于是
+;;; EIKONAL.BASE 仍然不依赖界面管理器。
+
+(defun install-mode-key-bindings (mode)
+  "把 MODE 的 `:KEYS` 声明写进它的命令表；没有表或表还没定义就跳过。"
+  (let ((designator (base:mode-command-table mode)))
+    (when (and designator
+               (eikonal.clim:find-command-table designator :errorp nil))
+      (dolist (binding (base:mode-key-bindings mode))
+        (destructuring-bind (command gestures) binding
+          (tbl:set-key command designator gestures)))))
+  mode)
+
+(base:add-hook 'base:install-mode-keys-hook #'install-mode-key-bindings)
+
+;; 在 GUI 加载之前定义的模式（base 自己的）也要补一次；表还没建好的会被上面的
+;; FIND-COMMAND-TABLE 跳过，等扩展自己定义表时再靠 hook 落。
+(dolist (mode (base:all-registered-modes))
+  (install-mode-key-bindings mode))
 
 (defun %fallback-command-table ()
   "没有模式表时退回 `FUNDAMENTAL-TABLE`；它还没建好就退回 `GLOBAL-TABLE`。

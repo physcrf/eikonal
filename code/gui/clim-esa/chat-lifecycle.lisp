@@ -7,7 +7,7 @@
 ;;; 窗口销毁时的清理
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 面板的缓存现在大部分挂在窗格自己身上（CHAT-TRANSCRIPT-PANE / CHAT-STATUS-PANE 的槽），
+;;; 面板的缓存现在大部分挂在 CHAT-TRANSCRIPT-BUFFER-PANE / CHAT-STATUS-PANE 的槽上，
 ;;; 窗格随 frame 一起死，本来就不会留；这里仍把它们复位，是为了「同一对象被复用」和
 ;;; 探针重复调用时也干净。剩下几张按 frame / 会话索引的全局表在下面摘。
 ;;;
@@ -40,14 +40,15 @@
 
 (defun chat-forget-pane (pane)
   "把 PANE 名下的窗格缓存复位，返回 PANE。幂等；不是聊天窗格就原样返回。"
-  (when (typep pane 'chat-transcript-pane)
-    (setf (chat-transcript-folded-regions pane) '()
-          (chat-transcript-item-regions pane)
-          (make-array 0 :adjustable t :fill-pointer 0)
-          (chat-transcript-live-reasoning-record pane) nil
-          (chat-transcript-cursor-output-record pane) nil
-          (chat-transcript-rendered-count pane) nil
-          (chat-transcript-rendered-running-p pane) nil))
+  (when (typep pane 'chat-transcript-buffer-pane)
+    (setf (chat-transcript-buffer-view pane) nil
+          (chat-transcript-buffer-view-stamp pane) nil
+          (chat-transcript-buffer-point-line pane) nil
+          (chat-transcript-buffer-anchor-line pane) nil
+          (chat-transcript-buffer-caret-record pane) nil
+          (chat-transcript-buffer-caret-state pane) nil
+          (chat-transcript-buffer-page-entry-boxes pane) nil
+          (chat-transcript-chunks pane) nil))
   (when (typep pane 'chat-status-pane)
     (setf (chat-status-send-region pane) nil
           (chat-status-button-region pane) nil))
@@ -55,7 +56,7 @@
 
 (defun chat-forget-frame (frame)
   "FRAME 关掉时清掉它名下的聊天缓存，返回 FRAME。幂等。"
-  (chat-forget-pane (frame-chat-transcript frame))
+  (chat-forget-pane (frame-chat-buffer-pane frame))
   (chat-forget-pane (frame-chat-status frame))
   (chat-forget-pane (frame-chat-input frame))
   (setf (frame-chat-refresh-queued frame) nil
@@ -71,13 +72,11 @@
   ;; 按窗格索引的选择框记录：值是一条 updating-output 记录，记录里的显示闭包捕获了
   ;; SESSION；窗口关了还留在全局表里就是真泄漏。项渲染缓存同理（键里不含 frame，
   ;; 关窗时整表清掉最省心；下一次重画会重新生成本窗口需要的那些）。
-  (dolist (pane (list (frame-chat-transcript frame)
+  (dolist (pane (list (frame-chat-buffer-pane frame)
                       (frame-chat-status frame)
                       (frame-chat-input frame)))
     (when (and pane (boundp '*chat-question-choice-records*))
       (remhash pane *chat-question-choice-records*)))
-  (when (boundp '*chat-item-record-cache*)
-    (clrhash *chat-item-record-cache*))
   (forget-editor-bridge frame)
   (when (boundp '*chat-transcript-follow*)
     (remhash frame *chat-transcript-follow*))

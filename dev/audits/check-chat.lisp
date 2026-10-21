@@ -17,14 +17,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defun same-path (a b)
   "两个 pathname/namestring 是不是同一条路径（都按 namestring 比）。"
   (equal (namestring a) (namestring b)))

@@ -22,8 +22,9 @@
 #   6. --full only: dev/audits/check-image-object.lisp
 #        The image object's persistence and placeholder metrics (no bitmap reader).
 #   7. --full only: dev/audits/check-chat-transcript-pane.lisp
-#        The buffer-backed chat pane's view, cursor, selection and fold logic
-#        (headless; rendering is covered by the dev/repl probes).
+#        The buffer-backed chat pane's rich view (Markdown / code card / table /
+#        user bubble / live line), cursor, selection and fold logic (headless;
+#        rendering is covered by the dev/repl probes).
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

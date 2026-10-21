@@ -515,7 +515,7 @@ is positioned after the operation."))
 
 (defgeneric comment (cursor unit direction &key comment-syntax))
 
-(defgeneric uncomment (cursor unit direction))
+(defgeneric uncomment (cursor unit direction &key comment-syntax))
 
 ;;; Delimiter pairs
 

@@ -30,6 +30,10 @@
                (:file "window-position")
                ;; 切模式：换掉各窗格上的视图，见 mode.lisp
                (:file "mode")
+               ;; 注释命令（M-; / C-M-;）：前缀来自模式的 :COMMENT-SYNTAX，见 comment-commands.lisp
+               (:file "comment-commands")
+               ;; 缩进命令（TAB）：缩进位置由模式的 MODE-INDENT-LINE 决定，见 indent-commands.lisp
+               (:file "indent-commands")
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
                ;; chat-whale-frames.lisp。**接在 chat-icons 之前**：画图标的那几个函数要读它。
                (:file "chat-whale-frames")
@@ -40,6 +44,9 @@
                (:file "chat")
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
                (:file "chat-render")
+               ;; 缓冲区窗格的富文本视图：把对话排成带样式的行（Markdown、代码卡、
+               ;; 表格、用户气泡、折叠灰），见 chat-transcript-view.lisp
+               (:file "chat-transcript-view")
                ;; 当前页面正文、读一行、输入框、历史与发送，见 chat-input.lisp
                (:file "chat-input")
                ;; 底下那行状态（回合计时 / token 用量 / 回到底部），见 chat-status.lisp。

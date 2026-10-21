@@ -22,14 +22,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 ;; 阈值必须**全局**设小：回合在线程里跑，动态绑定的 let 不会跟着线程走（实测），
 ;; 而 `CHAT-FINISH-TURN` 是在那条线程上读这个变量的。审计是独立进程，改全局没有副作用。
 (setf eikonal.chat:*chat-turn-stall-seconds* 1)

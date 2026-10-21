@@ -10,14 +10,7 @@
   (ql:quickload "eikonal.math" :silent t)
   (ql:quickload "eikonal.rich-text" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defparameter *red* (eikonal.clim:make-rgb-color 1.0 0.0 0.0))
 (defparameter *bold* (eikonal.clim:make-text-style :serif :bold 14))
 (defparameter *plain* (eikonal.clim:make-text-style :serif :roman 14))

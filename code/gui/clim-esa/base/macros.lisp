@@ -22,24 +22,60 @@
   (let ((command `(,command-name ,@command-arguments)))
     (tbl:set-key command table (list key))))
 
+(defun %command-lambda-list-keyword-p (object)
+  (and (symbolp object) (member object lambda-list-keywords :test #'eq)))
+
+(defun %command-parameter-name (parameter)
+  "命令 lambda list 里一项所绑定的变量名：符号本身，或 (变量 ...) 的第一个。
+
+CLIM 的命令参数后面还可以跟 presentation 类型和 :DEFAULT，例如
+(BUFFER 'BUFFER :DEFAULT (CURRENT-BUFFER))，所以这里只看第一项；关键字名写成
+((:FOO BAR) ...) 这种形式时取 BAR。"
+  (if (consp parameter)
+      (let ((name (first parameter)))
+        (if (consp name) (second name) name))
+      parameter))
+
+(defun %insert-buffer-parameter (extra-parameters function-name)
+  "把 BUFFER 参数插进 EXTRA-PARAMETERS，返回新的命令 lambda list。
+
+不能直接套 ALEXANDRIA:PARSE-ORDINARY-LAMBDA-LIST：命令 lambda list 不是普通
+lambda list，`(UNIT 'UNIT :DEFAULT ...)` 这种项会被它当成「变量 + 初值 + 提供的
+变量」而拒绝。这里只做一件事——按 `&KEY` 切开、原样拼回去，只在正确的位置插入。
+
+`&ALLOW-OTHER-KEYS` 和 `&AUX` 后面不能再跟参数，所以 BUFFER 必须插在它们**前面**；
+固定加在末尾的话，调用方一旦写这两个关键字，展开期就会报一句看不出所以然的
+lambda list 错。"
+  (let ((buffer-parameter '(buffer 'buffer :default (current-buffer))))
+    (when (find 'buffer extra-parameters
+                :key (lambda (item)
+                       (unless (%command-lambda-list-keyword-p item)
+                         (%command-parameter-name item))))
+      (error "~S 的参数里已经有 BUFFER：DEFINE-BUFFER-COMMAND 会再插一个。"
+             function-name))
+    (let ((key (position '&key extra-parameters)))
+      (if key
+          (let* ((tail (nthcdr (1+ key) extra-parameters))
+                 (stop (position-if (lambda (item)
+                                      (member item '(&allow-other-keys &aux)
+                                              :test #'eq))
+                                    tail)))
+            (append (subseq extra-parameters 0 (1+ key))
+                    (if stop (subseq tail 0 stop) tail)
+                    (list buffer-parameter)
+                    (if stop (subseq tail stop) '())))
+          (let ((aux (position '&aux extra-parameters)))
+            (append (if aux (subseq extra-parameters 0 aux) extra-parameters)
+                    (list '&key buffer-parameter)
+                    (if aux (subseq extra-parameters aux) '())))))))
+
 (defmacro define-buffer-command ((function-name command-table &key (name t))
                                  (&rest extra-parameters)
                                  &body body)
-  (multiple-value-bind (required key)
-      (loop :with section = :required
-            :for item :in extra-parameters
-            :if (eq item '&key)
-              :do (setf section :key)
-            :else
-              :if (eq section :required)
-                :collect item :into required
-              :else :if (eq section :key)
-                :collect item :into key
-            :finally (return (values required key)))
-    `(eikonal.editor.base:define-command (,function-name :command-table ,command-table
-                                          :name          ,name)
-         (,@required &key ,@key (buffer 'buffer :default (current-buffer)))
-       ,@body)))
+  `(eikonal.editor.base:define-command (,function-name :command-table ,command-table
+                                        :name          ,name)
+       ,(%insert-buffer-parameter extra-parameters function-name)
+     ,@body))
 
 (defmacro define-command-specialization ((command-table name base-command
                                           &optional keystroke)

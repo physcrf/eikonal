@@ -70,7 +70,7 @@
 
 (start-eikonal)
 
-;;; 真实按键（与 probe-chat-panel 同一套：送进窗格的事件由 frame 自己的线程处理）。
+;;; 真实按键（与 probe-chat-transcript-pane 同一套：送进窗格的事件由 frame 自己的线程处理）。
 (defun push-key (char &optional (modifier-state 0))
   (eikonal.clim:distribute-event
    (eikonal.clim:find-port)

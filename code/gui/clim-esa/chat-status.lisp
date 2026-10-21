@@ -314,7 +314,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
 与对话区用**同一把锁**：两块窗格整段重放的道理一样，跨线程撞上一样会把内容画成几份。"
   (let ((pane (frame-chat-status frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+      (with-chat-pane-lock (frame)
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
 (defun animate-chat-status-whale (frame)
@@ -332,7 +332,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
         (when (and session
                    (eq (chat:chat-session-state session) :running)
                    (not (chat:chat-session-interrupt-requested-p session)))
-          (eikonal.clim.sys:with-lock-held ((chat-pane-lock frame))
+          (with-chat-pane-lock (frame)
             (let ((old (chat-status-whale-record pane)))
               (when old
                 (let* ((old-box (multiple-value-list
@@ -376,23 +376,8 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
     (when (and region
                (<= (first region) x (second region))
                (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
-      (let* ((frame (eikonal.clim:pane-frame pane))
-             (transcript (and (typep frame 'eikonal)
-                              (frame-chat-transcript frame))))
-        (when transcript
-          (chat-scroll-transcript-to-bottom transcript)
-          (refresh-chat-status frame))))))
-
-(defmethod eikonal.clim:scroll-extent :after ((pane chat-transcript-pane) x y)
-  "读者自己滚了面板（滚轮 / 拖动）：状态行上那个 `↓` 跟着出现 / 消失。
-
-我们程序化滚到底时绑着 *CHAT-SCROLLING-PROGRAMMATICALLY*，不在这里再刷一次（避免在
-重画/收尾路径里重入状态行的 REDISPLAY-FRAME-PANE）。"
-  (declare (ignore x y))
-  (unless (or *chat-scrolling-programmatically* *chat-pane-drawing*)
-    (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
-      (when (typep frame 'eikonal)
-        (refresh-chat-status frame)))))
+      (chat-scroll-transcript-to-bottom (eikonal.clim:pane-frame pane))
+      (refresh-chat-status (eikonal.clim:pane-frame pane)))))
 
 (defun queue-chat-refresh (frame &key full)
   "请 frame 线程把面板与底下那行状态各重画一次。
@@ -417,14 +402,11 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
 ;;; 回调在**那条后台生成线程**上跑（见 EIKONAL.CHAT 的 CHAT-SUMMARY-STORE），所以只能走
 ;;; QUEUE-CHAT-REFRESH 这条跨线程排队的路，不能自己去碰输出记录。
 ;;;
-;;; **要走整段重放**（FULL）：总结换的是**已经画好的那一行**的字，增量续画只画末尾、碰
-;;; 不到它（见 REFRESH-CHAT-TRANSCRIPT-LIVE）。
+;;; **要走整段重放**（FULL）：总结换的是已经排好的一行摘要，必须重排视图。
 (chat:chat-register-summary-updated-hook
  (lambda (context message summary)
    (declare (ignore message summary))
    (when context
-     ;; 总结换了字，但项缓存键里没有这句话；整表清掉再重放（总结生成不频繁）。
-     (clrhash *chat-item-record-cache*)
      (ignore-errors (queue-chat-refresh context :full t)))))
 
 (defparameter +chat-clock-interval+ 0.25

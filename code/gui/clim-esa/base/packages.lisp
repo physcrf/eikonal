@@ -51,6 +51,8 @@
    #:make-eikonal.clim.view
    ;; 显示一个缓冲区该用哪个视图：问它的模式（见 MODE.LISP）。
    #:make-view-for-buffer
+   #:make-mode-view
+   #:install-mode-key-bindings
    ;; The buffer's effective command table: minor + major + global minor
    ;; stacked (see MODE.LISP).
    #:effective-command-table

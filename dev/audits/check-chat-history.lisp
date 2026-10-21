@@ -7,7 +7,7 @@
 ;;; 回工作副本而**会话里真正的用户消息一个字不动**、空历史什么都不做。
 ;;;
 ;;; 真窗口里按上下键那一段（命令表绑的键、输入框缓冲区真的被替换、光标落在末尾）在
-;;; dev/repl/probe-chat-panel.lisp，无窗审计碰不到。
+;;; dev/repl/probe-chat-transcript-pane.lisp，无窗审计碰不到。
 ;;;
 ;;; **全程把 EIKONAL_STATE_DIR 指到临时目录**：这一份会真的登记会话，绝不往用户真实的
 ;;; ~/.eikonal.d/（本机是个坚果云同步目录）里写进审计造出来的假会话。
@@ -20,14 +20,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defparameter *anchor* #p"/tmp/eikonal-chat-history-audit/dir/")
 
 (defun new-session-with (user-texts)

@@ -24,12 +24,11 @@
 ;;; 每个缓冲区一项：菜单项不能带命令参数，所以用 :ACTION 项把 buffer 和 frame 闭包
 ;;; 进去（CLIM 调用它时给 (item stream)，都忽略）。
 ;;;
-;;; **注意菜单栏其实还在** ⚠：2026-10-07 删掉的是 frame 的 `(:menu-bar buffer-menu)` 一项，
-;;; 而 CLIM 的 `DEFINE-APPLICATION-FRAME` 里 `:menu-bar` 默认是 **T**，于是它照默认又造
-;;; 了一条 HMENU-PANE，本文件的 REFRESH-BUFFER-MENU 再往里面填「Buffers」那一套（见
-;;; GUI.LISP 上 `:pretty-name` 那一段的说明）。所以「菜单栏找不到就跳过」这句话只在真的
-;;; 给了 `(:menu-bar nil)` 之后才成立。这张表留着是因为它把「有哪些缓冲区、按名字」单独
-;;; 记了一份 —— 关缓冲区时 `unique-buffer-name` 的不重名约定、以及无窗审计都读它。
+;;; **菜单栏**：frame 现在显式 `(:menu-bar buffer-menu)`，所以它从启动就由这张表建条，
+;;; 不用 CLIM 默认 T 的 EIKONAL 表（那张表的菜单项是 GENSYM，会画出 G277/G278，而且
+;;; 要等第一条命令才长出来）。REFRESH-BUFFER-MENU 仍在 ENABLE-FRAME 与一个一次性事件里
+;;; 刷新，只负责把缓冲区子菜单填成当前列表。这张表还单独记了一份「有哪些缓冲区、按名字」
+;;; —— 关缓冲区时 `unique-buffer-name` 的不重名约定、以及无窗审计都读它。
 
 ;; 「Buffers」子菜单的表：项由 REFRESH-BUFFER-MENU 填（DEFINE-COMMAND-TABLE 不收
 ;; 文档字符串，参数只能成对出现）。
@@ -37,6 +36,9 @@
 
 (eikonal.clim:define-command-table buffer-menu
   :inherit-from (eikonal)
+  ;; 不继承 eikonal 那张表的菜单项：它们是内部命令表生成的 GENSYM 名字（实测顶栏会画出
+  ;; 「G277」「G278」两个条目），Rebuild 时又清不掉（CLEAR-MENU 只清自己的）。
+  :inherit-menu nil
   :menu (("Buffers" :menu buffers-table)
          ("New buffer" :command com-new-buffer)
          ("Close buffer" :command com-close-buffer)))
@@ -124,8 +126,29 @@ frame 设了 `(:menu-bar nil)` 之后 `FRAME-MENU-BAR-PANE` 是 NIL，这一步�
 ;; frame 真正启用（此时窗格树已挂载 ✓）之后再刷一次菜单栏 ✓ —— 启动时那一次
 ;; ADOPT-FRAME 里的刷新因为菜单栏未挂载而无法重建 ✗，条目会是旧的 :COMMAND 形态 ✗
 ;; （灰字、点不动）✗。
+(defclass chat-menu-bar-init-event (eikonal.clim:timer-event) ())
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event chat-menu-bar-init-event))
+  "窗口挂上之后把菜单栏建好。
+
+菜单栏是 HMENU-PANE，ENABLE-FRAME 那一刻还没 GRAFT，REFRESH-BUFFER-MENU 会跳过重建；
+于是它要等**第一条命令**才长出来，把聊天正文整体顶一下（用户报的「方向键一动显示就变」
+里那条 29 像素的位移）。这里排一个 0.2 秒后的一次性事件，让菜单栏在启动时就位。"
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (typep frame 'eikonal)
+      (refresh-buffer-menu frame))))
+
 (defmethod eikonal.clim:enable-frame :after ((frame eikonal))
   (refresh-buffer-menu frame)
+  ;; 等窗口真正 graft 之后再建一次菜单栏（见 CHAT-MENU-BAR-INIT-EVENT）。
+  (ignore-errors
+    (eikonal.clim.extensions:schedule-event
+     (eikonal.clim:frame-top-level-sheet frame)
+     (make-instance 'chat-menu-bar-init-event
+                    :sheet (eikonal.clim:frame-top-level-sheet frame))
+     0.2))
   ;; 面板接上当前缓冲区的那条会话（见 chat.lisp）。CHAT.LISP 在本文件之后加载，
   ;; 所以上面有一句 DECLAIM 先把名字告诉编译器。
   (refresh-chat-panel frame))

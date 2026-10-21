@@ -33,21 +33,22 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
 窗格，都得换）。缓冲区自己的编辑器变量不受影响——模式给的是默认值，用户设过的值仍然
 压过它（见 BASE:EDITOR-VARIABLE）。
 
-模式自己的钩子（`MODE-HOOK`，参数是 BUFFER）在换视图之前跑：钩子可能给缓冲区加
-装饰或改变量，视图建出来就该看见它们。钩子报错只报一条消息，不把切模式本身打断
-（同 INIT-FILE 的处理：配置错误不该让人卡在命令循环里）。
-
-**旧模式的离开钩子**（`MODE-LEAVE-HOOK`）先跑，参数是 BUFFER 与旧模式。扩展在进入时
-装的装饰、观察者、minor mode 应该在这里撤掉：没有第二个收口点。离开钩子报错同样只报
-消息，不阻止切换。"
+状态的时序：旧模式先 `MODE-LEAVE`，再跑 `MODE-LEAVE-HOOK`，最后丢状态；新模式
+`MODE-ENTER` 建好状态之后再跑 `MODE-HOOK`，于是钩子看得见 `MODE-ENTER` 装的东西。
+离开/进入或钩子报错都只显示一条消息，不把切模式本身打断（同 INIT-FILE 的处理：
+配置错误不该让人卡在命令循环里）。"
   (let ((old (base:buffer-mode buffer)))
     (when (and old (not (eq old mode)))
+      (base:leave-mode buffer old)
       (handler-case
           (base:run-mode-leave-hook buffer old)
         (error (condition)
-          (mini:display-message "模式离开钩子出错：~a" condition)))))
+          (mini:display-message "模式离开钩子出错：~a" condition)))
+      (base:drop-mode-state buffer old)))
   (setf (base:buffer-mode buffer) mode)
   (base:invalidate-buffer-command-table buffer)
+  (when mode
+    (base:enter-mode buffer mode))
   (handler-case
       (base:run-mode-hook buffer mode)
     (error (condition)
@@ -134,3 +135,16 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
     (base:toggle-minor-mode buffer mode)
     (mini:display-message "~a：~a" (base:mode-name mode)
                           (if was-active "关掉" "打开"))))
+
+;;; ---------------------------------------------------------------------------
+;;; M-x describe-mode
+;;; ---------------------------------------------------------------------------
+
+(eikonal.editor.base:define-command (com-describe-mode
+                                     :name "Describe mode"
+                                     :command-table global-table)
+    ()
+  "把当前缓冲区的模式摘要显示在迷你缓冲上（类、父、priority、命令表、minor）。
+
+完整字段用 `BASE:MODE-SUMMARY` 取；这里只渲染一行，留给迷你缓冲的空间。"
+  (mini:display-message "~a" (base:mode-summary-string (frame:current-buffer))))

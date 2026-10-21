@@ -32,14 +32,7 @@
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.clim.raster-image" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defun render-glyph (text-style char)
   "把 CHAR 用 TEXT-STYLE 画成一张 80x80 的位图，返回那个 pattern。"
   (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 80 :height 80)

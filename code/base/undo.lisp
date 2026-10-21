@@ -159,6 +159,15 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
        (dolist (buffer *undo-touched-buffers*)
          (seal-undo-group buffer)))))
 
+(defmacro with-undo-suppressed (&body body)
+  "在 BODY 里关掉撤销记录。
+
+派生刷新、只读镜像重画这类**不是用户编辑**的改动用它包住，避免一次 C-_ 撤出
+一堆用户没做过的编辑。它与 WITH-UNDO-GROUP 相对：后者开始分组，前者完全不记。
+"
+  `(let ((*undo-recording* nil))
+     ,@body))
+
 (defun clear-undo-history (buffer)
   "忘掉 BUFFER 的全部撤销/重做历史。读文件之后叫（那是「盘上那份」，不是编辑）。"
   (when (typep buffer 'undoable-buffer-mixin)

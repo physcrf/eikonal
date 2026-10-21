@@ -1,6 +1,7 @@
-;;; 基础语法分析器的实现：ENTRY 表示一行及其内容，ANALYZER 用
-;;; prefix/suffix 两个 ENTRY 列表保存已扫描的行；SCAVENGE 依据
-;;; Cluffer 缓冲区的更新（sync/skip/modify/create）重建这两个列表。
+;;; Implementation of the fundamental syntax analyzer: an ENTRY is one line and
+;;; its contents, an ANALYZER keeps the lines scanned so far in two ENTRY lists,
+;;; PREFIX and SUFFIX; SCAVENGE rebuilds them from Cluffer buffer updates
+;;; (sync/skip/modify/create).
 (cl:in-package #:eikonal.syntax.fundamental)
 
 (defgeneric list-length (list-or-entry)
@@ -105,9 +106,11 @@
          (suffix (suffix analyzer))
          (prefix-length (list-length prefix))
          (kept-prefix (min prefix-length buffer-line-count))
-         ;; SUFFIX 不一定是满的：分析器可能只扫过前面一段（例如缓冲区在两次
-         ;; SCAVENGE 之间被整段换掉，中间又有一次重画只看到旧的前 99 行）。按
-         ;; 「缓冲区还差多少行」去 SUBSEQ 会直接越界；先按 SUFFIX 自己的长度夹住。
+         ;; SUFFIX need not be full: the analyzer may have scanned only the
+         ;; leading part (e.g. the buffer was replaced wholesale between two
+         ;; SCAVENGEs and an intervening redisplay only saw the old first 99
+         ;; lines). Taking SUBSEQ from "how many lines the buffer is short"
+         ;; would run past the end; clamp by SUFFIX's own length first.
          (kept-suffix (min (max 0 (- buffer-line-count kept-prefix))
                            (length suffix))))
     ;; Keep the KEPT-PREFIX lowest lines of PREFIX (its tail), and relabel them
@@ -183,9 +186,11 @@
                                 (time-stamp analyzer)
                                 #'sync #'skip #'modify #'create))
           (trim-analyzer-to-buffer analyzer buffer)
-          ;; UPDATE 只报它看见的变化；如果缓冲区被整段换掉、而分析器还停在中途
-          ;; （上一次重画只扫到第 99 行），两边就会对不上。对不上就从头再来一遍：
-          ;; 时间戳清成 NIL 会让 UPDATE 把每一行都当作 CREATE。
+          ;; UPDATE reports only the changes it saw; if the buffer was replaced
+          ;; wholesale while the analyzer was still midway (the last redisplay
+          ;; only scanned up to line 99), the two no longer line up. When they
+          ;; don't, start over: resetting the time stamp to NIL makes UPDATE
+          ;; treat every line as a CREATE.
           (when (and retry-p
                      (/= (analyzer-line-count analyzer)
                          (eikonal.cluffer:line-count buffer)))

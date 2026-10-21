@@ -9,7 +9,7 @@
 ;;;   3. 生命期：开回合立时钟并清掉上一回合的用量与秒数，收尾记下总秒数、状态回 :IDLE；
 ;;;      用量由后端在回合里报（这里用一个自己报用量的假后端演那一步）。
 ;;;
-;;; 「画在面板最下面那一行、字真的出现在窗口里」要真窗口，在 dev/repl/probe-chat-panel.lisp 里。
+;;; 「画在面板最下面那一行、字真的出现在窗口里」要真窗口，在 dev/repl/probe-chat-transcript-pane.lisp 里。
 ;;;
 ;;;   sbcl --non-interactive --load check-chat-status.lisp
 (cl:in-package #:cl-user)
@@ -20,14 +20,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
-
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defun status-text (session)
   (eikonal.editor.base::chat-status-text session))
 

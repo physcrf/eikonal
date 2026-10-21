@@ -44,6 +44,7 @@
    #:clear-undo-history
    #:seal-undo-group
    #:with-undo-group
+   #:with-undo-suppressed
    #:undo-groups
    #:redo-groups
    #:undo-open-group
@@ -68,6 +69,8 @@
    #:global-minor-mode
    #:mode-name
    #:mode-description
+   #:mode-priority
+   #:mode-lighter
    #:mode-parent
    #:mode-variables
    #:mode-command-table
@@ -75,6 +78,32 @@
    #:mode-hook
    #:mode-leave-hook
    #:mode-source
+   #:mode-definition-order
+   #:mode-state-class
+   #:mode-view-class
+   #:mode-analyzer-class
+   #:mode-comment-syntax
+   #:buffer-comment-syntax
+   #:mode-indent-line
+   #:mode-key-bindings
+   #:install-mode-keys
+   #:install-mode-keys-hook
+   #:mode-summary
+   #:mode-summary-string
+   ;; 每缓冲区状态：模式声明 :STATE-CLASS，进入时造、离开时丢（见 MODE.LISP）。
+   #:mode-state
+   #:state-mode
+   #:state-buffer
+   #:make-mode-state
+   #:mode-enter
+   #:mode-leave
+   #:buffer-mode-state
+   #:buffer-mode-states
+   #:enter-mode
+   #:leave-mode
+   #:drop-mode-state
+   #:*mode-error-reporter*
+   #:report-mode-error
    #:define-mode
    #:define-minor-mode
    #:read-only-mode
