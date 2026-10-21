@@ -39,4 +39,4 @@
                               (:file       "util")
                               (:file       "protocol"))))
   :perform     (test-op (operation component)
-                 (uiop:symbol-call '#:utilities.print-items.test '#:run-tests)))
+                 (uiop:symbol-call '#:eikonal.utilities.print-items.test '#:run-tests)))

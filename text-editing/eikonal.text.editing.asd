@@ -103,4 +103,4 @@
                               (:file "operations"))))
 
   :perform     (test-op (operation component)
-                 (uiop:symbol-call '#:text.editing.test '#:run-tests)))
+                 (uiop:symbol-call '#:eikonal.text.editing.test '#:run-tests)))
