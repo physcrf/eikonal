@@ -77,7 +77,23 @@
                (after (and new-view
                            (eikonal.editor.base::chat-transcript-buffer-view-text new-view))))
           (check "翻折后视图变化" (and after (not (string= before after))))
-          (check "展开后包含思考内容" (and after (search "思考内容" after))))))))
+          (check "展开后包含思考内容" (and after (search "思考内容" after)))
+          (let* ((metas (and new-view
+                             (eikonal.editor.base::chat-transcript-buffer-view-line-meta
+                              new-view)))
+                 (header (and metas fold-line (aref metas fold-line)))
+                 (body (and metas fold-line
+                            (< (1+ fold-line) (length metas))
+                            (aref metas (1+ fold-line)))))
+            (check "展开后折叠头保留（已完成那行没有图标、不画箭头）"
+                   (and header
+                        (getf header :expanded)
+                        (null (getf header :icon))))
+            (check "展开的正文比折叠头再缩进一档"
+                   (and header body
+                        (plusp (or (getf body :indent) 0))
+                        (> (getf body :indent)
+                           (or (getf header :indent) 0))))))))))
 
 ;;; 富文本视图：旧面板照 dsh web 对齐的那套（Markdown / 代码卡 / 表格 / 用户气泡 /
 ;;; 折叠图标 / 报错红）现在都排在视图里，不再只画一条纯文本。
@@ -125,6 +141,25 @@
            (find-if (lambda (meta) (eq (getf meta :group-kind) :user)) all-metas))
     (check "折叠行带图标"
            (find-if (lambda (meta) (getf meta :icon)) all-metas))
+    (check "折叠摘要行标记为截断（不折成多行）"
+           (find-if (lambda (meta) (and (getf meta :fold) (getf meta :truncate)))
+                    all-metas))
+    ;; 单条折叠项展开后：类别图标仍在（绘制时替换成向下箭头），状态是展开。
+    (let* ((meta (find-if (lambda (meta)
+                            (and (getf meta :icon) (getf meta :message)))
+                          all-metas))
+           (message (and meta (getf meta :message))))
+      (when message
+        (eikonal.editor.base::set-chat-message-expanded message t)
+        (let* ((new-view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
+               (new-metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta
+                           new-view)))
+          (check "展开后类别图标还在（绘制时换成向下箭头）"
+                 (find-if (lambda (meta)
+                            (and (eq (getf meta :fold-item) message)
+                                 (getf meta :expanded)
+                                 (getf meta :icon)))
+                          new-metas)))))
     (check "报错用红色"
            (let* ((line (position-if
                          (lambda (runs)

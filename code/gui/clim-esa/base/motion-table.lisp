@@ -100,6 +100,13 @@ DIRECTION is :forward (down) or :backward (up)."
   (com-next-display-line     (:direction :forward)  (:down))
   (com-previous-display-line (:direction :backward) (:up)))
 
+;;; 全局常用键（用户 2026-10-22）：C-左/右逐词、C-上/下逐段；C-a / C-e 已在上面绑过
+;;; （行首 / 行尾）。motion-table 被 fundamental-table 继承，纯文本 / 各模式里都生效。
+(bind-key 'motion-table '(:left :control) 'com-backward-word)
+(bind-key 'motion-table '(:right :control) 'com-forward-word)
+(bind-key 'motion-table '(:up :control) 'com-backward-paragraph)
+(bind-key 'motion-table '(:down :control) 'com-forward-paragraph)
+
 (define-motion-command com-back-to-indentation ()
   (edit:perform buffer 'edit:back-to-indentation))
 (bind-key 'motion-table '(#\m :meta) 'com-back-to-indentation)

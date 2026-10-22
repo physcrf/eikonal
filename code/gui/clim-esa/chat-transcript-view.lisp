@@ -27,6 +27,19 @@
 (defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
   "面板光标的颜色：与编辑区/输入框那块实心光标同一个蓝。")
 
+(defparameter +chat-fold-arrow-width+ (round (* 12 *ui-scale*))
+  "展开后替换类别图标的向下箭头宽度（画在原来那个图标框里）。")
+
+(defparameter +chat-fold-arrow-height+ (round (* 8 *ui-scale*))
+  "向下箭头的高度。")
+
+(defparameter +chat-fold-body-indent+ (round (* 16 *ui-scale*))
+  "展开后的正文比摘要文字再往里缩多少。
+
+摘要行与下一项的摘要行同一个缩进；正文不再缩进的话，下一项看起来就像上一项的正文
+（用户 2026-10-22 报「展开第一条，第二条 description 也像被展开了」）。多缩这一档，
+展开内容与后面的折叠行一眼能分开。")
+
 (defvar *chat-transcript-char-width-cache* (make-hash-table :test #'equal)
   "文本样式 + 字符 → 像素宽。新窗格一页几十行，按字符现量会把翻页拖慢；
 折行与光标定位都吃这张表。")
@@ -495,18 +508,37 @@
                 (list :text text :label label :role role :kind kind :lines lines))
           lines))))
 
-(defun chat-transcript-fold-summary-lines (item frame &key member)
-  "折叠项的摘要行。MEMBER 为真时是过程串展开后的某一条成员（缩进、带图标）。"
-  (let* ((text (chat-fold-item-summary item :context frame))
+(defun chat-transcript-fold-layout (item &key member)
+  "折叠行与展开正文的横向布局，返回 plist。
+
+:INDENT     摘要文字（以及展开后的正文）从页区左沿往里多少
+:ICON-X     类别图标的位置；展开时向下箭头画在同一个位置
+:CATEGORY   类别图标；一串过程内容没有（那一行不收也不展都不画东西）
+:EXPANDED   这一项现在展开没有"
+  (let* ((base (if member (round (* 16 *ui-scale*)) 0))
          (category (and (not (consp item))
                         (chat:chat-message-display-category item)))
+         (text-indent (if category
+                          (+ base +chat-icon-box+ (round (* 6 *ui-scale*)))
+                          base))
+         (expanded (if (consp item)
+                       (chat-group-expanded-p (first item))
+                       (chat-message-expanded-p item))))
+    (list :indent text-indent
+          :icon-x base
+          :category category
+          :expanded expanded)))
+
+(defun chat-transcript-fold-summary-lines (item frame &key member)
+  "折叠项的摘要行。MEMBER 为真时是过程串里的某一条成员（缩进、带图标）。
+
+行首**没有单独的箭头**：收起时画类别图标，展开时那个图标变成向下箭头（见
+CHAT-TRANSCRIPT-DRAW-FOLD-MARKS）。「已完成」那类过程串总账没有类别图标，所以它展开也
+不显示箭头。展开时这一行仍然保留，作为这一项的标题；正文缩进在它下面。"
+  (let* ((text (chat-fold-item-summary item :context frame))
          (ink (chat-fold-item-ink item))
          (style *info-pane-text-style*)
-         (member-indent (if member (round (* 16 *ui-scale*)) 0))
-         (icon-indent member-indent)
-         (indent (if category
-                     (+ member-indent +chat-icon-box+ (round (* 6 *ui-scale*)))
-                     member-indent)))
+         (layout (chat-transcript-fold-layout item :member member)))
     (list (chat-transcript-line
            (list (list text style ink :fold))
            :meta (list :fold t
@@ -515,9 +547,27 @@
                        :message (unless (consp item) item)
                        :ink ink
                        :style style
-                       :icon category
-                       :icon-x icon-indent
-                       :indent indent)))))
+                       :icon (getf layout :category)
+                       :icon-x (getf layout :icon-x)
+                       :expanded (getf layout :expanded)
+                       :truncate t
+                       :indent (getf layout :indent))))))
+
+(defun chat-transcript-indent-lines (line-list indent)
+  "把 LINE-LIST 每行的 :INDENT 加上 INDENT，返回新表。
+
+**必须复制**：这些行按消息对象缓存在 *CHAT-TRANSCRIPT-MESSAGE-LINES-CACHE*，就地改
+:INDENT 会把缩进累积到下一次重排。"
+  (if (and line-list (plusp indent))
+      (mapcar (lambda (line)
+                (let ((meta (copy-list (getf line :meta))))
+                  (setf (getf meta :indent)
+                        (+ (or (getf meta :indent) 0) indent))
+                  (list :text (getf line :text)
+                        :runs (getf line :runs)
+                        :meta meta)))
+              line-list)
+      line-list))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话 → 视图
@@ -599,20 +649,28 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                        :fold-item item :fold-kind :group)
            (when (chat-group-expanded-p (first item))
              (dolist (member item)
-               (if (chat-message-expanded-p member)
-                   (emit-lines (chat-transcript-message-lines member :label nil)
-                               :message member)
-                   (emit-lines (chat-transcript-fold-summary-lines
-                                member frame :member t)
-                               :message member
-                               :fold-item member
-                               :fold-kind :message)))))
+               (let ((layout (chat-transcript-fold-layout member :member t)))
+                 ;; 展开的成员也保留折叠头（箭头朝下），正文缩进在它下面。
+                 (emit-lines (chat-transcript-fold-summary-lines
+                              member frame :member t)
+                             :message member
+                             :fold-item member
+                             :fold-kind :message)
+                 (when (chat-message-expanded-p member)
+                   (emit-lines (chat-transcript-indent-lines
+                                (chat-transcript-message-lines member :label nil)
+                                (+ (getf layout :indent)
+                                   +chat-fold-body-indent+))
+                               :message member))))))
           ;; 单独一条要折的过程内容。
           ((chat:chat-message-default-fold-p item)
            (emit-lines (chat-transcript-fold-summary-lines item frame)
                        :message item :fold-item item :fold-kind :message)
            (when (chat-message-expanded-p item)
-             (emit-lines (chat-transcript-message-lines item :label nil)
+             (emit-lines (chat-transcript-indent-lines
+                          (chat-transcript-message-lines item :label nil)
+                          (+ (getf (chat-transcript-fold-layout item) :indent)
+                             +chat-fold-body-indent+))
                          :message item)))
           ;; 不折的消息：用户气泡 / 助手正文 / 问题 / 出错 / 打断 / 系统消息。
           (t
@@ -715,6 +773,73 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                 (cons width entries))
           entries))))
 
+(defun %chat-transcript-chunk-runs (text runs start end)
+  "RUNS 在 [START, END) 上的片段（坐标相对 START），给一个屏幕段用。"
+  (loop for run in runs
+        for run-start = (getf run :start)
+        for run-end = (getf run :end)
+        for a = (max start run-start)
+        for b = (min end run-end)
+        when (< a b)
+          collect (list :start (- a start)
+                        :end (- b start)
+                        :text (subseq text a b)
+                        :style (getf run :style)
+                        :ink (getf run :ink)
+                        :kind (getf run :kind))))
+
+(defun %chat-transcript-truncate-line (pane line line-index width)
+  "把一行截成**一个**屏幕段：放不下就退到省略号放得下的位置，末尾补 `…`。
+
+折叠摘要行走这条路。摘要很长时不能折成好几行——续行会顶到下一项的图标前面，看起来
+像「第二项的图标跑到第一项换行后的内容前面」（用户 2026-10-22 报的）。"
+  (let* ((text (getf line :text))
+         (runs (getf line :runs))
+         (meta (getf line :meta))
+         (indent (chat-transcript-line-indent pane line meta))
+         (limit (max 1 (- width indent (or (getf meta :right-margin) 0))))
+         (length (length text))
+         (end 0)
+         (used 0))
+    ;; 截断**不**退到最后一个空格：摘要尾巴常常是一长串没有空格的词（工具输出、路径），
+    ;; 退回去会只剩「工具调用 · …」这种半截货。按宽度切，末尾补省略号。
+    (loop while (< end length)
+          for character = (char text end)
+          for style = (chat-transcript-run-style-at runs end)
+          for char-width = (chat-transcript-char-width pane character style)
+          while (<= (+ used char-width) limit)
+          do (incf used char-width)
+             (incf end))
+    (cond
+      ((>= end length)
+       (list (list text line-index 0
+                   (%chat-transcript-chunk-runs text runs 0 length)
+                   meta indent)))
+      (t
+       (let* ((ellipsis "…")
+              (style (chat-transcript-run-style-at runs (max 0 (1- end))))
+              (ink (chat-transcript-run-ink-at runs (max 0 (1- end))))
+              (ellipsis-width (chat-transcript-char-width
+                               pane (char ellipsis 0) style))
+              (trimmed (chat-transcript-text-width pane text runs 0 end)))
+         ;; 退到省略号放得下的位置。
+         (loop while (and (> end 0)
+                          (> (+ trimmed ellipsis-width) limit))
+               do (decf end)
+                  (decf trimmed (chat-transcript-char-width
+                                 pane (char text end)
+                                 (chat-transcript-run-style-at runs end))))
+         (let ((chunk (concatenate 'string (subseq text 0 end) ellipsis)))
+           (list (list chunk line-index 0
+                       (append (%chat-transcript-chunk-runs text runs 0 end)
+                               (list (list :start end
+                                           :end (1+ end)
+                                           :text ellipsis
+                                           :style style
+                                           :ink ink
+                                           :kind :ellipsis)))
+                       meta indent))))))))
+
 (defun %chat-transcript-wrap-line (pane line line-index width)
   "把一行按 WIDTH 折成屏幕段，返回 (CHUNK LINE-INDEX START-COLUMN RUNS META INDENT)。"
   (let* ((text (getf line :text))
@@ -727,8 +852,12 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
          (base (max 1 (- width indent right-margin)))
          (first-width (max 1 (if fraction (floor (* base fraction)) base)))
          (next-width (max 1 (- base hang))))
-    (if (zerop (length text))
-        (list (list "" line-index 0 nil meta indent))
+    (cond
+      ((zerop (length text))
+       (list (list "" line-index 0 nil meta indent)))
+      ((getf meta :truncate)
+       (%chat-transcript-truncate-line pane line line-index width))
+      (t
         (let ((entries '())
               (start 0)
               (length (length text))
@@ -773,7 +902,7 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                              entries)
                        (setf start break
                              first-p nil))))
-          (nreverse entries)))))
+          (nreverse entries))))))
 
 (defun chat-transcript-buffer-entries (pane view width)
   "VIEW 按 WIDTH 折成屏幕行；缓存挂在这块窗格上（文本 / 宽度 / 视图任一变化就重排）。"
@@ -927,7 +1056,10 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                                :radius +chat-user-message-border-radius+
                                :filled t))))
                          (:code
-                          (let ((left +chat-transcript-side-margin+)
+                          ;; 左边跟随这一组文字的 x1：展开的折叠正文缩进之后，代码卡
+                          ;; 不能还从页区左沿起画（会跟缩进的正文错开）。
+                          (let ((left (reduce #'min group-boxes
+                                              :key (lambda (b) (nth 2 b))))
                                 (right (+ +chat-transcript-side-margin+
                                           (max 80 (- (or (ignore-errors
                                                            (eikonal.clim:stream-text-margin pane))
@@ -988,20 +1120,55 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                                               :ink +chat-transcript-selection-ink+
                                               :filled t)))))))))
 
+(defun chat-transcript-draw-fold-arrow (pane x y)
+  "在 (X, Y) 画一个向下箭头（展开状态），大小见 +CHAT-FOLD-ARROW-*+。"
+  (let ((w +chat-fold-arrow-width+)
+        (h +chat-fold-arrow-height+)
+        (thickness (chat-icon-line-thickness)))
+    (eikonal.clim:draw-polygon* pane
+                                (list x y
+                                      (+ x (round w 2)) (+ y h)
+                                      (+ x w) y)
+                                :filled nil :line-thickness thickness)))
+
+(defun chat-transcript-draw-fold-marks (pane meta line-top line-height)
+  "折叠行行首的标记：收起画类别图标，展开把它换成向下箭头。
+
+「已完成」那类过程串总账没有类别图标，所以收起 / 展开都不画东西（用户 2026-10-22
+要的：那一项不用显示箭头）。图标和箭头画在同一条输出记录里 —— 分两条时后画的那条会
+落进前一条的记录、整条不见（实测）。"
+  (let ((category (getf meta :icon)))
+    (when category
+      (let ((record
+              (eikonal.clim:with-output-to-output-record (pane)
+                (if (getf meta :expanded)
+                    (chat-transcript-draw-fold-arrow
+                     pane
+                     (+ +chat-transcript-side-margin+
+                        (or (getf meta :icon-x) 0)
+                        (round (- +chat-icon-box+ +chat-fold-arrow-width+) 2))
+                     (+ line-top
+                        (round (- line-height +chat-fold-arrow-height+) 2)))
+                    (chat-draw-category-icon
+                     pane category
+                     (+ +chat-transcript-side-margin+ (or (getf meta :icon-x) 0))
+                     (+ line-top
+                        (round (- line-height +chat-icon-box+) 2)))))))
+        (eikonal.clim:stream-add-output-record pane record)
+        record))))
+
 (defun chat-transcript-draw-icons (pane boxes)
   (dolist (box boxes)
     (let* ((meta (nth 8 box))
-           (category (getf meta :icon)))
-      (when category
-        (let* ((left (+ +chat-transcript-side-margin+ (or (getf meta :icon-x) 0)))
-               (top (+ (nth 4 box)
-                       (round (- (- (nth 5 box) (nth 4 box)) +chat-icon-box+) 2))))
-          (eikonal.clim:with-drawing-options
-              (pane :ink (or (getf meta :ink) +chat-fold-ink+))
-            ;; 必须画成**输出记录**：直接画进镜像的墨不进输出历史，滚动 / 局部重画
-            ;; （光标快路径 REPAINT-SHEET）之后图标就消失了。用户 2026-10-22 报的
-            ;; 「思考的时候折叠框前面图标有丢失」就是这条。
-            (chat-draw-category-icon-record pane category left top)))))))
+           (start-column (nth 1 box))
+           (line-top (nth 4 box))
+           (line-height (- (nth 5 box) line-top)))
+      ;; 只画在一条行的**第一段**上：折行后的续段带着同一份 meta，照画就会在续行前面
+      ;; 再冒一个图标（看起来像下一项的图标插到了这一项的内容前面）。
+      (when (and (zerop start-column) (getf meta :icon))
+        (eikonal.clim:with-drawing-options
+            (pane :ink (or (getf meta :ink) +chat-fold-ink+))
+          (chat-transcript-draw-fold-marks pane meta line-top line-height))))))
 
 (defun chat-transcript-buffer-draw-boxes (pane boxes view)
   (let ((eikonal.clim.internals::*changing-stream* pane)
@@ -1322,17 +1489,36 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
     (when (and pane old view boxes
                (frame-chat-transcript-active frame)
                (eikonal.clim:sheet-grafted-p pane))
-      (let ((old-box (multiple-value-list
+      (let ((old-state (chat-transcript-buffer-caret-state pane))
+            (old-box (multiple-value-list
                       (eikonal.clim:bounding-rectangle* old))))
         (eikonal.clim:delete-output-record
          old (eikonal.clim:stream-output-history pane) nil)
         (setf (chat-transcript-buffer-caret-record pane) nil)
-        ;; 只把**旧方块**那块重放回正文；新方块随后直接画，不重放新区域。
-        (eikonal.clim:repaint-sheet
-         pane
-         (eikonal.clim:make-rectangle*
-          (first old-box) (second old-box)
-          (third old-box) (fourth old-box)))
+        (if (and old-state (null (ninth old-state)))
+            ;; 普通正文行：直接把旧方块底下**那一个字符**补画回去。
+            ;; REPAINT-SHEET 会重放与方块相交的整条文本记录 —— 长折叠摘要一行一百多个字，
+            ;; 方向键每走一步都重画整行，就显得发顿。
+            (destructuring-bind (left top right bottom character baseline style ink
+                                 background-p)
+                old-state
+              (declare (ignore background-p))
+              (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+                (eikonal.clim:draw-rectangle*
+                 pane left top right bottom
+                 :ink (or (ignore-errors (eikonal.clim:medium-background pane))
+                          eikonal.clim:+white+)
+                 :filled t)
+                (when character
+                  (eikonal.clim:with-drawing-options
+                      (pane :ink ink :text-style style)
+                    (eikonal.clim:draw-text* pane (string character) left baseline)))))
+            ;; 用户气泡 / 代码卡这些有底色，还是整块重放。
+            (eikonal.clim:repaint-sheet
+             pane
+             (eikonal.clim:make-rectangle*
+              (first old-box) (second old-box)
+              (third old-box) (fourth old-box))))
         (let ((new (chat-transcript-buffer-draw-caret pane view boxes 0)))
           (when new
             (chat-transcript-buffer-paint-caret pane view))
@@ -1378,6 +1564,11 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
          (view (and pane (chat-transcript-buffer-view pane)))
          (point-line (and pane (chat-transcript-buffer-point-line pane))))
     (when (and pane view point-line (eikonal.clim:sheet-grafted-p pane))
+      ;; 光标所在行已经在当前页里：不用再排一遍取全部 entries、也不用扫出 index
+      ;; （大对话里那一趟是 O(整个视图)，方向键每走一步都做就卡）。直接说没滚动。
+      (let ((boxes (chat-transcript-buffer-page-entry-boxes pane)))
+        (when (and boxes (find point-line boxes :key #'first))
+          (return-from chat-transcript-buffer-reveal-point nil)))
       (let* ((scroll-before (chat-transcript-buffer-scroll pane))
              (width (max 80 (- (or (ignore-errors
                                      (eikonal.clim:stream-text-margin pane))

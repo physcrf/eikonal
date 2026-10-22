@@ -54,8 +54,61 @@
     (check-arrow "方向键 :up 绑到 com-previous-display-line"
                  '(:up) 'eikonal.editor.base::com-previous-display-line)
     (check-arrow "方向键 :down 绑到 com-next-display-line"
-                 '(:down) 'eikonal.editor.base::com-next-display-line))
+                 '(:down) 'eikonal.editor.base::com-next-display-line)
+    ;; 全局常用键（用户 2026-10-22）：C-左右逐词、C-上下逐段；C-a / C-e 行首行尾。
+    (check-arrow "C-左 逐词" '(:left :control)
+                 'eikonal.editor.base::com-backward-word)
+    (check-arrow "C-右 逐词" '(:right :control)
+                 'eikonal.editor.base::com-forward-word)
+    (check-arrow "C-上 逐段" '(:up :control)
+                 'eikonal.editor.base::com-backward-paragraph)
+    (check-arrow "C-下 逐段" '(:down :control)
+                 'eikonal.editor.base::com-forward-paragraph)
+    (check-arrow "C-a 行首" '(#\a :control)
+                 'eikonal.editor.base::com-beginning-of-line)
+    (check-arrow "C-e 行尾" '(#\e :control)
+                 'eikonal.editor.base::com-end-of-line))
   (format t "~&@@@ 失败数 = ~d~%" failures))
+
+;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
+;;; 不是键绑定。盯住这个钩子还在。
+(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
+        (if (member 'eikonal.editor.base::cancel-selection
+                    eikonal.esclados.command-processor:*abort-hooks*)
+            "通过"
+            "失败"))
+
+;;; 面板（chat-transcript-table）也补了同一套常用移动键。
+(let ((failures 0))
+  (flet ((check-chat (name keystroke expected)
+           (let ((got (keystroke-command-name
+                       'eikonal.editor.base::chat-transcript-table keystroke)))
+             (if (eq got expected)
+                 (format t "~&@@@ 通过 ~a~%" name)
+                 (progn
+                   (incf failures)
+                   (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
+    (check-chat "面板 C-a 行首" '(#\a :control)
+                'eikonal.editor.base::com-chat-transcript-line-start)
+    (check-chat "面板 C-e 行尾" '(#\e :control)
+                'eikonal.editor.base::com-chat-transcript-line-end)
+    (check-chat "面板 C-左 逐词" '(:left :control)
+                'eikonal.editor.base::com-chat-transcript-backward-word)
+    (check-chat "面板 C-右 逐词" '(:right :control)
+                'eikonal.editor.base::com-chat-transcript-forward-word)
+    (check-chat "面板 C-上 逐段" '(:up :control)
+                'eikonal.editor.base::com-chat-transcript-backward-paragraph)
+    (check-chat "面板 C-下 逐段" '(:down :control)
+                'eikonal.editor.base::com-chat-transcript-forward-paragraph))
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
+;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
+;;; 不是键绑定。盯住这个钩子还在。
+(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
+        (if (member 'eikonal.editor.base::cancel-selection
+                    eikonal.esclados.command-processor:*abort-hooks*)
+            "通过"
+            "失败"))
 
 ;;; 没人绑过的字符走 COMMAND-FOR-UNBOUND-GESTURES（见 chat.lisp）。真键盘上**按住 Shift
 ;;; 打出来的字符是一条带字符的事件对象**（Shift 位还在；后端按当时修饰键态构造 textinput
@@ -103,6 +156,46 @@
              (unbound-command (list key-only))
              nil)))
   (format t "~&@@@ 失败数 = ~d~%" failures))
+
+;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
+;;; 不是键绑定。盯住这个钩子还在。
+(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
+        (if (member 'eikonal.editor.base::cancel-selection
+                    eikonal.esclados.command-processor:*abort-hooks*)
+            "通过"
+            "失败"))
+
+;;; 面板（chat-transcript-table）也补了同一套常用移动键。
+(let ((failures 0))
+  (flet ((check-chat (name keystroke expected)
+           (let ((got (keystroke-command-name
+                       'eikonal.editor.base::chat-transcript-table keystroke)))
+             (if (eq got expected)
+                 (format t "~&@@@ 通过 ~a~%" name)
+                 (progn
+                   (incf failures)
+                   (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
+    (check-chat "面板 C-a 行首" '(#\a :control)
+                'eikonal.editor.base::com-chat-transcript-line-start)
+    (check-chat "面板 C-e 行尾" '(#\e :control)
+                'eikonal.editor.base::com-chat-transcript-line-end)
+    (check-chat "面板 C-左 逐词" '(:left :control)
+                'eikonal.editor.base::com-chat-transcript-backward-word)
+    (check-chat "面板 C-右 逐词" '(:right :control)
+                'eikonal.editor.base::com-chat-transcript-forward-word)
+    (check-chat "面板 C-上 逐段" '(:up :control)
+                'eikonal.editor.base::com-chat-transcript-backward-paragraph)
+    (check-chat "面板 C-下 逐段" '(:down :control)
+                'eikonal.editor.base::com-chat-transcript-forward-paragraph))
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
+;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
+;;; 不是键绑定。盯住这个钩子还在。
+(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
+        (if (member 'eikonal.editor.base::cancel-selection
+                    eikonal.esclados.command-processor:*abort-hooks*)
+            "通过"
+            "失败"))
 
 (format t "~&@@@ DONE~%")
 (finish-output)

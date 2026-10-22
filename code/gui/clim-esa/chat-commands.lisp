@@ -597,6 +597,32 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;;; 的插入/删除/按词移动对它没有意义。它只继承 global-table（C-x 一族、C-c C-c 这些
 ;;; 全局键照旧），另加下面那一组（上下左右四个方向、Tab、Escape、吞字符）。焦点怎么
 ;;; 落到面板上见 CHAT-TRANSCRIPT-FOCUS：
+;;; ---------------------------------------------------------------------------
+;;; C-g 取消选区
+;;; ---------------------------------------------------------------------------
+;;;
+;;; C-g 在 *ABORT-GESTURES* 里，命令处理器**查命令表之前**就把它吃掉了，所以「C-g 取消
+;;; 选区」不能靠键绑定，只能挂在 abort 钩子上（见 COMMAND-PROCESSING.LISP 的
+;;; *ABORT-HOOKS*）。编辑区和聊天面板的选区一起清。
+
+(defun cancel-selection (&optional command-processor)
+  "C-g：取消编辑区与聊天面板的选区。挂在 abort 钩子上。"
+  (let ((frame (or (and (typep command-processor 'eikonal) command-processor)
+                   (and (boundp 'eikonal.clim:*application-frame*)
+                        eikonal.clim:*application-frame*))))
+    (when (typep frame 'eikonal)
+      ;; 聊天面板：锚点就是选区。
+      (let ((pane (ignore-errors (frame-chat-buffer-pane frame))))
+        (when (and pane (chat-transcript-buffer-anchor-line pane))
+          (setf (chat-transcript-buffer-anchor-line pane) nil)
+          (ignore-errors (chat-transcript-buffer-redraw frame pane))))
+      ;; 编辑区：把 mark 停用（Shift 松开后它本来就还 active）。
+      (let ((buffer (ignore-errors (current-buffer))))
+        (when buffer
+          (ignore-errors (edit:perform buffer 'edit:deactivate-mark)))))))
+
+(pushnew 'cancel-selection cmd:*abort-hooks*)
+
 ;;; 点面板、或者按 C-c C-p；从面板按 Escape 回输入框。
 (eikonal.clim:define-command-table chat-transcript-table
   :inherit-from (global-table))
@@ -624,6 +650,194 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                               :command-table chat-transcript-table) ()
   "面板光标右移一个字。"
   (chat-transcript-buffer-move eikonal.clim:*application-frame* :right))
+
+;;; 面板里的常用移动：行首 / 行尾（C-a / C-e）、逐词（C-左/右）、逐段（C-上/下）。
+;;; 面板没有缓冲区，只有视图行，所以边界在视图文本上算（词 = 非空白、非标点的一段，
+;;; 和编辑区的 WORD 单位同一套判定）。
+
+(defun chat-transcript-word-char-p (character)
+  (and (not (edit:whitespacep character))
+       (not (edit:punctuationp character))))
+
+(defun chat-transcript-blank-line-p (text)
+  (every (lambda (character)
+           (or (char= character #\Space) (char= character #\Tab)))
+         text))
+
+(defun chat-transcript-view-line-text (view line)
+  (let ((lines (chat-transcript-buffer-view-lines view)))
+    (and lines (< -1 line (length lines)) (aref lines line))))
+
+(defun chat-transcript-move-to (frame line column)
+  "把面板光标放到 (LINE, COLUMN)，并重画。"
+  (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+    (when pane
+      (chat-transcript-buffer-focus frame :line line :column column)
+      (chat-transcript-buffer-redraw frame pane)
+      t)))
+
+(defun chat-transcript-line-end-column (pane view line)
+  (chat-transcript-buffer-visible-line-length pane view line))
+
+(eikonal.editor.base:define-command (com-chat-transcript-line-start
+                              :name "Move the chat cursor to line start"
+                              :command-table chat-transcript-table) ()
+  "C-a：面板光标到行首。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (line (and pane (chat-transcript-buffer-point-line pane))))
+    (when line
+      (chat-transcript-move-to frame line 0))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-line-end
+                              :name "Move the chat cursor to line end"
+                              :command-table chat-transcript-table) ()
+  "C-e：面板光标到行尾（截断的折叠行到省略号前）。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (line (and pane (chat-transcript-buffer-point-line pane))))
+    (when (and pane view line)
+      (chat-transcript-move-to
+       frame line (chat-transcript-line-end-column pane view line)))))
+
+(defun chat-transcript-forward-word-position (lines line column)
+  "从 (LINE, COLUMN) 起下一个词尾，返回 (VALUES LINE COLUMN)。
+
+和 Emacs 的 forward-word 一样：先跳过非词字符，再走过一个词；行尾不够就跨到下一行。"
+  (let ((last (1- (length lines))))
+    (loop for current from line to last
+          for text = (aref lines current)
+          for start = (if (= current line) column 0)
+          for length = (length text)
+          do (let ((position start))
+               (loop while (and (< position length)
+                                (not (chat-transcript-word-char-p
+                                      (char text position))))
+                     do (incf position))
+               (when (< position length)
+                 (loop while (and (< position length)
+                                  (chat-transcript-word-char-p
+                                   (char text position)))
+                       do (incf position))
+                 (return-from chat-transcript-forward-word-position
+                   (values current position))))
+          finally (return (values last (length (aref lines last)))))))
+
+(defun chat-transcript-backward-word-position (lines line column)
+  "从 (LINE, COLUMN) 起上一个词首，返回 (VALUES LINE COLUMN)。
+
+行首不够就跨到上一行（跳过空行），和 Emacs 的 backward-word 一致。"
+  (loop for current from line downto 0
+        for text = (aref lines current)
+        for start = (if (= current line) column (length text))
+        do (let ((position start))
+             (loop while (and (> position 0)
+                              (not (chat-transcript-word-char-p
+                                    (char text (1- position)))))
+                   do (decf position))
+             (when (plusp position)
+               (loop while (and (> position 0)
+                                (chat-transcript-word-char-p
+                                 (char text (1- position))))
+                     do (decf position))
+               (return-from chat-transcript-backward-word-position
+                 (values current position))))
+        finally (return (values 0 0))))
+
+(defun chat-transcript-paragraph-start (lines line)
+  "LINE 所在段的第一行：往上走到空行或上一行为空为止。"
+  (let ((start line))
+    (loop while (and (> start 0)
+                     (not (chat-transcript-blank-line-p (aref lines start)))
+                     (not (chat-transcript-blank-line-p (aref lines (1- start)))))
+          do (decf start))
+    start))
+
+(defun chat-transcript-forward-paragraph-line (lines line)
+  "从 LINE 起下一段的段首（跳过本段剩下的行和空行）；没有就给最后一行。"
+  (let* ((last (1- (length lines)))
+         (index (1+ line)))
+    (loop while (and (<= index last)
+                     (not (chat-transcript-blank-line-p (aref lines index))))
+          do (incf index))
+    (loop while (and (<= index last)
+                     (chat-transcript-blank-line-p (aref lines index)))
+          do (incf index))
+    (min index last)))
+
+(defun chat-transcript-backward-paragraph-line (lines line)
+  "从 LINE 起本段（已经在段首就是上一段）的段首；没有就给 0。"
+  (let* ((start (chat-transcript-paragraph-start lines line)))
+    (if (< start line)
+        start
+        (let ((index (1- start)))
+          (loop while (and (>= index 0)
+                           (chat-transcript-blank-line-p (aref lines index)))
+                do (decf index))
+          (if (< index 0)
+              0
+              (chat-transcript-paragraph-start lines index))))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-forward-word
+                              :name "Move the chat cursor forward by word"
+                              :command-table chat-transcript-table) ()
+  "C-右：面板光标到下一个词尾。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (line (and pane (chat-transcript-buffer-point-line pane)))
+         (column (and pane (chat-transcript-buffer-point-column pane))))
+    (when (and pane view line)
+      (multiple-value-bind (new-line new-column)
+          (chat-transcript-forward-word-position
+           (chat-transcript-buffer-view-lines view) line column)
+        (chat-transcript-move-to frame new-line new-column)))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-backward-word
+                              :name "Move the chat cursor backward by word"
+                              :command-table chat-transcript-table) ()
+  "C-左：面板光标到上一个词首。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (line (and pane (chat-transcript-buffer-point-line pane)))
+         (column (and pane (chat-transcript-buffer-point-column pane))))
+    (when (and pane view line)
+      (multiple-value-bind (new-line new-column)
+          (chat-transcript-backward-word-position
+           (chat-transcript-buffer-view-lines view) line column)
+        (chat-transcript-move-to frame new-line new-column)))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-forward-paragraph
+                              :name "Move the chat cursor forward by paragraph"
+                              :command-table chat-transcript-table) ()
+  "C-下：面板光标到下一段段首（空行之后的第一条非空行）。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (line (and pane (chat-transcript-buffer-point-line pane))))
+    (when (and pane view line)
+      (chat-transcript-move-to
+       frame
+       (chat-transcript-forward-paragraph-line
+        (chat-transcript-buffer-view-lines view) line)
+       0))))
+
+(eikonal.editor.base:define-command (com-chat-transcript-backward-paragraph
+                              :name "Move the chat cursor backward by paragraph"
+                              :command-table chat-transcript-table) ()
+  "C-上：面板光标到本段 / 上一段的段首。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (line (and pane (chat-transcript-buffer-point-line pane))))
+    (when (and pane view line)
+      (chat-transcript-move-to
+       frame
+       (chat-transcript-backward-paragraph-line
+        (chat-transcript-buffer-view-lines view) line)
+       0))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-extend-previous
                               :name "Extend the chat selection up"
@@ -739,6 +953,14 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 (bind-key 'chat-transcript-table '(:down :shift) 'com-chat-transcript-extend-next)
 (bind-key 'chat-transcript-table '(:left :shift) 'com-chat-transcript-extend-left)
 (bind-key 'chat-transcript-table '(:right :shift) 'com-chat-transcript-extend-right)
+
+;;; 常用移动（用户 2026-10-22）：C-a/C-e 行首行尾，C-左/右逐词，C-上/下逐段。
+(bind-key 'chat-transcript-table '(#\a :control) 'com-chat-transcript-line-start)
+(bind-key 'chat-transcript-table '(#\e :control) 'com-chat-transcript-line-end)
+(bind-key 'chat-transcript-table '(:left :control) 'com-chat-transcript-backward-word)
+(bind-key 'chat-transcript-table '(:right :control) 'com-chat-transcript-forward-word)
+(bind-key 'chat-transcript-table '(:up :control) 'com-chat-transcript-backward-paragraph)
+(bind-key 'chat-transcript-table '(:down :control) 'com-chat-transcript-forward-paragraph)
 
 ;;; Tab 展开 / 收起。SDL2 那边 Tab 既可能是字符 `#\Tab`，也可能是键名 `:TAB`；Shift-Tab
 ;;; 是 `:BACKTAB` —— 三种都收（与输入框那套读手势的写法一致，见 CHAT-READ-LINE 的补全）。

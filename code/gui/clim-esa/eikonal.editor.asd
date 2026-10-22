@@ -19,6 +19,9 @@
                ;; 调得到 LOAD-INIT-FILE。
                (:file "init-file")
                (:file "gui")
+               ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
+               ;; 后台 / 回合状态，见 ai-status-bar.lisp
+               (:file "ai-status-bar")
                ;; 缓冲区切换与「Buffers」菜单表（顶部标签栏已去掉，切缓冲区走 C-x b
                ;; 等命令）：见 tab-bar.lisp
                (:file "tab-bar")

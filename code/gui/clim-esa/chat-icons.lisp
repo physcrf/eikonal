@@ -66,7 +66,10 @@
           do (progn
                (setf points (list* (+ cx (* ox radius)) (+ cy (* oy radius)) points))
                (setf points (list* (+ cx (* wx waist)) (+ cy (* wy waist)) points))))
-    (eikonal.clim:draw-polygon* pane (nreverse points) :filled filled)))
+    ;; 这里**不能 NREVERSE**：POINTS 是扁平的 (x y x y ...)，反转会把每一对坐标
+    ;; 变成 (y x)，整颗星被画到 (y, x) 去（900 多像素的纵坐标当横坐标用），于是
+    ;; 「工具调用」那档 Sparkle 图标一直画在屏幕外、看起来就是没有图标（2026-10-22）。
+    (eikonal.clim:draw-polygon* pane points :filled filled)))
 
 (defparameter +chat-think-icon+
   (list

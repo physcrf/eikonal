@@ -1047,6 +1047,25 @@ echo 后端）就只写目录。
         (length (aref lines line))
         0)))
 
+(defun chat-transcript-buffer-visible-line-length (pane view line)
+  "视图第 LINE 行**看得见**的字符数。
+
+截断的折叠摘要行只画到省略号前，后头的摘要还在缓冲区里但看不见；光标 / 选区按这个
+长度算，方向键才不会走进省略号后面那截（用户 2026-10-22 报的）。"
+  (let ((full (chat-transcript-buffer-line-length view line)))
+    (if (and pane
+             (< -1 line (length (chat-transcript-buffer-view-line-meta view)))
+             (getf (aref (chat-transcript-buffer-view-line-meta view) line)
+                   :truncate))
+        (let ((chunks (chat-transcript-chunks pane))
+              (end full))
+          ;; 截断行只有一个屏幕段：看得见的缓冲区字符数是段长减掉那个 `…`。
+          (dolist (entry chunks)
+            (when (= (second entry) line)
+              (setf end (+ (third entry) (1- (length (first entry)))))))
+          (max 0 (min full end)))
+        full)))
+
 (defun chat-transcript-buffer-position< (a-line a-column b-line b-column)
   "视图坐标 (A-LINE, A-COLUMN) 是否在 (B-LINE, B-COLUMN) 之前。"
   (or (< a-line b-line)
@@ -1114,10 +1133,16 @@ echo 后端）就只写目录。
       (when pane
         (chat-transcript-buffer-discard-caret pane)
         (when line
-          (setf (chat-transcript-buffer-point-line pane) line
-                (chat-transcript-buffer-point-column pane) (max 0 (or column 0))
-                (chat-transcript-buffer-goal-column pane) (max 0 (or column 0))
-                (chat-transcript-buffer-anchor-line pane) nil))
+          (let* ((view (chat-transcript-buffer-view pane))
+                 (column (max 0 (or column 0)))
+                 (column (if view
+                             (min column (chat-transcript-buffer-visible-line-length
+                                          pane view line))
+                             column)))
+            (setf (chat-transcript-buffer-point-line pane) line
+                  (chat-transcript-buffer-point-column pane) column
+                  (chat-transcript-buffer-goal-column pane) column
+                  (chat-transcript-buffer-anchor-line pane) nil)))
         (unless (chat-transcript-buffer-point-line pane)
           (let* ((view (or (chat-transcript-buffer-view pane)
                            (build-chat-transcript-buffer-view frame)))
@@ -1147,12 +1172,14 @@ echo 后端）就只写目录。
              (last (1- (length lines)))
              (line (max 0 (min (or (chat-transcript-buffer-point-line pane) last) last)))
              (column (max 0 (min (chat-transcript-buffer-point-column pane)
-                                 (chat-transcript-buffer-line-length view line))))
+                                 (chat-transcript-buffer-visible-line-length
+                                  pane view line))))
              (goal (max (chat-transcript-buffer-goal-column pane) column))
              (old-line line)
              (old-column column)
              (moved nil))
-        (labels ((line-length (line) (chat-transcript-buffer-line-length view line)))
+        (labels ((line-length (line)
+                   (chat-transcript-buffer-visible-line-length pane view line)))
           (ecase direction
             (:previous
              (when (plusp line)
@@ -1426,7 +1453,9 @@ echo 后端）就只写目录。
       (when follow
         (setf (chat-transcript-buffer-scroll pane) 0))
       (let ((*chat-pane-drawing* t))
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+      ;; 顶上状态栏跟着这条会话走（身份 / 模式 / 回合状态）。
+      (ignore-errors (refresh-ai-status-bar frame)))
     pane))
 
 (defun refresh-chat-transcript (frame &key follow)

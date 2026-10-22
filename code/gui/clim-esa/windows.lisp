@@ -304,9 +304,12 @@ X 空出左边的聊天面板）。"
           ;; **尺寸按实际窗口算，不用常量**：窗口被缩放之后 *WINDOW-WIDTH* /
           ;; *WINDOW-SCROLL-HEIGHT* 都是旧值（见 FRAME-WINDOW-DIMENSIONS）。
           (let ((chat-width (if visible *chat-panel-width* window-width))
-                (scroll-height (- window-height (* 2 *bottom-bar-height*))))
+                ;; 顶上那条 AI 状态栏也要空出来（原来这里是 0：菜单栏不在这套手工摆放里）。
+                (scroll-height (- window-height +ai-status-bar-height+
+                                  (* 2 *bottom-bar-height*))))
             (setf (eikonal.clim:sheet-transformation rack)
-                  (eikonal.clim:make-translation-transformation chat-width 0))
+                  (eikonal.clim:make-translation-transformation
+                   chat-width +ai-status-bar-height+))
             (place rack (if visible (- window-width chat-width) 0)
                    scroll-height)))))))
 

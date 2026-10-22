@@ -1467,3 +1467,113 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
   (harness.chat.backend.stop backend))
 
 (chat:register-chat-backend (make-instance 'harness.chat.backend))
+
+;;; ---------------------------------------------------------------------------
+;;; AI 状态栏的数据
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 窗口顶上那条状态栏要显示身份、模式、模型、子代理、后台任务（见 GUI 的
+;;; AI-STATUS-BAR.LISP）。身份来自 system prompt 里的 persona 前缀 —— 用户说的
+;;; 「prompt 里面给 AI 的身份提示词」就是它。
+
+(defvar *status-identity-cache* (make-hash-table :test #'eq :weakness :key)
+  "会话 → 身份短标签。persona 在一个会话里不变；ASSEMBLE 要跑一遍 prompt provider，
+只在该会话第一次有 agent 时算一次。")
+
+(defun status-identity-label (text)
+  "把 persona 文本压成一行短标签：取第一行，去掉「你是 / 你是一名 / You are」这类前缀。"
+  (let* ((lines (uiop:split-string text :separator '(#\Newline)))
+         (line (or (find-if (lambda (line)
+                              (plusp (length (string-trim '(#\Space #\Tab #\Return) line))))
+                            lines)
+                   text))
+         (line (string-trim '(#\Space #\Tab #\Return) line)))
+    (dolist (prefix '("你是一名" "你是一个" "你是" "You are an " "You are a " "You are "))
+      (when (and (<= (length prefix) (length line))
+                 (string-equal prefix (subseq line 0 (length prefix))))
+        (setf line (subseq line (length prefix)))
+        (return)))
+    (setf line (string-trim '(#\Space #\Tab #\, #\， #\。 #\.) line))
+    (if (> (length line) 16)
+        (concatenate 'string (subseq line 0 16) "…")
+        line)))
+
+(defun status-persona-text (ctx)
+  "从树的 system prompt 里取 persona 前缀那一段的第一行；没有就给 NIL。"
+  (let ((prompts (ignore-errors
+                   (cordis:context-get
+                    ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+))))
+    (when prompts
+      (let* ((assembly (ignore-errors
+                         (eikonal.harness.core.system-prompt:system-prompt-assemble
+                          prompts ctx)))
+             (sections (and assembly (getf assembly :sections)))
+             (text nil))
+        (when sections
+          (loop for section across sections
+                when (string= (getf section :name)
+                              eikonal.harness.core.system-prompt:+persona-prefix-section+)
+                  do (setf text (getf section :text))))
+        (when (and text (plusp (length text)))
+          (status-identity-label text))))))
+
+(defun status-identity (backend session)
+  "这一条会话的身份：persona 第一行 > 会话头里的 agent preset > 助手。"
+  (or (gethash session *status-identity-cache*)
+      (let* ((agent (backend-agent backend session))
+             (harness-session
+               (and agent (eikonal.harness.core.agent:agent-session agent)))
+             (ctx (and agent (eikonal.harness.core.agent:agent-ctx agent)))
+             (persona (and ctx (status-persona-text ctx)))
+             (preset (and harness-session
+                          (eikonal.harness.core.session:session-header-agent-preset
+                           (eikonal.harness.core.session:session-header harness-session))))
+             (identity (or persona preset "助手")))
+        (when (and agent harness-session)
+          (setf (gethash session *status-identity-cache*) identity))
+        identity)))
+
+(defun status-running-jobs (harness-session)
+  "会话事件里还没收尾的后台任务数。"
+  (let ((open (make-hash-table :test #'equal)))
+    (loop for event across (eikonal.harness.core.session:session-events harness-session)
+          for type = (eikonal.harness.core.session:event-type event)
+          for data = (eikonal.harness.core.session:event-data event)
+          do (case type
+               (:job/registered
+                (setf (gethash (getf data :job-id) open) t))
+               (:job/settled
+                (remhash (getf data :job-id) open))))
+    (hash-table-count open)))
+
+(defun status-subagent-count (agent harness-session)
+  "这条会话下还在跑的子代理数（树里没有 subagent 服务 / 这个构建没装它就给 NIL）。
+
+**动态查符号**：EIKONAL.CHAT.HARNESS 这个系统本身不依赖 subagent 包，直接写包名会在单独
+加载这个系统时（审计就这么做）读不到包。"
+  (let ((ctx (ignore-errors (eikonal.harness.core.agent:agent-ctx agent)))
+        (package (find-package "EIKONAL.HARNESS.SUBAGENT.SUBAGENT")))
+    (when (and ctx package)
+      (let ((function (find-symbol "LIST-CHILDREN" package)))
+        (when (and function (fboundp function))
+          (ignore-errors
+            (length (funcall function
+                             ctx
+                             (eikonal.harness.core.session:session-id
+                              harness-session)))))))))
+
+(defmethod chat:chat-backend-status ((backend harness.chat.backend) session)
+  "给 AI 状态栏的那份数据；每一项单独兜住，某一项拿不到就不挡别的。"
+  (let* ((agent (ignore-errors (backend-agent backend session)))
+         (harness-session
+           (and agent (ignore-errors
+                        (eikonal.harness.core.agent:agent-session agent)))))
+    (list :identity (ignore-errors (status-identity backend session))
+          :mode (if (eq (harness.chat.backend.profile backend) :minimal)
+                    :minimal
+                    :standard)
+          :model (ignore-errors (chat:chat-backend-model backend))
+          :state (if (eq (chat:chat-session-state session) :running) :running :idle)
+          :subagents (and harness-session
+                           (status-subagent-count agent harness-session))
+          :jobs (and harness-session (status-running-jobs harness-session)))))

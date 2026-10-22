@@ -3,6 +3,17 @@
 (defparameter *abort-gestures*
   `((:keyboard #\g ,(eikonal.clim:make-modifier-state :control))))
 
+(defparameter *abort-hooks* '()
+  "abort 手势（C-g）被吃掉时要先跑的收尾，参数是命令处理器（通常就是 frame）。
+
+本树新增：C-g 在查命令表**之前**就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」不能靠
+键绑定；这里给上层一个挂收尾的地方（eikonal 用它清编辑区 / 聊天面板的选区）。")
+
+(defun run-abort-hooks (command-processor)
+  "把 *ABORT-HOOKS* 依次跑一遍；某一个钩子报错不影响别的，也不影响 abort 本身。"
+  (dolist (hook *abort-hooks*)
+    (ignore-errors (funcall hook command-processor))))
+
 (defparameter *current-gesture* nil)
 
 (defparameter *command-processor* nil)
@@ -174,6 +185,7 @@
                    :test #'gesture-matches-gesture-name-p)
              (directly-processing-p command-processor))
     (setf (accumulated-gestures command-processor) nil)
+    (run-abort-hooks command-processor)
     (signal 'eikonal.clim:abort-gesture :event gesture)))
 
 #.(defparameter *dead-key-state-documentation*
@@ -274,6 +286,7 @@
          ;; It is to be expected that the abort function might signal
          ;; `abort-gesture'. If that happens, we must end the command
          ;; loop, but ONLY if this is signaled.
+         (run-abort-hooks command-processor)
          (handler-case (funcall (abort-function command-processor))
            (eikonal.clim:abort-gesture (c)
              (end-command-loop command-processor)

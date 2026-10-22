@@ -522,6 +522,17 @@ CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
     (declare (ignore backend))
     nil))
 
+(defgeneric chat-backend-status (backend session)
+  (:documentation "后端对 SESSION 的实时状态，给窗口顶上那条 AI 状态栏用。
+
+返回 plist，键都可以缺：`:IDENTITY'（身份文本，prompt 里给的人设）、`:MODE'
+（`:STANDARD' / `:MINIMAL'）、`:MODEL'、`:STATE'（`:IDLE' / `:THINKING' /
+`:ANSWERING' / `:WAITING'）、`:SUBAGENTS'（正在跑的子代理数）、`:JOBS'（后台任务数）。
+不知道的后端默认给 NIL。")
+  (:method ((backend chat-backend) session)
+    (declare (ignore backend session))
+    nil))
+
 (defgeneric chat-backend-open (backend session)
   (:documentation "开始为 SESSION 服务：建连接、建模型侧的会话等。默认什么都不做，返回
 SESSION。"))

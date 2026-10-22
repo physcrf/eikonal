@@ -17,6 +17,8 @@
    #:*current-gesture*
    #:*command-processor*
    #:*abort-gestures*
+   #:*abort-hooks*
+   #:run-abort-hooks
    #:read-gesture
    #:process-gestures-or-command
    #:process-gesture

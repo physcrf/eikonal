@@ -41,6 +41,10 @@
 ;;; 独立，不跟着这条变。
 (defparameter *bottom-bar-height* (round (* 1.8 *font-size*)))
 
+;;; 窗口**顶上**那条 AI 状态栏的高度。和底下那两条一样按行高算（见上面那段）；
+;;; 它的内容与绘制见 AI-STATUS-BAR.LISP。
+(defparameter +ai-status-bar-height+ (round (* 1.8 *font-size*)))
+
 (defparameter *info-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
 
@@ -205,7 +209,7 @@
 ;;; 见 *BOTTOM-BAR-HEIGHT*）。这两条 2026-10-19 从 36 改成 47 —— 26pt 的字行高
 ;;; 39.648，写在 36 的窗格里会把最下面那行字裁掉；文本区跟着矮一截（1228 → 1206）。
 (defparameter *window-scroll-height*
-  (- *window-height* (* 2 *bottom-bar-height*)))
+  (- *window-height* (* 2 *bottom-bar-height*) +ai-status-bar-height+))
 
 ;;; 左侧聊天面板（见 chat.lisp）：宽固定，高与文本区一样（滚动区 + 输入行两条），
 ;;; 于是面板与文本编辑并排时上下都对齐。文本区拿剩下的宽 —— **两边都要给具体值**：
@@ -255,6 +259,8 @@ scroller，父级永远是 viewport。"
    (chat-buffer-pane :accessor frame-chat-buffer-pane :initform nil)
    (chat-buffer-scroller :accessor frame-chat-buffer-scroller :initform nil)
    (chat-buffer-buffer :accessor frame-chat-buffer-buffer :initform nil)
+   (ai-status-bar :accessor frame-ai-status-bar :initform nil
+                  :documentation "窗口顶上那条 AI 状态栏窗格（见 AI-STATUS-BAR.LISP）。")
    (chat-status :accessor frame-chat-status :initform nil
                 :documentation "面板底下那行状态：回合计时 / token 用量（见 chat.lisp）。")
    (chat-input :accessor frame-chat-input :initform nil
@@ -314,9 +320,10 @@ scroller，父级永远是 viewport。"
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
   ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
-  ;; 顶栏用我们自己的 BUFFER-MENU（不是默认的 EIKONAL 命令表）：默认表里的菜单项是
-  ;; 内部生成的 GENSYM 名字，窗口第一条命令之后才长出来、还会把正文顶一下。
-  (:menu-bar buffer-menu)
+  ;; 顶栏不再是菜单栏：用户 2026-10-22 要把它换成 AI 状态栏（身份 / 模式 / 模型 /
+  ;; 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。缓冲区切换仍有 C-x b、
+  ;; C-M-N / C-M-W、C-x C-f 这些键，不依赖那条菜单。
+  (:menu-bar nil)
   ;; 顶部的浏览器式标签栏去掉了：缓冲区名由底部 info 那条 mode line 承担（Emacs 惯例）。
   ;; 切缓冲区走 C-x b / C-M-N / C-M-W / C-x C-f / C-M-O 这些命令。
   ;;
@@ -325,6 +332,13 @@ scroller，父级永远是 viewport。"
   ;; 「G277」「G278」）。它启动即存在，不会等第一条命令才长出来，也不会在那时候把聊天
   ;; 正文整体顶一下。
   (:panes
+   ;; 顶上那条 AI 状态栏（身份 / 模式 / 模型 / 子代理 / 后台 / 回合状态）。
+   (ai-status
+    (let ((pane (eikonal.clim:make-pane 'ai-status-pane
+                                        :width *window-width*
+                                        :height +ai-status-bar-height+)))
+      (setf (frame-ai-status-bar eikonal.clim:*application-frame*) pane)
+      pane))
    (window
     (let ((buffer (base::make-empty-standard-buffer)))
       (let* ((gutter (make-gutter-pane))
@@ -361,9 +375,9 @@ scroller，父级永远是 viewport。"
    (minibuffer (eikonal.clim:make-pane 'minibuffer-pane :width *window-width*)))
   (:layouts
    (default (eikonal.clim:vertically ()
+              ;; 最上面是 AI 状态栏（原菜单栏那一行），下面才是聊天面板 | 文本编辑。
+              ai-status
               ;; 聊天面板在左、文本编辑在右，同处一个窗口（Trae solo 的构型，见 chat.lisp）。
-              ;; 顶部不再有标签栏：这一行就是本布局的第一个孩子（菜单栏是 frame manager
-              ;; 另加的，不在这里，见上面 :PRETTY-NAME 那一段）。
               (eikonal.clim:horizontally ()
                 chat
                 window)
