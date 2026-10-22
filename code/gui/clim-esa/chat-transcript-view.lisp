@@ -50,12 +50,23 @@
           (eikonal.clim:text-style-size style))))
 
 (defun chat-transcript-char-width (pane character style)
-  "CHARACTER 在 STYLE 下有多宽（像素）；量不到按 1 算。"
+  "CHARACTER 在 STYLE 下**实际排版步进**（像素）；量不到按半字号算。
+
+不能直接用 `STREAM-CHARACTER-WIDTH`：在 Noto Sans Mono CJK 里它对拉丁字返回的是字形
+墨宽（A=13、D=15），而窗格实际排出来的步进是 13。逐字累加墨宽会让光标越走越偏——
+「ABCD」之后方块就压到右边那个字上（用户 2026-10-22 报的「显示的字符和真实字符错位」）。
+`STREAM-STRING-WIDTH` 给的是排版步进，和 DRAW-TEXT* 的落点一致。"
   (let* ((style (or style *info-pane-text-style*))
          (key (cons (chat-transcript-style-key style) (char-code character))))
     (or (gethash key *chat-transcript-char-width-cache*)
         (setf (gethash key *chat-transcript-char-width-cache*)
-              (max 1 (or (ignore-errors
+              (max 1 (or (and (ignore-errors (eikonal.clim:sheet-grafted-p pane))
+                              (ignore-errors
+                                (eikonal.clim:with-text-style (pane style)
+                                  (eikonal.clim:stream-string-width
+                                   pane (string character)))))
+                         ;; 无窗口审计 / 刚造出窗格：没有 medium 可量，退回字符接口。
+                         (ignore-errors
                            (eikonal.clim:with-text-style (pane style)
                              (eikonal.clim:stream-character-width pane character)))
                          (round (* 0.5 *font-size*))))))))
@@ -81,10 +92,30 @@
     (and run (getf run :ink))))
 
 (defun chat-transcript-text-width (pane string runs &optional (start 0) (end (length string)))
-  "STRING 的 [START, END) 在 RUNS 各自的样式下排出来有多宽。"
-  (loop for index from start below (min end (length string))
-        sum (chat-transcript-char-width
-             pane (char string index) (chat-transcript-run-style-at runs index))))
+  "STRING 的 [START, END) 在 RUNS 各自的样式下排出来有多宽。
+
+按**每一段 run 的子串**量 `STREAM-STRING-WIDTH`，而不是逐字累加：后者会把字形的墨宽
+当成步进（见 CHAT-TRANSCRIPT-CHAR-WIDTH）。"
+  (let ((end (min end (length string))))
+    (loop with index = start
+          while (< index end)
+          for run = (chat-transcript-run-at runs index)
+          for style = (or (and run (getf run :style)) *info-pane-text-style*)
+          for run-end = (min end (if run (getf run :end) end))
+          sum (or (ignore-errors
+                    (eikonal.clim:with-text-style (pane style)
+                      (eikonal.clim:stream-string-width
+                       pane (subseq string index run-end))))
+                  ;; 无 medium（无窗口审计）：逐字退回字符宽度接口。
+                  (loop for char-index from index below run-end
+                        for char-style = (or (and (chat-transcript-run-at runs char-index)
+                                                  (getf (chat-transcript-run-at
+                                                         runs char-index)
+                                                        :style))
+                                             *info-pane-text-style*)
+                        sum (chat-transcript-char-width
+                             pane (char string char-index) char-style)))
+          do (setf index (max (1+ index) run-end)))))
 
 (defun chat-transcript-string-columns (string)
   "按等宽网格算 STRING 占几列（拉丁 1、汉字 / 全角 2）。表格列宽用它，不必先开窗。"

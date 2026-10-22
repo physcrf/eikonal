@@ -36,6 +36,8 @@
                                   (format nil "~{~a~^ ~}"
                                           (loop repeat 80 collect "正式答案"))
                                   :kind :text :final-p t)
+;; 一行拉丁 + 汉字，专门量光标格：拉丁字的墨宽和排版步进不一样宽。
+(eikonal.chat:chat-append-message *session* :user "ABCD过程EFGH" :kind :text)
 (eikonal.editor.base::show-chat-session *eikonal* *session*)
 (sleep 0.5)
 (defun push-key-name (name &optional (modifier-state 0))
@@ -107,7 +109,41 @@
   (let* ((line (eikonal.editor.base::chat-transcript-buffer-point-line pane))
          (box (find-if (lambda (box) (= (first box) line))
                        (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane))))
-    (check "光标行在页上有方块" (not (null box)))))
+    (check "光标行在页上有方块" (not (null box))))
+  ;; 光标方块的左沿必须与真实字符的排版落点一致（拉丁字的 STREAM-CHARACTER-WIDTH
+  ;; 是墨宽，不是步进；逐字累加会越走越偏）。
+  (let* ((lines (eikonal.editor.base::chat-transcript-buffer-view-lines view))
+         (runs (eikonal.editor.base::chat-transcript-buffer-view-line-runs view))
+         (boxes (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane))
+         (line (or (loop for i from 0 below (length lines)
+                         when (search "ABCD过程EFGH" (aref lines i)) return i)
+                   (error "探针消息不在视图里")))
+         (text (aref lines line))
+         (line-runs (aref runs line))
+         (box (find-if (lambda (box) (= (first box) line)) boxes))
+         (saved-line (eikonal.editor.base::chat-transcript-buffer-point-line pane))
+         (saved-column (eikonal.editor.base::chat-transcript-buffer-point-column pane))
+         (max-diff 0))
+    (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) line)
+    (loop for column from 0 to (length text)
+          do (setf (eikonal.editor.base::chat-transcript-buffer-point-column pane) column)
+             (let* ((geometry
+                      (eikonal.editor.base::chat-transcript-buffer-caret-geometry
+                       pane view boxes 0))
+                    (expected
+                      (+ (third box)
+                         (eikonal.clim:with-text-style
+                             (pane (or (eikonal.editor.base::chat-transcript-run-style-at
+                                        line-runs column)
+                                       (eikonal.clim:medium-text-style pane)))
+                           (eikonal.clim:stream-string-width
+                            pane (subseq text 0 column))))))
+               (when geometry
+                 (setf max-diff (max max-diff (abs (- (first geometry) expected)))))))
+    (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) saved-line
+          (eikonal.editor.base::chat-transcript-buffer-point-column pane) saved-column)
+    (check "光标左沿与字符落点一致" (<= max-diff 1)
+           (format nil "最大偏差 ~d px" max-diff))))
 
 ;; 上移
 (let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))
