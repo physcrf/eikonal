@@ -1141,9 +1141,8 @@ echo 后端）就只写目录。
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (chat-transcript-buffer-view pane))))
     (when (and pane view)
-      ;; 先把上一帧的光标记录丢掉：局部重画若重放旧记录，会把**上一个字符**（例如句号）
-      ;; 当成当前光标画出来。整页重画随后会画新的。
-      (chat-transcript-buffer-discard-caret pane)
+      ;; 不要在这里丢光标记录：快路径要拿旧记录算旧/新两块矩形，再自己删掉重画。
+      ;; 只有整页重画那条路才需要先丢（DISPLAY 会清空整块窗格）。
       (let* ((lines (chat-transcript-buffer-view-lines view))
              (last (1- (length lines)))
              (line (max 0 (min (or (chat-transcript-buffer-point-line pane) last) last)))

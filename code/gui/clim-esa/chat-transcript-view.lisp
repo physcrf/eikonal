@@ -1273,6 +1273,30 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                 (chat-transcript-buffer-caret-state pane) geometry)
           record)))))
 
+(defun chat-transcript-buffer-paint-caret (pane view)
+  "把当前光标**直接**画到 medium 上（不记录），用于局部移动。
+
+`CHAT-TRANSCRIPT-BUFFER-DRAW-CARET` 造的是输出记录，单把它 ADD 进历史并不会立刻显示；
+整页重画时流会把记录画出来，局部移动则要在重放旧区域之后补这一次直接绘制。
+"
+  (let ((state (chat-transcript-buffer-caret-state pane))
+        (point-line (chat-transcript-buffer-point-line pane)))
+    (when (and state point-line)
+      (destructuring-bind (left top right bottom character baseline style ink
+                           background-p)
+          state
+        (declare (ignore ink background-p))
+        (let ((at-end (<= (chat-transcript-buffer-line-length view point-line)
+                          (chat-transcript-buffer-point-column pane))))
+          (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+            (eikonal.clim:draw-rectangle* pane left top right bottom
+                                          :ink +chat-transcript-cursor-ink+
+                                          :filled t)
+            (when (and character (not at-end))
+              (eikonal.clim:with-drawing-options
+                  (pane :ink eikonal.clim:+white+ :text-style style)
+                (eikonal.clim:draw-text* pane (string character) left baseline)))))))))
+
 ;;; 不再在 HANDLE-REPAINT :after 里补画光标。
 ;;;
 ;;; 那条路径拿的是**上一次显示留下的 boxes / caret 几何**；局部重画（鼠标点击、菜单栏
@@ -1281,14 +1305,35 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
 ;;; 每次整页重画时画成输出记录，暴露时 CLIM 重放记录就够了。
 
 (defun chat-transcript-buffer-redraw-caret (frame)
-  "已停用：返回 NIL，让调用方整页重画。
+  "只重画缓冲区窗格的光标：删旧记录、重放旧方块所在的正文、直接画新方块。
 
-原先的「只擦/画两个字符格」快路径会把旧字用单个字符重画；逐字重画和整段 run 的字形
-hinting / kerning 不完全一致，光标扫过 **加粗** / 行内代码 / 长文本之后，屏幕上的字会和
-整页重画差几个像素（看起来像「内容变了」）。这里退回整页重画，正确性优先；页内只有几十
-行，代价仍然远小于整帧 redisplay（`COMMAND-INHIBITS-FRAME-REDISPLAY-P` 照旧生效）。"
-  (declare (ignore frame))
-  nil)
+方向键每走一步整页 `DISPLAY-CHAT-TRANSCRIPT-BUFFER-VIEW` 实测要几十毫秒（要重排/重画
+整页文本）。这里不动整页：`REPAINT-SHEET` 只重放**旧方块盖住的那一小块**，走的是原来
+那几条 run 文本记录，字形 hinting / kerning 与整页重画完全一致；新方块再直接画上去。
+选区变化不走这条路（那一行/那几行的底色要重铺），仍由调用方整页重画。
+"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (and pane (chat-transcript-buffer-view pane)))
+         (old (and pane (chat-transcript-buffer-caret-record pane)))
+         (boxes (and pane (chat-transcript-buffer-page-entry-boxes pane))))
+    (when (and pane old view boxes
+               (frame-chat-transcript-active frame)
+               (eikonal.clim:sheet-grafted-p pane))
+      (let ((old-box (multiple-value-list
+                      (eikonal.clim:bounding-rectangle* old))))
+        (eikonal.clim:delete-output-record
+         old (eikonal.clim:stream-output-history pane) nil)
+        (setf (chat-transcript-buffer-caret-record pane) nil)
+        ;; 只把**旧方块**那块重放回正文；新方块随后直接画，不重放新区域。
+        (eikonal.clim:repaint-sheet
+         pane
+         (eikonal.clim:make-rectangle*
+          (first old-box) (second old-box)
+          (third old-box) (fourth old-box)))
+        (let ((new (chat-transcript-buffer-draw-caret pane view boxes 0)))
+          (when new
+            (chat-transcript-buffer-paint-caret pane view))
+          (not (null new)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 点击落点 / 光标可见
