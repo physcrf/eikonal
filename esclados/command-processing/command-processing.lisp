@@ -509,6 +509,10 @@
       ;; If the user aborts, we want to forget whatever previous
       ;; gestures he entered since the last command execution.
       (setf (accumulated-gestures command-processor) nil)
+      ;; eikonal 的 frame 是**普通** command-processor（不是 async / command-loop
+      ;; 那两个子类），C-g 是 CLIM 的 STREAM-READ-GESTURE 在信号 abort；这条 :around
+      ;; 才是它实际经过的路径。abort 钩子挂在这里，「C-g 取消选区」才生效。
+      (run-abort-hooks command-processor)
       (signal c))))
 
 (defmethod process-gestures-or-command
