@@ -786,4 +786,11 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
                  com-chat-focus-transcript
                  com-chat-transcript-buffer-scroll-up
                  com-chat-transcript-buffer-scroll-down
-                 com-chat-transcript-buffer-scroll-bottom))))
+                 com-chat-transcript-buffer-scroll-bottom
+                 ;; 回合线程/那口钟排来的刷新：各自已经重画了自己那块窗格或记录，
+                 ;; 不必再让命令边界做一次整帧 redisplay（鲸鱼 20fps 时这一下最贵）。
+                 com-chat-refresh
+                 com-chat-refresh-all
+                 com-chat-refresh-live
+                 com-chat-refresh-status
+                 com-chat-animate-whale))))

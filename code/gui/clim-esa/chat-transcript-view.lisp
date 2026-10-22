@@ -846,7 +846,7 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
           do (decf start)
              (incf used height))
     ;; 一行都放不下（超长标题）时至少画那一行，别给一页空白。
-    (when (and (= start end) plusp end)
+    (when (and (= start end) (plusp end))
       (decf start)
       (setf used (chat-transcript-entry-height pane (nth start entries))))
     (values start end used)))
@@ -998,7 +998,10 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                        (round (- (- (nth 5 box) (nth 4 box)) +chat-icon-box+) 2))))
           (eikonal.clim:with-drawing-options
               (pane :ink (or (getf meta :ink) +chat-fold-ink+))
-            (chat-draw-category-icon pane category left top)))))))
+            ;; 必须画成**输出记录**：直接画进镜像的墨不进输出历史，滚动 / 局部重画
+            ;; （光标快路径 REPAINT-SHEET）之后图标就消失了。用户 2026-10-22 报的
+            ;; 「思考的时候折叠框前面图标有丢失」就是这条。
+            (chat-draw-category-icon-record pane category left top)))))))
 
 (defun chat-transcript-buffer-draw-boxes (pane boxes view)
   (let ((eikonal.clim.internals::*changing-stream* pane)
