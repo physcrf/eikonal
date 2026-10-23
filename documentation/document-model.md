@@ -1,10 +1,12 @@
 # eikonal 文档模型（Document Model）
 
-> 2026-10-23。**规划文档，尚未实现。** 当前代码仍是“缓冲区 + decorations + 字符串
-> kill ring”的实现；本文定义下一阶段要迁移到的目标模型。
+> 2026-10-23。**Phase 0 已实现；Phase 1 未开始。** `eikonal.document` 已有
+> node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
+> 实现了它的**只读**投影（编辑仍走旧路径），kill ring 仍是字符串。
 >
 > 与 [design.md](design.md) 的关系：design.md 描述当前架构与近期路线，本文是它下面
 > 一层的**目标模型**。两者冲突时，以本文的目标模型为准，但迁移必须保持现有测试通过。
+> 落地进度见 [local-progress.md](local-progress.md) §2 与 §7。
 
 ## 0. 一句话
 
@@ -223,14 +225,32 @@ eikonal.api / 插件
 `eikonal.document` 不依赖 CLIM、不依赖 Cluffer。第一版把 Cluffer 适配器放在
 `eikonal.base`；等 `standard-buffer` 稳定后，再考虑拆出 `eikonal.document.text`。
 
+**现状（2026-10-23）**：`code/document/` 已建 `eikonal.document`（`packages` /
+`protocol` / `annotation` / `fragment` / `simple-document`）。`transaction.lisp` 与
+`undo.lisp` 还没建，它们是 Phase 4；本节的结构图是目标，不是逐文件的现状清单。
+适配器在 `code/base/document-adapter.lisp`，只实现读的一半：节点/纯文本/区间/片段/
+注解都由 Cluffer 缓冲区现算，不复制正文；写的一半在缓冲区上报
+`DOCUMENT-IMMUTABLE-ERROR`，直到 Phase 1 把编辑也接过来。
+
 ## 6. 迁移路线
 
 ### Phase 0：定协议，不动用户可见行为
 
+**已实现（2026-10-23）。**
+
 - 新增 `eikonal.document` 系统：node/document/position/range/fragment/annotation。
-- 写协议测试：节点插入/删除/替换、区间平移、fragment 快照。
+- 协议测试：节点插入/删除/替换、区间平移、fragment 快照
+  （`dev/audits/check-document-model.lisp`，113 项，0 失败）。
 - `standard-buffer` 实现 document 协议，但编辑命令仍走旧路径。
 - 验收：`./dev/check-all.sh --full` 不变；新协议测试通过。
+
+实现时定下的两条细则，后续阶段要沿用：
+
+- **位置是缝隙**：`(节点索引, run 内偏移)` 表示「第 INDEX 个节点里第 OFFSET 个字符**之前**」
+  的缝隙；`OFFSET` 对文本 run 满足 `0 <= OFFSET < 长度`，其余节点只能是 0。run 的末尾
+  写成下一个节点的 `(索引+1, 0)`，于是同一个缝隙只有一种写法，切片和注解定位没有歧义。
+- **节点级编辑**：`DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 只接受节点边界。要改
+  run 的内容就切片（`SLICE-NODES` 复制节点），不引入「拆节点」的坐标算术。
 
 ### Phase 1：fragment + kill-ring（第一个闭环）
 
@@ -301,11 +321,12 @@ eikonal.api / 插件
 
 ## 10. 批准后的第一步
 
-如果这份规划被接受，第一步不是改 GUI，而是：
+第一步不是改 GUI，而是：
 
-1. 建 `eikonal.document` 与协议测试；
-2. 让 `standard-buffer` 实现 `document-fragment`；
-3. 把 kill-ring 改成 fragment 环，跑通跨缓冲区复制公式/富文本。
+1. ~~建 `eikonal.document` 与协议测试~~（已完成 2026-10-23）；
+2. ~~让 `standard-buffer` 实现 `document-fragment`~~（已完成：只读投影 +
+   `BUFFER-FRAGMENT`，跨行切片、注解裁剪与重定基都有测试）；
+3. 把 kill-ring 改成 fragment 环，跑通跨缓冲区复制公式/富文本 —— **下一步**。
 
 这三步完成后，再决定是否进入 renderer 统一。
 

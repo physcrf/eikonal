@@ -1,6 +1,7 @@
 # eikonal 设计框架与路线图
 
 > 2026-10-23。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
+> document 模型 Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）也已落地，
 > 细节状态以 [local-progress.md](local-progress.md) 和代码为准。
 >
 > **下一阶段的目标模型**见 [document-model.md](document-model.md)：document 是唯一的
@@ -74,9 +75,9 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 锚点都在 GUI 里用），所以编辑器不能在没有聊天模型的情况下构建；真正可选的是
 `eikonal.chat.harness` 后端。侧翼的意思是“不参与基础编辑循环”，不是“可以不要”。
 
-上面是**现状**。目标模型会在 `eikonal.base` 下面加一层 `eikonal.document`（纯节点/片段/
-事务协议，不依赖 CLIM/Cluffer），`standard-buffer` 先做它的文本后端；详细分层与迁移步骤见
-[document-model.md](document-model.md) §5。
+上面是**现状**。目标模型已经在 `eikonal.base` 下面加了一层 `eikonal.document`（Phase 0
+已落地：纯节点/片段/注解协议，不依赖 CLIM/Cluffer）；`standard-buffer` 只做它的只读
+投影，写路径的迁移步骤见 [document-model.md](document-model.md) §5–§6。
 
 ### 2.1 分层职责
 
@@ -293,7 +294,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴仍走字符串 |
-| 统一 document 模型 | ⛔ | [document-model.md](document-model.md) Phase 0–5 |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1–5 见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -309,8 +310,9 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 
 ### 6.1 主线：document 模型（Phase 0–2）
 
-1. **Phase 0 / 协议**：新增 `eikonal.document`（node/document/position/range/fragment/
-   annotation），`standard-buffer` 先实现文本后端；用户可见行为不变。
+1. **Phase 0 / 协议（已完成 2026-10-23）**：新增 `eikonal.document`
+   （node/document/position/range/fragment/annotation），`standard-buffer` 实现文本后端的
+   只读投影；用户可见行为不变。协议审计 `check-document-model` 113 项。
 2. **Phase 1 / fragment + kill-ring**：kill-ring 条目改成 `document-fragment` +
    annotations + 纯文本投影；`C-w/M-w/C-y/M-y` 支持混合文本、公式、图片、富文本。
    这是第一个闭环，也是“连续 Lisp 对象”最直接的验证。
@@ -369,7 +371,7 @@ python3 tools/check-style.py
 | 路径 | 内容 |
 | --- | --- |
 | `code/base/` | 语言中立核心：缓冲区、视图、装饰、模式、undo、kill ring、对象、文件 I/O（当前实现；过渡期做 document 文本后端） |
-| `code/document/` | **规划中**：`eikonal.document` 协议、fragment、annotation、transaction、undo |
+| `code/document/` | `eikonal.document` 协议：nodes、position/range、annotation、fragment、`simple-document`（Phase 0 已落地；transaction/undo 待 Phase 4） |
 | `code/syntax/fundamental/` | 纯文本分析器与视图 |
 | `code/gui/clim-esa/` | GUI、命令表、窗口/分区、文件、帮助、插件 UI；`chat/` 是聊天面板的 GUI 文件 |
 | `code/chat/` | 聊天模型、落盘、折叠、Markdown；`harness/` 是可选后端 |

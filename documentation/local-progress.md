@@ -22,7 +22,9 @@ presentation 展示；编辑器能力只留打字与光标、命令与键绑定�
 **页面**，写成一个可运行的 Lisp 形式，载入它就是跑它，得到页面对象）。
 Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树里**删掉**了（2026-09-23），
 「Lisp 编辑」那一摊随之作废；扩展入口 `eikonal.extensions` 现在是插件清单 + 加载器，语言支持作为插件加。
-下一阶段目标（2026-10-23 规划，未实现）：**document 是唯一的持久 Lisp 对象序列，GUI 是它的投影，kill-ring 存 document-fragment**；详见 [document-model.md](document-model.md)。
+下一阶段目标（2026-10-23）：**document 是唯一的持久 Lisp 对象序列，GUI 是它的投影，
+kill-ring 存 document-fragment**。Phase 0 已落地（`eikonal.document` 协议 + 缓冲区的
+只读投影）；Phase 1（kill-ring 换 fragment 环）是下一步，详见 [document-model.md](document-model.md)。
 
 ## 1. 目标与边界
 
@@ -54,8 +56,10 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
   输入框、历史、`C-s`/`C-r` 搜索、状态行、打断、harness 后端（minimal/standard）、
   会话落盘与看门狗。
 - **插件**：`eikonal-plugin.sexp` 清单、`M-x list-plugins` / `load-plugin` / `unload-plugin`。
-- **document 模型**：⛔ 规划中；当前仍是 buffer + decorations + 字符串 kill ring，见 `documentation/document-model.md`。
-- **审计**：`dev/audits/` 55 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
+- **document 模型**：⚠ Phase 0 已落地：`eikonal.document` 协议（node / position / range /
+  annotation / fragment + `simple-document`）、`standard-buffer` 的只读投影与
+  `BUFFER-FRAGMENT`；kill ring 仍是字符串，Phase 1 见 `documentation/document-model.md` §6。
+- **审计**：`dev/audits/` 56 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
 
 逐条的时间、根因与当时的验证数字在 §8 的里程碑与 git 历史里；能力细节见
 `documentation/` 下各主题文档。
@@ -548,13 +552,16 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 
 ## 7. 下一步（按性价比）
 
-1. query-replace 与正则搜索。
-2. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
+1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 1 把 kill ring
+   换成 fragment 环（fragment + annotations + 纯文本投影），跑通跨缓冲区复制公式/富文本；
+   之后 Phase 2 把 decorations 收敛成 annotation、`.eik` 变成 document 的规范序列化。
+2. query-replace 与正则搜索。
+3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
    LaTeX 解析。
-3. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
+4. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
    （minor mode、按文件类型自动选模式、模式 hook）也记在 §4 末尾。
-4. 聊天（见 §6.4 与 §8）：会话续聊、树的空闲回收、思考/回答实时分片、关会话时真正拆 agent、
+5. 聊天（见 §6.4 与 §8）：会话续聊、树的空闲回收、思考/回答实时分片、关会话时真正拆 agent、
    以及 Markdown / 摘要的渲染缓存都已在 2026-10-19 落地。下一件是**长会话整段重放**（几万字
    时回合收尾那一下 1–2 秒；缓存省掉了重复解析与摘要扫描，但 CLIM 把整段输出记录重画一遍
    这件事还在，增量重画在这个端口上还没打通）。**2026-10-19 跟用户确认：这条留作单独的
@@ -584,7 +591,7 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
-| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`） |
+| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计） |
 
 ### 最近保留的具体条目
 

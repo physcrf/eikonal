@@ -62,6 +62,16 @@
   (asdf:load-system "eikonal.editor")
   (asdf:load-system "eikonal.chat.harness"))
 
+(check "document protocol system is loaded" (loaded-p "eikonal.document"))
+(let ((node-count (find-symbol "DOCUMENT-NODE-COUNT" "EIKONAL.DOCUMENT"))
+      (plain-text (find-symbol "DOCUMENT-PLAIN-TEXT" "EIKONAL.DOCUMENT"))
+      (make-buffer (find-symbol "MAKE-EMPTY-STANDARD-BUFFER" "EIKONAL.BASE")))
+  (check "an empty buffer projects to an empty document"
+         (let ((buffer (and make-buffer (funcall make-buffer))))
+           (and node-count plain-text buffer
+                (eql 0 (funcall node-count buffer))
+                (string= "" (funcall plain-text buffer))))))
+
 (check "turn API is loaded" (loaded-p "eikonal.harness.boot.turn"))
 (check "minimal profile tree is loaded" (loaded-p "eikonal.harness.boot.minimal"))
 (check "editor image does not load the process host"

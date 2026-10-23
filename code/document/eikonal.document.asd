@@ -1,0 +1,25 @@
+;;;; EIKONAL.DOCUMENT --- the node-sequence protocol behind a buffer.
+;;;;
+;;;; This system is the first layer of the document model described in
+;;;; documentation/document-model.md.  It knows about nodes, positions, ranges,
+;;;; annotations and fragments, and nothing else: no CLIM, no Cluffer, no
+;;;; buffer.  EIKONAL.BASE adapts a Cluffer buffer to the protocol (see
+;;;; code/base/document-adapter.lisp); the buffer keeps owning the text for now,
+;;;; so the protocol is read-only on that side until the migration says
+;;;; otherwise.
+;;;;
+;;;; The package is deliberately separate from EIKONAL.BASE: EIKONAL.BASE
+;;;; already has a DOCUMENT class for a whole `.eik` page (a snapshot of
+;;;; elements).  Phase 2 of the migration turns that page into a serialization
+;;;; of this node sequence; until then the two names live in different packages
+;;;; and this file always talks about the protocol, never about the page.
+
+(defsystem "eikonal.document"
+  :description "Node, position, annotation and fragment protocol for eikonal documents"
+  :license "BSD"
+  :serial t
+  :components ((:file "packages")
+               (:file "protocol")
+               (:file "annotation")
+               (:file "fragment")
+               (:file "simple-document")))

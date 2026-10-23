@@ -6,13 +6,23 @@
 
   (:local-nicknames
    (#:edit        #:eikonal.text.editing)
-   (#:edit.search #:eikonal.text.editing.search))
+   (#:edit.search #:eikonal.text.editing.search)
+   ;; The document protocol (see DOCUMENT-ADAPTER.LISP and
+   ;; documentation/document-model.md).  A short nickname keeps the adapter's
+   ;; method definitions readable without exporting protocol symbols from here.
+   (#:doc         #:eikonal.document))
 
   (:export
    #:buffer
    #:standard-buffer
    #:make-empty-standard-buffer
    #:fill-buffer-from-stream
+   ;; A buffer projected through the document protocol: positions, ranges and
+   ;; fragments (see DOCUMENT-ADAPTER.LISP).
+   #:buffer-document-position
+   #:document-position-buffer-location
+   #:buffer-document-range
+   #:buffer-fragment
    ;; Decorations: attributes attached to a span of the buffer (see
    ;; DECORATIONS.LISP).  The layout asks a buffer for them, extensions add
    ;; them.

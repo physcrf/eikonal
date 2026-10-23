@@ -1,7 +1,11 @@
 (defsystem "eikonal.base"
   :depends-on ("eikonal.cluffer"
 
-               "eikonal.text.editing")
+               "eikonal.text.editing"
+               ;; The node/position/annotation/fragment protocol.  EIKONAL.BASE
+               ;; adapts buffers to it (see DOCUMENT-ADAPTER.LISP); the
+               ;; dependency only points that way.
+               "eikonal.document")
   :serial t
   :components ((:file "packages")
                (:file "buffer")
@@ -27,6 +31,9 @@
                ;; 混进去），在 DECORATIONS 之后（装饰的写入口也要记一笔）。
                (:file "undo")
                (:file "standard-buffer")
+               ;; 缓冲区按 document 协议投影成节点序列（见 DOCUMENT-ADAPTER.LISP）。
+               ;; 排在 STANDARD-BUFFER 之后：方法特化到那个类上。
+               (:file "document-adapter")
                ;; 补全：光标处区间的候选与替换；模式只挂 provider，不认识 UI
                ;; （见 COMPLETION.LISP）。排在 STANDARD-BUFFER 之后：它要动缓冲区与装饰。
                (:file "completion")

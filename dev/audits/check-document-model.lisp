@@ -1,0 +1,595 @@
+;;; 审计：document 协议（documentation/document-model.md 的 Phase 0）。
+;;;
+;;; 验的是新加的那一层，不碰窗口：
+;;;
+;;;   * 节点：TEXT-RUN / LINE-BREAK / INLINE-OBJECT / BLOCK 的 kind、内容、属性、
+;;;     结构相等与 NODE-WITH-ATTRIBUTES 的不可变性；
+;;;   * 位置与区间：位置是「节点索引 + run 内偏移」的**缝隙**，位置与区间在
+;;;     插入/删除之后的平移；
+;;;   * SIMPLE-DOCUMENT：整节点插入/删除/替换、注解随编辑平移、revision 与
+;;;     变更监听者、非边界位置与越界位置报错；
+;;;   * FRAGMENT：按区间切片（首尾 run 裁剪）、注解裁剪并重定基到片段原点、
+;;;     快照不受原文档后续编辑影响、拼接（连续 kill 的单位）；
+;;;   * 缓冲区适配：Cluffer 缓冲区投影成节点序列（行内对象 = 一个节点）、
+;;;     (行,列) 与 document position 双向往返、装饰变成注解、旧编辑路径的改动
+;;;     立刻可见，以及「缓冲区是只读投影」——从 document 侧改写要报错；
+;;;   * `.eik` 页面元素到节点的桥（MAKE-NODE-FROM-ELEMENT / DOCUMENT-FROM-ELEMENTS）。
+;;;
+;;;   sbcl --non-interactive --load check-document-model.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.base" :silent t))
+
+;;; ---------------------------------------------------------------------------
+;;; 小工具
+;;; ---------------------------------------------------------------------------
+
+(defun pos (index &optional (offset 0))
+  (eikonal.document:make-document-position index offset))
+
+(defun rng (start end)
+  (eikonal.document:make-document-range start end))
+
+(defun kinds-of (document)
+  (mapcar #'eikonal.document:node-kind
+          (eikonal.document:document-nodes document)))
+
+(defun plain-of (document)
+  (eikonal.document:document-plain-text document))
+
+(defun annotation-at (document)
+  (first (eikonal.document:document-annotations document)))
+
+(defun boundary-error-p (thunk)
+  "THUNK 是否报了 DOCUMENT-BOUNDARY-ERROR。"
+  (handler-case
+      (progn (funcall thunk) nil)
+    (eikonal.document:document-boundary-error () t)))
+
+(defun immutable-error-p (thunk)
+  "THUNK 是否报了 DOCUMENT-IMMUTABLE-ERROR。"
+  (handler-case
+      (progn (funcall thunk) nil)
+    (eikonal.document:document-immutable-error () t)))
+
+(defun make-buffer (&optional (text ""))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (with-input-from-string (stream text)
+      (eikonal.base:fill-buffer-from-stream (eikonal.text.editing:point buffer) stream))
+    buffer))
+
+(defun move-point (buffer line column)
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) line column)
+  buffer)
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 节点
+;;; ---------------------------------------------------------------------------
+
+(let* ((run (eikonal.document:make-text-run "abc" :attributes '(:ink :red)))
+       (break (eikonal.document:make-line-break))
+       (object (eikonal.document:make-inline-object 42))
+       (block (eikonal.document:make-block :quote (list run break))))
+  (check "文本 run 的 kind 是 :TEXT"
+         (eq (eikonal.document:node-kind run) :text))
+  (check "文本 run 的 text 与 plain-text 一致"
+         (string= (eikonal.document:node-text run) "abc")
+         (eikonal.document:node-plain-text run))
+  (check "文本 run 的 attributes 原样保留"
+         (equal (eikonal.document:node-attributes run) '(:ink :red)))
+  (check "文本 run 没有子节点"
+         (null (eikonal.document:node-children run)))
+
+  (check "line-break 的 kind 是 :LINE-BREAK"
+         (eq (eikonal.document:node-kind break) :line-break))
+  (check "line-break 的 plain-text 是一个换行"
+         (string= (eikonal.document:node-plain-text break)
+                  (string #\Newline)))
+  (check "line-break 没有子节点"
+         (null (eikonal.document:node-children break)))
+
+  (check "inline-object 的 kind 是 :INLINE-OBJECT"
+         (eq (eikonal.document:node-kind object) :inline-object))
+  (check "inline-object 保留对象身份"
+         (eq (eikonal.document:node-object object) 42)
+         (eikonal.document:node-object object))
+  (check "inline-object 的 plain-text 是空串"
+         (string= (eikonal.document:node-plain-text object) ""))
+
+  (check "block 的 kind 与 block-kind"
+         (and (eq (eikonal.document:node-kind block) :block)
+              (eq (eikonal.document:node-block-kind block) :quote)))
+  (check "block 的 plain-text 拼接子节点"
+         (string= (eikonal.document:node-plain-text block)
+                  (format nil "abc~%")))
+
+  (check "node-equal：同 kind 同内容相等"
+         (eikonal.document:node-equal
+          run (eikonal.document:make-text-run "abc" :attributes '(:ink :red))))
+  (check "node-equal：文本不同不相等"
+         (not (eikonal.document:node-equal
+               run (eikonal.document:make-text-run "abd" :attributes '(:ink :red)))))
+  (check "node-equal：属性不同不相等"
+         (not (eikonal.document:node-equal run (eikonal.document:make-text-run "abc"))))
+  (check "node-equal：对象不同不相等"
+         (not (eikonal.document:node-equal
+               object (eikonal.document:make-inline-object 43))))
+  (check "node-equal：block 逐个子节点比"
+         (eikonal.document:node-equal
+          block (eikonal.document:make-block
+                 :quote
+                 (list (eikonal.document:make-text-run "abc" :attributes '(:ink :red))
+                       (eikonal.document:make-line-break)))))
+  (let ((copy (eikonal.document:node-with-attributes run '(:ink :blue))))
+    (check "node-with-attributes 换掉属性并保留正文"
+           (and (equal (eikonal.document:node-attributes copy) '(:ink :blue))
+                (string= (eikonal.document:node-text copy) "abc")))
+    (check "node-with-attributes 不改原节点"
+           (equal (eikonal.document:node-attributes run) '(:ink :red)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 位置与区间的平移
+;;; ---------------------------------------------------------------------------
+
+(let ((a (pos 1 2))
+      (b (pos 1 5))
+      (c (pos 2 0)))
+  (check "position= 同索引同偏移"
+         (eikonal.document:position= a (pos 1 2)))
+  (check "position= 不同偏移不相等"
+         (not (eikonal.document:position= a b)))
+  (check "position< 同索引先比偏移"
+         (and (eikonal.document:position< a b)
+              (eikonal.document:position< b c)))
+  (check "position< 方向反了就不成立"
+         (not (eikonal.document:position< c a)))
+  (check "position<= 把相等也算上"
+         (and (eikonal.document:position<= a a)
+              (eikonal.document:position<= a b))))
+
+(let ((insertion (pos 2 0)))
+  (check "插入点之前的位置不动"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-insertion (pos 1 3) insertion 2)
+          (pos 1 3)))
+  (check "插入点之后的位置后移插入的节点数"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-insertion (pos 4 1) insertion 2)
+          (pos 6 1)))
+  (check "插入点本身默认后移（ADVANCE 缺省为真）"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-insertion insertion insertion 2)
+          (pos 4 0)))
+  (check "插入点 ADVANCE NIL 时留在原地"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-insertion insertion insertion 2
+                                                            :advance nil)
+          insertion))
+  (check "同一节点内偏移大于 0 的位置后移"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-insertion (pos 2 3) insertion 2)
+          (pos 4 3))))
+
+(let ((deleted (rng (pos 2 0) (pos 5 0))))
+  (check "删除区间之前的位置不动"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-deletion (pos 1 2) deleted)
+          (pos 1 2)))
+  (check "删除区间内的位置塌到区间起点"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-deletion (pos 3 1) deleted)
+          (pos 2 0)))
+  (check "删除区间之后的位置前移删除的节点数"
+         (eikonal.document:position=
+          (eikonal.document:map-position-after-deletion (pos 6 0) deleted)
+          (pos 3 0)))
+  (check "空区间：range-empty-p 为真"
+         (eikonal.document:range-empty-p (rng (pos 2 0) (pos 2 0))))
+  (check "有内容的区间：range-empty-p 为假"
+         (not (eikonal.document:range-empty-p deleted)))
+  (check "区间经插入映射：端点一留在插入前、一端越过去"
+         (let ((mapped (eikonal.document:map-range-after-insertion
+                        (rng (pos 2 0) (pos 4 0)) (pos 2 0) 1)))
+           (and (eikonal.document:position= (eikonal.document:document-range-start mapped)
+                                            (pos 2 0))
+                (eikonal.document:position= (eikonal.document:document-range-end mapped)
+                                            (pos 5 0)))))
+  (check "区间经删除映射：两端都按删除收缩"
+         (let ((mapped (eikonal.document:map-range-after-deletion
+                        (rng (pos 2 0) (pos 4 0)) deleted)))
+           (and (eikonal.document:position= (eikonal.document:document-range-start mapped)
+                                            (pos 2 0))
+                (eikonal.document:position= (eikonal.document:document-range-end mapped)
+                                            (pos 2 0))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. SIMPLE-DOCUMENT：插入 / 删除 / 替换
+;;; ---------------------------------------------------------------------------
+
+(let ((document (eikonal.document:make-text-document (format nil "ab~%cd"))))
+  (check "文本文档的节点是 run / break / run"
+         (equal (kinds-of document) '(:text :line-break :text))
+         (kinds-of document))
+  (check "文本文档的纯文本"
+         (string= (plain-of document) (format nil "ab~%cd")))
+  (check "文本文档的字符数"
+         (= (eikonal.document:document-character-count document) 5))
+  (check "新建文档的 revision 是 0"
+         (zerop (eikonal.document:document-revision document)))
+  (check "文档末尾的位置是（节点数, 0）"
+         (eikonal.document:position=
+          (eikonal.document:document-end-position document) (pos 3 0)))
+  (check "document-node-at 越界报边界错误"
+         (boundary-error-p (lambda ()
+                             (eikonal.document:document-node-at document 3)))))
+
+(check "空文本没有节点（空 run 没有内部缝隙）"
+       (zerop (eikonal.document:document-node-count
+               (eikonal.document:make-text-document ""))))
+(check "结尾换行仍是一个 line-break"
+       (equal (kinds-of (eikonal.document:make-text-document (format nil "ab~%")))
+              '(:text :line-break)))
+
+(let* ((document (eikonal.document:document-from-elements (list "a" "b")))
+       (calls 0)
+       (listener (lambda (changed)
+                   (declare (ignore changed))
+                   (incf calls))))
+  (eikonal.document:document-add-change-listener document listener)
+  (let ((after (eikonal.document:document-insert
+                document (pos 1 0)
+                (list (eikonal.document:make-text-run "X")))))
+    (check "insert 回答插入之后的位置"
+           (eikonal.document:position= after (pos 2 0))
+           after)
+    (check "insert 之后正文"
+           (string= (plain-of document) "aXb"))
+    (check "insert 之后节点数"
+           (= (eikonal.document:document-node-count document) 3))
+    (check "insert 之后 revision 前进"
+           (= (eikonal.document:document-revision document) 1))
+    (check "insert 通知了变更监听者" (= calls 1)))
+  (eikonal.document:document-remove-change-listener document listener)
+  (eikonal.document:document-insert document (pos 0 0)
+                                    (list (eikonal.document:make-text-run "Z")))
+  (check "移除监听者后不再通知" (= calls 1))
+  (check "插入位置不是节点边界时报错"
+         (boundary-error-p (lambda ()
+                             (eikonal.document:document-insert
+                              document (pos 0 1)
+                              (list (eikonal.document:make-text-run "!"))))))
+  (check "插入空节点表是合法的空操作"
+         (progn (eikonal.document:document-insert document (pos 0 0) '())
+                (= (eikonal.document:document-node-count document) 4))))
+
+;;; 注解跟着编辑走。
+
+(let* ((document (eikonal.document:document-from-elements
+                  (list "ab" :line "cd")))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 1) (pos 2 1) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.document:document-insert document (pos 1 0)
+                                    (list (eikonal.document:make-text-run "X")))
+  (let ((moved (annotation-at document)))
+    (check "在注解区间内部插入：起点不动"
+           (eikonal.document:position= (eikonal.document:annotation-start moved)
+                                       (pos 0 1)))
+    (check "在注解区间内部插入：终点后移"
+           (eikonal.document:position= (eikonal.document:annotation-end moved)
+                                       (pos 3 1)))
+    (check "注解平移保留属性"
+           (equal (eikonal.document:annotation-attributes moved) '(:ink :red)))))
+
+(let* ((document (eikonal.document:make-text-document "ab"))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 1) (pos 1 0) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.document:document-insert document (pos 0 0)
+                                    (list (eikonal.document:make-text-run "X")))
+  (let ((moved (annotation-at document)))
+    (check "在注解起点插入：新节点落在注解外"
+           (eikonal.document:position= (eikonal.document:annotation-start moved)
+                                       (pos 1 1)))
+    (check "在注解起点插入：终点同幅度后移"
+           (eikonal.document:position= (eikonal.document:annotation-end moved)
+                                       (pos 2 0))))
+  (eikonal.document:document-insert document (pos 2 0)
+                                    (list (eikonal.document:make-text-run "Y")))
+  (check "在注解终点插入：新节点落在注解外"
+         (eikonal.document:position= (eikonal.document:annotation-end
+                                      (annotation-at document))
+                                     (pos 2 0))))
+
+(let* ((document (eikonal.document:document-from-elements
+                  (list "ab" :line "cd")))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 1) (pos 2 1) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.document:document-delete document (rng (pos 1 0) (pos 2 0)))
+  (check "删除两个注解区间之间的节点：正文接起来"
+         (string= (plain-of document) "abcd"))
+  (let ((moved (annotation-at document)))
+    (check "删除后注解起点不动"
+           (eikonal.document:position= (eikonal.document:annotation-start moved)
+                                       (pos 0 1)))
+    (check "删除后注解终点前移"
+           (eikonal.document:position= (eikonal.document:annotation-end moved)
+                                       (pos 1 1)))))
+
+(let* ((document (eikonal.document:make-simple-document
+                  :nodes (list (eikonal.document:make-text-run "a")
+                               (eikonal.document:make-text-run "b"))))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 0) (pos 1 0) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.document:document-delete document (rng (pos 0 0) (pos 1 0)))
+  (check "删光注解覆盖的内容后注解消失"
+         (null (eikonal.document:document-annotations document))))
+
+(let* ((document (eikonal.document:document-from-elements
+                  (list "ab" :line "cd")))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 1) (pos 2 1) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.document:document-replace document (rng (pos 1 0) (pos 2 0))
+                                     (list (eikonal.document:make-text-run "XY")))
+  (check "replace 之后正文"
+         (string= (plain-of document) "abXYcd"))
+  (let ((moved (annotation-at document)))
+    (check "replace 后注解仍然覆盖原来的文字与替换内容"
+           (and (eikonal.document:position= (eikonal.document:annotation-start moved)
+                                            (pos 0 1))
+                (eikonal.document:position= (eikonal.document:annotation-end moved)
+                                            (pos 2 1)))))
+  (check "replace 的返回值是替换内容之后的位置"
+         (eikonal.document:position=
+          (eikonal.document:document-replace document (rng (pos 0 0) (pos 1 0))
+                                             (list (eikonal.document:make-text-run "q")))
+          (pos 1 0)))
+  (check "删除倒置的区间报边界错误"
+         (boundary-error-p
+          (lambda () (eikonal.document:document-delete
+                      document (rng (pos 3 0) (pos 1 0)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. FRAGMENT：切片、注解重定基、快照、拼接
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (eikonal.document:document-from-elements
+                  (list "ab" :line "cd")))
+       (fragment (eikonal.document:document-fragment
+                  document (rng (pos 0 1) (pos 2 1)))))
+  (check "跨行切片：首尾 run 都被裁掉"
+         (equal (mapcar #'eikonal.document:node-kind
+                        (eikonal.document:document-fragment-nodes fragment))
+                '(:text :line-break :text)))
+  (check "跨行切片的纯文本"
+         (string= (eikonal.document:document-fragment-plain-text fragment)
+                  (format nil "b~%c")))
+  (check "跨行切片的节点数与字符数"
+         (and (= (eikonal.document:fragment-node-count fragment) 3)
+              (= (eikonal.document:fragment-character-count fragment) 3)))
+  (check "切片是非空片段"
+         (not (eikonal.document:fragment-empty-p fragment)))
+  (check "整篇片段等于文档纯文本"
+         (string= (eikonal.document:document-fragment-plain-text
+                   (eikonal.document:document-fragment document))
+                  (format nil "ab~%cd")))
+  (check "空区间的片段是空片段"
+         (eikonal.document:fragment-empty-p
+          (eikonal.document:document-fragment document (rng (pos 0 1) (pos 0 1)))))
+  (eikonal.document:document-insert document (pos 0 0)
+                                    (list (eikonal.document:make-text-run "Z")))
+  (check "片段是快照：改原文档不影响它"
+         (string= (eikonal.document:document-fragment-plain-text fragment)
+                  (format nil "b~%c"))))
+
+(let* ((document (eikonal.document:document-from-elements
+                  (list "ab" :line "cd")))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 0) (pos 3 0) '(:text-style :bold))))
+  (eikonal.document:document-add-annotation document annotation)
+  (let ((fragment (eikonal.document:document-fragment
+                   document (rng (pos 0 1) (pos 2 1)))))
+    (check "片段带上落在它里面的注解"
+           (= (length (eikonal.document:document-fragment-annotations fragment)) 1))
+    (let ((trimmed (first (eikonal.document:document-fragment-annotations fragment))))
+      (check "片段里的注解起点重定基到原点"
+             (eikonal.document:position=
+              (eikonal.document:annotation-start trimmed) (pos 0 0)))
+      (check "片段里的注解终点被裁到片段末尾并重定基"
+             (eikonal.document:position=
+              (eikonal.document:annotation-end trimmed) (pos 2 1)))
+      (check "片段里的注解保留属性"
+             (equal (eikonal.document:annotation-attributes trimmed)
+                    '(:text-style :bold))))))
+
+(let* ((document (eikonal.document:document-from-elements
+                  (list "ab" :line "cd")))
+       (annotation (eikonal.document:make-annotation
+                    (pos 2 0) (pos 3 0) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (check "不覆盖片段的注解不会跟过来"
+         (null (eikonal.document:document-fragment-annotations
+                (eikonal.document:document-fragment
+                 document (rng (pos 0 0) (pos 1 0)))))))
+
+(let* ((first-document (eikonal.document:make-text-document "ab"))
+       (second-document (eikonal.document:make-text-document "cd"))
+       (first-fragment (eikonal.document:document-fragment first-document))
+       (second-fragment (eikonal.document:document-fragment second-document))
+       (joined (eikonal.document:fragment-concatenate
+                first-fragment second-fragment)))
+  (check "拼接片段的纯文本"
+         (string= (eikonal.document:document-fragment-plain-text joined) "abcd"))
+  (check "拼接片段的节点数与字符数"
+         (and (= (eikonal.document:fragment-node-count joined) 2)
+              (= (eikonal.document:fragment-character-count joined) 4))))
+
+(let* ((first-document (eikonal.document:make-text-document "ab"))
+       (second-document (eikonal.document:make-text-document "cd"))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 0) (pos 1 0) '(:ink :blue))))
+  (eikonal.document:document-add-annotation second-document annotation)
+  (let* ((joined (eikonal.document:fragment-concatenate
+                  (eikonal.document:document-fragment first-document)
+                  (eikonal.document:document-fragment second-document)))
+         (shifted (first (eikonal.document:document-fragment-annotations joined))))
+    (check "拼接时后一个片段的注解按节点数平移"
+           (and (eikonal.document:position=
+                 (eikonal.document:annotation-start shifted) (pos 1 0))
+                (eikonal.document:position=
+                 (eikonal.document:annotation-end shifted) (pos 2 0))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 缓冲区适配：节点、位置、注解、只读
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (make-buffer (format nil "abc~%def"))))
+  (check "缓冲区节点：行内容 + 行间断行"
+         (= (eikonal.document:document-node-count buffer) 3))
+  (check "缓冲区节点 kind"
+         (equal (kinds-of buffer) '(:text :line-break :text)))
+  (check "缓冲区纯文本"
+         (string= (plain-of buffer) (format nil "abc~%def")))
+  (check "缓冲区字符数"
+         (= (eikonal.document:document-character-count buffer) 7))
+  (check "缓冲区第一个节点是文本 run"
+         (string= (eikonal.document:node-text
+                   (eikonal.document:document-node-at buffer 0))
+                  "abc"))
+  (check "缓冲区节点越界报边界错误"
+         (boundary-error-p
+          (lambda () (eikonal.document:document-node-at buffer 3))))
+  (check "空缓冲区的节点数是 0"
+         (zerop (eikonal.document:document-node-count (make-buffer ""))))
+  (check "整篇缓冲区片段"
+         (string= (eikonal.document:document-fragment-plain-text
+                   (eikonal.base:buffer-fragment buffer 0 0 1 3))
+                  (format nil "abc~%def"))))
+
+(let ((buffer (make-buffer "abc")))
+  (move-point buffer 0 1)
+  (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) 42)
+  ;; 现在是 #\a 42 #\b #\c：对象占一个 item，投影成一个节点。
+  (check "行内对象在节点序列里是一个 :INLINE-OBJECT"
+         (equal (kinds-of buffer) '(:text :inline-object :text)))
+  (check "行内对象保留对象身份"
+         (eql (eikonal.document:node-object
+               (eikonal.document:document-node-at buffer 1))
+              42))
+  (check "行内对象不贡献纯文本"
+         (string= (plain-of buffer) "abc"))
+  (check "(行,列) → 位置：列 1 落在对象节点起点"
+         (eikonal.document:position=
+          (eikonal.base:buffer-document-position buffer 0 1) (pos 1 0)))
+  (check "(行,列) → 位置：列 2 落在对象之后的 run 起点"
+         (eikonal.document:position=
+          (eikonal.base:buffer-document-position buffer 0 2) (pos 2 0)))
+  (check "(行,列) → 位置：列 3 落在 run 内偏移 1"
+         (eikonal.document:position=
+          (eikonal.base:buffer-document-position buffer 0 3) (pos 2 1)))
+  (check "(行,列) → 位置：行尾是对象之后的断行位置"
+         (eikonal.document:position=
+          (eikonal.base:buffer-document-position buffer 0 4) (pos 3 0)))
+  (let ((roundtrip-ok t))
+    (loop for column from 0 to 4
+          do (multiple-value-bind (line back)
+                 (eikonal.base:document-position-buffer-location
+                  buffer (eikonal.base:buffer-document-position buffer 0 column))
+               (unless (and (= line 0) (= back column))
+                 (setf roundtrip-ok nil))))
+    (check "位置 → (行,列) 与 (行,列) → 位置互逆" roundtrip-ok))
+  (check "只含对象的区间切片出对象节点"
+         (let ((fragment (eikonal.base:buffer-fragment buffer 0 1 0 2)))
+           (and (= (eikonal.document:fragment-node-count fragment) 1)
+                (eq (eikonal.document:node-kind
+                     (first (eikonal.document:document-fragment-nodes fragment)))
+                    :inline-object))))
+  (check "缓冲区是只读投影：从 document 侧插入报错"
+         (immutable-error-p
+          (lambda () (eikonal.document:document-insert
+                      buffer (pos 0 0)
+                      (list (eikonal.document:make-text-run "!"))))))
+  (check "缓冲区是只读投影：从 document 侧删除报错"
+         (immutable-error-p
+          (lambda () (eikonal.document:document-delete
+                      buffer (rng (pos 0 0) (pos 1 0))))))
+  (check "缓冲区是只读投影：加注解报错"
+         (immutable-error-p
+          (lambda () (eikonal.document:document-add-annotation
+                      buffer (eikonal.document:make-annotation
+                              (pos 0 0) (pos 1 0) '()))))))
+
+(let ((buffer (make-buffer "abcdef")))
+  (eikonal.base:add-decoration buffer 0 1 0 4 '(:ink :red))
+  (let ((annotations (eikonal.document:document-annotations buffer)))
+    (check "装饰投影成注解"
+           (= (length annotations) 1))
+    (let ((annotation (first annotations)))
+      (check "注解起点由装饰的行列换算"
+             (eikonal.document:position=
+              (eikonal.document:annotation-start annotation) (pos 0 1)))
+      (check "注解终点由装饰的行列换算"
+             (eikonal.document:position=
+              (eikonal.document:annotation-end annotation) (pos 0 4)))
+      (check "注解带着装饰的属性"
+             (equal (eikonal.document:annotation-attributes annotation)
+                    '(:ink :red)))))
+  (let ((fragment (eikonal.base:buffer-fragment buffer 0 2 0 5)))
+    (let ((annotation (first (eikonal.document:document-fragment-annotations
+                              fragment))))
+      (check "缓冲区片段里的注解被裁剪并重定基"
+             (and (eikonal.document:position=
+                   (eikonal.document:annotation-start annotation) (pos 0 0))
+                  (eikonal.document:position=
+                   (eikonal.document:annotation-end annotation) (pos 0 2)))))))
+
+(let ((buffer (make-buffer "ab")))
+  (let ((point (eikonal.text.editing:point buffer)))
+    (eikonal.text.editing:move-cursor-to-line point 0 2)
+    (eikonal.cluffer:insert-item point #\c))
+  (check "旧编辑路径改完，节点投影立刻看到新正文"
+         (string= (plain-of buffer) "abc")))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. `.eik` 页面元素到节点的桥
+;;; ---------------------------------------------------------------------------
+
+(let ((run (eikonal.document:make-node-from-element "abc"))
+      (break (eikonal.document:make-node-from-element :line))
+      (object (eikonal.document:make-node-from-element 7)))
+  (check "字符串元素变成 text-run"
+         (eq (eikonal.document:node-kind run) :text))
+  (check ":LINE 元素变成 line-break"
+         (eq (eikonal.document:node-kind break) :line-break))
+  (check "其他元素变成 inline-object"
+         (and (eq (eikonal.document:node-kind object) :inline-object)
+              (eql (eikonal.document:node-object object) 7))))
+
+(let ((document (eikonal.document:document-from-elements
+                 (list "ab" :line 42 "cd"))))
+  (check "页面元素建出的文档节点数"
+         (= (eikonal.document:document-node-count document) 4))
+  (check "页面元素建出的文档纯文本（对象不算文字）"
+         (string= (plain-of document) (format nil "ab~%cd")))
+  (check "页面元素建出的文档里对象仍是 :INLINE-OBJECT"
+         (eq (eikonal.document:node-kind
+              (eikonal.document:document-node-at document 2))
+             :inline-object)))
+
+;;; ---------------------------------------------------------------------------
+;;; 汇总
+;;; ---------------------------------------------------------------------------
+
+(report-audit :label "document 协议检查")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ DOCUMENT-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ DOCUMENT-FAILED~%") (uiop:quit 1)))
