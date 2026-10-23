@@ -329,7 +329,20 @@
                 (not (eikonal.editor.base::document-window-follow-bottom-p frame)))
          (eikonal.editor.base::document-window-scroll frame 100000)
          (check "滚回底部恢复跟随"
-                (eikonal.editor.base::document-window-follow-bottom-p frame)))
+                (eikonal.editor.base::document-window-follow-bottom-p frame))
+         (eikonal.editor.base::document-window-scroll-to frame 0)
+         (check "M-< 滚到顶部并停止跟随"
+                (and (zerop (eikonal.editor.base::document-window-pane-scroll pane))
+                     (not (eikonal.editor.base::document-window-follow-bottom-p
+                           frame))))
+         (eikonal.editor.base::document-window-scroll-to frame most-positive-fixnum)
+         (check "M-> 滚到底部并恢复跟随"
+                (and (plusp (eikonal.editor.base::document-window-pane-scroll pane))
+                     (eikonal.editor.base::document-window-follow-bottom-p frame))
+                (format nil "scroll=~a limit=~a follow=~a"
+                        (eikonal.editor.base::document-window-pane-scroll pane)
+                        (eikonal.editor.base::document-window-scroll-limit frame)
+                        (eikonal.editor.base::document-window-follow-bottom-p frame))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (setf eikonal.editor.base::*document-window-cache*
           (remove frame eikonal.editor.base::*document-window-cache*

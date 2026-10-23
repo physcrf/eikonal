@@ -92,21 +92,31 @@
   (:layouts
    (default document)))
 
-(defun document-window-scroll (frame delta)
-  "把窗口内容向上/下滚 DELTA 像素，并重画。"
+(defun document-window-scroll-limit (frame)
   (let* ((pane (document-window-document-pane frame))
          (pane-height (or (ignore-errors
                             (round (eikonal.clim:bounding-rectangle-height pane)))
-                          0))
-         (limit (max 0 (- (+ (document-window-pane-content-height pane)
-                             (* 2 +document-window-inset+))
-                          pane-height)))
-         (new-scroll (max 0 (min limit (+ (document-window-pane-scroll pane)
-                                          delta)))))
+                          0)))
+    (max 0 (- (+ (document-window-pane-content-height pane)
+                 (* 2 +document-window-inset+))
+              pane-height))))
+
+(defun document-window-scroll-to (frame position)
+  "把窗口内容滚到绝对位置 POSITION（像素），并重画。"
+  (let* ((pane (document-window-document-pane frame))
+         (limit (document-window-scroll-limit frame))
+         (new-scroll (max 0 (min limit position))))
     (setf (document-window-pane-scroll pane) new-scroll)
     ;; 手动滚到别处就停止跟随；滚回底部又恢复跟随。
     (setf (document-window-follow-bottom-p frame) (>= new-scroll limit))
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+
+(defun document-window-scroll (frame delta)
+  "把窗口内容向上/下滚 DELTA 像素，并重画。"
+  (document-window-scroll-to frame
+                             (+ (document-window-pane-scroll
+                                 (document-window-document-pane frame))
+                                delta)))
 
 (defmethod eikonal.clim:handle-event
     ((pane document-window-pane)
@@ -238,6 +248,16 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
     ()
   (document-window-scroll (document-window-current) -480))
 
+(eikonal.clim:define-command (com-document-window-scroll-top :name "Scroll document to top"
+                                                              :command-table document-window)
+    ()
+  (document-window-scroll-to (document-window-current) 0))
+
+(eikonal.clim:define-command (com-document-window-scroll-bottom :name "Scroll document to bottom"
+                                                                :command-table document-window)
+    ()
+  (document-window-scroll-to (document-window-current) most-positive-fixnum))
+
 (eikonal.clim:define-command (com-document-window-refresh :name "Redraw document window"
                                                           :command-table document-window)
     ()
@@ -254,6 +274,12 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 (bind-key 'document-window '(:next) 'com-document-window-scroll-page-down)
 (bind-key 'document-window '(:prior) 'com-document-window-scroll-page-up)
 (bind-key 'document-window '(#\g) 'com-document-window-refresh)
+(bind-key 'document-window '(#\Space) 'com-document-window-scroll-page-down)
+(bind-key 'document-window '(#\Backspace) 'com-document-window-scroll-page-up)
+(bind-key 'document-window '(#\v :control) 'com-document-window-scroll-page-down)
+(bind-key 'document-window '(#\v :meta) 'com-document-window-scroll-page-up)
+(bind-key 'document-window '(#\< :meta) 'com-document-window-scroll-top)
+(bind-key 'document-window '(#\> :meta) 'com-document-window-scroll-bottom)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 从编辑器打开
