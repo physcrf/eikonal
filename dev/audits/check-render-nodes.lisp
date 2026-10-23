@@ -224,6 +224,7 @@
 (let* ((block (eikonal.document:make-block
                :stack
                (list (eikonal.document:make-text-run "ab")
+                     (eikonal.document:make-line-break)
                      (eikonal.document:make-text-run "cd"))))
        (document (eikonal.document:make-simple-document :nodes (list block)))
        (metrics nil)
@@ -236,10 +237,27 @@
     (setf metrics
           (multiple-value-list
            (eikonal.editor.base:node-metrics block stream (empty-context)))))
-  (check "block 的 metrics：宽取最大，高是子节点之和"
+  (check "block 的 metrics：宽取最大，高是各行之和"
          (and (plusp (first metrics))
               (= (second metrics) (* 2 line-height)))
          (format nil "~s vs 2x~s" metrics line-height))
+  (let ((empty-line-block
+          (eikonal.document:make-block
+           :stack
+           (list (eikonal.document:make-text-run "a")
+                 (eikonal.document:make-line-break)
+                 (eikonal.document:make-line-break)
+                 (eikonal.document:make-text-run "b"))))
+        (metrics nil))
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern
+        (stream :width 200 :height 120)
+      (setf metrics
+            (multiple-value-list
+             (eikonal.editor.base:node-metrics
+              empty-line-block stream (empty-context)))))
+    (check "block 里的连续 LINE-BREAK 算一行空行"
+           (= (second metrics) (* 3 line-height))
+           (format nil "~s vs 3x~s" metrics line-height)))
   (let ((result (multiple-value-list (render-document document 200 120))))
     (destructuring-bind (pattern width height line-height) result
       (check "DRAW-DOCUMENT 能排 block：宽高"

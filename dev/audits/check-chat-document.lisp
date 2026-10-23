@@ -19,7 +19,9 @@
   (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun node-texts (node)
-  (mapcar #'eikonal.document:node-text (eikonal.document:node-children node)))
+  (loop for child in (eikonal.document:node-children node)
+        when (eq (eikonal.document:node-kind child) :text)
+          collect (eikonal.document:node-text child)))
 
 (defun dark-p (pixel)
   (and (< (ldb (byte 8 16) pixel) 128)
@@ -63,14 +65,37 @@
                   (null (getf attributes :final-p)))))
     (check "节点纯文本是消息原文"
            (string= (eikonal.document:node-plain-text first) (format nil "hello~%world")))
-    (check "子节点 = 角色行 + 正文行 + 空行"
-           (equal (node-texts first) (list "User" "hello" "world" ""))
+    (check "子节点 = 角色行 + 正文行"
+           (equal (node-texts first) (list "User" "hello" "world"))
            (format nil "~s" (node-texts first))))
   (let ((second (eikonal.document:document-node-at document 1)))
     (check "助手那条的 final 记号"
            (getf (eikonal.document:node-attributes second) :final-p))
     (check "助手那条的角色行"
-           (equal (node-texts second) (list "Assistant" "an answer" ""))))
+           (equal (node-texts second) (list "Assistant" "an answer"))))
+  (let* ((markdown-session (eikonal.chat:make-chat-session))
+         (_ (eikonal.chat:chat-append-message
+             markdown-session :assistant "**bold** and `code` plain"))
+         (node (eikonal.document:document-node-at
+                (eikonal.chat:chat-session-document markdown-session) 0)))
+    (declare (ignore _))
+    (let ((bold (find-if (lambda (child)
+                           (and (eq (eikonal.document:node-kind child) :text)
+                                (equal (eikonal.document:node-text child) "bold")
+                                (getf (eikonal.document:node-attributes child)
+                                      :bold)))
+                         (eikonal.document:node-children node)))
+          (code (find-if (lambda (child)
+                           (and (eq (eikonal.document:node-kind child) :text)
+                                (getf (eikonal.document:node-attributes child)
+                                      :code)))
+                         (eikonal.document:node-children node))))
+      (check "Markdown 的粗体落成 :BOLD 节点属性"
+             (and bold (equal (eikonal.document:node-text bold) "bold"))
+             (and bold (eikonal.document:node-text bold)))
+      (check "Markdown 的行内代码落成 :CODE 节点属性"
+             (and code (equal (eikonal.document:node-text code) "code"))
+             (and code (eikonal.document:node-text code)))))
   (check "document 纯文本是各条消息原文的拼接"
          (string= (eikonal.document:document-plain-text document)
                   (format nil "hello~%worldan answer"))

@@ -172,6 +172,12 @@
                   (and pane
                        (plusp (eikonal.editor.base::document-window-pane-content-height
                                pane)))))
+         ;; 帧可能还没进入 :ENABLED（内容已经量出来，但窗口状态晚一拍）；
+         ;; SHOW-PLUGIN-LIST-WINDOW 只在 :ENABLED/:SHRUNK 时复用。
+         (wait-until (lambda ()
+                       (member (eikonal.clim:frame-state first)
+                               '(:enabled :shrunk)))
+                     :seconds 10)
          (check "再按一次 M-x list-plugins 复用同一个窗口"
                 (eq first (eikonal.editor.base::show-plugin-list-window)))
          (check "插件列表的 builder 每次都从注册表现造 document"

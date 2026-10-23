@@ -36,13 +36,70 @@
   "消息的角色行：`User` / `Assistant` / `System`。"
   (string-capitalize (string (chat-message-role message))))
 
+(defun markdown-run-nodes (runs &key bold)
+  "把 Markdown 的 run 表变成 text-run 节点；:BOLD / :ITALIC / :CODE 落成节点属性。
+
+document 层不认识 CLIM，所以这里只写属性；GUI 的 NODE-TEXT-STYLE 再把它们翻成
+CLIM 的 family/face（见 RENDERER.LISP）。"
+  (mapcar (lambda (run)
+            (eikonal.document:make-text-run
+             (getf run :text)
+             :attributes (append (when (or bold (getf run :bold)) '(:bold t))
+                                 (when (getf run :italic) '(:italic t))
+                                 (when (getf run :code) '(:code t)))))
+          runs))
+
+(defun markdown-line-nodes (nodes)
+  "一行：NODES 后跟一个 LINE-BREAK。"
+  (append nodes (list (eikonal.document:make-line-break))))
+
+(defun markdown-block-nodes (block)
+  "一个 Markdown 块 -> 若干节点（行内节点 + LINE-BREAK）。"
+  (case (getf block :kind)
+    (:blank
+     ;; 前一块已经用 LINE-BREAK 收了尾；这里再来一个就是空行。
+     (list (eikonal.document:make-line-break)))
+    (:rule
+     (markdown-line-nodes (list (eikonal.document:make-text-run "────────"))))
+    (:code
+     (markdown-line-nodes
+      (list (eikonal.document:make-text-run (getf block :text)
+                                            :attributes '(:code t)))))
+    (:heading
+     (markdown-line-nodes (markdown-run-nodes (getf block :runs) :bold t)))
+    (:bullet
+     (markdown-line-nodes
+      (append (list (eikonal.document:make-text-run "• "))
+              (markdown-run-nodes (getf block :runs)))))
+    (:numbered
+     (markdown-line-nodes
+      (append (list (eikonal.document:make-text-run
+                     (format nil "~a " (getf block :marker))))
+              (markdown-run-nodes (getf block :runs)))))
+    (:quote
+     (markdown-line-nodes
+      (append (list (eikonal.document:make-text-run "> "))
+              (markdown-run-nodes (getf block :runs)))))
+    (:table
+     (append
+      (markdown-line-nodes (markdown-run-nodes (getf block :header-runs)
+                                               :bold t))
+      (loop for runs in (getf block :row-runs)
+            append (markdown-line-nodes (markdown-run-nodes runs)))))
+    (t
+     (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
+
 (defun message-node-children (message)
-  "MESSAGE 的显示行：角色行、正文每一行、末尾空行（消息之间留白）。"
+  "MESSAGE 的显示行：角色行、Markdown 各块（行内 run 化）、末尾空行（消息之间留白）。"
   (append
-   (list (eikonal.document:make-text-run (message-node-role-label message)))
-   (mapcar #'eikonal.document:make-text-run
-           (chat-md-split-lines (chat-message-text message)))
-   (list (eikonal.document:make-text-run ""))))
+   (list (eikonal.document:make-text-run
+          (message-node-role-label message)
+          :attributes '(:bold t))
+         (eikonal.document:make-line-break))
+   (loop for block in (chat-message-markdown-blocks message)
+         append (markdown-block-nodes block))
+   ;; 消息之间空一行；下一个 message-node 从这一行的下一行开始。
+   (list (eikonal.document:make-line-break))))
 
 (defun make-message-node (message)
   "把 CHAT-MESSAGE 包成一个 message-node（:BLOCK，块类型 :MESSAGE）。"

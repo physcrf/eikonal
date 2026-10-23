@@ -44,8 +44,25 @@
   (or context-value (getf (eikonal.document:node-attributes node) key)))
 
 (defun %node-text-style (node context stream)
-  (or (%node-attribute node :text-style (render-context-text-style context))
-      (eikonal.clim:medium-text-style stream)))
+  "节点/上下文的文字样式；节点属性里的 :BOLD / :ITALIC / :CODE 再叠一层。
+
+document 层是 CLIM 无关的：MESSAGE-NODE 这类生产者只写 :BOLD T / :CODE T，由这里翻成
+CLIM 的 family/face。显式的 :TEXT-STYLE 仍然是底。"
+  (let* ((attributes (eikonal.document:node-attributes node))
+         (base (or (%node-attribute node :text-style (render-context-text-style context))
+                   (eikonal.clim:medium-text-style stream)))
+         (bold (getf attributes :bold))
+         (italic (getf attributes :italic))
+         (code (getf attributes :code)))
+    (if (or bold italic code)
+        (eikonal.clim:make-text-style
+         (if code :fix (eikonal.clim:text-style-family base))
+         (cond ((and bold italic) :bold-italic)
+               (bold :bold)
+               (italic :italic)
+               (t (eikonal.clim:text-style-face base)))
+         (eikonal.clim:text-style-size base))
+        base)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 两种节点共用的绘制原语
@@ -160,29 +177,84 @@ ascent 在基线以上，descent 在基线以下。")
       (render-inline-object object stream x baseline ascent)
       (inline-object-metrics object stream))))
 
-;;; 块：子节点竖着叠。缓冲区里还没有块节点，但协议先在这里，插件可以先用。
+;;; 块：子节点按行排（行内横排，LINE-BREAK 换行）。
+
+(defun %block-line-height (stream context)
+  "块里空行的高度：取上下文/默认文字样式的一行。"
+  (eikonal.clim:text-style-height
+   (or (render-context-text-style context)
+       (eikonal.clim:medium-text-style stream))
+   stream))
 
 (defmethod node-metrics ((node eikonal.document:block) stream context)
-  (let ((width 0)
-        (height 0))
-    (dolist (child (eikonal.document:node-children node))
-      (multiple-value-bind (child-width child-ascent child-descent)
-          (node-metrics child stream context)
-        (setf width (max width child-width))
-        (incf height (+ child-ascent child-descent))))
-    (values width height 0)))
+  "块的行内节点横排、LINE-BREAK 换行；宽取最宽行，高是各行 ascent+descent 之和。
+
+空行（连续 LINE-BREAK、或块里只有 LINE-BREAK）按一行默认文字高度算。
+"
+  (let ((max-width 0)
+        (height 0)
+        (line-width 0)
+        (line-ascent 0)
+        (line-descent 0)
+        (line-any nil))
+    (labels ((finish-line ()
+               (cond (line-any
+                      (setf max-width (max max-width line-width))
+                      (incf height (+ line-ascent line-descent)))
+                     (t
+                      (incf height (%block-line-height stream context))))
+               (setf line-width 0
+                     line-ascent 0
+                     line-descent 0
+                     line-any nil)))
+      (dolist (child (eikonal.document:node-children node))
+        (if (eq (eikonal.document:node-kind child) :line-break)
+            (finish-line)
+            (multiple-value-bind (child-width child-ascent child-descent)
+                (node-metrics child stream context)
+              (incf line-width child-width)
+              (setf line-ascent (max line-ascent child-ascent)
+                    line-descent (max line-descent child-descent)
+                    line-any t))))
+      (when line-any (finish-line))
+      (values max-width height 0))))
 
 (defmethod render-node ((node eikonal.document:block) stream context x baseline)
   (multiple-value-bind (width height)
       (node-metrics node stream context)
-    (let ((cursor-top (- baseline height)))
-      (dolist (child (eikonal.document:node-children node))
-        (multiple-value-bind (child-width child-ascent child-descent)
-            (node-metrics child stream context)
-          (declare (ignore child-width))
-          (render-node child stream context x (+ cursor-top child-ascent))
-          (incf cursor-top (+ child-ascent child-descent))))
-      (values width height 0))))
+    (let ((top (- baseline height))
+          (line '())
+          (line-ascent 0)
+          (line-descent 0)
+          (line-any nil))
+      (labels ((flush-line ()
+                 (cond
+                   (line-any
+                    (let ((line-baseline (+ top line-ascent))
+                          (cursor-x x))
+                      (dolist (item (reverse line))
+                        (destructuring-bind (child child-width)
+                            item
+                          (render-node child stream context cursor-x line-baseline)
+                          (incf cursor-x child-width)))
+                      (incf top (+ line-ascent line-descent))))
+                   (t
+                    (incf top (%block-line-height stream context))))
+                 (setf line '()
+                       line-ascent 0
+                       line-descent 0
+                       line-any nil)))
+        (dolist (child (eikonal.document:node-children node))
+          (if (eq (eikonal.document:node-kind child) :line-break)
+              (flush-line)
+              (multiple-value-bind (child-width child-ascent child-descent)
+                  (node-metrics child stream context)
+                (push (list child child-width) line)
+                (setf line-ascent (max line-ascent child-ascent)
+                      line-descent (max line-descent child-descent)
+                      line-any t))))
+        (when line-any (flush-line))
+        (values width height 0)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 从一个 document 直接画

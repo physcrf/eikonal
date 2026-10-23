@@ -281,7 +281,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - 生命周期 initialize/teardown、加载失败状态、卸载/重新启用。
 - Markdown 模式与 `.md` 关联、卸载后取消关联。
 - `M-x list-plugins` / `load-plugin` / `unload-plugin`；真窗口探针 8/8。
-- `check-plugins` 34 项、`check-markdown` 14 项，均 0 失败；全量 `check-all.sh --full` 通过。
+- `check-plugins` 58 项、`check-markdown` 14 项，均 0 失败；全量 `check-all.sh --full` 通过。
 
 已知边界：
 
@@ -309,7 +309,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（含块级排版）+ 编辑区共用绘制原语 + 21 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除命令已走 document 写路径，插入与 undo 未迁移）、Phase 5 ◐（API v2 + message-node/会话 document + 12 项审计；聊天面板与 Markdown 升级未做）；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（含按行块级排版）+ 编辑区共用绘制原语 + 22 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除命令已走 document 写路径，插入与 undo 未迁移）、Phase 5 ◐（API v2 + message-node/会话 document + Markdown run 化 + 14 项审计；聊天面板与流式节点未做）；见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -365,8 +365,9 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   **删除命令**已经改走 `DOCUMENT-DELETE`（装饰平移统一了），插入与 undo 还没迁移。
 - **Phase 5 / chat document + API v2**：公共 API 已升到 v2（document 模型 + 渲染器协议 +
   缓冲区桥）；聊天消息已经能包成 message-node，整个会话能投影成 simple-document 并在
-  document 窗口里画（`M-x show-chat-document`）。剩下聊天**面板**消费这些节点、流式回答
-  追加节点，以及 Markdown 升级到 text-run + annotation。
+  document 窗口里画（`M-x show-chat-document`）；Markdown 的粗体/斜体/代码已经落成
+  text-run 属性。剩下聊天**面板**消费这些节点、流式回答追加节点，以及把 Markdown 的
+  行级样式整个换成节点 + 注解。
 - **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。
 

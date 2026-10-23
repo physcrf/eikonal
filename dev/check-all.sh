@@ -85,7 +85,7 @@ if [ "${1:-}" = "--full" ]; then
         | grep -E '@@@' | tail -n 3
     echo "=== 7/16 document window audit ==="
     ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-window.lisp ) \
-        | grep -E '@@@' | tail -n 3
+        | grep -E '@@@' | tail -n 8
     echo "=== 8/16 document transaction audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-document-transaction.lisp ) \
         | grep -E '@@@' | tail -n 3
