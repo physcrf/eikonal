@@ -3,6 +3,10 @@
 ;;; 插件不应该依赖 `EIKONAL.EDITOR.BASE::` 这种内部符号。这个包把定义模式、文件类型、
 ;;; 命令、按键、视图和钩子所需的最小集合重新导出；插件清单里的 :API-VERSION 就是对着
 ;;; 这一层说的。CLIM 自己的 `MAKE-TEXT-STYLE` / `+RED+` 等仍从 `EIKONAL.CLIM` 取。
+;;;
+;;; v2（2026-10-23）加了 document 模型与渲染器协议：节点/文档/位置/范围/注解/片段/
+;;; 事务/document 级撤销、缓冲区 <-> document 的桥、NODE-METRICS / RENDER-NODE /
+;;; DRAW-DOCUMENT。v1 插件照旧加载（清单要求 <= 当前版本）。
 (cl:defpackage #:eikonal.api
   (:use #:common-lisp)
 
@@ -23,7 +27,102 @@
                 #:standard-buffer
                 #:analyzer
                 #:buffer
-                #:define-extension)
+                #:define-extension
+                ;; 缓冲区 <-> document 的桥（v2）：同一份正文，既可用缓冲区的
+                ;; (行,列) 地址，也可用节点的缝隙地址。
+                #:buffer-fragment
+                #:insert-fragment
+                #:buffer-document-position
+                #:document-position-buffer-location
+                #:buffer-document-range)
+
+  (:import-from #:eikonal.document
+                #:node
+                #:node-kind
+                #:node-children
+                #:node-text
+                #:node-object
+                #:node-block-kind
+                #:node-attributes
+                #:node-with-attributes
+                #:node-equal
+                #:node-plain-text
+                #:text-run
+                #:make-text-run
+                #:line-break
+                #:make-line-break
+                #:inline-object
+                #:make-inline-object
+                #:make-node-from-element
+                #:document
+                #:document-node-count
+                #:document-node-at
+                #:document-nodes
+                #:document-character-count
+                #:document-plain-text
+                #:document-end-position
+                #:document-revision
+                #:document-insert
+                #:document-delete
+                #:document-replace
+                #:document-fragment
+                #:document-annotations
+                #:document-add-annotation
+                #:document-clear-annotations
+                #:document-add-change-listener
+                #:document-remove-change-listener
+                #:document-position
+                #:document-position-index
+                #:document-position-offset
+                #:make-document-position
+                #:position=
+                #:position<
+                #:position<=
+                #:document-range
+                #:document-range-start
+                #:document-range-end
+                #:make-document-range
+                #:range-empty-p
+                #:annotation
+                #:annotation-start
+                #:annotation-end
+                #:annotation-attributes
+                #:make-annotation
+                #:annotation-empty-p
+                #:annotation-covers-p
+                #:annotation-attributes-at
+                #:document-fragment-p
+                #:document-fragment-nodes
+                #:document-fragment-annotations
+                #:document-fragment-plain-text
+                #:make-document-fragment
+                #:fragment-node-count
+                #:fragment-character-count
+                #:fragment-empty-p
+                #:fragment-concatenate
+                #:slice-nodes
+                #:with-document-transaction
+                #:with-document-edit
+                #:call-with-document-transaction
+                #:document-transaction
+                #:document-transaction-document
+                #:document-transaction-edits
+                #:document-undo
+                #:document-redo
+                #:document-undoable-p
+                #:document-redoable-p
+                #:document-clear-undo-history
+                #:+document-undo-limit+
+                #:document-error
+                #:document-error-document
+                #:document-boundary-error
+                #:document-boundary-error-position
+                #:document-immutable-error
+                #:document-immutable-error-operation
+                #:simple-document
+                #:make-simple-document
+                #:make-text-document
+                #:document-from-elements)
 
   (:import-from #:eikonal.editor.base
                 #:define-command
@@ -31,7 +130,22 @@
                 #:read-minibuffer-line
                 #:make-eikonal.clim.view
                 #:current-buffer
-                #:insert-document)
+                #:insert-document
+                ;; 渲染器协议（v2）：插件给新节点类加 NODE-METRICS /
+                ;; RENDER-NODE 方法就能画。
+                #:render-context
+                #:make-render-context
+                #:render-context-text-style
+                #:render-context-ink
+                #:render-context-background-ink
+                #:render-context-presentation
+                #:render-context-attributes
+                #:text-render-metrics
+                #:render-text
+                #:render-inline-object
+                #:node-metrics
+                #:render-node
+                #:draw-document)
 
   (:import-from #:eikonal.editor.fundamental-view
                 #:fundamental-table
@@ -90,6 +204,120 @@
    #:define-hook
    #:add-hook
    #:remove-hook
+
+   ;; document 模型（v2）：节点/文档/位置与范围/注解/片段/事务/document 级撤销。
+   ;; 插件可以组装一个 document、按节点边界编辑，再用下面的渲染器协议画出来。
+   ;; BLOCK 节点类没有重新导出（名字会与 CL:BLOCK 撞）；要 block 节点就用
+   ;; MAKE-NODE-FROM-ELEMENT，或者直接依赖 EIKONAL.DOCUMENT。
+   #:node
+   #:node-kind
+   #:node-children
+   #:node-text
+   #:node-object
+   #:node-block-kind
+   #:node-attributes
+   #:node-with-attributes
+   #:node-equal
+   #:node-plain-text
+   #:text-run
+   #:make-text-run
+   #:line-break
+   #:make-line-break
+   #:inline-object
+   #:make-inline-object
+   #:make-node-from-element
+   #:document
+   #:document-node-count
+   #:document-node-at
+   #:document-nodes
+   #:document-character-count
+   #:document-plain-text
+   #:document-end-position
+   #:document-revision
+   #:document-insert
+   #:document-delete
+   #:document-replace
+   #:document-fragment
+   #:document-annotations
+   #:document-add-annotation
+   #:document-clear-annotations
+   #:document-add-change-listener
+   #:document-remove-change-listener
+   #:document-position
+   #:document-position-index
+   #:document-position-offset
+   #:make-document-position
+   #:position=
+   #:position<
+   #:position<=
+   #:document-range
+   #:document-range-start
+   #:document-range-end
+   #:make-document-range
+   #:range-empty-p
+   #:annotation
+   #:annotation-start
+   #:annotation-end
+   #:annotation-attributes
+   #:make-annotation
+   #:annotation-empty-p
+   #:annotation-covers-p
+   #:annotation-attributes-at
+   #:document-fragment-p
+   #:document-fragment-nodes
+   #:document-fragment-annotations
+   #:document-fragment-plain-text
+   #:make-document-fragment
+   #:fragment-node-count
+   #:fragment-character-count
+   #:fragment-empty-p
+   #:fragment-concatenate
+   #:slice-nodes
+   #:with-document-transaction
+   #:with-document-edit
+   #:call-with-document-transaction
+   #:document-transaction
+   #:document-transaction-document
+   #:document-transaction-edits
+   #:document-undo
+   #:document-redo
+   #:document-undoable-p
+   #:document-redoable-p
+   #:document-clear-undo-history
+   #:+document-undo-limit+
+   #:document-error
+   #:document-error-document
+   #:document-boundary-error
+   #:document-boundary-error-position
+   #:document-immutable-error
+   #:document-immutable-error-operation
+   #:simple-document
+   #:make-simple-document
+   #:make-text-document
+   #:document-from-elements
+
+   ;; 缓冲区 <-> document 的桥（v2）
+   #:buffer-fragment
+   #:insert-fragment
+   #:buffer-document-position
+   #:document-position-buffer-location
+   #:buffer-document-range
+
+   ;; 节点渲染器（v2）：给节点类加 NODE-METRICS / RENDER-NODE 方法，或者用
+   ;; DRAW-DOCUMENT 整篇画。
+   #:render-context
+   #:make-render-context
+   #:render-context-text-style
+   #:render-context-ink
+   #:render-context-background-ink
+   #:render-context-presentation
+   #:render-context-attributes
+   #:text-render-metrics
+   #:render-text
+   #:render-inline-object
+   #:node-metrics
+   #:render-node
+   #:draw-document
 
    ;; 插件自身
    #:define-extension

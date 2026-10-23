@@ -5,7 +5,8 @@
 > （kill ring 存 fragment、公式/图片/富文本跨缓冲区）、Phase 2（注解协议可写、
 > `.eik` 从 document 层序列化）已落地；Phase 3 的 renderer 注册表、document 绘制
 > 与只读 document 窗口也已完成；Phase 4 的事务与 document 级撤销已在
-> `SIMPLE-DOCUMENT` 上落地（编辑区仍走 Cluffer undo），细节状态以
+> `SIMPLE-DOCUMENT` 上落地（编辑区删除已迁移、插入仍走 Cluffer undo），公共 API 已升到
+> v2（document/渲染器），细节状态以
 > [local-progress.md](local-progress.md) 和代码为准。
 >
 > **下一阶段的目标模型**见 [document-model.md](document-model.md)：document 是唯一的
@@ -196,7 +197,7 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 ```lisp
 (:name "markdown"
  :version "0.1.0"
- :api-version 1
+ :api-version 2
  :description "Markdown major mode"
  :systems ("eikonal.markdown")
  :entry-system "eikonal.markdown"
@@ -233,7 +234,8 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 - `UNLOAD-EXTENSION` 从 `:loaded`/`:failed` 进 `:disabled`，并摘掉注册。
 
 - `register-plugin-lifecycle` 登记 `:initialize` / `:teardown`。
-- `plugin-api-version` 当前为 **1**；清单里的 `:api-version` 大于它时拒绝加载。
+- `plugin-api-version` 当前为 **2**（v1 清单仍兼容）；清单里的 `:api-version` 大于它时
+  拒绝加载。v2 加了 document 模型与渲染器协议。
 - `unload-plugin` 先跑 teardown，再摘模式、文件类型、钩子；状态记 `:disabled`。
 - ASDF 代码不会消失；命令表/键绑定的清理是后续阶段。
 
@@ -251,6 +253,14 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 - 钩子：`define-hook`、`add-hook`、`remove-hook`。
 - 插件自身：`define-extension`、`plugin-api-version`、`register-plugin-lifecycle`、
   `list-plugins`、`load-plugin`、`unload-plugin`。
+- **document（v2）**：`node` / `text-run` / `line-break` / `inline-object` 与节点构造器，
+  `document-insert` / `-delete` / `-replace`，位置/范围/注解/片段，`make-simple-document`
+  / `make-text-document`，`with-document-transaction` 与 `document-undo` / `-redo`。
+- **缓冲区 <-> document（v2）**：`buffer-fragment`、`insert-fragment`、
+  `buffer-document-position`、`document-position-buffer-location`、`buffer-document-range`。
+- **渲染器（v2）**：`render-context`、`node-metrics`、`render-node`、`draw-document`、
+  `render-text` / `render-inline-object`。插件给新节点类加 `NODE-METRICS` /
+  `RENDER-NODE` 方法即可。
 
 `check-plugins.lisp` 里有一组“这些符号必须从 `EIKONAL.API` 外部可见”的契约断言；
 Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
@@ -298,9 +308,9 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 多窗口 / 分区 | ✅ | 真窗口探针 11/11、18/18 |
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
-| 四类对象 | ✅ | 显示/指认已通；复制粘贴仍走字符串 |
+| 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
 | 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT` + 编辑区共用绘制原语 + 20 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除命令已走 document 写路径，插入与 undo 未迁移）；见 [document-model.md](document-model.md) |
-| 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI |
+| 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
 | 其他语言插件 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
@@ -352,8 +362,9 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - **Phase 4 / transaction + undo（协议层已完成 2026-10-23）**：`SIMPLE-DOCUMENT` 的
   所有编辑走 `with-document-transaction`，undo 记录 document 级逆操作；编辑区的
   **删除命令**已经改走 `DOCUMENT-DELETE`（装饰平移统一了），插入与 undo 还没迁移。
-- **Phase 5 / chat document + API v2**：聊天消息变成 message node；`eikonal.api` 暴露
-  node/fragment/renderer/document 命令。
+- **Phase 5 / chat document + API v2**：公共 API 已升到 v2（2026-10-23：document 模型 +
+  渲染器协议 + 缓冲区桥），剩下聊天消息变成 message node、Markdown 升级到 text-run +
+  annotation。
 - **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。
 

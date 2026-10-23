@@ -26,7 +26,7 @@
     (check (format nil "内置插件 ~a 被发现" name)
            (and extension
                 (equal (eikonal.base:extension-version extension) "0.1.0")
-                (= (eikonal.base:extension-api-version extension) 1)
+                (= (eikonal.base:extension-api-version extension) 2)
                 (eikonal.base:extension-path extension)
                 (eq (eikonal.base:extension-status extension) :declared))
            (and extension
@@ -45,8 +45,8 @@
               (equal (getf manifest :systems) '("eikonal.markdown"))
               (equal (getf manifest :modes) '("markdown-mode"))
               (member "md" (getf manifest :file-types) :test #'equal)))
-  (check "清单要求 API 1"
-         (= (getf manifest :api-version) 1)))
+  (check "清单要求 API 2"
+         (= (getf manifest :api-version) 2)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 用户插件目录：只登记，不加载
@@ -221,6 +221,55 @@
   (check "列表的纯文本就是 document 的投影"
          (string= (eikonal.document:document-plain-text document)
                   (eikonal.editor.base::plugin-list-text))))
+
+;;; ---------------------------------------------------------------------------
+;;; 8. 公共 API v2：document 与渲染器
+;;; ---------------------------------------------------------------------------
+
+(check "plugin-api-version 是 2"
+       (= (eikonal.extensions:plugin-api-version) 2))
+
+(dolist (name '("MAKE-TEXT-RUN"
+                "DOCUMENT"
+                "DOCUMENT-INSERT"
+                "DOCUMENT-DELETE"
+                "DOCUMENT-REPLACE"
+                "DOCUMENT-FRAGMENT"
+                "MAKE-DOCUMENT-FRAGMENT"
+                "WITH-DOCUMENT-TRANSACTION"
+                "DOCUMENT-UNDO"
+                "MAKE-SIMPLE-DOCUMENT"
+                "BUFFER-FRAGMENT"
+                "INSERT-FRAGMENT"
+                "BUFFER-DOCUMENT-POSITION"
+                "RENDER-CONTEXT"
+                "NODE-METRICS"
+                "RENDER-NODE"
+                "DRAW-DOCUMENT"))
+  (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
+    (check (format nil "eikonal.api 导出 ~a" name)
+           (and symbol (eq status :external)))))
+
+(let ((document (eikonal.api:make-text-document "ab")))
+  (eikonal.api:document-insert
+   document
+   (eikonal.api:make-document-position 1 0)
+   (list (eikonal.api:make-text-run "c")))
+  (let ((fragment (eikonal.api:document-fragment
+                   document
+                   (eikonal.api:make-document-range
+                    (eikonal.api:make-document-position 0 0)
+                    (eikonal.api:document-end-position document)))))
+    (check "API v2：组装/编辑 document"
+           (equal (eikonal.api:document-plain-text document) "abc")
+           (eikonal.api:document-plain-text document))
+    (check "API v2：切出 fragment 并取纯文本"
+           (string= (eikonal.api:document-fragment-plain-text fragment) "abc")
+           (eikonal.api:document-fragment-plain-text fragment)))
+  (check "API v2：document 级撤销"
+         (and (eikonal.api:document-undo document)
+              (equal (eikonal.api:document-plain-text document) "ab"))
+         (eikonal.api:document-plain-text document)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")

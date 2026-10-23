@@ -387,9 +387,13 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
 ### Phase 5：chat document + 插件 API v2
 
 - 聊天消息变成 message node；流式回答是 document 追加/替换。
-- `eikonal.api` 暴露 node/fragment/renderer/document 命令。
+- ~~`eikonal.api` 暴露 node/fragment/renderer/document 命令~~（已完成 2026-10-23：
+  公共 API v2 导出节点/文档/位置/注解/片段/事务/撤销、缓冲区桥与 `NODE-METRICS` /
+  `RENDER-NODE` / `DRAW-DOCUMENT`；v1 清单兼容）。
 - Markdown 从行级 text style 升级到 text-run + annotation。
 - 验收：Markdown/公式/图片在聊天和编辑区用同一套 renderer。
+
+剩下的是聊天 message node 与 Markdown 升级；API 这一半已经提前落地，Phase 5 仍未完成。
 
 ## 7. 与现有代码的映射
 

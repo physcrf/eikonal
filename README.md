@@ -291,7 +291,9 @@ ASDF 系统、模式、文件类型）+ 自己的 ASDF 系统。插件管理器�
 加一门语言就是写一个插件，四步见
 [documentation/local-progress.md](documentation/local-progress.md) 第 4 节。
 插件只应依赖公共包 [`eikonal.api`](code/api/packages.lisp)；清单里的 `:API-VERSION`
-对不上会被拒绝加载。
+对不上会被拒绝加载。公共 API 现在是 **v2**：除了模式/文件类型/命令/视图，还导出
+document 模型（节点、位置、注解、片段、事务/撤销）与渲染器协议
+（`NODE-METRICS` / `RENDER-NODE` / `DRAW-DOCUMENT`）；v1 插件仍兼容。
 
 **四类对象都是 Lisp 对象。** 富文本用缓冲区之外的属性表加行内对象协议实现，
 图片直接用 CLIM pattern，公式用 typesetting 的 TeX 盒，它们经 CLIM presentation

@@ -12,8 +12,11 @@
 (defparameter +plugin-manifest-name+ "eikonal-plugin.sexp"
   "插件目录里的清单文件名。")
 
-(defparameter +plugin-api-version+ 1
-  "插件 API 的版本。插件清单写 :API-VERSION；比这个大的拒绝加载。")
+(defparameter +plugin-api-version+ 2
+  "插件 API 的版本。插件清单写 :API-VERSION；比这个大的拒绝加载。
+
+v2 加了 document 模型（节点/文档/位置/注解/片段/事务/撤销）与渲染器协议
+（NODE-METRICS / RENDER-NODE / DRAW-DOCUMENT）；v1 清单仍然兼容。")
 
 (defun plugin-api-version ()
   "当前插件 API 版本（整数）。"
