@@ -189,6 +189,21 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
 (check "拆过之后 deployment 表空了（临时文件随之删掉）"
        (zerop (hash-table-count (eikonal.chat.harness:harness.chat.backend.deployments *backend*))))
 
+(defun tool-call-response (call-id name args)
+  "一条要调用工具 NAME（参数 ARGS）的脚本回复（与 dsh 自己的测试夹具同形）。"
+  (let ((arguments (eikonal.harness.util.json:json-stringify args)))
+    (coerce (list (list :type :block-start :index 0 :block-type :tool-call)
+                  (list :type :tool-call-delta :index 0
+                        :id call-id :name name :arguments-delta (subseq arguments 0 5))
+                  (list :type :tool-call-delta :index 0 :id call-id
+                        :arguments-delta (subseq arguments 5))
+                  (list :type :block-end :index 0
+                        :block (list :type :tool-call :id call-id :name name
+                                     :arguments arguments))
+                  (list :type :usage :usage (list :input-tokens 10 :output-tokens 5))
+                  (list :type :finish :reason (list :kind :tool-calls)))
+            'vector)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; standard 档：同一套回合机制驱动 standard 树（dsh 的「标准模式」）
 ;;; ---------------------------------------------------------------------------
@@ -269,10 +284,10 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                (and (member "spawn" providers :test #'equal)
                     (member "fork" providers :test #'equal))
                (format nil "providers=~s" providers)))
-      (check "standard 档的委派工具已挂上（subagent / fork / control / list）"
+      (check "standard 档的委派工具已挂上（subagent / fork / control / list / workflow）"
              (every (lambda (name) (member name names :test #'string=))
                     '("subagent" "subagent_fork" "send_message" "interrupt_agent"
-                      "list_agents"))
+                      "list_agents" "workflow"))
              (format nil "tools=~s" names)))
     ;; 界面上下文是动态的：给一个假编辑器桥，确认它把当前缓冲区与未保存状态说清楚。
     (let ((eikonal.chat:*editor-bridge*
@@ -301,7 +316,18 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
     (eikonal.harness.llm.llm:llm-register-adapter
      ctx (list "scripted")
      (make-instance 'scripted-adapter
-                    :script (list (text-response "标准档答一"))))
+                    :script (list (text-response "标准档答一")
+                                  ;; 第一回合收尾时 session-title-llm 也会走同一个 adapter。
+                                  (text-response "会话标题")
+                                  (tool-call-response
+                                   "w1" "workflow"
+                                   (list "name" "demo"
+                                         "steps"
+                                         (vector (list "prompt" "Say one" "label" "one")
+                                                 (list "prompt" "Say two" "label" "two"))))
+                                  (text-response "step one output")
+                                  (text-response "step two output")
+                                  (text-response "workflow done"))))
     (eikonal.chat:chat-send *standard-session* "标准档你好")
     (check "standard 档一个回合也回得来"
            (let ((messages (eikonal.chat:chat-session-messages *standard-session*)))
@@ -311,6 +337,38 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
            (format nil "~s"
                    (mapcar #'eikonal.chat:chat-message-text
                            (eikonal.chat:chat-session-messages *standard-session*))))
+    ;; 真正跑一次 workflow：父回合先要工具，两个 step 各起一个 fresh subagent，最后父回合
+    ;; 收尾。脚本读取顺序是父 tool-call -> 子 1 -> 子 2 -> 父最终回答。
+    (eikonal.chat:chat-send *standard-session* "跑一个小 workflow")
+    (let* ((messages (eikonal.chat:chat-session-messages *standard-session*))
+           (call (find "workflow" messages
+                       :key (lambda (message)
+                              (and (eq (eikonal.chat:chat-message-kind message)
+                                       :tool-call)
+                                   (eikonal.chat:chat-message-tool-name message)))
+                       :test #'string=))
+           (result (and call
+                        (find :tool-result messages
+                              :key #'eikonal.chat:chat-message-kind
+                              :test #'eq)))
+           (text (and result (eikonal.chat:chat-message-text result))))
+      (check "workflow 的 use_previous 能显式关掉（不是把 JSON false 当缺省）"
+             (let ((off (eikonal.chat.harness::%workflow-step-value
+                         (list "prompt" "x" "use_previous" nil)))
+                   (on (eikonal.chat.harness::%workflow-step-value
+                        (list "prompt" "x"))))
+               (and (null (getf off :use-previous))
+                    (getf on :use-previous))))
+      (check "workflow 工具真的跑起来了（结果里有两步与两个子代理的文本）"
+             (and call result text
+                  (search "Step 1 (one)" text)
+                  (search "step one output" text)
+                  (search "Step 2 (two)" text)
+                  (search "step two output" text))
+             (format nil "text=~s" text))
+      (check "workflow 跑完后父回合继续收尾"
+             (string= "workflow done"
+                      (eikonal.chat:chat-message-text (first (last messages))))))
     ;; 新那条「回合没正常收尾」的错误分支不能在健康回合上误报：正常收尾的回合里，每个工具
     ;; 调用都有结果（或者压根没有工具调用），`UNCLOSED-TURN-STALLED-TOOL` 必须给 NIL。
     (let* ((agent (eikonal.chat.harness::backend-agent
@@ -323,10 +381,11 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                        (map 'list (lambda (schema) (getf schema :name))
                             (eikonal.harness.core.tools:tool-runtime-schemas
                              tools agent)))))
-      (check "该 agent 自己的工具表里也看得到委派工具"
+      (check "该 agent 自己的工具表里也看得到委派工具与 workflow"
              (and (member "subagent" names :test #'string=)
                   (member "subagent_fork" names :test #'string=)
-                  (member "list_agents" names :test #'string=))
+                  (member "list_agents" names :test #'string=)
+                  (member "workflow" names :test #'string=))
              (format nil "agent tools=~s" names)))
     (check "正常收尾的回合不报「挂着没答的工具调用」（新分支不误报）"
            (null (eikonal.chat.harness::unclosed-turn-stalled-tool
@@ -354,21 +413,6 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
         (sb-posix:close fd)
         t)
     (error () nil)))
-
-(defun tool-call-response (call-id name args)
-  "一条要调用工具 NAME（参数 ARGS）的脚本回复（与 dsh 自己的测试夹具同形）。"
-  (let ((arguments (eikonal.harness.util.json:json-stringify args)))
-    (coerce (list (list :type :block-start :index 0 :block-type :tool-call)
-                  (list :type :tool-call-delta :index 0
-                        :id call-id :name name :arguments-delta (subseq arguments 0 5))
-                  (list :type :tool-call-delta :index 0 :id call-id
-                        :arguments-delta (subseq arguments 5))
-                  (list :type :block-end :index 0
-                        :block (list :type :tool-call :id call-id :name name
-                                     :arguments arguments))
-                  (list :type :usage :usage (list :input-tokens 10 :output-tokens 5))
-                  (list :type :finish :reason (list :kind :tool-calls)))
-            'vector)))
 
 (if (not (pty-available-p))
     (format t "~&@@@ 跳过「每条消息自己的耗时」（这个宿主开不了 /dev/ptmx）~%")

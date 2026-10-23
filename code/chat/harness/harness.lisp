@@ -10,8 +10,9 @@
 ;;;              挂 goal-round-driver，模型建了 armed goal 之后回合结束会自动续跑。
 ;;;              eikonal 另外用驱动的 EXTRA-ROWS 接缝补挂 subagent 一族（`subagent` /
 ;;;              `subagent_fork` / `send_message` / `interrupt_agent` / `list_agents`），
-;;;              见 INSTALL-DELEGATION-ROWS；workflow 一族 port 没有可挂的 engine/tool，
-;;;              不在这里假挂。
+;;;              见 INSTALL-DELEGATION-ROWS。workflow 那边 port 没有上游的 JS engine；
+;;;              eikonal 补的是**原生顺序 workflow**（`workflow` 工具，见 RUN-WORKFLOW），
+;;;              不是 dsh 的脚本运行时。
 ;;;   :MINIMAL   minimal 档的树：持久 shell 一个工具的最小组合。没有 goal/计划/待办，
 ;;;              回合结束不会有任何自动续跑 —— 只做「问一句答一句」时用它更轻。
 ;;;
@@ -150,9 +151,11 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
 (defun dispose-deployment (deployment)
   "拆掉一份 deployment：先摘 listener/section，再拆树（顺序反过来会在拆过的上下文上摘）。"
   (let ((answerer (getf deployment :answerer))
-        (surface (getf deployment :surface)))
+        (surface (getf deployment :surface))
+        (workflow-tool (getf deployment :workflow-tool)))
     (when answerer (ignore-errors (funcall answerer)))
-    (when surface (ignore-errors (funcall surface))))
+    (when surface (ignore-errors (funcall surface)))
+    (when workflow-tool (ignore-errors (funcall workflow-tool))))
   (harness.driver.dispose-tree (getf deployment :profile :minimal)
                            (getf deployment :ctx)
                            (getf deployment :path))
@@ -309,8 +312,8 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
 ;;;
 ;;; 行分三层：先 `subagent-runtime' 服务，再两个 in-process provider（spawn / fork），
 ;;; 最后是模型面向的工具（`subagent'、`subagent_fork'、`send_message'、
-;;; `interrupt_agent'、`list_agents'）。workflow 一族没有补：port 只有它的决策/结果
-;;; 代码，没有可挂的 engine/tool 插件，硬塞一行只会变成 inactive。
+;;; `interrupt_agent'、`list_agents'）。workflow 没有挂上游插件（port 只有决策/结果
+;;; 代码，没有可挂的 engine/tool）；在下面单列一个 eikonal 原生的顺序 workflow 工具。
 ;;;
 ;;; 这里只返回**数据**；装树仍走驱动的 EXTRA-ROWS，所以 eikonal 不需要往
 ;;; eikonal.harness 的 standard-driver 里塞 eikonal 私货。
@@ -356,6 +359,160 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
     (when missing
       (setf (getf config :extra-rows) (append existing missing)))
     config))
+
+;;; ---------------------------------------------------------------------------
+;;; 原生 workflow：把一串 subagent 步骤按顺序跑完
+;;; ---------------------------------------------------------------------------
+;;; 原生 workflow：一串 subagent 步骤按顺序跑
+;;; ---------------------------------------------------------------------------
+;;;
+;;; dsh 的 workflow 是「一段脚本 + 一个脚本运行时」，port 里没有那套 engine/tool（见上一节）。
+;;; 但 eikonal 可以按自己的方式补上**同一种能力**：模型给一串 step，每个 step 是一次 fresh
+;;; subagent 调用，前一步的文本可以自动交给下一步。它是顺序 workflow，不是 JS script 运行时，
+;;; 也不假装支持 dsh 的 parallel()/pipeline 语义；名字仍叫 `workflow'，描述里把边界说清楚。
+;;;
+;;; 步骤由 `subagent-runtime-start'（spawn provider）执行；前台等待用 tool-subagent 的
+;;; SETTLE-FOREGROUND-RUN —— 那是它给自己的工具用的同一个收尾函数（导出面只有 start，没有
+;;; 等待/释放这一半）。
+
+(defparameter +workflow-max-steps+ 8
+  "一次 workflow 最多几步。够做一段小流程，又不至于让模型在一个工具调用里跑几十步。")
+
+(defun %workflow-step-value (step)
+  "读一个 step 对象里的 prompt/label/use_previous，返回 plist。"
+  (let ((prompt (eikonal.harness.util.json:json-object-field step "prompt"))
+        (label (eikonal.harness.util.json:json-object-field step "label")))
+    (multiple-value-bind (use-previous present)
+        (eikonal.harness.util.json:json-object-field step "use_previous")
+      (unless (and (stringp prompt) (plusp (length prompt)))
+        (error "workflow: each step needs a non-empty \"prompt\" string"))
+      (list :prompt prompt
+            :label (and (stringp label) (plusp (length label)) label)
+            ;; An absent member defaults to true; an explicit JSON false must stay
+            ;; false, which is why presence is read rather than the value alone.
+            :use-previous (if present (and use-previous t) t)))))
+
+(defun %workflow-output-text (value)
+  "从 SUBAGENT 前台收尾交回的 `(\"output\" blocks)' 里取文本块。"
+  (let ((blocks (loop for (key value) on value by #'cddr
+                      when (equal key "output") return value)))
+    (if (null blocks)
+        ""
+        (with-output-to-string (out)
+          (loop for block across (coerce blocks 'vector)
+                for type = (getf block :type)
+                when (or (eq type :text)
+                         (and (stringp type) (string= "text" type)))
+                  do (write-string (or (getf block :text) "") out))))))
+
+(defun run-workflow (arguments exec)
+  "执行一个顺序 workflow；返回给模型的文本。"
+  (let* ((raw (eikonal.harness.util.json:json-object-field arguments "steps"))
+         (steps (and raw (coerce raw 'list)))
+         (name (eikonal.harness.util.json:json-object-field arguments "name"))
+         (parent (getf exec :agent))
+         (runtime (and parent
+                       (let ((agent-ctx
+                               (ignore-errors
+                                 (eikonal.harness.core.agent:agent-ctx parent))))
+                         (and agent-ctx
+                              ;; The tool runs in the Agent's scoped context, whose
+                              ;; own lookup only resolves its declared inject list;
+                              ;; the subagent runtime is a Host service, so read it
+                              ;; from the root (same convention as tool-subagent's
+                              ;; %CONTEXT-GET-OPTIONAL).
+                              (cordis:context-get
+                               (cordis:context-root agent-ctx)
+                               eikonal.harness.subagent.subagent:+subagents-service-name+
+                               :strict nil))))))
+    (unless parent
+      (error "workflow: no calling agent"))
+    (unless runtime
+      (error "workflow: the subagent runtime is not available"))
+    (unless (and steps (<= 1 (length steps) +workflow-max-steps+))
+      (error "workflow: \"steps\" must contain between 1 and ~d steps"
+             +workflow-max-steps+))
+    (let ((previous "")
+          (results '()))
+      (loop for raw-step in steps
+            for index from 1
+            do (let* ((step (%workflow-step-value raw-step))
+                      (prompt (getf step :prompt))
+                      (use-previous (getf step :use-previous))
+                      (label (or (getf step :label)
+                                 (format nil "workflow step ~d" index)))
+                      (full-prompt
+                        (if (and use-previous (plusp (length previous)))
+                            (format nil "~a~%~%Previous step result:~%~a"
+                                    prompt previous)
+                            prompt))
+                      (run (eikonal.harness.subagent.subagent:subagent-runtime-start
+                            runtime "spawn"
+                            (list :label label
+                                  :prompt (vector (list :type :text
+                                                        :text full-prompt))
+                                  :parent parent
+                                  :signal (getf exec :signal))))
+                      (value (eikonal.harness.subagent.tool-subagent::settle-foreground-run
+                              run))
+                      (text (%workflow-output-text value)))
+                 (push (list :label label :text text) results)
+                 (setf previous text)))
+      (with-output-to-string (out)
+        (format out "Workflow~@[ \"~a\"~] completed (~d step~:p).~%"
+                (and (stringp name) (plusp (length name)) name)
+                (length steps))
+        (loop for result in (nreverse results)
+              for index from 1
+              do (format out "~%Step ~d (~a):~%~a~%"
+                         index (getf result :label) (getf result :text)))))))
+
+(defun %install-workflow-tool (ctx)
+  "在 CTX 上注册 `workflow' 工具，返回它的 disposer；缺 tool runtime/subagent 就给 NIL。"
+  (let ((tools (cordis:context-get
+                ctx eikonal.harness.core.tools:+tool-runtime-service-name+
+                :strict nil))
+        (subagents (cordis:context-get
+                    ctx eikonal.harness.subagent.subagent:+subagents-service-name+
+                    :strict nil)))
+    (when (and tools subagents)
+      (eikonal.harness.core.tools:tool-runtime-register
+       tools ctx
+       (eikonal.harness.core.tools:define-tool
+        (list :name "workflow"
+              :description
+              "Run a short sequential workflow: each step delegates to a fresh subagent, and the previous step's text is passed to the next step unless the step sets use_previous to false. This is Eikonal's native sequential workflow, not a dsh JavaScript workflow script; it has no parallel()/pipeline() constructs."
+              :parameters
+              (list "steps"
+                    (list "type" "array" "required" t
+                          "description" "Ordered workflow steps (1-8; checked at execution)."
+                          "items"
+                          (list "type" "object"
+                                "additionalProperties" nil
+                                "properties"
+                                (list "prompt"
+                                      (list "type" "string" "required" t
+                                            "description" "The step's standalone task prompt.")
+                                      "label"
+                                      (list "type" "string"
+                                            "description" "Optional short label for the step.")
+                                      "use_previous"
+                                      (list "type" "boolean"
+                                            "description" "Append the previous step's text to this prompt. Defaults to true."))))
+                    "name"
+                    (list "type" "string"
+                          "description" "Optional workflow name."))
+              :output (list :schema
+                            (list "type" "object"
+                                  "additionalProperties" nil
+                                  "properties"
+                                  (list "text" (list "type" "string" "required" t)))
+                            :render (lambda (arguments value)
+                                      (declare (ignore arguments))
+                                      (vector (list :type :text
+                                                    :text (or (getf value "text") "")))))
+              :execute (lambda (arguments exec)
+                         (list "text" (run-workflow arguments exec)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; eikonal 的界面上下文（对应 dsh web 的 `app:web-surface'，但说编辑器）
@@ -704,10 +861,10 @@ RELEASE-DSH-DEPLOYMENT，回收线程见到引用就不拆（见 RECLAIM-IDLE �
 只有审计那种「拿到 ctx 只注册一个 adapter、不建 agent」的调用才传 NIL。
 
 deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...]
-[:surface ...] [:editor-tools ...])`：
+[:surface ...] [:workflow-tool ...] [:editor-tools ...])`：
 根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
-disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）与
-编辑器桥工具的 disposer。
+disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）、
+**workflow 工具的 disposer** 与编辑器桥工具的 disposer。
 同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
   (let* ((workspace (chat-workspace session))
          (profile (harness.chat.backend.profile backend))
@@ -740,6 +897,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                               :opening (if hold 1 0)
                               :answerer (register-user-question-answerer backend ctx)
                               :surface (register-eikonal-surface ctx)
+                              :workflow-tool (%install-workflow-tool ctx)
                               :editor-tools (%install-editor-tools ctx))))
                   (setf (gethash workspace deployments) deployment)
                   deployment))))))))
@@ -1549,8 +1707,25 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
   "会话 → 身份短标签。persona 在一个会话里不变；ASSEMBLE 要跑一遍 prompt provider，
 只在该会话第一次有 agent 时算一次。")
 
+(defun status-generic-persona-p (line)
+  "LINE 是不是 harness 自带的那句通用人设（不是用户自定义的身份）。
+
+标准档 / 极简档的 persona 是「You are a coding agent powered by the {{model}} model.」。
+去掉前缀和模型那半句之后只剩 `coding agent`，它不是一个人的名字，顶上那条状态栏
+显示「助手」就好。"
+  (member (string-downcase line)
+          '("assistant" "ai agent" "coding agent" "coding assistant"
+            "helpful software engineer assistant" "software engineer assistant")
+          :test #'string=))
+
 (defun status-identity-label (text)
-  "把 persona 文本压成一行短标签：取第一行，去掉「你是 / 你是一名 / You are」这类前缀。"
+  "把 persona 文本压成一行短标签：取第一行，去掉「你是 / 你是一名 / You are」这类前缀。
+
+**通用人设折回「助手」**：标准档的 persona 是
+「You are a coding agent powered by the {{model}} model.」；原来只去前缀、再截到 16 个
+字，状态栏就在回合开始、agent 建出来那一秒从「助手」跳成一句英文残句
+「coding agent pow…」。模型名另有地方显示（窗口底下那条 info 行），身份这里只留人设；
+通用人设没有可显示的名字，就用回退值。"
   (let* ((lines (uiop:split-string text :separator '(#\Newline)))
          (line (or (find-if (lambda (line)
                               (plusp (length (string-trim '(#\Space #\Tab #\Return) line))))
@@ -1562,10 +1737,18 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
                  (string-equal prefix (subseq line 0 (length prefix))))
         (setf line (subseq line (length prefix)))
         (return)))
+    ;; 「powered by the … model」是模型路由，不是身份。只去掉确实以 `model` 结尾的那种
+    ;; 尾巴，别把自定义人设里碰巧出现的「powered by …」一起吃掉。
+    (let ((mark (search " powered by " line :test #'char-equal)))
+      (when (and mark
+                 (search " model" (string-downcase (subseq line mark))))
+        (setf line (subseq line 0 mark))))
     (setf line (string-trim '(#\Space #\Tab #\, #\， #\。 #\.) line))
-    (if (> (length line) 16)
-        (concatenate 'string (subseq line 0 16) "…")
-        line)))
+    (cond ((zerop (length line)) "助手")
+          ((status-generic-persona-p line) "助手")
+          ((> (length line) 16)
+           (concatenate 'string (subseq line 0 16) "…"))
+          (t line))))
 
 (defun status-persona-text (ctx)
   "从树的 system prompt 里取 persona 前缀那一段的第一行；没有就给 NIL。"
