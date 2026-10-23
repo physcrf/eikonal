@@ -139,6 +139,9 @@
                 #:make-eikonal.clim.view
                 #:current-buffer
                 #:insert-document
+                ;; Document windows (v2): a plugin can open a read-only view of a
+                ;; buffer or a document of its own.
+                #:open-document-window
                 ;; 渲染器协议（v2）：插件给新节点类加 NODE-METRICS /
                 ;; RENDER-NODE 方法就能画。
                 #:render-context
@@ -303,6 +306,9 @@
    #:make-simple-document
    #:make-text-document
    #:document-from-elements
+
+   ;; 只读 document 窗口（v2）
+   #:open-document-window
 
    ;; 聊天消息的 document 投影（v2）
    #:message-node

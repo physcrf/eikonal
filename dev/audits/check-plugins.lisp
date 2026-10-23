@@ -244,6 +244,7 @@
                 "BUFFER-DOCUMENT-POSITION"
                 "MESSAGE-NODE"
                 "CHAT-SESSION-DOCUMENT"
+                "OPEN-DOCUMENT-WINDOW"
                 "RENDER-CONTEXT"
                 "NODE-METRICS"
                 "RENDER-NODE"

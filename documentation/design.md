@@ -263,6 +263,7 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
   `RENDER-NODE` 方法即可。
 - **聊天 document（v2）**：`message-node`、`make-message-node`、`message-node-message`、
   `chat-session-document`。
+- **document 窗口（v2）**：`open-document-window`（源是缓冲区/document，可选 builder）。
 
 `check-plugins.lisp` 里有一组“这些符号必须从 `EIKONAL.API` 外部可见”的契约断言；
 Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
@@ -283,7 +284,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - 生命周期 initialize/teardown、加载失败状态、卸载/重新启用。
 - Markdown 模式与 `.md` 关联、卸载后取消关联。
 - `M-x list-plugins` / `load-plugin` / `unload-plugin`；真窗口探针 8/8。
-- `check-plugins` 60 项、`check-markdown` 14 项，均 0 失败；全量 `check-all.sh --full` 通过。
+- `check-plugins` 61 项、`check-markdown` 14 项，均 0 失败；全量 `check-all.sh --full` 通过。
 
 已知边界：
 
