@@ -292,8 +292,19 @@ outside, typing inside it grows the span."
                     (tail-length  (if last-newline
                                       (- (length text) (1+ last-newline))
                                       (length text))))
-               (values (+ line newlines)
-                       (+ tail-length (- column insertion-column))))))))
+               (cond
+                 ;; No line break: the original suffix stays on this line and
+                 ;; moves right by the whole insertion.  (The old code used
+                 ;; TAIL-LENGTH + (COLUMN - INSERTION-COLUMN) here, which only
+                 ;; works when the insertion starts at column 0 - a paste in the
+                 ;; middle of a line left the decorations after it one place too
+                 ;; far left.  Measured: inserting "AB" at column 1 of "xy" with
+                 ;; a span on "y" left it at 0:2-0:3 instead of 0:3-0:4.)
+                 ((zerop newlines)
+                  (values line (+ column (length text))))
+                 (t
+                  (values (+ line newlines)
+                          (+ tail-length (- column insertion-column))))))))))
 
 (defun map-position-after-region-deletion (line column
                                            start-line start-column

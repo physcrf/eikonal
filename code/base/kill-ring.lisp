@@ -6,21 +6,26 @@
 ;;;   * 环是**整个编辑器一份**，不是每个缓冲区一份。Emacs 里在 A 缓冲区 C-w、到 B
 ;;;     缓冲区 C-y 能粘出来；text.editing 的 insertion-stack 挂在 site 上，跟着缓冲区
 ;;;     走，正好不该是它的语义。
-;;;   * 环里的东西是纯文本。命令层（DELETE-TABLE.LISP）把一次 kill 删下来的正文交给
-;;;     这里，粘贴时再取回去；这一层不认识光标、缓冲区，也不认识 CLIM。
+;;;   * 环里存的是 **document-fragment**（连续节点 + 注解 + 纯文本投影），不是字符串。
+;;;     复制一段带公式、图片或富文本的正文，再粘到另一个缓冲区，节点和属性都得跟着走；
+;;;     字符串装不下它们，只能把公式印成 `#<FORMULA …>`。纯文本只是环的**投影**，给
+;;;     系统剪贴板与搜索用。
 ;;;   * 系统剪贴板不在这里直接调：base 不依赖 CLIM。环变了就跑
-;;;     KILL-RING-CHANGED-HOOK，GUI 那一层挂一个「把最新一条发布到 :CLIPBOARD」的
-;;;     回调（见 DELETE-TABLE.LISP）。没有窗口时（审计、REPL）什么都不做。
+;;;     KILL-RING-CHANGED-HOOK，参数是环顶的纯文本；GUI 那一层挂一个把它发布到
+;;;     :CLIPBOARD 的回调（见 DELETE-TABLE.LISP）。没有窗口时（审计、REPL）什么都不做。
 ;;;
 ;;; 与 Emacs 对齐的几件事：
 ;;;
 ;;;   * 连续 kill（C-k C-k、M-d M-d……）接到**同一条**上，前面一条不新开；
-;;;     C-M-w（APPEND-NEXT-KILL）之后的第一次 kill 也接上去。
-;;;   * 向后 kill（M-DEL）把新正文放在旧正文**前面**，阅读顺序才是对的。
+;;;     C-M-w（APPEND-NEXT-KILL）之后的第一次 kill 也接上去。接的是 fragment：
+;;;     节点直接相连，注解跟着节点数平移。
+;;;   * 向后 kill（M-DEL）把新片段放在旧片段**前面**，阅读顺序才是对的。
 ;;;   * 环有上限 +KILL-RING-MAX+，最旧的被挤掉。
 ;;;   * YANK-POP 只在上一条命令是 YANK / YANK-POP 时工作：它删掉上一次粘进来的
 ;;;     那一段，换成环里的下一条。位置由命令层记在 KILL-RING-YANK-* 里。
-
+;;;
+;;; 字符串仍然被接受（KILL-RING-PUSH 会把纯文本包成一个只有文本与换行的 fragment）：
+;;; 聊天面板的 C-c C-w、审计和临时调用方不需要先认识 document 类型。
 (cl:in-package #:eikonal.base)
 
 ;;; ---------------------------------------------------------------------------
@@ -28,7 +33,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defvar *kill-ring* '()
-  "kill ring，**最新的在前**。元素是字符串。")
+  "kill ring，**最新的在前**。元素是 EIKONAL.DOCUMENT:DOCUMENT-FRAGMENT。")
 
 (defvar *kill-ring-index* 0
   "下一次 YANK-POP 取第几条（0 = 最新）。YANK 与任何新 kill 都把它归零。")
@@ -53,7 +58,7 @@
 
 (define-hook kill-ring-changed-hook
   :documentation
-  "kill ring 变了之后跑；参数是环顶那条正文。GUI 用它把正文发布到系统剪贴板。")
+  "kill ring 变了之后跑；参数是环顶片段的**纯文本**（系统剪贴板只认字符串）。")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读写
@@ -66,44 +71,60 @@
   (length *kill-ring*))
 
 (defun kill-ring-contents ()
-  "环里的正文，最新的在前。返回一份新表，调用方改它不会动到环。"
+  "环里的片段，最新的在前。返回一份新表，调用方改它不会动到环。"
   (copy-list *kill-ring*))
 
 (defun kill-ring-current (&optional (index *kill-ring-index*))
-  "第 INDEX 条（0 = 最新）；越界给 NIL。"
+  "第 INDEX 条片段（0 = 最新）；越界给 NIL。"
   (when (and (integerp index) (<= 0 index) (< index (length *kill-ring*)))
     (nth index *kill-ring*)))
+
+(defun kill-ring-current-text (&optional (index *kill-ring-index*))
+  "第 INDEX 条片段的纯文本投影；越界给 NIL。"
+  (let ((fragment (kill-ring-current index)))
+    (and fragment (doc:document-fragment-plain-text fragment))))
 
 (defun kill-ring-reset-index ()
   (setf *kill-ring-index* 0)
   (kill-ring-current))
 
-(defun kill-ring-push (text &key append prepend)
-  "把 TEXT 放进环，返回环顶。
+(defun kill-ring-fragment-of (thing)
+  "THING 作为环里的一个片段：字符串包成文本片段，document-fragment 原样。"
+  (cond ((stringp thing)
+         (doc:document-fragment (doc:make-text-document thing)))
+        ((doc:document-fragment-p thing) thing)
+        (t (error "kill ring 只收字符串或 document-fragment：~s。" thing))))
 
-APPEND 为真时接到现有环顶（环空则等同新开）；PREPEND 再为真时 TEXT 放在旧正文
-**前面**（向后 kill 用），否则放后面。
+(defun kill-ring-push (thing &key append prepend)
+  "把 THING（字符串或 document-fragment）放进环，返回环顶片段。
 
-空正文不进环 —— C-k 在缓冲区末尾按一下不该把上一条 kill 顶掉。环变了会跑
-KILL-RING-CHANGED-HOOK；那一步出错不能反过来把编辑弄失败，所以吞掉（钩子自己该
-把错误报出来）。"
-  (when (and text (plusp (length text)))
-    (let ((text (if (stringp text) text (princ-to-string text))))
+APPEND 为真时接到现有环顶（环空则等同新开）；PREPEND 再为真时把 THING 放在旧内容
+**前面**（向后 kill 用），否则放后面。接的是节点序列：旧片段与新片段用
+FRAGMENT-CONCATENATE 连起来，注解按节点数平移。
+
+空的片段（没有节点）不进环 —— C-k 在缓冲区末尾按一下不该把上一条 kill 顶掉。只含
+行内对象、纯文本为空串的片段**要进**：那是复制了一个公式或一张图。环变了会跑
+KILL-RING-CHANGED-HOOK（参数是环顶的纯文本投影）；那一步出错不能反过来把编辑弄失败，
+所以吞掉（钩子自己该把错误报出来）。"
+  (let ((fragment (kill-ring-fragment-of thing)))
+    (unless (doc:fragment-empty-p fragment)
       (cond ((and append *kill-ring*)
              (setf (first *kill-ring*)
                    (if prepend
-                       (concatenate 'string text (first *kill-ring*))
-                       (concatenate 'string (first *kill-ring*) text))))
+                       (doc:fragment-concatenate fragment (first *kill-ring*))
+                       (doc:fragment-concatenate (first *kill-ring*) fragment))))
             (t
-             (push text *kill-ring*)
+             (push fragment *kill-ring*)
              (when (> (length *kill-ring*) +kill-ring-max+)
                (setf *kill-ring* (subseq *kill-ring* 0 +kill-ring-max+)))))
       (setf *kill-ring-index* 0)
-      (ignore-errors (run-hook kill-ring-changed-hook (first *kill-ring*)))
+      (ignore-errors
+        (run-hook kill-ring-changed-hook
+                  (doc:document-fragment-plain-text (first *kill-ring*))))
       (first *kill-ring*))))
 
 (defun kill-ring-rotate ()
-  "把 YANK-POP 的指针往旧的方向挪一条，返回那一条；已经到最旧就给 NIL（指针不动）。"
+  "把 YANK-POP 的指针往旧的方向挪一条，返回那条片段；已经到最旧就给 NIL（指针不动）。"
   (when (< (1+ *kill-ring-index*) (length *kill-ring*))
     (incf *kill-ring-index*)
     (kill-ring-current)))

@@ -18,7 +18,10 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  ;; 片段要能跨缓冲区带公式与富文本：这两个扩展的插入/重建方法必须真的在镜像里。
+  (ql:quickload "eikonal.math" :silent t)
+  (ql:quickload "eikonal.rich-text" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -62,7 +65,9 @@
     buffer))
 
 (defun ring ()
-  (eikonal.base:kill-ring-contents))
+  "环里各条的纯文本投影（审计检查的是投影；片段本身另验）。"
+  (mapcar #'eikonal.document:document-fragment-plain-text
+          (eikonal.base:kill-ring-contents)))
 
 (defun run-command (name buffer thunk)
   "模拟 GUI.LISP 的 EXECUTE-FRAME-COMMAND：撤销边界 + 记下上一条命令。
@@ -362,7 +367,176 @@ bx")
     (eikonal.base:remove-hook 'eikonal.base:kill-ring-changed-hook function)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 10. 按键
+;;; 10. 片段：公式、图片与富文本跨缓冲区
+;;; ---------------------------------------------------------------------------
+
+(defun insert-object-at (buffer line column object)
+  (put-point buffer line column)
+  (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) object)
+  buffer)
+
+(defun line-items (buffer line)
+  (coerce (eikonal.cluffer:items
+           (eikonal.cluffer:find-line buffer line))
+          'list))
+
+(eikonal.base:kill-ring-reset)
+(let ((source (make-buffer "abcdef")))
+  (select-region source 0 1 0 4)
+  (copy-command source)
+  (let ((fragment (first (eikonal.base:kill-ring-contents))))
+    (check "环里存的是 document-fragment"
+           (eikonal.document:document-fragment-p fragment))
+    (check "片段的纯文本投影"
+           (equal (eikonal.document:document-fragment-plain-text fragment) "bcd"))
+    (check "环顶文本就是片段的纯文本投影"
+           (equal (eikonal.base:kill-ring-current-text) "bcd"))))
+
+;;; 公式：一个行内对象节点。C-w 走「先取片段、再删除」那条路。
+(eikonal.base:kill-ring-reset)
+(let* ((source (make-buffer "ab"))
+       (formula (eikonal.math:make-math-formula '(= x 1)))
+       (target (make-buffer "")))
+  (insert-object-at source 0 1 formula)
+  (select-region source 0 0 0 3)
+  (kill-region-command source)
+  (check "C-w 删掉含公式的区域"
+         (equal (eikonal.document:document-plain-text source) ""))
+  (let ((fragment (first (eikonal.base:kill-ring-contents))))
+    (check "公式作为 :INLINE-OBJECT 节点进片段"
+           (member :inline-object
+                   (mapcar #'eikonal.document:node-kind
+                           (eikonal.document:document-fragment-nodes fragment))))
+    (check "公式不贡献纯文本"
+           (equal (eikonal.document:document-fragment-plain-text fragment) "ab")))
+  (put-point target 0 0)
+  (yank-command target)
+  (check "粘到另一个缓冲区后对象还是那个公式"
+         (typep (second (line-items target 0)) 'eikonal.math:formula))
+  (check "粘出来的文本是 a + 公式 + b（对象不算字符）"
+         (equal (eikonal.document:document-plain-text target) "ab"))
+  (check "粘出来的是两个字符夹一个对象"
+         (= (length (line-items target 0)) 3)))
+
+;;; 只含对象的片段：纯文本是空串，但它必须进环，也必须粘得出来。
+(eikonal.base:kill-ring-reset)
+(let* ((source (make-buffer ""))
+       (formula (eikonal.math:make-math-formula '(= y 2)))
+       (target (make-buffer "z")))
+  (insert-object-at source 0 0 formula)
+  (select-region source 0 0 0 1)
+  (copy-command source)
+  (check "纯文本为空的片段也进环（复制一个公式）"
+         (and (= (length (ring)) 1) (equal (ring) '(""))))
+  (put-point target 0 0)
+  (yank-command target)
+  (check "只含对象的片段粘出对象"
+         (and (= (length (line-items target 0)) 2)
+              (typep (first (line-items target 0)) 'eikonal.math:formula))))
+
+;;; 属性：被复制区间上的 decoration 变成片段注解，粘贴时落成新的 decoration。
+(eikonal.base:kill-ring-reset)
+(let ((source (make-buffer "abcdef"))
+      (target (make-buffer "")))
+  (eikonal.base:add-decoration source 0 1 0 4 '(:ink :red))
+  (select-region source 0 1 0 4)
+  (copy-command source)
+  (let ((fragment (first (eikonal.base:kill-ring-contents))))
+    (check "片段带上被复制区间的注解"
+           (= (length (eikonal.document:document-fragment-annotations fragment)) 1)))
+  (put-point target 0 0)
+  (yank-command target)
+  (let ((decoration (first (eikonal.base:buffer-decorations target))))
+    (check "粘出来的正文带上属性"
+           (equal (eikonal.base:decoration-attributes decoration) '(:ink :red)))
+    (check "属性的范围是插入的那一段"
+           (equal (list (eikonal.base:decoration-start-line decoration)
+                        (eikonal.base:decoration-start-column decoration)
+                        (eikonal.base:decoration-end-line decoration)
+                        (eikonal.base:decoration-end-column decoration))
+                  '(0 0 0 3)))))
+
+;;; 富文本：属性 + :PRESENTATION。粘贴要重建对象，不能和源共享同一个。
+(eikonal.base:kill-ring-reset)
+(let ((source (make-buffer ""))
+      (target (make-buffer "")))
+  (eikonal.rich-text:insert-rich-text source "bold" :ink :red)
+  (let* ((source-decoration (first (eikonal.base:buffer-decorations source)))
+         (original (getf (eikonal.base:decoration-attributes source-decoration)
+                         :presentation)))
+    (select-region source 0 0 0 4)
+    (copy-command source)
+    (put-point target 0 0)
+    (yank-command target)
+    (let* ((decoration (first (eikonal.base:buffer-decorations target)))
+           (attributes (eikonal.base:decoration-attributes decoration))
+           (presentation (getf attributes :presentation)))
+      (check "富文本粘成带 :PRESENTATION 的装饰"
+             (typep presentation 'eikonal.rich-text:rich-text))
+      (check "粘出来的富文本对象是新造的，不跟源共享"
+             (not (eq presentation original)))
+      (check "新对象的正文是被复制的那段"
+             (equal (eikonal.rich-text:rich-text-text presentation) "bold"))
+      (check "富文本的其他属性一起过来"
+             (equal (getf attributes :ink) :red)))))
+
+;;; 从行中间插入多行片段：第一行接上，后面的行接在剩余部分前面。
+(eikonal.base:kill-ring-reset)
+(let ((source (make-buffer (format nil "ab~%cd")))
+      (target (make-buffer "xy")))
+  (select-region source 0 0 1 2)
+  (copy-command source)
+  (put-point target 0 1)
+  (yank-command target)
+  (check "多行片段从行中间插入"
+         (equal (eikonal.document:document-plain-text target)
+                (format nil "xab~%cdy"))
+         (format nil "~s" (eikonal.document:document-plain-text target))))
+
+;;; 粘贴把目标缓冲区里插入点之后的 decorations 推过去。
+(eikonal.base:kill-ring-reset)
+(let ((source (make-buffer "AB"))
+      (target (make-buffer "xy")))
+  (select-region source 0 0 0 2)
+  (copy-command source)
+  (eikonal.base:add-decoration target 0 1 0 2 '(:ink :red))
+  (put-point target 0 1)
+  (yank-command target)
+  (let ((decoration (first (eikonal.base:buffer-decorations target))))
+    (check "粘贴把插入点后面的 decoration 推到右边"
+           (equal (list (eikonal.base:decoration-start-line decoration)
+                        (eikonal.base:decoration-start-column decoration)
+                        (eikonal.base:decoration-end-line decoration)
+                        (eikonal.base:decoration-end-column decoration))
+                  '(0 3 0 4))
+           (format nil "~s" (eikonal.base:buffer-decorations target)))))
+
+;;; 多行片段：换行、对象、属性一起跨行搬。
+(eikonal.base:kill-ring-reset)
+(let* ((source (make-buffer (format nil "ab~%cd")))
+       (formula (eikonal.math:make-math-formula '(+ a b)))
+       (target (make-buffer "")))
+  (insert-object-at source 1 1 formula)
+  (eikonal.base:add-decoration source 0 0 1 3 '(:ink :blue))
+  (select-region source 0 0 1 3)
+  (copy-command source)
+  (put-point target 0 0)
+  (yank-command target)
+  (check "多行片段粘贴后文本接起来"
+         (equal (eikonal.document:document-plain-text target)
+                (format nil "ab~%cd")))
+  (check "多行片段里的对象落在原来的行"
+         (typep (second (line-items target 1)) 'eikonal.math:formula))
+  (check "跨行注解按整段落成 decoration"
+         (let ((decoration (first (eikonal.base:buffer-decorations target))))
+           (equal (list (eikonal.base:decoration-start-line decoration)
+                        (eikonal.base:decoration-start-column decoration)
+                        (eikonal.base:decoration-end-line decoration)
+                        (eikonal.base:decoration-end-column decoration))
+                  '(0 0 1 3)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 11. 按键
 ;;; ---------------------------------------------------------------------------
 
 (check "C-w 绑到 com-kill-region"
@@ -379,7 +553,7 @@ bx")
            'eikonal.editor.base::com-yank-pop))
 
 ;;; ---------------------------------------------------------------------------
-;;; 11. 撤销历史的总组数上限
+;;; 12. 撤销历史的总组数上限
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer ""))
@@ -403,7 +577,7 @@ bx")
          (format nil "~s" (text-of buffer))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 12. 多行粘贴与 decorations 的算术
+;;; 13. 多行粘贴与 decorations 的算术
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer "abcd")))

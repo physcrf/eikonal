@@ -1,8 +1,9 @@
 # eikonal 文档模型（Document Model）
 
-> 2026-10-23。**Phase 0 已实现；Phase 1 未开始。** `eikonal.document` 已有
+> 2026-10-23。**Phase 0、Phase 1 已实现；Phase 2 未开始。** `eikonal.document` 已有
 > node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
-> 实现了它的**只读**投影（编辑仍走旧路径），kill ring 仍是字符串。
+> 实现了它的**只读**投影（编辑仍走旧路径）；kill ring 已经存 `document-fragment`，
+> `C-w/M-w/C-y/M-y` 能把公式、图片与富文本跨缓冲区搬过去。
 >
 > 与 [design.md](design.md) 的关系：design.md 描述当前架构与近期路线，本文是它下面
 > 一层的**目标模型**。两者冲突时，以本文的目标模型为准，但迁移必须保持现有测试通过。
@@ -136,23 +137,32 @@ undo 历史本身升到 document 级。
 
 ## 3. Kill ring
 
-`kill-ring-entry` 就是 fragment：
+**已实现（2026-10-23）。** 环里直接存 `document-fragment`，没有再包一层
+`kill-ring-entry`：片段自己的 `plain-text` 就是投影，拷问一次即可。
 
 ```lisp
-(defstruct kill-ring-entry
-  fragment
-  plain-text)
+(defvar *kill-ring* '())   ; 元素是 document-fragment，最新的在前
 ```
 
-- `C-w`/`M-w`：从 document 取 fragment，快照节点与 annotations。
-- `C-y`：`document-insert` 整个 fragment。
-- `M-y`：删上一次插入的 fragment，再插下一条。
-- 连续 kill：拼接 fragment，不是拼接字符串。
-- 系统剪贴板：发布 `plain-text`；外部粘进来是纯文本 fragment。
-- 对象身份：公式/图片这类不可变对象可共享；可变富文本要快照。
+- `C-w`/`M-w`：**删除/复制之前**先用区间取 `buffer-fragment`，快照节点与 annotations。
+  剪切命令按单位算出区间（`deletion-range`：区域用 point/mark，其余单位用 `move` 的
+  词法范围；`semi-line` 在行首/行尾按「挪一个 item」处理换行）。
+- `C-y`：`base:insert-fragment` 把片段插在点上 —— 文本逐字变成字符、换行变
+  `#\Newline`、行内对象还是那个对象；注解按片段坐标换算成缓冲区 (行,列) 落成
+  decorations。目标缓冲区原有的 decorations 走
+  `adjust-decorations-for-string-insertion`（用一个「一个 item 一个字符」的形状串）。
+- `M-y`：删上一次插入的片段范围，再插下一条。
+- 连续 kill：`fragment-concatenate` 拼接节点，注解按节点数平移，不是拼接字符串。
+- 系统剪贴板：发布环顶的 `plain-text`；外部粘进来是纯文本 fragment（粘贴命令仍缺）。
+- 对象身份：公式/图片这类不可变对象共享；富文本的 `:PRESENTATION` 在粘贴时用
+  `DOCUMENT-DECORATION-OBJECT` 以**片段正文**重造一个对象，不跟源共享（否则改一边、
+  另一边对象的 TEXT 就旧了）。
+- `kill-ring-push` 仍接受字符串（聊天面板的 `C-c C-w`、审计、临时调用方不必先认识
+  document 类型），会包成只有文本与换行的片段。
 
-这是整个迁移的**第一个闭环**，因为它同时验证：连续对象、注解、撤销、剪贴板、
-跨缓冲区。
+这是整个迁移的**第一个闭环**：它同时验证了连续对象、注解、撤销、剪贴板与跨缓冲区。
+验收见 `dev/audits/check-kill-ring.lisp`（66 项，含公式、纯对象片段、富文本重建、
+多行对象与注解）。
 
 ## 4. GUI
 
@@ -254,10 +264,19 @@ eikonal.api / 插件
 
 ### Phase 1：fragment + kill-ring（第一个闭环）
 
+**已实现（2026-10-23）。**
+
 - `kill-ring` 条目改为 fragment + plain-text 投影。
 - `C-w/M-w/C-y/M-y` 支持混合文本、公式、图片、富文本。
-- 系统剪贴板仍只走纯文本。
-- 验收：跨缓冲区复制/粘贴公式和富文本；`M-y`；撤销；外部剪贴板纯文本回退。
+- 系统剪贴板仍只走纯文本（从系统剪贴板**粘回来**还没有命令）。
+- 验收：跨缓冲区复制/粘贴公式和富文本；`M-y`；撤销 —— 见
+  `check-kill-ring`（66 项）与 `check-document-model`（113 项）。
+
+实现时补下的两条约束：
+
+- **片段必须在删除之前取**：删除之后正文和 decorations 都已经动过，原区间不再存在。
+- **粘贴 = 节点变 item，注解变 decoration**：`INSERT-FRAGMENT` 是唯一入口；富文本
+  的 `:PRESENTATION` 必须重造（`DOCUMENT-DECORATION-OBJECT`），不能共享源对象。
 
 ### Phase 2：annotation 与 `.eik`
 
@@ -326,7 +345,10 @@ eikonal.api / 插件
 1. ~~建 `eikonal.document` 与协议测试~~（已完成 2026-10-23）；
 2. ~~让 `standard-buffer` 实现 `document-fragment`~~（已完成：只读投影 +
    `BUFFER-FRAGMENT`，跨行切片、注解裁剪与重定基都有测试）；
-3. 把 kill-ring 改成 fragment 环，跑通跨缓冲区复制公式/富文本 —— **下一步**。
+3. ~~把 kill-ring 改成 fragment 环，跑通跨缓冲区复制公式/富文本~~（已完成
+   2026-10-23：`check-kill-ring` 66 项）。
+
+接下来是 Phase 2（annotation 与 `.eik`）。
 
 这三步完成后，再决定是否进入 renderer 统一。
 

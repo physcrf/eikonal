@@ -87,6 +87,7 @@
    #:kill-ring-length
    #:kill-ring-contents
    #:kill-ring-current
+   #:kill-ring-current-text
    #:kill-ring-push
    #:kill-ring-rotate
    #:kill-ring-reset
@@ -96,6 +97,10 @@
    #:*kill-ring-yank-buffer*
    #:*kill-ring-yank-start*
    #:*kill-ring-yank-end*
+   ;; Fragments back into a buffer (see FRAGMENT-BUFFER.LISP): a paste inserts a
+   ;; fragment's nodes as items and its annotations as decorations.
+   #:insert-fragment
+   #:fragment-text
    ;; Modes: a named state a buffer can be in - which command table its keystrokes
    ;; are looked up in, what its editor variables default to, and which view
    ;; displays it (see MODE.LISP).  A major mode plus any number of minor modes.
