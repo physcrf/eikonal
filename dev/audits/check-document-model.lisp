@@ -825,6 +825,46 @@
          (and (not (eikonal.document:document-undoable-p buffer))
               (null (eikonal.document:document-undo buffer)))))
 
+;;; 命令级事务：CALL-WITH-DOCUMENT-COMMAND-TRANSACTION 成功提交、出错不回滚。
+(let ((buffer (make-buffer "ab"))
+      (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (b) (declare (ignore b)) (incf calls)))
+  (eikonal.document:call-with-document-command-transaction
+   buffer
+   (lambda ()
+     (eikonal.document:document-insert
+      buffer (eikonal.document:document-end-position buffer)
+      (list (eikonal.document:make-text-run "X")))
+     (eikonal.document:document-delete buffer (rng (pos 0 0) (pos 0 1)))))
+  (check "命令事务：一次通知"
+         (= calls 1))
+  (check "命令事务：正文"
+         (string= (plain-of buffer) "bX")
+         (plain-of buffer))
+  (check "命令事务：一个 document 撤销条目"
+         (eikonal.document:document-undoable-p buffer))
+  (check "命令事务：一次撤销整条命令"
+         (and (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) "ab"))
+         (plain-of buffer)))
+
+(let ((buffer (make-buffer "ab")))
+  (handler-case
+      (eikonal.document:call-with-document-command-transaction
+       buffer
+       (lambda ()
+         (eikonal.document:document-insert
+          buffer (eikonal.document:document-end-position buffer)
+          (list (eikonal.document:make-text-run "X")))
+         (error "boom")))
+    (error () nil))
+  (check "命令事务出错：内容留在命令改到的位置（不回滚）"
+         (string= (plain-of buffer) "abX")
+         (plain-of buffer))
+  (check "命令事务出错：不产生 document 撤销条目"
+         (not (eikonal.document:document-undoable-p buffer))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 7. `.eik` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------

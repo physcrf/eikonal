@@ -149,6 +149,27 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
                  (unless completed-p
                    (document-transaction-rollback document transaction)))))))))
 
+(defun call-with-document-command-transaction (document function)
+  "Run FUNCTION in a transaction that commits on normal return, without rollback.
+
+The command loop uses this: a command's document edits become one transaction
+(one notification, one undo entry), but an error leaves the document as the
+command left it and lets Cluffer's undo handle it.  If a transaction is already
+open for DOCUMENT this just runs FUNCTION in it."
+  (if (current-document-transaction document)
+      (funcall function)
+      (let ((transaction (make-instance 'document-transaction
+                                        :document document
+                                        :annotations-before
+                                        (document-change-state document))))
+        (let ((*document-transaction* transaction))
+          (prog1 (funcall function)
+            (document-transaction-commit document transaction))))))
+
+(defmacro with-document-command-transaction ((document) &body body)
+  "Like WITH-DOCUMENT-TRANSACTION, but an error does not roll back."
+  `(call-with-document-command-transaction ,document (lambda () ,@body)))
+
 (defmacro with-document-transaction ((document) &body body)
   "Run BODY as one transaction on DOCUMENT: one revision, one notification, one
 undo step.  An error rolls the document back and re-signals."

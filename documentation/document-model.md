@@ -403,6 +403,10 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   补全替换都改走 `INSERT-NODES-AT-CURSOR` / `DOCUMENT-REPLACE`。
 - 已扩展：大小写变换（按区间换文本、装饰原样放回）、`ALIGN-CURSORS`、聊天输入框的
   整段替换也走 document 写路径。
+- **命令级事务**：界面层在每个命令外面开一个 document 命令事务
+  （`CALL-WITH-DOCUMENT-COMMAND-TRANSACTION`）：命令里的 document 编辑并成一个事务，
+  成功时提交（一次通知、一个 document 撤销条目），出错时**不回滚**、内容留在命令改到
+  的位置，交给 Cluffer 的 undo。跨缓冲区的编辑不在当前事务里，仍各自直接通知。
 - 缓冲区也支持显式的 `WITH-DOCUMENT-TRANSACTION`：编辑按**缓冲区 (行,列)**记逆操作
   （行尾插入的 document position 会两端重合，位置不够用），嵌套事务并进外层，提交只
   通知一次，出错按逆操作回滚正文并恢复装饰快照；`DOCUMENT-ADD-CHANGE-LISTENER` 在

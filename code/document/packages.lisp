@@ -113,6 +113,8 @@
    #:document-transaction-error
    #:document-transaction-error-active-document
    #:with-document-transaction
+   #:with-document-command-transaction
+   #:call-with-document-command-transaction
    #:with-document-edit
    #:call-with-document-transaction
    #:current-document-transaction
