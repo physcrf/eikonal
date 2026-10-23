@@ -161,15 +161,121 @@
   (com-delete-expression-backward (:unit edit.exp:expression :direction :backward :kill t)
                                   (#\Backspace :control :meta)))
 
+(defun whitespace-item-p (item)
+  (member item '(#\Space #\Tab) :test #'eql))
+
+(defun line-item-at (buffer line-number position)
+  (eikonal.cluffer:item-at-position
+   (eikonal.cluffer:find-line buffer line-number) position))
+
+(defun delete-trailing-whitespace-document (buffer)
+  "Remove spaces/tabs at the end of every line through DOCUMENT-DELETE."
+  (let ((buffer buffer))
+    (loop for line-number from (1- (eikonal.cluffer:line-count buffer)) downto 0
+          do (let* ((line (eikonal.cluffer:find-line buffer line-number))
+                    (length (eikonal.cluffer:item-count line))
+                    (start length))
+               (loop while (and (plusp start)
+                                (whitespace-item-p
+                                 (eikonal.cluffer:item-at-position line (1- start))))
+                     do (decf start))
+               (when (< start length)
+                 (eikonal.document:document-delete
+                  buffer
+                  (eikonal.document:make-document-range
+                   (base:buffer-document-position buffer line-number start)
+                   (base:buffer-document-position buffer line-number length))))))))
+
+(defun fixup-whitespace-document (buffer)
+  "Collapse the whitespace around point to one space (unless at line start)."
+  (let* ((point (edit:point buffer))
+         (line-number (eikonal.cluffer:line-number point))
+         (column (eikonal.cluffer:cursor-position point))
+         (line (eikonal.cluffer:find-line buffer line-number))
+         (length (eikonal.cluffer:item-count line))
+         (left column)
+         (right column))
+    (loop while (and (plusp left)
+                     (whitespace-item-p
+                      (eikonal.cluffer:item-at-position line (1- left))))
+          do (decf left))
+    (loop while (and (< right length)
+                     (whitespace-item-p
+                      (eikonal.cluffer:item-at-position line right)))
+          do (incf right))
+    (when (< left right)
+      (eikonal.document:document-delete
+       buffer
+       (eikonal.document:make-document-range
+        (base:buffer-document-position buffer line-number left)
+        (base:buffer-document-position buffer line-number right))))
+    (if (plusp left)
+        (progn
+          (eikonal.document:document-insert
+           buffer
+           (base:buffer-document-position buffer line-number left)
+           (list (eikonal.document:make-text-run " ")))
+          (edit:move-cursor-to-line point line-number left))
+        (edit:move-cursor-to-line point line-number 0))))
+
+(defun delete-indentation-document (buffer)
+  "Join the current line to the previous one, collapsing the join whitespace."
+  (let* ((point (edit:point buffer))
+         (line-number (eikonal.cluffer:line-number point))
+         (column (eikonal.cluffer:cursor-position point)))
+    (if (zerop line-number)
+        ;; First line: only leading whitespace can go.
+        (let* ((line (eikonal.cluffer:find-line buffer 0))
+               (length (eikonal.cluffer:item-count line))
+               (right 0))
+          (loop while (and (< right length)
+                           (whitespace-item-p
+                            (eikonal.cluffer:item-at-position line right)))
+                do (incf right))
+          (when (plusp right)
+            (eikonal.document:document-delete
+             buffer
+             (eikonal.document:make-document-range
+              (eikonal.document:make-document-position 0 0)
+              (base:buffer-document-position buffer 0 right))))
+          (edit:move-cursor-to-line point 0 0))
+        (let* ((previous-number (1- line-number))
+               (previous (eikonal.cluffer:find-line buffer previous-number))
+               (previous-length (eikonal.cluffer:item-count previous))
+               (current (eikonal.cluffer:find-line buffer line-number))
+               (current-length (eikonal.cluffer:item-count current))
+               (left previous-length)
+               (right 0))
+          (loop while (and (plusp left)
+                           (whitespace-item-p
+                            (eikonal.cluffer:item-at-position previous (1- left))))
+                do (decf left))
+          (loop while (and (< right current-length)
+                           (whitespace-item-p
+                            (eikonal.cluffer:item-at-position current right)))
+                do (incf right))
+          (eikonal.document:document-delete
+           buffer
+           (eikonal.document:make-document-range
+            (base:buffer-document-position buffer previous-number left)
+            (base:buffer-document-position buffer line-number right)))
+          ;; 合并后如果两侧都还有内容，补一个空格；点在空格前。
+          (when (and (plusp left) (< right current-length))
+            (eikonal.document:document-insert
+             buffer
+             (base:buffer-document-position buffer previous-number left)
+             (list (eikonal.document:make-text-run " "))))
+          (edit:move-cursor-to-line point previous-number left)))))
+
 (define-delete-command com-delete-indentation ()
-  (edit:perform buffer 'edit:delete-indentation))
+  (delete-indentation-document buffer))
 (bind-key 'delete-table '(#\^ :meta) 'com-delete-indentation)
 
 (define-delete-command com-delete-trailing-spaces ()
-  (edit:perform buffer 'edit:delete-trailing-whitespace))
+  (delete-trailing-whitespace-document buffer))
 
 (define-delete-command com-fixup-whitespace ()
-  (edit:perform buffer 'edit:fixup-whitespace))
+  (fixup-whitespace-document buffer))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 复制与粘贴
@@ -191,21 +297,15 @@
     (edit:point buffer)))
 
 (defun delete-last-yank (buffer start end)
-  "删掉 BUFFER 里 START..END 那一段（YANK-POP 换正文前），点回到 START。"
-  (let* ((site  (edit:site buffer))
-         (point (edit:point buffer))
-         (mark  (edit:mark site)))
-    (unless mark
-      (setf mark (edit:clone-cursor point)
-            (edit:mark site) mark))
-    (edit:move-cursor-to-line point (car start) (cdr start))
-    (edit:move-cursor-to-line mark (car end) (cdr end))
+  "删掉 BUFFER 里 START..END 那一段（YANK-POP 换正文前），点回到 START。
+
+走 DELETE-DOCUMENT-RANGE：装饰平移与只读检查由 document 层做，点会落在删除起点。
+"
+  (let ((site (edit:site buffer)))
+    (unless (edit:mark site)
+      (setf (edit:mark site) (edit:clone-cursor (edit:point buffer))))
     (setf (edit:mark-active-p site) t)
-    (edit:perform buffer 'edit:delete edit:region :forward)
-    ;; DELETE 会把点留在区间末尾（它从起点一路删到终点），换正文之前挪回起点。
-    (edit:move-cursor-to-line point (car start) (cdr start))
-    (base:adjust-decorations-for-region-deletion
-     buffer (car start) (cdr start) (car end) (cdr end))
+    (delete-document-range buffer (list (car start) (cdr start) (car end) (cdr end)))
     (base:kill-ring-clear-yank)))
 
 (define-delete-command com-yank ()

@@ -189,5 +189,60 @@ three"))
                       (eikonal.text.editing:point buffer))))
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 
+;;; 空白命令也走 document 写路径。
+
+(defun buffer-with-text (text)
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) text)
+    buffer))
+
+(let ((buffer (buffer-with-text (format nil "a  ~% b ~%"))))
+  (eikonal.editor.base::delete-trailing-whitespace-document buffer)
+  (check "delete-trailing-whitespace-document 去掉每行尾空白"
+         (string= (eikonal.base:buffer-text buffer) (format nil "a~% b~%"))
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
+(let ((buffer (buffer-with-text (format nil "foo  ~%  bar"))))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 1 2)
+  (eikonal.editor.base::delete-indentation-document buffer)
+  (check "delete-indentation-document 合行并补一个空格"
+         (and (string= (eikonal.base:buffer-text buffer) "foo bar")
+              (= (eikonal.cluffer:line-number
+                  (eikonal.text.editing:point buffer)) 0)
+              (= (eikonal.cluffer:cursor-position
+                  (eikonal.text.editing:point buffer)) 3))
+         (format nil "~s @ ~s" (eikonal.base:buffer-text buffer)
+                 (eikonal.text.editing:point buffer))))
+
+(let ((buffer (buffer-with-text (format nil "foo~%"))))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 1 0)
+  (eikonal.editor.base::delete-indentation-document buffer)
+  (check "delete-indentation-document 合到空行不补空格"
+         (string= (eikonal.base:buffer-text buffer) "foo")
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
+(let ((buffer (buffer-with-text "a   b")))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 2)
+  (eikonal.editor.base::fixup-whitespace-document buffer)
+  (check "fixup-whitespace-document 把一段空白收成一个空格"
+         (and (string= (eikonal.base:buffer-text buffer) "a b")
+              (= (eikonal.cluffer:cursor-position
+                  (eikonal.text.editing:point buffer)) 1))
+         (format nil "~s @ ~s" (eikonal.base:buffer-text buffer)
+                 (eikonal.text.editing:point buffer))))
+
+(let ((buffer (buffer-with-text "  abc")))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 0)
+  (eikonal.editor.base::fixup-whitespace-document buffer)
+  (check "fixup-whitespace-document 在行首只删空白"
+         (and (string= (eikonal.base:buffer-text buffer) "abc")
+              (zerop (eikonal.cluffer:cursor-position
+                      (eikonal.text.editing:point buffer))))
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%@@@ DONE~%" *checks* *failures*)
 (finish-output)
