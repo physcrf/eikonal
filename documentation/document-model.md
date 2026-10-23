@@ -144,6 +144,21 @@ decoration。节点那一半仍是只读（编辑走缓冲区自己的命令与 
 现有 undo 挂在 Cluffer 四个原始编辑上；迁移期先让 document 事务包住它们，稳定后再把
 undo 历史本身升到 document 级。
 
+**现状（2026-10-23，Phase 4 协议层）**：`SIMPLE-DOCUMENT` 的插入/删除/替换已经全部走
+事务（`code/document/transaction.lisp` + `undo.lisp`）：
+
+- 事务记录按**节点索引**的逆操作（插入的节点、删掉的节点），因此撤销/重做不用复制整篇
+  文档；嵌套事务并进外层，一条命令仍是一个撤销步；
+- 一次事务只前进一步 revision、只通知监听者一次；出错回滚正文、注解与 revision；
+- 撤销/重做历史挂在 document 上，有 `+DOCUMENT-UNDO-LIMIT+`，新编辑清掉重做栈；
+- **注解用事务开始时的快照恢复**：删除正文时跨过它的 span 已经被装饰算术剪掉，反向插入
+  文本不会把它带回来；快照能恢复，但「事务之后新加的注解」会被一起回退。这是本阶段的
+  已知取舍，注解级历史留给后续。
+
+编辑区的缓冲区**还没有**走这条路径：它仍用 Cluffer 的 undo，因为 document 的写路径
+（Phase 3/5）还没接管编辑。所以 Phase 4 的验收「所有编辑走事务」尚未达成，协议层
+先立在 `SIMPLE-DOCUMENT` 上。
+
 ## 3. Kill ring
 
 **已实现（2026-10-23）。** 环里直接存 `document-fragment`，没有再包一层
@@ -350,9 +365,15 @@ eikonal.api / 插件
 
 ### Phase 4：transaction + undo
 
-- 所有编辑走 `with-document-transaction`。
-- undo 记录 document 级逆操作，不再只记录 Cluffer 原始编辑。
-- 验收：插入/删除公式、图片、富文本片段都能撤销；连续打字合并。
+**协议层已落地（2026-10-23）；编辑路径未迁移。**
+
+- `SIMPLE-DOCUMENT` 的所有编辑走 `WITH-DOCUMENT-TRANSACTION`；事务记录逆操作，
+  撤销/重做在 document 上（见 §2.6 的「现状」）。
+- 验收这一半：`dev/audits/check-document-transaction.lisp`（46 项）—— 单编辑 = 一个
+  撤销步、多编辑合成、嵌套、回滚、行内对象身份、替换、注解恢复、重做栈、历史上限、
+  跨 document 事务报错。
+- 还没做：让**缓冲区**的编辑命令也走 document 事务（需要 Phase 3/5 的写路径迁移），
+  以及「连续打字合并」——那要等命令层按事务分组。
 
 ### Phase 5：chat document + 插件 API v2
 

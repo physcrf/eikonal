@@ -92,6 +92,38 @@
    #:fragment-empty-p
    #:fragment-concatenate
    #:slice-nodes
+   ;; Transactions: every edit of a document goes through one (see
+   ;; TRANSACTION.LISP).  An edit records node indices and the nodes it
+   ;; inserted/removed, so UNDO.LISP can walk it backwards.
+   #:document-edit
+   #:document-edit-kind
+   #:document-edit-start
+   #:document-edit-end
+   #:document-edit-nodes
+   #:document-edit-removed
+   #:make-document-edit
+   #:document-transaction
+   #:document-transaction-document
+   #:document-transaction-edits
+   #:document-transaction-annotations-before
+   #:document-transaction-annotations-after
+   #:document-transaction-committed-p
+   #:document-transaction-commit
+   #:document-transaction-rollback
+   #:document-transaction-error
+   #:document-transaction-error-active-document
+   #:with-document-transaction
+   #:with-document-edit
+   #:call-with-document-transaction
+   #:current-document-transaction
+   #:document-note-edit
+   ;; Document-level undo/redo (see UNDO.LISP).
+   #:document-undo
+   #:document-redo
+   #:document-undoable-p
+   #:document-redoable-p
+   #:document-clear-undo-history
+   #:+document-undo-limit+
    ;; Conditions.
    #:document-error
    #:document-error-document

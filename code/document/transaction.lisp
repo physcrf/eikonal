@@ -1,0 +1,160 @@
+;;; Document transactions: the unit of change every edit goes through.
+;;;
+;;; The plan (documentation/document-model.md section 2.6) makes every edit a
+;;; transaction: an insert, a delete or a replace, plus a commit that notifies
+;;; listeners once and a rollback that puts the document back.  The transaction
+;;; itself is a value: it records the edits so the undo stack (UNDO.LISP) can
+;;; apply them backwards later.
+;;;
+;;; An EDIT records node indices, not document positions: inverse application
+;;; happens in reverse order, so by the time an edit is undone every later edit
+;;; has already been reverted and the indices are the ones the edit saw.
+;;;
+;;;   :insert   START, END = START + length(NODES); NODES inserted
+;;;   :delete   START, END; REMOVED holds what was there
+;;;   :replace  START, END; NODES inserted, REMOVED holds what was there
+;;;
+;;; A transaction also snapshots the annotation list before it starts (and the
+;;; committed list, for redo).  Annotation arithmetic alone cannot restore a span
+;;; that covered deleted text, so undo restores the snapshot; the trade-off is
+;;; documented in UNDO.LISP.
+;;;
+;;; Transactions nest: an inner WITH-DOCUMENT-TRANSACTION on the same document
+;;; joins the outer one (so one command is still one undo step).  A transaction
+;;; cannot be opened on one document while another's is active - that would
+;;; interleave two edit logs and make "undo one command" meaningless.
+(cl:in-package #:eikonal.document)
+
+;;; ---------------------------------------------------------------------------
+;;; Edits
+;;; ---------------------------------------------------------------------------
+
+(defstruct (document-edit
+             (:constructor make-document-edit
+                 (&key kind (start 0) (end 0) nodes removed)))
+  (kind :insert :read-only t)
+  (start 0 :type (integer 0 *) :read-only t)
+  (end 0 :type (integer 0 *) :read-only t)
+  (nodes '() :type list :read-only t)
+  (removed '() :type list :read-only t))
+
+(defmethod print-object ((edit document-edit) stream)
+  (print-unreadable-object (edit stream :type t)
+    (format stream "~a ~d..~d (~d node~:p inserted, ~d removed)"
+            (document-edit-kind edit)
+            (document-edit-start edit)
+            (document-edit-end edit)
+            (length (document-edit-nodes edit))
+            (length (document-edit-removed edit)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Transactions
+;;; ---------------------------------------------------------------------------
+
+(defclass document-transaction ()
+  ((document :initarg :document :reader document-transaction-document)
+   ;; Newest edit first; UNDO.LISP reverses it when walking backwards.
+   (edits :initform '() :accessor document-transaction-edits)
+   (annotations-before :initarg :annotations-before
+                       :reader document-transaction-annotations-before)
+   (annotations-after :initform nil
+                      :accessor document-transaction-annotations-after)
+   (committed-p :initform nil :accessor document-transaction-committed-p)))
+
+(defmethod print-object ((transaction document-transaction) stream)
+  (print-unreadable-object (transaction stream :type t)
+    (format stream "~d edit~:p~:[~; (committed)~]"
+            (length (document-transaction-edits transaction))
+            (document-transaction-committed-p transaction))))
+
+(define-condition document-transaction-error (document-error)
+  ((active-document :initarg :active-document :initform nil
+                    :reader document-transaction-error-active-document))
+  (:report
+   (lambda (condition stream)
+     (format stream "另有一个 document 事务正在运行（~a）；事务不能跨 document 嵌套。"
+             (type-of (document-transaction-error-active-document condition)))))
+  (:documentation
+   "Signalled when a transaction is opened on one document while another
+document's transaction is active.  Two interleaved edit logs cannot be undone
+as one command."))
+
+(defvar *document-transaction* nil
+  "The innermost open transaction, or NIL.")
+
+(defun current-document-transaction (&optional document)
+  "The open transaction of DOCUMENT (or of whatever is open when DOCUMENT is NIL)."
+  (when *document-transaction*
+    (when (or (null document)
+              (eq (document-transaction-document *document-transaction*) document))
+      *document-transaction*)))
+
+(defgeneric document-transaction-commit (document transaction)
+  (:documentation
+   "Called once, on the outermost transaction, after its body returns normally.
+Runs the change notification and records the transaction in the undo history.")
+  (:method ((document t) (transaction document-transaction))
+    (declare (ignore transaction))
+    (error "~s 不支持 document 事务提交。" (type-of document))))
+
+(defgeneric document-transaction-rollback (document transaction)
+  (:documentation
+   "Called when the body of a transaction signals.  Applies the inverse edits and
+restores the annotation snapshot; must leave the document as it was before.")
+  (:method ((document t) (transaction document-transaction))
+    (declare (ignore transaction))
+    (error "~s 不支持 document 事务回滚。" (type-of document))))
+
+(defun call-with-document-transaction (document function)
+  "Run FUNCTION as one transaction on DOCUMENT.
+
+Inside another transaction on the same document this joins the outer one; inside
+another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
+  (let ((current (current-document-transaction document)))
+    (cond (current
+           (funcall function))
+          ((and *document-transaction*
+                (not (eq (document-transaction-document *document-transaction*)
+                         document)))
+           (error 'document-transaction-error
+                  :document document
+                  :active-document (document-transaction-document
+                                    *document-transaction*)))
+          (t
+           (let ((transaction (make-instance 'document-transaction
+                                             :document document
+                                             :annotations-before
+                                             (document-annotations document)))
+                 (completed-p nil))
+             (let ((*document-transaction* transaction))
+               ;; UNWIND-PROTECT, not HANDLER-CASE: a non-local exit (THROW,
+               ;; RETURN-FROM through the body) must roll back too, not leave the
+               ;; document changed with no notification and no history.
+               (unwind-protect
+                    (multiple-value-prog1 (funcall function)
+                      (setf completed-p t)
+                      (document-transaction-commit document transaction))
+                 (unless completed-p
+                   (document-transaction-rollback document transaction)))))))))
+
+(defmacro with-document-transaction ((document) &body body)
+  "Run BODY as one transaction on DOCUMENT: one revision, one notification, one
+undo step.  An error rolls the document back and re-signals."
+  `(call-with-document-transaction ,document (lambda () ,@body)))
+
+(defmacro with-document-edit ((document) &body body)
+  "Run BODY as a transaction when none is open, or as part of the open one.
+
+A document's edit methods use this so an edit outside WITH-DOCUMENT-TRANSACTION
+is still one transaction (and one undo step)."
+  `(if (current-document-transaction ,document)
+       (progn ,@body)
+       (call-with-document-transaction ,document (lambda () ,@body))))
+
+(defun document-note-edit (document edit)
+  "Record EDIT in DOCUMENT's open transaction.  Edits never happen outside one."
+  (let ((transaction (current-document-transaction document)))
+    (unless transaction
+      (error "没有打开的 document 事务，无法记录 ~s。" edit))
+    (push edit (document-transaction-edits transaction))
+    edit))

@@ -26,7 +26,8 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 kill-ring 存 document-fragment**。Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）与
 Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、Phase 2（注解协议、
 `.eik` 从 document 层序列化）已落地；Phase 3 的 renderer 注册表、document 绘制、
-只读 document 窗口与默认 document view 的插件列表也已完成，详见
+只读 document 窗口与默认 document view 的插件列表也已完成；Phase 4 的事务与 document
+级撤销协议已在 `SIMPLE-DOCUMENT` 上落地（编辑区仍走 Cluffer undo），详见
 [document-model.md](document-model.md)。
 
 ## 1. 目标与边界
@@ -66,9 +67,10 @@ Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、
   `node-metrics` 注册表与 `DRAW-DOCUMENT`，编辑区与 document 视图共用文本/对象绘制
   （115 + 66 + 33 + 20 项审计）；只读 document 窗口（`M-x show-document-window`）
   可以把任一缓冲区/document 按节点显示（19 项审计）；插件列表已经默认是 document
-  view（builder 每次从注册表现建，37 项审计）。聊天/帮助见
+  view（builder 每次从注册表现建，37 项审计）；`SIMPLE-DOCUMENT` 的编辑走事务、
+  document 级撤销/重做（46 项审计）。聊天/帮助与编辑区写路径见
   `documentation/document-model.md` §6。
-- **审计**：`dev/audits/` 59 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
+- **审计**：`dev/audits/` 60 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
 
 逐条的时间、根因与当时的验证数字在 §8 的里程碑与 git 历史里；能力细节见
 `documentation/` 下各主题文档。
@@ -655,12 +657,38 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
   是绘制原语，不是布局引擎。
 - document 窗口的软换行、光标、选区、搜索；窗口不自动跟随源缓冲区（按 `g` 重画）。
 
+### 6.11 document 事务与 document 级撤销（2026-10-23，Phase 4 协议层）
+
+`code/document/transaction.lisp` + `undo.lisp`，只覆盖 `SIMPLE-DOCUMENT`：
+
+- **事务**：`WITH-DOCUMENT-TRANSACTION` 把一段编辑变成一个事务；没有显式打开时，
+  每条编辑方法自己包一层（`WITH-DOCUMENT-EDIT`），所以一次编辑仍是一条撤销步。
+- **记录逆操作**：事务按**节点索引**记下插入的节点、删掉的节点与替换的两侧
+  （`DOCUMENT-EDIT`），撤销时倒序应用；不需要整篇快照。
+- **一次提交**：一次事务只前进一步 revision、只跑一次监听者；出错时回滚正文与注解、
+  revision 不动、监听者不跑、事务不进历史。
+- **嵌套**：同一 document 的嵌套事务并进外层（一个撤销步）；跨 document 的嵌套报
+  `DOCUMENT-TRANSACTION-ERROR`，免得两份编辑日志交错。
+- **撤销/重做**：历史挂在 document 上（`+DOCUMENT-UNDO-LIMIT+` 默认 500），新编辑清掉
+  重做栈；撤销/重做各算一次变更（revision + 通知）。
+- **注解**：用事务开始时的快照恢复。删除正文时跨过它的 span 已被装饰算术剪掉，反向
+  插入文本不会带回来；快照能恢复它，但事务**之后**新加的注解会被一起回退。这是已知
+  取舍（注解级历史留给后续）。
+
+**验证**：`dev/audits/check-document-transaction.lisp` 46 项全过 —— 自由编辑 = 一个
+撤销步、多编辑合成、嵌套、回滚（正文/注解/revision/监听者/历史）、行内对象身份、
+替换、注解与 presentation 恢复、重做栈、空历史、历史上限、跨 document 报错。
+
+**还没做**：编辑区缓冲区的编辑命令仍走 Cluffer 的 undo；要等 document 写路径接管
+编辑（Phase 3/5 的剩余部分）之后，才能把「所有编辑走事务」和「连续打字合并」接上。
+
 ## 7. 下一步（按性价比）
 
 1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3 的
    renderer 注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语与只读 document 窗口已完成；
-   下一步是让聊天转录/帮助**默认**用自己的 document view（插件列表已经默认），并
-   决定 fundamental view 的布局是否也换成按节点排。
+   下一步是两件事之一：让聊天转录/帮助**默认**用自己的 document view（插件列表已经
+   默认），或者把编辑区缓冲区的编辑命令接到 document 事务/撤销上（Phase 4 的剩余
+   一半）。
 2. query-replace 与正则搜索。
 3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
@@ -697,7 +725,7 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
-| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计） |
+| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计）；Phase 4 协议层（`SIMPLE-DOCUMENT` 事务 + document 级撤销，46 项审计） |
 
 ### 最近保留的具体条目
 

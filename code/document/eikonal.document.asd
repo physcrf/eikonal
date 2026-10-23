@@ -22,4 +22,9 @@
                (:file "protocol")
                (:file "annotation")
                (:file "fragment")
-               (:file "simple-document")))
+               ;; 事务：document 的每次编辑都是一个事务（见 TRANSACTION.LISP）。
+               (:file "transaction")
+               (:file "simple-document")
+               ;; document 级撤销/重做（见 UNDO.LISP）；排在 SIMPLE-DOCUMENT 之后：
+               ;; 它用那里的编辑原语与 undo/redo 槽。
+               (:file "undo")))

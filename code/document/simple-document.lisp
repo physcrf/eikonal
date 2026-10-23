@@ -20,7 +20,10 @@
   ((%nodes :initarg :nodes :initform #() :accessor %simple-nodes)
    (%annotations :initarg :annotations :initform '() :accessor document-annotations)
    (%revision :initform 0 :accessor document-revision)
-   (%listeners :initform '() :accessor %listeners))
+   (%listeners :initform '() :accessor %listeners)
+   ;; Committed transactions, newest first (see UNDO.LISP).
+   (%undo-stack :initform '() :accessor %simple-undo-stack)
+   (%redo-stack :initform '() :accessor %simple-redo-stack))
   (:documentation
    "A document held directly in memory: a vector of nodes plus annotations and
 change listeners."))
@@ -150,62 +153,106 @@ The list keeps its newest-first order."
               when mapped
                 collect mapped)))
 
+;;; ---------------------------------------------------------------------------
+;;; The edit primitives
+;;;
+;;; These do the vector splice and the annotation arithmetic, and nothing else:
+;;; no revision bump, no listener call, no history.  The public methods below
+;;; wrap them in a transaction and record an edit; UNDO.LISP applies them with
+;;; the direction reversed.
+;;; ---------------------------------------------------------------------------
+
+(defun %simple-insert-at (document index nodes)
+  "Insert the vector NODES before node INDEX.  Answers nothing useful; the
+caller (or the undo layer) knows what it inserted."
+  (let ((old (%simple-nodes document)))
+    (setf (%simple-nodes document)
+          (concatenate 'vector (subseq old 0 index) nodes (subseq old index)))
+    (map-document-annotations
+     document
+     (lambda (annotation)
+       (map-annotation-after-insertion annotation
+                                       (make-document-position index 0)
+                                       (length nodes))))
+    index))
+
+(defun %simple-delete-at (document start end)
+  "Delete nodes START .. END (end exclusive) and answer them as a vector."
+  (let* ((old (%simple-nodes document))
+         (removed (subseq old start end)))
+    (setf (%simple-nodes document)
+          (concatenate 'vector (subseq old 0 start) (subseq old end)))
+    (map-document-annotations
+     document
+     (lambda (annotation)
+       (map-annotation-after-deletion
+        annotation
+        (make-document-range (make-document-position start 0)
+                             (make-document-position end 0)))))
+    removed))
+
+;;; ---------------------------------------------------------------------------
+;;; Editing (transactional)
+;;; ---------------------------------------------------------------------------
+
 (defmethod document-insert ((document simple-document) position nodes)
   "Insert NODES before the node at POSITION's index.  The new nodes become one
 contiguous run of nodes there, and annotations move as ANNOTATION-MAPPING says:
 text inserted inside a span joins it, text inserted at either end stays
-outside."
-  (let* ((index (check-node-boundary document position))
-         (old (%simple-nodes document))
-         (new (coerce (%normalize-nodes (coerce nodes 'list)) 'vector))
-         (count (length new)))
-    (setf (%simple-nodes document)
-          (concatenate 'vector (subseq old 0 index) new (subseq old index)))
-    (map-document-annotations
-     document
-     (lambda (annotation)
-       (map-annotation-after-insertion annotation position count)))
-    (note-document-change document)
-    (make-document-position (+ index count) 0)))
+outside.
+
+The edit is one transaction (one revision, one listener call, one undo step)
+even when the caller did not open one."
+  (with-document-edit (document)
+    (let* ((index (check-node-boundary document position))
+           (new (coerce (%normalize-nodes (coerce nodes 'list)) 'vector))
+           (count (length new)))
+      (%simple-insert-at document index new)
+      (document-note-edit
+       document
+       (make-document-edit :kind :insert
+                           :start index
+                           :end (+ index count)
+                           :nodes (coerce new 'list)))
+      (make-document-position (+ index count) 0))))
 
 (defmethod document-delete ((document simple-document) range)
   "Delete the whole nodes in RANGE, whose endpoints must be boundaries."
-  (let* ((start (document-range-start range))
-         (end (document-range-end range))
-         (start-index (check-node-boundary document start))
-         (end-index (check-node-boundary document end)))
-    (when (> start-index end-index)
-      (error 'document-boundary-error :document document :position start))
-    (let ((old (%simple-nodes document)))
-      (setf (%simple-nodes document)
-            (concatenate 'vector (subseq old 0 start-index) (subseq old end-index)))
-      (map-document-annotations
-       document
-       (lambda (annotation)
-         (map-annotation-after-deletion annotation range)))
-      (note-document-change document)
-      (make-document-position start-index 0))))
+  (with-document-edit (document)
+    (let* ((start (document-range-start range))
+           (end (document-range-end range))
+           (start-index (check-node-boundary document start))
+           (end-index (check-node-boundary document end)))
+      (when (> start-index end-index)
+        (error 'document-boundary-error :document document :position start))
+      (let ((removed (%simple-delete-at document start-index end-index)))
+        (document-note-edit
+         document
+         (make-document-edit :kind :delete
+                             :start start-index
+                             :end end-index
+                             :removed (coerce removed 'list)))
+        (make-document-position start-index 0)))))
 
 (defmethod document-replace ((document simple-document) range nodes)
   "Replace the whole nodes in RANGE with NODES.  Annotations map through the
 deletion and then through the insertion, the same order a region replacement in
 the buffer applies them."
-  (let* ((start (document-range-start range))
-         (end (document-range-end range))
-         (start-index (check-node-boundary document start))
-         (end-index (check-node-boundary document end)))
-    (when (> start-index end-index)
-      (error 'document-boundary-error :document document :position start))
-    (let* ((old (%simple-nodes document))
-           (new (coerce (%normalize-nodes (coerce nodes 'list)) 'vector))
-           (count (length new)))
-      (setf (%simple-nodes document)
-            (concatenate 'vector (subseq old 0 start-index) new (subseq old end-index)))
-      (map-document-annotations
-       document
-       (lambda (annotation)
-         (map-annotation-after-insertion
-          (map-annotation-after-deletion annotation range)
-          start count)))
-      (note-document-change document)
-      (make-document-position (+ start-index count) 0))))
+  (with-document-edit (document)
+    (let* ((start (document-range-start range))
+           (end (document-range-end range))
+           (start-index (check-node-boundary document start))
+           (end-index (check-node-boundary document end)))
+      (when (> start-index end-index)
+        (error 'document-boundary-error :document document :position start))
+      (let* ((new (coerce (%normalize-nodes (coerce nodes 'list)) 'vector))
+             (removed (%simple-delete-at document start-index end-index)))
+        (%simple-insert-at document start-index new)
+        (document-note-edit
+         document
+         (make-document-edit :kind :replace
+                             :start start-index
+                             :end end-index
+                             :nodes (coerce new 'list)
+                             :removed (coerce removed 'list)))
+        (make-document-position (+ start-index (length new)) 0)))))

@@ -1,0 +1,169 @@
+;;; Document-level undo and redo.
+;;;
+;;; A committed transaction (TRANSACTION.LISP) records what it inserted and what
+;;; it removed, so it can be walked backwards and forwards without keeping a
+;;; copy of the whole document.  The undo and redo stacks live on the document
+;;; (SIMPLE-DOCUMENT has them) and hold transactions, newest first.
+;;;
+;;; **Annotations come from the transaction snapshot, not from the arithmetic.**
+;;; ADJUST-DECORATIONS-FOR-DELETION collapses a span that covered deleted text;
+;;; re-inserting the text does not bring the span back.  Undo therefore restores
+;;; the annotation list that was current when the transaction started.  The
+;;; trade-off: an annotation added *after* that transaction is not preserved by
+;;; undoing it.  Spans that are document content (rich text) are the ones that
+;;; matter here; a producer of derived annotations (a syntax analyzer) can add
+;;; them again.  The plan puts annotation-level history in Phase 4's follow-up.
+;;;
+;;; The undo stack is per document and capped by +DOCUMENT-UNDO-LIMIT+; a new
+;;; edit drops the redo stack (Emacs behaviour).
+(cl:in-package #:eikonal.document)
+
+(defparameter +document-undo-limit+ 500
+  "How many committed transactions one document keeps for undo.")
+
+(defgeneric document-undo (document)
+  (:documentation
+   "Undo the document's most recent committed transaction.  Answers true when
+something was undone, NIL when the history is empty.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
+(defgeneric document-redo (document)
+  (:documentation
+   "Redo the transaction last undone.  Answers true when something was redone.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
+(defgeneric document-undoable-p (document)
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
+(defgeneric document-redoable-p (document)
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
+(defgeneric document-clear-undo-history (document)
+  (:documentation "Forget every undo and redo step of DOCUMENT.")
+  (:method ((document t))
+    document))
+
+;;; ---------------------------------------------------------------------------
+;;; Applying an edit in either direction
+;;; ---------------------------------------------------------------------------
+
+(defun apply-edit-forward (document edit)
+  "Put EDIT's change back: used by redo."
+  (ecase (document-edit-kind edit)
+    (:insert
+     (%simple-insert-at document
+                        (document-edit-start edit)
+                        (coerce (document-edit-nodes edit) 'vector)))
+    (:delete
+     (%simple-delete-at document
+                        (document-edit-start edit)
+                        (document-edit-end edit)))
+    (:replace
+     ;; Forward: remove what the replace put there (END is the old end, and the
+     ;; inverse-undo has restored exactly that many nodes).
+     (%simple-delete-at document
+                        (document-edit-start edit)
+                        (document-edit-end edit))
+     (%simple-insert-at document
+                        (document-edit-start edit)
+                        (coerce (document-edit-nodes edit) 'vector)))))
+
+(defun apply-edit-backward (document edit)
+  "Take EDIT's change back: used by undo and rollback."
+  (ecase (document-edit-kind edit)
+    (:insert
+     (%simple-delete-at document
+                        (document-edit-start edit)
+                        (document-edit-end edit)))
+    (:delete
+     (%simple-insert-at document
+                        (document-edit-start edit)
+                        (coerce (document-edit-removed edit) 'vector)))
+    (:replace
+     ;; Backward: remove the nodes the replace INSERTED (not END - a replace that
+     ;; removed two nodes and inserted one has END = START + 2 but one node to
+     ;; delete), then put the removed ones back.
+     (%simple-delete-at document
+                        (document-edit-start edit)
+                        (+ (document-edit-start edit)
+                           (length (document-edit-nodes edit))))
+     (%simple-insert-at document
+                        (document-edit-start edit)
+                        (coerce (document-edit-removed edit) 'vector)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Commit / rollback for SIMPLE-DOCUMENT
+;;; ---------------------------------------------------------------------------
+
+(defmethod document-transaction-commit ((document simple-document)
+                                        (transaction document-transaction))
+  (setf (document-transaction-annotations-after transaction)
+        (document-annotations document))
+  (setf (document-transaction-committed-p transaction) t)
+  (when (document-transaction-edits transaction)
+    (push transaction (%simple-undo-stack document))
+    (setf (%simple-redo-stack document) '())
+    (when (> (length (%simple-undo-stack document)) +document-undo-limit+)
+      (setf (%simple-undo-stack document)
+            (subseq (%simple-undo-stack document) 0 +document-undo-limit+)))
+    (note-document-change document))
+  document)
+
+(defmethod document-transaction-rollback ((document simple-document)
+                                          (transaction document-transaction))
+  ;; Newest first is exactly the reverse order the inverses need.
+  (dolist (edit (document-transaction-edits transaction))
+    (apply-edit-backward document edit))
+  (setf (document-annotations document)
+        (document-transaction-annotations-before transaction))
+  (setf (document-transaction-committed-p transaction) nil)
+  document)
+
+;;; ---------------------------------------------------------------------------
+;;; Undo / redo
+;;; ---------------------------------------------------------------------------
+
+(defmethod document-undo ((document simple-document))
+  (when (current-document-transaction document)
+    (error "撤销不能在打开的 document 事务里进行。"))
+  (let ((transaction (pop (%simple-undo-stack document))))
+    (when transaction
+      (dolist (edit (document-transaction-edits transaction))
+        (apply-edit-backward document edit))
+      (setf (document-annotations document)
+            (document-transaction-annotations-before transaction))
+      (push transaction (%simple-redo-stack document))
+      (note-document-change document)
+      t)))
+
+(defmethod document-redo ((document simple-document))
+  (when (current-document-transaction document)
+    (error "重做不能在打开的 document 事务里进行。"))
+  (let ((transaction (pop (%simple-redo-stack document))))
+    (when transaction
+      (dolist (edit (reverse (document-transaction-edits transaction)))
+        (apply-edit-forward document edit))
+      (setf (document-annotations document)
+            (document-transaction-annotations-after transaction))
+      (push transaction (%simple-undo-stack document))
+      (note-document-change document)
+      t)))
+
+(defmethod document-undoable-p ((document simple-document))
+  (not (null (%simple-undo-stack document))))
+
+(defmethod document-redoable-p ((document simple-document))
+  (not (null (%simple-redo-stack document))))
+
+(defmethod document-clear-undo-history ((document simple-document))
+  (setf (%simple-undo-stack document) '()
+        (%simple-redo-stack document) '())
+  document)
