@@ -737,6 +737,33 @@
          (string= (plain-of buffer) "abc")
          (plain-of buffer)))
 
+;;; 粘贴（INSERT-FRAGMENT）也走 document 插入：事务里算一条编辑。
+(let* ((fragment (eikonal.document:make-document-fragment
+                  :nodes (list (eikonal.document:make-text-run "XY"))))
+       (buffer (make-buffer "ab"))
+       (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (b) (declare (ignore b)) (incf calls)))
+  (eikonal.document:with-document-transaction (buffer)
+    (eikonal.base:insert-fragment buffer fragment))
+  (check "insert-fragment 在事务里只通知一次"
+         (= calls 1))
+  (check "insert-fragment 的正文"
+         (string= (plain-of buffer) "abXY")
+         (plain-of buffer)))
+
+(let* ((fragment (eikonal.document:make-document-fragment
+                  :nodes (list (eikonal.document:make-text-run "XY"))))
+       (buffer (make-buffer "ab")))
+  (handler-case
+      (eikonal.document:with-document-transaction (buffer)
+        (eikonal.base:insert-fragment buffer fragment)
+        (error "boom"))
+    (error () nil))
+  (check "insert-fragment 回滚恢复正文"
+         (string= (plain-of buffer) "ab")
+         (plain-of buffer)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 7. `.eik` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------

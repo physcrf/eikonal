@@ -278,7 +278,8 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 编辑命令**绝大多数**改用这条写路径：删除（`COM-DELETE`）调 `DOCUMENT-DELETE`；
 打字（`COM-INSERT-ITEM` / `COM-OPEN-LINE`）调 `DOCUMENT-INSERT`；`.eik`/对象插入
 （`INSERT-CHARACTERS`、`INSERT-DOCUMENT-OBJECT`）、帮助/编辑工具与补全替换都改走
-`INSERT-NODES-AT-CURSOR`（共享节点 -> item 与装饰算术）；大小写变换（`COM-CHANGE-CASE`）
+`INSERT-NODES-AT-CURSOR`（共享节点 -> item 与装饰算术）；粘贴（`INSERT-FRAGMENT`）也改
+走它，片段注解仍落成目标缓冲区上的 decoration；大小写变换（`COM-CHANGE-CASE`）
 按区间取文本、`DOCUMENT-REPLACE` 回去（装饰原样放回），`ALIGN-CURSORS` 与聊天输入框
 的整段替换也走节点插入。只剩表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与
 表达式结构变换/transpose 等命令还直接驱动 text.editing/Cluffer；undo 也还是 Cluffer 的，
@@ -399,9 +400,10 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   补全替换都改走 `INSERT-NODES-AT-CURSOR` / `DOCUMENT-REPLACE`。
 - 已扩展：大小写变换（按区间换文本、装饰原样放回）、`ALIGN-CURSORS`、聊天输入框的
   整段替换也走 document 写路径。
-- 缓冲区也支持显式的 `WITH-DOCUMENT-TRANSACTION`：编辑按 **document position** 记
-  逆操作，嵌套事务并进外层，提交只通知一次，出错按逆操作回滚正文并恢复装饰快照；
-  `DOCUMENT-ADD-CHANGE-LISTENER` 在缓冲区上也实现了（普通编辑直接通知，事务里一次）。
+- 缓冲区也支持显式的 `WITH-DOCUMENT-TRANSACTION`：编辑按**缓冲区 (行,列)**记逆操作
+  （行尾插入的 document position 会两端重合，位置不够用），嵌套事务并进外层，提交只
+  通知一次，出错按逆操作回滚正文并恢复装饰快照；`DOCUMENT-ADD-CHANGE-LISTENER` 在
+  缓冲区上也实现了（普通编辑直接通知，事务里一次）。
 - 还没做：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令、把**命令**包进
   document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
 

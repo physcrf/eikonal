@@ -26,19 +26,6 @@
 (cl:in-package #:eikonal.base)
 
 ;;; ---------------------------------------------------------------------------
-;;; Fragment -> buffer items
-;;; ---------------------------------------------------------------------------
-
-(defun fragment-buffer-items (fragment)
-  "The items FRAGMENT would put into a buffer.  The conversion itself lives in
-DOCUMENT-ADAPTER.LISP, next to the projection that produced the nodes."
-  (%node-sequence-items (doc:document-fragment-nodes fragment)))
-
-(defun fragment-shape-text (fragment)
-  "One character per item of FRAGMENT, for the decoration arithmetic."
-  (%node-sequence-shape-text (doc:document-fragment-nodes fragment)))
-
-;;; ---------------------------------------------------------------------------
 ;;; Fragment positions -> buffer locations
 ;;; ---------------------------------------------------------------------------
 
@@ -107,18 +94,16 @@ the paste is no worse than before."
   "Insert FRAGMENT at BUFFER's point and answer (values START END), where START
 and END are (LINE COLUMN) lists describing the inserted range.
 
-The nodes go in as Cluffer items (so undo records them like typing), the
-buffer's existing decorations move over the insertion, and the fragment's
-annotations become decorations over the inserted range.  Fragment annotations
-are newest first; they are added oldest first so the newest still wins in
-LINE-DECORATION-LIST."
+The nodes go in through INSERT-NODES-AT-CURSOR (the same node -> item and
+decoration arithmetic as typing), so undo/listeners see one ordinary document
+edit; the fragment's annotations become decorations over the inserted range.
+Fragment annotations are newest first; they are added oldest first so the newest
+still wins in LINE-DECORATION-LIST."
   (let* ((point (edit:point buffer))
          (line (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point))
-         (items (fragment-buffer-items fragment))
-         (shape (fragment-shape-text fragment)))
-    (edit:insert-items point items)
-    (adjust-decorations-for-string-insertion buffer line column shape)
+         (column (eikonal.cluffer:cursor-position point)))
+    (insert-nodes-at-cursor buffer point
+                            (doc:document-fragment-nodes fragment))
     (dolist (annotation (reverse (doc:document-fragment-annotations fragment)))
       (multiple-value-bind (start-line start-column)
           (fragment-position-buffer-location

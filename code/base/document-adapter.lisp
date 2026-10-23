@@ -354,16 +354,21 @@ characters has no gap inside it."
 
 (defstruct (buffer-document-edit
              (:constructor make-buffer-document-edit
-                 (&key kind before after nodes removed)))
-  "One document edit on a buffer, described by document positions.
+                 (&key kind start-line start-column end-line end-column
+                       nodes removed)))
+  "One document edit on a buffer, described by buffer (line, column) locations.
 
-BEFORE/AFTER are the gaps around the inserted text (for :insert/:replace), so
-undo can delete exactly that range even when the text merged into a run; REMOVED
+The range is the buffer region the edit changed: for :insert/:replace it runs
+from the old point to where the cursor ended, so undo can delete exactly the
+inserted items even when the text merged into a run or sat at a line end (a
+document position would canonicalize both ends to the same gap there).  REMOVED
 holds the nodes a delete/replace took out.  Used only by explicit
 WITH-DOCUMENT-TRANSACTION; normal edits go straight to the listeners."
   (kind :insert)
-  (before nil)
-  (after nil)
+  (start-line 0 :type (integer 0 *))
+  (start-column 0 :type (integer 0 *))
+  (end-line 0 :type (integer 0 *))
+  (end-column 0 :type (integer 0 *))
   (nodes '())
   (removed '()))
 
@@ -391,31 +396,35 @@ document position.  CURSOR ends up after the inserted nodes.
          (items (%node-sequence-items nodes))
          (shape (%node-sequence-shape-text nodes))
          (line (eikonal.cluffer:line-number cursor))
-         (column (eikonal.cluffer:cursor-position cursor))
-         (before (buffer-document-position buffer line column)))
+         (column (eikonal.cluffer:cursor-position cursor)))
     (if (null items)
-        before
+        (values (buffer-document-position buffer line column) line column)
         (progn
           (edit:insert-items cursor items)
           (adjust-decorations-for-string-insertion buffer line column shape)
-          (let ((after (buffer-document-position
-                        buffer
-                        (eikonal.cluffer:line-number cursor)
-                        (eikonal.cluffer:cursor-position cursor))))
+          (let ((after-line (eikonal.cluffer:line-number cursor))
+                (after-column (eikonal.cluffer:cursor-position cursor)))
             (when record
               (%note-buffer-edit
                buffer
-               (make-buffer-document-edit :kind :insert :before before
-                                          :after after :nodes nodes)))
-            after)))))
+               (make-buffer-document-edit
+                :kind :insert
+                :start-line line :start-column column
+                :end-line after-line :end-column after-column
+                :nodes nodes)))
+            (values (buffer-document-position buffer after-line after-column)
+                    after-line after-column))))))
+
+(defun %insert-nodes-at-locations (buffer line column nodes &key (record t))
+  (check-buffer-writable buffer)
+  (let ((cursor (edit:clone-cursor (edit:point buffer))))
+    (edit:move-cursor-to-line cursor line column)
+    (insert-nodes-at-cursor buffer cursor nodes :record record)))
 
 (defun %buffer-insert-at-position (buffer position nodes &key (record t))
-  (check-buffer-writable buffer)
   (multiple-value-bind (line column)
       (document-position-buffer-location buffer position)
-    (let ((cursor (edit:clone-cursor (edit:point buffer))))
-      (edit:move-cursor-to-line cursor line column)
-      (insert-nodes-at-cursor buffer cursor nodes :record record))))
+    (%insert-nodes-at-locations buffer line column nodes :record record)))
 
 (defmethod doc:document-insert ((buffer standard-buffer) position nodes)
   "Insert NODES at POSITION in BUFFER.
@@ -425,8 +434,24 @@ item each; the buffer's decorations move as they do for typed text or a paste.
 Answers the position after the inserted nodes."
   (%buffer-insert-at-position buffer position nodes))
 
-(defun %delete-buffer-range (buffer range)
+(defun %delete-buffer-locations (buffer start-line start-column
+                                         end-line end-column)
   (check-buffer-writable buffer)
+  (if (and (= start-line end-line) (= start-column end-column))
+      (buffer-document-position buffer start-line start-column)
+      (let ((start-cursor (edit:clone-cursor (edit:point buffer)))
+            (end-cursor (edit:clone-cursor (edit:point buffer))))
+        (edit:move-cursor-to-line start-cursor start-line start-column)
+        (edit:move-cursor-to-line end-cursor end-line end-column)
+        (edit:delete start-cursor end-cursor :forward)
+        (adjust-decorations-for-region-deletion
+         buffer start-line start-column end-line end-column)
+        (buffer-document-position
+         buffer
+         (eikonal.cluffer:line-number start-cursor)
+         (eikonal.cluffer:cursor-position start-cursor)))))
+
+(defun %delete-buffer-range (buffer range)
   (let* ((start (doc:document-range-start range))
          (end (doc:document-range-end range)))
     (unless (doc:position<= start end)
@@ -435,21 +460,8 @@ Answers the position after the inserted nodes."
         (document-position-buffer-location buffer start)
       (multiple-value-bind (end-line end-column)
           (document-position-buffer-location buffer end)
-        (if (doc:position= start end)
-            start
-            (let ((start-cursor (edit:clone-cursor (edit:point buffer)))
-                  (end-cursor (edit:clone-cursor (edit:point buffer))))
-              (edit:move-cursor-to-line start-cursor start-line start-column)
-              (edit:move-cursor-to-line end-cursor end-line end-column)
-              (edit:delete start-cursor end-cursor :forward)
-              (adjust-decorations-for-region-deletion
-               buffer start-line start-column end-line end-column)
-              ;; Canonical: after deleting to the end of a run the old start may
-              ;; point past the new text; the cursor knows the real gap.
-              (buffer-document-position
-               buffer
-               (eikonal.cluffer:line-number start-cursor)
-               (eikonal.cluffer:cursor-position start-cursor))))))))
+        (%delete-buffer-locations buffer start-line start-column
+                                  end-line end-column)))))
 
 (defmethod doc:document-delete ((buffer standard-buffer) range)
   "Delete the whole nodes in RANGE, whose endpoints must be boundaries.
@@ -459,15 +471,23 @@ Answers the position where they were."
     (if (null transaction)
         (prog1 (%delete-buffer-range buffer range)
           (notify-buffer-document-change buffer))
-        (let* ((start (doc:document-range-start range))
-               (removed (doc:document-fragment-nodes
-                         (doc:document-fragment buffer range)))
-               (after (%delete-buffer-range buffer range)))
-          (doc:document-note-edit
-           buffer
-           (make-buffer-document-edit :kind :delete :before start
-                                      :after after :removed removed))
-          after))))
+        (let ((start (doc:document-range-start range))
+              (end (doc:document-range-end range)))
+          (multiple-value-bind (start-line start-column)
+              (document-position-buffer-location buffer start)
+            (multiple-value-bind (end-line end-column)
+                (document-position-buffer-location buffer end)
+              (let* ((removed (doc:document-fragment-nodes
+                               (doc:document-fragment buffer range)))
+                     (after (%delete-buffer-range buffer range)))
+                (doc:document-note-edit
+                 buffer
+                 (make-buffer-document-edit
+                  :kind :delete
+                  :start-line start-line :start-column start-column
+                  :end-line end-line :end-column end-column
+                  :removed removed))
+                after)))))))
 
 (defmethod doc:document-replace ((buffer standard-buffer) range nodes)
   "Replace the whole nodes in RANGE with NODES.  Answers the position after the
@@ -478,27 +498,32 @@ inserted nodes."
          (nodes (%normalize-buffer-document-nodes nodes)))
     (unless (doc:position<= start end)
       (error 'doc:document-boundary-error :document buffer :position start))
-    (document-position-buffer-location buffer start)
-    (document-position-buffer-location buffer end)
-    ;; Validate that every node can become an item BEFORE deleting anything.
-    (%node-sequence-items nodes)
-    (%node-sequence-shape-text nodes)
-    (let ((transaction (doc:current-document-transaction buffer)))
-      (if (null transaction)
-          (prog1 (let ((after (%delete-buffer-range buffer range)))
-                   (%buffer-insert-at-position buffer after nodes :record nil))
-            (notify-buffer-document-change buffer))
-          (let ((removed (doc:document-fragment-nodes
-                          (doc:document-fragment buffer range))))
-            (let* ((delete-after (%delete-buffer-range buffer range))
-                   (after (%buffer-insert-at-position buffer delete-after nodes
-                                                      :record nil)))
-              (doc:document-note-edit
-               buffer
-               (make-buffer-document-edit :kind :replace :before delete-after
-                                          :after after :nodes nodes
-                                          :removed removed))
-              after))))))
+    (multiple-value-bind (start-line start-column)
+        (document-position-buffer-location buffer start)
+      (document-position-buffer-location buffer end)
+      ;; Validate that every node can become an item BEFORE deleting anything.
+      (%node-sequence-items nodes)
+      (%node-sequence-shape-text nodes)
+      (let ((transaction (doc:current-document-transaction buffer)))
+        (if (null transaction)
+            (prog1
+                (let ((after (%delete-buffer-range buffer range)))
+                  (%buffer-insert-at-position buffer after nodes :record nil))
+              (notify-buffer-document-change buffer))
+            (let ((removed (doc:document-fragment-nodes
+                            (doc:document-fragment buffer range))))
+              (let ((delete-after (%delete-buffer-range buffer range)))
+                (multiple-value-bind (after after-line after-column)
+                    (%buffer-insert-at-position buffer delete-after nodes
+                                                :record nil)
+                  (doc:document-note-edit
+                   buffer
+                   (make-buffer-document-edit
+                    :kind :replace
+                    :start-line start-line :start-column start-column
+                    :end-line after-line :end-column after-column
+                    :nodes nodes :removed removed))
+                  after))))))))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -523,22 +548,32 @@ inserted nodes."
 (defun apply-buffer-edit-backward (buffer edit)
   (ecase (buffer-document-edit-kind edit)
     (:insert
-     (%delete-buffer-range
+     (%delete-buffer-locations
       buffer
-      (doc:make-document-range (buffer-document-edit-before edit)
-                               (buffer-document-edit-after edit))))
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-end-line edit)
+      (buffer-document-edit-end-column edit)))
     (:delete
-     (%buffer-insert-at-position buffer (buffer-document-edit-before edit)
-                                 (buffer-document-edit-removed edit)
-                                 :record nil))
-    (:replace
-     (%delete-buffer-range
+     (%insert-nodes-at-locations
       buffer
-      (doc:make-document-range (buffer-document-edit-before edit)
-                               (buffer-document-edit-after edit)))
-     (%buffer-insert-at-position buffer (buffer-document-edit-before edit)
-                                 (buffer-document-edit-removed edit)
-                                 :record nil))))
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-removed edit)
+      :record nil))
+    (:replace
+     (%delete-buffer-locations
+      buffer
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-end-line edit)
+      (buffer-document-edit-end-column edit))
+     (%insert-nodes-at-locations
+      buffer
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-removed edit)
+      :record nil))))
 
 (defmethod doc:document-transaction-commit ((buffer standard-buffer)
                                             (transaction doc:document-transaction))
