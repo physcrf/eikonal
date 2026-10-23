@@ -1138,34 +1138,26 @@ no native transformation to map the coordinates with."
         (eikonal.clim:note-text-input-position port pane x y width height)))))
 
 (defun draw-text-segment (pane segment baseline)
-  (let ((ink (segment-ink segment))
-        (background (segment-background segment))
-        (presentation (segment-presentation segment)))
-    ;; A background is painted behind the segment's box first, so that a
-    ;; highlighted span reads as one block.
-    ;; SEGMENT-X is relative to the row, so the margin is added once, here and in
-    ;; the caret, and subtracted again wherever a pixel is turned into an item.
-    (let ((x (+ (line-inset pane) (segment-x segment))))
-      (when background
-        (eikonal.clim:draw-rectangle* pane
-                              x
-                              (- baseline (segment-ascent segment))
-                              (+ x (segment-width segment))
-                              (+ baseline (segment-descent segment))
-                              :filled t :ink background))
-      (eikonal.clim:with-drawing-options (pane :text-style (segment-style segment))
-        (if (null ink)
-            (eikonal.clim:draw-text* pane (segment-string segment) x baseline)
-            (eikonal.clim:with-drawing-options (pane :ink ink)
-              (eikonal.clim:draw-text* pane (segment-string segment) x baseline))))
-      ;; A run with a presentation object is presented the way an inline object
-      ;; is: drawn by its own attributes first, and recorded over the same box.
-      (when presentation
-        (clim-base:present-text-span presentation pane
-                                     x
-                                     (- baseline (segment-ascent segment))
-                                     (+ x (segment-width segment))
-                                     (+ baseline (segment-descent segment)))))))
+  "Draw one text SEGMENT at BASELINE through the text-run renderer.
+
+The segment is the view's measurement of a run (its style, ink, background and
+presentation already resolved from decorations); RENDER-TEXT is the same
+primitive a document view uses for a text-run node, so a run looks the same in
+the editor and in a panel.  SEGMENT-X is relative to the row, so the margin is
+added once, here and in the caret, and subtracted again wherever a pixel is
+turned into an item."
+  (clim-base:render-text pane (segment-string segment)
+                         (+ (line-inset pane) (segment-x segment))
+                         baseline
+                         :text-style (segment-style segment)
+                         :ink (segment-ink segment)
+                         :background-ink (segment-background segment)
+                         :presentation (segment-presentation segment)
+                         ;; The segment already carries the measured box; do not
+                         ;; measure the same string again for every repaint.
+                         :width (segment-width segment)
+                         :ascent (segment-ascent segment)
+                         :descent (segment-descent segment)))
 
 (defmethod draw-line (pane (analyzer output-history) contents line-number)
   "Draw one line from its layout, display row by display row, and the cursor over
@@ -1184,11 +1176,12 @@ the item it is on."
             (:text (draw-text-segment pane segment baseline))
             (:object
              ;; Presented, not merely drawn: an object in a line reaches the
-             ;; screen the same way the text around it does.
-             (clim-base:present-inline-object (segment-object segment) pane
-                                              (+ (line-inset pane) (segment-x segment))
-                                              baseline
-                                              (segment-ascent segment)))))))
+             ;; screen the same way the text around it does, through the same
+             ;; entry point a document view uses for an inline-object node.
+             (clim-base:render-inline-object (segment-object segment) pane
+                                             (+ (line-inset pane) (segment-x segment))
+                                             baseline
+                                             (segment-ascent segment)))))))
     ;; Grey placeholder for an empty buffer (the chat input uses it; the editor leaves
     ;; it NIL). First empty line only; it is decoration, not part of the layout, hit
     ;; testing or the caret geometry.

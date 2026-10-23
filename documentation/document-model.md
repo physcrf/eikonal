@@ -1,6 +1,7 @@
 # eikonal 文档模型（Document Model）
 
-> 2026-10-23。**Phase 0、Phase 1、Phase 2 已实现；Phase 3 未开始。** `eikonal.document`
+> 2026-10-23。**Phase 0、Phase 1、Phase 2 已实现；Phase 3 进行中（第一步已落地）。**
+> `eikonal.document`
 > 已有 node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
 > 实现了节点/位置的**只读**投影，注解则可读可写（decorations 是注解协议的过渡实现）；
 > kill ring 存 `document-fragment`；`.eik` 从 document 层（节点 + 注解）序列化，
@@ -312,10 +313,30 @@ eikonal.api / 插件
 
 ### Phase 3：renderer 统一
 
-- 加 `render-node` / `node-metrics` 注册表。
-- `fundamental-view` 变成 text-run renderer；图片/公式由插件 renderer 画。
-- 聊天转录、帮助、插件列表逐步变成 document view。
-- 验收：同一个 document 能在编辑区/聊天/帮助显示；没有第二份正文。
+**进行中（2026-10-23 第一步）。**
+
+已完成：
+
+- `render-node` / `node-metrics` 注册表（`eikonal.editor.base` 的
+  `code/gui/clim-esa/base/renderer.lisp`）：core 提供 text-run / line-break /
+  inline-object / block，插件给新节点类加方法；
+- 编辑区的文本 segment 与行内对象改走与 document 视图**同一组**原语
+  （`RENDER-TEXT` / `RENDER-INLINE-OBJECT`），fundamental view 不再自己写一份
+  “怎么画文本”；
+- `DRAW-DOCUMENT`：直接把 document 的节点序列画到流上，注解按 span 解析成
+  样式/颜色/底色/presentation，文本 run 在注解端点处切开；没有软换行，块级节点
+  明确报错（缓冲区里也还没有 block 节点）。
+- 验收这一半：`dev/audits/check-render-nodes.lisp`（20 项）—— 度量、文本墨迹、
+  两行排版、注解颜色/底色、行内对象、block、同一个 document 画两遍像素一致且
+  document 不变。
+
+还没做：
+
+- 面板（聊天转录、帮助、插件列表）切成 document view；需要一个能装
+  “document + view state”的窗格，而不是现在的 buffer 窗格。
+- fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout），没有
+  改成按节点布局；它目前共享的是绘制原语，不是布局引擎。
+- document 视图的软换行、光标、选区。
 
 ### Phase 4：transaction + undo
 

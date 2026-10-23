@@ -124,4 +124,20 @@
    #:box-object-width
    #:box-object-ascent
    #:box-object-descent
-   #:make-box-object))
+   #:make-box-object
+   ;; Node renderers: one way to draw a document node (see RENDERER.LISP).  The
+   ;; editor's text segments go through RENDER-TEXT, and a document view draws
+   ;; its node sequence through NODE-METRICS / RENDER-NODE / DRAW-DOCUMENT.
+   #:render-context
+   #:make-render-context
+   #:render-context-text-style
+   #:render-context-ink
+   #:render-context-background-ink
+   #:render-context-presentation
+   #:render-context-attributes
+   #:text-render-metrics
+   #:render-text
+   #:render-inline-object
+   #:node-metrics
+   #:render-node
+   #:draw-document))

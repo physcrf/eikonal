@@ -38,6 +38,9 @@
                (:file "cjk-font")
                (:file "inline-object")
                (:file "document")
+               ;; 节点渲染注册表：text-run / line-break / inline-object / block 的
+               ;; 度量与绘制，以及从一个 document 直接画（见 RENDERER.LISP）。
+               (:file "renderer")
                (:file "eikonal.clim.view")
                (:file "esa-buffer")
                (:file "text-pane")
