@@ -3,13 +3,13 @@
 ;;; Phase 5 的起点。消息本体还是 CHAT-MESSAGE（角色、正文、种类、耗时……），这里只是给它
 ;;; 一个节点形状，好让一个会话能作为 document 被 DRAW-DOCUMENT 画出来：
 ;;;
-;;;   子节点 = 角色行（User / Assistant / System）+ 正文按行切开的 text-run + 空行
+;;;   子节点 = 角色行（User / Assistant / System + 种类/streaming 标记）+
+;;;            Markdown 各块（text-run / line-break，粗体/斜体/代码落成节点属性）+
+;;;            末尾空行
 ;;;
-;;; 块节点的默认 RENDER-NODE 就是把子节点竖着叠（见 GUI 的 RENDERER.LISP），所以这里
-;;; 不需要任何 CLIM 代码。正文暂按纯文本行放；Markdown 的 run 化留给 Phase 5 的下一步。
-;;;
-;;; 正文里的换行留在行切分里；`node-plain-text` 仍然回答消息原文（不是「角色行 + 正文」），
-;;; 这样 document 的纯文本投影还是对话内容本身。
+;;; 块节点的默认 RENDER-NODE 按行排子节点（见 GUI 的 RENDERER.LISP），所以这里不需要
+;;; 任何 CLIM 代码。`node-plain-text` 仍然回答消息原文（不是「角色行 + 正文」），这样
+;;; document 的纯文本投影还是对话内容本身。
 (cl:in-package #:eikonal.chat)
 
 ;;; ---------------------------------------------------------------------------
@@ -89,16 +89,25 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
     (t
      (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
 
+(defun message-node-header-label (message &key live)
+  "角色行：角色名 + 非正文种类的标签 + live 的 streaming 标记。"
+  (let* ((role (message-node-role-label message))
+         (kind (chat-message-kind message))
+         (tags (append (unless (eq kind :text)
+                         (list (string-capitalize (string kind))))
+                       (when live (list "streaming")))))
+    (if tags
+        (format nil "~a (~{~a~^, ~})" role tags)
+        role)))
+
 (defun message-node-children (message &key live)
   "MESSAGE 的显示行：角色行、Markdown 各块（行内 run 化）、末尾空行（消息之间留白）。
 
-LIVE 为真时角色行标成「Assistant (streaming)」——这是会话里正在流式生成、还没落成
-消息的那一段，只在 document 投影里出现。"
+LIVE 为真时角色行带 streaming 标记——这是会话里正在流式生成、还没落成消息的那一段，
+只在 document 投影里出现。"
   (append
    (list (eikonal.document:make-text-run
-          (if live
-              (format nil "~a (streaming)" (message-node-role-label message))
-              (message-node-role-label message))
+          (message-node-header-label message :live live)
           :attributes '(:bold t))
          (eikonal.document:make-line-break))
    (loop for block in (chat-message-markdown-blocks message)
@@ -125,19 +134,25 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
 ;;; 会话 -> document
 ;;; ---------------------------------------------------------------------------
 
+(defun live-message-node (text kind)
+  (make-message-node
+   (make-chat-message :assistant text :kind kind
+                      :final-p (eq kind :text))
+   :live t))
+
 (defun chat-session-document (session)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
 
 每次调用都从会话现取消息（不缓存），所以 document 窗口按 g 重画时看到的总是最新的
-对话。会话正在流式生成回答时（SESSION 的 live-answer 非空），再追加一个带 :LIVE T 的
-message-node；它不写进会话的消息序列，那一步落成消息后自己就消失了。"
+对话。会话正在流式生成时，live-reasoning / live-answer 各追加一条带 :LIVE T 的
+message-node（思考在前、回答在后）；它们不写进会话的消息序列，那一步落成消息后自己
+就消失了。"
   (let* ((messages (mapcar #'make-message-node (chat-session-messages session)))
-         (live-text (chat-session-live-answer session))
-         (nodes (if (and live-text (plusp (length live-text)))
-                    (append messages
-                            (list (make-message-node
-                                   (make-chat-message :assistant live-text
-                                                      :final-p t)
-                                   :live t)))
-                    messages)))
-    (eikonal.document:make-simple-document :nodes nodes)))
+         (reasoning (chat-session-live-reasoning session))
+         (answer (chat-session-live-answer session))
+         (live-nodes
+           (append (when (and reasoning (plusp (length reasoning)))
+                     (list (live-message-node reasoning :reasoning)))
+                   (when (and answer (plusp (length answer)))
+                     (list (live-message-node answer :text))))))
+    (eikonal.document:make-simple-document :nodes (append messages live-nodes))))

@@ -161,8 +161,7 @@ undo 历史本身升到 document 级。
 `DOCUMENT-INSERT`（装饰按 document 的字符串插入映射平移，与粘贴同一条规则）。
 `INSERT-DOCUMENT`（`.eik`/对象插入，含公式/图片/富文本）、`INSERT-CHARACTERS`（帮助、
 编辑工具）与补全替换也都改走 `INSERT-NODES-AT-CURSOR` → 节点/`DOCUMENT-REPLACE`；
-只剩表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与 `CHAT-INPUT-CLEAR` 的整块
-清空还直接驱动 text.editing。undo 仍是 Cluffer 的，缓冲区编辑还没有被 document 事务
+只剩表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令还直接驱动 text.editing。undo 仍是 Cluffer 的，缓冲区编辑还没有被 document 事务
 包住。所以 Phase 4 的验收「所有编辑走
 事务」尚未达成，协议层先立在 `SIMPLE-DOCUMENT` 上。
 
@@ -282,7 +281,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 `INSERT-NODES-AT-CURSOR`（共享节点 -> item 与装饰算术）；大小写变换（`COM-CHANGE-CASE`）
 按区间取文本、`DOCUMENT-REPLACE` 回去（装饰原样放回），`ALIGN-CURSORS` 与聊天输入框
 的整段替换也走节点插入。只剩表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与
-`CHAT-INPUT-CLEAR` 的整块清空还直接驱动 text.editing/Cluffer；undo 也还是 Cluffer 的，
+表达式结构变换/transpose 等命令还直接驱动 text.editing/Cluffer；undo 也还是 Cluffer 的，
 所以 Phase 4 的「所有编辑走事务」仍差最后一段。
 
 ## 6. 迁移路线
@@ -403,9 +402,8 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - 缓冲区也支持显式的 `WITH-DOCUMENT-TRANSACTION`：编辑按 **document position** 记
   逆操作，嵌套事务并进外层，提交只通知一次，出错按逆操作回滚正文并恢复装饰快照；
   `DOCUMENT-ADD-CHANGE-LISTENER` 在缓冲区上也实现了（普通编辑直接通知，事务里一次）。
-- 还没做：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与 `CHAT-INPUT-CLEAR`
-  的整块清空、把**命令**包进 document 事务、以及「连续打字合并」——undo 仍是 Cluffer
-  的。
+- 还没做：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令、把**命令**包进
+  document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
 
 ### Phase 5：chat document + 插件 API v2
 
@@ -413,8 +411,9 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与
   `chat-session-document`；`M-x show-chat-document` 把当前会话开成 document 窗口；
   消息正文按 Markdown 块拆成 text-run（粗体/斜体/代码落成 `:BOLD` / `:ITALIC` /
-  `:CODE` 节点属性，由渲染器翻成 CLIM 样式）；会话正在流式生成时，live-answer 以一条
-  `:LIVE T` 的 message-node 追加在投影末尾（不写进消息序列）。面板仍按旧路径画。
+  `:CODE` 节点属性，由渲染器翻成 CLIM 样式）；会话正在流式生成时，live-reasoning 与
+  live-answer 各以一条 `:LIVE T` 的 message-node 追加在投影末尾（思考在前，不写进消息
+  序列）；非正文种类的角色行带种类标签。面板仍按旧路径画。
 - ~~`eikonal.api` 暴露 node/fragment/renderer/document 命令~~（已完成 2026-10-23：
   公共 API v2 导出节点/文档/位置/注解/片段/事务/撤销、缓冲区桥与 `NODE-METRICS` /
   `RENDER-NODE` / `DRAW-DOCUMENT`；v1 清单兼容）。
@@ -422,7 +421,8 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - 验收：Markdown/公式/图片在聊天和编辑区用同一套 renderer。
 
 剩下的是让聊天**面板**消费 message node，以及把 Markdown 的行级样式整体换成
-text-run + annotation（消息 document 这一路已经 run 化，live 答复也会作为节点出现）；
+text-run + annotation（消息 document 这一路已经 run 化，live 思考/答复也会作为节点
+出现）；
 API 与 message-node/会话 document 已落地，Phase 5 仍未完成。
 
 ## 7. 与现有代码的映射

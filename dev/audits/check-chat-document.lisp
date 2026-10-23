@@ -153,6 +153,49 @@
             (eikonal.document:document-node-count before))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2c. 流式思考：live-reasoning 与 live-answer 各一条，思考在前
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "q"))
+       (before (eikonal.chat:chat-session-document session)))
+  (declare (ignore _))
+  (eikonal.chat:chat-session-note-live-reasoning session "thinking")
+  (let* ((during (eikonal.chat:chat-session-document session))
+         (live (eikonal.document:document-node-at
+                during (1- (eikonal.document:document-node-count during)))))
+    (check "live reasoning 追加一条节点"
+           (= (eikonal.document:document-node-count during)
+              (1+ (eikonal.document:document-node-count before))))
+    (check "live reasoning 节点带 :LIVE 与 :REASONING"
+           (and (getf (eikonal.document:node-attributes live) :live)
+                (eq (getf (eikonal.document:node-attributes live) :kind)
+                    :reasoning)))
+    (check "live reasoning 的角色行"
+           (equal (first (node-texts live))
+                  "Assistant (Reasoning, streaming)")
+           (first (node-texts live))))
+  (eikonal.chat:chat-session-note-live-answer session "answer")
+  (let* ((during (eikonal.chat:chat-session-document session))
+         (count (eikonal.document:document-node-count during))
+         (reasoning (eikonal.document:document-node-at during (- count 2)))
+         (answer (eikonal.document:document-node-at during (1- count))))
+    (check "live reasoning 在 live answer 之前"
+           (and (eq (getf (eikonal.document:node-attributes reasoning) :kind)
+                    :reasoning)
+                (eq (getf (eikonal.document:node-attributes answer) :kind)
+                    :text)))
+    (check "live answer 的角色行"
+           (equal (first (node-texts answer)) "Assistant (streaming)")
+           (first (node-texts answer))))
+  (eikonal.chat:chat-session-clear-live-reasoning session)
+  (eikonal.chat:chat-session-clear-live-answer session)
+  (check "清空 live reasoning/answer 之后回到原样"
+         (= (eikonal.document:document-node-count
+             (eikonal.chat:chat-session-document session))
+            (eikonal.document:document-node-count before))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 3. 块级排版：DRAW-DOCUMENT 能把消息节点画出来
 ;;; ---------------------------------------------------------------------------
 

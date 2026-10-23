@@ -366,13 +366,14 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
 (defun chat-input-clear (buffer)
   "清空输入缓冲区（只留一个空行），光标回到开头。
 
-不用编辑命令 `COM-ERASE-BUFFER`：它按 UNIT 走，而这里要的是「**无论光标停在哪**都清干净」。
-往前删到末尾、再往后删到开头，两条终止条件都是光标协议自己的谓词，停得住。"
-  (let ((cursor (edit:point buffer)))
-    (loop until (eikonal.cluffer:end-of-buffer-p cursor)
-          do (edit:delete-item-forward cursor))
-    (loop until (eikonal.cluffer:beginning-of-buffer-p cursor)
-          do (edit:delete-item-backward cursor))))
+按整块 document 区间删（`DOCUMENT-DELETE`），不管光标停在哪；装饰平移与只读检查
+由 document 层做。"
+  (eikonal.document:document-delete
+   buffer
+   (eikonal.document:make-document-range
+    (eikonal.document:make-document-position 0 0)
+    (eikonal.document:document-end-position buffer)))
+  (edit:move-cursor-to-line (edit:point buffer) 0 0))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输入框历史：上下方向键像 bash 那样翻
