@@ -145,12 +145,10 @@ attributes.  Answers the new range's end position; point ends after it."
 (defun %replace-text-locally (buffer old new)
   "Replace the first OLD with NEW in place, answering the new text.
 
-OLD may span lines.  A single-line OLD adjusts the decorations on its line
-incrementally.  A multi-line OLD captures the decoration list, deletes the region
-one item at a time (a forward delete at end-of-line joins the next line, which
-consumes the newline), inserts NEW, and then installs the remapped spans.  Spans
-outside the region survive; spans wholly inside it are dropped because NEW is
-plain text.
+OLD may span lines.  The region goes through DOCUMENT-REPLACE.  A multi-line OLD
+captures the decoration list first and installs the remapped spans afterwards;
+spans outside the region survive, spans wholly inside it are dropped because NEW
+is plain text.
 "
   (let* ((text (base:buffer-text buffer))
          (start (search old text)))
@@ -162,21 +160,15 @@ plain text.
         (multiple-value-bind (line column) (%text-position text start)
           (multiple-value-bind (end-line end-column)
               (%text-position text (+ start count))
-            (if multiline
-                (let ((point (edit:point buffer)))
-                  (edit:move-cursor-to-line point line column)
-                  (dotimes (index count)
-                    (declare (ignore index))
-                    (edit:perform buffer 'edit:delete edit:item :forward))
-                  (insert-characters buffer point new)
-                  (when old-decorations
-                    (base:replace-decorations
-                     buffer
-                     (%remap-decorations old-decorations line column
-                                         end-line end-column
-                                         (1+ (count #\Newline old)) new))))
-                (replace-text-via-document buffer line column end-line end-column
-                                           new))
+            (progn
+              (replace-text-via-document buffer line column end-line end-column
+                                         new)
+              (when (and multiline old-decorations)
+                (base:replace-decorations
+                 buffer
+                 (%remap-decorations old-decorations line column
+                                     end-line end-column
+                                     (1+ (count #\Newline old)) new))))
             (concatenate 'string
                          (subseq text 0 start)
                          new
