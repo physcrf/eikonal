@@ -684,11 +684,13 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 撤销步、多编辑合成、嵌套、回滚（正文/注解/revision/监听者/历史）、行内对象身份、
 替换、注解与 presentation 恢复、重做栈、空历史、历史上限、跨 document 报错。
 
-**进展（2026-10-23）**：编辑区的**删除命令**已经改走 document 写路径
-（`COM-DELETE` → `DELETE-DOCUMENT-RANGE` → `DOCUMENT-DELETE`），装饰平移因此也统一由
-document 层做（多 item 单位不再把 span 留在旧位置）；插入（打字）仍走 text.editing。
-**还没做**：插入迁移、把命令包进 document 事务、以及「连续打字合并」——undo 仍是
-Cluffer 的。
+**进展（2026-10-23）**：编辑区的**删除命令与打字**都已经改走 document 写路径
+（`COM-DELETE` → `DELETE-DOCUMENT-RANGE` → `DOCUMENT-DELETE`；
+`COM-INSERT-ITEM` / `COM-OPEN-LINE` → `INSERT-NODE-AT-POINT` → `DOCUMENT-INSERT`）。
+装饰平移因此也统一由 document 层做（多 item 单位不再把 span 留在旧位置；打字和粘贴
+现在共用字符串插入映射）。
+**还没做**：`INSERT-DOCUMENT`（`.eik`/对象）与补全迁移、把命令包进 document 事务、
+以及「连续打字合并」——undo 仍是 Cluffer 的。
 
 ### 6.12 缓冲区成为可写的 document 后端（2026-10-23）
 
@@ -710,11 +712,14 @@ Cluffer 的。
 **验证**：`check-document-model` 扩到 125 项 —— 文本/line-break/行内对象插入、跨行
 删除、跨两个换行删除、替换、装饰移动、行内对象身份、只读拒绝、Cluffer undo。
 
-**命令迁移第一步（2026-10-23）**：`COM-DELETE` 不再调用 `EDIT:PERFORM 'DELETE`，而是
-先按单位算出区间（`DELETION-RANGE`），再调 `DELETE-DOCUMENT-RANGE` → `DOCUMENT-DELETE`；
-删完把点放回删除起点（向后删除的旧行为）。`COM-COPY` 仍走 `EDIT:PERFORM 'COPY`
-（它只更新 text.editing 自己的 insertion-stack）。表达式单位还没有对应的节点区间，
-继续走旧路径。
+**命令迁移（2026-10-23）**：`COM-DELETE` 不再调用 `EDIT:PERFORM 'DELETE`，而是先按
+单位算出区间（`DELETION-RANGE`），再调 `DELETE-DOCUMENT-RANGE` → `DOCUMENT-DELETE`；
+删完把点放回删除起点（向后删除的旧行为）。打字也不再走 `EDIT:PERFORM 'INSERT-ITEM`：
+`COM-INSERT-ITEM` 把字符/换行包成节点，经 `INSERT-NODE-AT-POINT` 调 `DOCUMENT-INSERT`，
+点落到返回的规范化位置；`C-o` 同理再往回挪一个 item。装饰因此按 document 的字符串
+插入映射平移（和粘贴同一条规则）。`COM-COPY` 仍走 `EDIT:PERFORM 'COPY`
+（它只更新 text.editing 自己的 insertion-stack），`.eik`/对象插入与补全也仍是旧路径；
+表达式单位还没有对应的节点区间，继续走旧路径。
 
 **还没做**：插入（打字）仍走 text.editing；document 事务/撤销也还没接到缓冲区上。
 写路径是 Phase 4 最后一段的前提。

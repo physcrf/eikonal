@@ -4,23 +4,31 @@
 
 (eikonal.clim:define-command-table ascii-insert-table)
 
+(defun insert-node-at-point (buffer node)
+  "在 BUFFER 的点处插入一个 document 节点，点落到插入之后。
+
+走 DOCUMENT-INSERT（节点 -> Cluffer item）：装饰平移、只读检查、undo 包装都由那一层
+统一处理；点显式移到返回的规范化位置（行尾是下一节点/文档末尾）。
+"
+  (let* ((cursor (edit:point buffer))
+         (line (eikonal.cluffer:line-number cursor))
+         (column (eikonal.cluffer:cursor-position cursor))
+         (after (eikonal.document:document-insert
+                 buffer
+                 (base:buffer-document-position buffer line column)
+                 (list node))))
+    (multiple-value-bind (after-line after-column)
+        (base:document-position-buffer-location buffer after)
+      (edit:move-cursor-to-line cursor after-line after-column))))
+
 (eikonal.editor.base:define-command (com-insert-item :name          t
                                       :command-table ascii-insert-table)
     ((item 'character))
   (let* ((buffer (current-buffer))
-         (cursor (edit:point buffer))
-         (line-number (eikonal.cluffer:line-number cursor))
-         (column-number (eikonal.cluffer:cursor-position cursor)))
-    (edit:perform buffer 'edit::insert-item item)
-    ;; Typing inside a decorated span joins it: the layout draws whatever the
-    ;; decorations say, so they have to move with the text (DECORATIONS.LISP).
-    ;; A newline splits the line instead, and moves everything that reached past
-    ;; the cursor down with the tail.
-    (if (member item '(#\Newline #\Return))
-        (base:adjust-decorations-for-line-split buffer line-number column-number)
-        (base:adjust-decorations-for-insertion buffer line-number column-number 1))
-    ; (setf (buf:needs-saving buffer) t) ; TODO too annoying for testing
-    ))
+         (node (if (member item '(#\Newline #\Return))
+                   (eikonal.document:make-line-break)
+                   (eikonal.document:make-text-run (string item)))))
+    (insert-node-at-point buffer node)))
 
 (loop for i from 32 to 126
       for char = (code-char i)
@@ -29,10 +37,6 @@
 (bind-key 'ascii-insert-table '(#\j :control) 'com-insert-item #\Newline)
 
 (define-buffer-command (com-open-line ascii-insert-table) ()
-  (let* ((cursor (edit:point buffer))
-         (line-number (eikonal.cluffer:line-number cursor))
-         (column-number (eikonal.cluffer:cursor-position cursor)))
-    (edit:perform buffer 'edit::insert-item #\Newline)
-    (base:adjust-decorations-for-line-split buffer line-number column-number)
-    (edit:perform buffer 'edit:move edit:item :backward)))
+  (insert-node-at-point buffer (eikonal.document:make-line-break))
+  (edit:perform buffer 'edit:move edit:item :backward))
 (bind-key 'ascii-insert-table '(#\o :control) 'com-open-line)

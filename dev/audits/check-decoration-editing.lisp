@@ -208,5 +208,38 @@
          (equal (span* buffer) '(0 1 0 5))
          (format nil "~s" (span* buffer))))
 
+;;; --- 打字本身也走 document-insert（COM-INSERT-ITEM 的辅助函数） ---
+
+(let ((buffer (decorate (make-buffer "abcd") 1 3)))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 2)
+  (eikonal.editor.base::insert-node-at-point
+   buffer (eikonal.document:make-text-run "X"))
+  (check "打字走 document-insert：span 在内部变长"
+         (equal (span* buffer) '(0 1 0 4))
+         (format nil "~s" (span* buffer)))
+  (check "打字走 document-insert：点在插入之后"
+         (eql (eikonal.cluffer:cursor-position
+               (eikonal.text.editing:point buffer))
+              3)
+         (format nil "~s" (eikonal.cluffer:cursor-position
+                           (eikonal.text.editing:point buffer)))))
+
+(let ((buffer (make-buffer "abcd")))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 2)
+  (eikonal.editor.base::insert-node-at-point
+   buffer (eikonal.document:make-line-break))
+  (check "回车走 document-insert：拆成两行"
+         (and (= (eikonal.cluffer:line-count buffer) 2)
+              (string= (eikonal.base:buffer-text buffer) (format nil "ab~%cd")))
+         (format nil "~s" (eikonal.base:buffer-text buffer)))
+  (check "回车之后点在新行行首"
+         (and (= (eikonal.cluffer:line-number
+                  (eikonal.text.editing:point buffer)) 1)
+              (zerop (eikonal.cluffer:cursor-position
+                      (eikonal.text.editing:point buffer))))
+         (format nil "~s" (eikonal.text.editing:point buffer))))
+
 (format t "~&@@@ 失败数 = ~a~%@@@ DONE~%" *failures*)
 (finish-output)
