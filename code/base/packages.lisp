@@ -188,13 +188,21 @@
    #:extension
    #:extension-name
    #:extension-description
+   #:extension-version
+   #:extension-api-version
    #:extension-systems
+   #:extension-entry-system
    #:extension-modes
    #:extension-file-types
    #:extension-hooks
    #:extension-commands
+   #:extension-requires
+   #:extension-provides
+   #:extension-path
    #:extension-source
    #:extension-source-string
+   #:extension-status
+   #:extension-error
    #:extension-loaded-p
    #:extension-enabled-p
    #:make-extension

@@ -5,7 +5,7 @@
 ;;; 面板的缓存现在大多挂在窗格槽里（CHAT-TRANSCRIPT-BUFFER-PANE / CHAT-STATUS-PANE），窗格死
 ;;; 缓存自然跟着死；这里仍验 CHAT-FORGET-PANE 会把它们复位。剩下的按 frame / session
 ;;; 索引的全局表由 CHAT-FORGET-FRAME 摘，真正的钩子在 DISOWN-FRAME / DISABLE-FRAME 上
-;;; （见 code/gui/clim-esa/chat-lifecycle.lisp）。
+;;; （见 code/gui/clim-esa/chat/chat-lifecycle.lisp）。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 

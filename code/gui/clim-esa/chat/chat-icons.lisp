@@ -16,7 +16,7 @@
 ;;;; 报错行是红、正文行是前景色。
 ;;;;
 ;;;; 为什么一笔都不能直接画在窗格上：那样画出来的墨不进输出历史，面板一滚动或重绘就
-;;;; 没了（2026-10-16 在用户消息框上实测过，见 `code/gui/clim-esa/chat.lisp` 里
+;;;; 没了（2026-10-16 在用户消息框上实测过，见 `code/gui/clim-esa/chat/chat.lisp` 里
 ;;;; `CHAT-DRAW-USER-MESSAGE-BORDER` 的注释）。所以图标**先收进一条输出记录**再由
 ;;;; `CHAT-DRAW-CATEGORY-ICON-RECORD` 挂上去。
 

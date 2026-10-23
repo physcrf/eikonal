@@ -19,10 +19,15 @@
 ;;; 状态栏的身份短标签
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 标准档 / 极简档的 persona 是 harness 自带的那句「You are a coding agent powered by
-;;; the {{model}} model.」。它被截成 16 个字之后是「coding agent pow…」，回合一开始、
-;;; agent 建出来那一秒状态栏就从「助手」跳成这句英文残句（用户 2026-10-23 报的就是它）。
+;;; harness 自带的通用 persona 是「You are a coding agent powered by the {{model}}
+;;; model.」。它被截成 16 个字之后是「coding agent pow…」，回合一开始、agent 建出来
+;;; 那一秒状态栏就从「助手」跳成这句英文残句（用户 2026-10-23 报的就是它）。eikonal
+;;; 现在把默认人设换成「You are a Lisp master.」，所以这一条还要照原样显示。
 
+(check "eikonal 的默认人设显示为 Lisp master"
+       (string= "Lisp master"
+                (eikonal.chat.harness::status-identity-label
+                 "You are a Lisp master.")))
 (check "通用 persona 折回「助手」（不再是 coding agent pow…）"
        (string= "助手"
                 (eikonal.chat.harness::status-identity-label
@@ -30,7 +35,10 @@
 (check "带工作目录后缀的 coding assistant 也折回「助手」"
        (string= "助手"
                 (eikonal.chat.harness::status-identity-label
-                 "You are a coding assistant powered by the deepseek-v4-pro model. Your working directory is {{cwd}}.")))
+                 (concatenate
+                  'string
+                  "You are a coding assistant powered by the deepseek-v4-pro model. "
+                  "Your working directory is {{cwd}}."))))
 (check "自定义人设照旧显示人设本身"
        (string= "资深系统工程师，回答很短"
                 (eikonal.chat.harness::status-identity-label
@@ -291,6 +299,9 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                (and sections
                     (null (section-text "eikonal:reply-summary-first"))
                     (null (section-text "eikonal:tool-usage-guidance"))))
+        (check "system prompt 的 persona 是 Lisp master"
+               (string= "You are a Lisp master."
+                        (section-text "deployment:persona-prefix")))
         (check "system prompt 挂上了 eikonal 自己的界面上下文（不是 web-surface）"
                (let ((text (section-text "app:eikonal-surface")))
                  (and (stringp text)

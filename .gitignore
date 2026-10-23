@@ -18,17 +18,13 @@
 *.ps
 *.dot
 
-# Reference checkout of the GNU TeXmacs / Mogan sources (not part of the editor)
-TeXmacs/
-
-
 # 开发树里的运行时产物：REPL 的 fifo/transcript、抓图的原始 PPM
 dev/repl/_*.fifo
 dev/repl/_*.out
 dev/**/*.ppm
 
 # ASDF 的 program-op 产物（CI 里由 gather-artifacts 移走，本地构建留下的不入库）
-/code/gui/mcclim-esa/eikonal
+/code/gui/clim-esa/eikonal
 
 # Python 缓存（tools/ 下的 __pycache__ 曾被误提交）
 __pycache__/

@@ -488,8 +488,7 @@ Emacs 的 dabbrev 也是从光标附近往外找：这里先扫当前行，再�
   (multiple-value-bind (start token) (completion-path-token buffer point)
     (when token
       (let* ((slash (position #\/ token :from-end t))
-             (directory-part (and slash (subseq token 0 (1+ slash))))
-             )
+             (directory-part (and slash (subseq token 0 (1+ slash)))))
         (when directory-part
           (let* ((directory (ignore-errors
                               (uiop:ensure-directory-pathname directory-part)))

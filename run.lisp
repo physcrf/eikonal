@@ -28,8 +28,11 @@
 ;;; either, since the Common Lisp support was removed from the tree.
 (format t "~&=== 扩展（默认不加载）===~%")
 (dolist (name '("eikonal.extensions"
+                "eikonal.api"
                 "eikonal.math"
                 "eikonal.rich-text"
+                "eikonal.image"
+                "eikonal.markdown"
                 ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
                 ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
                 "eikonal.chat.harness"))
@@ -48,7 +51,9 @@
 
 ;;; Assert that the core really did not drag any extension in: extensions are
 ;;; always loaded explicitly.
-(let ((leaked (loop for name in '("eikonal.extensions" "eikonal.math" "eikonal.rich-text"
+(let ((leaked (loop for name in '("eikonal.extensions" "eikonal.api"
+                                  "eikonal.math" "eikonal.rich-text"
+                                  "eikonal.image" "eikonal.markdown"
                                   "eikonal.chat.harness")
                     for system = (asdf:find-system name nil)
                     when (and system (asdf:component-loaded-p system))

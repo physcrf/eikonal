@@ -58,6 +58,8 @@
    #:effective-command-table
    ;; Command sources: which file defines a command (see COMMAND-SOURCE.LISP).
    #:define-command
+   ;; 给插件/模式的按键绑定入口（见 MACROS.LISP）。
+   #:bind-key
    #:register-command-source
    #:command-source
    #:command-source-string
@@ -110,6 +112,8 @@
    #:present-text-span
    #:insert-document
    #:current-buffer
+   ;; 读一行自由文本：插件命令问参数时用（见 CHAT-INPUT.LISP）。
+   #:read-minibuffer-line
    #:item-at-point
    #:refresh-current-pane
    #:insert-document-object

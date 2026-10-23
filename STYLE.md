@@ -60,11 +60,11 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 
 **目录名一律小写、用连字符、不要用点** ✓：
 
-* 小写 ✓（`tools/lowercase-dirs.py` 可自动检查与执行 ✓）；
+* 小写 ✓（人工检查；一次性的迁移脚本已删除）；
 * 词间用 **`-`**，例如 `text-editing/`、`utilities-print-items/` ✓；
   **不要写成 `text.editing/`** ✗ —— 名字里带点会被误读成「`text/` 下的 `editing/`」，
   在 shell 补全、文档引用、口头沟通里都要多解释一句 ✓（用户就是这么被绊到的 ✓）；
-* 唯一例外是 `TeXmacs/` —— 它是只读的源码参考 ✓，保持上游原样 ✓，
+* 唯一例外是仓库外的 TeXmacs 参考源码（不入库，名字保持上游原样 ✓），
   以及各项目自带的 `.github/` 这类隐藏目录 ✗（标准写法，不动 ✓）。
 
 注意：**系统名与包名里的点不受此限** ✓ —— 那里 `.` 是 ASDF 的次级系统分隔符
@@ -76,12 +76,10 @@ eikonal/code/                主体源码（含 gui/ syntax/ extensions/ …）
 eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚本）
 eikonal/documentation/       文档
 eikonal/papers/              论文
-eikonal/tools/               本项目的工具（改名脚本、风格检查器 …）
-eikonal/clim/      原 CLIM
-eikonal/sdl2/        原 cl-sdl2
-eikonal/cluffer/ esclados/ eclector/ …   其余辅助项目
-eikonal/utilities/           同类工具的归拢处（print-items/、print-tree/ …）
-eikonal/TeXmacs/             参考实现，只读，不进仓库（名字保持原样 ✓）
+eikonal/tools/               风格检查器（check-style.py）
+eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ typesetting/ utilities/
+                             收编的依赖项目
+../mcclim/ ../sdl2/          与仓库并列的 CLIM fork 与 SDL2 绑定（独立仓）
 ```
 
 注意：`.asd` 里的**组件名必须与目录名一致** ✗ —— ASDF 在大小写敏感的文件

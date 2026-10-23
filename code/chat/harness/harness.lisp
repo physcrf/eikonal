@@ -56,6 +56,12 @@
 (defparameter +backend-name+ "harness"
   "这个后端在聊天登记表里的名字（两档共用同一个名字，登记表因此只有一个 harness 后端）。")
 
+(defparameter +eikonal-persona-prefix+ "You are a Lisp master."
+  "eikonal 给每条会话的默认人设（system prompt 的 persona 前缀）。
+
+标准档走 `:PERSONA-PREFIX'，极简档走 `:SYSTEM-PROMPT'，两档因此显示同一身份。
+调用方在 CONFIG-OVERRIDES 里显式给了人设就听调用方的；这里的值只是缺省。")
+
 (defparameter +chat-profiles+ '(:minimal :standard)
   "可选的 harness 档：:STANDARD（默认）与 :MINIMAL。")
 
@@ -276,10 +282,21 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
 ;;; TURN-TRANSCRIPT）不在这里分派 —— 它们始终是 minimal driver 的（见文件头）。
 
 (defun harness.driver.config (profile options)
-  "按 PROFILE 解出驱动配置。两边的 RESOLVE-CONFIG 都收 :WORKSPACE 与 :CONFIG-OVERRIDES。"
-  (ecase profile
-    (:minimal (eikonal.harness.boot.minimal:resolve-config options))
-    (:standard (eikonal.harness.boot.standard-driver:resolve-config options))))
+  "按 PROFILE 解出驱动配置。两边的 RESOLVE-CONFIG 都收 :WORKSPACE 与 :CONFIG-OVERRIDES。
+
+eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVERRIDES：
+标准档用 `:PERSONA-PREFIX'，极简档用 `:SYSTEM-PROMPT'。调用方显式给了其中任何一个
+就保留调用方的值，不覆盖。"
+  (let* ((options (copy-list options))
+         (overrides (copy-list (getf options :config-overrides))))
+    (unless (getf overrides :persona-prefix)
+      (setf (getf overrides :persona-prefix) +eikonal-persona-prefix+))
+    (unless (getf overrides :system-prompt)
+      (setf (getf overrides :system-prompt) +eikonal-persona-prefix+))
+    (setf (getf options :config-overrides) overrides)
+    (ecase profile
+      (:minimal (eikonal.harness.boot.minimal:resolve-config options))
+      (:standard (eikonal.harness.boot.standard-driver:resolve-config options)))))
 
 (defun harness.driver.boot-tree (profile config)
   "按 PROFILE 挂起 CONFIG 那棵树，返回 (VALUES CTX TREE-PATH)。
@@ -481,7 +498,12 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
        (eikonal.harness.core.tools:define-tool
         (list :name "workflow"
               :description
-              "Run a short sequential workflow: each step delegates to a fresh subagent, and the previous step's text is passed to the next step unless the step sets use_previous to false. This is Eikonal's native sequential workflow, not a dsh JavaScript workflow script; it has no parallel()/pipeline() constructs."
+              (concatenate
+               'string
+               "Run a short sequential workflow: each step delegates to a fresh subagent, "
+               "and the previous step's text is passed to the next step unless the step sets "
+               "use_previous to false. This is Eikonal's native sequential workflow, not a dsh "
+               "JavaScript workflow script; it has no parallel()/pipeline() constructs.")
               :parameters
               (list "steps"
                     (list "type" "array" "required" t
@@ -498,7 +520,8 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                                             "description" "Optional short label for the step.")
                                       "use_previous"
                                       (list "type" "boolean"
-                                            "description" "Append the previous step's text to this prompt. Defaults to true."))))
+                                            "description"
+                                            "Append the previous step's text to this prompt. Defaults to true."))))
                     "name"
                     (list "type" "string"
                           "description" "Optional workflow name."))
@@ -578,7 +601,11 @@ The fs tools read and write disk, so they do not see unsaved edits.~%"
                  (if (= (length buffers) 1) "is" "are")
                  (length buffers)))
         (t
-         (format out "No editor bridge is attached in this session, so no live buffer or unsaved edit is visible; only the filesystem tools are available.~%"))))))
+         (format out
+                 (concatenate
+                  'string
+                  "No editor bridge is attached in this session, so no live buffer or "
+                  "unsaved edit is visible; only the filesystem tools are available.~%")))))))
 
 (defun register-eikonal-surface (ctx)
   "在树 CTX 上挂 `app:eikonal-surface'，返回它的 disposer；没有 system-prompt 服务就给 NIL。
@@ -1748,18 +1775,20 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 ;;;
 ;;; 窗口顶上那条状态栏要显示身份、模式、模型、子代理、后台任务（见 GUI 的
 ;;; AI-STATUS-BAR.LISP）。身份来自 system prompt 里的 persona 前缀 —— 用户说的
-;;; 「prompt 里面给 AI 的身份提示词」就是它。
+;;; 「prompt 里面给 AI 的身份提示词」就是它；eikonal 的缺省值是
+;;; +EIKONAL-PERSONA-PREFIX+（「You are a Lisp master.」）。
 
 (defvar *status-identity-cache* (make-hash-table :test #'eq :weakness :key)
   "会话 → 身份短标签。persona 在一个会话里不变；ASSEMBLE 要跑一遍 prompt provider，
 只在该会话第一次有 agent 时算一次。")
 
 (defun status-generic-persona-p (line)
-  "LINE 是不是 harness 自带的那句通用人设（不是用户自定义的身份）。
+  "LINE 是不是 harness 自带的通用人设（不是用户自定义的身份）。
 
-标准档 / 极简档的 persona 是「You are a coding agent powered by the {{model}} model.」。
-去掉前缀和模型那半句之后只剩 `coding agent`，它不是一个人的名字，顶上那条状态栏
-显示「助手」就好。"
+harness 的旧标准档说「You are a coding agent powered by the {{model}} model.」，
+极简档说「You are a helpful software engineer assistant.」；去掉前缀和模型那半句之后
+只剩一个角色名，不是一个人的名字，顶上那条状态栏显示「助手」就好。eikonal 自己的
+缺省人设（+EIKONAL-PERSONA-PREFIX+）不在这张表里，会照原样显示。"
   (member (string-downcase line)
           '("assistant" "ai agent" "coding agent" "coding assistant"
             "helpful software engineer assistant" "software engineer assistant")
@@ -1768,9 +1797,9 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 (defun status-identity-label (text)
   "把 persona 文本压成一行短标签：取第一行，去掉「你是 / 你是一名 / You are」这类前缀。
 
-**通用人设折回「助手」**：标准档的 persona 是
-「You are a coding agent powered by the {{model}} model.」；原来只去前缀、再截到 16 个
-字，状态栏就在回合开始、agent 建出来那一秒从「助手」跳成一句英文残句
+eikonal 的缺省人设「You are a Lisp master.」因此显示成「Lisp master」。
+**通用人设折回「助手」**：harness 自带的 `coding agent` 一类原来的处理是只去前缀、
+再截到 16 个字，状态栏就在回合开始、agent 建出来那一秒从「助手」跳成一句英文残句
 「coding agent pow…」。模型名另有地方显示（窗口底下那条 info 行），身份这里只留人设；
 通用人设没有可显示的名字，就用回退值。"
   (let* ((lines (uiop:split-string text :separator '(#\Newline)))

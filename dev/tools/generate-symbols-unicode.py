@@ -31,7 +31,7 @@ import sys
 
 from fontTools.ttLib import TTFont
 
-DEFAULT_MOGAN = "/home/crf/.quicklisp/local-projects/eikonal/TeXmacs"
+DEFAULT_MOGAN = os.environ.get("MOGAN_SOURCE", "")
 TMUNI = "TeXmacs/langs/encoding/tmuniversaltounicode.scm"
 # TeXmacs' alias tables: the canonical table above is the dictionary, these add
 # the spellings TeXmacs also accepts for the same glyph (\<to\> for
@@ -170,6 +170,8 @@ def main():
     parser.add_argument("--mogan", default=DEFAULT_MOGAN)
     parser.add_argument("--out", default=None)
     args = parser.parse_args()
+    if not args.mogan:
+        parser.error("--mogan <TeXmacs checkout> (or MOGAN_SOURCE) is required")
     stream = open(args.out, "w", encoding="utf-8") if args.out else sys.stdout
     emit(*build(args.mogan), stream)
     if args.out:

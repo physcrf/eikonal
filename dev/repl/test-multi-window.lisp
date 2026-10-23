@@ -4,7 +4,8 @@
 ;;;   ./repl-eval.sh test-multi-window.lisp
 ;;;
 ;;; 开两个 frame，各放一份不同的文档，验证：
-;;;   1. 屏幕上真的是两个窗口（问 X，不是问自己）；
+;;;   1. 进程里真的是两个已启用的 frame（各自一个窗口；真 X 下另打印 X 计数做对照，
+;;;      offscreen 下没有 X 可问，仍以 frame 生命周期为准）；
 ;;;   2. 每个 frame 有自己的文本窗格和缓冲区，内容互不影响；
 ;;;   3. 两边的公式/富文本都画得出来（各自快照）；
 ;;;   4. 关掉一个，另一个还在；再关掉，屏幕上没有 eikonal 了。
@@ -19,29 +20,60 @@
   (ql:quickload "eikonal.math" :silent t)
   (ql:quickload "eikonal.rich-text" :silent t))
 
-(defun eikonal.window-count ()
-  "屏幕上 eikonal 窗口的个数：问 X 服务器，不是问我们自己记了什么。
+(defun frame-window-count ()
+  "This image's enabled eikonal frames: one enabled frame, one window.
 
-只数**客户区**（WM_CLASS 是 sbcl 的那个）：mutter 给每个窗口还配一个边框窗口
-（XWM_CLASS 是 mutter-x11-frames），名字一样，按名字数会数出双倍。"
+`*FRAMES*` is maintained by `MAKE-EIKONAL-FRAME` / `STOP-EIKONAL` in
+eikonal-init.lisp.  Counting frames instead of asking X is what makes this test
+work under `SDL_VIDEODRIVER=offscreen`, where there is no X server to ask.  The
+frame state is still the port's own lifecycle state, not a number the test keeps
+by hand."
+  (count-if (lambda (frame)
+              (and (eikonal.clim:application-frame-p frame)
+                   (eq (ignore-errors (eikonal.clim:frame-state frame))
+                       :enabled)))
+            (copy-list *frames*)))
+
+(defun x-window-count ()
+  "Number of eikonal client windows X knows about, or NIL if X is unavailable.
+
+Only a diagnostic under a real X server: mutter also gives every client a frame
+window (XWM_CLASS is mutter-x11-frames) with the same name, so only the client
+window whose WM_CLASS is sbcl is counted."
   (let ((tree (ignore-errors
                 (uiop:run-program (list "xwininfo" "-root" "-tree")
                                   :output :string :ignore-error-status t))))
-    (if tree
-        (loop with start = 0
-              for at = (search "\"Eikonal\"" tree :start2 start)
-              while at
-              do (setf start (1+ at))
-              count (let ((line-end (or (position #\Newline tree :start at) (length tree))))
-                      (search "(\"sbcl\" \"sbcl\")" tree
-                              :start2 at :end2 line-end)))
-        0)))
+    (when tree
+      (loop with start = 0
+            for at = (search "\"Eikonal\"" tree :start2 start)
+            while at
+            do (setf start (1+ at))
+            count (let ((line-end (or (position #\Newline tree :start at)
+                                      (length tree))))
+                    (search "(\"sbcl\" \"sbcl\")" tree
+                            :start2 at :end2 line-end))))))
+
+(defun x-window-count-if-available ()
+  "X window count when this image is talking to a real X server, else NIL."
+  (when (and (uiop:getenv "DISPLAY")
+             (not (string-equal (or (uiop:getenv "SDL_VIDEODRIVER") "")
+                                "offscreen")))
+    (x-window-count)))
+
+(defun eikonal.window-count ()
+  "Number of eikonal windows this image should have on screen.
+
+Use the port's enabled frames, not a separate bookkeeping counter.  Under a real
+X server `X-WINDOW-COUNT` is printed as a cross-check; it is deliberately not
+the assertion because X lags behind the frame lifecycle during disown."
+  (frame-window-count))
 
 (defun wait-for-window-count (want &key (timeout 15))
-  "等屏幕上的 eikonal 客户区窗口变成 WANT 个。
+  "Wait until the number of enabled eikonal frames becomes WANT.
 
-关窗口是异步的：frame 先 DISOWN，端口和 SDL2 窗口随后才拆掉，所以刚关完就问会
-看到旧数字。这里轮询到超时为止。"
+Closing is asynchronous: the frame is disowned before the port and SDL2 window
+are torn down, so a count taken immediately after `STOP-EIKONAL' can still see
+the old number.  Poll until the deadline."
   (loop with deadline = (+ (get-universal-time) timeout)
         for got = (eikonal.window-count)
         when (= got want) return got
@@ -120,9 +152,10 @@
 
 (defparameter *windows-before-close* (wait-for-window-count 2))
 
-(format t "~&@@@ X 里 eikonal 窗口数 = ~a~%" *windows-before-close*)
+(format t "~&@@@ 进程里 enabled eikonal frame 数 = ~a~@[，X 里 = ~a~]~%"
+        *windows-before-close* (x-window-count-if-available))
 
-(check "屏幕上确实有两个 eikonal 窗口"
+(check "进程里确实有两个已启用的 eikonal frame（各自一个窗口）"
        (= *windows-before-close* 2)
        (format nil "数到 ~a 个" *windows-before-close*))
 
@@ -224,16 +257,18 @@
        (format nil "~s" (ignore-errors (eikonal.clim:frame-state *math-frame*))))
 
 (defparameter *windows-after-one-close* (wait-for-window-count 1))
-(format t "~&@@@ 关掉一个之后，X 里还有 ~a 个~%" *windows-after-one-close*)
-(check "屏幕上只剩一个 eikonal 窗口"
+(format t "~&@@@ 关掉一个之后，还有 ~a 个 enabled frame~%"
+        *windows-after-one-close*)
+(check "关掉一个之后，只剩一个 eikonal 窗口"
        (= *windows-after-one-close* 1)
        (format nil "数到 ~a 个" *windows-after-one-close*))
 
 (stop-eikonal *math-frame*)
 
 (defparameter *windows-after-all-close* (wait-for-window-count 0))
-(format t "~&@@@ 两个都关了之后，X 里还有 ~a 个~%" *windows-after-all-close*)
-(check "两个都关掉之后，屏幕上没有 eikonal 了"
+(format t "~&@@@ 两个都关了之后，还有 ~a 个 enabled frame~%"
+        *windows-after-all-close*)
+(check "两个都关掉之后，没有 eikonal 窗口了"
        (zerop *windows-after-all-close*)
        (format nil "数到 ~a 个" *windows-after-all-close*))
 (check "*FRAME* 也清空了（不留下僵尸对象）"

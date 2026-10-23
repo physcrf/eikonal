@@ -1,4 +1,4 @@
-# Documentation
+# Second-Climacs LaTeX 手册构建
 
 ## Quick Start
 
@@ -11,7 +11,7 @@
 
 2. Change directory to the documentation directory:
    ```
-   $ cd documentation
+   $ cd documentation/legacy/second-climacs-book
    ```
 3. Run make command: `make`
 4. Run make command: `make view`

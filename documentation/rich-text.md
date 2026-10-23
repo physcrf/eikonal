@@ -3,6 +3,10 @@
 > 2026-09-20。这份文档只讲**框架**：编辑器为了"一行之内可以有多种样式、可以嵌任意对象"
 > 提供了什么接口。具体的东西——某种标记语言的解析、某一种公式的排版、某一类图片的加载
 > ——都**不属于框架**，它们是各自扩展的事（§5）。
+>
+> 2026-10-23 补记：长期目标是 document 模型（[document-model.md](document-model.md)）——
+> 节点/片段/注解成为唯一内容真相。本文的 decorations + 行内对象是当前实现，也是迁移期
+> 的适配层；接口会保留，但“属性在缓冲区外”的边界会被 annotation 协议收编。
 
 ## 0. 一句话
 
@@ -82,7 +86,7 @@ view-text-style / view-wrap-width
 | 属性跟着编辑走 | `base:adjust-decorations-for-insertion` / `-deletion` / `-line-split` / `-line-join`（自己维护属性时调用；编辑器命令已经接了单 item 与换行的情形） | `code/base/decorations.lisp` |
 | 改了样式让它重新度量 | `eikonal.editor.fundamental-view:invalidate-layout`（可给起始行） | `view/fundamental/view.lisp` |
 | 折行到哪里 | `clim-base:view-wrap-width`（编辑器在 `update-view` 里从 pane 视口设；命令线程不读 pane） | `base/eikonal.clim.view.lisp` |
-| 新语言的视图 | 写成独立系统、自带视图类，再列进 `eikonal.extensions.asd` | 仓库根 |
+| 新语言的视图 | 写成插件：独立 ASDF 系统 + `eikonal-plugin.sexp`，自带模式与视图类 | `code/extensions/<名字>/` 或 `~/.eikonal.d/plugins/<名字>/` |
 | 自己的几何/命中 | 特化上面那组 `view-*` 协议 | `base/eikonal.clim.view.lisp` |
 
 一个最小行内对象（这就是框架要求扩展做的全部）：

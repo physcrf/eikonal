@@ -8,7 +8,7 @@
 > 模型正在生成的实时思考行与提问选择框也画在这块窗格里。**只画最后一页**
 > （`C-c C-u/n/e` 翻页；外面包一层 scroller 只做裁剪，页滚动只改页偏移；高度固定
 > `*chat-scroll-height*`，页行区间按最终 region 记），不把整段文本交给 eikonal view 去逐行测量。
-> 样式层在 `code/gui/clim-esa/chat-transcript-view.lisp`：消息 → 行 + run + 行元数据，
+> 样式层在 `code/gui/clim-esa/chat/chat-transcript-view.lisp`：消息 → 行 + run + 行元数据，
 > 折行按 run 自己的字宽量，光标/选区仍只认 `(行, 列)`。
 >
 > 窗格有自己的**文本光标、选区和折叠**：

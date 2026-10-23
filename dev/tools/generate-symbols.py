@@ -34,7 +34,7 @@ import sys
 TEXMF = "/usr/share/texlive/texmf-dist/tex/latex"
 FONTMATH = os.path.join(TEXMF, "base", "fontmath.ltx")
 UNIMATH = os.path.join(TEXMF, "unicode-math", "unicode-math-table.tex")
-DEFAULT_MOGAN = "/home/crf/.quicklisp/local-projects/eikonal/TeXmacs"
+DEFAULT_MOGAN = os.environ.get("MOGAN_SOURCE", "")
 TMUNI = "TeXmacs/langs/encoding/tmuniversaltounicode.scm"
 STDSYMBOLS = "TeXmacs/progs/language/std-symbols.scm"
 
@@ -379,6 +379,8 @@ def main():
     parser.add_argument("--mogan", default=DEFAULT_MOGAN)
     parser.add_argument("--out", default=None)
     args = parser.parse_args()
+    if not args.mogan:
+        parser.error("--mogan <TeXmacs checkout> (or MOGAN_SOURCE) is required")
     _, rows, delimiters, big, operators = build(args.mogan)
     stream = open(args.out, "w", encoding="utf-8") if args.out else sys.stdout
     emit(rows, delimiters, big, operators, stream)

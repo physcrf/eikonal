@@ -1,0 +1,70 @@
+;;; 审计：Markdown 插件的行分类、行样式与模式/文件类型接线。
+;;;   sbcl --non-interactive --load check-markdown.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.extensions" :silent t))
+
+;; Separate top-level form: the package has to exist before the reader sees the
+;; qualified symbol.
+(handler-bind ((warning #'muffle-warning))
+  (eikonal.extensions:load-plugin "markdown"))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+(defun kind-of (text)
+  (eikonal.markdown:markdown-line-kind text))
+
+(check "ATX 标题识别" (eq (kind-of "# Heading") :heading))
+(check "六级标题识别" (eq (kind-of "###### Heading") :heading))
+(check "七个 # 不算标题" (eq (kind-of "####### nope") :body))
+(check "引用识别" (eq (kind-of "> quote") :blockquote))
+(check "无序列表识别" (eq (kind-of "- item") :list))
+(check "有序列表识别" (eq (kind-of "12. item") :list))
+(check "围栏识别" (eq (kind-of "```lisp") :code-fence))
+(check "分隔线识别" (eq (kind-of "---") :rule))
+(check "普通正文" (eq (kind-of "plain text") :body))
+
+(check "标题级别 1"
+       (= 1 (eikonal.markdown::markdown-heading-level "# one")))
+(check "标题级别 6"
+       (= 6 (eikonal.markdown::markdown-heading-level "###### six")))
+
+(let* ((heading (eikonal.markdown:markdown-line-text-style
+                 0 (coerce "# heading" 'vector)))
+       (body (eikonal.markdown:markdown-line-text-style
+              0 (coerce "body" 'vector))))
+  (check "标题与正文拿到不同的 text style"
+         (and heading body
+              (not (eql (eikonal.clim:text-style-size heading)
+                        (eikonal.clim:text-style-size body))))
+         (format nil "heading=~s body=~s"
+                 (eikonal.clim:text-style-size heading)
+                 (eikonal.clim:text-style-size body))))
+
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (view (eikonal.editor.base:make-view-for-buffer buffer)))
+  (eikonal.editor.base:set-buffer-mode
+   buffer (eikonal.base:find-mode "markdown-mode") nil)
+  (setf view (eikonal.editor.base:make-view-for-buffer buffer))
+  (check "Markdown 缓冲区拿到 Markdown 语法视图"
+         (typep view 'eikonal.markdown:markdown-syntax-view)
+         (format nil "~s" (type-of view))))
+
+(check "模式行短名是 MD"
+       (equal (eikonal.base:mode-lighter
+               (eikonal.base:find-mode "markdown-mode"))
+              "MD"))
+
+(format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(format t "~&@@@ DONE~%")
+(finish-output)

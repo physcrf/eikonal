@@ -42,31 +42,31 @@
                (:file "indent-commands")
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
                ;; chat-whale-frames.lisp。**接在 chat-icons 之前**：画图标的那几个函数要读它。
-               (:file "chat-whale-frames")
+               (:file "chat/chat-whale-frames")
                ;; 过程行/工具行的行首图标：照 dsh web 的线稿在 16×16 网格上画，
                ;; 见 chat-icons.lisp。**接在 chat 之前**：chat.lisp 的折叠行要用它。
-               (:file "chat-icons")
+               (:file "chat/chat-icons")
                ;; 聊天框：面板与对话绘制，见 chat.lisp
-               (:file "chat")
+               (:file "chat/chat")
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
-               (:file "chat-render")
+               (:file "chat/chat-render")
                ;; 缓冲区窗格的富文本视图：把对话排成带样式的行（Markdown、代码卡、
                ;; 表格、用户气泡、折叠灰），见 chat-transcript-view.lisp
-               (:file "chat-transcript-view")
+               (:file "chat/chat-transcript-view")
                ;; 当前页面正文、读一行、输入框、历史与发送，见 chat-input.lisp
-               (:file "chat-input")
+               (:file "chat/chat-input")
                ;; 底下那行状态（回合计时 / token 用量 / 回到底部），见 chat-status.lisp。
                ;; 放在 chat 之后：它用 chat 里的会话槽与 frame 访问器。
-               (:file "chat-status")
+               (:file "chat/chat-status")
                ;; 命令表与按键，见 chat-commands.lisp。放在 status 之后：命令会调状态函数。
-               (:file "chat-commands")
+               (:file "chat/chat-commands")
                ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
                (:file "isearch")
                ;; 窗口销毁清理，见 chat-lifecycle.lisp。放最后：要引用上面几张按窗口索引的表。
-               (:file "chat-lifecycle")
+               (:file "chat/chat-lifecycle")
                ;; 模型向人提问（面板上问、迷你缓冲读答案）：接着 chat.lisp，它要用那里的
                ;; 会话→窗口表与 READ-MINIBUFFER-LINE，见 questions.lisp。
-               (:file "questions")
+               (:file "chat/questions")
                ;; 按名字切缓冲区（C-x b）：读名字用的是 chat.lisp 的 READ-MINIBUFFER-LINE，
                ;; 所以必须排在它后面，见 buffers.lisp。
                (:file "buffers")
@@ -78,7 +78,7 @@
                ;; BUFFER-OBJECT-BEARING-P 与 gui 的 EDITOR-BUFFER-BY-DESIGNATOR。
                (:file "editor-tools")
                (:file "read-only-command")
-               (:file "chat-transcript-render")
+               (:file "chat/chat-transcript-render")
                ;; M-x（执行扩展命令）：也要 READ-MINIBUFFER-LINE，并且要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined），见 extended-command.lisp。
                (:file "extended-command")
@@ -86,6 +86,9 @@
                ;; 接在 extended-command 之后：命令补全与显示名查找要它那里的
                ;; COMMAND-LINE-NAMES-OF-TABLE / FIND-COMMAND-BY-NAME。
                (:file "help")
+               ;; 插件界面（M-x list-plugins / load-plugin / unload-plugin）：按运行时
+               ;; 符号调 EIKONAL.EXTENSIONS，核心构建不依赖它，见 plugins.lisp。
+               (:file "plugins")
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
                (:file "completion"))
