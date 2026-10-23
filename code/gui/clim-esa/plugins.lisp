@@ -10,17 +10,12 @@
 (cl:in-package #:eikonal.editor.base)
 
 ;;; ---------------------------------------------------------------------------
-;;; 插件列表缓冲区
+;;; 插件列表：一个 document
+;;;
+;;; Phase 3 起它不再是缓冲区：`M-x list-plugins` 开一个只读 document 窗口
+;;; （见 DOCUMENT-WINDOW.LISP），每次重画都从注册表现建一个 simple-document。
+;;; 列表本身只有文本与一个加粗的表头，正好是「纯文本是退化 document」那种形状。
 ;;; ---------------------------------------------------------------------------
-
-(eikonal.clim:define-command-table plugin-list-table
-  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
-
-(base:define-mode plugin-list-mode
-    (:description "Plugins"
-     :lighter "Plugins"
-     :command-table 'plugin-list-table)
-  nil)
 
 (defun ensure-plugin-manager ()
   "确保 EIKONAL.EXTENSIONS 已加载；返回 T。"
@@ -40,42 +35,68 @@
   "当前已登记（不一定已加载）的插件名，按名字排序。"
   (mapcar #'base:extension-name (base:all-extensions)))
 
+(defun plugin-list-lines ()
+  "列表的文本行：表头、每个插件一行、空行与用法说明。"
+  (append (plugin-manager-call "PLUGIN-SUMMARY-LINES")
+          (list ""
+                "M-x load-plugin / unload-plugin 按名字加载或卸载；g 重画本窗口。")))
+
+(defun plugin-list-document ()
+  "插件列表作为一个 document：第一行（表头）加粗，其余是普通文本。
+
+窗口的 builder 每次重画都调用它，所以 load/unload 之后按 g 看到的是新状态。"
+  (let ((lines (plugin-list-lines))
+        (nodes '()))
+    (loop for line in lines
+          for index from 0
+          do (push (eikonal.document:make-text-run
+                    line
+                    :attributes (when (zerop index)
+                                  (list :text-style
+                                        (eikonal.clim:make-text-style
+                                         :fix :bold nil))))
+                   nodes)
+             (push (eikonal.document:make-line-break) nodes))
+    (eikonal.document:make-simple-document :nodes (nreverse nodes))))
+
 (defun plugin-list-text ()
-  "插件列表缓冲区的正文。"
-  (with-output-to-string (out)
-    (dolist (line (plugin-manager-call "PLUGIN-SUMMARY-LINES"))
-      (write-string line out)
-      (terpri out))
-    (terpri out)
-    (format out "RET 之外：M-x load-plugin / unload-plugin 按名字加载或卸载。~%")))
-
-(defun find-plugin-list-buffer (&optional (frame eikonal.clim:*application-frame*))
-  (find-if (lambda (buffer)
-             (string= (or (ignore-errors (utils:name buffer)) "") "*Plugins*"))
-           (frame:buffers frame)))
-
-(defun refresh-plugin-list-buffer (buffer)
-  "原地刷新插件列表；BUFFER 是只读的，临时放开写权限。"
-  (when buffer
-    (let ((base:*allow-read-only-edit* t))
-      (replace-buffer-text buffer (plugin-list-text) :record-undo-p nil)))
-  buffer)
+  "插件列表的纯文本投影；审计与别处问「列表长什么样」时用它。"
+  (eikonal.document:document-plain-text (plugin-list-document)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
+(defvar *plugin-list-window* nil
+  "最近打开的插件列表窗口；再按 M-x list-plugins 时复用它（窗口还活着的话）。")
+
+(defun show-plugin-list-window ()
+  "打开或复用插件列表窗口，返回那个 frame。
+
+窗口的源是 builder：每次重画现造 document，所以列表永远跟注册表一致。复用时先
+RAISE 再强制重画一次。"
+  (let ((frame *plugin-list-window*))
+    (if (and frame
+             (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+        (progn
+          (ignore-errors (eikonal.clim:raise-frame frame))
+          (ignore-errors
+           (eikonal.clim:redisplay-frame-pane
+            frame (document-window-document-pane frame) :force-p t))
+          frame)
+        (setf *plugin-list-window*
+              (open-document-window nil
+                                    :builder #'plugin-list-document
+                                    :title "*Plugins*")))))
+
 (define-command (com-list-plugins :name "List plugins" :command-table global-table) ()
-  "列出内置与用户插件：名字、版本、状态、说明。"
+  "列出内置与用户插件：名字、版本、状态、说明。
+
+打开的是一个只读的 document 窗口；列表内容每次重画时从注册表现建，没有缓冲区副本。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (buffer (or (find-plugin-list-buffer frame)
-                         (base:make-empty-standard-buffer))))
-        (setf (utils:name buffer) "*Plugins*")
-        (set-buffer-mode buffer plugin-list-mode nil)
-        (refresh-plugin-list-buffer buffer)
-        (base:enable-minor-mode buffer base:read-only-mode)
-        (show-buffer buffer frame))
+      (progn
+        (show-plugin-list-window)
+        (mini:display-message "插件列表窗口已打开"))
     (error (condition)
       (mini:display-message "列插件失败：~a" condition))))
 
@@ -88,8 +109,7 @@
                                          :completions (plugin-names))))
         (when (and name (plusp (length name)))
           (plugin-manager-call "LOAD-PLUGIN" name)
-          (mini:display-message "已加载插件 ~a" name)
-          (refresh-plugin-list-buffer (find-plugin-list-buffer frame))))
+          (mini:display-message "已加载插件 ~a（插件列表窗口按 g 重画）" name)))
     (error (condition)
       (mini:display-message "加载插件失败：~a" condition))))
 
@@ -102,15 +122,6 @@
                                          :completions (plugin-names))))
         (when (and name (plusp (length name)))
           (plugin-manager-call "UNLOAD-PLUGIN" name)
-          (mini:display-message "已卸载插件 ~a" name)
-          (refresh-plugin-list-buffer (find-plugin-list-buffer frame))))
+          (mini:display-message "已卸载插件 ~a（插件列表窗口按 g 重画）" name)))
     (error (condition)
       (mini:display-message "卸载插件失败：~a" condition))))
-
-(define-command (com-plugin-list-quit :name "Quit plugin list"
-                                      :command-table plugin-list-table) ()
-  "q：关掉 *Plugins* 缓冲区。"
-  (close-buffer-tab (frame:current-buffer)))
-
-(tbl:set-key 'com-plugin-list-quit 'plugin-list-table '((#\q)))
-(tbl:set-key 'com-list-plugins 'plugin-list-table '((#\g)))

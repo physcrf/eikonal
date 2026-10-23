@@ -210,6 +210,18 @@
               (search "markdown" text)
               (search "Version" text))))
 
+(let ((document (eikonal.editor.base::plugin-list-document)))
+  (check "插件列表是一个 document（节点序列）"
+         (typep document 'eikonal.document:simple-document))
+  (check "插件列表的表头行在节点上带样式"
+         (let ((first (eikonal.document:document-node-at document 0)))
+           (and (eq (eikonal.document:node-kind first) :text)
+                (not (null (getf (eikonal.document:node-attributes first)
+                                 :text-style))))))
+  (check "列表的纯文本就是 document 的投影"
+         (string= (eikonal.document:document-plain-text document)
+                  (eikonal.editor.base::plugin-list-text))))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")
 (finish-output)

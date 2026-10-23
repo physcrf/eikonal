@@ -29,9 +29,16 @@
    :width 800
    :height 640))
 
+(defun document-window-current-source (frame)
+  "FRAME 当前要显示的源：有 builder 就现造（插件列表那种会变的源），否则用 source。"
+  (let ((builder (document-window-builder frame)))
+    (if builder
+        (funcall builder)
+        (document-window-source frame))))
+
 (defun document-window-display (frame pane)
   "窗口的 display function：把 FRAME 的源画在 PANE 上（滚动量见窗格槽）。"
-  (let ((source (document-window-source frame)))
+  (let ((source (document-window-current-source frame)))
     (when source
       (multiple-value-bind (width height)
           (eikonal.editor.base:draw-document
@@ -47,7 +54,11 @@
 
 (eikonal.clim:define-application-frame document-window
     (eikonal.clim:standard-application-frame)
-  ((source :initarg :source :accessor document-window-source)
+  ((source :initarg :source :initform nil :accessor document-window-source)
+   ;; A function of no arguments that builds the current source on every draw.
+   ;; The plugin list uses this: it is generated from the registry, not stored
+   ;; anywhere, and `g` must see a load/unload that happened since the last draw.
+   (builder :initarg :builder :initform nil :accessor document-window-builder)
    (document-pane :initform nil :accessor document-window-document-pane))
   (:panes
    (document
@@ -71,8 +82,11 @@
           (max 0 (min limit (+ (document-window-pane-scroll pane) delta))))
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
 
-(defun open-document-window (source &key title)
+(defun open-document-window (source &key builder title)
   "给 SOURCE（一个 document 或一个缓冲区）开一个只读 document 窗口。
+
+BUILDER 给了的话，每次重画都调用它来取源（插件列表用它：源是从注册表现生成的，
+不存放在任何地方）；这时 SOURCE 可以省略。
 
 FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲区还能在编辑区里被编辑；
 窗口按 `g` 重画时读到的是那时候的内容。"
@@ -81,7 +95,8 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
                          (utils:name source))
                     "Document"))
          (frame (eikonal.clim:make-application-frame 'document-window
-                                                     :source source)))
+                                                     :source source
+                                                     :builder builder)))
     (setf (eikonal.clim:frame-pretty-name frame) title)
     (eikonal.clim.sys:make-process
      (lambda ()

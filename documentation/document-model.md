@@ -327,18 +327,23 @@ eikonal.api / 插件
   样式/颜色/底色/presentation，文本 run 在注解端点处切开；没有软换行，块级节点
   明确报错（缓冲区里也还没有 block 节点）。
 - 只读 **document 窗口**（`code/gui/clim-esa/document-window.lisp`）：
-  `M-x show-document-window` 把当前缓冲区（插件列表、帮助、聊天转录也都是缓冲区）
-  或一个 document 开到一个独立窗口，窗格里就是 `DRAW-DOCUMENT`；源是缓冲区的
-  **引用**，每次重画现读，没有副本。带逐像素滚动（`n`/`p`、上下键、翻页、`g` 重画）。
+  `M-x show-document-window` 把当前缓冲区或一个 document 开到一个独立窗口，窗格里
+  就是 `DRAW-DOCUMENT`；源是缓冲区的**引用**，每次重画现读，没有副本。带逐像素滚动
+  （`n`/`p`、上下键、翻页、`g` 重画）。源也可以是一个 **builder**（每次重画现造），
+  插件列表用的就是它。
+- **插件列表**已经默认是 document view：`M-x list-plugins` 打开一个 builder 窗口，
+  每次 `g` 从注册表现建 `simple-document`（表头是加粗的 text-run），不再有
+  `*Plugins*` 缓冲区、没有列表的副本。
 - 验收这一半：`dev/audits/check-render-nodes.lisp`（20 项）—— 度量、文本墨迹、
   两行排版、注解颜色/底色、行内对象、block、同一个 document 画两遍像素一致且
-  document 不变；`dev/audits/check-document-window.lisp`（11 项）—— 窗口/窗格接线、
-  源是引用、标题、内容高度、滚动与夹取、document 源、退出。
+  document 不变；`dev/audits/check-document-window.lisp`（19 项）—— 窗口/窗格接线、
+  源是引用、标题、内容高度、滚动与夹取、document 源、builder 源、退出；
+  `check-plugins` 里另有 3 项验插件列表是 document。
 
 还没做：
 
-- 每个面板**默认**用自己的 document view（现在要用户按 `M-x show-document-window`
-  打开窗口）；聊天转录/帮助/插件列表的 buffer 视图还没有被替换。
+- 聊天转录、帮助**默认**用自己的 document view（它们还是要用户按
+  `M-x show-document-window` 打开窗口；插件列表已经默认是 document）。
 - fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout），没有
   改成按节点布局；它目前共享的是绘制原语，不是布局引擎。
 - document 窗口的软换行、光标、选区、搜索；窗口不会自动跟随源缓冲区变化（按 `g`）。
