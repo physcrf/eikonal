@@ -14,33 +14,6 @@
   `(define-buffer-command (,name delete-table) ,extra-parameters
      ,@body))
 
-;;; 一次 item 删除**将要**删掉什么，事后好把 decorations 挪过去：行内一个 item，
-;;; 或者两行之间的换行（行尾删除、下一行行首删除都是这一种）。
-;;;
-;;;   (:items LINE COLUMN COUNT)
-;;;   (:newline JOINED-LINE LINE-LENGTH)   ; JOINED-LINE 后面那个换行
-;;;
-;;; 词、句、区域这些一次删多个 item 的单位给 NIL，先不动。
-(defun decorated-deletion (buffer unit direction)
-  (when (eq unit 'edit:item)
-    (let* ((cursor (edit:point buffer))
-           (line-number (eikonal.cluffer:line-number cursor))
-           (column-number (eikonal.cluffer:cursor-position cursor))
-           (line (eikonal.cluffer:find-line buffer line-number))
-           (item-count (eikonal.cluffer:item-count line))
-           (line-count (eikonal.cluffer:line-count buffer)))
-      (case direction
-        (:forward (cond ((< column-number item-count)
-                         (list :items line-number column-number 1))
-                        ((< line-number (1- line-count))
-                         (list :newline line-number item-count))))
-        (:backward (cond ((plusp column-number)
-                          (list :items line-number (1- column-number) 1))
-                         ((plusp line-number)
-                          (list :newline (1- line-number)
-                                (eikonal.cluffer:item-count
-                                 (eikonal.cluffer:find-line buffer (1- line-number)))))))))))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 一次 kill 覆盖哪个区间
 ;;; ---------------------------------------------------------------------------
@@ -107,6 +80,23 @@
   (let ((range (deletion-range buffer unit direction)))
     (and range (apply #'base:buffer-fragment buffer range))))
 
+(defun delete-document-range (buffer range)
+  "删掉 RANGE（(起行 起列 止行 止列)），走 document 写路径。
+
+  走 DOCUMENT-DELETE 而不是 EDIT:PERFORM：删除是 document 层的一次节点编辑，
+  装饰平移由那一层统一做（跨 item 的单位也照做，不再像旧路径那样只处理单 item）。
+  删完把点放回删除起点 —— 向后删除时旧路径也是这么做的。"
+  (destructuring-bind (start-line start-column end-line end-column) range
+    (let ((after
+            (eikonal.document:document-delete
+             buffer
+             (eikonal.document:make-document-range
+              (base:buffer-document-position buffer start-line start-column)
+              (base:buffer-document-position buffer end-line end-column)))))
+      (multiple-value-bind (line column)
+          (base:document-position-buffer-location buffer after)
+        (edit:move-cursor-to-line (edit:point buffer) line column)))))
+
 (defparameter +kill-commands+
   '(com-kill-region
     com-kill-line
@@ -132,15 +122,13 @@
   (let* ((killp    (eq kill t))
          ;; 片段要在删除之前取：它带着节点（公式/图片/富文本）与注解。
          (fragment (and killp (kill-fragment buffer unit direction)))
-         (deletion (decorated-deletion buffer unit direction)))
-    (edit:perform buffer 'edit:delete unit direction)
-    ;; 正文已经删掉，decorations 跟着剩下的部分挪。
-    (when deletion
-      (ecase (first deletion)
-        (:items (apply #'base:adjust-decorations-for-deletion buffer
-                       (rest deletion)))
-        (:newline (apply #'base:adjust-decorations-for-line-join buffer
-                         (rest deletion)))))
+         (range    (deletion-range buffer unit direction)))
+    (if (and range
+             ;; 表达式单位的 DELETE 有它自己的语言相关逻辑，还没有对应到节点
+             ;; 区间；那几条命令（本树没有分析器）继续走旧路径。
+             (not (typep unit 'edit.exp:expression)))
+        (delete-document-range buffer range)
+        (edit:perform buffer 'edit:delete unit direction))
     (when killp
       (when fragment
         (base:kill-ring-push

@@ -679,8 +679,11 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 撤销步、多编辑合成、嵌套、回滚（正文/注解/revision/监听者/历史）、行内对象身份、
 替换、注解与 presentation 恢复、重做栈、空历史、历史上限、跨 document 报错。
 
-**还没做**：编辑区缓冲区的编辑命令仍走 Cluffer 的 undo；要等 document 写路径接管
-编辑（Phase 3/5 的剩余部分）之后，才能把「所有编辑走事务」和「连续打字合并」接上。
+**进展（2026-10-23）**：编辑区的**删除命令**已经改走 document 写路径
+（`COM-DELETE` → `DELETE-DOCUMENT-RANGE` → `DOCUMENT-DELETE`），装饰平移因此也统一由
+document 层做（多 item 单位不再把 span 留在旧位置）；插入（打字）仍走 text.editing。
+**还没做**：插入迁移、把命令包进 document 事务、以及「连续打字合并」——undo 仍是
+Cluffer 的。
 
 ### 6.12 缓冲区成为可写的 document 后端（2026-10-23）
 
@@ -702,16 +705,22 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 **验证**：`check-document-model` 扩到 125 项 —— 文本/line-break/行内对象插入、跨行
 删除、跨两个换行删除、替换、装饰移动、行内对象身份、只读拒绝、Cluffer undo。
 
-**还没做**：编辑命令仍然直接驱动 text.editing，没有改调这条写路径；document 事务/撤销
-也还没接到缓冲区上。写路径是 Phase 4 最后一段的前提。
+**命令迁移第一步（2026-10-23）**：`COM-DELETE` 不再调用 `EDIT:PERFORM 'DELETE`，而是
+先按单位算出区间（`DELETION-RANGE`），再调 `DELETE-DOCUMENT-RANGE` → `DOCUMENT-DELETE`；
+删完把点放回删除起点（向后删除的旧行为）。`COM-COPY` 仍走 `EDIT:PERFORM 'COPY`
+（它只更新 text.editing 自己的 insertion-stack）。表达式单位还没有对应的节点区间，
+继续走旧路径。
+
+**还没做**：插入（打字）仍走 text.editing；document 事务/撤销也还没接到缓冲区上。
+写路径是 Phase 4 最后一段的前提。
 
 ## 7. 下一步（按性价比）
 
 1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3 的
    renderer 注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语与只读 document 窗口已完成；
    下一步是两件事之一：让聊天转录/帮助**默认**用自己的 document view（插件列表已经
-   默认），或者把编辑区缓冲区的编辑命令换成刚接好的 document 写路径、再包进事务
-   （Phase 4 的最后一段）。
+   默认），或者继续把编辑区的插入命令接到 document 写路径、再把命令包进 document
+   事务（Phase 4 的最后一段；删除已经迁完）。
 2. query-replace 与正则搜索。
 3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
@@ -748,7 +757,7 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
-| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计）；Phase 4 协议层（`SIMPLE-DOCUMENT` 事务 + document 级撤销，46 项审计）；缓冲区成为可写的 document 后端（insert/delete/replace 落到 Cluffer 编辑，check-document-model 125 项） |
+| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计）；Phase 4 协议层（`SIMPLE-DOCUMENT` 事务 + document 级撤销，46 项审计）；缓冲区成为可写的 document 后端（insert/delete/replace 落到 Cluffer 编辑，check-document-model 125 项）；删除命令改走 document 写路径（`COM-DELETE` → `DOCUMENT-DELETE`，装饰平移统一） |
 
 ### 最近保留的具体条目
 

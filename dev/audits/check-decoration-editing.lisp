@@ -176,34 +176,37 @@
   (check "跨合并点的 span 连成一段" (equal (span* buffer) '(0 1 0 5))
          (format nil "~s" (span* buffer))))
 
-;;; --- 删除命令的判断：删的是"行内一个 item"还是"两行之间的换行" ---
+;;; --- 删除命令现在走 document 写路径：单 item / 多 item / 换行都会挪装饰 ---
 
-(defun deletion-at (text line column direction &optional (unit 'eikonal.text.editing:item))
-  (let* ((buffer (make-buffer text))
-         (cursor (eikonal.text.editing:point buffer)))
-    (eikonal.cluffer:detach-cursor cursor)
-    (eikonal.cluffer:attach-cursor cursor (eikonal.cluffer:find-line buffer line))
-    (setf (eikonal.cluffer:cursor-position cursor) column)
-    (eikonal.editor.base::decorated-deletion buffer unit direction)))
+(defun delete-at (buffer unit direction)
+  (eikonal.editor.base::delete-document-range
+   buffer
+   (eikonal.editor.base::deletion-range buffer unit direction)))
 
-(check "C-d 在行中 -> 删一个 item"
-       (equal (deletion-at (format nil "abc") 0 1 :forward) '(:items 0 1 1))
-       (format nil "~s" (deletion-at (format nil "abc") 0 1 :forward)))
-(check "C-d 在行尾（不是最后一行）-> 删换行，带上本行长度"
-       (equal (deletion-at (format nil "abc~%def") 0 3 :forward) '(:newline 0 3))
-       (format nil "~s" (deletion-at (format nil "abc~%def") 0 3 :forward)))
-(check "C-d 在最后一行行尾 -> 无事可做"
-       (null (deletion-at (format nil "abc") 0 3 :forward))
-       (format nil "~s" (deletion-at (format nil "abc") 0 3 :forward)))
-(check "Backspace 在行中 -> 删前一个 item"
-       (equal (deletion-at (format nil "abc") 0 2 :backward) '(:items 0 1 1))
-       (format nil "~s" (deletion-at (format nil "abc") 0 2 :backward)))
-(check "Backspace 在行首（不是第一行）-> 合并到上一行"
-       (equal (deletion-at (format nil "abc~%def") 1 0 :backward) '(:newline 0 3))
-       (format nil "~s" (deletion-at (format nil "abc~%def") 1 0 :backward)))
-(check "非 item 单位（词）不迁移"
-       (null (deletion-at (format nil "abc def") 0 2 :forward 'eikonal.text.editing:word))
-       (format nil "~s" (deletion-at (format nil "abc def") 0 2 :forward 'eikonal.text.editing:word)))
+(let ((buffer (decorate (make-buffer "abcd") 1 4)))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 0)
+  (delete-at buffer eikonal.text.editing:item :forward)
+  (check "删行内一个 item：后面的 span 前移一格"
+         (equal (span* buffer) '(0 0 0 3))
+         (format nil "~s" (span* buffer))))
+
+(let ((buffer (decorate (make-buffer "abc def") 4 7)))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 4)
+  (delete-at buffer eikonal.text.editing:word :forward)
+  (check "删一个词（多 item）：正好覆盖它的 span 一起消失"
+         (null (span* buffer))
+         (format nil "~s" (span* buffer))))
+
+(let ((buffer (make-buffer (format nil "abc~%def"))))
+  (eikonal.base:add-decoration buffer 0 1 1 2 '(:ink :red))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 3)
+  (delete-at buffer eikonal.text.editing:item :forward)
+  (check "删换行：跨行的 span 连成一行"
+         (equal (span* buffer) '(0 1 0 5))
+         (format nil "~s" (span* buffer))))
 
 (format t "~&@@@ 失败数 = ~a~%@@@ DONE~%" *failures*)
 (finish-output)

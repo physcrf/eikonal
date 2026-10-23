@@ -156,9 +156,10 @@ undo 历史本身升到 document 级。
   文本不会把它带回来；快照能恢复，但「事务之后新加的注解」会被一起回退。这是本阶段的
   已知取舍，注解级历史留给后续。
 
-编辑区的缓冲区**还没有**走这条路径：它仍用 Cluffer 的 undo，因为 document 的写路径
-（Phase 3/5）还没接管编辑。所以 Phase 4 的验收「所有编辑走事务」尚未达成，协议层
-先立在 `SIMPLE-DOCUMENT` 上。
+编辑区的缓冲区**删除命令已经开始走这条写路径**（`COM-DELETE` 按区间调
+`DOCUMENT-DELETE`）；插入（打字）仍走 text.editing，undo 也仍是 Cluffer 的，缓冲区
+编辑还没有被 document 事务包住。所以 Phase 4 的验收「所有编辑走事务」尚未达成，
+协议层先立在 `SIMPLE-DOCUMENT` 上。
 
 ## 3. Kill ring
 
@@ -268,8 +269,10 @@ eikonal.api / 插件
 普通编辑），所以缓冲区现在是一个完整的 text document 后端。注解也可写（落成
 decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment → 缓冲区）。
 
-编辑命令**还没有**改用这条写路径：它们仍直接驱动 text.editing/Cluffer（undo 也还是
-Cluffer 的），所以 Phase 4 的「所有编辑走事务」仍差这最后一段。
+编辑命令**部分**改用这条写路径：删除命令（`COM-DELETE`：`C-d`、`Backspace`、
+词/句/段、`C-k`、`C-w`）先算出区间再调 `DOCUMENT-DELETE`，装饰平移也统一由 document
+层做；插入（打字）仍直接驱动 text.editing/Cluffer，undo 也还是 Cluffer 的，所以
+Phase 4 的「所有编辑走事务」仍差这最后一段。
 
 ## 6. 迁移路线
 
@@ -376,8 +379,10 @@ Cluffer 的），所以 Phase 4 的「所有编辑走事务」仍差这最后一
 - 验收这一半：`dev/audits/check-document-transaction.lisp`（46 项）—— 单编辑 = 一个
   撤销步、多编辑合成、嵌套、回滚、行内对象身份、替换、注解恢复、重做栈、历史上限、
   跨 document 事务报错。
-- 还没做：让**缓冲区**的编辑命令也走 document 事务（需要 Phase 3/5 的写路径迁移），
-  以及「连续打字合并」——那要等命令层按事务分组。
+- 已开始：缓冲区删除命令（`C-d`、`Backspace`、词/句/段、`C-k`、`C-w` 等）改走
+  `DOCUMENT-DELETE`，装饰平移也统一由那一层做（多 item 单位不再留旧位置）。
+- 还没做：插入（打字）改走 document 写路径、把命令包进 document 事务、以及「连续
+  打字合并」——undo 仍是 Cluffer 的。
 
 ### Phase 5：chat document + 插件 API v2
 

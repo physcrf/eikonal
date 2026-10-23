@@ -299,7 +299,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴仍走字符串 |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT` + 编辑区共用绘制原语 + 20 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；编辑区编辑路径未迁移）；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT` + 编辑区共用绘制原语 + 20 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除命令已走 document 写路径，插入与 undo 未迁移）；见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -350,8 +350,8 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   view 的布局仍按 Cluffer 行（共享的是绘制原语）；插件列表已经默认是 document
   窗口（builder 每次从注册表现建），聊天转录/帮助还没有。
 - **Phase 4 / transaction + undo（协议层已完成 2026-10-23）**：`SIMPLE-DOCUMENT` 的
-  所有编辑走 `with-document-transaction`，undo 记录 document 级逆操作；还没做的是让
-  编辑区缓冲区的编辑命令也走这条路径。
+  所有编辑走 `with-document-transaction`，undo 记录 document 级逆操作；编辑区的
+  **删除命令**已经改走 `DOCUMENT-DELETE`（装饰平移统一了），插入与 undo 还没迁移。
 - **Phase 5 / chat document + API v2**：聊天消息变成 message node；`eikonal.api` 暴露
   node/fragment/renderer/document 命令。
 - **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
