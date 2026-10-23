@@ -122,6 +122,26 @@ replacement.
                        (base:make-decoration nsline nscol neline necol attributes)))))
             (t nil)))))
 
+(defun replace-text-via-document (buffer line column end-line end-column new)
+  "Replace the single-line range with NEW through DOCUMENT-REPLACE.
+
+DOCUMENT-REPLACE already maps decorations through the region deletion and the
+string insertion, which is the same arithmetic the old delete-loop +
+INSERT-CHARACTERS path used: a span covering the replaced text keeps its
+attributes.  Answers the new range's end position; point ends after it."
+  (multiple-value-bind (nodes lines) (%string-document-nodes new)
+    (declare (ignore lines))
+    (let ((after (eikonal.document:document-replace
+                  buffer
+                  (eikonal.document:make-document-range
+                   (base:buffer-document-position buffer line column)
+                   (base:buffer-document-position buffer end-line end-column))
+                  nodes)))
+      (multiple-value-bind (after-line after-column)
+          (base:document-position-buffer-location buffer after)
+        (edit:move-cursor-to-line (edit:point buffer) after-line after-column))
+      after)))
+
 (defun %replace-text-locally (buffer old new)
   "Replace the first OLD with NEW in place, answering the new text.
 
@@ -142,24 +162,25 @@ plain text.
         (multiple-value-bind (line column) (%text-position text start)
           (multiple-value-bind (end-line end-column)
               (%text-position text (+ start count))
-            (let ((point (edit:point buffer)))
-              (edit:move-cursor-to-line point line column)
-              (dotimes (index count)
-                (declare (ignore index))
-                (edit:perform buffer 'edit:delete edit:item :forward))
-              (unless multiline
-                (when (plusp count)
-                  (base:adjust-decorations-for-deletion buffer line column count)))
-              (insert-characters buffer point new)
-              (when (and multiline old-decorations)
-                (base:replace-decorations
-                 buffer
-                 (%remap-decorations old-decorations line column end-line end-column
-                                     (1+ (count #\Newline old)) new)))
-              (concatenate 'string
-                           (subseq text 0 start)
-                           new
-                           (subseq text (+ start count))))))))))
+            (if multiline
+                (let ((point (edit:point buffer)))
+                  (edit:move-cursor-to-line point line column)
+                  (dotimes (index count)
+                    (declare (ignore index))
+                    (edit:perform buffer 'edit:delete edit:item :forward))
+                  (insert-characters buffer point new)
+                  (when old-decorations
+                    (base:replace-decorations
+                     buffer
+                     (%remap-decorations old-decorations line column
+                                         end-line end-column
+                                         (1+ (count #\Newline old)) new))))
+                (replace-text-via-document buffer line column end-line end-column
+                                           new))
+            (concatenate 'string
+                         (subseq text 0 start)
+                         new
+                         (subseq text (+ start count)))))))))
 
 (defun %replace-text-in-object-buffer (buffer old new)
   "Replace OLD when it lies entirely in character items of one line.
@@ -202,16 +223,13 @@ span, is refused (NIL) rather than rewriting the document and losing item identi
                        while start
                        when (loop for offset from start below (+ start (length old))
                                   always (= 1 (aref char-columns offset)))
-                         do (let ((point (edit:point buffer))
-                                  (item-column (aref item-columns start)))
-                              (edit:move-cursor-to-line point line-number item-column)
-                              (dotimes (index (length old))
-                                (declare (ignore index))
-                                (edit:perform buffer 'edit:delete edit:item :forward))
-                              (base:adjust-decorations-for-deletion
-                               buffer line-number item-column (length old))
-                              (insert-characters buffer point new)
-                              (return-from %replace-text-in-object-buffer (base:buffer-text buffer)))))))
+                         do (let ((item-column (aref item-columns start)))
+                              (replace-text-via-document
+                               buffer line-number item-column
+                               line-number (+ item-column (length old))
+                               new)
+                              (return-from %replace-text-in-object-buffer
+                                (base:buffer-text buffer)))))))
     nil))
 
 (defun apply-editor-text-edit (buffer old new)

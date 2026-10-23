@@ -244,5 +244,33 @@ three"))
                       (eikonal.text.editing:point buffer))))
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 
+;;; 单行替换的装饰与对象身份。
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.editor.base:insert-document buffer (list "abcd"))
+  (eikonal.base:add-decoration buffer 0 0 0 4 '(:ink :red))
+  (eikonal.editor.base::apply-editor-text-edit buffer "bc" "XY")
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "单行替换保留覆盖区的 decoration"
+           (and (string= (eikonal.base:buffer-text buffer) "aXYd")
+                decoration
+                (= (eikonal.base:decoration-start-column decoration) 0)
+                (= (eikonal.base:decoration-end-column decoration) 4))
+           (format nil "~s ~s" (eikonal.base:buffer-text buffer)
+                   (eikonal.base:buffer-decorations buffer)))))
+
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (object (list :object)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer)
+   (list #\h #\e #\l #\l #\o object))
+  (eikonal.editor.base::apply-editor-text-edit buffer "ell" "ipp")
+  (check "对象缓冲区只替换字符段、对象身份不变"
+         (and (string= (subseq (eikonal.base:buffer-text buffer) 0 5) "hippo")
+              (eq (eikonal.cluffer:item-at-position
+                   (eikonal.cluffer:find-line buffer 0) 5)
+                  object))
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%@@@ DONE~%" *checks* *failures*)
 (finish-output)
