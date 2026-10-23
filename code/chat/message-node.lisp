@@ -46,7 +46,11 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
              (getf run :text)
              :attributes (append (when (or bold (getf run :bold)) '(:bold t))
                                  (when (getf run :italic) '(:italic t))
-                                 (when (getf run :code) '(:code t)))))
+                                 (when (getf run :code) '(:code t))
+                                 (when (getf run :strikethrough)
+                                   '(:strikethrough t))
+                                 (when (getf run :link)
+                                   (list :link (getf run :link))))))
           runs))
 
 (defun markdown-line-nodes (nodes)

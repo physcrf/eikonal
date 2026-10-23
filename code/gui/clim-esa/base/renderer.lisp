@@ -24,12 +24,15 @@
 
 (defstruct (render-context
              (:constructor make-render-context
-                 (&key text-style ink background-ink presentation)))
+                 (&key text-style ink background-ink presentation link
+                       strikethrough)))
   "一次绘制里节点的属性。NIL 表示「用节点自己的属性，再不行用流/视图的默认值」。"
   (text-style nil)
   (ink nil)
   (background-ink nil)
-  (presentation nil))
+  (presentation nil)
+  (link nil)
+  (strikethrough nil))
 
 (defun render-context-attributes (context)
   "CONTEXT 作为属性表；给只认属性表的旧代码用。"
@@ -37,7 +40,9 @@
           (list :text-style (render-context-text-style context)
                 :ink (render-context-ink context)
                 :background-ink (render-context-background-ink context)
-                :presentation (render-context-presentation context))))
+                :presentation (render-context-presentation context)
+                :link (render-context-link context)
+                :strikethrough (render-context-strikethrough context))))
 
 (defun %node-attribute (node key context-value)
   "节点属性里的 KEY；上下文给了值就先用上下文。"
@@ -78,7 +83,7 @@ CLIM 的 family/face。显式的 :TEXT-STYLE 仍然是底。"
 
 (defun render-text (stream text x baseline
                     &key text-style ink background-ink presentation
-                      width ascent descent)
+                      width ascent descent strikethrough)
   "在 STREAM 上画 TEXT：左缘 X、基线 BASELINE，先填底色再写字，最后按需记一条
 presentation。回答 (values 宽 ascent descent)。
 
@@ -102,6 +107,12 @@ WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segmen
           (eikonal.clim:with-drawing-options (stream :ink ink)
             (eikonal.clim:draw-text* stream text x baseline))
           (eikonal.clim:draw-text* stream text x baseline)))
+    (when strikethrough
+      (let ((line-y (- baseline (round ascent 2))))
+        (if ink
+            (eikonal.clim:with-drawing-options (stream :ink ink)
+              (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))
+            (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))))
     (when presentation
       (present-text-span presentation stream
                         x (- baseline ascent)
@@ -142,14 +153,22 @@ ascent 在基线以上，descent 在基线以下。")
                        stream
                        (%node-text-style node context stream)))
 
+(defun %node-ink (node context)
+  "节点/上下文给的 ink；链接没有显式颜色时用蓝色。"
+  (or (%node-attribute node :ink (render-context-ink context))
+      (and (getf (eikonal.document:node-attributes node) :link)
+           eikonal.clim:+blue+)))
+
 (defmethod render-node ((node eikonal.document:text-run) stream context x baseline)
   (render-text stream (eikonal.document:node-text node) x baseline
                :text-style (%node-text-style node context stream)
-               :ink (%node-attribute node :ink (render-context-ink context))
+               :ink (%node-ink node context)
                :background-ink (%node-attribute node :background-ink
                                                 (render-context-background-ink context))
                :presentation (%node-attribute node :presentation
-                                              (render-context-presentation context))))
+                                              (render-context-presentation context))
+               :strikethrough (%node-attribute node :strikethrough
+                                               (render-context-strikethrough context))))
 
 ;;; 换行：只占位置，不画东西。真正的行推进由调用方（DRAW-DOCUMENT 或视图）做。
 
@@ -296,13 +315,19 @@ ascent 在基线以上，descent 在基线以下。")
      :text-style (or (getf attributes :text-style)
                      (getf (eikonal.document:node-attributes node) :text-style))
      :ink (or (getf attributes :ink)
-              (getf (eikonal.document:node-attributes node) :ink))
+              (getf (eikonal.document:node-attributes node) :ink)
+              (and (getf (eikonal.document:node-attributes node) :link)
+                   eikonal.clim:+blue+))
      :background-ink (or (getf attributes :background-ink)
                          (getf (eikonal.document:node-attributes node)
                                :background-ink))
      :presentation (or (getf attributes :presentation)
                        (getf (eikonal.document:node-attributes node)
-                             :presentation)))))
+                             :presentation))
+     :link (getf (eikonal.document:node-attributes node) :link)
+     :strikethrough (or (getf attributes :strikethrough)
+                        (getf (eikonal.document:node-attributes node)
+                              :strikethrough)))))
 
 (defun %flush-document-line (stream items line-x line-top default-height)
   "Draw one line's ITEMS (in reverse) starting at LINE-X; answer (values 宽 新 line-top)。
@@ -333,7 +358,8 @@ ascent 在基线以上，descent 在基线以下。")
                           :text-style (render-context-text-style context)
                           :ink (render-context-ink context)
                           :background-ink (render-context-background-ink context)
-                          :presentation (render-context-presentation context))
+                          :presentation (render-context-presentation context)
+                          :strikethrough (render-context-strikethrough context))
              (incf cursor-x item-width))
             (:object
              (render-inline-object payload stream cursor-x baseline item-ascent)

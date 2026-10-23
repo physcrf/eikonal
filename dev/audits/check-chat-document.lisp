@@ -179,6 +179,31 @@
              (and time (eikonal.document:node-text time))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2c3. 删除线与链接属性也进 text-run
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message
+           session :assistant "~~old~~ [site](https://example.com)"))
+       (node (eikonal.document:document-node-at
+              (eikonal.chat:chat-session-document session) 0)))
+  (declare (ignore _))
+  (labels ((text-slot (text)
+             (find-if (lambda (child)
+                        (and (eq (eikonal.document:node-kind child) :text)
+                             (string= (eikonal.document:node-text child) text)))
+                      (eikonal.document:node-children node))))
+    (let ((old (text-slot "old"))
+          (link (text-slot "site")))
+      (check "删除线落成 :STRIKETHROUGH 属性"
+             (and old
+                  (getf (eikonal.document:node-attributes old) :strikethrough)))
+      (check "链接落成 :LINK 属性"
+             (and link
+                  (string= (getf (eikonal.document:node-attributes link) :link)
+                           "https://example.com"))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2d. 工具消息的角色行带工具名与耗时
 ;;; ---------------------------------------------------------------------------
 
