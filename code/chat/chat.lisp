@@ -188,6 +188,10 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
    ;; 只是分片类型是 `:text-delta`（见 DSH 后端的 NOTE-LIVE-REASONING-FRAME）；那一步
    ;; 落成正式消息、或整个回合收尾时清空。同样是**短暂状态**，不进消息表、不落盘。
    (%live-answer :initform "" :accessor %chat-session-live-answer)
+   ;; 这一回合的**活动计数**：每收到一片实时 reasoning/text 分片就加一。看门狗的进度
+   ;; 不能只看「已经落成消息」的条数 —— 长回答/长思考在流式过程中没有新消息，会被
+   ;; 300 秒的阈值误报；这个计数让每一片流式数据都算进展（见 WATCHDOG.LISP）。
+   (%activity :initform 0 :accessor %chat-session-activity)
    ;; 模型是不是**正停在面板上等用户回答**（问人工具；见 QUESTIONS.LISP）。等人期间停滞
    ;; 看门狗不该 dump —— 那是有界的等待，不是卡在不可打断的调用上（见 WATCHDOG.LISP）。
    ;; 同样是**短暂状态**，不进消息表、不落盘。
@@ -330,9 +334,12 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
 
 DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
   (if (and session (stringp delta) (plusp (length delta)))
-      (bt:with-lock-held (*chat-live-reasoning-lock*)
-        (setf (%chat-session-live-reasoning session)
-              (concatenate 'string (%chat-session-live-reasoning session) delta)))
+      (progn
+        (bt:with-lock-held (*chat-live-reasoning-lock*)
+          (setf (%chat-session-live-reasoning session)
+                (concatenate 'string (%chat-session-live-reasoning session) delta)))
+        (chat-session-note-activity session)
+        (chat-session-live-reasoning session))
       (chat-session-live-reasoning session)))
 
 (defun chat-session-clear-live-reasoning (session)
@@ -367,9 +374,12 @@ DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边�
 
 DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
   (if (and session (stringp delta) (plusp (length delta)))
-      (bt:with-lock-held (*chat-live-answer-lock*)
-        (setf (%chat-session-live-answer session)
-              (concatenate 'string (%chat-session-live-answer session) delta)))
+      (progn
+        (bt:with-lock-held (*chat-live-answer-lock*)
+          (setf (%chat-session-live-answer session)
+                (concatenate 'string (%chat-session-live-answer session) delta)))
+        (chat-session-note-activity session)
+        (chat-session-live-answer session))
       (chat-session-live-answer session)))
 
 (defun chat-session-clear-live-answer (session)
@@ -379,6 +389,35 @@ DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边�
         (setf (%chat-session-live-answer session) ""))
       ""))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 回合活动计数（给停滞看门狗用）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 看门狗原先的进度是「后端交出来的消息条数」。模型连续流式思考/回答时，分片只进
+;;; `%LIVE-REASONING' / `%LIVE-ANSWER'，没有落成消息，于是明明一直在动也会被判成停滞。
+;;; 这里把每一片实时数据也记成活动；看门狗的进度函数读 `CHAT-SESSION-ACTIVITY' 与消息
+;;; 条数之和。计数器只增不减，跨线程用锁保护。
+
+(defvar *chat-activity-lock* (bt:make-lock "eikonal chat activity")
+  "护 SESSION 的活动计数（见 CHAT-SESSION-NOTE-ACTIVITY）。")
+
+(defun chat-session-activity (session)
+  "SESSION 到目前为止收到过多少片实时数据；没有会话就是 0。"
+  (if session
+      (bt:with-lock-held (*chat-activity-lock*)
+        (%chat-session-activity session))
+      0))
+
+(defun chat-session-note-activity (session)
+  "给 SESSION 的活动计数加一，返回新值。
+
+流式分片的写入方（NOTE-LIVE-REASONING / NOTE-LIVE-ANSWER）每写一片就调一次；将来
+工具若要报心跳，也可以走这里。"
+  (if session
+      (bt:with-lock-held (*chat-activity-lock*)
+        (incf (%chat-session-activity session)))
+      0))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 模型正停在面板上等用户回答（问人工具；见 QUESTIONS.LISP 的 ANSWER-USER-QUESTIONS）
@@ -847,8 +886,9 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
 那一份」，这一回合若失败（没凭据、网络断），记号要退回去 —— 否则下一次再问同一段没变过
 的未保存正文时它就不再附上，模型只能照盘上那份旧内容答。
 
-回合期间另有一条**停滞看门狗**（见 WATCHDOG.LISP）：它拿「后端交出来的消息条数」当进度，
-连着 `*CHAT-TURN-STALL-SECONDS*` 秒不动就写一条说明、并 dump 跑这一回合的线程栈。"
+回合期间另有一条**停滞看门狗**（见 WATCHDOG.LISP）：它拿「后端交出来的消息条数 +
+这一回合收到的实时分片数」当进度（见 CHAT-SESSION-ACTIVITY），连着
+`*CHAT-TURN-STALL-SECONDS*` 秒不动就写一条说明、并 dump 跑这一回合的线程栈。"
   (let* ((previous-context (chat-session-last-context session))
          ;; 这一回合后端产出了多少条消息：看门狗的进度就是它。
          (progress 0)
@@ -865,7 +905,9 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
                          (incf progress)
                          (funcall publish message))))
          (watchdog (chat-watchdog-start
-                    session (lambda () progress) publish
+                    session (lambda ()
+                              (+ progress (chat-session-activity session)))
+                    publish
                     *chat-turn-stall-seconds*
                     ;; 界面这侧收尾了、后端那边却还留着没写 turn/end 的回合时，让看门狗继续
                     ;; 盯着：那种时刻最需要栈（见 CHAT-BACKEND-TURN-OPEN-P 与 WATCHDOG.LISP）。

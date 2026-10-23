@@ -117,6 +117,9 @@
    #:chat-session-live-answer
    #:chat-session-note-live-answer
    #:chat-session-clear-live-answer
+   ;; 这一回合收到过多少片实时数据（看门狗的活动进度；见 CHAT.LISP）
+   #:chat-session-activity
+   #:chat-session-note-activity
    ;; 模型正停在面板上等用户回答（问人工具；见 CHAT.LISP 与 QUESTIONS.LISP）：等人期间
    ;; 停滞看门狗把计时往后推，不把有界的等待误报成卡住。
    #:chat-session-awaiting-user-p

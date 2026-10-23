@@ -151,6 +151,39 @@
          (eq (eikonal.chat:chat-session-state session) :idle)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2b. 只有流式分片、没有落成消息：分片本身也算进展，不该报停滞
+;;; ---------------------------------------------------------------------------
+
+(defclass streaming-backend (eikonal.chat:chat-backend) ())
+
+(defmethod eikonal.chat:chat-backend-name ((backend streaming-backend))
+  "streaming-test")
+
+(defmethod eikonal.chat:chat-backend-send ((backend streaming-backend) session prompt
+                                           &key on-message)
+  (declare (ignore backend prompt on-message))
+  ;; 6 秒里只写实时槽，一条正式消息都不交 —— 旧看门狗会误判，新看门狗应看到活动。
+  (dotimes (index 15)
+    (sleep 0.4)
+    (eikonal.chat:chat-session-note-live-reasoning session "."))
+  (list (eikonal.chat:make-chat-message :assistant "流完了")))
+
+(reset-sessions)
+(clear-state-dir)
+(let* ((session (eikonal.chat:make-chat-session
+                 :anchor #p"/tmp/eikonal-chat-stall-audit/streaming/"
+                 :backend (make-instance 'streaming-backend)))
+       (thread (bt:make-thread (lambda () (eikonal.chat:chat-send session "问")))))
+  (bt:join-thread thread)
+  (check "只有流式分片也算进展：不报 300 秒停滞（阈值 1 秒）"
+         (null (dump-files))
+         (format nil "~s" (mapcar #'namestring (dump-files))))
+  (check "流式分片把活动计数推上去了"
+         (plusp (eikonal.chat:chat-session-activity session)))
+  (check "流式回合照常收尾回 :idle"
+         (eq (eikonal.chat:chat-session-state session) :idle)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 3. 同步路径（没有 ON-MESSAGE）：说明只记进会话，照样 dump
 ;;; ---------------------------------------------------------------------------
 
