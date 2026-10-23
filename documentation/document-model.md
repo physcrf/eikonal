@@ -375,8 +375,8 @@ Cluffer 的，所以 Phase 4 的「所有编辑走事务」仍差最后一段。
   `M-x show-document-window` 打开窗口；插件列表已经默认是 document）。
 - fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout），没有
   改成按节点布局；它目前共享的是绘制原语，不是布局引擎。
-- document 窗口的光标、选区、搜索；窗口不会自动跟随源缓冲区变化（按 `g`）。软换行
-  已经按窗格宽做了。
+- document 窗口的光标、选区、搜索；静态缓冲区源不会自动跟随（按 `g`），builder 源
+  会周期性重画（聊天 document 因此能跟上流式回答）。软换行已经按窗格宽做了。
 
 ### Phase 4：transaction + undo
 

@@ -9,8 +9,9 @@
 ;;; 转录都是缓冲区，所以它们也能用这个窗口按 document 显示（各自还是自己的 buffer
 ;;; 视图，这一步只是先让 document 视图真的存在并被使用）。
 ;;;
-;;; 还没做：选择/光标/搜索、软换行、自动跟随源缓冲区变化（窗口是只读快照般的视图，
-;;; 按 `g` 重画）。滚动是逐行像素偏移，按 `n`/`p` 或上下键。
+;;; 还没做：选择/光标/搜索；源是缓冲区时不会自动跟随（按 `g` 重画）。builder 源
+;;; （插件列表、聊天会话 document）会周期性重画，所以流式回答能自己长出来。
+;;; 滚动是逐行像素偏移，按 `n`/`p` 或上下键。
 (cl:in-package #:eikonal.editor.base)
 
 (defparameter +document-window-inset+ 12
@@ -87,6 +88,37 @@
     (setf (document-window-pane-scroll pane)
           (max 0 (min limit (+ (document-window-pane-scroll pane) delta))))
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+
+(defparameter +document-window-refresh-interval+ 0.5
+  "builder 窗口多久重画一次（秒）。")
+
+(defclass document-window-tick-event (eikonal.clim:timer-event) ())
+
+(defun schedule-document-window-tick (frame)
+  (ignore-errors
+    (eikonal.clim.extensions:schedule-event
+     (eikonal.clim:frame-top-level-sheet frame)
+     (make-instance 'document-window-tick-event
+                    :sheet (eikonal.clim:frame-top-level-sheet frame))
+     +document-window-refresh-interval+)))
+
+(defmethod eikonal.clim:enable-frame :after ((frame document-window))
+  ;; 和 AI 状态栏一样，等 frame 真的 enable/graft 之后再起第一拍；在 OPEN 里立刻
+  ;; schedule 时 sheet 还没 graft，事件会被丢掉（实测一次都不触发）。
+  (when (document-window-builder frame)
+    (schedule-document-window-tick frame)))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event document-window-tick-event))
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (and (typep frame 'document-window)
+               (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+      (let ((pane (document-window-document-pane frame)))
+        (when pane
+          (ignore-errors
+           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (schedule-document-window-tick frame))))
 
 (defun open-document-window (source &key builder title)
   "给 SOURCE（一个 document 或一个缓冲区）开一个只读 document 窗口。

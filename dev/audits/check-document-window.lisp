@@ -123,8 +123,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((built (eikonal.document:make-text-document (format nil "built~%document")))
+       (build-count 0)
        (frame (eikonal.editor.base::open-document-window
-               nil :builder (lambda () built) :title "Built")))
+               nil :builder (lambda () (incf build-count) built) :title "Built")))
   (unwind-protect
        (progn
          (check "builder 窗口建起来了"
@@ -145,7 +146,12 @@
                              frame)))
                   (and pane
                        (plusp (eikonal.editor.base::document-window-pane-content-height
-                               pane))))))
+                               pane)))))
+         (check "builder 窗口会周期性重画（自动跟随）"
+                (progn
+                  (wait-until (lambda () (>= build-count 3)) :seconds 10)
+                  (>= build-count 3))
+                (format nil "~d 次" build-count)))
     (close-frame frame)
     (sleep 0.5)))
 
