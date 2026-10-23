@@ -23,6 +23,7 @@
    #:document-position-buffer-location
    #:buffer-document-range
    #:buffer-fragment
+   #:insert-nodes-at-cursor
    ;; Decorations: attributes attached to a span of the buffer (see
    ;; DECORATIONS.LISP).  The layout asks a buffer for them, extensions add
    ;; them.

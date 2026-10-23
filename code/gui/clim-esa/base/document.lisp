@@ -22,45 +22,47 @@
 ;;; editor edits (characters and items), and the objects that produced it are
 ;;; the caller's business.
 
-(defun insert-characters (buffer cursor string)
-  "Insert STRING at CURSOR, one character at a time, splitting lines and moving
-decorations.
+(defun %string-document-nodes (string)
+  "STRING -> (values 节点 换行数)：文本 run 与 line-break，CRLF 只算一个换行。"
+  (let ((nodes '())
+        (lines 0)
+        (index 0)
+        (length (length string)))
+    (loop while (< index length)
+          do (let ((character (char string index)))
+               (cond
+                 ((or (char= character #\Newline) (char= character #\Return))
+                  ;; CRLF is one break: the LF that follows a CR is not a second one.
+                  (when (and (char= character #\Return)
+                             (< (1+ index) length)
+                             (char= (char string (1+ index)) #\Newline))
+                    (incf index))
+                  (push (eikonal.document:make-line-break) nodes)
+                  (incf lines)
+                  (incf index))
+                 (t
+                  (let ((end (or (position-if
+                                  (lambda (c)
+                                    (or (char= c #\Newline) (char= c #\Return)))
+                                  string :start index)
+                                 length)))
+                    (push (eikonal.document:make-text-run (subseq string index end))
+                          nodes)
+                    (setf index end))))))
+    (values (nreverse nodes) lines)))
 
-`#\\Newline` and `#\\Return` are line breaks, not buffer items: cluffer keeps a
-line as a vector of items without newline characters, so inserting a newline
-character the way a plain character would break that invariant.  A CRLF counts
+(defun insert-characters (buffer cursor string)
+  "Insert STRING at CURSOR, splitting lines at `#\Newline` / `#\Return`.
+
+The text becomes text-run / line-break nodes and goes through
+BASE:INSERT-NODES-AT-CURSOR, so the `.eik` reader, help text and object insertion
+all use the same node -> item and decoration arithmetic as typing.  A CRLF counts
 as one break.
 
-The decoration adjustment is the same arithmetic the typing commands do (see
-INSERT-TABLE.LISP / DECORATIONS.LISP); doing it here is what makes
-INSERT-DOCUMENT -- the `.eik` reader and every extension's object insertion --
-behave like typing instead of silently invalidating existing spans.
-
 Returns the number of line breaks inserted."
-  (base:check-buffer-writable buffer)
-  (loop with index = 0
-        with lines = 0
-        while (< index (length string))
-        do (let ((character (char string index)))
-             (cond
-               ((or (char= character #\Newline) (char= character #\Return))
-                ;; CRLF is one break: the LF that follows a CR is not a second one.
-                (when (and (char= character #\Return)
-                           (< (1+ index) (length string))
-                           (char= (char string (1+ index)) #\Newline))
-                  (incf index))
-                (let ((line (eikonal.cluffer:line-number cursor))
-                      (column (eikonal.cluffer:cursor-position cursor)))
-                  (eikonal.cluffer:split-line cursor)
-                  (base:adjust-decorations-for-line-split buffer line column))
-                (incf lines))
-               (t
-                (let ((line (eikonal.cluffer:line-number cursor))
-                      (column (eikonal.cluffer:cursor-position cursor)))
-                  (eikonal.cluffer:insert-item cursor character)
-                  (base:adjust-decorations-for-insertion buffer line column 1)))))
-           (incf index)
-        finally (return lines)))
+  (multiple-value-bind (nodes lines) (%string-document-nodes string)
+    (base:insert-nodes-at-cursor buffer cursor nodes)
+    lines))
 
 (defgeneric insert-document-object (buffer cursor object)
   (:documentation
@@ -74,10 +76,8 @@ objects; the framework knows text and line breaks.")
   (:method (buffer cursor (object (eql :line)))
     "A line break.  `:line` is self-evaluating, which is why an .eik file can
 carry it as a form of its own."
-    (let ((line (eikonal.cluffer:line-number cursor))
-          (column (eikonal.cluffer:cursor-position cursor)))
-      (eikonal.cluffer:split-line cursor)
-      (base:adjust-decorations-for-line-split buffer line column))
+    (base:insert-nodes-at-cursor buffer cursor
+                                 (list (eikonal.document:make-line-break)))
     :line)
   (:method (buffer cursor (object cons))
     ;; A cons is a group: a nested sequence of objects.  (The older `(:line)`

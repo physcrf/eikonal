@@ -684,13 +684,14 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 撤销步、多编辑合成、嵌套、回滚（正文/注解/revision/监听者/历史）、行内对象身份、
 替换、注解与 presentation 恢复、重做栈、空历史、历史上限、跨 document 报错。
 
-**进展（2026-10-23）**：编辑区的**删除命令与打字**都已经改走 document 写路径
-（`COM-DELETE` → `DELETE-DOCUMENT-RANGE` → `DOCUMENT-DELETE`；
-`COM-INSERT-ITEM` / `COM-OPEN-LINE` → `INSERT-NODE-AT-POINT` → `DOCUMENT-INSERT`）。
-装饰平移因此也统一由 document 层做（多 item 单位不再把 span 留在旧位置；打字和粘贴
-现在共用字符串插入映射）。
-**还没做**：`INSERT-DOCUMENT`（`.eik`/对象）与补全迁移、把命令包进 document 事务、
-以及「连续打字合并」——undo 仍是 Cluffer 的。
+**进展（2026-10-23）**：编辑区的**删除、打字、`.eik`/对象插入与补全**都已改走
+document 写路径（`COM-DELETE` → `DOCUMENT-DELETE`；`COM-INSERT-ITEM` /
+`COM-OPEN-LINE` → `DOCUMENT-INSERT`；`INSERT-CHARACTERS` / `INSERT-DOCUMENT-OBJECT`
+（公式、图片、富文本、帮助文本）→ `INSERT-NODES-AT-CURSOR`；补全替换 →
+`DOCUMENT-REPLACE`）。装饰平移统一由 document 层做（多 item 单位不再把 span 留在旧
+位置；打字和粘贴共用字符串插入映射）。
+**还没做**：`TRANSFORM-TABLE`（大小写变换、注释等）与聊天输入框仍直接驱动
+text.editing；把命令包进 document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
 
 ### 6.12 缓冲区成为可写的 document 后端（2026-10-23）
 
@@ -717,9 +718,15 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 删完把点放回删除起点（向后删除的旧行为）。打字也不再走 `EDIT:PERFORM 'INSERT-ITEM`：
 `COM-INSERT-ITEM` 把字符/换行包成节点，经 `INSERT-NODE-AT-POINT` 调 `DOCUMENT-INSERT`，
 点落到返回的规范化位置；`C-o` 同理再往回挪一个 item。装饰因此按 document 的字符串
-插入映射平移（和粘贴同一条规则）。`COM-COPY` 仍走 `EDIT:PERFORM 'COPY`
-（它只更新 text.editing 自己的 insertion-stack），`.eik`/对象插入与补全也仍是旧路径；
-表达式单位还没有对应的节点区间，继续走旧路径。
+插入映射平移（和粘贴同一条规则）。
+
+`INSERT-CHARACTERS` 改成先拼节点（文本 run + line-break，CRLF 算一个），再调
+`INSERT-NODES-AT-CURSOR`；公式/图片的 `INSERT-DOCUMENT-OBJECT` 也改成插一个
+`inline-object` 节点；富文本、帮助文本、编辑工具的字符串替换因此一起走 document 层。
+补全的区间替换改成 `DOCUMENT-REPLACE`（节点 -> item、装饰平移、只读检查在 document
+层）。`COM-COPY` 仍走 `EDIT:PERFORM 'COPY`（它只更新 text.editing 自己的
+insertion-stack）；`TRANSFORM-TABLE` 与聊天输入框仍直接驱动 text.editing；表达式单位
+还没有对应的节点区间，继续走旧路径。
 
 **还没做**：插入（打字）仍走 text.editing；document 事务/撤销也还没接到缓冲区上。
 写路径是 Phase 4 最后一段的前提。

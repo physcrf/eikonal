@@ -333,9 +333,8 @@ smart case；provider 自己的候选过滤仍用这个严格前缀，免得把�
 (defun replace-completion-region (buffer spec new-text)
   "把 SPEC 的区间换成 NEW-TEXT，返回替换后光标所在的列。
 
-**直接走 cluffer 的原语**，不走 `EDIT:DELETE`：那条路会往 kill ring 里塞东西。撤销是
-挂在 cluffer 四个原语上的，所以照样可撤销；装饰则要像 COM-DELETE / COM-INSERT-ITEM
-那样手动调整。只读检查也在这里做 —— 直接调 cluffer 会绕过 buffer 上的 `:AROUND`。"
+替换走 `DOCUMENT-REPLACE`：节点 -> item、装饰平移、只读检查都在 document 层；cluffer
+的四个原语仍是 undo 的记录单位，所以照样可撤销。"
   (check-buffer-writable buffer)
   (let* ((start (completion-spec-start spec))
          (end   (completion-spec-end spec))
@@ -350,26 +349,18 @@ smart case；provider 自己的候选过滤仍用这个严格前缀，免得把�
       (error "补全区间反了：~a .. ~a" start end))
     (unless (completion-line-string buffer line-number)
       (error "补全区间里有非字符对象，不能按文本替换"))
-    (let ((line (eikonal.cluffer:find-line buffer line-number))
-          (count (- end-column start-column)))
-      ;; 从右往左删，位置不会因为前面的删除而漂。
-      (loop for column from (1- end-column) downto start-column
-            do (eikonal.cluffer:delete-item-at-position line column))
-      (when (plusp count)
-        (adjust-decorations-for-deletion buffer line-number start-column count))
-      (loop for i from 0 below (length new-text)
-            for character = (char new-text i)
-            do (eikonal.cluffer:insert-item-at-position
-                line character (+ start-column i)))
-      (when (plusp (length new-text))
-        (adjust-decorations-for-insertion buffer line-number start-column
-                                          (length new-text)))
-      ;; 光标在区间里（调用者保证 point 在 start..end 之间）；替换后落在新文本末尾。
-      (let ((point (edit:point buffer)))
-        (when (= (eikonal.cluffer:line-number point) line-number)
-          (setf (eikonal.cluffer:cursor-position point)
-                (+ start-column (length new-text)))))
-      (+ start-column (length new-text)))))
+    (eikonal.document:document-replace
+     buffer
+     (eikonal.document:make-document-range
+      (buffer-document-position buffer line-number start-column)
+      (buffer-document-position buffer line-number end-column))
+     (list (eikonal.document:make-text-run new-text)))
+    ;; 光标在区间里（调用者保证 point 在 start..end 之间）；替换后落在新文本末尾。
+    (let ((point (edit:point buffer)))
+      (when (= (eikonal.cluffer:line-number point) line-number)
+        (setf (eikonal.cluffer:cursor-position point)
+              (+ start-column (length new-text)))))
+    (+ start-column (length new-text))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一个不依赖语言模式的源：当前缓冲区里的词

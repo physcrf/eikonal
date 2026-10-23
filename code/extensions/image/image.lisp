@@ -202,8 +202,8 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
 
 (defmethod clim-base:insert-document-object (buffer cursor (object image-object))
   "A picture is one item: the editing commands move over it as a unit."
-  (declare (ignore buffer))
-  (eikonal.cluffer:insert-item cursor object)
+  (base:insert-nodes-at-cursor
+   buffer cursor (list (eikonal.document:make-inline-object object)))
   :object)
 
 (defmethod make-load-form ((object image-object) &optional environment)

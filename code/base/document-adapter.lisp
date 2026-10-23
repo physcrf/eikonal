@@ -353,30 +353,43 @@ characters has no gap inside it."
                     (zerop (length (doc:node-text node)))))
              (coerce nodes 'list)))
 
+(defun insert-nodes-at-cursor (buffer cursor nodes)
+  "Insert NODES at CURSOR's position, move decorations, answer the position after.
+
+The node -> item conversion, read-only check and decoration arithmetic are the
+same as DOCUMENT-INSERT; this entry point exists for callers that already have a
+cursor (the `.eik`/object insertion path and INSERT-CHARACTERS) instead of a
+document position.  CURSOR ends up after the inserted nodes.
+"
+  (check-buffer-writable buffer)
+  (let* ((nodes (%normalize-buffer-document-nodes nodes))
+         (items (%node-sequence-items nodes))
+         (shape (%node-sequence-shape-text nodes))
+         (line (eikonal.cluffer:line-number cursor))
+         (column (eikonal.cluffer:cursor-position cursor)))
+    (if (null items)
+        (buffer-document-position buffer line column)
+        (progn
+          (edit:insert-items cursor items)
+          (adjust-decorations-for-string-insertion buffer line column shape)
+          (buffer-document-position buffer
+                                    (eikonal.cluffer:line-number cursor)
+                                    (eikonal.cluffer:cursor-position cursor))))))
+
 (defmethod doc:document-insert ((buffer standard-buffer) position nodes)
-  "Insert NODES at POSITION (a whole-node boundary) in BUFFER.
+  "Insert NODES at POSITION in BUFFER.
 
 Text runs become characters, line breaks split lines, inline objects become one
 item each; the buffer's decorations move as they do for typed text or a paste.
 Answers the position after the inserted nodes."
   (check-buffer-writable buffer)
-  ;; DOCUMENT-POSITION-BUFFER-LOCATION validates the position: it is inside a
-  ;; text run (any offset) or at a whole-node boundary, and it turns a position
-  ;; at the end of a run into the next node's start.
-  (let* ((nodes (%normalize-buffer-document-nodes nodes))
-         (items (%node-sequence-items nodes))
-         (shape (%node-sequence-shape-text nodes)))
-    (if (null items)
-        position
-        (multiple-value-bind (line column)
-            (document-position-buffer-location buffer position)
-          (let ((cursor (edit:clone-cursor (edit:point buffer))))
-            (edit:move-cursor-to-line cursor line column)
-            (edit:insert-items cursor items)
-            (adjust-decorations-for-string-insertion buffer line column shape)
-            (buffer-document-position buffer
-                                      (eikonal.cluffer:line-number cursor)
-                                      (eikonal.cluffer:cursor-position cursor)))))))
+  ;; DOCUMENT-POSITION-BUFFER-LOCATION validates the position and turns it into
+  ;; the (line, column) the item insertion needs.
+  (multiple-value-bind (line column)
+      (document-position-buffer-location buffer position)
+    (let ((cursor (edit:clone-cursor (edit:point buffer))))
+      (edit:move-cursor-to-line cursor line column)
+      (insert-nodes-at-cursor buffer cursor nodes))))
 
 (defmethod doc:document-delete ((buffer standard-buffer) range)
   "Delete the whole nodes in RANGE, whose endpoints must be boundaries.

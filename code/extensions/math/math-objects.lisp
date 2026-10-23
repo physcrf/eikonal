@@ -393,8 +393,8 @@ editor's font size."
 (defmethod clim-base:insert-document-object (buffer cursor (object formula))
   "A formula is one item: the editing commands move over it as a unit, the way
 they move over a character."
-  (declare (ignore buffer))
-  (eikonal.cluffer:insert-item cursor object)
+  (base:insert-nodes-at-cursor
+   buffer cursor (list (eikonal.document:make-inline-object object)))
   :object)
 
 ;;; ---------------------------------------------------------------------------

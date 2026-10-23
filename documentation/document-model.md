@@ -159,7 +159,9 @@ undo 历史本身升到 document 级。
 编辑区的缓冲区**删除命令与打字都已经走这条写路径**：`COM-DELETE` 按区间调
 `DOCUMENT-DELETE`，`COM-INSERT-ITEM` / `COM-OPEN-LINE` 把字符/换行包成节点调
 `DOCUMENT-INSERT`（装饰按 document 的字符串插入映射平移，与粘贴同一条规则）。
-`INSERT-DOCUMENT`（`.eik`/对象插入）与补全仍走 text.editing 的旧路径；undo 也仍是
+`INSERT-DOCUMENT`（`.eik`/对象插入，含公式/图片/富文本）、`INSERT-CHARACTERS`（帮助、
+编辑工具）与补全替换也都改走 `INSERT-NODES-AT-CURSOR` → 节点/`DOCUMENT-REPLACE`；
+只剩大小写变换等 `TRANSFORM-TABLE` 与聊天输入框还直接驱动 text.editing。undo 仍是
 Cluffer 的，缓冲区编辑还没有被 document 事务包住。所以 Phase 4 的验收「所有编辑走
 事务」尚未达成，协议层先立在 `SIMPLE-DOCUMENT` 上。
 
@@ -271,11 +273,12 @@ eikonal.api / 插件
 普通编辑），所以缓冲区现在是一个完整的 text document 后端。注解也可写（落成
 decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment → 缓冲区）。
 
-编辑命令**大部分**改用这条写路径：删除命令（`COM-DELETE`：`C-d`、`Backspace`、
-词/句/段、`C-k`、`C-w`）先算出区间再调 `DOCUMENT-DELETE`；打字（`COM-INSERT-ITEM`、
-`COM-OPEN-LINE`）把字符/换行包成节点调 `DOCUMENT-INSERT`，装饰平移也统一由 document
-层做。`INSERT-DOCUMENT` 与补全仍直接驱动 text.editing/Cluffer，undo 也还是 Cluffer 的，
-所以 Phase 4 的「所有编辑走事务」仍差最后一段。
+编辑命令**绝大多数**改用这条写路径：删除（`COM-DELETE`）调 `DOCUMENT-DELETE`；
+打字（`COM-INSERT-ITEM` / `COM-OPEN-LINE`）调 `DOCUMENT-INSERT`；`.eik`/对象插入
+（`INSERT-CHARACTERS`、`INSERT-DOCUMENT-OBJECT`）、帮助/编辑工具与补全替换都改走
+`INSERT-NODES-AT-CURSOR`（共享节点 -> item 与装饰算术）。只剩 `TRANSFORM-TABLE`
+（大小写变换、注释等）和聊天输入框还直接驱动 text.editing/Cluffer；undo 也还是
+Cluffer 的，所以 Phase 4 的「所有编辑走事务」仍差最后一段。
 
 ## 6. 迁移路线
 
@@ -388,8 +391,10 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   `DOCUMENT-DELETE`；打字（`COM-INSERT-ITEM`）与 `C-o` 改走 `DOCUMENT-INSERT`。
   装饰平移也统一由那一层做（多 item 单位不再留旧位置；打字与粘贴现在用同一条字符串
   插入映射）。
-- 还没做：`INSERT-DOCUMENT`（`.eik`/对象）与补全改走 document 写路径、把命令包进
-  document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
+- 已扩展：`.eik`/对象插入（公式/图片/富文本）、帮助与编辑工具的 `INSERT-CHARACTERS`、
+  补全替换都改走 `INSERT-NODES-AT-CURSOR` / `DOCUMENT-REPLACE`。
+- 还没做：`TRANSFORM-TABLE` 与聊天输入框、把命令包进 document 事务、以及「连续打字
+  合并」——undo 仍是 Cluffer 的。
 
 ### Phase 5：chat document + 插件 API v2
 
