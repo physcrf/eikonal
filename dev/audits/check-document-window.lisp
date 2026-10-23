@@ -195,6 +195,34 @@
     (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 3b. 聊天 document 窗口：打开/复用
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (frame (eikonal.editor.base::show-chat-document-window session)))
+  (unwind-protect
+       (progn
+         (check "show-chat-document-window 打开 document 窗口"
+                (typep frame 'eikonal.editor.base::document-window))
+         (wait-until (lambda ()
+                       (let ((pane (eikonal.editor.base::document-window-document-pane
+                                    frame)))
+                         (and pane
+                              (plusp (eikonal.editor.base::document-window-pane-content-height
+                                      pane)))))
+                     :seconds 15)
+         (check "聊天 document 窗口画出了内容"
+                (let ((pane (eikonal.editor.base::document-window-document-pane frame)))
+                  (and pane
+                       (plusp (eikonal.editor.base::document-window-pane-content-height
+                               pane)))))
+         (check "再按一次 show-chat-document 复用同一个窗口"
+                (eq frame (eikonal.editor.base::show-chat-document-window session))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (setf eikonal.editor.base::*chat-document-window* nil)
+    (sleep 0.5)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 4. 插件列表：默认 document 窗口 + 复用
 ;;; ---------------------------------------------------------------------------
 

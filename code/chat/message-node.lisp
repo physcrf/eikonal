@@ -90,11 +90,16 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
      (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
 
 (defun message-node-header-label (message &key live)
-  "角色行：角色名 + 非正文种类的标签 + live 的 streaming 标记。"
+  "角色行：角色名 + 非正文种类 / 工具名 / 耗时 + live 的 streaming 标记。"
   (let* ((role (message-node-role-label message))
          (kind (chat-message-kind message))
+         (tool (and (member kind '(:tool-call :tool-result))
+                    (chat-message-tool-name message)))
+         (duration (chat-message-duration message))
          (tags (append (unless (eq kind :text)
                          (list (string-capitalize (string kind))))
+                       (when tool (list tool))
+                       (when duration (list (format nil "~,1fs" duration)))
                        (when live (list "streaming")))))
     (if tags
         (format nil "~a (~{~a~^, ~})" role tags)

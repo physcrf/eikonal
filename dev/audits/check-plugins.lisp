@@ -242,6 +242,8 @@
                 "BUFFER-FRAGMENT"
                 "INSERT-FRAGMENT"
                 "BUFFER-DOCUMENT-POSITION"
+                "MESSAGE-NODE"
+                "CHAT-SESSION-DOCUMENT"
                 "RENDER-CONTEXT"
                 "NODE-METRICS"
                 "RENDER-NODE"

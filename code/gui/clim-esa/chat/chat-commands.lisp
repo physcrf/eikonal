@@ -1168,6 +1168,31 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 ;;; 会话的 document 视图
 ;;; ---------------------------------------------------------------------------
 
+(defvar *chat-document-window* nil
+  "最近打开的聊天 document 窗口；再按 M-x show-chat-document 时复用。")
+
+(defun show-chat-document-window (session)
+  "打开或复用 SESSION 的 document 窗口，返回那个 frame。
+
+复用时把 builder 换成当前会话（会话可能已经换了），再 raise + 强制重画；builder 的
+定时器本来就在跑。"
+  (let ((frame *chat-document-window*))
+    (if (and frame
+             (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+        (progn
+          (setf (document-window-builder frame)
+                (lambda () (chat:chat-session-document session)))
+          (ignore-errors (eikonal.clim:raise-frame frame))
+          (ignore-errors
+           (eikonal.clim:redisplay-frame-pane
+            frame (document-window-document-pane frame) :force-p t))
+          frame)
+        (setf *chat-document-window*
+              (open-document-window
+               nil
+               :builder (lambda () (chat:chat-session-document session))
+               :title "*Chat Document*")))))
+
 (eikonal.editor.base:define-command (com-show-chat-document
                                 :name "Show chat document"
                                 :command-table global-table) ()
@@ -1181,8 +1206,5 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
     (cond ((null session)
            (mini:display-message "还没有对话。"))
           (t
-           (open-document-window
-            nil
-            :builder (lambda () (chat:chat-session-document session))
-            :title "*Chat Document*")
+           (show-chat-document-window session)
            (mini:display-message "聊天 document 窗口已打开。")))))

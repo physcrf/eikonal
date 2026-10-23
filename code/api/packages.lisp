@@ -124,6 +124,14 @@
                 #:make-text-document
                 #:document-from-elements)
 
+  (:import-from #:eikonal.chat
+                ;; Chat document projection (v2): a message becomes a block node,
+                ;; a session becomes a simple-document.
+                #:message-node
+                #:message-node-message
+                #:make-message-node
+                #:chat-session-document)
+
   (:import-from #:eikonal.editor.base
                 #:define-command
                 #:bind-key
@@ -295,6 +303,12 @@
    #:make-simple-document
    #:make-text-document
    #:document-from-elements
+
+   ;; 聊天消息的 document 投影（v2）
+   #:message-node
+   #:message-node-message
+   #:make-message-node
+   #:chat-session-document
 
    ;; 缓冲区 <-> document 的桥（v2）
    #:buffer-fragment

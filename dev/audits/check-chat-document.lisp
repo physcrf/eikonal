@@ -153,6 +153,22 @@
             (eikonal.document:document-node-count before))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2d. 工具消息的角色行带工具名与耗时
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message
+           session :assistant "calling"
+           :kind :tool-call :tool-name "bash" :duration 0.4))
+       (document (eikonal.chat:chat-session-document session))
+       (node (eikonal.document:document-node-at document 0)))
+  (declare (ignore _))
+  (check "tool-call 的角色行带工具名与耗时"
+         (equal (first (node-texts node))
+                "Assistant (Tool-Call, bash, 0.4s)")
+         (first (node-texts node))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2c. 流式思考：live-reasoning 与 live-answer 各一条，思考在前
 ;;; ---------------------------------------------------------------------------
 
