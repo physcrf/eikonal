@@ -78,7 +78,10 @@
                (:file "chat-transcript-render")
                ;; M-x（执行扩展命令）：也要 READ-MINIBUFFER-LINE，并且要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined），见 extended-command.lisp。
-               (:file "extended-command"))
+               (:file "extended-command")
+               ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
+               ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
+               (:file "completion"))
   ;; Executable
   :build-operation asdf:program-op
   :build-pathname  "eikonal"

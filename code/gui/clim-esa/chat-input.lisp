@@ -111,15 +111,16 @@ DOCUMENT-FORM —— 否则公式在模型眼里只是 `#<FORMULA …>` 这段�
 规则就是迷你缓冲的通用规则：候选里以 INPUT 开头的那些，若只剩一个就整个补上，否则补到
 它们的最长公共前缀。**补不动时第一个值原样返回、第二个值是 NIL**，调用方去 BEEP、去列
 候选。大小写敏感（Emacs 的缓冲区名也是敏感的）。"
+  ;; 匹配与公共前缀走 BASE 的同一套（CJK 按字符、大小写敏感），迷你缓冲和缓冲区
+  ;; 补全不再各写一份规则。
   (let ((matches (remove-if-not
                   (lambda (candidate)
-                    (and (<= (length input) (length candidate))
-                         (string= input candidate :end2 (length input))))
+                    (eikonal.base:completion-prefix-match-p input candidate))
                   completions)))
     (cond ((null matches) (values input nil))
           ((null (cdr matches))
            (values (first matches) (not (string= (first matches) input))))
-          (t (let ((prefix (longest-common-prefix matches)))
+          (t (let ((prefix (eikonal.base:completion-common-prefix matches)))
                (values prefix (not (string= prefix input))))))))
 
 (defun gesture-character (gesture)
@@ -157,6 +158,21 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
          (eikonal.clim:keyboard-event-key-name gesture))
         (t nil)))
 
+(defun gesture-control-key-p (gesture key-names)
+  "GESTURE 是不是按着 Control 的 KEY-NAMES 之一（例如 C-n / C-p）。
+
+迷你缓冲读的是裸手势，不是命令表；控制键在这里没有修饰键信息就分不出来（会当成可打印
+字符打进去），所以从事件对象上读 `EVENT-MODIFIER-STATE`。"
+  (and (typep gesture 'eikonal.clim:keyboard-event)
+       (plusp (logand (eikonal.clim:event-modifier-state gesture)
+                      eikonal.clim.internals::+control-key+))
+       ;; 键名的读法不固定（`:N` / `:n` 都见过），按符号名不分大小写比。
+       (some (lambda (name)
+               (string-equal (symbol-name
+                              (eikonal.clim:keyboard-event-key-name gesture))
+                             (symbol-name name)))
+             key-names)))
+
 (defun read-minibuffer-line (pane prompt &key default completions)
   "在 PANE 上读一整行（先显示 PROMPT）：可打印字符累积、退格删一个、Return 结束、Escape 取消。
 
@@ -179,7 +195,9 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
 **只能在命令里调**（也就是在编辑器的命令循环线程上）：它读的那串事件是**整个 frame
 共享的**，另起一个线程去读就会和命令循环抢键 —— 实测聊天面板的读取线程把打字全吃掉了，
 编辑器一个字都没收到。"
-  (let ((chars (make-array 0 :adjustable t :fill-pointer 0)))
+  (let ((chars (make-array 0 :adjustable t :fill-pointer 0))
+        (match-index -1)
+        (match-set nil))
     ;; LABELS 而不是 FLET：这几个局部函数互相调用（REDRAW 调 TEXT、TRY-COMPLETE 调
     ;; TEXT 与 REPLACE-TEXT）—— FLET 的名字只在 body 里可见，**不在彼此的定义里**，
     ;; 于是那些调用会被编成对全局函数的调用（实测：运行时 "The function
@@ -192,18 +210,47 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
              (replace-text (string)
                (setf (fill-pointer chars) 0)
                (loop for char across string do (vector-push-extend char chars)))
+             (matches-for ()
+               (let ((input (text)))
+                 (remove-if-not
+                  (lambda (candidate)
+                    (and (<= (length input) (length candidate))
+                         (string= input candidate :end2 (length input))))
+                  completions)))
              (try-complete ()
                (multiple-value-bind (completed changed-p)
                    (complete-string (text) completions)
                  (when changed-p (replace-text completed))
+                 (setf match-index -1
+                       match-set nil)
                  (redraw)
                  (unless changed-p
                    (eikonal.clim:beep)
                    (when completions
                      (mini:display-message
-                      "补全候选：~{~a~^  ~}~:[~;  …~]"
+                      "补全候选：~{~a~^  ~}~:[~;  …~]（C-n/C-p 选）"
                       (subseq completions 0 (min 10 (length completions)))
                       (> (length completions) 10)))))))
+             (cycle (delta)
+               ;; 循环要在**同一批候选**里转：第一次 C-n 把 "alpha" 换成
+               ;; "alpha-one" 之后，再按一次不能拿 "alpha-one" 重新做前缀匹配
+               ;; （那样只剩它自己，等于卡住）。
+               (unless (and match-set (member (text) match-set :test #'string=))
+                 (setf match-set (matches-for)
+                       match-index -1))
+               (cond
+                 ((null match-set)
+                  (eikonal.clim:beep)
+                  (mini:display-message "没有候选"))
+                 (t
+                  (setf match-index (mod (+ match-index delta)
+                                         (length match-set)))
+                  (replace-text (nth match-index match-set))
+                  (redraw)
+                  (mini:display-message
+                   "补全：~a（~d/~d）"
+                   (nth match-index match-set)
+                   (1+ match-index) (length match-set)))))
       (redraw)
       (loop
         (let* ((raw (eikonal.clim:read-gesture :stream pane))
@@ -231,6 +278,7 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
                  (member gesture '(:backspace :delete) :test #'eq))
              (when (plusp (fill-pointer chars))
                (decf (fill-pointer chars))
+               (setf match-set nil match-index -1)
                (redraw)))
             ;; TAB 补全。字符与控制键两种写法都收：SDL2 那边 Tab 既可能是 `#\Tab`，
             ;; 也可能是键名 `:TAB`（见 CLIM 的 *KEY-NAME->CHARACTER* 一族）；Shift-Tab
@@ -241,8 +289,14 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
                  (eq gesture :backtab)
                  (eq gesture :iso-left-tab))
              (try-complete))
+            ;; C-n / C-p：在候选之间循环（Emacs 的 *Completions* 也是上下选）。
+            ((gesture-control-key-p raw '(:n))
+             (cycle 1))
+            ((gesture-control-key-p raw '(:p))
+             (cycle -1))
             ((and (characterp gesture) (graphic-char-p gesture))
              (vector-push-extend gesture chars)
+             (setf match-set nil match-index -1)
              (redraw))))))))
 
 ;;; ---------------------------------------------------------------------------

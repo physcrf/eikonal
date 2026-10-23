@@ -257,6 +257,60 @@
    #:write-document-to-stream
    #:load-document
    #:load-document-from-stream
+   ;; Completion: a provider answers "what can be completed at point", the GUI
+   ;; decides how to show it (see COMPLETION.LISP).
+   #:completion-position
+   #:completion-position-line
+   #:completion-position-column
+   #:make-completion-position
+   #:completion-spec
+   #:completion-spec-start
+   #:completion-spec-end
+   #:completion-spec-collection
+   #:completion-spec-kind
+   #:completion-spec-annotation
+   #:completion-spec-documentation
+   #:completion-spec-exit
+   #:completion-spec-async
+   #:make-completion-spec
+   #:completion-functions
+   #:completion-at-point
+   #:completion-line-string
+   #:completion-region-string
+   #:completion-prefix-match-p
+   #:+completion-styles+
+   #:completion-styles
+   #:completion-smart-case-p
+   #:completion-flex-match-p
+   #:completion-match-p
+   #:completion-common-prefix
+   #:completion-rank
+   #:completion-sort
+   #:completion-candidates
+   #:completion-filter
+   #:completion-request-candidates
+   #:+completion-candidate-limit+
+   #:replace-completion-region
+   #:completion-word-character-p
+   #:+completion-word-line-window+
+   #:completion-buffer-words
+   #:completion-path-character-p
+   #:completion-path-token
+   #:completion-file-paths
+   #:completion-session
+   #:completion-session-buffer
+   #:completion-session-pane
+   #:completion-session-line
+   #:completion-session-start-column
+   #:completion-session-spec
+   #:completion-session-prefix
+   #:completion-session-items
+   #:completion-session-index
+   #:completion-session-scroll
+   #:completion-session-pending
+   #:completion-session-token
+   #:make-completion-session
+   #:completion-session-for-pane
    #:analyzer
    #:view
    #:view-name

@@ -1263,6 +1263,117 @@ the item it is on."
             (note-caret-position pane caret-x (- caret-y ascent)
                                  caret-width (+ ascent descent))))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 补全候选框（M2）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 画在光标下面（下面放不下就翻到上面），不占布局、不开新窗格：会话和候选都在
+;;; BASE 的 `COMPLETION-SESSION` 里，这一层只负责用行/列的像素几何把它摆出来。
+;;;
+;;; 重画策略：会话每次变化，COMPLETION.LISP 都让整个窗格 `DISPATCH-REPAINT` 一次。
+;;; 背景会把旧框擦掉，REPLAY 再画新框；候选框因此不需要自己记「上次画在哪」。
+;;; 代价是会话期间每按一次键重画一屏（几十行），M2 先要正确，收窄到矩形是后话。
+
+(defparameter +completion-overlay-max-rows+ 8)
+(defparameter +completion-overlay-padding+ 6)
+(defparameter +completion-overlay-row-gap+ 2)
+(defparameter +completion-overlay-fill+
+  (eikonal.clim:make-rgb-color 0.99 0.99 0.96))
+(defparameter +completion-overlay-selected+
+  (eikonal.clim:make-rgb-color 0.86 0.92 1.00))
+
+(defun completion-overlay-label-width (pane string)
+  "STRING 在 PANE 上的像素宽。按字符量，CJK 的双宽字符不会被少算。"
+  (loop for character across string
+        sum (eikonal.clim:stream-character-width pane character)))
+
+(defun draw-completion-overlay (pane)
+  "把当前窗格上的补全会话画成候选框；没有会话、或者光标不归这个窗格时什么都不做。"
+  (let* ((session (base:completion-session-for-pane pane))
+         (buffer (and session (base:completion-session-buffer session)))
+         (point (and buffer (edit:point buffer))))
+    (when (and session buffer point
+               (eq pane (base:completion-session-pane session))
+               (clim-base:caret-shown-p pane)
+               (= (eikonal.cluffer:line-number point)
+                  (base:completion-session-line session)))
+      (let* ((items (base:completion-session-items session))
+             (pending (and (base:completion-session-pending session)
+                           (null items)))
+             ;; 异步源还没交结果：画一行「…」，让「正在查找」有个看得见的位置。
+             (display-items (if pending (list "…") items))
+             (count (length display-items))
+             (index (base:completion-session-index session))
+             (scroll (max 0 (min (base:completion-session-scroll session)
+                                 (max 0 (- count +completion-overlay-max-rows+)))))
+             (rows (if pending 1
+                       (min +completion-overlay-max-rows+ (- count scroll))))
+             (view (eikonal.clim:stream-default-view pane))
+             (line (base:completion-session-line session))
+             (column (eikonal.cluffer:cursor-position point)))
+        (when (plusp rows)
+          (multiple-value-bind (x y ascent descent)
+              (clim-base:view-position-pixels view line column)
+            (when (and x y ascent descent)
+              (multiple-value-bind (left top right bottom)
+                  (eikonal.clim:bounding-rectangle* (visible-region pane))
+                (let* ((line-top (clim-base:view-line-top view line))
+                       (caret-x (+ (line-inset pane) x))
+                       (caret-top (+ line-top y))
+                       (row-height (max 1 (+ ascent descent
+                                             +completion-overlay-row-gap+)))
+                       (height (+ (* rows row-height)
+                                  (* 2 +completion-overlay-padding+)))
+                       (labels (loop for i from 0 below rows
+                                     for item = (nth (+ scroll i) display-items)
+                                     collect (princ-to-string item)))
+                       (content-width (loop for label in labels
+                                            maximize (completion-overlay-label-width
+                                                      pane label)))
+                       (width (max 120
+                                   (min (- right left 4)
+                                        (+ content-width
+                                           (* 2 +completion-overlay-padding+)))))
+                       (below (+ caret-top ascent descent 4))
+                       (above (- caret-top 4 height))
+                       (popup-y (if (<= (+ below height) (- bottom 2))
+                                    below
+                                    (max (+ top 2) above)))
+                       (popup-x (max (+ left 2)
+                                     (min (- right width 2) caret-x))))
+                  (when (and (plusp width) (plusp height)
+                             (< popup-y (- bottom 1)))
+                    (eikonal.clim:draw-rectangle* pane popup-x popup-y
+                                                  (+ popup-x width)
+                                                  (+ popup-y height)
+                                                  :filled t
+                                                  :ink +completion-overlay-fill+)
+                    (loop for i from 0 below rows
+                          for item = (nth (+ scroll i) display-items)
+                          for row-y = (+ popup-y
+                                         +completion-overlay-padding+
+                                         (* i row-height))
+                          do (when (= (+ scroll i) index)
+                               (eikonal.clim:draw-rectangle* pane
+                                                             (+ popup-x 1) row-y
+                                                             (+ popup-x width -1)
+                                                             (+ row-y row-height)
+                                                             :filled t
+                                                             :ink
+                                                             +completion-overlay-selected+))
+                             (eikonal.clim:with-drawing-options
+                                 (pane :ink eikonal.clim:+black+)
+                               (eikonal.clim:draw-text* pane
+                                                        (princ-to-string item)
+                                                        (+ popup-x
+                                                           +completion-overlay-padding+)
+                                                        (+ row-y ascent))))
+                    (eikonal.clim:draw-rectangle* pane popup-x popup-y
+                                                  (+ popup-x width)
+                                                  (+ popup-y height)
+                                                  :filled nil
+                                                  :ink eikonal.clim:+black+)))))))))))
+
 (defun display-lines (frame pane)
   "Display function of the text pane: draws the visible lines, one
 UPDATING-OUTPUT record per line, so that CLIM's incremental redisplay (enabled
@@ -1694,7 +1805,9 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
           (when (and old-bottom (< painted-end old-bottom))
             (eikonal.clim:medium-clear-area medium left painted-end right old-bottom)
             (forget-fingerprints-from analyzer (line-at-y analyzer stream painted-end))))
-        (setf (painted-bottom analyzer) painted-end)))))
+        (setf (painted-bottom analyzer) painted-end)
+        ;; 补全候选框最后画：它压在正文之上，且每次会话变化都会整块重画。
+        (draw-completion-overlay stream)))))
 
 (defmethod eikonal.clim:bounding-rectangle* ((history output-history))
   (let* ((stream (climi::output-history-stream history))

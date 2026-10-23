@@ -286,6 +286,15 @@ scroller，父级永远是 viewport。"
    ;; CHAT-TRANSCRIPT-FOCUS 与 CHAT-TRANSCRIPT-TABLE）。
    (chat-transcript-active :accessor frame-chat-transcript-active :initform nil
                            :documentation "焦点在输出面板上：按键走 chat-transcript-table。")
+   ;; 当前这一轮补全（见 COMPLETION.LISP）。会话活着时按键查 completion-table，
+   ;; 候选框由 VIEW 画在光标下面；NIL 表示没有会话。
+   (completion-session :accessor frame-completion-session :initform nil
+                       :documentation "正在进行的补全会话，或 NIL（见 COMPLETION.LISP）。")
+   ;; 会话变化后要重画的窗格。命令执行期间只记下来，等命令循环把视口挪到光标之后再
+   ;; 强制重画一次 —— 否则候选框会按**挪动前**的坐标画一版，滚动/布局再把它挪走，
+   ;; 屏幕上就留下两份。
+   (completion-repaint-pane :accessor frame-completion-repaint-pane :initform nil
+                            :documentation "补全会话变化后待重画的窗格，或 NIL。")
    ;; 右侧编辑区显不显示：NIL 时聊天面板铺满整幅（**开窗默认如此**，见 SET-EDITOR-VISIBLE
    ;; 与 C-x e）。PLACE-WINDOWS 按它摆编辑区，MAKE-CHAT-RACK 按它给聊天面板定宽。
    (editor-visible-p :accessor frame-editor-visible-p :initform nil
@@ -673,16 +682,29 @@ printed `#<FORMULA …>`.
   ;; 指向输入框/编辑区，frame:present-buffer 与光标可见性照旧），所以焦点在面板上时
   ;; 直接查它自己的那张表。表在 CHAT.LISP 里定义（比本文件后加载），因此按名字找，
   ;; 找不到就落回原来的答案 —— 启动早期那一轮不能因为表还没建就报错。
-  (if (frame-chat-transcript-active frame)
-      (or (ignore-errors
-           (eikonal.clim:find-command-table 'chat-transcript-table))
-          (let ((pane (frame:present-window frame)))
-            (command-table
-             (eikonal.view (eikonal.clim:stream-default-view pane)))))
-      (let* ((pane (frame:present-window frame))
-             (eikonal.clim.view (eikonal.clim:stream-default-view pane))
-             (eikonal.view (eikonal.view eikonal.clim.view)))
-        (command-table eikonal.view))))
+  (let ((session (frame-completion-session frame)))
+    (cond
+      ;; 补全会话活着：按键先归 completion-table。它继承 fundamental-table，所以打字、
+      ;; 退格照旧；RET/TAB/C-n/C-p/ESC 被会话命令盖掉。
+      ((and session
+            (eq (frame:present-window frame)
+                (base:completion-session-pane session)))
+       (or (ignore-errors (eikonal.clim:find-command-table 'completion-table))
+           (let* ((pane (frame:present-window frame))
+                  (eikonal.clim.view (eikonal.clim:stream-default-view pane))
+                  (eikonal.view (eikonal.view eikonal.clim.view)))
+             (command-table eikonal.view))))
+      ((frame-chat-transcript-active frame)
+       (or (ignore-errors
+            (eikonal.clim:find-command-table 'chat-transcript-table))
+           (let ((pane (frame:present-window frame)))
+             (command-table
+              (eikonal.view (eikonal.clim:stream-default-view pane))))))
+      (t
+       (let* ((pane (frame:present-window frame))
+              (eikonal.clim.view (eikonal.clim:stream-default-view pane))
+              (eikonal.view (eikonal.view eikonal.clim.view)))
+         (command-table eikonal.view))))))
 
 ;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。
 ;;;

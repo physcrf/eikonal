@@ -24,6 +24,9 @@
                ;; 混进去），在 DECORATIONS 之后（装饰的写入口也要记一笔）。
                (:file "undo")
                (:file "standard-buffer")
+               ;; 补全：光标处区间的候选与替换；模式只挂 provider，不认识 UI
+               ;; （见 COMPLETION.LISP）。排在 STANDARD-BUFFER 之后：它要动缓冲区与装饰。
+               (:file "completion")
                (:file "analyzer")
                (:file "view")
                (:file "view-name")

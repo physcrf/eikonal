@@ -64,7 +64,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 聊天窗格的光标与选区 | ✅ `C-c C-p` / 输入框 `Shift-Tab` / 点窗格把焦点交给聊天窗格；正文上画实心方块，`↑`/`↓` 逐行、`←`/`→` 逐字，`C-SPC` 放锚点、`Shift+方向键` 或鼠标拖动拉选区、`C-c C-w` 复制、`C-x h` 全选、`Tab` 翻折叠、`Escape` 先取消选区再回输入框。光标移动重画当前页；视图 / 消息行 / 折行都缓存。 | `dev/audits/check-chat-transcript-pane.lisp`（23/23）、`dev/repl/probe-chat-transcript-pane.lisp`（26/26，真窗口命令循环/键鼠/窄面板） |
 | 输入框高度固定 | ✅ 输入框卡片高度固定（三行正文 + 上下各 8 像素留白），窗口拉高压矮时只有聊天窗格变长变短。 | 真实窗口截图与 `probe-chat-transcript-pane` 的 `C-x e` 窄面板检查 |
 | 输入框边界与正文对齐 | ✅ 卡片左右竖边与聊天正文页区对齐（左 16、右 24）。 | 真实窗口截图 |
-| 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；回合连着 `*chat-turn-stall-seconds*`（默认 300）秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（45/45）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
+| 会话落盘 + 回合停滞看门狗 | ✅ 会话写进状态目录的 `chats.lisp`（默认 `~/.eikonal.d/`，可由 `EIKONAL_STATE_DIR` 改；审计与探针都指到临时目录）：Lisp 可读数据、原子替换（临时文件 + rename）、一把 bt 锁、回合内 0.5 秒节流；**没有任何已登记会话时绝不写**；**每条消息正文落盘截到 16K 字符并接一个明确标记（内存里的会话一个字不截）**；坏记录跳过时会 warning（说清第几条、哪个锚点）；以 `:running` 落盘的会话恢复成 `:idle` 并补一条「被打断」说明；**可选的**回合停滞看门狗：`*chat-turn-stall-seconds*` **默认 NIL（关，照 dsh web）**；设成正数后，回合连着这么多秒没有新消息就写说明、并把跑回合那个线程的栈 dump 到状态目录，同一段停滞只 dump 一次 | `dev/audits/check-chat-store.lisp`（45/45）、`dev/audits/check-chat-stall.lisp`（16/16）；见 §8 2026-10-09（会话落盘 + 看门狗）与 §8 2026-10-09（长消息略缩 + 落盘上限） |
 | 正式回答整段、之间全折 | ✅ 助手正文整段铺开；思考 / 工具调用 / 工具结果并成「图标 + 标题 · 摘要」折叠行，报错红、普通过程灰；`C-x t` 全部展开/收起。颜色与语言中立判断在 `chat.lisp` / `chat-fold.lisp`，行排版在 `chat-transcript-view.lisp`。 | `dev/audits/check-chat-fold.lisp` 62/62、`check-chat-reasoning.lisp` 23/23、`check-chat-transcript-pane.lisp` 25/25 |
 | 思考实时一行滚动 | ✅ 模型正在生成的思考/回答进会话实时槽；聊天窗格末尾画一行「思考/回答（实时） · 最新一行」，按窗格宽度折到最后一行，槽变化时重画。 | `dev/audits/check-chat-live-reasoning.lisp` 14/14、`check-chat-transcript-pane.lisp` 25/25 |
 | 请求级失败的说明（`turn/end` 为 `:error`） | ✅ 收尾说明里带上 dsh 记的**出错代码与消息**（`EMPTY_RESPONSE` / `TRANSPORT` / `RATE_LIMIT` / `CONTEXT_WINDOW_EXCEEDED` …），不再只剩「（收尾原因：error）」；「收尾了但没有正文」与「整回合没有任何产出」两条兜底都带；退化收尾（`EMPTY_RESPONSE`）由 dsh 自动重试，面板最后拿到的是正式回答 | `dev/audits/check-chat-empty-reply.lisp`（33/33）；见 §8 2026-10-13（`:error` 收尾带出错代码） |
@@ -715,13 +715,90 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 **仍然缺的**：
 
-- 补全只到最长公共前缀，没有「循环切换候选」、没有模糊/子串匹配（`C-x b` 那一套
-  ido/helm 式即时收窄没有）。
+- TAB 仍只补到最长公共前缀；`C-n` / `C-p` 已在候选之间循环（2026-10-23 加，见 §6.7），
+  但没有模糊/子串匹配（`C-x b` 那一套 ido/helm 式即时收窄没有）。
 - 没有「最近用过的名字」的输入历史（迷你缓冲里按 `M-p` 之类翻上一次输入的东西）。
 - 名字是唯一标识：两块缓冲区不能同名（`unique-buffer-name` 自动加后缀），所以没有
   Emacs 那种「同名不同文件」的区分问题。
 - 标签切换仍然只有 `C-TAB` / `C-M-N` / `C-x b` 与点标签这几条；没有 `C-x C-b` 那样的
   缓冲区列表。
+
+### 6.7 补全（2026-10-23，M1–M4 的前四步）
+
+**分层**（照着 Emacs 的 CAPF 形状 + Lem 的会话工程，UI 自己画）：
+
+- **provider / 匹配** 在 `code/base/completion.lisp`（`eikonal.base`）：`completion-spec`
+  是「区间 + 候选 + kind/说明/exit」；`completion-functions` 是编辑器变量，值是
+  `(lambda (buffer point) spec-or-nil)` 的列表，第一个给出合法 spec 的赢。位置是不可变的
+  `completion-position (line column)`，v1 只支持单行区间。候选源可以是字符串列表，也可以
+  是 `(lambda (prefix) ...)`；` :ASYNC T` 时是 `(lambda (prefix then) ...)`，结果可以由
+  另一个线程通过 `then` 交回来。
+- **会话 / 命令** 在 `code/gui/clim-esa/completion.lisp`：`completion-session` 挂在 frame
+  上（buffer、pane、锚点、候选、选中、滚动）。会话活着时
+  `frame:find-applicable-command-table` 返回 `completion-table`（继承
+  `fundamental-table`，所以打字/退格照旧），不用临时 minor mode 污染模式行。
+- **浮层** 在 `code/gui/clim-esa/view/fundamental/view.lisp` 的
+  `draw-completion-overlay`：按光标所在行的像素几何画在光标下面（下面放不下就翻到上面），
+  不占布局、不开新窗格。会话每次变化只在命令末尾 `REDISPLAY-FRAME-PANE :FORCE-P T` 一次
+  —— 命令中途直接重画会按「视口还没挪到光标」的坐标画一版，滚动后留下两份。
+
+**按键**：
+
+| 场景 | 键 | 行为 |
+|---|---|---|
+| 缓冲区 | `C-M-i` / `M-TAB` | 开始补全；再按在候选间循环 |
+| 会话 | `C-n` / `C-p` / `M-n` / `M-p` | 上下选 |
+| 会话 | `RET` | 接受并跑 spec 的 `:exit` |
+| 会话 | `TAB` | 补公共前缀；没得补就下一个 |
+| 会话 | `ESC` | 取消（已插入的文本留着） |
+| 会话 | `C-g` | abort 钩子收掉会话 |
+| 迷你缓冲 | `TAB` | 补到最长公共前缀 |
+| 迷你缓冲 | `C-n` / `C-p` | 在候选之间循环 |
+
+**源**（按落地顺序）：
+
+1. **当前缓冲区的词**（dabbrev 式，上下各扫 256 行）；`al|pha` 这种词中间也把区间扫到
+   词尾，替换的是整个旧词。
+2. **文件路径**：光标前的 token 里有 `/` 才出手，候选是从 token 起点开始的整段路径，
+   目录、普通文件都列；相对路径按进程当前目录（和 `C-x C-f` 一致）。
+3. 迷你缓冲的 **缓冲区名 / 命令名 / 参数候选** 仍走 `read-minibuffer-line` 的
+   `:completions`；这一轮给它加了 `C-n`/`C-p` 循环（`gesture-control-key-p` + 同一批候选
+   不重新做前缀匹配），TAB 的前缀匹配与公共前缀也改成调用 BASE 的同一套函数。
+4. 语言符号 / LSP 还没接：本树核心里没有语言模式，等模式回来再挂 `completion-functions`。
+
+**匹配风格**（M4 的同步部分）：编辑器变量 `completion-styles`，默认 `(:prefix)`，可以设
+`(:prefix :substring)` / `(:flex)`；smart case（前缀里有大写就区分大小写）。`completion-rank`
+按「完全相等 → 前缀 → 子串 → fuzzy」排，同档按长度、再按字典序，候选不会跳。
+
+**异步源**：spec 标 `:ASYNC T` 时，`collection` 是 `(lambda (prefix then) ...)`；会话先挂
+`pending`（浮层画一行「…」），provider 在任意线程调 `then`，GUI 用
+`EXECUTE-FRAME-COMMAND` 把 `COM-COMPLETION-DELIVER` 投回 frame 线程。每轮请求有递增
+token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token 或 `COMPLETION-SESSION-ACTIVE-P`
+对不上，直接丢。手动异步补全**先不插字**，等候选回来再选。
+
+**自动触发**：minor mode `completion-mode`（默认**关**，`M-x toggle-minor-mode` 选
+"completion" 打开）。打完一个词字符、前缀至少 2 个、光标在词尾时自动摆出候选框，但
+**不往缓冲区里插任何字**；C-n/TAB/RET 才选中。词中间、只读缓冲区、输入法组合中不触发。
+
+**验证**：
+
+- `dev/audits/check-completion.lisp`：56 项（匹配风格、公共前缀、provider 选择、同步/
+  异步 request、单词源、路径源、替换、装饰、只读、撤销）。
+- `dev/repl/check-live-completion.lisp`（离屏 SDL）：30 项（C-M-i、循环、C-n/C-p/RET/ESC、
+  打字收窄、TAB、C-g、自动补全、异步 pending/投递/取消后丢过期结果、编辑区）。
+- 渲染证据：`dev/snapshots/completion-m2.png`。
+
+**仍然缺的**（按优先级）：
+
+- **LSP 客户端**：异步协议已经落地（` :ASYNC T` + `completion-request-candidates` +
+  `COM-COMPLETION-DELIVER`；结果回 frame 线程，按 token/buffer/point 丢掉过期结果），但
+  还没有真正接一个 LSP 服务器。
+- 浮层**鼠标点选**与滚动条；当前只有键盘。
+- 浮层重画仍是整块可视区（几十行），可以按矩形收窄。
+- 迷你缓冲的**输入历史**（`M-n`/`M-p` 翻上一次输入）与候选列表的独立窗格。
+- 迷你缓冲 `C-n`/`C-p` 的键盘路径只在离屏构建里编译过；`C-x b` 那条常驻 REPL 回归
+  （`dev/repl/check-live-buffer-switch.lisp`）这一轮没重跑。
+- 模式的 `completion-functions` 默认值还没有真实语言模式来用。
 
 ## 7. 下一步（按性价比）
 
