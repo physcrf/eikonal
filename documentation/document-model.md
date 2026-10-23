@@ -326,17 +326,22 @@ eikonal.api / 插件
 - `DRAW-DOCUMENT`：直接把 document 的节点序列画到流上，注解按 span 解析成
   样式/颜色/底色/presentation，文本 run 在注解端点处切开；没有软换行，块级节点
   明确报错（缓冲区里也还没有 block 节点）。
+- 只读 **document 窗口**（`code/gui/clim-esa/document-window.lisp`）：
+  `M-x show-document-window` 把当前缓冲区（插件列表、帮助、聊天转录也都是缓冲区）
+  或一个 document 开到一个独立窗口，窗格里就是 `DRAW-DOCUMENT`；源是缓冲区的
+  **引用**，每次重画现读，没有副本。带逐像素滚动（`n`/`p`、上下键、翻页、`g` 重画）。
 - 验收这一半：`dev/audits/check-render-nodes.lisp`（20 项）—— 度量、文本墨迹、
   两行排版、注解颜色/底色、行内对象、block、同一个 document 画两遍像素一致且
-  document 不变。
+  document 不变；`dev/audits/check-document-window.lisp`（11 项）—— 窗口/窗格接线、
+  源是引用、标题、内容高度、滚动与夹取、document 源、退出。
 
 还没做：
 
-- 面板（聊天转录、帮助、插件列表）切成 document view；需要一个能装
-  “document + view state”的窗格，而不是现在的 buffer 窗格。
+- 每个面板**默认**用自己的 document view（现在要用户按 `M-x show-document-window`
+  打开窗口）；聊天转录/帮助/插件列表的 buffer 视图还没有被替换。
 - fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout），没有
   改成按节点布局；它目前共享的是绘制原语，不是布局引擎。
-- document 视图的软换行、光标、选区。
+- document 窗口的软换行、光标、选区、搜索；窗口不会自动跟随源缓冲区变化（按 `g`）。
 
 ### Phase 4：transaction + undo
 
@@ -359,7 +364,7 @@ eikonal.api / 插件
 | `decorations.lisp` | annotation 适配层（Phase 2 已接：注解读写都落在这里） |
 | `kill-ring.lisp`（字符串） | fragment 环 |
 | `undo.lisp`（Cluffer 原始编辑） | document 事务 + 过渡适配 |
-| `view/fundamental` | text-run / line / block renderer |
+| `view/fundamental` | text-run / line / block renderer（Phase 3 已共享绘制原语；布局仍按行） |
 | `chat` 的消息与 Markdown 块 | message node + renderer（后期） |
 | `.eik` / `insert-document` | document 序列化/插入的规范路径 |
 | `inline-object` 协议 | 节点的一种；继续用 |

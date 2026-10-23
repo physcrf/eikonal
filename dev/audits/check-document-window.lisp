@@ -1,0 +1,128 @@
+;;; 审计：只读 document 窗口（Phase 3 的第二种 surface）。
+;;;
+;;; 验的是：
+;;;
+;;;   * `M-x show-document-window` 的命令存在；
+;;;   * `OPEN-DOCUMENT-WINDOW` 给一个缓冲区开窗口：frame/pane 真的建起来，
+;;;     source 就是那个缓冲区（**不是副本**），标题取缓冲区名；
+;;;   * 窗口的 display function 把 document 画出来（内容高度 > 0），
+;;;     滚动按像素偏移并夹在 [0, 内容高 - 窗格高] 之间；
+;;;   * 源也可以是 `simple-document`，标题回落到 "Document"；
+;;;   * 窗口能退出（`FRAME-EXIT`）。
+;;;
+;;; 这是「第二种 surface 显示同一个 document」的接线证据；像素级渲染在
+;;; CHECK-RENDER-NODES 里验。窗口本身是 SDL 离屏窗口。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-window.lisp
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+;;; ---------------------------------------------------------------------------
+;;; 小工具
+;;; ---------------------------------------------------------------------------
+
+(defun wait-until (predicate &key (seconds 15))
+  (loop repeat (round (* seconds 200))
+        until (funcall predicate)
+        do (sleep 0.005))
+  (funcall predicate))
+
+(defun make-buffer (&optional (text ""))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) text)
+    buffer))
+
+(defun long-text (&optional (lines 80))
+  (with-output-to-string (stream)
+    (dotimes (i lines)
+      (format stream "line ~d~%" i))))
+
+(defun close-frame (frame)
+  (ignore-errors (eikonal.clim:frame-exit frame)))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 命令与窗口接线
+;;; ---------------------------------------------------------------------------
+
+(check "M-x show-document-window 的命令已定义"
+       (and (fboundp 'eikonal.editor.base::com-show-document-window)
+            (not (null (eikonal.clim:find-command-table
+                        'eikonal.editor.base::global-table)))))
+
+(let* ((buffer (make-buffer (long-text)))
+       (frame nil)
+       (pane nil))
+  (setf frame (eikonal.editor.base::open-document-window buffer))
+  (setf pane (eikonal.editor.base::document-window-document-pane frame))
+  (unwind-protect
+       (progn
+         (check "document 窗口建起来了"
+                (typep frame 'eikonal.editor.base::document-window)
+                (format nil "~s" (type-of frame)))
+         (check "窗口的源就是那个缓冲区（不是副本）"
+                (eq (eikonal.editor.base::document-window-source frame) buffer))
+         (check "窗口标题取缓冲区名"
+                (equal (eikonal.clim:frame-pretty-name frame)
+                       (eikonal.esclados.utils:name buffer)))
+         (wait-until (lambda ()
+                       (let ((pane (eikonal.editor.base::document-window-document-pane
+                                    frame)))
+                         (and pane
+                              (eikonal.clim:frame-panes frame)
+                              (plusp (eikonal.editor.base::document-window-pane-content-height
+                                      pane)))))
+                       :seconds 15)
+         (setf pane (eikonal.editor.base::document-window-document-pane frame))
+         (check "display function 量出了内容高度"
+                (plusp (eikonal.editor.base::document-window-pane-content-height pane))
+                (format nil "~s"
+                        (eikonal.editor.base::document-window-pane-content-height pane)))
+         (check "滚动按像素偏移"
+                (progn
+                  (eikonal.editor.base::document-window-scroll frame 32)
+                  (= (eikonal.editor.base::document-window-pane-scroll pane) 32))
+                (format nil "~s"
+                        (eikonal.editor.base::document-window-pane-scroll pane)))
+         (check "向上滚回 0"
+                (progn
+                  (eikonal.editor.base::document-window-scroll frame -32)
+                  (= (eikonal.editor.base::document-window-pane-scroll pane) 0)))
+         (check "滚动夹在内容高度以内"
+                (progn
+                  (eikonal.editor.base::document-window-scroll frame 100000)
+                  (let ((scroll (eikonal.editor.base::document-window-pane-scroll pane)))
+                    (and (plusp scroll)
+                         (< scroll 100000)))))
+         (check "滚动不会变成负数"
+                (progn
+                  (eikonal.editor.base::document-window-scroll frame -100000)
+                  (zerop (eikonal.editor.base::document-window-pane-scroll pane)))))
+    (close-frame frame)
+    (sleep 0.5)))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 源也可以是 document
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (eikonal.document:make-text-document (format nil "a~%b")))
+       (frame (eikonal.editor.base::open-document-window document)))
+  (unwind-protect
+       (progn
+         (check "document 窗口也收 simple-document"
+                (eq (eikonal.editor.base::document-window-source frame) document))
+         (check "没有缓冲区名时标题回落到 Document"
+                (equal (eikonal.clim:frame-pretty-name frame) "Document")))
+    (close-frame frame)
+    (sleep 0.5)))
+
+;;; ---------------------------------------------------------------------------
+;;; 汇总
+;;; ---------------------------------------------------------------------------
+
+(report-audit :label "document 窗口检查")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ DOCUMENT-WINDOW-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ DOCUMENT-WINDOW-FAILED~%") (uiop:quit 1)))

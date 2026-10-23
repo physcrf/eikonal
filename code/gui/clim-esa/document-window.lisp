@@ -1,0 +1,156 @@
+;;; 一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。
+;;;
+;;; 这是 Phase 3 想要的第二种「surface」：编辑区仍然按 Cluffer 行画（它要光标、要
+;;; 逐字编辑），这个窗口把同一个东西交给 `DRAW-DOCUMENT` —— 节点 + 注解，走
+;;; `NODE-METRICS` / `RENDER-NODE`。两处看到的是同一份正文：窗口里**没有**缓冲区的
+;;; 副本，每次重画都通过 `DOCUMENT-NODES` 现读（缓冲区就是 document 的只读投影）。
+;;;
+;;; 用法：`M-x show-document-window` 给当前缓冲区开一个窗口。插件列表、帮助、聊天
+;;; 转录都是缓冲区，所以它们也能用这个窗口按 document 显示（各自还是自己的 buffer
+;;; 视图，这一步只是先让 document 视图真的存在并被使用）。
+;;;
+;;; 还没做：选择/光标/搜索、软换行、自动跟随源缓冲区变化（窗口是只读快照般的视图，
+;;; 按 `g` 重画）。滚动是逐行像素偏移，按 `n`/`p` 或上下键。
+(cl:in-package #:eikonal.editor.base)
+
+(defparameter +document-window-inset+ 12
+  "窗口内容距离左/上边的留白（像素）。")
+
+;;; ---------------------------------------------------------------------------
+;;; 窗格
+;;; ---------------------------------------------------------------------------
+
+(defclass document-window-pane (eikonal.clim:application-pane)
+  ((scroll :initform 0 :accessor document-window-pane-scroll)
+   (content-height :initform 0 :accessor document-window-pane-content-height))
+  (:default-initargs
+   :display-time t
+   :background eikonal.clim:+white+
+   :width 800
+   :height 640))
+
+(defun document-window-display (frame pane)
+  "窗口的 display function：把 FRAME 的源画在 PANE 上（滚动量见窗格槽）。"
+  (let ((source (document-window-source frame)))
+    (when source
+      (multiple-value-bind (width height)
+          (eikonal.editor.base:draw-document
+           source pane
+           :x +document-window-inset+
+           :y (- +document-window-inset+ (document-window-pane-scroll pane)))
+        (declare (ignore width))
+        (setf (document-window-pane-content-height pane) height)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Frame
+;;; ---------------------------------------------------------------------------
+
+(eikonal.clim:define-application-frame document-window
+    (eikonal.clim:standard-application-frame)
+  ((source :initarg :source :accessor document-window-source)
+   (document-pane :initform nil :accessor document-window-document-pane))
+  (:panes
+   (document
+    (let ((pane (eikonal.clim:make-pane 'document-window-pane
+                                        :display-function 'document-window-display)))
+      (setf (document-window-document-pane eikonal.clim:*application-frame*) pane)
+      pane)))
+  (:layouts
+   (default document)))
+
+(defun document-window-scroll (frame delta)
+  "把窗口内容向上/下滚 DELTA 像素，并重画。"
+  (let* ((pane (document-window-document-pane frame))
+         (pane-height (or (ignore-errors
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0))
+         (limit (max 0 (- (+ (document-window-pane-content-height pane)
+                             (* 2 +document-window-inset+))
+                          pane-height))))
+    (setf (document-window-pane-scroll pane)
+          (max 0 (min limit (+ (document-window-pane-scroll pane) delta))))
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+
+(defun open-document-window (source &key title)
+  "给 SOURCE（一个 document 或一个缓冲区）开一个只读 document 窗口。
+
+FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲区还能在编辑区里被编辑；
+窗口按 `g` 重画时读到的是那时候的内容。"
+  (let* ((title (or title
+                    (and (typep source 'utils:name-mixin)
+                         (utils:name source))
+                    "Document"))
+         (frame (eikonal.clim:make-application-frame 'document-window
+                                                     :source source)))
+    (setf (eikonal.clim:frame-pretty-name frame) title)
+    (eikonal.clim.sys:make-process
+     (lambda ()
+       (eikonal.clim:run-frame-top-level frame))
+     :name "eikonal document window")
+    frame))
+
+;;; ---------------------------------------------------------------------------
+;;; 命令
+;;; ---------------------------------------------------------------------------
+
+(defun document-window-current ()
+  eikonal.clim:*application-frame*)
+
+(eikonal.clim:define-command (com-document-window-quit :name "Quit document window"
+                                                       :command-table document-window)
+    ()
+  (eikonal.clim:frame-exit (document-window-current)))
+
+(eikonal.clim:define-command (com-document-window-scroll-down :name "Scroll document down"
+                                                              :command-table document-window)
+    ()
+  (document-window-scroll (document-window-current) 32))
+
+(eikonal.clim:define-command (com-document-window-scroll-up :name "Scroll document up"
+                                                            :command-table document-window)
+    ()
+  (document-window-scroll (document-window-current) -32))
+
+(eikonal.clim:define-command (com-document-window-scroll-page-down :name "Scroll document page down"
+                                                                   :command-table document-window)
+    ()
+  (document-window-scroll (document-window-current) 480))
+
+(eikonal.clim:define-command (com-document-window-scroll-page-up :name "Scroll document page up"
+                                                                 :command-table document-window)
+    ()
+  (document-window-scroll (document-window-current) -480))
+
+(eikonal.clim:define-command (com-document-window-refresh :name "Redraw document window"
+                                                          :command-table document-window)
+    ()
+  (eikonal.clim:redisplay-frame-pane (document-window-current)
+                                     (document-window-document-pane
+                                      (document-window-current))
+                                     :force-p t))
+
+(bind-key 'document-window '(#\q) 'com-document-window-quit)
+(bind-key 'document-window '(#\n) 'com-document-window-scroll-down)
+(bind-key 'document-window '(#\p) 'com-document-window-scroll-up)
+(bind-key 'document-window '(:down) 'com-document-window-scroll-down)
+(bind-key 'document-window '(:up) 'com-document-window-scroll-up)
+(bind-key 'document-window '(:next) 'com-document-window-scroll-page-down)
+(bind-key 'document-window '(:prior) 'com-document-window-scroll-page-up)
+(bind-key 'document-window '(#\g) 'com-document-window-refresh)
+
+;;; ---------------------------------------------------------------------------
+;;; 从编辑器打开
+;;; ---------------------------------------------------------------------------
+
+(define-command (com-show-document-window :name "Show document window"
+                                          :command-table global-table) ()
+  "把当前缓冲区按 document 视图开到一个独立窗口里。"
+  (handler-case
+      (let ((buffer (current-buffer)))
+        (if (null buffer)
+            (mini:display-message "当前没有缓冲区")
+            (progn
+              (open-document-window buffer)
+              (mini:display-message "Document 窗口已打开：~a" (utils:name buffer)))))
+    (error (condition)
+      (mini:display-message "打开 document 窗口失败：~a" condition))))

@@ -22,6 +22,9 @@
                ;; 调得到 LOAD-INIT-FILE。
                (:file "init-file")
                (:file "gui")
+               ;; 只读的 document 窗口：把 buffer/document 按节点画出来（M-x
+               ;; show-document-window），见 document-window.lisp。
+               (:file "document-window")
                ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
                ;; 后台 / 回合状态，见 ai-status-bar.lisp
                (:file "ai-status-bar")

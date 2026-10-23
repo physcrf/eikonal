@@ -25,8 +25,8 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 下一阶段目标（2026-10-23）：**document 是唯一的持久 Lisp 对象序列，GUI 是它的投影，
 kill-ring 存 document-fragment**。Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）与
 Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、Phase 2（注解协议、
-`.eik` 从 document 层序列化）已落地；Phase 3 的第一步（renderer 注册表与 document
-绘制）也已完成，详见 [document-model.md](document-model.md)。
+`.eik` 从 document 层序列化）已落地；Phase 3 的 renderer 注册表、document 绘制与只读
+document 窗口也已完成，详见 [document-model.md](document-model.md)。
 
 ## 1. 目标与边界
 
@@ -63,9 +63,10 @@ Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、
   只读投影 + 注解可写（decorations 即注解实现）；kill ring 存 fragment，公式/图片/
   富文本跨缓冲区粘贴；`.eik` 从 document 的节点 + 注解序列化；`render-node` /
   `node-metrics` 注册表与 `DRAW-DOCUMENT`，编辑区与 document 视图共用文本/对象绘制
-  （115 + 66 + 33 + 20 项审计）。面板 document view 见
+  （115 + 66 + 33 + 20 项审计）；只读 document 窗口（`M-x show-document-window`）
+  可以把任一缓冲区/document 按节点显示（11 项审计）。面板默认 document view 见
   `documentation/document-model.md` §6。
-- **审计**：`dev/audits/` 58 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
+- **审计**：`dev/audits/` 59 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
 
 逐条的时间、根因与当时的验证数字在 §8 的里程碑与 git 历史里；能力细节见
 `documentation/` 下各主题文档。
@@ -628,20 +629,32 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 同一个 document 画两遍像素一致且不改 document。既有的 rich-text / variable-layout /
 soft-wrap / formula-inline / layout-cache 审计也都仍然通过。
 
+**只读 document 窗口**（`code/gui/clim-esa/document-window.lisp`）：
+
+- `M-x show-document-window` 给当前缓冲区开一个独立窗口；源也可以是 `simple-document`。
+  窗口里没有正文副本：每次重画都通过 `DOCUMENT-NODES` 现读缓冲区（缓冲区就是 document
+  的只读投影）。
+- 所以插件列表、帮助、聊天转录这些缓冲区都能用这个窗口按节点显示 —— 面板自己的 buffer
+  视图还没被替换，但「第二种 surface」已经真的存在。
+- 滚动：`n`/`p`、上下键、`:next`/`:prior` 翻页、`g` 重画、`q` 退出；滚动量是像素偏移，
+  夹在 `[0, 内容高 - 窗格高]`。
+- 验证：`dev/audits/check-document-window.lisp` 11 项（窗口/窗格接线、源是引用、
+  标题、内容高度、滚动与夹取、document 源、退出）。
+
 **还没做**：
 
-- 聊天转录、帮助、插件列表切成 document view：需要一个能装「document + view state」
-  的窗格，而不是现在的 buffer 窗格。
+- 聊天转录、帮助、插件列表**默认**用自己的 document view；现在要用户按
+  `M-x show-document-window` 打开窗口。
 - fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout）；它共享的
   是绘制原语，不是布局引擎。
-- document 视图的软换行、光标、选区。
+- document 窗口的软换行、光标、选区、搜索；窗口不自动跟随源缓冲区（按 `g` 重画）。
 
 ## 7. 下一步（按性价比）
 
-1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3 第一步
-   （renderer 注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语）已完成；下一步是把
-   聊天/帮助/插件列表接到 document view 上，并决定 fundamental view 的布局是否也换成
-   按节点排。
+1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3 的
+   renderer 注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语与只读 document 窗口已完成；
+   下一步是让聊天/帮助/插件列表**默认**用自己的 document view，并决定 fundamental
+   view 的布局是否也换成按节点排。
 2. query-replace 与正则搜索。
 3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
@@ -678,7 +691,7 @@ soft-wrap / formula-inline / layout-cache 审计也都仍然通过。
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
-| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计） |
+| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口（`M-x show-document-window`，11 项审计） |
 
 ### 最近保留的具体条目
 
