@@ -105,6 +105,14 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
         (format nil "~a (~{~a~^, ~})" role tags)
         role)))
 
+(defun message-node-time-label (message)
+  "本地时间的 HH:MM；消息没有时间戳（旧会话/手工构造）就是 NIL。"
+  (let ((stamp (chat-message-timestamp message)))
+    (when stamp
+      (multiple-value-bind (second minute hour) (decode-universal-time stamp)
+        (declare (ignore second))
+        (format nil "~2,'0d:~2,'0d" hour minute)))))
+
 (defun message-node-children (message &key live)
   "MESSAGE 的显示行：角色行、Markdown 各块（行内 run 化）、末尾空行（消息之间留白）。
 
@@ -113,8 +121,14 @@ LIVE 为真时角色行带 streaming 标记——这是会话里正在流式生�
   (append
    (list (eikonal.document:make-text-run
           (message-node-header-label message :live live)
-          :attributes '(:bold t))
-         (eikonal.document:make-line-break))
+          :attributes '(:bold t)))
+   ;; 时间单独一段，不加粗；:TIME 属性让审计/别的消费者能把它们和正文分开。
+   (let ((time (and (not live) (message-node-time-label message))))
+     (when time
+       (list (eikonal.document:make-text-run
+              (format nil "  ~a" time)
+              :attributes '(:time t)))))
+   (list (eikonal.document:make-line-break))
    (loop for block in (chat-message-markdown-blocks message)
          append (markdown-block-nodes block))
    ;; 消息之间空一行；下一个 message-node 从这一行的下一行开始。

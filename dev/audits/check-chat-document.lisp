@@ -19,8 +19,10 @@
   (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun node-texts (node)
+  "正文/角色行文本；时间那段（:TIME 属性）不算。"
   (loop for child in (eikonal.document:node-children node)
-        when (eq (eikonal.document:node-kind child) :text)
+        when (and (eq (eikonal.document:node-kind child) :text)
+                  (not (getf (eikonal.document:node-attributes child) :time)))
           collect (eikonal.document:node-text child)))
 
 (defun dark-p (pixel)
@@ -151,6 +153,30 @@
          (= (eikonal.document:document-node-count
              (eikonal.chat:chat-session-document session))
             (eikonal.document:document-node-count before))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2c2. 消息角色行带本地时间 HH:MM（live 行不带）
+;;; ---------------------------------------------------------------------------
+
+(let* ((stamp 0)
+       (session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "timed"
+                                            :timestamp stamp))
+       (node (eikonal.document:document-node-at
+              (eikonal.chat:chat-session-document session) 0)))
+  (declare (ignore _))
+  (let ((time (find-if (lambda (child)
+                         (and (eq (eikonal.document:node-kind child) :text)
+                              (getf (eikonal.document:node-attributes child)
+                                    :time)))
+                       (eikonal.document:node-children node))))
+    (multiple-value-bind (second minute hour) (decode-universal-time stamp)
+      (declare (ignore second))
+      (check "消息角色行带 HH:MM 时间"
+             (and time
+                  (string= (eikonal.document:node-text time)
+                           (format nil "  ~2,'0d:~2,'0d" hour minute)))
+             (and time (eikonal.document:node-text time))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2d. 工具消息的角色行带工具名与耗时
