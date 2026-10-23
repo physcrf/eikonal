@@ -25,6 +25,9 @@
 #        The buffer-backed chat pane's rich view (Markdown / code card / table /
 #        user bubble / live line), cursor, selection and fold logic (headless;
 #        rendering is covered by the dev/repl probes).
+#   8. --full only: dev/audits/check-isearch.lisp
+#        C-s / C-r literal incremental search (input buffer and chat history),
+#        driven through the real command loop on an offscreen SDL window.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -32,26 +35,29 @@ eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 dsh="$workspace/cl-deepseek-harness"
 
-echo "=== 1/7 umbrella freshness ==="
+echo "=== 1/8 umbrella freshness ==="
 python3 "$dsh/tools/generate-umbrellas.py" --check
 
-echo "=== 2/7 structure: umbrellas, editor, host split ==="
+echo "=== 2/8 structure: umbrellas, editor, host split ==="
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 
-echo "=== 3/7 editor build (no window) ==="
+echo "=== 3/8 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_RUN=0 ./run.sh ) | tail -n 4
 
 if [ "${1:-}" = "--full" ]; then
-    echo "=== 4/7 chat backend audit ==="
+    echo "=== 4/8 chat backend audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-harness.lisp ) | tail -n 3
-    echo "=== 5/7 editor tools audit ==="
+    echo "=== 5/8 editor tools audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-editor-tools.lisp ) | tail -n 3
-    echo "=== 6/7 image object audit ==="
+    echo "=== 6/8 image object audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-image-object.lisp ) | tail -n 3
-    echo "=== 7/7 chat transcript pane audit ==="
+    echo "=== 7/8 chat transcript pane audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-transcript-pane.lisp ) | tail -n 3
+    echo "=== 8/8 isearch audit ==="
+    ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-isearch.lisp ) \
+        | grep -E '@@@' | tail -n 3
 else
-    echo "=== 4/7, 5/7, 6/7, 7/7 skipped (pass --full for the backend audits) ==="
+    echo "=== 4/8, 5/8, 6/8, 7/8, 8/8 skipped (pass --full for the backend audits) ==="
 fi
 
 echo "=== CHECK-ALL-OK ==="

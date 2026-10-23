@@ -1,0 +1,184 @@
+;;; 审计：C-s / C-r 字面量增量搜索（仿 Emacs）。
+;;;
+;;;   * 空聊天输入框：搜对话历史可见行，命中把面板光标/页偏移挪过去；
+;;;   * 输入框有字：在输入框缓冲区里搜；C-s / C-r 下一个 / 上一个，Backspace 删查询，
+;;;     Return 接受，C-g / Esc 取消回原位。
+;;;
+;;; 用离屏 SDL 窗口跑：读键走命令循环的 READ-GESTURE，和真窗口同一条路。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-isearch.lisp
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-isearch-audit/")
+(handler-bind ((warning #'muffle-warning)) (ql:quickload "eikonal.editor" :silent t))
+
+(defparameter *frame* nil)
+(eikonal.clim.sys:make-process
+ (lambda ()
+   (setf *frame* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *frame*))
+ :name "isearch-audit")
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 200)) until (funcall predicate) do (sleep 0.005))
+  (funcall predicate))
+(wait-until (lambda () (typep *frame* 'eikonal.clim:application-frame)) :seconds 30)
+(sleep 2)
+
+(let ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :user "alpha one" :kind :text)
+  (eikonal.chat:chat-append-message session :assistant "beta two" :kind :text)
+  (eikonal.chat:chat-append-message session :user "gamma alpha" :kind :text)
+  (eikonal.chat:chat-append-message session :assistant "delta four" :kind :text)
+  (eikonal.editor.base::show-chat-session *frame* session))
+
+(defun push-key (char &optional (modifier-state 0))
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *frame*)
+                  :x 0 :y 0 :modifier-state modifier-state
+                  :key-name (intern (string-upcase (string char)) :keyword)
+                  :key-character char)))
+(defun push-control (char)
+  (push-key char eikonal.clim.internals::+control-key+))
+(defun push-string (string)
+  (loop for char across string
+        do (push-key char) (sleep 0.05)))
+(defun push-return ()
+  (push-key #\Return))
+(defun push-escape ()
+  (push-key #\Escape))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  (finish-output))
+
+(defun line-at-point ()
+  (let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *frame*))
+         (view (eikonal.editor.base::chat-transcript-buffer-view pane))
+         (line (eikonal.editor.base::chat-transcript-buffer-point-line pane)))
+    (and view line (aref (eikonal.editor.base::chat-transcript-buffer-view-lines view) line))))
+
+(defun input-column ()
+  (eikonal.cluffer:cursor-position
+   (eikonal.text.editing:point (eikonal.editor.base::frame-chat-input-buffer *frame*))))
+
+(defun set-input (text)
+  (eikonal.editor.base::chat-input-set-text
+   (eikonal.editor.base::frame-chat-input-buffer *frame*) text)
+  (eikonal.editor.base::chat-input-focus *frame*)
+  (sleep 0.2))
+
+(defun control-bound-p (char command)
+  (let ((found nil))
+    (eikonal.clim:map-over-command-table-keystrokes
+     (lambda (menu-name keystroke item)
+       (declare (ignore menu-name))
+       (when (equal keystroke (list char :control))
+         (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
+                          (first (eikonal.clim:command-menu-item-value item))))))
+     (eikonal.clim:find-command-table 'eikonal.editor.base::global-table))
+    (eq found command)))
+
+;;; 1. 绑定存在
+(check "C-s 绑到 com-isearch-forward"
+       (control-bound-p #\s 'eikonal.editor.base::com-isearch-forward))
+(check "C-r 绑到 com-isearch-backward"
+       (control-bound-p #\r 'eikonal.editor.base::com-isearch-backward))
+
+;;; 2. 空输入框 C-s：搜历史
+(eikonal.editor.base::chat-input-focus *frame*)
+(sleep 0.2)
+(push-control #\s)
+(sleep 0.2)
+(push-string "alpha")
+(sleep 0.2)
+(push-return)
+(wait-until (lambda () (eikonal.editor.base::frame-chat-transcript-active *frame*)) :seconds 5)
+(check "空输入框 C-s 搜到 alpha 的历史行"
+       (let ((line (line-at-point)))
+         (and line (search "alpha" line)))
+       (line-at-point))
+
+;;; 3. 对话面板里 C-r 反向搜 beta
+(push-control #\r)
+(sleep 0.2)
+(push-string "beta")
+(sleep 0.2)
+(push-return)
+(sleep 0.3)
+(check "C-r 反向搜到 beta 的历史行"
+       (let ((line (line-at-point)))
+         (and line (search "beta" line)))
+       (line-at-point))
+
+;;; 4. C-g 取消：回输入框，不改输入
+(eikonal.editor.base::chat-input-focus *frame*)
+(sleep 0.2)
+(push-control #\s)
+(sleep 0.2)
+(push-string "zzz")
+(sleep 0.2)
+(push-control #\g)
+(sleep 0.3)
+(check "C-g 取消历史搜索后回到空输入框"
+       (and (eikonal.editor.base::frame-chat-input-active *frame*)
+            (zerop (length (eikonal.base:buffer-text
+                            (eikonal.editor.base::frame-chat-input-buffer *frame*))))))
+
+;;; 5. 输入框有字：C-s 在输入框里搜
+(set-input "xx alpha yy alpha zz")
+(push-control #\s)
+(sleep 0.2)
+(push-string "alpha")
+(sleep 0.2)
+(check "输入框 C-s 第一次命中第一个 alpha（列 3）"
+       (= 3 (input-column))
+       (format nil "col=~s" (input-column)))
+(push-control #\s)
+(sleep 0.2)
+(check "C-s 再按一次命中第二个 alpha（列 12）"
+       (= 12 (input-column))
+       (format nil "col=~s" (input-column)))
+(push-control #\r)
+(sleep 0.2)
+(check "C-r 回到前一个 alpha（列 3）"
+       (= 3 (input-column))
+       (format nil "col=~s" (input-column)))
+(push-return)
+(sleep 0.2)
+
+;;; 6. Backspace 删查询
+(set-input "xx alpha yy")
+(push-control #\s)
+(sleep 0.2)
+(push-string "alphax")
+(sleep 0.2)
+(push-key #\Backspace)
+(sleep 0.2)
+(push-return)
+(sleep 0.2)
+(check "Backspace 删掉查询末字符后仍命中 alpha"
+       (= 3 (input-column))
+       (format nil "col=~s" (input-column)))
+
+;;; 7. Esc 取消：光标回到搜索前的位置
+(set-input "xx alpha yy")
+(push-control #\s)
+(sleep 0.2)
+(push-string "alpha")
+(sleep 0.2)
+(push-escape)
+(sleep 0.3)
+(check "Esc 取消后光标回到搜索前（列 11）"
+       (= 11 (input-column))
+       (format nil "col=~s" (input-column)))
+
+(format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

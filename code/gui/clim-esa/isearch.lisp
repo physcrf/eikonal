@@ -1,0 +1,366 @@
+;;; isearch.lisp --- 字面量增量搜索（C-s / C-r），仿 Emacs。
+;;;
+;;; 两个入口：
+;;;
+;;;   * 普通文本窗格（编辑区、输入框里有字）：在当前缓冲区里做增量搜索，光标跟着匹配走；
+;;;   * 聊天输入框为空（或焦点已经在对话面板上）：搜索**对话历史**的可见行，命中就把
+;;;     对话面板的光标/页偏移挪到那一行。输入框里的字不动，查询只显示在迷你缓冲。
+;;;
+;;; 交互按 Emacs 的字面量 isearch：
+;;;
+;;;   字符        接到查询后面，立即重搜
+;;;   Backspace   删掉查询最后一个字符，从搜索起点重搜
+;;;   C-s / C-r   下一个 / 上一个匹配（方向按当前这次搜索）
+;;;   Return      接受，光标留在匹配处
+;;;   C-g / Esc   取消，光标/焦点/页偏移回到开始搜索前
+;;;
+;;; 只用 `READ-GESTURE` 在命令线程上读键：这与 READ-MINIBUFFER-LINE 是同一套约定，
+;;; 不能另起线程（键是整个 frame 共享的那串事件）。
+
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 公共小工具
+;;; ---------------------------------------------------------------------------
+
+(defun isearch-pane (frame)
+  "这次搜索从哪个窗格读键：输入框 / 对话面板 / 当前编辑窗格。"
+  (cond ((and (frame-chat-input-active frame)
+              (frame-chat-input frame))
+         (frame-chat-input frame))
+        ((and (frame-chat-transcript-active frame)
+              (frame-chat-buffer-pane frame))
+         (frame-chat-buffer-pane frame))
+        (t (frame:present-window frame))))
+
+(defun isearch-control-key-p (raw char)
+  "RAW 是不是带 Control 的 CHAR。
+
+真键盘上 READ-GESTURE 交出来的是事件对象；合成按键有时是字符。字符手势没有修饰键
+信息，所以只对事件对象判 Control。"
+  (and (characterp (gesture-character raw))
+       (char-equal (gesture-character raw) char)
+       (typep raw 'eikonal.clim:keyboard-event)
+       (logtest (eikonal.clim:event-modifier-state raw)
+                (eikonal.clim:make-modifier-state :control))))
+
+(defun isearch-printable-p (raw)
+  "RAW 是不是可以接进查询的可打印字符。"
+  (let ((char (gesture-character raw)))
+    (and (characterp char)
+         (graphic-char-p char)
+         (not (isearch-control-key-p raw #\s))
+         (not (isearch-control-key-p raw #\r)))))
+
+(defun isearch-gesture-char-p (raw char)
+  "RAW 的字符是不是 CHAR（不分大小写）。"
+  (let ((actual (gesture-character raw)))
+    (and (characterp actual) (char-equal actual char))))
+
+(defun isearch-text-offset (text line column)
+  "TEXT 里 (LINE, COLUMN) 的绝对字符偏移；行/列都夹在合法范围里。"
+  (let ((line (max 0 line))
+        (column (max 0 column)))
+    (loop with current-line = 0
+          with offset = 0
+          for char across text
+          do (cond ((= current-line line)
+                    (return (+ offset column)))
+                   ((char= char #\Newline)
+                    (incf current-line)
+                    (incf offset))
+                   (t
+                    (incf offset)))
+          finally (return (min offset (+ (length text) column))))))
+
+(defun isearch-offset-line-column (text offset)
+  "TEXT 里绝对偏移 OFFSET 对应的 (LINE, COLUMN)。"
+  (let ((line 0)
+        (column 0))
+    (loop for index below (min offset (length text))
+          for char = (char text index)
+          do (if (char= char #\Newline)
+                 (progn (incf line) (setf column 0))
+                 (incf column)))
+    (values line column)))
+
+(defun isearch-search-forward (text query start)
+  "从 START 起找 QUERY，找不着就从 0 回绕；返回绝对偏移或 NIL。"
+  (or (search query text :start2 start :test #'char-equal)
+      (and (plusp start) (search query text :end2 start :test #'char-equal))))
+
+(defun isearch-search-backward (text query start)
+  "在 START 之前找 QUERY 最后出现的位置；找不着就从末尾回绕。"
+  (let ((best nil))
+    (loop for next = (search query text :start2 0 :end2 start :test #'char-equal)
+          then (search query text :start2 (1+ next) :end2 start :test #'char-equal)
+          while next
+          do (setf best next))
+    (or best
+        (let ((best nil))
+          (loop for next = (search query text :test #'char-equal)
+                then (search query text :start2 (1+ next) :test #'char-equal)
+                while next
+                do (setf best next))
+          best))))
+
+;;; ---------------------------------------------------------------------------
+;;; 普通缓冲区
+;;; ---------------------------------------------------------------------------
+
+(defun isearch-buffer (frame direction)
+  "在 FRAME 当前文本窗格的缓冲区里做一次增量搜索。"
+  (let* ((pane (isearch-pane frame))
+         (buffer (and (typep pane 'text-pane)
+                      (buffer-of-pane pane))))
+    (unless buffer
+      (eikonal.clim:beep)
+      (return-from isearch-buffer nil))
+    (let* ((point (edit:point buffer))
+           (text (base:buffer-text buffer))
+           (original-line (eikonal.cluffer:line-number point))
+           (original-column (eikonal.cluffer:cursor-position point))
+           (origin (isearch-text-offset text original-line original-column))
+           (query "")
+           (last-match nil))
+      (flet ((refresh (&optional (done nil))
+               (mini:display-message
+                "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
+                (eq direction :backward)
+                query done (and (plusp (length query)) (null last-match))))
+             (search-now (start)
+               (let ((offset (if (eq direction :backward)
+                                 (isearch-search-backward text query start)
+                                 (isearch-search-forward text query start))))
+                 (if offset
+                     (progn
+                       (setf last-match offset)
+                       (multiple-value-bind (line column)
+                           (isearch-offset-line-column text offset)
+                         (edit:move-cursor-to-line point line column))
+                       ;; 只更新当前窗格的视图：整帧 REDISPLAY 会打断 READ-GESTURE 的输入
+                       ;; 上下文（实测只读到第一个字符），UPDATE-VIEW 不会。
+                       (let ((window (frame:current-window)))
+                         (when window
+                           (update-view window (eikonal.clim:stream-default-view window)))))
+                     (setf last-match nil))))
+             (isearch-abort ()
+               (edit:move-cursor-to-line point original-line original-column)
+               (eikonal.clim:redisplay-frame-panes frame :force-p t)
+               (mini:display-message "Quit")))
+        (refresh)
+        (handler-case
+            (loop
+              (let ((raw (eikonal.clim:read-gesture :stream (isearch-pane frame))))
+                (cond
+                  ((or (isearch-gesture-char-p raw #\Return)
+                       (isearch-gesture-char-p raw #\Newline)
+                       (eq (gesture-char-or-key-name raw) :return))
+                   (when last-match
+                     (multiple-value-bind (line column)
+                         (isearch-offset-line-column text last-match)
+                       (edit:move-cursor-to-line point line column)))
+                   (eikonal.clim:redisplay-frame-panes frame :force-p t)
+                   (mini:display-message "")
+                   (return t))
+                  ((or (isearch-gesture-char-p raw #\Escape)
+                       (eq (gesture-char-or-key-name raw) :escape))
+                   (isearch-abort)
+                   (return nil))
+                  ((or (isearch-control-key-p raw #\s)
+                       (isearch-control-key-p raw #\r))
+                   (setf direction (if (isearch-control-key-p raw #\s) :forward :backward))
+                   (when (plusp (length query))
+                     (let ((start (if last-match
+                                      (if (eq direction :backward)
+                                          last-match
+                                          (1+ last-match))
+                                      origin)))
+                       (search-now start)))
+                   (refresh))
+                  ((or (isearch-gesture-char-p raw #\Backspace)
+                       (isearch-gesture-char-p raw #\Rubout)
+                       (eq (gesture-char-or-key-name raw) :backspace))
+                   (when (plusp (length query))
+                     (setf query (subseq query 0 (1- (length query)))
+                           last-match nil)
+                     (when (plusp (length query))
+                       (search-now origin))
+                     (refresh)))
+                  ((isearch-printable-p raw)
+                   (setf query (concatenate 'string query (string (gesture-character raw))))
+                   (search-now origin)
+                   (refresh))
+                  (t
+                   (eikonal.clim:beep)))))
+          (eikonal.clim:abort-gesture ()
+            (isearch-abort)
+            nil))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 对话历史
+;;; ---------------------------------------------------------------------------
+
+(defun isearch-history-view (frame)
+  "当前对话面板的视图；没有就现建一份。"
+  (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+    (and pane
+         (or (chat-transcript-buffer-view pane)
+             (build-chat-transcript-buffer-view frame)))))
+
+(defun isearch-history-find (lines query origin direction)
+  "从 ORIGIN 往 DIRECTION 找第一条包含 QUERY 的行，返回 (VALUES LINE COLUMN)。
+
+ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见）；回绕一圈只找一次。
+"
+  (let* ((count (length lines))
+         (step (if (eq direction :backward) -1 1)))
+    (loop for offset from 0 below count
+          for line = (mod (+ origin (* step offset)) count)
+          for text = (aref lines line)
+          for column = (search query text :test #'char-equal)
+          when column
+            do (return (values line column)))))
+
+(defun isearch-history-show (frame pane line column)
+  "把对话面板光标挪到 (LINE, COLUMN)，滚到能看见，再重画那一块。
+
+搜索期间**不改焦点**：焦点一换，READ-GESTURE 读的流也跟着变，后面的查询字符就读不进
+来了。回车接受时才由 ISEARCH-HISTORY 正式 FOCUS。
+"
+  (setf (chat-transcript-buffer-point-line pane) line
+        (chat-transcript-buffer-point-column pane) column
+        (chat-transcript-buffer-goal-column pane) column
+        (chat-transcript-buffer-anchor-line pane) nil)
+  (chat-transcript-buffer-reveal-point frame)
+  (chat-transcript-buffer-redraw frame pane)
+  line)
+
+(defun isearch-history (frame direction)
+  "在 FRAME 的对话历史可见行里做一次增量搜索。
+
+命中时把对话面板的光标挪到那一行/列并把页偏移滚到能看见它；输入框的正文不动。
+"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (view (isearch-history-view frame))
+         (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (unless (and pane view session (plusp (length (chat-transcript-buffer-view-lines view))))
+      (eikonal.clim:beep)
+      (return-from isearch-history nil))
+    (let* ((lines (chat-transcript-buffer-view-lines view))
+           (count (length lines))
+           (original-line (chat-transcript-buffer-point-line pane))
+           (original-column (chat-transcript-buffer-point-column pane))
+           (original-scroll (chat-transcript-buffer-scroll pane))
+           (origin (cond (original-line original-line)
+                         ((eq direction :backward) (1- count))
+                         (t 0)))
+           (query "")
+           (current-line nil)
+           (current-column nil))
+      (flet ((isearch-abort ()
+               (setf (chat-transcript-buffer-scroll pane) original-scroll
+                     (chat-transcript-buffer-point-line pane) original-line
+                     (chat-transcript-buffer-point-column pane) original-column
+                     (chat-transcript-buffer-goal-column pane) original-column)
+               (chat-transcript-buffer-redraw frame pane)
+               (mini:display-message "Quit")))
+        (mini:display-message "I-search~:[ forward~; backward~]: "
+                              (eq direction :backward))
+        (handler-case
+            (loop
+              (let ((raw (eikonal.clim:read-gesture :stream (isearch-pane frame))))
+                (cond
+                  ((or (isearch-gesture-char-p raw #\Return)
+                       (isearch-gesture-char-p raw #\Newline)
+                       (eq (gesture-char-or-key-name raw) :return))
+                   (when current-line
+                     (chat-transcript-buffer-focus
+                      frame :line current-line :column current-column))
+                   (mini:display-message "")
+                   (return t))
+                  ((or (isearch-gesture-char-p raw #\Escape)
+                       (eq (gesture-char-or-key-name raw) :escape))
+                   (isearch-abort)
+                   (return nil))
+                  ((or (isearch-control-key-p raw #\s)
+                       (isearch-control-key-p raw #\r))
+                   (setf direction (if (isearch-control-key-p raw #\s) :forward :backward))
+                   (when (plusp (length query))
+                     (multiple-value-bind (line column)
+                         (isearch-history-find
+                          lines query
+                          (if current-line
+                              (mod (+ current-line
+                                      (if (eq direction :backward) -1 1))
+                                   count)
+                              origin)
+                          direction)
+                       (setf current-line line current-column column)
+                       (when line
+                         (isearch-history-show frame pane line column))))
+                   (mini:display-message "I-search~:[ forward~; backward~]: ~a"
+                                        (eq direction :backward) query))
+                  ((or (isearch-gesture-char-p raw #\Backspace)
+                       (isearch-gesture-char-p raw #\Rubout)
+                       (eq (gesture-char-or-key-name raw) :backspace))
+                   (when (plusp (length query))
+                     (setf query (subseq query 0 (1- (length query))))
+                     (if (plusp (length query))
+                         (multiple-value-bind (line column)
+                             (isearch-history-find lines query origin direction)
+                           (setf current-line line current-column column)
+                           (when line
+                             (isearch-history-show frame pane line column)))
+                         (progn
+                           (setf current-line nil current-column nil)
+                           (mini:display-message "I-search~:[ forward~; backward~]: "
+                                                 (eq direction :backward))))))
+                  ((isearch-printable-p raw)
+                   (setf query (concatenate 'string query (string (gesture-character raw))))
+                   (multiple-value-bind (line column)
+                       (isearch-history-find lines query origin direction)
+                     (setf current-line line current-column column)
+                     (when line
+                       (isearch-history-show frame pane line column)))
+                   (mini:display-message
+                    "I-search~:[ forward~; backward~]: ~a~@[ [no match]~]"
+                    (eq direction :backward) query (null current-line)))
+                  (t
+                   (eikonal.clim:beep)))))
+          (eikonal.clim:abort-gesture ()
+            (isearch-abort)
+            nil))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 入口：C-s / C-r
+;;; ---------------------------------------------------------------------------
+
+(defun isearch-start (frame direction)
+  "按当前焦点分派：空聊天输入框/对话面板搜历史，其余搜当前缓冲区。"
+  (let* ((pane (isearch-pane frame))
+         (input (and (typep frame 'eikonal) (frame-chat-input frame))))
+    (cond
+      ((and (typep frame 'eikonal)
+            (or (frame-chat-transcript-active frame)
+                (and (eq pane input)
+                     (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                                 (base:buffer-text (buffer-of-pane input))))))))
+       (isearch-history frame direction))
+      (t
+       (isearch-buffer frame direction)))))
+
+(eikonal.editor.base:define-command (com-isearch-forward
+                              :name "Incremental search forward"
+                              :command-table global-table) ()
+  "C-s：字面量增量搜索；聊天输入框为空时搜索对话历史。"
+  (isearch-start eikonal.clim:*application-frame* :forward))
+
+(eikonal.editor.base:define-command (com-isearch-backward
+                              :name "Incremental search backward"
+                              :command-table global-table) ()
+  "C-r：反向字面量增量搜索；聊天输入框为空时搜索对话历史。"
+  (isearch-start eikonal.clim:*application-frame* :backward))
+
+(bind-key 'global-table '(#\s :control) 'com-isearch-forward)
+(bind-key 'global-table '(#\r :control) 'com-isearch-backward)

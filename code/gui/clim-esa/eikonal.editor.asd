@@ -57,6 +57,8 @@
                (:file "chat-status")
                ;; 命令表与按键，见 chat-commands.lisp。放在 status 之后：命令会调状态函数。
                (:file "chat-commands")
+               ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
+               (:file "isearch")
                ;; 窗口销毁清理，见 chat-lifecycle.lisp。放最后：要引用上面几张按窗口索引的表。
                (:file "chat-lifecycle")
                ;; 模型向人提问（面板上问、迷你缓冲读答案）：接着 chat.lisp，它要用那里的
