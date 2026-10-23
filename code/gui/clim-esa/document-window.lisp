@@ -66,6 +66,9 @@
    ;; The plugin list uses this: it is generated from the registry, not stored
    ;; anywhere, and `g` must see a load/unload that happened since the last draw.
    (builder :initarg :builder :initform nil :accessor document-window-builder)
+   ;; 源在最后一次自动重画时的 document revision；缓冲区源只有它前进才重画
+   ;; （见 tick 的 handle-event）。
+   (source-revision :initform nil :accessor document-window-source-revision)
    (document-pane :initform nil :accessor document-window-document-pane))
   (:panes
    (document
@@ -90,7 +93,7 @@
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
 
 (defparameter +document-window-refresh-interval+ 0.5
-  "builder 窗口多久重画一次（秒）。")
+  "窗口多久检查一次源变化（秒）。")
 
 (defclass document-window-tick-event (eikonal.clim:timer-event) ())
 
@@ -105,8 +108,7 @@
 (defmethod eikonal.clim:enable-frame :after ((frame document-window))
   ;; 和 AI 状态栏一样，等 frame 真的 enable/graft 之后再起第一拍；在 OPEN 里立刻
   ;; schedule 时 sheet 还没 graft，事件会被丢掉（实测一次都不触发）。
-  (when (document-window-builder frame)
-    (schedule-document-window-tick frame)))
+  (schedule-document-window-tick frame))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event document-window-tick-event))
@@ -114,10 +116,20 @@
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (and (typep frame 'document-window)
                (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
-      (let ((pane (document-window-document-pane frame)))
-        (when pane
-          (ignore-errors
-           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (let* ((builder (document-window-builder frame))
+             (source (and (null builder) (document-window-source frame)))
+             (revision (and source
+                            (ignore-errors
+                             (eikonal.document:document-revision source)))))
+        ;; Builder 源每次现造、内容可能变；缓冲区/document 源只在 revision
+        ;; 真的前进时重画，空的定时器不会白画。
+        (when (or builder
+                  (not (eql revision (document-window-source-revision frame))))
+          (setf (document-window-source-revision frame) revision)
+          (let ((pane (document-window-document-pane frame)))
+            (when pane
+              (ignore-errors
+               (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
       (schedule-document-window-tick frame))))
 
 (defun open-document-window (source &key builder title)

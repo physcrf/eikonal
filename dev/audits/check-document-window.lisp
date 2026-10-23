@@ -119,6 +119,45 @@
     (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2b. 缓冲区源：编辑之后窗口自己跟上（revision 变了才重画）
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "one"))
+       (frame (eikonal.editor.base::open-document-window buffer)))
+  (unwind-protect
+       (progn
+         (wait-until (lambda ()
+                       (let ((pane (eikonal.editor.base::document-window-document-pane
+                                    frame)))
+                         (and pane
+                              (plusp (eikonal.editor.base::document-window-pane-content-height
+                                      pane)))))
+                     :seconds 15)
+         (let ((before (eikonal.editor.base::document-window-pane-content-height
+                        (eikonal.editor.base::document-window-document-pane frame))))
+           (eikonal.document:document-insert
+            buffer
+            (eikonal.document:document-end-position buffer)
+            (list (eikonal.document:make-line-break)
+                  (eikonal.document:make-text-run "two")))
+           (wait-until (lambda ()
+                         (> (eikonal.editor.base::document-window-pane-content-height
+                             (eikonal.editor.base::document-window-document-pane
+                              frame))
+                            before))
+                       :seconds 10)
+           (check "缓冲区源编辑后窗口自动跟随"
+                  (> (eikonal.editor.base::document-window-pane-content-height
+                      (eikonal.editor.base::document-window-document-pane frame))
+                     before)
+                  (format nil "~s -> ~s" before
+                          (eikonal.editor.base::document-window-pane-content-height
+                           (eikonal.editor.base::document-window-document-pane
+                            frame))))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 3. builder 源：每次重画现造（插件列表就是这种）
 ;;; ---------------------------------------------------------------------------
 

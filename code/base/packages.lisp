@@ -282,6 +282,7 @@
    #:buffer-file-format
    #:buffer-read-only-p
    #:buffer-change-generation
+   #:buffer-document-revision
    #:buffer-lazy-layout-p
    #:note-whole-buffer-change
    #:*allow-read-only-edit*

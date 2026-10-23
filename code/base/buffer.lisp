@@ -33,6 +33,11 @@
    ;; per-line timestamps SCAVENGE normally watches.  An analyzer that sees a
    ;; generation different from its own throws its cache away and rebuilds.
    (%change-generation :initform 0 :accessor buffer-change-generation)
+   ;; Every content edit (the four cluffer primitives wrapped by UNDO.LISP) bumps
+   ;; this.  Unlike %CHANGE-GENERATION it moves on ordinary typing too, so a view
+   ;; or cache can tell "did the text change?" without scanning lines.  The
+   ;; document adapter reports it as DOCUMENT-REVISION.
+   (%document-revision :initform 0 :accessor buffer-document-revision)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws
    ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).

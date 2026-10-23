@@ -633,6 +633,22 @@
          (and (eikonal.base:undo-once buffer)
               (string= (plain-of buffer) "ab"))))
 
+;;; 缓冲区的 revision 在普通编辑上也前进（不再只有整块替换的 change-generation）。
+(let ((buffer (make-buffer "ab")))
+  (let ((before (eikonal.document:document-revision buffer)))
+    (eikonal.document:document-insert
+     buffer (pos 1 0) (list (eikonal.document:make-text-run "X")))
+    (check "缓冲区 revision 随 document 插入前进"
+           (> (eikonal.document:document-revision buffer) before)
+           (format nil "~d -> ~d" before
+                   (eikonal.document:document-revision buffer)))
+    (let ((after-insert (eikonal.document:document-revision buffer)))
+      (eikonal.document:document-delete buffer (rng (pos 0 0) (pos 1 0)))
+      (check "缓冲区 revision 随 document 删除前进"
+             (> (eikonal.document:document-revision buffer) after-insert)
+             (format nil "~d -> ~d" after-insert
+                     (eikonal.document:document-revision buffer))))))
+
 (let ((buffer (make-buffer "ab")))
   (let ((after (eikonal.document:document-replace
                 buffer (rng (pos 0 0) (pos 1 0))

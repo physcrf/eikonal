@@ -270,7 +270,9 @@ eikonal.api / 插件
 适配器在 `code/base/document-adapter.lisp`：节点/纯文本/区间/片段由 Cluffer 缓冲区
 现算，不复制正文；**节点可写**——`DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 把节点
 变成 Cluffer item，走与编辑命令相同的原语（分析器、undo 包装、装饰算术都照常看到一次
-普通编辑），所以缓冲区现在是一个完整的 text document 后端。注解也可写（落成
+普通编辑），所以缓冲区现在是一个完整的 text document 后端。`DOCUMENT-REVISION` 在
+普通编辑上也前进（四个 Cluffer 原语的 `:AROUND` 各自 +1），不再只有整块替换的
+`CHANGE-GENERATION`。注解也可写（落成
 decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment → 缓冲区）。
 
 编辑命令**绝大多数**改用这条写路径：删除（`COM-DELETE`）调 `DOCUMENT-DELETE`；

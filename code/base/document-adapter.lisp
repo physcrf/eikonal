@@ -167,11 +167,10 @@ inline object makes them the same for objects too."
     (subseq nodes (or start 0) (or end (length nodes)))))
 
 (defmethod doc:document-revision ((buffer standard-buffer))
-  ;; The buffer's generation only moves for controlled whole-buffer writers;
-  ;; ordinary edits are noticed by the analyzer's per-line timestamps.  Until
-  ;; Phase 1 gives the buffer a real revision, this is the closest honest
-  ;; answer, and no cache in this phase relies on it.
-  (buffer-change-generation buffer))
+  ;; Every content edit bumps this (see BUFFER.LISP / UNDO.LISP); unlike
+  ;; BUFFER-CHANGE-GENERATION it moves on ordinary typing too, so views that
+  ;; follow a buffer can ask "did it change?" cheaply.
+  (buffer-document-revision buffer))
 
 (defmethod doc:document-annotations ((buffer standard-buffer))
   "The buffer's decorations as annotations, newest first, the way the buffer

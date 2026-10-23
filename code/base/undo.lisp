@@ -265,6 +265,9 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
 (defmethod eikonal.cluffer:insert-item-at-position :around
     ((line eikonal.cluffer:line) item position)
   (multiple-value-prog1 (call-next-method)
+    (let ((buffer (line-buffer line)))
+      (when buffer
+        (incf (buffer-document-revision buffer))))
     (when *undo-recording*
       (let ((buffer (line-buffer line)))
         (when buffer
@@ -278,11 +281,14 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
     ((line eikonal.cluffer:line) position)
   ;; 删掉的那个 item 得在删之前读出来（删完就没了）。读不到（位置不合法）就不记：
   ;; 真调用里的前置检查会自己报出正确的错误类型。
-  (let* ((recording (and *undo-recording* (line-buffer line)))
+  (let* ((buffer (line-buffer line))
+         (recording (and *undo-recording* buffer))
          (item (and recording
                     (handler-case (eikonal.cluffer:item-at-position line position)
                       (error () nil)))))
     (multiple-value-prog1 (call-next-method)
+      (when buffer
+        (incf (buffer-document-revision buffer)))
       (when (and recording item)
         (note-undo-entry recording
                          (%make-undo-entry :delete
@@ -293,6 +299,9 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
 (defmethod eikonal.cluffer:split-line-at-position :around
     ((line eikonal.cluffer:line) position)
   (multiple-value-prog1 (call-next-method)
+    (let ((buffer (line-buffer line)))
+      (when buffer
+        (incf (buffer-document-revision buffer))))
     (when *undo-recording*
       (let ((buffer (line-buffer line)))
         (when buffer
@@ -303,10 +312,12 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
 
 (defmethod eikonal.cluffer:join-line :around ((line eikonal.cluffer:line))
   ;; 并之前先量这一行有多长 —— 那就是撤销时要拆开的位置。
-  (let ((buffer (and *undo-recording* (line-buffer line)))
+  (let ((buffer (line-buffer line))
         (length (and *undo-recording* (eikonal.cluffer:item-count line))))
     (multiple-value-prog1 (call-next-method)
       (when buffer
+        (incf (buffer-document-revision buffer)))
+      (when (and *undo-recording* buffer)
         (note-undo-entry buffer
                          (%make-undo-entry :join
                                            :line (eikonal.cluffer:line-number line)

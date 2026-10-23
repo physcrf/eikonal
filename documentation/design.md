@@ -309,7 +309,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（按行块级排版 + 软换行）+ 编辑区共用绘制原语 + 27 项审计；只读 document 窗口 + 20 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除、打字、`.eik`/对象插入与补全已走 document 写路径，变换命令与 undo 未迁移）、Phase 5 ◐（API v2 + message-node/会话 document + Markdown run 化 + 流式 live 节点 + 20 项审计；聊天面板消费节点未做）；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 127 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（按行块级排版 + 软换行）+ 编辑区共用绘制原语 + 27 项审计；只读 document 窗口 + 21 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除、打字、`.eik`/对象插入与补全已走 document 写路径，变换命令与 undo 未迁移）、Phase 5 ◐（API v2 + message-node/会话 document + Markdown run 化 + 流式 live 节点 + 20 项审计；聊天面板消费节点未做）；见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -328,7 +328,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 1. **Phase 0 / 协议（已完成 2026-10-23）**：新增 `eikonal.document`
    （node/document/position/range/fragment/annotation），`standard-buffer` 实现文本后端的
    投影；用户可见行为不变。协议审计 `check-document-model` 113 项（后来补上写半边，
-   扩到 125 项）。
+   扩到 127 项）。
 2. **Phase 1 / fragment + kill-ring（已完成 2026-10-23）**：kill-ring 条目是
    `document-fragment` + 纯文本投影；`C-w/M-w/C-y/M-y` 支持混合文本、公式、图片、
    富文本。这是第一个闭环，也是“连续 Lisp 对象”最直接的验证。
