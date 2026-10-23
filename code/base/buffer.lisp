@@ -45,6 +45,9 @@
    ;; first.  C-_ still uses Cluffer's undo; DOCUMENT-UNDO on a buffer uses this.
    (%document-undo-stack :initform '() :accessor buffer-document-undo-stack)
    (%document-redo-stack :initform '() :accessor buffer-document-redo-stack)
+   ;; True while the top document undo entry is still collecting consecutive typing
+   ;; commands (mirrors Cluffer's open undo group).
+   (%document-undo-open-p :initform nil :accessor buffer-document-undo-open-p)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws
    ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).

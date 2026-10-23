@@ -149,7 +149,11 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
                  (unless completed-p
                    (document-transaction-rollback document transaction)))))))))
 
-(defun call-with-document-command-transaction (document function)
+(defvar *document-command-amalgamate-p* nil
+  "Bound by CALL-WITH-DOCUMENT-COMMAND-TRANSACTION: merge this command's edits into
+the previous open document undo entry (consecutive typing).")
+
+(defun call-with-document-command-transaction (document function &key amalgamate)
   "Run FUNCTION in a transaction that commits on normal return, without rollback.
 
 The command loop uses this: a command's document edits become one transaction
@@ -162,7 +166,8 @@ open for DOCUMENT this just runs FUNCTION in it."
                                         :document document
                                         :annotations-before
                                         (document-change-state document))))
-        (let ((*document-transaction* transaction))
+        (let ((*document-transaction* transaction)
+              (*document-command-amalgamate-p* amalgamate))
           (prog1 (funcall function)
             (document-transaction-commit document transaction))))))
 

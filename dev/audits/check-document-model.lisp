@@ -865,6 +865,45 @@
   (check "命令事务出错：不产生 document 撤销条目"
          (not (eikonal.document:document-undoable-p buffer))))
 
+;;; 连续打字命令在 document 撤销栈里合并成一个条目。
+(defun insert-command (buffer text amalgamate)
+  (eikonal.document:call-with-document-command-transaction
+   buffer
+   (lambda ()
+     (eikonal.document:document-insert
+      buffer (eikonal.document:document-end-position buffer)
+      (list (eikonal.document:make-text-run text))))
+   :amalgamate amalgamate))
+
+(let ((buffer (make-buffer "")))
+  (insert-command buffer "a" t)
+  (insert-command buffer "b" t)
+  (check "连续打字命令一次撤销撤掉整组"
+         (and (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) ""))
+         (plain-of buffer)))
+
+(let ((buffer (make-buffer "")))
+  (insert-command buffer "a" nil)
+  (insert-command buffer "b" nil)
+  (check "非打字命令不合并：第一次撤销只撤最后一条"
+         (and (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) "a"))
+         (plain-of buffer))
+  (check "非打字命令不合并：第二次撤销撤掉前一条"
+         (and (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) ""))
+         (plain-of buffer)))
+
+(let ((buffer (make-buffer "")))
+  (insert-command buffer "x" nil)
+  (insert-command buffer "a" t)
+  (insert-command buffer "b" t)
+  (check "打字组合并到上一个非打字条目之后的新条目"
+         (and (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) "x"))
+         (plain-of buffer)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 7. `.eik` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------

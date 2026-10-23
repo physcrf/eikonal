@@ -797,7 +797,8 @@ printed `#<FORMULA …>`.
                  (let ((buffer (ignore-errors (current-buffer))))
                    (if buffer
                        (eikonal.document:call-with-document-command-transaction
-                        buffer #'run-command)
+                        buffer #'run-command
+                        :amalgamate (undo-amalgamating-command-p command))
                        (run-command))))
                ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
                ;; CURRENT-WINDOW 在布局早期、或者窗格树正在重排时可能是 NIL（同文件别处也为它

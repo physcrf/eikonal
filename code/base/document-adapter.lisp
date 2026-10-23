@@ -383,11 +383,17 @@ WITH-DOCUMENT-TRANSACTION; normal edits go straight to the listeners."
     (funcall listener buffer)))
 
 (defun %note-buffer-edit (buffer edit)
-  "Record EDIT in an open transaction, else tell the listeners right away."
+  "Record EDIT in an open transaction, else tell the listeners right away.
+
+A direct edit outside a command transaction ends any open typing group: a later
+command must not merge into an entry an unrelated edit happened after.
+"
   (let ((transaction (doc:current-document-transaction buffer)))
     (if transaction
         (doc:document-note-edit buffer edit)
-        (notify-buffer-document-change buffer))))
+        (progn
+          (setf (buffer-document-undo-open-p buffer) nil)
+          (notify-buffer-document-change buffer)))))
 
 (defun %note-new-document-edit (buffer)
   (unless *document-undo-operation*
@@ -482,6 +488,7 @@ Answers the position where they were."
   (let ((transaction (doc:current-document-transaction buffer)))
     (if (null transaction)
         (prog1 (%delete-buffer-range buffer range)
+          (setf (buffer-document-undo-open-p buffer) nil)
           (notify-buffer-document-change buffer))
         (let ((start (doc:document-range-start range))
               (end (doc:document-range-end range)))
@@ -523,6 +530,7 @@ inserted nodes."
             (prog1
                 (let ((after (%delete-buffer-range buffer range)))
                   (%buffer-insert-at-position buffer after nodes :record nil))
+              (setf (buffer-document-undo-open-p buffer) nil)
               (notify-buffer-document-change buffer))
             (let ((removed (doc:document-fragment-nodes
                             (doc:document-fragment buffer range))))
@@ -627,14 +635,29 @@ inserted nodes."
   (setf (doc:document-transaction-committed-p transaction) t)
   (when (doc:document-transaction-edits transaction)
     (unless *document-undo-operation*
-      (push transaction (buffer-document-undo-stack buffer))
-      (setf (buffer-document-redo-stack buffer) '())
-      (when (> (length (buffer-document-undo-stack buffer))
-               doc:+document-undo-limit+)
-        (setf (buffer-document-undo-stack buffer)
-              (subseq (buffer-document-undo-stack buffer) 0
-                      doc:+document-undo-limit+))))
+      (let ((top (first (buffer-document-undo-stack buffer))))
+        (if (and doc:*document-command-amalgamate-p*
+                 (buffer-document-undo-open-p buffer)
+                 top)
+            ;; Consecutive typing: append to the open entry.
+            (setf (doc:document-transaction-edits top)
+                  (append (doc:document-transaction-edits transaction)
+                          (doc:document-transaction-edits top))
+                  (doc:document-transaction-annotations-after top)
+                  (doc:document-transaction-annotations-after transaction))
+            (progn
+              (push transaction (buffer-document-undo-stack buffer))
+              (setf (buffer-document-undo-open-p buffer)
+                    doc:*document-command-amalgamate-p*)
+              (setf (buffer-document-redo-stack buffer) '())
+              (when (> (length (buffer-document-undo-stack buffer))
+                       doc:+document-undo-limit+)
+                (setf (buffer-document-undo-stack buffer)
+                      (subseq (buffer-document-undo-stack buffer) 0
+                              doc:+document-undo-limit+)))))))
     (notify-buffer-document-change buffer))
+  (unless doc:*document-command-amalgamate-p*
+    (setf (buffer-document-undo-open-p buffer) nil))
   buffer)
 
 (defmethod doc:document-undo ((buffer standard-buffer))
@@ -646,6 +669,7 @@ inserted nodes."
         (setf (doc:document-change-state buffer)
               (doc:document-transaction-annotations-before transaction)))
       (push transaction (buffer-document-redo-stack buffer))
+      (setf (buffer-document-undo-open-p buffer) nil)
       (notify-buffer-document-change buffer)
       t)))
 
@@ -658,6 +682,7 @@ inserted nodes."
         (setf (doc:document-change-state buffer)
               (doc:document-transaction-annotations-after transaction)))
       (push transaction (buffer-document-undo-stack buffer))
+      (setf (buffer-document-undo-open-p buffer) nil)
       (notify-buffer-document-change buffer)
       t)))
 
@@ -669,7 +694,8 @@ inserted nodes."
 
 (defmethod doc:document-clear-undo-history ((buffer standard-buffer))
   (setf (buffer-document-undo-stack buffer) '()
-        (buffer-document-redo-stack buffer) '())
+        (buffer-document-redo-stack buffer) '()
+        (buffer-document-undo-open-p buffer) nil)
   buffer)
 
 (defmethod doc:document-transaction-rollback ((buffer standard-buffer)

@@ -115,6 +115,7 @@
    #:with-document-transaction
    #:with-document-command-transaction
    #:call-with-document-command-transaction
+   #:*document-command-amalgamate-p*
    #:with-document-edit
    #:call-with-document-transaction
    #:current-document-transaction
