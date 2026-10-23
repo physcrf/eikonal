@@ -51,6 +51,18 @@
 ;;; Transactions
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric document-change-state (document)
+  (:documentation
+   "An opaque snapshot of the document's changeable side state: the annotation
+list for SIMPLE-DOCUMENT, the decoration list for a buffer.  Transactions store
+it and undo/rollback put it back; the document core never looks inside.")
+  (:method ((document t))
+    (document-annotations document)))
+
+(defgeneric (setf document-change-state) (state document)
+  (:method (state (document t))
+    (setf (document-annotations document) state)))
+
 (defclass document-transaction ()
   ((document :initarg :document :reader document-transaction-document)
    ;; Newest edit first; UNDO.LISP reverses it when walking backwards.
@@ -124,7 +136,7 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
            (let ((transaction (make-instance 'document-transaction
                                              :document document
                                              :annotations-before
-                                             (document-annotations document)))
+                                             (document-change-state document)))
                  (completed-p nil))
              (let ((*document-transaction* transaction))
                ;; UNWIND-PROTECT, not HANDLER-CASE: a non-local exit (THROW,

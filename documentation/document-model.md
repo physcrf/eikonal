@@ -400,8 +400,12 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   补全替换都改走 `INSERT-NODES-AT-CURSOR` / `DOCUMENT-REPLACE`。
 - 已扩展：大小写变换（按区间换文本、装饰原样放回）、`ALIGN-CURSORS`、聊天输入框的
   整段替换也走 document 写路径。
+- 缓冲区也支持显式的 `WITH-DOCUMENT-TRANSACTION`：编辑按 **document position** 记
+  逆操作，嵌套事务并进外层，提交只通知一次，出错按逆操作回滚正文并恢复装饰快照；
+  `DOCUMENT-ADD-CHANGE-LISTENER` 在缓冲区上也实现了（普通编辑直接通知，事务里一次）。
 - 还没做：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与 `CHAT-INPUT-CLEAR`
-  的整块清空、把命令包进 document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
+  的整块清空、把**命令**包进 document 事务、以及「连续打字合并」——undo 仍是 Cluffer
+  的。
 
 ### Phase 5：chat document + 插件 API v2
 

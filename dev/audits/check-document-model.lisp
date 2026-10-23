@@ -659,6 +659,85 @@
            (eikonal.document:position= after (pos 1 0)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 6b. 缓冲区的监听者与显式事务
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (make-buffer "ab"))
+      (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (b) (declare (ignore b)) (incf calls)))
+  (eikonal.document:document-insert
+   buffer (pos 1 0) (list (eikonal.document:make-text-run "X")))
+  (check "缓冲区监听者在 document 插入后收到一次通知"
+         (= calls 1))
+  (eikonal.document:document-delete buffer (rng (pos 0 0) (pos 1 0)))
+  (check "缓冲区监听者在 document 删除后收到一次通知"
+         (= calls 2)))
+
+(let ((buffer (make-buffer "ab"))
+      (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (b) (declare (ignore b)) (incf calls)))
+  (eikonal.document:with-document-transaction (buffer)
+    (eikonal.document:document-insert
+     buffer (pos 1 0) (list (eikonal.document:make-text-run "X")))
+    (eikonal.document:document-insert
+     buffer (pos 0 0) (list (eikonal.document:make-text-run "Y"))))
+  (check "缓冲区事务里两条编辑只通知一次"
+         (= calls 1))
+  (check "缓冲区事务的正文"
+         (string= (plain-of buffer) "YabX")
+         (plain-of buffer)))
+
+(let ((buffer (make-buffer "ab"))
+      (calls 0))
+  (eikonal.base:add-decoration buffer 0 0 0 2 '(:ink :red))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (b) (declare (ignore b)) (incf calls)))
+  (check "缓冲区事务报错时错误照旧抛出"
+         (handler-case
+             (progn
+               (eikonal.document:with-document-transaction (buffer)
+                 (eikonal.document:document-insert
+                  buffer (pos 0 1) (list (eikonal.document:make-text-run "X")))
+                 (eikonal.document:document-delete
+                  buffer (rng (pos 0 0) (pos 1 0)))
+                 (error "boom"))
+               nil)
+           (error () t)))
+  (check "回滚恢复缓冲区正文"
+         (string= (plain-of buffer) "ab")
+         (plain-of buffer))
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "回滚恢复缓冲区装饰"
+           (and decoration
+                (= (eikonal.base:decoration-start-column decoration) 0)
+                (= (eikonal.base:decoration-end-column decoration) 2))
+           (and decoration
+                (format nil "~s..~s"
+                        (eikonal.base:decoration-start-column decoration)
+                        (eikonal.base:decoration-end-column decoration)))))
+  (check "回滚不通知缓冲区监听者"
+         (zerop calls)))
+
+(let ((buffer (make-buffer "a"))
+      (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (b) (declare (ignore b)) (incf calls)))
+  (eikonal.document:with-document-transaction (buffer)
+    (eikonal.document:document-insert
+     buffer (pos 1 0) (list (eikonal.document:make-text-run "b")))
+    (eikonal.document:with-document-transaction (buffer)
+      (eikonal.document:document-insert
+       buffer (eikonal.document:document-end-position buffer)
+       (list (eikonal.document:make-text-run "c")))))
+  (check "缓冲区嵌套事务仍只通知一次"
+         (= calls 1))
+  (check "缓冲区嵌套事务的正文"
+         (string= (plain-of buffer) "abc")
+         (plain-of buffer)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 7. `.eik` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------
 

@@ -117,6 +117,7 @@
    #:call-with-document-transaction
    #:current-document-transaction
    #:document-note-edit
+   #:document-change-state
    ;; Document-level undo/redo (see UNDO.LISP).
    #:document-undo
    #:document-redo

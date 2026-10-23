@@ -38,6 +38,9 @@
    ;; or cache can tell "did the text change?" without scanning lines.  The
    ;; document adapter reports it as DOCUMENT-REVISION.
    (%document-revision :initform 0 :accessor buffer-document-revision)
+   ;; Document protocol change listeners (DOCUMENT-ADD-CHANGE-LISTENER): called
+   ;; once per edit, or once per explicit WITH-DOCUMENT-TRANSACTION.
+   (%document-listeners :initform '() :accessor buffer-document-listeners)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws
    ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).
