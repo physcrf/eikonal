@@ -764,8 +764,8 @@ CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型
 本机预览（CHAT-SUMMARY-PREVIEW），生成好之后回调会请面板重画、换成模型那句。CONTEXT 随
 生成请求一起排队（界面传 frame），见 CHAT-REGISTER-SUMMARY-UPDATED-HOOK。
 
-不用等模型：eikonal.harness 那侧的 system prompt 要求模型**第一句先给总结**（见
-code/chat/harness/harness.lisp），所以这条本机预览通常本来就是那一步的总结。
+不用等模型：先拿正文**第一句**做本机预览；eikonal 不再通过 system prompt 要求模型
+「第一句先给总结」，所以这句不一定就是概括，只是等本地摘要生成前的占位。
 
 **一串过程内容**走合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「已完成 · 3 次工具调用 · 5 条消息」）
 —— 总账只报计数，不给它逐句总结（2026-10-15 起照 DSH 默认笔法）。"

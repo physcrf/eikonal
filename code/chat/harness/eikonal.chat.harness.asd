@@ -16,8 +16,16 @@
                "bordeaux-threads"
                "eikonal.harness.interaction.user-questions"
                ;; **按实际引用点名，不要整个 `eikonal.harness` 伞**：伞只装无宿主的核心，
-               ;; 而且加载一个聊天后端不该把 telemetry、web、mcp、subagent 全编译进来。
+               ;; 加载一个聊天后端也不该把 telemetry、web、mcp 全编译进来。
                ;; 下面这些是 harness.lisp 直接引用的系统；它们自己会把要用的子依赖带上。
+               ;; delegation 例外：标准档通过 EXTRA-ROWS 补挂 subagent 一族，插件必须
+               ;; 已经注册在 loader 里，所以这几套要显式依赖（见 HARNESS.LISP 的
+               ;; INSTALL-DELEGATION-ROWS）。
+               "eikonal.harness.subagent.subagent"
+               "eikonal.harness.subagent.subagent-spawn-in-process"
+               "eikonal.harness.subagent.subagent-fork-in-process"
+               "eikonal.harness.subagent.tool-subagent"
+               "eikonal.harness.subagent.tool-subagent-control"
                "eikonal.harness.boot.minimal"
                "eikonal.harness.boot.turn"
                "eikonal.harness.boot.standard-driver"

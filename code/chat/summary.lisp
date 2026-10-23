@@ -82,9 +82,9 @@ CHAT-MESSAGE-SUMMARY）。"
 ;;; 下的时候就先省略了。这里给完整的第一句，放不下时由画那一行的那一层按**像素**截
 ;;; （见 GUI 的 CHAT-FOLD-FIT）。
 ;;;
-;;; 用户 2026-10-15 要的就是「第一句」：模型那侧由 system prompt 要求**第一句先给总结**
-;;; （见 code/chat/harness/harness.lisp 的 REGISTER-REPLY-SUMMARY-GUIDANCE），于是这一句通常正是
-;;; 那一步的总结 —— 不必再请一个专门的模型来压这一句。
+;;; 用户 2026-10-15 要的就是「第一句」：先取正文第一句做本机预览，等本地摘要模型那一句
+;;; 生成好再替换。eikonal 不再用 system prompt 要求模型「第一句先给总结」，所以这句只是
+;;; 预览，不保证是概括。
 
 (defparameter +chat-summary-sentence-enders+ '(#\u3002 #\uFF01 #\uFF1F #\! #\?)
   "句末标点：中文的 。！？ 与 ASCII 的 !?。

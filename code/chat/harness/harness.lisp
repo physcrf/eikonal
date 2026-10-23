@@ -8,6 +8,10 @@
 ;;;   :STANDARD  默认。standard 档的树（`eikonal.harness.boot.standard-driver`）：host 面 + agent 面 ——
 ;;;              文件编辑、shell、检索、skills、计划、目标……，也就是 harness 的「标准模式」。
 ;;;              挂 goal-round-driver，模型建了 armed goal 之后回合结束会自动续跑。
+;;;              eikonal 另外用驱动的 EXTRA-ROWS 接缝补挂 subagent 一族（`subagent` /
+;;;              `subagent_fork` / `send_message` / `interrupt_agent` / `list_agents`），
+;;;              见 INSTALL-DELEGATION-ROWS；workflow 一族 port 没有可挂的 engine/tool，
+;;;              不在这里假挂。
 ;;;   :MINIMAL   minimal 档的树：持久 shell 一个工具的最小组合。没有 goal/计划/待办，
 ;;;              回合结束不会有任何自动续跑 —— 只做「问一句答一句」时用它更轻。
 ;;;
@@ -146,11 +150,9 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
 (defun dispose-deployment (deployment)
   "拆掉一份 deployment：先摘 listener/section，再拆树（顺序反过来会在拆过的上下文上摘）。"
   (let ((answerer (getf deployment :answerer))
-        (guidance (getf deployment :guidance))
-        (reply-guidance (getf deployment :reply-guidance)))
+        (surface (getf deployment :surface)))
     (when answerer (ignore-errors (funcall answerer)))
-    (when guidance (ignore-errors (funcall guidance)))
-    (when reply-guidance (ignore-errors (funcall reply-guidance))))
+    (when surface (ignore-errors (funcall surface))))
   (harness.driver.dispose-tree (getf deployment :profile :minimal)
                            (getf deployment :ctx)
                            (getf deployment :path))
@@ -297,6 +299,141 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
     (:standard (eikonal.harness.boot.standard-driver:dispose-tree ctx path))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 委派：给 eikonal 的标准档补上 subagent 一族
+;;; ---------------------------------------------------------------------------
+;;;
+;;; harness 的 standard driver 是照着 dsh 标准档**削减**过的：它把 delegation /
+;;; workflow 整组标成 cut（见 cl-deepseek-harness 的 boot/standard-driver/src/tree.lisp
+;;; 与 log.md §4.6）。port 里 subagent 那一族其实已经齐了，只是标准档不组合它们；
+;;; eikonal 在外面用驱动的 `:EXTRA-ROWS' 接缝把这一族补回来，不改上游驱动的口径。
+;;;
+;;; 行分三层：先 `subagent-runtime' 服务，再两个 in-process provider（spawn / fork），
+;;; 最后是模型面向的工具（`subagent'、`subagent_fork'、`send_message'、
+;;; `interrupt_agent'、`list_agents'）。workflow 一族没有补：port 只有它的决策/结果
+;;; 代码，没有可挂的 engine/tool 插件，硬塞一行只会变成 inactive。
+;;;
+;;; 这里只返回**数据**；装树仍走驱动的 EXTRA-ROWS，所以 eikonal 不需要往
+;;; eikonal.harness 的 standard-driver 里塞 eikonal 私货。
+
+(defparameter +delegation-rows+
+  (list
+   (list :id "eikonal-subagent-runtime"
+         :name "subagent-runtime")
+   (list :id "eikonal-subagent-spawn"
+         :name "subagent-spawn-in-process"
+         :config (list :provider-name "spawn"))
+   (list :id "eikonal-subagent-fork"
+         :name "subagent-fork-in-process"
+         :config (list :provider-name "fork"))
+   (list :id "eikonal-tool-subagent-control"
+         :name "tool-subagent-control")
+   (list :id "eikonal-tool-subagent-list-agents"
+         :name "tool-subagent-list-agents")
+   (list :id "eikonal-tool-subagent"
+         :name "tool-subagent"
+         :config (list :provider "spawn"
+                       :tool-name "subagent"
+                       :background-mode "continuable"))
+   (list :id "eikonal-tool-subagent-fork"
+         :name "tool-subagent"
+         :config (list :provider "fork"
+                       :tool-name "subagent_fork"
+                       :background-mode "one-shot")))
+  "eikonal 标准档额外挂的 delegation 行。
+
+id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来的行撞 id；装之前
+按 id 去重（见 INSTALL-DELEGATION-ROWS）。")
+
+(defun install-delegation-rows (config)
+  "把 +DELEGATION-ROWS+ 并进 CONFIG 的 `:EXTRA-ROWS'，返回 CONFIG。
+
+已有同 id 的行不重复添加：宿主（或测试）自己给了就听它的。只改 plist，不装树。"
+  (let* ((existing (getf config :extra-rows))
+         (ids (mapcar (lambda (row) (getf row :id)) existing))
+         (missing (remove-if (lambda (row)
+                               (member (getf row :id) ids :test #'equal))
+                             +delegation-rows+)))
+    (when missing
+      (setf (getf config :extra-rows) (append existing missing)))
+    config))
+
+;;; ---------------------------------------------------------------------------
+;;; eikonal 的界面上下文（对应 dsh web 的 `app:web-surface'，但说编辑器）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; dsh web 在 system prompt 里挂一段 `app:web-surface'，告诉模型它在一个网页 GUI 里、
+;;; 规范 URL 是什么、`this page' 指什么。eikonal 没有 web，也不该假装有；这里挂的是
+;;; 同一位置的 `app:eikonal-surface'：说清楚它在 Eikonal 编辑器里、当前缓冲区/未保存
+;;; 状态、以及 editor_* 工具能看见盘上看不到的东西。文本是**动态**的：每次装 prompt
+;;; 时按该回合的 agent → session → 编辑器桥取当前缓冲区。
+
+(defparameter +eikonal-surface-intro+
+  "You are interacting with the user through the Eikonal editor, a CLIM desktop
+text editor. When the user says \"this page\", \"this buffer\", or \"this file\"
+without naming another target, they mean the editor's current buffer. There is no
+browser, DOM, route, or screenshot context: you cannot see the screen unless the
+user pasted it or you read it through a tool. Do not claim to have looked at
+anything you have not actually read."
+  "eikonal 界面上下文的第一段（英文，与 persona 同一语言）。")
+
+(defun eikonal-surface-text (context)
+  "拼出这一回合的 eikonal 界面上下文。
+
+CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没有 agent 或没有
+编辑器桥（headless 审计、只加载后端不开窗）时只给静态那段，不编造缓冲区。"
+  (let* ((agent (getf context :agent))
+         (session (and agent
+                       (ignore-errors
+                         (eikonal.harness.core.agent:agent-session agent))))
+         ;; 只取 EDITOR-BUFFERS 的描述（名字/路径/改没改/是不是当前），不取整段正文：
+         ;; 当前缓冲区可能很大，PROMPT 装配在后台线程上跑，没必要为了一个名字把正文
+         ;; 再算一遍（EDITOR-CURRENT-BUFFER 会做 BUFFER-AI-TEXT）。
+         (buffers (ignore-errors (chat:editor-buffers session)))
+         (current (find-if (lambda (buffer) (getf buffer :current)) buffers)))
+    (with-output-to-string (out)
+      (write-string +eikonal-surface-intro+ out)
+      (write-char #\Newline out)
+      (cond
+        (current
+         (format out "The current buffer is ~a~@[ (~a)~]~:[~;, and it has unsaved edits~]. ~
+There ~a ~d buffer~:p open in the editor.~
+~%The user's current page text is attached to their message when it differs from disk; ~
+use editor_buffers/editor_read for other open buffers (including unsaved edits), and ~
+editor_write to replace exact text through the editor's undo. The fs tools read and ~
+write disk, so they do not see unsaved edits.~%"
+                 (or (getf current :name) "(unnamed)")
+                 (getf current :path)
+                 (getf current :modified)
+                 (if (= (length buffers) 1) "is" "are")
+                 (length buffers)))
+        (buffers
+         (format out "There ~a ~d buffer~:p open in the editor, but none is current. ~
+Use editor_buffers to list them and editor_read to read one, including unsaved edits. ~
+The fs tools read and write disk, so they do not see unsaved edits.~%"
+                 (if (= (length buffers) 1) "is" "are")
+                 (length buffers)))
+        (t
+         (write-string "No editor bridge is attached in this session, so no live buffer or unsaved edit is visible; only the filesystem tools are available.~%"
+                       out))))))
+
+(defun register-eikonal-surface (ctx)
+  "在树 CTX 上挂 `app:eikonal-surface'，返回它的 disposer；没有 system-prompt 服务就给 NIL。
+
+位置用 harness 给 surface 留的那一格（`:WEB-SURFACE'，10000 之后、persona suffix 之前），
+名字仍是 eikonal 自己的。"
+  (let ((prompts (cordis:context-get
+                  ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
+    (unless prompts
+      (return-from register-eikonal-surface nil))
+    (eikonal.harness.core.system-prompt:system-prompt-section
+     prompts ctx
+     (list :name "app:eikonal-surface"
+           :order (or (eikonal.harness.core.system-prompt:system-prompt-get-section-order
+                       prompts :web-surface)
+                      10100)
+           :text #'eikonal-surface-text))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 模型的可读名字（界面画在对话面板顶上）
 ;;; ---------------------------------------------------------------------------
 ;;;
@@ -414,88 +551,18 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
        (answer-user-question-request backend request next)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; system prompt：改文件前先 read
+;;; 编辑器桥 → 模型可读的三个工具
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 用户实测撞过一次：模型只用 `bash grep/sed` 看过 extended-input/protocol.lisp，就直接调
-;;; `edit`，被 harness 的 fs 观察策略拒了（`FS_NOT_OBSERVED`：「file has not been read」）——
-;;; 那道闸只认 fs 自己的 `read` 类操作记下的观察，走 shell 看文件不算。`edit` 工具自己的
-;;; 提示里其实已有半句「Read the file first」，但那句埋在工具说明里，容易漏。这里再从
-;;; **system prompt** 明确说一遍，摆在 persona 之后（见下面 ORDER 那处）。
-;;;
-;;; 注册在**树**的上下文上：standard 树挂了 `system-prompt` 服务，minimal 档没有（那种树只有
-;;; shell 一个工具），拿不到服务就跳过 —— 不是错误。返回值是那个 section 的 disposer，拆树
-;;; 时摘掉（见 DSH-CHAT-BACKEND-STOP）。
-
-(defparameter +tool-usage-guidance+
-  "Read a file with the read tool before editing it: the default filesystem
-observation policy refuses an edit to a file that has not been observed in this
-session, and inspecting a file through the shell (cat, grep, sed) does not count
-as reading it. A file you just created or edited in this session is already
-observed."
-  "补进 system prompt 的那段工具用法说明（英文，与 persona 同一语言）。")
-
-(defun register-tool-usage-guidance (ctx)
-  "在树的上下文 CTX 上注册「改文件前先 read」那段 system prompt，返回它的 disposer。
-这棵树没有 system-prompt 服务（minimal 档）就给 NIL。"
-  (let ((prompts (cordis:context-get
-                  ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
-    (unless prompts
-      (return-from register-tool-usage-guidance nil))
-    (eikonal.harness.core.system-prompt:system-prompt-section
-     prompts ctx
-     (list :name "eikonal:tool-usage-guidance"
-           ;; 与 persona 前缀同档（order 0），名字排在它后面 —— prompt 一开头就看得见。
-           :order (eikonal.harness.core.system-prompt:system-prompt-get-section-order
-                   prompts :deployment-persona-prefix)
-           :text +tool-usage-guidance+))))
-
-;;; ---------------------------------------------------------------------------
-;;; system prompt：第一句先给总结
-;;; ---------------------------------------------------------------------------
-;;;
-;;; 用户 2026-10-15 要「折叠框折叠完后显示第一句」：面板那行画的是正文**第一句**（见
-;;; EIKONAL.CHAT 的 CHAT-SUMMARY-PREVIEW）。于是这里请模型把**第一句就写成总结** ——
-;;; 那行才看得出这一步在干什么，也不必再请一个专门的模型来压这一句。**思考不在此列**：
-;;; 思考那条自己会折、第一句就是思维的开头，先写一句总结反而挤掉真正的想法。
-;;;
-;;; 注册方式与上一节完全相同（树上有 system-prompt 服务才挂，minimal 档跳过）。
-
-(defparameter +reply-summary-first-guidance+
-  "Begin every reply you write to the user with one sentence that summarizes it: what
-this step is about, or what the answer says. The collapsed process row in the Eikonal
-chat panel shows exactly that first sentence, so make it stand on its own. This does
-not apply to your reasoning: think freely there, and do not preface the reasoning with
-a summary."
-  "补进 system prompt 的那段「第一句先给总结」说明（英文，与 persona 同一语言）。")
-
-(defun register-reply-summary-guidance (ctx)
-  "在树的上下文 CTX 上注册「第一句先给总结」那段 system prompt，返回它的 disposer。
-这棵树没有 system-prompt 服务（minimal 档）就给 NIL。"
-  (let ((prompts (cordis:context-get
-                  ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
-    (unless prompts
-      (return-from register-reply-summary-guidance nil))
-    (eikonal.harness.core.system-prompt:system-prompt-section
-     prompts ctx
-     (list :name "eikonal:reply-summary-first"
-           ;; 与 persona 前缀同档（order 0）；同一档里按名字排，这段排在 tool-usage 之前。
-           :order (eikonal.harness.core.system-prompt:system-prompt-get-section-order
-                   prompts :deployment-persona-prefix)
-           :text +reply-summary-first-guidance+))))
-
-;;; ---------------------------------------------------------------------------
-;;; 编辑器桥 → 模型可读的只读工具
-;;; ---------------------------------------------------------------------------
-;;;
-;;; dsh 的 fs 工具读磁盘；模型因此看不见「改了还没保存」的缓冲区。聊天层提供一个只读
-;;; editor bridge（见 EIKONAL.CHAT 的 EDITOR-BRIDGE），这里把它注册成两个工具：
+;;; dsh 的 fs 工具读磁盘；模型因此看不见「改了还没保存」的缓冲区。聊天层提供一个
+;;; editor bridge（见 EIKONAL.CHAT 的 EDITOR-BRIDGE），这里把它注册成三个工具：
 ;;;
 ;;;   editor_buffers   列出打开的缓冲区（名字、路径、改没改、是不是当前）
 ;;;   editor_read      按名字或路径读一块缓冲区，返回正文 / 文档形式
+;;;   editor_write     在文本缓冲区里把第一处 OLD 换成 NEW，走编辑器的 undo 组
 ;;;
-;;; 只读是有意的：写缓冲区要经过编辑器的 undo、装饰、重画与命令线程，不是一两次
-;;; FUNCALL 能承诺的；模型要改盘上的文件仍用 fs 工具，编辑器在保存前会提示外部改动。
+;;; 写也走编辑器自己的命令线程与 undo（见 EIKONAL.CHAT 的 EDITOR-REPLACE-TEXT），对象
+;;; 缓冲区拒绝按字符串整块替换；盘上的文件仍用 fs 工具，编辑器在保存前会提示外部改动。
 
 (defun %editor-tool-output ()
   "The one-string output contract shared by the editor tools."
@@ -636,11 +703,11 @@ HOLD 为真（默认）时这次取用算一个「正在打开」的引用：调
 RELEASE-DSH-DEPLOYMENT，回收线程见到引用就不拆（见 RECLAIM-IDLE 的 :OPENING 判据）。
 只有审计那种「拿到 ctx 只注册一个 adapter、不建 agent」的调用才传 NIL。
 
-deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...] [:guidance ...]
-[:reply-guidance ...])`：
+deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...]
+[:surface ...] [:editor-tools ...])`：
 根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
-disposer**（standard 档才有，见上一节）与**两段 system prompt section 的 disposer**
-（工具用法 + 第一句先给总结，同样 standard 档才有）。
+disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）与
+编辑器桥工具的 disposer。
 同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
   (let* ((workspace (chat-workspace session))
          (profile (harness.chat.backend.profile backend))
@@ -662,15 +729,17 @@ disposer**（standard 档才有，见上一节）与**两段 system prompt secti
             (let* ((config (harness.driver.config
                             profile
                             (list :workspace workspace
-                                  :config-overrides (harness.chat.backend.config-overrides backend)))))
+                                  :config-overrides (harness.chat.backend.config-overrides backend))))
+                   (config (if (eq profile :standard)
+                               (install-delegation-rows config)
+                               config)))
               (multiple-value-bind (ctx path) (harness.driver.boot-tree profile config)
                 (let ((deployment
                         (list :ctx ctx :config config :path path :profile profile
                               :last-used (get-universal-time)
                               :opening (if hold 1 0)
                               :answerer (register-user-question-answerer backend ctx)
-                              :guidance (register-tool-usage-guidance ctx)
-                              :reply-guidance (register-reply-summary-guidance ctx)
+                              :surface (register-eikonal-surface ctx)
                               :editor-tools (%install-editor-tools ctx))))
                   (setf (gethash workspace deployments) deployment)
                   deployment))))))))

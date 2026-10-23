@@ -226,9 +226,16 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
          (and deployment (zerop (getf deployment :opening 0)))
          (format nil ":OPENING = ~s" (and deployment (getf deployment :opening))))
   (let ((ctx (getf deployment :ctx)))
-    ;; prompt 里那两段 eikonal 补的说明：`第一句先给总结` 与 `改文件前先 read`。跑模型
-    ;; 之前先看装好的 prompt section —— **不调 RENDER-PROMPT**：那一步要给 persona 的
-    ;; `{{model}}` 插值（变量由真回合提供），这里只看 section 挂没挂上。
+    (check "standard 树（含 eikonal 补挂的行）没有 inactive"
+           (null (eikonal.harness.boot.standard-driver:audit-tree ctx))
+           (format nil "inactive=~s"
+                   (mapcar (lambda (failure)
+                             (eikonal.harness.boot.standard-driver::%inactive-text failure))
+                           (eikonal.harness.boot.standard-driver:audit-tree ctx))))
+    ;; eikonal 不再往 system prompt 里塞自己的两段说明（「第一句先给总结」与
+    ;; 「改文件前先 read」）。这里确认装好的 prompt section 里没有它们 —— **不调
+    ;; RENDER-PROMPT**：那一步要给 persona 的 `{{model}}` 插值（变量由真回合提供），
+    ;; 这里只看 section 表。
     (let* ((registry (cordis:context-get
                       ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+))
            (sections (and registry
@@ -239,14 +246,58 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                      when (string= (getf section :name) name)
                        return (let ((text (getf section :text)))
                                 (if (functionp text) (funcall text nil) text)))))
-        (check "system prompt 里挂上了「第一句先给总结」那段（standard 档才有）"
+        (check "system prompt 不再挂 eikonal 私有的两段"
                (and sections
-                    (search eikonal.chat.harness::+reply-summary-first-guidance+
-                            (section-text "eikonal:reply-summary-first"))))
-        (check "system prompt 里也还挂着「改文件前先 read」那段"
-               (and sections
-                    (search eikonal.chat.harness::+tool-usage-guidance+
-                            (section-text "eikonal:tool-usage-guidance"))))))
+                    (null (section-text "eikonal:reply-summary-first"))
+                    (null (section-text "eikonal:tool-usage-guidance"))))
+        (check "system prompt 挂上了 eikonal 自己的界面上下文（不是 web-surface）"
+               (let ((text (section-text "app:eikonal-surface")))
+                 (and (stringp text)
+                      (search "Eikonal editor" text)
+                      (null (section-text "app:web-surface")))))))
+    ;; delegation：标准档通过 EXTRA-ROWS 补挂 subagent 一族，模型应能在根工具表里看到它们。
+    (let* ((tools (cordis:context-get
+                   ctx eikonal.harness.core.tools:+tool-runtime-service-name+))
+           (names (and tools
+                       (map 'list (lambda (schema) (getf schema :name))
+                            (eikonal.harness.core.tools:tool-runtime-schemas tools)))))
+      (let* ((runtime (cordis:context-get ctx eikonal.harness.subagent.subagent:+subagents-service-name+))
+             (providers (and runtime
+                             (eikonal.harness.subagent.subagent::subagent-runtime-provider-order
+                              runtime))))
+        (check "standard 档的 subagent provider（spawn / fork）已注册"
+               (and (member "spawn" providers :test #'equal)
+                    (member "fork" providers :test #'equal))
+               (format nil "providers=~s" providers)))
+      (check "standard 档的委派工具已挂上（subagent / fork / control / list）"
+             (every (lambda (name) (member name names :test #'string=))
+                    '("subagent" "subagent_fork" "send_message" "interrupt_agent"
+                      "list_agents"))
+             (format nil "tools=~s" names)))
+    ;; 界面上下文是动态的：给一个假编辑器桥，确认它把当前缓冲区与未保存状态说清楚。
+    (let ((eikonal.chat:*editor-bridge*
+            (eikonal.chat:make-editor-bridge
+             :list-buffers (lambda ()
+                             (list (list :name "a.lisp" :path "/tmp/a.lisp"
+                                         :modified t :current t)
+                                   (list :name "b.lisp" :path "/tmp/b.lisp"
+                                         :modified nil :current nil)))
+             :current-buffer (lambda ()
+                               (list :name "a.lisp" :path "/tmp/a.lisp"
+                                     :modified t :current t)))))
+      (let ((text (eikonal.chat.harness::eikonal-surface-text nil)))
+        (check "eikonal 界面上下文说出当前缓冲区、未保存、编辑器工具"
+               (and (search "a.lisp" text)
+                    (search "unsaved" text)
+                    (search "editor_write" text)
+                    (search "2 buffers" text)
+                    (null (search "http" text))))
+        (check "delegation 行按 id 去重（重复安装不叠加）"
+               (let ((config (list :extra-rows nil)))
+                 (eikonal.chat.harness::install-delegation-rows config)
+                 (eikonal.chat.harness::install-delegation-rows config)
+                 (= (length eikonal.chat.harness::+delegation-rows+)
+                    (length (getf config :extra-rows)))))))
     (eikonal.harness.llm.llm:llm-register-adapter
      ctx (list "scripted")
      (make-instance 'scripted-adapter
@@ -262,6 +313,21 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                            (eikonal.chat:chat-session-messages *standard-session*))))
     ;; 新那条「回合没正常收尾」的错误分支不能在健康回合上误报：正常收尾的回合里，每个工具
     ;; 调用都有结果（或者压根没有工具调用），`UNCLOSED-TURN-STALLED-TOOL` 必须给 NIL。
+    (let* ((agent (eikonal.chat.harness::backend-agent
+                   *standard-backend* *standard-session*))
+           (agent-ctx (and agent (eikonal.harness.core.agent:agent-ctx agent)))
+           (tools (and agent-ctx
+                       (cordis:context-get
+                        agent-ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+           (names (and tools
+                       (map 'list (lambda (schema) (getf schema :name))
+                            (eikonal.harness.core.tools:tool-runtime-schemas
+                             tools agent)))))
+      (check "该 agent 自己的工具表里也看得到委派工具"
+             (and (member "subagent" names :test #'string=)
+                  (member "subagent_fork" names :test #'string=)
+                  (member "list_agents" names :test #'string=))
+             (format nil "agent tools=~s" names)))
     (check "正常收尾的回合不报「挂着没答的工具调用」（新分支不误报）"
            (null (eikonal.chat.harness::unclosed-turn-stalled-tool
                   (eikonal.harness.core.agent:agent-session
