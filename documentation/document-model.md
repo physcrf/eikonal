@@ -392,16 +392,17 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
   **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与
   `chat-session-document`；`M-x show-chat-document` 把当前会话开成 document 窗口；
   消息正文按 Markdown 块拆成 text-run（粗体/斜体/代码落成 `:BOLD` / `:ITALIC` /
-  `:CODE` 节点属性，由渲染器翻成 CLIM 样式）。面板仍按旧路径画，流式回答还没落成节点。
+  `:CODE` 节点属性，由渲染器翻成 CLIM 样式）；会话正在流式生成时，live-answer 以一条
+  `:LIVE T` 的 message-node 追加在投影末尾（不写进消息序列）。面板仍按旧路径画。
 - ~~`eikonal.api` 暴露 node/fragment/renderer/document 命令~~（已完成 2026-10-23：
   公共 API v2 导出节点/文档/位置/注解/片段/事务/撤销、缓冲区桥与 `NODE-METRICS` /
   `RENDER-NODE` / `DRAW-DOCUMENT`；v1 清单兼容）。
 - Markdown 从行级 text style 升级到 text-run + annotation。
 - 验收：Markdown/公式/图片在聊天和编辑区用同一套 renderer。
 
-剩下的是让聊天**面板**消费 message node、流式回答追加节点，以及把 Markdown 的
-行级样式整体换成 text-run + annotation（消息 document 这一路已经 run 化）；API 与
-message-node/会话 document 已落地，Phase 5 仍未完成。
+剩下的是让聊天**面板**消费 message node，以及把 Markdown 的行级样式整体换成
+text-run + annotation（消息 document 这一路已经 run 化，live 答复也会作为节点出现）；
+API 与 message-node/会话 document 已落地，Phase 5 仍未完成。
 
 ## 7. 与现有代码的映射
 

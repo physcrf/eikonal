@@ -119,6 +119,40 @@
                 (= (eikonal.document:document-node-count after) 1)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2b. 流式回答：live-answer 也投影成一条 :LIVE 节点
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "question"))
+       (before (eikonal.chat:chat-session-document session)))
+  (declare (ignore _))
+  (eikonal.chat:chat-session-note-live-answer session "partial **answer**")
+  (let* ((during (eikonal.chat:chat-session-document session))
+         (live (eikonal.document:document-node-at
+                during (1- (eikonal.document:document-node-count during)))))
+    (check "流式回答在 document 里追加一条节点"
+           (= (eikonal.document:document-node-count during)
+              (1+ (eikonal.document:document-node-count before)))
+           (format nil "~d vs ~d"
+                   (eikonal.document:document-node-count during)
+                   (eikonal.document:document-node-count before)))
+    (check "流式节点带 :LIVE 属性"
+           (getf (eikonal.document:node-attributes live) :live))
+    (check "流式节点的角色行标 streaming"
+           (equal (first (node-texts live)) "Assistant (streaming)")
+           (first (node-texts live)))
+    (check "流式节点的纯文本就是 live-answer"
+           (string= (eikonal.document:node-plain-text live)
+                    "partial **answer**"))
+    (check "流式节点不写进会话的消息序列"
+           (= (eikonal.chat:chat-session-message-count session) 1)))
+  (eikonal.chat:chat-session-clear-live-answer session)
+  (check "清空 live-answer 之后节点消失"
+         (= (eikonal.document:document-node-count
+             (eikonal.chat:chat-session-document session))
+            (eikonal.document:document-node-count before))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 3. 块级排版：DRAW-DOCUMENT 能把消息节点画出来
 ;;; ---------------------------------------------------------------------------
 

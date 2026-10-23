@@ -69,7 +69,7 @@ Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、
   可以把任一缓冲区/document 按节点显示（19 项审计）；插件列表已经默认是 document
   view（builder 每次从注册表现建，37 项审计）；`SIMPLE-DOCUMENT` 的编辑走事务、
   document 级撤销/重做（46 项审计）；聊天消息有 message-node、整个会话能投影成
-  simple-document 并在 document 窗口里画（14 项审计）。聊天/帮助与编辑区写路径见
+  simple-document 并在 document 窗口里画（20 项审计）。聊天/帮助与编辑区写路径见
   `documentation/document-model.md` §6。
 - **审计**：`dev/audits/` 61 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
 
@@ -753,18 +753,19 @@ Cluffer 的。
 - `NODE-PLAIN-TEXT` 回答**消息原文**（不是「角色行 + 正文」），所以 document 的纯文本
   投影还是对话内容。
 - `CHAT-SESSION-DOCUMENT` 每次调用都从会话现取消息（一条消息一个节点），不缓存；
-  document 窗口按 `g` 重画就能看到新消息。
+  document 窗口按 `g` 重画就能看到新消息。会话正在流式生成时，`LIVE-ANSWER` 会以一条
+  `:LIVE T` 的 message-node 追加在末尾（角色行标 streaming），落成消息后自动消失。
 - `DRAW-DOCUMENT` 补上块级排版：块先封口当前行，再按 `NODE-METRICS` 整块占位、用
   `RENDER-NODE` 画，最后推进 line-top。块内部的行内横排 / LINE-BREAK / 空行由块自己的
   metrics/render 做，所以 message-node 不需要任何专用渲染代码。
 - `M-x show-chat-document`：把当前会话开成一个 document 窗口（builder 源）。
 
-**验证**：`dev/audits/check-chat-document.lisp` 14 项（含 Markdown 粗体/代码属性）、
-`check-render-nodes` 27 项（含块内空行与软换行）；
+**验证**：`dev/audits/check-chat-document.lisp` 20 项（含 Markdown 粗体/代码属性、
+流式 live 节点）、`check-render-nodes` 27 项（含块内空行与软换行）；
 `check-chat-document` 接进 `check-all.sh --full` 第 9 阶段（16 阶段）。
 
 **还没做**：聊天**面板**仍按旧路径画 Markdown/折叠，没消费 message-node；流式回答
-（live answer）还没落成节点；消息 document 这一路虽然已经 run 化，但整条 Markdown
+虽然已经在 document 投影里以 `:LIVE` 节点出现，但面板本身仍画实时框；整条 Markdown
 渲染管线（编辑器/聊天面板）还没有换成 text-run + annotation。document 视图现在支持
 按窗格宽软换行。
 
@@ -812,7 +813,7 @@ Cluffer 的。
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
-| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计）；Phase 4 协议层（`SIMPLE-DOCUMENT` 事务 + document 级撤销，46 项审计）；缓冲区成为可写的 document 后端（insert/delete/replace 落到 Cluffer 编辑，check-document-model 125 项）；删除命令改走 document 写路径（`COM-DELETE` → `DOCUMENT-DELETE`，装饰平移统一）；公共 API v2（document/渲染器协议，插件 API 版本升到 2，check-plugins 58 项）；聊天消息 document 投影（message-node + 会话 document + Markdown run 化 + 按行块级排版，14 + 27 项审计）；document 视图软换行（`DRAW-DOCUMENT :WIDTH`，窗口按窗格宽折行） |
+| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计）；Phase 4 协议层（`SIMPLE-DOCUMENT` 事务 + document 级撤销，46 项审计）；缓冲区成为可写的 document 后端（insert/delete/replace 落到 Cluffer 编辑，check-document-model 125 项）；删除命令改走 document 写路径（`COM-DELETE` → `DOCUMENT-DELETE`，装饰平移统一）；公共 API v2（document/渲染器协议，插件 API 版本升到 2，check-plugins 58 项）；聊天消息 document 投影（message-node + 会话 document + Markdown run 化 + 按行块级排版，20 + 27 项审计）；document 视图软换行（`DRAW-DOCUMENT :WIDTH`，窗口按窗格宽折行）；流式回答进 document 投影（`:LIVE` message-node，check-chat-document 20 项） |
 
 ### 最近保留的具体条目
 
