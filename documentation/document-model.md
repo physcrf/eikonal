@@ -432,7 +432,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   `:CODE` 节点属性，由渲染器翻成 CLIM 样式）；会话正在流式生成时，live-reasoning 与
   live-answer 各以一条 `:LIVE T` 的 message-node 追加在投影末尾（思考在前，不写进消息
   序列）；非正文种类的角色行带种类标签，消息行还带本地 `HH:MM`；删除线/链接属性保留到
-text-run（链接蓝色、删除线画横线）。快捷键：`C-c v` 当前
+text-run（链接蓝色、删除线画横线）；表格行用 `│` 分隔条拼起来。快捷键：`C-c v` 当前
   缓冲区、`C-c d` 聊天会话、`C-c h` 帮助。面板仍按旧路径画。
 - ~~`eikonal.api` 暴露 node/fragment/renderer/document 命令~~（已完成 2026-10-23：
   公共 API v2 导出节点/文档/位置/注解/片段/事务/撤销、缓冲区桥与 `NODE-METRICS` /

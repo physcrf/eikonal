@@ -204,6 +204,23 @@
                            "https://example.com"))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2c4. Markdown 表格行在 document 里用可见分隔条拼起来
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message
+           session :assistant
+           (format nil "| a | b |~%| --- | --- |~%| 1 | 2 |")))
+       (node (eikonal.document:document-node-at
+              (eikonal.chat:chat-session-document session) 0))
+       (text (apply #'concatenate 'string (node-texts node))))
+  (declare (ignore _))
+  (check "表格行在 document 里带分隔条"
+         (and (search "a │ b" text)
+              (search "1 │ 2" text))
+         text))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2d. 工具消息的角色行带工具名与耗时
 ;;; ---------------------------------------------------------------------------
 

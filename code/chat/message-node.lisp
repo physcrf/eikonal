@@ -57,6 +57,14 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
   "一行：NODES 后跟一个 LINE-BREAK。"
   (append nodes (list (eikonal.document:make-line-break))))
 
+(defun markdown-table-row-nodes (cells &key bold)
+  "A table row: each CELL's runs, separated by a visible bar."
+  (loop for cell in cells
+        for first = t then nil
+        append (append (unless first
+                         (list (eikonal.document:make-text-run " │ ")))
+                       (markdown-run-nodes cell :bold bold))))
+
 (defun markdown-block-nodes (block)
   "一个 Markdown 块 -> 若干节点（行内节点 + LINE-BREAK）。"
   (case (getf block :kind)
@@ -86,10 +94,11 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
               (markdown-run-nodes (getf block :runs)))))
     (:table
      (append
-      (markdown-line-nodes (markdown-run-nodes (getf block :header-runs)
-                                               :bold t))
-      (loop for runs in (getf block :row-runs)
-            append (markdown-line-nodes (markdown-run-nodes runs)))))
+      (markdown-line-nodes
+       (markdown-table-row-nodes (getf block :header-runs) :bold t))
+      (loop for cells in (getf block :row-runs)
+            append (markdown-line-nodes
+                    (markdown-table-row-nodes cells)))))
     (t
      (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
 
