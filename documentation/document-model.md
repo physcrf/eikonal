@@ -346,8 +346,8 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
   （`RENDER-TEXT` / `RENDER-INLINE-OBJECT`），fundamental view 不再自己写一份
   “怎么画文本”；
 - `DRAW-DOCUMENT`：直接把 document 的节点序列画到流上，注解按 span 解析成
-  样式/颜色/底色/presentation，文本 run 在注解端点处切开；没有软换行，块级节点
-  明确报错（缓冲区里也还没有 block 节点）。
+  样式/颜色/底色/presentation，文本 run 在注解端点处切开；块级节点按自己的
+  `NODE-METRICS` / `RENDER-NODE` 整块占位（子节点竖叠）；还没有软换行。
 - 只读 **document 窗口**（`code/gui/clim-esa/document-window.lisp`）：
   `M-x show-document-window` 把当前缓冲区或一个 document 开到一个独立窗口，窗格里
   就是 `DRAW-DOCUMENT`；源是缓冲区的**引用**，每次重画现读，没有副本。带逐像素滚动
@@ -356,9 +356,9 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
 - **插件列表**已经默认是 document view：`M-x list-plugins` 打开一个 builder 窗口，
   每次 `g` 从注册表现建 `simple-document`（表头是加粗的 text-run），不再有
   `*Plugins*` 缓冲区、没有列表的副本。
-- 验收这一半：`dev/audits/check-render-nodes.lisp`（20 项）—— 度量、文本墨迹、
-  两行排版、注解颜色/底色、行内对象、block、同一个 document 画两遍像素一致且
-  document 不变；`dev/audits/check-document-window.lisp`（19 项）—— 窗口/窗格接线、
+- 验收这一半：`dev/audits/check-render-nodes.lisp`（21 项）—— 度量、文本墨迹、
+  两行排版、注解颜色/底色、行内对象、block（度量 + `DRAW-DOCUMENT` 块级排版）、同一个
+  document 画两遍像素一致且 document 不变；`dev/audits/check-document-window.lisp`（19 项）—— 窗口/窗格接线、
   源是引用、标题、内容高度、滚动与夹取、document 源、builder 源、退出；
   `check-plugins` 里另有 3 项验插件列表是 document。
 
@@ -387,13 +387,17 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
 ### Phase 5：chat document + 插件 API v2
 
 - 聊天消息变成 message node；流式回答是 document 追加/替换。
+  **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与
+  `chat-session-document`；`M-x show-chat-document` 把当前会话开成 document 窗口。
+  面板仍按旧路径画，流式回答还没落成节点。
 - ~~`eikonal.api` 暴露 node/fragment/renderer/document 命令~~（已完成 2026-10-23：
   公共 API v2 导出节点/文档/位置/注解/片段/事务/撤销、缓冲区桥与 `NODE-METRICS` /
   `RENDER-NODE` / `DRAW-DOCUMENT`；v1 清单兼容）。
 - Markdown 从行级 text style 升级到 text-run + annotation。
 - 验收：Markdown/公式/图片在聊天和编辑区用同一套 renderer。
 
-剩下的是聊天 message node 与 Markdown 升级；API 这一半已经提前落地，Phase 5 仍未完成。
+剩下的是让聊天**面板**消费 message node、流式回答追加节点，以及 Markdown 升级到
+text-run + annotation；API 与 message-node/会话 document 已落地，Phase 5 仍未完成。
 
 ## 7. 与现有代码的映射
 

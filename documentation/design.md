@@ -309,7 +309,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT` + 编辑区共用绘制原语 + 20 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除命令已走 document 写路径，插入与 undo 未迁移）；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（含块级排版）+ 编辑区共用绘制原语 + 21 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；缓冲区删除命令已走 document 写路径，插入与 undo 未迁移）、Phase 5 ◐（API v2 + message-node/会话 document + 12 项审计；聊天面板与 Markdown 升级未做）；见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -356,15 +356,17 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - **Phase 3 / renderer（第一步已完成 2026-10-23）**：`render-node` / `node-metrics`
   注册表；编辑区的文本/对象绘制与 document 视图共用 `RENDER-TEXT` /
   `RENDER-INLINE-OBJECT`；`DRAW-DOCUMENT` 从节点序列直接画；`M-x show-document-window`
-  开一个只读 document 窗口（源是缓冲区引用，不复制正文，带滚动）。还没做：fundamental
-  view 的布局仍按 Cluffer 行（共享的是绘制原语）；插件列表已经默认是 document
-  窗口（builder 每次从注册表现建），聊天转录/帮助还没有。
+  开一个只读 document 窗口（源是缓冲区引用，不复制正文，带滚动）；块级节点也进了
+  `DRAW-DOCUMENT` 的排版。还没做：软换行；fundamental view 的布局仍按 Cluffer 行
+  （共享的是绘制原语）；插件列表已经默认是 document 窗口（builder 每次从注册表现建），
+  聊天转录/帮助面板还没有。
 - **Phase 4 / transaction + undo（协议层已完成 2026-10-23）**：`SIMPLE-DOCUMENT` 的
   所有编辑走 `with-document-transaction`，undo 记录 document 级逆操作；编辑区的
   **删除命令**已经改走 `DOCUMENT-DELETE`（装饰平移统一了），插入与 undo 还没迁移。
-- **Phase 5 / chat document + API v2**：公共 API 已升到 v2（2026-10-23：document 模型 +
-  渲染器协议 + 缓冲区桥），剩下聊天消息变成 message node、Markdown 升级到 text-run +
-  annotation。
+- **Phase 5 / chat document + API v2**：公共 API 已升到 v2（document 模型 + 渲染器协议 +
+  缓冲区桥）；聊天消息已经能包成 message-node，整个会话能投影成 simple-document 并在
+  document 窗口里画（`M-x show-chat-document`）。剩下聊天**面板**消费这些节点、流式回答
+  追加节点，以及 Markdown 升级到 text-run + annotation。
 - **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。
 

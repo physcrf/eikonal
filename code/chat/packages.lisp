@@ -25,6 +25,12 @@
    ;; 一行 `HH:MM`（见 GUI 的 CHAT-DRAW-USER-MESSAGE）。
    #:chat-message-timestamp
    #:make-chat-message
+   ;; 消息的 document 投影（MESSAGE-NODE.LISP）：一条消息一个 block 节点，
+   ;; 会话可以整体变成一个 simple-document 给文档窗口画。
+   #:message-node
+   #:message-node-message
+   #:make-message-node
+   #:chat-session-document
    ;; 一次对话
    #:chat-session
    #:chat-session-id

@@ -240,10 +240,14 @@
          (and (plusp (first metrics))
               (= (second metrics) (* 2 line-height)))
          (format nil "~s vs 2x~s" metrics line-height))
-  (check "DRAW-DOCUMENT 还不排 block：明确报错"
-         (handler-case
-             (progn (render-document document 200 120) nil)
-           (error () t)))
+  (let ((result (multiple-value-list (render-document document 200 120))))
+    (destructuring-bind (pattern width height line-height) result
+      (check "DRAW-DOCUMENT 能排 block：宽高"
+             (and (plusp width) (>= height (* 2 line-height)))
+             (format nil "w=~s h=~s lh=~s" width height line-height))
+      (check "DRAW-DOCUMENT 画出 block 的墨迹"
+             (plusp (count-colour pattern #'dark-p))
+             (format nil "~d" (count-colour pattern #'dark-p)))))
   (check "RENDER-NODE 能画 block（子节点竖排）"
          (let ((pattern
                  (eikonal.clim.raster-image:with-output-to-rgba-pattern

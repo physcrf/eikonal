@@ -319,7 +319,16 @@ ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成�
                       (push (list :object object nil width ascent descent)
                             line-items))))
                  (:block
-                  (error "DRAW-DOCUMENT 还没有块级排版：~s。"
-                         (eikonal.document:node-kind node)))))
+                  ;; 块是块级的：先把当前行封口，再把它整块画在下一行上。
+                  ;; 块自己的 METRICS/RENDER-NODE 已经按子节点竖叠实现，这里只负责
+                  ;; 占位与推进 LINE-TOP。
+                  (when line-items (flush))
+                  (let ((context (%render-context-at node index 0 annotations)))
+                    (multiple-value-bind (block-width block-ascent block-descent)
+                        (node-metrics node stream context)
+                      (declare (ignore block-descent))
+                      (render-node node stream context line-x (+ line-top block-ascent))
+                      (setf max-width (max max-width block-width))
+                      (incf line-top block-ascent))))))
       (flush)
       (values max-width (- line-top y)))))

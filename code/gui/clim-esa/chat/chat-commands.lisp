@@ -1163,3 +1163,26 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
                  com-chat-refresh-live
                  com-chat-refresh-status
                  com-chat-animate-whale))))
+
+;;; ---------------------------------------------------------------------------
+;;; 会话的 document 视图
+;;; ---------------------------------------------------------------------------
+
+(eikonal.editor.base:define-command (com-show-chat-document
+                                :name "Show chat document"
+                                :command-table global-table) ()
+  "把当前会话显示成一个 document 窗口：一条消息一个 message-node（Phase 5 的起点）。
+
+文档窗口的源是 builder：每次按 g 都从会话现取消息，所以新消息一出现就能看到；流式
+回答的中间状态还没落成消息，暂时不在这个视图里。
+"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (cond ((null session)
+           (mini:display-message "还没有对话。"))
+          (t
+           (open-document-window
+            nil
+            :builder (lambda () (chat:chat-session-document session))
+            :title "*Chat Document*")
+           (mini:display-message "聊天 document 窗口已打开。")))))

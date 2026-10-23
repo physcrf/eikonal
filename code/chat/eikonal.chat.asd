@@ -2,6 +2,8 @@
   ;; 语言中立的聊天模型与后端协议：不认识 CLIM，也不认识 dsh。真正的模型后端在别的
   ;; 系统里（EIKONAL.CHAT.HARNESS），加载时自己登记进后端的登记表。
   :depends-on ("eikonal.base"
+               ;; 消息的 document 投影（MESSAGE-NODE.LISP）：document 协议本身不依赖 CLIM。
+               "eikonal.document"
                ;; CHAT.LISP 直接用 uiop 的路径名工具；与 EIKONAL.CHAT.HARNESS.ASD 的声明一致。
                "uiop"
                ;; 落盘用 bt 的锁把并发写串起来，停滞看门狗用 bt 的线程与 join；
@@ -21,5 +23,7 @@
                (:file "summary")
                ;; 助手回答的 Markdown → 富文本块（纯字符串，不依赖消息/CLIM；界面拿去画）。
                (:file "markdown")
+               ;; 消息的 document 投影（message-node）；排在 MARKDOWN 之后，用它的行切分。
+               (:file "message-node")
                (:file "store")
                (:file "watchdog")))
