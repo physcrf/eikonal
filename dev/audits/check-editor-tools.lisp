@@ -178,5 +178,16 @@ three"))
   (eikonal.harness.boot.minimal:dispose-tree *ctx* nil)
   (setf eikonal.chat:*editor-bridge* nil))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.editor.base:insert-document buffer (list "abc" :line "def"))
+  (eikonal.editor.base:erase-buffer-document buffer)
+  (check "erase-buffer-document 清空并回到开头"
+         (and (string= (eikonal.base:buffer-text buffer) "")
+              (zerop (eikonal.cluffer:line-number
+                      (eikonal.text.editing:point buffer)))
+              (zerop (eikonal.cluffer:cursor-position
+                      (eikonal.text.editing:point buffer))))
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%@@@ DONE~%" *checks* *failures*)
 (finish-output)

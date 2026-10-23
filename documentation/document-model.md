@@ -161,7 +161,9 @@ undo 历史本身升到 document 级。
 `DOCUMENT-INSERT`（装饰按 document 的字符串插入映射平移，与粘贴同一条规则）。
 `INSERT-DOCUMENT`（`.eik`/对象插入，含公式/图片/富文本）、`INSERT-CHARACTERS`（帮助、
 编辑工具）与补全替换也都改走 `INSERT-NODES-AT-CURSOR` → 节点/`DOCUMENT-REPLACE`；
-只剩表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令还直接驱动 text.editing。undo 仍是 Cluffer 的，缓冲区编辑还没有被 document 事务
+帮助/重读文件用的整块清空也改走 `ERASE-BUFFER-DOCUMENT`；还剩表达式结构变换/
+transpose 等 `TRANSFORM-TABLE` 命令、`delete-indentation`/尾随空白这类文本编辑原语
+还直接驱动 text.editing。undo 仍是 Cluffer 的，缓冲区编辑还没有被 document 事务
 包住。所以 Phase 4 的验收「所有编辑走
 事务」尚未达成，协议层先立在 `SIMPLE-DOCUMENT` 上。
 
@@ -370,7 +372,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   `*Plugins*` 缓冲区、没有列表的副本。
 - 验收这一半：`dev/audits/check-render-nodes.lisp`（27 项）—— 度量、文本墨迹、
   两行排版、注解颜色/底色、行内对象、block（度量 + `DRAW-DOCUMENT` 块级排版）、同一个
-  document 画两遍像素一致且 document 不变；软换行按词/按字符断，行宽不超过限制；`dev/audits/check-document-window.lisp`（19 项）—— 窗口/窗格接线、
+  document 画两遍像素一致且 document 不变；软换行按词/按字符断，行宽不超过限制；`dev/audits/check-document-window.lisp`（24 项）—— 窗口/窗格接线、
   源是引用、标题、内容高度、滚动与夹取、document 源、builder 源、退出；
   `check-plugins` 里另有 3 项验插件列表是 document。
 

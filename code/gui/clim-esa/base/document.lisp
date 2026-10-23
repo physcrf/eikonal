@@ -64,6 +64,19 @@ Returns the number of line breaks inserted."
     (base:insert-nodes-at-cursor buffer cursor nodes)
     lines))
 
+(defun erase-buffer-document (buffer)
+  "Delete everything in BUFFER through the document layer and put point at the start.
+
+Used by the help renderer and REVERT-BUFFER, which both want "empty the buffer no
+matter where point is" before writing new content."
+  (eikonal.document:document-delete
+   buffer
+   (eikonal.document:make-document-range
+    (eikonal.document:make-document-position 0 0)
+    (eikonal.document:document-end-position buffer)))
+  (edit:move-cursor-to-line (edit:point buffer) 0 0)
+  buffer)
+
 (defgeneric insert-document-object (buffer cursor object)
   (:documentation
    "Put OBJECT into BUFFER at CURSOR.  Extensions add methods for their own

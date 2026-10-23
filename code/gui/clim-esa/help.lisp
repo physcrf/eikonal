@@ -1055,7 +1055,7 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
       (let ((cursor (edit:point buffer))
             (spans '()))
         (let ((base:*allow-read-only-edit* t))
-          (edit:perform buffer 'edit:delete edit:buffer :forward)
+          (erase-buffer-document buffer)
           (base:clear-decorations buffer)
           (dolist (chunk (reverse (help-output-chunks output)))
             (case (first chunk)

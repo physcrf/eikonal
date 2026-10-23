@@ -118,6 +118,7 @@
    #:refresh-current-pane
    #:insert-document-object
    #:insert-characters
+   #:erase-buffer-document
    #:inline-object-presentation-type
    #:box-object
    #:box-object-name

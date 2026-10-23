@@ -370,7 +370,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   聊天输入也走 document 写路径；缓冲区支持 `WITH-DOCUMENT-TRANSACTION`、变更监听者与
   回滚（按缓冲区 (行,列) 记录逆操作，行尾插入也能精确删回），事务提交后可
   `DOCUMENT-UNDO`/`REDO`；C-_ 仍是 Cluffer。表达式结构变换/transpose 等、命令级事务
-  与 undo 还没迁移。
+  与 undo 还没迁移；帮助/重读文件的整块清空已改走 `ERASE-BUFFER-DOCUMENT`。
 - **Phase 5 / chat document + API v2**：公共 API 已升到 v2（document 模型 + 渲染器协议 +
   缓冲区桥）；聊天消息已经能包成 message-node，整个会话能投影成 simple-document 并在
   document 窗口里画（`M-x show-chat-document`）；Markdown 的粗体/斜体/代码已经落成

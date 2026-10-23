@@ -92,6 +92,19 @@
           (max 0 (min limit (+ (document-window-pane-scroll pane) delta))))
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
 
+(defmethod eikonal.clim:handle-event
+    ((pane document-window-pane)
+     (event eikonal.clim.extensions:pointer-scroll-event))
+  "滚轮滚动：每格三行左右。"
+  (let* ((frame (eikonal.clim:pane-frame pane))
+         (button (eikonal.clim:pointer-event-button event))
+         (delta (cond ((= button eikonal.clim:+pointer-wheel-up+) 45)
+                      ((= button eikonal.clim:+pointer-wheel-down+) -45)
+                      (t 0))))
+    (when (/= delta 0)
+      (document-window-scroll frame delta))
+    t))
+
 (defparameter +document-window-refresh-interval+ 0.5
   "窗口多久检查一次源变化（秒）。")
 
