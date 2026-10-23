@@ -1181,7 +1181,8 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
           (setf (document-window-builder frame)
-                (lambda () (chat:chat-session-document session)))
+                (lambda () (chat:chat-session-document session))
+                (document-window-follow-bottom-p frame) t)
           (ignore-errors (eikonal.clim:raise-frame frame))
           (ignore-errors
            (eikonal.clim:redisplay-frame-pane
@@ -1191,7 +1192,8 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
               (open-document-window
                nil
                :builder (lambda () (chat:chat-session-document session))
-               :title "*Chat Document*")))))
+               :title "*Chat Document*"
+               :follow-bottom t)))))
 
 (eikonal.editor.base:define-command (com-show-chat-document
                                 :name "Show chat document"

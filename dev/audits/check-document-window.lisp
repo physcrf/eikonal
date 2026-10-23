@@ -283,6 +283,59 @@
                   :key #'cdr))
     (sleep 0.5)))
 
+;;; 跟随底部：新内容长出来时自动贴底；手动滚走就停止，滚回底部恢复。
+(let* ((buffer (make-buffer (long-text)))
+       (frame (eikonal.editor.base::open-document-window
+               nil
+               :builder (lambda () buffer)
+               :title "Follow" :follow-bottom t))
+       (pane nil))
+  (unwind-protect
+       (progn
+         (check "follow-bottom 窗口进入可复用状态"
+                (wait-until (lambda ()
+                              (member (eikonal.clim:frame-state frame)
+                                      '(:enabled :shrunk)))
+                            :seconds 10))
+         (setf pane (eikonal.editor.base::document-window-document-pane frame))
+         (check "follow-bottom 画完后滚到底"
+                (wait-until (lambda ()
+                              (let* ((pane-height
+                                       (round (eikonal.clim:bounding-rectangle-height
+                                               pane)))
+                                     (limit (max 0 (- (+ (eikonal.editor.base::document-window-pane-content-height
+                                                          pane)
+                                                         (* 2 eikonal.editor.base::+document-window-inset+))
+                                                      pane-height))))
+                                (and (plusp (eikonal.editor.base::document-window-pane-content-height
+                                             pane))
+                                     (= (eikonal.editor.base::document-window-pane-scroll pane)
+                                        limit))))
+                            :seconds 10)
+                (format nil "scroll=~a limit=~a content=~a pane-h=~a follow=~a"
+                        (eikonal.editor.base::document-window-pane-scroll pane)
+                        (let* ((pane-height
+                                 (round (eikonal.clim:bounding-rectangle-height pane)))
+                               (limit (max 0 (- (+ (eikonal.editor.base::document-window-pane-content-height
+                                                    pane)
+                                                   (* 2 eikonal.editor.base::+document-window-inset+))
+                                                pane-height))))
+                          limit)
+                        (eikonal.editor.base::document-window-pane-content-height pane)
+                        (round (eikonal.clim:bounding-rectangle-height pane))
+                        (eikonal.editor.base::document-window-follow-bottom-p frame)))
+         (eikonal.editor.base::document-window-scroll frame -100)
+         (check "手动往上滚停止跟随"
+                (not (eikonal.editor.base::document-window-follow-bottom-p frame)))
+         (eikonal.editor.base::document-window-scroll frame 100000)
+         (check "滚回底部恢复跟随"
+                (eikonal.editor.base::document-window-follow-bottom-p frame)))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (setf eikonal.editor.base::*document-window-cache*
+          (remove frame eikonal.editor.base::*document-window-cache*
+                  :key #'cdr))
+    (sleep 0.5)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------

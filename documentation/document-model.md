@@ -373,7 +373,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   `*Plugins*` 缓冲区、没有列表的副本。
 - 验收这一半：`dev/audits/check-render-nodes.lisp`（27 项）—— 度量、文本墨迹、
   两行排版、注解颜色/底色、行内对象、block（度量 + `DRAW-DOCUMENT` 块级排版）、同一个
-  document 画两遍像素一致且 document 不变；软换行按词/按字符断，行宽不超过限制；`dev/audits/check-document-window.lisp`（27 项）—— 窗口/窗格接线、
+  document 画两遍像素一致且 document 不变；软换行按词/按字符断，行宽不超过限制；`dev/audits/check-document-window.lisp`（31 项）—— 窗口/窗格接线、
   源是引用、标题、内容高度、滚动与夹取、document 源、builder 源、退出；
   `check-plugins` 里另有 3 项验插件列表是 document。
 

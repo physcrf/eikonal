@@ -53,7 +53,17 @@
            :y (- +document-window-inset+ (document-window-pane-scroll pane))
            :width wrap-width)
         (declare (ignore width))
-        (setf (document-window-pane-content-height pane) height)))))
+        (setf (document-window-pane-content-height pane) height)
+        ;; 跟随底部：画完知道内容多高了，把滚动量放到最大；下一拍（builder 源每
+        ;; 0.5 秒重画）就停在底部。静态源没有下一拍，按 G 或滚轮仍可手动滚。
+        (when (document-window-follow-bottom-p frame)
+          (let* ((pane-height (or (ignore-errors
+                                   (round (eikonal.clim:bounding-rectangle-height
+                                           pane)))
+                                 0))
+                 (limit (max 0 (- (+ height (* 2 +document-window-inset+))
+                                  pane-height))))
+            (setf (document-window-pane-scroll pane) limit)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Frame
@@ -66,6 +76,9 @@
    ;; The plugin list uses this: it is generated from the registry, not stored
    ;; anywhere, and `g` must see a load/unload that happened since the last draw.
    (builder :initarg :builder :initform nil :accessor document-window-builder)
+   ;; 新的内容长出来时是否自动贴到底部（聊天 document 用）。
+   (follow-bottom-p :initarg :follow-bottom :initform nil
+                    :accessor document-window-follow-bottom-p)
    ;; 源在最后一次自动重画时的 document revision；缓冲区源只有它前进才重画
    ;; （见 tick 的 handle-event）。
    (source-revision :initform nil :accessor document-window-source-revision)
@@ -87,9 +100,12 @@
                           0))
          (limit (max 0 (- (+ (document-window-pane-content-height pane)
                              (* 2 +document-window-inset+))
-                          pane-height))))
-    (setf (document-window-pane-scroll pane)
-          (max 0 (min limit (+ (document-window-pane-scroll pane) delta))))
+                          pane-height)))
+         (new-scroll (max 0 (min limit (+ (document-window-pane-scroll pane)
+                                          delta)))))
+    (setf (document-window-pane-scroll pane) new-scroll)
+    ;; 手动滚到别处就停止跟随；滚回底部又恢复跟随。
+    (setf (document-window-follow-bottom-p frame) (>= new-scroll limit))
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
 
 (defmethod eikonal.clim:handle-event
@@ -155,7 +171,7 @@
                (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
       frame)))
 
-(defun open-document-window (source &key builder title)
+(defun open-document-window (source &key builder title follow-bottom)
   "给 SOURCE（一个 document 或一个缓冲区）开一个只读 document 窗口。
 
 BUILDER 给了的话，每次重画都调用它来取源（插件列表用它：源是从注册表现生成的，
@@ -170,7 +186,8 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
                     "Document"))
          (reused (and source (null builder) (live-document-window source))))
     (when reused
-      (setf (eikonal.clim:frame-pretty-name reused) title)
+      (setf (eikonal.clim:frame-pretty-name reused) title
+            (document-window-follow-bottom-p reused) follow-bottom)
       (ignore-errors (eikonal.clim:raise-frame reused))
       (ignore-errors
        (eikonal.clim:redisplay-frame-pane
@@ -178,7 +195,8 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
       (return-from open-document-window reused))
     (let ((frame (eikonal.clim:make-application-frame 'document-window
                                                        :source source
-                                                       :builder builder)))
+                                                       :builder builder
+                                                       :follow-bottom follow-bottom)))
       (setf (eikonal.clim:frame-pretty-name frame) title)
       (when (and source (null builder))
         (push (cons source frame) *document-window-cache*))
