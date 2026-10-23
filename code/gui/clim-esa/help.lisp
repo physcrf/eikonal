@@ -1951,7 +1951,19 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
 (tbl:set-key 'com-apropos-command 'global-table '((#\h :control) (#\a)))
 
 ;;; help-mode：Emacs help-mode 的那几个字母。
+(eikonal.editor.base:define-command (com-show-help-document
+                                :name "Show help as document"
+                                :command-table help-table) ()
+  "把当前帮助缓冲区按 document 视图开到一个独立窗口（链接仍回帮助缓冲区里按）。"
+  (let ((buffer (current-buffer)))
+    (if (null buffer)
+        (mini:display-message "没有帮助缓冲区")
+        (progn
+          (open-document-window buffer :title "*Help Document*")
+          (mini:display-message "帮助的 document 窗口已打开")))))
+
 (tbl:set-key 'com-help-quit 'help-table '((#\q)))
+(tbl:set-key 'com-show-help-document 'help-table '((#\c :control) (#\h :control)))
 (tbl:set-key 'com-help-follow-link 'help-table '((#\Return)))
 (tbl:set-key 'com-help-next-link 'help-table '((#\Tab)))
 (tbl:set-key 'com-help-previous-link 'help-table '((#\Tab :shift)))

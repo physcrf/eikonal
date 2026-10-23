@@ -80,6 +80,15 @@
        (string= "M-x"
                 (eikonal.editor.base::help-sequence-string '((#\x :meta)))))
 
+(check "C-c h 在 help-table 绑到 Show help as document"
+       (eq (binding-command 'eikonal.editor.base::help-table
+                            '((#\c :control) (#\h :control)))
+           'eikonal.editor.base::com-show-help-document))
+(check "C-c v 在 global-table 绑到 Show document window"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\c :control) (#\v :control)))
+           'eikonal.editor.base::com-show-document-window))
+
 (check "help-table-bindings 找到 C-x C-f"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\x :control) (#\f :control)))

@@ -232,3 +232,6 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
               (mini:display-message "Document 窗口已打开：~a" (utils:name buffer)))))
     (error (condition)
       (mini:display-message "打开 document 窗口失败：~a" condition))))
+
+(tbl:set-key 'com-show-document-window 'global-table
+             '((#\c :control) (#\v :control)))
