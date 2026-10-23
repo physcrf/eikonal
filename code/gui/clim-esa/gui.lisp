@@ -795,11 +795,18 @@ printed `#<FORMULA …>`.
                ;; 条目）；出错不回滚，交给 Cluffer 的 undo（与旧行为一致）。
                (labels ((run-command () (call-next-method)))
                  (let ((buffer (ignore-errors (current-buffer))))
-                   (if buffer
-                       (eikonal.document:call-with-document-command-transaction
-                        buffer #'run-command
-                        :amalgamate (undo-amalgamating-command-p command))
-                       (run-command))))
+                   (cond
+                     ((null buffer) (run-command))
+                     ;; 撤销/重做自己重放编辑，不能再包事务（否则反向编辑会被记进
+                     ;; 新事务）。
+                     ((member (first command) '(com-undo com-redo))
+                      (run-command))
+                     (t
+                      (let ((base:*document-command-context-p* t))
+                        (eikonal.document:call-with-document-command-transaction
+                         buffer #'run-command
+                         :amalgamate (undo-amalgamating-command-p command)
+                         :commit-on-error t))))))
                ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
                ;; CURRENT-WINDOW 在布局早期、或者窗格树正在重排时可能是 NIL（同文件别处也为它
                ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法 —— 那个错误不在下面

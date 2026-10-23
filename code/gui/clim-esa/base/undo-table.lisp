@@ -12,12 +12,14 @@
 
 (eikonal.editor.base:define-command (com-undo :name "Undo" :command-table global-table) ()
   (let ((buffer (current-buffer)))
-    (unless (base:undo-once buffer)
+    (unless (or (eikonal.document:document-undo buffer)
+                (base:undo-once buffer))
       (mini:display-message "没有可撤销的改动"))))
 
 (eikonal.editor.base:define-command (com-redo :name "Redo" :command-table global-table) ()
   (let ((buffer (current-buffer)))
-    (unless (base:redo-once buffer)
+    (unless (or (eikonal.document:document-redo buffer)
+                (base:redo-once buffer))
       (mini:display-message "没有可重做的改动"))))
 
 ;;; 几条 Emacs 的撤销键都绑上。C-x u 是 Emacs 的 advertised-undo，写在多键那条路上

@@ -904,6 +904,51 @@
               (string= (plain-of buffer) "x"))
          (plain-of buffer)))
 
+;;; 命令上下文：原始编辑进 document 事务，不进 Cluffer；C-_ 走 document undo。
+(let ((buffer (make-buffer "")))
+  (let ((eikonal.base:*document-command-context-p* t)
+        (eikonal.base:*undo-recording* t))
+    (eikonal.document:call-with-document-command-transaction
+     buffer
+     (lambda ()
+       (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer)
+                                          "abc"))))
+  (check "命令上下文：正文"
+         (string= (plain-of buffer) "abc")
+         (plain-of buffer))
+  (check "命令上下文：Cluffer 历史里没有这条命令的条目"
+         (null (eikonal.base::undo-groups buffer)))
+  (check "命令上下文：document 历史有这条命令"
+         (eikonal.document:document-undoable-p buffer))
+  (check "命令上下文：document undo 撤掉整条命令"
+         (and (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) ""))
+         (plain-of buffer))
+  (check "命令上下文：document redo 重放整条命令"
+         (and (eikonal.document:document-redo buffer)
+              (string= (plain-of buffer) "abc"))
+         (plain-of buffer)))
+
+;;; 命令中途出错：commit-on-error 把已经做的那部分提交，仍然可撤销。
+(let ((buffer (make-buffer "")))
+  (handler-case
+      (let ((eikonal.base:*document-command-context-p* t)
+            (eikonal.base:*undo-recording* t))
+        (eikonal.document:call-with-document-command-transaction
+         buffer
+         (lambda ()
+           (eikonal.text.editing:insert-items
+            (eikonal.text.editing:point buffer) "x")
+           (error "boom"))
+         :commit-on-error t))
+    (error () nil))
+  (check "命令出错：已做的编辑仍可撤销"
+         (and (string= (plain-of buffer) "x")
+              (eikonal.document:document-undoable-p buffer)
+              (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) ""))
+         (plain-of buffer)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 7. `.eik` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------

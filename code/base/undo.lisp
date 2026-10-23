@@ -52,6 +52,22 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
   ;; :DECORATIONS 用：这次写之前的那张表（不可变，存引用即可）。
   (decorations '() :read-only t))
 
+(defstruct (primitive-edit
+            (:constructor %make-primitive-edit (kind &key line position item)))
+  "一条原始编辑，记在 document 事务里（命令级撤销用）。
+
+KIND 与 UNDO-ENTRY 一样是 :INSERT / :DELETE / :SPLIT / :JOIN；方向是「把它倒回去」。
+和 UNDO-ENTRY 的区别只是存在哪儿：这个进 document 事务，命令结束后由
+DOCUMENT-UNDO/REDO 重放。"
+  (kind     nil :read-only t)
+  (line     0   :read-only t)
+  (position 0   :read-only t)
+  (item     nil :read-only t))
+
+(defvar *document-command-context-p* nil
+  "True while EXECUTE-FRAME-COMMAND runs a command: primitive edits go into the
+command's document transaction instead of Cluffer's undo history.")
+
 (defmethod print-object ((object undo-entry) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~a 行~a 列~a~@[ ~s~]"
@@ -214,8 +230,13 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
         ;; 自己也会叫一次 NOTE-DECORATION-CHANGE；这里再叫一次只是把「最小行」放到
         ;; 新旧两表的较小者上，不会重复失效。
         (note-decoration-change buffer (decoration-list-min-line old new))
-        (note-undo-entry buffer
-                         (%make-undo-entry :decorations :decorations old))))))
+        ;; 事务里装饰由快照恢复，不再逐次记 Cluffer；命令之外照旧。
+        (unless (doc:current-document-transaction buffer)
+          (unless (and *document-command-context-p* (not *undo-recording*))
+            (when *undo-recording*
+              (note-undo-entry buffer
+                               (%make-undo-entry :decorations
+                                                 :decorations old)))))))))
 
 (defun invert-undo-entry (buffer entry)
   "把 ENTRY 描述的原始编辑倒回去。
@@ -262,66 +283,91 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
   (let ((dock (ignore-errors (eikonal.cluffer.internal:dock line))))
     (and dock (ignore-errors (eikonal.cluffer.internal:buffer dock)))))
 
+(defun %record-primitive-edit (buffer primitive cluffer-entry)
+  "Put an edit into the open document transaction, else Cluffer's history.
+
+An open transaction is the command loop's: the edit is replayed by
+DOCUMENT-UNDO/REDO.  Outside one, Cluffer records as before.  A command that
+binds *UNDO-RECORDING* to NIL (help rendering) records neither.
+"
+  (let ((transaction (doc:current-document-transaction buffer)))
+    (cond
+      (transaction
+       (unless (and *document-command-context-p* (not *undo-recording*))
+         (doc:document-note-edit buffer primitive)))
+      (*undo-recording*
+       (note-undo-entry buffer cluffer-entry)))))
+
 (defmethod eikonal.cluffer:insert-item-at-position :around
     ((line eikonal.cluffer:line) item position)
   (multiple-value-prog1 (call-next-method)
     (let ((buffer (line-buffer line)))
       (when buffer
-        (incf (buffer-document-revision buffer))))
-    (when *undo-recording*
-      (let ((buffer (line-buffer line)))
-        (when buffer
-          (note-undo-entry buffer
-                           (%make-undo-entry :insert
-                                             :line (eikonal.cluffer:line-number line)
-                                             :position position
-                                             :item item)))))))
+        (incf (buffer-document-revision buffer))
+        (%record-primitive-edit
+         buffer
+         (%make-primitive-edit :insert
+                               :line (eikonal.cluffer:line-number line)
+                               :position position
+                               :item item)
+         (%make-undo-entry :insert
+                           :line (eikonal.cluffer:line-number line)
+                           :position position
+                           :item item))))))
 
 (defmethod eikonal.cluffer:delete-item-at-position :around
     ((line eikonal.cluffer:line) position)
   ;; 删掉的那个 item 得在删之前读出来（删完就没了）。读不到（位置不合法）就不记：
   ;; 真调用里的前置检查会自己报出正确的错误类型。
   (let* ((buffer (line-buffer line))
-         (recording (and *undo-recording* buffer))
-         (item (and recording
+         (item (and buffer
                     (handler-case (eikonal.cluffer:item-at-position line position)
                       (error () nil)))))
     (multiple-value-prog1 (call-next-method)
       (when buffer
-        (incf (buffer-document-revision buffer)))
-      (when (and recording item)
-        (note-undo-entry recording
-                         (%make-undo-entry :delete
-                                           :line (eikonal.cluffer:line-number line)
-                                           :position position
-                                           :item item))))))
+        (incf (buffer-document-revision buffer))
+        (when item
+          (%record-primitive-edit
+           buffer
+           (%make-primitive-edit :delete
+                                 :line (eikonal.cluffer:line-number line)
+                                 :position position
+                                 :item item)
+           (%make-undo-entry :delete
+                             :line (eikonal.cluffer:line-number line)
+                             :position position
+                             :item item)))))))
 
 (defmethod eikonal.cluffer:split-line-at-position :around
     ((line eikonal.cluffer:line) position)
   (multiple-value-prog1 (call-next-method)
     (let ((buffer (line-buffer line)))
       (when buffer
-        (incf (buffer-document-revision buffer))))
-    (when *undo-recording*
-      (let ((buffer (line-buffer line)))
-        (when buffer
-          (note-undo-entry buffer
-                           (%make-undo-entry :split
-                                             :line (eikonal.cluffer:line-number line)
-                                             :position position)))))))
+        (incf (buffer-document-revision buffer))
+        (%record-primitive-edit
+         buffer
+         (%make-primitive-edit :split
+                               :line (eikonal.cluffer:line-number line)
+                               :position position)
+         (%make-undo-entry :split
+                           :line (eikonal.cluffer:line-number line)
+                           :position position))))))
 
 (defmethod eikonal.cluffer:join-line :around ((line eikonal.cluffer:line))
   ;; 并之前先量这一行有多长 —— 那就是撤销时要拆开的位置。
   (let ((buffer (line-buffer line))
-        (length (and *undo-recording* (eikonal.cluffer:item-count line))))
+        (length (and (line-buffer line) (eikonal.cluffer:item-count line))))
     (multiple-value-prog1 (call-next-method)
       (when buffer
-        (incf (buffer-document-revision buffer)))
-      (when (and *undo-recording* buffer)
-        (note-undo-entry buffer
-                         (%make-undo-entry :join
-                                           :line (eikonal.cluffer:line-number line)
-                                           :position length))))))
+        (incf (buffer-document-revision buffer))
+        (%record-primitive-edit
+         buffer
+         (%make-primitive-edit :join
+                               :line (eikonal.cluffer:line-number line)
+                               :position length)
+         (%make-undo-entry :join
+                           :line (eikonal.cluffer:line-number line)
+                           :position length))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 撤销与重做

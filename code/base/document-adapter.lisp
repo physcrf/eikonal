@@ -421,14 +421,12 @@ document position.  CURSOR ends up after the inserted nodes.
           (adjust-decorations-for-string-insertion buffer line column shape)
           (let ((after-line (eikonal.cluffer:line-number cursor))
                 (after-column (eikonal.cluffer:cursor-position cursor)))
-            (when record
-              (%note-buffer-edit
-               buffer
-               (make-buffer-document-edit
-                :kind :insert
-                :start-line line :start-column column
-                :end-line after-line :end-column after-column
-                :nodes nodes)))
+            ;; 原始编辑已经在 CLUFFER 的四个原始操作上记进事务，这里不再记节点
+            ;; 级编辑；命令事务提交时统一通知。直接编辑（没有事务）才当场通知。
+            (when (and record
+                       (null (doc:current-document-transaction buffer)))
+              (setf (buffer-document-undo-open-p buffer) nil)
+              (notify-buffer-document-change buffer))
             (values (buffer-document-position buffer after-line after-column)
                     after-line after-column))))))
 
@@ -496,18 +494,8 @@ Answers the position where they were."
               (document-position-buffer-location buffer start)
             (multiple-value-bind (end-line end-column)
                 (document-position-buffer-location buffer end)
-              (let* ((removed (doc:document-fragment-nodes
-                               (doc:document-fragment buffer range)))
-                     (after (%delete-buffer-range buffer range)))
-                (doc:document-note-edit
-                 buffer
-                 (make-buffer-document-edit
-                  :kind :delete
-                  :start-line start-line :start-column start-column
-                  :end-line end-line :end-column end-column
-                  :removed-end-line end-line :removed-end-column end-column
-                  :removed removed))
-                after)))))))
+              (declare (ignore start-line start-column end-line end-column))
+              (%delete-buffer-range buffer range)))))))
 
 (defmethod doc:document-replace ((buffer standard-buffer) range nodes)
   "Replace the whole nodes in RANGE with NODES.  Answers the position after the
@@ -518,36 +506,19 @@ inserted nodes."
          (nodes (%normalize-buffer-document-nodes nodes)))
     (unless (doc:position<= start end)
       (error 'doc:document-boundary-error :document buffer :position start))
-    (multiple-value-bind (start-line start-column)
-        (document-position-buffer-location buffer start)
-      (multiple-value-bind (end-line end-column)
-          (document-position-buffer-location buffer end)
-      ;; Validate that every node can become an item BEFORE deleting anything.
-      (%node-sequence-items nodes)
-      (%node-sequence-shape-text nodes)
-      (let ((transaction (doc:current-document-transaction buffer)))
-        (if (null transaction)
-            (prog1
-                (let ((after (%delete-buffer-range buffer range)))
-                  (%buffer-insert-at-position buffer after nodes :record nil))
-              (setf (buffer-document-undo-open-p buffer) nil)
-              (notify-buffer-document-change buffer))
-            (let ((removed (doc:document-fragment-nodes
-                            (doc:document-fragment buffer range))))
-              (let ((delete-after (%delete-buffer-range buffer range)))
-                (multiple-value-bind (after after-line after-column)
-                    (%buffer-insert-at-position buffer delete-after nodes
-                                                :record nil)
-                  (doc:document-note-edit
-                   buffer
-                   (make-buffer-document-edit
-                    :kind :replace
-                    :start-line start-line :start-column start-column
-                    :end-line after-line :end-column after-column
-                    :removed-end-line end-line :removed-end-column end-column
-                    :nodes nodes :removed removed))
-                  after)))))))))
-
+    ;; Validate that every node can become an item BEFORE deleting anything.
+    (%node-sequence-items nodes)
+    (%node-sequence-shape-text nodes)
+    (let ((transaction (doc:current-document-transaction buffer)))
+      (if (null transaction)
+          (prog1
+              (let ((after (%delete-buffer-range buffer range)))
+                (%buffer-insert-at-position buffer after nodes :record nil))
+            (setf (buffer-document-undo-open-p buffer) nil)
+            (notify-buffer-document-change buffer))
+          (let ((delete-after (%delete-buffer-range buffer range)))
+            (%buffer-insert-at-position buffer delete-after nodes
+                                        :record nil))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Listeners, explicit transactions and snapshots
@@ -568,7 +539,56 @@ inserted nodes."
 (defmethod (setf doc:document-change-state) (state (buffer standard-buffer))
   (setf (decorations buffer) state))
 
+(defun apply-primitive-edit-backward (buffer edit)
+  "Undo one primitive edit (the inverse direction recorded in PRIMITIVE-EDIT)."
+  (let ((*undo-recording* nil)
+        (*document-command-context-p* nil))
+    (ecase (primitive-edit-kind edit)
+      (:insert
+       (eikonal.cluffer:delete-item-at-position
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit))
+        (primitive-edit-position edit)))
+      (:delete
+       (eikonal.cluffer:insert-item-at-position
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit))
+        (primitive-edit-item edit)
+        (primitive-edit-position edit)))
+      (:split
+       (eikonal.cluffer:join-line
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit))))
+      (:join
+       (eikonal.cluffer:split-line-at-position
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit))
+        (primitive-edit-position edit))))))
+
+(defun apply-primitive-edit-forward (buffer edit)
+  "Redo one primitive edit (the forward direction recorded in PRIMITIVE-EDIT)."
+  (let ((*undo-recording* nil)
+        (*document-command-context-p* nil))
+    (ecase (primitive-edit-kind edit)
+      (:insert
+       (eikonal.cluffer:insert-item-at-position
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit))
+        (primitive-edit-item edit)
+        (primitive-edit-position edit)))
+      (:delete
+       (eikonal.cluffer:delete-item-at-position
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit))
+        (primitive-edit-position edit)))
+      (:split
+       (eikonal.cluffer:split-line-at-position
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit))
+        (primitive-edit-position edit)))
+      (:join
+       (eikonal.cluffer:join-line
+        (eikonal.cluffer:find-line buffer (primitive-edit-line edit)))))))
+
 (defun apply-buffer-edit-backward (buffer edit)
+  (if (typep edit 'primitive-edit)
+      (apply-primitive-edit-backward buffer edit)
+      (apply-document-edit-backward buffer edit)))
+
+(defun apply-document-edit-backward (buffer edit)
   (ecase (buffer-document-edit-kind edit)
     (:insert
      (%delete-buffer-locations
@@ -599,6 +619,11 @@ inserted nodes."
       :record nil))))
 
 (defun apply-buffer-edit-forward (buffer edit)
+  (if (typep edit 'primitive-edit)
+      (apply-primitive-edit-forward buffer edit)
+      (apply-document-edit-forward buffer edit)))
+
+(defun apply-document-edit-forward (buffer edit)
   (ecase (buffer-document-edit-kind edit)
     (:insert
      (%insert-nodes-at-locations
@@ -635,6 +660,7 @@ inserted nodes."
   (setf (doc:document-transaction-committed-p transaction) t)
   (when (doc:document-transaction-edits transaction)
     (unless *document-undo-operation*
+      (setf (redo-groups buffer) '())
       (let ((top (first (buffer-document-undo-stack buffer))))
         (if (and doc:*document-command-amalgamate-p*
                  (buffer-document-undo-open-p buffer)
@@ -663,7 +689,9 @@ inserted nodes."
 (defmethod doc:document-undo ((buffer standard-buffer))
   (let ((transaction (pop (buffer-document-undo-stack buffer))))
     (when transaction
-      (let ((*document-undo-operation* t))
+      (let ((*document-undo-operation* t)
+            (*undo-recording* nil)
+            (*document-command-context-p* nil))
         (dolist (edit (doc:document-transaction-edits transaction))
           (apply-buffer-edit-backward buffer edit))
         (setf (doc:document-change-state buffer)
@@ -676,7 +704,9 @@ inserted nodes."
 (defmethod doc:document-redo ((buffer standard-buffer))
   (let ((transaction (pop (buffer-document-redo-stack buffer))))
     (when transaction
-      (let ((*document-undo-operation* t))
+      (let ((*document-undo-operation* t)
+            (*undo-recording* nil)
+            (*document-command-context-p* nil))
         (dolist (edit (reverse (doc:document-transaction-edits transaction)))
           (apply-buffer-edit-forward buffer edit))
         (setf (doc:document-change-state buffer)

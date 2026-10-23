@@ -164,9 +164,9 @@ undo 历史本身升到 document 级。
 帮助/重读文件用的整块清空改走 `ERASE-BUFFER-DOCUMENT`；`delete-indentation`、删尾随
 空白、`fixup-whitespace` 与 `yank-pop` 的删除也走 document 层。还剩表达式结构变换/
 transpose、`extract-as-function` 与编辑器工具的**多行**局部替换还直接驱动
-text.editing（单行与对象缓冲区的替换已走 `DOCUMENT-REPLACE`）。undo 仍是 Cluffer 的，缓冲区编辑还没有被 document 事务
-包住。所以 Phase 4 的验收「所有编辑走
-事务」尚未达成，协议层先立在 `SIMPLE-DOCUMENT` 上。
+text.editing（单行与对象缓冲区的替换已走 `DOCUMENT-REPLACE`）。命令事务在 Cluffer 的
+四个原始编辑上记录逆操作，所以这些旧写路径也照样被撤销；Phase 4 的验收「所有编辑走
+事务」由**命令级事务**兜住。
 
 ## 3. Kill ring
 
@@ -404,19 +404,24 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - 已扩展：大小写变换（按区间换文本、装饰原样放回）、`ALIGN-CURSORS`、聊天输入框的
   整段替换也走 document 写路径。
 - **命令级事务**：界面层在每个命令外面开一个 document 命令事务
-  （`CALL-WITH-DOCUMENT-COMMAND-TRANSACTION`）：命令里的 document 编辑并成一个事务，
-  成功时提交（一次通知、一个 document 撤销条目），出错时**不回滚**、内容留在命令改到
-  的位置，交给 Cluffer 的 undo。连续打字的命令（`UNDO-AMALGAMATING-COMMAND-P`）在
-  document 撤销栈里合并成一个条目；直接编辑会封口当前打字组。跨缓冲区的编辑不在当前事务里，仍各自直接通知。
+  （`CALL-WITH-DOCUMENT-COMMAND-TRANSACTION`）：命令里的编辑（不管是 document 写路径
+  还是 `TRANSFORM-TABLE` 的旧写路径）都记成 Cluffer 四个原始编辑的逆操作，并进同一个
+  事务；成功时提交（一次通知、一个 document 撤销条目），**出错也提交已经做的那部分**
+  （`COMMIT-ON-ERROR`），不回滚，保证部分编辑仍可撤销。连续打字的命令
+  （`UNDO-AMALGAMATING-COMMAND-P`）在 document 撤销栈里合并成一个条目；直接编辑会封口
+  当前打字组。跨缓冲区的编辑不在当前事务里，仍各自走 Cluffer。
+- **C-_/重做**：`COM-UNDO`/`COM-REDO` 先走 `DOCUMENT-UNDO`/`DOCUMENT-REDO`（命令事务
+  的逆操作/正向操作），没有 document 历史时才回落到 Cluffer 的 `UNDO-ONCE`/`REDO-ONCE`
+  （直接编辑、别的缓冲区的编辑）。撤销/重做命令本身不包事务，重放时不记新历史。
 - 缓冲区也支持显式的 `WITH-DOCUMENT-TRANSACTION`：编辑按**缓冲区 (行,列)**记逆操作
   （行尾插入的 document position 会两端重合，位置不够用），嵌套事务并进外层，提交只
   通知一次，出错按逆操作回滚正文并恢复装饰快照；`DOCUMENT-ADD-CHANGE-LISTENER` 在
   缓冲区上也实现了（普通编辑直接通知，事务里一次）。提交还进缓冲区的 document 撤销栈，
-  `DOCUMENT-UNDO`/`REDO` 对显式事务有效；C-_ 仍是 Cluffer 的那一套。
-- 已经能做：显式事务提交后 `DOCUMENT-UNDO`/`REDO` 走 document 栈（插入/删除/替换、
-  行尾插入、装饰恢复都有测试）。
-- 还没做：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令、把**命令**包进
-  document 事务、以及「连续打字合并」——C-_ 仍是 Cluffer 的。
+  `DOCUMENT-UNDO`/`REDO` 对显式事务也有效；C-_/重做优先用 document 栈。
+- 已经能做：命令事务记录原始编辑的逆操作，`C-_`/`C-?` 走 document 栈；连续打字合并、
+  行尾插入、装饰恢复、公式/图片/富文本撤销都有测试。表达式变换的写路径仍是旧的，但
+  撤销被命令事务覆盖。
+- 只剩：直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
 
 ### Phase 5：chat document + 插件 API v2
 

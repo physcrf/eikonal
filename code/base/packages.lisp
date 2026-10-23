@@ -53,6 +53,7 @@
    ;; into commands (see UNDO.LISP).
    #:undoable-buffer-mixin
    #:undo-once
+   #:*document-command-context-p*
    #:redo-once
    #:clear-undo-history
    #:seal-undo-group
