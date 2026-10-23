@@ -186,96 +186,97 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
     (declare (ignore presentation))
     nil))
 
-(defun %line-presentation-decoration (decorations line column)
-  "DECORATIONS（一行上的，旧的在前）里覆盖 (LINE, COLUMN) 的、最靠上的可文档化装饰。"
-  (loop for decoration in (reverse decorations)
-        for presentation = (getf (decoration-attributes decoration) :presentation)
-        when (and presentation
-                  (document-decoration-presentation-p presentation)
-                  (decoration-covers-p decoration line column))
-          return decoration))
+(defun %presentation-annotation-at (annotations index offset)
+  "ANNOTATIONS（最新的在前）里覆盖 (INDEX, OFFSET)、且 :PRESENTATION 是文档内容的那一条。
 
-(defun %document-line-elements (buffer line-number items decorations)
-  "One line's document elements: plain runs, decorated objects, and non-character items.
+  最新的在前，所以第一个命中的就是叠在最上面的；这与旧实现
+  （%LINE-PRESENTATION-DECORATION 把一行上的装饰反过来找）挑的是同一条。"
+  (let ((position (doc:make-document-position index offset)))
+    (loop for annotation in annotations
+          for presentation = (getf (doc:annotation-attributes annotation)
+                                   :presentation)
+          when (and presentation
+                    (document-decoration-presentation-p presentation)
+                    (doc:annotation-covers-p annotation position))
+            return annotation)))
 
-DECORATIONS are the line's decorations, oldest first.  A run covered by a
-decoration that answers DOCUMENT-DECORATION-PRESENTATION-P becomes one object
-(see DOCUMENT-DECORATION-OBJECT); everything else stays plain characters."
-  (let ((elements '())
-        (run '()))
-    (labels ((flush ()
-               (when run
-                 (push (coerce (nreverse run) 'string) elements)
-                 (setf run '())))
-             (push-object (object)
-               (flush)
-               (push object elements)))
-      (loop with column = 0
-            with count = (length items)
-            while (< column count)
-            do (let ((item (aref items column)))
-                 (cond
-                   ((not (characterp item))
-                    (push-object item)
-                    (incf column))
-                   ((null (%line-presentation-decoration
-                           decorations line-number column))
-                    (push item run)
-                    (incf column))
-                   (t
-                    (let* ((decoration
-                             (%line-presentation-decoration
-                              decorations line-number column))
-                           (presentation
-                             (getf (decoration-attributes decoration)
-                                   :presentation))
-                           (span '()))
-                      ;; The same decoration over consecutive characters is one run.
-                      (loop while (and (< column count)
-                                       (characterp (aref items column))
-                                       (eq (%line-presentation-decoration
-                                            decorations line-number column)
-                                           decoration))
-                            do (push (aref items column) span)
-                               (incf column))
-                      (flush)
-                      (let ((object (document-decoration-object
-                                     presentation
-                                     (coerce (nreverse span) 'string))))
-                        (if object
-                            (push object elements)
-                            ;; The extension says this decoration is not document
-                            ;; content: keep the characters as plain text.
-                            (push (coerce (nreverse span) 'string) elements))))))))
-      (flush)
+(defun %text-run-elements (node index annotations)
+  "一个文本 run 的页面元素：普通子串，加上被文档性 presentation 覆盖的 span
+合回的那个扩展对象。
+
+对象用**当前正文**重建（DOCUMENT-DECORATION-OBJECT），不是用注解创建时那份；
+在富文本 run 中间打过字，存出去的必须是现在这段字。"
+  (let ((text (doc:node-text node))
+        (elements '()))
+    (labels ((annotation-at (offset)
+               (%presentation-annotation-at annotations index offset))
+             (emit (element)
+               (push element elements)))
+      (loop with start = 0
+            with length = (length text)
+            while (< start length)
+            do (let ((annotation (annotation-at start)))
+                 (if (null annotation)
+                     (let ((end start))
+                       (loop while (and (< end length) (null (annotation-at end)))
+                             do (incf end))
+                       (emit (subseq text start end))
+                       (setf start end))
+                     (let ((end start))
+                       ;; 同一个注解覆盖的连续字符算一个对象；行内对象本来就会
+                       ;; 把文本 run 截断。
+                       (loop while (and (< end length) (eq (annotation-at end) annotation))
+                             do (incf end))
+                       (emit (or (document-decoration-object
+                                  (getf (doc:annotation-attributes annotation)
+                                        :presentation)
+                                  (subseq text start end))
+                                 ;; 扩展说这条装饰不是文档内容：字符按普通文本留下。
+                                 (subseq text start end)))
+                       (setf start end)))))
       (nreverse elements))))
+
+(defun fragment-document-elements (fragment)
+  "FRAGMENT 作为 `.eik` 写的页面元素序列：字符串、`:LINE` 与对象。
+
+这是 **document 层**的序列化，不是 Cluffer 的：节点给出文本与行内对象，扩展认领
+（:PRESENTATION）的注解合回扩展自己的对象。纯文本缓冲区没有这种注解，于是就是退化的
+document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的注解（语法颜色、诊断）
+是视图状态，不写出去。"
+  (let ((elements '())
+        (annotations (doc:document-fragment-annotations fragment)))
+    (labels ((emit (element)
+               (push element elements)))
+      (loop for node in (doc:document-fragment-nodes fragment)
+            for index from 0
+            do (case (doc:node-kind node)
+                 (:text
+                  ;; 反着 push 这一段 run 的元素：ELEMENTS 全程是倒序、最后
+                  ;; 统一 NREVERSE，所以这里反着来正好还原顺序。
+                  (dolist (element (reverse (%text-run-elements
+                                             node index annotations)))
+                    (emit element)))
+                 (:line-break (emit :line))
+                 (:inline-object (emit (doc:node-object node)))
+                 (t (error "写不进 .eik 的节点类型：~s。"
+                           (doc:node-kind node))))))
+    (nreverse elements)))
 
 (defun document-of-buffer (buffer)
   "BUFFER 的正文，当成一串文档对象：相邻的字符并成一个字符串，行与行之间是 `:LINE`，
-其余 item（公式、图片）就是对象本身，富文本装饰则合回一个富文本对象。
+其余 item（公式、图片）就是对象本身，富文本注解则合回一个富文本对象。
+
+**从 document 层投影**：先取整块缓冲区的 `document-fragment`（节点 + 注解），
+再把注解里能变成文档内容的 `:PRESENTATION` 合回对象（见
+DOCUMENT-DECORATION-OBJECT）。纯文本缓冲区没有这种注解，于是就是退化的 document
+—— 文本 run 加 `:LINE`。这样 `.eik` 写的是 document 的规范序列，而不是 Cluffer
+的行/装饰细节。
 
 这是 INSERT-DOCUMENT 吃的那个序列（界面层），也是写 `.eik` 的第一步（第二步是
-DOCUMENT-FORM，把对象变成可运行的形式）。
+DOCUMENT-FORM，把对象变成可运行的形式）。同一份正文只有一种分法（字符尽量并成一段），
+所以拿它比改动是可靠的（见 BUFFER-MODIFIED-P）。"
+  (fragment-document-elements (doc:document-fragment buffer)))
 
-**装饰也参与**：富文本在缓冲区里是字符 + 装饰（见 RICH-TEXT.LISP），只看 cluffer item
-会把样式静默丢掉；所以每一行先问一遍覆盖该列的最上层装饰，能变成文档元素（见
-DOCUMENT-DECORATION-OBJECT）就把那一段字符合成一个对象，不能就按普通字符。
-
-**规范的**：同一份正文只有一种分法（字符尽量并成一段），所以拿它比改动是可靠的
-（见 BUFFER-MODIFIED-P）。"
-  (let ((text (eikonal.cluffer:buffer (edit:point buffer)))
-        (document '()))
-    (loop for index from 0 below (eikonal.cluffer:line-count text)
-          for line = (eikonal.cluffer:find-line text index)
-          do (when (plusp index)
-               (push :line document))
-             (dolist (element
-                       (%document-line-elements
-                        buffer index
-                        (eikonal.cluffer:items line)
-                        (line-decoration-list buffer index)))
-               (push element document)))
-    (nreverse document)))
 ;;; ---------------------------------------------------------------------------
 ;;; 元素 → 可运行的形式
 ;;; ---------------------------------------------------------------------------

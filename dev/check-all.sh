@@ -18,23 +18,27 @@
 #   4. --full only: dev/audits/check-document-model.lisp
 #        The EIKONAL.DOCUMENT protocol: nodes, positions/ranges, insert/delete/
 #        replace, annotations, fragments, and the buffer projection (no window).
-#   5. --full only: dev/audits/check-chat-harness.lisp
+#   5. --full only: dev/audits/check-document-eik.lisp
+#        Phase 2: the annotation protocol on buffers and `.eik` as the document
+#        layer's serialization (rich text styles/links, formulas, images,
+#        buffer-modified-p; no network, no window).
+#   6. --full only: dev/audits/check-chat-harness.lisp
 #        The editor/harness wiring audit (scripted adapter, no network).
-#   6. --full only: dev/audits/check-editor-tools.lisp
+#   7. --full only: dev/audits/check-editor-tools.lisp
 #        The editor bridge -> dsh tool wiring audit (unsaved buffers, no window).
-#   7. --full only: dev/audits/check-image-object.lisp
+#   8. --full only: dev/audits/check-image-object.lisp
 #        The image object's persistence and placeholder metrics (no bitmap reader).
-#   8. --full only: dev/audits/check-chat-transcript-pane.lisp
+#   9. --full only: dev/audits/check-chat-transcript-pane.lisp
 #        The buffer-backed chat pane's rich view (Markdown / code card / table /
 #        user bubble / live line), cursor, selection and fold logic (headless;
 #        rendering is covered by the dev/repl probes).
-#   9. --full only: dev/audits/check-isearch.lisp
+#  10. --full only: dev/audits/check-isearch.lisp
 #        C-s / C-r literal incremental search (input buffer and chat history),
 #        driven through the real command loop on an offscreen SDL window.
-#  10. --full only: dev/audits/check-help.lisp
+#  11. --full only: dev/audits/check-help.lisp
 #        The C-h help system (help buffer, links, describe-*, apropos, history),
 #        driven through the real command loop on an offscreen SDL window.
-#  11. --full only: dev/audits/check-plugins.lisp + check-markdown.lisp
+#  12. --full only: dev/audits/check-plugins.lisp + check-markdown.lisp
 #        Plugin discovery/manifest/API version/lifecycle/load-unload, the public
 #        EIKONAL.API surface, M-x list-plugins, and the Markdown plugin's mode and
 #        file-type wiring.
@@ -45,40 +49,43 @@ eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 dsh="$workspace/cl-deepseek-harness"
 
-echo "=== 1/11 umbrella freshness ==="
+echo "=== 1/12 umbrella freshness ==="
 python3 "$dsh/tools/generate-umbrellas.py" --check
 
-echo "=== 2/11 structure: umbrellas, editor, host split ==="
+echo "=== 2/12 structure: umbrellas, editor, host split ==="
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 
-echo "=== 3/11 editor build (no window) ==="
+echo "=== 3/12 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_RUN=0 ./run.sh ) | tail -n 4
 
 if [ "${1:-}" = "--full" ]; then
-    echo "=== 4/11 document model audit ==="
+    echo "=== 4/12 document model audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-document-model.lisp ) \
         | grep -E '@@@' | tail -n 3
-    echo "=== 5/11 chat backend audit ==="
+    echo "=== 5/12 document eik audit ==="
+    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-document-eik.lisp ) \
+        | grep -E '@@@' | tail -n 3
+    echo "=== 6/12 chat backend audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-harness.lisp ) | tail -n 3
-    echo "=== 6/11 editor tools audit ==="
+    echo "=== 7/12 editor tools audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-editor-tools.lisp ) | tail -n 3
-    echo "=== 7/11 image object audit ==="
+    echo "=== 8/12 image object audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-image-object.lisp ) | tail -n 3
-    echo "=== 8/11 chat transcript pane audit ==="
+    echo "=== 9/12 chat transcript pane audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-transcript-pane.lisp ) | tail -n 3
-    echo "=== 9/11 isearch audit ==="
+    echo "=== 10/12 isearch audit ==="
     ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-isearch.lisp ) \
         | grep -E '@@@' | tail -n 3
-    echo "=== 10/11 help audit ==="
+    echo "=== 11/12 help audit ==="
     ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp ) \
         | grep -E '@@@' | tail -n 3
-    echo "=== 11/11 plugin audits ==="
+    echo "=== 12/12 plugin audits ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-plugins.lisp ) \
         | grep -E '@@@' | tail -n 3
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-markdown.lisp ) \
         | grep -E '@@@' | tail -n 3
 else
-    echo "=== 4/11 … 11/11 skipped (pass --full for the audits) ==="
+    echo "=== 4/12 … 12/12 skipped (pass --full for the audits) ==="
 fi
 
 echo "=== CHECK-ALL-OK ==="

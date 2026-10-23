@@ -12,10 +12,13 @@
 ;;; document protocol immediately.  That is the point of the adapter - the
 ;;; migration must not create a second truth (document-model.md section 1.2).
 ;;;
-;;; The write half of the protocol signals DOCUMENT-IMMUTABLE-ERROR for a
-;;; buffer: until Phase 1, the buffer's own commands (and the undo/decoration
-;;; arithmetic beside them) own every edit, and a second write path would
-;;; bypass undo and the decoration adjustments.
+;;; The NODE write half of the protocol signals DOCUMENT-IMMUTABLE-ERROR for a
+;;; buffer: the buffer's own commands (and the undo/decoration arithmetic beside
+;;; them) own every edit, and a second write path would bypass undo and the
+;;; decoration adjustments.  Annotations are the other half and they ARE
+;;; writable: decorations are the transitional implementation of the annotation
+;;; protocol (document-model.md section 2.5), so DOCUMENT-ADD-ANNOTATION and
+;;; DOCUMENT-CLEAR-ANNOTATIONS go straight to them.
 ;;;
 ;;; Mapping a decoration endpoint needs the node index of its line.  Walking
 ;;; every preceding line once per endpoint is quadratic in the buffer and was
@@ -152,6 +155,31 @@ that line's line break, which is the same gap the document protocol uses."
           when (doc:position< start end)
             collect (doc:make-annotation start end
                                          (decoration-attributes decoration)))))
+
+(defmethod doc:document-add-annotation ((buffer standard-buffer) annotation)
+  "Add ANNOTATION to BUFFER by writing the decoration for its span.
+
+This is the annotation half of the protocol, and unlike the node half it is
+writable: decorations are already the buffer's own representation of annotations
+(see DECORATIONS.LISP), and every consumer of the buffer sees them.  The
+annotation's document positions are translated to (line, column); a position that
+is not a gap inside BUFFER is a DOCUMENT-BOUNDARY-ERROR."
+  (multiple-value-bind (start-line start-column)
+      (document-position-buffer-location buffer (doc:annotation-start annotation))
+    (multiple-value-bind (end-line end-column)
+        (document-position-buffer-location buffer (doc:annotation-end annotation))
+      (unless (or (< start-line end-line)
+                  (and (= start-line end-line) (< start-column end-column)))
+        (error 'doc:document-boundary-error
+               :document buffer
+               :position (doc:annotation-start annotation)))
+      (add-decoration buffer start-line start-column end-line end-column
+                      (doc:annotation-attributes annotation))
+      buffer)))
+
+(defmethod doc:document-clear-annotations ((buffer standard-buffer))
+  "Remove every annotation of BUFFER; decorations are where they are stored."
+  (clear-decorations buffer))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Positions: (line, column) <-> document position

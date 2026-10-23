@@ -1,9 +1,10 @@
 # eikonal 文档模型（Document Model）
 
-> 2026-10-23。**Phase 0、Phase 1 已实现；Phase 2 未开始。** `eikonal.document` 已有
-> node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
-> 实现了它的**只读**投影（编辑仍走旧路径）；kill ring 已经存 `document-fragment`，
-> `C-w/M-w/C-y/M-y` 能把公式、图片与富文本跨缓冲区搬过去。
+> 2026-10-23。**Phase 0、Phase 1、Phase 2 已实现；Phase 3 未开始。** `eikonal.document`
+> 已有 node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
+> 实现了节点/位置的**只读**投影，注解则可读可写（decorations 是注解协议的过渡实现）；
+> kill ring 存 `document-fragment`；`.eik` 从 document 层（节点 + 注解）序列化，
+> 富文本样式/链接、公式与图片都能往返。
 >
 > 与 [design.md](design.md) 的关系：design.md 描述当前架构与近期路线，本文是它下面
 > 一层的**目标模型**。两者冲突时，以本文的目标模型为准，但迁移必须保持现有测试通过。
@@ -117,6 +118,13 @@ fragment 是 kill-ring、复制粘贴、拖放、插件间交换内容的通用�
 - 文本编辑时由 document 层统一平移；
 - renderer 只读 annotation，不自己维护样式表；
 - 长期可把稳定的属性并进节点，但 annotation 仍然适合“链接、拼写、诊断”这类覆盖层。
+
+**现状（2026-10-23，Phase 2）**：`decorations` 就是注解协议的过渡实现。缓冲区回答
+`DOCUMENT-ANNOTATIONS` / `DOCUMENT-ADD-ANNOTATION` / `DOCUMENT-CLEAR-ANNOTATIONS`：
+读是把 decoration 换算成 document position，写是反方向换算回 `(行,列)` 再落成
+decoration。节点那一半仍是只读（编辑走缓冲区自己的命令与 undo）。只有带
+`:PRESENTATION` 且扩展认领（`DOCUMENT-DECORATION-PRESENTATION-P`）的注解属于文档内容，
+会进 `.eik`；其余（语法高亮、诊断）是视图状态。
 
 ### 2.6 Transaction 与 Undo
 
@@ -238,9 +246,10 @@ eikonal.api / 插件
 **现状（2026-10-23）**：`code/document/` 已建 `eikonal.document`（`packages` /
 `protocol` / `annotation` / `fragment` / `simple-document`）。`transaction.lisp` 与
 `undo.lisp` 还没建，它们是 Phase 4；本节的结构图是目标，不是逐文件的现状清单。
-适配器在 `code/base/document-adapter.lisp`，只实现读的一半：节点/纯文本/区间/片段/
-注解都由 Cluffer 缓冲区现算，不复制正文；写的一半在缓冲区上报
-`DOCUMENT-IMMUTABLE-ERROR`，直到 Phase 1 把编辑也接过来。
+适配器在 `code/base/document-adapter.lisp`：节点/纯文本/区间/片段由 Cluffer 缓冲区
+现算，不复制正文；节点写入在缓冲区上报 `DOCUMENT-IMMUTABLE-ERROR`（编辑仍走旧命令
+与 undo），**注解可写**（落成 decorations）。`code/base/fragment-buffer.lisp` 负责
+粘贴方向（fragment → 缓冲区）。
 
 ## 6. 迁移路线
 
@@ -280,10 +289,26 @@ eikonal.api / 插件
 
 ### Phase 2：annotation 与 `.eik`
 
-- `decorations` 变成 annotation 协议的过渡实现。
-- 富文本样式、`:presentation`、链接统一走 span。
-- `.eik` 成为 document 的规范序列化；纯文本是退化 document。
-- 验收：`.eik` 往返、富文本样式、公式/图片位置不丢；`buffer-modified-p` 仍正确。
+**已实现（2026-10-23）。**
+
+- `decorations` 变成 annotation 协议的过渡实现：缓冲区可读、可加、可清注解，内部就是
+  decorations。
+- 富文本样式、`:presentation`、链接统一走 decoration/annotation 的 span。
+- `.eik` 成为 document 的规范序列化：`DOCUMENT-OF-BUFFER` 先取整块
+  `document-fragment`（节点 + 注解），再把带 `:PRESENTATION` 的注解合回对象；
+  纯文本就是只有文本 run 与 `:LINE` 的退化 document。
+- 验收：`.eik` 往返、富文本样式/链接、公式/图片位置不丢；`buffer-modified-p` 仍正确
+  —— 见 `dev/audits/check-document-eik.lisp`（33 项）与 `check-document-model`
+  （115 项）。
+
+实现时定下的边界：
+
+- **序列化读注解当前覆盖的正文**，不读 `:PRESENTATION` 对象里那份旧 TEXT；在富文本
+  中间打过字之后写出去的就是改过的正文。
+- **只有扩展认领的 `:PRESENTATION` 注解是文档内容**；没有 presentation 的注解
+  （语法颜色、诊断）不进 `.eik`，它们是视图状态。
+- **`.eik` 的形式不变**（仍是 `(eikonal.base:document 元素…)`），所以已有文件照常
+  可读；变的是它从哪一层投影出来。
 
 ### Phase 3：renderer 统一
 
@@ -310,7 +335,7 @@ eikonal.api / 插件
 | 现有 | 目标 |
 | --- | --- |
 | `standard-buffer` / Cluffer 行与 item | document 的 text 后端；item 仍是字符/对象 |
-| `decorations.lisp` | annotation 适配层，逐步统一 |
+| `decorations.lisp` | annotation 适配层（Phase 2 已接：注解读写都落在这里） |
 | `kill-ring.lisp`（字符串） | fragment 环 |
 | `undo.lisp`（Cluffer 原始编辑） | document 事务 + 过渡适配 |
 | `view/fundamental` | text-run / line / block renderer |

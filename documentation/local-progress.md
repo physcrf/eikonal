@@ -24,8 +24,9 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 「Lisp 编辑」那一摊随之作废；扩展入口 `eikonal.extensions` 现在是插件清单 + 加载器，语言支持作为插件加。
 下一阶段目标（2026-10-23）：**document 是唯一的持久 Lisp 对象序列，GUI 是它的投影，
 kill-ring 存 document-fragment**。Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）与
-Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）已落地；Phase 2（annotation
-与 `.eik`）是下一步，详见 [document-model.md](document-model.md)。
+Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）与 Phase 2（注解协议、
+`.eik` 从 document 层序列化）已落地；Phase 3（renderer 统一）是下一步，详见
+[document-model.md](document-model.md)。
 
 ## 1. 目标与边界
 
@@ -57,11 +58,12 @@ Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）已
   输入框、历史、`C-s`/`C-r` 搜索、状态行、打断、harness 后端（minimal/standard）、
   会话落盘与看门狗。
 - **插件**：`eikonal-plugin.sexp` 清单、`M-x list-plugins` / `load-plugin` / `unload-plugin`。
-- **document 模型**：⚠ Phase 0、Phase 1 已落地：`eikonal.document` 协议（node / position /
-  range / annotation / fragment + `simple-document`）、`standard-buffer` 的只读投影与
-  `BUFFER-FRAGMENT`；kill ring 存 fragment，公式/图片/富文本能跨缓冲区粘贴（66 项审计）。
-  Phase 2（annotation 与 `.eik`）见 `documentation/document-model.md` §6。
-- **审计**：`dev/audits/` 56 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
+- **document 模型**：⚠ Phase 0–2 已落地：`eikonal.document` 协议（node / position /
+  range / annotation / fragment + `simple-document`）；缓冲区节点只读投影 + 注解可写
+  （decorations 即注解实现）；kill ring 存 fragment，公式/图片/富文本跨缓冲区粘贴；
+  `.eik` 从 document 的节点 + 注解序列化（115 + 66 + 33 项审计）。Phase 3 见
+  `documentation/document-model.md` §6。
+- **审计**：`dev/audits/` 57 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
 
 逐条的时间、根因与当时的验证数字在 §8 的里程碑与 git 历史里；能力细节见
 `documentation/` 下各主题文档。
@@ -564,11 +566,48 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 - 跨行的单个注解会落成一条跨行 decoration；现有 decoration 调整只对单行 span 完整，
   在粘贴进来的多行 span 内部再编辑仍按 §6.3 的限制。
 
+### 6.9 注解协议与 `.eik` 序列化（2026-10-23，Phase 2）
+
+**注解协议**：`decorations` 现在明确是 `eikonal.document:annotation` 的过渡实现。缓冲区
+回答三个泛函数：
+
+- `DOCUMENT-ANNOTATIONS`：每条 decoration 换算成 document position（行,列 → 节点索引 +
+  run 内偏移），新的在前；
+- `DOCUMENT-ADD-ANNOTATION`：反方向换算，再 `ADD-DECORATION`；越界或不是边界的位置报
+  `DOCUMENT-BOUNDARY-ERROR`；
+- `DOCUMENT-CLEAR-ANNOTATIONS`：就是 `CLEAR-DECORATIONS`。
+
+节点写入仍是只读投影（编辑走旧命令与 undo），注解是唯一可写的半边 —— 这就是
+`document-model.md` §2.5 说的「过渡期保留 decorations 的语义，但换成一个协议」。
+
+**`.eik` 从 document 层序列化**：`DOCUMENT-OF-BUFFER` 不再直接扫 Cluffer 的行与装饰，
+而是取整块 `DOCUMENT-FRAGMENT`（节点 + 注解），再由 `FRAGMENT-DOCUMENT-ELEMENTS`：
+
+- 文本 run → 字符串，行间断行 → `:LINE`，行内对象（公式/图片）→ 对象本身；
+- 带 `:PRESENTATION` 且扩展认领的注解 → 用**当前正文**调
+  `DOCUMENT-DECORATION-OBJECT` 合回对象（富文本样式与 `:link` 都在对象属性里）；
+- 没有 presentation 的注解是视图状态（语法颜色、诊断），不写进去。
+
+`.eik` 的形式没变（仍是 `(eikonal.base:document 元素…)`），已有文件照常读；变的是它由
+哪一层投影出来。纯文本就是退化的 document：只有文本 run 与 `:LINE`。
+
+**验证**：`dev/audits/check-document-eik.lisp` 33 项全过 —— 纯文本退化、富文本样式/链接
+往返、公式与图片在元素序列和 item 列上的位置、注解协议可写可清、非文档性注解不进
+`.eik`、在富文本中间打字后写的是当前正文、`buffer-modified-p`（存盘后假 / 改动真 /
+撤销回假）、真文件 `load-document`；`check-document-model` 扩到 115 项。
+
+**仍然缺的**：
+
+- `.eik` 不写没有 `:PRESENTATION` 的注解；「链接、拼写、诊断」这类纯 span 还没有自己的
+  可序列化元素（要么扩展提供一个对象，要么等节点属性）。
+- `.eik` 仍是**页面**形式，不是 `simple-document` 本身；两者要到后面的阶段才合一。
+
 ## 7. 下一步（按性价比）
 
-1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 1（kill ring
-   存 fragment、公式/图片/富文本跨缓冲区）已完成；下一步是 Phase 2：把 decorations
-   收敛成 annotation、`.eik` 变成 document 的规范序列化。
+1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 2（注解协议、
+   `.eik` 从 document 层序列化）已完成；下一步是 Phase 3：加 `render-node` /
+   `node-metrics` 注册表，让 fundamental view 变成 text-run renderer，聊天/帮助/插件列表
+   逐步变成 document view。
 2. query-replace 与正则搜索。
 3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
@@ -605,7 +644,7 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
-| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计） |
+| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计） |
 
 ### 最近保留的具体条目
 

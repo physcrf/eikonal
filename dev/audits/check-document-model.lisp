@@ -12,7 +12,8 @@
 ;;;     快照不受原文档后续编辑影响、拼接（连续 kill 的单位）；
 ;;;   * 缓冲区适配：Cluffer 缓冲区投影成节点序列（行内对象 = 一个节点）、
 ;;;     (行,列) 与 document position 双向往返、装饰变成注解、旧编辑路径的改动
-;;;     立刻可见，以及「缓冲区是只读投影」——从 document 侧改写要报错；
+;;;     立刻可见；节点改写要从 document 侧拒绝（缓冲区仍是只读投影），注解则可写
+;;;     （DECORATIONS 就是注解协议的过渡实现）；
 ;;;   * `.eik` 页面元素到节点的桥（MAKE-NODE-FROM-ELEMENT / DOCUMENT-FROM-ELEMENTS）。
 ;;;
 ;;;   sbcl --non-interactive --load check-document-model.lisp
@@ -521,12 +522,24 @@
   (check "缓冲区是只读投影：从 document 侧删除报错"
          (immutable-error-p
           (lambda () (eikonal.document:document-delete
-                      buffer (rng (pos 0 0) (pos 1 0))))))
-  (check "缓冲区是只读投影：加注解报错"
-         (immutable-error-p
-          (lambda () (eikonal.document:document-add-annotation
-                      buffer (eikonal.document:make-annotation
-                              (pos 0 0) (pos 1 0) '()))))))
+                      buffer (rng (pos 0 0) (pos 1 0)))))))
+
+(let ((buffer (make-buffer "abcdef")))
+  (eikonal.document:document-add-annotation
+   buffer
+   (eikonal.document:make-annotation (pos 0 1) (pos 0 4) '(:ink :red)))
+  (check "通过 annotation 协议给缓冲区加注解"
+         (= (length (eikonal.document:document-annotations buffer)) 1))
+  (check "注解协议加的注解写成了 decoration"
+         (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+           (and (= (eikonal.base:decoration-start-column decoration) 1)
+                (= (eikonal.base:decoration-end-column decoration) 4)
+                (equal (eikonal.base:decoration-attributes decoration)
+                       '(:ink :red)))))
+  (eikonal.document:document-clear-annotations buffer)
+  (check "clear-annotations 清掉注解（也就是 decorations）"
+         (and (null (eikonal.document:document-annotations buffer))
+              (null (eikonal.base:buffer-decorations buffer)))))
 
 (let ((buffer (make-buffer "abcdef")))
   (eikonal.base:add-decoration buffer 0 1 0 4 '(:ink :red))

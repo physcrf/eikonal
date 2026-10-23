@@ -1,9 +1,10 @@
 # eikonal 设计框架与路线图
 
 > 2026-10-23。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
-> document 模型 Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）与 Phase 1
-> （kill ring 存 fragment、公式/图片/富文本跨缓冲区）也已落地，细节状态以
-> [local-progress.md](local-progress.md) 和代码为准。
+> document 模型 Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）、Phase 1
+> （kill ring 存 fragment、公式/图片/富文本跨缓冲区）与 Phase 2（注解协议可写、
+> `.eik` 从 document 层序列化）也已落地，细节状态以 [local-progress.md](local-progress.md)
+> 和代码为准。
 >
 > **下一阶段的目标模型**见 [document-model.md](document-model.md)：document 是唯一的
 > 持久对象序列，GUI 是它的投影，kill-ring 存 fragment。本文 §6 的主线已经按这个方向
@@ -295,7 +296,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴仍走字符串 |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区只读投影 + 113 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）；Phase 2–5 见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区只读投影 + 115 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）；Phase 3–5 见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -317,8 +318,9 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 2. **Phase 1 / fragment + kill-ring（已完成 2026-10-23）**：kill-ring 条目是
    `document-fragment` + 纯文本投影；`C-w/M-w/C-y/M-y` 支持混合文本、公式、图片、
    富文本。这是第一个闭环，也是“连续 Lisp 对象”最直接的验证。
-3. **Phase 2 / annotation 与 `.eik`**：`decorations` 收敛成 annotation 协议；富文本样式、
-   `:presentation`、链接统一走 span；`.eik` 成为 document 的规范序列化。
+3. **Phase 2 / annotation 与 `.eik`（已完成 2026-10-23）**：`decorations` 收敛成
+   annotation 协议（缓冲区可读/加/清注解）；富文本样式、`:presentation`、链接统一走
+   span；`.eik` 从 document 的节点 + 注解序列化，纯文本是退化 document。
 
 验收：`check-all.sh --full` 保持通过；新增协议测试；跨缓冲区复制公式/富文本；`.eik`
 往返不丢样式与对象。
