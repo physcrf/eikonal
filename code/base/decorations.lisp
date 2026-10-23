@@ -84,6 +84,13 @@ BUFFER.
   (:method ((buffer t)) '())
   (:method ((buffer decorated-buffer-mixin)) (decorations buffer)))
 
+(defun (setf buffer-decorations) (new-value buffer)
+  "Replace BUFFER's decoration list wholesale (a caller that knows the text
+layout did not change, e.g. an in-place case transform)."
+  (if (typep buffer 'decorated-buffer-mixin)
+      (setf (decorations buffer) new-value)
+      new-value))
+
 (defgeneric consume-decoration-change (buffer &optional seen)
   (:documentation
    "The smallest line whose decorations changed since SEEN, plus a fresh version

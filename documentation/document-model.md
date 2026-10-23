@@ -161,8 +161,9 @@ undo 历史本身升到 document 级。
 `DOCUMENT-INSERT`（装饰按 document 的字符串插入映射平移，与粘贴同一条规则）。
 `INSERT-DOCUMENT`（`.eik`/对象插入，含公式/图片/富文本）、`INSERT-CHARACTERS`（帮助、
 编辑工具）与补全替换也都改走 `INSERT-NODES-AT-CURSOR` → 节点/`DOCUMENT-REPLACE`；
-只剩大小写变换等 `TRANSFORM-TABLE` 与聊天输入框还直接驱动 text.editing。undo 仍是
-Cluffer 的，缓冲区编辑还没有被 document 事务包住。所以 Phase 4 的验收「所有编辑走
+只剩表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与 `CHAT-INPUT-CLEAR` 的整块
+清空还直接驱动 text.editing。undo 仍是 Cluffer 的，缓冲区编辑还没有被 document 事务
+包住。所以 Phase 4 的验收「所有编辑走
 事务」尚未达成，协议层先立在 `SIMPLE-DOCUMENT` 上。
 
 ## 3. Kill ring
@@ -278,9 +279,11 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 编辑命令**绝大多数**改用这条写路径：删除（`COM-DELETE`）调 `DOCUMENT-DELETE`；
 打字（`COM-INSERT-ITEM` / `COM-OPEN-LINE`）调 `DOCUMENT-INSERT`；`.eik`/对象插入
 （`INSERT-CHARACTERS`、`INSERT-DOCUMENT-OBJECT`）、帮助/编辑工具与补全替换都改走
-`INSERT-NODES-AT-CURSOR`（共享节点 -> item 与装饰算术）。只剩 `TRANSFORM-TABLE`
-（大小写变换、注释等）和聊天输入框还直接驱动 text.editing/Cluffer；undo 也还是
-Cluffer 的，所以 Phase 4 的「所有编辑走事务」仍差最后一段。
+`INSERT-NODES-AT-CURSOR`（共享节点 -> item 与装饰算术）；大小写变换（`COM-CHANGE-CASE`）
+按区间取文本、`DOCUMENT-REPLACE` 回去（装饰原样放回），`ALIGN-CURSORS` 与聊天输入框
+的整段替换也走节点插入。只剩表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与
+`CHAT-INPUT-CLEAR` 的整块清空还直接驱动 text.editing/Cluffer；undo 也还是 Cluffer 的，
+所以 Phase 4 的「所有编辑走事务」仍差最后一段。
 
 ## 6. 迁移路线
 
@@ -395,8 +398,10 @@ Cluffer 的，所以 Phase 4 的「所有编辑走事务」仍差最后一段。
   插入映射）。
 - 已扩展：`.eik`/对象插入（公式/图片/富文本）、帮助与编辑工具的 `INSERT-CHARACTERS`、
   补全替换都改走 `INSERT-NODES-AT-CURSOR` / `DOCUMENT-REPLACE`。
-- 还没做：`TRANSFORM-TABLE` 与聊天输入框、把命令包进 document 事务、以及「连续打字
-  合并」——undo 仍是 Cluffer 的。
+- 已扩展：大小写变换（按区间换文本、装饰原样放回）、`ALIGN-CURSORS`、聊天输入框的
+  整段替换也走 document 写路径。
+- 还没做：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与 `CHAT-INPUT-CLEAR`
+  的整块清空、把命令包进 document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
 
 ### Phase 5：chat document + 插件 API v2
 

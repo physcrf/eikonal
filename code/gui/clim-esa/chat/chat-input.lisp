@@ -412,7 +412,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
 (defun chat-input-set-text (buffer text)
   "把输入框缓冲区的内容整个换成 TEXT，光标留在**末尾**（翻出来就能接着改）。"
   (chat-input-clear buffer)
-  (edit:insert-items (edit:point buffer) text)
+  (insert-characters buffer (edit:point buffer) text)
   text)
 
 (defun chat-input-history (frame direction)

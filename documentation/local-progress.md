@@ -695,8 +695,9 @@ document 写路径（`COM-DELETE` → `DOCUMENT-DELETE`；`COM-INSERT-ITEM` /
 （公式、图片、富文本、帮助文本）→ `INSERT-NODES-AT-CURSOR`；补全替换 →
 `DOCUMENT-REPLACE`）。装饰平移统一由 document 层做（多 item 单位不再把 span 留在旧
 位置；打字和粘贴共用字符串插入映射）。
-**还没做**：`TRANSFORM-TABLE`（大小写变换、注释等）与聊天输入框仍直接驱动
-text.editing；把命令包进 document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
+**还没做**：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令与
+`CHAT-INPUT-CLEAR` 的整块清空仍直接驱动 text.editing；把命令包进 document 事务、以及
+「连续打字合并」——undo 仍是 Cluffer 的。
 
 ### 6.12 缓冲区成为可写的 document 后端（2026-10-23）
 
@@ -731,8 +732,12 @@ text.editing；把命令包进 document 事务、以及「连续打字合并」�
 `inline-object` 节点；富文本、帮助文本、编辑工具的字符串替换因此一起走 document 层。
 补全的区间替换改成 `DOCUMENT-REPLACE`（节点 -> item、装饰平移、只读检查在 document
 层）。`COM-COPY` 仍走 `EDIT:PERFORM 'COPY`（它只更新 text.editing 自己的
-insertion-stack）；`TRANSFORM-TABLE` 与聊天输入框仍直接驱动 text.editing；表达式单位
-还没有对应的节点区间，继续走旧路径。
+insertion-stack）。大小写变换也改走 `DOCUMENT-REPLACE`：按单位算出区间、取区间文本、
+按 Emacs 的 down/up/capital 规则变换、替换回去；因为大小写不改变字符数与换行数，替换
+前后把 decoration 列表原样放回（否则整段替换会把跨过它的 span 剪掉）。`ALIGN-CURSORS`
+的空格与聊天输入框的整段替换走 `INSERT-NODES-AT-CURSOR`。表达式结构变换/transpose 与
+`CHAT-INPUT-CLEAR` 仍直接驱动 text.editing；表达式单位也还没有对应的节点区间，继续走
+旧路径。
 
 **revision**：缓冲区现在有真正的 `DOCUMENT-REVISION`——四个 Cluffer 原语的 `:AROUND`
 各 +1（不再是只有整块替换才动的 `CHANGE-GENERATION`），所以视图/缓存可以便宜地问
