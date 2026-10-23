@@ -34,7 +34,7 @@
 (defun empty-context ()
   (eikonal.editor.base:make-render-context))
 
-(defun render-document (document width height &key (x 10) (y 10))
+(defun render-document (document width height &key (x 10) (y 10) wrap-width)
   "把 DOCUMENT 画进位图。回答 (values pattern 画出的宽 画出的高 行高)。"
   (let (drawn-width drawn-height line-height)
     (let ((pattern
@@ -44,7 +44,8 @@
                     (eikonal.clim:text-style-height
                      (eikonal.clim:medium-text-style stream) stream))
               (multiple-value-setq (drawn-width drawn-height)
-                (eikonal.editor.base:draw-document document stream :x x :y y)))))
+                (eikonal.editor.base:draw-document document stream :x x :y y
+                                                   :width wrap-width)))))
       (values pattern drawn-width drawn-height line-height))))
 
 (defun count-colour (pattern predicate)
@@ -275,6 +276,36 @@
                     (+ 10 (* 2 (eikonal.clim:text-style-height
                                 (eikonal.clim:medium-text-style stream) stream)))))))
            (plusp (count-colour pattern #'dark-p)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5b. 软换行：给了 WIDTH 才换
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (make-document
+                  "one two three four five six seven eight nine ten eleven twelve"))
+       (plain (multiple-value-list (render-document document 600 200)))
+       (wrapped (multiple-value-list
+                 (render-document document 600 200 :wrap-width 100))))
+  (check "没有 WIDTH 时不换行：一行高"
+         (= (third plain) (fourth plain))
+         (format nil "h=~s lh=~s" (third plain) (fourth plain)))
+  (check "给了 WIDTH 就按词换行：行数变多"
+         (> (third wrapped) (fourth wrapped))
+         (format nil "h=~s lh=~s" (third wrapped) (fourth wrapped)))
+  (check "换行后的行宽不超过限制"
+         (<= (second wrapped) 100)
+         (format nil "w=~s" (second wrapped))))
+
+(let* ((document (make-document
+                  "supercalifragilisticexpialidocious-supercalifragilisticexpialidocious"))
+       (wrapped (multiple-value-list
+                 (render-document document 400 200 :wrap-width 80))))
+  (check "比整行还宽的一个词按字符断"
+         (> (third wrapped) (fourth wrapped))
+         (format nil "h=~s lh=~s" (third wrapped) (fourth wrapped)))
+  (check "按字符断后行宽仍不超过限制"
+         (<= (second wrapped) 80)
+         (format nil "w=~s" (second wrapped))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 同一个 document 画两遍：像素/度量一致，document 不变

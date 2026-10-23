@@ -340,67 +340,126 @@ ascent 在基线以上，descent 在基线以下。")
              (incf cursor-x item-width))))))
     (values width (+ line-top ascent descent))))
 
-(defun draw-document (document stream &key (x 0) (y 0) annotations)
+(defun draw-document (document stream &key (x 0) (y 0) annotations width)
   "把 DOCUMENT 画在 STREAM 上，左上角 (X, Y)；回答 (values 宽 高)。
 
-和编辑区的视图不同，这里没有软换行、也没有光标：它只负责把节点序列按行摆出来，
-给面板（聊天、帮助、插件列表）以后用。
+WIDTH 给了就做软换行：文本按词断开，词比整行还宽时按字符断；行内对象尽量不拆，
+放不下就换行。WIDTH 为 NIL 时一行到底（审计与旧的调用方式）。
 
 ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成每一段的样式/颜色/
 底色/presentation。文本 run 会在注解端点处切开，所以同一个 run 里可以有多段样式。
 
-块级节点还没有排版（DRAW-DOCUMENT 遇到 :BLOCK 会报错）；缓冲区里也还没有块节点。"
+块级节点先封口当前行，再按自己的 METRICS/RENDER-NODE 整块占位（块内部的行由块自己
+排，不受这里的 WIDTH 影响）。"
   (let* ((annotations (or annotations
                           (eikonal.document:document-annotations document)))
          (default-style (eikonal.clim:medium-text-style stream))
          (default-height (eikonal.clim:text-style-height default-style stream))
          (line-items '())              ; 这一行待画的东西（倒序）
+         (line-width 0)
          (line-x x)
          (line-top y)
          (max-width 0))
     (flet ((flush ()
-             (multiple-value-bind (line-width new-top)
+             (multiple-value-bind (drawn-width new-top)
                  (%flush-document-line stream line-items line-x line-top
                                        default-height)
-               (setf max-width (max max-width line-width)
+               (setf max-width (max max-width drawn-width)
                      line-top new-top
-                     line-items '()))))
-      (loop for node in (eikonal.document:document-nodes document)
-            for index from 0
-            do (ecase (eikonal.document:node-kind node)
-                 (:text
-                  (let* ((text (eikonal.document:node-text node))
-                         (breakpoints (%run-breakpoints node index annotations)))
-                    (loop for (start end) on breakpoints
-                          while end
-                          do (let* ((segment (subseq text start end))
-                                    (context (%render-context-at node index start
-                                                                 annotations))
-                                    (style (render-context-text-style context)))
-                               (multiple-value-bind (width ascent descent)
-                                   (text-render-metrics segment stream style)
-                                 (push (list :text segment context width
-                                             ascent descent)
-                                       line-items))))))
-                 (:line-break
-                  (flush))
-                 (:inline-object
-                  (let ((object (eikonal.document:node-object node)))
-                    (multiple-value-bind (width ascent descent)
-                        (inline-object-metrics object stream)
-                      (push (list :object object nil width ascent descent)
-                            line-items))))
-                 (:block
-                  ;; 块是块级的：先把当前行封口，再把它整块画在下一行上。
-                  ;; 块自己的 METRICS/RENDER-NODE 已经按子节点竖叠实现，这里只负责
-                  ;; 占位与推进 LINE-TOP。
-                  (when line-items (flush))
-                  (let ((context (%render-context-at node index 0 annotations)))
-                    (multiple-value-bind (block-width block-ascent block-descent)
-                        (node-metrics node stream context)
-                      (declare (ignore block-descent))
-                      (render-node node stream context line-x (+ line-top block-ascent))
-                      (setf max-width (max max-width block-width))
-                      (incf line-top block-ascent))))))
-      (flush)
-      (values max-width (- line-top y)))))
+                     line-items '()
+                     line-width 0))))
+      (labels ((space-char-p (character)
+                 (member character '(#\Space #\Tab) :test #'char=))
+               (chunks (text)
+                 "按「词 + 尾随空白」切 TEXT；开头的空白自己成一个 chunk。"
+                 (let ((result '())
+                       (length (length text)))
+                   (loop with start = 0
+                         while (< start length)
+                         do (let* ((word-end (or (position-if #'space-char-p text
+                                                              :start start)
+                                                 length))
+                                   (chunk-end (if (< word-end length)
+                                                  (or (position-if-not
+                                                       #'space-char-p text
+                                                       :start word-end)
+                                                      length)
+                                                  length)))
+                              (push (subseq text start chunk-end) result)
+                              (setf start chunk-end)))
+                   (nreverse result)))
+               (push-item (text context item-width ascent descent)
+                 (push (list :text text context item-width ascent descent)
+                       line-items)
+                 (incf line-width item-width))
+               (push-chunk (chunk context)
+                 (let* ((style (render-context-text-style context))
+                        (chunk-width (nth-value
+                                      0 (text-render-metrics chunk stream style))))
+                   (cond ((<= (+ line-width chunk-width) width)
+                          (multiple-value-bind (item-width ascent descent)
+                              (text-render-metrics chunk stream style)
+                            (push-item chunk context item-width ascent descent)))
+                         ((and line-items (plusp line-width))
+                          (flush)
+                          (push-chunk chunk context))
+                         (t
+                          ;; 词比整行还宽：按字符断。
+                          (loop for character across chunk
+                                do (let ((piece (string character)))
+                                     (multiple-value-bind
+                                           (item-width ascent descent)
+                                         (text-render-metrics piece stream style)
+                                       (when (and line-items
+                                                  (> (+ line-width item-width) width))
+                                         (flush))
+                                       (push-item piece context item-width
+                                                  ascent descent))))))))
+               (push-text (text context)
+                 (let* ((style (render-context-text-style context))
+                        (text-width (nth-value
+                                     0 (text-render-metrics text stream style))))
+                   (if (or (null width)
+                           (<= (+ line-width text-width) width))
+                       (multiple-value-bind (item-width ascent descent)
+                           (text-render-metrics text stream style)
+                         (push-item text context item-width ascent descent))
+                       (dolist (chunk (chunks text))
+                         (push-chunk chunk context))))))
+        (loop for node in (eikonal.document:document-nodes document)
+              for index from 0
+              do (ecase (eikonal.document:node-kind node)
+                   (:text
+                    (let* ((text (eikonal.document:node-text node))
+                           (breakpoints (%run-breakpoints node index annotations)))
+                      (loop for (start end) on breakpoints
+                            while end
+                            do (let* ((segment (subseq text start end))
+                                      (context (%render-context-at node index start
+                                                                   annotations)))
+                                 (push-text segment context)))))
+                   (:line-break
+                    (flush))
+                   (:inline-object
+                    (let ((object (eikonal.document:node-object node)))
+                      (multiple-value-bind (object-width object-ascent object-descent)
+                          (inline-object-metrics object stream)
+                        (when (and width line-items
+                                   (> (+ line-width object-width) width))
+                          (flush))
+                        (push (list :object object nil object-width
+                                    object-ascent object-descent)
+                              line-items)
+                        (incf line-width object-width))))
+                   (:block
+                    (when line-items (flush))
+                    (let ((context (%render-context-at node index 0 annotations)))
+                      (multiple-value-bind (block-width block-ascent block-descent)
+                          (node-metrics node stream context)
+                        (declare (ignore block-descent))
+                        (render-node node stream context line-x
+                                     (+ line-top block-ascent))
+                        (setf max-width (max max-width block-width))
+                        (incf line-top block-ascent))))))
+        (flush)
+        (values max-width (- line-top y))))))

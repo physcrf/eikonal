@@ -347,7 +347,8 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
   “怎么画文本”；
 - `DRAW-DOCUMENT`：直接把 document 的节点序列画到流上，注解按 span 解析成
   样式/颜色/底色/presentation，文本 run 在注解端点处切开；块级节点按自己的
-  `NODE-METRICS` / `RENDER-NODE` 整块占位（行内横排、LINE-BREAK 换行）；还没有软换行。
+  `NODE-METRICS` / `RENDER-NODE` 整块占位（行内横排、LINE-BREAK 换行）；给了
+  `:WIDTH` 就软换行（按词断，词比整行宽再按字符断）。
 - 只读 **document 窗口**（`code/gui/clim-esa/document-window.lisp`）：
   `M-x show-document-window` 把当前缓冲区或一个 document 开到一个独立窗口，窗格里
   就是 `DRAW-DOCUMENT`；源是缓冲区的**引用**，每次重画现读，没有副本。带逐像素滚动
@@ -356,9 +357,9 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
 - **插件列表**已经默认是 document view：`M-x list-plugins` 打开一个 builder 窗口，
   每次 `g` 从注册表现建 `simple-document`（表头是加粗的 text-run），不再有
   `*Plugins*` 缓冲区、没有列表的副本。
-- 验收这一半：`dev/audits/check-render-nodes.lisp`（22 项）—— 度量、文本墨迹、
+- 验收这一半：`dev/audits/check-render-nodes.lisp`（27 项）—— 度量、文本墨迹、
   两行排版、注解颜色/底色、行内对象、block（度量 + `DRAW-DOCUMENT` 块级排版）、同一个
-  document 画两遍像素一致且 document 不变；`dev/audits/check-document-window.lisp`（19 项）—— 窗口/窗格接线、
+  document 画两遍像素一致且 document 不变；软换行按词/按字符断，行宽不超过限制；`dev/audits/check-document-window.lisp`（19 项）—— 窗口/窗格接线、
   源是引用、标题、内容高度、滚动与夹取、document 源、builder 源、退出；
   `check-plugins` 里另有 3 项验插件列表是 document。
 
@@ -368,7 +369,8 @@ Phase 4 的「所有编辑走事务」仍差这最后一段。
   `M-x show-document-window` 打开窗口；插件列表已经默认是 document）。
 - fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout），没有
   改成按节点布局；它目前共享的是绘制原语，不是布局引擎。
-- document 窗口的软换行、光标、选区、搜索；窗口不会自动跟随源缓冲区变化（按 `g`）。
+- document 窗口的光标、选区、搜索；窗口不会自动跟随源缓冲区变化（按 `g`）。软换行
+  已经按窗格宽做了。
 
 ### Phase 4：transaction + undo
 

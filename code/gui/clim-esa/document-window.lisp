@@ -38,13 +38,19 @@
 
 (defun document-window-display (frame pane)
   "窗口的 display function：把 FRAME 的源画在 PANE 上（滚动量见窗格槽）。"
-  (let ((source (document-window-current-source frame)))
+  (let* ((source (document-window-current-source frame))
+         (pane-width (ignore-errors
+                      (round (eikonal.clim:bounding-rectangle-width pane))))
+         (wrap-width (and pane-width
+                          (> pane-width (* 2 +document-window-inset+))
+                          (- pane-width (* 2 +document-window-inset+)))))
     (when source
       (multiple-value-bind (width height)
           (eikonal.editor.base:draw-document
            source pane
            :x +document-window-inset+
-           :y (- +document-window-inset+ (document-window-pane-scroll pane)))
+           :y (- +document-window-inset+ (document-window-pane-scroll pane))
+           :width wrap-width)
         (declare (ignore width))
         (setf (document-window-pane-content-height pane) height)))))
 
