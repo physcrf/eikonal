@@ -178,20 +178,74 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
         (values *window-width* *window-height*))))
 
 (defun sync-pane-widths (frame width)
-  "按窗口宽 WIDTH 重设**聊天面板**的宽度要求。
+  "按窗口宽 WIDTH 重设聊天列、编辑区、分界线和底部两段 info 的尺寸要求。
 
 面板由 frame 布局里那个 HORIZONTALLY 摆（PLACE-WINDOWS 只管编辑区那棵 split rack），而
 HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `*WINDOW-WIDTH*`（编辑区藏
 起来时）之后，窗口一缩小它仍是 1600 宽，右边那块文本区也跟着停在旧位置。整棵树的最小宽
 又是从这里往上算的，于是**顶层 sheet 的宽度也被钳在 1600**（实测缩到 1100 之后面板仍报
-1600x704）。所以缩放时要把面板的宽（width / min-width / max-width 三处）按实际窗口宽
+1600x704）。所以缩放时要把各块的宽（width / min-width / max-width 三处）按实际窗口宽
 重设一遍 —— 这一记 CHANGE-SPACE-REQUIREMENTS 会逐级往上清掉各层的尺寸缓存，并触发一次
-按**当前**尺寸的布局。"
-  (let* ((chat-width (if (frame-editor-visible-p frame) *chat-panel-width* width))
-         (chat (frame-chat-rack frame)))
+按**当前**尺寸的布局。
+
+聊天列藏起来时（EDITOR 里按 Escape）宽度是 0；编辑区随之铺满整幅，分界线和左段 info
+也一起收成 0。编辑区藏起来时反过来：聊天列整幅、编辑区 0。"
+  (let* ((chat-visible (frame-chat-visible-p frame))
+         (editor-visible (frame-editor-visible-p frame))
+         (chat-width (cond ((not chat-visible) 0)
+                           (editor-visible *chat-panel-width*)
+                           (t width)))
+         (separator-width (if (and chat-visible editor-visible)
+                              +panel-separator-width+
+                              0))
+         (editor-width (if editor-visible
+                           (- width chat-width separator-width)
+                           0))
+         (chat-info-height (if chat-visible *bottom-bar-height* 0))
+         (editor-info-height (if editor-visible *bottom-bar-height* 0))
+         (info-separator-height (if (and chat-visible editor-visible)
+                                    *bottom-bar-height*
+                                    0))
+         (chat (frame-chat-rack frame))
+         (ai-status (frame-ai-status-bar frame))
+         (separator (frame-panel-separator frame))
+         (chat-info (frame-chat-info frame))
+         (editor-info (frame-editor-info frame))
+         (info-separator (frame-info-separator frame)))
     (when chat
       (eikonal.clim:change-space-requirements
-       chat :width chat-width :min-width chat-width :max-width chat-width))))
+       chat :width chat-width :min-width chat-width :max-width chat-width))
+    (when ai-status
+      (eikonal.clim:change-space-requirements
+       ai-status :width chat-width :min-width chat-width :max-width chat-width))
+    (when chat-info
+      (eikonal.clim:change-space-requirements
+       chat-info :width chat-width :min-width chat-width :max-width chat-width
+       :height chat-info-height :min-height chat-info-height
+       :max-height chat-info-height))
+    (when info-separator
+      (eikonal.clim:change-space-requirements
+       info-separator :width separator-width :min-width separator-width
+       :max-width separator-width
+       :height info-separator-height :min-height info-separator-height
+       :max-height info-separator-height))
+    (when editor-info
+      (eikonal.clim:change-space-requirements
+       editor-info :width editor-width :min-width editor-width
+       :max-width editor-width
+       :height editor-info-height :min-height editor-info-height
+       :max-height editor-info-height))
+    (when separator
+      (multiple-value-bind (frame-width frame-height)
+          (frame-window-dimensions frame)
+        (declare (ignore frame-width))
+        (let ((separator-height
+                (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+          (eikonal.clim:change-space-requirements
+           separator :width separator-width :min-width separator-width
+           :max-width separator-width
+           :height separator-height :min-height separator-height
+           :max-height separator-height))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 缩放去抖
@@ -287,7 +341,8 @@ X 空出左边的聊天面板）。"
                             (place child w h)))))))
     (multiple-value-bind (window-width window-height) (frame-window-dimensions frame)
       (let ((rack (frame-split-rack frame))
-            (visible (frame-editor-visible-p frame)))
+            (visible (frame-editor-visible-p frame))
+            (chat-visible (frame-chat-visible-p frame)))
         (when rack
           ;; **Y 就是 0**：顶部那条标签栏已经去掉，:LAYOUTS 里 VERTICALLY 的第一个孩子
           ;; 就是这一行（聊天面板 | 文本区），它的上缘贴着窗口上缘，没有需要空出的横条。
@@ -303,15 +358,106 @@ X 空出左边的聊天面板）。"
           ;;
           ;; **尺寸按实际窗口算，不用常量**：窗口被缩放之后 *WINDOW-WIDTH* /
           ;; *WINDOW-SCROLL-HEIGHT* 都是旧值（见 FRAME-WINDOW-DIMENSIONS）。
-          (let ((chat-width (if visible *chat-panel-width* window-width))
-                ;; 顶上那条 AI 状态栏也要空出来（原来这里是 0：菜单栏不在这套手工摆放里）。
-                (scroll-height (- window-height +ai-status-bar-height+
-                                  (* 2 *bottom-bar-height*))))
+          (let* ((chat-width (cond ((not chat-visible) 0)
+                                   (visible *chat-panel-width*)
+                                   (t window-width)))
+                 (separator-width (if (and chat-visible visible)
+                                      +panel-separator-width+
+                                      0))
+                 ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶。
+                 (scroll-height (- window-height (* 2 *bottom-bar-height*))))
+            (let ((separator (frame-panel-separator frame)))
+              (when separator
+                (setf (eikonal.clim:sheet-region separator)
+                      (eikonal.clim:make-rectangle* 0 0 separator-width scroll-height)
+                      (eikonal.clim:sheet-transformation separator)
+                      (eikonal.clim:make-translation-transformation
+                       chat-width 0))))
             (setf (eikonal.clim:sheet-transformation rack)
                   (eikonal.clim:make-translation-transformation
-                   chat-width +ai-status-bar-height+))
-            (place rack (if visible (- window-width chat-width) 0)
+                   (+ chat-width separator-width) 0))
+            (place rack
+                   (if visible (- window-width chat-width separator-width) 0)
                    scroll-height)))))))
+
+(defun chat-layout-rows (frame)
+  "聊天列、主行、底部 info 行的句柄。
+
+`chat-layout-column` 是聊天 rack 本身；收起后它没有 parent，所以主行和 info 行的句柄
+必须在**还挂着的时候**记到 frame 槽里，不能每次现找。"
+  (let* ((chat (frame-chat-rack frame))
+         (column (or (and chat (eikonal.clim:sheet-parent chat))
+                     (frame-chat-layout-column frame)))
+         (main (or (and column (eikonal.clim:sheet-parent column))
+                   (frame-chat-layout-main frame)))
+         (chat-info (frame-chat-info frame))
+         (info-row (or (and chat-info (eikonal.clim:sheet-parent chat-info))
+                       (frame-chat-layout-info-row frame))))
+    (when column
+      (setf (frame-chat-layout-column frame) column))
+    (when main
+      (setf (frame-chat-layout-main frame) main))
+    (when info-row
+      (setf (frame-chat-layout-info-row frame) info-row))
+    (values main column info-row)))
+
+(defun detach-chat-column (frame)
+  "把聊天列和左段 info 从 pane 树里摘下来；编辑区因此真的从 x=0 铺满。
+
+不能只把宽度设 0：聊天列的输入卡片/文本窗格有自己的最小宽（实测 403），布局会先给
+它留一块，编辑区就停在 x=403。摘下来是唯一能让布局真正把整幅给编辑区的做法。"
+  (multiple-value-bind (main column info-row)
+      (chat-layout-rows frame)
+    (declare (ignore main))
+    (let ((column-parent (and column (eikonal.clim:sheet-parent column))))
+      (when (and column column-parent)
+        (eikonal.clim:sheet-disown-child column-parent column)))
+    (dolist (pane (list (frame-chat-info frame) (frame-info-separator frame)))
+      (when (and pane info-row (eq (eikonal.clim:sheet-parent pane) info-row))
+        (eikonal.clim:sheet-disown-child info-row pane)))))
+
+(defun attach-chat-column (frame)
+  "把聊天列和左段 info 按原来的顺序接回主行 / info 行。"
+  (multiple-value-bind (main column info-row)
+      (chat-layout-rows frame)
+    (when (and main column)
+      ;; 重新按顺序接：先全摘掉，再接 聊天列 | 分界线 | 编辑区。
+      (dolist (child (copy-list (eikonal.clim:sheet-children main)))
+        (eikonal.clim:sheet-disown-child main child))
+      (eikonal.clim:sheet-adopt-child main column)
+      (when (frame-panel-separator frame)
+        (eikonal.clim:sheet-adopt-child main (frame-panel-separator frame)))
+      (when (frame-split-rack frame)
+        (eikonal.clim:sheet-adopt-child main (frame-split-rack frame))))
+    (when info-row
+      (dolist (child (copy-list (eikonal.clim:sheet-children info-row)))
+        (eikonal.clim:sheet-disown-child info-row child))
+      (dolist (pane (list (frame-chat-info frame)
+                          (frame-info-separator frame)
+                          (frame-editor-info frame)))
+        (when pane
+          (eikonal.clim:sheet-adopt-child info-row pane))))))
+
+(defun set-chat-visible (frame visible)
+  "显/隐左侧聊天列，返回 VISIBLE。
+
+藏起来时编辑区必须开着（否则整窗一块面板都没有），焦点交回编辑区；聊天输入框/面板的
+焦点标记一并清掉。展开时只把宽度还回去，不抢焦点 —— 调用方（M-上 / C-c C-p / Escape）
+自己决定要不要进输入框。"
+  (setf (frame-chat-visible-p frame) visible)
+  (if visible
+      (attach-chat-column frame)
+      (detach-chat-column frame))
+  (unless visible
+    (setf (frame-chat-input-active frame) nil
+          (frame-chat-transcript-active frame) nil)
+    (unless (frame-editor-visible-p frame)
+      (setf (frame-editor-visible-p frame) t)))
+  (multiple-value-bind (width) (frame-window-dimensions frame)
+    (sync-pane-widths frame width))
+  (layout-after-change frame)
+  (refresh-ai-status-bar frame)
+  visible)
 
 (defun set-editor-visible (frame visible)
   "显/隐右侧编辑区，返回 VISIBLE。
@@ -324,12 +470,19 @@ X 空出左边的聊天面板）。"
 
 **顺带把字交给对的一方**：藏起来时 PRESENT-WINDOW 本来就落到聊天输入框（见 GUI.LISP 的
 FRAME:PRESENT-WINDOW），显回来时把「字在输入框里」那个开关清掉，字交回编辑器。"
+  ;; 只剩编辑区时再把它收起来就整窗空白了：这时把聊天列放回来，变成「只聊天」。
+  (when (and (not visible) (not (frame-chat-visible-p frame)))
+    (setf (frame-chat-visible-p frame) t)
+    (attach-chat-column frame))
   (setf (frame-editor-visible-p frame) visible)
   (multiple-value-bind (width) (frame-window-dimensions frame)
     (sync-pane-widths frame width))
   (when visible
     (setf (frame-chat-input-active frame) nil))
   (layout-after-change frame)
+  ;; 顶栏的显示内容也跟着编辑区开合变（展开时只留身份，见 AI-STATUS-BAR.LISP）；
+  ;; 布局那一趟已经整帧重画过，这里再显式刷一下，免得增量重画把顶栏漏掉。
+  (refresh-ai-status-bar frame)
   visible)
 
 (defun layout-after-change (frame &key (refresh-panes t))

@@ -518,7 +518,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 ;;; 输入框自己那张命令表：它**继承 fundamental-table**，所以打字、退格、移动、C-k
 ;;; 这些编辑键照旧有效（输入框是一个真缓冲区，那些命令本来就作用于当前窗格），
-;;; 这里只挑出两个键换掉 —— 回车改成「发出去」、Escape 改成「交给编辑器」。
+;;; 这里只挑出两个键换掉 —— 回车改成「发出去」、Escape 改成「开/收编辑区」。
 (eikonal.clim:define-command-table chat-input-table
   :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
 
@@ -526,9 +526,11 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                                             :command-table chat-input-table) ()
   (chat-input-send eikonal.clim:*application-frame*))
 
-(eikonal.editor.base:define-command (com-chat-leave-input :name "Leave the chat input"
+(eikonal.editor.base:define-command (com-chat-toggle-editor :name "Toggle the editor panel (Escape)"
                                                    :command-table chat-input-table) ()
-  (chat-input-leave eikonal.clim:*application-frame*))
+  "Escape：编辑区收着就先把它打开（在聊天面板右边），再把字交回编辑区；已经展开就把
+编辑区收起，聊天面板回到整幅。"
+  (chat-input-toggle-editor eikonal.clim:*application-frame*))
 
 ;;; 上/下：翻历史。这张表继承 fundamental-table，而上下在 motion-table 里绑的是「按显示行
 ;;; 移动」—— 在这里直接绑就**覆盖**了那一对，编辑区照旧按显示行移动（见
@@ -544,7 +546,11 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 (bind-key 'chat-input-table '(#\Return) 'com-chat-send)
 (bind-key 'chat-input-table '(#\Newline) 'com-chat-send)
-(bind-key 'chat-input-table '(#\Escape) 'com-chat-leave-input)
+;;; Escape 两种形状都绑：真键盘上 SDL2 报的是**键名** `:ESCAPE`（编辑键不发 text-input，
+;;; 没有字符），而合成按键 / 审计用 `#\Escape` 字符。只绑字符时真键盘永远匹配不上，
+;;; 按 Escape 就报 `ESCAPE is not bound`（用户 2026-10-23 报的）。
+(bind-key 'chat-input-table '(:escape) 'com-chat-toggle-editor)
+(bind-key 'chat-input-table '(#\Escape) 'com-chat-toggle-editor)
 (bind-key 'chat-input-table '(:up) 'com-chat-history-previous)
 (bind-key 'chat-input-table '(:down) 'com-chat-history-next)
 
@@ -940,6 +946,139 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 
 (tbl:set-key 'com-chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
 
+;;; 反方向：编辑区里按 Escape 回聊天输入框（编辑区保持打开）。Escape 在编辑区原本没有
+;;; 直接绑定，只被 `TBL:SET-KEY` 给 M-方向键补的 ESC 前缀占着，于是按一下会变成「在等
+;;; 下一个键」或者报 `ESCAPE is not bound`。这一条给它一个明确的落点，顺便让
+;;; 「聊天 ESC -> 编辑区、编辑区 ESC -> 聊天」成为一条闭环。
+(eikonal.editor.base:define-command (com-focus-chat-input
+                              :name "Focus the chat input"
+                              :command-table global-table) ()
+  "把焦点交给聊天输入框（M-x 用；编辑区里的 Escape 现在管聊天面板的开/收）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'eikonal)
+      (chat-input-focus frame))))
+
+(eikonal.editor.base:define-command (com-toggle-chat-panel
+                              :name "Toggle the chat panel (Escape)"
+                              :command-table global-table) ()
+  "编辑区里按 Escape：收起聊天面板，编辑区铺满整幅；已经收起再按一次放回来。
+
+聊天列收起时焦点留在编辑区；要回输入框按 M-上 / M-左（它们会把聊天列放回来）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'eikonal)
+      (set-chat-visible frame (not (frame-chat-visible-p frame))))))
+
+(bind-key 'eikonal.editor.fundamental-view:fundamental-table
+          '(:escape) 'com-toggle-chat-panel)
+(bind-key 'eikonal.editor.fundamental-view:fundamental-table
+          '(#\Escape) 'com-toggle-chat-panel)
+
+;;; ---------------------------------------------------------------------------
+;;; M-方向键：在聊天框与编辑区之间搬焦点
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 这个 frame 只有两块「窗」：左边聊天面板、右边编辑区（见 GUI.LISP 的 :LAYOUTS）。
+;;; 用户 2026-10-23 要 M-方向键切换，举的例子是「M-上 光标进聊天框，M-下 切回来」。
+;;;
+;;; 落点按**语义**分，不按屏幕坐标：聊天输入框在面板**底下**、编辑区是整幅高的，编辑区
+;;; 「上面」并没有窗格（几何上算的话 M-上 哪里也去不了）。所以：
+;;;
+;;;   M-上   编辑区 -> 聊天输入框；输入框 -> 对话区；对话区已在最上面，不动
+;;;   M-下   对话区 -> 输入框；输入框 -> 编辑区；编辑区已经在最下面，不动
+;;;   M-左   去聊天（从编辑区进输入框；已经在聊天里就不动）
+;;;   M-右   回编辑区（从输入框或对话区离开）
+;;;
+;;; 「编辑区 -> M-上 -> 写一句 -> 回车 -> M-下 -> 接着编辑」因此是一条闭环；聊天面板内部
+;;; 的上下也是一条：输入框 M-上 看对话、对话区 M-下 回输入框。Escape / C-c C-p 那条老路
+;;; 一个字没动（见 CHAT-INPUT-FOCUS 与 COM-CHAT-TRANSCRIPT-LEAVE）。
+;;;
+;;; 键名用 `(:up :meta)` 这种写法：SDL2 把箭头报成**键名**（:UP），不是 #\Up 字符（同
+;;; MOTION-TABLE 里的说明）。`TBL:SET-KEY` 还会顺带补上 ESC 前缀那一串，终端里送
+;;; ESC ↑ 也认。
+
+(defun focus-editor-area (frame)
+  "把字交回编辑区，返回 T；编辑区收着时只提示，返回 NIL。
+
+**收着时不能假装切过去**：`FRAME:PRESENT-WINDOW` 在 `EDITOR-VISIBLE-P` 为 NIL 时本来就
+指向输入框（见 GUI.LISP），清掉焦点标记画面一个字都不会变，按 M-下 会像「坏了」。
+提示 C-x e 才是可操作的下一步。"
+  (if (frame-editor-visible-p frame)
+      (progn (chat-input-leave frame) t)
+      (progn (mini:display-message "编辑区收着：C-x e 先把它开出来")
+             nil)))
+
+(defun chat-input-focused-p (frame)
+  "字是不是已经打在聊天输入框里。
+
+**不能只看 `FRAME-CHAT-INPUT-ACTIVE`**：编辑区收着时 `FRAME:PRESENT-WINDOW` 本来就指向
+输入框（见 GUI.LISP 那条 `(not EDITOR-VISIBLE-P)` 分支），但那个开关还是 NIL。只看开关
+的话，收着编辑区按 M-上 会被当成「从编辑区出发」，又去聚焦一次输入框 —— 要按两下才上到
+对话区。"
+  (or (frame-chat-input-active frame)
+      (and (frame-chat-input frame)
+           (eq (frame:present-window frame) (frame-chat-input frame)))))
+
+(defun window-focus-up (frame)
+  "M-上：进聊天；已经在输入框就上到对话区。"
+  (cond ((frame-chat-transcript-active frame) nil)
+        ((chat-input-focused-p frame)
+         (and (frame-chat-session frame)
+              (chat-transcript-buffer-shown-p frame)
+              (chat-transcript-buffer-focus frame)))
+        (t (chat-input-focus frame) t)))
+
+(defun window-focus-down (frame)
+  "M-下：对话区 -> 输入框，输入框 -> 编辑区。"
+  (cond ((frame-chat-transcript-active frame)
+         (chat-input-focus frame)
+         t)
+        ((chat-input-focused-p frame)
+         (focus-editor-area frame))
+        (t nil)))
+
+(defun window-focus-left (frame)
+  "M-左：去左边的聊天面板（编辑区 -> 输入框）。"
+  (cond ((or (frame-chat-transcript-active frame)
+             (chat-input-focused-p frame))
+         nil)
+        (t (chat-input-focus frame) t)))
+
+(defun window-focus-right (frame)
+  "M-右：回右边的编辑区。"
+  (cond ((or (frame-chat-transcript-active frame)
+             (chat-input-focused-p frame))
+         (focus-editor-area frame))
+        (t nil)))
+
+(eikonal.editor.base:define-command (com-window-focus-up
+                              :name "Move focus up (editor / chat)"
+                              :command-table global-table) ()
+  "M-上：编辑区 -> 聊天输入框，输入框 -> 对话区。"
+  (window-focus-up eikonal.clim:*application-frame*))
+
+(eikonal.editor.base:define-command (com-window-focus-down
+                              :name "Move focus down (chat / editor)"
+                              :command-table global-table) ()
+  "M-下：对话区 -> 输入框，输入框 -> 编辑区。"
+  (window-focus-down eikonal.clim:*application-frame*))
+
+(eikonal.editor.base:define-command (com-window-focus-left
+                              :name "Move focus left (to the chat)"
+                              :command-table global-table) ()
+  "M-左：去左边的聊天输入框。"
+  (window-focus-left eikonal.clim:*application-frame*))
+
+(eikonal.editor.base:define-command (com-window-focus-right
+                              :name "Move focus right (to the editor)"
+                              :command-table global-table) ()
+  "M-右：回右边的编辑区。"
+  (window-focus-right eikonal.clim:*application-frame*))
+
+(bind-key 'global-table '(:up :meta) 'com-window-focus-up)
+(bind-key 'global-table '(:down :meta) 'com-window-focus-down)
+(bind-key 'global-table '(:left :meta) 'com-window-focus-left)
+(bind-key 'global-table '(:right :meta) 'com-window-focus-right)
+
 ;;; 方向键在面板上：上下按**行**走（不是按项）；左右按**字**走。正式回答可能几十行，
 ;;; 一项一项跳会把中间全略过；一行里也要能停到某个字上（用户 2026-10-19 报「光标只能
 ;;; 在行首」之后补的）。
@@ -969,6 +1108,7 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 (bind-key 'chat-transcript-table '(:backtab) 'com-chat-transcript-toggle-fold)
 (bind-key 'chat-transcript-table '(:iso-left-tab) 'com-chat-transcript-toggle-fold)
 
+(bind-key 'chat-transcript-table '(:escape) 'com-chat-transcript-leave)
 (bind-key 'chat-transcript-table '(#\Escape) 'com-chat-transcript-leave)
 
 ;;; 选区与复制：C-SPC 放锚点（再按一次取消）/ Shift+方向键拉选区、C-c C-w 复制，
@@ -1006,6 +1146,13 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
                  com-chat-transcript-leave
                  com-chat-transcript-ignore
                  com-chat-focus-transcript
+                 ;; M-方向键换焦点：两条路各自已经做完整帧重画（CHAT-INPUT-FOCUS /
+                 ;; CHAT-INPUT-LEAVE / CHAT-TRANSCRIPT-BUFFER-FOCUS），命令边界再来一遍
+                 ;; 只会让「按一下 M-上」多花一次整帧重放。
+                 com-window-focus-up
+                 com-window-focus-down
+                 com-window-focus-left
+                 com-window-focus-right
                  com-chat-transcript-buffer-scroll-up
                  com-chat-transcript-buffer-scroll-down
                  com-chat-transcript-buffer-scroll-bottom

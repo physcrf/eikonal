@@ -530,8 +530,16 @@ text editor. When the user says \"this page\", \"this buffer\", or \"this file\"
 without naming another target, they mean the editor's current buffer. There is no
 browser, DOM, route, or screenshot context: you cannot see the screen unless the
 user pasted it or you read it through a tool. Do not claim to have looked at
-anything you have not actually read."
-  "eikonal 界面上下文的第一段（英文，与 persona 同一语言）。")
+anything you have not actually read.
+
+Eikonal is in its development stage: the user is actively developing the editor
+itself in this checkout, so rough edges, missing features, and regressions are
+expected. Treat the behavior the user reports as work in progress, not as a
+finished product's contract."
+  "eikonal 界面上下文的第一段（英文，与 persona 同一语言）。
+
+第二段写「开发阶段」：这段文本**每一回合都随 system prompt 装配**（不是只挂在某个
+模式上），所以模型每次都看得到，不会把开发中的毛边当成成品的行为约定。")
 
 (defun eikonal-surface-text (context)
   "拼出这一回合的 eikonal 界面上下文。
@@ -570,8 +578,7 @@ The fs tools read and write disk, so they do not see unsaved edits.~%"
                  (if (= (length buffers) 1) "is" "are")
                  (length buffers)))
         (t
-         (write-string "No editor bridge is attached in this session, so no live buffer or unsaved edit is visible; only the filesystem tools are available.~%"
-                       out))))))
+         (format out "No editor bridge is attached in this session, so no live buffer or unsaved edit is visible; only the filesystem tools are available.~%"))))))
 
 (defun register-eikonal-surface (ctx)
   "在树 CTX 上挂 `app:eikonal-surface'，返回它的 disposer；没有 system-prompt 服务就给 NIL。
@@ -1204,6 +1211,32 @@ turn/start 之前）才给 NIL。"
                 (:tool/result (incf results))))
      (nth results (nreverse names)))))
 
+(defun turn-taken-over-by (session mark)
+  "从事件 MARK 起，本该是这一回合的 `:turn/start` 之后**又出现**的 `:turn/start` 的回合号。
+
+一个回合没有 turn/end、却有人又写了 turn/start：说明 harness 在被丢下的那个回合上**另开了
+一个回合**接着跑（后台任务完成后的自动通知走 AGENT-FOLLOWUP 就是这样，见 2026-10-23 那次：
+turn 18 的第 36 步还挂着，turn 19 已经开了）。返回接手那个回合的号；没有就给 NIL —— 调用方
+据此把「没正常收尾」说得更准（见 TAKEN-OVER-TURN-NOTE）。"
+  (let ((starts '()))
+    (loop for event across (eikonal.harness.core.session:session-events session mark)
+          when (eq (eikonal.harness.core.session:event-type event) :turn/start)
+            do (push (getf (eikonal.harness.core.session:event-data event) :turn) starts))
+    (second (nreverse starts))))
+
+(defun taken-over-turn-note (turn)
+  "回合没写 turn/end、却被后开的一个回合接手时那条 `:error' 的正文（TURN 是接手那个回合的号）。
+
+与 UNCLOSED-TURN-NOTE 的区别在成因：那边是「压根没人收尾」，这边是「harness 又开了一个回合」。
+面板只能拿到旧回合停下来的那半段，后面那些步在 harness 会话里继续跑、却不进这个聊天框 ——
+照实说出来，用户才知道该去等、还是该重发。"
+  (concatenate
+   'string
+   (format nil "这一回合在 harness 侧没有正常收尾：它还没写 turn/end，harness 就开了后面的回合 ~a "
+           turn)
+   "接着跑（最常见的是后台任务完成后的自动通知，开在了还挂着的回合上）。"
+   "面板只收到这一回合停下的那半段；后面那些步在 harness 会话里继续，但不会进这个聊天框。"))
+
 (defun unclosed-turn-note (tool)
   "回合没有在 harness 侧收尾时，那条 `:error' 的正文（TOOL 是还挂着的工具名，可为 NIL）。"
   (concatenate
@@ -1356,13 +1389,20 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
               ;; 已在上一个分支里处理 —— `interrupted` 就是「:aborted 或 无 turn/end 且有
               ;; 打断记号」）。以前这里落到下面当**正常回合**，于是面板静悄悄地停在半路
               ;; （用户报的「然后就停止了」）。现在明确落一条 :error，点出还挂着哪个工具。
+              ;;
+              ;; 两种成因分开说：若这一回合之后又出现了别的 turn/start，那是被后开的回合
+              ;; 接手了（后台任务完成的自动通知最常这么干，见 2026-10-23 的 turn 18/19）；
+              ;; 否则才是单纯没人收尾。
               ((null reason)
-               (append messages
-                       (list (chat:make-chat-message
-                              :assistant
-                              (unclosed-turn-note
-                               (unclosed-turn-stalled-tool after mark))
-                              :kind :error :error-p t))))
+               (let ((takeover (turn-taken-over-by after mark)))
+                 (append messages
+                         (list (chat:make-chat-message
+                                :assistant
+                                (if takeover
+                                    (taken-over-turn-note takeover)
+                                    (unclosed-turn-note
+                                     (unclosed-turn-stalled-tool after mark)))
+                                :kind :error :error-p t)))))
               ;; 回合**收尾了却没有正式回答**：模型最后一步交了一条空回复（一个内容块都
               ;; 没有），或者只有思考、没有正文也没有工具调用。harness 那边这算正常收尾
               ;; （`:completed`），可 TURN-TRANSCRIPT 对那样的消息一行都不产出 —— 面板上
@@ -1474,6 +1514,11 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
 两条路都只碰 EMITTED / MESSAGES 这两个词法量；订阅回调在回合线程上跑，回落的轮询线程
 在 JOIN 之前不会被读，所以不用锁。
 
+**收尾那一次仍要和订阅回调串起来**：回合线程走到 `funcall flush t` 时，事件线程上可能还有
+一次 FLUSH 没跑完，两边都读到旧的 EMITTED 就会把最后一批行交两遍（2026-10-23 那次面板上
+重复的「Need head of error.」+ 工具调用就是这么来的）。所以 FLUSH 自己拿一把可重入锁，
+`emitted` 的读—发—写整段在锁里。
+
 顺带在 agent 的 scope 上挂一个思考分片监听（见 WATCH-LIVE-REASONING）：面板因此在模型
 思考的那几十秒里也看得到内容，而不是等整步落盘。"
   ;; LET*：FLUSH 的初值要看见前面绑的 EMITTED / MESSAGES / LAST-FLUSH，并在调用时
@@ -1483,21 +1528,23 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
          (done nil)
          (result nil)
          (last-flush 0)
+         (flush-lock (bt:make-recursive-lock "eikonal harness turn flush"))
          (live-watch (watch-live-reasoning agent session))
          (flush (lambda (&optional force)
-                  (let ((now (get-internal-real-time)))
-                    (when (or force
-                              (>= (- now last-flush)
-                                  (* +turn-event-flush-interval+
-                                     internal-time-units-per-second)))
-                      (setf last-flush now)
-                      (ignore-errors
-                        (multiple-value-bind (count emitted-now)
-                            (emit-turn-rows (turn-rows-now agent since)
-                                            emitted session on-message)
-                          (setf emitted count)
-                          ;; 每条只交一次；这里条数很少，用 APPEND 保持顺序即可。
-                          (setf messages (append messages emitted-now)))))))))
+                  (bt:with-recursive-lock-held (flush-lock)
+                    (let ((now (get-internal-real-time)))
+                      (when (or force
+                                (>= (- now last-flush)
+                                    (* +turn-event-flush-interval+
+                                       internal-time-units-per-second)))
+                        (setf last-flush now)
+                        (ignore-errors
+                          (multiple-value-bind (count emitted-now)
+                              (emit-turn-rows (turn-rows-now agent since)
+                                              emitted session on-message)
+                            (setf emitted count)
+                            ;; 每条只交一次；这里条数很少，用 APPEND 保持顺序即可。
+                            (setf messages (append messages emitted-now))))))))))
     (unwind-protect
          (let ((watch (watch-turn-events
                        agent session (lambda () (funcall flush))))

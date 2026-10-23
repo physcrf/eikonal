@@ -1,6 +1,6 @@
 # eikonal 本地进度日志（原 climacs-2）
 
-> 最后更新：2026-10-21
+> 最后更新：2026-10-23
 > 基线版本：Second-Climacs `6cf7c3d` / CLIM `9448ae2` / esclados `61e2698`
 > 已本地提交（未 push）：Second-Climacs `cf29b91` `141b326`；CLIM `94f1cd1` `38a4d2b`；esclados `d944e88`
 > 环境：SBCL 2.6.0.debian，`DISPLAY=:0`（8192x2304，约 175 DPI），CLIM 的 SDL2 软件渲染后端
@@ -58,6 +58,7 @@ Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树�
 | 模式（mode） | ✅ 模式 = 命令表 + 每缓冲区状态 + 编辑器变量 + 视图工厂；切模式换视图与命令表，未设模式时老行为逐字节不变；模式状态在缓冲区上（一个缓冲区切模式不动别的）；`M-x Set mode` 作用于当前窗格上显示的缓冲区；66 项断言全过（含真按键） | `dev/repl/test-modes.lisp`（66/66）；见 §4 与 §8 2026-09-24 会话 10 |
 | 对象（目录与文件） | ✅ 磁盘上的一条路径（目录或文件）加一个名字，按路径去重，能取所在目录、列各级祖先目录；每个对象可展示为一个标签页（只记路径，目录不列不读） | `dev/audits/check-chat.lisp`（对象那 12 项）；见 §8 2026-09-29 末 |
 | 文件读写 | ✅ 两种外部表示按后缀分派：纯文本（UTF-8）与 `.eik`（一个页面，写成可运行的 Lisp 形式 —— 头是构造函数 `DOCUMENT`，行内对象写成带包名的构造函数名加参数，由 `MAKE-LOAD-FORM` 给出）；载入就是跑它、返回页面对象；`C-x C-f` / `C-x C-s` / `C-x C-w` / `C-M-O`；「改没改」拿现在的页面形式与上次读写盘时那份比 | `dev/audits/check-file-io.lisp`（41/41）；见 §8 2026-09-29 收尾与「.eik 改成可运行的页面」 |
+| 复制/粘贴（kill ring） | ✅ Emacs 那种**全局**一个环：`C-w` 剪切、`M-w` 复制、`C-y` 粘贴、`M-y` 往回翻；A 缓冲区剪的能到 B 缓冲区粘；连续 kill 接成一条、普通删除不进环；环顶同步系统剪贴板，聊天窗格 `C-c C-w` 也进同一个环；粘贴/换一条都能 `C-_` 撤销 | `dev/audits/check-kill-ring.lisp`（43/43）；见 §6.8 |
 | 聊天（会话与后端协议） | ✅ 语言中立的会话模型（消息、锚点目录、后端、状态）与后端协议；同一个锚点取**最近登记的当前会话**（开新对话后旧会话留在表里、照常落盘），文件对象的锚点继承**最靠根**的已有会话祖先（没有就取它自己的目录）；随回合附带「当前页面正文」并与上一段去重；自带不发请求的假后端；一次失败的回合只记成一条 `:error` 消息 | `dev/audits/check-chat.lisp`（71/71） |
 | 开新对话（M-x / `C-x n`） | ✅ 为当前标签页的锚点目录再开一条干净会话：面板清空、模型侧上下文从头开始，旧会话不删（照常落盘）；上一回合还在跑时拒绝（提示等它答完）；旧会话的后端在这里释放（dsh 的 agent 摘掉，共享的树不拆） | `dev/audits/check-chat.lisp`、`dev/audits/check-chat-store.lisp`、`dev/audits/check-chat-harness.lisp`、`dev/audits/check-extended-command.lisp`；见 §8 2026-10-10（开新对话） |
 | 输入框历史（上下键翻） | ✅ 输入框里按上/下像 bash/readline 那样翻**这条会话里已经发出去的用户消息**（会话落盘，所以跨编辑器重启保留）：从正在编辑的那行按上先把它记成 draft、再跳到最新那条；逐条往前，到最旧那条停住；按下逐条回来，过了最新那条恢复 draft（一个字不改）；翻之前那一行若改过，改动写回**工作副本**（翻回去还看得见改过的样子），而会话里真正的用户消息一字不动；空历史什么都不做；发送成功与换会话时复位 | `dev/audits/check-chat-history.lisp`（43/43）；见 §8 2026-10-09（输入框上下键翻历史） |
@@ -681,8 +682,9 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 
 **仍然缺的**：
 
-- **历史没有长度上限**：组一直攒着（只限制「一组最多多少条」，不限制「一共多少组」）。
-  长会话里内存会一直长，将来得给个总量上限或者丢弃最旧的组。
+- **历史有总组数上限**：`+UNDO-HISTORY-LIMIT+`（默认 1000 组，2026-10-23 加）超出丢最旧
+  的组；一组里的条目上限仍由 `+UNDO-AMALGAMATION-LIMIT+` 管，所以不会把「打了一个词」
+  拆开。按组丢而不是按字节丢：组就是用户按一次 `C-_` 的单位，丢整组比丢半组好解释。
 - **不记光标与 mark**（Emacs 的 undo 会恢复 point/mark）：现在只按粘性语义回到附近。
   撤销一个删除时，恢复出来的 item 停在光标**左边**，而 Emacs 会停在它左边那个位置
   （两者在「打字打到一半」这类情形下观感不同）。
@@ -800,6 +802,51 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
   （`dev/repl/check-live-buffer-switch.lisp`）这一轮没重跑。
 - 模式的 `completion-functions` 默认值还没有真实语言模式来用。
 
+### 6.8 复制/粘贴：kill ring（2026-10-23 实现）
+
+**为什么不是每个缓冲区一条**：Emacs 的 kill ring 是**整个编辑器一份** —— 在 A 缓冲区
+`C-w` 剪的正文，切到 B 缓冲区能 `C-y` 粘出来。`text.editing` 原本的 `insertion-stack`
+挂在 site 上、跟着缓冲区走，正好不是这个语义；所以环放在 `code/base/kill-ring.lisp`，
+命令层（`code/gui/clim-esa/base/delete-table.lisp`）负责往里放、往外取。
+
+- **环里是纯文本**，最新的在前，`+KILL-RING-MAX+` 默认 60 条，超出挤掉最旧的。
+- **哪些删除进环**：`C-w`、`C-k`、`M-d`、`M-DEL`、句/段/表达式删除。`C-d`、`Backspace`、
+  `M-^`、删尾随空白这类普通删除**不**进环（它们仍走 `text.editing` 的 insertion-stack，
+  库自己的行为没改）。命令层比较命令前后的栈顶，只取这次新删下来的那一段，所以中间夹
+  一条普通删除也不会把那个字带进环。
+- **连续 kill 接成一条**：`C-k C-k`、`M-d M-d` 接在环顶同一条上；向后 kill（`M-DEL`）
+  把新正文放在旧正文**前面**。判断「上一条是不是 kill」用 `base:*last-command*`，界面层
+  在 `execute-frame-command` 结束时更新（`gui.lisp`）。
+- **`M-w` 每次新开一条**：`text.editing` 的 `new-insertion-stack-entry-p` 对 `copy` 特化
+  成永远新开，于是连按两次 `M-w` 不会把两段拼起来。
+- **`C-y` / `M-y`**：`C-y` 粘环顶并记下范围；`M-y` 只在上一条命令是 `C-y`/`M-y`、且还在
+  同一个缓冲区时工作 —— 它删掉上一次粘的那段、换成环里下一条，到最旧就停住。
+- **`C-M-w`（APPEND-NEXT-KILL）**：只留 M-x（"Append Next Kill"）。那个手势在本项目里
+  已经是关缓冲区（`TAB-BAR.LISP`），不抢用户的键。
+- **系统剪贴板**：环一变就跑 `KILL-RING-CHANGED-HOOK`，GUI 挂的回调把环顶发布到
+  `:CLIPBOARD`（`publish-selection`，只有 SDL2 后端有真剪贴板）。没有窗口时跳过；发布
+  失败只吞错误，不让 `C-w` 在编辑器里失败。聊天窗格 `C-c C-w` 复制的正文也进同一个环，
+  所以随后能在输入框 / 编辑区 `C-y` 粘回去。
+- **与撤销的关系**：粘贴/换一条都走原始编辑（`insert-items` / `delete`），所以 `C-_` 能撤；
+  撤销本身不动环（Emacs 同）。多行粘贴与 `M-y` 换掉一段时的 decorations 走
+  `adjust-decorations-for-string-insertion` / `-region-deletion`，不会把下面几行的属性
+  留在旧位置。
+
+**按键**：`C-w` 剪切、`M-w` 复制、`C-y` 粘贴、`M-y` 往回翻。命令是 `com-kill-region`、
+`com-copy`、`com-yank`、`com-yank-pop`（都在 `delete-table`，编辑区的 `fundamental-table`
+继承它）。
+
+**验证**：`dev/audits/check-kill-ring.lisp` 43 项全过（全局环、跨缓冲区、连续 kill、
+普通删除不进环、向后 kill 接在前头、`C-M-w` 只吃一条、上限、`M-y` 替换与边界、假钩子同步、
+按键、粘贴的撤销、撤销历史总上限、多行 decorations）；`check-undo` 63 项仍全过。
+
+**仍然缺的**：
+
+- 环里只有字符串：复制/粘贴**不带 decorations**（富文本的属性迁移仍记在 §6.3 / `rich-text.md`）。
+- 没有 `kill-ring` 的持久化，也没有「从系统剪贴板粘回来」的命令（外部程序复制的正文要
+  先有一个入口；现在只做了**写**剪贴板那一半）。
+- 没有 `yank-handler` / `yank-excluded-properties` 那套 Emacs 属性规则。
+
 ## 7. 下一步（按性价比）
 
 1. query-replace 与正则搜索。
@@ -838,6 +885,7 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
+| 2026-10-23 | 复制/粘贴：全局 kill ring（`C-w`/`M-w`/`C-y`/`M-y`、跨缓冲区、系统剪贴板同步）；撤销历史总组数上限；补全（§6.7） |
 
 ### 最近保留的具体条目
 
@@ -862,7 +910,7 @@ eikonal/                                   编辑器本体（原 Second-Climacs�
 ├── run.sh / run.lisp                      构建入口（构建 + 加载校验，可开窗）
 ├── eikonal.extensions.asd                 扩展唯一入口（目前是空壳：语言支持已删）
 ├── code/                                  核心与扩展
-│   ├── base/ syntax/fundamental/          语言中立的编辑器核心（含 object.lisp、undo.lisp）
+│   ├── base/ syntax/fundamental/          语言中立的编辑器核心（含 object.lisp、undo.lisp、kill-ring.lisp）
 │   ├── gui/clim-esa/                    GUI：窗口、标签栏、分区、视图、聊天面板（chat.lisp）、
 │   │                                      C-x b 按名字切缓冲区（buffers.lisp）
 │   ├── chat/ 聊天：会话模型与后端协议；harness 后端在 code/chat/harness/

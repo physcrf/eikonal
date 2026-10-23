@@ -29,6 +29,12 @@ CLIM fork 上，渲染后端是 SDL2。
 `C-x C-w` 另存、`C-x b` 按名字切缓冲区（TAB 补全），`C-M-O` 打开一条路径 —— 目录开成只记路径的锚点标签页，文件把正文读进来
 （打开一个 `.eik` 就是跑它，与打开一个 `.lisp` 一样，只该打开信得过的文件）。
 
+**复制/粘贴走 Emacs 的 kill ring**：`C-w` 剪切、`M-w` 复制、`C-y` 粘贴、`M-y` 往回翻；
+环是**整个编辑器一份**，在 A 缓冲区剪的正文能到 B 缓冲区粘。连续 `C-k` / `M-d` 接成环里
+同一条，`C-d` / `Backspace` 这类普通删除不进环；`C-M-w`（Append Next Kill）因为那个手势
+已经是关缓冲区，只留在 M-x 里。环顶同步到系统剪贴板，聊天窗格里 `C-c C-w` 复制的正文也进
+同一个环。
+
 在此之上有**对象**这个概念：目录与文件都是对象，每个对象可以展示为一个标签页，也都
 接通一个 AI 聊天框。AI 管理的地方就是它被打开的地方，目录就在该目录上、文件就在它
 所在的目录上（eikonal 不列目录，AI 要看哪份文件自己读）。**开窗默认只显示聊天面板**
@@ -37,7 +43,21 @@ CLIM fork 上，渲染后端是 SDL2。
 开着的时候面板回到窗口左侧、与文本编辑并排。
 面板下头是**输入框**：点它就直接写（`C-M-R` 也行），它是一块真文本窗格，光标、退格、
 移动、多行全走编辑器现成那套命令（那块光标是实心方块，比行高上下各收进一小档、填一档
-淡一点的蓝），回车发出、`Escape` 交回编辑器 —— 不是另开一个迷你缓冲读一行。
+淡一点的蓝），回车发出、`Escape` 开/收编辑区 —— 编辑区收着时这一下先把它打开并把字
+交回编辑器；已经展开时这一下把它收起，聊天面板回到整幅（编辑区在右、聊天面板在左）；
+不是另开一个迷你缓冲读一行。
+**编辑区里 `Escape` 开/收聊天面板**：收起后编辑区铺满整幅，再按一次放回来；`M-↑` /
+`M-←` 也会把聊天面板放回来并聚焦输入框。
+**`M-方向键` 直接搬焦点**：编辑区里 `M-↑` / `M-←` 进聊天输入框，`M-↓` / `M-→` 回编辑区
+（编辑区收着时提示 `C-x e`）；输入框里再按 `M-↑` 上到对话区，对话区 `M-↓` 下回输入框。
+**编辑区展开时顶栏与底栏都收一收**：AI 状态栏只属于左侧聊天列（编辑区头顶没有这一条，
+编辑区从窗口顶开始），并且只写 AI 身份（模式、子代理、后台那些收起来）；聊天面板与编辑区
+之间有一条一直连到窗口上缘的竖分界线。底下 info 条也分成左右两段：左段属于聊天列
+（编辑区收着时写目录 + 模型名，展开时只留模型名），右段属于编辑区，写**当前目录 ·
+缓冲区名 (主模式)**（minor mode 跟在后面）；两段中间那条竖线继续到底。
+**`C-s` / `C-r` 是字面量增量搜索**：输入框里有字时搜输入框本身；输入框空着（或焦点在
+对话面板上）时搜对话历史，命中就把面板光标/页偏移挪过去。`回车` 接受，`C-g` / `Esc`
+取消并回原位，`Backspace` 删查询末字符。
 **输入框的高度固定**（三行正文 + 卡片上下各 8 像素留白）：窗口拉高 / 压矮时只有对话区跟着
 变长变短，输入框与底下那行状态一个像素都不动。卡片的左右两条竖边与对话正文的**页区**对齐
 （左 16、右 24 —— 右边多出的 8 像素是页区给多段 run 留的墨余量）。
@@ -162,7 +182,10 @@ EIKONAL_CHAT_PROFILE=minimal ./run.sh    # 极简，只有一个持久 shell
 （`DSH_HOME=…/local-projects/_dsh-home`），正常 shell 里不用管。
 
 `standard` 档装的是 harness 标准模式的 host 面 + agent 面（文件编辑、shell、检索、skills、
-计划、目标……），`minimal` 档只有一个持久 shell。**回合那一套是同一个**（
+计划、目标……），并额外挂了 subagent 一族（`subagent` / `subagent_fork` / `send_message` /
+`interrupt_agent` / `list_agents`）。workflow 没有照搬 dsh 的 JS 脚本运行时（port 里没有那套
+engine）；eikonal 补的是原生的顺序 `workflow` 工具：一串 step，每步起一个 fresh subagent，
+前一步的文本默认交给下一步。`minimal` 档只有一个持久 shell。**回合那一套是同一个**（
 `eikonal.harness.boot.turn` 的建 agent/跑回合/读记录），差别只在挂哪棵树 —— standard 树挂的
 服务是 minimal 的超集，`create-agent` 只在 ctx 里取 `agent-loop` 服务。编辑器只依赖
 `boot/turn` 与两棵树，**不依赖进程宿主**（`boot/minimal-driver` 的 TCP socket 与交互终端）：
@@ -177,6 +200,39 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
 
 `run.sh` 交给 `run.lisp` 与 `dev/bootstrap.lisp` 处理，编译产物被重定向到工作区内的
 `_eikonal-fasl/`，不写 `~/.cache/common-lisp`。
+
+模型看到的界面上下文是 `app:eikonal-surface` 这一段（不是 dsh web 的 `app:web-surface`）：
+它说明当前在 Eikonal 编辑器里、当前缓冲区的名字/路径/有没有未保存改动、以及
+`editor_buffers` / `editor_read` / `editor_write` 能看见盘上看不到的内容；**每一回合都**
+还会说明 eikonal 正处在开发阶段（毛边、缺功能、回归都是预期内的，按开发中的工作看，不当成
+成品的契约）。当前页面正文仍只在它跟盘上不一样时随用户消息附上。
+
+## 帮助系统（仿 Emacs 的 C-h）
+
+`C-h` 是一个前缀，下面这一组与 Emacs 同名同位：
+
+| 按键 | 命令 | 作用 |
+| --- | --- | --- |
+| `C-h C-h` / `C-h ?` | `help-for-help` | 帮助总览 |
+| `C-h f` | `describe-function` | 函数/命令：签名、文档、按键、源码 |
+| `C-h v` | `describe-variable` | 变量：当前值、文档、源码 |
+| `C-h o` | `describe-symbol` | 一个符号能说的全说（函数/变量/类/模式） |
+| `C-h k` | `describe-key` | 读一串键，说它绑到哪条命令 |
+| `C-h c` | `describe-key-briefly` | 同上，只报一条迷你缓冲消息 |
+| `C-h w` | `where-is` | 一条命令绑在哪些键上 |
+| `C-h b` | `describe-bindings` | 当前缓冲区的完整按键表 |
+| `C-h m` | `describe-mode` | 当前缓冲区的 major / minor mode |
+| `C-h a` | `apropos-command` | 按正则找命令 |
+| `C-h l` | `view-lossage` | 最近的按键 |
+
+帮助内容写进一块只读的 `*Help*` 缓冲区（`help-mode`）。命令名、变量名、模式名和源码位置
+都是 CLIM presentation：`RET` 跟随、鼠标点也行，`TAB` / `S-TAB` 在链接之间走，`l` / `r`
+后退/前进，`s` 打开当前主题源码，`q` 关掉。`describe-function` 的按键表从 CLIM 命令表
+现查、文档来自 Common Lisp 的 `DOCUMENTATION`、源码位置来自 SBCL 的 introspection，没有
+另立一份名册；`apropos` 用 CL-PPCRE 做大小写不敏感的正则，匹配符号名、命令显示名和文档。
+`C-h l` 只记命令循环收到的键 —— 迷你缓冲里输入的正文由 `read-minibuffer-line` 自己读，
+不经过命令循环。没有 Info 阅读器，`C-h i` 不绑；`M-x apropos` 查所有符号。
+设计与已知边界见 [`documentation/help-system.md`](documentation/help-system.md)。
 
 ## 目录与部件
 
@@ -227,6 +283,9 @@ standard 档下模型可以**停下回合问人**（harness 的 `ask_user_questi
   Markdown 等富内容渲染在 [`chat-render.lisp`](code/gui/clim-esa/chat-render.lisp)。
   [`questions.lisp`](code/gui/clim-esa/questions.lisp) 是模型问人时的那一问答（问题与
   选项框画在面板上，`↑` / `↓` 挪高亮、回车选，见上面聊天那一节）。
+  [`help.lisp`](code/gui/clim-esa/help.lisp) 是帮助系统：帮助缓冲区、可点的 CLIM
+  presentation 链接、`C-h` 一族与 `apropos` / `where-is` / `view-lossage`；帮助模式的
+  按键也在这里绑。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/harness/`](code/chat/harness) 是可选的
   `eikonal.chat.harness`，把隔壁的 harness 同进程接进来（一个工作目录一棵树，一次对话一个
@@ -380,8 +439,9 @@ cd dev/audits
 sbcl --non-interactive --load check-math-forms.lisp
 ```
 
-`dev/audits/` 下的三十三个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
-合计 792 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
+`dev/audits/` 下的三十四个 `check-*.lisp` 全跑一遍，失败数都是 0；其中带断言计数的几套
+合计 835 项（`check-math-forms` 163、`check-chat` 71、`check-undo` 63、
+`check-kill-ring` 43、
 `check-math-objects` 59、`check-chat-questions` 43、`check-chat-history` 43、
 `check-file-io` 41、`check-chat-fold` 37、`check-chat-store` 37、
 `check-buffer-switch` 36、`check-extensions` 50、`check-chat-harness` 31、
@@ -422,7 +482,7 @@ python3 tools/check-style.py
 ./dev/check-all.sh --full   # 另跑聊天后端审计
 ```
 
-当前的验证状态与已知缺口，包括撤销历史还没有长度上限、竖线括号的段间空隙、输入法到 SDL2 那一段还没
+当前的验证状态与已知缺口，包括富文本复制粘贴还没有属性迁移、竖线括号的段间空隙、输入法到 SDL2 那一段还没
 在真键盘上验过（合成按键这条路已经通了）等，记在
 [documentation/local-progress.md](documentation/local-progress.md)。
 

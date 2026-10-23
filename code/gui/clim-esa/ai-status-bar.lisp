@@ -5,6 +5,9 @@
 ;;;; 模型、正在跑的子代理、后台任务、回合状态。格局照 dsh web 顶上那条：左边是身份与
 ;;;; 模式，右边是运行状态与计数，中间留白。
 ;;;;
+;;;; **编辑区展开时只画身份**（用户 2026-10-23）：顶栏收成一件事，模式和右边那些计数
+;;;; 留给编辑区收着、面板铺满整幅的时候。
+;;;;
 ;;;; 数据全部来自后端的 `CHAT-BACKEND-STATUS'（见 EIKONAL.CHAT.HARNESS）；后端给不出的
 ;;;; 项就不画，不猜。状态栏每秒重画一次（只在有会话 / 正在跑的时候内容才会变）。
 
@@ -86,7 +89,10 @@
              (incf x (ai-status-text-width pane text)))))
 
 (defun display-ai-status (frame pane)
-  "把状态栏画出来。左边身份 / 模式 / 模型，右边子代理 / 后台 / 回合状态。"
+  "把状态栏画出来。左边身份 / 模式 / 模型，右边子代理 / 后台 / 回合状态。
+
+**编辑区展开时只画 AI 身份**（用户 2026-10-23）：模式与右边那些计数收起来，顶栏只留
+「谁在答」这一件事；编辑区收着、面板铺满整幅时仍是完整那一条。"
   (let* ((width (ignore-errors (round (eikonal.clim:bounding-rectangle-width pane))))
          (height (ignore-errors (round (eikonal.clim:bounding-rectangle-height pane))))
          (width (or width 800))
@@ -98,12 +104,15 @@
          (height (or height +ai-status-bar-height+))
          (y (floor height 2))
          (data (ai-status-data frame))
+         (editor-open (frame-editor-visible-p frame))
          ;; 模型名不在这里重复：窗口底下那条 info 行已经写了（用户 2026-10-22）。
          (left (when data
-                 (list (cons (getf data :identity) eikonal.clim:+gray20+)
-                       (cons (ai-status-mode-label (getf data :mode))
-                             eikonal.clim:+gray40+))))
-         (right (when data
+                 (if editor-open
+                     (list (cons (getf data :identity) eikonal.clim:+gray20+))
+                     (list (cons (getf data :identity) eikonal.clim:+gray20+)
+                           (cons (ai-status-mode-label (getf data :mode))
+                                 eikonal.clim:+gray40+)))))
+         (right (when (and data (not editor-open))
                   (let ((pieces '()))
                     (let ((subagents (getf data :subagents)))
                       (when (and subagents (plusp subagents))

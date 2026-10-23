@@ -886,9 +886,11 @@ SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重
 那一份」，这一回合若失败（没凭据、网络断），记号要退回去 —— 否则下一次再问同一段没变过
 的未保存正文时它就不再附上，模型只能照盘上那份旧内容答。
 
-回合期间另有一条**停滞看门狗**（见 WATCHDOG.LISP）：它拿「后端交出来的消息条数 +
+回合期间另有一条**可选的**停滞看门狗（见 WATCHDOG.LISP）：它拿「后端交出来的消息条数 +
 这一回合收到的实时分片数」当进度（见 CHAT-SESSION-ACTIVITY），连着
-`*CHAT-TURN-STALL-SECONDS*` 秒不动就写一条说明、并 dump 跑这一回合的线程栈。"
+`*CHAT-TURN-STALL-SECONDS*` 秒不动就写一条说明、并 dump 跑这一回合的线程栈。默认值是
+NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stream idle 超时，卡住的工具
+交给工具自己的 timeoutMs）；只有调试 CLIM 死锁时才把它设成正数。"
   (let* ((previous-context (chat-session-last-context session))
          ;; 这一回合后端产出了多少条消息：看门狗的进度就是它。
          (progress 0)

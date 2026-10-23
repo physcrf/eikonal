@@ -241,7 +241,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
         (mini:display-message "这块缓冲区没有对应的文件")
         (progn
           ;; READ-PATH-INTO-BUFFER 要求空缓冲区（它是「打开」，不是「往里插」）。
-          (edit:perform buffer 'edit:delete 'edit:buffer :forward)
+          (edit:perform buffer 'edit:delete edit:buffer :forward)
           (base:clear-decorations buffer)
           (read-path-into-buffer buffer path)
           (mini:display-message "已从磁盘重读：~a" (namestring path))))))

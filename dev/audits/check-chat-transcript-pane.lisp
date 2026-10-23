@@ -233,6 +233,29 @@
                    (+ 16 (* 4 (round (* 0.5 eikonal.editor.base::*font-size*))))))
            (and geometry (format nil "left = ~a" (first geometry))))))
 
+;;; 正在跑的回合里，连续的折叠框（思考 / 工具调用 / 工具结果）之间不空行。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (session (eikonal.chat:make-chat-session))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (eikonal.chat:chat-append-message session :user "开始" :kind :text)
+  (eikonal.chat:chat-append-message session :assistant "想一下" :kind :reasoning)
+  (eikonal.chat:chat-append-message session :assistant "跑个工具" :kind :tool-call)
+  (eikonal.chat:chat-append-message session :assistant "工具结果" :kind :tool-result)
+  (setf (eikonal.chat:chat-session-state session) :running
+        (eikonal.editor.base::frame-chat-session frame) session
+        (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
+         (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view))
+         (fold-lines (loop for index from 0 below (length metas)
+                           when (getf (aref metas index) :fold)
+                             collect index)))
+    (check "连续的折叠框之间不空行"
+           (and (= (length fold-lines) 3)
+                (loop for (first second) on fold-lines
+                      while second
+                      always (= (1+ first) second)))
+           (format nil "fold lines = ~s" fold-lines))))
+
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))
 (finish-output)

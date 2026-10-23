@@ -101,9 +101,26 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
 (defparameter +undo-amalgamation-limit+ 1000
   "连续打字合并成一组的上限。到顶就封口另起一组，免得一次 C-_ 撤掉一整天的输入。")
 
+(defparameter +undo-history-limit+ 1000
+  "一个缓冲区最多留多少组撤销历史。超出就丢最旧的组。
+
+只限制组数、不限制一组里的条目（那一层由 +UNDO-AMALGAMATION-LIMIT+ 管），所以内存
+有上限但不会把「打了一个词」拆开。Emacs 用的是按字节的 undo-limit；这里按组，理由是
+组就是用户按一次 C-_ 的单位，丢一整组比丢半组好解释。")
+
 ;;; ---------------------------------------------------------------------------
 ;;; 分组与封口
 ;;; ---------------------------------------------------------------------------
+
+(defun trim-undo-history (buffer)
+  "把 BUFFER 的撤销/重做栈裁到 +UNDO-HISTORY-LIMIT+ 组，丢最旧的。"
+  (labels ((trim (groups)
+             (if (> (length groups) +undo-history-limit+)
+                 (subseq groups 0 +undo-history-limit+)
+                 groups)))
+    (setf (undo-groups buffer) (trim (undo-groups buffer))
+          (redo-groups buffer) (trim (redo-groups buffer))))
+  buffer)
 
 (defun seal-undo-group (buffer)
   "把 BUFFER 当前这一组封口：进撤销栈或者重做栈。空组直接丢掉。
@@ -125,6 +142,7 @@ KIND 是 :INSERT / :DELETE / :SPLIT / :JOIN / :DECORATIONS。LINE 是行**号**�
               (push group (undo-groups buffer))
               (unless (undo-group-keep-redo-p group)
                 (setf (redo-groups buffer) '())))))))
+  (trim-undo-history buffer)
   buffer)
 
 (defun note-undo-entry (buffer entry)

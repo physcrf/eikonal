@@ -139,3 +139,12 @@
     (declare (ignore operation-arguments))
     (let ((previous-operation (most-recent-operation site)))
       (not (eq (first previous-operation) operation)))))
+
+(defmethod new-insertion-stack-entry-p ((site t) (operation (eql 'copy))
+                                        (unit t) (direction t)
+                                        (previous-entry t)
+                                        &rest operation-arguments)
+  ;; Every copy is a separate kill-ring entry: M-w twice must not concatenate the
+  ;; two regions (unlike consecutive kills, which do append).
+  (declare (ignore unit direction previous-entry operation-arguments))
+  t)

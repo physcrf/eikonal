@@ -14,6 +14,32 @@
   (ql:quickload "eikonal.chat.harness" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+;;; ---------------------------------------------------------------------------
+;;; 状态栏的身份短标签
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 标准档 / 极简档的 persona 是 harness 自带的那句「You are a coding agent powered by
+;;; the {{model}} model.」。它被截成 16 个字之后是「coding agent pow…」，回合一开始、
+;;; agent 建出来那一秒状态栏就从「助手」跳成这句英文残句（用户 2026-10-23 报的就是它）。
+
+(check "通用 persona 折回「助手」（不再是 coding agent pow…）"
+       (string= "助手"
+                (eikonal.chat.harness::status-identity-label
+                 "You are a coding agent powered by the deepseek-v4-flash model.")))
+(check "带工作目录后缀的 coding assistant 也折回「助手」"
+       (string= "助手"
+                (eikonal.chat.harness::status-identity-label
+                 "You are a coding assistant powered by the deepseek-v4-pro model. Your working directory is {{cwd}}.")))
+(check "自定义人设照旧显示人设本身"
+       (string= "资深系统工程师，回答很短"
+                (eikonal.chat.harness::status-identity-label
+                 "你是一名资深系统工程师，回答很短。")))
+(check "自定义人设里碰巧出现的 powered by 不被当成模型尾巴"
+       (string= "engineer powered…"
+                (eikonal.chat.harness::status-identity-label
+                 "You are an engineer powered by curiosity.")))
+
 ;;; ---------------------------------------------------------------------------
 ;;; dsh 那一侧：一个照剧本回答的 adapter
 ;;; ---------------------------------------------------------------------------
@@ -269,7 +295,12 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                (let ((text (section-text "app:eikonal-surface")))
                  (and (stringp text)
                       (search "Eikonal editor" text)
-                      (null (section-text "app:web-surface")))))))
+                      (null (section-text "app:web-surface")))))
+        (check "system prompt 每一回合都说明 eikonal 在开发阶段"
+               (let ((text (section-text "app:eikonal-surface")))
+                 (and (stringp text)
+                      (search "development stage" text)
+                      (search "work in progress" text))))))
     ;; delegation：标准档通过 EXTRA-ROWS 补挂 subagent 一族，模型应能在根工具表里看到它们。
     (let* ((tools (cordis:context-get
                    ctx eikonal.harness.core.tools:+tool-runtime-service-name+))
@@ -624,6 +655,36 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                                             :usage (list :input-tokens 5000
                                                          :output-tokens 9000
                                                          :total-tokens 100))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 没有 turn/end、却被后开的回合接手：说明要说得准
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-10-23 15:14:52 那次：turn 18 第 36 步的模型请求还挂着，后台任务完成的自动通知
+;;; 就开了 turn 19；turn 18 永远没有 turn/end，面板只落了句「没有正常收尾」，把「被谁接
+;;; 走了」漏掉了。这里钉住判定与那两句说明。
+
+(let ((session (eikonal.harness.core.session:session-create "audit-takeover")))
+  (eikonal.harness.core.session:session-append session :turn/start (list :turn 18))
+  (eikonal.harness.core.session:session-append session :step/start (list :turn 18 :step 36))
+  (eikonal.harness.core.session:session-append session :turn/start (list :turn 19))
+  (check "没有 turn/end、后面又开了 turn/start：认得出接手的是哪一回合"
+         (eql 19 (eikonal.chat.harness::turn-taken-over-by session 0))
+         (format nil "~s" (eikonal.chat.harness::turn-taken-over-by session 0)))
+  (let ((note (eikonal.chat.harness::taken-over-turn-note 19)))
+    (check "说明里写清接手的回合号，并说明后半段不会进聊天框"
+           (and (search "回合 19" note)
+                (search "不会进这个聊天框" note))
+           note)))
+
+(let ((session (eikonal.harness.core.session:session-create "audit-no-takeover")))
+  (eikonal.harness.core.session:session-append session :turn/start (list :turn 7))
+  (check "只有本回合的 turn/start：不算被接手"
+         (null (eikonal.chat.harness::turn-taken-over-by session 0)))
+  (check "这种情形仍旧用原来那句「没有正常收尾」"
+         (search "没有正常收尾"
+                 (eikonal.chat.harness::unclosed-turn-note "bash"))
+         (eikonal.chat.harness::unclosed-turn-note "bash")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 事件驱动：ON-MESSAGE 那条路不再靠 0.3 秒轮询

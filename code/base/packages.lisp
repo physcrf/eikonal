@@ -33,7 +33,9 @@
    #:decoration-attributes-at
    #:decoration-covers-p
    #:adjust-decorations-for-insertion
+   #:adjust-decorations-for-string-insertion
    #:adjust-decorations-for-deletion
+   #:adjust-decorations-for-region-deletion
    #:adjust-decorations-for-line-split
    #:adjust-decorations-for-line-join
    ;; Undo/redo: every primitive edit is recorded as "how to put it back", grouped
@@ -58,9 +60,32 @@
    #:undo-entry-item
    #:undo-entry-decorations
    #:+undo-amalgamation-limit+
+   #:+undo-history-limit+
    #:*undo-recording*
    #:*undo-touched-buffers*
    #:*undo-direction*
+   ;; Kill ring: the Emacs-style global store for kills and copies (see
+   ;; KILL-RING.LISP).  The ring is plain text; the commands that fill and drain
+   ;; it live in the GUI layer.
+   #:*kill-ring*
+   #:*kill-ring-index*
+   #:+kill-ring-max+
+   #:*kill-ring-append-next*
+   #:*last-command*
+   #:kill-ring-changed-hook
+   #:kill-ring-empty-p
+   #:kill-ring-length
+   #:kill-ring-contents
+   #:kill-ring-current
+   #:kill-ring-push
+   #:kill-ring-rotate
+   #:kill-ring-reset
+   #:kill-ring-reset-index
+   #:kill-ring-note-yank
+   #:kill-ring-clear-yank
+   #:*kill-ring-yank-buffer*
+   #:*kill-ring-yank-start*
+   #:*kill-ring-yank-end*
    ;; Modes: a named state a buffer can be in - which command table its keystrokes
    ;; are looked up in, what its editor variables default to, and which view
    ;; displays it (see MODE.LISP).  A major mode plus any number of minor modes.

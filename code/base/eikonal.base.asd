@@ -20,6 +20,9 @@
                ;; 扩展清单：系统名、模式、文件类型、钩子与定义来源。
                (:file "extension")
                (:file "decorations")
+               ;; kill ring：Emacs 那种全局剪切/复制环。纯文本，不认识 CLIM；命令层
+               ;; 往里放、往外取（见 KILL-RING.LISP）。
+               (:file "kill-ring")
                ;; 撤销/重做：要在 STANDARD-BUFFER 之前（那个类把 UNDOABLE-BUFFER-MIXIN
                ;; 混进去），在 DECORATIONS 之后（装饰的写入口也要记一笔）。
                (:file "undo")

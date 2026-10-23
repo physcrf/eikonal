@@ -276,6 +276,71 @@ reached past it moves with it."
   (note-decoration-change buffer line-number)
   buffer)
 
+(defun map-position-after-string-insertion (line column insertion-line
+                                            insertion-column text)
+  "Where (LINE, COLUMN) ends up when TEXT is inserted at INSERTION-LINE/COLUMN.
+
+An endpoint before the insertion point does not move; an endpoint at or after it
+moves past the inserted text.  That is the same rule as
+ADJUST-DECORATIONS-FOR-INSERTION: typing at a span's start leaves the new text
+outside, typing inside it grows the span."
+  (let ((newlines (count #\Newline text)))
+    (cond ((< line insertion-line) (values line column))
+          ((> line insertion-line) (values (+ line newlines) column))
+          ((< column insertion-column) (values line column))
+          (t (let* ((last-newline (position #\Newline text :from-end t))
+                    (tail-length  (if last-newline
+                                      (- (length text) (1+ last-newline))
+                                      (length text))))
+               (values (+ line newlines)
+                       (+ tail-length (- column insertion-column))))))))
+
+(defun map-position-after-region-deletion (line column
+                                           start-line start-column
+                                           end-line end-column)
+  "Where (LINE, COLUMN) ends up when the region START..END is deleted.
+
+Endpoints inside the deleted region collapse onto its start; endpoints after it
+move back by the size of the region.  This is the inverse of the string
+insertion mapping above."
+  (cond ((or (< line start-line)
+             (and (= line start-line) (<= column start-column)))
+         (values line column))
+        ((or (> line end-line)
+             (and (= line end-line) (>= column end-column)))
+         (if (= line end-line)
+             (values start-line (+ start-column (- column end-column)))
+             (values (- line (- end-line start-line)) column)))
+        (t (values start-line start-column))))
+
+(defun adjust-decorations-for-string-insertion (buffer line-number column text)
+  "Move the decorations as TEXT (which may contain newlines) is inserted at
+LINE-NUMBER/COLUMN.  YANK uses this: a pasted paragraph moves the decorations of
+the lines below just like typing Return would."
+  (unless (typep buffer 'decorated-buffer-mixin)
+    (return-from adjust-decorations-for-string-insertion buffer))
+  (map-decorations buffer
+                   (lambda (line column*)
+                     (map-position-after-string-insertion line column*
+                                                          line-number column text)))
+  (note-decoration-change buffer line-number)
+  buffer)
+
+(defun adjust-decorations-for-region-deletion (buffer start-line start-column
+                                               end-line end-column)
+  "Move the decorations as the region START-LINE/START-COLUMN ..
+END-LINE/END-COLUMN is deleted.  YANK-POP uses this before it inserts the
+replacement text."
+  (unless (typep buffer 'decorated-buffer-mixin)
+    (return-from adjust-decorations-for-region-deletion buffer))
+  (map-decorations buffer
+                   (lambda (line column)
+                     (map-position-after-region-deletion
+                      line column start-line start-column end-line end-column)))
+  (note-decoration-change buffer start-line)
+  buffer)
+
+
 (defun adjust-decorations-for-line-join (buffer joined-line joined-length)
   "Move the decorations as the line after JOINED-LINE is joined to it (the
 newline between them is deleted).  JOINED-LENGTH is the length JOINED-LINE had

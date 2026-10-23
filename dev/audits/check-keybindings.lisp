@@ -70,6 +70,74 @@
                  'eikonal.editor.base::com-end-of-line))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
+;;; M-方向键（用户 2026-10-23 要的「M-上 进聊天框、M-下 切回来」）：绑在 eikonal 自己的
+;;; global-table 上，编辑区（经 fundamental-table）与聊天输入框/对话区都继承得到。
+(let ((failures 0))
+  (flet ((check-global (name keystroke expected)
+           (let ((got (keystroke-command-name
+                       'eikonal.editor.base::global-table keystroke)))
+             (if (eq got expected)
+                 (format t "~&@@@ 通过 ~a~%" name)
+                 (progn
+                   (incf failures)
+                   (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
+    (check-global "M-上 去聊天" '(:up :meta)
+                  'eikonal.editor.base::com-window-focus-up)
+    (check-global "M-下 回编辑区" '(:down :meta)
+                  'eikonal.editor.base::com-window-focus-down)
+    (check-global "M-左 去聊天" '(:left :meta)
+                  'eikonal.editor.base::com-window-focus-left)
+    (check-global "M-右 回编辑区" '(:right :meta)
+                  'eikonal.editor.base::com-window-focus-right))
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
+;;; Escape 两头都要有落点：聊天输入框里是「打开编辑区并交回字」，编辑区里是「回聊天输入框」。
+;;; 编辑区原来没有这个直接绑定，只被 M-方向键补的 ESC 前缀占着，按一下会等下一个键或报
+;;; `ESCAPE is not bound`（用户 2026-10-23 报的）。
+(let ((failures 0))
+  (flet ((check-escape (table name expected)
+           (let ((got (keystroke-command-name table '(:escape))))
+             (if (eq got expected)
+                 (format t "~&@@@ 通过 ~a~%" name)
+                 (progn
+                   (incf failures)
+                   (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
+    (check-escape 'eikonal.editor.base::chat-input-table
+                  "输入框 Escape 开/收编辑区"
+                  'eikonal.editor.base::com-chat-toggle-editor)
+    (check-escape 'eikonal.editor.fundamental-view::fundamental-table
+                  "编辑区 Escape 开/收聊天面板"
+                  'eikonal.editor.base::com-toggle-chat-panel))
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
+;;; **真键盘事件是键名 `:ESCAPE`、没有字符**（SDL2 的编辑键不发 text-input）。以前这几处绑的是
+;;; 字符手势 `(#\Escape)`，永远匹配不上，所以按 Escape 报 `ESCAPE is not bound`。这里用真键盘
+;;; 事件的形状再查一遍。
+(let ((event (make-instance 'eikonal.clim:key-press-event
+                            :sheet nil :x 0 :y 0
+                            :key-name :escape :key-character nil
+                            :modifier-state 0))
+      (failures 0))
+  (flet ((check-event (table name expected)
+           (let* ((tbl (eikonal.clim:find-command-table table))
+                  (item (ignore-errors (eikonal.clim:find-keystroke-item
+                                        event tbl :errorp nil)))
+                  (got (and item
+                            (eq (eikonal.clim:command-menu-item-type item) :command)
+                            (first (eikonal.clim:command-menu-item-value item)))))
+             (if (eq got expected)
+                 (format t "~&@@@ 通过 ~a~%" name)
+                 (progn
+                   (incf failures)
+                   (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
+    (check-event 'eikonal.editor.base::chat-input-table
+                 "真键盘 :ESCAPE 匹配输入框"
+                 'eikonal.editor.base::com-chat-toggle-editor)
+    (check-event 'eikonal.editor.fundamental-view::fundamental-table
+                 "真键盘 :ESCAPE 匹配编辑区"
+                 'eikonal.editor.base::com-toggle-chat-panel))
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
 ;;; 不是键绑定。盯住这个钩子还在。
 (format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"

@@ -230,7 +230,7 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
                      (mini:display-message
                       "补全候选：~{~a~^  ~}~:[~;  …~]（C-n/C-p 选）"
                       (subseq completions 0 (min 10 (length completions)))
-                      (> (length completions) 10)))))))
+                      (> (length completions) 10))))))
              (cycle (delta)
                ;; 循环要在**同一批候选**里转：第一次 C-n 把 "alpha" 换成
                ;; "alpha-one" 之后，再按一次不能拿 "alpha-one" 重新做前缀匹配
@@ -250,7 +250,7 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
                   (mini:display-message
                    "补全：~a（~d/~d）"
                    (nth match-index match-set)
-                   (1+ match-index) (length match-set)))))
+                   (1+ match-index) (length match-set))))))
       (redraw)
       (loop
         (let* ((raw (eikonal.clim:read-gesture :stream pane))
@@ -320,6 +320,11 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
 
 顺带把**输出面板的焦点**摘掉（两者互斥）：面板上那根光标由 CHAT.LISP 画，不摘的话
 一次 POST 之后输入框与面板各亮一根，看不出字会打到哪里。"
+  ;; 聊天列被 Escape 收起来时，任何「把字交给输入框」的路径都先把它放回来，
+  ;; 否则 PRESENT-WINDOW 仍然指向编辑区，标记设了也打不进去。
+  (when (and (typep frame 'eikonal)
+             (not (frame-chat-visible-p frame)))
+    (set-chat-visible frame t))
   (setf (frame-chat-input-active frame) t
         (frame-chat-transcript-active frame) nil)
   (let ((pane (frame-chat-input frame)))
@@ -338,6 +343,19 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
       (setf (frame-chat-input-active frame) nil
             (frame-chat-transcript-active frame) nil)
       (eikonal.clim:redisplay-frame-panes frame :force-p t))))
+
+(defun chat-input-toggle-editor (frame)
+  "ESC 在输入框里的落点：编辑区收着就打开并交回字；已经展开就收起它。
+
+收起时字仍留在输入框（不把焦点推走），聊天面板恢复整幅；展开时走
+CHAT-INPUT-LEAVE 把字交回编辑器。**只在这里替 ESC 开/收编辑区**：点编辑区、
+M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一个点击顺手改了布局。"
+  (when (typep frame 'eikonal)
+    (if (frame-editor-visible-p frame)
+        (set-editor-visible frame nil)
+        (progn
+          (set-editor-visible frame t)
+          (chat-input-leave frame)))))
 
 (defun chat-input-refresh (frame)
   "把输入框重画一次（光标与刚打的字要立刻看得见）。"

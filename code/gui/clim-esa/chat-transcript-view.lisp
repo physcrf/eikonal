@@ -606,7 +606,8 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
          (intervals '())
          (fold-lines (make-hash-table :test #'eql))
          (line-intervals (make-hash-table :test #'eql))
-         (first-item t))
+         (first-item t)
+         (previous-item nil))
     (labels ((emit-lines (line-list &key message fold-item fold-kind)
                ;; 项与项之间已经空过一行时，消息自己的 Markdown 首行不要再补一个空行。
                (when (and lines
@@ -632,16 +633,27 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                              (list :item fold-item
                                    :kind fold-kind
                                    :message message)))))))
+             (fold-item-p (item)
+               "ITEM 是不是一个折叠框（单独一条或一串过程内容）。"
+               (and item
+                    (or (consp item)
+                        (chat:chat-message-default-fold-p item))))
              (emit-blank ()
                (unless (and lines (chat-transcript-line-blank-p (first lines)))
                  (emit-lines (list (chat-transcript-line
                                     '() :meta '(:kind :blank))))))
-             (begin-item ()
-               (unless first-item
+             (begin-item (item)
+               ;; 两个折叠框挨着时不再空行：正在跑的回合里思考 / 工具调用 / 工具结果
+               ;; 各是一条摘要行，中间空一行会把这一列拉得很稀（用户 2026-10-23 要的
+               ;; 是「折叠框之间不用加空行」）。折叠框和正文之间仍然空一行，保留分组。
+               (when (and (not first-item)
+                          (not (and (fold-item-p previous-item)
+                                    (fold-item-p item))))
                  (emit-blank))
-               (setf first-item nil)))
+               (setf first-item nil
+                     previous-item item)))
       (dolist (item items)
-        (begin-item)
+        (begin-item item)
         (cond
           ;; 一串过程内容：一张总账；展开后成员各占一行（收着的成员仍是摘要行）。
           ((consp item)
@@ -689,7 +701,7 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                          (chat:chat-session-live-reasoning session)))
                (label (if answer-p "回答（实时）" "思考（实时）"))
                (line-text (chat-live-reasoning-line-pane frame text)))
-          (begin-item)
+          (begin-item nil)
           (emit-lines
            (list (chat-transcript-line
                   (list (list (format nil "~a · ~a" label line-text)

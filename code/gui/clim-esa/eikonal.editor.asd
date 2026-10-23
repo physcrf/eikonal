@@ -13,7 +13,10 @@
                "eikonal.cluffer"
                "eikonal.text.editing"
                "eikonal.esclados.frame"
-               "eikonal.esclados.utilities")
+               "eikonal.esclados.utilities"
+               ;; 帮助系统的 apropos 要按 Emacs 的习惯收正则；CL-PPCRE 是唯一新增的
+               ;; 第三方依赖，解析器本身很小。
+               "cl-ppcre")
   :serial t
   :components (;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：GUI 排在它后面，EIKONAL 才
                ;; 调得到 LOAD-INIT-FILE。
@@ -79,6 +82,10 @@
                ;; M-x（执行扩展命令）：也要 READ-MINIBUFFER-LINE，并且要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined），见 extended-command.lisp。
                (:file "extended-command")
+               ;; 帮助系统（C-h 一族）：帮助缓冲区、可点链接、describe-*/apropos/where-is。
+               ;; 接在 extended-command 之后：命令补全与显示名查找要它那里的
+               ;; COMMAND-LINE-NAMES-OF-TABLE / FIND-COMMAND-BY-NAME。
+               (:file "help")
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
                (:file "completion"))

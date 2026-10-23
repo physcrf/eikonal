@@ -253,7 +253,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
          ;;
          ;; **编辑区藏起来时面板铺满整幅**（EDITOR-VISIBLE-P，开窗默认就是藏）：宽度跟着
          ;; 定，否则面板只占左边 560、右边空一大块（见 SET-EDITOR-VISIBLE）。
-         (width (if (frame-editor-visible-p frame) *chat-panel-width* *window-width*))
+         (width (cond ((not (frame-chat-visible-p frame)) 0)
+                      ((frame-editor-visible-p frame) *chat-panel-width*)
+                      (t *window-width*)))
          (rack (eikonal.clim:make-pane 'vrack-pane
                                        :width width
                                        :max-width width
@@ -1127,6 +1129,9 @@ echo 后端）就只写目录。
 光标也会在这一帧重画时灭掉（见 GUI 的 CARET-SHOWN-P）。
 "
   (when (typep frame 'eikonal)
+    ;; 面板被 Escape 收起来时，先把聊天列放回来，否则焦点标记指向一块看不见的窗格。
+    (unless (frame-chat-visible-p frame)
+      (set-chat-visible frame t))
     (setf (frame-chat-input-active frame) nil
           (frame-chat-transcript-active frame) t)
     (let ((pane (frame-chat-buffer-pane frame)))
@@ -1297,7 +1302,9 @@ echo 后端）就只写目录。
                                                     (chat-transcript-buffer-view-lines view))))))))))
     (if (and pane text (plusp (length text)))
         (progn
-          (clime:publish-selection pane :clipboard text 'string)
+          ;; 进全局 kill ring：C-c C-w 复制出来的正文随后可以在输入框或编辑区 C-y
+          ;; 粘回去。环变化钩子顺手把它发布到系统剪贴板（见 DELETE-TABLE.LISP）。
+          (base:kill-ring-push text)
           (mini:display-message "已复制 ~d 字。" (length text))
           t)
         (progn

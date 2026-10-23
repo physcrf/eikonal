@@ -140,11 +140,19 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
 ;;; M-x describe-mode
 ;;; ---------------------------------------------------------------------------
 
+(declaim (ftype (function (t) t) help-show-mode))
+
 (eikonal.editor.base:define-command (com-describe-mode
                                      :name "Describe mode"
                                      :command-table global-table)
     ()
-  "把当前缓冲区的模式摘要显示在迷你缓冲上（类、父、priority、命令表、minor）。
+  "C-h m：把当前缓冲区的模式写进帮助缓冲区。
 
-完整字段用 `BASE:MODE-SUMMARY` 取；这里只渲染一行，留给迷你缓冲的空间。"
-  (mini:display-message "~a" (base:mode-summary-string (frame:current-buffer))))
+完整字段用 `BASE:MODE-SUMMARY` 取；帮助层不在时必须能退回一行摘要（见 HELP.LISP）。"
+  (let ((buffer (frame:current-buffer)))
+    (if (fboundp 'help-show-mode)
+        (handler-case (help-show-mode buffer)
+          (error (condition)
+            (eikonal.clim:beep)
+            (mini:display-message "描述模式失败：~a" condition)))
+        (mini:display-message "~a" (base:mode-summary-string buffer)))))

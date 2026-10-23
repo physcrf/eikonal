@@ -1,0 +1,147 @@
+# 帮助系统（仿 Emacs 的 C-h）：设计
+
+> 2026-10-23。这份文档只讲帮助系统本身：帮助缓冲区、主题与链接、按键、命令如何发现，
+> 以及审计覆盖到哪里。命令系统、模式系统各自的文档见 `mode-system.md` 等。
+
+## 0. 一句话
+
+**帮助是一块只读的 `*Help*` 缓冲区**：里面每一段可点的文字都挂着一个「主题」plist；
+`C-h` 一族只是把不同的主题写进这块缓冲区，`RET` / 鼠标沿主题走，`l` / `r` 在主题历史里
+后退前进，`TAB` / `S-TAB` 在链接之间移动。
+
+## 1. 对照 Emacs
+
+| Emacs | eikonal | 备注 |
+| --- | --- | --- |
+| `C-h f` `describe-function` | 同名命令（`com-describe-function`） | 签名/文档/按键/源码 |
+| `C-h v` `describe-variable` | 同名命令 | 当前值/文档/源码 |
+| `C-h o` `describe-symbol` | 同名命令 | 函数/变量/类/模式 |
+| `C-h k` `describe-key` | 同名命令 | 读键序列后查当前表 |
+| `C-h c` `describe-key-briefly` | 同名命令 | 只报迷你缓冲 |
+| `C-h w` `where-is` | 同名命令 | 扫所有命令表 |
+| `C-h b` `describe-bindings` | 同名命令 | 当前缓冲区的有效表 |
+| `C-h m` `describe-mode` | 同名命令 | 复用 `MODE-SUMMARY` 的字段 |
+| `C-h a` `apropos-command` | 同名命令 | CL-PPCRE 正则 |
+| `C-h l` `view-lossage` | 同名命令 | 命令循环收到的键 |
+| `C-h C-h` / `C-h ?` | `help-for-help` | 帮助总览 |
+| help-mode `q` / `RET` / `TAB` / `S-TAB` / `l` / `r` / `s` | 同名行为 | `s` = 打开当前主题源码 |
+
+`C-h` 没有另造前缀表：`TBL:SET-KEY` 对多手势序列会自动建 CLIM 子表（和 `C-x` 一族一样）。
+帮助缓冲区自己有一张 `help-table`（继承 `fundamental-table`），所以编辑区的移动键照旧，
+`q` / `RET` / `TAB` / `l` / `r` / `s` 只在帮助缓冲区里盖掉原来的插入键。
+
+## 2. 帮助缓冲区
+
+`help-buffer` 是 `BASE:STANDARD-BUFFER` 的子类，多四个槽：
+
+* `help-current-topic`：当前主题（plist，见下）；
+* `help-back-stack` / `help-forward-stack`：后退/前进历史；
+* `help-link-spans`：本页所有链接的坐标与目标，按起点排序。
+
+`make-help-buffer` 造一块空缓冲区，设成 `help-mode`，并打开 `base:read-only-mode`。
+`HELP-RENDER-OUTPUT` 拿 `BASE:*ALLOW-READ-ONLY-EDIT*` 清空、重写正文，再沿 `HELP-SPAN`
+补上装饰：
+
+```lisp
+(list :presentation (make-help-link target) :ink eikonal.clim:+blue+)
+```
+
+`PRESENT-TEXT-SPAN`（`BASE/INLINE-OBJECT.LISP`）把这段文字记成 CLIM presentation，于是
+鼠标点击和键盘跟随走同一条路。写帮助缓冲区与审计读正文都拿 `*HELP-BUFFER-LOCK*`；
+后者不是给编辑器日常用的（编辑器只在命令循环线程里碰帮助），是给探针/审计的多线程读留的。
+
+## 3. 主题与链接
+
+一个**主题**就是 plist，第一个元素是种类：
+
+| 主题 | 内容 |
+| --- | --- |
+| `(:help)` | 帮助总览 |
+| `(:function 符号)` | 函数/命令 |
+| `(:variable 符号)` | 变量 |
+| `(:symbol 符号)` | 符号全说 |
+| `(:mode 模式对象 [缓冲区])` | 模式（缓冲区用来取变量当前值） |
+| `(:bindings 表 标签)` | 按键表 |
+| `(:key 表 手势序列)` | 一条按键 |
+| `(:where-is 符号)` | 一条命令的按键 |
+| `(:apropos 图案 范围)` | apropos 结果 |
+| `(:lossage)` | 最近的按键 |
+| `(:source 路径 偏移 行)` | 源码位置（只被 `HELP-FOLLOW` 直接处理，不渲染成页） |
+
+链接对象 `help-link` 只装一个目标。`inline-object-presentation-type` 对结构体默认按类名找
+presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HELP-LINK` 对上即可；
+`help-link->com-help-follow-link-at` 把它接到鼠标左键。
+
+`HELP-FOLLOW` 是唯一的跟随入口：`:source` 打开文件并落行，其余交给 `HELP-SHOW-TOPIC`。
+`HELP-SHOW-TOPIC` 在 `RECORD` 为真时把当前主题压后退栈并清空前进栈；后退/前进自己传
+`NIL`，重新渲染时不再记一笔。
+
+## 4. 命令发现与补全
+
+帮助系统不维护第二份命令名册：
+
+* **命令名与显示名**问 CLIM 命令表：`COMMAND-LINE-NAMES-OF-TABLE`、
+  `COMMAND-LINE-NAME-FOR-COMMAND`、`FIND-COMMAND-BY-NAME`（`extended-command.lisp`）；
+* **文档**问 `(DOCUMENTATION 符号 'FUNCTION/VARIABLE)`；`define-command` 展开成
+  `DEFUN`，首字符串就是文档字符串；
+* **定义来源**问命令表外面的 `*COMMAND-SOURCES*` 注册表（`command-source.lisp`）：
+  命令优先用它记的**顶层 `DEFINE-COMMAND` 形式**所在文件，再按「含 DEFINE 与符号名」找行
+  （宏展开出来的 `DEFUN` 用 `sb-introspect` 会落到文件末尾附近，见
+  `help-command-source-line` 的注释）；其它函数仍用 `sb-introspect` 的路径/字符偏移，
+  字符偏移用 `help-line-at-character-offset` 换成行号；
+* **补全候选**来自所有命令表 + 本编辑器自己的包（包名以 `EIKONAL` 开头）里有函数/变量/
+  类/模式定义的符号。包限定名（`clim:draw-line*`）也能直接敲。
+
+`help-command-tables` 在运行时按名字找表，不按包内变量引用：帮助文件加载时
+`FUNDAMENTAL-TABLE` 在另一个系统里、`COMPLETION-TABLE` 可能还没定义；运行时它们都在。
+
+## 5. 按键扫描
+
+`help-table-bindings` 把一张 CLIM 命令表展开成叶子绑定：
+
+* 前缀子表递归进去，把 `C-x` 与 `C-f` 拼回 `C-x C-f`；
+* **子表不沿父表走**：`ENSURE-SUBTABLE` 给子表的默认父表是 global-table，沿下去会把全局键
+  错拼成 `C-x C-…` 这种不存在的序列；
+* 顶层的继承按 `command-table-inherit-from` 走，用 `(表 . 前缀)` 去重防环；
+* 同一个序列从自己的表与父表各来一条时，保留先遍历到的那条（查找顺序靠前）。
+
+`describe-key` 用 `READ-GESTURE` 逐键读，边读边按「精确命中 / 仍可能是前缀 / 完全没绑定」
+三态判断；C-g / Esc 取消。手势写法统一由 `HELP-GESTURE-STRING` 产生：
+`(#\x :control)` → `C-x`、`(:left)` → `<left>`、`#\Return` → `RET`。
+
+## 6. Apropos 与 lossage
+
+`C-h a` / `M-x apropos` 用 `cl-ppcre:create-scanner :case-insensitive-mode t`；正则写坏了
+退回字面子串。匹配范围包括符号名、命令显示名和文档；`C-h a` 只看命令，`M-x apropos`
+看所有符号。空图案匹配全部（`help-read-name` 的 `:ALLOW-EMPTY`）。
+
+`C-h l` 靠一个 `PROCESS-GESTURE :before` 方法把命令循环收到的键盘手势记进
+`*HELP-LOSSAGE*`（最多 300 条）。迷你缓冲里的正文由 `READ-MINIBUFFER-LINE` 直接读，
+不经过命令循环，**不会**出现在 lossage 里；这是有意写明的边界，不是遗漏。
+
+## 7. 已知边界
+
+* 没有 Info 阅读器，`C-h i` 不绑；
+* 没有 `C-h e`（echo-area 消息历史）：迷你缓冲目前只有「当前一条消息」；
+* lossage 只记命令循环，不记迷你缓冲正文（见上）；
+* `C-h` 在**迷你缓冲的读行过程**里不打开帮助（`read-minibuffer-line` 只处理输入/补全/
+  取消）；读完一行回到编辑区后照常可用；
+* 帮助链接是缓冲区装饰 + CLIM presentation，不是 Emacs 的 text properties；帮助缓冲区
+  只读，所以链接坐标不会因为编辑漂移；
+* 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
+
+## 8. 审计
+
+`dev/audits/check-help.lisp` 在离屏 SDL 窗口里跑真命令循环，覆盖：
+
+* 纯函数：手势写法、按键扫描、符号解析、apropos 正则、源码行号；
+* 命令表：`C-h f/v/o/k/c/w/b/m/a/l` 与 `C-h C-h` / `C-h ?` 的绑定；
+* 真按键：`C-h f` 打开 `*Help*`、只读、help-mode、正文、CLIM 链接装饰、`TAB` 落点，
+  `C-h k` 读 `C-x C-f`，`C-h b`/`C-h m`/`C-h a`/`C-h ?`，`C-h v`/`C-h o`/`C-h w`/
+  `C-h l`/`C-h c`，`l`/`r` 历史，`q` 关闭。
+
+```sh
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
+```
+
+2026-10-23 的结果：45 项检查全部通过。

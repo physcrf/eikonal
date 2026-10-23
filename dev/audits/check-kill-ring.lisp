@@ -1,0 +1,441 @@
+;;; 审计：kill ring（Emacs 的剪切/复制环）与撤销的配合。
+;;;
+;;; 验证的承诺：
+;;;
+;;;   * C-w / M-w 进的是**全局**一个环，A 缓冲区复制、B 缓冲区能粘；
+;;;   * 连续 kill 接到同一条上，M-w 每次新开一条；
+;;;   * C-d / Backspace 这类普通删除不进环；
+;;;   * C-y 粘环顶，M-y 删掉上一次粘的那段、换成环里下一条；
+;;;   * 环有上限，最旧的会被挤掉；C-M-w 的 APPEND-NEXT-KILL 旗子只吃一条命令；
+;;;   * 环变化钩子能同步系统剪贴板（这里用假钩子验，不碰真窗口）；
+;;;   * 粘贴/换一条都走原始编辑，所以 C-_ 能撤销；撤销本身不动环；
+;;;   * 撤销历史有总组数上限，超过丢最旧的组。
+;;;
+;;;   sbcl --non-interactive --load check-kill-ring.lisp
+(cl:in-package #:cl-user)
+;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defparameter *checks* 0)
+(defparameter *failures* 0)
+
+(defun check (label ok &optional detail)
+  (incf *checks*)
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok label detail)
+  (unless ok (incf *failures*)))
+
+;;; ---------------------------------------------------------------------------
+;;; 小工具
+;;; ---------------------------------------------------------------------------
+
+(defun make-buffer (&optional (text ""))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (with-input-from-string (stream text)
+      (eikonal.base:fill-buffer-from-stream (eikonal.text.editing:point buffer) stream))
+    (eikonal.base:clear-undo-history buffer)
+    buffer))
+
+(defun text-of (buffer)
+  (eikonal.base:buffer-text buffer))
+
+(defun put-point (buffer line column)
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) line column)
+  buffer)
+
+(defun site-of (buffer)
+  (eikonal.text.editing:site buffer))
+
+(defun select-region (buffer start-line start-column end-line end-column)
+  (let* ((site  (site-of buffer))
+         (point (eikonal.text.editing:point buffer))
+         (mark  (or (eikonal.text.editing:mark site)
+                    (setf (eikonal.text.editing:mark site)
+                          (eikonal.text.editing:clone-cursor point)))))
+    (eikonal.text.editing:move-cursor-to-line point start-line start-column)
+    (eikonal.text.editing:move-cursor-to-line mark end-line end-column)
+    (setf (eikonal.text.editing:mark-active-p site) t)
+    buffer))
+
+(defun ring ()
+  (eikonal.base:kill-ring-contents))
+
+(defun run-command (name buffer thunk)
+  "模拟 GUI.LISP 的 EXECUTE-FRAME-COMMAND：撤销边界 + 记下上一条命令。
+
+命令执行时 *LAST-COMMAND* 还是上一条（kill ring 靠它判断要不要接上），执行完才换。"
+  (let ((eikonal.base:*undo-recording*      t)
+        (eikonal.base:*undo-touched-buffers* '())
+        (eikonal.base:*undo-direction*      :undo))
+    (unless (eikonal.editor.base::undo-amalgamating-command-p (list name))
+      (eikonal.base:seal-undo-group buffer))
+    (unwind-protect
+         (funcall thunk)
+      (setf eikonal.base:*last-command* name)
+      (unless (or (eikonal.editor.base::kill-command-p name)
+                  (eq name 'eikonal.editor.base::com-append-next-kill))
+        (setf eikonal.base:*kill-ring-append-next* nil))
+      (dolist (buffer eikonal.base:*undo-touched-buffers*)
+        (eikonal.base:seal-undo-group buffer)))))
+
+(defun copy-command (buffer)
+  (run-command 'eikonal.editor.base::com-copy buffer
+               (lambda () (eikonal.editor.base::com-copy :buffer buffer))))
+
+(defun kill-region-command (buffer)
+  (run-command 'eikonal.editor.base::com-kill-region buffer
+               (lambda ()
+                 (eikonal.editor.base::com-delete
+                  :buffer buffer :unit eikonal.text.editing:region-or-item
+                  :direction :forward :kill t))))
+
+(defun kill-line-command (buffer)
+  (run-command 'eikonal.editor.base::com-kill-line buffer
+               (lambda ()
+                 (eikonal.editor.base::com-delete
+                  :buffer buffer :unit eikonal.text.editing:semi-line
+                  :direction :forward :kill t))))
+
+(defun erase-word-command (buffer)
+  (run-command 'eikonal.editor.base::com-erase-word buffer
+               (lambda ()
+                 (eikonal.editor.base::com-delete
+                  :buffer buffer :unit eikonal.text.editing:word
+                  :direction :backward :kill t))))
+
+(defun delete-item-command (buffer)
+  (run-command 'eikonal.editor.base::com-delete-item buffer
+               (lambda ()
+                 (eikonal.editor.base::com-delete
+                  :buffer buffer :unit eikonal.text.editing:item
+                  :direction :forward))))
+
+(defun yank-command (buffer)
+  (run-command 'eikonal.editor.base::com-yank buffer
+               (lambda () (eikonal.editor.base::com-yank :buffer buffer))))
+
+(defun yank-pop-command (buffer)
+  (run-command 'eikonal.editor.base::com-yank-pop buffer
+               (lambda () (eikonal.editor.base::com-yank-pop :buffer buffer))))
+
+(defun append-next-kill-command (buffer)
+  (run-command 'eikonal.editor.base::com-append-next-kill buffer
+               (lambda ()
+                 (eikonal.editor.base::com-append-next-kill :buffer buffer))))
+
+(defun bound-command (table keystroke)
+  (let ((found nil))
+    (eikonal.clim:map-over-command-table-keystrokes
+     (lambda (menu-name keystroke* item)
+       (declare (ignore menu-name))
+       (when (equal keystroke keystroke*)
+         (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
+                          (first (eikonal.clim:command-menu-item-value item))))))
+     (eikonal.clim:find-command-table table))
+    found))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. M-w：复制进环，每一次都是新的一条
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer "abcdef")))
+  (select-region buffer 0 1 0 4)
+  (copy-command buffer)
+  (check "M-w 把区域放进环" (equal (ring) '("bcd")) (format nil "~s" (ring)))
+  (check "M-w 不改正文" (equal (text-of buffer) "abcdef"))
+  (select-region buffer 0 4 0 6)
+  (copy-command buffer)
+  (check "连着两次 M-w 是两条，不接上" (equal (ring) '("ef" "bcd"))
+         (format nil "~s" (ring))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. C-y：粘环顶；跨缓冲区
+;;; ---------------------------------------------------------------------------
+
+(let ((source (make-buffer "hello"))
+      (target (make-buffer "world")))
+  (eikonal.base:kill-ring-reset)
+  (select-region source 0 0 0 5)
+  (copy-command source)
+  (put-point target 0 0)
+  (yank-command target)
+  (check "A 缓冲区复制、B 缓冲区 C-y 能粘出来"
+         (equal (text-of target) "helloworld")
+         (format nil "~s" (text-of target)))
+  (check "C-y 后记下了粘贴范围"
+         (and (eq eikonal.base:*kill-ring-yank-buffer* target)
+              (equal eikonal.base:*kill-ring-yank-start* '(0 . 0))
+              (equal eikonal.base:*kill-ring-yank-end* '(0 . 5)))
+         (format nil "~s..~s" eikonal.base:*kill-ring-yank-start*
+                 eikonal.base:*kill-ring-yank-end*))
+  (check "C-_ 能撤销粘贴" (and (eikonal.base:undo-once target)
+                                (equal (text-of target) "world"))
+         (format nil "~s" (text-of target)))
+  (check "撤销不动环" (equal (ring) '("hello")) (format nil "~s" (ring))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. C-k 连按：接到同一条上
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer "ab
+cd")))
+  (put-point buffer 0 1)
+  (kill-line-command buffer)
+  (check "C-k 把行尾那段放进环" (equal (ring) '("b")) (format nil "~s" (ring)))
+  (check "C-k 后正文" (equal (text-of buffer) "a
+cd"))
+  (kill-line-command buffer)
+  (check "第二次 C-k 接到同一条上（行尾换行）" (equal (ring) '("b
+"))
+         (format nil "~s" (ring)))
+  (kill-line-command buffer)
+  (check "第三次 C-k 还接在同一条上" (equal (ring) '("b
+cd"))
+         (format nil "~s" (ring)))
+  (check "环里始终只有一条" (= (length (ring)) 1) (format nil "~s" (ring)))
+  (put-point buffer 0 0)
+  (yank-command buffer)
+  (check "C-y 把三次 C-k 的正文一起粘回来"
+         (equal (text-of buffer) "b
+cda") (format nil "~s" (text-of buffer))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 普通删除不进环
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer "abc")))
+  (put-point buffer 0 0)
+  (delete-item-command buffer)
+  (check "C-d 不进 kill ring" (null (ring)) (format nil "~s" (ring)))
+  (check "C-d 仍然删掉字" (equal (text-of buffer) "bc"))
+  (yank-command buffer)
+  (check "环空时 C-y 不改正文" (equal (text-of buffer) "bc")
+         (format nil "~s" (text-of buffer))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 向后 kill 接在前头
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer "abc def")))
+  (put-point buffer 0 7)
+  (erase-word-command buffer)
+  (check "M-DEL 把词放进环" (equal (ring) '("def")) (format nil "~s" (ring)))
+  (erase-word-command buffer)
+  (check "第二次 M-DEL 接在前头" (equal (ring) '("abc def"))
+         (format nil "~s" (ring))))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. APPEND-NEXT-KILL：只吃一条命令
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer "abc def")))
+  (select-region buffer 0 0 0 3)
+  (kill-region-command buffer)
+  (append-next-kill-command buffer)
+  (put-point buffer 0 4)
+  (select-region buffer 0 1 0 4)
+  (kill-region-command buffer)
+  (check "C-M-w 之后的下一次 kill 接到上一条" (equal (ring) '("abcdef"))
+         (format nil "~s" (ring)))
+  ;; 旗子已被吃掉：中间隔一条别的命令（这里是空动作），再 kill 应该新开一条。
+  (run-command 'eikonal.editor.base::com-forward-item buffer (lambda ()))
+  (put-point buffer 0 0)
+  (select-region buffer 0 0 0 1)
+  (kill-region-command buffer)
+  (check "旗子只吃一条命令" (equal (ring) '(" " "abcdef"))
+         (format nil "~s" (ring))))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 环的上限
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((eikonal.base:+kill-ring-max+ 3))
+  (dolist (text '("one" "two" "three" "four" "five"))
+    (eikonal.base:kill-ring-push text))
+  (check "环最多留 +KILL-RING-MAX+ 条" (= (length (ring)) 3)
+         (format nil "~s" (ring)))
+  (check "挤掉的是最旧的" (equal (ring) '("five" "four" "three"))
+         (format nil "~s" (ring))))
+
+;;; ---------------------------------------------------------------------------
+;;; 8. M-y：换一条，删掉上一次粘的那段
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((one (make-buffer "one"))
+      (two (make-buffer "two"))
+      (target (make-buffer "x")))
+  (select-region one 0 0 0 3)
+  (copy-command one)
+  (select-region two 0 0 0 3)
+  (copy-command two)
+  (check "环里最新的在前" (equal (ring) '("two" "one")) (format nil "~s" (ring)))
+  (put-point target 0 0)
+  (yank-command target)
+  (check "C-y 粘最新那条" (equal (text-of target) "twox")
+         (format nil "~s" (text-of target)))
+  (yank-pop-command target)
+  (check "M-y 换成上一条，旧的那段被删掉" (equal (text-of target) "onex")
+         (format nil "~s" (text-of target)))
+  (check "M-y 更新粘贴范围"
+         (equal eikonal.base:*kill-ring-yank-start* '(0 . 0))
+         (format nil "~s" eikonal.base:*kill-ring-yank-start*))
+  (yank-pop-command target)
+  (check "已到最旧：正文不动" (equal (text-of target) "onex")
+         (format nil "~s" (text-of target)))
+  (check "环本身不动" (equal (ring) '("two" "one")) (format nil "~s" (ring))))
+
+;;; 多行正文也能 M-y 换回来。
+(eikonal.base:kill-ring-reset)
+(let ((source (make-buffer "a
+b"))
+      (target (make-buffer "x")))
+  (select-region source 0 0 1 1)
+  (copy-command source)
+  (eikonal.base:kill-ring-push "QQ")
+  (put-point target 0 0)
+  (yank-command target)
+  (yank-pop-command target)
+  (check "多行正文 M-y 也能整段换回来" (equal (text-of target) "a
+bx")
+         (format nil "~s" (text-of target))))
+
+;;; 上一条不是 yank 时 M-y 不动正文。
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer "abc")))
+  (eikonal.base:kill-ring-push "zzz")
+  (put-point buffer 0 1)
+  (select-region buffer 0 1 0 2)
+  (copy-command buffer)
+  (yank-pop-command buffer)
+  (check "上一条不是 yank 时 M-y 什么也不做" (equal (text-of buffer) "abc")
+         (format nil "~s" (text-of buffer))))
+
+;;; 切了缓冲区之后 M-y 也不该拿旧位置去删。
+(eikonal.base:kill-ring-reset)
+(let ((a (make-buffer "abc"))
+      (b (make-buffer "xyz")))
+  (eikonal.base:kill-ring-push "QQ")
+  (put-point a 0 0)
+  (yank-command a)
+  (put-point b 0 0)
+  (yank-pop-command b)
+  (check "换了缓冲区后 M-y 不动新缓冲区" (equal (text-of b) "xyz")
+         (format nil "~s" (text-of b))))
+
+;;; ---------------------------------------------------------------------------
+;;; 9. 环变化钩子（系统剪贴板同步的接线点）
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let* ((seen '())
+       (function (lambda (text) (push text seen))))
+  (eikonal.base:add-hook 'eikonal.base:kill-ring-changed-hook function)
+  (unwind-protect
+       (progn
+         (eikonal.base:kill-ring-push "x")
+         (eikonal.base:kill-ring-push "y" :append t)
+         (eikonal.base:kill-ring-push "z" :append t :prepend t))
+    (eikonal.base:remove-hook 'eikonal.base:kill-ring-changed-hook function))
+  (check "每次环变化都通知钩子，接上之后发的是整条"
+         (equal (reverse seen) '("x" "xy" "zxy"))
+         (format nil "~s" (reverse seen))))
+
+(let ((function (lambda (text) (declare (ignore text)) (error "boom"))))
+  (eikonal.base:kill-ring-reset)
+  (eikonal.base:add-hook 'eikonal.base:kill-ring-changed-hook function)
+  (unwind-protect
+       (progn
+         (eikonal.base:kill-ring-push "still-here")
+         (check "钩子报错不会让 kill 失败" (equal (ring) '("still-here"))
+                (format nil "~s" (ring))))
+    (eikonal.base:remove-hook 'eikonal.base:kill-ring-changed-hook function)))
+
+;;; ---------------------------------------------------------------------------
+;;; 10. 按键
+;;; ---------------------------------------------------------------------------
+
+(check "C-w 绑到 com-kill-region"
+       (eq (bound-command 'eikonal.editor.base::delete-table '(#\w :control))
+           'eikonal.editor.base::com-kill-region))
+(check "M-w 绑到 com-copy"
+       (eq (bound-command 'eikonal.editor.base::delete-table '(#\w :meta))
+           'eikonal.editor.base::com-copy))
+(check "C-y 绑到 com-yank"
+       (eq (bound-command 'eikonal.editor.base::delete-table '(#\y :control))
+           'eikonal.editor.base::com-yank))
+(check "M-y 绑到 com-yank-pop"
+       (eq (bound-command 'eikonal.editor.base::delete-table '(#\y :meta))
+           'eikonal.editor.base::com-yank-pop))
+
+;;; ---------------------------------------------------------------------------
+;;; 11. 撤销历史的总组数上限
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (make-buffer ""))
+      (eikonal.base:+undo-history-limit+ 3))
+  (dolist (char '(#\a #\b #\c #\d #\e))
+    (eikonal.base:with-undo-group
+      (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) char)))
+  (check "五次编辑、上限 3：只留 3 组"
+         (= (length (eikonal.base:undo-groups buffer)) 3)
+         (format nil "~s" (length (eikonal.base:undo-groups buffer))))
+  (check "撤三次回到 ab" (and (eikonal.base:undo-once buffer)
+                              (eikonal.base:undo-once buffer)
+                              (eikonal.base:undo-once buffer)
+                              (equal (text-of buffer) "ab"))
+         (format nil "~s" (text-of buffer)))
+  (check "丢掉的旧历史撤不回来" (null (eikonal.base:undo-once buffer)))
+  (check "但重做还能走回来" (and (eikonal.base:redo-once buffer)
+                                (eikonal.base:redo-once buffer)
+                                (eikonal.base:redo-once buffer)
+                                (equal (text-of buffer) "abcde"))
+         (format nil "~s" (text-of buffer))))
+
+;;; ---------------------------------------------------------------------------
+;;; 12. 多行粘贴与 decorations 的算术
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (make-buffer "abcd")))
+  (eikonal.base:add-decoration buffer 0 1 0 3 '(:ink :red))
+  (eikonal.base:adjust-decorations-for-string-insertion buffer 0 2 "X
+Y")
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "在 span 中间插两行：span 的终点跟着走到下一行"
+           (equal (list (eikonal.base:decoration-start-line decoration)
+                        (eikonal.base:decoration-start-column decoration)
+                        (eikonal.base:decoration-end-line decoration)
+                        (eikonal.base:decoration-end-column decoration))
+                  '(0 1 1 2))
+           (format nil "~s" (eikonal.base:buffer-decorations buffer)))))
+
+(let ((buffer (make-buffer "ab
+cd")))
+  (eikonal.base:add-decoration buffer 0 1 1 2 '(:ink :red))
+  (eikonal.base:adjust-decorations-for-region-deletion buffer 0 2 1 1)
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "删一段跨行区域：后面那半截挪回起点"
+           (equal (list (eikonal.base:decoration-start-line decoration)
+                        (eikonal.base:decoration-start-column decoration)
+                        (eikonal.base:decoration-end-line decoration)
+                        (eikonal.base:decoration-end-column decoration))
+                  '(0 1 0 3))
+           (format nil "~s" (eikonal.base:buffer-decorations buffer)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 汇总
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(finish-output)

@@ -1,0 +1,432 @@
+;;; 审计：C-h 帮助系统（仿 Emacs）。
+;;;
+;;; 覆盖三层：
+;;;   1. 纯函数：手势写法、按键查找、符号解析、apropos 正则、源码行号；
+;;;   2. 命令表：C-h f/v/o/k/c/w/b/m/a/l 与帮助缓冲区里的 q / RET / TAB / l / r；
+;;;   3. 真按键：在离屏 SDL 窗口里跑命令循环，按 C-h f 等键，验证帮助缓冲区的内容、
+;;;      只读模式、可点链接与后退/前进。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-help-audit/")
+(handler-bind ((warning #'muffle-warning)) (ql:quickload "eikonal.editor" :silent t))
+
+(defparameter *frame* nil)
+(eikonal.clim.sys:make-process
+ (lambda ()
+   (setf *frame* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+   (eikonal.clim:run-frame-top-level *frame*))
+ :name "help-audit")
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 200)) until (funcall predicate) do (sleep 0.005))
+  (funcall predicate))
+(wait-until (lambda () (typep *frame* 'eikonal.clim:application-frame)) :seconds 30)
+(sleep 2)
+
+(defun push-key (char &optional (modifier-state 0))
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *frame*)
+                  :x 0 :y 0 :modifier-state modifier-state
+                  :key-name (intern (string-upcase (string char)) :keyword)
+                  :key-character char)))
+(defun push-control (char)
+  (push-key char eikonal.clim.internals::+control-key+))
+(defun push-string (string)
+  (loop for char across string
+        do (push-key char) (sleep 0.03)))
+(defun push-return ()
+  (push-key #\Return))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  (finish-output))
+
+(defun help-buffer ()
+  (eikonal.editor.base::find-help-buffer *frame*))
+(defun help-text ()
+  (eikonal.editor.base::help-buffer-text (help-buffer)))
+(defun help-topic ()
+  (let ((buffer (help-buffer)))
+    (and buffer (eikonal.editor.base::help-current-topic buffer))))
+
+(defun binding-command (table sequence)
+  (let ((binding (eikonal.editor.base::help-find-binding
+                  sequence
+                  (eikonal.editor.base::help-table-bindings table))))
+    (and binding (eikonal.editor.base::help-binding-command binding))))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 纯函数
+;;; ---------------------------------------------------------------------------
+
+(check "C-x C-f 的手势写法是 \"C-x C-f\""
+       (string= "C-x C-f"
+                (eikonal.editor.base::help-sequence-string
+                 '((#\x :control) (#\f :control))))
+       (eikonal.editor.base::help-sequence-string
+        '((#\x :control) (#\f :control))))
+(check "RET 的手势写法是 \"RET\""
+       (string= "RET"
+                (eikonal.editor.base::help-sequence-string '((#\Return)))))
+(check "M-x 的手势写法是 \"M-x\""
+       (string= "M-x"
+                (eikonal.editor.base::help-sequence-string '((#\x :meta)))))
+
+(check "help-table-bindings 找到 C-x C-f"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\x :control) (#\f :control)))
+           'eikonal.editor.base::com-find-file))
+(check "按键链接存的是能从头查整串的根表"
+       (let* ((table (eikonal.clim:find-command-table
+                      'eikonal.editor.base::global-table))
+              (binding (eikonal.editor.base::help-find-binding
+                        '((#\x :control) (#\f :control))
+                        (eikonal.editor.base::help-table-bindings table))))
+         (and binding
+              (eikonal.editor.base::help-find-binding-for
+               (eikonal.editor.base::help-binding-table binding)
+               (eikonal.editor.base::help-binding-sequence binding)))))
+
+(check "C-h f 绑到 describe-function"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\h :control) (#\f)))
+           'eikonal.editor.base::com-describe-function))
+(check "C-h v 绑到 describe-variable"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\h :control) (#\v)))
+           'eikonal.editor.base::com-describe-variable))
+(check "C-h k 绑到 describe-key"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\h :control) (#\k)))
+           'eikonal.editor.base::com-describe-key))
+(check "C-h b 绑到 describe-bindings"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\h :control) (#\b)))
+           'eikonal.editor.base::com-describe-bindings))
+(check "C-h m 绑到 describe-mode"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\h :control) (#\m)))
+           'eikonal.editor.base::com-describe-mode))
+(check "C-h a 绑到 apropos-command"
+       (eq (binding-command 'eikonal.editor.base::global-table
+                            '((#\h :control) (#\a)))
+           'eikonal.editor.base::com-apropos-command))
+(check "C-h C-h 与 C-h ? 都绑到 help-for-help"
+       (and (eq (binding-command 'eikonal.editor.base::global-table
+                                 '((#\h :control) (#\h :control)))
+                'eikonal.editor.base::com-help-for-help)
+            (eq (binding-command 'eikonal.editor.base::global-table
+                                 '((#\h :control) (#\?)))
+                'eikonal.editor.base::com-help-for-help)))
+
+(check "apropos 正则能匹配 com-find-file"
+       (eikonal.editor.base::help-pattern-match-p "find" "com-find-file"))
+(check "apropos 正则区分锚点"
+       (not (eikonal.editor.base::help-pattern-match-p "^find" "com-find-file")))
+(check "apropos 正则的 . 是通配"
+       (eikonal.editor.base::help-pattern-match-p "f.nd" "com-find-file"))
+(check "写坏的正则退回子串匹配"
+       (eikonal.editor.base::help-pattern-match-p "find[" "literal find[ text"))
+
+(check "help-find-symbol 认符号名"
+       (eq (eikonal.editor.base::help-find-symbol "com-find-file")
+           'eikonal.editor.base::com-find-file))
+(check "help-find-symbol 认 M-x 显示名"
+       (eq (eikonal.editor.base::help-find-symbol "Find file")
+           'eikonal.editor.base::com-find-file))
+(check "help-find-symbol 认包限定名"
+       (eq (eikonal.editor.base::help-find-symbol
+            "eikonal.editor.base:com-find-file")
+           'eikonal.editor.base::com-find-file))
+
+(check "源码偏移 0 在第 1 行"
+       (eql 1 (eikonal.editor.base::help-line-at-character-offset
+               (merge-pathnames "../../code/gui/clim-esa/files.lisp"
+                                *load-truename*)
+               0)))
+(check "命令来源行落在 DEFINE-COMMAND 定义上"
+       (let* ((symbol 'eikonal.editor.base::com-find-file)
+              (line (eikonal.editor.base::help-command-source-line symbol))
+              (path (eikonal.editor.base::command-source-string symbol)))
+         (and line path
+              (with-open-file (in path :external-format :utf-8)
+                (dotimes (i (1- line))
+                  (read-line in nil nil))
+                (let ((definition-line (read-line in nil nil)))
+                  (and definition-line
+                       (search "com-find-file" definition-line))))))
+       (format nil "line=~s"
+               (eikonal.editor.base::help-command-source-line
+                'eikonal.editor.base::com-find-file)))
+
+(check "源码偏移 2000 在更后面的行"
+       (let ((line (eikonal.editor.base::help-line-at-character-offset
+                    (merge-pathnames "../../code/gui/clim-esa/files.lisp"
+                                     *load-truename*)
+                    2000)))
+         (and (integerp line) (> line 1))
+         (format nil "line=~s" line)))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 真按键：C-h f
+;;; ---------------------------------------------------------------------------
+
+(push-control #\h)
+(sleep 0.1)
+(push-key #\f)
+(sleep 0.3)
+(push-string "com-find-file")
+(sleep 0.2)
+(push-return)
+(wait-until (lambda ()
+              (let ((text (help-text)))
+                (and text (search "com-find-file" text))))
+            :seconds 10)
+
+(check "C-h f 打开了帮助缓冲区" (not (null (help-buffer))))
+(check "帮助缓冲区处于 help-mode"
+       (let ((mode (eikonal.base:buffer-mode (help-buffer))))
+         (and mode (typep mode 'eikonal.editor.base::help-mode))))
+(check "帮助缓冲区是只读的"
+       (eikonal.base:buffer-read-only-p (help-buffer)))
+(check "C-h f 的内容里有函数名"
+       (let ((text (help-text)))
+         (and text (search "com-find-file" text))))
+(check "C-h f 的内容里有按键 C-x C-f"
+       (let ((text (help-text)))
+         (and text (search "C-x C-f" text))))
+(check "C-h f 的主题是 (:function com-find-file)"
+       (equal (help-topic) (list :function 'eikonal.editor.base::com-find-file))
+       (format nil "~s" (help-topic)))
+(check "帮助渲染不留下撤销历史"
+       (null (eikonal.base:undo-groups (help-buffer))))
+
+(check "帮助缓冲区里有可点的 help-link 装饰"
+       (some (lambda (decoration)
+               (typep (getf (eikonal.base:decoration-attributes decoration)
+                            :presentation)
+                      'eikonal.editor.base::help-link))
+             (eikonal.base:buffer-decorations (help-buffer))))
+
+;;; TAB 应该把光标停在一个链接上
+(let* ((buffer (help-buffer))
+       (point (eikonal.text.editing:point buffer))
+       (before-line (eikonal.cluffer:line-number point))
+       (before-column (eikonal.cluffer:cursor-position point)))
+  (push-key #\Tab)
+  (sleep 0.3)
+  (let* ((point (eikonal.text.editing:point buffer))
+         (line (eikonal.cluffer:line-number point))
+         (column (eikonal.cluffer:cursor-position point))
+         (span (eikonal.editor.base::help-link-at-position buffer line column)))
+    (check "TAB 把光标挪到链接上"
+           (and span
+                (or (/= line before-line) (/= column before-column)))
+           (format nil "~s:~s" line column))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. C-h k：读 C-x C-f
+;;; ---------------------------------------------------------------------------
+
+(push-control #\h)
+(sleep 0.1)
+(push-key #\k)
+(sleep 0.3)
+(push-control #\x)
+(sleep 0.1)
+(push-key #\f)
+(wait-until (lambda ()
+              (let ((text (help-text)))
+                (and text (search "com-find-file" text)
+                     (search "按键：C-x C-f" text))))
+            :seconds 10)
+(check "C-h k 描述了 C-x C-f → com-find-file"
+       (let ((text (help-text)))
+         (and text
+              (search "按键：C-x C-f" text)
+              (search "com-find-file" text))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. C-h b / C-h m / C-h a / C-h ?
+;;; ---------------------------------------------------------------------------
+
+(push-control #\h)
+(sleep 0.1)
+(push-key #\b)
+(wait-until (lambda ()
+              (let ((text (help-text)))
+                (and text (search "按键绑定" text))))
+            :seconds 10)
+(check "C-h b 列出了按键表"
+       (let ((text (help-text)))
+         (and text (search "C-h f" text) (search "com-describe-function" text))))
+
+(push-control #\h)
+(sleep 0.1)
+(push-key #\m)
+(wait-until (lambda ()
+              (let ((text (help-text)))
+                (and text (search "help-mode" text))))
+            :seconds 10)
+(check "C-h m 描述了 help-mode 与 read-only minor"
+       (let ((text (help-text)))
+         (and text (search "help-mode" text) (search "Read only" text))))
+
+(push-control #\h)
+(sleep 0.1)
+(push-key #\a)
+(sleep 0.3)
+(push-string "find")
+(sleep 0.2)
+(push-return)
+(wait-until (lambda ()
+              (let ((text (help-text)))
+                (and text (search "Apropos" text))))
+            :seconds 10)
+(check "C-h a find 列出 com-find-file"
+       (let ((text (help-text)))
+         (and text (search "Apropos" text) (search "com-find-file" text))))
+
+;;; 后退 / 前进
+(push-key #\l)
+(sleep 0.3)
+(check "l 从 apropos 后退到上一主题"
+       (let ((topic (help-topic)))
+         (and topic (not (eq (first topic) :apropos))))
+       (format nil "~s" (help-topic)))
+(push-key #\r)
+(sleep 0.3)
+(check "r 前进回 apropos"
+       (let ((topic (help-topic)))
+         (and topic (eq (first topic) :apropos)))
+       (format nil "~s" (help-topic)))
+
+;;; C-h v：变量
+(push-control #\h)
+(sleep 0.1)
+(push-key #\v)
+(sleep 0.3)
+(push-string "*help-lossage-limit*")
+(sleep 0.2)
+(push-return)
+(wait-until (lambda ()
+              (let ((topic (help-topic)))
+                (and topic (eq (first topic) :variable))))
+            :seconds 10)
+(sleep 0.5)
+(check "C-h v 描述了变量并给出当前值"
+       (let ((text (help-text)))
+         (and text (search "当前值" text)
+              (search "help-lossage-limit" text))))
+
+;;; C-h f：非命令函数也应显示「函数」与签名
+(push-control #\h)
+(sleep 0.1)
+(push-key #\f)
+(sleep 0.3)
+(push-string "help-sequence-string")
+(sleep 0.2)
+(push-return)
+(wait-until (lambda ()
+              (let ((topic (help-topic)))
+                (and topic (eq (first topic) :function))))
+            :seconds 10)
+(sleep 0.5)
+(check "C-h f 对非命令函数显示函数与签名"
+       (let ((text (help-text)))
+         (and text (search "函数：" text) (search "签名" text))))
+
+;;; C-h o：符号全说
+(push-control #\h)
+(sleep 0.1)
+(push-key #\o)
+(sleep 0.3)
+(push-string "com-find-file")
+(sleep 0.2)
+(push-return)
+(wait-until (lambda ()
+              (let ((topic (help-topic)))
+                (and topic (eq (first topic) :symbol))))
+            :seconds 10)
+(sleep 0.5)
+(check "C-h o 同时给出函数与按键"
+       (let ((text (help-text)))
+         (and text (search "com-find-file" text)
+              (search "C-x C-f" text))))
+
+;;; C-h w：where-is
+(push-control #\h)
+(sleep 0.1)
+(push-key #\w)
+(sleep 0.3)
+(push-string "com-find-file")
+(sleep 0.2)
+(push-return)
+(wait-until (lambda ()
+              (let ((topic (help-topic)))
+                (and topic (eq (first topic) :where-is))))
+            :seconds 10)
+(sleep 0.5)
+(check "C-h w 列出 com-find-file 的按键"
+       (let ((text (help-text)))
+         (and text (search "Where is" text)
+              (search "C-x C-f" text))))
+
+;;; C-h l：按键记录
+(push-control #\h)
+(sleep 0.1)
+(push-key #\l)
+(wait-until (lambda ()
+              (let ((topic (help-topic)))
+                (and topic (eq (first topic) :lossage))))
+            :seconds 10)
+(sleep 0.5)
+(check "C-h l 显示最近的按键"
+       (let ((text (help-text)))
+         (and text (search "最近的按键" text)
+              (search "C-h" text))))
+
+;;; C-h c：只报迷你缓冲，不换帮助页
+(let ((before (help-topic)))
+  (push-control #\h)
+  (sleep 0.1)
+  (push-key #\c)
+  (sleep 0.3)
+  (push-control #\x)
+  (sleep 0.1)
+  (push-key #\f)
+  (sleep 0.5)
+  (check "C-h c 读键后不改变帮助页"
+         (equal before (help-topic))))
+
+;;; C-h ? / C-h C-h：帮助总览
+(push-control #\h)
+(sleep 0.1)
+(push-key #\?)
+(wait-until (lambda ()
+              (let ((text (help-text)))
+                (and text (search "帮助总览" text))))
+            :seconds 10)
+(check "C-h ? 打开帮助总览"
+       (let ((text (help-text)))
+         (and text (search "帮助总览" text) (search "C-h f" text))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. q 关掉帮助
+;;; ---------------------------------------------------------------------------
+
+(push-key #\q)
+(wait-until (lambda () (null (help-buffer))) :seconds 10)
+(check "q 关掉了帮助缓冲区" (null (help-buffer)))
+
+(format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

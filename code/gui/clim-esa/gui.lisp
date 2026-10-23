@@ -11,6 +11,8 @@
 (declaim (ftype (function (t) t) make-chat-rack))
 ;; 同理：DISPLAY-INFO 要它写「目录 + 模型名」那一行（见 CHAT-DIRECTORY-AND-MODEL-LINE）。
 (declaim (ftype (function (t t) t) chat-directory-and-model-line))
+(declaim (ftype (function (t) t) chat-header-model-name))
+(declaim (ftype (function (t) t) editor-window window-buffer))
 ;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
 ;; window-position），而 EIKONAL 要读/写它 —— 先说一声，免得编译时当成没这个函数。
 (declaim (ftype (function () t) read-window-position))
@@ -45,6 +47,10 @@
 ;;; 它的内容与绘制见 AI-STATUS-BAR.LISP。
 (defparameter +ai-status-bar-height+ (round (* 1.8 *font-size*)))
 
+;;; 聊天面板与右侧编辑区之间那条**竖分界线**的宽。编辑区收起来时 SET-EDITOR-VISIBLE /
+;;; SYNC-PANE-WIDTHS 把它压成 0，面板照旧铺满整幅。
+(defparameter +panel-separator-width+ (max 1 (round *ui-scale*)))
+
 (defparameter *info-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
 
@@ -55,7 +61,6 @@
    :max-height *bottom-bar-height*
    :min-height *bottom-bar-height*
    :text-style *info-pane-text-style*
-   :display-function 'display-info
    :incremental-redisplay t))
 
 (defun buffer-object (buffer)
@@ -69,37 +74,78 @@
           (base:make-object path :kind :directory)
           (base:make-object path :kind :file)))))
 
-(defun display-info (frame info-pane)
-  ;; PRESENT-WINDOW / CURRENT-BUFFER 在布局早期、或者窗格树正在重排时可能是 NIL
-  ;; （frame 还没就绪）。原来这里直接往下用，会报「PRESENT-WINDOW NIL」——info pane
-  ;; 是 :INCREMENTAL-REDISPLAY T，会被重画，那个错误**把重画/布局链打断**，于是窗格树
-  ;; 有一部分没被摆放（实测：split rack 在 y=66，而第一块分组停在 y=29，正好压在
-  ;; modeline 底下）。
-  (let ((pane (frame:present-window frame)))
-    (cond
-      ((or (null pane) (null (frame:current-buffer)))
-       (format info-pane " "))
-      ;; 字在聊天输入框里：这一行写**目录与模型名**（目录在左、模型名靠右，与对话面板顶上
-      ;; 那一行同一份内容，见 chat.lisp 的 CHAT-DIRECTORY-AND-MODEL-LINE）。还没有会话时
-      ;; 退回到原来那句「打在哪儿、怎么发」。
-      ((eq (frame:current-buffer) (frame-chat-input-buffer frame))
-       (let ((session (frame-chat-session frame)))
-         (if session
-             (format info-pane "~a"
-                     (chat-directory-and-model-line info-pane session))
-             (format info-pane " 写一条给 AI（回车发出，Escape 回编辑器）"))))
-      (t
-       (let* ((buffer (frame:current-buffer))
-              (clim-view (eikonal.clim:stream-default-view pane))
-              (eikonal.view (eikonal.view clim-view))
-              (object (buffer-object buffer))
-              (minor-modes (base:active-minor-mode-names buffer)))
-         (format info-pane
-                 " ~@[~a · ~]~a (~a)~@[ [~{~a~^, ~}]~]"
-                 (and object (base:object-name object))
-                 (utils:name buffer)
-                 (base:view-name eikonal.view)
-                 minor-modes))))))
+(defun display-directory-name (directory)
+  "把目录写成给人看的样子：HOME 底下的缩成 `~/...`，其余保留全路径。"
+  (let* ((full (namestring directory))
+         (home (namestring (user-homedir-pathname))))
+    (if (and home
+             (<= (length home) (length full))
+             (string= home full :end2 (length home)))
+        (concatenate 'string "~" (subseq full (1- (length home))))
+        full)))
+
+(defun buffer-directory-name (buffer)
+  "当前缓冲区的目录：文件取父目录，目录对象取它自己，临时缓冲区取进程当前目录。"
+  (let* ((path (and buffer (ignore-errors (buf:filepath buffer))))
+         (directory (cond ((null path) (uiop:getcwd))
+                          ((base:directory-pathname-p path) path)
+                          (t (uiop:pathname-directory-pathname path)))))
+    (display-directory-name directory)))
+
+(defun buffer-mode-label (buffer fallback)
+  "当前缓冲区的主模式名；没有主模式时退回视图名（FALLBACK）。"
+  (let ((mode (ignore-errors (base:buffer-mode buffer))))
+    (or (and mode
+             (or (base:mode-description mode)
+                 (base:mode-lighter mode)
+                 (base:mode-name mode)))
+        fallback)))
+
+(defun display-chat-info (frame pane)
+  "底部 info 条**左半边**：聊天面板自己的信息。
+
+编辑区收着时写「目录 + 模型名」（整条都是聊天面板的）；编辑区展开时左半边只写模型名，
+目录让给右边编辑区那一段。没有会话时仍然是那句「写一条给 AI」。
+"
+  (cond
+    ((not (typep frame 'eikonal))
+     (format pane " "))
+    ((not (frame-chat-visible-p frame))
+     (format pane ""))
+    ((null (frame-chat-session frame))
+     ;; 分栏之后左半边只有 560 宽；编辑区展开时把那句提示收短一点，别顶出 pane。
+     (format pane "~a"
+             (if (frame-editor-visible-p frame)
+                 " 写一条给 AI（回车发出）"
+                 " 写一条给 AI（回车发出，Escape 开/收编辑区）")))
+    ((frame-editor-visible-p frame)
+     ;; 至少写一个空格：info 是增量重画，什么都不写时旧内容可能留在屏幕上。
+     (format pane " ~@[~a~]" (chat-header-model-name (frame-chat-session frame))))
+    (t
+     (format pane "~a"
+             (chat-directory-and-model-line pane (frame-chat-session frame))))))
+
+(defun display-editor-info (frame pane)
+  "底部 info 条**右半边**：编辑面板自己的信息（目录 + 缓冲区名 + 主模式）。
+
+它不跟 PRESENT-WINDOW 走：字在聊天输入框里时，PRESENT-WINDOW 是输入框，但编辑区那块
+仍然要显示**编辑窗格**正在看的缓冲区（见 EDITOR-WINDOW / WINDOW-BUFFER）。"
+  (when (typep frame 'eikonal)
+    (let* ((window (editor-window frame))
+           (buffer (and window (window-buffer window)))
+           (clim-view (and window (eikonal.clim:stream-default-view window)))
+           (view (and clim-view (ignore-errors (eikonal.view clim-view))))
+           (fallback (if view (base:view-name view) "fundamental")))
+      (if (or (null buffer) (not (frame-editor-visible-p frame)))
+          (format pane "")
+          (let ((minor-modes (base:active-minor-mode-names buffer)))
+            ;; 目录 + 缓冲区名 + 主模式（minor mode 跟在后面）。
+            (format pane
+                    " ~a · ~a (~a)~@[ [~{~a~^, ~}]~]"
+                    (buffer-directory-name buffer)
+                    (utils:name buffer)
+                    (buffer-mode-label buffer fallback)
+                    minor-modes))))))
 
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
@@ -211,6 +257,11 @@
 (defparameter *window-scroll-height*
   (- *window-height* (* 2 *bottom-bar-height*) +ai-status-bar-height+))
 
+;;; 右侧编辑区从窗口顶一直伸到底下两条之前：AI 状态栏只属于左边的聊天列，不在编辑区
+;;; 头顶，所以编辑区比聊天列里那块对话区多出状态栏那一条的高度。
+(defparameter *editor-scroll-height*
+  (- *window-height* (* 2 *bottom-bar-height*)))
+
 ;;; 左侧聊天面板（见 chat.lisp）：宽固定，高与文本区一样（滚动区 + 输入行两条），
 ;;; 于是面板与文本编辑并排时上下都对齐。文本区拿剩下的宽 —— **两边都要给具体值**：
 ;;; 只给一边的话，横向 rack 会把多出来的空间按 +FILL+ 分掉，实测面板拿到了 912 而不是
@@ -241,7 +292,7 @@
 scroller。分区之后窗格的父级是 rack，viewport 就取错了：于是只有一块窗格画得出来，
 而且是哪一块会翻来覆去（量出来两块的位置其实都对）。所以每块文本窗格都自带一个
 scroller，父级永远是 viewport。"
-  (eikonal.clim:scrolling (:height *window-scroll-height*) pane))
+  (eikonal.clim:scrolling (:height *editor-scroll-height* :scroll-bar nil) pane))
 
 (eikonal.clim:define-application-frame eikonal (frame:frame-mixin
                                         eikonal.clim:standard-application-frame
@@ -299,6 +350,8 @@ scroller，父级永远是 viewport。"
    ;; 与 C-x e）。PLACE-WINDOWS 按它摆编辑区，MAKE-CHAT-RACK 按它给聊天面板定宽。
    (editor-visible-p :accessor frame-editor-visible-p :initform nil
                      :documentation "为真时右侧编辑区可见；NIL 时聊天面板铺满整幅。")
+   (chat-visible-p :accessor frame-chat-visible-p :initform t
+                   :documentation "为真时左侧聊天列可见；NIL 时编辑区铺满整幅（编辑区里按 Escape 关掉它）。")
    ;; 上一次布局用的窗口 (宽 高)：窗口被窗口管理器缩放时按它判断尺寸是否真变了
    ;; （见 WINDOWS.LISP 的 ON-WINDOW-RESIZE）。:MOVED 那类事件很频繁，每次都全量重排会拖慢拖动。
    (window-size :accessor frame-window-size
@@ -306,6 +359,20 @@ scroller，父级永远是 viewport。"
                 :documentation "上一次布局用的窗口 (宽 高)；用来挡住尺寸没变的配置事件。")
    (chat-rack :accessor frame-chat-rack :initform nil
               :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。")
+   (panel-separator :accessor frame-panel-separator :initform nil
+                    :documentation "聊天面板与编辑区之间的竖分界线（宽 1 或 0，见 +PANEL-SEPARATOR-WIDTH+）。")
+   (chat-info :accessor frame-chat-info :initform nil
+              :documentation "底部 info 条左半边（聊天面板信息）。")
+   (editor-info :accessor frame-editor-info :initform nil
+                :documentation "底部 info 条右半边（编辑区目录 + 主模式）。")
+   (info-separator :accessor frame-info-separator :initform nil
+                   :documentation "底部 info 条中间那条竖分界（宽度跟主分界线一致）。")
+   (chat-layout-column :accessor frame-chat-layout-column :initform nil
+                       :documentation "聊天列那个竖 rack 的父级句柄；收起聊天列后它没有 parent。")
+   (chat-layout-main :accessor frame-chat-layout-main :initform nil
+                     :documentation "主行（聊天列 | 分界线 | 编辑区）的父 pane 句柄。")
+   (chat-layout-info-row :accessor frame-chat-layout-info-row :initform nil
+                         :documentation "底部 info 行（左段 | 分界 | 右段）的父 pane 句柄。")
    ;; 最近显示过的缓冲区，最近的在前（SHOW-BUFFER 里挪，见 TAB-BAR.LISP 的
    ;; NOTE-BUFFER-SHOWN）。`C-x b` 空输入时的默认值就是这里第一个不是当前那个 ——
    ;; Emacs 的 other-buffer 用一张全局 MRU 表，我们这张挂在 frame 上（见 BUFFERS.LISP）。
@@ -329,8 +396,8 @@ scroller，父级永远是 viewport。"
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
   ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
-  ;; 顶栏不再是菜单栏：用户 2026-10-22 要把它换成 AI 状态栏（身份 / 模式 / 模型 /
-  ;; 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。缓冲区切换仍有 C-x b、
+  ;; 聊天列顶上那条不再是菜单栏：用户 2026-10-22 要把它换成 AI 状态栏（身份 / 模式 /
+  ;; 模型 / 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。缓冲区切换仍有 C-x b、
   ;; C-M-N / C-M-W、C-x C-f 这些键，不依赖那条菜单。
   (:menu-bar nil)
   ;; 顶部的浏览器式标签栏去掉了：缓冲区名由底部 info 那条 mode line 承担（Emacs 惯例）。
@@ -341,11 +408,16 @@ scroller，父级永远是 viewport。"
   ;; 「G277」「G278」）。它启动即存在，不会等第一条命令才长出来，也不会在那时候把聊天
   ;; 正文整体顶一下。
   (:panes
-   ;; 顶上那条 AI 状态栏（身份 / 模式 / 模型 / 子代理 / 后台 / 回合状态）。
+   ;; AI 状态栏（身份 / 模式 / 模型 / 子代理 / 后台 / 回合状态）。它**只属于左边的
+   ;; 聊天列**：宽度跟聊天面板一样，编辑区头顶没有这一条，所以编辑区从窗口顶开始。
    (ai-status
-    (let ((pane (eikonal.clim:make-pane 'ai-status-pane
-                                        :width *window-width*
-                                        :height +ai-status-bar-height+)))
+    (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
+           (width (if visible *chat-panel-width* *window-width*))
+           (pane (eikonal.clim:make-pane 'ai-status-pane
+                                         :width width
+                                         :min-width width
+                                         :max-width width
+                                         :height +ai-status-bar-height+)))
       (setf (frame-ai-status-bar eikonal.clim:*application-frame*) pane)
       pane))
    (window
@@ -378,19 +450,85 @@ scroller，父级永远是 viewport。"
    ;; 左侧常驻的聊天面板（逻辑见 chat.lisp）：对话区 + 输入框，竖着摞在 MAKE-CHAT-RACK
    ;; 造的那个 rack 里。
    (chat (make-chat-rack eikonal.clim:*application-frame*))
-   (status (eikonal.clim:make-pane 'info-pane
-                           :width *window-width*
-                           :height *bottom-bar-height*))
+   ;; 面板与编辑区之间的竖分界线。编辑区默认收着，所以开局宽度就是 0；C-x e / Escape
+   ;; 打开编辑区时由 SYNC-PANE-WIDTHS 放到 +PANEL-SEPARATOR-WIDTH+。
+   (separator
+    (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
+           (width (if visible +panel-separator-width+ 0))
+           (pane (eikonal.clim:make-pane
+                  'eikonal.clim:application-pane
+                  :background eikonal.clim:+gray+
+                  :width width
+                  :min-width width
+                  :max-width width
+                  ;; 必须给**具体**高度：+FILL+ 放进 VERTICALLY 的顶层会让整帧高度算成
+                  ;; 1e18（实测 set-mirror-geometry 直接报 unsigned-byte 44 溢出）。
+                  :height *editor-scroll-height*
+                  :min-height *editor-scroll-height*
+                  :max-height *editor-scroll-height*
+                  :display-time nil)))
+      (setf (frame-panel-separator eikonal.clim:*application-frame*) pane)
+      pane))
+   (chat-info
+    (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
+           (width (if visible *chat-panel-width* *window-width*))
+           (pane (eikonal.clim:make-pane 'info-pane
+                                         :width width
+                                         :min-width width
+                                         :max-width width
+                                         :text-margins '(:left 0 :top 0 :right 0 :bottom 0)
+                                         :display-function 'display-chat-info)))
+      (setf (frame-chat-info eikonal.clim:*application-frame*) pane)
+      pane))
+   (info-separator
+    (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
+           (width (if visible +panel-separator-width+ 0))
+           (height (if visible *bottom-bar-height* 0))
+           (pane (eikonal.clim:make-pane
+                  'eikonal.clim:application-pane
+                  :background eikonal.clim:+gray+
+                  :width width
+                  :min-width width
+                  :max-width width
+                  :height height
+                  :min-height height
+                  :max-height height
+                  :display-time nil)))
+      (setf (frame-info-separator eikonal.clim:*application-frame*) pane)
+      pane))
+   (editor-info
+    (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
+           (width (if visible
+                      (- *window-width* *chat-panel-width*
+                         +panel-separator-width+)
+                      0))
+           (height (if visible *bottom-bar-height* 0))
+           (pane (eikonal.clim:make-pane 'info-pane
+                                         :width width
+                                         :min-width width
+                                         :max-width width
+                                         :height height
+                                         :min-height height
+                                         :max-height height
+                                         :text-margins '(:left 0 :top 0 :right 0 :bottom 0)
+                                         :display-function 'display-editor-info)))
+      (setf (frame-editor-info eikonal.clim:*application-frame*) pane)
+      pane))
    (minibuffer (eikonal.clim:make-pane 'minibuffer-pane :width *window-width*)))
   (:layouts
    (default (eikonal.clim:vertically ()
-              ;; 最上面是 AI 状态栏（原菜单栏那一行），下面才是聊天面板 | 文本编辑。
-              ai-status
-              ;; 聊天面板在左、文本编辑在右，同处一个窗口（Trae solo 的构型，见 chat.lisp）。
+              ;; 左边一列：AI 状态栏压在聊天面板头上；右边编辑区从窗口顶开始，
+              ;; 中间那条竖分界线因此能一直连到窗口上缘。
               (eikonal.clim:horizontally ()
-                chat
+                (eikonal.clim:vertically ()
+                  ai-status
+                  chat)
+                separator
                 window)
-              status
+              (eikonal.clim:horizontally ()
+                chat-info
+                info-separator
+                editor-info)
               minibuffer)))
   (:top-level (top:top-level)))
 
@@ -470,7 +608,9 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
 
 **焦点在输出面板上不在这里体现**：面板没有缓冲区，PRESENT-WINDOW 仍指输入框/编辑区，
 面板自己的焦点是 FRAME-CHAT-TRANSCRIPT-ACTIVE（见上面的槽与 CHAT.LISP）。"
-  (cond ((and (frame-chat-input-active frame) (frame-chat-input frame))
+  (cond ((not (frame-chat-visible-p frame))
+         (editor-window frame))
+        ((and (frame-chat-input-active frame) (frame-chat-input frame))
          (frame-chat-input frame))
         ((and (not (frame-editor-visible-p frame)) (frame-chat-input frame))
          (frame-chat-input frame))
@@ -664,8 +804,17 @@ printed `#<FORMULA …>`.
                 (condition)
              (mini:display-message "~a" condition)))
       ;; 每条命令之后给扩展一个观察点；钩子出错不能把命令循环带崩。
-      (ignore-errors
-       (base:run-hook base:after-command-hook (first command) frame))
+      (let ((name (first command)))
+        ;; kill ring 的「连续 kill 才接上」靠这一条：命令执行时读到的
+        ;; *LAST-COMMAND* 还是上一条，执行完才换成这一条（见 KILL-RING.LISP）。
+        (setf base:*last-command* name)
+        ;; C-M-w（APPEND-NEXT-KILL）只对紧接着的**下一条**命令有效；那条命令不是
+        ;; kill 就把旗子放掉。COM-APPEND-NEXT-KILL 自己刚立起旗子，不能在这里清。
+        (unless (or (eikonal.editor.base::kill-command-p name)
+                    (eq name 'eikonal.editor.base::com-append-next-kill))
+          (setf base:*kill-ring-append-next* nil))
+        (ignore-errors
+          (base:run-hook base:after-command-hook name frame)))
       (unless (undo-amalgamating-command-p command)
         (dolist (buffer base:*undo-touched-buffers*)
           (base:seal-undo-group buffer))))))

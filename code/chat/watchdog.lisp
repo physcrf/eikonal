@@ -42,11 +42,17 @@
 ;;; 不留线程在进程里。
 (cl:in-package #:eikonal.chat)
 
-(defvar *chat-turn-stall-seconds* 300
-  "一个回合连着多少秒没有新消息才算「可能卡住」。
+(defvar *chat-turn-stall-seconds* nil
+  "一个回合连着多少秒没有新消息才起这条看门狗；NIL（默认）表示不起。
 
-默认给 300 秒是照顾**正跑得久**的工具（一次构建、一次大批量请求）：它们本来就不吐消息，
-阈值太小会天天误报。审计会绑到 1~2 秒来验这条路本身。")
+**默认关掉，照 dsh web**：上游没有这一层。它只靠传输层的 `streamIdleTimeoutMs`
+（默认 300 秒，流静默就 abort 并重试）和工具自己声明的 `timeoutMs`；两者都会把卡住
+的请求/工具交回来，不需要再往对话里写一条「300 秒没有进展」的说明。
+
+留成可选项是给 eikonal 自己调试用的：CLIM 的锁/重画死锁不在传输层眼里，真遇到时把
+它设成正数（比如 300），看门狗才会 dump 所有线程栈。注意这是**旁证**，默认不该开：
+它会在正常的长工具上误报，而且 dump 本身要逐个 interrupt 线程。审计会绑到 1~2 秒
+来验这条路本身（见 dev/audits/check-chat-stall.lisp）。")
 
 (defparameter +chat-watchdog-poll-seconds+ 1
   "看门狗每隔多少秒看一次进度。")
@@ -261,7 +267,12 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
 `progress` 是一个无参函数，读这一回合已产出的消息条数；`publish` 是收说明消息的那个
 函数（可能是 NIL）。`stall-seconds` 在这里就取好值传进去 —— 看门狗线程在别的线程里跑，
 把阈值当参数带过去，别指望它继承调用处的动态绑定。`turn-open-p` 见那个槽的注释；
-`waiting-p` 是「正停在面板上等用户回答」的判据（见那个槽的注释），为真时停滞计时往后推。"
+`waiting-p` 是「正停在面板上等用户回答」的判据（见那个槽的注释），为真时停滞计时往后推。
+
+`stall-seconds` 为 NIL 或非正数时**不起线程**，直接给 NIL：默认关（见
+`*CHAT-TURN-STALL-SECONDS*`），调用方不必自己判断。"
+  (unless (and stall-seconds (plusp stall-seconds))
+    (return-from chat-watchdog-start nil))
   (handler-case
       (let ((watchdog (%make-chat-watchdog
                        :stop-p nil

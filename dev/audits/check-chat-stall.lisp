@@ -1,11 +1,12 @@
-;;; 审计 21：回合停滞看门狗（code/chat/watchdog.lisp）—— 连着几秒没有新消息就写说明、
-;;; dump 跑这一回合那个线程的栈，同一段停滞只 dump 一次，回合结束线程就退出。
+;;; 审计 21：可选的回合停滞看门狗（code/chat/watchdog.lisp）—— 连着几秒没有新消息就写
+;;; 说明、dump 跑这一回合那个线程的栈，同一段停滞只 dump 一次，回合结束线程就退出。
 ;;;
-;;; 为什么要有它：移植版的 dsh 传输层没移植上游的 idle watchdog（见 WATCHDOG.LISP 文件头），
-;;; 一次卡住的请求或工具调用没有上限。看门狗是事后唯一能查的东西，所以它自己必须真的会响、
-;;; 响的时候栈真的打下来了、而且不能把正在跑的回合带崩。
+;;; **默认关（`*CHAT-TURN-STALL-SECONDS*` 是 NIL）**，照 dsh web：卡住的请求交给传输层的
+;;; `streamIdleTimeoutMs`，卡住的工具交给工具自己的 `timeoutMs`。这一层留给调试 CLIM 的
+;;; 锁/重画死锁 —— 那种卡住不在传输层眼里。这里把阈值绑到 1 秒、假后端睡 6 秒，验的是
+;;; 这条路本身：它必须真的会响、栈真的打得下来、而且不能把正在跑的回合带崩。
 ;;;
-;;; 阈值绑到 1 秒、假后端睡 6 秒来验这条路本身；**真窗口里会不会误报**不在这儿验。
+;;; **真窗口里会不会误报**不在这儿验；默认关掉就是因为长工具上它会误报。
 ;;;
 ;;; **全程把 EIKONAL_STATE_DIR 指到临时目录**：dump 文件就写在状态目录里，不能往用户真实
 ;;; 的 `~/.eikonal.d/` 丢垃圾。
@@ -23,6 +24,10 @@
   (ql:quickload "eikonal.chat" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
+;;; 默认是关的（照 dsh web）：只有显式设成正数才起这条看门狗。
+(check "默认不启动回合看门狗（照 dsh web）"
+       (null eikonal.chat:*chat-turn-stall-seconds*))
+
 ;; 阈值必须**全局**设小：回合在线程里跑，动态绑定的 let 不会跟着线程走（实测），
 ;; 而 `CHAT-FINISH-TURN` 是在那条线程上读这个变量的。审计是独立进程，改全局没有副作用。
 (setf eikonal.chat:*chat-turn-stall-seconds* 1)

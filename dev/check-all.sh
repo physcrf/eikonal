@@ -2,7 +2,7 @@
 # The project-level gate: four checkouts, one command.
 #
 #   dev/check-all.sh          structure + editor build (fast, no window)
-#   dev/check-all.sh --full   also runs the chat-backend audit
+#   dev/check-all.sh --full   also runs the audits (chat, editor, help, …)
 #
 # The four checkouts are eikonal/, ../clim/, ../sdl2/ and ../cl-deepseek-harness/; ASDF finds
 # them through the workspace source registry that dev/bootstrap.lisp registers.
@@ -28,6 +28,9 @@
 #   8. --full only: dev/audits/check-isearch.lisp
 #        C-s / C-r literal incremental search (input buffer and chat history),
 #        driven through the real command loop on an offscreen SDL window.
+#   9. --full only: dev/audits/check-help.lisp
+#        The C-h help system (help buffer, links, describe-*, apropos, history),
+#        driven through the real command loop on an offscreen SDL window.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -35,29 +38,32 @@ eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 dsh="$workspace/cl-deepseek-harness"
 
-echo "=== 1/8 umbrella freshness ==="
+echo "=== 1/9 umbrella freshness ==="
 python3 "$dsh/tools/generate-umbrellas.py" --check
 
-echo "=== 2/8 structure: umbrellas, editor, host split ==="
+echo "=== 2/9 structure: umbrellas, editor, host split ==="
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 
-echo "=== 3/8 editor build (no window) ==="
+echo "=== 3/9 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_RUN=0 ./run.sh ) | tail -n 4
 
 if [ "${1:-}" = "--full" ]; then
-    echo "=== 4/8 chat backend audit ==="
+    echo "=== 4/9 chat backend audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-harness.lisp ) | tail -n 3
-    echo "=== 5/8 editor tools audit ==="
+    echo "=== 5/9 editor tools audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-editor-tools.lisp ) | tail -n 3
-    echo "=== 6/8 image object audit ==="
+    echo "=== 6/9 image object audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-image-object.lisp ) | tail -n 3
-    echo "=== 7/8 chat transcript pane audit ==="
+    echo "=== 7/9 chat transcript pane audit ==="
     ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-transcript-pane.lisp ) | tail -n 3
-    echo "=== 8/8 isearch audit ==="
+    echo "=== 8/9 isearch audit ==="
     ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-isearch.lisp ) \
         | grep -E '@@@' | tail -n 3
+    echo "=== 9/9 help audit ==="
+    ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp ) \
+        | grep -E '@@@' | tail -n 3
 else
-    echo "=== 4/8, 5/8, 6/8, 7/8, 8/8 skipped (pass --full for the backend audits) ==="
+    echo "=== 4/9 … 9/9 skipped (pass --full for the backend audits) ==="
 fi
 
 echo "=== CHECK-ALL-OK ==="
