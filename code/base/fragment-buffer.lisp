@@ -30,39 +30,13 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun fragment-buffer-items (fragment)
-  "The items FRAGMENT would put into a buffer: characters of its text runs,
-#\\Newline for each line break, and the object itself for each inline object.
-The order is the fragment's order."
-  (let ((items '()))
-    (dolist (node (doc:document-fragment-nodes fragment) (nreverse items))
-      (case (doc:node-kind node)
-        (:text
-         (loop for character across (doc:node-text node)
-               do (push character items)))
-        (:line-break
-         (push #\Newline items))
-        (:inline-object
-         (push (doc:node-object node) items))
-        (t
-         (error "粘贴还不支持 ~s 节点（~s）。"
-                (doc:node-kind node) (type-of node)))))))
+  "The items FRAGMENT would put into a buffer.  The conversion itself lives in
+DOCUMENT-ADAPTER.LISP, next to the projection that produced the nodes."
+  (%node-sequence-items (doc:document-fragment-nodes fragment)))
 
 (defun fragment-shape-text (fragment)
-  "One character per item of FRAGMENT, newlines kept as newlines.
-
-ADJUST-DECORATIONS-FOR-STRING-INSERTION counts characters and newlines to move
-the target buffer's decorations; a buffer column counts items.  For text they
-are the same, and giving an inline object one ordinary character makes them the
-same for objects too.  The contents never matter, only the length and the
-newlines."
-  (with-output-to-string (stream)
-    (dolist (node (doc:document-fragment-nodes fragment))
-      (case (doc:node-kind node)
-        (:text (write-string (doc:node-text node) stream))
-        (:line-break (write-char #\Newline stream))
-        (:inline-object (write-char #\Space stream))
-        (t (error "粘贴还不支持 ~s 节点（~s）。"
-                  (doc:node-kind node) (type-of node)))))))
+  "One character per item of FRAGMENT, for the decoration arithmetic."
+  (%node-sequence-shape-text (doc:document-fragment-nodes fragment)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Fragment positions -> buffer locations

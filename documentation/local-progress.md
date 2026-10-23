@@ -23,7 +23,7 @@ presentation 展示；编辑器能力只留打字与光标、命令与键绑定�
 Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树里**删掉**了（2026-09-23），
 「Lisp 编辑」那一摊随之作废；扩展入口 `eikonal.extensions` 现在是插件清单 + 加载器，语言支持作为插件加。
 下一阶段目标（2026-10-23）：**document 是唯一的持久 Lisp 对象序列，GUI 是它的投影，
-kill-ring 存 document-fragment**。Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）与
+kill-ring 存 document-fragment**。Phase 0（`eikonal.document` 协议 + 缓冲区 document 后端）与
 Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、Phase 2（注解协议、
 `.eik` 从 document 层序列化）已落地；Phase 3 的 renderer 注册表、document 绘制、
 只读 document 窗口与默认 document view 的插件列表也已完成；Phase 4 的事务与 document
@@ -62,7 +62,7 @@ Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、
 - **插件**：`eikonal-plugin.sexp` 清单、`M-x list-plugins` / `load-plugin` / `unload-plugin`。
 - **document 模型**：⚠ Phase 0–2 已落地，Phase 3 第一步已完成：`eikonal.document` 协议
   （node / position / range / annotation / fragment + `simple-document`）；缓冲区节点
-  只读投影 + 注解可写（decorations 即注解实现）；kill ring 存 fragment，公式/图片/
+  投影（读 + 写）+ 注解可写（decorations 即注解实现）；kill ring 存 fragment，公式/图片/
   富文本跨缓冲区粘贴；`.eik` 从 document 的节点 + 注解序列化；`render-node` /
   `node-metrics` 注册表与 `DRAW-DOCUMENT`，编辑区与 document 视图共用文本/对象绘制
   （115 + 66 + 33 + 20 项审计）；只读 document 窗口（`M-x show-document-window`）
@@ -584,8 +584,8 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
   `DOCUMENT-BOUNDARY-ERROR`；
 - `DOCUMENT-CLEAR-ANNOTATIONS`：就是 `CLEAR-DECORATIONS`。
 
-节点写入仍是只读投影（编辑走旧命令与 undo），注解是唯一可写的半边 —— 这就是
-`document-model.md` §2.5 说的「过渡期保留 decorations 的语义，但换成一个协议」。
+当时节点写入仍是只读投影（后来补上了写半边，见 §6.12），注解是第一个可写的半边 ——
+这就是 `document-model.md` §2.5 说的「过渡期保留 decorations 的语义，但换成一个协议」。
 
 **`.eik` 从 document 层序列化**：`DOCUMENT-OF-BUFFER` 不再直接扫 Cluffer 的行与装饰，
 而是取整块 `DOCUMENT-FRAGMENT`（节点 + 注解），再由 `FRAGMENT-DOCUMENT-ELEMENTS`：
@@ -636,8 +636,8 @@ soft-wrap / formula-inline / layout-cache 审计也都仍然通过。
 **只读 document 窗口**（`code/gui/clim-esa/document-window.lisp`）：
 
 - `M-x show-document-window` 给当前缓冲区开一个独立窗口；源也可以是 `simple-document`。
-  窗口里没有正文副本：每次重画都通过 `DOCUMENT-NODES` 现读缓冲区（缓冲区就是 document
-  的只读投影）。
+  窗口里没有正文副本：每次重画都通过 `DOCUMENT-NODES` 现读缓冲区（缓冲区就是同一份
+  document 正文）。
 - 所以帮助、聊天转录这些缓冲区都能用这个窗口按节点显示；插件列表更是已经默认用
   document 窗口（见下），「第二种 surface」已经真的存在。
 - 滚动：`n`/`p`、上下键、`:next`/`:prior` 翻页、`g` 重画、`q` 退出；滚动量是像素偏移，
@@ -682,13 +682,36 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 **还没做**：编辑区缓冲区的编辑命令仍走 Cluffer 的 undo；要等 document 写路径接管
 编辑（Phase 3/5 的剩余部分）之后，才能把「所有编辑走事务」和「连续打字合并」接上。
 
+### 6.12 缓冲区成为可写的 document 后端（2026-10-23）
+
+`code/base/document-adapter.lisp` 补上写半边：`DOCUMENT-INSERT` / `DOCUMENT-DELETE` /
+`DOCUMENT-REPLACE` 在 `standard-buffer` 上都有方法。
+
+- 节点 → Cluffer item：文本 run 逐字、line-break 是 `#\Newline`（拆行）、inline-object
+  是对象本身；插入用 `EDIT:INSERT-ITEMS`，删除用 `EDIT:DELETE`（游标区间，跨行会合行），
+  都走与编辑命令相同的原语 —— 分析器、undo 包装、装饰算术照常看到一次普通编辑。
+- 位置：插入/删除接受 run 内的偏移（`(节点索引, run 内偏移)`），由
+  `DOCUMENT-POSITION-BUFFER-LOCATION` 换成 `(行,列)`；返回的位置是规范化的缝隙
+  （行尾写成下一个节点/文档末尾）。
+- 装饰：插入走 `ADJUST-DECORATIONS-FOR-STRING-INSERTION`（一个 item 一个字符的形状串），
+  删除走 `ADJUST-DECORATIONS-FOR-REGION-DELETION`。
+- 只读缓冲区拒绝写入（`CHECK-BUFFER-WRITABLE`）。
+- undo：document 写入走 Cluffer 原始编辑，所以编辑器自己的 `C-_` 仍然能撤销
+  （`WITH-UNDO-GROUP` 里的一次 document 写入 = 一个撤销步）。
+
+**验证**：`check-document-model` 扩到 125 项 —— 文本/line-break/行内对象插入、跨行
+删除、跨两个换行删除、替换、装饰移动、行内对象身份、只读拒绝、Cluffer undo。
+
+**还没做**：编辑命令仍然直接驱动 text.editing，没有改调这条写路径；document 事务/撤销
+也还没接到缓冲区上。写路径是 Phase 4 最后一段的前提。
+
 ## 7. 下一步（按性价比）
 
 1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3 的
    renderer 注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语与只读 document 窗口已完成；
    下一步是两件事之一：让聊天转录/帮助**默认**用自己的 document view（插件列表已经
-   默认），或者把编辑区缓冲区的编辑命令接到 document 事务/撤销上（Phase 4 的剩余
-   一半）。
+   默认），或者把编辑区缓冲区的编辑命令换成刚接好的 document 写路径、再包进事务
+   （Phase 4 的最后一段）。
 2. query-replace 与正则搜索。
 3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
@@ -725,7 +748,7 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 | 2026-10-17～18 | 统计行；代码卡复制按钮；用户消息淡蓝填充；图标线稿；折叠策略照 DSH |
 | 2026-10-19 | 架构收口（会话追加 O(1)、事件驱动、装树原子化）；续聊/空闲回收/真拆 agent；光标与行内移动；线程 API 统一；dsh 改名 `eikonal.harness`；聊天对象的 REPL 视图与 presentation |
 | 2026-10-20 | 结构精简：伞表生成、host 层拆出、`boot/turn` 抽取、钩子双代清理 |
-| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计）；Phase 4 协议层（`SIMPLE-DOCUMENT` 事务 + document 级撤销，46 项审计） |
+| 2026-10-23 | 复制/粘贴：全局 kill ring；撤销历史总组数上限；补全；插件系统 Phase 1（清单/发现/API 版本/生命周期/Markdown）；代码与文档大整理：chat GUI 收进 `chat/`、插件管理器独立到 `code/plugin-manager/`、Second-Climacs LaTeX 手册归档到 `documentation/legacy/`；document 模型规划落盘（`document-model.md`）；document 模型 Phase 0 落地（`eikonal.document` 协议 + 缓冲区只读投影 + 113 项审计）；Phase 1 落地（kill ring 存 fragment，公式/图片/富文本跨缓冲区，66 项审计）；Phase 2 落地（注解协议可写、`.eik` 从 document 层序列化，33 项审计）；Phase 3 第一步（节点渲染注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语，20 项审计）；只读 document 窗口与 builder 源（19 项审计）；插件列表改成默认 document 窗口（不再有 `*Plugins*` 缓冲区，列表 37 项审计）；Phase 4 协议层（`SIMPLE-DOCUMENT` 事务 + document 级撤销，46 项审计）；缓冲区成为可写的 document 后端（insert/delete/replace 落到 Cluffer 编辑，check-document-model 125 项） |
 
 ### 最近保留的具体条目
 

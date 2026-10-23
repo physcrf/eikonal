@@ -3,7 +3,8 @@
 > 2026-10-23。**Phase 0、Phase 1、Phase 2 已实现；Phase 3 进行中（第一步已落地）。**
 > `eikonal.document`
 > 已有 node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
-> 实现了节点/位置的**只读**投影，注解则可读可写（decorations 是注解协议的过渡实现）；
+> 实现了节点与位置的投影，并且**可写**（插入/删除/替换都落到 Cluffer 编辑）；
+> 注解同样可读可写（decorations 是注解协议的过渡实现）；
 > kill ring 存 `document-fragment`；`.eik` 从 document 层（节点 + 注解）序列化，
 > 富文本样式/链接、公式与图片都能往返。
 >
@@ -260,12 +261,15 @@ eikonal.api / 插件
 `eikonal.base`；等 `standard-buffer` 稳定后，再考虑拆出 `eikonal.document.text`。
 
 **现状（2026-10-23）**：`code/document/` 已建 `eikonal.document`（`packages` /
-`protocol` / `annotation` / `fragment` / `simple-document`）。`transaction.lisp` 与
-`undo.lisp` 还没建，它们是 Phase 4；本节的结构图是目标，不是逐文件的现状清单。
+`protocol` / `annotation` / `fragment` / `transaction` / `simple-document` / `undo`）。
 适配器在 `code/base/document-adapter.lisp`：节点/纯文本/区间/片段由 Cluffer 缓冲区
-现算，不复制正文；节点写入在缓冲区上报 `DOCUMENT-IMMUTABLE-ERROR`（编辑仍走旧命令
-与 undo），**注解可写**（落成 decorations）。`code/base/fragment-buffer.lisp` 负责
-粘贴方向（fragment → 缓冲区）。
+现算，不复制正文；**节点可写**——`DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 把节点
+变成 Cluffer item，走与编辑命令相同的原语（分析器、undo 包装、装饰算术都照常看到一次
+普通编辑），所以缓冲区现在是一个完整的 text document 后端。注解也可写（落成
+decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment → 缓冲区）。
+
+编辑命令**还没有**改用这条写路径：它们仍直接驱动 text.editing/Cluffer（undo 也还是
+Cluffer 的），所以 Phase 4 的「所有编辑走事务」仍差这最后一段。
 
 ## 6. 迁移路线
 
@@ -420,8 +424,9 @@ eikonal.api / 插件
 第一步不是改 GUI，而是：
 
 1. ~~建 `eikonal.document` 与协议测试~~（已完成 2026-10-23）；
-2. ~~让 `standard-buffer` 实现 `document-fragment`~~（已完成：只读投影 +
-   `BUFFER-FRAGMENT`，跨行切片、注解裁剪与重定基都有测试）；
+2. ~~让 `standard-buffer` 实现 `document-fragment`~~（已完成：投影 +
+   `BUFFER-FRAGMENT`，跨行切片、注解裁剪与重定基都有测试；后来写半边也补上了：
+   `DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 落到 Cluffer 编辑）；
 3. ~~把 kill-ring 改成 fragment 环，跑通跨缓冲区复制公式/富文本~~（已完成
    2026-10-23：`check-kill-ring` 66 项）。
 

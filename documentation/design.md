@@ -1,7 +1,7 @@
 # eikonal 设计框架与路线图
 
 > 2026-10-23。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
-> document 模型 Phase 0（`eikonal.document` 协议 + 缓冲区只读投影）、Phase 1
+> document 模型 Phase 0（`eikonal.document` 协议 + 缓冲区 document 后端）、Phase 1
 > （kill ring 存 fragment、公式/图片/富文本跨缓冲区）、Phase 2（注解协议可写、
 > `.eik` 从 document 层序列化）已落地；Phase 3 的 renderer 注册表、document 绘制
 > 与只读 document 窗口也已完成；Phase 4 的事务与 document 级撤销已在
@@ -80,8 +80,9 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 `eikonal.chat.harness` 后端。侧翼的意思是“不参与基础编辑循环”，不是“可以不要”。
 
 上面是**现状**。目标模型已经在 `eikonal.base` 下面加了一层 `eikonal.document`（Phase 0
-已落地：纯节点/片段/注解协议，不依赖 CLIM/Cluffer）；`standard-buffer` 只做它的只读
-投影，写路径的迁移步骤见 [document-model.md](document-model.md) §5–§6。
+已落地：纯节点/片段/注解协议，不依赖 CLIM/Cluffer）；`standard-buffer` 既是它的投影
+也是可写的 text 后端（insert/delete/replace 落到 Cluffer 编辑），但编辑命令还没改用它；
+迁移步骤见 [document-model.md](document-model.md) §5–§6。
 
 ### 2.1 分层职责
 
@@ -298,7 +299,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴仍走字符串 |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区只读投影 + 115 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT` + 编辑区共用绘制原语 + 20 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；编辑区编辑路径未迁移）；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 125 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT` + 编辑区共用绘制原语 + 20 项审计；只读 document 窗口 + 19 项审计；插件列表已默认 document view）、Phase 4 ◐（`SIMPLE-DOCUMENT` 事务 + document 级撤销 + 46 项审计；编辑区编辑路径未迁移）；见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -316,7 +317,8 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 
 1. **Phase 0 / 协议（已完成 2026-10-23）**：新增 `eikonal.document`
    （node/document/position/range/fragment/annotation），`standard-buffer` 实现文本后端的
-   只读投影；用户可见行为不变。协议审计 `check-document-model` 113 项。
+   投影；用户可见行为不变。协议审计 `check-document-model` 113 项（后来补上写半边，
+   扩到 125 项）。
 2. **Phase 1 / fragment + kill-ring（已完成 2026-10-23）**：kill-ring 条目是
    `document-fragment` + 纯文本投影；`C-w/M-w/C-y/M-y` 支持混合文本、公式、图片、
    富文本。这是第一个闭环，也是“连续 Lisp 对象”最直接的验证。

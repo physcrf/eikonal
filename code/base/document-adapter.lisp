@@ -12,11 +12,11 @@
 ;;; document protocol immediately.  That is the point of the adapter - the
 ;;; migration must not create a second truth (document-model.md section 1.2).
 ;;;
-;;; The NODE write half of the protocol signals DOCUMENT-IMMUTABLE-ERROR for a
-;;; buffer: the buffer's own commands (and the undo/decoration arithmetic beside
-;;; them) own every edit, and a second write path would bypass undo and the
-;;; decoration adjustments.  Annotations are the other half and they ARE
-;;; writable: decorations are the transitional implementation of the annotation
+;;; The write half is implemented at the bottom of this file: DOCUMENT-INSERT /
+;;; -DELETE / -REPLACE turn nodes into cluffer items and go through the same
+;;; primitives the editing commands use, so the analyzer, undo wrappers and
+;;; decoration arithmetic all see an ordinary edit.  Annotations are writable
+;;; too: decorations are the transitional implementation of the annotation
 ;;; protocol (document-model.md section 2.5), so DOCUMENT-ADD-ANNOTATION and
 ;;; DOCUMENT-CLEAR-ANNOTATIONS go straight to them.
 ;;;
@@ -108,6 +108,43 @@ never cached, so it cannot go stale."
              (dolist (node (%buffer-line-nodes line))
                (push node nodes)))
     (nreverse nodes)))
+
+;;; ---------------------------------------------------------------------------
+;;; Nodes as buffer items (shared with FRAGMENT-BUFFER.LISP)
+;;; ---------------------------------------------------------------------------
+
+(defun %node-sequence-items (nodes)
+  "The cluffer items NODES become: characters of text runs, #\Newline for a
+line break, the object itself for an inline object.  The order is the sequence's
+order."
+  (let ((items '()))
+    (dolist (node nodes (nreverse items))
+      (case (doc:node-kind node)
+        (:text
+         (loop for character across (doc:node-text node)
+               do (push character items)))
+        (:line-break
+         (push #\Newline items))
+        (:inline-object
+         (push (doc:node-object node) items))
+        (t
+         (error "缓冲区装不下 ~s 节点（~s）。"
+                (doc:node-kind node) (type-of node)))))))
+
+(defun %node-sequence-shape-text (nodes)
+  "One character per item of NODES, newlines kept as newlines.
+
+ADJUST-DECORATIONS-FOR-STRING-INSERTION counts characters and newlines; a buffer
+column counts items.  For text they are the same, and one ordinary character per
+inline object makes them the same for objects too."
+  (with-output-to-string (stream)
+    (dolist (node nodes)
+      (case (doc:node-kind node)
+        (:text (write-string (doc:node-text node) stream))
+        (:line-break (write-char #\Newline stream))
+        (:inline-object (write-char #\Space stream))
+        (t (error "缓冲区装不下 ~s 节点（~s）。"
+                  (doc:node-kind node) (type-of node)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The read half of the document protocol
@@ -290,3 +327,98 @@ kill ring moves to fragments."
   (doc:document-fragment
    buffer
    (buffer-document-range buffer start-line start-column end-line end-column)))
+
+;;; ---------------------------------------------------------------------------
+;;; The write half: editing a buffer through the document protocol
+;;;
+;;; A node sequence is turned into cluffer items and inserted through the same
+;;; primitives the editing commands use, so the analyzer, the undo wrappers and
+;;; the decoration arithmetic all see an ordinary edit.  Buffer positions are
+;;; whole-node boundaries here as well: a text run is edited by inserting a new
+;;; run at a gap, never by addressing the inside of an existing one (the
+;;; protocol's positions are gaps, and DOCUMENT-POSITION-BUFFER-LOCATION already
+;;; turns them into (line, column)).
+;;;
+;;; What this does NOT do yet: group the edits into a document transaction or
+;;; record document-level undo.  The editor's commands still drive the old path
+;;; and cluffer's own undo keeps the history; this adapter makes the buffer a
+;;; writable document so that path can migrate.
+;;; ---------------------------------------------------------------------------
+
+(defun %normalize-buffer-document-nodes (nodes)
+  "Drop empty text runs, like MAKE-SIMPLE-DOCUMENT does: a run with no
+characters has no gap inside it."
+  (remove-if (lambda (node)
+               (and (typep node 'doc:text-run)
+                    (zerop (length (doc:node-text node)))))
+             (coerce nodes 'list)))
+
+(defmethod doc:document-insert ((buffer standard-buffer) position nodes)
+  "Insert NODES at POSITION (a whole-node boundary) in BUFFER.
+
+Text runs become characters, line breaks split lines, inline objects become one
+item each; the buffer's decorations move as they do for typed text or a paste.
+Answers the position after the inserted nodes."
+  (check-buffer-writable buffer)
+  ;; DOCUMENT-POSITION-BUFFER-LOCATION validates the position: it is inside a
+  ;; text run (any offset) or at a whole-node boundary, and it turns a position
+  ;; at the end of a run into the next node's start.
+  (let* ((nodes (%normalize-buffer-document-nodes nodes))
+         (items (%node-sequence-items nodes))
+         (shape (%node-sequence-shape-text nodes)))
+    (if (null items)
+        position
+        (multiple-value-bind (line column)
+            (document-position-buffer-location buffer position)
+          (let ((cursor (edit:clone-cursor (edit:point buffer))))
+            (edit:move-cursor-to-line cursor line column)
+            (edit:insert-items cursor items)
+            (adjust-decorations-for-string-insertion buffer line column shape)
+            (buffer-document-position buffer
+                                      (eikonal.cluffer:line-number cursor)
+                                      (eikonal.cluffer:cursor-position cursor)))))))
+
+(defmethod doc:document-delete ((buffer standard-buffer) range)
+  "Delete the whole nodes in RANGE, whose endpoints must be boundaries.
+Answers the position where they were."
+  (check-buffer-writable buffer)
+  (let* ((start (doc:document-range-start range))
+         (end (doc:document-range-end range)))
+    (unless (doc:position<= start end)
+      (error 'doc:document-boundary-error :document buffer :position start))
+    (multiple-value-bind (start-line start-column)
+        (document-position-buffer-location buffer start)
+      (multiple-value-bind (end-line end-column)
+          (document-position-buffer-location buffer end)
+        (if (doc:position= start end)
+            start
+            (let ((start-cursor (edit:clone-cursor (edit:point buffer)))
+                  (end-cursor (edit:clone-cursor (edit:point buffer))))
+              (edit:move-cursor-to-line start-cursor start-line start-column)
+              (edit:move-cursor-to-line end-cursor end-line end-column)
+              (edit:delete start-cursor end-cursor :forward)
+              (adjust-decorations-for-region-deletion
+               buffer start-line start-column end-line end-column)
+              ;; Canonical: after deleting to the end of a run the old start may
+              ;; point past the new text; the cursor knows the real gap.
+              (buffer-document-position
+               buffer
+               (eikonal.cluffer:line-number start-cursor)
+               (eikonal.cluffer:cursor-position start-cursor))))))))
+
+(defmethod doc:document-replace ((buffer standard-buffer) range nodes)
+  "Replace the whole nodes in RANGE with NODES.  Answers the position after the
+inserted nodes."
+  (check-buffer-writable buffer)
+  (let* ((start (doc:document-range-start range))
+         (end (doc:document-range-end range))
+         (nodes (%normalize-buffer-document-nodes nodes)))
+    (unless (doc:position<= start end)
+      (error 'doc:document-boundary-error :document buffer :position start))
+    (document-position-buffer-location buffer start)
+    (document-position-buffer-location buffer end)
+    ;; Validate that every node can become an item BEFORE deleting anything.
+    (%node-sequence-items nodes)
+    (%node-sequence-shape-text nodes)
+    (let ((after (doc:document-delete buffer range)))
+      (doc:document-insert buffer after nodes))))

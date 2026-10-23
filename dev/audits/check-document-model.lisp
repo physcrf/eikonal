@@ -12,8 +12,7 @@
 ;;;     快照不受原文档后续编辑影响、拼接（连续 kill 的单位）；
 ;;;   * 缓冲区适配：Cluffer 缓冲区投影成节点序列（行内对象 = 一个节点）、
 ;;;     (行,列) 与 document position 双向往返、装饰变成注解、旧编辑路径的改动
-;;;     立刻可见；节点改写要从 document 侧拒绝（缓冲区仍是只读投影），注解则可写
-;;;     （DECORATIONS 就是注解协议的过渡实现）；
+;;;     立刻可见；节点与注解都可以从 document 侧写（缓冲区就是可写的 text 后端）；
 ;;;   * `.eik` 页面元素到节点的桥（MAKE-NODE-FROM-ELEMENT / DOCUMENT-FROM-ELEMENTS）。
 ;;;
 ;;;   sbcl --non-interactive --load check-document-model.lisp
@@ -514,15 +513,16 @@
                 (eq (eikonal.document:node-kind
                      (first (eikonal.document:document-fragment-nodes fragment)))
                     :inline-object))))
-  (check "缓冲区是只读投影：从 document 侧插入报错"
-         (immutable-error-p
-          (lambda () (eikonal.document:document-insert
-                      buffer (pos 0 0)
-                      (list (eikonal.document:make-text-run "!"))))))
-  (check "缓冲区是只读投影：从 document 侧删除报错"
-         (immutable-error-p
-          (lambda () (eikonal.document:document-delete
-                      buffer (rng (pos 0 0) (pos 1 0)))))))
+  (check "只读缓冲区拒绝 document 写入"
+         (let ((read-only (make-buffer "ab")))
+           (setf (eikonal.base:buffer-read-only-p read-only) t)
+           (handler-case
+               (progn
+                 (eikonal.document:document-insert
+                  read-only (pos 0 0)
+                  (list (eikonal.document:make-text-run "!")))
+                 nil)
+             (error () t)))))
 
 (let ((buffer (make-buffer "abcdef")))
   (eikonal.document:document-add-annotation
@@ -573,7 +573,77 @@
          (string= (plain-of buffer) "abc")))
 
 ;;; ---------------------------------------------------------------------------
-;;; 6. `.eik` 页面元素到节点的桥
+;;; 6. 缓冲区也可以从 document 侧写
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (make-buffer "abcdef")))
+  (let ((after (eikonal.document:document-insert
+                buffer (pos 0 2)
+                (list (eikonal.document:make-text-run "XY")))))
+    (check "缓冲区通过 document 协议插入文本"
+           (string= (plain-of buffer) "abXYcdef"))
+    (check "插入返回插入之后的位置"
+           (eikonal.document:position= after (pos 0 4))))
+  (eikonal.document:document-delete buffer (rng (pos 0 1) (pos 0 4)))
+  (check "缓冲区通过 document 协议删除一段"
+         (string= (plain-of buffer) "acdef")))
+
+(let ((buffer (make-buffer "ab")))
+  (eikonal.document:document-insert buffer (pos 0 1)
+                                    (list (eikonal.document:make-line-break)))
+  (check "插入 line-break 节点把行拆开"
+         (equal (kinds-of buffer) '(:text :line-break :text)))
+  (eikonal.document:document-delete buffer (rng (pos 1 0) (pos 2 0)))
+  (check "删除 line-break 节点把行合起来"
+         (and (string= (plain-of buffer) "ab")
+              (equal (kinds-of buffer) '(:text)))))
+
+(let ((buffer (make-buffer "ab")))
+  (eikonal.document:document-insert buffer (pos 0 1)
+                                    (list (eikonal.document:make-inline-object 42)))
+  (check "行内对象按一个缓冲区 item 插入"
+         (and (equal (kinds-of buffer) '(:text :inline-object :text))
+              (eql (eikonal.document:node-object
+                    (eikonal.document:document-node-at buffer 1))
+                   42))))
+
+(let ((buffer (make-buffer "abcd")))
+  (eikonal.base:add-decoration buffer 0 1 0 3 '(:ink :red))
+  (eikonal.document:document-insert buffer (pos 0 2)
+                                    (list (eikonal.document:make-text-run "X")))
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "document 写入也移动 decorations"
+           (equal (list (eikonal.base:decoration-start-column decoration)
+                        (eikonal.base:decoration-end-column decoration))
+                  '(1 4)))))
+
+;;; 多行删除要跨过两个换行（两次合行）。
+(let ((buffer (make-buffer (format nil "a~%b~%c"))))
+  (eikonal.document:document-delete buffer (rng (pos 1 0) (pos 5 0)))
+  (check "跨两个换行删除"
+         (and (string= (plain-of buffer) "a")
+              (equal (kinds-of buffer) '(:text)))))
+
+;;; document 写入走的是 Cluffer 的原始编辑，所以编辑器自己的 undo 仍然能撤。
+(let ((buffer (make-buffer "ab")))
+  (eikonal.base:with-undo-group
+    (eikonal.document:document-insert buffer (pos 0 1)
+                                      (list (eikonal.document:make-text-run "X"))))
+  (check "document 写入可以被 Cluffer 的 undo 撤销"
+         (and (eikonal.base:undo-once buffer)
+              (string= (plain-of buffer) "ab"))))
+
+(let ((buffer (make-buffer "ab")))
+  (let ((after (eikonal.document:document-replace
+                buffer (rng (pos 0 0) (pos 1 0))
+                (list (eikonal.document:make-text-run "XY")))))
+    (check "缓冲区通过 document 协议替换"
+           (string= (plain-of buffer) "XY"))
+    (check "替换返回替换之后的位置（行尾是下一个节点/文档末尾）"
+           (eikonal.document:position= after (pos 1 0)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. `.eik` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------
 
 (let ((run (eikonal.document:make-node-from-element "abc"))
