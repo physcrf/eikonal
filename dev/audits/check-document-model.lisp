@@ -764,6 +764,67 @@
          (string= (plain-of buffer) "ab")
          (plain-of buffer)))
 
+;;; 显式事务提交后进缓冲区的 document 撤销栈；DOCUMENT-UNDO/REDO 只动这一条。
+(let ((buffer (make-buffer "ab")))
+  (eikonal.document:with-document-transaction (buffer)
+    (eikonal.document:document-insert
+     buffer (eikonal.document:document-end-position buffer)
+     (list (eikonal.document:make-text-run "X")))
+    (eikonal.document:document-insert
+     buffer (pos 0 0) (list (eikonal.document:make-text-run "Y"))))
+  (check "事务提交后缓冲区可 document-undo"
+         (eikonal.document:document-undoable-p buffer))
+  (check "document-undo 撤销整组编辑"
+         (and (eikonal.document:document-undo buffer)
+              (string= (plain-of buffer) "ab"))
+         (plain-of buffer))
+  (check "撤销后可 document-redo"
+         (eikonal.document:document-redoable-p buffer))
+  (check "document-redo 放回整组编辑"
+         (and (eikonal.document:document-redo buffer)
+              (string= (plain-of buffer) "YabX"))
+         (plain-of buffer)))
+
+(let ((buffer (make-buffer "abcd")))
+  (eikonal.base:add-decoration buffer 0 0 0 4 '(:ink :red))
+  (eikonal.document:with-document-transaction (buffer)
+    (eikonal.document:document-insert
+     buffer (pos 0 1) (list (eikonal.document:make-text-run "X"))))
+  (check "行内插入后 decoration 变长"
+         (let ((d (first (eikonal.base:buffer-decorations buffer))))
+           (and d (= (eikonal.base:decoration-end-column d) 5)))
+         (format nil "~s" (eikonal.base:buffer-decorations buffer)))
+  (eikonal.document:document-undo buffer)
+  (check "document-undo 恢复 decoration"
+         (let ((d (first (eikonal.base:buffer-decorations buffer))))
+           (and d (= (eikonal.base:decoration-end-column d) 4)))
+         (format nil "~s" (eikonal.base:buffer-decorations buffer)))
+  (eikonal.document:document-redo buffer)
+  (check "document-redo 再变长"
+         (let ((d (first (eikonal.base:buffer-decorations buffer))))
+           (and d (= (eikonal.base:decoration-end-column d) 5)))))
+
+(let ((buffer (make-buffer "abcd")))
+  (eikonal.document:with-document-transaction (buffer)
+    (eikonal.document:document-replace
+     buffer (rng (pos 0 1) (pos 0 3))
+     (list (eikonal.document:make-text-run "XY"))))
+  (check "document-replace 事务：正文"
+         (string= (plain-of buffer) "aXYd")
+         (plain-of buffer))
+  (eikonal.document:document-undo buffer)
+  (check "document-undo 撤销替换"
+         (string= (plain-of buffer) "abcd")
+         (plain-of buffer))
+  (eikonal.document:document-redo buffer)
+  (check "document-redo 重做替换"
+         (string= (plain-of buffer) "aXYd")
+         (plain-of buffer))
+  (eikonal.document:document-clear-undo-history buffer)
+  (check "清空 document 撤销历史"
+         (and (not (eikonal.document:document-undoable-p buffer))
+              (null (eikonal.document:document-undo buffer)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 7. `.eik` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------

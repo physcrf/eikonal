@@ -41,6 +41,10 @@
    ;; Document protocol change listeners (DOCUMENT-ADD-CHANGE-LISTENER): called
    ;; once per edit, or once per explicit WITH-DOCUMENT-TRANSACTION.
    (%document-listeners :initform '() :accessor buffer-document-listeners)
+   ;; Committed document transactions (explicit WITH-DOCUMENT-TRANSACTION), newest
+   ;; first.  C-_ still uses Cluffer's undo; DOCUMENT-UNDO on a buffer uses this.
+   (%document-undo-stack :initform '() :accessor buffer-document-undo-stack)
+   (%document-redo-stack :initform '() :accessor buffer-document-redo-stack)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws
    ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).

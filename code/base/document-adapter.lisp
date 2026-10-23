@@ -355,7 +355,7 @@ characters has no gap inside it."
 (defstruct (buffer-document-edit
              (:constructor make-buffer-document-edit
                  (&key kind start-line start-column end-line end-column
-                       nodes removed)))
+                       removed-end-line removed-end-column nodes removed)))
   "One document edit on a buffer, described by buffer (line, column) locations.
 
 The range is the buffer region the edit changed: for :insert/:replace it runs
@@ -369,8 +369,14 @@ WITH-DOCUMENT-TRANSACTION; normal edits go straight to the listeners."
   (start-column 0 :type (integer 0 *))
   (end-line 0 :type (integer 0 *))
   (end-column 0 :type (integer 0 *))
+  ;; Where the text a delete/replace REMOVED ended (before the new nodes went in).
+  (removed-end-line 0 :type (integer 0 *))
+  (removed-end-column 0 :type (integer 0 *))
   (nodes '())
   (removed '()))
+
+(defvar *document-undo-operation* nil
+  "Bound while DOCUMENT-UNDO/REDO applies inverse edits: don't clear redo.")
 
 (defun notify-buffer-document-change (buffer)
   (dolist (listener (buffer-document-listeners buffer))
@@ -383,6 +389,10 @@ WITH-DOCUMENT-TRANSACTION; normal edits go straight to the listeners."
         (doc:document-note-edit buffer edit)
         (notify-buffer-document-change buffer))))
 
+(defun %note-new-document-edit (buffer)
+  (unless *document-undo-operation*
+    (setf (buffer-document-redo-stack buffer) '())))
+
 (defun insert-nodes-at-cursor (buffer cursor nodes &key (record t))
   "Insert NODES at CURSOR's position, move decorations, answer the position after.
 
@@ -392,6 +402,7 @@ cursor (the `.eik`/object insertion path and INSERT-CHARACTERS) instead of a
 document position.  CURSOR ends up after the inserted nodes.
 "
   (check-buffer-writable buffer)
+  (%note-new-document-edit buffer)
   (let* ((nodes (%normalize-buffer-document-nodes nodes))
          (items (%node-sequence-items nodes))
          (shape (%node-sequence-shape-text nodes))
@@ -437,6 +448,7 @@ Answers the position after the inserted nodes."
 (defun %delete-buffer-locations (buffer start-line start-column
                                          end-line end-column)
   (check-buffer-writable buffer)
+  (%note-new-document-edit buffer)
   (if (and (= start-line end-line) (= start-column end-column))
       (buffer-document-position buffer start-line start-column)
       (let ((start-cursor (edit:clone-cursor (edit:point buffer)))
@@ -486,6 +498,7 @@ Answers the position where they were."
                   :kind :delete
                   :start-line start-line :start-column start-column
                   :end-line end-line :end-column end-column
+                  :removed-end-line end-line :removed-end-column end-column
                   :removed removed))
                 after)))))))
 
@@ -500,7 +513,8 @@ inserted nodes."
       (error 'doc:document-boundary-error :document buffer :position start))
     (multiple-value-bind (start-line start-column)
         (document-position-buffer-location buffer start)
-      (document-position-buffer-location buffer end)
+      (multiple-value-bind (end-line end-column)
+          (document-position-buffer-location buffer end)
       ;; Validate that every node can become an item BEFORE deleting anything.
       (%node-sequence-items nodes)
       (%node-sequence-shape-text nodes)
@@ -522,8 +536,9 @@ inserted nodes."
                     :kind :replace
                     :start-line start-line :start-column start-column
                     :end-line after-line :end-column after-column
+                    :removed-end-line end-line :removed-end-column end-column
                     :nodes nodes :removed removed))
-                  after))))))))
+                  after)))))))))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -575,13 +590,86 @@ inserted nodes."
       (buffer-document-edit-removed edit)
       :record nil))))
 
+(defun apply-buffer-edit-forward (buffer edit)
+  (ecase (buffer-document-edit-kind edit)
+    (:insert
+     (%insert-nodes-at-locations
+      buffer
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-nodes edit)
+      :record nil))
+    (:delete
+     (%delete-buffer-locations
+      buffer
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-removed-end-line edit)
+      (buffer-document-edit-removed-end-column edit)))
+    (:replace
+     (%delete-buffer-locations
+      buffer
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-removed-end-line edit)
+      (buffer-document-edit-removed-end-column edit))
+     (%insert-nodes-at-locations
+      buffer
+      (buffer-document-edit-start-line edit)
+      (buffer-document-edit-start-column edit)
+      (buffer-document-edit-nodes edit)
+      :record nil))))
+
 (defmethod doc:document-transaction-commit ((buffer standard-buffer)
                                             (transaction doc:document-transaction))
   (setf (doc:document-transaction-annotations-after transaction)
         (doc:document-change-state buffer))
   (setf (doc:document-transaction-committed-p transaction) t)
   (when (doc:document-transaction-edits transaction)
+    (unless *document-undo-operation*
+      (push transaction (buffer-document-undo-stack buffer))
+      (setf (buffer-document-redo-stack buffer) '())
+      (when (> (length (buffer-document-undo-stack buffer))
+               doc:+document-undo-limit+)
+        (setf (buffer-document-undo-stack buffer)
+              (subseq (buffer-document-undo-stack buffer) 0
+                      doc:+document-undo-limit+))))
     (notify-buffer-document-change buffer))
+  buffer)
+
+(defmethod doc:document-undo ((buffer standard-buffer))
+  (let ((transaction (pop (buffer-document-undo-stack buffer))))
+    (when transaction
+      (let ((*document-undo-operation* t))
+        (dolist (edit (doc:document-transaction-edits transaction))
+          (apply-buffer-edit-backward buffer edit))
+        (setf (doc:document-change-state buffer)
+              (doc:document-transaction-annotations-before transaction)))
+      (push transaction (buffer-document-redo-stack buffer))
+      (notify-buffer-document-change buffer)
+      t)))
+
+(defmethod doc:document-redo ((buffer standard-buffer))
+  (let ((transaction (pop (buffer-document-redo-stack buffer))))
+    (when transaction
+      (let ((*document-undo-operation* t))
+        (dolist (edit (reverse (doc:document-transaction-edits transaction)))
+          (apply-buffer-edit-forward buffer edit))
+        (setf (doc:document-change-state buffer)
+              (doc:document-transaction-annotations-after transaction)))
+      (push transaction (buffer-document-undo-stack buffer))
+      (notify-buffer-document-change buffer)
+      t)))
+
+(defmethod doc:document-undoable-p ((buffer standard-buffer))
+  (not (null (buffer-document-undo-stack buffer))))
+
+(defmethod doc:document-redoable-p ((buffer standard-buffer))
+  (not (null (buffer-document-redo-stack buffer))))
+
+(defmethod doc:document-clear-undo-history ((buffer standard-buffer))
+  (setf (buffer-document-undo-stack buffer) '()
+        (buffer-document-redo-stack buffer) '())
   buffer)
 
 (defmethod doc:document-transaction-rollback ((buffer standard-buffer)

@@ -403,9 +403,12 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - 缓冲区也支持显式的 `WITH-DOCUMENT-TRANSACTION`：编辑按**缓冲区 (行,列)**记逆操作
   （行尾插入的 document position 会两端重合，位置不够用），嵌套事务并进外层，提交只
   通知一次，出错按逆操作回滚正文并恢复装饰快照；`DOCUMENT-ADD-CHANGE-LISTENER` 在
-  缓冲区上也实现了（普通编辑直接通知，事务里一次）。
+  缓冲区上也实现了（普通编辑直接通知，事务里一次）。提交还进缓冲区的 document 撤销栈，
+  `DOCUMENT-UNDO`/`REDO` 对显式事务有效；C-_ 仍是 Cluffer 的那一套。
+- 已经能做：显式事务提交后 `DOCUMENT-UNDO`/`REDO` 走 document 栈（插入/删除/替换、
+  行尾插入、装饰恢复都有测试）。
 - 还没做：表达式结构变换/transpose 等 `TRANSFORM-TABLE` 命令、把**命令**包进
-  document 事务、以及「连续打字合并」——undo 仍是 Cluffer 的。
+  document 事务、以及「连续打字合并」——C-_ 仍是 Cluffer 的。
 
 ### Phase 5：chat document + 插件 API v2
 
