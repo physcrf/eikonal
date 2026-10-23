@@ -260,6 +260,29 @@
     (setf eikonal.editor.base::*plugin-list-window* nil)
     (sleep 0.5)))
 
+;;; 同一个缓冲区重复 C-c v：复用窗口。
+(let* ((buffer (make-buffer "cached"))
+       (first (eikonal.editor.base::open-document-window buffer :title "One"))
+       (second nil))
+  (unwind-protect
+       (progn
+         (check "同一缓冲区的 document 窗口能进入可复用状态"
+                (wait-until (lambda ()
+                              (member (eikonal.clim:frame-state first)
+                                      '(:enabled :shrunk)))
+                            :seconds 10))
+         (setf second (eikonal.editor.base::open-document-window
+                       buffer :title "Two"))
+         (check "同一缓冲区复用同一个 document 窗口"
+                (eq first second))
+         (check "复用时标题更新"
+                (string= (eikonal.clim:frame-pretty-name second) "Two")))
+    (ignore-errors (eikonal.clim:frame-exit first))
+    (setf eikonal.editor.base::*document-window-cache*
+          (remove first eikonal.editor.base::*document-window-cache*
+                  :key #'cdr))
+    (sleep 0.5)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------

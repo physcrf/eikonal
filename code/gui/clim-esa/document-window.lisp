@@ -145,11 +145,22 @@
                (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
       (schedule-document-window-tick frame))))
 
+(defvar *document-window-cache* '()
+  "缓冲区/document 源 → 仍活着的 document 窗口。OPEN-DOCUMENT-WINDOW 复用它，
+免得同一个缓冲区按几次 C-c v 就开出一堆一样的窗口。")
+
+(defun live-document-window (source)
+  (let ((frame (cdr (assoc source *document-window-cache* :test #'eq))))
+    (when (and frame
+               (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+      frame)))
+
 (defun open-document-window (source &key builder title)
   "给 SOURCE（一个 document 或一个缓冲区）开一个只读 document 窗口。
 
 BUILDER 给了的话，每次重画都调用它来取源（插件列表用它：源是从注册表现生成的，
-不存放在任何地方）；这时 SOURCE 可以省略。
+不存放在任何地方）；这时 SOURCE 可以省略。没有 BUILDER 时，同一个 SOURCE 的活窗口
+会被复用（标题更新并重画），不会开出第二个一样的窗口。
 
 FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲区还能在编辑区里被编辑；
 窗口按 `g` 重画时读到的是那时候的内容。"
@@ -157,15 +168,25 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
                     (and (typep source 'utils:name-mixin)
                          (utils:name source))
                     "Document"))
-         (frame (eikonal.clim:make-application-frame 'document-window
-                                                     :source source
-                                                     :builder builder)))
-    (setf (eikonal.clim:frame-pretty-name frame) title)
-    (eikonal.clim.sys:make-process
-     (lambda ()
-       (eikonal.clim:run-frame-top-level frame))
-     :name "eikonal document window")
-    frame))
+         (reused (and source (null builder) (live-document-window source))))
+    (when reused
+      (setf (eikonal.clim:frame-pretty-name reused) title)
+      (ignore-errors (eikonal.clim:raise-frame reused))
+      (ignore-errors
+       (eikonal.clim:redisplay-frame-pane
+        reused (document-window-document-pane reused) :force-p t))
+      (return-from open-document-window reused))
+    (let ((frame (eikonal.clim:make-application-frame 'document-window
+                                                       :source source
+                                                       :builder builder)))
+      (setf (eikonal.clim:frame-pretty-name frame) title)
+      (when (and source (null builder))
+        (push (cons source frame) *document-window-cache*))
+      (eikonal.clim.sys:make-process
+       (lambda ()
+         (eikonal.clim:run-frame-top-level frame))
+       :name "eikonal document window")
+      frame)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
