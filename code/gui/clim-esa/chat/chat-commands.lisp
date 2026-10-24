@@ -947,6 +947,9 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
     (when (and pane (chat-transcript-buffer-shown-p frame))
+      (when (chat-transcript-document-mode-p pane)
+        (return-from com-chat-transcript-set-mark
+          (chat-document-toggle-mark frame)))
       (if (chat-transcript-buffer-anchor-line pane)
           (progn
             (setf (chat-transcript-buffer-anchor-line pane) nil)

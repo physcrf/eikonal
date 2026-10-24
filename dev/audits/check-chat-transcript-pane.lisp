@@ -375,6 +375,28 @@
          (equal (eikonal.editor.base::chat-transcript-document-caret pane)
                 '(0 . 0))))
 
+;;; C-SPC mark 与 C-x h 字符级全选。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 11 10 0 200 20 0 "hello world")
+          (1 0 3 10 20 50 20 1 "bye"))
+        (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 2))
+  (eikonal.editor.base::chat-document-toggle-mark frame)
+  (check "C-SPC 在字符光标处设 mark"
+         (equal (eikonal.editor.base::chat-transcript-document-mark pane)
+                '(0 . 2)))
+  (eikonal.editor.base::chat-document-toggle-mark frame)
+  (check "再按 C-SPC 取消 mark"
+         (null (eikonal.editor.base::chat-transcript-document-mark pane)))
+  (eikonal.editor.base::chat-document-select-all frame)
+  (check "C-x h 选中全部可见字符"
+         (and (equal (eikonal.editor.base::chat-transcript-document-mark pane)
+                     '(0 . 0))
+              (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(1 . 3)))))
+
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))
 (finish-output)

@@ -1387,6 +1387,35 @@ echo 后端）就只写目录。
             (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
           t)))))
 
+(defun chat-document-toggle-mark (frame)
+  "C-SPC in document mode: anchor a selection at the caret, or clear it."
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (caret (and pane (chat-transcript-document-caret pane))))
+    (when caret
+      (if (chat-transcript-document-mark pane)
+          (setf (chat-transcript-document-mark pane) nil)
+          (setf (chat-transcript-document-mark pane) caret))
+      (when (eikonal.clim:sheet-grafted-p pane)
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+      t)))
+
+(defun chat-document-select-all (frame)
+  "Select the whole visible document text in document mode."
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (boxes (and pane (chat-document-text-boxes-sorted pane))))
+    (when boxes
+      (let ((first-box (first boxes))
+            (last-box (car (last boxes))))
+        (setf (chat-transcript-document-mark pane)
+              (cons (first first-box) (second first-box))
+              (chat-transcript-document-caret pane)
+              (cons (first last-box) (third last-box))
+              (chat-transcript-document-anchor pane) nil
+              (chat-transcript-document-point pane) nil)
+        (when (eikonal.clim:sheet-grafted-p pane)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+        t))))
+
 (defun chat-document-move-to-line-edge (frame edge)
   "Move the character caret to the start/end of the current visual line."
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
@@ -1491,6 +1520,8 @@ echo 后端）就只写目录。
   "选中整份视图文本（document 模式选中全部消息）。"
   (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
     (when (and pane (chat-transcript-document-mode-p pane))
+      (when (chat-document-select-all frame)
+        (return-from chat-transcript-buffer-select-all t))
       (let* ((session (frame-chat-session frame))
              (document (and session (chat:chat-session-document session)))
              (count (and document
