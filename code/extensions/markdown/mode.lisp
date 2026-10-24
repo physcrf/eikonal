@@ -166,5 +166,48 @@
   (setf (buffer-local-value buffer :markdown-change-listener) nil)
   (clear-decorations buffer))
 
+(defun markdown-common-prefix-length (old new)
+  (let ((limit (min (length old) (length new))))
+    (loop for index below limit
+          while (char= (char old index) (char new index))
+          finally (return index))))
+
+(defun markdown-common-suffix-length (old new prefix)
+  (let ((old-length (length old))
+        (new-length (length new)))
+    (loop for count from 0
+          while (and (< (+ prefix count) old-length)
+                     (< (+ prefix count) new-length)
+                     (char= (char old (- old-length 1 count))
+                            (char new (- new-length 1 count))))
+          finally (return count))))
+
+(defun markdown-refresh-document-after-change (buffer)
+  "Reparse BUFFER and mark blocks touched by the edit as :EDITED."
+  (let* ((old (or (buffer-local-value buffer :markdown-source) ""))
+         (new (buffer-text buffer)))
+    (unless (string= old new)
+      (let* ((document (document-parse new :markdown))
+             (prefix (markdown-common-prefix-length old new))
+             (suffix (markdown-common-suffix-length old new prefix))
+             (start prefix)
+             (end (- (length new) suffix))
+             (blocks (markdown-document-blocks document)))
+        (setf (markdown-document-blocks document)
+              (mapcar (lambda (block)
+                        (let ((block-start (or (getf block :source-start) 0))
+                              (block-end (or (getf block :source-end) 0)))
+                          (if (if (= start end)
+                                  (and (<= block-start start)
+                                       (< start block-end))
+                                  (and (< block-start end)
+                                       (> block-end start)))
+                              (mark-markdown-block-edited block)
+                              block)))
+                      blocks)
+              (buffer-local-value buffer :markdown-source) new
+              (buffer-local-value buffer :markdown-document) document)))))
+
 (defun markdown-on-change (buffer)
+  (markdown-refresh-document-after-change buffer)
   (markdown-refresh-decorations buffer))

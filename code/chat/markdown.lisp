@@ -357,7 +357,19 @@
                              ;; info 串只认首个正文行（闭合行/后续行不给）
                              (setf language nil)
                              (incf i)))))))))
-    (nreverse blocks)))
+    (let ((annotated '())
+          (offset 0))
+      ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
+      (dolist (block (nreverse blocks))
+        (let* ((source (or (getf block :source) ""))
+               (start (if (zerop (length source))
+                          offset
+                          (or (search source text :start2 offset)
+                              offset)))
+               (end (+ start (length source))))
+          (push (list* :source-start start :source-end end block) annotated)
+          (setf offset end)))
+      (nreverse annotated))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 反向：块/run -> Markdown（round-trip 的写入端）

@@ -111,6 +111,34 @@
                       :test (lambda (key attributes) (eql (getf attributes :ink) key))))
            (format nil "~d decorations" (length decorations)))))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) (format nil "__bold__~%plain"))
+  (eikonal.editor.base:set-buffer-mode
+   buffer (eikonal.base:find-mode "markdown-mode") nil)
+  (eikonal.document:document-insert
+   buffer
+   (eikonal.document:make-document-position 0 2)
+   (list (eikonal.document:make-text-run "x")))
+  (let* ((document (eikonal.base:buffer-local-value buffer :markdown-document))
+         (blocks (eikonal.chat:markdown-document-blocks document)))
+    (check "编辑到的块自动标 :EDITED"
+           (and (getf (first blocks) :edited)
+                (not (getf (second blocks) :edited)))
+           (format nil "listener=~s blocks=~s source=~s"
+                   (eikonal.base:buffer-local-value buffer :markdown-change-listener)
+                   (mapcar (lambda (block)
+                             (list (getf block :source)
+                                   (getf block :source-start)
+                                   (getf block :source-end)
+                                   (getf block :edited)))
+                           blocks)
+                   (eikonal.base:buffer-local-value buffer :markdown-source)))
+    (check "序列化只规范化编辑过的块"
+           (string= (eikonal.document:document-serialize document :markdown)
+                    (format nil "**xbold**~%plain"))
+           (eikonal.document:document-serialize document :markdown))))
+
 (check "M-x normalize 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
 

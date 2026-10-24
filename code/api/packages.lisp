@@ -138,7 +138,13 @@
                 #:message-node
                 #:message-node-message
                 #:make-message-node
-                #:chat-session-document)
+                #:chat-session-document
+   #:markdown-document-blocks
+   #:markdown-document-mark-block-edited
+   #:mark-markdown-block-edited
+                #:markdown-document-blocks
+                #:markdown-document-mark-block-edited
+                #:mark-markdown-block-edited)
 
   (:import-from #:eikonal.editor.base
                 #:define-command
@@ -328,6 +334,9 @@
    #:message-node-message
    #:make-message-node
    #:chat-session-document
+   #:markdown-document-blocks
+   #:markdown-document-mark-block-edited
+   #:mark-markdown-block-edited
 
    ;; 缓冲区 <-> document 的桥（v2）
    #:buffer-fragment
