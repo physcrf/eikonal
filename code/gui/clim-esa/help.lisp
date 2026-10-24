@@ -1831,6 +1831,31 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
                (help-goto-position (help-span-start-line previous)
                                    (help-span-start-column previous))))))))
 
+(defun help-history-back (buffer)
+  "Pop BUFFER's help back stack, answer T when a topic was shown."
+  (let ((back (help-back-stack buffer)))
+    (when back
+      (let ((topic (first back)))
+        (setf (help-back-stack buffer) (rest back))
+        (when (help-current-topic buffer)
+          (push (help-current-topic buffer) (help-forward-stack buffer)))
+        (setf (help-current-topic buffer) topic)
+        (help-render-output buffer (help-render-topic topic))
+        (show-buffer buffer)
+        t))))
+
+(defun help-history-forward (buffer)
+  (let ((forward (help-forward-stack buffer)))
+    (when forward
+      (let ((topic (first forward)))
+        (setf (help-forward-stack buffer) (rest forward))
+        (when (help-current-topic buffer)
+          (push (help-current-topic buffer) (help-back-stack buffer)))
+        (setf (help-current-topic buffer) topic)
+        (help-render-output buffer (help-render-topic topic))
+        (show-buffer buffer)
+        t))))
+
 (define-command (com-help-back :name "Help go back"
                  :command-table help-table) ()
   "l：回到上一个帮助主题。"
@@ -1838,16 +1863,8 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     (let ((buffer (current-buffer)))
       (if (not (typep buffer 'help-buffer))
           (mini:display-message "当前不是帮助缓冲区。")
-          (let ((back (help-back-stack buffer)))
-            (if (null back)
-                (mini:display-message "没有更早的帮助主题。")
-                (let ((topic (first back)))
-                  (setf (help-back-stack buffer) (rest back))
-                  (when (help-current-topic buffer)
-                    (push (help-current-topic buffer) (help-forward-stack buffer)))
-                  (setf (help-current-topic buffer) topic)
-                  (help-render-output buffer (help-render-topic topic))
-                  (show-buffer buffer))))))))
+          (unless (help-history-back buffer)
+            (mini:display-message "没有更早的帮助主题。"))))))
 
 (define-command (com-help-forward :name "Help go forward"
                  :command-table help-table) ()
@@ -1856,16 +1873,8 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     (let ((buffer (current-buffer)))
       (if (not (typep buffer 'help-buffer))
           (mini:display-message "当前不是帮助缓冲区。")
-          (let ((forward (help-forward-stack buffer)))
-            (if (null forward)
-                (mini:display-message "没有更晚的帮助主题。")
-                (let ((topic (first forward)))
-                  (setf (help-forward-stack buffer) (rest forward))
-                  (when (help-current-topic buffer)
-                    (push (help-current-topic buffer) (help-back-stack buffer)))
-                  (setf (help-current-topic buffer) topic)
-                  (help-render-output buffer (help-render-topic topic))
-                  (show-buffer buffer))))))))
+          (unless (help-history-forward buffer)
+            (mini:display-message "没有更晚的帮助主题。"))))))
 
 (define-command (com-help-view-source :name "View help source"
                  :command-table help-table) ()
@@ -2023,6 +2032,29 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
 (bind-key 'document-window '(#\Tab) 'com-document-window-next-help-link)
 (bind-key 'document-window '(:backtab) 'com-document-window-previous-help-link)
 (bind-key 'document-window '(#\Return) 'com-document-window-follow-help-link)
+(eikonal.clim:define-command (com-document-window-help-back
+                              :name "Help back in document window"
+                              :command-table document-window) ()
+  (let* ((frame eikonal.clim:*application-frame*)
+         (source (and (typep frame 'document-window)
+                      (document-window-source frame))))
+    (when (typep source 'help-buffer)
+      (unless (help-history-back source)
+        (mini:display-message "没有更早的帮助主题。")))))
+
+(eikonal.clim:define-command (com-document-window-help-forward
+                              :name "Help forward in document window"
+                              :command-table document-window) ()
+  (let* ((frame eikonal.clim:*application-frame*)
+         (source (and (typep frame 'document-window)
+                      (document-window-source frame))))
+    (when (typep source 'help-buffer)
+      (unless (help-history-forward source)
+        (mini:display-message "没有更晚的帮助主题。")))))
+
+(bind-key 'document-window '(#\l) 'com-document-window-help-back)
+(bind-key 'document-window '(#\r) 'com-document-window-help-forward)
+
 (tbl:set-key 'com-help-quit 'help-table '((#\q)))
 (tbl:set-key 'com-show-help-document 'help-table '((#\c :control) (#\h :control)))
 (tbl:set-key 'com-help-follow-link 'help-table '((#\Return)))
