@@ -35,6 +35,8 @@
    #:chat-session-markdown
    #:markdown-document
    #:markdown-document-blocks
+   #:markdown-document-mark-block-edited
+   #:mark-markdown-block-edited
    #:markdown-document-source
    #:make-markdown-document
    ;; 一次对话

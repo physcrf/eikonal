@@ -434,7 +434,9 @@
       (format out "~%~a" (chat-md-table-row row)))))
 
 (defun chat-md-serialize-block (block &key (prefer-source t))
-  (or (and prefer-source (getf block :source))
+  (or (and prefer-source
+           (not (getf block :edited))
+           (getf block :source))
       (chat-md-serialize-block-canonical block)))
 
 (defun chat-md-serialize-block-canonical (block)

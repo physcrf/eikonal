@@ -297,6 +297,17 @@
                   (eikonal.document:document-serialize
                    document :markdown-canonical))))
 
+(check "标记块 edited 后忽略 :SOURCE，走规范化"
+       (let* ((source "__bold__")
+              (document (eikonal.document:document-parse source :markdown)))
+         (and (string= source
+                       (eikonal.document:document-serialize document :markdown))
+              (progn
+                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (string= "**bold**"
+                         (eikonal.document:document-serialize
+                          document :markdown))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

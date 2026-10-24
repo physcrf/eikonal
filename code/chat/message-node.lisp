@@ -204,7 +204,7 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
 ;;; ---------------------------------------------------------------------------
 
 (defclass markdown-document (eikonal.document:simple-document)
-  ((blocks :initarg :blocks :reader markdown-document-blocks)
+  ((blocks :initarg :blocks :accessor markdown-document-blocks)
    (source :initarg :source :reader markdown-document-source))
   (:documentation
    "A SIMPLE-DOCUMENT parsed from Markdown, keeping the blocks and original
@@ -218,6 +218,20 @@ source for exact serialization.  The nodes are the flattened block nodes."))
                    :nodes (coerce nodes 'vector)
                    :blocks blocks
                    :source text)))
+
+(defun mark-markdown-block-edited (block)
+  "Mark BLOCK edited so serialization ignores its original :SOURCE."
+  (list* :edited t block))
+
+(defun markdown-document-mark-block-edited (document index)
+  "Mark block INDEX in DOCUMENT as edited, in place."
+  (let* ((blocks (markdown-document-blocks document))
+         (block (nth index blocks)))
+    (when block
+      (setf (markdown-document-blocks document)
+            (substitute (mark-markdown-block-edited block) block blocks
+                        :test #'eq)))
+    document))
 
 (defmethod eikonal.document:document-parse ((source string)
                                             (mode (eql :markdown)))
