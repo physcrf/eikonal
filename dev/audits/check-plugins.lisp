@@ -257,7 +257,8 @@
                 "RENDER-NODE"
                 "DRAW-DOCUMENT"
                 "DOCUMENT-PARSE"
-                "DOCUMENT-SERIALIZE"))
+                "DOCUMENT-SERIALIZE"
+                "BUFFER-LOCAL-VALUE"))
   (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
            (and symbol (eq status :external)))))

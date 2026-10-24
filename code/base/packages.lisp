@@ -284,6 +284,7 @@
    #:buffer-read-only-p
    #:buffer-change-generation
    #:buffer-document-revision
+   #:buffer-local-value
    #:buffer-lazy-layout-p
    #:note-whole-buffer-change
    #:*allow-read-only-edit*

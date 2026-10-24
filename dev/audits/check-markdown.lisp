@@ -65,6 +65,23 @@
                (eikonal.base:find-mode "markdown-mode"))
               "MD"))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) "__bold__")
+  (eikonal.editor.base:set-buffer-mode
+   buffer (eikonal.base:find-mode "markdown-mode") nil)
+  (check "进入 Markdown 模式时缓存解析后的 document"
+         (typep (eikonal.base:buffer-local-value buffer :markdown-document)
+                'eikonal.chat:markdown-document))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) (format nil "~%more"))
+  (eikonal.markdown::markdown-buffer-document buffer)
+  (check "正文变化后缓存重新解析"
+         (string= (eikonal.base:buffer-local-value buffer :markdown-source)
+                  (format nil "__bold__~%more"))
+         (format nil "~s" (eikonal.base:buffer-local-value
+                           buffer :markdown-source))))
+
 (check "M-x normalize 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
 

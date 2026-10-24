@@ -262,6 +262,8 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 - **聊天 document（v2）**：`message-node`、`make-message-node`、`message-node-message`、
   `chat-session-document`。
 - **document 窗口（v2）**：`open-document-window`（源是缓冲区/document，可选 builder）。
+- **buffer-local-value（v2）**：扩展可按缓冲区存派生状态（Markdown 用它缓存解析后的
+  document / 源文本）。
 - **mode codec（v2）**：`document-parse` / `document-serialize`；`:markdown` 精确写回，
   `:markdown-canonical` 规范化标记。Markdown 插件另有「Normalize Markdown buffer」
   命令，把编码结果写回缓冲区。

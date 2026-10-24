@@ -51,7 +51,16 @@
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws
    ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).
-   (%lazy-layout-p :initform nil :accessor buffer-lazy-layout-p)))
+   (%lazy-layout-p :initform nil :accessor buffer-lazy-layout-p)
+   ;; 扩展的每缓冲区状态（模式解析缓存、codec 快照等）；键由扩展自己约定。
+   (%properties :initform '() :accessor buffer-properties)))
+
+(defun buffer-local-value (buffer key &optional default)
+  "BUFFER's value for extension KEY, or DEFAULT."
+  (getf (buffer-properties buffer) key default))
+
+(defun (setf buffer-local-value) (value buffer key)
+  (setf (getf (buffer-properties buffer) key) value))
 
 (defun note-whole-buffer-change (buffer)
   "Record that BUFFER's contents were replaced by a direct writer."

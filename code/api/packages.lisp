@@ -23,6 +23,8 @@
                 #:add-decoration
                 #:clear-decorations
                 #:buffer-text
+   #:buffer-local-value
+                #:buffer-local-value
                 #:make-empty-standard-buffer
                 #:standard-buffer
                 #:analyzer
@@ -210,6 +212,7 @@
    #:clear-decorations
    #:insert-document
    #:buffer-text
+   #:buffer-local-value
    #:make-empty-standard-buffer
    #:standard-buffer
 

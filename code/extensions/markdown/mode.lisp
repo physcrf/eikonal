@@ -4,12 +4,35 @@
 (eikonal.clim:define-command-table markdown-table
   :inherit-from (fundamental-table))
 
+(defun markdown-buffer-document (buffer)
+  "Return BUFFER's cached Markdown document, reparsing when the text changed."
+  (let* ((source (buffer-text buffer))
+         (cached-source (buffer-local-value buffer :markdown-source))
+         (cached-document (buffer-local-value buffer :markdown-document)))
+    (if (and cached-document (string= source cached-source))
+        cached-document
+        (let ((document (document-parse source :markdown)))
+          (setf (buffer-local-value buffer :markdown-source) source
+                (buffer-local-value buffer :markdown-document) document)
+          document))))
+
+(define-hook markdown-mode-hook
+  :documentation "Markdown 模式进入时刷新 document 缓存。")
+
+(defun markdown-mode-enter (buffer)
+  (setf (buffer-local-value buffer :markdown-source) nil
+        (buffer-local-value buffer :markdown-document) nil)
+  (markdown-buffer-document buffer))
+
+(add-hook 'markdown-mode-hook #'markdown-mode-enter)
+
 (define-mode markdown-mode
     (:description "Markdown"
      :lighter "MD"
      :command-table 'markdown-table
      :view-class 'markdown-syntax-view
-     :comment-syntax "<!-- ")
+     :comment-syntax "<!-- "
+     :hook markdown-mode-hook)
   ;; 模式体在加载时跑；真正的每缓冲区状态以后要加就在这里。
   nil)
 
@@ -20,7 +43,7 @@
 ;;; 这个命令显式走 :MARKDOWN-CANONICAL，用来整理手写标记（例如 __x__ -> **x**）。
 (defun markdown-normalize-buffer (buffer)
   (let* ((source (buffer-text buffer))
-         (document (document-parse source :markdown))
+         (document (markdown-buffer-document buffer))
          (normalized (document-serialize document :markdown-canonical))
          (nodes (document-nodes (make-text-document normalized))))
     (unless (string= source normalized)
