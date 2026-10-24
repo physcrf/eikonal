@@ -429,6 +429,14 @@
               (not (null (member (char text 1) '(#\x #\X))))
               (chat-md-trim (subseq text 3))))))
 
+(defun chat-md-indent (line)
+  "Leading indentation of LINE in columns (tab counts as 4)."
+  (loop for character across line
+        while (member character '(#\Space #\Tab))
+        sum (if (char= character #\Tab) 4 1)
+        into indent
+        finally (return indent)))
+
 (defun chat-md-block (line)
   "把非围栏的一行解析成一个块（见文件头）。"
   (let ((trimmed (chat-md-trim line)))
@@ -455,10 +463,15 @@
                  (chat-md-task-text bullet-text)
                (if task-p
                    (list :kind :task :checked task-checked :marker bullet-marker
+                         :indent (chat-md-indent line)
                          :source line :runs (chat-md-inline task-text))
-                   (list :kind :bullet :marker bullet-marker :source line
+                   (list :kind :bullet :marker bullet-marker
+                         :indent (chat-md-indent line)
+                         :source line
                          :runs (chat-md-inline bullet-text)))))
-            (numbered-p (list :kind :numbered :marker numbered-marker :source line
+            (numbered-p (list :kind :numbered :marker numbered-marker
+                              :indent (chat-md-indent line)
+                              :source line
                               :runs (chat-md-inline numbered-text)))
             (t (list :kind :text :source line
                      :runs (chat-md-inline line))))))))))

@@ -433,6 +433,14 @@
               (string= source
                        (eikonal.document:document-serialize document :markdown)))))
 
+(check "嵌套列表：缩进记录并反映到渲染文本"
+       (let* ((source (format nil "- a~%  - b"))
+              (document (eikonal.document:document-parse source :markdown))
+              (blocks (eikonal.chat:markdown-document-blocks document))
+              (text (eikonal.document:document-plain-text document)))
+         (and (= 2 (getf (second blocks) :indent))
+              (search "    • b" text))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

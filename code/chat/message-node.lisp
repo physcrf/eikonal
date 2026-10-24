@@ -55,6 +55,12 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                                    (list :link (getf run :link))))))
           runs))
 
+(defun markdown-indent-prefix (block)
+  (let ((indent (min (or (getf block :indent) 0) 16)))
+    (and (plusp indent)
+         (eikonal.document:make-text-run
+          (make-string (* 2 indent) :initial-element #\Space)))))
+
 (defun markdown-line-nodes (nodes)
   "一行：NODES 后跟一个 LINE-BREAK。"
   (append nodes (list (eikonal.document:make-line-break))))
@@ -112,17 +118,20 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                                               :heading-level (getf block :level))))
     (:task
      (markdown-line-nodes
-      (append (list (eikonal.document:make-text-run
-                     (if (getf block :checked) "☑ " "☐ ")))
+      (append (remove nil (list (markdown-indent-prefix block)
+                                (eikonal.document:make-text-run
+                                 (if (getf block :checked) "☑ " "☐ "))))
               (markdown-run-nodes (getf block :runs)))))
     (:bullet
      (markdown-line-nodes
-      (append (list (eikonal.document:make-text-run "• "))
+      (append (remove nil (list (markdown-indent-prefix block)
+                                (eikonal.document:make-text-run "• ")))
               (markdown-run-nodes (getf block :runs)))))
     (:numbered
      (markdown-line-nodes
-      (append (list (eikonal.document:make-text-run
-                     (format nil "~a " (getf block :marker))))
+      (append (remove nil (list (markdown-indent-prefix block)
+                                (eikonal.document:make-text-run
+                                 (format nil "~a " (getf block :marker)))))
               (markdown-run-nodes (getf block :runs)))))
     (:quote
      (markdown-line-nodes
