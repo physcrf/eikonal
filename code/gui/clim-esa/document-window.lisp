@@ -23,7 +23,8 @@
 
 (defclass document-window-pane (eikonal.clim:application-pane)
   ((scroll :initform 0 :accessor document-window-pane-scroll)
-   (content-height :initform 0 :accessor document-window-pane-content-height))
+   (content-height :initform 0 :accessor document-window-pane-content-height)
+   (text-boxes :initform nil :accessor document-window-pane-text-boxes))
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+
@@ -46,14 +47,15 @@
                           (> pane-width (* 2 +document-window-inset+))
                           (- pane-width (* 2 +document-window-inset+)))))
     (when source
-      (multiple-value-bind (width height)
+      (multiple-value-bind (width height block-boxes text-boxes)
           (eikonal.editor.base:draw-document
            source pane
            :x +document-window-inset+
            :y (- +document-window-inset+ (document-window-pane-scroll pane))
            :width wrap-width)
-        (declare (ignore width))
-        (setf (document-window-pane-content-height pane) height)
+        (declare (ignore width block-boxes))
+        (setf (document-window-pane-content-height pane) height
+              (document-window-pane-text-boxes pane) text-boxes)
         ;; 跟随底部：画完知道内容多高了，把滚动量放到最大；下一拍（builder 源每
         ;; 0.5 秒重画）就停在底部。静态源没有下一拍，按 G 或滚轮仍可手动滚。
         (when (document-window-follow-bottom-p frame)
@@ -302,3 +304,24 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 
 (tbl:set-key 'com-show-document-window 'global-table
              '((#\c :control) (#\v :control)))
+
+(defun document-window-link-at (pane x y)
+  "The link under (X, Y) in PANE's last drawn text boxes, or NIL."
+  (loop for box in (document-window-pane-text-boxes pane)
+        for (message start end box-x box-y width height line text link) = box
+        when (and link
+                  (<= box-x x (+ box-x width))
+                  (<= box-y y (+ box-y height)))
+          return link))
+
+(defmethod eikonal.clim:handle-event
+    ((pane document-window-pane)
+     (event eikonal.clim:pointer-button-press-event))
+  "Click a link: copy it to the kill ring (there is no browser integration here)."
+  (let ((link (document-window-link-at
+               pane (eikonal.clim:pointer-event-x event)
+               (eikonal.clim:pointer-event-y event))))
+    (when link
+      (base:kill-ring-push link)
+      (mini:display-message "链接已复制：~a" link)
+      t)))

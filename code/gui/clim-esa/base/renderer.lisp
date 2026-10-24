@@ -284,7 +284,10 @@ ascent 在基线以上，descent 在基线以下。")
                                         child-width
                                         (+ child-ascent child-descent)
                                         line-number
-                                        (eikonal.document:node-text child))
+                                        (eikonal.document:node-text child)
+                                        (getf (eikonal.document:node-attributes
+                                               child)
+                                              :link))
                                   *document-layout-texts*))
                           (incf cursor-x child-width)))
                       (incf top (+ line-ascent line-descent))))

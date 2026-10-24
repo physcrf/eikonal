@@ -261,7 +261,8 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
   `RENDER-NODE` 方法即可。
 - **聊天 document（v2）**：`message-node`、`make-message-node`、`message-node-message`、
   `chat-session-document`。
-- **document 窗口（v2）**：`open-document-window`（源是缓冲区/document，可选 builder）。
+- **document 窗口（v2）**：`open-document-window`（源是缓冲区/document，可选 builder）；
+  文本 box 带链接，点击复制 URL 到 kill ring。
 - **buffer-local-value（v2）**：扩展可按缓冲区存派生状态（Markdown 用它缓存解析后的
   document / 源文本；before-save-hook 在写盘前把编辑过的块规范化写回缓冲区）。
 - **bind-key（v2）**：支持单键或键序列（插件可绑 `C-c C-p` 这类多键）。

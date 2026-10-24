@@ -353,6 +353,15 @@
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 
+(let ((pane (make-instance 'eikonal.editor.base::document-window-pane)))
+  (setf (eikonal.editor.base::document-window-pane-text-boxes pane)
+        '((0 0 4 10 10 20 10 0 "link" "https://example.com")))
+  (check "document 窗口能从 text box 找到链接"
+         (string= "https://example.com"
+                  (eikonal.editor.base::document-window-link-at pane 15 15)))
+  (check "链接框外不命中"
+         (null (eikonal.editor.base::document-window-link-at pane 40 40))))
+
 (report-audit :label "document 窗口检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-WINDOW-OK~%") (uiop:quit 0))
