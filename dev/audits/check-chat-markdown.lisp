@@ -290,6 +290,13 @@
          (eikonal.document:document-serialize
           (eikonal.document:document-parse source :markdown) :markdown)))
 
+(check "document codec：:markdown-canonical 规范化标记"
+       (let* ((source "__bold__")
+              (document (eikonal.document:document-parse source :markdown)))
+         (string= "**bold**"
+                  (eikonal.document:document-serialize
+                   document :markdown-canonical))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

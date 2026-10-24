@@ -227,6 +227,11 @@ source for exact serialization.  The nodes are the flattened block nodes."))
                                                 (mode (eql :markdown)))
   (chat-md-serialize-blocks (markdown-document-blocks document)))
 
+(defmethod eikonal.document:document-serialize ((document markdown-document)
+                                                (mode (eql :markdown-canonical)))
+  (chat-md-serialize-blocks (markdown-document-blocks document)
+                            :prefer-source nil))
+
 (defun chat-session-document (session)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
 

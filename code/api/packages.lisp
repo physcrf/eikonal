@@ -56,6 +56,8 @@
                 #:make-node-from-element
                 #:document
                 #:document-node-count
+                #:document-parse
+                #:document-serialize
                 #:document-node-at
                 #:document-nodes
                 #:document-character-count
@@ -239,6 +241,8 @@
    #:make-node-from-element
    #:document
    #:document-node-count
+   #:document-parse
+   #:document-serialize
    #:document-node-at
    #:document-nodes
    #:document-character-count

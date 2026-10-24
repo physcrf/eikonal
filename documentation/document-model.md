@@ -430,7 +430,8 @@ Markdown（属性→规范标记、连续代码行→一个围栏、表格对齐
 `check-chat-markdown` 用 parse→serialize→parse 验语义 round-trip。这是后续
 「document = 节点序列 + mode codec」的序列化半边；现在 `DOCUMENT-PARSE`/
 `DOCUMENT-SERIALIZE` 的 `:MARKDOWN` 方法把 Markdown 文本直接接成
-`MARKDOWN-DOCUMENT`（块 + 展平节点 + 源文本），尚未接到 buffer 保存路径。
+`MARKDOWN-DOCUMENT`（块 + 展平节点 + 源文本）；`:markdown-canonical` 可忽略
+`:source` 规范化写回。尚未接到 buffer 保存路径。
 
 - 聊天消息变成 message node；流式回答是 document 追加/替换。
   **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与

@@ -433,8 +433,8 @@
     (dolist (row (getf block :rows))
       (format out "~%~a" (chat-md-table-row row)))))
 
-(defun chat-md-serialize-block (block)
-  (or (getf block :source)
+(defun chat-md-serialize-block (block &key (prefer-source t))
+  (or (and prefer-source (getf block :source))
       (chat-md-serialize-block-canonical block)))
 
 (defun chat-md-serialize-block-canonical (block)
@@ -457,7 +457,7 @@
     (:code (getf block :text))
     (t (chat-md-serialize-runs (getf block :runs)))))
 
-(defun chat-md-serialize-blocks (blocks)
+(defun chat-md-serialize-blocks (blocks &key (prefer-source t))
   "Serialize BLOCKS back to Markdown, grouping consecutive :CODE lines into one fence."
   (let ((text
           (with-output-to-string (out)
@@ -473,7 +473,9 @@
                                  do (push (getf (pop remaining) :text) lines))
                            (format out "```~@[~a~]~%~{~a~%~}```~%"
                                    language (nreverse lines)))
-                         (format out "~a~%" (chat-md-serialize-block block)))))))
+                         (format out "~a~%"
+                                 (chat-md-serialize-block
+                                  block :prefer-source prefer-source)))))))
     (string-right-trim '(#\Newline) text)))
 
 (defun chat-message-markdown-blocks (message)

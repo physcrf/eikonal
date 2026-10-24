@@ -194,6 +194,13 @@
     (check (format nil "eikonal.api 导出 ~a" name)
            (and symbol (eq status :external)))))
 
+(check "API document codec：Markdown parse/serialize"
+       (let ((source "**bold**"))
+         (string= source
+                  (eikonal.api:document-serialize
+                   (eikonal.api:document-parse source :markdown)
+                   :markdown))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 7. 界面：M-x 命令与列表正文
 ;;; ---------------------------------------------------------------------------
@@ -248,7 +255,9 @@
                 "RENDER-CONTEXT"
                 "NODE-METRICS"
                 "RENDER-NODE"
-                "DRAW-DOCUMENT"))
+                "DRAW-DOCUMENT"
+                "DOCUMENT-PARSE"
+                "DOCUMENT-SERIALIZE"))
   (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
            (and symbol (eq status :external)))))
