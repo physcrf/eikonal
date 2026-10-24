@@ -532,6 +532,16 @@
                          (eikonal.document:document-serialize
                           document :markdown))))))
 
+(check "多行 $$ 块级公式：保留换行与源文本"
+       (let* ((source (format nil "$$~%(= x 1)~%$$"))
+              (document (eikonal.document:document-parse source :markdown))
+              (block (first (eikonal.chat:markdown-document-blocks document))))
+         (and (eq (getf block :kind) :math-block)
+              (eq (getf block :multiline) t)
+              (string= "(= x 1)" (getf block :text))
+              (string= source
+                       (eikonal.document:document-serialize document :markdown)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

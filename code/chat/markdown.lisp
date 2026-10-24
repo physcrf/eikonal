@@ -472,6 +472,9 @@
         into indent
         finally (return indent)))
 
+(defun chat-md-math-fence-p (line)
+  (string= (chat-md-trim line) "$$"))
+
 (defun chat-md-display-math (line)
   "If LINE is a single-line $$...$$ display formula, return its inner text."
   (let ((trimmed (chat-md-trim line))
@@ -563,7 +566,25 @@
         (i 0))
     (setf count (length lines))
     (loop while (< i count) do
-      (if (chat-md-html-line-p (nth i lines))
+      (if (and (chat-md-math-fence-p (nth i lines))
+               (< (1+ i) count))
+          (let ((math-lines '())
+                (source-lines (list (nth i lines))))
+            (incf i)
+            (loop while (and (< i count)
+                             (not (chat-md-math-fence-p (nth i lines))))
+                  do (push (nth i lines) math-lines)
+                     (push (nth i lines) source-lines)
+                     (incf i))
+            (when (< i count)
+              (push (nth i lines) source-lines)
+              (incf i))
+            (push (list :kind :math-block
+                        :text (format nil "~{~a~^~%~}" (nreverse math-lines))
+                        :multiline t
+                        :source (format nil "~{~a~^~%~}" (nreverse source-lines)))
+                  blocks))
+          (if (chat-md-html-line-p (nth i lines))
           (let ((html-lines '()))
             (loop while (and (< i count)
                              (plusp (length (chat-md-trim (nth i lines)))))
@@ -654,7 +675,7 @@
                                    blocks)
                              ;; info 串只认首个正文行（闭合行/后续行不给）
                              (setf language nil)
-                             (incf i))))))))))))
+                             (incf i)))))))))))))
     (let ((annotated '())
           (offset 0))
       ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
@@ -818,7 +839,10 @@ wrappers instead of canonical markers."
              (chat-md-serialize-runs (getf block :runs)
                                      :preserve-source preserve-source)))
     (:html (format nil "~{~a~^~%~}" (getf block :text)))
-    (:math-block (format nil "$$~a$$" (getf block :text)))
+    (:math-block
+     (if (getf block :multiline)
+         (format nil "$$~%~a~%$$" (getf block :text))
+         (format nil "$$~a$$" (getf block :text))))
     (:table (chat-md-serialize-table block))
     (:link-definition
      (format nil "[~a]: ~a~@[ \"~a\"~]"
