@@ -266,7 +266,7 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
   document / 源文本；before-save-hook 在写盘前刷新缓存）。
 - **mode codec（v2）**：`document-parse` / `document-serialize`；`:markdown` 精确写回，
   `:markdown-canonical` 规范化标记。Markdown 插件另有「Normalize Markdown buffer」
-  命令，把编码结果写回缓冲区。
+  命令，把编码结果写回缓冲区；进入模式时还给行内强调/代码/链接装 decoration。
 
 `check-plugins.lisp` 里有一组“这些符号必须从 `EIKONAL.API` 外部可见”的契约断言；
 Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。

@@ -96,6 +96,21 @@
          (format nil "~s" (eikonal.base:buffer-local-value
                            buffer :markdown-source))))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer)
+   "**bold** *it* `code` [l](u)")
+  (eikonal.editor.base:set-buffer-mode
+   buffer (eikonal.base:find-mode "markdown-mode") nil)
+  (let ((decorations (eikonal.base::decorations buffer)))
+    (check "Markdown 行内标记落成 decoration"
+           (and (find :text-style decorations :key #'eikonal.base:decoration-attributes
+                      :test (lambda (key attributes) (getf attributes key)))
+                (find eikonal.clim:+blue+ decorations
+                      :key #'eikonal.base:decoration-attributes
+                      :test (lambda (key attributes) (eql (getf attributes :ink) key))))
+           (format nil "~d decorations" (length decorations)))))
+
 (check "M-x normalize 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
 
