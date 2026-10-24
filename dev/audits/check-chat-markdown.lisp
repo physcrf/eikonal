@@ -402,6 +402,20 @@
               (eql 1 (getf (eikonal.document:node-attributes node)
                            :heading-level)))))
 
+(check "裸 URL 自动成为 link，edited 后保留原文"
+       (let* ((source "see https://example.com now")
+              (document (eikonal.document:document-parse source :markdown))
+              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (link-run (find "https://example.com" (getf block :runs)
+                              :key (lambda (run) (getf run :text))
+                              :test #'string=)))
+         (and link-run
+              (string= "https://example.com" (getf link-run :link))
+              (progn
+                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (string= source
+                         (eikonal.document:document-serialize document :markdown))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

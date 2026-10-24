@@ -241,6 +241,40 @@
                    (progn (write-char character buffer)
                           (write-char character raw-buffer)
                           (incf i)))))
+            ;; 裸 URL：http(s)://... / mailto:...
+            ((and (or (char-equal character #\h) (char-equal character #\m))
+                  (or (let ((prefix "http://"))
+                        (and (<= (+ i (length prefix)) end)
+                             (string-equal prefix string :start2 i
+                                           :end2 (+ i (length prefix)))))
+                      (let ((prefix "https://"))
+                        (and (<= (+ i (length prefix)) end)
+                             (string-equal prefix string :start2 i
+                                           :end2 (+ i (length prefix)))))
+                      (let ((prefix "mailto:"))
+                        (and (<= (+ i (length prefix)) end)
+                             (string-equal prefix string :start2 i
+                                           :end2 (+ i (length prefix)))))))
+             (let ((url-end
+                     (loop for index from i below end
+                           while (not (member (char string index)
+                                              '(#\Space #\Tab #\Newline
+                                                #\) #\] #\> #\" #\')))
+                           finally (return index))))
+               (loop while (and (> url-end i)
+                                (member (char string (1- url-end))
+                                        '(#\. #\, #\; #\: #\! #\?)))
+                     do (decf url-end))
+               (if (> url-end i)
+                   (let ((url (subseq string i url-end)))
+                     (flush)
+                     (push (list* :text url :link url :source-text url
+                                  :source-wrappers wrappers attributes)
+                           runs)
+                     (setf i url-end))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             (t (write-char character buffer)
                (write-char character raw-buffer)
                (incf i)))))

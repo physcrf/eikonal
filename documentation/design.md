@@ -267,7 +267,7 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 - **bind-key（v2）**：支持单键或键序列（插件可绑 `C-c C-p` 这类多键）。
 - **光标/行（v2）**：current-line-number / current-column / buffer-line-string。
 - **mode codec（v2）**：`document-parse` / `document-serialize`；`:markdown` 精确写回，
-  `:markdown-canonical` 规范化标记；块可标 `:EDITED`；内联 run 带原标记包装（**/__/*/_/~~/链接/引用链接/自动链接）与源文本/代码 span，编辑块序列化时
+  `:markdown-canonical` 规范化标记；块可标 `:EDITED`；内联 run 带原标记包装（**/__/*/_/~~/链接/引用链接/自动链接/裸 URL）与源文本/代码 span，编辑块序列化时
   复用原写法（含转义与 1..N 个反引号的代码 span），未碰到的写法不被规范化；`:markdown-canonical` 才统一标记。Markdown 插件另有「Normalize Markdown buffer」命令把编码结果写回缓冲区，以及
   「Preview Markdown」命令把解析后的 document 开成只读窗口（标记隐藏；builder 每
   0.5 秒重新解析，边写边看）；进入模式时还给行内强调/代码/链接装 decoration。
