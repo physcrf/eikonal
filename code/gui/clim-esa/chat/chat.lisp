@@ -154,7 +154,14 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    (chunk-cache-text :initform nil :accessor chat-transcript-chunk-text)
    (chunk-cache-width :initform nil :accessor chat-transcript-chunk-width)
    (chunk-cache-view :initform nil :accessor chat-transcript-chunk-view)
-   (chunk-cache :initform nil :accessor chat-transcript-chunks))
+   (chunk-cache :initform nil :accessor chat-transcript-chunks)
+   ;; Phase 5：默认走 document 视图（一条消息一个 message-node）；C-c C-t 可以切回
+   ;; 富文本/折叠视图。document 视图自己按像素滚动、默认跟随底部。
+   (document-mode :initform t :accessor chat-transcript-document-mode-p)
+   (document-scroll :initform 0 :accessor chat-transcript-document-scroll)
+   (document-content-height :initform 0
+                            :accessor chat-transcript-document-content-height)
+   (document-follow :initform t :accessor chat-transcript-document-follow-p))
   (:default-initargs
    :background eikonal.clim:+white+
    :text-style *info-pane-text-style*
@@ -1414,18 +1421,37 @@ echo 后端）就只写目录。
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-buffer-pane)
                                       (event eikonal.clim.extensions:pointer-scroll-event))
-  "滚轮：向上翻旧消息、向下翻新消息（每格 3 段）。"
+  "滚轮：document 模式按像素滚；富文本模式向上/下翻旧/新消息（每格 3 段）。"
   (let* ((frame (eikonal.clim:pane-frame pane))
-         (button (eikonal.clim:pointer-event-button event))
-         (delta (cond ((= button eikonal.clim:+pointer-wheel-up+) 3)
-                      ((= button eikonal.clim:+pointer-wheel-down+) -3)
-                      (t 0))))
-    (when (/= delta 0)
-      (setf (chat-transcript-buffer-scroll pane)
-            (max 0 (+ (chat-transcript-buffer-scroll pane) delta)))
-      (refresh-chat-buffer-pane frame)
-      (refresh-chat-status frame))
-    t))
+         (button (eikonal.clim:pointer-event-button event)))
+    (if (chat-transcript-document-mode-p pane)
+        (let* ((delta (cond ((= button eikonal.clim:+pointer-wheel-up+) -45)
+                            ((= button eikonal.clim:+pointer-wheel-down+) 45)
+                            (t 0)))
+               (pane-height (or (ignore-errors
+                                  (round (eikonal.clim:bounding-rectangle-height
+                                          pane)))
+                                0))
+               (limit (max 0 (- (+ (chat-transcript-document-content-height pane)
+                                   (* 2 +chat-transcript-vertical-margin+))
+                                pane-height)))
+               (scroll (max 0 (min limit
+                                   (+ (chat-transcript-document-scroll pane)
+                                      delta)))))
+          (when (/= delta 0)
+            (setf (chat-transcript-document-scroll pane) scroll)
+            (setf (chat-transcript-document-follow-p pane) (>= scroll limit))
+            (refresh-chat-buffer-pane frame))
+          t)
+        (let ((delta (cond ((= button eikonal.clim:+pointer-wheel-up+) 3)
+                           ((= button eikonal.clim:+pointer-wheel-down+) -3)
+                           (t 0))))
+          (when (/= delta 0)
+            (setf (chat-transcript-buffer-scroll pane)
+                  (max 0 (+ (chat-transcript-buffer-scroll pane) delta)))
+            (refresh-chat-buffer-pane frame)
+            (refresh-chat-status frame))
+          t))))
 
 (defun chat-pane-lock (frame)
   "FRAME 的面板重画锁：每窗口一把，frame 造出来时就建好（见 GUI.LISP 的 frame 槽）。"

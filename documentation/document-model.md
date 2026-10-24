@@ -423,7 +423,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   撤销被命令事务覆盖。
 - 只剩：直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
 
-### Phase 5：chat document + 插件 API v2
+### Phase 5：chat document + 插件 API v2（聊天面板已默认 document）
 
 - 聊天消息变成 message node；流式回答是 document 追加/替换。
   **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与

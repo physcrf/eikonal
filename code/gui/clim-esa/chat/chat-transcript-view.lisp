@@ -1200,8 +1200,59 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
               (chat-transcript-draw-runs pane chunk runs x1 (+ y1 line-ascent)))))))
   (eikonal.clim:stream-finish-output pane))
 
+(defun display-chat-transcript-document (frame pane)
+  "Phase 5 的默认视图：把会话 document 画进聊天窗格（一条消息一个 message-node）。"
+  (eikonal.clim:window-clear pane)
+  ;; 搜索/选区/折叠的旧命令仍按 CHAT-TRANSCRIPT-BUFFER-VIEW 的 (行,列) 工作；document
+  ;; 模式也把它建好（只是不画），这样 C-s/C-r、C-c C-w 这些交互不会因为换了显示而失效。
+  (let* ((signature (chat-transcript-buffer-view-signature frame)))
+    (unless (and (chat-transcript-buffer-view pane)
+                 (equal signature (chat-transcript-buffer-view-stamp pane)))
+      (setf (chat-transcript-buffer-view pane)
+            (build-chat-transcript-buffer-view frame)
+            (chat-transcript-buffer-view-stamp pane) signature))
+    (when (null (chat-transcript-buffer-point-line pane))
+      (setf (chat-transcript-buffer-point-line pane) 0
+            (chat-transcript-buffer-point-column pane) 0
+            (chat-transcript-buffer-goal-column pane) 0)))
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (margin +chat-transcript-side-margin+)
+         (pane-height (or (ignore-errors
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0))
+         (pane-width (or (ignore-errors
+                           (round (eikonal.clim:bounding-rectangle-width pane)))
+                         0))
+         (width (max 80 (- pane-width (* 2 margin)))))
+    (if (null session)
+        (eikonal.clim:draw-text* pane "没有对话。" margin
+                                 +chat-transcript-vertical-margin+)
+        (let ((scroll (chat-transcript-document-scroll pane)))
+          ;; 上一帧量出来的内容高度足够先把「跟随底部」落在正确位置。
+          (when (and (chat-transcript-document-follow-p pane)
+                     (plusp (chat-transcript-document-content-height pane)))
+            (setf scroll (max 0 (- (+ (chat-transcript-document-content-height pane)
+                                      (* 2 +chat-transcript-vertical-margin+))
+                                   pane-height))))
+          (multiple-value-bind (drawn-width height)
+              (eikonal.editor.base:draw-document
+               (chat:chat-session-document session) pane
+               :x margin
+               :y (- +chat-transcript-vertical-margin+ scroll)
+               :width width)
+            (declare (ignore drawn-width))
+            (setf (chat-transcript-document-content-height pane) height)
+            (let ((limit (max 0 (- (+ height (* 2 +chat-transcript-vertical-margin+))
+                                   pane-height))))
+              (when (chat-transcript-document-follow-p pane)
+                (setf scroll limit))
+              (setf (chat-transcript-document-scroll pane) (max 0 (min limit scroll)))))))))
+
 (defun display-chat-transcript-buffer-view (frame pane)
   "Draw the rich, folded view of CHAT-TRANSCRIPT-BUFFER-PANE, with caret and selection."
+  (when (chat-transcript-document-mode-p pane)
+    (return-from display-chat-transcript-buffer-view
+      (display-chat-transcript-document frame pane)))
   (eikonal.clim:window-clear pane)
   (setf (chat-transcript-buffer-caret-record pane) nil
         (chat-transcript-buffer-caret-state pane) nil)

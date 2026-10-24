@@ -383,11 +383,27 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let ((pane (and (typep frame 'eikonal)
                    (frame-chat-buffer-pane frame))))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (let ((scroll (max 0 (+ (chat-transcript-buffer-scroll pane) delta))))
-        (setf (chat-transcript-buffer-scroll pane) scroll)
-        (refresh-chat-buffer-pane frame)
-        (refresh-chat-status frame)
-        scroll))))
+      (if (chat-transcript-document-mode-p pane)
+          (let* ((pane-height (or (ignore-errors
+                                    (round (eikonal.clim:bounding-rectangle-height
+                                            pane)))
+                                  0))
+                 (limit (max 0 (- (+ (chat-transcript-document-content-height pane)
+                                     (* 2 +chat-transcript-vertical-margin+))
+                                  pane-height)))
+                 ;; DELTA 的单位是「段」；document 视图按像素滚，一段约 48px。
+                 (scroll (max 0 (min limit
+                                     (- (chat-transcript-document-scroll pane)
+                                        (* delta 48))))))
+            (setf (chat-transcript-document-scroll pane) scroll)
+            (setf (chat-transcript-document-follow-p pane) (>= scroll limit))
+            (refresh-chat-buffer-pane frame)
+            scroll)
+          (let ((scroll (max 0 (+ (chat-transcript-buffer-scroll pane) delta))))
+            (setf (chat-transcript-buffer-scroll pane) scroll)
+            (refresh-chat-buffer-pane frame)
+            (refresh-chat-status frame)
+            scroll)))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-buffer-scroll-up
                                 :name "Scroll the chat panel up"
@@ -555,7 +571,27 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 (bind-key 'chat-input-table '(:down) 'com-chat-history-next)
 
 ;; C-c C-t：把当前对话倒进普通缓冲区（可搜索/复制/另存）。
-(tbl:set-key 'com-chat-transcript-buffer 'global-table '((#\c :control) (#\t :control)))
+(eikonal.editor.base:define-command (com-chat-toggle-document-view
+                                :name "Toggle chat document view"
+                                :command-table global-table) ()
+  "在 message-node 的 document 视图和旧的富文本/折叠视图之间切换。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+    (if (null pane)
+        (mini:display-message "当前不是聊天窗口")
+        (progn
+          (setf (chat-transcript-document-mode-p pane)
+                (not (chat-transcript-document-mode-p pane)))
+          (refresh-chat-buffer-pane frame :follow t)
+          (mini:display-message "聊天面板：~a"
+                                (if (chat-transcript-document-mode-p pane)
+                                    "document 视图"
+                                    "富文本视图"))))))
+
+(tbl:set-key 'com-chat-transcript-buffer 'global-table
+             '((#\c :control) (#\t :control)))
+(tbl:set-key 'com-chat-toggle-document-view 'global-table
+             '((#\c :control) (#\d :control)))
 (tbl:set-key 'com-chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
 (tbl:set-key 'com-chat-transcript-buffer-scroll-up 'global-table
              '((#\c :control) (#\u :control)))

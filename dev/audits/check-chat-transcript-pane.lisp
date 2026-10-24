@@ -20,6 +20,12 @@
   (eikonal.chat:chat-append-message session :assistant "正式答案" :kind :text :final-p t)
   (setf (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (check "聊天面板默认 document 模式"
+         (eikonal.editor.base::chat-transcript-document-mode-p pane))
+  (check "聊天面板的 document 源是 message-node 会话 document"
+         (typep (eikonal.chat:chat-session-document session)
+                'eikonal.document:simple-document))
+
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (lines (eikonal.editor.base::chat-transcript-buffer-view-lines view)))
     (setf (eikonal.editor.base::chat-transcript-buffer-view pane) view
