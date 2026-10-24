@@ -29,6 +29,7 @@
    ;; 会话可以整体变成一个 simple-document 给文档窗口画。
    #:message-node
    #:message-node-message
+   #:*message-expanded-p*
    #:make-message-node
    #:chat-session-document
    ;; 一次对话

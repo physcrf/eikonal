@@ -1235,11 +1235,12 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                                       (* 2 +chat-transcript-vertical-margin+))
                                    pane-height))))
           (multiple-value-bind (drawn-width height boxes)
-              (eikonal.editor.base:draw-document
-               (chat:chat-session-document session) pane
-               :x margin
-               :y (- +chat-transcript-vertical-margin+ scroll)
-               :width width)
+              (let ((chat:*message-expanded-p* #'chat-message-expanded-p))
+                (eikonal.editor.base:draw-document
+                 (chat:chat-session-document session) pane
+                 :x margin
+                 :y (- +chat-transcript-vertical-margin+ scroll)
+                 :width width))
             (declare (ignore drawn-width))
             (setf (chat-transcript-document-content-height pane) height
                   (chat-transcript-document-boxes pane) boxes)

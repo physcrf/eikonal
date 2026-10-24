@@ -126,6 +126,14 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
         (declare (ignore second))
         (format nil "~2,'0d:~2,'0d" hour minute)))))
 
+(defvar *message-expanded-p* (lambda (message) (declare (ignore message)) t)
+  "Function from CHAT-MESSAGE to whether its body is expanded in the document
+projection.  The default expands everything; the chat panel binds the real fold
+state (`CHAT-MESSAGE-EXPANDED-P`).")
+
+(defun message-node-expanded-p (message)
+  (funcall *message-expanded-p* message))
+
 (defun message-node-children (message &key live)
   "MESSAGE 的显示行：角色行、Markdown 各块（行内 run 化）、末尾空行（消息之间留白）。
 
@@ -142,10 +150,18 @@ LIVE 为真时角色行带 streaming 标记——这是会话里正在流式生�
               (format nil "  ~a" time)
               :attributes '(:time t)))))
    (list (eikonal.document:make-line-break))
-   (loop for block in (chat-message-markdown-blocks message)
-         append (markdown-block-nodes block))
-   ;; 消息之间空一行；下一个 message-node 从这一行的下一行开始。
-   (list (eikonal.document:make-line-break))))
+   (if (and (not live)
+            (chat-message-default-fold-p message)
+            (not (message-node-expanded-p message)))
+       (list (eikonal.document:make-text-run
+              "…（已折叠，Tab 展开）"
+              :attributes '(:italic t))
+             (eikonal.document:make-line-break)
+             (eikonal.document:make-line-break))
+       (append (loop for block in (chat-message-markdown-blocks message)
+                     append (markdown-block-nodes block))
+               ;; 消息之间空一行；下一个 message-node 从这一行的下一行开始。
+               (list (eikonal.document:make-line-break))))))
 
 (defun make-message-node (message &key live)
   "把 CHAT-MESSAGE 包成一个 message-node（:BLOCK，块类型 :MESSAGE）。

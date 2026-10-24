@@ -1379,6 +1379,17 @@ echo 后端）就只写目录。
 
 (defun chat-transcript-buffer-toggle-fold-at-point (frame)
   "Tab / 点击：翻光标所在行的折叠摘要；不是折叠行就什么也不做。"
+  (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+    (when (and pane (chat-transcript-document-mode-p pane))
+      (let* ((session (frame-chat-session frame))
+             (index (chat-transcript-document-point pane))
+             (message (and session index
+                           (nth index (chat:chat-session-messages session)))))
+        (when (and message (chat:chat-message-default-fold-p message))
+          (toggle-chat-message message)
+          (when (eikonal.clim:sheet-grafted-p pane)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          (return-from chat-transcript-buffer-toggle-fold-at-point t)))))
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (chat-transcript-buffer-view pane)))
          (line (and pane (chat-transcript-buffer-point-line pane))))

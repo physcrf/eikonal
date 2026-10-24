@@ -221,6 +221,29 @@
          text))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2c5. 过程消息默认折叠；展开钩子由面板绑定
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :assistant "secret"
+                                            :kind :reasoning))
+       (folded
+         (let ((eikonal.chat:*message-expanded-p*
+                 (lambda (message) (declare (ignore message)) nil)))
+           (eikonal.document:document-node-at
+            (eikonal.chat:chat-session-document session) 0)))
+       (expanded
+         (eikonal.document:document-node-at
+          (eikonal.chat:chat-session-document session) 0)))
+  (declare (ignore _))
+  (check "过程消息默认折叠时正文不出现"
+         (and (search "折叠" (apply #'concatenate 'string (node-texts folded)))
+              (not (search "secret"
+                           (apply #'concatenate 'string (node-texts folded))))))
+  (check "展开钩子为真时正文出现"
+         (search "secret" (apply #'concatenate 'string (node-texts expanded)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2d. 工具消息的角色行带工具名与耗时
 ;;; ---------------------------------------------------------------------------
 
