@@ -70,10 +70,18 @@
           (eikonal.esclados.minibuffer:display-message "Markdown 已规范化")))))
 
 (defun markdown-before-save (buffer path)
-  "Refresh the cached Markdown document before writing BUFFER to PATH."
+  "Serialize edited Markdown blocks back to source before writing BUFFER to PATH."
   (declare (ignore path))
   (when (buffer-local-value buffer :markdown-document)
-    (markdown-buffer-document buffer)))
+    (let* ((document (markdown-buffer-document buffer))
+           (serialized (document-serialize document :markdown))
+           (text (buffer-text buffer)))
+      (unless (string= text serialized)
+        (document-replace
+         buffer
+         (make-document-range (make-document-position 0 0)
+                              (document-end-position buffer))
+         (document-nodes (make-text-document serialized)))))))
 
 (add-hook 'before-save-hook #'markdown-before-save)
 

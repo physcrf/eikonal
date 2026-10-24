@@ -137,7 +137,13 @@
     (check "序列化只规范化编辑过的块"
            (string= (eikonal.document:document-serialize document :markdown)
                     (format nil "**xbold**~%plain"))
-           (eikonal.document:document-serialize document :markdown))))
+           (eikonal.document:document-serialize document :markdown))
+    (eikonal.base::run-hook-for-buffer eikonal.base:before-save-hook
+                                       buffer buffer nil)
+    (check "保存钩子把规范化结果写回缓冲区"
+           (string= (eikonal.base:buffer-text buffer)
+                    (format nil "**xbold**~%plain"))
+           (eikonal.base:buffer-text buffer))))
 
 (check "M-x normalize 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
