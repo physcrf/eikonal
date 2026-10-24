@@ -145,6 +145,15 @@
                     (format nil "__xbold__~%plain"))
            (eikonal.base:buffer-text buffer))))
 
+(check "M-x preview 命令存在"
+       (fboundp 'eikonal.markdown::com-markdown-preview))
+
+(check "Markdown document 渲染文本不含标记"
+       (let* ((document (eikonal.api:document-parse "__bold__" :markdown))
+              (text (eikonal.document:document-plain-text document)))
+         (and (search "bold" text)
+              (not (search "__" text)))))
+
 (check "M-x normalize 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
 
