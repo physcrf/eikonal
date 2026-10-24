@@ -588,8 +588,22 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                                     "document 视图"
                                     "富文本视图"))))))
 
+(eikonal.editor.base:define-command (com-chat-copy-markdown
+                                :name "Copy chat as Markdown"
+                                :command-table global-table) ()
+  "把当前会话按 Markdown 复制到 kill ring（每条消息一个角色标题）。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (if (null session)
+        (mini:display-message "当前没有聊天会话")
+        (let ((text (chat:chat-session-markdown session)))
+          (base:kill-ring-push text)
+          (mini:display-message "已复制 Markdown（~d 字）。" (length text))))))
+
 (tbl:set-key 'com-chat-transcript-buffer 'global-table
              '((#\c :control) (#\t :control)))
+(tbl:set-key 'com-chat-copy-markdown 'global-table
+             '((#\c :control) (#\m :control)))
 (tbl:set-key 'com-chat-toggle-document-view 'global-table
              '((#\c :control) (#\d :control)))
 (tbl:set-key 'com-chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))

@@ -250,6 +250,24 @@
               (string= "(two)" (getf (second parsed) :text))))
        (format nil "~s" (serialize (blocks (format nil "```lisp~%(one)~%(two)~%```")))))
 
+(check "会话导出 Markdown：角色标题 + 正文 + 代码围栏"
+       (let* ((session (eikonal.chat:make-chat-session))
+              (_ (eikonal.chat:chat-append-message session :user "**hi**"))
+              (_ (eikonal.chat:chat-append-message
+                  session :assistant (format nil "```lisp~%(+ 1 2)~%```")))
+              (markdown (eikonal.chat:chat-session-markdown session)))
+         (declare (ignore _))
+         (and (search "## User" markdown)
+              (search "**hi**" markdown)
+              (search "```lisp" markdown)
+              (search "(+ 1 2)" markdown)))
+       (format nil "~s"
+               (let ((session (eikonal.chat:make-chat-session)))
+                 (eikonal.chat:chat-append-message session :user "**hi**")
+                 (eikonal.chat:chat-append-message
+                  session :assistant (format nil "```lisp~%(+ 1 2)~%```"))
+                 (eikonal.chat:chat-session-markdown session))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

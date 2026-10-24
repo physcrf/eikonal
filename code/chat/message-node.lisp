@@ -188,6 +188,17 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
                       :final-p (eq kind :text))
    :live t))
 
+(defun chat-session-markdown (session)
+  "Serialize SESSION's messages as Markdown (headers + each message's blocks)."
+  (with-output-to-string (out)
+    (dolist (message (chat-session-messages session))
+      (format out "## ~a~%~%" (message-node-header-label message))
+      (let ((blocks (chat-message-markdown-blocks message)))
+        (when blocks
+          (write-string (chat-md-serialize-blocks blocks) out)
+          (terpri out)))
+      (terpri out))))
+
 (defun chat-session-document (session)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
 

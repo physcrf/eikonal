@@ -32,6 +32,7 @@
    #:*message-expanded-p*
    #:make-message-node
    #:chat-session-document
+   #:chat-session-markdown
    ;; 一次对话
    #:chat-session
    #:chat-session-id
