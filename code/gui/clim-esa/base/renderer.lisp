@@ -22,6 +22,11 @@
 ;;; 渲染上下文
 ;;; ---------------------------------------------------------------------------
 
+(defvar *document-layout-texts* nil
+  "When bound, block rendering pushes text-run boxes for hit testing.")
+(defvar *document-layout-message* nil
+  "Top-level block index the current box belongs to (chat message index).")
+
 (defstruct (render-context
              (:constructor make-render-context
                  (&key text-style ink background-ink presentation link
@@ -245,16 +250,33 @@ ascent 在基线以上，descent 在基线以下。")
           (line '())
           (line-ascent 0)
           (line-descent 0)
-          (line-any nil))
+          (line-any nil)
+          (char-offset 0)
+          (line-number 0))
       (labels ((flush-line ()
                  (cond
                    (line-any
                     (let ((line-baseline (+ top line-ascent))
                           (cursor-x x))
                       (dolist (item (reverse line))
-                        (destructuring-bind (child child-width)
+                        (destructuring-bind (child child-width child-ascent
+                                             child-descent child-offset)
                             item
                           (render-node child stream context cursor-x line-baseline)
+                          (when (and *document-layout-texts*
+                                     *document-layout-message*
+                                     (eq (eikonal.document:node-kind child) :text))
+                            (push (list *document-layout-message*
+                                        child-offset
+                                        (+ child-offset
+                                           (length (eikonal.document:node-text child)))
+                                        cursor-x
+                                        (- line-baseline child-ascent)
+                                        child-width
+                                        (+ child-ascent child-descent)
+                                        line-number
+                                        (eikonal.document:node-text child))
+                                  *document-layout-texts*))
                           (incf cursor-x child-width)))
                       (incf top (+ line-ascent line-descent))))
                    (t
@@ -262,16 +284,21 @@ ascent 在基线以上，descent 在基线以下。")
                  (setf line '()
                        line-ascent 0
                        line-descent 0
-                       line-any nil)))
+                       line-any nil)
+                 (incf line-number)))
         (dolist (child (eikonal.document:node-children node))
           (if (eq (eikonal.document:node-kind child) :line-break)
-              (flush-line)
+              (progn (incf char-offset) (flush-line))
               (multiple-value-bind (child-width child-ascent child-descent)
                   (node-metrics child stream context)
-                (push (list child child-width) line)
-                (setf line-ascent (max line-ascent child-ascent)
-                      line-descent (max line-descent child-descent)
-                      line-any t))))
+                (let ((start char-offset))
+                  (push (list child child-width child-ascent child-descent start)
+                        line)
+                  (incf char-offset
+                        (max 1 (length (eikonal.document:node-plain-text child))))
+                  (setf line-ascent (max line-ascent child-ascent)
+                        line-descent (max line-descent child-descent)
+                        line-any t)))))
         (when line-any (flush-line))
         (values width height 0)))))
 
@@ -380,6 +407,7 @@ ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成�
   (let* ((annotations (or annotations
                           (eikonal.document:document-annotations document)))
          (boxes '())
+         (*document-layout-texts* '())
          (default-style (eikonal.clim:medium-text-style stream))
          (default-height (eikonal.clim:text-style-height default-style stream))
          (line-items '())              ; 这一行待画的东西（倒序）
@@ -487,9 +515,11 @@ ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成�
                         (push (list index node line-x line-top
                                     block-width block-ascent)
                               boxes)
-                        (render-node node stream context line-x
-                                     (+ line-top block-ascent))
+                        (let ((*document-layout-message* index))
+                          (render-node node stream context line-x
+                                       (+ line-top block-ascent)))
                         (setf max-width (max max-width block-width))
                         (incf line-top block-ascent))))))
         (flush)
-        (values max-width (- line-top y) (nreverse boxes))))))
+        (values max-width (- line-top y) (nreverse boxes)
+                (nreverse *document-layout-texts*))))))

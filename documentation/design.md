@@ -312,7 +312,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 167 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（按行块级排版 + 软换行）+ 编辑区共用绘制原语 + 27 项审计；只读 document 窗口 + 33 项审计（含跟随底部与 Home/End 导航）；插件列表与聊天面板已默认 document view，help 面板仍可 C-c h 打开 document 窗口）、Phase 4 ✅（`SIMPLE-DOCUMENT` 事务 + 46 项审计；缓冲区删除、打字、粘贴、`.eik`/对象插入、补全、大小写、空白命令与聊天输入已走 document 写路径；每个命令一个 document 事务，事务在 Cluffer 四个原始编辑上记录逆操作，成功/出错都提交，连续打字合并；C-_/重做走 document 栈，无 document 历史时回落到 Cluffer）、Phase 5 ◐（API v2 + message-node/会话 document + Markdown run 化 + 流式 live 节点（含 reasoning）+ 31 项审计；聊天面板已默认消费节点（消息级选择/复制、过程消息折叠、点击/拖动；help 面板仍走富文本视图）；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 167 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（按行块级排版 + 软换行）+ 编辑区共用绘制原语 + 27 项审计；只读 document 窗口 + 33 项审计（含跟随底部与 Home/End 导航）；插件列表与聊天面板已默认 document view，help 面板仍可 C-c h 打开 document 窗口）、Phase 4 ✅（`SIMPLE-DOCUMENT` 事务 + 46 项审计；缓冲区删除、打字、粘贴、`.eik`/对象插入、补全、大小写、空白命令与聊天输入已走 document 写路径；每个命令一个 document 事务，事务在 Cluffer 四个原始编辑上记录逆操作，成功/出错都提交，连续打字合并；C-_/重做走 document 栈，无 document 历史时回落到 Cluffer）、Phase 5 ◐（API v2 + message-node/会话 document + Markdown run 化 + 流式 live 节点（含 reasoning）+ 31 项审计；聊天面板已默认消费节点（字符级光标/选区与复制、过程消息折叠、点击/拖动；help 面板仍走富文本视图）；见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
@@ -379,7 +379,8 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   删除线/链接与表格都落成 text-run/块节点；`CHAT-MD-SERIALIZE-BLOCKS` 把块写回
   Markdown（行内属性用规范标记、连续代码行合成围栏、表格对齐回到分隔行），
   parse→serialize→parse 的语义 round-trip 已有审计。旧的行视图仍构建，C-s/C-r 与折叠命令继续有效；聊天面板按
-  message-node 的绘制框做消息级选择/复制（点击、拖动、C-c C-w、C-x h、Esc）；过程
+  message-node 的绘制框做消息级/字符级选择复制（text-run 框 + 光标/选区，点击、拖动、
+  C-c C-w、C-x h、Esc）；过程
   消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折成一行摘要，Tab 展开/收起选中消息；
   `C-s`/`C-r` 历史搜索在 document 模式下直接选中命中的消息并滚到它的框；
   `C-c C-m` 把整段会话按 Markdown 复制到 kill ring（角色标题 + 各消息块）。剩下 help 面板的默认 document 化，以及把面板选择/折叠直接建在节点坐标上。

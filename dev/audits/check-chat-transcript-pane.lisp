@@ -26,6 +26,23 @@
          (typep (eikonal.chat:chat-session-document session)
                 'eikonal.document:simple-document))
 
+  ;; document 模式的字符级命中/选区文本（显示层下一步接）。
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 5 10 0 100 20 0 "hello")
+          (0 5 10 10 20 100 20 1 "world")))
+  (check "字符级命中：x 落在第一个 text box"
+         (equal (eikonal.editor.base::chat-document-position-at
+                          pane 70 (+ 5 eikonal.editor.base::+chat-transcript-vertical-margin+))
+                '(0 . 3)))
+  (setf (eikonal.editor.base::chat-transcript-document-mark pane) '(0 . 1)
+        (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 9))
+  (check "字符级选区文本跨两行"
+         (string= (eikonal.editor.base::chat-document-character-selection-text pane)
+                  (format nil "ello~%worl")))
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) nil
+        (eikonal.editor.base::chat-transcript-document-mark pane) nil
+        (eikonal.editor.base::chat-transcript-document-caret pane) nil)
+
   ;; document 模式的消息级选择/复制：框 -> 消息下标，选区文本。
   (setf (eikonal.editor.base::chat-transcript-document-boxes pane)
         '((0 nil 0 0 100 20) (1 nil 0 20 100 30)))

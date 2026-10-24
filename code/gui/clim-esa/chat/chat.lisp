@@ -166,7 +166,13 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    ;; document 模式按消息选择/复制，鼠标 y 在这里反查。
    (document-boxes :initform nil :accessor chat-transcript-document-boxes)
    (document-anchor :initform nil :accessor chat-transcript-document-anchor)
-   (document-point :initform nil :accessor chat-transcript-document-point))
+   (document-point :initform nil :accessor chat-transcript-document-point)
+   ;; 字符级：text-run 的绘制框与 (消息下标 . 偏移) 光标/选区；消息级选区仍保留给
+   ;; 点击角色行/整条消息。
+   (document-text-boxes :initform nil
+                        :accessor chat-transcript-document-text-boxes)
+   (document-caret :initform nil :accessor chat-transcript-document-caret)
+   (document-mark :initform nil :accessor chat-transcript-document-mark))
   (:default-initargs
    :background eikonal.clim:+white+
    :text-style *info-pane-text-style*
@@ -1347,7 +1353,8 @@ echo 后端）就只写目录。
          (line (and pane (chat-transcript-buffer-point-line pane)))
          (text (and pane
                     (if (chat-transcript-document-mode-p pane)
-                        (chat-transcript-document-selection-text pane)
+                        (or (chat-document-character-selection-text pane)
+                            (chat-transcript-document-selection-text pane))
                         (or (chat-transcript-buffer-selection-text pane)
                             (chat-transcript-current-line-text pane view line))))))
     (if (and text (plusp (length text)))
@@ -1429,6 +1436,107 @@ echo 后端）就只写目录。
                  (chat-transcript-document-scroll pane)))))
     (and box (first box))))
 
+(defun chat-document-text-box-at (pane x y)
+  "Text box under pane coordinates (X, Y); Y is document-space after scroll."
+  (find-if (lambda (box)
+             (destructuring-bind (index start end box-x box-y width height line text) box
+               (declare (ignore index start end width line text))
+               (and (<= box-x x (+ box-x width))
+                    (<= box-y y (+ box-y height)))))
+           (chat-transcript-document-text-boxes pane)))
+
+(defun chat-document-position-at (pane x y)
+  "Pane coordinates -> (MESSAGE-INDEX . CHARACTER-OFFSET), or NIL."
+  (let ((box (chat-document-text-box-at
+              pane x
+              (+ (- y +chat-transcript-vertical-margin+)
+                 (chat-transcript-document-scroll pane)))))
+    (when box
+      (destructuring-bind (index start end box-x box-y width height line text) box
+        (declare (ignore end box-y height line))
+        (let* ((length (length text))
+               (fraction (if (plusp width) (/ (- x box-x) width) 0))
+               (char (max 0 (min length (round (* length fraction))))))
+          (cons index (+ start char)))))))
+
+(defun chat-document-position< (first second)
+  (or (< (car first) (car second))
+      (and (= (car first) (car second))
+           (< (cdr first) (cdr second)))))
+
+(defun chat-document-character-selection-text (pane)
+  "Text between DOCUMENT-MARK and DOCUMENT-CARET, or NIL."
+  (let ((mark (chat-transcript-document-mark pane))
+        (caret (chat-transcript-document-caret pane)))
+    (when (and mark caret (not (equal mark caret)))
+      (let* ((start (if (chat-document-position< mark caret) mark caret))
+             (end (if (chat-document-position< mark caret) caret mark))
+             (boxes (sort (copy-list (chat-transcript-document-text-boxes pane))
+                          (lambda (a b)
+                            (or (< (first a) (first b))
+                                (and (= (first a) (first b))
+                                     (< (second a) (second b)))))))
+             (previous-line nil)
+             (result '()))
+        (dolist (box boxes)
+          (destructuring-bind (index start-offset end-offset x y width height line text) box
+            (declare (ignore x y width height))
+            (when (and (>= index (car start))
+                       (<= index (car end)))
+              (let* ((local-start (if (= index (car start))
+                                       (max start-offset (cdr start))
+                                       start-offset))
+                     (local-end (if (= index (car end))
+                                     (min end-offset (cdr end))
+                                     end-offset)))
+                (when (< local-start local-end)
+                  (when (and result (not (eql line previous-line)))
+                    (push (string #\Newline) result))
+                  (push (subseq text (- local-start start-offset)
+                                (- local-end start-offset))
+                        result)
+                  (setf previous-line line))))))
+        (when result
+          (apply #'concatenate 'string (nreverse result)))))))
+
+(defun chat-document-draw-character-selection (pane mark caret scroll)
+  "Outline the text between MARK and CARET (both (INDEX . OFFSET))."
+  (let ((start (if (chat-document-position< mark caret) mark caret))
+        (end (if (chat-document-position< mark caret) caret mark)))
+    (dolist (box (chat-transcript-document-text-boxes pane))
+      (destructuring-bind (index box-start box-end x y width height line text) box
+        (declare (ignore line text))
+        (when (and (>= index (car start))
+                   (<= index (car end)))
+          (let* ((local-start (if (= index (car start))
+                                  (max box-start (cdr start))
+                                  box-start))
+                 (local-end (if (= index (car end))
+                                (min box-end (cdr end))
+                                box-end)))
+            (when (< local-start local-end)
+              (let* ((length (max 1 (- box-end box-start)))
+                     (x1 (+ x (* width (/ (- local-start box-start) length))))
+                     (x2 (+ x (* width (/ (- local-end box-start) length))))
+                     (top (+ y (- +chat-transcript-vertical-margin+ scroll))))
+                (eikonal.clim:draw-rectangle*
+                 pane x1 top x2 (+ top height)
+                 :ink eikonal.clim:+blue+ :filled nil)))))))))
+
+(defun chat-document-draw-caret (pane caret scroll)
+  (dolist (box (chat-transcript-document-text-boxes pane))
+    (destructuring-bind (index box-start box-end x y width height line text) box
+      (declare (ignore line text))
+      (when (and (= index (car caret))
+                 (<= box-start (cdr caret) box-end))
+        (let* ((length (max 1 (- box-end box-start)))
+               (fraction (/ (- (cdr caret) box-start) length))
+               (cursor-x (+ x (* width fraction)))
+               (top (+ y (- +chat-transcript-vertical-margin+ scroll))))
+          (eikonal.clim:draw-line*
+           pane cursor-x top cursor-x (+ top height)
+           :ink eikonal.clim:+blue+))))))
+
 (defun chat-document-selection-range (pane)
   "document 模式的消息下标区间 (START . END)，没有选区给 NIL。"
   (let ((anchor (chat-transcript-document-anchor pane))
@@ -1441,24 +1549,40 @@ echo 后端）就只写目录。
   "左键：落光标（Shift 时 describe 那条消息）；拖动开始选区；点折叠摘要翻框。"
   (let ((frame (eikonal.clim:pane-frame pane)))
     (when (chat-transcript-document-mode-p pane)
-      (let* ((index (chat-document-node-at-pane-y pane
-                                                  (eikonal.clim:pointer-event-y event)))
+      (let* ((pointer-x (eikonal.clim:pointer-event-x event))
+             (pointer-y (eikonal.clim:pointer-event-y event))
+             (position (chat-document-position-at pane pointer-x pointer-y))
              (shift (logtest (eikonal.clim:event-modifier-state event)
                              eikonal.clim.internals::+shift-key+)))
-        (cond
-          ((null index)
-           (setf (chat-transcript-document-anchor pane) nil
-                 (chat-transcript-document-point pane) nil))
-          (shift
-           (unless (chat-transcript-document-anchor pane)
-             (setf (chat-transcript-document-anchor pane) index))
-           (setf (chat-transcript-document-point pane) index))
-          (t
-           (setf (chat-transcript-document-anchor pane) index
-                 (chat-transcript-document-point pane) index)))
-        (setf (chat-transcript-buffer-dragging-p pane) t)
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
-        t))
+        (when position
+          (setf (chat-transcript-document-caret pane) position)
+          (if shift
+              (unless (chat-transcript-document-mark pane)
+                (setf (chat-transcript-document-mark pane) position))
+              (setf (chat-transcript-document-mark pane) position))
+          (setf (chat-transcript-document-anchor pane) nil
+                (chat-transcript-document-point pane) nil
+                (chat-transcript-buffer-dragging-p pane) t)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          (return-from eikonal.clim:handle-event t))
+        (let ((index (chat-document-node-at-pane-y pane pointer-y)))
+          (cond
+            ((null index)
+             (setf (chat-transcript-document-anchor pane) nil
+                   (chat-transcript-document-point pane) nil))
+            (shift
+             (unless (chat-transcript-document-anchor pane)
+               (setf (chat-transcript-document-anchor pane) index))
+             (setf (chat-transcript-document-point pane) index))
+            (t
+             (setf (chat-transcript-document-anchor pane) index
+                   (chat-transcript-document-point pane) index)))
+          ;; 点角色行/空白时是消息级选择，清掉字符级光标。
+          (setf (chat-transcript-document-mark pane) nil
+                (chat-transcript-document-caret pane) nil
+                (chat-transcript-buffer-dragging-p pane) t)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          t)))
     (cond
       ((logtest (eikonal.clim:event-modifier-state event)
                 eikonal.clim.internals::+shift-key+)
@@ -1490,12 +1614,18 @@ echo 后端）就只写目录。
   "按住左键拖：point 跟着鼠标走，选区从按下的那一格长出来。"
   (when (and (chat-transcript-buffer-dragging-p pane)
              (chat-transcript-document-mode-p pane))
-    (let ((index (chat-document-node-at-pane-y
-                  pane (eikonal.clim:pointer-event-y event))))
-      (when index
-        (setf (chat-transcript-document-point pane) index)
-        (eikonal.clim:redisplay-frame-pane (eikonal.clim:pane-frame pane)
-                                           pane :force-p t)))
+    (let ((position (chat-document-position-at
+                     pane
+                     (eikonal.clim:pointer-event-x event)
+                     (eikonal.clim:pointer-event-y event))))
+      (if position
+          (setf (chat-transcript-document-caret pane) position)
+          (let ((index (chat-document-node-at-pane-y
+                        pane (eikonal.clim:pointer-event-y event))))
+            (when index
+              (setf (chat-transcript-document-point pane) index))))
+      (eikonal.clim:redisplay-frame-pane (eikonal.clim:pane-frame pane)
+                                         pane :force-p t))
     (return-from eikonal.clim:handle-event t))
   (when (chat-transcript-buffer-dragging-p pane)
     (multiple-value-bind (line column)

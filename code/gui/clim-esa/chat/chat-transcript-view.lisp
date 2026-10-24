@@ -1234,7 +1234,7 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
             (setf scroll (max 0 (- (+ (chat-transcript-document-content-height pane)
                                       (* 2 +chat-transcript-vertical-margin+))
                                    pane-height))))
-          (multiple-value-bind (drawn-width height boxes)
+          (multiple-value-bind (drawn-width height boxes texts)
               (let ((chat:*message-expanded-p* #'chat-message-expanded-p))
                 (eikonal.editor.base:draw-document
                  (chat:chat-session-document session) pane
@@ -1243,7 +1243,8 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                  :width width))
             (declare (ignore drawn-width))
             (setf (chat-transcript-document-content-height pane) height
-                  (chat-transcript-document-boxes pane) boxes)
+                  (chat-transcript-document-boxes pane) boxes
+                  (chat-transcript-document-text-boxes pane) texts)
             ;; 选中的消息画一圈蓝框；document 模式没有逐字光标，消息级选区足够复制
             ;; 与后续的折叠/定位。
             (when (and (chat-transcript-document-anchor pane)
@@ -1263,6 +1264,12 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                        (+ y (- +chat-transcript-vertical-margin+ scroll)
                           box-height -4)
                        :ink eikonal.clim:+blue+ :filled nil))))))
+            (let ((mark (chat-transcript-document-mark pane))
+                  (caret (chat-transcript-document-caret pane)))
+              (when (and mark caret)
+                (chat-document-draw-character-selection
+                 pane mark caret scroll)
+                (chat-document-draw-caret pane caret scroll)))
             (let ((limit (max 0 (- (+ height (* 2 +chat-transcript-vertical-margin+))
                                    pane-height))))
               (when (chat-transcript-document-follow-p pane)

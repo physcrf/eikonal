@@ -971,7 +971,9 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
             (chat-transcript-document-mode-p pane)
             (chat-transcript-document-anchor pane))
        (setf (chat-transcript-document-anchor pane) nil
-             (chat-transcript-document-point pane) nil)
+             (chat-transcript-document-point pane) nil
+             (chat-transcript-document-mark pane) nil
+             (chat-transcript-document-caret pane) nil)
        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
        (mini:display-message "已取消选区。"))
       ((and pane
