@@ -472,16 +472,28 @@
         into indent
         finally (return indent)))
 
+(defun chat-md-display-math (line)
+  "If LINE is a single-line $$...$$ display formula, return its inner text."
+  (let ((trimmed (chat-md-trim line))
+        (length (length (chat-md-trim line))))
+    (when (and (>= length 4)
+               (string= trimmed "$$" :start1 0 :end1 2 :start2 0 :end2 2)
+               (string= trimmed "$$" :start1 (- length 2) :start2 0
+                        :end1 length :end2 2))
+      (values t (subseq trimmed 2 (- length 2))))))
+
 (defun chat-md-block (line)
   "把非围栏的一行解析成一个块（见文件头）。"
   (let ((trimmed (chat-md-trim line)))
     (multiple-value-bind (definition-id definition-url definition-title)
         (chat-md-link-definition-p trimmed)
+      (multiple-value-bind (math-p math-text) (chat-md-display-math trimmed)
       (multiple-value-bind (heading-level heading-text) (chat-md-heading trimmed)
       (multiple-value-bind (bullet-p bullet-marker bullet-text) (chat-md-bullet trimmed)
         (multiple-value-bind (numbered-p numbered-marker numbered-text)
             (chat-md-numbered trimmed)
           (cond
+            (math-p (list :kind :math-block :text math-text :source line))
             (definition-id
              (list :kind :link-definition :id definition-id :url definition-url
                    :title definition-title :source line))
@@ -509,7 +521,7 @@
                               :source line
                               :runs (chat-md-inline numbered-text)))
             (t (list :kind :text :source line
-                     :runs (chat-md-inline line))))))))))
+                     :runs (chat-md-inline line)))))))))))
 
 (defun chat-md-indented-line-p (line)
   "True for a line indented by four spaces or one tab."
@@ -806,6 +818,7 @@ wrappers instead of canonical markers."
              (chat-md-serialize-runs (getf block :runs)
                                      :preserve-source preserve-source)))
     (:html (format nil "~{~a~^~%~}" (getf block :text)))
+    (:math-block (format nil "$$~a$$" (getf block :text)))
     (:table (chat-md-serialize-table block))
     (:link-definition
      (format nil "[~a]: ~a~@[ \"~a\"~]"

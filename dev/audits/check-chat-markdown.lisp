@@ -513,6 +513,25 @@
                            (eikonal.document:document-serialize
                             document :markdown)))))))
 
+(check "块级公式 $$...$$：解析、resolver 与源文本"
+       (let ((eikonal.chat:*markdown-math-resolver*
+               (lambda (expression)
+                 (and (string= expression "(= x 1)") "MATH-OBJECT"))))
+         (let* ((source "$$(= x 1)$$")
+                (document (eikonal.document:document-parse source :markdown))
+                (block (first (eikonal.chat:markdown-document-blocks document)))
+                (node (find-if (lambda (node)
+                                 (typep node 'eikonal.document:inline-object))
+                               (eikonal.document:document-nodes document))))
+           (and (eq (getf block :kind) :math-block)
+                (string= "(= x 1)" (getf block :text))
+                node
+                (string= "MATH-OBJECT"
+                         (eikonal.document:node-object node))
+                (string= source
+                         (eikonal.document:document-serialize
+                          document :markdown))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
