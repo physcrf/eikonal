@@ -189,6 +189,27 @@
                    (progn (write-char character buffer)
                           (write-char character raw-buffer)
                           (incf i)))))
+            ;; 图片 ![alt](URL)：保留 alt 文本和源写法。
+            ((and (char= character #\!) (< (1+ i) end)
+                  (char= (char string (1+ i)) #\[))
+             (let* ((open (1+ i))
+                    (close (position #\] string :start (1+ open) :end end))
+                    (paren (and close (< (1+ close) end)
+                                (char= (char string (1+ close)) #\()))
+                    (url-close (and paren
+                                    (position #\) string :start (+ close 2) :end end))))
+               (if (and close paren url-close)
+                   (let ((label (subseq string (1+ open) close))
+                         (url (subseq string (+ close 2) url-close)))
+                     (inner 0 (length label)
+                            (list* :image url attributes)
+                            label
+                            (list* (cons "![" (format nil "](~a)" url))
+                                   wrappers))
+                     (setf i (1+ url-close)))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             ;; 链接 [文字](URL) / 引用式 [文字][ID]：文字可带行内标记。
             ((char= character #\[)
              (let* ((close (position #\] string :start (1+ i) :end end))
@@ -672,7 +693,9 @@ wrappers instead of canonical markers."
                (setf body (concatenate 'string (car wrapper) body (cdr wrapper))))
              body)))
         (progn
-          (cond ((getf run :link)
+          (cond ((getf run :image)
+                 (setf body (format nil "![~a](~a)" body (getf run :image))))
+                ((getf run :link)
                  (setf body (format nil "[~a](~a)" body (getf run :link))))
                 ((getf run :link-ref)
                  (setf body (format nil "[~a][~a]" body (getf run :link-ref)))))

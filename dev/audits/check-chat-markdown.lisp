@@ -441,6 +441,21 @@
          (and (= 2 (getf (second blocks) :indent))
               (search "    • b" text))))
 
+(check "图片 ![alt](url)：解析、源文本与 canonical"
+       (let* ((source "![alt](https://x)")
+              (document (eikonal.document:document-parse source :markdown))
+              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (run (first (getf block :runs))))
+         (and (string= "https://x" (getf run :image))
+              (progn
+                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (and (string= source
+                              (eikonal.document:document-serialize
+                               document :markdown))
+                     (search "![alt](https://x)"
+                             (eikonal.document:document-serialize
+                              document :markdown-canonical)))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

@@ -51,6 +51,8 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                                  (when (getf run :code) '(:code t))
                                  (when (getf run :strikethrough)
                                    '(:strikethrough t))
+                                 (when (getf run :image)
+                                   (list :image (getf run :image)))
                                  (when (getf run :link)
                                    (list :link (getf run :link))))))
           runs))

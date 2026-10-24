@@ -64,6 +64,7 @@ CLIM 的 family/face。显式的 :TEXT-STYLE 仍然是底。"
          (bold (getf attributes :bold))
          (italic (getf attributes :italic))
          (code (getf attributes :code))
+         (image (getf attributes :image))
          (heading (getf attributes :heading-level))
          (size (eikonal.clim:text-style-size base))
          (heading-size
@@ -72,12 +73,13 @@ CLIM 的 family/face。显式的 :TEXT-STYLE 仍然是底。"
                           (case heading
                             (1 1.6) (2 1.45) (3 1.3)
                             (4 1.18) (5 1.08) (t 1.0)))))))
-    (if (or bold italic code heading)
+    (if (or bold italic code image heading)
         (eikonal.clim:make-text-style
          (if code :fix (eikonal.clim:text-style-family base))
          (cond ((and bold italic) :bold-italic)
                (bold :bold)
                (italic :italic)
+               (image :italic)
                (heading :bold)
                (t (eikonal.clim:text-style-face base)))
          (or heading-size size))
