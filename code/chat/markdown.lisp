@@ -208,6 +208,23 @@
                    (progn (write-char character buffer)
                           (write-char character raw-buffer)
                           (incf i)))))
+            ;; 自动链接 <https://...> / <mailto:...>
+            ((char= character #\<)
+             (let* ((close (position #\> string :start (1+ i) :end end))
+                    (url (and close (subseq string (1+ i) close))))
+               (if (and url
+                        (or (search "://" url)
+                            (search "mailto:" url :test #'char-equal)))
+                   (progn
+                     (flush)
+                     (push (list* :text url :link url :source-text url
+                                  :source-wrappers (list* (cons "<" ">") wrappers)
+                                  attributes)
+                           runs)
+                     (setf i (1+ close)))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             (t (write-char character buffer)
                (write-char character raw-buffer)
                (incf i)))))

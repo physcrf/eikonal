@@ -347,6 +347,17 @@
               (string= source
                        (eikonal.document:document-serialize document :markdown)))))
 
+(check "自动链接 <https://...> 解析为 link，edited 后保留尖括号"
+       (let* ((source "<https://example.com>")
+              (document (eikonal.document:document-parse source :markdown))
+              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (run (first (getf block :runs))))
+         (and (string= "https://example.com" (getf run :link))
+              (progn
+                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (string= source
+                         (eikonal.document:document-serialize document :markdown))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
