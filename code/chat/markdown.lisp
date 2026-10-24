@@ -279,17 +279,20 @@
         (multiple-value-bind (numbered-p numbered-marker numbered-text)
             (chat-md-numbered trimmed)
           (cond
-            ((zerop (length trimmed)) (list :kind :blank))
-            ((chat-md-rule-p trimmed) (list :kind :rule))
+            ((zerop (length trimmed)) (list :kind :blank :source ""))
+            ((chat-md-rule-p trimmed) (list :kind :rule :source line))
             (heading-level (list :kind :heading :level heading-level
+                                 :source line
                                  :runs (chat-md-inline heading-text)))
             ((and (plusp (length trimmed)) (char= (char trimmed 0) #\>))
-             (list :kind :quote :runs (chat-md-inline (chat-md-quote-content trimmed))))
-            (bullet-p (list :kind :bullet :marker bullet-marker
+             (list :kind :quote :source line
+                   :runs (chat-md-inline (chat-md-quote-content trimmed))))
+            (bullet-p (list :kind :bullet :marker bullet-marker :source line
                             :runs (chat-md-inline bullet-text)))
-            (numbered-p (list :kind :numbered :marker numbered-marker
+            (numbered-p (list :kind :numbered :marker numbered-marker :source line
                               :runs (chat-md-inline numbered-text)))
-            (t (list :kind :text :runs (chat-md-inline line)))))))))
+            (t (list :kind :text :source line
+                     :runs (chat-md-inline line)))))))))
 
 (defun chat-markdown-blocks (text)
   "把 TEXT 解析成块的序列（纯 Lisp，不依赖 CLIM）。规则见文件头。
@@ -310,17 +313,26 @@
                 (chat-md-table-start-p (nth i lines)
                                        (and (< (1+ i) count) (nth (1+ i) lines)))
               (if header
-                  (let ((rows '()))
+                  (let ((rows '())
+                        (header-line (nth i lines))
+                        (separator-line (nth (1+ i) lines))
+                        (data-source '()))
                     (incf i 2)          ; 表头 + 分隔行
                     (loop while (< i count)
                           for cells = (chat-md-table-cells (nth i lines))
                           while (and cells (= (length cells) (length header)))
                           do (push cells rows)
+                             (push (nth i lines) data-source)
                              (incf i))
-                    (let ((rows (nreverse rows)))
+                    (let ((rows (nreverse rows))
+                          (source (format nil "~{~a~^~%~}"
+                                          (cons header-line
+                                                (cons separator-line
+                                                      (nreverse data-source))))))
                       (push (list :kind :table
                                   :header header
                                   :aligns aligns
+                                  :source source
                                   :header-runs (mapcar #'chat-md-inline header)
                                   :rows rows
                                   :row-runs (mapcar
@@ -339,6 +351,7 @@
                       (progn (incf i) (return))
                       (progn (push (list :kind :code
                                          :text (nth i lines)
+                                         :source (nth i lines)
                                          :language language)
                                    blocks)
                              ;; info 串只认首个正文行（闭合行/后续行不给）
@@ -421,6 +434,10 @@
       (format out "~%~a" (chat-md-table-row row)))))
 
 (defun chat-md-serialize-block (block)
+  (or (getf block :source)
+      (chat-md-serialize-block-canonical block)))
+
+(defun chat-md-serialize-block-canonical (block)
   (case (getf block :kind)
     (:blank "")
     (:rule "---")

@@ -268,6 +268,17 @@
                   session :assistant (format nil "```lisp~%(+ 1 2)~%```"))
                  (eikonal.chat:chat-session-markdown session))))
 
+(defun exact-markdown-source ()
+  (format nil "~{~a~^~%~}"
+          (list "__bold__ and \\* literal" "* item" "2) ordered"
+                "| a | b |" "| --- | :---: |" "| 1 | 2 |")))
+
+(check "未编辑的块序列化保留源文本（精确 round-trip）"
+       (let* ((source (exact-markdown-source))
+              (serialized (serialize (blocks source))))
+         (string= source serialized))
+       (format nil "~s" (serialize (blocks (exact-markdown-source)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
