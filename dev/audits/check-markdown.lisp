@@ -145,6 +145,16 @@
                     (format nil "__xbold__~%plain"))
            (eikonal.base:buffer-text buffer))))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) "__bold__")
+  (let ((text (eikonal.document:document-plain-text
+               (eikonal.markdown::markdown-preview-document buffer))))
+    (check "preview builder 每次从当前缓冲区解析"
+           (and (search "bold" text)
+                (not (search "__" text)))
+           (format nil "~s" text))))
+
 (check "M-x preview 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-preview))
 

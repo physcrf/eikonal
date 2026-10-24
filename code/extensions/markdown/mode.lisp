@@ -220,13 +220,22 @@
   (markdown-refresh-document-after-change buffer)
   (markdown-refresh-decorations buffer))
 
+(defun markdown-preview-document (buffer)
+  (document-parse (buffer-text buffer) :markdown))
+
 (define-command (com-markdown-preview
                  :name "Preview Markdown"
                  :command-table markdown-table) ()
-  "把当前缓冲区解析成 document，在只读 document 窗口里渲染（标记隐藏）。"
+  "把当前缓冲区解析成 document，在只读 document 窗口里渲染（标记隐藏）。
+
+窗口用 builder 源，每 0.5 秒重新解析缓冲区，所以边写边看。
+"
   (let ((buffer (current-buffer)))
     (if (null buffer)
         (eikonal.esclados.minibuffer:display-message "当前没有缓冲区")
-        (let ((document (document-parse (buffer-text buffer) :markdown)))
-          (open-document-window document :title "*Markdown Preview*")
+        (progn
+          (open-document-window
+           nil
+           :builder (lambda () (markdown-preview-document buffer))
+           :title "*Markdown Preview*")
           (eikonal.esclados.minibuffer:display-message "Markdown 预览已打开")))))
