@@ -881,12 +881,14 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (chat-transcript-buffer-view pane)))
          (line (and pane (chat-transcript-buffer-point-line pane))))
-    (when (and pane view line)
-      (chat-transcript-move-to
-       frame
-       (chat-transcript-forward-paragraph-line
-        (chat-transcript-buffer-view-lines view) line)
-       0))))
+    (if (and pane (chat-transcript-document-mode-p pane))
+        (chat-document-move-paragraph frame :forward)
+        (when (and pane view line)
+          (chat-transcript-move-to
+           frame
+           (chat-transcript-forward-paragraph-line
+            (chat-transcript-buffer-view-lines view) line)
+           0)))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-backward-paragraph
                               :name "Move the chat cursor backward by paragraph"
@@ -896,12 +898,14 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (chat-transcript-buffer-view pane)))
          (line (and pane (chat-transcript-buffer-point-line pane))))
-    (when (and pane view line)
-      (chat-transcript-move-to
-       frame
-       (chat-transcript-backward-paragraph-line
-        (chat-transcript-buffer-view-lines view) line)
-       0))))
+    (if (and pane (chat-transcript-document-mode-p pane))
+        (chat-document-move-paragraph frame :backward)
+        (when (and pane view line)
+          (chat-transcript-move-to
+           frame
+           (chat-transcript-backward-paragraph-line
+            (chat-transcript-buffer-view-lines view) line)
+           0)))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-extend-previous
                               :name "Extend the chat selection up"

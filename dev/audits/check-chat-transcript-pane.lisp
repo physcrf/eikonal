@@ -354,6 +354,27 @@
          (equal (eikonal.editor.base::chat-transcript-document-caret pane)
                 '(0 . 6))))
 
+;;; 逐段移动：一条消息算一段。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 11 10 0 200 20 0 "hello world")
+          (1 0 3 10 20 50 20 1 "bye"))
+        (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 2))
+  (eikonal.editor.base::chat-document-move-paragraph frame :forward)
+  (check "C-下到下一段段首"
+         (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                '(1 . 0)))
+  (eikonal.editor.base::chat-document-move-paragraph frame :backward)
+  (check "C-上从段首到上一段段首"
+         (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                '(0 . 0)))
+  (eikonal.editor.base::chat-document-move-paragraph frame :backward)
+  (check "C-上在首段段首不移动"
+         (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                '(0 . 0))))
+
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))
 (finish-output)

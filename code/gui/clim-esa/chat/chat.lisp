@@ -1282,6 +1282,50 @@ echo 后端）就只写目录。
   (and (not (edit:whitespacep character))
        (not (edit:punctuationp character))))
 
+(defun chat-document-move-paragraph (frame direction)
+  "Move the character caret to the start of the next/previous message."
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (boxes (and pane (chat-document-text-boxes-sorted pane))))
+    (unless (and pane boxes)
+      (return-from chat-document-move-paragraph nil))
+    (let* ((old (or (chat-transcript-document-caret pane)
+                    (cons (first (first boxes)) (second (first boxes)))))
+           (index (car old))
+           (new
+             (ecase direction
+               (:forward
+                (let ((next (loop for candidate in boxes
+                                  when (> (first candidate) index)
+                                    minimize (first candidate))))
+                  (when next
+                    (let ((first-box (find-if (lambda (candidate)
+                                                (= (first candidate) next))
+                                              boxes)))
+                      (cons next (second first-box))))))
+               (:backward
+                (let ((start (second (find-if (lambda (candidate)
+                                               (= (first candidate) index))
+                                             boxes))))
+                  (if (> (cdr old) start)
+                      (cons index start)
+                      (let ((previous (loop for candidate in boxes
+                                            when (< (first candidate) index)
+                                              maximize (first candidate))))
+                        (when previous
+                          (let ((first-box (find-if
+                                            (lambda (candidate)
+                                              (= (first candidate) previous))
+                                            boxes)))
+                            (cons previous (second first-box)))))))))))
+      (when new
+        (setf (chat-transcript-document-caret pane) new
+              (chat-transcript-document-mark pane) nil
+              (chat-transcript-document-anchor pane) nil
+              (chat-transcript-document-point pane) nil)
+        (when (eikonal.clim:sheet-grafted-p pane)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+        t))))
+
 (defun chat-document-move-word (frame direction &key extend)
   "Move the character caret by one word forward/backward."
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
