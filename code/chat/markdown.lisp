@@ -112,13 +112,35 @@
              (write-char #\\ raw-buffer)
              (write-char (char string (1+ i)) raw-buffer)
              (incf i 2))
-            ;; 行内代码：里面的标记不再解析。
+            ;; 行内代码：定界符可以是 1..N 个反引号，里面的标记不再解析。
             ((char= character #\`)
-             (let ((close (position #\` string :start (1+ i) :end end)))
+             (let* ((count (loop for index from i below end
+                                 while (char= (char string index) #\`)
+                                 finally (return (- index i))))
+                    (delimiter (make-string count :initial-element #\`))
+                    (close
+                      (loop for found = (search delimiter string
+                                                :start2 (+ i count) :end2 end)
+                            then (search delimiter string
+                                         :start2 (1+ found) :end2 end)
+                            while found
+                            when (and (or (= found (+ i count))
+                                          (not (char= (char string (1- found))
+                                                      #\`)))
+                                      (or (= (+ found count) end)
+                                          (not (char= (char string (+ found count))
+                                                      #\`))))
+                              return found)))
                (if close
-                   (progn (code (subseq string (1+ i) close)
-                                (subseq string i (1+ close)))
-                          (setf i (1+ close)))
+                   (let* ((raw (subseq string (+ i count) close))
+                          (text (if (and (> (length raw) 1)
+                                         (char= (char raw 0) #\Space)
+                                         (char= (char raw (1- (length raw)))
+                                                #\Space))
+                                    (subseq raw 1 (1- (length raw)))
+                                    raw)))
+                     (code text (subseq string i (+ close count)))
+                     (setf i (+ close count)))
                    (progn (write-char character buffer)
                           (write-char character raw-buffer)
                           (incf i)))))

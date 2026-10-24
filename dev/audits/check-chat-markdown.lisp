@@ -329,6 +329,15 @@
          (format nil "~s" (eikonal.document:document-serialize
                            document :markdown))))
 
+(check "多反引号代码 span 保留源文本"
+       (let* ((source "``a`b``")
+              (document (eikonal.document:document-parse source :markdown)))
+         (eikonal.chat:markdown-document-mark-block-edited document 0)
+         (and (string= source
+                       (eikonal.document:document-serialize document :markdown))
+              (search "a`b"
+                      (eikonal.document:document-plain-text document)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
