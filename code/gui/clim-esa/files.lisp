@@ -67,7 +67,7 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   ;; 读进来的是「盘上那份」，不是用户的编辑：撤销历史从这里重新开始。命令边界之外本来
   ;; 就什么都不记（见 CODE/BASE/UNDO.LISP），这一句是给「往一块已经有历史的缓冲区里
   ;; 重读」留的保证 —— 那种时候旧历史已经对不上了。
-  (base:run-hook-for-buffer base:before-read-hook buffer path)
+  (base:run-hook-for-buffer base:before-read-hook buffer buffer path)
   (base:clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
     (if (eq (path-file-format path) :document)
@@ -86,7 +86,7 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   (setf (buf:file-write-time buffer) (file-write-date path)
         (buf:file-saved-p buffer) t
         (base:buffer-file-format buffer) (path-file-format path))
-  (base:run-hook-for-buffer base:after-read-hook buffer path)
+  (base:run-hook-for-buffer base:after-read-hook buffer buffer path)
   buffer)
 
 (defun %temporary-save-path (path)
@@ -121,7 +121,7 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
   (let* ((path (pathname path))
          (temporary (%temporary-save-path path)))
     ;; 存盘前钩子：可以在这里拒绝写盘（报错），此时旧文件一个字节都还没动。
-    (base:run-hook-for-buffer base:before-save-hook buffer path)
+    (base:run-hook-for-buffer base:before-save-hook buffer buffer path)
     (handler-case
         (progn
           (with-open-file (out temporary :direction :output :if-exists :supersede
@@ -137,7 +137,7 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
           (buf:file-saved-p buffer) t
           (base:buffer-file-format buffer) (path-file-format path))
     (base:note-buffer-saved buffer)
-    (base:run-hook-for-buffer base:after-save-hook buffer path)
+    (base:run-hook-for-buffer base:after-save-hook buffer buffer path)
     path))
 
 (defun buffer-file (buffer)

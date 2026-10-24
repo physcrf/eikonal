@@ -64,3 +64,11 @@
         (progn
           (markdown-normalize-buffer buffer)
           (eikonal.esclados.minibuffer:display-message "Markdown 已规范化")))))
+
+(defun markdown-before-save (buffer path)
+  "Refresh the cached Markdown document before writing BUFFER to PATH."
+  (declare (ignore path))
+  (when (buffer-local-value buffer :markdown-document)
+    (markdown-buffer-document buffer)))
+
+(add-hook 'before-save-hook #'markdown-before-save)

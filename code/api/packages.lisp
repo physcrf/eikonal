@@ -19,6 +19,10 @@
                 #:define-interpreter-mode
                 #:define-hook
                 #:add-hook
+   #:before-save-hook
+   #:after-save-hook
+                #:before-save-hook
+                #:after-save-hook
                 #:remove-hook
                 #:add-decoration
                 #:clear-decorations
@@ -219,6 +223,8 @@
    ;; 钩子
    #:define-hook
    #:add-hook
+   #:before-save-hook
+   #:after-save-hook
    #:remove-hook
 
    ;; document 模型（v2）：节点/文档/位置与范围/注解/片段/事务/document 级撤销。
