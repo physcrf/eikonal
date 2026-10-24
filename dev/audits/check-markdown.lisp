@@ -155,6 +155,20 @@
                 (not (search "__" text)))
            (format nil "~s" text))))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) "- [ ] task")
+  (eikonal.editor.base:set-buffer-mode
+   buffer (eikonal.base:find-mode "markdown-mode") nil)
+  (eikonal.markdown::markdown-toggle-task buffer)
+  (check "toggle task 把 [ ] 变 [x]"
+         (string= (eikonal.base:buffer-text buffer) "- [x] task")
+         (eikonal.base:buffer-text buffer))
+  (eikonal.markdown::markdown-toggle-task buffer)
+  (check "toggle task 再切回 [ ]"
+         (string= (eikonal.base:buffer-text buffer) "- [ ] task")
+         (eikonal.base:buffer-text buffer)))
+
 (check "M-x preview 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-preview))
 

@@ -11,6 +11,18 @@
 (defun current-buffer ()
   (eikonal.cluffer:buffer (current-cursor)))
 
+(defun current-line-number (&optional (buffer (current-buffer)))
+  "Cursor's 0-based line in BUFFER."
+  (and buffer (eikonal.cluffer:line-number (edit:point buffer))))
+
+(defun current-column (&optional (buffer (current-buffer)))
+  "Cursor's 0-based column in BUFFER."
+  (and buffer (eikonal.cluffer:cursor-position (edit:point buffer))))
+
+(defun buffer-line-string (buffer line-number)
+  "Text of LINE-NUMBER in BUFFER, or NIL when the line holds non-character objects."
+  (base:completion-line-string buffer line-number))
+
 (defmacro with-current-cursor ((cursor-var) &body body)
   `(let ((,cursor-var (current-cursor)))
      ,@body))

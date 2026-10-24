@@ -244,3 +244,36 @@
           'com-markdown-preview)
 (bind-key 'markdown-table '((#\c :control) (#\n :control))
           'com-markdown-normalize-buffer)
+
+(defun markdown-toggle-task (buffer)
+  "Toggle `[ ]` / `[x]` on BUFFER's current line; answer T when changed."
+  (let* ((line (current-line-number buffer))
+         (text (buffer-line-string buffer line)))
+    (when text
+      (let ((position (or (search "[ ]" text)
+                          (search "[x]" text)
+                          (search "[X]" text))))
+        (when position
+          (let ((replacement (if (char= (char text (1+ position)) #\Space)
+                                 "x"
+                                 " ")))
+            (document-replace
+             buffer
+             (make-document-range
+              (buffer-document-position buffer line (1+ position))
+              (buffer-document-position buffer line (+ position 2)))
+             (document-nodes (make-text-document replacement)))
+            t))))))
+
+(define-command (com-markdown-toggle-task
+                 :name "Toggle Markdown task" :command-table markdown-table) ()
+  (let ((buffer (current-buffer)))
+    (cond ((null buffer)
+           (eikonal.esclados.minibuffer:display-message "当前没有缓冲区"))
+          ((markdown-toggle-task buffer)
+           (eikonal.esclados.minibuffer:display-message "任务状态已切换"))
+          (t
+           (eikonal.esclados.minibuffer:display-message "这一行没有任务复选框")))))
+
+(bind-key 'markdown-table '((#\c :control) (#\t :control))
+          'com-markdown-toggle-task)

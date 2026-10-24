@@ -152,6 +152,12 @@
                 #:read-minibuffer-line
                 #:make-eikonal.clim.view
                 #:current-buffer
+   #:current-line-number
+   #:current-column
+   #:buffer-line-string
+                #:current-line-number
+                #:current-column
+                #:buffer-line-string
                 #:insert-document
                 ;; Document windows (v2): a plugin can open a read-only view of a
                 ;; buffer or a document of its own.
@@ -206,6 +212,9 @@
    #:read-minibuffer-line
    #:display-message
    #:current-buffer
+   #:current-line-number
+   #:current-column
+   #:buffer-line-string
 
    ;; 视图
    #:view

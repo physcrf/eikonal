@@ -112,6 +112,9 @@
    #:present-text-span
    #:insert-document
    #:current-buffer
+   #:current-line-number
+   #:current-column
+   #:buffer-line-string
    ;; 读一行自由文本：插件命令问参数时用（见 CHAT-INPUT.LISP）。
    #:read-minibuffer-line
    #:item-at-point
