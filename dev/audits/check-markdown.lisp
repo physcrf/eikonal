@@ -65,6 +65,17 @@
                (eikonal.base:find-mode "markdown-mode"))
               "MD"))
 
+(check "M-x normalize 命令存在"
+       (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) "__bold__")
+  (eikonal.markdown::markdown-normalize-buffer buffer)
+  (check "Markdown 缓冲区规范化为 **bold**"
+         (string= (eikonal.base:buffer-text buffer) "**bold**")
+         (eikonal.base:buffer-text buffer)))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")
 (finish-output)
