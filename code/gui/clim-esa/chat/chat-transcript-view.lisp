@@ -1248,7 +1248,9 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
             ;; 选中的消息画一圈蓝框；document 模式没有逐字光标，消息级选区足够复制
             ;; 与后续的折叠/定位。
             (when (and (chat-transcript-document-anchor pane)
-                       (chat-transcript-document-point pane))
+                       (chat-transcript-document-point pane)
+                       (null (chat-transcript-document-mark pane))
+                       (null (chat-transcript-document-caret pane)))
               (let* ((anchor (chat-transcript-document-anchor pane))
                      (point (chat-transcript-document-point pane))
                      (start (min anchor point))

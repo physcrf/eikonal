@@ -382,7 +382,8 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   message-node 的绘制框做消息级/字符级选择复制（text-run 框 + 光标/选区，点击、拖动、
   方向键移动、Shift 方向键扩展、C-a/C-e 行首行尾、C-左/右按词、C-上/下逐段、C-SPC mark、C-x h 字符全选、C-c C-w、Esc）；过程
   消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折成一行摘要，Tab 展开/收起选中消息；
-  `C-s`/`C-r` 历史搜索在 document 模式下直接选中命中的消息并滚到它的框；
+  `C-s`/`C-r` 历史搜索在 document 模式下选中命中的消息，命中子串用字符选区高亮，
+并滚到它的框；
   `C-c C-m` 把整段会话按 Markdown 复制到 kill ring（角色标题 + 各消息块）。剩下 help 面板的默认 document 化，以及把面板选择/折叠直接建在节点坐标上。
 - **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。

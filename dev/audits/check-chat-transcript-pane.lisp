@@ -397,6 +397,18 @@
               (equal (eikonal.editor.base::chat-transcript-document-caret pane)
                      '(1 . 3)))))
 
+;;; isearch 在 document 里高亮命中子串（无窗单元测试）。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 10 10 0 100 20 0 "alpha one")))
+  (eikonal.editor.base::isearch-history-document-show frame pane 0 "alpha")
+  (check "isearch 命中在 document 里高亮 query"
+         (string-equal
+          (eikonal.editor.base::chat-document-character-selection-text pane)
+          "alpha")))
+
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))
 (finish-output)

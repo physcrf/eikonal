@@ -247,13 +247,28 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
             when (search query text :test #'char-equal)
               do (return index)))))
 
-(defun isearch-history-document-show (frame pane index)
-  "Select message INDEX in the document view and scroll its box into sight."
-  (setf (chat-transcript-document-anchor pane) index
-        (chat-transcript-document-point pane) index
+(defun isearch-history-document-show (frame pane index query)
+  "Select message INDEX; highlight QUERY inside its text boxes when possible."
+  (setf (chat-transcript-document-point pane) index
+        (chat-transcript-document-anchor pane) nil
         (chat-transcript-document-follow-p pane) nil)
-  (let ((box (find index (chat-transcript-document-boxes pane)
-                   :key #'first)))
+  (let ((box (find index (chat-transcript-document-boxes pane) :key #'first))
+        (match
+          (loop for box in (chat-transcript-document-text-boxes pane)
+                when (= (first box) index)
+                  do (let ((position (search query (nth 8 box)
+                                             :test #'char-equal)))
+                       (when position
+                         (return (cons box position)))))))
+    (if match
+        (destructuring-bind (box . position) match
+          (setf (chat-transcript-document-mark pane)
+                (cons (first box) (+ (second box) position))
+                (chat-transcript-document-caret pane)
+                (cons (first box) (+ (second box) position (length query)))))
+        (progn
+          (setf (chat-transcript-document-mark pane) nil
+                (chat-transcript-document-caret pane) nil)))
     (when box
       (setf (chat-transcript-document-scroll pane)
             (max 0 (- (fourth box) 40)))))
@@ -269,11 +284,16 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
     (unless (and pane messages (plusp (length messages)))
       (eikonal.clim:beep)
       (return-from isearch-history-document nil))
+    ;; 确保 document 已经画过一次，text boxes 可用于高亮命中。
+    (when (eikonal.clim:sheet-grafted-p pane)
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
     (let* ((count (length messages))
            (original-point (chat-transcript-document-point pane))
            (original-anchor (chat-transcript-document-anchor pane))
            (original-scroll (chat-transcript-document-scroll pane))
            (original-follow (chat-transcript-document-follow-p pane))
+           (original-mark (chat-transcript-document-mark pane))
+           (original-caret (chat-transcript-document-caret pane))
            (origin (cond (original-point original-point)
                          ((eq direction :backward) (1- count))
                          (t 0)))
@@ -283,7 +303,9 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
                (setf (chat-transcript-document-point pane) original-point
                      (chat-transcript-document-anchor pane) original-anchor
                      (chat-transcript-document-scroll pane) original-scroll
-                     (chat-transcript-document-follow-p pane) original-follow)
+                     (chat-transcript-document-follow-p pane) original-follow
+                     (chat-transcript-document-mark pane) original-mark
+                     (chat-transcript-document-caret pane) original-caret)
                (when (eikonal.clim:sheet-grafted-p pane)
                  (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
                (mini:display-message "Quit")))
@@ -318,7 +340,7 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
                              (isearch-history-document-find messages query start
                                                             direction))
                        (when current-index
-                         (isearch-history-document-show frame pane current-index))))
+                         (isearch-history-document-show frame pane current-index query))))
                    (mini:display-message "I-search~:[ forward~; backward~]: ~a"
                                         (eq direction :backward) query))
                   ((or (isearch-gesture-char-p raw #\Backspace)
@@ -331,7 +353,7 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
                                        messages query origin direction)))
                            (setf current-index index)
                            (when index
-                             (isearch-history-document-show frame pane index)))
+                             (isearch-history-document-show frame pane index query)))
                          (progn
                            (setf current-index nil)
                            (mini:display-message
@@ -344,7 +366,7 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
                          (isearch-history-document-find messages query origin
                                                        direction))
                    (when current-index
-                     (isearch-history-document-show frame pane current-index))
+                     (isearch-history-document-show frame pane current-index query))
                    (mini:display-message
                     "I-search~:[ forward~; backward~]: ~a~@[ [no match]~]"
                     (eq direction :backward) query (null current-index)))
