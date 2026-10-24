@@ -416,6 +416,13 @@
                 (string= source
                          (eikonal.document:document-serialize document :markdown))))))
 
+(check "表格按列宽/对齐补空格（预览对齐）"
+       (let* ((source (format nil "| a | b |~%| --- | --- |~%| long | 2 |"))
+              (document (eikonal.document:document-parse source :markdown))
+              (text (eikonal.document:document-plain-text document)))
+         (and (search "a   " text)
+              (search "long" text))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

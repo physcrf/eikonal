@@ -59,13 +59,34 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
   "一行：NODES 后跟一个 LINE-BREAK。"
   (append nodes (list (eikonal.document:make-line-break))))
 
-(defun markdown-table-row-nodes (cells &key bold)
-  "A table row: each CELL's runs, separated by a visible bar."
+(defun markdown-cell-text (cell)
+  (with-output-to-string (out)
+    (dolist (run cell)
+      (write-string (getf run :text) out))))
+
+(defun markdown-table-row-nodes (cells &key bold aligns widths)
+  "A table row: each CELL's runs, padded to its column width and separated by a bar."
   (loop for cell in cells
+        for index from 0
         for first = t then nil
-        append (append (unless first
-                         (list (eikonal.document:make-text-run " │ ")))
-                       (markdown-run-nodes cell :bold bold))))
+        append (append
+                (unless first
+                  (list (eikonal.document:make-text-run " │ ")))
+                (let* ((width (or (nth index widths) 0))
+                       (padding (max 0 (- width (length (markdown-cell-text cell)))))
+                       (align (or (nth index aligns) :left))
+                       (left (case align
+                               (:right padding)
+                               (:center (floor padding 2))
+                               (t 0)))
+                       (right (- padding left)))
+                  (append (when (plusp left)
+                            (list (eikonal.document:make-text-run
+                                   (make-string left :initial-element #\Space))))
+                          (markdown-run-nodes cell :bold bold)
+                          (when (plusp right)
+                            (list (eikonal.document:make-text-run
+                                   (make-string right :initial-element #\Space)))))))))
 
 (defun markdown-block-nodes (block)
   "一个 Markdown 块 -> 若干节点（行内节点 + LINE-BREAK）。"
@@ -108,12 +129,23 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
       (append (list (eikonal.document:make-text-run "> "))
               (markdown-run-nodes (getf block :runs)))))
     (:table
-     (append
-      (markdown-line-nodes
-       (markdown-table-row-nodes (getf block :header-runs) :bold t))
-      (loop for cells in (getf block :row-runs)
-            append (markdown-line-nodes
-                    (markdown-table-row-nodes cells)))))
+     (let* ((header (getf block :header-runs))
+            (rows (getf block :row-runs))
+            (all-rows (cons header rows))
+            (widths (loop for index below (length header)
+                          collect (loop for row in all-rows
+                                        maximize (length (markdown-cell-text
+                                                          (nth index row))))))
+            (aligns (getf block :aligns)))
+       (append
+        (markdown-line-nodes
+         (markdown-table-row-nodes header :bold t
+                                   :aligns aligns :widths widths))
+        (loop for cells in rows
+              append (markdown-line-nodes
+                      (markdown-table-row-nodes cells
+                                                :aligns aligns
+                                                :widths widths))))))
     (t
      (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
 
