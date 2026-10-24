@@ -1180,6 +1180,104 @@ echo 后端）就只写目录。
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
       t)))
 
+(defun chat-document-text-boxes-sorted (pane)
+  (sort (copy-list (chat-transcript-document-text-boxes pane))
+        (lambda (a b)
+          (or (< (nth 7 a) (nth 7 b))
+              (and (= (nth 7 a) (nth 7 b))
+                   (< (third a) (third b)))))))
+
+(defun chat-document-box-at-position (pane position)
+  (find-if (lambda (box)
+             (and (= (first box) (car position))
+                  (<= (second box) (cdr position) (third box))))
+           (chat-transcript-document-text-boxes pane)))
+
+(defun chat-document-box-x-at (box offset)
+  (destructuring-bind (index start end x y width height line text) box
+    (declare (ignore index y height line text))
+    (let ((length (max 1 (- end start))))
+      (+ x (* width (/ (- offset start) length))))))
+
+(defun chat-document-move-caret (frame direction &key extend)
+  "Move the character caret in document space; EXTEND keeps a selection."
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (boxes (and pane (chat-document-text-boxes-sorted pane))))
+    (unless (and pane boxes)
+      (return-from chat-document-move-caret nil))
+    (let* ((old (or (chat-transcript-document-caret pane)
+                    (cons (first (first boxes)) (second (first boxes)))))
+           (box (chat-document-box-at-position pane old))
+           (new old))
+      (when box
+        (destructuring-bind (index start end x y width height line text) box
+          (declare (ignore x y width height text))
+          (ecase direction
+            (:left
+             (setf new
+                   (if (> (cdr old) start)
+                       (cons index (1- (cdr old)))
+                       (or (loop for candidate in boxes
+                                 when (chat-document-position<
+                                       (cons (first candidate) (third candidate))
+                                       old)
+                                   maximize (first candidate) into prior-index
+                                   and maximize (third candidate) into prior-end
+                                   finally (return (and prior-index
+                                                        (cons prior-index
+                                                              prior-end))))
+                           old))))
+            (:right
+             (setf new
+                   (if (< (cdr old) end)
+                       (cons index (1+ (cdr old)))
+                       (or (loop for candidate in boxes
+                                 when (chat-document-position<
+                                       old
+                                       (cons (first candidate)
+                                             (second candidate)))
+                                   return (cons (first candidate)
+                                                (second candidate)))
+                           old))))
+            ((:previous :next)
+             (let* ((caret-x (chat-document-box-x-at box (cdr old)))
+                    (candidates
+                      (remove-if-not
+                       (lambda (candidate)
+                         (if (eq direction :previous)
+                             (< (nth 7 candidate) line)
+                             (> (nth 7 candidate) line)))
+                       boxes)))
+               (when candidates
+                 (let* ((target-line
+                          (if (eq direction :previous)
+                              (loop for candidate in candidates
+                                    maximize (nth 7 candidate))
+                              (loop for candidate in candidates
+                                    minimize (nth 7 candidate))))
+                        (row (remove-if-not
+                              (lambda (candidate)
+                                (= (nth 7 candidate) target-line))
+                              candidates))
+                        (nearest
+                          (first (sort (copy-list row)
+                                       (lambda (a b)
+                                         (< (abs (- (nth 3 a) caret-x))
+                                            (abs (- (nth 3 b) caret-x))))))))
+                   (when nearest
+                     (setf new (cons (first nearest) (second nearest)))))))))
+        (unless (equal old new)
+          (setf (chat-transcript-document-caret pane) new)
+          (if (or extend (chat-transcript-document-mark pane))
+              (unless (chat-transcript-document-mark pane)
+                (setf (chat-transcript-document-mark pane) old))
+              (setf (chat-transcript-document-mark pane) nil))
+          (setf (chat-transcript-document-anchor pane) nil
+                (chat-transcript-document-point pane) nil)
+          (when (eikonal.clim:sheet-grafted-p pane)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          t))))))
+
 (defun chat-transcript-buffer-move (frame direction &key extend)
   "移动缓冲区窗格的光标；EXTEND 为真、或已经设了 mark（C-SPC）时选区跟着长。
 
@@ -1188,6 +1286,9 @@ echo 后端）就只写目录。
 "
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (chat-transcript-buffer-view pane))))
+    (when (and pane (chat-transcript-document-mode-p pane))
+      (return-from chat-transcript-buffer-move
+        (chat-document-move-caret frame direction :extend extend)))
     (when (and pane view)
       ;; 不要在这里丢光标记录：快路径要拿旧记录算旧/新两块矩形，再自己删掉重画。
       ;; 只有整页重画那条路才需要先丢（DISPLAY 会清空整块窗格）。

@@ -39,6 +39,21 @@
   (check "字符级选区文本跨两行"
          (string= (eikonal.editor.base::chat-document-character-selection-text pane)
                   (format nil "ello~%worl")))
+  (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 1)
+        (eikonal.editor.base::chat-transcript-document-mark pane) nil)
+  (check "字符光标右移"
+         (and (eikonal.editor.base::chat-document-move-caret frame :right)
+              (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(0 . 2))))
+  (check "字符光标下移跨行"
+         (and (eikonal.editor.base::chat-document-move-caret frame :next)
+              (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(0 . 5))))
+  (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 1))
+  (eikonal.editor.base::chat-document-move-caret frame :right :extend t)
+  (check "扩展移动留下 mark"
+         (equal (eikonal.editor.base::chat-transcript-document-mark pane)
+                '(0 . 1)))
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) nil
         (eikonal.editor.base::chat-transcript-document-mark pane) nil
         (eikonal.editor.base::chat-transcript-document-caret pane) nil)
