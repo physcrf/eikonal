@@ -189,6 +189,20 @@
                    (progn (write-char character buffer)
                           (write-char character raw-buffer)
                           (incf i)))))
+            ;; 行内公式 $...$：内容交给 math resolver，源写法保留。
+            ((char= character #\$)
+             (let ((close (position #\$ string :start (1+ i) :end end)))
+               (if close
+                   (let ((math (subseq string (1+ i) close)))
+                     (flush)
+                     (push (list* :text math :math math :source-text math
+                                  :source-wrappers (list* (cons "$" "$") wrappers)
+                                  attributes)
+                           runs)
+                     (setf i (1+ close)))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             ;; 图片 ![alt](URL)：保留 alt 文本和源写法。
             ((and (char= character #\!) (< (1+ i) end)
                   (char= (char string (1+ i)) #\[))
@@ -712,7 +726,9 @@ wrappers instead of canonical markers."
                (setf body (concatenate 'string (car wrapper) body (cdr wrapper))))
              body)))
         (progn
-          (cond ((getf run :image)
+          (cond ((getf run :math)
+                 (setf body (format nil "$~a$" body)))
+                ((getf run :image)
                  (setf body (format nil "![~a](~a)" body (getf run :image))))
                 ((getf run :link)
                  (setf body (format nil "[~a](~a)" body (getf run :link))))

@@ -494,6 +494,25 @@
                        (eikonal.document:link-object-url
                         (eikonal.document:node-object node))))))
 
+(check "行内公式 $...$：解析、resolver 与源文本"
+       (let ((eikonal.chat:*markdown-math-resolver*
+               (lambda (expression)
+                 (and (string= expression "x+1") "MATH-OBJECT"))))
+         (let* ((source "$x+1$")
+                (document (eikonal.document:document-parse source :markdown))
+                (block (first (eikonal.chat:markdown-document-blocks document)))
+                (run (first (getf block :runs))))
+           (let ((node (find-if (lambda (node)
+                                  (typep node 'eikonal.document:inline-object))
+                                (eikonal.document:document-nodes document))))
+             (and (string= "x+1" (getf run :math))
+                  node
+                  (string= "MATH-OBJECT"
+                           (eikonal.document:node-object node))
+                  (string= source
+                           (eikonal.document:document-serialize
+                            document :markdown)))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

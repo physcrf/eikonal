@@ -36,6 +36,10 @@
   "消息的角色行：`User` / `Assistant` / `System`。"
   (string-capitalize (string (chat-message-role message))))
 
+(defvar *markdown-math-resolver* nil
+  "If non-NIL, called with a `$...$` expression; return an object to render as an
+inline object, or NIL to keep the expression as text.")
+
 (defvar *markdown-image-resolver* nil
   "If non-NIL, called with (URL ALT) for Markdown images; return an object to
 render as an inline object, or NIL to keep the alt text.")
@@ -47,11 +51,17 @@ document 层不认识 CLIM，所以这里只写属性；GUI 的 NODE-TEXT-STYLE 
 CLIM 的 family/face（见 RENDERER.LISP）。"
   (mapcar (lambda (run)
             (let ((image (getf run :image))
-                  (object (and (getf run :image)
-                               *markdown-image-resolver*
-                               (funcall *markdown-image-resolver*
-                                        (getf run :image)
-                                        (getf run :text)))))
+                  (math (getf run :math))
+                  (object (cond
+                            ((getf run :image)
+                             (and *markdown-image-resolver*
+                                  (funcall *markdown-image-resolver*
+                                           (getf run :image)
+                                           (getf run :text))))
+                            ((getf run :math)
+                             (and *markdown-math-resolver*
+                                  (funcall *markdown-math-resolver*
+                                           (getf run :math)))))))
               (cond
                 (object
                  (eikonal.document:make-inline-object object))

@@ -40,6 +40,7 @@
    #:markdown-document-source
    #:make-markdown-document
    #:*markdown-image-resolver*
+   #:*markdown-math-resolver*
    ;; 一次对话
    #:chat-session
    #:chat-session-id
