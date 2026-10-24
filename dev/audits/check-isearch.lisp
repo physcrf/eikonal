@@ -204,6 +204,18 @@
            (string= (eikonal.base:buffer-text buffer) "bar foo bar")
            (eikonal.base:buffer-text buffer))))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) "foo1 foo2")
+  (check "regexp query-replace 分组替换"
+         (= 2 (eikonal.editor.base::regexp-query-replace-buffer
+               buffer "foo(\\d)" "bar\\1"
+               (lambda (match) (declare (ignore match)) :all)))
+         (eikonal.base:buffer-text buffer))
+  (check "regexp 替换结果 bar1 bar2"
+         (string= (eikonal.base:buffer-text buffer) "bar1 bar2")
+         (eikonal.base:buffer-text buffer)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

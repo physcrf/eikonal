@@ -614,3 +614,93 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                 (mini:display-message "替换了 ~d 处" count)))))))))
 
 (tbl:set-key 'com-query-replace 'global-table '((#\r :meta)))
+
+(defun regexp-replacement (pattern replacement match-text)
+  (nth-value 0 (cl-ppcre:regex-replace pattern match-text replacement)))
+
+(defun regexp-query-replace-buffer (buffer pattern replacement answer &key (start 0))
+  "Regexp version of QUERY-REPLACE-BUFFER; ANSWER gets the matched text."
+  (let ((offset start)
+        (count 0)
+        (done nil))
+    (loop while (and (not done) (<= offset (length (base:buffer-text buffer))))
+          do (multiple-value-bind (match-start match-end)
+                 (cl-ppcre:scan pattern (base:buffer-text buffer) :start offset)
+               (if (null match-start)
+                   (setf done t)
+                   (let* ((match-text (subseq (base:buffer-text buffer)
+                                              match-start match-end))
+                          (decision (funcall answer match-text)))
+                     (case decision
+                       (:yes
+                        (replace-buffer-range
+                         buffer match-start match-end
+                         (regexp-replacement pattern replacement match-text))
+                        (incf count)
+                        (setf offset (+ match-start
+                                        (length (regexp-replacement
+                                                 pattern replacement match-text)))))
+                       (:all
+                        (replace-buffer-range
+                         buffer match-start match-end
+                         (regexp-replacement pattern replacement match-text))
+                        (incf count)
+                        (setf offset (+ match-start
+                                        (length (regexp-replacement
+                                                 pattern replacement match-text))))
+                        (loop for next-start = (nth-value
+                                                0 (cl-ppcre:scan
+                                                   pattern (base:buffer-text buffer)
+                                                   :start offset))
+                              while next-start
+                              do (multiple-value-bind (next-start-again next-end)
+                                     (cl-ppcre:scan pattern
+                                                     (base:buffer-text buffer)
+                                                     :start offset)
+                                   (declare (ignore next-start-again))
+                                   (let* ((text (subseq (base:buffer-text buffer)
+                                                        next-start next-end))
+                                          (replacement-text
+                                            (regexp-replacement pattern replacement text)))
+                                     (replace-buffer-range buffer next-start next-end
+                                                           replacement-text)
+                                     (incf count)
+                                     (setf offset (+ next-start
+                                                     (length replacement-text))))))
+                        (setf done t))
+                       (:quit (setf done t))
+                       (t (setf offset match-end)))))))
+    (when (plusp count)
+      (multiple-value-bind (line column)
+          (text-offset-location (base:buffer-text buffer) offset)
+        (edit:move-cursor-to-line (edit:point buffer) line column)))
+    count))
+
+(define-command (com-query-replace-regexp
+                 :name "Query replace regexp" :command-table global-table) ()
+  (let ((buffer (frame:current-buffer)))
+    (when buffer
+      (let ((pattern (read-minibuffer-line
+                      (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+                      "Regexp query replace: ")))
+        (when (and pattern (plusp (length pattern)))
+          (let ((to (read-minibuffer-line
+                     (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+                     (format nil "Replace ~s with: " pattern))))
+            (when to
+              (let ((count (regexp-query-replace-buffer
+                            buffer pattern to
+                            (lambda (match)
+                              (let ((answer (read-minibuffer-line
+                                             (eikonal.clim:frame-standard-input
+                                              eikonal.clim:*application-frame*)
+                                             (format nil "Replace ~s? (y/n/!/q) " match))))
+                                (cond ((null answer) :quit)
+                                      ((string-equal answer "!") :all)
+                                      ((string-equal answer "q") :quit)
+                                      ((string-equal answer "y") :yes)
+                                      (t :no))))
+                            :start (buffer-text-offset buffer))))
+                (mini:display-message "替换了 ~d 处" count)))))))))
+
+(tbl:set-key 'com-query-replace-regexp 'global-table '((#\q :meta)))
