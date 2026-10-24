@@ -194,13 +194,19 @@
                              (string= (eikonal.document:node-text child) text)))
                       (eikonal.document:node-children node))))
     (let ((old (text-slot "old"))
-          (link (text-slot "site")))
+          (link (find-if (lambda (child)
+                           (and (eq (eikonal.document:node-kind child)
+                                    :inline-object)
+                                (typep (eikonal.document:node-object child)
+                                       'eikonal.document:link-object)))
+                         (eikonal.document:node-children node))))
       (check "删除线落成 :STRIKETHROUGH 属性"
              (and old
                   (getf (eikonal.document:node-attributes old) :strikethrough)))
-      (check "链接落成 :LINK 属性"
+      (check "链接落成内置 link-object"
              (and link
-                  (string= (getf (eikonal.document:node-attributes link) :link)
+                  (string= (eikonal.document:link-object-url
+                            (eikonal.document:node-object link))
                            "https://example.com"))))))
 
 ;;; ---------------------------------------------------------------------------

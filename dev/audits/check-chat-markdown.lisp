@@ -480,6 +480,20 @@
                 (string= "IMAGE-OBJECT"
                          (eikonal.document:node-object node))))))
 
+(check "Markdown 链接在 document 节点里是内置 link-object"
+       (let* ((document (eikonal.document:document-parse
+                         "[label](https://x)" :markdown))
+              (node (find-if (lambda (node)
+                               (typep node 'eikonal.document:inline-object))
+                             (eikonal.document:document-nodes document))))
+         (and node
+              (typep (eikonal.document:node-object node)
+                     'eikonal.document:link-object)
+              (string= "label" (eikonal.document:node-plain-text node))
+              (string= "https://x"
+                       (eikonal.document:link-object-url
+                        (eikonal.document:node-object node))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

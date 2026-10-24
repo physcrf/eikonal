@@ -92,3 +92,11 @@ the five named kinds.")
 
 (defmethod document-object-kind ((node inline-object))
   (document-object-kind (node-object node)))
+
+(defmethod node-plain-text ((node inline-object))
+  "A link object contributes its visible label; other objects contribute no
+characters, as before."
+  (let ((object (node-object node)))
+    (if (typep object 'link-object)
+        (link-object-label object)
+        "")))

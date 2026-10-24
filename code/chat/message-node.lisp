@@ -52,21 +52,29 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                                (funcall *markdown-image-resolver*
                                         (getf run :image)
                                         (getf run :text)))))
-              (if object
-                  (eikonal.document:make-inline-object object)
-                  (eikonal.document:make-text-run
-                   (getf run :text)
-                   :attributes (append (when (or bold (getf run :bold)) '(:bold t))
-                                       (when heading-level
-                                         (list :heading-level heading-level))
-                                       (when (getf run :italic) '(:italic t))
-                                       (when (getf run :code) '(:code t))
-                                       (when (getf run :strikethrough)
-                                         '(:strikethrough t))
-                                       (when image
-                                         (list :image image))
-                                       (when (getf run :link)
-                                         (list :link (getf run :link))))))))
+              (cond
+                (object
+                 (eikonal.document:make-inline-object object))
+                ((and (getf run :link)
+                      (not (or (getf run :bold) (getf run :italic)
+                               (getf run :code) (getf run :strikethrough)
+                               (getf run :image))))
+                 (eikonal.document:make-link-node
+                  (getf run :text) (getf run :link)))
+                (t
+                 (eikonal.document:make-text-run
+                  (getf run :text)
+                  :attributes (append (when (or bold (getf run :bold)) '(:bold t))
+                                      (when heading-level
+                                        (list :heading-level heading-level))
+                                      (when (getf run :italic) '(:italic t))
+                                      (when (getf run :code) '(:code t))
+                                      (when (getf run :strikethrough)
+                                        '(:strikethrough t))
+                                      (when image
+                                        (list :image image))
+                                      (when (getf run :link)
+                                        (list :link (getf run :link)))))))))
           runs))
 
 (defun markdown-indent-prefix (block)

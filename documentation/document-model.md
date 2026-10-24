@@ -90,7 +90,8 @@ Derived/Cache 单独一层：语法分析、Markdown 渲染、布局测量、搜
 | 图片 | `eikonal.image:image-object`（继承 `image-object`） | `:image` |
 
 链接是 document 层直接提供的对象（label/url/title），`make-link-node` 把它包成
-`inline-object`；`make-load-form` 让 `.eik` 能直接写回。其余三类由扩展提供具体
+`inline-object`；`make-load-form` 让 `.eik` 能直接写回（Phase 2 审计 37 项，含
+链接对象往返）。Markdown 的简单链接在 document 投影里也落成 `link-object`。其余三类由扩展提供具体
 类，但都继承 document 层的内置 marker class，因此 `document-object-kind` 不依赖
 扩展包就能回答；扩展只负责测量、绘制和编辑。
 
