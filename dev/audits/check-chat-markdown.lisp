@@ -423,6 +423,16 @@
          (and (search "a   " text)
               (search "long" text))))
 
+(check "Setext 标题：=== / --- 下一行"
+       (let* ((source (format nil "Big~%===~%~%Sub~%---"))
+              (document (eikonal.document:document-parse source :markdown))
+              (blocks (remove :blank (eikonal.chat:markdown-document-blocks document)
+                              :key (lambda (block) (getf block :kind)))))
+         (and (= 1 (getf (first blocks) :level))
+              (= 2 (getf (second blocks) :level))
+              (string= source
+                       (eikonal.document:document-serialize document :markdown)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

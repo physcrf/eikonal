@@ -476,6 +476,13 @@
          (subseq line 1))
         (t line)))
 
+(defun chat-md-setext-level (line)
+  "If LINE is a setext underline, return 1 for `===` or 2 for `---`."
+  (let ((trimmed (chat-md-trim line)))
+    (when (plusp (length trimmed))
+      (cond ((every (lambda (character) (char= character #\=)) trimmed) 1)
+            ((every (lambda (character) (char= character #\-)) trimmed) 2)))))
+
 (defun chat-markdown-blocks (text)
   "把 TEXT 解析成块的序列（纯 Lisp，不依赖 CLIM）。规则见文件头。
 
@@ -488,7 +495,19 @@
         (i 0))
     (setf count (length lines))
     (loop while (< i count) do
-      (if (chat-md-indented-line-p (nth i lines))
+      (if (and (< (1+ i) count)
+               (plusp (length (chat-md-trim (nth i lines))))
+               (chat-md-setext-level (nth (1+ i) lines)))
+          (let ((level (chat-md-setext-level (nth (1+ i) lines)))
+                (line (nth i lines))
+                (underline (nth (1+ i) lines)))
+            (push (list :kind :heading
+                        :level level
+                        :source (format nil "~a~%~a" line underline)
+                        :runs (chat-md-inline (chat-md-trim line)))
+                  blocks)
+            (incf i 2))
+          (if (chat-md-indented-line-p (nth i lines))
           (let ((source-lines '())
                 (text-lines '()))
             (loop while (< i count)
@@ -556,7 +575,7 @@
                                    blocks)
                              ;; info 串只认首个正文行（闭合行/后续行不给）
                              (setf language nil)
-                             (incf i))))))))))
+                             (incf i)))))))))))
     (let ((annotated '())
           (offset 0))
       ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
