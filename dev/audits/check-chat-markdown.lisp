@@ -456,6 +456,16 @@
                              (eikonal.document:document-serialize
                               document :markdown-canonical)))))))
 
+(check "HTML 块原样保留，内部 Markdown 不再解析"
+       (let* ((source (format nil "<div>~%**not bold**~%</div>"))
+              (document (eikonal.document:document-parse source :markdown))
+              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (text (eikonal.document:document-plain-text document)))
+         (and (eq :html (getf block :kind))
+              (search "**not bold**" text)
+              (string= source
+                       (eikonal.document:document-serialize document :markdown)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

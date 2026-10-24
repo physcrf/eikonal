@@ -114,6 +114,10 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
            append (markdown-line-nodes
                    (list (eikonal.document:make-text-run
                           line :attributes '(:code t))))))
+    (:html
+     (loop for line in (getf block :text)
+           append (markdown-line-nodes
+                   (list (eikonal.document:make-text-run line)))))
     (:heading
      (markdown-line-nodes (markdown-run-nodes (getf block :runs)
                                               :bold t

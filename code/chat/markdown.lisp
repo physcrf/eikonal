@@ -510,6 +510,14 @@
          (subseq line 1))
         (t line)))
 
+(defun chat-md-html-line-p (line)
+  "A rough HTML-block start: a line beginning with a tag/comment."
+  (let ((trimmed (chat-md-trim line)))
+    (and (plusp (length trimmed))
+         (char= (char trimmed 0) #\<)
+         (not (search "://" trimmed))
+         (not (search "mailto:" trimmed :test #'char-equal)))))
+
 (defun chat-md-setext-level (line)
   "If LINE is a setext underline, return 1 for `===` or 2 for `---`."
   (let ((trimmed (chat-md-trim line)))
@@ -529,7 +537,18 @@
         (i 0))
     (setf count (length lines))
     (loop while (< i count) do
-      (if (and (< (1+ i) count)
+      (if (chat-md-html-line-p (nth i lines))
+          (let ((html-lines '()))
+            (loop while (and (< i count)
+                             (plusp (length (chat-md-trim (nth i lines)))))
+                  do (push (nth i lines) html-lines)
+                     (incf i))
+            (let ((html (nreverse html-lines)))
+              (push (list :kind :html
+                          :text html
+                          :source (format nil "~{~a~^~%~}" html))
+                    blocks)))
+          (if (and (< (1+ i) count)
                (plusp (length (chat-md-trim (nth i lines))))
                (chat-md-setext-level (nth (1+ i) lines)))
           (let ((level (chat-md-setext-level (nth (1+ i) lines)))
@@ -609,7 +628,7 @@
                                    blocks)
                              ;; info 串只认首个正文行（闭合行/后续行不给）
                              (setf language nil)
-                             (incf i)))))))))))
+                             (incf i))))))))))))
     (let ((annotated '())
           (offset 0))
       ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
@@ -770,6 +789,7 @@ wrappers instead of canonical markers."
              (if (getf block :checked) "x" " ")
              (chat-md-serialize-runs (getf block :runs)
                                      :preserve-source preserve-source)))
+    (:html (format nil "~{~a~^~%~}" (getf block :text)))
     (:table (chat-md-serialize-table block))
     (:link-definition
      (format nil "[~a]: ~a~@[ \"~a\"~]"
