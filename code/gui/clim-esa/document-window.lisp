@@ -305,6 +305,19 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 (tbl:set-key 'com-show-document-window 'global-table
              '((#\c :control) (#\v :control)))
 
+(defvar *open-link-function* nil
+  "If non-NIL, called with a link URL when a document-window link is clicked.
+Otherwise the link is copied to the kill ring.")
+
+(defun document-window-open-link (link)
+  "Open LINK: run *OPEN-LINK-FUNCTION*, or copy it to the kill ring."
+  (if *open-link-function*
+      (funcall *open-link-function* link)
+      (progn
+        (base:kill-ring-push link)
+        (mini:display-message "链接已复制：~a" link)))
+  link)
+
 (defun document-window-link-at (pane x y)
   "The link under (X, Y) in PANE's last drawn text boxes, or NIL."
   (loop for box in (document-window-pane-text-boxes pane)
@@ -322,6 +335,5 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
                pane (eikonal.clim:pointer-event-x event)
                (eikonal.clim:pointer-event-y event))))
     (when link
-      (base:kill-ring-push link)
-      (mini:display-message "链接已复制：~a" link)
+      (document-window-open-link link)
       t)))

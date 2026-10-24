@@ -362,6 +362,13 @@
   (check "链接框外不命中"
          (null (eikonal.editor.base::document-window-link-at pane 40 40))))
 
+(let ((seen nil))
+  (let ((eikonal.editor.base:*open-link-function*
+          (lambda (url) (setf seen url))))
+    (eikonal.editor.base::document-window-open-link "https://example.com"))
+  (check "链接打开钩子可配置"
+         (string= seen "https://example.com")))
+
 (report-audit :label "document 窗口检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-WINDOW-OK~%") (uiop:quit 0))

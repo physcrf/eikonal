@@ -155,9 +155,12 @@
    #:current-line-number
    #:current-column
    #:buffer-line-string
+   #:*open-link-function*
                 #:current-line-number
                 #:current-column
                 #:buffer-line-string
+   #:*open-link-function*
+                #:*open-link-function*
                 #:insert-document
                 ;; Document windows (v2): a plugin can open a read-only view of a
                 ;; buffer or a document of its own.
@@ -215,6 +218,7 @@
    #:current-line-number
    #:current-column
    #:buffer-line-string
+   #:*open-link-function*
 
    ;; 视图
    #:view
