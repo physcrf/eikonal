@@ -338,6 +338,15 @@
               (search "a`b"
                       (eikonal.document:document-plain-text document)))))
 
+(check "缩进代码块：解析、源文本与序列化"
+       (let* ((source (format nil "    foo~%    bar"))
+              (document (eikonal.document:document-parse source :markdown))
+              (block (first (eikonal.chat:markdown-document-blocks document))))
+         (and (eq (getf block :kind) :indented-code)
+              (equal (getf block :text) '("foo" "bar"))
+              (string= source
+                       (eikonal.document:document-serialize document :markdown)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

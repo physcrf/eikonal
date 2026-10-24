@@ -348,6 +348,19 @@
             (t (list :kind :text :source line
                      :runs (chat-md-inline line)))))))))
 
+(defun chat-md-indented-line-p (line)
+  "True for a line indented by four spaces or one tab."
+  (let ((length (length line)))
+    (or (and (>= length 4) (string= line "    " :end1 4 :end2 4))
+        (and (plusp length) (char= (char line 0) #\Tab)))))
+
+(defun chat-md-strip-indent (line)
+  (cond ((and (>= (length line) 4) (string= line "    " :end1 4 :end2 4))
+         (subseq line 4))
+        ((and (plusp (length line)) (char= (char line 0) #\Tab))
+         (subseq line 1))
+        (t line)))
+
 (defun chat-markdown-blocks (text)
   "把 TEXT 解析成块的序列（纯 Lisp，不依赖 CLIM）。规则见文件头。
 
@@ -360,8 +373,26 @@
         (i 0))
     (setf count (length lines))
     (loop while (< i count) do
-      (multiple-value-bind (fence-p language)
-          (chat-md-fence-p (chat-md-trim (nth i lines)))
+      (if (chat-md-indented-line-p (nth i lines))
+          (let ((source-lines '())
+                (text-lines '()))
+            (loop while (< i count)
+                  for line = (nth i lines)
+                  while (or (chat-md-indented-line-p line)
+                            (zerop (length (chat-md-trim line))))
+                  do (push line source-lines)
+                     (push (if (zerop (length (chat-md-trim line)))
+                               ""
+                               (chat-md-strip-indent line))
+                           text-lines)
+                     (incf i))
+            (push (list :kind :indented-code
+                        :text (nreverse text-lines)
+                        :source (format nil "~{~a~^~%~}"
+                                        (nreverse source-lines)))
+                  blocks))
+          (multiple-value-bind (fence-p language)
+              (chat-md-fence-p (chat-md-trim (nth i lines)))
         (if (not fence-p)
             (multiple-value-bind (header aligns)
                 (chat-md-table-start-p (nth i lines)
@@ -410,7 +441,7 @@
                                    blocks)
                              ;; info 串只认首个正文行（闭合行/后续行不给）
                              (setf language nil)
-                             (incf i)))))))))
+                             (incf i))))))))))
     (let ((annotated '())
           (offset 0))
       ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
@@ -542,6 +573,13 @@ wrappers instead of canonical markers."
                                                 :preserve-source preserve-source)))
     (:table (chat-md-serialize-table block))
     (:code (getf block :text))
+    (:indented-code
+     (with-output-to-string (out)
+       (loop for line in (getf block :text)
+             for first = t then nil
+             do (unless first (terpri out))
+                (unless (zerop (length line)) (write-string "    " out))
+                (write-string line out))))
     (t (chat-md-serialize-runs (getf block :runs)
                                :preserve-source preserve-source))))
 
