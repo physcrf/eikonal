@@ -86,6 +86,7 @@
   "把 STRING 的 [START,END) 解析成 run 表；ATTRIBUTES 是外层已经带上的属性。"
   (let ((runs '())
         (buffer (make-string-output-stream))
+        (raw-buffer (make-string-output-stream))
         (i start))
     (labels ((flush ()
                (let ((text (get-output-stream-string buffer)))
@@ -97,7 +98,7 @@
                (dolist (run (chat-md-inline source first last child-attributes
                                             child-wrappers))
                  (push run runs)))
-             (code (text)
+             (code (text source-code)
                (flush)
                (push (list* :text text :code t :source-wrappers wrappers
                             attributes)
@@ -108,14 +109,19 @@
             ;; 反斜杠转义：下一个字符原样。
             ((and (char= character #\\) (< (1+ i) end))
              (write-char (char string (1+ i)) buffer)
+             (write-char #\\ raw-buffer)
+             (write-char (char string (1+ i)) raw-buffer)
              (incf i 2))
             ;; 行内代码：里面的标记不再解析。
             ((char= character #\`)
              (let ((close (position #\` string :start (1+ i) :end end)))
                (if close
-                   (progn (code (subseq string (1+ i) close))
+                   (progn (code (subseq string (1+ i) close)
+                                (subseq string i (1+ close)))
                           (setf i (1+ close)))
-                   (progn (write-char character buffer) (incf i)))))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             ;; 删除线 ~~text~~
             ((and (char= character #\~)
                   (< (+ i 1) end) (char= (char string (1+ i)) #\~)
@@ -127,7 +133,9 @@
                                  string
                                  (list* (cons "~~" "~~") wrappers))
                           (setf i (+ close 2)))
-                   (progn (write-char character buffer) (incf i)))))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             ;; 加粗 **text** 或 __text__
             ((and (member character '(#\* #\_))
                   (< (+ i 2) end) (char= (char string (1+ i)) character)
@@ -139,7 +147,9 @@
                                  string
                                  (list* (cons marker marker) wrappers))
                           (setf i (+ close 2)))
-                   (progn (write-char character buffer) (incf i)))))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             ;; 斜体 *text* 或 _text_（`_` 只在词边界开，别把 snake_case 拆了）
             ((and (member character '(#\* #\_))
                   (< (1+ i) end)
@@ -154,7 +164,9 @@
                                               (string character))
                                         wrappers))
                           (setf i (1+ close)))
-                   (progn (write-char character buffer) (incf i)))))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             ;; 链接 [文字](URL)：文字还可以有 `代码` / **加粗**，一律带上 :LINK。
             ((char= character #\[)
              (let* ((close (position #\] string :start (1+ i) :end end))
@@ -171,8 +183,12 @@
                             (list* (cons "[" (format nil "](~a)" url))
                                    wrappers))
                      (setf i (1+ url-close)))
-                   (progn (write-char character buffer) (incf i)))))
-            (t (write-char character buffer) (incf i)))))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
+            (t (write-char character buffer)
+               (write-char character raw-buffer)
+               (incf i)))))
       (flush)
       (nreverse runs))))
 
@@ -425,11 +441,15 @@ wrappers instead of canonical markers."
                    (chat-md-code-span text)
                    (chat-md-escape-text text)))
          (wrappers (getf run :source-wrappers)))
-    (if (and preserve-source wrappers)
-        (progn
-          (dolist (wrapper (reverse wrappers))
-            (setf body (concatenate 'string (car wrapper) body (cdr wrapper))))
-          body)
+    (if preserve-source
+        (cond
+          ((getf run :source-code)
+           (getf run :source-code))
+          (t
+           (let ((body (or (getf run :source-text) body)))
+             (dolist (wrapper (reverse wrappers))
+               (setf body (concatenate 'string (car wrapper) body (cdr wrapper))))
+             body)))
         (progn
           (when (getf run :link)
             (setf body (format nil "[~a](~a)" body (getf run :link))))

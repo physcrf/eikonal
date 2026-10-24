@@ -316,7 +316,18 @@
               (document (eikonal.document:document-parse source :markdown)))
          (eikonal.chat:markdown-document-mark-block-edited document 0)
          (string= source
-                  (eikonal.document:document-serialize document :markdown))))
+                  (eikonal.document:document-serialize document :markdown))
+         (format nil "~s" (eikonal.document:document-serialize
+                           document :markdown))))
+
+(check "edited 块保留转义与代码 span 的源文本"
+       (let* ((source "a \* b `code`")
+              (document (eikonal.document:document-parse source :markdown)))
+         (eikonal.chat:markdown-document-mark-block-edited document 0)
+         (string= source
+                  (eikonal.document:document-serialize document :markdown))
+         (format nil "~s" (eikonal.document:document-serialize
+                           document :markdown))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
