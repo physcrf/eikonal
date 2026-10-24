@@ -391,6 +391,17 @@
               (string= source
                        (eikonal.document:document-serialize document :markdown)))))
 
+(check "标题节点带 :heading-level，渲染层可分级放大"
+       (let* ((document (eikonal.document:document-parse "# Big" :markdown))
+              (node (find-if (lambda (node)
+                               (and (typep node 'eikonal.document:text-run)
+                                    (string= "Big"
+                                             (eikonal.document:node-text node))))
+                             (eikonal.document:document-nodes document))))
+         (and node
+              (eql 1 (getf (eikonal.document:node-attributes node)
+                           :heading-level)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

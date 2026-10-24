@@ -63,15 +63,24 @@ CLIM 的 family/face。显式的 :TEXT-STYLE 仍然是底。"
                    (eikonal.clim:medium-text-style stream)))
          (bold (getf attributes :bold))
          (italic (getf attributes :italic))
-         (code (getf attributes :code)))
-    (if (or bold italic code)
+         (code (getf attributes :code))
+         (heading (getf attributes :heading-level))
+         (size (eikonal.clim:text-style-size base))
+         (heading-size
+           (and heading (numberp size)
+                (round (* size
+                          (case heading
+                            (1 1.6) (2 1.45) (3 1.3)
+                            (4 1.18) (5 1.08) (t 1.0)))))))
+    (if (or bold italic code heading)
         (eikonal.clim:make-text-style
          (if code :fix (eikonal.clim:text-style-family base))
          (cond ((and bold italic) :bold-italic)
                (bold :bold)
                (italic :italic)
+               (heading :bold)
                (t (eikonal.clim:text-style-face base)))
-         (eikonal.clim:text-style-size base))
+         (or heading-size size))
         base)))
 
 ;;; ---------------------------------------------------------------------------

@@ -36,7 +36,7 @@
   "消息的角色行：`User` / `Assistant` / `System`。"
   (string-capitalize (string (chat-message-role message))))
 
-(defun markdown-run-nodes (runs &key bold)
+(defun markdown-run-nodes (runs &key bold heading-level)
   "把 Markdown 的 run 表变成 text-run 节点；:BOLD / :ITALIC / :CODE 落成节点属性。
 
 document 层不认识 CLIM，所以这里只写属性；GUI 的 NODE-TEXT-STYLE 再把它们翻成
@@ -45,6 +45,8 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
             (eikonal.document:make-text-run
              (getf run :text)
              :attributes (append (when (or bold (getf run :bold)) '(:bold t))
+                                 (when heading-level
+                                   (list :heading-level heading-level))
                                  (when (getf run :italic) '(:italic t))
                                  (when (getf run :code) '(:code t))
                                  (when (getf run :strikethrough)
@@ -84,7 +86,9 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                    (list (eikonal.document:make-text-run
                           line :attributes '(:code t))))))
     (:heading
-     (markdown-line-nodes (markdown-run-nodes (getf block :runs) :bold t)))
+     (markdown-line-nodes (markdown-run-nodes (getf block :runs)
+                                              :bold t
+                                              :heading-level (getf block :level))))
     (:task
      (markdown-line-nodes
       (append (list (eikonal.document:make-text-run
