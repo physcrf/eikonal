@@ -742,8 +742,10 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (line (and pane (chat-transcript-buffer-point-line pane))))
-    (when line
-      (chat-transcript-move-to frame line 0))))
+    (if (and pane (chat-transcript-document-mode-p pane))
+        (chat-document-move-to-line-edge frame :start)
+        (when line
+          (chat-transcript-move-to frame line 0)))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-line-end
                               :name "Move the chat cursor to line end"
@@ -753,9 +755,11 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (chat-transcript-buffer-view pane)))
          (line (and pane (chat-transcript-buffer-point-line pane))))
-    (when (and pane view line)
-      (chat-transcript-move-to
-       frame line (chat-transcript-line-end-column pane view line)))))
+    (if (and pane (chat-transcript-document-mode-p pane))
+        (chat-document-move-to-line-edge frame :end)
+        (when (and pane view line)
+          (chat-transcript-move-to
+           frame line (chat-transcript-line-end-column pane view line))))))
 
 (defun chat-transcript-forward-word-position (lines line column)
   "从 (LINE, COLUMN) 起下一个词尾，返回 (VALUES LINE COLUMN)。

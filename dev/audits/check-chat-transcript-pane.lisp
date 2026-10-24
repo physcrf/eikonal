@@ -27,6 +27,7 @@
                 'eikonal.document:simple-document))
 
   ;; document 模式的字符级命中/选区文本（显示层下一步接）。
+  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
         '((0 0 5 10 0 100 20 0 "hello")
           (0 5 10 10 20 100 20 1 "world")))
@@ -54,6 +55,7 @@
   (check "扩展移动留下 mark"
          (equal (eikonal.editor.base::chat-transcript-document-mark pane)
                 '(0 . 1)))
+  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) nil
         (eikonal.editor.base::chat-transcript-document-mark pane) nil
         (eikonal.editor.base::chat-transcript-document-caret pane) nil)
@@ -317,6 +319,23 @@
                       while second
                       always (= (1+ first) second)))
            (format nil "fold lines = ~s" fold-lines))))
+
+;;; C-a / C-e 在 document 模式下的行首/行尾。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 5 10 0 100 20 0 "hello")
+          (0 5 10 10 20 100 20 1 "world"))
+        (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 2))
+  (eikonal.editor.base::chat-document-move-to-line-edge frame :start)
+  (check "C-a 到行首"
+         (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                '(0 . 0)))
+  (eikonal.editor.base::chat-document-move-to-line-edge frame :end)
+  (check "C-e 到行尾"
+         (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                '(0 . 5))))
 
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))

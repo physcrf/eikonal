@@ -1278,6 +1278,32 @@ echo 后端）就只写目录。
             (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
           t))))))
 
+(defun chat-document-move-to-line-edge (frame edge)
+  "Move the character caret to the start/end of the current visual line."
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (caret (and pane (chat-transcript-document-caret pane)))
+         (box (and pane caret (chat-document-box-at-position pane caret))))
+    (when box
+      (let* ((line (nth 7 box))
+             (row (remove-if-not
+                   (lambda (candidate)
+                     (and (= (first candidate) (first box))
+                          (= (nth 7 candidate) line)))
+                   (chat-transcript-document-text-boxes pane)))
+             (position
+               (if (eq edge :start)
+                   (cons (first box) (loop for candidate in row
+                                           minimize (second candidate)))
+                   (cons (first box) (loop for candidate in row
+                                           maximize (third candidate))))))
+        (setf (chat-transcript-document-caret pane) position
+              (chat-transcript-document-mark pane) nil
+              (chat-transcript-document-anchor pane) nil
+              (chat-transcript-document-point pane) nil)
+        (when (eikonal.clim:sheet-grafted-p pane)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+        t))))
+
 (defun chat-transcript-buffer-move (frame direction &key extend)
   "移动缓冲区窗格的光标；EXTEND 为真、或已经设了 mark（C-SPC）时选区跟着长。
 
