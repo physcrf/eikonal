@@ -239,3 +239,8 @@
            :builder (lambda () (markdown-preview-document buffer))
            :title "*Markdown Preview*")
           (eikonal.esclados.minibuffer:display-message "Markdown 预览已打开")))))
+
+(bind-key 'markdown-table '((#\c :control) (#\p :control))
+          'com-markdown-preview)
+(bind-key 'markdown-table '((#\c :control) (#\n :control))
+          'com-markdown-normalize-buffer)

@@ -19,8 +19,11 @@
 ;;;
 
 (defun bind-key (table key command-name &rest command-arguments)
+  "Bind COMMAND-NAME in TABLE.  KEY is one keystroke or a sequence of keystrokes."
   (let ((command `(,command-name ,@command-arguments)))
-    (tbl:set-key command table (list key))))
+    (if (and (listp key) (every #'listp key))
+        (tbl:set-key command table key)
+        (tbl:set-key command table (list key)))))
 
 (defun %command-lambda-list-keyword-p (object)
   (and (symbolp object) (member object lambda-list-keywords :test #'eq)))
