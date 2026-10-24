@@ -846,7 +846,8 @@ message-node 框的消息级选择；
    Markdown 升级到 text-run + annotation；把编辑区的插入命令接到 document 写路径并
    包进事务（Phase 4 的最后一段；删除已经迁完）；或者继续 Phase 3 的聊天/帮助默认
    document view。
-2. query-replace 与正则搜索。
+2. query-replace 与正则搜索：字面量 query-replace 已接 `M-r`（`y/n/!/q`，
+   一次命令一个 document 事务）；正则替换还没做。
 3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
    LaTeX 解析。

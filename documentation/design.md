@@ -310,7 +310,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解）；公式/图片/富文本跨缓冲区；系统剪贴板仍只走纯文本 |
 | 文件读写 / `.eik` | ✅ | 纯文本 + 可运行页面 |
 | 字面量增量搜索 | ✅ | `C-s/C-r`，缓冲区/聊天历史 |
-| query-replace / 正则 | ⛔ | 下一步 |
+| query-replace / 正则 | ◐ | 字面量 query-replace 已接 `M-r`（isearch 12 项）；正则替换还没做 |
 | 补全 provider / 浮层 / 异步源 | ✅ | LSP 客户端未接 |
 | 帮助 `C-h` | ✅ | Info 阅读器未做 |
 | 多窗口 / 分区 | ✅ | 真窗口探针 11/11、18/18 |

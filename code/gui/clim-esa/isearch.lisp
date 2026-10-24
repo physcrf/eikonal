@@ -506,3 +506,111 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
 
 (bind-key 'global-table '(#\s :control) 'com-isearch-forward)
 (bind-key 'global-table '(#\r :control) 'com-isearch-backward)
+
+;;; ---------------------------------------------------------------------------
+;;; 交互式查询替换（M-r）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 从光标处开始逐处询问 y/n/!/q；替换走 DOCUMENT-REPLACE，命令外层已经包了
+;;; document 事务，所以一次 M-r 是一次可撤销的编辑。测试用
+;;; QUERY-REPLACE-BUFFER 直接给答案函数，不经过迷你缓冲。
+
+(defun buffer-text-offset (buffer)
+  "BUFFER 光标处的绝对字符偏移。"
+  (let ((line-number (eikonal.cluffer:line-number (edit:point buffer)))
+        (column (eikonal.cluffer:cursor-position (edit:point buffer))))
+    (loop for number below line-number
+          sum (1+ (length (or (base:completion-line-string buffer number) "")))
+          into offset
+          finally (return (+ offset column)))))
+
+(defun text-offset-location (text offset)
+  "TEXT 的字符偏移 OFFSET 对应 (VALUES LINE COLUMN)。"
+  (let ((line 0)
+        (line-start 0))
+    (loop for index below (min offset (length text))
+          when (char= (char text index) #\Newline)
+            do (incf line)
+               (setf line-start (1+ index)))
+    (values line (- offset line-start))))
+
+(defun replace-buffer-range (buffer start end replacement)
+  "把 BUFFER 的 [START,END) 字符区间替换成 REPLACEMENT。"
+  (multiple-value-bind (start-line start-column) (text-offset-location (base:buffer-text buffer) start)
+    (multiple-value-bind (end-line end-column) (text-offset-location (base:buffer-text buffer) end)
+      (eikonal.document:document-replace
+       buffer
+       (eikonal.document:make-document-range
+        (base:buffer-document-position buffer start-line start-column)
+        (base:buffer-document-position buffer end-line end-column))
+       (eikonal.document:document-nodes
+        (eikonal.document:make-text-document replacement))))))
+
+(defun query-replace-buffer (buffer from to answer &key (start 0))
+  "Replace FROM with TO in BUFFER from START; ANSWER gets the match text and
+returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
+  (let ((offset start)
+        (count 0)
+        (done nil))
+    (loop while (and (not done) (<= offset (length (base:buffer-text buffer))))
+          do (let ((match (search from (base:buffer-text buffer)
+                                  :start2 offset :test #'char-equal)))
+               (if (null match)
+                   (setf done t)
+                   (let ((decision (funcall answer
+                                            (subseq (base:buffer-text buffer)
+                                                    match (+ match (length from))))))
+                     (case decision
+                       (:yes
+                        (replace-buffer-range buffer match (+ match (length from)) to)
+                        (incf count)
+                        (setf offset (+ match (length to))))
+                       (:all
+                        (replace-buffer-range buffer match (+ match (length from)) to)
+                        (incf count)
+                        (setf offset (+ match (length to)))
+                        (loop for next = (search from (base:buffer-text buffer)
+                                                 :start2 offset :test #'char-equal)
+                              while next
+                              do (replace-buffer-range buffer next
+                                                       (+ next (length from)) to)
+                                 (incf count)
+                                 (setf offset (+ next (length to))))
+                        (setf done t))
+                       (:quit (setf done t))
+                       (t (setf offset (+ match (length from)))))))))
+    (when (plusp count)
+      (multiple-value-bind (line column) (text-offset-location (base:buffer-text buffer) offset)
+        (edit:move-cursor-to-line (edit:point buffer) line column)))
+    count))
+
+(defun query-replace-answer (frame match)
+  (declare (ignore frame))
+  (let ((answer (read-minibuffer-line
+                 (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+                 (format nil "Replace ~s? (y/n/!/q) " match))))
+    (cond ((null answer) :quit)
+          ((string-equal answer "!") :all)
+          ((string-equal answer "q") :quit)
+          ((string-equal answer "y") :yes)
+          (t :no))))
+
+(define-command (com-query-replace :name "Query replace" :command-table global-table) ()
+  (let ((buffer (frame:current-buffer)))
+    (when buffer
+      (let ((from (read-minibuffer-line
+                   (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+                   "Query replace: ")))
+        (when (and from (plusp (length from)))
+          (let ((to (read-minibuffer-line
+                     (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+                     (format nil "Replace ~s with: " from))))
+            (when to
+              (let ((count (query-replace-buffer
+                            buffer from to
+                            (lambda (match)
+                              (query-replace-answer nil match))
+                            :start (buffer-text-offset buffer))))
+                (mini:display-message "替换了 ~d 处" count)))))))))
+
+(tbl:set-key 'com-query-replace 'global-table '((#\r :meta)))

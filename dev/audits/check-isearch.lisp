@@ -189,6 +189,21 @@
        (= 11 (input-column))
        (format nil "col=~s" (input-column)))
 
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) "foo foo foo")
+  (let ((answers (list :yes :no :yes)))
+    (check "query-replace y/n/y"
+           (= 2 (eikonal.editor.base::query-replace-buffer
+                 buffer "foo" "bar"
+                 (lambda (match)
+                   (declare (ignore match))
+                   (pop answers))))
+           (eikonal.base:buffer-text buffer))
+    (check "query-replace 结果 bar foo bar"
+           (string= (eikonal.base:buffer-text buffer) "bar foo bar")
+           (eikonal.base:buffer-text buffer))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
