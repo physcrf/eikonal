@@ -384,6 +384,17 @@
             (when (plusp (length id))
               (values id url title))))))))
 
+(defun chat-md-task-text (text)
+  "If TEXT is `[ ] task` or `[x] task`, return (VALUES T CHECKED TASK-TEXT)."
+  (let ((length (length text)))
+    (when (and (>= length 3)
+               (char= (char text 0) #\[)
+               (char= (char text 2) #\])
+               (member (char text 1) '(#\Space #\x #\X)))
+      (values t
+              (not (null (member (char text 1) '(#\x #\X))))
+              (chat-md-trim (subseq text 3))))))
+
 (defun chat-md-block (line)
   "把非围栏的一行解析成一个块（见文件头）。"
   (let ((trimmed (chat-md-trim line)))
@@ -405,8 +416,14 @@
             ((and (plusp (length trimmed)) (char= (char trimmed 0) #\>))
              (list :kind :quote :source line
                    :runs (chat-md-inline (chat-md-quote-content trimmed))))
-            (bullet-p (list :kind :bullet :marker bullet-marker :source line
-                            :runs (chat-md-inline bullet-text)))
+            (bullet-p
+             (multiple-value-bind (task-p task-checked task-text)
+                 (chat-md-task-text bullet-text)
+               (if task-p
+                   (list :kind :task :checked task-checked :marker bullet-marker
+                         :source line :runs (chat-md-inline task-text))
+                   (list :kind :bullet :marker bullet-marker :source line
+                         :runs (chat-md-inline bullet-text)))))
             (numbered-p (list :kind :numbered :marker numbered-marker :source line
                               :runs (chat-md-inline numbered-text)))
             (t (list :kind :text :source line
@@ -658,6 +675,12 @@ wrappers instead of canonical markers."
     (:quote
      (format nil "> ~a" (chat-md-serialize-runs (getf block :runs)
                                                 :preserve-source preserve-source)))
+    (:task
+     (format nil "~a [~a] ~a"
+             (or (getf block :marker) "-")
+             (if (getf block :checked) "x" " ")
+             (chat-md-serialize-runs (getf block :runs)
+                                     :preserve-source preserve-source)))
     (:table (chat-md-serialize-table block))
     (:link-definition
      (format nil "[~a]: ~a~@[ \"~a\"~]"

@@ -378,6 +378,19 @@
                 (search "[a][a]"
                         (eikonal.document:document-serialize document :markdown))))))
 
+(check "任务列表：[x]/[ ] 解析成 task 块，渲染带复选框"
+       (let* ((source (format nil "- [x] done~%- [ ] todo"))
+              (document (eikonal.document:document-parse source :markdown))
+              (blocks (eikonal.chat:markdown-document-blocks document))
+              (plain (eikonal.document:document-plain-text document)))
+         (and (eq (getf (first blocks) :kind) :task)
+              (eq (getf (first blocks) :checked) t)
+              (eq (getf (second blocks) :checked) nil)
+              (search "☑" plain)
+              (search "☐" plain)
+              (string= source
+                       (eikonal.document:document-serialize document :markdown)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

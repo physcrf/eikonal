@@ -85,6 +85,11 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                           line :attributes '(:code t))))))
     (:heading
      (markdown-line-nodes (markdown-run-nodes (getf block :runs) :bold t)))
+    (:task
+     (markdown-line-nodes
+      (append (list (eikonal.document:make-text-run
+                     (if (getf block :checked) "☑ " "☐ ")))
+              (markdown-run-nodes (getf block :runs)))))
     (:bullet
      (markdown-line-nodes
       (append (list (eikonal.document:make-text-run "• "))
