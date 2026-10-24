@@ -1,6 +1,6 @@
 # eikonal 文档模型（Document Model）
 
-> 2026-10-23。**Phase 0、Phase 1、Phase 2 已实现；Phase 3 进行中（第一步已落地）。**
+> 2026-10-24。**Phase 0–5 已实现**（编辑区仍按 Cluffer 行画，是过渡）。
 > `eikonal.document`
 > 已有 node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
 > 实现了节点与位置的投影，并且**可写**（插入/删除/替换都落到 Cluffer 编辑）；
@@ -347,7 +347,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - **`.eik` 的形式不变**（仍是 `(eikonal.base:document 元素…)`），所以已有文件照常
   可读；变的是它从哪一层投影出来。
 
-### Phase 3：renderer 统一
+### Phase 3：renderer 统一（面板默认 document 已完成）
 
 **进行中（2026-10-23 第一步）。**
 
@@ -423,7 +423,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   撤销被命令事务覆盖。
 - 只剩：直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
 
-### Phase 5：chat document + 插件 API v2（聊天面板已默认 document）
+### Phase 5：chat document + 插件 API v2（聊天/帮助均已默认 document）
 
 Markdown 先做了**写入端 pilot**：`CHAT-MD-SERIALIZE-BLOCKS` 把解析出的块/run 写回
 Markdown（属性→规范标记、连续代码行→一个围栏、表格对齐→分隔行），

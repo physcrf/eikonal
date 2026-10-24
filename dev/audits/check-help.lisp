@@ -11,6 +11,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-help-audit/")
 (handler-bind ((warning #'muffle-warning)) (ql:quickload "eikonal.editor" :silent t))
+;; 这一组验帮助缓冲区里的键盘命令；document 默认视图单独验。
+(setf eikonal.editor.base::*help-document-view-p* nil)
 
 (defparameter *frame* nil)
 (eikonal.clim.sys:make-process
@@ -435,6 +437,28 @@
 (push-key #\q)
 (wait-until (lambda () (null (help-buffer))) :seconds 10)
 (check "q 关掉了帮助缓冲区" (null (help-buffer)))
+
+;;; 默认 document 视图：帮助主题打开帮助 document 窗口。
+(let ((eikonal.editor.base::*help-document-view-p* t))
+  (eikonal.editor.base::help-show-topic
+   '(:function eikonal.editor.base::com-find-file)
+   :frame *frame*)
+  (check "帮助默认打开 document 窗口"
+         (let ((window eikonal.editor.base::*help-document-window*))
+           (and window
+                (typep window 'eikonal.editor.base::document-window)
+                (typep (eikonal.editor.base::document-window-source window)
+                       'eikonal.editor.base::help-buffer)))
+         (format nil "window=~s source=~s help=~s"
+                 eikonal.editor.base::*help-document-window*
+                 (and eikonal.editor.base::*help-document-window*
+                      (eikonal.editor.base::document-window-source
+                       eikonal.editor.base::*help-document-window*))
+                 (help-buffer)))
+  (when eikonal.editor.base::*help-document-window*
+    (ignore-errors
+     (eikonal.clim:frame-exit eikonal.editor.base::*help-document-window*))
+    (setf eikonal.editor.base::*help-document-window* nil)))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

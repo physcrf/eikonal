@@ -1,11 +1,9 @@
 # eikonal 设计框架与路线图
 
-> 2026-10-23。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
-> document 模型 Phase 0（`eikonal.document` 协议 + 缓冲区 document 后端）、Phase 1
-> （kill ring 存 fragment、公式/图片/富文本跨缓冲区）、Phase 2（注解协议可写、
-> `.eik` 从 document 层序列化）已落地；Phase 3 的 renderer 注册表、document 绘制
-> 与只读 document 窗口也已完成；Phase 4 的事务与 document 级撤销已在
-> `SIMPLE-DOCUMENT` 上落地（编辑区删除已迁移、插入仍走 Cluffer undo），公共 API 已升到
+> 2026-10-24。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
+> document 模型 Phase 0–5 已落地：协议/缓冲区后端、kill ring fragment、注解读写与
+> `.eik`、renderer/Document 窗口、命令级事务与 document undo、聊天/帮助默认 document
+> 视图与 API v2。编辑区仍按 Cluffer 行画，是过渡；公共 API 已升到
 > v2（document/渲染器），细节状态以
 > [local-progress.md](local-progress.md) 和代码为准。
 >
@@ -312,7 +310,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 167 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ◐（renderer 注册表 + `DRAW-DOCUMENT`（按行块级排版 + 软换行）+ 编辑区共用绘制原语 + 27 项审计；只读 document 窗口 + 33 项审计（含跟随底部与 Home/End 导航）；插件列表与聊天面板已默认 document view，help 面板仍可 C-c h 打开 document 窗口）、Phase 4 ✅（`SIMPLE-DOCUMENT` 事务 + 46 项审计；缓冲区删除、打字、粘贴、`.eik`/对象插入、补全、大小写、空白命令与聊天输入已走 document 写路径；每个命令一个 document 事务，事务在 Cluffer 四个原始编辑上记录逆操作，成功/出错都提交，连续打字合并；C-_/重做走 document 栈，无 document 历史时回落到 Cluffer）、Phase 5 ◐（API v2 + message-node/会话 document + Markdown run 化 + 流式 live 节点（含 reasoning）+ 31 项审计；聊天面板已默认消费节点（字符级光标/选区与复制（鼠标 + 方向键）、过程消息折叠、点击/拖动；help 面板仍走富文本视图）；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 167 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ✅（renderer 注册表 + `DRAW-DOCUMENT`（按行块级排版 + 软换行）+ 编辑区共用绘制原语 + 27 项审计；只读 document 窗口 + 33 项审计（含跟随底部与 Home/End 导航）；插件列表、聊天面板与帮助都默认 document view（帮助开独立 document 窗口，`*HELP-DOCUMENT-VIEW-P*` 可退回缓冲区视图）；编辑区仍按 Cluffer 行画，是过渡）、Phase 4 ✅（`SIMPLE-DOCUMENT` 事务 + 46 项审计；缓冲区删除、打字、粘贴、`.eik`/对象插入、补全、大小写、空白命令与聊天输入已走 document 写路径；每个命令一个 document 事务，事务在 Cluffer 四个原始编辑上记录逆操作，成功/出错都提交，连续打字合并；C-_/重做走 document 栈，无 document 历史时回落到 Cluffer）、Phase 5 ✅（API v2 + message-node/会话 document + Markdown run 化 + 流式 live 节点（含 reasoning）+ 31 项审计；聊天面板默认消费节点（字符级光标/选区、方向键/行首行尾/按词/逐段、mark/全选、鼠标拖动、复制、折叠、isearch 高亮、Markdown 导出）；帮助 document 窗口支持链接与历史键；见 [document-model.md](document-model.md) |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |

@@ -1094,6 +1094,10 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
         (base:note-buffer-saved buffer)
         buffer))))
+(defvar *help-document-view-p* t
+  "When true, HELP-SHOW-TOPIC presents the help in a document window by default.
+Tests bind it to NIL to exercise the legacy in-buffer help keys.")
+
 (defvar *help-document-window* nil
   "最近打开的帮助 document 窗口；帮助内容变化时复用它。")
 
@@ -1112,6 +1116,12 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
           frame)
         (setf *help-document-window*
               (open-document-window buffer :title "*Help Document*")))))
+
+(defun help-present-buffer (buffer)
+  "Show BUFFER according to *HELP-DOCUMENT-VIEW-P*."
+  (if *help-document-view-p*
+      (help-show-document-window buffer)
+      (show-buffer buffer)))
 
 (defun help-show-topic (topic &key (record t)
                                   (frame eikonal.clim:*application-frame*))
@@ -1132,7 +1142,7 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     ;; 帮助要看得见、也要接得住键：把字从聊天输入框/输出面板交回编辑区。
     (setf (frame-chat-input-active frame) nil
           (frame-chat-transcript-active frame) nil)
-    (show-buffer buffer frame)
+    (help-present-buffer buffer)
     buffer))
 
 (defmacro with-help-errors ((&key (label "帮助出错")) &body body)
@@ -1841,7 +1851,7 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
           (push (help-current-topic buffer) (help-forward-stack buffer)))
         (setf (help-current-topic buffer) topic)
         (help-render-output buffer (help-render-topic topic))
-        (show-buffer buffer)
+        (help-present-buffer buffer)
         t))))
 
 (defun help-history-forward (buffer)
@@ -1853,7 +1863,7 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
           (push (help-current-topic buffer) (help-back-stack buffer)))
         (setf (help-current-topic buffer) topic)
         (help-render-output buffer (help-render-topic topic))
-        (show-buffer buffer)
+        (help-present-buffer buffer)
         t))))
 
 (define-command (com-help-back :name "Help go back"
