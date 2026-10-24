@@ -358,6 +358,26 @@
                 (string= source
                          (eikonal.document:document-serialize document :markdown))))))
 
+(check "引用式链接：定义、解析与源文本"
+       (let* ((source (format nil "[a]: https://x~%~%[a][a]"))
+              (document (eikonal.document:document-parse source :markdown))
+              (blocks (eikonal.chat:markdown-document-blocks document))
+              (definition (find :link-definition blocks :key (lambda (block)
+                                                                 (getf block :kind))))
+              (text-block (find :text blocks :key (lambda (block)
+                                                    (getf block :kind))))
+              (run (first (getf text-block :runs))))
+         (and (string= "a" (getf definition :id))
+              (string= "https://x" (getf definition :url))
+              (string= "a" (getf run :link-ref))
+              (string= "https://x" (getf run :link))
+              (string= source
+                       (eikonal.document:document-serialize document :markdown))
+              (progn
+                (eikonal.chat:markdown-document-mark-block-edited document 2)
+                (search "[a][a]"
+                        (eikonal.document:document-serialize document :markdown))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

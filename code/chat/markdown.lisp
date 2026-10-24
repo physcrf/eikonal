@@ -189,25 +189,41 @@
                    (progn (write-char character buffer)
                           (write-char character raw-buffer)
                           (incf i)))))
-            ;; 链接 [文字](URL)：文字还可以有 `代码` / **加粗**，一律带上 :LINK。
+            ;; 链接 [文字](URL) / 引用式 [文字][ID]：文字可带行内标记。
             ((char= character #\[)
              (let* ((close (position #\] string :start (1+ i) :end end))
                     (open (and close (< (1+ close) end)
                                (char= (char string (1+ close)) #\()))
                     (url-close (and open
-                                    (position #\) string :start (+ close 2) :end end))))
-               (if (and close open url-close)
-                   (let ((label (subseq string (1+ i) close))
-                         (url (subseq string (+ close 2) url-close)))
-                     (inner 0 (length label)
-                            (list* :link url attributes)
-                            label
-                            (list* (cons "[" (format nil "](~a)" url))
-                                   wrappers))
-                     (setf i (1+ url-close)))
-                   (progn (write-char character buffer)
-                          (write-char character raw-buffer)
-                          (incf i)))))
+                                    (position #\) string :start (+ close 2) :end end)))
+                    (ref-open (and close (not open) (< (1+ close) end)
+                                   (char= (char string (1+ close)) #\[)))
+                    (ref-close (and ref-open
+                                    (position #\] string :start (+ close 2) :end end))))
+               (cond
+                 ((and close open url-close)
+                  (let ((label (subseq string (1+ i) close))
+                        (url (subseq string (+ close 2) url-close)))
+                    (inner 0 (length label)
+                           (list* :link url attributes)
+                           label
+                           (list* (cons "[" (format nil "](~a)" url))
+                                  wrappers))
+                    (setf i (1+ url-close))))
+                 ((and close ref-open ref-close)
+                  (let* ((label (subseq string (1+ i) close))
+                         (raw-ref (subseq string (+ close 2) ref-close))
+                         (ref (if (zerop (length raw-ref)) label raw-ref)))
+                    (inner 0 (length label)
+                           (list* :link-ref ref attributes)
+                           label
+                           (list* (cons "[" (format nil "][~a]" raw-ref))
+                                  wrappers))
+                    (setf i (1+ ref-close))))
+                 (t
+                  (write-char character buffer)
+                  (write-char character raw-buffer)
+                  (incf i)))))
             ;; 自动链接 <https://...> / <mailto:...>
             ((char= character #\<)
              (let* ((close (position #\> string :start (1+ i) :end end))
@@ -342,14 +358,45 @@
         (when (every #'identity aligns)
           (values header aligns))))))
 
+(defun chat-md-link-definition-p (line)
+  "If LINE is `[id]: url \"title\"`, return (VALUES ID URL TITLE)."
+  (let* ((trimmed (chat-md-trim line))
+         (length (length trimmed)))
+    (when (and (plusp length) (char= (char trimmed 0) #\[))
+      (let ((close (position #\] trimmed :start 1)))
+        (when (and close (< (1+ close) length)
+                   (char= (char trimmed (1+ close)) #\:))
+          (let* ((id (subseq trimmed 1 close))
+                 (rest (chat-md-trim (subseq trimmed (1+ close))))
+                 (rest (if (and (plusp (length rest))
+                                (char= (char rest 0) #\:))
+                           (chat-md-trim (subseq rest 1))
+                           rest))
+                 (space (position-if (lambda (character)
+                                       (member character '(#\Space #\Tab)))
+                                     rest))
+                 (url (if space (subseq rest 0 space) rest))
+                 (title (and space
+                             (chat-md-trim (subseq rest space))
+                             (let ((title (chat-md-trim (subseq rest space))))
+                               (when (>= (length title) 2)
+                                 (subseq title 1 (1- (length title))))))))
+            (when (plusp (length id))
+              (values id url title))))))))
+
 (defun chat-md-block (line)
   "把非围栏的一行解析成一个块（见文件头）。"
   (let ((trimmed (chat-md-trim line)))
-    (multiple-value-bind (heading-level heading-text) (chat-md-heading trimmed)
+    (multiple-value-bind (definition-id definition-url definition-title)
+        (chat-md-link-definition-p trimmed)
+      (multiple-value-bind (heading-level heading-text) (chat-md-heading trimmed)
       (multiple-value-bind (bullet-p bullet-marker bullet-text) (chat-md-bullet trimmed)
         (multiple-value-bind (numbered-p numbered-marker numbered-text)
             (chat-md-numbered trimmed)
           (cond
+            (definition-id
+             (list :kind :link-definition :id definition-id :url definition-url
+                   :title definition-title :source line))
             ((zerop (length trimmed)) (list :kind :blank :source ""))
             ((chat-md-rule-p trimmed) (list :kind :rule :source line))
             (heading-level (list :kind :heading :level heading-level
@@ -363,7 +410,7 @@
             (numbered-p (list :kind :numbered :marker numbered-marker :source line
                               :runs (chat-md-inline numbered-text)))
             (t (list :kind :text :source line
-                     :runs (chat-md-inline line)))))))))
+                     :runs (chat-md-inline line))))))))))
 
 (defun chat-md-indented-line-p (line)
   "True for a line indented by four spaces or one tab."
@@ -471,7 +518,28 @@
                (end (+ start (length source))))
           (push (list* :source-start start :source-end end block) annotated)
           (setf offset end)))
-      (nreverse annotated))))
+      (let* ((annotated (nreverse annotated))
+             (definitions
+               (loop for block in annotated
+                     when (eq (getf block :kind) :link-definition)
+                       collect (cons (getf block :id) (getf block :url)))))
+        (mapcar (lambda (block)
+                  (let ((runs (getf block :runs)))
+                    (if runs
+                        (list* :runs
+                               (mapcar (lambda (run)
+                                         (let ((ref (getf run :link-ref)))
+                                           (if (and ref (not (getf run :link)))
+                                               (let ((url (cdr (assoc ref definitions
+                                                                       :test #'string=))))
+                                                 (if url
+                                                     (list* :link url run)
+                                                     run))
+                                               run)))
+                                       runs)
+                               block)
+                        block)))
+                annotated)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 反向：块/run -> Markdown（round-trip 的写入端）
@@ -521,8 +589,10 @@ wrappers instead of canonical markers."
                (setf body (concatenate 'string (car wrapper) body (cdr wrapper))))
              body)))
         (progn
-          (when (getf run :link)
-            (setf body (format nil "[~a](~a)" body (getf run :link))))
+          (cond ((getf run :link)
+                 (setf body (format nil "[~a](~a)" body (getf run :link))))
+                ((getf run :link-ref)
+                 (setf body (format nil "[~a][~a]" body (getf run :link-ref)))))
           (when (getf run :strikethrough)
             (setf body (concatenate 'string "~~" body "~~")))
           (let ((bold (getf run :bold))
@@ -589,6 +659,9 @@ wrappers instead of canonical markers."
      (format nil "> ~a" (chat-md-serialize-runs (getf block :runs)
                                                 :preserve-source preserve-source)))
     (:table (chat-md-serialize-table block))
+    (:link-definition
+     (format nil "[~a]: ~a~@[ \"~a\"~]"
+             (getf block :id) (getf block :url) (getf block :title)))
     (:code (getf block :text))
     (:indented-code
      (with-output-to-string (out)
