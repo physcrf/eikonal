@@ -992,6 +992,15 @@
                   (eikonal.document::builtin-document-object-kind-p kind))
                 '(:plain-text :rich-text :math-formula :link :image))))
 
+(check "带样式的 text-run kind 是 :RICH-TEXT，裸文本是 :PLAIN-TEXT"
+       (and (eq (eikonal.document:document-object-kind
+                 (eikonal.document:make-text-run
+                  "x" :attributes '(:bold t)))
+                :rich-text)
+            (eq (eikonal.document:document-object-kind
+                 (eikonal.document:make-text-run "x"))
+                :plain-text)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------

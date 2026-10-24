@@ -84,7 +84,7 @@ Derived/Cache 单独一层：语法分析、Markdown 渲染、布局测量、搜
 | 对象 | 类 | kind |
 | --- | --- | --- |
 | 纯文本 | `text-run` | `:plain-text` |
-| 富文本 | `eikonal.rich-text:rich-text`（继承 `rich-text-object`） | `:rich-text` |
+| 富文本 | 带样式属性的 `text-run`，或 `eikonal.rich-text:rich-text`（继承 `rich-text-object`） | `:rich-text` |
 | 数学公式 | `eikonal.math:formula`（继承 `math-formula-object`） | `:math-formula` |
 | 链接 | `link-object` + `make-link` | `:link` |
 | 图片 | `eikonal.image:image-object`（继承 `image-object`） | `:image` |

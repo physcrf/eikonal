@@ -75,8 +75,16 @@ classes through DOCUMENT-OBJECT-KIND.")
 the five named kinds.")
   (:method ((object t)) nil))
 
+(defparameter *rich-text-attributes*
+  '(:bold :italic :code :strikethrough :text-style :ink :background-ink)
+  "Text-run attributes that make it rich text rather than plain text.")
+
 (defmethod document-object-kind ((object text-run))
-  :plain-text)
+  "A run with visual attributes is rich text; bare characters are plain text."
+  (if (some (lambda (key) (getf (node-attributes object) key))
+            *rich-text-attributes*)
+      :rich-text
+      :plain-text))
 
 (defmethod document-object-kind ((object rich-text-object))
   :rich-text)
