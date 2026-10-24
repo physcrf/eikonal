@@ -236,6 +236,124 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
   (chat-transcript-buffer-redraw frame pane)
   line)
 
+(defun isearch-history-document-find (messages query origin direction)
+  "Find the next message whose text contains QUERY, wrapping around."
+  (let* ((count (length messages))
+         (step (if (eq direction :backward) -1 1)))
+    (when (plusp count)
+      (loop for offset from 0 below count
+            for index = (mod (+ origin (* step offset)) count)
+            for text = (chat:chat-message-text (nth index messages))
+            when (search query text :test #'char-equal)
+              do (return index)))))
+
+(defun isearch-history-document-show (frame pane index)
+  "Select message INDEX in the document view and scroll its box into sight."
+  (setf (chat-transcript-document-anchor pane) index
+        (chat-transcript-document-point pane) index
+        (chat-transcript-document-follow-p pane) nil)
+  (let ((box (find index (chat-transcript-document-boxes pane)
+                   :key #'first)))
+    (when box
+      (setf (chat-transcript-document-scroll pane)
+            (max 0 (- (fourth box) 40)))))
+  (when (eikonal.clim:sheet-grafted-p pane)
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+  index)
+
+(defun isearch-history-document (frame direction)
+  "Incremental search over message texts; selection/scroll show the hit."
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
+         (session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (messages (and session (chat:chat-session-messages session))))
+    (unless (and pane messages (plusp (length messages)))
+      (eikonal.clim:beep)
+      (return-from isearch-history-document nil))
+    (let* ((count (length messages))
+           (original-point (chat-transcript-document-point pane))
+           (original-anchor (chat-transcript-document-anchor pane))
+           (original-scroll (chat-transcript-document-scroll pane))
+           (original-follow (chat-transcript-document-follow-p pane))
+           (origin (cond (original-point original-point)
+                         ((eq direction :backward) (1- count))
+                         (t 0)))
+           (query "")
+           (current-index nil))
+      (flet ((isearch-abort ()
+               (setf (chat-transcript-document-point pane) original-point
+                     (chat-transcript-document-anchor pane) original-anchor
+                     (chat-transcript-document-scroll pane) original-scroll
+                     (chat-transcript-document-follow-p pane) original-follow)
+               (when (eikonal.clim:sheet-grafted-p pane)
+                 (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+               (mini:display-message "Quit")))
+        (mini:display-message "I-search~:[ forward~; backward~]: "
+                              (eq direction :backward))
+        (handler-case
+            (loop
+              (let ((raw (eikonal.clim:read-gesture :stream (isearch-pane frame))))
+                (cond
+                  ((or (isearch-gesture-char-p raw #\Return)
+                       (isearch-gesture-char-p raw #\Newline)
+                       (eq (gesture-char-or-key-name raw) :return))
+                   (when current-index
+                     (chat-transcript-buffer-focus frame :line 0 :column 0))
+                   (mini:display-message "")
+                   (return t))
+                  ((or (isearch-gesture-char-p raw #\Escape)
+                       (eq (gesture-char-or-key-name raw) :escape))
+                   (isearch-abort)
+                   (return nil))
+                  ((or (isearch-control-key-p raw #\s)
+                       (isearch-control-key-p raw #\r))
+                   (setf direction (if (isearch-control-key-p raw #\s)
+                                       :forward :backward))
+                   (when (plusp (length query))
+                     (let ((start (if current-index
+                                      (mod (+ current-index
+                                              (if (eq direction :backward) -1 1))
+                                           count)
+                                      origin)))
+                       (setf current-index
+                             (isearch-history-document-find messages query start
+                                                            direction))
+                       (when current-index
+                         (isearch-history-document-show frame pane current-index))))
+                   (mini:display-message "I-search~:[ forward~; backward~]: ~a"
+                                        (eq direction :backward) query))
+                  ((or (isearch-gesture-char-p raw #\Backspace)
+                       (isearch-gesture-char-p raw #\Rubout)
+                       (eq (gesture-char-or-key-name raw) :backspace))
+                   (when (plusp (length query))
+                     (setf query (subseq query 0 (1- (length query))))
+                     (if (plusp (length query))
+                         (let ((index (isearch-history-document-find
+                                       messages query origin direction)))
+                           (setf current-index index)
+                           (when index
+                             (isearch-history-document-show frame pane index)))
+                         (progn
+                           (setf current-index nil)
+                           (mini:display-message
+                            "I-search~:[ forward~; backward~]: "
+                            (eq direction :backward))))))
+                  ((isearch-printable-p raw)
+                   (setf query (concatenate 'string query
+                                            (string (gesture-character raw))))
+                   (setf current-index
+                         (isearch-history-document-find messages query origin
+                                                       direction))
+                   (when current-index
+                     (isearch-history-document-show frame pane current-index))
+                   (mini:display-message
+                    "I-search~:[ forward~; backward~]: ~a~@[ [no match]~]"
+                    (eq direction :backward) query (null current-index)))
+                  (t
+                   (eikonal.clim:beep)))))
+          (eikonal.clim:abort-gesture ()
+            (isearch-abort)
+            nil))))))
+
 (defun isearch-history (frame direction)
   "在 FRAME 的对话历史可见行里做一次增量搜索。
 
@@ -244,6 +362,8 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (isearch-history-view frame))
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (when (and pane (chat-transcript-document-mode-p pane))
+      (return-from isearch-history (isearch-history-document frame direction)))
     (unless (and pane view session (plusp (length (chat-transcript-buffer-view-lines view))))
       (eikonal.clim:beep)
       (return-from isearch-history nil))

@@ -810,7 +810,8 @@ insertion-stack）。大小写变换也改走 `DOCUMENT-REPLACE`：按单位算�
 - `M-x show-chat-document`：把当前会话开成一个 document 窗口（builder 源）。
 
 聊天面板的 document 视图按 `DRAW-DOCUMENT` 返回的 message-node 框做**消息级选择**，
-过程消息（思考/工具调用/工具结果）默认折叠成一行摘要（`Tab` 展开选中消息）：
+过程消息（思考/工具调用/工具结果）默认折叠成一行摘要（`Tab` 展开选中消息）；
+`C-s`/`C-r` 命中消息时选中并滚到它的绘制框：
 点击/拖动、`C-c C-w` 复制、`C-x h` 全选、`Esc` 取消。还没有逐字光标。
 
 聊天面板现在**默认**用 document 视图：`CHAT-TRANSCRIPT-BUFFER-PANE` 的 display 走

@@ -58,6 +58,12 @@
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
   (finish-output))
 
+(defun document-message-at-point ()
+  (let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *frame*))
+         (index (eikonal.editor.base::chat-transcript-document-point pane))
+         (session (eikonal.editor.base::frame-chat-session *frame*)))
+    (and index session (nth index (eikonal.chat:chat-session-messages session)))))
+
 (defun line-at-point ()
   (let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *frame*))
          (view (eikonal.editor.base::chat-transcript-buffer-view pane))
@@ -101,9 +107,11 @@
 (push-return)
 (wait-until (lambda () (eikonal.editor.base::frame-chat-transcript-active *frame*)) :seconds 5)
 (check "空输入框 C-s 搜到 alpha 的历史行"
-       (let ((line (line-at-point)))
-         (and line (search "alpha" line)))
-       (line-at-point))
+       (let ((message (document-message-at-point)))
+         (and message
+              (search "alpha" (eikonal.chat:chat-message-text message))))
+       (and (document-message-at-point)
+            (eikonal.chat:chat-message-text (document-message-at-point))))
 
 ;;; 3. 对话面板里 C-r 反向搜 beta
 (push-control #\r)
@@ -113,9 +121,11 @@
 (push-return)
 (sleep 0.3)
 (check "C-r 反向搜到 beta 的历史行"
-       (let ((line (line-at-point)))
-         (and line (search "beta" line)))
-       (line-at-point))
+       (let ((message (document-message-at-point)))
+         (and message
+              (search "beta" (eikonal.chat:chat-message-text message))))
+       (and (document-message-at-point)
+            (eikonal.chat:chat-message-text (document-message-at-point))))
 
 ;;; 4. C-g 取消：回输入框，不改输入
 (eikonal.editor.base::chat-input-focus *frame*)

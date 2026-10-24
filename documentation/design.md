@@ -380,7 +380,8 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   Markdown（行内属性用规范标记、连续代码行合成围栏、表格对齐回到分隔行），
   parse→serialize→parse 的语义 round-trip 已有审计。旧的行视图仍构建，C-s/C-r 与折叠命令继续有效；聊天面板按
   message-node 的绘制框做消息级选择/复制（点击、拖动、C-c C-w、C-x h、Esc）；过程
-  消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折成一行摘要，Tab 展开/收起选中消息。剩下 help 面板的默认 document 化，以及把面板选择/折叠直接建在节点坐标上。
+  消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折成一行摘要，Tab 展开/收起选中消息；
+  `C-s`/`C-r` 历史搜索在 document 模式下直接选中命中的消息并滚到它的框。剩下 help 面板的默认 document 化，以及把面板选择/折叠直接建在节点坐标上。
 - **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。
 
