@@ -380,7 +380,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   Markdown（行内属性用规范标记、连续代码行合成围栏、表格对齐回到分隔行），
   parse→serialize→parse 的语义 round-trip 已有审计。旧的行视图仍构建，C-s/C-r 与折叠命令继续有效；聊天面板按
   message-node 的绘制框做消息级/字符级选择复制（text-run 框 + 光标/选区，点击、拖动、
-  方向键移动、Shift 方向键扩展、C-a/C-e 行首行尾、C-左/右按词、C-上/下逐段、C-SPC mark、C-x h 字符全选、C-c C-w、Esc）；过程
+  方向键移动、Shift 方向键扩展、C-a/C-e 行首行尾、C-左/右按词、C-上/下逐段、C-SPC mark、C-x h 字符全选、C-c C-w、Esc；点击后面板接管键盘焦点）；过程
   消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折成一行摘要，Tab 展开/收起选中消息；
   `C-s`/`C-r` 历史搜索在 document 模式下选中命中的消息，命中子串用字符选区高亮，
 并滚到它的框；

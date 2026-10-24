@@ -1744,6 +1744,7 @@ echo 后端）就只写目录。
                                 (and (= (first a) (first b))
                                      (< (second a) (second b)))))))
              (previous-line nil)
+             (previous-index nil)
              (result '()))
         (dolist (box boxes)
           (destructuring-bind (index start-offset end-offset x y width height line text) box
@@ -1757,12 +1758,15 @@ echo 后端）就只写目录。
                                      (min end-offset (cdr end))
                                      end-offset)))
                 (when (< local-start local-end)
-                  (when (and result (not (eql line previous-line)))
+                  (when (and result
+                           (or (not (eql index previous-index))
+                               (not (eql line previous-line))))
                     (push (string #\Newline) result))
                   (push (subseq text (- local-start start-offset)
                                 (- local-end start-offset))
                         result)
-                  (setf previous-line line))))))
+                  (setf previous-line line
+                        previous-index index))))))
         (when result
           (apply #'concatenate 'string (nreverse result)))))))
 
@@ -1830,7 +1834,7 @@ echo 后端）就只写目录。
           (setf (chat-transcript-document-anchor pane) nil
                 (chat-transcript-document-point pane) nil
                 (chat-transcript-buffer-dragging-p pane) t)
-          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          (chat-transcript-buffer-focus frame :line 0 :column 0)
           (return-from eikonal.clim:handle-event t))
         (let ((index (chat-document-node-at-pane-y pane pointer-y)))
           (cond
@@ -1848,7 +1852,7 @@ echo 后端）就只写目录。
           (setf (chat-transcript-document-mark pane) nil
                 (chat-transcript-document-caret pane) nil
                 (chat-transcript-buffer-dragging-p pane) t)
-          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          (chat-transcript-buffer-focus frame :line 0 :column 0)
           t)))
     (cond
       ((logtest (eikonal.clim:event-modifier-state event)

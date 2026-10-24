@@ -409,6 +409,18 @@
           (eikonal.editor.base::chat-document-character-selection-text pane)
           "alpha")))
 
+;;; 跨消息字符选区在消息之间加换行。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 5 10 0 100 20 0 "hello")
+          (1 0 5 10 20 100 20 0 "world"))
+        (eikonal.editor.base::chat-transcript-document-mark pane) '(0 . 1)
+        (eikonal.editor.base::chat-transcript-document-caret pane) '(1 . 3))
+  (check "跨消息字符选区带换行"
+         (string= (eikonal.editor.base::chat-document-character-selection-text pane)
+                  (format nil "ello~%wor"))))
+
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))
 (finish-output)
