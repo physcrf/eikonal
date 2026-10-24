@@ -11,7 +11,8 @@
 ;; Separate top-level form: the package has to exist before the reader sees the
 ;; qualified symbol.
 (handler-bind ((warning #'muffle-warning))
-  (eikonal.extensions:load-plugin "markdown"))
+  (eikonal.extensions:load-plugin "markdown")
+  (eikonal.extensions:load-plugin "image"))
 
 (defvar *checks* 0)
 (defvar *failures* 0)
@@ -188,6 +189,17 @@
   (check "Markdown 缓冲区规范化为 **bold**"
          (string= (eikonal.base:buffer-text buffer) "**bold**")
          (eikonal.base:buffer-text buffer)))
+
+(let ((path (merge-pathnames "../../_eikonal-fasl/md-image.png"
+                             (uiop:getcwd))))
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :if-does-not-exist :create)
+    (write-string "not-a-real-png" out))
+  (check "image 插件注册 Markdown 图片 resolver"
+         (typep (funcall eikonal.chat:*markdown-image-resolver*
+                         (namestring path) "alt")
+                'eikonal.image:image-object))
+  (ignore-errors (delete-file path)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")

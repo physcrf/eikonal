@@ -261,3 +261,16 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
 (base:define-extension "image"
     :description "图片对象：文档里的 image-object，按路径延迟解码"
     :systems ("eikonal.image"))
+
+;;; Markdown 图片：只有真实存在的本地路径才换成 image-object；远程 URL 仍显示 alt。
+(defun markdown-image-object (url alt)
+  (handler-case
+      (when (and (stringp url) (probe-file url))
+        (make-image url :alt alt))
+    (error () nil)))
+
+(let ((package (find-package "EIKONAL.CHAT")))
+  (when package
+    (let ((symbol (find-symbol "*MARKDOWN-IMAGE-RESOLVER*" package)))
+      (when symbol
+        (setf (symbol-value symbol) #'markdown-image-object)))))
