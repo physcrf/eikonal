@@ -478,3 +478,22 @@ they move over a character."
 (base:define-extension "math"
     :description "TeX 数学排版：公式对象与行内公式视图"
     :systems ("eikonal.math"))
+
+;;; Markdown `$...$`: the content is a Lisp math expression (the math object's
+;;; native form), not TeX.  TeX parsing is a separate job; expressions that do
+;;; not read as one complete Lisp form stay text.
+(defun markdown-math-object (expression)
+  (let ((*read-eval* nil)
+        (*package* (find-package '#:cl-user)))
+    (handler-case
+        (multiple-value-bind (form position)
+            (read-from-string expression)
+          (when (= position (length expression))
+            (make-math-formula form)))
+      (error () nil))))
+
+(let ((package (find-package "EIKONAL.CHAT")))
+  (when package
+    (let ((symbol (find-symbol "*MARKDOWN-MATH-RESOLVER*" package)))
+      (when symbol
+        (setf (symbol-value symbol) #'markdown-math-object)))))

@@ -12,7 +12,8 @@
 ;; qualified symbol.
 (handler-bind ((warning #'muffle-warning))
   (eikonal.extensions:load-plugin "markdown")
-  (eikonal.extensions:load-plugin "image"))
+  (eikonal.extensions:load-plugin "image")
+  (eikonal.extensions:load-plugin "math"))
 
 (defvar *checks* 0)
 (defvar *failures* 0)
@@ -169,6 +170,15 @@
   (check "toggle task 再切回 [ ]"
          (string= (eikonal.base:buffer-text buffer) "- [ ] task")
          (eikonal.base:buffer-text buffer)))
+
+(check "Math 插件注册 $...$ resolver"
+       (let* ((document (eikonal.api:document-parse "$(= x 1)$" :markdown))
+              (node (find-if (lambda (node)
+                               (typep node 'eikonal.document:inline-object))
+                             (eikonal.document:document-nodes document))))
+         (and node
+              (typep (eikonal.document:node-object node)
+                     'eikonal.math:formula))))
 
 (check "M-x preview 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-preview))
