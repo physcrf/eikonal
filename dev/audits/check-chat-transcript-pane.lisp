@@ -26,6 +26,24 @@
          (typep (eikonal.chat:chat-session-document session)
                 'eikonal.document:simple-document))
 
+  ;; document 模式的消息级选择/复制：框 -> 消息下标，选区文本。
+  (setf (eikonal.editor.base::chat-transcript-document-boxes pane)
+        '((0 nil 0 0 100 20) (1 nil 0 20 100 30)))
+  (check "document 框反查消息下标"
+         (eql (first (eikonal.editor.base::chat-document-node-at-y pane 25)) 1))
+  (setf (eikonal.editor.base::chat-transcript-document-anchor pane) 0
+        (eikonal.editor.base::chat-transcript-document-point pane) 1)
+  (let ((text (eikonal.editor.base::chat-transcript-document-selection-text
+               pane session)))
+    (check "document 选区复制两条消息"
+           (and text (search "问题" text) (search "思考内容" text))
+           text))
+  (setf (eikonal.editor.base::chat-transcript-document-anchor pane) nil
+        (eikonal.editor.base::chat-transcript-document-point pane) nil
+        (eikonal.editor.base::chat-transcript-document-boxes pane) nil)
+
+  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
+  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (lines (eikonal.editor.base::chat-transcript-buffer-view-lines view)))
     (setf (eikonal.editor.base::chat-transcript-buffer-view pane) view
@@ -119,6 +137,8 @@
   (eikonal.chat:chat-append-message session :assistant markdown :kind :text :final-p t)
   (setf (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
+  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view))
          (runs (eikonal.editor.base::chat-transcript-buffer-view-line-runs view))
@@ -187,6 +207,8 @@
   (setf (eikonal.chat:chat-session-state session) :running
         (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
+  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (text (eikonal.editor.base::chat-transcript-buffer-view-text view))
          (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view)))
@@ -250,6 +272,8 @@
   (setf (eikonal.chat:chat-session-state session) :running
         (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
+  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view))
          (fold-lines (loop for index from 0 below (length metas)

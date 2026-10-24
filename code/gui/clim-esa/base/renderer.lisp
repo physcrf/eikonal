@@ -379,6 +379,7 @@ ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成�
 排，不受这里的 WIDTH 影响）。"
   (let* ((annotations (or annotations
                           (eikonal.document:document-annotations document)))
+         (boxes '())
          (default-style (eikonal.clim:medium-text-style stream))
          (default-height (eikonal.clim:text-style-height default-style stream))
          (line-items '())              ; 这一行待画的东西（倒序）
@@ -483,9 +484,12 @@ ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成�
                       (multiple-value-bind (block-width block-ascent block-descent)
                           (node-metrics node stream context)
                         (declare (ignore block-descent))
+                        (push (list index node line-x line-top
+                                    block-width block-ascent)
+                              boxes)
                         (render-node node stream context line-x
                                      (+ line-top block-ascent))
                         (setf max-width (max max-width block-width))
                         (incf line-top block-ascent))))))
         (flush)
-        (values max-width (- line-top y))))))
+        (values max-width (- line-top y) (nreverse boxes))))))

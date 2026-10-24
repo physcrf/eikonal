@@ -952,14 +952,21 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 再按一次 Escape 才回编辑区。"
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
-    (if (and pane
-             (chat-transcript-buffer-shown-p frame)
-             (chat-transcript-buffer-anchor-line pane))
-        (progn
-          (setf (chat-transcript-buffer-anchor-line pane) nil)
-          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
-          (mini:display-message "已取消选区。"))
-        (chat-input-focus frame))))
+    (cond
+      ((and pane
+            (chat-transcript-document-mode-p pane)
+            (chat-transcript-document-anchor pane))
+       (setf (chat-transcript-document-anchor pane) nil
+             (chat-transcript-document-point pane) nil)
+       (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+       (mini:display-message "已取消选区。"))
+      ((and pane
+            (chat-transcript-buffer-shown-p frame)
+            (chat-transcript-buffer-anchor-line pane))
+       (setf (chat-transcript-buffer-anchor-line pane) nil)
+       (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+       (mini:display-message "已取消选区。"))
+      (t (chat-input-focus frame)))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-ignore
                               :name "Ignore the key"

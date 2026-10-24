@@ -161,7 +161,12 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    (document-scroll :initform 0 :accessor chat-transcript-document-scroll)
    (document-content-height :initform 0
                             :accessor chat-transcript-document-content-height)
-   (document-follow :initform t :accessor chat-transcript-document-follow-p))
+   (document-follow :initform t :accessor chat-transcript-document-follow-p)
+   ;; draw-document 记下的每个 message-node 的框 (index node x y width height)；
+   ;; document 模式按消息选择/复制，鼠标 y 在这里反查。
+   (document-boxes :initform nil :accessor chat-transcript-document-boxes)
+   (document-anchor :initform nil :accessor chat-transcript-document-anchor)
+   (document-point :initform nil :accessor chat-transcript-document-point))
   (:default-initargs
    :background eikonal.clim:+white+
    :text-style *info-pane-text-style*
@@ -1241,7 +1246,19 @@ echo 后端）就只写目录。
             t))))))
 
 (defun chat-transcript-buffer-select-all (frame)
-  "选中整份视图文本。"
+  "选中整份视图文本（document 模式选中全部消息）。"
+  (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+    (when (and pane (chat-transcript-document-mode-p pane))
+      (let* ((session (frame-chat-session frame))
+             (document (and session (chat:chat-session-document session)))
+             (count (and document
+                         (length (eikonal.document:document-nodes document)))))
+        (when (and count (plusp count))
+          (setf (chat-transcript-document-anchor pane) 0
+                (chat-transcript-document-point pane) (1- count))
+          (when (eikonal.clim:sheet-grafted-p pane)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          (return-from chat-transcript-buffer-select-all t)))))
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (or (chat-transcript-buffer-view pane)
                              (build-chat-transcript-buffer-view frame)))))
@@ -1297,17 +1314,43 @@ echo 后端）就只写目录。
                      (when (< line end-line)
                        (write-char #\Newline out)))))))))
 
+(defun chat-transcript-document-selection-text (pane &optional session)
+  "document 模式下选中消息的纯文本；没有选区时当前消息；都没有给 NIL。"
+  (let* ((frame (and (null session) (eikonal.clim:pane-frame pane)))
+         (session (or session
+                      (and (typep frame 'eikonal) (frame-chat-session frame)))))
+    (when session
+      (let* ((document (chat:chat-session-document session))
+             (nodes (coerce (eikonal.document:document-nodes document) 'list))
+             (range (or (chat-document-selection-range pane)
+                        (let ((point (chat-transcript-document-point pane)))
+                          (and point (cons point point))))))
+        (when range
+          (with-output-to-string (out)
+            (loop for index from (car range) to (cdr range)
+                  do (let ((node (nth index nodes)))
+                       (when node
+                         (write-string (eikonal.document:node-plain-text node) out)
+                         (unless (= index (cdr range))
+                           (write-string (format nil "~%~%") out)))))))))))
+
+(defun chat-transcript-current-line-text (pane view line)
+  (and view line
+       (aref (chat-transcript-buffer-view-lines view)
+             (max 0 (min line (1- (length (chat-transcript-buffer-view-lines
+                                           view))))))))
+
 (defun chat-transcript-buffer-copy (frame)
-  "把选区（没有选区时当前行）放进系统剪贴板。"
+  "把选区（没有选区时当前行/当前消息）放进系统剪贴板。"
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (view (and pane (chat-transcript-buffer-view pane)))
          (line (and pane (chat-transcript-buffer-point-line pane)))
-         (text (or (and pane (chat-transcript-buffer-selection-text pane))
-                   (and view line
-                        (aref (chat-transcript-buffer-view-lines view)
-                              (max 0 (min line (1- (length
-                                                    (chat-transcript-buffer-view-lines view))))))))))
-    (if (and pane text (plusp (length text)))
+         (text (and pane
+                    (if (chat-transcript-document-mode-p pane)
+                        (chat-transcript-document-selection-text pane)
+                        (or (chat-transcript-buffer-selection-text pane)
+                            (chat-transcript-current-line-text pane view line))))))
+    (if (and text (plusp (length text)))
         (progn
           ;; 进全局 kill ring：C-c C-w 复制出来的正文随后可以在输入框或编辑区 C-y
           ;; 粘回去。环变化钩子顺手把它发布到系统剪贴板（见 DELETE-TABLE.LISP）。
@@ -1358,10 +1401,53 @@ echo 后端）就只写目录。
               (chat-transcript-buffer-redraw frame pane)
               t)))))))
 
+(defun chat-document-node-at-y (pane y)
+  "Y（document 坐标系，从内容顶部算）落在哪个 message-node 的框里。"
+  (let ((boxes (chat-transcript-document-boxes pane)))
+    (find-if (lambda (box)
+               (destructuring-bind (index node x box-y width height) box
+                 (declare (ignore index node x width))
+                 (and (<= box-y y) (< y (+ box-y height)))))
+             boxes)))
+
+(defun chat-document-node-at-pane-y (pane pane-y)
+  "把窗格坐标 PANE-Y 换成 document 坐标，返回命中的消息节点下标。"
+  (let ((box (chat-document-node-at-y
+              pane
+              (+ (- pane-y +chat-transcript-vertical-margin+)
+                 (chat-transcript-document-scroll pane)))))
+    (and box (first box))))
+
+(defun chat-document-selection-range (pane)
+  "document 模式的消息下标区间 (START . END)，没有选区给 NIL。"
+  (let ((anchor (chat-transcript-document-anchor pane))
+        (point (chat-transcript-document-point pane)))
+    (when (and anchor point)
+      (cons (min anchor point) (max anchor point)))))
+
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-buffer-pane)
                                       (event eikonal.clim:pointer-button-press-event))
   "左键：落光标（Shift 时 describe 那条消息）；拖动开始选区；点折叠摘要翻框。"
   (let ((frame (eikonal.clim:pane-frame pane)))
+    (when (chat-transcript-document-mode-p pane)
+      (let* ((index (chat-document-node-at-pane-y pane
+                                                  (eikonal.clim:pointer-event-y event)))
+             (shift (logtest (eikonal.clim:event-modifier-state event)
+                             eikonal.clim.internals::+shift-key+)))
+        (cond
+          ((null index)
+           (setf (chat-transcript-document-anchor pane) nil
+                 (chat-transcript-document-point pane) nil))
+          (shift
+           (unless (chat-transcript-document-anchor pane)
+             (setf (chat-transcript-document-anchor pane) index))
+           (setf (chat-transcript-document-point pane) index))
+          (t
+           (setf (chat-transcript-document-anchor pane) index
+                 (chat-transcript-document-point pane) index)))
+        (setf (chat-transcript-buffer-dragging-p pane) t)
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+        t))
     (cond
       ((logtest (eikonal.clim:event-modifier-state event)
                 eikonal.clim.internals::+shift-key+)
@@ -1391,6 +1477,15 @@ echo 后端）就只写目录。
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-buffer-pane)
                                       (event eikonal.clim:pointer-motion-event))
   "按住左键拖：point 跟着鼠标走，选区从按下的那一格长出来。"
+  (when (and (chat-transcript-buffer-dragging-p pane)
+             (chat-transcript-document-mode-p pane))
+    (let ((index (chat-document-node-at-pane-y
+                  pane (eikonal.clim:pointer-event-y event))))
+      (when index
+        (setf (chat-transcript-document-point pane) index)
+        (eikonal.clim:redisplay-frame-pane (eikonal.clim:pane-frame pane)
+                                           pane :force-p t)))
+    (return-from eikonal.clim:handle-event t))
   (when (chat-transcript-buffer-dragging-p pane)
     (multiple-value-bind (line column)
         (chat-transcript-buffer-position-at-pane

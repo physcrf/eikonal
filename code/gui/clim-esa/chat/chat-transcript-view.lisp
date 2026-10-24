@@ -1234,14 +1234,34 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
             (setf scroll (max 0 (- (+ (chat-transcript-document-content-height pane)
                                       (* 2 +chat-transcript-vertical-margin+))
                                    pane-height))))
-          (multiple-value-bind (drawn-width height)
+          (multiple-value-bind (drawn-width height boxes)
               (eikonal.editor.base:draw-document
                (chat:chat-session-document session) pane
                :x margin
                :y (- +chat-transcript-vertical-margin+ scroll)
                :width width)
             (declare (ignore drawn-width))
-            (setf (chat-transcript-document-content-height pane) height)
+            (setf (chat-transcript-document-content-height pane) height
+                  (chat-transcript-document-boxes pane) boxes)
+            ;; 选中的消息画一圈蓝框；document 模式没有逐字光标，消息级选区足够复制
+            ;; 与后续的折叠/定位。
+            (when (and (chat-transcript-document-anchor pane)
+                       (chat-transcript-document-point pane))
+              (let* ((anchor (chat-transcript-document-anchor pane))
+                     (point (chat-transcript-document-point pane))
+                     (start (min anchor point))
+                     (end (max anchor point)))
+                (dolist (box boxes)
+                  (destructuring-bind (index node x y box-width box-height) box
+                    (declare (ignore node))
+                    (when (<= start index end)
+                      (eikonal.clim:draw-rectangle*
+                       pane
+                       (+ x 4) (+ y (- +chat-transcript-vertical-margin+ scroll) 4)
+                       (+ x box-width -4)
+                       (+ y (- +chat-transcript-vertical-margin+ scroll)
+                          box-height -4)
+                       :ink eikonal.clim:+blue+ :filled nil))))))
             (let ((limit (max 0 (- (+ height (* 2 +chat-transcript-vertical-margin+))
                                    pane-height))))
               (when (chat-transcript-document-follow-p pane)
