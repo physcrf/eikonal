@@ -297,16 +297,26 @@
                   (eikonal.document:document-serialize
                    document :markdown-canonical))))
 
-(check "标记块 edited 后忽略 :SOURCE，走规范化"
+(check "标记块 edited 后保留原标记，canonical 才规范化"
        (let* ((source "__bold__")
               (document (eikonal.document:document-parse source :markdown)))
          (and (string= source
                        (eikonal.document:document-serialize document :markdown))
               (progn
                 (eikonal.chat:markdown-document-mark-block-edited document 0)
-                (string= "**bold**"
-                         (eikonal.document:document-serialize
-                          document :markdown))))))
+                (and (string= "__bold__"
+                              (eikonal.document:document-serialize
+                               document :markdown))
+                     (string= "**bold**"
+                              (eikonal.document:document-serialize
+                               document :markdown-canonical)))))))
+
+(check "edited 块保留加粗/斜体/链接的源标记"
+       (let* ((source "**b** _i_ [l](u)")
+              (document (eikonal.document:document-parse source :markdown)))
+         (eikonal.chat:markdown-document-mark-block-edited document 0)
+         (string= source
+                  (eikonal.document:document-serialize document :markdown))))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

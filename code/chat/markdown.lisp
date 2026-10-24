@@ -81,7 +81,8 @@
            (setf i (1+ position)))
       finally (return nil))))
 
-(defun chat-md-inline (string &optional (start 0) (end (length string)) attributes)
+(defun chat-md-inline (string &optional (start 0) (end (length string)) attributes
+                                        wrappers)
   "把 STRING 的 [START,END) 解析成 run 表；ATTRIBUTES 是外层已经带上的属性。"
   (let ((runs '())
         (buffer (make-string-output-stream))
@@ -89,14 +90,18 @@
     (labels ((flush ()
                (let ((text (get-output-stream-string buffer)))
                  (when (plusp (length text))
-                   (push (list* :text text attributes) runs))))
-             (inner (first last child-attributes &optional (source string))
+                   (push (list* :text text :source-wrappers wrappers attributes) runs))))
+             (inner (first last child-attributes &optional (source string)
+                                                 child-wrappers)
                (flush)
-               (dolist (run (chat-md-inline source first last child-attributes))
+               (dolist (run (chat-md-inline source first last child-attributes
+                                            child-wrappers))
                  (push run runs)))
              (code (text)
                (flush)
-               (push (list* :text text :code t attributes) runs)))
+               (push (list* :text text :code t :source-wrappers wrappers
+                            attributes)
+                     runs)))
       (loop while (< i end) do
         (let ((character (char string i)))
           (cond
@@ -117,7 +122,10 @@
                   (< (+ i 2) end) (not (chat-md-space-char-p (char string (+ i 2)))))
              (let ((close (chat-md-scan-close string (+ i 2) end "~~" nil)))
                (if close
-                   (progn (inner (+ i 2) close (list* :strikethrough t attributes))
+                   (progn (inner (+ i 2) close
+                                 (list* :strikethrough t attributes)
+                                 string
+                                 (list* (cons "~~" "~~") wrappers))
                           (setf i (+ close 2)))
                    (progn (write-char character buffer) (incf i)))))
             ;; 加粗 **text** 或 __text__
@@ -127,7 +135,9 @@
              (let* ((marker (if (char= character #\*) "**" "__"))
                     (close (chat-md-scan-close string (+ i 2) end marker nil)))
                (if close
-                   (progn (inner (+ i 2) close (list* :bold t attributes))
+                   (progn (inner (+ i 2) close (list* :bold t attributes)
+                                 string
+                                 (list* (cons marker marker) wrappers))
                           (setf i (+ close 2)))
                    (progn (write-char character buffer) (incf i)))))
             ;; 斜体 *text* 或 _text_（`_` 只在词边界开，别把 snake_case 拆了）
@@ -138,7 +148,11 @@
                       (not (and (plusp i) (alphanumericp (char string (1- i)))))))
              (let ((close (chat-md-scan-close string (1+ i) end (string character) t)))
                (if close
-                   (progn (inner (1+ i) close (list* :italic t attributes))
+                   (progn (inner (1+ i) close (list* :italic t attributes)
+                                 string
+                                 (list* (cons (string character)
+                                              (string character))
+                                        wrappers))
                           (setf i (1+ close)))
                    (progn (write-char character buffer) (incf i)))))
             ;; 链接 [文字](URL)：文字还可以有 `代码` / **加粗**，一律带上 :LINK。
@@ -153,7 +167,9 @@
                          (url (subseq string (+ close 2) url-close)))
                      (inner 0 (length label)
                             (list* :link url attributes)
-                            label)
+                            label
+                            (list* (cons "[" (format nil "](~a)" url))
+                                   wrappers))
                      (setf i (1+ url-close)))
                    (progn (write-char character buffer) (incf i)))))
             (t (write-char character buffer) (incf i)))))
@@ -401,30 +417,39 @@
                      text)))
       (format nil "~a~a~a" delimiter body delimiter))))
 
-(defun chat-md-serialize-run (run)
-  "One inline run -> Markdown.  Attributes become the canonical markers."
+(defun chat-md-serialize-run (run &key preserve-source)
+  "One inline run -> Markdown.  With PRESERVE-SOURCE, reuse the run's original
+wrappers instead of canonical markers."
   (let* ((text (getf run :text))
          (body (if (getf run :code)
                    (chat-md-code-span text)
-                   (chat-md-escape-text text))))
-    (when (getf run :link)
-      (setf body (format nil "[~a](~a)" body (getf run :link))))
-    (when (getf run :strikethrough)
-      (setf body (concatenate 'string "~~" body "~~")))
-    (let ((bold (getf run :bold))
-          (italic (getf run :italic)))
-      (cond ((and bold italic)
-             (setf body (concatenate 'string "**_" body "_**")))
-            (bold
-             (setf body (concatenate 'string "**" body "**")))
-            (italic
-             (setf body (concatenate 'string "_" body "_")))))
-    body))
+                   (chat-md-escape-text text)))
+         (wrappers (getf run :source-wrappers)))
+    (if (and preserve-source wrappers)
+        (progn
+          (dolist (wrapper (reverse wrappers))
+            (setf body (concatenate 'string (car wrapper) body (cdr wrapper))))
+          body)
+        (progn
+          (when (getf run :link)
+            (setf body (format nil "[~a](~a)" body (getf run :link))))
+          (when (getf run :strikethrough)
+            (setf body (concatenate 'string "~~" body "~~")))
+          (let ((bold (getf run :bold))
+                (italic (getf run :italic)))
+            (cond ((and bold italic)
+                   (setf body (concatenate 'string "**_" body "_**")))
+                  (bold
+                   (setf body (concatenate 'string "**" body "**")))
+                  (italic
+                   (setf body (concatenate 'string "_" body "_")))))
+          body))))
 
-(defun chat-md-serialize-runs (runs)
+(defun chat-md-serialize-runs (runs &key preserve-source)
   (with-output-to-string (out)
     (dolist (run runs)
-      (write-string (chat-md-serialize-run run) out))))
+      (write-string (chat-md-serialize-run run :preserve-source preserve-source)
+                    out))))
 
 (defun chat-md-table-row (cells)
   (format nil "| ~{~a~^ | ~} |" cells))
@@ -449,27 +474,34 @@
   (or (and prefer-source
            (not (getf block :edited))
            (getf block :source))
-      (chat-md-serialize-block-canonical block)))
+      (chat-md-serialize-block-canonical block
+                                         :preserve-source prefer-source)))
 
-(defun chat-md-serialize-block-canonical (block)
+(defun chat-md-serialize-block-canonical (block &key preserve-source)
   (case (getf block :kind)
     (:blank "")
     (:rule "---")
-    (:text (chat-md-serialize-runs (getf block :runs)))
+    (:text (chat-md-serialize-runs (getf block :runs)
+                                   :preserve-source preserve-source))
     (:heading
      (format nil "~a ~a"
              (make-string (getf block :level) :initial-element #\#)
-             (chat-md-serialize-runs (getf block :runs))))
+             (chat-md-serialize-runs (getf block :runs)
+                                      :preserve-source preserve-source)))
     (:bullet
-     (format nil "- ~a" (chat-md-serialize-runs (getf block :runs))))
+     (format nil "- ~a" (chat-md-serialize-runs (getf block :runs)
+                                                :preserve-source preserve-source)))
     (:numbered
      (format nil "~a ~a" (getf block :marker)
-             (chat-md-serialize-runs (getf block :runs))))
+             (chat-md-serialize-runs (getf block :runs)
+                                      :preserve-source preserve-source)))
     (:quote
-     (format nil "> ~a" (chat-md-serialize-runs (getf block :runs))))
+     (format nil "> ~a" (chat-md-serialize-runs (getf block :runs)
+                                                :preserve-source preserve-source)))
     (:table (chat-md-serialize-table block))
     (:code (getf block :text))
-    (t (chat-md-serialize-runs (getf block :runs)))))
+    (t (chat-md-serialize-runs (getf block :runs)
+                               :preserve-source preserve-source))))
 
 (defun chat-md-serialize-blocks (blocks &key (prefer-source t))
   "Serialize BLOCKS back to Markdown, grouping consecutive :CODE lines into one fence."
