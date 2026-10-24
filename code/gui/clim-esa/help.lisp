@@ -1094,6 +1094,25 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
         (base:note-buffer-saved buffer)
         buffer))))
+(defvar *help-document-window* nil
+  "最近打开的帮助 document 窗口；帮助内容变化时复用它。")
+
+(defun help-show-document-window (buffer)
+  "Open/reuse a document window showing the help BUFFER."
+  (let ((frame *help-document-window*))
+    (if (and frame
+             (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+        (progn
+          (setf (document-window-source frame) buffer
+                (document-window-builder frame) nil)
+          (ignore-errors (eikonal.clim:raise-frame frame))
+          (ignore-errors
+           (eikonal.clim:redisplay-frame-pane
+            frame (document-window-document-pane frame) :force-p t))
+          frame)
+        (setf *help-document-window*
+              (open-document-window buffer :title "*Help Document*")))))
+
 (defun help-show-topic (topic &key (record t)
                                   (frame eikonal.clim:*application-frame*))
   "把 TOPIC 渲染进帮助缓冲区并显示出来。
@@ -1959,7 +1978,7 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     (if (null buffer)
         (mini:display-message "没有帮助缓冲区")
         (progn
-          (open-document-window buffer :title "*Help Document*")
+          (help-show-document-window buffer)
           (mini:display-message "帮助的 document 窗口已打开")))))
 
 (tbl:set-key 'com-help-quit 'help-table '((#\q)))
