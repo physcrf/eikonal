@@ -39,6 +39,7 @@
    #:mark-markdown-block-edited
    #:markdown-document-source
    #:make-markdown-document
+   #:*markdown-image-resolver*
    ;; 一次对话
    #:chat-session
    #:chat-session-id

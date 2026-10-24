@@ -36,25 +36,37 @@
   "消息的角色行：`User` / `Assistant` / `System`。"
   (string-capitalize (string (chat-message-role message))))
 
+(defvar *markdown-image-resolver* nil
+  "If non-NIL, called with (URL ALT) for Markdown images; return an object to
+render as an inline object, or NIL to keep the alt text.")
+
 (defun markdown-run-nodes (runs &key bold heading-level)
   "把 Markdown 的 run 表变成 text-run 节点；:BOLD / :ITALIC / :CODE 落成节点属性。
 
 document 层不认识 CLIM，所以这里只写属性；GUI 的 NODE-TEXT-STYLE 再把它们翻成
 CLIM 的 family/face（见 RENDERER.LISP）。"
   (mapcar (lambda (run)
-            (eikonal.document:make-text-run
-             (getf run :text)
-             :attributes (append (when (or bold (getf run :bold)) '(:bold t))
-                                 (when heading-level
-                                   (list :heading-level heading-level))
-                                 (when (getf run :italic) '(:italic t))
-                                 (when (getf run :code) '(:code t))
-                                 (when (getf run :strikethrough)
-                                   '(:strikethrough t))
-                                 (when (getf run :image)
-                                   (list :image (getf run :image)))
-                                 (when (getf run :link)
-                                   (list :link (getf run :link))))))
+            (let ((image (getf run :image))
+                  (object (and (getf run :image)
+                               *markdown-image-resolver*
+                               (funcall *markdown-image-resolver*
+                                        (getf run :image)
+                                        (getf run :text)))))
+              (if object
+                  (eikonal.document:make-inline-object object)
+                  (eikonal.document:make-text-run
+                   (getf run :text)
+                   :attributes (append (when (or bold (getf run :bold)) '(:bold t))
+                                       (when heading-level
+                                         (list :heading-level heading-level))
+                                       (when (getf run :italic) '(:italic t))
+                                       (when (getf run :code) '(:code t))
+                                       (when (getf run :strikethrough)
+                                         '(:strikethrough t))
+                                       (when image
+                                         (list :image image))
+                                       (when (getf run :link)
+                                         (list :link (getf run :link))))))))
           runs))
 
 (defun markdown-indent-prefix (block)

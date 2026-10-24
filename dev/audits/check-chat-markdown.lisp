@@ -466,6 +466,20 @@
               (string= source
                        (eikonal.document:document-serialize document :markdown)))))
 
+(check "图片 resolver 可把 Markdown 图片变成 inline object"
+       (let ((eikonal.chat:*markdown-image-resolver*
+               (lambda (url alt)
+                 (declare (ignore alt))
+                 (and (string= url "local.png") "IMAGE-OBJECT"))))
+         (let* ((document (eikonal.document:document-parse
+                           "![alt](local.png)" :markdown))
+                (node (find-if (lambda (node)
+                                 (typep node 'eikonal.document:inline-object))
+                               (eikonal.document:document-nodes document))))
+           (and node
+                (string= "IMAGE-OBJECT"
+                         (eikonal.document:node-object node))))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
