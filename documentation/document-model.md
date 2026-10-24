@@ -428,7 +428,9 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 Markdown 先做了**写入端 pilot**：`CHAT-MD-SERIALIZE-BLOCKS` 把解析出的块/run 写回
 Markdown（属性→规范标记、连续代码行→一个围栏、表格对齐→分隔行），
 `check-chat-markdown` 用 parse→serialize→parse 验语义 round-trip。这是后续
-「document = 节点序列 + mode codec」的序列化半边，尚未接到 buffer 保存路径。
+「document = 节点序列 + mode codec」的序列化半边；现在 `DOCUMENT-PARSE`/
+`DOCUMENT-SERIALIZE` 的 `:MARKDOWN` 方法把 Markdown 文本直接接成
+`MARKDOWN-DOCUMENT`（块 + 展平节点 + 源文本），尚未接到 buffer 保存路径。
 
 - 聊天消息变成 message node；流式回答是 document 追加/替换。
   **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与

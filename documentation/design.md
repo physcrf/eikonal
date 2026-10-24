@@ -376,7 +376,9 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   视图），document 窗口仍可用 `M-x show-chat-document`。Markdown 的粗体/斜体/代码/
   删除线/链接与表格都落成 text-run/块节点；`CHAT-MD-SERIALIZE-BLOCKS` 把块写回
   Markdown（行内属性用规范标记、连续代码行合成围栏、表格对齐回到分隔行）；块上带
-  `:SOURCE`，未编辑的块优先原样写回，能精确 round-trip 源文本，parse→serialize→parse
+  `:SOURCE`，未编辑的块优先原样写回，能精确 round-trip 源文本；`DOCUMENT-PARSE`/
+  `DOCUMENT-SERIALIZE` 的 `:MARKDOWN` codec 已把 Markdown 文本接到
+  `MARKDOWN-DOCUMENT`（块 + 展平节点 + 源文本），parse→serialize→parse
   的语义/精确两种 round-trip 都有审计。旧的行视图仍构建，C-s/C-r 与折叠命令继续有效；聊天面板按
   message-node 的绘制框做消息级/字符级选择复制（text-run 框 + 光标/选区，点击、拖动、
   方向键移动、Shift 方向键扩展、C-a/C-e 行首行尾、C-左/右按词、C-上/下逐段、C-SPC mark、C-x h 字符全选、C-c C-w、Esc；点击后面板接管键盘焦点）；过程

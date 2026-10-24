@@ -372,6 +372,15 @@ the start past the insertion instead."
 the protocol.  A buffer answers most of the generic functions below without
 being one of these; it projects its contents until Phase 1 of the migration."))
 
+(defgeneric document-parse (source mode)
+  (:documentation "Parse SOURCE according to MODE, answering a document.")
+  (:method ((source string) (mode t))
+    (declare (ignore source mode))
+    (error "No document codec for mode ~s." mode)))
+
+(defgeneric document-serialize (document mode)
+  (:documentation "Serialize DOCUMENT according to MODE, answering source text."))
+
 (defgeneric document-node-count (document)
   (:documentation "How many nodes DOCUMENT has."))
 

@@ -199,6 +199,34 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
           (terpri out)))
       (terpri out))))
 
+;;; ---------------------------------------------------------------------------
+;;; Markdown document codec (pilot)
+;;; ---------------------------------------------------------------------------
+
+(defclass markdown-document (eikonal.document:simple-document)
+  ((blocks :initarg :blocks :reader markdown-document-blocks)
+   (source :initarg :source :reader markdown-document-source))
+  (:documentation
+   "A SIMPLE-DOCUMENT parsed from Markdown, keeping the blocks and original
+source for exact serialization.  The nodes are the flattened block nodes."))
+
+(defun make-markdown-document (text)
+  (let* ((blocks (chat-markdown-blocks text))
+         (nodes (loop for block in blocks
+                      append (markdown-block-nodes block))))
+    (make-instance 'markdown-document
+                   :nodes (coerce nodes 'vector)
+                   :blocks blocks
+                   :source text)))
+
+(defmethod eikonal.document:document-parse ((source string)
+                                            (mode (eql :markdown)))
+  (make-markdown-document source))
+
+(defmethod eikonal.document:document-serialize ((document markdown-document)
+                                                (mode (eql :markdown)))
+  (chat-md-serialize-blocks (markdown-document-blocks document)))
+
 (defun chat-session-document (session)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
 

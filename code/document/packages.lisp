@@ -33,6 +33,8 @@
    ;; The document protocol: a sequence of nodes plus annotations.
    #:document
    #:document-node-count
+   #:document-parse
+   #:document-serialize
    #:document-node-at
    #:document-nodes
    #:document-character-count

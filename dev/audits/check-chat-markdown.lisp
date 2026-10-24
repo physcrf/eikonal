@@ -279,6 +279,17 @@
          (string= source serialized))
        (format nil "~s" (serialize (blocks (exact-markdown-source)))))
 
+(check "document codec：Markdown parse/serialize 精确 round-trip"
+       (let* ((source (format nil "**hi**~%| a | b |~%| --- | :---: |~%| 1 | 2 |"))
+              (document (eikonal.document:document-parse source :markdown)))
+         (and (typep document 'eikonal.chat:markdown-document)
+              (plusp (eikonal.document:document-node-count document))
+              (string= source
+                       (eikonal.document:document-serialize document :markdown))))
+       (let ((source (format nil "**hi**~%| a | b |~%| --- | :---: |~%| 1 | 2 |")))
+         (eikonal.document:document-serialize
+          (eikonal.document:document-parse source :markdown) :markdown)))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

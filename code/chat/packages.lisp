@@ -33,6 +33,10 @@
    #:make-message-node
    #:chat-session-document
    #:chat-session-markdown
+   #:markdown-document
+   #:markdown-document-blocks
+   #:markdown-document-source
+   #:make-markdown-document
    ;; 一次对话
    #:chat-session
    #:chat-session-id
