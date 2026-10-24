@@ -337,6 +337,23 @@
          (equal (eikonal.editor.base::chat-transcript-document-caret pane)
                 '(0 . 5))))
 
+;;; 按词移动。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 11 10 0 200 20 0 "hello world"))
+        (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 1))
+  (eikonal.editor.base::chat-document-move-word frame :forward)
+  (check "C-右到词尾"
+         (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                '(0 . 5)))
+  (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 8))
+  (eikonal.editor.base::chat-document-move-word frame :backward)
+  (check "C-左到词首"
+         (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                '(0 . 6))))
+
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))
 (finish-output)

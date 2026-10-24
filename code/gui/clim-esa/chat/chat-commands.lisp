@@ -848,11 +848,13 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (view (and pane (chat-transcript-buffer-view pane)))
          (line (and pane (chat-transcript-buffer-point-line pane)))
          (column (and pane (chat-transcript-buffer-point-column pane))))
-    (when (and pane view line)
-      (multiple-value-bind (new-line new-column)
-          (chat-transcript-forward-word-position
-           (chat-transcript-buffer-view-lines view) line column)
-        (chat-transcript-move-to frame new-line new-column)))))
+    (if (and pane (chat-transcript-document-mode-p pane))
+        (chat-document-move-word frame :forward)
+        (when (and pane view line)
+          (multiple-value-bind (new-line new-column)
+              (chat-transcript-forward-word-position
+               (chat-transcript-buffer-view-lines view) line column)
+            (chat-transcript-move-to frame new-line new-column))))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-backward-word
                               :name "Move the chat cursor backward by word"
@@ -863,11 +865,13 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (view (and pane (chat-transcript-buffer-view pane)))
          (line (and pane (chat-transcript-buffer-point-line pane)))
          (column (and pane (chat-transcript-buffer-point-column pane))))
-    (when (and pane view line)
-      (multiple-value-bind (new-line new-column)
-          (chat-transcript-backward-word-position
-           (chat-transcript-buffer-view-lines view) line column)
-        (chat-transcript-move-to frame new-line new-column)))))
+    (if (and pane (chat-transcript-document-mode-p pane))
+        (chat-document-move-word frame :backward)
+        (when (and pane view line)
+          (multiple-value-bind (new-line new-column)
+              (chat-transcript-backward-word-position
+               (chat-transcript-buffer-view-lines view) line column)
+            (chat-transcript-move-to frame new-line new-column))))))
 
 (eikonal.editor.base:define-command (com-chat-transcript-forward-paragraph
                               :name "Move the chat cursor forward by paragraph"
