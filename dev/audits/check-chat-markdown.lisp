@@ -202,6 +202,54 @@
        (let ((bs (blocks "")))
          (and (= (length bs) 1) (eq (getf (first bs) :kind) :blank))))
 
+;;; 5. 反向序列化：parse(serialize(blocks)) 语义不变。
+
+(defun serialize (blocks)
+  (eikonal.chat::chat-md-serialize-blocks blocks))
+
+(defun run-signature (run)
+  (list (getf run :text)
+        (and (getf run :bold) t)
+        (and (getf run :italic) t)
+        (and (getf run :code) t)
+        (and (getf run :strikethrough) t)
+        (getf run :link)))
+
+(check "行内 run 经序列化后解析回来语义一致"
+       (let* ((source "**bold** *ital* `code` ~~old~~ [site](https://example.com)")
+              (first-runs (getf (first (blocks source)) :runs))
+              (second-runs (getf (first (blocks (serialize (blocks source)))) :runs)))
+         (equal (mapcar #'run-signature first-runs)
+                (mapcar #'run-signature second-runs)))
+       (format nil "~s" (blocks (serialize (blocks "**bold** *ital* `code` ~~old~~ [site](https://example.com)")))))
+
+(let* ((source (format nil "# 标题~%- 一~%1. 二~%> 引~%```lisp~%(foo)~%```~%| a | b |~%| --- | :---: |~%| 1 | 2 |~%---"))
+       (first-blocks (blocks source))
+       (second-blocks (blocks (serialize first-blocks))))
+  (check "块级结构经序列化后解析回来一致"
+         (and (equal (mapcar (lambda (block) (getf block :kind)) first-blocks)
+                     (mapcar (lambda (block) (getf block :kind)) second-blocks))
+              (equal (getf (first first-blocks) :level)
+                     (getf (first second-blocks) :level))
+              (equal (getf (find :table first-blocks :key (lambda (block)
+                                                             (getf block :kind)))
+                           :header)
+                     (getf (find :table second-blocks :key (lambda (block)
+                                                              (getf block :kind)))
+                           :header)))
+         (format nil "~s" (serialize first-blocks))))
+
+(check "连续代码行序列化成一个围栏"
+       (let* ((source (format nil "```lisp~%(one)~%(two)~%```"))
+              (serialized (serialize (blocks source)))
+              (parsed (blocks serialized)))
+         (and (search "```lisp" serialized)
+              (= 2 (length parsed))
+              (every (lambda (block) (eq (getf block :kind) :code)) parsed)
+              (string= "(one)" (getf (first parsed) :text))
+              (string= "(two)" (getf (second parsed) :text))))
+       (format nil "~s" (serialize (blocks (format nil "```lisp~%(one)~%(two)~%```")))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

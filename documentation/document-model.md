@@ -425,6 +425,11 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 
 ### Phase 5：chat document + 插件 API v2（聊天面板已默认 document）
 
+Markdown 先做了**写入端 pilot**：`CHAT-MD-SERIALIZE-BLOCKS` 把解析出的块/run 写回
+Markdown（属性→规范标记、连续代码行→一个围栏、表格对齐→分隔行），
+`check-chat-markdown` 用 parse→serialize→parse 验语义 round-trip。这是后续
+「document = 节点序列 + mode codec」的序列化半边，尚未接到 buffer 保存路径。
+
 - 聊天消息变成 message node；流式回答是 document 追加/替换。
   **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与
   `chat-session-document`；`M-x show-chat-document` 把当前会话开成 document 窗口；

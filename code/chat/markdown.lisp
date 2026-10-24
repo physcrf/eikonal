@@ -346,6 +346,119 @@
                              (incf i)))))))))
     (nreverse blocks)))
 
+;;; ---------------------------------------------------------------------------
+;;; 反向：块/run -> Markdown（round-trip 的写入端）
+;;; ---------------------------------------------------------------------------
+
+(defun chat-md-escape-text (text)
+  "Escape characters that would otherwise start inline/block markup."
+  (with-output-to-string (out)
+    (loop for character across text
+          do (when (member character '(#\\ #\` #\* #\_ #\[ #\] #\~ #\> #\#))
+               (write-char #\\ out))
+             (write-char character out))))
+
+(defun chat-md-code-span (text)
+  "Backtick span, choosing a delimiter longer than any run inside TEXT."
+  (let ((longest 0)
+        (current 0))
+    (loop for character across text
+          do (if (char= character #\`)
+                 (setf current (1+ current)
+                       longest (max longest current))
+                 (setf current 0)))
+    (let* ((delimiter (make-string (1+ longest) :initial-element #\`))
+           (pad (or (and (plusp (length text))
+                         (or (char= (char text 0) #\`)
+                             (char= (char text (1- (length text))) #\`)))))
+           (body (if pad
+                     (format nil " ~a " text)
+                     text)))
+      (format nil "~a~a~a" delimiter body delimiter))))
+
+(defun chat-md-serialize-run (run)
+  "One inline run -> Markdown.  Attributes become the canonical markers."
+  (let* ((text (getf run :text))
+         (body (if (getf run :code)
+                   (chat-md-code-span text)
+                   (chat-md-escape-text text))))
+    (when (getf run :link)
+      (setf body (format nil "[~a](~a)" body (getf run :link))))
+    (when (getf run :strikethrough)
+      (setf body (concatenate 'string "~~" body "~~")))
+    (let ((bold (getf run :bold))
+          (italic (getf run :italic)))
+      (cond ((and bold italic)
+             (setf body (concatenate 'string "**_" body "_**")))
+            (bold
+             (setf body (concatenate 'string "**" body "**")))
+            (italic
+             (setf body (concatenate 'string "_" body "_")))))
+    body))
+
+(defun chat-md-serialize-runs (runs)
+  (with-output-to-string (out)
+    (dolist (run runs)
+      (write-string (chat-md-serialize-run run) out))))
+
+(defun chat-md-table-row (cells)
+  (format nil "| ~{~a~^ | ~} |" cells))
+
+(defun chat-md-table-separator (aligns)
+  (format nil "| ~{~a~^ | ~} |"
+          (mapcar (lambda (align)
+                    (ecase align
+                      (:left ":---")
+                      (:center ":---:")
+                      (:right "---:")))
+                  aligns)))
+
+(defun chat-md-serialize-table (block)
+  (with-output-to-string (out)
+    (format out "~a~%~a" (chat-md-table-row (getf block :header))
+            (chat-md-table-separator (getf block :aligns)))
+    (dolist (row (getf block :rows))
+      (format out "~%~a" (chat-md-table-row row)))))
+
+(defun chat-md-serialize-block (block)
+  (case (getf block :kind)
+    (:blank "")
+    (:rule "---")
+    (:text (chat-md-serialize-runs (getf block :runs)))
+    (:heading
+     (format nil "~a ~a"
+             (make-string (getf block :level) :initial-element #\#)
+             (chat-md-serialize-runs (getf block :runs))))
+    (:bullet
+     (format nil "- ~a" (chat-md-serialize-runs (getf block :runs))))
+    (:numbered
+     (format nil "~a ~a" (getf block :marker)
+             (chat-md-serialize-runs (getf block :runs))))
+    (:quote
+     (format nil "> ~a" (chat-md-serialize-runs (getf block :runs))))
+    (:table (chat-md-serialize-table block))
+    (:code (getf block :text))
+    (t (chat-md-serialize-runs (getf block :runs)))))
+
+(defun chat-md-serialize-blocks (blocks)
+  "Serialize BLOCKS back to Markdown, grouping consecutive :CODE lines into one fence."
+  (let ((text
+          (with-output-to-string (out)
+            (loop with remaining = (copy-list blocks)
+                  while remaining
+                  for block = (pop remaining)
+                  do (if (eq (getf block :kind) :code)
+                         (let ((language (getf block :language))
+                               (lines (list (getf block :text))))
+                           (loop while (and remaining
+                                            (eq (getf (first remaining) :kind)
+                                                :code))
+                                 do (push (getf (pop remaining) :text) lines))
+                           (format out "```~@[~a~]~%~{~a~%~}```~%"
+                                   language (nreverse lines)))
+                         (format out "~a~%" (chat-md-serialize-block block)))))))
+    (string-right-trim '(#\Newline) text)))
+
 (defun chat-message-markdown-blocks (message)
   "MESSAGE 解析好的 Markdown 块，**第一次算、之后复用**（渲染缓存，不落盘）。
 

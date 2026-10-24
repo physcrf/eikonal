@@ -376,7 +376,9 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   缓冲区桥）；聊天消息包成 message-node，整个会话投影成 simple-document；聊天面板
   **默认**用这个 document 视图画（像素滚动/跟随底部/滚轮，`C-c C-d` 切回富文本/折叠
   视图），document 窗口仍可用 `M-x show-chat-document`。Markdown 的粗体/斜体/代码/
-  删除线/链接与表格都落成 text-run/块节点。旧的行视图仍构建，C-s/C-r 与折叠命令继续有效；聊天面板按
+  删除线/链接与表格都落成 text-run/块节点；`CHAT-MD-SERIALIZE-BLOCKS` 把块写回
+  Markdown（行内属性用规范标记、连续代码行合成围栏、表格对齐回到分隔行），
+  parse→serialize→parse 的语义 round-trip 已有审计。旧的行视图仍构建，C-s/C-r 与折叠命令继续有效；聊天面板按
   message-node 的绘制框做消息级选择/复制（点击、拖动、C-c C-w、C-x h、Esc）。剩下 help 面板的默认 document 化，以及把面板选择/折叠直接建在节点坐标上。
 - **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。
