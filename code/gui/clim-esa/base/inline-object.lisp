@@ -163,3 +163,43 @@ draws it, or NIL for an empty box."
   (let ((function (box-object-draw object)))
     (when function
       (funcall function stream x y ascent))))
+
+;;; ---------------------------------------------------------------------------
+;;; Links as built-in document objects
+;;; ---------------------------------------------------------------------------
+
+(defmethod eikonal.editor.base:inline-object-p
+    ((object eikonal.document:link-object))
+  t)
+
+(defmethod eikonal.editor.base:inline-object-metrics
+    ((object eikonal.document:link-object) stream)
+  (text-render-metrics (eikonal.document:link-object-label object)
+                       stream
+                       (eikonal.clim:medium-text-style stream)))
+
+(defmethod eikonal.editor.base:draw-inline-object
+    ((object eikonal.document:link-object) stream x y ascent)
+  (declare (ignore ascent))
+  (let* ((label (eikonal.document:link-object-label object))
+         (style (eikonal.clim:medium-text-style stream)))
+    (eikonal.clim:draw-text* stream label x y
+                             :ink eikonal.clim:+blue+
+                             :text-style style)
+    (eikonal.clim:draw-line* stream x (+ y 3)
+                             (+ x (eikonal.clim:stream-string-width stream label
+                                                                   :text-style style))
+                             (+ y 3)
+                             :ink eikonal.clim:+blue+))
+  object)
+
+(defmethod eikonal.editor.base:insert-document-object
+    (buffer cursor (object eikonal.document:link-object))
+  "Put a LINK-OBJECT into BUFFER as one inline-object node."
+  (base:insert-nodes-at-cursor
+   buffer cursor
+   (list (eikonal.document:make-link-node
+          (eikonal.document:link-object-label object)
+          (eikonal.document:link-object-url object)
+          :title (eikonal.document:link-object-title object))))
+  :object)

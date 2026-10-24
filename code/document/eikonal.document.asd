@@ -20,6 +20,7 @@
   :serial t
   :components ((:file "packages")
                (:file "protocol")
+               (:file "objects")
                (:file "annotation")
                (:file "fragment")
                ;; 事务：document 的每次编辑都是一个事务（见 TRANSACTION.LISP）。

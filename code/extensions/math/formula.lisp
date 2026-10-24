@@ -21,7 +21,7 @@
 ;;; FORMULA-SCALE-FOR-STREAM), so it comes out as large as the text around it; a
 ;;; caller that wants a fixed size passes SCALE and keeps it.
 
-(defclass formula ()
+(defclass formula (eikonal.document:math-formula-object)
   ((%box :initarg :box :accessor formula-box
          :documentation "The TeX box TYPESET-MATH-TREE produced.")
    (%scale :initarg :scale :initform nil :reader formula-scale

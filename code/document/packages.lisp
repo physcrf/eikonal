@@ -27,6 +27,27 @@
    #:make-line-break
    #:inline-object
    #:make-inline-object
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object
+   #:make-link
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-label
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-url
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-title
+   #:make-link-node
+   #:document-object-kind
+   #:builtin-document-object-kind-p
+   #:*builtin-document-object-kinds*
    #:block
    #:make-block
    #:make-node-from-element

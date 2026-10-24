@@ -258,7 +258,11 @@
                 "DRAW-DOCUMENT"
                 "DOCUMENT-PARSE"
                 "DOCUMENT-SERIALIZE"
-                "BUFFER-LOCAL-VALUE"))
+                "BUFFER-LOCAL-VALUE"
+                "RICH-TEXT-OBJECT"
+                "MATH-FORMULA-OBJECT"
+                "IMAGE-OBJECT"
+                "DOCUMENT-OBJECT-KIND"))
   (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
            (and symbol (eq status :external)))))
@@ -283,6 +287,23 @@
          (and (eikonal.api:document-undo document)
               (equal (eikonal.api:document-plain-text document) "ab"))
          (eikonal.api:document-plain-text document)))
+
+(eikonal.extensions:load-plugin "rich-text")
+(eikonal.extensions:load-plugin "image")
+(eikonal.extensions:load-plugin "math")
+(let ((rich (eikonal.rich-text:make-rich-text "x" :ink :red))
+      (image (eikonal.image:make-image "missing.png" :alt "alt")))
+  (check "富文本对象继承内置 rich-text-object 并回答 :RICH-TEXT"
+         (and (typep rich 'eikonal.document:rich-text-object)
+              (eq (eikonal.document:document-object-kind rich) :rich-text)))
+  (check "图片对象继承内置 image-object 并回答 :IMAGE"
+         (and (typep image 'eikonal.document:image-object)
+              (eq (eikonal.document:document-object-kind image) :image)))
+  (let ((formula (make-instance 'eikonal.math:formula)))
+    (check "公式对象继承内置 math-formula-object 并回答 :MATH-FORMULA"
+           (and (typep formula 'eikonal.document:math-formula-object)
+                (eq (eikonal.document:document-object-kind formula)
+                    :math-formula)))))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")

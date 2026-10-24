@@ -9,7 +9,7 @@
 ;;; 这里不崩，只是没有像素。
 (cl:in-package #:eikonal.image)
 
-(defclass image-object ()
+(defclass image-object (eikonal.document:image-object)
   ((source :initarg :source :reader image-object-source
            :documentation "路径名/字符串，或 (unsigned-byte 8) 向量（嵌入字节）。")
    (format :initarg :format :initform :png :reader image-object-format

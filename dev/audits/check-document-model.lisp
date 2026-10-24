@@ -975,6 +975,23 @@
               (eikonal.document:document-node-at document 2))
              :inline-object)))
 
+(let* ((link (eikonal.document:make-link "label" "https://example.com"
+                                         :title "title"))
+       (node (eikonal.document:make-link-node "label" "https://example.com"))
+       (loaded (eval (make-load-form link))))
+  (check "link-object 的 kind 是 :LINK"
+         (eq (eikonal.document:document-object-kind link) :link))
+  (check "inline-object 节点透传内部对象 kind"
+         (eq (eikonal.document:document-object-kind node) :link))
+  (check "link-object 的 make-load-form 可重建"
+         (and (typep loaded 'eikonal.document:link-object)
+              (string= (eikonal.document:link-object-url loaded)
+                       "https://example.com")))
+  (check "五类内置对象 kind 已登记"
+         (every (lambda (kind)
+                  (eikonal.document::builtin-document-object-kind-p kind))
+                '(:plain-text :rich-text :math-formula :link :image))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 ;;;; rich-text.lisp — 富文本是 Lisp 对象
 (cl:in-package #:eikonal.rich-text)
 
-(defclass rich-text ()
+(defclass rich-text (eikonal.document:rich-text-object)
   ((%text :initarg :text :reader rich-text-text
           :documentation "The characters, as one string.")
    (%attributes :initarg :attributes :initform '() :accessor rich-text-attributes

@@ -39,8 +39,9 @@ Derived/Cache 单独一层：语法分析、Markdown 渲染、布局测量、搜
    “谁在看”的状态，不是文档内容。
 3. **所有编辑是事务。** 插入/删除/替换走 `with-document-transaction`；撤销、剪贴板、
    插件、变更通知都挂在这条路径上。
-4. **节点类型开放。** 核心只认识文本 run、换行/块和行内对象；公式/图片/富文本由插件
-   注册节点类型与 renderer。
+4. **内置对象类型固定，节点类型开放。** document 层内置五种 Lisp 对象：
+   纯文本、富文本、数学公式、链接、图片；`document-object-kind` 是共同词汇，
+   具体类可以由扩展提供（富文本/公式/图片），链接对象直接内置。
 5. **序列化是 `.eik`。** 纯文本是只有 text-run / line-break 的退化 document；
    Markdown 是文本 + 注解/模式的投影，不是另一套文档模型。
 6. **迁移期允许适配。** 现有 Cluffer 缓冲区与 decorations 先适配成 document 协议，
@@ -77,6 +78,21 @@ Derived/Cache 单独一层：语法分析、Markdown 渲染、布局测量、搜
 
 字符仍然是 Lisp 对象，但**不要 per-character node**：那会让布局、搜索、撤销都变慢。
 需要精确到字符时，用 run 内偏移。
+
+### 2.3 内置对象
+
+| 对象 | 类 | kind |
+| --- | --- | --- |
+| 纯文本 | `text-run` | `:plain-text` |
+| 富文本 | `eikonal.rich-text:rich-text`（继承 `rich-text-object`） | `:rich-text` |
+| 数学公式 | `eikonal.math:formula`（继承 `math-formula-object`） | `:math-formula` |
+| 链接 | `link-object` + `make-link` | `:link` |
+| 图片 | `eikonal.image:image-object`（继承 `image-object`） | `:image` |
+
+链接是 document 层直接提供的对象（label/url/title），`make-link-node` 把它包成
+`inline-object`；`make-load-form` 让 `.eik` 能直接写回。其余三类由扩展提供具体
+类，但都继承 document 层的内置 marker class，因此 `document-object-kind` 不依赖
+扩展包就能回答；扩展只负责测量、绘制和编辑。
 
 ### 2.3 位置与区间
 

@@ -59,6 +59,56 @@
                 #:make-line-break
                 #:inline-object
                 #:make-inline-object
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object
+   #:make-link
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-label
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-url
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-title
+   #:make-link-node
+   #:document-object-kind
+                #:rich-text-object
+                #:math-formula-object
+                #:image-object
+                #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object
+                #:make-link
+                #:rich-text-object
+                #:math-formula-object
+                #:image-object
+                #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-label
+                #:rich-text-object
+                #:math-formula-object
+                #:image-object
+                #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-url
+                #:rich-text-object
+                #:math-formula-object
+                #:image-object
+                #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-title
+                #:make-link-node
+                #:document-object-kind
                 #:make-node-from-element
                 #:document
                 #:document-node-count
@@ -270,6 +320,25 @@
    #:make-line-break
    #:inline-object
    #:make-inline-object
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object
+   #:make-link
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-label
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-url
+   #:rich-text-object
+   #:math-formula-object
+   #:image-object
+   #:link-object-title
+   #:make-link-node
+   #:document-object-kind
    #:make-node-from-element
    #:document
    #:document-node-count
