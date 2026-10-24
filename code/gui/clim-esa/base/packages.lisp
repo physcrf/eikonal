@@ -115,6 +115,7 @@
    #:current-line-number
    #:current-column
    #:buffer-line-string
+   #:buffer-file
    #:*open-link-function*
    ;; 读一行自由文本：插件命令问参数时用（见 CHAT-INPUT.LISP）。
    #:read-minibuffer-line

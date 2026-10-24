@@ -155,10 +155,13 @@
    #:current-line-number
    #:current-column
    #:buffer-line-string
+   #:buffer-file
    #:*open-link-function*
                 #:current-line-number
                 #:current-column
                 #:buffer-line-string
+   #:buffer-file
+                #:buffer-file
    #:*open-link-function*
                 #:*open-link-function*
                 #:insert-document
@@ -218,6 +221,7 @@
    #:current-line-number
    #:current-column
    #:buffer-line-string
+   #:buffer-file
    #:*open-link-function*
 
    ;; 视图

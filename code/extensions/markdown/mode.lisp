@@ -221,7 +221,12 @@
   (markdown-refresh-decorations buffer))
 
 (defun markdown-preview-document (buffer)
-  (document-parse (buffer-text buffer) :markdown))
+  (let* ((file (buffer-file buffer))
+         (*default-pathname-defaults*
+           (if file
+               (make-pathname :name nil :type nil :defaults file)
+               *default-pathname-defaults*)))
+    (document-parse (buffer-text buffer) :markdown)))
 
 (define-command (com-markdown-preview
                  :name "Preview Markdown"

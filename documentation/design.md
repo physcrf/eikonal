@@ -267,7 +267,8 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 - **buffer-local-value（v2）**：扩展可按缓冲区存派生状态（Markdown 用它缓存解析后的
   document / 源文本；before-save-hook 在写盘前把编辑过的块规范化写回缓冲区）。
 - **bind-key（v2）**：支持单键或键序列（插件可绑 `C-c C-p` 这类多键）。
-- **光标/行（v2）**：current-line-number / current-column / buffer-line-string。
+- **光标/行（v2）**：current-line-number / current-column / buffer-line-string /
+  buffer-file。
 - **mode codec（v2）**：`document-parse` / `document-serialize`；`:markdown` 精确写回，
   `:markdown-canonical` 规范化标记；块可标 `:EDITED`；内联 run 带原标记包装（**/__/*/_/~~/链接/引用链接/自动链接/裸 URL/图片；*MARKDOWN-IMAGE-RESOLVER* 可把图片 URL 换成 inline object，image 插件加载时
   自动注册本地路径实现）；
