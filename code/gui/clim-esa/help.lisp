@@ -1981,6 +1981,48 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
           (help-show-document-window buffer)
           (mini:display-message "帮助的 document 窗口已打开")))))
 
+;;; 帮助 document 窗口里的键盘链接：Tab / Shift-Tab 选择，RET 跟随，l/r 后退/前进。
+(defun help-document-window-spans (frame)
+  (let ((source (and (typep frame 'document-window)
+                     (document-window-source frame))))
+    (and (typep source 'help-buffer) (help-link-spans source))))
+
+(defun help-document-window-select-link (frame delta)
+  (let* ((spans (help-document-window-spans frame))
+         (count (length spans)))
+    (when (plusp count)
+      (setf (document-window-help-link-index frame)
+            (mod (+ (document-window-help-link-index frame) delta) count))
+      (let* ((span (nth (document-window-help-link-index frame) spans))
+             (line (help-span-start-line span)))
+        (document-window-scroll-to frame (* line 20))
+        (mini:display-message "帮助链接 ~d/~d"
+                              (1+ (document-window-help-link-index frame))
+                              count)))))
+
+(eikonal.clim:define-command (com-document-window-next-help-link
+                              :name "Next help link in document window"
+                              :command-table document-window) ()
+  (help-document-window-select-link eikonal.clim:*application-frame* 1))
+
+(eikonal.clim:define-command (com-document-window-previous-help-link
+                              :name "Previous help link in document window"
+                              :command-table document-window) ()
+  (help-document-window-select-link eikonal.clim:*application-frame* -1))
+
+(eikonal.clim:define-command (com-document-window-follow-help-link
+                              :name "Follow help link in document window"
+                              :command-table document-window) ()
+  (let* ((frame eikonal.clim:*application-frame*)
+         (spans (help-document-window-spans frame)))
+    (when (plusp (length spans))
+      (let ((span (nth (document-window-help-link-index frame) spans)))
+        (help-follow (help-span-link span))
+        (mini:display-message "已跟随帮助链接。")))))
+
+(bind-key 'document-window '(#\Tab) 'com-document-window-next-help-link)
+(bind-key 'document-window '(:backtab) 'com-document-window-previous-help-link)
+(bind-key 'document-window '(#\Return) 'com-document-window-follow-help-link)
 (tbl:set-key 'com-help-quit 'help-table '((#\q)))
 (tbl:set-key 'com-show-help-document 'help-table '((#\c :control) (#\h :control)))
 (tbl:set-key 'com-help-follow-link 'help-table '((#\Return)))

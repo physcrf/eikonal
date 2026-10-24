@@ -82,6 +82,8 @@
    ;; 源在最后一次自动重画时的 document revision；缓冲区源只有它前进才重画
    ;; （见 tick 的 handle-event）。
    (source-revision :initform nil :accessor document-window-source-revision)
+   ;; 帮助 document 窗口里的链接游标；别的源不用。
+   (help-link-index :initform 0 :accessor document-window-help-link-index)
    (document-pane :initform nil :accessor document-window-document-pane))
   (:panes
    (document
