@@ -68,9 +68,15 @@
 (check "下标 base/script 有源盒"
        (and (source-box-p '(sub a i) '(0))
             (source-box-p '(sub a i) '(1))))
+(check "根号内容有源盒"
+       (source-box-p '(sqrt x) '(0)))
 (check "list 参数有源盒"
        (and (source-box-p '(list a b) '(0))
             (source-box-p '(list a b) '(1))))
+(check "矩阵单元格有源盒"
+       (and (source-box-p '(matrix (row a b) (row c d)) '(0 0))
+            (source-box-p '(matrix (row a b) (row c d)) '(1 1))))
+
 (check "fence 内容有源盒"
        (source-box-p '(fence :paren x) '(1)))
 

@@ -296,11 +296,11 @@ the ascent we reported; the structural editor draws its focus frame from it."
              (annotate-formula-source-boxes (second nodes) (second arguments)
                                             (append path '(1))))))
         ((string= head "sqrt")
-         (let ((nodes (formula-box-children box)))
-           ;; The radical box is first; the content box is the following vlist.
-           (when (second nodes)
-             (setf (tex:n-source (second nodes)) (append path '(0)))
-             (annotate-formula-source-boxes (second nodes) (first arguments)
+         ;; The radical's box is an hlist whose content vlist is nested inside it.
+         (let ((content (first-vlist box)))
+           (when content
+             (setf (tex:n-source content) (append path '(0)))
+             (annotate-formula-source-boxes content (first arguments)
                                             (append path '(0))))))
         ((or (string= head "list")
              (and (member head '("+" "-" "*" "/") :test #'string=)
@@ -314,6 +314,28 @@ the ascent we reported; the structural editor draws its focus frame from it."
              (setf (tex:n-source (first leaves)) (append path '(0))))
            (when (and (second leaves) (second arguments))
              (setf (tex:n-source (second leaves)) (append path '(1))))))
+        ((member head '("matrix" "array") :test #'string=)
+         (let* ((v (first-vlist box))
+                (rows (and v
+                           (remove-if-not
+                            (lambda (node) (eq (tex:n-type node) :hlist))
+                            (formula-box-children v))))
+                (offset (if (string= head "array") 1 0)))
+           (loop for row-box in rows
+                 for r from 0
+                 for row-expression in (nthcdr offset arguments)
+                 do (let ((cells (remove-if-not
+                                  (lambda (node)
+                                    (member (tex:n-type node) '(:hlist :vlist)))
+                                  (formula-box-children row-box))))
+                      (loop for cell-box in cells
+                            for c from 0
+                            for cell-expression in (rest row-expression)
+                            do (setf (tex:n-source cell-box)
+                                     (append path (list (+ offset r) c)))
+                               (annotate-formula-source-boxes
+                                cell-box cell-expression
+                                (append path (list (+ offset r) c))))))))
         ((string= head "fence")
          (let ((nodes (formula-box-children box)))
            ;; left delimiter, content, [mid...], right delimiter
