@@ -43,6 +43,7 @@
    #:formula-editor-focus-next
    #:formula-editor-focus-previous
    #:formula-editor-replace
+   #:formula-editor-wrap
    #:formula-editor-insert
    #:formula-editor-delete
    #:retypeset-formula

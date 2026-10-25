@@ -307,8 +307,8 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   （`NIL` 根、`(0)` 第一个参数），支持路径取值/替换/插入/删除、父/子/兄弟导航；
   `C-c C-e` 进入结构模式，`C-c C-q` 退出，`C-c C-n/p/u/f/l/r/i/k` 做导航和结构编辑。
   formula 对象新增 `formula-editor-active-p` / `formula-editor-path` 并画蓝色焦点框；
-  公式内部的字符格光标、TeXmacs 直接的 `/`/`^`/`_` 输入仍待做。
-  审计 `check-formula-structure` 22 项。
+  `C-c C-/` / `C-c C-^` / `C-c C-_` / `C-c C-s` 把当前子式包成分数/上标/下标/根号。
+  公式内部的字符格光标仍待做。审计 `check-formula-structure` 25 项。
 - **公式的 built-in 构造 API（2026-10-25）**：不移植 LaTeX 命令，直接在
   `eikonal.math` 加 Lisp 形式——`(text "if")`、`(upright "d")`、
   `(operator "argmax" x)`、`(operator-limits "argmax" l u body)`、

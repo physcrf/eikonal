@@ -178,6 +178,32 @@
       (formula-editor-focus formula (append (butlast path)
                                             (list (1+ (first (last path)))))))))
 
+(defun formula-expression-package (formula path)
+  "The package to intern new form heads in: the root form's head package."
+  (declare (ignore path))
+  (let ((root (formula-expression formula)))
+    (or (and (consp root)
+             (symbolp (first root))
+             (symbol-package (first root)))
+        *package*)))
+
+(defun formula-editor-wrap (formula kind &optional argument)
+  "Wrap the focused subexpression in KIND: :FRAC, :SUP, :SUB or :SQRT."
+  (let* ((path (formula-editor-path formula))
+         (current (formula-editor-current formula))
+         (package (formula-expression-package formula path))
+         (head (lambda (name) (intern name package)))
+         (wrapped (case kind
+                    (:frac (list (funcall head "FRAC") current (or argument 'x)))
+                    (:sup (list (funcall head "SUP") current (or argument 'x)))
+                    (:sub (list (funcall head "SUB") current (or argument 'x)))
+                    (:sqrt (list (funcall head "SQRT") current))
+                    (t (error "~s is not a wrapping kind." kind)))))
+    (retypeset-formula formula
+                       (formula-path-replace (formula-expression formula)
+                                             path wrapped))
+    (formula-editor-focus formula path)))
+
 (defun formula-editor-delete (formula)
   "Delete the focused node and focus its parent."
   (let ((path (formula-editor-path formula)))
@@ -329,6 +355,57 @@
              (error (c)
                (eikonal.esclados.minibuffer:display-message "公式没改：~a" c)))))))
 
+(clim-base:define-command (com-formula-structure-fraction
+                                :name "Formula structure: wrap fraction"
+                                :command-table eikonal.editor.base::global-table) ()
+  (let ((formula (structure-formula)))
+    (cond ((null formula)
+           (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
+          (t (handler-case
+                 (let ((denominator (read-formula-expression "Denominator" "x")))
+                   (formula-editor-wrap formula :frac denominator)
+                   (structure-refresh formula "已包成分数"))
+               (error (c)
+                 (eikonal.esclados.minibuffer:display-message "公式没改：~a" c)))))))
+
+(clim-base:define-command (com-formula-structure-superscript
+                                :name "Formula structure: wrap superscript"
+                                :command-table eikonal.editor.base::global-table) ()
+  (let ((formula (structure-formula)))
+    (cond ((null formula)
+           (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
+          (t (handler-case
+                 (let ((script (read-formula-expression "Superscript" "2")))
+                   (formula-editor-wrap formula :sup script)
+                   (structure-refresh formula "已包成上标"))
+               (error (c)
+                 (eikonal.esclados.minibuffer:display-message "公式没改：~a" c)))))))
+
+(clim-base:define-command (com-formula-structure-subscript
+                                :name "Formula structure: wrap subscript"
+                                :command-table eikonal.editor.base::global-table) ()
+  (let ((formula (structure-formula)))
+    (cond ((null formula)
+           (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
+          (t (handler-case
+                 (let ((script (read-formula-expression "Subscript" "i")))
+                   (formula-editor-wrap formula :sub script)
+                   (structure-refresh formula "已包成下标"))
+               (error (c)
+                 (eikonal.esclados.minibuffer:display-message "公式没改：~a" c)))))))
+
+(clim-base:define-command (com-formula-structure-sqrt
+                                :name "Formula structure: wrap square root"
+                                :command-table eikonal.editor.base::global-table) ()
+  (let ((formula (structure-formula)))
+    (cond ((null formula)
+           (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
+          (t (handler-case
+                 (progn (formula-editor-wrap formula :sqrt)
+                        (structure-refresh formula "已包成平方根"))
+               (error (c)
+                 (eikonal.esclados.minibuffer:display-message "公式没改：~a" c)))))))
+
 (eikonal.esclados.command-table-manipulation:set-key
  'com-formula-structure-enter 'eikonal.editor.base::global-table
  '((#\c :control) (#\e :control)))
@@ -359,3 +436,16 @@
 (eikonal.esclados.command-table-manipulation:set-key
  'com-formula-structure-delete 'eikonal.editor.base::global-table
  '((#\c :control) (#\k :control)))
+
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-formula-structure-fraction 'eikonal.editor.base::global-table
+ '((#\c :control) (#\/ :control)))
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-formula-structure-superscript 'eikonal.editor.base::global-table
+ '((#\c :control) (#\^ :control)))
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-formula-structure-subscript 'eikonal.editor.base::global-table
+ '((#\c :control) (#\_ :control)))
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-formula-structure-sqrt 'eikonal.editor.base::global-table
+ '((#\c :control) (#\s :control)))

@@ -88,6 +88,24 @@
                      '(frac (sqrt a) c))
               (not (= old-width (eikonal.math:formula-size *formula*))))))
 
+(defparameter *wrap-formula* (eikonal.math:make-math-formula '(frac (+ a b) c)))
+(eikonal.math:formula-editor-focus *wrap-formula* '(0 1))
+(eikonal.math:formula-editor-wrap *wrap-formula* :sup '2)
+(check "wrap :sup 包住当前子式"
+       (and (equal (eikonal.math:formula-expression *wrap-formula*)
+                   '(frac (+ a (sup b 2)) c))
+            (equal (eikonal.math:formula-editor-path *wrap-formula*) '(0 1))))
+
+(eikonal.math:formula-editor-wrap *wrap-formula* :frac 'x)
+(check "wrap :frac 继续包住同一个路径"
+       (equal (eikonal.math:formula-expression *wrap-formula*)
+              '(frac (+ a (frac (sup b 2) x)) c)))
+
+(eikonal.math:formula-editor-wrap *wrap-formula* :sqrt)
+(check "wrap :sqrt"
+       (equal (eikonal.math:formula-expression *wrap-formula*)
+              '(frac (+ a (sqrt (frac (sup b 2) x))) c)))
+
 (defparameter *list-formula* (eikonal.math:make-math-formula '(list a c)))
 (eikonal.math:formula-editor-focus *list-formula* '(0))
 (eikonal.math:formula-editor-insert *list-formula* 'b)
