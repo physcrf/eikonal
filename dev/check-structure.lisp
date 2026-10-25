@@ -1,4 +1,4 @@
-;;; check-structure.lisp --- the structural gate for the four checkouts
+;;; check-structure.lisp --- the structural gate for the three checkouts
 ;;;
 ;;;   sbcl --non-interactive --load dev/check-structure.lisp
 ;;;

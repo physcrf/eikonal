@@ -27,7 +27,7 @@
   "本 checkout 的根（bootstrap.lisp 在 dev/ 下面）。")
 (defparameter *workspace*
   (uiop:pathname-parent-directory-pathname *checkout*)
-  "与 checkout 并列的那个工作区（clim / sdl2 / dsh 都在这里）。
+  "与 checkout 并列的那个工作区（clim / dsh 都在这里；SDL2 绑定在 clim 的 sdl2/）。
 **从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。")
 (defparameter *fasl* (merge-pathnames "_eikonal-fasl/" *checkout*))
 

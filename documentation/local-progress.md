@@ -932,6 +932,7 @@ message-node 框的消息级选择；
 (BUFFER PATH)，Markdown 保存前刷新缓存（Markdown 19 项）；Markdown 行内标记装饰（Markdown 20 项）；Markdown Preview 把 document 渲染到只读窗口（Markdown 26 项，预览用 builder 自动刷新；
 C-c C-p 预览、C-c C-n 规范化、C-c C-t 切换任务复选框；bind-key 支持键序列；
    API 提供当前行/列）；块 `:EDITED` 后忽略源文本走规范化（Markdown 35 项）；变更监听者自动标记编辑块（Markdown 22 项）；保存钩子把 edited 块规范化写回（Markdown 23 项）；edited 块保留内联源标记（document 窗口 36 项，链接点击复制/可配置打开钩子；Markdown codec 54 项，含多反引号/缩进代码/自动链接/引用链接/裸 URL/图片/图片 resolver/HTML 块/任务列表/嵌套列表/ATX+Setext 标题/表格对齐）；帮助默认 document 窗口（*HELP-DOCUMENT-VIEW-P*，help 48 项）；过程消息在 document 视图里折叠（聊天 33 项）；document 模式的 isearch 选中/滚动命中消息（isearch 10 项）；C-c C-m 导出会话 Markdown（Markdown 32 项）；聊天 document 字符级光标/选区、方向键、C-a/C-e、按词、逐段、mark/全选（聊天窗格 53 项），isearch 命中子串高亮、点击聚焦、跨消息选区换行 |
+| 2026-10-25 | SDL2 绑定并回 CLIM 仓（`../mcclim/sdl2/`），删除独立 sdl2 checkout |
 
 ### 最近保留的具体条目
 

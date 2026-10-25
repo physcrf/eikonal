@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# The project-level gate: four checkouts, one command.
+# The project-level gate: three checkouts, one command.
 #
 #   dev/check-all.sh          structure + editor build (fast, no window)
 #   dev/check-all.sh --full   also runs the audits (chat, editor, plugins, help, …)
 #
-# The four checkouts are eikonal/, ../mcclim/, ../sdl2/ and ../cl-deepseek-harness/; ASDF finds
-# them through the workspace source registry that dev/bootstrap.lisp registers.
+# The three checkouts are eikonal/, ../mcclim/ (the SDL2 bindings live in its sdl2/)
+# and ../cl-deepseek-harness/; ASDF finds them through the workspace source registry
+# that dev/bootstrap.lisp registers.
 # Stages:
 #
 #   1. cl-deepseek-harness/tools/generate-umbrellas.py --check

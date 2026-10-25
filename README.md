@@ -68,8 +68,8 @@ CLIM fork 上，渲染后端是 SDL2。
 
 ## 快速开始
 
-前提条件：64 位 SBCL + Quicklisp；与本仓并列的 `../mcclim`、`../sdl2` 两份 checkout；
-SDL2 运行库（Debian：`sudo apt-get install libsdl2-dev`）。
+前提条件：64 位 SBCL + Quicklisp；与本仓并列的 `../mcclim` 一份 checkout（SDL2 绑定
+在它的 `sdl2/` 里，不再单独检出）；SDL2 运行库（Debian：`sudo apt-get install libsdl2-dev`）。
 
 ```sh
 ./run.sh                      # 开窗 + harness 标准档（默认）
@@ -249,11 +249,12 @@ fork，只留 CLIM 核心与 SDL2 后端；系统与包自 2026-10-21 起统一�
 staging 层）。同仓的 `examples/`、`extensions/`（字体、位图、tab 布局）、`tests/` 与
 `backends/rasterimage`（只在 `dev/audits` 的像素检查里用）都是可选系统，不进编辑器构建。
 
-### cl-sdl2（独立仓 [physcrf/sdl2](https://github.com/physcrf/sdl2)）
+### cl-sdl2（并入 [`../mcclim/sdl2/`](../mcclim/sdl2)）
 
 SDL 2.0 的 Common Lisp 绑定，CLIM 的 SDL2 后端通过它调用 C 库。这份是从
 Quicklisp 分发的 `cl-sdl2-20231021-git` 复制进来的。原先并在本仓（`sdl2/`），
-2026-10-07 移出为独立仓并推送，本地按 `local-projects/sdl2/` 检出。
+2026-10-07 移出为独立仓，2026-10-25 又并回 CLIM 仓的 `sdl2/`；不再有独立的
+`sdl2` checkout，系统 `eikonal.sdl2` 由 `../mcclim/sdl2/eikonal.sdl2.asd` 提供。
 
 ### esclados/ ESA 框架，收编
 
