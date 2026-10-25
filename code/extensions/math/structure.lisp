@@ -181,11 +181,15 @@
 (defun formula-expression-package (formula path)
   "The package to intern new form heads in: the root form's head package."
   (declare (ignore path))
-  (let ((root (formula-expression formula)))
-    (or (and (consp root)
-             (symbolp (first root))
-             (symbol-package (first root)))
-        *package*)))
+  (let* ((root (formula-expression formula))
+         (package (and (consp root)
+                       (symbolp (first root))
+                       (symbol-package (first root)))))
+    ;; LIST and friends are COMMON-LISP symbols; generated forms must not be
+    ;; interned into the locked CL package.
+    (if (or (null package) (eq package (find-package :common-lisp)))
+        (find-package :common-lisp-user)
+        package)))
 
 (defun formula-editor-wrap (formula kind &optional argument)
   "Wrap the focused subexpression in KIND: :FRAC, :SUP, :SUB or :SQRT."
@@ -202,6 +206,26 @@
     (retypeset-formula formula
                        (formula-path-replace (formula-expression formula)
                                              path wrapped))
+    (formula-editor-focus formula path)))
+
+(defun formula-editor-type (formula string)
+  "Replace the focused node with typed formula content.
+A single letter becomes a math variable, an integer becomes a number, and any
+other string becomes upright text."
+  (let* ((path (formula-editor-path formula))
+         (package (formula-expression-package formula path))
+         (replacement
+           (cond
+             ((zerop (length string)) (list (intern "TEXT" package) ""))
+             ((and (= (length string) 1)
+                   (alpha-char-p (char string 0)))
+              (intern (string-upcase string) package))
+             ((every #'digit-char-p string)
+              (parse-integer string))
+             (t (list (intern "TEXT" package) string)))))
+    (retypeset-formula formula
+                       (formula-path-replace (formula-expression formula)
+                                             path replacement))
     (formula-editor-focus formula path)))
 
 (defun formula-editor-delete (formula)
@@ -355,6 +379,20 @@
              (error (c)
                (eikonal.esclados.minibuffer:display-message "公式没改：~a" c)))))))
 
+(clim-base:define-command (com-formula-structure-type
+                                :name "Formula structure: type content"
+                                :command-table eikonal.editor.base::global-table) ()
+  (let ((formula (structure-formula)))
+    (cond ((null formula)
+           (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
+          (t (handler-case
+                 (let ((text (eikonal.clim:accept 'string :prompt "Type"
+                                                  :default "")))
+                   (formula-editor-type formula text)
+                   (structure-refresh formula (format nil "已输入：~s" text)))
+               (error (c)
+                 (eikonal.esclados.minibuffer:display-message "公式没改：~a" c)))))))
+
 (clim-base:define-command (com-formula-structure-fraction
                                 :name "Formula structure: wrap fraction"
                                 :command-table eikonal.editor.base::global-table) ()
@@ -449,3 +487,7 @@
 (eikonal.esclados.command-table-manipulation:set-key
  'com-formula-structure-sqrt 'eikonal.editor.base::global-table
  '((#\c :control) (#\s :control)))
+
+(eikonal.esclados.command-table-manipulation:set-key
+ 'com-formula-structure-type 'eikonal.editor.base::global-table
+ '((#\c :control) (#\t :control)))

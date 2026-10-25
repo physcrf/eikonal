@@ -114,6 +114,19 @@
        (equal (eikonal.math:formula-expression *wrap-formula*)
               '(frac (+ a (sqrt (frac (sup b 2) x))) c)))
 
+(defparameter *type-formula* (eikonal.math:make-math-formula '(list a c)))
+(eikonal.math:formula-editor-focus *type-formula* '(0))
+(eikonal.math:formula-editor-type *type-formula* "hello")
+(check "type 多字符变成 text"
+       (equal (eikonal.math:formula-editor-current *type-formula*)
+              (list 'text "hello")))
+(eikonal.math:formula-editor-type *type-formula* "42")
+(check "type 数字变成数字"
+       (eql (eikonal.math:formula-editor-current *type-formula*) 42))
+(eikonal.math:formula-editor-type *type-formula* "z")
+(check "type 单字母变成变量"
+       (eq (eikonal.math:formula-editor-current *type-formula*) 'z))
+
 (defparameter *list-formula* (eikonal.math:make-math-formula '(list a c)))
 (eikonal.math:formula-editor-focus *list-formula* '(0))
 (eikonal.math:formula-editor-insert *list-formula* 'b)
