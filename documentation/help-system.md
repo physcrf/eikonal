@@ -30,6 +30,10 @@
 帮助缓冲区自己有一张 `help-table`（继承 `fundamental-table`），所以编辑区的移动键照旧，
 `q` / `RET` / `TAB` / `l` / `r` / `s` 只在帮助缓冲区里盖掉原来的插入键。
 
+**前缀键会在迷你缓冲回显 `C-h-` / `C-c-`**：命令循环在内层等下一个键时也会立刻重画
+迷你缓冲（`COMMAND-PROCESSING` 的 `ECHO-PENDING-GESTURES`），下一条命令执行/前缀结束时
+擦掉。`MINIBUFFER-PANE` 的显示函数直接画消息文本，所以回显不会被下一轮重画清掉。
+
 ## 2. 帮助缓冲区
 
 `help-buffer` 是 `BASE:STANDARD-BUFFER` 的子类，多四个槽：
@@ -39,10 +43,15 @@
 * `help-link-spans`：本页所有链接的坐标与目标，按起点排序。
 
 `make-help-buffer` 造一块空缓冲区，设成 `help-mode`，并打开 `base:read-only-mode`。
-**2026-10-25 起帮助默认展示在 document 窗口里**：`*HELP-DOCUMENT-VIEW-P*` 初值是 T
-（`help.lisp`），`HELP-SHOW-TOPIC` 把同一份帮助内容画进只读 document 窗口；缓冲区仍照
-旧构造，`C-h` 的命令与链接处理不变。审计/旧测试可以把 `*HELP-DOCUMENT-VIEW-P*` 绑成
-NIL，走回原来的 in-buffer 按键路径。
+**2026-10-25 起帮助默认在当前页打开，不再弹新窗口**：`*HELP-DOCUMENT-VIEW-P*` 初值是
+NIL（`help.lisp`），`HELP-SHOW-TOPIC` 直接 `SHOW-BUFFER` 切到只读的 `*Help*` 页
+（`q` 关掉它，回到上一页）；`C-h` 的命令、链接与 `l` / `r` 历史都在这一页里工作。
+独立的 document 窗口只在显式 `M-x show help as document` 时打开，帮助页里不再绑
+`C-c C-h`。审计/测试可以绑定 `*HELP-DOCUMENT-VIEW-P*` 为 T 来验 document 路径。
+`HELP-SHOW-TOPIC` 在默认（非 document）路径下让帮助页**替换整个窗口**：收起聊天列，
+编辑区占满；同时记下打开前的聊天/编辑布局。帮助页不再显示时（`q` 关闭、或切到别的
+缓冲区），一个 0.15 秒的 timer 观察者把原布局还原。布局恢复不在 `q` 命令体内直接做：
+命令执行中的重排会通过命令循环非局部退出，timer 事件在命令之间跑才安全。
 `HELP-RENDER-OUTPUT` 拿 `BASE:*ALLOW-READ-ONLY-EDIT*` 清空、重写正文，再沿 `HELP-SPAN`
 补上装饰：
 

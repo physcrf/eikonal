@@ -363,6 +363,19 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (update-view pane (eikonal.clim:stream-default-view pane)))))
 
+(defun chat-input-refresh-full (frame)
+  "把输入框整块擦掉重画。
+
+发送成功之后用它：缓冲区刚被整段清空，增量重画只认变短的那几行，旧行尾的光标方块
+可能留在原处（用户 2026-10-25 报的「回车后留下一个光标，隔一会自动消失」）。先
+`WINDOW-CLEAR` 再让视图重放，旧光标和旧文字一起清掉。"
+  (let ((pane (frame-chat-input frame)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      ;; 走 CLIM 的重画协议（它会先清底色、丢掉行指纹，再由 display 重画），
+      ;; 不能只 WINDOW-CLEAR：那样行指纹还在，重放会以为旧行已经画过而跳过。
+      (update-view pane (eikonal.clim:stream-default-view pane))
+      (eikonal.clim:dispatch-repaint pane (eikonal.clim:sheet-region pane)))))
+
 (defun chat-input-clear (buffer)
   "清空输入缓冲区（只留一个空行），光标回到开头。
 
@@ -452,8 +465,11 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
         ;; —— 整个 frame（含整段对话面板）又重放一遍，于是回车那一下前后两次整段重放
         ;; （实测 2461 条消息时共 4.4 秒）。输入框本来就是焦点，回车只需要把清空后的
         ;; 那一行更新一下（下面的 CHAT-INPUT-REFRESH），所以只把焦点标记立住、不整帧重画。
-        (setf (frame-chat-input-active frame) t)))
-    (chat-input-refresh frame)))
+        (setf (frame-chat-input-active frame) t))
+      ;; 发出去了就整块擦一遍：清空后增量重画只认变短的行，旧行尾的光标可能留在原处。
+      (if sent
+          (chat-input-refresh-full frame)
+          (chat-input-refresh frame)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))

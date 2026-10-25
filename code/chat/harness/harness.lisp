@@ -9,7 +9,7 @@
 ;;;              文件编辑、shell、检索、skills、计划、目标……，也就是 harness 的「标准模式」。
 ;;;              挂 goal-round-driver，模型建了 armed goal 之后回合结束会自动续跑。
 ;;;              eikonal 另外用驱动的 EXTRA-ROWS 接缝补挂 subagent 一族（`subagent` /
-;;;              `subagent_fork` / `send_message` / `interrupt_agent` / `list_agents` 等工具），
+;;;              `subagent-fork` / `send-message` / `interrupt-agent` / `list-agents` 等工具），
 ;;;              见 INSTALL-DELEGATION-ROWS。workflow 那边 port 没有上游的 JS engine；
 ;;;              eikonal 补的是**原生顺序 workflow**（`workflow` 工具，见 RUN-WORKFLOW），
 ;;;              不是 dsh 的脚本运行时。
@@ -328,9 +328,11 @@ eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVER
 ;;; eikonal 在外面用驱动的 `:EXTRA-ROWS' 接缝把这一族补回来，不改上游驱动的口径。
 ;;;
 ;;; 行分三层：先 `subagent-runtime' 服务，再两个 in-process provider（spawn / fork），
-;;; 最后是模型面向的工具（`subagent'、`subagent_fork'、`send_message'、
-;;; `interrupt_agent'、`list_agents'）。workflow 没有挂上游插件（port 只有决策/结果
-;;; 代码，没有可挂的 engine/tool）；在下面单列一个 eikonal 原生的顺序 workflow 工具。
+;;; 最后是模型面向的工具（`subagent'、`subagent-fork'、`send-message'、
+;;; `interrupt-agent'、`list-agents'）。workflow 另有一份**可挂的**上游实现
+;;; （`eikonal.harness.workflow.workflow-ptc' 的 plan 引擎 + `tool-workflow' 的工具），
+;;; 这里把它作为 `workflow-plan' 挂上：与 eikonal 原生的顺序 `workflow' 并存，名字区分
+;;; 意图——线性串联用 `workflow'，批量扇出用 `workflow-plan'。
 ;;;
 ;;; 这里只返回**数据**；装树仍走驱动的 EXTRA-ROWS，所以 eikonal 不需要往
 ;;; eikonal.harness 的 standard-driver 里塞 eikonal 私货。
@@ -346,9 +348,13 @@ eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVER
          :name "subagent-fork-in-process"
          :config (list :provider-name "fork"))
    (list :id "eikonal-tool-subagent-control"
-         :name "tool-subagent-control")
+         :name "tool-subagent-control"
+         ;; 工具名按 Lisp 风格：kebab-case，与 eikonal 自己注册的工具一致。
+         :config (list :send-message-tool-name "send-message"
+                       :interrupt-agent-tool-name "interrupt-agent"))
    (list :id "eikonal-tool-subagent-list-agents"
-         :name "tool-subagent-list-agents")
+         :name "tool-subagent-list-agents"
+         :config (list :tool-name "list-agents"))
    (list :id "eikonal-tool-subagent"
          :name "tool-subagent"
          :config (list :provider "spawn"
@@ -357,24 +363,53 @@ eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVER
    (list :id "eikonal-tool-subagent-fork"
          :name "tool-subagent"
          :config (list :provider "fork"
-                       :tool-name "subagent_fork"
+                       :tool-name "subagent-fork"
                        :background-mode "one-shot")))
   "eikonal 标准档额外挂的 delegation 行。
 
 id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来的行撞 id；装之前
 按 id 去重（见 INSTALL-DELEGATION-ROWS）。")
 
-(defun install-delegation-rows (config)
-  "把 +DELEGATION-ROWS+ 并进 CONFIG 的 `:EXTRA-ROWS'，返回 CONFIG。
+(defparameter +workflow-rows+
+  (list
+   (list :id "eikonal-workflow-engine"
+         :name "workflow-ptc")
+   (list :id "eikonal-tool-workflow-plan"
+         :name "tool-workflow"
+         ;; Lisp 风格的 kebab-case 名字，也是给模型的区分点：`workflow' 是 eikonal 原生的
+         ;; 线性串联，`workflow-plan' 是上游语义的扇出编排。
+         :config (list :tool-name "workflow-plan")))
+  "eikonal 标准档额外挂的 workflow 行：plan 引擎与它的模型面工具。
 
-已有同 id 的行不重复添加：宿主（或测试）自己给了就听它的。只改 plist，不装树。"
+引擎先挂、工具后挂：`tool-workflow' 注入 `workflow-engine'，Cordis 会在服务出现后再激活
+这一行，所以顺序只是可读性。id 同样带 `eikonal-' 前缀。")
+
+(defparameter +tree-patches+
+  (list
+   ;; `tool-working-directory' 是驱动树里的行，名字不是 eikonal 的行能改的；按 id 打一个
+   ;; 只换配置的补丁（patch 的 config 是整块替换，这里本来就没有配置）。
+   (list :id "tool-working-directory"
+         :config (list :tool-name "working-directory")))
+  "eikonal 对驱动树里既有行的改名补丁。只换工具名，不动挂载关系。")
+
+(defun install-delegation-rows (config)
+  "把 +DELEGATION-ROWS+ 与 +WORKFLOW-ROWS+ 并进 CONFIG，并打上 +TREE-PATCHES+。
+
+行按 id 去重：宿主（或测试）自己给了就听它的。只改 plist，不装树。"
   (let* ((existing (getf config :extra-rows))
          (ids (mapcar (lambda (row) (getf row :id)) existing))
          (missing (remove-if (lambda (row)
                                (member (getf row :id) ids :test #'equal))
-                             +delegation-rows+)))
+                             (append +delegation-rows+ +workflow-rows+))))
     (when missing
       (setf (getf config :extra-rows) (append existing missing)))
+    (let* ((patches (getf config :patches))
+           (patch-ids (mapcar (lambda (patch) (getf patch :id)) patches))
+           (missing-patches (remove-if (lambda (patch)
+                                         (member (getf patch :id) patch-ids :test #'equal))
+                                       +tree-patches+)))
+      (when missing-patches
+        (setf (getf config :patches) (append patches missing-patches))))
     config))
 
 ;;; ---------------------------------------------------------------------------
@@ -501,8 +536,9 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                'string
                "Run a short sequential workflow: each step delegates to a fresh subagent, "
                "and the previous step's text is passed to the next step unless the step sets "
-               "use_previous to false. This is Eikonal's native sequential workflow, not a dsh "
-               "JavaScript workflow script; it has no parallel()/pipeline() constructs.")
+               "use_previous to false. Use this for a linear chain whose steps build on each "
+               "other; for work that fans out across many independent pieces (parallel steps, "
+               "pipelined items, per-agent structured output), use workflow-plan instead.")
               :parameters
               (list "steps"
                     (list "type" "array" "required" t
@@ -585,8 +621,8 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
          (format out "The current buffer is ~a~@[ (~a)~]~:[~;, and it has unsaved edits~]. ~
 There ~a ~d buffer~:p open in the editor.~
 ~%The user's current page text is attached to their message when it differs from disk; ~
-use editor_buffers/editor_read for other open buffers (including unsaved edits), and ~
-editor_write to replace exact text through the editor's undo. The fs tools read and ~
+use editor-buffers/editor-read for other open buffers (including unsaved edits), and ~
+editor-write to replace exact text through the editor's undo. The fs tools read and ~
 write disk, so they do not see unsaved edits.~%"
                  (or (getf current :name) "(unnamed)")
                  (getf current :path)
@@ -595,7 +631,7 @@ write disk, so they do not see unsaved edits.~%"
                  (length buffers)))
         (buffers
          (format out "There ~a ~d buffer~:p open in the editor, but none is current. ~
-Use editor_buffers to list them and editor_read to read one, including unsaved edits. ~
+Use editor-buffers to list them and editor-read to read one, including unsaved edits. ~
 The fs tools read and write disk, so they do not see unsaved edits.~%"
                  (if (= (length buffers) 1) "is" "are")
                  (length buffers)))
@@ -747,9 +783,9 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
 ;;; dsh 的 fs 工具读磁盘；模型因此看不见「改了还没保存」的缓冲区。聊天层提供一个
 ;;; editor bridge（见 EIKONAL.CHAT 的 EDITOR-BRIDGE），这里把它注册成三个工具：
 ;;;
-;;;   editor_buffers   列出打开的缓冲区（名字、路径、改没改、是不是当前）
-;;;   editor_read      按名字或路径读一块缓冲区，返回正文 / 文档形式
-;;;   editor_write     在文本缓冲区里把第一处 OLD 换成 NEW，走编辑器的 undo 组
+;;;   editor-buffers   列出打开的缓冲区（名字、路径、改没改、是不是当前）
+;;;   editor-read      按名字或路径读一块缓冲区，返回正文 / 文档形式
+;;;   editor-write     在文本缓冲区里把第一处 OLD 换成 NEW，走编辑器的 undo 组
 ;;;
 ;;; 写也走编辑器自己的命令线程与 undo（见 EIKONAL.CHAT 的 EDITOR-REPLACE-TEXT），对象
 ;;; 缓冲区拒绝按字符串整块替换；盘上的文件仍用 fs 工具，编辑器在保存前会提示外部改动。
@@ -799,7 +835,7 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
       (error "当前窗口没有提供编辑器桥，读不到未保存的缓冲区。")
       (let ((buffer (chat:editor-buffer designator session)))
         (unless buffer
-          (error "没有打开的缓冲区叫 ~s（可用 editor_buffers 列出）。" designator))
+          (error "没有打开的缓冲区叫 ~s（可用 editor-buffers 列出）。" designator))
         (getf buffer :text))))
 
 (defun %editor-arg (args key)
@@ -833,7 +869,7 @@ editor installs it before any chat turn starts in practice.
       (when registry
         (list
          (%editor-tool
-          "editor_buffers"
+          "editor-buffers"
           "List the editor's open buffers (name, path, unsaved state, current)."
           (list "filter"
                 (list "type" "string"
@@ -843,7 +879,7 @@ editor installs it before any chat turn starts in practice.
                           (%editor-arg args "filter")
                           (%editor-session exec)))))
          (%editor-tool
-          "editor_read"
+          "editor-read"
           (format nil "Read an open editor buffer by name or file path, ~
 including unsaved edits. Object-bearing buffers are returned as their .eik ~
 document form.")
@@ -855,7 +891,7 @@ document form.")
                           (%editor-arg args "buffer")
                           (%editor-session exec)))))
          (%editor-tool
-          "editor_write"
+          "editor-write"
           (format nil "Replace the first occurrence of OLD with NEW in an open ~
 buffer. Unsaved edits are kept; the change goes through the editor's undo group. ~
 In a buffer with objects (formulas, rich text, images), OLD must lie entirely in ~
@@ -977,6 +1013,39 @@ CHAT-BACKEND-CLOSE）。只有 standard 档有持久化。失败的原因不止�
          :kind :error :error-p t)
         nil))))
 
+(defun reconcile-session-permission (ctx config agent)
+  "让 AGENT 那条会话的权限跟部署配置一致，返回 T 表示补过一次切换。
+
+Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:CONFIG-OVERRIDES'）就是
+唯一的真相。可会话日志里的 `sandbox/mode' 覆盖会跨重启保留，一条按旧配置建的会话因此
+不会自动跟着新配置走（实测：旧会话里 seq 1 仍是 danger-full-access）。这里用权限预设
+服务的规范写法补一条切换，下一次受控调用就按新档跑；本来就一致时什么都不写。
+
+两条都走服务的公开面：CURRENT 解出这条会话现在的预设，SET 把沙箱与审批两个旋钮一起
+写过去（只改 `sandbox/mode` 会把旧的审批策略留在 `:never`）。极简档没有这个服务，什么
+都不做。"
+  (let* ((service
+           (ignore-errors
+             (cordis:context-get
+              ctx
+              eikonal.harness.interaction.permission-presets:+permission-presets-service-name+)))
+         (harness-session
+           (and agent (ignore-errors
+                        (eikonal.harness.core.agent:agent-session agent))))
+         (configured (getf config :permission-mode))
+         (name (typecase configured
+                 (keyword (string-downcase (symbol-name configured)))
+                 (string (string-downcase configured))
+                 (t nil)))
+         (current (and service harness-session
+                       (ignore-errors
+                         (eikonal.harness.interaction.permission-presets:permission-preset-service-current
+                          service harness-session)))))
+    (when (and service harness-session name (not (equal current name)))
+      (ignore-errors
+        (eikonal.harness.interaction.permission-presets:permission-preset-service-set
+         service harness-session name)))))
+
 (defmethod chat:chat-backend-open ((backend harness.chat.backend) session)
   "为 SESSION 建一个 harness 的 agent；有持久身份就读回同一条模型会话。
 
@@ -1000,6 +1069,9 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
                  (eikonal.harness.boot.turn:create-agent
                   ctx config (getf config :workspace)))
                (setf (chat:chat-session-backend-session session) id))
+             ;; 旧会话可能带着按上一份配置种下的 `sandbox/mode' 覆盖（跨重启保留）；
+             ;; 打开时按这次部署的配置把它对齐，顶栏显示的也就是真正生效的那一档。
+             (reconcile-session-permission ctx config agent)
              (backend-set-agent backend session agent dispose))
            session)
       ;; agent 已经记进 AGENTS 表（或者这次打开失败）：无论哪条路，「正在打开」这个短
@@ -1889,27 +1961,42 @@ eikonal 的缺省人设「You are a Lisp master.」因此显示成「Lisp master
                              (eikonal.harness.core.session:session-id
                               harness-session)))))))))
 
-(defun status-permission-mode (backend)
-  "这条会话的权限模式（`:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS'）。
+(defun status-permission-mode (backend session &optional agent)
+  "这条会话**此刻实际会用**的权限模式（`:READ-ONLY' / `:WORKSPACE-WRITE' /
+`:DANGER-FULL-ACCESS'）；标准档之外给 NIL。
 
-标准档的权限模式由驱动配置的 `:PERMISSION-MODE' 决定：`DSH_PERMISSION_MODE' 或调用方给
-的 `:CONFIG-OVERRIDES'，都没给就是驱动自己的 `workspace-write' 缺省（见隔壁 harness 的
-BOOT/STANDARD-DRIVER）。极简档没有沙箱这一层，解出来的配置里也就没有这一格，于是给 NIL
-—— 状态栏不画一项不存在的权限。
+不能只看部署配置：`sandbox/mode' 是**按会话**记在 harness 日志里的覆盖，而且跨重启保留
+（见隔壁 harness 的 SANDBOX-POLICY SESSION-MODE），所以一条按旧配置建的会话可能仍停在
+旧档。这里问 SANDBOX-POLICY-RESOLVE —— 它按「显式覆盖 > 会话日志 > 部署缺省」解出真正
+生效的那个，状态栏因此显示的是真的，不是配置里写着、会话却没在用的那个数。
 
-**配置覆盖那一支要自己归一成关键词**：驱动的 RESOLVE-CONFIG 只把 `:PERMISSION-MODE' 的
-环境变量/缺省值过一遍 `%PERMISSION-MODE'，`CONFIG-OVERRIDES` 是最后原样并进 plist 的，
-所以覆盖值可能是字符串 `\"read-only\"`。状态栏的契约是关键词，这里统一。
-
-解配置不装树（RESOLVE-CONFIG 只是拼 plist、读环境变量），和 CHAT-BACKEND-MODEL 一样
-可以在画状态栏时安全调用。权限值写错时这里不报错，只当没有这一项：状态栏不该因为配置
-里一个错字整条不画。"
-  (let ((mode (ignore-errors
-                (getf (harness.driver.config
-                       (harness.chat.backend.profile backend)
-                       (list :config-overrides
-                             (harness.chat.backend.config-overrides backend)))
-                      :permission-mode))))
+没有 agent（会话还没开）时退回部署配置：RESOLVE-CONFIG 只是拼 plist、读环境变量，和
+CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这一项：状态栏不该因为配置里
+一个错字整条不画。"
+  (let* ((agent (or agent (ignore-errors (backend-agent backend session))))
+         (ctx (and agent
+                   (ignore-errors
+                     (eikonal.harness.core.agent:agent-ctx agent))))
+         (harness-session
+           (and agent
+                (ignore-errors
+                  (eikonal.harness.core.agent:agent-session agent))))
+         (policy (and ctx
+                      (ignore-errors
+                        (cordis:context-get
+                         ctx
+                         eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))))
+         (mode (if (and policy harness-session)
+                   (ignore-errors
+                     (getf (eikonal.harness.sandbox.sandbox-policy:sandbox-policy-resolve
+                            policy (list :session harness-session))
+                           :mode))
+                   (ignore-errors
+                     (getf (harness.driver.config
+                            (harness.chat.backend.profile backend)
+                            (list :config-overrides
+                                  (harness.chat.backend.config-overrides backend)))
+                           :permission-mode)))))
     (typecase mode
       (keyword mode)
       (string (intern (string-upcase (substitute #\- #\_ mode)) :keyword))
@@ -1925,7 +2012,7 @@ BOOT/STANDARD-DRIVER）。极简档没有沙箱这一层，解出来的配置里
           :mode (if (eq (harness.chat.backend.profile backend) :minimal)
                     :minimal
                     :standard)
-          :permission (status-permission-mode backend)
+          :permission (status-permission-mode backend session agent)
           :model (ignore-errors (chat:chat-backend-model backend))
           :state (if (eq (chat:chat-session-state session) :running) :running :idle)
           :subagents (and harness-session

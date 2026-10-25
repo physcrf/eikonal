@@ -515,6 +515,66 @@
       (run-abort-hooks command-processor)
       (signal c))))
 
+;;; ---------------------------------------------------------------------------
+;;; 前缀按键的回显：C-h / C-c 这类前缀按下去后，在迷你缓冲里显示「还在等下一个键」
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Emacs 在 echo area 显示 `C-h-' 这样的前缀；这里不显示，用户按了 C-h 只看到命令
+;;; 循环停住，不知道它在等键。REPLAY 期间每次手势先把上一次的前缀回显擦掉，再让
+;;; PROCESS-GESTURE 决定：仍是前缀就重新显示，变成命令/未绑定就自然清空。
+
+(defvar *pending-gesture-echo-p* nil
+  "迷你缓冲里现在显示的是不是前缀按键回显（而不是命令自己的消息）。")
+
+(defun pending-gesture-echo-name (gesture)
+  "把手势写成 C-h / C-c，而不是 GESTURE-NAME 的 C-H / C-C。
+
+`UTILS:GESTURE-NAME` 从符号键名打印，字母是大写；回显照 Emacs 用小写。
+"
+  (let ((name (eikonal.esclados.utils:gesture-name gesture)))
+    (let ((dash (position #\- name :from-end t)))
+      (if (and dash
+               (= (1+ dash) (1- (length name)))
+               (alpha-char-p (char name (1+ dash))))
+          (concatenate 'string
+                       (subseq name 0 (1+ dash))
+                       (string-downcase (char name (1+ dash))))
+          name))))
+
+(defun pending-gesture-echo-text (gestures)
+  "把累计的手势写成 `C-h-' 这样的回显文本；没有手势给 NIL。"
+  (when gestures
+    (format nil "~{~a~^ ~}-"
+            (mapcar #'pending-gesture-echo-name gestures))))
+
+(defun redisplay-minibuffer ()
+  "立刻重画迷你缓冲。
+
+命令循环的外层每次循环才重画一次标准输入，而前缀手势会在
+PROCESS-GESTURES-OR-COMMAND 的内层继续等下一个键；不在这里主动重画，
+C-h / C-c 的回显要等到命令执行完才出现（用户 2026-10-25 报的「看不到」）。
+"
+  (let ((minibuffer mini:*minibuffer*))
+    (when minibuffer
+      (ignore-errors
+       (eikonal.clim:redisplay-frame-pane
+        (eikonal.clim:pane-frame minibuffer) minibuffer :force-p t)))))
+
+(defun echo-pending-gestures (gestures)
+  (let ((text (pending-gesture-echo-text gestures)))
+    (when text
+      (setf *pending-gesture-echo-p* t)
+      (let ((mini:*message-sticky* t))
+        (mini:display-message "~a" text))
+      (redisplay-minibuffer))))
+
+(defun clear-pending-gesture-echo ()
+  "只擦前缀回显，不动命令刚写的消息。"
+  (when *pending-gesture-echo-p*
+    (setf *pending-gesture-echo-p* nil)
+    (mini:display-message "")
+    (redisplay-minibuffer)))
+
 (defmethod process-gestures-or-command
     ((command-processor command-processor))
   ;; Build up a list of gestures and repeatedly pass them to
@@ -525,5 +585,11 @@
   ;; complex state retaining mechanism (such as continuations).
   (loop (let ((*current-gesture*
                 (read-gesture :command-processor command-processor)))
-          (unless (process-gesture command-processor *current-gesture*)
-            (return)))))
+          ;; 新键来了：先擦上一次的前缀回显，再判断它还是不是前缀。命令自己的消息
+          ;; 在 PROCESS-GESTURE 里才写，所以不会被这一擦吃掉。
+          (clear-pending-gesture-echo)
+          (let ((more (process-gesture command-processor *current-gesture*)))
+            (when more
+              (echo-pending-gestures (accumulated-gestures command-processor)))
+            (unless more
+              (return))))))

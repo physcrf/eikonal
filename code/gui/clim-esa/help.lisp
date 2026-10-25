@@ -1094,9 +1094,80 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
         (base:note-buffer-saved buffer)
         buffer))))
-(defvar *help-document-view-p* t
-  "When true, HELP-SHOW-TOPIC presents the help in a document window by default.
-Tests bind it to NIL to exercise the legacy in-buffer help keys.")
+(defvar *help-layout-states* (make-hash-table :test #'eq)
+  "帮助缓冲区 → 打开前的窗口布局 (FRAME CHAT-VISIBLE EDITOR-VISIBLE)。
+
+帮助页占满整个窗口；q 关掉它时按这个恢复原来的聊天/编辑分栏。")
+
+(defun help-enter-full-window (frame buffer)
+  "让帮助 BUFFER 占满当前窗口（收起聊天列），记住原布局供关闭时恢复。"
+  (unless (gethash buffer *help-layout-states*)
+    (setf (gethash buffer *help-layout-states*)
+          (list frame
+                (frame-chat-visible-p frame)
+                (frame-editor-visible-p frame))))
+  ;; 藏聊天列会把编辑区放到全宽；编辑区本来藏着也一样显出来。
+  (set-chat-visible frame nil)
+  (set-editor-visible frame t)
+  (schedule-help-layout-watch frame))
+
+(defun help-apply-layout (state)
+  "把 (FRAME CHAT-VISIBLE EDITOR-VISIBLE) 应用回去。"
+  (destructuring-bind (frame chat-visible editor-visible) state
+    (when frame
+      (ignore-errors (set-editor-visible frame editor-visible))
+      (ignore-errors (set-chat-visible frame chat-visible)))))
+
+(defclass help-layout-watch-event (eikonal.clim:timer-event) ())
+
+(defun schedule-help-layout-watch (frame)
+  "帮助页占满窗口期间挂一个 0.15 秒的观察 timer：帮助一不在编辑区，就还原布局。
+
+不在 Q / CLOSE-BUFFER 里直接改布局：命令执行中的重排会通过命令循环非局部退出；
+timer 事件在命令之间处理，改布局是安全的。
+"
+  (ignore-errors
+   (eikonal.clim.extensions:schedule-event
+    (eikonal.clim:frame-top-level-sheet frame)
+    (make-instance 'help-layout-watch-event
+                   :sheet (eikonal.clim:frame-top-level-sheet frame))
+    0.15)))
+
+(defun help-watch-layouts ()
+  "检查帮助页是否还占着编辑区；关掉了就还原聊天/编辑布局。"
+  (let ((open-frame nil)
+        (entries '()))
+    (maphash (lambda (buffer state)
+               (push (cons buffer state) entries))
+             *help-layout-states*)
+    (dolist (entry entries)
+      (let* ((buffer (car entry))
+             (state (cdr entry))
+             (frame (first state)))
+        (if (and frame
+                 (eikonal.clim:frame-manager frame)
+                 (find-help-buffer frame)
+                 (let ((editor (editor-window frame)))
+                   (and editor (eq (buffer-of-pane editor) buffer))))
+            (setf open-frame frame)
+            (progn
+              (remhash buffer *help-layout-states*)
+              (help-apply-layout state)))))
+    (when open-frame
+      (schedule-help-layout-watch open-frame))))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event help-layout-watch-event))
+  (declare (ignore sheet event))
+  (help-watch-layouts))
+
+(defvar *help-document-view-p* nil
+  "When true, HELP-SHOW-TOPIC presents the help in a document window.
+
+Default is NIL: help switches the current editor page to the read-only `*Help*`
+buffer, so C-h never pops a second window.  The document-window path is kept for
+tests and for the explicit `M-x show help as document` command; it is not bound
+to a key inside the help page any more.")
 
 (defvar *help-document-window* nil
   "最近打开的帮助 document 窗口；帮助内容变化时复用它。")
@@ -1137,11 +1208,14 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
           (setf (help-forward-stack buffer) '()))))
     (setf (help-current-topic buffer) topic)
     (help-render-output buffer (help-render-topic topic))
-    (unless (frame-editor-visible-p frame)
-      (set-editor-visible frame t))
     ;; 帮助要看得见、也要接得住键：把字从聊天输入框/输出面板交回编辑区。
     (setf (frame-chat-input-active frame) nil
           (frame-chat-transcript-active frame) nil)
+    (if *help-document-view-p*
+        ;; 显式的 document 视图仍开独立窗口；当前帧保持右侧编辑区。
+        (set-editor-visible frame t)
+        ;; 默认：帮助页**替换整个窗口**（聊天列收起），关掉时恢复原布局。
+        (help-enter-full-window frame buffer))
     (help-present-buffer buffer)
     buffer))
 
@@ -1944,7 +2018,19 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
                  :command-table help-table) ()
   "q：关掉帮助缓冲区；不是最后一块标签时才关。"
   (with-help-errors (:label "关闭帮助失败")
-    (let ((buffer (current-buffer)))
+    ;; 用 FIND-HELP-BUFFER，不要 CURRENT-BUFFER：帮助页占满窗口后 FRAME:CURRENT-WINDOW
+    ;; 可能指到另一块 view，CURRENT-BUFFER 会拿到 *scratch*，q 就关错缓冲区、也找不到
+    ;; 布局恢复状态（用户报过「q 之后聊天列没回来」）。
+    (let* ((frame eikonal.clim:*application-frame*)
+           (layout-buffer
+             (loop for candidate being the hash-keys of *help-layout-states*
+                   when (typep candidate 'help-buffer)
+                     return candidate))
+           (editor (editor-window frame))
+           (buffer (or layout-buffer
+                       (and editor (buffer-of-pane editor))
+                       (find-help-buffer frame)
+                       (current-buffer))))
       (if (typep buffer 'help-buffer)
           (close-buffer buffer)
           (mini:display-message "当前不是帮助缓冲区。")))))
@@ -2066,7 +2152,8 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
 (bind-key 'document-window '(#\r) 'com-document-window-help-forward)
 
 (tbl:set-key 'com-help-quit 'help-table '((#\q)))
-(tbl:set-key 'com-show-help-document 'help-table '((#\c :control) (#\h :control)))
+;;; C-c C-h 不再默认打开独立的帮助 document 窗口：帮助本身已经切到当前页的只读
+;;; *Help* 缓冲区。要那个视图只能显式 M-x show help as document。
 (tbl:set-key 'com-help-follow-link 'help-table '((#\Return)))
 (tbl:set-key 'com-help-next-link 'help-table '((#\Tab)))
 (tbl:set-key 'com-help-previous-link 'help-table '((#\Tab :shift)))

@@ -87,11 +87,12 @@
                (:file "editor-tools")
                (:file "read-only-command")
                (:file "chat/chat-transcript-render")
-               ;; M-x 的 smex 选择器：命令候选、历史/计数、按键显示与读取循环，见
-               ;; smex.lisp。它要早于 extended-command，后者按名字读参数并执行。
+               ;; M-x 的 ido / Emacs 式选择器：加高的迷你缓冲、命令候选、历史/计数、
+               ;; 按键显示与读取循环，见 smex.lisp。它要早于 extended-command，后者按
+               ;; 名字读参数并执行。
                (:file "smex")
-               ;; M-x（执行扩展命令）：接 smex 选命令，再逐个读必填参数；也要盖掉 ESA
-               ;; 那条走 ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
+               ;; M-x（执行扩展命令）：接上面的选择器选命令，再逐个读必填参数；也要盖掉
+               ;; ESA 那条走 ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
                (:file "extended-command")
                ;; 帮助系统（C-h 一族）：帮助缓冲区、可点链接、describe-*/apropos/where-is。
                ;; 接在 extended-command 之后：命令补全与显示名查找要 SMEX.LISP 的

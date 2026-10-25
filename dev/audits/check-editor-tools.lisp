@@ -33,15 +33,15 @@
 (unwind-protect
      (progn
        (eikonal.chat.harness::%install-editor-tools *ctx*)
-       (check "editor_buffers 注册进了工具运行时"
+       (check "editor-buffers 注册进了工具运行时"
               (not (null (eikonal.harness.core.tools:tool-runtime-get
-                          *registry* "editor_buffers" nil))))
-       (check "editor_read 注册进了工具运行时"
+                          *registry* "editor-buffers" nil))))
+       (check "editor-read 注册进了工具运行时"
               (not (null (eikonal.harness.core.tools:tool-runtime-get
-                          *registry* "editor_read" nil))))
-       (check "editor_write 注册进了工具运行时"
+                          *registry* "editor-read" nil))))
+       (check "editor-write 注册进了工具运行时"
               (not (null (eikonal.harness.core.tools:tool-runtime-get
-                          *registry* "editor_write" nil))))
+                          *registry* "editor-write" nil))))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
          (eikonal.editor.base:insert-document buffer (list "hello world"))
          (check "纯文本替换成功"
@@ -86,20 +86,20 @@ three"))
                (eikonal.harness.core.tools:tool-runtime-execute
                 *registry*
                 (list :call-id "editor-tools-probe"
-                      :name "editor_read"
+                      :name "editor-read"
                       :arguments (list "buffer" "scratch")
                       :signal *signal*))))
-         (check "editor_read 返回未保存的正文"
+         (check "editor-read 返回未保存的正文"
                 (search "unsaved body" (princ-to-string result))
                 (princ-to-string result)))
        (let ((result
                (eikonal.harness.core.tools:tool-runtime-execute
                 *registry*
                 (list :call-id "editor-tools-probe-2"
-                      :name "editor_buffers"
+                      :name "editor-buffers"
                       :arguments (list "filter" "")
                       :signal *signal*))))
-         (check "editor_buffers 列出 scratch"
+         (check "editor-buffers 列出 scratch"
                 (search "scratch" (princ-to-string result))
                 (princ-to-string result)))
        ;; 只读缓冲区：打字/删除被拒，受控写入（override）可通过。

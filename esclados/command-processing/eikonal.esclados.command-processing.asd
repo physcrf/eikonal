@@ -2,6 +2,7 @@
 
 (defsystem "eikonal.esclados.command-processing"
   :depends-on ("eikonal.clim"
+               "eikonal.esclados.utilities"
                "eikonal.esclados.minibuffer")
   :serial t
   :components

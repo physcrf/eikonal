@@ -328,8 +328,8 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                (format nil "providers=~s" providers)))
       (check "standard 档的委派工具已挂上（subagent / fork / control / list / workflow）"
              (every (lambda (name) (member name names :test #'string=))
-                    '("subagent" "subagent_fork" "send_message" "interrupt_agent"
-                      "list_agents" "workflow"))
+                    '("subagent" "subagent-fork" "send-message" "interrupt-agent"
+                      "list-agents" "workflow"))
              (format nil "tools=~s" names)))
     ;; 界面上下文是动态的：给一个假编辑器桥，确认它把当前缓冲区与未保存状态说清楚。
     (let ((eikonal.chat:*editor-bridge*
@@ -346,14 +346,15 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
         (check "eikonal 界面上下文说出当前缓冲区、未保存、编辑器工具"
                (and (search "a.lisp" text)
                     (search "unsaved" text)
-                    (search "editor_write" text)
+                    (search "editor-write" text)
                     (search "2 buffers" text)
                     (null (search "http" text))))
         (check "delegation 行按 id 去重（重复安装不叠加）"
                (let ((config (list :extra-rows nil)))
                  (eikonal.chat.harness::install-delegation-rows config)
                  (eikonal.chat.harness::install-delegation-rows config)
-                 (= (length eikonal.chat.harness::+delegation-rows+)
+                 (= (+ (length eikonal.chat.harness::+delegation-rows+)
+                       (length eikonal.chat.harness::+workflow-rows+))
                     (length (getf config :extra-rows)))))))
     (eikonal.harness.llm.llm:llm-register-adapter
      ctx (list "scripted")
@@ -425,8 +426,8 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                              tools agent)))))
       (check "该 agent 自己的工具表里也看得到委派工具与 workflow"
              (and (member "subagent" names :test #'string=)
-                  (member "subagent_fork" names :test #'string=)
-                  (member "list_agents" names :test #'string=)
+                  (member "subagent-fork" names :test #'string=)
+                  (member "list-agents" names :test #'string=)
                   (member "workflow" names :test #'string=))
              (format nil "agent tools=~s" names)))
     (check "正常收尾的回合不报「挂着没答的工具调用」（新分支不误报）"

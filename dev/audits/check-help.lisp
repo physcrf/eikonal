@@ -82,10 +82,9 @@
        (string= "M-x"
                 (eikonal.editor.base::help-sequence-string '((#\x :meta)))))
 
-(check "C-c h 在 help-table 绑到 Show help as document"
-       (eq (binding-command 'eikonal.editor.base::help-table
-                            '((#\c :control) (#\h :control)))
-           'eikonal.editor.base::com-show-help-document))
+(check "帮助页里 C-c h 不再打开独立 document 窗口"
+       (null (binding-command 'eikonal.editor.base::help-table
+                              '((#\c :control) (#\h :control)))))
 (check "C-c v 在 global-table 绑到 Show document window"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\c :control) (#\v :control)))
@@ -190,9 +189,27 @@
 ;;; 2. 真按键：C-h f
 ;;; ---------------------------------------------------------------------------
 
+(defparameter *help-layout-before*
+  (list (eikonal.editor.base::frame-chat-visible-p *frame*)
+        (eikonal.editor.base::frame-editor-visible-p *frame*)))
+
 (push-control #\h)
 (sleep 0.1)
+(check "C-h 前缀在迷你缓冲回显"
+       (wait-until
+        (lambda ()
+          (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+            (and mb (string= "C-h-" (eikonal.esclados.minibuffer::message-string mb)))))
+        :seconds 3)
+       (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+         (format nil "message=~s" (and mb (eikonal.esclados.minibuffer::message-string mb)))))
 (push-key #\f)
+(check "按下下一个键后前缀回显消失"
+       (wait-until
+        (lambda ()
+          (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+            (and mb (not (string= "C-h-" (eikonal.esclados.minibuffer::message-string mb))))))
+        :seconds 3))
 (sleep 0.3)
 (push-string "com-find-file")
 (sleep 0.2)
@@ -203,6 +220,27 @@
             :seconds 10)
 
 (check "C-h f 打开了帮助缓冲区" (not (null (help-buffer))))
+(check "C-h f 把帮助切到当前编辑页（不另开窗口）"
+       (eq (eikonal.editor.base::buffer-of-pane
+            (eikonal.editor.base::editor-window *frame*))
+           (help-buffer)))
+(check "帮助替换整个窗口（聊天面板收起、编辑区占满）"
+       (let ((editor (eikonal.editor.base::editor-window *frame*))
+             (window-width (nth-value 0 (eikonal.editor.base::frame-window-dimensions
+                                        *frame*))))
+         (and (eikonal.editor.base::frame-editor-visible-p *frame*)
+              (not (eikonal.editor.base::frame-chat-visible-p *frame*))
+              editor
+              (>= (eikonal.clim:bounding-rectangle-width editor)
+                  (- window-width 4)))
+         (format nil "editor-visible=~s chat-visible=~s ew=~s ww=~s buffer=~s"
+                 (eikonal.editor.base::frame-editor-visible-p *frame*)
+                 (eikonal.editor.base::frame-chat-visible-p *frame*)
+                 (and editor (eikonal.clim:bounding-rectangle-width editor))
+                 window-width
+                 (and editor (eikonal.editor.base::buffer-of-pane editor)))))
+(check "默认帮助不打开 document 窗口"
+       (null eikonal.editor.base::*help-document-window*))
 (check "帮助缓冲区处于 help-mode"
        (let ((mode (eikonal.base:buffer-mode (help-buffer))))
          (and mode (typep mode 'eikonal.editor.base::help-mode))))
@@ -341,7 +379,21 @@
 ;;; C-h f：非命令函数也应显示「函数」与签名
 (push-control #\h)
 (sleep 0.1)
+(check "C-h 前缀在迷你缓冲回显"
+       (wait-until
+        (lambda ()
+          (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+            (and mb (string= "C-h-" (eikonal.esclados.minibuffer::message-string mb)))))
+        :seconds 3)
+       (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+         (format nil "message=~s" (and mb (eikonal.esclados.minibuffer::message-string mb)))))
 (push-key #\f)
+(check "按下下一个键后前缀回显消失"
+       (wait-until
+        (lambda ()
+          (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+            (and mb (not (string= "C-h-" (eikonal.esclados.minibuffer::message-string mb))))))
+        :seconds 3))
 (sleep 0.3)
 (push-string "help-sequence-string")
 (sleep 0.2)
@@ -434,16 +486,26 @@
 ;;; 5. q 关掉帮助
 ;;; ---------------------------------------------------------------------------
 
+(check "q 之前帮助页还在" (not (null (help-buffer))))
 (push-key #\q)
 (wait-until (lambda () (null (help-buffer))) :seconds 10)
+(sleep 0.4)
 (check "q 关掉了帮助缓冲区" (null (help-buffer)))
+(check "q 恢复聊天面板/编辑区原布局"
+       (equal (list (eikonal.editor.base::frame-chat-visible-p *frame*)
+                    (eikonal.editor.base::frame-editor-visible-p *frame*))
+              *help-layout-before*)
+       (format nil "before=~s after=(~s ~s)"
+               *help-layout-before*
+               (eikonal.editor.base::frame-chat-visible-p *frame*)
+               (eikonal.editor.base::frame-editor-visible-p *frame*)))
 
-;;; 默认 document 视图：帮助主题打开帮助 document 窗口。
+;;; 显式的 document 视图仍然保留；默认（*HELP-DOCUMENT-VIEW-P* = NIL）走当前页。
 (let ((eikonal.editor.base::*help-document-view-p* t))
   (eikonal.editor.base::help-show-topic
    '(:function eikonal.editor.base::com-find-file)
    :frame *frame*)
-  (check "帮助默认打开 document 窗口"
+  (check "显式 document 视图打开帮助 document 窗口"
          (let ((window eikonal.editor.base::*help-document-window*))
            (and window
                 (typep window 'eikonal.editor.base::document-window)

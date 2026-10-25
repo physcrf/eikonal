@@ -17,6 +17,12 @@
              :accessor message
              :documentation "An output record containing whatever
 message is supposed to be displayed in the minibuffer.")
+   (message-string :initform nil
+                   :accessor message-string
+                   :documentation "Plain text of the current message, or NIL.")
+   (message-sticky-p :initform nil
+                     :accessor message-sticky-p
+                     :documentation "When true the message does not time out (prefix echo).")
    (message-time :initform 0
                  :accessor message-time
                  :documentation "The universal time at which the
@@ -29,12 +35,15 @@ current message was set."))
 (defmethod eikonal.clim:handle-repaint ((eikonal.clim:pane minibuffer-pane) eikonal.clim:region)
   (declare (ignore eikonal.clim:region))
   (when (and (message eikonal.clim:pane)
+             (not (message-sticky-p eikonal.clim:pane))
              (> (get-universal-time)
                 (+ *minimum-message-time* (message-time eikonal.clim:pane))))
     ;; We are no longer allowed to call WINDOW-CLEAR from the
     ;; application thread.
     ;; (window-clear pane)
-    (setf (message eikonal.clim:pane) nil))
+    (setf (message eikonal.clim:pane) nil
+          (message-string eikonal.clim:pane) nil
+          (message-sticky-p eikonal.clim:pane) nil))
   (call-next-method))
 
 (defmethod (setf message) :after (new-value (eikonal.clim:pane minibuffer-pane))
@@ -46,18 +55,30 @@ current message was set."))
   ;; allows us to time-out the message in the minibuffer.
   (values t nil))
 
+(defvar *message-sticky* nil
+  "Bind to T to keep the next DISPLAY-MESSAGE from timing out.
+
+Prefix key echo (C-h / C-c) uses this: the prompt must stay until the next key
+arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
+
 (defun display-minibuffer (frame eikonal.clim:pane)
   (declare (ignore frame))
-  ;; We are probably no longer allowed to call dispatch-repaint in the
-  ;; main thread of the application.
-  ;; (dispatch-repaint pane +everywhere+))
+  ;; The message record itself is not replayed reliably across repaints (the
+  ;; command loop redisplays the minibuffer every iteration), so draw its text
+  ;; directly.  Without this, C-h / C-c prefix echo and every other message was
+  ;; painted once and then wiped by the next repaint.
+  (let ((text (message-string eikonal.clim:pane)))
+    (when (and text (plusp (length text)))
+      (eikonal.clim:draw-text* eikonal.clim:pane text 6 30)))
   (finish-output eikonal.clim:pane))
 
 (defmethod eikonal.clim:stream-accept :around
     ((eikonal.clim:pane minibuffer-pane) type &rest args)
   (declare (ignore type args))
   (when (message eikonal.clim:pane)
-    (setf (message eikonal.clim:pane) nil))
+    (setf (message eikonal.clim:pane) nil
+          (message-string eikonal.clim:pane) nil
+          (message-sticky-p eikonal.clim:pane) nil))
   (eikonal.clim:window-clear eikonal.clim:pane)
   ;; FIXME: this isn't the friendliest way of indicating a parse
   ;; error: there's no feedback, unlike emacs' quite nice "[no
@@ -292,8 +313,12 @@ current message was set."))
                    long the message should be displayed."))
 
 (defun display-message (format-string &rest format-args)
-  (with-minibuffer-stream (minibuffer)
-    (apply #'format minibuffer format-string format-args)))
+  (let ((text (apply #'format nil format-string format-args)))
+    (when *minibuffer*
+      (setf (message-string *minibuffer*) text
+            (message-sticky-p *minibuffer*) *message-sticky*))
+    (with-minibuffer-stream (minibuffer)
+      (write-string text minibuffer))))
 
 (setf (documentation 'display-message 'function)
       (format nil "Display a message in the minibuffer.~@

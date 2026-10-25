@@ -6,4 +6,5 @@
    #:minibuffer-pane
    #:*minibuffer*
    #:display-message
+   #:*message-sticky*
    #:with-minibuffer-stream))

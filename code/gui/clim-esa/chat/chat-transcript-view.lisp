@@ -1208,6 +1208,7 @@ Markdown 表格/代码卡与上一版面板一致，而不是 message-node 的�
 像素滚动/选中状态来画。下一步应把这段行生成搬成 message-node 的 renderer（document
 原生），届时旧的 CHAT-TRANSCRIPT-BUFFER-VIEW 分页绘制和 C-c C-d 回退路径可以一起删。"
   (eikonal.clim:window-clear pane)
+  (setf (chat-transcript-document-caret-drawn pane) nil)
   ;; 搜索/选区/折叠的旧命令仍按 CHAT-TRANSCRIPT-BUFFER-VIEW 的 (行,列) 工作；document
   ;; 模式也把它建好（显示层复用它的行），这样 C-s/C-r、C-c C-w 这些交互不会因为换了
   ;; 显示而失效。
@@ -1359,8 +1360,21 @@ Markdown 表格/代码卡与上一版面板一致，而不是 message-node 的�
                 (caret (chat-transcript-document-caret pane)))
             (when (and mark caret)
               (chat-document-draw-character-selection pane mark caret scroll)))
-          (chat-transcript-draw-icons pane boxes)
-          (chat-transcript-buffer-draw-boxes pane boxes view)
+          ;; 只画**可见区**的屏幕行。盒子仍然全部建出来（光标上下移动、命中测试要
+          ;; 用到屏幕外的行），但长会话里把上千行文字连同逐 run 量宽全部画一遍，是
+          ;; 方向键「略卡顿」的主要来源。留一行余量，避免行高/下降部在边缘闪断。
+          (let* ((visible-top (- (* 2 +chat-transcript-vertical-margin+)))
+                 (visible-bottom (+ pane-height (* 2 +chat-transcript-vertical-margin+)))
+                 (visible-boxes
+                   (remove-if-not
+                    (lambda (box)
+                      (let ((top (nth 4 box))
+                            (bottom (nth 5 box)))
+                        (and (>= bottom visible-top)
+                             (<= top visible-bottom))))
+                    boxes)))
+            (chat-transcript-draw-icons pane visible-boxes)
+            (chat-transcript-buffer-draw-boxes pane visible-boxes view))
           ;; **光标不依赖 mark**：mark 只在选区里才有，普通点击/方向键移动之后它通常
           ;; 是 NIL —— 跟着它一起判就把字符光标也吞掉了（用户报的「聊天框不让光标
           ;; 进入」正是这个：点了/按了方向键，位置其实动了，屏幕上却一根光标都没有）。

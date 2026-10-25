@@ -2,9 +2,10 @@
 ;;;;
 ;;;; 原来这里是 CLIM 的菜单栏（Buffers / New buffer / …，见 BUFFER-SWITCH.LISP）。用户
 ;;;; 2026-10-22 要把它换成 AI 状态栏：身份（prompt 里给 AI 的人设）、模式（标准 / 极简）、
-;;;; 权限模式（仅可查看 / 工作区内修改 / 完全权限）、回合状态、正在跑的子代理、后台任务。
-;;;; 模型名与思考强度不在这里画，留在窗口底部那条 info 行（用户 2026-10-25）。格局照
-;;;; dsh web 顶上那条：左边身份与模式，右边运行状态与计数，中间留白。
+;;;; 权限模式（仅可查看 / 工作区内修改 / 完全权限；前面画 dsh web 的权限线稿）、回合状态、
+;;;; 正在跑的子代理、后台任务。模型名与思考强度不在这里画，留在窗口底部那条 info 行
+;;;; （用户 2026-10-25）。格局照 dsh web 顶上那条：左边身份与模式，右边运行状态与计数，
+;;;; 中间留白。
 ;;;;
 ;;;; **编辑区展开时只画身份 + 权限**（用户 2026-10-23 / 2026-10-25）：顶栏收成一件事，
 ;;;; 模式和右边那些计数留给编辑区收着、面板铺满整幅的时候；权限在两种布局里都画。
@@ -26,6 +27,35 @@
 编辑区展开时顶栏只有聊天列那么宽（560）；左边身份 + 权限占去大半之后，右边再画
 「子代理 / 后台」就会压到左边的字上。留一道缝，装不下就让右边那组少画几项
 （见 AI-STATUS-FIT-RIGHT-PIECES）。")
+
+(defparameter +ai-status-icon-size+ (max 16 (round (* 22 *ui-scale*)))
+  "权限图标方框的边长（像素）。
+
+照 dsh web 的比例：那边权限选择器是 16 px 图标配 13 px 正文（约 1.23 倍），这里正文
+22 pt，图标取 22。图标画在 16×16 网格上（与 CHAT-ICONS.LISP 那些线稿同一套坐标）。
+
+2026-10-25 用户报「盾牌稍微小了点」：18 的时候墨迹只有 16 px，比汉字的身量小一号；
+22 的墨迹约 20 px，与 dsh web 那个「14 px 图标 / 13 px 正文」的比例相当（图标略小于汉字，
+但不再小一号）。")
+
+(defparameter +ai-status-icon-gap+ (round (* 6 *ui-scale*))
+  "图标与后面文字之间的缝。")
+
+(defparameter +ai-status-icon-drop+ (round (* 2 *ui-scale*))
+  "图标相对行框中线往下挪多少像素。
+
+`DRAW-TEXT* :ALIGN-Y :CENTER' 对的是**字面框**，汉字的墨迹中心比它低约 2 px（实测 22 pt
+那一档：文字墨迹 y 14–35，中心 24.5；行框中心 23）。图标按行框中线摆就会显得偏高
+（用户 2026-10-25 报「位置稍微高了一点」），所以往下补这一档。")
+
+(defstruct (ai-status-piece (:constructor make-ai-status-piece (text ink &key icon)))
+  "顶栏里的一项：文字、墨色，以及可选的行首图标。
+
+ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh web 对应的
+权限线稿（盾牌 + 里面那一笔）；NIL 就只画文字。"
+  (text "" :read-only t)
+  (ink eikonal.clim:+gray40+ :read-only t)
+  (icon nil :read-only t))
 
 (defparameter +ai-status-text-style+
   (eikonal.clim:make-text-style :fix :roman (max 14 (round (* 22 *ui-scale*))))
@@ -65,9 +95,15 @@
     (t nil)))
 
 (defun ai-status-permission-piece (data)
-  "顶栏里那一段权限文字（`权限 工作区内修改'），没有权限模式时给 NIL。"
-  (let ((label (ai-status-permission-label (getf data :permission))))
-    (and label (format nil "权限 ~a" label))))
+  "顶栏里那一项：dsh web 的权限线稿 + 中文标签；没有权限模式时给 NIL。
+
+用户 2026-10-25 说文字前面不用写「权限」两个字，图标本身就说明这一项是什么。图标跟着
+模式走：仅可查看是盾牌里一个勾，工作区内修改是盾牌里两行字加一支铅笔，完全权限是盾牌
+里一个感叹号（与 dsh web 的 PermissionIcon* 三张图一一对应）。"
+  (let* ((mode (getf data :permission))
+         (label (ai-status-permission-label mode)))
+    (and label
+         (make-ai-status-piece label eikonal.clim:+gray40+ :icon mode))))
 
 (defun ai-status-data (frame)
   "状态栏要显示的那份数据；没有会话时给一份默认身份/运行状态，别让顶栏空着。"
@@ -94,26 +130,115 @@
   (or (ignore-errors (eikonal.clim:stream-string-width pane text))
       (* (length text) (round (* 0.5 *font-size*)))))
 
+(defun ai-status-draw-shield (pane x y size ink)
+  "画 dsh web 权限图标共用的盾牌外轮廓，画进 (X, Y) 左上、边长 SIZE 的方框。
+
+坐标是 SVG 的 16×16 网格（`PermissionIcon*` 三张图的外轮廓相同）。原图那条 path 是一圈
+**有厚度的填充带**（外缘走一圈再沿内缘回来）；这里用同样粗细的描边画它的外缘，18 px 上
+看不出差别，也不用把那条自交 path 拆成内外两圈。"
+  (let ((thickness (max 1 (* size (/ 1.15 16)))))
+    (flet ((gx (u) (+ x (* size (/ u 16))))
+           (gy (u) (+ y (* size (/ u 16)))))
+      (eikonal.clim:draw-polygon*
+       pane
+       (loop for (cx cy) in '((2.00 4.20) (2.05 3.55) (2.35 3.20)
+                              (6.40 1.70) (8.00 1.55) (9.60 1.70)
+                              (13.65 3.20) (13.95 3.55) (14.00 4.20)
+                              (14.00 6.90) (8.00 14.50) (2.00 6.90))
+             collect (gx cx)
+             collect (gy cy))
+       :filled nil :closed t :line-thickness thickness :ink ink))))
+
+(defun ai-status-draw-permission-icon (pane x y size ink mode)
+  "画 dsh web 的权限线稿：盾牌 + 模式里面那一笔，画进 (X, Y) 左上、边长 SIZE 的方框。
+
+三张图与 dsh web 的 `PermissionIconReadOnlyRegular' /
+`PermissionIconWorkspaceWriteRegular' / `PermissionIconFullAccessRegular' 对应：
+
+- `:READ-ONLY'      盾牌里一个勾；
+- `:WORKSPACE-WRITE' 盾牌里两行字 + 右下角一支铅笔；
+- `:DANGER-FULL-ACCESS' 盾牌里一个感叹号。
+
+其余值什么都不画（图标与标签都由调用方按模式挑，走到这里说明模式不认识）。"
+  (let ((thickness (max 1 (* size (/ 1.15 16)))))
+    (flet ((gx (u) (+ x (* size (/ u 16))))
+           (gy (u) (+ y (* size (/ u 16)))))
+      (ai-status-draw-shield pane x y size ink)
+      (case mode
+        (:read-only
+         ;; M5.08545 8.13775 L7.18455 10.2368 L11.5148 5.61194（原图带一点圆角）
+         (eikonal.clim:draw-line* pane (gx 5.09) (gy 8.14)
+                                  (gx 7.18) (gy 10.24)
+                                  :line-thickness (* thickness 1.15) :ink ink)
+         (eikonal.clim:draw-line* pane (gx 7.18) (gy 10.24)
+                                  (gx 11.51) (gy 5.61)
+                                  :line-thickness (* thickness 1.15) :ink ink))
+        (:workspace-write
+         ;; 两行「字」
+         (eikonal.clim:draw-line* pane (gx 5.26) (gy 6.60)
+                                  (gx 10.74) (gy 6.60)
+                                  :line-thickness thickness :ink ink)
+         (eikonal.clim:draw-line* pane (gx 5.26) (gy 9.87)
+                                  (gx 8.33) (gy 9.87)
+                                  :line-thickness thickness :ink ink)
+         ;; 右下角那支斜着的铅笔：笔身、笔尖、笔尾横线
+         (eikonal.clim:draw-line* pane (gx 10.03) (gy 13.22)
+                                  (gx 14.78) (gy 8.64)
+                                  :line-thickness (* thickness 1.8) :ink ink)
+         (eikonal.clim:draw-polygon*
+          pane
+          (list (gx 9.45) (gy 13.75)
+                (gx 10.45) (gy 13.32)
+                (gx 9.86) (gy 12.72))
+          :filled t :ink ink)
+         (eikonal.clim:draw-line* pane (gx 12.65) (gy 12.60)
+                                  (gx 15.27) (gy 12.55)
+                                  :line-thickness thickness :ink ink))
+        (:danger-full-access
+         ;; M8 4.39209 V9.89209 与 M8 10.8081 V11.8081
+         (eikonal.clim:draw-line* pane (gx 8) (gy 4.39)
+                                  (gx 8) (gy 9.89)
+                                  :line-thickness thickness :ink ink)
+         (eikonal.clim:draw-line* pane (gx 8) (gy 10.81)
+                                  (gx 8) (gy 11.81)
+                                  :line-thickness thickness :ink ink))
+        (t nil)))))
+
+(defun ai-status-piece-width (pane piece)
+  "一项占多宽：图标（有的话）+ 缝 + 文字。"
+  (+ (if (ai-status-piece-icon piece)
+         (+ +ai-status-icon-size+ +ai-status-icon-gap+)
+         0)
+     (ai-status-text-width pane (ai-status-piece-text piece))))
+
 (defun ai-status-pieces-width (pane pieces)
   (let ((separator-width (ai-status-text-width pane +ai-status-separator+)))
-    (+ (loop for (text . ink) in pieces
-             sum (ai-status-text-width pane text))
+    (+ (loop for piece in pieces
+             sum (ai-status-piece-width pane piece))
        (* (max 0 (1- (length pieces))) separator-width))))
 
 (defun ai-status-draw-pieces (pane pieces x y)
-  "从 X 起横着画 PIECES（(TEXT . INK)），项之间画灰色分隔。"
+  "从 X 起横着画 PIECES（AI-STATUS-PIECE），项之间画灰色分隔。"
   (let ((separator-width (ai-status-text-width pane +ai-status-separator+)))
-    (loop for (text . ink) in pieces
+    (loop for piece in pieces
           for first = t then nil
           do (unless first
                (eikonal.clim:draw-text* pane +ai-status-separator+ x y
                                         :align-y :center
                                         :ink eikonal.clim:+gray75+)
                (incf x separator-width))
-             (eikonal.clim:draw-text* pane text x y
+             (when (ai-status-piece-icon piece)
+               (ai-status-draw-permission-icon
+                pane x (+ (- y (floor +ai-status-icon-size+ 2))
+                          +ai-status-icon-drop+)
+                +ai-status-icon-size+ (ai-status-piece-ink piece)
+                (ai-status-piece-icon piece))
+               (incf x (+ +ai-status-icon-size+ +ai-status-icon-gap+)))
+             (eikonal.clim:draw-text* pane (ai-status-piece-text piece) x y
                                       :align-y :center
-                                      :ink ink)
-             (incf x (ai-status-text-width pane text)))))
+                                      :ink (ai-status-piece-ink piece))
+             (incf x (ai-status-text-width pane
+                                           (ai-status-piece-text piece))))))
 
 (defun ai-status-fit-right-pieces (pane left right width)
   "把右组 RIGHT 右对齐到 WIDTH，必要时从**末尾**丢项，给左组 LEFT 让位。
@@ -155,15 +280,17 @@
          (editor-open (frame-editor-visible-p frame))
          ;; 顶栏只写身份/模式/权限/运行状态；模型名与思考强度留在窗口底部那条 info 行。
          (left (when data
-                 (let ((pieces (list (cons (getf data :identity)
-                                           eikonal.clim:+gray20+))))
+                 (let ((pieces (list (make-ai-status-piece
+                                      (getf data :identity)
+                                      eikonal.clim:+gray20+))))
                    (unless editor-open
-                     (push (cons (ai-status-mode-label (getf data :mode))
-                                 eikonal.clim:+gray40+)
+                     (push (make-ai-status-piece
+                            (ai-status-mode-label (getf data :mode))
+                            eikonal.clim:+gray40+)
                            pieces))
                    (let ((permission (ai-status-permission-piece data)))
                      (when permission
-                       (push (cons permission eikonal.clim:+gray40+) pieces)))
+                       (push permission pieces)))
                    (nreverse pieces))))
          (right (when data
                   (let ((pieces '()))
@@ -171,16 +298,19 @@
                     ;; 面板铺满整幅时才把运行状态也带上。
                     (when (and (not editor-open)
                                (eq (getf data :state) :running))
-                      (push (cons "运行中" eikonal.clim:+blue+) pieces))
+                      (push (make-ai-status-piece "运行中" eikonal.clim:+blue+)
+                            pieces))
                     (let ((subagents (getf data :subagents)))
                       (when (and subagents (plusp subagents))
-                        (push (cons (format nil "子代理 ~d" subagents)
-                                    eikonal.clim:+gray40+)
+                        (push (make-ai-status-piece
+                               (format nil "子代理 ~d" subagents)
+                               eikonal.clim:+gray40+)
                               pieces)))
                     (let ((jobs (getf data :jobs)))
                       (when (and jobs (plusp jobs))
-                        (push (cons (format nil "后台 ~d" jobs)
-                                    eikonal.clim:+gray40+)
+                        (push (make-ai-status-piece
+                               (format nil "后台 ~d" jobs)
+                               eikonal.clim:+gray40+)
                               pieces)))
                     (nreverse pieces)))))
     (cond

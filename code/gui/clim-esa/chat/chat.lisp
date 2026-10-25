@@ -36,7 +36,10 @@
          ;; CHAT-TRANSCRIPT-VIEW.LISP（比本文件晚加载）。
          (ftype (function (t t t &optional t t) t) chat-transcript-text-width)
          (ftype (function (t t t) t) chat-transcript-char-width)
-         (ftype (function (t t) t) chat-transcript-run-style-at))
+         (ftype (function (t t) t) chat-transcript-run-style-at)
+         (ftype (function (t t t t t) t) chat-transcript-draw-runs)
+         (ftype (function (t t t) t) chat-document-draw-caret)
+         (ftype (function (t t t t) t) chat-document-fast-caret-move))
 
 (defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
   "聊天面板光标的颜色：与编辑区/输入框那块实心光标同一个蓝。
@@ -197,6 +200,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    ;; `(消息下标 . 偏移)` 在折行/时间行的边界上会撞车（上一行末尾与下一行开头是同一个
    ;; 偏移），只靠它判断，光标按上/下会看起来停在原地。这个槽专门记住「现在算哪一行」。
    (document-caret-line :initform nil :accessor chat-transcript-document-caret-line)
+   ;; 上一帧光标方块画在哪（几何含它盖住的字符/样式/墨色）。方向键只擦这一小格，
+   ;; 不去重放整页。
+   (document-caret-drawn :initform nil :accessor chat-transcript-document-caret-drawn)
    (document-mark :initform nil :accessor chat-transcript-document-mark))
   (:default-initargs
    :background eikonal.clim:+white+
@@ -1305,6 +1311,41 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
     (let ((length (max 1 (- end start))))
       (+ x (* width (/ (- offset start) length))))))
 
+(defun chat-document-reveal-caret (pane)
+  "把 document 滚动到光标所在行看得见的位置，并停止「跟随底部」。
+
+方向键移动时调用：向上走过可视区上沿时页要跟着往上滚，向下走过下沿时跟着往下滚。
+只在光标真的出界时挪，界内不抖。"
+  (let* ((caret (chat-transcript-document-caret pane))
+         (line (chat-transcript-document-caret-line pane))
+         (box (and caret (chat-document-box-at-position pane caret line))))
+    (when box
+      (let* ((pane-height (or (ignore-errors
+                                (round (eikonal.clim:bounding-rectangle-height pane)))
+                              0))
+             (content-height (chat-transcript-document-content-height pane))
+             (limit (max 0 (- (+ content-height
+                                 (* 2 +chat-transcript-vertical-margin+))
+                              pane-height)))
+             (scroll (max 0 (min limit (chat-transcript-document-scroll pane))))
+             (top (fifth box))
+             (bottom (+ top (seventh box)))
+             (line-height (max 1 (round (seventh box))))
+             ;; 触发器与滚动步长分开：贴到底/顶才滚，但一次挪 4 行，给后面的方向键
+             ;; 留出快速路径的空间；否则每走一行都整页重画，就是「略卡顿」的来源。
+             (trigger (max (* 2 line-height) (round (* pane-height 0.10))))
+             (step (* 4 line-height)))
+        ;; 光标方块左沿/上沿在窗格坐标里：screen = content + margin - scroll。
+        (when (< (+ top +chat-transcript-vertical-margin+ (- scroll)) trigger)
+          (setf scroll (max 0 (- (+ top +chat-transcript-vertical-margin+)
+                                 trigger step))))
+        (when (> (+ bottom +chat-transcript-vertical-margin+ (- scroll))
+                 (- pane-height trigger))
+          (setf scroll (max 0 (+ bottom +chat-transcript-vertical-margin+
+                                 (- pane-height) trigger step))))
+        (setf (chat-transcript-document-scroll pane) (max 0 (min limit scroll))
+              (chat-transcript-document-follow-p pane) nil)))))
+
 (defun chat-document-move-caret (frame direction &key extend)
   "Move the character caret in document space; EXTEND keeps a selection.
 
@@ -1320,6 +1361,7 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
                     (cons (first (first boxes)) (second (first boxes)))))
            (box (chat-document-box-at-position pane old hint))
            (line (or (and box (nth 7 box)) hint))
+           (old-scroll (chat-transcript-document-scroll pane))
            (new old)
            (new-line line))
       (when box
@@ -1384,8 +1426,13 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
               (setf (chat-transcript-document-mark pane) nil))
           (setf (chat-transcript-document-anchor pane) nil
                 (chat-transcript-document-point pane) nil)
-          (when (eikonal.clim:sheet-grafted-p pane)
-            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          ;; 光标走出可视区就跟着滚（并停止跟随底部）；界内不动。
+          (chat-document-reveal-caret pane)
+          ;; 滚动没变、旧/新行都是普通正文时只重画那一行 + 新光标；否则整页重画。
+          (unless (and (= old-scroll (chat-transcript-document-scroll pane))
+                       (chat-document-fast-caret-move frame pane line old-scroll))
+            (when (eikonal.clim:sheet-grafted-p pane)
+              (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
           t)))))
 
 (defun chat-document-word-char-p (character)
@@ -1440,6 +1487,7 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
               (chat-transcript-document-mark pane) nil
               (chat-transcript-document-anchor pane) nil
               (chat-transcript-document-point pane) nil)
+        (chat-document-reveal-caret pane)
         (when (eikonal.clim:sheet-grafted-p pane)
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
         t))))
@@ -1455,6 +1503,7 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
                     (cons (first (first boxes)) (second (first boxes)))))
            (box (chat-document-box-at-position pane old hint))
            (current-line (or (and box (nth 7 box)) hint))
+           (old-scroll (chat-transcript-document-scroll pane))
            (new old)
            (new-line current-line))
       (when box
@@ -1508,8 +1557,13 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
               (setf (chat-transcript-document-mark pane) nil))
           (setf (chat-transcript-document-anchor pane) nil
                 (chat-transcript-document-point pane) nil)
-          (when (eikonal.clim:sheet-grafted-p pane)
-            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          ;; 光标走出可视区就跟着滚（并停止跟随底部）；界内不动。
+          (chat-document-reveal-caret pane)
+          ;; 滚动没变、旧/新行都是普通正文时只重画那一行 + 新光标；否则整页重画。
+          (unless (and (= old-scroll (chat-transcript-document-scroll pane))
+                       (chat-document-fast-caret-move frame pane current-line old-scroll))
+            (when (eikonal.clim:sheet-grafted-p pane)
+              (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
           t)))))
 
 (defun chat-document-toggle-mark (frame)
@@ -1538,6 +1592,7 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
               (chat-transcript-document-caret-line pane) (nth 7 last-box)
               (chat-transcript-document-anchor pane) nil
               (chat-transcript-document-point pane) nil)
+        (chat-document-reveal-caret pane)
         (when (eikonal.clim:sheet-grafted-p pane)
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
         t))))
@@ -1567,6 +1622,7 @@ LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行
               (chat-transcript-document-mark pane) nil
               (chat-transcript-document-anchor pane) nil
               (chat-transcript-document-point pane) nil)
+        (chat-document-reveal-caret pane)
         (when (eikonal.clim:sheet-grafted-p pane)
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
         t))))
@@ -1959,6 +2015,8 @@ CARET 是 (消息下标 . 字符偏移)；SCROLL 是 document 像素滚动量。
                (offset (max 0 (min (- (cdr caret) box-start) (length text))))
                (style (or (chat-transcript-run-style-at runs offset)
                           *info-pane-text-style*))
+               (ink (or (and runs (chat-transcript-run-ink-at runs offset))
+                        eikonal.clim:+black+))
                (character (and (< offset (length text)) (char text offset)))
                ;; 盒子宽度已经是整段文本按各自 RUN 排出来的宽度；前缀宽度按同一比例
                ;; 缩放到盒子里，字体混排（粗体 / 代码 / 汉字）时也不会走到盒子外面。
@@ -1979,20 +2037,74 @@ CARET 是 (消息下标 . 字符偏移)；SCROLL 是 document 像素滚动量。
                             (or (ignore-errors
                                   (eikonal.clim:text-style-ascent style pane))
                                 (round (* height 0.8))))))
-          (list left top (+ left cell) bottom character baseline style))))))
+          (list left top (+ left cell) bottom character baseline style ink))))))
 
 (defun chat-document-draw-caret (pane caret scroll)
   "画 document 的实心方块光标（与编辑区 / 输入框同一档大小与反白方式）。"
   (let ((geometry (chat-document-caret-geometry pane caret scroll)))
     (when geometry
-      (destructuring-bind (left top right bottom character baseline style) geometry
+      (destructuring-bind (left top right bottom character baseline style ink) geometry
+        (declare (ignore ink))
         (eikonal.clim:draw-rectangle* pane left top right bottom
                                       :ink +chat-transcript-cursor-ink+
                                       :filled t)
         (when character
           (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+white+
                                                    :text-style style)
-            (eikonal.clim:draw-text* pane (string character) left baseline)))))))
+            (eikonal.clim:draw-text* pane (string character) left baseline)))
+        (setf (chat-transcript-document-caret-drawn pane) geometry)))))
+
+(defun chat-document-row-boxes (pane line)
+  "这一屏幕行（LINE-INDEX）的页面盒子。"
+  (remove-if-not (lambda (box) (= (first box) line))
+                 (chat-transcript-buffer-page-entry-boxes pane)))
+
+(defun chat-document-row-repaintable-p (pane line)
+  "这一行是不是纯白背景、没有图标 / 链接 / 表格 / 折叠框，可以整行重画。
+
+只放行普通正文行：用户气泡、代码卡、表格、折叠摘要、时间行都有自己的底色/图标，
+整行重画会漏掉它们，走整页重画。"
+  (let ((boxes (chat-document-row-boxes pane line)))
+    (and boxes
+         (every (lambda (box)
+                  (let ((meta (nth 8 box))
+                        (runs (nth 7 box)))
+                    (and (null (getf meta :group))
+                         (null (getf meta :icon))
+                         (null (getf meta :fold))
+                         (null (getf meta :time))
+                         (not (eq (getf meta :align) :right))
+                         (notany (lambda (run) (getf run :link)) runs))))
+                boxes))))
+
+(defun chat-document-fast-caret-move (frame pane old-line old-scroll)
+  "只擦旧光标那一小格、画新光标，不整段重放。
+
+返回 T 表示已经画完；NIL 表示需要调用方走整页重画。"
+  (let* ((new (chat-transcript-document-caret pane))
+         (new-line (chat-transcript-document-caret-line pane))
+         (scroll (chat-transcript-document-scroll pane))
+         (old (chat-transcript-document-caret-drawn pane)))
+    (when (and (eikonal.clim:sheet-grafted-p pane)
+               new new-line old-line old
+               (= old-scroll scroll)
+               (null (frame-user-question frame))
+               (null (chat-transcript-document-mark pane))
+               (null (chat-transcript-document-anchor pane))
+               (null (chat-transcript-document-point pane))
+               (chat-document-row-repaintable-p pane old-line)
+               (chat-document-row-repaintable-p pane new-line)
+               (chat-document-caret-geometry pane new scroll))
+      ;; 旧方块盖住的是一个字符格；白底重画那个字，比整行重画还便宜。
+      (destructuring-bind (left top right bottom character baseline style ink) old
+        (eikonal.clim:draw-rectangle* pane left top right bottom
+                                      :ink eikonal.clim:+white+ :filled t)
+        (when character
+          (eikonal.clim:with-drawing-options (pane :ink ink :text-style style)
+            (eikonal.clim:draw-text* pane (string character) left baseline))))
+      (chat-document-draw-caret pane new scroll)
+      (eikonal.clim:stream-finish-output pane)
+      t)))
 
 (defun chat-document-selection-range (pane)
   "document 模式的消息下标区间 (START . END)，没有选区给 NIL。"

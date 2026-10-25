@@ -116,7 +116,7 @@ harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)
 
 模型看到的界面上下文是 `app:eikonal-surface` 这一段（不是 dsh web 的 `app:web-surface`）：
 它说明当前在 Eikonal 编辑器里、当前缓冲区的名字/路径/有没有未保存改动、以及
-`editor_buffers` / `editor_read` / `editor_write` 能看见盘上看不到的内容；**每一回合都**
+`editor-buffers` / `editor-read` / `editor-write` 能看见盘上看不到的内容；**每一回合都**
 还会说明 eikonal 正处在开发阶段（毛边、缺功能、回归都是预期内的，按开发中的工作看，不当成
 成品的契约）。当前页面正文仍只在它跟盘上不一样时随用户消息附上。
 
@@ -128,13 +128,16 @@ harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)
 `RET` 跟随、`l` / `r` 前进后退、`s` 看源码、`q` 关闭。设计见
 [documentation/help-system.md](documentation/help-system.md)。
 
-## M-x：smex 风格的选择器
+## M-x：ido / Emacs 风格的选择器
 
-`M-x` 不走普通的前缀补全，而是按 Emacs smex 的习惯选命令：候选按**最近使用 + 使用次数
-+ 匹配质量**排序，前缀 / 子串 / 字符按顺序出现（fuzzy）都算命中，当前候选旁边显示它的
-按键（如 `C-x C-s`）。可打印字符收窄查询，`TAB` 把当前候选填进查询，`C-n`/`C-p` 或
-上下键换候选，`RET` 执行，`Escape`/`C-g` 取消；空查询 `RET` 执行最近一条。历史与计数
-保存在状态目录的 `smex.sexp`（`EIKONAL_STATE_DIR` 可改），下次启动还在。实现见
+`M-x` 不走普通的前缀补全，而是按 Emacs ido 的习惯选命令：按下 `M-x` 后迷你缓冲**临时
+加高**，第一行是查询与 `(n/m)`，下面列出匹配到的命令和它们的按键（如 `C-x C-s`）；
+**候选名就是 Emacs 风格的函数名**（`save-buffer`、`execute-extended-command`，即命令
+符号去掉 `com-`），不再显示菜单里的标题式名字。候选按**最近使用 + 使用次数 + 匹配质量**
+排序，前缀 / 子串 / 字符按顺序出现（fuzzy）都算命中。可打印字符收窄查询，`TAB` 把当前
+候选填进查询，`↑`/`↓`、`C-n`/`C-p` 或 ido 的 `C-s`/`C-r` 换候选，`RET` 执行，
+`Escape`/`C-g` 取消并恢复原来的迷你缓冲；空查询 `RET` 执行最近一条。历史与计数保存在
+状态目录的 `smex.sexp`（`EIKONAL_STATE_DIR` 可改），下次启动还在。实现见
 [`smex.lisp`](code/gui/clim-esa/smex.lisp)，命令的参数仍由原来的逐项读取逻辑处理。
 
 ## 目录与部件
@@ -197,8 +200,8 @@ harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)
   presentation 链接、`C-h` 一族与 `apropos` / `where-is` / `view-lossage`；帮助模式的
   按键也在这里绑。[`kill-ring-view.lisp`](code/gui/clim-esa/kill-ring-view.lisp) 是
   `C-c C-y` 打开的 kill-ring 查看器：片段预览、来源缓冲区/模式/位置，点来源跳回去。
-  [`smex.lisp`](code/gui/clim-esa/smex.lisp) 是 M-x 的 smex 选择器：历史/计数排序、
-  fuzzy 匹配、按键显示与状态文件。
+  [`smex.lisp`](code/gui/clim-esa/smex.lisp) 是 M-x 的 ido / Emacs 式选择器：加高的
+  迷你缓冲、候选列表、历史/计数排序、fuzzy 匹配、按键显示与状态文件。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/harness/`](code/chat/harness) 是可选的
   `eikonal.chat.harness`，把隔壁的 harness 同进程接进来（一个工作目录一棵树，一次对话一个

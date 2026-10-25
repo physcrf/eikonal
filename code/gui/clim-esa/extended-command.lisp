@@ -93,6 +93,16 @@
                  (t (or (read-command-argument trimmed) trimmed)))))
         (t (or (read-command-argument trimmed) trimmed))))))
 
+(defun command-required-args (command)
+  "COMMAND 在 CLIM 命令解析表里的必填参数，没有给 NIL。
+
+`DEFINE-COMMAND` 把 `(名字 呈现类型 &rest 选项)` 这份表挂在
+`CLIMI:*COMMAND-PARSER-TABLE*` 上（键就是命令符号）；M-x 选完命令后照着它逐个问参数。
+这个函数原来在别处，2026-10-25 合并时丢了 —— `check-extended-command` 会直接调它。"
+  (let ((parser (ignore-errors
+                  (gethash command climi::*command-parser-table*))))
+    (and parser (climi::required-args parser))))
+
 (defun read-command-arguments (pane command)
   "逐个读 COMMAND 的必填参数（在 PANE 上提示）。
 
@@ -129,10 +139,12 @@
 (eikonal.editor.base:define-command (com-execute-extended-command
                               :name "Execute extended command (M-x)"
                               :command-table global-table) ()
-  "M-x：用 smex 选择器读一个命令，必填参数逐个读，然后执行。
+  "M-x：用 ido / Emacs 式选择器读一个命令，必填参数逐个读，然后执行。
 
-候选按最近使用、使用次数和匹配质量排序；可打印字符收窄查询，TAB 填入当前候选，
-C-n/C-p（或上下键）换候选，RET 执行，Escape/C-g 取消。空查询 RET 执行最近一条。"
+M-x 期间迷你缓冲临时加高，列出匹配到的命令与按键；候选名是 Emacs 风格的函数名
+（`save-buffer`、`execute-extended-command`），不是菜单里的标题式显示名。候选按最近
+使用、使用次数和匹配质量排序。可打印字符收窄查询，TAB 填入当前候选，↑/↓、C-n/C-p 或
+C-s/C-r 换候选，RET 执行，Escape/C-g 取消并恢复迷你缓冲。空查询 RET 执行最近一条。"
   (let* ((frame eikonal.clim:*application-frame*)
          (table frame:applicable-command-table)
          (pane (eikonal.clim:frame-standard-input frame)))

@@ -27,54 +27,63 @@
   (let ((eikonal.editor.base::*smex-save-file* save))
     (eikonal.editor.base:smex-reset)
 
-    (check "命令表里有 Save buffer"
+    (check "命令表里有 Save buffer（显示名）"
            (member "Save buffer"
                    (eikonal.editor.base::command-line-names-of-table table)
                    :test #'string=))
+    (check "M-x 候选名是 Emacs 函数名，不是显示名"
+           (and (member "save-buffer"
+                        (candidate-names
+                         (eikonal.editor.base::smex-candidates table ""))
+                        :test #'string=)
+                (not (member "Save buffer"
+                             (candidate-names
+                              (eikonal.editor.base::smex-candidates table ""))
+                             :test #'string=))))
     (check "符号名 save-buffer 查找"
            (eq (eikonal.editor.base::find-command-by-name "save-buffer" table)
                'eikonal.editor.base::com-save-buffer))
-    (check "fuzzy svb 命中 Save buffer"
-           (member "Save buffer"
+    (check "fuzzy svb 命中 save-buffer"
+           (member "save-buffer"
                    (candidate-names
                     (eikonal.editor.base::smex-candidates table "svb"))
                    :test #'string=))
-    (check "Save buffer 的按键显示为 C-x C-s"
+    (check "save-buffer 的按键显示为 C-x C-s"
            (string= "C-x C-s"
                     (eikonal.editor.base::smex-command-key-string
                      'eikonal.editor.base::com-save-buffer table)))
 
-    ;; 最近使用优先：先 Find file 再 Save buffer，空查询第一条应是后者。
+    ;; 最近使用优先：先 find-file 再 save-buffer，空查询第一条应是后者。
     (eikonal.editor.base:smex-reset)
-    (eikonal.editor.base::smex-record-invocation "Find file")
-    (eikonal.editor.base::smex-record-invocation "Save buffer")
+    (eikonal.editor.base::smex-record-invocation "find-file")
+    (eikonal.editor.base::smex-record-invocation "save-buffer")
     (check "最近使用的命令排在空查询第一"
-           (string= "Save buffer"
+           (string= "save-buffer"
                     (first (candidate-names
                             (eikonal.editor.base::smex-candidates table "")))))
 
     ;; 历史为空时，使用次数决定排序。
     (eikonal.editor.base:smex-reset)
-    (setf (gethash "Save buffer" eikonal.editor.base::*smex-data*) 10
-          (gethash "Set mode" eikonal.editor.base::*smex-data*) 1)
+    (setf (gethash "save-buffer" eikonal.editor.base::*smex-data*) 10
+          (gethash "set-mode" eikonal.editor.base::*smex-data*) 1)
     (check "历史为空时使用次数高的排前"
-           (string= "Save buffer"
+           (string= "save-buffer"
                     (first (candidate-names
                             (eikonal.editor.base::smex-candidates table "s")))))
 
     ;; 持久化：save 后清空内存，再 load 回来。
     (eikonal.editor.base:smex-reset)
-    (eikonal.editor.base::smex-record-invocation "Save buffer")
-    (eikonal.editor.base::smex-record-invocation "Find file")
+    (eikonal.editor.base::smex-record-invocation "save-buffer")
+    (eikonal.editor.base::smex-record-invocation "find-file")
     (eikonal.editor.base:smex-save save)
     (eikonal.editor.base:smex-reset)
     (setf eikonal.editor.base::*smex-loaded-p* nil)
     (eikonal.editor.base:smex-load save)
     (check "历史从文件恢复"
-           (equal '("Find file" "Save buffer")
+           (equal '("find-file" "save-buffer")
                   eikonal.editor.base::*smex-history*))
     (check "使用次数从文件恢复"
-           (= 1 (gethash "Save buffer" eikonal.editor.base::*smex-data*))))
+           (= 1 (gethash "save-buffer" eikonal.editor.base::*smex-data*))))
 
   (ignore-errors (delete-file save)))
 
@@ -129,30 +138,84 @@
   (push-meta #\x)
   (sleep 0.3))
 
-;; M-x Undo RET：命令执行，历史记下 Undo。
+;; M-x 期间迷你缓冲加高：浮层挂在顶层 sheet 上、比原来一行高，候选也真的在里面。
 (eikonal.editor.base:smex-reset)
 (start-mx)
-(push-string "Undo")
+(let ((overlay eikonal.editor.base::*smex-overlay*))
+  (check "M-x 把迷你缓冲临时加高"
+         (and overlay
+              (eq (eikonal.clim:sheet-parent overlay)
+                  (eikonal.editor.base::smex-overlay-parent *frame*))
+              (> (eikonal.clim:bounding-rectangle-height overlay)
+                 (* 3 eikonal.editor.base::*bottom-bar-height*))
+              ;; 贴着窗口最底下那一条：y + 高 = 顶层高度。
+              (= (+ (nth-value 1 (eikonal.clim:transform-position
+                                  (eikonal.clim:sheet-native-transformation overlay)
+                                  0 0))
+                    (eikonal.clim:bounding-rectangle-height overlay))
+                 (eikonal.clim:bounding-rectangle-height
+                  (eikonal.clim:frame-top-level-sheet *frame*))))
+         (format nil "overlay=~s height=~a parent-ok=~s y=~a window=~a"
+                 (and overlay t)
+                 (and overlay
+                      (round (eikonal.clim:bounding-rectangle-height overlay)))
+                 (and overlay
+                      (eq (eikonal.clim:sheet-parent overlay)
+                          (eikonal.editor.base::smex-overlay-parent *frame*)))
+                 (and overlay
+                      (nth-value 1 (eikonal.clim:transform-position
+                                    (eikonal.clim:sheet-native-transformation overlay)
+                                    0 0)))
+                 (eikonal.clim:bounding-rectangle-height
+                  (eikonal.clim:frame-top-level-sheet *frame*)))))
+(push-string "undo")
+(let ((overlay eikonal.editor.base::*smex-overlay*))
+  (check "加高的迷你缓冲列出匹配候选"
+         (and overlay
+              (some (lambda (candidate)
+                      (string= "undo"
+                               (eikonal.editor.base::smex-candidate-name candidate)))
+                    (eikonal.editor.base::smex-overlay-candidates overlay)))))
 (press-return)
+(check "执行后收起加高的迷你缓冲"
+       (null eikonal.editor.base::*smex-overlay*))
 (check "M-x 执行 Undo 并记入历史"
-       (equal '("Undo") eikonal.editor.base::*smex-history*))
+       (equal '("undo") eikonal.editor.base::*smex-history*))
 
 ;; C-g 取消：历史不变。
 (eikonal.editor.base:smex-reset)
 (start-mx)
-(push-string "Undo")
+(push-string "undo")
 (push-control #\g)
 (sleep 0.3)
 (check "C-g 取消 M-x 不记历史"
        (null eikonal.editor.base::*smex-history*))
+(check "C-g 也收起加高的迷你缓冲"
+       (null eikonal.editor.base::*smex-overlay*))
+
+;; ido 的 C-s / C-r：在候选之间前后换，选中项跟着走。
+(start-mx)
+(push-string "s")
+(let* ((overlay eikonal.editor.base::*smex-overlay*)
+       (before (and overlay (eikonal.editor.base::smex-overlay-selected overlay))))
+  (push-control #\s)
+  (sleep 0.2)
+  (let ((after-next (and overlay (eikonal.editor.base::smex-overlay-selected overlay))))
+    (check "C-s 换到下一个候选" (and before after-next (/= before after-next)))
+    (push-control #\r)
+    (sleep 0.2)
+    (check "C-r 换回上一个候选"
+           (and overlay
+                (eql before (eikonal.editor.base::smex-overlay-selected overlay))))))
+(press-escape)
 
 ;; 空查询 RET：执行最近一条。
 (eikonal.editor.base:smex-reset)
-(eikonal.editor.base::smex-record-invocation "Undo")
+(eikonal.editor.base::smex-record-invocation "undo")
 (start-mx)
 (press-return)
 (check "空查询 RET 执行最近一条"
-       (equal '("Undo") eikonal.editor.base::*smex-history*))
+       (equal '("undo") eikonal.editor.base::*smex-history*))
 
 ;; fuzzy + TAB：svb -> Save buffer，RET 选中；Save buffer 没有文件路径会再问路径，
 ;; Escape 取消参数读取即可，命令选择本身已经记进历史。
@@ -163,7 +226,7 @@
 (press-return)
 (press-escape)
 (check "fuzzy + TAB 选中 Save buffer"
-       (equal '("Save buffer") eikonal.editor.base::*smex-history*))
+       (equal '("save-buffer") eikonal.editor.base::*smex-history*))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)
