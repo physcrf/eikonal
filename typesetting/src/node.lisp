@@ -182,6 +182,13 @@
   "tex.web new_glue (§149): a glue node pointing at glue spec G."
   (let ((n (%make-node))) (setf (n-type n) :glue (n-glue n) g) n))
 
+(defun placeholder-node (&optional (width 327680) (height 200000) (depth 0))
+  "An empty editable slot: a zero-ink box with a visible outline."
+  (let ((n (%make-node)))
+    (setf (n-type n) :placeholder
+          (n-width n) width (n-height n) height (n-depth n) depth)
+    n))
+
 (defun new-kern (w)
   (let ((n (%make-node))) (setf (n-type n) :kern (n-width n) w) n))
 

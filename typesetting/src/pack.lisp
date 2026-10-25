@@ -50,7 +50,7 @@ natural width. Returns the new box node. The natural-width call is
             (setf p (n-link p)))
           (progn
             (case (n-type p)
-              ((:hlist :vlist :rule)
+              ((:hlist :vlist :rule :placeholder)
                (incf x (n-width p))
                (setf s (if (eq (n-type p) :rule) 0 (n-shift p)))
                (setf h (max h (- (n-height p) s)))
@@ -134,7 +134,7 @@ the vpack special case)."
     (setf (n-list r) p)
     (loop while p do
       (case (n-type p)
-        ((:hlist :vlist :rule)
+        ((:hlist :vlist :rule :placeholder)
          (incf x (+ d (n-height p)))
          (setf d (n-depth p))
          (setf s (if (eq (n-type p) :rule) 0 (n-shift p)))

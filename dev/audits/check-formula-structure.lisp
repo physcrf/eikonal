@@ -145,6 +145,8 @@
                     (eikonal.math:formula-caret-position *formula* '(1)))
                    '(0.5 0.75))))
 
+(check "空槽有可见宽度"
+       (plusp (eikonal.math:formula-size (eikonal.math:make-math-formula '(empty)))))
 (defparameter *wrap-formula* (eikonal.math:make-math-formula '(frac (+ a b) c)))
 (eikonal.math:formula-editor-focus *wrap-formula* '(0 1))
 (eikonal.math:formula-editor-wrap *wrap-formula* :sup '2)
@@ -170,7 +172,7 @@
 (eikonal.math:formula-editor-wrap *slot-formula* :sup)
 (check "wrap 无参数生成空槽并聚焦脚本"
        (and (equal (eikonal.math:formula-expression *slot-formula*)
-                   '(frac a (sup b (text ""))))
+                   '(frac a (sup b (empty))))
             (equal (eikonal.math:formula-editor-path *slot-formula*) '(1 1))))
 
 (defparameter *type-formula* (eikonal.math:make-math-formula '(list a c)))

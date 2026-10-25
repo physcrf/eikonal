@@ -60,6 +60,7 @@
    ;;   (text "if") (upright "d") (operator "argmax" x)
    ;;   (operator-limits "argmax" lower upper body) (fence :paren x)
    ;;   (spacing :thin) (above top x) (below bottom x)
+   #:empty
    #:text
    #:upright
    #:operator

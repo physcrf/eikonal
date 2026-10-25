@@ -180,7 +180,7 @@
 
 (defun formula-empty-slot (formula path)
   "An empty text slot in FORMULA's root package."
-  (list (intern "TEXT" (formula-expression-package formula path)) ""))
+  (list (intern "EMPTY" (formula-expression-package formula path))))
 
 (defun formula-expression-package (formula path)
   "The package to intern new form heads in: the root form's head package."

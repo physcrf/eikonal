@@ -77,7 +77,7 @@
    #:glue-spec #:glue-width #:glue-stretch #:glue-shrink
    #:glue-stretch-order #:glue-shrink-order #:copy-glue-spec
    #:new-hlist #:new-vlist #:new-rule #:new-glue #:new-kern #:new-char
-   #:new-penalty #:new-style #:new-noad
+   #:new-penalty #:new-style #:new-noad #:placeholder-node
    #:char-node-p #:box-node-p #:glue-node-p #:kern-node-p #:rule-node-p
    #:style-node-p #:penalty-node-p #:noad-p #:scripts-allowed-p
    #:noad-type-index #:noad-type-name #:last-node #:append-node-list

@@ -310,8 +310,8 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   `C-c C-/` / `C-c C-^` / `C-c C-_` / `C-c C-s` 把当前子式包成分数/上标/下标/根号；
   `C-c C-t` 在当前位置输入单字母变量、整数或文本。formula 会画结构光标：
   分数分子/分母、上下标、list 参数、fence 内容、根号内容和矩阵单元格已用
-  真实盒位置。分数/上下标参数留空会生成 `(text "")` 空槽并聚焦。
-  审计 `check-formula-structure` 38 项。
+  真实盒位置。分数/上下标参数留空会生成 `(empty)` 可见空槽并聚焦。
+  审计 `check-formula-structure` 39 项。
 - **公式的 built-in 构造 API（2026-10-25）**：不移植 LaTeX 命令，直接在
   `eikonal.math` 加 Lisp 形式——`(text "if")`、`(upright "d")`、
   `(operator "argmax" x)`、`(operator-limits "argmax" l u body)`、

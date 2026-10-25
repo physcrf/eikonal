@@ -416,6 +416,8 @@ bar, underbar, brace or underbrace."
                                     collect (link-noads (math-noads cell)))))))
         ((string= head "row")
          (loop for argument in arguments append (math-noads argument)))
+        ((string= head "empty")
+         (list (tex:placeholder-node)))
         ((string= head "text")
          (unless (= (length arguments) 1)
            (error "(text ...) takes one string, got ~s." arguments))
@@ -618,6 +620,10 @@ scripts are set above/below; LOWER/UPPER are attached when given."
 ;;; uses, so a program can assemble a formula without writing a backquote.
 ;;;   (fence :paren (list 'frac (text "d") (text "x")))
 ;;; The form-noads dispatcher below reads the resulting (FENCE :PAREN ...).
+
+(defun empty ()
+  "Build an empty editable slot."
+  (list 'empty))
 
 (defun text (string)
   "Build a literal-text form: (text \"if\")."

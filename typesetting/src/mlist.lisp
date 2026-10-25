@@ -763,7 +763,7 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
              (setf *cur-style* (n-subtype q))
              (set-up-cur-size)
              (go done-with-node))
-            (:rule
+            ((:rule :placeholder)
              (when (> (n-height q) max-h) (setf max-h (n-height q)))
              (when (> (n-depth q) max-d) (setf max-d (n-depth q)))
              (go done-with-node))
