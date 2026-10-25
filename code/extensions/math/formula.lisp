@@ -770,6 +770,14 @@ scale=~s h=~a d=~a extent=~a design=~a style=~a~%"
                                 (tex:n-font node) (tex:n-character node)
                                 scale (tex:n-width node))
                 (incf offset (tex:n-width node)))
+               (:cancel-line
+                (eikonal.clim:draw-line*
+                 stream
+                 (+ x (* offset scale))
+                 (+ baseline (* (tex:n-depth node) scale))
+                 (+ x (* (+ offset (tex:n-width node)) scale))
+                 (- baseline (* (tex:n-height node) scale)))
+                (incf offset (tex:n-width node)))
                (:glue
                 (incf offset (tex:glue-width-in-box (tex:n-glue node) box)))
                (:kern

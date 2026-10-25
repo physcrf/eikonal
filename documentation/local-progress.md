@@ -316,7 +316,7 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   `fence` 负责左右定界符，`(mid :bar)` 在内容里放中间定界符，统一按整个
   left/right 组的高度增长。`above`/`below` 改成独立的 `:stack` noad，不再借用
   operator 的间距类。`make-math-formula` 新增 `:style :inline` / `:display`。
-  `(neg x)` 用独立 `:neg` noad 叠印斜线；`left`/`right` 提供显式两侧定界符；`lsub`/`lsup` 用左侧脚本 noad，`lprime`/`rprime` 在它上面做撇号。`boxed` 用已有竖线和 over/under 组合；`cancel` 暂用 neg 叠印。`(not x)` 对 `=`/`in`/`<`/`>`/`<=`/`>=` 映射到现成否定关系，其余退回 `neg` 叠印。`wide`/`wide*` 目前覆盖 accent、bar/underbar、brace/underbrace，任意横向符号还要等宽字形节点。`lscripts` 支持左右脚本同时挂在一个 base 上。`overline`/`underline` 是 over/under 的函数别名，`pmod` 用 text+fence+spacing 组合。`overbrace`/`underbrace` 用 cmex 的横向花括号片段拼装，`style` 用局部 `:styled` noad 切换 text/display/script 风格，`color` 用 `:color` noad 给子树挂局部 ink，绘制层按盒子的 ink 切换。`with` 把 `:color`/`:style` 属性组合到局部子树。审计 `check-math-forms` 201 项。
+  `(neg x)` 用独立 `:neg` noad 叠印斜线；`left`/`right` 提供显式两侧定界符；`lsub`/`lsup` 用左侧脚本 noad，`lprime`/`rprime` 在它上面做撇号。`boxed` 用规则框；`cancel` 用专用 `:cancel` 对角线。`(not x)` 对 `=`/`in`/`<`/`>`/`<=`/`>=` 映射到现成否定关系，其余退回 `neg` 叠印。`wide`/`wide*` 可用 accent 名或任意符号名，经 `:wide-char` 横向缩放；bar/underbar/brace 走既有节点。`lscripts` 支持左右脚本同时挂在一个 base 上。`overline`/`underline` 是 over/under 的函数别名，`pmod` 用 text+fence+spacing 组合。`overbrace`/`underbrace` 用 cmex 的横向花括号片段拼装，`style` 用局部 `:styled` noad 切换 text/display/script 风格，`color` 用 `:color` noad 给子树挂局部 ink，绘制层按盒子的 ink 切换。`with` 把 `:color`/`:style` 属性组合到局部子树。审计 `check-math-forms` 203 项。
 - **软换行**：一行比窗格宽时折成多个显示行（`row`），按视口宽度折、优先在空白处断、
   超宽 item 独占一行；光标/命中先定行再定列（协议新增 `VIEW-POSITION-PIXELS`），
   行高是各行之和、layout 宽度不再超过窗格（横向滚动条因此没用了）。12 项断言全过

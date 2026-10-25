@@ -920,8 +920,10 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
        (let ((rect (draw-and-measure-ink (eikonal.math:boxed 'x))))
          (and (plusp (width (eikonal.math:boxed 'x)))
               rect (plusp (fifth rect)))))
-(check "cancel 组合可排"
-       (plusp (width (eikonal.math:cancel 'x))))
+(check "cancel 的斜线真的增加墨迹"
+       (let ((plain (draw-and-measure-ink 'x))
+             (cancelled (draw-and-measure-ink (eikonal.math:cancel 'x))))
+         (and plain cancelled (> (fifth cancelled) (fifth plain)))))
 (check "not 对关系做语义否定"
        (and (plusp (width '(not (= a b))))
             (plusp (width '(not (in a b))))
@@ -943,6 +945,10 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
        (and (plusp (width (eikonal.math:overline 'x)))
             (plusp (width (eikonal.math:underline 'x)))
             (plusp (width (eikonal.math:pmod 'n)))))
+(check "wide 任意符号名也能拉宽"
+       (let ((plain (draw-and-measure-ink '(frac a b)))
+             (wide (draw-and-measure-ink '(wide rightarrow (frac a b)))))
+         (and plain wide (> (fifth wide) (fifth plain)))))
 (check "wide accent 真的画出宽字形"
        (let ((plain (draw-and-measure-ink '(frac a b)))
              (wide (draw-and-measure-ink '(wide hat (frac a b)))))

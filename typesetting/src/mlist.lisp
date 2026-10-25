@@ -132,6 +132,21 @@
           (n-depth v) (- delta (n-height v)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Diagonal cancel line (engine extension)
+;;; ---------------------------------------------------------------------------
+
+(defun make-cancel (q)
+  "Overlay a diagonal line on the nucleus of Q, keeping its box size."
+  (let* ((x (clean-box (n-nucleus q) *cur-style*))
+         (line (cancel-line-node (n-width x) (n-height x) (n-depth x)))
+         (h (new-hlist)))
+    (setf (n-list h) (nl x (new-kern (- (n-width x))) line)
+          (n-width h) (n-width x)
+          (n-height h) (n-height x)
+          (n-depth h) (n-depth x))
+    (setf (n-new-hlist q) h)))
+
+;;; ---------------------------------------------------------------------------
 ;;; Wide accent glyph (engine extension)
 ;;; ---------------------------------------------------------------------------
 
@@ -139,7 +154,7 @@
   "Stretch the accent glyph in Q to the width of its nucleus."
   (let* ((x (clean-box (n-nucleus q) *cur-style*))
          (accent (n-accent-chr q))
-         (font (and accent (math-font-for *fonts* 0 *cur-size*)))
+         (font (and accent (math-font-for *fonts* (mc-family accent) *cur-size*)))
          (code (and accent (mc-code accent)))
          (width (max 1 (n-width x)))
          (glyph (and font code (char-exists-of font code)
@@ -729,6 +744,7 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
              (go check-dimensions))
             (:boxed (make-boxed q) (go check-dimensions))
             (:wide (make-wide q) (go check-dimensions))
+            (:cancel (make-cancel q) (go check-dimensions))
             (:color
              (let ((box (clean-box (n-nucleus q) *cur-style*)))
                (setf (n-ink box) (n-ink q)

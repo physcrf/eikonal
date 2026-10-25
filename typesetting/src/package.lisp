@@ -98,7 +98,7 @@
    #:punct-noad #:inner-noad
    #:make-fraction-noad #:make-radical-noad #:make-accent-noad
    #:left-noad #:right-noad #:mid-noad #:stack-noad #:neg-noad #:prescript-noad
-   #:brace-noad #:styled-noad #:color-noad #:boxed-noad #:wide-noad #:wide-char-node
+   #:brace-noad #:styled-noad #:color-noad #:boxed-noad #:wide-noad #:wide-char-node #:cancel-noad
    #:make-over-noad #:make-under-noad #:make-vcenter-noad #:make-matrix-noad
 
    ;; === packing (tex.web hpack / vpackage) ===

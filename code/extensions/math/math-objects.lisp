@@ -278,6 +278,10 @@ formula reads the same whichever package it is written in."
          (script-noads :superscript (first arguments) (second arguments)))
         ((or (string= head "_") (string= head "sub"))
          (script-noads :subscript (first arguments) (second arguments)))
+        ((string= head "cancel")
+         (unless (= (length arguments) 1)
+           (error "(cancel X) takes one argument, got ~s." arguments))
+         (list (tex:cancel-noad (noad-field (first arguments)))))
         ((string= head "boxed")
          (unless (= (length arguments) 1)
            (error "(boxed X) takes one argument, got ~s." arguments))
@@ -347,8 +351,15 @@ formula reads the same whichever package it is written in."
                  ((string= kind "underbrace")
                   (math-noads (list 'underbrace content)))
                  (t
-                  (error "~s is not a wide accent/bar (~{~a~^, ~}; bar, underbar)."
-                         kind (mapcar #'car *accent-chars*))))))
+                  (let* ((noads (symbol-noads kind))
+                         (noad (first noads))
+                         (field (and noad (tex:n-nucleus noad))))
+                    (unless (and field (tex:field-math-char-p field))
+                      (error "~s is not a wide glyph; use an accent name, a symbol name, ~
+bar, underbar, brace or underbrace."
+                             kind))
+                    (list (tex:wide-noad (noad-field content)
+                                         (tex:field-value field))))))))
         ((string= head "accent")
          ;; A math accent: the glyph sits above the nucleus, and the engine
          ;; computes its skew from the nucleus (which is why NUCLEUS-FIELD keeps
@@ -720,9 +731,8 @@ stretching a dedicated wide-glyph node is still needed."
   (list 'boxed content))
 
 (defun cancel (content)
-  "Build a cancelled formula.  This is the negation overlay for now; a dedicated
-diagonal decoration node can replace it later."
-  (list 'neg content))
+  "Build a cancelled formula with a diagonal line."
+  (list 'cancel content))
 
 (defun lprime (content &optional (marks "'"))
   "Build a left prime: (lprime x).  MARKS defaults to a single prime."

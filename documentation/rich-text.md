@@ -150,8 +150,8 @@ built-in 的 Lisp 原生构造形式：
 (lscripts i 2 x)                    ; 左侧上下标同时挂
 (lprime f) (rprime f)               ; 左右撇号
 (eikonal.math:boxed x)              ; 规则框
-(eikonal.math:cancel x)             ; 当前用 neg 叠印
-(wide hat x)                        ; 宽重音，横向拉伸到内容宽度
+(eikonal.math:cancel x)             ; 专用斜线取消
+(wide hat x)                        ; 宽重音/符号，横向拉伸到内容宽度
 (wide bar x)                        ; 横线
 (wide* tilde x)                     ; wide 变体拼法
 (wide brace x)                      ; => overbrace

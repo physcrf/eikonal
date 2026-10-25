@@ -280,6 +280,19 @@
     (setf (n-left-delimiter n) delimiter)
     n))
 
+(defun cancel-noad (nucleus)
+  "Draw a diagonal cancellation line over NUCLEUS (engine extension)."
+  (let ((n (new-noad :cancel)))
+    (setf (n-nucleus n) nucleus)
+    n))
+
+(defun cancel-line-node (width height depth)
+  "A marker box drawing a diagonal line across WIDTH x (HEIGHT+DEPTH)."
+  (let ((n (%make-node)))
+    (setf (n-type n) :cancel-line
+          (n-width n) width (n-height n) height (n-depth n) depth)
+    n))
+
 (defun wide-noad (nucleus accent)
   "A wide accent glyph stretched to the nucleus width (engine extension)."
   (let ((n (new-noad :wide)))
@@ -376,7 +389,7 @@ missing columns default to :CENTER."
                  '(:ord :op :bin :rel :open :close :punct :inner
                    :radical :fraction :under :over :accent :vcenter
                    :left :right :mid :stack :neg :prescript
-                   :overbrace :underbrace :styled :color :boxed :wide :matrix))))
+                   :overbrace :underbrace :styled :color :boxed :wide :cancel :matrix))))
 
 (defun scripts-allowed-p (n)
   "tex.web scripts_allowed(#)==(type(#)>=ord_noad)and(type(#)<left_noad)."
@@ -400,7 +413,7 @@ missing columns default to :CENTER."
     (:left "Left") (:right "Right") (:mid "Mid") (:stack "Stack")
     (:neg "Neg") (:prescript "Prescript")
     (:overbrace "Overbrace") (:underbrace "Underbrace") (:styled "Styled")
-    (:color "Color") (:boxed "Boxed") (:wide "Wide")
+    (:color "Color") (:boxed "Boxed") (:wide "Wide") (:cancel "Cancel")
     (t "Unknown")))
 
 ;;; --- List helpers (tex.web: link/type traversal) ---------------------------
