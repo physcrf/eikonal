@@ -52,6 +52,38 @@
          (error () t)))
 
 (defparameter *source-formula* (eikonal.math:make-math-formula '(frac (+ a b) c)))
+(defparameter *nested-fraction*
+  (eikonal.math:make-math-formula '(frac (frac a b) c)))
+(defun source-box-p (expression path)
+  (multiple-value-bind (box x y)
+      (eikonal.math::formula-source-box
+       (eikonal.math:formula-box (eikonal.math:make-math-formula expression))
+       path)
+    (declare (ignore x y))
+    (not (null box))))
+
+(check "上标 base/script 有源盒"
+       (and (source-box-p '(sup a b) '(0))
+            (source-box-p '(sup a b) '(1))))
+(check "下标 base/script 有源盒"
+       (and (source-box-p '(sub a i) '(0))
+            (source-box-p '(sub a i) '(1))))
+(check "list 参数有源盒"
+       (and (source-box-p '(list a b) '(0))
+            (source-box-p '(list a b) '(1))))
+(check "fence 内容有源盒"
+       (source-box-p '(fence :paren x) '(1)))
+
+(check "嵌套分数逐层有源盒"
+       (and (multiple-value-bind (box x y)
+                (eikonal.math::formula-source-box
+                 (eikonal.math:formula-box *nested-fraction*) '(0 0))
+              (declare (ignore x y)) box)
+            (multiple-value-bind (box x y)
+                (eikonal.math::formula-source-box
+                 (eikonal.math:formula-box *nested-fraction*) '(0 1))
+              (declare (ignore x y)) box)))
+
 (check "分数分子/分母有源盒标记"
        (and (multiple-value-bind (box x y)
                 (eikonal.math::formula-source-box
