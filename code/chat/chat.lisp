@@ -565,9 +565,10 @@ CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
   (:documentation "后端对 SESSION 的实时状态，给窗口顶上那条 AI 状态栏用。
 
 返回 plist，键都可以缺：`:IDENTITY'（身份文本，prompt 里给的人设）、`:MODE'
-（`:STANDARD' / `:MINIMAL'）、`:MODEL'、`:STATE'（`:IDLE' / `:THINKING' /
-`:ANSWERING' / `:WAITING'）、`:SUBAGENTS'（正在跑的子代理数）、`:JOBS'（后台任务数）。
-不知道的后端默认给 NIL。")
+（`:STANDARD' / `:MINIMAL'）、`:PERMISSION'（权限模式：`:READ-ONLY' /
+`:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS'；没有沙箱的后端不给）、`:MODEL'、
+`:STATE'（`:IDLE' / `:THINKING' / `:ANSWERING' / `:WAITING'）、`:SUBAGENTS'（正在跑
+的子代理数）、`:JOBS'（后台任务数）。不知道的后端默认给 NIL。")
   (:method ((backend chat-backend) session)
     (declare (ignore backend session))
     nil))

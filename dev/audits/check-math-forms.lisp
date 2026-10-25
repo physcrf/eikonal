@@ -163,7 +163,16 @@
     ("二元函数 (div a b)"           (div a b))
     ("序列 (list a b)"              (list a b))
     ("名字当形式 (subset A B)"      (subset A B))
-    ("别名当形式 (to x 0)"          (to x 0))))
+    ("别名当形式 (to x 0)"          (to x 0))
+    ("文本 (text \"if\")"          (text "if"))
+    ("直立 (upright \"d\")"        (upright "d"))
+    ("自定义算子 (operator \"argmax\" x)" (operator "argmax" x))
+    ("带上下限算子 (operator-limits ...)"
+     (operator-limits "argmax" (to x 0) nil (frac 1 2)))
+    ("围栏 (fence :paren ...)"      (fence :paren (frac 1 2)))
+    ("花括号矩阵 (fence :brace ...)"
+     (fence :brace (matrix (row 1 2) (row 3 4))))
+    ))
 
 (dolist (entry *forms*)
   (destructuring-bind (label expression) entry
@@ -522,7 +531,7 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
 
 (defun fence-characters (name)
   "括号 NAME 的小号与大号字形画出来是哪些字符（空括号给 NIL）。"
-  (let ((delimiter (eikonal.math::fence name))
+  (let ((delimiter (eikonal.math::fence-delimiter name))
         (fonts (eikonal.math::cm-fonts)))
     (loop for (family code) in
           (list (list (eikonal.typesetting:delim-small-family delimiter)
@@ -878,5 +887,128 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
         (loop for (label expression) in *forms*
               for sizes = (ignore-errors (size expression))
               collect (format nil "~a —— ~s" label sizes)))
+(check "text 是直立文本且排得出"
+       (plusp (width '(text "if"))))
+(check "upright 字母排得出"
+       (plusp (width '(upright "d"))))
+(check "围栏比内容宽"
+       (> (width '(fence :paren (frac 1 2))) (width '(frac 1 2))))
+(check "middle delimiter 可排"
+       (plusp (width '(fence :paren (list a (mid :bar) b))))
+       (fmt '(fence :paren (list a (mid :bar) b))))
+(check "left/right 显式定界符可排"
+       (plusp (width '(left :paren (list a (mid :bar) b (right :paren)))))
+       (fmt '(left :paren (list a (mid :bar) b (right :paren)))))
+(check "neg 叠印可排"
+       (plusp (width '(neg (= a b))))
+       (fmt '(neg (= a b))))
+(check "neg 真的画出墨迹"
+       (let ((rect (draw-and-measure-ink '(neg (= a b)))))
+         (and rect (plusp (fifth rect)))))
+(check "lsub/lsup 左侧脚本可排"
+       (and (plusp (width '(lsub i x)))
+            (plusp (width '(lsup 2 x)))
+            (let ((rect (draw-and-measure-ink '(lsub i x))))
+              (and rect (plusp (fifth rect))))))
+(check "lprime/rprime 可排"
+       (and (plusp (width '(lprime f)))
+            (plusp (width '(rprime f)))))
+(check "lscripts 双左侧脚本可排"
+       (plusp (width '(lscripts i 2 x)))
+       (fmt '(lscripts i 2 x)))
+(check "boxed 组合可排"
+       (let ((rect (draw-and-measure-ink (eikonal.math:boxed 'x))))
+         (and (plusp (width (eikonal.math:boxed 'x)))
+              rect (plusp (fifth rect)))))
+(check "cancel 组合可排"
+       (plusp (width (eikonal.math:cancel 'x))))
+(check "not 对关系做语义否定"
+       (and (plusp (width '(not (= a b))))
+            (plusp (width '(not (in a b))))
+            (plusp (width '(not (<= a b))))))
+(check "overbrace/underbrace 可排"
+       (and (plusp (width '(overbrace (frac a b))))
+            (plusp (width '(underbrace (frac a b))))))
+(check "overbrace 真的加了墨迹"
+       (let ((plain (draw-and-measure-ink '(frac a b)))
+             (braced (draw-and-measure-ink '(overbrace (frac a b)))))
+         (and plain braced (> (fifth braced) (fifth plain)))))
+(check "局部 math style 可排"
+       (plusp (width '(style :text (frac a b)))))
+(check "局部颜色可排"
+       (plusp (width '(color :red (frac a b)))))
+(check "with 属性组合"
+       (plusp (width '(with (:color :red :style :text) (frac a b)))))
+(check "overline/underline/pmod 函数"
+       (and (plusp (width (eikonal.math:overline 'x)))
+            (plusp (width (eikonal.math:underline 'x)))
+            (plusp (width (eikonal.math:pmod 'n)))))
+(check "wide accent 真的画出宽字形"
+       (let ((plain (draw-and-measure-ink '(frac a b)))
+             (wide (draw-and-measure-ink '(wide hat (frac a b)))))
+         (and plain wide (> (fifth wide) (fifth plain)))))
+(check "wide brace 走 overbrace"
+       (and (plusp (width '(wide brace (frac a b))))
+            (plusp (width '(wide underbrace (frac a b))))
+            (plusp (width '(wide hat (frac a b))))
+            (plusp (width '(wide bar x)))
+            (plusp (width '(wide* tilde x)))))
+(check "空白有正宽度"
+       (plusp (width '(spacing :thin))))
+(check "自定义算子排得出"
+       (plusp (width '(operator "argmax" x))))
+(check "带上下限算子排得出"
+       (plusp (width '(operator-limits "argmax" (to x 0) nil (frac 1 2)))))
+(check "未知围栏报错"
+       (handler-case (progn (formula '(fence :unknown x)) nil)
+         (error () t)))
+(check "构造函数可以直接拼公式"
+       (plusp (width (eikonal.math:fence
+                      :paren
+                      (list 'frac (eikonal.math:text "d")
+                            (eikonal.math:text "x"))))))
+(check "above/below 叠放排得出"
+       (and (plusp (width '(above (text "top") x)))
+            (plusp (width '(below (text "bottom") x)))))
+(check "overset/underset/stackrel 构造函数"
+       (and (plusp (width (eikonal.math:overset
+                           (eikonal.math:text "def") '=)))
+            (plusp (width (eikonal.math:underset
+                           (eikonal.math:text "x") '=)))
+            (plusp (width (eikonal.math:stackrel
+                           (eikonal.math:text "!" ) '=)))))
+(check "pmatrix/bmatrix/vmatrix 构造函数"
+       (and (plusp (width (eikonal.math:pmatrix '(row a b) '(row c d))))
+            (plusp (width (eikonal.math:bmatrix '(row a b) '(row c d))))
+            (plusp (width (eikonal.math:vmatrix '(row a b) '(row c d))))))
+(check "array/cases/aligned 排得出"
+       (and (plusp (width '(array (:left :right) (row a b) (row c d))))
+            (plusp (width (eikonal.math:cases
+                           '(row x (> x 0))
+                           '(row (- x) (<= x 0)))))
+            (plusp (width (eikonal.math:aligned
+                           '(row (= a b) (+ c d))
+                           '(row (= e f) (+ g h)))))))
+(check "grid 构造函数返回对齐矩阵"
+       (plusp (width (eikonal.math:grid '(:left :right)
+                                       '(row a b)
+                                       '(row c d)))))
+(check "inline/display style 可分别构造"
+       (let ((display (eikonal.math:make-math-formula
+                       '(big sum 1 n x) :style :display))
+             (inline (eikonal.math:make-math-formula
+                      '(big sum 1 n x) :style :inline)))
+         (and (eq (eikonal.math:formula-style display) :display)
+              (eq (eikonal.math:formula-style inline) :inline)
+              (not (equal (multiple-value-list
+                           (eikonal.math:formula-size display))
+                          (multiple-value-list
+                           (eikonal.math:formula-size inline)))))))
+(check "text/operator 构造函数返回数据形式"
+       (and (equal (eikonal.math:text "if")
+                   (list 'eikonal.math:text "if"))
+            (equal (eikonal.math:operator "argmax" 'x)
+                   (list 'eikonal.math:operator "argmax" 'x))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

@@ -156,7 +156,12 @@
   (left-delimiter nil :type (or null delimiter))
   (right-delimiter nil :type (or null delimiter))
   ;; radical noad shares LEFT-DELIMITER; accent noad uses ACCENT-CHR
-  (accent-chr nil :type (or null mchar)))
+  (accent-chr nil :type (or null mchar))
+  ;; engine extension: per-column alignment for a :MATRIX noad
+  (matrix-align nil :type list)
+  ;; engine extension: an opaque ink object for a :COLOR noad (the drawing layer
+  ;; interprets it; typesetting itself does not depend on CLIM)
+  (ink nil))
 
 ;;; --- Node constructors (tex.web §138-§165, §681, §1080) --------------------
 
@@ -269,15 +274,86 @@
     (setf (n-right-delimiter n) delimiter)
     n))
 
+(defun mid-noad (delimiter)
+  "A middle delimiter inside a left/right group (engine extension, not TeX)."
+  (let ((n (new-noad :mid)))
+    (setf (n-left-delimiter n) delimiter)
+    n))
+
+(defun wide-noad (nucleus accent)
+  "A wide accent glyph stretched to the nucleus width (engine extension)."
+  (let ((n (new-noad :wide)))
+    (setf (n-nucleus n) nucleus (n-accent-chr n) accent)
+    n))
+
+(defun wide-char-node (font code width height depth)
+  "A char node whose glyph is stretched horizontally to WIDTH at draw time."
+  (let ((n (%make-node)))
+    (setf (n-type n) :wide-char
+          (n-font n) font (n-character n) code
+          (n-width n) width (n-height n) height (n-depth n) depth)
+    n))
+
+(defun boxed-noad (nucleus)
+  "A frame around NUCLEUS (engine extension)."
+  (let ((n (new-noad :boxed)))
+    (setf (n-nucleus n) nucleus)
+    n))
+
+(defun color-noad (nucleus ink)
+  "Typeset NUCLEUS with a local INK (engine extension; INK is opaque here)."
+  (let ((n (new-noad :color)))
+    (setf (n-nucleus n) nucleus (n-ink n) ink)
+    n))
+
+(defun styled-noad (nucleus style)
+  "Typeset NUCLEUS in a different math STYLE (engine extension)."
+  (let ((n (new-noad :styled)))
+    (setf (n-nucleus n) nucleus
+          (n-subtype n) style)
+    n))
+
+(defun brace-noad (nucleus &key under)
+  "An overbrace/underbrace around NUCLEUS (engine extension)."
+  (let ((n (new-noad (if under :underbrace :overbrace))))
+    (setf (n-nucleus n) nucleus)
+    n))
+
+(defun prescript-noad (nucleus &key supscr subscr)
+  "A base with a script on its left (engine extension): LSUP/LSUB."
+  (let ((n (new-noad :prescript)))
+    (setf (n-nucleus n) nucleus
+          (n-supscr n) (or supscr (make-empty-field))
+          (n-subscr n) (or subscr (make-empty-field)))
+    n))
+
+(defun neg-noad (nucleus)
+  "A negated formula: NUCLEUS with a slash drawn over it (engine extension)."
+  (let ((n (new-noad :neg)))
+    (setf (n-nucleus n) nucleus)
+    n))
+
+(defun stack-noad (nucleus &key supscr subscr)
+  "A general stack: NUCLEUS with SU_PSCR above and SUBSCR below (engine extension).
+Unlike an :OP noad it has ordinary spacing, so it is for above/below and
+overset/underset, not for big operators."
+  (let ((n (new-noad :stack)))
+    (setf (n-nucleus n) nucleus
+          (n-supscr n) (or supscr (make-empty-field))
+          (n-subscr n) (or subscr (make-empty-field)))
+    n))
+
 (defun make-over-noad (nucleus) (let ((n (new-noad :over))) (setf (n-nucleus n) nucleus) n))
 (defun make-under-noad (nucleus) (let ((n (new-noad :under))) (setf (n-nucleus n) nucleus) n))
 (defun make-vcenter-noad (nucleus) (let ((n (new-noad :vcenter))) (setf (n-nucleus n) nucleus) n))
 
-(defun make-matrix-noad (rows)
+(defun make-matrix-noad (rows &key align)
   "An engine extension (not tex.web): ROWS is a list of rows, each a list of
-cell mlists. Laid out as a centered grid."
+cell mlists.  ALIGN is a list of column alignments (:LEFT, :CENTER, :RIGHT);
+missing columns default to :CENTER."
   (let ((n (new-noad :matrix)))
-    (setf (n-list n) rows)
+    (setf (n-list n) rows
+          (n-matrix-align n) align)
     n))
 
 ;;; --- Node predicates (tex.web: is_char_node, box_node, …) ------------------
@@ -299,7 +375,8 @@ cell mlists. Laid out as a centered grid."
   (and n (member (n-type n)
                  '(:ord :op :bin :rel :open :close :punct :inner
                    :radical :fraction :under :over :accent :vcenter
-                   :left :right :matrix))))
+                   :left :right :mid :stack :neg :prescript
+                   :overbrace :underbrace :styled :color :boxed :wide :matrix))))
 
 (defun scripts-allowed-p (n)
   "tex.web scripts_allowed(#)==(type(#)>=ord_noad)and(type(#)<left_noad)."
@@ -320,7 +397,10 @@ cell mlists. Laid out as a centered grid."
     (:open "Open") (:close "Close") (:punct "Punct") (:inner "Inner")
     (:radical "Radical") (:fraction "Fraction") (:under "Under")
     (:over "Over") (:accent "Accent") (:vcenter "VCenter")
-    (:left "Left") (:right "Right")
+    (:left "Left") (:right "Right") (:mid "Mid") (:stack "Stack")
+    (:neg "Neg") (:prescript "Prescript")
+    (:overbrace "Overbrace") (:underbrace "Underbrace") (:styled "Styled")
+    (:color "Color") (:boxed "Boxed") (:wide "Wide")
     (t "Unknown")))
 
 ;;; --- List helpers (tex.web: link/type traversal) ---------------------------

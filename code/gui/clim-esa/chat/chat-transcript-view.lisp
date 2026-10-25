@@ -24,9 +24,6 @@
 ;;; 字宽 / run / 行
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
-  "面板光标的颜色：与编辑区/输入框那块实心光标同一个蓝。")
-
 (defparameter +chat-fold-arrow-width+ (round (* 12 *ui-scale*))
   "展开后替换类别图标的向下箭头宽度（画在原来那个图标框里）。")
 
@@ -1201,10 +1198,19 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
   (eikonal.clim:stream-finish-output pane))
 
 (defun display-chat-transcript-document (frame pane)
-  "Phase 5 的默认视图：把会话 document 画进聊天窗格（一条消息一个 message-node）。"
+  "把会话 document 画进聊天窗格，但沿用上一版富文本/折叠视图的排版。
+
+document 模式仍是默认：像素滚动、消息/字符级选区、isearch 都用 document 状态；
+显示层把 CHAT-TRANSCRIPT-BUFFER-VIEW 的带样式屏幕行铺开，所以右侧用户气泡、折叠摘要、
+Markdown 表格/代码卡与上一版面板一致，而不是 message-node 的裸文本角色行。
+
+**过渡边界**：这里复用的是旧的「消息 → 带样式行」排版器，只是把行交给 document 的
+像素滚动/选中状态来画。下一步应把这段行生成搬成 message-node 的 renderer（document
+原生），届时旧的 CHAT-TRANSCRIPT-BUFFER-VIEW 分页绘制和 C-c C-d 回退路径可以一起删。"
   (eikonal.clim:window-clear pane)
   ;; 搜索/选区/折叠的旧命令仍按 CHAT-TRANSCRIPT-BUFFER-VIEW 的 (行,列) 工作；document
-  ;; 模式也把它建好（只是不画），这样 C-s/C-r、C-c C-w 这些交互不会因为换了显示而失效。
+  ;; 模式也把它建好（显示层复用它的行），这样 C-s/C-r、C-c C-w 这些交互不会因为换了
+  ;; 显示而失效。
   (let* ((signature (chat-transcript-buffer-view-signature frame)))
     (unless (and (chat-transcript-buffer-view pane)
                  (equal signature (chat-transcript-buffer-view-stamp pane)))
@@ -1227,56 +1233,141 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
     (if (null session)
         (eikonal.clim:draw-text* pane "没有对话。" margin
                                  +chat-transcript-vertical-margin+)
-        (let ((scroll (chat-transcript-document-scroll pane)))
-          ;; 上一帧量出来的内容高度足够先把「跟随底部」落在正确位置。
-          (when (and (chat-transcript-document-follow-p pane)
-                     (plusp (chat-transcript-document-content-height pane)))
-            (setf scroll (max 0 (- (+ (chat-transcript-document-content-height pane)
-                                      (* 2 +chat-transcript-vertical-margin+))
-                                   pane-height))))
-          (multiple-value-bind (drawn-width height boxes texts)
-              (let ((chat:*message-expanded-p* #'chat-message-expanded-p))
-                (eikonal.editor.base:draw-document
-                 (chat:chat-session-document session) pane
-                 :x margin
-                 :y (- +chat-transcript-vertical-margin+ scroll)
-                 :width width))
-            (declare (ignore drawn-width))
-            (setf (chat-transcript-document-content-height pane) height
-                  (chat-transcript-document-boxes pane) boxes
-                  (chat-transcript-document-text-boxes pane) texts)
-            ;; 选中的消息画一圈蓝框；document 模式没有逐字光标，消息级选区足够复制
-            ;; 与后续的折叠/定位。
-            (when (and (chat-transcript-document-anchor pane)
-                       (chat-transcript-document-point pane)
-                       (null (chat-transcript-document-mark pane))
-                       (null (chat-transcript-document-caret pane)))
-              (let* ((anchor (chat-transcript-document-anchor pane))
-                     (point (chat-transcript-document-point pane))
-                     (start (min anchor point))
-                     (end (max anchor point)))
-                (dolist (box boxes)
-                  (destructuring-bind (index node x y box-width box-height) box
-                    (declare (ignore node))
-                    (when (<= start index end)
-                      (eikonal.clim:draw-rectangle*
-                       pane
-                       (+ x 4) (+ y (- +chat-transcript-vertical-margin+ scroll) 4)
-                       (+ x box-width -4)
-                       (+ y (- +chat-transcript-vertical-margin+ scroll)
-                          box-height -4)
-                       :ink eikonal.clim:+blue+ :filled nil))))))
-            (let ((mark (chat-transcript-document-mark pane))
-                  (caret (chat-transcript-document-caret pane)))
-              (when (and mark caret)
-                (chat-document-draw-character-selection
-                 pane mark caret scroll)
-                (chat-document-draw-caret pane caret scroll)))
-            (let ((limit (max 0 (- (+ height (* 2 +chat-transcript-vertical-margin+))
-                                   pane-height))))
-              (when (chat-transcript-document-follow-p pane)
-                (setf scroll limit))
-              (setf (chat-transcript-document-scroll pane) (max 0 (min limit scroll)))))))))
+        (let* ((view (chat-transcript-buffer-view pane))
+               (entries (chat-transcript-buffer-entries pane view width))
+               (heights (mapcar (lambda (entry)
+                                  (chat-transcript-entry-height pane entry))
+                                entries))
+               (content-height (reduce #'+ heights :initial-value 0))
+               (limit (max 0 (- (+ content-height
+                                   (* 2 +chat-transcript-vertical-margin+))
+                                pane-height)))
+               (scroll (if (chat-transcript-document-follow-p pane)
+                           limit
+                           (max 0 (min limit (chat-transcript-document-scroll pane)))))
+               (messages (chat:chat-session-messages session))
+               (index-table (make-hash-table :test #'eq))
+               (offsets (make-hash-table :test #'eq))
+               (message-spans (make-hash-table :test #'eq))
+               (fold-items (make-hash-table :test #'eql))
+               ;; 两套纵坐标，别混：
+               ;;   * SCREEN-Y 是**窗格坐标**（页面盒子画图、命中都要它），从顶边留白开始；
+               ;;   * DOCUMENT-Y 是**内容坐标**（0 = 第一条消息的顶边），document 的
+               ;;     光标/选区/搜索/消息命中都用它，调用方再加 `-MARGIN+SCROLL` 换成
+               ;;     屏幕坐标。以前这里只有 SCREEN-Y 一套，点击与光标画出来就差了一个
+               ;;     留白（看起来「点不进聊天框」）。
+               (screen-y (- +chat-transcript-vertical-margin+ scroll))
+               (document-y 0)
+               (boxes '())
+               (text-boxes '())
+               (text-box-runs (make-hash-table :test #'eq)))
+          (loop for message in messages
+                for index from 0
+                do (setf (gethash message index-table) index))
+          (loop for entry in entries
+                for line-height = (chat-transcript-entry-height pane entry)
+                for line-ascent = (chat-transcript-entry-ascent pane entry)
+                do (destructuring-bind (chunk line-index start-column runs meta indent)
+                       entry
+                     (let* ((text-width (chat-transcript-text-width pane chunk runs))
+                            (right-p (eq (getf meta :align) :right))
+                            (right-margin (or (getf meta :right-margin) 0))
+                            (x1 (if right-p
+                                    (max margin (- (+ margin width)
+                                                   right-margin text-width))
+                                    (+ margin indent)))
+                            (x2 (+ x1 text-width)))
+                       (push (list line-index start-column x1 x2 screen-y
+                                   (+ screen-y line-height) chunk runs meta indent
+                                   line-ascent)
+                             boxes)
+                       (let* ((message (getf meta :message))
+                              (fold-p (getf meta :fold))
+                              (fold-item (getf meta :fold-item))
+                              (message-index (and message (gethash message index-table)))
+                              ;; 折叠摘要行不是消息正文：给它一个**半整数**下标，落在
+                              ;; 前一消息与这条消息之间（组合块再往前让 1/4），这样光标
+                              ;; 从正文能走进摘要行，摘要行又能走进展开后的正文 —— 若
+                              ;; 和消息正文共用整数下标，偏移会重新从 0 开始，光标会
+                              ;; 以为还在原处而不动。
+                              (index
+                                (cond
+                                  ((not fold-p) message-index)
+                                  ((eq (getf meta :fold-kind) :group)
+                                   (let ((first (and (consp fold-item)
+                                                     (first fold-item))))
+                                     (let ((first-index (and first
+                                                             (gethash first
+                                                                      index-table))))
+                                       (and first-index (- first-index 3/4)))))
+                                  (t (and message-index (- message-index 1/2)))))
+                              (start (if fold-p 0 (gethash message offsets 0)))
+                              (end (+ start (length chunk))))
+                         (when index
+                           (let ((box (list index start end x1 document-y
+                                            text-width line-height line-index chunk
+                                            (loop for run in runs
+                                                  thereis (getf run :link)))))
+                             (push box text-boxes)
+                             (setf (gethash box text-box-runs) runs))
+                           (when fold-p
+                             (setf (gethash index fold-items)
+                                   (list :item fold-item :message message)))
+                           (unless fold-p
+                             (incf (gethash message offsets 0) (length chunk)))
+                           (when message
+                             (let ((span (gethash message message-spans)))
+                               (if span
+                                   (setf (getf span :min-x) (min (getf span :min-x) x1)
+                                         (getf span :max-x) (max (getf span :max-x) x2)
+                                         (getf span :min-y) (min (getf span :min-y) document-y)
+                                         (getf span :max-y) (max (getf span :max-y)
+                                                                 (+ document-y line-height)))
+                                   (setf (gethash message message-spans)
+                                         (list :min-x x1 :max-x x2
+                                               :min-y document-y
+                                               :max-y (+ document-y line-height)))))))))
+                       (incf screen-y line-height)
+                       (incf document-y line-height)))
+          (setf boxes (nreverse boxes)
+                text-boxes (nreverse text-boxes)
+                (chat-transcript-document-fold-items pane) fold-items
+                (chat-transcript-buffer-page-entry-boxes pane) boxes
+                (chat-transcript-buffer-page-top pane)
+                (if boxes (nth 4 (first boxes)) screen-y)
+                (chat-transcript-document-content-height pane) content-height
+                (chat-transcript-document-scroll pane) scroll
+                (chat-transcript-document-text-boxes pane) text-boxes
+                (chat-transcript-document-text-box-runs pane) text-box-runs
+                (chat-transcript-document-boxes pane)
+                (sort
+                 (loop for message in messages
+                       for index from 0
+                       for span = (gethash message message-spans)
+                       when span
+                         collect (list index nil
+                                       (getf span :min-x)
+                                       (getf span :min-y)
+                                       (- (getf span :max-x) (getf span :min-x))
+                                       (- (getf span :max-y) (getf span :min-y))))
+                 #'< :key #'first))
+          (chat-transcript-draw-backgrounds pane boxes view)
+          (chat-transcript-draw-selection pane boxes view)
+          ;; document 的字符选区是**底色**，要画在文字下面：它现在是一整块浅蓝填充，
+          ;; 画在文字之后会把选中的字盖住（用户报的「选取文字的框是个空心框」）。
+          (let ((mark (chat-transcript-document-mark pane))
+                (caret (chat-transcript-document-caret pane)))
+            (when (and mark caret)
+              (chat-document-draw-character-selection pane mark caret scroll)))
+          (chat-transcript-draw-icons pane boxes)
+          (chat-transcript-buffer-draw-boxes pane boxes view)
+          ;; **光标不依赖 mark**：mark 只在选区里才有，普通点击/方向键移动之后它通常
+          ;; 是 NIL —— 跟着它一起判就把字符光标也吞掉了（用户报的「聊天框不让光标
+          ;; 进入」正是这个：点了/按了方向键，位置其实动了，屏幕上却一根光标都没有）。
+          (let ((caret (chat-transcript-document-caret pane)))
+            (when caret
+              (chat-document-draw-caret pane caret scroll)))
+          (eikonal.clim:stream-finish-output pane)))))
 
 (defun display-chat-transcript-buffer-view (frame pane)
   "Draw the rich, folded view of CHAT-TRANSCRIPT-BUFFER-PANE, with caret and selection."

@@ -31,7 +31,18 @@
 ;;; 免得编译时把它们当未定义函数（运行时它们都已加载）。
 (declaim (ftype (function (t) t) refresh-chat-status)
          (ftype (function (t t) t) start-chat-clock)
-         (ftype (function (t &key (:full t)) t) queue-chat-refresh))
+         (ftype (function (t &key (:full t)) t) queue-chat-refresh)
+         ;; document 光标的方块按实际排版宽度画，量宽的两个函数在
+         ;; CHAT-TRANSCRIPT-VIEW.LISP（比本文件晚加载）。
+         (ftype (function (t t t &optional t t) t) chat-transcript-text-width)
+         (ftype (function (t t t) t) chat-transcript-char-width)
+         (ftype (function (t t) t) chat-transcript-run-style-at))
+
+(defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
+  "聊天面板光标的颜色：与编辑区/输入框那块实心光标同一个蓝。
+
+document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，因为 CHAT-TRANSCRIPT-VIEW.LISP
+比它晚加载。")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 面板上的两个窗格
@@ -155,8 +166,9 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    (chunk-cache-width :initform nil :accessor chat-transcript-chunk-width)
    (chunk-cache-view :initform nil :accessor chat-transcript-chunk-view)
    (chunk-cache :initform nil :accessor chat-transcript-chunks)
-   ;; Phase 5：默认走 document 视图（一条消息一个 message-node）；C-c C-t 可以切回
-   ;; 富文本/折叠视图。document 视图自己按像素滚动、默认跟随底部。
+   ;; 默认走 document 视图（一条消息一个 message-node）。document 的**显示**复用上一版
+   ;; 富文本/折叠视图的排版（右侧用户气泡、折叠摘要、Markdown 表格/代码卡），所以开窗
+   ;; 外观与上一版面板一致；像素滚动、消息/字符级选区与 isearch 仍走 document 状态。
    (document-mode :initform t :accessor chat-transcript-document-mode-p)
    (document-scroll :initform 0 :accessor chat-transcript-document-scroll)
    (document-content-height :initform 0
@@ -171,7 +183,20 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    ;; 点击角色行/整条消息。
    (document-text-boxes :initform nil
                         :accessor chat-transcript-document-text-boxes)
+   ;; 文字盒 → 它的 RUNS（EQ 表）。光标方块要按**这一行实际的字体**量字宽：时间行是
+   ;; 小一号的字，拿正文样式去量会让方块宽出一截、压到后面的数字上。
+   (document-text-box-runs :initform (make-hash-table :test #'eq)
+                           :accessor chat-transcript-document-text-box-runs)
+   ;; 折叠摘要行的光标下标 → ( :item 折叠项 :message 消息)。摘要行不是消息正文，
+   ;; 所以在 document 坐标里给它一个**半整数下标**（见 DISPLAY-CHAT-TRANSCRIPT-DOCUMENT），
+   ;; 光标才能停在它上面并按 Tab 翻框。
+   (document-fold-items :initform (make-hash-table :test #'eql)
+                        :accessor chat-transcript-document-fold-items)
    (document-caret :initform nil :accessor chat-transcript-document-caret)
+   ;; 光标所在**屏幕行**（CHAT-TRANSCRIPT-BUFFER-ENTRIES 的 LINE-INDEX）。位置
+   ;; `(消息下标 . 偏移)` 在折行/时间行的边界上会撞车（上一行末尾与下一行开头是同一个
+   ;; 偏移），只靠它判断，光标按上/下会看起来停在原地。这个槽专门记住「现在算哪一行」。
+   (document-caret-line :initform nil :accessor chat-transcript-document-caret-line)
    (document-mark :initform nil :accessor chat-transcript-document-mark))
   (:default-initargs
    :background eikonal.clim:+white+
@@ -189,6 +214,51 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 
 (defun chat-transcript-buffer-pane-p (pane)
   (typep pane 'chat-transcript-buffer-pane))
+
+;;; ---------------------------------------------------------------------------
+;;; 面板的尺寸：跟着 viewport 走，不跟着输出历史走
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 对话区是块**流窗格**，但滚动是它**自己**在显示函数里做的（document 视图按
+;;; CHAT-TRANSCRIPT-DOCUMENT-SCROLL 把整段对话铺在同一条坐标轴上，见
+;;; CHAT-TRANSCRIPT-VIEW.LISP 的 DISPLAY-CHAT-TRANSCRIPT-DOCUMENT）。外面那层 scroller
+;;; 只该负责裁剪。可这个 CLIM 的 `CLIM.STREAM-PANE` 默认按 `STREAM-OUTPUT-HISTORY` 的
+;;; 外接矩形决定尺寸（见 mcclim/toolkits/clim/panes/stream-panes.lisp），而 document 视图
+;;; 的输出从负坐标开始、一直铺到内容末尾 —— 于是：
+;;;
+;;;   * viewport 把窗格放大到「整段对话那么高」，显示函数再按这个放大后的高度算页底，
+;;;     真正看得见的地方却只有 viewport 那么高，最下面几行就被状态行 / 输入框挡住
+;;;     （用户 2026-10-25 报的「处理失败」停在最下面一行、后面几行看不见）；
+;;;   * 每次重画输出历史的最小 y 变一点，窗格高度和 scroller 的二次平移跟着变，
+;;;     画面于是一会儿蹦出来一会儿缩回去。
+;;;
+;;; 两条方法把它钉死：COMPOSE-SPACE 用外面给的 WIDTH / HEIGHT（viewport 的分派尺寸），
+;;; RESIZE-SHEET 把 region 的左上角钉回 (0,0)。这样窗格永远和 viewport 一样大，滚动只剩
+;;; 显示函数那一套。
+;;;
+;;; COMPOSE-SPACE 的 WIDTH / HEIGHT **缺省时不能用 100 那种占位值**：显示函数的
+;;; WINDOW-CLEAR 会调 (CHANGE-SPACE-REQUIREMENTS PANE)（不带尺寸），占位值会把窗格的要求
+;;; 缩成 100×100，再往上传给 rack —— 画面于是每重画一次就矮一截。缺省就取窗格**当前**
+;;; 的 region；还没排过（0×0）再退回 opens 时的常量。
+(defmethod eikonal.clim:compose-space ((pane chat-transcript-buffer-pane)
+                                       &key width height)
+  "聊天窗格的尺寸跟着 viewport 的 WIDTH / HEIGHT，不按自己的输出历史算（理由见上）。"
+  (multiple-value-bind (current-width current-height)
+      (eikonal.clim:bounding-rectangle-size pane)
+    (let* ((width (or width
+                      (and (realp current-width) (plusp current-width) current-width)
+                      *window-width*))
+           (height (or height
+                       (and (realp current-height) (plusp current-height) current-height)
+                       *chat-scroll-height*)))
+      (eikonal.clim:make-space-requirement
+       :width width :min-width 1 :max-width eikonal.clim:+fill+
+       :height height :min-height 1 :max-height height))))
+
+(defmethod eikonal.clim:resize-sheet ((pane chat-transcript-buffer-pane) width height)
+  "聊天窗格的 region 永远是 (0,0)-(WIDTH,HEIGHT)，不跟着输出历史挪原点（理由见上）。"
+  (setf (eikonal.clim:sheet-region pane)
+        (eikonal.clim:make-rectangle* 0 0 width height)))
 
 ;;; 输入框**不画提示符**（用户 2026-10-19 要求去掉左边那个 `❯`）：正文和光标直接从
 ;;; 内边距起，与编辑窗格一样；空着时的「发消息…」占位提示照旧。
@@ -1002,8 +1072,8 @@ status 窗格比顶层 sheet（就是窗口）宽 **48 像素**（实测 sheet 1
 (defun chat-directory-and-model-line (stream session)
   "「目录在左、模型名在右」这一行的字符串 —— **窗口最下面那条 info 行用它**。
 
-「后端：…    AI 管着：…」那一句不要了（用户要求），面板顶上也不再写任何东西 —— 目录与
-模型名只剩 info 行这一处（见 GUI.LISP 的 DISPLAY-INFO）。
+「后端：…    AI 管着：…」那一句不要了（用户要求）；目录与模型名在窗口底下这条 info
+行里（见 GUI.LISP 的 DISPLAY-INFO），顶上的 AI 状态栏另有模型身份/思考强度。
 
 宽度是拿 STREAM 量出来的：模型名靠右放，中间的空格按余量摊；**余量不够就把目录从前面截短**
 （见 CHAT-FIT-DIRECTORY），免得那一行折行、把模型名折到看不见的地方去。取不到模型名（自带的
@@ -1166,6 +1236,20 @@ echo 后端）就只写目录。
                   (chat-transcript-buffer-point-column pane) column
                   (chat-transcript-buffer-goal-column pane) column
                   (chat-transcript-buffer-anchor-line pane) nil)))
+        ;; document 模式：从命令/方向键**第一次**把焦点交给面板时也要先落一根字符
+        ;; 光标，否则要等按下方向键或点到字上才看得见 —— 用户报的「聊天框应该允许
+        ;; 光标进入」就是这一下。落在最后一条有文字的消息末尾（和 Ctrl-P 进只读
+        ;; 缓冲区的落点一样）；点击路径自己带了 LINE，不走这里。
+        (when (and (null line)
+                   (chat-transcript-document-mode-p pane)
+                   (null (chat-transcript-document-caret pane)))
+          (let ((boxes (chat-transcript-document-text-boxes pane)))
+            (when boxes
+              (let ((last-box (car (last boxes))))
+                (setf (chat-transcript-document-caret pane)
+                      (cons (first last-box) (third last-box))
+                      (chat-transcript-document-caret-line pane)
+                      (nth 7 last-box))))))
         (unless (chat-transcript-buffer-point-line pane)
           (let* ((view (or (chat-transcript-buffer-view pane)
                            (build-chat-transcript-buffer-view frame)))
@@ -1187,11 +1271,33 @@ echo 后端）就只写目录。
               (and (= (nth 7 a) (nth 7 b))
                    (< (third a) (third b)))))))
 
-(defun chat-document-box-at-position (pane position)
-  (find-if (lambda (box)
-             (and (= (first box) (car position))
-                  (<= (second box) (cdr position) (third box))))
-           (chat-transcript-document-text-boxes pane)))
+(defun chat-document-text-boxes-at-position (pane position)
+  "所有满足 CARET 的 (消息下标 . 偏移) 的文字盒。"
+  (remove-if-not (lambda (box)
+                   (and (= (first box) (car position))
+                        (<= (second box) (cdr position) (third box))))
+                 (chat-transcript-document-text-boxes pane)))
+
+(defun chat-document-preferred-text-box (boxes position &optional line)
+  "在 BOXES 里给 POSITION 选一个盒子。
+
+LINE 是光标当前所在的屏幕行；给了就优先选那一行。没有行信息时优先选**不是行尾**的
+那个盒子：折行 / 时间行的边界上，上一行末尾和下一行开头是同一个偏移，选错就会让光标
+看起来停在上一行。"
+  (or (and line
+           (find-if (lambda (box) (eql (nth 7 box) line)) boxes))
+      (find-if (lambda (box) (< (cdr position) (third box))) boxes)
+      (first boxes)))
+
+(defun chat-document-box-at-position (pane position &optional line)
+  (chat-document-preferred-text-box
+   (chat-document-text-boxes-at-position pane position)
+   position line))
+
+(defun chat-document-fold-item-at (pane index)
+  "INDEX 是折叠摘要行时，返回 (:item 折叠项 :message 消息)；否则 NIL。"
+  (and pane index
+       (gethash index (chat-transcript-document-fold-items pane))))
 
 (defun chat-document-box-x-at (box offset)
   (destructuring-bind (index start end x y width height line text &optional link) box
@@ -1200,74 +1306,78 @@ echo 后端）就只写目录。
       (+ x (* width (/ (- offset start) length))))))
 
 (defun chat-document-move-caret (frame direction &key extend)
-  "Move the character caret in document space; EXTEND keeps a selection."
+  "Move the character caret in document space; EXTEND keeps a selection.
+
+方向键按**屏幕行**走：`(消息下标 . 偏移)` 在折行 / 时间行的边界上可能相同（上一行
+末尾就是下一行开头），所以另用 `CHAT-TRANSCRIPT-DOCUMENT-CARET-LINE` 记住当前行；
+左右跨行也按文字盒的视觉顺序走，不按偏移比较。"
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (boxes (and pane (chat-document-text-boxes-sorted pane))))
     (unless (and pane boxes)
       (return-from chat-document-move-caret nil))
-    (let* ((old (or (chat-transcript-document-caret pane)
+    (let* ((hint (chat-transcript-document-caret-line pane))
+           (old (or (chat-transcript-document-caret pane)
                     (cons (first (first boxes)) (second (first boxes)))))
-           (box (chat-document-box-at-position pane old))
-           (new old))
+           (box (chat-document-box-at-position pane old hint))
+           (line (or (and box (nth 7 box)) hint))
+           (new old)
+           (new-line line))
       (when box
-        (destructuring-bind (index start end x y width height line text &optional link) box
-          (declare (ignore x y width height text link))
-          (ecase direction
-            (:left
-             (setf new
-                   (if (> (cdr old) start)
-                       (cons index (1- (cdr old)))
-                       (or (loop for candidate in boxes
-                                 when (chat-document-position<
-                                       (cons (first candidate) (third candidate))
-                                       old)
-                                   maximize (first candidate) into prior-index
-                                   and maximize (third candidate) into prior-end
-                                   finally (return (and prior-index
-                                                        (cons prior-index
-                                                              prior-end))))
-                           old))))
-            (:right
-             (setf new
-                   (if (< (cdr old) end)
-                       (cons index (1+ (cdr old)))
-                       (or (loop for candidate in boxes
-                                 when (chat-document-position<
-                                       old
-                                       (cons (first candidate)
-                                             (second candidate)))
-                                   return (cons (first candidate)
-                                                (second candidate)))
-                           old))))
-            ((:previous :next)
-             (let* ((caret-x (chat-document-box-x-at box (cdr old)))
-                    (candidates
-                      (remove-if-not
-                       (lambda (candidate)
-                         (if (eq direction :previous)
-                             (< (nth 7 candidate) line)
-                             (> (nth 7 candidate) line)))
-                       boxes)))
-               (when candidates
-                 (let* ((target-line
-                          (if (eq direction :previous)
-                              (loop for candidate in candidates
-                                    maximize (nth 7 candidate))
-                              (loop for candidate in candidates
-                                    minimize (nth 7 candidate))))
-                        (row (remove-if-not
-                              (lambda (candidate)
-                                (= (nth 7 candidate) target-line))
-                              candidates))
-                        (nearest
-                          (first (sort (copy-list row)
-                                       (lambda (a b)
-                                         (< (abs (- (nth 3 a) caret-x))
-                                            (abs (- (nth 3 b) caret-x))))))))
-                   (when nearest
-                     (setf new (cons (first nearest) (second nearest)))))))))
-        (unless (equal old new)
-          (setf (chat-transcript-document-caret pane) new)
+        (ecase direction
+          (:left
+           (if (> (cdr old) (second box))
+               (setf new (cons (first box) (1- (cdr old)))
+                     new-line line)
+               (let* ((position (position box boxes :test #'eq))
+                      (previous (and position (plusp position)
+                                     (nth (1- position) boxes))))
+                 (when previous
+                   (setf new (cons (first previous) (third previous))
+                         new-line (nth 7 previous))))))
+          (:right
+           (if (< (cdr old) (third box))
+               (setf new (cons (first box) (1+ (cdr old)))
+                     new-line line)
+               (let* ((position (position box boxes :test #'eq))
+                      (next (and position
+                                 (< (1+ position) (length boxes))
+                                 (nth (1+ position) boxes))))
+                 (when next
+                   (setf new (cons (first next) (second next))
+                         new-line (nth 7 next))))))
+          ((:previous :next)
+           (let* ((caret-x (chat-document-box-x-at box (cdr old)))
+                  (candidates
+                    (remove-if-not
+                     (lambda (candidate)
+                       (if (eq direction :previous)
+                           (< (nth 7 candidate) line)
+                           (> (nth 7 candidate) line)))
+                     boxes)))
+             (when candidates
+               (let* ((target-line
+                        (if (eq direction :previous)
+                            (loop for candidate in candidates
+                                  maximize (nth 7 candidate))
+                            (loop for candidate in candidates
+                                  minimize (nth 7 candidate))))
+                      (row (remove-if-not
+                            (lambda (candidate)
+                              (= (nth 7 candidate) target-line))
+                            candidates))
+                      (nearest
+                        (first (sort (copy-list row)
+                                     (lambda (a b)
+                                       (< (abs (- (nth 3 a) caret-x))
+                                          (abs (- (nth 3 b) caret-x))))))))
+                 (when nearest
+                   (setf new (cons (first nearest) (second nearest))
+                         new-line target-line)))))))
+        (unless (and (equal old new)
+                     (or (null new-line)
+                         (eql new-line line)))
+          (setf (chat-transcript-document-caret pane) new
+                (chat-transcript-document-caret-line pane) new-line)
           (if (or extend (chat-transcript-document-mark pane))
               (unless (chat-transcript-document-mark pane)
                 (setf (chat-transcript-document-mark pane) old))
@@ -1276,7 +1386,7 @@ echo 后端）就只写目录。
                 (chat-transcript-document-point pane) nil)
           (when (eikonal.clim:sheet-grafted-p pane)
             (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-          t))))))
+          t)))))
 
 (defun chat-document-word-char-p (character)
   (and (not (edit:whitespacep character))
@@ -1288,37 +1398,45 @@ echo 后端）就只写目录。
          (boxes (and pane (chat-document-text-boxes-sorted pane))))
     (unless (and pane boxes)
       (return-from chat-document-move-paragraph nil))
-    (let* ((old (or (chat-transcript-document-caret pane)
+    (let* ((hint (chat-transcript-document-caret-line pane))
+           (old (or (chat-transcript-document-caret pane)
                     (cons (first (first boxes)) (second (first boxes)))))
+           (box (chat-document-box-at-position pane old hint))
+           (current-line (or (and box (nth 7 box)) hint))
            (index (car old))
-           (new
-             (ecase direction
-               (:forward
-                (let ((next (loop for candidate in boxes
-                                  when (> (first candidate) index)
-                                    minimize (first candidate))))
-                  (when next
-                    (let ((first-box (find-if (lambda (candidate)
-                                                (= (first candidate) next))
-                                              boxes)))
-                      (cons next (second first-box))))))
-               (:backward
-                (let ((start (second (find-if (lambda (candidate)
-                                               (= (first candidate) index))
-                                             boxes))))
-                  (if (> (cdr old) start)
-                      (cons index start)
-                      (let ((previous (loop for candidate in boxes
-                                            when (< (first candidate) index)
-                                              maximize (first candidate))))
-                        (when previous
-                          (let ((first-box (find-if
-                                            (lambda (candidate)
-                                              (= (first candidate) previous))
-                                            boxes)))
-                            (cons previous (second first-box)))))))))))
+           (new nil)
+           (new-line nil))
+      (ecase direction
+        (:forward
+         (let ((next (loop for candidate in boxes
+                           when (> (first candidate) index)
+                             minimize (first candidate))))
+           (when next
+             (let ((first-box (find-if (lambda (candidate)
+                                         (= (first candidate) next))
+                                       boxes)))
+               (setf new (cons next (second first-box))
+                     new-line (nth 7 first-box))))))
+        (:backward
+         (let ((start (second (find-if (lambda (candidate)
+                                        (= (first candidate) index))
+                                      boxes))))
+           (if (> (cdr old) start)
+               (setf new (cons index start)
+                     new-line current-line)
+               (let ((previous (loop for candidate in boxes
+                                     when (< (first candidate) index)
+                                       maximize (first candidate))))
+                 (when previous
+                   (let ((first-box (find-if
+                                     (lambda (candidate)
+                                       (= (first candidate) previous))
+                                     boxes)))
+                     (setf new (cons previous (second first-box))
+                           new-line (nth 7 first-box)))))))))
       (when new
         (setf (chat-transcript-document-caret pane) new
+              (chat-transcript-document-caret-line pane) new-line
               (chat-transcript-document-mark pane) nil
               (chat-transcript-document-anchor pane) nil
               (chat-transcript-document-point pane) nil)
@@ -1332,10 +1450,13 @@ echo 后端）就只写目录。
          (boxes (and pane (chat-document-text-boxes-sorted pane))))
     (unless (and pane boxes)
       (return-from chat-document-move-word nil))
-    (let* ((old (or (chat-transcript-document-caret pane)
+    (let* ((hint (chat-transcript-document-caret-line pane))
+           (old (or (chat-transcript-document-caret pane)
                     (cons (first (first boxes)) (second (first boxes)))))
-           (box (chat-document-box-at-position pane old))
-           (new old))
+           (box (chat-document-box-at-position pane old hint))
+           (current-line (or (and box (nth 7 box)) hint))
+           (new old)
+           (new-line current-line))
       (when box
         (let* ((start-index (position box boxes :test #'eq))
                (text (nth 8 box))
@@ -1356,7 +1477,8 @@ echo 后端）就只写目录。
                                             (char candidate-text position)))
                                 do (incf position))
                           (setf new (cons (first candidate)
-                                          (+ (second candidate) position)))
+                                          (+ (second candidate) position))
+                                new-line (nth 7 candidate))
                           (return)))))
             (:backward
              (loop for candidate in (reverse (subseq boxes 0 (1+ start-index)))
@@ -1373,10 +1495,13 @@ echo 后端）就只写目录。
                                             (char candidate-text (1- position))))
                                 do (decf position))
                           (setf new (cons (first candidate)
-                                          (+ (second candidate) position)))
+                                          (+ (second candidate) position))
+                                new-line (nth 7 candidate))
                           (return)))))))
-        (unless (equal old new)
-          (setf (chat-transcript-document-caret pane) new)
+        (unless (and (equal old new)
+                     (or (null new-line) (eql new-line current-line)))
+          (setf (chat-transcript-document-caret pane) new
+                (chat-transcript-document-caret-line pane) new-line)
           (if (or extend (chat-transcript-document-mark pane))
               (unless (chat-transcript-document-mark pane)
                 (setf (chat-transcript-document-mark pane) old))
@@ -1410,6 +1535,7 @@ echo 后端）就只写目录。
               (cons (first first-box) (second first-box))
               (chat-transcript-document-caret pane)
               (cons (first last-box) (third last-box))
+              (chat-transcript-document-caret-line pane) (nth 7 last-box)
               (chat-transcript-document-anchor pane) nil
               (chat-transcript-document-point pane) nil)
         (when (eikonal.clim:sheet-grafted-p pane)
@@ -1420,7 +1546,9 @@ echo 后端）就只写目录。
   "Move the character caret to the start/end of the current visual line."
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
          (caret (and pane (chat-transcript-document-caret pane)))
-         (box (and pane caret (chat-document-box-at-position pane caret))))
+         (box (and pane caret (chat-document-box-at-position
+                               pane caret
+                               (chat-transcript-document-caret-line pane)))))
     (when box
       (let* ((line (nth 7 box))
              (row (remove-if-not
@@ -1435,6 +1563,7 @@ echo 后端）就只写目录。
                    (cons (first box) (loop for candidate in row
                                            maximize (third candidate))))))
         (setf (chat-transcript-document-caret pane) position
+              (chat-transcript-document-caret-line pane) line
               (chat-transcript-document-mark pane) nil
               (chat-transcript-document-anchor pane) nil
               (chat-transcript-document-point pane) nil)
@@ -1655,9 +1784,20 @@ echo 后端）就只写目录。
   "Tab / 点击：翻光标所在行的折叠摘要；不是折叠行就什么也不做。"
   (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
     (when (and pane (chat-transcript-document-mode-p pane))
+      ;; 光标停在折叠摘要行上（含组合折叠块）：按光标指向的那一项翻。摘要行在
+      ;; document 坐标里用的是半整数下标（见 DISPLAY-CHAT-TRANSCRIPT-DOCUMENT），
+      ;; 查这张表就知道它对应哪条消息 / 哪一串过程内容。
+      (let* ((caret (chat-transcript-document-caret pane))
+             (fold (and caret (chat-document-fold-item-at pane (car caret)))))
+        (when fold
+          (toggle-chat-fold-item (getf fold :item))
+          (when (eikonal.clim:sheet-grafted-p pane)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          (return-from chat-transcript-buffer-toggle-fold-at-point t)))
+      ;; 点击角色行 / 空白时走消息级选择，没有字符光标；旧路仍然管用。
       (let* ((session (frame-chat-session frame))
              (index (chat-transcript-document-point pane))
-             (message (and session index
+             (message (and session (integerp index)
                            (nth index (chat:chat-session-messages session)))))
         (when (and message (chat:chat-message-default-fold-p message))
           (toggle-chat-message message)
@@ -1713,18 +1853,23 @@ echo 后端）就只写目录。
            (chat-transcript-document-text-boxes pane)))
 
 (defun chat-document-position-at (pane x y)
-  "Pane coordinates -> (MESSAGE-INDEX . CHARACTER-OFFSET), or NIL."
+  "Pane coordinates -> (values (MESSAGE-INDEX . OFFSET) VISUAL-LINE), or NIL.
+
+第二个值是该文字盒所在的屏幕行；点击/拖动要把它存进 DOCUMENT-CARET-LINE，
+否则折行边界上的同一偏移分不清是上一行末尾还是下一行开头。"
   (let ((box (chat-document-text-box-at
               pane x
               (+ (- y +chat-transcript-vertical-margin+)
                  (chat-transcript-document-scroll pane)))))
     (when box
-      (destructuring-bind (index start end box-x box-y width height line text &optional link) box
-        (declare (ignore end box-y height line link))
+      (destructuring-bind (index start end box-x box-y width height line text
+                           &optional link)
+          box
+        (declare (ignore end box-y height link))
         (let* ((length (length text))
                (fraction (if (plusp width) (/ (- x box-x) width) 0))
                (char (max 0 (min length (round (* length fraction))))))
-          (cons index (+ start char)))))))
+          (values (cons index (+ start char)) line))))))
 
 (defun chat-document-position< (first second)
   (or (< (car first) (car second))
@@ -1792,21 +1937,62 @@ echo 后端）就只写目录。
                      (top (+ y (- +chat-transcript-vertical-margin+ scroll))))
                 (eikonal.clim:draw-rectangle*
                  pane x1 top x2 (+ top height)
-                 :ink eikonal.clim:+blue+ :filled nil)))))))))
+                 :ink +chat-transcript-selection-ink+ :filled t)))))))))
+
+(defun chat-document-caret-geometry (pane caret scroll)
+  "document 字符光标的实心方块几何。
+
+返回 (LEFT TOP RIGHT BOTTOM CHARACTER BASELINE STYLE)，光标不在可见文本盒里时给 NIL。
+CARET 是 (消息下标 . 字符偏移)；SCROLL 是 document 像素滚动量。
+
+几何和旧的分页视图保持一致：宽度按**这一个字**的实际排版步进量，行尾取一个空格宽；
+上下各留一点边（10% / 5%），不是一根 1 像素竖线。"
+  (let* ((line (chat-transcript-document-caret-line pane))
+         (candidates (chat-document-text-boxes-at-position pane caret))
+         (box (chat-document-preferred-text-box candidates caret line)))
+    (when box
+      (destructuring-bind (index box-start box-end x y width height line text
+                           &optional link)
+          box
+        (declare (ignore index box-end line link))
+        (let* ((runs (gethash box (chat-transcript-document-text-box-runs pane)))
+               (offset (max 0 (min (- (cdr caret) box-start) (length text))))
+               (style (or (chat-transcript-run-style-at runs offset)
+                          *info-pane-text-style*))
+               (character (and (< offset (length text)) (char text offset)))
+               ;; 盒子宽度已经是整段文本按各自 RUN 排出来的宽度；前缀宽度按同一比例
+               ;; 缩放到盒子里，字体混排（粗体 / 代码 / 汉字）时也不会走到盒子外面。
+               (prefix (subseq text 0 offset))
+               (full-width (chat-transcript-text-width pane text runs))
+               (prefix-width (chat-transcript-text-width pane prefix runs))
+               (scale (if (and (plusp full-width) (plusp width))
+                          (/ width full-width)
+                          1))
+               (left (+ x (* prefix-width scale)))
+               (cell (max 2 (round (* scale
+                                      (chat-transcript-char-width
+                                       pane (or character #\Space) style)))))
+               (screen-top (+ y (- +chat-transcript-vertical-margin+ scroll)))
+               (top (+ screen-top (round (* height 0.10))))
+               (bottom (+ screen-top height (- (round (* height 0.05)))))
+               (baseline (+ screen-top
+                            (or (ignore-errors
+                                  (eikonal.clim:text-style-ascent style pane))
+                                (round (* height 0.8))))))
+          (list left top (+ left cell) bottom character baseline style))))))
 
 (defun chat-document-draw-caret (pane caret scroll)
-  (dolist (box (chat-transcript-document-text-boxes pane))
-    (destructuring-bind (index box-start box-end x y width height line text &optional link) box
-      (declare (ignore line text link))
-      (when (and (= index (car caret))
-                 (<= box-start (cdr caret) box-end))
-        (let* ((length (max 1 (- box-end box-start)))
-               (fraction (/ (- (cdr caret) box-start) length))
-               (cursor-x (+ x (* width fraction)))
-               (top (+ y (- +chat-transcript-vertical-margin+ scroll))))
-          (eikonal.clim:draw-line*
-           pane cursor-x top cursor-x (+ top height)
-           :ink eikonal.clim:+blue+))))))
+  "画 document 的实心方块光标（与编辑区 / 输入框同一档大小与反白方式）。"
+  (let ((geometry (chat-document-caret-geometry pane caret scroll)))
+    (when geometry
+      (destructuring-bind (left top right bottom character baseline style) geometry
+        (eikonal.clim:draw-rectangle* pane left top right bottom
+                                      :ink +chat-transcript-cursor-ink+
+                                      :filled t)
+        (when character
+          (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+white+
+                                                   :text-style style)
+            (eikonal.clim:draw-text* pane (string character) left baseline)))))))
 
 (defun chat-document-selection-range (pane)
   "document 模式的消息下标区间 (START . END)，没有选区给 NIL。"
@@ -1823,10 +2009,13 @@ echo 后端）就只写目录。
       (let* ((pointer-x (eikonal.clim:pointer-event-x event))
              (pointer-y (eikonal.clim:pointer-event-y event))
              (position (chat-document-position-at pane pointer-x pointer-y))
+             (position-line (nth-value 1 (chat-document-position-at
+                                          pane pointer-x pointer-y)))
              (shift (logtest (eikonal.clim:event-modifier-state event)
                              eikonal.clim.internals::+shift-key+)))
         (when position
-          (setf (chat-transcript-document-caret pane) position)
+          (setf (chat-transcript-document-caret pane) position
+                (chat-transcript-document-caret-line pane) position-line)
           (if shift
               (unless (chat-transcript-document-mark pane)
                 (setf (chat-transcript-document-mark pane) position))
@@ -1835,6 +2024,14 @@ echo 后端）就只写目录。
                 (chat-transcript-document-point pane) nil
                 (chat-transcript-buffer-dragging-p pane) t)
           (chat-transcript-buffer-focus frame :line 0 :column 0)
+          ;; 点折叠摘要行：光标落上去的同时翻框（和 Tab 一致，见 README）。拖选
+          ;; 摘要行文字用 Shift，那一路不翻。
+          (let ((fold (and (not shift)
+                           (chat-document-fold-item-at pane (car position)))))
+            (when fold
+              (toggle-chat-fold-item (getf fold :item))
+              (when (eikonal.clim:sheet-grafted-p pane)
+                (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
           (return-from eikonal.clim:handle-event t))
         (let ((index (chat-document-node-at-pane-y pane pointer-y)))
           (cond
@@ -1851,6 +2048,7 @@ echo 后端）就只写目录。
           ;; 点角色行/空白时是消息级选择，清掉字符级光标。
           (setf (chat-transcript-document-mark pane) nil
                 (chat-transcript-document-caret pane) nil
+                (chat-transcript-document-caret-line pane) nil
                 (chat-transcript-buffer-dragging-p pane) t)
           (chat-transcript-buffer-focus frame :line 0 :column 0)
           t)))
@@ -1885,12 +2083,14 @@ echo 后端）就只写目录。
   "按住左键拖：point 跟着鼠标走，选区从按下的那一格长出来。"
   (when (and (chat-transcript-buffer-dragging-p pane)
              (chat-transcript-document-mode-p pane))
-    (let ((position (chat-document-position-at
-                     pane
-                     (eikonal.clim:pointer-event-x event)
-                     (eikonal.clim:pointer-event-y event))))
+    (multiple-value-bind (position line)
+        (chat-document-position-at
+         pane
+         (eikonal.clim:pointer-event-x event)
+         (eikonal.clim:pointer-event-y event))
       (if position
-          (setf (chat-transcript-document-caret pane) position)
+          (setf (chat-transcript-document-caret pane) position
+                (chat-transcript-document-caret-line pane) line)
           (let ((index (chat-document-node-at-pane-y
                         pane (eikonal.clim:pointer-event-y event))))
             (when index

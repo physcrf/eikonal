@@ -25,12 +25,63 @@
   (check "聊天面板的 document 源是 message-node 会话 document"
          (typep (eikonal.chat:chat-session-document session)
                 'eikonal.document:simple-document))
+  ;; 用户 2026-10-25 报「『处理失败』停在最下面一行、后面几行被挡住，还一蹦一缩」：
+  ;; 对话区是流窗格，而这个 CLIM 的流窗格默认按输出历史决定尺寸，document 视图又把整段
+  ;; 对话画在负坐标上，viewport 于是把窗格放大、再二次滚动，底部就露不出来。尺寸必须
+  ;; 钉成 viewport 给的大小、region 原点钉回 (0,0)（见 CHAT.LISP 的 COMPOSE-SPACE /
+  ;; RESIZE-SHEET）。
+  (let ((sr (eikonal.clim:compose-space pane :width 560 :height 700)))
+    (check "聊天窗格的高度跟 viewport 走，不被输出历史撑大"
+           (and (= 700 (eikonal.clim:space-requirement-height sr))
+                (= 700 (eikonal.clim:space-requirement-max-height sr)))
+           (format nil "height=~a max=~a"
+                   (eikonal.clim:space-requirement-height sr)
+                   (eikonal.clim:space-requirement-max-height sr))))
+  (eikonal.clim:resize-sheet pane 560 700)
+  (let ((region (eikonal.clim:sheet-region pane)))
+    (check "聊天窗格的 region 原点固定在 (0,0)"
+           (multiple-value-bind (x y w h)
+               (eikonal.clim:bounding-rectangle* region)
+             (and (zerop x) (zerop y) (= 560 w) (= 700 h)))
+           (format nil "region=~s" region)))
+  ;; WINDOW-CLEAR 每帧都调 (CHANGE-SPACE-REQUIREMENTS PANE)（不带尺寸）。那时若回落到
+  ;; 占位值 100，窗格会一帧比一帧矮 —— 也是「一蹦一缩」的一半。
+  (let ((sr (eikonal.clim:compose-space pane)))
+    (check "不带尺寸重算时仍用当前 region，不缩成占位值"
+           (and (= 700 (eikonal.clim:space-requirement-height sr))
+                (= 560 (eikonal.clim:space-requirement-width sr)))
+           (format nil "width=~a height=~a"
+                   (eikonal.clim:space-requirement-width sr)
+                   (eikonal.clim:space-requirement-height sr))))
 
   ;; document 模式的字符级命中/选区文本（显示层下一步接）。
   (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
         '((0 0 5 10 0 100 20 0 "hello")
           (0 5 10 10 20 100 20 1 "world")))
+  ;; 用户 2026-10-25 报「光标不是粗体」：document 光标必须是实心方块（旧分页视图那一档），
+  ;; 不是一根 1 像素竖线；方块里还要带光标下的那个字，画成反白。
+  (let ((geometry (eikonal.editor.base::chat-document-caret-geometry
+                   pane '(0 . 3) 0)))
+    (check "document 光标是实心方块，不是 1 像素线"
+           (and geometry (>= (- (third geometry) (first geometry)) 2))
+           (format nil "宽 ~a" (and geometry (- (third geometry) (first geometry)))))
+    (check "document 光标方块带反白字符"
+           (and geometry (char= (fifth geometry) #\l))))
+  ;; Shift+方向键之后是选区模式；C-g 要能退出，但光标留在原处（接着按方向键是普通移动）。
+  (setf (eikonal.editor.base::chat-transcript-document-mark pane) '(0 . 1)
+        (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 2)
+        (eikonal.editor.base::chat-transcript-document-anchor pane) 0
+        (eikonal.editor.base::chat-transcript-document-point pane) 1)
+  (check "C-g 退出 document 选区并保留光标"
+         (and (eikonal.editor.base::chat-clear-selection frame)
+              (null (eikonal.editor.base::chat-transcript-document-mark pane))
+              (null (eikonal.editor.base::chat-transcript-document-anchor pane))
+              (null (eikonal.editor.base::chat-transcript-document-point pane))
+              (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(0 . 2)))
+         (format nil "caret=~s"
+                 (eikonal.editor.base::chat-transcript-document-caret pane)))
   (check "字符级命中：x 落在第一个 text box"
          (equal (eikonal.editor.base::chat-document-position-at
                           pane 70 (+ 5 eikonal.editor.base::+chat-transcript-vertical-margin+))
@@ -55,10 +106,96 @@
   (check "扩展移动留下 mark"
          (equal (eikonal.editor.base::chat-transcript-document-mark pane)
                 '(0 . 1)))
+  ;; 折叠摘要行在 document 坐标里是半整数下标（见 DISPLAY-CHAT-TRANSCRIPT-DOCUMENT）：
+  ;; 光标要能从正文走进摘要行，摘要行再按 Tab 翻框。
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 3 10 0 100 20 0 "abc")
+          (1/4 0 4 10 40 100 20 1 "已完成")
+          (3 0 4 10 80 100 20 2 "正文")))
+  (let ((fold-items (eikonal.editor.base::chat-transcript-document-fold-items pane)))
+    (clrhash fold-items)
+    (setf (gethash 1/4 fold-items)
+          (list :item '(:fold-cursor-test) :message nil))
+    (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(3 . 2)
+          (eikonal.editor.base::chat-transcript-document-mark pane) nil
+          (eikonal.editor.base::chat-transcript-document-anchor pane) nil
+          (eikonal.editor.base::chat-transcript-document-point pane) nil)
+    (eikonal.editor.base::chat-document-move-caret frame :previous)
+    (check "光标能上到折叠摘要行"
+           (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                  '(1/4 . 0)))
+    (check "Tab 能展开光标所在的折叠项"
+           (and (eikonal.editor.base::chat-transcript-buffer-toggle-fold-at-point frame)
+                (eikonal.editor.base::chat-group-expanded-p :fold-cursor-test)))
+    (eikonal.editor.base::set-chat-group-expanded :fold-cursor-test nil)
+    (clrhash fold-items))
+  ;; 折行 / 时间行的边界：上一行末尾与下一行开头是**同一个 (下标 . 偏移)**。
+  ;; 只比较位置会让上/下看起来不动；光标行（DOCUMENT-CARET-LINE）必须能把它分开。
+  (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+        '((0 0 3 10 0 100 20 5 "abc")
+          (0 3 8 10 40 100 20 6 "18:28")
+          (9/4 0 11 10 80 100 20 8 "已完成")))
+  (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 3)
+        (eikonal.editor.base::chat-transcript-document-caret-line pane) 5
+        (eikonal.editor.base::chat-transcript-document-mark pane) nil
+        (eikonal.editor.base::chat-transcript-document-anchor pane) nil
+        (eikonal.editor.base::chat-transcript-document-point pane) nil)
+  (eikonal.editor.base::chat-document-move-caret frame :next)
+  (check "行尾下移进入下一行（同一偏移也不卡住）"
+         (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(0 . 3))
+              (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 6)))
+  (eikonal.editor.base::chat-document-move-caret frame :next)
+  (check "继续下移到折叠摘要行"
+         (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(9/4 . 0))
+              (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 8)))
+  (eikonal.editor.base::chat-document-move-caret frame :previous)
+  (check "上移退回上一行"
+         (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(0 . 3))
+              (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 6)))
+  (eikonal.editor.base::chat-document-move-caret frame :left)
+  (check "行首左移回到上一行末尾"
+         (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(0 . 3))
+              (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 5)))
+  (eikonal.editor.base::chat-document-move-caret frame :right)
+  (check "行尾右移进入下一行开头"
+         (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                     '(0 . 3))
+              (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 6)))
+  ;; 同一个位置，光标行不同，画出来的 Y 必须不同 —— 否则状态里分开了，屏幕还停在原行。
+  (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 3)
+        (eikonal.editor.base::chat-transcript-document-caret-line pane) 5)
+  (let ((top5 (second (eikonal.editor.base::chat-document-caret-geometry pane '(0 . 3) 0))))
+    (setf (eikonal.editor.base::chat-transcript-document-caret-line pane) 6)
+    (let ((top6 (second (eikonal.editor.base::chat-document-caret-geometry pane '(0 . 3) 0))))
+      (check "同一偏移、不同光标行画在不同 Y 上"
+             (and top5 top6 (> top6 top5))
+             (format nil "top5=~a top6=~a" top5 top6))))
+  ;; 时间行用小一号的字；光标方块必须跟着这一行的 STYLE 量，否则会宽出一截、压到
+  ;; 后面的数字上（用户 2026-10-25 报的「光标覆盖 18:00 时显示错位」）。
+  (let* ((style (eikonal.clim:make-text-style :fix :roman 10))
+         (box (list 0 0 5 10 0 50 20 0 "18:00" nil))
+         (runs (list (list :start 0 :end 5 :style style)))
+         (run-table (eikonal.editor.base::chat-transcript-document-text-box-runs pane)))
+    (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) (list box)
+          (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 1)
+          (eikonal.editor.base::chat-transcript-document-caret-line pane) 0)
+    (setf (gethash box run-table) runs)
+    (let ((geometry (eikonal.editor.base::chat-document-caret-geometry
+                     pane '(0 . 1) 0)))
+      (check "时间行光标用该行的小字号"
+             (and geometry
+                  (eql (eikonal.clim:text-style-size (seventh geometry)) 10))
+             (format nil "style=~s" (and geometry (seventh geometry)))))
+    (remhash box run-table))
   (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) nil
         (eikonal.editor.base::chat-transcript-document-mark pane) nil
-        (eikonal.editor.base::chat-transcript-document-caret pane) nil)
+        (eikonal.editor.base::chat-transcript-document-caret pane) nil
+        (eikonal.editor.base::chat-transcript-document-caret-line pane) nil)
 
   ;; document 模式的消息级选择/复制：框 -> 消息下标，选区文本。
   (setf (eikonal.editor.base::chat-transcript-document-boxes pane)
@@ -420,6 +557,59 @@
   (check "跨消息字符选区带换行"
          (string= (eikonal.editor.base::chat-document-character-selection-text pane)
                   (format nil "ello~%wor"))))
+
+;;; info 行 / 顶栏：目录、模型、思考强度都要能报出来（假后端，不连网络）。
+(defclass status-probe-backend () ())
+
+(defmethod eikonal.chat:chat-backend-status ((backend status-probe-backend) session)
+  (declare (ignore backend session))
+  (list :identity "助手" :mode :standard
+        :model "DeepSeek-V41-Flash" :state :running
+        :subagents 2 :jobs 1))
+
+(defmethod eikonal.chat:chat-backend-model ((backend status-probe-backend))
+  (declare (ignore backend))
+  "DeepSeek-V41-Flash")
+
+(defmethod eikonal.chat:chat-backend-reasoning-effort ((backend status-probe-backend))
+  (declare (ignore backend))
+  "high")
+
+(let* ((backend (make-instance 'status-probe-backend))
+       (session (eikonal.chat:make-chat-session
+                 :anchor #p"/tmp/eikonal-status-audit/" :backend backend))
+       (frame (make-instance 'eikonal.editor.base::eikonal))
+       (pane (make-instance 'eikonal.editor.base::info-pane)))
+  (setf (eikonal.editor.base::frame-chat-session frame) session)
+  (let ((line (eikonal.editor.base::chat-directory-and-model-line pane session)))
+    (check "info 行有目录"
+           (and line (search "/tmp/eikonal-status-audit/" line)))
+    (check "info 行有模型和思考强度"
+           (and line (search "DeepSeek-V41-Flash · 思考强度 高" line))))
+  (let ((data (eikonal.editor.base::ai-status-data frame)))
+    (check "顶栏不再重复模型名"
+           (null (getf data :model)))
+    (check "顶栏状态带运行中"
+           (eq (getf data :state) :running)))
+  ;; 编辑区展开时，聊天 info 只写模型 + 强度，目录归右侧编辑 info。
+  (setf (eikonal.editor.base::frame-editor-visible-p frame) t)
+  (let ((out (make-string-output-stream)))
+    (eikonal.editor.base::display-chat-info frame out)
+    (let ((line (get-output-stream-string out)))
+      (check "编辑区展开时 info 只有模型和强度"
+             (and (search "DeepSeek-V41-Flash · 思考强度 高" line)
+                  (null (search "/tmp/eikonal-status-audit/" line)))))))
+
+;;; 启动路径：没有编辑窗格时 refresh-chat-panel 也要给 frame 挂上会话（否则 info 只剩
+;;; 「写一条给 AI」、顶栏没有身份/模型）。
+(let ((frame (make-instance 'eikonal.editor.base::eikonal)))
+  (eikonal.editor.base::refresh-chat-panel frame)
+  (let ((session (eikonal.editor.base::frame-chat-session frame)))
+    (check "无编辑窗格时 refresh-chat-panel 也建会话" (not (null session)))
+    (check "启动会话锚到当前进程目录"
+           (and session
+                (string= (namestring (eikonal.chat:chat-session-anchor session))
+                         (namestring (uiop:getcwd)))))))
 
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))

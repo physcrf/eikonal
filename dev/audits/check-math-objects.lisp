@@ -174,6 +174,8 @@
   (check "两个 Rel 的间距一样（= 和 < 都是 5mu）"
          (= (gap '(= a b) "=") (gap '(< a b) "<"))
          (format nil "~a vs ~a" (gap '(= a b) "=") (gap '(< a b) "<"))))
+(check "局部 color 真的画出红色"
+       (plusp (count-red (draw-formula-alone '(color :red x)))))
 (check "(frac a b) 有正的 depth（分数是立体摞起来的）"
        (plusp (third (size '(frac a b))))
        (format nil "~s" (size '(frac a b))))

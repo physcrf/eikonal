@@ -1,7 +1,8 @@
 # eikonal 文档模型（Document Model）
 
 > 2026-10-25。**Phase 0–5 已实现**（编辑区仍按 Cluffer 行画，是过渡；
-> Phase 5 的聊天/帮助默认 document view 已落地，剩下的是面板折叠/选择与编辑器
+> Phase 5 的聊天 document 投影与帮助/聊天默认 document view 已落地；聊天的显示行
+> 复用上一版富文本排版，剩下的是 document 面板折叠/选择与编辑器
 > Markdown 行级样式的打磨）。
 > `eikonal.document`
 > 已有 node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
@@ -382,7 +383,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - **`.eik` 的形式不变**（仍是 `(eikonal.base:document 元素…)`），所以已有文件照常
   可读；变的是它从哪一层投影出来。
 
-### Phase 3：renderer 统一（面板默认 document 已完成）
+### Phase 3：renderer 统一（插件/帮助/聊天默认 document）
 
 **已完成（2026-10-25；编辑区布局仍按 Cluffer 行，是过渡）。**
 
@@ -418,8 +419,8 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   改成按节点布局；它目前共享的是绘制原语，不是布局引擎。
 - document 窗口的光标、选区、搜索；静态缓冲区源不会自动跟随（按 `g`），builder 源
   会周期性重画（聊天 document 因此能跟上流式回答）。软换行已经按窗格宽做了。
-- 聊天面板的折叠/选择仍有一部分建在旧视图坐标上；聊天面板与帮助的默认 document
-  view 已完成。
+- 聊天面板的折叠/选择仍有一部分建在旧视图坐标上；帮助与聊天默认 document view，
+  聊天的显示行复用上一版富文本排版。
 
 ### Phase 4：transaction + undo
 
@@ -458,7 +459,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   撤销被命令事务覆盖。
 - 只剩：直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
 
-### Phase 5：chat document + 插件 API v2（聊天/帮助均已默认 document）
+### Phase 5：chat document + 插件 API v2（帮助/聊天默认 document）
 
 Markdown 的**写入端与 mode codec** 已落地：`CHAT-MD-SERIALIZE-BLOCKS` 把解析出的块/run 写回
 Markdown（属性→规范标记、连续代码行→一个围栏、表格对齐→分隔行），
@@ -477,8 +478,8 @@ Markdown（属性→规范标记、连续代码行→一个围栏、表格对齐
   live-answer 各以一条 `:LIVE T` 的 message-node 追加在投影末尾（思考在前，不写进消息
   序列）；非正文种类的角色行带种类标签，消息行还带本地 `HH:MM`；删除线/链接属性保留到
 text-run（链接蓝色、删除线画横线）；表格行用 `│` 分隔条拼起来。快捷键：`C-c v` 当前
-  缓冲区、`C-c d` 聊天会话、`C-c h` 帮助。聊天面板默认用 document view，旧的富文本/
-  折叠视图保留为 `C-c C-d` 回退。
+  缓冲区、`C-c d` 聊天会话、`C-c h` 帮助。聊天面板默认走 document 视图，但显示行
+  复用上一版富文本/折叠排版；`C-c C-d` 切到旧的分页视图。
 - ~~`eikonal.api` 暴露 node/fragment/renderer/document 命令~~（已完成 2026-10-23：
   公共 API v2 导出节点/文档/位置/注解/片段/事务/撤销、缓冲区桥与 `NODE-METRICS` /
   `RENDER-NODE` / `DRAW-DOCUMENT`；v1 清单兼容）。
@@ -488,7 +489,7 @@ text-run（链接蓝色、删除线画横线）；表格行用 `│` 分隔条�
 
 聊天面板已经消费 message-node；剩下的是把面板的折叠/选择完全建到节点坐标上，以及
 把编辑器 Markdown 插件的行级样式整体换成 text-run + annotation。API、message-node、
-会话 document 与聊天/帮助的默认 document view 都已落地，Phase 5 的这两项是后续打磨。
+聊天会话 document、帮助/聊天默认 document view 都已落地；聊天的显示行复用上一版富文本排版。
 
 ## 7. 与现有代码的映射
 

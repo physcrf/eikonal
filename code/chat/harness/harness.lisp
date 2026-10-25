@@ -1889,6 +1889,32 @@ eikonal 的缺省人设「You are a Lisp master.」因此显示成「Lisp master
                              (eikonal.harness.core.session:session-id
                               harness-session)))))))))
 
+(defun status-permission-mode (backend)
+  "这条会话的权限模式（`:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS'）。
+
+标准档的权限模式由驱动配置的 `:PERMISSION-MODE' 决定：`DSH_PERMISSION_MODE' 或调用方给
+的 `:CONFIG-OVERRIDES'，都没给就是驱动自己的 `workspace-write' 缺省（见隔壁 harness 的
+BOOT/STANDARD-DRIVER）。极简档没有沙箱这一层，解出来的配置里也就没有这一格，于是给 NIL
+—— 状态栏不画一项不存在的权限。
+
+**配置覆盖那一支要自己归一成关键词**：驱动的 RESOLVE-CONFIG 只把 `:PERMISSION-MODE' 的
+环境变量/缺省值过一遍 `%PERMISSION-MODE'，`CONFIG-OVERRIDES` 是最后原样并进 plist 的，
+所以覆盖值可能是字符串 `\"read-only\"`。状态栏的契约是关键词，这里统一。
+
+解配置不装树（RESOLVE-CONFIG 只是拼 plist、读环境变量），和 CHAT-BACKEND-MODEL 一样
+可以在画状态栏时安全调用。权限值写错时这里不报错，只当没有这一项：状态栏不该因为配置
+里一个错字整条不画。"
+  (let ((mode (ignore-errors
+                (getf (harness.driver.config
+                       (harness.chat.backend.profile backend)
+                       (list :config-overrides
+                             (harness.chat.backend.config-overrides backend)))
+                      :permission-mode))))
+    (typecase mode
+      (keyword mode)
+      (string (intern (string-upcase (substitute #\- #\_ mode)) :keyword))
+      (t nil))))
+
 (defmethod chat:chat-backend-status ((backend harness.chat.backend) session)
   "给 AI 状态栏的那份数据；每一项单独兜住，某一项拿不到就不挡别的。"
   (let* ((agent (ignore-errors (backend-agent backend session)))
@@ -1899,6 +1925,7 @@ eikonal 的缺省人设「You are a Lisp master.」因此显示成「Lisp master
           :mode (if (eq (harness.chat.backend.profile backend) :minimal)
                     :minimal
                     :standard)
+          :permission (status-permission-mode backend)
           :model (ignore-errors (chat:chat-backend-model backend))
           :state (if (eq (chat:chat-session-state session) :running) :running :idle)
           :subagents (and harness-session

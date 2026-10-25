@@ -131,8 +131,84 @@ view-text-style / view-wrap-width
 表语法：数字（Lisp 的 `1/2` 比例就是分数）、字符串、符号表里的名字或单个字母、
 `+ - * / = < > <= >= neq in`、`frac` `binom` `sqrt`（可带根指数）`^` `_` `over`
 `under`、`delim`（围栏名）、`big`（名字 + 上下限 + 正文）、`matrix`/`row`、
-`(sin x)` 这类函数名，以及**名字当形式用**：`(subset A (cup B C))`。颜色是对象的
-属性：`(make-math-formula '(...) :ink clim:+red+)`。
+`(sin x)` 这类函数名，以及**名字当形式用**：`(subset A (cup B C))`。
+
+built-in 的 Lisp 原生构造形式：
+
+```lisp
+(text "if")                         ; 直立文本，不把 sin/lim 当函数
+(upright "d")                       ; 直立数学字母
+(operator "argmax" x)               ; 自定义直立算子
+(operator-limits "argmax" l u body) ; 上下限算子
+(fence :paren x)                    ; :BRACKET :BRACE :ANGLE :BAR
+                                    ; :DOUBLE-BAR :FLOOR :CEIL
+(mid :bar)                          ; 围栏内容里的中间定界符
+(left :paren x)                     ; 显式左定界符
+(right :paren x)                    ; 显式右定界符
+(neg x)                             ; 叠印否定斜线
+(lsub i x) (lsup 2 x)               ; 左侧上下标
+(lscripts i 2 x)                    ; 左侧上下标同时挂
+(lprime f) (rprime f)               ; 左右撇号
+(eikonal.math:boxed x)              ; 规则框
+(eikonal.math:cancel x)             ; 当前用 neg 叠印
+(wide hat x)                        ; 宽重音，横向拉伸到内容宽度
+(wide bar x)                        ; 横线
+(wide* tilde x)                     ; wide 变体拼法
+(wide brace x)                      ; => overbrace
+(wide underbrace x)                 ; => underbrace
+(eikonal.math:overline x)           ; 上横线
+(eikonal.math:underline x)          ; 下横线
+(eikonal.math:pmod n)               ; (mod n)
+(eikonal.math:overbrace x)          ; 上方横花括号
+(eikonal.math:underbrace x)         ; 下方横花括号
+(style :text x)                     ; 局部 text style（还有 :display/:script）
+(color :red x)                      ; 局部颜色
+(with (:color :red :style :text) x) ; 属性组合
+(not x)                             ; 语义否定；常见关系映射到 neq/notin/...，否则叠印
+(spacing :thin)                     ; :MEDIUM :THICK :NEGATIVE-THIN
+                                    ; :QUAD :QQUAD
+(above top x) (below bottom x)      ; 任意上下叠放
+(array (:left :right) (row ...))    ; 按列对齐的网格
+```
+
+`grid` / `cases` / `aligned` 是函数：
+
+```lisp
+(eikonal.math:grid '(:left :right)
+                   '(row a b) '(row c d))
+(eikonal.math:cases '(row x (> x 0))
+                    '(row (- x) (<= x 0)))
+(eikonal.math:aligned '(row (= a b) (+ c d))
+                      '(row (= e f) (+ g h)))
+```
+
+矩阵变体是函数，不是新基元：
+
+```lisp
+(eikonal.math:pmatrix (row a b) (row c d))
+(eikonal.math:bmatrix ...)
+(eikonal.math:vmatrix ...)
+```
+
+`overset` / `underset` / `stackrel` 也是函数，返回 `(above ...)` / `(below ...)`。
+
+公式可以选行内/显示样式：
+
+```lisp
+(make-math-formula expr :style :inline)
+(make-math-formula expr :style :display)  ; 默认
+```
+
+这些不是 LaTeX 命令，而是 Lisp 形式；每个形式另有同名构造函数，返回同样的数据，
+方便程序直接拼公式：
+
+```lisp
+(make-math-formula
+ (eikonal.math:fence :paren
+  (list 'frac (eikonal.math:text "d") (eikonal.math:text "x"))))
+```
+
+颜色是对象的属性：`(make-math-formula '(...) :ink clim:+red+)`。
 
 `noads.lisp` 是它下面那一层：一个字符 → 一个 noad（类从 plain.tex 的 `\mathcode`
 来，所以 `+` 是 Bin、`<` 是 Rel，原子间距跟着对）；一个名字 → 符号表里的字形

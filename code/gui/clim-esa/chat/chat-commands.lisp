@@ -57,10 +57,14 @@
   ;; esclados 实例，直接问它。
   (when (typep frame 'eikonal)
     ;; 同样问编辑区那一块（见 EDITOR-PAGE-BUFFER）：字在输入框里时，面板该显示的还是
-    ;; 那块页面所属的会话。
-    (let ((buffer (editor-page-buffer frame)))
-      (when buffer
-        (show-chat-session frame (buffer-chat-session buffer))))))
+    ;; 那块页面所属的会话。布局刚起、编辑窗格还没挂上时没有页面缓冲区，就退回进程当前
+    ;; 目录 —— 否则 frame 会停在「没有会话」，info 只能写「写一条给 AI」，顶栏也没有
+    ;; 身份。退回目录仍然走 CHAT-SESSION-FOR-ANCHOR，和正常标签页是同一条会话。
+    (let* ((buffer (editor-page-buffer frame))
+           (anchor (if buffer
+                       (buffer-anchor buffer)
+                       (uiop:ensure-directory-pathname (uiop:getcwd)))))
+      (show-chat-session frame (chat:chat-session-for-anchor anchor)))))
 
 (defun chat-transcript-header (session)
   "The transcript snapshot's opening line (the anchor, when there is one)."
@@ -661,17 +665,40 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;;; 选区」不能靠键绑定，只能挂在 abort 钩子上（见 COMMAND-PROCESSING.LISP 的
 ;;; *ABORT-HOOKS*）。编辑区和聊天面板的选区一起清。
 
+(defun chat-clear-selection (frame)
+  "清掉聊天面板的选区，返回真的清了没有。
+
+document 模式的选区是 MARK/CARET（Shift+方向键拉出来的），旧的视图用 ANCHOR-LINE；
+两套都清。**只清选区，不清 CARET** —— C-g 退出选区模式之后光标还要留在原处，接着按
+方向键就是普通移动（用户 2026-10-25 报的「Shift+方向键之后进了选区模式，应该按 C-g
+可以退出」）。"
+  (let ((pane (and (typep frame 'eikonal)
+                   (ignore-errors (frame-chat-buffer-pane frame)))))
+    (when pane
+      (let ((changed nil))
+        ;; 两套都清，不按当前模式分支：切过 C-c C-d 之后另一套里可能还留着旧状态。
+        (when (or (chat-transcript-document-mark pane)
+                  (chat-transcript-document-anchor pane)
+                  (chat-transcript-document-point pane))
+          (setf (chat-transcript-document-mark pane) nil
+                (chat-transcript-document-anchor pane) nil
+                (chat-transcript-document-point pane) nil
+                changed t))
+        (when (chat-transcript-buffer-anchor-line pane)
+          (setf (chat-transcript-buffer-anchor-line pane) nil
+                changed t))
+        (when changed
+          (ignore-errors (chat-transcript-buffer-redraw frame pane)))
+        changed))))
+
 (defun cancel-selection (&optional command-processor)
   "C-g：取消编辑区与聊天面板的选区。挂在 abort 钩子上。"
   (let ((frame (or (and (typep command-processor 'eikonal) command-processor)
                    (and (boundp 'eikonal.clim:*application-frame*)
                         eikonal.clim:*application-frame*))))
     (when (typep frame 'eikonal)
-      ;; 聊天面板：锚点就是选区。
-      (let ((pane (ignore-errors (frame-chat-buffer-pane frame))))
-        (when (and pane (chat-transcript-buffer-anchor-line pane))
-          (setf (chat-transcript-buffer-anchor-line pane) nil)
-          (ignore-errors (chat-transcript-buffer-redraw frame pane))))
+      (when (chat-clear-selection frame)
+        (mini:display-message "已取消选区。"))
       ;; 编辑区：把 mark 停用（Shift 松开后它本来就还 active）。
       (let ((buffer (ignore-errors (current-buffer))))
         (when buffer
@@ -988,7 +1015,8 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
        (setf (chat-transcript-document-anchor pane) nil
              (chat-transcript-document-point pane) nil
              (chat-transcript-document-mark pane) nil
-             (chat-transcript-document-caret pane) nil)
+             (chat-transcript-document-caret pane) nil
+             (chat-transcript-document-caret-line pane) nil)
        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
        (mini:display-message "已取消选区。"))
       ((and pane
@@ -1035,12 +1063,16 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 (eikonal.editor.base:define-command (com-toggle-chat-panel
                               :name "Toggle the chat panel (Escape)"
                               :command-table global-table) ()
-  "编辑区里按 Escape：收起聊天面板，编辑区铺满整幅；已经收起再按一次放回来。
+  "编辑区里按 Escape：收起聊天面板，编辑区铺满整幅；再按一次放回来。
 
-聊天列收起时焦点留在编辑区；要回输入框按 M-上 / M-左（它们会把聊天列放回来）。"
+**放回来时字直接交给聊天输入框**：收起状态下按 Escape 是「把聊天框调出来」，
+光标应当已经在那条输入框里，而不是还留在编辑区。收起时仍把字留在编辑区。
+"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (set-chat-visible frame (not (frame-chat-visible-p frame))))))
+      (if (frame-chat-visible-p frame)
+          (set-chat-visible frame nil)
+          (chat-input-focus frame)))))
 
 (bind-key 'eikonal.editor.fundamental-view:fundamental-table
           '(:escape) 'com-toggle-chat-panel)

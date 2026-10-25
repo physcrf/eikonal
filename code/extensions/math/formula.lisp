@@ -34,7 +34,10 @@ setting a display can honour.")
    (%source :initarg :source :initform nil :accessor formula-expression
             :documentation "What the formula was made from: a math tree, or
 the TeXmacs markup string TEXMACS.LISP read it from, so that the formula can be
-re-typeset later.")))
+re-typeset later.")
+   (%style :initarg :style :initform nil :accessor formula-style
+           :documentation "TeX math style at creation (display/text/...); NIL
+means the caller did not choose one.")))
 
 (defparameter +default-formula-scale+ 1/32768
   "Pixels per scaled point when neither the formula nor a stream says.  A
@@ -49,11 +52,26 @@ only the fallback for callers that have no stream, such as PRINT-OBJECT.")
       (format stream "~,1fx~,1f (+~,1f -~,1f)"
               width (+ ascent descent) ascent descent))))
 
-(defun make-formula-from-box (box &key scale source ink)
+(defun formula-style-keyword (style)
+  "Normalise STYLE to :DISPLAY or :INLINE (accepting the engine's integers too)."
+  (cond ((member style '(:display :inline :text) :test #'eq)
+         (if (eq style :display) :display :inline))
+        ((eql style tex:display-style) :display)
+        ((eql style tex:text-style) :inline)
+        (t :display)))
+
+(defun formula-style-tex (style)
+  (if (eq (formula-style-keyword style) :display)
+      tex:display-style
+      tex:text-style))
+
+(defun make-formula-from-box (box &key scale source ink style)
   "A formula that draws BOX (a TeX box from the typesetting engine) at SCALE
 pixels per scaled point, in INK when one is given.  Without SCALE the formula
-follows the text size of the stream it is drawn on."
-  (make-instance 'formula :box box :scale scale :source source :ink ink))
+follows the text size of the stream it is drawn on.  STYLE records the math
+style the box was typeset with (NIL means the caller did not choose one)."
+  (make-instance 'formula :box box :scale scale :source source :ink ink
+                          :style (formula-style-keyword style)))
 
 (defun retypeset-formula (formula expression)
   "Re-run the math typesetter on EXPRESSION and install the new box.
@@ -62,7 +80,8 @@ Only a Lisp math tree (what MAKE-MATH-FORMULA takes) is supported; a formula rea
 from TeXmacs markup keeps its original source, which this function does not parse.
 The object identity is preserved, so a buffer item keeps its place.
 "
-  (let ((box (math-formula-box expression)))
+  (let ((box (math-formula-box expression
+                               :style (formula-style-tex (formula-style formula)))))
     (setf (formula-box formula) box
           (formula-expression formula) expression)
     formula))
@@ -91,11 +110,12 @@ there is one, otherwise STREAM's text size, otherwise +DEFAULT-FORMULA-SCALE+."
 TREE-CHAR / MAKE-SUPERSCRIPT-TREE / MAKE-FRACTION-TREE), drawn at SCALE pixels
 per scaled point - or, without SCALE, at the text size of the stream it is drawn
 on."
-  (make-formula-from-box (tex:typeset-math-tree
-                          math-tree
-                          (or environment (tex:make-env :fonts (cm-fonts))))
-                         :scale scale
-                         :source math-tree))
+  (let ((environment (or environment (tex:make-env :fonts (cm-fonts)))))
+    (make-formula-from-box (tex:typeset-math-tree math-tree environment)
+                           :scale scale
+                           :source math-tree
+                           :style (formula-style-keyword
+                                   (tex:env-math-style environment)))))
 
 (defun formula-size (formula &optional stream)
   "The formula's box as (values width ascent descent) in pixels.  Pass STREAM
@@ -719,6 +739,22 @@ scale=~s h=~a d=~a extent=~a design=~a style=~a~%"
           (eikonal.clim:with-drawing-options (stream :text-style style)
             (eikonal.clim:draw-text* stream (string character) x y)))))))
 
+(defun draw-box-in-ink (stream box x baseline scale)
+  "Draw BOX, honouring an INK attached to the box by a :COLOR noad."
+  (let ((ink (tex:n-ink box)))
+    (if ink
+        (eikonal.clim:with-drawing-options (stream :ink ink)
+          (draw-tex-box stream box x baseline scale))
+        (draw-tex-box stream box x baseline scale))))
+
+(defun draw-wide-char (stream x baseline font code scale width)
+  "Draw a glyph stretched horizontally to WIDTH (a :WIDE-CHAR node)."
+  (let* ((natural (max 1 (tex:char-width-of font code)))
+         (sx (/ width natural)))
+    (eikonal.clim:with-translation (stream x baseline)
+      (eikonal.clim:with-scaling (stream sx 1)
+        (draw-char stream 0 0 font code scale)))))
+
 (defun draw-hlist (stream box x baseline scale)
   (let ((offset 0))
     (loop for node = (tex:n-list box) then (tex:n-link node)
@@ -729,6 +765,11 @@ scale=~s h=~a d=~a extent=~a design=~a style=~a~%"
                       (code (tex:n-character node)))
                   (draw-char stream (+ x (* offset scale)) baseline font code scale)
                   (incf offset (tex:char-width-of font code))))
+               (:wide-char
+                (draw-wide-char stream (+ x (* offset scale)) baseline
+                                (tex:n-font node) (tex:n-character node)
+                                scale (tex:n-width node))
+                (incf offset (tex:n-width node)))
                (:glue
                 (incf offset (tex:glue-width-in-box (tex:n-glue node) box)))
                (:kern
@@ -744,10 +785,10 @@ scale=~s h=~a d=~a extent=~a design=~a style=~a~%"
                 ;; A sub-box is shifted down by its shift (TeX's y is up, CLIM's
                 ;; is down, so the sign is the other way round from the SVG
                 ;; renderer, which works in TeX coordinates).
-                (draw-tex-box stream node
-                              (+ x (* offset scale))
-                              (+ baseline (* (tex:n-shift node) scale))
-                              scale)
+                (draw-box-in-ink stream node
+                                 (+ x (* offset scale))
+                                 (+ baseline (* (tex:n-shift node) scale))
+                                 scale)
                 (incf offset (tex:n-width node)))))))
 
 (defun draw-vlist (stream box x baseline scale)
@@ -774,10 +815,10 @@ top edge, which is HEIGHT above it, and walk down."
                                         :filled t)
                   (incf cursor (* (+ height depth) scale))))
                ((:hlist :vlist)
-                (draw-tex-box stream node
-                              (+ x (* (tex:n-shift node) scale))
-                              (+ cursor (* (tex:n-height node) scale))
-                              scale)
+                (draw-box-in-ink stream node
+                                 (+ x (* (tex:n-shift node) scale))
+                                 (+ cursor (* (tex:n-height node) scale))
+                                 scale)
                 (incf cursor (* (+ (tex:n-height node) (tex:n-depth node))
                                 scale)))))))
 

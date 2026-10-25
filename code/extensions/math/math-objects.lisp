@@ -28,6 +28,33 @@
 ;;;;   (sin x) (lim x)                                  a function and its argument
 ;;;;   (list a b) or a bare list of the same forms      a sequence
 ;;;;
+;;;; The built-in authoring forms, not LaTeX spellings:
+;;;;
+;;;;   (text "if") (upright "d")                        literal/upright text
+;;;;   (operator "argmax" x)                             a named operator
+;;;;   (operator-limits "argmax" lower upper body)       ... with limits
+;;;;   (fence :paren x)                                  :BRACKET :BRACE :ANGLE
+;;;;                                                     :BAR :DOUBLE-BAR :FLOOR
+;;;;                                                     :CEIL
+;;;;   (mid :bar)                                        middle delimiter inside
+;;;;                                                     the fence content
+;;;;   (left :paren x) (right :paren x)                  explicit side delimiters
+;;;;   (neg x) (not x)                                   negation overlay
+;;;;   (lsub i x) (lsup 2 x) (lscripts i 2 x)            left scripts
+;;;;   (lprime f) (rprime f)                            left/right primes
+;;;;   (overbrace x) (underbrace x)                      horizontal braces
+;;;;   (style :text x) (color :red x)                    local style/colour
+;;;;   (with (:color :red :style :text) x)               attribute composition
+;;;;   (wide hat x) (wide bar x)                        wide accent/bar
+;;;;   (spacing :thin)                                   :MEDIUM :THICK
+;;;;                                                     :NEGATIVE-THIN :QUAD
+;;;;                                                     :QQUAD
+;;;;   (above top x) (below bottom x)                    arbitrary stacking
+;;;;   (array (:left :right) (row ...) ...)              aligned grid
+;;;;
+;;;; Each form also has a constructor function of the same name that returns the
+;;;; form as data, so a program can compose a formula without a backquote.
+;;;;
 ;;;; TeXmacs is the reference for *how* to typeset -- the CM fonts, TeX's boxes,
 ;;;; the spacing classes -- not for what a document is made of.  The symbol
 ;;;; tables in TEXMACS-SYMBOLS.LISP are data (name -> font and code), and the
@@ -251,10 +278,77 @@ formula reads the same whichever package it is written in."
          (script-noads :superscript (first arguments) (second arguments)))
         ((or (string= head "_") (string= head "sub"))
          (script-noads :subscript (first arguments) (second arguments)))
+        ((string= head "boxed")
+         (unless (= (length arguments) 1)
+           (error "(boxed X) takes one argument, got ~s." arguments))
+         (list (tex:boxed-noad (noad-field (first arguments)))))
+        ((string= head "overbrace")
+         (unless (= (length arguments) 1)
+           (error "(overbrace X) takes one argument, got ~s." arguments))
+         (list (tex:brace-noad (noad-field (first arguments)))))
+        ((string= head "underbrace")
+         (unless (= (length arguments) 1)
+           (error "(underbrace X) takes one argument, got ~s." arguments))
+         (list (tex:brace-noad (noad-field (first arguments)) :under t)))
         ((string= head "over")
          (list (tex:make-over-noad (nucleus-field (first arguments)))))
         ((string= head "under")
          (list (tex:make-under-noad (nucleus-field (first arguments)))))
+        ((string= head "with")
+         (unless (and (= (length arguments) 2)
+                      (listp (first arguments))
+                      (evenp (length (first arguments))))
+           (error "(with ATTRIBUTES CONTENT) needs a plist, got ~s." arguments))
+         (let ((expression (second arguments))
+               (attributes (first arguments)))
+           (loop for (key value) on attributes by #'cddr
+                 do (setf expression
+                          (case key
+                            (:color (list 'color value expression))
+                            (:style (list 'style value expression))
+                            (t (error "~s is not a formula attribute." key)))))
+           (math-noads expression)))
+        ((string= head "color")
+         (unless (= (length arguments) 2)
+           (error "(color NAME CONTENT) takes two arguments, got ~s." arguments))
+         (list (tex:color-noad
+                (tex:make-sub-mlist-field (link-noads (math-noads (second arguments))))
+                (formula-color (first arguments)))))
+        ((string= head "style")
+         (unless (= (length arguments) 2)
+           (error "(style KIND CONTENT) takes two arguments, got ~s." arguments))
+         (let* ((kind (string-downcase (princ-to-string (first arguments))))
+                (style (cond ((member kind '("text" "inline") :test #'string=)
+                              tex:text-style)
+                             ((string= kind "display") tex:display-style)
+                             ((string= kind "script") tex:script-style)
+                             ((string= kind "scriptscript") tex:script-script-style)
+                             (t (error "~s is not a math style." kind)))))
+           (list (tex:styled-noad
+                  (tex:make-sub-mlist-field (link-noads (math-noads (second arguments))))
+                  style))))
+        ((or (string= head "wide") (string= head "wide*"))
+         (unless (= (length arguments) 2)
+           (error "(wide KIND CONTENT) takes two arguments, got ~s." arguments))
+         (let* ((kind (string-downcase (princ-to-string (first arguments))))
+                (content (second arguments)))
+           (cond ((assoc kind *accent-chars* :test #'string=)
+                  (list (tex:wide-noad
+                         (noad-field content)
+                         (tex:make-mchar :family 0
+                                         :code (cdr (assoc kind *accent-chars*
+                                                           :test #'string=))))))
+                 ((string= kind "bar")
+                  (math-noads (list 'over content)))
+                 ((string= kind "underbar")
+                  (math-noads (list 'under content)))
+                 ((string= kind "brace")
+                  (math-noads (list 'overbrace content)))
+                 ((string= kind "underbrace")
+                  (math-noads (list 'underbrace content)))
+                 (t
+                  (error "~s is not a wide accent/bar (~{~a~^, ~}; bar, underbar)."
+                         kind (mapcar #'car *accent-chars*))))))
         ((string= head "accent")
          ;; A math accent: the glyph sits above the nucleus, and the engine
          ;; computes its skew from the nucleus (which is why NUCLEUS-FIELD keeps
@@ -275,17 +369,33 @@ formula reads the same whichever package it is written in."
            (list (tex:make-accent-noad (tex:make-mchar :family 0 :code code)
                                        (nucleus-field (second arguments))))))
         ((string= head "delim")
-         (append (list (tex:left-noad (fence (first arguments))))
+         (append (list (tex:left-noad (fence-delimiter (first arguments))))
                  (argument 1)
-                 (list (tex:right-noad (fence (third arguments))))))
+                 (list (tex:right-noad (fence-delimiter (third arguments))))))
         ((string= head "big") (big-noads arguments))
+        ((string= head "array")
+         (unless (and (>= (length arguments) 1) (listp (first arguments)))
+           (error "(array ALIGNMENTS &rest rows) needs an alignment list, got ~s."
+                  arguments))
+         (let ((alignments (first arguments))
+               (rows (rest arguments)))
+           (unless (every (lambda (align)
+                            (member align '(:left :center :right)))
+                          alignments)
+             (error "array alignments must be :LEFT, :CENTER or :RIGHT, got ~s."
+                    alignments))
+           (list (tex:make-matrix-noad
+                  (loop for row in rows
+                        do (unless (and (consp row)
+                                        (symbolp (first row))
+                                        (string-equal (symbol-name (first row)) "row"))
+                             (error "array row must be (row ...), got ~s." row))
+                        collect (loop for cell in (rest row)
+                                      collect (link-noads (math-noads cell))))
+                  :align alignments))))
         ((string= head "matrix")
          (list (tex:make-matrix-noad
                 (loop for row in arguments
-                      ;; The form comes from whatever package the caller writes
-                      ;; it in, so compare the head by name, the way FORM-NOADS
-                      ;; looks its own head up - (eq (first row) 'row) is false
-                      ;; for a ROW from another package.
                       do (unless (and (consp row)
                                       (symbolp (first row))
                                       (string-equal (symbol-name (first row)) "row"))
@@ -295,6 +405,115 @@ formula reads the same whichever package it is written in."
                                     collect (link-noads (math-noads cell)))))))
         ((string= head "row")
          (loop for argument in arguments append (math-noads argument)))
+        ((string= head "text")
+         (unless (= (length arguments) 1)
+           (error "(text ...) takes one string, got ~s." arguments))
+         (list (text-noad (literal-string (first arguments)))))
+        ((string= head "upright")
+         (unless (= (length arguments) 1)
+           (error "(upright ...) takes one string, got ~s." arguments))
+         (list (text-noad (literal-string (first arguments)))))
+        ((string= head "operator")
+         (unless (and arguments (or (stringp (first arguments))
+                                    (symbolp (first arguments))))
+           (error "(operator NAME &rest body) needs a string name, got ~s."
+                  arguments))
+         (custom-operator-noads (first arguments) (rest arguments)))
+        ((string= head "operator-limits")
+         (unless (and (>= (length arguments) 3)
+                      (or (stringp (first arguments))
+                          (symbolp (first arguments))))
+           (error "(operator-limits NAME LOWER UPPER &rest body) needs a name, lower and upper, got ~s."
+                  arguments))
+         (custom-operator-noads (first arguments) (cdddr arguments)
+                                :limits t
+                                :lower (second arguments)
+                                :upper (third arguments)))
+        ((string= head "mid")
+         (unless (= (length arguments) 1)
+           (error "(mid KIND) takes one fence kind, got ~s." arguments))
+         (list (tex:mid-noad (fence-delimiter (first arguments)))))
+        ((string= head "left")
+         (unless (<= 1 (length arguments) 2)
+           (error "(left KIND [CONTENT]) takes a kind and optional content, got ~s."
+                  arguments))
+         (append (list (tex:left-noad (fence-delimiter (first arguments))))
+                 (if (second arguments) (math-noads (second arguments)) nil)))
+        ((string= head "right")
+         (unless (<= 1 (length arguments) 2)
+           (error "(right KIND [CONTENT]) takes a kind and optional content, got ~s."
+                  arguments))
+         (append (if (second arguments) (math-noads (second arguments)) nil)
+                 (list (tex:right-noad (fence-delimiter (first arguments))))))
+        ((string= head "fence")
+         (unless (= (length arguments) 2)
+           (error "(fence KIND CONTENT) takes a fence kind and one content, got ~s."
+                  arguments))
+         (destructuring-bind (pair content) arguments
+           (let ((pair (fence-pair pair)))
+             (append (list (tex:left-noad (fence-delimiter (car pair))))
+                     (math-noads content)
+                     (list (tex:right-noad (fence-delimiter (cdr pair))))))))
+        ((string= head "neg")
+         (unless (= (length arguments) 1)
+           (error "(neg CONTENT) takes one argument, got ~s." arguments))
+         (list (tex:neg-noad (noad-field (first arguments)))))
+        ((string= head "not")
+         (unless (= (length arguments) 1)
+           (error "(not CONTENT) takes one argument, got ~s." arguments))
+         (let ((content (first arguments)))
+           (if (and (consp content) (symbolp (first content)))
+               (let ((op (string-downcase (symbol-name (first content)))))
+                 (case op
+                   ("=" (math-noads (list* 'neq (rest content))))
+                   ("in" (math-noads (list* 'notin (rest content))))
+                   ("<" (math-noads (list* 'nless (rest content))))
+                   (">" (math-noads (list* 'ngtr (rest content))))
+                   ("<=" (math-noads (list* 'nleq (rest content))))
+                   (">=" (math-noads (list* 'ngeq (rest content))))
+                   (t (list (tex:neg-noad (noad-field content))))))
+               (list (tex:neg-noad (noad-field content))))))
+        ((string= head "rprime")
+         (unless (<= 1 (length arguments) 2)
+           (error "(rprime X [MARKS]) takes one or two arguments, got ~s."
+                  arguments))
+         (math-noads (list 'sup (first arguments)
+                           (list 'text (or (second arguments) "'")))))
+        ((string= head "lprime")
+         (unless (<= 1 (length arguments) 2)
+           (error "(lprime X [MARKS]) takes one or two arguments, got ~s."
+                  arguments))
+         (math-noads (list 'lsup (list 'text (or (second arguments) "'"))
+                           (first arguments))))
+        ((string= head "lsub")
+         (unless (= (length arguments) 2)
+           (error "(lsub SCRIPT BASE) takes two arguments, got ~s." arguments))
+         (list (tex:prescript-noad (noad-field (second arguments))
+                                   :subscr (noad-field (first arguments)))))
+        ((string= head "lsup")
+         (unless (= (length arguments) 2)
+           (error "(lsup SCRIPT BASE) takes two arguments, got ~s." arguments))
+         (list (tex:prescript-noad (noad-field (second arguments))
+                                   :supscr (noad-field (first arguments)))))
+        ((string= head "lscripts")
+         (unless (= (length arguments) 3)
+           (error "(lscripts SUB SUP BASE) takes three arguments, got ~s."
+                  arguments))
+         (list (tex:prescript-noad (noad-field (third arguments))
+                                   :subscr (noad-field (first arguments))
+                                   :supscr (noad-field (second arguments)))))
+        ((string= head "spacing")
+         (unless (= (length arguments) 1)
+           (error "(spacing KIND) takes one space kind, got ~s." arguments))
+         (math-space-noads (first arguments)))
+        ((string= head "above")
+         (unless (= (length arguments) 2)
+           (error "(above TOP CONTENT) takes two arguments, got ~s." arguments))
+         (stack-noads (first arguments) nil (second arguments)))
+        ((string= head "below")
+         (unless (= (length arguments) 2)
+           (error "(below BOTTOM CONTENT) takes two arguments, got ~s." arguments))
+         (stack-noads nil (first arguments) (second arguments)))
         ;; A name the symbol tables know, used as a form: (subset A (cup B C))
         ;; is A subset-of B union C.  With arguments it goes between them (or in
         ;; front of the single one), without any it is just the symbol.
@@ -331,7 +550,7 @@ So does an ASCII spelling of a relation the tables keep under another name
            (nth-value 0 (unicode-fallback name))
            (assoc name *ascii-name-aliases* :test #'string-equal))))
 
-(defun fence (name)
+(defun fence-delimiter (name)
   "The delimiter a fence name stands for: (delim |(| x |)|).  An unknown name is
 the empty delimiter, which is what TeXmacs' <nobracket> and \. mean.
 
@@ -362,25 +581,279 @@ table) with its limits on it and the body after it, the way the importer attache
       (append noads (loop for expression in body append (math-noads expression))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Lisp-native building blocks: text, named operators, fences, spacing
+;;; ---------------------------------------------------------------------------
+
+(defun literal-string (value)
+  "VALUE as literal text: a string is kept, a symbol is lower-cased."
+  (typecase value
+    (string value)
+    (symbol (string-downcase (symbol-name value)))
+    (t (error "~s is not text for a formula." value))))
+
+(defun custom-operator-noads (name arguments &key limits lower upper)
+  "An upright named operator, (operator \"argmax\" ...).  LIMITS controls whether
+scripts are set above/below; LOWER/UPPER are attached when given."
+  (let* ((name (literal-string name))
+         (noads (list (function-noad name limits))))
+    (when lower
+      (setf (tex:n-subscr (car noads)) (noad-field lower)))
+    (when upper
+      (setf (tex:n-supscr (car noads)) (noad-field upper)))
+    (append noads
+            (loop for argument in arguments append (math-noads argument)))))
+
+;;; These are also functions: they build the same Lisp data a quoted formula
+;;; uses, so a program can assemble a formula without writing a backquote.
+;;;   (fence :paren (list 'frac (text "d") (text "x")))
+;;; The form-noads dispatcher below reads the resulting (FENCE :PAREN ...).
+
+(defun text (string)
+  "Build a literal-text form: (text \"if\")."
+  (list 'text string))
+
+(defun upright (string)
+  "Build an upright-math form: (upright \"d\")."
+  (list 'upright string))
+
+(defun operator (name &rest body)
+  "Build a named-operator form: (operator \"argmax\" x)."
+  (list* 'operator name body))
+
+(defun operator-limits (name lower upper &rest body)
+  "Build a named-operator form with limits: (operator-limits \"argmax\" l u body)."
+  (list* 'operator-limits name lower upper body))
+
+(defun fence (kind content)
+  "Build a fence form: (fence :paren x).  KIND is :PAREN, :BRACKET, :BRACE,
+:ANGLE, :BAR, :DOUBLE-BAR, :FLOOR or :CEIL."
+  (list 'fence kind content))
+
+(defun mid (kind)
+  "Build a middle-delimiter form for use inside FENCE: (mid :bar)."
+  (list 'mid kind))
+
+(defun left (kind &optional content)
+  "Build a left delimiter form: (left :paren x) or (left :paren)."
+  (list 'left kind content))
+
+(defun right (kind &optional content)
+  "Build a right delimiter form: (right :paren x) or (right :paren)."
+  (list 'right kind content))
+
+(defun neg (content)
+  "Build a negated formula: (neg x)."
+  (list 'neg content))
+
+(defun wide (kind content)
+  "Build a wide accent/bar: (wide hat x) or (wide bar x).
+
+The engine can choose a larger accent glyph when one exists; for arbitrary
+stretching a dedicated wide-glyph node is still needed."
+  (list 'wide kind content))
+
+(defun wide* (kind content)
+  "Variant spelling of WIDE; both use the same accent/bar layout for now."
+  (list 'wide* kind content))
+
+(defun lsub (script content)
+  "Build a left-subscript form: (lsub SCRIPT BASE)."
+  (list 'lsub script content))
+
+(defun lsup (script content)
+  "Build a left-superscript form: (lsup SCRIPT BASE)."
+  (list 'lsup script content))
+
+(defun lscripts (sub sup content)
+  "Build a form with both left scripts: (lscripts SUB SUP BASE)."
+  (list 'lscripts sub sup content))
+
+(defun rprime (content &optional (marks "'"))
+  "Build a right prime: (rprime x).  MARKS defaults to a single prime."
+  (list 'sup content (list 'text marks)))
+
+(defun overline (content)
+  "Build an overbar form."
+  (list 'over content))
+
+(defun underline (content)
+  "Build an underbar form."
+  (list 'under content))
+
+(defun pmod (value)
+  "Build a parenthesized modulus form: (pmod n) -> (mod n)."
+  (list 'fence :paren
+        (list 'list (list 'text "mod") (list 'spacing :thin) value)))
+
+(defun formula-color (name)
+  "Map a small set of colour names to the CLIM colour objects."
+  (case name
+    ((:red "red") eikonal.clim:+red+)
+    ((:blue "blue") eikonal.clim:+blue+)
+    ((:green "green") eikonal.clim:+green+)
+    ((:black "black") eikonal.clim:+black+)
+    ((:gray "gray" :grey "grey") eikonal.clim:+gray+)
+    (t (error "~s is not a known formula colour." name))))
+
+(defun color (name content)
+  "Build a locally coloured formula: (color :red x)."
+  (list 'color name content))
+
+(defun with (attributes content)
+  "Build a formula with a local attribute plist: (with (:color :red) x)."
+  (list 'with attributes content))
+
+(defun style (kind content)
+  "Build a locally styled subformula: (style :text x) or (style :display x)."
+  (list 'style kind content))
+
+(defun overbrace (content)
+  "Build an overbrace form."
+  (list 'overbrace content))
+
+(defun underbrace (content)
+  "Build an underbrace form."
+  (list 'underbrace content))
+
+(defun boxed (content)
+  "Build a boxed formula: (boxed x)."
+  (list 'boxed content))
+
+(defun cancel (content)
+  "Build a cancelled formula.  This is the negation overlay for now; a dedicated
+diagonal decoration node can replace it later."
+  (list 'neg content))
+
+(defun lprime (content &optional (marks "'"))
+  "Build a left prime: (lprime x).  MARKS defaults to a single prime."
+  (list 'lsup (list 'text marks) content))
+
+(defun spacing (kind)
+  "Build an explicit math-space form: (spacing :thin)."
+  (list 'spacing kind))
+
+(defun stack-noads (top bottom content)
+  "CONTENT with TOP above and BOTTOM below, using an operator with limits.
+
+This is the general above/below construction; either TOP or BOTTOM may be NIL.
+It deliberately uses TeX's limits layout, not an overbar: the content is the
+nucleus and the two fields are ordinary sub/superscripts."
+  (let ((noad (tex:stack-noad (noad-field content)
+                              :supscr (and top (noad-field top))
+                              :subscr (and bottom (noad-field bottom)))))
+    (list noad)))
+
+(defun above (top content)
+  "Build an above form: (above top content)."
+  (list 'above top content))
+
+(defun below (bottom content)
+  "Build a below form: (below bottom content)."
+  (list 'below bottom content))
+
+(defun overset (top base)
+  "Build an above form for an overset."
+  (above top base))
+
+(defun underset (bottom base)
+  "Build a below form for an underset."
+  (below bottom base))
+
+(defun stackrel (top relation)
+  "Build an above form for a relation."
+  (above top relation))
+
+(defun pmatrix (&rest rows)
+  "Build a parenthesized matrix form."
+  (list 'fence :paren (cons 'matrix rows)))
+
+(defun bmatrix (&rest rows)
+  "Build a bracketed matrix form."
+  (list 'fence :bracket (cons 'matrix rows)))
+
+(defun vmatrix (&rest rows)
+  "Build a vertical-bar matrix form."
+  (list 'fence :bar (cons 'matrix rows)))
+
+(defun Bmatrix (&rest rows)
+  "Build a brace-delimited matrix form."
+  (list 'fence :brace (cons 'matrix rows)))
+
+(defun grid (alignments &rest rows)
+  "Build an aligned grid form: (grid (:left :right) (row ...) ...)."
+  (list* 'array alignments rows))
+
+(defun cases (&rest rows)
+  "Build a cases form from (row EXPR CONDITION) rows."
+  (list 'fence :brace (cons 'array (cons '(:left :left) rows))))
+
+(defun aligned (&rest rows)
+  "Build an aligned two-column equation form from (row LHS RHS) rows."
+  (list* 'array '(:right :left) rows))
+
+(defparameter +fence-pairs+
+  '((:paren "(" . ")")
+    (:bracket "[" . "]")
+    (:brace "lbrace" . "rbrace")
+    (:angle "langle" . "rangle")
+    (:bar "vert" . "vert")
+    (:double-bar "Vert" . "Vert")
+    (:floor "lfloor" . "rfloor")
+    (:ceil "lceil" . "rceil"))
+  "Keyword fence names for (fence :paren x).")
+
+(defun fence-pair (kind)
+  "The (left . right) fence names for KIND; an unknown kind is an error."
+  (let ((key (intern (string-upcase (symbol-name kind)) :keyword)))
+    (or (cdr (assoc key +fence-pairs+))
+        (error "~s is not a fence kind (~{~a~^, ~})."
+               kind (mapcar #'car +fence-pairs+)))))
+
+(defparameter +math-space-widths+
+  ;; TeX's math units at 10pt: 1mu = 655360/18 sp.  This layer has no style
+  ;; context (the formula's env is display style), so the widths are the
+  ;; display-size ones.
+  '((:thin . 109226)         ; 3mu, \,
+    (:medium . 145636)       ; 4mu, \:
+    (:thick . 182044)        ; 5mu, \;
+    (:negative-thin . -109226); -3mu, \!
+    (:quad . 655360)         ; 1em
+    (:qquad . 1310720))      ; 2em
+  "Keyword -> width in scaled points for (spacing :thin).")
+
+(defun math-space-noads (kind)
+  "A kern noad for the named math space KIND."
+  (let ((key (intern (string-upcase (symbol-name kind)) :keyword)))
+    (let ((width (cdr (assoc key +math-space-widths+))))
+      (unless width
+        (error "~s is not a space kind (~{~a~^, ~})."
+               kind (mapcar #'car +math-space-widths+)))
+      (if (zerop width)
+          nil
+          (list (tex:new-kern width))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Typesetting, and the formula object
 ;;; ---------------------------------------------------------------------------
 
-(defun math-formula-box (expression)
-  "EXPRESSION (Lisp data) typeset into a TeX box."
-  (let* ((env (tex:make-env :style tex:display-style :fonts (cm-fonts)))
+(defun math-formula-box (expression &key (style tex:display-style))
+  "EXPRESSION (Lisp data) typeset into a TeX box in math STYLE."
+  (let* ((env (tex:make-env :style style :fonts (cm-fonts)))
          (mlist (link-noads (math-noads expression))))
     (tex:mlist-to-box mlist (tex:env-math-style env) (tex:env-math-fonts env))))
 
-(defun make-math-formula (expression &key scale ink)
+(defun make-math-formula (expression &key scale ink (style :display))
   "The formula object for EXPRESSION, a Lisp expression (see the top of this
-file).  The object holds the typeset box and, like every inline object, reaches
-the screen as a CLIM presentation.  INK is the colour to draw it in, which is a
-property of the object here rather than a wrapper around it.  Without SCALE the
-formula is drawn at the text size of the stream it lands on, so it follows the
-editor's font size."
-  (make-formula-from-box (math-formula-box expression) :scale scale
-                                                       :source expression
-                                                       :ink ink))
+file).  STYLE is :DISPLAY (the default) or :INLINE; inline formulas use TeX's
+text style, so limits sit beside the operator and the formula is smaller.
+Without SCALE the formula follows the text size of the stream it lands on."
+  (let ((tex-style (ecase style
+                     (:display tex:display-style)
+                     (:inline tex:text-style)
+                     ((:text) tex:text-style))))
+    (make-formula-from-box (math-formula-box expression :style tex-style)
+                           :scale scale :source expression :ink ink
+                           :style (formula-style-keyword tex-style))))
 
 (defmacro math (expression)
   "Sugar for MAKE-MATH-FORMULA: (math (= x (frac (- b) (* 2 a))))."
@@ -416,7 +889,8 @@ they move over a character."
   (declare (ignore environment))
   `(make-math-formula ',(formula-expression object)
                       :scale ,(formula-scale object)
-                      :ink ,(base:document-value-form (formula-ink object))))
+                      :ink ,(base:document-value-form (formula-ink object))
+                      :style ,(or (formula-style object) :display)))
 
 
 ;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.EXTENSIONS 里那份声明让它

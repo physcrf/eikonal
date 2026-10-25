@@ -17,6 +17,12 @@
 ;;; 时报「这个函数没定义」。
 (declaim (ftype (function (t) t) refresh-chat-panel))
 
+;;; frame 真正启用后把聊天面板接到当前标签页的会话上（CHAT.LISP 在本文件之后加载，
+;;; 所以文件头有 REFRESH-CHAT-PANEL 的 ftype 声明）。没有这一步，启动时
+;;; FRAME-CHAT-SESSION 是 NIL：聊天 info 只剩占位提示，顶栏也没有身份/模型。
+(defmethod eikonal.clim:enable-frame :after ((frame eikonal))
+  (refresh-chat-panel frame))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 切、开、关
 ;;; ---------------------------------------------------------------------------

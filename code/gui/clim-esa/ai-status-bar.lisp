@@ -2,11 +2,12 @@
 ;;;;
 ;;;; 原来这里是 CLIM 的菜单栏（Buffers / New buffer / …，见 BUFFER-SWITCH.LISP）。用户
 ;;;; 2026-10-22 要把它换成 AI 状态栏：身份（prompt 里给 AI 的人设）、模式（标准 / 极简）、
-;;;; 模型、正在跑的子代理、后台任务、回合状态。格局照 dsh web 顶上那条：左边是身份与
-;;;; 模式，右边是运行状态与计数，中间留白。
+;;;; 权限模式（仅可查看 / 工作区内修改 / 完全权限）、回合状态、正在跑的子代理、后台任务。
+;;;; 模型名与思考强度不在这里画，留在窗口底部那条 info 行（用户 2026-10-25）。格局照
+;;;; dsh web 顶上那条：左边身份与模式，右边运行状态与计数，中间留白。
 ;;;;
-;;;; **编辑区展开时只画身份**（用户 2026-10-23）：顶栏收成一件事，模式和右边那些计数
-;;;; 留给编辑区收着、面板铺满整幅的时候。
+;;;; **编辑区展开时只画身份 + 权限**（用户 2026-10-23 / 2026-10-25）：顶栏收成一件事，
+;;;; 模式和右边那些计数留给编辑区收着、面板铺满整幅的时候；权限在两种布局里都画。
 ;;;;
 ;;;; 数据全部来自后端的 `CHAT-BACKEND-STATUS'（见 EIKONAL.CHAT.HARNESS）；后端给不出的
 ;;;; 项就不画，不猜。状态栏每秒重画一次（只在有会话 / 正在跑的时候内容才会变）。
@@ -18,6 +19,13 @@
 
 (defparameter +ai-status-separator+ "  ·  "
   "状态栏里两项之间的分隔。")
+
+(defparameter +ai-status-piece-gap+ (round (* 12 *ui-scale*))
+  "左右两组之间至少留多少像素。
+
+编辑区展开时顶栏只有聊天列那么宽（560）；左边身份 + 权限占去大半之后，右边再画
+「子代理 / 后台」就会压到左边的字上。留一道缝，装不下就让右边那组少画几项
+（见 AI-STATUS-FIT-RIGHT-PIECES）。")
 
 (defparameter +ai-status-text-style+
   (eikonal.clim:make-text-style :fix :roman (max 14 (round (* 22 *ui-scale*))))
@@ -45,19 +53,38 @@
     (:minimal "极简模式")
     (t "标准模式")))
 
+(defun ai-status-permission-label (mode)
+  "权限模式的中文标签；没有这一项（极简档 / 后端不报）或不认识的值给 NIL。
+
+三个名字照 dsh web 权限选择器里的中文：仅可查看 / 工作区内修改 / 完全权限。后端不报就
+不画 —— 不猜一个当前并不成立的权限。"
+  (case mode
+    (:read-only "仅可查看")
+    (:workspace-write "工作区内修改")
+    (:danger-full-access "完全权限")
+    (t nil)))
+
+(defun ai-status-permission-piece (data)
+  "顶栏里那一段权限文字（`权限 工作区内修改'），没有权限模式时给 NIL。"
+  (let ((label (ai-status-permission-label (getf data :permission))))
+    (and label (format nil "权限 ~a" label))))
+
 (defun ai-status-data (frame)
-  "状态栏要显示的那份数据；没有会话就给 NIL。"
+  "状态栏要显示的那份数据；没有会话时给一份默认身份/运行状态，别让顶栏空着。"
   (let ((session (frame-chat-session frame)))
-    (when session
-      (let* ((backend (chat:chat-session-backend session))
-             (status (and backend
-                          (ignore-errors
-                            (chat:chat-backend-status backend session)))))
-        (list :identity (or (getf status :identity) "助手")
-              :mode (getf status :mode)
-              :model (getf status :model)
-              :subagents (getf status :subagents)
-              :jobs (getf status :jobs))))))
+    (if session
+        (let* ((backend (chat:chat-session-backend session))
+               (status (and backend
+                            (ignore-errors
+                              (chat:chat-backend-status backend session)))))
+          (list :identity (or (getf status :identity) "助手")
+                :mode (getf status :mode)
+                :permission (getf status :permission)
+                :state (getf status :state)
+                :subagents (getf status :subagents)
+                :jobs (getf status :jobs)))
+        ;; 新 frame / 布局早期还没有会话：先给默认身份，别让顶栏空着。
+        (list :identity "助手" :mode :standard :state :idle))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 画
@@ -88,11 +115,32 @@
                                       :ink ink)
              (incf x (ai-status-text-width pane text)))))
 
-(defun display-ai-status (frame pane)
-  "把状态栏画出来。左边身份 / 模式 / 模型，右边子代理 / 后台 / 回合状态。
+(defun ai-status-fit-right-pieces (pane left right width)
+  "把右组 RIGHT 右对齐到 WIDTH，必要时从**末尾**丢项，给左组 LEFT 让位。
 
-**编辑区展开时只画 AI 身份**（用户 2026-10-23）：模式与右边那些计数收起来，顶栏只留
-「谁在答」这一件事；编辑区收着、面板铺满整幅时仍是完整那一条。"
+返回 (VALUES 缩过的 RIGHT 起点)。编辑区展开时顶栏只有 560 宽，左边「身份 · 权限」已经
+占去大半，右边再画「运行中 / 子代理 / 后台」就会压在左边的字上。取舍是刻意的：权限是
+用户 2026-10-25 要随时看到的那一项，计数是锦上添花，所以先丢「后台」，再丢「子代理」，
+最后丢「运行中」——丢到能装下为止；一项都装不下就干脆不画右组，左组照旧。"
+  (let ((left-width (ai-status-pieces-width pane left))
+        (pieces right)
+        (start nil))
+    (loop
+      (setf start (max (+ +ai-status-margin+ 40)
+                       (- width +ai-status-margin+
+                          (ai-status-pieces-width pane pieces))))
+      (when (or (null pieces)
+                (>= start (+ +ai-status-margin+ left-width
+                             +ai-status-piece-gap+)))
+        (return (values pieces start)))
+      (setf pieces (butlast pieces)))))
+
+(defun display-ai-status (frame pane)
+  "把状态栏画出来。左边身份 / 模式 / 权限，右边运行状态 / 子代理 / 后台。
+
+**编辑区展开时只画身份 + 权限 + 子代理 + 后台任务**：模式、运行状态收起来，顶栏不重复
+底部 info 的模型/思考强度；编辑区收着、面板铺满整幅时仍是完整那一条。权限那一段在两种
+布局里都画（用户 2026-10-25 要在顶上看到它），模式和运行状态才随编辑区开合收起。"
   (let* ((width (ignore-errors (round (eikonal.clim:bounding-rectangle-width pane))))
          (height (ignore-errors (round (eikonal.clim:bounding-rectangle-height pane))))
          (width (or width 800))
@@ -105,15 +153,25 @@
          (y (floor height 2))
          (data (ai-status-data frame))
          (editor-open (frame-editor-visible-p frame))
-         ;; 模型名不在这里重复：窗口底下那条 info 行已经写了（用户 2026-10-22）。
+         ;; 顶栏只写身份/模式/权限/运行状态；模型名与思考强度留在窗口底部那条 info 行。
          (left (when data
-                 (if editor-open
-                     (list (cons (getf data :identity) eikonal.clim:+gray20+))
-                     (list (cons (getf data :identity) eikonal.clim:+gray20+)
-                           (cons (ai-status-mode-label (getf data :mode))
-                                 eikonal.clim:+gray40+)))))
-         (right (when (and data (not editor-open))
+                 (let ((pieces (list (cons (getf data :identity)
+                                           eikonal.clim:+gray20+))))
+                   (unless editor-open
+                     (push (cons (ai-status-mode-label (getf data :mode))
+                                 eikonal.clim:+gray40+)
+                           pieces))
+                   (let ((permission (ai-status-permission-piece data)))
+                     (when permission
+                       (push (cons permission eikonal.clim:+gray40+) pieces)))
+                   (nreverse pieces))))
+         (right (when data
                   (let ((pieces '()))
+                    ;; 编辑区展开时顶栏只留身份 + 权限 + 子代理 + 后台，不写模式/运行状态；
+                    ;; 面板铺满整幅时才把运行状态也带上。
+                    (when (and (not editor-open)
+                               (eq (getf data :state) :running))
+                      (push (cons "运行中" eikonal.clim:+blue+) pieces))
                     (let ((subagents (getf data :subagents)))
                       (when (and subagents (plusp subagents))
                         (push (cons (format nil "子代理 ~d" subagents)
@@ -131,14 +189,11 @@
                                 :align-y :center
                                 :ink eikonal.clim:+gray60+))
       (t
-       (let ((right-width (ai-status-pieces-width pane right)))
+       (multiple-value-bind (right right-start)
+           (ai-status-fit-right-pieces pane left right width)
          (ai-status-draw-pieces pane left +ai-status-margin+ y)
          (when right
-           (ai-status-draw-pieces
-            pane right
-            (max (+ +ai-status-margin+ 40)
-                 (- width +ai-status-margin+ right-width))
-            y)))))))
+           (ai-status-draw-pieces pane right right-start y)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 刷新

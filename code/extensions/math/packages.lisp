@@ -22,6 +22,7 @@
    #:formula-ink
    #:formula-size
    #:formula-expression
+   #:formula-style
    #:retypeset-formula
    #:formula-at-point
    #:draw-tex-box
@@ -29,6 +30,49 @@
    #:make-math-formula
    #:math
    #:math-formula-box
+   ;; 公式的 built-in 构造形式（都是 quoting 的 Lisp 数据，不是 LaTeX 命令）：
+   ;;   (text "if") (upright "d") (operator "argmax" x)
+   ;;   (operator-limits "argmax" lower upper body) (fence :paren x)
+   ;;   (spacing :thin) (above top x) (below bottom x)
+   #:text
+   #:upright
+   #:operator
+   #:operator-limits
+   #:fence
+   #:mid
+   #:left
+   #:right
+   #:neg
+   #:lsub
+   #:lsup
+   #:lscripts
+   #:lprime
+   #:rprime
+   #:boxed
+   #:cancel
+   #:overbrace
+   #:underbrace
+   #:overline
+   #:underline
+   #:pmod
+   #:wide
+   #:wide*
+   #:style
+   #:color
+   #:with
+   #:spacing
+   #:above
+   #:below
+   #:overset
+   #:underset
+   #:stackrel
+   #:pmatrix
+   #:bmatrix
+   #:vmatrix
+   #:Bmatrix
+   #:grid
+   #:cases
+   #:aligned
    ;; 引擎那套 CM 字体（补过度量、加过 Unicode 退化），外面量字形要用
    #:cm-fonts
    ;; 往后解析器如果回来（读某个外部格式），它的入口也在这里导出。

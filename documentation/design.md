@@ -2,8 +2,8 @@
 
 > 2026-10-25。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
 > document 模型 Phase 0–5 已落地：协议/缓冲区后端、kill ring fragment、注解读写与
-> `.eik`、renderer/Document 窗口、命令级事务与 document undo、聊天/帮助默认 document
-> 视图与 API v2。编辑区仍按 Cluffer 行画，是过渡；公共 API 已升到
+> `.eik`、renderer/Document 窗口、命令级事务与 document undo、帮助与聊天默认
+> document 视图（聊天排版复用上一版富文本外观）与 API v2。编辑区仍按 Cluffer 行画，是过渡；公共 API 已升到
 > v2（document/渲染器），细节状态以代码和审计现跑结果为准（本文不硬编码项数）。
 >
 > **下一阶段的目标模型**见 [document-model.md](document-model.md)：document 是唯一的
@@ -337,7 +337,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
-| 统一 document 模型 | ✅ | Phase 0–5 均已落地（项数以 `dev/audits/` 现跑为准）：协议 + 可读写缓冲区后端、kill ring fragment、注解读写与 `.eik`、renderer/Document 窗口、命令级事务与 document undo、聊天 / 帮助默认 document view、插件 API v2。编辑区仍按 Cluffer 行画，是过渡；聊天面板的折叠/选择与编辑器 Markdown 行级样式仍在打磨 |
+| 统一 document 模型 | ✅ | Phase 0–5 均已落地（项数以 `dev/audits/` 现跑为准）：协议 + 可读写缓冲区后端、kill ring fragment、注解读写与 `.eik`、renderer/Document 窗口、命令级事务与 document undo、帮助与聊天默认 document view（聊天显示复用旧富文本排版）、插件 API v2。编辑区仍按 Cluffer 行画，是过渡；聊天面板的 document 折叠/选择与编辑器 Markdown 行级样式仍在打磨 |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
 | Markdown 插件 | ✅ | 行级模式 + 行内 decoration + document codec；编辑器整体 text-run 化未做 |
@@ -387,7 +387,7 @@ view 与 API v2）见 §6.3；项数以 `dev/audits/` 现跑为准。
   `RENDER-INLINE-OBJECT`；`DRAW-DOCUMENT` 从节点序列直接画；`M-x show-document-window`
   开一个只读 document 窗口（源是缓冲区引用，不复制正文，带滚动）；块级排版与软换行
   都进了 `DRAW-DOCUMENT`（窗口按窗格宽折行）。fundamental view 的布局仍按 Cluffer 行
-  （共享的是绘制原语）；插件列表、聊天面板与帮助都默认 document view。builder 窗口会
+  （共享的是绘制原语）；插件列表、帮助与聊天默认 document view（聊天的显示行复用旧富文本视图的排版）。builder 窗口会
   周期性重画（聊天 document 因此能自动跟上流式回答并默认贴底；手动滚走停止跟随，
   滚回底部恢复），静态缓冲区源仍按 `g`。
 - **Phase 4 / transaction + undo（已完成）**：`SIMPLE-DOCUMENT` 的所有编辑走
@@ -400,8 +400,9 @@ view 与 API v2）见 §6.3；项数以 `dev/audits/` 现跑为准。
   但它们的原始编辑也进命令事务，撤销同样覆盖。
 - **Phase 5 / chat document + API v2（已完成 2026-10-25）**：公共 API 已升到 v2（document 模型 + 渲染器协议 +
   缓冲区桥）；聊天消息包成 message-node，整个会话投影成 simple-document；聊天面板
-  **默认**用这个 document 视图画（像素滚动/跟随底部/滚轮，`C-c C-d` 切回富文本/折叠
-  视图），document 窗口仍可用 `M-x show-chat-document`。Markdown 的粗体/斜体/代码/
+  默认走 document 视图（像素滚动/跟随底部/滚轮），但显示层复用上一版富文本/折叠视图
+  的排版（右侧用户气泡、折叠摘要、表格/代码卡，即 dsh web 对齐外观）；`C-c C-d` 切到
+  旧的分页富文本视图，document 窗口仍可用 `M-x show-chat-document`。Markdown 的粗体/斜体/代码/
   删除线/链接与表格都落成 text-run/块节点；`CHAT-MD-SERIALIZE-BLOCKS` 把块写回
   Markdown（行内属性用规范标记、连续代码行合成围栏、表格对齐回到分隔行）；块上带
   `:SOURCE`，未编辑的块优先原样写回，能精确 round-trip 源文本；`DOCUMENT-PARSE`/
@@ -415,7 +416,7 @@ view 与 API v2）见 §6.3；项数以 `dev/audits/` 现跑为准。
 并滚到它的框；
   `C-c C-m` 把整段会话按 Markdown 复制到 kill ring（角色标题 + 各消息块）。剩下的是把
   面板的折叠/选择完全建在节点坐标上，以及把编辑器 Markdown 的行级样式整体换成
-  text-run + annotation；聊天/帮助的默认 document view 已完成。
+  text-run + annotation；帮助与聊天默认 document view（聊天显示复用旧富文本排版）。
 - **插件生态**（排在 document 主线之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。
 

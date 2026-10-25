@@ -84,13 +84,12 @@
         (concatenate 'string "~" (subseq full (1- (length home))))
         full)))
 
-(defun buffer-directory-name (buffer)
-  "当前缓冲区的目录：文件取父目录，目录对象取它自己，临时缓冲区取进程当前目录。"
-  (let* ((path (and buffer (ignore-errors (buf:filepath buffer))))
-         (directory (cond ((null path) (uiop:getcwd))
-                          ((base:directory-pathname-p path) path)
-                          (t (uiop:pathname-directory-pathname path)))))
-    (display-directory-name directory)))
+(defun buffer-info-label (buffer)
+  "编辑 info 左边写什么：有 filepath 就写文件/文件夹路径；临时缓冲区（*scratch*）写名字。"
+  (let ((path (and buffer (ignore-errors (buf:filepath buffer)))))
+    (if path
+        (display-directory-name path)
+        (utils:name buffer))))
 
 (defun buffer-mode-label (buffer fallback)
   "当前缓冲区的主模式名；没有主模式时退回视图名（FALLBACK）。"
@@ -113,23 +112,76 @@
     ((not (frame-chat-visible-p frame))
      (format pane ""))
     ((null (frame-chat-session frame))
-     ;; 分栏之后左半边只有 560 宽；编辑区展开时把那句提示收短一点，别顶出 pane。
-     (format pane "~a"
-             (if (frame-editor-visible-p frame)
-                 " 写一条给 AI（回车发出）"
-                 " 写一条给 AI（回车发出，Escape 开/收编辑区）")))
+     ;; 会话还没挂上（布局早期/异常路径）：也用当前目录和默认后端撑住 info，
+     ;; 不写「写一条给 AI」那种占位提示 —— 用户要的是目录 + 模型。
+     (let ((session (chat:chat-session-for-anchor
+                     (uiop:ensure-directory-pathname (uiop:getcwd)))))
+       (format pane "~a" (chat-directory-and-model-line pane session))))
     ((frame-editor-visible-p frame)
-     ;; 至少写一个空格：info 是增量重画，什么都不写时旧内容可能留在屏幕上。
+     ;; 编辑区展开时聊天只剩窄窄一条：只写模型 + 思考强度；目录由右边编辑 info 承担。
      (format pane " ~@[~a~]" (chat-header-model-name (frame-chat-session frame))))
     (t
      (format pane "~a"
              (chat-directory-and-model-line pane (frame-chat-session frame))))))
 
-(defun display-editor-info (frame pane)
-  "底部 info 条**右半边**：编辑面板自己的信息（目录 + 缓冲区名 + 主模式）。
+(defun editor-info-text-width (pane text)
+  "TEXT 在 PANE 的 info 字号下有多宽；量不到按等宽估算。"
+  (or (ignore-errors (eikonal.clim:stream-string-width pane text))
+      (* (length text) (round (* 0.5 *font-size*)))))
 
-它不跟 PRESENT-WINDOW 走：字在聊天输入框里时，PRESENT-WINDOW 是输入框，但编辑区那块
-仍然要显示**编辑窗格**正在看的缓冲区（见 EDITOR-WINDOW / WINDOW-BUFFER）。"
+(defun editor-info-visible-width (pane)
+  "编辑 info 这一行**实际看得见**的宽度：窗格页宽与「窗口右缘 - 窗格左沿」取小。
+
+`STREAM-LINE-WIDTH` 在 ESC 反复开/收聊天列后可能还留着上一次布局的宽度；只按它右对齐，
+缓冲区名会被推到窗口外面，看起来就是「*scratch* 没了」。这里再拿顶层 sheet 截一刀。
+"
+  (let* ((page (ignore-errors (eikonal.clim.extensions:stream-line-width pane)))
+         (frame (ignore-errors (eikonal.clim:pane-frame pane)))
+         (top (and frame (ignore-errors
+                          (eikonal.clim:frame-top-level-sheet frame))))
+         (x (ignore-errors
+             (round (nth-value
+                     0
+                     (eikonal.clim:transform-position
+                      (eikonal.clim:sheet-native-transformation pane) 0 0)))))
+         (visible (and top x
+                       (- (round (eikonal.clim:bounding-rectangle-width
+                                  (eikonal.clim:sheet-region top)))
+                          x))))
+    (cond ((and page visible) (min page visible))
+          (page page)
+          (visible visible)
+          (t nil))))
+
+(defun editor-info-line (pane left right)
+  "把 LEFT 放左沿、RIGHT 放右沿，中间用空格填满；空间不够时两段仍都留着。
+
+LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模式。左侧是识别「这是哪块
+缓冲区」的第一信息，放不下时不能把它丢掉。
+"
+  (let* ((page (editor-info-visible-width pane))
+         (space (or (ignore-errors (eikonal.clim:stream-character-width pane #\Space))
+                    (round (* 0.5 *font-size*))))
+         (left-width (editor-info-text-width pane left))
+         (right-width (editor-info-text-width pane right))
+         (gaps (if (and page (plusp space)
+                        (> page (+ left-width right-width)))
+                   (max 1 (floor (- page left-width right-width) space))
+                   1)))
+    (if (and page (> page (+ left-width right-width)))
+        (format nil "~a~a~a" left (make-string gaps :initial-element #\Space) right)
+        ;; 窄到放不下两段：左边名字/路径优先，右边模式跟在后面。
+        (format nil "~a ~a" (string-left-trim " " left) right))))
+
+(defun display-editor-info (frame pane)
+  "底部 info 条**右半边**：左边缓冲区名/文件路径，右边主模式。
+
+- 临时缓冲区（*scratch*）左边写名字；
+- 明确打开了文件或文件夹才写它的路径；
+- 主模式（及 minor mode）在右沿。
+
+它不跟 PRESENT-WINDOW 走：字在聊天输入框里时，编辑区那块仍然要显示**编辑窗格**正在看的
+缓冲区（见 EDITOR-WINDOW / WINDOW-BUFFER）。"
   (when (typep frame 'eikonal)
     (let* ((window (editor-window frame))
            (buffer (and window (window-buffer window)))
@@ -138,14 +190,12 @@
            (fallback (if view (base:view-name view) "fundamental")))
       (if (or (null buffer) (not (frame-editor-visible-p frame)))
           (format pane "")
-          (let ((minor-modes (base:active-minor-mode-names buffer)))
-            ;; 目录 + 缓冲区名 + 主模式（minor mode 跟在后面）。
-            (format pane
-                    " ~a · ~a (~a)~@[ [~{~a~^, ~}]~]"
-                    (buffer-directory-name buffer)
-                    (utils:name buffer)
-                    (buffer-mode-label buffer fallback)
-                    minor-modes))))))
+          (let* ((minor-modes (base:active-minor-mode-names buffer))
+                 (left (format nil " ~a" (buffer-info-label buffer)))
+                 (right (format nil "~a~@[ [~{~a~^, ~}]~] "
+                                (buffer-mode-label buffer fallback)
+                                minor-modes)))
+            (format pane "~a" (editor-info-line pane left right)))))))
 
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))

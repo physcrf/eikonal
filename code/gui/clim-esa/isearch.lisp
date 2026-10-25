@@ -265,10 +265,12 @@ ORIGIN 本身也算（查询刚打出来时当前行里的匹配也该看得见�
           (setf (chat-transcript-document-mark pane)
                 (cons (first box) (+ (second box) position))
                 (chat-transcript-document-caret pane)
-                (cons (first box) (+ (second box) position (length query)))))
+                (cons (first box) (+ (second box) position (length query)))
+                (chat-transcript-document-caret-line pane) (nth 7 box)))
         (progn
           (setf (chat-transcript-document-mark pane) nil
-                (chat-transcript-document-caret pane) nil)))
+                (chat-transcript-document-caret pane) nil
+                (chat-transcript-document-caret-line pane) nil)))
     (when box
       (setf (chat-transcript-document-scroll pane)
             (max 0 (- (fourth box) 40)))))

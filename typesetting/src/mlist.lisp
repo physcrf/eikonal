@@ -132,6 +132,159 @@
           (n-depth v) (- delta (n-height v)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Wide accent glyph (engine extension)
+;;; ---------------------------------------------------------------------------
+
+(defun make-wide (q)
+  "Stretch the accent glyph in Q to the width of its nucleus."
+  (let* ((x (clean-box (n-nucleus q) *cur-style*))
+         (accent (n-accent-chr q))
+         (font (and accent (math-font-for *fonts* 0 *cur-size*)))
+         (code (and accent (mc-code accent)))
+         (width (max 1 (n-width x)))
+         (glyph (and font code (char-exists-of font code)
+                     (wide-char-node font code width
+                                     (char-height-of font code)
+                                     (char-depth-of font code))))
+         (box (and glyph
+                   (let ((h (new-hlist)))
+                     (setf (n-list h) glyph
+                           (n-width h) width
+                           (n-height h) (n-height glyph)
+                           (n-depth h) (n-depth glyph))
+                     h))))
+    (if box
+        (let ((tmp (stack-noad (make-sub-box-field x)
+                               :supscr (make-sub-box-field box))))
+          (make-op tmp)
+          (setf (n-new-hlist q) (n-new-hlist tmp)))
+        (setf (n-new-hlist q) x))))
+
+;;; ---------------------------------------------------------------------------
+;;; Boxed frame (engine extension)
+;;; ---------------------------------------------------------------------------
+
+(defun make-boxed (q)
+  "Put a rule frame around the nucleus of Q."
+  (let* ((x (clean-box (n-nucleus q) *cur-style*))
+         (thickness (max 1 (cur-drt)))
+         (pad (max 1 (* 2 (cur-drt))))
+         (w (+ (n-width x) (* 2 pad)))
+         (h (+ (n-height x) pad))
+         (d (+ (n-depth x) pad))
+         (left (new-rule h d))
+         (right (new-rule h d))
+         (middle (hpack (nl left (new-kern pad) x (new-kern pad) right)
+                        w +exactly+))
+         (top (new-rule thickness 0))
+         (bottom (new-rule thickness 0)))
+    (setf (n-width top) w (n-width bottom) w)
+    (let ((v (vpack-natural (nl top middle bottom))))
+      (setf (n-height v) (+ (n-height middle) thickness)
+            (n-depth v) (+ (n-depth middle) thickness))
+      (setf (n-new-hlist q) v))))
+
+;;; ---------------------------------------------------------------------------
+;;; Overbrace / underbrace (engine extension)
+;;; ---------------------------------------------------------------------------
+
+(defun brace-piece (font code)
+  (and font (char-exists-of font code)
+       (char-box font code)))
+
+(defun make-brace (q under)
+  "Build a horizontal brace from the CMEX end/extension pieces, then stack it
+above or below the content."
+  (let* ((x (clean-box (n-nucleus q) *cur-style*))
+         (w (max 1 (n-width x)))
+         (font (math-font-for *fonts* 3 *cur-size*))
+         (left (or (brace-piece font (if under 124 122)) (new-hlist)))
+         (right (or (brace-piece font (if under 125 123)) (new-hlist)))
+         (mid (or (brace-piece font 126) (new-hlist)))
+         (parts (list left))
+         (total (n-width left)))
+    (loop while (< total w)
+          do (push mid parts) (incf total (n-width mid)))
+    (push right parts)
+    (let* ((b (rebox (hpack-natural (apply #'nl (nreverse parts))) w))
+           (tmp (stack-noad (make-sub-box-field x)
+                            :supscr (and (not under) (make-sub-box-field b))
+                            :subscr (and under (make-sub-box-field b)))))
+      (make-op tmp)
+      (setf (n-new-hlist q) (n-new-hlist tmp)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Left scripts (engine extension)
+;;; ---------------------------------------------------------------------------
+
+(defun make-prescript (q)
+  "Attach left scripts to the base in Q; LSUP/LSUB/LSCRIPTS use this layout."
+  (let* ((y (clean-box (n-nucleus q) *cur-style*))
+         (sup-p (not (field-empty-p (n-supscr q))))
+         (sub-p (not (field-empty-p (n-subscr q))))
+         (s (and sup-p (clean-box (n-supscr q)
+                                  (math-style-sup-style *cur-style*))))
+         (u (and sub-p (clean-box (n-subscr q)
+                                  (math-style-sub-style *cur-style*))))
+         (shift-up 0) (shift-down 0) (col nil))
+    (when s (incf (n-width s) +script-space+))
+    (when u (incf (n-width u) +script-space+))
+    (when s
+      (setf shift-up (max (- (n-height y) (cur-param +param-sup1+))
+                          (+ (n-depth s)
+                             (floor (abs (cur-x-height)) 4)))))
+    (when u
+      (setf shift-down (max (+ (n-depth y) (cur-param +param-sub1+))
+                            (- (n-height u)
+                               (floor (abs (* (cur-x-height) 4)) 5)))))
+    (when (and s u)
+      ;; Keep the boxes from overlapping, as in TeX's sub/sup combination.
+      (let ((clr (- (* 4 (cur-drt))
+                    (- (- shift-up (n-depth s))
+                       (- (n-height u) shift-down)))))
+        (when (plusp clr)
+          (incf shift-down clr))))
+    (setf col
+          (cond
+            ((and s u)
+             (let* ((w (max (n-width s) (n-width u)))
+                    (box (hpack (nl s (new-kern (- (n-width s))) u)
+                                w +exactly+)))
+               (setf (n-shift s) (- shift-up)
+                     (n-shift u) shift-down)
+               (setf (n-width box) w
+                     (n-height box) (max 0
+                                         (+ (n-height s) shift-up)
+                                         (- (n-height u) shift-down))
+                     (n-depth box) (max 0
+                                        (+ (n-depth u) shift-down)
+                                        (- (n-depth s) shift-up)))
+               box))
+            (s (setf (n-shift s) (- shift-up)) s)
+            (u (setf (n-shift u) shift-down) u)))
+    (let ((box (hpack-natural (nl col y))))
+      (setf (n-width box) (+ (n-width col) (n-width y))
+            (n-height box) (max (n-height y) (n-height col))
+            (n-depth box) (max (n-depth y) (n-depth col)))
+      (setf (n-new-hlist q) box))))
+
+;;; ---------------------------------------------------------------------------
+;;; Negation overlay (engine extension)
+;;; ---------------------------------------------------------------------------
+
+(defun make-neg (q)
+  "Draw a slash over the nucleus of Q, keeping the content's box dimensions."
+  (let* ((x (clean-box (n-nucleus q) *cur-style*))
+         (w (max 1 (n-width x)))
+         (font (math-font-for *fonts* 0 *cur-size*))
+         (slash (if (and font (char-exists-of font 47))
+                    (char-box font 47)
+                    (new-hlist)))
+         (shift (floor w 2))
+         (p (nl x (new-kern (- shift)) slash)))
+    (setf (n-new-hlist q) (hpack p w +exactly+))))
+
+;;; ---------------------------------------------------------------------------
 ;;; make_radical (tex.web L14476)
 ;;; ---------------------------------------------------------------------------
 
@@ -453,10 +606,19 @@ because the math fonts have space=0)."
 ;;; make_left_right (tex.web L15018)
 ;;; ---------------------------------------------------------------------------
 
+(defun align-matrix-cell (box width align)
+  "Put BOX in a column of WIDTH according to ALIGN (:LEFT/:CENTER/:RIGHT)."
+  (case align
+    (:left
+     (hpack (nl box (new-glue +ss-glue+)) width +exactly+))
+    (:right
+     (hpack (nl (new-glue +ss-glue+) box) width +exactly+))
+    (t (rebox box width))))
+
 (defun make-matrix (q)
-  "Engine extension (not tex.web): lay out row/cell mlists as a centered grid.
+  "Engine extension (not tex.web): lay out row/cell mlists as a grid.
 Each row of N-LIST Q is a list of cell mlists. Cells are typeset at the current
-style, reboxed to their column width, and stacked into a vlist of hboxes."
+style, aligned to their column width, and stacked into a vlist of hboxes."
   (let* ((rows (n-list q))
          (cell-boxes
            (mapcar (lambda (row)
@@ -471,14 +633,16 @@ style, reboxed to their column width, and stacked into a vlist of hboxes."
                  collect (loop for row in cell-boxes
                                maximize (if (nth c row) (n-width (nth c row)) 0))))
          (gap (round (cur-param +param-quad+) 2))
+         (aligns (or (n-matrix-align q) nil))
          (row-boxes
            (loop for row in cell-boxes
                  collect
                  (let ((cells nil))
                    (loop for c below ncols
                          for cell = (nth c row)
+                         for align = (or (nth c aligns) :center)
                          do (let ((b (if cell cell (new-hlist))))
-                              (setf b (rebox b (nth c col-widths)))
+                              (setf b (align-matrix-cell b (nth c col-widths) align))
                               (when cells (push (new-kern gap) cells))
                               (push b cells)))
                    (hpack-natural (apply #'nl (nreverse cells)))))))
@@ -511,11 +675,12 @@ spacing type (4 for \\left, 5 for \\right)."
       (setf delta2 (- (+ delta1 delta1) +delimiter-shortfall+))
       (when (< delta delta2) (setf delta delta2))
       (setf (n-new-hlist q)
-            (var-delimiter (if (eq (n-type q) :left)
-                               (n-left-delimiter q)
-                               (n-right-delimiter q))
+            (var-delimiter (case (n-type q)
+                             (:left (n-left-delimiter q))
+                             (:right (n-right-delimiter q))
+                             (:mid (n-left-delimiter q)))
                            cur-size delta *fonts*))
-      (if (eq (n-type q) :left) 4 5))))
+      (case (n-type q) (:left 4) (:right 5) (:mid 0)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; mlist_to_hlist (tex.web L14279)
@@ -550,12 +715,27 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
             ((:rel :close :punct :right)
              (when (eq r-type :bin) (setf (n-type r) :ord))
              (when (eq (n-type q) :right) (go done-with-noad)))
-            (:left (go done-with-noad))
+            ((:left :mid) (go done-with-noad))
             (:fraction (make-fraction q) (go check-dimensions))
             (:op
              (setf delta (make-op q))
              (when (eq (n-subtype q) :limits) (go check-dimensions)))
             (:ord (make-ord q))
+            (:stack (setf delta (make-op q)) (go check-dimensions))
+            (:neg (make-neg q) (go check-dimensions))
+            (:prescript (make-prescript q) (go check-dimensions))
+            (:styled
+             (setf (n-new-hlist q) (clean-box (n-nucleus q) (n-subtype q)))
+             (go check-dimensions))
+            (:boxed (make-boxed q) (go check-dimensions))
+            (:wide (make-wide q) (go check-dimensions))
+            (:color
+             (let ((box (clean-box (n-nucleus q) *cur-style*)))
+               (setf (n-ink box) (n-ink q)
+                     (n-new-hlist q) box))
+             (go check-dimensions))
+            (:overbrace (make-brace q nil) (go check-dimensions))
+            (:underbrace (make-brace q t) (go check-dimensions))
             ((:open :inner) nil)
             (:radical (make-radical q))
             (:over (make-over q))
@@ -650,7 +830,7 @@ cleared (tex.web: link(p):=q; p:=q; link(p):=null)."
                (:bin (setf noad-class 2 pen +bin-op-penalty+))
                (:rel (setf noad-class 3 pen +rel-penalty+))
                ((:ord :vcenter :over :under :radical :fraction :accent :matrix) nil)
-               ((:left :right)
+               ((:left :right :mid)
                 (setf noad-class (make-left-right q style max-d max-h)))
                (t (setf noad-class 0)))
              ;; <Append inter-element spacing based on r_type and t>

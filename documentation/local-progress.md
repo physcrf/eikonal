@@ -63,8 +63,8 @@ renderer、事务/撤销与聊天/帮助的 document view 均已落地；编辑�
   模式/位置的来源，`C-c C-y` 查看并跳回），公式/图片/富文本跨缓冲区粘贴；`.eik` 从
   document 的节点 + 注解序列化；`render-node` /
   `node-metrics` 注册表与 `DRAW-DOCUMENT`，编辑区与 document 视图共用文本/对象绘制；
-  只读 document 窗口（`M-x show-document-window`，同一源复用）；插件列表、聊天面板与
-  帮助默认 document view；`SIMPLE-DOCUMENT` 与缓冲区的命令级事务、document 级撤销/重做；
+  只读 document 窗口（`M-x show-document-window`，同一源复用）；插件列表、帮助与聊天
+  默认 document view（聊天显示复用上一版富文本排版，`C-c C-d` 切分页视图）；`SIMPLE-DOCUMENT` 与缓冲区的命令级事务、document 级撤销/重做；
   聊天消息有 message-node、整个会话能投影成 simple-document。聊天/帮助与编辑区写路径见
   `documentation/document-model.md` §6；编辑区布局仍按 Cluffer 行，是过渡。
 - **审计**：`dev/audits/` 62 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
@@ -303,6 +303,20 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   x² 占 20.4×17.3 像素、分数有 13.7 像素 depth 把行撑到 35.86、命中落在公式列、
   公式盒内有墨迹。字形来自系统字体（版面是 TeX 的，字形不是 CM），cmex 尺寸变体和
   LaTeX 解析按 2026-10-25 的决定留作扩展，不进核心。
+- **公式的 built-in 构造 API（2026-10-25）**：不移植 LaTeX 命令，直接在
+  `eikonal.math` 加 Lisp 形式——`(text "if")`、`(upright "d")`、
+  `(operator "argmax" x)`、`(operator-limits "argmax" l u body)`、
+  `(fence :paren x)`（`:bracket`/`:brace`/`:angle`/`:bar`/`:double-bar`/
+  `:floor`/`:ceil`）、`(spacing :thin)`（`:medium`/`:thick`/`:negative-thin`/
+  `:quad`/`:qquad`）、`(above top x)` / `(below bottom x)`。每个形式另有同名
+  构造函数，返回同样的数据，程序可以不用 backquote 直接拼公式；
+  `(fence :paren (matrix ...))` 就是带括号矩阵，不另造 `pmatrix` 命令。
+  `pmatrix`/`bmatrix`/`vmatrix`、`overset`/`underset`/`stackrel` 是普通函数。
+  `array` 用 `(:left :center :right)` 列对齐；`grid`/`cases`/`aligned` 是函数。
+  `fence` 负责左右定界符，`(mid :bar)` 在内容里放中间定界符，统一按整个
+  left/right 组的高度增长。`above`/`below` 改成独立的 `:stack` noad，不再借用
+  operator 的间距类。`make-math-formula` 新增 `:style :inline` / `:display`。
+  `(neg x)` 用独立 `:neg` noad 叠印斜线；`left`/`right` 提供显式两侧定界符；`lsub`/`lsup` 用左侧脚本 noad，`lprime`/`rprime` 在它上面做撇号。`boxed` 用已有竖线和 over/under 组合；`cancel` 暂用 neg 叠印。`(not x)` 对 `=`/`in`/`<`/`>`/`<=`/`>=` 映射到现成否定关系，其余退回 `neg` 叠印。`wide`/`wide*` 目前覆盖 accent、bar/underbar、brace/underbrace，任意横向符号还要等宽字形节点。`lscripts` 支持左右脚本同时挂在一个 base 上。`overline`/`underline` 是 over/under 的函数别名，`pmod` 用 text+fence+spacing 组合。`overbrace`/`underbrace` 用 cmex 的横向花括号片段拼装，`style` 用局部 `:styled` noad 切换 text/display/script 风格，`color` 用 `:color` noad 给子树挂局部 ink，绘制层按盒子的 ink 切换。`with` 把 `:color`/`:style` 属性组合到局部子树。审计 `check-math-forms` 201 项。
 - **软换行**：一行比窗格宽时折成多个显示行（`row`），按视口宽度折、优先在空白处断、
   超宽 item 独占一行；光标/命中先定行再定列（协议新增 `VIEW-POSITION-PIXELS`），
   行高是各行之和、layout 宽度不再超过窗格（横向滚动条因此没用了）。12 项断言全过
@@ -669,7 +683,7 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 - document 窗口的光标、选区、搜索；静态缓冲区源不自动跟随（按 `g` 重画）。builder
   源会周期性重画（插件列表/聊天 document）。软换行已按窗格宽做
   （`DRAW-DOCUMENT :WIDTH`）。
-- 聊天面板的折叠/选择还部分建在旧视图坐标上；聊天/帮助默认 document view 已完成。
+- 聊天面板的 document 折叠/选择还部分建在旧视图坐标上；帮助与聊天默认 document view（聊天显示复用旧富文本排版）。
 
 ### 6.11 document 事务与 document 级撤销（2026-10-23，Phase 4）
 
@@ -820,10 +834,10 @@ message-node 框的消息级选择；
 `C-s`/`C-r` 命中消息时选中并滚到它的绘制框，命中子串用字符选区高亮：
 点击/拖动、`C-c C-w` 复制、`C-x h` 全选、`Esc` 取消。还没有逐字光标。
 
-聊天面板现在**默认**用 document 视图：`CHAT-TRANSCRIPT-BUFFER-PANE` 的 display 走
-`CHAT-SESSION-DOCUMENT`（message-node），支持像素滚动/跟随底部/滚轮；`C-c C-d` 切回
-旧的富文本/折叠视图。旧的 `CHAT-TRANSCRIPT-BUFFER-VIEW` 仍构建，C-s/C-r、复制、折叠
-命令继续可用。
+聊天面板**默认**用 document 视图：`CHAT-TRANSCRIPT-BUFFER-PANE` 的 display 走
+`CHAT-SESSION-DOCUMENT`（message-node），支持像素滚动/跟随底部/滚轮；显示层复用
+`CHAT-TRANSCRIPT-BUFFER-VIEW` 的带样式屏幕行，所以外观仍是上一版 dsh web 的富文本/
+折叠排版。`C-c C-d` 切到旧的分页富文本视图；C-s/C-r、复制、折叠命令继续可用。
 
 **Markdown 写入端与 mode codec**：`CHAT-MD-SERIALIZE-BLOCKS` 把块/run 写回 Markdown
 （规范强调标记、连续代码行一个围栏、表格对齐分隔行）；块保存 `:SOURCE`，未编辑的块
@@ -859,7 +873,7 @@ message-node 框的消息级选择；
 ## 7. 下一步（按性价比）
 
 1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3–5 的
-   renderer、`DRAW-DOCUMENT`、只读 document 窗口、聊天/帮助默认 document view 已完成。
+   renderer、`DRAW-DOCUMENT`、只读 document 窗口、帮助与聊天默认 document view（聊天显示复用旧富文本排版）已完成。
    下一步是把聊天面板的折叠/选择完全建到节点坐标上，以及把编辑器 Markdown 的行级样式
    整体换成 text-run + annotation；表达式结构变换等旧写路径可以逐步迁到 document。
 2. query-replace 与正则搜索：字面量 `M-r`、正则 `M-q`（`y/n/!/q`，分组 `\1`，

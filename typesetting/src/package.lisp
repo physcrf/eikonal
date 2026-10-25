@@ -69,7 +69,7 @@
    #:n-font #:n-character #:n-penalty
    #:n-nucleus #:n-supscr #:n-subscr
    #:n-thickness #:n-numerator #:n-denominator
-   #:n-left-delimiter #:n-right-delimiter #:n-accent-chr #:n-new-hlist
+   #:n-left-delimiter #:n-right-delimiter #:n-accent-chr #:n-matrix-align #:n-ink #:n-new-hlist
    #:+null-flag+ #:is-running
    #:+normal+ #:+fil+ #:+fill+ #:+filll+
    #:+glue-normal+ #:+stretching+ #:+shrinking+
@@ -97,7 +97,8 @@
    #:ord-noad #:op-noad #:bin-noad #:rel-noad #:open-noad #:close-noad
    #:punct-noad #:inner-noad
    #:make-fraction-noad #:make-radical-noad #:make-accent-noad
-   #:left-noad #:right-noad
+   #:left-noad #:right-noad #:mid-noad #:stack-noad #:neg-noad #:prescript-noad
+   #:brace-noad #:styled-noad #:color-noad #:boxed-noad #:wide-noad #:wide-char-node
    #:make-over-noad #:make-under-noad #:make-vcenter-noad #:make-matrix-noad
 
    ;; === packing (tex.web hpack / vpackage) ===
