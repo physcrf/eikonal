@@ -51,6 +51,17 @@
        (handler-case (progn (eikonal.math:formula-path-delete *expression* nil) nil)
          (error () t)))
 
+(defparameter *source-formula* (eikonal.math:make-math-formula '(frac (+ a b) c)))
+(check "分数分子/分母有源盒标记"
+       (and (multiple-value-bind (box x y)
+                (eikonal.math::formula-source-box
+                 (eikonal.math:formula-box *source-formula*) '(0))
+              (declare (ignore x y)) box)
+            (multiple-value-bind (box x y)
+                (eikonal.math::formula-source-box
+                 (eikonal.math:formula-box *source-formula*) '(1))
+              (declare (ignore x y)) box)))
+
 (defparameter *formula* (eikonal.math:make-math-formula '(frac (+ a b) c)))
 
 (check "公式初始没有结构焦点"

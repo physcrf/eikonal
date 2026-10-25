@@ -223,18 +223,56 @@ the ascent we reported; the structural editor draws its focus frame from it."
       (eikonal.clim:draw-rectangle*
        stream (- x 2) (- y ascent-here 2) (+ x width 2) (+ y descent 2)
        :filled nil :ink +formula-editor-ink+)
-      (multiple-value-bind (fx fy)
-          (formula-caret-position object (formula-editor-path object))
-        (let* ((caret-x (+ x (* width fx)))
-               (top (- y ascent-here))
-               (caret-y (+ top (* (+ ascent-here descent) fy))))
-          (eikonal.clim:draw-line* stream caret-x (- caret-y 4)
-                                   caret-x (+ caret-y 4)
-                                   :ink +formula-editor-ink+))))))
+      (multiple-value-bind (source-box sx sy)
+          (formula-source-box (formula-box object) (formula-editor-path object))
+        (if source-box
+            (let* ((cell-x (+ x (* sx scale)))
+                   (cell-top (- (+ y (* sy scale))
+                                (* (tex:n-height source-box) scale)))
+                   (cell-bottom (+ (+ y (* sy scale))
+                                   (* (tex:n-depth source-box) scale))))
+              (eikonal.clim:draw-line* stream cell-x cell-top cell-x cell-bottom
+                                       :ink +formula-editor-ink+))
+            (multiple-value-bind (fx fy)
+                (formula-caret-position object (formula-editor-path object))
+              (let* ((caret-x (+ x (* width fx)))
+                     (top (- y ascent-here))
+                     (caret-y (+ top (* (+ ascent-here descent) fy))))
+                (eikonal.clim:draw-line* stream caret-x (- caret-y 4)
+                                         caret-x (+ caret-y 4)
+                                         :ink +formula-editor-ink+))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Source-to-box lookup for the structural editor
 ;;; ---------------------------------------------------------------------------
+
+(defun first-vlist (box)
+  "The first :VLIST box in BOX (including BOX itself), or NIL."
+  (when box
+    (case (tex:n-type box)
+      (:vlist box)
+      (:hlist
+       (loop for node = (tex:n-list box) then (tex:n-link node)
+             while node
+             thereis (and (member (tex:n-type node) '(:hlist :vlist))
+                          (first-vlist node)))))))
+
+(defun annotate-formula-source-boxes (box expression path)
+  "Tag the direct numerator/denominator boxes of a root fraction."
+  (when (and (consp expression)
+             (member (string-downcase (princ-to-string (first expression)))
+                     '("frac" "/") :test #'string=))
+    (let* ((v (first-vlist box))
+           (boxes (and v
+                       (loop for node = (tex:n-list v) then (tex:n-link node)
+                             while node
+                             when (member (tex:n-type node) '(:hlist :vlist))
+                               collect node))))
+      (when (first boxes)
+        (setf (tex:n-source (first boxes)) (append path '(0))))
+      (when (second boxes)
+        (setf (tex:n-source (second boxes)) (append path '(1))))))
+  box)
 
 (defun formula-source-box (box source &optional (x 0) (baseline 0))
   "Find the box/char in BOX tagged with SOURCE; return (values node x baseline).

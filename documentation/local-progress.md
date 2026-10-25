@@ -308,9 +308,9 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   `C-c C-e` 进入结构模式，`C-c C-q` 退出，`C-c C-n/p/u/f/l/r/i/k` 做导航和结构编辑。
   formula 对象新增 `formula-editor-active-p` / `formula-editor-path` 并画蓝色焦点框；
   `C-c C-/` / `C-c C-^` / `C-c C-_` / `C-c C-s` 把当前子式包成分数/上标/下标/根号；
-  `C-c C-t` 在当前位置输入单字母变量、整数或文本。formula 会画结构光标：分数
-  分子/分母、上下标、线性子式按当前位置近似落点；精确的盒→源路径映射仍待做。
-  审计 `check-formula-structure` 29 项。
+  `C-c C-t` 在当前位置输入单字母变量、整数或文本。formula 会画结构光标：
+  分数分子/分母已用真实盒位置，上下标和线性子式暂用几何近似。
+  审计 `check-formula-structure` 30 项。
 - **公式的 built-in 构造 API（2026-10-25）**：不移植 LaTeX 命令，直接在
   `eikonal.math` 加 Lisp 形式——`(text "if")`、`(upright "d")`、
   `(operator "argmax" x)`、`(operator-limits "argmax" l u body)`、

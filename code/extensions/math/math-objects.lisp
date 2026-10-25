@@ -849,8 +849,10 @@ nucleus and the two fields are ordinary sub/superscripts."
 (defun math-formula-box (expression &key (style tex:display-style))
   "EXPRESSION (Lisp data) typeset into a TeX box in math STYLE."
   (let* ((env (tex:make-env :style style :fonts (cm-fonts)))
-         (mlist (link-noads (math-noads expression))))
-    (tex:mlist-to-box mlist (tex:env-math-style env) (tex:env-math-fonts env))))
+         (mlist (link-noads (math-noads expression)))
+         (box (tex:mlist-to-box mlist (tex:env-math-style env)
+                                (tex:env-math-fonts env))))
+    (annotate-formula-source-boxes box expression nil)))
 
 (defun make-math-formula (expression &key scale ink (style :display))
   "The formula object for EXPRESSION, a Lisp expression (see the top of this
