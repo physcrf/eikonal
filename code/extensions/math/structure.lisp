@@ -178,6 +178,10 @@
       (formula-editor-focus formula (append (butlast path)
                                             (list (1+ (first (last path)))))))))
 
+(defun formula-empty-slot (formula path)
+  "An empty text slot in FORMULA's root package."
+  (list (intern "TEXT" (formula-expression-package formula path)) ""))
+
 (defun formula-expression-package (formula path)
   "The package to intern new form heads in: the root form's head package."
   (declare (ignore path))
@@ -198,15 +202,21 @@
          (package (formula-expression-package formula path))
          (head (lambda (name) (intern name package)))
          (wrapped (case kind
-                    (:frac (list (funcall head "FRAC") current (or argument 'x)))
-                    (:sup (list (funcall head "SUP") current (or argument 'x)))
-                    (:sub (list (funcall head "SUB") current (or argument 'x)))
+                    (:frac (list (funcall head "FRAC") current
+                                 (or argument (formula-empty-slot formula path))))
+                    (:sup (list (funcall head "SUP") current
+                                (or argument (formula-empty-slot formula path))))
+                    (:sub (list (funcall head "SUB") current
+                                (or argument (formula-empty-slot formula path))))
                     (:sqrt (list (funcall head "SQRT") current))
                     (t (error "~s is not a wrapping kind." kind)))))
     (retypeset-formula formula
                        (formula-path-replace (formula-expression formula)
                                              path wrapped))
-    (formula-editor-focus formula path)))
+    (formula-editor-focus formula
+                          (case kind
+                            (:sqrt (append path '(0)))
+                            (t (append path '(1)))))))
 
 (defun formula-editor-type (formula string)
   "Replace the focused node with typed formula content.
@@ -400,7 +410,11 @@ other string becomes upright text."
     (cond ((null formula)
            (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
           (t (handler-case
-                 (let ((denominator (read-formula-expression "Denominator" "x")))
+                 (let* ((text (eikonal.clim:accept 'string :prompt "Denominator (empty for a slot)"
+                                                   :default ""))
+                        (denominator (if (zerop (length text))
+                                         (formula-empty-slot formula (formula-editor-path formula))
+                                         (read-formula-expression "Denominator" text))))
                    (formula-editor-wrap formula :frac denominator)
                    (structure-refresh formula "已包成分数"))
                (error (c)
@@ -413,7 +427,11 @@ other string becomes upright text."
     (cond ((null formula)
            (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
           (t (handler-case
-                 (let ((script (read-formula-expression "Superscript" "2")))
+                 (let* ((text (eikonal.clim:accept 'string :prompt "Superscript (empty for a slot)"
+                                                   :default ""))
+                        (script (if (zerop (length text))
+                                    (formula-empty-slot formula (formula-editor-path formula))
+                                    (read-formula-expression "Superscript" text))))
                    (formula-editor-wrap formula :sup script)
                    (structure-refresh formula "已包成上标"))
                (error (c)
@@ -426,7 +444,11 @@ other string becomes upright text."
     (cond ((null formula)
            (eikonal.esclados.minibuffer:display-message "没有活动的公式结构编辑。"))
           (t (handler-case
-                 (let ((script (read-formula-expression "Subscript" "i")))
+                 (let* ((text (eikonal.clim:accept 'string :prompt "Subscript (empty for a slot)"
+                                                   :default ""))
+                        (script (if (zerop (length text))
+                                    (formula-empty-slot formula (formula-editor-path formula))
+                                    (read-formula-expression "Subscript" text))))
                    (formula-editor-wrap formula :sub script)
                    (structure-refresh formula "已包成下标"))
                (error (c)

@@ -145,17 +145,27 @@
 (check "wrap :sup 包住当前子式"
        (and (equal (eikonal.math:formula-expression *wrap-formula*)
                    '(frac (+ a (sup b 2)) c))
-            (equal (eikonal.math:formula-editor-path *wrap-formula*) '(0 1))))
+            (equal (eikonal.math:formula-editor-path *wrap-formula*) '(0 1 1))))
 
+(eikonal.math:formula-editor-focus *wrap-formula* '(0 1))
 (eikonal.math:formula-editor-wrap *wrap-formula* :frac 'x)
 (check "wrap :frac 继续包住同一个路径"
        (equal (eikonal.math:formula-expression *wrap-formula*)
               '(frac (+ a (frac (sup b 2) x)) c)))
 
+(eikonal.math:formula-editor-focus *wrap-formula* '(0 1))
 (eikonal.math:formula-editor-wrap *wrap-formula* :sqrt)
 (check "wrap :sqrt"
        (equal (eikonal.math:formula-expression *wrap-formula*)
               '(frac (+ a (sqrt (frac (sup b 2) x))) c)))
+
+(defparameter *slot-formula* (eikonal.math:make-math-formula '(frac a b)))
+(eikonal.math:formula-editor-focus *slot-formula* '(1))
+(eikonal.math:formula-editor-wrap *slot-formula* :sup)
+(check "wrap 无参数生成空槽并聚焦脚本"
+       (and (equal (eikonal.math:formula-expression *slot-formula*)
+                   '(frac a (sup b (text ""))))
+            (equal (eikonal.math:formula-editor-path *slot-formula*) '(1 1))))
 
 (defparameter *type-formula* (eikonal.math:make-math-formula '(list a c)))
 (eikonal.math:formula-editor-focus *type-formula* '(0))

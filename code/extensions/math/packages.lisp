@@ -45,6 +45,7 @@
    #:formula-editor-replace
    #:formula-editor-wrap
    #:formula-editor-type
+   #:formula-empty-slot
    #:formula-editor-insert
    #:formula-editor-delete
    #:retypeset-formula
