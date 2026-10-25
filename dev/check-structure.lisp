@@ -5,7 +5,7 @@
 ;;; What it proves, in order:
 ;;;
 ;;;   1. the generated umbrellas are current (the shell wrapper runs
-;;;      cl-deepseek-harness/tools/generate-umbrellas.py --check first);
+;;;      eikonal.harness/tools/generate-umbrellas.py --check first);
 ;;;   2. the core umbrella loads every headless system and no `/tests` system;
 ;;;   3. the editor builds and loads its chat backend without the process host
 ;;;      (no socket, no terminal, no sb-bsd-sockets in the image);

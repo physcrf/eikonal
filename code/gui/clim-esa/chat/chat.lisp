@@ -229,7 +229,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 ;;; CHAT-TRANSCRIPT-DOCUMENT-SCROLL 把整段对话铺在同一条坐标轴上，见
 ;;; CHAT-TRANSCRIPT-VIEW.LISP 的 DISPLAY-CHAT-TRANSCRIPT-DOCUMENT）。外面那层 scroller
 ;;; 只该负责裁剪。可这个 CLIM 的 `CLIM.STREAM-PANE` 默认按 `STREAM-OUTPUT-HISTORY` 的
-;;; 外接矩形决定尺寸（见 mcclim/toolkits/clim/panes/stream-panes.lisp），而 document 视图
+;;; 外接矩形决定尺寸（见 eikonal.clim/toolkits/clim/panes/stream-panes.lisp），而 document 视图
 ;;; 的输出从负坐标开始、一直铺到内容末尾 —— 于是：
 ;;;
 ;;;   * viewport 把窗格放大到「整段对话那么高」，显示函数再按这个放大后的高度算页底，

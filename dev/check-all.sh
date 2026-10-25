@@ -4,12 +4,12 @@
 #   dev/check-all.sh          structure + editor build (fast, no window)
 #   dev/check-all.sh --full   also runs the audits (chat, editor, plugins, help, …)
 #
-# The three checkouts are eikonal/, ../mcclim/ (the SDL2 bindings live in its sdl2/)
-# and ../cl-deepseek-harness/; ASDF finds them through the workspace source registry
+# The three checkouts are eikonal/, ../eikonal.clim/ (the SDL2 bindings live in its sdl2/)
+# and ../eikonal.harness/; ASDF finds them through the workspace source registry
 # that dev/bootstrap.lisp registers.
 # Stages:
 #
-#   1. cl-deepseek-harness/tools/generate-umbrellas.py --check
+#   1. eikonal.harness/tools/generate-umbrellas.py --check
 #        The two umbrella files are generated from the tree; a stale one fails.
 #   2. dev/check-structure.lisp
 #        Core umbrella loads (no tests), editor builds without the process
@@ -73,7 +73,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
-dsh="$workspace/cl-deepseek-harness"
+dsh="$workspace/eikonal.harness"
 
 echo "=== 1/19 umbrella freshness ==="
 python3 "$dsh/tools/generate-umbrellas.py" --check

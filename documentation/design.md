@@ -87,7 +87,7 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 
 | 层 | 系统 | 职责 |
 | --- | --- | --- |
-| 渲染 | `eikonal.clim*`、`eikonal.sdl2` | 窗口、绘图、字体、事件、presentation；随 `../mcclim/`（绑定在其 `sdl2/`） |
+| 渲染 | `eikonal.clim*`、`eikonal.sdl2` | 窗口、绘图、字体、事件、presentation；随 `../eikonal.clim/`（绑定在其 `sdl2/`） |
 | 复用 | `eikonal.esclados.*`、`eikonal.cluffer.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、缓冲区协议、编辑操作协议、对象摘要 |
 | 核心 | `eikonal.base` | 缓冲区、视图/分析器协议、decorations、模式、钩子、undo、kill ring、对象、文件读写 |
 | 语法 | `eikonal.syntax.fundamental` | 纯文本分析器与基础视图 |
@@ -160,7 +160,7 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 ### 3.6 聊天
 
 - `eikonal.chat`：语言中立的会话模型、消息、锚点目录、后端协议、落盘、历史、折叠、Markdown。
-- `eikonal.chat.harness`：可选后端，同进程接 `cl-deepseek-harness`；`minimal` / `standard` 两档。
+- `eikonal.chat.harness`：可选后端，同进程接 `eikonal.harness`；`minimal` / `standard` 两档。
 - GUI 只负责画：聊天面板、输入框、状态行、问答选择框、实时思考行。
 - 模型看到的界面上下文是 `app:eikonal-surface`；随回合只带**当前页面**且只在它与盘上不同时带。
 
@@ -459,7 +459,7 @@ python3 tools/check-style.py
 | `esclados/`、`cluffer/`、`text-editing/` | 收编的 ESA、缓冲区、编辑操作库 |
 | `dev/` | 审计、REPL 探针、截图、构建脚本 |
 | `documentation/` | Markdown 设计/进度文档（本文、document-model、rich-text、mode-system、chat 等）；`legacy/second-climacs-book/` 是历史 TeX 手册 |
-| `../mcclim/` | 仓外 CLIM fork（含 SDL2 后端与 `sdl2/` 绑定） |
+| `../eikonal.clim/` | 仓外 CLIM fork（含 SDL2 后端与 `sdl2/` 绑定） |
 
 ## 9. 关键决策记录
 

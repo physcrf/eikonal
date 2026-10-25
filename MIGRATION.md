@@ -10,8 +10,8 @@
 | 上游仓库 | 现在位置 | 是什么 |
 | --- | --- | --- |
 | Second-Climacs | 仓库根 | 编辑器主体 |
-| CLIM | [`../mcclim/`](../mcclim)（独立仓） | CLIM 实现、SDL2 后端与 SDL2 绑定（`sdl2/`） |
-| cl-sdl2 | [`../mcclim/sdl2/`](../mcclim/sdl2) | SDL2 的 Lisp 绑定（2026-10-25 并回 CLIM 仓） |
+| CLIM | [`../eikonal.clim/`](../eikonal.clim)（独立仓） | CLIM 实现、SDL2 后端与 SDL2 绑定（`sdl2/`） |
+| cl-sdl2 | [`../eikonal.clim/sdl2/`](../eikonal.clim/sdl2) | SDL2 的 Lisp 绑定（2026-10-25 并回 CLIM 仓） |
 | esclados | [`esclados/`](esclados) | ESA 应用框架 |
 | cluffer | [`cluffer/`](cluffer) | 缓冲区协议库 |
 | text.editing | [`text-editing/`](text-editing) | 文本编辑操作协议 |

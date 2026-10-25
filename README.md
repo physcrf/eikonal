@@ -63,12 +63,12 @@ CLIM fork 上，渲染后端是 SDL2。
 正文，且只在它跟盘上那份不一样时带；聊天锚点继承最靠根的已有会话祖先目录，开新对话不删
 旧会话。细节见 [documentation/chat-transcript-buffer.md](documentation/chat-transcript-buffer.md)。
 聊天的回答方是一层后端协议，自带的假后端不发任何请求；接入隔壁的
-[eikonal.harness（cl-deepseek-harness）](../cl-deepseek-harness) 是加载可选的 `eikonal.chat.harness`（同进程调
+[eikonal.harness](../eikonal.harness)（原 eikonal.harness） 是加载可选的 `eikonal.chat.harness`（同进程调
 它的 `boot/turn` 跑回合，装哪棵树分 minimal / standard 两档，见「快速开始」）。
 
 ## 快速开始
 
-前提条件：64 位 SBCL + Quicklisp；与本仓并列的 `../mcclim` 一份 checkout（SDL2 绑定
+前提条件：64 位 SBCL + Quicklisp；与本仓并列的 `../eikonal.clim` 一份 checkout（SDL2 绑定
 在它的 `sdl2/` 里，不再单独检出）；SDL2 运行库（Debian：`sudo apt-get install libsdl2-dev`）。
 
 ```sh
@@ -109,7 +109,7 @@ EIKONAL_EXTENSIONS=1 ./run.sh
 也可以用环境变量；harness 的查找顺序是「进程环境 > `~/.dsh/.credentials.json` >
 `<cwd>/.env` > `~/.dsh/.env`」。`DSH_HOME`（默认 `~/.dsh`）是 harness 的会话/存储目录。
 后端与插件的细节见 [documentation/local-progress.md](documentation/local-progress.md) §4、§6；
-harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)。
+harness 的档位见 [eikonal.harness/log.md](../eikonal.harness/log.md)。
 
 `run.sh` 交给 `run.lisp` 与 `dev/bootstrap.lisp`，编译产物重定向到 `_eikonal-fasl/`，
 不写 `~/.cache/common-lisp`。
@@ -160,9 +160,9 @@ harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)
 本地只做了必要的适配改动。
 
 其中两块**不在本仓**：CLIM fork 与 SDL2 绑定各自成仓
-（[physcrf/mcclim](https://github.com/physcrf/mcclim)、
+（[physcrf/eikonal.clim](https://github.com/physcrf/eikonal.clim)、
 [physcrf/sdl2](https://github.com/physcrf/sdl2)），使用时按 `local-projects/` 里与本仓
-并列的两份 checkout（`mcclim/`、`sdl2/`）取出。ASDF 的源码树是整棵
+并列的两份 checkout（`eikonal.clim/`、`sdl2/`）取出。ASDF 的源码树是整棵
 `local-projects/`，所以编辑器照旧按系统名找到 `eikonal.clim*` 与 `eikonal.sdl2`
 —— 构建前这两个目录要在。
 
@@ -230,7 +230,7 @@ harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)
   （[`plugins.lisp`](code/gui/clim-esa/plugins.lisp)）；插件只应依赖公共包
   [`eikonal.api`](code/api/packages.lisp)。
 
-### CLIM（独立仓 [physcrf/mcclim](https://github.com/physcrf/mcclim)）
+### CLIM（独立仓 [physcrf/eikonal.clim](https://github.com/physcrf/eikonal.clim)）
 
 由 [McCLIM](https://common-lisp.net/project/mcclim/)（CLIM II 的开源实现）修改而来的单后端
 fork，只留 CLIM 核心与 SDL2 后端；系统与包自 2026-10-21 起统一用 `eikonal.clim*` 前缀。它提供
@@ -240,10 +240,10 @@ fork，只留 CLIM 核心与 SDL2 后端；系统与包自 2026-10-21 起统一�
 
 本地改动集中在三处。补 SDL2 后端的键盘映射与输入手势，修好软件渲染的局部提交与
 擦除坐标，删掉 fork 自带的那个 Eikonal 应用，另有主题与字号调整。改动快照在
-历史见 [physcrf/mcclim](https://github.com/physcrf/mcclim)。
+历史见 [physcrf/eikonal.clim](https://github.com/physcrf/eikonal.clim)。
 
 它原先并在本仓（`clim/`），2026-10-07 移出为独立仓并推送，本地按
-`local-projects/mcclim/` 检出。移出时它留下的 git 元数据只剩一个没有 `objects/`、
+`local-projects/eikonal.clim/` 检出。移出时它留下的 git 元数据只剩一个没有 `objects/`、
 `refs/` 的空壳，所以新仓是从工作树起的快照提交。系统名当时仍是 `eikonal.mcclim*`，
 2026-10-21 统一改为 `eikonal.clim*`（编辑器主系统则改名为 `eikonal.editor`）。
 
@@ -252,12 +252,12 @@ fork，只留 CLIM 核心与 SDL2 后端；系统与包自 2026-10-21 起统一�
 staging 层）。同仓的 `examples/`、`extensions/`（字体、位图、tab 布局）、`tests/` 与
 `backends/rasterimage`（只在 `dev/audits` 的像素检查里用）都是可选系统，不进编辑器构建。
 
-### cl-sdl2（并入 [`../mcclim/sdl2/`](../mcclim/sdl2)）
+### cl-sdl2（并入 [`../eikonal.clim/sdl2/`](../eikonal.clim/sdl2)）
 
 SDL 2.0 的 Common Lisp 绑定，CLIM 的 SDL2 后端通过它调用 C 库。这份是从
 Quicklisp 分发的 `cl-sdl2-20231021-git` 复制进来的。原先并在本仓（`sdl2/`），
 2026-10-07 移出为独立仓，2026-10-25 又并回 CLIM 仓的 `sdl2/`；不再有独立的
-`sdl2` checkout，系统 `eikonal.sdl2` 由 `../mcclim/sdl2/eikonal.sdl2.asd` 提供。
+`sdl2` checkout，系统 `eikonal.sdl2` 由 `../eikonal.clim/sdl2/eikonal.sdl2.asd` 提供。
 
 ### esclados/ ESA 框架，收编
 

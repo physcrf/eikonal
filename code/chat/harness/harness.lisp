@@ -1,6 +1,6 @@
-;;; harness 后端把隔壁的 harness（cl-deepseek-harness）接成聊天框的回答方。
+;;; harness 后端把隔壁的 harness（eikonal.harness）接成聊天框的回答方。
 ;;;
-;;; harness 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/cl-deepseek-harness），
+;;; harness 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/eikonal.harness），
 ;;; 它把 DeepSeek harness 的核心移植成了一套 eikonal.harness.* 系统。**回合那一套**（建 agent、
 ;;; 跑一个回合、把记录读出来）在 `eikonal.harness.boot.turn` 里，这里直接用它；**装哪棵树**
 ;;; 分两档（`:PROFILE`，也可用环境变量 `EIKONAL_CHAT_PROFILE` 选）：
@@ -323,7 +323,7 @@ eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVER
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; harness 的 standard driver 是照着 dsh 标准档**削减**过的：它把 delegation /
-;;; workflow 整组标成 cut（见 cl-deepseek-harness 的 boot/standard-driver/src/tree.lisp
+;;; workflow 整组标成 cut（见 eikonal.harness 的 boot/standard-driver/src/tree.lisp
 ;;; 与 log.md §4.6）。port 里 subagent 那一族其实已经齐了，只是标准档不组合它们；
 ;;; eikonal 在外面用驱动的 `:EXTRA-ROWS' 接缝把这一族补回来，不改上游驱动的口径。
 ;;;

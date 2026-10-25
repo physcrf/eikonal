@@ -79,7 +79,7 @@ eikonal/papers/              论文
 eikonal/tools/               风格检查器（check-style.py）
 eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ typesetting/ utilities/
                              收编的依赖项目
-../mcclim/                   与仓库并列的 CLIM fork（含 SDL2 后端与 sdl2/ 绑定）
+../eikonal.clim/                   与仓库并列的 CLIM fork（含 SDL2 后端与 sdl2/ 绑定）
 ```
 
 注意：`.asd` 里的**组件名必须与目录名一致** ✗ —— ASDF 在大小写敏感的文件
