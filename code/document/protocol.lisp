@@ -21,11 +21,10 @@
 ;;; position arithmetic.
 ;;;
 ;;; Editing a node sequence is the job of the document that owns the nodes
-;;; (SIMPLE-DOCUMENT).  A buffer answers the read half of this protocol by
-;;; projecting its Cluffer content, but it is not a document that can be
-;;; written through: the buffer's own commands still own every edit until
-;;; Phase 1 of the migration.  The default mutation methods below say exactly
-;;; that instead of silently doing nothing.
+;;; (SIMPLE-DOCUMENT), or of a buffer answering the write half of this protocol
+;;; (DOCUMENT-INSERT / -DELETE / -REPLACE in EIKONAL.BASE's adapter).  The
+;;; default mutation methods below say that a projection which cannot be written
+;;; signals DOCUMENT-IMMUTABLE-ERROR instead of silently doing nothing.
 (cl:in-package #:eikonal.document)
 
 ;;; ---------------------------------------------------------------------------
@@ -59,7 +58,7 @@
                  "document"))))
   (:documentation
    "Signalled when an edit is attempted on a document that only projects
-another object's content (a buffer in Phase 0)."))
+another object's content, such as a read-only projection."))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Nodes
@@ -370,7 +369,8 @@ the start past the insertion instead."
   (:documentation
    "Marker class for a sequence that owns its nodes and can be edited through
 the protocol.  A buffer answers most of the generic functions below without
-being one of these; it projects its contents until Phase 1 of the migration."))
+being one of these: it projects its contents and answers both the read and the
+write half."))
 
 (defgeneric document-parse (source mode)
   (:documentation "Parse SOURCE according to MODE, answering a document.")
@@ -418,7 +418,7 @@ project to nothing, so they add no characters.")
   (:documentation
    "A counter that changes whenever DOCUMENT's content changes.  A cache that
 remembers the revision it saw can tell whether it is stale.  Buffers answer
-with their change generation until Phase 1 gives them a real revision.")
+with their own revision counter, which ordinary edits advance too.")
   (:method ((document t))
     (declare (ignore document))
     0))

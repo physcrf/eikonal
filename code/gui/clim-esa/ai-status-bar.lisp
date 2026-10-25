@@ -1,6 +1,6 @@
 ;;;; ai-status-bar.lisp --- 窗口顶上那条 AI 状态栏
 ;;;;
-;;;; 原来这里是 CLIM 的菜单栏（Buffers / New buffer / …，见 TAB-BAR.LISP）。用户
+;;;; 原来这里是 CLIM 的菜单栏（Buffers / New buffer / …，见 BUFFER-SWITCH.LISP）。用户
 ;;;; 2026-10-22 要把它换成 AI 状态栏：身份（prompt 里给 AI 的人设）、模式（标准 / 极简）、
 ;;;; 模型、正在跑的子代理、后台任务、回合状态。格局照 dsh web 顶上那条：左边是身份与
 ;;;; 模式，右边是运行状态与计数，中间留白。

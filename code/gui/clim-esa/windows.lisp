@@ -592,7 +592,6 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
       ;; 新窗格显示的是当前那个缓冲区，视图也按它的模式建（见 MAKE-VIEW-FOR-BUFFER）
       (attach-view pane (make-view-for-buffer buffer))
       (layout-after-change frame)
-      (refresh-buffer-menu frame)
       pane)))
 
 (defun window-group-of (frame window)
@@ -633,7 +632,6 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
         ;; 收拾摘完之后留下的空壳与单孩子层（见 TIDY-AFTER-REMOVAL）。
         (tidy-after-removal parent frame)
         (layout-after-change frame)
-        (refresh-buffer-menu frame)
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
 
 (defun delete-other-windows (&optional (frame eikonal.clim:*application-frame*)

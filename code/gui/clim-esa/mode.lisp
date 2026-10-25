@@ -79,8 +79,7 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
            (when hidden
              (setf (base:views frame)
                    (substitute (make-view-for-buffer buffer) hidden
-                               (base:views frame) :test #'eq)))))))
-    (refresh-buffer-menu frame))
+                               (base:views frame) :test #'eq))))))))
   mode)
 
 ;;; ---------------------------------------------------------------------------

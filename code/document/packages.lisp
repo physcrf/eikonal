@@ -109,7 +109,9 @@
    #:document-fragment-nodes
    #:document-fragment-annotations
    #:document-fragment-plain-text
+   #:document-fragment-origins
    #:make-document-fragment
+   #:fragment-with-origins
    #:fragment-node-count
    #:fragment-character-count
    #:fragment-empty-p

@@ -1,6 +1,8 @@
 # eikonal 文档模型（Document Model）
 
-> 2026-10-24。**Phase 0–5 已实现**（编辑区仍按 Cluffer 行画，是过渡）。
+> 2026-10-25。**Phase 0–5 已实现**（编辑区仍按 Cluffer 行画，是过渡；
+> Phase 5 的聊天/帮助默认 document view 已落地，剩下的是面板折叠/选择与编辑器
+> Markdown 行级样式的打磨）。
 > `eikonal.document`
 > 已有 node/position/range/annotation/fragment 协议与 `simple-document`；`standard-buffer`
 > 实现了节点与位置的投影，并且**可写**（插入/删除/替换都落到 Cluffer 编辑）；
@@ -10,7 +12,8 @@
 >
 > 与 [design.md](design.md) 的关系：design.md 描述当前架构与近期路线，本文是它下面
 > 一层的**目标模型**。两者冲突时，以本文的目标模型为准，但迁移必须保持现有测试通过。
-> 落地进度见 [local-progress.md](local-progress.md) §2 与 §7。
+> 落地进度见 [local-progress.md](local-progress.md) §2；审计项数以
+> `dev/audits/` 脚本现跑输出为准，本文不再硬编码。
 
 ## 0. 一句话
 
@@ -90,8 +93,8 @@ Derived/Cache 单独一层：语法分析、Markdown 渲染、布局测量、搜
 | 图片 | `eikonal.image:image-object`（继承 `image-object`） | `:image` |
 
 链接是 document 层直接提供的对象（label/url/title），`make-link-node` 把它包成
-`inline-object`；`make-load-form` 让 `.eik` 能直接写回（Phase 2 审计 37 项，含
-链接对象往返）。Markdown 的简单链接在 document 投影里也落成 `link-object`。
+`inline-object`；`make-load-form` 让 `.eik` 能直接写回（审计含链接对象往返）。
+Markdown 的简单链接在 document 投影里也落成 `link-object`。
 
 数学公式的内置表示接受 **Lisp 数学表达式**（`$ (= x 1) $` 这种）；TeX/LaTeX
 解析**不做进核心**，以后作为扩展提供（扩展可以注册 Markdown resolver，或把
@@ -99,7 +102,7 @@ TeX 解析成同样的数学表达式/公式对象）。其余三类由扩展提
 类，但都继承 document 层的内置 marker class，因此 `document-object-kind` 不依赖
 扩展包就能回答；扩展只负责测量、绘制和编辑。
 
-### 2.3 位置与区间
+### 2.4 位置与区间
 
 ```lisp
 (defstruct document-position
@@ -113,18 +116,20 @@ TeX 解析成同样的数学表达式/公式对象）。其余三类由扩展提
 不要只存字符偏移：节点插入/删除后字符偏移会漂，节点索引 + 偏移更稳。选区、光标、
 命中测试都走这一套。
 
-### 2.4 Fragment
+### 2.5 Fragment
 
 ```lisp
 (defstruct document-fragment
   nodes          ; 连续的节点序列（快照）
   annotations    ; 相对该片段的 span
-  plain-text)    ; 系统剪贴板/搜索用的投影
+  plain-text     ; 系统剪贴板/搜索用的投影
+  origins)       ; 可选的来源记录（kill 时由编辑器填，document 层不解释）
 ```
 
-fragment 是 kill-ring、复制粘贴、拖放、插件间交换内容的通用单位。
+fragment 是 kill-ring、复制粘贴、拖放、插件间交换内容的通用单位。`origins` 只给
+「这段从哪来」用；切片/拼接/粘贴不改节点，拼接时来源按片段顺序合并。
 
-### 2.5 Annotation
+### 2.6 Annotation
 
 过渡期保留现有 decorations 的语义，但换成一个协议：
 
@@ -142,14 +147,15 @@ fragment 是 kill-ring、复制粘贴、拖放、插件间交换内容的通用�
 - renderer 只读 annotation，不自己维护样式表；
 - 长期可把稳定的属性并进节点，但 annotation 仍然适合“链接、拼写、诊断”这类覆盖层。
 
-**现状（2026-10-23，Phase 2）**：`decorations` 就是注解协议的过渡实现。缓冲区回答
+**现状（2026-10-25，Phase 2）**：`decorations` 就是注解协议的过渡实现。缓冲区回答
 `DOCUMENT-ANNOTATIONS` / `DOCUMENT-ADD-ANNOTATION` / `DOCUMENT-CLEAR-ANNOTATIONS`：
 读是把 decoration 换算成 document position，写是反方向换算回 `(行,列)` 再落成
-decoration。节点那一半仍是只读（编辑走缓冲区自己的命令与 undo）。只有带
-`:PRESENTATION` 且扩展认领（`DOCUMENT-DECORATION-PRESENTATION-P`）的注解属于文档内容，
-会进 `.eik`；其余（语法高亮、诊断）是视图状态。
+decoration。节点那一半也已可写（`DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 落到
+Cluffer 编辑）；只有带 `:PRESENTATION` 且扩展认领
+（`DOCUMENT-DECORATION-PRESENTATION-P`）的注解属于文档内容，会进 `.eik`；
+其余（语法高亮、诊断）是视图状态。
 
-### 2.6 Transaction 与 Undo
+### 2.7 Transaction 与 Undo
 
 ```lisp
 (with-document-transaction (document)
@@ -163,10 +169,10 @@ decoration。节点那一半仍是只读（编辑走缓冲区自己的命令与 
 - 变更范围（用于精确重绘/缓存失效）；
 - 命令边界（一条命令一组）。
 
-现有 undo 挂在 Cluffer 四个原始编辑上；迁移期先让 document 事务包住它们，稳定后再把
-undo 历史本身升到 document 级。
+缓冲区上的编辑由命令级事务在 Cluffer 四个原始编辑上记录逆操作；document 撤销栈优先，
+没有 document 历史时回落到 Cluffer。`SIMPLE-DOCUMENT` 的 undo 历史本身在 document 上。
 
-**现状（2026-10-23，Phase 4 协议层）**：`SIMPLE-DOCUMENT` 的插入/删除/替换已经全部走
+**现状（2026-10-25）**：`SIMPLE-DOCUMENT` 的插入/删除/替换已经全部走
 事务（`code/document/transaction.lisp` + `undo.lisp`）：
 
 - 事务记录按**节点索引**的逆操作（插入的节点、删掉的节点），因此撤销/重做不用复制整篇
@@ -191,7 +197,7 @@ text.editing（单行与对象缓冲区的替换已走 `DOCUMENT-REPLACE`）。�
 
 ## 3. Kill ring
 
-**已实现（2026-10-23）。** 环里直接存 `document-fragment`，没有再包一层
+**已实现（2026-10-23；来源 2026-10-25）。** 环里直接存 `document-fragment`，没有再包一层
 `kill-ring-entry`：片段自己的 `plain-text` 就是投影，拷问一次即可。
 
 ```lisp
@@ -206,7 +212,14 @@ text.editing（单行与对象缓冲区的替换已走 `DOCUMENT-REPLACE`）。�
   decorations。目标缓冲区原有的 decorations 走
   `adjust-decorations-for-string-insertion`（用一个「一个 item 一个字符」的形状串）。
 - `M-y`：删上一次插入的片段范围，再插下一条。
-- 连续 kill：`fragment-concatenate` 拼接节点，注解按节点数平移，不是拼接字符串。
+- 连续 kill：`fragment-concatenate` 拼接节点，注解按节点数平移，来源按片段顺序追加，
+  不是拼接字符串。
+- **来源**：从缓冲区 kill 时 `KILL-FRAGMENT` 生成一个 `KILL-RING-ORIGIN`（源缓冲区、
+  当时的模式名、行/列、文件路径与 document 位置），随片段存进 `origins`；它**不进**
+  `.eik`，是会话内的查阅信息。`kill-ring-push` 也接受 `:origin`，程序直接放片段时可以
+  补上。`C-c C-y` 打开 kill-ring 查看器（document 窗口），每条片段列出预览与来源；
+  来源行是链接，点一下经 `OPEN-KILL-RING-ORIGIN` 跳回原缓冲区/模式/位置（缓冲区已关
+  则按路径重开）。字符串调用（聊天面板的 `C-c C-w` 等）没有来源，查看器显示「无来源」。
 - 系统剪贴板：发布环顶的 `plain-text`；外部粘进来是纯文本 fragment（粘贴命令仍缺）。
 - 对象身份：公式/图片这类不可变对象共享；富文本的 `:PRESENTATION` 在粘贴时用
   `DOCUMENT-DECORATION-OBJECT` 以**片段正文**重造一个对象，不跟源共享（否则改一边、
@@ -215,7 +228,7 @@ text.editing（单行与对象缓冲区的替换已走 `DOCUMENT-REPLACE`）。�
   document 类型），会包成只有文本与换行的片段。
 
 这是整个迁移的**第一个闭环**：它同时验证了连续对象、注解、撤销、剪贴板与跨缓冲区。
-验收见 `dev/audits/check-kill-ring.lisp`（66 项，含公式、纯对象片段、富文本重建、
+验收见 `dev/audits/check-kill-ring.lisp`（含公式、纯对象片段、富文本重建、
 多行对象与注解）。
 
 ## 4. GUI
@@ -236,6 +249,8 @@ text.editing（单行与对象缓冲区的替换已走 `DOCUMENT-REPLACE`）。�
 - 编辑区、聊天转录、帮助、插件列表都是 `(document, view-state)` 的 view。
 - 面板操作是命令：`document-insert` / `document-delete` / `document-fragment`。
 - 聊天输入框也操作一个 document；发送只是读取 fragment。
+- kill-ring 查看器（`C-c C-y`）是一个 builder document view：每次重画从环现造
+  `simple-document`，来源行用 `:LINK` 指向 `kill-ring-origin` 对象。
 - 折叠、滚动、光标、选区放 view-state；不要写进 document。
 
 ### 4.3 变更通知
@@ -289,7 +304,7 @@ eikonal.api / 插件
 `eikonal.document` 不依赖 CLIM、不依赖 Cluffer。第一版把 Cluffer 适配器放在
 `eikonal.base`；等 `standard-buffer` 稳定后，再考虑拆出 `eikonal.document.text`。
 
-**现状（2026-10-23）**：`code/document/` 已建 `eikonal.document`（`packages` /
+**现状（2026-10-25）**：`code/document/` 已建 `eikonal.document`（`packages` /
 `protocol` / `annotation` / `fragment` / `transaction` / `simple-document` / `undo`）。
 适配器在 `code/base/document-adapter.lisp`：节点/纯文本/区间/片段由 Cluffer 缓冲区
 现算，不复制正文；**节点可写**——`DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 把节点
@@ -306,8 +321,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 走它，片段注解仍落成目标缓冲区上的 decoration；大小写变换（`COM-CHANGE-CASE`）
 按区间取文本、`DOCUMENT-REPLACE` 回去（装饰原样放回），`ALIGN-CURSORS` 与聊天输入框
 的整段替换也走节点插入。只剩表达式结构变换/transpose、`extract-as-function` 与编辑器工具的**多行**局部替换
-还直接驱动 text.editing/Cluffer；undo 也还是 Cluffer 的，
-所以 Phase 4 的「所有编辑走事务」仍差最后一段。
+还直接驱动 text.editing/Cluffer；它们由命令级事务记录原始编辑的逆操作，撤销同样覆盖。
 
 ## 6. 迁移路线
 
@@ -317,8 +331,8 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 
 - 新增 `eikonal.document` 系统：node/document/position/range/fragment/annotation。
 - 协议测试：节点插入/删除/替换、区间平移、fragment 快照
-  （`dev/audits/check-document-model.lisp`，113 项，0 失败）。
-- `standard-buffer` 实现 document 协议，但编辑命令仍走旧路径。
+  （`dev/audits/check-document-model.lisp`，项数以脚本输出为准）。
+- `standard-buffer` 实现 document 协议；写半边后来也补上了（见 Phase 2、4）。
 - 验收：`./dev/check-all.sh --full` 不变；新协议测试通过。
 
 实现时定下的两条细则，后续阶段要沿用：
@@ -337,7 +351,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - `C-w/M-w/C-y/M-y` 支持混合文本、公式、图片、富文本。
 - 系统剪贴板仍只走纯文本（从系统剪贴板**粘回来**还没有命令）。
 - 验收：跨缓冲区复制/粘贴公式和富文本；`M-y`；撤销 —— 见
-  `check-kill-ring`（66 项）与 `check-document-model`（113 项）。
+  `check-kill-ring` 与 `check-document-model`（项数以脚本输出为准）。
 
 实现时补下的两条约束：
 
@@ -356,8 +370,8 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
   `document-fragment`（节点 + 注解），再把带 `:PRESENTATION` 的注解合回对象；
   纯文本就是只有文本 run 与 `:LINE` 的退化 document。
 - 验收：`.eik` 往返、富文本样式/链接、公式/图片位置不丢；`buffer-modified-p` 仍正确
-  —— 见 `dev/audits/check-document-eik.lisp`（33 项）与 `check-document-model`
-  （115 项）。
+  —— 见 `dev/audits/check-document-eik.lisp` 与 `check-document-model`
+  （项数以脚本输出为准）。
 
 实现时定下的边界：
 
@@ -370,7 +384,7 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 
 ### Phase 3：renderer 统一（面板默认 document 已完成）
 
-**进行中（2026-10-23 第一步）。**
+**已完成（2026-10-25；编辑区布局仍按 Cluffer 行，是过渡）。**
 
 已完成：
 
@@ -392,31 +406,31 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 - **插件列表**已经默认是 document view：`M-x list-plugins` 打开一个 builder 窗口，
   每次 `g` 从注册表现建 `simple-document`（表头是加粗的 text-run），不再有
   `*Plugins*` 缓冲区、没有列表的副本。
-- 验收这一半：`dev/audits/check-render-nodes.lisp`（27 项）—— 度量、文本墨迹、
+- 验收这一半：`dev/audits/check-render-nodes.lisp` —— 度量、文本墨迹、
   两行排版、注解颜色/底色、行内对象、block（度量 + `DRAW-DOCUMENT` 块级排版）、同一个
-  document 画两遍像素一致且 document 不变；软换行按词/按字符断，行宽不超过限制；`dev/audits/check-document-window.lisp`（33 项）—— 窗口/窗格接线、
+  document 画两遍像素一致且 document 不变；软换行按词/按字符断，行宽不超过限制；`dev/audits/check-document-window.lisp` —— 窗口/窗格接线、
   源是引用、标题、内容高度、滚动与夹取、document 源、builder 源、退出；
-  `check-plugins` 里另有 3 项验插件列表是 document。
+  `check-plugins` 另有几项验插件列表是 document（项数以脚本输出为准）。
 
 还没做：
 
-- 聊天转录、帮助**默认**用自己的 document view（它们还是要用户按
-  `M-x show-document-window` 打开窗口；插件列表已经默认是 document）。
 - fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout），没有
   改成按节点布局；它目前共享的是绘制原语，不是布局引擎。
 - document 窗口的光标、选区、搜索；静态缓冲区源不会自动跟随（按 `g`），builder 源
   会周期性重画（聊天 document 因此能跟上流式回答）。软换行已经按窗格宽做了。
+- 聊天面板的折叠/选择仍有一部分建在旧视图坐标上；聊天面板与帮助的默认 document
+  view 已完成。
 
 ### Phase 4：transaction + undo
 
-**协议层已落地（2026-10-23）；编辑路径未迁移。**
+**已完成（2026-10-25）。**
 
 - `SIMPLE-DOCUMENT` 的所有编辑走 `WITH-DOCUMENT-TRANSACTION`；事务记录逆操作，
-  撤销/重做在 document 上（见 §2.6 的「现状」）。
-- 验收这一半：`dev/audits/check-document-transaction.lisp`（46 项）—— 单编辑 = 一个
+  撤销/重做在 document 上（见 §2.7 的「现状」）。
+- 验收这一半：`dev/audits/check-document-transaction.lisp` —— 单编辑 = 一个
   撤销步、多编辑合成、嵌套、回滚、行内对象身份、替换、注解恢复、重做栈、历史上限、
-  跨 document 事务报错。
-- 已开始：缓冲区删除命令（`C-d`、`Backspace`、词/句/段、`C-k`、`C-w` 等）改走
+  跨 document 事务报错（项数以脚本输出为准）。
+- 已迁移：缓冲区删除命令（`C-d`、`Backspace`、词/句/段、`C-k`、`C-w` 等）改走
   `DOCUMENT-DELETE`；打字（`COM-INSERT-ITEM`）与 `C-o` 改走 `DOCUMENT-INSERT`。
   装饰平移也统一由那一层做（多 item 单位不再留旧位置；打字与粘贴现在用同一条字符串
   插入映射）。
@@ -446,33 +460,35 @@ decorations）。`code/base/fragment-buffer.lisp` 负责粘贴方向（fragment 
 
 ### Phase 5：chat document + 插件 API v2（聊天/帮助均已默认 document）
 
-Markdown 先做了**写入端 pilot**：`CHAT-MD-SERIALIZE-BLOCKS` 把解析出的块/run 写回
+Markdown 的**写入端与 mode codec** 已落地：`CHAT-MD-SERIALIZE-BLOCKS` 把解析出的块/run 写回
 Markdown（属性→规范标记、连续代码行→一个围栏、表格对齐→分隔行），
 `check-chat-markdown` 用 parse→serialize→parse 验语义 round-trip。这是后续
 「document = 节点序列 + mode codec」的序列化半边；现在 `DOCUMENT-PARSE`/
 `DOCUMENT-SERIALIZE` 的 `:MARKDOWN` 方法把 Markdown 文本直接接成
 `MARKDOWN-DOCUMENT`（块 + 展平节点 + 源文本）；`:markdown-canonical` 可忽略
-`:source` 规范化写回。尚未接到 buffer 保存路径。
+`:source` 规范化写回。已经通过 Markdown 插件的 `before-save-hook` 与
+「Normalize Markdown buffer」命令接到保存路径。
 
 - 聊天消息变成 message node；流式回答是 document 追加/替换。
-  **已开始（2026-10-23）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与
+  **已实现（2026-10-25）**：`eikonal.chat` 有 `message-node`（block，`:MESSAGE`）与
   `chat-session-document`；`M-x show-chat-document` 把当前会话开成 document 窗口；
   消息正文按 Markdown 块拆成 text-run（粗体/斜体/代码落成 `:BOLD` / `:ITALIC` /
   `:CODE` 节点属性，由渲染器翻成 CLIM 样式）；会话正在流式生成时，live-reasoning 与
   live-answer 各以一条 `:LIVE T` 的 message-node 追加在投影末尾（思考在前，不写进消息
   序列）；非正文种类的角色行带种类标签，消息行还带本地 `HH:MM`；删除线/链接属性保留到
 text-run（链接蓝色、删除线画横线）；表格行用 `│` 分隔条拼起来。快捷键：`C-c v` 当前
-  缓冲区、`C-c d` 聊天会话、`C-c h` 帮助。面板仍按旧路径画。
+  缓冲区、`C-c d` 聊天会话、`C-c h` 帮助。聊天面板默认用 document view，旧的富文本/
+  折叠视图保留为 `C-c C-d` 回退。
 - ~~`eikonal.api` 暴露 node/fragment/renderer/document 命令~~（已完成 2026-10-23：
   公共 API v2 导出节点/文档/位置/注解/片段/事务/撤销、缓冲区桥与 `NODE-METRICS` /
   `RENDER-NODE` / `DRAW-DOCUMENT`；v1 清单兼容）。
-- Markdown 从行级 text style 升级到 text-run + annotation。
+- 聊天消息的 Markdown 已 run 化；编辑器 Markdown 插件仍以行级 decoration 为主，
+  还没有整体换成 text-run + annotation。
 - 验收：Markdown/公式/图片在聊天和编辑区用同一套 renderer。
 
-剩下的是让聊天**面板**消费 message node，以及把 Markdown 的行级样式整体换成
-text-run + annotation（消息 document 这一路已经 run 化，live 思考/答复也会作为节点
-出现）；
-API 与 message-node/会话 document 已落地，Phase 5 仍未完成。
+聊天面板已经消费 message-node；剩下的是把面板的折叠/选择完全建到节点坐标上，以及
+把编辑器 Markdown 插件的行级样式整体换成 text-run + annotation。API、message-node、
+会话 document 与聊天/帮助的默认 document view 都已落地，Phase 5 的这两项是后续打磨。
 
 ## 7. 与现有代码的映射
 
@@ -506,21 +522,6 @@ API 与 message-node/会话 document 已落地，Phase 5 仍未完成。
 - 非 Cluffer 的 document 后端。
 - 文档级协同编辑 / CRDT。
 - 把 view state 持久化进 `.eik`。
-
-## 10. 批准后的第一步
-
-第一步不是改 GUI，而是：
-
-1. ~~建 `eikonal.document` 与协议测试~~（已完成 2026-10-23）；
-2. ~~让 `standard-buffer` 实现 `document-fragment`~~（已完成：投影 +
-   `BUFFER-FRAGMENT`，跨行切片、注解裁剪与重定基都有测试；后来写半边也补上了：
-   `DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 落到 Cluffer 编辑）；
-3. ~~把 kill-ring 改成 fragment 环，跑通跨缓冲区复制公式/富文本~~（已完成
-   2026-10-23：`check-kill-ring` 66 项）。
-
-接下来是 Phase 2（annotation 与 `.eik`）。
-
-这三步完成后，再决定是否进入 renderer 统一。
 
 ---
 

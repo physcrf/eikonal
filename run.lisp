@@ -22,23 +22,26 @@
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
 
-;;; Extensions are not part of the core and are loaded only on explicit demand
-;;; (see EIKONAL.EXTENSIONS.ASD).  The default build has no syntax analyzer and
-;;; no language-specific command; right now there is no default extension
-;;; either, since the Common Lisp support was removed from the tree.
-(format t "~&=== 扩展（默认不加载）===~%")
-(dolist (name '("eikonal.extensions"
-                "eikonal.api"
-                "eikonal.math"
-                "eikonal.rich-text"
-                "eikonal.image"
-                "eikonal.markdown"
-                ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
-                ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
-                "eikonal.chat.harness"))
-  (let ((system (asdf:find-system name nil)))
-    (format t "  ~a -> ~a~%" name
-            (if system (asdf:system-source-directory system) :NOT-FOUND))))
+;;; These are built-in systems shipped in this checkout, not third-party
+;;; extensions.  The plugin framework / public API / plugins are still loaded
+;;; only on demand (see EIKONAL.EXTENSIONS.ASD); the chat backend is loaded
+;;; when EIKONAL_CHAT=1.  Print that distinction instead of calling them all
+;;; "extensions (not loaded by default)".
+(format t "~&=== 内置系统（随仓库提供；扩展与后端按需加载）===~%")
+(dolist (entry '(("eikonal.extensions" . "插件管理器")
+                 ("eikonal.api" . "插件公共 API")
+                 ("eikonal.math" . "内置插件")
+                 ("eikonal.rich-text" . "内置插件")
+                 ("eikonal.image" . "内置插件")
+                 ("eikonal.markdown" . "内置插件")
+                 ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
+                 ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
+                 ("eikonal.chat.harness" . "聊天后端，EIKONAL_CHAT=1 时加载")))
+  (destructuring-bind (name . label) entry
+    (let ((system (asdf:find-system name nil)))
+      (format t "  ~a -> ~a  ; ~a~%" name
+              (if system (asdf:system-source-directory system) :NOT-FOUND)
+              label))))
 
 (handler-bind ((warning #'muffle-warning))
   (handler-case

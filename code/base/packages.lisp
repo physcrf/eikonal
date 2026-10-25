@@ -77,8 +77,8 @@
    #:*undo-touched-buffers*
    #:*undo-direction*
    ;; Kill ring: the Emacs-style global store for kills and copies (see
-   ;; KILL-RING.LISP).  The ring is plain text; the commands that fill and drain
-   ;; it live in the GUI layer.
+   ;; KILL-RING.LISP).  Entries are document fragments, each optionally carrying
+   ;; origin records (buffer, mode, line/column) so a kill can be traced back.
    #:*kill-ring*
    #:*kill-ring-index*
    #:+kill-ring-max+
@@ -90,6 +90,8 @@
    #:kill-ring-contents
    #:kill-ring-current
    #:kill-ring-current-text
+   #:kill-ring-current-origin
+   #:kill-ring-current-origins
    #:kill-ring-push
    #:kill-ring-rotate
    #:kill-ring-reset
@@ -99,6 +101,23 @@
    #:*kill-ring-yank-buffer*
    #:*kill-ring-yank-start*
    #:*kill-ring-yank-end*
+   ;; A kill's provenance: where the fragment came from, and the GUI hook that
+   ;; jumps back to it (see KILL-RING.LISP).
+   #:kill-ring-origin
+   #:kill-ring-origin-p
+   #:make-kill-ring-origin
+   #:kill-ring-origin-buffer
+   #:kill-ring-origin-name
+   #:kill-ring-origin-path
+   #:kill-ring-origin-mode
+   #:kill-ring-origin-start
+   #:kill-ring-origin-end
+   #:kill-ring-origin-start-line
+   #:kill-ring-origin-start-column
+   #:kill-ring-origin-end-line
+   #:kill-ring-origin-end-column
+   #:kill-ring-origin-description
+   #:open-kill-ring-origin
    ;; Fragments back into a buffer (see FRAGMENT-BUFFER.LISP): a paste inserts a
    ;; fragment's nodes as items and its annotations as decorations.
    #:insert-fragment

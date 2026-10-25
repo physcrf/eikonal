@@ -25,8 +25,8 @@ CLIM fork 上，渲染后端是 SDL2。
 ```
 
 元素只有三类：字符串（文本）、`:line`（换行）、对象。**对象写成它自己的构造函数名
-（带包名）加参数**，这件事由 CL 标准的 `make-load-form` 给出：给公式、富文本各写一个
-方法就够（颜色与文本样式 CLIM 自己就有）。所以 `(load "x.eik")` 能跑，
+（带包名）加参数**，这件事由 CL 标准的 `make-load-form` 给出：公式、富文本、图片与链接
+各有自己的方法（颜色与文本样式 CLIM 自己就有）。所以 `(load "x.eik")` 能跑，
 `eikonal.base:load-document` 跑完把那个页面交给你。`C-x C-f` 找文件、`C-x C-s` 保存、
 `C-x C-w` 另存、`C-x b` 按名字切缓冲区（TAB 补全），`C-M-O` 打开一条路径 —— 目录开成只记路径的锚点标签页，文件把正文读进来
 （打开一个 `.eik` 就是跑它，与打开一个 `.lisp` 一样，只该打开信得过的文件）。
@@ -35,19 +35,25 @@ CLIM fork 上，渲染后端是 SDL2。
 环是**整个编辑器一份**，在 A 缓冲区剪的正文能到 B 缓冲区粘。连续 `C-k` / `M-d` 接成环里
 同一条，`C-d` / `Backspace` 这类普通删除不进环；`C-M-w`（Append Next Kill）因为那个手势
 已经是关缓冲区，只留在 M-x 里。环顶同步到系统剪贴板，聊天窗格里 `C-c C-w` 复制的正文也进
-同一个环。
+同一个环。从缓冲区剪下的片段还记着**来源**（源缓冲区、当时的模式、行:列与文件路径）：
+`C-c C-y` 打开 kill-ring 查看器，每条列出预览与来源，点来源可跳回原缓冲区/模式/位置，
+在公式、图片、富文本混用的不同模式之间查阅时不必自己记原处。
 
 在此之上有**对象**这个概念：目录与文件都是对象，每个对象可以展示为一个标签页，也都
 接通一个 AI 聊天框。AI 管理的地方就是它被打开的地方，目录就在该目录上、文件就在它
 所在的目录上（eikonal 不列目录，AI 要看哪份文件自己读）。**开窗默认只显示聊天面板**
 （Trae solo 的构型：整幅窗口就是那条对话与下面的输入框），不开新窗口，永远显示**当前
-标签页**的那条对话；`C-x e` 把右侧那块编辑区开出来 / 收回去，收着的时候字直接进输入框，
-开着的时候面板回到窗口左侧、与文本编辑并排。
+标签页**的那条对话；聊天列顶上不是菜单栏，是 **AI 状态栏**（身份 / 模式 / 模型 /
+子代理 / 后台任务 / 回合状态，2026-10-22 起替代菜单栏，见
+[ai-status-bar.lisp](code/gui/clim-esa/ai-status-bar.lisp)）。`C-x e` 把右侧那块编辑区
+开出来 / 收回去，收着的时候字直接进输入框，开着的时候面板回到窗口左侧、与文本编辑并排。
 面板下头是**输入框**：点它或 `C-M-R` 直接写，光标/退格/移动/多行走编辑器现成命令，
 回车发出；`Escape` 开/收编辑区，编辑区里 `Escape` 开/收聊天面板，`M-方向键` 在输入框、
-对话区、编辑区之间搬焦点。**对话区是唯一的聊天窗格**（旧的独立消息面板已删）：带样式的
-富文本，正式回答铺开，思考/工具调用/工具结果折成「图标 + 标题 · 摘要」一行，Markdown、
-用户淡蓝气泡、报错红都照 dsh web；点它或 `C-c C-p` 获得焦点，`↑`/`↓`/`←`/`→` 移动，
+对话区、编辑区之间搬焦点。**对话区是唯一的聊天窗格**（旧的独立消息面板已删），默认是
+**document 视图**：每条消息一个 `message-node`，正式回答铺开，思考/工具调用/工具结果
+折成「图标 + 标题 · 摘要」一行，Markdown、用户淡蓝气泡、报错红都照 dsh web；
+`C-c C-d` 切回旧的富文本/折叠视图，`M-x show-chat-document` 可把当前会话开成独立的
+document 窗口。点对话区或 `C-c C-p` 获得焦点，`↑`/`↓`/`←`/`→` 移动，
 `C-SPC` / `Shift+方向键` / 鼠标拖选，`C-c C-w` 复制、`C-x h` 全选、`Tab` 翻折、
 `C-c C-u/n/e` 翻页，`Escape` 取消选区再回输入框。`C-s` / `C-r` 是字面量增量搜索（输入框
 有字搜输入框，空着搜对话历史），`C-x t` 全部展开/收起，`C-c C-c` 请求打断回合；对话区底部
@@ -120,6 +126,15 @@ harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)
 `RET` 跟随、`l` / `r` 前进后退、`s` 看源码、`q` 关闭。设计见
 [documentation/help-system.md](documentation/help-system.md)。
 
+## M-x：smex 风格的选择器
+
+`M-x` 不走普通的前缀补全，而是按 Emacs smex 的习惯选命令：候选按**最近使用 + 使用次数
++ 匹配质量**排序，前缀 / 子串 / 字符按顺序出现（fuzzy）都算命中，当前候选旁边显示它的
+按键（如 `C-x C-s`）。可打印字符收窄查询，`TAB` 把当前候选填进查询，`C-n`/`C-p` 或
+上下键换候选，`RET` 执行，`Escape`/`C-g` 取消；空查询 `RET` 执行最近一条。历史与计数
+保存在状态目录的 `smex.sexp`（`EIKONAL_STATE_DIR` 可改），下次启动还在。实现见
+[`smex.lisp`](code/gui/clim-esa/smex.lisp)，命令的参数仍由原来的逐项读取逻辑处理。
+
 ## 目录与部件
 
 | 路径 | 来源 | 作用 |
@@ -165,12 +180,23 @@ harness 的档位见 [cl-deepseek-harness/log.md](../cl-deepseek-harness/log.md)
   [`chat-status.lisp`](code/gui/clim-esa/chat/chat-status.lisp)、命令表与按键在
   [`chat-commands.lisp`](code/gui/clim-esa/chat/chat-commands.lisp)、窗口销毁清理在
   [`chat-lifecycle.lisp`](code/gui/clim-esa/chat/chat-lifecycle.lisp)、用户消息/实时思考/
-  Markdown 等富内容渲染在 [`chat-render.lisp`](code/gui/clim-esa/chat/chat-render.lisp)。
+  Markdown 等富内容渲染在 [`chat-render.lisp`](code/gui/clim-esa/chat/chat-render.lisp)，
+  对话区的富文本/折叠视图在
+  [`chat-transcript-view.lisp`](code/gui/clim-esa/chat/chat-transcript-view.lisp)、
+  text-run 绘制在
+  [`chat-transcript-render.lisp`](code/gui/clim-esa/chat/chat-transcript-render.lisp)；
+  聊天列顶上的 AI 状态栏在
+  [`ai-status-bar.lisp`](code/gui/clim-esa/ai-status-bar.lisp)，行首/工具图标线稿在
+  [`chat-icons.lisp`](code/gui/clim-esa/chat/chat-icons.lisp)、运行状态鲸鱼帧数据在
+  [`chat-whale-frames.lisp`](code/gui/clim-esa/chat/chat-whale-frames.lisp)。
   [`questions.lisp`](code/gui/clim-esa/chat/questions.lisp) 是模型问人时的那一问答（问题与
   选项框画在面板上，`↑` / `↓` 挪高亮、回车选，见上面聊天那一节）。
   [`help.lisp`](code/gui/clim-esa/help.lisp) 是帮助系统：帮助缓冲区、可点的 CLIM
   presentation 链接、`C-h` 一族与 `apropos` / `where-is` / `view-lossage`；帮助模式的
-  按键也在这里绑。
+  按键也在这里绑。[`kill-ring-view.lisp`](code/gui/clim-esa/kill-ring-view.lisp) 是
+  `C-c C-y` 打开的 kill-ring 查看器：片段预览、来源缓冲区/模式/位置，点来源跳回去。
+  [`smex.lisp`](code/gui/clim-esa/smex.lisp) 是 M-x 的 smex 选择器：历史/计数排序、
+  fuzzy 匹配、按键显示与状态文件。
 * [`code/chat/`](code/chat) 聊天。`eikonal.chat` 是语言中立的会话模型与后端协议，
   自带一个不发请求的假后端；[`code/chat/harness/`](code/chat/harness) 是可选的
   `eikonal.chat.harness`，把隔壁的 harness 同进程接进来（一个工作目录一棵树，一次对话一个
@@ -327,7 +353,8 @@ document 模型（节点、位置、注解、片段、事务/撤销）与渲染�
 
 ## 测试与验证
 
-审计不开窗，结论以 `@@@` 行输出；全跑用 `dev/audits/` 下的 55 个 `check-*.lisp`：
+审计不开窗，结论以 `@@@` 行输出。`dev/audits/` 下有 62 个 `check-*.lisp`；
+`./dev/check-all.sh --full` 跑其中 17 个（19 阶段），其余按需单独跑：
 
 ```sh
 cd dev/audits && sbcl --non-interactive --load check-math-forms.lisp
@@ -338,8 +365,8 @@ cd dev/audits && sbcl --non-interactive --load check-math-forms.lisp
 `SDL_VIDEODRIVER=offscreen` 或真 X。约定与坑见 [dev/README.md](dev/README.md)。
 
 风格检查：`python3 tools/check-style.py`。结构门禁：`./dev/check-all.sh`（`--full` 另跑
-聊天/编辑器/图片/转录/搜索/帮助/插件审计）。当前验证状态与已知缺口见
-[documentation/local-progress.md](documentation/local-progress.md)。
+17 个审计：document、渲染、事务、聊天、isearch、help、插件、Markdown、kill-ring、smex 等）。
+当前验证状态与已知缺口见 [documentation/local-progress.md](documentation/local-progress.md)。
 
 ## 许可
 

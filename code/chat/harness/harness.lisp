@@ -9,7 +9,7 @@
 ;;;              文件编辑、shell、检索、skills、计划、目标……，也就是 harness 的「标准模式」。
 ;;;              挂 goal-round-driver，模型建了 armed goal 之后回合结束会自动续跑。
 ;;;              eikonal 另外用驱动的 EXTRA-ROWS 接缝补挂 subagent 一族（`subagent` /
-;;;              `subagent_fork` / `send_message` / `interrupt_agent` / `list_agents`），
+;;;              `subagent_fork` / `send_message` / `interrupt_agent` / `list_agents` 等工具），
 ;;;              见 INSTALL-DELEGATION-ROWS。workflow 那边 port 没有上游的 JS engine；
 ;;;              eikonal 补的是**原生顺序 workflow**（`workflow` 工具，见 RUN-WORKFLOW），
 ;;;              不是 dsh 的脚本运行时。
@@ -405,8 +405,8 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
         (error "workflow: each step needs a non-empty \"prompt\" string"))
       (list :prompt prompt
             :label (and (stringp label) (plusp (length label)) label)
-            ;; An absent member defaults to true; an explicit JSON false must stay
-            ;; false, which is why presence is read rather than the value alone.
+            ;; 成员缺席时默认为真；显式 JSON false 必须保持 false，所以这里读
+            ;; 「有没有这个键」而不是键的值。
             :use-previous (if present (and use-previous t) t)))))
 
 (defun %workflow-output-text (value)
@@ -433,11 +433,10 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                                (ignore-errors
                                  (eikonal.harness.core.agent:agent-ctx parent))))
                          (and agent-ctx
-                              ;; The tool runs in the Agent's scoped context, whose
-                              ;; own lookup only resolves its declared inject list;
-                              ;; the subagent runtime is a Host service, so read it
-                              ;; from the root (same convention as tool-subagent's
-                              ;; %CONTEXT-GET-OPTIONAL).
+                              ;; 工具在 Agent 的 scoped context 里跑，它自己的查找
+                              ;; 只解析声明过的 inject 列表；subagent runtime 是
+                              ;; Host 服务，所以从根上下文读（与 tool-subagent 的
+                              ;; %CONTEXT-GET-OPTIONAL 同一个约定）。
                               (cordis:context-get
                                (cordis:context-root agent-ctx)
                                eikonal.harness.subagent.subagent:+subagents-service-name+
@@ -1620,8 +1619,8 @@ EMIT-TURN-ROWS）：面板照它挑图标与标题（见 CHAT-MESSAGE-DISPLAY-CA
                                      (getf row :name)
                                      (or (getf row :arguments) ""))
                              :kind :tool-call
-                             ;; 工具名带给面板：它照名字挑图标与标题（见
-                             ;; CHAT-MESSAGE-DISPLAY-CATEGORY）。
+                             ;; 工具名带给面板：它照名字挑图标与标题
+                             ;; （见 CHAT-MESSAGE-DISPLAY-CATEGORY）。
                              :tool-name (or tool-name (getf row :name))))
     (:tool-result
      (chat:make-chat-message :assistant (getf row :text)
@@ -1776,7 +1775,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 ;;; 窗口顶上那条状态栏要显示身份、模式、模型、子代理、后台任务（见 GUI 的
 ;;; AI-STATUS-BAR.LISP）。身份来自 system prompt 里的 persona 前缀 —— 用户说的
 ;;; 「prompt 里面给 AI 的身份提示词」就是它；eikonal 的缺省值是
-;;; +EIKONAL-PERSONA-PREFIX+（「You are a Lisp master.」）。
+;;; +EIKONAL-PERSONA-PREFIX+（英文原文「You are a Lisp master.」）。
 
 (defvar *status-identity-cache* (make-hash-table :test #'eq :weakness :key)
   "会话 → 身份短标签。persona 在一个会话里不变；ASSEMBLE 要跑一遍 prompt provider，

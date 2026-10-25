@@ -158,15 +158,10 @@ which is a list as returned by LINE-DECORATION-LIST."
 ;;; Keeping decorations correct while the buffer is edited.
 ;;;
 ;;; A decoration is a span of (line, column) positions, so editing the text moves
-;;; it.  These two functions are the arithmetic of that; the commands that edit
-;;; single items inside a line call them (see INSERT-TABLE.LISP and
-;;; DELETE-TABLE.LISP).  What is not covered yet: an edit that adds or removes
-;;; *lines* (typing Return, deleting one), which would also move the decorations
-;;; of the lines below, and deletions that span lines.  Those are left alone
-;;; rather than moved wrongly, and are listed in documentation/rich-text.md.
-;;;
-;;; Only decorations that lie entirely on one line are adjusted; a decoration
-;;; spanning several lines is left untouched.
+;;; it.  The mapping functions below cover single-item insertion and deletion,
+;;; string / multi-line insertion, region deletion, and line split / join.  The
+;;; editing commands reach them through the document adapter; a caller that
+;;; maintains its own spans can use the same arithmetic.
 
 (defun adjust-decorations-for-insertion (buffer line-number column count)
   "Move and grow the decorations of LINE-NUMBER as COUNT items are inserted at
@@ -284,17 +279,24 @@ reached past it moves with it."
   buffer)
 
 (defun map-position-after-string-insertion (line column insertion-line
-                                            insertion-column text)
+                                            insertion-column text
+                                            &key (advance t))
   "Where (LINE, COLUMN) ends up when TEXT is inserted at INSERTION-LINE/COLUMN.
 
 An endpoint before the insertion point does not move; an endpoint at or after it
-moves past the inserted text.  That is the same rule as
-ADJUST-DECORATIONS-FOR-INSERTION: typing at a span's start leaves the new text
-outside, typing inside it grows the span."
+moves past the inserted text.  With ADVANCE NIL an endpoint exactly at the
+insertion point stays before the text instead.
+
+Span mapping uses ADVANCE T for the start and NIL for the end: typing at a
+span's start leaves the new text outside, typing inside grows the span, and
+typing at its end also stays outside.  That is the rule
+ADJUST-DECORATIONS-FOR-INSERTION and MAP-ANNOTATION-AFTER-INSERTION use."
   (let ((newlines (count #\Newline text)))
     (cond ((< line insertion-line) (values line column))
           ((> line insertion-line) (values (+ line newlines) column))
-          ((< column insertion-column) (values line column))
+          ((or (< column insertion-column)
+               (and (not advance) (= column insertion-column)))
+           (values line column))
           (t (let* ((last-newline (position #\Newline text :from-end t))
                     (tail-length  (if last-newline
                                       (- (length text) (1+ last-newline))
@@ -334,15 +336,34 @@ insertion mapping above."
 (defun adjust-decorations-for-string-insertion (buffer line-number column text)
   "Move the decorations as TEXT (which may contain newlines) is inserted at
 LINE-NUMBER/COLUMN.  YANK uses this: a pasted paragraph moves the decorations of
-the lines below just like typing Return would."
+the lines below just like typing Return would.
+
+The two endpoints are mapped separately: the start advances past the inserted
+text at the insertion point, the end stays before it.  That keeps text typed or
+pasted at a span's end outside the span, the same rule
+ADJUST-DECORATIONS-FOR-INSERTION applies to single items."
   (unless (typep buffer 'decorated-buffer-mixin)
     (return-from adjust-decorations-for-string-insertion buffer))
-  (map-decorations buffer
-                   (lambda (line column*)
-                     (map-position-after-string-insertion line column*
-                                                          line-number column text)))
-  (note-decoration-change buffer line-number)
-  buffer)
+  (let ((result '()))
+    (dolist (decoration (decorations buffer))
+      (multiple-value-bind (start-line start-column)
+          (map-position-after-string-insertion
+           (decoration-start-line decoration)
+           (decoration-start-column decoration)
+           line-number column text :advance t)
+        (multiple-value-bind (end-line end-column)
+            (map-position-after-string-insertion
+             (decoration-end-line decoration)
+             (decoration-end-column decoration)
+             line-number column text :advance nil)
+          (when (or (< start-line end-line)
+                    (and (= start-line end-line) (< start-column end-column)))
+            (push (%make-decoration start-line start-column end-line end-column
+                                    (decoration-attributes decoration))
+                  result)))))
+    (setf (decorations buffer) (nreverse result))
+    (note-decoration-change buffer line-number)
+    buffer))
 
 (defun adjust-decorations-for-region-deletion (buffer start-line start-column
                                                end-line end-column)

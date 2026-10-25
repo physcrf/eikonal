@@ -310,12 +310,18 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 Otherwise the link is copied to the kill ring.")
 
 (defun document-window-open-link (link)
-  "Open LINK: run *OPEN-LINK-FUNCTION*, or copy it to the kill ring."
-  (if *open-link-function*
-      (funcall *open-link-function* link)
-      (progn
-        (base:kill-ring-push link)
-        (mini:display-message "链接已复制：~a" link)))
+  "Open LINK: jump to a kill origin, run *OPEN-LINK-FUNCTION*, or copy it.
+
+A kill-ring entry can put a KILL-RING-ORIGIN object in a text run's :LINK
+attribute (see KILL-RING-VIEW.LISP); that object is not a URL, so it is
+dispatched to the GUI's OPEN-KILL-RING-ORIGIN instead of the string handler."
+  (cond ((typep link 'base:kill-ring-origin)
+         (base:open-kill-ring-origin link))
+        (*open-link-function*
+         (funcall *open-link-function* link))
+        (t
+         (base:kill-ring-push link)
+         (mini:display-message "链接已复制：~a" link)))
   link)
 
 (defun document-window-link-at (pane x y)

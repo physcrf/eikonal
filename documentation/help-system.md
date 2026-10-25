@@ -1,6 +1,6 @@
 # 帮助系统（仿 Emacs 的 C-h）：设计
 
-> 2026-10-23。这份文档只讲帮助系统本身：帮助缓冲区、主题与链接、按键、命令如何发现，
+> 2026-10-25。这份文档只讲帮助系统本身：帮助缓冲区、主题与链接、按键、命令如何发现，
 > 以及审计覆盖到哪里。命令系统、模式系统各自的文档见 `mode-system.md` 等。
 
 ## 0. 一句话
@@ -39,6 +39,10 @@
 * `help-link-spans`：本页所有链接的坐标与目标，按起点排序。
 
 `make-help-buffer` 造一块空缓冲区，设成 `help-mode`，并打开 `base:read-only-mode`。
+**2026-10-25 起帮助默认展示在 document 窗口里**：`*HELP-DOCUMENT-VIEW-P*` 初值是 T
+（`help.lisp`），`HELP-SHOW-TOPIC` 把同一份帮助内容画进只读 document 窗口；缓冲区仍照
+旧构造，`C-h` 的命令与链接处理不变。审计/旧测试可以把 `*HELP-DOCUMENT-VIEW-P*` 绑成
+NIL，走回原来的 in-buffer 按键路径。
 `HELP-RENDER-OUTPUT` 拿 `BASE:*ALLOW-READ-ONLY-EDIT*` 清空、重写正文，再沿 `HELP-SPAN`
 补上装饰：
 
@@ -144,4 +148,4 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 ```
 
-2026-10-23 的结果：45 项检查全部通过。
+2026-10-25 现跑：48 项检查全部通过（项数以脚本输出为准）。

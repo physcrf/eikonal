@@ -1,5 +1,7 @@
-;;; 纯文本 view：把 fundamental-syntax 的分析器当输出历史，逐行实测宽度与高度做
-;;; 布局和增量重绘，并允许扩展用 text-style-function 给某行换字体。
+;;; The plain-text view: uses the fundamental-syntax analyzer as its output
+;;; history, measures each line's width and height for layout and incremental
+;;; redraw, and lets an extension give a line another font via
+;;; TEXT-STYLE-FUNCTION.
 (cl:in-package #:eikonal.editor.fundamental-view)
 
 ;; Whether a pane draws a caret is an application question (the chat input box only
@@ -41,7 +43,7 @@
    (%painted-width :initform nil :accessor painted-width)
    (%painted-style :initform nil :accessor painted-style)
    (%painted-bottom :initform nil :accessor painted-bottom)
-   ;; 这个 view 看过的装饰变化版本号；见 BASE:CONSUME-DECORATION-CHANGE。
+   ;; Decoration change serial this view last saw; see BASE:CONSUME-DECORATION-CHANGE.
    (%decoration-change-seen :initform nil :accessor decoration-change-seen)))
 
 (defmethod eikonal.clim:output-record-count ((record output-history))
@@ -1257,15 +1259,20 @@ the item it is on."
                                  caret-width (+ ascent descent))))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 补全候选框（M2）
+;;; Completion candidate overlay (M2)
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 画在光标下面（下面放不下就翻到上面），不占布局、不开新窗格：会话和候选都在
-;;; BASE 的 `COMPLETION-SESSION` 里，这一层只负责用行/列的像素几何把它摆出来。
+;;; Drawn under the caret (above it when there is no room below), without taking
+;;; part in layout or opening a new pane: the session and the candidates live in
+;;; BASE's `COMPLETION-SESSION`; this layer only places them using the pixel
+;;; geometry of lines and columns.
 ;;;
-;;; 重画策略：会话每次变化，COMPLETION.LISP 都让整个窗格 `DISPATCH-REPAINT` 一次。
-;;; 背景会把旧框擦掉，REPLAY 再画新框；候选框因此不需要自己记「上次画在哪」。
-;;; 代价是会话期间每按一次键重画一屏（几十行），M2 先要正确，收窄到矩形是后话。
+;;; Redraw strategy: whenever the session changes, COMPLETION.LISP asks the whole
+;;; pane to `DISPATCH-REPAINT`.  The background wipes the old box and REPLAY draws
+;;; the new one, so the overlay does not need to remember where it was last
+;;; drawn.  The cost is one screen (a few dozen lines) per keystroke while the
+;;; session is open; M2 starts with correctness, narrowing to a rectangle comes
+;;; later.
 
 (defparameter +completion-overlay-max-rows+ 8)
 (defparameter +completion-overlay-padding+ 6)
@@ -1293,7 +1300,8 @@ the item it is on."
       (let* ((items (base:completion-session-items session))
              (pending (and (base:completion-session-pending session)
                            (null items)))
-             ;; 异步源还没交结果：画一行「…」，让「正在查找」有个看得见的位置。
+             ;; The async source has not answered yet: draw one "…" row so
+             ;; "searching" has a visible place.
              (display-items (if pending (list "…") items))
              (count (length display-items))
              (index (base:completion-session-index session))
@@ -1799,7 +1807,8 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
             (eikonal.clim:medium-clear-area medium left painted-end right old-bottom)
             (forget-fingerprints-from analyzer (line-at-y analyzer stream painted-end))))
         (setf (painted-bottom analyzer) painted-end)
-        ;; 补全候选框最后画：它压在正文之上，且每次会话变化都会整块重画。
+        ;; Draw the completion overlay last: it sits above the text and is
+        ;; redrawn whole whenever the session changes.
         (draw-completion-overlay stream)))))
 
 (defmethod eikonal.clim:bounding-rectangle* ((history output-history))

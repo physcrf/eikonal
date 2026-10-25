@@ -1194,8 +1194,8 @@ echo 后端）就只写目录。
            (chat-transcript-document-text-boxes pane)))
 
 (defun chat-document-box-x-at (box offset)
-  (destructuring-bind (index start end x y width height line text) box
-    (declare (ignore index y height line text))
+  (destructuring-bind (index start end x y width height line text &optional link) box
+    (declare (ignore index y height line text link))
     (let ((length (max 1 (- end start))))
       (+ x (* width (/ (- offset start) length))))))
 
@@ -1210,8 +1210,8 @@ echo 后端）就只写目录。
            (box (chat-document-box-at-position pane old))
            (new old))
       (when box
-        (destructuring-bind (index start end x y width height line text) box
-          (declare (ignore x y width height text))
+        (destructuring-bind (index start end x y width height line text &optional link) box
+          (declare (ignore x y width height text link))
           (ecase direction
             (:left
              (setf new
@@ -1706,8 +1706,8 @@ echo 后端）就只写目录。
 (defun chat-document-text-box-at (pane x y)
   "Text box under pane coordinates (X, Y); Y is document-space after scroll."
   (find-if (lambda (box)
-             (destructuring-bind (index start end box-x box-y width height line text) box
-               (declare (ignore index start end width line text))
+             (destructuring-bind (index start end box-x box-y width height line text &optional link) box
+               (declare (ignore index start end width line text link))
                (and (<= box-x x (+ box-x width))
                     (<= box-y y (+ box-y height)))))
            (chat-transcript-document-text-boxes pane)))
@@ -1719,8 +1719,8 @@ echo 后端）就只写目录。
               (+ (- y +chat-transcript-vertical-margin+)
                  (chat-transcript-document-scroll pane)))))
     (when box
-      (destructuring-bind (index start end box-x box-y width height line text) box
-        (declare (ignore end box-y height line))
+      (destructuring-bind (index start end box-x box-y width height line text &optional link) box
+        (declare (ignore end box-y height line link))
         (let* ((length (length text))
                (fraction (if (plusp width) (/ (- x box-x) width) 0))
                (char (max 0 (min length (round (* length fraction))))))
@@ -1747,8 +1747,8 @@ echo 后端）就只写目录。
              (previous-index nil)
              (result '()))
         (dolist (box boxes)
-          (destructuring-bind (index start-offset end-offset x y width height line text) box
-            (declare (ignore x y width height))
+          (destructuring-bind (index start-offset end-offset x y width height line text &optional link) box
+            (declare (ignore x y width height link))
             (when (and (>= index (car start))
                        (<= index (car end)))
               (let* ((local-start (if (= index (car start))
@@ -1775,8 +1775,8 @@ echo 后端）就只写目录。
   (let ((start (if (chat-document-position< mark caret) mark caret))
         (end (if (chat-document-position< mark caret) caret mark)))
     (dolist (box (chat-transcript-document-text-boxes pane))
-      (destructuring-bind (index box-start box-end x y width height line text) box
-        (declare (ignore line text))
+      (destructuring-bind (index box-start box-end x y width height line text &optional link) box
+        (declare (ignore line text link))
         (when (and (>= index (car start))
                    (<= index (car end)))
           (let* ((local-start (if (= index (car start))
@@ -1796,8 +1796,8 @@ echo 后端）就只写目录。
 
 (defun chat-document-draw-caret (pane caret scroll)
   (dolist (box (chat-transcript-document-text-boxes pane))
-    (destructuring-bind (index box-start box-end x y width height line text) box
-      (declare (ignore line text))
+    (destructuring-bind (index box-start box-end x y width height line text &optional link) box
+      (declare (ignore line text link))
       (when (and (= index (car caret))
                  (<= box-start (cdr caret) box-end))
         (let* ((length (max 1 (- box-end box-start)))

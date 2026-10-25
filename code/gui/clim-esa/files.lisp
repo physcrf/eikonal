@@ -224,8 +224,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
       (unless had-file
         (setf (utils:name buffer)
               (unique-buffer-name
-               frame (base:object-name (base:make-object path :kind :file))))
-        (refresh-buffer-menu frame))
+               frame (base:object-name (base:make-object path :kind :file)))))
       (mini:display-message "已保存：~a" (namestring path))
       path)))
 

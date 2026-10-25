@@ -249,6 +249,11 @@
                 "BUFFER-FRAGMENT"
                 "INSERT-FRAGMENT"
                 "BUFFER-DOCUMENT-POSITION"
+                "DOCUMENT-FRAGMENT-ORIGINS"
+                "KILL-RING-ORIGIN"
+                "KILL-RING-CURRENT-ORIGIN"
+                "KILL-RING-ORIGIN-DESCRIPTION"
+                "OPEN-KILL-RING-ORIGIN"
                 "MESSAGE-NODE"
                 "CHAT-SESSION-DOCUMENT"
                 "OPEN-DOCUMENT-WINDOW"
@@ -266,6 +271,13 @@
   (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
            (and symbol (eq status :external)))))
+
+(let ((origin (eikonal.api:make-kill-ring-origin
+               :name "source" :mode "markdown"
+               :start-line 2 :start-column 4
+               :end-line 2 :end-column 9)))
+  (check "API kill 来源可构造并描述"
+         (search "source" (eikonal.api:kill-ring-origin-description origin))))
 
 (let ((document (eikonal.api:make-text-document "ab")))
   (eikonal.api:document-insert

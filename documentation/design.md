@@ -1,11 +1,10 @@
 # eikonal 设计框架与路线图
 
-> 2026-10-24。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
+> 2026-10-25。描述当前工作树的设计取舍与后续打算；插件系统 Phase 1 已落地，
 > document 模型 Phase 0–5 已落地：协议/缓冲区后端、kill ring fragment、注解读写与
 > `.eik`、renderer/Document 窗口、命令级事务与 document undo、聊天/帮助默认 document
 > 视图与 API v2。编辑区仍按 Cluffer 行画，是过渡；公共 API 已升到
-> v2（document/渲染器），细节状态以
-> [local-progress.md](local-progress.md) 和代码为准。
+> v2（document/渲染器），细节状态以代码和审计现跑结果为准（本文不硬编码项数）。
 >
 > **下一阶段的目标模型**见 [document-model.md](document-model.md)：document 是唯一的
 > 持久对象序列，GUI 是它的投影，kill-ring 存 fragment。本文 §6 的主线已经按这个方向
@@ -80,8 +79,9 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 
 上面是**现状**。目标模型已经在 `eikonal.base` 下面加了一层 `eikonal.document`（Phase 0
 已落地：纯节点/片段/注解协议，不依赖 CLIM/Cluffer）；`standard-buffer` 既是它的投影
-也是可写的 text 后端（insert/delete/replace 落到 Cluffer 编辑），但编辑命令还没改用它；
-迁移步骤见 [document-model.md](document-model.md) §5–§6。
+也是可写的 text 后端（insert/delete/replace 落到 Cluffer 编辑），编辑命令大多已改用它，
+表达式结构变换等少数旧路径仍直接驱动 text.editing；迁移步骤见
+[document-model.md](document-model.md) §5–§6。
 
 ### 2.1 分层职责
 
@@ -134,9 +134,15 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
 
 ### 3.4 编辑基础设施
 
-- **撤销/重做**：挂在 Cluffer 的四个原始编辑上，一条命令一组；装饰也进历史。
-- **kill ring**：整个编辑器一个环，`C-w/M-w/C-y/M-y`；环顶同步系统剪贴板。当前存字符串；
-  目标模型改为 `document-fragment`（见 [document-model.md](document-model.md) §3）。
+- **撤销/重做**：命令事务挂在 Cluffer 的四个原始编辑上，成功或出错都提交；命令级的
+  document 撤销栈优先，无 document 历史时回落到 Cluffer；装饰也进历史。
+- **kill ring**：整个编辑器一个环，`C-w/M-w/C-y/M-y`；环顶同步系统剪贴板。环里存
+  `document-fragment`（节点 + 注解），纯文本只是它的投影；从缓冲区剪下的片段还带
+  **来源**（源缓冲区、当时的模式、行:列、文件路径），`C-c C-y` 打开查看器，来源行可
+  点回原缓冲区/模式/位置（见 [document-model.md](document-model.md) §3）。
+- **M-x**：smex 风格选择器（`smex.lisp`）——最近使用/次数/匹配质量排序，前缀/子串/
+  fuzzy 匹配，候选旁显示按键；历史和计数存 `smex.sexp`。命令参数仍由
+  `extended-command.lisp` 逐项读。
 - **增量搜索**：`C-s/C-r` 字面量搜索，输入框为空时搜聊天历史。
 - **补全**：`completion-functions` provider 协议 + 浮层会话 + 同步/异步源。
 - **帮助**：`C-h` 一族，帮助缓冲区里的命令/变量/模式/源码都是 CLIM presentation。
@@ -256,6 +262,10 @@ Lisp 节点序列，GUI 只是按规则把它投影出来，面板操作按规�
   / `make-text-document`，`with-document-transaction` 与 `document-undo` / `-redo`。
 - **缓冲区 <-> document（v2）**：`buffer-fragment`、`insert-fragment`、
   `buffer-document-position`、`document-position-buffer-location`、`buffer-document-range`。
+- **kill 来源（v2，增补）**：`document-fragment-origins` / `fragment-with-origins`、
+  `make-kill-ring-origin`、`kill-ring-origin` 及其
+  buffer/name/path/mode/位置访问器、`kill-ring-origin-description`、
+  `kill-ring-current-origin` / `-origins`、`open-kill-ring-origin`。
 - **渲染器（v2）**：`render-context`、`node-metrics`、`render-node`、`draw-document`、
   `render-text` / `render-inline-object`。插件给新节点类加 `NODE-METRICS` /
   `RENDER-NODE` 方法即可。
@@ -285,8 +295,10 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - `markdown-mode`，命令表继承 `fundamental-table`。
 - `.md` / `.markdown` / `.mdown` / `.mkd` 自动关联。
 - 行级分类：ATX 标题、引用、无序/有序列表、围栏、分隔线。
-- 行级 text style：标题用 sans-serif bold large，引用用 serif italic，正文用 fix。
-- 这是 MVP：行内粗体/斜体/代码/链接、围栏内部状态留给下一遍 decoration。
+- 行级 text style：标题用 sans-serif bold large，引用用 serif italic，正文用 fix；
+  行内强调/代码/链接另有 decoration。
+- 行内标记、围栏内部和 Markdown document codec 都已接入；编辑器侧仍以行级
+  decoration 为主，没有整体换成 text-run + annotation（聊天消息已经是 run 化）。
 
 ### 4.7 Phase 1 已验证 / 已知边界
 
@@ -296,7 +308,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - 生命周期 initialize/teardown、加载失败状态、卸载/重新启用。
 - Markdown 模式与 `.md` 关联、卸载后取消关联。
 - `M-x list-plugins` / `load-plugin` / `unload-plugin`；真窗口探针 8/8。
-- `check-plugins` 61 项、`check-markdown` 14 项，均 0 失败；全量 `check-all.sh --full` 通过。
+- `check-plugins`、`check-markdown` 与 `check-all.sh --full` 通过（项数以脚本输出为准）。
 
 已知边界：
 
@@ -304,7 +316,8 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - 没有设置持久化。
 - 卸载不撤命令和键绑定。
 - 没有安装/更新/锁文件界面。
-- Markdown 只做行级；围栏内部、行内标记未做。
+- Markdown 编辑器侧仍以行级 decoration 为主；聊天消息已经 run 化，编辑器整体换成
+  text-run + annotation 还没做。
 - API v1 还是薄封装，后续只能加、不轻易删。
 
 ## 5. 当前状态矩阵
@@ -314,20 +327,20 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
 | 模式 major/minor/global | ✅ | 命令表/变量/钩子/自动选模式 |
 | 撤销/重做 | ✅ | 按命令分组，装饰进历史 |
-| kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解）；公式/图片/富文本跨缓冲区；系统剪贴板仍只走纯文本 |
+| kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源并跳回；系统剪贴板仍只走纯文本 |
 | 文件读写 / `.eik` | ✅ | 纯文本 + 可运行页面 |
 | 字面量增量搜索 | ✅ | `C-s/C-r`，缓冲区/聊天历史 |
-| query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`；isearch 14 项） |
+| query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`） |
 | 补全 provider / 浮层 / 异步源 | ✅ | LSP 客户端未接 |
 | 帮助 `C-h` | ✅ | Info 阅读器未做 |
 | 多窗口 / 分区 | ✅ | 真窗口探针 11/11、18/18 |
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘 |
 | 长会话增量重画 | ⚠ | 整段重放仍 1–2 秒量级 |
 | 四类对象 | ✅ | 显示/指认已通；复制粘贴走 document-fragment（保留公式/图片/富文本） |
-| 统一 document 模型 | ⚠ | Phase 0 ✅（协议 + 缓冲区 document 后端，读 + 写 + 167 项审计）、Phase 1 ✅（kill ring 片段 + 66 项审计）、Phase 2 ✅（注解读写 + `.eik` 从 document 层序列化 + 33 项审计）、Phase 3 ✅（renderer 注册表 + `DRAW-DOCUMENT`（按行块级排版 + 软换行）+ 编辑区共用绘制原语 + 27 项审计；只读 document 窗口 + 33 项审计（含跟随底部与 Home/End 导航）；插件列表、聊天面板与帮助都默认 document view（帮助开独立 document 窗口，`*HELP-DOCUMENT-VIEW-P*` 可退回缓冲区视图）；编辑区仍按 Cluffer 行画，是过渡）、Phase 4 ✅（`SIMPLE-DOCUMENT` 事务 + 46 项审计；缓冲区删除、打字、粘贴、`.eik`/对象插入、补全、大小写、空白命令与聊天输入已走 document 写路径；每个命令一个 document 事务，事务在 Cluffer 四个原始编辑上记录逆操作，成功/出错都提交，连续打字合并；C-_/重做走 document 栈，无 document 历史时回落到 Cluffer）、Phase 5 ✅（API v2 + message-node/会话 document + Markdown run 化 + 流式 live 节点（含 reasoning）+ 31 项审计；聊天面板默认消费节点（字符级光标/选区、方向键/行首行尾/按词/逐段、mark/全选、鼠标拖动、复制、折叠、isearch 高亮、Markdown 导出）；帮助 document 窗口支持链接与历史键；见 [document-model.md](document-model.md) |
+| 统一 document 模型 | ✅ | Phase 0–5 均已落地（项数以 `dev/audits/` 现跑为准）：协议 + 可读写缓冲区后端、kill ring fragment、注解读写与 `.eik`、renderer/Document 窗口、命令级事务与 document undo、聊天 / 帮助默认 document view、插件 API v2。编辑区仍按 Cluffer 行画，是过渡；聊天面板的折叠/选择与编辑器 Markdown 行级样式仍在打磨 |
 | 插件系统 Phase 1 | ✅ | 发现/清单/API 版本/生命周期/UI；公共 API v2 已加 document/渲染器 |
 | 插件系统 Phase 2 | ⛔ | 钩子归属/注册日志、依赖、设置、命令/键绑定清理 |
-| Markdown 插件 | ⚠ | 行级 MVP；行内标记未做 |
+| Markdown 插件 | ✅ | 行级模式 + 行内 decoration + document codec；编辑器整体 text-run 化未做 |
 | 其他语言插件 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ⚠ | 合成按键通过；真输入法未验 |
 | Info 阅读器 | ⛔ | 建议明确不做或最小化 |
@@ -338,18 +351,21 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 主线是 [document-model.md](document-model.md) 的 Phase 0–5；插件生态和日常体验并行，
 不改变主线顺序。**先让 document 成为唯一内容真相，再谈更多对象类型和插件。**
 
-### 6.1 主线：document 模型（Phase 0–2）
+### 6.1 主线：document 模型（Phase 0–5）
 
 1. **Phase 0 / 协议（已完成 2026-10-23）**：新增 `eikonal.document`
    （node/document/position/range/fragment/annotation），`standard-buffer` 实现文本后端的
-   投影；用户可见行为不变。协议审计 `check-document-model` 113 项（后来补上写半边，
-   扩到 167 项）。
+   投影；用户可见行为不变。协议审计 `check-document-model` 后来补上写半边并持续扩展
+   （项数以脚本输出为准）。
 2. **Phase 1 / fragment + kill-ring（已完成 2026-10-23）**：kill-ring 条目是
    `document-fragment` + 纯文本投影；`C-w/M-w/C-y/M-y` 支持混合文本、公式、图片、
    富文本。这是第一个闭环，也是“连续 Lisp 对象”最直接的验证。
 3. **Phase 2 / annotation 与 `.eik`（已完成 2026-10-23）**：`decorations` 收敛成
    annotation 协议（缓冲区可读/加/清注解）；富文本样式、`:presentation`、链接统一走
    span；`.eik` 从 document 的节点 + 注解序列化，纯文本是退化 document。
+
+Phase 3–5（renderer/Document 窗口、命令级事务与 document undo、聊天/帮助 document
+view 与 API v2）见 §6.3；项数以 `dev/audits/` 现跑为准。
 
 验收：`check-all.sh --full` 保持通过；新增协议测试；跨缓冲区复制公式/富文本；`.eik`
 往返不丢样式与对象。
@@ -359,8 +375,6 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 - **钩子归属 / 注册日志**：`retire-extension` 目前对清单里的每个 hook 调 `clear-hook`，
   会误清核心或其他插件挂上的函数。加载时记录归属，卸载时倒序撤销；命令用 CLIM 的
   `remove-command-from-command-table`，键绑定记录旧值并恢复。**正确性问题，优先修。**
-- **query-replace + 正则**：`M-%` / `C-M-%`，复用 isearch 的 offset↔line/column；
-  CL-PPCRE 已是依赖。
 - **长会话重画**：先 profile；把稳定消息前缀与实时尾巴分开缓存，再考虑 output record /
   `updating-output`。不要一上来重写 CLIM 渲染。
 - **IME 真键盘**：用 fcitx5/ibus 验 SDL_TEXTINPUT；不通再改 SDL2 后端。
@@ -368,14 +382,14 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 
 ### 6.3 后续：renderer / transaction / chat / 插件生态
 
-- **Phase 3 / renderer（第一步已完成 2026-10-23）**：`render-node` / `node-metrics`
+- **Phase 3 / renderer（已完成 2026-10-25）**：`render-node` / `node-metrics`
   注册表；编辑区的文本/对象绘制与 document 视图共用 `RENDER-TEXT` /
   `RENDER-INLINE-OBJECT`；`DRAW-DOCUMENT` 从节点序列直接画；`M-x show-document-window`
   开一个只读 document 窗口（源是缓冲区引用，不复制正文，带滚动）；块级排版与软换行
-  都进了 `DRAW-DOCUMENT`（窗口按窗格宽折行）。还没做：fundamental view 的布局仍按
-  Cluffer 行（共享的是绘制原语）；插件列表已经默认是 document 窗口（builder 每次从
-  注册表现建），聊天转录/帮助面板还没有。builder 窗口会周期性重画（聊天 document 因此能自动跟上流式回答并默认贴底；
-  手动滚走停止跟随，滚回底部恢复），静态缓冲区源仍按 `g`。
+  都进了 `DRAW-DOCUMENT`（窗口按窗格宽折行）。fundamental view 的布局仍按 Cluffer 行
+  （共享的是绘制原语）；插件列表、聊天面板与帮助都默认 document view。builder 窗口会
+  周期性重画（聊天 document 因此能自动跟上流式回答并默认贴底；手动滚走停止跟随，
+  滚回底部恢复），静态缓冲区源仍按 `g`。
 - **Phase 4 / transaction + undo（已完成）**：`SIMPLE-DOCUMENT` 的所有编辑走
   `with-document-transaction`；编辑区的**删除、打字、`.eik`/对象插入（含公式/图片/
   富文本）、补全、大小写、空白命令、yank-pop 与聊天输入**都走 document 写路径。
@@ -384,7 +398,7 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   （部分编辑仍可撤销），连续打字合并；`C-_`/`C-?` 优先走 `DOCUMENT-UNDO`/`REDO`，
   没有 document 历史时回落到 Cluffer。表达式结构变换/transpose 的写路径仍是旧的，
   但它们的原始编辑也进命令事务，撤销同样覆盖。
-- **Phase 5 / chat document + API v2**：公共 API 已升到 v2（document 模型 + 渲染器协议 +
+- **Phase 5 / chat document + API v2（已完成 2026-10-25）**：公共 API 已升到 v2（document 模型 + 渲染器协议 +
   缓冲区桥）；聊天消息包成 message-node，整个会话投影成 simple-document；聊天面板
   **默认**用这个 document 视图画（像素滚动/跟随底部/滚轮，`C-c C-d` 切回富文本/折叠
   视图），document 窗口仍可用 `M-x show-chat-document`。Markdown 的粗体/斜体/代码/
@@ -399,8 +413,10 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
   消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折成一行摘要，Tab 展开/收起选中消息；
   `C-s`/`C-r` 历史搜索在 document 模式下选中命中的消息，命中子串用字符选区高亮，
 并滚到它的框；
-  `C-c C-m` 把整段会话按 Markdown 复制到 kill ring（角色标题 + 各消息块）。剩下 help 面板的默认 document 化，以及把面板选择/折叠直接建在节点坐标上。
-- **插件生态**（排在 document Phase 0–2 之后）：依赖/版本、设置、`list-plugins` 完整化、
+  `C-c C-m` 把整段会话按 Markdown 复制到 kill ring（角色标题 + 各消息块）。剩下的是把
+  面板的折叠/选择完全建在节点坐标上，以及把编辑器 Markdown 的行级样式整体换成
+  text-run + annotation；聊天/帮助的默认 document view 已完成。
+- **插件生态**（排在 document 主线之后）：依赖/版本、设置、`list-plugins` 完整化、
   本地安装/锁文件/`reload-plugin`；网络索引最后做。
 
 ### 6.4 明确降级/不做
@@ -415,23 +431,25 @@ Markdown 插件本身只通过 API + CLIM 的公开绘图类型拿东西。
 
 ```sh
 ./dev/check-all.sh          # 结构 + 无窗构建（快）
-./dev/check-all.sh --full   # 另跑聊天、帮助、插件、Markdown 等审计
+./dev/check-all.sh --full   # 另跑 17 个审计（19 阶段：document、渲染、聊天、isearch、
+                            #   help、插件、Markdown、kill-ring、smex 等）
 python3 tools/check-style.py
 ```
 
 - 不开窗审计：`dev/audits/check-*.lisp`，结论以 `@@@` 行输出。
 - 真窗口探针：`dev/repl/test-*.lisp`、`check-live-*.lisp`、`probe-*.lisp`。
 - 每个新插件至少有一个审计；接口变更要更新 `check-plugins` 的 API 契约断言。
-- 文档中的断言数字以最近一次实测为准，不靠记忆累加。
+- 文档中的断言数字以最近一次实测为准，不靠记忆累加；当前状态文档不再写死项数，
+  以 `dev/audits/` 脚本输出为准。
 
 ## 8. 文件地图
 
 | 路径 | 内容 |
 | --- | --- |
 | `code/base/` | 语言中立核心：缓冲区、视图、装饰、模式、undo、kill ring、对象、文件 I/O（当前实现；过渡期做 document 文本后端） |
-| `code/document/` | `eikonal.document` 协议：nodes、position/range、annotation、fragment、`simple-document`（Phase 0 已落地；transaction/undo 待 Phase 4） |
+| `code/document/` | `eikonal.document` 协议：nodes、position/range、annotation、fragment、`simple-document`；transaction/undo 已在 `code/base/document-adapter.lisp` 接到缓冲区 |
 | `code/syntax/fundamental/` | 纯文本分析器与视图 |
-| `code/gui/clim-esa/` | GUI、命令表、窗口/分区、文件、帮助、插件 UI；`chat/` 是聊天面板的 GUI 文件 |
+| `code/gui/clim-esa/` | GUI、命令表、窗口/分区、文件、帮助、插件 UI、kill-ring 查看器；`chat/` 是聊天面板的 GUI 文件 |
 | `code/chat/` | 聊天模型、落盘、折叠、Markdown；`harness/` 是可选后端 |
 | `code/plugin-manager/` | 插件清单解析、发现、生命周期与加载（`eikonal.extensions`） |
 | `code/extensions/` | 插件实现：math、rich-text、image、markdown，每个目录带 `eikonal-plugin.sexp` |

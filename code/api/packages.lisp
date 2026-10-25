@@ -40,7 +40,25 @@
                 #:insert-fragment
                 #:buffer-document-position
                 #:document-position-buffer-location
-                #:buffer-document-range)
+                #:buffer-document-range
+                ;; kill 的来源（v2，增补）：片段从哪来，以及跳回它的界面钩子。
+                #:kill-ring-origin
+                #:kill-ring-origin-p
+                #:make-kill-ring-origin
+                #:kill-ring-origin-buffer
+                #:kill-ring-origin-name
+                #:kill-ring-origin-path
+                #:kill-ring-origin-mode
+                #:kill-ring-origin-start
+                #:kill-ring-origin-end
+                #:kill-ring-origin-start-line
+                #:kill-ring-origin-start-column
+                #:kill-ring-origin-end-line
+                #:kill-ring-origin-end-column
+                #:kill-ring-origin-description
+                #:kill-ring-current-origin
+                #:kill-ring-current-origins
+                #:open-kill-ring-origin)
 
   (:import-from #:eikonal.document
                 #:node
@@ -153,7 +171,9 @@
                 #:document-fragment-nodes
                 #:document-fragment-annotations
                 #:document-fragment-plain-text
+                #:document-fragment-origins
                 #:make-document-fragment
+                #:fragment-with-origins
                 #:fragment-node-count
                 #:fragment-character-count
                 #:fragment-empty-p
@@ -383,7 +403,9 @@
    #:document-fragment-nodes
    #:document-fragment-annotations
    #:document-fragment-plain-text
+   #:document-fragment-origins
    #:make-document-fragment
+   #:fragment-with-origins
    #:fragment-node-count
    #:fragment-character-count
    #:fragment-empty-p
@@ -430,6 +452,25 @@
    #:buffer-document-position
    #:document-position-buffer-location
    #:buffer-document-range
+
+   ;; kill 的来源（v2，增补）：片段的来源缓冲区/模式/位置，以及跳回它的界面钩子。
+   #:kill-ring-origin
+   #:kill-ring-origin-p
+   #:make-kill-ring-origin
+   #:kill-ring-origin-buffer
+   #:kill-ring-origin-name
+   #:kill-ring-origin-path
+   #:kill-ring-origin-mode
+   #:kill-ring-origin-start
+   #:kill-ring-origin-end
+   #:kill-ring-origin-start-line
+   #:kill-ring-origin-start-column
+   #:kill-ring-origin-end-line
+   #:kill-ring-origin-end-column
+   #:kill-ring-origin-description
+   #:kill-ring-current-origin
+   #:kill-ring-current-origins
+   #:open-kill-ring-origin
 
    ;; 节点渲染器（v2）：给节点类加 NODE-METRICS / RENDER-NODE 方法，或者用
    ;; DRAW-DOCUMENT 整篇画。

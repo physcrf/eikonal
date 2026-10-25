@@ -123,10 +123,10 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 **零参数这一点要记住**：`(frame:current-buffer frame)` 报 `invalid number of arguments: 1`
 （实测），而这个错会把 REPL 打进调试器。
 
-前者对、后者错（错到 2026-09-25 才修），而测试里查的一直是前者 ——「白标签/模式行的
+前者对、后者错（错到 2026-09-25 才修），而测试里查的一直是前者 ——「空白视图/模式行的
 高亮认错缓冲区」这个 bug 就住在两者的缝里。现在 `frame:present-buffer` 有方法按
-**当前窗格上显示的那个**答（`tab-bar.lisp`），但「当前缓冲区」这个词仍然有两个意思：
-问的时候先明确要的是**窗格上那个**还是**标签表里那个**。
+**当前窗格上显示的那个**答（`buffer-switch.lisp`），但「当前缓冲区」这个词仍然有两个意思：
+问的时候先明确要的是**窗格上那个**还是 `frame:buffers` 里那个。
 
 ### 5. 找窗格要按类型，不要按名字
 
@@ -169,17 +169,11 @@ sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/eikonal-tools.
   真实输入能不能到达。要确认后者只能请人用真鼠标点（见第 7.4 条）。
 - **顶部的浏览器式标签栏已去掉**（2026-10）：缓冲区名改由底部 info 那条 mode line 承担，
   切缓冲区走 `C-x b` / `C-M-N` / `C-M-W` / `C-x C-f` / `C-M-O`。
-  **但「菜单栏已去掉」这句话目前不成立** ⚠：2026-10-07 只删掉了 frame 的
-  `(:menu-bar buffer-menu)` 一项，而 `DEFINE-APPLICATION-FRAME` 里 `:menu-bar` 的默认值
-  是 **T**，CLIM 于是照默认又造了一条 HMENU-PANE —— 实测顶部有一条 **1600×29** 的菜单
-  栏，`refresh-buffer-menu` 把「Buffers」那一套填进去（8 条），`FRAME-MENU-BAR-PANE`
-  因此拿得到窗格（不会「找不到就跳过」）。它还让文本区在第一次命令之后往下让 29 像素
-  （`test-split-layout.lisp` 的基线差异就是它）。真正去掉要给 `(:menu-bar nil)`；实测那样
-  左右分会两块完全重叠（布局引擎重画时又摆了一遍分组），要连布局一起处理，还没做。
-  标签列表曾经同时做成「Buffers」**子菜单**（`:action` 项闭包住 buffer 和 frame，因为
-  菜单项不能带命令参数），那张菜单表仍由 `refresh-buffer-menu` 填着（见 `tab-bar.lisp`）。
-  刷新菜单要**整表清空再铺** ✓，不能只删「当前缓冲区」那些名字 ✗ —— 那样关掉的缓冲区
-  名字会永远留在菜单里 ✗（实测子菜单里积着 `*scratch*` / `three` / `two` ✗）。
+- **菜单栏也不在了**：2026-10-22 换成 AI 状态栏（`GUI.LISP` 的 `(:menu-bar nil)`）；
+  2026-10-25 删掉 `buffer-switch.lisp` 里残留的 `buffers-table` / `buffer-menu` /
+  `clear-menu` / `refresh-buffer-menu` 和 0.2 秒菜单初始化定时器，文件由 `tab-bar.lisp`
+  改名为 `buffer-switch.lisp`。写探针时不要再找 `FRAME-MENU-BAR-PANE` 或调用
+  `refresh-buffer-menu`。
 
 ### 7. 抓图
 
@@ -210,12 +204,8 @@ PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
   form 上 ✗，看起来像「REPL 没反应」✗）。实测过一次：1.5KB 的表达式整段没执行 ✗、
   也没有报错 ✗。
 - **测试写成文件** ✓（`repl-eval.sh test-xxx.lisp` ✓），需要时再 `(load "…")` ✓。
-- 菜单栏的窗格类（`HMENU-PANE`、`MENU-BUTTON-LEAF-PANE`）在 **`CLIM-INTERNALS`** 里 ✗，
-  `CLIM` 包**没有导出** ✗ —— 写测试时要用 `clim-internals::hmenu-pane` ✓（写成
-  `clim:hmenu-pane` 会让 reader 直接报错 ✗、把 REPL 打进调试器 ✗）。
 - 判断 REPL 还活着：送一条 `(format t "~&@@@ALIVE~%")` ✓ 看输出文件有没有长 ✓。
-- **新起的 REPL 要先把 `eikonal-tools.lisp` 装上** ✓（`ON-FRAME-RESULT` / `PUSH-KEY` /
-  `FIND-TAB-BAR` 都在那里 ✗）。忘了的话症状是 `ON-FRAME-RESULT is undefined` ✗。
+- **新起的 REPL 要先把 `eikonal-tools.lisp` 装上** ✓（`ON-FRAME-RESULT` / `PUSH-KEY` 都在那里 ✗）。忘了的话症状是 `ON-FRAME-RESULT is undefined` ✗。
 - **调试器的 restart 编号因错误而异** ✗：同一个 `0` 在一种错误下是 `CONTINUE`、在另一种下
   是 `ABORT` ✓ —— 先看提示符上方的 restart 列表再送数字 ✓。还有可能掉进**底层调试器**：
   提示符是 `ldb>` ✓，那时送进去的 Lisp 表达式会被当成 LDB 命令、一个个回
@@ -291,7 +281,8 @@ cd dev/repl
 
 ## 三、audits/ — 审计清单
 
-每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*.lisp`。
+每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*.lisp`
+（当前 62 个）。`../check-all.sh --full` 跑其中 17 个（19 阶段），其余按需手动跑；
 `audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-tools.lisp` 负责
 命令表按键 dump。跑单个：`sbcl --non-interactive --load check-undo.lisp`。
 

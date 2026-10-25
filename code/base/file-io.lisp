@@ -251,10 +251,10 @@ document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的
             for index from 0
             do (case (doc:node-kind node)
                  (:text
-                  ;; 反着 push 这一段 run 的元素：ELEMENTS 全程是倒序、最后
-                  ;; 统一 NREVERSE，所以这里反着来正好还原顺序。
-                  (dolist (element (reverse (%text-run-elements
-                                             node index annotations)))
+                  ;; %TEXT-RUN-ELEMENTS already answers in document order; ELEMENTS
+                  ;; is the reversed accumulator NREVERSE turns around at the end,
+                  ;; so push them in that same order.
+                  (dolist (element (%text-run-elements node index annotations))
                     (emit element)))
                  (:line-break (emit :line))
                  (:inline-object (emit (doc:node-object node)))

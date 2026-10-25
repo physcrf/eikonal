@@ -1946,7 +1946,7 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
   (with-help-errors (:label "关闭帮助失败")
     (let ((buffer (current-buffer)))
       (if (typep buffer 'help-buffer)
-          (close-buffer-tab buffer)
+          (close-buffer buffer)
           (mini:display-message "当前不是帮助缓冲区。")))))
 
 ;;; ---------------------------------------------------------------------------

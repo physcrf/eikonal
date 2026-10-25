@@ -1429,14 +1429,11 @@ LINE-META 是样式，INTERVALS / FOLD-LINES / LINE-INTERVALS 仍按 (行, 列) 
                             (and point-line
                                  (< -1 point-line (length runs))
                                  (aref runs point-line)))))
-                   ;; The pair (START-COLUMN, CHUNK) is normally consistent: CHUNK
-                   ;; is LINE-TEXT from START-COLUMN on.  A box left over from an
-                   ;; older wrap can pair a chunk with a different start column,
-                   ;; and then the character under the block and the block's X
-                   ;; would come from two different places - the caret would sit
-                   ;; on the *previous* cells while showing the current one (the
-                   ;; user's "前两格").  Trust the line text over the stale pair
-                   ;; and recover where CHUNK really starts in it.
+                   ;; (START-COLUMN, CHUNK) 通常是一致的：CHUNK 就是从 START-COLUMN
+                   ;; 开始的 LINE-TEXT。旧折行留下的 box 可能把一个 chunk 和另一个
+                   ;; 起始列配在一起，于是方块下的字符和方块的 X 来自两个不同的地方
+                   ;; —— 光标会停在**前两格**却显示当前这一格（用户报的「前两格」）。
+                   ;; 以整行文本为准，别信过时的 pair，从整行里重新找 CHUNK 真正的起点。
                    (start-column
                      (if (and line-text chunk)
                          (or (let ((end (+ start-column (length chunk))))

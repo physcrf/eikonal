@@ -6,7 +6,7 @@
 ;;; 初始窗口大小。frame 的尺寸来自布局的首选尺寸，也就是各窗格首选尺寸之和，
 ;;; 所以真正决定开窗高度的是下面 :PANES 里 scroller 的高度。显示器是
 ;;; 8192x2304，这两个值都还有很大上调空间。
-;; CHAT.LISP 比这个文件后加载（见 ASDF 的顺序：gui → tab-bar → windows → mode → chat），
+;; CHAT.LISP 比这个文件后加载（见 ASDF 的顺序：gui → buffer-switch → windows → mode → chat），
 ;; 而 `chat' 那一项要它搭面板 —— 先说一声，免得编译时当成没这个函数。
 (declaim (ftype (function (t) t) make-chat-rack))
 ;; 同理：DISPLAY-INFO 要它写「目录 + 模型名」那一行（见 CHAT-DIRECTORY-AND-MODEL-LINE）。
@@ -373,7 +373,7 @@ scroller，父级永远是 viewport。"
                      :documentation "主行（聊天列 | 分界线 | 编辑区）的父 pane 句柄。")
    (chat-layout-info-row :accessor frame-chat-layout-info-row :initform nil
                          :documentation "底部 info 行（左段 | 分界 | 右段）的父 pane 句柄。")
-   ;; 最近显示过的缓冲区，最近的在前（SHOW-BUFFER 里挪，见 TAB-BAR.LISP 的
+   ;; 最近显示过的缓冲区，最近的在前（SHOW-BUFFER 里挪，见 BUFFER-SWITCH.LISP 的
    ;; NOTE-BUFFER-SHOWN）。`C-x b` 空输入时的默认值就是这里第一个不是当前那个 ——
    ;; Emacs 的 other-buffer 用一张全局 MRU 表，我们这张挂在 frame 上（见 BUFFERS.LISP）。
    (buffer-history :accessor frame-buffer-history :initform '()
@@ -397,16 +397,12 @@ scroller，父级永远是 viewport。"
   ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
   ;; 聊天列顶上那条不再是菜单栏：用户 2026-10-22 要把它换成 AI 状态栏（身份 / 模式 /
-  ;; 模型 / 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。缓冲区切换仍有 C-x b、
-  ;; C-M-N / C-M-W、C-x C-f 这些键，不依赖那条菜单。
+  ;; 模型 / 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。所以这里是 NIL，
+  ;; 不要再给 BUFFER-MENU 之类填菜单。缓冲区切换仍有 C-x b、C-M-N / C-M-W、C-x C-f
+  ;; 这些键，不依赖那条菜单。
   (:menu-bar nil)
-  ;; 顶部的浏览器式标签栏去掉了：缓冲区名由底部 info 那条 mode line 承担（Emacs 惯例）。
-  ;; 切缓冲区走 C-x b / C-M-N / C-M-W / C-x C-f / C-M-O 这些命令。
-  ;;
-  ;; 菜单栏现在显式用 BUFFER-MENU：顶层条目是「Buffers / New buffer / …」这些我们自己
-  ;; 的字符串，不再走默认 T 的 EIKONAL 命令表（那张表的菜单项是内部 GENSYM，实测画出
-  ;; 「G277」「G278」）。它启动即存在，不会等第一条命令才长出来，也不会在那时候把聊天
-  ;; 正文整体顶一下。
+  ;; 顶部的浏览器式标签栏也去掉了：缓冲区名由底部 info 那条 mode line 承担（Emacs 惯例）。
+  ;; 切缓冲区走 C-x b / C-M-N / C-M-W / C-x C-f / C-M-O 这些命令（见 BUFFER-SWITCH.LISP）。
   (:panes
    ;; AI 状态栏（身份 / 模式 / 模型 / 子代理 / 后台 / 回合状态）。它**只属于左边的
    ;; 聊天列**：宽度跟聊天面板一样，编辑区头顶没有这一条，所以编辑区从窗口顶开始。
@@ -552,8 +548,6 @@ scroller，父级永远是 viewport。"
   ;; 这个 frame 上的布局引擎摆放不一致，不能只靠它）。
   (eikonal.clim:layout-frame frame *window-width* *window-height*)
   (layout-after-change frame)
-  ;; 菜单栏上每个缓冲区一个条目（浏览器式标签），启动时也要刷一次。
-  (refresh-buffer-menu frame)
   (let* ((pane (eikonal.clim:find-pane-named frame 'stuff))
          (clim-view (eikonal.clim:stream-default-view pane))
          (entry (eikonal.view clim-view)))
@@ -587,7 +581,7 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
 
 **与 PRESENT-WINDOW 分开**：字交给聊天输入框之后，PRESENT-WINDOW 指的是输入框（打字要
 打到那儿），而「当前页面」「当前标签页」「往哪块分区」说的都是**编辑区** —— 它们都该看
-这个。窗口分区出来的多块窗格里，「当前那一块」这棵树原本认的就是第一块（见 TAB-BAR.LISP
+这个。窗口分区出来的多块窗格里，「当前那一块」这棵树原本认的就是第一块（见 BUFFER-SWITCH.LISP
 的 FRAME:PRESENT-BUFFER 那段说明）。"
   (first (frame:windows frame)))
 

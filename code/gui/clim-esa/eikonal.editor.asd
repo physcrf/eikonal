@@ -5,10 +5,10 @@
   :depends-on ("eikonal.editor.base"
                "eikonal.editor.fundamental-view"
                "eikonal.esclados.info-pane"
-               ;; GUI/TAB-BAR/WINDOWS 这三个文件接着用 EIKONAL.EDITOR.BASE 的包，直接
+               ;; GUI/BUFFER-SWITCH/WINDOWS 这三个文件接着用 EIKONAL.EDITOR.BASE 的包，直接
                ;; 引用的东西写全：CLIM 本身（EIKONAL.CLIM / CLIMI / EIKONAL.CLIM.SYS
-               ;; 等包，由伞系统带进来）、CLUFFER、TEXT.EDITING，以及 TAB-BAR.LISP
-               ;; 里切缓冲区/菜单表用到的 ESA 的 frame 与 utilities。
+               ;; 等包，由伞系统带进来）、CLUFFER、TEXT.EDITING，以及 BUFFER-SWITCH.LISP
+               ;; 里切缓冲区用到的 ESA 的 frame 与 utilities。
                "eikonal.clim"
                "eikonal.cluffer"
                "eikonal.text.editing"
@@ -28,9 +28,9 @@
                ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
                ;; 后台 / 回合状态，见 ai-status-bar.lisp
                (:file "ai-status-bar")
-               ;; 缓冲区切换与「Buffers」菜单表（顶部标签栏已去掉，切缓冲区走 C-x b
-               ;; 等命令）：见 tab-bar.lisp
-               (:file "tab-bar")
+               ;; 缓冲区切换（顶部标签栏已去掉，切缓冲区走 C-x b 等命令）：见
+               ;; buffer-switch.lisp
+               (:file "buffer-switch")
                ;; 窗口分区（分/合窗格）：见 windows.lisp
                (:file "windows")
                ;; 窗口在屏幕上的位置（上次开在哪儿，下次开回哪儿）：见 window-position.lisp。
@@ -76,17 +76,25 @@
                ;; 文件的读与写：打开路径、存回盘上，见 files.lisp。**接在 chat 之后**：
                ;; 它问路径用的是 chat.lisp 里的 READ-MINIBUFFER-LINE。
                (:file "files")
+               ;; kill-ring 查看器：C-c C-y 把环里的片段按 document 画出来，来源行
+               ;; 带缓冲区/模式/位置链接，点一下跳回去。接在 files 之后：它要用
+               ;; open-path / find-buffer-for-object（以及 document-window 的
+               ;; open-document-window）。
+               (:file "kill-ring-view")
                ;; 模型改缓冲区那一半：回合线程 → frame 线程的 EDITOR_WRITE，见
                ;; editor-tools.lisp。接在 files 之后：它要用 chat-input 的
                ;; BUFFER-OBJECT-BEARING-P 与 gui 的 EDITOR-BUFFER-BY-DESIGNATOR。
                (:file "editor-tools")
                (:file "read-only-command")
                (:file "chat/chat-transcript-render")
-               ;; M-x（执行扩展命令）：也要 READ-MINIBUFFER-LINE，并且要盖掉 ESA 那条走
-               ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined），见 extended-command.lisp。
+               ;; M-x 的 smex 选择器：命令候选、历史/计数、按键显示与读取循环，见
+               ;; smex.lisp。它要早于 extended-command，后者按名字读参数并执行。
+               (:file "smex")
+               ;; M-x（执行扩展命令）：接 smex 选命令，再逐个读必填参数；也要盖掉 ESA
+               ;; 那条走 ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
                (:file "extended-command")
                ;; 帮助系统（C-h 一族）：帮助缓冲区、可点链接、describe-*/apropos/where-is。
-               ;; 接在 extended-command 之后：命令补全与显示名查找要它那里的
+               ;; 接在 extended-command 之后：命令补全与显示名查找要 SMEX.LISP 的
                ;; COMMAND-LINE-NAMES-OF-TABLE / FIND-COMMAND-BY-NAME。
                (:file "help")
                ;; 插件界面（M-x list-plugins / load-plugin / unload-plugin）：按运行时

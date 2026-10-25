@@ -8,6 +8,8 @@
 ;;;   * C-y 粘环顶，M-y 删掉上一次粘的那段、换成环里下一条；
 ;;;   * 环有上限，最旧的会被挤掉；C-M-w 的 APPEND-NEXT-KILL 旗子只吃一条命令；
 ;;;   * 环变化钩子能同步系统剪贴板（这里用假钩子验，不碰真窗口）；
+;;;   * 从缓冲区 kill 的片段带来源（缓冲区/模式/行:列），查看器把它画成可点的
+;;;     origin 链接，连续 kill 的来源按顺序合并；
 ;;;   * 粘贴/换一条都走原始编辑，所以 C-_ 能撤销；撤销本身不动环；
 ;;;   * 撤销历史有总组数上限，超过丢最旧的组。
 ;;;
@@ -21,7 +23,10 @@
   (ql:quickload "eikonal.editor" :silent t)
   ;; 片段要能跨缓冲区带公式与富文本：这两个扩展的插入/重建方法必须真的在镜像里。
   (ql:quickload "eikonal.math" :silent t)
-  (ql:quickload "eikonal.rich-text" :silent t))
+  (ql:quickload "eikonal.rich-text" :silent t)
+  ;; The viewer's origin line must end up as a hit-testable text box; draw the
+  ;; document into the headless raster stream and inspect what it recorded.
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -131,6 +136,17 @@
   (run-command 'eikonal.editor.base::com-append-next-kill buffer
                (lambda ()
                  (eikonal.editor.base::com-append-next-kill :buffer buffer))))
+
+(defun kill-ring-viewer-boxes ()
+  "Draw KILL-RING-DOCUMENT into a headless raster stream; answer its text boxes."
+  (let ((boxes nil)
+        (document (eikonal.editor.base::kill-ring-document)))
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern
+        (stream :width 900 :height 700)
+      (setf boxes
+            (nth-value 3 (eikonal.editor.base:draw-document
+                          document stream :x 0 :y 0 :width 860))))
+    boxes))
 
 (defun bound-command (table keystroke)
   (let ((found nil))
@@ -605,6 +621,74 @@ cd")))
                         (eikonal.base:decoration-end-column decoration))
                   '(0 1 0 3))
            (format nil "~s" (eikonal.base:buffer-decorations buffer)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 14. 来源（origin）：片段带上原缓冲区/模式/位置，查看器可跳回
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer "alpha beta")))
+  (setf (eikonal.esclados.utils:name buffer) "origin-source")
+  (select-region buffer 0 0 0 5)
+  (copy-command buffer)
+  (let* ((fragment (eikonal.base:kill-ring-current))
+         (origins (eikonal.document:document-fragment-origins fragment))
+         (origin (first origins)))
+    (check "复制的片段带一条来源" (= (length origins) 1)
+           (format nil "~s" origins))
+    (check "来源记下源缓冲区与名字"
+           (and (eq (eikonal.base:kill-ring-origin-buffer origin) buffer)
+                (equal (eikonal.base:kill-ring-origin-name origin)
+                       "origin-source")))
+    (check "来源记下 kill 时的行/列"
+           (equal (list (eikonal.base:kill-ring-origin-start-line origin)
+                        (eikonal.base:kill-ring-origin-start-column origin)
+                        (eikonal.base:kill-ring-origin-end-line origin)
+                        (eikonal.base:kill-ring-origin-end-column origin))
+                  '(0 0 0 5))
+           (format nil "~s" origin))
+    (check "来源描述含缓冲区名与位置"
+           (search "origin-source"
+                   (eikonal.base:kill-ring-origin-description origin)))
+    (let* ((viewer (eikonal.editor.base::kill-ring-document))
+           (nodes (loop for node in (eikonal.document:document-nodes viewer)
+                        append (if (eq (eikonal.document:node-kind node) :block)
+                                   (eikonal.document:node-children node)
+                                   (list node))))
+           (link (find-if
+                  (lambda (node)
+                    (and (eq (eikonal.document:node-kind node) :text)
+                         (typep (getf (eikonal.document:node-attributes node)
+                                      :link)
+                                'eikonal.base:kill-ring-origin)))
+                  nodes)))
+      (check "kill-ring 查看器把来源行画成 origin 链接" (not (null link)))
+      (check "查看器正文里有来源描述"
+             (search "origin-source"
+                     (eikonal.document:document-plain-text viewer)))
+      (check "查看器画出的文本 box 也带 origin 链接"
+             (not (null (find-if
+                         (lambda (box)
+                           (typep (nth 9 box) 'eikonal.base:kill-ring-origin))
+                         (kill-ring-viewer-boxes))))
+             (format nil "~s" (kill-ring-viewer-boxes))))))
+
+(eikonal.base:kill-ring-reset)
+(let ((buffer (make-buffer (format nil "ab~%cd"))))
+  (setf (eikonal.esclados.utils:name buffer) "origin-lines")
+  (put-point buffer 0 0)
+  (kill-line-command buffer)
+  (kill-line-command buffer)
+  (kill-line-command buffer)
+  (let* ((fragment (eikonal.base:kill-ring-current))
+         (origins (eikonal.document:document-fragment-origins fragment)))
+    (check "连续 kill 的来源按片段顺序累加" (= (length origins) 3)
+           (format nil "~s" origins))
+    (check "连续 kill 的每条来源都指向同一源缓冲区"
+           (every (lambda (origin)
+                    (eq (eikonal.base:kill-ring-origin-buffer origin) buffer))
+                  origins)
+           (format nil "~s" origins))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

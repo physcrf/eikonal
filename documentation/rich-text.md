@@ -83,7 +83,7 @@ view-text-style / view-wrap-width
 | 让某些行默认用别的样式 | 特化 `clim-base:view-text-style`，或给 `fundamental-view` 设 `text-style-function` | `base/eikonal.clim.view.lisp`、`view/fundamental/view.lisp` |
 | 把任意对象放进行里 | `clim-base:inline-object-p` / `-metrics` / `draw-inline-object` | `base/inline-object.lisp` |
 | 放一张图片 | 什么都不用做：`clime:pattern` 已经实现了这三个方法 | 同上 |
-| 属性跟着编辑走 | `base:adjust-decorations-for-insertion` / `-deletion` / `-line-split` / `-line-join`（自己维护属性时调用；编辑器命令已经接了单 item 与换行的情形） | `code/base/decorations.lisp` |
+| 属性跟着编辑走 | `base:adjust-decorations-for-insertion` / `-deletion` / `-string-insertion` / `-region-deletion` / `-line-split` / `-line-join`（单 item、字符串/多行、区域删除与粘贴都接） | `code/base/decorations.lisp` |
 | 改了样式让它重新度量 | `eikonal.editor.fundamental-view:invalidate-layout`（可给起始行） | `view/fundamental/view.lisp` |
 | 折行到哪里 | `clim-base:view-wrap-width`（编辑器在 `update-view` 里从 pane 视口设；命令线程不读 pane） | `base/eikonal.clim.view.lisp` |
 | 新语言的视图 | 写成插件：独立 ASDF 系统 + `eikonal-plugin.sexp`，自带模式与视图类 | `code/extensions/<名字>/` 或 `~/.eikonal.d/plugins/<名字>/` |
@@ -207,18 +207,17 @@ view-text-style / view-wrap-width
 
 ## 6. 框架层面还缺的
 
-1. **属性迁移只覆盖单 item 与换行**：一次删多个 item 的单位（词/句/C-k/区域）与粘贴还没有
-   接线（`adjust-decorations-for-*` 都在，缺的是调用点）。
-2. **装饰失效粒度**：decoration 一变就整屏重画；应该只重画受影响行往下的部分。
-3. **折行**：开关/边距（现在只跟视口宽度），以及按"显示行"而不是"缓冲区行"的 `C-n/C-p`。
-4. **首次布局遍历所有行**：`bounding-rectangle*` 要总高/最宽，第一次会把每行都量一遍。
-5. **复制/粘贴带属性**。
-6. **CJK / 字体回退**：CLIM 这一栈只有 DejaVu 的硬编码族映射，没有逐字符回退，CJK 仍是
+属性迁移（单 item、字符串/多行、区域删除与粘贴）已经接线；剩下的是：
+
+1. **装饰失效粒度**：decoration 一变就整屏重画；应该只重画受影响行往下的部分。
+2. **折行**：开关/边距（现在只跟视口宽度），以及按"显示行"而不是"缓冲区行"的 `C-n/C-p`。
+3. **首次布局遍历所有行**：`bounding-rectangle*` 要总高/最宽，第一次会把每行都量一遍。
+4. **CJK / 字体回退**：CLIM 这一栈只有 DejaVu 的硬编码族映射，没有逐字符回退，CJK 仍是
    `.notdef` 方框——这是 CLIM 侧的活，不是框架的。
 
 ## 7. 现状与证据
 
-五个 headless 审计（RasterImage 后端 + 真 TTF，不开窗），全部 0 失败：
+六个 headless 审计（RasterImage 后端 + 真 TTF，不开窗），全部 0 失败：
 
 | 审计 | 断言 | 覆盖 |
 |---|---|---|

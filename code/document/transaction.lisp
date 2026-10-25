@@ -1,6 +1,6 @@
 ;;; Document transactions: the unit of change every edit goes through.
 ;;;
-;;; The plan (documentation/document-model.md section 2.6) makes every edit a
+;;; The plan (documentation/document-model.md section 2.7) makes every edit a
 ;;; transaction: an insert, a delete or a replace, plus a commit that notifies
 ;;; listeners once and a rollback that puts the document back.  The transaction
 ;;; itself is a value: it records the edits so the undo stack (UNDO.LISP) can

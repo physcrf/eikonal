@@ -1,5 +1,5 @@
-;;; 定义 eikonal.editor.base 包：CLIM 侧核心的导出符号（view 与布局协议、文本窗格、
-;;; 各命令表、行内对象）和各依赖系统的 local nickname 表。
+;;; The eikonal.editor.base package: the CLIM-side core exports (view and layout
+;;; protocol, text pane, command tables, inline objects) plus local nicknames.
 (cl:in-package #:common-lisp-user)
 
 (defpackage #:eikonal.editor.base
@@ -49,7 +49,7 @@
    #:insert-table
    #:delete-table
    #:make-eikonal.clim.view
-   ;; 显示一个缓冲区该用哪个视图：问它的模式（见 MODE.LISP）。
+   ;; Which view a buffer should use: ask its mode (see MODE.LISP).
    #:make-view-for-buffer
    #:make-mode-view
    #:install-mode-key-bindings
@@ -58,13 +58,13 @@
    #:effective-command-table
    ;; Command sources: which file defines a command (see COMMAND-SOURCE.LISP).
    #:define-command
-   ;; 给插件/模式的按键绑定入口（见 MACROS.LISP）。
+   ;; Key-binding entry point for plugins and modes (see MACROS.LISP).
    #:bind-key
    #:register-command-source
    #:command-source
    #:command-source-string
    #:all-command-sources
-   ;; 切模式：换掉显示该缓冲区的各窗格上的视图（见 MODE.LISP）。
+   ;; Switch mode: replace the view in every pane that shows the buffer (see MODE.LISP).
    #:set-buffer-mode
    #:eikonal.clim.view
    #:eikonal.view
@@ -117,8 +117,16 @@
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*
-   ;; 读一行自由文本：插件命令问参数时用（见 CHAT-INPUT.LISP）。
+   ;; Read one free-form line: for plugin commands that ask for an argument
+   ;; (see CHAT-INPUT.LISP).
    #:read-minibuffer-line
+   ;; M-x (smex): command history/usage and its state file.  The selector itself
+   ;; is an editor command; these are the knobs an init file may want.
+   #:*smex-save-file*
+   #:*smex-history-limit*
+   #:smex-reset
+   #:smex-save
+   #:smex-load
    #:item-at-point
    #:refresh-current-pane
    #:insert-document-object

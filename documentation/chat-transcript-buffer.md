@@ -2,7 +2,8 @@
 
 > 状态：**唯一聊天窗格（2026-10-21）**。旧的有样式消息面板与其 C-c C-v / C-c C-b 入口已经
 > 删除；`CHAT-TRANSCRIPT-BUFFER-PANE` 现在就是开窗默认、也是唯一的对话区，把会话画成
-> **带样式的富文本**：正式回答整段铺开（Markdown 标题 / 加粗 / 斜体 / 行内代码 / 链接 /
+> **带样式的富文本**（2026-10-25 起默认改为 document 视图，下面的富文本视图用
+> `C-c C-d` 切回）：正式回答整段铺开（Markdown 标题 / 加粗 / 斜体 / 行内代码 / 链接 /
 > 列表 / 引用 / 分隔线 / 代码卡 / 表格都照 dsh web 的口径排），过程内容收成一行
 > 「图标 + 标题 · 摘要」，你自己的消息靠右垫一层淡蓝气泡并带 `HH:MM`，报错红、折叠灰，
 > 模型正在生成的实时思考行与提问选择框也画在这块窗格里。**只画最后一页**
@@ -10,6 +11,12 @@
 > `*chat-scroll-height*`，页行区间按最终 region 记），不把整段文本交给 eikonal view 去逐行测量。
 > 样式层在 `code/gui/clim-esa/chat/chat-transcript-view.lisp`：消息 → 行 + run + 行元数据，
 > 折行按 run 自己的字宽量，光标/选区仍只认 `(行, 列)`。
+>
+> **2026-10-25 补记：默认视图已经是 document。** `CHAT-TRANSCRIPT-BUFFER-PANE` 的
+> `DOCUMENT-MODE` 初值是 T（见 `chat.lisp`）：每条消息是 `message-node`，整个会话投影成
+> document，按像素滚动并默认跟随底部。本文下面描述的富文本/折叠视图仍在，用
+> `C-c C-d` 切回；`M-x show-chat-document` 把当前会话开成独立的 document 窗口。
+> 两套视图共享同一份会话与消息选择状态。
 >
 > 窗格有自己的**文本光标、选区和折叠**：
 > `↑`/`↓` 逐行、`←`/`→` 逐字，`C-SPC` 放选区锚点（再按一次取消），`Shift+方向键`
@@ -110,7 +117,7 @@
 
 ## 6. 验证
 
-- `dev/audits/check-chat-transcript-pane.lisp`（25 项，无窗口）：视图文本、末尾空行、光标
+- `dev/audits/check-chat-transcript-pane.lisp`（53 项，无窗口；项数以脚本输出为准）：视图文本、末尾空行、光标
   移动、选区/全选、折叠开关，以及富文本行（Markdown 标题 / 粗体 / 行内代码 / 代码卡 /
   表格 / 用户气泡 / 折叠图标 / 报错红）；不依赖端口。
 - `dev/repl/probe-chat-transcript-pane.lisp`（26 项，真窗口/离屏均可）：

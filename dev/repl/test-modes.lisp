@@ -244,7 +244,7 @@
 
 ;;; 用命令（不是直接调函数）切到子模式。**先开一个全新的缓冲区**，让「命令打到哪个
 ;;; 缓冲区」没有歧义：COM-SET-MODE 拿的是 (FRAME:CURRENT-BUFFER)，也就是**当前窗格上
-;;; 显示的那个**（见 TAB-BAR.LISP 的 FRAME:PRESENT-BUFFER），而新开 + SHOW-BUFFER 出来
+;;; 显示的那个**（见 BUFFER-SWITCH.LISP 的 FRAME:PRESENT-BUFFER），而新开 + SHOW-BUFFER 出来
 ;;; 的缓冲区正是窗格上显示的那个。（这条以前更容易出错：当时 FRAME:CURRENT-BUFFER 取的是
 ;;; 标签表里第一个视图的缓冲区，跟窗格显示哪个无关 —— 第 15 节专门盯这一点。）
 ;;;

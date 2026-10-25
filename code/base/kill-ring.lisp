@@ -6,10 +6,11 @@
 ;;;   * 环是**整个编辑器一份**，不是每个缓冲区一份。Emacs 里在 A 缓冲区 C-w、到 B
 ;;;     缓冲区 C-y 能粘出来；text.editing 的 insertion-stack 挂在 site 上，跟着缓冲区
 ;;;     走，正好不该是它的语义。
-;;;   * 环里存的是 **document-fragment**（连续节点 + 注解 + 纯文本投影），不是字符串。
-;;;     复制一段带公式、图片或富文本的正文，再粘到另一个缓冲区，节点和属性都得跟着走；
-;;;     字符串装不下它们，只能把公式印成 `#<FORMULA …>`。纯文本只是环的**投影**，给
-;;;     系统剪贴板与搜索用。
+;;;   * 环里存的是 **document-fragment**（连续节点 + 注解 + 纯文本投影 + 可选来源），
+;;;     不是字符串。复制一段带公式、图片或富文本的正文，再粘到另一个缓冲区，节点和属性
+;;;     都得跟着走；字符串装不下它们，只能把公式印成 `#<FORMULA …>`。纯文本只是环的
+;;;     **投影**，给系统剪贴板与搜索用。从缓冲区剪下的片段另带 KILL-RING-ORIGIN，查看器
+;;;     据此跳回原缓冲区/模式/位置。
 ;;;   * 系统剪贴板不在这里直接调：base 不依赖 CLIM。环变了就跑
 ;;;     KILL-RING-CHANGED-HOOK，参数是环顶的纯文本；GUI 那一层挂一个把它发布到
 ;;;     :CLIPBOARD 的回调（见 DELETE-TABLE.LISP）。没有窗口时（审计、REPL）什么都不做。
@@ -61,6 +62,54 @@
   "kill ring 变了之后跑；参数是环顶片段的**纯文本**（系统剪贴板只认字符串）。")
 
 ;;; ---------------------------------------------------------------------------
+;;; 来源（origin）
+;;;
+;;; 片段是快照，但用户从公式/图片/富文本跳到另一块缓冲区、另一种模式之后，常常还想
+;;; 「回到刚才那个对象」。所以每次从缓冲区 kill 时，片段额外记一个 origin：源缓冲区
+;;; 对象、当时的模式名、行/列范围、文件路径与 document 位置。切片、拼接、粘贴都不会
+;;; 改它；它只回答「这段从哪来」。
+;;;
+;;; BUFFER 是**强引用**：环最多 +KILL-RING-MAX+ 条，回到原处需要它；缓冲区已经关掉时
+;;; 查看命令会退回 PATH 或报「来源已关闭」。ORIGIN 是 base 层的数据，不认识 CLIM；
+;;; 真正跳过去的 OPEN-KILL-RING-ORIGIN 由界面层实现。
+;;; ---------------------------------------------------------------------------
+
+(defstruct (kill-ring-origin
+             (:constructor make-kill-ring-origin
+                 (&key buffer name path mode start end
+                       start-line start-column end-line end-column)))
+  (buffer nil)
+  (name nil)
+  (path nil)
+  (mode nil)
+  ;; 片段在源缓冲区里的 document 范围（kill 当时的位置）。
+  (start nil)
+  (end nil)
+  ;; 同一范围的行/列快照；回到原处与列表显示用它，缓冲区关闭后也还读得出来。
+  (start-line nil)
+  (start-column nil)
+  (end-line nil)
+  (end-column nil))
+
+(defun kill-ring-origin-description (origin)
+  "ORIGIN 的一行人话：缓冲区名 [模式] 起行:列–止行:列 路径。"
+  (when origin
+    (format nil "~a~@[ [~a]~] ~d:~d–~d:~d~@[  ~a~]"
+            (or (kill-ring-origin-name origin) "(未命名)")
+            (kill-ring-origin-mode origin)
+            (1+ (or (kill-ring-origin-start-line origin) 0))
+            (1+ (or (kill-ring-origin-start-column origin) 0))
+            (1+ (or (kill-ring-origin-end-line origin) 0))
+            (1+ (or (kill-ring-origin-end-column origin) 0))
+            (let ((path (kill-ring-origin-path origin)))
+              (and path (namestring path))))))
+
+(defgeneric open-kill-ring-origin (origin)
+  (:documentation
+   "Move the editor to ORIGIN's source (buffer, mode and position).  The GUI
+supplies the method; EIKONAL.BASE does not know how to switch buffers."))
+
+;;; ---------------------------------------------------------------------------
 ;;; 读写
 ;;; ---------------------------------------------------------------------------
 
@@ -84,6 +133,15 @@
   (let ((fragment (kill-ring-current index)))
     (and fragment (doc:document-fragment-plain-text fragment))))
 
+(defun kill-ring-current-origins (&optional (index *kill-ring-index*))
+  "第 INDEX 条片段的来源记录，按片段顺序；越界或没有来源给 NIL。"
+  (let ((fragment (kill-ring-current index)))
+    (and fragment (doc:document-fragment-origins fragment))))
+
+(defun kill-ring-current-origin (&optional (index *kill-ring-index*))
+  "第 INDEX 条片段的第一条来源记录（最近一次 kill 的来源）。"
+  (first (kill-ring-current-origins index)))
+
 (defun kill-ring-reset-index ()
   (setf *kill-ring-index* 0)
   (kill-ring-current))
@@ -95,18 +153,28 @@
         ((doc:document-fragment-p thing) thing)
         (t (error "kill ring 只收字符串或 document-fragment：~s。" thing))))
 
-(defun kill-ring-push (thing &key append prepend)
+(defun kill-ring-push (thing &key append prepend origin)
   "把 THING（字符串或 document-fragment）放进环，返回环顶片段。
+
+ORIGIN 是这次 kill 的来源（KILL-RING-ORIGIN，或它的列表），会附在片段上；从缓冲区
+复制时由 KILL-FRAGMENT 填，程序直接 push 时可以不给。片段已有的来源保留在前，新的
+来源接在后面。
 
 APPEND 为真时接到现有环顶（环空则等同新开）；PREPEND 再为真时把 THING 放在旧内容
 **前面**（向后 kill 用），否则放后面。接的是节点序列：旧片段与新片段用
-FRAGMENT-CONCATENATE 连起来，注解按节点数平移。
+FRAGMENT-CONCATENATE 连起来，注解按节点数平移，来源按片段顺序合并。
 
 空的片段（没有节点）不进环 —— C-k 在缓冲区末尾按一下不该把上一条 kill 顶掉。只含
 行内对象、纯文本为空串的片段**要进**：那是复制了一个公式或一张图。环变了会跑
 KILL-RING-CHANGED-HOOK（参数是环顶的纯文本投影）；那一步出错不能反过来把编辑弄失败，
 所以吞掉（钩子自己该把错误报出来）。"
   (let ((fragment (kill-ring-fragment-of thing)))
+    (when origin
+      (setf fragment
+            (doc:fragment-with-origins
+             fragment
+             (append (doc:document-fragment-origins fragment)
+                     (if (listp origin) origin (list origin))))))
     (unless (doc:fragment-empty-p fragment)
       (cond ((and append *kill-ring*)
              (setf (first *kill-ring*)

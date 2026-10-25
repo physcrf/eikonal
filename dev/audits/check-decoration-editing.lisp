@@ -1,8 +1,9 @@
 ;;; 审计 10：编辑时 decorations 会不会跟着动。
 ;;;
 ;;; 富文本的真正门槛不是"能不能画"，而是"打字时属性还在不在"。这里直接验证
-;;; ADJUST-DECORATIONS-FOR-INSERTION / -DELETION 的算术（这两个函数由
-;;; COM-INSERT-ITEM 与 COM-DELETE 调用，插字符 / C-d / Backspace 都会走到）。
+;;; ADJUST-DECORATIONS-FOR-INSERTION / -DELETION 与字符串插入
+;;; （ADJUST-DECORATIONS-FOR-STRING-INSERTION）的算术；后者是打字/粘贴走的
+;;; document 写路径，端点规则必须与单 item 路径一致。
 ;;;
 ;;;   sbcl --non-interactive --load check-decoration-editing.lisp
 (cl:in-package #:cl-user)
@@ -59,6 +60,30 @@
 (let ((buffer (decorate (make-buffer) 1 3)))
   (eikonal.base:adjust-decorations-for-insertion buffer 0 4 1)
   (check "在 span 之后插入 -> 不变" (equal (span buffer) '(1 3))
+         (format nil "~s" (span buffer))))
+
+;;; 3b. 字符串插入（打字、粘贴都走这里）的端点规则与单 item 一致：
+;;; 起点、末尾都留在外面，中间才增长。末尾这一条曾经把新字吸进 span。
+(let ((buffer (decorate (make-buffer) 1 3)))
+  (eikonal.base:adjust-decorations-for-string-insertion buffer 0 3 "X")
+  (check "字符串在 span 末尾插入 -> span 不变" (equal (span buffer) '(1 3))
+         (format nil "~s" (span buffer))))
+
+(let ((buffer (decorate (make-buffer) 1 3)))
+  (eikonal.base:adjust-decorations-for-string-insertion buffer 0 1 "X")
+  (check "字符串在 span 起点插入 -> span 右移" (equal (span buffer) '(2 4))
+         (format nil "~s" (span buffer))))
+
+(let ((buffer (decorate (make-buffer) 1 3)))
+  (eikonal.base:adjust-decorations-for-string-insertion buffer 0 2 "X")
+  (check "字符串在 span 内部插入 -> span 变长" (equal (span buffer) '(1 4))
+         (format nil "~s" (span buffer))))
+
+(let ((buffer (decorate (make-buffer) 1 3)))
+  (eikonal.base:adjust-decorations-for-string-insertion
+   buffer 0 3 (format nil "X~%Y"))
+  (check "含换行的字符串在 span 末尾插入 -> span 不变"
+         (equal (span buffer) '(1 3))
          (format nil "~s" (span buffer))))
 
 ;;; 4. 在 span 内部删除一个 item：span 变短

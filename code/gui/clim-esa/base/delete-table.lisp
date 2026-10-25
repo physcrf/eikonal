@@ -73,12 +73,38 @@
             (eikonal.cluffer:line-number end)
             (eikonal.cluffer:cursor-position end)))))
 
-(defun kill-fragment (buffer unit direction)
-  "这次 kill 会删掉的那段，作为 document-fragment（节点 + 注解 + 纯文本投影）。
+(defun kill-ring-origin-for-buffer (buffer range)
+  "RANGE（(起行 起列 止行 止列)）在 BUFFER 里的来源记录。
 
-  必须在 DELETE 之前取：删除之后正文与装饰都已经动过，那段区间不再存在。"
+名字/模式/路径是 kill 当时的快照；START/END 是 document 位置，回到原处时优先用
+行/列快照（缓冲区后来改过也能给出当时的行号）。"
+  (destructuring-bind (start-line start-column end-line end-column) range
+    (base:make-kill-ring-origin
+     :buffer buffer
+     :name (ignore-errors (utils:name buffer))
+     :path (ignore-errors (buf:filepath buffer))
+     :mode (let ((mode (base:buffer-mode buffer)))
+             (if mode (base:mode-name mode) "fundamental"))
+     :start (ignore-errors
+             (base:buffer-document-position buffer start-line start-column))
+     :end (ignore-errors
+           (base:buffer-document-position buffer end-line end-column))
+     :start-line start-line
+     :start-column start-column
+     :end-line end-line
+     :end-column end-column)))
+
+(defun kill-fragment (buffer unit direction)
+  "这次 kill 会删掉的那段，作为 document-fragment（节点 + 注解 + 纯文本投影 + 来源）。
+
+  必须在 DELETE 之前取：删除之后正文与装饰都已经动过，那段区间不再存在。来源让
+  kill-ring 查看器能跳回这块缓冲区、这个模式和这个位置。"
   (let ((range (deletion-range buffer unit direction)))
-    (and range (apply #'base:buffer-fragment buffer range))))
+    (when range
+      (destructuring-bind (start-line start-column end-line end-column) range
+        (base:buffer-fragment
+         buffer start-line start-column end-line end-column
+         :origin (kill-ring-origin-for-buffer buffer range))))))
 
 (defun delete-document-range (buffer range)
   "删掉 RANGE（(起行 起列 止行 止列)），走 document 写路径。
@@ -336,7 +362,7 @@
 (define-delete-command com-append-next-kill ()
   (setf base:*kill-ring-append-next* t)
   (mini:display-message "下一次 kill 会接到环顶"))
-;; Emacs 把它绑在 C-M-w；这里那个手势已经是 COM-CLOSE-BUFFER（见 TAB-BAR.LISP），
+;; Emacs 把它绑在 C-M-w；这里那个手势已经是 COM-CLOSE-BUFFER（见 BUFFER-SWITCH.LISP），
 ;; 所以只留 M-x 能选到，不抢用户现有的键。
 
 ;;; ---------------------------------------------------------------------------

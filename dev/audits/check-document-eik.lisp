@@ -147,6 +147,45 @@
                     (eikonal.base:document-form (page-of buffer)))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2a. 同一 text-run 里有多个页面元素：顺序与端点
+;;; ---------------------------------------------------------------------------
+
+;; 富文本在缓冲区里是「字符 + 装饰」；当同一行还有普通文本时，投影会给出多个
+;; 页面元素。这里的顺序曾经被反转，存出去就是对象跑到普通文本前面。
+(let ((buffer (make-buffer "abc")))
+  (let ((object (eikonal.rich-text:make-rich-text "a" :ink :red)))
+    (eikonal.document:document-add-annotation
+     buffer
+     (eikonal.document:make-annotation
+      (pos 0 0) (pos 0 1)
+      (list :presentation object :ink :red)))
+    (let ((elements (eikonal.base:document-of-buffer buffer)))
+      (check "同一 text-run 的普通文本与富文本顺序不反转"
+             (and (= (length elements) 2)
+                  (typep (first elements) 'eikonal.rich-text:rich-text)
+                  (equal (eikonal.rich-text:rich-text-text (first elements)) "a")
+                  (equal (second elements) "bc"))
+             (format nil "~s" elements))
+      (let* ((page (load-string (document-string buffer)))
+             (back (buffer-of-page page)))
+        (check "混合 run 的 .eik 往返正文不变"
+               (string= (eikonal.base:buffer-text back) "abc")
+               (eikonal.base:buffer-text back))))))
+
+;; 富文本末尾再输入普通文本：端点留在外面，普通文本不能并进对象。
+(let ((buffer (make-buffer "")))
+  (eikonal.rich-text:insert-rich-text buffer "bold" :ink :red)
+  (eikonal.editor.base::insert-node-at-point
+   buffer (eikonal.document:make-text-run " tail"))
+  (let ((elements (eikonal.base:document-of-buffer buffer)))
+    (check "富文本之后输入普通文本：对象不吞掉后面的字"
+           (and (= (length elements) 2)
+                (typep (first elements) 'eikonal.rich-text:rich-text)
+                (equal (eikonal.rich-text:rich-text-text (first elements)) "bold")
+                (equal (second elements) " tail"))
+           (format nil "~s" elements))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2b. 内置链接对象：对象 → .eik → 对象
 ;;; ---------------------------------------------------------------------------
 

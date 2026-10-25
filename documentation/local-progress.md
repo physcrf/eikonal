@@ -1,6 +1,6 @@
 # eikonal 本地进度日志（原 climacs-2）
 
-> 最后更新：2026-10-23
+> 最后更新：2026-10-25
 > 基线版本：Second-Climacs `6cf7c3d` / CLIM `9448ae2` / esclados `61e2698`
 > 已本地提交（未 push）：Second-Climacs `cf29b91` `141b326`；CLIM `94f1cd1` `38a4d2b`；esclados `d944e88`
 > 环境：SBCL 2.6.0.debian，`DISPLAY=:0`（8192x2304，约 175 DPI），CLIM 的 SDL2 软件渲染后端
@@ -17,18 +17,15 @@
 
 核心编辑器（纯文本、语言中立）在本地 CLIM fork 上**已经可用**：能构建、能开窗、能打字、光标位置正确、按键不重复不错位、按键重绘不再是整屏。
 目标收敛为四类对象——**文本、富文本、图片、公式**——都能作为 Lisp 对象经 CLIM
-presentation 展示；编辑器能力只留打字与光标、命令与键绑定、多窗口/分区/标签栏。
+presentation 展示；编辑器能力只留打字与光标、命令与键绑定、多窗口/分区（顶部标签栏已去掉，缓冲区名走 mode line）。
 文件读写做了，两种外部表示按后缀分派：纯文本（UTF-8）与 `.eik`（eikonal 文档 —— 一个
 **页面**，写成一个可运行的 Lisp 形式，载入它就是跑它，得到页面对象）。
 Common Lisp 语言支持（分析器、CL 视图、缩进）后来整体从树里**删掉**了（2026-09-23），
 「Lisp 编辑」那一摊随之作废；扩展入口 `eikonal.extensions` 现在是插件清单 + 加载器，语言支持作为插件加。
-下一阶段目标（2026-10-23）：**document 是唯一的持久 Lisp 对象序列，GUI 是它的投影，
-kill-ring 存 document-fragment**。Phase 0（`eikonal.document` 协议 + 缓冲区 document 后端）与
-Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、Phase 2（注解协议、
-`.eik` 从 document 层序列化）已落地；Phase 3 的 renderer 注册表、document 绘制、
-只读 document 窗口与默认 document view 的插件列表也已完成；Phase 4 的事务与 document
-级撤销协议已在 `SIMPLE-DOCUMENT` 上落地（编辑区仍走 Cluffer undo），详见
-[document-model.md](document-model.md)。
+下一阶段目标（2026-10-23 起）：**document 是唯一的持久 Lisp 对象序列，GUI 是它的投影，
+kill-ring 存 document-fragment**。Phase 0–5 的协议、缓冲区后端、kill ring、`.eik`、
+renderer、事务/撤销与聊天/帮助的 document view 均已落地；编辑区布局仍按 Cluffer 行，
+是过渡。详见 [document-model.md](document-model.md)，当前实现以代码和审计现跑为准。
 
 ## 1. 目标与边界
 
@@ -49,7 +46,7 @@ Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、
 
 ## 2. 当前验证到的状态
 
-2026-10-23 的状态；每条的证据在 `dev/audits/` 的对应脚本，数字以现跑为准：
+2026-10-25 的状态；每条的证据在 `dev/audits/` 的对应脚本，项数以现跑为准，本文不写死：
 
 - **核心**：`./run.sh` 输出 `BUILD-OK` / `CORE-IS-LANGUAGE-NEUTRAL`；扩展与插件按需加载。
 - **编辑**：打字、实心方块光标、方向键（上下按显示行）、软换行、不等宽/不等高布局、
@@ -60,18 +57,17 @@ Phase 1（kill ring 换 fragment 环，公式/图片/富文本跨缓冲区）、
   输入框、历史、`C-s`/`C-r` 搜索、状态行、打断、harness 后端（minimal/standard）、
   会话落盘与看门狗。
 - **插件**：`eikonal-plugin.sexp` 清单、`M-x list-plugins` / `load-plugin` / `unload-plugin`。
-- **document 模型**：⚠ Phase 0–2 已落地，Phase 3 第一步已完成：`eikonal.document` 协议
+- **document 模型**：Phase 0–5 已落地。`eikonal.document` 协议
   （node / position / range / annotation / fragment + `simple-document`）；缓冲区节点
-  投影（读 + 写）+ 注解可写（decorations 即注解实现）；kill ring 存 fragment，公式/图片/
-  富文本跨缓冲区粘贴；`.eik` 从 document 的节点 + 注解序列化；`render-node` /
-  `node-metrics` 注册表与 `DRAW-DOCUMENT`，编辑区与 document 视图共用文本/对象绘制
-  （115 + 66 + 33 + 27 项审计）；只读 document 窗口（`M-x show-document-window`，同一源复用）
-  可以把任一缓冲区/document 按节点显示（24 项审计）；插件列表已经默认是 document
-  view（builder 每次从注册表现建，37 项审计）；`SIMPLE-DOCUMENT` 的编辑走事务、
-  document 级撤销/重做（46 项审计）；聊天消息有 message-node、整个会话能投影成
-  simple-document 并在 document 窗口里画（31 项审计）。聊天/帮助与编辑区写路径见
-  `documentation/document-model.md` §6。
-- **审计**：`dev/audits/` 61 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
+  投影（读 + 写）+ 注解可写（decorations 即注解实现）；kill ring 存 fragment（带原缓冲区/
+  模式/位置的来源，`C-c C-y` 查看并跳回），公式/图片/富文本跨缓冲区粘贴；`.eik` 从
+  document 的节点 + 注解序列化；`render-node` /
+  `node-metrics` 注册表与 `DRAW-DOCUMENT`，编辑区与 document 视图共用文本/对象绘制；
+  只读 document 窗口（`M-x show-document-window`，同一源复用）；插件列表、聊天面板与
+  帮助默认 document view；`SIMPLE-DOCUMENT` 与缓冲区的命令级事务、document 级撤销/重做；
+  聊天消息有 message-node、整个会话能投影成 simple-document。聊天/帮助与编辑区写路径见
+  `documentation/document-model.md` §6；编辑区布局仍按 Cluffer 行，是过渡。
+- **审计**：`dev/audits/` 62 个 `check-*.lisp`；真窗口探针/演示在 `dev/repl/`。
 
 逐条的时间、根因与当时的验证数字在 §8 的里程碑与 git 历史里；能力细节见
 `documentation/` 下各主题文档。
@@ -195,9 +191,12 @@ echo '(sb-ext:exit)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
 
 ## 6. 已知缺口
 
+> 这一节按日期记录实现与当时认识；与 §2 当前状态冲突时，以 §2 和代码为准。
+
 ### 6.1 通用（与语言无关）
 
-- 没有 query-replace / 正则搜索（只有字面量增量搜索 `C-s`/`C-r`）。
+- query-replace / 正则搜索已接（字面量 `M-r`、正则 `M-q`），另有字面量增量搜索
+  `C-s`/`C-r`。
 - CLIM 原生增量重绘（`display-lines` + `updating-output`）已写好但未接线：
   `gui.lisp` 保持 `:display-time nil` 且关掉 output recording，实际生效的是
   `view/fundamental/view.lisp` 里的行指纹方案（该文件 `gui.lisp:66-77` 有 NOTE 说明还差哪两件事）。
@@ -294,8 +293,8 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 - **属性会跟着编辑移动**：`adjust-decorations-for-insertion` / `-deletion`（行内单 item）
   与 `adjust-decorations-for-line-split` / `-join`（换行被插入/删除时，下面所有行一起挪，
   跨断点的 span 连成一段），`com-insert-item` / `com-open-line` / `com-delete` 接线；
-  21 项断言全过（`check-decoration-editing.lisp`）。
-  未接线：一次删多个 item 的单位（词/句/C-k/区域）与粘贴复制的属性。
+  项数以 `check-decoration-editing.lisp` 现跑为准。
+  已接线：单 item、字符串/多行插入与删除、粘贴复制都走同一组映射。
 - 属性表里 `:text-style` / `:ink` / `:background-ink` 三种都会画（底色先填后写文字）。
 - **公式（例子，不是框架的一部分）**：扩展 `eikonal.math`
   （`code/extensions/math/`，核心不依赖它），
@@ -311,9 +310,8 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   （wrap 宽度 1588，行宽 1568/1568/1360，行高 90.8）。
   折行宽度是**视图属性**（`view-wrap-width`），由 `update-view` 在重绘时从 pane 视口取，
   所以命令线程不会去读 pane（读 pane 会在 SDL2 后端上撞线程问题，见下）。
-- 还没做：多 item 单位与粘贴的属性迁移、decoration 变化的失效粒度偏粗（整屏重画）、
-  折行的开关/边距与按显示行的上下移动、复制粘贴带属性、公式字形保真/LaTeX 解析、
-  CJK 回退。详见 `rich-text.md` §7。
+- 还没做：decoration 变化的失效粒度偏粗（整屏重画）、折行的开关/边距、公式字形保真/
+  LaTeX 解析（按 2026-10-25 的决定留作扩展）、CJK 回退。详见 `rich-text.md` §6。
 
 ### 6.4 聊天的缺口（2026-09-29 实现，界面与后端都已跑通）
 
@@ -386,7 +384,7 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
 **按键**：`C-_`、`C-/`、`C-x u` 撤销；`C-?` 重做（Emacs 自己没有默认重做，这个组合取自
 undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区的 `fundamental-table`
 继承它），扩展也可以用 `eikonal.base:undo-once` / `redo-once` 直接驱动。**没进菜单**：菜单栏
-2026-10-03 已经去掉了，现在没有可点的菜单。
+2026-10-22 已换成 AI 状态栏，2026-10-25 又删掉了菜单表/刷新代码，现在没有可点的菜单。
 
 **验证**：
 
@@ -415,9 +413,9 @@ undo-fu）。命令是 `global-table` 里的 `com-undo` / `com-redo`（编辑区
 的行为：
 
 - **空输入 = 上一个缓冲区**：frame 上有一张「最近显示过的缓冲区」表（最近的在前），
-  `show-buffer` 每次显示都往里挪一条，`other-buffer` 取第一个不是当前那块、又还在标签栏
+  `show-buffer` 每次显示都往里挪一条，`other-buffer` 取第一个不是当前那块、又还在 `frame:buffers`
   里的。于是连按两次 `C-x b` 在最常用的两块之间来回跳。
-- **TAB 补全**：候选是全部标签页的名字（聊天输入框那块不算）。规则在 `chat.lisp` 的
+- **TAB 补全**：候选是全部缓冲区的名字（聊天输入框那块不算）。规则在 `chat.lisp` 的
   `complete-string` / `longest-common-prefix`：只剩一个候选就整个补上，否则补到最长公共
   前缀；补不动就 BEEP 并把候选列在迷你缓冲上（下次按键重画时擦掉）。大小写敏感。
 - **名字不认识就开一块同名的**（Emacs 的 `C-x b 新名字 RET`）：名字撞车由
@@ -517,7 +515,7 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
   （`dev/repl/check-live-buffer-switch.lisp`）这一轮没重跑。
 - 模式的 `completion-functions` 默认值还没有真实语言模式来用。
 
-### 6.8 复制/粘贴：kill ring 存 document-fragment（2026-10-23；Phase 1 同日改成片段）
+### 6.8 复制/粘贴：kill ring 存 document-fragment（2026-10-23；来源 2026-10-25）
 
 **为什么不是每个缓冲区一条**：Emacs 的 kill ring 是**整个编辑器一份** —— 在 A 缓冲区
 `C-w` 剪的正文，切到 B 缓冲区能 `C-y` 粘出来。`text.editing` 原本的 `insertion-stack`
@@ -545,6 +543,13 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 - **对象与富文本**：公式/图片这类不可变对象共享；富文本的 `:PRESENTATION` 在粘贴时用
   `DOCUMENT-DECORATION-OBJECT` 以**片段正文**重造一个对象，不跟源共享（否则改一边、
   另一边对象的 TEXT 就旧了）。只含对象、纯文本为空串的片段仍然进环、也粘得出来。
+- **来源（2026-10-25）**：从缓冲区 kill 时 `KILL-FRAGMENT` 生成 `KILL-RING-ORIGIN` ——
+  源缓冲区对象、当时的模式名、行/列、文件路径和 document 位置 —— 随片段存进
+  `document-fragment-origins`；连续 kill 的来源按片段顺序合并。`C-c C-y` 打开 kill-ring
+  查看器（document 窗口）：每条列出片段预览与来源，来源行是链接，点一下经
+  `OPEN-KILL-RING-ORIGIN` 跳回原缓冲区/模式/位置；缓冲区已关但有路径时重新打开。
+  字符串调用（聊天 `C-c C-w` 等）没有来源，查看器显示「无来源」。来源只活在当前进程，
+  不写 `.eik`、不随环持久化。
 - **系统剪贴板**：环一变就跑 `KILL-RING-CHANGED-HOOK`（参数是环顶的纯文本投影），GUI
   挂的回调把它发布到 `:CLIPBOARD`（`publish-selection`，只有 SDL2 后端有真剪贴板）。
   没有窗口时跳过；发布失败只吞错误，不让 `C-w` 在编辑器里失败。聊天窗格 `C-c C-w`
@@ -558,21 +563,20 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 `com-copy`、`com-yank`、`com-yank-pop`（都在 `delete-table`，编辑区的 `fundamental-table`
 继承它）。
 
-**验证**：`dev/audits/check-kill-ring.lisp` 66 项全过（原有 43 项：全局环、跨缓冲区、
+**验证**：`dev/audits/check-kill-ring.lisp` 现跑 75 项全过（原有 66 项：全局环、跨缓冲区、
 连续 kill、普通删除不进环、向后 kill 接在前头、`C-M-w` 只吃一条、上限、`M-y` 替换与边界、
-假钩子同步、按键、粘贴的撤销、撤销历史总上限、多行 decorations；新增 23 项：公式跨缓冲区、
-纯对象片段、decoration → 注解 → decoration、富文本对象重建、多行对象与跨行注解）；
-`check-document-model` 113 项、`check-undo` 63 项仍全过。
+假钩子同步、按键、粘贴的撤销、撤销历史总上限、多行 decorations；新增 9 项：来源字段、
+来源描述、查看器里的 origin 链接与文本 box、连续 kill 的来源合并）；
+`check-document-model`、`check-undo` 仍全过。
 
 **仍然缺的**：
 
 - 没有「从系统剪贴板粘回来」的命令（现在只做了**写**剪贴板那一半）。
 - 没有 `yank-handler` / `yank-excluded-properties`：粘贴会把语法/分析器挂在源缓冲区上的
   decorations 一起带过去，也不能按属性规则排除某些 key。
-- 环没有持久化。
-- 多 item 单位删除时**源缓冲区** decorations 的调整仍是旧缺口（§6.3）；片段快照本身是对的。
-- 跨行的单个注解会落成一条跨行 decoration；现有 decoration 调整只对单行 span 完整，
-  在粘贴进来的多行 span 内部再编辑仍按 §6.3 的限制。
+- 环没有持久化，来源也只活在当前进程。
+- 跨行的单个注解会落成一条跨行 decoration；粘贴进来的多行 span 内部再编辑的调整以
+  document 层当前的 `adjust-decorations-*` 为准（§6.3）。
 
 ### 6.9 注解协议与 `.eik` 序列化（2026-10-23，Phase 2）
 
@@ -586,7 +590,7 @@ token，旧结果回来时会话已经取消/换前缀/换缓冲区 → token �
 - `DOCUMENT-CLEAR-ANNOTATIONS`：就是 `CLEAR-DECORATIONS`。
 
 当时节点写入仍是只读投影（后来补上了写半边，见 §6.12），注解是第一个可写的半边 ——
-这就是 `document-model.md` §2.5 说的「过渡期保留 decorations 的语义，但换成一个协议」。
+这就是 `document-model.md` §2.6 说的「过渡期保留 decorations 的语义，但换成一个协议」。
 
 **`.eik` 从 document 层序列化**：`DOCUMENT-OF-BUFFER` 不再直接扫 Cluffer 的行与装饰，
 而是取整块 `DOCUMENT-FRAGMENT`（节点 + 注解），再由 `FRAGMENT-DOCUMENT-ELEMENTS`：
@@ -660,17 +664,17 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
 
 **还没做**：
 
-- 聊天转录、帮助**默认**用自己的 document view；现在要用户按
-  `M-x show-document-window` 打开窗口。
 - fundamental view 的布局仍以 Cluffer 行为单位（segment/row/line-layout）；它共享的
   是绘制原语，不是布局引擎。
 - document 窗口的光标、选区、搜索；静态缓冲区源不自动跟随（按 `g` 重画）。builder
   源会周期性重画（插件列表/聊天 document）。软换行已按窗格宽做
   （`DRAW-DOCUMENT :WIDTH`）。
+- 聊天面板的折叠/选择还部分建在旧视图坐标上；聊天/帮助默认 document view 已完成。
 
-### 6.11 document 事务与 document 级撤销（2026-10-23，Phase 4 协议层）
+### 6.11 document 事务与 document 级撤销（2026-10-23，Phase 4）
 
-`code/document/transaction.lisp` + `undo.lisp`，只覆盖 `SIMPLE-DOCUMENT`：
+`code/document/transaction.lisp` + `undo.lisp`：`SIMPLE-DOCUMENT` 的节点事务与撤销，
+以及缓冲区上的命令级事务/文档栈（见下面的命令迁移段）。
 
 - **事务**：`WITH-DOCUMENT-TRANSACTION` 把一段编辑变成一个事务；没有显式打开时，
   每条编辑方法自己包一层（`WITH-DOCUMENT-EDIT`），所以一次编辑仍是一条撤销步。
@@ -686,7 +690,7 @@ text-run）。`check-plugins` 里 3 项验它确实是 document、表头带样�
   插入文本不会带回来；快照能恢复它，但事务**之后**新加的注解会被一起回退。这是已知
   取舍（注解级历史留给后续）。
 
-**验证**：`dev/audits/check-document-transaction.lisp` 46 项全过 —— 自由编辑 = 一个
+**验证**：`dev/audits/check-document-transaction.lisp` 全过 —— 自由编辑 = 一个
 撤销步、多编辑合成、嵌套、回滚（正文/注解/revision/监听者/历史）、行内对象身份、
 替换、注解与 presentation 恢复、重做栈、空历史、历史上限、跨 document 报错。
 
@@ -697,8 +701,7 @@ document 写路径（`COM-DELETE` → `DOCUMENT-DELETE`；`COM-INSERT-ITEM` /
 `DOCUMENT-REPLACE`）。装饰平移统一由 document 层做（多 item 单位不再把 span 留在旧
 位置；打字和粘贴共用字符串插入映射）。
 **还没做**：表达式结构变换/transpose、`extract-as-function`、编辑器工具的**多行**
-局部替换仍直接驱动 text.editing；把命令包进 document 事务、以及「连续打字合并」——undo 仍是
-Cluffer 的。
+局部替换仍直接驱动 text.editing；这些旧写路径由命令级事务覆盖，撤销不会漏。
 
 ### 6.12 缓冲区成为可写的 document 后端（2026-10-23）
 
@@ -771,7 +774,7 @@ insertion-stack）。大小写变换也改走 `DOCUMENT-REPLACE`：按单位算�
 - 节点/文档：`node`、`text-run`、`line-break`、`inline-object`、构造器、
   `document-insert` / `-delete` / `-replace`、位置/范围/注解/片段、`simple-document`。
 - 事务/撤销：`with-document-transaction`、`document-undo` / `-redo` / `-undoable-p` /
-  `-redoable-p`（只对 `SIMPLE-DOCUMENT` 完整；缓冲区仍走 Cluffer undo）。
+  `-redoable-p`（`SIMPLE-DOCUMENT` 与缓冲区都有；缓冲区的事务由命令级事务记录原始编辑）。
 - 桥：`buffer-fragment`、`insert-fragment`、`buffer-document-position`、
   `document-position-buffer-location`、`buffer-document-range`。
 - 渲染器：`render-context`、`node-metrics`、`render-node`、`draw-document`、
@@ -822,35 +825,48 @@ message-node 框的消息级选择；
 旧的富文本/折叠视图。旧的 `CHAT-TRANSCRIPT-BUFFER-VIEW` 仍构建，C-s/C-r、复制、折叠
 命令继续可用。
 
-**Markdown 写入端 pilot**：`CHAT-MD-SERIALIZE-BLOCKS` 把块/run 写回 Markdown
+**Markdown 写入端与 mode codec**：`CHAT-MD-SERIALIZE-BLOCKS` 把块/run 写回 Markdown
 （规范强调标记、连续代码行一个围栏、表格对齐分隔行）；块保存 `:SOURCE`，未编辑的块
 原样写回；`MARKDOWN-DOCUMENT` + `DOCUMENT-PARSE`/`SERIALIZE` 的 `:MARKDOWN` codec
-把文本来回接到 document。`check-chat-markdown` 34 项，含语义/精确/规范化 round-trip。它还没接 buffer 保存路径，是
-「节点序列 + mode codec」的序列化半边。
+把文本来回接到 document。`check-chat-markdown` 含语义/精确/规范化 round-trip，已经
+通过 Markdown 插件的 `before-save-hook` 与「Normalize Markdown buffer」命令接到保存路径。
 
-**验证**：`dev/audits/check-chat-document.lisp` 31 项（含 Markdown 粗体/代码/删除线/
+**验证**：`dev/audits/check-chat-document.lisp`（含 Markdown 粗体/代码/删除线/
 链接属性、表格分隔条、
-流式 live reasoning/answer 的顺序与角色行、工具消息的角色行、`HH:MM` 时间）、`check-render-nodes` 27 项（含块内空行与软换行）；
-`check-chat-document` 接进 `check-all.sh --full` 第 9 阶段（16 阶段）。
+流式 live reasoning/answer 的顺序与角色行、工具消息的角色行、`HH:MM` 时间）、`check-render-nodes`（含块内空行与软换行）；
+`check-chat-document` 接进 `check-all.sh --full` 第 9 阶段（19 阶段）；`check-chat-markdown`
+是第 18 阶段，`check-smex` 是第 19 阶段。项数以脚本输出为准。
 
-**还没做**：聊天**面板**仍按旧路径画 Markdown/折叠，没消费 message-node；流式回答
-虽然已经在 document 投影里以 `:LIVE` 节点出现，但面板本身仍画实时框；整条 Markdown
-渲染管线（编辑器/聊天面板）还没有换成 text-run + annotation。document 视图现在支持
-按窗格宽软换行。
+**还没做**：聊天面板的折叠/选择还部分建在旧视图坐标上；整条 Markdown 渲染管线
+（编辑器侧）还没有换成 text-run + annotation。聊天面板已经默认消费 message-node，
+流式回答以 `:LIVE` 节点出现。document 视图现在支持按窗格宽软换行。
+
+### 6.15 M-x 的 smex 选择器（2026-10-25）
+
+参考 Emacs smex，把 M-x 的「读一行 + TAB 前缀补全」换成命令选择器：
+
+- 候选按**最近使用、使用次数、匹配质量**排序；匹配同时收前缀、子串和 fuzzy（字符按
+  顺序出现）。命令名和按键仍从 CLIM 命令表来，菜单里能看见的命令就是候选。
+- 当前候选旁边显示按键（`smex-command-keys` 会递归前缀子表，所以 `C-x C-s` 这种也
+  能显示）；`TAB` 填入当前候选，`C-n`/`C-p`/上下键换候选，`RET` 执行，`Escape`/`C-g`
+  取消，空查询 `RET` 执行最近一条。
+- 历史与计数落在状态目录的 `smex.sexp`（`EIKONAL_STATE_DIR` 可改，`*SMEX-SAVE-FILE*`
+  可绑）；读文件时 `*read-eval*` 关掉，坏了就当空的，不阻塞 M-x。
+- 实现在 `code/gui/clim-esa/smex.lisp`；命令参数仍由 `extended-command.lisp` 逐项读，
+  选命令和读参数分开。`check-smex` 12 项（纯函数 + 离屏 M-x/TAB/RET/C-g），接
+  `check-all.sh --full` 第 19 阶段。
 
 ## 7. 下一步（按性价比）
 
-1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3 的
-   renderer 注册表、`DRAW-DOCUMENT`、编辑区共用绘制原语与只读 document 窗口已完成；
-   下一步可以接：让聊天**面板**消费 message-node（先读后写，再做流式追加）；把
-   Markdown 升级到 text-run + annotation；把编辑区的插入命令接到 document 写路径并
-   包进事务（Phase 4 的最后一段；删除已经迁完）；或者继续 Phase 3 的聊天/帮助默认
-   document view。
+1. document 主线（见 [document-model.md](document-model.md) §6）：Phase 3–5 的
+   renderer、`DRAW-DOCUMENT`、只读 document 窗口、聊天/帮助默认 document view 已完成。
+   下一步是把聊天面板的折叠/选择完全建到节点坐标上，以及把编辑器 Markdown 的行级样式
+   整体换成 text-run + annotation；表达式结构变换等旧写路径可以逐步迁到 document。
 2. query-replace 与正则搜索：字面量 `M-r`、正则 `M-q`（`y/n/!/q`，分组 `\1`，
    一次命令一个 document 事务）已接上。
-3. 富文本（见 `rich-text.md` §7）：多 item 单位与粘贴的属性迁移 → decoration 失效
+3. 富文本（见 `rich-text.md` §6）：属性迁移已接线，剩下的是 decoration 失效
    粒度 → 折行开关（方向键的**按显示行移动**已于 2026-10-09 接上）→ 公式字形保真 /
-   LaTeX 解析。
+   LaTeX 解析（按 2026-10-25 的决定留作扩展）。
 4. 需要语言支持时，按 §4 的三步把语言作为模式加回来；模式层本身还差的
    （minor mode、按文件类型自动选模式、模式 hook）也记在 §4 末尾。
 5. 聊天（见 §6.4 与 §8）：会话续聊、树的空闲回收、思考/回答实时分片、关会话时真正拆 agent、

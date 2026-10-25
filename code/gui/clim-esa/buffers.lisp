@@ -4,7 +4,7 @@
 ;;; 为什么单独一个文件、又排在 CHAT.LISP 之后：读那一行用的是 CHAT.LISP 的
 ;;; READ-MINIBUFFER-LINE（本树里读自由文本的唯一一条路，理由见那里 —— CLIM 的 ACCEPT
 ;;; 在迷你缓冲上不可用），所以这个文件必须在它之后加载。切缓冲区本身（SHOW-BUFFER、
-;;; 缓冲区历史、OTHER-BUFFER）在 TAB-BAR.LISP。
+;;; 缓冲区历史、OTHER-BUFFER）在 BUFFER-SWITCH.LISP。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; ---------------------------------------------------------------------------
@@ -13,7 +13,7 @@
 
 (defun buffer-names (frame)
   "FRAME 里能当标签页的缓冲区名字（聊天输入框那块不算 —— FRAME:BUFFERS 已经把它滤掉了，
-见 TAB-BAR.LISP）。"
+见 BUFFER-SWITCH.LISP）。"
   (loop for buffer in (frame:buffers frame)
         for name = (ignore-errors (utils:name buffer))
         when (stringp name)
@@ -53,7 +53,7 @@
                               :command-table eikonal) ()
   "C-x b：迷你缓冲上读一个缓冲区名字（TAB 补全到最长公共前缀）。
 
-空输入 = 上一个缓冲区（Emacs 的 other-buffer，见 TAB-BAR.LISP 的 OTHER-BUFFER）；
+空输入 = 上一个缓冲区（Emacs 的 other-buffer，见 BUFFER-SWITCH.LISP 的 OTHER-BUFFER）；
 Escape = 取消；名字不认识就开一块同名的（见 SWITCH-TO-BUFFER-BY-NAME）。"
   (let* ((frame eikonal.clim:*application-frame*)
          (default (other-buffer frame))

@@ -24,6 +24,10 @@
 
 (defvar *document-layout-texts* nil
   "When bound, block rendering pushes text-run boxes for hit testing.")
+(defvar *document-layout-record-text-p* nil
+  "True while DRAW-DOCUMENT wants text boxes.  A separate flag because
+*DOCUMENT-LAYOUT-TEXTS* starts as NIL (the empty accumulator), which cannot
+also mean \"recording is off\".")
 (defvar *document-layout-message* nil
   "Top-level block index the current box belongs to (chat message index).")
 
@@ -274,7 +278,7 @@ ascent 在基线以上，descent 在基线以下。")
                                              child-descent child-offset)
                             item
                           (render-node child stream context cursor-x line-baseline)
-                          (when (and *document-layout-texts*
+                          (when (and *document-layout-record-text-p*
                                      *document-layout-message*
                                      (eq (eikonal.document:node-kind child) :text))
                             (push (list *document-layout-message*
@@ -422,6 +426,7 @@ ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成�
                           (eikonal.document:document-annotations document)))
          (boxes '())
          (*document-layout-texts* '())
+         (*document-layout-record-text-p* t)
          (default-style (eikonal.clim:medium-text-style stream))
          (default-height (eikonal.clim:text-style-height default-style stream))
          (line-items '())              ; 这一行待画的东西（倒序）

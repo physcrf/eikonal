@@ -17,22 +17,31 @@
 ;;; every position.
 (cl:in-package #:eikonal.document)
 
+;;; Fragments may also carry ORIGINS: where a kill came from.  The document layer
+;;; treats them as opaque values (it never looks inside), so the editor can attach
+;;; buffer/mode/position records while a library or an audit can leave them empty.
+;;; See KILL-RING.LISP for the concrete origin record.
+
 (defstruct (document-fragment
-             (:constructor %make-document-fragment (nodes annotations plain-text)))
+             (:constructor %make-document-fragment
+                 (nodes annotations plain-text origins)))
   (nodes '() :type list :read-only t)
   (annotations '() :type list :read-only t)
-  (plain-text "" :type string :read-only t))
+  (plain-text "" :type string :read-only t)
+  (origins '() :type list :read-only t))
 
 (defmethod print-object ((fragment document-fragment) stream)
   (print-unreadable-object (fragment stream :type t)
-    (format stream "~d node~:p, ~d annotation~:p, ~d character~:p"
+    (format stream "~d node~:p, ~d annotation~:p, ~d character~:p~@[, ~d origin~:p~]"
             (length (document-fragment-nodes fragment))
             (length (document-fragment-annotations fragment))
-            (length (document-fragment-plain-text fragment)))))
+            (length (document-fragment-plain-text fragment))
+            (length (document-fragment-origins fragment)))))
 
-(defun make-document-fragment (&key nodes annotations)
+(defun make-document-fragment (&key nodes annotations origins)
   "A fragment of NODES with ANNOTATIONS already relative to it, newest first.
-The plain-text projection is computed here so that every fragment has one."
+ORIGINS are opaque provenance records, also in fragment order.  The plain-text
+projection is computed here so that every fragment has one."
   (let ((nodes (coerce nodes 'list)))
     (declare (type list nodes))
     (%make-document-fragment
@@ -40,7 +49,15 @@ The plain-text projection is computed here so that every fragment has one."
      (coerce annotations 'list)
      (with-output-to-string (stream)
        (dolist (node nodes)
-         (write-string (node-plain-text node) stream))))))
+         (write-string (node-plain-text node) stream)))
+     (coerce origins 'list))))
+
+(defun fragment-with-origins (fragment origins)
+  "A copy of FRAGMENT carrying ORIGINS (in fragment order)."
+  (make-document-fragment
+   :nodes (document-fragment-nodes fragment)
+   :annotations (document-fragment-annotations fragment)
+   :origins origins))
 
 (defun fragment-node-count (fragment)
   "How many nodes FRAGMENT holds."
@@ -186,8 +203,9 @@ buffer answers both by projecting its Cluffer content and decorations."
   "A fragment holding BEFORE followed by AFTER.
 
 Consecutive kills use this: the result's annotations stay newest first, so
-AFTER's come before BEFORE's.  Nothing here deduplicates or merges spans; a
-caller that wants to merge adjacent equal annotations has to do it itself."
+AFTER's come before BEFORE's.  ORIGINS stay in fragment order, so AFTER's follow
+BEFORE's.  Nothing here deduplicates or merges spans; a caller that wants to
+merge adjacent equal annotations has to do it itself."
   (let ((shift (fragment-node-count before)))
     (make-document-fragment
      :nodes (append (document-fragment-nodes before)
@@ -195,4 +213,6 @@ caller that wants to merge adjacent equal annotations has to do it itself."
      :annotations (append (mapcar (lambda (annotation)
                                     (%shift-annotation annotation shift))
                                   (document-fragment-annotations after))
-                          (document-fragment-annotations before)))))
+                          (document-fragment-annotations before))
+     :origins (append (document-fragment-origins before)
+                      (document-fragment-origins after)))))

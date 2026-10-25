@@ -1,4 +1,4 @@
-;;; A Cluffer buffer answering the EIKONAL.DOCUMENT protocol (Phase 0 of
+;;; A Cluffer buffer answering the EIKONAL.DOCUMENT protocol (see
 ;;; documentation/document-model.md).
 ;;;
 ;;; The buffer still owns the text.  This file projects it as a node sequence on
@@ -17,7 +17,7 @@
 ;;; primitives the editing commands use, so the analyzer, undo wrappers and
 ;;; decoration arithmetic all see an ordinary edit.  Annotations are writable
 ;;; too: decorations are the transitional implementation of the annotation
-;;; protocol (document-model.md section 2.5), so DOCUMENT-ADD-ANNOTATION and
+;;; protocol (document-model.md section 2.6), so DOCUMENT-ADD-ANNOTATION and
 ;;; DOCUMENT-CLEAR-ANNOTATIONS go straight to them.
 ;;;
 ;;; Mapping a decoration endpoint needs the node index of its line.  Walking
@@ -318,14 +318,20 @@ this function keeps them apart."
      (%buffer-document-position buffer start-line start-column starts)
      (%buffer-document-position buffer end-line end-column starts))))
 
-(defun buffer-fragment (buffer start-line start-column end-line end-column)
+(defun buffer-fragment (buffer start-line start-column end-line end-column
+                        &key origin)
   "A document fragment of BUFFER between two buffer locations: the nodes
 (themselves plus line breaks between them), the annotations clipped to the
-range, and the plain-text projection.  This is what a kill will store once the
-kill ring moves to fragments."
-  (doc:document-fragment
-   buffer
-   (buffer-document-range buffer start-line start-column end-line end-column)))
+range, and the plain-text projection.  ORIGIN, when given, is attached as the
+fragment's provenance (a KILL-RING-ORIGIN; see KILL-RING.LISP)."
+  (let ((fragment
+          (doc:document-fragment
+           buffer
+           (buffer-document-range buffer start-line start-column
+                                   end-line end-column))))
+    (if origin
+        (doc:fragment-with-origins fragment (list origin))
+        fragment)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The write half: editing a buffer through the document protocol
@@ -338,10 +344,10 @@ kill ring moves to fragments."
 ;;; protocol's positions are gaps, and DOCUMENT-POSITION-BUFFER-LOCATION already
 ;;; turns them into (line, column)).
 ;;;
-;;; What this does NOT do yet: group the edits into a document transaction or
-;;; record document-level undo.  The editor's commands still drive the old path
-;;; and cluffer's own undo keeps the history; this adapter makes the buffer a
-;;; writable document so that path can migrate.
+;;; Edits are grouped by the command loop's transaction (or by an explicit
+;;; WITH-DOCUMENT-TRANSACTION); the methods below record the inverse edits and
+;;; replay them for DOCUMENT-UNDO / -REDO, while Cluffer's own history remains
+;;; the fallback for direct edits outside a command.
 ;;; ---------------------------------------------------------------------------
 
 (defun %normalize-buffer-document-nodes (nodes)
