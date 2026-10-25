@@ -180,6 +180,33 @@ ones the layout will use."
       (clim-base:draw-inline-object object stream x (+ y ascent) ascent)
       (eikonal.clim:stream-increment-cursor-position stream width 0))))
 
+(defun formula-caret-position (formula path)
+  "Approximate cell position for PATH, as (values x-fraction y-fraction).
+
+Fractions put the numerator at 0.25 and the denominator at 0.75; scripts put the
+base at 0.3 and the script at 0.75; linear forms divide the width evenly.  This
+is the first structural caret; exact box-to-source mapping is the next step."
+  (if (null path)
+      (values 0.5 0.5)
+      (let* ((parent (butlast path))
+             (index (first (last path)))
+             (expression (formula-path-value (formula-expression formula) parent))
+             (head (and (consp expression)
+                        (string-downcase (princ-to-string (first expression)))))
+             (count (formula-child-count expression)))
+        (cond
+          ((member head '("frac" "/") :test #'string=)
+           (values 0.5 (if (zerop index) 0.25 0.75)))
+          ((member head '("sqrt") :test #'string=)
+           (values 0.5 0.5))
+          ((member head '("sup" "^") :test #'string=)
+           (values (if (zerop index) 0.3 0.75) (if (zerop index) 0.5 0.3)))
+          ((member head '("sub" "_") :test #'string=)
+           (values (if (zerop index) 0.3 0.75) (if (zerop index) 0.5 0.7)))
+          ((and (plusp count) (< -1 index count))
+           (values (/ (+ index 0.5) count) 0.5))
+          (t (values 0.5 0.5))))))
+
 (defmethod clim-base:draw-inline-object ((object formula) stream x y ascent)
   "Draw the formula with its left edge at X and its baseline at Y.  ASCENT is
 the ascent we reported; the structural editor draws its focus frame from it."
@@ -195,7 +222,68 @@ the ascent we reported; the structural editor draws its focus frame from it."
         (formula-size object stream)
       (eikonal.clim:draw-rectangle*
        stream (- x 2) (- y ascent-here 2) (+ x width 2) (+ y descent 2)
-       :filled nil :ink +formula-editor-ink+))))
+       :filled nil :ink +formula-editor-ink+)
+      (multiple-value-bind (fx fy)
+          (formula-caret-position object (formula-editor-path object))
+        (let* ((caret-x (+ x (* width fx)))
+               (top (- y ascent-here))
+               (caret-y (+ top (* (+ ascent-here descent) fy))))
+          (eikonal.clim:draw-line* stream caret-x (- caret-y 4)
+                                   caret-x (+ caret-y 4)
+                                   :ink +formula-editor-ink+))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Source-to-box lookup for the structural editor
+;;; ---------------------------------------------------------------------------
+
+(defun formula-source-box (box source &optional (x 0) (baseline 0))
+  "Find the box/char in BOX tagged with SOURCE; return (values node x baseline).
+X and BASELINE are relative to BOX's left edge and reference point."
+  (when (equal (tex:n-source box) source)
+    (return-from formula-source-box (values box x baseline)))
+  (case (tex:n-type box)
+    (:hlist
+     (let ((offset 0))
+       (loop for node = (tex:n-list box) then (tex:n-link node)
+             while node
+             do (when (equal (tex:n-source node) source)
+                  (return-from formula-source-box (values node (+ x offset) baseline)))
+                (case (tex:n-type node)
+                  (:char (incf offset (tex:char-width-of (tex:n-font node)
+                                                         (tex:n-character node))))
+                  (:wide-char (incf offset (tex:n-width node)))
+                  (:glue (incf offset (tex:glue-width-in-box (tex:n-glue node) box)))
+                  (:kern (incf offset (tex:n-width node)))
+                  (:rule (incf offset (rule-width node box)))
+                  ((:hlist :vlist)
+                   (multiple-value-bind (found bx by)
+                       (formula-source-box node source
+                                           (+ x offset)
+                                           (+ baseline (tex:n-shift node)))
+                     (when found (return-from formula-source-box
+                                   (values found bx by))))
+                   (incf offset (tex:n-width node)))))))
+    (:vlist
+     (let ((cursor (- baseline (tex:n-height box))))
+       (loop for node = (tex:n-list box) then (tex:n-link node)
+             while node
+             do (when (equal (tex:n-source node) source)
+                  (return-from formula-source-box (values node x cursor)))
+                (case (tex:n-type node)
+                  (:glue (incf cursor (tex:glue-width-in-box (tex:n-glue node) box)))
+                  (:kern (incf cursor (tex:n-width node)))
+                  (:rule (incf cursor (+ (rule-height node box) (rule-depth node box))))
+                  ((:hlist :vlist)
+                   (multiple-value-bind (found bx by)
+                       (formula-source-box node source
+                                           (+ x (tex:n-shift node))
+                                           (+ cursor (tex:n-height node)))
+                     (when found (return-from formula-source-box
+                                   (values found bx by))))
+                   (incf cursor (+ (tex:n-height node) (tex:n-depth node))))))))
+    (:char
+     (when (equal (tex:n-source box) source)
+       (values box x baseline)))))
 
 ;;; Walking the box.
 

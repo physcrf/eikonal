@@ -862,6 +862,8 @@ cleared (tex.web: link(p):=q; p:=q; link(p):=null)."
              ;; <Append any new_hlist entries for q, and penalties>
              (let ((nh (n-new-hlist q)))
                (when nh
+                 (when (n-source q)
+                   (setf (n-source nh) (n-source q)))
                  (setf (n-link tail) nh)
                  (setf tail (last-node nh))
                  (setf (n-link tail) nil)))

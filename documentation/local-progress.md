@@ -308,7 +308,8 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   `C-c C-e` 进入结构模式，`C-c C-q` 退出，`C-c C-n/p/u/f/l/r/i/k` 做导航和结构编辑。
   formula 对象新增 `formula-editor-active-p` / `formula-editor-path` 并画蓝色焦点框；
   `C-c C-/` / `C-c C-^` / `C-c C-_` / `C-c C-s` 把当前子式包成分数/上标/下标/根号。
-  公式内部的字符格光标仍待做。审计 `check-formula-structure` 25 项。
+  formula 会画结构光标：分数分子/分母、上下标、线性子式按当前位置近似落点；
+  精确的盒→源路径映射仍待做。审计 `check-formula-structure` 26 项。
 - **公式的 built-in 构造 API（2026-10-25）**：不移植 LaTeX 命令，直接在
   `eikonal.math` 加 Lisp 形式——`(text "if")`、`(upright "d")`、
   `(operator "argmax" x)`、`(operator-limits "argmax" l u body)`、
@@ -861,20 +862,23 @@ message-node 框的消息级选择；
 （编辑器侧）还没有换成 text-run + annotation。聊天面板已经默认消费 message-node，
 流式回答以 `:LIVE` 节点出现。document 视图现在支持按窗格宽软换行。
 
-### 6.15 M-x 的 smex 选择器（2026-10-25）
+### 6.15 M-x 的 ido / Emacs 式选择器（2026-10-25）
 
-参考 Emacs smex，把 M-x 的「读一行 + TAB 前缀补全」换成命令选择器：
+参考 Emacs ido/smex，把 M-x 的「读一行 + TAB 前缀补全」换成命令选择器；后按用户要求
+改成 Emacs 的「迷你缓冲临时加高」形态：
 
+- 按下 `M-x` 后，迷你缓冲从一行临时加高成一块：第一行是 `M-x 查询 (n/m)`，下面列出
+  匹配到的命令和按键；退出时摘掉这块、恢复原高度并重画底下那几块。临时 pane 挂在迷你
+  缓冲所在的那层 rack 上，不重建 frame 布局（见 `smex-overlay-*`）。
 - 候选按**最近使用、使用次数、匹配质量**排序；匹配同时收前缀、子串和 fuzzy（字符按
   顺序出现）。命令名和按键仍从 CLIM 命令表来，菜单里能看见的命令就是候选。
-- 当前候选旁边显示按键（`smex-command-keys` 会递归前缀子表，所以 `C-x C-s` 这种也
-  能显示）；`TAB` 填入当前候选，`C-n`/`C-p`/上下键换候选，`RET` 执行，`Escape`/`C-g`
-  取消，空查询 `RET` 执行最近一条。
+- `TAB` 填入当前候选；`↑`/`↓`、`C-n`/`C-p` 或 ido 的 `C-s`/`C-r` 换候选，选中行垫
+  浅蓝；`RET` 执行，`Escape`/`C-g` 取消，空查询 `RET` 执行最近一条。
 - 历史与计数落在状态目录的 `smex.sexp`（`EIKONAL_STATE_DIR` 可改，`*SMEX-SAVE-FILE*`
   可绑）；读文件时 `*read-eval*` 关掉，坏了就当空的，不阻塞 M-x。
 - 实现在 `code/gui/clim-esa/smex.lisp`；命令参数仍由 `extended-command.lisp` 逐项读，
-  选命令和读参数分开。`check-smex` 12 项（纯函数 + 离屏 M-x/TAB/RET/C-g），接
-  `check-all.sh --full` 第 19 阶段。
+  选命令和读参数分开。`check-smex` 18 项（纯函数 + 离屏 M-x/加高/C-s/C-r/TAB/RET/C-g），
+  接 `check-all.sh --full` 第 19 阶段。
 
 ## 7. 下一步（按性价比）
 

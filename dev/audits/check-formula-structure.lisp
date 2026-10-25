@@ -88,6 +88,14 @@
                      '(frac (sqrt a) c))
               (not (= old-width (eikonal.math:formula-size *formula*))))))
 
+(check "分数分子/分母的 caret 位置"
+       (and (equal (multiple-value-list
+                    (eikonal.math:formula-caret-position *formula* '(0)))
+                   '(0.5 0.25))
+            (equal (multiple-value-list
+                    (eikonal.math:formula-caret-position *formula* '(1)))
+                   '(0.5 0.75))))
+
 (defparameter *wrap-formula* (eikonal.math:make-math-formula '(frac (+ a b) c)))
 (eikonal.math:formula-editor-focus *wrap-formula* '(0 1))
 (eikonal.math:formula-editor-wrap *wrap-formula* :sup '2)

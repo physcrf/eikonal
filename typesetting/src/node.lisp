@@ -161,7 +161,9 @@
   (matrix-align nil :type list)
   ;; engine extension: an opaque ink object for a :COLOR noad (the drawing layer
   ;; interprets it; typesetting itself does not depend on CLIM)
-  (ink nil))
+  (ink nil)
+  ;; engine extension: source path from the formula editor, opaque to typesetting
+  (source nil))
 
 ;;; --- Node constructors (tex.web §138-§165, §681, §1080) --------------------
 

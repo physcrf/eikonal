@@ -69,7 +69,7 @@
    #:n-font #:n-character #:n-penalty
    #:n-nucleus #:n-supscr #:n-subscr
    #:n-thickness #:n-numerator #:n-denominator
-   #:n-left-delimiter #:n-right-delimiter #:n-accent-chr #:n-matrix-align #:n-ink #:n-new-hlist
+   #:n-left-delimiter #:n-right-delimiter #:n-accent-chr #:n-matrix-align #:n-ink #:n-source #:n-new-hlist
    #:+null-flag+ #:is-running
    #:+normal+ #:+fil+ #:+fill+ #:+filll+
    #:+glue-normal+ #:+stretching+ #:+shrinking+
