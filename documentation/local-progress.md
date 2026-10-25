@@ -303,7 +303,7 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   绘制用 CLIM 遍历盒树；10 项断言全过（`check-formula-inline.lisp`）：
   x² 占 20.4×17.3 像素、分数有 13.7 像素 depth 把行撑到 35.86、命中落在公式列、
   公式盒内有墨迹。字形来自系统字体（版面是 TeX 的，字形不是 CM），cmex 尺寸变体和
-  LaTeX 解析还没做。
+  LaTeX 解析按 2026-10-25 的决定留作扩展，不进核心。
 - **软换行**：一行比窗格宽时折成多个显示行（`row`），按视口宽度折、优先在空白处断、
   超宽 item 独占一行；光标/命中先定行再定列（协议新增 `VIEW-POSITION-PIXELS`），
   行高是各行之和、layout 宽度不再超过窗格（横向滚动条因此没用了）。12 项断言全过

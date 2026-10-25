@@ -91,7 +91,11 @@ Derived/Cache 单独一层：语法分析、Markdown 渲染、布局测量、搜
 
 链接是 document 层直接提供的对象（label/url/title），`make-link-node` 把它包成
 `inline-object`；`make-load-form` 让 `.eik` 能直接写回（Phase 2 审计 37 项，含
-链接对象往返）。Markdown 的简单链接在 document 投影里也落成 `link-object`。其余三类由扩展提供具体
+链接对象往返）。Markdown 的简单链接在 document 投影里也落成 `link-object`。
+
+数学公式的内置表示接受 **Lisp 数学表达式**（`$ (= x 1) $` 这种）；TeX/LaTeX
+解析**不做进核心**，以后作为扩展提供（扩展可以注册 Markdown resolver，或把
+TeX 解析成同样的数学表达式/公式对象）。其余三类由扩展提供具体
 类，但都继承 document 层的内置 marker class，因此 `document-object-kind` 不依赖
 扩展包就能回答；扩展只负责测量、绘制和编辑。
 
