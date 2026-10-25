@@ -1,0 +1,111 @@
+;;; P3 结构编辑模型审计：路径定位、导航、替换/插入/删除，以及公式对象上的焦点状态。
+;;;
+;;;   sbcl --non-interactive --load check-formula-structure.lisp
+;;;
+;;; 这里不打开窗口，也不拉动钳；只验证公式表达式的树模型和 formula 对象状态。
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.math" :silent t))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(defparameter *expression* '(frac (+ a b) c))
+
+(check "路径 NIL 是整条公式"
+       (equal (eikonal.math:formula-path-value *expression* nil) *expression*))
+
+(check "路径 (0) 是分数的分子"
+       (equal (eikonal.math:formula-path-value *expression* '(0)) '(+ a b)))
+
+(check "路径 (0 1) 是分子里的 b"
+       (equal (eikonal.math:formula-path-value *expression* '(0 1)) 'b))
+
+(check "参数个数"
+       (= (eikonal.math:formula-child-count *expression*) 2))
+
+(check "按参数取子式"
+       (equal (eikonal.math:formula-child *expression* 1) 'c))
+
+(check "非法路径被拒绝"
+       (handler-case (progn (eikonal.math:formula-path-value *expression* '(3)) nil)
+         (error () t)))
+
+(check "替换嵌套子式"
+       (equal (eikonal.math:formula-path-replace *expression* '(0 1) 'x)
+              '(frac (+ a x) c)))
+
+(check "在子式后面插入兄弟"
+       (equal (eikonal.math:formula-path-insert '(list a c) '(0) 'b)
+              '(list a b c)))
+
+(check "删除子式"
+       (equal (eikonal.math:formula-path-delete '(list a b c) '(1))
+              '(list a c)))
+
+(check "根不能插入兄弟"
+       (handler-case (progn (eikonal.math:formula-path-insert *expression* nil 'x) nil)
+         (error () t)))
+
+(check "根不能删除"
+       (handler-case (progn (eikonal.math:formula-path-delete *expression* nil) nil)
+         (error () t)))
+
+(defparameter *formula* (eikonal.math:make-math-formula '(frac (+ a b) c)))
+
+(check "公式初始没有结构焦点"
+       (not (eikonal.math:formula-editor-active-p *formula*)))
+
+(eikonal.math:formula-editor-focus *formula* '(0))
+(check "进入焦点后 active 为真"
+       (eikonal.math:formula-editor-active-p *formula*))
+(check "焦点在分子"
+       (equal (eikonal.math:formula-editor-current *formula*) '(+ a b)))
+
+(eikonal.math:formula-editor-focus *formula* nil)
+(eikonal.math:formula-editor-focus-first *formula*)
+(check "first 进入第一个参数"
+       (equal (eikonal.math:formula-editor-path *formula*) '(0)))
+
+(eikonal.math:formula-editor-focus-child *formula* 1)
+(check "child 进入参数 1"
+       (equal (eikonal.math:formula-editor-path *formula*) '(0 1)))
+
+(eikonal.math:formula-editor-focus-previous *formula*)
+(check "previous 回到同一个父下的参数 0"
+       (equal (eikonal.math:formula-editor-path *formula*) '(0 0)))
+
+(eikonal.math:formula-editor-focus-parent *formula*)
+(eikonal.math:formula-editor-focus-parent *formula*)
+(check "parent 两次回到根"
+       (equal (eikonal.math:formula-editor-path *formula*) nil))
+
+(eikonal.math:formula-editor-focus *formula* '(0))
+(let ((old-width (eikonal.math:formula-size *formula*)))
+  (eikonal.math:formula-editor-replace *formula* '(sqrt a))
+  (check "replace 更新表达式并重排"
+         (and (equal (eikonal.math:formula-expression *formula*)
+                     '(frac (sqrt a) c))
+              (not (= old-width (eikonal.math:formula-size *formula*))))))
+
+(defparameter *list-formula* (eikonal.math:make-math-formula '(list a c)))
+(eikonal.math:formula-editor-focus *list-formula* '(0))
+(eikonal.math:formula-editor-insert *list-formula* 'b)
+(check "insert 在焦点后插入兄弟"
+       (and (equal (eikonal.math:formula-expression *list-formula*)
+                   '(list a b c))
+            (equal (eikonal.math:formula-editor-path *list-formula*) '(1))))
+
+(eikonal.math:formula-editor-delete *list-formula*)
+(check "delete 删除焦点并回到父路径"
+       (and (equal (eikonal.math:formula-expression *list-formula*)
+                   '(list a c))
+            (equal (eikonal.math:formula-editor-path *list-formula*) nil)))
+
+(eikonal.math:formula-editor-deactivate *formula*)
+(check "退出后 active 为假、路径清空"
+       (and (not (eikonal.math:formula-editor-active-p *formula*))
+            (null (eikonal.math:formula-editor-path *formula*))))
+
+(format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
+(finish-output)

@@ -41,4 +41,5 @@
                (:file "metrics")
                (:file "noads")
                (:file "formula")
-               (:file "math-objects")))
+               (:file "math-objects")
+               (:file "structure")))

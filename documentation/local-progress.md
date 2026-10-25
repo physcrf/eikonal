@@ -303,6 +303,12 @@ SDL2 窗口里 `view-line-top/height`、`view-layout-height/width`、`position-a
   x² 占 20.4×17.3 像素、分数有 13.7 像素 depth 把行撑到 35.86、命中落在公式列、
   公式盒内有墨迹。字形来自系统字体（版面是 TeX 的，字形不是 CM），cmex 尺寸变体和
   LaTeX 解析按 2026-10-25 的决定留作扩展，不进核心。
+- **P3 第一步：公式结构编辑模型（2026-10-25）**：公式表达式按参数路径定位
+  （`NIL` 根、`(0)` 第一个参数），支持路径取值/替换/插入/删除、父/子/兄弟导航；
+  `C-c C-e` 进入结构模式，`C-c C-q` 退出，`C-c C-n/p/u/f/l/r/i/k` 做导航和结构编辑。
+  formula 对象新增 `formula-editor-active-p` / `formula-editor-path` 并画蓝色焦点框；
+  公式内部的字符格光标、TeXmacs 直接的 `/`/`^`/`_` 输入仍待做。
+  审计 `check-formula-structure` 22 项。
 - **公式的 built-in 构造 API（2026-10-25）**：不移植 LaTeX 命令，直接在
   `eikonal.math` 加 Lisp 形式——`(text "if")`、`(upright "d")`、
   `(operator "argmax" x)`、`(operator-limits "argmax" l u body)`、

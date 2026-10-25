@@ -208,6 +208,12 @@ built-in 的 Lisp 原生构造形式：
   (list 'frac (eikonal.math:text "d") (eikonal.math:text "x"))))
 ```
 
+结构编辑（P3 第一步）：光标落在公式上时，`C-c C-e` 进入结构模式，`C-c C-q` 退出。
+路径按参数编号（`(frac a b)` 的 `a` 是 `(0)`，`b` 是 `(1)`），`C-c C-n` / `C-c C-p`
+在兄弟间移动，`C-c C-u` 到父级，`C-c C-f` / `C-c C-l` 到首/末子式；`C-c C-r` 替换、
+`C-c C-i` 插入兄弟、`C-c C-k` 删除。公式对象会画一个蓝色焦点框；真正的公式内字符格
+光标与 TeXmacs 的直接输入快捷键（`/`、`^`、`_`）还在下一步。
+
 颜色是对象的属性：`(make-math-formula '(...) :ink clim:+red+)`。
 
 `noads.lisp` 是它下面那一层：一个字符 → 一个 noad（类从 plain.tex 的 `\mathcode`

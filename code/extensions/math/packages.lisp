@@ -23,6 +23,28 @@
    #:formula-size
    #:formula-expression
    #:formula-style
+   #:formula-editor-active-p
+   #:formula-editor-path
+   #:formula-path-value
+   #:formula-path-valid-p
+   #:formula-path-string
+   #:formula-path-replace
+   #:formula-path-insert
+   #:formula-path-delete
+   #:formula-child-count
+   #:formula-child
+   #:formula-editor-current
+   #:formula-editor-focus
+   #:formula-editor-deactivate
+   #:formula-editor-focus-parent
+   #:formula-editor-focus-child
+   #:formula-editor-focus-first
+   #:formula-editor-focus-last
+   #:formula-editor-focus-next
+   #:formula-editor-focus-previous
+   #:formula-editor-replace
+   #:formula-editor-insert
+   #:formula-editor-delete
    #:retypeset-formula
    #:formula-at-point
    #:draw-tex-box

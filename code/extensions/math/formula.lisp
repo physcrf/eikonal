@@ -37,7 +37,20 @@ the TeXmacs markup string TEXMACS.LISP read it from, so that the formula can be
 re-typeset later.")
    (%style :initarg :style :initform nil :accessor formula-style
            :documentation "TeX math style at creation (display/text/...); NIL
-means the caller did not choose one.")))
+means the caller did not choose one.")
+   (%editor-active :initarg :editor-active :initform nil
+                   :accessor formula-editor-active-p
+                   :documentation "True while the structural formula editor
+owns this object.  P3 state; it does not change the typeset box.")
+   (%editor-path :initarg :editor-path :initform nil
+                 :accessor formula-editor-path
+                 :documentation "Path to the focused subexpression: NIL is the
+whole formula; (0) is its first argument; (0 1) is the second argument of that
+first argument.")))
+
+(defparameter +formula-editor-ink+
+  (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
+  "Focus frame for the structural formula editor.")
 
 (defparameter +default-formula-scale+ 1/32768
   "Pixels per scaled point when neither the formula nor a stream says.  A
@@ -169,15 +182,20 @@ ones the layout will use."
 
 (defmethod clim-base:draw-inline-object ((object formula) stream x y ascent)
   "Draw the formula with its left edge at X and its baseline at Y.  ASCENT is
-the ascent we reported, so the box's top edge is at (- Y ASCENT); we only use it
-to check ourselves in debug builds."
+the ascent we reported; the structural editor draws its focus frame from it."
   (declare (ignore ascent))
   (let ((ink (formula-ink object))
         (scale (formula-effective-scale object stream)))
     (if ink
         (eikonal.clim:with-drawing-options (stream :ink ink)
           (draw-tex-box stream (formula-box object) x y scale))
-        (draw-tex-box stream (formula-box object) x y scale))))
+        (draw-tex-box stream (formula-box object) x y scale)))
+  (when (formula-editor-active-p object)
+    (multiple-value-bind (width ascent-here descent)
+        (formula-size object stream)
+      (eikonal.clim:draw-rectangle*
+       stream (- x 2) (- y ascent-here 2) (+ x width 2) (+ y descent 2)
+       :filled nil :ink +formula-editor-ink+))))
 
 ;;; Walking the box.
 
