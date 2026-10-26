@@ -310,6 +310,23 @@
                 :nodes "X"))
              (check "主 frame surface 里编辑写回 buffer"
                     (string= (eikonal.base:buffer-text buffer) "helloX main"))
+             ;; 非 ASCII（IME 提交）也走 session：unbound hook + 插入命令。
+             (setf (eikonal.editor.base::frame-chat-input-active frame) nil)
+             (let ((command
+                     (eikonal.esclados.command-processor:command-for-unbound-gestures
+                      frame (list #\中))))
+               (check "surface 上的非 ASCII 字符路由到插入命令"
+                      (eq (first command)
+                          'eikonal.editor.base::com-document-editor-insert)))
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-document-editor-insert #\中))
+             (check "非 ASCII 字符写回 buffer"
+                    (search "中" (eikonal.base:buffer-text buffer))
+                    (format nil "~s" (eikonal.base:buffer-text buffer)))
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-document-editor-undo))
+             (check "非 ASCII 插入可撤销"
+                    (string= (eikonal.base:buffer-text buffer) "helloX main"))
              ;; 搜索：纯文本偏移 ↔ document 位置。
              (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
                     (search-text

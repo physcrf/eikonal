@@ -445,6 +445,37 @@
     (sleep 0.3)))
 
 ;;; ---------------------------------------------------------------------------
+;;; IME 组合状态：preedit 进入 surface 的绘制路径
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (port (eikonal.clim:port pane)))
+         (check "surface 窗格有 port 可以上报 IME"
+                (not (null port)))
+         (when port
+           (eikonal.clim:note-text-editing port pane "ni" 2)
+           (multiple-value-bind (text caret)
+               (eikonal.clim:text-editing-state port pane)
+             (check "IME 组合串进入 surface 状态"
+                    (and (string= text "ni") (= caret 2))))
+           ;; display 会走 draw-text-editing / note-caret-position；不报错就是接上了。
+           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+           (check "surface 能画出 IME preedit（display 不报错）" t)
+           (eikonal.clim:note-text-editing port pane "" 0)
+           (multiple-value-bind (text caret)
+               (eikonal.clim:text-editing-state port pane)
+             (check "IME 组合结束后状态清空"
+                    (and (or (null text) (zerop (length text)))
+                         (= caret 0))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

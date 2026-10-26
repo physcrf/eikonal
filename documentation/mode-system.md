@@ -172,7 +172,8 @@ document 纯文本上搜索并把命中变成选区。打开 `.eik` 时也在主
 定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eik surface 都可再分窗：新窗格用同一 document 的新 session（复制当前
 view state，各窗光标/滚动独立），回 line view 时一起摘掉。surface 编辑键把回车、
 C-k、C-w、C-y、C-d、C-x u 翻成 `session-edit`；选区/行尾端点先折成 fragment
-合法边界；C-M-0 能关掉分窗 surface。
+合法边界；C-M-0 能关掉分窗 surface。没绑定的可打印字符（汉字/IME 提交）也路由到
+`com-document-editor-insert`，不落回 Cluffer。
 
 ## 4. 组合规则
 

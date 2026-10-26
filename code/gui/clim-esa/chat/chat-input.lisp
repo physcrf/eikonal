@@ -536,7 +536,12 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
       (list 'com-chat-transcript-ignore)))
   (let ((character (gesture-character (car (last gestures)))))
     (when (and character (graphic-char-p character))
-      (list 'com-insert-item character))))
+      ;; 主编辑区正在 surface 上时，汉字/IME 提交的字符也要走 session-edit，不能
+      ;; 落回缓冲区的 CLUFFER 插入（那会绕过 document transaction）。
+      (if (and (ignore-errors (frame-main-surface-pane frame))
+               (not (ignore-errors (frame-chat-input-active frame))))
+          (list 'com-document-editor-insert character)
+          (list 'com-insert-item character)))))
 
 (eikonal.editor.base:define-internal-command (com-chat-refresh :name "Refresh the chat panel"
                                                ;; global-table 的道理同
