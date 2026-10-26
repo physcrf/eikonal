@@ -172,7 +172,7 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     ;; 当前窗格是 document surface 时先回 line view：换缓冲区的 ATTACH-VIEW 只认
     ;; text-pane；surface 的 session 属于那块缓冲区，切走前把光标写回。
     (when (typep pane 'document-surface-pane)
-      (return-main-document-surface frame)
+      (return-main-document-surface frame :keep-auto t)
       (setf pane (editor-window frame))
       (when (null pane)
         (return-from show-buffer nil)))
@@ -199,6 +199,16 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
       (when (base:buffer-lazy-layout-p buffer)
         (ignore-errors (eikonal.clim:scroll-extent pane 0 0)))
       (update-view pane (eikonal.clim:stream-default-view pane)))
+    ;; Phase F：txt/md 默认走 document surface；line view 回退过（auto 置 NIL）就留在
+    ;; line view，直到用户再 C-x C-v。frame 还没 run 时不动（pane/frame 布局未就绪）。
+    (when (and (typep frame 'eikonal)
+               (frame-main-surface-auto-p frame)
+               (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
+               ;; 只对**有文件**的 txt/md 默认切 surface：帮助、聊天、包列表这些内部
+               ;; 缓冲区虽然也可能用文本模式，但不是用户页面；它们的命令/布局另有约定。
+               (buffer-file buffer)
+               (document-main-mode-p (base:buffer-mode buffer)))
+      (ignore-errors (open-main-document-surface frame)))
     pane))
 
 (defun close-buffer (buffer &optional (frame eikonal.clim:*application-frame*)

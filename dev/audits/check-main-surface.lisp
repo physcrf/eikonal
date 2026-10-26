@@ -250,6 +250,7 @@
             buffer (eikonal.base:find-mode "text-mode") frame)
            (eikonal.text.editing:move-cursor-to-line
             (eikonal.text.editing:point buffer) 0 5)
+           ;; 内存 txt 缓冲区没有文件，不触发默认 auto；这里显式切。
            (let ((surface (eikonal.editor.base::open-main-document-surface frame)))
              (check "主 frame 切出 document surface"
                     (typep surface 'eikonal.editor.base:document-surface-pane))
@@ -272,6 +273,21 @@
                 :nodes "X"))
              (check "主 frame surface 里编辑写回 buffer"
                     (string= (eikonal.base:buffer-text buffer) "helloX main"))
+             ;; M-w（document surface 选区复制）→ C-y（surface yank）。
+             (eikonal.editor.base:document-surface-set-selection
+              surface
+              (eikonal.document:make-document-range
+               (eikonal.document:make-document-position 0 0)
+               (eikonal.document:make-document-position 0 5)))
+             (eikonal.editor.base:document-surface-copy surface)
+             (eikonal.editor.base:document-surface-set-caret
+              surface (eikonal.document:make-document-position 0 6))
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-main-surface-yank))
+             (check "surface 里 M-w / C-y 走 kill ring"
+                    (string= (eikonal.base:buffer-text buffer)
+                             "helloXhello main")
+                    (format nil "~s" (eikonal.base:buffer-text buffer)))
              (eikonal.editor.base::return-main-document-surface frame)
              (check "主 frame 回 line view"
                     (typep (eikonal.editor.base::editor-window frame)
@@ -279,17 +295,63 @@
              (check "回 line view 后 point 同步"
                     (= (eikonal.cluffer:cursor-position
                         (eikonal.text.editing:point buffer))
-                       6))
+                       11))
              (check "回 line view 后命令表恢复"
                     (eq (eikonal.clim:frame-command-table frame) old-table))
              (check "回 line view 后主 surface 槽清空"
-                    (null (eikonal.editor.base::frame-main-surface-pane frame))))))
+                    (null (eikonal.editor.base::frame-main-surface-pane frame)))
+             (check "用户回 line view 后 auto 关闭"
+                    (not (eikonal.editor.base::frame-main-surface-auto-p frame)))
+             (eikonal.editor.base::show-buffer buffer frame)
+             (check "auto 关闭后 show-buffer 留在 line view"
+                    (typep (eikonal.editor.base::editor-window frame)
+                           'eikonal.editor.base:text-pane)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 6. 不支持的模式明确拒绝；line view 默认逃生口仍在
+;;; 6. 打开 txt 文件默认走 surface（不是只对内存缓冲区）
+;;; ---------------------------------------------------------------------------
+
+(let* ((path (merge-pathnames "eikonal-main-surface-default.txt"
+                              (uiop:temporary-directory)))
+       (frame (eikonal.clim:make-application-frame
+               'eikonal.editor.base::eikonal))
+       (process (eikonal.clim.sys:make-process
+                 (lambda () (eikonal.clim:run-frame-top-level frame))
+                 :name "audit main surface default")))
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :external-format :utf-8)
+    (write-string (format nil "from file~%") out))
+  (unwind-protect
+       (progn
+         (wait-until (lambda () (eikonal.editor.base::editor-window frame)))
+         (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+         (sleep 0.5)
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::open-path (namestring path)))
+         (let ((surface (eikonal.editor.base::frame-main-surface-pane frame)))
+           (check "打开 .txt 默认切到 surface" (not (null surface)))
+           (when surface
+             (let ((buffer (eikonal.editor.base::buffer-of-pane surface)))
+               (check "打开的 .txt 在 text-mode"
+                      (eq (eikonal.base:buffer-mode buffer)
+                          (eikonal.base:find-mode "text-mode")))
+               (check "打开的 .txt 正文进了 surface"
+                      (string= (eikonal.base:buffer-text buffer)
+                               (format nil "from file~%")))))
+           (eikonal.editor.base::return-main-document-surface frame)
+           (check "打开文件后 Esc 能回 line view"
+                  (typep (eikonal.editor.base::editor-window frame)
+                         'eikonal.editor.base:text-pane))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)
+    (ignore-errors (eikonal.clim.sys:destroy-process process))
+    (ignore-errors (delete-file path))))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 不支持的模式明确拒绝；line view 默认逃生口仍在
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer (format nil "plain~%"))))

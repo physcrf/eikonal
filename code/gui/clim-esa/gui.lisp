@@ -404,6 +404,8 @@ scroller，父级永远是 viewport。"
    (main-surface-old-command-table :accessor frame-main-surface-old-command-table
                                     :initform nil)
    (main-surface-view :accessor frame-main-surface-view :initform nil)
+   (main-surface-auto-p :accessor frame-main-surface-auto-p :initform t
+                        :documentation "显示 txt/md 缓冲区时是否默认走 document surface；line view 回退后置 NIL。")
    ;; 左侧聊天面板（见 chat.lisp）：面板正在显示哪个会话，以及它那两个窗格。
    ;; 窗格在 CHAT.LISP 的 MAKE-CHAT-RACK 里建（`chat' 那一项就是它），槽在这里存，
    ;; 逻辑全在 chat.lisp。
