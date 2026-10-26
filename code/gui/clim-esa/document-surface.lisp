@@ -211,6 +211,30 @@
             (document-surface-mark pane) nil))
     start))
 
+(defun %document-surface-normalize-position (document position)
+  "选区端点折成 fragment 合法的节点边界（行尾 = 下一节点 0）。"
+  (let ((index (eikonal.document:document-position-index position))
+        (offset (eikonal.document:document-position-offset position)))
+    (let ((node (and (< index (eikonal.document:document-node-count document))
+                     (eikonal.document:document-node-at document index))))
+      (cond
+        ((and node (eq (eikonal.document:node-kind node) :text))
+         (if (>= offset (length (eikonal.document:node-text node)))
+             (eikonal.document:make-document-position (1+ index) 0)
+             (eikonal.document:make-document-position index offset)))
+        ((and node (plusp offset))
+         (eikonal.document:make-document-position index 0))
+        (t position)))))
+
+(defun %document-surface-normalize-range (document range)
+  (let* ((start (%document-surface-normalize-position
+                 document (eikonal.document:document-range-start range)))
+         (end (%document-surface-normalize-position
+               document (eikonal.document:document-range-end range))))
+    (if (eikonal.document:position<= start end)
+        (eikonal.document:make-document-range start end)
+        (eikonal.document:make-document-range end start))))
+
 (defun document-surface-copy (pane)
   "把当前选区复制成 document fragment 并放入 kill ring；没有选区给 NIL。
 
@@ -222,8 +246,10 @@
          (range (and state (base:view-state-selection state))))
     (when (and session range (not (eikonal.document:range-empty-p range)))
       (base:ensure-document-operation session :copy)
-      (let ((fragment (eikonal.document:document-fragment
-                       (base:session-document session) range)))
+      (let* ((document (base:session-document session))
+             (fragment (eikonal.document:document-fragment
+                        document
+                        (%document-surface-normalize-range document range))))
         (base:kill-ring-push fragment)
         fragment))))
 

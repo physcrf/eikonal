@@ -57,7 +57,8 @@
   `.eik` 打开时也在主窗格装 tree session（对象不进 Cluffer，C-x C-s 原子写回）；
   回 line view 时刷新一份只读源码缓冲区，C-x C-v 复用同一棵树。surface 的光标绘制
   接上 preedit 与 IME 候选框定位；txt/md/eik surface 都支持分窗，每窗用同一
-  document 的新 session（复制 view state），回 line view 时一起摘掉。新增 `check-main-surface` 57 项（含真实主 frame、默认打开、surface yank，
+  document 的新 session（复制 view state），回 line view 时一起摘掉。surface 补
+  回车/C-k/C-w/C-y/C-d/C-x u，选区端点归一化成 fragment 合法边界。新增 `check-main-surface` 58 项（含真实主 frame、默认打开、surface yank，
   离屏）；审计数 77→78。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。

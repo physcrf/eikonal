@@ -86,6 +86,49 @@
            (eikonal.editor.base::com-document-editor-undo))
          (check "撤销命令还原缓冲区"
                 (string= (eikonal.base:buffer-text buffer) "abc")
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         ;; 回车 / C-k / C-w / C-y：不再落到 Cluffer 的旧命令上。
+         (eikonal.editor.base:document-surface-set-caret
+          pane (eikonal.document:make-document-position 0 1))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-newline))
+         (check "surface 回车插入换行"
+                (string= (eikonal.base:buffer-text buffer) (format nil "a~%bc"))
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         (eikonal.editor.base:document-surface-set-caret
+          pane (eikonal.document:make-document-position 1 0))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-kill-line))
+         (check "surface C-k 杀到行尾"
+                (string= (eikonal.base:buffer-text buffer) "a")
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-yank))
+         (check "surface C-y 粘回杀掉的文本"
+                (string= (eikonal.base:buffer-text buffer) (format nil "a~%bc"))
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         (eikonal.editor.base:document-surface-set-selection
+          pane
+          (eikonal.document:make-document-range
+           (eikonal.document:make-document-position 0 0)
+           (eikonal.document:make-document-position 0 1)))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-kill-region))
+         (check "surface C-w 杀掉选区"
+                (string= (eikonal.base:buffer-text buffer)
+                         (format nil "~%bc"))
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-yank))
+         (check "surface C-y 粘回选区"
+                (string= (eikonal.base:buffer-text buffer)
+                         (format nil "a~%bc"))
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-undo))
+         (check "surface C-x u 可撤销"
+                (not (string= (eikonal.base:buffer-text buffer)
+                              (format nil "a~%bc")))
                 (format nil "~s" (eikonal.base:buffer-text buffer))))
     (close-frame frame)
     (sleep 0.5)))

@@ -522,6 +522,186 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
 (tbl:set-key 'com-document-editor-save 'document-editor
              '((#\x :control) (#\s :control)))
 
+(define-internal-command (com-document-editor-newline
+                          :name "New line in document"
+                          :command-table document-editor)
+    ()
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (when (and pane session (document-surface-editable-p pane))
+      (let ((caret (document-surface-caret pane)))
+        (base:session-edit
+         session :insert-text
+         :range (eikonal.document:make-document-range caret caret)
+         :nodes (list (eikonal.document:make-line-break)))
+        (%document-editor-after-edit pane)))))
+
+(defun %document-editor-caret-after-delete (document position)
+  "删除从 POSITION 开始时，光标该落在哪里（行首 line-break 落到上一行行尾）。"
+  (let ((index (eikonal.document:document-position-index position))
+        (offset (eikonal.document:document-position-offset position)))
+    (let ((node (and (< index (eikonal.document:document-node-count document))
+                     (eikonal.document:document-node-at document index))))
+      (cond
+        ((and (>= index 1)
+              node
+              (eq (eikonal.document:node-kind node) :line-break))
+         (let ((previous (eikonal.document:document-node-at document (1- index))))
+           (if (and previous
+                    (eq (eikonal.document:node-kind previous) :text))
+               (eikonal.document:make-document-position
+                (1- index) (length (eikonal.document:node-text previous)))
+               (eikonal.document:make-document-position index 0))))
+        ((and node (eq (eikonal.document:node-kind node) :text))
+         (eikonal.document:make-document-position
+          index (min offset (length (eikonal.document:node-text node)))))
+        (t (eikonal.document:make-document-position index 0))))))
+
+(defun %document-editor-normalize-position (document position)
+  "把光标位置折成 fragment/删除合法的节点边界（文本尾 = 下一节点 0）。"
+  (let ((index (eikonal.document:document-position-index position))
+        (offset (eikonal.document:document-position-offset position)))
+    (let ((node (and (< index (eikonal.document:document-node-count document))
+                     (eikonal.document:document-node-at document index))))
+      (cond
+        ((and node (eq (eikonal.document:node-kind node) :text))
+         (if (>= offset (length (eikonal.document:node-text node)))
+             (eikonal.document:make-document-position (1+ index) 0)
+             (eikonal.document:make-document-position index offset)))
+        ((and node (plusp offset))
+         (eikonal.document:make-document-position index 0))
+        (t position)))))
+
+(defun %document-editor-normalize-range (document range)
+  (let* ((start (%document-editor-normalize-position
+                 document (eikonal.document:document-range-start range)))
+         (end (%document-editor-normalize-position
+               document (eikonal.document:document-range-end range))))
+    (if (eikonal.document:position<= start end)
+        (eikonal.document:make-document-range start end)
+        (eikonal.document:make-document-range end start))))
+
+(defun %document-editor-kill-range (pane session range)
+  (let* ((document (base:session-document session))
+         (range (%document-editor-normalize-range document range))
+         (start (eikonal.document:document-range-start range))
+         (caret-after (%document-editor-caret-after-delete document start))
+         (fragment (eikonal.document:document-fragment document range)))
+    (base:kill-ring-push fragment)
+    (base:session-edit session :delete-text :range range)
+    (setf (base:view-state-caret (base:session-view-state session))
+          caret-after)
+    (%document-editor-after-edit pane)
+    fragment))
+
+(define-internal-command (com-document-editor-kill-line
+                          :name "Kill document line"
+                          :command-table document-editor)
+    ()
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (when (and pane session (document-surface-editable-p pane))
+      (let* ((document (base:session-document session))
+             (caret (document-surface-caret pane))
+             (index (eikonal.document:document-position-index caret))
+             (offset (eikonal.document:document-position-offset caret))
+             (count (eikonal.document:document-node-count document))
+             (node (and (< index count)
+                        (eikonal.document:document-node-at document index)))
+             (next (and (< (1+ index) count)
+                        (eikonal.document:document-node-at document (1+ index))))
+             ;; 光标落在行首的 line-break 上时，杀的是下一行文本。
+             (line-index (cond ((and node
+                                     (eq (eikonal.document:node-kind node)
+                                         :text))
+                                index)
+                               ((and node
+                                     (eq (eikonal.document:node-kind node)
+                                         :line-break)
+                                     next
+                                     (eq (eikonal.document:node-kind next)
+                                         :text))
+                                (1+ index))
+                               (t nil)))
+             (line-node (and line-index
+                             (eikonal.document:document-node-at
+                              document line-index))))
+        (cond
+          ;; 整行文本：从光标杀到文本节点之后的 gap（不是节点内 len，那个位置
+          ;; 在 fragment 协议里不是合法 boundary）。
+          ((and line-node
+                (eq (eikonal.document:node-kind line-node) :text)
+                (or (/= line-index index) (< offset (length (eikonal.document:node-text line-node)))))
+           (%document-editor-kill-range
+            pane session
+            (eikonal.document:make-document-range
+             (if (= line-index index)
+                 caret
+                 ;; 光标在行首 line-break 上：连换行一起杀，Emacs 的 C-k 行为。
+                 (eikonal.document:make-document-position index 0))
+             (eikonal.document:make-document-position (1+ line-index) 0))))
+          ;; 空行：杀掉那个 line-break。
+          ((and node
+                (eq (eikonal.document:node-kind node) :line-break))
+           (%document-editor-kill-range
+            pane session
+            (eikonal.document:make-document-range
+             (eikonal.document:make-document-position index 0)
+             (eikonal.document:make-document-position (1+ index) 0)))))))))
+
+(define-internal-command (com-document-editor-kill-region
+                          :name "Kill document region"
+                          :command-table document-editor)
+    ()
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (when (and pane session (document-surface-editable-p pane))
+      (let ((range (document-surface-selection pane)))
+        (when (and range (not (eikonal.document:range-empty-p range)))
+          (%document-editor-kill-range pane session range))))))
+
+(define-internal-command (com-document-editor-yank
+                          :name "Yank into document"
+                          :command-table document-editor)
+    ()
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (when (and pane session (document-surface-editable-p pane))
+      (let ((fragment (base:kill-ring-current)))
+        (when fragment
+          (let* ((text (eikonal.document:document-fragment-plain-text fragment))
+                 (caret (document-surface-caret pane))
+                 (index (eikonal.document:document-position-index caret))
+                 (offset (eikonal.document:document-position-offset caret)))
+            (base:session-edit
+             session :insert-text
+             :range (eikonal.document:make-document-range caret caret)
+             :nodes text)
+            (let ((node (and (< index
+                                (eikonal.document:document-node-count
+                                 (base:session-document session)))
+                             (eikonal.document:document-node-at
+                              (base:session-document session) index))))
+              (when (and node (eq (eikonal.document:node-kind node) :text))
+                (setf (base:view-state-caret
+                       (base:session-view-state session))
+                      (eikonal.document:make-document-position
+                       index (+ offset (length text))))))
+            (%document-editor-after-edit pane)))))))
+
+(bind-key 'document-editor '(#\Return) 'com-document-editor-newline)
+(bind-key 'document-editor '(#\Newline) 'com-document-editor-newline)
+(bind-key 'document-editor '(#\k :control) 'com-document-editor-kill-line)
+(bind-key 'document-editor '(#\w :control) 'com-document-editor-kill-region)
+(bind-key 'document-editor '(#\y :control) 'com-document-editor-yank)
+(bind-key 'document-editor '(#\d :control) 'com-document-editor-delete)
+(tbl:set-key 'com-document-editor-undo 'document-editor
+             '((#\x :control) (#\u :control)))
+
 (bind-key 'document-editor '(:left) 'com-document-editor-left)
 (bind-key 'document-editor '(:right) 'com-document-editor-right)
 (bind-key 'document-editor '(#\Backspace) 'com-document-editor-backspace)

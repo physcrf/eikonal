@@ -324,6 +324,19 @@
                                    position)
                                   7))))))
              ;; M-w（document surface 选区复制）→ C-y（surface yank）。
+             ;; 先复制整行，端点正好落在行尾（fragment 边界归一化）。
+             (eikonal.editor.base:document-surface-set-selection
+              surface
+              (eikonal.document:make-document-range
+               (eikonal.document:make-document-position 0 0)
+               (eikonal.document:make-document-position 0 11)))
+             (check "surface 复制整行（行尾端点）"
+                    (let ((fragment (eikonal.editor.base:document-surface-copy
+                                     surface)))
+                      (and fragment
+                           (string= (eikonal.document:document-fragment-plain-text
+                                     fragment)
+                                    "helloX main"))))
              (eikonal.editor.base:document-surface-set-selection
               surface
               (eikonal.document:make-document-range
