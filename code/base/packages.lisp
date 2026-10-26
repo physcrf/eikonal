@@ -39,6 +39,7 @@
    #:replace-decorations
    #:add-decoration
    #:clear-decorations
+   #:remove-decorations-with-tag
    #:consume-decoration-change
    #:line-decoration-list
    #:decoration-attributes-at

@@ -108,6 +108,21 @@
 ;;; 普通缓冲区
 ;;; ---------------------------------------------------------------------------
 
+(defun isearch-clear-highlight (buffer)
+  (when buffer
+    (base:remove-decorations-with-tag buffer :isearch)))
+
+(defun isearch-highlight-match (buffer text offset length)
+  "给当前匹配加一条 :FACE :ISEARCH 的装饰；没有匹配就清掉。"
+  (isearch-clear-highlight buffer)
+  (when (and buffer (plusp length))
+    (multiple-value-bind (start-line start-column)
+        (isearch-offset-line-column text offset)
+      (multiple-value-bind (end-line end-column)
+          (isearch-offset-line-column text (+ offset length))
+        (base:add-decoration buffer start-line start-column end-line end-column
+                             (list :face :isearch :tag :isearch))))))
+
 (defun isearch-buffer (frame direction)
   "在 FRAME 当前文本窗格的缓冲区里做一次增量搜索。"
   (let* ((pane (isearch-pane frame))
@@ -138,13 +153,17 @@
                        (multiple-value-bind (line column)
                            (isearch-offset-line-column text offset)
                          (edit:move-cursor-to-line point line column))
+                       (isearch-highlight-match buffer text offset (length query))
                        ;; 只更新当前窗格的视图：整帧 REDISPLAY 会打断 READ-GESTURE 的输入
                        ;; 上下文（实测只读到第一个字符），UPDATE-VIEW 不会。
                        (let ((window (frame:current-window)))
                          (when window
                            (update-view window (eikonal.clim:stream-default-view window)))))
-                     (setf last-match nil))))
+                     (progn
+                       (setf last-match nil)
+                       (isearch-clear-highlight buffer)))))
              (isearch-abort ()
+               (isearch-clear-highlight buffer)
                (edit:move-cursor-to-line point original-line original-column)
                (eikonal.clim:redisplay-frame-panes frame :force-p t)
                (mini:display-message "Quit")))
@@ -160,6 +179,7 @@
                      (multiple-value-bind (line column)
                          (isearch-offset-line-column text last-match)
                        (edit:move-cursor-to-line point line column)))
+                   (isearch-clear-highlight buffer)
                    (eikonal.clim:redisplay-frame-panes frame :force-p t)
                    (mini:display-message "")
                    (return t))

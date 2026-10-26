@@ -129,6 +129,17 @@ to [END-LINE, END-COLUMN) of BUFFER.  Newer decorations win over older ones."
   (note-decoration-change buffer 0)
   buffer)
 
+(defun remove-decorations-with-tag (buffer tag)
+  "Remove decorations of BUFFER whose attributes carry :TAG TAG."
+  (let ((before (length (decorations buffer))))
+    (setf (decorations buffer)
+          (remove-if (lambda (decoration)
+                       (eq (getf (decoration-attributes decoration) :tag) tag))
+                     (decorations buffer)))
+    (unless (= before (length (decorations buffer)))
+      (note-decoration-change buffer 0)))
+  buffer)
+
 (defun decoration-covers-p (decoration line-number column)
   (and (or (> line-number (decoration-start-line decoration))
            (and (= line-number (decoration-start-line decoration))

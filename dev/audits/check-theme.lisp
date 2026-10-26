@@ -251,11 +251,16 @@
        (check "输入框边框跟 chat-composer-border face"
               (equal (theme-rgb (eikonal.editor.base::chat-composer-border-ink))
                      (theme-rgb (eikonal.clim:make-rgb-color
-                                 (/ #x0d 255.0) (/ #x0e 255.0) (/ #x0f 255.0))))))
+                                 (/ #x0d 255.0) (/ #x0e 255.0) (/ #x0f 255.0)))))
+       (eikonal.theme:set-face-attribute :error nil :foreground "#112233")
+       (check "聊天报错跟 error face"
+              (equal (theme-rgb (eikonal.editor.base::chat-error-ink))
+                     (theme-rgb (eikonal.clim:make-rgb-color
+                                 (/ #x11 255.0) (/ #x22 255.0) (/ #x33 255.0))))))
   (dolist (face '(:region :chat-user :chat-code :shadow :cursor
                               :completion-overlay-border :completion-overlay-selected
                               :chat-code-border :chat-code-header :chat-table-header
-                              :chat-table-border :chat-composer-border))
+                              :chat-table-border :chat-composer-border :error))
     (eikonal.theme:reset-face face))
   (disable-all-themes))
 

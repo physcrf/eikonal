@@ -42,6 +42,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
 | 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档 |
+| 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 内置对象（五类） | ✅ | 文本 / 富文本 / 图片 / 公式 / 链接；显示、指认、复制粘贴都通 |
 | 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v3 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
@@ -49,9 +50,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包系统 | ✅ | `eikonal.package`：目录归档、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单 |
 | 包运行时 API 边界 | ✅ | 四个内置包只声明 `eikonal.api`；rich-text 直接使用 Cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
-| Markdown 包 | ✅ | 行级模式 + decoration + document codec；编辑器整体 text-run 化未做 |
+| Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；布局仍按 Cluffer 行 |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
-| IME 真键盘 | ⚠ | `check-ime` 覆盖 committed text/组合态管线；真 fcitx5/ibus 手工未验 |
+| IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ⛔ | 建议不做或只做最小解析器 |
 | 长会话重画 | ✅ | 首帧线性（800 条约 0.8s / 1600 条约 1.5s）；二次重画 10–55ms，追加 25–70ms；行度量已缓存 |
 
@@ -60,8 +61,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 ### 3.1 document / 编辑区
 
 - 编辑区**布局**仍以 Cluffer 行为单位，只共享绘制原语，没有改成按节点布局。
-- 聊天面板的折叠/选择仍有一部分建在旧视图坐标上；编辑器 Markdown 仍以行级 decoration 为主，
-  没有整体换成 text-run + annotation。
+- 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
+  不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
+- 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
+  绘制；但**布局**仍按 Cluffer 行，不是 document 节点布局（这是最后一层）。
 - 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
   text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
 - 直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
@@ -89,26 +92,25 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/链接/补全/Markdown/公式/窗格底色，以及聊天选区、用户气泡、
   代码块、折叠灰、M-x 浮层、顶栏次要文字、代码卡标题/边框、表格表头/外框与输入框
-  边框、mode line；isearch 仍有硬编码颜色，见 [theme.md](theme.md) §5.3。
+  边框、mode line、isearch 命中、聊天报错；warning 等仍有少量绘制点未接 face，
+  见 [theme.md](theme.md) §5.3。
 
 ### 3.4 其他
 
-- IME 真键盘未验；合成事件与组合态管线已进 `check-ime`，真 fcitx5/ibus 的候选窗/
-  XIM 连接仍要按手工步骤验。
+- IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
+  覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 66 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
 ## 4. 下一步（按性价比）
 
-1. 把聊天面板的折叠/选择完全建到节点坐标上；把编辑器 Markdown 行级样式换成
-   run + annotation。
-2. 包运行时 API 的文档与契约：给新增导出补 API 参考，保持 `check-package-runtime` 的边界断言。
+1. 编辑区从 Cluffer 行布局迁到 document 节点布局（Markdown 的 annotation/run 已通）。
+2. 包系统本地收口：锁文件、索引增量、autoload 生成（远程归档/签名暂不规划）。
 3. 长会话首帧：虚拟化/只布局可见区，把 0.8–1.5 秒的首帧再压下去（重画已增量）。
-4. IME 真键盘：用 fcitx5/ibus 验 `SDL_TEXTINPUT`。
-5. 本地包系统收口：包菜单已支持批量安装/删除/升级、依赖冲突已支持回溯、启动自动加载
-   已可配；剩余本地项是锁文件/索引增量和 autoload 生成，远程/签名暂不规划。
-6. 主题 Phase 2：把选区、模式行、聊天卡片等剩余硬编码颜色接到 face。
+4. IME 真键盘：真实桌面已确认可用；后续只做回归，不再作为阻塞项。
+5. 包菜单/依赖回溯/启动自动加载已就绪；剩余与第 2 项相同。
+6. 主题只剩 warning 等少量绘制点未接 face；主体已完成。
 
 ## 5. 相关文档
 

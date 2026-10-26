@@ -185,9 +185,11 @@ face 的 defface 默认规格
 | 表格表头/外框 | `chat-table-header` / `chat-table-border` | `chat-table-*-ink` |
 | 输入框边框 | `chat-composer-border` | `chat-composer-border-ink` |
 | 底部/顶部 mode line | `mode-line` | `theme-pane-mode-line-p` / `theme-set-pane-colors` |
+| 增量搜索命中 | `isearch` | `isearch-highlight-match` 的装饰 `:face` |
+| 聊天报错 | `error` | `chat-error-ink` |
 
-`isearch` / `warning` / `error` 等 face 已经登记，但对应绘制点还没有全部改成查
-face；这是 Phase 2 的剩余收口工作。
+`warning` 等 face 已经登记，但对应绘制点还没有全部改成查 face；这是 Phase 2 的
+剩余收口工作。
 
 `:underline` 会作为 face 属性保存，但基础视图目前还没有画下划线；链接仍靠颜色区分。
 

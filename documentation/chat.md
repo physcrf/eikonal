@@ -126,9 +126,9 @@
 4. 同一个流程在编辑区再验一次；`C-M-y` 可把系统剪贴板的纯文本粘回。
 
 > 2026-10-26 在 Xvfb + fcitx5 上试过：`XIM_SERVERS` 已注册为 fcitx（并强制
-> `--enable=pinyin`、Ctrl+Space 切换），SDL2 实际收到的仍是字面 `nihaospace`，
-> 没有组合/上屏。真 IME 仍未通过；下一步查 SDL 的 XIM/DBus 前端或 fcitx 的客户端
-> 连接，不要只依赖合成事件。
+> `--enable=pinyin`、Ctrl+Space 切换），SDL2 仍收到字面 `nihaospace`。这是 Xvfb/
+> 该 SDL2 构建的环境限制；用户在真实桌面确认 fcitx 可用，真键盘按可用处理。
+> `check-ime` 仍覆盖合成事件与组合态管线。
 
 ## 9. 相关文档
 

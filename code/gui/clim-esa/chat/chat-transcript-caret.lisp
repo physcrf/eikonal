@@ -71,12 +71,20 @@
               (and (= (nth 7 a) (nth 7 b))
                    (< (third a) (third b)))))))
 
+(defun chat-document-box-fold-p (box)
+  "文字盒 BOX 是不是折叠摘要行（META 可能缺省，审计里的手工盒子只有 8 项）。"
+  (let ((meta (nth 8 box)))
+    (and (consp meta) (getf meta :fold))))
+
 (defun chat-document-text-boxes-at-position (pane position)
-  "所有满足 CARET 的 (消息下标 . 偏移) 的文字盒。"
-  (remove-if-not (lambda (box)
-                   (and (= (first box) (car position))
-                        (<= (second box) (cdr position) (third box))))
-                 (chat-transcript-document-text-boxes pane)))
+  "所有满足 CARET 的 (消息下标 . 偏移) 的文字盒；偏移 -1 是折叠行。"
+  (remove-if-not
+   (lambda (box)
+     (and (= (first box) (car position))
+          (if (eql (cdr position) -1)
+              (chat-document-box-fold-p box)
+              (<= (second box) (cdr position) (third box)))))
+   (chat-transcript-document-text-boxes pane)))
 
 (defun chat-document-preferred-text-box (boxes position &optional line)
   "在 BOXES 里给 POSITION 选一个盒子。
@@ -569,10 +577,12 @@ CHAT-DOCUMENT-MOVE-CARET）。"
                            &optional link)
           box
         (declare (ignore end box-y height link))
-        (let* ((length (length text))
-               (fraction (if (plusp width) (/ (- x box-x) width) 0))
-               (char (max 0 (min length (round (* length fraction))))))
-          (values (cons index (+ start char)) line))))))
+        (if (chat-document-box-fold-p box)
+            (values (cons index -1) line)
+            (let* ((length (length text))
+                   (fraction (if (plusp width) (/ (- x box-x) width) 0))
+                   (char (max 0 (min length (round (* length fraction))))))
+              (values (cons index (+ start char)) line)))))))
 
 (defun chat-document-position< (first second)
   (or (< (car first) (car second))
@@ -597,7 +607,8 @@ CHAT-DOCUMENT-MOVE-CARET）。"
         (dolist (box boxes)
           (destructuring-bind (index start-offset end-offset x y width height line text &optional link) box
             (declare (ignore x y width height link))
-            (when (and (>= index (car start))
+            (when (and (not (chat-document-box-fold-p box))
+                       (>= index (car start))
                        (<= index (car end)))
               (let* ((local-start (if (= index (car start))
                                        (max start-offset (cdr start))
@@ -625,7 +636,8 @@ CHAT-DOCUMENT-MOVE-CARET）。"
     (dolist (box (chat-transcript-document-text-boxes pane))
       (destructuring-bind (index box-start box-end x y width height line text &optional link) box
         (declare (ignore line text link))
-        (when (and (>= index (car start))
+        (when (and (not (chat-document-box-fold-p box))
+                   (>= index (car start))
                    (<= index (car end)))
           (let* ((local-start (if (= index (car start))
                                   (max box-start (cdr start))

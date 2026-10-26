@@ -144,6 +144,12 @@
 (check "输入框 C-s 第一次命中第一个 alpha（列 3）"
        (= 3 (input-column))
        (format nil "col=~s" (input-column)))
+(let ((buffer (eikonal.editor.base::frame-chat-input-buffer *frame*)))
+  (check "输入框 C-s 命中处有 isearch 装饰"
+         (find-if (lambda (decoration)
+                    (eq :isearch (getf (eikonal.base:decoration-attributes
+                                        decoration) :face)))
+                  (eikonal.base:buffer-decorations buffer))))
 (push-control #\s)
 (sleep 0.2)
 (check "C-s 再按一次命中第二个 alpha（列 12）"
@@ -156,6 +162,12 @@
        (format nil "col=~s" (input-column)))
 (push-return)
 (sleep 0.2)
+(let ((buffer (eikonal.editor.base::frame-chat-input-buffer *frame*)))
+  (check "接受搜索后清掉 isearch 装饰"
+         (null (find-if (lambda (decoration)
+                          (eq :isearch (getf (eikonal.base:decoration-attributes
+                                              decoration) :face)))
+                        (eikonal.base:buffer-decorations buffer)))))
 
 ;;; 6. Backspace 删查询
 (set-input "xx alpha yy")

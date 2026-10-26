@@ -118,6 +118,20 @@
 
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point buffer) "**bold**")
+  (eikonal.editor.base:set-buffer-mode
+   buffer (eikonal.base:find-mode "markdown-mode") nil)
+  (let ((annotations (eikonal.document:document-annotations buffer)))
+    (check "Markdown decoration 也投影成 document annotation"
+           (find-if (lambda (annotation)
+                      (eq :markdown-strong
+                          (getf (eikonal.document:annotation-attributes annotation)
+                                :face)))
+                    annotations)
+           (format nil "~d annotations" (length annotations)))))
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) (format nil "__bold__~%plain"))
   (eikonal.editor.base:set-buffer-mode
    buffer (eikonal.base:find-mode "markdown-mode") nil)

@@ -1284,24 +1284,20 @@ Markdown 表格/代码卡与上一版面板一致，而不是 message-node 的�
                               (fold-p (getf meta :fold))
                               (fold-item (getf meta :fold-item))
                               (message-index (and message (gethash message index-table)))
-                              ;; 折叠摘要行不是消息正文：给它一个**半整数**下标，落在
-                              ;; 前一消息与这条消息之间（组合块再往前让 1/4），这样光标
-                              ;; 从正文能走进摘要行，摘要行又能走进展开后的正文 —— 若
-                              ;; 和消息正文共用整数下标，偏移会重新从 0 开始，光标会
-                              ;; 以为还在原处而不动。
+                              ;; 折叠摘要行用**消息节点下标**（组合块用首条消息），
+                              ;; 偏移 -1 作为折叠行的 sentinel；正文仍从 0 开始。
+                              ;; 不再用半整数，这样 document 坐标始终是
+                              ;; (MESSAGE-INDEX . OFFSET)，不依赖屏幕行。
                               (index
                                 (cond
                                   ((not fold-p) message-index)
                                   ((eq (getf meta :fold-kind) :group)
                                    (let ((first (and (consp fold-item)
                                                      (first fold-item))))
-                                     (let ((first-index (and first
-                                                             (gethash first
-                                                                      index-table))))
-                                       (and first-index (- first-index 3/4)))))
-                                  (t (and message-index (- message-index 1/2)))))
-                              (start (if fold-p 0 (gethash message offsets 0)))
-                              (end (+ start (length chunk))))
+                                     (and first (gethash first index-table))))
+                                  (t message-index)))
+                              (start (if fold-p -1 (gethash message offsets 0)))
+                              (end (if fold-p 0 (+ start (length chunk)))))
                          (when index
                            (let ((box (list index start end x1 document-y
                                             text-width line-height line-index chunk

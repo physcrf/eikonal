@@ -176,7 +176,7 @@
             (list (reasoning "想")
                   (eikonal.chat:make-chat-message
                    :assistant "boom" :kind :tool-result :error-p t)))
-           eikonal.clim:+red+))
+           (eikonal.editor.base::chat-error-ink)))
 (check "折叠框配色：普通过程串是折叠灰（主题 shadow face，回退 +CHAT-FOLD-INK+）"
        (eq (eikonal.editor.base::chat-fold-item-ink (list (reasoning "想")))
            (eikonal.editor.base::chat-fold-ink)))

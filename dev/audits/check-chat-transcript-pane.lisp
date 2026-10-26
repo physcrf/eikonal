@@ -104,15 +104,14 @@
   (check "扩展移动留下 mark"
          (equal (eikonal.editor.base::chat-transcript-document-mark pane)
                 '(0 . 1)))
-  ;; 折叠摘要行在 document 坐标里是半整数下标（见 DISPLAY-CHAT-TRANSCRIPT-DOCUMENT）：
-  ;; 光标要能从正文走进摘要行，摘要行再按 Tab 翻框。
+  ;; 折叠摘要行用 (消息下标 . -1)：位置仍是消息节点坐标，不依赖屏幕行。
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
         '((0 0 3 10 0 100 20 0 "abc")
-          (1/4 0 4 10 40 100 20 1 "已完成")
+          (0 -1 0 10 40 100 20 1 "已完成" (:fold t))
           (3 0 4 10 80 100 20 2 "正文")))
   (let ((fold-items (eikonal.editor.base::chat-transcript-document-fold-items pane)))
     (clrhash fold-items)
-    (setf (gethash 1/4 fold-items)
+    (setf (gethash 0 fold-items)
           (list :item '(:fold-cursor-test) :message nil))
     (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(3 . 2)
           (eikonal.editor.base::chat-transcript-document-mark pane) nil
@@ -121,7 +120,7 @@
     (eikonal.editor.base::chat-document-move-caret frame :previous)
     (check "光标能上到折叠摘要行"
            (equal (eikonal.editor.base::chat-transcript-document-caret pane)
-                  '(1/4 . 0)))
+                  '(0 . -1)))
     (check "Tab 能展开光标所在的折叠项"
            (and (eikonal.editor.base::chat-transcript-buffer-toggle-fold-at-point frame)
                 (eikonal.editor.base::chat-group-expanded-p :fold-cursor-test)))
@@ -286,7 +285,7 @@
                                              (search "出错了" (getf run :text)))
                                            (aref runs line))
                                   :ink))))
-             (and ink (eq ink eikonal.clim:+red+))))))
+             (and ink (eq ink (eikonal.editor.base::chat-error-ink)))))))
 
 ;;; 实时思考行：模型正在生成时显示在视图末尾，带图标、灰字。
 (let* ((frame (make-instance 'eikonal.editor.base::eikonal))

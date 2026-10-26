@@ -24,12 +24,16 @@
   `dev/repl/probe-chat-think-visual.lisp`。
 - P2 长会话重画：聊天屏幕行度量按 entry 弱缓存，底色/选区只画可见区；800 条 /
   96 万字二次重画从 ~650ms 降到 ~10ms，追加一条 ~25–37ms；首帧仍线性（~0.8s）。
+- 聊天节点坐标：document 模式的折叠/选择/光标统一为 `(消息下标 . 偏移)`，折叠行用
+  偏移 -1，不再用半整数屏幕行；旧分页回退保留。
+- Markdown annotation：`check-markdown` 验证行内 decoration 经 document adapter 投影成
+  annotation；视图已按 run 绘制，剩余是 Cluffer 行布局。
   基准在 `dev/tools/bench-chat-layout.lisp`，`check-chat-transcript-pane` 覆盖缓存。
 - P2 主题 Phase 2：聊天选区/用户气泡/代码块/折叠灰/光标、M-x 浮层、顶栏次要文字、
   代码卡标题/边框、表格表头/外框、输入框边框、mode line 都改查 face；`check-theme`
   增到 33 项。
-- P2 输入法与剪贴板：`check-ime` 覆盖 committed text/组合态管线；`C-M-y` 从系统
-  剪贴板粘回纯文本，无窗口时安全返回 NIL。
+- P2 输入法与剪贴板：真实桌面 fcitx 按用户确认可用；`check-ime` 覆盖 committed
+  text/组合态管线；`C-M-y` 从系统剪贴板粘回纯文本，无窗口时安全返回 NIL。
 - P2 包运行时：钩子归属（卸载只摘包新加的回调）、禁用状态落盘
   （`~/.eikonal.d/runtime-packages.sexp`）、清单命令从所有命令表清理；
   `check-package-runtime` 覆盖。
