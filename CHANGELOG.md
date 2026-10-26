@@ -6,6 +6,17 @@
 
 ## 2026-10-26
 
+- roadmap Phase A：mode 的 document 能力层与 session 骨架落地。
+  `mode-document-capabilities` / `-editable-p` / `-surface-class` / `-parse-document` /
+  `-serialize-document` / `mode-allows-operation-p` 给每个模式声明「允许哪些节点、
+  哪些操作、怎么解析/序列化、用哪个 surface」；操作→能力是白名单，未知操作拒绝。
+  `document-session` 把 document + mode + backend（`:buffer` / `:tree` / `:builder`）+
+  view state 绑在一起，命令只调 `session-edit`：先检查能力（只读另算），再在 document
+  事务里插入/删除/替换，最后更新光标/选区；被拒绝的操作在打开事务前报
+  `document-operation-not-allowed`，mode 已声明但本阶段还没实现的结构操作报
+  `document-operation-unsupported`，两者都保证正文不变、没有空撤销条目。Phase A 只实现文本操作；
+  `markdown-mode` 已声明行内标记与块能力并接上 `:markdown` codec，公共 API 升到 v4。
+  审计：`check-document-capabilities` 91 项。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

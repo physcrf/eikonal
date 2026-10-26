@@ -7,8 +7,9 @@
 ;;; v2（2026-10-23）加了 document 模型与渲染器协议：节点/文档/位置/范围/注解/片段/
 ;;; 事务/document 级撤销、缓冲区 <-> document 的桥、NODE-METRICS / RENDER-NODE /
 ;;; DRAW-DOCUMENT。v3（2026-10-25）加了 face/主题：插件可以写 (theme-face-ink
-;;; :markdown-link) 或装饰的 :FACE 名字，换主题不用重载代码。v1/v2 插件照旧加载
-;;; （清单要求 <= 当前版本）。
+;;; :markdown-link) 或装饰的 :FACE 名字，换主题不用重载代码。v4（2026-10-26）加了
+;;; mode document 能力层与 document session：模式声明允许的能力/codec，命令只走
+;;; SESSION-EDIT。v1/v2/v3 插件照旧加载（清单要求 <= 当前版本）。
 (cl:defpackage #:eikonal.api
   (:use #:common-lisp)
 
@@ -16,6 +17,46 @@
                 #:define-mode
                 #:define-minor-mode
                 #:define-global-minor-mode
+                ;; mode 的 document 能力与 codec（v4）。模式可以只声明能力集合，
+                ;; 命令层通过 MODE-ALLOWS-OPERATION-P 检查，不靠“没绑键”。
+                #:mode-document-capabilities
+                #:mode-document-editable-p
+                #:mode-document-surface-class
+                #:mode-parse-document
+                #:mode-serialize-document
+                #:mode-allows-operation-p
+                #:document-operation-capability
+                #:document-node-capability
+                #:+document-capability-keywords+
+                #:+default-document-capabilities+
+                #:+document-operation-capabilities+
+                ;; document session（v4）：surface 与 backend 之间唯一的一层。
+                #:document-session
+                #:make-document-session
+                #:make-buffer-document-session
+                #:session-document
+                #:session-mode
+                #:session-backend
+                #:session-view-state
+                #:session-edit
+                #:session-undo
+                #:session-redo
+                #:session-parse
+                #:session-serialize
+                #:ensure-document-operation
+                #:document-view-state
+                #:make-view-state
+                #:view-state-caret
+                #:view-state-selection
+                #:view-state-scroll
+                #:document-operation-not-allowed
+                #:document-operation-not-allowed-mode
+                #:document-operation-not-allowed-operation
+                #:document-operation-not-allowed-capability
+                #:document-operation-not-allowed-node
+                #:document-operation-unsupported
+                #:document-operation-unsupported-mode
+                #:document-operation-unsupported-operation
                 #:define-file-type
                 #:define-file-association
                 #:define-interpreter-mode
@@ -300,6 +341,49 @@
    #:define-file-type
    #:define-file-association
    #:define-interpreter-mode
+
+   ;; mode 的 document 能力与 codec（v4）：模式声明允许的节点/操作，命令层只调
+   ;; SESSION-EDIT，不认具体 mode 类。
+   #:mode-document-capabilities
+   #:mode-document-editable-p
+   #:mode-document-surface-class
+   #:mode-parse-document
+   #:mode-serialize-document
+   #:mode-allows-operation-p
+   #:document-operation-capability
+   #:document-node-capability
+   #:+document-capability-keywords+
+   #:+default-document-capabilities+
+   #:+document-operation-capabilities+
+
+   ;; document session（v4）：document + mode + backend + view state；所有编辑
+   ;; 走同一个事务路径。
+   #:document-session
+   #:make-document-session
+   #:make-buffer-document-session
+   #:session-document
+   #:session-mode
+   #:session-backend
+   #:session-view-state
+   #:session-edit
+   #:session-undo
+   #:session-redo
+   #:session-parse
+   #:session-serialize
+   #:ensure-document-operation
+   #:document-view-state
+   #:make-view-state
+   #:view-state-caret
+   #:view-state-selection
+   #:view-state-scroll
+   #:document-operation-not-allowed
+   #:document-operation-not-allowed-mode
+   #:document-operation-not-allowed-operation
+   #:document-operation-not-allowed-capability
+   #:document-operation-not-allowed-node
+   #:document-operation-unsupported
+   #:document-operation-unsupported-mode
+   #:document-operation-unsupported-operation
 
    ;; 命令、按键与读输入
    #:define-command

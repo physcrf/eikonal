@@ -102,7 +102,7 @@ code/builtin-packages/my-lang/
 ```lisp
 (:name "my-lang"
  :version "0.1.0"
- :api-version 3
+ :api-version 4
  :description "My Language major mode"
  :systems ("eikonal.my-lang")
  :entry-system "eikonal.my-lang"
@@ -130,9 +130,11 @@ code/builtin-packages/my-lang/
 ## 2. 包与依赖边界
 
 - 新包优先只依赖 `eikonal.api`；CLIM 自己的公开绘图/文本样式 API 可以直接用。
-- `eikonal.api` 目前是 v3：在 v2 的模式/视图/document/renderer/聊天投影之上加了
-  face 与自定义主题（`defface` / `deftheme` / `theme-face-*`）。清单里的
-  `:api-version` 大于当前值会被拒绝。
+- `eikonal.api` 目前是 v4：v2 加了模式/视图/document/renderer/聊天投影，v3 加了
+  face 与自定义主题（`defface` / `deftheme` / `theme-face-*`），v4 加了 mode 的
+  document 能力/codec（`mode-document-capabilities`、`mode-parse-document`……）与
+  `document-session` / `session-edit`。清单里的 `:api-version` 大于当前值会被拒绝；
+  低版本包照旧加载。
 - 内置的 `eikonal.math` / `eikonal.rich-text` / `eikonal.image` / `eikonal.markdown`
   都已声明 `eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
   `eikonal.rich-text` 仍直接使用 Cluffer 的缓冲区数据结构；CLIM 的公开绘图/文本样式

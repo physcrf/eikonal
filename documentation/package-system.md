@@ -94,7 +94,7 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 ```lisp
 (:name "markdown"
  :version "0.1.0"
- :api-version 3
+ :api-version 4
  :description "Markdown 主模式"
  :systems ("eikonal.markdown")
  :entry-system "eikonal.markdown"

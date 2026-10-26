@@ -16,7 +16,7 @@
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 72 个 headless 审计
+make audit                              # 另跑 73 个 headless 审计
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
@@ -49,14 +49,15 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
-| 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v3 |
+| 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v4 |
 | document 节点布局 | 🟡 | `layout-document` + 可编辑 document 窗口（`M-x show-document-editor`）：文本框/对象框/块框、光标、文本 run 写回；主编辑区仍按 Cluffer 行 |
+| mode document 能力 / session | 🟡 | Phase A：能力关键字与操作白名单、默认/markdown codec、`document-session` 与 `session-edit`（文本操作）已就位；surface 接入与结构操作在 B–F |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
 | 包系统 | ✅ | `eikonal.package`：目录归档、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单 |
 | 包运行时 API 边界 | ✅ | 四个内置包只声明 `eikonal.api`；rich-text 直接使用 Cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
-| Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；布局仍按 Cluffer 行 |
+| Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ⛔ | 建议不做或只做最小解析器 |
@@ -69,6 +70,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - **主编辑区**布局仍以 Cluffer 行为单位。`layout-document` 已经接成独立的可编辑
   document 窗口（文本 run 直接写回 buffer、光标/点击/undo 都通），但还没替换主编辑区
   或 `.eik` 模式；行内对象与块在这个视图里仍是原子。
+- mode 的 document 能力与 `session-edit` 已经在 base 层立住（Phase A），但命令层还
+  没有整体改走 session，主编辑区也还没有 document surface；`text-mode` / `eik-mode`
+  尚未定义或注册文件类型（B–D）。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
@@ -89,9 +93,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 ### 3.3 包与运行时
 
-- 公共 API 是 v3（v2 的 document/渲染器 + face/主题）；math / rich-text / image /
-  markdown 都已声明 `eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base`
-  内部符号。rich-text 仍直接使用 Cluffer 的缓冲区数据结构。
+- 公共 API 是 v4（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
+  能力/session）；markdown 清单要求 v4，math / rich-text / image 仍声明 v3。内置包都只
+  声明 `eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
+  rich-text 仍直接使用 Cluffer 的缓冲区数据结构。
 - `eikonal.package` 的同一个 `package-desc` 同时承载分发与运行时字段；包运行时不再
   是独立系统。依赖冲突会回溯换版本；启动自动加载可配 `:none` / `:selected` / `:all`，
   禁用状态仍落盘到 `~/.eikonal.d/runtime-packages.sexp`；锁文件、autoload 生成还没做。
@@ -110,14 +115,15 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 72 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
+- 73 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
 ## 4. 下一步（按性价比）
 
-1. 把可编辑 document 窗口接成 `.eik`/主编辑区的 surface：补对象/块内部编辑和布局缓存
-   （文本 run 已经能按节点写回 buffer）。阶段拆解见 [roadmap.md](roadmap.md)。
+1. 按 [roadmap.md](roadmap.md) 走 Phase B：把可编辑 document 窗口抽成可复用的
+   `document-surface-pane`，接 `document-session`，补滚动/选区/对象命中；之后才是
+   `text-mode` / `eik-mode` / 主编辑区切换。
 2. 包系统本地收口：锁文件、索引增量、autoload 生成（远程归档/签名暂不规划）。
 3. 长会话首帧：虚拟化/只布局可见区，把 0.8–1.5 秒的首帧再压下去（重画已增量）。
 4. IME 真键盘：真实桌面已确认可用；后续只做回归，不再作为阻塞项。

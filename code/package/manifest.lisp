@@ -12,10 +12,11 @@
 (defparameter +package-manifest-name+ "eikonal-package.sexp"
   "包目录里的清单文件名。")
 
-(defparameter +runtime-api-version+ 3
+(defparameter +runtime-api-version+ 4
   "运行时 API 的版本。包清单写 :API-VERSION；比这个大的拒绝加载。
 
-v2 加了 document 模型与渲染器协议；v3 加了 face/主题。只加不删。")
+v2 加了 document 模型与渲染器协议；v3 加了 face/主题；v4 加了 mode document 能力
+层与 document session。只加不删。")
 
 (defun runtime-api-version ()
   "当前运行时 API 版本（整数）。"

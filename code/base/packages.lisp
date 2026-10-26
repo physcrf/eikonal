@@ -152,6 +152,46 @@
    #:install-mode-keys-hook
    #:mode-summary
    #:mode-summary-string
+   ;; Document capabilities and sessions (see MODE.LISP / DOCUMENT-SESSION.LISP):
+   ;; a mode declares the nodes/operations it allows, and the session binds a
+   ;; document, its mode and a backend together.
+   #:+document-capability-keywords+
+   #:+default-document-capabilities+
+   #:+document-operation-capabilities+
+   #:document-operation-capability
+   #:document-node-capability
+   #:mode-document-capabilities
+   #:mode-document-editable-p
+   #:mode-document-surface-class
+   #:mode-parse-document
+   #:mode-serialize-document
+   #:mode-allows-operation-p
+   #:document-session
+   #:make-document-session
+   #:make-buffer-document-session
+   #:session-document
+   #:session-mode
+   #:session-backend
+   #:session-view-state
+   #:session-edit
+   #:session-undo
+   #:session-redo
+   #:session-parse
+   #:session-serialize
+   #:ensure-document-operation
+   #:document-view-state
+   #:make-view-state
+   #:view-state-caret
+   #:view-state-selection
+   #:view-state-scroll
+   #:document-operation-not-allowed
+   #:document-operation-not-allowed-mode
+   #:document-operation-not-allowed-operation
+   #:document-operation-not-allowed-capability
+   #:document-operation-not-allowed-node
+   #:document-operation-unsupported
+   #:document-operation-unsupported-mode
+   #:document-operation-unsupported-operation
    ;; 每缓冲区状态：模式声明 :STATE-CLASS，进入时造、离开时丢（见 MODE.LISP）。
    #:mode-state
    #:state-mode

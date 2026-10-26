@@ -31,7 +31,9 @@
     (check (format nil "内置包 ~a 被发现" name)
            (and record
                 (equal (eikonal.package:package-desc-version record) "0.1.0")
-                (= (eikonal.package:package-desc-api-version record) 3)
+                ;; markdown 用 v4 的 mode document 能力；其余内置包仍只需要 v3。
+                (= (eikonal.package:package-desc-api-version record)
+                   (if (equal name "markdown") 4 3))
                 (eikonal.package:package-desc-directory record)
                 (eq (eikonal.package:package-desc-status record) :declared))
            (and record
@@ -53,8 +55,8 @@
                      '("markdown-mode"))
               (member "md" (eikonal.package:package-desc-file-types manifest)
                       :test #'equal)))
-  (check "清单要求 API 3"
-         (= (eikonal.package:package-desc-api-version manifest) 3))
+  (check "清单要求 API 4"
+         (= (eikonal.package:package-desc-api-version manifest) 4))
   (check "清单文件名首选 eikonal-package.sexp"
          (string= (file-namestring path) "eikonal-package.sexp")))
 
@@ -336,11 +338,25 @@
               (search "Runtime" text))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 8. 公共 API v3：document、渲染器与 face
+;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 3"
-       (= (eikonal.package:runtime-api-version) 3))
+(check "runtime-api-version 是 4"
+       (= (eikonal.package:runtime-api-version) 4))
+
+(dolist (name '("MODE-DOCUMENT-CAPABILITIES" "MODE-DOCUMENT-EDITABLE-P"
+                "MODE-DOCUMENT-SURFACE-CLASS" "MODE-PARSE-DOCUMENT"
+                "MODE-SERIALIZE-DOCUMENT" "MODE-ALLOWS-OPERATION-P"
+                "DOCUMENT-OPERATION-CAPABILITY" "DOCUMENT-SESSION"
+                "MAKE-DOCUMENT-SESSION" "MAKE-BUFFER-DOCUMENT-SESSION"
+                "SESSION-EDIT" "SESSION-UNDO" "SESSION-REDO" "SESSION-PARSE"
+                "SESSION-SERIALIZE" "ENSURE-DOCUMENT-OPERATION"
+                "MAKE-VIEW-STATE" "DOCUMENT-OPERATION-NOT-ALLOWED"
+                "DOCUMENT-OPERATION-UNSUPPORTED"))
+  (multiple-value-bind (symbol status)
+      (find-symbol name "EIKONAL.API")
+    (check (format nil "eikonal.api 导出 ~a" name)
+           (and symbol (eq status :external)))))
 
 (dolist (name '("DEFFACE" "DEFTHEME" "CUSTOM-THEME-SET-FACES"
                 "THEME-FACE-INK" "THEME-FACE-TEXT-STYLE" "LOAD-THEME"))

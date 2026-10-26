@@ -42,6 +42,41 @@
 
 (define-file-type ("md" "markdown" "mdown" "mkd") markdown-mode)
 
+;;; ---------------------------------------------------------------------------
+;;; document 能力与 codec（roadmap §3.2）
+;;;
+;;; Markdown 的源码是真相：document 是源码的投影，结构命令改源码 span，未编辑区域
+;;; 逐字保留。能力集合包含行内标记与块结构，但不含 :INLINE.OBJECT —— 任意对象是
+;;; eik mode 的事；链接和图片单独列出，因为它们有明确的 Markdown 写法。
+;;; ---------------------------------------------------------------------------
+
+(defmethod mode-document-capabilities ((mode markdown-mode))
+  (declare (ignore mode))
+  '(:text.edit
+    :text.markup
+    :inline.link
+    :inline.image
+    :block.heading
+    :block.list
+    :block.quote
+    :block.code
+    :block.table
+    :selection
+    :copy))
+
+(defmethod mode-parse-document ((mode markdown-mode) source &key path)
+  (declare (ignore mode path))
+  (document-parse source :markdown))
+
+(defmethod mode-serialize-document ((mode markdown-mode) document &key path)
+  (declare (ignore mode path))
+  ;; 源码是真相：缓冲区本身就是当前源码，直接交回正文；只有解析出来的
+  ;; MARKDOWN-DOCUMENT 才按块序列化。缓冲区走 tree 化的 document 会在保存时丢掉
+  ;; 没进 blocks 的改动，所以这里必须区分。
+  (if (typep document 'buffer)
+      (buffer-text document)
+      (document-serialize document :markdown)))
+
 ;;; 保存前的规范化入口：解析 Markdown，按规范标记重新生成纯文本，再通过 document
 ;;; replace 写回缓冲区。未编辑区域本来就有 :SOURCE，所以默认序列化其实逐字不变；
 ;;; 这个命令显式走 :MARKDOWN-CANONICAL，用来整理手写标记（例如 __x__ -> **x**）。

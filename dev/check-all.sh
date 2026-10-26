@@ -64,6 +64,8 @@ if [ "$full" = 1 ]; then
     }
 
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
+    run_audit document-capabilities sbcl --non-interactive \
+        --load check-document-capabilities.lisp
     run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
     run_audit document-layout sbcl --non-interactive --load check-document-layout.lisp

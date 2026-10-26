@@ -9,6 +9,9 @@
                "eikonal.document")
   :serial t
   :components ((:file "packages")
+               ;; 条件：EIKONAL.ERROR 是各层错误的共同祖先，DOCUMENT-SESSION 里的
+               ;; DOCUMENT-OPERATION-NOT-ALLOWED 要继承它，所以排在前面。
+               (:file "conditions")
                (:file "buffer")
                ;; 定义来源：模式/扩展的注册表要记「这个定义从哪来」。
                (:file "source")
@@ -33,6 +36,10 @@
                ;; 缓冲区按 document 协议投影成节点序列（见 DOCUMENT-ADAPTER.LISP）。
                ;; 排在 STANDARD-BUFFER 之后：方法特化到那个类上。
                (:file "document-adapter")
+               ;; document session：surface 与 backend 之间的唯一一层（见
+               ;; DOCUMENT-SESSION.LISP）。排在 MODE（要读能力）与
+               ;; DOCUMENT-ADAPTER（buffer backend 的写路径）之后。
+               (:file "document-session")
                ;; 补全：光标处区间的候选与替换；模式只挂 provider，不认识 UI
                ;; （见 COMPLETION.LISP）。排在 STANDARD-BUFFER 之后：它要动缓冲区与装饰。
                (:file "completion")
@@ -47,5 +54,4 @@
                ;; fragment → 缓冲区：粘贴时把节点变成 item、注解变成 decorations。
                ;; 排在 FILE-IO 之后：富文本的 :PRESENTATION 重建要用那里的
                ;; DOCUMENT-DECORATION-OBJECT。
-               (:file "fragment-buffer")
-               (:file "conditions")))
+               (:file "fragment-buffer")))

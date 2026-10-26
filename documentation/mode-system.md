@@ -85,6 +85,54 @@ priority 给确定的组合顺序。**
 - 生命周期错误只报告（`*mode-error-reporter*`，默认 `WARN`），不打断模式切换。
 - 切模式时缓冲区自己的变量按模式继承链重算；不再由新老模式共享的变量保留旧值。
 
+## 3.5 document 能力与 session
+
+mode 同时声明它的 document 允许什么。能力用关键字集合
+（`+document-capability-keywords+`），命令层只问关键字，不认具体 mode 类；文件类型、
+视图工厂仍是原来的机制。
+
+| 泛型 | 默认 | 说明 |
+| --- | --- | --- |
+| `mode-document-capabilities` | `(:text.edit :selection :copy)` | 允许的能力集合 |
+| `mode-document-editable-p` | `T` | 只读面板特化成 `NIL` |
+| `mode-document-surface-class` | `(mode-view-class mode)` | 类指称；base 不认识它 |
+| `mode-parse-document` | 纯文本 → text-run + line-break | codec |
+| `mode-serialize-document` | `document-plain-text` | codec |
+| `mode-allows-operation-p` | 按操作 → 能力查白名单 | 未知操作 = 拒绝 |
+
+操作 → 能力的映射在 `+document-operation-capabilities+`：`:insert-text` /
+`:delete-text` / `:replace-text` → `:text.edit`，`:wrap-inline` → `:text.markup`，
+`:set-heading` → `:block.heading`…… 节点也按种类查 `document-node-capability`
+（链接 `:inline.link`、图片 `:inline.image`、其他对象 `:inline.object`、标题块
+`:block.heading`……）。这是**白名单**：没登记的操作一律拒绝，不能靠「命令表里没绑键」
+充当能力边界。
+
+```lisp
+(defmethod mode-document-capabilities ((mode markdown-mode))
+  '(:text.edit :text.markup :inline.link :inline.image
+    :block.heading :block.list :block.quote :block.code :block.table
+    :selection :copy))
+```
+
+`document-session` 把 document、mode、backend（`:buffer` / `:tree` / `:builder`）和
+view state（光标 / 选区 / 滚动）绑在一起；`make-buffer-document-session` 是 buffer 的
+入口，`make-document-session` 用于 tree / builder。命令层只调 `session-edit`，顺序固定：
+
+1. `ensure-document-operation`（只读 + 能力，在打开事务之前）；
+2. 规范化位置 / 节点；
+3. 打开 document 事务，用 document 协议插入 / 删除 / 替换；
+4. 提交；
+5. 更新光标 / 选区（view state，不进 document）。
+
+不允许的操作报 `document-operation-not-allowed`（带 mode / operation / capability /
+node），此时正文不变、没有撤销条目；mode 允许但这一阶段还没实现的操作报
+`document-operation-unsupported`（同样是 `eikonal.error` 子类，命令循环会显示成
+一条消息）。Phase A 只实现文本操作（`:insert-text` / `:delete-text` /
+`:replace-text`）；结构操作在后面的阶段接，但能力表已经可以先声明。
+
+公共 API 因这批符号升到 v4；`markdown-mode` 通过 `eikonal.api` 声明能力并接上
+`:markdown` codec。
+
 ## 4. 组合规则
 
 - **只有一份活动模式表**：major 一个，minor 任意多个，global minor 对所有缓冲区生效。
@@ -129,5 +177,6 @@ sbcl --non-interactive --load check-modes.lisp
 
 覆盖：类/实例/注册表、`:parent` 与变量继承、`:state-class` 生命周期、priority 排序、
 `:view-class` / `:view-maker`、`:analyzer-class`、`:comment-syntax`、`:keys` 落表、
-缩进、`describe-mode`。改模式层后还要跑 `check-package-runtime`（API 契约）与
-`check-all.sh --full`。
+缩进、`describe-mode`。document 能力与 session 由 `check-document-capabilities` 覆盖
+（默认 / markdown 能力、codec、允许的编辑进事务、拒绝时无半截修改）。改模式层后还要跑
+`check-package-runtime`（API 契约）与 `check-all.sh --full`。

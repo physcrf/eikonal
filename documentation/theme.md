@@ -207,7 +207,7 @@ face 的 defface 默认规格
 
 ## 6. API
 
-包通过 `eikonal.api`（v3）拿到：
+包通过 `eikonal.api`（v3 起）拿到：
 
 ```lisp
 (defface ...)
