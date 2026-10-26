@@ -326,7 +326,10 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
          (old-table (frame-main-surface-old-command-table frame))
          (view (frame-main-surface-view frame))
          (eik-p (typep document 'base:eik-document))
-         (buffer (and (typep document 'base:buffer) document)))
+         (buffer (and (typep document 'base:buffer) document))
+         (return-scroll (and session
+                             (base:view-state-scroll
+                              (base:session-view-state session)))))
     (when surface
       (remove-main-surface-extras frame)
       (cond
@@ -366,6 +369,10 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
       (when (and old buffer)
         (ignore-errors
           (update-view old (eikonal.clim:stream-default-view old)))
+        ;; 把 surface 的滚动带回 line view：先更新视图，再设 viewport。
+        (when return-scroll
+          (ignore-errors
+            (eikonal.clim:scroll-extent old 0 return-scroll)))
         (eikonal.clim:redisplay-frame-pane frame old :force-p t))
       (mini:display-message "已回到 line view")
       (if eik-p (frame-main-surface-fallback-buffer frame) buffer))))

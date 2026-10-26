@@ -454,6 +454,46 @@
     (ignore-errors (delete-file path))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 6b. surface 的滚动带回 line view
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (with-output-to-string (out)
+               (dotimes (i 80) (format out "line ~d~%" i))))
+       (buffer (make-buffer text))
+       (frame (eikonal.clim:make-application-frame
+               'eikonal.editor.base::eikonal))
+       (process (eikonal.clim.sys:make-process
+                 (lambda () (eikonal.clim:run-frame-top-level frame))
+                 :name "audit main surface scroll")))
+  (unwind-protect
+       (progn
+         (wait-until (lambda () (eikonal.editor.base::editor-window frame)))
+         (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+         (sleep 0.5)
+         (eikonal.editor.base:set-buffer-mode
+          buffer (eikonal.base:find-mode "text-mode") frame)
+         (setf (eikonal.esclados.utils:name buffer) "long")
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::show-buffer buffer frame))
+         (let* ((surface (eikonal.editor.base::frame-main-surface-pane frame))
+                (session (eikonal.editor.base:document-surface-session surface)))
+           (check "长文本缓冲区能进 surface" (not (null surface)))
+           (setf (eikonal.base:view-state-scroll
+                  (eikonal.base:session-view-state session))
+                 120)
+           (eikonal.editor.base::return-main-document-surface frame)
+           (let ((scroll
+                   (ignore-errors
+                     (eikonal.editor.fundamental-view::pane-scroll-y
+                      (eikonal.editor.base::editor-window frame)))))
+             (check "surface 滚动带回 line view"
+                    (and scroll (plusp scroll))
+                    (format nil "~s" scroll)))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)
+    (ignore-errors (eikonal.clim.sys:destroy-process process))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 7. .eik 在主窗格里用 tree session（对象不进 Cluffer）
 ;;; ---------------------------------------------------------------------------
 
