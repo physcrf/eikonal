@@ -169,8 +169,8 @@ bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏�
 document 纯文本上搜索并把命中变成选区。打开 `.eik` 时也在主窗格装 tree session
 （对象不经过 Cluffer），C-x C-s 原子写回；回 line view 时把最新页面序列化成只读
 源码缓冲区显示，再 `C-x C-v` 复用同一棵 tree document。输入法的 preedit 与候选框
-定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；buffer surface 可再分窗（新窗格共享
-同一 session，回 line view 时一起摘掉），`.eik` tree 分窗未做。
+定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eik surface 都可再分窗：新窗格用同一 document 的新 session（复制当前
+view state，各窗光标/滚动独立），回 line view 时一起摘掉。
 
 ## 4. 组合规则
 

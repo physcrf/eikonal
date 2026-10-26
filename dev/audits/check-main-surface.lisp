@@ -273,9 +273,19 @@
                       (typep second 'eikonal.editor.base:document-surface-pane))
                (check "surface 分窗后有两块窗格"
                       (= (length (eikonal.esclados.frame:windows frame)) 2))
-               (check "surface 分窗共享 session"
-                      (eq (eikonal.editor.base:document-surface-session second)
-                          (eikonal.editor.base:document-surface-session surface)))
+               (check "surface 分窗有独立 session"
+                      (not (eq (eikonal.editor.base:document-surface-session second)
+                               (eikonal.editor.base:document-surface-session surface))))
+               (let ((primary (eikonal.editor.base:document-surface-session surface))
+                     (extra (eikonal.editor.base:document-surface-session second)))
+                 (setf (eikonal.base:view-state-caret
+                        (eikonal.base:session-view-state extra))
+                       (eikonal.document:make-document-position 0 0))
+                 (check "surface 分窗光标各自独立"
+                        (= (eikonal.document:document-position-offset
+                            (eikonal.base:view-state-caret
+                             (eikonal.base:session-view-state primary)))
+                           5)))
                (check "surface 分窗记在 frame 上"
                       (= (length (eikonal.editor.base::frame-main-surface-extra-panes
                                   frame))
@@ -427,6 +437,19 @@
                       (eikonal.base:find-mode "eik-mode")))
            (check ".eik 主窗格 session 用 :tree backend"
                   (eq (eikonal.base:session-backend session) :tree))
+           ;; tree surface 也能分窗：同 document、独立 session。
+           (let ((second (eikonal.editor.base::split-window-in-frame
+                          frame :horizontal
+                          (eikonal.editor.base::editor-window frame))))
+             (check ".eik tree surface 能分窗"
+                    (typep second 'eikonal.editor.base:document-surface-pane))
+             (check ".eik 分窗用独立 session、同一 document"
+                    (let ((second-session
+                            (eikonal.editor.base:document-surface-session
+                             second)))
+                      (and (not (eq second-session session))
+                           (eq (eikonal.base:session-document second-session)
+                               (eikonal.base:session-document session))))))
            (let ((document (eikonal.base:session-document session)))
              (check ".eik 主窗格保住链接对象"
                     (eq (eikonal.document:document-object-kind

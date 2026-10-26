@@ -663,11 +663,29 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
     (eikonal.clim:sheet-adopt-child parent new)
     (eikonal.clim:reorder-sheets parent order)))
 
+(defun clone-document-session-view (session)
+  "同一 document 的新 session，复制当前 view state；分窗各窗独立光标/滚动。"
+  (let ((new (base:make-document-session
+              (base:session-document session)
+              :mode (base:session-mode session)
+              :backend (base:session-backend session)
+              :read-only (base:session-read-only-p session)))
+        (old-state (base:session-view-state session)))
+    (setf (base:view-state-caret (base:session-view-state new))
+          (base:view-state-caret old-state)
+          (base:view-state-selection (base:session-view-state new))
+          (base:view-state-selection old-state)
+          (base:view-state-scroll (base:session-view-state new))
+          (base:view-state-scroll old-state))
+    new))
+
 (defun split-surface-window (frame window direction)
   "把 surface 窗格分成两块，新块复用同一 session（共享光标/滚动）。"
-  (let ((buffer (window-buffer window)))
-    (unless buffer
-      (mini:display-message "这块 surface 没有可复制的缓冲区；.eik 请先回 line view")
+  (let* ((old-session (document-surface-session window))
+         (document (and old-session (base:session-document old-session)))
+         (buffer (and (typep document 'base:buffer) document)))
+    (unless (or buffer (typep document 'base:eik-document))
+      (mini:display-message "这块 surface 没有可复制的 document")
       (return-from split-surface-window nil))
     (let ((rack (frame-split-rack frame))
           (vertical (eq direction :vertical)))
@@ -683,7 +701,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
                                                     sheet))))))
                        (find-text group)))
                (scroller (and text (eikonal.clim:sheet-parent text)))
-               (session (document-surface-session window)))
+               (session old-session))
           (unless (and text scroller session)
             (mini:display-message "没法在这块 surface 上分窗")
             (return-from split-surface-window nil))
@@ -691,7 +709,8 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
                            (eikonal.clim:make-pane
                             'document-surface-pane
                             :display-function 'document-surface-display))))
-            (setf (document-surface-session surface) session)
+            (setf (document-surface-session surface)
+                  (clone-document-session-view session))
             (replace-scroller-child scroller text surface)
             ;; 和普通分窗一样把分组接到 rack。
             (if (eq (rack-direction rack) direction)
