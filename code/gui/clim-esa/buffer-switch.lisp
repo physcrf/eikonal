@@ -145,6 +145,19 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
                            buffers
                            (frame-buffer-history frame)))))
 
+(defun auto-surface-buffer-p (buffer)
+  "是否让 SHOW-BUFFER 默认把 BUFFER 切到 document surface。
+
+有文件的 txt/md 一律；没文件的只有**普通命名**的用户缓冲区（名字不以 * 开头），
+帮助、聊天、包列表这些内部缓冲区保持 line view。
+"
+  (and (document-main-mode-p (base:buffer-mode buffer))
+       (or (buffer-file buffer)
+           (let ((name (ignore-errors (utils:name buffer))))
+             (and (stringp name)
+                  (plusp (length name))
+                  (not (char= (char name 0) #\*)))))))
+
 (defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil)
                               &key (refresh t))
   "让 PANE（默认当前窗格）显示 BUFFER，也就是切到这个缓冲区。
@@ -204,10 +217,7 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     (when (and (typep frame 'eikonal)
                (frame-main-surface-auto-p frame)
                (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
-               ;; 只对**有文件**的 txt/md 默认切 surface：帮助、聊天、包列表这些内部
-               ;; 缓冲区虽然也可能用文本模式，但不是用户页面；它们的命令/布局另有约定。
-               (buffer-file buffer)
-               (document-main-mode-p (base:buffer-mode buffer)))
+               (auto-surface-buffer-p buffer))
       (ignore-errors (open-main-document-surface frame)))
     pane))
 

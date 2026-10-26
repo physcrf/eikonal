@@ -289,7 +289,15 @@
                (check "surface 分窗记在 frame 上"
                       (= (length (eikonal.editor.base::frame-main-surface-extra-panes
                                   frame))
-                         1)))
+                         1))
+               (eikonal.editor.base::delete-window-in-frame frame second)
+               (check "C-M-0 能关掉分窗 surface"
+                      (and (null (eikonal.editor.base::frame-main-surface-extra-panes
+                                  frame))
+                           (= (length (eikonal.esclados.frame:windows frame)) 1)))
+               ;; 再分一次，验证回 line view 时也会清理。
+               (eikonal.editor.base::split-window-in-frame
+                frame :horizontal (eikonal.editor.base::editor-window frame)))
              (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
                     (caret (eikonal.base:view-state-caret
                             (eikonal.base:session-view-state session))))
@@ -371,6 +379,17 @@
                     (not (eikonal.editor.base::frame-main-surface-auto-p frame)))
              (eikonal.editor.base::show-buffer buffer frame)
              (check "auto 关闭后 show-buffer 留在 line view"
+                    (typep (eikonal.editor.base::editor-window frame)
+                           'eikonal.editor.base:text-pane))
+             ;; 没文件但名字普通的用户缓冲区也默认走 surface。
+             (setf (eikonal.esclados.utils:name buffer) "notes"
+                   (eikonal.editor.base::frame-main-surface-auto-p frame) t)
+             (eikonal.editor.base::show-buffer buffer frame)
+             (check "普通命名内存缓冲区默认走 surface"
+                    (not (null (eikonal.editor.base::frame-main-surface-pane
+                                frame))))
+             (eikonal.editor.base::return-main-document-surface frame)
+             (check "内存缓冲区回 line view"
                     (typep (eikonal.editor.base::editor-window frame)
                            'eikonal.editor.base:text-pane)))))
     (ignore-errors (eikonal.clim:frame-exit frame))

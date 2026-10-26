@@ -160,7 +160,7 @@ document surface（不再造 Cluffer 标签页）。
 bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格
 先只识别（`check-markdown-structure` 验证 :TABLE 块），复杂单元格编辑未做。
 
-**主编辑区 ↔ document surface（Phase F）**：有文件的 txt/md 经 `SHOW-BUFFER` / 打开文件时
+**主编辑区 ↔ document surface（Phase F）**：有文件或普通命名的 txt/md 经 `SHOW-BUFFER` / 打开文件时
 默认把主编辑区**当前窗格**换成 `document-surface-pane`（`:buffer` backend）；
 `C-x C-v` 手动切换，`Esc` / `C-c C-r` 回 line view（回退会把 frame 的 auto 关闭，
 直到用户再切回 surface）。切换时 point/mark/滚动迁进 session 的 view state，编辑与
@@ -171,7 +171,8 @@ document 纯文本上搜索并把命中变成选区。打开 `.eik` 时也在主
 源码缓冲区显示，再 `C-x C-v` 复用同一棵 tree document。输入法的 preedit 与候选框
 定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eik surface 都可再分窗：新窗格用同一 document 的新 session（复制当前
 view state，各窗光标/滚动独立），回 line view 时一起摘掉。surface 编辑键把回车、
-C-k、C-w、C-y、C-d、C-x u 翻成 `session-edit`；选区/行尾端点先折成 fragment 合法边界。
+C-k、C-w、C-y、C-d、C-x u 翻成 `session-edit`；选区/行尾端点先折成 fragment
+合法边界；C-M-0 能关掉分窗 surface。
 
 ## 4. 组合规则
 

@@ -791,6 +791,23 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
   "关掉 WINDOW；只剩一块时不动。"
   (let ((windows (frame:windows frame)))
     (when (and (> (length windows) 1) (member window windows))
+      ;; 分窗出来的 surface 没有 view，不能走下面的 VIEW 清理路径。
+      (when (typep window 'document-surface-pane)
+        (cond
+          ((member window (frame-main-surface-extra-panes frame))
+           (let* ((group (window-group-of frame window))
+                  (parent (and group (eikonal.clim:sheet-parent group))))
+             (when parent
+               (eikonal.clim:sheet-disown-child parent group)
+               (tidy-after-removal parent frame)
+               (setf (frame-main-surface-extra-panes frame)
+                     (remove window (frame-main-surface-extra-panes frame)
+                             :test #'eq))
+               (layout-after-change frame)
+               (eikonal.clim:redisplay-frame-panes frame :force-p t))))
+          (t
+           (mini:display-message "主 surface 窗格请先回 line view（C-c C-r）")))
+        (return-from delete-window-in-frame window))
       (let* ((group (window-group-of frame window))
              (parent (eikonal.clim:sheet-parent group))
              (view (eikonal.view (eikonal.clim:stream-default-view window))))
