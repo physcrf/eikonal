@@ -13,12 +13,15 @@
        (base:mode-document-editable-p mode)
        (base:mode-allows-operation-p mode :insert-text)))
 
-(defun buffer-view-state-snapshot (buffer)
+(defun buffer-view-state-snapshot (buffer &optional pane)
   "把 BUFFER 的 point/mark/滚动收成 (values caret selection scroll)。
 
 document 位置用 BUFFER-DOCUMENT-POSITION 从行/列换；选区只在 mark 活动时给。
+PANE 缺省取主编辑区当前窗格。
 "
-  (let* ((pane (ignore-errors (editor-window eikonal.clim:*application-frame*)))
+  (let* ((pane (or pane
+                   (ignore-errors
+                     (editor-window eikonal.clim:*application-frame*))))
          (point (eikonal.text.editing:point buffer))
          (line (eikonal.cluffer:line-number point))
          (column (eikonal.cluffer:cursor-position point))
@@ -144,3 +147,143 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 
 (bind-key 'document-editor '((#\c :control) (#\r :control))
           'return-buffer-to-line-view)
+
+;;; ---------------------------------------------------------------------------
+;;; 主编辑区临时切换（C-x C-v）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 不是替换整个主 frame：只把**当前窗格**的 text-pane 换成 document-surface-pane，
+;;; 命令表临时切到 main-document-surface-table，Esc / C-c C-r 换回 line view。
+;;; 这样 line view 始终是逃生口；搜索、IME、分窗仍走旧路，完整切换留给后续。
+
+(eikonal.clim:define-command-table main-document-surface-table
+  :inherit-from (document-editor))
+
+(defmethod document-surface-pane-of-frame ((frame eikonal))
+  (frame-main-surface-pane frame))
+
+(defmethod document-surface-frame-session ((frame eikonal))
+  (frame-main-surface-session frame))
+
+(defun apply-session-caret-to-buffer (buffer session)
+  (let ((document (base:session-document session)))
+    (when (typep document 'base:buffer)
+      (let ((caret (base:view-state-caret (base:session-view-state session))))
+        (multiple-value-bind (line column)
+            (document-position-line-column document caret)
+          (eikonal.text.editing:move-cursor-to-line
+           (eikonal.text.editing:point buffer) line column))))))
+
+(defun replace-scroller-child (scroller old new)
+  "scroller 只有一个孩子；不要用 REPLACE-CHILD（它会 REORDER-SHEETS，viewport 不支持）。"
+  (eikonal.clim:sheet-disown-child scroller old)
+  (eikonal.clim:sheet-adopt-child scroller new))
+
+(defun open-main-document-surface (&optional (frame eikonal.clim:*application-frame*))
+  "把 FRAME 当前 text-pane 换成 buffer 的 document surface；返回 surface。"
+  (when (frame-main-surface-pane frame)
+    (return-from open-main-document-surface (frame-main-surface-pane frame)))
+  (let* ((window (editor-window frame))
+         (buffer (and window (window-buffer window))))
+    (unless (and window (typep window 'text-pane) buffer)
+      (mini:display-message "当前窗格不是文本窗格")
+      (return-from open-main-document-surface nil))
+    (unless (document-main-mode-p (base:buffer-mode buffer))
+      (mini:display-message "模式 ~a 不支持 document surface"
+                            (let ((mode (base:buffer-mode buffer)))
+                              (if mode (base:mode-name mode) "无")))
+      (return-from open-main-document-surface nil))
+    (let* ((scroller (eikonal.clim:sheet-parent window))
+           (view (eikonal.view (eikonal.clim:stream-default-view window)))
+           (mode (base:buffer-mode buffer)))
+      (unless (and scroller view)
+        (mini:display-message "这块窗格没有可替换的视图")
+        (return-from open-main-document-surface nil))
+      (multiple-value-bind (caret selection scroll)
+          (buffer-view-state-snapshot buffer window)
+        (let* ((session (base:make-buffer-document-session buffer :mode mode))
+               (surface (let ((eikonal.clim:*application-frame* frame))
+                          (eikonal.clim:make-pane
+                           'document-surface-pane
+                           :display-function 'document-surface-display))))
+          (setf (document-surface-session surface) session)
+          (apply-view-state-to-session session caret selection scroll)
+          (replace-scroller-child scroller window surface)
+          (setf (frame-main-surface-pane frame) surface
+                (frame-main-surface-session frame) session
+                (frame-main-surface-old-window frame) window
+                (frame-main-surface-old-command-table frame)
+                (eikonal.clim:frame-command-table frame)
+                (frame-main-surface-view frame) view
+                (base:window view) surface
+                (eikonal.clim:frame-command-table frame)
+                'main-document-surface-table)
+          (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
+          (mini:display-message "已切到 document surface；Esc / C-c C-r 回 line view")
+          surface)))))
+
+(defun return-main-document-surface (&optional (frame eikonal.clim:*application-frame*))
+  "把 FRAME 的当前窗格换回 line view，并把 session 光标写回 buffer point。"
+  (let* ((surface (frame-main-surface-pane frame))
+         (session (frame-main-surface-session frame))
+         (old (frame-main-surface-old-window frame))
+         (old-table (frame-main-surface-old-command-table frame))
+         (view (frame-main-surface-view frame))
+         (buffer (and session (base:session-document session))))
+    (when surface
+      (when (and session (typep buffer 'base:buffer))
+        (apply-session-caret-to-buffer buffer session))
+      (let ((scroller (eikonal.clim:sheet-parent surface)))
+        (when (and scroller old)
+          (replace-scroller-child scroller surface old)))
+      (when view
+        (setf (base:window view) old))
+      (setf (frame-main-surface-pane frame) nil
+            (frame-main-surface-session frame) nil
+            (frame-main-surface-old-window frame) nil
+            (frame-main-surface-view frame) nil
+            (frame-main-surface-old-command-table frame) nil
+            (eikonal.clim:frame-command-table frame)
+            (or old-table (eikonal.clim:frame-command-table frame)))
+      (when old
+        (ignore-errors
+          (update-view old (eikonal.clim:stream-default-view old)))
+        (eikonal.clim:redisplay-frame-pane frame old :force-p t))
+      (mini:display-message "已回到 line view")
+      buffer)))
+
+(define-internal-command (com-toggle-main-document-surface
+                          :name "Toggle main document surface"
+                          :command-table global-table)
+    ()
+  "把主编辑区当前窗格临时切到 document surface / 回 line view。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (frame-main-surface-pane frame)
+        (return-main-document-surface frame)
+        (open-main-document-surface frame))))
+
+(define-user-command (toggle-main-document-surface
+                      :name "Toggle main document surface"
+                      :command-table global-table)
+    ()
+  "用户入口：主编辑区 surface / line view 切换（C-x C-v）。"
+  (com-toggle-main-document-surface))
+
+(define-internal-command (com-return-main-surface
+                          :name "Return to line view"
+                          :command-table main-document-surface-table)
+    ()
+  (return-main-document-surface eikonal.clim:*application-frame*))
+
+(define-user-command (return-main-surface
+                      :name "Return to line view"
+                      :command-table main-document-surface-table)
+    ()
+  "用户入口：从主编辑区的 document surface 回到 line view。"
+  (com-return-main-surface))
+
+(bind-key 'global-table '((#\x :control) (#\v :control))
+          'toggle-main-document-surface)
+(bind-key 'main-document-surface-table '(:escape) 'return-main-surface)
+(bind-key 'main-document-surface-table '((#\c :control) (#\r :control))
+          'return-main-surface)

@@ -37,6 +37,8 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
 `MODE-ENTER` 建好状态之后再跑 `MODE-HOOK`，于是钩子看得见 `MODE-ENTER` 装的东西。
 离开/进入或钩子报错都只显示一条消息，不把切模式本身打断（同 INIT-FILE 的处理：
 配置错误不该让人卡在命令循环里）。"
+  (when (and frame (frame-main-surface-pane frame))
+    (return-main-document-surface frame))
   (let ((old (base:buffer-mode buffer)))
     (when (and old (not (eq old mode)))
       (base:leave-mode buffer old)

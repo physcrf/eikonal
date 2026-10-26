@@ -396,6 +396,14 @@ scroller，父级永远是 viewport。"
                :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
    (first-window-group :accessor frame-first-window-group :initform nil
                        :documentation "第一块窗格的分组，等 frame 建好再挂进 split-rack。")
+   ;; Phase F：主编辑区当前窗格临时换成 document surface 时记下原窗格/session/view。
+   ;; 默认仍是 line view；见 main-surface.lisp。
+   (main-surface-pane :accessor frame-main-surface-pane :initform nil)
+   (main-surface-session :accessor frame-main-surface-session :initform nil)
+   (main-surface-old-window :accessor frame-main-surface-old-window :initform nil)
+   (main-surface-old-command-table :accessor frame-main-surface-old-command-table
+                                    :initform nil)
+   (main-surface-view :accessor frame-main-surface-view :initform nil)
    ;; 左侧聊天面板（见 chat.lisp）：面板正在显示哪个会话，以及它那两个窗格。
    ;; 窗格在 CHAT.LISP 的 MAKE-CHAT-RACK 里建（`chat' 那一项就是它），槽在这里存，
    ;; 逻辑全在 chat.lisp。

@@ -226,7 +226,70 @@
       (ignore-errors (delete-file path)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 5. 不支持的模式明确拒绝；line view 默认逃生口仍在
+;;; 5. 主 frame 的当前窗格临时切到 surface，再切回 line view
+;;; ---------------------------------------------------------------------------
+
+(let* ((frame (eikonal.clim:make-application-frame
+               'eikonal.editor.base::eikonal))
+       (process (eikonal.clim.sys:make-process
+                 (lambda () (eikonal.clim:run-frame-top-level frame))
+                 :name "audit main surface")))
+  (unwind-protect
+       (progn
+         (wait-until (lambda () (eikonal.editor.base::editor-window frame)))
+         (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+         (sleep 0.5)
+         (let* ((window (eikonal.editor.base::editor-window frame))
+                (buffer (eikonal.editor.base::window-buffer window))
+                (old-table (eikonal.clim:frame-command-table frame)))
+           (check "主 frame 初始窗格是 text-pane"
+                  (typep window 'eikonal.editor.base:text-pane))
+           (eikonal.text.editing:insert-items
+            (eikonal.text.editing:point buffer) "hello main")
+           (eikonal.editor.base:set-buffer-mode
+            buffer (eikonal.base:find-mode "text-mode") frame)
+           (eikonal.text.editing:move-cursor-to-line
+            (eikonal.text.editing:point buffer) 0 5)
+           (let ((surface (eikonal.editor.base::open-main-document-surface frame)))
+             (check "主 frame 切出 document surface"
+                    (typep surface 'eikonal.editor.base:document-surface-pane))
+             (check "主 frame 的 editor-window 变成 surface"
+                    (eq (eikonal.editor.base::editor-window frame) surface))
+             (check "surface 窗格能回答它显示的缓冲区"
+                    (eq (eikonal.editor.base::buffer-of-pane surface) buffer))
+             (check "主 frame 命令表切到 main surface 表"
+                    (not (eq (eikonal.clim:frame-command-table frame)
+                             old-table)))
+             (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
+                    (caret (eikonal.base:view-state-caret
+                            (eikonal.base:session-view-state session))))
+               (check "主 frame surface 的光标迁进 view state"
+                      (and (= (eikonal.document:document-position-index caret) 0)
+                           (= (eikonal.document:document-position-offset caret) 5)))
+               (eikonal.base:session-edit
+                session :insert-text
+                :range (eikonal.document:make-document-range caret caret)
+                :nodes "X"))
+             (check "主 frame surface 里编辑写回 buffer"
+                    (string= (eikonal.base:buffer-text buffer) "helloX main"))
+             (eikonal.editor.base::return-main-document-surface frame)
+             (check "主 frame 回 line view"
+                    (typep (eikonal.editor.base::editor-window frame)
+                           'eikonal.editor.base:text-pane))
+             (check "回 line view 后 point 同步"
+                    (= (eikonal.cluffer:cursor-position
+                        (eikonal.text.editing:point buffer))
+                       6))
+             (check "回 line view 后命令表恢复"
+                    (eq (eikonal.clim:frame-command-table frame) old-table))
+             (check "回 line view 后主 surface 槽清空"
+                    (null (eikonal.editor.base::frame-main-surface-pane frame))))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)
+    (ignore-errors (eikonal.clim.sys:destroy-process process))))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 不支持的模式明确拒绝；line view 默认逃生口仍在
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer (format nil "plain~%"))))

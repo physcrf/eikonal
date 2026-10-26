@@ -28,9 +28,17 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun buffer-of-pane (pane)
-  "窗格现在显示哪个缓冲区，没有就 NIL。"
-  (when (pane-has-attached-view-p pane)
-    (base:buffer (base:analyzer (eikonal.view (eikonal.clim:stream-default-view pane))))))
+  "窗格现在显示哪个缓冲区，没有就 NIL。
+
+document surface 窗格的正文在 session 里；buffer backend 时 session 的 document 就是
+那块缓冲区，所以它也能回答「这块窗格显示哪个缓冲区」。
+"
+  (cond
+    ((typep pane 'document-surface-pane)
+     (let ((document (document-surface-document pane)))
+       (and (typep document 'base:buffer) document)))
+    ((pane-has-attached-view-p pane)
+     (base:buffer (base:analyzer (eikonal.view (eikonal.clim:stream-default-view pane)))))))
 
 (defmethod frame:present-buffer ((frame eikonal))
   "当前**正在编辑的**缓冲区：当前窗格上显示的那个。
@@ -161,6 +169,13 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
                            (frame:windows frame)))))
     (when (null pane)
       (return-from show-buffer nil))
+    ;; 当前窗格是 document surface 时先回 line view：换缓冲区的 ATTACH-VIEW 只认
+    ;; text-pane；surface 的 session 属于那块缓冲区，切走前把光标写回。
+    (when (typep pane 'document-surface-pane)
+      (return-main-document-surface frame)
+      (setf pane (editor-window frame))
+      (when (null pane)
+        (return-from show-buffer nil)))
     (unless (eq (buffer-of-pane pane) buffer)
       ;; 一次换掉（:REPLACE），中间不留 +TEXTUAL-VIEW+ 的空档。没有可复用的就按缓冲区
       ;; 的**模式**建（见 MAKE-VIEW-FOR-BUFFER）——模式决定用哪个视图显示。

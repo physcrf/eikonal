@@ -160,10 +160,12 @@ document surface（不再造 Cluffer 标签页）。
 bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格
 先只识别（`check-markdown-structure` 验证 :TABLE 块），复杂单元格编辑未做。
 
-**主编辑区 ↔ document surface（Phase F 第一步）**：`C-x C-d` 把当前 txt/md 缓冲区以
-`:buffer` backend 开在 document surface 里；打开时把 point/mark/滚动迁进 session 的
-view state，编辑与 `C-x C-s` 走 session/save-buffer-file，`C-c C-r` 回到 line view
-并把光标写回 point。默认主编辑区仍是 line view（逃生口），完整切换尚未完成。
+**主编辑区 ↔ document surface（Phase F 第一步）**：`C-x C-v` 把主编辑区**当前窗格**
+临时换成 `document-surface-pane`（`:buffer` backend），`Esc` / `C-c C-r` 换回 line
+view；`C-x C-d` 仍可把缓冲区开在独立的 document surface 窗口。切换时 point/mark/
+滚动迁进 session 的 view state，编辑与 `C-x C-s` 走 session/save-buffer-file，回
+line view 时把光标写回 point。默认主编辑区仍是 line view（逃生口），搜索/IME/分窗
+与完整切换尚未完成。
 
 ## 4. 组合规则
 

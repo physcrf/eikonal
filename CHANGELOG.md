@@ -47,11 +47,13 @@
   走 `session-edit`，未碰到的区域逐字不变；任务复选框从直接 document-replace 迁到
   session-edit。新增 `check-markdown-structure` 33 项；公共 API 补 mark/site/cursor
   位置访问。审计数 76→77。
-- roadmap Phase F 第一步：`C-x C-d` 把当前 txt/md 缓冲区以 `:buffer` backend 开进
-  document surface，point/mark/滚动迁进 view state；surface 里编辑与 `C-x C-s`
-  写回 buffer（document-editor 的保存命令现在也认 buffer），`C-c C-r` 回 line view
-  并把光标写回 point。默认主编辑区仍是 line view（逃生口），搜索/IME/kill ring/分窗
-  与完整切换留给后续。新增 `check-main-surface` 17 项（离屏）；审计数 77→78。
+- roadmap Phase F 第一步：`C-x C-v` 把主编辑区**当前窗格**临时换成
+  `document-surface-pane`（`:buffer` backend），`Esc` / `C-c C-r` 回 line view；
+  `C-x C-d` 仍可把当前 txt/md 缓冲区开在独立 document surface 窗口。切换时
+  point/mark/滚动迁进 view state；surface 里编辑与 `C-x C-s` 写回 buffer
+  （document-editor 的保存命令现在也认 buffer），回 line view 时把光标写回 point。
+  默认主编辑区仍是 line view（逃生口），搜索/IME/分窗与完整切换留给后续。新增
+  `check-main-surface` 28 项（含真实主 frame 的窗格替换，离屏）；审计数 77→78。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

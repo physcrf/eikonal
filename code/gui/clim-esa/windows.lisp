@@ -18,10 +18,12 @@
 ;;; info / minibuffer 下面去（实测 rel y=150 而不是 54）。
 
 (defun window-buffer (window)
-  "WINDOW（一个文本窗格）现在显示的缓冲区。"
-  (let ((view (eikonal.clim:stream-default-view window)))
-    (when (typep view 'eikonal.clim.view)
-      (base:buffer (base:analyzer (eikonal.view view))))))
+  "WINDOW（文本窗格或 document surface）现在显示的缓冲区。"
+  (if (typep window 'document-surface-pane)
+      (buffer-of-pane window)
+      (let ((view (eikonal.clim:stream-default-view window)))
+        (when (typep view 'eikonal.clim.view)
+          (base:buffer (base:analyzer (eikonal.view view)))))))
 
 (defun make-window (frame buffer vertical)
   "造一块新窗格，返回 (values 分组 窗格)。VERTICAL 为真就是上下分出来的那一块。
@@ -671,6 +673,9 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
 现有窗格一律不动，只**添兄弟**：同方向就往现有 rack 里加一个分组；换方向就造一个新的
 外层 rack，把整个现有 rack 装进去。（这不是因为「搬动过的窗格不能重绘」——那个结论来自
 量错坐标系；真正要紧的是每块文本窗格的父级必须是 scroller，见 MAKE-WINDOW。）"
+  (when (typep window 'document-surface-pane)
+    (mini:display-message "先回 line view 再分窗（C-c C-r / C-x C-v）")
+    (return-from split-window-in-frame nil))
   (let* ((buffer (or (window-buffer window) (make-new-buffer frame)))
          (rack (frame-split-rack frame))
          (vertical (eq direction :vertical)))
