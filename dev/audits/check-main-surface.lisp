@@ -290,11 +290,24 @@
                       (= (length (eikonal.editor.base::frame-main-surface-extra-panes
                                   frame))
                          1))
-               (eikonal.editor.base::delete-window-in-frame frame second)
-               (check "C-M-0 能关掉分窗 surface"
+               ;; 当前在主 surface 上：C-M-1 只留它。
+               (eikonal.editor.base::delete-other-windows-in-frame frame surface)
+               (check "C-M-1 只留主 surface"
                       (and (null (eikonal.editor.base::frame-main-surface-extra-panes
                                   frame))
                            (= (length (eikonal.esclados.frame:windows frame)) 1)))
+               ;; 再分一次，C-M-0 关分窗。
+               (let ((again (eikonal.editor.base::split-window-in-frame
+                             frame :horizontal
+                             (eikonal.editor.base::editor-window frame))))
+                 (eikonal.editor.base::delete-window-in-frame frame again)
+                 (check "C-M-0 能关掉分窗 surface"
+                        (and (null
+                              (eikonal.editor.base::frame-main-surface-extra-panes
+                               frame))
+                             (= (length
+                                 (eikonal.esclados.frame:windows frame))
+                                1))))
                ;; 再分一次，验证回 line view 时也会清理。
                (eikonal.editor.base::split-window-in-frame
                 frame :horizontal (eikonal.editor.base::editor-window frame)))
@@ -408,7 +421,23 @@
              (eikonal.editor.base::return-main-document-surface frame)
              (check "内存缓冲区回 line view"
                     (typep (eikonal.editor.base::editor-window frame)
-                           'eikonal.editor.base:text-pane)))))
+                           'eikonal.editor.base:text-pane))
+             ;; 额外 surface 上按 C-M-1：提升它、摘掉主 surface。
+             (let* ((again (eikonal.editor.base::open-main-document-surface frame))
+                    (second (eikonal.editor.base::split-window-in-frame
+                             frame :horizontal
+                             (eikonal.editor.base::editor-window frame))))
+               (declare (ignore again))
+               (eikonal.editor.base::delete-other-windows-in-frame frame second)
+               (check "C-M-1 把额外 surface 提升为主"
+                      (eq (eikonal.editor.base::frame-main-surface-pane frame)
+                          second))
+               (check "C-M-1 后只剩一块窗格"
+                      (= (length (eikonal.esclados.frame:windows frame)) 1))
+               (eikonal.editor.base::return-main-document-surface frame)
+               (check "提升后的 surface 能回 line view"
+                      (typep (eikonal.editor.base::editor-window frame)
+                             'eikonal.editor.base:text-pane))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))))

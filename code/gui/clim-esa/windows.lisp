@@ -820,13 +820,46 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
         (layout-after-change frame)
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
 
+(defun delete-other-surface-windows (frame window)
+  "在 surface 分窗里只留 WINDOW；若 WINDOW 是额外窗格，把它提升为主 surface。"
+  (let ((primary (frame-main-surface-pane frame))
+        (view (frame-main-surface-view frame)))
+    (unless (eq window primary)
+      (setf (frame-main-surface-pane frame) window
+            (frame-main-surface-session frame)
+            (document-surface-session window)
+            (base:window view) window)
+      (let ((group (ignore-errors (window-group-of frame primary))))
+        (when group
+          (let ((parent (eikonal.clim:sheet-parent group)))
+            (when parent
+              (ignore-errors
+                (eikonal.clim:sheet-disown-child parent group))))))
+      (setf (frame-main-surface-extra-panes frame)
+            (remove window (frame-main-surface-extra-panes frame) :test #'eq)))
+    (dolist (other (copy-list (frame-main-surface-extra-panes frame)))
+      (let ((group (ignore-errors (window-group-of frame other))))
+        (when group
+          (let ((parent (eikonal.clim:sheet-parent group)))
+            (when parent
+              (ignore-errors
+                (eikonal.clim:sheet-disown-child parent group)))))))
+    (setf (frame-main-surface-extra-panes frame) nil)
+    (ignore-errors (layout-after-change frame))
+    (eikonal.clim:redisplay-frame-panes frame :force-p t)
+    window))
+
 (defun delete-other-windows-in-frame (&optional (frame eikonal.clim:*application-frame*)
                                (window (editor-window frame)))
   "只留 WINDOW，别的都关掉。"
-  (dolist (other (frame:windows frame))
-    (unless (eq other window)
-      (delete-window-in-frame frame other)))
-  window)
+  (if (and (frame-main-surface-pane frame)
+           (typep window 'document-surface-pane))
+      (delete-other-surface-windows frame window)
+      (progn
+        (dolist (other (frame:windows frame))
+          (unless (eq other window)
+            (delete-window-in-frame frame other)))
+        window)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令与按键

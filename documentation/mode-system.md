@@ -174,7 +174,8 @@ view state，各窗光标/滚动独立），回 line view 时一起摘掉。surf
 C-k、C-w、C-y、C-d、C-x u 翻成 `session-edit`；选区/行尾端点先折成 fragment
 合法边界；C-M-0 能关掉分窗 surface。没绑定的可打印字符（汉字/IME 提交）也路由到
 `com-document-editor-insert`，不落回 Cluffer。回 line view 时把 surface 的滚动量也
-写回 line view 的 viewport。
+写回 line view 的 viewport；C-M-0 关分窗，C-M-1 在额外 surface 上会把它提升为主
+surface 并摘掉原来的主窗格。
 
 ## 4. 组合规则
 

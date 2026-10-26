@@ -61,7 +61,8 @@
   回车/C-k/C-w/C-y/C-d/C-x u，选区端点归一化成 fragment 合法边界；没文件但
   名字普通的用户缓冲区也默认走 surface，C-M-0 能关分窗 surface。没绑定的非 ASCII/
   IME 提交字符路由到 `com-document-editor-insert`；surface 的 IME 组合状态有离屏审计；
-  回 line view 时把 surface 滚动量写回 line view。新增 `check-main-surface` 66 项（含真实主 frame、默认打开、surface yank，
+  回 line view 时把 surface 滚动量写回 line view；C-M-1 在额外 surface 上会把它提升
+  为主 surface。新增 `check-main-surface` 70 项（含真实主 frame、默认打开、surface yank，
   离屏）；审计数 77→78。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
