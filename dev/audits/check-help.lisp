@@ -580,22 +580,50 @@
   (eikonal.editor.base::help-show-topic
    '(:function eikonal.editor.base::com-find-file)
    :frame *frame*)
-  (check "显式 document 视图打开帮助 document 窗口"
-         (let ((window eikonal.editor.base::*help-document-window*))
+  (let ((window eikonal.editor.base::*help-document-window*))
+    (check "显式 document 视图打开只读 document session"
            (and window
-                (typep window 'eikonal.editor.base::document-window)
-                (typep (eikonal.editor.base::document-window-source window)
-                       'eikonal.editor.base::help-buffer)))
-         (format nil "window=~s source=~s help=~s"
-                 eikonal.editor.base::*help-document-window*
-                 (and eikonal.editor.base::*help-document-window*
-                      (eikonal.editor.base::document-window-source
-                       eikonal.editor.base::*help-document-window*))
-                 (help-buffer)))
-  (when eikonal.editor.base::*help-document-window*
-    (ignore-errors
-     (eikonal.clim:frame-exit eikonal.editor.base::*help-document-window*))
-    (setf eikonal.editor.base::*help-document-window* nil)))
+                (typep window 'eikonal.editor.base::document-editor)
+                (typep (eikonal.editor.base::document-editor-source window)
+                       'eikonal.editor.base::help-buffer))
+           (format nil "window=~s source=~s help=~s"
+                   window
+                   (and window
+                        (eikonal.editor.base::document-editor-source window))
+                   (help-buffer)))
+    (when window
+      (wait-until
+       (lambda ()
+         (let ((pane (eikonal.editor.base:document-surface-pane-of-frame window)))
+           (and pane
+                (plusp
+                 (eikonal.editor.base:document-surface-content-height pane)))))
+       :seconds 15)
+      (let* ((pane (eikonal.editor.base:document-surface-pane-of-frame window))
+             (session (and pane
+                           (eikonal.editor.base:document-surface-session pane))))
+        (check "帮助 document session 是只读的"
+               (and session (eikonal.base:session-read-only-p session)))
+        (check "帮助 document session 用只读 mode"
+               (and session
+                    (eq (eikonal.base:session-mode session)
+                        (eikonal.base:find-mode "read-only-document-mode"))))
+        (check "帮助 document frame 用 help-document-table"
+               (eq (eikonal.clim:frame-command-table window)
+                   'eikonal.editor.base::help-document-table))
+        ;; Tab 选择帮助链接：session 里出现非空选区。
+        (let ((eikonal.clim:*application-frame* window))
+          (eikonal.editor.base::com-help-document-next-link))
+        (check "帮助 document 里 Tab 选中链接"
+               (let ((selection (and session
+                                     (eikonal.base:view-state-selection
+                                      (eikonal.base:session-view-state
+                                       session)))))
+                 (and selection
+                      (not (eikonal.document:range-empty-p selection)))))))
+    (when window
+      (ignore-errors (eikonal.clim:frame-exit window))
+      (setf eikonal.editor.base::*help-document-window* nil))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

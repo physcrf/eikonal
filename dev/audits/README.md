@@ -89,7 +89,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-ime` | 输入法 committed text 与组合态管线（合成，不启动真 IME） |
 | `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
 | `check-isearch` | `C-s`/`C-r` 真命令循环（离屏） |
-| `check-help` | `C-h` 帮助系统（离屏） |
+| `check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 | `C-h` 帮助系统（离屏） |
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |
 | `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
@@ -108,7 +108,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | 主题 | 脚本 |
 | --- | --- |
 | 核心编辑 / 缓冲区 | `check-analyzer-lines`、`check-buffer-items`、`check-buffer-switch`、`check-cursor`、`check-file-io`、`check-init-file`、`check-undo`、`check-modes`、`check-text-mode`、`check-transcript-buffer` |
-| 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-isearch`、`check-smex`、`check-help` |
+| 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-isearch`、`check-smex`、`check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 |
 | 布局 / 字体 / 窗口 | `check-body-font`、`check-font-metrics`、`check-variable-text-layout`、`check-soft-wrap`、`check-layout-cache`、`check-window-switch` |
 | 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |
 | 数学 / 图片 | `check-formula-inline`、`check-formula-structure`、`check-formula-click`、`check-math-forms`、`check-math-objects`、`check-glyph-dump`、`check-image-object` |

@@ -62,7 +62,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 结构编辑 | 🟡 | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格只识别、单元格编辑未做 |
 | 主编辑区切 surface（F） | 🟡 | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
-| 面板统一（G） | 🟡 | 主题列表已改成 read-only document session（document-editor + read-only-document-mode，选中/复制/滚动，无编辑键）；帮助/包列表/聊天转录仍走旧视图 |
+| 面板统一（G） | 🟡 | 主题列表与帮助 document 视图已改成 read-only document session（document-editor + read-only-document-mode，选中/复制/滚动，无编辑键；帮助保留 Tab/Return 链接）；包列表/聊天转录仍走旧视图 |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ⛔ | 建议不做或只做最小解析器 |

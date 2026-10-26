@@ -183,7 +183,12 @@ text-run node is inserted.
 (eikonal.clim:define-application-frame document-editor
     (eikonal.clim:standard-application-frame)
   ((session :initarg :session :initform nil :accessor document-editor-session)
-   (editor-pane :initform nil :accessor document-editor-editor-pane))
+   (editor-pane :initform nil :accessor document-editor-editor-pane)
+   ;; 只读面板（帮助等）可以指定专用命令表；其余按 session 能力选。
+   (command-table-override :initarg :command-table :initform nil
+                            :accessor document-editor-command-table-override)
+   ;; 帮助 document 视图里的链接游标。
+   (help-link-index :initform 0 :accessor document-editor-help-link-index))
   (:command-table (document-editor :inherit-from (document-surface-table
                                                       eikonal.clim:global-command-table)))
   (:panes
@@ -312,24 +317,33 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
   (declare (ignore mode))
   nil)
 
-(defun open-read-only-document-session (document &key title)
+(defun open-read-only-document-session (document &key title command-table)
   "把 DOCUMENT 以只读 session 开在 document surface 里；返回 frame。
 
-主题列表、包列表这类面板用这个：只读、可选中/复制、可滚动，没有编辑键。
+主题列表、包列表、帮助这类面板用这个：只读、可选中/复制/滚动，没有编辑键。
+BUFFER 源用 `:BUFFER` backend；document 源用 `:TREE`。
 "
-  (let ((session (base:make-document-session
-                  document
-                  :mode read-only-document-mode
-                  :backend :tree
-                  :read-only t)))
-    (open-document-session session :title title)))
+  (let ((session (if (typep document 'base:buffer)
+                     (base:make-document-session
+                      document :mode read-only-document-mode
+                      :backend :buffer :read-only t)
+                     (base:make-document-session
+                      document :mode read-only-document-mode
+                      :backend :tree :read-only t))))
+    (open-document-session session :title title
+                                  :command-table command-table)))
 
-(defun open-document-session (session &key title)
-  "把 SESSION 开在一个 document-editor frame 里（Phase B 的新入口）。"
+(defun open-document-session (session &key title command-table)
+  "把 SESSION 开在一个 document-editor frame 里（Phase B 的新入口）。
+
+COMMAND-TABLE 非空时覆盖按 session 能力选出的只读/可编辑表；帮助面板用它挂链接键。
+"
   (check-type session base:document-session)
   (let* ((document (base:session-document session))
-         (frame (eikonal.clim:make-application-frame 'document-editor
-                                                      :session session))
+         (frame (eikonal.clim:make-application-frame
+                 'document-editor
+                 :session session
+                 :command-table command-table))
          (pane (document-editor-editor-pane frame)))
     ;; pane 在 make-application-frame 之后可能还没生成（adopt 时才生成），所以只
     ;; 有存在时才设；命令表按 frame 的 session 先选好，enable-frame 里再补一次。

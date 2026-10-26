@@ -616,7 +616,10 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                         (document-surface-frame-session frame))))
       (when session
         (setf (eikonal.clim:frame-command-table frame)
-              (%document-surface-command-table-designator-for-session session)))))
+              (or (ignore-errors
+                    (document-editor-command-table-override frame))
+                  (%document-surface-command-table-designator-for-session
+                   session))))))
   frame)
 
 

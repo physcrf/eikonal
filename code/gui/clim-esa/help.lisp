@@ -1273,20 +1273,18 @@ to a key inside the help page any more.")
   "最近打开的帮助 document 窗口；帮助内容变化时复用它。")
 
 (defun help-show-document-window (buffer)
-  "Open/reuse a document window showing the help BUFFER."
+  "Open/reuse a **read-only document session** showing the help BUFFER."
   (let ((frame *help-document-window*))
     (if (and frame
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
-          (setf (document-window-source frame) buffer
-                (document-window-builder frame) nil)
           (ignore-errors (eikonal.clim:raise-frame frame))
-          (ignore-errors
-           (eikonal.clim:redisplay-frame-pane
-            frame (document-window-document-pane frame) :force-p t))
+          (ignore-errors (document-surface-refresh frame))
           frame)
         (setf *help-document-window*
-              (open-document-window buffer :title "*Help Document*")))))
+              (open-read-only-document-session
+               buffer :title "*Help Document*"
+                      :command-table 'help-document-table)))))
 
 (defun help-present-buffer (buffer)
   "Show BUFFER according to *HELP-DOCUMENT-VIEW-P*."
