@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-26。77 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
+> 2026-10-26。78 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
 > SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，已 gitignore。
 
 ## 怎么跑
@@ -13,14 +13,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 其中 77 个见下表
+../../dev/check-all.sh --full       # 其中 78 个见下表
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 进 `--full` 的 77 个
+## 进 `--full` 的 78 个
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -34,6 +34,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中（离屏） |
+| `check-main-surface` | 主编辑区 ↔ document surface 的桥：txt/md view state 迁移、surface 编辑/保存、回 line view、line view 逃生口（离屏） |
 | `check-document-transaction` | 事务、回滚、document undo/redo |
 | `check-chat-document` | 消息 → message-node、会话 document、块级布局 |
 | `check-chat-harness` | 编辑器 ↔ harness 接线（脚本化适配器，无网络） |
@@ -113,7 +114,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | 数学 / 图片 | `check-formula-inline`、`check-formula-structure`、`check-formula-click`、`check-math-forms`、`check-math-objects`、`check-glyph-dump`、`check-image-object` |
 | 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
 | 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-theme`、`check-markdown`、`check-markdown-structure`、`check-editor-tools` |
-| document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-eik-mode`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-chat-document` |
+| document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-eik-mode`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-main-surface`、`check-chat-document` |
 
 ## 约定
 

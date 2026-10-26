@@ -496,14 +496,23 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
     (declare (ignore pane))
     (when session
       (let ((document (base:session-document session)))
-        (if (typep document 'base:eik-document)
-            (handler-case
-                (let ((path (base:eik-document-save document)))
-                  (document-surface-refresh frame)
-                  (mini:display-message "已保存：~a" (namestring path)))
-              (error (condition)
-                (mini:display-message "存不了：~a" condition)))
-            (mini:display-message "这个 document 没有可保存的文件"))))))
+        (cond
+          ((typep document 'base:eik-document)
+           (handler-case
+               (let ((path (base:eik-document-save document)))
+                 (document-surface-refresh frame)
+                 (mini:display-message "已保存：~a" (namestring path)))
+             (error (condition)
+               (mini:display-message "存不了：~a" condition))))
+          ((typep document 'base:buffer)
+           (handler-case
+               (let ((path (save-buffer-file document)))
+                 (document-surface-refresh frame)
+                 (mini:display-message "已保存：~a" (namestring path)))
+             (error (condition)
+               (mini:display-message "存不了：~a" condition))))
+          (t
+           (mini:display-message "这个 document 没有可保存的文件")))))))
 
 (tbl:set-key 'com-document-editor-save 'document-editor
              '((#\x :control) (#\s :control)))

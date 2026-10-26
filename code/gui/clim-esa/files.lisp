@@ -182,7 +182,8 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   "存 BUFFER：有文件就写回去；没有（或者那是个目录标签页）就问一个路径，当成另存。"
   ;; 聊天输入框那块缓冲区不是页面、也没有文件（见 chat.lisp）—— 人可能正把字打在那里
   ;; 时按了 C-x C-s，那不该变成「给这句话找一个文件存起来」。
-  (when (eq buffer (frame-chat-input-buffer frame))
+  (when (and frame
+             (ignore-errors (eq buffer (frame-chat-input-buffer frame))))
     (mini:display-message "那块是聊天输入框，不用存盘。")
     (return-from save-buffer-file nil))
   ;; 目录标签页是 AI 的锚点，正文只有一行路径：BUFFER-FILE 对它给 NIL，于是原来会掉进

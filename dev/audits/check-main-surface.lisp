@@ -1,0 +1,246 @@
+;;; 审计：主编辑区 ↔ document surface 的桥（roadmap Phase F 的第一步）。
+;;;
+;;; 完整切换（所有窗格/命令都改走 document surface）尚未完成；这里验证已经落地的
+;;; 那一步：txt/md 缓冲区的光标、选区、滚动能迁进 buffer backend 的 document session，
+;;; 在 surface 里编辑后能回到主编辑区的 point，line view 仍是默认逃生口。
+;;;
+;;;   sbcl --non-interactive --load check-main-surface.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defun make-buffer (&optional (text ""))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (eikonal.text.editing:insert-items
+     (eikonal.text.editing:point buffer) text)
+    (eikonal.base:clear-undo-history buffer)
+    buffer))
+
+(defun text-mode-buffer (text)
+  (let ((buffer (make-buffer text)))
+    (eikonal.editor.base:set-buffer-mode
+     buffer (eikonal.base:find-mode "text-mode") nil)
+    buffer))
+
+(defun markdown-buffer (text)
+  (let ((buffer (make-buffer text)))
+    (handler-bind ((warning #'muffle-warning))
+      (ql:quickload "eikonal.markdown" :silent t))
+    (eikonal.editor.base:set-buffer-mode
+     buffer (eikonal.base:find-mode "markdown-mode") nil)
+    buffer))
+
+(defun move-to (buffer line column)
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) line column)
+  buffer)
+
+(defun set-mark (buffer line column)
+  (let ((site (eikonal.text.editing:site buffer)))
+    (eikonal.text.editing:move-cursor-to-line
+     (eikonal.text.editing:point buffer) line column)
+    (setf (eikonal.text.editing:mark site)
+          (eikonal.text.editing:clone-cursor
+           (eikonal.text.editing:point buffer)))
+    (setf (eikonal.text.editing:mark-active-p site) t))
+  buffer)
+
+(defun wait-until (predicate &key (seconds 15))
+  (loop repeat (round (* seconds 200))
+        until (funcall predicate)
+        do (sleep 0.005))
+  (funcall predicate))
+
+(defun surface-pane (frame)
+  (eikonal.editor.base:document-surface-pane-of-frame frame))
+
+(defun session-caret-line-column (session)
+  (let* ((document (eikonal.base:session-document session))
+         (caret (eikonal.base:view-state-caret
+                 (eikonal.base:session-view-state session))))
+    (multiple-value-bind (line column)
+        (eikonal.editor.base::document-position-line-column document caret)
+      (values line column))))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. txt：view state 迁移 + surface 编辑 + 回到 line view
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (text-mode-buffer (format nil "alpha~%beta~%gamma~%")))
+       (frame nil))
+  (move-to buffer 1 2)
+  (unwind-protect
+       (progn
+         (setf frame (eikonal.editor.base::open-buffer-in-document-surface buffer))
+         (check "txt 能开进 document surface" (not (null frame)))
+         (check "surface frame 是 document-editor"
+                (typep frame 'eikonal.editor.base::document-editor))
+         (let* ((pane (progn
+                        (wait-until (lambda ()
+                                      (let ((pane (surface-pane frame)))
+                                        (and pane
+                                             (eikonal.editor.base:document-surface-session
+                                              pane)))))
+                        (surface-pane frame)))
+                (session (eikonal.editor.base:document-surface-session pane))
+                (document (eikonal.base:session-document session)))
+           (check "txt surface 的 backend 是 :buffer"
+                  (eq (eikonal.base:session-backend session) :buffer))
+           (check "txt surface 的 mode 是 text-mode"
+                  (eq (eikonal.base:session-mode session)
+                      (eikonal.base:find-mode "text-mode")))
+           (multiple-value-bind (line column)
+               (session-caret-line-column session)
+             (check "光标行迁进 view state" (= line 1) (format nil "~d" line))
+             (check "光标列迁进 view state" (= column 2) (format nil "~d" column)))
+           ;; 在 surface 里从光标处插字：走 session-edit，buffer 是 truth。
+           (eikonal.base:session-edit
+            session :insert-text
+            :range (eikonal.document:make-document-range
+                    (eikonal.base:view-state-caret
+                     (eikonal.base:session-view-state session))
+                    (eikonal.base:view-state-caret
+                     (eikonal.base:session-view-state session)))
+            :nodes "X")
+           (check "surface 编辑写回 buffer"
+                  (string= (eikonal.base:buffer-text buffer)
+                           (format nil "alpha~%beXta~%gamma~%")))
+           ;; 回到 line view：point 跟着 session 光标。
+           (eikonal.editor.base::return-buffer-from-document-surface frame)
+           (setf frame nil)
+           (check "回 line view 后 point 行同步"
+                  (= (eikonal.cluffer:line-number
+                      (eikonal.text.editing:point buffer))
+                     1))
+           (check "回 line view 后 point 列同步"
+                  (= (eikonal.cluffer:cursor-position
+                      (eikonal.text.editing:point buffer))
+                     3))))
+    (when frame
+      (ignore-errors (eikonal.clim:frame-exit frame)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 选区迁移
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (text-mode-buffer (format nil "one two three~%")))
+       (frame nil))
+  (set-mark buffer 0 0)
+  (move-to buffer 0 7)
+  (unwind-protect
+       (progn
+         (setf frame (eikonal.editor.base::open-buffer-in-document-surface buffer))
+         (let* ((pane (progn
+                        (wait-until (lambda ()
+                                      (let ((pane (surface-pane frame)))
+                                        (and pane
+                                             (eikonal.editor.base:document-surface-session
+                                              pane)))))
+                        (surface-pane frame)))
+                (session (eikonal.editor.base:document-surface-session pane))
+                (selection (eikonal.base:view-state-selection
+                            (eikonal.base:session-view-state session))))
+           (check "mark 活动时选区迁进 view state" (not (null selection)))
+           (when selection
+             (check "选区覆盖 one two"
+                    (string= (eikonal.document:document-fragment-plain-text
+                              (eikonal.document:document-fragment
+                               (eikonal.base:session-document session)
+                               selection))
+                             "one two")))))
+    (when frame
+      (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. Markdown 也能进 surface；源码仍是 buffer
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (markdown-buffer (format nil "# Title~%body~%")))
+       (frame nil))
+  (move-to buffer 1 0)
+  (unwind-protect
+       (progn
+         (setf frame (eikonal.editor.base::open-buffer-in-document-surface buffer))
+         (check "Markdown 能开进 document surface" (not (null frame)))
+         (let* ((pane (progn
+                        (wait-until (lambda ()
+                                      (let ((pane (surface-pane frame)))
+                                        (and pane
+                                             (eikonal.editor.base:document-surface-session
+                                              pane)))))
+                        (surface-pane frame)))
+                (session (eikonal.editor.base:document-surface-session pane)))
+           (check "Markdown surface 的 mode 是 markdown-mode"
+                  (eq (eikonal.base:session-mode session)
+                      (eikonal.base:find-mode "markdown-mode")))
+           (check "Markdown surface 的 backend 是 :buffer"
+                  (eq (eikonal.base:session-backend session) :buffer))))
+    (when frame
+      (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. surface 里的 C-x C-s 对 buffer 也走 save-buffer-file
+;;; ---------------------------------------------------------------------------
+
+(let* ((path (merge-pathnames "eikonal-main-surface.txt"
+                              (uiop:temporary-directory)))
+       (buffer (text-mode-buffer (format nil "before~%"))))
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :external-format :utf-8)
+    (write-string (format nil "before~%") out))
+  (setf (eikonal.esclados.buffer:filepath buffer) path
+        (eikonal.esclados.buffer:file-write-time buffer) (file-write-date path))
+  (eikonal.base:note-buffer-saved buffer)
+  (move-to buffer 0 0)
+  (let ((frame (eikonal.editor.base::open-buffer-in-document-surface buffer)))
+    (unwind-protect
+         (let* ((pane (progn
+                        (wait-until (lambda ()
+                                      (let ((pane (surface-pane frame)))
+                                        (and pane
+                                             (eikonal.editor.base:document-surface-session
+                                              pane)))))
+                        (surface-pane frame)))
+                (session (eikonal.editor.base:document-surface-session pane)))
+           (eikonal.base:session-edit
+            session :insert-text
+            :range (eikonal.document:make-document-range
+                    (eikonal.base:view-state-caret
+                     (eikonal.base:session-view-state session))
+                    (eikonal.base:view-state-caret
+                     (eikonal.base:session-view-state session)))
+            :nodes "after ")
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base::com-document-editor-save))
+           (let ((file-text (with-open-file (in path :external-format :utf-8)
+                              (let ((text (make-string (file-length in))))
+                                (read-sequence text in)
+                                text))))
+             (check "surface 的 C-x C-s 写回 buffer 文件"
+                    (string= file-text (format nil "after before~%"))
+                    (format nil "~s" file-text))))
+      (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame))
+      (ignore-errors (delete-file path)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 不支持的模式明确拒绝；line view 默认逃生口仍在
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (make-buffer (format nil "plain~%"))))
+  (check "没有模式时拒绝 surface"
+         (not (eikonal.editor.base::document-main-mode-p nil)))
+  (check "line view 仍是默认 view 工厂"
+         (typep (eikonal.editor.base:make-view-for-buffer buffer)
+                'eikonal.syntax.fundamental:view)))
+
+;;; ---------------------------------------------------------------------------
+;;; 汇总
+;;; ---------------------------------------------------------------------------
+
+(report-audit :label "main surface 桥检查")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ MAIN-SURFACE-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ MAIN-SURFACE-FAILED~%") (uiop:quit 1)))

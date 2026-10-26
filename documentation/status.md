@@ -16,7 +16,7 @@
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 77 个 headless 审计
+make audit                              # 另跑 78 个 headless 审计
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
@@ -61,6 +61,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 结构编辑 | 🟡 | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格只识别、单元格编辑未做 |
+| 主编辑区切 surface（F） | 🟡 | `C-x C-d` 把当前 txt/md 缓冲区以 buffer backend 开进 document surface，光标/选区/滚动迁进 view state，编辑/保存/回 line view 已通；**默认仍是 line view**，搜索/IME/kill ring/分窗尚未接 surface |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ⛔ | 建议不做或只做最小解析器 |
@@ -74,8 +75,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   document surface（session、光标/点击/选区/滚动/undo、对象命中），`.eik` 打开时走这个
   surface；但主编辑区本身还没替换成 document surface（Phase F）。
 - mode 的 document 能力与 `session-edit` 已经在 base 层立住（Phase A），document
-  surface 在 Phase B 接上了 session，`text-mode`（C）、`eik-mode`（D）与 Markdown
-  结构命令（E）已接上；主编辑区还不是 document surface，面板统一未做（F–G）。
+  surface 在 Phase B 接上了 session，`text-mode`（C）、`eik-mode`（D）、Markdown
+  结构命令（E）与主编辑区的 surface 桥（F 第一步）已接上；默认主编辑区仍是 line
+  view，完整切换与面板统一未做（F–G）。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
@@ -118,15 +120,15 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 77 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
+- 78 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
 ## 4. 下一步（按性价比）
 
-1. 按 [roadmap.md](roadmap.md) 走 Phase F：主编辑区从 Cluffer 行布局切到
-   `document-surface-pane`，文本命令改走 session；`text-mode` / `eik-mode` / Markdown
-   结构命令已就位。之后是面板统一（G）。
+1. 继续 Phase F：把默认主编辑区从 line view 切到 `document-surface-pane`，接搜索、
+   IME、kill ring、分窗与窗口位置；当前只有 `C-x C-d` 的 buffer-surface 桥与回退。
+   之后是面板统一（G）。
 2. 包系统本地收口：锁文件、索引增量、autoload 生成（远程归档/签名暂不规划）。
 3. 长会话首帧：虚拟化/只布局可见区，把 0.8–1.5 秒的首帧再压下去（重画已增量）。
 4. IME 真键盘：真实桌面已确认可用；后续只做回归，不再作为阻塞项。

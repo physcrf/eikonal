@@ -41,6 +41,8 @@
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
+               ;; Phase F 第一步：主编辑区 ↔ document surface 的 view state 迁移。
+               (:file "main-surface")
                ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
                ;; 后台 / 回合状态，见 ai-status-bar.lisp
                (:file "ai-status-bar")
