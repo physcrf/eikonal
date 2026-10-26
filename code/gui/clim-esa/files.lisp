@@ -361,7 +361,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                (eq (path-file-format path) :document))
       (return-from open-path
         (handler-case
-            (open-eik-document-path path)
+            (open-eik-main-surface path)
           (error (condition)
             (mini:display-message "打不开 ~a：~a" (namestring path) condition)
             nil))))

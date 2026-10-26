@@ -207,8 +207,11 @@ text-run node is inserted.
 
 (defun document-editor-pane (frame)
   "FRAME 的 document surface 窗格；主编辑区临时切到 surface 时也走这里。"
-  (or (document-editor-editor-pane frame)
-      (and (typep frame 'eikonal) (frame-main-surface-pane frame))))
+  (cond ((typep frame 'document-editor)
+         (document-editor-editor-pane frame))
+        ((typep frame 'eikonal)
+         (frame-main-surface-pane frame))
+        (t nil)))
 
 (defun document-editor-source (frame)
   "兼容入口：FRAME 的 session 里的 document（缓冲区或 tree document）。

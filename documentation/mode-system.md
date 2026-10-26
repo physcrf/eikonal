@@ -166,8 +166,9 @@ bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏�
 直到用户再切回 surface）。切换时 point/mark/滚动迁进 session 的 view state，编辑与
 `C-x C-s` 走 session/save-buffer-file，回 line view 时把光标写回 point；surface
 命令表里 `M-w` 复制选区、`C-y` 把 kill ring 纯文本插回，`C-s` / `C-r` 在
-document 纯文本上搜索并把命中变成选区。`.eik` 仍走独立 surface 窗口；IME/分窗
-尚未接 surface。
+document 纯文本上搜索并把命中变成选区。打开 `.eik` 时也在主窗格装 tree session
+（对象不经过 Cluffer），C-x C-s 原子写回；回 line view 显示打开前的缓冲区。IME/
+分窗尚未接 surface。
 
 ## 4. 组合规则
 

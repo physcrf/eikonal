@@ -120,7 +120,8 @@
                       (eikonal.text.editing:point buffer))
                      3))))
     (when frame
-      (ignore-errors (eikonal.clim:frame-exit frame)))))
+      (ignore-errors (eikonal.clim:frame-exit frame)))
+    (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 选区迁移
@@ -152,7 +153,8 @@
                                selection))
                              "one two")))))
     (when frame
-      (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame)))))
+      (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame)))
+    (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. Markdown 也能进 surface；源码仍是 buffer
@@ -179,7 +181,8 @@
            (check "Markdown surface 的 backend 是 :buffer"
                   (eq (eikonal.base:session-backend session) :buffer))))
     (when frame
-      (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame)))))
+      (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame)))
+    (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. surface 里的 C-x C-s 对 buffer 也走 save-buffer-file
@@ -223,7 +226,8 @@
                     (string= file-text (format nil "after before~%"))
                     (format nil "~s" file-text))))
       (ignore-errors (eikonal.editor.base::return-buffer-from-document-surface frame))
-      (ignore-errors (delete-file path)))))
+      (ignore-errors (delete-file path))
+      (sleep 0.5))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. 主 frame 的当前窗格临时切到 surface，再切回 line view
@@ -372,7 +376,68 @@
     (ignore-errors (delete-file path))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 7. 不支持的模式明确拒绝；line view 默认逃生口仍在
+;;; 7. .eik 在主窗格里用 tree session（对象不进 Cluffer）
+;;; ---------------------------------------------------------------------------
+
+(let* ((path (merge-pathnames "eikonal-main-surface.eik"
+                              (uiop:temporary-directory)))
+       (page (eikonal.base:document
+              "hello eik" :line
+              (eikonal.document:make-link "site" "https://example.com")))
+       (source (eikonal.base:eik-document-from-page page :path path))
+       (frame (eikonal.clim:make-application-frame
+               'eikonal.editor.base::eikonal))
+       (process (eikonal.clim.sys:make-process
+                 (lambda () (eikonal.clim:run-frame-top-level frame))
+                 :name "audit main eik surface")))
+  (eikonal.base:eik-document-save source)
+  (unwind-protect
+       (progn
+         (wait-until (lambda () (eikonal.editor.base::editor-window frame)))
+         (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+         (sleep 0.5)
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::open-path (namestring path)))
+         (let* ((surface (eikonal.editor.base::frame-main-surface-pane frame))
+                (session (and surface
+                              (eikonal.editor.base:document-surface-session
+                               surface))))
+           (check ".eik 在主窗格里切出 surface" (not (null surface)))
+           (check ".eik 主窗格 session 用 eik-mode"
+                  (eq (eikonal.base:session-mode session)
+                      (eikonal.base:find-mode "eik-mode")))
+           (check ".eik 主窗格 session 用 :tree backend"
+                  (eq (eikonal.base:session-backend session) :tree))
+           (let ((document (eikonal.base:session-document session)))
+             (check ".eik 主窗格保住链接对象"
+                    (eq (eikonal.document:document-object-kind
+                         (eikonal.document:node-object
+                          (eikonal.document:document-node-at document 2)))
+                        :link))
+             (eikonal.base:session-edit
+              session :insert-text
+              :range (eikonal.document:make-document-range
+                      (eikonal.document:make-document-position 0 5)
+                      (eikonal.document:make-document-position 0 5))
+              :nodes "X")
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-document-editor-save)))
+           (let* ((saved (eikonal.base:eik-document-load path))
+                  (saved-text (eikonal.document:document-plain-text saved)))
+             (check ".eik 主窗格 C-x C-s 写回文件"
+                    (search "helloX eik" saved-text)
+                    (format nil "~s" saved-text)))
+           (eikonal.editor.base::return-main-document-surface frame)
+           (check ".eik 主窗格回 line view 后恢复原窗格"
+                  (typep (eikonal.editor.base::editor-window frame)
+                         'eikonal.editor.base:text-pane))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)
+    (ignore-errors (eikonal.clim.sys:destroy-process process))
+    (ignore-errors (delete-file path))))
+
+;;; ---------------------------------------------------------------------------
+;;; 8. 不支持的模式明确拒绝；line view 默认逃生口仍在
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer (format nil "plain~%"))))
