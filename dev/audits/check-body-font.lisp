@@ -3,7 +3,7 @@
 ;;;
 ;;; 用户 2026-10-16 先要「把中文字体改成 Noto Sans 黑体」，随即说「把英文字体一起更换了」：
 ;;; 原来正文的 :FIX 映射到 DejaVu Sans Mono（拉丁 DejaVu、汉字才由 Noto 逐字退回，见
-;;; documentation/local-progress.md §8 2026-10-16），两套设计混在一行。现在 :FIX 的
+;;; documentation/history/progress-log.md §8 2026-10-16），两套设计混在一行。现在 :FIX 的
 ;;; :ROMAN / :BOLD 直接注册到 Noto Sans **Mono** CJK SC（.ttc 脸 7；Bold 同序），
 ;;; 拉丁半宽、汉字全宽，等宽网格不破。Noto Mono 没有的图标字符（⚛ ⌕ ❯ ✎ ✦）与 emoji
 ;;; 由字体层一条新的「FreeType 主字体缺字 → zpb-ttf 退回」交给 DejaVu Sans Mono。

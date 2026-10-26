@@ -1,4 +1,5 @@
 (defsystem "eikonal.base"
+  :license "BSD"
   :depends-on ("eikonal.cluffer"
 
                "eikonal.text.editing"
@@ -21,8 +22,6 @@
                (:file "file-type")
                ;; 目录级覆盖：项目目录里的 `.eikonal-modes`。
                (:file "directory-modes")
-               ;; 扩展清单：系统名、模式、文件类型、钩子与定义来源。
-               (:file "extension")
                (:file "decorations")
                ;; kill ring：Emacs 那种全局剪切/复制环。纯文本，不认识 CLIM；命令层
                ;; 往里放、往外取（见 KILL-RING.LISP）。

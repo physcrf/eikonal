@@ -11,7 +11,7 @@
 ;;;
 ;;; 模式是核心**故意**留出来的扩展点：核心不加载任何语言，一门语言就是以模式的
 ;;; 形式进来的 —— 写一个 ASDF 系统，里面 DEFINE-MODE 一个模式，再写进
-;;; EIKONAL.EXTENSIONS 的清单（见 documentation/local-progress.md §4）。
+;;; EIKONAL.PACKAGE.RUNTIME 的清单（见 documentation/extending.md）。
 ;;;
 ;;; 命令表是界面管理器的对象（CLIM 的 command table）。这个文件只把它原样存下、
 ;;; 原样交出去，从不看里面 —— 所以 EIKONAL.BASE 仍然与界面管理器无关。

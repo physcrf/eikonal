@@ -383,3 +383,27 @@
                                  :clipboard text 'string)))))
 
 (base:add-hook 'base:kill-ring-changed-hook #'publish-kill-ring-text)
+
+(defun request-clipboard-text ()
+  "从窗口系统的 :CLIPBOARD 请求纯文本；没有窗口/没有文本时返回 NIL。
+
+  只有 CLIM 的 SDL2 后端把 :CLIPBOARD 映射到真剪贴板；审计/REPL 里没有 frame，
+  直接返回 NIL。请求失败只丢错误：剪贴板坏掉不该让命令把编辑器弄挂。"
+  (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
+                    eikonal.clim:*application-frame*)))
+    (when (and frame (typep frame 'eikonal))
+      (ignore-errors
+        (multiple-value-bind (value format)
+            (clime:request-selection (eikonal.clim:frame-top-level-sheet frame)
+                                     :clipboard 'string :timeout 1 :errorp nil)
+          (declare (ignore format))
+          (when (stringp value) value))))))
+
+(define-delete-command com-paste-clipboard ()
+  "把系统剪贴板里的纯文本插到点上（C-M-y）。"
+  (let ((text (request-clipboard-text)))
+    (if (null text)
+        (mini:display-message "系统剪贴板里没有文本")
+        (progn
+          (insert-characters buffer (edit:point buffer) text)
+          (mini:display-message "从系统剪贴板粘贴了 ~d 个字符" (length text))))))

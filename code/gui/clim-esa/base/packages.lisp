@@ -25,13 +25,10 @@
 
    ;; Only language-neutral systems are named here.  The core must not depend
    ;; on any language extension: language support is an extension that is
-   ;; loaded separately (see EIKONAL.EXTENSIONS.ASD in the repository root).
+   ;; loaded separately (see EIKONAL.PACKAGE.RUNTIME.ASD in the repository root).
    (#:base               #:eikonal.base)
-   (#:fundamental-syntax #:eikonal.syntax.fundamental)
-   ;; The chat model (sessions and messages): language-neutral, it knows nothing
-   ;; about CLIM.  The UI lives here, the model there; the actual model backend
-   ;; (dsh) is an optional system that registers itself when it loads (code/chat/).
-   (#:chat               #:eikonal.chat))
+   (#:theme              #:eikonal.theme)
+   (#:fundamental-syntax #:eikonal.syntax.fundamental))
 
   (:export
    #:eikonal
@@ -58,7 +55,7 @@
    #:effective-command-table
    ;; Command sources: which file defines a command (see COMMAND-SOURCE.LISP).
    #:define-command
-   ;; Key-binding entry point for plugins and modes (see MACROS.LISP).
+   ;; Key-binding entry point for packages and modes (see MACROS.LISP).
    #:bind-key
    #:register-command-source
    #:command-source
@@ -117,7 +114,7 @@
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*
-   ;; Read one free-form line: for plugin commands that ask for an argument
+   ;; Read one free-form line: for package commands that ask for an argument
    ;; (see CHAT-INPUT.LISP).
    #:read-minibuffer-line
    ;; M-x (smex): command history/usage and its state file.  The selector itself

@@ -163,10 +163,12 @@
     (eikonal.clim:map-over-command-table-keystrokes
      (lambda (name gesture item)
        (declare (ignore name))
-       (when (and (eql (car gesture) char)
-                  (eql (apply #'eikonal.clim:make-modifier-state (cdr gesture))
-                       (apply #'eikonal.clim:make-modifier-state modifiers)))
-         (return item)))
+       ;; CLIM 对单键把 gesture 直接给字符，对带修饰键的序列给列表。
+       (let ((gesture (if (consp gesture) gesture (list gesture))))
+         (when (and (eql (car gesture) char)
+                    (eql (apply #'eikonal.clim:make-modifier-state (cdr gesture))
+                         (apply #'eikonal.clim:make-modifier-state modifiers)))
+           (return item))))
      table)))
 
 (defun bound-command (table char &rest modifiers)

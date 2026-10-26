@@ -1,0 +1,240 @@
+# 主题与 face
+
+> 状态：current；最后核对：2026-10-25。
+> 实现：`code/theme/`（系统 `eikonal.theme`），内置主题在 `code/themes/`；
+> 界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。审计：
+> `dev/audits/check-theme.lisp`。
+
+## 0. 一句话
+
+**face 是命名的样式，主题是一组可叠加、可停用的 face/变量设置。** 绘制代码只问
+`theme-face-ink` / `theme-face-text-style`，不写死颜色；换主题不重载包，也不改
+document。
+
+## 1. 目标与边界
+
+### 1.1 要做的
+
+- 命名样式（face）覆盖正文、光标、选区、链接、补全浮层、Markdown、公式等；
+- 主题文件是普通 Lisp，照 Emacs 的 `deftheme` / `custom-theme-set-faces` /
+  `custom-theme-set-variables` / `provide-theme` 形状写；
+- 多个主题可按顺序叠加，停用后自动回落到下一层或 `defface` 默认值；
+- 用户可以在初始化文件里直接覆盖某个 face，优先级高于所有主题；
+- 主题可以随包分发；加载路径包含已安装包目录；
+- 提供 headless 审计，窗口底色变化也有一条离屏断言。
+
+### 1.2 明确不做
+
+- 不做 Emacs 的完整 `customize` 界面（`M-x customize-themes` 的树形 UI）；
+- 不做按 frame / display 分别设置的 face（目前一套全局 face）；
+- 不把主题限制成纯数据：主题是用户权限下的 Lisp，和 `.emacs` 一样；
+- 第一阶段不接管所有硬编码配色；已接线的范围见 §5。
+
+## 2. 与 Emacs 的对应
+
+| Emacs | eikonal | 说明 |
+| --- | --- | --- |
+| `defface` | `defface` | 规格形状相同，支持 `(条件 . 属性)` |
+| face attribute | 同 | `:foreground` / `:background` / `:family` / `:face` / `:size` / `:inherit` |
+| `deftheme` | `deftheme` | 主题对象，不立即启用 |
+| `custom-theme-set-faces` | 同 | 给主题加 face 设置 |
+| `custom-theme-set-variables` | 同 | 给主题加变量设置 |
+| `provide-theme` | 同 | 主题文件收尾 |
+| `load-theme` | `load-theme` | 找文件、`LOAD`、启用；支持 `:noerror` |
+| `custom-enabled-themes` | 同（变量与函数） | 后启用的主题优先 |
+| `disable-theme` | 同 | 摘掉一层，自动回落 |
+| `set-face-attribute` / `custom-set-faces` | 同 | 用户覆盖，最后叠加 |
+| `custom-theme-directory` | `custom-theme-directory` | `~/.eikonal.d/themes/` |
+| `custom-theme-load-path` | `theme-load-path` / `*theme-load-path*` | 内置、用户、环境变量、已安装包 |
+
+## 3. face 规格
+
+```lisp
+(defface markdown-heading
+  '((t (:family :sans-serif :face :bold :size :large)))
+  "Markdown 标题行。")
+```
+
+带显示条件的默认值：
+
+```lisp
+(defface default
+  '((((background light)) (:foreground "#1f2328" :background "#ffffff"))
+    (((background dark))  (:foreground "#d4d4d4" :background "#1e1e1e"))
+    (t (:foreground "#1f2328" :background "#ffffff")))
+  "基本文字。")
+```
+
+目前认识的显示条件：
+
+| 条件 | 值 | 说明 |
+| --- | --- | --- |
+| `(background ...)` | `light` / `dark` | 由当前主题的 `default` 背景亮度决定 |
+| `(min-colors ...)` | 整数 | `*theme-display-colors*`，默认 16777216 |
+| `(class ...)` | `color` / `mono` | 图形界面为 `color` |
+| `(type ...)` | `graphic` / `tty` | 默认 `graphic` |
+
+未知条件按**不匹配**处理。主题文件通常不写条件，直接覆盖具体颜色。
+
+属性：
+
+| 属性 | 值 | 备注 |
+| --- | --- | --- |
+| `:foreground` / `:background` | `#RGB` / `#RRGGBB` / CLIM color | 字符串在绘制时转成 CLIM color |
+| `:family` | `:fix` / `:serif` / `:sans-serif` | 其余部分回落到窗格字体 |
+| `:face` | `:roman` / `:bold` / `:italic` / `:bold-italic` | 也接受 `:weight` / `:slant` 的组合 |
+| `:size` | `:normal` / `:small` / `:large` / 数字 | |
+| `:text-style` | CLIM text style 对象 | 整份覆盖，不再拼装 |
+| `:inherit` | face 名或列表 | 先合并父 face，再叠自己的属性 |
+| 其它 | 任意 | 原样保存，包可自读（`face-attribute`） |
+
+## 4. 主题文件
+
+用户主题放 `~/.eikonal.d/themes/<name>-theme.lisp`：
+
+```lisp
+(in-package #:eikonal.theme)
+
+(deftheme my-theme "我的配色。" :kind :color)
+
+(custom-theme-set-faces
+ 'my-theme
+ '(default ((t (:foreground "#e6e6e6" :background "#101010"))))
+ '(cursor ((t (:foreground "#101010" :background "#ffcc00"))))
+ '(link ((t (:foreground "#66ccff" :underline t)))))
+
+(custom-theme-set-variables 'my-theme '(*my-theme-variable* 42))
+
+(provide-theme 'my-theme)
+```
+
+加载：
+
+```lisp
+(eikonal.theme:load-theme 'my-theme)
+(eikonal.theme:disable-theme 'my-theme)
+```
+
+主题可以给尚未加载的包的 face 设值：`custom-theme-set-faces` 会先登记一个空默认规格，
+等包自己 `defface` 时再补默认值，主题设置仍然优先。这样主题包不依赖包加载顺序。
+
+`load-theme` 先在已登记主题里找，找不到再按 `theme-load-path` 找
+`<name>-theme.lisp` / `<name>.lisp` 并 `LOAD`。`~/.eikonal.d/config.lisp` 里可以直接写：
+
+```lisp
+(eikonal.theme:load-theme 'eikonal-dark)
+```
+
+启动时的环境入口是 `EIKONAL_THEME=eikonal-dark`；它在初始化文件之后读，所以环境变量
+可以盖过配置里的默认主题。`EIKONAL_THEME_PATH` 是冒号分隔的附加主题目录。
+
+内置主题：
+
+| 主题 | 说明 |
+| --- | --- |
+| `eikonal-light` | 白底深字，默认外观的显式快照 |
+| `eikonal-dark` | 深底浅字，正文/光标/链接/Markdown/补全一起换色 |
+| `eikonal-contrast` | 纯黑底纯白字，强调色高饱和 |
+
+## 5. 叠加与接线
+
+### 5.1 优先级
+
+```
+face 的 defface 默认规格
+  → 已启用主题按启用顺序（后启用优先）
+  → set-face-attribute / custom-set-faces 的用户覆盖
+  → :inherit 展开（父 face 先合并，子 face 覆盖）
+```
+
+停用一个主题只是把它从 `*custom-enabled-themes*` 里摘掉，然后重算，所以不会留下
+上一层的残值。主题变量也一样：第一次改某个变量前记下原值，全部主题停用后恢复。
+
+### 5.2 主题变化
+
+`note-theme-change` 调用 `*theme-change-hook*`。编辑器注册的钩子
+`apply-theme-to-frame` 会：
+
+1. 按 `default` face 的背景亮度重设 `*theme-display-background*`；
+2. 递归遍历 frame 的所有窗格（包括 rack 里的叶子窗格），设 `pane-background` 与
+   medium 的前景/背景；
+3. 丢掉 fundamental view 的布局缓存（字体/行高可能变了）；
+4. 强制重画所有窗格。
+
+### 5.3 已经接线的 face
+
+| 区域 | face | 接线位置 |
+| --- | --- | --- |
+| 默认文字/字体 | `default` | `fundamental-view` 的 `line-text-style` 与 `default-text-ink` |
+| 块光标 | `cursor` | `caret-ink` / `caret-foreground-ink` |
+| 空缓冲区提示 | `shadow` | `draw-line` 的 placeholder |
+| 链接（组合输入下划线） | `link` | `draw-text-editing` |
+| 补全浮层 | `completion-overlay*` | `draw-completion-overlay` |
+| Markdown 行级样式 | `markdown-*` | `markdown-line-text-style` |
+| Markdown 行内标记 | `markdown-strong` / `-emphasis` / `-code-inline` / `-link` | decoration 的 `:face` |
+| 公式编辑框 | `formula` | `eikonal.math` 的 `formula-editor-ink` |
+| 窗格底色/默认前景 | `default` | `apply-theme-to-frame` |
+| 聊天选区 | `region` | `chat-transcript-selection-ink` |
+| 聊天用户气泡 | `chat-user` | `chat-user-message-fill-ink` |
+| 聊天代码块 | `chat-code` | `chat-code-block-ink` |
+| 聊天折叠灰/折叠摘要 | `shadow` | `chat-fold-ink` |
+| 聊天光标 | `cursor` | `chat-transcript-cursor-ink` |
+| M-x 浮层边框/选中/按键灰 | `completion-overlay-border` / `-selected` / `shadow` | `smex-overlay-*-ink` |
+| 顶栏次要文字/分隔线 | `shadow` | `ai-status-muted-ink` |
+| 代码卡标题条/边框 | `chat-code-header` / `chat-code-border` | `chat-code-block-*-ink` |
+| 表格表头/外框 | `chat-table-header` / `chat-table-border` | `chat-table-*-ink` |
+| 输入框边框 | `chat-composer-border` | `chat-composer-border-ink` |
+| 底部/顶部 mode line | `mode-line` | `theme-pane-mode-line-p` / `theme-set-pane-colors` |
+
+`isearch` / `warning` / `error` 等 face 已经登记，但对应绘制点还没有全部改成查
+face；这是 Phase 2 的剩余收口工作。
+
+`:underline` 会作为 face 属性保存，但基础视图目前还没有画下划线；链接仍靠颜色区分。
+
+### 5.4 装饰里的 `:face`
+
+装饰可以写 `:face` 而不是解析好的 `:text-style` / `:ink`：
+
+```lisp
+(add-decoration buffer line start line end (list :face :markdown-link))
+```
+
+`compute-line-layout` 在**每次布局**时把 face 解析成 style/ink/background，所以换主题
+只需丢布局缓存，不需要重新解析 Markdown 或重写 decoration。已有的显式
+`:text-style` / `:ink` 仍然优先。
+
+## 6. API
+
+包通过 `eikonal.api`（v3）拿到：
+
+```lisp
+(defface ...)
+(deftheme ...)
+(custom-theme-set-faces ...)
+(custom-theme-set-variables ...)
+(set-face-attribute ...)
+(custom-set-faces ...)
+(face-attribute ...) (face-foreground ...) (face-background ...)
+(face-text-style ...) (face-ink ...) (face-background-ink ...)
+(theme-face-text-style ...) (theme-face-ink ...) (theme-face-background-ink ...)
+(load-theme ...) (enable-theme ...) (disable-theme ...)
+(find-theme ...) (theme-enabled-p ...) (custom-enabled-themes)
+```
+
+也可以直接依赖 `eikonal.theme`。
+
+## 7. 命令与审计
+
+| 命令 | 作用 |
+| --- | --- |
+| `M-x list-themes` | 只读 document 窗口列出主题、版本、状态、说明 |
+| `M-x load-theme` | 按名字加载并启用 |
+| `M-x disable-theme` | 停用已启用主题 |
+| `M-x describe-theme` | 文件、face/变量数量、说明 |
+
+```sh
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-theme.lisp
+```
+
+审计覆盖内置主题发现、叠加/停用、继承、变量恢复、用户覆盖、主题文件错误、以及
+离屏窗格底色变化。

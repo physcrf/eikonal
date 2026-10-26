@@ -1,9 +1,10 @@
 ;;; Build (and optionally launch) eikonal on the local CLIM checkout.
 ;;;
 ;;; The core editor is language-neutral: it never loads a syntax analyzer, and
-;;; language support enters only through EIKONAL.EXTENSIONS.ASD.  This
-;;; script builds and loads the core; set EIKONAL_EXTENSIONS=1 to load
-;;; the extensions as well, and EIKONAL_RUN=1 to open the frame.
+;;; language support enters only through packages (the runtime loader keeps its
+;;; historical system name EIKONAL.PACKAGE.RUNTIME).  This script builds and loads the
+;;; core; set EIKONAL_PACKAGES=1 to load the runtime and package manager as well,
+;;; and EIKONAL_RUN=1 to open the frame.
 ;;;
 ;;; Compiled files are redirected into the workspace by DEV/BOOTSTRAP.LISP
 ;;; (the sandbox forbids writes outside it, ASDF would otherwise use
@@ -23,17 +24,16 @@
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
 
 ;;; These are built-in systems shipped in this checkout, not third-party
-;;; extensions.  The plugin framework / public API / plugins are still loaded
-;;; only on demand (see EIKONAL.EXTENSIONS.ASD); the chat backend is loaded
-;;; when EIKONAL_CHAT=1.  Print that distinction instead of calling them all
-;;; "extensions (not loaded by default)".
+;;; packages.  The package system / public API / built-in packages are still
+;;; loaded only on demand (see EIKONAL.PACKAGE.ASD); the chat backend is loaded
+;;; when EIKONAL_CHAT=1.
 (format t "~&=== 内置系统（随仓库提供；扩展与后端按需加载）===~%")
-(dolist (entry '(("eikonal.extensions" . "插件管理器")
-                 ("eikonal.api" . "插件公共 API")
-                 ("eikonal.math" . "内置插件")
-                 ("eikonal.rich-text" . "内置插件")
-                 ("eikonal.image" . "内置插件")
-                 ("eikonal.markdown" . "内置插件")
+(dolist (entry '(("eikonal.package" . "包系统（归档/依赖/运行时）")
+                 ("eikonal.api" . "包公共 API")
+                 ("eikonal.math" . "内置包")
+                 ("eikonal.rich-text" . "内置包")
+                 ("eikonal.image" . "内置包")
+                 ("eikonal.markdown" . "内置包")
                  ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
                  ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
                  ("eikonal.chat.harness" . "聊天后端，EIKONAL_CHAT=1 时加载")))
@@ -52,9 +52,9 @@
       (format t "~&=== BUILD-FAILED: ~a ===~%" c)
       (uiop:quit 2))))
 
-;;; Assert that the core really did not drag any extension in: extensions are
+;;; Assert that the core really did not drag any package in: packages are
 ;;; always loaded explicitly.
-(let ((leaked (loop for name in '("eikonal.extensions" "eikonal.api"
+(let ((leaked (loop for name in '("eikonal.package" "eikonal.api"
                                   "eikonal.math" "eikonal.rich-text"
                                   "eikonal.image" "eikonal.markdown"
                                   "eikonal.chat.harness")
@@ -71,15 +71,16 @@
 ;;; and is provider-agnostic: with no provider registered a fold row draws the
 ;;; local preview (the first non-blank line), so nothing here has to be set up.
 
-(when (uiop:getenv "EIKONAL_EXTENSIONS")
-  (handler-bind ((warning #'muffle-warning))
-    (handler-case
-        (progn
-          (ql:quickload "eikonal.extensions" :silent t)
-          (format t "~&=== EXTENSIONS-LOADED ===~%"))
-      (error (c)
-        (format t "~&=== EXTENSIONS-FAILED: ~a ===~%" c)
-        (uiop:quit 5)))))
+(let ((packages (uiop:getenv "EIKONAL_PACKAGES")))
+  (when (and packages (plusp (length packages)) (not (string= packages "0")))
+    (handler-bind ((warning #'muffle-warning))
+      (handler-case
+          (progn
+            (ql:quickload "eikonal.package" :silent t)
+            (format t "~&=== PACKAGES-LOADED ===~%"))
+        (error (c)
+          (format t "~&=== PACKAGES-FAILED: ~a ===~%" c)
+          (uiop:quit 5))))))
 
 ;;; The model backend is the other opt-in: EIKONAL_CHAT=1 loads the harness backend
 ;;; (the same-process bridge to the checkout next door), and

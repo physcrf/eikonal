@@ -406,8 +406,8 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
   "BUFFER 的翻历史游标；没有就照 SESSION 当前的历史造一个。"
   (or (gethash buffer *chat-input-history*)
       (setf (gethash buffer *chat-input-history*)
-            (chat:make-chat-history-cursor
-             :entries (and session (chat:chat-history-entries session))))))
+            (eikonal.chat:make-chat-history-cursor
+             :entries (and session (eikonal.chat:chat-history-entries session))))))
 
 (defun reset-chat-input-history (frame)
   "把 FRAME 输入框的翻历史状态复位（发送成功、换会话时调）。
@@ -418,10 +418,10 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
     (when buffer
       (let ((cursor (gethash buffer *chat-input-history*)))
         (when cursor
-          (chat:chat-history-reset
+          (eikonal.chat:chat-history-reset
            cursor
            (let ((session (frame-chat-session frame)))
-             (and session (chat:chat-history-entries session)))))))))
+             (and session (eikonal.chat:chat-history-entries session)))))))))
 
 (defun chat-input-set-text (buffer text)
   "把输入框缓冲区的内容整个换成 TEXT，光标留在**末尾**（翻出来就能接着改）。"
@@ -440,8 +440,8 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
              (cursor (chat-input-history-cursor buffer session)))
         (multiple-value-bind (text changed-p)
             (ecase direction
-              (:previous (chat:chat-history-previous cursor (base:buffer-text buffer)))
-              (:next     (chat:chat-history-next cursor (base:buffer-text buffer))))
+              (:previous (eikonal.chat:chat-history-previous cursor (base:buffer-text buffer)))
+              (:next     (eikonal.chat:chat-history-next cursor (base:buffer-text buffer))))
           (when changed-p
             (chat-input-set-text buffer text)
             (chat-input-refresh frame)))))))
@@ -633,7 +633,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
   (let ((session (frame-chat-session frame)))
     (when session
       (multiple-value-bind (context label) (current-page-context frame)
-        (let ((prompt (chat:chat-begin-turn session text)))
+        (let ((prompt (eikonal.chat:chat-begin-turn session text)))
           (cond
             ((null prompt)
              (mini:display-message "上一回合还在跑，等它答完再发")
@@ -641,7 +641,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
             (t
              ;; 刚发的那条接在最后，只画它一条就够 —— **不整段重放**（长会话下那是
              ;; 好几秒的卡顿，见 APPEND-CHAT-TRANSCRIPT-MESSAGE）。
-             (let ((message (car (last (chat:chat-session-messages session)))))
+             (let ((message (car (last (eikonal.chat:chat-session-messages session)))))
                (when (chat-user-message-p message)
                  (append-chat-transcript-message frame message)))
              ;; 底下那行状态立刻转成「深度求索中，用时 0.0 秒」，并由那口钟接着走（见
@@ -663,7 +663,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                            ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
                            ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
                            ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
-                           (chat:chat-finish-turn session prompt
+                           (eikonal.chat:chat-finish-turn session prompt
                                                   :context context :label label
                                                   :on-message
                                                   (lambda (message)
@@ -678,7 +678,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                    t)
                (error (condition)
                  (remhash session *chat-session-frames*)
-                 (chat:chat-abort-turn session condition)
+                 (eikonal.chat:chat-abort-turn session condition)
                  (queue-chat-refresh frame)
                  (mini:display-message "回合线程起不来：~a" condition)
                  nil)))))))))

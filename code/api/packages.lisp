@@ -6,7 +6,9 @@
 ;;;
 ;;; v2（2026-10-23）加了 document 模型与渲染器协议：节点/文档/位置/范围/注解/片段/
 ;;; 事务/document 级撤销、缓冲区 <-> document 的桥、NODE-METRICS / RENDER-NODE /
-;;; DRAW-DOCUMENT。v1 插件照旧加载（清单要求 <= 当前版本）。
+;;; DRAW-DOCUMENT。v3（2026-10-25）加了 face/主题：插件可以写 (theme-face-ink
+;;; :markdown-link) 或装饰的 :FACE 名字，换主题不用重载代码。v1/v2 插件照旧加载
+;;; （清单要求 <= 当前版本）。
 (cl:defpackage #:eikonal.api
   (:use #:common-lisp)
 
@@ -19,21 +21,33 @@
                 #:define-interpreter-mode
                 #:define-hook
                 #:add-hook
-   #:before-save-hook
-   #:after-save-hook
                 #:before-save-hook
                 #:after-save-hook
                 #:remove-hook
                 #:add-decoration
                 #:clear-decorations
+                ;; 装饰 / 注解的读写与 document 对象辅助（v2，插件边界）：
+                ;; 插件不需要再引用 EIKONAL.BASE 内部符号。
+                #:decoration-attributes
+                #:decoration-start-line
+                #:decoration-end-line
+                #:decoration-start-column
+                #:decoration-end-column
+                #:replace-decorations
+                #:make-decoration
+                #:line-decoration-list
+                #:decoration-covers-p
+                #:buffer-decorations
+                #:document-decoration-presentation-p
+                #:document-decoration-object
+                #:insert-nodes-at-cursor
+                #:document-value-form
                 #:buffer-text
-   #:buffer-local-value
                 #:buffer-local-value
                 #:make-empty-standard-buffer
                 #:standard-buffer
                 #:analyzer
                 #:buffer
-                #:define-extension
                 ;; 缓冲区 <-> document 的桥（v2）：同一份正文，既可用缓冲区的
                 ;; (行,列) 地址，也可用节点的缝隙地址。
                 #:buffer-fragment
@@ -77,54 +91,14 @@
                 #:make-line-break
                 #:inline-object
                 #:make-inline-object
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object
-   #:make-link
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object-label
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object-url
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object-title
-   #:make-link-node
-   #:document-object-kind
                 #:rich-text-object
                 #:math-formula-object
                 #:image-object
-                #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object
+                #:link-object
                 #:make-link
-                #:rich-text-object
-                #:math-formula-object
-                #:image-object
-                #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object-label
-                #:rich-text-object
-                #:math-formula-object
-                #:image-object
-                #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object-url
-                #:rich-text-object
-                #:math-formula-object
-                #:image-object
-                #:rich-text-object
-   #:math-formula-object
-   #:image-object
-   #:link-object-title
+                #:link-object-label
+                #:link-object-url
+                #:link-object-title
                 #:make-link-node
                 #:document-object-kind
                 #:make-node-from-element
@@ -203,15 +177,12 @@
                 #:document-from-elements)
 
   (:import-from #:eikonal.chat
-                ;; Chat document projection (v2): a message becomes a block node,
-                ;; a session becomes a simple-document.
+                ;; 聊天消息的 document 投影（v2）：一条消息是一个 block 节点，
+                ;; 一个会话是一个 simple-document。
                 #:message-node
                 #:message-node-message
                 #:make-message-node
                 #:chat-session-document
-   #:markdown-document-blocks
-   #:markdown-document-mark-block-edited
-   #:mark-markdown-block-edited
                 #:markdown-document-blocks
                 #:markdown-document-mark-block-edited
                 #:mark-markdown-block-edited)
@@ -219,24 +190,28 @@
   (:import-from #:eikonal.editor.base
                 #:define-command
                 #:bind-key
+                #:global-table
                 #:read-minibuffer-line
                 #:make-eikonal.clim.view
                 #:current-buffer
-   #:current-line-number
-   #:current-column
-   #:buffer-line-string
-   #:buffer-file
-   #:*open-link-function*
                 #:current-line-number
                 #:current-column
                 #:buffer-line-string
-   #:buffer-file
                 #:buffer-file
-   #:*open-link-function*
                 #:*open-link-function*
                 #:insert-document
-                ;; Document windows (v2): a plugin can open a read-only view of a
-                ;; buffer or a document of its own.
+                ;; 行内对象与文档插入（v2，插件边界）：对象插件只需要这些，
+                ;; 不需要 EIKONAL.EDITOR.BASE 内部符号。
+                #:inline-object-p
+                #:inline-object-metrics
+                #:draw-inline-object
+                #:inline-object-presentation-type
+                #:item-at-point
+                #:insert-document-object
+                #:insert-characters
+                #:refresh-current-pane
+                ;; 只读 document 窗口（v2）：插件可以把缓冲区或自己的 document
+                ;; 开到一个独立窗口。
                 #:open-document-window
                 ;; 渲染器协议（v2）：插件给新节点类加 NODE-METRICS /
                 ;; RENDER-NODE 方法就能画。
@@ -254,6 +229,34 @@
                 #:render-node
                 #:draw-document)
 
+  (:import-from #:eikonal.theme
+                ;; face 与自定义主题（API v3）：插件可以在行内对象或装饰里写
+                ;; face 名字，而不是硬编码颜色；换主题不必重载插件代码。
+                #:defface
+                #:deftheme
+                #:custom-theme-set-faces
+                #:custom-theme-set-variables
+                #:set-face-attribute
+                #:custom-set-faces
+                #:face-attribute
+                #:face-foreground
+                #:face-background
+                #:face-text-style
+                #:face-ink
+                #:face-background-ink
+                #:theme-face-text-style
+                #:theme-face-ink
+                #:theme-face-background-ink
+                #:load-theme
+                #:enable-theme
+                #:disable-theme
+                #:find-theme
+                #:theme-enabled-p
+                #:custom-enabled-themes)
+
+  (:import-from #:eikonal.text.editing
+                #:point)
+
   (:import-from #:eikonal.editor.fundamental-view
                 #:fundamental-table
                 #:fundamental-view
@@ -266,12 +269,13 @@
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
 
-  (:import-from #:eikonal.extensions
-                #:plugin-api-version
-                #:register-plugin-lifecycle
-                #:list-plugins
-                #:load-plugin
-                #:unload-plugin)
+  (:import-from #:eikonal.package
+                #:define-runtime-package
+                #:runtime-api-version
+                #:register-package-lifecycle
+                #:list-runtime-packages
+                #:load-package
+                #:unload-package)
 
   (:export
    ;; 模式与文件类型
@@ -285,6 +289,7 @@
    ;; 命令、按键与读输入
    #:define-command
    #:bind-key
+   #:global-table
    #:read-minibuffer-line
    #:display-message
    #:current-buffer
@@ -312,6 +317,33 @@
    #:buffer-local-value
    #:make-empty-standard-buffer
    #:standard-buffer
+   ;; 装饰 / 注解访问器与 document 对象辅助（v2）：对象插件用它读写 span、
+   ;; 把对象写进 .eik，不必引用 EIKONAL.BASE。
+   #:decoration-attributes
+   #:decoration-start-line
+   #:decoration-end-line
+   #:decoration-start-column
+   #:decoration-end-column
+   #:replace-decorations
+   #:make-decoration
+   #:line-decoration-list
+   #:decoration-covers-p
+   #:buffer-decorations
+   #:document-decoration-presentation-p
+   #:document-decoration-object
+   #:insert-nodes-at-cursor
+   #:document-value-form
+
+   ;; 行内对象与光标（v2）：对象插件实现 inline-object 协议所需的最小面。
+   #:inline-object-p
+   #:inline-object-metrics
+   #:draw-inline-object
+   #:inline-object-presentation-type
+   #:item-at-point
+   #:insert-document-object
+   #:insert-characters
+   #:refresh-current-pane
+   #:point
 
    ;; 钩子
    #:define-hook
@@ -345,17 +377,8 @@
    #:image-object
    #:link-object
    #:make-link
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
    #:link-object-label
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
    #:link-object-url
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
    #:link-object-title
    #:make-link-node
    #:document-object-kind
@@ -488,10 +511,33 @@
    #:render-node
    #:draw-document
 
-   ;; 插件自身
-   #:define-extension
-   #:plugin-api-version
-   #:register-plugin-lifecycle
-   #:list-plugins
-   #:load-plugin
-   #:unload-plugin))
+   ;; face 与主题（v3）：对象/模式/装饰可以写 :FACE 名字，主题切换时自动换色。
+   #:defface
+   #:deftheme
+   #:custom-theme-set-faces
+   #:custom-theme-set-variables
+   #:set-face-attribute
+   #:custom-set-faces
+   #:face-attribute
+   #:face-foreground
+   #:face-background
+   #:face-text-style
+   #:face-ink
+   #:face-background-ink
+   #:theme-face-text-style
+   #:theme-face-ink
+   #:theme-face-background-ink
+   #:load-theme
+   #:enable-theme
+   #:disable-theme
+   #:find-theme
+   #:theme-enabled-p
+   #:custom-enabled-themes
+
+   ;; 包自身
+   #:define-runtime-package
+   #:runtime-api-version
+   #:register-package-lifecycle
+   #:list-runtime-packages
+   #:load-package
+   #:unload-package))

@@ -56,7 +56,7 @@
 
 (defun window-position-pathname ()
   "窗口位置落盘文件：状态目录下的 window-position.lisp。"
-  (merge-pathnames +window-position-file-name+ (chat:chat-state-directory)))
+  (merge-pathnames +window-position-file-name+ (eikonal.chat:chat-state-directory)))
 
 (defun read-window-position ()
   "读回上次记住的窗口位置 `(X Y)`。

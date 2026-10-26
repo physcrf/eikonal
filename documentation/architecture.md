@@ -1,0 +1,299 @@
+# 架构与决策
+
+> 状态：current；最后核对：2026-10-25。
+
+> 2026-10-25。本文只写**当前架构、边界与取舍**：目标、分层、核心对象、包与运行时、
+> 关键决策。能力状态与缺口见 [status.md](status.md)，document 目标模型见
+> [document-model.md](document-model.md)，扩展做法见 [extending.md](extending.md)。
+
+## 0. 一句话
+
+**document 是一个连续的 Lisp 节点序列，GUI 只是按规则把它投影出来，命令按规则修改
+这些节点。** 文本、富文本、图片、公式、链接都是节点；语言支持、对象类型和上层功能以
+包的形式接入，核心保持语言中立。
+
+## 1. 目标与边界
+
+### 1.1 要做的
+
+- **编辑**：打字与光标、命令与键绑定、多窗口 / 分区 / 切缓冲区。
+- **内置对象**：文本、富文本、图片、公式、链接；能逐字编辑，也能作为整体指认。
+- **两种外部表示**：纯文本（UTF-8）与 `.eik`（可运行的 Lisp 页面）。
+- **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
+  harness 是可选的同进程后端。
+- **语言支持**：内置只有 plain text；Markdown 与以后的语言都走包。
+- **可验证**：能力尽量有 headless 审计；窗口/键鼠路径另有真窗口探针。
+
+### 1.2 明确不做
+
+- 不做沙箱：包就是用户权限下的 Lisp 代码。
+- 不替代 ASDF / Quicklisp：运行时层只补 eikonal 自己的元数据、生命周期与公共 API。
+- 不承诺完整热卸载：ASDF 没有 unload，能撤的是注册表。
+- 不做非 Lisp 包。
+- 不把 dsh 的 JS workflow 引擎搬进来；需要流程时扩原生 Lisp workflow。
+- 第一阶段不做网络包索引 / 应用商店。
+
+### 1.3 四条不变量
+
+1. **核心语言中立**：`eikonal.editor` 不依赖任何语言分析器或语言包。
+2. **公共 API 是包契约**：新包只依赖 `eikonal.api`，不碰 `eikonal.editor.base::`
+   这类内部符号；清单里的 `:API-VERSION` 对不上就拒绝加载。内置的 math / rich-text /
+   image 已经声明 `eikonal.api`；rich-text 仍直接使用 Cluffer 的缓冲区数据结构。
+3. **Document 是唯一内容真相**：正文、对象、注解都在 document 里；view 不持有第二份
+   正文，只持有光标/选区/滚动/折叠这些 view state。
+4. **对象是上下文，界面是投影**：目录/文件是对象，标签页、聊天、模式行都是它的展示；
+   聊天模型与 GUI 分离。
+
+## 2. 总体架构
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ 应用层  eikonal.editor（frame、窗口/分区、命令、聊天面板、帮助、包 UI）│
+├──────────────────────────────────────────────────────────────────┤
+│ GUI 基础 eikonal.editor.base（文本窗格、布局、命令表、renderer、对象） │
+├──────────────────────────────────────────────────────────────────┤
+│ 编辑核心 eikonal.base（缓冲区、视图/分析器、装饰、模式、钩子、undo、    │
+│           kill ring、文件 I/O、document 适配器）                     │
+├──────────────────────────────────────────────────────────────────┤
+│ document eikonal.document（节点/位置/范围/注解/片段/事务，纯协议）     │
+├──────────────────────────────────────────────────────────────────┤
+│ 复用层  esclados（ESA）、cluffer、text-editing、print-items          │
+├──────────────────────────────────────────────────────────────────┤
+│ 渲染层  eikonal.clim（CLIM fork）+ eikonal.sdl2                     │
+└──────────────────────────────────────────────────────────────────┘
+
+侧翼：
+  eikonal.chat / eikonal.chat.harness   聊天模型与可选后端
+  eikonal.package + eikonal.api         归档/依赖/安装 + 运行时发现/生命周期 + 公共 API
+  eikonal.theme                         命名 face 与可加载主题
+  eikonal.math / rich-text / image / markdown   内置包
+  eikonal.typesetting                   独立 TeX 数学排版库
+```
+
+`eikonal.theme` 是 `eikonal.editor.base` 的依赖（不是可选侧翼）；列在这里只是把它与
+语言包分开。`eikonal.package`、`eikonal.api` 仍是按需加载。
+
+依赖方向只有一个：上层依赖下层。`eikonal.editor` 不依赖 `eikonal.package`；包 UI
+在运行时按需加载包系统，核心镜像里没有包也能构建。`eikonal.api` 是**公共边界层**
+（facade）：依赖 editor 与 package，反向不成立。
+
+**注意：聊天模型是应用层依赖。** `eikonal.editor` 依赖 `eikonal.chat`（会话、消息、
+锚点在 GUI 里用），但 `eikonal.editor.base` 不再依赖它：文本窗格、命令表、renderer
+可以单独构建。真正可选的是 `eikonal.chat.harness` 后端；侧翼的意思是「不参与基础
+编辑循环」，不是「可以不要」。
+
+### 2.1 分层职责
+
+| 层 | 系统 | 职责 |
+| --- | --- | --- |
+| 渲染 | `eikonal.clim*`、`eikonal.sdl2` | 窗口、绘图、字体、事件、presentation |
+| 复用 | `eikonal.esclados.*`、`eikonal.cluffer.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、缓冲区协议、编辑操作协议、对象摘要 |
+| document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM/Cluffer |
+| 核心 | `eikonal.base` | 缓冲区、视图/分析器协议、decorations、模式、钩子、undo、kill ring、对象、文件读写、document 适配 |
+| 语法 | `eikonal.syntax.fundamental` | 纯文本分析器与基础视图 |
+| GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
+| 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
+| 包系统 | `eikonal.package`、`eikonal.api`、`eikonal.math/rich-text/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、内置包 |
+| 主题 | `eikonal.theme` | face 与主题 |
+| 排版 | `eikonal.typesetting` | TeX 盒树、sp 定点几何、SVG 输出 |
+
+## 3. 核心设计
+
+### 3.1 缓冲区、视图、分析器
+
+- 缓冲区用 **Cluffer** 的行/项协议；一个 item 可以是字符，也可以是任意 Lisp 对象。
+- 视图（view）与分析器（analyzer）分离：分析器维护扫描缓存，视图负责几何与绘制。
+- 布局**按行实测**：每行有自己的宽高、text style 与装饰；支持一行多段样式、行内对象和软换行。
+- 几何协议统一在 `view-line-top/height/width`、`view-position-at-pixel` 等函数上；
+  光标、滚动、命中测试走同一套坐标。
+- document 层已经把缓冲区投影成节点序列（`code/base/document-adapter.lisp`），
+  但**编辑区的布局仍按 Cluffer 行**；这是迁移的最后一层。
+
+### 3.2 内置对象
+
+| 对象 | 实现 | 编辑方式 |
+| --- | --- | --- |
+| 文本 | 普通字符 item | 逐字编辑 |
+| 富文本 | 字符 + decorations（`:text-style` / `:ink` / `:background-ink` / `:presentation`） | 文字可逐字编辑，属性随编辑移动 |
+| 图片 | 行内对象，按路径延迟解码，缺 reader/缺图时画占位框 | 作为一个整体移动/删除 |
+| 公式 | `eikonal.math` 的 `formula`，度量与绘制来自 typesetting | 整体指认；结构编辑有自己的命令 |
+| 链接 | document 内置 `link-object`，渲染成蓝色文本 + presentation | 整体指认，`*open-link-function*` 打开 |
+
+它们都经 CLIM presentation 呈现，能作为命令参数被指认。document 的内置 kind 是
+`:plain-text` / `:rich-text` / `:math-formula` / `:link` / `:image`。
+
+### 3.3 模式与命令
+
+- **major mode**：决定视图、基础命令表和变量默认值；一个缓冲区一个。
+- **minor mode**：只叠命令表/钩子，不换视图；可开多个，`DEFINE-GLOBAL-MINOR-MODE`
+  对所有缓冲区生效。
+- 命令表按「局部 minor → major → global minor → 全局表 → 默认」叠；顺序由 priority
+  与定义序决定，不依赖用户开启顺序。
+- 模式切换跑 `<名字>-HOOK`；打开文件按显式 modeline → 目录 `.eikonal-modes` →
+  精确文件名 → shebang → 后缀自动选 major mode。
+- 模式/扩展/命令都记定义来源（`SOURCE-LOCATION` / `COMMAND-SOURCE`），帮助系统与
+  `M-x` 都靠它。
+
+### 3.4 编辑基础设施
+
+- **decorations**：挂在缓冲区外的属性区间（行/列），新覆盖旧；框架认识
+  `:text-style` / `:ink` / `:background-ink` / `:presentation`，其余原样携带。
+- **undo/redo**：按命令分组，记录 Cluffer 原始编辑的逆操作；装饰与 document 事务也进历史。
+- **kill ring**：全局一份，条目是 `document-fragment`（节点 + 注解 + 来源）；
+  纯文本只是它的投影，系统剪贴板仍只走纯文本。
+- **补全**：`COMPLETION-FUNCTIONS` 提供 `(buffer point) -> spec`；base 不认识 UI，
+  GUI 负责会话、浮层与循环。
+- **搜索/替换**：字面量增量搜索、`M-r` 字面量替换、`M-q` 正则替换。
+
+### 3.5 文件表示
+
+两种外部表示，由后缀分派：
+
+- **纯文本**（UTF-8）：写出去就是正文本身。
+- **`.eik`**：一个页面写成一个**可运行的 Lisp 形式**，载入即执行：
+
+```lisp
+(eikonal.base:document
+  "第一行"
+  :line
+  (eikonal.math:make-math-formula '(= x 1)))
+```
+
+元素是字符串、`:line` 与对象；对象写成自己的构造函数名加参数，由 CL 标准的
+`make-load-form` 给出。`.eik` 从 document 的节点 + 注解序列化，纯文本是退化 document。
+因为打开 `.eik` 等于执行 Lisp，只应打开信得过的文件。
+
+### 3.6 聊天
+
+- 模型与界面分层：`eikonal.chat` 管会话、消息、落盘、折叠、Markdown；GUI 管窗格、
+  输入框、状态行、命令。
+- 每个目录/文件对象是锚点；同一锚点共享一条会话，工作目录取锚点目录。
+- 后端是协议：自带假后端不发请求；`eikonal.chat.harness` 把隔壁 harness 同进程接进来，
+  装 minimal（问答）或 standard（文件、shell、搜索、技能、plan/goal）两档。
+- 随回合带给模型的只有当前页面正文，且只在它跟盘上那份不一样时带。
+
+### 3.7 数学排版
+
+`eikonal.typesetting` 逐过程对照 `tex.web`：节点模型、盒打包、可伸缩定界符、
+`mlist_to_hlist`、数学间距；几何用 sp 定点整数，输出 TeX 盒树或 SVG。
+`eikonal.math` 把公式做成行内对象，用 CLIM 遍历盒树绘制。它是独立库，见
+[../typesetting/README.md](../typesetting/README.md)。
+
+## 4. 包与运行时
+
+### 4.1 为什么是包
+
+核心只带 fundamental 视图与通用命令表；语言、对象类型和上层功能都可能拖进大批依赖。
+把「核心」与「某门语言/某类对象」分开，核心才能保持小、可构建、可审计。
+
+用户可见的单位是 **package**（和 Emacs 一样）：它有名字、版本、依赖、归档和安装目录。
+把包装好之后再**加载**，运行时才会注册模式、命令、钩子 —— 这一层也由
+`eikonal.package` 负责；同一个 `package-desc` 兼作运行时描述符。
+
+### 4.2 模型：目录 + 清单 + ASDF
+
+一个包是一个目录：
+
+```
+code/builtin-packages/my-lang/
+  eikonal-package.sexp       ; 名字、版本、依赖、系统、主题、模式、文件类型
+  eikonal.my-lang.asd        ; 自己的 ASDF 系统
+  packages.lisp / mode.lisp / view.lisp ...
+```
+
+清单只是元数据；加载仍走 ASDF。`eikonal.package` 同时负责“装哪一个版本、依赖怎么排、
+装到哪个目录”和运行时发现/加载/生命周期，`eikonal.api` 负责公共符号面。详细写法见 [extending.md](extending.md) 与
+[package-system.md](package-system.md)。
+
+| 词 | 指什么 | 生命周期 |
+| --- | --- | --- |
+| **package** | 安装/分发单位：归档、版本、依赖、安装目录 | install / delete / upgrade |
+| **runtime** | 包被激活后注册进镜像的模式、命令、钩子 | load / unload |
+
+`code/builtin-packages/` 是随仓库发布、默认不加载的包；第三方包放
+`~/.eikonal.d/packages/<name>-<version>/`。
+
+### 4.3 发现与加载
+
+启动/按需扫描：
+
+- 内置 `code/builtin-packages/*/`
+- 包管理器安装的 `~/.eikonal.d/packages/*/`
+- `EIKONAL_PACKAGE_PATH` 里的目录
+
+后扫到的同名包覆盖先扫到的。发现只登记元数据；`load-package` 才 `asdf:load-system`。
+`M-x list-packages` / `load-package` / `unload-package` 是界面入口。
+
+### 4.4 生命周期与 API 版本
+
+- `runtime-api-version` 当前为 **3**；清单 `:api-version` 大于它时拒绝加载。
+- `register-package-lifecycle` 登记 `:initialize` / `:teardown`；加载后跑初始化，卸载前清理。
+- `unload-package` 摘模式、文件类型、钩子，状态记 `:disabled`；ASDF 代码仍在镜像里。
+- 命令/键绑定清理、设置持久化还没做。包间依赖已经能在**安装层**解析
+  （`eikonal.package` 的 `:requires` + 事务），但运行时加载器本身仍不做依赖检查。
+
+### 4.5 边界
+
+`eikonal.api` 是包唯一**应该**依赖的 eikonal 包；CLIM 自己的公开 API 仍可直接用。
+内置四个包（math / rich-text / image / markdown）都已声明 `eikonal.api`，不再引用
+`eikonal.editor.base` / `eikonal.base` 内部符号；rich-text 直接使用 Cluffer 的缓冲区
+数据结构，这是它作为对象包需要的低层依赖。公共 API 已导出 inline-object、
+decoration、document 模型与 renderer 协议。
+
+### 4.6 包层：eikonal.package
+
+`eikonal.package` 是 Emacs `package.el` 的实用子集：目录归档、`archive-contents.sexp`、
+版本约束、依赖图、安装事务、`selected.sexp`，以及运行时发现/加载/生命周期。它不替代
+ASDF，也不接管编译：
+
+- 归档只读清单，发现阶段不加载代码；
+- 依赖解析成“依赖在前”的描述符列表，冲突时回溯换版本；
+- 安装先复制到暂存目录并校验，全部成功才移入
+  `~/.eikonal.d/packages/<name>-<version>/`，失败回滚；
+- 装完登记 ASDF `.asd` 与运行时清单，但包仍是 `:declared`，要 `package-load` 才加载；
+- 启动时可按 `auto-load.sexp` 的 `:none` / `:selected` / `:all` 自动加载；
+- `M-x list-packages` 是可标记包菜单，支持批量安装/删除/升级；
+- 删除拒绝有依赖者的包，且只摘注册与安装目录（ASDF 没有 unload）。
+
+详见 [package-system.md](package-system.md)。
+
+### 4.7 主题层：eikonal.theme
+
+`eikonal.theme` 把“颜色/字体”从绘制代码里拆出来：face 是命名样式，主题是可按顺序
+叠加的 face/变量设置。`deftheme` / `custom-theme-set-faces` /
+`custom-theme-set-variables` / `load-theme` / `disable-theme` 照 Emacs 的形状。
+
+- face 规格支持 `(条件 . 属性)`、`:inherit`、用户覆盖；
+- 后启用的主题优先，停用后自动回落；
+- 装饰可以写 `:face`，布局时再解析，所以换主题不用重解析 document；
+- 编辑器注册主题变化钩子，递归遍历 frame 窗格、换底色、丢布局缓存、重画；
+- 主题可以随包分发，`theme-load-path` 包含已安装包目录。
+
+详见 [theme.md](theme.md)。
+
+## 5. 关键决策
+
+| 决策 | 理由 |
+| --- | --- |
+| document 是唯一内容真相，GUI 是投影 | 对象、注解、顺序只有一份；面板只做 view + 命令 |
+| kill ring 存 document-fragment | 连续节点 + 注解才是「复制一段文档」；纯文本只是投影 |
+| 先用适配器迁移 Cluffer/decorations | 不一次性重写编辑命令；每阶段保持审计通过 |
+| 包用目录 + 清单 + ASDF | 清单可枚举/可审计，加载仍走成熟的 ASDF |
+| 包管理器只做分发层 | 版本/依赖/安装是 ASDF 不回答的问题；编译与加载仍交给成熟工具 |
+| 主题只做 face/变量，不做完整 UI | 绘制点按需接线；不为了“换肤”重写所有面板 |
+| 核心不依赖语言包 | 语言支持是可选能力，核心要能独立构建 |
+| 聊天模型与 GUI 分离 | 模型可测、可换后端；harness 是可选系统 |
+| 数学排版照 tex.web 移植 | 数值可核对、可快照；不重新发明盒模型 |
+| 大文件按分节维护，不强行拆 | 先保行为，再按 `;;; ---` 边界拆 |
+
+## 6. 相关文档
+
+- [status.md](status.md)：现在到哪一步、还缺什么
+- [document-model.md](document-model.md)：document 目标模型与迁移
+- [extending.md](extending.md)：加语言 / 加对象 / 打包含
+- [theme.md](theme.md)：face 规格、主题文件、叠加与接线
+- [package-system.md](package-system.md)：归档、依赖、安装事务与包命令
+- [mode-system.md](mode-system.md)：模式细节
+- [rich-text.md](rich-text.md)：decorations / segment / 行内对象
+- [chat.md](chat.md)：聊天窗格与后端
+- [help-system.md](help-system.md)：`C-h` 帮助系统

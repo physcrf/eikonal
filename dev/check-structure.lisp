@@ -1,19 +1,20 @@
-;;; check-structure.lisp --- the structural gate for the three checkouts
+;;; check-structure.lisp --- the eikonal dependency-closure gate
 ;;;
 ;;;   sbcl --non-interactive --load dev/check-structure.lisp
 ;;;
-;;; What it proves, in order:
+;;; This is deliberately *not* the workspace gate.  It proves only what the
+;;; editor itself needs:
 ;;;
-;;;   1. the generated umbrellas are current (the shell wrapper runs
-;;;      eikonal.harness/tools/generate-umbrellas.py --check first);
-;;;   2. the core umbrella loads every headless system and no `/tests` system;
-;;;   3. the editor builds and loads its chat backend without the process host
-;;;      (no socket, no terminal, no sb-bsd-sockets in the image);
-;;;   4. the optional host umbrella loads separately.
+;;;   1. eikonal.editor builds from the local checkouts;
+;;;   2. eikonal.chat.harness loads the harness systems it names, not the
+;;;      whole 186-system eikonal.harness umbrella;
+;;;   3. the editor image has no process host (socket/terminal) and no
+;;;      language/package runtime;
+;;;   4. the document protocol still projects an empty buffer.
 ;;;
-;;; Stage 3 is the one that would have caught the old arrangement: the chat
-;;; backend used to name the minimal driver directly, so building the editor
-;;; compiled a TCP server it never used.
+;;; The full harness core/host umbrellas belong to dev/check-workspace.lisp,
+;;; run by `dev/check-all.sh --workspace`.  Keeping the scopes apart means a
+;;; work-in-progress harness system cannot block an editor change.
 (cl:in-package #:cl-user)
 (load (merge-pathnames "bootstrap.lisp" *load-truename*))
 
@@ -29,34 +30,16 @@
   (let ((system (asdf:find-system name nil)))
     (and system (asdf:component-loaded-p system))))
 
-(defun suite-names ()
-  '("eikonal.harness.sdk.protocol/tests"
-    "eikonal.harness.subagent.subagent-spawn-in-process/tests"
-    "eikonal.harness.subagent.subagent-fork-in-process/tests"
-    "eikonal.harness.subagent.tool-subagent-control/tests"
-    "eikonal.harness.subagent.tool-subagent/tests"
-    "eikonal.harness.subagent.subagent-codex/tests"
-    "eikonal.harness.subagent.subagent-acp/tests"))
-
 ;;; ---------------------------------------------------------------------------
-;;; 1. The core umbrella: names only, no suites.
+;;; 1. The editor and its narrow chat backend.
 ;;; ---------------------------------------------------------------------------
 
+;; EIKONAL.EDITOR.BASE must stay usable without the chat model: the text pane,
+;; command tables and renderer do not need sessions/messages.
 (handler-bind ((warning #'muffle-warning))
-  (asdf:load-system "eikonal.harness"))
-
-(let ((dependencies (asdf:system-depends-on (asdf:find-system "eikonal.harness"))))
-  (check "core umbrella names no /tests system"
-         (notany (lambda (name) (search "/tests" (string name))) dependencies)
-         (length dependencies))
-  (check "core umbrella is non-empty" (plusp (length dependencies))))
-(dolist (name (suite-names))
-  (check (format nil "core umbrella did not load ~a" name)
-         (not (loaded-p name))))
-
-;;; ---------------------------------------------------------------------------
-;;; 2. The editor and its chat backend, without the process host.
-;;; ---------------------------------------------------------------------------
+  (asdf:load-system "eikonal.editor.base"))
+(check "editor.base builds without the chat model"
+       (not (loaded-p "eikonal.chat")))
 
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.editor")
@@ -76,19 +59,28 @@
 (check "minimal profile tree is loaded" (loaded-p "eikonal.harness.boot.minimal"))
 (check "editor image does not load the process host"
        (not (loaded-p "eikonal.harness.boot.minimal-driver")))
+(check "editor image does not load the harness core umbrella"
+       (not (loaded-p "eikonal.harness")))
+(check "editor image does not load the harness host umbrella"
+       (not (loaded-p "eikonal.harness.host")))
 (check "chat backend registered"
        (not (null (find-symbol "FIND-CHAT-BACKEND" "EIKONAL.CHAT")))
        (and (find-symbol "FIND-CHAT-BACKEND" "EIKONAL.CHAT")
             (funcall (find-symbol "FIND-CHAT-BACKEND" "EIKONAL.CHAT") "harness")))
 
-;;; ---------------------------------------------------------------------------
-;;; 3. The optional host layer.
-;;; ---------------------------------------------------------------------------
+;;; The core must stay language-neutral: no runtime package and no package
+;;; manager in the editor image unless the caller asked for it.
+(dolist (name '("eikonal.package" "eikonal.math" "eikonal.rich-text"
+                "eikonal.image" "eikonal.markdown"))
+  (check (format nil "editor image does not load ~a" name)
+         (not (loaded-p name))))
 
-(handler-bind ((warning #'muffle-warning))
-  (asdf:load-system "eikonal.harness.host"))
-(check "host umbrella loads the process host"
-       (loaded-p "eikonal.harness.boot.minimal-driver"))
+;;; FIND-SYMBOL 的包参数是包指示符：包不存在时会报 PACKAGE-DOES-NOT-EXIST。启动路径
+;;; 必须先 FIND-PACKAGE，否则核心镜像（没有包系统）一启动就崩。
+(check "没有包系统时启动钩子不报错"
+       (eikonal.editor.base::run-package-startup)
+       (and (find-symbol "RUN-PACKAGE-STARTUP" "EIKONAL.EDITOR.BASE")
+            (not (find-package "EIKONAL.PACKAGE"))))
 
 (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)
 (if (zerop *failures*)

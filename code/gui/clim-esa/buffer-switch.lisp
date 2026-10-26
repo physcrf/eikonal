@@ -137,7 +137,8 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
                            buffers
                            (frame-buffer-history frame)))))
 
-(defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil))
+(defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil)
+                              &key (refresh t))
   "让 PANE（默认当前窗格）显示 BUFFER，也就是切到这个缓冲区。
 
 ATTACH-VIEW 会把新 view 登记进 (BASE:VIEWS FRAME)，所以「挂过窗格的缓冲区」就是
@@ -171,19 +172,22 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
     ;; 切缓冲区、C-TAB、打开文件、关缓冲区后的替换走的都是这条路。
     (note-buffer-shown buffer frame)
     ;; 右侧聊天面板跟着换成这个缓冲区的会话（见 chat.lisp）。
-    (refresh-chat-panel frame)
+    (when refresh
+      (refresh-chat-panel frame))
     ;; 走框架自己的重绘路（UPDATE-VIEW）：文本窗格是 :DISPLAY-TIME NIL，
     ;; REDISPLAY-FRAME-PANES 不看它们，而只派发 REPAINT-SHEET 也不会更新分析器——
     ;; 新挂上的 view 的分析器还是空的，于是切过去一片空白。
     ;; 同上：UPDATE-VIEW 要的是 clim-view 本身，不是解出来的语法 view。
     ;; 长 transcript 的 lazy 布局只看可视行；先把旧窗格的滚动位置归零，否则
     ;; UPDATE-VIEW 会为了「现在停在第 2 万行」把前面所有行重量一遍。
-    (when (base:buffer-lazy-layout-p buffer)
-      (ignore-errors (eikonal.clim:scroll-extent pane 0 0)))
-    (update-view pane (eikonal.clim:stream-default-view pane))
+    (when refresh
+      (when (base:buffer-lazy-layout-p buffer)
+        (ignore-errors (eikonal.clim:scroll-extent pane 0 0)))
+      (update-view pane (eikonal.clim:stream-default-view pane)))
     pane))
 
-(defun close-buffer (buffer &optional (frame eikonal.clim:*application-frame*))
+(defun close-buffer (buffer &optional (frame eikonal.clim:*application-frame*)
+                              &key (refresh-replacement t))
   "关掉 BUFFER；关的是当前那个就切到剩下的第一个。
 
 **一个缓冲区可以不止一个 view**：窗口分区（C-M-3 / C-M-2）会给同一块缓冲区在两个窗格里
@@ -233,7 +237,8 @@ remaining，最后一个真缓冲区就会被关掉（实测：关完之后缓�
                      (typep pane 'eikonal.editor.base:text-pane)
                      (not (eq pane (frame-chat-input frame)))
                      (not (member (buffer-of-pane pane) remaining-buffers :test #'eq)))
-            (show-buffer replacement frame pane))))
+            (show-buffer replacement frame pane
+                         :refresh refresh-replacement))))
       ;; 缓冲区真的摘掉了才跑关闭钩子：扩展在这里释放挂在它上面的观察者/缓存。
       ;; 钩子报错只报消息 —— 已经关掉的缓冲区不能因此半途复活。
       (handler-case

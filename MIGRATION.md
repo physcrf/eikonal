@@ -4,6 +4,9 @@
 `~/quicklisp/local-projects/` 下的独立仓库，本次把这些仓库合并进同一个仓库 eikonal，
 代码直接铺开，命名统一加 `eikonal.` 前缀。合并之后不再保留子仓库的独立备份；
 各上游历史用 `git fetch` 抓进本仓库，打上 `import/<名字>` 标签。
+2026-10-25 两个相邻 checkout 也按系统名改了目录：`mcclim/` → `eikonal.clim/`，
+`cl-deepseek-harness/` → `eikonal.harness/`；ASDF 系统名不变。版本组合见
+[COMPATIBILITY.md](COMPATIBILITY.md)。
 
 ## 1. 来源与去处
 
@@ -40,6 +43,7 @@ TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构
 
 ## 4. 状态
 
-收编与改名已经完成，全树统一为 eikonal 命名。执行顺序（建目录搬文件、改系统名、改包名、
+收编与改名已经完成，全树统一为 eikonal 命名（含 2026-10-25 的 checkout 目录改名）。
+执行顺序（建目录搬文件、改系统名、改包名、
 统一风格、修文档与路径）记录在 git 历史里。仓库工具只剩 [tools/check-style.py](tools/check-style.py)，
 一次性迁移脚本与生成的名字映射表已删除（`git log` 可取回）。

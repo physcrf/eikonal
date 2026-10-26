@@ -1095,46 +1095,123 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         (base:note-buffer-saved buffer)
         buffer))))
 (defvar *help-layout-states* (make-hash-table :test #'eq)
-  "帮助缓冲区 → 打开前的窗口布局 (FRAME CHAT-VISIBLE EDITOR-VISIBLE)。
+  "帮助缓冲区 → 打开前的窗口布局与焦点。
 
-帮助页占满整个窗口；q 关掉它时按这个恢复原来的聊天/编辑分栏。")
+值是 (FRAME CHAT-VISIBLE EDITOR-VISIBLE CHAT-INPUT-ACTIVE TRANSCRIPT-ACTIVE)。
+帮助页占满整个窗口；关掉它时按这个恢复原来的聊天/编辑分栏和焦点。")
+
+
+(defvar *pending-help-quit* nil
+  "q 关帮助时暂存 (FRAME . HELP-BUFFER)，交给 timer 先还原布局再关缓冲区。
+
+如果 q 里直接 CLOSE-BUFFER，它会先把帮助页换成 *scratch* 显示在右侧编辑区，
+用户就会先看到编辑面板、0.15 秒后才回到聊天面板。先还原布局（聊天列回来、
+编辑区收起），再关已经看不见的帮助缓冲区，画面从帮助页直接回到原来的窗口。")
 
 (defun help-enter-full-window (frame buffer)
-  "让帮助 BUFFER 占满当前窗口（收起聊天列），记住原布局供关闭时恢复。"
-  (unless (gethash buffer *help-layout-states*)
-    (setf (gethash buffer *help-layout-states*)
-          (list frame
-                (frame-chat-visible-p frame)
-                (frame-editor-visible-p frame))))
-  ;; 藏聊天列会把编辑区放到全宽；编辑区本来藏着也一样显出来。
-  (set-chat-visible frame nil)
-  (set-editor-visible frame t)
-  (schedule-help-layout-watch frame))
+  "让帮助 BUFFER 占满当前窗口，记住原布局供关闭时恢复。
+
+**从「只聊天」打开时走快速路径**：不拆聊天列的窗格树，只把它的 sheet 几何压成 0 宽，
+编辑区铺满。SET-CHAT-VISIBLE 的拆/接树 + SYNC-PANE-WIDTHS 要 500ms 左右；q 返回时
+这些都可以省掉，聊天列的子窗格保持原宽，直接恢复几何再重画一页即可。"
+  (let ((fast (and (frame-chat-visible-p frame)
+                   (not (frame-editor-visible-p frame))
+                   (not (frame-help-full-window-p frame)))))
+    (unless (gethash buffer *help-layout-states*)
+      (setf (gethash buffer *help-layout-states*)
+            (list frame
+                  (frame-chat-visible-p frame)
+                  (frame-editor-visible-p frame)
+                  (frame-chat-input-active frame)
+                  (frame-chat-transcript-active frame)
+                  fast)))
+    (if fast
+        (progn
+          (place-help-full-window frame)
+          ;; 焦点交给帮助页（编辑区），聊天输入框/面板都不要抢字。
+          (setf (frame-chat-input-active frame) nil
+                (frame-chat-transcript-active frame) nil))
+        (progn
+          ;; 藏聊天列会把编辑区放到全宽；编辑区本来藏着也一样显出来。
+          (set-chat-visible frame nil)
+          (set-editor-visible frame t)))
+    (schedule-help-layout-watch frame)))
+
+(defun help-restore-focus (state)
+  "只还原聊天焦点标记，不重画。
+
+布局那一步（SET-EDITOR-VISIBLE / SET-CHAT-VISIBLE）本来就会整块重画聊天列，焦点
+标记只要在那之前设好，输入框光标就会跟着那一趟画出来。之前这里还调
+CHAT-INPUT-FOCUS / CHAT-TRANSCRIPT-BUFFER-FOCUS 各来一次 REDISPLAY-FRAME-PANES，
+q 返回要重画三四遍，所以卡。"
+  (destructuring-bind (frame chat-visible editor-visible
+                       &optional input-active transcript-active fast)
+      state
+    (declare (ignore chat-visible editor-visible fast))
+    (when frame
+      (setf (frame-chat-input-active frame) input-active
+            (frame-chat-transcript-active frame) transcript-active))))
 
 (defun help-apply-layout (state)
-  "把 (FRAME CHAT-VISIBLE EDITOR-VISIBLE) 应用回去。"
-  (destructuring-bind (frame chat-visible editor-visible) state
+  "把 (FRAME CHAT-VISIBLE EDITOR-VISIBLE INPUT-ACTIVE TRANSCRIPT-ACTIVE FAST) 应用回去。"
+  (destructuring-bind (frame chat-visible editor-visible
+                       &optional input-active transcript-active fast)
+      state
+    (declare (ignore input-active transcript-active))
     (when frame
-      (ignore-errors (set-editor-visible frame editor-visible))
-      (ignore-errors (set-chat-visible frame chat-visible)))))
+      (help-restore-focus state)
+      (if fast
+          ;; 快速路径：聊天列没拆树，只把 sheet 几何恢复；重画一页聊天即可。
+          (progn
+            (place-help-restore-chat frame)
+            (ignore-errors (refresh-chat-buffer-pane frame))
+            (ignore-errors (chat-input-refresh frame))
+            (ignore-errors (refresh-chat-status frame)))
+          (if (not editor-visible)
+              (progn
+                (unless (eq (frame-editor-visible-p frame) nil)
+                  (ignore-errors (set-editor-visible frame nil :refresh-panes nil)))
+                (unless (eq (frame-chat-visible-p frame) chat-visible)
+                  (ignore-errors (set-chat-visible frame chat-visible :refresh-panes nil)))
+                (ignore-errors (refresh-chat-buffer-pane frame))
+                (ignore-errors (chat-input-refresh frame))
+                (ignore-errors (refresh-chat-status frame)))
+              (progn
+                (unless (eq (frame-editor-visible-p frame) editor-visible)
+                  (ignore-errors (set-editor-visible frame editor-visible)))
+                (unless (eq (frame-chat-visible-p frame) chat-visible)
+                  (ignore-errors (set-chat-visible frame chat-visible))))))
+      (help-restore-focus state))))
 
 (defclass help-layout-watch-event (eikonal.clim:timer-event) ())
 
 (defun schedule-help-layout-watch (frame)
-  "帮助页占满窗口期间挂一个 0.15 秒的观察 timer：帮助一不在编辑区，就还原布局。
-
-不在 Q / CLOSE-BUFFER 里直接改布局：命令执行中的重排会通过命令循环非局部退出；
-timer 事件在命令之间处理，改布局是安全的。
-"
+  "帮助页占满窗口期间挂一个 0.05 秒的观察 timer：帮助一不在编辑区，就还原布局。"
   (ignore-errors
    (eikonal.clim.extensions:schedule-event
     (eikonal.clim:frame-top-level-sheet frame)
     (make-instance 'help-layout-watch-event
                    :sheet (eikonal.clim:frame-top-level-sheet frame))
-    0.15)))
+    0.05)))
 
 (defun help-watch-layouts ()
-  "检查帮助页是否还占着编辑区；关掉了就还原聊天/编辑布局。"
+  "检查帮助页是否还占着编辑区；关掉了就还原布局。q 请求会先还原再关缓冲区。"
+  ;; q 的待办：先把布局还原到打开帮助前，再关帮助缓冲区；顺序反过来会先露出编辑器。
+  (when *pending-help-quit*
+    (let* ((frame (car *pending-help-quit*))
+           (buffer (cdr *pending-help-quit*))
+           (state (gethash buffer *help-layout-states*)))
+      (when state
+        (setf *pending-help-quit* nil)
+        (remhash buffer *help-layout-states*)
+        (let ((fast (nth 5 state)))
+          (help-apply-layout state)
+          ;; 快速路径已经把帮助页藏在 0 宽编辑区里；普通路径仍关缓冲区。
+          (unless fast
+            (ignore-errors (close-buffer buffer frame
+                                         :refresh-replacement nil)))
+          (help-restore-focus state))
+        (return-from help-watch-layouts nil))))
   (let ((open-frame nil)
         (entries '()))
     (maphash (lambda (buffer state)
@@ -1208,13 +1285,14 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
           (setf (help-forward-stack buffer) '()))))
     (setf (help-current-topic buffer) topic)
     (help-render-output buffer (help-render-topic topic))
-    ;; 帮助要看得见、也要接得住键：把字从聊天输入框/输出面板交回编辑区。
-    (setf (frame-chat-input-active frame) nil
-          (frame-chat-transcript-active frame) nil)
     (if *help-document-view-p*
         ;; 显式的 document 视图仍开独立窗口；当前帧保持右侧编辑区。
-        (set-editor-visible frame t)
-        ;; 默认：帮助页**替换整个窗口**（聊天列收起），关掉时恢复原布局。
+        (progn
+          (setf (frame-chat-input-active frame) nil
+                (frame-chat-transcript-active frame) nil)
+          (set-editor-visible frame t))
+        ;; 默认：帮助页**替换整个窗口**（聊天列收起）。焦点先别清：HELP-ENTER-FULL-WINDOW
+        ;; 要把它记进布局状态，q 之后才能回到原来那个输入框。
         (help-enter-full-window frame buffer))
     (help-present-buffer buffer)
     buffer))
@@ -1529,640 +1607,3 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     (help-out-line out "")
     (help-out-line out "匹配的是符号名、命令显示名和文档；正则语法与 Emacs 的 apropos 一样。")
     out))
-
-;;; ---------------------------------------------------------------------------
-;;; 读一个按键序列
-;;; ---------------------------------------------------------------------------
-
-(defun help-abort-gesture-p (gesture)
-  "C-g / Escape：取消这次按键读取。"
-  (or (and (characterp gesture)
-           (or (char= gesture #\Escape)
-               (char= gesture #\Bell)))
-      (and (typep gesture 'eikonal.clim:keyboard-event)
-           (let ((char (eikonal.clim:keyboard-event-character gesture))
-                 (name (eikonal.clim:keyboard-event-key-name gesture))
-                 (modifiers (ignore-errors
-                              (eikonal.clim:event-modifier-state gesture))))
-             (or (eq name :escape)
-                 (and (characterp char) (char= char #\Escape))
-                 (and (characterp char)
-                      (char-equal char #\g)
-                      modifiers
-                      (logtest modifiers
-                               (eikonal.clim:make-modifier-state :control))))))))
-
-(defun help-keyboard-gesture-p (gesture)
-  "是不是键盘手势（帮助的按键读取要忽略鼠标事件）。"
-  (or (typep gesture 'eikonal.clim:keyboard-event)
-      (characterp gesture)
-      (symbolp gesture)))
-
-(defun help-read-key-sequence (&key (prompt "按键："))
-  "在当前窗格上读一串按键，返回 (VALUES 序列 绑定 表)。
-
-读到命令绑定就返回；读到不可能是任何绑定的前缀就返回 NIL 绑定；C-g / Esc 取消。"
-  (let* ((frame eikonal.clim:*application-frame*)
-         (table (or (ignore-errors (frame:find-applicable-command-table frame))
-                    (ignore-errors (effective-command-table (current-buffer)))
-                    (ignore-errors (eikonal.clim:find-command-table
-                                    'global-table :errorp nil))))
-         (bindings (and table (help-table-bindings table)))
-         (pane (or (ignore-errors (frame:present-window frame))
-                   (ignore-errors (eikonal.clim:frame-standard-input frame))))
-         (sequence '()))
-    (loop
-      (mini:display-message "~a~:[~;（C-g 取消）~]~a"
-                            prompt t
-                            (help-sequence-string (reverse sequence)))
-      (let ((gesture (eikonal.clim:read-gesture :stream pane)))
-        (cond
-          ((help-abort-gesture-p gesture)
-           (mini:display-message "取消。")
-           (return (values nil nil table)))
-          ((not (help-keyboard-gesture-p gesture))
-           nil)
-          (t
-           (let ((spec (help-gesture-spec gesture)))
-             (when spec
-               (push spec sequence))
-             (let* ((read-so-far (reverse sequence))
-                    (exact (and bindings (help-find-binding read-so-far bindings)))
-                    (prefixp (and bindings
-                                  (some (lambda (binding)
-                                          (help-sequence-prefix-p
-                                           read-so-far
-                                           (help-binding-sequence binding)))
-                                        bindings))))
-               (cond (exact
-                      (mini:display-message "")
-                      (return (values read-so-far exact table)))
-                     (prefixp
-                      nil)
-                     (t
-                      (mini:display-message "~a 没有绑定。"
-                                            (help-sequence-string read-so-far))
-                      (return (values read-so-far nil table))))))))))))
-
-(defun help-read-key-for-command (&key (prompt "按键："))
-  "读一串键，返回 (VALUES 序列 绑定 表)；取消时序列是 NIL。"
-  (help-read-key-sequence :prompt prompt))
-
-;;; ---------------------------------------------------------------------------
-;;; 命令
-;;; ---------------------------------------------------------------------------
-
-(define-command (com-help-for-help :name "Help for help"
-                 :command-table global-table) ()
-  "帮助总览：列出 C-h 一族与帮助缓冲区里的导航键（C-h ? / C-h C-h）。"
-  (with-help-errors (:label "打开帮助总览失败")
-    (help-show-topic (list :help))))
-
-(define-command (com-describe-function :name "Describe function"
-                 :command-table global-table) ()
-  "C-h f：描述一个函数或命令（名字、签名、文档、按键、源码位置）。"
-  (with-help-errors (:label "描述函数失败")
-    (let* ((default (help-symbol-at-point))
-           (name (help-read-name "Describe function: "
-                                 (help-function-name-candidates)
-                                 :default default)))
-      (when name
-        (let ((symbol (help-find-symbol name :kind :function)))
-          (unless symbol
-            (help-out-missing-note name "函数"))
-          (help-show-topic (list :function symbol)))))))
-
-(defun help-out-missing-note (name kind)
-  "找不到时给一句迷你缓冲提示，而不是把帮助缓冲区切成空白。"
-  (eikonal.clim:beep)
-  (mini:display-message "没有找到这个~a：~a" kind name)
-  nil)
-
-(define-command (com-describe-variable :name "Describe variable"
-                 :command-table global-table) ()
-  "C-h v：描述一个变量（值、文档、源码位置）。"
-  (with-help-errors (:label "描述变量失败")
-    (let* ((default (help-symbol-at-point))
-           (name (help-read-name "Describe variable: "
-                                 (help-variable-name-candidates)
-                                 :default default)))
-      (when name
-        (let ((symbol (help-find-symbol name :kind :variable)))
-          (unless symbol
-            (help-out-missing-note name "变量"))
-          (when symbol
-            (help-show-topic (list :variable symbol))))))))
-
-(define-command (com-describe-symbol :name "Describe symbol"
-                 :command-table global-table) ()
-  "C-h o：一个符号能说的全说（函数、变量、类、模式）。"
-  (with-help-errors (:label "描述符号失败")
-    (let* ((default (help-symbol-at-point))
-           (name (help-read-name "Describe symbol: "
-                                 (help-symbol-name-candidates)
-                                 :default default)))
-      (when name
-        (let ((symbol (help-find-symbol name)))
-          (unless symbol
-            (help-out-missing-note name "符号"))
-          (when symbol
-            (help-show-topic (list :symbol symbol))))))))
-
-(define-command (com-describe-key :name "Describe key"
-                 :command-table global-table) ()
-  "C-h k：读一串键，描述它绑定到哪条命令。"
-  (with-help-errors (:label "描述按键失败")
-    (multiple-value-bind (sequence binding table)
-        (help-read-key-for-command :prompt "Describe key: ")
-      (declare (ignore binding))
-      (when sequence
-        (help-show-topic (list :key table sequence))))))
-
-(define-command (com-describe-key-briefly :name "Describe key briefly"
-                 :command-table global-table) ()
-  "C-h c：读一串键，只在迷你缓冲报「序列 → 命令」。"
-  (with-help-errors (:label "描述按键失败")
-    (multiple-value-bind (sequence binding table)
-        (help-read-key-for-command :prompt "Describe key briefly: ")
-      (declare (ignore table))
-      (cond ((null sequence) nil)
-            (binding
-             (let ((command (help-binding-command binding)))
-               (if command
-                   (mini:display-message
-                    "~a 绑定到 ~a~@[（~a）~]"
-                    (help-sequence-string sequence)
-                    command
-                    (help-command-display-name command))
-                   (mini:display-message "~a 绑定到一个非命令项。"
-                                         (help-sequence-string sequence)))))
-            (t
-             (mini:display-message "~a 没有绑定。"
-                                   (help-sequence-string sequence)))))))
-
-(define-command (com-where-is :name "Where is command"
-                 :command-table global-table) ()
-  "C-h w：一条命令绑在哪些键上。"
-  (with-help-errors (:label "查找按键失败")
-    (let* ((default (help-symbol-at-point))
-           (name (help-read-name "Where is command: "
-                                 (help-command-name-candidates)
-                                 :default default)))
-      (when name
-        (let ((symbol (help-find-symbol name :kind :function)))
-          (if (null symbol)
-              (help-out-missing-note name "命令")
-              (help-show-where-is symbol)))))))
-
-(defun help-render-where-is (out symbol)
-  "写「命令 → 按键」；没绑定也明说。"
-  (let ((bindings (help-command-bindings symbol)))
-    (help-out-title out (format nil "Where is：~a" (help-symbol-string symbol)))
-    (let ((display (help-command-display-name symbol)))
-      (when display
-        (help-out-field out "命令名" display)))
-    (help-out-text out "  ")
-    (help-out-link out (help-symbol-string symbol) (list :function symbol))
-    (help-out-line out "  （查看完整文档）")
-    (help-out-line out "")
-    (if bindings
-        (progn
-          (help-out-field out "绑定数" (length bindings))
-          (dolist (binding bindings)
-            (help-out-text out "  ")
-            (help-out-link out (help-sequence-string
-                                (help-binding-sequence binding))
-                           (list :key (help-binding-table binding)
-                                 (help-binding-sequence binding)))
-            (help-out-format out "  （~a）~%"
-                             (or (ignore-errors
-                                   (eikonal.clim:command-table-name
-                                    (help-binding-table binding)))
-                                 "命令表"))))
-        (help-out-line out "没有绑定。仍然可以用 M-x 按显示名或符号名执行。"))
-    (help-out-line out ""))
-  out)
-
-(defun help-show-where-is (symbol)
-  "把「命令 → 按键」显示在帮助缓冲区。"
-  (help-show-topic (list :where-is symbol)))
-
-(define-command (com-describe-bindings :name "Describe bindings"
-                 :command-table global-table) ()
-  "C-h b：列出当前缓冲区的全部按键绑定。"
-  (with-help-errors (:label "列出按键失败")
-    (let* ((buffer (or (current-buffer) (frame:current-buffer)))
-           (table (and buffer (effective-command-table buffer))))
-      (if table
-          (help-show-topic (list :bindings table
-                                 (and buffer (ignore-errors
-                                               (utils:name buffer)))))
-          (mini:display-message "没有当前缓冲区。")))))
-
-(define-command (com-view-lossage :name "View lossage"
-                 :command-table global-table) ()
-  "C-h l：最近 300 个命令循环收到的键。"
-  (with-help-errors (:label "打开按键记录失败")
-    (help-show-topic (list :lossage))))
-
-(define-command (com-apropos-command :name "Apropos commands"
-                 :command-table global-table) ()
-  "C-h a：按正则/子串找命令。"
-  (with-help-errors (:label "Apropos 失败")
-    (let ((pattern (help-read-name "Apropos commands (regexp): " '() :allow-empty t)))
-      (when pattern
-        (help-show-topic (list :apropos pattern :commands))))))
-
-(define-command (com-apropos :name "Apropos"
-                 :command-table global-table) ()
-  "按正则/子串找所有符号（函数、变量、类、模式）。"
-  (with-help-errors (:label "Apropos 失败")
-    (let ((pattern (help-read-name "Apropos (regexp): " '() :allow-empty t)))
-      (when pattern
-        (help-show-topic (list :apropos pattern :symbols))))))
-
-;;; ---------------------------------------------------------------------------
-;;; 帮助缓冲区自己的按键：跟随、前后、链接、源码、退出
-;;; ---------------------------------------------------------------------------
-
-(defun help-link-at-position (buffer line column)
-  "BUFFER 里 (LINE, COLUMN) 处的链接；不在任何链接上给 NIL。"
-  (loop for span in (help-link-spans buffer)
-        when (and (or (> line (help-span-start-line span))
-                      (and (= line (help-span-start-line span))
-                           (>= column (help-span-start-column span))))
-                  (or (< line (help-span-end-line span))
-                      (and (= line (help-span-end-line span))
-                           (< column (help-span-end-column span)))))
-          return span))
-
-(defun help-link-at-point (&optional (buffer (current-buffer)))
-  "当前光标下的链接；没有给 NIL。"
-  (when (typep buffer 'help-buffer)
-    (let ((point (ignore-errors (edit:point buffer))))
-      (when point
-        (let ((span (help-link-at-position
-                     buffer
-                     (eikonal.cluffer:line-number point)
-                     (eikonal.cluffer:cursor-position point))))
-          (and span (help-span-link span)))))))
-
-(defun help-follow (link)
-  "跟随一个 HELP-LINK。返回被打开的目标（或 NIL）。"
-  (let ((target (and link (help-link-target link))))
-    (when target
-      (case (first target)
-        (:source
-         (destructuring-bind (path offset line) (rest target)
-           (declare (ignore offset))
-           (help-open-source path line)))
-        (otherwise
-         (help-show-topic target))))
-    target))
-
-(defun help-open-source (path &optional line)
-  "在编辑区打开 PATH，光标落在 LINE（1 起）；返回缓冲区或 NIL。"
-  (when path
-    (let ((object (ignore-errors (open-path (namestring path)))))
-      (when object
-        (let ((buffer (find-buffer-for-object object)))
-          (when (and buffer line (plusp line))
-            (ignore-errors
-              (edit:move-cursor-to-line (edit:point buffer) (1- line) 0))
-            (show-buffer buffer))
-          (when line
-            (mini:display-message "~a:~a" (file-namestring path) line))
-          buffer)))))
-
-(defun help-goto-position (line column)
-  "把帮助缓冲区的光标挪到 (LINE, COLUMN) 并重画。"
-  (let ((buffer (current-buffer)))
-    (when (typep buffer 'help-buffer)
-      (let ((point (edit:point buffer)))
-        (edit:move-cursor-to-line point line column)
-        (refresh-current-pane)
-        t))))
-
-(defun help-position< (line-a column-a line-b column-b)
-  (or (< line-a line-b)
-      (and (= line-a line-b) (< column-a column-b))))
-
-(define-command (com-help-follow-link :name "Follow help link"
-                 :command-table help-table) ()
-  "RET：跟随光标下的帮助链接。"
-  (with-help-errors (:label "跟随链接失败")
-    (let ((link (help-link-at-point)))
-      (if link
-          (help-follow link)
-          (mini:display-message "光标处没有链接。")))))
-
-(define-command (com-help-follow-link-at :name "Follow help link (mouse)"
-                 :command-table global-table)
-    ((link 'help-link :prompt "link"))
-  "鼠标点帮助链接时走这条命令。"
-  (with-help-errors (:label "跟随链接失败")
-    (help-follow link)))
-
-(eikonal.clim:define-presentation-to-command-translator
-    help-link->com-help-follow-link-at
-    (help-link com-help-follow-link-at global-table
-     :gesture :select :priority 1)
-    (object)
-  (list object))
-
-(define-command (com-help-next-link :name "Next help link"
-                 :command-table help-table) ()
-  "TAB：把光标挪到下一个帮助链接；到末尾绕回第一个。"
-  (with-help-errors (:label "移动链接失败")
-    (let* ((buffer (current-buffer))
-           (spans (and (typep buffer 'help-buffer) (help-link-spans buffer)))
-           (point (and buffer (edit:point buffer))))
-      (cond ((null spans)
-             (mini:display-message "这块帮助没有链接。"))
-            (t
-             (let* ((line (eikonal.cluffer:line-number point))
-                    (column (eikonal.cluffer:cursor-position point))
-                    (next (or (find-if (lambda (span)
-                                         (help-position<
-                                          line column
-                                          (help-span-start-line span)
-                                          (help-span-start-column span)))
-                                       spans)
-                              (first spans))))
-               (help-goto-position (help-span-start-line next)
-                                   (help-span-start-column next))))))))
-
-(define-command (com-help-previous-link :name "Previous help link"
-                 :command-table help-table) ()
-  "S-TAB：把光标挪到上一个帮助链接；到开头绕回最后一个。"
-  (with-help-errors (:label "移动链接失败")
-    (let* ((buffer (current-buffer))
-           (spans (and (typep buffer 'help-buffer) (help-link-spans buffer)))
-           (point (and buffer (edit:point buffer))))
-      (cond ((null spans)
-             (mini:display-message "这块帮助没有链接。"))
-            (t
-             (let* ((line (eikonal.cluffer:line-number point))
-                    (column (eikonal.cluffer:cursor-position point))
-                    (previous (or (car (last (remove-if-not
-                                              (lambda (span)
-                                                (help-position<
-                                                 (help-span-start-line span)
-                                                 (help-span-start-column span)
-                                                 line column))
-                                              spans)))
-                                  (car (last spans)))))
-               (help-goto-position (help-span-start-line previous)
-                                   (help-span-start-column previous))))))))
-
-(defun help-history-back (buffer)
-  "Pop BUFFER's help back stack, answer T when a topic was shown."
-  (let ((back (help-back-stack buffer)))
-    (when back
-      (let ((topic (first back)))
-        (setf (help-back-stack buffer) (rest back))
-        (when (help-current-topic buffer)
-          (push (help-current-topic buffer) (help-forward-stack buffer)))
-        (setf (help-current-topic buffer) topic)
-        (help-render-output buffer (help-render-topic topic))
-        (help-present-buffer buffer)
-        t))))
-
-(defun help-history-forward (buffer)
-  (let ((forward (help-forward-stack buffer)))
-    (when forward
-      (let ((topic (first forward)))
-        (setf (help-forward-stack buffer) (rest forward))
-        (when (help-current-topic buffer)
-          (push (help-current-topic buffer) (help-back-stack buffer)))
-        (setf (help-current-topic buffer) topic)
-        (help-render-output buffer (help-render-topic topic))
-        (help-present-buffer buffer)
-        t))))
-
-(define-command (com-help-back :name "Help go back"
-                 :command-table help-table) ()
-  "l：回到上一个帮助主题。"
-  (with-help-errors (:label "帮助后退失败")
-    (let ((buffer (current-buffer)))
-      (if (not (typep buffer 'help-buffer))
-          (mini:display-message "当前不是帮助缓冲区。")
-          (unless (help-history-back buffer)
-            (mini:display-message "没有更早的帮助主题。"))))))
-
-(define-command (com-help-forward :name "Help go forward"
-                 :command-table help-table) ()
-  "r：前进到下一个帮助主题。"
-  (with-help-errors (:label "帮助前进失败")
-    (let ((buffer (current-buffer)))
-      (if (not (typep buffer 'help-buffer))
-          (mini:display-message "当前不是帮助缓冲区。")
-          (unless (help-history-forward buffer)
-            (mini:display-message "没有更晚的帮助主题。"))))))
-
-(define-command (com-help-view-source :name "View help source"
-                 :command-table help-table) ()
-  "s：打开当前帮助主题的源码。"
-  (with-help-errors (:label "打开源码失败")
-    (let* ((buffer (current-buffer))
-           (topic (and (typep buffer 'help-buffer) (help-current-topic buffer))))
-      (cond
-        ((null topic)
-         (mini:display-message "这块帮助没有主题。"))
-        ((eq (first topic) :function)
-         (multiple-value-bind (path offset line)
-             (help-symbol-source-info (second topic) :kind :function)
-           (declare (ignore offset))
-           (if path
-               (help-open-source path line)
-               (mini:display-message "这条命令没有源码位置。"))))
-        ((eq (first topic) :variable)
-         (multiple-value-bind (path offset line)
-             (help-symbol-source-info (second topic) :kind :variable)
-           (declare (ignore offset))
-           (if path
-               (help-open-source path line)
-               (mini:display-message "这个变量没有源码位置。"))))
-        ((member (first topic) '(:symbol :where-is) :test #'eq)
-         (multiple-value-bind (path offset line)
-             (help-symbol-source-info (second topic))
-           (declare (ignore offset))
-           (if path
-               (help-open-source path line)
-               (mini:display-message "当前主题没有源码位置。"))))
-        ((eq (first topic) :key)
-         (let* ((table (second topic))
-                (sequence (third topic))
-                (binding (help-find-binding-for table sequence))
-                (command (and binding (help-binding-command binding))))
-           (if command
-               (multiple-value-bind (path offset line)
-                   (help-symbol-source-info command :kind :function)
-                 (declare (ignore offset))
-                 (if path
-                     (help-open-source path line)
-                     (mini:display-message "这条按键没有源码位置。")))
-               (mini:display-message "这条按键背后没有命令。"))))
-        ((eq (first topic) :mode)
-         (let* ((mode (second topic))
-                (class (class-of mode)))
-           (multiple-value-bind (path offset line)
-               (help-source-info class)
-             (declare (ignore offset))
-             (if path
-                 (help-open-source path line)
-                 (mini:display-message "这个模式没有源码位置。")))))
-        (t (mini:display-message "当前主题没有源码。"))))))
-
-(define-command (com-help-quit :name "Quit help"
-                 :command-table help-table) ()
-  "q：关掉帮助缓冲区；不是最后一块标签时才关。"
-  (with-help-errors (:label "关闭帮助失败")
-    ;; 用 FIND-HELP-BUFFER，不要 CURRENT-BUFFER：帮助页占满窗口后 FRAME:CURRENT-WINDOW
-    ;; 可能指到另一块 view，CURRENT-BUFFER 会拿到 *scratch*，q 就关错缓冲区、也找不到
-    ;; 布局恢复状态（用户报过「q 之后聊天列没回来」）。
-    (let* ((frame eikonal.clim:*application-frame*)
-           (layout-buffer
-             (loop for candidate being the hash-keys of *help-layout-states*
-                   when (typep candidate 'help-buffer)
-                     return candidate))
-           (editor (editor-window frame))
-           (buffer (or layout-buffer
-                       (and editor (buffer-of-pane editor))
-                       (find-help-buffer frame)
-                       (current-buffer))))
-      (if (typep buffer 'help-buffer)
-          (close-buffer buffer)
-          (mini:display-message "当前不是帮助缓冲区。")))))
-
-;;; ---------------------------------------------------------------------------
-;;; 按键记录（C-h l）
-;;; ---------------------------------------------------------------------------
-
-(defun help-log-gesture (gesture)
-  "把 GESTURE 记进 lossage；非键盘事件忽略。"
-  (when (help-keyboard-gesture-p gesture)
-    (let ((spec (help-gesture-spec gesture)))
-      (when spec
-        (push spec *help-lossage*)
-        (when (> (length *help-lossage*) *help-lossage-limit*)
-          (setf *help-lossage*
-                (subseq *help-lossage* 0 *help-lossage-limit*))))))
-  gesture)
-
-(defmethod cmd:process-gesture :before ((processor cmd:command-processor) gesture)
-  "命令循环每收到一个键就记一笔（帮助的 view-lossage）。"
-  (declare (ignore processor))
-  (help-log-gesture gesture))
-
-;;; ---------------------------------------------------------------------------
-;;; 按键
-;;; ---------------------------------------------------------------------------
-;;;
-;;; C-h 是 Emacs 的老前缀。`TBL:SET-KEY` 对多手势序列会自动建子表，所以这里直接写
-;;; `C-h f` 这样的两段，不用另手造一张 help 前缀表。
-
-(tbl:set-key 'com-help-for-help 'global-table '((#\h :control) (#\h :control)))
-(tbl:set-key 'com-help-for-help 'global-table '((#\h :control) (#\?)))
-(tbl:set-key 'com-describe-function 'global-table '((#\h :control) (#\f)))
-(tbl:set-key 'com-describe-variable 'global-table '((#\h :control) (#\v)))
-(tbl:set-key 'com-describe-symbol 'global-table '((#\h :control) (#\o)))
-(tbl:set-key 'com-describe-key 'global-table '((#\h :control) (#\k)))
-(tbl:set-key 'com-describe-key-briefly 'global-table '((#\h :control) (#\c)))
-(tbl:set-key 'com-where-is 'global-table '((#\h :control) (#\w)))
-(tbl:set-key 'com-describe-bindings 'global-table '((#\h :control) (#\b)))
-(tbl:set-key 'com-view-lossage 'global-table '((#\h :control) (#\l)))
-(tbl:set-key 'com-apropos-command 'global-table '((#\h :control) (#\a)))
-
-;;; help-mode：Emacs help-mode 的那几个字母。
-(eikonal.editor.base:define-command (com-show-help-document
-                                :name "Show help as document"
-                                :command-table help-table) ()
-  "把当前帮助缓冲区按 document 视图开到一个独立窗口（链接仍回帮助缓冲区里按）。"
-  (let ((buffer (current-buffer)))
-    (if (null buffer)
-        (mini:display-message "没有帮助缓冲区")
-        (progn
-          (help-show-document-window buffer)
-          (mini:display-message "帮助的 document 窗口已打开")))))
-
-;;; 帮助 document 窗口里的键盘链接：Tab / Shift-Tab 选择，RET 跟随，l/r 后退/前进。
-(defun help-document-window-spans (frame)
-  (let ((source (and (typep frame 'document-window)
-                     (document-window-source frame))))
-    (and (typep source 'help-buffer) (help-link-spans source))))
-
-(defun help-document-window-select-link (frame delta)
-  (let* ((spans (help-document-window-spans frame))
-         (count (length spans)))
-    (when (plusp count)
-      (setf (document-window-help-link-index frame)
-            (mod (+ (document-window-help-link-index frame) delta) count))
-      (let* ((span (nth (document-window-help-link-index frame) spans))
-             (line (help-span-start-line span)))
-        (document-window-scroll-to frame (* line 20))
-        (mini:display-message "帮助链接 ~d/~d"
-                              (1+ (document-window-help-link-index frame))
-                              count)))))
-
-(eikonal.clim:define-command (com-document-window-next-help-link
-                              :name "Next help link in document window"
-                              :command-table document-window) ()
-  (help-document-window-select-link eikonal.clim:*application-frame* 1))
-
-(eikonal.clim:define-command (com-document-window-previous-help-link
-                              :name "Previous help link in document window"
-                              :command-table document-window) ()
-  (help-document-window-select-link eikonal.clim:*application-frame* -1))
-
-(eikonal.clim:define-command (com-document-window-follow-help-link
-                              :name "Follow help link in document window"
-                              :command-table document-window) ()
-  (let* ((frame eikonal.clim:*application-frame*)
-         (spans (help-document-window-spans frame)))
-    (when (plusp (length spans))
-      (let ((span (nth (document-window-help-link-index frame) spans)))
-        (help-follow (help-span-link span))
-        (mini:display-message "已跟随帮助链接。")))))
-
-(bind-key 'document-window '(#\Tab) 'com-document-window-next-help-link)
-(bind-key 'document-window '(:backtab) 'com-document-window-previous-help-link)
-(bind-key 'document-window '(#\Return) 'com-document-window-follow-help-link)
-(eikonal.clim:define-command (com-document-window-help-back
-                              :name "Help back in document window"
-                              :command-table document-window) ()
-  (let* ((frame eikonal.clim:*application-frame*)
-         (source (and (typep frame 'document-window)
-                      (document-window-source frame))))
-    (when (typep source 'help-buffer)
-      (unless (help-history-back source)
-        (mini:display-message "没有更早的帮助主题。")))))
-
-(eikonal.clim:define-command (com-document-window-help-forward
-                              :name "Help forward in document window"
-                              :command-table document-window) ()
-  (let* ((frame eikonal.clim:*application-frame*)
-         (source (and (typep frame 'document-window)
-                      (document-window-source frame))))
-    (when (typep source 'help-buffer)
-      (unless (help-history-forward source)
-        (mini:display-message "没有更晚的帮助主题。")))))
-
-(bind-key 'document-window '(#\l) 'com-document-window-help-back)
-(bind-key 'document-window '(#\r) 'com-document-window-help-forward)
-
-(tbl:set-key 'com-help-quit 'help-table '((#\q)))
-;;; C-c C-h 不再默认打开独立的帮助 document 窗口：帮助本身已经切到当前页的只读
-;;; *Help* 缓冲区。要那个视图只能显式 M-x show help as document。
-(tbl:set-key 'com-help-follow-link 'help-table '((#\Return)))
-(tbl:set-key 'com-help-next-link 'help-table '((#\Tab)))
-(tbl:set-key 'com-help-previous-link 'help-table '((#\Tab :shift)))
-(tbl:set-key 'com-help-back 'help-table '((#\l)))
-(tbl:set-key 'com-help-forward 'help-table '((#\r)))
-(tbl:set-key 'com-help-view-source 'help-table '((#\s)))
-(tbl:set-key 'com-help-for-help 'help-table '((#\?)))
-(tbl:set-key 'com-help-back 'help-table '((#\c :control) (#\b :control)))
-(tbl:set-key 'com-help-forward 'help-table '((#\c :control) (#\f :control)))
-
-;;; C-h m 走模式帮助：命令本身在 MODE.LISP（那里也保留没有帮助时的单行退路）。
-(tbl:set-key 'com-describe-mode 'global-table '((#\h :control) (#\m)))

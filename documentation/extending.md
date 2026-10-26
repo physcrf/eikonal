@@ -1,0 +1,275 @@
+# 包与运行时扩展指南
+
+> 状态：current；最后核对：2026-10-25。
+
+> 2026-10-25。给「加一门语言 / 加一类对象 / 打一个包」的人看。
+> 状态与验证见 [status.md](status.md)，完整架构见 [architecture.md](architecture.md)。
+
+## 0. 三种扩展方式
+
+| 想做的事 | 用什么 | 是否需要新系统 |
+| --- | --- | --- |
+| 改一类文件的按键、缩进、注释、视图 | **major mode** | 否（可以放在包里） |
+| 叠一层可选行为（只读、行号、拼写……） | **minor mode** | 否 |
+| 加一门语言、一类对象或一整套功能 | **包**（模式 + 系统 + 清单） | 是 |
+
+核心只带 fundamental（纯文本）视图与通用命令表；**语言支持不在核心里**。
+
+包是分发单位（名字、版本、依赖、归档、安装目录）；加载之后注册模式、命令、钩子。
+一个包是一个目录，目录里有 `eikonal-package.sexp` 和一个或多个 ASDF 系统。
+
+随仓库发布的包放 `code/builtin-packages/<名字>/`（默认不加载）；包管理器安装的放
+`~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。
+
+---
+
+## 1. 加一门语言（四步）
+
+以 Markdown 包为模板（`code/builtin-packages/markdown/`）。
+
+### 第一步：定义命令表
+
+```lisp
+(eikonal.clim:define-command-table my-mode-table
+  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
+```
+
+继承 fundamental 表，基本编辑键（移动、删除、kill ring）仍然有效；再往里加/覆盖命令。
+
+### 第二步：定义模式
+
+```lisp
+(eikonal.api:define-mode my-mode
+    (:description "My Language"
+     :lighter "MY"
+     :command-table 'my-mode-table
+     :view-class 'my-view
+     :comment-syntax "// "
+     :hook my-mode-hook
+     :leave-hook 'my-mode-leave)
+  ;; 这里可以绑键；NAME 已经是模式对象。
+  nil)
+```
+
+常用选项：
+
+| 选项 | 作用 |
+| --- | --- |
+| `:parent` | 变量继承；写字面模式名时同时是生成的类的超类 |
+| `:command-table` | 命令表指称（符号或表对象） |
+| `:view-class` / `:view-maker` | 视图类，或 `(lambda (buffer) ...)` 工厂；maker 优先 |
+| `:analyzer-class` | 自定义分析器类；不给就用基础分析器 |
+| `:state-class` | 每缓冲区状态类（`mode-state` 子类） |
+| `:comment-syntax` | 行注释前缀，供 `M-;` 使用 |
+| `:keys` | `((命令 手势表) ...)` 声明式绑键 |
+| `:priority` / `:lighter` | 组合顺序 / 模式行短名 |
+
+`define-minor-mode` 参数相同，但没有 view/analyzer；另有 `:enable-hook` / `:disable-hook`。
+`define-global-minor-mode` 对所有缓冲区生效。
+
+### 第三步：关联文件类型
+
+```lisp
+(eikonal.api:define-file-type ("my" "mylang") my-mode)
+(eikonal.api:define-file-association ("Myfile") my-mode)
+(eikonal.api:define-interpreter-mode ("mylang") my-mode)
+```
+
+打开文件时按这个顺序选模式：显式 mode line → 目录 `.eikonal-modes` → 精确文件名 →
+shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interpreters` / `:mode`，
+最近的目录先赢，`*read-eval*` 关闭。
+
+### 第四步：打成包
+
+目录结构：
+
+```
+code/builtin-packages/my-lang/
+  eikonal-package.sexp
+  eikonal.my-lang.asd
+  packages.lisp
+  mode.lisp
+  view.lisp
+```
+
+清单（`eikonal-package.sexp`）是一个 plist：
+
+```lisp
+(:name "my-lang"
+ :version "0.1.0"
+ :api-version 3
+ :description "My Language major mode"
+ :systems ("eikonal.my-lang")
+ :entry-system "eikonal.my-lang"
+ :requires ()
+ :provides (:modes ("my-mode")
+            :file-types ("my" "mylang")))
+```
+
+`eikonal.package` 负责归档/版本/依赖/安装，也负责运行时清单与加载；安装和激活仍是
+两步，真正的加载走 ASDF：
+
+```lisp
+(asdf:load-system "eikonal.package")
+(eikonal.package:package-install "my-lang")  ; 放到 ~/.eikonal.d/packages/
+(eikonal.package:package-load "my-lang")     ; 激活：注册模式/命令/钩子
+```
+
+`M-x list-packages` 是可标记的包菜单（`i`/`d`/`U`/`x`）；`install-package` /
+`load-package` / `unload-package` 仍可按名字操作。`eikonal.package:load-package` 也
+直接可用，适合没有走包管理器的 REPL 场景。启动自动加载由
+`M-x set-package-auto-load-mode`（`:none` / `:selected` / `:all`）控制。
+
+---
+
+## 2. 包与依赖边界
+
+- 新包优先只依赖 `eikonal.api`；CLIM 自己的公开绘图/文本样式 API 可以直接用。
+- `eikonal.api` 目前是 v3：在 v2 的模式/视图/document/renderer/聊天投影之上加了
+  face 与自定义主题（`defface` / `deftheme` / `theme-face-*`）。清单里的
+  `:api-version` 大于当前值会被拒绝。
+- 内置的 `eikonal.math` / `eikonal.rich-text` / `eikonal.image` / `eikonal.markdown`
+  都已声明 `eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
+  `eikonal.rich-text` 仍直接使用 Cluffer 的缓冲区数据结构；CLIM 的公开绘图/文本样式
+  API 也可以直接用。
+
+最小包：
+
+```lisp
+(defpackage #:eikonal.my-lang
+  (:use #:common-lisp #:eikonal.api)
+  (:export #:my-mode))
+```
+
+---
+
+## 3. 加一类对象（节点）
+
+document 的节点类型是开放的。内置五类：纯文本、富文本、公式、链接、图片。
+要加新对象：
+
+1. 子类化 `eikonal.document:node` 或 `inline-object`（行内） / `block`（块级）；
+2. 实现 `node-kind` / `node-children` / `node-text` / `node-object` 中适用的方法；
+3. 用 `document-object-kind` 给出内置词汇或自己的关键字；
+4. 在 `eikonal.editor.base` 上给 `node-metrics` / `render-node` 加方法（或直接用
+   `draw-document` 的块级布局）；
+5. 如果对象要写进 `.eik`，实现 `make-load-form`；如果要进 Markdown，注册
+   `*markdown-image-resolver*` 之类的 resolver。
+
+渲染器协议：
+
+```lisp
+(defmethod eikonal.editor.base:node-metrics ((node my-node) context)
+  (values width height baseline))
+
+(defmethod eikonal.editor.base:render-node ((node my-node) stream context)
+  ...)
+```
+
+`render-context` 带当前文本样式、ink、背景、presentation 与节点属性；文本/行内对象
+可以复用 `render-text` / `render-inline-object`。
+
+---
+
+## 4. 包的生命周期
+
+- `register-package-lifecycle` 登记 `:initialize` / `:teardown` 函数；加载后跑初始化，
+  卸载前跑清理。
+- `unload-package` 摘模式、文件类型与钩子，状态记 `:disabled`；ASDF 代码仍在镜像里。
+- 命令表和键绑定的清理还没做；需要干净卸载时重启。
+- 包间依赖在**安装层**由 `eikonal.package` 解析（`:requires` + 事务，依赖先装）；
+  运行时加载器本身不做依赖检查，`:requires` 仍会登记在清单里供诊断。
+
+---
+
+## 5. 让包跟着主题换色
+
+绘制代码里不要写死颜色。先给需要的东西起一个 face，再在装饰或对象里引用它：
+
+```lisp
+(eikonal.api:defface my-mode-keyword
+  '((((background light)) (:foreground "#0550ae" :face :bold))
+    (((background dark))  (:foreground "#4fc1ff" :face :bold)))
+  "My Language 的关键字。")
+
+;; 方式一：装饰直接写 :face；布局时按当前主题解析
+(eikonal.api:add-decoration buffer line start line end
+                            (list :face :my-mode-keyword))
+
+;; 方式二：对象自己取 ink / text style
+(defmethod eikonal.api:render-node ((node my-node) stream context)
+  (eikonal.api:render-text stream (eikonal.api:node-text node) x y
+                           :ink (eikonal.api:theme-face-ink :my-mode-keyword)
+                           :text-style (eikonal.api:theme-face-text-style
+                                        :my-mode-keyword)))
+```
+
+主题文件（`~/.eikonal.d/themes/my-theme-theme.lisp`）：
+
+```lisp
+(in-package #:eikonal.theme)
+(deftheme my-theme "我的主题")
+(custom-theme-set-faces 'my-theme
+  '(my-mode-keyword ((t (:foreground "#ffcc00" :face :bold)))))
+(provide-theme 'my-theme)
+```
+
+`load-theme` / `disable-theme` 后现有缓冲区会自动重算：装饰里的 `:face` 不缓存颜色。
+详见 [theme.md](theme.md)。
+
+---
+
+## 6. 把包放进归档
+
+包清单就是归档里读的那份；包管理器在此基础上补版本、依赖与安装目录。用
+`eikonal-package.sexp`：
+
+```lisp
+(:name "my-lang"
+ :version "1.0.0"
+ :kind :runtime                 ; 可省，按 systems/themes 推断
+ :summary "My Language"
+ :requires (("my-common" ">=1.0"))     ; 依赖的是包名，不是 ASDF 系统名
+ :systems ("eikonal.my-lang"))
+```
+
+本地归档：
+
+```
+my-archive/
+  my-lang-1.0.0/
+    eikonal-package.sexp
+    eikonal.my-lang.asd
+    ...
+```
+
+把它放到 `~/.eikonal.d/archives/my-archive/`，或设
+`EIKONAL_PACKAGE_ARCHIVE_PATH=/path/to/my-archive`，然后：
+
+```lisp
+(eikonal.package:package-refresh-contents)
+(eikonal.package:package-install "my-lang")
+(eikonal.package:package-load "my-lang")
+```
+
+包管理器只装代码、登记 ASDF 与运行时清单，**不加载**包；加载仍走
+`package-load`。删除会拒绝还有依赖者的包；升级会清掉旧版本目录。主题包把
+`:systems` 换成 `:themes` 即可。详见 [package-system.md](package-system.md)。
+
+---
+
+## 7. 测试
+
+每个包至少一个 headless 审计，放 `dev/audits/check-<名字>.lisp`：
+
+```sh
+cd dev/audits
+sbcl --non-interactive --load check-my-lang.lisp
+```
+
+审计只加载需要的东西，结论打成 `@@@` 行；新审计记得加进
+[`dev/audits/README.md`](../dev/audits/README.md) 的索引，必要时接进
+[`dev/check-all.sh`](../dev/check-all.sh) 的 `--full`。
+
+模式/文件类型/API 契约的公共检查在 `check-modes.lisp` 与 `check-package-runtime.lisp`；
+改 API 导出时先跑后者。

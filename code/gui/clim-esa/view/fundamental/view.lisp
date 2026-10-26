@@ -202,7 +202,14 @@ TEXT-STYLE-FUNCTION) is honoured; decorations override it per span."
   (let ((view (eikonal.clim:stream-default-view stream)))
     (if (typep view 'clim-base:eikonal.clim.view)
         (clim-base:view-text-style view line-number contents)
-        (eikonal.clim:medium-text-style stream))))
+        ;; A theme may set the default family/size, but usually it only sets
+        ;; colors; FACE-TEXT-STYLE then returns the pane's own font unchanged.
+        (theme:face-text-style :default (eikonal.clim:medium-text-style stream)))))
+
+(defun default-text-ink ()
+  "The default foreground ink of the editor (the theme's `default' face)."
+  (or (ignore-errors (theme:face-ink :default :foreground nil))
+      eikonal.clim:+black+))
 
 (defun item-string (item)
   "ITEM as a string: a character as itself, anything else by its printed
@@ -415,6 +422,7 @@ from the row's left edge."
   (let* ((buffer (base:buffer record))
          (decorations (base:line-decoration-list buffer line-number))
          (default-style (line-text-style record stream line-number contents))
+         (default-ink (default-text-ink))
          (item-count (length contents))
          (segments '())
          (x 0)
@@ -460,9 +468,24 @@ from the row's left edge."
             for item = (aref contents index)
             for attributes = (base:decoration-attributes-at
                               decorations line-number index)
-            for style = (or (getf attributes :text-style) default-style)
-            for ink = (getf attributes :ink)
-            for background = (getf attributes :background-ink)
+            ;; A decoration may name a face instead of resolving colors itself
+            ;; (Markdown uses this so a theme switch changes it live).  The face
+            ;; supplies whatever it knows; the line's defaults fill the rest.
+            for face = (getf attributes :face)
+            for style = (or (getf attributes :text-style)
+                            (and face
+                                 (ignore-errors
+                                   (theme:face-text-style face default-style)))
+                            default-style)
+            for ink = (or (getf attributes :ink)
+                          (and face
+                               (ignore-errors
+                                 (theme:face-ink face :foreground nil)))
+                          default-ink)
+            for background = (or (getf attributes :background-ink)
+                                 (and face
+                                      (ignore-errors
+                                        (theme:face-background-ink face nil))))
             for presentation = (getf attributes :presentation)
             do (cond
                  ((clim-base:inline-object-p item)
@@ -1033,12 +1056,19 @@ segment's on the line's last row."
          (segment (car (last segments))))
     (and segment (segment-style segment))))
 
-(defparameter *caret-ink* (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
-  "The ink the block caret is filled with.
+(defun caret-ink ()
+  "The ink the block caret is filled with, from the theme's `cursor' face.
 
-A softer blue than CLIM's `+BLUE+`: filled at full strength the block read as a
-heavy pure-blue bar beside the chat input's card (user 2026-10-19 asked for
-\"颜色稍微淡一点\").  White still reads as reverse video on it.")
+The default falls back to the same soft blue the editor used before themes:
+filled at full strength a pure blue read as a heavy bar beside the chat input's
+card (user 2026-10-19 asked for \"颜色稍微淡一点\")."
+  (or (ignore-errors (theme:face-ink :cursor :background nil))
+      (eikonal.clim:make-rgb-color 0.28 0.47 1.00)))
+
+(defun caret-foreground-ink ()
+  "The ink of the character under the block caret (reverse video)."
+  (or (ignore-errors (theme:face-ink :cursor :foreground nil))
+      eikonal.clim:+white+))
 
 (defun caret-block-insets (ascent descent)
   "How far the caret block is pulled in from the line box, as (values TOP BOTTOM).
@@ -1073,10 +1103,10 @@ style instead of whatever was drawn last."
     (eikonal.clim:draw-rectangle* pane
                                   x (+ (- y ascent) top-inset)
                                   (+ x width) (- (+ y descent) bottom-inset)
-                                  :filled t :ink *caret-ink*))
+                                  :filled t :ink (caret-ink)))
   (when (characterp item)
     (flet ((reverse-video ()
-             (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+white+)
+             (eikonal.clim:with-drawing-options (pane :ink (caret-foreground-ink))
                (eikonal.clim:draw-text* pane (string item) x y))))
       (if segment
           (eikonal.clim:with-drawing-options (pane :text-style (segment-style segment))
@@ -1117,7 +1147,9 @@ candidate inserts the text for real anyway."
     (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
                              (+ x (eikonal.clim:stream-string-width pane text))
                              (- (+ baseline descent) 1)
-                             :ink eikonal.clim:+blue+)
+                             :ink (or (ignore-errors
+                                        (theme:face-ink :link :foreground nil))
+                                      eikonal.clim:+blue+))
     ;; The input method's own cursor inside the composition replaces the common
     ;; caret: with a composition going on, that is where the next character goes.
     (draw-cursor pane caret-x baseline ascent descent
@@ -1196,7 +1228,10 @@ the item it is on."
           (when row
             ;; Start one character cell to the right: the block caret would otherwise
             ;; cover the first character of the placeholder text.
-            (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+            (eikonal.clim:with-drawing-options
+                (pane :ink (or (ignore-errors
+                                 (theme:face-ink :shadow :foreground nil))
+                               eikonal.clim:+gray+))
               (eikonal.clim:draw-text* pane placeholder
                                        (+ (line-inset pane)
                                           (eikonal.clim:stream-character-width
@@ -1277,10 +1312,23 @@ the item it is on."
 (defparameter +completion-overlay-max-rows+ 8)
 (defparameter +completion-overlay-padding+ 6)
 (defparameter +completion-overlay-row-gap+ 2)
-(defparameter +completion-overlay-fill+
-  (eikonal.clim:make-rgb-color 0.99 0.99 0.96))
-(defparameter +completion-overlay-selected+
-  (eikonal.clim:make-rgb-color 0.86 0.92 1.00))
+(defun completion-overlay-fill ()
+  (or (ignore-errors (theme:face-ink :completion-overlay :background nil))
+      (eikonal.clim:make-rgb-color 0.99 0.99 0.96)))
+
+(defun completion-overlay-selected ()
+  (or (ignore-errors
+        (theme:face-ink :completion-overlay-selected :background nil))
+      (eikonal.clim:make-rgb-color 0.86 0.92 1.00)))
+
+(defun completion-overlay-foreground ()
+  (or (ignore-errors (theme:face-ink :completion-overlay :foreground nil))
+      eikonal.clim:+black+))
+
+(defun completion-overlay-border-ink ()
+  (or (ignore-errors
+        (theme:face-ink :completion-overlay-border :foreground nil))
+      eikonal.clim:+black+))
 
 (defun completion-overlay-label-width (pane string)
   "STRING 在 PANE 上的像素宽。按字符量，CJK 的双宽字符不会被少算。"
@@ -1348,7 +1396,7 @@ the item it is on."
                                                   (+ popup-x width)
                                                   (+ popup-y height)
                                                   :filled t
-                                                  :ink +completion-overlay-fill+)
+                                                  :ink (completion-overlay-fill))
                     (loop for i from 0 below rows
                           for item = (nth (+ scroll i) display-items)
                           for row-y = (+ popup-y
@@ -1361,9 +1409,9 @@ the item it is on."
                                                              (+ row-y row-height)
                                                              :filled t
                                                              :ink
-                                                             +completion-overlay-selected+))
+                                                             (completion-overlay-selected)))
                              (eikonal.clim:with-drawing-options
-                                 (pane :ink eikonal.clim:+black+)
+                                 (pane :ink (completion-overlay-foreground))
                                (eikonal.clim:draw-text* pane
                                                         (princ-to-string item)
                                                         (+ popup-x
@@ -1373,7 +1421,7 @@ the item it is on."
                                                   (+ popup-x width)
                                                   (+ popup-y height)
                                                   :filled nil
-                                                  :ink eikonal.clim:+black+)))))))))))
+                                                  :ink (completion-overlay-border-ink))))))))))))
 
 (defun display-lines (frame pane)
   "Display function of the text pane: draws the visible lines, one

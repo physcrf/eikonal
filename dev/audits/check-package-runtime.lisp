@@ -1,0 +1,455 @@
+;;; 审计：运行时包清单发现、API 版本、生命周期、加载/卸载与公共 API。
+;;;   sbcl --non-interactive --load check-package-runtime.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.package" :silent t)
+  (ql:quickload "eikonal.api" :silent t))
+
+;; 审计进程不要把禁用状态写进用户的 ~/.eikonal.d；落盘测试用自己的临时文件。
+(setf eikonal.package:*runtime-package-state-file*
+      (merge-pathnames "eikonal-audit-runtime-state.sexp"
+                       (uiop:temporary-directory)))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 内置清单发现
+;;; ---------------------------------------------------------------------------
+
+(dolist (name '("math" "rich-text" "image" "markdown"))
+  (let ((record (eikonal.package:find-runtime-package name)))
+    (check (format nil "内置包 ~a 被发现" name)
+           (and record
+                (equal (eikonal.package:package-desc-version record) "0.1.0")
+                (= (eikonal.package:package-desc-api-version record) 3)
+                (eikonal.package:package-desc-directory record)
+                (eq (eikonal.package:package-desc-status record) :declared))
+           (and record
+                (format nil "version=~a api=~a path=~a status=~a"
+                        (eikonal.package:package-desc-version record)
+                        (eikonal.package:package-desc-api-version record)
+                        (eikonal.package:package-desc-directory record)
+                        (eikonal.package:package-desc-status record))))))
+
+(let* ((path (eikonal.package:package-manifest-path
+              (eikonal.package:package-desc-directory
+               (eikonal.package:find-runtime-package "markdown"))))
+       (manifest (eikonal.package:read-package-descriptor path)))
+  (check "清单按数据读、字段规范化"
+         (and (equal (eikonal.package:package-desc-name manifest) "markdown")
+              (equal (eikonal.package:package-desc-systems manifest)
+                     '("eikonal.markdown"))
+              (equal (eikonal.package:package-desc-modes manifest)
+                     '("markdown-mode"))
+              (member "md" (eikonal.package:package-desc-file-types manifest)
+                      :test #'equal)))
+  (check "清单要求 API 3"
+         (= (eikonal.package:package-desc-api-version manifest) 3))
+  (check "清单文件名首选 eikonal-package.sexp"
+         (string= (file-namestring path) "eikonal-package.sexp")))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 用户包目录：只登记，不加载
+;;; ---------------------------------------------------------------------------
+
+(let* ((root (merge-pathnames
+              (format nil "eikonal-runtime-package-audit-~a/" (get-universal-time))
+              (uiop:temporary-directory)))
+       (dir (merge-pathnames "demo/" root))
+       (manifest (merge-pathnames "eikonal-package.sexp" dir)))
+  (ensure-directories-exist manifest)
+  (with-open-file (out manifest :direction :output
+                                :if-exists :supersede
+                                :if-does-not-exist :create)
+    (format out "(:name \"audit-demo\"~%~
+                  :version \"9.9.9\"~%~
+                  :api-version 1~%~
+                  :description \"Audit demo package\"~%~
+                  :systems (\"eikonal.audit-demo\")~%~
+                  :provides (:modes (\"audit-demo-mode\")~%~
+                             :file-types (\"auditdemo\")))~%"))
+  (eikonal.package:discover-packages :directories (list root))
+  (let ((record (eikonal.package:find-runtime-package "audit-demo")))
+    (check "用户目录里的清单被登记"
+           (and record
+                (equal (eikonal.package:package-desc-version record) "9.9.9")
+                (equal (eikonal.package:package-desc-systems record)
+                       '("eikonal.audit-demo"))
+                (equal (eikonal.package:package-desc-modes record)
+                       '("audit-demo-mode"))
+                (eq (eikonal.package:package-desc-status record) :declared)))
+    (check "发现阶段不加载代码（仍只有 :DECLARED）"
+           (not (eikonal.package:package-desc-loaded-p record)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 生命周期
+;;; ---------------------------------------------------------------------------
+
+(let ((initialized nil)
+      (torn-down nil))
+  (eikonal.package:define-runtime-package "audit-lifecycle"
+      :description "Audit lifecycle"
+      :version "1.2.3"
+      :api-version 1
+      :systems nil)
+  (eikonal.package:register-package-lifecycle
+   "audit-lifecycle"
+   :initialize (lambda (record)
+                 (setf initialized (eikonal.package:package-desc-name record)))
+   :teardown (lambda (record)
+               (setf torn-down (eikonal.package:package-desc-name record))))
+  (let ((record (eikonal.package:load-package "audit-lifecycle")))
+    (check "加载调用 initialize 并置 :LOADED"
+           (and (equal initialized "audit-lifecycle")
+                (eq (eikonal.package:package-desc-status record) :loaded)
+                (eikonal.package:package-desc-loaded-p record))))
+  (eikonal.package:unload-package "audit-lifecycle")
+  (let ((record (eikonal.package:find-runtime-package "audit-lifecycle")))
+    (check "卸载先调用 teardown，再置 :DISABLED / 未加载"
+           (and (equal torn-down "audit-lifecycle")
+                (eq (eikonal.package:package-desc-status record) :disabled)
+                (not (eikonal.package:package-desc-loaded-p record))
+                (not (eikonal.package:package-desc-enabled-p record))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3b. 钩子归属：卸载只摘包新加的回调，不碰用户预先挂的
+;;; ---------------------------------------------------------------------------
+
+(eikonal.base:define-hook audit-package-hook)
+(defun audit-baseline-hook (&rest arguments)
+  (declare (ignore arguments)))
+(defun audit-plugin-hook (&rest arguments)
+  (declare (ignore arguments)))
+(eikonal.base:add-hook 'audit-package-hook 'audit-baseline-hook)
+
+(eikonal.package:define-runtime-package "audit-hooks"
+    :description "Hook ownership"
+    :version "1.0"
+    :api-version 1
+    :systems nil
+    :hooks ("AUDIT-PACKAGE-HOOK"))
+(eikonal.package:register-package-lifecycle
+ "audit-hooks"
+ :initialize (lambda (record)
+               (declare (ignore record))
+               (eikonal.base:add-hook 'audit-package-hook 'audit-plugin-hook)))
+(eikonal.package:load-package "audit-hooks")
+(let ((functions (eikonal.base:hook-functions 'audit-package-hook)))
+  (check "加载前用户钩子 + 包钩子都在"
+         (and (member 'audit-baseline-hook functions :test #'eq)
+              (member 'audit-plugin-hook functions :test #'eq))))
+(eikonal.package:unload-package "audit-hooks")
+(let ((functions (eikonal.base:hook-functions 'audit-package-hook)))
+  (check "卸载只摘包新加的回调"
+         (and (member 'audit-baseline-hook functions :test #'eq)
+              (not (member 'audit-plugin-hook functions :test #'eq)))
+         (format nil "~s" functions)))
+(eikonal.base:remove-hook 'audit-package-hook 'audit-baseline-hook)
+
+;;; ---------------------------------------------------------------------------
+;;; 3c. 禁用状态落盘：文件里禁用的包重新登记时仍是禁用
+;;; ---------------------------------------------------------------------------
+
+(let ((file (merge-pathnames "audit-runtime-state.sexp"
+                             (uiop:temporary-directory))))
+  (unwind-protect
+       (progn
+         (ensure-directories-exist file)
+         (with-open-file (out file :direction :output
+                                   :if-exists :supersede
+                                   :if-does-not-exist :create)
+           (format out "(:format 1 :disabled (\"audit-state\"))~%"))
+         (let ((eikonal.package:*runtime-package-state-file* file))
+           (eikonal.package:load-runtime-package-state :file file)
+           (eikonal.package:register-known-package
+            '("audit-state" :description "State persistence" :version "1.0"
+              :api-version 1 :systems nil))
+           (let ((record (eikonal.package:find-runtime-package "audit-state")))
+             (check "状态文件里禁用的包重新登记后仍禁用"
+                    (and record
+                         (not (eikonal.package:package-desc-enabled-p record)))
+                    (format nil "enabled=~s"
+                            (and record
+                                 (eikonal.package:package-desc-enabled-p record)))))
+           (eikonal.package:enable-package "audit-state")
+           (check "启用包会从状态文件里移除"
+                  (not (eikonal.package:runtime-package-state-disabled-p
+                        "audit-state")))
+           (eikonal.package:disable-package "audit-state")
+           (check "禁用包会写进状态文件"
+                  (eikonal.package:runtime-package-state-disabled-p
+                   "audit-state"))))
+    (ignore-errors (delete-file file))
+    (ignore-errors (eikonal.package:load-runtime-package-state))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3d. 命令清理：清单里的命令在卸载时从命令表里摘掉
+;;; ---------------------------------------------------------------------------
+
+(eikonal.editor.base:define-command
+    (com-audit-retire-command :name "Audit retire command"
+                              :command-table eikonal.editor.base::global-table)
+    ()
+  nil)
+(defun audit-command-present-p (command)
+  (let ((found nil))
+    (eikonal.clim:map-over-command-table-commands
+     (lambda (name) (when (eq name command) (setf found t)))
+     'eikonal.editor.base::global-table)
+    found))
+(check "命令清理前命令在全局表里"
+       (audit-command-present-p 'com-audit-retire-command))
+(eikonal.package:define-runtime-package "audit-commands"
+    :description "Command cleanup"
+    :version "1.0"
+    :api-version 1
+    :systems nil
+    :commands ("COM-AUDIT-RETIRE-COMMAND"))
+(eikonal.package:load-package "audit-commands")
+(eikonal.package:unload-package "audit-commands")
+(check "卸载摘掉清单里的命令"
+       (not (audit-command-present-p 'com-audit-retire-command)))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. API 版本与失败状态
+;;; ---------------------------------------------------------------------------
+
+(eikonal.package:define-runtime-package "audit-bad-api"
+    :description "Requires a newer runtime API"
+    :version "1.0"
+    :api-version 999
+    :systems nil)
+
+(let ((condition (handler-case
+                     (progn (eikonal.package:load-package "audit-bad-api") nil)
+                   (eikonal.package:runtime-api-incompatible-error (c) c))))
+  (check "API 版本过高被拒绝"
+         (typep condition 'eikonal.package:runtime-api-incompatible-error))
+  (let ((record (eikonal.package:find-runtime-package "audit-bad-api")))
+    (check "API 拒绝后状态是 :FAILED 且带错误说明"
+           (and (eq (eikonal.package:package-desc-status record) :failed)
+                (eikonal.package:package-desc-error record)))))
+
+(eikonal.package:define-runtime-package "audit-missing-system"
+    :description "Missing ASDF system"
+    :version "1.0"
+    :api-version 1
+    :systems ("eikonal.no.such.system"))
+
+(handler-case
+    (eikonal.package:load-package "audit-missing-system")
+  (error () nil))
+(let ((record (eikonal.package:find-runtime-package "audit-missing-system")))
+  (check "加载失败时状态是 :FAILED 且错误可查"
+         (and (eq (eikonal.package:package-desc-status record) :failed)
+              (eikonal.package:package-desc-error record))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. Markdown 包：加载、模式、文件类型、卸载
+;;; ---------------------------------------------------------------------------
+
+(let ((record (eikonal.package:load-package "markdown")))
+  (check "Markdown 包加载成功"
+         (and (eq (eikonal.package:package-desc-status record) :loaded)
+              (eikonal.package:package-desc-loaded-p record))))
+(check "Markdown 模式登记了"
+       (not (null (eikonal.base:find-mode "markdown-mode"))))
+(check "'.md' 自动选 Markdown 模式"
+       (eq (eikonal.base:find-mode-for-pathname "/tmp/eikonal-audit.md")
+           (eikonal.base:find-mode "markdown-mode")))
+(check "'.markdown' 也自动选 Markdown 模式"
+       (eq (eikonal.base:find-mode-for-pathname "/tmp/eikonal-audit.markdown")
+           (eikonal.base:find-mode "markdown-mode")))
+
+(let ((lines (eikonal.package:runtime-package-summary-lines)))
+  (check "运行时包摘要包含 Markdown 且标为 loaded"
+         (some (lambda (line)
+                 (and (search "markdown" line)
+                      (search "loaded" line)))
+               lines)))
+
+(eikonal.package:unload-package "markdown")
+(check "卸载后 Markdown 模式不再登记"
+       (null (eikonal.base:find-mode "markdown-mode")))
+(check "卸载后 '.md' 不再自动选 Markdown 模式"
+       (null (eikonal.base:find-mode-for-pathname "/tmp/eikonal-audit.md")))
+
+;; 卸载摘掉了模式/文件类型，但 ASDF 代码还在。重新 enable + load 必须强制重放系统，
+;; 否则模式注册回不来。
+(eikonal.package:enable-package "markdown")
+(eikonal.package:load-package "markdown")
+(check "重新启用并加载后 Markdown 模式回来"
+       (and (eikonal.base:find-mode "markdown-mode")
+            (eq (eikonal.base:find-mode-for-pathname "/tmp/eikonal-audit.md")
+                (eikonal.base:find-mode "markdown-mode"))))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 公共 API 包
+;;; ---------------------------------------------------------------------------
+
+(dolist (name '("DEFINE-MODE" "DEFINE-FILE-TYPE" "DEFINE-COMMAND" "BIND-KEY"
+                "FUNDAMENTAL-VIEW" "TEXT-STYLE-FUNCTION"
+                "DEFINE-RUNTIME-PACKAGE" "RUNTIME-API-VERSION"
+                "REGISTER-PACKAGE-LIFECYCLE" "LIST-RUNTIME-PACKAGES"
+                "LOAD-PACKAGE" "UNLOAD-PACKAGE"))
+  (multiple-value-bind (symbol status)
+      (find-symbol name "EIKONAL.API")
+    (check (format nil "eikonal.api 导出 ~a" name)
+           (and symbol (eq status :external)))))
+
+(check "API document codec：Markdown parse/serialize"
+       (let ((source "**bold**"))
+         (string= source
+                  (eikonal.api:document-serialize
+                   (eikonal.api:document-parse source :markdown)
+                   :markdown))))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 界面：M-x 命令与列表正文
+;;; ---------------------------------------------------------------------------
+
+(let ((names (eikonal.editor.base::command-line-names-of-table
+              'eikonal.editor.base::global-table)))
+  (dolist (name '("List themes" "Load theme" "Disable theme" "Describe theme"
+                  "List packages" "Install package" "Load package"
+                  "Unload package" "Delete package" "Upgrade package"
+                  "Describe package" "Set package auto-load mode"))
+    (check (format nil "M-x 里有 ~a" name)
+           (and (member name names :test #'string=) t))))
+
+(let ((text (format nil "~{~a~%~}"
+                      (eikonal.package:package-summary-lines))))
+  (check "包摘要正文有表头与 Markdown"
+         (and (search "Name" text)
+              (search "markdown" text)
+              (search "Version" text)
+              (search "Runtime" text))))
+
+;;; ---------------------------------------------------------------------------
+;;; 8. 公共 API v3：document、渲染器与 face
+;;; ---------------------------------------------------------------------------
+
+(check "runtime-api-version 是 3"
+       (= (eikonal.package:runtime-api-version) 3))
+
+(dolist (name '("DEFFACE" "DEFTHEME" "CUSTOM-THEME-SET-FACES"
+                "THEME-FACE-INK" "THEME-FACE-TEXT-STYLE" "LOAD-THEME"))
+  (multiple-value-bind (symbol status)
+      (find-symbol name "EIKONAL.API")
+    (check (format nil "eikonal.api 导出 ~a" name)
+           (and symbol (eq status :external)))))
+
+(eikonal.api:defface audit-api-face
+  '((t (:foreground "#123456")))
+  "API face audit.")
+(eikonal.api:set-face-attribute :audit-api-face nil :foreground "#654321")
+(check "API v3：包能定义 face、覆盖并取到颜色"
+       (and (equal (eikonal.api:face-foreground :audit-api-face) "#654321")
+            (eikonal.api:theme-face-ink :audit-api-face)))
+
+(dolist (name '("MAKE-TEXT-RUN"
+                "DOCUMENT"
+                "DOCUMENT-INSERT"
+                "DOCUMENT-DELETE"
+                "DOCUMENT-REPLACE"
+                "DOCUMENT-FRAGMENT"
+                "MAKE-DOCUMENT-FRAGMENT"
+                "WITH-DOCUMENT-TRANSACTION"
+                "DOCUMENT-UNDO"
+                "MAKE-SIMPLE-DOCUMENT"
+                "BUFFER-FRAGMENT"
+                "INSERT-FRAGMENT"
+                "BUFFER-DOCUMENT-POSITION"
+                "DOCUMENT-FRAGMENT-ORIGINS"
+                "KILL-RING-ORIGIN"
+                "KILL-RING-CURRENT-ORIGIN"
+                "KILL-RING-ORIGIN-DESCRIPTION"
+                "OPEN-KILL-RING-ORIGIN"
+                "MESSAGE-NODE"
+                "CHAT-SESSION-DOCUMENT"
+                "OPEN-DOCUMENT-WINDOW"
+                "RENDER-CONTEXT"
+                "NODE-METRICS"
+                "RENDER-NODE"
+                "DRAW-DOCUMENT"
+                "DOCUMENT-PARSE"
+                "DOCUMENT-SERIALIZE"
+                "BUFFER-LOCAL-VALUE"
+                "RICH-TEXT-OBJECT"
+                "MATH-FORMULA-OBJECT"
+                "IMAGE-OBJECT"
+                "DOCUMENT-OBJECT-KIND"))
+  (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
+    (check (format nil "eikonal.api 导出 ~a" name)
+           (and symbol (eq status :external)))))
+
+(let ((origin (eikonal.api:make-kill-ring-origin
+               :name "source" :mode "markdown"
+               :start-line 2 :start-column 4
+               :end-line 2 :end-column 9)))
+  (check "API kill 来源可构造并描述"
+         (search "source" (eikonal.api:kill-ring-origin-description origin))))
+
+(let ((document (eikonal.api:make-text-document "ab")))
+  (eikonal.api:document-insert
+   document
+   (eikonal.api:make-document-position 1 0)
+   (list (eikonal.api:make-text-run "c")))
+  (let ((fragment (eikonal.api:document-fragment
+                   document
+                   (eikonal.api:make-document-range
+                    (eikonal.api:make-document-position 0 0)
+                    (eikonal.api:document-end-position document)))))
+    (check "API v2：组装/编辑 document"
+           (equal (eikonal.api:document-plain-text document) "abc")
+           (eikonal.api:document-plain-text document))
+    (check "API v2：切出 fragment 并取纯文本"
+           (string= (eikonal.api:document-fragment-plain-text fragment) "abc")
+           (eikonal.api:document-fragment-plain-text fragment)))
+  (check "API v2：document 级撤销"
+         (and (eikonal.api:document-undo document)
+              (equal (eikonal.api:document-plain-text document) "ab"))
+         (eikonal.api:document-plain-text document)))
+
+(eikonal.package:load-package "rich-text")
+(eikonal.package:load-package "image")
+(eikonal.package:load-package "math")
+(let ((rich (eikonal.rich-text:make-rich-text "x" :ink :red))
+      (image (eikonal.image:make-image "missing.png" :alt "alt")))
+  (check "富文本对象继承内置 rich-text-object 并回答 :RICH-TEXT"
+         (and (typep rich 'eikonal.document:rich-text-object)
+              (eq (eikonal.document:document-object-kind rich) :rich-text)))
+  (check "图片对象继承内置 image-object 并回答 :IMAGE"
+         (and (typep image 'eikonal.document:image-object)
+              (eq (eikonal.document:document-object-kind image) :image)))
+  (let ((formula (make-instance 'eikonal.math:formula)))
+    (check "公式对象继承内置 math-formula-object 并回答 :MATH-FORMULA"
+           (and (typep formula 'eikonal.document:math-formula-object)
+                (eq (eikonal.document:document-object-kind formula)
+                    :math-formula)))))
+
+;;; 运行时 API 边界：内置对象包必须声明 eikonal.api，不得再依赖 editor.base /
+;;; eikonal.base 内部系统。Cluffer 仍是 rich-text 直接使用的缓冲区数据结构。
+(dolist (name '("eikonal.math" "eikonal.rich-text" "eikonal.image" "eikonal.markdown"))
+  (let ((deps (asdf:system-depends-on (asdf:find-system name))))
+    (check (format nil "~a 依赖公共 API" name)
+           (member "eikonal.api" deps :test #'string=)
+           deps)
+    (check (format nil "~a 不依赖编辑器内部系统" name)
+           (not (intersection deps '("eikonal.editor.base" "eikonal.base")
+                              :test #'string=))
+           deps)))
+
+(format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(format t "~&@@@ DONE~%")
+(finish-output)

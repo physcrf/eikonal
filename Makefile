@@ -1,0 +1,27 @@
+# Convenience entry points.  The real gate is dev/check-all.sh; this file only
+# gives humans and local hooks one command per scope.
+
+SHELL := /bin/bash
+
+.PHONY: check audit test workspace style clean
+
+# Fast: style + eikonal dependency closure + build.
+check: style
+	./dev/check-all.sh
+
+# Full eikonal gate: check + 19 headless audits.
+audit:
+	./dev/check-all.sh --full
+
+# Integration check: also loads the whole eikonal.harness core/host umbrellas.
+workspace:
+	./dev/check-all.sh --workspace
+
+style:
+	python3 tools/check-style.py --tracked
+
+# ASDF users can also run: (asdf:test-system "eikonal.editor").
+test: audit
+
+clean:
+	rm -rf _eikonal-fasl/user-cache

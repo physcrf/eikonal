@@ -1,4 +1,5 @@
 (defsystem "eikonal.chat.harness"
+  :license "BSD"
   ;; 把 eikonal.harness 接成聊天后端：回合那一套走 `eikonal.harness.boot.turn`，装哪棵树可选
   ;; minimal / standard 两档（见 HARNESS.LISP 文件头）。它**不在默认构建里**：装 harness 那棵树
   ;; 要拉进它的一大批依赖，只有要真连模型时才加载（(asdf:load-system "eikonal.chat.harness")）；

@@ -10,8 +10,8 @@ TeX 盒（hlist / vlist），最后交给渲染器输出 SVG。
 因此引擎内部的宽度、高度、深度、间距（mu）、位移都与真实 TeX 在数值上可比、
 可核对。
 
-> 本 README 是项目的整体概览。逐条 API、每个导出符号与 tex.web 的对应关系见
-> [`API.md`](API.md)。
+> 本 README 是项目的整体概览。逐符号 API 以 `src/package.lisp` 的导出清单与
+> docstring 为准；模块与 tex.web 的对照见下表。
 
 ## 设计原则
 
@@ -174,7 +174,7 @@ sbcl --non-interactive --load examples/render-svgs.lisp
 sbcl --non-interactive --eval '(asdf:test-system :eikonal.typesetting)'
 ```
 
-七套件，全部通过时共 **639 项检查 / 0 失败**：
+七套件全部通过：
 
 | 套件 | 内容 |
 |------|------|
@@ -207,7 +207,6 @@ src/            引擎源码（见上方模块表）
 test/           七套测试与共享 fixtures
 tools/          渲染、对照与代码生成脚本；自携字体
 examples/       render-svgs.lisp + 生成的 output/ 画廊
-API.md          逐条 API 与 tex.web 对照
 typesetting.asd 系统与测试子系统的 ASDF 定义
 tex.web         参考材料（Knuth TeX 源码，未纳入版本控制）
 ```
@@ -221,10 +220,10 @@ tex.web         参考材料（Knuth TeX 源码，未纳入版本控制）
 ## 状态
 
 数学排版核心（样式、盒打包、定界符、间距、上下标/分数/根号/重音/算子、
-`\left...\right`、矩阵、二项式）已实现并通过 639 项检查；37 条快照与真实 TeX
-逐值对齐，示例可导出 SVG 并进一步转 PDF/PNG。文本模式排版、断行与页面构建
-不在当前范围内。
+`\left...\right`、矩阵、二项式）已实现；37 条快照与真实 TeX 逐值对齐，示例可导出
+SVG 并进一步转 PDF/PNG。测试项数以 `asdf:test-system :eikonal.typesetting` 的输出为准。
+文本模式排版、断行与页面构建不在当前范围内。
 
 ## 许可
 
-MIT（见 `typesetting.asd`）。
+MIT（见 `LICENSE` 与 `typesetting.asd`）。

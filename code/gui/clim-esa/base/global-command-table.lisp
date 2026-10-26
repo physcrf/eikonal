@@ -45,3 +45,6 @@
      :gesture :decrease-font-size)
     (object)
   '(:smaller))
+
+;; 系统剪贴板里的纯文本粘到点上；C-y 仍是 kill ring，避免抢 Emacs 的 yank。
+(tbl:set-key 'com-paste-clipboard 'global-table '((#\y :control :meta)))

@@ -114,7 +114,7 @@
     ((null (frame-chat-session frame))
      ;; 会话还没挂上（布局早期/异常路径）：也用当前目录和默认后端撑住 info，
      ;; 不写「写一条给 AI」那种占位提示 —— 用户要的是目录 + 模型。
-     (let ((session (chat:chat-session-for-anchor
+     (let ((session (eikonal.chat:chat-session-for-anchor
                      (uiop:ensure-directory-pathname (uiop:getcwd)))))
        (format pane "~a" (chat-directory-and-model-line pane session))))
     ((frame-editor-visible-p frame)
@@ -402,6 +402,8 @@ scroller，父级永远是 viewport。"
                      :documentation "为真时右侧编辑区可见；NIL 时聊天面板铺满整幅。")
    (chat-visible-p :accessor frame-chat-visible-p :initform t
                    :documentation "为真时左侧聊天列可见；NIL 时编辑区铺满整幅（编辑区里按 Escape 关掉它）。")
+   (help-full-window-p :accessor frame-help-full-window-p :initform nil
+                       :documentation "帮助页临时占满整窗：聊天列不拆树，只在几何上压成 0 宽。")
    ;; 上一次布局用的窗口 (宽 高)：窗口被窗口管理器缩放时按它判断尺寸是否真变了
    ;; （见 WINDOWS.LISP 的 ON-WINDOW-RESIZE）。:MOVED 那类事件很频繁，每次都全量重排会拖慢拖动。
    (window-size :accessor frame-window-size
@@ -598,6 +600,9 @@ scroller，父级永远是 viewport。"
   ;; 这个 frame 上的布局引擎摆放不一致，不能只靠它）。
   (eikonal.clim:layout-frame frame *window-width* *window-height*)
   (layout-after-change frame)
+  ;; 初始化文件里可能已经 (load-theme ...)；EIKONAL_THEME 也要在开窗前读。把当前主题
+  ;; 落到刚布好的窗格上，深色主题从第一帧起就是深底。
+  (ignore-errors (apply-theme-to-frame frame))
   (let* ((pane (eikonal.clim:find-pane-named frame 'stuff))
          (clim-view (eikonal.clim:stream-default-view pane))
          (entry (eikonal.view clim-view)))
@@ -720,7 +725,7 @@ Only reads: see EIKONAL.CHAT's EDITOR-BRIDGE.  TEXT is BUFFER-AI-TEXT, so an
 object-bearing buffer is shown as its runnable document form rather than the
 printed `#<FORMULA …>`.
 "
-  (chat:make-editor-bridge
+  (eikonal.chat:make-editor-bridge
    :list-buffers (lambda ()
                    (mapcar (lambda (buffer)
                              (editor-buffer-description buffer frame))
@@ -739,16 +744,37 @@ printed `#<FORMULA …>`.
    :replace-text (lambda (designator old new)
                    (editor-replace-text-in-frame designator old new))))
 
+(defun run-package-startup ()
+  "跑包系统的启动钩子（`PACKAGE-STARTUP`）；没有包系统就什么都不做，返回 T。
+
+FIND-SYMBOL 的第二个参数是**包指示符**：包不存在时它会直接报 PACKAGE-DOES-NOT-EXIST，
+而不是答 NIL。核心编辑器本来就不加载包系统（见 DEV/CHECK-STRUCTURE.LISP），所以先
+FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
+「The name "EIKONAL.PACKAGE" does not designate any package」）。"
+  (let* ((package (find-package "EIKONAL.PACKAGE"))
+         (startup (and package (find-symbol "PACKAGE-STARTUP" package))))
+    (when (and startup (fboundp startup))
+      (handler-case (funcall startup)
+        (error (condition)
+          (warn "包启动初始化失败：~a" condition))))
+    t))
+
 (defun eikonal (&key new-process (process-name "Eikonal"))
   ;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：在造 frame 之前读，配置才来得及生效。
   ;; 里面可以设凭据、改键表等；出错只报告不挡启动（见 init-file.lisp）。
   (load-init-file)
+  ;; 初始化文件可以自己 (load-theme ...)；EIKONAL_THEME 是启动时的环境入口，放在
+  ;; init-file 之后读，环境变量因此能盖过配置文件里的默认主题。
+  (load-configured-theme)
+  ;; 包系统只在 EIKONAL_PACKAGES=1 等按需场景下存在。它自己决定 selected/all/none，
+  ;; 单个包加载失败只 warn，不挡编辑器启动。
+  (run-package-startup)
   ;; 把上次的会话接回来（见 code/chat/store.lisp）。放在这儿的理由：初始化文件已经读完，
   ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 harness，恢复
   ;; 出来的会话才接得上真后端。文件不在/读不动都当没有，不挡启动。
-  (chat:chat-store-load)
+  (eikonal.chat:chat-store-load)
   ;; 日常保存按会话分文件；旧版单文件只在退出时镜像一次（见 CHAT:SHUTDOWN-CHAT）。
-  (setf chat::*chat-store-write-legacy-p* nil)
+  (setf eikonal.chat::*chat-store-write-legacy-p* nil)
   ;; 上次退出时窗口在屏幕上的位置（见 window-position.lisp）：分两道摆。先交给 frame 的
   ;; 几何槽 `:LEFT` / `:TOP`，让窗口**显示时就靠近**目标位置；再由窗口位置那一层在窗口
   ;; 显示出来后精确摆一次。只走几何槽会被窗口管理器按标题栏加一道偏移，每重启一次就往下漂
@@ -763,7 +789,7 @@ printed `#<FORMULA …>`.
                      (eikonal.clim:make-application-frame 'eikonal))))
       ;; 让模型能读到/改**没落盘**的缓冲区。多窗口时按会话找 frame，全局那只作回落。
       (let ((bridge (editor-bridge-for-frame frame)))
-        (setf chat:*editor-bridge* bridge)
+        (setf eikonal.chat:*editor-bridge* bridge)
         (note-editor-bridge frame bridge)
         (install-editor-bridge-selector))
       (flet ((run ()
@@ -773,7 +799,7 @@ printed `#<FORMULA …>`.
                ;; 拖动时按秒节流，最后一下可能还没落盘（见 FLUSH-WINDOW-POSITION）。
                (unwind-protect (eikonal.clim:run-frame-top-level frame)
                  (flush-window-position)
-                 (chat:shutdown-chat))))
+                 (eikonal.chat:shutdown-chat))))
         (if new-process
             (eikonal.clim.sys:make-process #'run :name process-name)
             (run))))))

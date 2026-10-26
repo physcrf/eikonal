@@ -38,3 +38,7 @@ __pycache__/
 .e2e-*.lisp
 .sandbox-tree-check.lisp
 .live-now.png
+
+# 本地 ASDF 缓存与探针产物（只保留占位文件）
+/_eikonal-fasl/*
+!/_eikonal-fasl/.keep

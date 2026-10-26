@@ -50,7 +50,7 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
   (let* ((name (symbol-name command))
          (size (length name)))
     (string-downcase
-     (if (and (>= size 4) (string= "COM-" name :end2 4))
+     (if (and (>= size 4) (string-equal "COM-" name :end2 4))
          (subseq name 4)
          name))))
 
@@ -97,7 +97,7 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
   "是否已经尝试读过保存文件；第一次 M-x 时读。")
 
 (defvar *smex-save-file*
-  (merge-pathnames +smex-file-name+ (chat:chat-state-directory))
+  (merge-pathnames +smex-file-name+ (eikonal.chat:chat-state-directory))
   "历史与计数的保存路径；审计会把它绑到临时文件。")
 
 (defun smex-load (&optional (path *smex-save-file*))
@@ -393,11 +393,23 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
 (defparameter +smex-overlay-border-ink+ (eikonal.clim:make-gray-color 0.70)
   "浮层外框的颜色；白底上要看得见，又别抢候选的字。")
 
+(defun smex-overlay-border-ink ()
+  (or (ignore-errors (theme:face-ink :completion-overlay-border :foreground nil))
+      +smex-overlay-border-ink+))
+
 (defparameter +smex-overlay-selected-ink+ (eikonal.clim:make-rgb-color 0.86 0.92 1.00)
   "选中那一行的浅蓝底（和聊天里用户气泡同一档的浅蓝）。")
 
+(defun smex-overlay-selected-ink ()
+  (or (ignore-errors (theme:face-ink :completion-overlay-selected :background nil))
+      +smex-overlay-selected-ink+))
+
 (defparameter +smex-overlay-key-ink+ (eikonal.clim:make-gray-color 0.45)
   "候选右边那个按键提示的灰。")
+
+(defun smex-overlay-key-ink ()
+  (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+      +smex-overlay-key-ink+))
 
 (defvar *smex-overlay* nil
   "正在显示的候选浮层；没有 M-x 时为 NIL。同一时刻只会有一层（M-x 是命令循环里的一条命令）。")
@@ -489,7 +501,7 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
                          +smex-overlay-row-gap+)))
     ;; 外框：只画一圈 1 像素，底色由 WINDOW-CLEAR 铺白。
     (eikonal.clim:with-drawing-options
-        (pane :ink +smex-overlay-border-ink+ :line-thickness 1)
+        (pane :ink (smex-overlay-border-ink) :line-thickness 1)
       (eikonal.clim:draw-rectangle* pane 0 0 (max 0 (1- width)) (max 0 (1- height))
                                     :filled nil))
     ;; 第一行：查询与计数，照迷你缓冲的读法；候选列表从第二行开始。
@@ -519,13 +531,13 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
                                    (- width +smex-overlay-padding+ count-width)
                                    prompt-y
                                    :align-y :center
-                                   :ink +smex-overlay-key-ink+))))
+                                   :ink (smex-overlay-key-ink)))))
     (if (zerop count)
         (eikonal.clim:draw-text* pane "[没有匹配]" name-x
                                  (+ first-row-y
                                     (floor +smex-overlay-row-height+ 2))
                                  :align-y :center
-                                 :ink +smex-overlay-key-ink+)
+                                 :ink (smex-overlay-key-ink))
         (multiple-value-bind (start end)
             (smex-overlay-range count selected scroll)
           (loop for index from start below end
@@ -534,15 +546,17 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
                                   (+ +smex-overlay-row-height+
                                      +smex-overlay-row-gap+)))
                 for candidate = (nth index candidates)
-                for name = (smex-candidate-name candidate)
+                ;; 画的时候再从命令符号归一化一次：候选名/历史即使被旧数据污染，
+                ;; M-x 里也绝不显示 com- 前缀。
                 for command = (smex-candidate-command candidate)
+                for name = (smex-command-name command)
                 for key = (smex-command-key-string
                            command (smex-overlay-command-table pane))
                 do (progn
                      (when (= index selected)
                        ;; 选中行：浅蓝底 + 左边一条蓝杠。
                        (eikonal.clim:with-drawing-options
-                           (pane :ink +smex-overlay-selected-ink+)
+                           (pane :ink (smex-overlay-selected-ink))
                          (eikonal.clim:draw-rectangle*
                           pane 1 row-y (max 1 (1- width))
                           (+ row-y +smex-overlay-row-height+)
@@ -574,7 +588,7 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
                             (- width +smex-overlay-padding+ key-width)
                             (+ row-y (floor +smex-overlay-row-height+ 2))
                             :align-y :center
-                            :ink +smex-overlay-key-ink+))))))))
+                            :ink (smex-overlay-key-ink)))))))))
     (finish-output pane)))
 
 (defun smex-overlay-parent (frame)

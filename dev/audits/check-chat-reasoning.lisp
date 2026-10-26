@@ -177,9 +177,9 @@
                   (eikonal.chat:make-chat-message
                    :assistant "boom" :kind :tool-result :error-p t)))
            eikonal.clim:+red+))
-(check "折叠框配色：普通过程串是折叠灰（比正文淡、比原来的 +GRAY+ 深，见 +CHAT-FOLD-INK+）"
+(check "折叠框配色：普通过程串是折叠灰（主题 shadow face，回退 +CHAT-FOLD-INK+）"
        (eq (eikonal.editor.base::chat-fold-item-ink (list (reasoning "想")))
-           eikonal.editor.base::+chat-fold-ink+))
+           (eikonal.editor.base::chat-fold-ink)))
 
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

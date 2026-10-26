@@ -1,4 +1,5 @@
 (defsystem "eikonal.syntax.fundamental"
+  :license "BSD"
   :depends-on ("eikonal.cluffer"
                "eikonal.base")
   :serial t

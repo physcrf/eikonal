@@ -1,0 +1,138 @@
+# 聊天
+
+> 状态：current；最后核对：2026-10-25。
+
+> 2026-10-25。聊天模型、窗格、后端与按键。迁移设计稿归档在
+> [history/chat-transcript-design.md](history/chat-transcript-design.md)；状态见
+> [status.md](status.md)。
+
+## 0. 一句话
+
+**每个目录/文件对象挂一条 AI 会话；对话区是唯一的聊天窗格，按 document 视图显示，
+排版沿用富文本/折叠外观。** 模型与后端协议在 `eikonal.chat`，界面在
+`code/gui/clim-esa/chat/`。
+
+## 1. 分层
+
+| 系统/目录 | 职责 |
+| --- | --- |
+| `eikonal.chat`（`code/chat/`） | 会话、消息、锚点、后端协议、Markdown、折叠、落盘、看门狗 |
+| `eikonal.chat.harness`（`code/chat/harness/`） | 把隔壁 harness 同进程接成后端（可选） |
+| `eikonal.editor` 的 `chat/` | 窗格、输入框、状态行、命令表、渲染 |
+| `eikonal.api` | 导出 `message-node` / `chat-session-document` / Markdown codec |
+
+`eikonal.chat` 不认识 CLIM，也不认识 harness；后端在加载时自己登记。
+
+## 2. 对象与锚点
+
+- 每个目录/文件是一个对象；聊天以对象的锚点目录为工作目录。
+- 同一锚点共享一条会话；文件对象优先取最靠根的已有会话祖先目录。
+- 开新对话不删旧会话；会话落盘在状态目录（`EIKONAL_STATE_DIR`）。
+- 随回合带给模型的只有**当前页面正文**，且只在它跟盘上那份不一样时带；别的标签页不传。
+
+## 3. 对话区
+
+- **唯一聊天窗格**：`CHAT-TRANSCRIPT-BUFFER-PANE`。旧的独立消息面板已删。
+- **document 视图是唯一的视图**（旧的分页富文本视图已于 2026-10-26 删除）：消息是
+  `message-node`，整个会话投影成 `simple-document`；按像素滚动、字符级选区，默认跟随
+  底部。
+- **跟底只有一个开关**：`CHAT-TRANSCRIPT-DOCUMENT-FOLLOW-P`。发消息、追加新内容（带
+  `:FOLLOW T` 的刷新）、状态行那个 `↓` 都会把它重新置上；滚轮往上翻、方向键把光标挪出
+  可视区才停。别只复位旧的 `CHAT-TRANSCRIPT-BUFFER-SCROLL` —— 那是分页视图的偏移，
+  document 模式不看它（2026-10-26 之前就是这样，翻上去一次之后再也不跟底）。
+- **底边只画整行**：可见行按「页区下沿」筛，跨过下边距的行不画，整段内容再裁在页区
+  里。所以下边距永远是白的，不会出现半行文字或卡片边框的「顶上一点」（用户
+  2026-10-26 报的「末行下面一条很细的残线」）。
+- 显示层复用上一版富文本/折叠排版：正式回答铺开；思考/工具调用/工具结果折成
+  「图标 + 标题 · 摘要」一行；Markdown 标题/加粗/斜体/行内代码/链接/列表/引用/
+  分隔线/代码卡/表格；用户消息右侧淡蓝气泡 + `HH:MM`；报错红、折叠灰。
+- `M-x show-chat-document` 把当前会话开成独立的 document 窗口；它和主面板共享会话
+  与选择状态。
+- 缓冲区 `*chat-transcript-pane*` 只是文本来源；光标/选区/折叠是窗格视图状态，
+  不是 cluffer 光标。
+
+### 3.1 光标 / 选区 / 折叠
+
+- `↑`/`↓` 逐行、`←`/`→` 逐字；`Shift+方向键` 扩展选区，
+  鼠标左键落光标、拖动选字。
+- `C-c C-w` 复制选区（无选区复制当前行），`C-x h` 全选，`Tab` 翻光标下的折叠，
+  `Escape` 先取消选区、没有选区时回输入框。
+- `C-s` / `C-r` 字面量增量搜索：输入框有字搜输入框，空着搜对话历史；document 模式下
+  选中命中的消息并高亮子串。
+- `C-x t` 全部展开/收起；`C-c C-u/n/e` 翻页；`C-c C-c` 请求打断回合。
+- 过程消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折叠：思考、工具调用、工具结果折；
+  助手正文、用户消息、模型提问、报错/打断/系统消息不折。
+
+## 4. 输入框与状态行
+
+- 输入框是一块真文本窗格（不是迷你缓冲）：点它或 `C-M-R` 进入，光标/退格/移动/
+  多行走编辑器现成命令，`Return` 发送。
+- 高度固定（三行 + 8px）；`Escape` 开/收编辑区，编辑区里 `Escape` 开/收聊天面板；
+  `M-方向键` 在输入框、对话区、编辑区之间搬焦点。
+- 顶部是 **AI 状态栏**（身份 / 模式 / 运行状态 / 子代理 / 后台任务），替代菜单栏；
+  底部 info 行写聊天目录 + 模型名 + 思考强度。
+- 对话区底部一行状态：计时 / token 用量 / 回到底部；跑着时鲸鱼逐帧动画。
+
+## 5. 后端
+
+| 后端 | 说明 |
+| --- | --- |
+| 假后端 | 默认，不发任何请求；用于界面开发与审计 |
+| `eikonal.chat.harness` | 同进程调 harness `boot/turn`；加载时自己登记 |
+
+- `EIKONAL_CHAT=1`（默认）加载 harness；`EIKONAL_CHAT=0` 不加载。
+- `EIKONAL_CHAT_PROFILE=minimal`：单工具问答树，不会自动继续。
+- `EIKONAL_CHAT_PROFILE=standard`（默认）：文件、shell、搜索、技能、plan/goal、
+  goal-round-driver；回合结束后可自动继续。
+- 凭据：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` > `~/.dsh/.env`；
+  `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
+- 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
+  0.3 秒轮询落盘行；看门狗检测停滞。
+
+## 6. 按键
+
+| 按键 | 作用 |
+| --- | --- |
+| `C-x e` | 开关编辑区（收着时字进输入框） |
+| `C-M-R` | 聚焦输入框 |
+| `C-c C-p` | 聚焦对话区 |
+| `C-c C-w` | 复制选区/当前行 |
+| `C-x h` | 全选对话 |
+| `Tab` | 翻当前折叠 |
+| `C-x t` | 全部展开/收起 |
+| `C-c C-u` / `C-c C-n` / `C-c C-e` | 上翻 / 下翻 / 回到底部 |
+| `C-c C-c` | 打断回合 |
+| `C-c C-m` | 把整段会话按 Markdown 复制到 kill ring |
+| `C-s` / `C-r` | 增量搜索 |
+| `Escape` | 取消选区 / 回输入框 |
+
+## 7. 已知边界
+
+- 长会话**首帧**仍是线性的（800 条 / 96 万字约 0.8 秒，1600 条约 1.5 秒）；
+  收尾追加与滚动已增量：同一视图第二次重画约 10–55ms，追加一条约 25–70ms。
+  基准见 [`dev/tools/bench-chat-layout.lisp`](../dev/tools/bench-chat-layout.lisp)。
+- 折叠/选择仍有一部分建在旧视图坐标上，未完全迁到节点坐标。
+- 关会话时真拆 agent、空闲回收有手动入口；后台线程的生命周期仍在打磨。
+- 聊天输入框的整段替换走 document 写路径；直接编辑仍走 Cluffer 回落。
+
+## 8. 输入法手工验证
+
+`check-ime` 只覆盖合成事件；真输入法按下面步骤验（本机已装 fcitx5）：
+
+1. `fcitx5 -d`（或桌面环境自带的 fcitx5）；`fcitx5-remote` 应返回状态。
+2. `./run.sh`，`C-M-R` 聚焦聊天输入框。
+3. 切到拼音，输入 `nihao`：候选窗应贴着输入光标，组合串在输入框里带下划线，
+   `空格` 上屏后正文变成「你好」；`Esc` 取消组合不应留下字符。
+4. 同一个流程在编辑区再验一次；`C-M-y` 可把系统剪贴板的纯文本粘回。
+
+> 2026-10-26 在 Xvfb + fcitx5 上试过：`XIM_SERVERS` 已注册为 fcitx（并强制
+> `--enable=pinyin`、Ctrl+Space 切换），SDL2 实际收到的仍是字面 `nihaospace`，
+> 没有组合/上屏。真 IME 仍未通过；下一步查 SDL 的 XIM/DBus 前端或 fcitx 的客户端
+> 连接，不要只依赖合成事件。
+
+## 9. 相关文档
+
+- [history/chat-transcript-design.md](history/chat-transcript-design.md)：迁移设计稿
+- [architecture.md](architecture.md)：聊天在整体架构中的位置
+- [status.md](status.md)：当前缺口
+- [../dev/audits/README.md](../dev/audits/README.md)：聊天相关审计

@@ -45,7 +45,7 @@
 ;;; 扩展入口目前是空壳（语言支持已从树里去掉）：它不该拉进任何东西，
 ;;; 公式这种"想要才要"的显示扩展更不在列表里。
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.extensions" :silent t))
+  (ql:quickload "eikonal.package" :silent t))
 (check "扩展入口是空壳：不加载 typesetting"
        (not (system-loaded-p "eikonal.typesetting"))
        (format nil "typesetting 已加载 = ~a" (system-loaded-p "eikonal.typesetting")))

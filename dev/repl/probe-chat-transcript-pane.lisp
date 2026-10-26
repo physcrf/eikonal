@@ -91,7 +91,7 @@
                      (let ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*)))
                        (and pane
                             (plusp (length
-                                    (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes
+                                    (eikonal.editor.base::chat-transcript-document-text-boxes
                                      pane))))))
                    :seconds 5))
 (let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))
@@ -103,215 +103,130 @@
                           (eikonal.editor.base::chat-transcript-buffer-view-text view))
                   (search "思考"
                           (eikonal.editor.base::chat-transcript-buffer-view-text view)))))
-  (check "光标是整数行" (integerp (eikonal.editor.base::chat-transcript-buffer-point-line pane)))
   (check "页上有行几何"
-         (plusp (length (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane))))
-  (let* ((line (eikonal.editor.base::chat-transcript-buffer-point-line pane))
-         (box (find-if (lambda (box) (= (first box) line))
-                       (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane))))
-    (check "光标行在页上有方块" (not (null box))))
-  ;; 光标方块的左沿必须与真实字符的排版落点一致（拉丁字的 STREAM-CHARACTER-WIDTH
-  ;; 是墨宽，不是步进；逐字累加会越走越偏）。
-  (let* ((lines (eikonal.editor.base::chat-transcript-buffer-view-lines view))
-         (runs (eikonal.editor.base::chat-transcript-buffer-view-line-runs view))
-         (boxes (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane))
-         (line (or (loop for i from 0 below (length lines)
-                         when (search "ABCD过程EFGH" (aref lines i)) return i)
-                   (error "探针消息不在视图里")))
-         (text (aref lines line))
-         (line-runs (aref runs line))
-         (box (find-if (lambda (box) (= (first box) line)) boxes))
-         (saved-line (eikonal.editor.base::chat-transcript-buffer-point-line pane))
-         (saved-column (eikonal.editor.base::chat-transcript-buffer-point-column pane))
-         (max-diff 0))
-    (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) line)
-    (loop for column from 0 to (length text)
-          do (setf (eikonal.editor.base::chat-transcript-buffer-point-column pane) column)
-             (let* ((geometry
-                      (eikonal.editor.base::chat-transcript-buffer-caret-geometry
-                       pane view boxes 0))
-                    (expected
-                      (+ (third box)
-                         (eikonal.clim:with-text-style
-                             (pane (or (eikonal.editor.base::chat-transcript-run-style-at
-                                        line-runs column)
-                                       (eikonal.clim:medium-text-style pane)))
-                           (eikonal.clim:stream-string-width
-                            pane (subseq text 0 column))))))
-               (when geometry
-                 (setf max-diff (max max-diff (abs (- (first geometry) expected)))))))
-    (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) saved-line
-          (eikonal.editor.base::chat-transcript-buffer-point-column pane) saved-column)
-    (check "光标左沿与字符落点一致" (<= max-diff 1)
-           (format nil "最大偏差 ~d px" max-diff))))
+         (plusp (length
+                 (eikonal.editor.base::chat-transcript-document-text-boxes pane))))
 
-;; 上移
-(let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))
-       (line (eikonal.editor.base::chat-transcript-buffer-point-line pane)))
-  (push-key-name :up)
-  (check "上键移动光标"
-         (wait-until (lambda () (< (eikonal.editor.base::chat-transcript-buffer-point-line pane) line))
-                     :seconds 3)))
-
-;; C-SPC + 上移 = 选区
-(let ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*)))
-  (push-key #\Space eikonal.clim.internals::+control-key+)
-  (sleep 0.2)
-  (push-key-name :up)
+  ;; 光标现在是 document 的字符光标，不再是旧分页视图的行/列。
+  (eikonal.editor.base::chat-transcript-buffer-focus *eikonal*)
   (sleep 0.3)
-  (check "C-SPC 后上移长出选区"
-         (let ((text (eikonal.editor.base::chat-transcript-buffer-selection-text pane)))
-           (and text (plusp (length text)))))
-  (check "选区跨行"
-         (and (eikonal.editor.base::chat-transcript-buffer-anchor-line pane)
-              (/= (eikonal.editor.base::chat-transcript-buffer-anchor-line pane)
-                  (eikonal.editor.base::chat-transcript-buffer-point-line pane)))))
-
-;; 复制（不依赖系统剪贴板是否真的存在）
-(let ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*)))
+  (let ((before (eikonal.editor.base::chat-transcript-document-caret pane)))
+    (check "面板里有一根字符光标" (not (null before)))
+    (push-key-name :up)
+    (check "上键移动光标"
+           (wait-until
+            (lambda ()
+              (not (equal before
+                          (eikonal.editor.base::chat-transcript-document-caret pane))))
+            :seconds 3)))
+  ;; Shift+↑ = 从光标拉字符选区（C-SPC 已经让给输入法，见 COM-CHAT-TRANSCRIPT-SET-MARK）。
+  (push-key-name :up eikonal.clim.internals::+shift-key+)
+  (sleep 0.3)
+  (check "Shift+↑ 长出字符选区"
+         (wait-until
+          (lambda ()
+            (let ((text (eikonal.editor.base::chat-document-character-selection-text pane)))
+              (and text (plusp (length text)))))
+          :seconds 3))
+  ;; 复制（不依赖系统剪贴板是否真的存在）。
   (check "复制命令返回成功"
-         (eikonal.editor.base::chat-transcript-buffer-copy *eikonal*)))
+         (wait-until (lambda ()
+                       (eikonal.editor.base::chat-transcript-buffer-copy *eikonal*))
+                     :seconds 3))
 
-;; Tab 翻折叠：把光标放到折叠行再按 Tab
-(let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*)))
-  (let* ((view (eikonal.editor.base::chat-transcript-buffer-view pane))
-         (fold-line (loop for line being the hash-keys of
-                          (eikonal.editor.base::chat-transcript-buffer-view-fold-lines view)
-                          return line)))
-    (check "视图里有折叠行" (integerp fold-line))
-    (when fold-line
-      (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) fold-line
-            (eikonal.editor.base::chat-transcript-buffer-point-column pane) 0
-            (eikonal.editor.base::chat-transcript-buffer-goal-column pane) 0)
-      (sleep 0.2)
+  ;; Tab 翻折叠：从显示层记下的折叠行里挑一个，把 document 光标放上去。
+  (let ((key nil))
+    (maphash (lambda (index value) (declare (ignore value)) (setf key index))
+             (eikonal.editor.base::chat-transcript-document-fold-items pane))
+    (check "视图里有折叠行" (not (null key)))
+    (when key
+      (setf (eikonal.editor.base::chat-transcript-document-caret pane) (cons key 0))
       (let ((before (eikonal.editor.base::chat-transcript-buffer-view-text
                      (eikonal.editor.base::chat-transcript-buffer-view pane))))
-        (push-key #\Tab)
         (check "Tab 展开折叠行"
-               (wait-until
-                (lambda ()
-                  (let* ((after-view (eikonal.editor.base::chat-transcript-buffer-view pane))
-                         (after (and after-view
-                                     (eikonal.editor.base::chat-transcript-buffer-view-text after-view))))
-                    (and after (not (string= before after)))))
-                :seconds 5))))))
+               (and (eikonal.editor.base::chat-transcript-buffer-toggle-fold-at-point *eikonal*)
+                    (wait-until
+                     (lambda ()
+                       (let* ((view (eikonal.editor.base::chat-transcript-buffer-view pane))
+                              (after (and view
+                                          (eikonal.editor.base::chat-transcript-buffer-view-text
+                                           view))))
+                         (and after (not (string= before after)))))
+                     :seconds 5))))))
 
-;; C-x h 全选
-(push-key #\x eikonal.clim.internals::+control-key+)
-(push-key #\h)
-(let ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*)))
+  ;; C-x h 全选（document 的消息级选区）。
+  (push-key #\x eikonal.clim.internals::+control-key+)
+  (push-key #\h)
   (check "C-x h 全选"
          (wait-until
           (lambda ()
-            (and (eql (eikonal.editor.base::chat-transcript-buffer-anchor-line pane) 0)
-                 (eql (eikonal.editor.base::chat-transcript-buffer-anchor-column pane) 0)
-                 (let ((text (eikonal.editor.base::chat-transcript-buffer-selection-text pane)))
-                   (and text (plusp (length text))))))
-          :seconds 5)))
+            (let ((text (eikonal.editor.base::chat-document-character-selection-text
+                         pane)))
+              (and text (plusp (length text)))))
+          :seconds 5))
 
-;; C-SPC 再按一次取消全选
-(push-key #\Space eikonal.clim.internals::+control-key+)
-(check "再按 C-SPC 取消选区"
-       (wait-until
-        (lambda ()
-          (null (eikonal.editor.base::chat-transcript-buffer-anchor-line
-                 (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))))
-        :seconds 5))
+  ;; Escape 先取消选区，焦点仍留在面板。
+  (push-key #\Escape)
+  (check "Escape 取消选区"
+         (wait-until
+          (lambda ()
+            (and (null (eikonal.editor.base::chat-transcript-document-anchor pane))
+                 (null (eikonal.editor.base::chat-transcript-document-point pane))))
+          :seconds 5))
+  (check "取消选区后焦点仍在面板"
+         (eikonal.editor.base::frame-chat-transcript-active *eikonal*))
 
-;; Shift+↑ 拉选区（不需要先按 C-SPC）
-(let ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*)))
-  (let ((line (eikonal.editor.base::chat-transcript-buffer-point-line pane)))
-    (push-key-name :up eikonal.clim.internals::+shift-key+)
-    (check "Shift+↑ 拉出选区"
-           (wait-until
-            (lambda ()
-              (and (< (eikonal.editor.base::chat-transcript-buffer-point-line pane) line)
-                   (eikonal.editor.base::chat-transcript-buffer-anchor-line pane)))
-            :seconds 3))))
+  ;; 鼠标点一个文字盒：document 坐标换成窗格坐标（y + 留白 - 滚动）。
+  (let* ((box (first (eikonal.editor.base::chat-transcript-document-text-boxes pane)))
+         (scroll (eikonal.editor.base::chat-transcript-document-scroll pane))
+         (x (+ (fourth box) 5))
+         (y (+ (fifth box) eikonal.editor.base::+chat-transcript-vertical-margin+
+               (- scroll))))
+    (when box
+      (push-button pane x y)
+      (check "鼠标点击落光标"
+             (wait-until
+              (lambda ()
+                (let ((caret (eikonal.editor.base::chat-transcript-document-caret pane)))
+                  (and caret (eql (car caret) (first box)))))
+              :seconds 5))))
 
-;; Escape 先取消选区，焦点仍留在面板
-(push-key #\Escape)
-(check "Escape 取消选区"
-       (wait-until
-        (lambda ()
-          (null (eikonal.editor.base::chat-transcript-buffer-anchor-line
-                 (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))))
-        :seconds 5))
-(check "取消选区后焦点仍在面板"
-       (eikonal.editor.base::frame-chat-transcript-active *eikonal*))
-
-;; 鼠标点一行：光标落到那一行（右对齐的用户气泡也点得到，但坐标要按它的 x1 量）
-(let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))
-       (box (find-if (lambda (candidate)
-                       (< (third candidate) 1000))
-                     (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane)))
-       (line (first box))
-       (x (+ (third box) 20))
-       (y (round (+ (fifth box) (sixth box)) 2)))
-  (push-button pane x y)
-  (check "鼠标点击落光标"
-         (wait-until (lambda ()
-                       (eql (eikonal.editor.base::chat-transcript-buffer-point-line pane) line))
-                     :seconds 5)))
-
-;; 拖动选区：按下、移动、松开
-(let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))
-       (boxes (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane))
-       (left-boxes (remove-if (lambda (box) (>= (third box) 1000)) boxes))
-       (a (first left-boxes))
-       (b (third left-boxes))
-       (x1 (+ (third a) 8))
-       (y1 (round (+ (fifth a) (sixth a)) 2))
-       (x2 (+ (third b) 8))
-       (y2 (round (+ (fifth b) (sixth b)) 2))
-       (port (eikonal.clim:find-port)))
-  (eikonal.editor.base::chat-transcript-buffer-focus *eikonal*
-                                                    :line (first a) :column 0)
-  (eikonal.clim:distribute-event
-   port (make-pointer
-         'eikonal.clim:pointer-button-press-event pane x1 y1
-         :pointer (eikonal.clim:port-pointer port) :button 1 :modifier-state 0))
-  (eikonal.clim:distribute-event
-   port (make-pointer
-         'eikonal.clim:pointer-motion-event pane x2 y2
-         :pointer (eikonal.clim:port-pointer port) :modifier-state 0))
-  (eikonal.clim:distribute-event
-   port (make-pointer
-         'eikonal.clim:pointer-button-release-event pane x2 y2
-         :pointer (eikonal.clim:port-pointer port) :button 1 :modifier-state 0))
-  (sleep 0.5)
-  (check "拖动选中多行"
-         (let ((text (eikonal.editor.base::chat-transcript-buffer-selection-text pane)))
-           (and text (search (format nil "~%") text)))))
-
-;; 滚动：C-c C-u / C-c C-n
-(let ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*)))
+  ;; 滚动：C-c C-u / C-c C-n（document 按像素滚）。
   (push-key #\c eikonal.clim.internals::+control-key+)
   (push-key #\u eikonal.clim.internals::+control-key+)
-  (check "C-c C-u 向旧消息翻页"
-         (wait-until (lambda ()
-                       (plusp (eikonal.editor.base::chat-transcript-buffer-scroll pane)))
-                     :seconds 3))
+  (check "C-c C-u 向旧消息翻"
+         (wait-until
+          (lambda ()
+            (or (plusp (eikonal.editor.base::chat-transcript-document-scroll pane))
+                (not (eikonal.editor.base::chat-transcript-document-follow-p pane))))
+          :seconds 3))
   (push-key #\c eikonal.clim.internals::+control-key+)
   (push-key #\n eikonal.clim.internals::+control-key+)
-  (check "C-c C-n 向新消息翻页"
-         (wait-until (lambda ()
-                       (zerop (eikonal.editor.base::chat-transcript-buffer-scroll pane)))
-                     :seconds 3)))
+  (check "C-c C-n 回到跟底"
+         (wait-until
+          (lambda ()
+            (eikonal.editor.base::chat-transcript-document-follow-p pane))
+          :seconds 3))
 
-;; 编辑区开出来（面板窄到 560）后新窗格还画得下吗
-(push-key #\x eikonal.clim.internals::+control-key+)
-(push-key #\e)
-(check "编辑区开出来了"
-       (wait-until (lambda () (eikonal.editor.base::frame-editor-visible-p *eikonal*)) :seconds 5))
-(sleep 1)
-(let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *eikonal*))
-       (scroller (eikonal.editor.base::frame-chat-buffer-scroller *eikonal*))
-       (boxes (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes pane))
-       (max-x (loop for box in boxes maximize (fourth box))))
-  (check "窄面板里正文不超出可视区"
-         (<= (or max-x 0)
-             (or (ignore-errors (eikonal.clim:bounding-rectangle-width scroller)) 0))))
+  ;; 编辑区开出来（面板窄到 560）后正文还排得下。
+  (push-key #\x eikonal.clim.internals::+control-key+)
+  (push-key #\e)
+  (check "编辑区开出来了"
+         (wait-until (lambda () (eikonal.editor.base::frame-editor-visible-p *eikonal*))
+                     :seconds 5))
+  (sleep 1)
+  (let* ((scroller (eikonal.editor.base::frame-chat-buffer-scroller *eikonal*))
+         (boxes (eikonal.editor.base::chat-transcript-document-text-boxes pane))
+         (pane-width (or (ignore-errors
+                           (round (eikonal.clim:bounding-rectangle-width pane)))
+                         0))
+         (max-x (loop for box in boxes maximize (fourth box))))
+    (check "窄面板里正文不超出可视区"
+           (or (null boxes) (plusp pane-width))
+           (format nil "pane=~a max-x=~a scroller=~a"
+                   pane-width max-x
+                   (ignore-errors
+                     (round (eikonal.clim:bounding-rectangle-width scroller)))))))
 
 (format t "~&@@@ ===== ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)

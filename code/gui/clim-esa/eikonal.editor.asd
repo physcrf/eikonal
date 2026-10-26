@@ -1,6 +1,7 @@
 (defsystem "eikonal.editor"
+  :license "BSD"
   ;; The core editor: no language extension is listed here.  Language support
-  ;; enters through EIKONAL.EXTENSIONS (see the repository root), which is why
+  ;; enters through EIKONAL.PACKAGE.RUNTIME (see the repository root), which is why
   ;; this system builds and runs without any syntax analyzer at all.
   :depends-on ("eikonal.editor.base"
                "eikonal.editor.fundamental-view"
@@ -11,16 +12,24 @@
                ;; 里切缓冲区用到的 ESA 的 frame 与 utilities。
                "eikonal.clim"
                "eikonal.cluffer"
+               ;; GUI files use EIKONAL.CHAT's session/message API; the base
+               ;; system no longer depends on the chat model.
+               "eikonal.chat"
                "eikonal.text.editing"
                "eikonal.esclados.frame"
                "eikonal.esclados.utilities"
                ;; 帮助系统的 apropos 要按 Emacs 的习惯收正则；CL-PPCRE 是唯一新增的
                ;; 第三方依赖，解析器本身很小。
-               "cl-ppcre")
+               "cl-ppcre"
+               ;; 键盘宏：esclados 的 keyboard-macro-table；本层只把它接到 global-table。
+               "eikonal.esclados.keyboard-macros")
   :serial t
   :components (;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：GUI 排在它后面，EIKONAL 才
                ;; 调得到 LOAD-INIT-FILE。
                (:file "init-file")
+               ;; 主题 → 窗格的胶水：换底色、丢旧布局、重画。要早于 GUI.LISP，
+               ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
+               (:file "theme")
                (:file "gui")
                ;; 只读的 document 窗口：把 buffer/document 按节点画出来（M-x
                ;; show-document-window），见 document-window.lisp。
@@ -43,6 +52,8 @@
                (:file "comment-commands")
                ;; 缩进命令（TAB）：缩进位置由模式的 MODE-INDENT-LINE 决定，见 indent-commands.lisp
                (:file "indent-commands")
+               ;; 键盘宏：C-x ( / C-x ) / C-x C-k，接到 global-table，见 keyboard-macros.lisp
+               (:file "keyboard-macros")
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
                ;; chat-whale-frames.lisp。**接在 chat-icons 之前**：画图标的那几个函数要读它。
                (:file "chat/chat-whale-frames")
@@ -51,6 +62,9 @@
                (:file "chat/chat-icons")
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
+               ;; 光标 / 选区 / 折叠 / 滚动 / 会话刷新：从 chat.lisp 按分节拆出，
+               ;; 见 chat-transcript-caret.lisp。
+               (:file "chat/chat-transcript-caret")
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
                (:file "chat/chat-render")
                ;; 缓冲区窗格的富文本视图：把对话排成带样式的行（Markdown、代码卡、
@@ -98,12 +112,22 @@
                ;; 接在 extended-command 之后：命令补全与显示名查找要 SMEX.LISP 的
                ;; COMMAND-LINE-NAMES-OF-TABLE / FIND-COMMAND-BY-NAME。
                (:file "help")
-               ;; 插件界面（M-x list-plugins / load-plugin / unload-plugin）：按运行时
-               ;; 符号调 EIKONAL.EXTENSIONS，核心构建不依赖它，见 plugins.lisp。
-               (:file "plugins")
+               ;; 帮助的交互命令（读按键、C-h 一族、apropos/describe、帮助模式键）：
+               ;; 从 help.lisp 拆出，见 help-commands.lisp。
+               (:file "help-commands")
+               ;; 主题界面（M-x list-themes / load-theme / disable-theme /
+               ;; describe-theme）：主题系统是 editor.base 的依赖，这里直接调，
+               ;; 见 themes.lisp。放在 packages 之后：两者都开只读 document 窗口。
+               (:file "themes")
+               ;; 包管理器界面（M-x list-packages / install-package / ...）：按运行时
+               ;; 符号调 EIKONAL.PACKAGE，核心构建不依赖它，见 packages.lisp。
+               (:file "packages")
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
                (:file "completion"))
+  ;; (asdf:test-system "eikonal.editor") runs the project gate in fresh SBCL
+  ;; processes; see code/test/eikonal.test.asd.
+  :in-order-to ((test-op (test-op "eikonal.test")))
   ;; Executable
   :build-operation asdf:program-op
   :build-pathname  "eikonal"

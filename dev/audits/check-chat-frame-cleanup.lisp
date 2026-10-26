@@ -28,11 +28,6 @@
       (status (make-instance 'eikonal.editor.base::chat-status-pane)))
   (setf (eikonal.editor.base::chat-transcript-buffer-view transcript) :stale
         (eikonal.editor.base::chat-transcript-buffer-view-stamp transcript) :stamp
-        (eikonal.editor.base::chat-transcript-buffer-point-line transcript) 42
-        (eikonal.editor.base::chat-transcript-buffer-anchor-line transcript) 3
-        (eikonal.editor.base::chat-transcript-buffer-caret-record transcript) :record
-        (eikonal.editor.base::chat-transcript-buffer-caret-state transcript) :cell
-        (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes transcript) '(:box)
         (eikonal.editor.base::chat-transcript-chunks transcript) '(:chunk)
         (eikonal.editor.base::chat-status-send-region status) '(1 2)
         (eikonal.editor.base::chat-status-button-region status) '(3 4))
@@ -41,13 +36,6 @@
   (check "TRANSCRIPT 窗格：视图 / 指纹复位"
          (and (null (eikonal.editor.base::chat-transcript-buffer-view transcript))
               (null (eikonal.editor.base::chat-transcript-buffer-view-stamp transcript))))
-  (check "TRANSCRIPT 窗格：光标 / 选区复位"
-         (and (null (eikonal.editor.base::chat-transcript-buffer-point-line transcript))
-              (null (eikonal.editor.base::chat-transcript-buffer-anchor-line transcript))))
-  (check "TRANSCRIPT 窗格：光标记录 / 几何 / 页行复位"
-         (and (null (eikonal.editor.base::chat-transcript-buffer-caret-record transcript))
-              (null (eikonal.editor.base::chat-transcript-buffer-caret-state transcript))
-              (null (eikonal.editor.base::chat-transcript-buffer-page-entry-boxes transcript))))
   (check "TRANSCRIPT 窗格：折行缓存复位"
          (null (eikonal.editor.base::chat-transcript-chunks transcript)))
   (check "STATUS 窗格：两个按钮区间复位"

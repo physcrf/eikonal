@@ -1,0 +1,50 @@
+;;; eikonal 的深色主题。
+;;;
+;;; 只覆盖 face，不改布局或字体大小；正文仍用窗格自己的字体，所以换主题不会突然变宽
+;;; 或变高。Markdown 的行级样式来自 markdown-* 这组 face。
+(cl:in-package #:eikonal.theme)
+
+(deftheme eikonal-dark "eikonal 深色主题：深底浅字。" :kind :color)
+
+(custom-theme-set-faces
+ 'eikonal-dark
+ '(default ((t (:foreground "#d4d4d4" :background "#1e1e1e"))))
+ '(cursor ((t (:foreground "#1e1e1e" :background "#4b8bf5"))))
+ '(region ((t (:foreground "#e8e8e8" :background "#264f78"))))
+ '(shadow ((t (:foreground "#8a8a8a"))))
+ '(link ((t (:foreground "#4fc1ff" :underline t))))
+ '(highlight ((t (:foreground "#f0e6b0" :background "#4a3f00"))))
+ '(isearch ((t (:inherit highlight))))
+ '(isearch-fail ((t (:foreground "#ffd7d5" :background "#5a1d1d"))))
+ '(minibuffer-prompt ((t (:foreground "#4fc1ff" :face :bold))))
+ '(mode-line ((t (:foreground "#d4d4d4" :background "#2d2d2d"))))
+ '(mode-line-inactive ((t (:foreground "#8a8a8a" :background "#252525"))))
+ '(warning ((t (:foreground "#e3b341" :face :bold))))
+ '(error ((t (:foreground "#ff7b72" :face :bold))))
+ '(success ((t (:foreground "#56d364" :face :bold))))
+ '(completion-overlay ((t (:foreground "#d4d4d4" :background "#252526"))))
+ '(completion-overlay-selected ((t (:foreground "#ffffff" :background "#264f78"))))
+ '(completion-overlay-border ((t (:foreground "#6e7681"))))
+ '(markdown-heading ((t (:foreground "#dcdcaa" :family :sans-serif
+                                     :face :bold :size :large))))
+ '(markdown-code ((t (:foreground "#ce9178" :family :fix
+                                  :face :roman :size :small))))
+ '(markdown-blockquote ((t (:foreground "#9cdcfe" :family :serif
+                                       :face :italic :size :normal))))
+ '(markdown-body ((t (:foreground "#d4d4d4" :family :fix
+                                 :face :roman :size :normal))))
+ '(markdown-strong ((t (:foreground "#ffffff" :face :bold))))
+ '(markdown-emphasis ((t (:foreground "#d7ba7d" :face :italic))))
+ '(markdown-code-inline ((t (:foreground "#ce9178" :family :fix))))
+ '(markdown-link ((t (:foreground "#4fc1ff" :underline t))))
+ '(formula ((t (:foreground "#4b8bf5"))))
+ '(chat-user ((t (:foreground "#d4d4d4" :background "#2a3a52"))))
+ '(chat-assistant ((t (:foreground "#d4d4d4"))))
+ '(chat-code ((t (:foreground "#d4d4d4" :background "#252526")))))
+ '(chat-code-header ((t (:background "#333333"))))
+ '(chat-code-border ((t (:foreground "#3a3a3a"))))
+ '(chat-table-header ((t (:background "#2d2d2d"))))
+ '(chat-table-border ((t (:foreground "#555555"))))
+ '(chat-composer-border ((t (:foreground "#3a3a3a"))))
+
+(provide-theme 'eikonal-dark)

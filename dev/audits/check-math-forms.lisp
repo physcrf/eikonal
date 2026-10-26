@@ -3,7 +3,7 @@
 ;;;   sbcl --non-interactive --load check-math-forms.lisp
 ;;;
 ;;; check-math-objects.lisp 盯的是「对象 API 与符号表」；这一份盯
-;;; code/extensions/math/math-objects.lisp 文件头那张形式表，以及几条几何不变量：
+;;; code/builtin-packages/math/math-objects.lisp 文件头那张形式表，以及几条几何不变量：
 ;;;   * 每一种形式都排得出（宽与 asc 为正），FORMULA-EXPRESSION 拿得回原式；
 ;;;   * 上下标/关系/横线的几何差别（^ 抬 asc、_ 加 desc、关系号带间距）；
 ;;;   * 嵌套只会更高或更宽（分数套分数、根号套分数、上标套根号……）；
@@ -983,10 +983,18 @@ VEC 用 3：那是个**箭头**，本来就横跨大概一个字母宽（TeX 的
                            (eikonal.math:text "x") '=)))
             (plusp (width (eikonal.math:stackrel
                            (eikonal.math:text "!" ) '=)))))
-(check "pmatrix/bmatrix/vmatrix 构造函数"
+(check "pmatrix/bmatrix/vmatrix/bmatrix* 构造函数"
        (and (plusp (width (eikonal.math:pmatrix '(row a b) '(row c d))))
             (plusp (width (eikonal.math:bmatrix '(row a b) '(row c d))))
-            (plusp (width (eikonal.math:vmatrix '(row a b) '(row c d))))))
+            (plusp (width (eikonal.math:vmatrix '(row a b) '(row c d))))
+            (plusp (width (eikonal.math:bmatrix* '(row a b) '(row c d))))))
+(check "矩阵构造函数用对分隔符"
+       (equal (mapcar #'second
+                      (list (eikonal.math:pmatrix '(row a b))
+                            (eikonal.math:bmatrix '(row a b))
+                            (eikonal.math:vmatrix '(row a b))
+                            (eikonal.math:bmatrix* '(row a b))))
+              '(:paren :bracket :bar :brace)))
 (check "array/cases/aligned 排得出"
        (and (plusp (width '(array (:left :right) (row a b) (row c d))))
             (plusp (width (eikonal.math:cases

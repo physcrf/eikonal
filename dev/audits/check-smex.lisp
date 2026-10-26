@@ -40,6 +40,14 @@
                              (candidate-names
                               (eikonal.editor.base::smex-candidates table ""))
                              :test #'string=))))
+    (check "M-x 名字去掉 com- 前缀（chat set-mark）"
+           (string= "chat-transcript-set-mark"
+                    (eikonal.editor.base::smex-command-name
+                     'eikonal.editor.base::com-chat-transcript-set-mark)))
+    (check "M-x 候选里没有 com- 前缀"
+           (loop for name in (candidate-names
+                              (eikonal.editor.base::smex-candidates table ""))
+                 never (search "com-" name :test #'char-equal)))
     (check "符号名 save-buffer 查找"
            (eq (eikonal.editor.base::find-command-by-name "save-buffer" table)
                'eikonal.editor.base::com-save-buffer))

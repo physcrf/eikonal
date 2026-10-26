@@ -20,7 +20,7 @@
 
 (eikonal.clim:define-presentation-type chat-message-presentation ())
 
-(defmethod inline-object-presentation-type ((message chat:chat-message))
+(defmethod inline-object-presentation-type ((message eikonal.chat:chat-message))
   "The presentation type a chat message is recorded under."
   'chat-message-presentation)
 
@@ -29,7 +29,7 @@
   "Present MESSAGE's text when a command asks for it."
   (let ((view view))
     (declare (ignore view))
-    (format stream "~a" (chat:chat-message-text object))))
+    (format stream "~a" (eikonal.chat:chat-message-text object))))
 
 (eikonal.clim:define-presentation-method eikonal.clim:highlight-presentation
     ((type chat-message-presentation) record stream state)
@@ -74,6 +74,11 @@ to the text-cursor hit test."
 (defparameter +chat-user-message-fill-ink+ (eikonal.clim:make-rgb-color 0.93 0.96 1.00)
   "你自己那条消息的**浅蓝填充**色（只填充、不描边）。")
 
+(defun chat-user-message-fill-ink ()
+  "用户消息气泡的底色：优先主题的 `chat-user' face。"
+  (or (ignore-errors (theme:face-ink :chat-user :background nil))
+      +chat-user-message-fill-ink+))
+
 (defparameter +chat-user-message-border-padding-x+ (round (* 14 *ui-scale*))
   "气泡左右两条边离正文各留多少像素（向 dsh 用户气泡的 16px 横向内边距靠）。")
 
@@ -85,12 +90,12 @@ to the text-cursor hit test."
 
 (defun chat-user-message-p (message)
   "这条是不是**你自己发**的那条：`:USER` 的正文。"
-  (and (eq (chat:chat-message-role message) :user)
-       (eq (chat:chat-message-kind message) :text)))
+  (and (eq (eikonal.chat:chat-message-role message) :user)
+       (eq (eikonal.chat:chat-message-kind message) :text)))
 
 (defun chat-format-message-time (message)
   "这条消息的发送时间，写成 `HH:MM`（本机时区）；没有时间戳就是 NIL。"
-  (let ((stamp (chat:chat-message-timestamp message)))
+  (let ((stamp (eikonal.chat:chat-message-timestamp message)))
     (when stamp
       (multiple-value-bind (second minute hour) (decode-universal-time stamp)
         (declare (ignore second))
@@ -156,14 +161,27 @@ to the text-cursor hit test."
 
 (defun chat-markdown-message-p (message)
   "这条消息是不是「助手的正常回答」：只有这种消息渲染 Markdown。"
-  (and (eq (chat:chat-message-role message) :assistant)
-       (eq (chat:chat-message-kind message) :text)))
+  (and (eq (eikonal.chat:chat-message-role message) :assistant)
+       (eq (eikonal.chat:chat-message-kind message) :text)))
 
 ;;; 围栏代码块：颜色与圆角（绘制在新窗格；这里只留常量，两边口径一致）。
 (defparameter +chat-code-block-radius+ (round (* 8 *ui-scale*)))
 (defparameter +chat-code-block-ink+ (eikonal.clim:make-gray-color 0.955))
+
+(defun chat-code-block-ink ()
+  "代码块底色：优先主题的 `chat-code' face。"
+  (or (ignore-errors (theme:face-ink :chat-code :background nil))
+      +chat-code-block-ink+))
 (defparameter +chat-code-block-border-ink+ (eikonal.clim:make-gray-color 0.88))
 (defparameter +chat-code-block-header-ink+ (eikonal.clim:make-gray-color 0.92))
+
+(defun chat-code-block-border-ink ()
+  (or (ignore-errors (theme:face-ink :chat-code-border :foreground nil))
+      +chat-code-block-border-ink+))
+
+(defun chat-code-block-header-ink ()
+  (or (ignore-errors (theme:face-ink :chat-code-header :background nil))
+      +chat-code-block-header-ink+))
 
 ;;; 标题用真 Bold 黑体：系统里的 Noto Sans CJK Bold（CFF / .ttc，经 FreeType），
 ;;; 没有再退回纯 .ttf 的 LXGW Neo XiHei。
@@ -221,3 +239,11 @@ to the text-cursor hit test."
 ;;; 表格：新窗格按字符网格排版，这里只留配色。
 (defparameter +chat-table-outer-border-ink+ (eikonal.clim:make-gray-color 0.78))
 (defparameter +chat-table-header-ink+ (eikonal.clim:make-gray-color 0.95))
+
+(defun chat-table-outer-border-ink ()
+  (or (ignore-errors (theme:face-ink :chat-table-border :foreground nil))
+      +chat-table-outer-border-ink+))
+
+(defun chat-table-header-ink ()
+  (or (ignore-errors (theme:face-ink :chat-table-header :background nil))
+      +chat-table-header-ink+))

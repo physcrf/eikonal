@@ -1,4 +1,4 @@
-;;; 审计：Markdown 插件的行分类、行样式与模式/文件类型接线。
+;;; 审计：Markdown 包的行分类、行样式与模式/文件类型接线。
 ;;;   sbcl --non-interactive --load check-markdown.lisp
 (cl:in-package #:cl-user)
 
@@ -6,14 +6,14 @@
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  (ql:quickload "eikonal.extensions" :silent t))
+  (ql:quickload "eikonal.package" :silent t))
 
 ;; Separate top-level form: the package has to exist before the reader sees the
 ;; qualified symbol.
 (handler-bind ((warning #'muffle-warning))
-  (eikonal.extensions:load-plugin "markdown")
-  (eikonal.extensions:load-plugin "image")
-  (eikonal.extensions:load-plugin "math"))
+  (eikonal.package:load-package "markdown")
+  (eikonal.package:load-package "image")
+  (eikonal.package:load-package "math"))
 
 (defvar *checks* 0)
 (defvar *failures* 0)
@@ -104,14 +104,17 @@
    "**bold** *it* `code` [l](u)")
   (eikonal.editor.base:set-buffer-mode
    buffer (eikonal.base:find-mode "markdown-mode") nil)
-  (let ((decorations (eikonal.base::decorations buffer)))
-    (check "Markdown 行内标记落成 decoration"
-           (and (find :text-style decorations :key #'eikonal.base:decoration-attributes
-                      :test (lambda (key attributes) (getf attributes key)))
-                (find eikonal.clim:+blue+ decorations
-                      :key #'eikonal.base:decoration-attributes
-                      :test (lambda (key attributes) (eql (getf attributes :ink) key))))
-           (format nil "~d decorations" (length decorations)))))
+  (let* ((decorations (eikonal.base::decorations buffer))
+         (faces (mapcar (lambda (decoration)
+                          (getf (eikonal.base:decoration-attributes decoration)
+                                :face))
+                        decorations)))
+    (check "Markdown 行内标记落成带 :FACE 的 decoration"
+           (and (member :markdown-strong faces)
+                (member :markdown-emphasis faces)
+                (member :markdown-code-inline faces)
+                (member :markdown-link faces))
+           (format nil "~d decorations faces=~s" (length decorations) faces))))
 
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
@@ -171,7 +174,7 @@
          (string= (eikonal.base:buffer-text buffer) "- [ ] task")
          (eikonal.base:buffer-text buffer)))
 
-(check "Math 插件注册 $...$ resolver"
+(check "Math 包注册 $...$ resolver"
        (let* ((document (eikonal.api:document-parse "$(= x 1)$" :markdown))
               (node (find-if (lambda (node)
                                (typep node 'eikonal.document:inline-object))
@@ -205,7 +208,7 @@
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create)
     (write-string "not-a-real-png" out))
-  (check "image 插件注册 Markdown 图片 resolver"
+  (check "image 包注册 Markdown 图片 resolver"
          (typep (funcall eikonal.chat:*markdown-image-resolver*
                          (namestring path) "alt")
                 'eikonal.image:image-object))

@@ -1,138 +1,139 @@
 #!/usr/bin/env bash
-# The project-level gate: three checkouts, one command.
+# The eikonal gate.  Two scopes, so a sibling checkout cannot hide an
+# eikonal regression (or the other way around):
 #
-#   dev/check-all.sh          structure + editor build (fast, no window)
-#   dev/check-all.sh --full   also runs the audits (chat, editor, plugins, help, …)
+#   dev/check-all.sh              eikonal dependency closure + editor build
+#   dev/check-all.sh --full       also runs the headless audits
+#   dev/check-all.sh --workspace  also checks the sibling harness umbrellas
 #
-# The three checkouts are eikonal/, ../eikonal.clim/ (the SDL2 bindings live in its sdl2/)
-# and ../eikonal.harness/; ASDF finds them through the workspace source registry
+# The eikonal closure is eikonal.editor + eikonal.chat.harness: the chat
+# backend pulls the harness systems it actually uses, not the whole
+# eikonal.harness umbrella.  The three checkouts are eikonal/,
+# ../eikonal.clim/ (the SDL2 bindings live in its sdl2/) and
+# ../eikonal.harness/; ASDF finds them through the workspace source registry
 # that dev/bootstrap.lisp registers.
-# Stages:
 #
-#   1. eikonal.harness/tools/generate-umbrellas.py --check
-#        The two umbrella files are generated from the tree; a stale one fails.
-#   2. dev/check-structure.lisp
-#        Core umbrella loads (no tests), editor builds without the process
-#        host, optional host umbrella loads.
-#   3. run.sh EIKONAL_RUN=0
-#        The editor's own build entry, including its chat backend.
-#   4. --full only: dev/audits/check-document-model.lisp
-#        The EIKONAL.DOCUMENT protocol: nodes, positions/ranges, insert/delete/
-#        replace, annotations, fragments, and the buffer projection (no window).
-#   5. --full only: dev/audits/check-document-eik.lisp
-#        Phase 2: the annotation protocol on buffers and `.eik` as the document
-#        layer's serialization (rich text styles/links, formulas, images,
-#        buffer-modified-p; no network, no window).
-#   6. --full only: dev/audits/check-render-nodes.lisp
-#        Phase 3: the node renderer registry (NODE-METRICS / RENDER-NODE) and
-#        DRAW-DOCUMENT - metrics, text/annotation ink, inline objects, blocks,
-#        and the same document rendered into two streams (offscreen).
-#   7. --full only: dev/audits/check-document-window.lisp
-#        The read-only document window (M-x show-document-window): a frame whose
-#        pane draws a buffer or a document through DRAW-DOCUMENT, with scrolling
-#        (offscreen SDL window).
-#   8. --full only: dev/audits/check-document-transaction.lisp
-#        Phase 4 protocol: document transactions (one revision/notification/undo
-#        step, nesting, rollback) and document-level undo/redo on SIMPLE-DOCUMENT
-#        (no window).
-#   9. --full only: dev/audits/check-chat-document.lisp
-#        Phase 5 first step: chat messages as message-nodes, a chat session as a
-#        simple-document, and DRAW-DOCUMENT's block layout (offscreen raster).
-#   10. --full only: dev/audits/check-chat-harness.lisp
-#        The editor/harness wiring audit (scripted adapter, no network).
-#   11. --full only: dev/audits/check-editor-tools.lisp
-#        The editor bridge -> dsh tool wiring audit (unsaved buffers, no window).
-#   12. --full only: dev/audits/check-image-object.lisp
-#        The image object's persistence and placeholder metrics (no bitmap reader).
-#   13. --full only: dev/audits/check-chat-transcript-pane.lisp
-#        The buffer-backed chat pane's rich view (Markdown / code card / table /
-#        user bubble / live line), cursor, selection and fold logic (headless;
-#        rendering is covered by the dev/repl probes).
-#  14. --full only: dev/audits/check-isearch.lisp
-#        C-s / C-r literal incremental search (input buffer and chat history),
-#        driven through the real command loop on an offscreen SDL window.
-#  15. --full only: dev/audits/check-help.lisp
-#        The C-h help system (help buffer, links, describe-*, apropos, history),
-#        driven through the real command loop on an offscreen SDL window.
-#  16. --full only: dev/audits/check-plugins.lisp + check-markdown.lisp
-#        Plugin discovery/manifest/API version/lifecycle/load-unload, the public
-#        EIKONAL.API surface, M-x list-plugins, and the Markdown plugin's mode and
-#        file-type wiring.
-#  17. --full only: dev/audits/check-kill-ring.lisp
-#        The fragment kill ring: global ring, cross-buffer paste of text,
-#        formulas, images and rich text, annotations, origins/viewer data,
-#        M-y and undo (no window).
-#  18. --full only: dev/audits/check-chat-markdown.lisp
-#        The Markdown parser/serializer round trip, including inline and block
-#        math, tables, links and the canonical form (no window).
-#  19. --full only: dev/audits/check-smex.lisp
-#        The M-x smex selector: history/usage ranking, fuzzy matching, key
-#        display, persistence, and the real M-x/TAB/RET/C-g loop (offscreen SDL).
+# --workspace is the integration check: it runs the harness umbrella freshness
+# generator and loads the whole core/host umbrellas.  Keep it separate: those
+# 186+22 systems are not part of the editor's dependency closure, and a
+# work-in-progress harness system must not block an editor change.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
-dsh="$workspace/eikonal.harness"
+harness="$workspace/eikonal.harness"
 
-echo "=== 1/19 umbrella freshness ==="
-python3 "$dsh/tools/generate-umbrellas.py" --check
+full=0
+workspace_check=0
+for arg in "$@"; do
+    case "$arg" in
+        --full) full=1 ;;
+        --workspace) workspace_check=1 ;;
+        -h|--help)
+            sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            echo "unknown argument: $arg" >&2
+            exit 2
+            ;;
+    esac
+done
 
-echo "=== 2/19 structure: umbrellas, editor, host split ==="
+echo "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 
-echo "=== 3/19 editor build (no window) ==="
+echo "=== 2/2 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_RUN=0 ./run.sh ) | tail -n 4
 
-if [ "${1:-}" = "--full" ]; then
-    echo "=== 4/19 document model audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-document-model.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 5/19 document eik audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-document-eik.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 6/19 render node audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-render-nodes.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 7/19 document window audit ==="
-    ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-window.lisp ) \
-        | grep -E '@@@' | tail -n 8
-    echo "=== 8/19 document transaction audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-document-transaction.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 9/19 chat document audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-document.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 10/19 chat backend audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-harness.lisp ) | tail -n 3
-    echo "=== 11/19 editor tools audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-editor-tools.lisp ) | tail -n 3
-    echo "=== 12/19 image object audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-image-object.lisp ) | tail -n 3
-    echo "=== 13/19 chat transcript pane audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-transcript-pane.lisp ) | tail -n 3
-    echo "=== 14/19 isearch audit ==="
-    ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-isearch.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 15/19 help audit ==="
-    ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 16/19 plugin audits ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-plugins.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-markdown.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 17/19 kill ring audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-kill-ring.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 18/19 chat Markdown codec audit ==="
-    ( cd "$eikonal/dev/audits" && sbcl --non-interactive --load check-chat-markdown.lisp ) \
-        | grep -E '@@@' | tail -n 3
-    echo "=== 19/19 smex audit ==="
-    ( cd "$eikonal/dev/audits" && SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-smex.lisp ) \
-        | grep -E '@@@' | tail -n 5
-else
-    echo "=== 4/19 … 19/19 skipped (pass --full for the audits) ==="
+if [ "$workspace_check" = 1 ]; then
+    echo "=== workspace: harness umbrella freshness ==="
+    python3 "$harness/tools/generate-umbrellas.py" --check
+
+    echo "=== workspace: full harness core + host umbrellas ==="
+    ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-workspace.lisp" )
+fi
+
+if [ "$full" = 1 ]; then
+    run_audit() {
+        local name=$1
+        shift
+        echo "=== audit: $name ==="
+        ( cd "$eikonal/dev/audits" && "$@" ) | grep -E '@@@' | tail -n 5
+    }
+
+    run_audit document-model sbcl --non-interactive --load check-document-model.lisp
+    run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp
+    run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
+    run_audit document-window env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-document-window.lisp
+    run_audit document-transaction sbcl --non-interactive --load check-document-transaction.lisp
+    run_audit chat-document sbcl --non-interactive --load check-chat-document.lisp
+    run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp
+    run_audit editor-tools sbcl --non-interactive --load check-editor-tools.lisp
+    run_audit modes sbcl --non-interactive --load check-modes.lisp
+    run_audit undo sbcl --non-interactive --load check-undo.lisp
+    run_audit file-io sbcl --non-interactive --load check-file-io.lisp
+    run_audit completion sbcl --non-interactive --load check-completion.lisp
+    run_audit init-file sbcl --non-interactive --load check-init-file.lisp
+    run_audit chat-render-cache sbcl --non-interactive --load check-chat-render-cache.lisp
+    run_audit chat-fold sbcl --non-interactive --load check-chat-fold.lisp
+    run_audit chat-history sbcl --non-interactive --load check-chat-history.lisp
+    run_audit chat sbcl --non-interactive --load check-chat.lisp
+    run_audit chat-empty-reply sbcl --non-interactive --load check-chat-empty-reply.lisp
+    run_audit chat-interrupt sbcl --non-interactive --load check-chat-interrupt.lisp
+    run_audit chat-live-reasoning sbcl --non-interactive --load check-chat-live-reasoning.lisp
+    run_audit chat-questions sbcl --non-interactive --load check-chat-questions.lisp
+    run_audit chat-resume sbcl --non-interactive --load check-chat-resume.lisp
+    run_audit chat-stall sbcl --non-interactive --load check-chat-stall.lisp
+    run_audit chat-store sbcl --non-interactive --load check-chat-store.lisp
+    run_audit chat-stream sbcl --non-interactive --load check-chat-stream.lisp
+    run_audit chat-summary sbcl --non-interactive --load check-chat-summary.lisp
+    run_audit chat-heading-font sbcl --non-interactive --load check-chat-heading-font.lisp
+    run_audit chat-icons sbcl --non-interactive --load check-chat-icons.lisp
+    run_audit chat-inspect sbcl --non-interactive --load check-chat-inspect.lisp
+    run_audit chat-status sbcl --non-interactive --load check-chat-status.lisp
+    run_audit analyzer-lines sbcl --non-interactive --load check-analyzer-lines.lisp
+    run_audit body-font sbcl --non-interactive --load check-body-font.lisp
+    run_audit buffer-items sbcl --non-interactive --load check-buffer-items.lisp
+    run_audit chat-frame-cleanup sbcl --non-interactive --load check-chat-frame-cleanup.lisp
+    run_audit cursor sbcl --non-interactive --load check-cursor.lisp
+    run_audit decoration-editing sbcl --non-interactive --load check-decoration-editing.lisp
+    run_audit extended-command sbcl --non-interactive --load check-extended-command.lisp
+    run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp
+    run_audit formula-inline sbcl --non-interactive --load check-formula-inline.lisp
+    run_audit formula-structure sbcl --non-interactive --load check-formula-structure.lisp
+    run_audit glyph-dump sbcl --non-interactive --load check-glyph-dump.lisp
+    run_audit layout-cache sbcl --non-interactive --load check-layout-cache.lisp
+    run_audit math-objects sbcl --non-interactive --load check-math-objects.lisp
+    run_audit rich-text sbcl --non-interactive --load check-rich-text.lisp
+    run_audit rich-text-framework sbcl --non-interactive --load check-rich-text-framework.lisp
+    run_audit rich-text-objects sbcl --non-interactive --load check-rich-text-objects.lisp
+    run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
+    run_audit soft-wrap sbcl --non-interactive --load check-soft-wrap.lisp
+    run_audit transcript-buffer sbcl --non-interactive --load check-transcript-buffer.lisp
+    run_audit variable-text-layout sbcl --non-interactive --load check-variable-text-layout.lisp
+    run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
+    run_audit chat-reasoning sbcl --non-interactive --load check-chat-reasoning.lisp
+    run_audit image-object sbcl --non-interactive --load check-image-object.lisp
+    run_audit ime sbcl --non-interactive --load check-ime.lisp
+    run_audit chat-transcript-pane sbcl --non-interactive --load check-chat-transcript-pane.lisp
+    run_audit isearch env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-isearch.lisp
+    run_audit help env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-help.lisp
+    run_audit package-runtime sbcl --non-interactive --load check-package-runtime.lisp
+    run_audit packages sbcl --non-interactive --load check-packages.lisp
+    run_audit theme env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-theme.lisp
+    run_audit keybindings sbcl --non-interactive --load check-keybindings.lisp
+    run_audit markdown sbcl --non-interactive --load check-markdown.lisp
+    run_audit math-forms sbcl --non-interactive --load check-math-forms.lisp
+    run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp
+    run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp
+    run_audit smex env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-smex.lisp
 fi
 
 echo "=== CHECK-ALL-OK ==="

@@ -1,5 +1,5 @@
-;;; motion-table 命令表：滚动、按 item/word/sentence/expression 等单位移动光标与
-;;; 设置标记，以及多光标（增删、轮转、对齐）和把光标定位到鼠标处的命令。
+;;; The motion-table: scrolling, moving by item/word/sentence/expression, setting
+;;; the mark, multi-cursor commands, and moving the cursor to the mouse.
 (cl:in-package #:eikonal.editor.base)
 
 (eikonal.clim:define-command-table motion-table)
@@ -28,21 +28,21 @@
 
 (define-command-specializations (motion-table com-move)
   ;; Buffer structure units
-  (com-forward-item                 (:unit edit:item                    :direction :forward)  (#\f :control))
-  (com-backward-item                (:unit edit:item                    :direction :backward) (#\b :control))
+  (com-forward-item                 (:unit edit:item                    :direction :forward))
+  (com-backward-item                (:unit edit:item                    :direction :backward))
   (com-end-of-line                  (:unit edit:line-boundary           :direction :forward)  (#\e :control))
   (com-beginning-of-line            (:unit edit:line-boundary           :direction :backward) (#\a :control))
-  (com-next-line                    (:unit edit:line                    :direction :forward)  (#\n :control))
-  (com-previous-line                (:unit edit:line                    :direction :backward) (#\p :control))
+  (com-next-line                    (:unit edit:line                    :direction :forward))
+  (com-previous-line                (:unit edit:line                    :direction :backward))
   (com-end-of-buffer                (:unit edit:buffer-boundary         :direction :forward)  (#\> :meta))
   (com-beginning-of-buffer          (:unit edit:buffer-boundary         :direction :backward) (#\< :meta))
   ;; Prose units
-  (com-forward-word                 (:unit edit:word                    :direction :forward)  (#\f :meta))
-  (com-backward-word                (:unit edit:word                    :direction :backward) (#\b :meta))
+  (com-forward-word                 (:unit edit:word                    :direction :forward))
+  (com-backward-word                (:unit edit:word                    :direction :backward))
   (com-forward-sentence             (:unit edit:sentence                :direction :forward)  (#\e :meta))
   (com-backward-sentence            (:unit edit:sentence                :direction :backward) (#\a :meta))
-  (com-forward-paragraph            (:unit edit:paragraph               :direction :forward)  (#\} :meta))
-  (com-backward-paragraph           (:unit edit:paragraph               :direction :backward) (#\{ :meta))
+  (com-forward-paragraph            (:unit edit:paragraph               :direction :forward))
+  (com-backward-paragraph           (:unit edit:paragraph               :direction :backward))
   ;; Expressions
   (com-forward-expression           (:unit edit.exp:expression          :direction :forward)  (#\f :control :meta))
   (com-backward-expression          (:unit edit.exp:expression          :direction :backward) (#\b :control :meta))
@@ -53,16 +53,15 @@
 ;;; character (they produce no text input event), so a gesture written as the
 ;;; #\Left character could never match.  Until now only the control-modified
 ;;; forms had a binding (transform-table's eject/absorb), and a bare arrow key
-;;; raised UNBOUND-GESTURE-SEQUENCE ("... is not bound").  Mirror C-b / C-f:
-;;; move by one buffer item, the same unit those keys use.
+;;; raised UNBOUND-GESTURE-SEQUENCE ("... is not bound").  The arrows
+;;; move by one buffer item.
 (bind-key 'motion-table '(:right) 'com-forward-item)
 (bind-key 'motion-table '(:left) 'com-backward-item)
 
 ;;; The up/down arrow keys.  SDL2 reports them as the key names :UP / :DOWN with
-;;; no character, the same as :LEFT / :RIGHT above.  They must **not** simply
-;;; mirror C-p / C-n: those move by buffer line, and a long line is shown as
-;;; several display rows by soft wrap, so a buffer-line jump skips the rows in
-;;; between.  Move by display row instead - the same geometry the pointer's hit
+;;; no character, the same as :LEFT / :RIGHT above.  They must **not** move by
+;;; buffer line: a long line is shown as several display rows by soft wrap, so
+;;; a buffer-line jump skips the rows in between.  Move by display row instead - the same geometry the pointer's hit
 ;;; test uses (VIEW-POSITION-AT-PIXEL): ask the view where the caret is, walk one
 ;;; row's height up or down, and ask it which (line, column) is there.  A row is
 ;;; one ascent plus one descent tall and the rows of a line are stacked without
@@ -100,8 +99,9 @@ DIRECTION is :forward (down) or :backward (up)."
   (com-next-display-line     (:direction :forward)  (:down))
   (com-previous-display-line (:direction :backward) (:up)))
 
-;;; 全局常用键（用户 2026-10-22）：C-左/右逐词、C-上/下逐段；C-a / C-e 已在上面绑过
-;;; （行首 / 行尾）。motion-table 被 fundamental-table 继承，纯文本 / 各模式里都生效。
+;;; Global convenience keys (user 2026-10-22): C-left/right by word, C-up/down by
+;;; paragraph; C-a / C-e are bound above (line start/end). fundamental-table
+;;; inherits motion-table, so these work in plain text and every mode.
 (bind-key 'motion-table '(:left :control) 'com-backward-word)
 (bind-key 'motion-table '(:right :control) 'com-forward-word)
 (bind-key 'motion-table '(:up :control) 'com-backward-paragraph)
@@ -113,13 +113,8 @@ DIRECTION is :forward (down) or :backward (up)."
 
 (define-motion-command com-set-the-mark ()
   (edit:perform buffer 'edit:set-mark-or-toggle-active))
-;;; :SPACE, not #\Space - a command modifier suppresses the SDL2 text input
-;;; event, so a modified Space reaches the command table as the key name
-;;; :SPACE with no character.  The gesture (#\Space :control) normalises to the
-;;; character #\Space and could never match it.  :SPACE is not one of the key
-;;; names that GESTURE-KEY-NAME-DESIGNATOR canonicalises to a character, so it
-;;; is passed through as a keyword and matches case-insensitively.
-(bind-key 'motion-table '(:space :control) 'com-set-the-mark)
+;;; C-SPC is deliberately unbound: Ctrl+Space toggles the IME and would clash
+;;; (user 2026-10-26). The command stays for M-x; Shift+arrow selection still works.
 
 (define-motion-command com-exchange-cursor-and-mark ()
   (edit:perform buffer 'edit:exchange-point-and-mark))

@@ -1,10 +1,12 @@
-;;;; eikonal.api — the public surface a plugin may use.
+;;;; eikonal.api — the public surface a package may use.
 ;;;;
 ;;;; It is deliberately a leaf system: the editor does not depend on it, and it
-;;;; does not depend on any language plugin.  `EIKONAL-PLUGIN.SEXP` declares the
-;;;; API version this package implements.
+;;;; does not depend on any language package.  `EIKONAL-PACKAGE.SEXP` declares the
+;;;; API version this system implements.
 (defsystem "eikonal.api"
-  :description "Stable plugin API for eikonal"
+  :license "BSD"
+  :description "Stable package API for eikonal"
   :depends-on ("eikonal.editor"
-               "eikonal.extensions")
+               "eikonal.theme"
+               "eikonal.package")
   :components ((:file "packages")))

@@ -77,7 +77,7 @@ Nodes are immutable: NODE-WITH-ATTRIBUTES makes the copy an edit needs."))
 (defgeneric node-kind (node)
   (:documentation
    "A keyword naming what NODE is: :TEXT, :LINE-BREAK, :INLINE-OBJECT, :BLOCK,
-or whatever keyword a plugin's node class answers.")
+or whatever keyword a package's node class answers.")
   (:method ((node node))
     (declare (ignore node))
     :node))
@@ -119,7 +119,7 @@ plain-text search see; it never stands in for the node itself.")
 (defgeneric node-with-attributes (node attributes)
   (:documentation
    "A copy of NODE with its attribute plist replaced by ATTRIBUTES.  Node
-classes that a plugin introduces must implement this to take part in annotation
+classes that a package introduces must implement this to take part in annotation
 mapping.")
   (:method ((node node) attributes)
     (declare (ignore attributes))

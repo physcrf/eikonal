@@ -5,6 +5,7 @@
 
 ```sh
 python3 tools/check-style.py                 # 只查主体（我们自己的代码）
+python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（门禁用）
 python3 tools/check-style.py --scope=all     # 连 eikonal.clim / eikonal.sdl2 / 辅助项目一起查
 python3 tools/check-style.py --fix           # 自动修机械问题（只有机械类会被改 ✓）
 ```
@@ -49,6 +50,13 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 * 包前缀引用（`clim:foo`）用**新名** ✓；包指示符（`in-package`、`:use`、
   `:import-from`、`:local-nicknames` 的**第二个**元素）也用新名 ✓；
   但 `(:export #:foo)`、`(:shadow #:foo)` 里的**符号名不能动** ✗。
+* **不要用大小写区分语义** ✗：CL reader 默认把符号转成大写，`bmatrix` 与 `Bmatrix`
+  是**同一个符号** ✓。变体用 `*` / `+` 后缀：`bmatrix` / `bmatrix*`、`wide` / `wide*`，
+  不要用 `Bmatrix` ✗。
+* **同名定义不重复**：同一文件里不要重复定义同类的 `DEFUN` / `DEFCLASS` /
+  `DEFPARAMETER` 等（大小写不敏感；`DEFMETHOD` 重载不算，类名与函数名分属不同命名
+  空间）；同一 `DEFPACKAGE` 的 `:export` / `:import-from` 也不要重复符号。
+  `check-style.py` 报 `dup-definition` / `dup-package-symbol`（结构类）✓。
 
 ## 4. 注释与文档
 
@@ -61,7 +69,7 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 **目录名一律小写、用连字符、不要用点** ✓：
 
 * 小写 ✓（人工检查；一次性的迁移脚本已删除）；
-* 词间用 **`-`**，例如 `text-editing/`、`utilities-print-items/` ✓；
+* 词间用 **`-`**，例如 `text-editing/`、`utilities/print-items/` ✓；
   **不要写成 `text.editing/`** ✗ —— 名字里带点会被误读成「`text/` 下的 `editing/`」，
   在 shell 补全、文档引用、口头沟通里都要多解释一句 ✓（用户就是这么被绊到的 ✓）；
 * 唯一例外是仓库外的 TeXmacs 参考源码（不入库，名字保持上游原样 ✓），
@@ -72,14 +80,15 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 
 ```
 eikonal/                     项目主体（原 climacs-2）
-eikonal/code/                主体源码（含 gui/ syntax/ extensions/ …）
+eikonal/code/                主体源码（含 gui/ syntax/ builtin-packages/ …）
 eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚本）
 eikonal/documentation/       文档
-eikonal/papers/              论文
+eikonal/documentation/reference/papers/  论文
 eikonal/tools/               风格检查器（check-style.py）
 eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ typesetting/ utilities/
                              收编的依赖项目
-../eikonal.clim/                   与仓库并列的 CLIM fork（含 SDL2 后端与 sdl2/ 绑定）
+../eikonal.clim/             与仓库并列的 CLIM fork（含 SDL2 后端与 sdl2/ 绑定）
+../eikonal.harness/          与仓库并列的 harness（默认聊天后端）
 ```
 
 注意：`.asd` 里的**组件名必须与目录名一致** ✗ —— ASDF 在大小写敏感的文件
@@ -90,9 +99,9 @@ eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ typesetting/ utilities/
 主体（`python3 tools/check-style.py --quiet` ✓）：
 **机械类与结构类都是 0** ✓。
 
-vendored 的上游项目不在账上 ✗ —— 它们只在 `--scope=all` 里出现（那里仍有一批：
-制表符 488、行尾空白 236、缺文件头 478、超长行 208 … ✓），批量去改等于把上游
-diff 搅乱 ✗；确定要动某个上游项目时，改那个项目的文件本身 ✓。
+vendored 的上游项目不在账上 ✗ —— 它们只在 `--scope=all` 里出现（仍有一批机械/
+结构问题，**以命令输出为准**，不在这里写死数字 ✓），批量去改等于把上游 diff 搅乱 ✗；
+确定要动某个上游项目时，改那个项目的文件本身 ✓。
 
 清账时踩到的四条（都已修 ✓，记在这儿免得再犯 ✗）：
 

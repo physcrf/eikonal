@@ -1,0 +1,144 @@
+# 变更记录
+
+> 只记里程碑与用户可见变化；逐条调试记录在 git 历史与
+> [历史进度日志](documentation/history/progress-log.md)。
+> 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
+
+## 2026-10-26
+
+- 包系统收口：`eikonal.package.runtime` 并入 `eikonal.package`，分发与运行时共用同一个
+  `package-desc`；依赖解析支持冲突回溯换版本；启动可按 `none/selected/all` 自动加载；
+  `M-x list-packages` 改为可标记包菜单，支持批量安装/删除/升级。
+- 启动不再因为「没装包系统」而崩：包启动钩子先 `FIND-PACKAGE` 再 `FIND-SYMBOL`
+  （后者的包参数不存在时会直接报 `PACKAGE-DOES-NOT-EXIST`，不是答 NIL）；核心镜像本来
+  就不加载 `eikonal.package`，`dev/check-structure` 现在覆盖这一条。
+- 聊天面板只剩 document 视图：旧的分页富文本显示、它那套按行/列的光标与选区、`C-c C-d`
+  切换，以及只为它服务的页偏移、光标记录和命令（C-a/C-e/按词/按段的老路径）整段删除。
+  排版仍由同一个折叠/Markdown 行生成器产出；方向键、`C-SPC`/Shift 选区、Tab 翻折、
+  `C-x h`、复制、滚轮和 `M-x show-chat-document` 的独立窗口都走 document 状态。
+- 聊天面板：思考中光标上下移动不再卡顿。document 模式的实时思考/回答行改成一条独立的
+  可删除记录，模型每吐一片只删/画那一行（不再整页重排 + 重画）；方向键也不再因为光标
+  落在用户气泡 / 代码卡 / 折叠摘要上而退回整页重画 —— 旧格子用 `REPAINT-SHEET` 按一格
+  重放。离屏实测 800 条消息：每步从 ~41ms 降到 ~2ms，思考中（0.25 秒一拍实时刷新）从
+  ~82ms 降到 ~11ms。探针：`dev/repl/probe-chat-think-cost.lisp`、
+  `dev/repl/probe-chat-think-visual.lisp`。
+- P2 长会话重画：聊天屏幕行度量按 entry 弱缓存，底色/选区只画可见区；800 条 /
+  96 万字二次重画从 ~650ms 降到 ~10ms，追加一条 ~25–37ms；首帧仍线性（~0.8s）。
+  基准在 `dev/tools/bench-chat-layout.lisp`，`check-chat-transcript-pane` 覆盖缓存。
+- P2 主题 Phase 2：聊天选区/用户气泡/代码块/折叠灰/光标、M-x 浮层、顶栏次要文字、
+  代码卡标题/边框、表格表头/外框、输入框边框、mode line 都改查 face；`check-theme`
+  增到 33 项。
+- P2 输入法与剪贴板：`check-ime` 覆盖 committed text/组合态管线；`C-M-y` 从系统
+  剪贴板粘回纯文本，无窗口时安全返回 NIL。
+- P2 包运行时：钩子归属（卸载只摘包新加的回调）、禁用状态落盘
+  （`~/.eikonal.d/runtime-packages.sexp`）、清单命令从所有命令表清理；
+  `check-package-runtime` 覆盖。
+- 门禁扩到 66 个审计：所有 `check-*.lisp` 都进 `make audit`；`make check` /
+  `make audit` / `make workspace` 本地全过，不接 GitHub Actions。
+- 回合不再因为后台任务收尾而「没有正常收尾」：后台任务在**自己那条线程**上往会话里写
+  `job/settled`，回合线程同时又写工具结果与 `turn/end`，会话的「正在发布」判定把后到的
+  那一方当成重入 —— 整条回合被丢掉，面板上只剩「这一回合在 harness 侧没有正常收尾」。
+  harness 的 `core/session` 现在按会话串行化追加；任务记录写不进去也只记一条警告，不再
+  挡住等它的 `job_output`（`jobs/jobs-local`）。
+- 顶栏（AI 状态栏）不再写「运行中」：聊天面板底下那行已经写着「深度求索中，用时 N 秒」，
+  同一件事说两遍。右边只剩子代理 / 后台任务计数，`AI-STATUS-DATA` 也不再带回合状态。
+- 回合收尾后对话区末行下面那条「残线」找到真因了：不是状态行矮下去那 6 像素（离屏量过，
+  那条窄带本来就是白的），而是**末行被窗格底边切掉、只露出顶上几像素**。
+  两处根因：① `CHAT-TRANSCRIPT-DOCUMENT-FOLLOW-P`（document 视图的跟底标记）在
+  `REFRESH-CHAT-BUFFER-PANE :FOLLOW T` 里从来没被置回去，滚轮往上翻过 / 方向键把光标挪出
+  可视区之后就不再跟底，新内容长在屏幕下面；② 可见行筛选取的是「窗格底边 + 两档余量」，
+  压进下边距的半行照画、被窗格裁掉，就成了那条线。现在 `:FOLLOW T` 同时恢复 document 的
+  跟随，底边只画**整行**（跨过页区下沿的行不画），下边距里一个墨点都没有。探针：
+  `dev/repl/probe-bottom-sliver.lisp`（修前「差 40 像素到底」那一条会失败）。
+  状态行高度变化时补画对话区那段留着：它管的是另一种情况（状态行那 6 像素窄带）。
+
+## 2026-10-25
+
+- 包术语统一：`code/extensions/` → `code/builtin-packages/`，
+  `code/plugin-manager/` → `code/package-runtime/`，`eikonal.extensions` →
+  `eikonal.package.runtime`；清单固定为 `eikonal-package.sexp`，运行时入口统一为
+  `load-package` / `unload-package` / `list-runtime-packages`，不再保留 plugin 别名。
+- 三个 checkout 的目录名与远端对齐：`cl-deepseek-harness/` → `eikonal.harness/`，
+  `mcclim/` → `eikonal.clim/`；ASDF 系统名不变。
+- 门禁拆成两个 scope：`dev/check-all.sh` 只验 eikonal 闭包（结构 + 构建），
+  `--full` 另跑 21 个审计，`--workspace` 另验 harness 全量伞。默认门禁不再被
+  harness 的内部系统遮挡。
+- `tools/check-style.py` 增加 `dup-package-symbol` 与 `dup-definition` 检查：同一文件的
+  同名定义、同一 `DEFPACKAGE` 的 `:export` / `:import-from` 重复符号（大小写不敏感）
+  都会报出来。变体命名统一用 `*` / `+` 后缀。
+- 清理 `eikonal.api` / `eikonal.document` / `eikonal.math` 包定义中的重复导出与导入。
+- 运行时 API 边界：math / rich-text / image 改为只依赖 `eikonal.api`（CLIM 与 rich-text
+  直接使用的 Cluffer 除外），不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号；
+  `check-package-runtime` 增加依赖断言。
+- 键盘宏接线：`C-x (` 开始、`C-x )` 结束、`C-x C-k` 重放（`C-x e` 已是开关编辑区），
+  命令复用 `esclados.keyboard-macros`，`check-keybindings` 覆盖绑定。
+- `eikonal.editor.base` 与聊天模型解耦：`eikonal.editor` 显式依赖 `eikonal.chat`；
+  `editor.base` 可单独构建（`check-structure` 新增断言）。
+- `chat.lisp` 按分节拆出光标/选区/折叠/滚动/会话刷新到
+  `chat/chat-transcript-caret.lisp`（2,367 → 1,127 行）；`help.lisp` 拆出交互命令到
+  `help-commands.lisp`（2,168 → 1,609 行）。行为由聊天窗格/帮助审计覆盖。
+- 归档：`papers/` → `documentation/reference/papers/`，Second-Climacs 手册 →
+  `documentation/history/second-climacs-book/`；`eikonal.package.runtime.asd` 移到
+  `code/package-runtime/`，插件目录按新位置解析。
+- 许可：核心 ASD 补 `:license "BSD"`，`typesetting/LICENSE` 与根 `NOTICE` 补齐。
+- 公共 API 升到 v3：新增 `defface` / `deftheme` / `custom-theme-*` / face 查询，
+  包在行内对象或装饰里写 face 名字即可随主题换色。
+- 新系统 `eikonal.theme`：face 注册表、Emacs 风格 `deftheme` / `custom-theme-set-faces`
+  / `load-theme` / `disable-theme`、face 继承与用户覆盖、内置浅色/深色/高对比主题；
+  正文、光标、链接、补全浮层、Markdown、公式与窗格底色已接线，`M-x list-themes` 等命令。
+- 新系统 `eikonal.package`：本地目录归档、`archive-contents.sexp`、版本约束、依赖事务、
+  暂存/回滚安装、升级/删除、`selected.sexp`，以及运行时包与主题包；
+  `M-x list-packages` / `load-package` 等命令。运行时发现器把
+  `~/.eikonal.d/packages/` 纳入扫描。
+- 数学矩阵构造函数：`Bmatrix`（花括号）改名为 `bmatrix*`；`bmatrix` 恢复为方括号。
+  这个大小写碰撞此前让 `bmatrix` 实际返回 `:brace`。
+- P2 工程入口：新增 `Makefile`（`make check/audit/workspace/style`）、
+  `eikonal.test`（`asdf:test-system "eikonal.editor"`）；`check-style.py` 增加
+  `--tracked`，门禁不再被未跟踪的临时探针挡住。不接 GitHub Actions，门禁只在
+  本地/自建环境跑。
+- 文档重组：README 压到快速开始 + 键位 + 地图；状态集中到 `status.md`；新增
+  `extending.md`、`CHANGELOG.md`、`documentation/README.md`；`local-progress.md`
+  与聊天窗格设计稿归档到 `documentation/history/`。
+- 帮助系统与 M-x 选择器完成（`C-h` 一族、smex/ido）。
+
+## 2026-10-23
+
+- document 模型 Phase 0–5 集中落地：协议、缓冲区后端、kill-ring fragment、
+  注解与 `.eik`、renderer/Document 窗口、命令级事务与 document undo、聊天/帮助
+  document view、公共 API v2。
+- 版本化插件系统 Phase 1：清单、发现、API 版本、生命周期、`M-x list-plugins`；
+  Markdown 作为第一个语言插件。
+- 代码整理：聊天 GUI 收进 `code/gui/clim-esa/chat/`，插件管理器独立到
+  `code/package-runtime/`，Second-Climacs LaTeX 手册归档到 `documentation/history/second-climacs-book/`。
+- 全局 kill ring 存 `document-fragment`，带来源并可跳回；公式/图片/富文本跨缓冲区。
+
+## 2026-10-19～20
+
+- harness 架构收口：伞表改为生成物，拆成无宿主核心（186 系统）与宿主（22 系统）；
+  抽出 `boot/turn`；minimal 档的 profile 与进程宿主分开。
+- 编辑器镜像不再含 socket/terminal；聊天后端只按需加载。
+- 会话续聊、空闲回收、真正拆 agent；实时回答/思考投影；dsh 改名 `eikonal.harness`。
+
+## 2026-10-08～17
+
+- 撤销/重做；`C-x b`；模型问人；实时思考；窗口位置；初始化文件。
+- 标签栏去掉，缓冲区名由 mode line 承担；聊天折叠框；落盘与看门狗。
+- Markdown/代码卡/表格；Noto + FreeType 字体回退；统计行、复制按钮、用户气泡、图标线稿。
+
+## 2026-09-29～10-03
+
+- 目录与文件成为对象；聊天框接 harness；文件读写与可运行的 `.eik`。
+- 聊天输入框换成真文本窗格；面板挪左；开窗默认只显示聊天面板，`C-x e` 开关编辑区。
+- 聊天接 standard 档。
+
+## 2026-09-23～28
+
+- 大幅精简：Common Lisp 语言支持与 8 个 vendored 项目删除；语言支持改为插件。
+- 模式层、窗口分区、标签栏（后删除）、公式修复。
+
+## 2026-09-20～22
+
+- 文本度量改成每行实测（不等宽/不等高）；富文本框架（decorations + 行内对象）。
+- 收编 Second-Climacs 及依赖仓库，统一 `eikonal.` 系统/包前缀；CLIM 与 SDL2 移出为独立仓。
+
+更早的逐条记录：`git log -p -- documentation/history/progress-log.md`。

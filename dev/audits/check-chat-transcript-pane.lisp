@@ -20,8 +20,6 @@
   (eikonal.chat:chat-append-message session :assistant "正式答案" :kind :text :final-p t)
   (setf (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
-  (check "聊天面板默认 document 模式"
-         (eikonal.editor.base::chat-transcript-document-mode-p pane))
   (check "聊天面板的 document 源是 message-node 会话 document"
          (typep (eikonal.chat:chat-session-document session)
                 'eikonal.document:simple-document))
@@ -211,84 +209,7 @@
            text))
   (setf (eikonal.editor.base::chat-transcript-document-anchor pane) nil
         (eikonal.editor.base::chat-transcript-document-point pane) nil
-        (eikonal.editor.base::chat-transcript-document-boxes pane) nil)
-
-  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
-  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
-  (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
-         (lines (eikonal.editor.base::chat-transcript-buffer-view-lines view)))
-    (setf (eikonal.editor.base::chat-transcript-buffer-view pane) view
-          (eikonal.editor.base::chat-transcript-buffer-point-line pane) 0
-          (eikonal.editor.base::chat-transcript-buffer-point-column pane) 0
-          (eikonal.editor.base::chat-transcript-buffer-goal-column pane) 0)
-    (check "视图末尾没有空行"
-           (plusp (length (aref lines (1- (length lines))))))
-    (check "过程内容折成一行摘要"
-           (let ((text (eikonal.editor.base::chat-transcript-buffer-view-text view)))
-             (and (search "已完成" text)
-                  (not (search "工具输出" text))
-                  t)))
-    (check "折叠行不再用纯文本标记"
-           (not (search "【过程】"
-                        (eikonal.editor.base::chat-transcript-buffer-view-text view))))
-    (check "正式回答整段铺开"
-           (and (search "正式答案"
-                        (eikonal.editor.base::chat-transcript-buffer-view-text view))
-                t))
-
-    (eikonal.editor.base::chat-transcript-buffer-move frame :next)
-    (check "下移一行"
-           (eql (eikonal.editor.base::chat-transcript-buffer-point-line pane) 1))
-    (eikonal.editor.base::chat-transcript-buffer-move frame :right)
-    (check "右移一字"
-           (eql (eikonal.editor.base::chat-transcript-buffer-point-column pane) 1))
-
-    (setf (eikonal.editor.base::chat-transcript-buffer-anchor-line pane) 0
-          (eikonal.editor.base::chat-transcript-buffer-anchor-column pane) 0)
-    (let ((text (eikonal.editor.base::chat-transcript-buffer-selection-text pane)))
-      (check "选区文本跨行且非空"
-             (and text (plusp (length text)) (search (string #\Newline) text))))
-
-    (eikonal.editor.base::chat-transcript-buffer-select-all frame)
-    (check "全选从 0 行 0 列开始"
-           (and (eql (eikonal.editor.base::chat-transcript-buffer-anchor-line pane) 0)
-                (eql (eikonal.editor.base::chat-transcript-buffer-anchor-column pane) 0)))
-    (check "全选文本包含最后一条"
-           (let ((text (eikonal.editor.base::chat-transcript-buffer-selection-text pane)))
-             (and text (search "正式答案" text))))
-
-    (let* ((fold-line
-             (loop for line being the hash-keys of
-                   (eikonal.editor.base::chat-transcript-buffer-view-fold-lines view)
-                   return line))
-           (before (eikonal.editor.base::chat-transcript-buffer-view-text view)))
-      (check "有折叠行" (integerp fold-line))
-      (when fold-line
-        (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) fold-line
-              (eikonal.editor.base::chat-transcript-buffer-point-column pane) 0)
-        (check "Tab 翻折成功"
-               (eikonal.editor.base::chat-transcript-buffer-toggle-fold-at-point frame))
-        (let* ((new-view (eikonal.editor.base::chat-transcript-buffer-view pane))
-               (after (and new-view
-                           (eikonal.editor.base::chat-transcript-buffer-view-text new-view))))
-          (check "翻折后视图变化" (and after (not (string= before after))))
-          (check "展开后包含思考内容" (and after (search "思考内容" after)))
-          (let* ((metas (and new-view
-                             (eikonal.editor.base::chat-transcript-buffer-view-line-meta
-                              new-view)))
-                 (header (and metas fold-line (aref metas fold-line)))
-                 (body (and metas fold-line
-                            (< (1+ fold-line) (length metas))
-                            (aref metas (1+ fold-line)))))
-            (check "展开后折叠头保留（已完成那行没有图标、不画箭头）"
-                   (and header
-                        (getf header :expanded)
-                        (null (getf header :icon))))
-            (check "展开的正文比折叠头再缩进一档"
-                   (and header body
-                        (plusp (or (getf body :indent) 0))
-                        (> (getf body :indent)
-                           (or (getf header :indent) 0))))))))))
+        (eikonal.editor.base::chat-transcript-document-boxes pane) nil))
 
 ;;; 富文本视图：旧面板照 dsh web 对齐的那套（Markdown / 代码卡 / 表格 / 用户气泡 /
 ;;; 折叠图标 / 报错红）现在都排在视图里，不再只画一条纯文本。
@@ -308,8 +229,6 @@
   (eikonal.chat:chat-append-message session :assistant markdown :kind :text :final-p t)
   (setf (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
-  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
-  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view))
          (runs (eikonal.editor.base::chat-transcript-buffer-view-line-runs view))
@@ -378,59 +297,44 @@
   (setf (eikonal.chat:chat-session-state session) :running
         (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
-  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
-  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (text (eikonal.editor.base::chat-transcript-buffer-view-text view))
          (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view)))
-    (check "实时思考行在视图末尾"
+    (check "实时思考行在视图末尾（占位；正文由显示层单独画）"
            (and (search "思考（实时）" text)
-                (search "正在想一个很长的回答。" text)))
+                (search "…" text)))
     (check "实时思考行带图标"
            (find-if (lambda (meta) (eq (getf meta :icon) :think))
                     (loop for meta across metas collect meta)))))
 
-;;; 光标落在折行边界 / 行尾：不能停在上一段末尾，行尾要有一个完整方块。
-(let* ((pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
-       (style eikonal.editor.base::*info-pane-text-style*)
-       (runs (list (list :start 0 :end 2 :text "测试" :style style
-                         :ink eikonal.clim:+black+ :kind nil)))
-       (boxes (list (list 0 0 16 70 100 130 "测试" runs nil 0 20)
-                    (list 0 2 16 70 130 160 "套件" runs nil 0 20))))
-  (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) 0
-        (eikonal.editor.base::chat-transcript-buffer-point-column pane) 2)
-  (let ((geometry (eikonal.editor.base::chat-transcript-buffer-caret-geometry
-                   pane nil boxes 0)))
-    (check "折行边界的光标落在下一段开头"
-           (and geometry
-                (= (first geometry) 16)
-                (char= (fifth geometry) #\套))))
-  (setf (eikonal.editor.base::chat-transcript-buffer-point-column pane) 4)
-  (let* ((box (list 0 0 16 122 100 130 "测试套件" runs nil 0 20))
-         (geometry (eikonal.editor.base::chat-transcript-buffer-caret-geometry
-                    pane nil (list box) 0)))
-    (check "行尾光标是一个完整方块"
-           (and geometry
-                (> (- (third geometry) (first geometry)) 1)))))
-
-;;; 光标字符按整行绝对列取：box 的 START-COLUMN 和 CHUNK 不同源时也不能取到前面的字。
-(let* ((pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
-       (view (eikonal.editor.base::%make-chat-transcript-buffer-view
-              :lines (vector "测试。套件")))
-       (box (list 0 2 16 122 100 130 "测试。套件" nil nil 0 20)))
-  (setf (eikonal.editor.base::chat-transcript-buffer-point-line pane) 0
-        (eikonal.editor.base::chat-transcript-buffer-point-column pane) 4)
-  (let ((geometry (eikonal.editor.base::chat-transcript-buffer-caret-geometry
-                   pane view (list box) 0)))
-    (check "光标字符按整行绝对列取，不用 chunk 局部偏移"
-           (and geometry (char= (fifth geometry) #\件)))
-    ;; START-COLUMN 与 CHUNK 对不上时，方块也要落在整行的绝对列上：
-    ;; 第 4 列之前是「测试。」四个字，而不是 CHUNK 局部偏移算出来的两个字。
-    (check "光标方块按整行绝对列定位，不用 chunk 局部偏移"
-           (and geometry
-                (= (first geometry)
-                   (+ 16 (* 4 (round (* 0.5 eikonal.editor.base::*font-size*))))))
-           (and geometry (format nil "left = ~a" (first geometry))))))
+;;; document 模式：实时正文**不进**视图指纹。
+;;;
+;;; 用户 2026-10-26 报「还在思考的时候，光标上下移动卡顿」：实时正文的长度/哈希以前
+;;; 也在指纹里，模型每吐一片就整页重排 + 重画一次。document 模式现在把它画成一条单独
+;;; 的记录（CHAT-DOCUMENT-DRAW-LIVE-LINE），指纹只留「有没有这一行」。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (session (eikonal.chat:make-chat-session))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+  (eikonal.chat:chat-append-message session :user "在吗？" :kind :text)
+  (eikonal.chat:chat-session-note-live-reasoning session "第一片思考。")
+  (setf (eikonal.chat:chat-session-state session) :running
+        (eikonal.editor.base::frame-chat-session frame) session
+        (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (let ((before (eikonal.editor.base::chat-transcript-buffer-view-signature frame)))
+    (eikonal.chat:chat-session-note-live-reasoning session "又吐了一片，而且长了很多。")
+    (check "document 模式：实时正文变了，视图指纹不变（不重排整页）"
+           (equal before
+                  (eikonal.editor.base::chat-transcript-buffer-view-signature frame)))
+    (let ((live-text (eikonal.editor.base::chat-document-live-text pane session)))
+      (check "实时行按会话当前正文单独取（不是视图里的占位）"
+             (and live-text
+                  (search "思考（实时）" live-text)
+                  (search "又吐了一片" live-text))
+             (format nil "~s" live-text)))
+    (eikonal.chat:chat-session-clear-live-reasoning session)
+    (check "实时行该消失时指纹改变（布局要删掉那一行）"
+           (not (equal before
+                       (eikonal.editor.base::chat-transcript-buffer-view-signature frame))))))
 
 ;;; 正在跑的回合里，连续的折叠框（思考 / 工具调用 / 工具结果）之间不空行。
 (let* ((frame (make-instance 'eikonal.editor.base::eikonal))
@@ -443,8 +347,6 @@
   (setf (eikonal.chat:chat-session-state session) :running
         (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
-  ;; 下面这一组验的是旧的富文本/折叠视图；document 模式已经单独验过，临时切回去。
-  (setf (eikonal.editor.base::chat-transcript-document-mode-p pane) nil)
   (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
          (metas (eikonal.editor.base::chat-transcript-buffer-view-line-meta view))
          (fold-lines (loop for index from 0 below (length metas)
@@ -586,11 +488,18 @@
            (and line (search "/tmp/eikonal-status-audit/" line)))
     (check "info 行有模型和思考强度"
            (and line (search "DeepSeek-V41-Flash · 思考强度 高" line))))
-  (let ((data (eikonal.editor.base::ai-status-data frame)))
+  (let* ((data (eikonal.editor.base::ai-status-data frame))
+         (right (eikonal.editor.base::ai-status-right-pieces data)))
     (check "顶栏不再重复模型名"
            (null (getf data :model)))
-    (check "顶栏状态带运行中"
-           (eq (getf data :state) :running)))
+    (check "顶栏右边画子代理与后台计数"
+           (equal (mapcar #'eikonal.editor.base::ai-status-piece-text right)
+                  '("子代理 2" "后台 1")))
+    ;; 用户 2026-10-26：跑起来时右上角再写「运行中」和左下角的「深度求索中」重复了。
+    (check "跑着也不在右上角写「运行中」"
+           (null (find "运行中" right
+                       :key #'eikonal.editor.base::ai-status-piece-text
+                       :test #'search))))
   ;; 编辑区展开时，聊天 info 只写模型 + 强度，目录归右侧编辑 info。
   (setf (eikonal.editor.base::frame-editor-visible-p frame) t)
   (let ((out (make-string-output-stream)))
@@ -610,6 +519,51 @@
            (and session
                 (string= (namestring (eikonal.chat:chat-session-anchor session))
                          (namestring (uiop:getcwd)))))))
+
+;;; 屏幕行度量缓存：长会话重画只重量新增/变化的行。以前每帧对 1.8 万行跑一遍
+;;; 字体度量，收尾整段重放要 1–2 秒。
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (session (eikonal.chat:make-chat-session))
+       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
+       (paragraph (format nil "~{~a ~}"
+                          (loop repeat 24 collect "一段用于测量屏幕行度量缓存的中文正文。"))))
+  (setf (eikonal.editor.base::frame-chat-session frame) session
+        (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
+  (dotimes (i 60)
+    (eikonal.chat:chat-append-message
+     session (if (evenp i) :user :assistant)
+     (if (evenp i) paragraph (format nil "**回答 ~d**~%~a" i paragraph))
+     :kind :text :final-p (oddp i)))
+  (let* ((view (eikonal.editor.base::build-chat-transcript-buffer-view frame))
+         (entries (eikonal.editor.base::chat-transcript-buffer-entries pane view 868))
+         (cache (eikonal.editor.base::chat-transcript-entry-metrics-cache pane))
+         (first-entry (first entries)))
+    (dolist (entry entries)
+      (eikonal.editor.base::chat-transcript-entry-metrics pane entry))
+    (check "屏幕行度量按 entry 缓存"
+           (= (hash-table-count cache) (length entries))
+           (format nil "cache=~d entries=~d"
+                   (hash-table-count cache) (length entries)))
+    (check "同一 entry 的度量是同一份缓存对象"
+           (eq (eikonal.editor.base::chat-transcript-entry-metrics pane first-entry)
+               (eikonal.editor.base::chat-transcript-entry-metrics pane first-entry)))
+    (eikonal.chat:chat-append-message session :assistant "追加一条" :kind :text :final-p t)
+    (setf (eikonal.editor.base::chat-transcript-buffer-view pane) nil
+          (eikonal.editor.base::chat-transcript-buffer-view-stamp pane) nil)
+    (let* ((view2 (eikonal.editor.base::build-chat-transcript-buffer-view frame))
+           (entries2 (eikonal.editor.base::chat-transcript-buffer-entries pane view2 868))
+           (old-count (hash-table-count cache))
+           (new-entry-count (- (length entries2) (length entries))))
+      (dolist (entry entries2)
+        (eikonal.editor.base::chat-transcript-entry-metrics pane entry))
+      (check "追加消息只量新增/变化的屏幕行，不把整段历史重量一遍"
+             (< (- (hash-table-count cache) old-count) (length entries2))
+             (format nil "新增 entry=~d，新增缓存=~d（总 entry=~d）"
+                     new-entry-count (- (hash-table-count cache) old-count)
+                     (length entries2)))
+      (check "追加后旧 entry 的度量仍复用"
+             (eq (eikonal.editor.base::chat-transcript-entry-metrics pane first-entry)
+                 (gethash first-entry cache))))))
 
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))

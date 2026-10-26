@@ -1,6 +1,9 @@
 (defsystem "eikonal.editor.base"
+  :license "BSD"
   :depends-on ("eikonal.clim"
                "eikonal.base"
+               ;; 命名 face / 主题系统：编辑器只消费 face，不定义主题文件。
+               "eikonal.theme"
                ;; 直接引用的包必须在 :depends-on 里写全，不能指望别人传递过来 ——
                ;; 换个加载顺序就会断（INFO.PANE 那次就是这么炸的）。下面三个是
                ;; 从实际引用里对出来的：TEXT.EDITING（PACKAGES.LISP 的
@@ -25,9 +28,6 @@
                ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
                ;; 以前是靠 esclados.io → eikonal.esclados（伞系统）顺带加载进来的。
                "eikonal.esclados.info-pane"
-               ;; PACKAGES.LISP 里的 #:chat nickname 指的就是它：聊天的模型与后端协议
-               ;; （会话、消息），GUI 侧的聊天框在 EIKONAL.EDITOR 的 CHAT.LISP 里。
-               "eikonal.chat"
                "eikonal.esclados.utilities")
   :serial t
   :components ((:file "packages")

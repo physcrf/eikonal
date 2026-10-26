@@ -9,7 +9,7 @@
 ;;; **缓存放在 checkout 里，不是放在工作区根**：本会话的沙箱只允许写
 ;;; `~/.quicklisp/local-projects/eikonal/`（checkout），写到上一级会报
 ;;; "Read-only file system" —— 改过源码之后第一次编译就失败，看起来像探针坏了。
-;;; 源码树仍注册整个工作区（dsh / clim / esclados 都在上一级）。
+;;; 源码树仍注册整个工作区（eikonal.harness / eikonal.clim / esclados 都在上一级）。
 ;;;
 ;;; 用法（各脚本按自己的位置取相对路径）：
 ;;;   dev/audits、dev/repl、dev/tools 下的脚本：
@@ -27,7 +27,7 @@
   "本 checkout 的根（bootstrap.lisp 在 dev/ 下面）。")
 (defparameter *workspace*
   (uiop:pathname-parent-directory-pathname *checkout*)
-  "与 checkout 并列的那个工作区（clim / dsh 都在这里；SDL2 绑定在 clim 的 sdl2/）。
+  "与 checkout 并列的那个工作区（eikonal.clim / eikonal.harness 都在这里；SDL2 绑定在 eikonal.clim 的 sdl2/）。
 **从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。")
 (defparameter *fasl* (merge-pathnames "_eikonal-fasl/" *checkout*))
 

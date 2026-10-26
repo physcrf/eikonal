@@ -64,12 +64,6 @@
          (session (eikonal.editor.base::frame-chat-session *frame*)))
     (and index session (nth index (eikonal.chat:chat-session-messages session)))))
 
-(defun line-at-point ()
-  (let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *frame*))
-         (view (eikonal.editor.base::chat-transcript-buffer-view pane))
-         (line (eikonal.editor.base::chat-transcript-buffer-point-line pane)))
-    (and view line (aref (eikonal.editor.base::chat-transcript-buffer-view-lines view) line))))
-
 (defun input-column ()
   (eikonal.cluffer:cursor-position
    (eikonal.text.editing:point (eikonal.editor.base::frame-chat-input-buffer *frame*))))

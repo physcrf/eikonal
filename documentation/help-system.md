@@ -1,5 +1,7 @@
 # 帮助系统（仿 Emacs 的 C-h）：设计
 
+> 状态：current；最后核对：2026-10-25。
+
 > 2026-10-25。这份文档只讲帮助系统本身：帮助缓冲区、主题与链接、按键、命令如何发现，
 > 以及审计覆盖到哪里。命令系统、模式系统各自的文档见 `mode-system.md` 等。
 
@@ -45,13 +47,19 @@
 `make-help-buffer` 造一块空缓冲区，设成 `help-mode`，并打开 `base:read-only-mode`。
 **2026-10-25 起帮助默认在当前页打开，不再弹新窗口**：`*HELP-DOCUMENT-VIEW-P*` 初值是
 NIL（`help.lisp`），`HELP-SHOW-TOPIC` 直接 `SHOW-BUFFER` 切到只读的 `*Help*` 页
-（`q` 关掉它，回到上一页）；`C-h` 的命令、链接与 `l` / `r` 历史都在这一页里工作。
+（`q` 切走它，回到上一页）；`C-h` 的命令、链接与 `l` / `r` 历史都在这一页里工作。
 独立的 document 窗口只在显式 `M-x show help as document` 时打开，帮助页里不再绑
 `C-c C-h`。审计/测试可以绑定 `*HELP-DOCUMENT-VIEW-P*` 为 T 来验 document 路径。
 `HELP-SHOW-TOPIC` 在默认（非 document）路径下让帮助页**替换整个窗口**：收起聊天列，
-编辑区占满；同时记下打开前的聊天/编辑布局。帮助页不再显示时（`q` 关闭、或切到别的
-缓冲区），一个 0.15 秒的 timer 观察者把原布局还原。布局恢复不在 `q` 命令体内直接做：
-命令执行中的重排会通过命令循环非局部退出，timer 事件在命令之间跑才安全。
+编辑区占满；同时记下打开前的聊天/编辑布局。帮助页不再显示时（`q` 切走、或切到别的
+缓冲区），一个 0.05 秒的 timer 观察者把原布局还原。`q` 不在命令体内直接关缓冲区：
+那样 `CLOSE-BUFFER` 会先把 `*scratch*` 换到右侧编辑区，看起来先回编辑面板、再回聊天
+面板。timer 先还原布局（聊天列回来、编辑区收起），所以画面从帮助页直接回到打开
+帮助前的窗口，连输入框焦点也一起还原。从「只聊天」打开时还走一条快速路径：聊天列
+不拆窗格树，只把 sheet 几何压成 0 宽；q 时只恢复几何并重画一页聊天（实测 20 条消息
+约 90ms），不再跑 SET-CHAT-VISIBLE 的拆/接树与 SYNC-PANE-WIDTHS（那要 500ms 以上）。布局恢复不在
+`q` 命令体内直接做：命令执行中的重排会通过命令循环非局部退出，timer 在命令之间跑
+才安全。
 `HELP-RENDER-OUTPUT` 拿 `BASE:*ALLOW-READ-ONLY-EDIT*` 清空、重写正文，再沿 `HELP-SPAN`
 补上装饰：
 
@@ -157,4 +165,4 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 ```
 
-2026-10-25 现跑：48 项检查全部通过（项数以脚本输出为准）。
+2026-10-25 现跑通过；项数以 `check-help.lisp` 的 `@@@` 汇总为准。

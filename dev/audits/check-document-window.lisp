@@ -158,7 +158,7 @@
     (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. builder 源：每次重画现造（插件列表就是这种）
+;;; 3. builder 源：每次重画现造（包列表就是这种）
 ;;; ---------------------------------------------------------------------------
 
 (let* ((built (eikonal.document:make-text-document (format nil "built~%document")))
@@ -220,44 +220,6 @@
                 (eq frame (eikonal.editor.base::show-chat-document-window session))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (setf eikonal.editor.base::*chat-document-window* nil)
-    (sleep 0.5)))
-
-;;; ---------------------------------------------------------------------------
-;;; 4. 插件列表：默认 document 窗口 + 复用
-;;; ---------------------------------------------------------------------------
-
-(let ((first (eikonal.editor.base::show-plugin-list-window)))
-  (unwind-protect
-       (progn
-         (check "M-x list-plugins 打开的是 document 窗口"
-                (typep first 'eikonal.editor.base::document-window))
-         (check "插件列表窗口的源是 builder"
-                (not (null (eikonal.editor.base::document-window-builder first))))
-         (wait-until (lambda ()
-                       (let ((pane (eikonal.editor.base::document-window-document-pane
-                                    first)))
-                         (and pane
-                              (plusp (eikonal.editor.base::document-window-pane-content-height
-                                      pane)))))
-                       :seconds 20)
-         (check "插件列表窗口画出了内容"
-                (let ((pane (eikonal.editor.base::document-window-document-pane first)))
-                  (and pane
-                       (plusp (eikonal.editor.base::document-window-pane-content-height
-                               pane)))))
-         ;; 帧可能还没进入 :ENABLED（内容已经量出来，但窗口状态晚一拍）；
-         ;; SHOW-PLUGIN-LIST-WINDOW 只在 :ENABLED/:SHRUNK 时复用。
-         (wait-until (lambda ()
-                       (member (eikonal.clim:frame-state first)
-                               '(:enabled :shrunk)))
-                     :seconds 10)
-         (check "再按一次 M-x list-plugins 复用同一个窗口"
-                (eq first (eikonal.editor.base::show-plugin-list-window)))
-         (check "插件列表的 builder 每次都从注册表现造 document"
-                (typep (eikonal.editor.base::plugin-list-document)
-                       'eikonal.document:simple-document)))
-    (ignore-errors (eikonal.clim:frame-exit first))
-    (setf eikonal.editor.base::*plugin-list-window* nil)
     (sleep 0.5)))
 
 ;;; 同一个缓冲区重复 C-c v：复用窗口。

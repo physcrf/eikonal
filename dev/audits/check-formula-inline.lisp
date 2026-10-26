@@ -15,8 +15,8 @@
 
 (handler-bind ((warning #'muffle-warning))
   ;; 核心（含 fundamental 视图）+ 画到位图用的后端 + **显式**加载公式扩展：
-  ;; eikonal.math 不在 eikonal.extensions 的默认列表里，它是一个
-  ;; "想要才加载"的例子（见仓库根的 eikonal.extensions.asd）。
+  ;; eikonal.math 不在 eikonal.package 的默认列表里，它是一个
+  ;; "想要才加载"的例子（见 code/package/eikonal.package.asd）。
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.clim.raster-image" :silent t)
   (ql:quickload "eikonal.math" :silent t))

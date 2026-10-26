@@ -132,18 +132,18 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
 - 跑完 → `输入 … / 输出 … / 合计 …，用时 45.6 秒'；后端没报用量就只写用时。收尾后那行
   不写「已打断」—— 是不是真打断了以会话里那条打断说明为准（见 DSH 后端）。"
   (when session
-    (let ((elapsed (chat:chat-session-turn-elapsed session)))
+    (let ((elapsed (eikonal.chat:chat-session-turn-elapsed session)))
       (cond
         ((null elapsed) "")
-        ((eq (chat:chat-session-state session) :running)
-         (if (chat:chat-session-interrupt-requested-p session)
+        ((eq (eikonal.chat:chat-session-state session) :running)
+         (if (eikonal.chat:chat-session-interrupt-requested-p session)
              (format nil "打断中…… ~a" (chat-format-duration elapsed))
              (format nil "深度求索中，用时 ~a" (chat-format-duration elapsed))))
         (t
-         (let* ((usage (chat:chat-session-turn-usage session))
-                (steps (chat:chat-session-turn-steps session))
-                (context (chat:chat-session-turn-context session))
-                (end (chat:chat-session-turn-ended-at session))
+         (let* ((usage (eikonal.chat:chat-session-turn-usage session))
+                (steps (eikonal.chat:chat-session-turn-steps session))
+                (context (eikonal.chat:chat-session-turn-context session))
+                (end (eikonal.chat:chat-session-turn-ended-at session))
                 (speed (chat-format-speed usage elapsed))
                 (cache (chat-format-cache-hit usage))
                 (context-percent (chat-format-context-percent context))
@@ -187,7 +187,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
 (defun chat-whale-frame-index (session)
   "这一回合此刻该播第几帧；没有会话 / 还没跑过就当第 0 帧。"
   (chat-whale-frame-index-for-elapsed
-   (and session (chat:chat-session-turn-elapsed session))))
+   (and session (eikonal.chat:chat-session-turn-elapsed session))))
 
 (defclass chat-status-whale-icon-record (eikonal.clim:standard-sequence-output-record)
   ((x :initarg :x :reader chat-status-whale-icon-x)
@@ -227,8 +227,8 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
          (status (and session (chat-status-text session)))
          (hint-p (or (null status) (zerop (length status))))
          (status (if hint-p +chat-status-hint+ status))
-         (running (and session (eq (chat:chat-session-state session) :running)
-                       (not (chat:chat-session-interrupt-requested-p session))))
+         (running (and session (eq (eikonal.chat:chat-session-state session) :running)
+                       (not (eikonal.chat:chat-session-interrupt-requested-p session))))
          (stats-p (and session (not running) (not hint-p)))
          (page (ignore-errors
                  (eikonal.clim.extensions:stream-line-width pane)))
@@ -308,14 +308,33 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                  (x2 (+ x1 arrow-width)))
             (setf (chat-status-button-region pane) (list x1 x2))))))))
 
+(defun chat-status-pane-height (pane)
+  "状态行现在多高（像素）；量不出来给 NIL。布局一变它就变，见 REFRESH-CHAT-STATUS。"
+  (and pane
+       (ignore-errors (round (eikonal.clim:bounding-rectangle-height pane)))))
+
 (defun refresh-chat-status (frame)
   "让底下那行状态重画一次（回合跑着时每半秒调一次，见 START-CHAT-CLOCK）。
 
-与对话区用**同一把锁**：两块窗格整段重放的道理一样，跨线程撞上一样会把内容画成几份。"
+与对话区用**同一把锁**：两块窗格整段重放的道理一样，跨线程撞上一样会把内容画成几份。
+
+**这一行的高度会跟着内容变，一变就得把对话区也重画一次**。这行没有固定的高度：
+`CLIM.STREAM-PANE' 的 COMPOSE-SPACE 按**输出历史**算高度，跑着时是 26pt 那一行（44），
+跑完换成小一档的统计行（38）。矮下去的那几像素归了上面的对话区，而对话区这一趟并没有
+重画 —— 那块现在归它了，得让它自己画。
+
+（用户 2026-10-26 报「回答完成之后，最后一行下面冒出一条很细的花线」。当时以为就是这条
+窄带里剩下的旧状态行墨迹；后来离屏量了帧缓冲，那条窄带本来就是白的 —— 真因是末行被
+窗格底边切掉、只露出顶上几像素，见 CHAT-TRANSCRIPT-VIEW 的 DISPLAY-CHAT-TRANSCRIPT-
+DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方。这段高度变化补画留着：状态行
+换档时对话区确实多出几像素没人画，补一次是对的。）"
   (let ((pane (frame-chat-status frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (with-chat-pane-lock (frame)
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+        (let ((before (chat-status-pane-height pane)))
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          (unless (eql before (chat-status-pane-height pane))
+            (refresh-chat-buffer-pane frame)))))))
 
 (defun animate-chat-status-whale (frame)
   "把状态行左边那只鲸鱼推进到当前这一帧（跑在 frame 线程上，那口钟每 50 ms 排一条）。
@@ -330,8 +349,8 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
         (when (and session
-                   (eq (chat:chat-session-state session) :running)
-                   (not (chat:chat-session-interrupt-requested-p session)))
+                   (eq (eikonal.chat:chat-session-state session) :running)
+                   (not (eikonal.chat:chat-session-interrupt-requested-p session)))
           (with-chat-pane-lock (frame)
             (let ((old (chat-status-whale-record pane)))
               (when old
@@ -403,7 +422,7 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
 ;;; QUEUE-CHAT-REFRESH 这条跨线程排队的路，不能自己去碰输出记录。
 ;;;
 ;;; **要走整段重放**（FULL）：总结换的是已经排好的一行摘要，必须重排视图。
-(chat:chat-register-summary-updated-hook
+(eikonal.chat:chat-register-summary-updated-hook
  (lambda (context message summary)
    (declare (ignore message summary))
    (when context
@@ -437,15 +456,15 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
      (loop with status-every = (max 1 (round +chat-clock-interval+
                                             +chat-whale-clock-interval+))
            for tick from 1
-           while (eq (chat:chat-session-state session) :running)
+           while (eq (eikonal.chat:chat-session-state session) :running)
            do (sleep +chat-whale-clock-interval+)
               ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
               (ignore-errors
                (eikonal.clim:execute-frame-command frame '(com-chat-animate-whale)))
               (when (zerop (mod tick status-every))
                 ;; 实时行上的两样（思考 / 回答）一起看：哪一个变了都要重画那一行。
-                (let ((live (list (chat:chat-session-live-reasoning session)
-                                  (chat:chat-session-live-answer session))))
+                (let ((live (list (eikonal.chat:chat-session-live-reasoning session)
+                                  (eikonal.chat:chat-session-live-answer session))))
                   (unless (equal live (frame-chat-live-reasoning-seen frame))
                     (setf (frame-chat-live-reasoning-seen frame) live)
                     (ignore-errors

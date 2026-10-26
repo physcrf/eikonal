@@ -402,7 +402,7 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
       (return-from answer-request-in-panel nil))
     ;; 问题整段写进对话面板（标题、细节、选项都在那一条里）：选择框接在它后面。
     (when session
-      (chat:chat-append-message session :assistant (question-card-text request)
+      (eikonal.chat:chat-append-message session :assistant (question-card-text request)
                                 :kind :question)
       (refresh-chat-transcript frame))
     (unwind-protect
@@ -515,7 +515,7 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
               (setf show t))))
       ;; 从这一刻到答完为止，这回合的**正经进度为零**（人在想，机器在等）。把记号立起来，
       ;; 停滞看门狗见它为真就把计时往后推，不把有界的等待误报成卡住（见 WATCHDOG.LISP）。
-      (chat:chat-session-note-awaiting-user session t)
+      (eikonal.chat:chat-session-note-awaiting-user session t)
       (unwind-protect
            (progn
              ;; 从回合线程调：会排队，由 frame 线程的命令循环接走（见文件头）。
@@ -540,8 +540,8 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
                      (t (sleep +user-question-poll-interval+)))))
         ;; 超时/中止/关窗：把自己从队列里摘掉；若问的正是当前这一问，顺手让下一问露面。
         (%advance-question-queue frame pending)
-        (chat:chat-session-note-awaiting-user session nil)))))
+        (eikonal.chat:chat-session-note-awaiting-user session nil)))))
 
 ;;; 装钩子：**加载时就装**（而不是等某一扇窗口建出来）—— 没有窗口时
 ;;; ANSWER-USER-QUESTIONS 自己会给 NIL，后端因此立刻拒掉那一问，而不是干等。
-(setf chat:*user-question-answerer* #'answer-user-questions)
+(setf eikonal.chat:*user-question-answerer* #'answer-user-questions)

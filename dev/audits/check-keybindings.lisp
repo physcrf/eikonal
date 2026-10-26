@@ -67,7 +67,46 @@
     (check-arrow "C-a 行首" '(#\a :control)
                  'eikonal.editor.base::com-beginning-of-line)
     (check-arrow "C-e 行尾" '(#\e :control)
-                 'eikonal.editor.base::com-end-of-line))
+                 'eikonal.editor.base::com-end-of-line)
+    ;; M+Shift+. 必须带出字符 #\>（不是 M-.）。(#\> :meta) 是 com-end-of-buffer。
+    (let* ((mod (logior eikonal.clim.internals::+meta-key+
+                        eikonal.clim.internals::+shift-key+))
+           (char (eikonal.clim.sdl2::keyboard-event-character-from-key
+                  (char-code #\.) :. mod))
+           (event (make-instance 'eikonal.clim:key-press-event
+                                 :sheet nil :modifier-state mod
+                                 :key-name :. :key-character char)))
+      (multiple-value-bind (name mods)
+          (eikonal.clim.internals::normalize-keyboard-physical-gesture
+           (list #\> :meta))
+        (if (and (eql char #\>)
+                 (eikonal.clim.internals::event-matches-gesture-p
+                  event (list (list :keyboard name mods))))
+            (format t "~&@@@ 通过 M+Shift+. 带出 #\\> 并匹配 M->~%")
+            (progn
+              (incf failures)
+              (format t "~&@@@ 失败 M+Shift+.：char=~s~%" char))))))
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
+;;; 用户 2026-10-26 去掉重复的 Emacs 移动键；箭头 / C-箭头 / M-<> 等保留。
+(let ((failures 0))
+  (flet ((check-removed (name keystroke)
+           (let ((got (keystroke-command-name
+                       'eikonal.editor.base::motion-table keystroke)))
+             (if (null got)
+                 (format t "~&@@@ 通过 ~a 已移除~%" name)
+                 (progn
+                   (incf failures)
+                   (format t "~&@@@ 失败 ~a 仍有绑定：~s~%" name got))))))
+    (check-removed "C-f" '(#\f :control))
+    (check-removed "C-b" '(#\b :control))
+    (check-removed "C-n" '(#\n :control))
+    (check-removed "C-p" '(#\p :control))
+    (check-removed "M-b" '(#\b :meta))
+    (check-removed "M-f" '(#\f :meta))
+    (check-removed "M-{" '(#\{ :meta))
+    (check-removed "M-}" '(#\} :meta))
+    (check-removed "C-SPC" '(:space :control)))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; M-方向键（用户 2026-10-23 要的「M-上 进聊天框、M-下 切回来」）：绑在 eikonal 自己的
@@ -167,7 +206,8 @@
     (check-chat "面板 C-上 逐段" '(:up :control)
                 'eikonal.editor.base::com-chat-transcript-backward-paragraph)
     (check-chat "面板 C-下 逐段" '(:down :control)
-                'eikonal.editor.base::com-chat-transcript-forward-paragraph))
+                'eikonal.editor.base::com-chat-transcript-forward-paragraph)
+    (check-chat "面板 C-SPC 已移除" '(:space :control) nil))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
@@ -254,7 +294,8 @@
     (check-chat "面板 C-上 逐段" '(:up :control)
                 'eikonal.editor.base::com-chat-transcript-backward-paragraph)
     (check-chat "面板 C-下 逐段" '(:down :control)
-                'eikonal.editor.base::com-chat-transcript-forward-paragraph))
+                'eikonal.editor.base::com-chat-transcript-forward-paragraph)
+    (check-chat "面板 C-SPC 已移除" '(:space :control) nil))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
@@ -264,6 +305,54 @@
                     eikonal.esclados.command-processor:*abort-hooks*)
             "通过"
             "失败"))
+
+
+;;; 键盘宏：C-x ( / C-x ) / C-x C-k。C-x e 已被「开关编辑区」占用，所以重放用
+;;; C-x C-k；命令本身在 ESCLADOS 的 KEYBOARD-MACRO-TABLE 里，这里只验全局入口。
+(defun lookup-key-item (table gesture)
+  (let ((found nil))
+    (eikonal.clim:map-over-command-table-keystrokes
+     (lambda (menu-name keystroke item)
+       (declare (ignore menu-name))
+       (when (equal keystroke gesture)
+         (setf found item)))
+     (eikonal.clim:find-command-table table))
+    found))
+
+(defun sequence-command (table gestures)
+  (let ((current table))
+    (loop for gesture in gestures
+          for item = (lookup-key-item current gesture)
+          do (cond ((null item) (return nil))
+                   ((eq (eikonal.clim:command-menu-item-type item) :menu)
+                    (setf current (eikonal.clim:command-menu-item-value item)))
+                   (t (return (and (eq (eikonal.clim:command-menu-item-type item)
+                                       :command)
+                                   (first (eikonal.clim:command-menu-item-value
+                                           item)))))))))
+
+(let ((failures 0))
+  (flet ((check-sequence (name gestures expected)
+           (let ((got (sequence-command 'eikonal.editor.base::global-table
+                                        gestures)))
+             (if (eq got expected)
+                 (format t "~&@@@ 通过 ~a~%" name)
+                 (progn
+                   (incf failures)
+                   (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
+    (check-sequence "C-x ( 开始键盘宏"
+                    (list (list #\x :control) #\()
+                    'eikonal.esclados.keyboard-macros:com-start-kbd-macro)
+    (check-sequence "C-x ) 结束键盘宏"
+                    (list (list #\x :control) #\))
+                    'eikonal.esclados.keyboard-macros:com-end-kbd-macro)
+    (check-sequence "C-x C-k 重放键盘宏"
+                    (list (list #\x :control) (list #\k :control))
+                    'eikonal.esclados.keyboard-macros:com-call-last-kbd-macro)
+    (check-sequence "C-M-y 从系统剪贴板粘贴"
+                    (list (list #\y :control :meta))
+                    'eikonal.editor.base::com-paste-clipboard)
+    (format t "~&@@@ 键盘宏失败数 = ~d~%" failures)))
 
 (format t "~&@@@ DONE~%")
 (finish-output)

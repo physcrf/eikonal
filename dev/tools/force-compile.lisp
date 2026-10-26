@@ -15,7 +15,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (defparameter *targets*
-  '("eikonal.editor" "eikonal.extensions"))
+  '("eikonal.editor" "eikonal.package"))
 
 (handler-bind ((warning #'muffle-warning))
   (dolist (name *targets*)

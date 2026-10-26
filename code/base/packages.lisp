@@ -219,33 +219,6 @@
    #:read-directory-modes
    #:find-directory-mode-for-pathname
    #:all-directory-modes-files
-   ;; Extensions: the declarative manifest a loadable system publishes (see
-   ;; EXTENSION.LISP).  Loading is EIKONAL.EXTENSIONS' job; this is the registry.
-   #:extension
-   #:extension-name
-   #:extension-description
-   #:extension-version
-   #:extension-api-version
-   #:extension-systems
-   #:extension-entry-system
-   #:extension-modes
-   #:extension-file-types
-   #:extension-hooks
-   #:extension-commands
-   #:extension-requires
-   #:extension-provides
-   #:extension-path
-   #:extension-source
-   #:extension-source-string
-   #:extension-status
-   #:extension-error
-   #:extension-loaded-p
-   #:extension-enabled-p
-   #:make-extension
-   #:define-extension
-   #:register-extension
-   #:find-extension
-   #:all-extensions
    ;; Hooks: named callback lists, global plus an optional buffer-local layer
    ;; (see HOOKS.LISP).
    #:hook

@@ -17,6 +17,7 @@ r"""eikonal 代码风格检查器（规范见 STYLE.md）。
     python3 tools/check-style.py                 # 只查主体（code/、dev/、根目录）
     python3 tools/check-style.py --scope=all     # 连 clim/、sdl2/、辅助项目一起查
     python3 tools/check-style.py --quiet         # 只打印汇总
+    python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（门禁用）
     python3 tools/check-style.py --fix           # 自动修机械问题
 
 退出码：0 = 没有机械问题；1 = 有（可挂到提交钩子上 ✓）。
@@ -24,6 +25,7 @@ r"""eikonal 代码风格检查器（规范见 STYLE.md）。
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -31,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 MECHANICAL = ("crlf", "tab", "trailing-ws", "no-final-newline", "unbalanced")
 STRUCTURAL = ("no-header", "no-in-package", "long-line", "mixed-comment-lang",
-              "lone-paren")
+              "lone-paren", "dup-package-symbol", "dup-definition")
 
 MAX_LINE = 120
 CJK = re.compile(r"[\u4e00-\u9fff]")
@@ -49,6 +51,17 @@ MAIN_BODY_DIRS = ("code", "dev")
 def is_main_body(path: Path):
     parts = path.relative_to(ROOT).parts
     return len(parts) == 1 or parts[0] in MAIN_BODY_DIRS
+
+
+def tracked_lisp_files():
+    """Git-indexed .lisp files (the gate must not trip on untracked probes)."""
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(ROOT), "ls-files", "-z", "*.lisp"],
+            stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return [ROOT / item for item in out.decode("utf-8").split("\0") if item]
 
 
 def scan(text):
@@ -126,6 +139,169 @@ def scan(text):
     return depth, forms
 
 
+PACKAGE_SYMBOL_CLAUSES = (":export", ":import-from", ":shadow",
+                          ":shadowing-import-from")
+
+
+def skip_noise(text, i):
+    """If TEXT[I] starts a comment/string/char/bar symbol, return past it."""
+    n = len(text)
+    if i >= n:
+        return i
+    if text[i] == ";":
+        while i < n and text[i] != "\n":
+            i += 1
+        return i
+    if text.startswith("#|", i):
+        depth, i = 1, i + 2
+        while i < n and depth:
+            if text.startswith("#|", i):
+                depth, i = depth + 1, i + 2
+            elif text.startswith("|#", i):
+                depth, i = depth - 1, i + 2
+            else:
+                i += 1
+        return i
+    if text[i] == '"':
+        i += 1
+        while i < n:
+            if text[i] == "\\":
+                i += 2
+                continue
+            if text[i] == '"':
+                return i + 1
+            i += 1
+        return i
+    if text[i] == "|":
+        i += 1
+        while i < n:
+            if text[i] == "\\":
+                i += 2
+                continue
+            if text[i] == "|":
+                return i + 1
+            i += 1
+        return i
+    if text.startswith("#\\", i):
+        i += 2
+        j = i
+        while j < n and (text[j].isalnum() or text[j] in "-+"):
+            j += 1
+        return j if j > i else i + 1
+    return i
+
+
+def matching_paren(text, start):
+    """START points at '('.  Return the index one past its matching ')'."""
+    depth, i, n = 0, start, len(text)
+    while i < n:
+        j = skip_noise(text, i)
+        if j != i:
+            i = j
+            continue
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def clause_designator_end(body):
+    """End of the package designator after :IMPORT-FROM, or 0."""
+    i = 0
+    while i < len(body) and body[i] in " \t\n\r":
+        i += 1
+    if i >= len(body):
+        return i
+    if body[i] == '"':
+        i += 1
+        while i < len(body):
+            if body[i] == "\\":
+                i += 2
+                continue
+            if body[i] == '"':
+                return i + 1
+            i += 1
+        return i
+    if body.startswith("#:", i):
+        i += 2
+    while i < len(body) and body[i] not in " \t\n\r()":
+        i += 1
+    return i
+
+
+def package_duplicates(text):
+    """Return (clause, symbol, line) for repeated symbols in DEFPACKAGE clauses."""
+    found = []
+    i, n = 0, len(text)
+    while i < n:
+        j = skip_noise(text, i)
+        if j != i:
+            i = j
+            continue
+        if text[i] == "(":
+            k = i + 1
+            while k < n and text[k] in " \t\n\r":
+                k += 1
+            h = k
+            while h < n and text[h] not in " \t\n\r()":
+                h += 1
+            head = text[k:h].lower()
+            if head in PACKAGE_SYMBOL_CLAUSES:
+                end = matching_paren(text, i)
+                body = text[h:end - 1]
+                skip_to = clause_designator_end(body) if head == ":import-from" else 0
+                seen, counts = set(), {}
+                for m in re.finditer(r"#:([^\s()]+)", body):
+                    if m.start() < skip_to:
+                        continue
+                    sym = m.group(1).upper()
+                    counts[sym] = counts.get(sym, 0) + 1
+                    if counts[sym] > 1:
+                        line = text.count("\n", 0, h + m.start()) + 1
+                        found.append((head, m.group(1), line, counts[sym]))
+                i = end
+                continue
+        i += 1
+    return found
+
+
+DEFINITION_KINDS = ("defun", "defgeneric", "defclass", "defparameter", "defvar",
+                    "defmacro")
+
+
+def definition_duplicates(text):
+    """Case-insensitive duplicate top-level definitions in one file.
+
+    Reader-conditional forms (#+ / #- on the preceding non-blank line) are
+    skipped: two alternates for different implementations are intentional.
+    DEFMETHOD overloads are not checked; same-name methods are normal.
+    """
+    lines = text.splitlines()
+    seen, found = {}, []
+    for index, line in enumerate(lines):
+        m = re.match(r"\s*\((%s)\s+([^\s()]+)" % "|".join(DEFINITION_KINDS), line)
+        if not m:
+            continue
+        p = index - 1
+        while p >= 0 and not lines[p].strip():
+            p -= 1
+        if p >= 0 and re.match(r"\s*#[-+]", lines[p]):
+            continue
+        kind, name = m.group(1).lower(), m.group(2)
+        if name.startswith(",") or name.startswith("#:"):
+            continue
+        key = (kind, name.lower())
+        if key in seen:
+            found.append((kind, name, index + 1, seen[key]))
+        else:
+            seen[key] = index + 1
+    return found
+
+
 def comment_langs(text):
     """统计注释行里的中英文；只算“成句的”注释行 ✓（短片段与命令示例不计 ✗）。"""
     cn = en = 0
@@ -184,6 +360,16 @@ def check(path: Path):
         issues.append(("no-in-package", 1,
                        "前 3 个 form 里没有 in-package/defpackage：%s" % forms[:3]))
 
+    for clause, symbol, line, count in package_duplicates(text):
+        issues.append(("dup-package-symbol", line,
+                       f"{clause} 里 {symbol} 重复（第 {count} 次）；"
+                       "大小写不敏感，变体请用 * 或 + 后缀"))
+
+    for kind, name, line, first in definition_duplicates(text):
+        issues.append(("dup-definition", line,
+                       f"{kind} {name} 与第 {first} 行同名（大小写不敏感）；"
+                       "变体请用 * 或 + 后缀"))
+
     cn, en = comment_langs(text)
     # 阈值放宽 ✓：中文注释里常夹着英文的**用法示例**（命令行、符号名），
     # 那不是「混用」✗。两边都成规模（>=5 行）才算 ✓。
@@ -207,13 +393,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scope", choices=("main", "all"), default="main")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--tracked", action="store_true",
+                    help="only check git-tracked files")
     ap.add_argument("--fix", action="store_true")
     args = ap.parse_args()
 
     files = 0
     counts = {}
     per_file = {}
-    for path in sorted(ROOT.rglob("*.lisp")):
+    candidates = tracked_lisp_files() if args.tracked else sorted(ROOT.rglob("*.lisp"))
+    if candidates is None:
+        candidates = sorted(ROOT.rglob("*.lisp"))
+    for path in candidates:
+        # git 索引里可能有一条「已登记但工作树已删」的 rename（并发重构中途），
+        # 读不到就跳过，不让风格门禁因此报 FileNotFoundError。
+        if not path.is_file():
+            continue
         if "TeXmacs" in path.parts or ".git" in path.parts:
             continue
         if (ROOT / "tools") in path.parents:

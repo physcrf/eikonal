@@ -17,7 +17,7 @@
 ;; 让 ASDF 把「正在编译的文件」打出来 ✓
 (setf *compile-verbose* t)
 
-(format t "~&@@@LOADING eikonal.extensions（不静默）~%")
+(format t "~&@@@LOADING eikonal.package（不静默）~%")
 (finish-output)
 
 (handler-bind ((error
@@ -27,7 +27,7 @@
                    (finish-output)
                    (uiop:quit 1))))
   (handler-bind ((warning #'muffle-warning))
-    (ql:quickload "eikonal.extensions" :silent nil)))
+    (ql:quickload "eikonal.package" :silent nil)))
 
 (format t "~&@@@EXT-OK~%")
 (uiop:quit 0)

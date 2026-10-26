@@ -9,7 +9,7 @@
   (:shadow #:block)
 
   (:export
-   ;; Nodes: the atoms of a document sequence.  A plugin adds a node type by
+   ;; Nodes: the atoms of a document sequence.  A package adds a node type by
    ;; subclassing NODE and implementing the four node generic functions.
    #:node
    #:node-kind
@@ -32,17 +32,8 @@
    #:image-object
    #:link-object
    #:make-link
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
    #:link-object-label
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
    #:link-object-url
-   #:rich-text-object
-   #:math-formula-object
-   #:image-object
    #:link-object-title
    #:make-link-node
    #:document-object-kind
@@ -65,7 +56,6 @@
    #:document-insert
    #:document-delete
    #:document-replace
-   #:document-fragment
    #:document-annotations
    #:document-add-annotation
    #:document-clear-annotations

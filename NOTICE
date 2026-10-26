@@ -1,0 +1,11 @@
+eikonal bundles several upstream components.  Each keeps its own license:
+
+  cluffer/              BSD (see cluffer/LICENSE.text)
+  esclados/             BSD-style (see esclados/LICENSE.text)
+  stealth-mixin/        BSD (see stealth-mixin/LICENSE.text)
+  text-editing/         LGPL-3.0 (see text-editing/COPYING)
+  utilities/print-items/ LGPL-3.0 (see utilities/print-items/COPYING)
+  typesetting/          MIT (see typesetting/LICENSE and the ASDF :license)
+
+The editor itself and its documentation are BSD (see LICENSE-BSD).
+eikonal.clim and eikonal.harness are separate checkouts with their own licenses.

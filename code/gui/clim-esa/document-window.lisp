@@ -75,7 +75,7 @@
     (eikonal.clim:standard-application-frame)
   ((source :initarg :source :initform nil :accessor document-window-source)
    ;; A function of no arguments that builds the current source on every draw.
-   ;; The plugin list uses this: it is generated from the registry, not stored
+   ;; The package list uses this: it is generated from the registry, not stored
    ;; anywhere, and `g` must see a load/unload that happened since the last draw.
    (builder :initarg :builder :initform nil :accessor document-window-builder)
    ;; 新的内容长出来时是否自动贴到底部（聊天 document 用）。

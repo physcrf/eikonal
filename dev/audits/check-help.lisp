@@ -189,9 +189,12 @@
 ;;; 2. 真按键：C-h f
 ;;; ---------------------------------------------------------------------------
 
+(eikonal.editor.base::chat-input-focus *frame*)
+(sleep 0.2)
 (defparameter *help-layout-before*
   (list (eikonal.editor.base::frame-chat-visible-p *frame*)
-        (eikonal.editor.base::frame-editor-visible-p *frame*)))
+        (eikonal.editor.base::frame-editor-visible-p *frame*)
+        (eikonal.editor.base::frame-chat-input-active *frame*)))
 
 (push-control #\h)
 (sleep 0.1)
@@ -291,7 +294,7 @@
 (sleep 0.3)
 (push-control #\x)
 (sleep 0.1)
-(push-key #\f)
+(push-control #\f)
 (wait-until (lambda ()
               (let ((text (help-text)))
                 (and text (search "com-find-file" text)
@@ -302,6 +305,7 @@
          (and text
               (search "按键：C-x C-f" text)
               (search "com-find-file" text))))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. C-h b / C-h m / C-h a / C-h ?
@@ -438,10 +442,14 @@
                 (and topic (eq (first topic) :where-is))))
             :seconds 10)
 (sleep 0.5)
+;; 帮助渲染与命令循环不在同一刻：只 SLEEP 0.5 秒偶尔还会读到上一屏（测试会抖）。
 (check "C-h w 列出 com-find-file 的按键"
-       (let ((text (help-text)))
-         (and text (search "Where is" text)
-              (search "C-x C-f" text))))
+       (wait-until
+        (lambda ()
+          (let ((text (help-text)))
+            (and text (search "Where is" text)
+                 (search "C-x C-f" text))))
+        :seconds 5))
 
 ;;; C-h l：按键记录
 (push-control #\h)
@@ -490,15 +498,26 @@
 (push-key #\q)
 (wait-until (lambda () (null (help-buffer))) :seconds 10)
 (sleep 0.4)
-(check "q 关掉了帮助缓冲区" (null (help-buffer)))
-(check "q 恢复聊天面板/编辑区原布局"
+(check "q 退出整窗帮助，回到聊天面板"
+       (and (not (eikonal.editor.base::frame-help-full-window-p *frame*))
+            (not (eikonal.editor.base::frame-editor-visible-p *frame*))
+            (let ((chat (eikonal.editor.base::frame-chat-rack *frame*))
+                  (window-width
+                    (nth-value 0 (eikonal.editor.base::frame-window-dimensions
+                                  *frame*))))
+              (and chat
+                   (>= (eikonal.clim:bounding-rectangle-width chat)
+                       (- window-width 4))))))
+(check "q 恢复聊天面板/编辑区原布局与输入焦点"
        (equal (list (eikonal.editor.base::frame-chat-visible-p *frame*)
-                    (eikonal.editor.base::frame-editor-visible-p *frame*))
+                    (eikonal.editor.base::frame-editor-visible-p *frame*)
+                    (eikonal.editor.base::frame-chat-input-active *frame*))
               *help-layout-before*)
-       (format nil "before=~s after=(~s ~s)"
+       (format nil "before=~s after=(~s ~s ~s)"
                *help-layout-before*
                (eikonal.editor.base::frame-chat-visible-p *frame*)
-               (eikonal.editor.base::frame-editor-visible-p *frame*)))
+               (eikonal.editor.base::frame-editor-visible-p *frame*)
+               (eikonal.editor.base::frame-chat-input-active *frame*)))
 
 ;;; 显式的 document 视图仍然保留；默认（*HELP-DOCUMENT-VIEW-P* = NIL）走当前页。
 (let ((eikonal.editor.base::*help-document-view-p* t))

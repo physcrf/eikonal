@@ -2,7 +2,7 @@
 ;;;;
 ;;;; 这个文件只做「消息 → 缓冲区 + 消息区间表」；面板仍由 CHAT.LISP 的自定义 pane
 ;;;; 负责。等这一步稳定后，面板才会改成显示这个缓冲区（见
-;;;; documentation/chat-transcript-buffer.md）。
+;;;; documentation/chat.md）。
 (cl:in-package #:eikonal.editor.base)
 
 (defvar *chat-transcript-intervals*
@@ -80,7 +80,7 @@ two cannot disagree about where a message starts.
   (let ((header (chat-transcript-header session))
         (entries (mapcar (lambda (message)
                            (cons message (chat-message-transcript-text message)))
-                         (chat:chat-session-messages session))))
+                         (eikonal.chat:chat-session-messages session))))
     (let ((text (with-output-to-string (out)
                   (write-string header out)
                   (loop for entry in entries
@@ -151,13 +151,13 @@ the first screen of a long transcript.
     (if (null interval)
         (mini:display-message "光标处没有消息区间。")
         (let* ((message (getf interval :message))
-               (text (chat:chat-message-text message))
+               (text (eikonal.chat:chat-message-text message))
                (preview (if (> (length text) 80)
                             (concatenate 'string (subseq text 0 80) "…")
                             text)))
           (mini:display-message "~(~a~)/~(~a~) · ~d 字~@[ · ~a~]：~a"
-                                (chat:chat-message-role message)
-                                (chat:chat-message-kind message)
+                                (eikonal.chat:chat-message-role message)
+                                (eikonal.chat:chat-message-kind message)
                                 (length text)
-                                (chat:chat-message-tool-name message)
+                                (eikonal.chat:chat-message-tool-name message)
                                 preview)))))

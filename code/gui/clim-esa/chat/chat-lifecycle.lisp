@@ -31,7 +31,7 @@
 
 (defun install-editor-bridge-selector ()
   "让聊天层按会话找 frame：`*CHAT-SESSION-FRAMES*' → frame → 该 frame 的桥。"
-  (setf chat:*editor-bridge-selector*
+  (setf eikonal.chat:*editor-bridge-selector*
         (lambda (session)
           (let ((frame (and (boundp '*chat-session-frames*)
                             (gethash session *chat-session-frames*))))
@@ -43,11 +43,6 @@
   (when (typep pane 'chat-transcript-buffer-pane)
     (setf (chat-transcript-buffer-view pane) nil
           (chat-transcript-buffer-view-stamp pane) nil
-          (chat-transcript-buffer-point-line pane) nil
-          (chat-transcript-buffer-anchor-line pane) nil
-          (chat-transcript-buffer-caret-record pane) nil
-          (chat-transcript-buffer-caret-state pane) nil
-          (chat-transcript-buffer-page-entry-boxes pane) nil
           (chat-transcript-chunks pane) nil))
   (when (typep pane 'chat-status-pane)
     (setf (chat-status-send-region pane) nil

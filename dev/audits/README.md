@@ -1,0 +1,112 @@
+# dev/audits — 审计索引
+
+> 2026-10-26。66 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
+> SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，已 gitignore。
+
+## 怎么跑
+
+```sh
+cd dev/audits
+sbcl --non-interactive --load check-document-model.lisp
+```
+
+门禁：
+
+```sh
+../../dev/check-all.sh --full       # 其中 66 个见下表
+```
+
+`audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
+新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
+`check-all.sh --full`。
+
+## 进 `--full` 的 66 个
+
+| 审计 | 覆盖 |
+| --- | --- |
+| `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
+| `check-document-eik` | `.eik` 序列化、富文本/链接/公式/图片往返 |
+| `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
+| `check-document-window` | 只读 document 窗口、builder 源、滚动 |
+| `check-document-transaction` | 事务、回滚、document undo/redo |
+| `check-chat-document` | 消息 → message-node、会话 document、块级布局 |
+| `check-chat-harness` | 编辑器 ↔ harness 接线（脚本化适配器，无网络） |
+| `check-editor-tools` | 编辑器工具 ↔ dsh 工具桥（未保存缓冲区） |
+| `check-modes` | 模式注册/继承/命令表/变量/视图工厂/自动选模式 |
+| `check-undo` | 撤销/重做分组、事务、装饰 |
+| `check-file-io` | 文件读写、编码、备份、只读/修改状态 |
+| `check-completion` | 补全 provider、浮层、异步源、撤销替换 |
+| `check-init-file` | `~/.eikonal.d/config.lisp` 初始化文件加载/错误隔离 |
+| `check-chat-render-cache` | 聊天渲染缓存失效与复用 |
+| `check-chat-fold` | 聊天折叠状态、摘要、展开/收起 |
+| `check-chat-history` | 聊天历史落盘/恢复/锚点 |
+| `check-chat` | 聊天会话/消息/后端基础 |
+| `check-chat-empty-reply` | 空回复处理 |
+| `check-chat-interrupt` | 回合打断 |
+| `check-chat-live-reasoning` | 实时思考行 |
+| `check-chat-questions` | 聊天问答/选项 |
+| `check-chat-resume` | 会话恢复 |
+| `check-chat-stall` | 回合卡死判定 |
+| `check-chat-store` | 会话落盘存储 |
+| `check-chat-stream` | 流式追加 |
+| `check-chat-summary` | 会话摘要 |
+| `check-chat-heading-font` | 聊天标题字体/字号 |
+| `check-chat-icons` | 聊天类别图标几何 |
+| `check-chat-inspect` | 聊天消息/工具检查视图 |
+| `check-chat-status` | 状态行/鲸鱼/高度 |
+| `check-analyzer-lines` | 语法分析器行分割/增量行 |
+| `check-body-font` | 正文/字体度量 |
+| `check-buffer-items` | 缓冲区 item 操作 |
+| `check-chat-frame-cleanup` | 聊天 frame 关闭清理 |
+| `check-cursor` | 光标类/移动 |
+| `check-decoration-editing` | 装饰编辑/失效 |
+| `check-extended-command` | M-x 扩展命令 |
+| `check-font-metrics` | 字体度量 |
+| `check-formula-inline` | 行内公式 |
+| `check-formula-structure` | 公式结构/盒几何 |
+| `check-glyph-dump` | 字形/度量 dump |
+| `check-layout-cache` | 布局缓存 |
+| `check-math-objects` | 数学对象 |
+| `check-rich-text` | 富文本对象 |
+| `check-rich-text-framework` | 富文本框架 |
+| `check-rich-text-objects` | 富文本对象协议 |
+| `check-runtime-registry` | 运行时注册表 |
+| `check-soft-wrap` | 软换行 |
+| `check-transcript-buffer` | 聊天 transcript 缓冲区 |
+| `check-variable-text-layout` | 可变字号布局 |
+| `check-buffer-switch` | 缓冲区切换/前缀命令表 |
+| `check-chat-reasoning` | 聊天思考/折叠配色 |
+| `check-image-object` | 图片对象持久化与占位度量 |
+| `check-ime` | 输入法 committed text 与组合态管线（合成，不启动真 IME） |
+| `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
+| `check-isearch` | `C-s`/`C-r` 真命令循环（离屏） |
+| `check-help` | `C-h` 帮助系统（离屏） |
+| `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
+| `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
+| `check-theme` | face 注册表、主题叠加/停用、继承、变量、用户覆盖、窗格底色、聊天卡/浮层/顶栏 |
+| `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
+| `check-markdown` | Markdown 模式、文件类型、行内标记、codec |
+| `check-math-forms` | 数学形式表、盒几何、矩阵分隔符 |
+| `check-kill-ring` | 全局 fragment 环、来源、跨缓冲区粘贴 |
+| `check-chat-markdown` | Markdown 解析/序列化/round-trip |
+| `check-smex` | M-x 排序、fuzzy、TAB/RET/C-g（离屏） |
+
+## 其余审计（按主题）
+
+| 主题 | 脚本 |
+| --- | --- |
+| 核心编辑 / 缓冲区 | `check-analyzer-lines`、`check-buffer-items`、`check-buffer-switch`、`check-cursor`、`check-file-io`、`check-init-file`、`check-undo`、`check-modes`、`check-transcript-buffer` |
+| 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-isearch`、`check-smex`、`check-help` |
+| 布局 / 字体 | `check-body-font`、`check-font-metrics`、`check-variable-text-layout`、`check-soft-wrap`、`check-layout-cache` |
+| 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |
+| 数学 / 图片 | `check-formula-inline`、`check-formula-structure`、`check-math-forms`、`check-math-objects`、`check-glyph-dump`、`check-image-object` |
+| 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
+| 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-theme`、`check-markdown`、`check-editor-tools` |
+| document / 渲染 | `check-document-model`、`check-document-eik`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-chat-document` |
+
+## 约定
+
+- **不开窗**是默认；像素/命令循环类才用 `SDL_VIDEODRIVER=offscreen`。
+- 结论只认 `@@@` 行；不要用退出码单独判断（部分脚本在汇总后 `quit`）。
+- 改 `eikonal.api` 导出时先跑 `check-package-runtime`；改模式层先跑 `check-modes`。
+- 长时间不跑的手动审计，在表里补「最近验证」或在脚本头写日期，避免腐烂。
