@@ -331,3 +331,21 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 (bind-key 'main-document-surface-table '(:escape) 'return-main-surface)
 (bind-key 'main-document-surface-table '((#\c :control) (#\r :control))
           'return-main-surface)
+
+;;; C-s / C-r 在 surface 上直接搜 document，不依赖 PRESENT-WINDOW 是不是 surface。
+(define-internal-command (com-main-surface-isearch-forward
+                          :name "Search document surface forward"
+                          :command-table main-document-surface-table)
+    ()
+  (isearch-document-surface eikonal.clim:*application-frame* :forward))
+
+(define-internal-command (com-main-surface-isearch-backward
+                          :name "Search document surface backward"
+                          :command-table main-document-surface-table)
+    ()
+  (isearch-document-surface eikonal.clim:*application-frame* :backward))
+
+(bind-key 'main-document-surface-table '(#\s :control)
+          'com-main-surface-isearch-forward)
+(bind-key 'main-document-surface-table '(#\r :control)
+          'com-main-surface-isearch-backward)

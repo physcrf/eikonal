@@ -273,6 +273,27 @@
                 :nodes "X"))
              (check "主 frame surface 里编辑写回 buffer"
                     (string= (eikonal.base:buffer-text buffer) "helloX main"))
+             ;; 搜索：纯文本偏移 ↔ document 位置。
+             (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
+                    (search-text
+                      (eikonal.document:document-plain-text
+                       (eikonal.base:session-document session)))
+                    (offset (eikonal.editor.base::isearch-search-forward
+                             search-text "main" 0)))
+               (check "surface 搜索找得到 main"
+                      (eql offset 7)
+                      (format nil "~s" offset))
+               (when offset
+                 (let ((position
+                         (eikonal.editor.base::isearch-document-position
+                          (eikonal.base:session-document session) offset)))
+                   (check "surface 搜索偏移映射回 document 位置"
+                          (and (= (eikonal.document:document-position-index
+                                   position)
+                                  0)
+                               (= (eikonal.document:document-position-offset
+                                   position)
+                                  7))))))
              ;; M-w（document surface 选区复制）→ C-y（surface yank）。
              (eikonal.editor.base:document-surface-set-selection
               surface

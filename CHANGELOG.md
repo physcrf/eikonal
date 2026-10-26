@@ -53,8 +53,8 @@
   point/mark/滚动迁进 view state；surface 里编辑与 `C-x C-s` 写回 buffer
   （document-editor 的保存命令现在也认 buffer），回 line view 时把光标写回 point。
   txt/md 经 `SHOW-BUFFER` / 打开文件默认走 surface（回退后 auto 关闭）；surface
-  命令表补 `C-y` kill-ring 粘贴。`.eik` 仍走独立 surface 窗口，搜索/IME/分窗留给
-  后续。新增 `check-main-surface` 35 项（含真实主 frame、默认打开、surface yank，
+  命令表补 `C-y` kill-ring 粘贴与 `C-s`/`C-r` document 搜索（命中变选区）。`.eik`
+  仍走独立 surface 窗口，IME/分窗留给后续。新增 `check-main-surface` 37 项（含真实主 frame、默认打开、surface yank，
   离屏）；审计数 77→78。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。

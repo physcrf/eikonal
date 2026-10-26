@@ -218,6 +218,129 @@
             nil))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; document surface
+;;; ---------------------------------------------------------------------------
+
+(defun isearch-document-position (document offset)
+  "DOCUMENT 的纯文本偏移 OFFSET → document 位置（文本节点内保留列）。"
+  (let ((index 0)
+        (consumed 0))
+    (dolist (node (eikonal.document:document-nodes document))
+      (let ((kind (eikonal.document:node-kind node)))
+        (case kind
+          (:text
+           (let ((length (length (eikonal.document:node-text node))))
+             (when (<= offset (+ consumed length))
+               (return-from isearch-document-position
+                 (eikonal.document:make-document-position
+                  index (- offset consumed))))
+             (incf consumed length)))
+          (:line-break
+           (when (= offset consumed)
+             (return-from isearch-document-position
+               (eikonal.document:make-document-position index 0)))
+           (incf consumed 1))
+          (otherwise
+           (incf consumed (length (eikonal.document:node-plain-text node))))))
+      (incf index))
+    (eikonal.document:make-document-position (max 0 (1- index)) 0)))
+
+(defun isearch-document-surface (frame direction)
+  "在 FRAME 当前 document surface 里做增量搜索；命中用选区显示。"
+  (let* ((pane (isearch-pane frame))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session))))
+    (unless document
+      (eikonal.clim:beep)
+      (return-from isearch-document-surface nil))
+    (let* ((text (eikonal.document:document-plain-text document))
+           (original-caret (base:view-state-caret
+                            (base:session-view-state session)))
+           (original-selection (base:view-state-selection
+                                (base:session-view-state session)))
+           (origin (isearch-text-offset
+                    text
+                    (eikonal.document:document-position-index original-caret)
+                    (eikonal.document:document-position-offset original-caret)))
+           (query "")
+           (last-match nil))
+      (labels ((show (offset)
+                 (setf last-match offset)
+                 (let* ((start (isearch-document-position document offset))
+                        (end (isearch-document-position
+                              document (+ offset (length query)))))
+                   (document-surface-set-caret pane start)
+                   (document-surface-set-selection
+                    pane (eikonal.document:make-document-range start end))
+                   (document-surface-ensure-caret-visible pane)
+                   (document-surface-refresh frame)))
+               (clear ()
+                 (setf last-match nil)
+                 (document-surface-set-caret pane original-caret)
+                 (document-surface-set-selection pane original-selection)
+                 (document-surface-refresh frame))
+               (refresh (&optional done)
+                 (mini:display-message
+                  "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
+                  (eq direction :backward) query done
+                  (and (plusp (length query)) (null last-match))))
+               (search-now (start)
+                 (let ((offset (if (eq direction :backward)
+                                   (isearch-search-backward text query start)
+                                   (isearch-search-forward text query start))))
+                   (if offset (show offset) (clear))))
+               (isearch-abort ()
+                 (document-surface-set-caret pane original-caret)
+                 (document-surface-set-selection pane original-selection)
+                 (document-surface-refresh frame)
+                 (mini:display-message "Quit")))
+        (refresh)
+        (handler-case
+            (loop
+              (let ((raw (eikonal.clim:read-gesture :stream pane)))
+                (cond
+                  ((or (isearch-gesture-char-p raw #\Return)
+                       (isearch-gesture-char-p raw #\Newline)
+                       (eq (gesture-char-or-key-name raw) :return))
+                   (mini:display-message "")
+                   (return t))
+                  ((or (isearch-gesture-char-p raw #\Escape)
+                       (eq (gesture-char-or-key-name raw) :escape))
+                   (isearch-abort)
+                   (return nil))
+                  ((or (isearch-control-key-p raw #\s)
+                       (isearch-control-key-p raw #\r))
+                   (setf direction (if (isearch-control-key-p raw #\s)
+                                       :forward :backward))
+                   (when (plusp (length query))
+                     (let ((start (if last-match
+                                      (if (eq direction :backward)
+                                          last-match
+                                          (1+ last-match))
+                                      origin)))
+                       (search-now start)))
+                   (refresh))
+                  ((or (isearch-gesture-char-p raw #\Backspace)
+                       (isearch-gesture-char-p raw #\Rubout)
+                       (eq (gesture-char-or-key-name raw) :backspace))
+                   (when (plusp (length query))
+                     (setf query (subseq query 0 (1- (length query)))
+                           last-match nil)
+                     (when (plusp (length query))
+                       (search-now origin))
+                     (refresh)))
+                  ((isearch-printable-p raw)
+                   (setf query (concatenate 'string query
+                                            (string (gesture-character raw))))
+                   (search-now origin)
+                   (refresh))
+                  (t
+                   (eikonal.clim:beep)))))
+          (eikonal.clim:abort-gesture ()
+            (isearch-abort)
+            nil))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 对话历史
 ;;; ---------------------------------------------------------------------------
 
@@ -385,6 +508,8 @@
                      (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return)
                                                  (base:buffer-text (buffer-of-pane input))))))))
        (isearch-history frame direction))
+      ((typep pane 'document-surface-pane)
+       (isearch-document-surface frame direction))
       (t
        (isearch-buffer frame direction)))))
 

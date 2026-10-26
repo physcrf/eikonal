@@ -41,8 +41,6 @@
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
-               ;; Phase F 第一步：主编辑区 ↔ document surface 的 view state 迁移。
-               (:file "main-surface")
                ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
                ;; 后台 / 回合状态，见 ai-status-bar.lisp
                (:file "ai-status-bar")
@@ -88,6 +86,8 @@
                (:file "chat/chat-commands")
                ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
                (:file "isearch")
+               ;; Phase F：主编辑区 ↔ document surface 的 view state 迁移与切窗格。
+               (:file "main-surface")
                ;; 窗口销毁清理，见 chat-lifecycle.lisp。放最后：要引用上面几张按窗口索引的表。
                (:file "chat/chat-lifecycle")
                ;; 模型向人提问（面板上问、迷你缓冲读答案）：接着 chat.lisp，它要用那里的
