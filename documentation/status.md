@@ -61,7 +61,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 结构编辑 | 🟡 | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格只识别、单元格编辑未做 |
-| 主编辑区切 surface（F） | 🟡 | 有文件的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示打开前的缓冲区（不是源码副本），IME/分窗尚未接 surface |
+| 主编辑区切 surface（F） | 🟡 | 有文件的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME/分窗尚未接 surface |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ⛔ | 建议不做或只做最小解析器 |

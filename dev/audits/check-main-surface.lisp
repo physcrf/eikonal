@@ -427,10 +427,40 @@
              (check ".eik 主窗格 C-x C-s 写回文件"
                     (search "helloX eik" saved-text)
                     (format nil "~s" saved-text)))
-           (eikonal.editor.base::return-main-document-surface frame)
-           (check ".eik 主窗格回 line view 后恢复原窗格"
-                  (typep (eikonal.editor.base::editor-window frame)
-                         'eikonal.editor.base:text-pane))))
+           (let ((document (eikonal.base:session-document session)))
+             (eikonal.editor.base::return-main-document-surface frame)
+             (check ".eik 主窗格回 line view 后恢复原窗格"
+                    (typep (eikonal.editor.base::editor-window frame)
+                           'eikonal.editor.base:text-pane))
+             (let ((fallback
+                     (eikonal.editor.base::buffer-of-pane
+                      (eikonal.editor.base::editor-window frame))))
+               (check ".eik 回 line view 有源码缓冲区"
+                      (not (null fallback)))
+               (check ".eik 源码缓冲区只读"
+                      (and fallback (eikonal.base:buffer-read-only-p fallback)))
+               (check ".eik 源码缓冲区内容是最新页面"
+                      (and fallback
+                           (let ((parsed (eikonal.base:mode-parse-document
+                                          eikonal.base:eik-mode
+                                          (eikonal.base:buffer-text fallback))))
+                             (search "helloX eik"
+                                     (eikonal.document:document-plain-text
+                                      parsed))))
+                      (and fallback (format nil "~s" (eikonal.base:buffer-text fallback))))
+               (check ".eik 源码缓冲区记在 frame 上"
+                      (eq fallback
+                          (eikonal.editor.base::frame-main-surface-fallback-buffer
+                           frame)))
+               ;; 再从源码缓冲区切回同一棵树。
+               (let ((again (eikonal.editor.base::open-main-document-surface frame)))
+                 (check ".eik 从源码缓冲区能切回 surface"
+                        (typep again 'eikonal.editor.base:document-surface-pane))
+                 (check ".eik 切回的是同一棵 tree document"
+                        (eq (eikonal.base:session-document
+                             (eikonal.editor.base:document-surface-session again))
+                            document))
+                 (eikonal.editor.base::return-main-document-surface frame))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))

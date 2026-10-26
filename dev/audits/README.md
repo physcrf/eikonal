@@ -34,7 +34,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中（离屏） |
-| `check-main-surface` | 主编辑区 ↔ document surface：txt/md 默认换窗格、view state 迁移、surface 编辑/保存、M-w/C-y、C-s/C-r、`.eik` tree 主窗格、回 line view、line view 逃生口（离屏） |
+| `check-main-surface` | 主编辑区 ↔ document surface：txt/md 默认换窗格、view state 迁移、surface 编辑/保存、M-w/C-y、C-s/C-r、`.eik` tree 主窗格、只读源码回退、回 line view、line view 逃生口（离屏） |
 | `check-document-transaction` | 事务、回滚、document undo/redo |
 | `check-chat-document` | 消息 → message-node、会话 document、块级布局 |
 | `check-chat-harness` | 编辑器 ↔ harness 接线（脚本化适配器，无网络） |
