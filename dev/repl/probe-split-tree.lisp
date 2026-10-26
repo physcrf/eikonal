@@ -54,11 +54,11 @@
 
 (format t "~&@@@===== 单块 =====~%")
 (dump-tree)
-(on-frame-result (lambda () (eikonal.editor.base::split-window *frame* :vertical)) *frame*)
+(on-frame-result (lambda () (eikonal.editor.base::split-window-in-frame *frame* :vertical)) *frame*)
 (sleep 2)
 (format t "~&@@@===== 上下分 =====~%")
 (dump-tree)
-(on-frame-result (lambda () (eikonal.editor.base::delete-other-windows *frame*)) *frame*)
+(on-frame-result (lambda () (eikonal.editor.base::delete-other-windows-in-frame *frame*)) *frame*)
 (sleep 2)
 (format t "~&@@@===== 再收成一块 =====~%")
 (dump-tree)

@@ -1,0 +1,224 @@
+;;; 命令层审计：用户命令 / 内部命令 / 迁移中的 legacy 命令。
+;;;
+;;;   sbcl --non-interactive --load check-command-layer.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name value &optional detail)
+  (incf *checks*)
+  (cond (value (format t "~&@@@ 通过 ~a~@[  ~a~]~%" name detail))
+        (t (incf *failures*)
+           (format t "~&@@@ 失败 ~a~@[  ~a~]~%" name detail))))
+
+(let* ((table (eikonal.clim:find-command-table
+               'eikonal.editor.base::global-table))
+       (entries (eikonal.editor.base::command-line-entries-of-table table))
+       (names (mapcar #'car entries)))
+  (check "find-file 是用户命令"
+         (eikonal.editor.base::user-command-p 'eikonal.editor.base::find-file))
+  (check "com-find-file 是内部命令"
+         (eikonal.editor.base::internal-command-p
+          'eikonal.editor.base::com-find-file))
+  (check "用户命令在 M-x 候选里"
+         (not (null (member "Find file" names :test #'string=))))
+  (check "内部命令不在 M-x 候选里"
+         (let ((entry (find "Find file" entries :key #'car :test #'string=)))
+           (and entry
+                (eq (cdr entry) 'eikonal.editor.base::find-file)))
+         "（显示名与用户命令同名时只应留下用户命令）")
+  (check "内部命令不在 HELP-ALL-COMMANDS 里"
+         (not (member 'eikonal.editor.base::com-find-file
+                      (eikonal.editor.base::help-all-commands))))
+  (check "find-file 按 M-x 名字能找到用户命令"
+         (eq (eikonal.editor.base::find-command-by-name "find-file" table)
+             'eikonal.editor.base::find-file))
+  (check "C-h f 补全包含 find-file"
+         (not (null (member "find-file"
+                            (eikonal.editor.base::help-function-name-candidates)
+                            :test #'string-equal))))
+  (check "C-h f 补全不包含 com-find-file"
+         (null (member "com-find-file"
+                       (eikonal.editor.base::help-function-name-candidates)
+                       :test #'string-equal)))
+  (check "undo / redo 是用户命令"
+         (and (eikonal.editor.base::user-command-p 'eikonal.editor.base::undo)
+              (eikonal.editor.base::user-command-p 'eikonal.editor.base::redo)))
+  (check "com-undo / com-redo 是内部命令"
+         (and (eikonal.editor.base::internal-command-p
+               'eikonal.editor.base::com-undo)
+              (eikonal.editor.base::internal-command-p
+               'eikonal.editor.base::com-redo)))
+  (check "describe-function 是用户命令"
+         (eikonal.editor.base::user-command-p
+          'eikonal.editor.base::describe-function))
+  (check "com-describe-function 是内部命令"
+         (eikonal.editor.base::internal-command-p
+          'eikonal.editor.base::com-describe-function))
+  (check "C-h 一族已迁成用户命令"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::help-for-help
+                  eikonal.editor.base::describe-variable
+                  eikonal.editor.base::describe-symbol
+                  eikonal.editor.base::describe-key
+                  eikonal.editor.base::describe-key-briefly
+                  eikonal.editor.base::where-is
+                  eikonal.editor.base::describe-bindings
+                  eikonal.editor.base::describe-mode
+                  eikonal.editor.base::apropos-command
+                  eikonal.editor.base::view-lossage)))
+  (check "包管理用户入口已迁移"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::list-packages
+                  eikonal.editor.base::install-package
+                  eikonal.editor.base::load-package
+                  eikonal.editor.base::unload-package
+                  eikonal.editor.base::delete-installed-package
+                  eikonal.editor.base::upgrade-package
+                  eikonal.editor.base::describe-package
+                  eikonal.editor.base::set-package-auto-load-mode)))
+  (check "包菜单用户入口已迁移"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::package-menu-install
+                  eikonal.editor.base::package-menu-delete
+                  eikonal.editor.base::package-menu-mark-upgrades
+                  eikonal.editor.base::package-menu-unmark
+                  eikonal.editor.base::package-menu-execute
+                  eikonal.editor.base::package-menu-refresh
+                  eikonal.editor.base::package-menu-describe
+                  eikonal.editor.base::package-menu-quit)))
+  (check "isearch 用户入口已迁移"
+         (and (eikonal.editor.base::user-command-p
+               'eikonal.editor.base::isearch-forward)
+              (eikonal.editor.base::user-command-p
+               'eikonal.editor.base::isearch-backward)))
+  (check "query-replace 用户入口已迁移"
+         (and (eikonal.editor.base::user-command-p
+               'eikonal.editor.base::query-replace)
+              (eikonal.editor.base::user-command-p
+               'eikonal.editor.base::query-replace-regexp)))
+  (check "窗口/只读开关已迁成用户命令"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::toggle-editor
+                  eikonal.editor.base::toggle-read-only
+                  eikonal.editor.base::toggle-chat-panel)))
+  (check "set-font-size 已迁成用户命令"
+         (eikonal.editor.base::user-command-p
+          'eikonal.editor.base::set-font-size))
+  (check "文件/窗口入口已迁成用户命令"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::open-object
+                  eikonal.editor.base::revert-buffer
+                  eikonal.editor.base::write-file)))
+  (check "异步聊天命令是内部命令"
+         (every (lambda (command)
+                  (eikonal.editor.base::internal-command-p command))
+                '(eikonal.editor.base::com-chat-refresh
+                  eikonal.editor.base::com-chat-refresh-all
+                  eikonal.editor.base::com-chat-refresh-status
+                  eikonal.editor.base::com-chat-refresh-live
+                  eikonal.editor.base::com-chat-animate-whale
+                  eikonal.editor.base::com-chat-reclaim-trees
+                  eikonal.editor.base::com-answer-user-question
+                  eikonal.editor.base::com-editor-apply-edit)))
+  (check "kill-ring / document / read-only 入口已迁移"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::list-kill-ring
+                  eikonal.editor.base::refresh-read-only
+                  eikonal.editor.base::show-document-window)))
+  (check "聊天用户动作已迁成用户命令"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::chat-copy-markdown
+                  eikonal.editor.base::chat-transcript-follow
+                  eikonal.editor.base::chat-transcript-buffer-scroll-up
+                  eikonal.editor.base::chat-transcript-buffer-scroll-down
+                  eikonal.editor.base::chat-transcript-buffer-scroll-bottom
+                  eikonal.editor.base::chat-write
+                  eikonal.editor.base::chat-scroll-to-bottom
+                  eikonal.editor.base::chat-toggle-folded
+                  eikonal.editor.base::chat-focus-transcript
+                  eikonal.editor.base::focus-chat-input)))
+  (check "聊天剩余入口已迁成用户命令"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::chat-transcript-buffer
+                  eikonal.editor.base::new-chat
+                  eikonal.editor.base::chat-interrupt
+                  eikonal.editor.base::describe-chat-message
+                  eikonal.editor.base::show-chat-document
+                  eikonal.editor.base::chat-transcript-describe-message)))
+  (check "save-buffer 已解决命名冲突并迁成用户命令"
+         (and (eikonal.editor.base::user-command-p
+               'eikonal.editor.base::save-buffer)
+              (eikonal.editor.base::internal-command-p
+               'eikonal.editor.base::com-save-buffer)
+              (fboundp 'eikonal.editor.base::save-buffer-file)))
+  (check "M-x 命令本身也是用户命令"
+         (eikonal.editor.base::user-command-p
+          'eikonal.editor.base::execute-extended-command))
+  (check "注释/缩进入口已迁成用户命令"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::comment-line
+                  eikonal.editor.base::uncomment-line
+                  eikonal.editor.base::indent-line)))
+  (check "补全/帮助链接/模式入口已迁移"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::complete-at-point
+                  eikonal.editor.base::help-follow-link-at
+                  eikonal.editor.base::set-mode)))
+  (check "主题用户入口已迁移"
+         (every (lambda (command)
+                  (eikonal.editor.base::user-command-p command))
+                '(eikonal.editor.base::list-themes
+                  eikonal.editor.base::load-theme
+                  eikonal.editor.base::disable-theme
+                  eikonal.editor.base::describe-theme)))
+  (check "未登记命令默认是 internal"
+         (eq (eikonal.editor.base::command-visibility
+              'eikonal.editor.base::not-a-registered-command)
+             :internal))
+  (check "核心命令层没有遗留 legacy"
+         (let ((legacy '()))
+           (maphash (lambda (command source)
+                      (declare (ignore source))
+                      (when (eikonal.editor.base::legacy-command-p command)
+                        (push command legacy)))
+                    eikonal.editor.base::*command-sources*)
+           (null legacy))
+         (format nil "~s" nil))
+  (check "用户键绑定拒绝内部命令"
+         (handler-case
+             (progn
+               (eikonal.editor.base::bind-user-key
+                'eikonal.editor.base::global-table
+                '(#\F :control :meta)
+                'eikonal.editor.base::com-find-file)
+               nil)
+           (error () t)))
+  (check "用户键绑定接受用户命令"
+         (handler-case
+             (progn
+               (eikonal.editor.base::bind-user-key
+                'eikonal.editor.base::global-table
+                '(#\F :control :meta)
+                'eikonal.editor.base::find-file)
+               t)
+           (error () nil))))
+
+(format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(when (plusp *failures*)
+  (uiop:quit 1))

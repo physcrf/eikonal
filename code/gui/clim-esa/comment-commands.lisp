@@ -17,5 +17,18 @@
   (edit:uncomment (edit:point buffer) edit:line :forward
                   :comment-syntax (base:buffer-comment-syntax buffer)))
 
-(bind-key 'global-table '(#\; :meta) 'com-comment-line)
-(bind-key 'global-table '(#\; :control :meta) 'com-uncomment-line)
+(register-internal-command 'com-comment-line)
+(register-internal-command 'com-uncomment-line)
+
+(define-user-command (comment-line :name "Comment line" :command-table global-table)
+    (&key (buffer 'buffer :default (current-buffer)))
+  "用户入口：用当前模式的注释前缀注释当前行。"
+  (com-comment-line buffer))
+
+(define-user-command (uncomment-line :name "Uncomment line" :command-table global-table)
+    (&key (buffer 'buffer :default (current-buffer)))
+  "用户入口：去掉当前行行首的注释前缀。"
+  (com-uncomment-line buffer))
+
+(bind-key 'global-table '(#\; :meta) 'comment-line)
+(bind-key 'global-table '(#\; :control :meta) 'uncomment-line)

@@ -47,11 +47,106 @@
               collect (cons name source))
         #'string-lessp :key (lambda (pair) (symbol-name (car pair)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 命令可见性：用户命令 / 内部命令 / 历史 legacy 兼容值
+;;;
+;;; `COM-` 是 CLIM 命令的历史命名，不是访问控制。这里另记一份显式可见性：
+;;;   :user     用户命令（无 COM- 前缀，M-x / C-h / 用户键绑定可见）
+;;;   :internal 内部命令（默认不进用户入口）
+;;;   :legacy   历史迁移值，保留给兼容；新命令不再默认落在这里
+;;;
+;;; `DEFINE-COMMAND` 现在默认登记为 :internal；只有显式 `DEFINE-USER-COMMAND`
+;;; 才会出现在用户入口。这样“忘了迁”的命令不会漏进 M-x。
+;;; ---------------------------------------------------------------------------
+
+(defparameter +command-visibility-values+ '(:legacy :user :internal))
+
+(defvar *command-visibility* (make-hash-table :test #'eq)
+  "命令符号 → :USER / :INTERNAL；没登记的命令默认 :INTERNAL。")
+
+(defun com-command-name-p (name)
+  "NAME 是否带 CLIM 的 COM- 前缀（大小写不敏感）。"
+  (and (symbolp name)
+       (let ((string (symbol-name name)))
+         (and (>= (length string) 4)
+              (string-equal "COM-" string :end2 4)))))
+
+(defun command-visibility (name)
+  "命令 NAME 的可见性：:USER / :INTERNAL / :LEGACY（历史值）。"
+  (gethash name *command-visibility* :internal))
+
+(defun (setf command-visibility) (value name)
+  (unless (member value +command-visibility-values+ :test #'eq)
+    (error "未知的命令可见性 ~s（应为 ~s）" value +command-visibility-values+))
+  (setf (gethash name *command-visibility*) value))
+
+(defun user-command-p (name)
+  "NAME 是不是显式登记的用户命令。"
+  (eq (command-visibility name) :user))
+
+(defun internal-command-p (name)
+  "NAME 是不是显式登记的内部命令。"
+  (eq (command-visibility name) :internal))
+
+(defun legacy-command-p (name)
+  "NAME 是否显式登记为历史 :LEGACY；新命令默认 internal，不再是 legacy。"
+  (eq (gethash name *command-visibility*) :legacy))
+
+(defun command-visible-p (name)
+  "命令 NAME 是否应出现在用户入口（M-x / 帮助 / 用户键绑定）。
+
+:INTERNAL 不出现；:USER（以及显式保留的 :LEGACY）可见。
+"
+  (not (internal-command-p name)))
+
+(defun register-user-command (name)
+  "把 NAME 登记为用户命令；用户命令不能带 COM- 前缀。"
+  (check-type name symbol)
+  (when (com-command-name-p name)
+    (error "用户命令 ~s 不能带 COM- 前缀；COM- 只留给内部命令。" name))
+  (setf (command-visibility name) :user)
+  name)
+
+(defun register-internal-command (name)
+  "把 NAME 登记为内部命令。"
+  (check-type name symbol)
+  (setf (command-visibility name) :internal)
+  name)
+
+(defmacro define-user-command (name-and-options params arg-descriptors &body body)
+  "定义一个用户命令：无 COM- 前缀、M-x / 帮助 / 用户键绑定可见。
+
+NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 COM-。
+实现逻辑应放在普通函数里；用户命令只负责交互参数和当前上下文。
+"
+  (let ((name (if (consp name-and-options)
+                  (first name-and-options)
+                  name-and-options)))
+    (when (com-command-name-p name)
+      (error "用户命令 ~s 不能带 COM- 前缀；COM- 只留给内部命令。" name))
+    `(progn
+       (eikonal.clim:define-command ,name-and-options ,params ,arg-descriptors ,@body)
+       (register-command-source ',name (eikonal.base:definition-source))
+       (register-user-command ',name))))
+
+(defmacro define-internal-command (name-and-options params arg-descriptors &body body)
+  "定义一个内部 CLIM 命令：不进用户入口，只由用户命令/内部代码调用。
+
+名字建议带 COM- 前缀；这里不强制，但命令层审计会提示。
+"
+  (let ((name (if (consp name-and-options)
+                  (first name-and-options)
+                  name-and-options)))
+    `(progn
+       (eikonal.clim:define-command ,name-and-options ,params ,arg-descriptors ,@body)
+       (register-command-source ',name (eikonal.base:definition-source))
+       (register-internal-command ',name))))
+
 (defmacro define-command (name-and-options params arg-descriptors &body body)
-  "CLIM `DEFINE-COMMAND` 的包装：照常定义命令，并记下定义来源。
+  "CLIM `DEFINE-COMMAND` 的包装：定义内部命令，并记下来源。
 
 NAME-AND-OPTIONS 与 CLIM 的写法相同（符号，或 `(符号 :NAME ... :COMMAND-TABLE ...)`）。
-内部命令都走这个宏；扩展也可以用它，这样 `COMMAND-SOURCE` 就能回答“这条命令从哪来”。"
+这个宏默认产生 :INTERNAL 命令；用户入口应使用 `DEFINE-USER-COMMAND`。"
   (let ((name (if (consp name-and-options)
                   (first name-and-options)
                   name-and-options)))

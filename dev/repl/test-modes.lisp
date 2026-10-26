@@ -341,11 +341,11 @@
     (list (round x2) (round y2))))
 
 (defun split (direction)
-  (in-frame (lambda () (eikonal.editor.base::split-window *frame* direction)))
+  (in-frame (lambda () (eikonal.editor.base::split-window-in-frame *frame* direction)))
   (sleep 2))
 
 (defun collapse ()
-  (in-frame (lambda () (eikonal.editor.base::delete-other-windows *frame*)))
+  (in-frame (lambda () (eikonal.editor.base::delete-other-windows-in-frame *frame*)))
   (sleep 2))
 
 (new-buffer "iso-a")

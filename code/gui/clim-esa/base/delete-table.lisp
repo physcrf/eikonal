@@ -145,8 +145,19 @@
 (define-delete-command com-delete (&key (unit 'unit) (direction 'direction) (kill nil))
   ;; CLIM 的命令定义把没传的关键字参数绑成 *UNSUPPLIED-ARGUMENT-MARKER*，不是
   ;; lambda list 里写的 NIL；所以这里只能认显式传进来的 T。
+  (base:check-buffer-writable buffer)
   (let* ((killp    (eq kill t))
-         ;; 片段要在删除之前取：它带着节点（公式/图片/富文本）与注解。
+         (object   (and (not killp)
+                        (typep unit 'edit:item)
+                        (item-at-point buffer))))
+    ;; A focused object (a formula's structural editor) owns Backspace/Delete
+    ;; while its item is at point; consuming the key even when it does nothing
+    ;; keeps Backspace on a formula's root from deleting the whole formula.
+    (when (and object (inline-object-delete object direction))
+      (when eikonal.clim:*application-frame*
+        (refresh-current-pane eikonal.clim:*application-frame*))
+      (return-from com-delete (values)))
+    (let* (;; 片段要在删除之前取：它带着节点（公式/图片/富文本）与注解。
          (fragment (and killp (kill-fragment buffer unit direction)))
          (range    (deletion-range buffer unit direction)))
     (if (and range
@@ -165,7 +176,7 @@
          ;; 向后 kill 的正文放在上一条前面。
          :prepend (eq direction :backward)))
       ;; 旗子由下一条 kill 命令吃掉，不管那条命令有没有真的删掉东西。
-      (setf base:*kill-ring-append-next* nil))))
+      (setf base:*kill-ring-append-next* nil)))))
 
 (define-command-specializations (delete-table com-delete)
   (com-kill-region      (:unit edit:region-or-item :direction :forward  :kill t)  (#\w :control))

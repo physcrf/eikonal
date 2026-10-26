@@ -23,9 +23,14 @@
           by #'cddr
           when (plusp (logand modifier modifiers))
             do (princ name s))
-    (princ (if (typep key-name 'character)
-               (gesture-name key-name)
-               key-name) s)))
+    (princ (cond ((typep key-name 'character)
+                  (gesture-name key-name))
+                 ((and (symbolp key-name)
+                       (= (length (symbol-name key-name)) 1))
+                  ;; C-f, not C-F: single-letter key names follow Emacs' spelling.
+                  (string-downcase (symbol-name key-name)))
+                 (t key-name))
+           s)))
 
 (defmethod gesture-name ((ev eikonal.clim:keyboard-event))
   (let ((key-name (eikonal.clim:keyboard-event-key-name ev))

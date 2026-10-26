@@ -181,11 +181,16 @@ kill 当时的行/列并重画。"
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.editor.base:define-command (com-list-kill-ring
+(eikonal.editor.base:define-internal-command (com-list-kill-ring
                                       :name "List kill ring"
                                       :command-table global-table) ()
   "C-c C-y：打开 kill-ring 查看器；每条片段列出预览、来源缓冲区和模式，来源可点。"
   (show-kill-ring-window)
   (mini:display-message "Kill ring：~d 条" (base:kill-ring-length)))
 
-(tbl:set-key 'com-list-kill-ring 'global-table '((#\c :control) (#\y :control)))
+(eikonal.editor.base:define-user-command (list-kill-ring :name "List kill ring"
+                                                   :command-table eikonal.editor.base::global-table) ()
+  "用户入口：打开 kill-ring 查看器（C-c C-y）。"
+  (com-list-kill-ring))
+
+(tbl:set-key 'list-kill-ring 'global-table '((#\c :control) (#\y :control)))

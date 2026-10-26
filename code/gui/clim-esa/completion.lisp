@@ -292,7 +292,7 @@
 ;;; 会话里的命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.editor.base:define-command (com-complete-at-point
+(eikonal.editor.base:define-internal-command (com-complete-at-point
                                      :name "Complete at point"
                                      :command-table global-table) ()
   "补全光标前的词：C-M-i / M-TAB。
@@ -499,7 +499,7 @@
   (let ((session (frame-completion-session frame)))
     (when session
       (unless (member command
-                      '(com-complete-at-point
+                      '(complete-at-point
                         com-completion-next
                         com-completion-previous
                         com-completion-common-prefix
@@ -562,5 +562,10 @@
 (pushnew 'completion-abort cmd:*abort-hooks*)
 
 ;;; C-M-i 是 Emacs 的 `completion-at-point`；M-TAB 是图形界面里那个老绑定。
-(bind-key 'global-table '(#\i :control :meta) 'com-complete-at-point)
-(bind-key 'global-table '(#\Tab :meta) 'com-complete-at-point)
+(eikonal.editor.base:define-user-command (complete-at-point :name "Complete at point"
+                                                   :command-table eikonal.editor.base::global-table) ()
+  "用户入口：在光标处补全（C-M-i / M-TAB）。"
+  (com-complete-at-point))
+
+(bind-key 'global-table '(#\i :control :meta) 'complete-at-point)
+(bind-key 'global-table '(#\Tab :meta) 'complete-at-point)

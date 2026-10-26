@@ -146,7 +146,7 @@
                   'eikonal.editor.base::com-chat-toggle-editor)
     (check-escape 'eikonal.editor.fundamental-view::fundamental-table
                   "编辑区 Escape 开/收聊天面板"
-                  'eikonal.editor.base::com-toggle-chat-panel))
+                  'eikonal.editor.base::toggle-chat-panel))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; **真键盘事件是键名 `:ESCAPE`、没有字符**（SDL2 的编辑键不发 text-input）。以前这几处绑的是
@@ -174,7 +174,7 @@
                  'eikonal.editor.base::com-chat-toggle-editor)
     (check-event 'eikonal.editor.fundamental-view::fundamental-table
                  "真键盘 :ESCAPE 匹配编辑区"
-                 'eikonal.editor.base::com-toggle-chat-panel))
+                 'eikonal.editor.base::toggle-chat-panel))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
@@ -253,6 +253,36 @@
       (check "读行那条路从事件里也取得到全角括号"
              (eikonal.editor.base::gesture-char-or-key-name shifted-paren)
              #\（))
+    (flet ((key-event (char modifiers)
+             (make-instance 'eikonal.clim:key-press-event
+                            :sheet nil :x 0 :y 0
+                            :modifier-state modifiers
+                            :key-name (intern (string-upcase (string char)) :keyword)
+                            :key-character char)))
+      (dolist (spec (list (list "C-f" #\f eikonal.clim.internals::+control-key+)
+                          (list "C-b" #\b eikonal.clim.internals::+control-key+)
+                          (list "C-n" #\n eikonal.clim.internals::+control-key+)
+                          (list "C-p" #\p eikonal.clim.internals::+control-key+)
+                          (list "M-f" #\f eikonal.clim.internals::+meta-key+)
+                          (list "M-b" #\b eikonal.clim.internals::+meta-key+)
+                          (list "M-{" #\{ eikonal.clim.internals::+meta-key+)
+                          (list "M-}" #\} eikonal.clim.internals::+meta-key+)
+                          (list "C-SPC" #\space eikonal.clim.internals::+control-key+)))
+        (destructuring-bind (name char modifier) spec
+          (let ((event (key-event char modifier)))
+            (check (format nil "~a 没有被当成裸字符插入" name)
+                   (null (unbound-command (list event)))
+                   t)
+            (when (string= name "C-f")
+              (check "C-f 的显示名是小写 C-f"
+                     (string= "C-f"
+                              (eikonal.esclados.utils:gesture-name event))
+                     t)))))
+      (check "C-x f 未绑定时不插入 f"
+             (null (unbound-command
+                    (list (key-event #\x eikonal.clim.internals::+control-key+)
+                          (key-event #\f 0))))
+             t))
     (check "裸字符手势照旧插得进去"
            (unbound-command (list #\中))
            (list insert-command #\中))

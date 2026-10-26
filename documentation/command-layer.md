@@ -1,0 +1,122 @@
+# 命令层：用户命令、内部命令与公共函数
+
+> 状态：P1 基础设施 + P2 核心样板；P3/P4 迁移中。
+> 相关实现：[command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
+> [smex.lisp](../code/gui/clim-esa/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
+
+## 0. 一句话
+
+`com-` 是 CLIM 命令的内部命名，不是用户 API。用户入口应当是无前缀的用户命令；
+真正的实现逻辑放在普通函数里。
+
+```text
+键 / M-x / 帮助 / 包
+        ↓
+   用户命令（无 com-）
+        ↓
+   公共函数（普通 Lisp，不读当前 frame）
+        ↓
+   document / base / cluffer
+
+内部入口（timer / 后台线程 / 输入管线）
+        ↓
+   com-* 内部命令
+        ↓
+   公共函数
+```
+
+## 1. 三种可见性
+
+| 可见性 | 标记 | 出现在 M-x / 用户帮助 | 用户键绑定 |
+| --- | --- | --- | --- |
+| `:user` | `DEFINE-USER-COMMAND` | 是 | 是，`BIND-USER-KEY` |
+| `:internal` | `DEFINE-INTERNAL-COMMAND` | 否 | 否；内部代码用 `BIND-KEY` |
+| `:legacy` | 历史迁移值 | 仅显式登记时 | 否 |
+
+`:legacy` 只是历史兼容，不是长期层；`DEFINE-COMMAND` 现在默认 `:internal`，
+所以除显式 `DEFINE-USER-COMMAND` 外，没有任何命令会因为“忘了迁”而漏进 M-x。
+启动末尾的 `FINALIZE-CORE-COMMAND-VISIBILITY` 再做一次兜底。包在加载期定义的用户命令仍按包
+自己的迁移进度处理。
+
+## 2. 定义用户命令
+
+```lisp
+(eikonal.editor.base:define-user-command
+    (find-file :name "Find file" :command-table global-table) ()
+  "用户入口：问一条路径并打开文件（C-x C-f）。"
+  (com-find-file))
+```
+
+规则：
+
+- 命令符号不能带 `COM-`；宏在展开期就会拒绝；
+- 用户命令只负责读当前上下文/交互参数，实现放在普通函数里；
+- `:name` 是 M-x 菜单/帮助显示名；M-x 的函数名是符号名（`find-file`）；
+- 新用户键绑定用 `BIND-USER-KEY`，它会拒绝 `:internal`/`:legacy` 命令；
+- 用户命令名不能撞 Common Lisp 已有符号（`apropos`、`delete-package` 已经撞过：
+  现在分别叫 `apropos-symbols`、`delete-installed-package`，显示名仍是 `Apropos` /
+  `Delete package`）。
+
+## 3. 定义内部命令
+
+```lisp
+(eikonal.editor.base:define-internal-command
+    (com-chat-refresh :name "Refresh chat" :command-table internal-table) ()
+  ...)
+```
+
+内部命令：
+
+- 不进 M-x、不进用户帮助列表；
+- 不能通过 `BIND-USER-KEY` 绑；
+- 可以由用户命令、timer、后台线程或输入管线调用；
+- 仍然可以用 `BIND-KEY` 做内部绑定。
+
+## 4. 已迁移的样板
+
+| 用户命令 | 原内部命令 | 按键 |
+| --- | --- | --- |
+| `find-file` | `com-find-file` | `C-x C-f` |
+| `undo` | `com-undo` | `C-_`/`C-/`/`C-x u` |
+| `redo` | `com-redo` | `C-?` |
+| `describe-function` | `com-describe-function` | `C-h f` |
+| `describe-variable` … `view-lossage` | `com-describe-variable` … | `C-h v/o/k/c/w/b/m/a/l` |
+| `help-for-help` | `com-help-for-help` | `C-h ?` / `C-h C-h` |
+| `list-packages` … `delete-installed-package` … `set-package-auto-load-mode` | `com-list-packages` … | M-x |
+| `list-themes` … `describe-theme` | `com-list-themes` … | M-x |
+| `isearch-forward` / `isearch-backward` | `com-isearch-*` | `C-s` / `C-r` |
+| `query-replace` / `query-replace-regexp` | `com-query-replace*` | `M-r` / `M-q` |
+| `open-object` / `revert-buffer` / `write-file` | `com-open-object` … | `C-M-o` / `C-x C-r` / `C-x C-w` |
+| `toggle-editor` / `toggle-read-only` / `toggle-chat-panel` | `com-toggle-*` | `C-x e` / `C-x C-q` / `ESC` |
+| `set-font-size` | `com-set-font-size` | `C-+` / `C--` / `C-0` |
+| `save-buffer` | `com-save-buffer` | `C-x C-s`（普通函数改名为 `save-buffer-file`） |
+| `execute-extended-command` | `com-execute-extended-command` | `M-x` |
+| `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |
+| `comment-line` / `uncomment-line` / `indent-line` | `com-comment-line` … | `M-;` / `C-M-;` / `TAB` |
+| `complete-at-point` / `help-follow-link-at` / `set-mode` | `com-complete-at-point` … | `C-M-i` / mouse / M-x |
+| `list-kill-ring` / `refresh-read-only` / `show-document-window` | `com-list-kill-ring` … | `C-c C-y` / M-x / `C-c v` |
+| `chat-copy-markdown` / `chat-transcript-follow` / `chat-write` … | `com-chat-*` | `C-c C-m` / `C-c C-f` / `C-M-r` … |
+| `markdown-preview` / `normalize-markdown-buffer` / `markdown-toggle-task-at-point` | `com-markdown-*` | 模式键 / M-x |
+| `edit-image-alt-at-point` / `edit-image-alt` / `reload-image` | `com-edit-image-*` … | `C-c C-i` / `C-c C-d` |
+| `edit-rich-text-attributes` / `edit-rich-text-at-point` | `com-edit-rich-text-*` | `C-c C-r` |
+| `formula-structure-*` / `edit-formula-*` | `com-formula-structure-*` … | `C-c C-e` 一族 / `C-c C-m` |
+
+这些命令的 M-x 名字、C-h 显示名、按键都已经指向用户命令；旧 `com-*` 仍在镜像里，
+但已标为 `:internal`，用户入口不再列出。
+
+## 5. 当前边界
+
+- M-x 候选过滤：`COMMAND-LINE-ENTRIES-OF-TABLE` 只保留 `COMMAND-VISIBLE-P`；
+- C-h f/w/b/a 的候选/按键表过滤内部命令；
+- `FIND-COMMAND-BY-NAME` 不把内部命令当成用户名字解析；
+- `BIND-USER-KEY` 拒绝非 `:user` 命令；
+- `DEFINE-USER-COMMAND` 拒绝 `COM-` 前缀；
+- 审计：`dev/audits/check-command-layer.lisp`。
+
+## 6. 还没做
+
+- 核心 legacy 已清零；Markdown / image / rich-text / math 包的命令也已迁到用户层；
+- 其余第三方包仍要按同一约定（`define-user-command` / `define-internal-command`）迁移；
+- `DEFINE-MODE :keys` 还没有强制用户命令校验；
+- `eikonal.api` 的版本与包清单还没为这一层升级；
+- `USER-COMMAND-P` 只是可见性/契约，不是 Lisp 访问控制；用户仍可以用 `::` 调内部符号。

@@ -88,12 +88,12 @@
 (check "C-c v 在 global-table 绑到 Show document window"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\c :control) (#\v :control)))
-           'eikonal.editor.base::com-show-document-window))
+           'eikonal.editor.base::show-document-window))
 
 (check "help-table-bindings 找到 C-x C-f"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\x :control) (#\f :control)))
-           'eikonal.editor.base::com-find-file))
+           'eikonal.editor.base::find-file))
 (check "按键链接存的是能从头查整串的根表"
        (let* ((table (eikonal.clim:find-command-table
                       'eikonal.editor.base::global-table))
@@ -108,34 +108,90 @@
 (check "C-h f 绑到 describe-function"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\h :control) (#\f)))
-           'eikonal.editor.base::com-describe-function))
+           'eikonal.editor.base::describe-function))
 (check "C-h v 绑到 describe-variable"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\h :control) (#\v)))
-           'eikonal.editor.base::com-describe-variable))
+           'eikonal.editor.base::describe-variable))
 (check "C-h k 绑到 describe-key"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\h :control) (#\k)))
-           'eikonal.editor.base::com-describe-key))
+           'eikonal.editor.base::describe-key))
 (check "C-h b 绑到 describe-bindings"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\h :control) (#\b)))
-           'eikonal.editor.base::com-describe-bindings))
+           'eikonal.editor.base::describe-bindings))
 (check "C-h m 绑到 describe-mode"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\h :control) (#\m)))
-           'eikonal.editor.base::com-describe-mode))
+           'eikonal.editor.base::describe-mode))
 (check "C-h a 绑到 apropos-command"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\h :control) (#\a)))
-           'eikonal.editor.base::com-apropos-command))
+           'eikonal.editor.base::apropos-command))
 (check "C-h C-h 与 C-h ? 都绑到 help-for-help"
        (and (eq (binding-command 'eikonal.editor.base::global-table
                                  '((#\h :control) (#\h :control)))
-                'eikonal.editor.base::com-help-for-help)
+                'eikonal.editor.base::help-for-help)
             (eq (binding-command 'eikonal.editor.base::global-table
                                  '((#\h :control) (#\?)))
-                'eikonal.editor.base::com-help-for-help)))
+                'eikonal.editor.base::help-for-help)))
+
+;;; 用户可见的命令名不能带内部 COM- 前缀。命令符号本身保留前缀，M-x / C-h 的显示、
+;;; 链接和补全都用 HELP-COMMAND-USER-NAME（:NAME 或去掉 COM- 的函数名）。
+(let ((bad '()))
+  (maphash (lambda (command source)
+             (declare (ignore source))
+             (let ((name (eikonal.editor.base::help-command-user-name command)))
+               (when (or (null name)
+                         (zerop (length name))
+                         (string-equal "com-" name :end2 (min 4 (length name))))
+                 (push (list command name) bad))))
+           eikonal.editor.base::*command-sources*)
+  (check "所有命令的用户名都不带 COM- 前缀"
+         (null bad)
+         (format nil "~s" bad)))
+
+(check "C-h f 的命令页不显示 COM- 符号名"
+       (let* ((out (eikonal.editor.base::help-render-topic
+                    (list :function 'eikonal.editor.base::com-find-file)))
+              (text (with-output-to-string (stream)
+                      (dolist (chunk (reverse
+                                      (eikonal.editor.base::help-output-chunks out)))
+                        (format stream "~a" (second chunk))))))
+         (and (search "Find file" text)
+              (not (search "com-find-file" text :test #'char-equal)))))
+
+(check "C-h w 的命令页不显示 COM- 符号名"
+       (let* ((out (eikonal.editor.base::help-render-topic
+                    (list :where-is 'eikonal.editor.base::com-find-file)))
+              (text (with-output-to-string (stream)
+                      (dolist (chunk (reverse
+                                      (eikonal.editor.base::help-output-chunks out)))
+                        (format stream "~a" (second chunk))))))
+         (and (search "Find file" text)
+              (not (search "com-find-file" text :test #'char-equal)))))
+
+(check "C-h b/k/a 的命令名不带 COM- 前缀"
+       (let* ((table (eikonal.clim:find-command-table
+                      'eikonal.editor.base::global-table))
+              (binding (eikonal.editor.base::help-find-binding
+                        '((#\x :control) (#\f :control))
+                        (eikonal.editor.base::help-table-bindings table)))
+              (topics (list (list :bindings table "scratch")
+                            (list :key table
+                                  (eikonal.editor.base::help-binding-sequence
+                                   binding))
+                            (list :apropos "find" :commands))))
+         (every (lambda (topic)
+                  (let* ((out (eikonal.editor.base::help-render-topic topic))
+                         (text (with-output-to-string (stream)
+                                 (dolist (chunk (reverse
+                                                 (eikonal.editor.base::help-output-chunks out)))
+                                   (format stream "~a" (second chunk))))))
+                    (and (search "Find file" text)
+                         (not (search "com-find-file" text :test #'char-equal)))))
+                topics)))
 
 (check "apropos 正则能匹配 com-find-file"
        (eikonal.editor.base::help-pattern-match-p "find" "com-find-file"))
@@ -151,7 +207,7 @@
            'eikonal.editor.base::com-find-file))
 (check "help-find-symbol 认 M-x 显示名"
        (eq (eikonal.editor.base::help-find-symbol "Find file")
-           'eikonal.editor.base::com-find-file))
+           'eikonal.editor.base::find-file))
 (check "help-find-symbol 认包限定名"
        (eq (eikonal.editor.base::help-find-symbol
             "eikonal.editor.base:com-find-file")
@@ -214,12 +270,12 @@
             (and mb (not (string= "C-h-" (eikonal.esclados.minibuffer::message-string mb))))))
         :seconds 3))
 (sleep 0.3)
-(push-string "com-find-file")
+(push-string "find-file")
 (sleep 0.2)
 (push-return)
 (wait-until (lambda ()
               (let ((text (help-text)))
-                (and text (search "com-find-file" text))))
+                (and text (search "Find file" text))))
             :seconds 10)
 
 (check "C-h f 打开了帮助缓冲区" (not (null (help-buffer))))
@@ -251,12 +307,12 @@
        (eikonal.base:buffer-read-only-p (help-buffer)))
 (check "C-h f 的内容里有函数名"
        (let ((text (help-text)))
-         (and text (search "com-find-file" text))))
+         (and text (search "Find file" text))))
 (check "C-h f 的内容里有按键 C-x C-f"
        (let ((text (help-text)))
          (and text (search "C-x C-f" text))))
-(check "C-h f 的主题是 (:function com-find-file)"
-       (equal (help-topic) (list :function 'eikonal.editor.base::com-find-file))
+(check "C-h f 的主题是 (:function find-file)"
+       (equal (help-topic) (list :function 'eikonal.editor.base::find-file))
        (format nil "~s" (help-topic)))
 (check "帮助渲染不留下撤销历史"
        (null (eikonal.base:undo-groups (help-buffer))))
@@ -297,14 +353,14 @@
 (push-control #\f)
 (wait-until (lambda ()
               (let ((text (help-text)))
-                (and text (search "com-find-file" text)
+                (and text (search "Find file" text)
                      (search "按键：C-x C-f" text))))
             :seconds 10)
-(check "C-h k 描述了 C-x C-f → com-find-file"
+(check "C-h k 描述了 C-x C-f → Find file"
        (let ((text (help-text)))
          (and text
               (search "按键：C-x C-f" text)
-              (search "com-find-file" text))))
+              (search "Find file" text))))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -320,7 +376,7 @@
             :seconds 10)
 (check "C-h b 列出了按键表"
        (let ((text (help-text)))
-         (and text (search "C-h f" text) (search "com-describe-function" text))))
+         (and text (search "C-h f" text) (search "Describe function" text))))
 
 (push-control #\h)
 (sleep 0.1)
@@ -344,9 +400,9 @@
               (let ((text (help-text)))
                 (and text (search "Apropos" text))))
             :seconds 10)
-(check "C-h a find 列出 com-find-file"
+(check "C-h a find 列出 Find file"
        (let ((text (help-text)))
-         (and text (search "Apropos" text) (search "com-find-file" text))))
+         (and text (search "Apropos" text) (search "Find file" text))))
 
 ;;; 后退 / 前进
 (push-key #\l)
@@ -416,7 +472,7 @@
 (sleep 0.1)
 (push-key #\o)
 (sleep 0.3)
-(push-string "com-find-file")
+(push-string "find-file")
 (sleep 0.2)
 (push-return)
 (wait-until (lambda ()
@@ -426,7 +482,7 @@
 (sleep 0.5)
 (check "C-h o 同时给出函数与按键"
        (let ((text (help-text)))
-         (and text (search "com-find-file" text)
+         (and text (search "Find file" text)
               (search "C-x C-f" text))))
 
 ;;; C-h w：where-is
@@ -434,7 +490,7 @@
 (sleep 0.1)
 (push-key #\w)
 (sleep 0.3)
-(push-string "com-find-file")
+(push-string "find-file")
 (sleep 0.2)
 (push-return)
 (wait-until (lambda ()
@@ -443,7 +499,7 @@
             :seconds 10)
 (sleep 0.5)
 ;; 帮助渲染与命令循环不在同一刻：只 SLEEP 0.5 秒偶尔还会读到上一屏（测试会抖）。
-(check "C-h w 列出 com-find-file 的按键"
+(check "C-h w 列出 Find file 的按键"
        (wait-until
         (lambda ()
           (let ((text (help-text)))

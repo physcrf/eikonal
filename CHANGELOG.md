@@ -6,6 +6,39 @@
 
 ## 2026-10-26
 
+- document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
+  mode 能力分层、document session、Phase A–G、审计与风险。
+- 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；
+  M-x、C-h 候选、C-h b 和 `find-command-by-name` 不再列出内部命令；`bind-user-key`
+  拒绝内部命令。`find-file`、`undo`/`redo`、C-h 一族、包管理与包菜单、主题、isearch/query-replace、
+  文件/窗口开关、kill-ring/document 入口、聊天用户动作、`save-buffer`、M-x、
+  注释/缩进、补全/模式入口已迁到无 `com-` 用户命令，原 `com-*` 保留为内部实现。
+  核心命令表现在由 `FINALIZE-CORE-COMMAND-VISIBILITY` 收口：`DEFINE-COMMAND` 默认
+  internal，未显式定义的用户命令不再漏进 M-x；Markdown / image / rich-text / math
+  包命令也迁到用户层。审计：`check-command-layer`、`check-markdown`、`check-math-*`。
+- document 节点布局：新增 `layout-document`，按节点量文本框/对象框/块框，支持软换行与
+  像素 ↔ `(节点下标, run 内偏移)`；`check-document-layout` 14 项。
+- 可编辑 document 窗口：`M-x show-document-editor` 把当前缓冲区按节点视图打开，光标、
+  点击、字符插入/Backspace/Delete 跨节点、undo/redo 都通；文本 run 作为节点写回缓冲区
+  （不是副本），行内对象/块暂时原子。`check-document-editor` 16 项 +
+  `check-document-editor-window` 9 项（离屏 frame/display/命令）。主编辑区仍按
+  Cluffer 行。
+- 光标收口：聊天折叠摘要行改用 `(消息下标 . -1)` 零宽哨兵，修掉把第 9 项当 META
+  导致折叠行无光标、点击摘要落错偏移、跨折叠复制混入摘要字的问题；点击/选区/光标
+  统一按 run 实际字宽反算，混合粗体/代码/汉字时不再对不上；面板光标按焦点门控，
+  视图重建后重新锚定屏幕行。编辑器 IME 组合串按光标所在 segment 的样式绘制。
+  公式结构光标只在当前视图的活跃公式上画。回归：`check-chat-transcript-pane` 81 项、
+  `check-formula-structure` 76 项。
+- 直接点进公式：文本窗格按布局把点击解析到行内对象（`view-inline-object-at-pixel`），
+  公式的 `inline-object-click` 用像素→表达式路径的命中测试聚焦被点的子式（点分数
+  分子里的 b 就是 `(0 1)`，不必先按 `C-c C-e`）；点文字仍走普通光标。聚焦后可以直接
+  敲字符（`1` `2` 接成 12，`a+b` 解析成加法，`x^2`/`x_1` 成上下标，`a/b` 成分数，
+  字母/多字母接成变量/文本）和退格（空掉的格子留可见空槽，不拆分数参数）；
+  公式修改现在作为 `document-object-edit` 记进命令的 document 事务：`C-_`/`C-?`
+  走同一条 document 历史（连续键入合并成一步），公式自己的栈只作回落；顺带修正
+  `formula-source-box` 的 vlist baseline 与 shift 几何，真实盒光标不再上下颠倒。
+  回归：`check-formula-structure` 76 项、`check-formula-click` 21 项
+  （离屏真点击 + 真按键 + 中缀键入 + document 撤销重做）。
 - 包系统收口：`eikonal.package.runtime` 并入 `eikonal.package`，分发与运行时共用同一个
   `package-desc`；依赖解析支持冲突回溯换版本；启动可按 `none/selected/all` 自动加载；
   `M-x list-packages` 改为可标记包菜单，支持批量安装/删除/升级。

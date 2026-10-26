@@ -101,7 +101,7 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
         object
         (eikonal.clim:simple-parse-error "~a 不是已知的模式名" string))))
 
-(eikonal.editor.base:define-command (com-set-mode :name "Set mode" :command-table global-table)
+(eikonal.editor.base:define-internal-command (com-set-mode :name "Set mode" :command-table global-table)
     ((mode 'mode :prompt "Mode"))
   "把当前缓冲区换到 MODE。"
   (set-buffer-mode (frame:current-buffer) mode))
@@ -141,7 +141,7 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
 
 (declaim (ftype (function (t) t) help-show-mode))
 
-(eikonal.editor.base:define-command (com-describe-mode
+(eikonal.editor.base:define-internal-command (com-describe-mode
                                      :name "Describe mode"
                                      :command-table global-table)
     ()
@@ -155,3 +155,15 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
             (eikonal.clim:beep)
             (mini:display-message "描述模式失败：~a" condition)))
         (mini:display-message "~a" (base:mode-summary-string buffer)))))
+
+(eikonal.editor.base:define-user-command (describe-mode
+                                          :name "Describe mode"
+                                          :command-table eikonal.editor.base::global-table) ()
+  "用户入口：描述当前缓冲区的模式（C-h m）。"
+  (com-describe-mode))
+
+
+(eikonal.editor.base:define-user-command (set-mode :name "Set mode" :command-table global-table)
+    ((mode 'mode :prompt "Mode"))
+  "用户入口：把当前缓冲区换到 MODE。"
+  (com-set-mode mode))

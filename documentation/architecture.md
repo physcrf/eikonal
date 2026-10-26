@@ -4,7 +4,8 @@
 
 > 2026-10-25。本文只写**当前架构、边界与取舍**：目标、分层、核心对象、包与运行时、
 > 关键决策。能力状态与缺口见 [status.md](status.md)，document 目标模型见
-> [document-model.md](document-model.md)，扩展做法见 [extending.md](extending.md)。
+> [document-model.md](document-model.md)，document-first 的骨架与阶段见
+> [roadmap.md](roadmap.md)，扩展做法见 [extending.md](extending.md)。
 
 ## 0. 一句话
 
@@ -133,6 +134,9 @@
   精确文件名 → shebang → 后缀自动选 major mode。
 - 模式/扩展/命令都记定义来源（`SOURCE-LOCATION` / `COMMAND-SOURCE`），帮助系统与
   `M-x` 都靠它。
+- 命令有可见性：`DEFINE-USER-COMMAND` 产生无 `COM-` 的用户命令，
+  `DEFINE-INTERNAL-COMMAND`（以及默认的 `DEFINE-COMMAND`）产生不进 M-x/用户帮助的
+  `COM-` 内部命令。详见 [command-layer.md](command-layer.md)。
 
 ### 3.4 编辑基础设施
 

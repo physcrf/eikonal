@@ -137,6 +137,19 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
     (eikonal.clim:keyboard-event (eikonal.clim:keyboard-event-character gesture))
     (t nil)))
 
+(defun gesture-command-modifier-p (gesture)
+  "GESTURE 是不是带 Control/Meta/Super/Hyper 的键盘事件。
+
+Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Control/Meta 之类的组合没有
+绑定命令时不能退化成「把字符插进去」——C-f 应该报 C-f is not bound，而不是输入 f。
+"
+  (and (typep gesture 'eikonal.clim:keyboard-event)
+       (plusp (logand (eikonal.clim:event-modifier-state gesture)
+                      (logior eikonal.clim.internals::+control-key+
+                              eikonal.clim.internals::+meta-key+
+                              eikonal.clim.internals::+super-key+
+                              eikonal.clim.internals::+hyper-key+)))))
+
 (defun gesture-char-or-key-name (gesture)
   "把手势规整成「字符或键名关键字」；认不出给 NIL。
 
@@ -294,6 +307,10 @@ Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-
              (cycle 1))
             ((gesture-control-key-p raw '(:p))
              (cycle -1))
+            ;; 没有绑定的 Control/Meta 组合：报 “C-f is not bound”，不要输入 f。
+            ((gesture-command-modifier-p raw)
+             (mini:display-message "~a is not bound"
+                                   (eikonal.esclados.utils:gesture-name raw)))
             ((and (characterp gesture) (graphic-char-p gesture))
              (vector-push-extend gesture chars)
              (setf match-set nil match-index -1)
@@ -507,6 +524,11 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
 **字符要从事件里取（见 `GESTURE-CHARACTER`），不能只看 `CHARACTERP`**：中文全角括号
 `（`/`）` 是在按住 Shift 敲 `(`/`)` 时由输入法交出来的，后端把它做成**带字符的事件
 对象**，只看 `CHARACTERP` 会落空、报成「NIL is not bound」。"
+  ;; C-f / C-b / M-f / ... 没有绑定命令时绝不能把修饰键丢掉、当成裸字符插入。
+  ;; 让默认的 UNBOUND-GESTURE-SEQUENCE 路径报 “C-f is not bound”。这条要在
+  ;; 面板的「吞掉普通字符」之前：面板焦点下按 C-f 也应该得到同一条提示。
+  (when (some #'gesture-command-modifier-p gestures)
+    (return-from cmd:command-for-unbound-gestures nil))
   ;; 焦点在输出面板上：打的字**不该**悄悄跑进输入框（面板上根本看不见它们）。吞掉，
   ;; 什么也不做 —— 用户按 Tab 是想翻折叠框，按别的字多半是误触。
   (when (frame-chat-transcript-active frame)
@@ -516,7 +538,7 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
     (when (and character (graphic-char-p character))
       (list 'com-insert-item character))))
 
-(eikonal.editor.base:define-command (com-chat-refresh :name "Refresh the chat panel"
+(eikonal.editor.base:define-internal-command (com-chat-refresh :name "Refresh the chat panel"
                                                ;; global-table 的道理同
                                                ;; COM-ANSWER-USER-QUESTION：这条命令由
                                                ;; 回合线程排队请 frame 线程执行，而命令循环
@@ -532,7 +554,7 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
       ;; REFRESH-CHAT-TRANSCRIPT / REFRESH-CHAT-TRANSCRIPT-LIVE 里）。
       (refresh-chat-transcript-live frame))))
 
-(eikonal.editor.base:define-command (com-chat-refresh-all :name "Refresh the chat panel (full)"
+(eikonal.editor.base:define-internal-command (com-chat-refresh-all :name "Refresh the chat panel (full)"
                                                    ;; 同 COM-CHAT-REFRESH：由别的线程（折叠摘要
                                                    ;; 生成那条）排队请 frame 线程执行。
                                                    :command-table global-table) ()
@@ -542,7 +564,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'eikonal)
       (refresh-chat-transcript frame))))
 
-(eikonal.editor.base:define-command (com-chat-refresh-status :name "Refresh the chat status line"
+(eikonal.editor.base:define-internal-command (com-chat-refresh-status :name "Refresh the chat status line"
                                                       ;; global-table 的道理同 COM-CHAT-REFRESH：
                                                       ;; 这条命令由回合线程（那口钟）排队请
                                                       ;; frame 线程执行。
@@ -552,7 +574,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'eikonal)
       (refresh-chat-status frame))))
 
-(eikonal.editor.base:define-command (com-chat-refresh-live :name "Refresh the live thinking view"
+(eikonal.editor.base:define-internal-command (com-chat-refresh-live :name "Refresh the live thinking view"
                                                    ;; 同 COM-CHAT-REFRESH-STATUS：由那口钟排队
                                                    ;; 请 frame 线程执行。
                                                    :command-table global-table) ()
@@ -561,7 +583,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'eikonal)
       (refresh-live-reasoning frame))))
 
-(eikonal.editor.base:define-command (com-chat-animate-whale :name "Advance the running whale"
+(eikonal.editor.base:define-internal-command (com-chat-animate-whale :name "Advance the running whale"
                                                      ;; 同 COM-CHAT-REFRESH-STATUS：那口钟每
                                                      ;; 50 毫秒排一条，由 frame 线程画。
                                                      :command-table global-table) ()
@@ -570,7 +592,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'eikonal)
       (animate-chat-status-whale frame))))
 
-(eikonal.editor.base:define-command (com-chat-reclaim-trees :name "Reclaim idle agent trees"
+(eikonal.editor.base:define-internal-command (com-chat-reclaim-trees :name "Reclaim idle agent trees"
                                                     :command-table global-table) ()
   "手动拆掉没有 agent 的空闲树（harness 后端；自动回收见 EIKONAL_HARNESS_TREE_IDLE_SECONDS）。
 

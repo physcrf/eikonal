@@ -50,7 +50,7 @@
                  never (search "com-" name :test #'char-equal)))
     (check "符号名 save-buffer 查找"
            (eq (eikonal.editor.base::find-command-by-name "save-buffer" table)
-               'eikonal.editor.base::com-save-buffer))
+               'eikonal.editor.base::save-buffer))
     (check "fuzzy svb 命中 save-buffer"
            (member "save-buffer"
                    (candidate-names
@@ -59,7 +59,7 @@
     (check "save-buffer 的按键显示为 C-x C-s"
            (string= "C-x C-s"
                     (eikonal.editor.base::smex-command-key-string
-                     'eikonal.editor.base::com-save-buffer table)))
+                     'eikonal.editor.base::save-buffer table)))
 
     ;; 最近使用优先：先 find-file 再 save-buffer，空查询第一条应是后者。
     (eikonal.editor.base:smex-reset)

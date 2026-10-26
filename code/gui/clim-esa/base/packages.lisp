@@ -55,8 +55,20 @@
    #:effective-command-table
    ;; Command sources: which file defines a command (see COMMAND-SOURCE.LISP).
    #:define-command
+   ;; User / internal command visibility (see COMMAND-SOURCE.LISP).
+   #:define-user-command
+   #:define-internal-command
+   #:register-user-command
+   #:register-internal-command
+   #:command-visibility
+   #:user-command-p
+   #:internal-command-p
+   #:legacy-command-p
+   #:command-visible-p
+   #:com-command-name-p
    ;; Key-binding entry point for packages and modes (see MACROS.LISP).
    #:bind-key
+   #:bind-user-key
    #:register-command-source
    #:command-source
    #:command-source-string
@@ -94,6 +106,7 @@
    #:view-column-at-x
    #:view-position-at-pixel
    #:view-position-pixels
+   #:view-inline-object-at-pixel
    #:view-wrap-width
    ;; A grey placeholder drawn while the buffer is empty (chat input box).
    #:view-placeholder)
@@ -104,6 +117,11 @@
   (:export
    #:inline-object-p
    #:inline-object-metrics
+   #:inline-object-click
+   #:inline-object-insert-character
+   #:inline-object-delete
+   #:inline-object-undo
+   #:inline-object-redo
    #:draw-inline-object
    #:present-inline-object
    #:present-text-span
@@ -151,4 +169,32 @@
    #:render-inline-object
    #:node-metrics
    #:render-node
-   #:draw-document))
+   #:draw-document
+   ;; Document layout: measured boxes and pixel <-> node-position mapping.
+   #:document-layout
+   #:document-layout-box
+   #:document-layout-boxes
+   #:document-layout-width
+   #:document-layout-height
+   #:document-layout-node-count
+   #:document-layout-box-kind
+   #:document-layout-box-node-index
+   #:document-layout-box-start
+   #:document-layout-box-end
+   #:document-layout-box-text
+   #:document-layout-box-object
+   #:document-layout-box-x
+   #:document-layout-box-y
+   #:document-layout-box-width
+   #:document-layout-box-ascent
+   #:document-layout-box-descent
+   #:layout-document
+   #:document-layout-position-at-pixel
+   #:document-layout-position-pixels
+   ;; Editable document view: text-run editing primitives and the frame opener.
+   #:document-editor-insert-character
+   #:document-editor-backspace
+   #:document-editor-delete
+   #:document-editor-move-left
+   #:document-editor-move-right
+   #:open-document-editor))

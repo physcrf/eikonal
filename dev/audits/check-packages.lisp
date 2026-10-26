@@ -322,12 +322,12 @@
                (eikonal.editor.base::package-menu-mark :install buffer)
                (check "包菜单行首显示 install 标记"
                       (search "i" (eikonal.base:buffer-text buffer)))
-               (eikonal.editor.base::package-menu-execute buffer)
+               (eikonal.editor.base::package-menu-execute-current buffer)
                (check "包菜单批量安装 runtime-demo"
                       (eikonal.package:package-installed-p "runtime-demo"))
                (goto "runtime-demo")
                (eikonal.editor.base::package-menu-mark :delete buffer)
-               (eikonal.editor.base::package-menu-execute buffer)
+               (eikonal.editor.base::package-menu-execute-current buffer)
                (check "包菜单批量删除 runtime-demo"
                       (not (eikonal.package:package-installed-p "runtime-demo"))))))
 
@@ -371,7 +371,7 @@
                     (eq (gethash "batch-app"
                                  (eikonal.editor.base::package-menu-marks buffer))
                         :upgrade))
-             (eikonal.editor.base::package-menu-execute buffer)
+             (eikonal.editor.base::package-menu-execute-current buffer)
              (check "包菜单批量升级 batch-app 到 2.0.0"
                     (eikonal.package:package-installed-p "batch-app" "2.0.0"))))
          (eikonal.package:package-delete "batch-app")

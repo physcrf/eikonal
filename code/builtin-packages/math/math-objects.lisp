@@ -914,7 +914,7 @@ they move over a character."
 ;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.PACKAGE.RUNTIME 里那份声明让它
 ;;; **还没加载**时也能被 LIST-EXTENSIONS 枚举到。两处名字相同，加载时后者覆盖前者，
 ;;; 加载器会在加载完再按名字取一次，把 LOADED-P 记到新对象上。
-(api:define-command (com-edit-formula-expression
+(api:define-user-command (edit-formula-expression
                                 :name "Edit a formula's Lisp expression"
                                 :command-table api:global-table)
     ((object 'math-formula :prompt "formula"))
@@ -942,7 +942,7 @@ they move over a character."
   (let ((item (and buffer (api:item-at-point buffer))))
     (and (typep item 'formula) item)))
 
-(api:define-command (com-edit-formula-at-point
+(api:define-user-command (edit-formula-at-point
                             :name "Edit the formula at point"
                             :command-table api:global-table) ()
   "改光标处公式的 Lisp 表达式；不需要 presentation 选择。"
@@ -964,7 +964,7 @@ they move over a character."
               (eikonal.esclados.minibuffer:display-message "公式没改：~a" condition)))))))
 
 (eikonal.esclados.command-table-manipulation:set-key
- 'com-edit-formula-at-point 'api:global-table
+ 'edit-formula-at-point 'api:global-table
  '((#\c :control) (#\m :control)))
 
 (api:define-runtime-package "math"

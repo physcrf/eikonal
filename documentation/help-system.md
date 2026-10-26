@@ -15,16 +15,16 @@
 
 | Emacs | eikonal | 备注 |
 | --- | --- | --- |
-| `C-h f` `describe-function` | 同名命令（`com-describe-function`） | 签名/文档/按键/源码 |
-| `C-h v` `describe-variable` | 同名命令 | 当前值/文档/源码 |
-| `C-h o` `describe-symbol` | 同名命令 | 函数/变量/类/模式 |
-| `C-h k` `describe-key` | 同名命令 | 读键序列后查当前表 |
-| `C-h c` `describe-key-briefly` | 同名命令 | 只报迷你缓冲 |
-| `C-h w` `where-is` | 同名命令 | 扫所有命令表 |
-| `C-h b` `describe-bindings` | 同名命令 | 当前缓冲区的有效表 |
-| `C-h m` `describe-mode` | 同名命令 | 复用 `MODE-SUMMARY` 的字段 |
-| `C-h a` `apropos-command` | 同名命令 | CL-PPCRE 正则 |
-| `C-h l` `view-lossage` | 同名命令 | 命令循环收到的键 |
+| `C-h f` `describe-function` | 用户命令 `describe-function` | 签名/文档/按键/源码 |
+| `C-h v` `describe-variable` | 用户命令 | 当前值/文档/源码 |
+| `C-h o` `describe-symbol` | 用户命令 | 函数/变量/类/模式 |
+| `C-h k` `describe-key` | 用户命令 | 读键序列后查当前表 |
+| `C-h c` `describe-key-briefly` | 用户命令 | 只报迷你缓冲 |
+| `C-h w` `where-is` | 用户命令 | 扫所有命令表 |
+| `C-h b` `describe-bindings` | 用户命令 | 当前缓冲区的有效表 |
+| `C-h m` `describe-mode` | 用户命令 | 复用 `MODE-SUMMARY` 的字段 |
+| `C-h a` `apropos-command` | 用户命令 | CL-PPCRE 正则 |
+| `C-h l` `view-lossage` | 用户命令 | 命令循环收到的键 |
 | `C-h C-h` / `C-h ?` | `help-for-help` | 帮助总览 |
 | help-mode `q` / `RET` / `TAB` / `S-TAB` / `l` / `r` / `s` | 同名行为 | `s` = 打开当前主题源码 |
 

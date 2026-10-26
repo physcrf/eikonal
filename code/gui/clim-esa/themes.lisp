@@ -57,7 +57,7 @@
                                     :builder #'theme-list-document
                                     :title "*Themes*")))))
 
-(define-command (com-list-themes :name "List themes" :command-table global-table) ()
+(define-internal-command (com-list-themes :name "List themes" :command-table global-table) ()
   "列出查找路径里的主题：名字、版本、状态、说明。
 
 打开一个只读 document 窗口；列表每次重画时从主题注册表现造。"
@@ -68,7 +68,7 @@
     (error (condition)
       (mini:display-message "列主题失败：~a" condition))))
 
-(define-command (com-load-theme :name "Load theme" :command-table global-table) ()
+(define-internal-command (com-load-theme :name "Load theme" :command-table global-table) ()
   "按名字加载并启用一个主题（之后所有窗格的 face 立即重算）。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -81,7 +81,7 @@
     (error (condition)
       (mini:display-message "加载主题失败：~a" condition))))
 
-(define-command (com-disable-theme :name "Disable theme" :command-table global-table) ()
+(define-internal-command (com-disable-theme :name "Disable theme" :command-table global-table) ()
   "停用一个已启用的主题；后面的主题与默认 face 自动回落。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -96,7 +96,7 @@
     (error (condition)
       (mini:display-message "停用主题失败：~a" condition))))
 
-(define-command (com-describe-theme :name "Describe theme" :command-table global-table) ()
+(define-internal-command (com-describe-theme :name "Describe theme" :command-table global-table) ()
   "显示一个主题的状态、文件、face/变量数量与说明。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -117,3 +117,21 @@
              :title (format nil "*Theme ~a*" name)))))
     (error (condition)
       (mini:display-message "描述主题失败：~a" condition))))
+
+
+;;; 用户入口：旧 COM-* 只做实现，M-x 里只出现无前缀名字。
+(define-user-command (list-themes :name "List themes" :command-table global-table) ()
+  "用户入口：列出查找路径里的主题。"
+  (com-list-themes))
+
+(define-user-command (load-theme :name "Load theme" :command-table global-table) ()
+  "用户入口：按名字加载并启用一个主题。"
+  (com-load-theme))
+
+(define-user-command (disable-theme :name "Disable theme" :command-table global-table) ()
+  "用户入口：停用一个已启用的主题。"
+  (com-disable-theme))
+
+(define-user-command (describe-theme :name "Describe theme" :command-table global-table) ()
+  "用户入口：显示一个主题的状态、文件和 face 数量。"
+  (com-describe-theme))

@@ -206,7 +206,7 @@ the stale copy.
     (refresh-rich-text-decorations buffer object))
   object)
 
-(api:define-command (com-edit-rich-text-attributes
+(api:define-internal-command (com-edit-rich-text-attributes
                                 :name "Edit a rich-text run's attributes"
                                 :command-table api:global-table)
     ((object 'rich-text-run :prompt "rich text"))
@@ -246,7 +246,7 @@ enough.
                                (= column (api:decoration-end-column decoration)))))
               return object))))
 
-(api:define-command (com-edit-rich-text-at-point
+(api:define-internal-command (com-edit-rich-text-at-point
                             :name "Edit the rich-text run at point"
                             :command-table api:global-table) ()
   "改光标处富文本 run 的属性；不需要 presentation 选择。"
@@ -267,7 +267,7 @@ enough.
           attributes))))
 
 (eikonal.esclados.command-table-manipulation:set-key
- 'com-edit-rich-text-at-point 'api:global-table
+ 'edit-rich-text-at-point 'api:global-table
  '((#\c :control) (#\r :control)))
 
 (api:define-runtime-package "rich-text"
@@ -275,3 +275,18 @@ enough.
     :api-version 3
     :description "富文本对象：缓冲区之外的属性表与行内对象"
     :systems ("eikonal.rich-text"))
+
+
+;;; 用户入口：富文本命令。
+(api:define-user-command (edit-rich-text-attributes
+                          :name "Edit a rich-text run's attributes"
+                          :command-table api:global-table)
+    ((object 'rich-text-run :prompt "rich text"))
+  "用户入口：编辑一个富文本 run 的属性。"
+  (com-edit-rich-text-attributes object))
+
+(api:define-user-command (edit-rich-text-at-point
+                          :name "Edit the rich-text run at point"
+                          :command-table api:global-table) ()
+  "用户入口：编辑光标处富文本 run 的属性。"
+  (com-edit-rich-text-at-point))

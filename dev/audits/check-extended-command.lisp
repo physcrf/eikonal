@@ -34,13 +34,13 @@
                       (first (eikonal.clim:command-menu-item-value item))))))
         (check "M-x 在 global-table 里解析到本树的命令"
                (resolve 'eikonal.editor.base::global-table)
-               'eikonal.editor.base::com-execute-extended-command)
+               'eikonal.editor.base::execute-extended-command)
         (check "M-x 在编辑区的 fundamental-table 里解析到本树的命令"
                (resolve 'eikonal.editor.fundamental-view:fundamental-table)
-               'eikonal.editor.base::com-execute-extended-command)
+               'eikonal.editor.base::execute-extended-command)
         (check "M-x 在输入框的 chat-input-table 里解析到本树的命令"
                (resolve 'eikonal.editor.base::chat-input-table)
-               'eikonal.editor.base::com-execute-extended-command)))
+               'eikonal.editor.base::execute-extended-command)))
 
     ;; 2. 命令名从命令表来：显示名、有序、去重，M-x 自己也在里面。
     (let ((names (eikonal.editor.base::command-line-names-of-table
@@ -59,35 +59,35 @@
              (equal names (sort (copy-list names) #'string-lessp)) t))
 
     ;; 3. 按显示名找得到；照 Emacs 习惯敲符号名（save-buffer）也找得到。
-    (check "按显示名找到 com-set-mode"
+    (check "按显示名找到 set-mode"
            (eikonal.editor.base::find-command-by-name
             "Set mode" 'eikonal.editor.base::global-table)
-           'eikonal.editor.base::com-set-mode)
-    (check "按符号名找到 com-save-buffer"
+           'eikonal.editor.base::set-mode)
+    (check "按符号名找到 save-buffer"
            (eikonal.editor.base::find-command-by-name
             "save-buffer" 'eikonal.editor.base::global-table)
-           'eikonal.editor.base::com-save-buffer)
-    (check "按符号名找到 com-new-chat（照 Emacs 习惯敲 new-chat）"
+           'eikonal.editor.base::save-buffer)
+    (check "按符号名找到 new-chat（照 Emacs 习惯敲 new-chat）"
            (eikonal.editor.base::find-command-by-name
             "new-chat" 'eikonal.editor.base::global-table)
-           'eikonal.editor.base::com-new-chat)
+           'eikonal.editor.base::new-chat)
     (check "不认识的名字给 NIL"
            (eikonal.editor.base::find-command-by-name
             "no-such-command-xyz" 'eikonal.editor.base::global-table)
            nil)
 
     ;; 4. 必填参数从 CLIM 的解析表来：Set mode 一个、Save buffer 没有。
-    (check "com-set-mode 有一个必填参数"
+    (check "set-mode 有一个必填参数"
            (length (eikonal.editor.base::command-required-args
-                    'eikonal.editor.base::com-set-mode))
+                    'eikonal.editor.base::set-mode))
            1)
-    (check "com-save-buffer 没有必填参数"
+    (check "save-buffer 没有必填参数"
            (eikonal.editor.base::command-required-args
-            'eikonal.editor.base::com-save-buffer)
+            'eikonal.editor.base::save-buffer)
            nil)
-    (check "com-new-chat 没有必填参数（M-x 选了名字就直接执行）"
+    (check "new-chat 没有必填参数（M-x 选了名字就直接执行）"
            (eikonal.editor.base::command-required-args
-            'eikonal.editor.base::com-new-chat)
+            'eikonal.editor.base::new-chat)
            nil)
 
     ;; 5. 参数解析：mode 走 FIND-MODE、member/or/integer/string 各按各的读法。

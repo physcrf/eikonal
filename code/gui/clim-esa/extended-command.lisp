@@ -136,7 +136,7 @@
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.editor.base:define-command (com-execute-extended-command
+(eikonal.editor.base:define-internal-command (com-execute-extended-command
                               :name "Execute extended command (M-x)"
                               :command-table global-table) ()
   "M-x：用 ido / Emacs 式选择器读一个命令，必填参数逐个读，然后执行。
@@ -169,4 +169,10 @@ C-s/C-r 换候选，RET 执行，Escape/C-g 取消并恢复迷你缓冲。空查
 ;;; `key:global-table`）。子表自己的按键先查，所以这条盖掉 ESA 那条走 ACCEPT 的
 ;;; `COM-EXTENDED-COMMAND`。`SET-KEY` 对带 `:meta` 的手势还会顺带补上 `ESC x`
 ;;; （见它的注释），Emacs 里那也是 M-x。
-(tbl:set-key 'com-execute-extended-command 'global-table '((#\x :meta)))
+(eikonal.editor.base:define-user-command (execute-extended-command
+                                            :name "Execute extended command (M-x)"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：M-x 命令选择器。"
+  (com-execute-extended-command))
+
+(tbl:set-key 'execute-extended-command 'global-table '((#\x :meta)))

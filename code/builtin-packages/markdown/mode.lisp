@@ -58,7 +58,7 @@
        nodes))
     normalized))
 
-(define-command (com-markdown-normalize-buffer
+(eikonal.api:define-internal-command (com-markdown-normalize-buffer
                  :name "Normalize Markdown buffer"
                  :command-table markdown-table) ()
   "用 :MARKDOWN-CANONICAL 重写当前 Markdown 缓冲区（规范标记）。"
@@ -228,7 +228,7 @@ without reparsing or refreshing their decorations."
                *default-pathname-defaults*)))
     (document-parse (buffer-text buffer) :markdown)))
 
-(define-command (com-markdown-preview
+(eikonal.api:define-internal-command (com-markdown-preview
                  :name "Preview Markdown"
                  :command-table markdown-table) ()
   "把当前缓冲区解析成 document，在只读 document 窗口里渲染（标记隐藏）。
@@ -246,9 +246,9 @@ without reparsing or refreshing their decorations."
           (eikonal.esclados.minibuffer:display-message "Markdown 预览已打开")))))
 
 (bind-key 'markdown-table '((#\c :control) (#\p :control))
-          'com-markdown-preview)
+          'markdown-preview)
 (bind-key 'markdown-table '((#\c :control) (#\n :control))
-          'com-markdown-normalize-buffer)
+          'normalize-markdown-buffer)
 
 (defun markdown-toggle-task (buffer)
   "Toggle `[ ]` / `[x]` on BUFFER's current line; answer T when changed."
@@ -270,7 +270,7 @@ without reparsing or refreshing their decorations."
              (document-nodes (make-text-document replacement)))
             t))))))
 
-(define-command (com-markdown-toggle-task
+(eikonal.api:define-internal-command (com-markdown-toggle-task
                  :name "Toggle Markdown task" :command-table markdown-table) ()
   (let ((buffer (current-buffer)))
     (cond ((null buffer)
@@ -281,4 +281,22 @@ without reparsing or refreshing their decorations."
            (eikonal.esclados.minibuffer:display-message "这一行没有任务复选框")))))
 
 (bind-key 'markdown-table '((#\c :control) (#\t :control))
-          'com-markdown-toggle-task)
+          'markdown-toggle-task-at-point)
+
+
+;;; 用户入口：M-x/键绑定只暴露无 COM- 的名字。
+(eikonal.api:define-user-command (markdown-preview :name "Preview Markdown"
+                                                   :command-table markdown-table) ()
+  "用户入口：在只读 document 窗口预览 Markdown。"
+  (com-markdown-preview))
+
+(eikonal.api:define-user-command (normalize-markdown-buffer
+                                  :name "Normalize Markdown buffer"
+                                  :command-table markdown-table) ()
+  "用户入口：规范化当前 Markdown 缓冲区。"
+  (com-markdown-normalize-buffer))
+
+(eikonal.api:define-user-command (markdown-toggle-task-at-point :name "Toggle Markdown task"
+                                                       :command-table markdown-table) ()
+  "用户入口：切换当前行的任务复选框。"
+  (com-markdown-toggle-task))

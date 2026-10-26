@@ -339,7 +339,8 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
                    (push table tables)))))
       (dolist (name '("GLOBAL-TABLE" "MOTION-TABLE" "HELP-TABLE"
                       "CHAT-INPUT-TABLE" "CHAT-TRANSCRIPT-TABLE"
-                      "COMPLETION-TABLE"))
+                      "COMPLETION-TABLE" "PACKAGE-MENU-TABLE"
+                      "DOCUMENT-WINDOW"))
         (multiple-value-bind (symbol status)
             (find-symbol name "EIKONAL.EDITOR.BASE")
           (when (and symbol (member status '(:external :internal)))
@@ -362,6 +363,14 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
         when (and name (stringp name) (plusp (length name)))
           return name))
 
+(defun help-command-user-name (symbol)
+  "用户看到的命令名：优先用命令表的 :NAME，否则去掉内部 COM- 前缀。
+
+命令符号本身仍保留 COM-，只用于实现/来源；M-x、菜单、C-h b/k/f/w/a 都显示这一层。
+"
+  (or (help-command-display-name symbol)
+      (smex-command-name symbol)))
+
 (defun help-command-symbol-p (symbol)
   "SYMBOL 是不是一条已登记/已入表的命令。"
   (and (symbolp symbol)
@@ -373,14 +382,16 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
   (let ((commands '()))
     (maphash (lambda (symbol source)
                (declare (ignore source))
-               (pushnew symbol commands :test #'eq))
+               (when (command-visible-p symbol)
+                 (pushnew symbol commands :test #'eq)))
              *command-sources*)
     (dolist (table (help-command-tables))
       (ignore-errors
        (eikonal.clim:map-over-command-table-names
         (lambda (name command)
           (declare (ignore name))
-          (when (symbolp command)
+          (when (and (symbolp command)
+                     (command-visible-p command))
             (pushnew command commands :test #'eq)))
         table)))
     (nreverse commands)))
@@ -393,15 +404,23 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
        (dolist (name (command-line-names-of-table table))
          (pushnew name names :test #'string-equal))))
     (dolist (command (help-all-commands))
-      (pushnew (symbol-name command) names :test #'string-equal))
+      (pushnew (help-command-user-name command) names :test #'string-equal)
+      ;; C-h f 也接受 M-x 风格的名字（find-file），所以补全里两种都列。
+      (pushnew (smex-command-name command) names :test #'string-equal))
     (sort names #'string-lessp)))
 
 (defun help-function-name-candidates ()
-  "C-h f 的补全候选：命令名 + 本编辑器包里所有有函数定义的符号。"
+  "C-h f 的补全候选：命令名 + 本编辑器包里非命令的函数符号。
+
+命令不在这里按 COM- 符号名出现；它们的用户名字由 HELP-COMMAND-NAME-CANDIDATES
+提供（显示名或去掉 COM- 的 M-x 名）。
+"
   (let ((names (help-command-name-candidates)))
     (dolist (package (help-packages))
       (do-symbols (symbol package)
-        (when (and (eq (symbol-package symbol) package) (fboundp symbol))
+        (when (and (eq (symbol-package symbol) package)
+                   (fboundp symbol)
+                   (not (help-command-symbol-p symbol)))
           (pushnew (symbol-name symbol) names :test #'string-equal))))
     (sort names #'string-lessp)))
 
@@ -417,11 +436,15 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
     (sort names #'string-lessp)))
 
 (defun help-symbol-name-candidates ()
-  "C-h o 的补全候选：本编辑器包里能说的符号（函数、变量、类、模式）。"
-  (let ((names '()))
+  "C-h o 的补全候选：本编辑器包里能说的符号（函数、变量、类、模式）。
+
+命令用用户可见名字（显示名 / 去掉 COM-），不把 COM- 前缀倒进补全表。
+"
+  (let ((names (help-command-name-candidates)))
     (dolist (package (help-packages))
       (do-symbols (symbol package)
         (when (and (eq (symbol-package symbol) package)
+                   (not (help-command-symbol-p symbol))
                    (or (fboundp symbol)
                        (boundp symbol)
                        (find-class symbol nil)
@@ -779,15 +802,15 @@ ALLOW-EMPTY 为真时空串是合法输入（apropos 的空正则匹配所有东
 
 (defun help-out-function-summary (out symbol &key (heading "命令"))
   "把 SYMBOL 作为函数/命令写进 OUT。"
-  (let ((display (help-command-display-name symbol))
-        (commandp (help-command-symbol-p symbol))
+  (let ((commandp (help-command-symbol-p symbol))
+        (user-name (and (help-command-symbol-p symbol)
+                        (help-command-user-name symbol)))
         (doc (documentation symbol 'function))
         (signature (help-function-signature symbol)))
-    (help-out-title out (format nil "帮助：~a" (help-symbol-string symbol)))
+    (help-out-title out (format nil "帮助：~a"
+                                (or user-name (help-symbol-string symbol))))
     (help-out-field out (if commandp heading "函数")
-                    (if (and commandp display)
-                        (format nil "~a（~a）" (help-symbol-string symbol) display)
-                        (help-symbol-string symbol)))
+                    (or user-name (help-symbol-string symbol)))
     (help-out-field out "所属包" (or (and (symbol-package symbol)
                                           (package-name (symbol-package symbol)))
                                     "（没有包）"))
@@ -1377,16 +1400,16 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
            (help-out-format out "  ~a~%" description)))
     (row "C-h C-h" "帮助总览" '(:help) "就是这一页")
     (row "C-h ?" "帮助总览" '(:help) "同上")
-    (row "C-h f" "describe-function" '(:function com-describe-function) "描述一个函数或命令")
-    (row "C-h v" "describe-variable" '(:function com-describe-variable) "描述一个变量")
-    (row "C-h o" "describe-symbol" '(:function com-describe-symbol) "符号能说的全说")
-    (row "C-h k" "describe-key" '(:function com-describe-key) "描述一个按键绑定")
-    (row "C-h c" "describe-key-briefly" '(:function com-describe-key-briefly) "只在迷你缓冲报一条按键")
-    (row "C-h w" "where-is" '(:function com-where-is) "一条命令绑在哪些键上")
-    (row "C-h b" "describe-bindings" '(:function com-describe-bindings) "当前缓冲区的全部按键")
-    (row "C-h m" "describe-mode" '(:function com-describe-mode) "当前缓冲区的模式")
-    (row "C-h a" "apropos-command" '(:function com-apropos-command) "按正则/子串找命令")
-    (row "C-h l" "view-lossage" '(:function com-view-lossage) "最近的按键"))
+    (row "C-h f" "describe-function" '(:function describe-function) "描述一个函数或命令")
+    (row "C-h v" "describe-variable" '(:function describe-variable) "描述一个变量")
+    (row "C-h o" "describe-symbol" '(:function describe-symbol) "符号能说的全说")
+    (row "C-h k" "describe-key" '(:function describe-key) "描述一个按键绑定")
+    (row "C-h c" "describe-key-briefly" '(:function describe-key-briefly) "只在迷你缓冲报一条按键")
+    (row "C-h w" "where-is" '(:function where-is) "一条命令绑在哪些键上")
+    (row "C-h b" "describe-bindings" '(:function describe-bindings) "当前缓冲区的全部按键")
+    (row "C-h m" "describe-mode" '(:function describe-mode) "当前缓冲区的模式")
+    (row "C-h a" "apropos-command" '(:function apropos-command) "按正则/子串找命令")
+    (row "C-h l" "view-lossage" '(:function view-lossage) "最近的按键"))
   (help-out-line out "")
   (help-out-line out "帮助缓冲区里：")
   (help-out-line out "")
@@ -1426,11 +1449,8 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
                               (max 1 (- max-key-width (length key)))
                               :initial-element #\Space))
           (cond (command
-                 (help-out-link out (help-symbol-string command)
-                                (list :function command))
-                 (let ((display (help-command-display-name command)))
-                   (when display
-                     (help-out-format out "  ~a" display))))
+                 (help-out-link out (help-command-user-name command)
+                                (list :function command)))
                 (t
                  (help-out-format out "（~a）"
                                   (ignore-errors
@@ -1452,13 +1472,11 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     (if binding
         (let ((command (help-binding-command binding)))
           (cond ((and command (fboundp command))
-                 (help-out-field out "绑定到" (help-symbol-string command))
-                 (let ((display (help-command-display-name command)))
-                   (when display
-                     (help-out-field out "命令名" display)))
-                 (help-out-text out "  ")
-                 (help-out-link out (help-symbol-string command)
-                                (list :function command))
+                 (let ((user-name (help-command-user-name command)))
+                   (help-out-field out "命令" user-name)
+                   (help-out-text out "  ")
+                   (help-out-link out user-name
+                                  (list :function command)))
                  (help-out-line out "  （查看完整文档）")
                  (help-out-line out "")
                  (help-out-doc out (documentation command 'function)))
@@ -1519,8 +1537,8 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
 (defun help-apropos-match-p (pattern symbol &key (scope :commands))
   "SYMBOL 是否匹配 PATTERN；SCOPE 决定查名字/显示名/哪种文档。"
   (or (help-pattern-match-p pattern (symbol-name symbol))
-      (let ((display (ignore-errors (help-command-display-name symbol))))
-        (and display (help-pattern-match-p pattern display)))
+      (let ((user-name (ignore-errors (help-command-user-name symbol))))
+        (and user-name (help-pattern-match-p pattern user-name)))
       (case scope
         (:commands
          (help-pattern-match-p pattern
@@ -1566,7 +1584,9 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
 (defun help-out-apropos-result (out symbol scope)
   "写一条 apropos 结果：可点的名字 + 类型 + 文档第一行。"
   (help-out-text out "  ")
-  (help-out-link out (help-symbol-string symbol)
+  (help-out-link out (if (help-command-symbol-p symbol)
+                         (help-command-user-name symbol)
+                         (help-symbol-string symbol))
                  (if (help-command-symbol-p symbol)
                      (list :function symbol)
                      (list :symbol symbol)))

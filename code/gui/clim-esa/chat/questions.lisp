@@ -458,7 +458,7 @@ the full hour before giving up."
       (ignore-errors
        (eikonal.clim:execute-frame-command frame '(com-answer-user-question))))))
 
-(eikonal.editor.base:define-command (com-answer-user-question :name "Answer the model's question"
+(eikonal.editor.base:define-internal-command (com-answer-user-question :name "Answer the model's question"
                                                ;; **global-table**，不是 eikonal 表：这条命令
                                                ;; 由回合线程排队请 frame 线程执行，而命令循环
                                                ;; 按**焦点窗格**那张表筛（聊天输入框是

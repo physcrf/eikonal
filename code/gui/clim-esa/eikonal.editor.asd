@@ -34,6 +34,9 @@
                ;; 只读的 document 窗口：把 buffer/document 按节点画出来（M-x
                ;; show-document-window），见 document-window.lisp。
                (:file "document-window")
+               ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
+               ;; show-document-editor），见 document-editor.lisp。
+               (:file "document-editor")
                ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
                ;; 后台 / 回合状态，见 ai-status-bar.lisp
                (:file "ai-status-bar")
@@ -124,7 +127,9 @@
                (:file "packages")
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
-               (:file "completion"))
+               (:file "completion")
+               ;; 所有核心命令表加载完后收口：非 global 表里的旧 COM- 命令标 internal。
+               (:file "command-visibility-finalize"))
   ;; (asdf:test-system "eikonal.editor") runs the project gate in fresh SBCL
   ;; processes; see code/test/eikonal.test.asd.
   :in-order-to ((test-op (test-op "eikonal.test")))

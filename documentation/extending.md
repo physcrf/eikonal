@@ -36,6 +36,11 @@
 
 继承 fundamental 表，基本编辑键（移动、删除、kill ring）仍然有效；再往里加/覆盖命令。
 
+用户能通过 M-x 或按键调用的命令用 `eikonal.api:define-user-command`，名字不带
+`COM-`；内部实现用普通函数，不要直接把 `com-*` 当包 API。绑定用户键用
+`eikonal.api:bind-user-key`，它拒绝内部命令。详见
+[command-layer.md](command-layer.md)。
+
 ### 第二步：定义模式
 
 ```lisp

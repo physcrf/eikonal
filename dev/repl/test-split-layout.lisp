@@ -52,11 +52,11 @@
                              (< (first a) (first b))))))))))
 
 (defun split (direction)
-  (in-frame (lambda () (eikonal.editor.base::split-window *frame* direction)))
+  (in-frame (lambda () (eikonal.editor.base::split-window-in-frame *frame* direction)))
   (sleep 2))
 
 (defun collapse ()
-  (in-frame (lambda () (eikonal.editor.base::delete-other-windows *frame*)))
+  (in-frame (lambda () (eikonal.editor.base::delete-other-windows-in-frame *frame*)))
   (sleep 2))
 
 ;;; 干净重来：分区会把窗格树改得越来越深，接着上一次的树跑出来的数字没法比。
@@ -117,10 +117,10 @@
     (check "上下分：两块左边缘和基线一致（各自有自己的 gutter）"
            (every (lambda (p) (= (first p) bx)) panes)
            (format nil "~s" panes))
-    ;; **宽度只容差 4 像素**：frame 的**逻辑**宽度会漂 2 像素（1600 → 1602），
-    ;; 于是窗格宽 1578 而不是 1576。那是 `LAYOUT-FRAME-WITH-CURRENT-SIZE` 里
-    ;; 「先按 (1+ 宽) 排一次逼它重排」那个手法的副作用 ✓ —— **改动前**的 sheet 树
-    ;; dump 里就已经是 1602 了，和这一轮修的摆放问题无关，所以这里不钉死。
+    ;; **宽度保留 4 像素容差**：以前 `LAYOUT-FRAME-WITH-CURRENT-SIZE` 用「先按
+    ;; (1+ 宽) 排一次」逼重排，逻辑宽会漂 2 像素（1600 → 1602，窗格 1578 而不是
+    ;; 1576）。那个手法已在 2026-10-26 移除（同尺寸直接 layout-frame），现在应当
+    ;; 精确相等；容差留着当观测余量，不在这条测试里把宽度钉死。
     (check "上下分：两块宽度和基线一致（容差 4 像素）"
            (every (lambda (p) (<= (abs (- (third p) bw)) 4)) panes)
            (format nil "~s vs 基线宽 ~a" panes bw))

@@ -1,0 +1,94 @@
+;;; 审计：可编辑 document 窗口的 frame/display 接线（SDL 离屏）。
+;;;
+;;; 验证 OPEN-DOCUMENT-EDITOR 真的建出 frame/pane，display 用节点布局量出
+;;; 内容，光标在页面上有位置；命令层（不是直接调编辑原语）能把字符写回
+;;; 缓冲区并撤销。像素级布局在 CHECK-DOCUMENT-LAYOUT 里验。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-editor-window.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defun wait-until (predicate &key (seconds 15))
+  (loop repeat (round (* seconds 200))
+        until (funcall predicate)
+        do (sleep 0.005))
+  (funcall predicate))
+
+(defun make-buffer (&optional (text ""))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) text)
+    buffer))
+
+(defun close-frame (frame)
+  (ignore-errors (eikonal.clim:frame-exit frame)))
+
+(let* ((buffer (make-buffer "abc"))
+       (frame (eikonal.editor.base:open-document-editor buffer))
+       (pane (eikonal.editor.base::document-editor-pane frame)))
+  (unwind-protect
+       (progn
+         (check "可编辑 document 窗口建起来了"
+                (typep frame 'eikonal.editor.base::document-editor)
+                (format nil "~s" (type-of frame)))
+         (check "窗口的源就是那个缓冲区（不是副本）"
+                (eq (eikonal.editor.base::document-editor-source frame) buffer))
+         (check "窗口标题取缓冲区名"
+                (equal (eikonal.clim:frame-pretty-name frame)
+                       (eikonal.esclados.utils:name buffer)))
+         (wait-until (lambda ()
+                       (let ((pane (eikonal.editor.base::document-editor-pane frame)))
+                         (and pane
+                              (eikonal.clim:frame-panes frame)
+                              (plusp
+                               (eikonal.editor.base::document-editor-pane-content-height
+                                pane)))))
+                     :seconds 15)
+         (setf pane (eikonal.editor.base::document-editor-pane frame))
+         (check "display function 量出了内容高度"
+                (plusp (eikonal.editor.base::document-editor-pane-content-height
+                        pane))
+                (format nil "~s"
+                        (eikonal.editor.base::document-editor-pane-content-height
+                         pane)))
+         (check "display 留下了节点布局框"
+                (let ((layout (eikonal.editor.base::document-editor-pane-layout
+                               pane)))
+                  (and layout
+                       (plusp (length (eikonal.editor.base:document-layout-boxes
+                                       layout)))))
+                (format nil "~s"
+                        (eikonal.editor.base::document-editor-pane-layout pane)))
+         (check "光标初始在 (0,0) 且有像素位置"
+                (multiple-value-bind (x y ascent descent)
+                    (eikonal.editor.base:document-layout-position-pixels
+                     (eikonal.editor.base::document-editor-pane-layout pane)
+                     0 0 pane)
+                  (and x y (plusp ascent) (>= descent 0))))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-insert #\X))
+         (check "插入命令把字符写回缓冲区"
+                (string= (eikonal.base:buffer-text buffer) "Xabc")
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         (check "插入命令推进窗口光标"
+                (multiple-value-bind (index offset)
+                    (eikonal.editor.base::document-editor-caret-clamped pane)
+                  (and (eql index 0) (eql offset 1)))
+                (format nil "~a/~a"
+                        (eikonal.editor.base::document-editor-pane-caret-node
+                         pane)
+                        (eikonal.editor.base::document-editor-pane-caret-offset
+                         pane)))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-undo))
+         (check "撤销命令还原缓冲区"
+                (string= (eikonal.base:buffer-text buffer) "abc")
+                (format nil "~s" (eikonal.base:buffer-text buffer))))
+    (close-frame frame)
+    (sleep 0.5)))
+
+(report-audit :label "检查")
+(finish-output)

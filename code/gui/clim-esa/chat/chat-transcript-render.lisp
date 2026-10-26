@@ -142,7 +142,7 @@ the first screen of a long transcript.
          (column (eikonal.cluffer:cursor-position point)))
     (chat-message-at-position buffer line column)))
 
-(define-command (com-chat-transcript-describe-message
+(define-internal-command (com-chat-transcript-describe-message
                             :name "Describe the chat message at point"
                             :command-table eikonal.editor.base::global-table) ()
   "报当前 `*chat-transcript*` 光标处那条消息的 role/kind/字数/前 80 字。"
@@ -161,3 +161,10 @@ the first screen of a long transcript.
                                 (length text)
                                 (eikonal.chat:chat-message-tool-name message)
                                 preview)))))
+
+
+(define-user-command (chat-transcript-describe-message
+                      :name "Describe the chat message at point"
+                      :command-table eikonal.editor.base::global-table) ()
+  "用户入口：报告 *chat-transcript* 光标处那条消息的摘要。"
+  (com-chat-transcript-describe-message))

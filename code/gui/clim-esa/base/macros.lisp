@@ -25,6 +25,18 @@
         (tbl:set-key command table key)
         (tbl:set-key command table (list key)))))
 
+(defun bind-user-key (table key command-name &rest command-arguments)
+  "Bind a USER command in TABLE; refuse internal/legacy commands.
+
+This is the public binding entry point.  Internal code can still use BIND-KEY for
+COM- commands it owns, but packages and user configuration should not bind an
+implementation detail through the user-facing API.
+"
+  (unless (user-command-p command-name)
+    (error "~s 不是用户命令（可见性 ~s）；用户键绑定请用 DEFINE-USER-COMMAND 定义。"
+           command-name (command-visibility command-name)))
+  (apply #'bind-key table key command-name command-arguments))
+
 (defun %command-lambda-list-keyword-p (object)
   (and (symbolp object) (member object lambda-list-keywords :test #'eq)))
 

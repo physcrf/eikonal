@@ -24,11 +24,20 @@
 (eikonal.editor.base:define-command (com-insert-item :name          t
                                       :command-table ascii-insert-table)
     ((item 'character))
-  (let* ((buffer (current-buffer))
-         (node (if (member item '(#\Newline #\Return))
-                   (eikonal.document:make-line-break)
-                   (eikonal.document:make-text-run (string item)))))
-    (insert-node-at-point buffer node)))
+  (let* ((buffer (current-buffer)))
+    (base:check-buffer-writable buffer)
+    (let ((object (and (not (member item '(#\Newline #\Return)))
+                       (item-at-point buffer))))
+      ;; A focused object (a formula's structural editor) gets the character
+      ;; before the buffer does; a newline still ends the line.
+      (when (and object (inline-object-insert-character object item))
+        (when eikonal.clim:*application-frame*
+          (refresh-current-pane eikonal.clim:*application-frame*))
+        (return-from com-insert-item (values)))
+      (let ((node (if (member item '(#\Newline #\Return))
+                      (eikonal.document:make-line-break)
+                      (eikonal.document:make-text-run (string item)))))
+        (insert-node-at-point buffer node)))))
 
 (loop for i from 32 to 126
       for char = (code-char i)

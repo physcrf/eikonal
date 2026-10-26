@@ -57,6 +57,63 @@ default asks CLIM.")
     ;; screen as a presentation, it just has nothing to say about itself yet.
     (eikonal.clim:presentation-type-of object)))
 
+(defgeneric inline-object-click (object pane line column x y)
+  (:documentation
+   "Handle a plain left click at (X, Y) inside OBJECT.
+
+X and Y are pixels from OBJECT's left edge and top.  LINE and COLUMN are the
+buffer position the view resolved for the click (COLUMN is the object's own
+item).  Return true when the click was consumed; NIL lets the normal click
+handling run.  An extension that wants in-place editing -- a formula focusing
+the clicked subexpression, say -- adds a method here.
+
+The presentation route is not used for this: the editor's output history is a
+layout analyzer, not an output-record tree, so CLIM cannot look a presentation
+up by position (see MAP-OVER-OUTPUT-RECORDS-CONTAINING-POSITION).  The text
+pane resolves the object from the layout instead.")
+  (:method ((object t) pane line column x y)
+    (declare (ignore object pane line column x y))
+    nil))
+
+(defgeneric inline-object-insert-character (object character)
+  (:documentation
+   "Let OBJECT consume CHARACTER typed at its item, before the buffer inserts it.
+
+The editor's character commands call this for the object at point; returning true
+means the object handled the key (a focused formula replacing/typing into the
+selected cell), NIL means the ordinary buffer insert runs.  The default does not
+consume anything.")
+  (:method ((object t) character)
+    (declare (ignore object character))
+    nil))
+
+(defgeneric inline-object-delete (object direction)
+  (:documentation
+   "Let OBJECT consume a plain item delete at its item.
+
+DIRECTION is :BACKWARD for Backspace and :FORWARD for Delete.  Returning true
+means the object handled the key (a focused formula deleting its selected cell),
+NIL leaves the ordinary buffer delete.  The object should consume the key even
+when it decides to do nothing, so Backspace on a formula's root does not delete
+the formula item itself.")
+  (:method ((object t) direction)
+    (declare (ignore object direction))
+    nil))
+
+(defgeneric inline-object-undo (object)
+  (:documentation
+   "Undo the object's own last edit, before the buffer's undo history.
+
+A focused object that mutates itself in place (a formula's structural editor) can
+answer true and restore its previous value; NIL lets COM-UNDO fall through to the
+buffer/document history.")
+  (:method ((object t)) nil))
+
+(defgeneric inline-object-redo (object)
+  (:documentation
+   "Redo the object's own last undone edit; NIL falls through to the buffer.")
+  (:method ((object t)) nil))
+
 (defun outline-with-background (stream x1 y1 x2 y2)
   "Outline a box in the stream's own background colour: no pixels change, but the
 output record gets an extent, which is what a presentation needs to be pointable.

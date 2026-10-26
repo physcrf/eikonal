@@ -344,6 +344,51 @@ scroller。分区之后窗格的父级是 rack，viewport 就取错了：于是�
 scroller，父级永远是 viewport。"
   (eikonal.clim:scrolling (:height *editor-scroll-height* :scroll-bar nil) pane))
 
+;;; ---------------------------------------------------------------------------
+;;; 通用的外层“视口槽”：宽度可以是 0，child 保持自然宽度并被裁剪
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 为什么需要它：聊天列自己压不到 0 —— 它的孩子有最小宽（实测 403），
+;;; CHANGE-SPACE-REQUIREMENTS 的用户宽度在 vrack 上传不到底。整窗帮助/窄窗口
+;;; 需要“这一列不占地方、但正文别重排”，于是外面套一层自己可以 0 宽的槽：
+;;; 槽按给定宽度排；宽度小于 child 的自然宽时，child 保持自然宽（不重排），
+;;; 槽自己 0 宽、靠 region 裁剪。
+(defclass clipping-slot-pane (eikonal.clim.internals::single-child-composite-pane
+                         eikonal.clim.internals::layout-protocol-mixin
+                         eikonal.clim.internals::standard-space-requirement-options-mixin)
+  ()
+  (:documentation "Clipping slot: can be 0 wide while the child keeps its natural width."))
+
+(defmethod eikonal.clim::compose-space ((pane clipping-slot-pane) &key width height)
+  (declare (ignore width height))
+  (let ((child (first (eikonal.clim:sheet-children pane))))
+    (if child
+        (let ((cs (eikonal.clim::compose-space child)))
+          ;; **min-width 必须是 0**：MERGE-USER-SPECIFIED-OPTIONS 会把用户宽度
+          ;; clamp 在算出来的 min/max 之间；这里若照抄 child 的 min（1600/560），
+          ;; 就永远压不到 0。自然宽仍由 child 的 requirement 决定，见 ALLOCATE-SPACE。
+          (eikonal.clim::make-space-requirement
+           :width (eikonal.clim::space-requirement-width cs)
+           :min-width 0
+           :max-width eikonal.clim:+fill+
+           :height (eikonal.clim::space-requirement-height cs)
+           :min-height (eikonal.clim::space-requirement-min-height cs)
+           :max-height (eikonal.clim::space-requirement-max-height cs)))
+        (call-next-method))))
+
+(defmethod eikonal.clim::allocate-space ((pane clipping-slot-pane) width height)
+  (let ((child (first (eikonal.clim:sheet-children pane))))
+    (when child
+      (let* ((req (eikonal.clim::compose-space child))
+             (natural (eikonal.clim::space-requirement-width req)))
+        ;; 槽 0 宽：child 保持自然宽、不重排正文（裁剪掉）。
+        ;; 槽有宽度：正常 reflow（窄窗口也把正文排到槽宽，而不是切掉一截）。
+        (eikonal.clim::resize-sheet child
+                                    (if (plusp width) width natural)
+                                    height)))))
+
+(declaim (ftype (function (t) t) make-chat-slot))
+
 (eikonal.clim:define-application-frame eikonal (frame:frame-mixin
                                         eikonal.clim:standard-application-frame
                                         base:application)
@@ -411,16 +456,24 @@ scroller，父级永远是 viewport。"
                 :documentation "上一次布局用的窗口 (宽 高)；用来挡住尺寸没变的配置事件。")
    (chat-rack :accessor frame-chat-rack :initform nil
               :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。")
+   (chat-slot :accessor frame-chat-slot :initform nil
+              :documentation "聊天列外面的视口槽（0 宽时裁剪、child 保持自然宽）。")
+   (chat-content-width :accessor frame-chat-content-width :initform nil
+                       :documentation "聊天 rack / ai-status 上一次设过的宽度；同宽不重复 CHANGE-SPACE-REQUIREMENTS，减少无谓的缓存失效。")
    (panel-separator :accessor frame-panel-separator :initform nil
                     :documentation "聊天面板与编辑区之间的竖分界线（宽 1 或 0，见 +PANEL-SEPARATOR-WIDTH+）。")
    (chat-info :accessor frame-chat-info :initform nil
               :documentation "底部 info 条左半边（聊天面板信息）。")
+   (chat-info-slot :accessor frame-chat-info-slot :initform nil
+                   :documentation "chat-info 的 0 宽裁剪槽。")
    (editor-info :accessor frame-editor-info :initform nil
                 :documentation "底部 info 条右半边（编辑区目录 + 主模式）。")
+   (editor-info-slot :accessor frame-editor-info-slot :initform nil
+                     :documentation "editor-info 的 0 宽裁剪槽。")
    (info-separator :accessor frame-info-separator :initform nil
                    :documentation "底部 info 条中间那条竖分界（宽度跟主分界线一致）。")
    (chat-layout-column :accessor frame-chat-layout-column :initform nil
-                       :documentation "聊天列那个竖 rack 的父级句柄；收起聊天列后它没有 parent。")
+                       :documentation "聊天列视口槽（CHAT-SLOT-PANE）的句柄；拆/接树拆的是它。")
    (chat-layout-main :accessor frame-chat-layout-main :initform nil
                      :documentation "主行（聊天列 | 分界线 | 编辑区）的父 pane 句柄。")
    (chat-layout-info-row :accessor frame-chat-layout-info-row :initform nil
@@ -568,17 +621,34 @@ scroller，父级永远是 viewport。"
               ;; 左边一列：AI 状态栏压在聊天面板头上；右边编辑区从窗口顶开始，
               ;; 中间那条竖分界线因此能一直连到窗口上缘。
               (eikonal.clim:horizontally ()
-                (eikonal.clim:vertically ()
-                  ai-status
-                  chat)
+                (make-chat-slot
+                 (eikonal.clim:vertically ()
+                   ai-status
+                   chat))
                 separator
                 window)
               (eikonal.clim:horizontally ()
-                chat-info
+                (make-info-slot chat-info :chat)
                 info-separator
-                editor-info)
+                (make-info-slot editor-info :editor))
               minibuffer)))
   (:top-level (top:top-level)))
+
+(defun make-chat-slot (column)
+  "把聊天列（AI 状态栏 + 聊天面板那一竖列）装进一个可 0 宽裁剪的槽。"
+  (let ((slot (eikonal.clim:make-pane 'clipping-slot-pane)))
+    (eikonal.clim:sheet-adopt-child slot column)
+    (setf (frame-chat-slot eikonal.clim:*application-frame*) slot)
+    slot))
+
+(defun make-info-slot (pane which)
+  "把一段 info 行（chat-info / editor-info）装进可 0 宽裁剪的槽。"
+  (let ((slot (eikonal.clim:make-pane 'clipping-slot-pane)))
+    (eikonal.clim:sheet-adopt-child slot pane)
+    (ecase which
+      (:chat (setf (frame-chat-info-slot eikonal.clim:*application-frame*) slot))
+      (:editor (setf (frame-editor-info-slot eikonal.clim:*application-frame*) slot)))
+    slot))
 
 (defmethod eikonal.clim:note-sheet-transformation-changed :after
     ((pane hrack-pane))
@@ -596,6 +666,10 @@ scroller，父级永远是 viewport。"
   ;; 记成「最近接管的窗口」：模型向人提问时（见 QUESTIONS.LISP）按会话找不到窗口就回落
   ;; 到它。
   (note-chat-frame frame)
+  ;; **先把宽度要求按初始状态对齐**（编辑区默认收着）：不然 split rack 还带着
+  ;; MAKE-PANE 时给的 *EDITOR-PANE-WIDTH* / 孩子最小宽，布局会把它撑到 309 宽放在
+  ;; 窗口右缘外，整棵树的最小宽也跟着变大（帮助整窗时尤其明显）。
+  (sync-pane-widths frame *window-width*)
   ;; 按**目标**尺寸排一次，再手工摆一次（见 WINDOWS.LISP 的 PLACE-WINDOWS：
   ;; 这个 frame 上的布局引擎摆放不一致，不能只靠它）。
   (eikonal.clim:layout-frame frame *window-width* *window-height*)
@@ -640,6 +714,44 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
 的 FRAME:PRESENT-BUFFER 那段说明）。"
   (first (frame:windows frame)))
 
+(defun window-column-widths (width chat-visible editor-visible &optional help-full)
+  "窗口宽 WIDTH 时，左聊天列 / 中分界线 / 右编辑区各应占多宽。
+
+**纯函数，三个调用方共用**：SYNC-PANE-WIDTHS 按它设 space requirement，
+PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**真的**还有地方。
+以前三处各算一遍，窗口缩到 500 时 `(- width 560 1)` 是 -61，直接传给 CLIM，最后得到
+「聊天列仍 560 宽、编辑区从 x=561 起伸出窗口」的怪状态。
+
+宽度先夹到 >= 0；编辑区藏起来时聊天列整幅，聊天列藏起来时编辑区整幅。"
+  (let* ((separator (if (and chat-visible editor-visible (not help-full))
+                        +panel-separator-width+
+                        0))
+         (chat (cond ((or (not chat-visible) help-full) 0)
+                     ((not editor-visible) width)
+                     (t (min *chat-panel-width*
+                             (max 0 (- width separator))))))
+         (editor (if editor-visible
+                     (max 0 (- width chat separator))
+                     0)))
+    (values chat separator editor)))
+
+(defun editor-area-visible-p (frame)
+  "编辑区这一侧**真的**还有宽度可分吗（EDITOR-VISIBLE-P 只是“想显示”）。
+
+窗口窄到编辑区只剩 0 宽时，焦点必须落回聊天输入框：否则字会打进一块看不见的窗格，
+屏幕上什么也不动。窗口拉宽之后这里自然又为真，编辑区不用重新开关。"
+  (let* ((sheet (eikonal.clim:frame-top-level-sheet frame))
+         (width (if (and sheet (eikonal.clim:sheet-grafted-p sheet))
+                    (round (eikonal.clim:bounding-rectangle-width sheet))
+                    *window-width*)))
+    (multiple-value-bind (chat separator editor)
+        (window-column-widths width
+                              (frame-chat-visible-p frame)
+                              (frame-editor-visible-p frame)
+                              (frame-help-full-window-p frame))
+      (declare (ignore chat separator))
+      (plusp editor))))
+
 (defmethod frame:present-window ((frame eikonal))
   "当前窗格：字现在打给谁就是谁。
 
@@ -654,6 +766,7 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
 
 **编辑区藏起来时**（EDITOR-VISIBLE-P 为 NIL，开窗默认，见 WINDOWS.LISP 的 SET-EDITOR-VISIBLE）
 字没有别处可去：直接给聊天输入框 —— 否则会打进那块看不见的编辑区，屏幕上什么也不动。
+**编辑区被窗口宽度挤成 0 宽时同理**（EDITOR-AREA-VISIBLE-P 为 NIL）。
 
 **焦点在输出面板上不在这里体现**：面板没有缓冲区，PRESENT-WINDOW 仍指输入框/编辑区，
 面板自己的焦点是 FRAME-CHAT-TRANSCRIPT-ACTIVE（见上面的槽与 CHAT.LISP）。"
@@ -662,6 +775,13 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
         ((and (frame-chat-input-active frame) (frame-chat-input frame))
          (frame-chat-input frame))
         ((and (not (frame-editor-visible-p frame)) (frame-chat-input frame))
+         (frame-chat-input frame))
+        ;; **编辑区“想显示”但宽度是 0**（窗口比聊天列还窄）：不能把字送进看不见的
+        ;; 窗格。焦点先落回输入框；窗口拉宽后 EDITOR-AREA-VISIBLE-P 自然恢复，字又
+        ;; 回到编辑区（见 WINDOW-COLUMN-WIDTHS）。
+        ((and (frame-editor-visible-p frame)
+              (not (editor-area-visible-p frame))
+              (frame-chat-input frame))
          (frame-chat-input frame))
         (t (editor-window frame))))
 
@@ -869,7 +989,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                      ((null buffer) (run-command))
                      ;; 撤销/重做自己重放编辑，不能再包事务（否则反向编辑会被记进
                      ;; 新事务）。
-                     ((member (first command) '(com-undo com-redo))
+                     ((member (first command) '(undo redo com-undo com-redo))
                       (run-command))
                      (t
                       (let ((base:*document-command-context-p* t))

@@ -9,7 +9,7 @@
 ;;;      立起来，下一个回合开始时清掉；
 ;;;   3. 底下那行状态：跑着 + 记号 → 「打断中……」，没记号照旧「思考中……」；
 ;;;   4. C-c C-c 在 global-table / 编辑区 fundamental-table / 输入框 chat-input-table 三处
-;;;      都解析到 com-chat-interrupt，M-x 的命令名里有 "Interrupt the running turn"。
+;;;      都解析到 chat-interrupt，M-x 的命令名里有 "Interrupt the running turn"。
 ;;;
 ;;; dsh 后端真把回合取消掉那一半（含回合记录与打断说明）在 check-chat-harness.lisp 里。
 (cl:in-package #:cl-user)
@@ -119,15 +119,15 @@
                table)))
     (and item (first (eikonal.clim:command-menu-item-value item)))))
 
-(check-equal "C-c C-c 在 global-table 里解析到 com-chat-interrupt"
+(check-equal "C-c C-c 在 global-table 里解析到 chat-interrupt"
              (resolve-c-c-c-c 'eikonal.editor.base::global-table)
-             'eikonal.editor.base::com-chat-interrupt)
-(check-equal "C-c C-c 在编辑区的 fundamental-table 里解析到 com-chat-interrupt"
+             'eikonal.editor.base::chat-interrupt)
+(check-equal "C-c C-c 在编辑区的 fundamental-table 里解析到 chat-interrupt"
              (resolve-c-c-c-c 'eikonal.editor.fundamental-view:fundamental-table)
-             'eikonal.editor.base::com-chat-interrupt)
-(check-equal "C-c C-c 在输入框的 chat-input-table 里解析到 com-chat-interrupt"
+             'eikonal.editor.base::chat-interrupt)
+(check-equal "C-c C-c 在输入框的 chat-input-table 里解析到 chat-interrupt"
              (resolve-c-c-c-c 'eikonal.editor.base::chat-input-table)
-             'eikonal.editor.base::com-chat-interrupt)
+             'eikonal.editor.base::chat-interrupt)
 
 (check "M-x 的命令名里有 Interrupt the running turn"
        (and (member "Interrupt the running turn"
@@ -135,10 +135,10 @@
                      'eikonal.editor.base::global-table)
                     :test #'string=)
             t))
-(check "com-chat-interrupt 没有必填参数（M-x 选了名字就直接执行）"
-       (null (eikonal.editor.base::command-required-args 'eikonal.editor.base::com-chat-interrupt))
+(check "chat-interrupt 没有必填参数（M-x 选了名字就直接执行）"
+       (null (eikonal.editor.base::command-required-args 'eikonal.editor.base::chat-interrupt))
        (format nil "~s" (eikonal.editor.base::command-required-args
-                         'eikonal.editor.base::com-chat-interrupt)))
+                         'eikonal.editor.base::chat-interrupt)))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)

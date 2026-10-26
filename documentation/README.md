@@ -11,7 +11,7 @@
 | 用户 / 想跑起来 | [../README.md](../README.md) | [status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[document-model.md](document-model.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
-| 想改编辑器核心 | [architecture.md](architecture.md) | [document-model.md](document-model.md)、[rich-text.md](rich-text.md) |
+| 想改编辑器核心 | [architecture.md](architecture.md) | [roadmap.md](roadmap.md)、[document-model.md](document-model.md)、[rich-text.md](rich-text.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
 | 想查历史 | [history/progress-log.md](history/progress-log.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑审计 | [../dev/README.md](../dev/README.md) | [../dev/audits/README.md](../dev/audits/README.md) |
@@ -21,6 +21,8 @@
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
 | [architecture.md](architecture.md) | 分层、核心设计、包与运行时、关键决策 | current |
+| [roadmap.md](roadmap.md) | document-first 目标骨架、mode 能力分层、阶段与验收 | design |
+| [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数与迁移 | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务与迁移 | current |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果 | current |
 | [extending.md](extending.md) | 加语言 / 加对象 / 包清单与运行时、主题、打包 | current |

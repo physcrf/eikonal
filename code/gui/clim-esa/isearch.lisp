@@ -240,7 +240,8 @@
   (let ((box (find index (chat-transcript-document-boxes pane) :key #'first))
         (match
           (loop for box in (chat-transcript-document-text-boxes pane)
-                when (= (first box) index)
+                when (and (= (first box) index)
+                          (not (chat-document-box-fold-p box)))
                   do (let ((position (search query (nth 8 box)
                                              :test #'char-equal)))
                        (when position
@@ -281,6 +282,7 @@
            (original-follow (chat-transcript-document-follow-p pane))
            (original-mark (chat-transcript-document-mark pane))
            (original-caret (chat-transcript-document-caret pane))
+           (original-caret-line (chat-transcript-document-caret-line pane))
            (origin (cond (original-point original-point)
                          ((eq direction :backward) (1- count))
                          (t 0)))
@@ -292,7 +294,8 @@
                      (chat-transcript-document-scroll pane) original-scroll
                      (chat-transcript-document-follow-p pane) original-follow
                      (chat-transcript-document-mark pane) original-mark
-                     (chat-transcript-document-caret pane) original-caret)
+                     (chat-transcript-document-caret pane) original-caret
+                     (chat-transcript-document-caret-line pane) original-caret-line)
                (when (eikonal.clim:sheet-grafted-p pane)
                  (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
                (mini:display-message "Quit")))
@@ -385,20 +388,32 @@
       (t
        (isearch-buffer frame direction)))))
 
-(eikonal.editor.base:define-command (com-isearch-forward
+(eikonal.editor.base:define-internal-command (com-isearch-forward
                               :name "Incremental search forward"
                               :command-table global-table) ()
   "C-s：字面量增量搜索；聊天输入框为空时搜索对话历史。"
   (isearch-start eikonal.clim:*application-frame* :forward))
 
-(eikonal.editor.base:define-command (com-isearch-backward
+(eikonal.editor.base:define-internal-command (com-isearch-backward
                               :name "Incremental search backward"
                               :command-table global-table) ()
   "C-r：反向字面量增量搜索；聊天输入框为空时搜索对话历史。"
   (isearch-start eikonal.clim:*application-frame* :backward))
 
-(bind-key 'global-table '(#\s :control) 'com-isearch-forward)
-(bind-key 'global-table '(#\r :control) 'com-isearch-backward)
+(eikonal.editor.base:define-user-command (isearch-forward
+                                            :name "Incremental search forward"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：字面量增量搜索（C-s）。"
+  (com-isearch-forward))
+
+(eikonal.editor.base:define-user-command (isearch-backward
+                                            :name "Incremental search backward"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：反向字面量增量搜索（C-r）。"
+  (com-isearch-backward))
+
+(bind-key 'global-table '(#\s :control) 'isearch-forward)
+(bind-key 'global-table '(#\r :control) 'isearch-backward)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 交互式查询替换（M-r）
@@ -488,7 +503,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
           ((string-equal answer "y") :yes)
           (t :no))))
 
-(define-command (com-query-replace :name "Query replace" :command-table global-table) ()
+(define-internal-command (com-query-replace :name "Query replace" :command-table global-table) ()
   (let ((buffer (frame:current-buffer)))
     (when buffer
       (let ((from (read-minibuffer-line
@@ -506,7 +521,19 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                             :start (buffer-text-offset buffer))))
                 (mini:display-message "替换了 ~d 处" count)))))))))
 
-(tbl:set-key 'com-query-replace 'global-table '((#\r :meta)))
+(eikonal.editor.base:define-user-command (query-replace
+                                            :name "Query replace"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：字面量查询替换（M-r）。"
+  (com-query-replace))
+
+(eikonal.editor.base:define-user-command (query-replace-regexp
+                                            :name "Query replace regexp"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：正则查询替换（M-q）。"
+  (com-query-replace-regexp))
+
+(tbl:set-key 'query-replace 'global-table '((#\r :meta)))
 
 (defun regexp-replacement (pattern replacement match-text)
   (nth-value 0 (cl-ppcre:regex-replace pattern match-text replacement)))
@@ -569,7 +596,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
         (edit:move-cursor-to-line (edit:point buffer) line column)))
     count))
 
-(define-command (com-query-replace-regexp
+(define-internal-command (com-query-replace-regexp
                  :name "Query replace regexp" :command-table global-table) ()
   (let ((buffer (frame:current-buffer)))
     (when buffer
@@ -596,4 +623,4 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                             :start (buffer-text-offset buffer))))
                 (mini:display-message "替换了 ~d 处" count)))))))))
 
-(tbl:set-key 'com-query-replace-regexp 'global-table '((#\q :meta)))
+(tbl:set-key 'query-replace-regexp 'global-table '((#\q :meta)))

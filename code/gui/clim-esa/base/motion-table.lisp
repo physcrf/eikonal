@@ -151,8 +151,9 @@ whose default view is +TEXTUAL-VIEW+, and VIEW-POSITION-AT-PIXEL has no method
 for it: the error escaped the command loop and the window froze for good (see the
 ERROR clause of TOP-LEVEL).  A click that is not on the text has nothing to
 point at, so answer NIL and let the caller do nothing."
-  (let ((view (eikonal.clim:stream-default-view (eikonal.clim:event-sheet event))))
-    (and (typep view 'eikonal.clim.view) view)))
+  (when event
+    (let ((view (eikonal.clim:stream-default-view (eikonal.clim:event-sheet event))))
+      (and (typep view 'eikonal.clim.view) view))))
 
 (define-motion-command com-add-cursor (&key (unit      'unit)
                                             (direction 'direction))
@@ -222,6 +223,58 @@ point at, so answer NIL and let the caller do nothing."
 
 (eikonal.clim:define-presentation-to-command-translator blank-area->com-move-to-pointer
     (eikonal.clim:blank-area com-move-to-pointer motion-table :gesture :select)
+    (event)
+  (list :event event))
+
+;;; An inline object under the pointer wins over the blank-area caret click.
+;;; The text pane cannot use HANDLE-EVENT for this: pointer presses are read by
+;;; the command loop and translated from BLANK-AREA, so the decision belongs in
+;;; a translator.  The tester asks the view whether an object's box contains the
+;;; pixel; when it does, the object gets INLINE-OBJECT-CLICK (a formula focuses
+;;; the clicked subexpression).  An object with no click method (an image, a
+;;; link) falls back to the ordinary caret move, so adding this translator does
+;;; not make those objects swallow clicks.
+
+(defun inline-object-at-event-p (event)
+  (let ((view (pointer-event-view event)))
+    (when view
+      (multiple-value-bind (object line column x y)
+          (view-inline-object-at-pixel
+           view (eikonal.clim:pointer-event-x event)
+           (eikonal.clim:pointer-event-y event))
+        (declare (ignore line column x y))
+        (not (null object))))))
+
+(eikonal.editor.base:define-command (com-click-inline-object :command-table motion-table)
+    (&key (event t))
+  (let ((view (and event (pointer-event-view event))))
+    (when view
+      (multiple-value-bind (object line column x y)
+          (view-inline-object-at-pixel
+           view (eikonal.clim:pointer-event-x event)
+           (eikonal.clim:pointer-event-y event))
+        (when object
+          (if (inline-object-click object (eikonal.clim:event-sheet event)
+                                   line column x y)
+              ;; The object owns the click.  Put the buffer caret on its item,
+              ;; so the character/deletion commands that follow see the object
+              ;; at point (the structural editor's remembered target is what
+              ;; selects the subexpression).
+              (let ((buffer (view-buffer view)))
+                (when buffer
+                  (edit:move-cursor-to-line (edit:point buffer) line column)))
+              ;; The object does not handle clicks (image, link, ...): keep the
+              ;; old behaviour and put the caret where the pointer is.
+              (com-move-to-pointer :event event)))))))
+
+(eikonal.clim:define-presentation-to-command-translator
+    blank-area->com-click-inline-object
+    (eikonal.clim:blank-area com-click-inline-object motion-table
+     :gesture :select
+     :priority 10
+     :tester ((object event)
+              (declare (ignore object))
+              (inline-object-at-event-p event)))
     (event)
   (list :event event))
 

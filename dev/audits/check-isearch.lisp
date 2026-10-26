@@ -86,10 +86,10 @@
     (eq found command)))
 
 ;;; 1. 绑定存在
-(check "C-s 绑到 com-isearch-forward"
-       (control-bound-p #\s 'eikonal.editor.base::com-isearch-forward))
-(check "C-r 绑到 com-isearch-backward"
-       (control-bound-p #\r 'eikonal.editor.base::com-isearch-backward))
+(check "C-s 绑到 isearch-forward"
+       (control-bound-p #\s 'eikonal.editor.base::isearch-forward))
+(check "C-r 绑到 isearch-backward"
+       (control-bound-p #\r 'eikonal.editor.base::isearch-backward))
 
 ;;; 2. 空输入框 C-s：搜历史
 (eikonal.editor.base::chat-input-focus *frame*)

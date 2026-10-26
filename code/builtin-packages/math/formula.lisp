@@ -46,11 +46,23 @@ owns this object.  P3 state; it does not change the typeset box.")
                  :accessor formula-editor-path
                  :documentation "Path to the focused subexpression: NIL is the
 whole formula; (0) is its first argument; (0 1) is the second argument of that
-first argument.")))
+first argument.")
+   (%editor-typing :initform "" :accessor formula-editor-typing
+                   :documentation "Characters typed at the focused atom since
+it became focused; a word or number accumulates here, and a Backspace shortens
+it.  The path guards it: moving the focus starts a new run.")
+   (%editor-typing-path :initform nil :accessor formula-editor-typing-path
+                        :documentation "The path %EDITOR-TYPING belongs to.")
+   (%editor-undo :initform '() :accessor formula-editor-undo-stack
+                 :documentation "Expressions before the structural editor's
+in-place edits, newest first; C-_ inside the formula restores one.")
+   (%editor-redo :initform '() :accessor formula-editor-redo-stack
+                 :documentation "Expressions undone from the structural editor,
+newest first; C-? re-applies one.")))
 
 (defun formula-editor-ink ()
   "Focus frame for the structural formula editor, from the theme's `formula' face."
-  (or (theme-face-ink :formula :foreground nil)
+  (or (api:theme-face-ink :formula :foreground nil)
       (eikonal.clim:make-rgb-color 0.28 0.47 1.00)))
 
 (defparameter +default-formula-scale+ 1/32768
@@ -184,9 +196,11 @@ ones the layout will use."
 (defun formula-caret-position (formula path)
   "Approximate cell position for PATH, as (values x-fraction y-fraction).
 
-Fractions put the numerator at 0.25 and the denominator at 0.75; scripts put the
-base at 0.3 and the script at 0.75; linear forms divide the width evenly.  This
-is the first structural caret; exact box-to-source mapping is the next step."
+This is the fallback for a form whose source box is not tagged (a TeXmacs markup
+string, or a structure the annotator does not know): fractions put the numerator
+at 0.25 and the denominator at 0.75, scripts put the base at 0.3 and the script
+at 0.75, linear forms divide the width evenly.  When FORMULA-SOURCE-BOX finds the
+path, DRAW-INLINE-OBJECT uses the real box instead."
   (if (null path)
       (values 0.5 0.5)
       (let* ((parent (butlast path))
@@ -208,6 +222,34 @@ is the first structural caret; exact box-to-source mapping is the next step."
            (values (/ (+ index 0.5) count) 0.5))
           (t (values 0.5 0.5))))))
 
+(declaim (ftype (function (&optional t) t) formula-at-point))
+
+(defun formula-editor-visible-p (formula &optional buffer)
+  "True when FORMULA's structural cursor belongs to the view drawing BUFFER.
+
+FORMULA-EDITOR-ACTIVE-P is a property of the object, not of a window.  The same
+object can be drawn by a preview, a help/document window or another tab; only
+the view that owns the structural editor should show the cursor.  A click on a
+formula focuses it without moving the text cursor, so the structural editor
+remembers its own target (see ACTIVATE-STRUCTURE-FORMULA in STRUCTURE.LISP).
+
+BUFFER is the drawing view's buffer (the caller gets it from the stream's view);
+NIL means the stream is not an editor view, so no structural cursor is drawn
+there.  The buffer comparison keeps a second tab from lighting a cursor on an
+object it merely happens to display."
+  (and (formula-editor-active-p formula)
+       (or (and (boundp '*active-structure-formula*)
+                (eq formula *active-structure-formula*)
+                (and buffer
+                     (or (not (boundp '*active-structure-buffer*))
+                         (null *active-structure-buffer*)
+                         (eq *active-structure-buffer* buffer))))
+           ;; Entering the editor with C-c C-e (or an audit) may not have set the
+           ;; remembered target yet; the object at point is still the one the
+           ;; editor owns for this view.
+           (and buffer
+                (eq formula (ignore-errors (formula-at-point buffer)))))))
+
 (defmethod api:draw-inline-object ((object formula) stream x y ascent)
   "Draw the formula with its left edge at X and its baseline at Y.  ASCENT is
 the ascent we reported; the structural editor draws its focus frame from it."
@@ -217,31 +259,34 @@ the ascent we reported; the structural editor draws its focus frame from it."
     (if ink
         (eikonal.clim:with-drawing-options (stream :ink ink)
           (draw-tex-box stream (formula-box object) x y scale))
-        (draw-tex-box stream (formula-box object) x y scale)))
-  (when (formula-editor-active-p object)
-    (multiple-value-bind (width ascent-here descent)
-        (formula-size object stream)
-      (eikonal.clim:draw-rectangle*
-       stream (- x 2) (- y ascent-here 2) (+ x width 2) (+ y descent 2)
-       :filled nil :ink (formula-editor-ink))
-      (multiple-value-bind (source-box sx sy)
-          (formula-source-box (formula-box object) (formula-editor-path object))
-        (if source-box
-            (let* ((cell-x (+ x (* sx scale)))
-                   (cell-top (- (+ y (* sy scale))
-                                (* (tex:n-height source-box) scale)))
-                   (cell-bottom (+ (+ y (* sy scale))
-                                   (* (tex:n-depth source-box) scale))))
-              (eikonal.clim:draw-line* stream cell-x cell-top cell-x cell-bottom
-                                       :ink (formula-editor-ink)))
-            (multiple-value-bind (fx fy)
-                (formula-caret-position object (formula-editor-path object))
-              (let* ((caret-x (+ x (* width fx)))
-                     (top (- y ascent-here))
-                     (caret-y (+ top (* (+ ascent-here descent) fy))))
-                (eikonal.clim:draw-line* stream caret-x (- caret-y 4)
-                                         caret-x (+ caret-y 4)
-                                         :ink (formula-editor-ink)))))))))
+        (draw-tex-box stream (formula-box object) x y scale))
+    (when (formula-editor-visible-p
+           object
+           (ignore-errors
+             (api:view-buffer (eikonal.clim:stream-default-view stream))))
+      (multiple-value-bind (width ascent-here descent)
+          (formula-size object stream)
+        (eikonal.clim:draw-rectangle*
+         stream (- x 2) (- y ascent-here 2) (+ x width 2) (+ y descent 2)
+         :filled nil :ink (formula-editor-ink))
+        (multiple-value-bind (source-box sx sy)
+            (formula-source-box (formula-box object) (formula-editor-path object))
+          (if source-box
+              (let* ((cell-x (+ x (* sx scale)))
+                     (cell-top (- (+ y (* sy scale))
+                                  (* (tex:n-height source-box) scale)))
+                     (cell-bottom (+ (+ y (* sy scale))
+                                     (* (tex:n-depth source-box) scale))))
+                (eikonal.clim:draw-line* stream cell-x cell-top cell-x cell-bottom
+                                         :ink (formula-editor-ink)))
+              (multiple-value-bind (fx fy)
+                  (formula-caret-position object (formula-editor-path object))
+                (let* ((caret-x (+ x (* width fx)))
+                       (top (- y ascent-here))
+                       (caret-y (+ top (* (+ ascent-here descent) fy))))
+                  (eikonal.clim:draw-line* stream caret-x (- caret-y 4)
+                                           caret-x (+ caret-y 4)
+                                           :ink (formula-editor-ink))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Source-to-box lookup for the structural editor
@@ -346,9 +391,33 @@ the ascent we reported; the structural editor draws its focus frame from it."
                                             (append path '(1)))))))))
   box)
 
+(defun formula-box-width (box)
+  "Width of BOX in TeX units.  A :CHAR keeps its width in the font, not in the
+node slot, so the traversal must ask the font."
+  (case (tex:n-type box)
+    (:char (tex:char-width-of (tex:n-font box) (tex:n-character box)))
+    (t (tex:n-width box))))
+
+(defun formula-box-height (box)
+  "Height of BOX in TeX units, asking the font for a :CHAR."
+  (case (tex:n-type box)
+    (:char (tex:char-height-of (tex:n-font box) (tex:n-character box)))
+    (t (tex:n-height box))))
+
+(defun formula-box-depth (box)
+  "Depth of BOX in TeX units, asking the font for a :CHAR."
+  (case (tex:n-type box)
+    (:char (tex:char-depth-of (tex:n-font box) (tex:n-character box)))
+    (t (tex:n-depth box))))
+
 (defun formula-source-box (box source &optional (x 0) (baseline 0))
   "Find the box/char in BOX tagged with SOURCE; return (values node x baseline).
-X and BASELINE are relative to BOX's left edge and reference point."
+X and BASELINE are relative to BOX's left edge and reference point.
+
+The walk follows the same geometry as DRAW-TEX-BOX: an hlist advances X and a
+vlist advances downward from its top edge.  A child box's SHIFT is perpendicular
+to its list -- vertical in an hlist, horizontal in a vlist -- which is why the
+two branches subtract or add it in different places."
   (when (equal (tex:n-source box) source)
     (return-from formula-source-box (values box x baseline)))
   (case (tex:n-type box)
@@ -357,10 +426,13 @@ X and BASELINE are relative to BOX's left edge and reference point."
        (loop for node = (tex:n-list box) then (tex:n-link node)
              while node
              do (when (equal (tex:n-source node) source)
-                  (return-from formula-source-box (values node (+ x offset) baseline)))
+                  (return-from formula-source-box
+                    (values node (+ x offset)
+                            (if (member (tex:n-type node) '(:hlist :vlist))
+                                (- baseline (tex:n-shift node))
+                                baseline))))
                 (case (tex:n-type node)
-                  (:char (incf offset (tex:char-width-of (tex:n-font node)
-                                                         (tex:n-character node))))
+                  (:char (incf offset (formula-box-width node)))
                   (:wide-char (incf offset (tex:n-width node)))
                   (:glue (incf offset (tex:glue-width-in-box (tex:n-glue node) box)))
                   (:kern (incf offset (tex:n-width node)))
@@ -369,31 +441,81 @@ X and BASELINE are relative to BOX's left edge and reference point."
                    (multiple-value-bind (found bx by)
                        (formula-source-box node source
                                            (+ x offset)
-                                           (+ baseline (tex:n-shift node)))
+                                           (- baseline (tex:n-shift node)))
                      (when found (return-from formula-source-box
                                    (values found bx by))))
-                   (incf offset (tex:n-width node)))))))
+                   (incf offset (tex:n-width node)))
+                  (:placeholder (incf offset (tex:n-width node)))))))
     (:vlist
-     (let ((cursor (- baseline (tex:n-height box))))
+     ;; The vlist's reference point is the LAST child's baseline; walk top-down
+     ;; from the top edge, exactly like RENDER-VLIST.
+     (let ((cursor (+ baseline (tex:n-height box))))
        (loop for node = (tex:n-list box) then (tex:n-link node)
              while node
              do (when (equal (tex:n-source node) source)
-                  (return-from formula-source-box (values node x cursor)))
+                  (return-from formula-source-box
+                    (values node
+                            (+ x (tex:n-shift node))
+                            (- cursor (tex:n-height node)))))
                 (case (tex:n-type node)
-                  (:glue (incf cursor (tex:glue-width-in-box (tex:n-glue node) box)))
-                  (:kern (incf cursor (tex:n-width node)))
-                  (:rule (incf cursor (+ (rule-height node box) (rule-depth node box))))
+                  (:glue (decf cursor (tex:glue-width-in-box (tex:n-glue node) box)))
+                  (:kern (decf cursor (tex:n-width node)))
+                  (:rule (decf cursor (+ (rule-height node box) (rule-depth node box))))
                   ((:hlist :vlist)
                    (multiple-value-bind (found bx by)
                        (formula-source-box node source
                                            (+ x (tex:n-shift node))
-                                           (+ cursor (tex:n-height node)))
+                                           (- cursor (tex:n-height node)))
                      (when found (return-from formula-source-box
                                    (values found bx by))))
-                   (incf cursor (+ (tex:n-height node) (tex:n-depth node))))))))
+                   (decf cursor (+ (tex:n-height node) (tex:n-depth node))))
+                  (:placeholder
+                   (decf cursor (+ (tex:n-height node) (tex:n-depth node))))))))
     (:char
      (when (equal (tex:n-source box) source)
        (values box x baseline)))))
+
+(defun formula-source-paths (box)
+  "Every expression path tagged in BOX, as a list; the root is not tagged."
+  (let ((paths '()))
+    (labels ((walk (node)
+               (when (consp (tex:n-source node))
+                 (pushnew (tex:n-source node) paths :test #'equal))
+               (when (member (tex:n-type node) '(:hlist :vlist))
+                 (loop for child = (tex:n-list node) then (tex:n-link child)
+                       while child do (walk child)))))
+      (walk box))
+    paths))
+
+(defun formula-path-at-position (formula x y &optional stream)
+  "The deepest expression path under the pixel (X, Y) in FORMULA, or NIL.
+
+X is pixels from the formula's left edge and Y pixels down from its top, which
+is what a presentation's bounding rectangle and a pointer position give.  The
+position is matched against every source-tagged box; the longest matching path
+wins, so clicking the `b' of `(frac (+ a b) c)' focuses `(0 1)', not `(0)'.
+A point inside the formula that no tagged box covers is the root (NIL).
+"
+  (let* ((box (formula-box formula))
+         (scale (formula-effective-scale formula stream))
+         (ascent (* scale (tex:n-height box)))
+         (y-up (- ascent y))
+         (best nil)
+         (best-depth -1))
+    (dolist (path (formula-source-paths box) best)
+      (multiple-value-bind (node bx by)
+          (formula-source-box box path)
+        (when node
+          (let* ((left (* scale bx))
+                 (right (* scale (+ bx (formula-box-width node))))
+                 (bottom (* scale (- by (formula-box-height node))))
+                 (top (* scale (+ by (formula-box-depth node)))))
+            (when (and (<= left x) (< x right)
+                       (<= bottom y-up) (<= y-up top)
+                       (> (length path) best-depth))
+              (setf best path
+                    best-depth (length path)))))))
+    best))
 
 ;;; Walking the box.
 

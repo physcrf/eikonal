@@ -9,13 +9,14 @@
 
 核心编辑器可用；document 模型 Phase 0–5 已落地；聊天、帮助、包运行时、主题、包管理与
 数学排版都已接上。
-编辑区的**布局**仍按 Cluffer 行画，是 document 迁移的最后一层过渡。
+主编辑区的**布局**仍按 Cluffer 行画；可编辑 document 窗口已作为独立 surface 存在
+（`M-x show-document-editor`），这是 document 迁移的最后一层过渡。
 
 ## 1. 验证
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 66 个 headless 审计
+make audit                              # 另跑 72 个 headless 审计
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
@@ -32,6 +33,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | --- | --- | --- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
+| 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
 | 撤销 / 重做 | ✅ | 按命令分组，装饰进历史 |
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回） |
 | 文件读写 / `.eik` | ✅ | 纯文本 + 可运行页面；由后缀分派 |
@@ -44,7 +46,11 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 内置对象（五类） | ✅ | 文本 / 富文本 / 图片 / 公式 / 链接；显示、指认、复制粘贴都通 |
+| 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
+| 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
+| 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
 | 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v3 |
+| document 节点布局 | 🟡 | `layout-document` + 可编辑 document 窗口（`M-x show-document-editor`）：文本框/对象框/块框、光标、文本 run 写回；主编辑区仍按 Cluffer 行 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
 | 包系统 | ✅ | `eikonal.package`：目录归档、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单 |
@@ -60,7 +66,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 ### 3.1 document / 编辑区
 
-- 编辑区**布局**仍以 Cluffer 行为单位，只共享绘制原语，没有改成按节点布局。
+- **主编辑区**布局仍以 Cluffer 行为单位。`layout-document` 已经接成独立的可编辑
+  document 窗口（文本 run 直接写回 buffer、光标/点击/undo 都通），但还没替换主编辑区
+  或 `.eik` 模式；行内对象与块在这个视图里仍是原子。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
@@ -68,6 +76,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
   text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
 - 直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
+- 公式修改已经作为 object edit 进 document 事务/撤销，但公式节点本身不变（普通缓冲区
+  里仍是一个原子 item），不是节点写路径；跨行/块级布局也还是 Cluffer 行。这是“直接
+  编辑”的下一层。
 
 ### 3.2 聊天
 
@@ -99,13 +110,14 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 66 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
+- 72 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
 ## 4. 下一步（按性价比）
 
-1. 编辑区从 Cluffer 行布局迁到 document 节点布局（Markdown 的 annotation/run 已通）。
+1. 把可编辑 document 窗口接成 `.eik`/主编辑区的 surface：补对象/块内部编辑和布局缓存
+   （文本 run 已经能按节点写回 buffer）。阶段拆解见 [roadmap.md](roadmap.md)。
 2. 包系统本地收口：锁文件、索引增量、autoload 生成（远程归档/签名暂不规划）。
 3. 长会话首帧：虚拟化/只布局可见区，把 0.8–1.5 秒的首帧再压下去（重画已增量）。
 4. IME 真键盘：真实桌面已确认可用；后续只做回归，不再作为阻塞项。

@@ -159,6 +159,7 @@
                 #:document-transaction
                 #:document-transaction-document
                 #:document-transaction-edits
+                #:note-document-object-edit
                 #:document-undo
                 #:document-redo
                 #:document-undoable-p
@@ -189,7 +190,15 @@
 
   (:import-from #:eikonal.editor.base
                 #:define-command
+                #:define-user-command
+                #:define-internal-command
                 #:bind-key
+                #:bind-user-key
+                #:command-visibility
+                #:user-command-p
+                #:internal-command-p
+                #:legacy-command-p
+                #:command-visible-p
                 #:global-table
                 #:read-minibuffer-line
                 #:make-eikonal.clim.view
@@ -204,8 +213,14 @@
                 ;; 不需要 EIKONAL.EDITOR.BASE 内部符号。
                 #:inline-object-p
                 #:inline-object-metrics
+                #:inline-object-click
+                #:inline-object-insert-character
+                #:inline-object-delete
+                #:inline-object-undo
+                #:inline-object-redo
                 #:draw-inline-object
                 #:inline-object-presentation-type
+                #:view-buffer
                 #:item-at-point
                 #:insert-document-object
                 #:insert-characters
@@ -288,7 +303,15 @@
 
    ;; 命令、按键与读输入
    #:define-command
+   #:define-user-command
+   #:define-internal-command
    #:bind-key
+   #:bind-user-key
+   #:command-visibility
+   #:user-command-p
+   #:internal-command-p
+   #:legacy-command-p
+   #:command-visible-p
    #:global-table
    #:read-minibuffer-line
    #:display-message
@@ -306,6 +329,7 @@
    #:text-style-function
    #:invalidate-layout
    #:make-eikonal.clim.view
+   #:view-buffer
    #:analyzer
    #:buffer
 
@@ -337,6 +361,11 @@
    ;; 行内对象与光标（v2）：对象插件实现 inline-object 协议所需的最小面。
    #:inline-object-p
    #:inline-object-metrics
+   #:inline-object-click
+   #:inline-object-insert-character
+   #:inline-object-delete
+   #:inline-object-undo
+   #:inline-object-redo
    #:draw-inline-object
    #:inline-object-presentation-type
    #:item-at-point
@@ -437,6 +466,7 @@
    #:with-document-transaction
    #:with-document-edit
    #:call-with-document-transaction
+   #:note-document-object-edit
    #:document-transaction
    #:document-transaction-document
    #:document-transaction-edits

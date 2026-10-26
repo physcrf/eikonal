@@ -23,7 +23,7 @@
 (defun installed-package-names-for-completion ()
   (package-manager-call "PACKAGE-INSTALLED-NAMES"))
 
-(define-command (com-list-packages :name "List packages" :command-table global-table) ()
+(define-internal-command (com-list-packages :name "List packages" :command-table global-table) ()
   "列出归档与已安装的包；第一次打开会刷新归档内容。"
   (handler-case
       (progn
@@ -33,7 +33,7 @@
     (error (condition)
       (mini:display-message "列包失败：~a" condition))))
 
-(define-command (com-refresh-package-contents
+(define-internal-command (com-refresh-package-contents
                  :name "Refresh package contents"
                  :command-table global-table) ()
   "重新扫描包归档（本地目录归档 / 内置归档）。"
@@ -43,7 +43,7 @@
     (error (condition)
       (mini:display-message "刷新归档失败：~a" condition))))
 
-(define-command (com-install-package :name "Install package" :command-table global-table) ()
+(define-internal-command (com-install-package :name "Install package" :command-table global-table) ()
   "按名字安装包；依赖会先装，用户请求的包进入 selected。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -62,7 +62,7 @@
     (error (condition)
       (mini:display-message "安装包失败：~a" condition))))
 
-(define-command (com-load-package :name "Load package" :command-table global-table) ()
+(define-internal-command (com-load-package :name "Load package" :command-table global-table) ()
   "按名字加载一个包（运行它的初始化；安装与加载是两步）。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -75,7 +75,7 @@
     (error (condition)
       (mini:display-message "加载包失败：~a" condition))))
 
-(define-command (com-unload-package :name "Unload package" :command-table global-table) ()
+(define-internal-command (com-unload-package :name "Unload package" :command-table global-table) ()
   "卸载一个包的运行时注册；ASDF 代码仍在镜像里。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -88,7 +88,7 @@
     (error (condition)
       (mini:display-message "卸载包失败：~a" condition))))
 
-(define-command (com-delete-package :name "Delete package" :command-table global-table) ()
+(define-internal-command (com-delete-package :name "Delete package" :command-table global-table) ()
   "删除一个已安装包；有其它包依赖它时拒绝。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -102,7 +102,7 @@
     (error (condition)
       (mini:display-message "删除包失败：~a" condition))))
 
-(define-command (com-upgrade-package :name "Upgrade package" :command-table global-table) ()
+(define-internal-command (com-upgrade-package :name "Upgrade package" :command-table global-table) ()
   "把已安装包升级到归档里的最高版本。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -132,7 +132,7 @@
                    :nodes (nreverse nodes))))
      :title (format nil "*Package ~a*" name))))
 
-(define-command (com-describe-package :name "Describe package" :command-table global-table) ()
+(define-internal-command (com-describe-package :name "Describe package" :command-table global-table) ()
   "显示一个包的版本、状态、依赖、系统与目录。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -264,7 +264,7 @@
                           name (string-downcase (string mark)))
     name))
 
-(defun package-menu-unmark (&optional (buffer (current-buffer)))
+(defun package-menu-unmark-current (&optional (buffer (current-buffer)))
   (let ((name (package-menu-current-name buffer)))
     (when name
       (remhash name (package-menu-marks buffer))
@@ -286,13 +286,13 @@
     (package-menu-message "标记了 ~d 个可升级包" count)
     count))
 
-(defun package-menu-refresh (&optional (buffer (current-buffer)))
+(defun package-menu-refresh-current (&optional (buffer (current-buffer)))
   (package-manager-call "PACKAGE-REFRESH-CONTENTS")
   (package-menu-render buffer)
   (package-menu-message "包归档已刷新")
   buffer)
 
-(defun package-menu-execute (&optional (buffer (current-buffer)))
+(defun package-menu-execute-current (&optional (buffer (current-buffer)))
   "执行 BUFFER 里的标记：先安装/升级，再删除；逐条报告错误并继续。"
   (let ((marks (package-menu-marks buffer))
         (done 0)
@@ -325,58 +325,98 @@
         (package-menu-message "执行完成：成功 ~d 个" done))
     (values done failed)))
 
-(defun package-menu-describe (&optional (buffer (current-buffer)))
+(defun package-menu-describe-current (&optional (buffer (current-buffer)))
   (let ((name (package-menu-current-name buffer)))
     (if name
         (describe-package-window name)
         (package-menu-message "这一行不是包"))))
 
-(defun package-menu-quit (&optional (buffer (current-buffer)))
+(defun package-menu-quit-current (&optional (buffer (current-buffer)))
   (close-buffer buffer)
   (package-menu-message "包菜单已关闭"))
 
-(define-command (com-package-menu-install :name "Package menu install"
+(define-internal-command (com-package-menu-install :name "Package menu install"
                                           :command-table package-menu-table) ()
   (package-menu-mark :install))
 
-(define-command (com-package-menu-delete :name "Package menu delete"
+(define-internal-command (com-package-menu-delete :name "Package menu delete"
                                          :command-table package-menu-table) ()
   (package-menu-mark :delete))
 
-(define-command (com-package-menu-mark-upgrades :name "Package menu mark upgrades"
+(define-internal-command (com-package-menu-mark-upgrades :name "Package menu mark upgrades"
                                                 :command-table package-menu-table) ()
   (package-menu-mark-all-upgrades))
 
-(define-command (com-package-menu-unmark :name "Package menu unmark"
+(define-internal-command (com-package-menu-unmark :name "Package menu unmark"
                                          :command-table package-menu-table) ()
-  (package-menu-unmark))
+  (package-menu-unmark-current))
 
-(define-command (com-package-menu-execute :name "Package menu execute"
+(define-internal-command (com-package-menu-execute :name "Package menu execute"
                                           :command-table package-menu-table) ()
-  (package-menu-execute))
+  (package-menu-execute-current))
 
-(define-command (com-package-menu-refresh :name "Package menu refresh"
+(define-internal-command (com-package-menu-refresh :name "Package menu refresh"
                                           :command-table package-menu-table) ()
-  (package-menu-refresh))
+  (package-menu-refresh-current))
 
-(define-command (com-package-menu-describe :name "Package menu describe"
+(define-internal-command (com-package-menu-describe :name "Package menu describe"
                                            :command-table package-menu-table) ()
-  (package-menu-describe))
+  (package-menu-describe-current))
 
-(define-command (com-package-menu-quit :name "Package menu quit"
+(define-internal-command (com-package-menu-quit :name "Package menu quit"
                                        :command-table package-menu-table) ()
-  (package-menu-quit))
+  (package-menu-quit-current))
 
-(tbl:set-key 'com-package-menu-install 'package-menu-table '(#\i))
-(tbl:set-key 'com-package-menu-delete 'package-menu-table '(#\d))
-(tbl:set-key 'com-package-menu-mark-upgrades 'package-menu-table '(#\U))
-(tbl:set-key 'com-package-menu-unmark 'package-menu-table '(#\u))
-(tbl:set-key 'com-package-menu-execute 'package-menu-table '(#\x))
-(tbl:set-key 'com-package-menu-refresh 'package-menu-table '(#\g))
-(tbl:set-key 'com-package-menu-describe 'package-menu-table '(#\Return))
-(tbl:set-key 'com-package-menu-quit 'package-menu-table '(#\q))
+(define-user-command (package-menu-install :name "Package menu install"
+                                           :command-table package-menu-table) ()
+  "用户入口：标记安装当前行。"
+  (com-package-menu-install))
 
-(define-command (com-set-package-auto-load-mode
+(define-user-command (package-menu-delete :name "Package menu delete"
+                                          :command-table package-menu-table) ()
+  "用户入口：标记删除当前行。"
+  (com-package-menu-delete))
+
+(define-user-command (package-menu-mark-upgrades :name "Package menu mark upgrades"
+                                                 :command-table package-menu-table) ()
+  "用户入口：标记全部可升级包。"
+  (com-package-menu-mark-upgrades))
+
+(define-user-command (package-menu-unmark :name "Package menu unmark"
+                                          :command-table package-menu-table) ()
+  "用户入口：取消当前行的标记。"
+  (com-package-menu-unmark))
+
+(define-user-command (package-menu-execute :name "Package menu execute"
+                                           :command-table package-menu-table) ()
+  "用户入口：执行当前包菜单里的标记。"
+  (com-package-menu-execute))
+
+(define-user-command (package-menu-refresh :name "Package menu refresh"
+                                           :command-table package-menu-table) ()
+  "用户入口：刷新包菜单。"
+  (com-package-menu-refresh))
+
+(define-user-command (package-menu-describe :name "Package menu describe"
+                                            :command-table package-menu-table) ()
+  "用户入口：描述当前行的包。"
+  (com-package-menu-describe))
+
+(define-user-command (package-menu-quit :name "Package menu quit"
+                                        :command-table package-menu-table) ()
+  "用户入口：关闭包菜单。"
+  (com-package-menu-quit))
+
+(tbl:set-key 'package-menu-install 'package-menu-table '(#\i))
+(tbl:set-key 'package-menu-delete 'package-menu-table '(#\d))
+(tbl:set-key 'package-menu-mark-upgrades 'package-menu-table '(#\U))
+(tbl:set-key 'package-menu-unmark 'package-menu-table '(#\u))
+(tbl:set-key 'package-menu-execute 'package-menu-table '(#\x))
+(tbl:set-key 'package-menu-refresh 'package-menu-table '(#\g))
+(tbl:set-key 'package-menu-describe 'package-menu-table '(#\Return))
+(tbl:set-key 'package-menu-quit 'package-menu-table '(#\q))
+
+(define-internal-command (com-set-package-auto-load-mode
                  :name "Set package auto-load mode"
                  :command-table global-table) ()
   "设置启动时自动加载 :none / :selected / :all，并写入 auto-load.sexp。"
@@ -396,3 +436,43 @@
       (package-menu-message "设置自动加载模式失败：~a" condition))))
 (tbl:set-key 'com-next-line 'package-menu-table '(#\n))
 (tbl:set-key 'com-previous-line 'package-menu-table '(#\p))
+
+
+;;; 用户入口：包管理全局命令。包菜单的标记键仍是内部命令（key-only）。
+(define-user-command (list-packages :name "List packages" :command-table global-table) ()
+  "用户入口：列出归档与已安装的包。"
+  (com-list-packages))
+
+(define-user-command (refresh-package-contents :name "Refresh package contents"
+                                                :command-table global-table) ()
+  "用户入口：重新扫描包归档。"
+  (com-refresh-package-contents))
+
+(define-user-command (install-package :name "Install package" :command-table global-table) ()
+  "用户入口：按名字安装包。"
+  (com-install-package))
+
+(define-user-command (load-package :name "Load package" :command-table global-table) ()
+  "用户入口：按名字加载包。"
+  (com-load-package))
+
+(define-user-command (unload-package :name "Unload package" :command-table global-table) ()
+  "用户入口：卸载包的运行时注册。"
+  (com-unload-package))
+
+(define-user-command (delete-installed-package :name "Delete package" :command-table global-table) ()
+  "用户入口：删除一个已安装包。"
+  (com-delete-package))
+
+(define-user-command (upgrade-package :name "Upgrade package" :command-table global-table) ()
+  "用户入口：升级已安装包。"
+  (com-upgrade-package))
+
+(define-user-command (describe-package :name "Describe package" :command-table global-table) ()
+  "用户入口：显示包的描述。"
+  (com-describe-package))
+
+(define-user-command (set-package-auto-load-mode :name "Set package auto-load mode"
+                                                  :command-table global-table) ()
+  "用户入口：设置启动自动加载模式。"
+  (com-set-package-auto-load-mode))

@@ -219,7 +219,7 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
   (let ((item (and buffer (api:item-at-point buffer))))
     (and (typep item 'image-object) item)))
 
-(api:define-command (com-edit-image-at-point
+(api:define-internal-command (com-edit-image-at-point
                             :name "Edit the image's alt text at point"
                             :command-table api:global-table) ()
   "改光标处图片的 alt；不需要 presentation 选择。"
@@ -232,7 +232,7 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
           (api:refresh-current-pane eikonal.clim:*application-frame*)
           alt))))
 
-(api:define-command (com-edit-image-alt
+(api:define-internal-command (com-edit-image-alt
                                 :name "Edit an image's alt text"
                                 :command-table api:global-table)
     ((object 'image-object-type :prompt "image"))
@@ -244,7 +244,7 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
     (api:refresh-current-pane eikonal.clim:*application-frame*)
     alt))
 
-(api:define-command (com-reload-image
+(api:define-internal-command (com-reload-image
                                 :name "Reload an image"
                                 :command-table api:global-table)
     ((object 'image-object-type :prompt "image"))
@@ -254,9 +254,9 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
   object)
 
 (eikonal.esclados.command-table-manipulation:set-key
- 'com-edit-image-at-point 'api:global-table '((#\c :control) (#\i :control)))
+ 'edit-image-alt-at-point 'api:global-table '((#\c :control) (#\i :control)))
 (eikonal.esclados.command-table-manipulation:set-key
- 'com-reload-image 'api:global-table '((#\c :control) (#\d :control)))
+ 'reload-image 'api:global-table '((#\c :control) (#\d :control)))
 
 (api:define-runtime-package "image"
     :version "0.1.0"
@@ -276,3 +276,23 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
     (let ((symbol (find-symbol "*MARKDOWN-IMAGE-RESOLVER*" package)))
       (when symbol
         (setf (symbol-value symbol) #'markdown-image-object)))))
+
+
+;;; 用户入口：图片命令。
+(api:define-user-command (edit-image-alt-at-point
+                          :name "Edit the image's alt text at point"
+                          :command-table api:global-table) ()
+  "用户入口：改光标处图片的 alt。"
+  (com-edit-image-at-point))
+
+(api:define-user-command (edit-image-alt :name "Edit an image's alt text"
+                          :command-table api:global-table)
+    ((object 'image-object-type :prompt "image"))
+  "用户入口：改一张图片的 alt。"
+  (com-edit-image-alt object))
+
+(api:define-user-command (reload-image :name "Reload an image"
+                          :command-table api:global-table)
+    ((object 'image-object-type :prompt "image"))
+  "用户入口：清掉图片缓存并重画。"
+  (com-reload-image object))

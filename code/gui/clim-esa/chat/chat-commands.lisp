@@ -333,7 +333,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
     (base:note-whole-buffer-change buffer)
     text))
 
-(eikonal.editor.base:define-command (com-chat-transcript-buffer
+(eikonal.editor.base:define-internal-command (com-chat-transcript-buffer
                                 :name "Open the chat transcript in a buffer"
                                 :command-table global-table) ()
   "把当前会话的纯文本副本放进一个普通缓冲区（可搜索、复制、另存）。
@@ -353,7 +353,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
           (show-buffer buffer frame)
           buffer))))
 
-(eikonal.editor.base:define-command (com-chat-transcript-follow
+(eikonal.editor.base:define-internal-command (com-chat-transcript-follow
                                 :name "Follow the chat in *chat-transcript*"
                                 :command-table global-table) ()
   "开关对话缓冲区的跟随：开着时每次面板整段重放，也把 *chat-transcript* 原地刷新。
@@ -400,25 +400,25 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
         (refresh-chat-buffer-pane frame)
         scroll))))
 
-(eikonal.editor.base:define-command (com-chat-transcript-buffer-scroll-up
+(eikonal.editor.base:define-internal-command (com-chat-transcript-buffer-scroll-up
                                 :name "Scroll the chat panel up"
                                 :command-table global-table) ()
   "聊天窗格向旧消息方向翻 10 段。"
   (chat-transcript-buffer-scroll-by eikonal.clim:*application-frame* 10))
 
-(eikonal.editor.base:define-command (com-chat-transcript-buffer-scroll-down
+(eikonal.editor.base:define-internal-command (com-chat-transcript-buffer-scroll-down
                                 :name "Scroll the chat panel down"
                                 :command-table global-table) ()
   "聊天窗格向新消息方向翻 10 段。"
   (chat-transcript-buffer-scroll-by eikonal.clim:*application-frame* -10))
 
-(eikonal.editor.base:define-command (com-chat-transcript-buffer-scroll-bottom
+(eikonal.editor.base:define-internal-command (com-chat-transcript-buffer-scroll-bottom
                                 :name "Jump the chat panel to the latest"
                                 :command-table global-table) ()
   "聊天窗格跳回最新一页。"
   (chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
 
-(eikonal.editor.base:define-command (com-chat-write :name "Write a chat message"
+(eikonal.editor.base:define-internal-command (com-chat-write :name "Write a chat message"
                                              :command-table global-table) ()
   "把字交给输入框（也可以直接点它那三行）。
 
@@ -429,13 +429,13 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
         (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
         (chat-input-focus frame))))
 
-(eikonal.editor.base:define-command (com-chat-scroll-to-bottom
+(eikonal.editor.base:define-internal-command (com-chat-scroll-to-bottom
                                 :name "Scroll the chat panel to the bottom"
                                 :command-table global-table) ()
   "把对话面板滚回最新一条（与状态行右端那个 `↓` 同一个动作）。"
   (chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
 
-(eikonal.editor.base:define-command (com-chat-toggle-folded :name "Fold or unfold long messages"
+(eikonal.editor.base:define-internal-command (com-chat-toggle-folded :name "Fold or unfold long messages"
                                                      :command-table global-table) ()
   "全部展开 / 全部收起这条会话里**要略缩的消息与过程串**（思考 + 超限的工具/正文；串打开
 后里面每条也一起翻）。
@@ -452,7 +452,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 (eikonal.clim:define-gesture-name :describe-chat-message :pointer-button-press
   (:left :shift))
 
-(eikonal.editor.base:define-command (com-describe-chat-message
+(eikonal.editor.base:define-internal-command (com-describe-chat-message
                                 :name "Describe chat message"
                                 :command-table global-table)
     ((message 'chat-message-presentation :prompt "message"))
@@ -469,8 +469,8 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                           preview)))
 
 (eikonal.clim:define-presentation-to-command-translator
-    chat-message->com-describe-chat-message
-    (chat-message-presentation com-describe-chat-message global-table
+    chat-message->describe-chat-message
+    (chat-message-presentation describe-chat-message global-table
      :gesture :describe-chat-message
      :priority 1)
     (object)
@@ -486,7 +486,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;; 时 presentation 命中又用的是旧坐标，表现就是“偏两行且调不到”。
 ;; Shift+左键 describe 仍走上面的 :DESCRIBE-CHAT-MESSAGE。
 
-(eikonal.editor.base:define-command (com-new-chat :name "Start a new chat"
+(eikonal.editor.base:define-internal-command (com-new-chat :name "Start a new chat"
                                            :command-table global-table) ()
   "为当前标签页的目录开一条**新对话**：面板清空，模型侧的上下文从头开始（M-x 里叫
 \"Start a new chat\"，也可按 C-x n）。
@@ -504,7 +504,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                 (show-chat-session frame session)
                 (mini:display-message "开了一条新对话")))))))
 
-(eikonal.editor.base:define-command (com-chat-interrupt :name "Interrupt the running turn"
+(eikonal.editor.base:define-internal-command (com-chat-interrupt :name "Interrupt the running turn"
                                                  :command-table global-table) ()
   "请后端打断当前会话正在跑的那一个回合（M-x 里叫 \"Interrupt the running turn\"，也可按 C-c C-c）。
 
@@ -565,7 +565,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 (bind-key 'chat-input-table '(:up) 'com-chat-history-previous)
 (bind-key 'chat-input-table '(:down) 'com-chat-history-next)
 
-(eikonal.editor.base:define-command (com-chat-copy-markdown
+(eikonal.editor.base:define-internal-command (com-chat-copy-markdown
                                 :name "Copy chat as Markdown"
                                 :command-table global-table) ()
   "把当前会话按 Markdown 复制到 kill ring（每条消息一个角色标题）。"
@@ -577,16 +577,16 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
           (base:kill-ring-push text)
           (mini:display-message "已复制 Markdown（~d 字）。" (length text))))))
 
-(tbl:set-key 'com-chat-transcript-buffer 'global-table
+(tbl:set-key 'chat-transcript-buffer 'global-table
              '((#\c :control) (#\t :control)))
-(tbl:set-key 'com-chat-copy-markdown 'global-table
+(tbl:set-key 'chat-copy-markdown 'global-table
              '((#\c :control) (#\m :control)))
-(tbl:set-key 'com-chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
-(tbl:set-key 'com-chat-transcript-buffer-scroll-up 'global-table
+(tbl:set-key 'chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
+(tbl:set-key 'chat-transcript-buffer-scroll-up 'global-table
              '((#\c :control) (#\u :control)))
-(tbl:set-key 'com-chat-transcript-buffer-scroll-down 'global-table
+(tbl:set-key 'chat-transcript-buffer-scroll-down 'global-table
              '((#\c :control) (#\n :control)))
-(tbl:set-key 'com-chat-transcript-buffer-scroll-bottom 'global-table
+(tbl:set-key 'chat-transcript-buffer-scroll-bottom 'global-table
              '((#\c :control) (#\e :control)))
 
 ;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
@@ -604,21 +604,21 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;;; C-M-R 写一条（打开路径那几条键在 files.lisp：C-M-O / C-x C-f / C-x C-s / C-x C-w）。
 ;;; 面板自己跟着当前标签页走，所以不再有「切到哪条会话」的按键。
 ;;; （C-M-B 是 backward-expression、C-M-T 是 transpose，都已有主，避开。）
-(bind-key 'global-table '(#\r :control :meta) 'com-chat-write)
+(bind-key 'global-table '(#\r :control :meta) 'chat-write)
 
 ;;; C-x t：略缩消息（思考 + 超限的工具/正文）「全部展开 / 全部收起」。C-x 那一族里 t 还
 ;;; 空着（b 切缓冲区、e 收放编辑区、C-f/C-s/C-w 文件、u 撤销、x 换光标与 mark 都已有主）。
-(tbl:set-key 'com-chat-toggle-folded 'global-table '((#\x :control) (#\t)))
+(tbl:set-key 'chat-toggle-folded 'global-table '((#\x :control) (#\t)))
 
 ;;; C-x n：开一条新对话（n = new；M-x 里那条命令叫 "Start a new chat"）。C-x 那一族里
 ;;; n 也空着 —— C-M-N 是新缓冲区，两回事。
-(tbl:set-key 'com-new-chat 'global-table '((#\x :control) (#\n)))
+(tbl:set-key 'new-chat 'global-table '((#\x :control) (#\n)))
 
 ;;; C-c C-c：打断正在跑的那个回合（照终端里 Ctrl-C 的习惯）。C-c 此前**整条都空着**
 ;;; （C-x C-c 是退出，那是另一条前缀），所以给它开一个 C-c 前缀、下面只挂这一条。
 ;;; 绑在 global-table 上，编辑区（fundamental-table）与输入框（chat-input-table）都继承
 ;;; 得到，字打在哪儿都按得动。
-(tbl:set-key 'com-chat-interrupt 'global-table '((#\c :control) (#\c :control)))
+(tbl:set-key 'chat-interrupt 'global-table '((#\c :control) (#\c :control)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输出面板那张命令表：光标在对话区上时按键查它
@@ -824,7 +824,7 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 
 ;;; 输出面板 / 输入框之间那道门：C-c C-p 去面板（p = panel），面板里 Escape / C-M-R 回
 ;;; 输入框。C-c C-p 在 C-c 前缀下还没有主（那条前缀目前只有 C-c C-c）。
-(eikonal.editor.base:define-command (com-chat-focus-transcript
+(eikonal.editor.base:define-internal-command (com-chat-focus-transcript
                               :name "Focus the chat output"
                               :command-table global-table) ()
   "把焦点交给输出面板：方向键移动光标（上下按行、左右按字），Tab 展开光标下的折叠框。"
@@ -834,13 +834,13 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
         (chat-transcript-buffer-focus frame)
         (mini:display-message "还没有对话面板"))))
 
-(tbl:set-key 'com-chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
+(tbl:set-key 'chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
 
 ;;; 反方向：编辑区里按 Escape 回聊天输入框（编辑区保持打开）。Escape 在编辑区原本没有
 ;;; 直接绑定，只被 `TBL:SET-KEY` 给 M-方向键补的 ESC 前缀占着，于是按一下会变成「在等
 ;;; 下一个键」或者报 `ESCAPE is not bound`。这一条给它一个明确的落点，顺便让
 ;;; 「聊天 ESC -> 编辑区、编辑区 ESC -> 聊天」成为一条闭环。
-(eikonal.editor.base:define-command (com-focus-chat-input
+(eikonal.editor.base:define-internal-command (com-focus-chat-input
                               :name "Focus the chat input"
                               :command-table global-table) ()
   "把焦点交给聊天输入框（M-x 用；编辑区里的 Escape 现在管聊天面板的开/收）。"
@@ -848,7 +848,7 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
     (when (typep frame 'eikonal)
       (chat-input-focus frame))))
 
-(eikonal.editor.base:define-command (com-toggle-chat-panel
+(eikonal.editor.base:define-internal-command (com-toggle-chat-panel
                               :name "Toggle the chat panel (Escape)"
                               :command-table global-table) ()
   "编辑区里按 Escape：收起聊天面板，编辑区铺满整幅；再按一次放回来。
@@ -862,10 +862,16 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
           (set-chat-visible frame nil)
           (chat-input-focus frame)))))
 
+(eikonal.editor.base:define-user-command (toggle-chat-panel
+                                              :name "Toggle the chat panel (Escape)"
+                                              :command-table eikonal.editor.base::global-table) ()
+  "用户入口：显示/隐藏聊天列（Escape）。"
+  (com-toggle-chat-panel))
+
 (bind-key 'eikonal.editor.fundamental-view:fundamental-table
-          '(:escape) 'com-toggle-chat-panel)
+          '(:escape) 'toggle-chat-panel)
 (bind-key 'eikonal.editor.fundamental-view:fundamental-table
-          '(#\Escape) 'com-toggle-chat-panel)
+          '(#\Escape) 'toggle-chat-panel)
 
 ;;; ---------------------------------------------------------------------------
 ;;; M-方向键：在聊天框与编辑区之间搬焦点
@@ -1014,8 +1020,8 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 
 ;;; Shift-Tab 从输入框直接上到面板（Tab 在输入框里是补全/缩进，不动它）。这样不开鼠标
 ;;; 也能进面板：C-c C-p，或者 Shift-Tab。
-(bind-key 'chat-input-table '(:backtab) 'com-chat-focus-transcript)
-(bind-key 'chat-input-table '(:iso-left-tab) 'com-chat-focus-transcript)
+(bind-key 'chat-input-table '(:backtab) 'chat-focus-transcript)
+(bind-key 'chat-input-table '(:iso-left-tab) 'chat-focus-transcript)
 
 ;;; 输出面板的光标/选区/翻页命令：它们自己就只重画该重画的那一块（方向键只动光标格，
 ;;; 选区变化重画这一页，翻页改页偏移后重画），不必让 EXECUTE-FRAME-COMMAND 再整帧
@@ -1039,7 +1045,7 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
                  com-chat-transcript-select-all
                  com-chat-transcript-leave
                  com-chat-transcript-ignore
-                 com-chat-focus-transcript
+                 chat-focus-transcript
                  ;; M-方向键换焦点：两条路各自已经做完整帧重画（CHAT-INPUT-FOCUS /
                  ;; CHAT-INPUT-LEAVE / CHAT-TRANSCRIPT-BUFFER-FOCUS），命令边界再来一遍
                  ;; 只会让「按一下 M-上」多花一次整帧重放。
@@ -1047,9 +1053,9 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
                  com-window-focus-down
                  com-window-focus-left
                  com-window-focus-right
-                 com-chat-transcript-buffer-scroll-up
-                 com-chat-transcript-buffer-scroll-down
-                 com-chat-transcript-buffer-scroll-bottom
+                 chat-transcript-buffer-scroll-up
+                 chat-transcript-buffer-scroll-down
+                 chat-transcript-buffer-scroll-bottom
                  ;; 回合线程/那口钟排来的刷新：各自已经重画了自己那块窗格或记录，
                  ;; 不必再让命令边界做一次整帧 redisplay（鲸鱼 20fps 时这一下最贵）。
                  com-chat-refresh
@@ -1094,7 +1100,7 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
                :title "*Chat Document*"
                :follow-bottom t)))))
 
-(eikonal.editor.base:define-command (com-show-chat-document
+(eikonal.editor.base:define-internal-command (com-show-chat-document
                                 :name "Show chat document"
                                 :command-table global-table) ()
   "把当前会话显示成一个 document 窗口：一条消息一个 message-node（Phase 5 的起点）。
@@ -1110,5 +1116,97 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
            (show-chat-document-window session)
            (mini:display-message "聊天 document 窗口已打开。")))))
 
-(tbl:set-key 'com-show-chat-document 'global-table
+(tbl:set-key 'show-chat-document 'global-table
              '((#\c :control) (#\d :control)))
+
+
+;;; 聊天用户入口：旧 COM-* 只做实现，M-x 里只出现无前缀名字。
+(eikonal.editor.base:define-user-command (chat-copy-markdown
+                                            :name "Copy chat as Markdown"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：把当前会话按 Markdown 复制到 kill ring。"
+  (com-chat-copy-markdown))
+
+(eikonal.editor.base:define-user-command (chat-transcript-follow
+                                            :name "Follow the chat in *chat-transcript*"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：开关对话缓冲区的跟随。"
+  (com-chat-transcript-follow))
+
+(eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-up
+                                            :name "Scroll the chat panel up"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：聊天窗格向旧消息方向翻。"
+  (com-chat-transcript-buffer-scroll-up))
+
+(eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-down
+                                            :name "Scroll the chat panel down"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：聊天窗格向新消息方向翻。"
+  (com-chat-transcript-buffer-scroll-down))
+
+(eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-bottom
+                                            :name "Jump the chat panel to the latest"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：聊天窗格跳回最新一页。"
+  (com-chat-transcript-buffer-scroll-bottom))
+
+(eikonal.editor.base:define-user-command (chat-write :name "Write a chat message"
+                                                      :command-table eikonal.editor.base::global-table) ()
+  "用户入口：把字交给聊天输入框。"
+  (com-chat-write))
+
+(eikonal.editor.base:define-user-command (chat-scroll-to-bottom
+                                            :name "Scroll the chat panel to the bottom"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：把对话面板滚回最新一条。"
+  (com-chat-scroll-to-bottom))
+
+(eikonal.editor.base:define-user-command (chat-toggle-folded
+                                            :name "Fold or unfold long messages"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：全部展开/收起长消息与过程串。"
+  (com-chat-toggle-folded))
+
+(eikonal.editor.base:define-user-command (chat-focus-transcript
+                                            :name "Focus the chat output"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：把焦点交给聊天输出面板。"
+  (com-chat-focus-transcript))
+
+(eikonal.editor.base:define-user-command (focus-chat-input
+                                            :name "Focus the chat input"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：把焦点交给聊天输入框。"
+  (com-focus-chat-input))
+
+
+;;; 聊天剩余用户入口。
+(eikonal.editor.base:define-user-command (chat-transcript-buffer
+                                            :name "Open the chat transcript in a buffer"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：把当前会话的纯文本副本放进普通缓冲区。"
+  (com-chat-transcript-buffer))
+
+(eikonal.editor.base:define-user-command (new-chat :name "Start a new chat"
+                                                    :command-table eikonal.editor.base::global-table) ()
+  "用户入口：为当前标签页开一条新对话。"
+  (com-new-chat))
+
+(eikonal.editor.base:define-user-command (chat-interrupt :name "Interrupt the running turn"
+                                                          :command-table eikonal.editor.base::global-table) ()
+  "用户入口：打断当前会话正在跑的回合。"
+  (com-chat-interrupt))
+
+(eikonal.editor.base:define-user-command (describe-chat-message
+                                            :name "Describe chat message"
+                                            :command-table eikonal.editor.base::global-table)
+    ((message 'eikonal.editor.base::chat-message-presentation :prompt "message"))
+  "用户入口：报告一条聊天消息的摘要。"
+  (com-describe-chat-message message))
+
+(eikonal.editor.base:define-user-command (show-chat-document
+                                            :name "Show chat document"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：把当前会话显示成 document 窗口。"
+  (com-show-chat-document))

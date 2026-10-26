@@ -1,7 +1,7 @@
 ;;;; read-only-command.lisp --- 交互式开关只读。
 (cl:in-package #:eikonal.editor.base)
 
-(define-command (com-toggle-read-only
+(define-internal-command (com-toggle-read-only
                  :name "Toggle read-only"
                  :command-table global-table) ()
   "在当前缓冲区上开/关 READ-ONLY-MODE。打开 .eik 时带的只读标志可以这样解除。"
@@ -14,4 +14,9 @@
                                 (base:buffer-read-only-p buffer)))
         (mini:display-message "没有当前缓冲区。"))))
 
-(tbl:set-key 'com-toggle-read-only 'global-table '((#\x :control) (#\q :control)))
+(define-user-command (toggle-read-only :name "Toggle read-only"
+                 :command-table global-table) ()
+  "用户入口：在当前缓冲区上开/关只读。"
+  (com-toggle-read-only))
+
+(tbl:set-key 'toggle-read-only 'global-table '((#\x :control) (#\q :control)))

@@ -1297,7 +1297,7 @@ Markdown 表格/代码卡与上一版面板一致，而不是 message-node 的�
                                      (and first (gethash first index-table))))
                                   (t message-index)))
                               (start (if fold-p -1 (gethash message offsets 0)))
-                              (end (if fold-p 0 (+ start (length chunk)))))
+                              (end (if fold-p -1 (+ start (length chunk)))))
                          (when index
                            (let ((box (list index start end x1 document-y
                                             text-width line-height line-index chunk
@@ -1354,6 +1354,10 @@ Markdown 表格/代码卡与上一版面板一致，而不是 message-node 的�
                                        (- (getf span :max-x) (getf span :min-x))
                                        (- (getf span :max-y) (getf span :min-y))))
                  #'< :key #'first))
+          ;; 盒子是这一帧的新坐标。光标偏移是持久的，CARET-LINE 只是折行边界的提示；
+          ;; 折叠/展开、窗格变宽、实时行增删都会让行号整体移动，所以每帧按新盒子重新
+          ;; 锚一次，别让旧行号把光标画到别的行（或画不出来）。
+          (chat-document-normalize-caret pane)
           ;; 只画**可见区**的屏幕行。盒子仍然全部建出来（光标上下移动、命中测试要
           ;; 用到屏幕外的行），但长会话里把上千行文字连同逐 run 量宽或逐组铺底色
           ;; 全部画一遍，是收尾重放 1–2 秒的主要来源。
@@ -1414,7 +1418,7 @@ Markdown 表格/代码卡与上一版面板一致，而不是 message-node 的�
           ;; **光标不依赖 mark**：mark 只在选区里才有，普通点击/方向键移动之后它通常
           ;; 是 NIL —— 跟着它一起判就把字符光标也吞掉了（用户报的「聊天框不让光标
           ;; 进入」正是这个：点了/按了方向键，位置其实动了，屏幕上却一根光标都没有）。
-          (let ((caret (chat-transcript-document-caret pane)))
+          (let ((caret (chat-document-visible-caret frame pane)))
             (when caret
               (chat-document-draw-caret pane caret scroll)))
           ;; 模型正在问人：选择框钉在面板底部（QUESTIONS.LISP）。先把那一块铺回底色

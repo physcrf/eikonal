@@ -7,7 +7,7 @@
 
 ;;; Font size commands
 
-(eikonal.editor.base:define-command (com-set-font-size :name t :command-table global-table)
+(eikonal.editor.base:define-internal-command (com-set-font-size :name t :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
      &key (window 't :default (frame:current-window)))
   ;; TODO: this should be tied into a configuration system, of course
@@ -24,15 +24,23 @@
   (let ((medium (eikonal.clim:sheet-medium window)))
     (setf (eikonal.clim:medium-text-style medium) (eikonal.clim:medium-default-text-style medium))))
 
-(bind-key 'global-table '(#\+ :control) 'com-set-font-size :larger)
-(bind-key 'global-table '(#\- :control) 'com-set-font-size :smaller)
-(bind-key 'global-table '(#\0 :control) 'com-set-font-size :normal)
+(eikonal.editor.base:define-user-command (set-font-size
+                                            :name "Set font size"
+                                            :command-table eikonal.editor.base::global-table)
+    ((size '(or integer (member :smaller :larger :normal)))
+     &key (window 't :default (frame:current-window)))
+  "用户入口：调当前窗口的字号。"
+  (com-set-font-size size :window window))
+
+(bind-key 'global-table '(#\+ :control) 'set-font-size :larger)
+(bind-key 'global-table '(#\- :control) 'set-font-size :smaller)
+(bind-key 'global-table '(#\0 :control) 'set-font-size :normal)
 
 (eikonal.clim:define-gesture-name :increase-font-size :pointer-scroll
   (:wheel-up :control))
 
 (eikonal.clim:define-presentation-to-command-translator blank-area->increase-font-size
-    (eikonal.clim:blank-area com-set-font-size global-table
+    (eikonal.clim:blank-area set-font-size global-table
      :gesture :increase-font-size)
     (object)
   '(:larger))
@@ -41,7 +49,7 @@
   (:wheel-down :control))
 
 (eikonal.clim:define-presentation-to-command-translator blank-area->decrease-font-size
-    (eikonal.clim:blank-area com-set-font-size global-table
+    (eikonal.clim:blank-area set-font-size global-table
      :gesture :decrease-font-size)
     (object)
   '(:smaller))

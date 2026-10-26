@@ -9,5 +9,12 @@
   "把当前行缩进到模式认为的位置；没有模式时对齐上一非空行。"
   (base:mode-indent-line (base:buffer-mode buffer) buffer (edit:point buffer)))
 
-(bind-key 'global-table '(#\Tab) 'com-indent-line)
-(bind-key 'global-table '(:tab) 'com-indent-line)
+(register-internal-command 'com-indent-line)
+
+(define-user-command (indent-line :name "Indent line" :command-table global-table)
+    (&key (buffer 'buffer :default (current-buffer)))
+  "用户入口：把当前行缩进到模式认为的位置。"
+  (com-indent-line buffer))
+
+(bind-key 'global-table '(#\Tab) 'indent-line)
+(bind-key 'global-table '(:tab) 'indent-line)

@@ -1029,6 +1029,41 @@ inside it from Y, and the item from X inside that row."
                 (column-at-x-of record stream line-number contents x
                                 (- y (line-top-of record stream line-number)))))))
 
+(defmethod clim-base:view-inline-object-at-pixel ((view fundamental-view) x y)
+  "The inline object under (X, Y), with the click's local offset inside it.
+
+The object's segment knows its own box and ascent, so this needs neither a
+presentation record nor the object to remember where it was drawn.  The click
+must be strictly inside the object's box: a click in the margin or in text
+answers NIL and the normal click handling moves the caret."
+  (let* ((record (clim-base:output-history view))
+         (stream (clim-base:view-stream view))
+         (line-number (line-at-y record stream y))
+         (contents (contents-of-line record line-number))
+         (layout (and contents
+                      (line-layout-for record stream line-number contents))))
+    (if (null layout)
+        (values nil line-number nil nil nil)
+        (let* ((line-top (line-top-of record stream line-number))
+               (row (row-at-y-in-layout layout (- y line-top)))
+               (segments (and row (row-segments row)))
+               (relative-x (- x (line-inset stream))))
+          (dolist (segment segments (values nil line-number nil nil nil))
+            (when (and (eq (segment-kind segment) :object)
+                       (<= (segment-x segment) relative-x)
+                       (< relative-x (+ (segment-x segment)
+                                        (segment-width segment))))
+              (let* ((baseline (+ line-top
+                                  (row-top-in-layout layout row)
+                                  (row-ascent row)))
+                     (top (- baseline (segment-ascent segment))))
+                (return-from clim-base:view-inline-object-at-pixel
+                  (values (segment-object segment)
+                          line-number
+                          (segment-start segment)
+                          (- relative-x (segment-x segment))
+                          (- y top))))))))))
+
 (defmethod clim-base:view-position-pixels
     ((view fundamental-view) line-number column)
   "The caret before COLUMN as (values x y ascent descent), where X is a pane
@@ -1127,34 +1162,41 @@ nothing, so this is NIL.  Reading must never break a redraw, hence the IGNORE-ER
       (when port
         (eikonal.clim:text-editing-state port pane)))))
 
-(defun draw-text-editing (pane x baseline ascent descent text caret)
+(defun draw-text-editing (pane x baseline ascent descent text caret
+                          &optional style segment)
   "Draw the composition TEXT at the text cursor (X, BASELINE), with the input
 method's own cursor at CARET characters into it.
 
 The composition stands where the text is about to be inserted - at the cursor,
-over the text that follows it - in the pane's own text style and underlined, so
-it reads as \"not in the buffer yet\".  The rest of the line is not moved out of
-the way: the layout would have to be re-measured for that, and accepting the
-candidate inserts the text for real anyway."
-  (let* ((caret (min (max 0 caret) (length text)))
-         (caret-item (and (< caret (length text)) (char text caret)))
-         (caret-x (+ x (if (plusp caret)
-                           (eikonal.clim:stream-string-width pane (subseq text 0 caret))
-                           0))))
-    (eikonal.clim:draw-text* pane text x baseline)
-    ;; Underline the whole composition: it marks the text as being composed and
-    ;; keeps it readable where it sits over the text after the cursor.
-    (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
-                             (+ x (eikonal.clim:stream-string-width pane text))
-                             (- (+ baseline descent) 1)
-                             :ink (or (ignore-errors
-                                        (theme:face-ink :link :foreground nil))
-                                      eikonal.clim:+blue+))
-    ;; The input method's own cursor inside the composition replaces the common
-    ;; caret: with a composition going on, that is where the next character goes.
-    (draw-cursor pane caret-x baseline ascent descent
-                 (eikonal.clim:stream-character-width pane (or caret-item #\Space))
-                 caret-item)))
+over the text that follows it - in the style of the item at the cursor and
+underlined, so it reads as \"not in the buffer yet\".  STYLE is the caret's
+segment style (a heading or a code block has its own); SEGMENT is passed to
+DRAW-CURSOR so the reverse-video glyph keeps the same font.  The rest of the line
+is not moved out of the way: the layout would have to be re-measured for that,
+and accepting the candidate inserts the text for real anyway."
+  (let* ((text-style (or style (eikonal.clim:medium-text-style pane)))
+         (caret (min (max 0 caret) (length text)))
+         (caret-item (and (< caret (length text)) (char text caret))))
+    (eikonal.clim:with-drawing-options (pane :text-style text-style)
+      (let ((caret-x (+ x (if (plusp caret)
+                              (eikonal.clim:stream-string-width
+                               pane (subseq text 0 caret))
+                              0))))
+        (eikonal.clim:draw-text* pane text x baseline)
+        ;; Underline the whole composition: it marks the text as being composed and
+        ;; keeps it readable where it sits over the text after the cursor.
+        (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
+                                 (+ x (eikonal.clim:stream-string-width pane text))
+                                 (- (+ baseline descent) 1)
+                                 :ink (or (ignore-errors
+                                            (theme:face-ink :link :foreground nil))
+                                          eikonal.clim:+blue+))
+        ;; The input method's own cursor inside the composition replaces the common
+        ;; caret: with a composition going on, that is where the next character goes.
+        (draw-cursor pane caret-x baseline ascent descent
+                     (eikonal.clim:stream-character-width
+                      pane (or caret-item #\Space))
+                     caret-item segment)))))
 
 (defun note-caret-position (pane x y width height)
   "Tell the port where the text cursor is, so an input method (IME) can put its
@@ -1282,8 +1324,11 @@ the item it is on."
             ;; separate caret then (see DRAW-TEXT-EDITING).
             (multiple-value-bind (text editing-caret) (pane-text-editing pane)
               (if (and text (plusp (length text)))
-                  (draw-text-editing pane caret-x caret-y ascent descent
-                                     text editing-caret)
+                  (draw-text-editing
+                   pane caret-x caret-y ascent descent text editing-caret
+                   (or (and caret-segment (segment-style caret-segment))
+                       (line-caret-style layout))
+                   caret-segment)
                   (draw-cursor pane caret-x caret-y ascent descent
                                caret-width caret-item caret-segment)))
             ;; The input method (IME) draws its candidate window next to the text

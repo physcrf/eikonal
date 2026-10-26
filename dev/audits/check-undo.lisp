@@ -372,23 +372,23 @@
        (fundamental (eikonal.clim:find-command-table
                      'eikonal.editor.fundamental-view:fundamental-table))
        (prefix (bound-command table #\x :control))
-       (undo (list 'eikonal.editor.base::com-undo))
-       (redo (list 'eikonal.editor.base::com-redo)))
+       (undo (list 'eikonal.editor.base::undo))
+       (redo (list 'eikonal.editor.base::redo)))
   ;; 按键绑在 global-table 上，而文本窗格查的是 fundamental-table（它继承前者）——
   ;; 两件事都要验：绑定在不在，以及编辑区那张表真的继承得到。MAP-OVER-COMMAND-TABLE-
   ;; KEYSTROKES 默认**不**看继承（INHERIT-KEYSTROKES 是另一回事），所以这里分开验。
   (check "编辑区那张表继承 global-table"
          (member table (eikonal.clim:command-table-inherit-from fundamental))
          (format nil "~s" (eikonal.clim:command-table-inherit-from fundamental)))
-  (check "C-_ 绑到 com-undo" (equal (bound-command table #\_ :control) undo)
+  (check "C-_ 绑到 undo" (equal (bound-command table #\_ :control) undo)
          (format nil "~s" (bound-command table #\_ :control)))
-  (check "C-/ 绑到 com-undo" (equal (bound-command table #\/ :control) undo)
+  (check "C-/ 绑到 undo" (equal (bound-command table #\/ :control) undo)
          (format nil "~s" (bound-command table #\/ :control)))
   (check "C-x 是前缀命令表" (typep prefix 'eikonal.clim:command-table)
          (format nil "~s" prefix))
-  (check "C-x u 绑到 com-undo" (equal (and prefix (bound-command prefix #\u)) undo)
+  (check "C-x u 绑到 undo" (equal (and prefix (bound-command prefix #\u)) undo)
          (format nil "~s" (and prefix (bound-command prefix #\u))))
-  (check "C-? 绑到 com-redo" (equal (bound-command table #\? :control) redo)
+  (check "C-? 绑到 redo" (equal (bound-command table #\? :control) redo)
          (format nil "~s" (bound-command table #\? :control))))
 
 (check "打字的命令算合并（普通字符）"

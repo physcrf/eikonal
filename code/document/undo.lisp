@@ -55,49 +55,57 @@ something was undone, NIL when the history is empty.")
 ;;; Applying an edit in either direction
 ;;; ---------------------------------------------------------------------------
 
-(defun apply-edit-forward (document edit)
-  "Put EDIT's change back: used by redo."
-  (ecase (document-edit-kind edit)
-    (:insert
-     (%simple-insert-at document
-                        (document-edit-start edit)
-                        (coerce (document-edit-nodes edit) 'vector)))
-    (:delete
-     (%simple-delete-at document
-                        (document-edit-start edit)
-                        (document-edit-end edit)))
-    (:replace
-     ;; Forward: remove what the replace put there (END is the old end, and the
-     ;; inverse-undo has restored exactly that many nodes).
-     (%simple-delete-at document
-                        (document-edit-start edit)
-                        (document-edit-end edit))
-     (%simple-insert-at document
-                        (document-edit-start edit)
-                        (coerce (document-edit-nodes edit) 'vector)))))
+(defgeneric apply-edit-forward (document edit)
+  (:documentation "Put EDIT's change back: used by redo.")
+  (:method ((document t) (edit document-edit))
+    (ecase (document-edit-kind edit)
+      (:insert
+       (%simple-insert-at document
+                          (document-edit-start edit)
+                          (coerce (document-edit-nodes edit) 'vector)))
+      (:delete
+       (%simple-delete-at document
+                          (document-edit-start edit)
+                          (document-edit-end edit)))
+      (:replace
+       ;; Forward: remove what the replace put there (END is the old end, and the
+       ;; inverse-undo has restored exactly that many nodes).
+       (%simple-delete-at document
+                          (document-edit-start edit)
+                          (document-edit-end edit))
+       (%simple-insert-at document
+                          (document-edit-start edit)
+                          (coerce (document-edit-nodes edit) 'vector)))))
+  (:method ((document t) (edit document-object-edit))
+    (declare (ignore document))
+    (funcall (document-object-edit-redo edit))))
 
-(defun apply-edit-backward (document edit)
-  "Take EDIT's change back: used by undo and rollback."
-  (ecase (document-edit-kind edit)
-    (:insert
-     (%simple-delete-at document
-                        (document-edit-start edit)
-                        (document-edit-end edit)))
-    (:delete
-     (%simple-insert-at document
-                        (document-edit-start edit)
-                        (coerce (document-edit-removed edit) 'vector)))
-    (:replace
-     ;; Backward: remove the nodes the replace INSERTED (not END - a replace that
-     ;; removed two nodes and inserted one has END = START + 2 but one node to
-     ;; delete), then put the removed ones back.
-     (%simple-delete-at document
-                        (document-edit-start edit)
-                        (+ (document-edit-start edit)
-                           (length (document-edit-nodes edit))))
-     (%simple-insert-at document
-                        (document-edit-start edit)
-                        (coerce (document-edit-removed edit) 'vector)))))
+(defgeneric apply-edit-backward (document edit)
+  (:documentation "Take EDIT's change back: used by undo and rollback.")
+  (:method ((document t) (edit document-edit))
+    (ecase (document-edit-kind edit)
+      (:insert
+       (%simple-delete-at document
+                          (document-edit-start edit)
+                          (document-edit-end edit)))
+      (:delete
+       (%simple-insert-at document
+                          (document-edit-start edit)
+                          (coerce (document-edit-removed edit) 'vector)))
+      (:replace
+       ;; Backward: remove the nodes the replace INSERTED (not END - a replace
+       ;; that removed two nodes and inserted one has END = START + 2 but one
+       ;; node to delete), then put the removed ones back.
+       (%simple-delete-at document
+                          (document-edit-start edit)
+                          (+ (document-edit-start edit)
+                             (length (document-edit-nodes edit))))
+       (%simple-insert-at document
+                          (document-edit-start edit)
+                          (coerce (document-edit-removed edit) 'vector)))))
+  (:method ((document t) (edit document-object-edit))
+    (declare (ignore document))
+    (funcall (document-object-edit-revert edit))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Commit / rollback for SIMPLE-DOCUMENT

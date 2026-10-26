@@ -66,8 +66,12 @@ if [ "$full" = 1 ]; then
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
     run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
+    run_audit document-layout sbcl --non-interactive --load check-document-layout.lisp
     run_audit document-window env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-document-window.lisp
+    run_audit document-editor sbcl --non-interactive --load check-document-editor.lisp
+    run_audit document-editor-window env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-document-editor-window.lisp
     run_audit document-transaction sbcl --non-interactive --load check-document-transaction.lisp
     run_audit chat-document sbcl --non-interactive --load check-chat-document.lisp
     run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp
@@ -104,6 +108,8 @@ if [ "$full" = 1 ]; then
     run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp
     run_audit formula-inline sbcl --non-interactive --load check-formula-inline.lisp
     run_audit formula-structure sbcl --non-interactive --load check-formula-structure.lisp
+    run_audit formula-click env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-formula-click.lisp
     run_audit glyph-dump sbcl --non-interactive --load check-glyph-dump.lisp
     run_audit layout-cache sbcl --non-interactive --load check-layout-cache.lisp
     run_audit math-objects sbcl --non-interactive --load check-math-objects.lisp
@@ -123,11 +129,14 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-isearch.lisp
     run_audit help env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-help.lisp
+    run_audit window-switch env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-window-switch.lisp
     run_audit package-runtime sbcl --non-interactive --load check-package-runtime.lisp
     run_audit packages sbcl --non-interactive --load check-packages.lisp
     run_audit theme env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-theme.lisp
     run_audit keybindings sbcl --non-interactive --load check-keybindings.lisp
+    run_audit command-layer sbcl --non-interactive --load check-command-layer.lisp
     run_audit markdown sbcl --non-interactive --load check-markdown.lisp
     run_audit math-forms sbcl --non-interactive --load check-math-forms.lisp
     run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp

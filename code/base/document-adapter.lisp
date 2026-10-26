@@ -590,9 +590,13 @@ inserted nodes."
         (eikonal.cluffer:find-line buffer (primitive-edit-line edit)))))))
 
 (defun apply-buffer-edit-backward (buffer edit)
-  (if (typep edit 'primitive-edit)
-      (apply-primitive-edit-backward buffer edit)
-      (apply-document-edit-backward buffer edit)))
+  (cond
+    ((typep edit 'primitive-edit)
+     (apply-primitive-edit-backward buffer edit))
+    ((typep edit 'doc:document-object-edit)
+     (funcall (doc:document-object-edit-revert edit)))
+    (t
+     (apply-document-edit-backward buffer edit))))
 
 (defun apply-document-edit-backward (buffer edit)
   (ecase (buffer-document-edit-kind edit)
@@ -625,9 +629,13 @@ inserted nodes."
       :record nil))))
 
 (defun apply-buffer-edit-forward (buffer edit)
-  (if (typep edit 'primitive-edit)
-      (apply-primitive-edit-forward buffer edit)
-      (apply-document-edit-forward buffer edit)))
+  (cond
+    ((typep edit 'primitive-edit)
+     (apply-primitive-edit-forward buffer edit))
+    ((typep edit 'doc:document-object-edit)
+     (funcall (doc:document-object-edit-redo edit)))
+    (t
+     (apply-document-edit-forward buffer edit))))
 
 (defun apply-document-edit-forward (buffer edit)
   (ecase (buffer-document-edit-kind edit)

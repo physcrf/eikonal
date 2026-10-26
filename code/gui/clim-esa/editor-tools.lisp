@@ -243,7 +243,7 @@ every primitive edit.
         (or (%replace-text-locally buffer old new)
             (error "替换失败：位置无法映射。")))))
 
-(eikonal.editor.base:define-command (com-editor-apply-edit
+(eikonal.editor.base:define-internal-command (com-editor-apply-edit
                                    :name "Apply an editor edit"
                                    :command-table global-table) ()
   "把 FRAME 上挂着的那次 EDITOR_WRITE 落到 buffer（frame 线程）。"

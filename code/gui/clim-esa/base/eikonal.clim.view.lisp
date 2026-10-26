@@ -139,6 +139,19 @@ pane's text style, which is what a plain text view wants.")
 descent).  Y is relative to the line's top, because a line may be displayed as
 several rows (wrapped) and the caret's row is part of the answer."))
 
+(defgeneric view-inline-object-at-pixel (clim-view x y)
+  (:documentation
+   "The inline object under the pixel (X, Y), as
+(values OBJECT LINE COLUMN LOCAL-X LOCAL-Y).
+
+LOCAL-X/LOCAL-Y are pixels from the object's left edge and top, which is what
+INLINE-OBJECT-CLICK wants.  NIL when no object covers the point (text, the
+margin, a gap).  A view that lays objects out itself answers; the grid has no
+objects.")
+  (:method ((view eikonal.clim.view) x y)
+    (declare (ignore x y))
+    (values nil nil nil nil nil)))
+
 ;;; The default methods: the grid.
 
 (defmethod view-line-top ((view eikonal.clim.view) line-number)

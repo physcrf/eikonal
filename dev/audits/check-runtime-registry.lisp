@@ -347,7 +347,7 @@
 (check "已有命令记下了来源文件"
        (search "mode.lisp"
                (eikonal.editor.base:command-source-string
-                'eikonal.editor.base::com-set-mode)))
+                'eikonal.editor.base::set-mode)))
 (check "新命令的来源是当前审计文件"
        (search "check-runtime-registry"
                (eikonal.editor.base:command-source-string 'com-audit-source)))

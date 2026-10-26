@@ -30,7 +30,9 @@
         (seen (make-hash-table :test #'equal)))
     (eikonal.clim:map-over-command-table-names
      (lambda (name command)
-       (when (and (stringp name) (plusp (length name)))
+       (when (and (stringp name)
+                  (plusp (length name))
+                  (command-visible-p command))
          (unless (gethash name seen)
            (setf (gethash name seen) t)
            (push (cons name command) entries))))
@@ -59,14 +61,17 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
 
 先按显示名精确找（`Save buffer` 这种菜单名）；再按 **Emacs 函数名**找 ——
 `save-buffer`、`execute-extended-command` 这种直接能找着。"
-  (or (eikonal.clim:find-command-from-command-line-name name command-table :errorp nil)
+  (or (let ((command (eikonal.clim:find-command-from-command-line-name
+                      name command-table :errorp nil)))
+        (and command (command-visible-p command) command))
       ;; 空格也当连字符：`save buffer` / `Save Buffer` 一样能找着。
       (let ((needle (substitute #\- #\Space (string-downcase name))))
         (block found
           (eikonal.clim:map-over-command-table-names
            (lambda (line command)
              (declare (ignore line))
-             (when (string= needle (smex-command-name command))
+             (when (and (command-visible-p command)
+                        (string= needle (smex-command-name command)))
                (return-from found command)))
            command-table)
           nil))))
@@ -236,14 +241,17 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
            (let ((candidate (make-smex-candidate name command display-name)))
              (setf (gethash name seen) candidate)
              (push candidate all)))
-          ;; 两条命令去掉 com- 后撞名（很少见）：第二条用完整符号名，别让它从 M-x
-          ;; 里消失。
+          ;; 两条命令去掉 com- 后撞名（很少见）：加 -2/-3 后缀，别让第二条从 M-x
+          ;; 里消失；绝不能退回带 COM- 的完整符号名，那是用户不该看到的内部名。
           ((not (eq command (smex-candidate-command (gethash name seen))))
-           (let* ((full (string-downcase (symbol-name command)))
-                  (candidate (make-smex-candidate full command display-name)))
-             (unless (gethash full seen)
-               (setf (gethash full seen) candidate)
-               (push candidate all)))))))
+           (loop for index from 2
+                 for unique = (format nil "~a-~d" name index)
+                 unless (gethash unique seen)
+                   do (let ((candidate (make-smex-candidate
+                                        unique command display-name)))
+                        (setf (gethash unique seen) candidate)
+                        (push candidate all))
+                      (return))))))
     (setf all (nreverse all))
     (let ((matched
             (if (zerop (length query))

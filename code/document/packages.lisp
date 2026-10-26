@@ -117,6 +117,11 @@
    #:document-edit-nodes
    #:document-edit-removed
    #:make-document-edit
+   #:document-object-edit
+   #:make-document-object-edit
+   #:document-object-edit-revert
+   #:document-object-edit-redo
+   #:note-document-object-edit
    #:document-transaction
    #:document-transaction-document
    #:document-transaction-edits

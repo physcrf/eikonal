@@ -364,17 +364,17 @@
                (eikonal.base:make-empty-standard-buffer))
               ";; "))
 
-(check "M-; 绑到 COMMENT-LINE"
+(check "M-; 绑到用户命令 COMMENT-LINE"
        (equal (symbol-name
                (first (eikonal.clim:lookup-keystroke-command-item
                        '(#\; :meta) 'eikonal.editor.base:global-table)))
-              "COM-COMMENT-LINE"))
+              "COMMENT-LINE"))
 
-(check "C-M-; 绑到 UNCOMMENT-LINE"
+(check "C-M-; 绑到用户命令 UNCOMMENT-LINE"
        (equal (symbol-name
                (first (eikonal.clim:lookup-keystroke-command-item
                        '(#\; :control :meta) 'eikonal.editor.base:global-table)))
-              "COM-UNCOMMENT-LINE"))
+              "UNCOMMENT-LINE"))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -404,11 +404,11 @@
                       audit-indent-mode buffer
                       (eikonal.text.editing:point buffer)))))
 
-(check "TAB 绑到 INDENT-LINE"
+(check "TAB 绑到用户命令 INDENT-LINE"
        (equal (symbol-name
                (first (eikonal.clim:lookup-keystroke-command-item
                        #\Tab 'eikonal.editor.base:global-table)))
-              "COM-INDENT-LINE"))
+              "INDENT-LINE"))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")

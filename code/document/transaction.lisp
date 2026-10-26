@@ -47,6 +47,38 @@
             (length (document-edit-nodes edit))
             (length (document-edit-removed edit)))))
 
+(defstruct (document-object-edit
+             (:constructor make-document-object-edit
+                 (&key revert redo)))
+  "An in-place change to an object that stays in the same node slot.
+
+Some document content mutates itself rather than being replaced as a node: a
+formula's structural editor retypesets the same FORMULA object.  The document
+core cannot know that object, so the producer supplies two closures; undo calls
+REVERT, redo calls REDO.  Keeping the object identity is the whole point -- the
+buffer item, its point and any editor state stay put."
+  (revert nil :read-only t)
+  (redo nil :read-only t))
+
+(defmethod print-object ((edit document-object-edit) stream)
+  (print-unreadable-object (edit stream :type t)
+    (format stream "object revert/redo ~s/~s"
+            (document-object-edit-revert edit)
+            (document-object-edit-redo edit))))
+
+(declaim (ftype (function (&optional t) t) current-document-transaction))
+
+(defun note-document-object-edit (document revert redo)
+  "Record an in-place object change in DOCUMENT's open transaction.
+
+Answers true when a transaction was open (the normal command context); NIL is
+fine outside one, e.g. an audit calling an editor function directly."
+  (let ((transaction (current-document-transaction document)))
+    (when transaction
+      (push (make-document-object-edit :revert revert :redo redo)
+            (document-transaction-edits transaction))
+      t)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Transactions
 ;;; ---------------------------------------------------------------------------

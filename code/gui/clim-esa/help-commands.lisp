@@ -86,13 +86,13 @@
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(define-command (com-help-for-help :name "Help for help"
+(define-internal-command (com-help-for-help :name "Help for help"
                  :command-table global-table) ()
   "帮助总览：列出 C-h 一族与帮助缓冲区里的导航键（C-h ? / C-h C-h）。"
   (with-help-errors (:label "打开帮助总览失败")
     (help-show-topic (list :help))))
 
-(define-command (com-describe-function :name "Describe function"
+(define-internal-command (com-describe-function :name "Describe function"
                  :command-table global-table) ()
   "C-h f：描述一个函数或命令（名字、签名、文档、按键、源码位置）。"
   (with-help-errors (:label "描述函数失败")
@@ -106,13 +106,18 @@
             (help-out-missing-note name "函数"))
           (help-show-topic (list :function symbol)))))))
 
+(define-user-command (describe-function :name "Describe function"
+                 :command-table global-table) ()
+  "用户入口：描述一个函数或命令（C-h f）。"
+  (com-describe-function))
+
 (defun help-out-missing-note (name kind)
   "找不到时给一句迷你缓冲提示，而不是把帮助缓冲区切成空白。"
   (eikonal.clim:beep)
   (mini:display-message "没有找到这个~a：~a" kind name)
   nil)
 
-(define-command (com-describe-variable :name "Describe variable"
+(define-internal-command (com-describe-variable :name "Describe variable"
                  :command-table global-table) ()
   "C-h v：描述一个变量（值、文档、源码位置）。"
   (with-help-errors (:label "描述变量失败")
@@ -127,7 +132,7 @@
           (when symbol
             (help-show-topic (list :variable symbol))))))))
 
-(define-command (com-describe-symbol :name "Describe symbol"
+(define-internal-command (com-describe-symbol :name "Describe symbol"
                  :command-table global-table) ()
   "C-h o：一个符号能说的全说（函数、变量、类、模式）。"
   (with-help-errors (:label "描述符号失败")
@@ -142,7 +147,7 @@
           (when symbol
             (help-show-topic (list :symbol symbol))))))))
 
-(define-command (com-describe-key :name "Describe key"
+(define-internal-command (com-describe-key :name "Describe key"
                  :command-table global-table) ()
   "C-h k：读一串键，描述它绑定到哪条命令。"
   (with-help-errors (:label "描述按键失败")
@@ -152,7 +157,7 @@
       (when sequence
         (help-show-topic (list :key table sequence))))))
 
-(define-command (com-describe-key-briefly :name "Describe key briefly"
+(define-internal-command (com-describe-key-briefly :name "Describe key briefly"
                  :command-table global-table) ()
   "C-h c：读一串键，只在迷你缓冲报「序列 → 命令」。"
   (with-help-errors (:label "描述按键失败")
@@ -164,17 +169,16 @@
              (let ((command (help-binding-command binding)))
                (if command
                    (mini:display-message
-                    "~a 绑定到 ~a~@[（~a）~]"
+                    "~a 绑定到 ~a"
                     (help-sequence-string sequence)
-                    command
-                    (help-command-display-name command))
+                    (help-command-user-name command))
                    (mini:display-message "~a 绑定到一个非命令项。"
                                          (help-sequence-string sequence)))))
             (t
              (mini:display-message "~a 没有绑定。"
                                    (help-sequence-string sequence)))))))
 
-(define-command (com-where-is :name "Where is command"
+(define-internal-command (com-where-is :name "Where is command"
                  :command-table global-table) ()
   "C-h w：一条命令绑在哪些键上。"
   (with-help-errors (:label "查找按键失败")
@@ -190,13 +194,11 @@
 
 (defun help-render-where-is (out symbol)
   "写「命令 → 按键」；没绑定也明说。"
-  (let ((bindings (help-command-bindings symbol)))
-    (help-out-title out (format nil "Where is：~a" (help-symbol-string symbol)))
-    (let ((display (help-command-display-name symbol)))
-      (when display
-        (help-out-field out "命令名" display)))
+  (let ((bindings (help-command-bindings symbol))
+        (user-name (help-command-user-name symbol)))
+    (help-out-title out (format nil "Where is：~a" user-name))
     (help-out-text out "  ")
-    (help-out-link out (help-symbol-string symbol) (list :function symbol))
+    (help-out-link out user-name (list :function symbol))
     (help-out-line out "  （查看完整文档）")
     (help-out-line out "")
     (if bindings
@@ -221,7 +223,7 @@
   "把「命令 → 按键」显示在帮助缓冲区。"
   (help-show-topic (list :where-is symbol)))
 
-(define-command (com-describe-bindings :name "Describe bindings"
+(define-internal-command (com-describe-bindings :name "Describe bindings"
                  :command-table global-table) ()
   "C-h b：列出当前缓冲区的全部按键绑定。"
   (with-help-errors (:label "列出按键失败")
@@ -233,13 +235,13 @@
                                                (utils:name buffer)))))
           (mini:display-message "没有当前缓冲区。")))))
 
-(define-command (com-view-lossage :name "View lossage"
+(define-internal-command (com-view-lossage :name "View lossage"
                  :command-table global-table) ()
   "C-h l：最近 300 个命令循环收到的键。"
   (with-help-errors (:label "打开按键记录失败")
     (help-show-topic (list :lossage))))
 
-(define-command (com-apropos-command :name "Apropos commands"
+(define-internal-command (com-apropos-command :name "Apropos commands"
                  :command-table global-table) ()
   "C-h a：按正则/子串找命令。"
   (with-help-errors (:label "Apropos 失败")
@@ -247,13 +249,54 @@
       (when pattern
         (help-show-topic (list :apropos pattern :commands))))))
 
-(define-command (com-apropos :name "Apropos"
+(define-internal-command (com-apropos :name "Apropos"
                  :command-table global-table) ()
   "按正则/子串找所有符号（函数、变量、类、模式）。"
   (with-help-errors (:label "Apropos 失败")
     (let ((pattern (help-read-name "Apropos (regexp): " '() :allow-empty t)))
       (when pattern
         (help-show-topic (list :apropos pattern :symbols))))))
+
+;;; 用户入口：无 COM- 前缀；内部 COM-* 只做实现。
+(define-user-command (help-for-help :name "Help for help" :command-table global-table) ()
+  "用户入口：帮助总览（C-h ? / C-h C-h）。"
+  (com-help-for-help))
+
+(define-user-command (describe-variable :name "Describe variable" :command-table global-table) ()
+  "用户入口：描述一个变量（C-h v）。"
+  (com-describe-variable))
+
+(define-user-command (describe-symbol :name "Describe symbol" :command-table global-table) ()
+  "用户入口：描述一个符号（C-h o）。"
+  (com-describe-symbol))
+
+(define-user-command (describe-key :name "Describe key" :command-table global-table) ()
+  "用户入口：描述一个按键绑定（C-h k）。"
+  (com-describe-key))
+
+(define-user-command (describe-key-briefly :name "Describe key briefly" :command-table global-table) ()
+  "用户入口：只在迷你缓冲报告按键绑定（C-h c）。"
+  (com-describe-key-briefly))
+
+(define-user-command (where-is :name "Where is command" :command-table global-table) ()
+  "用户入口：查一条命令绑在哪些键上（C-h w）。"
+  (com-where-is))
+
+(define-user-command (describe-bindings :name "Describe bindings" :command-table global-table) ()
+  "用户入口：列出当前缓冲区的按键（C-h b）。"
+  (com-describe-bindings))
+
+(define-user-command (view-lossage :name "View lossage" :command-table global-table) ()
+  "用户入口：查看最近的按键（C-h l）。"
+  (com-view-lossage))
+
+(define-user-command (apropos-command :name "Apropos commands" :command-table global-table) ()
+  "用户入口：按正则/子串找命令（C-h a）。"
+  (com-apropos-command))
+
+(define-user-command (apropos-symbols :name "Apropos" :command-table global-table) ()
+  "用户入口：按正则/子串找所有符号。"
+  (com-apropos))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 帮助缓冲区自己的按键：跟随、前后、链接、源码、退出
@@ -330,16 +373,22 @@
           (help-follow link)
           (mini:display-message "光标处没有链接。")))))
 
-(define-command (com-help-follow-link-at :name "Follow help link (mouse)"
+(define-internal-command (com-help-follow-link-at :name "Follow help link (mouse)"
                  :command-table global-table)
     ((link 'help-link :prompt "link"))
   "鼠标点帮助链接时走这条命令。"
   (with-help-errors (:label "跟随链接失败")
     (help-follow link)))
 
+(define-user-command (help-follow-link-at :name "Follow help link (mouse)"
+                 :command-table global-table)
+    ((link 'help-link :prompt "link"))
+  "用户入口：跟随帮助链接（鼠标 presentation）。"
+  (com-help-follow-link-at link))
+
 (eikonal.clim:define-presentation-to-command-translator
-    help-link->com-help-follow-link-at
-    (help-link com-help-follow-link-at global-table
+    help-link->help-follow-link-at
+    (help-link help-follow-link-at global-table
      :gesture :select :priority 1)
     (object)
   (list object))
@@ -541,17 +590,17 @@
 ;;; C-h 是 Emacs 的老前缀。`TBL:SET-KEY` 对多手势序列会自动建子表，所以这里直接写
 ;;; `C-h f` 这样的两段，不用另手造一张 help 前缀表。
 
-(tbl:set-key 'com-help-for-help 'global-table '((#\h :control) (#\h :control)))
-(tbl:set-key 'com-help-for-help 'global-table '((#\h :control) (#\?)))
-(tbl:set-key 'com-describe-function 'global-table '((#\h :control) (#\f)))
-(tbl:set-key 'com-describe-variable 'global-table '((#\h :control) (#\v)))
-(tbl:set-key 'com-describe-symbol 'global-table '((#\h :control) (#\o)))
-(tbl:set-key 'com-describe-key 'global-table '((#\h :control) (#\k)))
-(tbl:set-key 'com-describe-key-briefly 'global-table '((#\h :control) (#\c)))
-(tbl:set-key 'com-where-is 'global-table '((#\h :control) (#\w)))
-(tbl:set-key 'com-describe-bindings 'global-table '((#\h :control) (#\b)))
-(tbl:set-key 'com-view-lossage 'global-table '((#\h :control) (#\l)))
-(tbl:set-key 'com-apropos-command 'global-table '((#\h :control) (#\a)))
+(tbl:set-key 'help-for-help 'global-table '((#\h :control) (#\h :control)))
+(tbl:set-key 'help-for-help 'global-table '((#\h :control) (#\?)))
+(tbl:set-key 'describe-function 'global-table '((#\h :control) (#\f)))
+(tbl:set-key 'describe-variable 'global-table '((#\h :control) (#\v)))
+(tbl:set-key 'describe-symbol 'global-table '((#\h :control) (#\o)))
+(tbl:set-key 'describe-key 'global-table '((#\h :control) (#\k)))
+(tbl:set-key 'describe-key-briefly 'global-table '((#\h :control) (#\c)))
+(tbl:set-key 'where-is 'global-table '((#\h :control) (#\w)))
+(tbl:set-key 'describe-bindings 'global-table '((#\h :control) (#\b)))
+(tbl:set-key 'view-lossage 'global-table '((#\h :control) (#\l)))
+(tbl:set-key 'apropos-command 'global-table '((#\h :control) (#\a)))
 
 ;;; help-mode：Emacs help-mode 的那几个字母。
 (eikonal.editor.base:define-command (com-show-help-document
@@ -644,4 +693,4 @@
 (tbl:set-key 'com-help-forward 'help-table '((#\c :control) (#\f :control)))
 
 ;;; C-h m 走模式帮助：命令本身在 MODE.LISP（那里也保留没有帮助时的单行退路）。
-(tbl:set-key 'com-describe-mode 'global-table '((#\h :control) (#\m)))
+(tbl:set-key 'describe-mode 'global-table '((#\h :control) (#\m)))

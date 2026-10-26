@@ -178,20 +178,20 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
          (let ((disk (ignore-errors (file-write-date path))))
            (and disk (> disk known))))))
 
-(defun save-buffer (buffer &optional (frame eikonal.clim:*application-frame*))
+(defun save-buffer-file (buffer &optional (frame eikonal.clim:*application-frame*))
   "存 BUFFER：有文件就写回去；没有（或者那是个目录标签页）就问一个路径，当成另存。"
   ;; 聊天输入框那块缓冲区不是页面、也没有文件（见 chat.lisp）—— 人可能正把字打在那里
   ;; 时按了 C-x C-s，那不该变成「给这句话找一个文件存起来」。
   (when (eq buffer (frame-chat-input-buffer frame))
     (mini:display-message "那块是聊天输入框，不用存盘。")
-    (return-from save-buffer nil))
+    (return-from save-buffer-file nil))
   ;; 目录标签页是 AI 的锚点，正文只有一行路径：BUFFER-FILE 对它给 NIL，于是原来会掉进
   ;; 「另存为」——把那一行路径写进一个新文件，还顺手把标签页的 filepath 改成它，锚点跟
   ;; 着变了。C-x C-s 该说清楚这里没有内容可存。
   (let ((filepath (ignore-errors (buf:filepath buffer))))
     (when (and filepath (base:directory-pathname-p filepath))
       (mini:display-message "这是一个目录标签页（AI 的锚点），没有内容可存。")
-      (return-from save-buffer nil)))
+      (return-from save-buffer-file nil)))
   (let ((path (buffer-file buffer)))
     (if path
         (progn
@@ -204,7 +204,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
               (unless (and answer (string-equal (string-trim '(#\Space #\Tab) answer)
                                                 "yes"))
                 (mini:display-message "没有覆盖；C-x C-r 可重读磁盘版本")
-                (return-from save-buffer nil))))
+                (return-from save-buffer-file nil))))
           (write-buffer-to-path buffer path)
           (mini:display-message "已保存：~a" (namestring path)))
         (save-buffer-as buffer frame))))
@@ -228,7 +228,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
       (mini:display-message "已保存：~a" (namestring path))
       path)))
 
-(eikonal.editor.base:define-command (com-revert-buffer :name "Revert buffer from disk"
+(eikonal.editor.base:define-internal-command (com-revert-buffer :name "Revert buffer from disk"
                                           :command-table global-table) ()
   "把当前缓冲区的正文按盘上那份重读，丢掉未保存的修改。
 
@@ -245,7 +245,12 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
           (read-path-into-buffer buffer path)
           (mini:display-message "已从磁盘重读：~a" (namestring path))))))
 
-(tbl:set-key 'com-revert-buffer 'global-table '((#\x :control) (#\r :control)))
+(eikonal.editor.base:define-user-command (revert-buffer :name "Revert buffer from disk"
+                                                 :command-table global-table) ()
+  "用户入口：按盘上那份重读当前缓冲区。"
+  (com-revert-buffer))
+
+(tbl:set-key 'revert-buffer 'global-table '((#\x :control) (#\r :control)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 开
@@ -330,7 +335,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.editor.base:define-command (com-open-object :name "Open object" :command-table global-table) ()
+(eikonal.editor.base:define-internal-command (com-open-object :name "Open object" :command-table global-table) ()
   "问一条路径（目录或文件）打开成标签页：目录只当锚点，文件把正文读进来。
 
 它的 AI 接到右边的面板上（见 chat.lisp）。路径用 READ-MINIBUFFER-LINE 在迷你缓冲里读
@@ -342,7 +347,11 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
         (open-path (namestring path))
         (mini:display-message "没有输入路径，取消"))))
 
-(eikonal.editor.base:define-command (com-find-file :name "Find file" :command-table global-table) ()
+(eikonal.editor.base:define-user-command (open-object :name "Open object" :command-table global-table) ()
+  "用户入口：问一条路径（目录或文件）打开成标签页（C-M-o）。"
+  (com-open-object))
+
+(eikonal.editor.base:define-internal-command (com-find-file :name "Find file" :command-table global-table) ()
   "问一条路径，把文件读进来（C-x C-f）。目录也收 —— 它就开成锚点标签页。"
   (let* ((frame eikonal.clim:*application-frame*)
          (path (read-path-argument frame "Find file: ")))
@@ -350,13 +359,29 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
         (open-path (namestring path))
         (mini:display-message "没有输入路径，取消"))))
 
+(eikonal.editor.base:define-user-command (find-file :name "Find file"
+                                                       :command-table global-table) ()
+  "用户入口：问一条路径并打开文件（C-x C-f）。
+
+真正的交互仍在内部实现里；用户层只固定公开名字、M-x 名字和键绑定。
+"
+  (com-find-file))
+
 (define-buffer-command (com-save-buffer global-table :name "Save buffer") ()
   "把当前缓冲区存回它的文件；还没有文件（或那是个目录标签页）就问一个路径，当成另存。
 
 存不成的错误在这里接住：从命令里逃出去的错误会把窗口冻住（见 OPEN-PATH 里那段）。"
-  (handler-case (save-buffer buffer)
+  (handler-case (save-buffer-file buffer)
     (error (condition)
       (mini:display-message "存不了：~a" condition))))
+
+(register-internal-command 'com-save-buffer)
+
+(eikonal.editor.base:define-user-command (save-buffer :name "Save buffer"
+                                                       :command-table global-table)
+    (&key (buffer 'buffer :default (current-buffer)))
+  "用户入口：把当前缓冲区存回它的文件（C-x C-s）。"
+  (com-save-buffer buffer))
 
 (define-buffer-command (com-write-file global-table :name "Write file") ()
   "问一个路径把当前缓冲区存过去（另存为，C-x C-w）。"
@@ -364,16 +389,24 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     (error (condition)
       (mini:display-message "存不了：~a" condition))))
 
+(register-internal-command 'com-write-file)
+
+(eikonal.editor.base:define-user-command (write-file :name "Write file"
+                                                       :command-table global-table)
+    (&key (buffer 'buffer :default (current-buffer)))
+  "用户入口：把当前缓冲区另存为（C-x C-w）。"
+  (com-write-file buffer))
+
 ;;; C-x C-f 找文件、C-x C-s 保存、C-x C-w 另存为（Emacs 的老键），C-M-O 打开对象
 ;;; （老规矩：目录与文件同一个入口）。C-x 那一族是**两个手势**，所以直接用 TBL:SET-KEY
 ;;; 写整串（BIND-KEY 是给单手势用的）。
-(tbl:set-key 'com-find-file 'global-table '((#\x :control) (#\f :control)))
-(tbl:set-key 'com-save-buffer 'global-table '((#\x :control) (#\s :control)))
-(tbl:set-key 'com-write-file 'global-table '((#\x :control) (#\w :control)))
-(tbl:set-key 'com-open-object 'global-table '((#\o :control :meta)))
+(tbl:set-key 'find-file 'global-table '((#\x :control) (#\f :control)))
+(tbl:set-key 'save-buffer 'global-table '((#\x :control) (#\s :control)))
+(tbl:set-key 'write-file 'global-table '((#\x :control) (#\w :control)))
+(tbl:set-key 'open-object 'global-table '((#\o :control :meta)))
 
 
-(define-command (com-refresh-read-only
+(define-internal-command (com-refresh-read-only
                  :name "Re-check read-only from the file's permissions"
                  :command-table global-table) ()
   "文件权限在编辑器运行期间变化后，手动重新应用只读状态。"
@@ -384,3 +417,9 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
           (mini:display-message "只读：~:[否~;是~]"
                                 (base:buffer-read-only-p buffer)))
         (mini:display-message "没有当前缓冲区。"))))
+
+(define-user-command (refresh-read-only
+                      :name "Re-check read-only from the file's permissions"
+                      :command-table global-table) ()
+  "用户入口：文件权限变化后重新应用只读状态。"
+  (com-refresh-read-only))

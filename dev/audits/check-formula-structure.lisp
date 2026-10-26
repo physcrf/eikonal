@@ -111,6 +111,24 @@
 (check "焦点在分子"
        (equal (eikonal.math:formula-editor-current *formula*) '(+ a b)))
 
+;; 结构光标的 active 状态在 formula 对象上，但**能不能画**取决于当前视图的 point：
+;; 同一个对象被预览/帮助/另一个标签页画到时不能各亮一根。
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (cursor (eikonal.text.editing:point buffer)))
+  (eikonal.cluffer:insert-item cursor *formula*)
+  (eikonal.cluffer:insert-item cursor #\x)
+  (setf (eikonal.cluffer:cursor-position cursor) 0)
+  (check "公式在 point 上时结构光标可见"
+         (eikonal.math::formula-editor-visible-p *formula* buffer))
+  (setf (eikonal.cluffer:cursor-position cursor) 2)
+  (check "point 离开公式后结构光标失效"
+         (not (eikonal.math::formula-editor-visible-p *formula* buffer)))
+  ;; 点击公式聚焦时故意不移动文本光标：结构编辑器记住的目标也要能画。
+  (let ((eikonal.math::*active-structure-formula* *formula*)
+        (eikonal.math::*active-structure-buffer* buffer))
+    (check "点击聚焦后 point 不在公式上仍显示结构光标"
+           (eikonal.math::formula-editor-visible-p *formula* buffer))))
+
 (eikonal.math:formula-editor-focus *formula* nil)
 (eikonal.math:formula-editor-focus-first *formula*)
 (check "first 进入第一个参数"
@@ -206,6 +224,154 @@
 (check "退出后 active 为假、路径清空"
        (and (not (eikonal.math:formula-editor-active-p *formula*))
             (null (eikonal.math:formula-editor-path *formula*))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 源盒几何与像素命中：点击公式时要落在正确的那一格
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 这些数字全部来自排版引擎的盒，不是按比例猜的：分子盒的 baseline 必须高于
+;;; 分母，上标盒在 base 右侧且更高，矩阵第 0 行在第 1 行上方。命中测试在同一个
+;;; 坐标系里做（X 从左边缘、Y 从顶边），所以这几条一旦退化成近似值就会失败。
+
+(defparameter *cell-scale* 2/65536)
+
+(defun source-geometry (formula path)
+  (eikonal.math:formula-source-box (eikonal.math:formula-box formula) path))
+
+(defun source-center (formula path)
+  "The pixel center of PATH as (values x y), Y measured down from the formula top."
+  (multiple-value-bind (node x baseline) (source-geometry formula path)
+    (values (* *cell-scale* (+ x (/ (eikonal.math:formula-box-width node) 2)))
+            (- (* *cell-scale* (eikonal.typesetting:n-height
+                                (eikonal.math:formula-box formula)))
+               (* *cell-scale*
+                  (+ baseline
+                     (/ (- (eikonal.math:formula-box-depth node)
+                           (eikonal.math:formula-box-height node))
+                        2)))))))
+
+(defun hit-at (formula path)
+  (multiple-value-bind (x y) (source-center formula path)
+    (eikonal.math:formula-path-at-position formula x y)))
+
+(defparameter *cell-fraction*
+  (eikonal.math:make-math-formula '(frac (+ a b) c) :scale *cell-scale*))
+
+(multiple-value-bind (n0 x0 b0) (source-geometry *cell-fraction* '(0))
+  (declare (ignore n0))
+  (multiple-value-bind (n1 x1 b1) (source-geometry *cell-fraction* '(1))
+    (declare (ignore n1))
+    (check "分数分子盒在分母上方" (> b0 b1) (format nil "~a > ~a" b0 b1))
+    (check "分数分子/分母左缘对齐" (= x0 x1) (format nil "~a vs ~a" x0 x1))))
+
+(check "分子里的 a 命中 (0 0)" (equal (hit-at *cell-fraction* '(0 0)) '(0 0)))
+(check "分子里的 b 命中 (0 1)，不是整块分子"
+       (equal (hit-at *cell-fraction* '(0 1)) '(0 1)))
+(check "分母命中 (1)" (equal (hit-at *cell-fraction* '(1)) '(1)))
+
+(defparameter *cell-sup*
+  (eikonal.math:make-math-formula '(sup a 2) :scale *cell-scale*))
+(multiple-value-bind (n0 x0 b0) (source-geometry *cell-sup* '(0))
+  (declare (ignore n0))
+  (multiple-value-bind (n1 x1 b1) (source-geometry *cell-sup* '(1))
+    (declare (ignore n1))
+    (check "上标盒在 base 右侧" (> x1 x0) (format nil "~a > ~a" x1 x0))
+    (check "上标盒 baseline 更高" (> b1 b0) (format nil "~a > ~a" b1 b0))))
+(check "上标脚本命中 (1)" (equal (hit-at *cell-sup* '(1)) '(1)))
+
+(defparameter *cell-sub*
+  (eikonal.math:make-math-formula '(sub a i) :scale *cell-scale*))
+(multiple-value-bind (n0 x0 b0) (source-geometry *cell-sub* '(0))
+  (declare (ignore n0))
+  (multiple-value-bind (n1 x1 b1) (source-geometry *cell-sub* '(1))
+    (declare (ignore n1))
+    (check "下标盒在 base 右侧" (> x1 x0) (format nil "~a > ~a" x1 x0))
+    (check "下标盒 baseline 更低" (< b1 b0) (format nil "~a < ~a" b1 b0))))
+(check "下标脚本命中 (1)" (equal (hit-at *cell-sub* '(1)) '(1)))
+
+(defparameter *cell-sqrt*
+  (eikonal.math:make-math-formula '(sqrt x) :scale *cell-scale*))
+(multiple-value-bind (node x baseline) (source-geometry *cell-sqrt* '(0))
+  (declare (ignore node baseline))
+  (check "根号内容盒在根号右侧" (plusp x) (format nil "x=~a" x)))
+(check "根号内容命中 (0)" (equal (hit-at *cell-sqrt* '(0)) '(0)))
+
+(defparameter *cell-fence*
+  (eikonal.math:make-math-formula '(fence :paren x) :scale *cell-scale*))
+(multiple-value-bind (node x baseline) (source-geometry *cell-fence* '(1))
+  (declare (ignore node baseline))
+  (check "fence 内容盒在左括号右侧" (plusp x) (format nil "x=~a" x)))
+(check "fence 内容命中 (1)" (equal (hit-at *cell-fence* '(1)) '(1)))
+
+(defparameter *cell-matrix*
+  (eikonal.math:make-math-formula '(matrix (row a b) (row c d))
+                                  :scale *cell-scale*))
+(multiple-value-bind (n00 x00 b00) (source-geometry *cell-matrix* '(0 0))
+  (declare (ignore n00))
+  (multiple-value-bind (n01 x01 b01) (source-geometry *cell-matrix* '(0 1))
+    (declare (ignore n01))
+    (check "矩阵同一行的单元格横向递增" (< x00 x01) (format nil "~a < ~a" x00 x01))
+    (check "矩阵同一行的单元格同一 baseline" (= b00 b01))))
+(multiple-value-bind (n00 x00 b00) (source-geometry *cell-matrix* '(0 0))
+  (declare (ignore n00 x00))
+  (multiple-value-bind (n10 x10 b10) (source-geometry *cell-matrix* '(1 0))
+    (declare (ignore n10 x10))
+    (check "矩阵第 0 行在第 1 行上方" (> b00 b10) (format nil "~a > ~a" b00 b10))))
+(check "矩阵 (0 0) 命中 (0 0)" (equal (hit-at *cell-matrix* '(0 0)) '(0 0)))
+(check "矩阵 (1 1) 命中 (1 1)" (equal (hit-at *cell-matrix* '(1 1)) '(1 1)))
+
+(defparameter *cell-list*
+  (eikonal.math:make-math-formula '(list a b) :scale *cell-scale*))
+(check "list 第二项命中 (1)" (equal (hit-at *cell-list* '(1)) '(1)))
+
+(defparameter *cell-untagged*
+  (eikonal.math:make-math-formula '(operator "sin" x) :scale *cell-scale*))
+(check "没有源盒的结构回落到根"
+       (null (eikonal.math:formula-path-at-position *cell-untagged* 5 10)))
+(check "公式外部的点回落到根"
+       (null (eikonal.math:formula-path-at-position *cell-fraction* -10 10)))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 直接键入的简单中缀：字符流 -> 表达式
+;;; ---------------------------------------------------------------------------
+
+(defparameter *typed-package* (find-package :cl-user))
+(defun typed (string)
+  (eikonal.math::formula-parse-typed-string string *typed-package*))
+
+(check "a+b 解析成加法" (equal (typed "a+b") '(+ a b)) (format nil "~s" (typed "a+b")))
+(check "乘除优先级：a+b*c"
+       (equal (typed "a+b*c") '(+ a (* b c)))
+       (format nil "~s" (typed "a+b*c")))
+(check "x^2 解析成上标" (equal (typed "x^2") '(sup x 2)) (format nil "~s" (typed "x^2")))
+(check "x_1 解析成下标" (equal (typed "x_1") '(sub x 1)) (format nil "~s" (typed "x_1")))
+(check "a/b 解析成分数" (equal (typed "a/b") '(frac a b)) (format nil "~s" (typed "a/b")))
+(check "括号解析成 fence"
+       (equal (typed "(a+b)") '(fence :paren (+ a b)))
+       (format nil "~s" (typed "(a+b)")))
+(check "多字母名字是 text" (equal (typed "sin") '(text "sin")) (format nil "~s" (typed "sin")))
+(check "不完整的 a+ 不解析" (null (typed "a+")) (format nil "~s" (typed "a+")))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. object edit：simple-document 的通用 undo/redo
+;;; ---------------------------------------------------------------------------
+;;; 缓冲区那条路由 document-adapter 单独分派；这里验 document 协议本身也能
+;;; 走同一套 revert/redo 闭包。
+
+(let* ((state (list :before))
+       (document (eikonal.document:make-simple-document
+                  :nodes (list (eikonal.document:make-text-run "x")))))
+  (eikonal.document:with-document-transaction (document)
+    (eikonal.document:note-document-object-edit
+     document
+     (lambda () (setf (first state) :before))
+     (lambda () (setf (first state) :after)))
+    (setf (first state) :after))
+  (check "object edit 进 simple-document 事务" (eq (first state) :after))
+  (eikonal.document:document-undo document)
+  (check "simple-document undo 调 revert 闭包" (eq (first state) :before))
+  (eikonal.document:document-redo document)
+  (check "simple-document redo 调 redo 闭包" (eq (first state) :after)))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

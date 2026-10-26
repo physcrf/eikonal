@@ -64,18 +64,18 @@ frame 的树之后才有 frame——调用者装好树再 attach。"
   (if (typep rack 'eikonal.clim:vrack-pane) :vertical :horizontal))
 
 (defun layout-frame-with-current-size (frame)
-  "重新布局 FRAME。
+  "按 FRAME 当前尺寸重排一次，**不碰窗口大小**。
 
 CLIM 的 LAYOUT-FRAME 是 (frame &optional width height)：要么都不给（按 frame 自己的
 大小），要么两个都给。
 
-**尺寸必须和上一次不同，否则 CLIM 认为没有变化**——它在有尺寸时会先把 frame 的大小
-设成给定值，发现一样就直接返回，布局引擎于是不跑。所以这里先给一个不同的尺寸逼它真排
-一次，再用真实尺寸排一次。"
-  (let* ((sheet (eikonal.clim:frame-top-level-sheet frame))
-         (width (eikonal.clim:bounding-rectangle-width sheet))
-         (height (eikonal.clim:bounding-rectangle-height sheet)))
-    (eikonal.clim:layout-frame frame (1+ width) height)
+**不要再用「先按 (1+ 宽) 排一次、再按原宽排一次」那一手**：CLIM 的 `%LAYOUT-SHEET`
+在尺寸没变时走的是 `ALLOCATE-SPACE`，而这棵树里 box/rack 的 allocate-space 会
+逐级 `LAYOUT-CHILD`（见 CLIM 的 PANES/COMPOSITION.LISP），同尺寸也会真重排。
+旧注释说的「尺寸一样就直接返回、布局引擎不跑」在当前 fork 上不成立 —— 实测把
+宽度 +1 再改回来，每次都真的触发两条 `SDL_SetWindowSize`（1600→1601→1600），
+平铺窗口管理器还会跟着回弹。"
+  (multiple-value-bind (width height) (frame-window-dimensions frame)
     (eikonal.clim:layout-frame frame width height)))
 
 ;;; 上下分界单独一个类，就是为了**认得出它**：只剩一块窗格时要把它摘掉
@@ -188,64 +188,89 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
 重设一遍 —— 这一记 CHANGE-SPACE-REQUIREMENTS 会逐级往上清掉各层的尺寸缓存，并触发一次
 按**当前**尺寸的布局。
 
+宽度本身由 WINDOW-COLUMN-WIDTHS 算（和 PLACE-WINDOWS、PRESENT-WINDOW 同一份），
+窗口窄到放不下两块时编辑区宽 0、聊天列最多整幅，不会再算出负宽度。
+
 聊天列藏起来时（EDITOR 里按 Escape）宽度是 0；编辑区随之铺满整幅，分界线和左段 info
 也一起收成 0。编辑区藏起来时反过来：聊天列整幅、编辑区 0。"
-  (let* ((chat-visible (frame-chat-visible-p frame))
-         (editor-visible (frame-editor-visible-p frame))
-         (chat-width (cond ((not chat-visible) 0)
-                           (editor-visible *chat-panel-width*)
-                           (t width)))
-         (separator-width (if (and chat-visible editor-visible)
-                              +panel-separator-width+
-                              0))
-         (editor-width (if editor-visible
-                           (- width chat-width separator-width)
-                           0))
-         (chat-info-height (if chat-visible *bottom-bar-height* 0))
-         (editor-info-height (if editor-visible *bottom-bar-height* 0))
-         (info-separator-height (if (and chat-visible editor-visible)
-                                    *bottom-bar-height*
-                                    0))
-         (chat (frame-chat-rack frame))
-         (ai-status (frame-ai-status-bar frame))
-         (separator (frame-panel-separator frame))
-         (chat-info (frame-chat-info frame))
-         (editor-info (frame-editor-info frame))
-         (info-separator (frame-info-separator frame)))
-    (when chat
-      (eikonal.clim:change-space-requirements
-       chat :width chat-width :min-width chat-width :max-width chat-width))
-    (when ai-status
-      (eikonal.clim:change-space-requirements
-       ai-status :width chat-width :min-width chat-width :max-width chat-width))
-    (when chat-info
-      (eikonal.clim:change-space-requirements
-       chat-info :width chat-width :min-width chat-width :max-width chat-width
-       :height chat-info-height :min-height chat-info-height
-       :max-height chat-info-height))
-    (when info-separator
-      (eikonal.clim:change-space-requirements
-       info-separator :width separator-width :min-width separator-width
-       :max-width separator-width
-       :height info-separator-height :min-height info-separator-height
-       :max-height info-separator-height))
-    (when editor-info
-      (eikonal.clim:change-space-requirements
-       editor-info :width editor-width :min-width editor-width
-       :max-width editor-width
-       :height editor-info-height :min-height editor-info-height
-       :max-height editor-info-height))
-    (when separator
-      (multiple-value-bind (frame-width frame-height)
-          (frame-window-dimensions frame)
-        (declare (ignore frame-width))
-        (let ((separator-height
-                (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+  (let ((chat-visible (frame-chat-visible-p frame))
+        (editor-visible (frame-editor-visible-p frame)))
+    (multiple-value-bind (chat-width separator-width editor-width)
+        (window-column-widths width chat-visible editor-visible
+                              (frame-help-full-window-p frame))
+      (let* ((chat-width-changed
+               (and (plusp chat-width)
+                    (not (eql chat-width (frame-chat-content-width frame)))))
+             (chat-info-height (if chat-visible *bottom-bar-height* 0))
+             (editor-info-height (if editor-visible *bottom-bar-height* 0))
+             (info-separator-height (if (and chat-visible editor-visible)
+                                        *bottom-bar-height*
+                                        0))
+             (chat (frame-chat-rack frame))
+             (ai-status (frame-ai-status-bar frame))
+             (slot (frame-chat-slot frame))
+             (rack (frame-split-rack frame))
+             (separator (frame-panel-separator frame))
+             (chat-info (frame-chat-info frame))
+             (chat-info-slot (frame-chat-info-slot frame))
+             (editor-info (frame-editor-info frame))
+             (editor-info-slot (frame-editor-info-slot frame))
+             (info-separator (frame-info-separator frame)))
+        ;; 槽的宽度就是布局里聊天列占的地方；0 宽时它裁剪里面的聊天列。
+        (when slot
           (eikonal.clim:change-space-requirements
-           separator :width separator-width :min-width separator-width
+           slot :width chat-width :min-width chat-width :max-width chat-width))
+        ;; 聊天 rack / ai-status 只在**宽度真的变了**时改：同宽也调
+        ;; CHANGE-SPACE-REQUIREMENTS 会清掉缓存，白做一次组合/重排。
+        ;; 0 宽时保持自然宽，槽 0 宽裁剪（见 CLIPPING-SLOT-PANE）。
+        (when (and chat chat-width-changed)
+          (setf (frame-chat-content-width frame) chat-width)
+          (eikonal.clim:change-space-requirements
+           chat :width chat-width :min-width chat-width :max-width chat-width))
+        ;; 编辑区 rack 也要显式给宽：它的孩子（文本窗格）有最小宽，光把 region 设 0
+        ;; 挡不住布局按孩子的最小宽重新撑开（实测窄窗口下 rack 又变成 290 宽）。
+        (when rack
+          (eikonal.clim:change-space-requirements
+           rack :width editor-width :min-width editor-width :max-width editor-width))
+        (when (and ai-status chat-width-changed)
+          (eikonal.clim:change-space-requirements
+           ai-status :width chat-width :min-width chat-width :max-width chat-width))
+        (when chat-info
+          (eikonal.clim:change-space-requirements
+           chat-info :width chat-width :min-width chat-width :max-width chat-width
+           :height chat-info-height :min-height chat-info-height
+           :max-height chat-info-height))
+        (when chat-info-slot
+          (eikonal.clim:change-space-requirements
+           chat-info-slot :width chat-width :min-width chat-width
+           :max-width chat-width))
+        (when info-separator
+          (eikonal.clim:change-space-requirements
+           info-separator :width separator-width :min-width separator-width
            :max-width separator-width
-           :height separator-height :min-height separator-height
-           :max-height separator-height))))))
+           :height info-separator-height :min-height info-separator-height
+           :max-height info-separator-height))
+        (when editor-info
+          (eikonal.clim:change-space-requirements
+           editor-info :width editor-width :min-width editor-width
+           :max-width editor-width
+           :height editor-info-height :min-height editor-info-height
+           :max-height editor-info-height))
+        (when editor-info-slot
+          (eikonal.clim:change-space-requirements
+           editor-info-slot :width editor-width :min-width editor-width
+           :max-width editor-width))
+        (when separator
+          (multiple-value-bind (frame-width frame-height)
+              (frame-window-dimensions frame)
+            (declare (ignore frame-width))
+            (let ((separator-height
+                    (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+              (eikonal.clim:change-space-requirements
+               separator :width separator-width :min-width separator-width
+               :max-width separator-width
+               :height separator-height :min-height separator-height
+               :max-height separator-height))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 缩放去抖
@@ -274,12 +299,10 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
   "窗口被窗口管理器缩放：按新尺寸重设面板宽，再重画各窗格（见 SYNC-PANE-WIDTHS /
 REFRESH-PANE-CONTENTS）。
 
-**不走 LAYOUT-AFTER-CHANGE 那一套**（它会先用「(1+ 宽)」逼一次重排）：那条路会把顶层
-sheet 的区域先改成「宽 + 1」，而顶层 sheet 是**有镜像**的，区域一变就 SET-MIRROR-GEOMETRY
-—— 也就是真的去把窗口缩放一下（这棵树的 LAYOUT-FRAME-WITH-CURRENT-SIZE 注释说的手法）。
-缩放事件里本来绑着防这个的开关，但只在事件方法体内有效，这里早已出界。改尺寸要求本身
-则会引起一次按**当前尺寸**的布局（%LAYOUT-SHEET 发现尺寸没变，走 ALLOCATE-SPACE，不动
-顶层区域），不会踩到那条路。
+**不走 LAYOUT-AFTER-CHANGE 那一套**：那条路会整帧重排（LAYOUT-FRAME +
+PLACE-WINDOWS）再把各文本窗格重放一遍；拖动窗口时每个像素一条配置事件，追不上。
+这里尺寸变了只做便宜的 SYNC-PANE-WIDTHS（它本身就会引起一次按**当前尺寸**的
+ALLOCATE-SPACE），昂贵的 REFRESH-PANE-CONTENTS 交给去抖定时器。
 
 尺寸没变就不动：窗口管理器拖动窗口时每条像素都送一个配置事件（:MOVED / :SIZE-CHANGED），
 每次重排 + 重放文本会明显拖慢拖动。尺寸变了也只做便宜的 SYNC-PANE-WIDTHS，昂贵的
@@ -302,80 +325,51 @@ REFRESH-PANE-CONTENTS 交给 +WINDOW-RESIZE-DEBOUNCE-DELAY+ 之后的定时器�
             (refresh-pane-contents frame))))))
 
 (defun place-help-info-rows (frame chat-width editor-width separator-width)
-  "按帮助整窗模式摆底部 info 行（聊天 info / 分隔 / 编辑 info）。"
+  "按帮助整窗模式摆底部 info 行（聊天 info / 分隔 / 编辑 info 的**槽**）。"
   (let ((height *bottom-bar-height*))
-    (when (frame-chat-info frame)
-      (setf (eikonal.clim:sheet-region (frame-chat-info frame))
+    (when (frame-chat-info-slot frame)
+      (setf (eikonal.clim:sheet-region (frame-chat-info-slot frame))
             (eikonal.clim:make-rectangle* 0 0 chat-width height)
-            (eikonal.clim:sheet-transformation (frame-chat-info frame))
+            (eikonal.clim:sheet-transformation (frame-chat-info-slot frame))
             (eikonal.clim:make-translation-transformation 0 0)))
     (when (frame-info-separator frame)
       (setf (eikonal.clim:sheet-region (frame-info-separator frame))
             (eikonal.clim:make-rectangle* 0 0 separator-width height)
             (eikonal.clim:sheet-transformation (frame-info-separator frame))
             (eikonal.clim:make-translation-transformation chat-width 0)))
-    (when (frame-editor-info frame)
-      (setf (eikonal.clim:sheet-region (frame-editor-info frame))
+    (when (frame-editor-info-slot frame)
+      (setf (eikonal.clim:sheet-region (frame-editor-info-slot frame))
             (eikonal.clim:make-rectangle* 0 0 editor-width height)
-            (eikonal.clim:sheet-transformation (frame-editor-info frame))
+            (eikonal.clim:sheet-transformation (frame-editor-info-slot frame))
             (eikonal.clim:make-translation-transformation
              (+ chat-width separator-width) 0)))))
 
 (defun place-help-full-window (frame)
-  "帮助页整窗：聊天列留在树里，但 sheet 区域压成 0；编辑区铺满。
+  "帮助页整窗：聊天列槽压成 0 宽（child 保持自然宽、被裁剪），编辑区铺满。
 
-**不 DISOWN 聊天列**：SET-CHAT-VISIBLE 的拆/接树 + SYNC-PANE-WIDTHS 一次要 500ms
-左右（用户 2026-10-25 报的 q 卡顿）。这里只改几何，聊天列的子窗格保持原来的 1600 宽，
-q 还原时不用重新布局/分析。"
+**不 DISOWN 聊天列**：拆/接树 + 重排要 ~400ms（用户 2026-10-25 报的 q 卡顿）。
+这里靠 CHAT-SLOT-PANE：槽 0 宽、里面的聊天列保持原宽，q 时只把槽改回原宽，
+不用重排正文。"
   (setf (frame-help-full-window-p frame) t
         (frame-editor-visible-p frame) t
         (frame-chat-visible-p frame) t)
   (multiple-value-bind (width height) (frame-window-dimensions frame)
-    (let ((scroll-height (- height (* 2 *bottom-bar-height*))))
-      (when (frame-chat-rack frame)
-        (setf (eikonal.clim:sheet-region (frame-chat-rack frame))
-              (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
-              (eikonal.clim:sheet-transformation (frame-chat-rack frame))
-              (eikonal.clim:make-translation-transformation 0 0)))
-      (when (frame-panel-separator frame)
-        (setf (eikonal.clim:sheet-region (frame-panel-separator frame))
-              (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
-              (eikonal.clim:sheet-transformation (frame-panel-separator frame))
-              (eikonal.clim:make-translation-transformation 0 0)))
-      (let ((rack (frame-split-rack frame)))
-        (when rack
-          (setf (eikonal.clim:sheet-region rack)
-                (eikonal.clim:make-rectangle* 0 0 width scroll-height)
-                (eikonal.clim:sheet-transformation rack)
-                (eikonal.clim:make-translation-transformation 0 0))))
-      (place-help-info-rows frame 0 width 0)))
-  ;; 递归把编辑区里的文本窗格也铺到整幅。
-  (place-windows frame))
+    (declare (ignore height))
+    ;; sync 会按 help 模式把槽设 0、编辑区整幅（space requirement 先对齐）。
+    (sync-pane-widths frame width)
+    (place-windows frame)
+    (place-help-info-rows frame 0 width 0)))
 
 (defun place-help-restore-chat (frame)
-  "帮助页关掉：几何上直接回到「聊天面板铺满整窗」，不拆/接窗格树。"
+  "帮助页关掉：槽改回整幅、编辑区 0；聊天正文不重排。"
   (setf (frame-help-full-window-p frame) nil
         (frame-editor-visible-p frame) nil
         (frame-chat-visible-p frame) t)
   (multiple-value-bind (width height) (frame-window-dimensions frame)
-    (let ((scroll-height (- height (* 2 *bottom-bar-height*))))
-      (when (frame-chat-rack frame)
-        (setf (eikonal.clim:sheet-region (frame-chat-rack frame))
-              (eikonal.clim:make-rectangle* 0 0 width scroll-height)
-              (eikonal.clim:sheet-transformation (frame-chat-rack frame))
-              (eikonal.clim:make-translation-transformation 0 0)))
-      (when (frame-panel-separator frame)
-        (setf (eikonal.clim:sheet-region (frame-panel-separator frame))
-              (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
-              (eikonal.clim:sheet-transformation (frame-panel-separator frame))
-              (eikonal.clim:make-translation-transformation 0 0)))
-      (let ((rack (frame-split-rack frame)))
-        (when rack
-          (setf (eikonal.clim:sheet-region rack)
-                (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
-                (eikonal.clim:sheet-transformation rack)
-                (eikonal.clim:make-translation-transformation 0 0))))
-      (place-help-info-rows frame width 0 0))))
+    (declare (ignore height))
+    (sync-pane-widths frame width)
+    (place-windows frame)
+    (place-help-info-rows frame width 0 0)))
 
 (defun place-windows (frame)
   "手工把各窗格分组摆成等分，**嵌套的也递归摆**。
@@ -422,11 +416,13 @@ X 空出左边的聊天面板）。"
             (help-full (frame-help-full-window-p frame)))
         (when (and rack help-full)
           (let ((scroll-height (- window-height (* 2 *bottom-bar-height*))))
-            (when (frame-chat-rack frame)
-              (setf (eikonal.clim:sheet-region (frame-chat-rack frame))
-                    (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
-                    (eikonal.clim:sheet-transformation (frame-chat-rack frame))
-                    (eikonal.clim:make-translation-transformation 0 0)))
+            ;; 聊天列槽压 0；里面的聊天列保持自然宽（CHAT-SLOT-PANE 的 allocate）。
+            (let ((slot (frame-chat-slot frame)))
+              (when slot
+                (setf (eikonal.clim:sheet-region slot)
+                      (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
+                      (eikonal.clim:sheet-transformation slot)
+                      (eikonal.clim:make-translation-transformation 0 0))))
             (when (frame-panel-separator frame)
               (setf (eikonal.clim:sheet-region (frame-panel-separator frame))
                     (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
@@ -451,48 +447,52 @@ X 空出左边的聊天面板）。"
           ;;
           ;; **尺寸按实际窗口算，不用常量**：窗口被缩放之后 *WINDOW-WIDTH* /
           ;; *WINDOW-SCROLL-HEIGHT* 都是旧值（见 FRAME-WINDOW-DIMENSIONS）。
-          (let* ((chat-width (cond ((not chat-visible) 0)
-                                   (visible *chat-panel-width*)
-                                   (t window-width)))
-                 (separator-width (if (and chat-visible visible)
-                                      +panel-separator-width+
-                                      0))
-                 ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶。
-                 (scroll-height (- window-height (* 2 *bottom-bar-height*))))
-            (let ((separator (frame-panel-separator frame)))
-              (when separator
-                (setf (eikonal.clim:sheet-region separator)
-                      (eikonal.clim:make-rectangle* 0 0 separator-width scroll-height)
-                      (eikonal.clim:sheet-transformation separator)
-                      (eikonal.clim:make-translation-transformation
-                       chat-width 0))))
-            (setf (eikonal.clim:sheet-transformation rack)
-                  (eikonal.clim:make-translation-transformation
-                   (+ chat-width separator-width) 0))
-            (place rack
-                   (if visible (- window-width chat-width separator-width) 0)
-                   scroll-height)))))))
+          ;; 宽度和 SYNC-PANE-WIDTHS / PRESENT-WINDOW 共用同一份（WINDOW-COLUMN-WIDTHS）：
+          ;; 窗口窄到放不下两块时编辑区宽 0，rack 贴着窗口右缘，不会伸出窗口。
+          (multiple-value-bind (chat-width separator-width editor-width)
+              (window-column-widths window-width chat-visible visible)
+            ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶。
+            (let ((scroll-height (- window-height (* 2 *bottom-bar-height*))))
+              (let ((separator (frame-panel-separator frame)))
+                (when separator
+                  (setf (eikonal.clim:sheet-region separator)
+                        (eikonal.clim:make-rectangle* 0 0 separator-width scroll-height)
+                        (eikonal.clim:sheet-transformation separator)
+                        (eikonal.clim:make-translation-transformation
+                         chat-width 0))))
+              (setf (eikonal.clim:sheet-transformation rack)
+                    (eikonal.clim:make-translation-transformation
+                     (+ chat-width separator-width) 0))
+              (place rack editor-width scroll-height))))))))
 
 (defun chat-layout-rows (frame)
-  "聊天列、主行、底部 info 行的句柄。
+  "聊天列槽、主行、底部 info 行的句柄。
 
-`chat-layout-column` 是聊天 rack 本身；收起后它没有 parent，所以主行和 info 行的句柄
-必须在**还挂着的时候**记到 frame 槽里，不能每次现找。"
+`chat-layout-column` 现在是聊天列外面那个**视口槽**（CHAT-SLOT-PANE）：拆/接树拆的是槽，
+槽里面的聊天列（ai-status + 聊天 rack）保持不动。收起后槽没有 parent，所以主行和 info
+行的句柄必须在**还挂着的时候**记到 frame 槽里，不能每次现找。"
   (let* ((chat (frame-chat-rack frame))
          (column (or (and chat (eikonal.clim:sheet-parent chat))
                      (frame-chat-layout-column frame)))
-         (main (or (and column (eikonal.clim:sheet-parent column))
+         (slot (cond ((typep column 'clipping-slot-pane) column)
+                     ((and column
+                           (typep (eikonal.clim:sheet-parent column) 'clipping-slot-pane))
+                      (eikonal.clim:sheet-parent column))
+                     (t (frame-chat-slot frame))))
+         (main (or (and slot (eikonal.clim:sheet-parent slot))
                    (frame-chat-layout-main frame)))
-         (chat-info (frame-chat-info frame))
-         (info-row (or (and chat-info (eikonal.clim:sheet-parent chat-info))
+         (chat-info-slot (frame-chat-info-slot frame))
+         (info-row (or (and chat-info-slot
+                            (eikonal.clim:sheet-parent chat-info-slot))
                        (frame-chat-layout-info-row frame))))
-    (when column
-      (setf (frame-chat-layout-column frame) column))
+    (when slot
+      (setf (frame-chat-slot frame) slot
+            (frame-chat-layout-column frame) slot))
     (when main
       (setf (frame-chat-layout-main frame) main))
     (when info-row
       (setf (frame-chat-layout-info-row frame) info-row))
-    (values main column info-row)))
+    (values main slot info-row)))
 
 (defun detach-chat-column (frame)
   "把聊天列和左段 info 从 pane 树里摘下来；编辑区因此真的从 x=0 铺满。
@@ -505,7 +505,7 @@ X 空出左边的聊天面板）。"
     (let ((column-parent (and column (eikonal.clim:sheet-parent column))))
       (when (and column column-parent)
         (eikonal.clim:sheet-disown-child column-parent column)))
-    (dolist (pane (list (frame-chat-info frame) (frame-info-separator frame)))
+    (dolist (pane (list (frame-chat-info-slot frame) (frame-info-separator frame)))
       (when (and pane info-row (eq (eikonal.clim:sheet-parent pane) info-row))
         (eikonal.clim:sheet-disown-child info-row pane)))))
 
@@ -525,9 +525,9 @@ X 空出左边的聊天面板）。"
     (when info-row
       (dolist (child (copy-list (eikonal.clim:sheet-children info-row)))
         (eikonal.clim:sheet-disown-child info-row child))
-      (dolist (pane (list (frame-chat-info frame)
+      (dolist (pane (list (frame-chat-info-slot frame)
                           (frame-info-separator frame)
-                          (frame-editor-info frame)))
+                          (frame-editor-info-slot frame)))
         (when pane
           (eikonal.clim:sheet-adopt-child info-row pane))))))
 
@@ -562,7 +562,13 @@ X 空出左边的聊天面板）。"
 又变成 1600 宽（见 SYNC-PANE-WIDTHS）。
 
 **顺带把字交给对的一方**：藏起来时 PRESENT-WINDOW 本来就落到聊天输入框（见 GUI.LISP 的
-FRAME:PRESENT-WINDOW），显回来时把「字在输入框里」那个开关清掉，字交回编辑器。"
+FRAME:PRESENT-WINDOW），显回来时把「字在聊天里」的两个焦点开关（输入框 / 输出面板）
+都清掉，字交回编辑器。
+
+**两个都要清**：只清 CHAT-INPUT-ACTIVE 的话，焦点在输出面板时按 C-x e / C-x b
+会得到「编辑区出来了、命令表仍是 CHAT-TRANSCRIPT-TABLE、编辑窗格也不画光标」——
+面板那条焦点优先级更高（见 GUI.LISP 的 FIND-APPLICABLE-COMMAND-TABLE 与
+CARET-SHOWN-P），于是字继续被面板吞掉。"
   ;; 只剩编辑区时再把它收起来就整窗空白了：这时把聊天列放回来，变成「只聊天」。
   (when (and (not visible) (not (frame-chat-visible-p frame)))
     (setf (frame-chat-visible-p frame) t)
@@ -571,7 +577,8 @@ FRAME:PRESENT-WINDOW），显回来时把「字在输入框里」那个开关清
   (multiple-value-bind (width) (frame-window-dimensions frame)
     (sync-pane-widths frame width))
   (when visible
-    (setf (frame-chat-input-active frame) nil))
+    (setf (frame-chat-input-active frame) nil
+          (frame-chat-transcript-active frame) nil))
   (layout-after-change frame :refresh-panes refresh-panes)
   ;; 顶栏的显示内容也跟着编辑区开合变（展开时只留身份，见 AI-STATUS-BAR.LISP）；
   ;; 布局那一趟已经整帧重画过，这里再显式刷一下，免得增量重画把顶栏漏掉。
@@ -654,7 +661,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
     (eikonal.clim:sheet-adopt-child parent new)
     (eikonal.clim:reorder-sheets parent order)))
 
-(defun split-window (&optional (frame eikonal.clim:*application-frame*)
+(defun split-window-in-frame (&optional (frame eikonal.clim:*application-frame*)
                        (direction :horizontal)
                        ;; EDITOR-WINDOW，不是 PRESENT-WINDOW：字交给聊天输入框时后者指的
                        ;; 是输入框，照着它分就把面板底下那个框分成两块了（见 GUI.LISP）。
@@ -710,7 +717,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
               do (setf kid (find-if #'contains-p (eikonal.clim:sheet-children kid))))
         kid))))
 
-(defun delete-window (&optional (frame eikonal.clim:*application-frame*)
+(defun delete-window-in-frame (&optional (frame eikonal.clim:*application-frame*)
                         (window (editor-window frame)))
   "关掉 WINDOW；只剩一块时不动。"
   (let ((windows (frame:windows frame)))
@@ -727,52 +734,76 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
         (layout-after-change frame)
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
 
-(defun delete-other-windows (&optional (frame eikonal.clim:*application-frame*)
+(defun delete-other-windows-in-frame (&optional (frame eikonal.clim:*application-frame*)
                                (window (editor-window frame)))
   "只留 WINDOW，别的都关掉。"
   (dolist (other (frame:windows frame))
     (unless (eq other window)
-      (delete-window frame other)))
+      (delete-window-in-frame frame other)))
   window)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令与按键
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.editor.base:define-command (com-split-window :name "Split window" :command-table eikonal)
+(eikonal.editor.base:define-internal-command (com-split-window :name "Split window" :command-table eikonal)
     ((direction 'keyword :default :horizontal :prompt "direction"))
   "把当前窗格一分为二（:horizontal 并排，:vertical 上下）。"
-  (split-window eikonal.clim:*application-frame* direction))
+  (split-window-in-frame eikonal.clim:*application-frame* direction))
 
-(eikonal.editor.base:define-command (com-delete-window :name "Delete window" :command-table eikonal) ()
+(eikonal.editor.base:define-internal-command (com-delete-window :name "Delete window" :command-table eikonal) ()
   "关掉当前窗格（只剩一块时不动）。"
-  (delete-window eikonal.clim:*application-frame*))
+  (delete-window-in-frame eikonal.clim:*application-frame*))
 
-(eikonal.editor.base:define-command (com-delete-other-windows :name "Delete other windows"
+(eikonal.editor.base:define-internal-command (com-delete-other-windows :name "Delete other windows"
                                                :command-table eikonal) ()
   "只留当前窗格。"
-  (delete-other-windows eikonal.clim:*application-frame*))
+  (delete-other-windows-in-frame eikonal.clim:*application-frame*))
+
+(eikonal.editor.base:define-user-command (split-window :name "Split window" :command-table eikonal)
+    ((direction 'keyword :default :horizontal :prompt "direction"))
+  "用户入口：把当前窗格一分为二（C-M-3 并排 / C-M-2 上下）。"
+  (com-split-window direction))
+
+(eikonal.editor.base:define-user-command (delete-window :name "Delete window" :command-table eikonal) ()
+  "用户入口：关掉当前窗格（C-M-0）。"
+  (com-delete-window))
+
+(eikonal.editor.base:define-user-command (delete-other-windows :name "Delete other windows"
+                                               :command-table eikonal) ()
+  "用户入口：只留当前窗格（C-M-1）。"
+  (com-delete-other-windows))
 
 ;;; C-M-2 上下分、C-M-3 左右分、C-M-0 关掉、C-M-1 只留一个（数字键那套是字号，
 ;;; 这里是 Meta 组合，不冲突）。
-(bind-key 'global-table '(#\2 :control :meta) 'com-split-window :direction :vertical)
-(bind-key 'global-table '(#\3 :control :meta) 'com-split-window :direction :horizontal)
-(bind-key 'global-table '(#\0 :control :meta) 'com-delete-window)
-(bind-key 'global-table '(#\1 :control :meta) 'com-delete-other-windows)
+(bind-key 'global-table '(#\2 :control :meta) 'split-window :direction :vertical)
+(bind-key 'global-table '(#\3 :control :meta) 'split-window :direction :horizontal)
+(bind-key 'global-table '(#\0 :control :meta) 'delete-window)
+(bind-key 'global-table '(#\1 :control :meta) 'delete-other-windows)
 
 ;;; C-x e：开/关右侧编辑区。**开窗默认是关**（只留聊天面板，见 FRAME 的 EDITOR-VISIBLE-P
 ;;; 与 SET-EDITOR-VISIBLE）。C-x 一族是文件那几条（C-x C-f / C-x C-s / C-x C-w /
 ;;; C-x C-x），C-x e 空着。
-(eikonal.editor.base:define-command (com-toggle-editor :name "Toggle the editor area"
+(eikonal.editor.base:define-internal-command (com-toggle-editor :name "Toggle the editor area"
                                         :command-table global-table) ()
   "开/关右侧编辑区：关掉时聊天面板铺满整幅（开窗默认就是关）。"
-  (let ((frame eikonal.clim:*application-frame*))
-    (set-editor-visible frame (not (frame-editor-visible-p frame)))
-    (mini:display-message "~a" (if (frame-editor-visible-p frame)
-                                   "编辑区：开"
-                                   "编辑区：关（C-x e 再开）"))))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (visible (not (frame-editor-visible-p frame))))
+    (set-editor-visible frame visible)
+    (mini:display-message
+     "~a"
+     (cond ((not visible) "编辑区：关（C-x e 再开）")
+           ;; 窗口窄到编辑区只剩 0 宽：焦点会落回聊天输入框（见
+           ;; EDITOR-AREA-VISIBLE-P），这里明说一句，免得看起来像按键没反应。
+           ((editor-area-visible-p frame) "编辑区：开")
+           (t "编辑区：放不下——先拉宽窗口")))))
 
-(tbl:set-key 'com-toggle-editor 'global-table '((#\x :control) (#\e)))
+(eikonal.editor.base:define-user-command (toggle-editor :name "Toggle the editor area"
+                                               :command-table eikonal.editor.base::global-table) ()
+  "用户入口：开/关右侧编辑区（C-x e）。"
+  (com-toggle-editor))
+
+(tbl:set-key 'toggle-editor 'global-table '((#\x :control) (#\e)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 窗口缩放

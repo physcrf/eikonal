@@ -80,10 +80,16 @@
                      '(0 . 2)))
          (format nil "caret=~s"
                  (eikonal.editor.base::chat-transcript-document-caret pane)))
-  (check "字符级命中：x 落在第一个 text box"
-         (equal (eikonal.editor.base::chat-document-position-at
-                          pane 70 (+ 5 eikonal.editor.base::+chat-transcript-vertical-margin+))
-                '(0 . 3)))
+  ;; 命中按**实际量出来的**文字宽度反算，不再按盒子宽度乘字符比例；审计里没有
+  ;; medium，就用同一个量宽函数算出一个落在第 4 个字符前的 x。
+  (let* ((text-width (eikonal.editor.base::chat-transcript-text-width
+                      pane "hello" nil))
+         (x (+ 10 (round (* text-width 3/5)))))
+    (check "字符级命中：x 落在第一个 text box"
+           (equal (eikonal.editor.base::chat-document-position-at
+                   pane x (+ 5 eikonal.editor.base::+chat-transcript-vertical-margin+))
+                  '(0 . 3))
+           (format nil "text-width=~a x=~a" text-width x)))
   (setf (eikonal.editor.base::chat-transcript-document-mark pane) '(0 . 1)
         (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 9))
   (check "字符级选区文本跨两行"
@@ -107,7 +113,7 @@
   ;; 折叠摘要行用 (消息下标 . -1)：位置仍是消息节点坐标，不依赖屏幕行。
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
         '((0 0 3 10 0 100 20 0 "abc")
-          (0 -1 0 10 40 100 20 1 "已完成" (:fold t))
+          (0 -1 -1 10 40 100 20 1 "已完成" (:fold t))
           (3 0 4 10 80 100 20 2 "正文")))
   (let ((fold-items (eikonal.editor.base::chat-transcript-document-fold-items pane)))
     (clrhash fold-items)
@@ -131,7 +137,7 @@
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
         '((0 0 3 10 0 100 20 5 "abc")
           (0 3 8 10 40 100 20 6 "18:28")
-          (9/4 0 11 10 80 100 20 8 "已完成")))
+          (1 -1 -1 10 80 100 20 8 "已完成")))
   (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 3)
         (eikonal.editor.base::chat-transcript-document-caret-line pane) 5
         (eikonal.editor.base::chat-transcript-document-mark pane) nil
@@ -145,7 +151,7 @@
   (eikonal.editor.base::chat-document-move-caret frame :next)
   (check "继续下移到折叠摘要行"
          (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
-                     '(9/4 . 0))
+                     '(1 . -1))
               (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 8)))
   (eikonal.editor.base::chat-document-move-caret frame :previous)
   (check "上移退回上一行"
@@ -188,6 +194,137 @@
                   (eql (eikonal.clim:text-style-size (seventh geometry)) 10))
              (format nil "style=~s" (and geometry (seventh geometry)))))
     (remhash box run-table))
+
+  ;; 折叠摘要不是正文：零宽哨兵、点击、左右、C-e、选区、焦点门控。
+  (let ((boxes (list (list 0 0 3 10 0 100 20 0 "abc")
+                     (list 1 -1 -1 10 40 100 20 1 "已完成")
+                     (list 2 0 4 10 80 100 20 2 "正文"))))
+    (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) boxes
+          (eikonal.editor.base::chat-transcript-document-scroll pane) 0)
+    (check "折叠行按零宽哨兵识别"
+           (eikonal.editor.base::chat-document-box-fold-p (second boxes)))
+    (check "折叠行有方块光标几何"
+           (eikonal.editor.base::chat-document-caret-geometry pane '(1 . -1) 0))
+    (check "点击折叠行中部仍返回 -1"
+           (equal (multiple-value-list
+                   (eikonal.editor.base::chat-document-position-at
+                    pane 60 (+ 40 eikonal.editor.base::+chat-transcript-vertical-margin+)))
+                  '((1 . -1) 1)))
+    (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(1 . -1)
+          (eikonal.editor.base::chat-transcript-document-caret-line pane) 1
+          (eikonal.editor.base::chat-transcript-document-mark pane) nil)
+    (eikonal.editor.base::chat-document-move-caret frame :right)
+    (check "折叠行右移进入下一条正文"
+           (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                  '(2 . 0)))
+    (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(2 . 0)
+          (eikonal.editor.base::chat-transcript-document-caret-line pane) 2)
+    (eikonal.editor.base::chat-document-move-caret frame :left)
+    (check "正文行首左移回到折叠摘要"
+           (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                  '(1 . -1)))
+    (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(1 . -1)
+          (eikonal.editor.base::chat-transcript-document-caret-line pane) 1)
+    (eikonal.editor.base::chat-document-move-to-line-edge frame :end)
+    (check "折叠行 C-e 仍停在 -1"
+           (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                  '(1 . -1)))
+    (setf (eikonal.editor.base::chat-transcript-document-mark pane) '(0 . 1)
+          (eikonal.editor.base::chat-transcript-document-caret pane) '(2 . 2))
+    (let ((text (eikonal.editor.base::chat-document-character-selection-text pane)))
+      (check "跨折叠行复制不带摘要文字"
+             (and (string= text (format nil "bc~%正文"))
+                  (not (search "已" text)))
+             (format nil "~s" text)))
+    (setf (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 1))
+    (setf (eikonal.editor.base::frame-chat-transcript-active frame) nil)
+    (check "焦点不在对话区时不画面板光标"
+           (null (eikonal.editor.base::chat-document-visible-caret frame pane)))
+    (setf (eikonal.editor.base::frame-chat-transcript-active frame) t)
+    (check "焦点在对话区时面板光标可见"
+           (equal (eikonal.editor.base::chat-document-visible-caret frame pane)
+                  '(0 . 1)))
+    ;; 没有字符光标时，从选中的消息开始移动，而不是从文档第一个盒子。
+    (setf (eikonal.editor.base::chat-transcript-document-caret pane) nil
+          (eikonal.editor.base::chat-transcript-document-point pane) 2)
+    (multiple-value-bind (position line)
+        (eikonal.editor.base::chat-document-fallback-position pane)
+      (check "无光标时从选中消息的第一个盒子起步"
+             (and (equal position '(2 . 0)) (eql line 2))))
+    (setf (eikonal.editor.base::chat-transcript-document-point pane) nil)
+    ;; 点消息角色行时字符光标应落在该消息第一个文字盒，而不是对话末尾。
+    (multiple-value-bind (position line)
+        (eikonal.editor.base::chat-document-message-caret pane 2)
+      (check "点消息后从该消息第一个盒子起步"
+             (and (equal position '(2 . 0)) (eql line 2))))
+    (multiple-value-bind (position line)
+        (eikonal.editor.base::chat-document-message-caret pane 1)
+      (check "折叠消息的第一个位置是 -1 哨兵"
+             (and (equal position '(1 . -1)) (eql line 1))))
+
+    ;; 视图重建后的重新锚定：展开/收起时把光标迁到可见的一侧。
+    (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+          (list (list 1 0 3 10 0 100 20 4 "展开"))
+          (eikonal.editor.base::chat-transcript-document-caret pane) '(1 . -1)
+          (eikonal.editor.base::chat-transcript-document-caret-line pane) 9)
+    (eikonal.editor.base::chat-document-normalize-caret pane)
+    (check "折叠展开后光标迁到正文起点"
+           (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                       '(1 . 0))
+                (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 4)))
+    (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+          (list (list 1 -1 -1 10 0 100 20 8 "已完成"))
+          (eikonal.editor.base::chat-transcript-document-caret pane) '(1 . 2)
+          (eikonal.editor.base::chat-transcript-document-caret-line pane) 4)
+    (eikonal.editor.base::chat-document-normalize-caret pane)
+    (check "正文收起后光标迁到折叠摘要"
+           (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                       '(1 . -1))
+                (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 8)))
+    (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
+          (list (list 0 0 3 10 0 100 20 5 "abc")
+                (list 0 3 6 10 20 100 20 6 "def"))
+          (eikonal.editor.base::chat-transcript-document-caret pane) '(0 . 3)
+          (eikonal.editor.base::chat-transcript-document-caret-line pane) 6)
+    (eikonal.editor.base::chat-document-normalize-caret pane)
+    (check "折行边界上保留原来的光标行"
+           (and (equal (eikonal.editor.base::chat-transcript-document-caret pane)
+                       '(0 . 3))
+                (eql (eikonal.editor.base::chat-transcript-document-caret-line pane) 6))))
+
+  ;; 点击按 run 的实际字宽反算：中=20px、a=10px，x=8 落在“中”里。
+  (let* ((style eikonal.editor.base::*info-pane-text-style*)
+         (cache eikonal.editor.base::*chat-transcript-char-width-cache*)
+         (run-table (eikonal.editor.base::chat-transcript-document-text-box-runs pane))
+         (zhong-key (cons (eikonal.editor.base::chat-transcript-style-key style)
+                          (char-code #\中)))
+         (a-key (cons (eikonal.editor.base::chat-transcript-style-key style)
+                      (char-code #\a)))
+         (box (list 0 0 2 0 0 30 20 0 "中a")))
+    (setf (gethash zhong-key cache) 20
+          (gethash a-key cache) 10)
+    (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) (list box)
+          (eikonal.editor.base::chat-transcript-document-text-box-runs pane) run-table
+          (eikonal.editor.base::chat-transcript-document-scroll pane) 0)
+    (setf (gethash box run-table)
+          (list (list :start 0 :end 1 :style style)
+                (list :start 1 :end 2 :style style)))
+    (check "点击混合字宽的行按实际字宽落点"
+           (equal (multiple-value-list
+                   (eikonal.editor.base::chat-document-position-at
+                    pane 8 eikonal.editor.base::+chat-transcript-vertical-margin+))
+                  '((0 . 0) 0)))
+    (check "混合字宽行 offset 1 的 x"
+           (= (eikonal.editor.base::chat-document-box-x-at pane box 1) 20))
+    (let ((geometry (eikonal.editor.base::chat-document-caret-geometry
+                     pane '(0 . 1) 0)))
+      (check "混合字宽行光标左沿也用实际字宽"
+             (and geometry (= (first geometry) 20))
+             (format nil "left=~a" (and geometry (first geometry)))))
+    (remhash zhong-key cache)
+    (remhash a-key cache)
+    (remhash box run-table))
+
   (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane) nil
         (eikonal.editor.base::chat-transcript-document-mark pane) nil
