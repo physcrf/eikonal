@@ -74,6 +74,8 @@ if [ "$full" = 1 ]; then
     run_audit document-editor sbcl --non-interactive --load check-document-editor.lisp
     run_audit document-editor-window env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-document-editor-window.lisp
+    run_audit document-surface env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-document-surface.lisp
     run_audit document-transaction sbcl --non-interactive --load check-document-transaction.lisp
     run_audit chat-document sbcl --non-interactive --load check-chat-document.lisp
     run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp

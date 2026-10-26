@@ -191,10 +191,43 @@
    #:layout-document
    #:document-layout-position-at-pixel
    #:document-layout-position-pixels
+   ;; Reusable document surface: one session + layout/caret/selection/scroll.
+   #:document-surface-pane
+   #:document-surface-pane-of-frame
+   #:document-surface-session
+   #:document-surface-document
+   #:document-surface-editable-p
+   #:document-surface-layout
+   #:document-surface-content-height
+   #:document-surface-scroll-limit
+   #:document-surface-scroll
+   #:document-surface-scroll-to
+   #:document-surface-ensure-caret-visible
+   #:document-surface-caret
+   #:document-surface-set-caret
+   #:document-surface-selection
+   #:document-surface-set-selection
+   #:document-surface-mark
+   #:document-surface-set-mark
+   #:document-surface-clear-mark
+   #:document-surface-select-object
+   #:document-surface-copy
+   #:document-surface-click
+   #:document-surface-object-box-at-pixel
+   #:document-surface-object-editable-p
+   #:document-surface-display
+   #:document-surface-refresh
+   #:document-surface-invalidate-layout
+   #:document-surface-move-caret
+   #:document-surface-command-table-designator
+   #:document-surface-sync-command-table
+   #:document-surface-table
+   #:open-document-session
    ;; Editable document view: text-run editing primitives and the frame opener.
    #:document-editor-insert-character
    #:document-editor-backspace
    #:document-editor-delete
    #:document-editor-move-left
    #:document-editor-move-right
+   #:document-editor-session
    #:open-document-editor))

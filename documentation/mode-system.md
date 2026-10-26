@@ -133,6 +133,14 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 公共 API 因这批符号升到 v4；`markdown-mode` 通过 `eikonal.api` 声明能力并接上
 `:markdown` codec。
 
+**surface 基座（Phase B）**：`document-surface-pane` 只接收 `document-session`，
+不再直接接缓冲区。版面按 document revision / 宽度 / 注解数缓存，滚动只改绘制原点；
+`view-state-mark` 与 `view-state-selection` 给出 mark/选区，选区复制走
+`document-surface-copy`（只读 session 也允许 `:select` / `:copy`，它们不受
+“可编辑”门限制）。对象点击先经 `session-object-at`，mode 允许 `:object.edit` 时交给
+`inline-object-click`，否则只选中对象。可编辑与只读共用窗格类，frame 按
+`document-surface-editable-p` 选命令表：只读表不绑编辑键。
+
 ## 4. 组合规则
 
 - **只有一份活动模式表**：major 一个，minor 任意多个，global minor 对所有缓冲区生效。

@@ -17,6 +17,16 @@
   `document-operation-unsupported`，两者都保证正文不变、没有空撤销条目。Phase A 只实现文本操作；
   `markdown-mode` 已声明行内标记与块能力并接上 `:markdown` codec，公共 API 升到 v4。
   审计：`check-document-capabilities` 91 项。
+- roadmap Phase B：可复用的 `document-surface-pane` 接 `document-session`（buffer /
+  tree backend），按 document revision / 宽度 / 注解数缓存版面，滚动只改绘制原点；
+  光标、mark/选区、选区复制、布局命中、滚轮都收进窗格。行内对象点击先走
+  `session-object-at`：mode 允许 `:object.edit` 时交给 `inline-object-click`，否则只
+  选中对象。可编辑与只读共用窗格类，frame 按 `document-surface-editable-p` 选命令表；
+  只读表不绑编辑键，但 `:select` / `:copy` 不受可编辑门限制（只读面板也能选/复制）。
+  `open-document-session` 是新入口，`open-document-editor` / `show-document-editor`
+  保留为 buffer/document 的兼容入口；编辑命令改走 `session-edit` / `session-undo` /
+  `session-redo`。旧 `check-document-editor`、`check-document-editor-window` 仍全过；
+  新增离屏审计 `check-document-surface` 41 项。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

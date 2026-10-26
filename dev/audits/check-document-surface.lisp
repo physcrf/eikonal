@@ -1,0 +1,454 @@
+;;; 审计：可复用的 document surface（roadmap Phase B）。
+;;;
+;;; 回答五组问题：
+;;;   1. 窗格接 document-session，不再是直接接缓冲区；
+;;;   2. 可编辑 session 的命令走 SESSION-EDIT（buffer 与 tree backend）；
+;;;   3. 只读 session 不能写，且 frame 用只读命令表（没有编辑键）；
+;;;   4. 对象命中先走 SESSION-OBJECT-AT：有 :OBJECT.EDIT 进对象编辑器，否则只选中；
+;;;   5. 布局缓存、滚动、mark/选区/复制在 surface 上都成立。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+;;; ---------------------------------------------------------------------------
+;;; 小工具
+;;; ---------------------------------------------------------------------------
+
+(defun wait-until (predicate &key (seconds 15))
+  (loop repeat (round (* seconds 200))
+        until (funcall predicate)
+        do (sleep 0.005))
+  (funcall predicate))
+
+(defun make-buffer (&optional (text ""))
+  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+    (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) text)
+    buffer))
+
+(defun make-object-document (object)
+  (eikonal.document:make-simple-document
+   :nodes (list (eikonal.document:make-text-run "a")
+                (eikonal.document:make-inline-object object)
+                (eikonal.document:make-text-run "b"))))
+
+(defun p (index &optional (offset 0))
+  (eikonal.document:make-document-position index offset))
+
+(defun close-frame (frame)
+  (ignore-errors (eikonal.clim:frame-exit frame)))
+
+(defun wait-for-surface (frame)
+  (wait-until (lambda ()
+                (let ((pane (eikonal.editor.base:document-surface-pane-of-frame frame)))
+                  (and pane
+                       (plusp (eikonal.editor.base:document-surface-content-height
+                               pane)))))
+              :seconds 15)
+  (eikonal.editor.base:document-surface-pane-of-frame frame))
+
+(defun surface-click-y (pane layout-y)
+  "把 layout 坐标的 Y 换成窗格像素 Y。"
+  (+ layout-y
+     (- eikonal.editor.base::+document-surface-inset+
+        (eikonal.base:view-state-scroll
+         (eikonal.base:session-view-state
+          (eikonal.editor.base:document-surface-session pane))))))
+
+(eikonal.base:define-mode audit-surface-read-only-mode
+    (:description "Audit surface read only" :lighter "AR")
+  nil)
+
+(defmethod eikonal.base:mode-document-capabilities
+    ((mode audit-surface-read-only-mode))
+  (declare (ignore mode))
+  '(:document.read-only :selection :copy))
+
+(defmethod eikonal.base:mode-document-editable-p
+    ((mode audit-surface-read-only-mode))
+  (declare (ignore mode))
+  nil)
+
+;;; 默认纯文本 surface 模式。
+(eikonal.base:define-mode audit-surface-mode
+    (:description "Audit surface" :lighter "AS")
+  nil)
+
+;;; 允许行内对象与对象编辑的模式。
+(eikonal.base:define-mode audit-surface-object-mode
+    (:description "Audit surface object" :lighter "AO")
+  nil)
+
+(defmethod eikonal.base:mode-document-capabilities
+    ((mode audit-surface-object-mode))
+  (declare (ignore mode))
+  '(:text.edit :inline.object :object.edit :selection :copy))
+
+
+;;; 一个最小的行内对象：有尺寸、能画、点击会被记录。
+(defclass audit-surface-object ()
+  ((clicked :initform nil :accessor audit-surface-object-clicked)))
+
+(defmethod eikonal.editor.base:inline-object-p ((object audit-surface-object))
+  (declare (ignore object))
+  t)
+
+(defmethod eikonal.editor.base:inline-object-metrics
+    ((object audit-surface-object) stream)
+  (declare (ignore object stream))
+  (values 20 10 2))
+
+(defmethod eikonal.editor.base:draw-inline-object
+    ((object audit-surface-object) stream x y ascent)
+  (declare (ignore ascent))
+  (eikonal.clim:draw-rectangle* stream x (- y 10) (+ x 20) y
+                                :filled t :ink eikonal.clim:+black+))
+
+(defmethod eikonal.editor.base:inline-object-click
+    ((object audit-surface-object) pane line column x y)
+  (declare (ignore pane line column x y))
+  (setf (audit-surface-object-clicked object) t)
+  t)
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 可编辑 buffer surface：构造、显示、编辑命令
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let ((pane (wait-for-surface frame)))
+         (check "surface 的 document 就是 session 的 document"
+                (eq (eikonal.editor.base:document-surface-document pane) buffer))
+         (check "surface 的 session 就是传入的 session"
+                (eq (eikonal.editor.base:document-surface-session pane) session))
+         (check "buffer session 的 backend 是 :BUFFER"
+                (eq (eikonal.base:session-backend session) :buffer))
+         (check "editable surface 认出可编辑"
+                (eikonal.editor.base:document-surface-editable-p pane))
+         (check "display 量出了内容高度"
+                (plusp (eikonal.editor.base:document-surface-content-height pane)))
+         (check "display 留下了节点布局框"
+                (plusp (length (eikonal.editor.base:document-layout-boxes
+                                (eikonal.editor.base:document-surface-layout
+                                 pane)))))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-insert #\X))
+         (check "插入命令走 session-edit 写回缓冲区"
+                (string= (eikonal.base:buffer-text buffer) "Xabc")
+                (format nil "~s" (eikonal.base:buffer-text buffer)))
+         (check "插入后光标在插入内容之后"
+                (multiple-value-bind (index offset)
+                    (eikonal.editor.base::document-editor-caret-clamped pane)
+                  (and (eql index 0) (eql offset 1)))
+                (format nil "~a/~a"
+                        (eikonal.editor.base::document-editor-pane-caret-node pane)
+                        (eikonal.editor.base::document-editor-pane-caret-offset
+                         pane)))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-backspace))
+         (check "Backspace 命令删掉前一个字符"
+                (string= (eikonal.base:buffer-text buffer) "abc"))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-delete))
+         (check "Delete 命令删掉后一个字符"
+                (string= (eikonal.base:buffer-text buffer) "bc"))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-undo))
+         (check "撤销命令还原缓冲区"
+                (string= (eikonal.base:buffer-text buffer) "abc"))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-document-editor-redo))
+         (check "重做命令重放删除"
+                (string= (eikonal.base:buffer-text buffer) "bc")))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. tree backend：session-edit 也能在 run 中间编辑
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (eikonal.document:make-text-document "abc"))
+       (session (eikonal.base:make-document-session
+                 document :mode audit-surface-mode :backend :tree))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let ((pane (wait-for-surface frame)))
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 1))
+         (eikonal.base:session-edit session :insert-text
+                                    :range (eikonal.document:make-document-range
+                                            (p 0 1) (p 0 1))
+                                    :nodes "X")
+         (check "tree surface 的 session-edit 写回 document"
+                (string= (eikonal.document:document-plain-text document) "aXbc"))
+         (check "tree surface 的 backend 是 :TREE"
+                (eq (eikonal.base:session-backend session) :tree)))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 只读 session：无编辑命令，写被拒绝，但可以选区/复制
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (eikonal.document:make-text-document "abcdef"))
+       (session (eikonal.base:make-document-session
+                 document :mode audit-surface-read-only-mode :backend :tree))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let ((pane (wait-for-surface frame)))
+         (check "只读 surface 不认作可编辑"
+                (not (eikonal.editor.base:document-surface-editable-p pane)))
+         (check "只读 frame 用只读命令表"
+                (equal (eikonal.clim:frame-command-table frame)
+                       'eikonal.editor.base:document-surface-table)
+                (format nil "~s" (eikonal.clim:frame-command-table frame)))
+         ;; LOOKUP-KEYSTROKE-COMMAND-ITEM 没找到绑定时返回 gesture 本身，不是 NIL。
+         (check "只读表没有可打印字符的编辑绑定"
+                (eql (eikonal.clim:lookup-keystroke-command-item
+                      #\a 'eikonal.editor.base:document-surface-table)
+                     #\a))
+         (check "只读 session 的写操作被拒绝"
+                (handler-case
+                    (progn
+                      (eikonal.base:session-edit
+                       session :insert-text
+                       :range (eikonal.document:make-document-range (p 0 0) (p 0 0))
+                       :nodes "X")
+                      nil)
+                  (eikonal.base:document-operation-not-allowed () t)))
+         (check "拒绝后 document 没变"
+                (string= (eikonal.document:document-plain-text document) "abcdef"))
+         ;; 只读面板也要能选区和复制（roadmap §3.1）。
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 1))
+         (eikonal.editor.base:document-surface-set-mark pane)
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 4))
+         (let ((selection (eikonal.editor.base:document-surface-selection pane)))
+           (check "只读 surface 能拉选区"
+                  (and selection
+                       (= (eikonal.document:document-position-index
+                           (eikonal.document:document-range-start selection)) 0)
+                       (= (eikonal.document:document-position-offset
+                           (eikonal.document:document-range-start selection)) 1)
+                       (= (eikonal.document:document-position-offset
+                           (eikonal.document:document-range-end selection)) 4))))
+         (let ((fragment (eikonal.editor.base:document-surface-copy pane)))
+           (check "只读 surface 能复制选区"
+                  (and fragment
+                       (string= (eikonal.base:kill-ring-current-text) "bcd"))
+                  (format nil "~s" (and fragment
+                                        (eikonal.document:document-fragment-plain-text
+                                         fragment))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 布局缓存、滚动、mark/选区
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (format nil "~{~a~%~}"
+                     (loop for i below 120 collect (format nil "line ~d" i))))
+       (buffer (make-buffer text))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let ((pane (wait-for-surface frame)))
+         (let ((first (eikonal.editor.base:document-surface-layout pane)))
+           (check "同一内容连续取布局复用缓存"
+                  (eq first (eikonal.editor.base:document-surface-layout pane))))
+         (let ((limit (eikonal.editor.base:document-surface-scroll-limit pane)))
+           (check "长文档有正的滚动范围" (plusp limit)
+                  (format nil "~a" limit))
+           ;; 窗格在离屏里会随着内容长高，limit 在两次重画之间可能变小；所以这里只
+           ;; 验“返回值就是真正生效的 scroll”“滚到底后非负”“回到 0 就是 0”。
+           (let ((first (eikonal.editor.base:document-surface-scroll-to
+                         pane (min 40 limit)))
+                 (first-state
+                   (eikonal.base:view-state-scroll
+                    (eikonal.base:session-view-state session)))
+                 (second (eikonal.editor.base:document-surface-scroll-to
+                          pane most-positive-fixnum))
+                 (second-state
+                   (eikonal.base:view-state-scroll
+                    (eikonal.base:session-view-state session)))
+                 (third (eikonal.editor.base:document-surface-scroll-to pane 0)))
+             (check "scroll-to 返回真正生效的滚动量"
+                    (and (= first first-state)
+                         (= second second-state)
+                         (<= 0 first)
+                         (<= 0 second)
+                         (= third 0))
+                    (format nil "~s/~s ~s/~s ~s (initial limit ~s)"
+                            first first-state second second-state third limit))))
+         (let ((before (eikonal.editor.base:document-surface-layout pane)))
+           (eikonal.base:session-edit
+            session :insert-text
+            :range (eikonal.document:make-document-range (p 0 0) (p 0 0))
+            :nodes "Z")
+           (check "编辑后布局缓存失效"
+                  (not (eq before
+                           (eikonal.editor.base:document-surface-layout pane)))))
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 1))
+         (eikonal.editor.base:document-surface-set-mark pane)
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 4))
+         (let ((selection (eikonal.editor.base:document-surface-selection pane)))
+           (check "mark + 光标形成选区"
+                  (and selection
+                       (= (eikonal.document:document-position-index
+                           (eikonal.document:document-range-end selection)) 0)
+                       (= (eikonal.document:document-position-offset
+                           (eikonal.document:document-range-end selection)) 4))))
+         (let ((fragment (eikonal.editor.base:document-surface-copy pane)))
+           (check "选区复制进 kill ring"
+                  (and fragment
+                       (string= (eikonal.base:kill-ring-current-text) "lin"))))
+         (eikonal.editor.base:document-surface-clear-mark pane)
+         (check "清除 mark 会清掉选区"
+                (null (eikonal.editor.base:document-surface-selection pane)))
+         (check "有选区时强制重画不报错"
+                (handler-case
+                    (progn
+                      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+                      t)
+                  (error (condition)
+                    (format t "~&@@@ 重画错误：~a~%" condition)
+                    nil))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 对象命中：能力决定是否进对象编辑器
+;;; ---------------------------------------------------------------------------
+
+;; 允许 :OBJECT.EDIT 的 session：点击应交给 INLINE-OBJECT-CLICK。
+(let* ((object (make-instance 'audit-surface-object))
+       (document (make-object-document object))
+       (session (eikonal.base:make-document-session
+                 document :mode audit-surface-object-mode :backend :tree))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (layout (eikonal.editor.base:document-surface-layout pane))
+              (box (find-if
+                    (lambda (box)
+                      (eq (eikonal.editor.base:document-layout-box-kind box)
+                          :object))
+                    (eikonal.editor.base:document-layout-boxes layout))))
+         (check "对象有一个对象框" (not (null box)))
+         (check "session-object-at 能取到对象"
+                (eq (eikonal.base:session-object-at session (p 1 0)) object))
+         (check "对象节点在 :OBJECT.EDIT 模式下可点入"
+                (eikonal.editor.base:document-surface-object-editable-p
+                 pane (eikonal.document:document-node-at document 1)))
+         (when box
+           (let ((x (+ (eikonal.editor.base:document-layout-box-x box) 5))
+                 (y (surface-click-y
+                     pane
+                     (+ (eikonal.editor.base:document-layout-box-y box) 5))))
+             (check "对象点击被 surface 消费"
+                    (eikonal.editor.base:document-surface-click pane x y))
+             (check "对象点击进入 INLINE-OBJECT-CLICK"
+                    (audit-surface-object-clicked object))
+             (check "对象点击后光标落在对象节点"
+                    (= (eikonal.document:document-position-index
+                        (eikonal.editor.base:document-surface-caret pane))
+                       1))
+             (check "对象点击后选区覆盖对象节点"
+                    (let ((selection
+                            (eikonal.editor.base:document-surface-selection pane)))
+                      (and selection
+                           (= (eikonal.document:document-position-index
+                               (eikonal.document:document-range-start selection))
+                              1)
+                           (= (eikonal.document:document-position-index
+                               (eikonal.document:document-range-end selection))
+                              2)))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;; 默认能力没有 :OBJECT.EDIT：点击只选中，不调用对象自己的 click。
+(let* ((object (make-instance 'audit-surface-object))
+       (document (make-object-document object))
+       (session (eikonal.base:make-document-session
+                 document :mode audit-surface-mode :backend :tree))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (layout (eikonal.editor.base:document-surface-layout pane))
+              (box (find-if
+                    (lambda (box)
+                      (eq (eikonal.editor.base:document-layout-box-kind box)
+                          :object))
+                    (eikonal.editor.base:document-layout-boxes layout))))
+         (check "默认模式不认为对象可编辑"
+                (not (eikonal.editor.base:document-surface-object-editable-p
+                      pane (eikonal.document:document-node-at document 1))))
+         (when box
+           (let ((x (+ (eikonal.editor.base:document-layout-box-x box) 5))
+                 (y (surface-click-y
+                     pane
+                     (+ (eikonal.editor.base:document-layout-box-y box) 5))))
+             (eikonal.editor.base:document-surface-click pane x y)
+             (check "没有 :OBJECT.EDIT 时对象 click 不被调用"
+                    (not (audit-surface-object-clicked object)))
+             (check "没有 :OBJECT.EDIT 时仍选中对象"
+                    (let ((selection
+                            (eikonal.editor.base:document-surface-selection pane)))
+                      (and selection
+                           (= (eikonal.document:document-position-index
+                               (eikonal.document:document-range-start selection))
+                              1)))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 文本点击与 Shift 选区
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abcdef"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (layout (eikonal.editor.base:document-surface-layout pane)))
+         (multiple-value-bind (x y ascent)
+             (eikonal.editor.base:document-layout-position-pixels
+              layout 0 2 pane)
+           (check "文本点击把光标放到 (0,2)"
+                  (and (eikonal.editor.base:document-surface-click
+                        pane x (surface-click-y pane (+ y (/ ascent 2))))
+                       (= (eikonal.document:document-position-offset
+                           (eikonal.editor.base:document-surface-caret pane))
+                          2))))
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 1))
+         (eikonal.editor.base:document-surface-set-mark pane)
+         (multiple-value-bind (x y ascent)
+             (eikonal.editor.base:document-layout-position-pixels
+              layout 0 4 pane)
+           (eikonal.editor.base:document-surface-click
+            pane x (surface-click-y pane (+ y (/ ascent 2))) :shift t))
+         (let ((selection (eikonal.editor.base:document-surface-selection pane)))
+           (check "Shift 点击从 mark 拉出选区"
+                  (and selection
+                       (= (eikonal.document:document-position-offset
+                           (eikonal.document:document-range-start selection)) 1)
+                       (= (eikonal.document:document-position-offset
+                           (eikonal.document:document-range-end selection)) 4)))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; 汇总
+;;; ---------------------------------------------------------------------------
+
+(report-audit :label "document surface 检查")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ DOCUMENT-SURFACE-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ DOCUMENT-SURFACE-FAILED~%") (uiop:quit 1)))

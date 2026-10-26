@@ -64,19 +64,24 @@
            :initform (doc:make-document-position 0 0)
            :accessor view-state-caret)
    (%selection :initarg :selection :initform nil :accessor view-state-selection)
-   (%scroll :initarg :scroll :initform 0 :accessor view-state-scroll))
+   (%scroll :initarg :scroll :initform 0 :accessor view-state-scroll)
+   ;; 选区的锚点（Emacs 的 mark）。它只在 surface 上，不进 document；没有 mark 时
+   ;; 光标移动不会改变选区。
+   (%mark :initarg :mark :initform nil :accessor view-state-mark))
   (:documentation
-   "一个 surface 的临时状态：光标、选区、滚动。
+   "一个 surface 的临时状态：光标、选区、mark、滚动。
 
 它**不进 document**：同一份 document 可以在两个窗格里各有一个光标。光标是 document
-position，选区是 document range（没有选区时是 NIL），滚动是界面自己的数值。"))
+position，选区是 document range（没有选区时是 NIL），mark 是选区的锚点，滚动是界面
+自己的数值。"))
 
-(defun make-view-state (&key caret selection (scroll 0))
+(defun make-view-state (&key caret selection (scroll 0) mark)
   "造一个 view state；CARET 缺省是文档开头。"
   (make-instance 'document-view-state
                  :caret (or caret (doc:make-document-position 0 0))
                  :selection selection
-                 :scroll scroll))
+                 :scroll scroll
+                 :mark mark))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Session
@@ -129,14 +134,24 @@ MODE 缺省取 `BUFFER-MODE`；没有模式时是 fundamental。缓冲区本来�
 ;;; 能力检查
 ;;; ---------------------------------------------------------------------------
 
+(defun document-operation-read-only-p (operation)
+  "OPERATION 是不是只读的（不改变 document），如 :SELECT / :COPY。
+
+只读面板也要能选区和复制；`MODE-DOCUMENT-EDITABLE-P` 不该把这两种操作也挡掉。"
+  (member operation '(:select :copy) :test #'eq))
+
 (defun ensure-document-operation (session operation &key node)
   "确认 SESSION 的 mode 允许 OPERATION（给了 NODE 时也允许这个节点）。
 
 先看只读，再看能力，两种拒绝都报 `DOCUMENT-OPERATION-NOT-ALLOWED`：只读的
 CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的能力。这个函数
-不打开事务，所以它报错时 document 一定没变。"
+不打开事务，所以它报错时 document 一定没变。
+
+`:SELECT` / `:COPY` 不改变 document，只受能力集合约束，不受“可编辑”门限制 ——
+否则只读面板既不能选也不能复制，与 roadmap §3.1 矛盾。"
   (let ((mode (session-mode session)))
-    (unless (mode-document-editable-p mode)
+    (unless (or (document-operation-read-only-p operation)
+                (mode-document-editable-p mode))
       (error 'document-operation-not-allowed
              :mode mode
              :operation operation
@@ -150,6 +165,25 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
              :capability (or (and node (document-node-capability node))
                              (document-operation-capability operation))))
     t))
+
+;;; ---------------------------------------------------------------------------
+;;; 对象命中
+;;; ---------------------------------------------------------------------------
+
+(defgeneric session-object-at (session position)
+  (:documentation
+   "POSITION 所在节点如果是行内对象，返回那个对象；否则 NIL。
+
+surface 的点击先经过这里，再决定交给 `INLINE-OBJECT-CLICK` 还是只选中对象。"))
+
+(defmethod session-object-at ((session document-session) position)
+  (let* ((document (session-document session))
+         (index (doc:document-position-index position))
+         (count (doc:document-node-count document)))
+    (when (< -1 index count)
+      (let ((node (doc:document-node-at document index)))
+        (when (typep node 'doc:inline-object)
+          (doc:node-object node))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 位置与节点

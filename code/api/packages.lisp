@@ -43,12 +43,15 @@
                 #:session-redo
                 #:session-parse
                 #:session-serialize
+                #:session-object-at
                 #:ensure-document-operation
+                #:document-operation-read-only-p
                 #:document-view-state
                 #:make-view-state
                 #:view-state-caret
                 #:view-state-selection
                 #:view-state-scroll
+                #:view-state-mark
                 #:document-operation-not-allowed
                 #:document-operation-not-allowed-mode
                 #:document-operation-not-allowed-operation
@@ -370,12 +373,15 @@
    #:session-redo
    #:session-parse
    #:session-serialize
+   #:session-object-at
    #:ensure-document-operation
+   #:document-operation-read-only-p
    #:document-view-state
    #:make-view-state
    #:view-state-caret
    #:view-state-selection
    #:view-state-scroll
+   #:view-state-mark
    #:document-operation-not-allowed
    #:document-operation-not-allowed-mode
    #:document-operation-not-allowed-operation

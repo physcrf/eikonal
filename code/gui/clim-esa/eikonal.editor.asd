@@ -27,6 +27,10 @@
   :components (;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：GUI 排在它后面，EIKONAL 才
                ;; 调得到 LOAD-INIT-FILE。
                (:file "init-file")
+               ;; 可复用的 document surface：窗格 + 光标/选区/滚动/命中，接
+               ;; DOCUMENT-SESSION（见 document-surface.lisp）。要早于 THEME：
+               ;; 主题切换要丢掉 surface 的版面缓存。
+               (:file "document-surface")
                ;; 主题 → 窗格的胶水：换底色、丢旧布局、重画。要早于 GUI.LISP，
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")

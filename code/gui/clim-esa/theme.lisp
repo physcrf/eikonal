@@ -18,7 +18,11 @@
 
 主题改了 face，但布局缓存只按内容和装饰算键（见 FUNDAMENTAL-VIEW 的
 COMPUTE-LINE-LAYOUT-KEY）；不主动丢缓存的话，换主题后行高/字宽仍是旧的。INVALIDATE-LAYOUT
-在 FUNDAMENTAL-VIEW 系统里，编辑器核心不依赖它，所以按运行时符号找。"
+在 FUNDAMENTAL-VIEW 系统里，编辑器核心不依赖它，所以按运行时符号找。
+DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存，face 变了 revision
+不动，这里也显式丢掉它的缓存。"
+  (when (typep pane 'document-surface-pane)
+    (ignore-errors (invalidate-document-surface-layout pane)))
   (let* ((clim-view (ignore-errors (eikonal.clim:stream-default-view pane)))
          (history (and clim-view
                        (typep clim-view 'eikonal.clim.view)
