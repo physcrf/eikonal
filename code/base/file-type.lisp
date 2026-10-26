@@ -195,10 +195,17 @@
                 best-length (length suffix)))))
     (and best (%mode-designator-mode (cdr best)))))
 
+(defun %extensionless-file-name-p (name)
+  "NAME 是否没有后缀（含 `.bashrc` 这种只有开头点的名字）。"
+  (and (plusp (length name))
+       (let ((dot (position #\. name :from-end t)))
+         (or (null dot) (zerop dot) (= dot (1- (length name)))))))
+
 (defun find-mode-for-pathname (pathname)
   "PATHNAME 该用的 major mode 对象；没有关联就给 NIL。
 
 先看文件里显式的 `-*- mode: ... -*-`，再看精确文件名，再看 shebang，最后看后缀。
+没有后缀的纯文本回落到 `text-mode`；有后缀但不认识的仍给 NIL，不把未知格式当纯文本。
 目录、读不了的文件都当没有内容可认，只走文件名/后缀。"
   (let* ((pathname (pathname pathname))
          (name (file-namestring pathname))
@@ -217,7 +224,9 @@
                    for designator = (%interpreter-mode line)
                    when designator
                      return (%mode-designator-mode designator)))
-        (%file-type-mode name))))
+        (%file-type-mode name)
+        (and (%extensionless-file-name-p name)
+             (find-mode "text-mode")))))
 
 (defun all-file-type-associations ()
   "所有后缀关联的副本，按后缀排序；给 `M-x describe`/审计用。"

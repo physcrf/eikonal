@@ -25,6 +25,8 @@
                (:file "file-type")
                ;; 目录级覆盖：项目目录里的 `.eikonal-modes`。
                (:file "directory-modes")
+               ;; text-mode：纯文本是核心能力，也是没有后缀的文件/`.txt` 的默认模式。
+               (:file "text-mode")
                (:file "decorations")
                ;; kill ring：Emacs 那种全局剪切/复制环。纯文本，不认识 CLIM；命令层
                ;; 往里放、往外取（见 KILL-RING.LISP）。

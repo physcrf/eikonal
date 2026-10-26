@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-26。74 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
+> 2026-10-26。75 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
 > SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，已 gitignore。
 
 ## 怎么跑
@@ -13,14 +13,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 其中 74 个见下表
+../../dev/check-all.sh --full       # 其中 75 个见下表
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 进 `--full` 的 74 个
+## 进 `--full` 的 75 个
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -38,6 +38,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-harness` | 编辑器 ↔ harness 接线（脚本化适配器，无网络） |
 | `check-editor-tools` | 编辑器工具 ↔ dsh 工具桥（未保存缓冲区） |
 | `check-modes` | 模式注册/继承/命令表/变量/视图工厂/自动选模式 |
+| `check-text-mode` | `.txt`/`.text`/无后缀回落、纯文本能力与 codec、对象/块拒绝、打开-编辑-保存 round-trip、只读 |
 | `check-undo` | 撤销/重做分组、事务、装饰 |
 | `check-file-io` | 文件读写、编码、备份、只读/修改状态 |
 | `check-completion` | 补全 provider、浮层、异步源、撤销替换 |
@@ -103,7 +104,7 @@ sbcl --non-interactive --load check-document-model.lisp
 
 | 主题 | 脚本 |
 | --- | --- |
-| 核心编辑 / 缓冲区 | `check-analyzer-lines`、`check-buffer-items`、`check-buffer-switch`、`check-cursor`、`check-file-io`、`check-init-file`、`check-undo`、`check-modes`、`check-transcript-buffer` |
+| 核心编辑 / 缓冲区 | `check-analyzer-lines`、`check-buffer-items`、`check-buffer-switch`、`check-cursor`、`check-file-io`、`check-init-file`、`check-undo`、`check-modes`、`check-text-mode`、`check-transcript-buffer` |
 | 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-isearch`、`check-smex`、`check-help` |
 | 布局 / 字体 / 窗口 | `check-body-font`、`check-font-metrics`、`check-variable-text-layout`、`check-soft-wrap`、`check-layout-cache`、`check-window-switch` |
 | 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |

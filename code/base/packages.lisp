@@ -160,6 +160,12 @@
    #:+document-operation-capabilities+
    #:document-operation-capability
    #:document-node-capability
+   #:text-mode
+   #:text-mode-state
+   #:text-mode-state-forced-read-only-p
+   #:text-document-has-objects
+   #:text-document-has-objects-document
+   #:text-document-has-objects-p
    #:mode-document-capabilities
    #:mode-document-editable-p
    #:mode-document-surface-class

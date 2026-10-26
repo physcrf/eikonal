@@ -27,6 +27,14 @@
   保留为 buffer/document 的兼容入口；编辑命令改走 `session-edit` / `session-undo` /
   `session-redo`。旧 `check-document-editor`、`check-document-editor-window` 仍全过；
   新增离屏审计 `check-document-surface` 41 项。
+- roadmap Phase C：`text-mode` 落地。`.txt` / `.text` 与没有后缀的文件自动进 text-mode；
+  能力只有 `:text.edit` / `:selection` / `:copy`，codec 是纯文本 ↔ text-run + line-break；
+  行内对象、块、行内标记和结构操作都在能力表之外，`session-edit` 在打开事务之前拒绝。
+  打开含对象的缓冲区时进入 text-mode 会把它设成只读并给显式诊断，存盘钩子也会拒绝，
+  不会把对象静默写成字符串；未知后缀不回落（只有无后缀才当纯文本）。顺带补上
+  `M-x toggle-minor-mode` 的用户入口（命令层迁移时漏掉的 wrapper）。
+  审计：`check-text-mode` 57 项；`check-file-io` / `check-runtime-registry` /
+  `check-document-surface` 不回归。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

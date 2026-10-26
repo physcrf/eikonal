@@ -141,6 +141,12 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 `inline-object-click`，否则只选中对象。可编辑与只读共用窗格类，frame 按
 `document-surface-editable-p` 选命令表：只读表不绑编辑键。
 
+**`text-mode`（Phase C）**：`.txt` / `.text` 和没有后缀的文件回落到它；能力只有
+`:text.edit` / `:selection` / `:copy`，codec 是纯文本 ↔ text-run + line-break。
+对象、块与结构操作都在能力表之外，`session-edit` 在事务前拒绝。打开含对象的缓冲区
+（或把它切到 text-mode）时进入模式会把它设成只读并给显式诊断；存盘前钩子再拒绝一次，
+不会把对象静默写成字符串。要编辑对象请切到 `eik-mode`（Phase D）。
+
 ## 4. 组合规则
 
 - **只有一份活动模式表**：major 一个，minor 任意多个，global minor 对所有缓冲区生效。

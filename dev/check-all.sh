@@ -81,6 +81,7 @@ if [ "$full" = 1 ]; then
     run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp
     run_audit editor-tools sbcl --non-interactive --load check-editor-tools.lisp
     run_audit modes sbcl --non-interactive --load check-modes.lisp
+    run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp
     run_audit undo sbcl --non-interactive --load check-undo.lisp
     run_audit file-io sbcl --non-interactive --load check-file-io.lisp
     run_audit completion sbcl --non-interactive --load check-completion.lisp

@@ -353,6 +353,7 @@
                 "SESSION-SERIALIZE" "ENSURE-DOCUMENT-OPERATION"
                 "MAKE-VIEW-STATE" "VIEW-STATE-MARK" "SESSION-OBJECT-AT"
                 "DOCUMENT-OPERATION-READ-ONLY-P"
+                "TEXT-MODE" "TEXT-DOCUMENT-HAS-OBJECTS"
                 "DOCUMENT-OPERATION-NOT-ALLOWED"
                 "DOCUMENT-OPERATION-UNSUPPORTED"))
   (multiple-value-bind (symbol status)

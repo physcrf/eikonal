@@ -167,3 +167,10 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
     ((mode 'mode :prompt "Mode"))
   "用户入口：把当前缓冲区换到 MODE。"
   (com-set-mode mode))
+
+(eikonal.editor.base:define-user-command (toggle-minor-mode
+                                          :name "Toggle minor mode"
+                                          :command-table global-table)
+    ((mode 'minor-mode :prompt "Minor mode"))
+  "用户入口：在当前缓冲区上打开/关掉 MINOR MODE。"
+  (com-toggle-minor-mode mode))

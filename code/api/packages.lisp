@@ -19,6 +19,10 @@
                 #:define-global-minor-mode
                 ;; mode 的 document 能力与 codec（v4）。模式可以只声明能力集合，
                 ;; 命令层通过 MODE-ALLOWS-OPERATION-P 检查，不靠“没绑键”。
+                #:text-mode
+                #:text-document-has-objects
+                #:text-document-has-objects-document
+                #:text-document-has-objects-p
                 #:mode-document-capabilities
                 #:mode-document-editable-p
                 #:mode-document-surface-class
@@ -347,6 +351,10 @@
 
    ;; mode 的 document 能力与 codec（v4）：模式声明允许的节点/操作，命令层只调
    ;; SESSION-EDIT，不认具体 mode 类。
+   #:text-mode
+   #:text-document-has-objects
+   #:text-document-has-objects-document
+   #:text-document-has-objects-p
    #:mode-document-capabilities
    #:mode-document-editable-p
    #:mode-document-surface-class
