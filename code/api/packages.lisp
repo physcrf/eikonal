@@ -268,6 +268,8 @@
                 #:current-buffer
                 #:current-line-number
                 #:current-column
+                #:cursor-line-number
+                #:cursor-column
                 #:buffer-line-string
                 #:buffer-file
                 #:*open-link-function*
@@ -333,7 +335,11 @@
                 #:custom-enabled-themes)
 
   (:import-from #:eikonal.text.editing
-                #:point)
+                #:point
+                #:mark
+                #:site
+                #:mark-active-p
+                #:deactivate-mark)
 
   (:import-from #:eikonal.editor.fundamental-view
                 #:fundamental-table
@@ -445,6 +451,8 @@
    #:current-buffer
    #:current-line-number
    #:current-column
+   #:cursor-line-number
+   #:cursor-column
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*
@@ -500,6 +508,10 @@
    #:insert-characters
    #:refresh-current-pane
    #:point
+   #:mark
+   #:site
+   #:mark-active-p
+   #:deactivate-mark
 
    ;; 钩子
    #:define-hook

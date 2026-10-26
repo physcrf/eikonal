@@ -354,6 +354,8 @@
                 "MAKE-VIEW-STATE" "VIEW-STATE-MARK" "SESSION-OBJECT-AT"
                 "DOCUMENT-OPERATION-READ-ONLY-P"
                 "TEXT-MODE" "TEXT-DOCUMENT-HAS-OBJECTS"
+                "MARK" "MARK-ACTIVE-P" "SITE"
+                "CURSOR-LINE-NUMBER" "CURSOR-COLUMN"
                 "EIK-MODE" "EIK-DOCUMENT" "EIK-DOCUMENT-LOAD"
                 "EIK-DOCUMENT-SAVE" "MAKE-BLOCK-PAGE"
                 "SESSION-READ-ONLY-P"

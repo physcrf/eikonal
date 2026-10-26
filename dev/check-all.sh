@@ -145,6 +145,8 @@ if [ "$full" = 1 ]; then
     run_audit keybindings sbcl --non-interactive --load check-keybindings.lisp
     run_audit command-layer sbcl --non-interactive --load check-command-layer.lisp
     run_audit markdown sbcl --non-interactive --load check-markdown.lisp
+    run_audit markdown-structure sbcl --non-interactive \
+        --load check-markdown-structure.lisp
     run_audit math-forms sbcl --non-interactive --load check-math-forms.lisp
     run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp
     run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp

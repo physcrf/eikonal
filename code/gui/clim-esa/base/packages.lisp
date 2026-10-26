@@ -129,6 +129,8 @@
    #:current-buffer
    #:current-line-number
    #:current-column
+   #:cursor-line-number
+   #:cursor-column
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*

@@ -9,4 +9,6 @@
   :serial t
   :components ((:file "packages")
                (:file "view")
-               (:file "mode")))
+               (:file "mode")
+               ;; 结构编辑：源码 span 是 truth，命令走 session-edit（见 structure.lisp）。
+               (:file "structure")))

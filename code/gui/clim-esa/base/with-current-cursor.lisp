@@ -19,6 +19,14 @@
   "Cursor's 0-based column in BUFFER."
   (and buffer (eikonal.cluffer:cursor-position (edit:point buffer))))
 
+(defun cursor-line-number (cursor)
+  "CURSOR 的 0 起行号；mark 也可以用。"
+  (and cursor (eikonal.cluffer:line-number cursor)))
+
+(defun cursor-column (cursor)
+  "CURSOR 的 0 起列号；mark 也可以用。"
+  (and cursor (eikonal.cluffer:cursor-position cursor)))
+
 (defun buffer-line-string (buffer line-number)
   "Text of LINE-NUMBER in BUFFER, or NIL when the line holds non-character objects."
   (base:completion-line-string buffer line-number))

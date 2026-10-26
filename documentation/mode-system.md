@@ -155,6 +155,11 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 `:object.edit`、五种块与 `:selection` / `:copy`。`.eik` 文件由 `open-path` 直接开到
 document surface（不再造 Cluffer 标签页）。
 
+**Markdown 结构编辑（Phase E）**：源码是 truth；解析出的块带 `:source-start` /
+`:source-end`，结构命令只替换当前块或选区的源码 span，再交给 `session-edit`。
+bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格
+先只识别（`check-markdown-structure` 验证 :TABLE 块），复杂单元格编辑未做。
+
 ## 4. 组合规则
 
 - **只有一份活动模式表**：major 一个，minor 任意多个，global minor 对所有缓冲区生效。

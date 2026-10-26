@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-26。76 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
+> 2026-10-26。77 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
 > SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，已 gitignore。
 
 ## 怎么跑
@@ -13,14 +13,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 其中 76 个见下表
+../../dev/check-all.sh --full       # 其中 77 个见下表
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 进 `--full` 的 76 个
+## 进 `--full` 的 77 个
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -96,6 +96,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |
 | `check-markdown` | Markdown 模式、文件类型、行内标记、codec |
+| `check-markdown-structure` | Markdown 结构编辑：bold/italic/code、标题、列表/任务、引用、围栏、链接；源码 span 与未编辑区逐字不变 |
 | `check-math-forms` | 数学形式表、盒几何、矩阵分隔符 |
 | `check-kill-ring` | 全局 fragment 环、来源、跨缓冲区粘贴 |
 | `check-chat-markdown` | Markdown 解析/序列化/round-trip |
@@ -111,7 +112,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |
 | 数学 / 图片 | `check-formula-inline`、`check-formula-structure`、`check-formula-click`、`check-math-forms`、`check-math-objects`、`check-glyph-dump`、`check-image-object` |
 | 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
-| 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-theme`、`check-markdown`、`check-editor-tools` |
+| 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-theme`、`check-markdown`、`check-markdown-structure`、`check-editor-tools` |
 | document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-eik-mode`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-chat-document` |
 
 ## 约定

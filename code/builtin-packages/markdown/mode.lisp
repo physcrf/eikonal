@@ -86,11 +86,12 @@
          (normalized (document-serialize document :markdown-canonical))
          (nodes (document-nodes (make-text-document normalized))))
     (unless (string= source normalized)
-      (document-replace
-       buffer
-       (make-document-range (make-document-position 0 0)
-                            (document-end-position buffer))
-       nodes))
+      (let ((session (make-buffer-document-session buffer :mode markdown-mode)))
+        (session-edit
+         session :replace-text
+         :range (make-document-range (make-document-position 0 0)
+                                     (document-end-position buffer))
+         :nodes nodes)))
     normalized))
 
 (eikonal.api:define-internal-command (com-markdown-normalize-buffer
@@ -294,15 +295,16 @@ without reparsing or refreshing their decorations."
                           (search "[x]" text)
                           (search "[X]" text))))
         (when position
-          (let ((replacement (if (char= (char text (1+ position)) #\Space)
-                                 "x"
-                                 " ")))
-            (document-replace
-             buffer
-             (make-document-range
-              (buffer-document-position buffer line (1+ position))
-              (buffer-document-position buffer line (+ position 2)))
-             (document-nodes (make-text-document replacement)))
+          (let* ((replacement (if (char= (char text (1+ position)) #\Space)
+                                  "x"
+                                  " "))
+                 (session (make-buffer-document-session
+                           buffer :mode markdown-mode))
+                 (range (make-document-range
+                         (buffer-document-position buffer line (1+ position))
+                         (buffer-document-position buffer line (+ position 2)))))
+            (session-edit session :replace-text :range range
+                          :nodes (document-nodes (make-text-document replacement)))
             t))))))
 
 (eikonal.api:define-internal-command (com-markdown-toggle-task

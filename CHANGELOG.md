@@ -42,6 +42,11 @@
   `C-x C-s` 原子写回文件；行内对象点击/键入交给 `inline-object-click` /
   `inline-object-insert-character`（公式可点入结构编辑器）。新增 `check-eik-mode` 59 项
   （含离屏 surface/公式点击）；审计数 75→76。
+- roadmap Phase E：Markdown 结构编辑。源码 span 是 truth；bold/italic/code、标题
+  set/promote/demote、列表/任务、引用、围栏与链接命令只改当前块/选区的源码 span，统一
+  走 `session-edit`，未碰到的区域逐字不变；任务复选框从直接 document-replace 迁到
+  session-edit。新增 `check-markdown-structure` 33 项；公共 API 补 mark/site/cursor
+  位置访问。审计数 76→77。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；
