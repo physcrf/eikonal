@@ -26,7 +26,7 @@
 (let ((frame nil))
   (unwind-protect
        (progn
-         (setf frame (eikonal.editor.base::package-menu-show-document nil))
+         (setf frame (eikonal.editor.base::package-menu-show nil))
          (check "包列表能开成 document session"
                 (typep frame 'eikonal.editor.base::document-editor))
          (wait-until (lambda ()

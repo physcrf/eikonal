@@ -94,7 +94,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
 | `check-theme` | face 注册表、主题叠加/停用、继承、变量、用户覆盖、窗格底色、聊天卡/浮层/顶栏、只读 document session 主题列表 |
-| `check-package-document` | 包列表的只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
+| `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
 | `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |
 | `check-markdown` | Markdown 模式、文件类型、行内标记、codec |

@@ -68,8 +68,9 @@
   `open-read-only-document-session`，把主题列表从 `document-window` 迁到只读 document
   session（可选中/复制/滚动，无编辑键）。`check-theme` 扩到 40 项；帮助/包列表/聊天
   转录仍走旧视图。帮助 document 视图也迁到只读 session，新增 `help-document-table`
-  保留 Tab/Return/l/r 链接；包列表新增 `package-menu-document`/`package-document-table`
-  只读 document 视图；`check-help` 65 项、新增 `check-package-document` 8 项；审计 79 个。
+  保留 Tab/Return/l/r 链接；包菜单默认入口改成只读 document session（旧行视图保留为
+  `package-menu-show-line` fallback）；`check-help` 65 项、新增
+  `check-package-document` 8 项；审计 79 个。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

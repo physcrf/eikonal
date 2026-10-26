@@ -180,8 +180,8 @@ surface 并摘掉原来的主窗格。
 **只读面板（Phase G）**：`read-only-document-mode` 声明
 `(:document.read-only :selection :copy)`、不可编辑；`open-read-only-document-session`
 把 document 以 `:tree` backend 开在 document surface 里。主题列表、帮助 document 视图、包列表 document 视图已迁移；帮助有专用
-`help-document-table`（Tab/Return/l/r），包列表有 `package-document-table`（行级
-标记仍作用于同一个 *Packages* 缓冲区）。聊天转录仍走旧视图。
+`help-document-table`（Tab/Return/l/r），包列表默认入口走 `package-document-table`（行级标记仍作用于同一个 *Packages*
+缓冲区），旧行视图保留为 `PACKAGE-MENU-SHOW-LINE` fallback。聊天转录仍走旧视图。
 
 ## 4. 组合规则
 
