@@ -1,16 +1,16 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-10-26。
-> 2026-10-26。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
+> 状态：current；最后核对：2026-10-27。
+> 2026-10-27。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 基线：eikonal `718db21`、eikonal.clim `7c94e48`、eikonal.harness `896cf5b`。
 
 ## 0. 一句话
 
 核心编辑器可用；document 模型 Phase 0–5 已落地；聊天、帮助、包运行时、主题、包管理与
-数学排版都已接上。
-主编辑区的**布局**仍按 Cluffer 行画；可编辑 document 窗口已作为独立 surface 存在
-（`M-x show-document-editor`），这是 document 迁移的最后一层过渡。
+数学排版都已接上。roadmap 的 **Phase A–F 已完成**：txt/md/eik 的默认主编辑区走
+`document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
+（可选面板统一）已迁移主题、帮助、包列表和聊天 document 视图，主聊天面板仍是旧过渡层。
 
 ## 1. 验证
 
@@ -21,7 +21,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-10-26 现跑：`make check`、`make audit`、`make workspace` 全部通过。
+2026-10-27 现跑：`make check`、`make audit`（79 个）、`make workspace` 全部通过。
 审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
@@ -50,9 +50,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
 | 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v4 |
-| document 节点布局 | 🟡 | `layout-document` + `document-surface-pane`（`M-x show-document-editor`）：文本框/对象框/块框、光标、选区、滚动、布局缓存、对象命中；主编辑区仍按 Cluffer 行 |
-| mode document 能力 / session | 🟡 | Phase A 能力/操作白名单与 `session-edit`（文本）已就位；Phase B `document-surface-pane` 只接 session；Phase C `text-mode`、Phase D `eik-mode` / `eik-document`（tree backend、`.eik` v2 块）已接入；Markdown 结构命令与主编辑区切换在 E–F |
-| `eik-mode` / `.eik` | 🟡 | `.eik` 以 `eik-document`（tree）为内容真相：页面 ↔ 节点 codec 保住对象，块页面 v2 可往返，只读 header 进 session 只读门；主编辑区仍按 Cluffer 行（Phase F 前 `.eik` 走独立 document surface） |
+| document 节点布局 | ✅ | `layout-document` + `document-surface-pane`：文本框/对象框/块框、光标、选区、滚动、布局缓存、对象命中；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
+| mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eik-mode`/tree backend、Markdown 结构命令、主编辑区 surface；line view 保留 fallback |
+| `eik-mode` / `.eik` | ✅ | `.eik` 以 `eik-document`（tree）为内容真相：页面 ↔ 节点 codec 保住对象，块页面 v2 可往返，只读 header 进 session 只读门；主窗格走 tree surface，回 line view 显示只读源码并可切回同一棵树 |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
@@ -61,8 +61,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 结构编辑 | 🟡 | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格只识别、单元格编辑未做 |
-| 主编辑区切 surface（F） | 🟡 | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
-| 面板统一（G） | 🟡 | 主题列表、帮助 document 视图、包列表默认入口已改成 read-only document session（行视图保留为 fallback）（document-editor + read-only-document-mode，选中/复制/滚动，无编辑键；帮助保留 Tab/Return 链接，包列表保留 i/d/U/u/x/g/RET/q）；聊天 document 视图也改成可刷新只读 session，主聊天面板仍走旧过渡层 |
+| 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
+| 面板统一（G，可选） | 🟡 | 主题列表、帮助 document 视图、包列表默认入口已改成 read-only document session（行视图保留为 fallback）（document-editor + read-only-document-mode，选中/复制/滚动，无编辑键；帮助保留 Tab/Return 链接，包列表保留 i/d/U/u/x/g/RET/q）；聊天 document 视图也改成可刷新只读 session，主聊天面板仍走旧过渡层 |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ⛔ | 建议不做或只做最小解析器 |
@@ -72,13 +72,11 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 ### 3.1 document / 编辑区
 
-- **主编辑区**布局仍以 Cluffer 行为单位。`document-surface-pane` 已经是独立的
-  document surface（session、光标/点击/选区/滚动/undo、对象命中），`.eik` 打开时走这个
-  surface；但主编辑区本身还没替换成 document surface（Phase F）。
-- mode 的 document 能力与 `session-edit` 已经在 base 层立住（Phase A），document
-  surface 在 Phase B 接上了 session，`text-mode`（C）、`eik-mode`（D）、Markdown
-  结构命令（E）与主编辑区的 surface 桥（F 第一步）已接上；默认主编辑区仍是 line
-  view，完整切换与面板统一未做（F–G）。
+- **主编辑区**的 txt/md/eik 默认走 `document-surface-pane`；line view 保留为
+  `C-x C-v` / `Esc` / `C-c C-r` 的 fallback。剩余细节是少数全局命令的 surface 版本、
+  真实物理输入法回归和主编辑区/独立 surface 窗口之间的窗口位置同步。
+- Phase A–F 已接通；Phase G 是可选面板统一，主题、帮助、包列表、聊天 document
+  视图已迁移，主聊天面板仍保留旧过渡层。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
@@ -127,8 +125,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 ## 4. 下一步（按性价比）
 
-1. 继续 Phase G：把帮助、包列表、聊天转录改成 read-only document session，主题列表
-   已是第一个迁移样例；聊天输入框保持独立文本 surface。
+1. 继续可选的 Phase G：主聊天面板直接进 surface、删除过渡层；帮助/包列表/聊天
+   document 视图已完成，聊天输入框保持独立文本 surface。
 2. 包系统本地收口：锁文件、索引增量、autoload 生成（远程归档/签名暂不规划）。
 3. 长会话首帧：虚拟化/只布局可见区，把 0.8–1.5 秒的首帧再压下去（重画已增量）。
 4. IME 真键盘：真实桌面已确认可用；后续只做回归，不再作为阻塞项。
