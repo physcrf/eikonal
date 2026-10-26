@@ -202,20 +202,48 @@
        (frame (eikonal.editor.base::show-chat-document-window session)))
   (unwind-protect
        (progn
-         (check "show-chat-document-window 打开 document 窗口"
-                (typep frame 'eikonal.editor.base::document-window))
+         (check "show-chat-document-window 打开只读 document session"
+                (typep frame 'eikonal.editor.base::document-editor))
          (wait-until (lambda ()
-                       (let ((pane (eikonal.editor.base::document-window-document-pane
+                       (let ((pane (eikonal.editor.base:document-surface-pane-of-frame
                                     frame)))
                          (and pane
-                              (plusp (eikonal.editor.base::document-window-pane-content-height
-                                      pane)))))
+                              (plusp
+                               (eikonal.editor.base:document-surface-content-height
+                                pane)))))
                      :seconds 15)
-         (check "聊天 document 窗口画出了内容"
-                (let ((pane (eikonal.editor.base::document-window-document-pane frame)))
+         (let* ((pane (eikonal.editor.base:document-surface-pane-of-frame frame))
+                (session (and pane
+                              (eikonal.editor.base:document-surface-session pane))))
+           (check "聊天 document 面板画出了内容"
                   (and pane
-                       (plusp (eikonal.editor.base::document-window-pane-content-height
-                               pane)))))
+                       (plusp
+                        (eikonal.editor.base:document-surface-content-height
+                         pane))))
+           (check "聊天 document 面板是只读的"
+                  (eikonal.base:session-read-only-p session))
+           (check "聊天 document 面板用 read-only-document-mode"
+                  (eq (eikonal.base:session-mode session)
+                      (eikonal.base:find-mode "read-only-document-mode"))))
+         ;; builder 定时刷新：新消息出现后 surface 自己长出来。
+         (eikonal.chat:chat-append-message session :user "streamed message")
+         (check "聊天 document 面板自动跟上新消息"
+                (wait-until
+                 (lambda ()
+                   (let* ((pane
+                            (eikonal.editor.base:document-surface-pane-of-frame
+                             frame))
+                          (session
+                            (and pane
+                                 (eikonal.editor.base:document-surface-session
+                                  pane)))
+                          (document (and session
+                                         (eikonal.base:session-document session))))
+                     (and document
+                          (search "streamed message"
+                                  (eikonal.document:document-plain-text
+                                   document)))))
+                 :seconds 10))
          (check "再按一次 show-chat-document 复用同一个窗口"
                 (eq frame (eikonal.editor.base::show-chat-document-window session))))
     (ignore-errors (eikonal.clim:frame-exit frame))

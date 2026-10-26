@@ -70,7 +70,8 @@
   转录仍走旧视图。帮助 document 视图也迁到只读 session，新增 `help-document-table`
   保留 Tab/Return/l/r 链接；包菜单默认入口改成只读 document session（旧行视图保留为
   `package-menu-show-line` fallback）；`check-help` 65 项、新增
-  `check-package-document` 8 项；审计 79 个。
+  `check-package-document` 8 项；聊天 document 视图也迁到可刷新只读 session
+  （builder 每 0.5 秒重建）；审计 79 个。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

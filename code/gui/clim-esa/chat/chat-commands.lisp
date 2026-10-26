@@ -1071,34 +1071,30 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
 (defvar *chat-document-window* nil
   "最近打开的聊天 document 窗口；再按 M-x show-chat-document 时复用。")
 
-(defun show-chat-document-window (session)
-  "打开或复用 SESSION 的 document 窗口，返回那个 frame。
+(defun chat-document-for-session (session)
+  (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
+    (eikonal.chat:chat-session-document session)))
 
-复用时把 builder 换成当前会话（会话可能已经换了），再 raise + 强制重画；builder 的
-定时器本来就在跑。"
+(defun show-chat-document-window (session)
+  "打开或复用 SESSION 的只读 document session，返回那个 frame。
+
+每次重建 builder；面板自己每 0.5 秒把会话 document 投影到 surface。
+"
   (let ((frame *chat-document-window*))
     (if (and frame
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
-          (setf (document-window-builder frame)
-                (lambda ()
-                  (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
-                    (eikonal.chat:chat-session-document session)))
-                (document-window-follow-bottom-p frame) t)
+          (setf (document-editor-refresh-builder frame)
+                (lambda () (chat-document-for-session session)))
+          (refresh-read-only-document-session
+           frame (chat-document-for-session session))
           (ignore-errors (eikonal.clim:raise-frame frame))
-          (ignore-errors
-           (eikonal.clim:redisplay-frame-pane
-            frame (document-window-document-pane frame) :force-p t))
           frame)
         (setf *chat-document-window*
-              (open-document-window
-               nil
-               :builder (lambda ()
-                          (let ((eikonal.chat:*message-expanded-p*
-                                 #'chat-message-expanded-p))
-                            (eikonal.chat:chat-session-document session)))
+              (open-read-only-document-session
+               (chat-document-for-session session)
                :title "*Chat Document*"
-               :follow-bottom t)))))
+               :builder (lambda () (chat-document-for-session session)))))))
 
 (eikonal.editor.base:define-internal-command (com-show-chat-document
                                 :name "Show chat document"

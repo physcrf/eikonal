@@ -188,7 +188,9 @@ text-run node is inserted.
    (command-table-override :initarg :command-table :initform nil
                             :accessor document-editor-command-table-override)
    ;; 帮助 document 视图里的链接游标。
-   (help-link-index :initform 0 :accessor document-editor-help-link-index))
+   (help-link-index :initform 0 :accessor document-editor-help-link-index)
+   ;; 只读面板的内容构建器；有它时定时重建 session（聊天 document 用）。
+   (refresh-builder :initform nil :accessor document-editor-refresh-builder))
   (:command-table (document-editor :inherit-from (document-surface-table
                                                       eikonal.clim:global-command-table)))
   (:panes
@@ -317,21 +319,74 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
   (declare (ignore mode))
   nil)
 
-(defun open-read-only-document-session (document &key title command-table)
+(defun make-read-only-session (document)
+  (if (typep document 'base:buffer)
+      (base:make-document-session
+       document :mode read-only-document-mode
+       :backend :buffer :read-only t)
+      (base:make-document-session
+       document :mode read-only-document-mode
+       :backend :tree :read-only t)))
+
+(defun refresh-read-only-document-session (frame document)
+  "用 DOCUMENT 重建 FRAME 的只读 session，保留原光标/选区/滚动。"
+  (let* ((old (document-editor-session frame))
+         (new (make-read-only-session document))
+         (pane (document-surface-pane-of-frame frame)))
+    (when old
+      (let ((old-state (base:session-view-state old))
+            (new-state (base:session-view-state new)))
+        (setf (base:view-state-caret new-state)
+              (base:view-state-caret old-state)
+              (base:view-state-selection new-state)
+              (base:view-state-selection old-state)
+              (base:view-state-scroll new-state)
+              (base:view-state-scroll old-state))))
+    (setf (document-editor-session frame) new)
+    (when pane
+      (setf (document-surface-session pane) new))
+    (ignore-errors (document-surface-refresh frame))
+    frame))
+
+(defparameter +document-refresh-interval+ 0.5
+  "带 builder 的只读 document 面板多久重建一次（秒）。")
+
+(defclass document-refresh-tick-event (eikonal.clim:timer-event) ())
+
+(defun schedule-document-refresh-tick (frame)
+  (ignore-errors
+    (eikonal.clim.extensions:schedule-event
+     (eikonal.clim:frame-top-level-sheet frame)
+     (make-instance 'document-refresh-tick-event
+                    :sheet (eikonal.clim:frame-top-level-sheet frame))
+     +document-refresh-interval+)))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event document-refresh-tick-event))
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (and (typep frame 'document-editor)
+               (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+      (let ((builder (document-editor-refresh-builder frame)))
+        (when builder
+          (ignore-errors
+            (refresh-read-only-document-session frame (funcall builder))))))
+    (when (typep frame 'document-editor)
+      (schedule-document-refresh-tick frame))))
+
+(defun open-read-only-document-session (document &key title command-table builder)
   "把 DOCUMENT 以只读 session 开在 document surface 里；返回 frame。
 
 主题列表、包列表、帮助这类面板用这个：只读、可选中/复制/滚动，没有编辑键。
-BUFFER 源用 `:BUFFER` backend；document 源用 `:TREE`。
+BUILDER 非空时每 0.5 秒重新生成 document（聊天 document）。
 "
-  (let ((session (if (typep document 'base:buffer)
-                     (base:make-document-session
-                      document :mode read-only-document-mode
-                      :backend :buffer :read-only t)
-                     (base:make-document-session
-                      document :mode read-only-document-mode
-                      :backend :tree :read-only t))))
-    (open-document-session session :title title
-                                  :command-table command-table)))
+  (let ((session (make-read-only-session document)))
+    (let ((frame (open-document-session
+                  session :title title :command-table command-table)))
+      (when builder
+        (setf (document-editor-refresh-builder frame) builder)
+        (schedule-document-refresh-tick frame))
+      frame)))
 
 (defun open-document-session (session &key title command-table)
   "把 SESSION 开在一个 document-editor frame 里（Phase B 的新入口）。
@@ -366,7 +421,9 @@ COMMAND-TABLE 非空时覆盖按 session 能力选出的只读/可编辑表；�
   (let ((pane (document-editor-editor-pane frame))
         (session (document-editor-session frame)))
     (when (and pane session)
-      (setf (document-surface-session pane) session))))
+      (setf (document-surface-session pane) session)))
+  (when (document-editor-refresh-builder frame)
+    (schedule-document-refresh-tick frame)))
 
 (defun open-document-editor (source &key title)
   "兼容入口：SOURCE 可以是 buffer、document 或 document-session。

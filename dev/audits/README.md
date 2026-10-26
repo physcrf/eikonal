@@ -30,7 +30,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-eik-mode` | eik-mode/eik-document：页面 ↔ 节点、块 v2、对象往返、只读 header、`.eik` surface/公式点击（离屏） |
 | `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
 | `check-document-layout` | document 节点布局：文本框/对象框/块框、像素 ↔ 节点位置 |
-| `check-document-window` | 只读 document 窗口、builder 源、滚动 |
+| `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中（离屏） |
