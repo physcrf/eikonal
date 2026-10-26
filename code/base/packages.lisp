@@ -160,6 +160,21 @@
    #:+document-operation-capabilities+
    #:document-operation-capability
    #:document-node-capability
+   #:eik-mode
+   #:eik-document
+   #:make-eik-document
+   #:eik-document-path
+   #:eik-document-read-only-p
+   #:eik-document-saved-form
+   #:eik-document-modified-p
+   #:eik-document-from-page
+   #:eik-document-load
+   #:eik-document-save
+   #:eik-document-form
+   #:eik-document-elements
+   #:write-eik-document-to-stream
+   #:make-block-page
+   #:block-page-element-p
    #:text-mode
    #:text-mode-state
    #:text-mode-state-forced-read-only-p
@@ -179,6 +194,7 @@
    #:session-mode
    #:session-backend
    #:session-view-state
+   #:session-read-only-p
    #:session-edit
    #:session-undo
    #:session-redo

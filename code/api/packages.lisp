@@ -19,6 +19,20 @@
                 #:define-global-minor-mode
                 ;; mode 的 document 能力与 codec（v4）。模式可以只声明能力集合，
                 ;; 命令层通过 MODE-ALLOWS-OPERATION-P 检查，不靠“没绑键”。
+                #:eik-mode
+                #:eik-document
+                #:make-eik-document
+                #:eik-document-path
+                #:eik-document-read-only-p
+                #:eik-document-modified-p
+                #:eik-document-from-page
+                #:eik-document-load
+                #:eik-document-save
+                #:eik-document-form
+                #:eik-document-elements
+                #:write-eik-document-to-stream
+                #:make-block-page
+                #:block-page-element-p
                 #:text-mode
                 #:text-document-has-objects
                 #:text-document-has-objects-document
@@ -42,6 +56,7 @@
                 #:session-mode
                 #:session-backend
                 #:session-view-state
+                #:session-read-only-p
                 #:session-edit
                 #:session-undo
                 #:session-redo
@@ -351,6 +366,19 @@
 
    ;; mode 的 document 能力与 codec（v4）：模式声明允许的节点/操作，命令层只调
    ;; SESSION-EDIT，不认具体 mode 类。
+   #:eik-mode
+   #:eik-document
+   #:make-eik-document
+   #:eik-document-path
+   #:eik-document-read-only-p
+   #:eik-document-modified-p
+   #:eik-document-load
+   #:eik-document-save
+   #:eik-document-form
+   #:eik-document-elements
+   #:write-eik-document-to-stream
+   #:make-block-page
+   #:block-page-element-p
    #:text-mode
    #:text-document-has-objects
    #:text-document-has-objects-document
@@ -376,6 +404,7 @@
    #:session-mode
    #:session-backend
    #:session-view-state
+   #:session-read-only-p
    #:session-edit
    #:session-undo
    #:session-redo

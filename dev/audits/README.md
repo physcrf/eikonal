@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-26。75 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
+> 2026-10-26。76 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
 > SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，已 gitignore。
 
 ## 怎么跑
@@ -13,20 +13,21 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 其中 75 个见下表
+../../dev/check-all.sh --full       # 其中 76 个见下表
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 进 `--full` 的 75 个
+## 进 `--full` 的 76 个
 
 | 审计 | 覆盖 |
 | --- | --- |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-eik` | `.eik` 序列化、富文本/链接/公式/图片往返 |
+| `check-eik-mode` | eik-mode/eik-document：页面 ↔ 节点、块 v2、对象往返、只读 header、`.eik` surface/公式点击（离屏） |
 | `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
 | `check-document-layout` | document 节点布局：文本框/对象框/块框、像素 ↔ 节点位置 |
 | `check-document-window` | 只读 document 窗口、builder 源、滚动 |
@@ -111,7 +112,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | 数学 / 图片 | `check-formula-inline`、`check-formula-structure`、`check-formula-click`、`check-math-forms`、`check-math-objects`、`check-glyph-dump`、`check-image-object` |
 | 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
 | 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-theme`、`check-markdown`、`check-editor-tools` |
-| document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-chat-document` |
+| document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-eik-mode`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-chat-document` |
 
 ## 约定
 

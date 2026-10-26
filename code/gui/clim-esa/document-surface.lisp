@@ -66,6 +66,7 @@
 
 (defun %document-surface-session-editable-p (session)
   (and session
+       (not (base:session-read-only-p session))
        (let ((mode (base:session-mode session)))
          (and (base:mode-document-editable-p mode)
               (base:mode-allows-operation-p mode :insert-text)))))

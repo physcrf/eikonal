@@ -354,6 +354,9 @@
                 "MAKE-VIEW-STATE" "VIEW-STATE-MARK" "SESSION-OBJECT-AT"
                 "DOCUMENT-OPERATION-READ-ONLY-P"
                 "TEXT-MODE" "TEXT-DOCUMENT-HAS-OBJECTS"
+                "EIK-MODE" "EIK-DOCUMENT" "EIK-DOCUMENT-LOAD"
+                "EIK-DOCUMENT-SAVE" "MAKE-BLOCK-PAGE"
+                "SESSION-READ-ONLY-P"
                 "DOCUMENT-OPERATION-NOT-ALLOWED"
                 "DOCUMENT-OPERATION-UNSUPPORTED"))
   (multiple-value-bind (symbol status)

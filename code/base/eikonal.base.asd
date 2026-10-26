@@ -53,6 +53,8 @@
                (:file "object")
                ;; 文件的读与写：正文怎么取、改没改，以及 eikonal 文档（.eik）的编解码。
                (:file "file-io")
+               ;; .eik 的 tree backend：eik-document + eik-mode（页面 ↔ 节点）。
+               (:file "eik-document")
                ;; fragment → 缓冲区：粘贴时把节点变成 item、注解变成 decorations。
                ;; 排在 FILE-IO 之后：富文本的 :PRESENTATION 重建要用那里的
                ;; DOCUMENT-DECORATION-OBJECT。

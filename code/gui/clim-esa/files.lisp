@@ -297,6 +297,46 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
         (set-buffer-mode buffer mode frame)))
     buffer))
 
+(defvar *eik-document-frames* '()
+  "路径 → 打开它的 document surface frame。同一个 .eik 不重复开窗口。")
+
+(defun live-eik-document-frame (path)
+  (let ((frame (cdr (assoc (pathname path) *eik-document-frames*
+                           :test #'equal))))
+    (and frame
+         (member (eikonal.clim:frame-state frame) '(:enabled :shrunk))
+         frame)))
+
+(defun open-eik-document-path (path)
+  "把 `.eik` 文件打开成 document surface（tree backend / eik-mode）。
+
+页面里的对象不进 Cluffer：`EIK-DOCUMENT-LOAD` 读页面、建节点；只读 header 进 session
+的只读门。已经开着同一个路径就抬起来，不重复开。
+"
+  (let* ((path (pathname path))
+         (object (base:make-object path :kind :file))
+         (live (live-eik-document-frame path)))
+    (if live
+        (progn
+          (ignore-errors (eikonal.clim:raise-frame live))
+          object)
+        (let* ((document (base:eik-document-load path))
+               (session (base:make-document-session
+                         document
+                         :mode base:eik-mode
+                         :backend :tree
+                         :read-only (or (base:eik-document-read-only-p document)
+                                        (not (file-writable-p path)))))
+               (frame (eikonal.editor.base:open-document-session
+                       session
+                       :title (file-namestring path))))
+          (setf *eik-document-frames*
+                (acons path frame
+                       (remove path *eik-document-frames*
+                               :key #'car :test #'equal)))
+          (mini:display-message "打开：~a（document surface）" (namestring path))
+          object))))
+
 (defun open-path (input)
   "按用户敲的路径 INPUT 打开一条路径：目录开成锚点标签页、文件把正文读进来。
 
@@ -315,6 +355,15 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     (unless path
       (mini:display-message "没有这个路径：~a" input)
       (return-from open-path nil))
+    ;; `.eik` 的内容真相是 document tree：先走 document surface，不造 Cluffer 标签页。
+    (when (and (not (base:directory-pathname-p path))
+               (eq (path-file-format path) :document))
+      (return-from open-path
+        (handler-case
+            (open-eik-document-path path)
+          (error (condition)
+            (mini:display-message "打不开 ~a：~a" (namestring path) condition)
+            nil))))
     (let* ((kind (if (base:directory-pathname-p path) :directory :file))
            (object (base:make-object path :kind kind))
            (buffer (or (find-buffer-for-object object)

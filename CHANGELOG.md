@@ -35,6 +35,13 @@
   `M-x toggle-minor-mode` 的用户入口（命令层迁移时漏掉的 wrapper）。
   审计：`check-text-mode` 57 项；`check-file-io` / `check-runtime-registry` /
   `check-document-surface` 不回归。
+- roadmap Phase D：`eik-mode` / `eik-document` 落地。`.eik` 以 tree document 为内容
+  真相（不再是「把页面元素插进 Cluffer」）：页面元素 ↔ 节点 codec 保住字符串、`:LINE`、
+  链接/公式/富文本对象；页面 v2 支持 `MAKE-BLOCK-PAGE` 块与嵌套，v1 flat 页面照读；
+  只读 header 进 session 的只读门。`open-path` 打开 `.eik` 时直接开 document surface，
+  `C-x C-s` 原子写回文件；行内对象点击/键入交给 `inline-object-click` /
+  `inline-object-insert-character`（公式可点入结构编辑器）。新增 `check-eik-mode` 59 项
+  （含离屏 surface/公式点击）；审计数 75→76。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

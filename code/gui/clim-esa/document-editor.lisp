@@ -353,6 +353,17 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
   (document-surface-ensure-caret-visible pane)
   (document-surface-refresh (eikonal.clim:pane-frame pane)))
 
+(defun %document-editor-object-at-caret (pane session)
+  "光标所在节点如果是行内对象，返回 (values OBJECT NODE)；否则 NIL。"
+  (let* ((document (base:session-document session))
+         (caret (document-surface-caret pane))
+         (index (eikonal.document:document-position-index caret))
+         (count (eikonal.document:document-node-count document)))
+    (when (< index count)
+      (let ((node (eikonal.document:document-node-at document index)))
+        (when (typep node 'eikonal.document:inline-object)
+          (values (eikonal.document:node-object node) node))))))
+
 (define-internal-command (com-document-editor-insert
                           :name "Insert character in document"
                           :command-table document-editor)
@@ -361,12 +372,21 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (let ((position (document-surface-caret pane)))
-        (base:session-edit
-         session :insert-text
-         :range (eikonal.document:make-document-range position position)
-         :nodes (string character))
-        (%document-editor-after-edit pane)))))
+      (multiple-value-bind (object node)
+          (%document-editor-object-at-caret pane session)
+        (if (and object node
+                 (document-surface-object-editable-p pane node)
+                 (inline-object-insert-character object character))
+            (progn
+              ;; 对象原地改了自己；document revision 不动，手动丢布局缓存。
+              (document-surface-invalidate-layout pane)
+              (document-surface-refresh (eikonal.clim:pane-frame pane)))
+            (let ((position (document-surface-caret pane)))
+              (base:session-edit
+               session :insert-text
+               :range (eikonal.document:make-document-range position position)
+               :nodes (string character))
+              (%document-editor-after-edit pane)))))))
 
 (define-internal-command (com-document-editor-backspace
                           :name "Backspace in document"
@@ -376,19 +396,27 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (let* ((document (base:session-document session))
-             (position (document-surface-caret pane))
-             (index (eikonal.document:document-position-index position))
-             (offset (eikonal.document:document-position-offset position)))
-        (multiple-value-bind (previous-index previous-offset)
-            (%document-surface-move-left document index offset)
-          (unless (and (= previous-index index) (= previous-offset offset))
-            (base:session-edit
-             session :delete-text
-             :range (eikonal.document:make-document-range
-                     (%document-editor-position previous-index previous-offset)
-                     position))
-            (%document-editor-after-edit pane)))))))
+      (multiple-value-bind (object node)
+          (%document-editor-object-at-caret pane session)
+        (if (and object node
+                 (document-surface-object-editable-p pane node)
+                 (inline-object-delete object :backward))
+            (progn
+              (document-surface-invalidate-layout pane)
+              (document-surface-refresh (eikonal.clim:pane-frame pane)))
+            (let* ((document (base:session-document session))
+                   (position (document-surface-caret pane))
+                   (index (eikonal.document:document-position-index position))
+                   (offset (eikonal.document:document-position-offset position)))
+              (multiple-value-bind (previous-index previous-offset)
+                  (%document-surface-move-left document index offset)
+                (unless (and (= previous-index index) (= previous-offset offset))
+                  (base:session-edit
+                   session :delete-text
+                   :range (eikonal.document:make-document-range
+                           (%document-editor-position previous-index previous-offset)
+                           position))
+                  (%document-editor-after-edit pane)))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"
@@ -398,19 +426,27 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (let* ((document (base:session-document session))
-             (position (document-surface-caret pane))
-             (index (eikonal.document:document-position-index position))
-             (offset (eikonal.document:document-position-offset position)))
-        (multiple-value-bind (next-index next-offset)
-            (%document-surface-move-right document index offset)
-          (unless (and (= next-index index) (= next-offset offset))
-            (base:session-edit
-             session :delete-text
-             :range (eikonal.document:make-document-range
-                     position
-                     (%document-editor-position next-index next-offset)))
-            (%document-editor-after-edit pane)))))))
+      (multiple-value-bind (object node)
+          (%document-editor-object-at-caret pane session)
+        (if (and object node
+                 (document-surface-object-editable-p pane node)
+                 (inline-object-delete object :forward))
+            (progn
+              (document-surface-invalidate-layout pane)
+              (document-surface-refresh (eikonal.clim:pane-frame pane)))
+            (let* ((document (base:session-document session))
+                   (position (document-surface-caret pane))
+                   (index (eikonal.document:document-position-index position))
+                   (offset (eikonal.document:document-position-offset position)))
+              (multiple-value-bind (next-index next-offset)
+                  (%document-surface-move-right document index offset)
+                (unless (and (= next-index index) (= next-offset offset))
+                  (base:session-edit
+                   session :delete-text
+                   :range (eikonal.document:make-document-range
+                           position
+                           (%document-editor-position next-index next-offset)))
+                  (%document-editor-after-edit pane)))))))))
 
 (define-internal-command (com-document-editor-left
                           :name "Document caret left"
@@ -450,6 +486,28 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
 
 ;;; 编辑表在只读表的基础上加文本编辑键；只读 session 的 frame 用只读表，所以这些
 ;;; 绑定根本不在它的命令表里。
+(define-internal-command (com-document-editor-save
+                          :name "Save document"
+                          :command-table document-editor)
+    ()
+  "把 eik document 存回它的 `.eik`；其他 document 没有可保存的文件。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore pane))
+    (when session
+      (let ((document (base:session-document session)))
+        (if (typep document 'base:eik-document)
+            (handler-case
+                (let ((path (base:eik-document-save document)))
+                  (document-surface-refresh frame)
+                  (mini:display-message "已保存：~a" (namestring path)))
+              (error (condition)
+                (mini:display-message "存不了：~a" condition)))
+            (mini:display-message "这个 document 没有可保存的文件"))))))
+
+(tbl:set-key 'com-document-editor-save 'document-editor
+             '((#\x :control) (#\s :control)))
+
 (bind-key 'document-editor '(:left) 'com-document-editor-left)
 (bind-key 'document-editor '(:right) 'com-document-editor-right)
 (bind-key 'document-editor '(#\Backspace) 'com-document-editor-backspace)

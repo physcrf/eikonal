@@ -37,8 +37,10 @@
 (defparameter +document-file-type+ "eik"
   "eikonal 文档的后缀（.eik）。")
 
-(defparameter +document-format-version+ 1
-  "`.eik` 现在写出的格式版本；读侧拒绝比它更新的版本，见 CHECK-DOCUMENT-VERSION。")
+(defparameter +document-format-version+ 2
+  "`.eik` 现在写出的格式版本；读侧拒绝比它更新的版本，见 CHECK-DOCUMENT-VERSION。
+
+版本 2 加了块元素（`MAKE-BLOCK-PAGE`）；版本 1 的 flat 页面仍然照读。")
 
 (defvar *file-formats* '(("eik" . :document))
   "后缀（不带点，小写）→ 外部表示。
@@ -331,13 +333,32 @@ MAKE-LOAD-FORM。
                     value))
            form))))
 
+;;; 块页面元素（v2）：`(:block :kind KIND :children (元素…) :attributes PLIST)`。
+;;; 它是普通表，所以 `EQUAL` 能直接比较两份页面形式；写进文件时走
+;;; `MAKE-BLOCK-PAGE` 构造函数，子元素里的对象仍各自经过 MAKE-LOAD-FORM。
+
+(defun block-page-element-p (element)
+  "ELEMENT 是不是 v2 的块页面元素。"
+  (and (consp element)
+       (eq (first element) :block)
+       (getf (rest element) :kind)
+       (listp (getf (rest element) :children))))
+
+(defun make-block-page (kind children &key attributes)
+  "造一个块页面元素：KIND 是块种类，CHILDREN 是页面元素表。"
+  (list :block :kind kind :children children :attributes attributes))
+
 (defun element-form (element)
-  "一个文档元素 → 可运行的形式：字符串与 `:LINE` 原样（它们是自求值的），其余是对象，
-交给 DOCUMENT-VALUE-FORM。"
-  (typecase element
-    (string element)
-    ((eql :line) element)
-    (t (document-value-form element))))
+  "一个文档元素 → 可运行的形式：字符串与 `:LINE` 原样（它们是自求值的），块由
+MAKE-BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
+  (cond ((stringp element) element)
+        ((eq element :line) element)
+        ((block-page-element-p element)
+         `(eikonal.base:make-block-page
+           ,(getf (rest element) :kind)
+           (list ,@(mapcar #'element-form (getf (rest element) :children)))
+           :attributes ,(document-value-form (getf (rest element) :attributes))))
+        (t (document-value-form element))))
 
 (defun document-form (document)
   "**页面**的可运行形式：`(DOCUMENT 元素…)`。

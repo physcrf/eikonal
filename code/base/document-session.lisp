@@ -96,7 +96,9 @@ position，选区是 document range（没有选区时是 NIL），mark 是选区
              :type (member :buffer :tree :builder)
              :reader session-backend)
    (%view-state :initarg :view-state :initform (make-view-state)
-                :reader session-view-state))
+                :reader session-view-state)
+   ;; 只读 header（.eik）或文件权限给的只读；与 mode 能力是两道独立的门。
+   (%read-only-p :initarg :read-only :initform nil :reader session-read-only-p))
   (:documentation
    "surface 与 backend 之间唯一的一层：内容（document）、能力（mode）、来源
 （backend）与临时状态（view state）绑在一起。命令层只调 SESSION-EDIT。"))
@@ -110,25 +112,29 @@ position，选区是 document range（没有选区时是 NIL），mark 是选区
               (if mode (mode-name mode) "fundamental")
               (session-backend session)))))
 
-(defun make-document-session (document &key mode (backend :tree) view-state)
+(defun make-document-session (document &key mode (backend :tree) view-state read-only)
   "为 DOCUMENT 造一个 session；BACKEND 缺省 `:TREE`。
 
-MODE 为 NIL 表示 fundamental 行为（纯文本能力）。只读的 builder document 用
-`:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERROR`。"
+MODE 为 NIL 表示 fundamental 行为（纯文本能力）。READ-ONLY 为真时 SESSION-EDIT 拒绝
+所有编辑操作（`:SELECT` / `:COPY` 仍允许）；`.eik` 的只读 header 走这一条。只读的
+builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERROR`。"
   (make-instance 'document-session
                  :document document
                  :mode mode
                  :backend backend
-                 :view-state (or view-state (make-view-state))))
+                 :view-state (or view-state (make-view-state))
+                 :read-only read-only))
 
 (defun make-buffer-document-session (buffer &key mode)
   "为 BUFFER 造一个 `:BUFFER` backend 的 session。
 
 MODE 缺省取 `BUFFER-MODE`；没有模式时是 fundamental。缓冲区本来就实现 document
-协议，所以 document 就是缓冲区本身，不复制一份正文。"
+协议，所以 document 就是缓冲区本身，不复制一份正文。缓冲区自己只读时 session 也
+只读，命令层能在打开事务之前拒绝。"
   (make-document-session buffer
                          :mode (or mode (buffer-mode buffer))
-                         :backend :buffer))
+                         :backend :buffer
+                         :read-only (buffer-read-only-p buffer)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 能力检查
@@ -151,7 +157,8 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
 否则只读面板既不能选也不能复制，与 roadmap §3.1 矛盾。"
   (let ((mode (session-mode session)))
     (unless (or (document-operation-read-only-p operation)
-                (mode-document-editable-p mode))
+                (and (not (session-read-only-p session))
+                     (mode-document-editable-p mode)))
       (error 'document-operation-not-allowed
              :mode mode
              :operation operation
