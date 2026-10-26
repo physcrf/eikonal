@@ -359,7 +359,7 @@
                   :filled t :ink ink))))))))))
 
 (defun document-surface-draw-caret (pane layout draw-y)
-  "画一个 2px 的光标方块。"
+  "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。"
   (let ((caret (document-surface-caret pane)))
     (when caret
       (let ((index (eikonal.document:document-position-index caret))
@@ -367,11 +367,25 @@
         (multiple-value-bind (x y ascent descent)
             (document-layout-position-pixels layout index offset pane)
           (when (and x y)
-            (eikonal.clim:draw-rectangle*
-             pane x (+ y draw-y) (+ x 2) (+ y draw-y ascent descent)
-             :filled t
-             :ink (or (ignore-errors (theme:face-ink :cursor :foreground nil))
-                      eikonal.clim:+black+))))))))
+            (let ((top (+ y draw-y))
+                  (width (ignore-errors
+                           (eikonal.clim:stream-character-width pane #\Space))))
+              (multiple-value-bind (composition composition-caret)
+                  (eikonal.editor.fundamental-view::pane-text-editing pane)
+                (if (and composition (plusp (length composition)))
+                    (eikonal.editor.fundamental-view::draw-text-editing
+                     pane x (+ top ascent) ascent descent
+                     composition (or composition-caret 0))
+                    (eikonal.clim:draw-rectangle*
+                     pane x top (+ x 2) (+ top ascent descent)
+                     :filled t
+                     :ink (or (ignore-errors
+                                (theme:face-ink :cursor :foreground nil))
+                              eikonal.clim:+black+)))
+                ;; IME 的候选窗跟着光标：只在正在组合时上报，避免无谓地碰 port。
+                (when (and composition (plusp (length composition)))
+                  (eikonal.editor.fundamental-view::note-caret-position
+                   pane x top (or width 2) (+ ascent descent)))))))))))
 
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"

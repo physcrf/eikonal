@@ -55,7 +55,8 @@
   txt/md 经 `SHOW-BUFFER` / 打开文件默认走 surface（回退后 auto 关闭）；surface
   命令表补 `C-y` kill-ring 粘贴与 `C-s`/`C-r` document 搜索（命中变选区）；
   `.eik` 打开时也在主窗格装 tree session（对象不进 Cluffer，C-x C-s 原子写回）；
-  回 line view 时刷新一份只读源码缓冲区，C-x C-v 复用同一棵树。IME/分窗留给后续。新增 `check-main-surface` 49 项（含真实主 frame、默认打开、surface yank，
+  回 line view 时刷新一份只读源码缓冲区，C-x C-v 复用同一棵树。surface 的光标绘制
+  接上 preedit 与 IME 候选框定位。分窗留给后续。新增 `check-main-surface` 49 项（含真实主 frame、默认打开、surface yank，
   离屏）；审计数 77→78。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
