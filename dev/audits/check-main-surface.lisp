@@ -265,6 +265,21 @@
              (check "主 frame 命令表切到 main surface 表"
                     (not (eq (eikonal.clim:frame-command-table frame)
                              old-table)))
+             ;; surface 分窗：同一 session 的第二块 surface。
+             (let ((second (eikonal.editor.base::split-window-in-frame
+                            frame :horizontal
+                            (eikonal.editor.base::editor-window frame))))
+               (check "surface 能分窗"
+                      (typep second 'eikonal.editor.base:document-surface-pane))
+               (check "surface 分窗后有两块窗格"
+                      (= (length (eikonal.esclados.frame:windows frame)) 2))
+               (check "surface 分窗共享 session"
+                      (eq (eikonal.editor.base:document-surface-session second)
+                          (eikonal.editor.base:document-surface-session surface)))
+               (check "surface 分窗记在 frame 上"
+                      (= (length (eikonal.editor.base::frame-main-surface-extra-panes
+                                  frame))
+                         1)))
              (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
                     (caret (eikonal.base:view-state-caret
                             (eikonal.base:session-view-state session))))
@@ -325,6 +340,10 @@
                     (eq (eikonal.clim:frame-command-table frame) old-table))
              (check "回 line view 后主 surface 槽清空"
                     (null (eikonal.editor.base::frame-main-surface-pane frame)))
+             (check "回 line view 后分窗 surface 清掉"
+                    (and (null (eikonal.editor.base::frame-main-surface-extra-panes
+                                frame))
+                         (= (length (eikonal.esclados.frame:windows frame)) 1)))
              (check "用户回 line view 后 auto 关闭"
                     (not (eikonal.editor.base::frame-main-surface-auto-p frame)))
              (eikonal.editor.base::show-buffer buffer frame)

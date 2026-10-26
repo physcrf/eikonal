@@ -411,6 +411,9 @@ scroller，父级永远是 viewport。"
                                   :initform nil)
    (main-surface-eik-document :accessor frame-main-surface-eik-document
                                :initform nil)
+   ;; surface 分窗出的额外窗格；它们共享主 session，回 line view 时一起摘掉。
+   (main-surface-extra-panes :accessor frame-main-surface-extra-panes
+                              :initform nil)
    ;; 左侧聊天面板（见 chat.lisp）：面板正在显示哪个会话，以及它那两个窗格。
    ;; 窗格在 CHAT.LISP 的 MAKE-CHAT-RACK 里建（`chat' 那一项就是它），槽在这里存，
    ;; 逻辑全在 chat.lisp。
@@ -808,12 +811,16 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   ;;
   ;; **输入框那块窗格要排掉**：它是块文本窗格、也确实挂着视图，但它是面板的一部分，
   ;; 不是一块编辑窗口 —— 留在里面的话 C-M-1 / C-M-2 会去关它、分它。
-  (loop for view in (base:views frame)
-        for window = (ignore-errors (base:window view))
-        unless (or (null window)
-                   (eq window (frame-chat-input frame))
-                   (eq window (frame-chat-buffer-pane frame)))
-          collect window))
+  (remove-duplicates
+   (append
+    (loop for view in (base:views frame)
+          for window = (ignore-errors (base:window view))
+          unless (or (null window)
+                     (eq window (frame-chat-input frame))
+                     (eq window (frame-chat-buffer-pane frame)))
+            collect window)
+    (frame-main-surface-extra-panes frame))
+   :test #'eq))
 
 (defmethod frame:buffers ((frame eikonal))
   ;; :FROM-END T 保留**第一次**出现，标签顺序因此是稳定的——默认保留最后一次，

@@ -304,6 +304,18 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
                 (open-eik-document-path path))))
         (open-eik-document-path path))))
 
+(defun remove-main-surface-extras (frame)
+  "摘掉 surface 分窗出来的额外窗格，回 line view 前调用。"
+  (dolist (pane (frame-main-surface-extra-panes frame))
+    (let ((group (ignore-errors (window-group-of frame pane))))
+      (when group
+        (let ((parent (eikonal.clim:sheet-parent group)))
+          (when parent
+            (ignore-errors (eikonal.clim:sheet-disown-child parent group)))))))
+  (setf (frame-main-surface-extra-panes frame) nil)
+  (ignore-errors (layout-after-change frame))
+  frame)
+
 (defun return-main-document-surface (&optional (frame eikonal.clim:*application-frame*)
                                               &key keep-auto)
   "把 FRAME 的当前窗格换回 line view；buffer 写回 point，.eik 显示只读源码。"
@@ -316,6 +328,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
          (eik-p (typep document 'base:eik-document))
          (buffer (and (typep document 'base:buffer) document)))
     (when surface
+      (remove-main-surface-extras frame)
       (cond
         (eik-p
          (let ((fallback (or (frame-main-surface-fallback-buffer frame)

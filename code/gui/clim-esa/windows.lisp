@@ -663,6 +663,51 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
     (eikonal.clim:sheet-adopt-child parent new)
     (eikonal.clim:reorder-sheets parent order)))
 
+(defun split-surface-window (frame window direction)
+  "把 surface 窗格分成两块，新块复用同一 session（共享光标/滚动）。"
+  (let ((buffer (window-buffer window)))
+    (unless buffer
+      (mini:display-message "这块 surface 没有可复制的缓冲区；.eik 请先回 line view")
+      (return-from split-surface-window nil))
+    (let ((rack (frame-split-rack frame))
+          (vertical (eq direction :vertical)))
+      (multiple-value-bind (group pane)
+          (let ((eikonal.clim:*application-frame* frame))
+            (make-window frame buffer vertical))
+        (declare (ignore pane))
+        (let* ((text (labels ((find-text (sheet)
+                                       (or (and (typep sheet 'text-pane) sheet)
+                                           (some #'find-text
+                                                 (ignore-errors
+                                                   (eikonal.clim:sheet-children
+                                                    sheet))))))
+                       (find-text group)))
+               (scroller (and text (eikonal.clim:sheet-parent text)))
+               (session (document-surface-session window)))
+          (unless (and text scroller session)
+            (mini:display-message "没法在这块 surface 上分窗")
+            (return-from split-surface-window nil))
+          (let ((surface (let ((eikonal.clim:*application-frame* frame))
+                           (eikonal.clim:make-pane
+                            'document-surface-pane
+                            :display-function 'document-surface-display))))
+            (setf (document-surface-session surface) session)
+            (replace-scroller-child scroller text surface)
+            ;; 和普通分窗一样把分组接到 rack。
+            (if (eq (rack-direction rack) direction)
+                (eikonal.clim:sheet-adopt-child rack group)
+                (let ((outer (eikonal.clim:make-pane
+                              (if vertical 'vrack-pane 'hrack-pane)))
+                      (parent (eikonal.clim:sheet-parent rack)))
+                  (replace-child parent rack outer)
+                  (eikonal.clim:sheet-adopt-child outer rack)
+                  (eikonal.clim:sheet-adopt-child outer group)
+                  (setf (frame-split-rack frame) outer)))
+            (push surface (frame-main-surface-extra-panes frame))
+            (layout-after-change frame)
+            (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
+            surface))))))
+
 (defun split-window-in-frame (&optional (frame eikonal.clim:*application-frame*)
                        (direction :horizontal)
                        ;; EDITOR-WINDOW，不是 PRESENT-WINDOW：字交给聊天输入框时后者指的
@@ -674,8 +719,8 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
 外层 rack，把整个现有 rack 装进去。（这不是因为「搬动过的窗格不能重绘」——那个结论来自
 量错坐标系；真正要紧的是每块文本窗格的父级必须是 scroller，见 MAKE-WINDOW。）"
   (when (typep window 'document-surface-pane)
-    (mini:display-message "先回 line view 再分窗（C-c C-r / C-x C-v）")
-    (return-from split-window-in-frame nil))
+    (return-from split-window-in-frame
+      (split-surface-window frame window direction)))
   (let* ((buffer (or (window-buffer window) (make-new-buffer frame)))
          (rack (frame-split-rack frame))
          (vertical (eq direction :vertical)))
