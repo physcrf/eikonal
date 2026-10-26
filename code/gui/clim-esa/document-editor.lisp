@@ -294,6 +294,36 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
   (or (and (typep document 'utils:name-mixin) (utils:name document))
       fallback))
 
+;;; ---------------------------------------------------------------------------
+;;; 只读 document session（Phase G 的面板基座）
+;;; ---------------------------------------------------------------------------
+
+(base:define-mode read-only-document-mode
+    (:description "Read-only document"
+     :lighter "RO"
+     :priority 10)
+  nil)
+
+(defmethod base:mode-document-capabilities ((mode read-only-document-mode))
+  (declare (ignore mode))
+  '(:document.read-only :selection :copy))
+
+(defmethod base:mode-document-editable-p ((mode read-only-document-mode))
+  (declare (ignore mode))
+  nil)
+
+(defun open-read-only-document-session (document &key title)
+  "把 DOCUMENT 以只读 session 开在 document surface 里；返回 frame。
+
+主题列表、包列表这类面板用这个：只读、可选中/复制、可滚动，没有编辑键。
+"
+  (let ((session (base:make-document-session
+                  document
+                  :mode read-only-document-mode
+                  :backend :tree
+                  :read-only t)))
+    (open-document-session session :title title)))
+
 (defun open-document-session (session &key title)
   "把 SESSION 开在一个 document-editor frame 里（Phase B 的新入口）。"
   (check-type session base:document-session)

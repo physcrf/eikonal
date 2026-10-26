@@ -22,6 +22,12 @@
 (defun close-frame (frame)
   (ignore-errors (eikonal.clim:frame-exit frame)))
 
+(defun wait-until (predicate &key (seconds 15))
+  (loop repeat (round (* seconds 200))
+        until (funcall predicate)
+        do (sleep 0.005))
+  (funcall predicate))
+
 (defun disable-all-themes ()
   (dolist (name (eikonal.theme:custom-enabled-themes))
     (eikonal.theme:disable-theme name)))
@@ -268,5 +274,50 @@
 (let ((pane (make-instance 'eikonal.editor.base::info-pane)))
   (check "info-pane 被识别为 mode line"
          (eikonal.editor.base::theme-pane-mode-line-p pane)))
+
+;;; ---------------------------------------------------------------------------
+;;; 主题列表改成 read-only document session（Phase G）
+;;; ---------------------------------------------------------------------------
+
+(let ((frame (eikonal.editor.base::show-theme-list-window)))
+  (unwind-protect
+       (progn
+         (wait-until (lambda ()
+                       (and frame
+                            (eikonal.editor.base:document-surface-pane-of-frame
+                             frame)
+                            (plusp
+                             (eikonal.editor.base:document-surface-content-height
+                              (eikonal.editor.base:document-surface-pane-of-frame
+                               frame))))))
+         (check "主题列表窗口是 document surface"
+                (typep frame 'eikonal.editor.base::document-editor))
+         (let* ((pane (eikonal.editor.base:document-surface-pane-of-frame frame))
+                (session (eikonal.editor.base:document-surface-session pane))
+                (document (eikonal.base:session-document session)))
+           (check "主题列表 session 是只读"
+                  (eikonal.base:session-read-only-p session))
+           (check "主题列表 mode 是 read-only-document-mode"
+                  (eq (eikonal.base:session-mode session)
+                      (eikonal.base:find-mode "read-only-document-mode")))
+           (check "主题列表 frame 用只读命令表"
+                  (eq (eikonal.clim:frame-command-table frame)
+                      'eikonal.editor.base::document-surface-table))
+           (check "主题列表 document 里有主题名"
+                  (search "eikonal-light"
+                          (eikonal.document:document-plain-text document)))
+           (check "只读主题列表拒绝编辑"
+                  (handler-case
+                      (progn
+                        (eikonal.base:session-edit
+                         session :insert-text
+                         :range (eikonal.document:make-document-range
+                                 (eikonal.document:make-document-position 0 0)
+                                 (eikonal.document:make-document-position 0 0))
+                         :nodes "X")
+                        nil)
+                    (eikonal.base:document-operation-not-allowed () t)))))
+    (close-frame frame)
+    (sleep 0.5)))
 
 (report-audit :label "主题检查")

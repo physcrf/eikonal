@@ -48,14 +48,11 @@
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
           (ignore-errors (eikonal.clim:raise-frame frame))
-          (ignore-errors
-           (eikonal.clim:redisplay-frame-pane
-            frame (document-window-document-pane frame) :force-p t))
+          (ignore-errors (document-surface-refresh frame))
           frame)
         (setf *theme-list-window*
-              (open-document-window nil
-                                    :builder #'theme-list-document
-                                    :title "*Themes*")))))
+              (open-read-only-document-session
+               (theme-list-document) :title "*Themes*")))))
 
 (define-internal-command (com-list-themes :name "List themes" :command-table global-table) ()
   "列出查找路径里的主题：名字、版本、状态、说明。

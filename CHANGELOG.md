@@ -64,6 +64,10 @@
   回 line view 时把 surface 滚动量写回 line view；C-M-1 在额外 surface 上会把它提升
   为主 surface。新增 `check-main-surface` 70 项（含真实主 frame、默认打开、surface yank，
   离屏）；审计数 77→78。
+- roadmap Phase G 第一步：新增 `read-only-document-mode` 与
+  `open-read-only-document-session`，把主题列表从 `document-window` 迁到只读 document
+  session（可选中/复制/滚动，无编辑键）。`check-theme` 扩到 40 项；帮助/包列表/聊天
+  转录仍走旧视图。
 - document-first 骨架与阶段计划落盘：[roadmap.md](documentation/roadmap.md)：现状核对、
   mode 能力分层、document session、Phase A–G、审计与风险。
 - 命令层 P1-P3：新增 `define-user-command` / `define-internal-command` 与命令可见性；

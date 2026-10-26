@@ -177,6 +177,11 @@ C-k、C-w、C-y、C-d、C-x u 翻成 `session-edit`；选区/行尾端点先折�
 写回 line view 的 viewport；C-M-0 关分窗，C-M-1 在额外 surface 上会把它提升为主
 surface 并摘掉原来的主窗格。
 
+**只读面板（Phase G）**：`read-only-document-mode` 声明
+`(:document.read-only :selection :copy)`、不可编辑；`open-read-only-document-session`
+把 document 以 `:tree` backend 开在 document surface 里。主题列表是第一个迁移样例，
+帮助/包列表/聊天转录仍走旧视图。
+
 ## 4. 组合规则
 
 - **只有一份活动模式表**：major 一个，minor 任意多个，global minor 对所有缓冲区生效。
