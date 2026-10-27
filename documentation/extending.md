@@ -269,7 +269,7 @@ my-archive/
 
 ```text
 ../eikonal.markdown/   ../eikonal.math/   ../eikonal.image/
-../eikonal.link/       ../eikonal.smex/   ../eikonal.eikon/
+../eikonal.link/       ../eikonal.smex/
 ```
 
 开发时不必安装：

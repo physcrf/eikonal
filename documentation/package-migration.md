@@ -3,7 +3,7 @@
 > 状态：design；最后核对：2026-10-27。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P1/P2/P2.5/P3/P6 子规划。
 > 范围：image、math、markdown、link 数据层；smex 见 [smex-packaging.md](smex-packaging.md)，
-> eikon 见 [eikon-mode.md](eikon-mode.md)，占位见 [missing-object-placeholder.md](missing-object-placeholder.md)。
+> 占位见 [missing-object-placeholder.md](missing-object-placeholder.md)。
 
 ## 0. 一句话
 
@@ -53,8 +53,8 @@ eikonal.<name>/
 要点：
 
 - markdown 的 rich-text 是 **ASDF 系统依赖**，不写 `:requires`；
-- 包级依赖：`eikon → link/math/image`、`latex → ebib`；
-- `:api-version`：markdown/image/math 4；link/smex/eikon 5；
+- 包级依赖只有 `latex → ebib`；
+- `:api-version`：markdown/image/math 4；link/smex 5；
 - `:commands` / `:hooks` 必须列全，卸载才能摘干净；
 - `define-runtime-package` 的 version/api/commands 与清单一致。
 
@@ -109,7 +109,7 @@ link 的数据与行为整体进 `eikonal.link`；行为设计见
    `+runtime-api-version+` 升 5。
 3. **聊天**：`eikonal.chat` 加 `*link-node-maker*`；`message-node.lisp` 优先用 maker，
    否则运行时查 `EIKONAL.LINK:MAKE-LINK-NODE`，再否则退回 text-run + `:link`。
-4. **`.eik` / `.eikon`**：旧 `make-link` 形式登记“搬迁构造名”，缺包时走
+4. **`.eik`**：旧 `make-link` 形式登记“搬迁构造名”，缺包时走
    [missing-object-placeholder.md](missing-object-placeholder.md)，逐字保真。
 5. **测试**：迁移 link 段到 link 仓（`tests/check-link-objects|link-state|chat-link|
    foreign-link`）；chat 有/无 link 两条路径；新增 `check-foreign-objects`（80 个审计
@@ -120,27 +120,27 @@ link 的数据与行为整体进 `eikonal.link`；行为设计见
 - 内置归档只留 `code/themes/`；默认发现目录去掉 `builtin-packages/`；
 - `package-install` 复制目录时跳过 `.git`、`_eikonal-fasl/`、`dist/`；
 - `package-load` 与启动 `:selected` 先递归加载 `:requires`：
-  `eikon → link/math/image`、`latex → ebib`；ASDF 负责 markdown/smex → rich-text；
+  `latex → ebib`；ASDF 负责 markdown/smex → rich-text；
 - `package-unload` 检查依赖者，被依赖时拒绝或要求 `:force`；
-- 推荐包集：`("markdown" "math" "image" "link" "smex" "eikon")` +
+- 推荐包集：`("markdown" "math" "image" "link" "smex")` +
   `M-x install-recommended-packages`；
 - `check-packages` / `check-package-runtime` / `check-runtime-registry` 改用合成
-  fixture；新增 `check-package-workspace` 覆盖真实六包。
+  fixture；新增 `check-package-workspace` 覆盖真实五包。
 
 ## 8. 跨包联调（P6）
 
 - `eikonal.latex` 从归档安装并加载，验证 `latex-mode`、导入/导出、`.bbl`；
   `:selected` 自动加载带出 `ebib`；
 - `eikonal.pdf` 增加 `pdf-image` 引用对象（见 [image.md](image.md) §7），与 image
-  同装同测，`.eik`/`.eikon` 往返；
+  同装同测，`.eik` 往返；
 - `eikonal.ebib` citation backend 回归；
-- 跨包审计：六包 + latex/ebib/pdf，构造含五种对象的 `.eikon`，保存/重开/复制/撤销；
+- 跨包审计：五包 + latex/ebib/pdf，构造含五种对象的 `.eik`，保存/重开/复制/撤销；
 - 可选联动不做硬依赖：latex 不因没装 math 失败；pdf 不因没装 image 失败。
 
 ## 9. 顺序与验收
 
 顺序：**image → math → markdown**（P2.1–P2.3），**smex**（P2.4），**link 数据层**
-（P2.5），**eikon**（P2.6）。
+（P2.5）。
 
 每个包迁移提交：
 

@@ -23,8 +23,7 @@
     形式读取，只有 package-not-exist / 搬迁构造名才回退；括号/字符串/注释/字符/
     `|...|` 感知扫描器截取原文，缺包 token 改成 `eikonal.foreign::|ph-<id>|`，
     嵌套调用各有 id、外层 source 始终原文。保存时 `literal-form` 逐字写回，
-    `check-foreign-objects` 覆盖字节级相等；`+document-file-type+` 与 `.eikon`
-    后缀迁移仍不在本阶段。
+    `check-foreign-objects` 覆盖字节级相等；`+document-file-type+` 仍为 `.eik`，不引入新的文档后缀。
   - 测试：`eikonal.link` 4 个包测试（对象/状态/聊天/占位）；核心
     `check-foreign-objects` 30 项；link 段从 `check-document-model` /
     `check-document-eik` / `check-eik-mode` / `check-chat-*` / `check-main-surface`

@@ -10,7 +10,7 @@
 
 `eikonal.rich-text` 从 `code/builtin-packages/rich-text/` 搬到 `code/rich-text/`，
 删除包清单，成为由 `eikonal.editor` 依赖的核心 ASDF 系统；document、M-x、帮助、
-聊天、Markdown、smex、eikon 的属性/face/ink/text-style 都由它解析和绘制。
+聊天、Markdown、smex 的属性/face/ink/text-style 都由它解析和绘制。
 
 ## 1. 迁移前状态
 
@@ -28,7 +28,7 @@ eikonal.rich-text     属性、face、ink、text-style、rich-text 对象
         ▲
 eikonal.editor        M-x / 帮助 / 聊天视图 / document surface
         ▲
-eikonal.api           给 markdown/math/image/link/smex/eikon 的公共面
+eikonal.api           给 markdown/math/image/link/smex 的公共面
 ```
 
 - `eikonal.rich-text` 依赖 `eikonal.editor.base`、`eikonal.clim`、`eikonal.cluffer`；
@@ -62,7 +62,6 @@ eikonal.api           给 markdown/math/image/link/smex/eikon 的公共面
 | 包列表 / 补全 / 警告 | rich-text 的 face/ink |
 | 聊天 | 消息 run、错误红、状态色、代码块、表格 |
 | Markdown | 行内属性/标题/代码/链接 |
-| eikon | 全量文档的富文本与对象样式 |
 | 主题 | face 解析在 rich-text；核心只留 chrome 默认色 |
 
 没有“没有 rich-text 就纯文本”的用户可见模式：rich-text 随 editor 一起加载。
@@ -78,7 +77,7 @@ eikonal.api           给 markdown/math/image/link/smex/eikon 的公共面
 3. `eikonal.editor` 的 `:depends-on` 加 `eikonal.rich-text`；
    `eikonal/run.lisp`、`dev/check-structure.lisp` 更新。
 4. 统一内容样式入口：document renderer、help、package list、completion、chat；
-   smex/markdown/eikon 在各自迁移时接入。
+   smex/markdown 在各自迁移时接入。
 5. 删除核心/UI 里重复的 `:face` / `:ink` / `:text-style` 内容分支；
    chrome 保留最小默认色。
 6. `eikonal.api` 在 v5 导出 rich-text 公共符号；包按系统依赖使用。

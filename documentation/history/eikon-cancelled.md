@@ -1,12 +1,17 @@
-# eikon 模式（`.eikon` 全量文档）规划
+# （已取消）eikon 模式：`.eikon` 全量文档
 
-> 状态：design；最后核对：2026-10-27。
-> 范围：新增 `eikonal.eikon` 包、`.eikon` 后缀、全量 document 模式与文件格式。
-> 本文是该模式的设计稿；拆包顺序见 [package-split-plan.md](package-split-plan.md)，
-> 文档模型见 [document-model.md](document-model.md)，富文本见
-> [rich-text-core.md](rich-text-core.md)，包迁移见 [package-migration.md](package-migration.md)，
-> 缺包占位见 [missing-object-placeholder.md](missing-object-placeholder.md)，
-> 对象见 [image.md](image.md)、[link-system.md](link-system.md)。
+> **状态：cancelled（2026-10-27）**。eikon 包与 `.eikon` 后缀不再实施；
+> 本文只保留当时的完整设计，供以后需要时参考。活动计划见
+> [package-split-plan.md](../package-split-plan.md) 与
+> [remaining-work.md](../remaining-work.md)。
+> 下面的 `.eikon`/`eikonal.eikon` 内容都是历史设计，不是当前承诺。
+
+> 历史范围：新增 `eikonal.eikon` 包、`.eikon` 后缀、全量 document 模式与文件格式。
+> 本文是该模式的设计稿；拆包顺序见 [package-split-plan.md](../package-split-plan.md)，
+> 文档模型见 [document-model.md](../document-model.md)，富文本见
+> [rich-text-core.md](../rich-text-core.md)，包迁移见 [package-migration.md](../package-migration.md)，
+> 缺包占位见 [missing-object-placeholder.md](../missing-object-placeholder.md)，
+> 对象见 [image.md](../image.md)、[link-system.md](../link-system.md)。
 
 ## 0. 一句话
 
@@ -264,8 +269,8 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 
 ## 11. 相关文档
 
-- [package-split-plan.md](package-split-plan.md)：拆包顺序、rich-text 入核、P2.6
-- [document-model.md](document-model.md)：节点/事务/annotation
-- [rich-text.md](rich-text.md)：属性与绘制
-- [image.md](image.md)、[link-system.md](link-system.md)：对象
-- [status.md](status.md)：当前能力与缺口
+- [package-split-plan.md](../package-split-plan.md)：拆包顺序、rich-text 入核、P2.6
+- [document-model.md](../document-model.md)：节点/事务/annotation
+- [rich-text.md](../rich-text.md)：属性与绘制
+- [image.md](../image.md)、[link-system.md](../link-system.md)：对象
+- [status.md](../status.md)：当前能力与缺口

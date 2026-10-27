@@ -4,7 +4,7 @@
 (cl:in-package #:cl-user)
 
 (defparameter *workspace-package-names*
-  '("markdown" "math" "image" "link" "smex" "eikon")
+  '("markdown" "math" "image" "link" "smex")
   "与 eikonal 同级 checkout 的包仓库名（不含 eikonal. 前缀）。")
 
 (defun workspace-root ()

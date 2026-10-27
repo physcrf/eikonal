@@ -5,7 +5,7 @@
 ;;;   2. 占位对象保存时逐字写回原始形式（多行/缩进/行尾注释/块注释/参数顺序）；
 ;;;   3. 嵌套缺包、值位置、旧 eikonal.document:make-link 形式都走同一套；
 ;;;   4. 非「包不存在」的错误照常报，不临时创建同名包；
-;;;   5. `+document-file-type+` 仍是 eik，没有 `.eikon` 分支。
+;;;   5. `+document-file-type+` 仍是 eik，没有额外文档后缀。
 ;;;
 ;;; 这个审计**不加载** link/image/math 任何一个包：缺包就是被测条件。
 ;;; 「装上 link 后重开同一文件构造真实对象」在 eikonal.link 仓的
@@ -262,15 +262,15 @@
                     eikonal.document:*builtin-document-object-kinds*)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 5. 后缀：不改 +document-file-type+，不实现 .eikon
+;;; 5. 后缀：不改 +document-file-type+，不新增文档后缀
 ;;; ---------------------------------------------------------------------------
 
 (check "+document-file-type+ 仍是 eik"
        (string= "eik" eikonal.base::+document-file-type+))
-(check ".eik 是 document；.eikon 走纯文本（迁移留给 core eikon 阶段）"
+(check ".eik 是 document；未知后缀仍走纯文本"
        (and (eikonal.base:document-file-p #p"/tmp/x.eik")
-            (not (eikonal.base:document-file-p #p"/tmp/x.eikon"))
-            (eq :text (eikonal.base:file-format-for-path #p"/tmp/x.eikon"))))
+            (not (eikonal.base:document-file-p #p"/tmp/x.unknown"))
+            (eq :text (eikonal.base:file-format-for-path #p"/tmp/x.unknown"))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 (report-audit :label "缺包占位检查")

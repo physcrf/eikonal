@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 archive="$eikonal/dist/archive"
-names="markdown math image link smex eikon"
+names="markdown math image link smex"
 
 rm -rf "$archive"
 mkdir -p "$archive"
