@@ -25,7 +25,7 @@
     递归 `:requires`，禁用包跳过。只发现 `eikonal-package.sexp`，不扫任意 `.asd`/tests。
   - 退出开关：`EIKONAL_PACKAGES=0` 完全不加载；`AUTO_LOAD=none` 只初始化；
     `AUTO_LOAD=selected` 只看 selected。`make check` 显式禁用包，核心断言不变。
-  - 新增 `check-auto-load`（9 项，selected/all/禁用/不加载 harness），由
+  - 新增 `check-auto-load`（11 项，selected/all/禁用/缺依赖 skip/不加载 harness），由
     `make packages` 调用；无窗探针验证默认 9 包（六包 + latex/ebib/pdf）加载。
 
 ## 2026-10-27
