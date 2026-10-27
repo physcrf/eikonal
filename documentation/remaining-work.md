@@ -94,7 +94,7 @@ P2.4 smex / P2.5 link 数据      已完成
 - [x] chat 只留纯文本回落与块→节点转换；markdown 包提供解析/序列化。
 - [x] 把 math/image/markdown 的核心重复审计移走，`check-all.sh` 只留核心/集成。
 - [x] 更新 `run.lisp`、`check-structure`、`check-all.sh`、`make packages`。
-- [x] 五包 install/load/unload 与归档安装冒烟。
+- [x] 六包 install/load/unload 与归档安装冒烟。
 - [x] 更新 README/status/package-split-plan。
 
 ## 5. 其他阶段入口
@@ -102,11 +102,11 @@ P2.4 smex / P2.5 link 数据      已完成
 - **rich-text 收口**：help/chat/package list/completion 不再直接设内容 ink/text-style；
   没有第二套内容样式表。
 - **P3**：内置归档只留主题；推荐包集；`latex → ebib` 依赖；卸载保护；
-  `check-package-workspace` 覆盖五包。
+  `check-package-workspace` 覆盖六包。
 - **P4**：link P0 打开/命中 → P1 编辑/跟随 → P2 Markdown/聊天 → P3/P4 导航/主题。
 - **P5**：目标 1B/1C、目标 3、image P0/P1。
-- **P6**：latex/ebib/pdf 联调，`.eik` 对象往返。
-- **P7**：五仓测试/标签、四套门禁、归档发布。
+- **P6**：latex/ebib/pdf 联调，`.eik`/`.eikon` 对象往返。
+- **P7**：六仓测试/标签、四套门禁、归档发布。
 
 ## 6. 验证入口
 
@@ -120,7 +120,7 @@ P2.4 smex / P2.5 link 数据      已完成
 
 ## 7. 下一轮
 
-1. **rich-text 收口**：help/chat/package list/completion。
-2. **P3**：包系统与推荐包集。
-3. 再 **P4** link 行为，最后 P5/P6/P7。
-5. eikon 等五包稳定后再评估是否恢复。
+1. **P2.6 eikon**：文件格式注册表、通用 session 槽、eikon 包与 `.eikon` 模式。
+2. **rich-text 收口**：help/chat/package list/completion。
+3. **P3**：包系统与推荐包集。
+4. **P4** link 行为，最后 P5/P6/P7。
