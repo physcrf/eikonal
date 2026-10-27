@@ -57,6 +57,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 图片缓存/格式 | ✅ | 位图格式分派与 FIFO 解码缓存（上限 32）；缺图/未知格式回落占位 |
+| PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 内置对象（五类） | ✅ | 文本 / 富文本 / 图片 / 公式 / 链接；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；`check-rich-text-closure` |
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
@@ -173,7 +174,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 已完成。
 9. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；
    目标 4 已完成。
-10. **P6 latex/ebib/pdf 联动**、**P7 收尾发布**。
+10. **P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
+    `check-eikon-cross` 跨包审计。**P7 收尾发布**待做。
 
 严格任意乱序 undo 不混进拆包，单独立项。
 

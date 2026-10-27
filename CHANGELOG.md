@@ -6,6 +6,16 @@
 
 ## 2026-10-27
 
+- P6 跨包联调：latex/ebib/pdf 与 `.eikon`。
+  - latex 导入默认写 `.eikon` v3（`default-eik-path`），仍能读旧 `.eik` 页面；
+    `latex-import-file` / `latex-export-file` 与 `.bbl` 回归。
+  - pdf 新增 `pdf-image` 引用对象（path/page/dpi，懒渲染，缺后端/文件占位，
+    `make-load-form` 只写引用），与 `.eikon` 往返。
+  - 新增 `check-eikon-cross`（11 项）：latex 导入/导出、六包对象 + pdf-image 同页
+    往返、缺 PDF 占位、ebib/ebib.ui 加载；由 `make packages` 在包测试后调用。
+
+## 2026-10-27
+
 - P5 收尾：Markdown 表格边界、image P0/P1。
   - markdown：表格单元格切分识别转义 `\|`、空单元格、首尾竖线可有可无；分隔行/
     对齐更完整；序列化转义竖线；结构编辑与解析共用同一套单元格区间。

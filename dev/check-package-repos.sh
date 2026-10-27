@@ -28,4 +28,12 @@ if [ "$status" -eq 0 ]; then
              --load check-package-workspace.lisp ) | grep -E '@@@' | tail -n 6
     status=${PIPESTATUS[0]}
 fi
+
+if [ "$status" -eq 0 ]; then
+    echo "=== P6 cross-package audit: 六包 + latex/ebib/pdf 的 .eikon ==="
+    ( cd "$workspace/eikonal/dev/audits" \
+      && SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
+             --load check-eikon-cross.lisp ) | grep -E '@@@' | tail -n 6
+    status=${PIPESTATUS[0]}
+fi
 exit "$status"
