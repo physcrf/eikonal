@@ -1,0 +1,5 @@
+_fasl/
+*.fasl
+*.out
+.test-tmp/
+dist/
