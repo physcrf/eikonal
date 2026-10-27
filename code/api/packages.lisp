@@ -9,7 +9,9 @@
 ;;; DRAW-DOCUMENT。v3（2026-10-25）加了 face/主题：插件可以写 (theme-face-ink
 ;;; :markdown-link) 或装饰的 :FACE 名字，换主题不用重载代码。v4（2026-10-26）加了
 ;;; mode document 能力层与 document session：模式声明允许的能力/codec，命令只走
-;;; SESSION-EDIT。v1/v2/v3 插件照旧加载（清单要求 <= 当前版本）。
+;;; SESSION-EDIT。v5（2026-10-27）先落 M-x 的窄面：命令表条目/按键/可见性查询、
+;;; 选择器 provider 注册/摘除、浮层宿主与状态目录。旧版本插件照旧加载（清单要求
+;;; <= 当前版本）。
 (cl:defpackage #:eikonal.api
   (:use #:common-lisp)
 
@@ -264,6 +266,19 @@
                 #:command-visible-p
                 #:global-table
                 #:read-minibuffer-line
+                ;; M-x（v5）：命令元数据、选择器 provider、浮层宿主与状态目录。
+                ;; 包只拿这一窄面，不直接碰 frame/overlay 的内部槽。
+                #:command-line-entries-of-table
+                #:command-line-names-of-table
+                #:command-name
+                #:find-command-by-name
+                #:command-key-sequences
+                #:command-key-string
+                #:extended-command-provider
+                #:register-extended-command-provider
+                #:unregister-extended-command-provider
+                #:extended-command-overlay-parent
+                #:editor-state-directory
                 #:make-eikonal.clim.view
                 #:current-buffer
                 #:current-line-number
@@ -449,6 +464,19 @@
    #:global-table
    #:read-minibuffer-line
    #:display-message
+
+   ;; M-x 选择器与命令元数据（v5）：smex 用这一面接管 M-x；卸载后核心回落。
+   #:command-line-entries-of-table
+   #:command-line-names-of-table
+   #:command-name
+   #:find-command-by-name
+   #:command-key-sequences
+   #:command-key-string
+   #:extended-command-provider
+   #:register-extended-command-provider
+   #:unregister-extended-command-provider
+   #:extended-command-overlay-parent
+   #:editor-state-directory
    #:current-buffer
    #:current-line-number
    #:current-column

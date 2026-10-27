@@ -369,7 +369,7 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
 命令符号本身仍保留 COM-，只用于实现/来源；M-x、菜单、C-h b/k/f/w/a 都显示这一层。
 "
   (or (help-command-display-name symbol)
-      (smex-command-name symbol)))
+      (command-name symbol)))
 
 (defun help-command-symbol-p (symbol)
   "SYMBOL 是不是一条已登记/已入表的命令。"
@@ -406,7 +406,7 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
     (dolist (command (help-all-commands))
       (pushnew (help-command-user-name command) names :test #'string-equal)
       ;; C-h f 也接受 M-x 风格的名字（find-file），所以补全里两种都列。
-      (pushnew (smex-command-name command) names :test #'string-equal))
+      (pushnew (command-name command) names :test #'string-equal))
     (sort names #'string-lessp)))
 
 (defun help-function-name-candidates ()

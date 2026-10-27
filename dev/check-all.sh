@@ -144,8 +144,8 @@ if [ "$full" = 1 ]; then
     run_audit command-layer sbcl --non-interactive --load check-command-layer.lisp
     run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp
     run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp
-    run_audit smex env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-smex.lisp
+    run_audit extended-command-fallback env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-extended-command-fallback.lisp
 fi
 
 echo "=== CHECK-ALL-OK ==="

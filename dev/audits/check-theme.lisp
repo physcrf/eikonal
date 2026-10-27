@@ -221,18 +221,8 @@
               (equal (theme-rgb (eikonal.editor.base::chat-transcript-cursor-ink))
                      (theme-rgb (eikonal.clim:make-rgb-color
                                  (/ #x0f 255.0) (/ #x0e 255.0) (/ #x0d 255.0)))))
-       (eikonal.theme:set-face-attribute :completion-overlay-border
-                                        nil :foreground "#102030")
-       (check "M-x 浮层边框跟 completion-overlay-border face"
-              (equal (theme-rgb (eikonal.editor.base::smex-overlay-border-ink))
-                     (theme-rgb (eikonal.clim:make-rgb-color
-                                 (/ #x10 255.0) (/ #x20 255.0) (/ #x30 255.0)))))
-       (eikonal.theme:set-face-attribute :completion-overlay-selected
-                                        nil :background "#405060")
-       (check "M-x 选中行跟 completion-overlay-selected face"
-              (equal (theme-rgb (eikonal.editor.base::smex-overlay-selected-ink))
-                     (theme-rgb (eikonal.clim:make-rgb-color
-                                 (/ #x40 255.0) (/ #x50 255.0) (/ #x60 255.0)))))
+       ;; M-x 浮层的 face 检查随 smex 包迁到 ../eikonal.smex/tests/；
+       ;; 核心审计不再加载 smex，也不引用它的内部符号。
        (eikonal.theme:set-face-attribute :chat-code-border nil :foreground "#010203")
        (check "代码块边框跟 chat-code-border face"
               (equal (theme-rgb (eikonal.editor.base::chat-code-block-border-ink))

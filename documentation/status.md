@@ -14,7 +14,7 @@
 
 **拆包变更（2026-10-27）**：P0/P1/P2.0 已落地——rich-text 入核
 （`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
-link/smex/eikon 是骨架仓。P2.1–P2.3 的旧内置副本尚未删除；link/smex/eikon 仍是
+link/eikon 是骨架仓，smex 已迁移。P2.1–P2.3 的旧内置副本尚未删除；link/eikon 仍是
 后续阶段。细节见 [package-split-plan.md](package-split-plan.md) 和
 [remaining-work.md](remaining-work.md)。
 
@@ -107,8 +107,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 ### 3.3 包与运行时
 
-- 公共 API 是 v4（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
-  能力/session）；markdown 清单要求 v4，math/image 仍声明 v3（迁移包会升到 v4）。
+- 公共 API 是 v5（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
+  能力/session + v5 的窄面；本窗口先落 smex 的 M-x 部分，link/eikon 随各自迁移加）。
+  markdown 清单要求 v4，math/image 仍声明 v3（迁移包会升到 v4）。
   math/image/markdown 只声明 `eikonal.api`，不再引用 `eikonal.editor.base` /
   `eikonal.base` 内部符号。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
@@ -139,7 +140,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 ## 4. 下一步（拆包后重规划）
 
-> rich-text 已入核；markdown / math / image 的独立仓库已落地，link/smex/eikon 仍在迁移。
+> rich-text 已入核；markdown / math / image / smex 的独立仓库已落地，link/eikon 仍在迁移。
 > 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
 > [package-split-plan.md](package-split-plan.md)。
 
@@ -148,7 +149,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
    `dev/build-package-archive.sh` 已完成。
 3. **P2.0 rich-text 入核**：已完成——`code/rich-text/`、editor 依赖、content-text-style/
    content-ink 统一 document 内容样式。
-4. **P2.1–P2.4**：image/math/markdown 仓库已有迁移代码；smex 仍是骨架，聊天 Markdown
+4. **P2.1–P2.4**：image/math/markdown/smex 仓库已有迁移代码；聊天 Markdown
    解析尚未迁入 markdown。
 5. **P2.5 link 数据层**：link-object/API v5、聊天 `*link-node-maker*`、`.eik` 兼容转发、
    无 link 包错误。

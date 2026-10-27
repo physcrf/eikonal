@@ -102,14 +102,14 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-math-forms` | 数学形式表、盒几何、矩阵分隔符 |
 | `check-kill-ring` | 全局 fragment 环、来源、跨缓冲区粘贴 |
 | `check-chat-markdown` | Markdown 解析/序列化/round-trip |
-| `check-smex` | M-x 排序、fuzzy、TAB/RET/C-g（离屏） |
+| `check-extended-command-fallback` | 没有 smex 时 M-x 回落：命令名/按键、TAB、RET、C-g、provider 注册/摘除（离屏） |
 
 ## 其余审计（按主题）
 
 | 主题 | 脚本 |
 | --- | --- |
 | 核心编辑 / 缓冲区 | `check-analyzer-lines`、`check-buffer-items`、`check-buffer-switch`、`check-cursor`、`check-file-io`、`check-init-file`、`check-undo`、`check-modes`、`check-text-mode`、`check-transcript-buffer` |
-| 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-isearch`、`check-smex`、`check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 |
+| 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-extended-command-fallback`、`check-isearch`、`check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 |
 | 布局 / 字体 / 窗口 | `check-body-font`、`check-font-metrics`、`check-variable-text-layout`、`check-soft-wrap`、`check-layout-cache`、`check-window-switch` |
 | 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |
 | 数学 / 图片 | `check-formula-inline`、`check-formula-structure`、`check-formula-click`、`check-math-forms`、`check-math-objects`、`check-glyph-dump`、`check-image-object` |

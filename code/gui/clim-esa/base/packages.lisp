@@ -137,13 +137,22 @@
    ;; Read one free-form line: for package commands that ask for an argument
    ;; (see CHAT-INPUT.LISP).
    #:read-minibuffer-line
-   ;; M-x (smex): command history/usage and its state file.  The selector itself
-   ;; is an editor command; these are the knobs an init file may want.
-   #:*smex-save-file*
-   #:*smex-history-limit*
-   #:smex-reset
-   #:smex-save
-   #:smex-load
+   ;; M-x: command metadata, the selector provider registry, the overlay host
+   ;; and the state directory (API v5 exports this narrow face).
+   #:command-line-entries-of-table
+   #:command-line-names-of-table
+   #:command-name
+   #:smex-command-name
+   #:find-command-by-name
+   #:command-key-sequences
+   #:command-key-string
+   #:extended-command-provider
+   #:register-extended-command-provider
+   #:unregister-extended-command-provider
+   #:extended-command-overlay-parent
+   #:editor-state-directory
+   #:extended-command-history
+   #:read-extended-command-fallback
    #:item-at-point
    #:refresh-current-pane
    #:insert-document-object
