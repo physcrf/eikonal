@@ -77,7 +77,14 @@
       (handler-case
           (progn
             (ql:quickload "eikonal.package" :silent t)
-            (format t "~&=== PACKAGES-LOADED ===~%"))
+            (format t "~&=== PACKAGES-LOADED ===~%")
+            ;; 默认（EIKONAL_PACKAGE_AUTO_LOAD=all）从本目录/EIKONAL_PACKAGE_PATH
+            ;; 发现运行时包并递归加载依赖；none/selected 也在这里分派。
+            ;; 这里必须**运行时查找**：run.lisp 是按源码 LOAD 的，读这句话时
+            ;; EIKONAL.PACKAGE 才刚在上一条 ql:quickload 里出现。
+            (let ((startup (find-symbol "PACKAGE-STARTUP" "EIKONAL.PACKAGE")))
+              (when (and startup (fboundp startup))
+                (funcall startup))))
         (error (c)
           (format t "~&=== PACKAGES-FAILED: ~a ===~%" c)
           (uiop:quit 5))))))

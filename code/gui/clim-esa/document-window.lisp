@@ -324,7 +324,9 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
               return link)
       ;; 对象框没有进 TEXT-BOXES；用同一套 layout 命中补上 link-object。
       (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
-             (source (and frame (document-window-current-source frame)))
+             (source (and frame
+                          (typep frame 'document-window)
+                          (document-window-current-source frame)))
              (pane-width (ignore-errors
                           (round (eikonal.clim:bounding-rectangle-width pane))))
              (wrap-width (and pane-width

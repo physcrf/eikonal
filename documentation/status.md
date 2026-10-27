@@ -72,6 +72,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
 | 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
+| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；发现带清单的 `eikonal.*` 运行时包，递归依赖；`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none|selected` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | math/image/markdown 只声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base/base/cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
@@ -106,7 +107,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   编辑”的下一层。
 - 链接打开已统一到 `open-link`：surface/聊天只读点击打开、可编辑用 `C-c C-o`；
   默认复制，`*open-link-function*` 可配外部打开。`link-object` 可插入/编辑（eikon），
-  颜色走 `link` face，`M-n`/`M-p` 导航；链接后退/前进历史仍未做。见
+  颜色走 `link` face，`M-n`/`M-p` 导航，每窗后退/前进历史（`link-back`/`link-forward`）。
+  见
   [link-system.md](link-system.md)。
 
 ### 3.2 聊天
@@ -138,9 +140,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户
   气泡、代码块、折叠灰、M-x 浮层、顶栏次要文字、代码卡标题/边框、表格表头/外框与
-  输入框边框、mode line、isearch 命中、聊天报错；`eikonal.link` 的 `link-object` 与
-  帮助链接仍是固定蓝色，未接 `link` face（见 [link-system.md](link-system.md)）；warning 等仍有
-  少量绘制点未接 face，见 [theme.md](theme.md) §5.3。
+  输入框边框、mode line、isearch 命中、聊天报错；`eikonal.link` 的 `link-object`、
+  renderer 的 `:link` run 与帮助链接都走 `link` face（见
+  [link-system.md](link-system.md)）；warning 等仍有少量绘制点未接 face，见
+  [theme.md](theme.md) §5.3。
 
 ### 3.4 其他
 
@@ -174,7 +177,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 已完成。
 9. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；
    目标 4 已完成。
-10. **P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
+10. **默认加载本目录所有包**：已完成——`run.sh` 默认 all、`EIKONAL_PACKAGES=0`/
+    `AUTO_LOAD=none` 退出；只加载带清单的 `eikonal.*` 包，不扫 tests/任意 .asd。
+11. **P7 发布**：进行中。**P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
     `check-eikon-cross` 跨包审计。**P7 收尾发布**待做。
 
 严格任意乱序 undo 不混进拆包，单独立项。

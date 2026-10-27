@@ -4,8 +4,11 @@
 (cl:in-package #:cl-user)
 
 (defparameter *workspace-package-names*
-  '("markdown" "math" "image" "link" "smex" "eikon")
-  "与 eikonal 同级 checkout 的包仓库名（不含 eikonal. 前缀）。")
+  '("markdown" "math" "image" "link" "smex" "eikon"
+    "latex" "ebib" "pdf")
+  "与 eikonal 同级 checkout 的包仓库名（不含 eikonal. 前缀）。
+
+前六个是推荐集；latex/ebib/pdf 是 P6 跨包联调的可选包，也在本目录自动加载范围内。")
 
 (defparameter *workspace-root*
   ;; 在 load 时算好：*LOAD-TRUENAME* 只在加载期间有值。

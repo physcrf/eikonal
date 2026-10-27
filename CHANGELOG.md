@@ -6,6 +6,19 @@
 
 ## 2026-10-27
 
+- 默认加载本目录所有 eikonal 包。
+  - `run.sh` 默认 `EIKONAL_PACKAGES=1`、`EIKONAL_PACKAGE_AUTO_LOAD=all`、
+    `EIKONAL_PACKAGE_PATH=EIKONAL_DIRECTORY`；`run.lisp` 加载包系统后调用
+    `package-startup`。
+  - `auto-load :all` 不再只看已安装包，还包含本目录/环境路径里带清单的运行时包；
+    递归 `:requires`，禁用包跳过。只发现 `eikonal-package.sexp`，不扫任意 `.asd`/tests。
+  - 退出开关：`EIKONAL_PACKAGES=0` 完全不加载；`AUTO_LOAD=none` 只初始化；
+    `AUTO_LOAD=selected` 只看 selected。`make check` 显式禁用包，核心断言不变。
+  - 新增 `check-auto-load`（9 项，selected/all/禁用/不加载 harness），由
+    `make packages` 调用；无窗探针验证默认 9 包（六包 + latex/ebib/pdf）加载。
+
+## 2026-10-27
+
 - P6 跨包联调：latex/ebib/pdf 与 `.eikon`。
   - latex 导入默认写 `.eikon` v3（`default-eik-path`），仍能读旧 `.eik` 页面；
     `latex-import-file` / `latex-export-file` 与 `.bbl` 回归。

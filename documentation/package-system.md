@@ -261,13 +261,19 @@ selected 列表，最后抛 `package-install-error`。
 
 1. `package-initialize` 扫描安装目录并登记 ASDF/运行时清单；
 2. 读 `auto-load.sexp` 的 `:mode`（默认 `:selected`），或由
-   `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖；
-3. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已安装运行时包，
-   `:none` 只初始化；每个包都会先递归加载它的 `:requires`，所以 selected 里的
-   `eikon` 会带出 `link/math/image`；
+   `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖；默认 `run.sh` 设成
+   `all`，`EIKONAL_PACKAGE_PATH` 默认指向 `EIKONAL_DIRECTORY`；
+3. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已安装运行时包 +
+   本目录/`EIKONAL_PACKAGE_PATH` 里发现的运行时包，`:none` 只初始化；每个包都会先
+   递归加载它的 `:requires`，所以 selected 里的 `eikon` 会带出 `link/math/image`；
 4. 被禁用的包（`runtime-packages.sexp`）永远跳过；单个包失败只 warn。
 
 `M-x set-package-auto-load-mode` 修改并落盘这个模式。
+
+退出开关：`EIKONAL_PACKAGES=0` 完全不加载包系统；`EIKONAL_PACKAGE_AUTO_LOAD=none`
+只初始化不加载包；`selected` 只看 selected 列表。`make check` 构建闭包显式设
+`EIKONAL_PACKAGES=0`、`EIKONAL_PACKAGE_AUTO_LOAD=none`，所以核心门禁仍断言
+「editor 镜像不加载包」。
 
 清单里的 `:commands` 在卸载时从所有已登记命令表里摘掉（含菜单/按键）；这是按名字
 做的最好努力，ASDF 代码仍留在镜像里。

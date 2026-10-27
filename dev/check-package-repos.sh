@@ -36,4 +36,12 @@ if [ "$status" -eq 0 ]; then
              --load check-eikon-cross.lisp ) | grep -E '@@@' | tail -n 6
     status=${PIPESTATUS[0]}
 fi
+
+if [ "$status" -eq 0 ]; then
+    echo "=== auto-load audit: selected/all/禁用 ==="
+    ( cd "$workspace/eikonal/dev/audits" \
+      && SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
+             --load check-auto-load.lisp ) | grep -E '@@@' | tail -n 6
+    status=${PIPESTATUS[0]}
+fi
 exit "$status"

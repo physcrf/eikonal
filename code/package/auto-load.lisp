@@ -73,12 +73,15 @@
             (t nil)))))
 
 (defun package-auto-load-candidates (&key (mode (package-auto-load-mode)))
-  "按 MODE 返回应该自动加载的包名（只含已安装且有 :SYSTEMS 的运行时包）。"
+  "按 MODE 返回应该自动加载的包名（有 :SYSTEMS、未禁用的运行时包）。
+
+:selected 只看 selected 列表；:all 还包含本目录/环境路径里发现的运行时包，而不只是
+`~/.eikonal.d/packages/` 里已安装的那些。"
   (package-initialize)
   (let* ((names (ecase mode
                   (:none '())
                   (:selected (package-selected-packages))
-                  (:all (package-installed-names))))
+                  (:all (mapcar #'package-desc-name (all-runtime-packages)))))
          (candidates
            (remove-if-not
             (lambda (name)

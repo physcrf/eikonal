@@ -45,7 +45,8 @@ echo "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 
 echo "=== 2/2 editor build (no window) ==="
-( cd "$eikonal" && EIKONAL_RUN=0 ./run.sh ) | tail -n 4
+( cd "$eikonal" && EIKONAL_PACKAGES=0 EIKONAL_PACKAGE_AUTO_LOAD=none \
+    EIKONAL_RUN=0 ./run.sh ) | tail -n 4
 
 if [ "$workspace_check" = 1 ]; then
     echo "=== workspace: harness umbrella freshness ==="

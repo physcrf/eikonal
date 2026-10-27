@@ -65,9 +65,9 @@
             (warn "跳过安装目录 ~a：~a" directory condition))))
       (setf *package-alist* table
             *package-initialized-p* t)
-      ;; 让包发现器看见已安装包的清单；只登记，不加载。
-      (ignore-errors
-        (discover-packages :directories (list (package-directory))))
+      ;; 让包发现器看见已安装包 + `*PACKAGE-DIRECTORIES*`（默认含环境包路径、
+      ;; 内置主题）的清单；只登记，不加载。
+      (ignore-errors (discover-packages))
       (package-load-selected))
     (values *package-alist*)))
 

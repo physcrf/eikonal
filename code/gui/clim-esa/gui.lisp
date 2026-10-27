@@ -1080,6 +1080,14 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                   (eikonal.clim.view (eikonal.clim:stream-default-view pane))
                   (eikonal.view (eikonal.view eikonal.clim.view)))
              (command-table eikonal.view))))
+      ;; 帮助占满窗口时，按键必须回到帮助页自己的表；surface 激活标记是常驻的
+      ;; （它表示主聊天面板用 surface，不表示焦点现在在聊天上）。
+      ((frame-help-full-window-p frame)
+       (let* ((pane (ignore-errors (editor-window frame)))
+              (view (and pane (ignore-errors
+                                (eikonal.clim:stream-default-view pane)))))
+         (and view
+              (ignore-errors (command-table (eikonal.view view))))))
       ((frame-chat-transcript-surface-active-p frame)
        (or (ignore-errors
             (eikonal.clim:find-command-table 'chat-surface-table))

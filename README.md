@@ -20,8 +20,11 @@ eikonal 是一个用 Common Lisp 写的、类 Emacs 的编辑器，跑在本地�
 - SDL2 运行库（Debian：`sudo apt-get install libsdl2-dev`）。
 
 ```sh
-./run.sh                          # 开窗 + harness 标准档（默认）
-EIKONAL_RUN=0 ./run.sh            # 只构建与加载校验，不开窗
+./run.sh                          # 开窗 + harness 标准档 + 本目录包（默认）
+EIKONAL_RUN=0 ./run.sh            # 只构建与加载校验，不开窗（仍按默认加载包）
+EIKONAL_PACKAGES=0 ./run.sh       # 完全不加载包系统/任何包
+EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
+EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
 EIKONAL_CHAT=0 ./run.sh           # 不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
 EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
@@ -75,11 +78,22 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 - 文档默认写 `.eikon`（eikon 包提供 `eikon-mode`/页面 v3）；旧 `.eik` 只读 legacy，
   打开后提示另存，不静默改名。
 
-启动时加载包运行时与包管理器：
+默认启动就加载包运行时与包管理器（`EIKONAL_PACKAGES=1`），并按
+`EIKONAL_PACKAGE_AUTO_LOAD=all` 从 `EIKONAL_DIRECTORY`（默认工作区根）发现带
+`eikonal-package.sexp` 的 `eikonal.*` 运行时包，递归满足依赖（eikon → link/math/image）。
+本机默认会加载 markdown/math/image/link/smex/eikon，以及同目录的 latex/ebib/pdf。
+不扫任意 `.asd` 或 tests。
+
+退出开关：
 
 ```sh
-EIKONAL_PACKAGES=1 ./run.sh
+EIKONAL_PACKAGES=0 ./run.sh                 # 包系统都不加载
+EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh     # 加载包系统，但不自动加载包
+EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh # 只加载 selected.sexp
+EIKONAL_PACKAGE_PATH=/some/dir ./run.sh     # 换包发现目录（默认 EIKONAL_DIRECTORY）
 ```
+
+只验证构建时建议 `EIKONAL_PACKAGES=0 EIKONAL_RUN=0 ./run.sh`；`make check` 已显式这样跑。
 
 REPL 里：
 
