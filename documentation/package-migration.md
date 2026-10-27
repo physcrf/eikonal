@@ -91,6 +91,12 @@ eikonal.<name>/
 
 ## 6. link 数据层（P2.5）
 
+> 状态：数据层已落地（W5，2026-10-27）。源码在 `../eikonal.link/`；核心保留
+> `eikonal.document:make-link` 兼容入口和 `:FOREIGN` 缺包占位；API 升 v5 并移除
+> link 导出。行为 P0–P4 未做（见 [link-system.md](link-system.md)）；smex/M-x 的
+> v5 部分已随 W4 合入。缺包读取/保存的验收见
+> [missing-object-placeholder.md](missing-object-placeholder.md)。
+
 link 的数据与行为整体进 `eikonal.link`；行为设计见
 [link-system.md](link-system.md)，这里只列迁移。
 
@@ -105,8 +111,9 @@ link 的数据与行为整体进 `eikonal.link`；行为设计见
    否则运行时查 `EIKONAL.LINK:MAKE-LINK-NODE`，再否则退回 text-run + `:link`。
 4. **`.eik` / `.eikon`**：旧 `make-link` 形式登记“搬迁构造名”，缺包时走
    [missing-object-placeholder.md](missing-object-placeholder.md)，逐字保真。
-5. **测试**：迁移 link 段到 link 仓；chat 有/无 link 两条路径；新增
-   `check-foreign-objects`；门禁断言核心不加载 `eikonal.link`。
+5. **测试**：迁移 link 段到 link 仓（`tests/check-link-objects|link-state|chat-link|
+   foreign-link`）；chat 有/无 link 两条路径；新增 `check-foreign-objects`（80 个审计
+   之一）；门禁断言核心不加载 `eikonal.link`。
 
 ## 7. 包系统收口（P3）
 

@@ -76,9 +76,14 @@
        (not (null (find-package "EIKONAL.RICH-TEXT"))))
 
 (dolist (name '("eikonal.package" "eikonal.math"
-                "eikonal.image" "eikonal.markdown"))
+                "eikonal.image" "eikonal.markdown" "eikonal.link"))
   (check (format nil "editor image does not load ~a" name)
          (not (loaded-p name))))
+
+;;; link 是可选包：核心不加载它，也不该有它的包。`eikonal.document:make-link`
+;;; 只是兼容入口，转发发生在 link 包加载之后。
+(check "link package is absent from the core image"
+       (null (find-package "EIKONAL.LINK")))
 
 ;;; FIND-SYMBOL 的包参数是包指示符：包不存在时会报 PACKAGE-DOES-NOT-EXIST。启动路径
 ;;; 必须先 FIND-PACKAGE，否则核心镜像（没有包系统）一启动就崩。

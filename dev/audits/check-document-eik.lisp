@@ -186,38 +186,6 @@
            (format nil "~s" elements))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 2b. 内置链接对象：对象 → .eik → 对象
-;;; ---------------------------------------------------------------------------
-
-(let* ((buffer (make-buffer ""))
-       (link (eikonal.document:make-link "label" "https://example.com"
-                                         :title "title")))
-  (eikonal.editor.base:insert-document buffer (list link))
-  (let ((elements (page-of buffer)))
-    (check "链接对象在页面形式里是 link-object"
-           (and (= (length elements) 1)
-                (typep (first elements) 'eikonal.document:link-object))))
-  (let* ((text (document-string buffer))
-         (page (load-string text))
-         (loaded (find-if (lambda (element)
-                            (typep element 'eikonal.document:link-object))
-                          (eikonal.base:document-elements page)))
-         (back (buffer-of-page page)))
-    (check "链接写成 make-link 构造形式"
-           (search "eikonal.document:make-link" text)
-           text)
-    (check "链接 label/url/title 往返"
-           (and loaded
-                (string= (eikonal.document:link-object-label loaded) "label")
-                (string= (eikonal.document:link-object-url loaded)
-                         "https://example.com")
-                (string= (eikonal.document:link-object-title loaded) "title")))
-    (let ((items (items-of back 0)))
-      (check "链接对象插回缓冲区后仍是对象"
-             (and (= (length items) 1)
-                  (typep (first items) 'eikonal.document:link-object))))))
-
-;;; ---------------------------------------------------------------------------
 ;;; 3. 公式与图片：位置与对象本身
 ;;; ---------------------------------------------------------------------------
 

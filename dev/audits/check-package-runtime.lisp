@@ -55,7 +55,7 @@
                      '("markdown-mode"))
               (member "md" (eikonal.package:package-desc-file-types manifest)
                       :test #'equal)))
-  (check "清单要求 API 4"
+  (check "清单要求 API 4（v5 仍兼容）"
          (= (eikonal.package:package-desc-api-version manifest) 4))
   (check "清单文件名首选 eikonal-package.sexp"
          (string= (file-namestring path) "eikonal-package.sexp")))
@@ -341,8 +341,8 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 4"
-       (= (eikonal.package:runtime-api-version) 4))
+(check "runtime-api-version 是 5"
+       (= (eikonal.package:runtime-api-version) 5))
 
 (dolist (name '("MODE-DOCUMENT-CAPABILITIES" "MODE-DOCUMENT-EDITABLE-P"
                 "MODE-DOCUMENT-SURFACE-CLASS" "MODE-PARSE-DOCUMENT"

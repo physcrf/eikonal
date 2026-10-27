@@ -975,22 +975,35 @@
               (eikonal.document:document-node-at document 2))
              :inline-object)))
 
-(let* ((link (eikonal.document:make-link "label" "https://example.com"
-                                         :title "title"))
-       (node (eikonal.document:make-link-node "label" "https://example.com"))
-       (loaded (eval (make-load-form link))))
-  (check "link-object 的 kind 是 :LINK"
-         (eq (eikonal.document:document-object-kind link) :link))
+(let* ((foreign (eikonal.document:make-foreign-object
+                 "eikonal.link:make-link"
+                 "(eikonal.link:make-link \"label\" \"https://example.com\")"
+                 :arguments '("\"label\"" "\"https://example.com\"")))
+       (node (eikonal.document:make-inline-object foreign)))
+  (check "foreign-object 的 kind 是 :FOREIGN"
+         (eq (eikonal.document:document-object-kind foreign) :foreign))
   (check "inline-object 节点透传内部对象 kind"
-         (eq (eikonal.document:document-object-kind node) :link))
-  (check "link-object 的 make-load-form 可重建"
-         (and (typep loaded 'eikonal.document:link-object)
-              (string= (eikonal.document:link-object-url loaded)
-                       "https://example.com")))
+         (eq (eikonal.document:document-object-kind node) :foreign))
+  (check "foreign-object 不是真实对象类的子类"
+         (not (typep foreign 'eikonal.document:image-object)))
+  (check "foreign-object 的纯文本是缺包标签"
+         (let ((text (eikonal.document:node-plain-text node)))
+           (and (search "[missing:" text)
+                (search "eikonal.link:make-link" text))
+           text))
   (check "五类内置对象 kind 已登记"
          (every (lambda (kind)
                   (eikonal.document::builtin-document-object-kind-p kind))
-                '(:plain-text :rich-text :math-formula :link :image))))
+                '(:plain-text :rich-text :math-formula :image :foreign))))
+
+(check ":LINK 不再是核心内置 kind，但包可以登记它"
+       (and (not (eikonal.document:builtin-document-object-kind-p :link))
+            (eikonal.document:register-document-object-kind :link "audit")
+            (eikonal.document:document-object-kind-registered-p :link)
+            (string= "audit"
+                     (eikonal.document:document-object-kind-package :link))
+            (eikonal.document:unregister-document-object-kind :link)
+            (not (eikonal.document:document-object-kind-registered-p :link))))
 
 (check "带样式的 text-run kind 是 :RICH-TEXT，裸文本是 :PLAIN-TEXT"
        (and (eq (eikonal.document:document-object-kind

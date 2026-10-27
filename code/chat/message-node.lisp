@@ -44,6 +44,38 @@ inline object, or NIL to keep the expression as text.")
   "If non-NIL, called with (URL ALT) for Markdown images; return an object to
 render as an inline object, or NIL to keep the alt text.")
 
+(defvar *link-node-maker* nil
+  "If non-NIL, a function of (LABEL URL) that returns the document node for a
+Markdown link, or NIL to fall back.
+
+eikonal.link installs its MAKE-LINK-NODE here when it is loaded (see
+INSTALL-CHAT-LINK-NODE-MAKER there).  Without the package a link is a text run
+with a :LINK attribute, which is still a link to the renderer -- just not a
+link-object.  The package is optional, so chat must never require it.")
+
+(defun link-node-maker ()
+  "The function CHAT uses to turn a Markdown link run into a node, or NIL.
+
+Priority: *LINK-NODE-MAKER*, then EIKONAL.LINK:MAKE-LINK-NODE looked up at
+runtime (the link package may have been loaded after chat), then nothing."
+  (or *link-node-maker*
+      (let* ((package (find-package "EIKONAL.LINK"))
+             (symbol (and package (find-symbol "MAKE-LINK-NODE" package))))
+        (and symbol (fboundp symbol) symbol))))
+
+(defun make-chat-link-node (label url &key heading-level)
+  "LABEL pointing at URL as a document node.
+
+Prefers the registered maker (a link-object node from eikonal.link); without it
+the link stays a text run carrying :LINK, so plain chat still shows links."
+  (let ((maker (link-node-maker)))
+    (or (and maker (funcall maker label url))
+        (eikonal.document:make-text-run
+         label
+         :attributes (append (list :link url)
+                             (when heading-level
+                               (list :heading-level heading-level)))))))
+
 (defun markdown-run-nodes (runs &key bold heading-level)
   "把 Markdown 的 run 表变成 text-run 节点；:BOLD / :ITALIC / :CODE 落成节点属性。
 
@@ -69,8 +101,8 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                       (not (or (getf run :bold) (getf run :italic)
                                (getf run :code) (getf run :strikethrough)
                                (getf run :image))))
-                 (eikonal.document:make-link-node
-                  (getf run :text) (getf run :link)))
+                 (make-chat-link-node (getf run :text) (getf run :link)
+                                      :heading-level heading-level))
                 (t
                  (eikonal.document:make-text-run
                   (getf run :text)

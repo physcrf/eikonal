@@ -222,41 +222,49 @@ draws it, or NIL for an empty box."
       (funcall function stream x y ascent))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Links as built-in document objects
+;;; Foreign objects as placeholders
 ;;; ---------------------------------------------------------------------------
+;;;
+;;; A page element whose package was not loaded when the file was read.  It is
+;;; not an image, a formula or a link: the editor only knows the original form's
+;;; text, so it draws a labelled placeholder and keeps the data untouched; saving
+;;; writes the original form back verbatim (see FILE-IO.LISP and
+;;; documentation/missing-object-placeholder.md).
 
-(defmethod eikonal.editor.base:inline-object-p
-    ((object eikonal.document:link-object))
+(defun foreign-object-label (object)
+  "The placeholder text of a FOREIGN-OBJECT: `[missing: <name>]`."
+  (format nil "[missing: ~a]" (eikonal.document:foreign-object-name object)))
+
+(defmethod inline-object-p ((object eikonal.document:foreign-object))
   t)
 
-(defmethod eikonal.editor.base:inline-object-metrics
-    ((object eikonal.document:link-object) stream)
-  (text-render-metrics (eikonal.document:link-object-label object)
+(defmethod inline-object-metrics ((object eikonal.document:foreign-object) stream)
+  (text-render-metrics (foreign-object-label object)
                        stream
                        (eikonal.clim:medium-text-style stream)))
 
-(defmethod eikonal.editor.base:draw-inline-object
-    ((object eikonal.document:link-object) stream x y ascent)
+(defmethod inline-object-presentation-type ((object eikonal.document:foreign-object))
+  (eikonal.clim:presentation-type-of object))
+
+(defmethod draw-inline-object ((object eikonal.document:foreign-object) stream
+                               x y ascent)
   (declare (ignore ascent))
-  (let* ((label (eikonal.document:link-object-label object))
+  (let* ((label (foreign-object-label object))
          (style (eikonal.clim:medium-text-style stream)))
     (eikonal.clim:draw-text* stream label x y
-                             :ink eikonal.clim:+blue+
+                             :ink eikonal.clim:+red+
                              :text-style style)
-    (eikonal.clim:draw-line* stream x (+ y 3)
-                             (+ x (eikonal.clim:stream-string-width stream label
-                                                                   :text-style style))
-                             (+ y 3)
-                             :ink eikonal.clim:+blue+))
+    (eikonal.clim:draw-rectangle* stream x (- y 2)
+                                  (+ x (eikonal.clim:stream-string-width
+                                        stream label :text-style style))
+                                  (+ y 4)
+                                  :filled nil :ink eikonal.clim:+red+))
   object)
 
-(defmethod eikonal.editor.base:insert-document-object
-    (buffer cursor (object eikonal.document:link-object))
-  "Put a LINK-OBJECT into BUFFER as one inline-object node."
+(defmethod insert-document-object (buffer cursor
+                                   (object eikonal.document:foreign-object))
+  "Put a FOREIGN-OBJECT into BUFFER as one inline-object node; it stays data."
   (base:insert-nodes-at-cursor
    buffer cursor
-   (list (eikonal.document:make-link-node
-          (eikonal.document:link-object-label object)
-          (eikonal.document:link-object-url object)
-          :title (eikonal.document:link-object-title object))))
+   (list (eikonal.document:make-inline-object object)))
   :object)

@@ -568,7 +568,10 @@
                               (uiop:temporary-directory)))
        (page (eikonal.base:document
               "hello eik" :line
-              (eikonal.document:make-link "site" "https://example.com")))
+              ;; 没有 link 包时的页面：形式保留为缺包占位（不装 link 也能存回原样）。
+              (eikonal.document:make-foreign-object
+               "eikonal.link:make-link"
+               "(eikonal.link:make-link \"site\" \"https://example.com\")")))
        (source (eikonal.base:eik-document-from-page page :path path))
        (frame (eikonal.clim:make-application-frame
                'eikonal.editor.base::eikonal))
@@ -607,11 +610,11 @@
                            (eq (eikonal.base:session-document second-session)
                                (eikonal.base:session-document session))))))
            (let ((document (eikonal.base:session-document session)))
-             (check ".eik 主窗格保住链接对象"
+             (check ".eik 主窗格保住缺包占位对象"
                     (eq (eikonal.document:document-object-kind
                          (eikonal.document:node-object
                           (eikonal.document:document-node-at document 2)))
-                        :link))
+                        :foreign))
              (eikonal.base:session-edit
               session :insert-text
               :range (eikonal.document:make-document-range

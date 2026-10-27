@@ -6,10 +6,12 @@
 > 相邻设计见 [document-model.md](document-model.md)（`link-object`）、
 > [help-system.md](help-system.md)（帮助链接）、[rich-text.md](rich-text.md)（text-run 属性）。
 >
-> 2026-10-27 更新：`link-object` 也迁入 `eikonal.link`；没有加载 link 包时 `.eik`
-> 把链接构造形式落成通用 `:foreign` 占位对象，页面照常打开、保存时逐字写回原始形式。
-> 迁移边界与排期见 [package-split-plan.md](package-split-plan.md)。本文 §1 的
-> “内置 link-object”是迁移前现状，迁移完成后按包更新。
+> 2026-10-27 更新（P2.5/W5 已落地）：`link-object`、`make-link`、`make-link-node`、
+> `:link` kind 与渲染/查询/每窗状态已迁入 `eikonal.link`；`eikonal.api` 不再导出 link。
+> 没有加载 link 包时 `.eik` 把链接构造形式落成通用 `:foreign` 占位对象，页面照常
+> 打开、保存时逐字写回原始形式；旧 `(eikonal.document:make-link ...)` 由核心兼容入口
+> 转发。行为 P0–P4 仍未实现，**本文 §1 的交互矩阵仍是迁移后的现状基线**。
+> 迁移边界见 [package-migration.md](package-migration.md) §6。
 
 ## 0. 一句话
 
@@ -24,19 +26,21 @@
 
 | 形态 | 数据 | 产生方式 | 渲染 |
 | --- | --- | --- | --- |
-| `link-object` | label / url / title，document kind `:link` | `.eik` 页面、API、复制粘贴 | 蓝字 + 下划线（`DRAW-INLINE-OBJECT`） |
+| `link-object` | label / url / title，document kind `:link` | `eikonal.link`、`.eik` 页面、复制粘贴 | 蓝字 + 下划线（`DRAW-INLINE-OBJECT`） |
 | text-run `:link` | 节点属性里一个 URL 或 `kill-ring-origin` | Markdown 链接/自动链接/裸 URL、kill ring 来源 | 蓝字 |
 | `help-link` | 一个帮助主题目标 | `HELP-RENDER-OUTPUT` 的 span | 蓝字 + presentation |
 
 具体已落地的部分：
 
-- `make-link` / `link-object` / `make-link-node` 都在公共 API 里；`link-object` 有
-  `make-load-form`，`.eik` 里写作 `(eikonal.document:make-link ...)` 并原样读回。
+- `make-link` / `link-object` / `make-link-node` 在 `eikonal.link`（API v5 起不再从
+  `eikonal.api` 导出）；`link-object` 有 `make-load-form`，`.eik` 里仍写作
+  `(eikonal.document:make-link ...)`（核心兼容入口转发）并原样读回。
 - Markdown：`[文字](URL)`、`[文字][ref]`、`<https://...>`、裸 URL 都解析成
   `:link` run，序列化时回到源标记；`C-c C-l` 把选区包成 `[文字](URL)`，只改
   源码 span，走 `session-edit`。
-- 聊天投影：无样式的链接变成 `link-object`，带粗体/斜体等样式的链接保留为
-  text-run + `:link`。
+- 聊天投影：装了 `eikonal.link` 时无样式的链接变成 `link-object`，带粗体/斜体等
+  样式的链接保留为 text-run + `:link`；没有 link 包时全部回落成 text-run + `:link`
+  （纯文本链接，不报错）。
 - kill ring 的“来源”用 text-run 的 `:link` 挂 `kill-ring-origin`；查看器里点击
   来源能跳回原缓冲区。
 - 帮助：`RET` 跟随、鼠标跟随、`Tab` / `S-Tab` 在链接间移动、`l` / `r` 后退前进、

@@ -16,8 +16,8 @@
   "运行时 API 的版本。包清单写 :API-VERSION；比这个大的拒绝加载。
 
 v2 加了 document 模型与渲染器协议；v3 加了 face/主题；v4 加了 mode document 能力
-层与 document session；v5 加了 link/smex/eikon 的窄面（本窗口只落 M-x：命令元数据、
-选择器 provider、浮层宿主与状态目录）。只加不删。")
+层与 document session；v5 把 link 交给 eikonal.link，并加缺包占位、每窗包私有状态
+与 smex 的 M-x 窄面（命令元数据、选择器 provider、浮层宿主与状态目录）。只加不删。")
 
 (defun runtime-api-version ()
   "当前运行时 API 版本（整数）。"

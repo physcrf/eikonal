@@ -209,6 +209,8 @@
    #:view-state-selection
    #:view-state-scroll
    #:view-state-mark
+   ;; 每窗的包私有状态：link 的命中/选中/编辑草稿挂在这里，不挂全局变量。
+   #:view-state-package-state
    #:document-operation-not-allowed
    #:document-operation-not-allowed-mode
    #:document-operation-not-allowed-operation

@@ -313,13 +313,32 @@ DOCUMENT-FORM，把对象变成可运行的形式）。同一份正文只有一�
     (vector (every #'document-self-evaluating-p value))
     (t nil)))
 
+;;; 占位对象的保存形式：把原始区间文本**原样**写进 `.eik`。它不是可读对象，
+;;; 只是一个「打印时照抄 SOURCE」的包装；所以装不装包，文件里的形式都不变。
+
+(defclass literal-form ()
+  ((%source :initarg :source :reader literal-form-source))
+  (:documentation
+   "A form written exactly as SOURCE.  DOCUMENT-VALUE-FORM answers one for a
+FOREIGN-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor."))
+
+(defmethod print-object ((form literal-form) stream)
+  ;; 直接写原文：空白、换行、注释、参数顺序都保持载入时那样。
+  (write-string (literal-form-source form) stream))
+
+(defun make-literal-form (source)
+  (make-instance 'literal-form :source source))
+
 (defun document-value-form (value)
-  "一个值 → 可运行的形式：自求值的普通数据原样，别的普通数据加引号，其余问
-MAKE-LOAD-FORM。
+  "一个值 → 可运行的形式：自求值的普通数据原样，别的普通数据加引号，缺包占位原样
+写回，其余问 MAKE-LOAD-FORM。
 
 富文本的属性值、公式的 :INK 都走这里。没有方法的类报错时点它的名（那样扩展才知道该
 给谁写方法）。"
-  (cond ((document-self-evaluating-p value) value)
+  (cond ((typep value 'eikonal.document:foreign-object)
+         ;; 缺包对象保存时逐字写回原始形式（见 MISSING-OBJECT-PLACEHOLDER.md）。
+         (make-literal-form (eikonal.document:foreign-object-source value)))
+        ((document-self-evaluating-p value) value)
         ((document-plain-value-p value) `(quote ,value))
         (t
          (multiple-value-bind (form initialization)
@@ -429,6 +448,523 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
         (ignore-errors (file-position stream position))))
     read-only-p))
 
+;;; ---------------------------------------------------------------------------
+;;; 缺包占位：读一个形式
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `.eik` 是可执行 Lisp：`(eikonal.image:make-image ...)` 在 image 包缺失时，`read`
+;;; 就报 package-not-exist，`eval` 的 handler 根本轮不到。所以读的一侧先按**顶层
+;;; 形式**把原文截下来，再看这一形式里有没有「包不存在的限定符号」或「搬走了的旧
+;;; 构造名」：
+;;;
+;;;   * 没有 —— 照旧 read + eval，行为与 LOAD 完全一样；
+;;;   * 有   —— 只把缺包的 token 换成 eikonal.foreign::|ph-<id>|，读改写后的形式，
+;;;            求值时把每个占位符号绑定成 FOREIGN-OBJECT（调用位置）或它的值
+;;;            （值位置）。缺包符号所在列表的原文就是 FOREIGN-OBJECT 的 SOURCE。
+;;;
+;;; 扫描器认得字符串、`;` 行注释、`#| |#` 块注释（可嵌套）、`#;` 抑制、`#\` 字符
+;;; 字面量与 `|...|`，所以括号计数不会被这些内容带偏；改写只换 token，参数、空白、
+;;; 注释一律不动。见 documentation/missing-object-placeholder.md。
+
+(defparameter +form-whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  "顶层形式之间的空白字符。")
+
+(defun %form-terminator-p (character)
+  "CHARACTER 会不会结束一个顶层原子（空白或终止宏字符）。"
+  (or (member character +form-whitespace+)
+      (member character '(#\( #\) #\" #\' #\` #\, #\; #\|))))
+
+;;; --- 原文扫描：把一个顶层形式的源文本抄下来 -------------------------------
+
+(defun %scan-string-token (stream out)
+  "开引号已经写进 OUT；把字符串（含结尾引号）抄进 OUT。"
+  (loop for character = (read-char stream nil nil)
+        while character
+        do (write-char character out)
+        do (cond ((char= character #\\)
+                  (let ((next (read-char stream nil nil)))
+                    (when next (write-char next out))))
+                 ((char= character #\") (return)))))
+
+(defun %scan-bar-token (stream out)
+  "开竖线已经写进 OUT；把 |...| 符号的剩余部分抄进 OUT。"
+  (loop for character = (read-char stream nil nil)
+        while character
+        do (write-char character out)
+        do (cond ((char= character #\\)
+                  (let ((next (read-char stream nil nil)))
+                    (when next (write-char next out))))
+                 ((char= character #\|) (return)))))
+
+(defun %scan-line-comment (stream out)
+  "分号已经写进 OUT；把这一行的剩余字符抄进 OUT（不包含换行）。"
+  (loop for character = (peek-char nil stream nil nil)
+        while (and character (not (member character '(#\Newline #\Return))))
+        do (write-char (read-char stream) out)))
+
+(defun %scan-block-comment (stream out)
+  "`#|` 已经写进 OUT；把块注释（可嵌套）抄进 OUT。"
+  (loop with depth = 1
+        for character = (read-char stream nil nil)
+        while character
+        do (write-char character out)
+        do (let ((next (peek-char nil stream nil nil)))
+             (cond ((and (char= character #\|) (eql next #\#))
+                    (write-char (read-char stream) out)
+                    (decf depth)
+                    (when (zerop depth) (return)))
+                   ((and (char= character #\#) (eql next #\|))
+                    (write-char (read-char stream) out)
+                    (incf depth))))))
+
+(defun %scan-character-literal (stream out)
+  "`#\\` 已经写进 OUT；把字符字面量的字符（与命名字符的剩余名字）抄进 OUT。
+
+`#\\(` 必须当成字符，不能当成开括号 —— 这是括号计数最容易错的地方。"
+  (let ((character (read-char stream nil nil)))
+    (when character
+      (write-char character out)
+      (when (alphanumericp character)
+        (loop for next = (peek-char nil stream nil nil)
+              while (and next (or (alphanumericp next)
+                                  (member next '(#\+ #\-))))
+              do (write-char (read-char stream) out))))))
+
+(defun %scan-dispatch (stream out)
+  "已经读了 `#` 并写进 OUT；处理派发字符。返回 `:complete`（这个 datum 已完整）或
+`:push`（`#(`，调用者压一个右括号）或 NIL（继续扫）。"
+  (let ((next (peek-char nil stream nil nil)))
+    (cond
+      ((null next) nil)
+      ((char= next #\\)
+       (write-char (read-char stream) out)
+       (%scan-character-literal stream out)
+       :complete)
+      ((char= next #\|)
+       (write-char (read-char stream) out)
+       (%scan-block-comment stream out)
+       nil)
+      ((char= next #\()
+       (write-char (read-char stream) out)
+       :push)
+      ((char= next #\;)
+       ;; #; 抑制下一个 datum：原文照样抄下来，读的时候由 read 自己忽略。
+       (write-char (read-char stream) out)
+       (%scan-datum stream out)
+       nil)
+      ((member next '(#\+ #\-))
+       ;; #+/#- 条件：feature 表达式 + 一个 datum，两个都抄下来。
+       (write-char (read-char stream) out)
+       (%scan-datum stream out)
+       (%scan-datum stream out)
+       :complete)
+      ((member next '(#\' #\.))
+       ;; #' / #. 是前缀，后面那个 datum 才是这个形式。
+       (write-char (read-char stream) out)
+       :prefix)
+      (t nil))))
+
+(declaim (ftype (function (t t) t) %scan-datum))
+
+(defun %scan-datum (stream out)
+  "把一个 datum 的源文本从 STREAM 抄进 OUT；读到 datum 时返回真。
+
+顶层原子遇到空白/终止宏字符就停下（不消费那个字符），这样两个紧挨着的形式不会被
+并成一个。列表/向量内部不看终止符，只数括号。"
+  (let ((seen nil)
+        (stack '())
+        (done nil)
+        (prefix-pending nil))
+    (loop until done
+          for character = (peek-char nil stream nil nil)
+          do (cond
+               ((null character) (return))
+               ((and (null stack) seen (not prefix-pending)
+                     (%form-terminator-p character))
+                (return))
+               (t
+                (let ((character (read-char stream)))
+                  (write-char character out)
+                  (setf seen t)
+                  (cond
+                    ;; 'x / `x / ,x / ,@x / #'x：前缀只是 datum 的引子，
+                    ;; 不能在它和后面的 datum 之间把一个形式切断。
+                    ((member character '(#\' #\` #\,))
+                     (setf prefix-pending t)
+                     (when (and (char= character #\,)
+                                (eql (peek-char nil stream nil nil) #\@))
+                       (write-char (read-char stream) out)))
+                    ((member character +form-whitespace+))
+                    (t
+                     (setf prefix-pending nil)
+                     (case character
+                       (#\" (%scan-string-token stream out))
+                       (#\| (%scan-bar-token stream out))
+                       (#\\
+                        (let ((next (read-char stream nil nil)))
+                          (when next (write-char next out))))
+                       (#\; (%scan-line-comment stream out))
+                       (#\( (push #\) stack))
+                       (#\) (if (and stack (char= #\) (first stack)))
+                                (progn (pop stack)
+                                       (unless stack (setf done t)))
+                                (unless stack (setf done t))))
+                       (#\#
+                        (let ((what (%scan-dispatch stream out)))
+                          (cond ((eq what :push) (push #\) stack))
+                                ((eq what :prefix) (setf prefix-pending t))
+                                ((eq what :complete)
+                                 (unless stack (setf done t))))))
+                       (t nil))))))))
+    seen))
+
+;;; --- 跳过形式之前的空白/注释 ----------------------------------------------
+
+(defun %skip-source-string (stream)
+  (loop for character = (read-char stream nil nil)
+        while character
+        do (cond ((char= character #\\)
+                  (read-char stream nil nil))
+                 ((char= character #\") (return)))))
+
+(defun %skip-source-bar (stream)
+  (loop for character = (read-char stream nil nil)
+        while character
+        do (cond ((char= character #\\)
+                  (read-char stream nil nil))
+                 ((char= character #\|) (return)))))
+
+(defun %skip-source-line-comment (stream)
+  (loop for character = (peek-char nil stream nil nil)
+        while (and character (not (member character '(#\Newline #\Return))))
+        do (read-char stream)))
+
+(defun %skip-source-block-comment (stream)
+  "`#|` 已经读掉；跳到匹配的 `|#`。"
+  (loop with depth = 1
+        for character = (read-char stream nil nil)
+        while character
+        do (let ((next (peek-char nil stream nil nil)))
+             (cond ((and (char= character #\|) (eql next #\#))
+                    (read-char stream)
+                    (decf depth)
+                    (when (zerop depth) (return)))
+                   ((and (char= character #\#) (eql next #\|))
+                    (read-char stream)
+                    (incf depth))))))
+
+(defun %skip-source-character-literal (stream)
+  "`#\\` 已经读掉；跳过字符名。"
+  (let ((character (read-char stream nil nil)))
+    (when (and character (alphanumericp character))
+      (loop for next = (peek-char nil stream nil nil)
+            while (and next (or (alphanumericp next)
+                                (member next '(#\+ #\-))))
+            do (read-char stream)))))
+
+(defun %skip-form-noise (stream)
+  "跳过顶层形式之间的空白、行注释、块注释与 `#;` 抑制的形式。"
+  (loop
+    (let ((character (peek-char nil stream nil nil)))
+      (cond
+        ((null character) (return))
+        ((member character +form-whitespace+) (read-char stream))
+        ((char= character #\;)
+         (read-char stream)
+         (%skip-source-line-comment stream))
+        ((char= character #\#)
+         (read-char stream)
+         (let ((next (peek-char nil stream nil nil)))
+           (cond
+             ((eql next #\|)
+              (read-char stream)
+              (%skip-source-block-comment stream))
+             ((eql next #\;)
+              (read-char stream)
+              (%scan-datum stream (make-broadcast-stream)))
+             (t
+              (unread-char character stream)
+              (return)))))
+        (t (return))))))
+
+(defun %scan-form (stream)
+  "STREAM 里下一个顶层形式的源文本。返回 (values 文本 eof-p)。"
+  (%skip-form-noise stream)
+  (let ((out (make-string-output-stream)))
+    (if (null (peek-char nil stream nil nil))
+        (values nil t)
+        (if (%scan-datum stream out)
+            (values (get-output-stream-string out) nil)
+            (values nil t)))))
+
+;;; --- 找缺包的限定符号 ------------------------------------------------------
+;;;
+;;; 词法扫描只做一件事：在「该求值的位置」找出包不存在的限定符号，以及旧的
+;;; eikonal.document:make-link 构造名。它同时记下每个符号是不是它所在列表的头
+;;; （调用位置）、外层列表的原文区间，以及是不是处于 quote 数据里。
+
+(defstruct (%source-frame (:constructor %make-source-frame))
+  open close (head-seen nil) (data-p nil))
+
+(defstruct (%source-token (:constructor %make-source-token))
+  start end text package name (call-p nil) (data-p nil) (missing-p nil) frame)
+
+(defun %read-source-atom (stream)
+  "读一个符号/数字 token 的字符，返回字符串（含 `\\` 转义）。"
+  (let ((out (make-string-output-stream)))
+    (loop for character = (peek-char nil stream nil nil)
+          while (and character
+                     (not (member character +form-whitespace+))
+                     (not (member character '(#\( #\) #\" #\' #\` #\, #\; #\| #\#))))
+          do (let ((character (read-char stream)))
+               (if (char= character #\\)
+                   (let ((next (read-char stream nil nil)))
+                     (write-char character out)
+                     (when next (write-char next out)))
+                   (write-char character out))))
+    (get-output-stream-string out)))
+
+(defun %split-qualified-symbol (text)
+  "TEXT 是 `pkg:name` / `pkg::name` 时返回 (values 包名 名字)，否则 NIL。"
+  (when (plusp (length text))
+    (let ((colon (position #\: text)))
+      (cond
+        ((null colon) nil)
+        ((zerop colon) nil)             ; 关键字 :FOO
+        ((and (< (1+ colon) (length text))
+              (char= (char text (1+ colon)) #\:))
+         (values (subseq text 0 colon) (subseq text (+ colon 2))))
+        (t
+         (values (subseq text 0 colon) (subseq text (1+ colon))))))))
+
+(defun link-package-loaded-p ()
+  "eikonal.link 的 MAKE-LINK 是否已经定义（包存在且加载过）。"
+  (let* ((package (find-package "EIKONAL.LINK"))
+         (symbol (and package (find-symbol "MAKE-LINK" package))))
+    (and symbol (fboundp symbol))))
+
+(defun %migrated-constructor-p (package name)
+  "PACKAGE:NAME 是不是搬到包里的旧构造名，而那个包还没加载？"
+  (and (string-equal package "eikonal.document")
+       (member (string-upcase name)
+               '("MAKE-LINK" "MAKE-LINK-NODE") :test #'string=)
+       (not (link-package-loaded-p))))
+
+(defun %source-symbol-tokens (text)
+  "TEXT（一个顶层形式的源文本）里所有「包不存在的限定符号/旧构造名」。
+返回按出现顺序排列的 %SOURCE-TOKEN 表。"
+  (with-input-from-string (stream text)
+    (let ((frames '())
+          (tokens '())
+          (quote-pending nil))
+      (labels ((frame () (first frames))
+               (data-context-p ()
+                 (or quote-pending
+                     (loop for frame in frames thereis (%source-frame-data-p frame))))
+               (note-head ()
+                 (let ((frame (frame)))
+                   (when (and frame (not (%source-frame-head-seen frame)))
+                     (setf (%source-frame-head-seen frame) t))))
+               (done-datum ()
+                 (setf quote-pending nil)))
+        (loop
+          for character = (peek-char nil stream nil nil)
+          while character
+          do (cond
+               ((member character +form-whitespace+)
+                (read-char stream))
+               ((char= character #\;)
+                (read-char stream)
+                (%skip-source-line-comment stream))
+               ((char= character #\")
+                (read-char stream)
+                (%skip-source-string stream)
+                (note-head)
+                (done-datum))
+               ((char= character #\|)
+                (read-char stream)
+                (%skip-source-bar stream)
+                (note-head)
+                (done-datum))
+               ((char= character #\\)
+                (read-char stream)
+                (read-char stream)
+                (note-head)
+                (done-datum))
+               ((char= character #\()
+                (read-char stream)
+                (let ((frame (%make-source-frame
+                              :open (1- (file-position stream))
+                              :data-p (data-context-p))))
+                  (note-head)
+                  (push frame frames))
+                (done-datum))
+               ((char= character #\))
+                (read-char stream)
+                (let ((frame (pop frames)))
+                  (when frame
+                    (setf (%source-frame-close frame) (file-position stream)))))
+               ((member character '(#\' #\` #\,))
+                (read-char stream)
+                (when (and (char= character #\,)
+                           (eql (peek-char nil stream nil nil) #\@))
+                  (read-char stream))
+                (setf quote-pending t))
+               ((char= character #\#)
+                (read-char stream)
+                (let ((next (peek-char nil stream nil nil)))
+                  (cond
+                    ((eql next #\\)
+                     (read-char stream)
+                     (%skip-source-character-literal stream)
+                     (note-head)
+                     (done-datum))
+                    ((eql next #\|)
+                     (read-char stream)
+                     (%skip-source-block-comment stream))
+                    ((eql next #\;)
+                     (read-char stream)
+                     (%scan-datum stream (make-broadcast-stream)))
+                    ((eql next #\()
+                     (read-char stream)
+                     (let ((frame (%make-source-frame
+                                   :open (- (file-position stream) 2)
+                                   :data-p (data-context-p))))
+                       (note-head)
+                       (push frame frames))
+                     (done-datum))
+                    ((eql next #\')
+                     (read-char stream)
+                     (setf quote-pending t))
+                    (t (note-head)))))
+               (t
+                (let* ((start (file-position stream))
+                       (text (%read-source-atom stream))
+                       (end (file-position stream))
+                       (data-p (data-context-p))
+                       (frame (frame))
+                       (call-p (and (not data-p) frame
+                                    (not (%source-frame-head-seen frame)))))
+                  (note-head)
+                  (setf quote-pending nil)
+                  ;; (quote ...) / (function ...) 的其余元素是数据，不是调用。
+                  (when (and call-p frame
+                             (member (string-upcase text)
+                                     '("QUOTE" "FUNCTION" "QUASIQUOTE")
+                                     :test #'string=))
+                    (setf (%source-frame-data-p frame) t))
+                  (multiple-value-bind (package name)
+                      (%split-qualified-symbol text)
+                    (when (and package name
+                               (plusp (length package)) (plusp (length name))
+                               (or (null (find-package (string-upcase package)))
+                                   ;; 搬走的旧构造名只在**代码位置**才走占位；
+                                   ;; quote 数据里的同名符号仍是普通数据，不能改写。
+                                   (and (not data-p)
+                                        (%migrated-constructor-p package name))))
+                      (push (%make-source-token
+                             :start start :end end :text text
+                             :package package :name name
+                             :call-p call-p :data-p data-p
+                             :missing-p t :frame frame)
+                            tokens))))))))
+        (nreverse tokens))))
+
+(defun %form-needs-foreign-fallback-p (text)
+  "TEXT 这个形式里有没有缺包符号，需要走占位读取？"
+  (not (null (%source-symbol-tokens text))))
+
+;;; --- 改写 token / 绑定占位符号 -------------------------------------------
+
+(defstruct (%foreign-substitution (:constructor %make-foreign-substitution))
+  id start end call-p source arguments object)
+
+(defun %call-argument-texts (source)
+  "调用形式的各参数原文（不含开头的构造名）；SOURCE 从 `(` 到匹配的 `)`。"
+  (with-input-from-string (stream source)
+    (read-char stream)                  ; (
+    (let ((texts '()))
+      ;; 先丢掉构造名本身。
+      (%skip-form-noise stream)
+      (unless (member (peek-char nil stream nil nil) '(nil #\)))
+        (%scan-datum stream (make-broadcast-stream)))
+      (loop
+        (%skip-form-noise stream)
+        (let ((next (peek-char nil stream nil nil)))
+          (when (or (null next) (char= next #\))) (return)))
+        (let ((out (make-string-output-stream)))
+          (unless (%scan-datum stream out) (return))
+          (push (string-trim +form-whitespace+ (get-output-stream-string out))
+                texts)))
+      (nreverse texts))))
+
+(defun %foreign-substitutions (text)
+  "为 TEXT 里的每个缺包符号造一条替换记录（各自唯一 id）。"
+  (let ((id 0))
+    (loop for token in (%source-symbol-tokens text)
+          collect (let* ((id (incf id))
+                         (call-p (%source-token-call-p token))
+                         (frame (%source-token-frame token))
+                         (source (if (and call-p frame
+                                          (%source-frame-close frame))
+                                     (subseq text (%source-frame-open frame)
+                                             (%source-frame-close frame))
+                                     (%source-token-text token)))
+                         (arguments (and call-p (%call-argument-texts source)))
+                         (object (eikonal.document:make-foreign-object
+                                  (%source-token-text token) source
+                                  :arguments arguments)))
+                    (%make-foreign-substitution
+                     :id id
+                     :start (%source-token-start token)
+                     :end (%source-token-end token)
+                     :call-p call-p
+                     :source source
+                     :arguments arguments
+                     :object object)))))
+
+(defun %rewrite-source (text substitutions)
+  "把每个缺包 token 换成 `eikonal.foreign::|ph-<id>|`；别的一律不动。"
+  (with-output-to-string (out)
+    (let ((position 0))
+      (dolist (substitution substitutions)
+        (write-string text out :start position
+                             :end (%foreign-substitution-start substitution))
+        (format out "eikonal.foreign::|ph-~d|"
+                (%foreign-substitution-id substitution))
+        (setf position (%foreign-substitution-end substitution)))
+      (write-string text out :start position))))
+
+(defun %eval-foreign-form (text)
+  "把 TEXT 里的缺包 token 换成占位符号，绑定成 FOREIGN-OBJECT，再求值改写后的形式。
+
+占位符号与绑定只在这一次读取期间存在；读完就摘掉，不污染 EIKONAL.FOREIGN。
+绑定在读之前完成：`#.` 会在读阶段调用符号，那时也得有绑定。"
+  (let* ((substitutions (%foreign-substitutions text))
+         (rewritten (%rewrite-source text substitutions))
+         (symbols '()))
+    (unless substitutions
+      (error "内部错误：~s 里没有缺包符号却按占位读取。" text))
+    (unwind-protect
+         (progn
+           (dolist (substitution substitutions)
+             (let* ((id (%foreign-substitution-id substitution))
+                    (symbol (intern (format nil "ph-~d" id) '#:eikonal.foreign))
+                    (object (%foreign-substitution-object substitution)))
+               (push symbol symbols)
+               (if (%foreign-substitution-call-p substitution)
+                   ;; 调用位置：参数照常求值，但缺包的函数不执行，直接给占位对象。
+                   (setf (symbol-function symbol)
+                         (lambda (&rest arguments)
+                           (declare (ignore arguments))
+                           object))
+                   ;; 值位置：符号的值就是占位对象。
+                   (setf (symbol-value symbol) object))))
+           (eval (read-from-string rewritten)))
+      (dolist (symbol symbols)
+        (when (fboundp symbol) (fmakunbound symbol))
+        (when (boundp symbol) (makunbound symbol))))))
+
 (defun load-document-from-stream (stream)
   "从 STREAM 载入一个页面：把流里的形式**一个个求值**，返回最后一个形式的值 ——
 它必须是一个页面（DOCUMENT 的实例）。
@@ -442,14 +978,22 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
         (*package* (find-package '#:cl-user))
         (value nil)
         (any-p nil))
-    (loop for form = (read stream nil :eof)
-          until (eq form :eof)
-          do (when (and (consp form) (eq (first form) :eikonal-document))
-               (error "这是旧格式的 .eik（头是 :EIKONAL-DOCUMENT）：现在的一份 .eik 是一个~@
-                       可运行的页面形式 (eikonal.base:document 元素…)。用这个编辑器打开~@
-                       再存一次即可。"))
-             (setf value (eval form)
-                   any-p t))
+    ;; 按**顶层形式**读：先截原文，再决定照常 read+eval 还是走缺包占位。这样
+    ;; `.eik` 开头若先 (asdf:load-system "eikonal.link")，后面的形式就能看到真包。
+    (loop
+      (multiple-value-bind (text eof-p) (%scan-form stream)
+        (when eof-p (return))
+        (if (%form-needs-foreign-fallback-p text)
+            ;; 缺包：只改写 token，原文保存在 FOREIGN-OBJECT 里。
+            (setf value (%eval-foreign-form text)
+                  any-p t)
+            (let ((form (read-from-string text)))
+              (when (and (consp form) (eq (first form) :eikonal-document))
+                (error "这是旧格式的 .eik（头是 :EIKONAL-DOCUMENT）：现在的一份 .eik 是一个~@
+                        可运行的页面形式 (eikonal.base:document 元素…)。用这个编辑器打开~@
+                        再存一次即可。"))
+              (setf value (eval form)
+                    any-p t)))))
     (unless any-p
       (error "这个文件是空的：里面没有页面。"))
     (unless (typep value 'document)

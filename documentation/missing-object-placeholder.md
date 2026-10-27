@@ -1,8 +1,15 @@
 # 缺包占位对象（foreign-object）
 
-> 状态：design；最后核对：2026-10-27。
+> 状态：implemented（2026-10-27，P2.5/W5）；最后核对：2026-10-27。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P2.5 子规划。
 > 适用 `.eik` / `.eikon` 页面与任何“对象类来自未加载包”的场景。
+>
+> 落地位置：`eikonal.document` 的 `foreign-object`；
+> `eikonal.base` 的 `file-io.lisp`（顶层形式扫描、token 改写、`literal-form` 保存）；
+> 审计 `check-foreign-objects`；`eikonal.link` 仓的 `tests/check-foreign-link.lisp`
+> 覆盖“先缺包、后装包重开同一文件”。
+> 已知边界：`#'pkg:sym` 与 quote 数据里的缺包符号按值占位，第一版不保证数据位置
+> 逐字往返（见 §6）；`.eikon` 后缀不在本阶段。
 
 ## 0. 一句话
 

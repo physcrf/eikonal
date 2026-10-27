@@ -231,7 +231,7 @@ code/builtin-packages/my-lang/
 
 ### 4.4 生命周期与 API 版本
 
-- `runtime-api-version` 当前为 **3**；清单 `:api-version` 大于它时拒绝加载。
+- `runtime-api-version` 当前为 **5**；清单 `:api-version` 大于它时拒绝加载。
 - `register-package-lifecycle` 登记 `:initialize` / `:teardown`；加载后跑初始化，卸载前清理。
 - `unload-package` 摘模式、文件类型、钩子，状态记 `:disabled`；ASDF 代码仍在镜像里。
 - 命令/键绑定清理、设置持久化还没做。包间依赖已经能在**安装层**解析

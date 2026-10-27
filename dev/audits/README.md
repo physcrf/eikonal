@@ -1,7 +1,9 @@
 # dev/audits — 审计索引
 
-> 2026-10-26。79 个 `check-*.lisp`。每个脚本只加载需要的东西、不开窗（少数用离屏
-> SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，已 gitignore。
+> 2026-10-27。80 个 `check-*.lisp`，其中 **72 个**进 `--full`。每个脚本只加载需要
+> 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
+> 已 gitignore。`check-formula-*` / `check-image-object` / `check-markdown*` /
+> `check-math-*` 是已迁出包的审计，等迁到各自仓库后从核心删除，暂不进 `--full`。
 
 ## 怎么跑
 
@@ -13,20 +15,21 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 其中 79 个见下表
+../../dev/check-all.sh --full       # 其中 72 个进表里的 gate
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 进 `--full` 的 79 个
+## 审计索引（80 个脚本；72 个进 `--full`）
 
 | 审计 | 覆盖 |
 | --- | --- |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
-| `check-document-eik` | `.eik` 序列化、富文本/链接/公式/图片往返 |
+| `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
+| `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、`.eik` 后缀不迁移 |
 | `check-eik-mode` | eik-mode/eik-document：页面 ↔ 节点、块 v2、对象往返、只读 header、`.eik` surface/公式点击（离屏） |
 | `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
 | `check-document-layout` | document 节点布局：文本框/对象框/块框、像素 ↔ 节点位置 |

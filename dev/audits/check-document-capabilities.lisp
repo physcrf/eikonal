@@ -20,6 +20,15 @@
 ;;; 小工具与测试模式
 ;;; ---------------------------------------------------------------------------
 
+;; 「链接」在能力层只是一个 kind 为 :LINK 的行内对象；真正的 link 包是可选包，
+;; 核心审计不加载它，所以这里给个最小的替身（包可以自己登记 :LINK，见
+;; REGISTER-DOCUMENT-OBJECT-KIND）。
+(defclass audit-link () ())
+
+(defmethod eikonal.document:document-object-kind ((object audit-link))
+  (declare (ignore object))
+  :link)
+
 (defun make-buffer (&optional (text ""))
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (with-input-from-string (stream text)
@@ -136,7 +145,7 @@
        (not (eikonal.base:mode-allows-operation-p
              audit-text-mode :audit-unknown-operation)))
 
-(let ((link (eikonal.document:make-link-node "x" "https://example.com"))
+(let ((link (eikonal.document:make-inline-object (make-instance 'audit-link)))
       (object (eikonal.document:make-inline-object 42))
       (heading (eikonal.document:make-block
                 :heading (list (eikonal.document:make-text-run "h"))))

@@ -12,22 +12,23 @@
 `document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
 （可选面板统一）已迁移主题、帮助、包列表和聊天 document 视图，主聊天面板仍是旧过渡层。
 
-**拆包变更（2026-10-27）**：P0/P1/P2.0 已落地——rich-text 入核
+**拆包变更（2026-10-27）**：P0/P1/P2.0/P2.5 数据层已落地——rich-text 入核
 （`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
-link/eikon 是骨架仓，smex 已迁移。P2.1–P2.3 的旧内置副本尚未删除；link/eikon 仍是
-后续阶段。细节见 [package-split-plan.md](package-split-plan.md) 和
-[remaining-work.md](remaining-work.md)。
+link 的数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 兼容入口与
+缺包 `:FOREIGN` 占位），eikon 仍是骨架仓（smex 已迁移）。P2.1–P2.3 的旧内置副本
+尚未删除；eikon 与 link 的行为（P0–P4）仍是后续阶段。细节见
+[package-split-plan.md](package-split-plan.md) 和 [remaining-work.md](remaining-work.md)。
 
 ## 1. 验证
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 79 个 headless 审计
+make audit                              # 另跑 72 个 headless 审计（80 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-10-27 现跑：`make check`、`make audit`（79 个）、`make workspace` 全部通过。
+2026-10-27 现跑：`make check`、`make audit`（72 个）、`make workspace` 全部通过。
 审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
@@ -95,7 +96,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   编辑”的下一层。
 - 链接的**打开**仍是分散的：只有 document 窗口对 text-run 链接有入口（默认复制到
   kill ring，`*open-link-function*` 可配）；surface、聊天和 `.eik` 里的 `link-object`
-  都不可激活，插入/编辑链接对象也没有用户命令。目标行为与分阶段见
+  都不可激活，插入/编辑链接对象也没有用户命令。`link-object` 已迁到可选包
+  `eikonal.link`（数据、渲染、查询、每窗状态）；行为 0/P1–P4 见
   [link-system.md](link-system.md)。
 
 ### 3.2 聊天
@@ -108,7 +110,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 ### 3.3 包与运行时
 
 - 公共 API 是 v5（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
-  能力/session + v5 的窄面；本窗口先落 smex 的 M-x 部分，link/eikon 随各自迁移加）。
+  能力/session + v5 的 link 移出/缺包占位/每窗包私有状态 + smex/M-x 窄面）。
+  `eikonal.api` 不再导出 link；smex 的 M-x 面已随 W4、link/占位面随 W5 合并。
   markdown 清单要求 v4，math/image 仍声明 v3（迁移包会升到 v4）。
   math/image/markdown 只声明 `eikonal.api`，不再引用 `eikonal.editor.base` /
   `eikonal.base` 内部符号。
@@ -126,21 +129,23 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户
   气泡、代码块、折叠灰、M-x 浮层、顶栏次要文字、代码卡标题/边框、表格表头/外框与
-  输入框边框、mode line、isearch 命中、聊天报错；内置 `link-object` 与帮助链接仍是
-  固定蓝色，未接 `link` face（见 [link-system.md](link-system.md)）；warning 等仍有
+  输入框边框、mode line、isearch 命中、聊天报错；`eikonal.link` 的 `link-object` 与
+  帮助链接仍是固定蓝色，未接 `link` face（见 [link-system.md](link-system.md)）；warning 等仍有
   少量绘制点未接 face，见 [theme.md](theme.md) §5.3。
 
 ### 3.4 其他
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 79 个审计全部进 `--full`；索引见 `dev/audits/README.md`。
+- 80 个审计脚本，其中 72 个进 `--full`（已迁包的 8 个等迁到包仓后从核心删除）；
+  索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
 ## 4. 下一步（拆包后重规划）
 
-> rich-text 已入核；markdown / math / image / smex 的独立仓库已落地，link/eikon 仍在迁移。
+> rich-text 已入核；markdown / math / image / link 的独立仓库已落地（link 只到数据层），
+> eikon 仍在迁移（smex 已迁移）。
 > 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
 > [package-split-plan.md](package-split-plan.md)。
 
@@ -149,10 +154,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
    `dev/build-package-archive.sh` 已完成。
 3. **P2.0 rich-text 入核**：已完成——`code/rich-text/`、editor 依赖、content-text-style/
    content-ink 统一 document 内容样式。
-4. **P2.1–P2.4**：image/math/markdown/smex 仓库已有迁移代码；聊天 Markdown
-   解析尚未迁入 markdown。
-5. **P2.5 link 数据层**：link-object/API v5、聊天 `*link-node-maker*`、`.eik` 兼容转发、
-   无 link 包错误。
+4. **P2.1–P2.4**：image/math/markdown/smex 仓库已迁移（smex 的 M-x 面随 W4 合入）；
+   聊天 Markdown 解析尚未迁入 markdown。
+5. **P2.5 link 数据层**：已完成（W5）——`eikonal.link`、API v5 的 link/占位部分、
+   聊天 `*link-node-maker*`、`.eik` 兼容入口与缺包占位；行为 P0–P4 留给 P4。
 6. **P3 包系统**：去掉 `builtin-packages/` 发现；推荐包集、selected 传递依赖、安装/卸载。
 6. **P5 遗留目标**：P5.1 目标 1（聊天 surface 收口、删旧过渡层，**先于 link P1**）；
    P5.2 目标 3（markdown 仓表格边界）；P5.3 目标 4 收尾；P5.4 image P0/P1。

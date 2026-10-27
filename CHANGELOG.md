@@ -4,6 +4,35 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-27
+
+- 拆包 P2.5（W5）：link 数据层出树，核心 API 升 **v5**。
+  - `eikonal.link`（`../eikonal.link/`）拥有 `link-object` / `make-link` /
+    `make-link-node` / print / load-form / `:link` kind 登记 / CLIM 度量、绘制、
+    presentation、插入 / document 查询 / 每窗命中状态 / 聊天节点 provider。
+  - 核心 `*builtin-document-object-kinds*` 去掉 `:link`、加 `:foreign`；包通过
+    `register-document-object-kind` 登记自己的 kind。`eikonal.document:make-link`
+    保留为兼容入口（link 包存在时转发），`eikonal.api` 移除全部 link 导出。
+  - 聊天新增 `*link-node-maker*`；优先 maker、其次运行时查
+    `EIKONAL.LINK:MAKE-LINK-NODE`、最后回退 text-run + `:LINK`。没有 link 包时聊天
+    仍是纯文本链接。
+  - 缺失的 `link-object` 状态按窗放置：`document-view-state` 新增包私有状态槽
+    （`view-state-package-state`），link 的命中/选中/编辑草稿/历史挂在每窗一份；
+    没有全局 `*active-link*`。
+  - 新增缺包占位 `foreign-object`（`:foreign`）：`load-document-from-stream` 按顶层
+    形式读取，只有 package-not-exist / 搬迁构造名才回退；括号/字符串/注释/字符/
+    `|...|` 感知扫描器截取原文，缺包 token 改成 `eikonal.foreign::|ph-<id>|`，
+    嵌套调用各有 id、外层 source 始终原文。保存时 `literal-form` 逐字写回，
+    `check-foreign-objects` 覆盖字节级相等；`+document-file-type+` 与 `.eikon`
+    后缀迁移仍不在本阶段。
+  - 测试：`eikonal.link` 4 个包测试（对象/状态/聊天/占位）；核心
+    `check-foreign-objects` 30 项；link 段从 `check-document-model` /
+    `check-document-eik` / `check-eik-mode` / `check-chat-*` / `check-main-surface`
+    迁走或改用核心对象；`check-structure` 断言核心不加载 `eikonal.link`。
+    审计脚本 79 → 80，`--full` 71 → 72。
+  - 与 W4（smex 抽包）在同一天合并：API v5 的 smex/M-x 面由 W4 提供，本提交
+    只加 link/占位面；两者在 `code/api/packages.lisp` 并存。
+
 ## 2026-10-26
 
 - roadmap Phase A：mode 的 document 能力层与 session 骨架落地。

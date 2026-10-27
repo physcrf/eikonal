@@ -67,13 +67,24 @@
    (%scroll :initarg :scroll :initform 0 :accessor view-state-scroll)
    ;; 选区的锚点（Emacs 的 mark）。它只在 surface 上，不进 document；没有 mark 时
    ;; 光标移动不会改变选区。
-   (%mark :initarg :mark :initform nil :accessor view-state-mark))
+   (%mark :initarg :mark :initform nil :accessor view-state-mark)
+   ;; 包自己的每窗状态（alist：key -> 任意对象）。link 的命中/选中/编辑草稿放在这里，
+   ;; 于是同一份 document 的两个窗格各有一份，不再需要全局的「当前链接」。
+   (%package-state :initform nil :accessor %view-state-package-state))
   (:documentation
    "一个 surface 的临时状态：光标、选区、mark、滚动。
 
 它**不进 document**：同一份 document 可以在两个窗格里各有一个光标。光标是 document
 position，选区是 document range（没有选区时是 NIL），mark 是选区的锚点，滚动是界面
 自己的数值。"))
+
+(defun view-state-package-state (state key &optional default)
+  "STATE 里 KEY 这个包私有状态；没有时 DEFAULT。"
+  (getf (%view-state-package-state state) key default))
+
+(defun (setf view-state-package-state) (value state key)
+  "把 STATE 里 KEY 的包私有状态设成 VALUE。"
+  (setf (getf (%view-state-package-state state) key) value))
 
 (defun make-view-state (&key caret selection (scroll 0) mark)
   "造一个 view state；CARET 缺省是文档开头。"

@@ -85,9 +85,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((path (merge-pathnames "flat.eik" *dir*))
-       (link (eikonal.document:make-link "link" "https://example.com"))
+       (rich (eikonal.rich-text:make-rich-text "rich"))
        (formula (make-formula))
-       (page (eikonal.base:document "hello" :line link formula))
+       (page (eikonal.base:document "hello" :line rich formula))
        (document (eikonal.base:eik-document-from-page page :path path))
        (source (eikonal.base:mode-serialize-document
                 eikonal.base:eik-mode document))
@@ -102,11 +102,11 @@
   (check "flat 重开后节点形状不变"
          (equal (node-kinds back)
                 '(:text :line-break :inline-object :inline-object)))
-  (check "链接对象往返"
+  (check "富文本对象往返"
          (eq (eikonal.document:document-object-kind
               (eikonal.document:node-object
                (eikonal.document:document-node-at back 2)))
-             :link))
+             :rich-text))
   (check "公式对象往返"
          (eq (eikonal.document:document-object-kind
               (eikonal.document:node-object

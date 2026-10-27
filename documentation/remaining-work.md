@@ -9,11 +9,13 @@
 
 ## 0. 当前事实
 
-- 六个目标仓库：markdown/math/image 已迁移并有包测试；link/smex/eikon 是骨架仓。
+- 六个目标仓库：markdown/math/image 已迁移并有包测试；link 的数据层已迁移（W5）；
+  smex 已迁移（W4）；eikon 仍是骨架仓。
   `../eikonal.rich-text/` 不再使用，后续归档/删除。
 - rich-text 已入核：`code/rich-text/`，由 `eikonal.editor` 依赖；不再是内置包。
 - math/image/markdown 的旧源码仍在 `eikonal/code/builtin-packages/`（待 P2 收尾删除）；
-  link 仍散在核心；smex 仍在 `code/gui/clim-esa/smex.lisp`；eikon 的 tree backend/
+  link 的数据/渲染/命令边界已在 `eikonal.link`（行为 P0–P4 未做）；smex 已迁到
+  `../eikonal.smex/`；eikon 的 tree backend/
   模式仍在 `code/base/eik-document.lisp`；聊天 Markdown 解析仍在
   `code/chat/markdown.lisp`。
 - 目标形态：rich-text 核心；markdown/math/image/link/smex/eikon 是可安装包。
@@ -50,8 +52,8 @@ P0 结算工作树/基线
 | --- | --- | --- | --- | --- |
 | P0 | 结算工作树、门禁、基线、目标 4 | `eikonal` | 0.5–1 轮 | 已完成 |
 | P1 | 六仓骨架、workspace helper、`make packages`、归档 | 六仓 + `eikonal/dev` | 1 轮 | 已完成 |
-| P2 | rich-text 入核 + image/math/markdown/smex 迁移 | 核心 + 四个新仓 | 8.5–12.5 轮 | 部分：P2.0 完成；2.1–2.3 仓库完成；2.4 未做 |
-| P2.5 | link 数据层、API v5、缺包占位 | link + 核心 | 1.5–2 轮 | 未开始 |
+| P2 | rich-text 入核 + image/math/markdown/smex 迁移 | 核心 + 四个新仓 | 8.5–12.5 轮 | 部分：P2.0 完成；2.1–2.4 仓库完成 |
+| P2.5 | link 数据层、API v5、缺包占位 | link + 核心 | 1.5–2 轮 | 已完成（W5 数据层；API v5 的 smex 部分已随 W4 合并） |
 | P2.6 | eikon 包与 `.eikon` 全量文档 | eikon + 核心 | 10–15 轮 | 未开始 |
 | P3 | 包系统与推荐包集 | `eikonal` | 1–2 轮 | 未开始 |
 | P4 | link 行为 P0–P4 | link + 核心钩子 | 3–4 轮 | 未开始 |
@@ -73,7 +75,7 @@ P0 结算工作树/基线
 | rich-text 入核 | 已完成：`code/rich-text/` + editor 依赖 | 核心系统 | P2.0 |
 | 聊天 Markdown 渲染 | 核心自带解析 | `eikonal.markdown` | P2.3 |
 | smex / M-x 增强 | 核心 UI | `eikonal.smex` + 核心回落 | P2.4 |
-| link 数据层 | 散在核心 | `eikonal.link` + 核心兼容 | P2.5 |
+| link 数据层 | 已完成：`eikonal.link`；核心保留 `make-link` 兼容入口与 `:FOREIGN` 占位 | `eikonal.link` + 核心兼容 | P2.5 |
 | eikon 模式 | 核心 `eik-mode`/文件分派 | `eikonal.eikon` | P2.6 |
 
 说明：

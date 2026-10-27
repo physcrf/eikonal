@@ -195,19 +195,18 @@
                       (eikonal.document:node-children node))))
     (let ((old (text-slot "old"))
           (link (find-if (lambda (child)
-                           (and (eq (eikonal.document:node-kind child)
-                                    :inline-object)
-                                (typep (eikonal.document:node-object child)
-                                       'eikonal.document:link-object)))
+                           (and (eq (eikonal.document:node-kind child) :text)
+                                (getf (eikonal.document:node-attributes child)
+                                      :link)))
                          (eikonal.document:node-children node))))
       (check "删除线落成 :STRIKETHROUGH 属性"
              (and old
                   (getf (eikonal.document:node-attributes old) :strikethrough)))
-      (check "链接落成内置 link-object"
+      (check "没有 link 包时链接落成 text-run + :LINK"
              (and link
-                  (string= (eikonal.document:link-object-url
-                            (eikonal.document:node-object link))
-                           "https://example.com"))))))
+                  (string= "https://example.com"
+                           (getf (eikonal.document:node-attributes link)
+                                 :link)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2c4. Markdown 表格行在 document 里用可见分隔条拼起来

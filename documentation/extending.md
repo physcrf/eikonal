@@ -102,7 +102,7 @@ code/builtin-packages/my-lang/
 ```lisp
 (:name "my-lang"
  :version "0.1.0"
- :api-version 4
+ :api-version 5
  :description "My Language major mode"
  :systems ("eikonal.my-lang")
  :entry-system "eikonal.my-lang"

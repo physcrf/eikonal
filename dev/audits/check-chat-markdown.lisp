@@ -480,19 +480,19 @@
                 (string= "IMAGE-OBJECT"
                          (eikonal.document:node-object node))))))
 
-(check "Markdown 链接在 document 节点里是内置 link-object"
+(check "没有 link 包时 Markdown 链接是 text-run + :LINK"
        (let* ((document (eikonal.document:document-parse
                          "[label](https://x)" :markdown))
               (node (find-if (lambda (node)
-                               (typep node 'eikonal.document:inline-object))
+                               (and (eq (eikonal.document:node-kind node)
+                                        :text)
+                                    (string= "label"
+                                             (eikonal.document:node-text node))))
                              (eikonal.document:document-nodes document))))
          (and node
-              (typep (eikonal.document:node-object node)
-                     'eikonal.document:link-object)
-              (string= "label" (eikonal.document:node-plain-text node))
               (string= "https://x"
-                       (eikonal.document:link-object-url
-                        (eikonal.document:node-object node))))))
+                       (getf (eikonal.document:node-attributes node)
+                             :link)))))
 
 (check "行内公式 $...$：解析、resolver 与源文本"
        (let ((eikonal.chat:*markdown-math-resolver*

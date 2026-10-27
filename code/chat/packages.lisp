@@ -41,6 +41,10 @@
    #:make-markdown-document
    #:*markdown-image-resolver*
    #:*markdown-math-resolver*
+   ;; 链接节点的提供者：eikonal.link 可选；没有它时聊天用 text-run + :LINK。
+   #:*link-node-maker*
+   #:link-node-maker
+   #:make-chat-link-node
    ;; 一次对话
    #:chat-session
    #:chat-session-id

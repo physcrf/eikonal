@@ -73,6 +73,8 @@
                 #:view-state-selection
                 #:view-state-scroll
                 #:view-state-mark
+                ;; 包私有每窗状态（v5）：link 的命中/选中/编辑草稿不挂全局变量。
+                #:view-state-package-state
                 #:document-operation-not-allowed
                 #:document-operation-not-allowed-mode
                 #:document-operation-not-allowed-operation
@@ -159,13 +161,20 @@
                 #:rich-text-object
                 #:math-formula-object
                 #:image-object
-                #:link-object
-                #:make-link
-                #:link-object-label
-                #:link-object-url
-                #:link-object-title
-                #:make-link-node
+                ;; 缺包占位（v5）：包不存在时页面保留原始形式，保存逐字写回。
+                #:foreign-object
+                #:make-foreign-object
+                #:foreign-object-name
+                #:foreign-object-source
+                #:foreign-object-arguments
                 #:document-object-kind
+                #:document-object-plain-text
+                #:builtin-document-object-kind-p
+                #:document-object-kind-registered-p
+                #:document-object-kind-package
+                #:register-document-object-kind
+                #:unregister-document-object-kind
+                #:*builtin-document-object-kinds*
                 #:make-node-from-element
                 #:document
                 #:document-node-count
@@ -441,6 +450,7 @@
    #:view-state-selection
    #:view-state-scroll
    #:view-state-mark
+   #:view-state-package-state
    #:document-operation-not-allowed
    #:document-operation-not-allowed-mode
    #:document-operation-not-allowed-operation
@@ -573,13 +583,19 @@
    #:rich-text-object
    #:math-formula-object
    #:image-object
-   #:link-object
-   #:make-link
-   #:link-object-label
-   #:link-object-url
-   #:link-object-title
-   #:make-link-node
+   ;; v5：link 不再从核心 API 导出（改由 eikonal.link）；这里只有缺包占位与
+   ;; 对象种类登记。
+   #:foreign-object
+   #:make-foreign-object
+   #:foreign-object-name
+   #:foreign-object-source
+   #:foreign-object-arguments
    #:document-object-kind
+   #:document-object-plain-text
+   #:document-object-kind-registered-p
+   #:document-object-kind-package
+   #:register-document-object-kind
+   #:unregister-document-object-kind
    #:make-node-from-element
    #:document
    #:document-node-count
