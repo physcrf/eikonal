@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 workspace=$(cd "$here/.." && pwd)
 workspace=$(cd "$workspace/.." && pwd)
 status=0
-for name in markdown math image link smex; do
+for name in markdown math image link smex eikon; do
     dir="$workspace/eikonal.$name"
     if [ ! -d "$dir" ]; then
         echo "SKIP $name：$dir 不存在"

@@ -325,9 +325,7 @@
          (progn (eikonal.package:load-package "audit-ext")
                 (eikonal.package:package-loaded-p "audit-ext"))))
 
-(check "清单里有 math / image"
-       (and (eikonal.package:find-runtime-package "math")
-            (eikonal.package:find-runtime-package "image")))
+;; 迁移后包清单在各自的同级 checkout；这里不再从 builtin-packages 找。
 
 (check "M-x 里有 Toggle minor mode"
        (and (member "Toggle minor mode"

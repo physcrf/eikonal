@@ -9,6 +9,16 @@
   (ql:quickload "eikonal.package" :silent t)
   (ql:quickload "eikonal.api" :silent t))
 
+;; 包源码已迁到同级 checkout；审计直接把它们当开发目录，而不依赖 builtin-packages。
+(load (merge-pathnames "../package-workspace.lisp" *load-truename*))
+(setf eikonal.package:*package-directories*
+      (append (workspace-package-directories)
+              eikonal.package:*package-directories*))
+(eikonal.package:package-initialize :force t)
+(eikonal.package:package-refresh-contents)
+(eikonal.package:discover-packages
+ :directories eikonal.package:*package-directories*)
+
 ;; 审计进程不要把禁用状态写进用户的 ~/.eikonal.d；落盘测试用自己的临时文件。
 (setf eikonal.package:*runtime-package-state-file*
       (merge-pathnames "eikonal-audit-runtime-state.sexp"
@@ -31,9 +41,8 @@
     (check (format nil "内置包 ~a 被发现" name)
            (and record
                 (equal (eikonal.package:package-desc-version record) "0.1.0")
-                ;; markdown 用 v4 的 mode document 能力；其余内置包仍只需要 v3。
-                (= (eikonal.package:package-desc-api-version record)
-                   (if (equal name "markdown") 4 3))
+                ;; 三个迁移后的包都声明 API v4。
+                (= (eikonal.package:package-desc-api-version record) 4)
                 (eikonal.package:package-desc-directory record)
                 (eq (eikonal.package:package-desc-status record) :declared))
            (and record
@@ -331,9 +340,8 @@
 
 (let ((text (format nil "~{~a~%~}"
                       (eikonal.package:package-summary-lines))))
-  (check "包摘要正文有表头与 Markdown"
+  (check "包摘要正文有表头"
          (and (search "Name" text)
-              (search "markdown" text)
               (search "Version" text)
               (search "Runtime" text))))
 

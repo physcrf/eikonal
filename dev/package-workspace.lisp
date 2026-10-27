@@ -4,14 +4,18 @@
 (cl:in-package #:cl-user)
 
 (defparameter *workspace-package-names*
-  '("markdown" "math" "image" "link" "smex")
+  '("markdown" "math" "image" "link" "smex" "eikon")
   "与 eikonal 同级 checkout 的包仓库名（不含 eikonal. 前缀）。")
 
-(defun workspace-root ()
-  "本 checkout 的上一级，即所有 eikonal.* checkout 所在目录。"
+(defparameter *workspace-root*
+  ;; 在 load 时算好：*LOAD-TRUENAME* 只在加载期间有值。
   (uiop:pathname-parent-directory-pathname
    (uiop:pathname-parent-directory-pathname
-    (uiop:pathname-directory-pathname *load-truename*))))
+    (uiop:pathname-directory-pathname *load-truename*)))
+  "本 checkout 的上一级，即所有 eikonal.* checkout 所在目录。")
+
+(defun workspace-root ()
+  *workspace-root*)
 
 (defun workspace-package-checkout (name)
   "NAME 包仓库目录；不存在返回 NIL。"

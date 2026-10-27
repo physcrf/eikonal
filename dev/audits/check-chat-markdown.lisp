@@ -1,4 +1,4 @@
-;;; 审计 33：助手回答的 Markdown → 富文本块（code/chat/markdown.lisp）—— 纯解析，**无窗**。
+;;; 审计 33：助手回答的 Markdown → 富文本块（eikonal.markdown）—— 纯解析，**无窗**。
 ;;;
 ;;; 用户要求：面板里的回答要按 eikonal 的富文本显示，**不请云端模型再转一遍**，转换在本机
 ;;; 做。解析放在语言中立那一层（EIKONAL.CHAT），所以这份审计不开窗就能把规则钉住：
@@ -21,7 +21,8 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.chat" :silent t))
+  (ql:quickload "eikonal.chat" :silent t)
+  (ql:quickload "eikonal.markdown" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defun blocks (text)
@@ -205,7 +206,7 @@
 ;;; 5. 反向序列化：parse(serialize(blocks)) 语义不变。
 
 (defun serialize (blocks)
-  (eikonal.chat::chat-md-serialize-blocks blocks))
+  (eikonal.markdown:markdown-serialize-blocks blocks))
 
 (defun run-signature (run)
   (list (getf run :text)
@@ -282,7 +283,7 @@
 (check "document codec：Markdown parse/serialize 精确 round-trip"
        (let* ((source (format nil "**hi**~%| a | b |~%| --- | :---: |~%| 1 | 2 |"))
               (document (eikonal.document:document-parse source :markdown)))
-         (and (typep document 'eikonal.chat:markdown-document)
+         (and (typep document 'eikonal.markdown:markdown-document)
               (plusp (eikonal.document:document-node-count document))
               (string= source
                        (eikonal.document:document-serialize document :markdown))))
@@ -303,7 +304,7 @@
          (and (string= source
                        (eikonal.document:document-serialize document :markdown))
               (progn
-                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (eikonal.markdown:markdown-document-mark-block-edited document 0)
                 (and (string= "__bold__"
                               (eikonal.document:document-serialize
                                document :markdown))
@@ -314,7 +315,7 @@
 (check "edited 块保留加粗/斜体/链接的源标记"
        (let* ((source "**b** _i_ [l](u)")
               (document (eikonal.document:document-parse source :markdown)))
-         (eikonal.chat:markdown-document-mark-block-edited document 0)
+         (eikonal.markdown:markdown-document-mark-block-edited document 0)
          (string= source
                   (eikonal.document:document-serialize document :markdown))
          (format nil "~s" (eikonal.document:document-serialize
@@ -323,7 +324,7 @@
 (check "edited 块保留转义与代码 span 的源文本"
        (let* ((source "a \* b `code`")
               (document (eikonal.document:document-parse source :markdown)))
-         (eikonal.chat:markdown-document-mark-block-edited document 0)
+         (eikonal.markdown:markdown-document-mark-block-edited document 0)
          (string= source
                   (eikonal.document:document-serialize document :markdown))
          (format nil "~s" (eikonal.document:document-serialize
@@ -332,7 +333,7 @@
 (check "多反引号代码 span 保留源文本"
        (let* ((source "``a`b``")
               (document (eikonal.document:document-parse source :markdown)))
-         (eikonal.chat:markdown-document-mark-block-edited document 0)
+         (eikonal.markdown:markdown-document-mark-block-edited document 0)
          (and (string= source
                        (eikonal.document:document-serialize document :markdown))
               (search "a`b"
@@ -341,7 +342,7 @@
 (check "缩进代码块：解析、源文本与序列化"
        (let* ((source (format nil "    foo~%    bar"))
               (document (eikonal.document:document-parse source :markdown))
-              (block (first (eikonal.chat:markdown-document-blocks document))))
+              (block (first (eikonal.markdown:markdown-document-blocks document))))
          (and (eq (getf block :kind) :indented-code)
               (equal (getf block :text) '("foo" "bar"))
               (string= source
@@ -350,18 +351,18 @@
 (check "自动链接 <https://...> 解析为 link，edited 后保留尖括号"
        (let* ((source "<https://example.com>")
               (document (eikonal.document:document-parse source :markdown))
-              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (block (first (eikonal.markdown:markdown-document-blocks document)))
               (run (first (getf block :runs))))
          (and (string= "https://example.com" (getf run :link))
               (progn
-                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (eikonal.markdown:markdown-document-mark-block-edited document 0)
                 (string= source
                          (eikonal.document:document-serialize document :markdown))))))
 
 (check "引用式链接：定义、解析与源文本"
        (let* ((source (format nil "[a]: https://x~%~%[a][a]"))
               (document (eikonal.document:document-parse source :markdown))
-              (blocks (eikonal.chat:markdown-document-blocks document))
+              (blocks (eikonal.markdown:markdown-document-blocks document))
               (definition (find :link-definition blocks :key (lambda (block)
                                                                  (getf block :kind))))
               (text-block (find :text blocks :key (lambda (block)
@@ -374,14 +375,14 @@
               (string= source
                        (eikonal.document:document-serialize document :markdown))
               (progn
-                (eikonal.chat:markdown-document-mark-block-edited document 2)
+                (eikonal.markdown:markdown-document-mark-block-edited document 2)
                 (search "[a][a]"
                         (eikonal.document:document-serialize document :markdown))))))
 
 (check "任务列表：[x]/[ ] 解析成 task 块，渲染带复选框"
        (let* ((source (format nil "- [x] done~%- [ ] todo"))
               (document (eikonal.document:document-parse source :markdown))
-              (blocks (eikonal.chat:markdown-document-blocks document))
+              (blocks (eikonal.markdown:markdown-document-blocks document))
               (plain (eikonal.document:document-plain-text document)))
          (and (eq (getf (first blocks) :kind) :task)
               (eq (getf (first blocks) :checked) t)
@@ -405,14 +406,14 @@
 (check "裸 URL 自动成为 link，edited 后保留原文"
        (let* ((source "see https://example.com now")
               (document (eikonal.document:document-parse source :markdown))
-              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (block (first (eikonal.markdown:markdown-document-blocks document)))
               (link-run (find "https://example.com" (getf block :runs)
                               :key (lambda (run) (getf run :text))
                               :test #'string=)))
          (and link-run
               (string= "https://example.com" (getf link-run :link))
               (progn
-                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (eikonal.markdown:markdown-document-mark-block-edited document 0)
                 (string= source
                          (eikonal.document:document-serialize document :markdown))))))
 
@@ -426,7 +427,7 @@
 (check "Setext 标题：=== / --- 下一行"
        (let* ((source (format nil "Big~%===~%~%Sub~%---"))
               (document (eikonal.document:document-parse source :markdown))
-              (blocks (remove :blank (eikonal.chat:markdown-document-blocks document)
+              (blocks (remove :blank (eikonal.markdown:markdown-document-blocks document)
                               :key (lambda (block) (getf block :kind)))))
          (and (= 1 (getf (first blocks) :level))
               (= 2 (getf (second blocks) :level))
@@ -436,7 +437,7 @@
 (check "嵌套列表：缩进记录并反映到渲染文本"
        (let* ((source (format nil "- a~%  - b"))
               (document (eikonal.document:document-parse source :markdown))
-              (blocks (eikonal.chat:markdown-document-blocks document))
+              (blocks (eikonal.markdown:markdown-document-blocks document))
               (text (eikonal.document:document-plain-text document)))
          (and (= 2 (getf (second blocks) :indent))
               (search "    • b" text))))
@@ -444,11 +445,11 @@
 (check "图片 ![alt](url)：解析、源文本与 canonical"
        (let* ((source "![alt](https://x)")
               (document (eikonal.document:document-parse source :markdown))
-              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (block (first (eikonal.markdown:markdown-document-blocks document)))
               (run (first (getf block :runs))))
          (and (string= "https://x" (getf run :image))
               (progn
-                (eikonal.chat:markdown-document-mark-block-edited document 0)
+                (eikonal.markdown:markdown-document-mark-block-edited document 0)
                 (and (string= source
                               (eikonal.document:document-serialize
                                document :markdown))
@@ -459,7 +460,7 @@
 (check "HTML 块原样保留，内部 Markdown 不再解析"
        (let* ((source (format nil "<div>~%**not bold**~%</div>"))
               (document (eikonal.document:document-parse source :markdown))
-              (block (first (eikonal.chat:markdown-document-blocks document)))
+              (block (first (eikonal.markdown:markdown-document-blocks document)))
               (text (eikonal.document:document-plain-text document)))
          (and (eq :html (getf block :kind))
               (search "**not bold**" text)
@@ -500,7 +501,7 @@
                  (and (string= expression "x+1") "MATH-OBJECT"))))
          (let* ((source "$x+1$")
                 (document (eikonal.document:document-parse source :markdown))
-                (block (first (eikonal.chat:markdown-document-blocks document)))
+                (block (first (eikonal.markdown:markdown-document-blocks document)))
                 (run (first (getf block :runs))))
            (let ((node (find-if (lambda (node)
                                   (typep node 'eikonal.document:inline-object))
@@ -519,7 +520,7 @@
                  (and (string= expression "(= x 1)") "MATH-OBJECT"))))
          (let* ((source "$$(= x 1)$$")
                 (document (eikonal.document:document-parse source :markdown))
-                (block (first (eikonal.chat:markdown-document-blocks document)))
+                (block (first (eikonal.markdown:markdown-document-blocks document)))
                 (node (find-if (lambda (node)
                                  (typep node 'eikonal.document:inline-object))
                                (eikonal.document:document-nodes document))))
@@ -535,7 +536,7 @@
 (check "多行 $$ 块级公式：保留换行与源文本"
        (let* ((source (format nil "$$~%(= x 1)~%$$"))
               (document (eikonal.document:document-parse source :markdown))
-              (block (first (eikonal.chat:markdown-document-blocks document))))
+              (block (first (eikonal.markdown:markdown-document-blocks document))))
          (and (eq (getf block :kind) :math-block)
               (eq (getf block :multiline) t)
               (string= "(= x 1)" (getf block :text))

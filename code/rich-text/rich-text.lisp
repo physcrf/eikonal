@@ -286,13 +286,13 @@ enough.
   (com-edit-rich-text-at-point))
 
 ;;; ---------------------------------------------------------------------------
-;;; 内容样式：document renderer 只问这两个泛函，具体属性在这里解释
+;;; Content styles: the document renderer asks these two generics; attributes are interpreted here.
 ;;; ---------------------------------------------------------------------------
 
 (defmethod eikonal.editor.base:content-text-style
     ((node eikonal.document:text-run) context stream)
-  "把 text-run 的 :BOLD / :ITALIC / :CODE / :TEXT-STYLE / heading 翻成 CLIM
-text-style；没有属性时回落到 context，再回落到 stream 的当前样式。"
+  "Translate a text-run's :BOLD / :ITALIC / :CODE / :TEXT-STYLE / heading
+into a CLIM text-style; fall back to the context, then the stream style."
   (let* ((attributes (eikonal.document:node-attributes node))
          (base (or (getf attributes :text-style)
                    (eikonal.editor.base:render-context-text-style context)
@@ -323,8 +323,8 @@ text-style；没有属性时回落到 context，再回落到 stream 的当前样
 
 (defmethod eikonal.editor.base:content-ink
     ((node eikonal.document:text-run) context)
-  "text-run 的 :INK 优先，其次 context；text-run 带 :LINK 且没有显式 ink 时用
-链接蓝。"
+  "A text-run's :INK wins, then the context; a :LINK run without explicit ink
+uses link blue."
   (let ((attributes (eikonal.document:node-attributes node)))
     (or (getf attributes :ink)
         (eikonal.editor.base:render-context-ink context)

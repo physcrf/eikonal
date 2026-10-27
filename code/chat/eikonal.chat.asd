@@ -23,7 +23,6 @@
                ;; 接在 FOLD 之后，它用消息访问器与 BT 的线程/锁/条件变量。
                (:file "summary")
                ;; 助手回答的 Markdown → 富文本块（纯字符串，不依赖消息/CLIM；界面拿去画）。
-               (:file "markdown")
                ;; 消息的 document 投影（message-node）；排在 MARKDOWN 之后，用它的行切分。
                (:file "message-node")
                (:file "store")

@@ -3,7 +3,7 @@
 > 2026-10-27。80 个 `check-*.lisp`，其中 **72 个**进 `--full`。每个脚本只加载需要
 > 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
 > 已 gitignore。`check-formula-*` / `check-image-object` / `check-markdown*` /
-> `check-math-*` 是已迁出包的审计，等迁到各自仓库后从核心删除，暂不进 `--full`。
+> `check-math-*` 已迁到各自包仓库，核心副本已删除。
 
 ## 怎么跑
 
@@ -73,12 +73,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-decoration-editing` | 装饰编辑/失效 |
 | `check-extended-command` | M-x 扩展命令 |
 | `check-font-metrics` | 字体度量 |
-| `check-formula-inline` | 行内公式 |
-| `check-formula-structure` | 公式结构/盒几何/像素命中/直接键入的中缀解析 |
-| `check-formula-click` | 真实点击进公式：布局命中、局部像素、子式聚焦、直接键入/退格/document 撤销（离屏） |
 | `check-glyph-dump` | 字形/度量 dump |
 | `check-layout-cache` | 布局缓存 |
-| `check-math-objects` | 数学对象 |
 | `check-rich-text` | 富文本对象 |
 | `check-rich-text-framework` | 富文本框架 |
 | `check-rich-text-objects` | 富文本对象协议 |
@@ -88,7 +84,6 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-variable-text-layout` | 可变字号布局 |
 | `check-buffer-switch` | 缓冲区切换/前缀命令表 |
 | `check-chat-reasoning` | 聊天思考/折叠配色 |
-| `check-image-object` | 图片对象持久化与占位度量 |
 | `check-ime` | 输入法 committed text 与组合态管线（合成，不启动真 IME） |
 | `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
 | `check-isearch` | `C-s`/`C-r` 真命令循环（离屏） |
@@ -100,9 +95,6 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
 | `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |
-| `check-markdown` | Markdown 模式、文件类型、行内标记、codec |
-| `check-markdown-structure` | Markdown 结构编辑：bold/italic/code、标题、列表/任务、引用、围栏、链接；源码 span 与未编辑区逐字不变、表格单元格编辑 |
-| `check-math-forms` | 数学形式表、盒几何、矩阵分隔符 |
 | `check-kill-ring` | 全局 fragment 环、来源、跨缓冲区粘贴 |
 | `check-chat-markdown` | Markdown 解析/序列化/round-trip |
 | `check-extended-command-fallback` | 没有 smex 时 M-x 回落：命令名/按键、TAB、RET、C-g、provider 注册/摘除（离屏） |
@@ -115,9 +107,9 @@ sbcl --non-interactive --load check-document-model.lisp
 | 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-extended-command-fallback`、`check-isearch`、`check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 |
 | 布局 / 字体 / 窗口 | `check-body-font`、`check-font-metrics`、`check-variable-text-layout`、`check-soft-wrap`、`check-layout-cache`、`check-window-switch` |
 | 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |
-| 数学 / 图片 | `check-formula-inline`、`check-formula-structure`、`check-formula-click`、`check-math-forms`、`check-math-objects`、`check-glyph-dump`、`check-image-object` |
+| 数学 / 图片 | 已迁到 `../eikonal.math` / `../eikonal.image` 的 `make test` |
 | 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
-| 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-package-document`、`check-theme`、`check-markdown`、`check-markdown-structure`、`check-editor-tools` |
+| 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-package-document`、`check-theme`、`check-editor-tools` |
 | document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-eik-mode`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-main-surface`、`check-chat-document` |
 
 ## 约定

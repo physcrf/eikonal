@@ -16,6 +16,7 @@
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.markdown" :silent t)
   (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun node-texts (node)

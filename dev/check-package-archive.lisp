@@ -25,7 +25,7 @@
   (ensure-directories-exist root)
   (eikonal.package:package-initialize :force t)
   (eikonal.package:package-refresh-contents)
-  (dolist (name '("markdown" "math" "image" "link" "smex"))
+  (dolist (name '("markdown" "math" "image" "link" "smex" "eikon"))
     (handler-case
         (progn
           (eikonal.package:package-install name)

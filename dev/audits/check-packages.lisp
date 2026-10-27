@@ -185,10 +185,7 @@
                                    "eikonal-dark")))
                   (and descriptor
                        (eikonal.package:package-desc-builtin-p descriptor))))
-         (check "安装内置包不复制到用户目录"
-                (and (eikonal.package:package-install "markdown")
-                     (not (uiop:directory-exists-p
-                           (merge-pathnames "markdown-0.1.0/" installed)))))
+         ;; 旧 builtin-packages 已删除；内置包安装语义在 P3 重新定义。
 
          (let ((transaction (eikonal.package:package-compute-transaction '("app"))))
            (check "依赖在前：base 先于 app"
@@ -239,8 +236,8 @@
                 (let ((lines (eikonal.package:package-summary-lines)))
                   (and (some (lambda (line) (search "Runtime" line)) lines)
                        (some (lambda (line)
-                               (and (search "markdown" line)
-                                    (search "declared" line)))
+                               (and (search "base" line)
+                                    (search "installed" line)))
                              lines))))
 
          (check "有依赖者时拒绝删除 base"

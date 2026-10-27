@@ -33,12 +33,6 @@
    #:make-message-node
    #:chat-session-document
    #:chat-session-markdown
-   #:markdown-document
-   #:markdown-document-blocks
-   #:markdown-document-mark-block-edited
-   #:mark-markdown-block-edited
-   #:markdown-document-source
-   #:make-markdown-document
    #:*markdown-image-resolver*
    #:*markdown-math-resolver*
    ;; 链接节点的提供者：eikonal.link 可选；没有它时聊天用 text-run + :LINK。

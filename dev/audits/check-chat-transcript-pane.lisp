@@ -8,7 +8,8 @@
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.markdown" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (let* ((frame (make-instance 'eikonal.editor.base::eikonal))
