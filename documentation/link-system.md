@@ -7,9 +7,9 @@
 > [help-system.md](help-system.md)（帮助链接）、[rich-text.md](rich-text.md)（text-run 属性）。
 >
 > 2026-10-27 更新：`link-object` 也迁入 `eikonal.link`；没有加载 link 包时 `.eik`
-> 不处理链接对象，含链接的页面报明确错误。迁移边界与排期见
-> [package-split-plan.md](package-split-plan.md)。本文 §1 的“内置 link-object”
-> 是迁移前现状，迁移完成后按包更新。
+> 把链接构造形式落成通用 `:foreign` 占位对象，页面照常打开、保存时逐字写回原始形式。
+> 迁移边界与排期见 [package-split-plan.md](package-split-plan.md)。本文 §1 的
+> “内置 link-object”是迁移前现状，迁移完成后按包更新。
 
 ## 0. 一句话
 
