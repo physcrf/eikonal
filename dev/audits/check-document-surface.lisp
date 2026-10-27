@@ -445,6 +445,45 @@
     (sleep 0.3)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 每窗独立 undo 栈（共享 document，事务按栈顶守卫）
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abc"))
+       (s1 (eikonal.base:make-buffer-document-session buffer :mode audit-surface-mode))
+       (s2 (eikonal.base:make-buffer-document-session buffer :mode audit-surface-mode)))
+  (eikonal.base:session-edit
+   s1 :insert-text
+   :range (eikonal.document:make-document-range
+           (eikonal.document:make-document-position 0 0)
+           (eikonal.document:make-document-position 0 0))
+   :nodes "A")
+  (eikonal.base:session-edit
+   s2 :insert-text
+   :range (eikonal.document:make-document-range
+           (eikonal.document:document-end-position buffer)
+           (eikonal.document:document-end-position buffer))
+   :nodes "B")
+  (check "两个 surface session 的编辑都写回同一 document"
+         (string= (eikonal.base:buffer-text buffer) "AabcB"))
+  (check "后编辑的窗格不能先撤别人的编辑"
+         (null (eikonal.base:session-undo s1)))
+  (check "撤别人的编辑失败时正文不变"
+         (string= (eikonal.base:buffer-text buffer) "AabcB"))
+  (check "最新编辑的窗格能撤自己的编辑"
+         (and (eikonal.base:session-undo s2)
+              (string= (eikonal.base:buffer-text buffer) "Aabc")))
+  (check "同一窗格能重做"
+         (and (eikonal.base:session-redo s2)
+              (string= (eikonal.base:buffer-text buffer) "AabcB")))
+  (eikonal.base:session-undo s2)
+  (check "两次窗格撤销后回到各自编辑前"
+         (and (eikonal.base:session-undo s1)
+              (string= (eikonal.base:buffer-text buffer) "abc")))
+  (check "另一个窗格重做自己的编辑"
+         (and (eikonal.base:session-redo s1)
+              (string= (eikonal.base:buffer-text buffer) "Aabc"))))
+
+;;; ---------------------------------------------------------------------------
 ;;; IME 组合状态：preedit 进入 surface 的绘制路径
 ;;; ---------------------------------------------------------------------------
 

@@ -165,6 +165,14 @@ something was undone, NIL when the history is empty.")
       (note-document-change document)
       t)))
 
+(defun document-top-undo-transaction (document)
+  "DOCUMENT 全局撤销栈顶的事务；没有给 NIL。"
+  (first (%simple-undo-stack document)))
+
+(defun document-top-redo-transaction (document)
+  "DOCUMENT 全局重做栈顶的事务；没有给 NIL。"
+  (first (%simple-redo-stack document)))
+
 (defmethod document-undoable-p ((document simple-document))
   (not (null (%simple-undo-stack document))))
 

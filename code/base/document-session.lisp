@@ -98,7 +98,11 @@ position，选区是 document range（没有选区时是 NIL），mark 是选区
    (%view-state :initarg :view-state :initform (make-view-state)
                 :reader session-view-state)
    ;; 只读 header（.eik）或文件权限给的只读；与 mode 能力是两道独立的门。
-   (%read-only-p :initarg :read-only :initform nil :reader session-read-only-p))
+   (%read-only-p :initarg :read-only :initform nil :reader session-read-only-p)
+   ;; 每个 surface 自己的命令级撤销栈；事务对象同时仍在 document 的全局栈里，
+   ;; 只有它还是全局栈顶时才允许从本 session 撤销（避免误撤别的窗格的编辑）。
+   (%local-undo-stack :initform '() :accessor session-local-undo-stack)
+   (%local-redo-stack :initform '() :accessor session-local-redo-stack))
   (:documentation
    "surface 与 backend 之间唯一的一层：内容（document）、能力（mode）、来源
 （backend）与临时状态（view state）绑在一起。命令层只调 SESSION-EDIT。"))
@@ -446,6 +450,32 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
         (view-state-selection state) nil)
   position)
 
+(defun %document-top-undo-transaction (document)
+  "缓冲区用 Cluffer 的 document undo 栈；tree document 用 doc 的栈。"
+  (if (typep document 'standard-buffer)
+      (first (buffer-document-undo-stack document))
+      (doc:document-top-undo-transaction document)))
+
+(defun %document-top-redo-transaction (document)
+  (if (typep document 'standard-buffer)
+      (first (buffer-document-redo-stack document))
+      (doc:document-top-redo-transaction document)))
+
+(defun %session-record-transaction (session transaction)
+  (push transaction (session-local-undo-stack session))
+  (setf (session-local-redo-stack session) '())
+  session)
+
+(defmacro %with-session-transaction ((session document) &body body)
+  "在 DOCUMENT 上开事务执行 BODY，并把事务记进 SESSION 自己的撤销栈。"
+  `(let ((transaction nil))
+     (prog1 (doc:with-document-transaction (,document)
+              (setf transaction
+                    (doc:current-document-transaction ,document))
+              ,@body)
+       (when transaction
+         (%session-record-transaction ,session transaction)))))
+
 (defgeneric session-edit (session operation &key range nodes attributes)
   (:documentation
    "在 SESSION 上执行一个 document 操作。
@@ -481,14 +511,14 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
        (let ((position (doc:document-range-start canonical-range)))
          (if (null nodes)
              (%session-note-edit state position)
-             (let ((new (doc:with-document-transaction (document)
+             (let ((new (%with-session-transaction (session document)
                           (%session-insert session position nodes))))
                (%session-note-edit state new)))))
       (:delete-text
        (%ensure-text-range session operation canonical-range)
        (if (doc:range-empty-p canonical-range)
            (%session-note-edit state (doc:document-range-start canonical-range))
-           (let ((new (doc:with-document-transaction (document)
+           (let ((new (%with-session-transaction (session document)
                         (%session-delete session canonical-range))))
              (%session-note-edit state new))))
       (:replace-text
@@ -498,18 +528,18 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
          ((and (doc:range-empty-p canonical-range) (null nodes))
           (%session-note-edit state (doc:document-range-start canonical-range)))
          ((doc:range-empty-p canonical-range)
-          (let ((new (doc:with-document-transaction (document)
+          (let ((new (%with-session-transaction (session document)
                        (%session-insert
                         session
                         (doc:document-range-start canonical-range)
                         nodes))))
             (%session-note-edit state new)))
          ((null nodes)
-          (let ((new (doc:with-document-transaction (document)
+          (let ((new (%with-session-transaction (session document)
                        (%session-delete session canonical-range))))
             (%session-note-edit state new)))
          (t
-          (let ((new (doc:with-document-transaction (document)
+          (let ((new (%with-session-transaction (session document)
                        (%session-replace session canonical-range nodes))))
             (%session-note-edit state new))))))))
 
@@ -555,11 +585,25 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
   (:documentation "重做 SESSION 最近撤销的 document 事务；没有历史时返回 NIL。"))
 
 (defmethod session-undo ((session document-session))
-  (when (doc:document-undo (session-document session))
-    (%clamp-session-view-state session)
-    t))
+  (let* ((document (session-document session))
+         (stack (session-local-undo-stack session)))
+    (when stack
+      (let ((transaction (first stack)))
+        ;; 只有本 session 的最新事务仍是全局栈顶时才撤销；别的窗格又改过就先不动，
+        ;; 免得把别人的编辑一起撤掉。
+        (when (eq transaction (%document-top-undo-transaction document))
+          (prog1 (doc:document-undo document)
+            (pop (session-local-undo-stack session))
+            (push transaction (session-local-redo-stack session))
+            (%clamp-session-view-state session)))))))
 
 (defmethod session-redo ((session document-session))
-  (when (doc:document-redo (session-document session))
-    (%clamp-session-view-state session)
-    t))
+  (let* ((document (session-document session))
+         (stack (session-local-redo-stack session)))
+    (when stack
+      (let ((transaction (first stack)))
+        (when (eq transaction (%document-top-redo-transaction document))
+          (prog1 (doc:document-redo document)
+            (pop (session-local-redo-stack session))
+            (push transaction (session-local-undo-stack session))
+            (%clamp-session-view-state session)))))))

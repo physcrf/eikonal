@@ -64,6 +64,9 @@
   回 line view 时把 surface 滚动量写回 line view；C-M-1 在额外 surface 上会把它提升
   为主 surface。新增 `check-main-surface` 70 项（含真实主 frame、默认打开、surface yank，
   离屏）；审计数 77→78。
+- 目标 4：surface 每窗独立 undo/redo 栈。`session-edit` 把命令事务记进 session；
+  `session-undo` 只在它仍是全局栈顶时撤销（避免误撤别的窗格），编辑历史不再由一个
+  窗格替另一个窗格回退。`check-document-surface` 扩到 52 项。
 - roadmap E 收尾：Markdown 表格从“只识别”补到单元格编辑：`markdown-set-table-cell`
   只替换单元格内容，`C-c C-e` 编辑当前单元格，上/下一个单元格移动；`check-markdown-structure`
   37 项（新增单元格定位/内容替换/移动）。

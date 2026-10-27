@@ -145,6 +145,8 @@
    #:document-undo
    #:document-redo
    #:document-undoable-p
+   #:document-top-undo-transaction
+   #:document-top-redo-transaction
    #:document-redoable-p
    #:document-clear-undo-history
    #:+document-undo-limit+
