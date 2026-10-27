@@ -53,7 +53,7 @@ P2.4 smex / P2.5 link 数据      已完成
 | 收口 | help/chat/package list/completion 文字样式 | 核心 | 约 1 轮 | 已完成 |
 | P3 | 包系统与推荐包集 | `eikonal` | 1–2 轮 | 已完成 |
 | P4 | link 行为 P0–P4 | link + 核心 | 3–4 轮 | 已完成 |
-| P5 | 目标 1B/1C、目标 3、image | 核心 / markdown / image | 4.5–6.5 轮 | 未开始 |
+| P5 | 目标 1B/1C、目标 3、image | 核心 / markdown / image | 4.5–6.5 轮 | 已完成 |
 | P6 | latex / ebib / pdf 联动 | 各自仓库 | 1–2 轮 | 未开始 |
 | P7 | 收尾与发布 | 全部 | 1 轮 | 未开始 |
 
@@ -104,7 +104,7 @@ P2.4 smex / P2.5 link 数据      已完成
 - **P3**：已完成——内置归档只留主题；推荐包集；递归 `:requires`；卸载保护；
   `check-package-workspace` 覆盖六包（由 `make packages` 调用）。
 - **P4**：link P0 打开/命中 → P1 编辑/跟随 → P2 Markdown/聊天 → P3/P4 导航/主题。
-- **P5**：目标 1B/1C、目标 3、image P0/P1。
+- **P5**：已完成——1B/1C、目标 3（表格 48 项）、image P0/P1。
 - **P6**：latex/ebib/pdf 联调，`.eik`/`.eikon` 对象往返。
 - **P7**：六仓测试/标签、四套门禁、归档发布。
 

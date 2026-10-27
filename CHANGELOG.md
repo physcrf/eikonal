@@ -6,6 +6,16 @@
 
 ## 2026-10-27
 
+- P5 收尾：Markdown 表格边界、image P0/P1。
+  - markdown：表格单元格切分识别转义 `\|`、空单元格、首尾竖线可有可无；分隔行/
+    对齐更完整；序列化转义竖线；结构编辑与解析共用同一套单元格区间。
+    新增 `check-markdown-table-edges`（48 项，目标 3 的 40+）。
+  - image：字节格式分派（png/jpeg/gif/bmp/tiff/xpm），未知格式回落占位；
+    路径解码缓存按文件写时间键 + FIFO 上限 32，`refresh-image-object` 清缓存；
+    新增 `check-image-cache`（16 项）。
+
+## 2026-10-27
+
 - P4 link 行为 P0–P3：统一打开入口、surface/聊天命中、链接编辑与导航。
   - 新增 `eikonal.editor.base:open-link` / `open-link-externally` /
     `link-value-at-position`；`document-window-open-link` 改为兼容包装。
