@@ -325,9 +325,9 @@
          (progn (eikonal.package:load-package "audit-ext")
                 (eikonal.package:package-loaded-p "audit-ext"))))
 
-(check "清单里有 math / rich-text"
+(check "清单里有 math / image"
        (and (eikonal.package:find-runtime-package "math")
-            (eikonal.package:find-runtime-package "rich-text")))
+            (eikonal.package:find-runtime-package "image")))
 
 (check "M-x 里有 Toggle minor mode"
        (and (member "Toggle minor mode"
@@ -353,18 +353,6 @@
                (eikonal.editor.base:command-source-string 'com-audit-source)))
 (check "没登记的命令来源是 NIL"
        (null (eikonal.editor.base:command-source-string 'com-no-such-command)))
-
-;;; 运行时系统自己也会 DEFINE-RUNTIME-PACKAGE：加载后清单要指向**新**对象，LOADED-P 记在
-;;; 新对象上；来源不再是 NIL。
-(let ((record (eikonal.package:load-package "rich-text")))
-  (check "运行时包自己登记后，加载器仍能找到它"
-         (eq record (eikonal.package:find-runtime-package "rich-text")))
-  (check "运行时包自己的登记带来源"
-         (search "rich-text"
-                 (eikonal.package:package-source-string record)))
-  (check "LOADED-P 记在加载后的对象上"
-         (eikonal.package:package-loaded-p "rich-text")))
-
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 禁用 / 半套卸载

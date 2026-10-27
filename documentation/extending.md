@@ -135,10 +135,10 @@ code/builtin-packages/my-lang/
   document 能力/codec（`mode-document-capabilities`、`mode-parse-document`……）与
   `document-session` / `session-edit`。清单里的 `:api-version` 大于当前值会被拒绝；
   低版本包照旧加载。
-- 内置的 `eikonal.math` / `eikonal.rich-text` / `eikonal.image` / `eikonal.markdown`
-  都已声明 `eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
-  `eikonal.rich-text` 仍直接使用 Cluffer 的缓冲区数据结构；CLIM 的公开绘图/文本样式
-  API 也可以直接用。
+- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 这些包声明 `eikonal.api`，
+  不引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
+- `eikonal.rich-text` 是核心系统，随 `eikonal.editor` 加载；它直接依赖
+  `eikonal.editor.base` / `eikonal.base` / Cluffer，不是可安装包。
 
 最小包：
 

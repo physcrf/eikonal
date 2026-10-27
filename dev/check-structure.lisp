@@ -70,7 +70,12 @@
 
 ;;; The core must stay language-neutral: no runtime package and no package
 ;;; manager in the editor image unless the caller asked for it.
-(dolist (name '("eikonal.package" "eikonal.math" "eikonal.rich-text"
+(check "rich-text is part of the editor core"
+       (loaded-p "eikonal.rich-text"))
+(check "rich-text package exists"
+       (not (null (find-package "EIKONAL.RICH-TEXT"))))
+
+(dolist (name '("eikonal.package" "eikonal.math"
                 "eikonal.image" "eikonal.markdown"))
   (check (format nil "editor image does not load ~a" name)
          (not (loaded-p name))))

@@ -12,10 +12,11 @@
 `document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
 （可选面板统一）已迁移主题、帮助、包列表和聊天 document 视图，主聊天面板仍是旧过渡层。
 
-**拆包变更（2026-10-27）**：rich-text / markdown / math / image 规划从
-`code/builtin-packages/` 移出，link 独立成包；五个同级仓库已建但**仍是空仓**，源码尚未
-搬迁。后续以 [package-split-plan.md](package-split-plan.md) 和
-[remaining-work.md](remaining-work.md) 为准；本文能力矩阵仍描述搬迁前状态。
+**拆包变更（2026-10-27）**：P0/P1/P2.0 已落地——rich-text 入核
+（`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
+link/smex/eikon 是骨架仓。P2.1–P2.3 的旧内置副本尚未删除；link/smex/eikon 仍是
+后续阶段。细节见 [package-split-plan.md](package-split-plan.md) 和
+[remaining-work.md](remaining-work.md)。
 
 ## 1. 验证
 
@@ -62,7 +63,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
 | 包系统 | ✅ | `eikonal.package`：目录归档、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单 |
-| 包运行时 API 边界 | ✅ | 四个内置包只声明 `eikonal.api`；rich-text 直接使用 Cluffer |
+| 包运行时 API 边界 | ✅ | math/image/markdown 只声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base/base/cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 结构编辑 | ✅ | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），不做复杂表格结构 |
@@ -107,9 +108,12 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 ### 3.3 包与运行时
 
 - 公共 API 是 v4（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
-  能力/session）；markdown 清单要求 v4，math / rich-text / image 仍声明 v3。内置包都只
-  声明 `eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
-  rich-text 仍直接使用 Cluffer 的缓冲区数据结构。
+  能力/session）；markdown 清单要求 v4，math/image 仍声明 v3（迁移包会升到 v4）。
+  math/image/markdown 只声明 `eikonal.api`，不再引用 `eikonal.editor.base` /
+  `eikonal.base` 内部符号。
+- `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
+  加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
+  不再是可安装包。
 - `eikonal.package` 的同一个 `package-desc` 同时承载分发与运行时字段；包运行时不再
   是独立系统。依赖冲突会回溯换版本；启动自动加载可配 `:none` / `:selected` / `:all`，
   禁用状态仍落盘到 `~/.eikonal.d/runtime-packages.sexp`；锁文件、autoload 生成还没做。
@@ -135,19 +139,20 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 ## 4. 下一步（拆包后重规划）
 
-> 内置包已规划移出：rich-text / markdown / math / image 各自成仓，link 独立成包。
+> rich-text 已入核；markdown / math / image 的独立仓库已落地，link/smex/eikon 仍在迁移。
 > 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
 > [package-split-plan.md](package-split-plan.md)。
 
-1. **P0 结算**：把自动切 surface、composer 圆角和文档拆开提交；重跑 `make check` /
-   `make audit` / `make workspace`；打 `pre-package-split` 基线；目标 4 按栈顶保护收尾。
-2. **P1 基础设施**：五仓骨架、`dev/package-workspace.lisp`、`make packages`、
-   `dev/build-package-archive.sh`。
-3. **P2 四包迁移**：rich-text → image → math → markdown；每包独立测试、安装/加载/卸载，
-   删除 `code/builtin-packages/<name>/`。
-4. **P2.5 link 数据层**：link-object/API v5、聊天 `*link-node-maker*`、`.eik` 兼容转发、
+1. **P0 结算**：已完成——文档提交、三套门禁、`pre-package-split` 标签、目标 4 分窗回归。
+2. **P1 基础设施**：六仓骨架、`dev/package-workspace.lisp`、`make packages`、
+   `dev/build-package-archive.sh` 已完成。
+3. **P2.0 rich-text 入核**：已完成——`code/rich-text/`、editor 依赖、content-text-style/
+   content-ink 统一 document 内容样式。
+4. **P2.1–P2.4**：image/math/markdown 仓库已有迁移代码；smex 仍是骨架，聊天 Markdown
+   解析尚未迁入 markdown。
+5. **P2.5 link 数据层**：link-object/API v5、聊天 `*link-node-maker*`、`.eik` 兼容转发、
    无 link 包错误。
-5. **P3 包系统**：去掉 `builtin-packages/` 发现；推荐包集、selected 传递依赖、安装/卸载。
+6. **P3 包系统**：去掉 `builtin-packages/` 发现；推荐包集、selected 传递依赖、安装/卸载。
 6. **P5 遗留目标**：P5.1 目标 1（聊天 surface 收口、删旧过渡层，**先于 link P1**）；
    P5.2 目标 3（markdown 仓表格边界）；P5.3 目标 4 收尾；P5.4 image P0/P1。
 7. **P4 link 行为**、**P6 latex/ebib/pdf 联动**、**P7 收尾发布**。

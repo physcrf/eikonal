@@ -67,7 +67,8 @@
   eikonal.chat / eikonal.chat.harness   聊天模型与可选后端
   eikonal.package + eikonal.api         归档/依赖/安装 + 运行时发现/生命周期 + 公共 API
   eikonal.theme                         命名 face 与可加载主题
-  eikonal.math / rich-text / image / markdown   内置包
+  eikonal.math / image / markdown       内置包（迁移中）
+  eikonal.rich-text                     核心内容样式系统
   eikonal.typesetting                   独立 TeX 数学排版库
 ```
 
@@ -94,7 +95,7 @@
 | 语法 | `eikonal.syntax.fundamental` | 纯文本分析器与基础视图 |
 | GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
-| 包系统 | `eikonal.package`、`eikonal.api`、`eikonal.math/rich-text/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、内置包 |
+| 包系统 | `eikonal.package`、`eikonal.api`、`eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、内置包 |
 | 主题 | `eikonal.theme` | face 与主题 |
 | 排版 | `eikonal.typesetting` | TeX 盒树、sp 定点几何、SVG 输出 |
 

@@ -4,6 +4,8 @@
   ;; enters through EIKONAL.PACKAGE.RUNTIME (see the repository root), which is why
   ;; this system builds and runs without any syntax analyzer at all.
   :depends-on ("eikonal.editor.base"
+               ;; 内容样式的唯一实现；editor 依赖它，editor.base 只提供泛型。
+               "eikonal.rich-text"
                "eikonal.editor.fundamental-view"
                "eikonal.esclados.info-pane"
                ;; GUI/BUFFER-SWITCH/WINDOWS 这三个文件接着用 EIKONAL.EDITOR.BASE 的包，直接

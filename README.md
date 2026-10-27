@@ -65,8 +65,9 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 多个 ASDF 系统。安装与加载是两步。
 
 - 归档只支持本地目录：内置归档、用户归档、`EIKONAL_PACKAGE_ARCHIVE_PATH`；
+- 核心内容样式：`eikonal.rich-text` 随 editor 加载，不是可安装包；
 - 内置包（随树发布、默认不加载）：`code/builtin-packages/`
-  （math、rich-text、image、markdown）；
+  （math、image、markdown）；
 - 拆分后的包仓库与 `eikonal/` 并列：markdown/math/image/link/smex/eikon；
 - 包管理器安装：`~/.eikonal.d/packages/<名字>-<版本>/`；
 - 清单固定为 `eikonal-package.sexp`；

@@ -167,6 +167,8 @@
    #:render-context-presentation
    #:render-context-attributes
    #:text-render-metrics
+   #:content-text-style
+   #:content-ink
    #:render-text
    #:render-inline-object
    #:node-metrics

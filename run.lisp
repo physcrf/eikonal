@@ -18,7 +18,8 @@
 
 (format t "~&=== 核心依赖（语言中立）解析结果 ===~%")
 (dolist (name '("eikonal.clim" "eikonal.clim.core" "eikonal.cluffer" "eikonal.text.editing"
-                "eikonal.document" "eikonal.syntax.fundamental" "eikonal.editor"))
+                "eikonal.document" "eikonal.syntax.fundamental" "eikonal.rich-text"
+                "eikonal.editor"))
   (let ((system (asdf:find-system name nil)))
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
@@ -31,7 +32,6 @@
 (dolist (entry '(("eikonal.package" . "包系统（归档/依赖/运行时）")
                  ("eikonal.api" . "包公共 API")
                  ("eikonal.math" . "内置包")
-                 ("eikonal.rich-text" . "内置包")
                  ("eikonal.image" . "内置包")
                  ("eikonal.markdown" . "内置包")
                  ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
@@ -55,7 +55,7 @@
 ;;; Assert that the core really did not drag any package in: packages are
 ;;; always loaded explicitly.
 (let ((leaked (loop for name in '("eikonal.package" "eikonal.api"
-                                  "eikonal.math" "eikonal.rich-text"
+                                  "eikonal.math"
                                   "eikonal.image" "eikonal.markdown"
                                   "eikonal.chat.harness")
                     for system = (asdf:find-system name nil)

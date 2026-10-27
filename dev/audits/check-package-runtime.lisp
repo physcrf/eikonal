@@ -26,7 +26,7 @@
 ;;; 1. 内置清单发现
 ;;; ---------------------------------------------------------------------------
 
-(dolist (name '("math" "rich-text" "image" "markdown"))
+(dolist (name '("math" "image" "markdown"))
   (let ((record (eikonal.package:find-runtime-package name)))
     (check (format nil "内置包 ~a 被发现" name)
            (and record
@@ -445,7 +445,6 @@
               (equal (eikonal.api:document-plain-text document) "ab"))
          (eikonal.api:document-plain-text document)))
 
-(eikonal.package:load-package "rich-text")
 (eikonal.package:load-package "image")
 (eikonal.package:load-package "math")
 (let ((rich (eikonal.rich-text:make-rich-text "x" :ink :red))
@@ -462,9 +461,9 @@
                 (eq (eikonal.document:document-object-kind formula)
                     :math-formula)))))
 
-;;; 运行时 API 边界：内置对象包必须声明 eikonal.api，不得再依赖 editor.base /
-;;; eikonal.base 内部系统。Cluffer 仍是 rich-text 直接使用的缓冲区数据结构。
-(dolist (name '("eikonal.math" "eikonal.rich-text" "eikonal.image" "eikonal.markdown"))
+;;; 运行时 API 边界：可安装对象包必须声明 eikonal.api，不得再依赖 editor.base /
+;;; eikonal.base 内部系统。rich-text 已入核，不再参与这条检查。
+(dolist (name '("eikonal.math" "eikonal.image" "eikonal.markdown"))
   (let ((deps (asdf:system-depends-on (asdf:find-system name))))
     (check (format nil "~a 依赖公共 API" name)
            (member "eikonal.api" deps :test #'string=)

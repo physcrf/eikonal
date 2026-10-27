@@ -9,15 +9,14 @@
 
 ## 0. 当前事实
 
-- 六个目标仓库已建，仍是空仓：
-  `../eikonal.markdown/`、`../eikonal.math/`、`../eikonal.image/`、
-  `../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`。
+- 六个目标仓库：markdown/math/image 已迁移并有包测试；link/smex/eikon 是骨架仓。
   `../eikonal.rich-text/` 不再使用，后续归档/删除。
-- 四个内置包源码仍在 `eikonal/code/builtin-packages/`；link 仍散在核心；
-  smex 仍在 `code/gui/clim-esa/smex.lisp`；eikon 的 tree backend/模式仍在
-  `code/base/eik-document.lisp`；聊天 Markdown 解析仍在 `code/chat/markdown.lisp`。
-- 目标形态：rich-text 收编为核心系统，所有带属性的文本走同一套 rich-text；
-  markdown/math/image/link/smex/eikon 才是可安装包。
+- rich-text 已入核：`code/rich-text/`，由 `eikonal.editor` 依赖；不再是内置包。
+- math/image/markdown 的旧源码仍在 `eikonal/code/builtin-packages/`（待 P2 收尾删除）；
+  link 仍散在核心；smex 仍在 `code/gui/clim-esa/smex.lisp`；eikon 的 tree backend/
+  模式仍在 `code/base/eik-document.lisp`；聊天 Markdown 解析仍在
+  `code/chat/markdown.lisp`。
+- 目标形态：rich-text 核心；markdown/math/image/link/smex/eikon 是可安装包。
 - 核心最近基线是 79 个审计；chat/composer 已提交，当前工作树只剩本轮规划文档改动。
 - 规划文档主干已提交；本轮“rich-text 入核”设计改动未提交。
 
@@ -49,9 +48,9 @@ P0 结算工作树/基线
 
 | 阶段 | 内容 | 归属 | 估计 | 状态 |
 | --- | --- | --- | --- | --- |
-| P0 | 结算工作树、门禁、基线、目标 4 | `eikonal` | 0.5–1 轮 | 未开始 |
-| P1 | 六仓骨架、workspace helper、`make packages`、归档 | 六仓 + `eikonal/dev` | 1 轮 | 未开始 |
-| P2 | rich-text 入核 + image/math/markdown/smex 迁移 | 核心 + 四个新仓 | 8.5–12.5 轮 | 未开始 |
+| P0 | 结算工作树、门禁、基线、目标 4 | `eikonal` | 0.5–1 轮 | 已完成 |
+| P1 | 六仓骨架、workspace helper、`make packages`、归档 | 六仓 + `eikonal/dev` | 1 轮 | 已完成 |
+| P2 | rich-text 入核 + image/math/markdown/smex 迁移 | 核心 + 四个新仓 | 8.5–12.5 轮 | 部分：P2.0 完成；2.1–2.3 仓库完成；2.4 未做 |
 | P2.5 | link 数据层、API v5、缺包占位 | link + 核心 | 1.5–2 轮 | 未开始 |
 | P2.6 | eikon 包与 `.eikon` 全量文档 | eikon + 核心 | 10–15 轮 | 未开始 |
 | P3 | 包系统与推荐包集 | `eikonal` | 1–2 轮 | 未开始 |
@@ -71,7 +70,7 @@ P0 结算工作树/基线
 | 目标 1C 删除旧过渡层 | 未做 | `eikonal` 核心 | P5.1，link P1 前 |
 | 目标 3 Markdown 表格边界 | 主路径已完成 | `eikonal.markdown` | P2.3 后 P5.2 |
 | 目标 4 每窗 undo | 栈顶保护已完成 | `eikonal` 核心 | P0 |
-| rich-text 入核 | 仍是内置包 | 核心系统 | P2.0 |
+| rich-text 入核 | 已完成：`code/rich-text/` + editor 依赖 | 核心系统 | P2.0 |
 | 聊天 Markdown 渲染 | 核心自带解析 | `eikonal.markdown` | P2.3 |
 | smex / M-x 增强 | 核心 UI | `eikonal.smex` + 核心回落 | P2.4 |
 | link 数据层 | 散在核心 | `eikonal.link` + 核心兼容 | P2.5 |
@@ -95,22 +94,22 @@ composer 圆角已分别提交（`eefe396`、`83d80b7`）。
 
 动作：
 
-- [ ] 提交本轮规划文档（总览 + 五个子规划 + `remaining-work`）。
-- [ ] 重跑 `make check` / `make audit` / `make workspace`，修到全绿。
-- [ ] 打 `pre-package-split` 标签，记录核心与包相关文件的 HEAD。
-- [ ] 目标 4 补分窗回归、文档收尾。
+- [x] 提交本轮规划文档（总览 + 五个子规划 + `remaining-work`）。
+- [x] 重跑 `make check` / `make audit` / `make workspace`，修到全绿。
+- [x] 打 `pre-package-split` 标签，记录核心与包相关文件的 HEAD。
+- [x] 目标 4 补分窗回归、文档收尾。
 
 **P0 不完成，不做任何 `git mv`。**
 
 ## 5. P1 验收
 
-- [ ] 六仓：README、LICENSE、`.gitignore`、`Makefile`、清单、`.asd`、
-      `tests/run-tests.lisp`。
-- [ ] `eikonal/dev/package-workspace.lisp`：发现同级 checkout，绑定包目录/归档。
-- [ ] `make packages`：逐仓测试，仓库缺席明确 skip。
-- [ ] `dev/build-package-archive.sh`：`dist/<name>-<version>/` → 归档 +
-      `archive-contents.sexp`，临时目录 install/load/unload 冒烟。
-- [ ] `extending.md` / `README.md` 写清 `EIKONAL_PACKAGE_PATH` 和
+- [x] 六仓：README、LICENSE、`.gitignore`、`Makefile`、清单、`.asd`、
+      `tests/`。
+- [x] `eikonal/dev/package-workspace.lisp`：发现同级 checkout，绑定包目录/归档。
+- [x] `make packages`：逐仓测试，仓库缺席明确 skip。
+- [x] `dev/build-package-archive.sh`：`dist/<name>-<version>/` → 归档 +
+      `archive-contents.sexp`，临时目录安装冒烟。
+- [x] `extending.md` / `README.md` 写清 `EIKONAL_PACKAGE_PATH` 和
       `EIKONAL_PACKAGE_ARCHIVE_PATH`。
 
 ## 6. 验证入口
@@ -132,7 +131,6 @@ composer 圆角已分别提交（`eefe396`、`83d80b7`）。
 
 ## 7. 下一轮
 
-1. 做 **P0**：提交文档、跑门禁、打基线、目标 4 收尾。
-2. 做 **P1**：六仓骨架 + `make packages` + 归档脚本。
-3. 从 **P2.0 rich-text 入核** 开始，再迁 image → math → markdown → smex，
-   然后 P2.5 link、P2.6 eikon。
+1. **P0/P1/P2.0 已完成**；image/math/markdown 仓库已有迁移代码。
+2. 做 **P2 收尾**：删除三包旧副本、迁移聊天 Markdown、smex 抽包。
+3. 再做 **P2.5 link**、**P2.6 eikon**。

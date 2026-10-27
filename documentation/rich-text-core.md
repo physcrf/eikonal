@@ -1,8 +1,10 @@
 # rich-text 入核与统一内容样式管线
 
-> 状态：design；最后核对：2026-10-27。
+> 状态：P2.0 已落地（2026-10-27）；本文保留设计与验收。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P2.0 子规划。
 > 目标：rich-text 不再作为包，而是核心系统；所有带属性的文本走同一套实现。
+> 已落地：`code/rich-text/`、editor 依赖、`content-text-style` / `content-ink`
+> 统一 document 内容样式；M-x/帮助/聊天的直接绘制仍在后续阶段收口。
 
 ## 0. 一句话
 
@@ -10,7 +12,7 @@
 删除包清单，成为由 `eikonal.editor` 依赖的核心 ASDF 系统；document、M-x、帮助、
 聊天、Markdown、smex、eikon 的属性/face/ink/text-style 都由它解析和绘制。
 
-## 1. 现状
+## 1. 迁移前状态
 
 - `eikonal.rich-text` 现在是内置包：有 `eikonal-package.sexp`，依赖 `eikonal.api`；
 - 核心 renderer、M-x、帮助、聊天各自直接使用 `:ink` / `:face` / `:text-style`；

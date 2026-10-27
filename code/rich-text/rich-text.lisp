@@ -270,12 +270,6 @@ enough.
  'edit-rich-text-at-point 'api:global-table
  '((#\c :control) (#\r :control)))
 
-(api:define-runtime-package "rich-text"
-    :version "0.1.0"
-    :api-version 3
-    :description "富文本对象：缓冲区之外的属性表与行内对象"
-    :systems ("eikonal.rich-text"))
-
 
 ;;; 用户入口：富文本命令。
 (api:define-user-command (edit-rich-text-attributes
@@ -290,3 +284,48 @@ enough.
                           :command-table api:global-table) ()
   "用户入口：编辑光标处富文本 run 的属性。"
   (com-edit-rich-text-at-point))
+
+;;; ---------------------------------------------------------------------------
+;;; 内容样式：document renderer 只问这两个泛函，具体属性在这里解释
+;;; ---------------------------------------------------------------------------
+
+(defmethod eikonal.editor.base:content-text-style
+    ((node eikonal.document:text-run) context stream)
+  "把 text-run 的 :BOLD / :ITALIC / :CODE / :TEXT-STYLE / heading 翻成 CLIM
+text-style；没有属性时回落到 context，再回落到 stream 的当前样式。"
+  (let* ((attributes (eikonal.document:node-attributes node))
+         (base (or (getf attributes :text-style)
+                   (eikonal.editor.base:render-context-text-style context)
+                   (eikonal.clim:medium-text-style stream)))
+         (bold (getf attributes :bold))
+         (italic (getf attributes :italic))
+         (code (getf attributes :code))
+         (image (getf attributes :image))
+         (heading (getf attributes :heading-level))
+         (size (eikonal.clim:text-style-size base))
+         (heading-size
+           (and heading (numberp size)
+                (round (* size
+                          (case heading
+                            (1 1.6) (2 1.45) (3 1.3)
+                            (4 1.18) (5 1.08) (t 1.0)))))))
+    (if (or bold italic code image heading)
+        (eikonal.clim:make-text-style
+         (if code :fix (eikonal.clim:text-style-family base))
+         (cond ((and bold italic) :bold-italic)
+               (bold :bold)
+               (italic :italic)
+               (image :italic)
+               (heading :bold)
+               (t (eikonal.clim:text-style-face base)))
+         (or heading-size size))
+        base)))
+
+(defmethod eikonal.editor.base:content-ink
+    ((node eikonal.document:text-run) context)
+  "text-run 的 :INK 优先，其次 context；text-run 带 :LINK 且没有显式 ink 时用
+链接蓝。"
+  (let ((attributes (eikonal.document:node-attributes node)))
+    (or (getf attributes :ink)
+        (eikonal.editor.base:render-context-ink context)
+        (and (getf attributes :link) eikonal.clim:+blue+))))

@@ -115,13 +115,8 @@ if [ "$full" = 1 ]; then
     run_audit decoration-editing sbcl --non-interactive --load check-decoration-editing.lisp
     run_audit extended-command sbcl --non-interactive --load check-extended-command.lisp
     run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp
-    run_audit formula-inline sbcl --non-interactive --load check-formula-inline.lisp
-    run_audit formula-structure sbcl --non-interactive --load check-formula-structure.lisp
-    run_audit formula-click env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-formula-click.lisp
     run_audit glyph-dump sbcl --non-interactive --load check-glyph-dump.lisp
     run_audit layout-cache sbcl --non-interactive --load check-layout-cache.lisp
-    run_audit math-objects sbcl --non-interactive --load check-math-objects.lisp
     run_audit rich-text sbcl --non-interactive --load check-rich-text.lisp
     run_audit rich-text-framework sbcl --non-interactive --load check-rich-text-framework.lisp
     run_audit rich-text-objects sbcl --non-interactive --load check-rich-text-objects.lisp
@@ -131,7 +126,6 @@ if [ "$full" = 1 ]; then
     run_audit variable-text-layout sbcl --non-interactive --load check-variable-text-layout.lisp
     run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
     run_audit chat-reasoning sbcl --non-interactive --load check-chat-reasoning.lisp
-    run_audit image-object sbcl --non-interactive --load check-image-object.lisp
     run_audit ime sbcl --non-interactive --load check-ime.lisp
     run_audit chat-transcript-pane sbcl --non-interactive --load check-chat-transcript-pane.lisp
     run_audit isearch env SDL_VIDEODRIVER=offscreen \
@@ -148,10 +142,6 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-package-document.lisp
     run_audit keybindings sbcl --non-interactive --load check-keybindings.lisp
     run_audit command-layer sbcl --non-interactive --load check-command-layer.lisp
-    run_audit markdown sbcl --non-interactive --load check-markdown.lisp
-    run_audit markdown-structure sbcl --non-interactive \
-        --load check-markdown-structure.lisp
-    run_audit math-forms sbcl --non-interactive --load check-math-forms.lisp
     run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp
     run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp
     run_audit smex env SDL_VIDEODRIVER=offscreen \

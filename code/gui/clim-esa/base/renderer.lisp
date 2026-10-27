@@ -57,41 +57,23 @@ also mean \"recording is off\".")
   "节点属性里的 KEY；上下文给了值就先用上下文。"
   (or context-value (getf (eikonal.document:node-attributes node) key)))
 
-(defun %node-text-style (node context stream)
-  "节点/上下文的文字样式；节点属性里的 :BOLD / :ITALIC / :CODE 再叠一层。
+(defgeneric content-text-style (node context stream)
+  (:documentation
+   "Content text style for NODE.  The default is plain context style; the
+core rich-text system specializes text-run to interpret :bold/:italic/:code/
+:text-style/heading attributes.")
+  (:method (node context stream)
+    (declare (ignore node))
+    (or (render-context-text-style context)
+        (eikonal.clim:medium-text-style stream))))
 
-document 层是 CLIM 无关的：MESSAGE-NODE 这类生产者只写 :BOLD T / :CODE T，由这里翻成
-CLIM 的 family/face。显式的 :TEXT-STYLE 仍然是底。"
-  (let* ((attributes (eikonal.document:node-attributes node))
-         (base (or (%node-attribute node :text-style (render-context-text-style context))
-                   (eikonal.clim:medium-text-style stream)))
-         (bold (getf attributes :bold))
-         (italic (getf attributes :italic))
-         (code (getf attributes :code))
-         (image (getf attributes :image))
-         (heading (getf attributes :heading-level))
-         (size (eikonal.clim:text-style-size base))
-         (heading-size
-           (and heading (numberp size)
-                (round (* size
-                          (case heading
-                            (1 1.6) (2 1.45) (3 1.3)
-                            (4 1.18) (5 1.08) (t 1.0)))))))
-    (if (or bold italic code image heading)
-        (eikonal.clim:make-text-style
-         (if code :fix (eikonal.clim:text-style-family base))
-         (cond ((and bold italic) :bold-italic)
-               (bold :bold)
-               (italic :italic)
-               (image :italic)
-               (heading :bold)
-               (t (eikonal.clim:text-style-face base)))
-         (or heading-size size))
-        base)))
-
-;;; ---------------------------------------------------------------------------
-;;; 两种节点共用的绘制原语
-;;; ---------------------------------------------------------------------------
+(defgeneric content-ink (node context)
+  (:documentation
+   "Content ink for NODE.  Default is the context ink; rich-text specializes
+text-run for :ink and link colors.")
+  (:method (node context)
+    (declare (ignore node))
+    (render-context-ink context)))
 
 (defun text-render-metrics (text stream text-style)
   "TEXT 用 TEXT-STYLE 的 (values 宽 ascent descent)。"
@@ -108,10 +90,7 @@ CLIM 的 family/face。显式的 :TEXT-STYLE 仍然是底。"
 presentation。回答 (values 宽 ascent descent)。
 
 WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segment 与 DRAW-DOCUMENT
-都有），省掉每帧重量一次；不给就现场量。
-
-编辑区的文本 segment 与 document 的 text-run 都走这里 —— 这是「text-run renderer」
-真正的那一份实现。"
+都有），省掉每帧重量一次；不给就现场量。"
   (multiple-value-bind (width ascent descent)
       (if (and width ascent descent)
           (values width ascent descent)
@@ -140,49 +119,17 @@ WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segmen
     (values width ascent descent)))
 
 (defun render-inline-object (object stream x baseline ascent)
-  "把 OBJECT 当行内对象画在 (X, BASELINE)。编辑区与 document 视图共用。
-
-PRESENT-INLINE-OBJECT 自己会先画、再记 presentation（见 INLINE-OBJECT.LISP）；
-这里只是一层名字，让两条绘制路径在代码里看得出是同一个入口。"
+  "把 OBJECT 当行内对象画在 (X, BASELINE)。编辑区与 document 视图共用。"
   (present-inline-object object stream x baseline ascent))
 
-;;; ---------------------------------------------------------------------------
-;;; 节点协议
-;;; ---------------------------------------------------------------------------
-
-(defgeneric node-metrics (node stream context)
-  (:documentation
-   "NODE 在 STREAM 上、按 CONTEXT 绘制时的 (values 宽 ascent descent)。
-ascent 在基线以上，descent 在基线以下。")
-  (:method ((node t) stream context)
-    (declare (ignore stream context))
-    (error "没有 ~s 节点的度量方法（NODE-METRICS）。" (type-of node))))
-
-(defgeneric render-node (node stream context x baseline)
-  (:documentation
-   "把 NODE 画在 STREAM 上：左缘 X、基线 BASELINE。回答 (values 宽 ascent descent)。
-调用方负责按 NODE-METRICS 排位置；render-node 只画自己。")
-  (:method ((node t) stream context x baseline)
-    (declare (ignore stream context x baseline))
-    (error "没有 ~s 节点的绘制方法（RENDER-NODE）。" (type-of node))))
-
-;;; 文本 run：节点自己的属性是底，上下文（来自注解）覆盖它。
-
 (defmethod node-metrics ((node eikonal.document:text-run) stream context)
-  (text-render-metrics (eikonal.document:node-text node)
-                       stream
-                       (%node-text-style node context stream)))
-
-(defun %node-ink (node context)
-  "节点/上下文给的 ink；链接没有显式颜色时用蓝色。"
-  (or (%node-attribute node :ink (render-context-ink context))
-      (and (getf (eikonal.document:node-attributes node) :link)
-           eikonal.clim:+blue+)))
+  (text-render-metrics (eikonal.document:node-text node) stream
+                       (content-text-style node context stream)))
 
 (defmethod render-node ((node eikonal.document:text-run) stream context x baseline)
   (render-text stream (eikonal.document:node-text node) x baseline
-               :text-style (%node-text-style node context stream)
-               :ink (%node-ink node context)
+               :text-style (content-text-style node context stream)
+               :ink (content-ink node context)
                :background-ink (%node-attribute node :background-ink
                                                 (render-context-background-ink context))
                :presentation (%node-attribute node :presentation
