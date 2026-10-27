@@ -6,7 +6,7 @@
 ;;;
 ;;; 打开含对象的旧文件（或把含对象的缓冲区切到 text-mode）时不静默降级：进入模式时把
 ;;; 缓冲区设成只读并给一条显式诊断，存盘钩子也会拒绝把它写成纯文本。要编辑对象，切到
-;;; `eik-mode`（Phase D）。
+;;; `eikon-mode`（旧 `eik-mode` 已迁到 eikonal.eikon 包）。
 (cl:in-package #:eikonal.base)
 
 (define-condition text-document-has-objects (eikonal.error)
