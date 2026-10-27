@@ -140,5 +140,6 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - 扩展指南：[extending.md](extending.md)
 - 主题与 face：[theme.md](theme.md)
 - 包系统：[package-system.md](package-system.md)
+- 剩余工作（目标 1/3/4）：[remaining-work.md](remaining-work.md)
 - 变更摘要：[../CHANGELOG.md](../CHANGELOG.md)
 - 历史进度日志：[history/progress-log.md](history/progress-log.md)
