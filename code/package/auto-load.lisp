@@ -105,12 +105,18 @@
           (warn "自动加载包 ~a 失败：~a" name condition))))
     (nreverse loaded)))
 
+(defvar *package-startup-done-p* nil
+  "PACKAGE-STARTUP 是否已经跑过；run.lisp 与 frame 启动都会调，第二次只回答上次的。")
+
 (defun package-startup ()
   "启动入口：初始化已安装表，再按配置自动加载包。
 
 由编辑器启动时在装载 init-file 之后调用；包系统没被加载时不会被调用。
 环境变量 `EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖 :none/:selected/:all。
 "
+  (when *package-startup-done-p*
+    (return-from package-startup nil))
+  (setf *package-startup-done-p* t)
   (package-initialize)
   (let* ((mode (or (%package-auto-load-mode-from-environment)
                    (package-auto-load-mode)))
