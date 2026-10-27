@@ -710,60 +710,83 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
                    (progn (decf y)
                           (incf d (+ (* 2 (- x y)) 1))))))))
 
-(defmethod eikonal.clim:handle-repaint :around ((pane chat-input-pane) region)
-  "输入窗格重绘完（包括视图把改到的那一行清掉、重画）之后，再把卡片四角的弧补上。
+(defun chat-redraw-composer-corners (pane)
+  "在输入窗格 PANE 上把卡片四角的弧补一遍，再补 composer 上输入矩形外面那几像素。
 
 边框的直边画在 composer 上、在输入窗格外面，输入的行级清除碰不到；**圆角**那一段
 （半径 10~16 像素）却落在输入窗格的矩形里，composer 先画、子窗格随后按自己的白底
 重画，弧就被盖掉了 —— 用户 2026-10-19 报「输入框的四个角没了」在 1.0 缩放下一直是
-这个原因（0.625 下子窗格的重绘顺序偶尔反过来，看上去像是好的）。所以四角改在**输入
-窗格**的重绘收尾再画一遍：这是 `:around` 的 `CALL-NEXT-METHOD` 之后，视图的 `:after`
-也跑完了，弧一定在文字层之上。
+这个原因（0.625 下子窗格的重绘顺序偶尔反过来，看上去像是好的）。所以四角要在**输入
+窗格**的行级清除**之后**再画一遍，弧才在文字层之上。
 
 输入窗格上方还留着一行**白空隙**（让开第一行的反白光标块），那一行在输入窗格的矩形
 **外面**，只画在 pane 上会被裁掉；所以再在 composer 上补一遍，只补输入矩形**外面**
-的点（`EXCLUDE`），不会压到输入框里的字。"
+的点（`EXCLUDE`），不会压到输入框里的字。
+
+**两个调用点各管一条路**：`HANDLE-REPAINT` 的 `:around` 管窗格重绘，`UPDATE-VIEW`
+的 `:after` 管 REPLAY —— REPLAY 直接 `MEDIUM-CLEAR-AREA`，不走重绘协议（见下面两个
+方法）。"
+  (when (and (eikonal.clim:sheet-grafted-p pane)
+             (eikonal.clim:sheet-medium pane))
+    (let* ((viewport (ignore-errors (eikonal.clim:sheet-parent pane)))
+           (scroller (and viewport (ignore-errors
+                                     (eikonal.clim:sheet-parent viewport))))
+           (composer (and scroller (ignore-errors
+                                     (eikonal.clim:sheet-parent scroller)))))
+      (when (typep composer 'chat-composer-pane)
+        (multiple-value-bind (outer-l outer-t outer-r outer-b
+                              inner-l inner-t inner-r inner-b)
+            (chat-composer-ring-device-rect composer)
+          (when outer-l
+            (let* ((radius +chat-composer-radius+)
+                   ;; 输入窗格的设备矩形：白圈上边（INNER-T）下面那一行起。
+                   (exclude (list inner-l (1+ inner-t) inner-r inner-b))
+                   (draw (lambda (target exclude)
+                           (chat-draw-composer-corner-ring
+                            target (+ outer-l radius) (+ outer-t radius)
+                            -1 -1 radius :exclude exclude)
+                           (chat-draw-composer-corner-ring
+                            target (- outer-r radius) (+ outer-t radius)
+                            1 -1 radius :exclude exclude)
+                           (chat-draw-composer-corner-ring
+                            target (+ outer-l radius) (- outer-b radius)
+                            -1 1 radius :exclude exclude)
+                           (chat-draw-composer-corner-ring
+                            target (- outer-r radius) (- outer-b radius)
+                            1 1 radius :exclude exclude))))
+              ;; 先画在输入窗格上（行级清除之后、文字之上），再在 composer 上补上
+              ;; 输入矩形外面的那几像素（白空隙那一行与最外那一列）。
+              (funcall draw pane nil)
+              (let ((medium (eikonal.clim:sheet-medium composer)))
+                (eikonal.clim:with-sheet-medium (medium composer)
+                  (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
+                    (unwind-protect
+                         (progn
+                           (setf (eikonal.clim:medium-clipping-region medium)
+                                 (eikonal.clim:sheet-region composer))
+                           (funcall draw composer exclude))
+                      (setf (eikonal.clim:medium-clipping-region medium)
+                            old-clip))))))))))))
+
+(defmethod eikonal.clim:handle-repaint :around ((pane chat-input-pane) region)
+  "输入窗格重绘完（包括视图把改到的那一行清掉、重画）之后，再把卡片四角的弧补上。
+
+`:around` 的 `CALL-NEXT-METHOD` 之后，视图的 `:after` 也跑完了，弧一定在文字层之上。
+见 CHAT-REDRAW-COMPOSER-CORNERS。"
   (declare (ignore region))
   (call-next-method)
-  (let* ((viewport (ignore-errors (eikonal.clim:sheet-parent pane)))
-         (scroller (and viewport (ignore-errors
-                                   (eikonal.clim:sheet-parent viewport))))
-         (composer (and scroller (ignore-errors
-                                   (eikonal.clim:sheet-parent scroller)))))
-    (when (typep composer 'chat-composer-pane)
-      (multiple-value-bind (outer-l outer-t outer-r outer-b
-                            inner-l inner-t inner-r inner-b)
-          (chat-composer-ring-device-rect composer)
-        (when outer-l
-          (let* ((radius +chat-composer-radius+)
-                 ;; 输入窗格的设备矩形：白圈上边（INNER-T）下面那一行起。
-                 (exclude (list inner-l (1+ inner-t) inner-r inner-b))
-                 (draw (lambda (target exclude)
-                         (chat-draw-composer-corner-ring
-                          target (+ outer-l radius) (+ outer-t radius)
-                          -1 -1 radius :exclude exclude)
-                         (chat-draw-composer-corner-ring
-                          target (- outer-r radius) (+ outer-t radius)
-                          1 -1 radius :exclude exclude)
-                         (chat-draw-composer-corner-ring
-                          target (+ outer-l radius) (- outer-b radius)
-                          -1 1 radius :exclude exclude)
-                         (chat-draw-composer-corner-ring
-                          target (- outer-r radius) (- outer-b radius)
-                          1 1 radius :exclude exclude))))
-            ;; 先画在输入窗格上（行级清除之后、文字之上），再在 composer 上补上
-            ;; 输入矩形外面的那几像素（白空隙那一行与最外那一列）。
-            (funcall draw pane nil)
-            (let ((medium (eikonal.clim:sheet-medium composer)))
-              (eikonal.clim:with-sheet-medium (medium composer)
-                (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
-                  (unwind-protect
-                       (progn
-                         (setf (eikonal.clim:medium-clipping-region medium)
-                               (eikonal.clim:sheet-region composer))
-                         (funcall draw composer exclude))
-                    (setf (eikonal.clim:medium-clipping-region medium)
-                          old-clip)))))))))))
+  (chat-redraw-composer-corners pane))
+
+(defmethod update-view :after ((pane chat-input-pane) view)
+  "输入框的行级重放（REPLAY）之后，把卡片四角的弧补回来。
+
+**REPLAY 不经过 HANDLE-REPAINT**：它直接 `MEDIUM-CLEAR-AREA` 擦掉改到的那一行（换宽
+时还会整块重排），弧就停在擦掉之后的样子，而这一次 UPDATE-VIEW 之后不一定还有窗格
+重绘来补它。用户 2026-10-27 报「从聊天页按 ESC 开出编辑区时，输入框左右上角的弧不见
+了」：面板变窄，第一行重画，上沿那两段弧被擦掉，下沿的弧不在被擦的行里，所以只有上面
+两个角没了。见 CHAT-REDRAW-COMPOSER-CORNERS。"
+  (declare (ignore view))
+  (chat-redraw-composer-corners pane))
 
 (defmethod eikonal.clim:handle-repaint :after ((pane chat-composer-pane) region)
   "在留白的内沿画一圈圆角边框，再画卡片底下三道很淡的阴影线。
