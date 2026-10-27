@@ -423,6 +423,13 @@ scroller，父级永远是 viewport。"
    (chat-buffer-pane :accessor frame-chat-buffer-pane :initform nil)
    (chat-buffer-scroller :accessor frame-chat-buffer-scroller :initform nil)
    (chat-buffer-buffer :accessor frame-chat-buffer-buffer :initform nil)
+   ;; Phase G：主聊天面板的 document surface 桥（仍在旧窗格上方切换，未删除旧路径）。
+   (chat-transcript-surface-pane :accessor frame-chat-transcript-surface-pane
+                                 :initform nil)
+   (chat-transcript-surface-session :accessor frame-chat-transcript-surface-session
+                                     :initform nil)
+   (chat-transcript-surface-active-p :accessor frame-chat-transcript-surface-active-p
+                                      :initform nil)
    (ai-status-bar :accessor frame-ai-status-bar :initform nil
                   :documentation "窗口顶上那条 AI 状态栏窗格（见 AI-STATUS-BAR.LISP）。")
    (chat-status :accessor frame-chat-status :initform nil
@@ -817,7 +824,8 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
           for window = (ignore-errors (base:window view))
           unless (or (null window)
                      (eq window (frame-chat-input frame))
-                     (eq window (frame-chat-buffer-pane frame)))
+                     (eq window (frame-chat-buffer-pane frame))
+                     (eq window (frame-chat-transcript-surface-pane frame)))
             collect window)
     (frame-main-surface-extra-panes frame))
    :test #'eq))

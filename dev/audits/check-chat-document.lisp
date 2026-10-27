@@ -332,6 +332,27 @@
          (format nil "~d" (count-dark pattern))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 主聊天面板的 document surface 桥
+;;; ---------------------------------------------------------------------------
+
+(let* ((frame (make-instance 'eikonal.editor.base::eikonal))
+       (chat-session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message chat-session :user "surface bridge"))
+       (session nil))
+  (declare (ignore _))
+  (setf (eikonal.editor.base::frame-chat-session frame) chat-session
+        session (eikonal.editor.base::make-chat-transcript-surface-session frame))
+  (check "主聊天面板能建只读 surface session"
+         (eikonal.base:session-read-only-p session))
+  (check "主聊天 surface session 用 read-only mode"
+         (eq (eikonal.base:session-mode session)
+             (eikonal.base:find-mode "read-only-document-mode")))
+  (check "主聊天 surface 拿到聊天 document"
+         (search "surface bridge"
+                 (eikonal.document:document-plain-text
+                  (eikonal.base:session-document session)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

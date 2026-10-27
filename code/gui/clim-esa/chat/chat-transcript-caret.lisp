@@ -982,6 +982,7 @@ CARET 是 (消息下标 . 字符偏移)；SCROLL 是 document 像素滚动量。
       (setf (chat-transcript-buffer-view pane) nil
             (chat-transcript-buffer-view-stamp pane) nil)
       (refresh-chat-buffer-pane frame :follow follow)))
+  (ignore-errors (chat-transcript-surface-refresh frame))
   frame)
 
 (defun refresh-chat-transcript-live (frame)
