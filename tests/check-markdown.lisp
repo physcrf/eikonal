@@ -17,12 +17,10 @@
 (defparameter *eikonal-directory*
   (merge-pathnames "eikonal/" *workspace*))
 
-;; 其它迁移窗口已经在 ../eikonal.image、../eikonal.math 放了同名系统。ASDF 3.3
-;; 的源码树搜索会按目录顺序抢占显式 load-asd，所以先排除这两个同级目录，只让
-;; 旧内置 checkout 提供 image/math；本仓 markdown 仍由下面的 load-asd 注册。
+;; markdown 用本仓显式 load-asd；image/math 也来自同级 checkout，显式注册，
+;; 避免源码树搜索的同名系统顺序不确定。
 (asdf:initialize-source-registry
  `(:source-registry
-   (:exclude "eikonal.image" "eikonal.math")
    (:tree ,*workspace*)
    :inherit-configuration))
 
@@ -33,14 +31,11 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-;; 依赖包（image / math）的 .asd 仍位于旧 checkout：显式注册，避免源码树搜索
-;; 同名系统时的不确定性。
-(asdf:load-asd (merge-pathnames
-                "code/builtin-packages/image/eikonal.image.asd"
-                *eikonal-directory*))
-(asdf:load-asd (merge-pathnames
-                "code/builtin-packages/math/eikonal.math.asd"
-                *eikonal-directory*))
+;; 依赖包（image / math）来自同级 checkout：显式注册。
+(asdf:load-asd (merge-pathnames "eikonal.image/eikonal.image.asd"
+                                *workspace*))
+(asdf:load-asd (merge-pathnames "eikonal.math/eikonal.math.asd"
+                                *workspace*))
 
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.image")
@@ -60,16 +55,14 @@
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.markdown"))
         (merge-pathnames "eikonal.markdown.asd" *repo-directory*)))
-(check "eikonal.image 系统来自旧内置目录"
+(check "eikonal.image 系统来自同级 checkout"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.image"))
-        (merge-pathnames "code/builtin-packages/image/eikonal.image.asd"
-                         *eikonal-directory*)))
-(check "eikonal.math 系统来自旧内置目录"
+        (merge-pathnames "eikonal.image/eikonal.image.asd" *workspace*)))
+(check "eikonal.math 系统来自同级 checkout"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.math"))
-        (merge-pathnames "code/builtin-packages/math/eikonal.math.asd"
-                         *eikonal-directory*)))
+        (merge-pathnames "eikonal.math/eikonal.math.asd" *workspace*)))
 
 ;; 清单与源码/注册表互相核对：命令都能解析，钩子已登记。
 (let ((manifest
@@ -146,7 +139,7 @@
    buffer (eikonal.base:find-mode "markdown-mode") nil)
   (check "进入 Markdown 模式时缓存解析后的 document"
          (typep (eikonal.base:buffer-local-value buffer :markdown-document)
-                'eikonal.chat:markdown-document))
+                'eikonal.markdown:markdown-document))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) (format nil "~%more"))
   (eikonal.markdown::markdown-buffer-document buffer)
@@ -212,7 +205,7 @@
    (eikonal.document:make-document-position 0 2)
    (list (eikonal.document:make-text-run "x")))
   (let* ((document (eikonal.base:buffer-local-value buffer :markdown-document))
-         (blocks (eikonal.chat:markdown-document-blocks document)))
+         (blocks (eikonal.markdown:markdown-document-blocks document)))
     (check "编辑到的块自动标 :EDITED"
            (and (getf (first blocks) :edited)
                 (not (getf (second blocks) :edited)))
@@ -296,7 +289,7 @@
                             :if-does-not-exist :create)
     (write-string "not-a-real-png" out))
   (check "image 包注册 Markdown 图片 resolver"
-         (typep (funcall eikonal.chat:*markdown-image-resolver*
+         (typep (funcall eikonal.markdown:*markdown-image-resolver*
                          (namestring path) "alt")
                 'eikonal.image:image-object))
   (ignore-errors (delete-file path)))

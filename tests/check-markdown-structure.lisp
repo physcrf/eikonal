@@ -76,7 +76,7 @@
 
 (defun block-kinds (buffer)
   (mapcar (lambda (block) (getf block :kind))
-          (eikonal.api:markdown-document-blocks
+          (eikonal.markdown:markdown-document-blocks
            (eikonal.markdown::markdown-buffer-document buffer))))
 
 ;;; ---------------------------------------------------------------------------
@@ -220,7 +220,7 @@
 (let* ((source (format nil "| a | b |~%| --- | --- |~%| 1 | 2 |~%"))
        (buffer (make-markdown-buffer source))
        (document (eikonal.markdown::markdown-buffer-document buffer))
-       (block (first (eikonal.api:markdown-document-blocks document))))
+       (block (first (eikonal.markdown:markdown-document-blocks document))))
   (check "表格被解析成 :TABLE 块"
          (eq (getf block :kind) :table))
   (check "表格保留源文本"

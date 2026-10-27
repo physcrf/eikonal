@@ -11,4 +11,17 @@
    #:markdown-table
    #:markdown-syntax-view
    #:markdown-line-kind
-   #:markdown-line-text-style))
+   #:markdown-line-text-style
+   ;; 解析/序列化与 document codec
+   #:markdown-blocks
+   #:markdown-serialize-blocks
+   #:markdown-block-nodes
+   #:markdown-document
+   #:markdown-document-blocks
+   #:markdown-document-source
+   #:markdown-document-mark-block-edited
+   #:make-markdown-document
+   #:mark-markdown-block-edited
+   #:*markdown-math-resolver*
+   #:*markdown-image-resolver*
+   #:*link-node-maker*))
