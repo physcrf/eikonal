@@ -1,5 +1,14 @@
 _fasl/
 *.fasl
 *.out
+*~
+*.swp
+*.swo
+.DS_Store
+
+# 测试临时文件
 .test-tmp/
+
+# 打包 / ASDF 产物
 dist/
+_eikonal-fasl/

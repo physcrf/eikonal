@@ -9,5 +9,46 @@
  :requires ()
  :provides (:modes ("markdown-mode")
             :file-types ("md" "markdown" "mdown" "mkd"))
- :commands (markdown-preview normalize-markdown-buffer markdown-toggle-task-at-point)
+ :commands (markdown-preview
+            normalize-markdown-buffer
+            markdown-toggle-task-at-point
+            markdown-bold
+            markdown-italic
+            markdown-code
+            markdown-promote-heading
+            markdown-demote-heading
+            markdown-heading-level-1
+            markdown-heading-level-2
+            markdown-heading-level-3
+            markdown-heading-level-4
+            markdown-heading-level-5
+            markdown-heading-level-6
+            markdown-toggle-bullet
+            markdown-toggle-quote
+            markdown-toggle-fence
+            markdown-insert-link
+            markdown-table-edit-cell
+            markdown-table-next-cell
+            markdown-table-previous-cell
+            com-markdown-preview
+            com-markdown-normalize-buffer
+            com-markdown-toggle-task
+            com-markdown-bold
+            com-markdown-italic
+            com-markdown-code
+            com-markdown-promote-heading
+            com-markdown-demote-heading
+            com-markdown-heading-level-1
+            com-markdown-heading-level-2
+            com-markdown-heading-level-3
+            com-markdown-heading-level-4
+            com-markdown-heading-level-5
+            com-markdown-heading-level-6
+            com-markdown-toggle-bullet
+            com-markdown-toggle-quote
+            com-markdown-toggle-fence
+            com-markdown-insert-link
+            com-markdown-table-edit-cell
+            com-markdown-table-next-cell
+            com-markdown-table-previous-cell)
  :hooks (markdown-mode-hook))
