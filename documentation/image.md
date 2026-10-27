@@ -27,7 +27,7 @@
 
 | 层 | 是否默认加载 | 作用 |
 | --- | --- | --- |
-| `eikonal.image` | 否（内置包，默认不加载） | 图片对象、命令、`.eik` 形式 |
+| `eikonal.image` | 否（同级可选包，默认不加载） | 图片对象、命令、`.eik` 形式 |
 | `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建） | 位图解码（PNG/JPEG/…） |
 
 因此普通 `./run.sh` 下：带图的 `.eik` 先报 `Package EIKONAL.IMAGE does not exist`；
@@ -160,7 +160,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 ## 5. 代码落点
 
 ```
-code/builtin-packages/image/
+../eikonal.image/
   image.lisp        ; 对象、make-load-form、metrics/draw、分派、占位
   bitmap.lisp       ; opticl/CLIM 位图后端（从 image.lisp 拆出）
   svg.lisp          ; 固有尺寸、rsvg-convert、SVG 缓存

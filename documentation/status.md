@@ -15,8 +15,10 @@
 **拆包变更（2026-10-27）**：P0/P1/P2.0/P2.4/P2.5 已落地——rich-text 入核
 （`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
 link 数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 兼容入口与
-缺包 `:FOREIGN` 占位），smex 迁到 `eikonal.smex`。P2.1–P2.3 的旧内置副本尚未删除；
-link 行为（P0–P4）仍是后续阶段。eikon 暂缓（以后再做），当前 `.eik` 不变。
+缺包 `:FOREIGN` 占位），smex 迁到 `eikonal.smex`。math/image/markdown 的旧内置副本
+已删除；聊天 Markdown 解析已迁入 `eikonal.markdown`。link 行为（P0–P4）仍是后续阶段。
+eikon 重新纳入计划（P2.6）：新增 `eikonal.eikon`、`eikon-mode` 与
+`.eikon`；当前 `.eik` 在 P2.6 前保持不变。
 细节见 [package-split-plan.md](package-split-plan.md) 和
 [remaining-work.md](remaining-work.md)。
 
@@ -146,24 +148,25 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 ## 4. 下一步（拆包后重规划）
 
 > rich-text 已入核；markdown / math / image / link / smex 的独立仓库已落地
-> （link 只到数据层）。eikon 暂缓，以后再做。
+> （link 只到数据层）。eikon 重新纳入计划，P2.6 做 `.eikon` 模式。
 > 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
 > [package-split-plan.md](package-split-plan.md)。
 
 1. **P0 结算**：已完成——文档提交、三套门禁、`pre-package-split` 标签、目标 4 分窗回归。
-2. **P1 基础设施**：五仓骨架、`dev/package-workspace.lisp`、`make packages`、
+2. **P1 基础设施**：六仓骨架、`dev/package-workspace.lisp`、`make packages`、
    `dev/build-package-archive.sh` 已完成。
 3. **P2.0 rich-text 入核**：已完成——`code/rich-text/`、editor 依赖、content-text-style/
    content-ink 统一 document 内容样式。
-4. **P2.1–P2.4**：image/math/markdown/smex 仓库已迁移（smex 的 M-x 面随 W4 合入）；
-   聊天 Markdown 解析尚未迁入 markdown。
+4. **P2.1–P2.4**：image/math/markdown/smex 仓库已迁移；旧内置副本已删除；
+   聊天 Markdown 解析已迁入 markdown，chat 只留纯文本回落。
 5. **P2.5 link 数据层**：已完成（W5）——`eikonal.link`、API v5 的 link/占位部分、
    聊天 `*link-node-maker*`、`.eik` 兼容入口与缺包占位；行为 P0–P4 留给 P4。
-6. **P3 包系统**：去掉 `builtin-packages/` 发现；推荐包集、selected 传递依赖、安装/卸载。
-7. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 先于 link P1。
-8. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；
+6. **P2.6 eikon**：`eikonal.eikon`、`eikon-mode`、`.eikon` v3、嵌入文档、文件分派。
+7. **P3 包系统**：去掉 `builtin-packages/` 发现；六包推荐集、selected 传递依赖、安装/卸载。
+8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 先于 link P1。
+9. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；
    目标 4 已完成。
-9. **P6 latex/ebib/pdf 联动**、**P7 收尾发布**。
+10. **P6 latex/ebib/pdf 联动**、**P7 收尾发布**。
 
 严格任意乱序 undo 不混进拆包，单独立项。
 

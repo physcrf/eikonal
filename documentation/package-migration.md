@@ -4,7 +4,7 @@
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P1/P2/P2.5/P3/P6 子规划。
 > 范围：image、math、markdown、link 数据层；smex 见 [smex-packaging.md](smex-packaging.md)，
 > 占位见 [missing-object-placeholder.md](missing-object-placeholder.md)。
-> eikon 暂缓（以后再做），见 [eikon-mode.md](eikon-mode.md)；不在当前五包迁移内。
+> eikon 见 [eikon-mode.md](eikon-mode.md)，是 P2.6 的第六个包。
 
 ## 0. 一句话
 
@@ -54,8 +54,8 @@ eikonal.<name>/
 要点：
 
 - markdown 的 rich-text 是 **ASDF 系统依赖**，不写 `:requires`；
-- 包级依赖只有 `latex → ebib`；
-- `:api-version`：markdown/image/math 4；link/smex 5；
+- 包级依赖：`eikon → link/math/image`、`latex → ebib`；
+- `:api-version`：markdown/image/math 4；link/smex/eikon 5；
 - `:commands` / `:hooks` 必须列全，卸载才能摘干净；
 - `define-runtime-package` 的 version/api/commands 与清单一致。
 
@@ -121,27 +121,27 @@ link 的数据与行为整体进 `eikonal.link`；行为设计见
 - 内置归档只留 `code/themes/`；默认发现目录去掉 `builtin-packages/`；
 - `package-install` 复制目录时跳过 `.git`、`_eikonal-fasl/`、`dist/`；
 - `package-load` 与启动 `:selected` 先递归加载 `:requires`：
-  `latex → ebib`；ASDF 负责 markdown/smex → rich-text；
+  `eikon → link/math/image`、`latex → ebib`；ASDF 负责 markdown/smex → rich-text；
 - `package-unload` 检查依赖者，被依赖时拒绝或要求 `:force`；
-- 推荐包集：`("markdown" "math" "image" "link" "smex")` +
+- 推荐包集：`("markdown" "math" "image" "link" "smex" "eikon")` +
   `M-x install-recommended-packages`；
 - `check-packages` / `check-package-runtime` / `check-runtime-registry` 改用合成
-  fixture；新增 `check-package-workspace` 覆盖真实五包。
+  fixture；新增 `check-package-workspace` 覆盖真实六包。
 
 ## 8. 跨包联调（P6）
 
 - `eikonal.latex` 从归档安装并加载，验证 `latex-mode`、导入/导出、`.bbl`；
   `:selected` 自动加载带出 `ebib`；
 - `eikonal.pdf` 增加 `pdf-image` 引用对象（见 [image.md](image.md) §7），与 image
-  同装同测，`.eik` 往返；
+  同装同测，`.eik`/`.eikon` 往返；
 - `eikonal.ebib` citation backend 回归；
-- 跨包审计：五包 + latex/ebib/pdf，构造含五种对象的 `.eik`，保存/重开/复制/撤销；
+- 跨包审计：六包 + latex/ebib/pdf，构造含五种对象的 `.eikon`，保存/重开/复制/撤销；
 - 可选联动不做硬依赖：latex 不因没装 math 失败；pdf 不因没装 image 失败。
 
 ## 9. 顺序与验收
 
 顺序：**image → math → markdown**（P2.1–P2.3），**smex**（P2.4），**link 数据层**
-（P2.5）。
+（P2.5），**eikon**（P2.6）。
 
 每个包迁移提交：
 

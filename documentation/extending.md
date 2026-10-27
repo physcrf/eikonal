@@ -18,14 +18,14 @@
 包是分发单位（名字、版本、依赖、归档、安装目录）；加载之后注册模式、命令、钩子。
 一个包是一个目录，目录里有 `eikonal-package.sexp` 和一个或多个 ASDF 系统。
 
-随仓库发布的包放 `code/builtin-packages/<名字>/`（默认不加载）；包管理器安装的放
+语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；包管理器安装的放
 `~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。
 
 ---
 
 ## 1. 加一门语言（四步）
 
-以 Markdown 包为模板（`code/builtin-packages/markdown/`）。
+以 Markdown 包为模板（`../eikonal.markdown/`）。
 
 ### 第一步：定义命令表
 
@@ -89,7 +89,7 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 目录结构：
 
 ```
-code/builtin-packages/my-lang/
+../eikonal.my-lang/
   eikonal-package.sexp
   eikonal.my-lang.asd
   packages.lisp

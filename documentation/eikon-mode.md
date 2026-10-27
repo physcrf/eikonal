@@ -1,10 +1,10 @@
 # eikon 模式（`.eikon` 全量文档）规划
 
-> **状态：deferred（2026-10-27）**。eikon 不在当前五包收尾范围内，**以后再做**；
-> 本文保留完整设计，`eikonal.eikon` 仓库也保留为待续骨架。
-> 当前活动计划见 [package-split-plan.md](package-split-plan.md) 与
+> **状态：design / planned（2026-10-27 重新纳入计划）**。eikon 是第六个包，
+> 接在 P2.5 之后做（P2.6）；`eikonal.eikon` 是待实现的骨架。
+> 当前文档格式仍用 `.eik`；P2.6 开始时启用 `.eikon`/eikon-mode。
+> 拆包总览见 [package-split-plan.md](package-split-plan.md)，任务队列见
 > [remaining-work.md](remaining-work.md)。
-> 当前文档格式仍是 `.eik`；`.eikon`/eikon-mode 等到恢复本阶段时再启用。
 
 > 范围：新增 `eikonal.eikon` 包、`.eikon` 后缀、全量 document 模式与文件格式。
 > 本文是该模式的设计稿；拆包顺序见 [package-split-plan.md](package-split-plan.md)，

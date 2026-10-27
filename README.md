@@ -66,10 +66,9 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 
 - 归档只支持本地目录：内置归档、用户归档、`EIKONAL_PACKAGE_ARCHIVE_PATH`；
 - 核心内容样式：`eikonal.rich-text` 随 editor 加载，不是可安装包；
-- 内置包（随树发布、默认不加载）：`code/builtin-packages/`
-  （math、image、markdown）；
-- 拆分后的包仓库与 `eikonal/` 并列：markdown/math/image/link/smex
-  （link 数据层与 smex 已迁移；link 行为仍在后续阶段；eikon 暂缓，以后再做）；
+- 包仓库与 `eikonal/` 并列：markdown/math/image/link/smex/eikon
+  （前五个已迁移；eikon 是 P2.6 的待实现包；link 行为仍在后续阶段）；
+  `code/builtin-packages/` 已删除，核心不再随树带语言包；
 - 包管理器安装：`~/.eikonal.d/packages/<名字>-<版本>/`；
 - 清单固定为 `eikonal-package.sexp`；
 - `EIKONAL_PACKAGE_PATH` 可追加包目录。
@@ -85,7 +84,7 @@ REPL 里：
 ```lisp
 (asdf:load-system "eikonal.package")
 (eikonal.package:package-refresh-contents)
-(eikonal.package:package-install "markdown")  ; 内置包直接可用
+(eikonal.package:package-load "markdown")     ; 同级 checkout 可加载
 (eikonal.package:package-load "markdown")     ; 安装/加载分开
 ```
 
@@ -129,7 +128,7 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 | [`code/themes/`](code/themes) | — | 内置主题（light/dark/contrast） | 主题用 |
 | [`code/package/`](code/package) | `eikonal.package` | 包归档/依赖/安装 + 运行时发现/加载/生命周期 | 按需 |
 | [`code/package/`](code/package) | `eikonal.package` | 归档、依赖、安装事务 | 按需 |
-| [`code/builtin-packages/`](code/builtin-packages) | `eikonal.math` 等 | 随树发布、默认不加载的内置包 | 按需 |
+| `../eikonal.*/` | `eikonal.math` 等 | 同级 checkout 的可选包 | 按需 |
 | [`cluffer/`](cluffer) | `eikonal.cluffer.*` | 缓冲区协议（收编） | 是 |
 | [`esclados/`](esclados) | `eikonal.esclados.*` | ESA 应用框架（收编） | 是 |
 | [`text-editing/`](text-editing) | `eikonal.text.editing*` | 文本编辑操作协议（收编） | 是 |

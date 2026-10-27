@@ -145,7 +145,8 @@ code/base/
 code/gui/clim-esa/base/
   renderer.lisp           node-metrics / render-node / draw-document
   document.lisp           只读 document 窗格
-code/builtin-packages/math|rich-text|image|markdown   具体对象/模式
+code/rich-text/                                     富文本核心
+../eikonal.math|image|markdown/                     具体对象/模式（可选包）
 ```
 
 原则：document 层不认识 CLIM/Cluffer；base 只做适配；GUI 只投影；扩展用公共 API

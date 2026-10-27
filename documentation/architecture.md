@@ -67,7 +67,7 @@
   eikonal.chat / eikonal.chat.harness   聊天模型与可选后端
   eikonal.package + eikonal.api         归档/依赖/安装 + 运行时发现/生命周期 + 公共 API
   eikonal.theme                         命名 face 与可加载主题
-  eikonal.math / image / markdown       内置包（迁移中）
+  eikonal.math / image / markdown       可选包（同级 checkout）
   eikonal.rich-text                     核心内容样式系统
   eikonal.typesetting                   独立 TeX 数学排版库
 ```
@@ -95,7 +95,7 @@
 | 语法 | `eikonal.syntax.fundamental` | 纯文本分析器与基础视图 |
 | GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
-| 包系统 | `eikonal.package`、`eikonal.api`、`eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、内置包 |
+| 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
 | 主题 | `eikonal.theme` | face 与主题 |
 | 排版 | `eikonal.typesetting` | TeX 盒树、sp 定点几何、SVG 输出 |
 
@@ -200,7 +200,7 @@
 一个包是一个目录：
 
 ```
-code/builtin-packages/my-lang/
+../eikonal.my-lang/
   eikonal-package.sexp       ; 名字、版本、依赖、系统、主题、模式、文件类型
   eikonal.my-lang.asd        ; 自己的 ASDF 系统
   packages.lisp / mode.lisp / view.lisp ...
@@ -215,16 +215,16 @@ code/builtin-packages/my-lang/
 | **package** | 安装/分发单位：归档、版本、依赖、安装目录 | install / delete / upgrade |
 | **runtime** | 包被激活后注册进镜像的模式、命令、钩子 | load / unload |
 
-`code/builtin-packages/` 是随仓库发布、默认不加载的包；第三方包放
-`~/.eikonal.d/packages/<name>-<version>/`。
+语言包与 `eikonal/` 同级 checkout（`../eikonal.<name>/`），默认不加载；
+第三方包放 `~/.eikonal.d/packages/<name>-<version>/`。
 
 ### 4.3 发现与加载
 
 启动/按需扫描：
 
-- 内置 `code/builtin-packages/*/`
+- `EIKONAL_PACKAGE_PATH` / 同级 checkout 的目录
 - 包管理器安装的 `~/.eikonal.d/packages/*/`
-- `EIKONAL_PACKAGE_PATH` 里的目录
+- 内置主题 `code/themes/*/`
 
 后扫到的同名包覆盖先扫到的。发现只登记元数据；`load-package` 才 `asdf:load-system`。
 `M-x list-packages` / `load-package` / `unload-package` 是界面入口。

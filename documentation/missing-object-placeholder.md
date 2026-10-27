@@ -2,7 +2,7 @@
 
 > 状态：implemented（2026-10-27，P2.5/W5）；最后核对：2026-10-27。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P2.5 子规划。
-> 适用 `.eik` 页面与任何“对象类来自未加载包”的场景。
+> 适用 `.eik` / `.eikon` 页面与任何“对象类来自未加载包”的场景。
 >
 > 落地位置：`eikonal.document` 的 `foreign-object`；
 > `eikonal.base` 的 `file-io.lisp`（顶层形式扫描、token 改写、`literal-form` 保存）；
@@ -13,7 +13,7 @@
 
 ## 0. 一句话
 
-`.eik` 是可执行 Lisp；缺少包时，构造函数在**读阶段**就会报错。核心用
+`.eik` / `.eikon` 是可执行 Lisp；缺少包时，构造函数在**读阶段**就会报错。核心用
 `foreign-object` 接住这些构造，页面照常打开；保存时把原始形式**逐字**写回。
 
 ## 1. 问题
@@ -74,7 +74,7 @@
 “保真”的范围：
 
 - 保证**占位对象本身**逐字不变：内部换行、缩进、行尾/块注释、参数空白与顺序；
-- 不承诺整个 `.eik` 文件字节级 round-trip；其余区域仍走现有 document
+- 不承诺整个 `.eik` / `.eikon` 文件字节级 round-trip；其余区域仍走现有 document
   序列化；
 - 验收：载入 → 不编辑直接保存 → 截取该对象形式，与原文比较要求字节级相等。
 
@@ -100,7 +100,7 @@
 - 不编辑保存 → 截取该对象形式与原文比较，**字节级相等**；
 - 装 link 后重开同一文件 → 构造真实 `link-object`；
 - 缺 image / math / latex / pdf 也跑同一套用例；
-- `.eik` 页面覆盖。
+- `.eik` / `.eikon` 页面都覆盖。
 
 新增 `check-foreign-objects`，进 `--full`，不依赖任何具体包。
 

@@ -10,11 +10,11 @@
 
 `eikonal.rich-text` 从 `code/builtin-packages/rich-text/` 搬到 `code/rich-text/`，
 删除包清单，成为由 `eikonal.editor` 依赖的核心 ASDF 系统；document、M-x、帮助、
-聊天、Markdown、smex 的属性/face/ink/text-style 都由它解析和绘制。
+聊天、Markdown、smex、eikon 的属性/face/ink/text-style 都由它解析和绘制。
 
 ## 1. 迁移前状态
 
-- `eikonal.rich-text` 现在是内置包：有 `eikonal-package.sexp`，依赖 `eikonal.api`；
+- 迁移前 `eikonal.rich-text` 是内置包：有 `eikonal-package.sexp`，依赖 `eikonal.api`；
 - 核心 renderer、M-x、帮助、聊天各自直接使用 `:ink` / `:face` / `:text-style`；
 - rich-text 对象的方法在包内，核心只在 `inline-object` 协议层面认识它；
 - 没有统一入口判断“这段文本该用什么样式”。
@@ -28,7 +28,7 @@ eikonal.rich-text     属性、face、ink、text-style、rich-text 对象
         ▲
 eikonal.editor        M-x / 帮助 / 聊天视图 / document surface
         ▲
-eikonal.api           给 markdown/math/image/link/smex 的公共面
+eikonal.api           给 markdown/math/image/link/smex/eikon 的公共面
 ```
 
 - `eikonal.rich-text` 依赖 `eikonal.editor.base`、`eikonal.clim`、`eikonal.cluffer`；
@@ -61,6 +61,7 @@ eikonal.api           给 markdown/math/image/link/smex 的公共面
 | 帮助文档 | rich-text 的红字、链接、加粗、标题 |
 | 包列表 / 补全 / 警告 | rich-text 的 face/ink |
 | 聊天 | 消息 run、错误红、状态色、代码块、表格 |
+| eikon（P2.6） | 全量文档的富文本与对象样式 |
 | Markdown | 行内属性/标题/代码/链接 |
 | 主题 | face 解析在 rich-text；核心只留 chrome 默认色 |
 

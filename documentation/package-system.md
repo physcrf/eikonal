@@ -17,7 +17,7 @@
 ### 1.1 要做的
 
 - 一个包目录带一份清单：名字、版本、说明、依赖、系统、主题、模式、文件类型；
-- 目录归档：内置 `code/builtin-packages/`、`code/themes/`，用户
+- 目录归档：内置 `code/themes/`，同级 checkout 与用户
   `~/.eikonal.d/archives/<name>/`，`EIKONAL_PACKAGE_ARCHIVE_PATH`；
 - 可选 `archive-contents.sexp` 索引；没有索引就扫描子目录；
 - 版本比较与 `>=` / `<=` / `>` / `<` / `=` / `!=` 约束；
@@ -165,13 +165,12 @@ my-archive/
 
 | 归档 | 位置 | 优先级 |
 | --- | --- | --- |
-| `builtin` | `code/builtin-packages/`、`code/themes/` | 0 |
+| `builtin` | `code/themes/` | 0 |
 | 用户归档 | `~/.eikonal.d/archives/<name>/` | 10 |
 | 环境 | `EIKONAL_PACKAGE_ARCHIVE_PATH`（冒号分隔） | 20 |
 
 内置归档动态扫描，不维护第二份索引；`package-refresh-contents` 看到的包版本就是
-清单里的版本。内置包在列表里标 `builtin`，不会被安装到用户目录（`package-install`
-对内置包直接返回可用描述符）。
+清单里的版本。内置主题在列表里标 `builtin`，不会被安装到用户目录。
 
 ## 6. 版本与依赖
 
@@ -193,7 +192,7 @@ my-archive/
 
 1. 已安装且满足约束的依赖优先复用；
 2. 否则从归档里选满足约束的**最高版本**；
-3. 内置包视为随时可用，不复制到用户目录；
+3. 内置主题视为随时可用，不复制到用户目录；
 4. 同名依赖第二次出现时检查已选版本；不满足就**回溯**尝试其他版本，
    只有所有候选都失败才报版本冲突；
 5. 成环在拓扑排序阶段报 `package-cycle-error`，不留半成品；

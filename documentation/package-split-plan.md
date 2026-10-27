@@ -1,24 +1,25 @@
 # 包拆分总览
 
-> 状态：P0/P1/P2.0/P2.4/P2.5 已落地；eikon 暂缓（以后再做）。
-> 本文只保留五个包的拆分目标、当前进度、阶段和索引。子规划：
+> 状态：P0/P1/P2.0/P2.4/P2.5 已落地，P2 收尾已完成；eikon 重新纳入计划（P2.6）。
+> 本文保留六个包的拆分目标、当前进度、阶段和索引。子规划：
 > [rich-text-core.md](rich-text-core.md)、[package-migration.md](package-migration.md)、
-> [smex-packaging.md](smex-packaging.md)、[missing-object-placeholder.md](missing-object-placeholder.md)。
+> [smex-packaging.md](smex-packaging.md)、[missing-object-placeholder.md](missing-object-placeholder.md)、
+> [eikon-mode.md](eikon-mode.md)。
 > 任务队列见 [remaining-work.md](remaining-work.md)。
 
 ## 0. 一页结论
 
-1. **五个包先出树**：`markdown`、`math`、`image`、`link`、`smex` 变成普通包，
-   分别落到同级仓库。`eikon` 是以后的第六个包，暂不进入当前收尾。
+1. **六个包出树**：`markdown`、`math`、`image`、`link`、`smex`、`eikon` 变成普通包，
+   分别落到同级仓库。前五个已迁移；eikon 是 P2.6。
 2. **rich-text 入核**：`eikonal.rich-text` 不再是包，作为核心 ASDF 系统由
    `eikonal.editor` 加载；document 内容样式只走这一套。
-3. **缺包落占位**：`.eik` 里包不存在的对象变成核心 `foreign-object`
+3. **缺包落占位**：`.eik` / `.eikon` 里包不存在的对象变成核心 `foreign-object`
    （`:foreign`），保存时逐字写回原始形式；不静默丢数据。
-4. **核心不依赖可安装包**：构建闭包不加载五个当前包；包测试回各自仓库，核心只留集成
+4. **核心不依赖可安装包**：构建闭包不加载六个包；包测试回各自仓库，核心只留集成
    审计，新增 `make packages`。
 5. **默认体验靠包系统**：推荐包集 + `selected` + 启动自动加载；主题仍留内置归档。
-6. **`.eikon` 以后再做**：当前继续用 `.eik`；eikon 模式/包/新后缀暂缓。
-   `eikonal.eikon` 仓库保留为待续骨架，不进入当前构建、包集和测试。
+6. **eikon 启用 `.eikon`**：P2.6 新增 `eikonal.eikon` 包、`eikon-mode` 和 `.eikon`
+   后缀；旧 `.eik` 只读 legacy。当前阶段仍保持 `.eik`。
 
 ## 1. 当前状态
 
@@ -29,33 +30,34 @@
 ../eikonal.link/       ../eikonal.smex/      ../eikonal.eikon/
 ```
 
-五个当前仓库已迁移或有真实代码；`../eikonal.rich-text/` 不再使用；
-`../eikonal.eikon/` 保留为 **deferred** 骨架，等以后恢复 eikon 时再用。
+前五个已迁移并有真实代码；`../eikonal.rich-text/` 不再使用；
+`../eikonal.eikon/` 是 P2.6 的待实现骨架。
 
 ### 1.2 源码位置
 
 | 包/系统 | 原位置 | 现在 |
 | --- | --- | --- |
 | rich-text | `code/builtin-packages/rich-text/` | 核心 `code/rich-text/`（已完成） |
-| image | `code/builtin-packages/image/` | `../eikonal.image/`（仓库完成，旧副本待删） |
-| math | `code/builtin-packages/math/` | `../eikonal.math/`（仓库完成，旧副本待删） |
-| markdown | `code/builtin-packages/markdown/` | `../eikonal.markdown/`（仓库完成，旧副本待删） |
+| image | `code/builtin-packages/image/` | `../eikonal.image/`（已完成） |
+| math | `code/builtin-packages/math/` | `../eikonal.math/`（已完成） |
+| markdown | `code/builtin-packages/markdown/` | `../eikonal.markdown/`（已完成） |
 | link | `document`、inline-object、chat、API、`.eik` | `../eikonal.link/`（P2.5 完成） |
 | smex | `code/gui/clim-esa/smex.lisp` + M-x 入口 | `../eikonal.smex/`（P2.4 完成） |
-| eikon | `code/base/eik-document.lisp` + `.eik` 分派 | **deferred**；`../eikonal.eikon/` 待续骨架 |
+| eikon | `code/base/eik-document.lisp` + `.eik` 分派 | `../eikonal.eikon/`（P2.6） |
 
 ### 1.3 已完成
 
 - P0：文档基线、门禁、`pre-package-split` 标签、目标 4 分窗回归。
-- P1：五个包仓库骨架、`dev/package-workspace.lisp`、`make packages`、
-  目录归档与安装冒烟。
+- P1：六仓骨架、`dev/package-workspace.lisp`、`make packages`、目录归档与安装冒烟。
 - P2.0：rich-text 入核；`content-text-style` / `content-ink` 统一 document 内容样式。
+- P2.1–P2.3：image/math/markdown 仓库迁移、旧内置副本删除。
 - P2.4：smex 抽包；核心保留 M-x minibuffer 回落。
 - P2.5：link 数据层/API v5/`foreign-object` 占位落地。
+- P2 收尾：聊天 Markdown 解析迁入 markdown 包；核心重复审计清理。
 
 ### 1.4 仍待做
 
-- P2 收尾：删除 math/image/markdown 旧副本、迁移聊天 Markdown 解析、更新门禁/文档。
+- P2.6：eikon 包、`.eikon` 模式、文件格式/命令/嵌入文档。
 - rich-text 收口：help/chat/package list/completion 的直接文字样式。
 - P3 包系统、P4 link 行为、P5 原目标、P6 联调、P7 发布。
 
@@ -69,17 +71,18 @@
 - `package-load` 按 `:systems` 加载；`package-unload` 按 `:commands` / `:hooks` 摘干净；
 - 启动 `:selected` 能加载；无依赖者时 `package-delete` 能删；
 - 不设 `EIKONAL_PACKAGE_PATH`、只靠安装目录也能加载；
-- `.eik` 的对象字段与构造语义不变。
+- `.eik` / `.eikon` 的对象字段与构造语义不变。
 
 ### 2.2 不变量
 
 1. **rich-text 是核心系统**：由 editor 依赖加载，不参与包生命周期。
 2. **单一内容样式管线**：所有 document 内容属性只经 `eikonal.rich-text`。
-3. **核心不依赖可安装包**：不 `require` 五个包，也不在编译期引用其符号。
+3. **核心不依赖可安装包**：不 `require` 六个包，也不在编译期引用其符号。
 4. **一份源码**：迁移完成后删除 `code/builtin-packages/`，历史留 git。
 5. **数据契约稳定**：核心 kind 为 `:plain-text` / `:rich-text` / `:math-formula` /
    `:image` / `:foreign`；`:link` 由 link 包注册。
-6. **当前扩展名不变**：继续用 `.eik`；`.eikon`/eikon 模式以后再做。
+6. **eikon 文件契约**：P2.6 后新文件写 `.eikon`，旧 `.eik` 只读 legacy；
+   格式版本只由 page codec 决定。
 7. **测试归属清楚**：包测试回包仓库；rich-text/核心集成测试留 `eikonal`。
 
 ### 2.3 依赖矩阵
@@ -92,13 +95,13 @@
 | math | 包 | api、clim、自带 typesetting | 无 | 公式对象 + 结构编辑 |
 | link | 包 | api、clim | 无 | link 数据、打开/编辑/导航 |
 | smex | 包 | api、rich-text、clim | 无 | M-x 选择器、fuzzy/历史/浮层 |
-| eikon（deferred） | 包 | api、rich-text、link、math、image | `link`、`math`、`image` | `.eikon` 模式/格式/命令 |
+| eikon | 包 | api、rich-text、link、math、image | `link`、`math`、`image` | `.eikon` 模式/格式/命令 |
 | latex | 包 | api、clim、base、ebib | `ebib >=0.1` | `latex-mode`、`.tex` |
 | ebib | 包 | uiop / api | 无 | 数据库与 UI |
 | pdf | 包 | api、clim、editor | 无 | `pdf-mode` |
 
-- 当前包级依赖只有 `latex → ebib`；eikon 恢复后再加 `eikon → link/math/image`。
-- API 版本：markdown/image/math 用 4；link/smex 用 5；eikon 恢复时用 5。
+- 包级依赖：`eikon → link/math/image`、`latex → ebib`；其余靠 ASDF 系统依赖。
+- API 版本：markdown/image/math 用 4；link/smex/eikon 用 5。
 - `rich-text` 没有清单、没有版本、没有安装目录。
 
 ## 3. 阶段与进度
@@ -106,38 +109,36 @@
 | 阶段 | 内容 | 状态 | 估计 |
 | --- | --- | --- | --- |
 | P0 | 结算工作树、门禁、基线、目标 4 | 已完成 | 0.5–1 轮 |
-| P1 | 五仓骨架、workspace helper、`make packages`、归档 | 已完成 | 1 轮 |
+| P1 | 六仓骨架、workspace helper、`make packages`、归档 | 已完成 | 1 轮 |
 | P2.0 | rich-text 入核、document 内容样式 | 已完成 | 3–4 轮 |
-| P2.1–P2.3 | image/math/markdown 仓库迁移 | 仓库完成；旧副本待删 | 收尾 1–2 轮 |
+| P2.1–P2.3 | image/math/markdown 仓库迁移 | 已完成 | — |
 | P2.4 | smex 抽包 + M-x 回落 | 已完成 | 1.5–2.5 轮 |
 | P2.5 | link 数据层、API v5、缺包占位 | 已完成 | 1.5–2 轮 |
+| P2.6 | eikon 包与 `.eikon` 全量文档 | 未开始 | 10–15 轮 |
 | 收口 | help/chat/package list 等文字样式统一 | 未开始 | 约 1 轮 |
 | P3 | 包系统与推荐包集 | 未开始 | 1–2 轮 |
 | P4 | link 行为 P0–P4 | 未开始 | 3–4 轮 |
 | P5 | 目标 1B/1C、目标 3、image P0/P1 | 未开始 | 4.5–6.5 轮 |
 | P6 | latex / ebib / pdf 联动 | 未开始 | 1–2 轮 |
 | P7 | 收尾与发布 | 未开始 | 1 轮 |
-| Eikon | `.eikon` 全量文档（以后再做） | deferred | 10–15 轮 |
 
-当前五包剩余约 **13–20 轮**；从零算约 **22–32 轮**。
-eikon 以后恢复时再加 **10–15 轮**（届时总计约 32–47 轮）。
-均不含严格任意乱序 undo 的可选 3–5 轮。
+当前六包剩余约 **22–32 轮**；从零算约 **32–47 轮**，不含严格任意乱序 undo 的
+可选 3–5 轮。
 
 关键路径：
 
 ```text
-P0 -> P1 -> P2.0 -> image/math/markdown 收尾 -> smex -> link 数据
-   -> P2 收口 -> P3 -> P4 -> P5 -> P6 -> P7
-（eikon 不在当前关键路径；以后单独恢复）
+P0 -> P1 -> P2.0 -> image/math/markdown -> smex -> link 数据
+   -> P2.6 eikon -> P3 -> P4 -> P5 -> P6 -> P7
 ```
 
 硬依赖：
 
-1. P2 收尾（删旧副本、迁聊天 Markdown）先于 P3/P4 的最终门禁。
+1. P2 收尾已完成；rich-text 收口与 P3 的最终门禁在 P4 前完成。
 2. link 数据/API v5 先于 P3/P4；P4 行为要等目标 1B/1C。
-3. P3 的推荐包集依赖五包清单与 API v5 稳定。
-4. P6 依赖 P3/P4 的包生命周期与 link 行为。
-5. eikon 不在当前路径；恢复时先做文件格式注册表和通用 session 槽。
+3. P2.6 的 eikon 在 link/math/image 之后、P3 之前。
+4. P3 的推荐包集依赖六包清单与 API v5 稳定。
+5. P6 依赖 P3/P4 的包生命周期与 link 行为。
 
 ## 4. 子规划索引
 
@@ -147,34 +148,34 @@ P0 -> P1 -> P2.0 -> image/math/markdown 收尾 -> smex -> link 数据
 | [package-migration.md](package-migration.md) | image/math/markdown/link 迁移、包系统、推荐包集 |
 | [smex-packaging.md](smex-packaging.md) | smex 抽包、M-x provider 与核心回落 |
 | [missing-object-placeholder.md](missing-object-placeholder.md) | `foreign-object`、缺包读取、逐字保存 |
+| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档、文件分派 |
 | [link-system.md](link-system.md) | 链接打开/命中/编辑/导航行为 |
 | [package-system.md](package-system.md) | 归档、版本、依赖事务、安装/升级/删除 |
-| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档（deferred，以后再做） |
 | [remaining-work.md](remaining-work.md) | 任务队列与原目标 1/3/4 归属 |
 
 ## 5. 风险与待定
 
 主要风险：
 
-- P2 收尾删除旧副本时，核心审计/文档还有路径/系统名假设；
-- 聊天 Markdown 解析迁入 markdown 包后，chat 的纯文本回落与缓存要重测；
-- API v5 改动面大（link/smex）；
-- 包审计迁走后核心覆盖下降；
-- link 行为与聊天 surface（目标 1B/1C）耦合。
+- P2 收尾已删除旧副本，后续 P3 还要清理 builtin 归档假设；
+- 聊天 Markdown 已迁入 markdown 包，chat 纯文本回落要持续回归；
+- API v5 改动面大（link/smex/eikon）；
+- `.eik` 文件分派深耦合核心，eikon 抽包牵动 `files`/`main-surface`/`gui`；
+- eikon 的硬依赖与包安装顺序。
 
 待定：
 
-1. link 行为做到 P2 还是 P4。
-2. 推荐包集是否包含 latex/ebib/pdf。
-3. 历史保留：`git subtree split` 或 commit message。
-4. API v5 的导出是否一次到位。
-5. 删除旧内置副本的提交粒度（按包还是统一）。
-6. eikon 恢复时间：五包收尾完成后再评估。
+1. eikon 硬依赖 link/math/image，还是 soft deps。
+2. `.eik` legacy 只读保留周期。
+3. 嵌入文档引用 vs inline snapshot。
+4. `.eikon` 格式 v3 与旧 `.eik` 的兼容边界。
+5. 推荐包集是否包含 latex/ebib/pdf。
+6. API v5 范围：link/smex/eikon 的导出是否一次到位。
 
 ## 6. 下一步
 
-1. **P2 收尾**：删除 math/image/markdown 旧副本；迁聊天 Markdown；更新门禁/文档。
+1. **P2.6 eikon**：文件格式注册表、通用 session 槽、`eikonal.eikon` 包、`.eikon` 模式。
 2. **rich-text 收口**：help/chat/package list/completion 的文字样式走同一套。
 3. **P3**：包系统/推荐包集/依赖事务。
 4. **P4**：link 行为。
-5. 之后 P5、P6、P7；eikon 等五包稳定后再恢复。
+5. 之后 P5、P6、P7。
