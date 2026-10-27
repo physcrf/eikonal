@@ -169,8 +169,10 @@ my-archive/
 | 用户归档 | `~/.eikonal.d/archives/<name>/` | 10 |
 | 环境 | `EIKONAL_PACKAGE_ARCHIVE_PATH`（冒号分隔） | 20 |
 
-内置归档动态扫描，不维护第二份索引；`package-refresh-contents` 看到的包版本就是
-清单里的版本。内置主题在列表里标 `builtin`，不会被安装到用户目录。
+内置归档只扫描 `code/themes/`，不维护第二份索引；核心不再假设
+`code/builtin-packages/` 存在，运行时包来自同级 checkout、安装目录或
+`EIKONAL_PACKAGE_PATH`。`package-refresh-contents` 看到的包版本就是清单里的版本；
+内置主题在列表里标 `builtin`，不会被安装到用户目录。
 
 ## 6. 版本与依赖
 
@@ -201,6 +203,9 @@ my-archive/
 `package-compute-transaction` 返回的列表**依赖在前**，显式请求的包在后。
 
 ## 7. 安装事务与目录
+
+安装复制目录时跳过版本库与构建产物：`.git/`、`_eikonal-fasl/`、`dist/`；其余文件原样
+复制。
 
 安装目录默认 `~/.eikonal.d/packages/`，每个包装进 `<name>-<version>/`：
 
@@ -258,7 +263,8 @@ selected 列表，最后抛 `package-install-error`。
 2. 读 `auto-load.sexp` 的 `:mode`（默认 `:selected`），或由
    `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖；
 3. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已安装运行时包，
-   `:none` 只初始化；
+   `:none` 只初始化；每个包都会先递归加载它的 `:requires`，所以 selected 里的
+   `eikon` 会带出 `link/math/image`；
 4. 被禁用的包（`runtime-packages.sexp`）永远跳过；单个包失败只 warn。
 
 `M-x set-package-auto-load-mode` 修改并落盘这个模式。
@@ -294,7 +300,8 @@ demo-theme-1.0.0/
 | `M-x refresh-package-contents` | 重扫归档 |
 | `M-x install-package` | 读包名，装依赖，进 selected |
 | `M-x load-package` | 激活已安装/内置包（安装与加载分开） |
-| `M-x unload-package` | 摘运行时注册；ASDF 代码仍在 |
+| `M-x unload-package` | 摘运行时注册；有已加载的依赖者时拒绝（需 `:force`） |
+| `M-x install-recommended-packages` | 安装 markdown/math/image/link/smex/eikon 推荐集 |
 | `M-x delete-package` | 删除已安装包；有依赖者时拒绝 |
 | `M-x upgrade-package` | 升到归档最高版本 |
 | `M-x describe-package` | 版本、状态、依赖、系统、主题、目录 |
@@ -319,7 +326,8 @@ sbcl --non-interactive --load dev/audits/check-packages.lisp
 ```
 
 审计覆盖：版本与约束、目录归档/索引、内置归档、依赖顺序、冲突回溯、安装、selected、
-依赖者拒绝删除、成环、缺依赖、失败无半成品、运行时包重装/加载/卸载、自动加载、包菜单
+依赖者拒绝删除/卸载、成环、缺依赖、失败无半成品、复制跳过 `.git`/`_eikonal-fasl`/
+`dist`、运行时包重装/加载/卸载、递归 `:requires`、自动加载、包菜单
 批量安装/删除/升级、主题包安装与加载、升级与旧目录清理、删除。
 
 ## 13. 后续（只在本地范围内）

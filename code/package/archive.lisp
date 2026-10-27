@@ -5,7 +5,8 @@
 ;;; archive-contents.sexp，就按索引读，否则扫描直接子目录。这样本地/内网/NFS 都能做
 ;;; 归档，也不需要为了装一个包引入 HTTP 客户端。
 ;;;
-;;; 内置归档由 code/builtin-packages/ 与 code/themes/ 动态生成，不维护第二份索引。
+;;; 内置归档只扫描 code/themes/；语言/运行时包都在同级 checkout 或安装目录，
+;;; 核心不再假设 code/builtin-packages/ 存在。
 (cl:in-package #:eikonal.package)
 
 (defparameter *package-directory* nil
@@ -34,13 +35,12 @@
           (if (listp locations) locations (list locations))))
 
 (defun builtin-package-roots ()
-  "随树发布的包根：代码目录下的 builtin-packages/ 与 themes/。
+  "随树发布的包根：只有 code/themes/。
 
 EIKONAL.PACKAGE 的源目录是 CODE/PACKAGE/，所以代码目录取它的上一级。"
   (let ((code (uiop:pathname-parent-directory-pathname
                (asdf:system-source-directory "eikonal.package"))))
-    (list (merge-pathnames "builtin-packages/" code)
-          (merge-pathnames "themes/" code))))
+    (list (merge-pathnames "themes/" code))))
 
 (defun user-archive-directories ()
   "~/.eikonal.d/archives/ 下的每个目录各算一个归档。"

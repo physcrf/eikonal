@@ -49,9 +49,11 @@ NIL 表示老包没声明，按兼容处理；比当前版本大就拒绝。低�
 ;;; ---------------------------------------------------------------------------
 
 (defun builtin-package-directory ()
-  "随树发布的运行时包目录（CODE/BUILTIN-PACKAGES/）。"
+  "随树发布的包目录：只有 CODE/THEMES/（内置主题）。
+
+运行时包不再随核心树发布；它们来自同级 checkout、安装目录或环境变量。"
   (asdf:system-relative-pathname "eikonal.package"
-                                 "../builtin-packages/"))
+                                 "../themes/"))
 
 (defun installed-package-directory ()
   "包安装目录：~/.eikonal.d/packages/。"
@@ -67,7 +69,7 @@ NIL 表示老包没声明，按兼容处理；比当前版本大就拒绝。低�
                        (uiop:parse-native-namestring item))))))
 
 (defun default-package-directories ()
-  "运行时包目录，按优先级从低到高：内置、已安装包、环境变量。"
+  "运行时包目录，按优先级从低到高：内置主题、已安装包、环境变量。"
   (remove-duplicates
    (append (list (builtin-package-directory)
                  (installed-package-directory))

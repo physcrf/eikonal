@@ -20,4 +20,12 @@ for name in markdown math image link smex eikon; do
         status=1
     fi
 done
+
+if [ "$status" -eq 0 ]; then
+    echo "=== package workspace audit: 六包发现/递归依赖/卸载保护 ==="
+    ( cd "$workspace/eikonal/dev/audits" \
+      && SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
+             --load check-package-workspace.lisp ) | grep -E '@@@' | tail -n 6
+    status=${PIPESTATUS[0]}
+fi
 exit "$status"

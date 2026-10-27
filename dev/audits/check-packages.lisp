@@ -58,6 +58,14 @@
             (not (eikonal.package:version-requirement-satisfied-p
                   "1.3" "1.2.0"))))
 
+(check "内置归档只扫描 code/themes/"
+       (let ((roots (eikonal.package:builtin-package-roots)))
+         (and (= 1 (length roots))
+              (search "themes" (namestring (first roots))))))
+(check "推荐包集是六包"
+       (equal eikonal.package:*recommended-packages*
+              '("markdown" "math" "image" "link" "smex" "eikon")))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 目录归档与依赖事务
 ;;; ---------------------------------------------------------------------------
@@ -185,6 +193,29 @@
                                    "eikonal-dark")))
                   (and descriptor
                        (eikonal.package:package-desc-builtin-p descriptor))))
+         ;; 安装复制跳过版本库/构建缓存/发布产物。
+         (let ((dir (make-package-dir
+                     root "skip-demo-1.0.0"
+                     '(:name "skip-demo" :version "1.0.0" :summary "skip"
+                       :systems ("eikonal.audit.skip"))
+                     :asd "eikonal.audit.skip.asd")))
+           (dolist (sub '(".git/" "_eikonal-fasl/" "dist/"))
+             (ensure-directories-exist (merge-pathnames sub dir)))
+           (eikonal.package:package-refresh-contents)
+           (eikonal.package:package-install "skip-demo")
+           (let ((installed (merge-pathnames
+                             "skip-demo-1.0.0/"
+                             (eikonal.package:package-directory))))
+             (check "安装复制跳过 .git/_eikonal-fasl/dist"
+                    (and (not (uiop:directory-exists-p
+                               (merge-pathnames ".git/" installed)))
+                         (not (uiop:directory-exists-p
+                               (merge-pathnames "_eikonal-fasl/" installed)))
+                         (not (uiop:directory-exists-p
+                               (merge-pathnames "dist/" installed)))
+                         (probe-file (merge-pathnames
+                                      "eikonal-package.sexp" installed))))))
+
          ;; 旧 builtin-packages 已删除；内置包安装语义在 P3 重新定义。
 
          (let ((transaction (eikonal.package:package-compute-transaction '("app"))))

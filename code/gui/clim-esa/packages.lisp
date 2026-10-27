@@ -683,6 +683,22 @@
   "用户入口：重新扫描包归档。"
   (com-refresh-package-contents))
 
+(define-internal-command (com-install-recommended-packages
+                 :name "Install recommended packages"
+                 :command-table global-table) ()
+  "安装推荐包集：markdown/math/image/link/smex/eikon（依赖事务自动带出）。"
+  (handler-case
+      (let ((names (package-manager-call "INSTALL-RECOMMENDED-PACKAGES")))
+        (mini:display-message "推荐包已处理：~{~a~^, ~}" names))
+    (error (condition)
+      (mini:display-message "安装推荐包失败：~a" condition))))
+
+(define-user-command (install-recommended-packages
+                      :name "Install recommended packages"
+                      :command-table global-table) ()
+  "用户入口：安装推荐包集。"
+  (com-install-recommended-packages))
+
 (define-user-command (install-package :name "Install package" :command-table global-table) ()
   "用户入口：按名字安装包。"
   (com-install-package))

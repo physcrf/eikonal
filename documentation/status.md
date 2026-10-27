@@ -69,7 +69,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
-| 包系统 | ✅ | `eikonal.package`：目录归档、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单 |
+| 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
+| 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | math/image/markdown 只声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base/base/cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
@@ -166,7 +167,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
    聊天 `*link-node-maker*`、`.eik` 兼容入口与缺包占位；行为 P0–P4 留给 P4。
 6. **P2.6 eikon**：已完成——`eikonal.eikon`、`eikon-mode`、`.eikon` v3、嵌入文档引用、
    核心通用格式注册表；`.eik` 只读 legacy。
-7. **P3 包系统**：去掉 `builtin-packages/` 发现；六包推荐集、selected 传递依赖、安装/卸载。
+7. **P3 包系统**：已完成——内置归档只留 `code/themes/`，安装复制跳过版本库/缓存/
+   产物，加载递归 `:requires`，卸载依赖保护，推荐包集与 `check-package-workspace`。
 8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 先于 link P1。
 9. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；
    目标 4 已完成。

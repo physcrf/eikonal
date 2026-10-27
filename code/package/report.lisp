@@ -105,3 +105,18 @@
      (list (or (package-desc-description descriptor)
                (package-desc-summary descriptor)
                "")))))
+
+;;; ---------------------------------------------------------------------------
+;;; 推荐包集
+;;; ---------------------------------------------------------------------------
+
+(defparameter *recommended-packages*
+  '("markdown" "math" "image" "link" "smex" "eikon")
+  "默认推荐安装的运行时包；eikon 的依赖会由安装/加载事务自动带出。")
+
+(defun install-recommended-packages (&key force)
+  "安装推荐包集；返回实际处理的包名。"
+  (package-initialize)
+  (prog1 (copy-list *recommended-packages*)
+    (dolist (name *recommended-packages*)
+      (package-install name :force force))))

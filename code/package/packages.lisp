@@ -131,6 +131,7 @@
    #:enable-package
    #:retire-package
    #:package-loaded-p
+   #:package-dependents
    #:package-enabled-p
    #:package-disabled-error
    #:package-disabled-error-name
@@ -178,4 +179,6 @@
    #:package-delete-error
    #:package-delete-error-dependents
    #:package-install-error
-   #:package-install-error-cause))
+   #:package-install-error-cause
+   #:*recommended-packages*
+   #:install-recommended-packages))

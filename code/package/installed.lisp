@@ -88,10 +88,10 @@ package 安装/激活分开一样。"
   (package-initialize)
   (load-package name :force force))
 
-(defun package-unload (name)
-  "卸载包 NAME 的运行时注册；ASDF 代码仍在镜像里。"
+(defun package-unload (name &key force)
+  "卸载包 NAME 的运行时注册；有依赖者时拒绝，除非 FORCE。ASDF 代码仍在镜像里。"
   (package-initialize)
-  (unload-package name))
+  (unload-package name :force force))
 
 (defun package-runtime-status (name)
   "包 NAME 的运行时状态字符串；没有对应运行时包就 NIL。"

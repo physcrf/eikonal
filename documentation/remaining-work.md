@@ -51,7 +51,7 @@ P2.4 smex / P2.5 link 数据      已完成
 | P2.5 | link 数据层、API v5、占位 | link + 核心 | 1.5–2 轮 | 已完成 |
 | P2.6 | eikon 包与 `.eikon` 全量文档 | eikon + 核心 | 10–15 轮 | 已完成 |
 | 收口 | help/chat/package list/completion 文字样式 | 核心 | 约 1 轮 | 已完成 |
-| P3 | 包系统与推荐包集 | `eikonal` | 1–2 轮 | 未开始 |
+| P3 | 包系统与推荐包集 | `eikonal` | 1–2 轮 | 已完成 |
 | P4 | link 行为 P0–P4 | link + 核心 | 3–4 轮 | 未开始 |
 | P5 | 目标 1B/1C、目标 3、image | 核心 / markdown / image | 4.5–6.5 轮 | 未开始 |
 | P6 | latex / ebib / pdf 联动 | 各自仓库 | 1–2 轮 | 未开始 |
@@ -101,8 +101,8 @@ P2.4 smex / P2.5 link 数据      已完成
 
 - **rich-text 收口**：已完成——`content-face-*` 统一 help/chat/包列表/补全/状态行；
   `check-rich-text-closure` 回归。
-- **P3**：内置归档只留主题；推荐包集；`latex → ebib` 依赖；卸载保护；
-  `check-package-workspace` 覆盖六包。
+- **P3**：已完成——内置归档只留主题；推荐包集；递归 `:requires`；卸载保护；
+  `check-package-workspace` 覆盖六包（由 `make packages` 调用）。
 - **P4**：link P0 打开/命中 → P1 编辑/跟随 → P2 Markdown/聊天 → P3/P4 导航/主题。
 - **P5**：目标 1B/1C、目标 3、image P0/P1。
 - **P6**：latex/ebib/pdf 联调，`.eik`/`.eikon` 对象往返。
@@ -120,5 +120,4 @@ P2.4 smex / P2.5 link 数据      已完成
 
 ## 7. 下一轮
 
-1. **P3**：包系统与推荐包集。
-2. **P4** link 行为，最后 P5/P6/P7。
+1. **P4** link 行为，最后 P5/P6/P7。

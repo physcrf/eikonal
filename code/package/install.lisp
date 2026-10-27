@@ -5,22 +5,33 @@
 ;;; 失败都删掉暂存和已经移入的新目录，并把内存里的已装表恢复到事务前。
 ;;;
 ;;; 依赖规则照 Emacs package.el 的实用子集：已安装且满足约束就不再装；否则从归档里
-;;; 选满足约束的最高版本；内置包（code/builtin-packages、code/themes）视为随时可用；成环
+;;; 选满足约束的最高版本；内置主题（code/themes）视为随时可用；成环
 ;;; 直接报错，不猜顺序。
 (cl:in-package #:eikonal.package)
 
+(defparameter +package-copy-skip-directories+
+  '(".git" "_eikonal-fasl" "dist")
+  "安装复制时跳过的目录名：版本库、构建缓存、发布产物。")
+
+(defun %copy-skip-directory-p (directory)
+  (member (string-downcase
+           (car (last (pathname-directory
+                       (uiop:ensure-directory-pathname directory)))))
+          +package-copy-skip-directories+ :test #'string=))
+
 (defun %copy-directory-tree (source target)
-  "递归复制 SOURCE 到 TARGET（都是目录）。"
+  "递归复制 SOURCE 到 TARGET（都是目录），跳过 .git/_eikonal-fasl/dist。"
   (ensure-directories-exist (merge-pathnames "dummy" target))
   (dolist (file (uiop:directory-files source))
     (uiop:copy-file file (merge-pathnames (file-namestring file) target)))
   (dolist (directory (uiop:subdirectories source))
-    (%copy-directory-tree
-     directory
-     (merge-pathnames
-      (uiop:ensure-directory-pathname
-       (car (last (pathname-directory directory))))
-      target))))
+    (unless (%copy-skip-directory-p directory)
+      (%copy-directory-tree
+       directory
+       (merge-pathnames
+        (uiop:ensure-directory-pathname
+         (car (last (pathname-directory directory))))
+        target)))))
 
 (defun %final-directory (descriptor)
   (merge-pathnames

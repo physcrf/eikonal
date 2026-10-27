@@ -309,15 +309,43 @@
         collect (cons designator
                      (and hook (copy-list (base:hook-functions hook))))))
 
-(defun load-package (name &key force)
+(defun %load-requirement (requirement seen force)
+  "加载 REQUIREMENT 指向的运行时包；已加载/正在加载就跳过。"
+  (let* ((name (package-requirement-name requirement))
+         (version (package-requirement-version requirement))
+         (descriptor (or (find-runtime-package name)
+                         (package-available-package name version))))
+    (unless descriptor
+      (error 'package-dependency-error
+             :name name :requirement version
+             :reason (format nil "~a 依赖它，但归档里没有" name)))
+    (unless (%constraints-satisfied-p descriptor (list requirement))
+      (error 'package-version-error
+             :name name
+             :version (package-desc-version descriptor)
+             :requirement version))
+    (unless (or (package-desc-loaded-p descriptor)
+                (member (package-desc-name descriptor) seen :test #'string=))
+      (load-package (package-desc-name descriptor)
+                    :force force :seen seen))
+    descriptor))
+
+(defun load-package (name &key force seen)
   "按清单加载运行时包 NAME；返回 PACKAGE-DESC。
 
-按 `:SYSTEMS` 顺序 ASDF:LOAD-SYSTEM；成功后调用初始化函数并置 :LOADED。
-"
+先递归加载 `:REQUIRES`（eikon → link/math/image，latex → ebib），再按 `:SYSTEMS`
+顺序 ASDF:LOAD-SYSTEM；成功后调用初始化函数并置 :LOADED。SEEN 只用于依赖环。"
   (let ((descriptor (find-runtime-package name :errorp t)))
     (unless (package-desc-enabled-p descriptor)
       (error 'package-disabled-error :name (package-desc-name descriptor)))
     (%check-package-api descriptor)
+    (unless (member (package-desc-name descriptor) seen :test #'string=)
+      (dolist (requirement (package-desc-requires descriptor))
+        (%load-requirement requirement
+                           (cons (package-desc-name descriptor) seen)
+                           force)))
+    (when (member (package-desc-name descriptor) seen :test #'string=)
+      (return-from load-package descriptor))
     (unless (and (package-desc-loaded-p descriptor) (not force))
       (let ((reload-p (or force
                           (some #'%system-loaded-p
@@ -434,9 +462,29 @@
                                     :disabled nil)
     descriptor))
 
-(defun unload-package (name)
-  "卸载包 NAME：teardown、摘注册、标成禁用且未加载。"
-  (let ((descriptor (find-runtime-package name :errorp t)))
+(defun package-dependents (name)
+  "哪些已加载的运行时包 `:REQUIRES` NAME（用于卸载保护）。"
+  (let ((key (string-downcase (string name))))
+    (loop for descriptor in (all-runtime-packages)
+          when (and (package-desc-loaded-p descriptor)
+                    (member key (package-desc-requires descriptor)
+                            :key (lambda (requirement)
+                                   (string-downcase
+                                    (package-requirement-name requirement)))
+                            :test #'string=))
+            collect (package-desc-name descriptor))))
+
+(defun unload-package (name &key force)
+  "卸载包 NAME：teardown、摘注册、标成禁用且未加载。
+
+有已加载的包依赖它时拒绝，除非 FORCE。"
+  (let* ((descriptor (find-runtime-package name :errorp t))
+         (dependents (package-dependents (package-desc-name descriptor))))
+    (when (and dependents (not force))
+      (error 'package-dependency-error
+             :name (package-desc-name descriptor)
+             :requirement nil
+             :reason (format nil "被已加载的包依赖：~{~a~^, ~}" dependents)))
     (when (package-desc-loaded-p descriptor)
       (handler-case
           (runtime-teardown descriptor)

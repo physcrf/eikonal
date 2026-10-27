@@ -64,7 +64,8 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 那一层（模式、命令、钩子、初始化/清理）是包的激活；一个包可以只提供主题，也可以带
 多个 ASDF 系统。安装与加载是两步。
 
-- 归档只支持本地目录：内置归档、用户归档、`EIKONAL_PACKAGE_ARCHIVE_PATH`；
+- 归档只支持本地目录：内置归档只含 `code/themes/`，另有用户归档与
+  `EIKONAL_PACKAGE_ARCHIVE_PATH`；
 - 核心内容样式：`eikonal.rich-text` 随 editor 加载，不是可安装包；
 - 包仓库与 `eikonal/` 并列：markdown/math/image/link/smex/eikon（六个都已迁移；
   link 行为仍在后续阶段）；`code/builtin-packages/` 已删除，核心不再随树带语言包；
@@ -95,6 +96,10 @@ REPL 里：
 make packages                            # 逐个跑同级包仓库的测试
 ./dev/build-package-archive.sh           # dist/archive/ + archive-contents.sexp
 ```
+
+推荐包集是 markdown/math/image/link/smex/eikon：`M-x install-recommended-packages`。
+加载会先递归满足 `:requires`（eikon → link/math/image）；卸载被依赖的包时拒绝，需显式
+`:force`。
 
 `M-x list-packages` 打开可标记包菜单：`i` 安装、`d` 删除、`U` 标记全部可升级、
 `u` 取消标记、`x` 执行、`g` 刷新、`RET` 描述、`q` 退出。启动自动加载用

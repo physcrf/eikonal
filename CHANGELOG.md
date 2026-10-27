@@ -6,6 +6,19 @@
 
 ## 2026-10-27
 
+- P3 包系统：内置归档、递归依赖、卸载保护与推荐包集。
+  - 内置归档只扫描 `code/themes/`；去掉 `code/builtin-packages/` 发现假设与
+    `builtin-package-directory` 的旧路径。
+  - 安装复制跳过 `.git/`、`_eikonal-fasl/`、`dist/`。
+  - `load-package` / `package-load` 先递归加载 `:requires`（eikon → link/math/image，
+    latex → ebib）；`:selected` 自动加载同样带出依赖。
+  - `package-unload` / `unload-package` 检查已加载依赖者，被依赖时拒绝，需 `:force`。
+  - 推荐包集 markdown/math/image/link/smex/eikon；`M-x install-recommended-packages`。
+  - 新增 `check-package-workspace`（六包发现/递归依赖/卸载保护），由 `make packages`
+    在包测试后调用；`check-packages` 覆盖复制跳过与推荐集。
+
+## 2026-10-27
+
 - rich-text 收口：help/chat/包列表/补全/状态行的内容样式统一到 face 表。
   - `eikonal.rich-text` 新增 `content-face-ink` / `content-face-background` /
     `content-face-text-style` / `content-face-underline-p`；UI 不再直接写内容
