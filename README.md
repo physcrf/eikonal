@@ -4,6 +4,9 @@
 主模式，按普通包（`eikonal-package.sexp` + ASDF）发布。源码来自核心的旧内置
 markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 
+状态：P5.2 表格边界已扩到 48 项（转义竖线、空单元格、首尾竖线、对齐、序列化转义、
+结构编辑区间）；测试见 `tests/check-markdown-table-edges.lisp`。
+
 ## 内容
 
 | 文件 | 作用 |
