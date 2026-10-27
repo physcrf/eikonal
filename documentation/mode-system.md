@@ -158,7 +158,7 @@ document surface（不再造 Cluffer 标签页）。
 **Markdown 结构编辑（Phase E）**：源码是 truth；解析出的块带 `:source-start` /
 `:source-end`，结构命令只替换当前块或选区的源码 span，再交给 `session-edit`。
 bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格
-先只识别（`check-markdown-structure` 验证 :TABLE 块），复杂单元格编辑未做。
+表格已支持识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），复杂表格结构不做。
 
 **主编辑区 ↔ document surface（Phase F）**：有文件或普通命名的 txt/md 经 `SHOW-BUFFER` / 打开文件时
 默认把主编辑区**当前窗格**换成 `document-surface-pane`（`:buffer` backend）；

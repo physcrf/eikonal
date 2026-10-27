@@ -336,6 +336,7 @@
 
   (:import-from #:eikonal.text.editing
                 #:point
+                #:move-cursor-to-line
                 #:mark
                 #:site
                 #:mark-active-p
@@ -508,6 +509,7 @@
    #:insert-characters
    #:refresh-current-pane
    #:point
+   #:move-cursor-to-line
    #:mark
    #:site
    #:mark-active-p

@@ -273,6 +273,88 @@
            (format nil "```~%~{~a~^~%~}~%```" lines))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 表格：只做识别 + 单元格编辑
+;;; ---------------------------------------------------------------------------
+
+(defun markdown-table-cell-ranges (line)
+  "LINE 里每个表格单元格的内容区间（相对行首，已去两端空白）。
+
+按 `|` 切；首尾没有 `|` 的行也按相邻 `|` 切。返回 ((start end) ...)，空单元
+给 start=end。
+"
+  (let ((pipes '())
+        (cells '()))
+    (loop for index below (length line)
+          when (char= (char line index) #\|)
+            do (push index pipes))
+    (setf pipes (nreverse pipes))
+    (loop for (left right) on pipes
+          while right
+          do (let* ((raw-start (1+ left))
+                    (raw-end right)
+                    (start (loop for i from raw-start below raw-end
+                                 while (member (char line i) '(#\Space #\Tab))
+                                 finally (return i)))
+                    (end (loop for i from (1- raw-end) downto start
+                               while (member (char line i) '(#\Space #\Tab))
+                               finally (return (1+ i)))))
+               (push (list start end) cells)))
+    (nreverse cells)))
+
+(defun markdown-table-cell-at-column (line column)
+  "LINE 的 COLUMN 落在第几个单元格；返回 (values index content-start content-end) 或 NIL。"
+  (let ((ranges (markdown-table-cell-ranges line)))
+    (loop for range in ranges
+          for index from 0
+          for (start end) = range
+          when (<= start column (max start end))
+            do (return (values index start end)))))
+
+(defun markdown-table-cell-at-point (buffer)
+  "当前光标所在的 (values block line cell-index start end)；不在表格里给 NIL。"
+  (let* ((line (current-line-number buffer))
+         (column (current-column buffer))
+         (text (markdown-line-text buffer line))
+         (block (markdown-block-at-line buffer line)))
+    (when (and block (eq (getf block :kind) :table))
+      (multiple-value-bind (index start end)
+          (markdown-table-cell-at-column text column)
+        (when index
+          (let ((line-start (markdown-line-start-offset
+                             (buffer-text buffer) line)))
+            (values block line index
+                    (+ line-start start) (+ line-start end))))))))
+
+(defun markdown-set-table-cell (buffer line index new-text)
+  "把 LINE 第 INDEX 个单元格的内容换成 NEW-TEXT，只改这一小段源码。"
+  (let* ((text (markdown-line-text buffer line))
+         (ranges (markdown-table-cell-ranges text))
+         (range (nth index ranges)))
+    (unless range
+      (error "表格第 ~a 行没有第 ~a 个单元格。" (1+ line) (1+ index)))
+    (destructuring-bind (start end) range
+      (let ((line-start (markdown-line-start-offset
+                         (buffer-text buffer) line)))
+        (markdown-replace-offsets buffer (+ line-start start)
+                                  (+ line-start end)
+                                  new-text)
+        (values index new-text)))))
+
+(defun markdown-table-move-cell (buffer delta)
+  "把光标移到当前表格的上/下一个单元格。"
+  (multiple-value-bind (block line index start end)
+      (markdown-table-cell-at-point buffer)
+    (when block
+      (let* ((text (markdown-line-text buffer line))
+             (ranges (markdown-table-cell-ranges text))
+             (next (mod (+ index delta) (length ranges)))
+             (range (nth next ranges)))
+        (destructuring-bind (next-start next-end) range
+          (declare (ignore next-end))
+          (move-cursor-to-line (point buffer) line next-start)
+          next)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 链接
 ;;; ---------------------------------------------------------------------------
 
@@ -385,6 +467,34 @@
           (eikonal.esclados.minibuffer:display-message "链接已插入"))
         (eikonal.esclados.minibuffer:display-message "取消"))))
 
+(define-markdown-structure-command markdown-table-edit-cell ()
+  (multiple-value-bind (block line index start end)
+      (markdown-table-cell-at-point buffer)
+    (declare (ignore block start end))
+    (if (null block)
+        (eikonal.esclados.minibuffer:display-message "光标不在表格里")
+        (let* ((frame eikonal.clim:*application-frame*)
+               (current (subseq (buffer-text buffer) start end))
+               (new (read-minibuffer-line
+                     (eikonal.clim:frame-standard-input frame)
+                     (format nil "Cell ~a: " (1+ index))
+                     :default current)))
+          (if new
+              (progn
+                (markdown-set-table-cell buffer line index new)
+                (eikonal.esclados.minibuffer:display-message "单元格已更新"))
+              (eikonal.esclados.minibuffer:display-message "取消"))))))
+
+(define-markdown-structure-command markdown-table-next-cell ()
+  (if (markdown-table-move-cell buffer 1)
+      (eikonal.esclados.minibuffer:display-message "下一个单元格")
+      (eikonal.esclados.minibuffer:display-message "光标不在表格里")))
+
+(define-markdown-structure-command markdown-table-previous-cell ()
+  (if (markdown-table-move-cell buffer -1)
+      (eikonal.esclados.minibuffer:display-message "上一个单元格")
+      (eikonal.esclados.minibuffer:display-message "光标不在表格里")))
+
 ;;; 按键：C-c 前缀留给 Markdown 结构命令；原有的 C-c C-p / C-c C-n / C-c C-t 不动。
 (bind-key 'markdown-table '((#\c :control) (#\b :control)) 'markdown-bold)
 (bind-key 'markdown-table '((#\c :control) (#\i :control)) 'markdown-italic)
@@ -393,5 +503,6 @@
 (bind-key 'markdown-table '((#\c :control) (#\q :control)) 'markdown-toggle-quote)
 (bind-key 'markdown-table '((#\c :control) (#\f :control)) 'markdown-toggle-fence)
 (bind-key 'markdown-table '((#\c :control) (#\l :control)) 'markdown-insert-link)
+(bind-key 'markdown-table '((#\c :control) (#\e :control)) 'markdown-table-edit-cell)
 (bind-key 'markdown-table '((#\c :control) (#\< :meta)) 'markdown-promote-heading)
 (bind-key 'markdown-table '((#\c :control) (#\> :meta)) 'markdown-demote-heading)

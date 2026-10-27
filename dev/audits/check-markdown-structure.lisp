@@ -209,7 +209,33 @@
   (check "表格被解析成 :TABLE 块"
          (eq (getf block :kind) :table))
   (check "表格保留源文本"
-         (string= (getf block :source) (string-right-trim '(#\Newline) source))))
+         (string= (getf block :source) (string-right-trim '(#\Newline) source)))
+  ;; 单元格编辑：只替换那一个单元格的内容。
+  (move-to buffer 2 6)
+  (multiple-value-bind (block line index start end)
+      (eikonal.markdown::markdown-table-cell-at-point buffer)
+    (declare (ignore block))
+    (check "光标定位到第二行第二列单元格"
+           (and block (= line 2) (= index 1) (= start 30) (= end 31))
+           (format nil "line=~a index=~a start=~a end=~a"
+                   line index start end)))
+  (eikonal.markdown::markdown-set-table-cell buffer 2 1 "new")
+  (check "表格单元格编辑只改单元格内容"
+         (string= (text-of buffer)
+                  (format nil "| a | b |~%| --- | --- |~%| 1 | new |~%"))
+         (format nil "~s" (text-of buffer)))
+  ;; 单元格间移动。
+  (move-to buffer 2 6)
+  (eikonal.markdown::markdown-table-move-cell buffer -1)
+  (check "上一个单元格把光标移到第一列"
+         (= (eikonal.cluffer:cursor-position
+             (eikonal.api:point buffer))
+            2))
+  (eikonal.markdown::markdown-table-move-cell buffer 1)
+  (check "下一个单元格把光标移回第二列"
+         (= (eikonal.cluffer:cursor-position
+             (eikonal.api:point buffer))
+            6)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 未碰到的区域逐字不变（整体对照）

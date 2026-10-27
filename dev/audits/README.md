@@ -98,7 +98,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |
 | `check-markdown` | Markdown 模式、文件类型、行内标记、codec |
-| `check-markdown-structure` | Markdown 结构编辑：bold/italic/code、标题、列表/任务、引用、围栏、链接；源码 span 与未编辑区逐字不变 |
+| `check-markdown-structure` | Markdown 结构编辑：bold/italic/code、标题、列表/任务、引用、围栏、链接；源码 span 与未编辑区逐字不变、表格单元格编辑 |
 | `check-math-forms` | 数学形式表、盒几何、矩阵分隔符 |
 | `check-kill-ring` | 全局 fragment 环、来源、跨缓冲区粘贴 |
 | `check-chat-markdown` | Markdown 解析/序列化/round-trip |
