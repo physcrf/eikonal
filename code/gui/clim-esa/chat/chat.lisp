@@ -408,12 +408,21 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
             (ignore-errors (eikonal.clim:sheet-disown-child scroller pane)))
           (ignore-errors (eikonal.clim:sheet-adopt-child scroller old))
           (setf (frame-chat-transcript-surface-active-p frame) nil)
+          (when (frame-chat-transcript-surface-old-command-table frame)
+            (setf (eikonal.clim:frame-command-table frame)
+                  (frame-chat-transcript-surface-old-command-table frame)))
           (ignore-errors (eikonal.clim:redisplay-frame-pane frame scroller :force-p t))
           nil)
         (let ((surface (or pane (make-chat-transcript-surface frame))))
           (ignore-errors (eikonal.clim:sheet-disown-child scroller old))
           (ignore-errors (eikonal.clim:sheet-adopt-child scroller surface))
-          (setf (frame-chat-transcript-surface-active-p frame) t
+          (setf (frame-chat-transcript-surface-old-command-table frame)
+                (eikonal.clim:frame-command-table frame)
+                (eikonal.clim:frame-command-table frame)
+                (or (ignore-errors
+                      (eikonal.clim:find-command-table 'document-surface-table))
+                    (eikonal.clim:frame-command-table frame))
+                (frame-chat-transcript-surface-active-p frame) t
                 (frame-chat-transcript-surface-pane frame) surface)
           (chat-transcript-surface-refresh frame)
           (ignore-errors (eikonal.clim:redisplay-frame-pane frame scroller :force-p t))

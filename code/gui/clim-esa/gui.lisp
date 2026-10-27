@@ -430,6 +430,8 @@ scroller，父级永远是 viewport。"
                                      :initform nil)
    (chat-transcript-surface-active-p :accessor frame-chat-transcript-surface-active-p
                                       :initform nil)
+   (chat-transcript-surface-old-command-table
+    :accessor frame-chat-transcript-surface-old-command-table :initform nil)
    (ai-status-bar :accessor frame-ai-status-bar :initform nil
                   :documentation "窗口顶上那条 AI 状态栏窗格（见 AI-STATUS-BAR.LISP）。")
    (chat-status :accessor frame-chat-status :initform nil
@@ -1078,6 +1080,11 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                   (eikonal.clim.view (eikonal.clim:stream-default-view pane))
                   (eikonal.view (eikonal.view eikonal.clim.view)))
              (command-table eikonal.view))))
+      ((frame-chat-transcript-surface-active-p frame)
+       (or (ignore-errors
+            (eikonal.clim:find-command-table 'document-surface-table))
+           (ignore-errors
+            (eikonal.clim:find-command-table 'chat-transcript-table))))
       ((frame-chat-transcript-active frame)
        (or (ignore-errors
             (eikonal.clim:find-command-table 'chat-transcript-table))

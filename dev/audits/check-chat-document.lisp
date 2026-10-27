@@ -350,7 +350,11 @@
   (check "主聊天 surface 拿到聊天 document"
          (search "surface bridge"
                  (eikonal.document:document-plain-text
-                  (eikonal.base:session-document session)))))
+                  (eikonal.base:session-document session))))
+  (setf (eikonal.editor.base::frame-chat-transcript-surface-active-p frame) t)
+  (check "主聊天 surface 激活时查 document-surface-table"
+         (eq (eikonal.esclados.frame:find-applicable-command-table frame)
+             (eikonal.clim:find-command-table 'eikonal.editor.base::document-surface-table))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
