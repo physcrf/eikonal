@@ -279,27 +279,9 @@
 (defun markdown-table-cell-ranges (line)
   "LINE 里每个表格单元格的内容区间（相对行首，已去两端空白）。
 
-按 `|` 切；首尾没有 `|` 的行也按相邻 `|` 切。返回 ((start end) ...)，空单元
-给 start=end。
-"
-  (let ((pipes '())
-        (cells '()))
-    (loop for index below (length line)
-          when (char= (char line index) #\|)
-            do (push index pipes))
-    (setf pipes (nreverse pipes))
-    (loop for (left right) on pipes
-          while right
-          do (let* ((raw-start (1+ left))
-                    (raw-end right)
-                    (start (loop for i from raw-start below raw-end
-                                 while (member (char line i) '(#\Space #\Tab))
-                                 finally (return i)))
-                    (end (loop for i from (1- raw-end) downto start
-                               while (member (char line i) '(#\Space #\Tab))
-                               finally (return (1+ i)))))
-               (push (list start end) cells)))
-    (nreverse cells)))
+与解析层共用 `MARKDOWN-TABLE-CELL-RANGES-IN-LINE`：首尾竖线可有可无，转义
+`\|` 不切开，空单元给 start=end。"
+  (markdown-table-cell-ranges-in-line line))
 
 (defun markdown-table-cell-at-column (line column)
   "LINE 的 COLUMN 落在第几个单元格；返回 (values index content-start content-end) 或 NIL。"

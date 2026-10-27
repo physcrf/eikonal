@@ -378,27 +378,72 @@
               (string-left-trim '(#\Space #\Tab)
                                 (subseq string (+ digits 2)))))))
 
-(defun markdown-md-table-cells (line)
-  "如果 LINE 是表格行（有 `|`），返回去掉首尾竖线、按 `|` 切开的单元格；否则 NIL。
+(defun markdown-table-cell-ranges-in-line (line)
+  "LINE 的表格单元格内容区间 ((start end) ...)；跳过转义竖线 `\|`。
 
-不处理转义竖线 / 单元格里的竖线（现有 Markdown 解析层也没有做）；表格单元格里的行内标记
-先当纯文本，渲染层不做富文本 —— 表格先对齐行列，再谈单元格里的粗体 / 代码。"
+首尾竖线可有可无；空单元格给 start=end（都指向该格内容起点）。这个函数同时给
+解析层（只要文本）和结构编辑层（要源码偏移）用，避免两套切法漂移。"
+  (let* ((length (length line))
+         (first-pipe (and (plusp length) (char= (char line 0) #\|)))
+         (last-pipe (and (plusp length)
+                         (char= (char line (1- length)) #\|)))
+         (start (if first-pipe 1 0))
+         (end (if last-pipe (1- length) length))
+         (ranges '())
+         (cell-start start)
+         (index start))
+    (labels ((push-cell (raw-start raw-end)
+               (let* ((lower (loop for i from raw-start below raw-end
+                                  while (member (char line i) '(#\Space #\Tab))
+                                  finally (return i)))
+                     (upper (loop for i from (1- raw-end) downto lower
+                                  while (and (>= i lower)
+                                             (member (char line i)
+                                                     '(#\Space #\Tab)))
+                                  finally (return (1+ i)))))
+                 (push (list lower (max lower upper)) ranges))))
+      (loop while (< index end)
+            do (let ((char (char line index)))
+                 (cond
+                   ((and (char= char #\\) (< (1+ index) end))
+                    (incf index 2))
+                   ((char= char #\|)
+                    (push-cell cell-start index)
+                    (setf cell-start (1+ index))
+                    (incf index))
+                   (t (incf index))))
+            finally (push-cell cell-start end)))
+    (nreverse ranges)))
+
+(defun markdown-md-unescape-table-cell (text)
+  "去掉表格单元格里的 Markdown 转义：`\\|` → `|`，`\\\\` → `\\`。"
+  (with-output-to-string (out)
+    (loop with index = 0
+          while (< index (length text))
+          for char = (char text index)
+          do (cond
+               ((and (char= char #\\)
+                     (< (1+ index) (length text))
+                     (member (char text (1+ index)) '(#\| #\\)))
+                (write-char (char text (1+ index)) out)
+                (incf index 2))
+               (t (write-char char out)
+                  (incf index))))))
+
+(defun markdown-md-table-cells (line)
+  "如果 LINE 是表格行（有未转义的 `|`），返回按 `|` 切开的单元格；否则 NIL。
+
+转义竖线 `\|` 留在单元格文本里，不切开；表格单元格里的行内标记先当纯文本。"
   (let ((trimmed (markdown-md-trim line)))
-    (when (and (plusp (length trimmed)) (find #\| trimmed))
-      (let* ((start (if (char= (char trimmed 0) #\|) 1 0))
-             (end (if (and (> (length trimmed) start)
-                           (char= (char trimmed (1- (length trimmed))) #\|))
-                      (1- (length trimmed))
-                      (length trimmed)))
-             (body (subseq trimmed start end)))
-        (let ((cells '())
-              (from 0))
-          (loop
-            for bar = (position #\| body :start from)
-            do (push (markdown-md-trim (subseq body from (or bar (length body)))) cells)
-            while bar
-            do (setf from (1+ bar)))
-          (nreverse cells))))))
+    (when (and (plusp (length trimmed))
+               (some (lambda (char) (char= char #\|)) trimmed))
+      (let ((ranges (markdown-table-cell-ranges-in-line trimmed)))
+        (when ranges
+          (mapcar (lambda (range)
+                    (markdown-md-unescape-table-cell
+                     (markdown-md-trim
+                      (subseq trimmed (first range) (second range)))))
+                  ranges))))))
 
 (defun markdown-md-table-align (cell)
   "分隔行里的一个单元格 `---` / `:---` / `---:` / `:---:` → :LEFT / :RIGHT / :CENTER。
@@ -785,8 +830,20 @@ wrappers instead of canonical markers."
       (write-string (markdown-md-serialize-run run :preserve-source preserve-source)
                     out))))
 
+(defun markdown-md-escape-table-cell (text)
+  (with-output-to-string (out)
+    (loop for index below (length text)
+          for char = (char text index)
+          do (cond
+               ((and (char= char #\|)
+                     (or (zerop index)
+                         (not (char= (char text (1- index)) #\\))))
+                (write-string "\\|" out))
+               (t (write-char char out))))))
+
 (defun markdown-md-table-row (cells)
-  (format nil "| ~{~a~^ | ~} |" cells))
+  (format nil "| ~{~a~^ | ~} |"
+          (mapcar #'markdown-md-escape-table-cell cells)))
 
 (defun markdown-md-table-separator (aligns)
   (format nil "| ~{~a~^ | ~} |"
