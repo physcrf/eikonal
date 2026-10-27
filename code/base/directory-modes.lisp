@@ -85,7 +85,12 @@
 LINES 是文件前缀（给 shebang 用）；不给就现读。目录本身不找，返回 NIL。"
   (when (uiop:directory-exists-p pathname)
     (return-from find-directory-mode-for-pathname nil))
-  (let* ((pathname (pathname pathname))
+  ;; 相对路径的 parent 会变成 (:relative :back :back …)，无限向上；先按当前
+  ;; 工作目录锚成绝对路径，既符合“从文件所在目录往上找”的语义，也避免死循环。
+  (let* ((pathname (let ((pathname (pathname pathname)))
+                   (if (uiop:absolute-pathname-p pathname)
+                       pathname
+                       (merge-pathnames pathname (uiop:getcwd)))))
          (name (file-namestring pathname))
          (lines (or lines (%file-prefix-lines pathname)))
          (directory (uiop:pathname-directory-pathname pathname)))
