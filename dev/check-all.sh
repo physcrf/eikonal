@@ -68,6 +68,7 @@ if [ "$full" = 1 ]; then
         --load check-document-capabilities.lisp
     run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp
     run_audit foreign-objects sbcl --non-interactive --load check-foreign-objects.lisp
+    run_audit link-open sbcl --non-interactive --load check-link-open.lisp
     run_audit rich-text-closure sbcl --non-interactive \
         --load check-rich-text-closure.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp

@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-27。72 个 `check-*.lisp`，全部进 `--full`。每个脚本只加载需要
+> 2026-10-27。74 个 `check-*.lisp`，其中 73 个进 `--full`（`check-package-workspace` 由 `make packages` 调用）。每个脚本只加载需要
 > 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
 > 已 gitignore。`check-formula-*` / `check-image-object` / `check-markdown*` /
 > `check-math-*` 已迁到各自包仓库，核心副本已删除。
@@ -22,7 +22,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（72 个脚本；全部进 `--full`）
+## 审计索引（74 个脚本；73 个进 `--full`）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -31,6 +31,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
 | `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、核心不注册具体后缀 |
 | `check-rich-text-closure` | help/chat/包列表/补全的内容样式只经 rich-text face；无第二套 `:face`/`:ink`/`:text-style` 表 |
+| `check-link-open` | open-link 分派、默认复制、钩子只收字符串、坏 scheme、link-object target |
 | `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
 | `check-document-layout` | document 节点布局：文本框/对象框/块框、像素 ↔ 节点位置 |
 | `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |

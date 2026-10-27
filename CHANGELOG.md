@@ -6,6 +6,23 @@
 
 ## 2026-10-27
 
+- P4 link 行为 P0–P3：统一打开入口、surface/聊天命中、链接编辑与导航。
+  - 新增 `eikonal.editor.base:open-link` / `open-link-externally` /
+    `link-value-at-position`；`document-window-open-link` 改为兼容包装。
+    默认复制到 kill ring；钩子只收字符串；外部打开只接受 http/https/mailto 或存在文件。
+  - `document-layout-link-at` / `document-surface-link-at`：文本框 `:LINK` 与
+    link-object 共用一套命中；只读 surface/聊天点击即打开，可编辑仍放光标；
+    `C-c C-o` 在 document surface / 主编辑区 / 聊天 surface 打开。
+  - link-object 绘制与 renderer 链接色走 `link` face；`inline-object-click` 只读打开，
+    可编辑提示 `C-c C-o`。
+  - `.eik`/eikon：`edit-link-object` + `M-x eikon-edit-object` 改 label/URL/title，
+    作为 document 对象编辑进事务；eikon 的 open-link 方法覆盖链接/嵌入文档/公式/图片。
+  - link 包新增 `M-n`/`M-p` next/previous 导航（按节点顺序，每窗 view state），
+    以及每窗后退/前进历史（`M-x link-back` / `link-forward`；`*link-opened-hook*`）。
+  - 新增 `check-link-open`（核心 8 项）与 link 包 `check-link-open`（8 项）。
+
+## 2026-10-27
+
 - P5.1B/1C 聊天 surface：主聊天转录区只剩只读 document surface。
   - 删除 `M-x toggle-chat-transcript-surface` 用户桥；有会话后自动启用 surface，
     不再提供切回旧自绘窗格的入口。

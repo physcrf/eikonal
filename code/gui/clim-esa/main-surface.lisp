@@ -159,6 +159,9 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 (eikonal.clim:define-command-table main-document-surface-table
   :inherit-from (document-editor))
 
+(bind-key 'main-document-surface-table '((#\c :control) (#\o :control))
+          'com-document-surface-open-link)
+
 (defmethod document-surface-pane-of-frame ((frame eikonal))
   (frame-main-surface-pane frame))
 

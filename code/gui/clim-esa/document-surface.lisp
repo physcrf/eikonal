@@ -494,6 +494,16 @@
               (document-layout-box-object box)
               (document-layout-box-node-index box)))))
 
+(defun document-surface-link-at (pane x y)
+  "PANE 上 (X, Y) 的链接目标；没有给 NIL。"
+  (let* ((session (document-surface-session pane))
+         (layout (and session (document-surface-layout pane)))
+         (state (and session (base:session-view-state session))))
+    (when (and layout state)
+      (let ((content-y (- y (- +document-surface-inset+
+                               (base:view-state-scroll state)))))
+        (document-layout-link-at layout x content-y)))))
+
 (defun document-surface-object-editable-p (pane node)
   "对象 NODE 是否可以在 PANE 里进入编辑（mode 同时允许 object.edit 与节点能力）。"
   (let ((session (document-surface-session pane)))
@@ -516,6 +526,13 @@
       (let* ((scroll (base:view-state-scroll state))
              (draw-y (- +document-surface-inset+ scroll))
              (content-y (- y draw-y)))
+        ;; 只读视图点链接直接打开；可编辑视图仍放光标/选对象，打开走 C-c C-o。
+        (when (base:session-read-only-p session)
+          (let ((link (document-layout-link-at layout x content-y)))
+            (when link
+              (open-link link)
+              (document-surface-refresh (eikonal.clim:pane-frame pane))
+              (return-from document-surface-click t))))
         (multiple-value-bind (box object index)
             (document-surface-object-box-at-pixel layout x content-y)
           (declare (ignore object))
@@ -631,6 +648,27 @@
 
 (eikonal.clim:define-command-table document-surface-table
   :inherit-from nil)
+
+(defun document-surface-open-link-at-point (&optional (pane (document-surface-current-pane)))
+  "打开 PANE 光标处的链接/对象；没有 pane 或没有链接给 NIL。"
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (caret (and session (base:view-state-caret (base:session-view-state session)))))
+    (when (and document caret)
+      (let ((link (link-value-at-position document caret)))
+        (if link
+            (progn (open-link link) t)
+            (progn (mini:display-message "光标处没有链接。") nil))))))
+
+(define-internal-command (com-document-surface-open-link
+                          :name "Open link at point"
+                          :command-table document-surface-table)
+    ()
+  "打开光标处的链接/对象。"
+  (document-surface-open-link-at-point))
+
+(bind-key 'document-surface-table '((#\c :control) (#\o :control))
+          'com-document-surface-open-link)
 
 (defun document-surface-command-table-designator (pane)
   (if (document-surface-editable-p pane)

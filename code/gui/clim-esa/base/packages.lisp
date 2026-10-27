@@ -137,6 +137,11 @@
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*
+   #:*link-opened-hook*
+   #:open-link
+   #:open-link-externally
+   #:open-link-at-position
+   #:link-value-at-position
    ;; Read one free-form line: for package commands that ask for an argument
    ;; (see CHAT-INPUT.LISP).
    #:read-minibuffer-line

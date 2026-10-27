@@ -37,6 +37,7 @@
                ;; 字体层的 FreeType 逐字退回在这里定「用哪一份」，见 cjk-font.lisp。
                (:file "cjk-font")
                (:file "inline-object")
+               (:file "link")
                (:file "document")
                ;; 节点渲染注册表：text-run / line-break / inline-object / block 的
                ;; 度量与绘制，以及从一个 document 直接画（见 RENDERER.LISP）。

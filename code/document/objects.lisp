@@ -166,6 +166,12 @@ packages add their own (:LINK comes from eikonal.link) with a method here.")
 ;;; placeholder label) specialises this instead, so the core never has to know
 ;;; the concrete classes.
 
+(defgeneric document-object-link-target (object)
+  (:documentation
+   "OBJECT 作为链接时的可打开目标（URL/字符串）；不是链接就给 NIL。核心不知道
+link 包，具体类由 eikonal.link 特化。")
+  (:method ((object t)) nil))
+
 (defgeneric document-object-plain-text (object)
   (:documentation
    "The textual projection of a document OBJECT (no characters for most objects).

@@ -207,6 +207,7 @@
                 #:foreign-object-arguments
                 #:document-object-kind
                 #:document-object-plain-text
+                #:document-object-link-target
                 #:builtin-document-object-kind-p
                 #:document-object-kind-registered-p
                 #:document-object-kind-package
@@ -334,6 +335,10 @@
                 #:buffer-line-string
                 #:buffer-file
                 #:*open-link-function*
+                #:*link-opened-hook*
+                #:open-link
+                #:open-link-externally
+                #:open-link-at-position
                 #:insert-document
                 ;; 行内对象与文档插入（v2，插件边界）：对象插件只需要这些，
                 ;; 不需要 EIKONAL.EDITOR.BASE 内部符号。
@@ -573,6 +578,10 @@
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*
+   #:*link-opened-hook*
+   #:open-link
+   #:open-link-externally
+   #:open-link-at-position
 
    ;; 视图
    #:view
@@ -672,6 +681,7 @@
    #:foreign-object-arguments
    #:document-object-kind
    #:document-object-plain-text
+   #:document-object-link-target
    #:document-object-kind-registered-p
    #:document-object-kind-package
    #:register-document-object-kind

@@ -1,6 +1,6 @@
 # 链接系统（打开 / 跟随 / 编辑）设计与规划
 
-> 状态：design；最后核对：2026-10-27。
+> 状态：P0–P4 已落地（打开/命中/编辑/导航/历史/主题）；最后核对：2026-10-27。
 > 本文是链接系统的规划稿：现状、缺口、目标行为、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 > 相邻设计见 [document-model.md](document-model.md)（`link-object`）、
@@ -10,7 +10,7 @@
 > `:link` kind 与渲染/查询/每窗状态已迁入 `eikonal.link`；`eikonal.api` 不再导出 link。
 > 没有加载 link 包时 `.eik` 把链接构造形式落成通用 `:foreign` 占位对象，页面照常
 > 打开、保存时逐字写回原始形式；旧 `(eikonal.document:make-link ...)` 由核心兼容入口
-> 转发。行为 P0–P4 仍未实现，**本文 §1 的交互矩阵仍是迁移后的现状基线**。
+> 转发。行为 P0–P4 已实现；§1.2 的交互矩阵保留为迁移前基线，最新能力以 status 为准。
 > 迁移边界见 [package-migration.md](package-migration.md) §6。
 
 ## 0. 一句话
@@ -259,13 +259,13 @@
 
 ## 7. 验收清单
 
-- [ ] `open-link` 是唯一打开入口，`document-window-open-link` 只是包装。
-- [ ] 只读视图点链接打开；可编辑视图点链接放光标，`C-c C-o` 打开。
-- [ ] 聊天（新旧两种视图）、帮助只读 session、document 窗口、`.eik` surface 的
+- [x] `open-link` 是唯一打开入口，`document-window-open-link` 只是包装。
+- [x] 只读视图点链接打开；可编辑视图点链接放光标，`C-c C-o` 打开。
+- [x] 聊天（新旧两种视图）、帮助只读 session、document 窗口、`.eik` surface 的
       链接行为一致。
-- [ ] 默认复制到 kill ring；显式配置 `*open-link-function*` 才外部打开。
-- [ ] `.eik` 能插入/编辑链接对象，撤销、变脏、保存正确。
-- [ ] 链接颜色/下划线跟随 `link` face，主题切换生效。
+- [x] 默认复制到 kill ring；显式配置 `*open-link-function*` 才外部打开。
+- [x] `.eik` 能插入/编辑链接对象，撤销、变脏、保存正确。
+- [x] 链接颜色/下划线跟随 `link` face，主题切换生效。
 - [ ] `make check`、`make audit`、`make workspace` 全过；新审计进 `--full`。
 - [ ] [status.md](status.md)、[architecture.md](architecture.md)、
       [theme.md](theme.md) 的表述与实现一致。

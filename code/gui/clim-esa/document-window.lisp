@@ -310,33 +310,34 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 (tbl:set-key 'show-document-window 'global-table
              '((#\c :control) (#\v :control)))
 
-(defvar *open-link-function* nil
-  "If non-NIL, called with a link URL when a document-window link is clicked.
-Otherwise the link is copied to the kill ring.")
-
 (defun document-window-open-link (link)
-  "Open LINK: jump to a kill origin, run *OPEN-LINK-FUNCTION*, or copy it.
-
-A kill-ring entry can put a KILL-RING-ORIGIN object in a text run's :LINK
-attribute (see KILL-RING-VIEW.LISP); that object is not a URL, so it is
-dispatched to the GUI's OPEN-KILL-RING-ORIGIN instead of the string handler."
-  (cond ((typep link 'base:kill-ring-origin)
-         (base:open-kill-ring-origin link))
-        (*open-link-function*
-         (funcall *open-link-function* link))
-        (t
-         (base:kill-ring-push link)
-         (mini:display-message "链接已复制：~a" link)))
-  link)
+  "兼容包装：document 窗口的链接交给统一的 OPEN-LINK。"
+  (open-link link))
 
 (defun document-window-link-at (pane x y)
-  "The link under (X, Y) in PANE's last drawn text boxes, or NIL."
-  (loop for box in (document-window-pane-text-boxes pane)
-        for (message start end box-x box-y width height line text link) = box
-        when (and link
-                  (<= box-x x (+ box-x width))
-                  (<= box-y y (+ box-y height)))
-          return link))
+  "The link under (X, Y) in PANE: text box :LINK or a link object via layout."
+  (or (loop for box in (document-window-pane-text-boxes pane)
+            for (message start end box-x box-y width height line text link) = box
+            when (and link
+                      (<= box-x x (+ box-x width))
+                      (<= box-y y (+ box-y height)))
+              return link)
+      ;; 对象框没有进 TEXT-BOXES；用同一套 layout 命中补上 link-object。
+      (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+             (source (and frame (document-window-current-source frame)))
+             (pane-width (ignore-errors
+                          (round (eikonal.clim:bounding-rectangle-width pane))))
+             (wrap-width (and pane-width
+                              (> pane-width (* 2 +document-window-inset+))
+                              (- pane-width (* 2 +document-window-inset+)))))
+        (when source
+          (document-layout-link-at
+           (eikonal.editor.base:layout-document
+            source pane
+            :x +document-window-inset+
+            :y (- +document-window-inset+ (document-window-pane-scroll pane))
+            :width wrap-width)
+           x y)))))
 
 (defmethod eikonal.clim:handle-event
     ((pane document-window-pane)

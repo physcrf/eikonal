@@ -293,6 +293,30 @@ A block is atomic and answers its own node index with offset 0."
       (:block
        (values (document-layout-box-node-index box) 0)))))
 
+(defun document-layout-link-at (layout x y)
+  "LAYOUT 坐标 (X, Y) 下的链接：text box 的 :LINK，或 :LINK 对象的 target。
+
+纯函数；surface/聊天/document 窗口的命中都从这里读，不再各写一套。"
+  (let ((box (find-if
+              (lambda (box)
+                (and (<= (document-layout-box-x box) x)
+                     (< x (+ (document-layout-box-x box)
+                             (document-layout-box-width box)))
+                     (<= (document-layout-box-y box) y)
+                     (< y (+ (document-layout-box-y box)
+                             (document-layout-box-ascent box)
+                             (document-layout-box-descent box)))))
+              (document-layout-boxes layout))))
+    (when box
+      (case (document-layout-box-kind box)
+        (:text
+         (getf (document-layout-box-context box) :link))
+        (:object
+         (let ((object (document-layout-box-object box)))
+           (and (eq (eikonal.document:document-object-kind object) :link)
+                (eikonal.document:document-object-link-target object))))
+        (t nil)))))
+
 (defun document-layout-position-pixels (layout node-index offset &optional stream)
   "Where the caret at (NODE-INDEX, OFFSET) is, as (values X Y ASCENT DESCENT).
 

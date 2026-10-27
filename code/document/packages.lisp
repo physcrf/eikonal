@@ -39,6 +39,7 @@
    #:foreign-object-arguments
    #:document-object-kind
    #:document-object-plain-text
+   #:document-object-link-target
    #:builtin-document-object-kind-p
    #:document-object-kind-registered-p
    #:document-object-kind-package

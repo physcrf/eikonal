@@ -1,0 +1,125 @@
+;;; 链接的打开入口：一个 open-link，按值分派；document 窗口只是兼容包装。
+;;;
+;;; 不加载 eikonal.link：link-object 的目标由核心泛函
+;;; DOCUMENT-OBJECT-LINK-TARGET 提供（link 包特化），所以核心/聊天没有 link 包也能
+;;; 编译、打开普通字符串链接。
+(cl:in-package #:eikonal.editor.base)
+
+(defvar *link-opened-hook* nil
+  "成功打开一个字符串链接后调用，参数是 URL；包用它记每窗历史。")
+
+(defvar *open-link-function* nil
+  "If non-NIL, called with a link URL when a link is opened.
+Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
+
+(defun link-ink ()
+  "链接前景色：link face，没有主题时回退 +blue+。"
+  (or (ignore-errors (theme:face-ink :link :foreground nil))
+      eikonal.clim:+blue+))
+
+(defun %link-url-scheme (url)
+  (let ((colon (position #\: url)))
+    (and colon
+         (plusp colon)
+         (every (lambda (character)
+                  (or (alphanumericp character)
+                      (member character '(#\+ #\- #\.) :test #'char=)))
+                (subseq url 0 colon))
+         (string-downcase (subseq url 0 colon)))))
+
+(defun %open-program-command (url)
+  (cond ((uiop:os-windows-p)
+         (list "cmd" "/c" "start" "" url))
+        ((search "darwin" (or (uiop:getenv "OSTYPE") "") :test #'char-equal)
+         (list "open" url))
+        (t (list "xdg-open" url))))
+
+(defun open-link-externally (url)
+  "用系统打开器打开 URL；只接受 http/https/mailto 或存在的本地文件。
+
+默认不启用：用户在 init 文件里 `(setf *open-link-function* #'open-link-externally)`。
+启动失败返回 NIL 并提示，不抛到命令循环。"
+  (let* ((url (princ-to-string url))
+         (scheme (%link-url-scheme url))
+         (file-p (and (null scheme) (probe-file url))))
+    (cond
+      ((and scheme (member scheme '("http" "https" "mailto") :test #'string=))
+       (handler-case
+           (progn
+             (uiop:run-program (%open-program-command url)
+                               :output nil :error-output nil
+                               :ignore-error-status t)
+             t)
+         (error (condition)
+           (mini:display-message "外部打开失败：~a" condition)
+           nil)))
+      (file-p
+       (handler-case
+           (progn
+             (uiop:run-program (%open-program-command (namestring file-p))
+                               :output nil :error-output nil
+                               :ignore-error-status t)
+             t)
+         (error (condition)
+           (mini:display-message "外部打开失败：~a" condition)
+           nil)))
+      (scheme
+       (mini:display-message "不支持的链接 scheme：~a" scheme)
+       nil)
+      (t
+       (mini:display-message "不是可打开的链接：~a" url)
+       nil))))
+
+(defgeneric open-link (link)
+  (:documentation
+   "打开 LINK：字符串按策略、kill-ring-origin 跳回来源、文档对象按种类分派。
+
+默认复制到 kill ring；只有 `*OPEN-LINK-FUNCTION*` 非空时才调用它（它只收字符串）。
+帮助链接的 presentation 由 HELP-FOLLOW 处理，不经过这里；包可以给新对象类型加
+方法（eikon 的嵌入文档/公式就是这样接进来的）。"))
+
+(defmethod open-link ((link string))
+  "字符串链接：钩子优先，否则复制到 kill ring。"
+  (cond
+    ((functionp *open-link-function*)
+     (funcall *open-link-function* link)
+     t)
+    (t
+     (base:kill-ring-push link)
+     (when (functionp *link-opened-hook*)
+       (ignore-errors (funcall *link-opened-hook* link)))
+     (mini:display-message "链接已复制：~a" link)
+     t)))
+
+(defmethod open-link ((link base:kill-ring-origin))
+  (base:open-kill-ring-origin link)
+  t)
+
+(defmethod open-link ((link t))
+  "文档对象：`:link` 取 target 再递归；其他对象由包给方法或报一条消息。"
+  (let ((target (eikonal.document:document-object-link-target link)))
+    (cond
+      (target (open-link target))
+      ((eq (eikonal.document:document-object-kind link) :link)
+       (mini:display-message "链接没有目标。")
+       nil)
+      (t
+       (mini:display-message "不知道怎么打开这个对象：~a" (type-of link))
+       nil))))
+
+(defun link-value-at-position (document position)
+  "DOCUMENT 的 POSITION 处的链接：text-run 取 :LINK，行内对象给对象本身。"
+  (let ((index (eikonal.document:document-position-index position)))
+    (when (< -1 index (eikonal.document:document-node-count document))
+      (let ((node (eikonal.document:document-node-at document index)))
+        (case (eikonal.document:node-kind node)
+          (:inline-object
+           (eikonal.document:node-object node))
+          (:text
+           (getf (eikonal.document:node-attributes node) :link))
+          (t nil))))))
+
+(defun open-link-at-position (document position)
+  "打开 DOCUMENT 在 POSITION 的链接；没有就 NIL。"
+  (let ((link (link-value-at-position document position)))
+    (and link (open-link link))))

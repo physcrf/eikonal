@@ -52,7 +52,7 @@ P2.4 smex / P2.5 link 数据      已完成
 | P2.6 | eikon 包与 `.eikon` 全量文档 | eikon + 核心 | 10–15 轮 | 已完成 |
 | 收口 | help/chat/package list/completion 文字样式 | 核心 | 约 1 轮 | 已完成 |
 | P3 | 包系统与推荐包集 | `eikonal` | 1–2 轮 | 已完成 |
-| P4 | link 行为 P0–P4 | link + 核心 | 3–4 轮 | 未开始 |
+| P4 | link 行为 P0–P4 | link + 核心 | 3–4 轮 | 已完成 |
 | P5 | 目标 1B/1C、目标 3、image | 核心 / markdown / image | 4.5–6.5 轮 | 未开始 |
 | P6 | latex / ebib / pdf 联动 | 各自仓库 | 1–2 轮 | 未开始 |
 | P7 | 收尾与发布 | 全部 | 1 轮 | 未开始 |

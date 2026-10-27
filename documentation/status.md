@@ -27,12 +27,12 @@ help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 72 个 headless 审计（72 个 check 脚本）
+make audit                              # 另跑 73 个 headless 审计（74 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-10-27 现跑：`make check`、`make audit`（72 个）、`make workspace` 全部通过。
+2026-10-27 现跑：`make check`、`make audit`（73 个）、`make workspace` 全部通过。
 审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
@@ -101,10 +101,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - 公式修改已经作为 object edit 进 document 事务/撤销，但公式节点本身不变（普通缓冲区
   里仍是一个原子 item），不是节点写路径；跨行/块级布局也还是 Cluffer 行。这是“直接
   编辑”的下一层。
-- 链接的**打开**仍是分散的：只有 document 窗口对 text-run 链接有入口（默认复制到
-  kill ring，`*open-link-function*` 可配）；surface、聊天和 `.eik` 里的 `link-object`
-  都不可激活，插入/编辑链接对象也没有用户命令。`link-object` 已迁到可选包
-  `eikonal.link`（数据、渲染、查询、每窗状态）；行为 0/P1–P4 见
+- 链接打开已统一到 `open-link`：surface/聊天只读点击打开、可编辑用 `C-c C-o`；
+  默认复制，`*open-link-function*` 可配外部打开。`link-object` 可插入/编辑（eikon），
+  颜色走 `link` face，`M-n`/`M-p` 导航；链接后退/前进历史仍未做。见
   [link-system.md](link-system.md)。
 
 ### 3.2 聊天
@@ -144,7 +143,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 72 个审计脚本，全部进 `--full`（已迁包的审计在各自包仓）；
+- 74 个审计脚本，73 个进 `--full`（`check-package-workspace` 由 `make packages` 调用）（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
