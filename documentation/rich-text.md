@@ -104,7 +104,8 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 
 `eikonal.image`：图片是一个 buffer item，也是一个 document `image-object`。按路径延迟
 解码；缺 reader/缺图时画占位框，`.eik` 里仍保存源路径或字节。Markdown 图片 resolver
-可以把 URL 换成 image object。
+可以把 URL 换成 image object。位图/SVG 后端、缓存、尺寸与插入的规划见
+[image.md](image.md)。
 
 ### 4.2 公式
 

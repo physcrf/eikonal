@@ -28,8 +28,12 @@
 | [extending.md](extending.md) | 加语言 / 加对象 / 包清单与运行时、主题、打包 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
 | [package-system.md](package-system.md) | 归档、版本约束、依赖事务、安装/升级/删除 | current |
+| [package-split-plan.md](package-split-plan.md) | 内置包拆成普通包、link 独立成包，与遗留作业的排期 | design |
+| [remaining-work.md](remaining-work.md) | 拆包后的任务队列、原目标 1/3/4 归属、验收与估计 | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
+| [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界（规划） | design |
+| [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题（规划） | design |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、按键 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统 | current |
 | [../CHANGELOG.md](../CHANGELOG.md) | 里程碑与用户可见变化 | current |

@@ -12,6 +12,11 @@
 `document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
 （可选面板统一）已迁移主题、帮助、包列表和聊天 document 视图，主聊天面板仍是旧过渡层。
 
+**拆包变更（2026-10-27）**：rich-text / markdown / math / image 规划从
+`code/builtin-packages/` 移出，link 独立成包；五个同级仓库已建但**仍是空仓**，源码尚未
+搬迁。后续以 [package-split-plan.md](package-split-plan.md) 和
+[remaining-work.md](remaining-work.md) 为准；本文能力矩阵仍描述搬迁前状态。
+
 ## 1. 验证
 
 ```sh
@@ -87,6 +92,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - 公式修改已经作为 object edit 进 document 事务/撤销，但公式节点本身不变（普通缓冲区
   里仍是一个原子 item），不是节点写路径；跨行/块级布局也还是 Cluffer 行。这是“直接
   编辑”的下一层。
+- 链接的**打开**仍是分散的：只有 document 窗口对 text-run 链接有入口（默认复制到
+  kill ring，`*open-link-function*` 可配）；surface、聊天和 `.eik` 里的 `link-object`
+  都不可激活，插入/编辑链接对象也没有用户命令。目标行为与分阶段见
+  [link-system.md](link-system.md)。
 
 ### 3.2 聊天
 
@@ -110,10 +119,11 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   与 autoload 生成。
 - 卸载会摘运行时注册与安装目录；钩子只摘包新加的回调，清单里声明的命令会从所有
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
-- 主题已接线到正文/光标/链接/补全/Markdown/公式/窗格底色，以及聊天选区、用户气泡、
-  代码块、折叠灰、M-x 浮层、顶栏次要文字、代码卡标题/边框、表格表头/外框与输入框
-  边框、mode line、isearch 命中、聊天报错；warning 等仍有少量绘制点未接 face，
-  见 [theme.md](theme.md) §5.3。
+- 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户
+  气泡、代码块、折叠灰、M-x 浮层、顶栏次要文字、代码卡标题/边框、表格表头/外框与
+  输入框边框、mode line、isearch 命中、聊天报错；内置 `link-object` 与帮助链接仍是
+  固定蓝色，未接 `link` face（见 [link-system.md](link-system.md)）；warning 等仍有
+  少量绘制点未接 face，见 [theme.md](theme.md) §5.3。
 
 ### 3.4 其他
 
@@ -123,15 +133,26 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
-## 4. 下一步（按性价比）
+## 4. 下一步（拆包后重规划）
 
-1. 继续可选的 Phase G：主聊天面板直接进 surface、删除过渡层；帮助/包列表/聊天
-   document 视图已完成，聊天输入框保持独立文本 surface。
-2. 包系统本地收口：锁文件、索引增量、autoload 生成（远程归档/签名暂不规划）。
-3. 长会话首帧：虚拟化/只布局可见区，把 0.8–1.5 秒的首帧再压下去（重画已增量）。
-4. IME 真键盘：真实桌面已确认可用；后续只做回归，不再作为阻塞项。
-5. 包菜单/依赖回溯/启动自动加载已就绪；剩余与第 2 项相同。
-6. 主题只剩 warning 等少量绘制点未接 face；主体已完成。
+> 内置包已规划移出：rich-text / markdown / math / image 各自成仓，link 独立成包。
+> 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
+> [package-split-plan.md](package-split-plan.md)。
+
+1. **P0 结算**：把自动切 surface、composer 圆角和文档拆开提交；重跑 `make check` /
+   `make audit` / `make workspace`；打 `pre-package-split` 基线；目标 4 按栈顶保护收尾。
+2. **P1 基础设施**：五仓骨架、`dev/package-workspace.lisp`、`make packages`、
+   `dev/build-package-archive.sh`。
+3. **P2 四包迁移**：rich-text → image → math → markdown；每包独立测试、安装/加载/卸载，
+   删除 `code/builtin-packages/<name>/`。
+4. **P2.5 link 数据层**：link-object/API v5、聊天 `*link-node-maker*`、`.eik` 兼容转发、
+   无 link 包错误。
+5. **P3 包系统**：去掉 `builtin-packages/` 发现；推荐包集、selected 传递依赖、安装/卸载。
+6. **P5 遗留目标**：P5.1 目标 1（聊天 surface 收口、删旧过渡层，**先于 link P1**）；
+   P5.2 目标 3（markdown 仓表格边界）；P5.3 目标 4 收尾；P5.4 image P0/P1。
+7. **P4 link 行为**、**P6 latex/ebib/pdf 联动**、**P7 收尾发布**。
+
+严格任意乱序 undo 不混进拆包，单独立项。
 
 ## 5. 相关文档
 
@@ -139,6 +160,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - document 目标模型：[document-model.md](document-model.md)
 - 扩展指南：[extending.md](extending.md)
 - 主题与 face：[theme.md](theme.md)
+- 链接系统规划：[link-system.md](link-system.md)
 - 包系统：[package-system.md](package-system.md)
 - 剩余工作（目标 1/3/4）：[remaining-work.md](remaining-work.md)
 - 变更摘要：[../CHANGELOG.md](../CHANGELOG.md)

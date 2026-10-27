@@ -182,7 +182,7 @@ surface 并摘掉原来的主窗格。
 把 document 以 `:tree` backend 开在 document surface 里。主题列表、帮助 document 视图、包列表 document 视图已迁移；帮助有专用
 `help-document-table`（Tab/Return/l/r），包列表默认入口走 `package-document-table`（行级标记仍作用于同一个 *Packages*
 缓冲区），旧行视图保留为 `PACKAGE-MENU-SHOW-LINE` fallback。聊天 document 视图也改成只读 session，builder 每 0.5 秒重建（流式消息能长出来）；
-主聊天面板新增 document surface 桥（可切回旧窗格），过渡层尚未删除。
+主聊天面板有会话后默认切到 document surface（可切回旧窗格），过渡层尚未删除。
 
 ## 4. 组合规则
 
