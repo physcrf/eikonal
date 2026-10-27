@@ -179,8 +179,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
    目标 4 已完成。
 10. **默认加载本目录所有包**：已完成——`run.sh` 默认 all、`EIKONAL_PACKAGES=0`/
     `AUTO_LOAD=none` 退出；只加载带清单的 `eikonal.*` 包，不扫 tests/任意 .asd。
-11. **P7 发布**：进行中。**P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
-    `check-eikon-cross` 跨包审计。**P7 收尾发布**待做。
+11. **P7 发布**：已完成——六包 `0.1.0`、标签 `v0.1.0`、归档安装；`make check`/
+    `make audit`（73）/`make workspace`/`make packages` 全绿。发布说明见
+    [releases/0.1.0.md](releases/0.1.0.md)。**P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
+    `check-eikon-cross` 跨包审计。
 
 严格任意乱序 undo 不混进拆包，单独立项。
 

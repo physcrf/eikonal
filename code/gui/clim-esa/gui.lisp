@@ -1088,7 +1088,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                                 (eikonal.clim:stream-default-view pane)))))
          (and view
               (ignore-errors (command-table (eikonal.view view))))))
-      ((frame-chat-transcript-surface-active-p frame)
+      ((and (frame-chat-transcript-surface-active-p frame)
+            (frame-chat-transcript-active frame))
        (or (ignore-errors
             (eikonal.clim:find-command-table 'chat-surface-table))
            (ignore-errors

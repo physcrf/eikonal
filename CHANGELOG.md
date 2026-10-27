@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-27 — 0.1.0 发布
+
+- 六包 `0.1.0` 发布：markdown / math / image / link / smex / eikon；核心 +
+  可选 latex/ebib/pdf 同目录发现。发布说明见
+  [documentation/releases/0.1.0.md](documentation/releases/0.1.0.md)。
+- 门禁：`make check`（21 项）、`make audit`（73 个 headless 审计）、
+  `make workspace`、`make packages`（六包 + 三审计）、`build-package-archive.sh`
+  （六包归档安装）全部通过。
+- 默认 `.eikon` v3；`.eik` v1/v2 只读；核心不加载包；默认 `run.sh` 从
+  `EIKONAL_DIRECTORY` 自动加载带清单的运行时包。
+
 ## 2026-10-27
 
 - 默认加载本目录所有 eikonal 包。
