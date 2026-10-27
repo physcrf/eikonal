@@ -32,8 +32,34 @@
            (and (not (eikonal.package:package-loaded-p "latex"))
                 (not (eikonal.package:package-loaded-p "ebib"))
                 (not (eikonal.package:package-loaded-p "pdf")))))
-  ;; 禁用 smex 后 :all 跳过它。
+  ;; 先禁用 smex，后面几次 :all 都应跳过它。
   (eikonal.package:disable-package "smex")
+  ;; 缺一个依赖的包：:all 仍继续加载其它包，只 warn，不中断启动。
+  (let* ((broken-dir (merge-pathnames "eikonal-missing-package/"
+                                      (uiop:temporary-directory)))
+         (manifest (merge-pathnames "eikonal-package.sexp" broken-dir))
+         (warnings '()))
+    (ensure-directories-exist manifest)
+    (with-open-file (out manifest :direction :output :if-exists :supersede
+                                 :external-format :utf-8)
+      (write-string
+       "(:name \"missingdemo\" :version \"0.1.0\" :api-version 5
+         :kind :runtime :systems (\"eikonal.missingdemo\")
+         :requires ((\"nosuchpkg\" \">=0.1\")))" out))
+    (setf eikonal.package:*package-directories*
+          (append eikonal.package:*package-directories* (list broken-dir)))
+    (eikonal.package:package-initialize :force t)
+    (handler-bind ((warning (lambda (condition)
+                              (push (princ-to-string condition) warnings)
+                              (muffle-warning condition))))
+      (eikonal.package:package-auto-load :mode :all))
+    (check "缺依赖的包只 warn，不中断其它包"
+           (and (some (lambda (text) (search "missingdemo" text)) warnings)
+                (eikonal.package:package-loaded-p "markdown")))
+    (check "缺依赖的包本身没有标成 loaded"
+           (not (eikonal.package:package-loaded-p "missingdemo")))
+    (ignore-errors (uiop:delete-directory-tree broken-dir :validate t)))
+  ;; 禁用 smex 后 :all 跳过它。
   (eikonal.package:package-auto-load :mode :all)
   (check "all 加载 markdown"
          (eikonal.package:package-loaded-p "markdown"))
