@@ -67,7 +67,7 @@
 - 目标 1 第一步：主聊天面板增加只读 document surface 桥：
   `make-chat-transcript-surface-session`、`chat-transcript-surface-pane` 与
   `toggle-chat-transcript-surface`；刷新钩子在 surface 激活时重建 session。旧自绘窗格
-  保留为回退，过渡层尚未删除；surface 激活时按键查 `document-surface-table`（上下按节点移动/方向/翻页/复制）。`check-chat-document` 扩到 37 项。
+  保留为回退，过渡层尚未删除；surface 激活时按键查 `chat-surface-table`（继承只读 surface，Tab 折叠当前消息、C-c C-f 跟底）。`check-chat-document` 扩到 37 项。
 - 目标 4：surface 每窗独立 undo/redo 栈。`session-edit` 把命令事务记进 session；
   `session-undo` 只在它仍是全局栈顶时撤销（避免误撤别的窗格），编辑历史不再由一个
   窗格替另一个窗格回退。`check-document-surface` 扩到 52 项。

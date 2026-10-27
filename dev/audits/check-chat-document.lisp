@@ -352,9 +352,9 @@
                  (eikonal.document:document-plain-text
                   (eikonal.base:session-document session))))
   (setf (eikonal.editor.base::frame-chat-transcript-surface-active-p frame) t)
-  (check "主聊天 surface 激活时查 document-surface-table"
+  (check "主聊天 surface 激活时查 chat-surface-table"
          (eq (eikonal.esclados.frame:find-applicable-command-table frame)
-             (eikonal.clim:find-command-table 'eikonal.editor.base::document-surface-table))))
+             (eikonal.clim:find-command-table 'eikonal.editor.base::chat-surface-table))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

@@ -420,7 +420,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                 (eikonal.clim:frame-command-table frame)
                 (eikonal.clim:frame-command-table frame)
                 (or (ignore-errors
-                      (eikonal.clim:find-command-table 'document-surface-table))
+                      (eikonal.clim:find-command-table 'chat-surface-table))
                     (eikonal.clim:frame-command-table frame))
                 (frame-chat-transcript-surface-active-p frame) t
                 (frame-chat-transcript-surface-pane frame) surface)

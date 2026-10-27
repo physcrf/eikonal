@@ -676,6 +676,57 @@ document 的选区是 MARK/CARET（Shift+方向键拉出来的），消息级选
 (eikonal.clim:define-command-table chat-transcript-table
   :inherit-from (global-table))
 
+;;; 主聊天面板的 surface 命令表：先继承只读 document surface 的查看/移动/复制，
+;;; 再挂聊天自己的折叠与跟底。
+(eikonal.clim:define-command-table chat-surface-table
+  :inherit-from (document-surface-table global-table))
+
+(eikonal.editor.base:define-internal-command
+    (com-chat-surface-toggle-fold
+     :name "Toggle chat message fold in surface"
+     :command-table chat-surface-table)
+    ()
+  "在聊天 surface 里翻当前消息的展开/略缩。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal)
+                    (frame-chat-transcript-surface-pane frame)))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session))))
+    (when (and pane document)
+      (let* ((caret (document-surface-caret pane))
+             (index (eikonal.document:document-position-index caret))
+             (node (and (< index (eikonal.document:document-node-count document))
+                        (eikonal.document:document-node-at document index))))
+        (if (typep node 'eikonal.chat:message-node)
+            (progn
+              (toggle-chat-message (eikonal.chat:message-node-message node))
+              (refresh-chat-transcript-surface frame)
+              (eikonal.esclados.minibuffer:display-message "已切换消息折叠"))
+            (eikonal.esclados.minibuffer:display-message "光标不在消息上"))))))
+
+(eikonal.editor.base:define-internal-command
+    (com-chat-surface-follow
+     :name "Follow chat bottom in surface"
+     :command-table chat-surface-table)
+    ()
+  "聊天 surface 跟到底部。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal)
+                    (frame-chat-transcript-surface-pane frame)))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session))))
+    (when (and pane document)
+      (let ((end (eikonal.document:document-end-position document)))
+        (setf (eikonal.base:view-state-caret
+               (eikonal.base:session-view-state session)) end)
+        (document-surface-ensure-caret-visible pane)
+        (refresh-chat-transcript-surface frame)
+        (eikonal.esclados.minibuffer:display-message "已跟到底部")))))
+
+(bind-key 'chat-surface-table '(#\Tab) 'com-chat-surface-toggle-fold)
+(bind-key 'chat-surface-table '((#\c :control) (#\f :control))
+          'com-chat-surface-follow)
+
 (eikonal.editor.base:define-command (com-chat-transcript-previous
                               :name "Move the chat cursor up"
                               :command-table chat-transcript-table) ()

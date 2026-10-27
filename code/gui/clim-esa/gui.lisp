@@ -1082,7 +1082,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
              (command-table eikonal.view))))
       ((frame-chat-transcript-surface-active-p frame)
        (or (ignore-errors
-            (eikonal.clim:find-command-table 'document-surface-table))
+            (eikonal.clim:find-command-table 'chat-surface-table))
            (ignore-errors
             (eikonal.clim:find-command-table 'chat-transcript-table))))
       ((frame-chat-transcript-active frame)
