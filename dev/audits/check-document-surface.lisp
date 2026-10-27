@@ -445,6 +445,27 @@
     (sleep 0.3)))
 
 ;;; ---------------------------------------------------------------------------
+;;; surface 的上下移动：按节点走，聊天里就是上/下一条消息
+;;; ---------------------------------------------------------------------------
+
+(let ((document (eikonal.document:make-simple-document
+                 :nodes (list (eikonal.document:make-text-run "a")
+                              (eikonal.document:make-text-run "b")
+                              (eikonal.document:make-text-run "c")))))
+  (check "surface 下移落到下一个节点"
+         (multiple-value-bind (index offset)
+             (eikonal.editor.base::%document-surface-move-down document 0 0)
+           (and (= index 1) (= offset 0))))
+  (check "surface 上移回到上一个节点"
+         (multiple-value-bind (index offset)
+             (eikonal.editor.base::%document-surface-move-up document 1 0)
+           (and (= index 0) (= offset 0))))
+  (check "surface 到末尾后不越界"
+         (multiple-value-bind (index offset)
+             (eikonal.editor.base::%document-surface-move-down document 2 0)
+           (and (= index 2) (= offset 0)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 每窗独立 undo 栈（共享 document，事务按栈顶守卫）
 ;;; ---------------------------------------------------------------------------
 

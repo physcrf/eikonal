@@ -557,6 +557,21 @@
                      0))))
       (t (values index offset)))))
 
+(defun %document-surface-move-up (document index offset)
+  "光标上移一个节点（聊天里就是上一条消息）；已经在开头就停住。"
+  (declare (ignore offset))
+  (if (plusp index)
+      (values (1- index) 0)
+      (values index 0)))
+
+(defun %document-surface-move-down (document index offset)
+  "光标下移一个节点；已经在末尾就停住。"
+  (declare (ignore offset))
+  (let ((count (eikonal.document:document-node-count document)))
+    (if (< (1+ index) count)
+        (values (1+ index) 0)
+        (values index offset))))
+
 (defun %document-surface-move-right (document index offset)
   "光标右移一步；跨节点时落到下一个节点的开头。"
   (let* ((nodes (eikonal.document:document-nodes document))
@@ -580,7 +595,9 @@
         (multiple-value-bind (new-index new-offset)
             (ecase direction
               (:left (%document-surface-move-left document index offset))
-              (:right (%document-surface-move-right document index offset)))
+              (:right (%document-surface-move-right document index offset))
+              (:up (%document-surface-move-up document index offset))
+              (:down (%document-surface-move-down document index offset)))
           (document-surface-set-caret
            pane (eikonal.document:make-document-position new-index new-offset))
           (document-surface-ensure-caret-visible pane)
@@ -671,6 +688,20 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane (document-surface-scroll-to pane most-positive-fixnum))))
 
+(define-internal-command (com-document-surface-up
+                          :name "Document caret up"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-move-caret pane :up))))
+
+(define-internal-command (com-document-surface-down
+                          :name "Document caret down"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-move-caret pane :down))))
+
 (define-internal-command (com-document-surface-left
                           :name "Document caret left"
                           :command-table document-surface-table)
@@ -726,6 +757,8 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
 (bind-key 'document-surface-table '(#\Backspace) 'com-document-surface-page-up)
 (bind-key 'document-surface-table '(:home) 'com-document-surface-scroll-top)
 (bind-key 'document-surface-table '(:end) 'com-document-surface-scroll-bottom)
+(bind-key 'document-surface-table '(:up) 'com-document-surface-up)
+(bind-key 'document-surface-table '(:down) 'com-document-surface-down)
 (bind-key 'document-surface-table '(:left) 'com-document-surface-left)
 (bind-key 'document-surface-table '(:right) 'com-document-surface-right)
 (bind-key 'document-surface-table '(#\Space :control)
