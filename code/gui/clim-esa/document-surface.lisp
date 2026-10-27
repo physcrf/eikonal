@@ -60,6 +60,27 @@
   "当前 frame 的 document surface 窗格；没有就 NIL。"
   (document-surface-pane-of-frame eikonal.clim:*application-frame*))
 
+(defmethod base:view-document-session ((pane document-surface-pane))
+  "窗格 → 它显示的 session；包（math/link）靠这一条找每窗状态。"
+  (document-surface-session pane))
+
+(defun current-document-session ()
+  "当前编辑上下文里的 document session；没有就 NIL。
+
+先看当前窗口是不是 document surface；不是（例如焦点在迷你缓冲/聊天输入框）时
+回落到 frame 的主 surface。扩展拿它取 view state，不直接碰 frame 内部槽。"
+  (let* ((window (ignore-errors (frame:current-window)))
+         (view (and window (ignore-errors (eikonal.clim:stream-default-view window))))
+         (session (and view (base:view-document-session view))))
+    (or session
+        (let ((pane (document-surface-current-pane)))
+          (and pane (document-surface-session pane))))))
+
+(defun current-view-state ()
+  "当前 document session 的 view state；没有 session 就 NIL。"
+  (let ((session (current-document-session)))
+    (and session (base:session-view-state session))))
+
 (defun document-surface-document (pane)
   (let ((session (document-surface-session pane)))
     (and session (base:session-document session))))

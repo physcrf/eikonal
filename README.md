@@ -66,12 +66,13 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 
 - 归档只支持本地目录：内置归档、用户归档、`EIKONAL_PACKAGE_ARCHIVE_PATH`；
 - 核心内容样式：`eikonal.rich-text` 随 editor 加载，不是可安装包；
-- 包仓库与 `eikonal/` 并列：markdown/math/image/link/smex/eikon
-  （前五个已迁移；eikon 是 P2.6 的待实现包；link 行为仍在后续阶段）；
-  `code/builtin-packages/` 已删除，核心不再随树带语言包；
+- 包仓库与 `eikonal/` 并列：markdown/math/image/link/smex/eikon（六个都已迁移；
+  link 行为仍在后续阶段）；`code/builtin-packages/` 已删除，核心不再随树带语言包；
 - 包管理器安装：`~/.eikonal.d/packages/<名字>-<版本>/`；
 - 清单固定为 `eikonal-package.sexp`；
-- `EIKONAL_PACKAGE_PATH` 可追加包目录。
+- `EIKONAL_PACKAGE_PATH` 可追加包目录；
+- 文档默认写 `.eikon`（eikon 包提供 `eikon-mode`/页面 v3）；旧 `.eik` 只读 legacy，
+  打开后提示另存，不静默改名。
 
 启动时加载包运行时与包管理器：
 

@@ -160,21 +160,52 @@
    #:+document-operation-capabilities+
    #:document-operation-capability
    #:document-node-capability
-   #:eik-mode
-   #:eik-document
-   #:make-eik-document
-   #:eik-document-path
-   #:eik-document-read-only-p
-   #:eik-document-saved-form
-   #:eik-document-modified-p
-   #:eik-document-from-page
-   #:eik-document-load
-   #:eik-document-save
-   #:eik-document-form
-   #:eik-document-elements
-   #:write-eik-document-to-stream
+   ;; 通用 tree document 与文件格式注册表（v5）：核心不引用具体格式类。
+   #:document-format
+   #:document-format-name
+   #:document-format-types
+   #:document-format-mode
+   #:document-format-reader
+   #:document-format-writer
+   #:document-format-serializer
+   #:document-format-form-function
+   #:document-format-legacy
+   #:document-format-legacy-p
+   #:document-format-suggested-extension
+   #:document-format-description
+   #:register-document-format
+   #:unregister-document-format
+   #:document-format-for-path
+   #:document-format-for-type
+   #:tree-document-format-p
+   #:tree-document
+   #:make-tree-document
+   #:tree-document-path
+   #:tree-document-read-only-p
+   #:tree-document-saved-form
+   #:tree-document-format
+   #:tree-document-comparable-form
+   #:tree-document-note-saved
+   #:tree-document-modified-p
+   #:tree-document-load
+   #:tree-document-save
+   #:tree-document-save-as
    #:make-block-page
    #:block-page-element-p
+   ;; 页面 codec 的公共面（eikon 包用它实现自己的格式）：
+   #:make-document-page
+   #:document-elements
+   #:document-read-only-p
+   #:text-run-elements
+   #:fragment-document-elements
+   #:document-form
+   #:document-value-form
+   #:load-document
+   #:load-document-from-stream
+   #:write-document-to-stream
+   #:+document-format-version+
+   #:+document-read-only-header+
+   #:+document-file-type+
    #:text-mode
    #:text-mode-state
    #:text-mode-state-forced-read-only-p
@@ -209,8 +240,11 @@
    #:view-state-selection
    #:view-state-scroll
    #:view-state-mark
-   ;; 每窗的包私有状态：link 的命中/选中/编辑草稿挂在这里，不挂全局变量。
+   ;; 每窗的包私有状态：link 的命中/选中/编辑草稿、math 的公式编辑状态挂在这里，
+   ;; 不挂全局变量。
    #:view-state-package-state
+   ;; 从窗格回到 document session：包用它找当前 view state，不碰界面内部槽。
+   #:view-document-session
    #:document-operation-not-allowed
    #:document-operation-not-allowed-mode
    #:document-operation-not-allowed-operation

@@ -226,17 +226,16 @@
               (equal (list 'eikonal.document:make-link "a" "b")
                      (third elements)))
          (format nil "~s" elements))
-  ;; 这种 cons 元素进不了缓冲区投影（INSERT-DOCUMENT 把它当组），但 `.eik` 的
-  ;; tree 保存路径能保住：页面元素 → inline object → DOCUMENT-VALUE-FORM。
-  (let* ((document (eikonal.base:eik-document-from-page page))
-         (printed
-           (with-output-to-string (stream)
-             (let ((*package* (find-package '#:cl-user))
-                   (*print-readably* t)
-                   (*print-pretty* t)
-                   (*print-case* :downcase))
-               (write (eikonal.base:eik-document-form document)
-                      :stream stream)))))
+  ;; 这种 cons 元素进不了缓冲区投影（INSERT-DOCUMENT 把它当组），页面形式的
+  ;; DOCUMENT-VALUE-FORM 仍要原样保留引号数据。
+  (let ((printed
+          (with-output-to-string (stream)
+            (let ((*package* (find-package '#:cl-user))
+                  (*print-readably* t)
+                  (*print-pretty* t)
+                  (*print-case* :downcase))
+              (write (eikonal.base:document-value-form (third elements))
+                     :stream stream)))))
     (check "quote 数据保存后仍是原符号，不出现 eikonal.foreign"
            (and (search "eikonal.document:make-link" printed)
                 (not (search "eikonal.foreign" printed)))
@@ -262,14 +261,16 @@
                     eikonal.document:*builtin-document-object-kinds*)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 5. 后缀：不改 +document-file-type+，不新增文档后缀
+;;; 5. 后缀：核心不注册具体文档后缀
 ;;; ---------------------------------------------------------------------------
 
-(check "+document-file-type+ 仍是 eik"
-       (string= "eik" eikonal.base::+document-file-type+))
-(check ".eik 是 document；未知后缀仍走纯文本"
-       (and (eikonal.base:document-file-p #p"/tmp/x.eik")
-            (not (eikonal.base:document-file-p #p"/tmp/x.unknown"))
+(check "+document-file-type+ 只是新文件建议名"
+       (string= "eikon" eikonal.base::+document-file-type+))
+(check "核心不把 .eik/.eikon 认成文档（由 eikon 包注册）"
+       (and (not (eikonal.base:document-file-p #p"/tmp/x.eik"))
+            (not (eikonal.base:document-file-p #p"/tmp/x.eikon"))))
+(check "未知后缀仍走纯文本"
+       (and (not (eikonal.base:document-file-p #p"/tmp/x.unknown"))
             (eq :text (eikonal.base:file-format-for-path #p"/tmp/x.unknown"))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

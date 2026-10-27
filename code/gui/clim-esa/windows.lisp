@@ -684,7 +684,7 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
   (let* ((old-session (document-surface-session window))
          (document (and old-session (base:session-document old-session)))
          (buffer (and (typep document 'base:buffer) document)))
-    (unless (or buffer (typep document 'base:eik-document))
+    (unless (or buffer (typep document 'base:tree-document))
       (mini:display-message "这块 surface 没有可复制的 document")
       (return-from split-surface-window nil))
     (let ((rack (frame-split-rack frame))

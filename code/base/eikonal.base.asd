@@ -51,10 +51,11 @@
                (:file "application")
                ;; 对象（一个目录或一个文件）：只记路径，与界面管理器无关。
                (:file "object")
-               ;; 文件的读与写：正文怎么取、改没改，以及 eikonal 文档（.eik）的编解码。
+               ;; 文件的读与写：正文怎么取、改没改，以及页面（:DOCUMENT）的编解码。
                (:file "file-io")
-               ;; .eik 的 tree backend：eik-document + eik-mode（页面 ↔ 节点）。
-               (:file "eik-document")
+               ;; 通用 tree document + 文件格式注册表。具体格式（.eikon/.eik）由
+               ;; eikonal.eikon 包注册；核心不引用任何格式类。
+               (:file "tree-document")
                ;; fragment → 缓冲区：粘贴时把节点变成 item、注解变成 decorations。
                ;; 排在 FILE-IO 之后：富文本的 :PRESENTATION 重建要用那里的
                ;; DOCUMENT-DECORATION-OBJECT。

@@ -680,6 +680,7 @@ GLOBAL-MINOR-MODE 只改 `*GLOBAL-MINOR-MODES*`；普通的写 BUFFER 的局部�
     (:insert-link . :inline.link)
     (:insert-image . :inline.image)
     (:insert-object . :inline.object)
+    (:insert-block . :block.edit)
     (:edit-object . :object.edit)
     (:set-heading . :block.heading)
     (:insert-list . :block.list)

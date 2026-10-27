@@ -1,8 +1,9 @@
 # eikon 模式（`.eikon` 全量文档）规划
 
-> **状态：design / planned（2026-10-27 重新纳入计划）**。eikon 是第六个包，
-> 接在 P2.5 之后做（P2.6）；`eikonal.eikon` 是待实现的骨架。
-> 当前文档格式仍用 `.eik`；P2.6 开始时启用 `.eikon`/eikon-mode。
+> **状态：implemented（2026-10-27，P2.6）**。`eikonal.eikon` 是第六个包；
+> `.eikon` / eikon-mode / 页面 v3 / 嵌入文档引用已落地，旧 `.eik` 是只读 legacy。
+> 索引见 [package-split-plan.md](package-split-plan.md)，任务队列见
+> [remaining-work.md](remaining-work.md)。
 > 拆包总览见 [package-split-plan.md](package-split-plan.md)，任务队列见
 > [remaining-work.md](remaining-work.md)。
 
@@ -21,14 +22,16 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 
 ## 1. 现状
 
-- 现有 `.eik` 的 tree backend 在 `code/base/eik-document.lisp`：
+- P2.6 前 `.eik` 的 tree backend 在 `code/base/eik-document.lisp`（已搬走）：
   `eik-document`（`simple-document` 子类）、页面元素 ↔ 节点 codec、原子保存、
   只读 header、`eik-mode`；
 - `.eik` 的文件分派硬编码在 `code/gui/clim-esa/files.lisp`、
   `main-surface.lisp`、`document-editor.lisp`、`windows.lisp`、`gui.lisp`；
 - `.eik` 页面已经是 document tree：文本、`:line`、行内对象、v2 块页面；
 - 对象来自 math/image/link/rich-text 包；缺包时已有 `foreign-object` 占位方案；
-- `.eikon` 仓库 `../eikonal.eikon/` 已建，目前是空仓。
+- `.eikon` 仓库 `../eikonal.eikon/` 已实现：`eikonal.eikon.asd` / `packages.lisp` /
+  `node.lisp` / `eikonal-document.lisp` / `eikonal-mode.lisp` / `commands.lisp` /
+  `tests/`。
 
 ## 2. 目标与非目标
 
@@ -211,6 +214,25 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 - 文档/测试/fixture 全部改后缀；
 - `M-x eikon-rename-file`：把当前 `.eik` 另存为 `.eikon`；
 - 格式版本 2 → 3：只有新对象/嵌入文档需要；旧页面读入后保存即升 v3。
+
+## 6b. 落地情况（2026-10-27）
+
+- **核心**：`code/base/tree-document.lisp` 提供 `TREE-DOCUMENT` 基类与
+  `REGISTER-DOCUMENT-FORMAT` 注册表；`.eikon` / `.eik` 由 eikon 包注册，核心不再引用
+  `eik-document` / `eik-mode`，也不再硬编码后缀。`check-structure` 断言核心不加载
+  `eikonal.eikon` 且没有具体文档格式。
+- **eikon 包**：页面 v3 头 `;;; eikonal-version: 3`；v1/v2 照读；`make-load-form`
+  写公式/图片/链接/嵌入文档；缺包形式仍走 `foreign-object` 并逐字写回。
+- **文件分派**：`.eikon` 默认；`.eik` 只读 legacy，打开时提示另存，不静默改名。
+  `M-x eikon-save-as` 是推荐迁移入口。
+- **命令**：`C-c C-m` 公式、`C-c C-l` 链接、`C-c C-i` 图片、`C-c C-d` 文档引用、
+  `C-c C-o` 打开、`C-c C-e` 编辑对象、`C-c C-t` 表格、`C-c C-h/j/q/k` 标题/列表/
+  引用/代码。
+- **嵌入文档**：第一版按引用保存 path/title，只读预览；`M-x eikon-import-document`
+  才铺平插入。
+- **测试**：eikon 仓 `check-eikon-format` / `check-eikon-mode` /
+  `check-eikon-surface`；核心 `check-file-io` / `check-main-surface` /
+  `check-foreign-objects` 改走 `.eikon` 与通用格式注册。
 
 ## 7. 阶段
 

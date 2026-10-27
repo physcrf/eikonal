@@ -179,10 +179,21 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
   (eikonal.clim:sheet-disown-child scroller old)
   (eikonal.clim:sheet-adopt-child scroller new))
 
-(defun make-eik-source-buffer (document path)
-  "为 .eik 的 line view 造一份只读源码缓冲区（内容来自 tree document）。"
+(defun tree-document-source (document)
+  "TREE-DOCUMENT 的只读源码字符串；格式没给 serializer 就报错。
+
+核心只按格式分派，不认识 `.eik` / `.eikon`，也不知道 eikon 类。"
+  (let* ((format (base:tree-document-format document))
+         (serializer (and format (base:document-format-serializer format))))
+    (unless serializer
+      (error "文档格式 ~a 没有 serializer，不能显示 line view。"
+             (if format (base:document-format-name format) :unknown)))
+    (funcall serializer document)))
+
+(defun make-tree-source-buffer (document path)
+  "为 tree document 的 line view 造一份只读源码缓冲区。"
   (let ((buffer (base:make-empty-standard-buffer))
-        (source (base:mode-serialize-document base:eik-mode document)))
+        (source (tree-document-source document)))
     (setf (eikonal.esclados.utils:name buffer)
           (format nil "~a（只读源码）" (file-namestring path)))
     (setf (eikonal.esclados.buffer:filepath buffer) path
@@ -193,9 +204,9 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     (setf (base:buffer-read-only-p buffer) t)
     buffer))
 
-(defun refresh-eik-source-buffer (buffer document)
+(defun refresh-tree-source-buffer (buffer document)
   "把 tree document 的最新页面写回只读源码缓冲区。"
-  (let ((source (base:mode-serialize-document base:eik-mode document)))
+  (let ((source (tree-document-source document)))
     (setf (base:buffer-read-only-p buffer) nil)
     (erase-buffer-document buffer)
     (eikonal.text.editing:insert-items
@@ -207,7 +218,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     buffer))
 
 (defun install-main-document-surface (frame window session
-                                      &key fallback-buffer eik-document)
+                                      &key fallback-buffer tree-document)
   "把 WINDOW 换成显示 SESSION 的 document-surface-pane；返回 surface。"
   (let* ((scroller (eikonal.clim:sheet-parent window))
          (view (eikonal.view (eikonal.clim:stream-default-view window))))
@@ -231,7 +242,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
             'main-document-surface-table
             (frame-main-surface-auto-p frame) t
             (frame-main-surface-fallback-buffer frame) fallback-buffer
-            (frame-main-surface-eik-document frame) eik-document)
+            (frame-main-surface-tree-document frame) tree-document)
       (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
       surface)))
 
@@ -244,21 +255,26 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     (unless (and window (typep window 'text-pane) buffer)
       (mini:display-message "当前窗格不是文本窗格")
       (return-from open-main-document-surface nil))
-    ;; 从 .eik 的只读源码缓冲区切回来：复用同一棵 tree document。
+    ;; 从 tree 文档的只读源码缓冲区切回来：复用同一棵 tree document。
     (when (and (eq buffer (frame-main-surface-fallback-buffer frame))
-               (frame-main-surface-eik-document frame))
-      (let* ((document (frame-main-surface-eik-document frame))
+               (frame-main-surface-tree-document frame))
+      (let* ((document (frame-main-surface-tree-document frame))
+             (format (base:tree-document-format document))
              (session (base:make-document-session
-                       document :mode base:eik-mode :backend :tree
-                       :read-only (or (base:eik-document-read-only-p document)
+                       document
+                       :mode (and format
+                                  (base:find-mode (base:document-format-mode format)))
+                       :backend :tree
+                       :read-only (or (base:tree-document-read-only-p document)
+                                      (base:document-format-legacy-p format)
                                       (not (file-writable-p
-                                            (base:eik-document-path document)))))))
+                                            (base:tree-document-path document)))))))
         (apply-view-state-to-session
          session (eikonal.document:make-document-position 0 0) nil 0)
         (return-from open-main-document-surface
           (install-main-document-surface
            frame window session
-           :fallback-buffer buffer :eik-document document))))
+           :fallback-buffer buffer :tree-document document))))
     (unless (document-main-mode-p (base:buffer-mode buffer))
       (mini:display-message "模式 ~a 不支持 document surface"
                             (let ((mode (base:buffer-mode buffer)))
@@ -275,34 +291,43 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
              "已切到 document surface；Esc / C-c C-r 回 line view"))
           surface)))))
 
-(defun open-eik-main-surface (path)
-  "把 .eik 的 tree session 装到主编辑区当前窗格；没有主 frame 时退回独立窗口。"
-  (let ((frame eikonal.clim:*application-frame*))
+(defun open-tree-main-surface (path)
+  "把已注册 tree 文档的 session 装到主编辑区当前窗格；没有主 frame 时退回独立窗口。"
+  (let* ((path (pathname path))
+         (format (base:document-format-for-path path))
+         (frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
              (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
              (typep (editor-window frame) 'text-pane))
-        (let* ((path (pathname path))
-               (document (base:eik-document-load path))
+        (let* ((document (base:tree-document-load path))
                (session (base:make-document-session
                          document
-                         :mode base:eik-mode
+                         :mode (and format
+                                    (base:find-mode
+                                     (base:document-format-mode format)))
                          :backend :tree
-                         :read-only (or (base:eik-document-read-only-p document)
+                         :read-only (or (base:tree-document-read-only-p document)
+                                        (base:document-format-legacy-p format)
                                         (not (file-writable-p path))))))
           (apply-view-state-to-session
            session (eikonal.document:make-document-position 0 0) nil 0)
-          (let* ((fallback (make-eik-source-buffer document path))
+          (let* ((fallback (make-tree-source-buffer document path))
                  (surface (install-main-document-surface
                            frame (editor-window frame) session
                            :fallback-buffer fallback
-                           :eik-document document)))
+                           :tree-document document)))
             (if surface
                 (progn
-                  (mini:display-message
-                   "打开 .eik：document surface；Esc / C-c C-r 回 line view")
+                  (if (base:document-format-legacy-p format)
+                      (mini:display-message
+                       "打开旧格式 ~a（只读）；请另存为 .eikon"
+                       (file-namestring path))
+                      (mini:display-message
+                       "打开 ~a：document surface；Esc / C-c C-r 回 line view"
+                       (file-namestring path)))
                   (base:make-object path :kind :file))
-                (open-eik-document-path path))))
-        (open-eik-document-path path))))
+                (open-tree-document-path path))))
+        (open-tree-document-path path))))
 
 (defun remove-main-surface-extras (frame)
   "摘掉 surface 分窗出来的额外窗格，回 line view 前调用。"
@@ -325,7 +350,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
          (old (frame-main-surface-old-window frame))
          (old-table (frame-main-surface-old-command-table frame))
          (view (frame-main-surface-view frame))
-         (eik-p (typep document 'base:eik-document))
+         (tree-p (typep document 'base:tree-document))
          (buffer (and (typep document 'base:buffer) document))
          (return-scroll (and session
                              (base:view-state-scroll
@@ -333,11 +358,11 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     (when surface
       (remove-main-surface-extras frame)
       (cond
-        (eik-p
+        (tree-p
          (let ((fallback (or (frame-main-surface-fallback-buffer frame)
-                             (make-eik-source-buffer
-                              document (base:eik-document-path document)))))
-           (refresh-eik-source-buffer fallback document)
+                             (make-tree-source-buffer
+                              document (base:tree-document-path document)))))
+           (refresh-tree-source-buffer fallback document)
            (setf (frame-main-surface-fallback-buffer frame) fallback)
            (when old
              (attach-view old (make-view-for-buffer fallback) :replace t)
@@ -350,7 +375,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
         (when (and scroller old)
           (replace-scroller-child scroller surface old)))
       (cond
-        (eik-p
+        (tree-p
          (setf (base:window view) nil)
          (setf (eikonal.clim:frame-command-table frame)
                (effective-command-table (frame-main-surface-fallback-buffer frame))))
@@ -375,7 +400,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
             (eikonal.clim:scroll-extent old 0 return-scroll)))
         (eikonal.clim:redisplay-frame-pane frame old :force-p t))
       (mini:display-message "已回到 line view")
-      (if eik-p (frame-main-surface-fallback-buffer frame) buffer))))
+      (if tree-p (frame-main-surface-fallback-buffer frame) buffer))))
 
 (define-internal-command (com-toggle-main-document-surface
                           :name "Toggle main document surface"

@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-10-27。
+> 状态：current；最后核对：2026-10-27（P2.6 eikon 完成）。
 > 2026-10-27。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 基线：eikonal `718db21`、eikonal.clim `7c94e48`、eikonal.harness `896cf5b`。
@@ -17,8 +17,8 @@
 link 数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 兼容入口与
 缺包 `:FOREIGN` 占位），smex 迁到 `eikonal.smex`。math/image/markdown 的旧内置副本
 已删除；聊天 Markdown 解析已迁入 `eikonal.markdown`。link 行为（P0–P4）仍是后续阶段。
-eikon 重新纳入计划（P2.6）：新增 `eikonal.eikon`、`eikon-mode` 与
-`.eikon`；当前 `.eik` 在 P2.6 前保持不变。
+P2.6 已完成：新增 `eikonal.eikon` 包、`eikon-mode` 与 `.eikon` v3 页面；
+核心只留通用 tree document/格式注册表，旧 `.eik` 只读 legacy。
 细节见 [package-split-plan.md](package-split-plan.md) 和
 [remaining-work.md](remaining-work.md)。
 
@@ -26,12 +26,12 @@ eikon 重新纳入计划（P2.6）：新增 `eikonal.eikon`、`eikon-mode` 与
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 72 个 headless 审计（80 个 check 脚本）
+make audit                              # 另跑 71 个 headless 审计（79 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-10-27 现跑：`make check`、`make audit`（72 个）、`make workspace` 全部通过。
+2026-10-27 现跑：`make check`、`make audit`（71 个）、`make workspace` 全部通过。
 审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
@@ -46,7 +46,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
 | 撤销 / 重做 | ✅ | 按命令分组，装饰进历史 |
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回） |
-| 文件读写 / `.eik` | ✅ | 纯文本 + 可运行页面；由后缀分派 |
+| 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码 |
 | 字面量增量搜索 | ✅ | `C-s` / `C-r`，缓冲区与聊天历史 |
 | query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`） |
 | 补全 | ✅ | provider / 浮层 / 异步源；LSP 客户端未接 |
@@ -62,7 +62,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v4 |
 | document 节点布局 | ✅ | `layout-document` + `document-surface-pane`：文本框/对象框/块框、光标、选区、滚动、布局缓存、对象命中；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eik-mode`/tree backend、Markdown 结构命令、主编辑区 surface；line view 保留 fallback |
-| `eik-mode` / `.eik` | ✅ | `.eik` 以 `eik-document`（tree）为内容真相：页面 ↔ 节点 codec 保住对象，块页面 v2 可往返，只读 header 进 session 只读门；主窗格走 tree surface，回 line view 显示只读源码并可切回同一棵树 |
+| `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；tree document 为内容真相，公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退、`.eik` 只读 legacy |
+| 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
@@ -140,7 +141,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 80 个审计脚本，其中 72 个进 `--full`（已迁包的 8 个等迁到包仓后从核心删除）；
+- 79 个审计脚本，其中 71 个进 `--full`（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
@@ -148,7 +149,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 ## 4. 下一步（拆包后重规划）
 
 > rich-text 已入核；markdown / math / image / link / smex 的独立仓库已落地
-> （link 只到数据层）。eikon 重新纳入计划，P2.6 做 `.eikon` 模式。
+> （link 只到数据层）。eikon 已完成 P2.6，`.eikon` 是默认文档格式。
 > 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
 > [package-split-plan.md](package-split-plan.md)。
 
@@ -161,7 +162,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
    聊天 Markdown 解析已迁入 markdown，chat 只留纯文本回落。
 5. **P2.5 link 数据层**：已完成（W5）——`eikonal.link`、API v5 的 link/占位部分、
    聊天 `*link-node-maker*`、`.eik` 兼容入口与缺包占位；行为 P0–P4 留给 P4。
-6. **P2.6 eikon**：`eikonal.eikon`、`eikon-mode`、`.eikon` v3、嵌入文档、文件分派。
+6. **P2.6 eikon**：已完成——`eikonal.eikon`、`eikon-mode`、`.eikon` v3、嵌入文档引用、
+   核心通用格式注册表；`.eik` 只读 legacy。
 7. **P3 包系统**：去掉 `builtin-packages/` 发现；六包推荐集、selected 传递依赖、安装/卸载。
 8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 先于 link P1。
 9. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；

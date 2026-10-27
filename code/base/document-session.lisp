@@ -94,6 +94,17 @@ position，选区是 document range（没有选区时是 NIL），mark 是选区
                  :scroll scroll
                  :mark mark))
 
+(defgeneric view-document-session (view)
+  (:documentation
+   "VIEW 正在显示的 DOCUMENT-SESSION；不是 document surface 就 NIL。
+
+这是给包（math/link/eikon）的唯一入口：包拿到一个流或窗格，问它属不属于
+某个编辑会话，再从这个 session 的 view state 取自己的每窗状态。基类默认
+NIL，界面层给 document-surface-pane 加方法。")
+  (:method ((view t))
+    (declare (ignore view))
+    nil))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Session
 ;;; ---------------------------------------------------------------------------
@@ -109,7 +120,7 @@ position，选区是 document range（没有选区时是 NIL），mark 是选区
    (%view-state :initarg :view-state :initform (make-view-state)
                 :reader session-view-state)
    ;; 只读 header（.eik）或文件权限给的只读；与 mode 能力是两道独立的门。
-   (%read-only-p :initarg :read-only :initform nil :reader session-read-only-p)
+   (%read-only-p :initarg :read-only :initform nil :accessor session-read-only-p)
    ;; 每个 surface 自己的命令级撤销栈；事务对象同时仍在 document 的全局栈里，
    ;; 只有它还是全局栈顶时才允许从本 session 撤销（避免误撤别的窗格的编辑）。
    (%local-undo-stack :initform '() :accessor session-local-undo-stack)
@@ -500,7 +511,8 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
   (declare (ignore attributes))
   ;; 能力检查在最前：被拒绝的操作连位置都不读，更不会打开事务。
   (ensure-document-operation session operation)
-  (unless (member operation '(:insert-text :delete-text :replace-text)
+  (unless (member operation '(:insert-text :delete-text :replace-text
+                              :insert-object :insert-block)
                   :test #'eq)
     (error 'document-operation-unsupported
            :mode (session-mode session)
@@ -552,7 +564,23 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
          (t
           (let ((new (%with-session-transaction (session document)
                        (%session-replace session canonical-range nodes))))
-            (%session-note-edit state new))))))))
+            (%session-note-edit state new)))))
+      ((:insert-object :insert-block)
+       (unless (= 1 (length nodes))
+         (error "~s 一次只能插入一个节点，收到 ~d 个。"
+                operation (length nodes)))
+       (let ((node (first nodes)))
+         (unless (eq (doc:node-kind node)
+                     (if (eq operation :insert-object)
+                         :inline-object
+                         :block))
+           (error "~s 的节点种类不对：~s。" operation (doc:node-kind node)))
+         ;; 操作能力之外还要过节点能力（链接/图片/公式/块种类）。
+         (ensure-document-operation session operation :node node)
+         (let ((new (%with-session-transaction (session document)
+                      (%session-replace session canonical-range
+                                        (list node)))))
+           (%session-note-edit state new)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; codec 与撤销

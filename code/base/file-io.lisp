@@ -34,20 +34,25 @@
 ;;; 哪些文件是 eikonal 文档
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +document-file-type+ "eik"
-  "eikonal 文档的后缀（.eik）。")
+(defparameter +document-file-type+ "eikon"
+  "默认文档后缀的建议名；真正的后缀 → 格式映射在 `*DOCUMENT-FORMATS*`。
 
-(defparameter +document-format-version+ 2
-  "`.eik` 现在写出的格式版本；读侧拒绝比它更新的版本，见 CHECK-DOCUMENT-VERSION。
+核心不注册任何具体后缀：`.eikon` / `.eik` 由 `eikonal.eikon` 包登记。这个变量只给
+「新文件建议什么名字」用，不参与分派。")
 
-版本 2 加了块元素（`MAKE-BLOCK-PAGE`）；版本 1 的 flat 页面仍然照读。")
+(defparameter +document-format-version+ 3
+  "页面 codec 现在写出的格式版本；读侧拒绝比它更新的版本，见 CHECK-DOCUMENT-VERSION。
 
-(defvar *file-formats* '(("eik" . :document))
+版本 2 加了块元素（`MAKE-BLOCK-PAGE`）；版本 3 是 `.eikon` 的页面语义（嵌入文档等），
+v1/v2 旧页面仍然照读。")
+
+(defvar *file-formats* '()
   "后缀（不带点，小写）→ 外部表示。
 
-`:DOCUMENT` 是 `.eik`（页面、可运行形式），`:TEXT` 是 UTF-8 纯文本，没登记的后缀也按
-纯文本。扩展可以 `REGISTER-FILE-FORMAT` 一种新的容器/二进制格式；真正的读写在界面层的
-FILES.LISP，那里按这里给出的格式分派，不再写死 `(if document ...)`。")
+`:DOCUMENT` 是注册的页面格式（由 `REGISTER-DOCUMENT-FORMAT` 自动登记），`:TEXT` 是
+UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FILE-FORMAT` 一种新的容器/
+二进制格式；真正的读写在界面层的 FILES.LISP，那里按这里给出的格式分派，不再写死
+`(if document ...)`。核心自己不再登记 `.eik` / `.eikon`。")
 
 (defun register-file-format (types format)
   "把后缀 TYPES（字符串或列表）登记成 FORMAT，返回 FORMAT。
@@ -88,9 +93,10 @@ FILES.LISP，那里按这里给出的格式分派，不再写死 `(if document .
                   best-length (length suffix))))))))
 
 (defun document-file-p (path)
-  "PATH 是不是一个 eikonal 文档（后缀 .eik，不分大小写）。
+  "PATH 是不是一个已注册的页面文档（后缀不分大小写）。
 
-只看名字，不碰磁盘 —— 该不该读、该不该写都由它决定，所以打不开文件时也要问得出来。"
+只看名字，不碰磁盘 —— 该不该读、该不该写都由它决定，所以打不开文件时也要问得出来。
+核心不注册具体后缀；`.eikon` / `.eik` 是否算页面由 `eikonal.eikon` 包决定。"
   (eq (file-format-for-path path) :document))
 
 ;;; ---------------------------------------------------------------------------
@@ -104,6 +110,10 @@ FILES.LISP，那里按这里给出的格式分派，不再写死 `(if document .
 
 `.eik` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
 界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。"))
+
+(defun make-document-page (&rest elements)
+  "`DOCUMENT` 的公共别名：包（eikon）造页面时不必和核心的 DOCUMENT 类同名。"
+  (apply #'document elements))
 
 (defun document (&rest elements)
   "造一个页面。
@@ -263,6 +273,12 @@ document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的
                  (t (error "写不进 .eik 的节点类型：~s。"
                            (doc:node-kind node))))))
     (nreverse elements)))
+
+(defun text-run-elements (node index annotations)
+  "一个 text-run 顶层节点的页面元素；富文本把 :PRESENTATION 合回对象。
+
+公开包装：`eikonal.eikon` 的页面 codec 用它，和核心自己写页面时一致。"
+  (%text-run-elements node index annotations))
 
 (defun document-of-buffer (buffer)
   "BUFFER 的正文，当成一串文档对象：相邻的字符并成一个字符串，行与行之间是 `:LINE`，

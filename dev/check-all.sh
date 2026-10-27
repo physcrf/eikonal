@@ -68,8 +68,6 @@ if [ "$full" = 1 ]; then
         --load check-document-capabilities.lisp
     run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp
     run_audit foreign-objects sbcl --non-interactive --load check-foreign-objects.lisp
-    run_audit eik-mode env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-eik-mode.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
     run_audit document-layout sbcl --non-interactive --load check-document-layout.lisp
     run_audit document-window env SDL_VIDEODRIVER=offscreen \

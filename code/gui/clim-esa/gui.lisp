@@ -406,10 +406,10 @@ scroller，父级永远是 viewport。"
    (main-surface-view :accessor frame-main-surface-view :initform nil)
    (main-surface-auto-p :accessor frame-main-surface-auto-p :initform t
                         :documentation "显示 txt/md 缓冲区时是否默认走 document surface；line view 回退后置 NIL。")
-   ;; .eik 从 tree surface 回 line view 时显示一份只读源码；再 C-x C-v 回到同一棵树。
+   ;; tree 文档从 surface 回 line view 时显示一份只读源码；再 C-x C-v 回到同一棵树。
    (main-surface-fallback-buffer :accessor frame-main-surface-fallback-buffer
                                   :initform nil)
-   (main-surface-eik-document :accessor frame-main-surface-eik-document
+   (main-surface-tree-document :accessor frame-main-surface-tree-document
                                :initform nil)
    ;; surface 分窗出的额外窗格；它们共享主 session，回 line view 时一起摘掉。
    (main-surface-extra-panes :accessor frame-main-surface-extra-panes

@@ -1,0 +1,227 @@
+;;; tree document 与文件格式注册表：核心不再认识 `.eik` / `eikon`。
+;;;
+;;; 一个 *tree document* 是「一棵 document 树 = 内容真相」的文件页面：节点、注解、
+;;; 路径、只读标志和「落盘那份」的可比较形式。具体页面怎么写、读、序列化由注册的
+;;; DOCUMENT-FORMAT 决定；核心只提供：
+;;;
+;;;   * TREE-DOCUMENT 基类（子类由格式包定义）；
+;;;   * 原子写与「改没改」的比较；
+;;;   * 后缀 → 格式的注册表（FILE-IO 的 *FILE-FORMATS* 仍负责 :TEXT/:DOCUMENT）；
+;;;   * 读一个路径时按格式的 reader 造 document。
+;;;
+;;; `.eikon`、`.eik` legacy、`eikon-mode` 全部由 `eikonal.eikon` 包注册；没有该包时
+;;; 这些后缀就是普通文本，核心构建不依赖它。
+(cl:in-package #:eikonal.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 格式描述
+;;; ---------------------------------------------------------------------------
+
+(defstruct (document-format (:constructor %make-document-format))
+  "一个可编辑文档格式：后缀、模式、reader/writer 与行视图序列化。
+
+READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；SERIALIZER
+收 DOCUMENT 返回只读源码字符串；FORM-FUNCTION 收 DOCUMENT 返回用于「改没改」比较的
+页面形式。LEGACY 为真表示只读 legacy 格式（例如旧 `.eik`）。"
+  (name nil :read-only t)
+  (types nil :read-only t)
+  (mode nil :read-only t)
+  (reader nil :read-only t)
+  (writer nil :read-only t)
+  (serializer nil :read-only t)
+  (form-function nil :read-only t)
+  (legacy nil :read-only t)
+  (suggested-extension nil :read-only t)
+  (description "" :read-only t))
+
+(defvar *document-formats* '()
+  "后缀（不带点，小写）→ DOCUMENT-FORMAT。最长后缀先赢，与文件类型关联一致。")
+
+(defun register-document-format (name &key types mode reader writer serializer
+                                          form-function legacy suggested-extension
+                                          (description ""))
+  "登记一个文档格式 NAME，后缀 TYPES；返回格式对象。
+
+同时把每个后缀登记成 FILE-IO 的 `:DOCUMENT` 外部表示，于是打开/保存分派仍走同一张
+表。必需 READER 与 WRITER；SERIALIZER 给 line view 的只读源码，FORM-FUNCTION 给
+「改没改」比较（缺省用 WRITER 写出的字符串比较，代价高但可用）。"
+  (unless (and reader writer)
+    (error "文档格式 ~a 需要 reader 与 writer。" name))
+  (let* ((types (mapcar (lambda (type)
+                          (string-downcase (string-left-trim "." (string type))))
+                        (if (listp types) types (list types))))
+         (extension (or suggested-extension (first types)))
+         (format (%make-document-format
+                  :name name
+                  :types types
+                  :mode mode
+                  :reader reader
+                  :writer writer
+                  :serializer serializer
+                  :form-function form-function
+                  :legacy legacy
+                  :suggested-extension extension
+                  :description description)))
+    (dolist (type types)
+      (setf *document-formats*
+            (acons type format
+                   (remove type *document-formats* :key #'car :test #'equal))))
+    (register-file-format types :document)
+    format))
+
+(defun unregister-document-format (types)
+  "摘掉后缀 TYPES 的文档格式，返回摘掉的条数。"
+  (let* ((keys (mapcar (lambda (type)
+                         (string-downcase (string-left-trim "." (string type))))
+                       (if (listp types) types (list types))))
+         (before (length *document-formats*)))
+    (setf *document-formats*
+          (remove-if (lambda (pair) (member (car pair) keys :test #'equal))
+                     *document-formats*))
+    (unregister-file-format keys)
+    (- before (length *document-formats*))))
+
+(defun document-format-for-path (path)
+  "PATH 按最长后缀匹配的 DOCUMENT-FORMAT；没有就 NIL。"
+  (let* ((name (if path (string-downcase (file-namestring path)) ""))
+         (best nil)
+         (best-length -1))
+    (when (plusp (length name))
+      (dolist (pair *document-formats* best)
+        (let ((suffix (concatenate 'string "." (car pair))))
+          (when (and (> (length suffix) best-length)
+                     (<= (length suffix) (length name))
+                     (string= name suffix
+                              :start1 (- (length name) (length suffix))))
+            (setf best (cdr pair)
+                  best-length (length suffix))))))))
+
+(defun document-format-for-type (type)
+  "后缀 TYPE（字符串，可带点）的 DOCUMENT-FORMAT；没有就 NIL。"
+  (cdr (assoc (string-downcase (string-left-trim "." (string type)))
+              *document-formats* :test #'equal)))
+
+(defun document-format-legacy-p (format)
+  "FORMAT 是否为只读 legacy 格式（旧 `.eik`）。"
+  (and format (not (null (document-format-legacy format)))))
+
+(defun tree-document-format-p (path)
+  "PATH 是否有一个已注册的 tree 文档格式。"
+  (not (null (document-format-for-path path))))
+
+;;; ---------------------------------------------------------------------------
+;;; TREE-DOCUMENT
+;;; ---------------------------------------------------------------------------
+
+(defclass tree-document (doc:simple-document)
+  ((%path :initarg :path :initform nil :accessor tree-document-path)
+   (%read-only-p :initarg :read-only :initform nil
+                 :accessor tree-document-read-only-p)
+   ;; 落盘时用于比较的页面形式；格式的 FORM-FUNCTION 产出它。
+   (%saved-form :initform nil :accessor tree-document-saved-form)
+   (%format :initarg :format :initform nil :accessor tree-document-format))
+  (:documentation
+   "文件页面的通用树：节点/事务/撤销（SIMPLE-DOCUMENT）加上路径、只读标志、格式和
+落盘快照。`.eikon` 的 EIKON-DOCUMENT 是它的子类；核心不引用具体子类。"))
+
+(defun make-tree-document (&key nodes annotations path read-only format)
+  "造一个 TREE-DOCUMENT；具体格式包应该给自己的子类造实例。"
+  (make-instance 'tree-document
+                 :nodes (coerce nodes 'vector)
+                 :annotations annotations
+                 :path path
+                 :read-only read-only
+                 :format format))
+
+(defgeneric tree-document-comparable-form (document)
+  (:documentation
+   "DOCUMENT 用于「改没改」比较的页面形式。
+
+默认走格式的 FORM-FUNCTION；没有就报错，格式必须给出一个。"))
+
+(defmethod tree-document-comparable-form ((document tree-document))
+  (let ((function (document-format-form-function
+                   (tree-document-format document))))
+    (if function
+        (funcall function document)
+        (error "文档格式 ~a 没有 form-function，无法比较改动。"
+               (and (tree-document-format document)
+                    (document-format-name (tree-document-format document)))))))
+
+(defun tree-document-note-saved (document)
+  "把当前页面形式记成「盘上那份」。"
+  (setf (tree-document-saved-form document)
+        (tree-document-comparable-form document))
+  document)
+
+(defun tree-document-modified-p (document)
+  "DOCUMENT 的页面形式是否与落盘那份不同。"
+  (not (equal (tree-document-comparable-form document)
+              (tree-document-saved-form document))))
+
+;;; ---------------------------------------------------------------------------
+;;; 读
+;;; ---------------------------------------------------------------------------
+
+(defun tree-document-load (path)
+  "按 PATH 的后缀找格式并读成 tree document；没有格式时返回 NIL。"
+  (let ((format (document-format-for-path path)))
+    (unless format
+      (return-from tree-document-load nil))
+    (let ((document (funcall (document-format-reader format) path)))
+      (unless (typep document 'tree-document)
+        (error "格式 ~a 的 reader 没有返回 tree document：~s"
+               (document-format-name format) document))
+      (setf (tree-document-format document) format)
+      (setf (tree-document-path document) (pathname path))
+      (tree-document-note-saved document)
+      document)))
+
+;;; ---------------------------------------------------------------------------
+;;; 写
+;;; ---------------------------------------------------------------------------
+
+(defun %tree-temporary-path (path)
+  (merge-pathnames
+   (format nil ".~a.save-~d-~d.tmp"
+           (or (pathname-name path) "document")
+           (get-universal-time)
+           (random 1000000))
+   (uiop:pathname-directory-pathname path)))
+
+(defun tree-document-save (document &optional path)
+  "把 DOCUMENT 原子地写回 PATH（缺省用它自己的路径），更新路径/格式/落盘快照。
+
+格式由 PATH 的后缀决定；没有注册格式时拒绝写盘。写失败只删临时文件，旧文件不动。"
+  (let* ((path (or path (tree-document-path document)))
+         (path (and path (pathname path)))
+         (format (and path (document-format-for-path path))))
+    (unless path
+      (error "这个 tree document 没有保存路径。"))
+    (unless format
+      (error "~a 没有注册的文档格式，不能保存。" path))
+    (when (and (document-format-legacy-p format) (probe-file path))
+      (error "~a 是只读 legacy 格式；请另存为 ~a。"
+             path (document-format-suggested-extension format)))
+    (let ((temporary (%tree-temporary-path path)))
+      (handler-case
+          (progn
+            (with-open-file (out temporary :direction :output
+                                            :if-exists :supersede
+                                            :if-does-not-exist :create
+                                            :external-format :utf-8)
+              (funcall (document-format-writer format) document out))
+            (uiop:rename-file-overwriting-target temporary path))
+        (error (condition)
+          (ignore-errors (delete-file temporary))
+          (error condition))))
+    (setf (tree-document-path document) path
+          (tree-document-format document) format)
+    (tree-document-note-saved document)
+    path))
+
+(defun tree-document-save-as (document path)
+  "把 DOCUMENT 另存为 PATH（按 PATH 的后缀选格式），成功后才改它的路径。
+
+用于 legacy `.eik` → `.eikon`：写新文件成功之前，旧文件和当前路径都不动。"
+  (tree-document-save document path))

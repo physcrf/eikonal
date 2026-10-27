@@ -298,44 +298,57 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
         (set-buffer-mode buffer mode frame)))
     buffer))
 
-(defvar *eik-document-frames* '()
-  "路径 → 打开它的 document surface frame。同一个 .eik 不重复开窗口。")
+(defvar *tree-document-frames* '()
+  "路径 → 打开它的 document surface frame。同一个 tree 文档不重复开窗口。")
 
-(defun live-eik-document-frame (path)
-  (let ((frame (cdr (assoc (pathname path) *eik-document-frames*
+(defun live-tree-document-frame (path)
+  (let ((frame (cdr (assoc (pathname path) *tree-document-frames*
                            :test #'equal))))
     (and frame
          (member (eikonal.clim:frame-state frame) '(:enabled :shrunk))
          frame)))
 
-(defun open-eik-document-path (path)
-  "把 `.eik` 文件打开成 document surface（tree backend / eik-mode）。
+(defun tree-document-session-read-only-p (path document format)
+  "打开 tree 文档时的只读门：页面 header、legacy 格式或文件权限。"
+  (or (base:tree-document-read-only-p document)
+      (base:document-format-legacy-p format)
+      (not (file-writable-p path))))
 
-页面里的对象不进 Cluffer：`EIK-DOCUMENT-LOAD` 读页面、建节点；只读 header 进 session
+(defun open-tree-document-path (path)
+  "把一个已注册的 tree 文档打开成独立 document surface frame。
+
+页面里的对象不进 Cluffer：格式的 reader 读页面、建节点；只读 header/legacy 进 session
 的只读门。已经开着同一个路径就抬起来，不重复开。
 "
   (let* ((path (pathname path))
          (object (base:make-object path :kind :file))
-         (live (live-eik-document-frame path)))
+         (live (live-tree-document-frame path)))
     (if live
         (progn
           (ignore-errors (eikonal.clim:raise-frame live))
           object)
-        (let* ((document (base:eik-document-load path))
+        (let* ((format (base:document-format-for-path path))
+               (document (base:tree-document-load path))
                (session (base:make-document-session
                          document
-                         :mode base:eik-mode
+                         :mode (and format
+                                    (base:find-mode (base:document-format-mode format)))
                          :backend :tree
-                         :read-only (or (base:eik-document-read-only-p document)
-                                        (not (file-writable-p path)))))
+                         :read-only (tree-document-session-read-only-p
+                                     path document format)))
                (frame (eikonal.editor.base:open-document-session
                        session
                        :title (file-namestring path))))
-          (setf *eik-document-frames*
+          (setf *tree-document-frames*
                 (acons path frame
-                       (remove path *eik-document-frames*
+                       (remove path *tree-document-frames*
                                :key #'car :test #'equal)))
-          (mini:display-message "打开：~a（document surface）" (namestring path))
+          (when (base:document-format-legacy-p format)
+            (mini:display-message
+             "打开旧格式 ~a（只读）；请用 M-x eikon-save-as 另存为 .eikon"
+             (file-namestring path)))
+          (unless (base:document-format-legacy-p format)
+            (mini:display-message "打开：~a（document surface）" (namestring path)))
           object))))
 
 (defun open-path (input)
@@ -356,12 +369,13 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     (unless path
       (mini:display-message "没有这个路径：~a" input)
       (return-from open-path nil))
-    ;; `.eik` 的内容真相是 document tree：先走 document surface，不造 Cluffer 标签页。
+    ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
+    ;; 不造 Cluffer 标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
     (when (and (not (base:directory-pathname-p path))
-               (eq (path-file-format path) :document))
+               (base:tree-document-format-p path))
       (return-from open-path
         (handler-case
-            (open-eik-main-surface path)
+            (open-tree-main-surface path)
           (error (condition)
             (mini:display-message "打不开 ~a：~a" (namestring path) condition)
             nil))))

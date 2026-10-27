@@ -126,6 +126,9 @@
    #:present-inline-object
    #:present-text-span
    #:insert-document
+   #:open-path
+   #:save-buffer-file
+   #:save-buffer-as
    #:current-buffer
    #:current-line-number
    #:current-column
@@ -208,6 +211,8 @@
    #:document-surface-pane
    #:document-surface-pane-of-frame
    #:document-surface-session
+   #:current-document-session
+   #:current-view-state
    #:document-surface-document
    #:document-surface-editable-p
    #:document-surface-layout

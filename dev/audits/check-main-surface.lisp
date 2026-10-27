@@ -10,7 +10,9 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  ;; `.eikon` / `.eik` 的格式由 eikon 包注册；核心只留通用 tree document。
+  (ql:quickload "eikonal.eikon" :silent t))
 
 (defun make-buffer (&optional (text ""))
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
@@ -561,24 +563,24 @@
     (ignore-errors (eikonal.clim.sys:destroy-process process))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 7. .eik 在主窗格里用 tree session（对象不进 Cluffer）
+;;; 7. .eikon 在主窗格里用 tree session（对象不进 Cluffer）
 ;;; ---------------------------------------------------------------------------
 
-(let* ((path (merge-pathnames "eikonal-main-surface.eik"
+(let* ((path (merge-pathnames "eikonal-main-surface.eikon"
                               (uiop:temporary-directory)))
        (page (eikonal.base:document
-              "hello eik" :line
-              ;; 没有 link 包时的页面：形式保留为缺包占位（不装 link 也能存回原样）。
+              "hello eikon" :line
+              ;; 缺包对象的页面：形式保留为占位（装不了的包名才不会被解析回真实对象）。
               (eikonal.document:make-foreign-object
-               "eikonal.link:make-link"
-               "(eikonal.link:make-link \"site\" \"https://example.com\")")))
-       (source (eikonal.base:eik-document-from-page page :path path))
+               "eikonal.nosuch:make-thing"
+               "(eikonal.nosuch:make-thing \"site\")")))
+       (source (eikonal.eikon:eikon-document-from-page page :path path))
        (frame (eikonal.clim:make-application-frame
                'eikonal.editor.base::eikonal))
        (process (eikonal.clim.sys:make-process
                  (lambda () (eikonal.clim:run-frame-top-level frame))
                  :name "audit main eik surface")))
-  (eikonal.base:eik-document-save source)
+  (eikonal.eikon:eikon-document-save source)
   (unwind-protect
        (progn
          (wait-until (lambda () (eikonal.editor.base::editor-window frame)))
@@ -590,19 +592,19 @@
                 (session (and surface
                               (eikonal.editor.base:document-surface-session
                                surface))))
-           (check ".eik 在主窗格里切出 surface" (not (null surface)))
-           (check ".eik 主窗格 session 用 eik-mode"
+           (check ".eikon 在主窗格里切出 surface" (not (null surface)))
+           (check ".eikon 主窗格 session 用 eikon-mode"
                   (eq (eikonal.base:session-mode session)
-                      (eikonal.base:find-mode "eik-mode")))
-           (check ".eik 主窗格 session 用 :tree backend"
+                      (eikonal.base:find-mode "eikon-mode")))
+           (check ".eikon 主窗格 session 用 :tree backend"
                   (eq (eikonal.base:session-backend session) :tree))
            ;; tree surface 也能分窗：同 document、独立 session。
            (let ((second (eikonal.editor.base::split-window-in-frame
                           frame :horizontal
                           (eikonal.editor.base::editor-window frame))))
-             (check ".eik tree surface 能分窗"
+             (check ".eikon tree surface 能分窗"
                     (typep second 'eikonal.editor.base:document-surface-pane))
-             (check ".eik 分窗用独立 session、同一 document"
+             (check ".eikon 分窗用独立 session、同一 document"
                     (let ((second-session
                             (eikonal.editor.base:document-surface-session
                              second)))
@@ -610,7 +612,7 @@
                            (eq (eikonal.base:session-document second-session)
                                (eikonal.base:session-document session))))))
            (let ((document (eikonal.base:session-document session)))
-             (check ".eik 主窗格保住缺包占位对象"
+             (check ".eikon 主窗格保住缺包占位对象"
                     (eq (eikonal.document:document-object-kind
                          (eikonal.document:node-object
                           (eikonal.document:document-node-at document 2)))
@@ -623,41 +625,41 @@
               :nodes "X")
              (let ((eikonal.clim:*application-frame* frame))
                (eikonal.editor.base::com-document-editor-save)))
-           (let* ((saved (eikonal.base:eik-document-load path))
+           (let* ((saved (eikonal.eikon:eikon-document-load path))
                   (saved-text (eikonal.document:document-plain-text saved)))
-             (check ".eik 主窗格 C-x C-s 写回文件"
-                    (search "helloX eik" saved-text)
+             (check ".eikon 主窗格 C-x C-s 写回文件"
+                    (search "helloX eikon" saved-text)
                     (format nil "~s" saved-text)))
            (let ((document (eikonal.base:session-document session)))
              (eikonal.editor.base::return-main-document-surface frame)
-             (check ".eik 主窗格回 line view 后恢复原窗格"
+             (check ".eikon 主窗格回 line view 后恢复原窗格"
                     (typep (eikonal.editor.base::editor-window frame)
                            'eikonal.editor.base:text-pane))
              (let ((fallback
                      (eikonal.editor.base::buffer-of-pane
                       (eikonal.editor.base::editor-window frame))))
-               (check ".eik 回 line view 有源码缓冲区"
+               (check ".eikon 回 line view 有源码缓冲区"
                       (not (null fallback)))
-               (check ".eik 源码缓冲区只读"
+               (check ".eikon 源码缓冲区只读"
                       (and fallback (eikonal.base:buffer-read-only-p fallback)))
-               (check ".eik 源码缓冲区内容是最新页面"
+               (check ".eikon 源码缓冲区内容是最新页面"
                       (and fallback
                            (let ((parsed (eikonal.base:mode-parse-document
-                                          eikonal.base:eik-mode
+                                          (eikonal.base:find-mode "eikon-mode")
                                           (eikonal.base:buffer-text fallback))))
-                             (search "helloX eik"
+                             (search "helloX eikon"
                                      (eikonal.document:document-plain-text
                                       parsed))))
                       (and fallback (format nil "~s" (eikonal.base:buffer-text fallback))))
-               (check ".eik 源码缓冲区记在 frame 上"
+               (check ".eikon 源码缓冲区记在 frame 上"
                       (eq fallback
                           (eikonal.editor.base::frame-main-surface-fallback-buffer
                            frame)))
                ;; 再从源码缓冲区切回同一棵树。
                (let ((again (eikonal.editor.base::open-main-document-surface frame)))
-                 (check ".eik 从源码缓冲区能切回 surface"
+                 (check ".eikon 从源码缓冲区能切回 surface"
                         (typep again 'eikonal.editor.base:document-surface-pane))
-                 (check ".eik 切回的是同一棵 tree document"
+                 (check ".eikon 切回的是同一棵 tree document"
                         (eq (eikonal.base:session-document
                              (eikonal.editor.base:document-surface-session again))
                             document))

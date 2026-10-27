@@ -41,6 +41,19 @@ TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构
 
 细节与踩过的坑见 [STYLE.md](STYLE.md)。
 
+## 3b. 文档后缀：`.eik` → `.eikon`
+
+P2.6 起新文档写 `.eikon`；旧 `.eik` 仍可打开，但只读 legacy，打开时提示另存，
+不静默改名：
+
+1. 打开旧 `.eik`，确认内容；
+2. `M-x eikon-save-as`，默认文件名把后缀换成 `.eikon`；
+3. 需要继续编辑时，另存后 session 会解除 legacy 只读；
+4. 旧 `.eik` 文件保持原样，是否删除由用户决定。
+
+`.eikon` 是大小写不敏感后缀；格式与页面版本只由 eikon 包/页面 codec 决定，
+math/link/image 包不判断后缀。
+
 ## 4. 状态
 
 收编与改名已经完成，全树统一为 eikonal 命名（含 2026-10-25 的 checkout 目录改名）。

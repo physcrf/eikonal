@@ -11,7 +11,9 @@
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  ;; `.eik` / `.eikon` 的格式由 eikon 包注册；核心自己不再认识后缀。
+  (ql:quickload "eikonal.eikon" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defun make-buffer (text)

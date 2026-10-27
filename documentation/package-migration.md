@@ -116,6 +116,19 @@ link 的数据与行为整体进 `eikonal.link`；行为设计见
    foreign-link`）；chat 有/无 link 两条路径；新增 `check-foreign-objects`（80 个审计
    之一）；门禁断言核心不加载 `eikonal.link`。
 
+## 6b. eikon 落地（P2.6，2026-10-27）
+
+- 核心：`code/base/tree-document.lisp`（`TREE-DOCUMENT` + `REGISTER-DOCUMENT-FORMAT`）；
+  删除 `code/base/eik-document.lisp`；`files.lisp` / `main-surface.lisp` /
+  `document-editor.lisp` / `windows.lisp` 不再引用 `eik-document` 或 `.eik`；
+  主编辑区用通用 `frame-main-surface-tree-document` 槽。
+- eikon：`../eikonal.eikon/` 的 `eikonal.eikon.asd`、`node.lisp`、
+  `eikonal-document.lisp`、`eikonal-mode.lisp`、`commands.lisp`、`tests/`。
+- 格式：`.eikon` 默认、v3 页面；`.eik` 只读 legacy；`eikonal.api` 扩了页面 codec /
+  格式注册表 / `current-document-session` 的公共面。
+- 验收：eikon 仓 3 个测试；核心 `make check` / `make audit`；`make packages` 覆盖六包；
+  无 eikon 包时核心构建通过（`check-structure` 断言）。
+
 ## 7. 包系统收口（P3）
 
 - 内置归档只留 `code/themes/`；默认发现目录去掉 `builtin-packages/`；

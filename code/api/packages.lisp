@@ -21,20 +21,52 @@
                 #:define-global-minor-mode
                 ;; mode 的 document 能力与 codec（v4）。模式可以只声明能力集合，
                 ;; 命令层通过 MODE-ALLOWS-OPERATION-P 检查，不靠“没绑键”。
-                #:eik-mode
-                #:eik-document
-                #:make-eik-document
-                #:eik-document-path
-                #:eik-document-read-only-p
-                #:eik-document-modified-p
-                #:eik-document-from-page
-                #:eik-document-load
-                #:eik-document-save
-                #:eik-document-form
-                #:eik-document-elements
-                #:write-eik-document-to-stream
+                ;; v5 起核心不再导出 EIK-DOCUMENT/EIK-MODE；`.eikon` 由
+                ;; eikonal.eikon 包通过下面的通用格式注册表提供。
+                #:document-format
+                #:document-format-name
+                #:document-format-types
+                #:document-format-mode
+                #:document-format-reader
+                #:document-format-writer
+                #:document-format-serializer
+                #:document-format-form-function
+                #:document-format-legacy
+                #:document-format-legacy-p
+                #:document-format-suggested-extension
+                #:register-document-format
+                #:unregister-document-format
+                #:document-format-for-path
+                #:document-format-for-type
+                #:tree-document-format-p
+                #:tree-document
+                #:make-tree-document
+                #:tree-document-path
+                #:tree-document-read-only-p
+                #:tree-document-saved-form
+                #:tree-document-format
+                #:tree-document-comparable-form
+                #:tree-document-note-saved
+                #:tree-document-modified-p
+                #:tree-document-load
+                #:tree-document-save
+                #:tree-document-save-as
                 #:make-block-page
                 #:block-page-element-p
+                ;; 页面 codec 的公共面（v5）：eikon 包实现 `.eikon` 页面。
+                #:make-document-page
+                #:document-elements
+                #:document-read-only-p
+                #:text-run-elements
+                #:fragment-document-elements
+                #:document-form
+                #:document-value-form
+                #:load-document
+                #:load-document-from-stream
+                #:write-document-to-stream
+                #:+document-format-version+
+                #:+document-read-only-header+
+                #:+document-file-type+
                 #:text-mode
                 #:text-document-has-objects
                 #:text-document-has-objects-document
@@ -75,6 +107,8 @@
                 #:view-state-mark
                 ;; 包私有每窗状态（v5）：link 的命中/选中/编辑草稿不挂全局变量。
                 #:view-state-package-state
+                ;; 窗格 → document session（v5）：包在自己的绘制/命令里找每窗状态。
+                #:view-document-session
                 #:document-operation-not-allowed
                 #:document-operation-not-allowed-mode
                 #:document-operation-not-allowed-operation
@@ -84,6 +118,7 @@
                 #:document-operation-unsupported-mode
                 #:document-operation-unsupported-operation
                 #:define-file-type
+                #:unregister-file-type
                 #:define-file-association
                 #:define-interpreter-mode
                 #:define-hook
@@ -156,6 +191,9 @@
                 #:make-text-run
                 #:line-break
                 #:make-line-break
+                #:make-block
+                #:node-block-kind
+                #:node-children
                 #:inline-object
                 #:make-inline-object
                 #:rich-text-object
@@ -286,6 +324,8 @@
                 #:extended-command-overlay-parent
                 #:editor-state-directory
                 #:make-eikonal.clim.view
+                #:open-path
+                #:document-surface-sync-command-table
                 #:current-buffer
                 #:current-line-number
                 #:current-column
@@ -311,6 +351,10 @@
                 #:insert-document-object
                 #:insert-characters
                 #:refresh-current-pane
+                ;; 当前 document session / view state（v5）：包的命令与绘制共用，
+                ;; 不再用全局“当前公式/当前链接”。
+                #:current-document-session
+                #:current-view-state
                 ;; 只读 document 窗口（v2）：插件可以把缓冲区或自己的 document
                 ;; 开到一个独立窗口。
                 #:open-document-window
@@ -389,24 +433,58 @@
    #:define-minor-mode
    #:define-global-minor-mode
    #:define-file-type
+   #:unregister-file-type
    #:define-file-association
    #:define-interpreter-mode
 
    ;; mode 的 document 能力与 codec（v4）：模式声明允许的节点/操作，命令层只调
    ;; SESSION-EDIT，不认具体 mode 类。
-   #:eik-mode
-   #:eik-document
-   #:make-eik-document
-   #:eik-document-path
-   #:eik-document-read-only-p
-   #:eik-document-modified-p
-   #:eik-document-load
-   #:eik-document-save
-   #:eik-document-form
-   #:eik-document-elements
-   #:write-eik-document-to-stream
+   ;; 通用 tree document 与文件格式注册表（v5）：包注册自己的后缀/模式，
+   ;; 核心不硬编码 `.eikon`、`.eik` 或 eikon 类。
+   #:document-format
+   #:document-format-name
+   #:document-format-types
+   #:document-format-mode
+   #:document-format-reader
+   #:document-format-writer
+   #:document-format-serializer
+   #:document-format-form-function
+   #:document-format-legacy
+   #:document-format-legacy-p
+   #:document-format-suggested-extension
+   #:register-document-format
+   #:unregister-document-format
+   #:document-format-for-path
+   #:document-format-for-type
+   #:tree-document-format-p
+   #:tree-document
+   #:make-tree-document
+   #:tree-document-path
+   #:tree-document-read-only-p
+   #:tree-document-saved-form
+   #:tree-document-format
+   #:tree-document-comparable-form
+   #:tree-document-note-saved
+   #:tree-document-modified-p
+   #:tree-document-load
+   #:tree-document-save
+   #:tree-document-save-as
    #:make-block-page
+   #:make-block
    #:block-page-element-p
+   #:make-document-page
+   #:document-elements
+   #:document-read-only-p
+   #:text-run-elements
+   #:fragment-document-elements
+   #:document-form
+   #:document-value-form
+   #:load-document
+   #:load-document-from-stream
+   #:write-document-to-stream
+   #:+document-format-version+
+   #:+document-read-only-header+
+   #:+document-file-type+
    #:text-mode
    #:text-document-has-objects
    #:text-document-has-objects-document
@@ -448,6 +526,7 @@
    #:view-state-scroll
    #:view-state-mark
    #:view-state-package-state
+   #:view-document-session
    #:document-operation-not-allowed
    #:document-operation-not-allowed-mode
    #:document-operation-not-allowed-operation
@@ -484,6 +563,8 @@
    #:unregister-extended-command-provider
    #:extended-command-overlay-parent
    #:editor-state-directory
+   #:open-path
+   #:document-surface-sync-command-table
    #:current-buffer
    #:current-line-number
    #:current-column
@@ -543,6 +624,8 @@
    #:insert-document-object
    #:insert-characters
    #:refresh-current-pane
+   #:current-document-session
+   #:current-view-state
    #:point
    #:move-cursor-to-line
    #:mark

@@ -6,6 +6,29 @@
 
 ## 2026-10-27
 
+- 拆包 P2.6（eikon）：第六个包落地，`.eikon` 成为默认文档格式。
+  - 核心新增通用 `TREE-DOCUMENT` 基类与 `REGISTER-DOCUMENT-FORMAT` 注册表；
+    删除 `code/base/eik-document.lisp`（`eik-document` / `eik-mode` / `.eik` 分派）与
+    API 里的 eik 导出。核心不再认识具体后缀；`.eikon` / `.eik` 由 eikon 包注册。
+  - `eikonal.eikon`（`../eikonal.eikon/`）：`eikon-document`、`eikon-mode`、
+    页面 v3（`;;; eikonal-version: 3`，v1/v2 照读）、块元素、公式/图片/链接对象
+    往返、嵌入文档引用（path/title，只读预览，`C-c C-o` 打开，
+    `M-x eikon-import-document` 铺平插入）、缺包 `foreign-object` 逐字保真。
+  - `.eik` 只读 legacy：打开时提示另存为 `.eikon`，不静默改名；
+    `M-x eikon-save-as` 是迁移入口；`.eikon` 后缀大小写不敏感。
+  - 命令：`C-c C-m` 公式、`C-c C-l` 链接、`C-c C-i` 图片、`C-c C-d` 文档引用、
+    `C-c C-o` 打开、`C-c C-e` 编辑对象、`C-c C-t` 表格、`C-c C-h/j/q/k`
+    标题/列表/引用/代码；保存/只读/line view 走核心通用命令。
+  - 全部带属性的内容仍走核心 `eikonal.rich-text`；没有第二套内容样式。
+  - 测试：eikon 仓 `check-eikon-format`（20）、`check-eikon-mode`（68）、
+    `check-eikon-surface`（19）；核心 `check-file-io`、`check-main-surface`、
+    `check-foreign-objects`、`check-structure` 改走通用格式与 `.eikon` 回归；
+    `check-eik-mode` 从核心迁到 eikon 仓并删除。
+  - 文档：README / status / remaining-work / package-split-plan / eikon-mode /
+    package-migration / math roadmap §10 / MIGRATION / COMPATIBILITY。
+
+## 2026-10-27
+
 - 拆包 P2.5（W5）：link 数据层出树，核心 API 升 **v5**。
   - `eikonal.link`（`../eikonal.link/`）拥有 `link-object` / `make-link` /
     `make-link-node` / print / load-form / `:link` kind 登记 / CLIM 度量、绘制、

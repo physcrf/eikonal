@@ -15,12 +15,17 @@
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`
 checkout。
 
+六个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
+`../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`。
+核心门禁不加载它们；包门禁用 `make packages` / `dev/package-workspace.lisp`。
+配置 API 版本是 v5；markdown/image/math 清单要求 v4，link/smex/eikon 要求 v5。
+
 ## 门禁 scope
 
 | 命令 | 加载什么 | 失败意味着 |
 | --- | --- | --- |
 | `make check` / `./dev/check-all.sh` | `eikonal.editor` + `eikonal.chat.harness` | eikonal 或其直接依赖坏了 |
-| `make audit` / `--full` | 上面的闭包 + 66 个 headless 审计 | eikonal 行为回归 |
+| `make audit` / `--full` | 上面的闭包 + 71 个 headless 审计 | eikonal 行为回归 |
 | `make workspace` / `--workspace` | 上面 + 整个 `eikonal.harness` 核心/宿主伞 | harness 或其集成坏了 |
 
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖

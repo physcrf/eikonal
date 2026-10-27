@@ -1,6 +1,6 @@
 # 剩余工作队列（拆包后）
 
-> 最后更新：2026-10-27
+> 最后更新：2026-10-27（P2.6 完成）
 > 只做任务队列。能力见 [status.md](status.md)，总览见
 > [package-split-plan.md](package-split-plan.md)；子规划：
 > [rich-text-core.md](rich-text-core.md)、[package-migration.md](package-migration.md)、
@@ -11,20 +11,20 @@
 - 六个包仓库：`../eikonal.markdown/`、`../eikonal.math/`、`../eikonal.image/`、
   `../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`。
   `../eikonal.rich-text/` 不再使用。
-- 前五个已迁移；`../eikonal.eikon/` 是 P2.6 的待实现骨架。
+- 六个包都已迁移；`../eikonal.eikon/` 有真实格式/模式/命令与包测试。
 - rich-text 已入核：`code/rich-text/`，由 `eikonal.editor` 依赖；不再是内置包。
 - P2.4/P2.5 已落地：smex 抽包、link 数据层/API v5/`foreign-object` 占位。
 - math/image/markdown 的旧源码已删除；聊天 Markdown 解析已迁入
   `eikonal.markdown`，chat 只留纯文本回落。
 - 目标形态：rich-text 核心；markdown/math/image/link/smex/eikon 是可安装包；
-  P2.6 后新文档写 `.eikon`，旧 `.eik` 只读 legacy。
+  新文档写 `.eikon`，旧 `.eik` 只读 legacy。
 
 ## 1. 关键路径
 
 ```text
 P0/P1/P2.0                      已完成
 P2.4 smex / P2.5 link 数据      已完成
-  -> P2.6 eikon（`.eikon` 模式/格式）
+  P2.6 eikon（`.eikon` 模式/格式）      已完成
   -> rich-text 收口（help/chat/package list/completion）
   -> P3 包系统
   -> P4 link 行为
@@ -49,7 +49,7 @@ P2.4 smex / P2.5 link 数据      已完成
 | P2.1–P2.3 | image/math/markdown 仓库迁移 | 三仓 | — | 已完成 |
 | P2.4 | smex 抽包 + M-x 回落 | smex + 核心 | 1.5–2.5 轮 | 已完成 |
 | P2.5 | link 数据层、API v5、占位 | link + 核心 | 1.5–2 轮 | 已完成 |
-| P2.6 | eikon 包与 `.eikon` 全量文档 | eikon + 核心 | 10–15 轮 | 未开始 |
+| P2.6 | eikon 包与 `.eikon` 全量文档 | eikon + 核心 | 10–15 轮 | 已完成 |
 | 收口 | help/chat/package list/completion 文字样式 | 核心 | 约 1 轮 | 未开始 |
 | P3 | 包系统与推荐包集 | `eikonal` | 1–2 轮 | 未开始 |
 | P4 | link 行为 P0–P4 | link + 核心 | 3–4 轮 | 未开始 |
@@ -74,7 +74,7 @@ P2.4 smex / P2.5 link 数据      已完成
 | smex / M-x 增强 | 已迁移 | `eikonal.smex` | P2.4 |
 | link 数据层 | 已迁移 | `eikonal.link` | P2.5 |
 | link 行为 | 未做 | `eikonal.link` + 核心 | P4 |
-| eikon / `.eikon` | 未开始 | `eikonal.eikon` + 核心 | P2.6 |
+| eikon / `.eikon` | 已完成（v3/legacy/嵌入引用） | `eikonal.eikon` + 核心 | P2.6 |
 
 说明：
 
@@ -84,8 +84,8 @@ P2.4 smex / P2.5 link 数据      已完成
 - **目标 3**：`|` 转义、分隔行、空单元格、单元格内 `|`、跨行移动、列宽稳定、
   取消不产生空撤销；扩到 40+ 项。
 - **目标 4**：每窗独立栈 + 栈顶保护；真实分窗回归已补。严格任意乱序撤销单独立项。
-- **eikon**：重新纳入计划，P2.6 做包、`eikon-mode`、`.eikon` 与嵌入文档；
-  当前核心 `.eik` 在 P2.6 前保持不变。
+- **eikon**：已完成 P2.6——`eikonal.eikon`、`eikon-mode`、`.eikon` v3、
+  嵌入文档引用、`.eik` 只读 legacy。
 
 ## 4. P2 收尾（已完成）
 
@@ -120,7 +120,6 @@ P2.4 smex / P2.5 link 数据      已完成
 
 ## 7. 下一轮
 
-1. **P2.6 eikon**：文件格式注册表、通用 session 槽、eikon 包与 `.eikon` 模式。
-2. **rich-text 收口**：help/chat/package list/completion。
-3. **P3**：包系统与推荐包集。
-4. **P4** link 行为，最后 P5/P6/P7。
+1. **rich-text 收口**：help/chat/package list/completion。
+2. **P3**：包系统与推荐包集。
+3. **P4** link 行为，最后 P5/P6/P7。

@@ -596,16 +596,16 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
                           :name "Save document"
                           :command-table document-editor)
     ()
-  "把 eik document 存回它的 `.eik`；其他 document 没有可保存的文件。"
+  "把 tree document 存回它的文件；其他 document 没有可保存的文件。"
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
     (declare (ignore pane))
     (when session
       (let ((document (base:session-document session)))
         (cond
-          ((typep document 'base:eik-document)
+          ((typep document 'base:tree-document)
            (handler-case
-               (let ((path (base:eik-document-save document)))
+               (let ((path (base:tree-document-save document)))
                  (document-surface-refresh frame)
                  (mini:display-message "已保存：~a" (namestring path)))
              (error (condition)

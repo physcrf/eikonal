@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-27。80 个 `check-*.lisp`，其中 **72 个**进 `--full`。每个脚本只加载需要
+> 2026-10-27。79 个 `check-*.lisp`，其中 **71 个**进 `--full`。每个脚本只加载需要
 > 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
 > 已 gitignore。`check-formula-*` / `check-image-object` / `check-markdown*` /
 > `check-math-*` 已迁到各自包仓库，核心副本已删除。
@@ -22,22 +22,21 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（80 个脚本；72 个进 `--full`）
+## 审计索引（79 个脚本；71 个进 `--full`）
 
 | 审计 | 覆盖 |
 | --- | --- |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
-| `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、`.eik` 后缀不迁移 |
-| `check-eik-mode` | eik-mode/eik-document：页面 ↔ 节点、块 v2、对象往返、只读 header、`.eik` surface/公式点击（离屏） |
+| `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、核心不注册具体后缀 |
 | `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
 | `check-document-layout` | document 节点布局：文本框/对象框/块框、像素 ↔ 节点位置 |
 | `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中、每窗 undo、按节点上下移动（离屏） |
-| `check-main-surface` | 主编辑区 ↔ document surface：txt/md 默认换窗格、view state 迁移、surface 编辑/保存、M-w/C-y、C-s/C-r、`.eik` tree 主窗格、只读源码回退、txt/md/eik surface 分窗、每窗独立 session、编辑/窗口键、普通命名缓冲区默认 surface、IME 字符、滚动回 line view、C-M-0/C-M-1、回 line view、line view 逃生口（离屏） |
+| `check-main-surface` | 主编辑区 ↔ document surface：txt/md 默认换窗格、view state 迁移、surface 编辑/保存、M-w/C-y、C-s/C-r、`.eikon` tree 主窗格、只读源码回退、txt/md/eikon surface 分窗、每窗独立 session、编辑/窗口键、普通命名缓冲区默认 surface、IME 字符、滚动回 line view、C-M-0/C-M-1、回 line view、line view 逃生口（离屏） |
 | `check-document-transaction` | 事务、回滚、document undo/redo |
 | `check-chat-document` | 消息 → message-node、会话 document、块级布局 |
 | `check-chat-harness` | 编辑器 ↔ harness 接线（脚本化适配器，无网络） |
@@ -107,10 +106,10 @@ sbcl --non-interactive --load check-document-model.lisp
 | 补全 / 命令 / 搜索 | `check-completion`、`check-extended-command`、`check-extended-command-fallback`、`check-isearch`、`check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 |
 | 布局 / 字体 / 窗口 | `check-body-font`、`check-font-metrics`、`check-variable-text-layout`、`check-soft-wrap`、`check-layout-cache`、`check-window-switch` |
 | 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |
-| 数学 / 图片 | 已迁到 `../eikonal.math` / `../eikonal.image` 的 `make test` |
+| 数学 / 图片 / eikon | 已迁到 `../eikonal.math` / `../eikonal.image` / `../eikonal.eikon` 的 `make test` |
 | 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
 | 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-package-document`、`check-theme`、`check-editor-tools` |
-| document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-eik-mode`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-main-surface`、`check-chat-document` |
+| document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-main-surface`、`check-chat-document` |
 
 ## 约定
 
