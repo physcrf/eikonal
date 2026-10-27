@@ -6,6 +6,16 @@
 
 ## 2026-10-27
 
+- P5.1B/1C 聊天 surface：主聊天转录区只剩只读 document surface。
+  - 删除 `M-x toggle-chat-transcript-surface` 用户桥；有会话后自动启用 surface，
+    不再提供切回旧自绘窗格的入口。
+  - 滚动/选中/复制走 `chat-surface-table`（只读 document surface），Tab 折叠、
+    `C-c C-f` 跟底保留；`C-c C-p` 焦点在 surface 上落光标。
+  - 旧自绘窗格只作为首次会话前的占位；聊天命令不再依赖它。
+  - `check-chat-document` 增加 surface 表/旧切换命令移除回归。
+
+## 2026-10-27
+
 - P3 包系统：内置归档、递归依赖、卸载保护与推荐包集。
   - 内置归档只扫描 `code/themes/`；去掉 `code/builtin-packages/` 发现假设与
     `builtin-package-directory` 的旧路径。

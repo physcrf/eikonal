@@ -10,7 +10,7 @@
 核心编辑器可用；document 模型 Phase 0–5 已落地；聊天、帮助、包运行时、主题、包管理与
 数学排版都已接上。roadmap 的 **Phase A–F 已完成**：txt/md/eik 的默认主编辑区走
 `document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
-（可选面板统一）已迁移主题、帮助、包列表和聊天 document 视图，主聊天面板仍是旧过渡层。
+（面板统一）已迁移主题、帮助、包列表和聊天 document 视图，主聊天面板已切到 document surface。
 
 **拆包变更（2026-10-27）**：P0/P1/P2.0/P2.4/P2.5 已落地——rich-text 入核
 （`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
@@ -76,7 +76,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 结构编辑 | ✅ | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），不做复杂表格结构 |
 | 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session/view state/undo 栈）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
-| 面板统一（G，可选） | 🟡 | 主题列表、帮助 document 视图、包列表默认入口已改成 read-only document session（行视图保留为 fallback）（document-editor + read-only-document-mode，选中/复制/滚动，无编辑键；帮助保留 Tab/Return 链接，包列表保留 i/d/U/u/x/g/RET/q）；聊天 document 视图也改成可刷新只读 session；主聊天面板新增 document surface 桥（`M-x toggle-chat-transcript-surface`），旧自绘窗格保留为回退，surface 激活时走 `chat-surface-table`（只读 surface + Tab 折叠 + C-c C-f 跟底）；尚未删除过渡层 |
+| 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板有会话后自动用 document surface（`chat-surface-table`：只读 surface + Tab 折叠 + C-c C-f 跟底），旧的切换用户命令已删除；旧自绘窗格只作首次会话前的占位 |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ⛔ | 建议不做或只做最小解析器 |
@@ -90,7 +90,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   `C-x C-v` / `Esc` / `C-c C-r` 的 fallback。剩余细节是少数全局命令的 surface 版本、
   真实物理输入法回归和主编辑区/独立 surface 窗口之间的窗口位置同步。
 - Phase A–F 已接通；Phase G 是可选面板统一，主题、帮助、包列表、聊天 document
-  视图已迁移，主聊天面板仍保留旧过渡层。
+  视图已迁移，主聊天面板已切到 document surface（旧自绘窗格只作占位）。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
@@ -169,7 +169,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
    核心通用格式注册表；`.eik` 只读 legacy。
 7. **P3 包系统**：已完成——内置归档只留 `code/themes/`，安装复制跳过版本库/缓存/
    产物，加载递归 `:requires`，卸载依赖保护，推荐包集与 `check-package-workspace`。
-8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 先于 link P1。
+8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 已完成。
 9. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；
    目标 4 已完成。
 10. **P6 latex/ebib/pdf 联动**、**P7 收尾发布**。

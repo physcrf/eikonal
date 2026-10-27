@@ -31,9 +31,12 @@
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
 
 (defun chat-transcript-buffer-shown-p (frame)
-  "FRAME 的聊天窗格是不是已经挂在窗口上。"
-  (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
-    (and pane (eikonal.clim:sheet-grafted-p pane))))
+  "FRAME 的聊天转录区是否挂在窗口上（surface 或过渡期旧窗格）。"
+  (or (and (typep frame 'eikonal)
+           (frame-chat-transcript-surface-active-p frame)
+           (frame-chat-transcript-surface-pane frame))
+      (let ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame))))
+        (and pane (eikonal.clim:sheet-grafted-p pane)))))
 
 (defun chat-transcript-buffer-focus (frame)
   "把焦点交给对话面板；还没有字符光标时落在最后一条有文字的消息末尾。
@@ -47,6 +50,13 @@
       (set-chat-visible frame t))
     (setf (frame-chat-input-active frame) nil
           (frame-chat-transcript-active frame) t)
+    (when (frame-chat-transcript-surface-active-p frame)
+      (let ((pane (frame-chat-transcript-surface-pane frame)))
+        (when pane
+          (document-surface-ensure-caret-visible pane)
+          (eikonal.clim:redisplay-frame-panes frame :force-p t)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+      (return-from chat-transcript-buffer-focus t))
     (let ((pane (frame-chat-buffer-pane frame)))
       (when pane
         ;; 从命令/方向键**第一次**把焦点交给面板时也要先落一根字符光标，否则要等按下

@@ -337,8 +337,8 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
   (:documentation
    "主聊天面板里显示只读聊天 document 的 surface 窗格。
 
-它和独立聊天 document 窗口共用 document 投影；切换时只替换 scroller 的孩子，
-旧的自绘窗格保留在 frame-chat-buffer-pane 里，方便回退。"))
+它和独立聊天 document 窗口共用 document 投影；P5.1B/1C 之后它是主聊天面板的
+唯一转录视图。旧的自绘窗格只作为首次会话出现前的占位。"))
 
 (defun chat-transcript-surface-document (frame)
   (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
@@ -373,21 +373,14 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
             (frame-chat-transcript-surface-session frame) session)
       pane)))
 
-(defparameter *chat-transcript-surface-default-p* t
-  "为真时，主聊天面板第一次有会话后自动切到只读 document surface。
-
-旧自绘窗格仍可用 TOGGLE-CHAT-TRANSCRIPT-SURFACE 切回；它是过渡层的回退路径。
-")
-
 (defun maybe-enable-chat-transcript-surface (frame)
-  "主聊天面板有会话时自动启用 surface；没有 scroller/旧窗格时保持不动。"
-  (when (and *chat-transcript-surface-default-p*
-             (typep frame 'eikonal)
+  "主聊天面板有会话时启用 surface；没有 scroller/旧窗格时保持不动。"
+  (when (and (typep frame 'eikonal)
              (not (frame-chat-transcript-surface-active-p frame))
              (frame-chat-session frame)
              (frame-chat-buffer-scroller frame)
              (frame-chat-buffer-pane frame))
-    (toggle-chat-transcript-surface frame)))
+    (enable-chat-transcript-surface frame)))
 
 (defun chat-transcript-surface-refresh (frame)
   "流式/新消息后重建主聊天 surface 的 session；旧窗格的刷新仍照常跑。"
@@ -411,54 +404,31 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
         (ignore-errors
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
-(defun toggle-chat-transcript-surface (frame)
-  "在旧自绘聊天窗格和只读 document surface 之间切换；返回当前是否 surface。"
+(defun enable-chat-transcript-surface (frame)
+  "把主聊天转录区切到只读 document surface；已是 surface 就只刷新。
+
+P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊天面板的唯一转录视图。
+旧窗格仍作为首次会话出现前的占位，但一旦有 session 就被替换，不再切回。"
   (let* ((scroller (frame-chat-buffer-scroller frame))
          (old (frame-chat-buffer-pane frame))
          (pane (frame-chat-transcript-surface-pane frame)))
     (unless (and scroller old)
-      (return-from toggle-chat-transcript-surface nil))
-    (if (frame-chat-transcript-surface-active-p frame)
-        (progn
-          (when pane
-            (ignore-errors (eikonal.clim:sheet-disown-child scroller pane)))
-          (ignore-errors (eikonal.clim:sheet-adopt-child scroller old))
-          (setf (frame-chat-transcript-surface-active-p frame) nil)
-          (when (frame-chat-transcript-surface-old-command-table frame)
-            (setf (eikonal.clim:frame-command-table frame)
-                  (frame-chat-transcript-surface-old-command-table frame)))
-          (ignore-errors (eikonal.clim:redisplay-frame-pane frame scroller :force-p t))
-          nil)
-        (let ((surface (or pane (make-chat-transcript-surface frame))))
-          (ignore-errors (eikonal.clim:sheet-disown-child scroller old))
-          (ignore-errors (eikonal.clim:sheet-adopt-child scroller surface))
-          (setf (frame-chat-transcript-surface-old-command-table frame)
-                (eikonal.clim:frame-command-table frame)
-                (eikonal.clim:frame-command-table frame)
-                (or (ignore-errors
-                      (eikonal.clim:find-command-table 'chat-surface-table))
-                    (eikonal.clim:frame-command-table frame))
-                (frame-chat-transcript-surface-active-p frame) t
-                (frame-chat-transcript-surface-pane frame) surface)
-          (chat-transcript-surface-refresh frame)
-          (ignore-errors (eikonal.clim:redisplay-frame-pane frame scroller :force-p t))
-          t))))
-
-(eikonal.editor.base:define-internal-command
-    (com-toggle-chat-transcript-surface
-     :name "Toggle chat transcript surface"
-     :command-table global-table)
-    ()
-  "把主聊天转录区切到只读 document surface，或切回旧自绘窗格。"
-  (let ((frame eikonal.clim:*application-frame*))
-    (if (toggle-chat-transcript-surface frame)
-        (eikonal.esclados.minibuffer:display-message "聊天转录已切到 document surface")
-        (eikonal.esclados.minibuffer:display-message "聊天转录已切回自绘窗格"))))
-
-(define-user-command (toggle-chat-transcript-surface
-                      :name "Toggle chat transcript surface"
-                      :command-table global-table) ()
-  (com-toggle-chat-transcript-surface))
+      (return-from enable-chat-transcript-surface nil))
+    (let ((surface (or pane (make-chat-transcript-surface frame))))
+      (unless (frame-chat-transcript-surface-active-p frame)
+        (ignore-errors (eikonal.clim:sheet-disown-child scroller old))
+        (ignore-errors (eikonal.clim:sheet-adopt-child scroller surface))
+        (setf (frame-chat-transcript-surface-old-command-table frame)
+              (eikonal.clim:frame-command-table frame)
+              (eikonal.clim:frame-command-table frame)
+              (or (ignore-errors
+                    (eikonal.clim:find-command-table 'chat-surface-table))
+                  (eikonal.clim:frame-command-table frame))
+              (frame-chat-transcript-surface-active-p frame) t
+              (frame-chat-transcript-surface-pane frame) surface))
+      (chat-transcript-surface-refresh frame)
+      (ignore-errors (eikonal.clim:redisplay-frame-pane frame scroller :force-p t))
+      t)))
 
 (defun make-chat-rack (frame)
   "把聊天面板搭出来：缓冲区窗格在上、状态行与输入框在下，竖着摞在一个 rack 里。
