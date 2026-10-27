@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit test workspace style clean
+.PHONY: check audit test workspace packages style clean
 
 # Fast: style + eikonal dependency closure + build.
 check: style
@@ -16,6 +16,9 @@ audit:
 # Integration check: also loads the whole eikonal.harness core/host umbrellas.
 workspace:
 	./dev/check-all.sh --workspace
+
+packages:
+	./dev/check-package-repos.sh
 
 style:
 	python3 tools/check-style.py --tracked

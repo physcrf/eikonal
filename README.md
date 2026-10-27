@@ -67,6 +67,7 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 - 归档只支持本地目录：内置归档、用户归档、`EIKONAL_PACKAGE_ARCHIVE_PATH`；
 - 内置包（随树发布、默认不加载）：`code/builtin-packages/`
   （math、rich-text、image、markdown）；
+- 拆分后的包仓库与 `eikonal/` 并列：markdown/math/image/link/smex/eikon；
 - 包管理器安装：`~/.eikonal.d/packages/<名字>-<版本>/`；
 - 清单固定为 `eikonal-package.sexp`；
 - `EIKONAL_PACKAGE_PATH` 可追加包目录。
@@ -84,6 +85,13 @@ REPL 里：
 (eikonal.package:package-refresh-contents)
 (eikonal.package:package-install "markdown")  ; 内置包直接可用
 (eikonal.package:package-load "markdown")     ; 安装/加载分开
+```
+
+开发时：
+
+```sh
+make packages                            # 逐个跑同级包仓库的测试
+./dev/build-package-archive.sh           # dist/archive/ + archive-contents.sexp
 ```
 
 `M-x list-packages` 打开可标记包菜单：`i` 安装、`d` 删除、`U` 标记全部可升级、

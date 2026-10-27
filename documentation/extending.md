@@ -263,6 +263,31 @@ my-archive/
 `package-load`。删除会拒绝还有依赖者的包；升级会清掉旧版本目录。主题包把
 `:systems` 换成 `:themes` 即可。详见 [package-system.md](package-system.md)。
 
+### 6.1 同级 checkout 开发
+
+拆分后的包仓库与 `eikonal/` 并列：
+
+```text
+../eikonal.markdown/   ../eikonal.math/   ../eikonal.image/
+../eikonal.link/       ../eikonal.smex/   ../eikonal.eikon/
+```
+
+开发时不必安装：
+
+```sh
+make packages                       # 逐个跑同级包的 make test
+EIKONAL_PACKAGE_PATH=../eikonal.markdown   sbcl --non-interactive --load dev/audits/check-package-workspace.lisp
+```
+
+生成一个可安装的目录归档：
+
+```sh
+./dev/build-package-archive.sh
+# 结果：dist/archive/ + archive-contents.sexp
+```
+
+`EIKONAL_PACKAGE_ARCHIVE_PATH=dist/archive` 即可 `package-install`。
+
 ---
 
 ## 7. 测试

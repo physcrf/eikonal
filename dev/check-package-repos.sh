@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# 逐个跑同级包 checkout 的 make test；仓库缺席时明确 skip。
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+workspace=$(cd "$here/.." && pwd)
+workspace=$(cd "$workspace/.." && pwd)
+status=0
+for name in markdown math image link smex eikon; do
+    dir="$workspace/eikonal.$name"
+    if [ ! -d "$dir" ]; then
+        echo "SKIP $name：$dir 不存在"
+        continue
+    fi
+    if [ ! -f "$dir/Makefile" ]; then
+        echo "SKIP $name：没有 Makefile"
+        continue
+    fi
+    echo "=== package: $name ==="
+    if ! make -C "$dir" test; then
+        status=1
+    fi
+done
+exit "$status"
