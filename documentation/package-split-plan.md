@@ -1,6 +1,6 @@
 # 包拆分总览
 
-> 状态：P0/P1/P2.0/P2.4/P2.5 已落地；eikon 已取消（2026-10-27）。
+> 状态：P0/P1/P2.0/P2.4/P2.5 已落地；eikon 暂缓（以后再做）。
 > 本文只保留五个包的拆分目标、当前进度、阶段和索引。子规划：
 > [rich-text-core.md](rich-text-core.md)、[package-migration.md](package-migration.md)、
 > [smex-packaging.md](smex-packaging.md)、[missing-object-placeholder.md](missing-object-placeholder.md)。
@@ -8,17 +8,17 @@
 
 ## 0. 一页结论
 
-1. **五个包出树**：`markdown`、`math`、`image`、`link`、`smex` 变成普通包，
-   分别落到同级仓库。
+1. **五个包先出树**：`markdown`、`math`、`image`、`link`、`smex` 变成普通包，
+   分别落到同级仓库。`eikon` 是以后的第六个包，暂不进入当前收尾。
 2. **rich-text 入核**：`eikonal.rich-text` 不再是包，作为核心 ASDF 系统由
    `eikonal.editor` 加载；document 内容样式只走这一套。
 3. **缺包落占位**：`.eik` 里包不存在的对象变成核心 `foreign-object`
    （`:foreign`），保存时逐字写回原始形式；不静默丢数据。
-4. **核心不依赖可安装包**：构建闭包不加载五个包；包测试回各自仓库，核心只留集成
+4. **核心不依赖可安装包**：构建闭包不加载五个当前包；包测试回各自仓库，核心只留集成
    审计，新增 `make packages`。
 5. **默认体验靠包系统**：推荐包集 + `selected` + 启动自动加载；主题仍留内置归档。
-6. **不再引入 `.eikon`**：eikon 模式/包/新后缀取消；`.eik` 保持不变。
-   `eikonal.eikon` 仓库只作为归档，不进入构建、包集和测试。
+6. **`.eikon` 以后再做**：当前继续用 `.eik`；eikon 模式/包/新后缀暂缓。
+   `eikonal.eikon` 仓库保留为待续骨架，不进入当前构建、包集和测试。
 
 ## 1. 当前状态
 
@@ -26,11 +26,11 @@
 
 ```text
 ../eikonal.markdown/   ../eikonal.math/      ../eikonal.image/
-../eikonal.link/       ../eikonal.smex/
+../eikonal.link/       ../eikonal.smex/      ../eikonal.eikon/
 ```
 
-五个仓库已迁移或有真实代码；`../eikonal.rich-text/` 不再使用；
-`../eikonal.eikon/` 已取消，保留为归档。
+五个当前仓库已迁移或有真实代码；`../eikonal.rich-text/` 不再使用；
+`../eikonal.eikon/` 保留为 **deferred** 骨架，等以后恢复 eikon 时再用。
 
 ### 1.2 源码位置
 
@@ -42,7 +42,7 @@
 | markdown | `code/builtin-packages/markdown/` | `../eikonal.markdown/`（仓库完成，旧副本待删） |
 | link | `document`、inline-object、chat、API、`.eik` | `../eikonal.link/`（P2.5 完成） |
 | smex | `code/gui/clim-esa/smex.lisp` + M-x 入口 | `../eikonal.smex/`（P2.4 完成） |
-| eikon | `code/base/eik-document.lisp` + `.eik` 分派 | **取消**；`../eikonal.eikon/` 仅归档 |
+| eikon | `code/base/eik-document.lisp` + `.eik` 分派 | **deferred**；`../eikonal.eikon/` 待续骨架 |
 
 ### 1.3 已完成
 
@@ -79,7 +79,7 @@
 4. **一份源码**：迁移完成后删除 `code/builtin-packages/`，历史留 git。
 5. **数据契约稳定**：核心 kind 为 `:plain-text` / `:rich-text` / `:math-formula` /
    `:image` / `:foreign`；`:link` 由 link 包注册。
-6. **扩展名不变**：继续用 `.eik`；不新增 `.eikon`，不做后缀迁移。
+6. **当前扩展名不变**：继续用 `.eik`；`.eikon`/eikon 模式以后再做。
 7. **测试归属清楚**：包测试回包仓库；rich-text/核心集成测试留 `eikonal`。
 
 ### 2.3 依赖矩阵
@@ -92,12 +92,13 @@
 | math | 包 | api、clim、自带 typesetting | 无 | 公式对象 + 结构编辑 |
 | link | 包 | api、clim | 无 | link 数据、打开/编辑/导航 |
 | smex | 包 | api、rich-text、clim | 无 | M-x 选择器、fuzzy/历史/浮层 |
+| eikon（deferred） | 包 | api、rich-text、link、math、image | `link`、`math`、`image` | `.eikon` 模式/格式/命令 |
 | latex | 包 | api、clim、base、ebib | `ebib >=0.1` | `latex-mode`、`.tex` |
 | ebib | 包 | uiop / api | 无 | 数据库与 UI |
 | pdf | 包 | api、clim、editor | 无 | `pdf-mode` |
 
-- 包级依赖：`latex → ebib`；其余靠 ASDF 系统依赖。
-- API 版本：markdown/image/math 用 4；link/smex 用 5。
+- 当前包级依赖只有 `latex → ebib`；eikon 恢复后再加 `eikon → link/math/image`。
+- API 版本：markdown/image/math 用 4；link/smex 用 5；eikon 恢复时用 5。
 - `rich-text` 没有清单、没有版本、没有安装目录。
 
 ## 3. 阶段与进度
@@ -116,15 +117,18 @@
 | P5 | 目标 1B/1C、目标 3、image P0/P1 | 未开始 | 4.5–6.5 轮 |
 | P6 | latex / ebib / pdf 联动 | 未开始 | 1–2 轮 |
 | P7 | 收尾与发布 | 未开始 | 1 轮 |
+| Eikon | `.eikon` 全量文档（以后再做） | deferred | 10–15 轮 |
 
-全量（不含已完成的 P0/P1/P2.0/P2.4/P2.5）约 **13–20 轮**；
-从零算约 **22–32 轮**，不含严格任意乱序 undo 的可选 3–5 轮。
+当前五包剩余约 **13–20 轮**；从零算约 **22–32 轮**。
+eikon 以后恢复时再加 **10–15 轮**（届时总计约 32–47 轮）。
+均不含严格任意乱序 undo 的可选 3–5 轮。
 
 关键路径：
 
 ```text
 P0 -> P1 -> P2.0 -> image/math/markdown 收尾 -> smex -> link 数据
    -> P2 收口 -> P3 -> P4 -> P5 -> P6 -> P7
+（eikon 不在当前关键路径；以后单独恢复）
 ```
 
 硬依赖：
@@ -133,6 +137,7 @@ P0 -> P1 -> P2.0 -> image/math/markdown 收尾 -> smex -> link 数据
 2. link 数据/API v5 先于 P3/P4；P4 行为要等目标 1B/1C。
 3. P3 的推荐包集依赖五包清单与 API v5 稳定。
 4. P6 依赖 P3/P4 的包生命周期与 link 行为。
+5. eikon 不在当前路径；恢复时先做文件格式注册表和通用 session 槽。
 
 ## 4. 子规划索引
 
@@ -144,9 +149,8 @@ P0 -> P1 -> P2.0 -> image/math/markdown 收尾 -> smex -> link 数据
 | [missing-object-placeholder.md](missing-object-placeholder.md) | `foreign-object`、缺包读取、逐字保存 |
 | [link-system.md](link-system.md) | 链接打开/命中/编辑/导航行为 |
 | [package-system.md](package-system.md) | 归档、版本、依赖事务、安装/升级/删除 |
+| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档（deferred，以后再做） |
 | [remaining-work.md](remaining-work.md) | 任务队列与原目标 1/3/4 归属 |
-
-历史：[eikon-cancelled.md](history/eikon-cancelled.md) 仅保留已取消的 `.eikon` 设计。
 
 ## 5. 风险与待定
 
@@ -165,6 +169,7 @@ P0 -> P1 -> P2.0 -> image/math/markdown 收尾 -> smex -> link 数据
 3. 历史保留：`git subtree split` 或 commit message。
 4. API v5 的导出是否一次到位。
 5. 删除旧内置副本的提交粒度（按包还是统一）。
+6. eikon 恢复时间：五包收尾完成后再评估。
 
 ## 6. 下一步
 
@@ -172,4 +177,4 @@ P0 -> P1 -> P2.0 -> image/math/markdown 收尾 -> smex -> link 数据
 2. **rich-text 收口**：help/chat/package list/completion 的文字样式走同一套。
 3. **P3**：包系统/推荐包集/依赖事务。
 4. **P4**：link 行为。
-5. 之后 P5、P6、P7。
+5. 之后 P5、P6、P7；eikon 等五包稳定后再恢复。

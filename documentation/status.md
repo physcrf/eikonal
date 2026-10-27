@@ -16,7 +16,7 @@
 （`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
 link 数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 兼容入口与
 缺包 `:FOREIGN` 占位），smex 迁到 `eikonal.smex`。P2.1–P2.3 的旧内置副本尚未删除；
-link 行为（P0–P4）仍是后续阶段。eikon 已取消，`.eikon`/eikon 包不再规划。
+link 行为（P0–P4）仍是后续阶段。eikon 暂缓（以后再做），当前 `.eik` 不变。
 细节见 [package-split-plan.md](package-split-plan.md) 和
 [remaining-work.md](remaining-work.md)。
 
@@ -146,7 +146,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 ## 4. 下一步（拆包后重规划）
 
 > rich-text 已入核；markdown / math / image / link / smex 的独立仓库已落地
-> （link 只到数据层）。eikon 已取消。
+> （link 只到数据层）。eikon 暂缓，以后再做。
 > 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
 > [package-split-plan.md](package-split-plan.md)。
 

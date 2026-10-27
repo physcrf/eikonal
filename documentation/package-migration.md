@@ -4,6 +4,7 @@
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P1/P2/P2.5/P3/P6 子规划。
 > 范围：image、math、markdown、link 数据层；smex 见 [smex-packaging.md](smex-packaging.md)，
 > 占位见 [missing-object-placeholder.md](missing-object-placeholder.md)。
+> eikon 暂缓（以后再做），见 [eikon-mode.md](eikon-mode.md)；不在当前五包迁移内。
 
 ## 0. 一句话
 

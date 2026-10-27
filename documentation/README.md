@@ -38,6 +38,7 @@
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界（规划） | design |
 | [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题（规划） | design |
+| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式（deferred，以后再做） | design |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、按键 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统 | current |
 | [../CHANGELOG.md](../CHANGELOG.md) | 里程碑与用户可见变化 | current |

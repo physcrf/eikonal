@@ -8,15 +8,15 @@
 
 ## 0. 当前事实
 
-- 五个包仓库：`../eikonal.markdown/`、`../eikonal.math/`、`../eikonal.image/`、
+- 五个当前包仓库：`../eikonal.markdown/`、`../eikonal.math/`、`../eikonal.image/`、
   `../eikonal.link/`、`../eikonal.smex/`。`../eikonal.rich-text/` 不再使用；
-  `../eikonal.eikon/` 已取消，只保留归档。
+  `../eikonal.eikon/` 保留为 **deferred** 骨架，以后再做。
 - rich-text 已入核：`code/rich-text/`，由 `eikonal.editor` 依赖；不再是内置包。
 - P2.4/P2.5 已落地：smex 抽包、link 数据层/API v5/`foreign-object` 占位。
 - math/image/markdown 的旧源码仍在 `code/builtin-packages/`（待 P2 收尾删除）；
   聊天 Markdown 解析仍在 `code/chat/markdown.lisp`。
 - 目标形态：rich-text 核心；markdown/math/image/link/smex 是可安装包；
-  `.eik` 保持不变，不引入 `.eikon`。
+  当前 `.eik` 不变；`.eikon`/eikon 模式以后再做。
 
 ## 1. 关键路径
 
@@ -54,8 +54,11 @@ P2.4 smex / P2.5 link 数据      已完成
 | P5 | 目标 1B/1C、目标 3、image | 核心 / markdown / image | 4.5–6.5 轮 | 未开始 |
 | P6 | latex / ebib / pdf 联动 | 各自仓库 | 1–2 轮 | 未开始 |
 | P7 | 收尾与发布 | 全部 | 1 轮 | 未开始 |
+| Eikon | `.eikon` 全量文档 | eikon + 核心 | 10–15 轮 | deferred，以后再做 |
 
-剩余约 **13–20 轮**；从零算约 **22–32 轮**，不含严格任意乱序 undo 的可选 3–5 轮。
+当前五包剩余约 **13–20 轮**；从零算约 **22–32 轮**。
+eikon 恢复时再加 **10–15 轮**（总计约 32–47 轮）。
+均不含严格任意乱序 undo 的可选 3–5 轮。
 
 ## 3. 原目标 1/3/4 与新系统
 
@@ -71,7 +74,7 @@ P2.4 smex / P2.5 link 数据      已完成
 | smex / M-x 增强 | 已迁移 | `eikonal.smex` | P2.4 |
 | link 数据层 | 已迁移 | `eikonal.link` | P2.5 |
 | link 行为 | 未做 | `eikonal.link` + 核心 | P4 |
-| eikon / `.eikon` | **已取消** | 归档 | — |
+| eikon / `.eikon` | **deferred** | 以后再做 | Eikon |
 
 说明：
 
@@ -81,7 +84,8 @@ P2.4 smex / P2.5 link 数据      已完成
 - **目标 3**：`|` 转义、分隔行、空单元格、单元格内 `|`、跨行移动、列宽稳定、
   取消不产生空撤销；扩到 40+ 项。
 - **目标 4**：每窗独立栈 + 栈顶保护；真实分窗回归已补。严格任意乱序撤销单独立项。
-- **eikon**：不再规划 `.eikon`/eikon 包；核心 `.eik` 保持不变。
+- **eikon**：暂缓，不是取消；设计保留在 [eikon-mode.md](eikon-mode.md)，
+  以后单独恢复。当前核心 `.eik` 保持不变。
 
 ## 4. P2 收尾
 
@@ -120,3 +124,4 @@ P2.4 smex / P2.5 link 数据      已完成
 2. **rich-text 收口**：help/chat/package list/completion。
 3. **P3**：包系统与推荐包集。
 4. 再 **P4** link 行为，最后 P5/P6/P7。
+5. eikon 等五包稳定后再评估是否恢复。
