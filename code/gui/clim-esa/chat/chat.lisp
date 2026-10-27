@@ -373,6 +373,22 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
             (frame-chat-transcript-surface-session frame) session)
       pane)))
 
+(defparameter *chat-transcript-surface-default-p* t
+  "为真时，主聊天面板第一次有会话后自动切到只读 document surface。
+
+旧自绘窗格仍可用 TOGGLE-CHAT-TRANSCRIPT-SURFACE 切回；它是过渡层的回退路径。
+")
+
+(defun maybe-enable-chat-transcript-surface (frame)
+  "主聊天面板有会话时自动启用 surface；没有 scroller/旧窗格时保持不动。"
+  (when (and *chat-transcript-surface-default-p*
+             (typep frame 'eikonal)
+             (not (frame-chat-transcript-surface-active-p frame))
+             (frame-chat-session frame)
+             (frame-chat-buffer-scroller frame)
+             (frame-chat-buffer-pane frame))
+    (toggle-chat-transcript-surface frame)))
+
 (defun chat-transcript-surface-refresh (frame)
   "流式/新消息后重建主聊天 surface 的 session；旧窗格的刷新仍照常跑。"
   (when (and (typep frame 'eikonal)

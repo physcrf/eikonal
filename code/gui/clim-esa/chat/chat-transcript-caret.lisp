@@ -974,6 +974,7 @@ CARET 是 (消息下标 . 字符偏移)；SCROLL 是 document 像素滚动量。
 视图按会话指纹缓存，刷新一次只重排
 变化了的那一页。FOLLOW 为真时回到最新一页。"
   (setf (frame-chat-refresh-queued frame) nil)
+  (ignore-errors (maybe-enable-chat-transcript-surface frame))
   (when (fboundp 'update-chat-transcript-buffer)
     (update-chat-transcript-buffer frame))
   (let ((pane (and (typep frame 'eikonal)
