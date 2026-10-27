@@ -18,7 +18,8 @@ link 数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 
 缺包 `:FOREIGN` 占位），smex 迁到 `eikonal.smex`。math/image/markdown 的旧内置副本
 已删除；聊天 Markdown 解析已迁入 `eikonal.markdown`。link 行为（P0–P4）仍是后续阶段。
 P2.6 已完成：新增 `eikonal.eikon` 包、`eikon-mode` 与 `.eikon` v3 页面；
-核心只留通用 tree document/格式注册表，旧 `.eik` 只读 legacy。
+核心只留通用 tree document/格式注册表，旧 `.eik` 只读 legacy。rich-text 收口也已完成：
+help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
 细节见 [package-split-plan.md](package-split-plan.md) 和
 [remaining-work.md](remaining-work.md)。
 
@@ -26,12 +27,12 @@ P2.6 已完成：新增 `eikonal.eikon` 包、`eikon-mode` 与 `.eikon` v3 页�
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 71 个 headless 审计（79 个 check 脚本）
+make audit                              # 另跑 72 个 headless 审计（72 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-10-27 现跑：`make check`、`make audit`（71 个）、`make workspace` 全部通过。
+2026-10-27 现跑：`make check`、`make audit`（72 个）、`make workspace` 全部通过。
 审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
@@ -56,6 +57,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 内置对象（五类） | ✅ | 文本 / 富文本 / 图片 / 公式 / 链接；显示、指认、复制粘贴都通 |
+| 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；`check-rich-text-closure` |
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
@@ -141,7 +143,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 79 个审计脚本，其中 71 个进 `--full`（已迁包的审计在各自包仓）；
+- 72 个审计脚本，全部进 `--full`（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。

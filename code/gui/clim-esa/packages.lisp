@@ -209,6 +209,14 @@
                    lines))
     (cons (nreverse lines) names)))
 
+(defun package-status-face (status)
+  "包状态 → 主题 face；包列表只经 rich-text 解析颜色。"
+  (cond ((string= status "newer") :warning)
+        ((string= status "installed") :success)
+        ((string= status "builtin") :shadow)
+        ((string= status "available") :link)
+        (t :error)))
+
 (defun package-menu-render (buffer)
   "按当前归档/安装状态和标记重画 BUFFER；保留光标所在行。"
   (let* ((line (max 0 (min (1- (max 1 (length (package-menu-names buffer))))
@@ -227,6 +235,30 @@
         (base:clear-decorations buffer)
         (insert-characters buffer cursor text)
         (edit:move-cursor-to-line cursor (min line (max 0 (1- (length lines)))) 0)
+        ;; 内容样式走 rich-text 的 content face：表头加粗，状态列按状态着色；
+        ;; 不在这里另造 :ink/:text-style 表。
+        (loop for item in lines
+              for index from 0
+              do (if (zerop index)
+                     (when (plusp (length item))
+                       (base:add-decoration
+                        buffer index 0 index (length item)
+                        (list :text-style
+                              (eikonal.rich-text:content-face-text-style
+                               :markdown-strong))))
+                     (let* ((name (nth (1- index) names))
+                            (status (and name
+                                         (ignore-errors
+                                           (package-manager-call
+                                            "PACKAGE-STATUS-STRING" name))))
+                            (start (and status (search status item))))
+                       (when start
+                         (base:add-decoration
+                          buffer index start index (+ start (length status))
+                          (list :ink
+                                (eikonal.rich-text:content-face-ink
+                                 (package-status-face status)
+                                 eikonal.clim:+black+)))))))
         (base:clear-undo-history buffer)
         (base:note-buffer-saved buffer)))
     (setf (base:buffer-local-value buffer :package-menu-names) names)

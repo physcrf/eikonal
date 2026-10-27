@@ -206,7 +206,8 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
   (let ((record (eikonal.clim:with-output-to-output-record
                     (pane 'chat-status-whale-icon-record nil :x x :y y)
                   (eikonal.clim:with-drawing-options
-                      (pane :ink eikonal.clim:+blue+)
+                      (pane :ink (eikonal.rich-text:content-face-ink
+                                  :link eikonal.clim:+blue+))
                     (chat-draw-whale-frame pane x y +chat-icon-box+ frame-index)))))
     (eikonal.clim:stream-add-output-record pane record)
     record))
@@ -267,9 +268,12 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
       (setf (eikonal.clim:stream-cursor-position pane)
             (values text-x (nth-value 1 (eikonal.clim:stream-cursor-position pane)))))
     (eikonal.clim:with-drawing-options
-        (pane :ink (cond (running eikonal.clim:+blue+)
-                         (hint-p eikonal.clim:+gray+)
-                         (t eikonal.clim:+black+)))
+        (pane :ink (cond (running (eikonal.rich-text:content-face-ink
+                                   :link eikonal.clim:+blue+))
+                         (hint-p (eikonal.rich-text:content-face-ink
+                                  :shadow eikonal.clim:+gray+))
+                         (t (eikonal.rich-text:content-face-ink
+                             :default eikonal.clim:+black+))))
       (if stats-p
           (eikonal.clim:with-text-style (pane stats-style)
             (format pane "~a" text))
@@ -281,7 +285,9 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                               0))
              (x (nth-value 0 (eikonal.clim:stream-cursor-position pane))))
         (when (plusp arrow-width)
-          (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+blue+)
+          (eikonal.clim:with-drawing-options
+              (pane :ink (eikonal.rich-text:content-face-ink
+                          :link eikonal.clim:+blue+))
             (format pane " ~a" arrow))
           (setf (chat-status-send-region pane)
                 (list (+ x (eikonal.clim:stream-character-width pane #\Space))
@@ -302,7 +308,9 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
              (gaps (and available (plusp space)
                         (floor available space))))
         (when (and page right left gaps (>= gaps 1) (plusp arrow-width))
-          (eikonal.clim:with-drawing-options (pane :ink eikonal.clim:+gray+)
+          (eikonal.clim:with-drawing-options
+              (pane :ink (eikonal.rich-text:content-face-ink
+                          :shadow eikonal.clim:+gray+))
             (format pane "~a~a" (make-string gaps :initial-element #\Space) arrow))
           (let* ((x1 (+ left text-offset text-width (* gaps space)))
                  (x2 (+ x1 arrow-width)))

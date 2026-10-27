@@ -329,3 +329,31 @@ uses link blue."
     (or (getf attributes :ink)
         (eikonal.editor.base:render-context-ink context)
         (and (getf attributes :link) eikonal.clim:+blue+))))
+
+;;; ---------------------------------------------------------------------------
+;;; UI content styles: one resolver for help / chat / package list / warnings
+;;;
+;;; These helpers are the only place a consumer turns a face name into an ink or
+;;; a text style.  They keep using the theme's face table (see THEME/FACES.LISP),
+;;; so there is no second content :face/:ink/:text-style table in the UI code.
+;;; ---------------------------------------------------------------------------
+
+(defun content-face-ink (face &optional fallback attribute)
+  "FACE 的 ink（ATTRIBUTE 默认 :foreground）；没有就 FALLBACK。"
+  (or (ignore-errors
+        (eikonal.theme:face-ink face (or attribute :foreground) nil))
+      fallback))
+
+(defun content-face-background (face &optional fallback)
+  "FACE 的背景色；没有就 FALLBACK。"
+  (content-face-ink face fallback :background))
+
+(defun content-face-text-style (face &optional base)
+  "FACE 的 CLIM text style；BASE 是主题没指定的部分的回落。"
+  (or (ignore-errors (eikonal.theme:face-text-style face base))
+      base))
+
+(defun content-face-underline-p (face)
+  "FACE 是否声明了下划线。"
+  (and (ignore-errors (eikonal.theme:face-attribute face :underline))
+       t))

@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-27。79 个 `check-*.lisp`，其中 **71 个**进 `--full`。每个脚本只加载需要
+> 2026-10-27。72 个 `check-*.lisp`，全部进 `--full`。每个脚本只加载需要
 > 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
 > 已 gitignore。`check-formula-*` / `check-image-object` / `check-markdown*` /
 > `check-math-*` 已迁到各自包仓库，核心副本已删除。
@@ -15,14 +15,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 其中 72 个进表里的 gate
+../../dev/check-all.sh --full       # 全部 72 个进表里的 gate
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（79 个脚本；71 个进 `--full`）
+## 审计索引（72 个脚本；全部进 `--full`）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -30,6 +30,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
 | `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、核心不注册具体后缀 |
+| `check-rich-text-closure` | help/chat/包列表/补全的内容样式只经 rich-text face；无第二套 `:face`/`:ink`/`:text-style` 表 |
 | `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
 | `check-document-layout` | document 节点布局：文本框/对象框/块框、像素 ↔ 节点位置 |
 | `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |

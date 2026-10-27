@@ -6,6 +6,18 @@
 
 ## 2026-10-27
 
+- rich-text 收口：help/chat/包列表/补全/状态行的内容样式统一到 face 表。
+  - `eikonal.rich-text` 新增 `content-face-ink` / `content-face-background` /
+    `content-face-text-style` / `content-face-underline-p`；UI 不再直接写内容
+    `:ink`/`:text-style`。
+  - help 标题（`help-title` face）、链接（`link` face）、错误行（`error` face）
+    改成 decoration；聊天错误色、状态行链接/次要色、补全浮层、包列表表头/状态列
+    都从同一套 face 解析。
+  - 新增 `check-rich-text-closure`（15 项）；`check-help` / `check-rich-text*` /
+    `check-theme` / `check-packages` 回归全过；审计 72 个脚本全部进 `--full`。
+
+## 2026-10-27
+
 - 拆包 P2.6（eikon）：第六个包落地，`.eikon` 成为默认文档格式。
   - 核心新增通用 `TREE-DOCUMENT` 基类与 `REGISTER-DOCUMENT-FORMAT` 注册表；
     删除 `code/base/eik-document.lisp`（`eik-document` / `eik-mode` / `.eik` 分派）与

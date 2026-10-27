@@ -1,10 +1,11 @@
 # rich-text 入核与统一内容样式管线
 
-> 状态：P2.0 已落地（2026-10-27）；本文保留设计与验收。
+> 状态：P2.0 已落地；收口已完成（2026-10-27）；本文保留设计与验收。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P2.0 子规划。
 > 目标：rich-text 不再作为包，而是核心系统；所有带属性的文本走同一套实现。
 > 已落地：`code/rich-text/`、editor 依赖、`content-text-style` / `content-ink`
-> 统一 document 内容样式；M-x/帮助/聊天的直接绘制仍在后续阶段收口。
+> 统一 document 内容样式；`content-face-*` 统一 help/chat/包列表/补全的 UI 内容样式，
+> 不再有第二套 `:face` / `:ink` / `:text-style` 表。
 
 ## 0. 一句话
 

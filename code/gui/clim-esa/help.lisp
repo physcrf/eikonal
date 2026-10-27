@@ -97,10 +97,18 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
   out)
 
 (defun help-out-title (out title)
-  "写一个带下划线的标题。"
-  (help-out-line out title)
+  "写一个标题：文字进 :TITLE 块（rich-text 的 help-title face），下划线是普通文字。"
+  (when (and title (plusp (length title)))
+    (push (list :title title) (help-output-chunks out)))
+  (help-out-text out (string #\Newline))
   (help-out-line out (make-string (length title) :initial-element #\=))
   (help-out-line out "")
+  out)
+
+(defun help-out-error (out string)
+  "写一段错误色文字（用 rich-text 的 :error face，不另造颜色表）。"
+  (when (and string (plusp (length string)))
+    (push (list :error string) (help-output-chunks out)))
   out)
 
 (defun help-out-field (out label value)
@@ -1084,6 +1092,31 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
             (case (first chunk)
               (:text
                (insert-characters buffer cursor (second chunk)))
+              (:title
+               (let ((start-line (eikonal.cluffer:line-number cursor))
+                     (start-column (eikonal.cluffer:cursor-position cursor))
+                     (text (second chunk)))
+                 (insert-characters buffer cursor text)
+                 (base:add-decoration
+                  buffer start-line start-column
+                  (eikonal.cluffer:line-number cursor)
+                  (eikonal.cluffer:cursor-position cursor)
+                  (list :text-style
+                        (eikonal.rich-text:content-face-text-style :help-title)
+                        :ink
+                        (eikonal.rich-text:content-face-ink
+                         :help-title nil)))))
+              (:error
+               (let ((start-line (eikonal.cluffer:line-number cursor))
+                     (start-column (eikonal.cluffer:cursor-position cursor))
+                     (text (second chunk)))
+                 (insert-characters buffer cursor text)
+                 (base:add-decoration
+                  buffer start-line start-column
+                  (eikonal.cluffer:line-number cursor)
+                  (eikonal.cluffer:cursor-position cursor)
+                  (list :ink (eikonal.rich-text:content-face-ink
+                              :error eikonal.clim:+red+)))))
               (:link
                (let ((start-line (eikonal.cluffer:line-number cursor))
                      (start-column (eikonal.cluffer:cursor-position cursor))
@@ -1111,7 +1144,8 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
                                (help-span-end-line span)
                                (help-span-end-column span)
                                (list :presentation (help-span-link span)
-                                     :ink eikonal.clim:+blue+)))
+                                     :ink (eikonal.rich-text:content-face-ink
+                                           :link eikonal.clim:+blue+))))
         (edit:move-cursor-to-line cursor 0 0)
         (base:clear-undo-history buffer)
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
@@ -1381,7 +1415,8 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
   "写一个「没有这个 KIND」的失败页。"
   (help-out-title out "帮助")
   (help-out-field out kind (format nil "~a" thing))
-  (help-out-line out "没有找到。补全表是按名字来的；包限定的名字也可以敲（例如 `clim:draw-line*`）。")
+  (help-out-error out "没有找到。")
+  (help-out-line out "补全表是按名字来的；包限定的名字也可以敲（例如 `clim:draw-line*`）。")
   out)
 
 (defun help-render-help-for-help (out)

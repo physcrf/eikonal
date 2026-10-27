@@ -409,6 +409,10 @@ FRAME 参数照 Emacs 的形状保留，目前忽略（eikonal 只有一套全�
     (t (:foreground "#8a8a8a")))
   "次要文字：空缓冲区提示、折叠预览。")
 
+(defface help-title
+  '((t (:inherit markdown-heading)))
+  "帮助页标题：与 Markdown 标题共用同一套字体，不再单列一份样式表。")
+
 (defface link
   '((((background light)) (:foreground "#0550ae" :underline t))
     (((background dark))  (:foreground "#4fc1ff" :underline t))

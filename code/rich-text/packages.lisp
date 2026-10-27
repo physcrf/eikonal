@@ -85,4 +85,9 @@
    #:refresh-rich-text-decorations
    #:refresh-rich-text-in-frame
    #:rich-text-at-point
-   #:insert-rich-text))
+   #:insert-rich-text
+   ;; UI content styles: help/chat/package list/warnings resolve faces here.
+   #:content-face-ink
+   #:content-face-background
+   #:content-face-text-style
+   #:content-face-underline-p))

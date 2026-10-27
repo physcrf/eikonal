@@ -25,7 +25,7 @@ checkout。
 | 命令 | 加载什么 | 失败意味着 |
 | --- | --- | --- |
 | `make check` / `./dev/check-all.sh` | `eikonal.editor` + `eikonal.chat.harness` | eikonal 或其直接依赖坏了 |
-| `make audit` / `--full` | 上面的闭包 + 71 个 headless 审计 | eikonal 行为回归 |
+| `make audit` / `--full` | 上面的闭包 + 72 个 headless 审计 | eikonal 行为回归 |
 | `make workspace` / `--workspace` | 上面 + 整个 `eikonal.harness` 核心/宿主伞 | harness 或其集成坏了 |
 
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖

@@ -888,9 +888,8 @@ REPLAY-OUTPUT-RECORD，B 步 `MEDIUM-CLEAR-AREA` 的框是 `LEFT..RIGHT` 一整�
       +chat-fold-ink+))
 
 (defun chat-error-ink ()
-  "聊天里的报错墨色：优先主题的 `error' face。"
-  (or (ignore-errors (theme:face-ink :error :foreground nil))
-      eikonal.clim:+red+))
+  "聊天里的报错墨色：走 rich-text 的 content face 解析（:error）。"
+  (eikonal.rich-text:content-face-ink :error eikonal.clim:+red+))
 
 (defun chat-message-ink (message)
   "一条消息用什么颜色画：**报错是红的**（`:error` 那种，以及带 error-p 的「工具报错」），
