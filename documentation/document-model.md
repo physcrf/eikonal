@@ -111,6 +111,9 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
 - 连续打字的命令在 document 撤销栈里合并；`C-_` / `C-?` 优先走 `DOCUMENT-UNDO` /
   `REDO`，没有历史时回落到 Cluffer。
+- 每个 `document-session` 有自己的 undo/redo 栈；`session-undo` 只在该 session
+  最新事务仍是 document 全局栈顶时撤销，否则返回 NIL、正文不变。这是“每窗独立栈 +
+  栈顶保护”，不是任意乱序的独立撤销：别的窗格之后编辑过时，本窗格不能越过它回退。
 - 直接编辑与跨缓冲区编辑仍走 Cluffer 回落路径。
 
 ## 3. Kill ring

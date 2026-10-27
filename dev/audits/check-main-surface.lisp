@@ -286,6 +286,44 @@
                             (eikonal.base:view-state-caret
                              (eikonal.base:session-view-state primary)))
                            5)))
+               ;; 真实分窗上的每窗 undo：两块 surface 共享 document，但各有
+               ;; local 栈；后编辑的窗格必须先撤，另一块不能越权。
+               (let* ((primary-session
+                        (eikonal.editor.base:document-surface-session surface))
+                      (extra-session
+                        (eikonal.editor.base:document-surface-session second))
+                      (primary-caret
+                        (eikonal.base:view-state-caret
+                         (eikonal.base:session-view-state primary-session)))
+                      (start (eikonal.document:make-document-position 0 0)))
+                 (eikonal.base:session-edit
+                  primary-session :insert-text
+                  :range (eikonal.document:make-document-range
+                          primary-caret primary-caret)
+                  :nodes "P")
+                 (eikonal.base:session-edit
+                  extra-session :insert-text
+                  :range (eikonal.document:make-document-range start start)
+                  :nodes "E")
+                 (check "分窗两块 surface 的编辑写回同一 document"
+                        (string= (eikonal.base:buffer-text buffer)
+                                 "EhelloP main")
+                        (eikonal.base:buffer-text buffer))
+                 (check "分窗后编辑的窗格不能先撤别的窗格"
+                        (null (eikonal.base:session-undo primary-session)))
+                 (check "分窗后编辑的窗格能撤自己的编辑"
+                        (and (eikonal.base:session-undo extra-session)
+                             (string= (eikonal.base:buffer-text buffer)
+                                      "helloP main")))
+                 (check "分窗另一块随后能撤自己的编辑"
+                        (and (eikonal.base:session-undo primary-session)
+                             (string= (eikonal.base:buffer-text buffer)
+                                      "hello main")))
+                 ;; 分窗 undo 会移动 session 光标；后续用例假设主 surface 的
+                 ;; 光标仍在初始的 offset 5，这里显式还原。
+                 (setf (eikonal.base:view-state-caret
+                        (eikonal.base:session-view-state primary-session))
+                       (eikonal.document:make-document-position 0 5)))
                (check "surface 分窗记在 frame 上"
                       (= (length (eikonal.editor.base::frame-main-surface-extra-panes
                                   frame))
