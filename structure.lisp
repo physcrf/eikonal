@@ -280,8 +280,27 @@
   "LINE 里每个表格单元格的内容区间（相对行首，已去两端空白）。
 
 与解析层共用 `MARKDOWN-TABLE-CELL-RANGES-IN-LINE`：首尾竖线可有可无，转义
-`\|` 不切开，空单元给 start=end。"
-  (markdown-table-cell-ranges-in-line line))
+`\|` 不切开，空单元给 start=end。整行先去掉两端空白再切，和解析层
+`MARKDOWN-MD-TABLE-CELLS` 的预处理一致；否则缩进的 `  | a | b |` 会被当成
+多一个空首格，结构编辑就会改错偏移。"
+  (let* ((length (length line))
+         (start (or (position-if-not
+                     (lambda (character)
+                       (member character '(#\Space #\Tab)))
+                     line)
+                    length))
+         (end (or (position-if-not
+                   (lambda (character)
+                     (member character '(#\Space #\Tab)))
+                   line :from-end t)
+                  start)))
+    (if (= start end)
+        (list (list start start))
+        (mapcar (lambda (range)
+                  (list (+ start (first range))
+                        (+ start (second range))))
+                (markdown-table-cell-ranges-in-line
+                 (subseq line start (1+ end)))))))
 
 (defun markdown-table-cell-at-column (line column)
   "LINE 的 COLUMN 落在第几个单元格；返回 (values index content-start content-end) 或 NIL。"

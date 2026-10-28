@@ -388,7 +388,43 @@
          (format nil "~s" (text-of buffer))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 6. 对齐循环：left → center → right → left，只重写分隔行当前格
+;;; 6. 缩进的表格行：切格与修改偏移都要算上缩进
+;;; ---------------------------------------------------------------------------
+
+(defparameter *indented*
+  (format nil "  | a | b |~%  | --- | --- |~%  | 1 | 2 |~%tail~%"))
+
+(let* ((source *indented*)
+       (buffer (make-markdown-buffer source)))
+  (move-to buffer 2 4)
+  (eikonal.markdown::markdown-table-insert-column buffer :left)
+  (check "缩进表格首列左侧插列保留缩进"
+         (string= (text-of buffer)
+                  (format nil "  |  | a | b |~%  | --- | --- | --- |~%  |  | 1 | 2 |~%tail~%"))
+         (format nil "~s" (text-of buffer)))
+  (check "缩进表格插列后列数一致"
+         (table-columns-consistent-p buffer)))
+
+(let* ((source *indented*)
+       (buffer (make-markdown-buffer source)))
+  (move-to buffer 2 4)
+  (eikonal.markdown::markdown-remove-table-column buffer)
+  (check "缩进表格删除首列保留缩进"
+         (string= (text-of buffer)
+                  (format nil "  | b |~%  | --- |~%  | 2 |~%tail~%"))
+         (format nil "~s" (text-of buffer))))
+
+(let* ((source *indented*)
+       (buffer (make-markdown-buffer source)))
+  (move-to buffer 2 4)
+  (eikonal.markdown::markdown-table-cycle-column-alignment buffer)
+  (check "缩进表格对齐循环保留缩进"
+         (string= (text-of buffer)
+                  (format nil "  | a | b |~%  | :---: | --- |~%  | 1 | 2 |~%tail~%"))
+         (format nil "~s" (text-of buffer))))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 对齐循环：left → center → right → left，只重写分隔行当前格
 ;;; ---------------------------------------------------------------------------
 
 (let* ((source *base*)
@@ -449,7 +485,7 @@
                   (format nil "| a | b |~%| :---: | --- |~%| 1 | 2 |~%| 3 | 4 |~%tail~%"))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 7. 失败/越界：源码不变，没有半截改动，也没有空撤销
+;;; 8. 失败/越界：源码不变，没有半截改动，也没有空撤销
 ;;; ---------------------------------------------------------------------------
 
 (let* ((source *base*)
@@ -476,7 +512,7 @@
                 buffer source))
 
 ;;; ---------------------------------------------------------------------------
-;;; 8. 命令已登记到 Markdown 命令表（M-x 能看见）
+;;; 9. 命令已登记到 Markdown 命令表（M-x 能看见）
 ;;; ---------------------------------------------------------------------------
 
 (let ((names (eikonal.editor.base::command-line-names-of-table
@@ -492,7 +528,7 @@
            (and (member name names :test #'string=) t))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 9. 结构编辑后重新解析：表格仍完整，列数一致，行数正确
+;;; 10. 结构编辑后重新解析：表格仍完整，列数一致，行数正确
 ;;; ---------------------------------------------------------------------------
 
 (let* ((source *base*)
