@@ -4,8 +4,10 @@
 主模式，按普通包（`eikonal-package.sexp` + ASDF）发布。源码来自核心的旧内置
 markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 
-状态：P5.2 表格边界已扩到 48 项（转义竖线、空单元格、首尾竖线、对齐、序列化转义、
-结构编辑区间）；测试见 `tests/check-markdown-table-edges.lisp`。
+状态：P5.2 表格边界 48 项（转义竖线、空单元格、首尾竖线、对齐、序列化转义、
+结构编辑区间，见 `tests/check-markdown-table-edges.lisp`）；表格结构编辑最小闭环
+已实现（插/删行、插/删列、对齐循环），113 项检查见
+`tests/check-markdown-table-structure.lisp`。
 
 ## 内容
 
@@ -16,7 +18,7 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 | `markdown-nodes.lisp` | 块 → document 节点、`markdown-document`、`:markdown` codec |
 | `view.lisp` | 行分类与行 text style |
 | `mode.lisp` | `markdown-mode`、文件类型、document 能力、预览/规范化/任务命令 |
-| `structure.lisp` | 结构编辑命令（粗体/斜体/代码/标题/列表/引用/围栏/链接/表格） |
+| `structure.lisp` | 结构编辑命令（粗体/斜体/代码/标题/列表/引用/围栏/链接/表格结构与对齐） |
 | `eikonal.markdown.asd` | ASDF 系统定义 |
 | `eikonal-package.sexp` | 包清单 |
 | `tests/` | 可独立运行的检查脚本 |
@@ -48,6 +50,10 @@ image/math 系统。
 - 模式：`markdown-mode`（lighter `MD`）
 - 文件类型：`md`、`markdown`、`mdown`、`mkd`
 - 命令表：`markdown-table`
+- 表格结构命令：`markdown-table-insert-row-above`、`markdown-table-insert-row-below`、
+  `markdown-table-delete-row`、`markdown-table-insert-column-left`、
+  `markdown-table-insert-column-right`、`markdown-table-delete-column`、
+  `markdown-table-cycle-alignment`
 - 钩子：`markdown-mode-hook`
 - 包级 `:requires`：空；rich-text 是 **ASDF 系统依赖**
 - `:api-version`：4
@@ -61,6 +67,25 @@ eikonal.markdown:markdown-block-nodes
 ```
 
 没装本包时，chat 退回纯文本；装了本包，链接/图片/公式按 provider 解析。
+
+## 表格结构编辑
+
+命令都在光标所在表格上工作，只改必要的源码 span；未碰到的字节逐字不变。每个命令
+是一次 document 事务，一次撤销即可恢复；失败（光标不在表格、删表头/分隔行、删唯一
+一列等）不改源码，也不留下空撤销步。
+
+- 行：上方/下方插入空行；删除当前数据行。表头/分隔行不能删除，也不能在它们上方
+  插数据行；表头/分隔行的“下方”落在分隔行之后。
+- 列：左侧/右侧插入空列；删除当前列。插入列会同时改表头、分隔行和所有数据行，
+  新分隔格默认 `---`（左对齐）；第一行/列、最后一行/列、无首尾竖线的表格同样支持。
+- 对齐：当前列按 `:left → :center → :right → :left` 循环，只重写分隔行对应格。
+- 单元格编辑、单元格间移动、转义竖线和空单元格的行为保持不变。
+
+tests:
+
+```sh
+sbcl --non-interactive --load tests/check-markdown-table-structure.lisp
+```
 
 ## 许可
 

@@ -3,7 +3,7 @@
  :api-version 4
  :kind :runtime
  :summary "Markdown major mode for eikonal"
- :description "Markdown 主模式：标题、引用、列表、围栏、表格与链接"
+ :description "Markdown 主模式：标题、引用、列表、围栏、表格结构编辑与链接"
  :systems ("eikonal.markdown")
  :entry-system "eikonal.markdown"
  :requires ()
@@ -30,6 +30,13 @@
             markdown-table-edit-cell
             markdown-table-next-cell
             markdown-table-previous-cell
+            markdown-table-insert-row-above
+            markdown-table-insert-row-below
+            markdown-table-delete-row
+            markdown-table-insert-column-left
+            markdown-table-insert-column-right
+            markdown-table-delete-column
+            markdown-table-cycle-alignment
             com-markdown-preview
             com-markdown-normalize-buffer
             com-markdown-toggle-task
@@ -50,5 +57,12 @@
             com-markdown-insert-link
             com-markdown-table-edit-cell
             com-markdown-table-next-cell
-            com-markdown-table-previous-cell)
+            com-markdown-table-previous-cell
+            com-markdown-table-insert-row-above
+            com-markdown-table-insert-row-below
+            com-markdown-table-delete-row
+            com-markdown-table-insert-column-left
+            com-markdown-table-insert-column-right
+            com-markdown-table-delete-column
+            com-markdown-table-cycle-alignment)
  :hooks (markdown-mode-hook))
