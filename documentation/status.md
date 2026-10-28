@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-10-28（0.1.1 收尾：包锁文件 + Markdown 表格结构）。
 > 2026-10-28。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：eikonal `24e0fcd`、eikonal.markdown `475916c`、eikonal.clim `e2632fb`、
+> 代码基线：eikonal `7a342e6`、eikonal.markdown `475916c`、eikonal.clim `320c25f`、
 > eikonal.harness `f3d8df1`。
 
 ## 0. 一句话
@@ -37,10 +37,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`（六包测试 +
 `check-package-workspace` / `check-eikon-cross` / `check-auto-load`）和
 `./dev/build-package-archive.sh`（六包归档安装）全部通过，断言未改。
-审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。离屏 GUI 审计需要把
-`EIKONAL_STATE_DIR` 指到仓内可写目录（本机 `~/.eikonal.d` 在沙箱里只读）；否则
-`check-main-surface` 可能在窗口位置落盘/销毁竞态上挂起。`make audit` 放在前台跑，
-后台作业环境会让 SDL2 事件循环收尾卡住。
+审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。离屏 GUI 审计的 SDL2 teardown
+已修：事件循环关闭后，`DESTROY-WINDOW` 只记 debug，不再从销毁线程报错或挂起；
+后台 `make audit` 已通过。只读 home 下窗口位置写入只会 warn，建议把
+`EIKONAL_STATE_DIR` 指向仓内可写目录。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
 它失败时应先看 harness，而不是先怀疑编辑器。两个 scope 分开正是为了避免互相遮挡。
@@ -168,9 +168,10 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - 77 个审计脚本，74 个进 `--full`（`check-package-workspace`、`check-eikon-cross`、
   `check-auto-load` 由 `make packages` 调用）（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
-- 离屏 GUI 审计在窗口销毁时会打印 `DESTROY-WINDOW` 收尾噪声（`check-main-surface`
-  等），不影响 `@@@` 断言和退出码；但在只读 home 或后台作业环境里可能升级成挂起。
-  门禁用前台 + `EIKONAL_STATE_DIR` 指向仓内可写目录规避，断言未放宽。
+- 离屏 GUI 审计的 SDL2 teardown 已修：事件循环关闭后再收到 `DESTROY-WINDOW` 只记
+  debug，不再从销毁线程发错误；后台 `make audit` 不再挂在 `check-main-surface`。
+  只读 home 下窗口位置写入会 warn，建议 `EIKONAL_STATE_DIR` 指向仓内可写目录；
+  断言未放宽。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 

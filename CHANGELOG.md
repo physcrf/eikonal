@@ -4,6 +4,18 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-28 — 0.1.1 收尾修复（门禁/样式/核心提示）
+
+- 修复 `eikonal.clim` 的 SDL2 teardown：同步 teardown 请求在事件循环已停止时只记
+  debug，不再从销毁线程发未处理错误。后台 `make audit` 不再挂在
+  `check-main-surface`，`DESTROY-WINDOW` 收尾噪声消失。
+- 清理 `check-style --tracked` 的全部结构问题：重复包导出/导入符号、单独成行的
+  右括号、注释中英混用。
+- 核心 legacy 打开提示改用格式的 `suggested-extension`，不再硬编码
+  `M-x eikon-save-as` / `.eikon`。
+- 验证：`make check`（21 项，style 0 问题）、`make audit`（74 个，后台运行）、
+  `make workspace`（186+22）、`make packages`（六包 + 三审计）、归档六包全通过。
+
 ## 2026-10-28 — 0.1.1 收尾：包依赖锁文件 + Markdown 表格结构
 
 - `eikonal.markdown` 新增表格结构编辑（`M-x markdown-table-insert-row-above` 等）：
