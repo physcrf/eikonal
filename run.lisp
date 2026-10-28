@@ -24,16 +24,13 @@
     (format t "  ~a -> ~a~%" name
             (if system (asdf:system-source-directory system) :NOT-FOUND))))
 
-;;; These are built-in systems shipped in this checkout, not third-party
-;;; packages.  The package system / public API / built-in packages are still
-;;; loaded only on demand (see EIKONAL.PACKAGE.ASD); the chat backend is loaded
-;;; when EIKONAL_CHAT=1.
-(format t "~&=== 内置系统（随仓库提供；扩展与后端按需加载）===~%")
+;;; Systems shipped in this checkout that load on demand rather than as part of
+;;; the core build.  Installable eikonal.* packages are a separate layer: the
+;;; package runtime discovers and loads them below, and the summary after
+;;; PACKAGES-STARTUP lists exactly what it loaded (name / version / directory).
+(format t "~&=== 仓库内系统（随 checkout 提供；按需加载）===~%")
 (dolist (entry '(("eikonal.package" . "包系统（归档/依赖/运行时）")
                  ("eikonal.api" . "包公共 API")
-                 ("eikonal.math" . "可选包（同级 checkout）")
-                 ("eikonal.image" . "可选包（同级 checkout）")
-                 ("eikonal.markdown" . "可选包（同级 checkout）")
                  ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
                  ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
                  ("eikonal.chat.harness" . "聊天后端，EIKONAL_CHAT=1 时加载")))
@@ -77,14 +74,25 @@
       (handler-case
           (progn
             (ql:quickload "eikonal.package" :silent t)
-            (format t "~&=== PACKAGES-LOADED ===~%")
             ;; 默认（EIKONAL_PACKAGE_AUTO_LOAD=all）从本目录/EIKONAL_PACKAGE_PATH
             ;; 发现运行时包并递归加载依赖；none/selected 也在这里分派。
             ;; 这里必须**运行时查找**：run.lisp 是按源码 LOAD 的，读这句话时
             ;; EIKONAL.PACKAGE 才刚在上一条 ql:quickload 里出现。
             (let ((startup (find-symbol "PACKAGE-STARTUP" "EIKONAL.PACKAGE")))
               (when (and startup (fboundp startup))
-                (funcall startup))))
+                (let* ((loaded (funcall startup))
+                       (name-of (find-symbol "PACKAGE-DESC-NAME" "EIKONAL.PACKAGE"))
+                       (version-of (find-symbol "PACKAGE-DESC-VERSION" "EIKONAL.PACKAGE"))
+                       (directory-of (find-symbol "PACKAGE-DESC-DIRECTORY" "EIKONAL.PACKAGE")))
+                  (when (and name-of (fboundp name-of))
+                    (format t "~&=== 已加载的 eikonal 包（~d 个，发现路径 ~a）===~%"
+                            (length loaded)
+                            (or (uiop:getenv "EIKONAL_PACKAGE_PATH") "(默认)"))
+                    (dolist (package loaded)
+                      (format t "  ~10a ~6a ~a~%"
+                              (funcall name-of package)
+                              (or (and version-of (funcall version-of package)) "?")
+                              (or (and directory-of (funcall directory-of package)) "?"))))))))
         (error (c)
           (format t "~&=== PACKAGES-FAILED: ~a ===~%" c)
           (uiop:quit 5))))))
