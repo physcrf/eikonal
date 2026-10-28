@@ -4,8 +4,21 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
-## 2026-10-28 — 包依赖锁文件第一版
+## 2026-10-28 — 0.1.1 收尾：包依赖锁文件 + Markdown 表格结构
 
+- `eikonal.markdown` 新增表格结构编辑（`M-x markdown-table-insert-row-above` 等）：
+  插/删行、插/删列、对齐循环；表头/分隔行/最后一列保护；每条命令一次 document
+  事务、一次撤销；只改必要的源码 span，未碰到的字节逐字不变；缩进、无首尾竖线、
+  转义竖线/空单元格都覆盖。新增 `check-markdown-table-structure`（117 项），
+  `make packages` 跑 markdown 的 4 个测试文件全过。
+- 0.1.1 门禁：`make check`（21 项）、`make audit`（74 个审计 / 77 个脚本）、
+  `make workspace`（186 核心 + 22 宿主）、`make packages`（六包 + 三审计）、
+  `./dev/build-package-archive.sh`（六包归档安装）全部通过。`run.sh` 三条冒烟：
+  默认 `mode=ALL loaded=9`、`EIKONAL_PACKAGES=0` 无包且核心语言中立、
+  `AUTO_LOAD=none` 为 `mode=NONE loaded=0`。
+- 发布候选说明见
+  [documentation/releases/0.1.1.md](documentation/releases/0.1.1.md)；包版本与
+  `v0.1.1` 标签等最终确认后再打（核心无版本号）。
 - `eikonal.package` 新增 `package-lock.sexp`（默认
   `~/.eikonal.d/packages/package-lock.sexp`）：
   - `:format` / `:generated`（本地时间 + 时区）/ `:packages`，每条按包名排序，

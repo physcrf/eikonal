@@ -1,9 +1,10 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-10-28（包依赖锁文件第一版）。
+> 状态：current；最后核对：2026-10-28（0.1.1 收尾：包锁文件 + Markdown 表格结构）。
 > 2026-10-28。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 基线：eikonal `718db21`、eikonal.clim `7c94e48`、eikonal.harness `896cf5b`。
+> 代码基线：eikonal `24e0fcd`、eikonal.markdown `475916c`、eikonal.clim `e2632fb`、
+> eikonal.harness `f3d8df1`。
 
 ## 0. 一句话
 
@@ -16,7 +17,7 @@
 （`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
 link 数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 兼容入口与
 缺包 `:FOREIGN` 占位），smex 迁到 `eikonal.smex`。math/image/markdown 的旧内置副本
-已删除；聊天 Markdown 解析已迁入 `eikonal.markdown`。link 行为（P0–P4）仍是后续阶段。
+已删除；聊天 Markdown 解析已迁入 `eikonal.markdown`。link 行为 P0–P4 已完成。
 P2.6 已完成：新增 `eikonal.eikon` 包、`eikon-mode` 与 `.eikon` v3 页面；
 核心只留通用 tree document/格式注册表，旧 `.eik` 只读 legacy。rich-text 收口也已完成：
 help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
@@ -32,9 +33,14 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-10-28 现跑：`make check`、`make audit`（74 个）全部通过；`make workspace` 上一轮
-基线（73 个审计时）通过，本次未改动 workspace 侧系统。
-审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。
+2026-10-28 现跑（0.1.1 收尾）：`make check`（21 项）、`make audit`（74 个审计 / 77 个
+check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`（六包测试 +
+`check-package-workspace` / `check-eikon-cross` / `check-auto-load`）和
+`./dev/build-package-archive.sh`（六包归档安装）全部通过，断言未改。
+审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。离屏 GUI 审计需要把
+`EIKONAL_STATE_DIR` 指到仓内可写目录（本机 `~/.eikonal.d` 在沙箱里只读）；否则
+`check-main-surface` 可能在窗口位置落盘/销毁竞态上挂起。`make audit` 放在前台跑，
+后台作业环境会让 SDL2 事件循环收尾卡住。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
 它失败时应先看 harness，而不是先怀疑编辑器。两个 scope 分开正是为了避免互相遮挡。
@@ -76,11 +82,12 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
 | 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；发现带清单的 `eikonal.*` 运行时包，递归依赖；`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none|selected` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
-| 包运行时 API 边界 | ✅ | math/image/markdown 只声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base/base/cluffer |
+| 包运行时 API 边界 | ✅ | math/image/markdown 只声明 `eikonal.api`（markdown 另依赖 rich-text，math/image/link 另依赖 CLIM）；rich-text 已入核，直接依赖 editor.base/base/cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 48 项 |
-| Markdown 结构编辑 | ✅ | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），不做复杂表格结构 |
+| Markdown 结构编辑 | ✅ | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格命令见下一行 |
+| Markdown 表格结构 | ✅ | 插/删行、插/删列、对齐循环；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；缩进/无首尾竖线/转义竖线；`check-markdown-table-structure` 117 项 |
 | 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session/view state/undo 栈）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
 | 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板有会话后自动用 document surface（`chat-surface-table`：只读 surface + Tab 折叠 + C-c C-f 跟底），旧的切换用户命令已删除；旧自绘窗格只作首次会话前的占位 |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
@@ -101,6 +108,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
   绘制；但**布局**仍按 Cluffer 行，不是 document 节点布局（这是最后一层）。
+- Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。
+  表头/分隔行和最后一列明确拒绝，失败不改源码、不留空撤销步；结构编辑只重写被碰到
+  的源码 span。
 - 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
   text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
 - 直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
@@ -125,8 +135,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - 公共 API 是 v5（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
   能力/session + v5 的 link 移出/缺包占位/每窗包私有状态 + smex/M-x 窄面）。
   `eikonal.api` 不再导出 link；smex 的 M-x 面已随 W4、link/占位面随 W5 合并。
-  markdown 清单要求 v4，math/image 仍声明 v3（迁移包会升到 v4）。
-  math/image/markdown 只声明 `eikonal.api`，不再引用 `eikonal.editor.base` /
+  markdown/math/image 的清单都声明 v4，link/smex/eikon 声明 v5。
+  markdown/smex 依赖 `eikonal.api` + `eikonal.rich-text`，math/image/link 依赖
+  `eikonal.api` + `eikonal.clim`，都不再引用 `eikonal.editor.base` /
   `eikonal.base` 内部符号。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
@@ -135,6 +146,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   是独立系统。依赖冲突会回溯换版本；启动自动加载可配 `:none` / `:selected` / `:all`，
   禁用状态仍落盘到 `~/.eikonal.d/runtime-packages.sexp`；`package-lock.sexp` 第一版
   已落地（安装/升级/删除后原子刷新，启动只报告漂移）；autoload 生成还没做。
+  锁只做已安装快照，不参与依赖求解/版本钉死；没有自动恢复或同步动作，漂移后只有
+  `M-x package-write-lock` 重写。
 - 包系统当前**明确只做本地目录归档**；HTTP 归档、签名、tar 包与 `package-vc`
   不在当前范围。
 - 本地范围内已补齐：可标记包菜单、依赖冲突回溯、启动自动加载、包锁文件；还缺索引
@@ -155,6 +168,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 - 77 个审计脚本，74 个进 `--full`（`check-package-workspace`、`check-eikon-cross`、
   `check-auto-load` 由 `make packages` 调用）（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
+- 离屏 GUI 审计在窗口销毁时会打印 `DESTROY-WINDOW` 收尾噪声（`check-main-surface`
+  等），不影响 `@@@` 断言和退出码；但在只读 home 或后台作业环境里可能升级成挂起。
+  门禁用前台 + `EIKONAL_STATE_DIR` 指向仓内可写目录规避，断言未放宽。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
@@ -173,7 +189,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 4. **P2.1–P2.4**：image/math/markdown/smex 仓库已迁移；旧内置副本已删除；
    聊天 Markdown 解析已迁入 markdown，chat 只留纯文本回落。
 5. **P2.5 link 数据层**：已完成（W5）——`eikonal.link`、API v5 的 link/占位部分、
-   聊天 `*link-node-maker*`、`.eik` 兼容入口与缺包占位；行为 P0–P4 留给 P4。
+   聊天 `*link-node-maker*`、`.eik` 兼容入口与缺包占位；行为 P0–P4 也已随 P4 完成。
 6. **P2.6 eikon**：已完成——`eikonal.eikon`、`eikon-mode`、`.eikon` v3、嵌入文档引用、
    核心通用格式注册表；`.eik` 只读 legacy。
 7. **P3 包系统**：已完成——内置归档只留 `code/themes/`，安装复制跳过版本库/缓存/
@@ -183,13 +199,18 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
    目标 4 已完成。
 10. **默认加载本目录所有包**：已完成——`run.sh` 默认 all、`EIKONAL_PACKAGES=0`/
     `AUTO_LOAD=none` 退出；只加载带清单的 `eikonal.*` 包，不扫 tests/任意 .asd。
-11. **P7 发布**：已完成——六包 `0.1.0`、标签 `v0.1.0`、归档安装；`make check`/
-    `make audit`（73）/`make workspace`/`make packages` 全绿。发布说明见
-    [releases/0.1.0.md](releases/0.1.0.md)。**P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
+11. **P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
     `check-eikon-cross` 跨包审计。
-12. **包依赖锁文件第一版**：已完成——`package-lock.sexp`、原子刷新、启动漂移报告、
+12. **P7 发布**：已完成——六包 `0.1.0`、标签 `v0.1.0`、归档安装；`make check`/
+    `make audit`（73）/`make workspace`/`make packages` 全绿。发布说明见
+    [releases/0.1.0.md](releases/0.1.0.md)。
+13. **包依赖锁文件第一版**：已完成——`package-lock.sexp`、原子刷新、启动漂移报告、
     `M-x package-write-lock` / `package-verify-lock`、`check-package-lock`（37 项）。
     锁只做已安装快照，不参与依赖求解或版本钉死。
+14. **Markdown 表格结构**：已完成——插/删行、插/删列、对齐循环、单事务撤销与逐字
+    保真，`check-markdown-table-structure` 117 项（`make packages`）。
+15. **0.1.1 收尾**：已完成——四套门禁 + 归档 + 三条 `run.sh` 冒烟全通过；发布候选
+    说明见 [releases/0.1.1.md](releases/0.1.1.md)。包版本与标签等最终确认后再打。
 
 严格任意乱序 undo 不混进拆包，单独立项。
 

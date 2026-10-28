@@ -1,6 +1,6 @@
 # 剩余工作队列（拆包后）
 
-> 最后更新：2026-10-27（P2.6 完成）
+> 最后更新：2026-10-28（0.1.1 收尾完成）
 > 只做任务队列。能力见 [status.md](status.md)，总览见
 > [package-split-plan.md](package-split-plan.md)；子规划：
 > [rich-text-core.md](rich-text-core.md)、[package-migration.md](package-migration.md)、
@@ -18,6 +18,9 @@
   `eikonal.markdown`，chat 只留纯文本回落。
 - 目标形态：rich-text 核心；markdown/math/image/link/smex/eikon 是可安装包；
   新文档写 `.eikon`，旧 `.eik` 只读 legacy。
+- 0.1.0 之后的功能收尾已完成：核心包依赖锁文件第一版 + Markdown 表格结构编辑；
+  验收记录见 [releases/0.1.1.md](releases/0.1.1.md)。六个包清单仍标 `0.1.0`，
+  是否打 `v0.1.1` 标签等最终确认。
 
 ## 1. 关键路径
 
@@ -31,6 +34,7 @@ P2.4 smex / P2.5 link 数据      已完成
   -> P5 目标 1B/1C、目标 3、image
   -> P6 latex/ebib/pdf
   -> P7 发布
+  -> 0.1.1 收尾（锁文件 + 表格结构）      已完成
 ```
 
 硬依赖：
@@ -56,9 +60,11 @@ P2.4 smex / P2.5 link 数据      已完成
 | P5 | 目标 1B/1C、目标 3、image | 核心 / markdown / image | 4.5–6.5 轮 | 已完成 |
 | P6 | latex / ebib / pdf 联动 | 各自仓库 | 1–2 轮 | 已完成 |
 | P7 | 收尾与发布 | 全部 | 1 轮 | 已完成 |
+| 0.1.1 | 包锁文件 + Markdown 表格结构 | 核心 / markdown | 1 轮 | 已完成 |
 
-当前六包剩余约 **22–32 轮**；从零算约 **32–47 轮**，不含严格任意乱序 undo 的
-可选 3–5 轮。
+0.1.0 的六包里程碑已收口；后续不再是“六包迁移”队列，而是 status 已知缺口里的
+可选增强（锁文件恢复/同步、表格列宽/合并、surface 剩余命令等）。严格任意乱序
+undo 仍单独立项，可选 3–5 轮。
 
 ## 3. 原目标 1/3/4 与新系统
 
@@ -67,13 +73,14 @@ P2.4 smex / P2.5 link 数据      已完成
 | 目标 1A 自动切 surface | 已提交，补 frame 审计 | `eikonal` 核心 | P0 完成 |
 | 目标 1B 聊天命令迁移 | 已完成（surface 表/折叠/跟底） | `eikonal` 核心 | P5.1 |
 | 目标 1C 删除旧过渡层 | 旧切换用户桥已删；旧自绘窗格仅占位 | `eikonal` 核心 | P5.1 |
-| 目标 3 Markdown 表格边界 | 主路径已完成 | `eikonal.markdown` | P5 |
+| 目标 3 Markdown 表格边界 | 已完成（边界 48 项） | `eikonal.markdown` | P5 |
+| 目标 3+ 表格结构编辑 | 已完成（插/删行列、对齐、117 项） | `eikonal.markdown` | 0.1.1 |
 | 目标 4 每窗 undo | 栈顶保护已完成 | `eikonal` 核心 | P0 完成 |
 | rich-text 入核 | 已完成 | 核心系统 | P2.0 |
 | 聊天 Markdown 渲染 | 已迁入 markdown 包 | `eikonal.markdown` | 完成 |
 | smex / M-x 增强 | 已迁移 | `eikonal.smex` | P2.4 |
 | link 数据层 | 已迁移 | `eikonal.link` | P2.5 |
-| link 行为 | 未做 | `eikonal.link` + 核心 | P4 |
+| link 行为 | 已完成（P0–P4） | `eikonal.link` + 核心 | P4 |
 | eikon / `.eikon` | 已完成（v3/legacy/嵌入引用） | `eikonal.eikon` + 核心 | P2.6 |
 
 说明：
@@ -82,7 +89,8 @@ P2.4 smex / P2.5 link 数据      已完成
   的直接绘制收口在 P2 收口。
 - **目标 1**：1A 已有；1B/1C 已完成——主聊天转录取 document surface，旧切换桥删除。
 - **目标 3**：`|` 转义、分隔行、空单元格、单元格内 `|`、跨行移动、列宽稳定、
-  取消不产生空撤销；扩到 40+ 项。
+  取消不产生空撤销（48 项）；0.1.1 追加表格结构编辑（插/删行列、对齐循环、
+  单事务撤销、逐字保真，117 项）。
 - **目标 4**：每窗独立栈 + 栈顶保护；真实分窗回归已补。严格任意乱序撤销单独立项。
 - **eikon**：已完成 P2.6——`eikonal.eikon`、`eikon-mode`、`.eikon` v3、
   嵌入文档引用、`.eik` 只读 legacy。
@@ -104,10 +112,14 @@ P2.4 smex / P2.5 link 数据      已完成
 - **P3**：已完成——内置归档只留主题；推荐包集；递归 `:requires`；卸载保护；
   `check-package-workspace` 覆盖六包（由 `make packages` 调用）。
 - **P4**：link P0 打开/命中 → P1 编辑/跟随 → P2 Markdown/聊天 → P3/P4 导航/主题。
-- **P5**：已完成——1B/1C、目标 3（表格 48 项）、image P0/P1。
+- **P5**：已完成——1B/1C、目标 3（表格边界 48 项）、image P0/P1；表格结构编辑在
+  0.1.1 追加（117 项）。
 - **P6**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、跨包审计。
 - **P7**：已完成——六仓 `0.1.0`/标签、四套门禁、归档安装；见
   [releases/0.1.0.md](releases/0.1.0.md)。
+- **0.1.1 收尾**：已完成——核心包锁文件第一版、Markdown 表格结构编辑；四套门禁、
+  归档构建与三条 `run.sh` 冒烟通过；见 [releases/0.1.1.md](releases/0.1.1.md)。
+  包版本/标签仍等最终确认。
 
 ## 6. 验证入口
 
@@ -118,7 +130,13 @@ P2.4 smex / P2.5 link 数据      已完成
 - 每次迁移：新仓 `make test`；核心 `make check` / `make audit`。
 - 最终：`make check` / `make audit` / `make workspace` / `make packages` 全绿，
   `code/builtin-packages/` 删除。
+- 0.1.1：`make audit` 用前台跑，GUI 审计设 `EIKONAL_STATE_DIR` 指向仓内可写目录；
+  归档用 `./dev/build-package-archive.sh`。
 
 ## 7. 下一轮
 
-1. **P7 发布**：六仓测试/标签、四套门禁、归档发布。
+1. **发布确认**：0.1.1 文档/验收已就绪；确认是否把 markdown 清单/Makefile 升到
+   `0.1.1` 并打 `v0.1.1`（核心无版本号，六个包其余不变）。
+2. **锁文件第二版**（可选）：恢复/同步动作、与安装事务更强的一致性。
+3. **表格结构边界**（可选）：列宽、合并单元格/跨行；不做也不算缺口。
+4. 其他按 status 已知缺口排：surface 剩余命令、公式节点写路径、Info 阅读器等。
