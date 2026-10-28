@@ -337,6 +337,251 @@
           next)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 表格结构编辑：插/删行、插/删列、对齐循环
+;;;
+;;; 所有结构命令先验证完整，再在一次 document 事务里按源码偏移从后往前改；这样
+;;; 一次命令只产生一个撤销步，中途失败由事务回滚，不会留下半截表格。
+;;; ---------------------------------------------------------------------------
+
+(defun markdown-table-pipe-positions (line)
+  "LINE 里所有未转义 `|` 的下标；`\\|` 与 `\\\\` 按解析层同样的规则跳过。"
+  (let ((positions '())
+        (index 0)
+        (length (length line)))
+    (loop while (< index length)
+          do (let ((character (char line index)))
+               (cond
+                 ((char= character #\\)
+                  (incf index 2))
+                 ((char= character #\|)
+                  (push index positions)
+                  (incf index))
+                 (t
+                  (incf index)))))
+    (nreverse positions)))
+
+(defun markdown-table-cell-pipes (line start end)
+  "目标单元格内容区间 [START,END) 前后的分隔竖线下标：前一条、后一条。"
+  (let ((previous nil)
+        (next nil))
+    (dolist (pipe (markdown-table-pipe-positions line))
+      (cond ((< pipe start)
+             (setf previous pipe))
+            ((and (null next) (>= pipe end))
+             (setf next pipe))))
+    (values previous next)))
+
+(defun markdown-table-cell-insertion (line index side separator-p)
+  "在 LINE 的第 INDEX 个单元格 SIDE 侧插入一个空单元格，返回 (values 偏移 文本)。
+
+偏移相对行首；只插一个竖线/空格的小片段。SEPARATOR-P 时新单元格写成 `---`，
+否则是空内容。首列无左竖线、末列无右竖线时补一条边界竖线，保证新行仍是合法表格行。"
+  (let* ((ranges (markdown-table-cell-ranges line))
+         (range (nth index ranges)))
+    (unless range
+      (error "表格行没有第 ~a 个单元格。" (1+ index)))
+    (destructuring-bind (start end) range
+      (multiple-value-bind (previous next)
+          (markdown-table-cell-pipes line start end)
+        (ecase side
+          (:left
+           (if previous
+               (values (1+ previous)
+                       (if separator-p " --- |" "  |"))
+               (values 0
+                       (if separator-p "| --- | " "|  | "))))
+          (:right
+           (if next
+               (values (1+ next)
+                       (if separator-p " --- |" "  |"))
+               (values (length line)
+                       (if separator-p " | --- |" " |  |")))))))))
+
+(defun markdown-table-cell-deletion (line index)
+  "删掉 LINE 的第 INDEX 个单元格及一条相邻竖线，返回 (values 偏移 长度)。
+
+首列没有左竖线时保留它后面的分隔竖线改作新的左边界；末列没有右竖线时保留前一条
+竖线作新的右边界。这样删列后每行仍是有竖线的合法表格行。"
+  (let* ((ranges (markdown-table-cell-ranges line))
+         (range (nth index ranges)))
+    (unless range
+      (error "表格行没有第 ~a 个单元格。" (1+ index)))
+    (destructuring-bind (start end) range
+      (multiple-value-bind (previous next)
+          (markdown-table-cell-pipes line start end)
+        (cond
+          ((and (zerop index) (null previous))
+           (unless next
+             (error "表格行没有可保留的分隔竖线。"))
+           (values 0 next))
+          ((null previous)
+           (error "表格行没有第 ~a 个单元格的前分隔竖线。" (1+ index)))
+          ((null next)
+           (values (1+ previous) (- (length line) (1+ previous))))
+          (t
+           (values (1+ previous) (- (1+ next) (1+ previous)))))))))
+
+(defun markdown-table-line-range (buffer block)
+  "BLOCK 在 BUFFER 里覆盖的 (values 首行 末行)，0 起、含首尾。"
+  (let* ((text (buffer-text buffer))
+         (start (or (getf block :source-start) 0))
+         (end (or (getf block :source-end) start)))
+    (multiple-value-bind (start-line start-column)
+        (markdown-offset-line-column text start)
+      (declare (ignore start-column))
+      (multiple-value-bind (end-line end-column)
+          (markdown-offset-line-column text end)
+        (declare (ignore end-column))
+        (values start-line end-line)))))
+
+(defun markdown-table-context (buffer)
+  "当前光标所在表格的 (values 块 行 列号 内容起点 内容终点 表首行 表末行)。
+
+光标不在表格里、或行/列已经超出表格时给 NIL（不报错），方便命令层先判断再动手。"
+  (multiple-value-bind (block line index start end)
+      (markdown-table-cell-at-point buffer)
+    (when block
+      (multiple-value-bind (table-start table-end)
+          (markdown-table-line-range buffer block)
+        (when (and (<= table-start line) (<= line table-end))
+          (values block line index start end table-start table-end))))))
+
+(defun markdown-require-table-context (buffer)
+  "像 MARKDOWN-TABLE-CONTEXT，但不在表格里时直接报错（调用前还没改任何源码）。"
+  (multiple-value-bind (block line index start end table-start table-end)
+      (markdown-table-context buffer)
+    (unless block
+      (error "光标不在表格里。"))
+    (values block line index start end table-start table-end)))
+
+(defun markdown-table-apply-edits (buffer edits)
+  "把 EDITS（(起点 终点 新文本) 的绝对偏移表）在一次事务里从后往前写回 BUFFER。
+
+从后往前写保证前面的偏移在后面的编辑之后仍然有效；整个 BODY 在一个 document
+事务里，命令只产生一个撤销步，任何一步失败都会回滚全部改动。"
+  (when edits
+    (with-document-transaction (buffer)
+      (dolist (edit (sort (copy-list edits) #'> :key #'first))
+        (destructuring-bind (start end new-text) edit
+          (markdown-replace-offsets buffer start end new-text))))))
+
+(defun markdown-table-insert-row (buffer position)
+  "在光标所在的表格行上方/下方插入一个空行；POSITION 是 :ABOVE 或 :BELOW。
+
+表头/分隔行没有“上方”（那会破坏表头 + 分隔行结构）；表头/分隔行的“下方”统一
+落在分隔行之后，也就是第一条数据行。"
+  (multiple-value-bind (block line index start end table-start table-end)
+      (markdown-require-table-context buffer)
+    (declare (ignore index start end table-end))
+    (let* ((text (buffer-text buffer))
+           (relative (- line table-start))
+           (row (markdown-md-table-row
+                 (make-list (length (getf block :header)) :initial-element ""))))
+      (ecase position
+        (:above
+         (when (<= relative 1)
+           (error "不能把数据行插到表头或分隔行上方。"))
+         (let ((offset (markdown-line-start-offset text line)))
+           (markdown-table-apply-edits
+            buffer
+            (list (list offset offset (format nil "~a~%" row))))))
+        (:below
+         (let* ((anchor (if (<= relative 1) (1+ table-start) line))
+                (offset (markdown-line-end-offset text anchor)))
+           (markdown-table-apply-edits
+            buffer
+            (list (list offset offset (format nil "~%~a" row))))))))))
+
+(defun markdown-remove-table-row (buffer)
+  "删除光标所在的数据行（连同它的换行）；表头/分隔行拒绝删除。"
+  (multiple-value-bind (block line index start end table-start table-end)
+      (markdown-require-table-context buffer)
+    (declare (ignore block index start end))
+    (when (<= (- line table-start) 1)
+      (error "不能删除表头或分隔行。"))
+    (let* ((text (buffer-text buffer))
+           (line-start (markdown-line-start-offset text line))
+           (line-end (markdown-line-end-offset text line))
+           (delete-end (if (< line-end (length text)) (1+ line-end) line-end)))
+      (markdown-table-apply-edits
+       buffer
+       (list (list line-start delete-end "")))
+      (when (<= line table-end)
+        (move-cursor-to-line (point buffer) (min line (1- table-end)) 0)))))
+
+(defun markdown-table-insert-column (buffer side)
+  "在光标所在列 SIDE 侧插入一列；SIDE 是 :LEFT 或 :RIGHT。
+
+表头、分隔行和每条数据行都插入一个单元格；分隔行的新单元格是左对齐 `---`。
+列数在所有行上同步变化，表格仍能按列数一致解析。"
+  (multiple-value-bind (block line index start end table-start table-end)
+      (markdown-require-table-context buffer)
+    (declare (ignore block line start end))
+    (let* ((text (buffer-text buffer))
+           (edits '()))
+      (loop for current from table-start to table-end
+            for current-text = (markdown-line-text buffer current)
+            for separator-p = (= current (1+ table-start))
+            while (nth index (markdown-table-cell-ranges current-text))
+            do (multiple-value-bind (offset insertion)
+                   (markdown-table-cell-insertion
+                    current-text index side separator-p)
+                 (let ((absolute (+ (markdown-line-start-offset text current)
+                                    offset)))
+                   (push (list absolute absolute insertion) edits))))
+      (unless (= (length edits) (1+ (- table-end table-start)))
+        (error "表格各行的列数不一致，无法插入列。"))
+      (markdown-table-apply-edits buffer edits))))
+
+(defun markdown-remove-table-column (buffer)
+  "删除光标所在的当前列（表头、分隔行和每条数据行一起删）。最后一列拒绝删除。"
+  (multiple-value-bind (block line index start end table-start table-end)
+      (markdown-require-table-context buffer)
+    (declare (ignore line start end))
+    (when (<= (length (getf block :header)) 1)
+      (error "不能删除表格的最后一列。"))
+    (let* ((text (buffer-text buffer))
+           (edits '()))
+      (loop for current from table-start to table-end
+            for current-text = (markdown-line-text buffer current)
+            do (multiple-value-bind (offset length)
+                   (markdown-table-cell-deletion current-text index)
+                 (let ((absolute (+ (markdown-line-start-offset text current)
+                                    offset)))
+                   (push (list absolute (+ absolute length) "") edits))))
+      (unless (= (length edits) (1+ (- table-end table-start)))
+        (error "表格各行的列数不一致，无法删除列。"))
+      (markdown-table-apply-edits buffer edits))))
+
+(defun markdown-table-cycle-column-alignment (buffer)
+  "把光标所在列的对齐按 :LEFT → :CENTER → :RIGHT → :LEFT 循环，重写分隔行对应格。"
+  (multiple-value-bind (block line index start end table-start table-end)
+      (markdown-require-table-context buffer)
+    (declare (ignore block line start end table-end))
+    (let* ((separator-line (1+ table-start))
+           (separator-text (markdown-line-text buffer separator-line))
+           (ranges (markdown-table-cell-ranges separator-text))
+           (range (nth index ranges)))
+      (unless range
+        (error "分隔行没有第 ~a 个单元格。" (1+ index)))
+      (destructuring-bind (cell-start cell-end) range
+        (let* ((current (subseq separator-text cell-start cell-end))
+               (align (markdown-md-table-align current))
+               (next (ecase (or align :left)
+                       (:left :center)
+                       (:center :right)
+                       (:right :left)))
+               (replacement (ecase next
+                              (:left "---")
+                              (:center ":---:")
+                              (:right "---:")))
+               (absolute (+ (markdown-line-start-offset (buffer-text buffer)
+                                                        separator-line)
+                            cell-start)))
+          (markdown-replace-offsets
+           buffer absolute (+ absolute (- cell-end cell-start)) replacement))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 链接
 ;;; ---------------------------------------------------------------------------
 
@@ -476,6 +721,47 @@
   (if (markdown-table-move-cell buffer -1)
       (eikonal.esclados.minibuffer:display-message "上一个单元格")
       (eikonal.esclados.minibuffer:display-message "光标不在表格里")))
+
+(defun markdown-table-run-structure-command (buffer function message)
+  "跑一个表格结构命令；失败时只显示消息，不动源码。"
+  (handler-case
+      (progn
+        (funcall function buffer)
+        (eikonal.esclados.minibuffer:display-message "~a" message))
+    (error (condition)
+      (eikonal.esclados.minibuffer:display-message "~a" condition))))
+
+(define-markdown-structure-command markdown-table-insert-row-above ()
+  (markdown-table-run-structure-command
+   buffer (lambda (buffer) (markdown-table-insert-row buffer :above))
+   "已在上方插入表格行"))
+
+(define-markdown-structure-command markdown-table-insert-row-below ()
+  (markdown-table-run-structure-command
+   buffer (lambda (buffer) (markdown-table-insert-row buffer :below))
+   "已在下方插入表格行"))
+
+(define-markdown-structure-command markdown-table-delete-row ()
+  (markdown-table-run-structure-command
+   buffer #'markdown-remove-table-row "已删除表格行"))
+
+(define-markdown-structure-command markdown-table-insert-column-left ()
+  (markdown-table-run-structure-command
+   buffer (lambda (buffer) (markdown-table-insert-column buffer :left))
+   "已在左侧插入表格列"))
+
+(define-markdown-structure-command markdown-table-insert-column-right ()
+  (markdown-table-run-structure-command
+   buffer (lambda (buffer) (markdown-table-insert-column buffer :right))
+   "已在右侧插入表格列"))
+
+(define-markdown-structure-command markdown-table-delete-column ()
+  (markdown-table-run-structure-command
+   buffer #'markdown-remove-table-column "已删除表格列"))
+
+(define-markdown-structure-command markdown-table-cycle-alignment ()
+  (markdown-table-run-structure-command
+   buffer #'markdown-table-cycle-column-alignment "表格列对齐已循环"))
 
 ;;; 按键：C-c 前缀留给 Markdown 结构命令；原有的 C-c C-p / C-c C-n / C-c C-t 不动。
 (bind-key 'markdown-table '((#\c :control) (#\b :control)) 'markdown-bold)
