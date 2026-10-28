@@ -15,6 +15,7 @@
                (:file "manifest")
                (:file "registry")
                (:file "installed")
+               (:file "lock")
                (:file "auto-load")
                (:file "install")
                (:file "report")))

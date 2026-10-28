@@ -118,6 +118,8 @@
     (return-from package-startup nil))
   (setf *package-startup-done-p* t)
   (package-initialize)
+  ;; 只报告，不阻断：缺锁提示未生成；版本/依赖/缺包/禁用都写显式 WARNING 行。
+  (package-check-lock)
   (let* ((mode (or (%package-auto-load-mode-from-environment)
                    (package-auto-load-mode)))
          (loaded (package-auto-load :mode mode)))

@@ -330,6 +330,15 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
                :name (if explicit (package-desc-name explicit) "unknown")
                :cause condition)))))
 
+(defun %refresh-package-lock ()
+  "安装/升级/删除后把锁文件更新到当前已安装表。
+
+锁文件只是快照，写失败不回滚已经成功的目录事务，只 warn。"
+  (handler-case
+      (package-write-lock)
+    (error (condition)
+      (warn "更新包锁文件失败：~a" condition))))
+
 (defun %install-descriptor (descriptor &key force select)
   (let* ((explicit descriptor)
          (transaction (package-compute-transaction (list descriptor)
@@ -337,7 +346,8 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
     (prog1 (%install-transaction transaction explicit)
       (when select
         (package-select (package-desc-name explicit)))
-      (package-initialize :force t))))
+      (package-initialize :force t)
+      (%refresh-package-lock))))
 
 (defun package-install (package &key force)
   "安装 PACKAGE（名字或描述符），返回描述符。
@@ -425,4 +435,5 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
     (remhash name *package-alist*)
     (package-deselect name)
     (package-initialize :force t)
+    (%refresh-package-lock)
     name))

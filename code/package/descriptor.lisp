@@ -119,12 +119,15 @@
     (let ((cell (member key provides :test #'eq)))
       (when cell (second cell)))))
 
-(defun read-sexp-data (pathname)
-  "按数据读一个顶层形式：*READ-EVAL* 绑 NIL，*PACKAGE* 绑 KEYWORD。"
+(defun read-sexp-data (pathname &key (package (find-package '#:keyword)))
+  "按数据读一个顶层形式：*READ-EVAL* 绑 NIL，*PACKAGE* 绑 PACKAGE。
+
+默认 KEYWORD，裸符号读成关键字；锁文件传 CL-USER，让写出的裸 NIL/() 仍读成空表，
+而不是关键字 :NIL。"
   (with-open-file (stream pathname :direction :input
                                     :external-format :utf-8)
     (let ((*read-eval* nil)
-          (*package* (find-package '#:keyword)))
+          (*package* package))
       (let ((form (read stream nil :eof)))
         (when (eq form :eof)
           (error "清单是空的：~a" pathname))

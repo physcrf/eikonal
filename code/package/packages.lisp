@@ -95,6 +95,38 @@
    #:package-select
    #:package-deselect
 
+   ;; 锁文件
+   #:package-lock-file
+   #:package-lock
+   #:package-lock-format
+   #:package-lock-generated
+   #:package-lock-entries
+   #:package-lock-entry
+   #:package-lock-entry-name
+   #:package-lock-entry-version
+   #:package-lock-entry-systems
+   #:package-lock-entry-requires
+   #:package-read-lock
+   #:package-write-lock
+   #:package-verify-lock
+   #:package-lock-report
+   #:package-lock-report-status
+   #:package-lock-report-file
+   #:package-lock-report-generated
+   #:package-lock-report-issues
+   #:package-lock-report-entries
+   #:package-lock-issue
+   #:package-lock-issue-kind
+   #:package-lock-issue-name
+   #:package-lock-issue-detail
+   #:package-lock-status-string
+   #:package-lock-summary-line
+   #:package-lock-verification-lines
+   #:package-check-lock
+   #:package-lock-error
+   #:package-lock-error-file
+   #:package-lock-error-reason
+
    ;; 事务与安装
    #:package-compute-transaction
    #:package-install
