@@ -132,6 +132,20 @@
                    :nodes (nreverse nodes))))
      :title (format nil "*Package ~a*" name))))
 
+(defun package-lock-report-window (report)
+  "把锁检查 REPORT 开成普通的摘要 document 窗口（内容全是文本）。"
+  (let ((lines (package-manager-call "PACKAGE-LOCK-VERIFICATION-LINES" report)))
+    (open-document-window
+     nil
+     :builder (lambda ()
+                (let ((nodes '()))
+                  (loop for line in lines
+                        do (push (eikonal.document:make-text-run line) nodes)
+                           (push (eikonal.document:make-line-break) nodes))
+                  (eikonal.document:make-simple-document
+                   :nodes (nreverse nodes))))
+     :title "*Package Lock*")))
+
 (define-internal-command (com-describe-package :name "Describe package" :command-table global-table) ()
   "显示一个包的版本、状态、依赖、系统与目录。"
   (handler-case
@@ -669,6 +683,33 @@
           (package-menu-message "启动自动加载模式：~a" (string-downcase (string mode)))))
     (error (condition)
       (package-menu-message "设置自动加载模式失败：~a" condition))))
+
+(define-internal-command (com-package-write-lock
+                 :name "Write package lock"
+                 :command-table global-table) ()
+  "把当前已安装包写成 <package-directory>/package-lock.sexp。"
+  (handler-case
+      (let ((path (package-manager-call "PACKAGE-WRITE-LOCK")))
+        (mini:display-message "已写包锁文件：~a" (namestring path)))
+    (error (condition)
+      (mini:display-message "写包锁文件失败：~a" condition))))
+
+(define-internal-command (com-package-verify-lock
+                 :name "Verify package lock"
+                 :command-table global-table) ()
+  "核对 package-lock.sexp 与当前已安装包；有差异时打开报告窗口。"
+  (handler-case
+      (let* ((report (package-manager-call "PACKAGE-VERIFY-LOCK"))
+             (status (package-manager-call "PACKAGE-LOCK-REPORT-STATUS"
+                                           report))
+             (summary (package-manager-call "PACKAGE-LOCK-SUMMARY-LINE"
+                                            report)))
+        (unless (eq status :ok)
+          (package-lock-report-window report))
+        (mini:display-message "~a" summary))
+    (error (condition)
+      (mini:display-message "检查包锁文件失败：~a" condition))))
+
 (tbl:set-key 'com-next-line 'package-menu-table '(#\n))
 (tbl:set-key 'com-previous-line 'package-menu-table '(#\p))
 
@@ -727,3 +768,13 @@
                                                   :command-table global-table) ()
   "用户入口：设置启动自动加载模式。"
   (com-set-package-auto-load-mode))
+
+(define-user-command (package-write-lock :name "Write package lock"
+                                         :command-table global-table) ()
+  "用户入口：把当前已安装包写成 package-lock.sexp。"
+  (com-package-write-lock))
+
+(define-user-command (package-verify-lock :name "Verify package lock"
+                                          :command-table global-table) ()
+  "用户入口：核对锁文件与已安装包。"
+  (com-package-verify-lock))
