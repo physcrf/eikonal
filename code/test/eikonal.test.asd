@@ -6,7 +6,7 @@
 ;;;; FiveAM suite re-implemented in the current image.
 (defsystem "eikonal.test"
   :license "BSD"
-  :description "Run the eikonal gate (79 headless audits) from ASDF"
+  :description "Run the eikonal gate (74 headless audits; 77 check scripts) from ASDF"
   :depends-on ("eikonal.editor")
   :perform (test-op (operation component)
              (declare (ignore operation component))

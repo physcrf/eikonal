@@ -1,5 +1,6 @@
-;;; 包 EIKONAL.BASE 的定义：`(:use #:common-lisp)`、editing 相关的 local nickname，
-;;; 以及缓冲区、分析器、视图、窗口、应用、装饰等基础协议符号的导出清单。
+;;; Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the
+;;; editing layer, and the exported base protocol symbols for buffers, analyzers,
+;;; views, windows, applications, decorations, and friends.
 (cl:defpackage #:eikonal.base
   (:use
    #:common-lisp)
@@ -160,7 +161,8 @@
    #:+document-operation-capabilities+
    #:document-operation-capability
    #:document-node-capability
-   ;; 通用 tree document 与文件格式注册表（v5）：核心不引用具体格式类。
+   ;; Generic tree document + file-format registry (v5): the core names no
+   ;; concrete format class.
    #:document-format
    #:document-format-name
    #:document-format-types
@@ -192,7 +194,7 @@
    #:tree-document-save-as
    #:make-block-page
    #:block-page-element-p
-   ;; 页面 codec 的公共面（eikon 包用它实现自己的格式）：
+   ;; Public page-codec surface (the eikon package uses it for its own format):
    #:make-document-page
    #:document-elements
    #:document-read-only-p
@@ -240,10 +242,11 @@
    #:view-state-selection
    #:view-state-scroll
    #:view-state-mark
-   ;; 每窗的包私有状态：link 的命中/选中/编辑草稿、math 的公式编辑状态挂在这里，
-   ;; 不挂全局变量。
+   ;; Per-window package-private state: link hit/selection/edit drafts and math
+   ;; formula edit state live here, not in globals.
    #:view-state-package-state
-   ;; 从窗格回到 document session：包用它找当前 view state，不碰界面内部槽。
+   ;; Pane -> document session: packages use it to find the current view state
+   ;; without touching UI internals.
    #:view-document-session
    #:document-operation-not-allowed
    #:document-operation-not-allowed-mode
@@ -253,7 +256,8 @@
    #:document-operation-unsupported
    #:document-operation-unsupported-mode
    #:document-operation-unsupported-operation
-   ;; 每缓冲区状态：模式声明 :STATE-CLASS，进入时造、离开时丢（见 MODE.LISP）。
+   ;; Per-buffer state: a mode declares :STATE-CLASS, created on entry and
+   ;; dropped on leave (see MODE.LISP).
    #:mode-state
    #:state-mode
    #:state-buffer
@@ -390,19 +394,11 @@
    #:file-format-for-path
    #:*file-formats*
    #:document
-   #:document-elements
-   #:document-read-only-p
-   #:+document-read-only-header+
    #:document-of-buffer
    #:document-decoration-object
    #:document-decoration-presentation-p
-   #:document-form
-   #:document-value-form
    #:document-plain-value-p
    #:write-buffer-to-stream
-   #:write-document-to-stream
-   #:load-document
-   #:load-document-from-stream
    ;; Completion: a provider answers "what can be completed at point", the GUI
    ;; decides how to show it (see COMPLETION.LISP).
    #:completion-position

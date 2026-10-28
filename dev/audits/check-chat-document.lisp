@@ -359,8 +359,7 @@
   (check "旧 surface 切换命令已移除"
          (null (eikonal.editor.base:find-command-by-name
                 "toggle-chat-transcript-surface"
-                'eikonal.editor.base:global-table)))
-  )
+                'eikonal.editor.base:global-table))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

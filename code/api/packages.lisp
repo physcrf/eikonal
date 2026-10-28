@@ -143,7 +143,6 @@
                 #:document-decoration-presentation-p
                 #:document-decoration-object
                 #:insert-nodes-at-cursor
-                #:document-value-form
                 #:buffer-text
                 #:buffer-local-value
                 #:make-empty-standard-buffer
@@ -192,8 +191,6 @@
                 #:line-break
                 #:make-line-break
                 #:make-block
-                #:node-block-kind
-                #:node-children
                 #:inline-object
                 #:make-inline-object
                 #:rich-text-object
@@ -617,7 +614,6 @@
    #:document-decoration-presentation-p
    #:document-decoration-object
    #:insert-nodes-at-cursor
-   #:document-value-form
 
    ;; 行内对象与光标（v2）：对象插件实现 inline-object 协议所需的最小面。
    #:inline-object-p

@@ -31,8 +31,9 @@
 (format t "~&=== 仓库内系统（随 checkout 提供；按需加载）===~%")
 (dolist (entry '(("eikonal.package" . "包系统（归档/依赖/运行时）")
                  ("eikonal.api" . "包公共 API")
-                 ;; 聊天框的模型后端（同进程接隔壁的 harness）也在这一档：它要拉进 harness 的
-                 ;; 一大批系统，只有要真连模型时才加载 —— (asdf:load-system "eikonal.chat.harness")。
+                 ;; The chat model backend (same-process bridge to the harness
+                 ;; next door) also lives here: it pulls in a big part of harness,
+                 ;; so load it only when actually talking to a model.
                  ("eikonal.chat.harness" . "聊天后端，EIKONAL_CHAT=1 时加载")))
   (destructuring-bind (name . label) entry
     (let ((system (asdf:find-system name nil)))
@@ -74,10 +75,11 @@
       (handler-case
           (progn
             (ql:quickload "eikonal.package" :silent t)
-            ;; 默认（EIKONAL_PACKAGE_AUTO_LOAD=all）从本目录/EIKONAL_PACKAGE_PATH
-            ;; 发现运行时包并递归加载依赖；none/selected 也在这里分派。
-            ;; 这里必须**运行时查找**：run.lisp 是按源码 LOAD 的，读这句话时
-            ;; EIKONAL.PACKAGE 才刚在上一条 ql:quickload 里出现。
+            ;; Default (EIKONAL_PACKAGE_AUTO_LOAD=all) discovers runtime packages
+            ;; under this directory / EIKONAL_PACKAGE_PATH and loads requirements
+            ;; recursively; none/selected is dispatched here too.  The lookup must
+            ;; be at run time: run.lisp is LOADed as source, so EIKONAL.PACKAGE
+            ;; only appears after the QL:QUICKLOAD above.
             (let ((startup (find-symbol "PACKAGE-STARTUP" "EIKONAL.PACKAGE")))
               (when (and startup (fboundp startup))
                 (let* ((loaded (funcall startup))

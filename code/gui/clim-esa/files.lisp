@@ -345,8 +345,9 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                                :key #'car :test #'equal)))
           (when (base:document-format-legacy-p format)
             (mini:display-message
-             "打开旧格式 ~a（只读）；请用 M-x eikon-save-as 另存为 .eikon"
-             (file-namestring path)))
+             "打开旧格式 ~a（只读）；请另存为 .~a"
+             (file-namestring path)
+             (or (base:document-format-suggested-extension format) "新格式")))
           (unless (base:document-format-legacy-p format)
             (mini:display-message "打开：~a（document surface）" (namestring path)))
           object))))

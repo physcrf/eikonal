@@ -323,8 +323,10 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
                 (progn
                   (if (base:document-format-legacy-p format)
                       (mini:display-message
-                       "打开旧格式 ~a（只读）；请另存为 .eikon"
-                       (file-namestring path))
+                       "打开旧格式 ~a（只读）；请另存为 .~a"
+                       (file-namestring path)
+                       (or (base:document-format-suggested-extension format)
+                           "新格式"))
                       (mini:display-message
                        "打开 ~a：document surface；Esc / C-c C-r 回 line view"
                        (file-namestring path)))
