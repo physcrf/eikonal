@@ -14,9 +14,9 @@
 ;;; links; DOCUMENT-OBJECT-KIND is the common vocabulary that lets code ask what
 ;;; a thing is without depending on those packages.  LINK is *not* built in any
 ;;; more: eikonal.link registers :LINK through REGISTER-DOCUMENT-OBJECT-KIND when
-;;; it is loaded (see package-migration.md section 6).  The core keeps only the
-;;; kinds it can name without a package: :PLAIN-TEXT, :RICH-TEXT,
-;;; :MATH-FORMULA, :IMAGE and :FOREIGN.
+;;; it is loaded (see documentation/archive/package-migration.md section 6).
+;;; The core keeps only the kinds it can name without a package: :PLAIN-TEXT,
+;;; :RICH-TEXT, :MATH-FORMULA, :IMAGE and :FOREIGN.
 (cl:in-package #:eikonal.document)
 
 ;;; Marker superclasses for the three richer object kinds.  The concrete
@@ -36,7 +36,7 @@
 ;;; loaded, READ fails before EVAL ever runs; LOAD-DOCUMENT-FROM-STREAM keeps the
 ;;; form's original source text and puts a FOREIGN-OBJECT in its place, so the
 ;;; page still opens and saving writes the form back byte for byte (see
-;;; documentation/missing-object-placeholder.md).
+;;; documentation/archive/missing-object-placeholder.md).
 ;;;
 ;;; The class holds *data only*: the constructor name for display, the original
 ;;; source, and the argument source texts.  It is not a subclass of any real

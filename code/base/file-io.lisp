@@ -480,7 +480,7 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
 ;;;
 ;;; 扫描器认得字符串、`;` 行注释、`#| |#` 块注释（可嵌套）、`#;` 抑制、`#\` 字符
 ;;; 字面量与 `|...|`，所以括号计数不会被这些内容带偏；改写只换 token，参数、空白、
-;;; 注释一律不动。见 documentation/missing-object-placeholder.md。
+;;; 注释一律不动。见 documentation/archive/missing-object-placeholder.md。
 
 (defparameter +form-whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
   "顶层形式之间的空白字符。")

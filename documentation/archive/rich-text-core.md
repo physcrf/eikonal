@@ -1,5 +1,13 @@
 # rich-text 入核与统一内容样式管线
 
+> 状态：archive；归档于 2026-10-28。
+> 归档原因：P2.0 的 rich-text 入核与内容样式收口已完成。
+> 本文不再随代码更新；当前状态见 [../status.md](../status.md)，现行规划见
+> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../tasks/README.md](../tasks/README.md)。
+>
+> 以下为归档原文。
+
 > 状态：P2.0 已落地；收口已完成（2026-10-27）；本文保留设计与验收。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P2.0 子规划。
 > 目标：rich-text 不再作为包，而是核心系统；所有带属性的文本走同一套实现。

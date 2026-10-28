@@ -1,5 +1,13 @@
 # smex 抽包与 M-x 回落
 
+> 状态：archive；归档于 2026-10-28。
+> 归档原因：P2.4 的 smex 抽包已完成。
+> 本文不再随代码更新；当前状态见 [../status.md](../status.md)，现行规划见
+> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../tasks/README.md](../tasks/README.md)。
+>
+> 以下为归档原文。
+
 > 状态：P2.4 已落地（2026-10-27）；本文保留设计与验收。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P2.4 子规划。
 
@@ -109,4 +117,4 @@ smex 现在只通过 `eikonal.api` 的窄面工作：
 | M-x 两套行为不一致 | provider 注册/摘除；两条路径都跑审计 |
 | 历史文件路径变化 | 新路径 `~/.eikonal.d/smex.sexp`，坏文件当空历史 |
 
-状态与能力矩阵见 [status.md](status.md)；包测试在 `../eikonal.smex/`。
+状态与能力矩阵见 [status.md](../status.md)；包测试在 `../eikonal.smex/`。

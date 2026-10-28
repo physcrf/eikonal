@@ -2,7 +2,7 @@
 
 > 状态：P1 基础设施 + P2 核心样板；P3/P4 迁移中。
 > 相关实现：[command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
-> [smex.lisp](../code/gui/clim-esa/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
+> [smex.lisp](../../eikonal.smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
 
 ## 0. 一句话
 

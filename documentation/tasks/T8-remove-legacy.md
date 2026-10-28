@@ -1,0 +1,86 @@
+# T8 删除旧栈（P6）
+
+> 任务号：T8；阶段：P6；依赖：T7；估计：2 轮；波次：W6。
+> 设计来源：[document-first-plan.md](../document-first-plan.md) §4 P6。
+> 目标：删掉被新路径取代的旧实现，不留两套并行代码。
+
+## 目标
+
+删除：`fundamental-syntax` analyzer、`fundamental-view`（含 `display-lines` 与
+指纹重画）、旧聊天转录窗格、`draw-document` 残骸、装饰框架中纯显示的职责、
+`*document-layout-*` 动态变量、`base/eikonal.clim.view.lisp` 中不再使用的协议。
+
+同时更新 ASDF、包导出、审计列表与架构文档。
+
+## 前置条件
+
+- T7 已合入：命令只走 document 事务，三档 mode 在主编辑区可用。
+- `make audit` 全绿；没有功能仍依赖旧栈（看 T7 结果里的"遗留"）。
+
+## 你拥有的文件（独占，可改）
+
+- `code/syntax/fundamental/`（analyzer/view 所在系统）
+- `code/gui/clim-esa/view/fundamental/`
+- `code/gui/clim-esa/base/`（删除遗留的动态变量/函数与导出）
+- `code/gui/clim-esa/chat/chat.lisp`（旧聊天窗格）
+- `code/gui/clim-esa/eikonal.editor.asd`、`code/gui/clim-esa/base/eikonal.editor.base.asd`
+- `code/base/decorations.lisp`（只删显示职责；存储保留）
+- `code/base/text-pane.lisp`（若只剩聊天输入用，保留并写清）
+- `dev/audits/` 里针对被删系统的脚本（删除或改造）
+- `documentation/architecture.md`、`documentation/rich-text.md`（描述更新）
+
+## 只读（不要改）
+
+- `code/typesetting/`、`cluffer/`、`code/base/document-session.lisp`（T7 已完成）
+- `documentation/status.md`、`documentation/README.md`、`documentation/tasks/README.md`
+  （集成者）
+
+## 步骤
+
+1. 从 `eikonal.editor` 的依赖与组件里移除 fundamental view/syntax；确认聊天输入
+   （text-pane）不依赖它之后，再删系统。
+2. 删 `display-lines`、行指纹/擦除并集、像素拷贝滚动中只为旧行视图服务的部分；
+   如果 surface 还需要"像素滚动"，保留那个函数并移到 surface 一侧。
+3. 删旧聊天转录窗格与它的 chunk/entry 缓存；聊天只剩 surface。
+4. 删 `draw-document` 及其辅助函数（若 T5 没删干净）、`layout-document` 的残骸、
+   `*document-layout-texts*` 等动态变量。
+5. 装饰：保留 `decorations.lisp` 的存储与变更映射（buffer 后端仍用），删除只被旧
+   视图调用的查询（如 `line-decoration-list` 若无人用）。
+6. 审计：删掉针对旧系统的脚本；保留并改造仍适用的（软换行、变量字体、光标）。
+7. 文档：`architecture.md` 去掉"两套布局/行视图"的描述；`rich-text.md` 去掉旧
+   segment/行视图章节，指向 typeset。
+
+## 验收
+
+```sh
+python3 tools/check-style.py --tracked
+EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t8 make check
+EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t8 make audit
+
+grep -rn "fundamental-syntax\|fundamental-view\|display-lines\|draw-document" \
+  --include=*.lisp --include=*.asd code/ dev/ | grep -v "documentation/"
+# 期望为空（或只剩注释里的历史说明）
+
+grep -rn "document-layout-texts\|document-layout-record-text-p" --include=*.lisp code/
+# 期望为空
+```
+
+退出条件：构建与全量审计全绿；无对已删系统的引用；`git diff --stat` 显示净删除；
+三档 mode、聊天、帮助、窗口仍可用。
+
+## 交付物
+
+- 删除清单与净删行数；
+- ASDF/包/审计/文档更新；
+- 本文件「结果」。
+
+## 已知坑
+
+- 删除前先 `grep` 全仓引用（含 `dev/audits`、`documentation` 的代码示例）。
+- `text-pane` 仍是聊天输入与迷你缓冲的基类；不要把它一起删。
+- 像素滚动如果在新 surface 里重新实现过，删旧实现时别把新的一份也删了。
+- 删除会跨很多文件，**只提交自己删的文件**；别的窗口的改动不要夹带。
+
+## 结果
+
+> 完成后由本窗口填写：删除清单、净删行数、审计结果、仍保留的兼容层及原因。

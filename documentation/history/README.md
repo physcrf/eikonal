@@ -1,0 +1,22 @@
+# history（更早的历史材料）
+
+> 2026-10-28。这里只放**日期性 / 来源性**材料，不是当前文档，按归档只读处理。
+> 当前状态见 [../status.md](../status.md)，现行规划见
+> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../tasks/README.md](../tasks/README.md)。
+
+## 里面有什么
+
+| 材料 | 是什么 | 怎么用 |
+| --- | --- | --- |
+| [progress-log.md](progress-log.md) | 2026-09～10 的逐日进度日志（原 `local-progress.md`，约 78 KB）：当时的构建/调试记录、判断与里程碑 | 查「当时为什么这么做」；按日期或关键词 grep，不要通读 |
+| [chat-transcript-design.md](chat-transcript-design.md) | 聊天窗格迁移设计稿（2026-10-25 归档，实装已偏离） | 现行聊天见 [../chat.md](../chat.md) |
+| [second-climacs-book/](second-climacs-book/README.md) | Second-Climacs 上游手册源码（LaTeX）与构建说明 | 查上游的缓冲区/ESA 设计；不是当前架构 |
+| [../reference/papers/](../reference/papers) | 增量解析论文（只读参考，不参与构建） | 查增量重绘/解析的来源 |
+| [../releases/0.1.0.md](../releases/0.1.0.md) | 0.1.0 发布说明 | 发布内容与验收命令 |
+
+## 约定
+
+- 历史材料不改写；需要纠正事实时写进当前文档。
+- `progress-log.md` 是唯一的长日志；新的进度写进 [../../CHANGELOG.md](../../CHANGELOG.md)，
+  不再往日志里追加。

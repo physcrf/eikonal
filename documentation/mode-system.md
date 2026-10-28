@@ -145,15 +145,14 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 `:text.edit` / `:selection` / `:copy`，codec 是纯文本 ↔ text-run + line-break。
 对象、块与结构操作都在能力表之外，`session-edit` 在事务前拒绝。打开含对象的缓冲区
 （或把它切到 text-mode）时进入模式会把它设成只读并给显式诊断；存盘前钩子再拒绝一次，
-不会把对象静默写成字符串。要编辑对象请切到 `eik-mode`。
+不会把对象静默写成字符串。要编辑对象请切到 `eikon-mode`。
 
-**`eik-mode`（Phase D）**：`.eik` 以 `eik-document`（`SIMPLE-DOCUMENT` 子类）为内容
-真相，surface 用 `:tree` backend。`mode-parse-document` 把页面元素变成节点
-（字符串 / `:line` / 行内对象 / `:block`），`mode-serialize-document` 反过来写回页面；
-页面 v2 的块是 `MAKE-BLOCK-PAGE` 形式，v1 flat 页面照读。只读 header 进 session 的
-`:READ-ONLY` 门，不靠 mode 能力猜测。能力包含 `:text.edit`、`:inline.object` /
-`:object.edit`、五种块与 `:selection` / `:copy`。`.eik` 文件由 `open-path` 直接开到
-document surface（不再造 Cluffer 标签页）。
+**`eikon-mode`（Phase D/E）**：`.eikon` 以 document tree 为内容真相，surface 用
+`:tree` backend；`.eik` 由同一模式只读打开（legacy）。`mode-parse-document` 把页面
+元素变成节点（字符串 / `:line` / 行内对象 / `:block`），`mode-serialize-document`
+反过来写回页面。只读 header 进 session 的 `:READ-ONLY` 门，不靠 mode 能力猜测。
+能力包含 `:text.edit`、`:inline.object` / `:object.edit`、五种块与
+`:selection` / `:copy`。详见 [eikon-mode.md](eikon-mode.md)。
 
 **Markdown 结构编辑（Phase E）**：源码是 truth；解析出的块带 `:source-start` /
 `:source-end`，结构命令只替换当前块或选区的源码 span，再交给 `session-edit`。

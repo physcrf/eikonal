@@ -21,8 +21,9 @@ link 数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 
 P2.6 已完成：新增 `eikonal.eikon` 包、`eikon-mode` 与 `.eikon` v3 页面；
 核心只留通用 tree document/格式注册表，旧 `.eik` 只读 legacy。rich-text 收口也已完成：
 help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
-细节见 [package-split-plan.md](package-split-plan.md) 和
-[remaining-work.md](remaining-work.md)。
+拆包细节见 [archive/package-split-plan.md](archive/package-split-plan.md)；0.1.0/0.1.1
+的队列与验收见 [archive/remaining-work.md](archive/remaining-work.md) 与
+[releases/](releases)。当前任务见 [tasks/README.md](tasks/README.md)。
 
 ## 1. 验证
 
@@ -175,45 +176,18 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 
-## 4. 下一步（拆包后重规划）
+## 4. 下一步（document-first 全量迁移）
 
-> rich-text 已入核；markdown / math / image / link / smex 的独立仓库已落地
-> （link 只到数据层）。eikon 已完成 P2.6，`.eikon` 是默认文档格式。
-> 任务队列、依赖和估计见 [remaining-work.md](remaining-work.md)，拆包细节见
-> [package-split-plan.md](package-split-plan.md)。
+拆包阶段（P0–P7）与 0.1.1 收尾（包锁文件第一版、Markdown 表格结构）已完成；
+`make check` / `make audit` / `make workspace` / `make packages` 全绿。历史队列与
+验收见 [archive/remaining-work.md](archive/remaining-work.md)、
+[releases/0.1.0.md](releases/0.1.0.md)、[releases/0.1.1.md](releases/0.1.1.md)。
 
-1. **P0 结算**：已完成——文档提交、三套门禁、`pre-package-split` 标签、目标 4 分窗回归。
-2. **P1 基础设施**：六仓骨架、`dev/package-workspace.lisp`、`make packages`、
-   `dev/build-package-archive.sh` 已完成。
-3. **P2.0 rich-text 入核**：已完成——`code/rich-text/`、editor 依赖、content-text-style/
-   content-ink 统一 document 内容样式。
-4. **P2.1–P2.4**：image/math/markdown/smex 仓库已迁移；旧内置副本已删除；
-   聊天 Markdown 解析已迁入 markdown，chat 只留纯文本回落。
-5. **P2.5 link 数据层**：已完成（W5）——`eikonal.link`、API v5 的 link/占位部分、
-   聊天 `*link-node-maker*`、`.eik` 兼容入口与缺包占位；行为 P0–P4 也已随 P4 完成。
-6. **P2.6 eikon**：已完成——`eikonal.eikon`、`eikon-mode`、`.eikon` v3、嵌入文档引用、
-   核心通用格式注册表；`.eik` 只读 legacy。
-7. **P3 包系统**：已完成——内置归档只留 `code/themes/`，安装复制跳过版本库/缓存/
-   产物，加载递归 `:requires`，卸载依赖保护，推荐包集与 `check-package-workspace`。
-8. **P4 link 行为**：打开/命中/编辑/跟随；`P5.1` 目标 1B/1C 已完成。
-9. **P5 遗留目标**：P5.2 目标 3（markdown 表格边界）；P5.3 image P0/P1；
-   目标 4 已完成。
-10. **默认加载本目录所有包**：已完成——`run.sh` 默认 all、`EIKONAL_PACKAGES=0`/
-    `AUTO_LOAD=none` 退出；只加载带清单的 `eikonal.*` 包，不扫 tests/任意 .asd。
-11. **P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
-    `check-eikon-cross` 跨包审计。
-12. **P7 发布**：已完成——六包 `0.1.0`、标签 `v0.1.0`、归档安装；`make check`/
-    `make audit`（73）/`make workspace`/`make packages` 全绿。发布说明见
-    [releases/0.1.0.md](releases/0.1.0.md)。
-13. **包依赖锁文件第一版**：已完成——`package-lock.sexp`、原子刷新、启动漂移报告、
-    `M-x package-write-lock` / `package-verify-lock`、`check-package-lock`（37 项）。
-    锁只做已安装快照，不参与依赖求解或版本钉死。
-14. **Markdown 表格结构**：已完成——插/删行、插/删列、对齐循环、单事务撤销与逐字
-    保真，`check-markdown-table-structure` 117 项（`make packages`）。
-15. **0.1.1 收尾**：已完成——四套门禁 + 归档 + 三条 `run.sh` 冒烟全通过；发布候选
-    说明见 [releases/0.1.1.md](releases/0.1.1.md)。包版本与标签等最终确认后再打。
+当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
+document，并让 core 长出自己的 `eikonal.typesetting`。任务、依赖、波次与并行窗口
+规则见 [tasks/README.md](tasks/README.md)；先做 T1（止血与基线）。
 
-严格任意乱序 undo 不混进拆包，单独立项。
+严格任意乱序 undo 不混进迁移，单独立项。
 
 ## 5. 相关文档
 
@@ -223,6 +197,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - 主题与 face：[theme.md](theme.md)
 - 链接系统规划：[link-system.md](link-system.md)
 - 包系统：[package-system.md](package-system.md)
-- 剩余工作（目标 1/3/4）：[remaining-work.md](remaining-work.md)
+- 全量迁移与 typeset：[document-first-plan.md](document-first-plan.md)
+- 当前任务与并行窗口：[tasks/README.md](tasks/README.md)
 - 变更摘要：[../CHANGELOG.md](../CHANGELOG.md)
 - 历史进度日志：[history/progress-log.md](history/progress-log.md)

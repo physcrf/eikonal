@@ -11,7 +11,7 @@
 > 没有加载 link 包时 `.eik` 把链接构造形式落成通用 `:foreign` 占位对象，页面照常
 > 打开、保存时逐字写回原始形式；旧 `(eikonal.document:make-link ...)` 由核心兼容入口
 > 转发。行为 P0–P4 已实现；§1.2 的交互矩阵保留为迁移前基线，最新能力以 status 为准。
-> 迁移边界见 [package-migration.md](package-migration.md) §6。
+> 迁移边界见 [package-migration.md](archive/package-migration.md) §6。
 
 ## 0. 一句话
 

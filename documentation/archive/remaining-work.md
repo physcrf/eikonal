@@ -1,7 +1,16 @@
 # 剩余工作队列（拆包后）
 
+
+> 状态：archive；归档于 2026-10-28（2026-10-29 合并 0.1.1 收尾的更新）。
+> 归档原因：拆包后的任务队列已走完（含 0.1.1 收尾）；现行任务见 ../tasks/README.md。
+> 本文不再随代码更新；当前状态见 [../status.md](../status.md)，现行规划见
+> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../tasks/README.md](../tasks/README.md)。
+>
+> 以下为归档原文。
+
 > 最后更新：2026-10-28（0.1.1 收尾完成）
-> 只做任务队列。能力见 [status.md](status.md)，总览见
+> 只做任务队列。能力见 [status.md](../status.md)，总览见
 > [package-split-plan.md](package-split-plan.md)；子规划：
 > [rich-text-core.md](rich-text-core.md)、[package-migration.md](package-migration.md)、
 > [smex-packaging.md](smex-packaging.md)、[missing-object-placeholder.md](missing-object-placeholder.md)。
@@ -19,7 +28,7 @@
 - 目标形态：rich-text 核心；markdown/math/image/link/smex/eikon 是可安装包；
   新文档写 `.eikon`，旧 `.eik` 只读 legacy。
 - 0.1.0 之后的功能收尾已完成：核心包依赖锁文件第一版 + Markdown 表格结构编辑；
-  验收记录见 [releases/0.1.1.md](releases/0.1.1.md)。六个包清单仍标 `0.1.0`，
+  验收记录见 [releases/0.1.1.md](../releases/0.1.1.md)。六个包清单仍标 `0.1.0`，
   是否打 `v0.1.1` 标签等最终确认。
 
 ## 1. 关键路径
@@ -116,9 +125,9 @@ undo 仍单独立项，可选 3–5 轮。
   0.1.1 追加（117 项）。
 - **P6**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、跨包审计。
 - **P7**：已完成——六仓 `0.1.0`/标签、四套门禁、归档安装；见
-  [releases/0.1.0.md](releases/0.1.0.md)。
+  [releases/0.1.0.md](../releases/0.1.0.md)。
 - **0.1.1 收尾**：已完成——核心包锁文件第一版、Markdown 表格结构编辑；四套门禁、
-  归档构建与三条 `run.sh` 冒烟通过；见 [releases/0.1.1.md](releases/0.1.1.md)。
+  归档构建与三条 `run.sh` 冒烟通过；见 [releases/0.1.1.md](../releases/0.1.1.md)。
   包版本/标签仍等最终确认。
 
 ## 6. 验证入口

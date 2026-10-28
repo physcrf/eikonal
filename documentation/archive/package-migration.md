@@ -1,10 +1,18 @@
 # 包迁移与包系统收口
 
+> 状态：archive；归档于 2026-10-28。
+> 归档原因：P2.1–P2.5 的包迁移已完成；现行能力见 status.md。
+> 本文不再随代码更新；当前状态见 [../status.md](../status.md)，现行规划见
+> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../tasks/README.md](../tasks/README.md)。
+>
+> 以下为归档原文。
+
 > 状态：design；最后核对：2026-10-27。
 > 本文是 [package-split-plan.md](package-split-plan.md) 的 P1/P2/P2.5/P3/P6 子规划。
 > 范围：image、math、markdown、link 数据层；smex 见 [smex-packaging.md](smex-packaging.md)，
 > 占位见 [missing-object-placeholder.md](missing-object-placeholder.md)。
-> eikon 见 [eikon-mode.md](eikon-mode.md)，是 P2.6 的第六个包。
+> eikon 见 [eikon-mode.md](../eikon-mode.md)，是 P2.6 的第六个包。
 
 ## 0. 一句话
 
@@ -94,12 +102,12 @@ eikonal.<name>/
 
 > 状态：数据层已落地（W5，2026-10-27）。源码在 `../eikonal.link/`；核心保留
 > `eikonal.document:make-link` 兼容入口和 `:FOREIGN` 缺包占位；API 升 v5 并移除
-> link 导出。行为 P0–P4 未做（见 [link-system.md](link-system.md)）；smex/M-x 的
+> link 导出。行为 P0–P4 未做（见 [link-system.md](../link-system.md)）；smex/M-x 的
 > v5 部分已随 W4 合入。缺包读取/保存的验收见
 > [missing-object-placeholder.md](missing-object-placeholder.md)。
 
 link 的数据与行为整体进 `eikonal.link`；行为设计见
-[link-system.md](link-system.md)，这里只列迁移。
+[link-system.md](../link-system.md)，这里只列迁移。
 
 1. **搬数据**：从 `document/objects.lisp` 移走 `link-object`、构造函数、
    print/load-form、`:link` kind；从 `inline-object.lisp` 移走 metrics/draw/insert/
@@ -145,7 +153,7 @@ link 的数据与行为整体进 `eikonal.link`；行为设计见
 
 - `eikonal.latex` 从归档安装并加载，验证 `latex-mode`、导入/导出、`.bbl`；
   `:selected` 自动加载带出 `ebib`；
-- `eikonal.pdf` 增加 `pdf-image` 引用对象（见 [image.md](image.md) §7），与 image
+- `eikonal.pdf` 增加 `pdf-image` 引用对象（见 [image.md](../image.md) §7），与 image
   同装同测，`.eik`/`.eikon` 往返；
 - `eikonal.ebib` citation backend 回归；
 - 跨包审计：六包 + latex/ebib/pdf，构造含五种对象的 `.eikon`，保存/重开/复制/撤销；

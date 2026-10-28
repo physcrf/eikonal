@@ -1,10 +1,18 @@
 # 包拆分总览
 
+> 状态：archive；归档于 2026-10-28。
+> 归档原因：包拆分已完成：六个包仓均已发布 0.1.0，核心不再内置它们。
+> 本文不再随代码更新；当前状态见 [../status.md](../status.md)，现行规划见
+> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../tasks/README.md](../tasks/README.md)。
+>
+> 以下为归档原文。
+
 > 状态：P0/P1/P2.0/P2.1–P2.5/P2 收尾/P2.6 已落地；下一阶段是 rich-text 收口与 P3。
 > 本文保留六个包的拆分目标、当前进度、阶段和索引。子规划：
 > [rich-text-core.md](rich-text-core.md)、[package-migration.md](package-migration.md)、
 > [smex-packaging.md](smex-packaging.md)、[missing-object-placeholder.md](missing-object-placeholder.md)、
-> [eikon-mode.md](eikon-mode.md)。
+> [eikon-mode.md](../eikon-mode.md)。
 > 任务队列见 [remaining-work.md](remaining-work.md)。
 
 ## 0. 一页结论
@@ -148,9 +156,9 @@ P0 -> P1 -> P2.0 -> image/math/markdown -> smex -> link 数据
 | [package-migration.md](package-migration.md) | image/math/markdown/link 迁移、包系统、推荐包集 |
 | [smex-packaging.md](smex-packaging.md) | smex 抽包、M-x provider 与核心回落 |
 | [missing-object-placeholder.md](missing-object-placeholder.md) | `foreign-object`、缺包读取、逐字保存 |
-| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档、文件分派 |
-| [link-system.md](link-system.md) | 链接打开/命中/编辑/导航行为 |
-| [package-system.md](package-system.md) | 归档、版本、依赖事务、安装/升级/删除 |
+| [eikon-mode.md](../eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档、文件分派 |
+| [link-system.md](../link-system.md) | 链接打开/命中/编辑/导航行为 |
+| [package-system.md](../package-system.md) | 归档、版本、依赖事务、安装/升级/删除 |
 | [remaining-work.md](remaining-work.md) | 任务队列与原目标 1/3/4 归属 |
 
 ## 5. 风险与待定
