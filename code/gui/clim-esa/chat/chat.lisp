@@ -373,14 +373,23 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
             (frame-chat-transcript-surface-session frame) session)
       pane)))
 
+(defparameter *chat-transcript-surface-enabled* nil
+  "主聊天面板是否自动切到只读 document surface。
+
+0.1.0 的 surface 版会把旧窗格留在 scroller 的 viewport 里再叠一块 surface：
+旧窗格停在会话开头，看起来就是左上角一个小窗口、和正文重叠；surface 也不跟底。
+修好之前先默认关掉，回到旧的自绘窗格（会跟 viewport 尺寸、跟底、折叠）。
+显式调用 ENABLE-CHAT-TRANSCRIPT-SURFACE 仍可打开，审计不受影响。")
+
 (defun maybe-enable-chat-transcript-surface (frame)
   "主聊天面板有会话时启用 surface；没有 scroller/旧窗格时保持不动。"
-  (when (and (typep frame 'eikonal)
-             (not (frame-chat-transcript-surface-active-p frame))
-             (frame-chat-session frame)
-             (frame-chat-buffer-scroller frame)
-             (frame-chat-buffer-pane frame))
-    (enable-chat-transcript-surface frame)))
+  (when *chat-transcript-surface-enabled*
+    (when (and (typep frame 'eikonal)
+               (not (frame-chat-transcript-surface-active-p frame))
+               (frame-chat-session frame)
+               (frame-chat-buffer-scroller frame)
+               (frame-chat-buffer-pane frame))
+      (enable-chat-transcript-surface frame))))
 
 (defun chat-transcript-surface-refresh (frame)
   "流式/新消息后重建主聊天 surface 的 session；旧窗格的刷新仍照常跑。"
