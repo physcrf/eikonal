@@ -386,4 +386,4 @@
                                       "EIKONAL.EDITOR.BASE"))))
     (report-audit :label "包锁检查")
     (ignore-errors (uiop:delete-directory-tree root :validate t))
-    (uiop:quit (if (zerop *failures*) 0 1)))))
+    (uiop:quit (if (zerop *failures*) 0 1))))
