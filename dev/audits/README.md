@@ -1,6 +1,8 @@
 # dev/audits — 审计索引
 
-> 2026-10-27。74 个 `check-*.lisp`，其中 73 个进 `--full`（`check-package-workspace` 由 `make packages` 调用）。每个脚本只加载需要
+> 2026-10-28。77 个 `check-*.lisp`，其中 74 个进 `--full`
+> （`check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由
+> `make packages` 调用）。每个脚本只加载需要
 > 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
 > 已 gitignore。`check-formula-*` / `check-image-object` / `check-markdown*` /
 > `check-math-*` 已迁到各自包仓库，核心副本已删除。
@@ -15,14 +17,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 全部 72 个进表里的 gate
+../../dev/check-all.sh --full       # 全部 74 个进表里的 gate
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（74 个脚本；73 个进 `--full`）
+## 审计索引（77 个脚本；74 个进 `--full`）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -92,6 +94,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |
 | `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
+| `check-package-lock` | 锁文件格式/round-trip/排序、原子写、版本/依赖/系统漂移、缺包、禁用包、安装/升级/删除自动刷新、启动只警告 |
 | `check-theme` | face 注册表、主题叠加/停用、继承、变量、用户覆盖、窗格底色、聊天卡/浮层/顶栏、只读 document session 主题列表 |
 | `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
 | `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
@@ -110,7 +113,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | 富文本 / 装饰 | `check-rich-text-framework`、`check-rich-text`、`check-rich-text-objects`、`check-decoration-editing` |
 | 数学 / 图片 / eikon | 已迁到 `../eikonal.math` / `../eikonal.image` / `../eikonal.eikon` 的 `make test` |
 | 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
-| 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-package-document`、`check-theme`、`check-editor-tools` |
+| 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-package-lock`、`check-package-document`、`check-theme`、`check-editor-tools` |
 | document / 渲染 | `check-document-model`、`check-document-capabilities`、`check-document-eik`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-main-surface`、`check-chat-document` |
 
 ## 约定

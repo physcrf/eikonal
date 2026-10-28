@@ -9,7 +9,7 @@ SHELL := /bin/bash
 check: style
 	./dev/check-all.sh
 
-# Full eikonal gate: check + 19 headless audits.
+# Full eikonal gate: check + all headless audits.
 audit:
 	./dev/check-all.sh --full
 

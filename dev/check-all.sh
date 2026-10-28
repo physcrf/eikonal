@@ -139,6 +139,7 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-window-switch.lisp
     run_audit package-runtime sbcl --non-interactive --load check-package-runtime.lisp
     run_audit packages sbcl --non-interactive --load check-packages.lisp
+    run_audit package-lock sbcl --non-interactive --load check-package-lock.lisp
     run_audit theme env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-theme.lisp
     run_audit package-document env SDL_VIDEODRIVER=offscreen \
