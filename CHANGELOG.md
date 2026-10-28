@@ -4,6 +4,26 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-28 — 包依赖锁文件第一版
+
+- `eikonal.package` 新增 `package-lock.sexp`（默认
+  `~/.eikonal.d/packages/package-lock.sexp`）：
+  - `:format` / `:generated`（本地时间 + 时区）/ `:packages`，每条按包名排序，
+    含 `name` / `version` / `systems` / `requires`；空安装目录写 `:packages nil`；
+  - 写文件走同目录临时文件 + rename；安装、重装、升级、删除成功后自动刷新，
+    写失败只 warn，不回滚已成功的事务；
+  - 启动 `package-startup` 在自动加载前检查：缺锁提示「未生成锁文件」；版本/依赖/
+    系统漂移、缺包、禁用包写显式 `WARNING` 行，但不阻断启动；`run.lisp` muffle
+    warning 条件，因此报告直接写标准输出；
+  - 新增 `M-x package-write-lock` / `M-x package-verify-lock`（后者在有差异时打开
+    报告窗口）；`describe` 与包列表不变；
+  - 第一版只做已安装快照，不参与依赖求解，也不钉死版本。
+- 新增 `check-package-lock`（37 项）：格式/round-trip、排序稳定、原子写失败保留
+  旧锁、版本/依赖/系统漂移、缺包、锁里缺记录、禁用包、安装/升级/删除自动刷新、
+  启动 `missing`/`ok`/`stale`/`invalid` 且不阻断；已接进 `make audit`。
+- 文档：`package-system.md` 新增锁文件与启动检查；`status.md` 能力矩阵与缺口同步；
+  `dev/audits/README.md` 更新计数（77 个脚本，74 个进 `--full`）。
+
 ## 2026-10-27 — 0.1.0 发布
 
 - 六包 `0.1.0` 发布：markdown / math / image / link / smex / eikon；核心 +

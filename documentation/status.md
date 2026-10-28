@@ -1,7 +1,7 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-10-27（P2.6 eikon 完成）。
-> 2026-10-27。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
+> 状态：current；最后核对：2026-10-28（包依赖锁文件第一版）。
+> 2026-10-28。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 基线：eikonal `718db21`、eikonal.clim `7c94e48`、eikonal.harness `896cf5b`。
 
@@ -27,12 +27,13 @@ help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 73 个 headless 审计（74 个 check 脚本）
+make audit                              # 另跑 74 个 headless 审计（77 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-10-27 现跑：`make check`、`make audit`（73 个）、`make workspace` 全部通过。
+2026-10-28 现跑：`make check`、`make audit`（74 个）全部通过；`make workspace` 上一轮
+基线（73 个审计时）通过，本次未改动 workspace 侧系统。
 审计结论以脚本的 `@@@` 行为准，本文不复制逐项数字。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
@@ -72,6 +73,7 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
 | 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
+| 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
 | 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；发现带清单的 `eikonal.*` 运行时包，递归依赖；`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none|selected` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | math/image/markdown 只声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base/base/cluffer |
@@ -131,11 +133,12 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
   不再是可安装包。
 - `eikonal.package` 的同一个 `package-desc` 同时承载分发与运行时字段；包运行时不再
   是独立系统。依赖冲突会回溯换版本；启动自动加载可配 `:none` / `:selected` / `:all`，
-  禁用状态仍落盘到 `~/.eikonal.d/runtime-packages.sexp`；锁文件、autoload 生成还没做。
+  禁用状态仍落盘到 `~/.eikonal.d/runtime-packages.sexp`；`package-lock.sexp` 第一版
+  已落地（安装/升级/删除后原子刷新，启动只报告漂移）；autoload 生成还没做。
 - 包系统当前**明确只做本地目录归档**；HTTP 归档、签名、tar 包与 `package-vc`
   不在当前范围。
-- 本地范围内已补齐：可标记包菜单、依赖冲突回溯、启动自动加载；还缺锁文件、索引增量
-  与 autoload 生成。
+- 本地范围内已补齐：可标记包菜单、依赖冲突回溯、启动自动加载、包锁文件；还缺索引
+  增量与 autoload 生成。
 - 卸载会摘运行时注册与安装目录；钩子只摘包新加的回调，清单里声明的命令会从所有
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户
@@ -149,7 +152,8 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 74 个审计脚本，73 个进 `--full`（`check-package-workspace` 由 `make packages` 调用）（已迁包的审计在各自包仓）；
+- 77 个审计脚本，74 个进 `--full`（`check-package-workspace`、`check-eikon-cross`、
+  `check-auto-load` 由 `make packages` 调用）（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
@@ -183,6 +187,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
     `make audit`（73）/`make workspace`/`make packages` 全绿。发布说明见
     [releases/0.1.0.md](releases/0.1.0.md)。**P6 latex/ebib/pdf 联动**：已完成——latex 默认 `.eikon`、pdf-image 引用对象、
     `check-eikon-cross` 跨包审计。
+12. **包依赖锁文件第一版**：已完成——`package-lock.sexp`、原子刷新、启动漂移报告、
+    `M-x package-write-lock` / `package-verify-lock`、`check-package-lock`（37 项）。
+    锁只做已安装快照，不参与依赖求解或版本钉死。
 
 严格任意乱序 undo 不混进拆包，单独立项。
 

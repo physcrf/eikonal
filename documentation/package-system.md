@@ -1,8 +1,9 @@
 # 包系统（eikonal.package）
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-10-28。
 > 实现：`code/package/`（系统 `eikonal.package`），界面在
-> `code/gui/clim-esa/packages.lisp`。审计：`dev/audits/check-packages.lisp`。
+> `code/gui/clim-esa/packages.lisp`。审计：`dev/audits/check-packages.lisp`、
+> `dev/audits/check-package-lock.lisp`。
 > 主题见 [theme.md](theme.md)，运行时扩展见 [extending.md](extending.md)。
 
 ## 0. 一句话
@@ -24,6 +25,7 @@
 - 依赖解析：依赖先装、选满足约束的最高版本、冲突时回溯换版本，成环/缺依赖明确报错；
 - 安装事务：先复制到暂存目录并校验，全部成功才移入最终目录；失败回滚；
 - 已安装表以目录为准；`selected.sexp` 记用户显式安装的包；
+- `package-lock.sexp` 记已安装快照；安装/升级/删除后原子刷新，启动时只报告漂移；
 - 启动时可配置地自动加载 `:none` / `:selected` / `:all`（`auto-load.sexp`）；
 - 运行时包和主题包都能装；主题包安装后 `load-theme` 立刻能看见；
 - `M-x list-packages` 打开可标记的包菜单，支持批量安装/删除/升级；
@@ -37,6 +39,7 @@
 - 不做 ASDF 的 unload：删除只摘运行时注册与安装目录，镜像里的代码仍在；
 - 不做 autoload 生成：启动自动加载只是加载 selected/all 包，不生成 Emacs autoloads；
 - 不做 `package-vc` / 从 git 直接安装；
+- 锁文件第一版只做「已安装快照 + 漂移报告」，不参与依赖求解，也不钉死版本；
 - 不做 tabulated-list 的完整 package-menu；包菜单是文本缓冲区 + 标记。
 
 ## 2. 与 Emacs package.el 的对应
@@ -215,6 +218,7 @@ my-archive/
     eikonal-package.sexp
     eikonal.app.asd
   selected.sexp
+  package-lock.sexp
 ```
 
 步骤：
@@ -238,7 +242,57 @@ selected 列表，最后抛 `package-install-error`。
 
 只有用户显式安装的包进入 selected；依赖不自动进入。删除包会从 selected 里移除。
 
-## 8. 初始化与运行时加载
+## 8. 锁文件
+
+`package-lock.sexp` 是已安装表的一份**快照**，不是第二个安装数据库：安装状态仍以
+`<package-directory>/<name>-<version>/` 目录为准。它用来发现版本/依赖漂移、缺包和
+被禁用的包；第一版**不参与依赖求解**，也不把版本钉死。
+
+```lisp
+(:format 1
+ :generated "2026-10-28T19:00:00+08:00"
+ :packages
+ ((:name "app" :version "1.0.0"
+   :systems ("eikonal.app")
+   :requires (("base" ">=1.0")))
+  (:name "base" :version "2.0.0"
+   :systems ("eikonal.audit.lock.base")
+   :requires nil)))
+```
+
+- 位置：`<package-directory>/package-lock.sexp`，默认
+  `~/.eikonal.d/packages/package-lock.sexp`；
+- `:format` 是锁格式版本（当前 `1`）；`:generated` 是本地时间 + 时区偏移；
+- `:packages` 每条记录至少 `:name` / `:version` / `:systems` / `:requires`，按包名
+  排序；主题/数据包也记，`:systems` 为空；
+- 空安装目录也会写一份 `:packages nil` 的锁，表示「确实检查过」；
+- 写文件先写同目录 `.package-lock-*.tmp`，再 rename；写一半不会覆盖旧锁；
+- `package-install` / `package-reinstall` / `package-upgrade` / `package-delete`
+  成功后自动刷新；刷新失败只 warn，不回滚已经成功的安装事务；
+- 内置主题随树发布，不复制到用户目录，因此不进入锁。
+
+读锁用 `package-read-lock`，格式不对抛 `package-lock-error`。核对用
+`package-verify-lock`，返回 `package-lock-report`，状态是 `:ok` / `:missing` /
+`:stale` / `:invalid`；问题列表里的 kind 包括 `:version-mismatch`、
+`:requires-mismatch`、`:systems-mismatch`、`:missing-package`（锁里有、安装目录里
+没有）、`:missing-lock-entry`（已安装、锁里没有）和 `:disabled-package`。
+
+### 8.1 启动检查
+
+`package-startup` 在 `package-initialize` 之后、自动加载之前调用
+`package-check-lock`：
+
+- 缺锁文件：不报错，打印 `=== PACKAGE-LOCK status=missing ...（未生成锁文件）===`；
+- 一致：打印 `status=ok packages=N`；
+- 版本/依赖/系统不一致、缺包、禁用包、锁文件坏：打印 `status=stale`（或
+  `invalid`）与逐条 `WARNING: ...`，**继续启动**，也不阻止自动加载；
+- 缺包与禁用包都会点名：被禁用的包即使被自动加载跳过，也会在锁报告里出现。
+
+`run.lisp` 会 muffle warning 条件，所以启动检查把报告直接写到标准输出，而不是只发
+`warn`；这样默认启动也能看见漂移。`M-x package-write-lock` 可手动重写；
+`M-x package-verify-lock` 只检查并打开报告窗口。
+
+## 9. 初始化与运行时加载
 
 `package-initialize`：
 
@@ -255,18 +309,20 @@ selected 列表，最后抛 `package-install-error`。
 `load-runtime-package-state` 在发现前读它，禁用的包重新登记后仍是禁用；`disable-package`
 / `enable-package` / `unload-package` 会更新并原子写回。
 
-### 8.1 启动自动加载
+### 9.1 启动自动加载
 
 编辑器启动时（init-file 之后）如果包系统已加载，会调用 `package-startup`：
 
 1. `package-initialize` 扫描安装目录并登记 ASDF/运行时清单；
-2. 读 `auto-load.sexp` 的 `:mode`（默认 `:selected`），或由
+2. `package-check-lock` 核对锁文件：缺锁提示未生成；版本/依赖/系统漂移、缺包与
+   禁用包写 `WARNING` 行，但不阻断启动（见 §8.1）；
+3. 读 `auto-load.sexp` 的 `:mode`（默认 `:selected`），或由
    `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖；默认 `run.sh` 设成
    `all`，`EIKONAL_PACKAGE_PATH` 默认指向 `EIKONAL_DIRECTORY`；
-3. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已安装运行时包 +
+4. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已安装运行时包 +
    本目录/`EIKONAL_PACKAGE_PATH` 里发现的运行时包，`:none` 只初始化；每个包都会先
    递归加载它的 `:requires`，所以 selected 里的 `eikon` 会带出 `link/math/image`；
-4. 被禁用的包（`runtime-packages.sexp`）永远跳过；单个包失败只 warn。
+5. 被禁用的包（`runtime-packages.sexp`）永远跳过；单个包失败只 warn。
 
 `M-x set-package-auto-load-mode` 修改并落盘这个模式。
 
@@ -278,7 +334,7 @@ selected 列表，最后抛 `package-install-error`。
 清单里的 `:commands` 在卸载时从所有已登记命令表里摘掉（含菜单/按键）；这是按名字
 做的最好努力，ASDF 代码仍留在镜像里。
 
-## 9. 主题包
+## 10. 主题包
 
 主题包没有 `:systems`，只有 `:themes`：
 
@@ -298,7 +354,7 @@ demo-theme-1.0.0/
 
 主题包也可以带运行时系统（`:kind :bundle`），安装后既有主题也有运行时清单。
 
-## 10. 命令
+## 11. 命令
 
 | 命令 | 作用 |
 | --- | --- |
@@ -312,8 +368,10 @@ demo-theme-1.0.0/
 | `M-x upgrade-package` | 升到归档最高版本 |
 | `M-x describe-package` | 版本、状态、依赖、系统、主题、目录 |
 | `M-x set-package-auto-load-mode` | 设置启动自动加载 :none / :selected / :all |
+| `M-x package-write-lock` | 把当前已安装包写成 `package-lock.sexp` |
+| `M-x package-verify-lock` | 核对锁文件；有差异时打开报告窗口 |
 
-## 11. 条件
+## 12. 条件
 
 | 条件 | 何时 |
 | --- | --- |
@@ -324,11 +382,13 @@ demo-theme-1.0.0/
 | `package-cycle-error` | 依赖成环，带 chain |
 | `package-delete-error` | 有已安装包依赖它，且没有 `:force` |
 | `package-install-error` | 安装事务失败并已回滚，带 cause |
+| `package-lock-error` | 锁文件不存在、格式不对或记录无效，带 file/reason |
 
-## 12. 测试
+## 13. 测试
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-packages.lisp
+sbcl --non-interactive --load dev/audits/check-package-lock.lisp
 ```
 
 审计覆盖：版本与约束、目录归档/索引、内置归档、依赖顺序、冲突回溯、安装、selected、
@@ -336,9 +396,14 @@ sbcl --non-interactive --load dev/audits/check-packages.lisp
 `dist`、运行时包重装/加载/卸载、递归 `:requires`、自动加载、包菜单
 批量安装/删除/升级、主题包安装与加载、升级与旧目录清理、删除。
 
-## 13. 后续（只在本地范围内）
+`check-package-lock` 另覆盖：空锁与 round-trip、生成时间、按包名排序稳定、原子写
+（临时文件 + rename，失败保留旧锁）、版本/依赖/系统漂移、缺包、锁里缺记录、禁用包、
+安装/升级/删除自动刷新，以及启动检查输出 `missing`/`ok`/`stale`/`invalid` 且不阻断。
 
-- 依赖求解的候选排序/剪枝（现在回溯已经能换版本，但没有锁文件）；
+## 14. 后续（只在本地范围内）
+
+- 依赖求解的候选排序/剪枝（现在回溯已经能换版本；锁文件只做快照，还不参与求解）；
+- 锁文件的恢复/同步动作（当前只有 `package-write-lock` 重写，不做自动修复）；
 - 本地归档索引校验/增量刷新；
 - 包菜单的批量 load/unload 标记（当前批量 install/delete/upgrade）；
 - 运行时 autoload 生成（不是启动自动加载）。
