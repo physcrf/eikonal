@@ -6,7 +6,9 @@
                ;; The node/position/annotation/fragment protocol.  EIKONAL.BASE
                ;; adapts buffers to it (see DOCUMENT-ADAPTER.LISP); the
                ;; dependency only points that way.
-               "eikonal.document")
+               "eikonal.document"
+               ;; 按行缓存的 document 视图；base 只做薄适配。
+               "eikonal.cluffer.document")
   :serial t
   :components ((:file "packages")
                ;; 条件：EIKONAL.ERROR 是各层错误的共同祖先，DOCUMENT-SESSION 里的

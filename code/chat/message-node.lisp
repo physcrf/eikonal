@@ -183,20 +183,39 @@ LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文�
                         append (chat-markdown-block-nodes block))
                   (list (eikonal.document:make-line-break))))))))
 
+(defvar *message-node-cache*
+  (make-hash-table :test #'eq :weakness :key :synchronized t)
+  "CHAT-MESSAGE -> (KEY . MESSAGE-NODE)。键包含 live/折叠状态与正文；
+非 live 消息正文不变时直接复用节点，流式只重建正在变的那一条。")
+
+(defun %message-node-key (message live)
+  (list live
+        (and (not live)
+             (chat-message-default-fold-p message)
+             (not (message-node-expanded-p message)))
+        (chat-message-text message)))
+
 (defun make-message-node (message &key live)
   "把 CHAT-MESSAGE 包成一个 message-node（:BLOCK，块类型 :MESSAGE）。
 
 LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息），属性里记 :LIVE T，
-角色行末尾带 streaming 标记。"
-  (make-instance 'message-node
-                 :message message
-                 :block-kind :message
-                 :children (message-node-children message :live live)
-                 :attributes (list :role (chat-message-role message)
-                                   :kind (chat-message-kind message)
-                                   :final-p (chat-message-final-p message)
-                                   :timestamp (chat-message-timestamp message)
-                                   :live live)))
+角色行末尾带 streaming 标记。同一消息在 live/折叠/正文都没变时复用上一棵节点树。"
+  (let* ((key (%message-node-key message live))
+         (cached (gethash message *message-node-cache*)))
+    (if (and cached (equal key (car cached)))
+        (cdr cached)
+        (let ((node
+                (make-instance 'message-node
+                               :message message
+                               :block-kind :message
+                               :children (message-node-children message :live live)
+                               :attributes (list :role (chat-message-role message)
+                                                 :kind (chat-message-kind message)
+                                                 :final-p (chat-message-final-p message)
+                                                 :timestamp (chat-message-timestamp message)
+                                                 :live live))))
+          (setf (gethash message *message-node-cache*) (cons key node))
+          node))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话 -> document
