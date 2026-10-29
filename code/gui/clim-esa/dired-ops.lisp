@@ -240,6 +240,50 @@
             (push (cons path condition) errors))))
     (values deleted (nreverse errors))))
 
+(defun dired-target-pathname (path target)
+  "TARGET 是目录时返回 TARGET 下的同名文件，否则就是 TARGET。"
+  (if (uiop:directory-pathname-p target)
+      (merge-pathnames (file-namestring path) target)
+      target))
+
+(defun dired-copy-path (path target)
+  "把 PATH 复制到 TARGET；目标已存在或目录就报错。回答 (values 成功 condition)。"
+  (handler-case
+      (let ((to (dired-target-pathname path target)))
+        (cond ((uiop:directory-pathname-p path)
+               (error "复制目录尚未实现：~a" (file-namestring path)))
+              ((probe-file to)
+               (error "目标已存在：~a" to))
+              (t (uiop:copy-file path to)
+                 (values t nil))))
+    (error (condition) (values nil condition))))
+
+(defun dired-rename-path (path target)
+  "把 PATH 改名/移动；TARGET 是目录时移进去，目标已存在就报错。"
+  (handler-case
+      (let ((to (dired-target-pathname path target)))
+        (when (probe-file to)
+          (error "目标已存在：~a" to))
+        (rename-file path to)
+        (values t nil))
+    (error (condition) (values nil condition))))
+
+(defun dired-copy-files (paths target)
+  "批量复制，回答 (values 复制数 错误列表)。"
+  (let ((copied 0) (errors '()))
+    (dolist (path paths)
+      (multiple-value-bind (ok condition) (dired-copy-path path target)
+        (if ok (incf copied) (push (cons path condition) errors))))
+    (values copied (nreverse errors))))
+
+(defun dired-rename-files (paths target)
+  "批量改名/移动，回答 (values 改名数 错误列表)。"
+  (let ((renamed 0) (errors '()))
+    (dolist (path paths)
+      (multiple-value-bind (ok condition) (dired-rename-path path target)
+        (if ok (incf renamed) (push (cons path condition) errors))))
+    (values renamed (nreverse errors))))
+
 (defun dired-marked-paths (dired mark &optional (all-p nil))
   "DIRED 里标记为 MARK 的路径；ALL-P 时包括所有标记（不看字符）。"
   (let ((paths '()))

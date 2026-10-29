@@ -349,12 +349,122 @@
     ()
   (dired-run-deletions eikonal.clim:*application-frame*))
 
+(defun dired-action-paths (dired)
+  "要立即操作的路径：`*` 标记的；没有标记就是光标处条目。"
+  (or (dired-marked-paths dired #\*)
+      (let ((entry (dired-current-entry)))
+        (and entry (list (dired-entry-path entry))))))
+
+(defun dired-finish-action (frame label done errors)
+  "操作后重列并汇总。"
+  (dired-rebuild frame)
+  (if errors
+      (eikonal.esclados.minibuffer:display-message
+       "~a ~d 项，~d 项失败：~a" label done (length errors)
+       (handler-case (princ-to-string (cdar errors))
+         (error () "未知错误")))
+      (eikonal.esclados.minibuffer:display-message "~a ~d 项。" label done)))
+
+(define-internal-command (com-dired-delete-now
+                          :name "Delete marked dired entries now"
+                          :command-table dired-table)
+    ()
+  "立即删除 `*` 标记（没有就当前条目），删前确认。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (dired (dired-current))
+         (paths (and dired (dired-action-paths dired))))
+    (cond
+      ((null paths)
+       (eikonal.esclados.minibuffer:display-message "光标处没有条目。"))
+      ((not (dired-yes-p
+             (eikonal.clim:accept
+              'string
+              :prompt (format nil "删除 ~d 项？(yes/no)" (length paths))
+              :default "no")))
+       (eikonal.esclados.minibuffer:display-message "取消。"))
+      (t
+       (multiple-value-bind (deleted errors)
+           (dired-execute-deletions paths)
+         (dired-finish-action frame "删除" deleted errors))))))
+
+(define-internal-command (com-dired-copy
+                          :name "Copy marked dired entries"
+                          :command-table dired-table)
+    ()
+  "复制 `*` 标记（没有就当前条目）到目标目录，目标已存在会报错。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (dired (dired-current))
+         (paths (and dired (dired-action-paths dired))))
+    (when (and paths (plusp (length paths)))
+      (let ((target (eikonal.clim:accept
+                     'string
+                     :prompt "Copy to directory"
+                     :default (namestring (dired-document-directory dired)))))
+        (when (and target (plusp (length target)))
+          (multiple-value-bind (copied errors)
+              (dired-copy-files paths (uiop:ensure-directory-pathname
+                                       (uiop:parse-native-namestring target)))
+            (dired-finish-action frame "复制" copied errors)))))))
+
+(define-internal-command (com-dired-rename
+                          :name "Rename marked dired entries"
+                          :command-table dired-table)
+    ()
+  "改名/移动 `*` 标记（没有就当前条目）。多选时目标必须是目录。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (dired (dired-current))
+         (paths (and dired (dired-action-paths dired))))
+    (when (and paths (plusp (length paths)))
+      (let* ((many-p (> (length paths) 1))
+             (default (if many-p
+                          (namestring (dired-document-directory dired))
+                          (namestring (first paths))))
+             (input (eikonal.clim:accept
+                     'string
+                     :prompt (if many-p "Move to directory" "New name")
+                     :default default)))
+        (when (and input (plusp (length input)))
+          (let ((target (uiop:parse-native-namestring input)))
+            (when (and many-p (not (uiop:directory-pathname-p target)))
+              (eikonal.esclados.minibuffer:display-message
+               "多选时目标必须是目录：~a" input)
+              (return-from com-dired-rename nil))
+            (multiple-value-bind (renamed errors)
+                (dired-rename-files paths target)
+              (dired-finish-action frame "改名" renamed errors))))))))
+
+(define-internal-command (com-dired-mkdir
+                          :name "Create directory in dired"
+                          :command-table dired-table)
+    ()
+  "在当前目录下建一个目录。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (dired (dired-current)))
+    (when dired
+      (let ((name (eikonal.clim:accept 'string :prompt "Create directory")))
+        (when (and name (plusp (length name)))
+          (handler-case
+              (progn
+                (ensure-directories-exist
+                 (merge-pathnames (uiop:ensure-directory-pathname
+                                   (uiop:parse-native-namestring name))
+                                  (dired-document-directory dired)))
+                (dired-rebuild frame)
+                (eikonal.esclados.minibuffer:display-message "建好了：~a" name))
+            (error (condition)
+              (eikonal.esclados.minibuffer:display-message
+               "建目录失败：~a" condition))))))))
+
 (bind-key 'dired-table '(#\m) 'com-dired-mark)
 (bind-key 'dired-table '(#\u) 'com-dired-unmark)
 (bind-key 'dired-table '(#\U) 'com-dired-unmark-all)
 (bind-key 'dired-table '(#\t) 'com-dired-invert-marks)
 (bind-key 'dired-table '(#\d) 'com-dired-flag-delete)
 (bind-key 'dired-table '(#\x) 'com-dired-execute)
+(bind-key 'dired-table '(#\D) 'com-dired-delete-now)
+(bind-key 'dired-table '(#\C) 'com-dired-copy)
+(bind-key 'dired-table '(#\R) 'com-dired-rename)
+(bind-key 'dired-table '(#\+) 'com-dired-mkdir)
 
 (define-user-command (dired
                       :name "Open a directory in dired"

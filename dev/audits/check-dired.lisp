@@ -201,6 +201,35 @@
                   (and (zerop deleted) (= 1 (length errors))))))
     (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
+(let* ((root (merge-pathnames "eikonal-dired-copy/" (uiop:temporary-directory))))
+  (ignore-errors (uiop:delete-directory-tree root :validate t))
+  (ensure-directories-exist root)
+  (write-file (merge-pathnames "a.txt" root) "a")
+  (ensure-directories-exist (merge-pathnames "sub/" root))
+  (unwind-protect
+       (let ((a (merge-pathnames "a.txt" root))
+             (sub (merge-pathnames "sub/" root)))
+         (multiple-value-bind (copied errors)
+             (eikonal.editor.base::dired-copy-files (list a) sub)
+           (check "复制到目标目录"
+                  (and (= 1 copied) (null errors)
+                       (probe-file (merge-pathnames "a.txt" sub)))))
+         (multiple-value-bind (copied errors)
+             (eikonal.editor.base::dired-copy-files (list a) sub)
+           (check "目标已存在时复制失败并汇总"
+                  (and (zerop copied) (= 1 (length errors)))))
+         (multiple-value-bind (renamed errors)
+             (eikonal.editor.base::dired-rename-files
+              (list a) (merge-pathnames "renamed.txt" root))
+           (check "改名文件"
+                  (and (= 1 renamed) (null errors)
+                       (not (probe-file a))
+                       (probe-file (merge-pathnames "renamed.txt" root)))))
+         (ensure-directories-exist (merge-pathnames "newdir/" root))
+         (check "建目录"
+                (uiop:directory-exists-p (merge-pathnames "newdir/" root))))
+    (ignore-errors (uiop:delete-directory-tree root :validate t))))
+
 ;;; 命令表与 frame（需要 SDL 离屏）。
 (let ((table (eikonal.clim:find-command-table
               'eikonal.editor.base::dired-table :errorp nil)))
