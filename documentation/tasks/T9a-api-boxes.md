@@ -91,3 +91,35 @@ cd ../.. && EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t9a make packages
 - 盒协议一旦导出就是 API；命名/语义保守，别漏内部缓存。
 - `eikonal.api` 依赖 typesetting 后，所有包都会加载 typeset；确认启动/内存可接受。
 - 不要顺便做分页/块盒子；那是 T9b。
+
+## 结果（2026-10-30 完成）
+
+- `documentation/typesetting.md` 定稿：盒/线/流、metrics、查询、增量、不变量、
+  math 互操作与扩展点。
+- `eikonal.api` 升 **v6**：
+  - 依赖 `eikonal.typesetting`；
+  - 导出 `typeset-node` / `typeset-document` / `typeset-context*` 与盒构造/访问器；
+  - `+runtime-api-version+` 5 → 6，`check-package-runtime` 143 项通过并加新符号断言。
+- `../eikonal.math`：
+  - `formula-typeset-box` 把公式 TeX 盒转成 `eikonal.typesetting:box`；
+  - 清单 `:api-version 6`；
+  - `inline-object-metrics` / `draw-inline-object` 保持兼容。
+- `../eikonal.link` 测试改用运行时 API 6；清单仍 5（未用新盒协议，允许低版本）。
+- 兼容矩阵：核心 API 6；math 6；image 4；link 5；smex/eikon 未升级；低版本清单
+  继续加载。
+- 验证：
+  - `make check` PASS；
+  - `make audit` 78 个、0 失败；
+  - `make packages` 六包 + 跨包审计全过（link 测试已改 API 6）；
+  - `./dev/build-package-archive.sh` 六包归档安装全过；
+  - `check-package-runtime` 143、math 65、link 33。
+
+### 提交
+
+- 核心 `8edece1`（API v6/盒协议）
+- math `cbaeec9`（公式盒适配器/清单）
+- link `df9cfa5`（测试 API 6）
+
+### 留给 T9b
+
+- 分页/块盒子、TeX 盒的细粒度 hbox/vbox/rule 树；image/link 盒适配器可选。

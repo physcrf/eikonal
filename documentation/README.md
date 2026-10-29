@@ -30,6 +30,7 @@
 | [architecture.md](architecture.md) | 分层、核心设计、包与运行时、关键决策 | current |
 | [roadmap.md](roadmap.md) | document-first 目标骨架、不变量、数据真相与 mode 能力模型 | current |
 | [document-first-plan.md](document-first-plan.md) | 全量 document 迁移与 `eikonal.typesetting`：设计、阶段、门禁、风险 | design |
+| [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、扩展点（API v6） | design |
 | [tasks/README.md](tasks/README.md) | 任务拆分、依赖/波次、并行窗口规则与文件所有权 | design |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果 | current |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数与迁移 | current |

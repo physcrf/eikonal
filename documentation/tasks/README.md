@@ -63,7 +63,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | [T6](T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 | blocked |
 | [T7](T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6, D1 | 2–3 轮（A） | pending |
 | [T8](T8-remove-legacy.md) | P6 | 删除 analyzer/fundamental view/旧窗格/重复实现 | T7, D1 | 2–3 轮 | pending |
-| [T9a](T9a-api-boxes.md) | P7a | typesetting.md、API v6、盒协议、math 适配 | T5a | 1–2 轮 | pending |
+| [T9a](T9a-api-boxes.md) | P7a | typesetting.md、API v6、盒协议、math 适配 | T5a | 1–2 轮 | done |
 | [T9b](T9b-pagination-blocks.md) | P7b | 分页/打印、块盒子、pdf 示例 | T9a | 2–3 轮 | pending |
 
 总计约 **20–28 轮**（D1=A 只读源码），D1=B 可编辑再 +2 轮；按并行波次日历约
@@ -177,7 +177,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | T6 | blocked | 交互审计全过；chat/annotated 布局 2–4× 基线，需架构级快速路径 |
 | T7 | pending | 等 D1；A 路径 2–3 轮，B 路径 4–5 轮 |
 | T8 | pending | 等 T7；按 D1 决定是否删 line view |
-| T9a | pending | API v6 + 盒协议 + 文档；跑 `make packages` |
+| T9a | done | API v6、盒协议、typesetting.md、math 盒适配完成 |
 | T9b | pending | 分页/块盒/pdf；拥有 `../eikonal.pdf/` 最小改动 |
 
 ## 7. 现状核对（2026-10-29）
