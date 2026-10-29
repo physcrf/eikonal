@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-29 — document-first T5a 只读 typeset surface
+
+- 新增 CLIM 度量/绘制后端 `typeset-metrics`、`typeset-paint`：`measure-run` 按
+  `(style, char)` 缓存，`paint-box` 只按盒几何绘制、不再回调度量。
+- 只读 document surface 与 document-window 在
+  `*document-surface-typeset-p*` 打开时走 `eikonal.typesetting`；默认 NIL，旧
+  `layout-document`/`draw-document` 路径完整保留。
+- 链接/文本命中、caret、选区、滚动都按 layout 类型分派；caret 与旧实现 x/y 差 0px。
+- 新审计 `check-typeset-surface`（10 项）；全量审计 77 个、0 失败。
+- 详见 [tasks/T5a-surface-core.md](documentation/tasks/T5a-surface-core.md)。
+
 ## 2026-10-29 — document-first T4 排版内核
 
 - 新增独立系统 `eikonal.typesetting`：盒模型、度量协议、贪心断行、垂直流、行/块

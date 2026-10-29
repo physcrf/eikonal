@@ -57,7 +57,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | [T2](T2-tex-move.md) | P0b | TeX 引擎并入 `../eikonal.math/`，腾出 `eikonal.typesetting` | T1 | 1 轮 | done |
 | [T3](T3-projection.md) | P1 | `eikonal.cluffer.document` 文档视图、节点/注解缓存 | T1 | 3–4 轮 | done |
 | [T4](T4-typesetting-core.md) | P2 | 盒模型、度量协议、断行、索引、增量、shadow 对照 | T2 | 3–4 轮 | done |
-| [T5a](T5a-surface-core.md) | P3a | typeset 只读 surface、CLIM metrics/paint、开关 | T3, T4 | 2 轮 | pending |
+| [T5a](T5a-surface-core.md) | P3a | typeset 只读 surface、CLIM metrics/paint、开关 | T3, T4 | 2 轮 | done |
 | [T5b](T5b-surface-consumers.md) | P3b | 可编辑 surface/消费者迁移，删旧 layout/draw | T5a, D1 | 2–3 轮 | pending |
 | [T5c](T5c-chat-surface.md) | P3c | 主聊天 surface viewport/跟底/默认开 | T5a | 1–2 轮 | pending |
 | [T6](T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 | pending |
@@ -171,7 +171,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | T2 | done | 2026-10-29 完成：math 测试 639 项；核心 `typesetting/` 已删；归档含引擎 |
 | T3 | done | 2026-10-29 完成：view + 18 项审计；20k node-at 0.15µs；message-node 缓存 |
 | T4 | done | 2026-10-29 完成：55 项测试；parity 9 项；20k 行 149ms / 改一段 17ms |
-| T5a | pending | 只读 surface + 开关；保留旧路径 |
+| T5a | done | 2026-10-29：只读 surface + document-window 走 typeset；旧路径保留；caret 差 0px |
 | T5b | pending | 等 T5a + D1；默认打开 typeset |
 | T5c | pending | 可与 T5b 并行；旧聊天窗格留到 T8 |
 | T6 | pending | 前身 Phase F/G 已完成；余“验 typeset + 性能门禁” |
@@ -220,12 +220,12 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 
 ### 7.4 T4/T5
 
-- T4 已完成：`eikonal.typesetting` 独立于 CLIM；55 项测试、parity 9 项全过；
-  `layout-document` 仍在，T5a 才切只读 surface。
-- T3 的注解缓存已把 buffer 后端的整表重建压掉；T5a 可直接用
-  `document-annotations` 的稳定表。
-- 块目前默认 vbox；`document-surface-layout` 仍调旧 `layout-document`，T5a 换引擎。
-- T5a 先只读 + 开关；T5b 才切可编辑并删旧实现；T5c 单独修聊天。
+- T4 已完成：`eikonal.typesetting` 独立于 CLIM；55 项测试、parity 9 项全过。
+- T5a 已完成：只读 surface 与 document-window 在开关
+  `*document-surface-typeset-p*` 打开时走 typeset；旧 `layout-document` 路径保留。
+- 类型化 metrics/paint 在 `code/gui/clim-esa/base/typeset-{metrics,paint}.lisp`；
+  caret 与旧实现 x/y 差 0px，链接/文本命中、滚动缓存通过。
+- T5b 才切可编辑并删旧实现；T5c 单独修聊天。
 
 ### 7.5 T6
 

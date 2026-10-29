@@ -29,7 +29,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 
 ```sh
 make check                      # style + eikonal 闭包：结构（15 项）+ 无窗构建
-make audit                      # 另跑 76 个 headless 审计
+make audit                      # 另跑 77 个 headless 审计
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```
 
@@ -305,8 +305,8 @@ cd dev/repl
 ## 三、audits/ — 审计清单
 
 每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*.lisp`
-（当前 79 个）。分组、是否进门禁、最近验证日期见
-[`audits/README.md`](audits/README.md)。`--full` 跑全部 76 个；
+（当前 80 个）。分组、是否进门禁、最近验证日期见
+[`audits/README.md`](audits/README.md)。`--full` 跑全部 77 个；
 `audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-tools.lisp` 负责
 命令表按键 dump。跑单个：`sbcl --non-interactive --load check-undo.lisp`。
 
