@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — dired P3：C-x C-j 跳转
+
+- `dired-jump`：dired 里跳到父目录并落在当前目录；文件缓冲区跳到父目录并落在该文件；
+  `C-x C-j` 全局绑定，`C-x C-d` 作为 dired 别名。
+- `check-dired` 扩到 37 项。
+
 ## 2026-10-31 — dired P2 完成：立即文件操作
 
 - `D` 立即删除标记（无标记删当前）、`C` 复制到目标目录、`R` 改名/移动（多选时
