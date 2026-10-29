@@ -80,7 +80,7 @@ cd ../.. && EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t9b make packages
 - 不要一次补齐所有排版能力；先文档 + 分页 + 一种块盒。
 - T6 同时改 GUI；需要改 surface 时写「阻塞」。
 
-## 结果（进行中，2026-10-30）
+## 结果（2026-10-30 完成）
 
 ### 已完成
 
@@ -104,8 +104,9 @@ cd ../.. && EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t9b make packages
 
 ### 未完成
 
-- 引用/代码/列表已有默认缩进/间距/背景标记与快照；表格列宽仍为空向量，
-  单元格盒/表格绘制未做。
+- 引用/代码/列表已有默认缩进/间距/背景标记与快照；
+- 表格列宽按内容测量（`block-box-columns`）；单元格盒/表格绘制仍未做，记入
+  post-T9 backlog。
 - 两端对齐/连字符/CJK 间距未做。
 
 ### 提交
