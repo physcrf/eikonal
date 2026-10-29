@@ -160,8 +160,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t7 make audit
 
 - 扩展 `check-command-layer`：按**操作名**扫描命令层内容写，而不是只匹配
   `edit:perform`；move/copy 不误报。
-- 当前白名单 4 项：
-  - line-view：`delete-table.lisp`；
+- 当前白名单 3 项：
   - T8：`chat-commands.lisp`；
   - 后端内部：`undo.lisp`、`document-adapter.lisp`。
 - 静态断言：白名单外的新直写立即失败；白名单清单数量固定，迁移时同步收缩。
@@ -172,7 +171,8 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t7 make audit
 
 - 删除 `transform-table.lisp` 与 `indent-commands.lisp`；
 - 删除 `mode-indent-line` 的 Cluffer 直写默认实现（保留泛型扩展点）；
-- 白名单 6 → 4；`check-command-layer` 37、`check-modes` 60 全过。
+- `delete-table` 的 DELETE 全部走 `delete-document-range`，去掉表达式直写回退；
+- 白名单 6 → 3；`check-command-layer` 37、`check-modes` 60、`check-kill-ring` 76 全过。
 
 ### 未完成
 
@@ -184,4 +184,5 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t7 make audit
 ### 提交
 
 - `78b5916` 删除 transform 表与缩进直写命令；
-- `e42a8e4` 大小写变换保留 document 写路径（`case-edit.lisp`）。
+- `e42a8e4` 大小写变换保留 document 写路径（`case-edit.lisp`）；
+- `f5383f5` DELETE 全部走 document 区间。

@@ -175,7 +175,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | T5b | done | 旧 layout/draw 已删；文件 buffer 只读源码视图完成；内存 buffer line view 留给 T7 |
 | T5c | done | 默认开、viewport 换孩子、尺寸、跟底/手动滚动完成 |
 | T6 | done | 交互审计全过；性能例外转 post-T9 backlog |
-| T7 | running | transform/缩进直写已删；delete-table、undo、注解仍待迁 |
+| T7 | running | line-view 直写已清；undo/注解仍待迁 |
 | T8 | pending | 等 T7；按 D1 决定是否删 line view |
 | T9a | done | API v6、盒协议、typesetting.md、math 盒适配完成 |
 | T9b | done | 分页/block-box/quote-code-list/表格列宽/PDF 示例完成 |
