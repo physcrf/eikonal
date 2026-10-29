@@ -178,7 +178,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | T7 | pending | 等 D1；A 路径 2–3 轮，B 路径 4–5 轮 |
 | T8 | pending | 等 T7；按 D1 决定是否删 line view |
 | T9a | done | API v6、盒协议、typesetting.md、math 盒适配完成 |
-| T9b | pending | 分页/块盒/pdf；拥有 `../eikonal.pdf/` 最小改动 |
+| T9b | done | 分页/block-box/quote-code-list/表格列宽/PDF 示例完成 |
 
 ## 7. 现状核对（2026-10-29）
 

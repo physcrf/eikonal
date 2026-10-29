@@ -91,9 +91,11 @@ cd ../.. && EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t9b make packages
 - `block-box`（include `vbox`）带 `block-kind` / `padding`；块节点默认返回
   `block-box`，现有 vbox 兼容。
 - API v6 追加导出分页与 block-box 符号。
-- 新审计 `check-typesetting-pages`（9 项），登记进 `--full`。
-- 全量审计 79 个、0 失败（含 pages；一次 full-suite 的 `check-document-surface`
-  CLIM 字体 unbound-slot 属环境抖动，单独/重跑通过）。
+- 新审计 `check-typesetting-pages`（9 项）、`check-typesetting-blocks`（7 项），
+  登记进 `--full`。
+- 全量审计 80 个、0 失败（一次 full-suite 的 `check-document-surface` CLIM 字体
+  unbound-slot 属环境抖动，单独/重跑通过）。
+- `make packages` 六包 + 跨包审计全过。
 
 ### PDF 示例
 
@@ -102,13 +104,15 @@ cd ../.. && EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t9b make packages
 - `tests/check-pdf-write.lisp`：3 项、0 失败；生成的 PDF 通过 `pdfinfo` 校验。
 - 示例不解析 `.eikon`，格式由 `eikonal.eikon` 提供；这是刻意的最小导出边界。
 
-### 未完成
+### 块盒
 
-- 引用/代码/列表已有默认缩进/间距/背景标记与快照；
+- quote/code/list 有默认缩进/间距/背景标记与快照；
 - 表格列宽按内容测量（`block-box-columns`）；单元格盒/表格绘制仍未做，记入
   post-T9 backlog。
 - 两端对齐/连字符/CJK 间距未做。
 
 ### 提交
 
-- `b7aa05c`（分页查询、block-box、审计）；文档随本次提交。
+- `b7aa05c` 分页/block-box；`c1ce3ae` quote/code/list 样式；
+  `7cdf5f9` 表格列宽；`5ec5331` 列宽审计；`31f8765` T9b 完成；
+- PDF：`eikonal.pdf` `a84c838`；文档随本次提交。
