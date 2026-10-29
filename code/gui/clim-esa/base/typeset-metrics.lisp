@@ -5,6 +5,9 @@
 ;;;; 逐字一致，T5b/T6 再按 raster 对照决定是否整段量。
 (cl:in-package #:eikonal.editor.base)
 
+(defvar *clim-run-cache* (make-hash-table :test #'equal)
+  "整段 measure-run 缓存：key 是 (text-style . string)。")
+
 (defvar *clim-char-width-cache* (make-hash-table :test #'equal)
   "跨 metrics 实例的字符宽度缓存；key 是 (text-style . char)。")
 
@@ -44,17 +47,24 @@ LAYOUT-DOCUMENT / DRAW-DOCUMENT 连续调用间命中。")
 (defmethod eikonal.typesetting:measure-run
     ((metrics clim-metrics) style string)
   (let* ((style (%clim-metrics-style metrics style))
-         (advances (make-array (length string))))
-    (loop for character across string
-          for index from 0
-          do (setf (aref advances index)
-                   (%clim-char-width metrics style character)))
-    (values (loop for advance across advances sum advance)
-            (eikonal.clim:text-style-ascent
-             style (clim-metrics-stream metrics))
-            (eikonal.clim:text-style-descent
-             style (clim-metrics-stream metrics))
-            advances)))
+         (key (cons style string))
+         (cached (gethash key *clim-run-cache*)))
+    (if cached
+        (apply #'values cached)
+        (let ((advances (make-array (length string))))
+          (loop for character across string
+                for index from 0
+                do (setf (aref advances index)
+                         (%clim-char-width metrics style character)))
+          (let ((result
+                  (list (loop for advance across advances sum advance)
+                        (eikonal.clim:text-style-ascent
+                         style (clim-metrics-stream metrics))
+                        (eikonal.clim:text-style-descent
+                         style (clim-metrics-stream metrics))
+                        advances)))
+            (setf (gethash key *clim-run-cache*) result)
+            (apply #'values result))))))
 
 (defmethod eikonal.typesetting:style-ascent ((metrics clim-metrics) style)
   (eikonal.clim:text-style-ascent

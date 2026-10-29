@@ -115,8 +115,8 @@ block's whole height and OBJECT is the block node."
   (and (< index (eikonal.document:document-node-count document))
        (eikonal.document:document-node-at document index)))
 
-(defun layout-document (document stream &key (x 0) (y 0) annotations width)
-  "旧 API 的形状；几何来自 eikonal.typesetting（T5b 删掉旧重排）。"
+(defun %layout-document-uncached (document stream &key (x 0) (y 0) annotations width)
+  "无缓存的兼容投影。"
   (let* ((annotations (or annotations
                           (eikonal.document:document-annotations document)))
          (metrics (make-clim-metrics stream))
@@ -212,6 +212,24 @@ block's whole height and OBJECT is the block node."
      :width (eikonal.typesetting:layout-width typeset)
      :height (eikonal.typesetting:layout-height typeset)
      :node-count (eikonal.document:document-node-count document))))
+
+(defvar *compat-layout-cache*
+  (make-hash-table :test #'eq :weakness :key :synchronized t))
+
+(defun layout-document (document stream &key (x 0) (y 0) annotations width)
+  "旧 API 的形状；连续 layout/draw 共用一次 typeset 投影。"
+  (let* ((annotations (or annotations
+                          (eikonal.document:document-annotations document)))
+         (key (list x y width annotations
+                    (eikonal.document:document-revision document)))
+         (cached (gethash document *compat-layout-cache*)))
+    (if (and cached (equal key (car cached)))
+        (cdr cached)
+        (let ((layout (%layout-document-uncached
+                       document stream :x x :y y
+                       :annotations annotations :width width)))
+          (setf (gethash document *compat-layout-cache*) (cons key layout))
+          layout))))
 
 (defun %layout-text-offset (box x stream)
   "Character offset inside BOX's text at pixel X, with BOX's own style."
