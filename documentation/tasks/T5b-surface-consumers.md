@@ -151,11 +151,14 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - `82e6a67`（默认 T、可编辑 surface、宽对象断行修复、增量审计）；
 - `032b3de`（parity 改冻结 fixture）；
 - `5a0475d`（typeset 对象命中、折行审计适配）；
-- `71870d4`（layout-document 改 typeset 兼容层，删旧重排）；文档随本次提交。
+- `71870d4`（layout-document 改 typeset 兼容层，删旧重排）；
+- `3e4879b`（旧 `document-layout.lisp` 删除，改名 `document-layout-compat.lisp`）；
+  文档随本次提交。
 
 ### 未完成（下一步）
 
-- 删除 `base/document-layout.lisp`（现为兼容层）与 `renderer.lisp` 的
+- `base/document-layout.lisp` 已删除，兼容层在 `document-layout-compat.lisp`；
+  仍需删除 `renderer.lisp` 的
   `draw-document` / `%flush-document-line` / `%run-breakpoints` /
   `*document-layout-*` 侧信道。
 - 消费者迁移：document-editor / isearch / 聊天 caret/selection / 补全浮层；旧审计
