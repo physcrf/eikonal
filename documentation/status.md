@@ -156,10 +156,11 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 ### 3.3 包与运行时
 
-- 公共 API 是 v5（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
-  能力/session + v5 的 link 移出/缺包占位/每窗包私有状态 + smex/M-x 窄面）。
-  `eikonal.api` 不再导出 link；smex 的 M-x 面已随 W4、link/占位面随 W5 合并。
-  markdown/math/image 的清单都声明 v4，link/smex/eikon 声明 v5。
+- 公共 API 是 v6（v2 的 document/渲染器 + v3 的 face/主题 + v4 的 mode document
+  能力/session + v5 的 link 移出/缺包占位/每窗包私有状态 + smex/M-x 窄面 +
+  v6 的 typeset 盒协议）。`eikonal.api` 不再导出 link；smex 的 M-x 面已随 W4、
+  link/占位面随 W5 合并；T8 起不再导出 `draw-document`。
+  math 声明 v6；markdown/image 声明 v4，link/smex/eikon 声明 v5。
   markdown/smex 依赖 `eikonal.api` + `eikonal.rich-text`，math/image/link 依赖
   `eikonal.api` + `eikonal.clim`，都不再引用 `eikonal.editor.base` /
   `eikonal.base` 内部符号。

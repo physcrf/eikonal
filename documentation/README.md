@@ -71,7 +71,7 @@
 | [archive/README.md](archive/README.md) | 已完成的计划（包拆分、rich-text 入核、smex、占位、旧任务队列）索引 | archive |
 | [history/README.md](history/README.md) | 逐日进度日志、聊天迁移旧稿、上游手册、论文、发布说明索引 | archive |
 | [reference/papers/](reference/papers) | 增量解析论文（只读参考，不参与构建） | archive |
-| [releases/](releases) | 0.1.0 / 0.1.1 发布说明 | archive |
+| [releases/](releases) | 0.1.0 / 0.1.1 发布说明、0.2.0（进行中） | archive |
 
 ## 约定
 

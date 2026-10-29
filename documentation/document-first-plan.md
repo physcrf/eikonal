@@ -1,6 +1,7 @@
 # document-first 全量迁移与 typesetting 子系统规划
 
-> 状态：design；最后核对：2026-10-29（重规划：D1、T5a-c、T9a-b、集成门禁）。
+> 状态：design；最后核对：2026-10-30（T1–T7、T9a/b 完成；T8 删了兼容层，剩聊天旧窗格
+> 与 fundamental view/syntax）。
 >
 > 2026-10-29 修订：line view 去留提升为 D1 决策；T5 拆成只读 surface / 可编辑消费者 /
 > 主聊天 surface 三个任务；T9 拆成 API/盒协议与分页/块盒两段；API v6 明确归 T9a；

@@ -214,3 +214,15 @@ T8 的 `document-surface` typeset 迁移连续多轮卡在同一处：
 4. 删 `chat-transcript-view.lisp` 与 `chat.lisp` 旧 fallback，`check-chat-transcript-pane`
    改 surface-only；
 5. 最后删 `view/fundamental/`、`code/syntax/fundamental/` 与 `display-lines` 导出。
+
+## 剩余兼容层清单（C5，2026-10-30）
+
+| 兼容层 | 规模 | 还在服务什么 | 删除前置 |
+| --- | --- | --- | --- |
+| 聊天旧窗格 `chat-transcript-view.lisp` + `install-chat-transcript-buffer-pane` / `enable-chat-transcript-surface` 桥 | 1462 行 + 桥 | 会话出现前的占位；历史 isearch 的 point/anchor/caret-line/mark；滚动与跟随命令；questions/help 的刷新入口 | surface 上补齐 point/anchor/follow 语义与 isearch 映射，再删占位 |
+| `view/fundamental/view.lisp` + `code/syntax/fundamental/` | 2009 + 199 行 | line view（只读源码视图）；`fundamental-table` 被 completion/help/chat-commands 继承；`eikonal.api` 仍导入 | 抽出独立命令表；给 line view 一个不依赖 fundamental view 的只读视图 |
+| `inline-object-metrics` | 协议 | math/image/link 的盒度量兼容入口 | 三个包都改用 T9a 盒协议后 |
+| `document-layout-box` | 结构（在 document-surface） | surface 对象命中结果 | 不是旧栈，保留 |
+
+聊天旧窗格与 fundamental view 都要动用户可见路径（isearch、line view），
+建议各自单独一轮、每轮跑全量审计。
