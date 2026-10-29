@@ -513,10 +513,27 @@
                (check "打开的 .txt 正文进了 surface"
                       (string= (eikonal.base:buffer-text buffer)
                                (format nil "from file~%")))))
-           (eikonal.editor.base::return-main-document-surface frame)
-           (check "打开文件后 Esc 能回 line view"
-                  (typep (eikonal.editor.base::editor-window frame)
-                         'eikonal.editor.base:text-pane))))
+           (let ((source (eikonal.editor.base::return-main-document-surface frame)))
+             (check "打开文件后 Esc 能回 line view"
+                    (typep (eikonal.editor.base::editor-window frame)
+                           'eikonal.editor.base:text-pane))
+             (check "文件 buffer 的 line view 是只读源码"
+                    (and source (eikonal.base:buffer-read-only-p source))
+                    (format nil "source=~s" source))
+             (check "只读源码带“只读源码”名字"
+                    (search "只读源码"
+                            (eikonal.esclados.utils:name source)))
+             (check "只读源码正文与文件一致"
+                    (string= (eikonal.base:buffer-text source)
+                             (format nil "from file~%")))
+             ;; 从源码缓冲区切回 surface：应恢复原 buffer。
+             (let ((surface (eikonal.editor.base::open-main-document-surface frame)))
+               (check "从只读源码能切回 surface" (not (null surface)))
+               (when surface
+                 (let ((buffer (eikonal.editor.base::buffer-of-pane surface)))
+                   (check "切回的是原 buffer，不是源码缓冲"
+                          (not (eq buffer source))
+                          (format nil "buffer=~s" buffer))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))

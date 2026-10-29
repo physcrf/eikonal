@@ -220,6 +220,34 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
      (eikonal.text.editing:point buffer) 0 0)
     buffer))
 
+(defun make-buffer-source-buffer (buffer)
+  "D1：为 buffer 文档造一份只读 line view 源码缓冲区。"
+  (let ((source (base:make-empty-standard-buffer)))
+    (setf (eikonal.esclados.utils:name source)
+          (format nil "~a（只读源码）"
+                  (or (ignore-errors (eikonal.esclados.utils:name buffer))
+                      "document")))
+    (ignore-errors
+      (setf (eikonal.esclados.buffer:filepath source)
+            (eikonal.esclados.buffer:filepath buffer)))
+    (eikonal.text.editing:insert-items
+     (eikonal.text.editing:point source)
+     (eikonal.document:document-plain-text buffer))
+    (base:clear-undo-history source)
+    (setf (base:buffer-read-only-p source) t)
+    source))
+
+(defun refresh-buffer-source-buffer (source buffer)
+  "把 BUFFER 的最新正文写回只读源码缓冲区 SOURCE。"
+  (setf (base:buffer-read-only-p source) nil)
+  (erase-buffer-document source)
+  (eikonal.text.editing:insert-items
+   (eikonal.text.editing:point source)
+   (eikonal.document:document-plain-text buffer))
+  (base:clear-undo-history source)
+  (setf (base:buffer-read-only-p source) t)
+  source)
+
 (defun install-main-document-surface (frame window session
                                       &key fallback-buffer tree-document)
   "把 WINDOW 换成显示 SESSION 的 document-surface-pane；返回 surface。"
@@ -245,7 +273,9 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
             'main-document-surface-table
             (frame-main-surface-auto-p frame) t
             (frame-main-surface-fallback-buffer frame) fallback-buffer
-            (frame-main-surface-tree-document frame) tree-document)
+            (frame-main-surface-tree-document frame) tree-document
+            (frame-main-surface-original-buffer frame)
+            (unless tree-document (frame-main-surface-original-buffer frame)))
       (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
       surface)))
 
@@ -258,6 +288,16 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     (unless (and window (typep window 'text-pane) buffer)
       (mini:display-message "当前窗格不是文本窗格")
       (return-from open-main-document-surface nil))
+    ;; D1：从 buffer 的只读源码缓冲区切回原 buffer 的 surface。
+    (when (and (eq buffer (frame-main-surface-fallback-buffer frame))
+               (frame-main-surface-original-buffer frame))
+      (let* ((original (frame-main-surface-original-buffer frame))
+             (session (base:make-buffer-document-session
+                       original :mode (base:buffer-mode original))))
+        (return-from open-main-document-surface
+          (install-main-document-surface
+           frame window session
+           :fallback-buffer buffer :tree-document nil))))
     ;; 从 tree 文档的只读源码缓冲区切回来：复用同一棵 tree document。
     (when (and (eq buffer (frame-main-surface-fallback-buffer frame))
                (frame-main-surface-tree-document frame))
@@ -375,7 +415,23 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
                (update-view old (eikonal.clim:stream-default-view old)))
              (eikonal.clim:redisplay-frame-pane frame old :force-p t))))
         (buffer
-         (apply-session-caret-to-buffer buffer session)))
+         (if (ignore-errors (eikonal.esclados.buffer:filepath buffer))
+             (let ((source (or (and (typep (frame-main-surface-fallback-buffer frame)
+                                            'base:standard-buffer)
+                                    (frame-main-surface-fallback-buffer frame))
+                               (make-buffer-source-buffer buffer))))
+               (refresh-buffer-source-buffer source buffer)
+               (setf (frame-main-surface-fallback-buffer frame) source
+                     (frame-main-surface-original-buffer frame) buffer)
+               (when old
+                 (attach-view old (make-view-for-buffer source) :replace t)
+                 (ignore-errors
+                   (update-view old (eikonal.clim:stream-default-view old)))
+                 (eikonal.clim:redisplay-frame-pane frame old :force-p t)))
+             (progn
+               (setf (frame-main-surface-fallback-buffer frame) nil
+                     (frame-main-surface-original-buffer frame) nil)
+               (apply-session-caret-to-buffer buffer session)))))
       (let ((scroller (eikonal.clim:sheet-parent surface)))
         (when (and scroller old)
           (replace-scroller-child scroller surface old)))
@@ -405,7 +461,11 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
             (eikonal.clim:scroll-extent old 0 return-scroll)))
         (eikonal.clim:redisplay-frame-pane frame old :force-p t))
       (mini:display-message "已回到 line view")
-      (if tree-p (frame-main-surface-fallback-buffer frame) buffer))))
+      (if (or tree-p
+              (and buffer
+                   (ignore-errors (eikonal.esclados.buffer:filepath buffer))))
+          (frame-main-surface-fallback-buffer frame)
+          buffer))))
 
 (define-internal-command (com-toggle-main-document-surface
                           :name "Toggle main document surface"

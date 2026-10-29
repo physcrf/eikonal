@@ -411,6 +411,9 @@ scroller，父级永远是 viewport。"
                                   :initform nil)
    (main-surface-tree-document :accessor frame-main-surface-tree-document
                                :initform nil)
+   ;; D1：buffer 文档回只读源码视图时，记住原 buffer，C-x C-v 从源码恢复 surface。
+   (main-surface-original-buffer :accessor frame-main-surface-original-buffer
+                                  :initform nil)
    ;; surface 分窗出的额外窗格；它们共享主 session，回 line view 时一起摘掉。
    (main-surface-extra-panes :accessor frame-main-surface-extra-panes
                               :initform nil)
