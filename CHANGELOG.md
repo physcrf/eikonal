@@ -12,8 +12,13 @@
   不再有 `draw-document` 回退，`document-window-link-at` 只走 typeset。
 - `check-typeset-surface`、`check-document-editor-window` 迁到 typeset-only；
   `make check` 与四个 surface/窗口审计全绿。
-- 旧栈（fundamental view/syntax、聊天旧窗格、`layout-document` 兼容层）待删，
-  见 [tasks/T8](documentation/tasks/T8-remove-legacy.md)。
+- 修一个迁移漏掉的几何错误：`text-box` 的 node-index 曾是段落局部，第二行起都不是
+  document 下标，多行 caret 返回 NIL、点击落回第一行；现在按 document 下标记。
+- 已知缺口：typeset 还没有 style-context 调用方，annotation 与 node attributes
+  的样式/颜色在 surface 上不生效（`check-render-nodes` 的注解像素检查仍只在旧
+  渲染器上过）。旧 `layout-document` / `draw-document` 兼容层因此暂留，
+  见 [tasks/T8](documentation/tasks/T8-remove-legacy.md) 与 post-T9 backlog L8。
+- 旧栈（fundamental view/syntax、聊天旧窗格）待删。
 
 ## 2026-10-29 — document-first T5b（进行中）：默认切 typeset
 

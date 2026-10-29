@@ -183,6 +183,13 @@ T8 的 `document-surface` typeset 迁移连续多轮卡在同一处：
 
 ### 下一步（旧栈删除）
 
+> 2026-10-30 追加：删 `layout-document` / `draw-document` 之前先补 **typeset 样式/注解**
+> （见 post-T9-backlog L8）。`typeset-document` 没有 style-context 调用方，
+> text-box 的 style/ink 是 NIL，annotation 与 node attributes 在 surface 上不生效；
+> `check-render-nodes` 的 4 个注解像素检查只有在旧 `draw-document` 上才过。
+> 另外已修：`%boxes-for-nodes` 的 node-index 曾是段落局部（第二行起都不是 document
+> 下标），多行 caret/命中会错；commit `9001e47` 改成 base-index。
+
 1. 删 `document-surface` 里已死的旧分支（position/link/object 的 `layout-p` else、
    选区旧分支、`caret-pixels` 旧分支）；
 2. 无调用方后删 `base/renderer.lisp` 的 `draw-document` 与
