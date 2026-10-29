@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — dired P2 完成：立即文件操作
+
+- `D` 立即删除标记（无标记删当前）、`C` 复制到目标目录、`R` 改名/移动（多选时
+  目标必须是目录）、`+` 建目录；结果在迷你缓冲汇总，失败带第一条原因。
+- 复制/改名拒绝已存在的目标与目录复制；`check-dired` 扩到 34 项。
+
 ## 2026-10-31 — dired P2（前半）：标记与批量删除
 
 - 标记按条目名存在 `dired-document`，行首显示标记列；`m`/`u`/`U`/`t`（只反转 `*`）、
