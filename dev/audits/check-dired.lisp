@@ -230,6 +230,24 @@
                 (uiop:directory-exists-p (merge-pathnames "newdir/" root))))
     (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
+;;; dired-jump 的目标计算与全局键。
+(let ((file (make-pathname :name "x" :type "txt" :directory '(:absolute "tmp" "sub")))
+      (dir (make-pathname :directory '(:absolute "tmp" "sub") :name nil :type nil)))
+  (multiple-value-bind (directory caret-on)
+      (eikonal.editor.base::dired-jump-target file)
+    (check "dired-jump 从文件落到父目录与该文件"
+           (and (equal (namestring directory) "/tmp/sub/")
+                (equal caret-on "x.txt"))))
+  (multiple-value-bind (directory caret-on)
+      (eikonal.editor.base::dired-jump-target dir)
+    (check "dired-jump 从目录落到该目录"
+           (and (equal (namestring directory) "/tmp/sub/")
+                (null caret-on))))
+  (check "dired-jump 没路径给 NIL"
+         (multiple-value-bind (directory caret-on)
+             (eikonal.editor.base::dired-jump-target nil)
+           (and (null directory) (null caret-on)))))
+
 ;;; 命令表与 frame（需要 SDL 离屏）。
 (let ((table (eikonal.clim:find-command-table
               'eikonal.editor.base::dired-table :errorp nil)))

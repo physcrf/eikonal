@@ -466,6 +466,33 @@
 (bind-key 'dired-table '(#\R) 'com-dired-rename)
 (bind-key 'dired-table '(#\+) 'com-dired-mkdir)
 
+(defun dired-jump-target (path)
+  "DIRED-JUMP 的目标：文件给 (values 父目录 文件名)，目录给 (values 目录 nil)。"
+  (cond
+    ((null path) (values nil nil))
+    ((uiop:directory-pathname-p path) (values path nil))
+    (t (values (uiop:pathname-directory-pathname path)
+               (file-namestring path)))))
+
+(define-user-command (dired-jump
+                      :name "Jump to dired"
+                      :command-table global-table)
+    ()
+  "dired 里跳到父目录并落在当前目录；文件缓冲区里跳到父目录并落在该文件。"
+  (let ((dired (dired-current)))
+    (if dired
+        (let* ((directory (dired-document-directory dired))
+               (parent (uiop:pathname-parent-directory-pathname directory)))
+          (open-dired parent :caret-on (dired-name-of-directory directory)))
+        (let* ((buffer (current-buffer))
+               (path (and buffer (ignore-errors (buf:filepath buffer)))))
+          (multiple-value-bind (directory caret-on) (dired-jump-target path)
+            (cond
+              ((null directory)
+               (eikonal.esclados.minibuffer:display-message
+                "当前缓冲区没有文件路径。"))
+              (t (open-dired directory :caret-on caret-on))))))))
+
 (define-user-command (dired
                       :name "Open a directory in dired"
                       :command-table global-table)
@@ -483,4 +510,5 @@
                                                          input))))))
 
 (bind-key 'global-table '((#\x :control) (#\d)) 'dired)
-(bind-key 'global-table '((#\x :control) (#\c :control) (#\d)) 'dired)
+(bind-key 'global-table '((#\x :control) (#\d :control)) 'dired)
+(bind-key 'global-table '((#\x :control) (#\j)) 'dired-jump)
