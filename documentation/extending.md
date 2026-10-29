@@ -158,8 +158,8 @@ document 的节点类型是开放的。内置五类：纯文本、富文本、�
 1. 子类化 `eikonal.document:node` 或 `inline-object`（行内） / `block`（块级）；
 2. 实现 `node-kind` / `node-children` / `node-text` / `node-object` 中适用的方法；
 3. 用 `document-object-kind` 给出内置词汇或自己的关键字；
-4. 在 `eikonal.editor.base` 上给 `node-metrics` / `render-node` 加方法（或直接用
-   `draw-document` 的块级布局）；
+4. 在 `eikonal.editor.base` 上给 `node-metrics` / `render-node` 加方法；块级排版用
+   `eikonal.typesetting:typeset-node` 返回一个 `box`；
 5. 如果对象要写进 `.eikon` 页面，实现 `make-load-form`；如果要进 Markdown，注册
    `*markdown-image-resolver*` 之类的 resolver。
 

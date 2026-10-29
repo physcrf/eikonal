@@ -17,8 +17,9 @@
 - typeset 现在按注解 span 套样式：text-box 在注解端点切开、节点属性与注解属性合并，
   paint 用 ink/底色/删除线；补了块内行的绘制。`check-render-nodes` 迁到 typeset，
   27 项全过（注解红字/黄底、节点属性、块墨迹）。
-- 之前记录的样式缺口已关；旧 `layout-document` / `draw-document` 兼容层只剩
-  `check-document-layout` 与 `check-typeset-surface` 两处引用，下一步删除。
+- 之前记录的样式缺口已关；旧 `layout-document` / `draw-document` 兼容层已删
+  （连同导出与 `eikonal.api` 的 `draw-document`），命中结果框留在 surface；
+  `check-document-layout` 删除，其余审计迁到 typeset。
 - 旧栈（fundamental view/syntax、聊天旧窗格）待删。
 
 ## 2026-10-29 — document-first T5b（进行中）：默认切 typeset

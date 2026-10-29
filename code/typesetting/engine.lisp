@@ -58,10 +58,15 @@
 
 (defmethod typeset-node ((node doc:block) context)
   "默认块：把子节点按段落排成 block-box；quote/code/list 带缩进与间距。"
-  (let* ((paragraphs (%paragraphs (doc:node-children node)))
+  (let* ((children (doc:node-children node))
+         (paragraphs (%paragraphs children))
+         (child-indices (make-hash-table :test #'eq))
          (lines '())
          (y 0.0)
          (width 0.0))
+    (loop for child in children
+          for index from 0
+          do (setf (gethash child child-indices) index))
     (multiple-value-bind (indent before after background)
         (%block-style (doc:node-block-kind node))
       (incf y (+ before indent))
@@ -71,7 +76,8 @@
                      (typeset-context-metrics context)
                      (typeset-context-width context)
                      :style-context (typeset-context-style-context context)
-                     :boundaries (typeset-context-boundaries context)))
+                     :boundaries (typeset-context-boundaries context)
+                     :base-index (gethash (first paragraph) child-indices 0)))
         (push (%clone-line line y) lines)
         (incf y (line-box-height line))
         (setf width (max width (line-box-width line)))))

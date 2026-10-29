@@ -41,7 +41,6 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-rich-text-closure` | help/chat/包列表/补全的内容样式只经 rich-text face；无第二套 `:face`/`:ink`/`:text-style` 表 |
 | `check-link-open` | open-link 分派、默认复制、钩子只收字符串、坏 scheme、link-object target |
 | `check-render-nodes` | `node-metrics` / `render-node` / `draw-document` |
-| `check-document-layout` | document 节点布局：文本框/对象框/块框、像素 ↔ 节点位置 |
 | `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |

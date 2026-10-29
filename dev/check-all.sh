@@ -85,7 +85,6 @@ if [ "$full" = 1 ]; then
     run_audit rich-text-closure sbcl --non-interactive \
         --load check-rich-text-closure.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
-    run_audit document-layout sbcl --non-interactive --load check-document-layout.lisp
     run_audit document-window env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-document-window.lisp
     run_audit document-editor sbcl --non-interactive --load check-document-editor.lisp

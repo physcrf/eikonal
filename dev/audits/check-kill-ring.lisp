@@ -137,6 +137,21 @@
                (lambda ()
                  (eikonal.editor.base::com-append-next-kill :buffer buffer))))
 
+(defun kill-ring-viewer-text-boxes (box)
+  "递归收集盒树里的 text-box（块盒的子行也要进）。"
+  (cond
+    ((eikonal.typesetting:text-box-p box) (list box))
+    ((eikonal.typesetting:line-box-p box)
+     (loop for child in (eikonal.typesetting:line-box-boxes box)
+           append (kill-ring-viewer-text-boxes child)))
+    ((eikonal.typesetting:vbox-p box)
+     (loop for child in (eikonal.typesetting:vbox-children box)
+           append (kill-ring-viewer-text-boxes child)))
+    ((eikonal.typesetting:hbox-p box)
+     (loop for child in (eikonal.typesetting:hbox-children box)
+           append (kill-ring-viewer-text-boxes child)))
+    (t nil)))
+
 (defun kill-ring-viewer-boxes ()
   "Draw KILL-RING-DOCUMENT into a headless raster stream; answer its text boxes.
 
@@ -151,27 +166,30 @@
                      (eikonal.editor.base:make-clim-metrics stream)
                      :width 860)))
         (eikonal.editor.base:paint-typeset-layout layout stream :x 0 :y 0)
-        (setf boxes
-              (loop for line across (eikonal.typesetting:layout-lines layout)
-                    for line-y = (eikonal.typesetting:line-box-y line)
-                    append
-                    (loop for box in (eikonal.typesetting:line-box-boxes line)
-                          when (eikonal.typesetting:text-box-p box)
+        (let ((nodes (loop for node in (eikonal.document:document-nodes document)
+                           append (if (eq (eikonal.document:node-kind node) :block)
+                                      (eikonal.document:node-children node)
+                                      (list node)))))
+          (setf boxes
+                (loop for line across (eikonal.typesetting:layout-lines layout)
+                      append
+                      (loop for box in (kill-ring-viewer-text-boxes line)
                             collect
                             (let* ((index (eikonal.typesetting:text-box-node-index box))
-                                   (node (eikonal.document:document-node-at document index))
-                                   (link (getf (eikonal.document:node-attributes node)
-                                               :link)))
+                                   (node (nth index nodes))
+                                   (link (and node
+                                              (getf (eikonal.document:node-attributes node)
+                                                    :link))))
                               (list nil
                                     (eikonal.typesetting:text-box-start box)
                                     (eikonal.typesetting:text-box-end box)
                                     (eikonal.typesetting:box-x box)
-                                    line-y
+                                    0
                                     (eikonal.typesetting:box-width box)
                                     (eikonal.typesetting:box-height box)
                                     nil
                                     (eikonal.typesetting:text-box-string box)
-                                    link)))))))
+                                    link))))))))
     boxes))
 
 (defun bound-command (table keystroke)

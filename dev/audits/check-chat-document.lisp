@@ -322,8 +322,13 @@
   (setf pattern
         (eikonal.clim.raster-image:with-output-to-rgba-pattern
             (stream :width 200 :height 160)
-          (multiple-value-setq (width height)
-            (eikonal.editor.base:draw-document document stream :x 10 :y 10))))
+          (let ((layout (eikonal.typesetting:typeset-document
+                         document
+                         (eikonal.editor.base:make-clim-metrics stream)
+                         :width 180)))
+            (eikonal.editor.base:paint-typeset-layout layout stream :x 10 :y 10)
+            (setf width (eikonal.typesetting:layout-width layout)
+                  height (eikonal.typesetting:layout-height layout)))))
   (check "消息 document 画出正宽高"
          (and (plusp width) (plusp height))
          (format nil "w=~s h=~s" width height))

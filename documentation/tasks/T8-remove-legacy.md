@@ -181,6 +181,18 @@ T8 的 `document-surface` typeset 迁移连续多轮卡在同一处：
   删掉旧 `layout-document` 分支。
 - 验证：`make check` PASS；`check-document-window` 34/0。
 
+### 2026-10-30 删除 layout 兼容层
+
+- 删 `base/document-layout-compat.lisp`（354 行：`layout-document`、`document-layout-position-*`、
+  `document-layout-link-at` 与 `document-layout` 结构）和 `renderer.lisp` 的
+  `draw-document`（46 行）；命中结果框 `document-layout-box` 留在 `document-surface`。
+- 导出与 `eikonal.api` 的 `draw-document` 一并移除。
+- 审计迁移：`check-render-nodes` / `check-kill-ring` / `check-chat-document` 改 typeset；
+  `check-typeset-surface` 的旧/新几何对照换成 typeset 断言；`check-document-layout` 删除
+  （几何由 `check-typeset-surface` 与 `check-render-nodes` 覆盖）。
+- 引擎补块内 node-index：`typeset-node` 对 block 子节点用子序号，kill-ring 查看器的
+  文本盒能重新对上来源链接。
+
 ### 下一步（旧栈删除）
 
 > 2026-10-30 追加：删 `layout-document` / `draw-document` 之前先补 **typeset 样式/注解**

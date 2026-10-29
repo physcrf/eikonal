@@ -373,8 +373,7 @@
                 #:render-text
                 #:render-inline-object
                 #:node-metrics
-                #:render-node
-                #:draw-document)
+                #:render-node)
 
   (:import-from #:eikonal.theme
                 ;; face 与自定义主题（API v3）：插件可以在行内对象或装饰里写
@@ -878,7 +877,6 @@
    #:render-inline-object
    #:node-metrics
    #:render-node
-   #:draw-document
 
    ;; face 与主题（v3）：对象/模式/装饰可以写 :FACE 名字，主题切换时自动换色。
    #:defface

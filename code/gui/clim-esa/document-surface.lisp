@@ -17,6 +17,27 @@
   (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
   "选区的兜底色；主题有 `region` face 时优先用主题。")
 
+(defstruct (document-layout-box
+             (:constructor make-document-layout-box
+                 (&key kind node-index (start 0) (end 0) text context object
+                       (x 0) (y 0) (width 0) (ascent 0) (descent 0))))
+  "命中测试的结果框：:TEXT / :OBJECT / :BLOCK 在世界坐标里的位置。
+
+X/Y 是左上角；ASCENT/DESCENT 相对基线。TEXT 是可见子串，START/END 是
+text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度。"
+  (kind :text :read-only t)
+  (node-index 0 :type (integer 0 *) :read-only t)
+  (start 0 :type (integer 0 *) :read-only t)
+  (end 0 :type (integer 0 *) :read-only t)
+  (text "" :read-only t)
+  (context nil :read-only t)
+  (object nil :read-only t)
+  (x 0 :read-only t)
+  (y 0 :read-only t)
+  (width 0 :read-only t)
+  (ascent 0 :read-only t)
+  (descent 0 :read-only t))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 窗格
 ;;; ---------------------------------------------------------------------------

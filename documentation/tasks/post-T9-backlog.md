@@ -38,9 +38,10 @@ document-window 现在只走 typeset，`*document-surface-typeset-p*` 开关已�
 `check-document-surface` 57/0、`check-document-window` 34/0、
 `check-document-editor-window` 15/0、`check-typeset-surface` 16/0。
 
-剩余步骤（与 [T8](T8-remove-legacy.md) 的「下一步」一致）：删死分支 → 删兼容层与
-导出 → `mode.lisp` 不再造 fundamental view → 删聊天旧窗格 →
-删 `view/fundamental` 与 `syntax/fundamental`。做完再进 C1–C6。
+进度：死分支、`layout-document`/`draw-document` 兼容层与导出已删（`document-layout-box`
+命中框留在 surface），相关审计迁到 typeset 或删除。剩余：`mode.lisp` 不再造
+fundamental view → 删聊天旧窗格 → 删 `view/fundamental` 与 `syntax/fundamental`。
+做完再进 C1–C6。
 
 ### 1.1 收口波次（C1–C6）
 

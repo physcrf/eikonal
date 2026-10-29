@@ -128,7 +128,8 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - `node-metrics` / `render-node` 注册表：`text-run`、`line-break`、`inline-object`、
   `block` 由 core 提供方法，包给新节点类加方法。
 - `render-text` / `render-inline-object` 是编辑区与 document 视图共用的绘制原语。
-- `draw-document` 直接把节点序列画到流上；给 `:WIDTH` 就按窗格宽软换行。
+- `paint-typeset-layout` 把 `eikonal.typesetting` 的 layout 画到流上；盒已带几何，
+  绘制不再回头度量，样式按 annotation span 生效。
 - 只读 **document 窗口**（`M-x show-document-window`）：源是缓冲区引用或 builder，
   不复制正文；带逐像素滚动。
 - 帮助、聊天都走 document 视图；包列表改成可标记的文本缓冲区（topic 之外的界面），聊天显示层复用上一版富文本/折叠外观，
@@ -143,7 +144,8 @@ code/base/
   decorations.lisp        annotation 的过渡实现
   kill-ring.lisp          fragment 环 + 来源
 code/gui/clim-esa/base/
-  renderer.lisp           node-metrics / render-node / draw-document
+  renderer.lisp           node-metrics / render-node / 绘制原语
+code/typesetting/       eikonal.typesetting：盒、断行、布局、查询
   document.lisp           只读 document 窗格
 code/rich-text/                                     富文本核心
 ../eikonal.math|image|markdown/                     具体对象/模式（可选包）
@@ -159,13 +161,13 @@ code/rich-text/                                     富文本核心
 | 0 | 协议（node/document/position/range/fragment/annotation） | ✅ 2026-10-23 |
 | 1 | fragment + kill-ring | ✅ 2026-10-23 |
 | 2 | annotation 与页面序列化 | ✅ 2026-10-23 |
-| 3 | renderer / `draw-document` / document 窗口 | ✅ 2026-10-25 |
+| 3 | renderer / typeset layout / document 窗口 | ✅ 2026-10-25（T8 起 surface 只走 typeset） |
 | 4 | transaction + document undo | ✅ 2026-10-25 |
 | 5 | 聊天 message-node + API v2 + 帮助/聊天 document view | ✅ 2026-10-25 |
 
 仍然剩：
 
-- 编辑区**布局**仍以 Cluffer 行为单位，只共享绘制原语；
+- 块内文本的 node-index 是块内序号，与顶层 document position 的映射还没定；
 - 聊天面板的折叠/选择还有一部分建在旧视图坐标上；
 - 编辑器 Markdown 仍以行级 decoration 为主，未整体换成 run + annotation；
 - 表达式结构变换/transpose 等少数旧写路径未迁到 document 写路径（撤销仍覆盖）。

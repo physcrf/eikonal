@@ -2,7 +2,7 @@
 ;;;
 ;;; 验证 OPEN-DOCUMENT-EDITOR 真的建出 frame/pane，display 用节点布局量出
 ;;; 内容，光标在页面上有位置；命令层（不是直接调编辑原语）能把字符写回
-;;; 缓冲区并撤销。像素级布局在 CHECK-DOCUMENT-LAYOUT 里验。
+;;; 缓冲区并撤销。像素级布局在 check-typeset-surface / check-render-nodes 里验。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-editor-window.lisp
 (cl:in-package #:cl-user)

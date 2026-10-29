@@ -190,28 +190,6 @@
    #:render-inline-object
    #:node-metrics
    #:render-node
-   #:draw-document
-   ;; Document layout: measured boxes and pixel <-> node-position mapping.
-   #:document-layout
-   #:document-layout-box
-   #:document-layout-boxes
-   #:document-layout-width
-   #:document-layout-height
-   #:document-layout-node-count
-   #:document-layout-box-kind
-   #:document-layout-box-node-index
-   #:document-layout-box-start
-   #:document-layout-box-end
-   #:document-layout-box-text
-   #:document-layout-box-object
-   #:document-layout-box-x
-   #:document-layout-box-y
-   #:document-layout-box-width
-   #:document-layout-box-ascent
-   #:document-layout-box-descent
-   #:layout-document
-   #:document-layout-position-at-pixel
-   #:document-layout-position-pixels
    ;; Reusable document surface: one session + layout/caret/selection/scroll.
    #:document-surface-pane
    #:document-surface-pane-of-frame

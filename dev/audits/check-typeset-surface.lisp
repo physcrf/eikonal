@@ -111,28 +111,17 @@
              (check "只读文本点击落到节点 1"
                     (= 1 (eikonal.document:document-position-index caret)))))
 
-         ;; 几何差：同一节点位置的新/旧 caret 像素，打印并记录。
-         (let* ((old (eikonal.editor.base:layout-document
-                      document pane
-                      :x eikonal.editor.base::+document-surface-inset+
-                      :y 0
-                      :width (or (eikonal.editor.base::document-surface-wrap-width
-                                  pane)
-                                 800))))
-           (multiple-value-bind (nx ny na nd)
-               (eikonal.editor.base::document-surface-caret-pixels
-                pane layout 1 0)
-             (multiple-value-bind (ox oy oa od)
-                 (eikonal.editor.base:document-layout-position-pixels
-                  old 1 0 pane)
-               (format t "@@@ GEOM caret-new=(~a,~a,~a,~a) old=(~a,~a,~a,~a)~%"
-                       nx ny na nd ox oy oa od)
-               (check "typeset caret 与旧实现纵向差 <= 1px"
-                      (and ny oy (<= (abs (- ny oy)) 1.0))
-                      (format nil "new-y=~a old-y=~a" ny oy))
-               (check "typeset caret x 差 <= 1px"
-                      (and nx ox (<= (abs (- nx ox)) 1.0))
-                      (format nil "new-x=~a old-x=~a" nx ox)))))
+         ;; caret 几何：同一节点里 x 随 offset 递增，y 与行高一致。
+         (multiple-value-bind (x0 y0 a0 d0)
+             (eikonal.editor.base::document-surface-caret-pixels pane layout 1 0)
+           (multiple-value-bind (x1 y1)
+               (eikonal.editor.base::document-surface-caret-pixels pane layout 1 1)
+             (check "caret 有像素位置与行高"
+                    (and x0 y0 (plusp a0) (>= d0 0))
+                    (format nil "x=~a y=~a ascent=~a descent=~a" x0 y0 a0 d0))
+             (check "同一节点 x 随 offset 递增、y 不变"
+                    (and x0 x1 (< x0 x1) (= y0 y1))
+                    (format nil "x0=~a x1=~a y0=~a y1=~a" x0 x1 y0 y1))))
          ;; 滚动只改 origin，不重排。
          (eikonal.editor.base:document-surface-scroll-to pane 40)
          (check "滚动后 layout 对象不变"
