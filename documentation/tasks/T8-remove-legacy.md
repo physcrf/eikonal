@@ -150,3 +150,16 @@ line view 仍可编辑。
 - 文本点击通过，但对象点击后的 caret/选区仍有 4 项失败；
 - 迁移脚本已回退，`document-surface` 的旧 fallback 与旧审计暂时保留；
 - `make check` 仍 PASS；T8 下一步先修对象点击坐标，再切 surface 回退。
+
+## 阻塞（2026-10-30）
+
+T8 的 `document-surface` typeset 迁移连续多轮卡在同一处：
+
+- 对象点击的 pane/content 坐标换算仍不对；
+- 文本点击通过，但对象点击后 caret/选区 4–6 项失败；
+- 在修复 `document-surface-object-box-at-pixel` 的坐标约定前，删除 surface
+  `draw-document` 回退会破坏对象命中；
+- fundamental view/syntax 和旧聊天窗格仍被 `mode.lisp` / 聊天 fallback 引用，
+  不能先删。
+
+当前保留 `document-window` 的净删除；surface/旧栈待坐标修复后再继续。
