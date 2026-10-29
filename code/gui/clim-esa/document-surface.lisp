@@ -516,9 +516,14 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
         (let ((draw-y (- +document-surface-inset+ scroll))
               (wrap-width (document-surface-wrap-width pane)))
           (document-surface-draw-selection pane layout draw-y)
-          (paint-typeset-layout layout pane
-                               :x +document-surface-inset+
-                               :y draw-y)
+          (if (eikonal.typesetting:layout-p layout)
+              (paint-typeset-layout layout pane
+                                   :x +document-surface-inset+
+                                   :y draw-y)
+              (draw-document document pane
+                             :x +document-surface-inset+
+                             :y draw-y
+                             :width wrap-width))
           (document-surface-draw-caret pane layout draw-y))))))
 
 (defun document-surface-refresh (frame)
