@@ -95,9 +95,15 @@ cd ../.. && EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t9b make packages
 - 全量审计 79 个、0 失败（含 pages；一次 full-suite 的 `check-document-surface`
   CLIM 字体 unbound-slot 属环境抖动，单独/重跑通过）。
 
+### PDF 示例
+
+- `../eikonal.pdf` 新增 `write-text-pdf`：document → 固定度量 typeset → 分页 →
+  Helvetica 文本 PDF；返回页数。
+- `tests/check-pdf-write.lisp`：3 项、0 失败；生成的 PDF 通过 `pdfinfo` 校验。
+- 示例不解析 `.eikon`，格式由 `eikonal.eikon` 提供；这是刻意的最小导出边界。
+
 ### 未完成
 
-- `../eikonal.pdf` 的 `.eikon` 页面 → PDF 示例尚未接；目前只有分页查询。
 - 表格/引用/代码/列表的具体盒样式（列宽、缩进、边线、背景）尚未做，只有 block-kind。
 - 两端对齐/连字符/CJK 间距未做。
 
