@@ -235,8 +235,7 @@
     "delete-items-at-position"))
 
 (defparameter *t7-write-whitelist*
-  '(("code/gui/clim-esa/base/delete-table.lisp" . "T7 line-view 表删除")
-    ("code/gui/clim-esa/chat/chat-commands.lisp" . "T8 旧聊天窗格删除")
+  '(("code/gui/clim-esa/chat/chat-commands.lisp" . "T8 旧聊天窗格删除")
     ("code/base/undo.lisp" . "后端内部回滚")
     ("code/base/document-adapter.lisp" . "buffer 后端实现")))
 
@@ -261,7 +260,7 @@
          (null unexpected)
          (format nil "~s" unexpected))
   (check "T7 白名单与当前直写清单一致"
-         (= 4 (length *t7-write-whitelist*))))
+         (= 3 (length *t7-write-whitelist*))))
 
 (let* ((document (eikonal.document:make-text-document "abc"))
        (session (eikonal.base:make-document-session

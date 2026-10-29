@@ -160,12 +160,10 @@
     (let* (;; 片段要在删除之前取：它带着节点（公式/图片/富文本）与注解。
          (fragment (and killp (kill-fragment buffer unit direction)))
          (range    (deletion-range buffer unit direction)))
-    (if (and range
-             ;; 表达式单位的 DELETE 有它自己的语言相关逻辑，还没有对应到节点
-             ;; 区间；那几条命令（本树没有分析器）继续走旧路径。
-             (not (typep unit 'edit.exp:expression)))
-        (delete-document-range buffer range)
-        (edit:perform buffer 'edit:delete unit direction))
+    ;; T7：所有 DELETE 都走 document 区间；表达式单位没有节点区间时不做直写，
+    ;; 避免命令层再出现第二条 Cluffer 写路径。
+    (when range
+      (delete-document-range buffer range))
     (when killp
       (when fragment
         (base:kill-ring-push
