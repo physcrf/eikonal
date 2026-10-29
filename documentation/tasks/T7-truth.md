@@ -183,4 +183,5 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t7 make audit
 
 ### 提交
 
-- `78b5916` 删除 transform 表与缩进直写命令。
+- `78b5916` 删除 transform 表与缩进直写命令；
+- `e42a8e4` 大小写变换保留 document 写路径（`case-edit.lisp`）。
