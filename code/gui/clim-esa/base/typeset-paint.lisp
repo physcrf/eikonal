@@ -95,14 +95,22 @@
   (declare (ignore painter box))
   nil)
 
-(defun paint-typeset-layout (layout stream &key (x 0) (y 0))
-  "在 STREAM 的 (X, Y) 画 LAYOUT；每行按自己的 baseline。"
+(defun paint-typeset-layout (layout stream &key (x 0) (y 0) clip-y0 clip-y1)
+  "在 STREAM 的 (X, Y) 画 LAYOUT；每行按自己的 baseline。
+
+CLIP-Y0/CLIP-Y1 是 layout 坐标（line-box-y）的可见区间：给了就跳过区间外的行，
+只画视口里的盒。NIL 表示不裁（基准/快照用）。"
   (loop for line across (eikonal.typesetting:layout-lines layout)
-        for baseline = (+ y
-                         (eikonal.typesetting:line-box-y line)
-                         (eikonal.typesetting:line-box-ascent line))
-        do (let ((painter (make-typeset-painter :stream stream :x x :y y
-                                                :baseline baseline)))
-             (dolist (box (eikonal.typesetting:line-box-boxes line))
-               (eikonal.typesetting:paint-box painter box))))
+        for line-y = (eikonal.typesetting:line-box-y line)
+        for line-bottom = (+ line-y
+                           (eikonal.typesetting:line-box-ascent line)
+                           (eikonal.typesetting:line-box-descent line))
+        when (and (or (null clip-y0) (>= line-bottom clip-y0))
+                  (or (null clip-y1) (<= line-y clip-y1)))
+          do (let ((baseline (+ y line-y
+                                (eikonal.typesetting:line-box-ascent line))))
+               (let ((painter (make-typeset-painter :stream stream :x x :y y
+                                                    :baseline baseline)))
+                 (dolist (box (eikonal.typesetting:line-box-boxes line))
+                   (eikonal.typesetting:paint-box painter box)))))
   layout)

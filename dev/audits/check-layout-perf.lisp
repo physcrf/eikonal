@@ -10,7 +10,8 @@
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  (ql:quickload "eikonal.typesetting" :silent t))
+  (ql:quickload "eikonal.typesetting" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun check-ms (label start limit)
   (let ((ms (* 1000.0 (/ (- (get-internal-real-time) start)
@@ -104,6 +105,21 @@
   (eikonal.typesetting:layout-cache-clear)
   (eikonal.typesetting:typeset-document document metrics :width 800)
   (check-ms "120 条聊天消息排版" start 500))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 绘制只走视口：20k 行画 700px 高的一段
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (make-line-document 20000))
+       (metrics (eikonal.typesetting:make-fixed-metrics))
+       (layout (eikonal.typesetting:typeset-document
+                document metrics :width 800)))
+  (eikonal.clim.raster-image:with-output-to-rgba-pattern
+      (stream :width 900 :height 700)
+    (let ((start (get-internal-real-time)))
+      (eikonal.editor.base:paint-typeset-layout
+       layout stream :x 12 :y 12 :clip-y0 5000 :clip-y1 5700)
+      (check-ms "20k 行只画视口" start 200))))
 
 (unless (report-audit :label "layout 性能检查") (uiop:quit 1))
 (format t "@@@ LAYOUT-PERF-OK~%")

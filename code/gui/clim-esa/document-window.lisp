@@ -55,11 +55,17 @@
                                     (eikonal.editor.base:make-clim-metrics pane))))
                  (layout (eikonal.typesetting:typeset-document
                           source metrics :width (or wrap-width 800))))
-            (eikonal.editor.base:paint-typeset-layout
-             layout pane
-             :x +document-window-inset+
-             :y (- +document-window-inset+
-                   (document-window-pane-scroll pane)))
+            (let ((scroll (document-window-pane-scroll pane))
+                  (pane-height (or (ignore-errors
+                                     (round (eikonal.clim:bounding-rectangle-height
+                                             pane)))
+                                   0)))
+             (eikonal.editor.base:paint-typeset-layout
+              layout pane
+              :x +document-window-inset+
+              :y (- +document-window-inset+ scroll)
+              :clip-y0 scroll
+              :clip-y1 (+ scroll pane-height)))
             (setf (document-window-pane-typeset-layout pane) layout)
             (values (eikonal.typesetting:layout-width layout)
                     (eikonal.typesetting:layout-height layout)

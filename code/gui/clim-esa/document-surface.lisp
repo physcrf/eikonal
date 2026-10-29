@@ -521,7 +521,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
           (document-surface-draw-selection pane layout draw-y)
           (paint-typeset-layout layout pane
                                :x +document-surface-inset+
-                               :y draw-y)
+                               :y draw-y
+                               :clip-y0 scroll
+                               :clip-y1 (+ scroll pane-height))
           (document-surface-draw-caret pane layout draw-y))))))
 
 (defun document-surface-refresh (frame)
