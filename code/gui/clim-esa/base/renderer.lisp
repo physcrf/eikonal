@@ -22,15 +22,6 @@
 ;;; 渲染上下文
 ;;; ---------------------------------------------------------------------------
 
-(defvar *document-layout-texts* nil
-  "When bound, block rendering pushes text-run boxes for hit testing.")
-(defvar *document-layout-record-text-p* nil
-  "True while DRAW-DOCUMENT wants text boxes.  A separate flag because
-*DOCUMENT-LAYOUT-TEXTS* starts as NIL (the empty accumulator), which cannot
-also mean \"recording is off\".")
-(defvar *document-layout-message* nil
-  "Top-level block index the current box belongs to (chat message index).")
-
 (defstruct (render-context
              (:constructor make-render-context
                  (&key text-style ink background-ink presentation link
@@ -225,23 +216,6 @@ WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segmen
                                              child-descent child-offset)
                             item
                           (render-node child stream context cursor-x line-baseline)
-                          (when (and *document-layout-record-text-p*
-                                     *document-layout-message*
-                                     (eq (eikonal.document:node-kind child) :text))
-                            (push (list *document-layout-message*
-                                        child-offset
-                                        (+ child-offset
-                                           (length (eikonal.document:node-text child)))
-                                        cursor-x
-                                        (- line-baseline child-ascent)
-                                        child-width
-                                        (+ child-ascent child-descent)
-                                        line-number
-                                        (eikonal.document:node-text child)
-                                        (getf (eikonal.document:node-attributes
-                                               child)
-                                              :link))
-                                  *document-layout-texts*))
                           (incf cursor-x child-width)))
                       (incf top (+ line-ascent line-descent))))
                    (t
@@ -271,223 +245,49 @@ WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segmen
 ;;; 从一个 document 直接画
 ;;; ---------------------------------------------------------------------------
 
-(defun %run-breakpoints (node index annotations)
-  "文本 run 里属性可能变化的偏移（升序，含 0 与长度）。"
-  (let* ((length (length (eikonal.document:node-text node)))
-         (points (list 0 length)))
-    (dolist (annotation annotations)
-      (let ((start-index (eikonal.document:document-position-index
-                          (eikonal.document:annotation-start annotation)))
-            (end-index (eikonal.document:document-position-index
-                        (eikonal.document:annotation-end annotation))))
-        ;; An annotation inside one node has START-INDEX = END-INDEX = INDEX;
-        ;; the condition has to include that case, not only multi-node spans.
-        (when (or (< index end-index)
-                  (and (= start-index index) (= end-index index)))
-          (let ((start-offset (if (= start-index index)
-                                  (eikonal.document:document-position-offset
-                                   (eikonal.document:annotation-start annotation))
-                                  0))
-                (end-offset (if (= end-index index)
-                                (eikonal.document:document-position-offset
-                                 (eikonal.document:annotation-end annotation))
-                                length)))
-            (push start-offset points)
-            (push end-offset points)))))
-    (sort (remove-duplicates
-           (remove-if-not (lambda (offset) (<= 0 offset length)) points))
-          #'<)))
-
-(defun %render-context-at (node index offset annotations)
-  "把节点属性与覆盖 (INDEX, OFFSET) 的注解属性合成一个 RENDER-CONTEXT。"
-  (let ((attributes (eikonal.document:annotation-attributes-at
-                     annotations
-                     (eikonal.document:make-document-position index offset))))
-    (make-render-context
-     :text-style (or (getf attributes :text-style)
-                     (getf (eikonal.document:node-attributes node) :text-style))
-     :ink (or (getf attributes :ink)
-              (getf (eikonal.document:node-attributes node) :ink)
-              (and (or (getf attributes :link)
-                       (getf (eikonal.document:node-attributes node) :link))
-                   (link-ink)))
-     :background-ink (or (getf attributes :background-ink)
-                         (getf (eikonal.document:node-attributes node)
-                               :background-ink))
-     :presentation (or (getf attributes :presentation)
-                       (getf (eikonal.document:node-attributes node)
-                             :presentation))
-     :link (or (getf attributes :link)
-               (getf (eikonal.document:node-attributes node) :link))
-     :strikethrough (or (getf attributes :strikethrough)
-                        (getf (eikonal.document:node-attributes node)
-                              :strikethrough)))))
-
-(defun %flush-document-line (stream items line-x line-top default-height)
-  "Draw one line's ITEMS (in reverse) starting at LINE-X; answer (values 宽 新 line-top)。
-
-先在 items 上量出这一行的 ascent/descent/宽，再从 line-top + ascent 的基线画，
-所以不等高的文本与行内对象也排得对；空行按 DEFAULT-HEIGHT 占一行。"
-  (let ((ascent 0)
-        (descent 0)
-        (width 0))
-    (dolist (item items)
-      (destructuring-bind (kind payload context item-width item-ascent item-descent)
-          item
-        (declare (ignore kind payload context))
-        (setf ascent (max ascent item-ascent)
-              descent (max descent item-descent)
-              width (+ width item-width))))
-    (when (null items)
-      (setf ascent default-height))
-    (let ((baseline (+ line-top ascent))
-          (cursor-x line-x))
-      (dolist (item (reverse items))
-        (destructuring-bind (kind payload context item-width item-ascent item-descent)
-            item
-          (declare (ignore item-descent))
-          (ecase kind
-            (:text
-             (render-text stream payload cursor-x baseline
-                          :text-style (render-context-text-style context)
-                          :ink (render-context-ink context)
-                          :background-ink (render-context-background-ink context)
-                          :presentation (render-context-presentation context)
-                          :strikethrough (render-context-strikethrough context))
-             (incf cursor-x item-width))
-            (:object
-             (render-inline-object payload stream cursor-x baseline item-ascent)
-             (incf cursor-x item-width))))))
-    (values width (+ line-top ascent descent))))
-
 (defun draw-document (document stream &key (x 0) (y 0) annotations width)
-  "把 DOCUMENT 画在 STREAM 上，左上角 (X, Y)；回答 (values 宽 高)。
-
-WIDTH 给了就做软换行：文本按词断开，词比整行还宽时按字符断；行内对象尽量不拆，
-放不下就换行。WIDTH 为 NIL 时一行到底（审计与旧的调用方式）。
-
-ANNOTATIONS 缺省用 DOCUMENT 自己的注解；它们按节点位置解析成每一段的样式/颜色/
-底色/presentation。文本 run 会在注解端点处切开，所以同一个 run 里可以有多段样式。
-
-块级节点先封口当前行，再按自己的 METRICS/RENDER-NODE 整块占位（块内部的行由块自己
-排，不受这里的 WIDTH 影响）。"
-  (let* ((annotations (or annotations
-                          (eikonal.document:document-annotations document)))
-         (boxes '())
-         (*document-layout-texts* '())
-         (*document-layout-record-text-p* t)
-         (default-style (eikonal.clim:medium-text-style stream))
-         (default-height (eikonal.clim:text-style-height default-style stream))
-         (line-items '())              ; 这一行待画的东西（倒序）
-         (line-width 0)
-         (line-x x)
-         (line-top y)
-         (max-width 0))
-    (flet ((flush ()
-             (multiple-value-bind (drawn-width new-top)
-                 (%flush-document-line stream line-items line-x line-top
-                                       default-height)
-               (setf max-width (max max-width drawn-width)
-                     line-top new-top
-                     line-items '()
-                     line-width 0))))
-      (labels ((space-char-p (character)
-                 (member character '(#\Space #\Tab) :test #'char=))
-               (chunks (text)
-                 "按「词 + 尾随空白」切 TEXT；开头的空白自己成一个 chunk。"
-                 (let ((result '())
-                       (length (length text)))
-                   (loop with start = 0
-                         while (< start length)
-                         do (let* ((word-end (or (position-if #'space-char-p text
-                                                              :start start)
-                                                 length))
-                                   (chunk-end (if (< word-end length)
-                                                  (or (position-if-not
-                                                       #'space-char-p text
-                                                       :start word-end)
-                                                      length)
-                                                  length)))
-                              (push (subseq text start chunk-end) result)
-                              (setf start chunk-end)))
-                   (nreverse result)))
-               (push-item (text context item-width ascent descent)
-                 (push (list :text text context item-width ascent descent)
-                       line-items)
-                 (incf line-width item-width))
-               (push-chunk (chunk context)
-                 (let* ((style (render-context-text-style context))
-                        (chunk-width (nth-value
-                                      0 (text-render-metrics chunk stream style))))
-                   (cond ((<= (+ line-width chunk-width) width)
-                          (multiple-value-bind (item-width ascent descent)
-                              (text-render-metrics chunk stream style)
-                            (push-item chunk context item-width ascent descent)))
-                         ((and line-items (plusp line-width))
-                          (flush)
-                          (push-chunk chunk context))
-                         (t
-                          ;; 词比整行还宽：按字符断。
-                          (loop for character across chunk
-                                do (let ((piece (string character)))
-                                     (multiple-value-bind
-                                           (item-width ascent descent)
-                                         (text-render-metrics piece stream style)
-                                       (when (and line-items
-                                                  (> (+ line-width item-width) width))
-                                         (flush))
-                                       (push-item piece context item-width
-                                                  ascent descent))))))))
-               (push-text (text context)
-                 (let* ((style (render-context-text-style context))
-                        (text-width (nth-value
-                                     0 (text-render-metrics text stream style))))
-                   (if (or (null width)
-                           (<= (+ line-width text-width) width))
-                       (multiple-value-bind (item-width ascent descent)
-                           (text-render-metrics text stream style)
-                         (push-item text context item-width ascent descent))
-                       (dolist (chunk (chunks text))
-                         (push-chunk chunk context))))))
-        (loop for node in (eikonal.document:document-nodes document)
-              for index from 0
-              do (ecase (eikonal.document:node-kind node)
-                   (:text
-                    (let* ((text (eikonal.document:node-text node))
-                           (breakpoints (%run-breakpoints node index annotations)))
-                      (loop for (start end) on breakpoints
-                            while end
-                            do (let* ((segment (subseq text start end))
-                                      (context (%render-context-at node index start
-                                                                   annotations)))
-                                 (push-text segment context)))))
-                   (:line-break
-                    (flush))
-                   (:inline-object
-                    (let ((object (eikonal.document:node-object node)))
-                      (multiple-value-bind (object-width object-ascent object-descent)
-                          (inline-object-metrics object stream)
-                        (when (and width line-items
-                                   (> (+ line-width object-width) width))
-                          (flush))
-                        (push (list :object object nil object-width
-                                    object-ascent object-descent)
-                              line-items)
-                        (incf line-width object-width))))
-                   (:block
-                    (when line-items (flush))
-                    (let ((context (%render-context-at node index 0 annotations)))
-                      (multiple-value-bind (block-width block-ascent block-descent)
-                          (node-metrics node stream context)
-                        (declare (ignore block-descent))
-                        (push (list index node line-x line-top
-                                    block-width block-ascent)
-                              boxes)
-                        (let ((*document-layout-message* index))
-                          (render-node node stream context line-x
-                                       (+ line-top block-ascent)))
-                        (setf max-width (max max-width block-width))
-                        (incf line-top block-ascent))))))
-        (flush)
-        (values max-width (- line-top y) (nreverse boxes)
-                (nreverse *document-layout-texts*))))))
+  "把 DOCUMENT 画在 STREAM 上；几何由 LAYOUT-DOCUMENT（typeset）给出。"
+  (let* ((layout (layout-document document stream :x x :y y
+                                  :annotations annotations :width width))
+         (boxes (document-layout-boxes layout))
+         (text-boxes '())
+         (block-boxes '()))
+    (dolist (box boxes)
+      (case (document-layout-box-kind box)
+        (:text
+         (let* ((context (document-layout-box-context box))
+                (box-x (document-layout-box-x box))
+                (box-y (document-layout-box-y box))
+                (height (+ (document-layout-box-ascent box)
+                           (document-layout-box-descent box))))
+           (render-text stream (document-layout-box-text box)
+                        box-x (+ box-y (document-layout-box-ascent box))
+                        :text-style (render-context-text-style context)
+                        :ink (render-context-ink context)
+                        :background-ink (render-context-background-ink context)
+                        :presentation (render-context-presentation context)
+                        :strikethrough (render-context-strikethrough context)
+                        :width (document-layout-box-width box)
+                        :ascent (document-layout-box-ascent box)
+                        :descent (document-layout-box-descent box))
+           (push (list nil
+                       (document-layout-box-start box)
+                       (document-layout-box-end box)
+                       box-x box-y
+                       (document-layout-box-width box)
+                       height nil
+                       (document-layout-box-text box)
+                       (render-context-link context))
+                 text-boxes)))
+        (:object
+         (render-inline-object (document-layout-box-object box)
+                               stream
+                               (document-layout-box-x box)
+                               (+ (document-layout-box-y box)
+                                  (document-layout-box-ascent box))
+                               (document-layout-box-ascent box)))
+        (:block (push box block-boxes))))
+    (values (document-layout-width layout)
+            (document-layout-height layout)
+            (nreverse block-boxes)
+            (nreverse text-boxes))))

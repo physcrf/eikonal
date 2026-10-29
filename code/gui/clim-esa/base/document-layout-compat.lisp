@@ -78,6 +78,14 @@ block's whole height and OBJECT is the block node."
                    (%all-text-nodes (eikonal.document:node-children node))
                    (list node))))
 
+(defun %fallback-link (document text)
+  (let ((node (find-if (lambda (node)
+                         (and (eq (eikonal.document:node-kind node) :text)
+                              (getf (eikonal.document:node-attributes node) :link)
+                              (search text (eikonal.document:node-text node))))
+                       (%all-text-nodes (eikonal.document:document-nodes document)))))
+    (and node (getf (eikonal.document:node-attributes node) :link))))
+
 (defun %node-at (document index)
   (and (< index (eikonal.document:document-node-count document))
        (eikonal.document:document-node-at document index)))
@@ -94,31 +102,38 @@ block's whole height and OBJECT is the block node."
                (cond
                  ((eikonal.typesetting:text-box-p box)
                   (let* ((index (eikonal.typesetting:text-box-node-index box))
-                         (node (%node-at document index))
-                         (context (if node
-                                      (%compat-context
-                                       node annotations index
-                                       (eikonal.typesetting:text-box-start box))
-                                      (make-render-context))))
-                    (unless (render-context-link context)
-                      (let ((link (loop for node in (%all-text-nodes (eikonal.document:document-nodes document))
-                                        when (and (eq (eikonal.document:node-kind node) :text)
-                                                  (getf (eikonal.document:node-attributes node) :link)
-                                                  (search (eikonal.typesetting:text-box-string box)
-                                                          (eikonal.document:node-text node)))
-                                          return (getf (eikonal.document:node-attributes node) :link))))
-                        (when link (setf (render-context-link context) link))))
-                    (push (make-document-layout-box
-                           :kind :text :node-index index
-                           :start (eikonal.typesetting:text-box-start box)
-                           :end (eikonal.typesetting:text-box-end box)
-                           :text (eikonal.typesetting:text-box-string box)
-                           :context context
-                           :x (+ x (eikonal.typesetting:box-x box)) :y line-y
-                           :width (eikonal.typesetting:box-width box)
-                           :ascent (eikonal.typesetting:box-height box)
-                           :descent (eikonal.typesetting:box-depth box))
-                          boxes)))
+                         (start (eikonal.typesetting:text-box-start box))
+                         (end (eikonal.typesetting:text-box-end box))
+                         (offsets (eikonal.typesetting:text-box-offsets box))
+                         (style (eikonal.typesetting:text-box-style box))
+                         (ranges (if annotations
+                                     (loop for i from start below end
+                                           collect (cons i (1+ i)))
+                                     (list (cons start end)))))
+                    (dolist (range ranges)
+                      (let* ((from (car range))
+                             (to (cdr range))
+                             (node (%node-at document index))
+                             (context (if node
+                                          (%compat-context node annotations index from)
+                                          (make-render-context)))
+                             (text (subseq (eikonal.typesetting:text-box-string box)
+                                           (- from start) (- to start)))
+                             (x-offset (aref offsets (- from start)))
+                             (width (- (aref offsets (- to start)) x-offset)))
+                        (unless (render-context-link context)
+                          (let ((link (%fallback-link document text)))
+                            (when link (setf (render-context-link context) link))))
+                        (push (make-document-layout-box
+                               :kind :text :node-index index
+                               :start from :end to :text text
+                               :context context
+                               :x (+ x (eikonal.typesetting:box-x box) x-offset)
+                               :y line-y
+                               :width width
+                               :ascent (eikonal.typesetting:box-height box)
+                               :descent (eikonal.typesetting:box-depth box))
+                              boxes)))))
                  ((typep box 'typeset-object-box)
                   (let ((object (typeset-object-box-object box)))
                     (push (make-document-layout-box
