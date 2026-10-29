@@ -144,7 +144,8 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 ### 提交
 
 - `82e6a67`（默认 T、可编辑 surface、宽对象断行修复、增量审计）；
-- `032b3de`（parity 改冻结 fixture）；文档随本次提交。
+- `032b3de`（parity 改冻结 fixture）；
+- `5a0475d`（typeset 对象命中、折行审计适配）；文档随本次提交。
 
 ### 未完成（下一步）
 
@@ -157,5 +158,6 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 
 ### 已知边界
 
-- `typeset-object-box` 仍没有 node-index，只读对象点击返回 NIL；T5c/T9a 接。
+- `typeset-object-box` 仍没有自己的 node-index；命中时按对象身份回查 document 节点
+  （工作但 O(文档节点)），T9a 再给盒加槽。
 - 删除旧 layout 前，旧聊天窗格（T8）仍可能引用；先确认引用再删。
