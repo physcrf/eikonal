@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-10-29（T1/T2 完成；T3 待做）。
 > 2026-10-29。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：eikonal `3e4879b`、eikonal.math `976c025`、eikonal.markdown `475916c`、
+> 代码基线：eikonal `58aeb4a`、eikonal.math `976c025`、eikonal.markdown `475916c`、
 > eikonal.clim `320c25f`、eikonal.harness `f3d8df1`。
 
 ## 0. 一句话

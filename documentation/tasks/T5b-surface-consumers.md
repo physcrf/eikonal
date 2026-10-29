@@ -141,7 +141,10 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - **旧 layout 重排已删除**：`layout-document` 改为 typeset 兼容层，旧
   `%layout-*` 状态机/chunk 折行删除；`check-document-layout` 17 项、
   surface 57、window 34、editor-window 15 全部通过。
-- `draw-document` 仍暂留旧实现（聊天/kill-ring 的块绘制还依赖它）；这是下一步。
+- `draw-document` 已切 typeset：旧 `%run-breakpoints` / `%flush-document-line` /
+  `%render-context-at` 与 `*document-layout-*` 侧信道删除；聊天/kill-ring/
+  document-window/render-nodes 全过。
+- 兼容层在块内按注解端点切 text-box，补回 `:ink` / `:background-ink`。
 - `check-typesetting-parity` 改为**冻结 fixture**（固定度量 + 已知文本），不再调用
   旧 `layout-document`；6 项、0 失败。
 - 全量 `make audit`：78 个审计、0 失败；`make check` 55 项 typesetting + 21 项结构。
@@ -153,14 +156,13 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - `5a0475d`（typeset 对象命中、折行审计适配）；
 - `71870d4`（layout-document 改 typeset 兼容层，删旧重排）；
 - `3e4879b`（旧 `document-layout.lisp` 删除，改名 `document-layout-compat.lisp`）；
-  文档随本次提交。
+- `58aeb4a`（draw-document 切 typeset，删旧绘制侧信道）；文档随本次提交。
 
 ### 未完成（下一步）
 
 - `base/document-layout.lisp` 已删除，兼容层在 `document-layout-compat.lisp`；
-  仍需删除 `renderer.lisp` 的
-  `draw-document` / `%flush-document-line` / `%run-breakpoints` /
-  `*document-layout-*` 侧信道。
+  `renderer.lisp` 的旧 `draw-document` / `%run-breakpoints` /
+  `%flush-document-line` / `%render-context-at` / `*document-layout-*` 已删除。
 - 消费者迁移：document-editor / isearch / 聊天 caret/selection / 补全浮层；旧审计
   从“显式回退”改成新 API。
 - D1=A 的 `C-c C-r` 只读源码视图接线。

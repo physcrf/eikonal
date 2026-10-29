@@ -13,7 +13,9 @@
 - 新审计 `check-layout-incremental`（7 项）：改最后一行只重排该段、滚动不重排、
   视口 `boxes-in` 只返回视口盒；`check-typesetting-parity` 改为冻结 fixture；
   全量审计 78 个、0 失败。
-- 旧 `layout-document`/`draw-document` 与消费者迁移尚未删除，见
+- 旧 `layout-document` 重排已删，改为 `document-layout-compat`；`draw-document`
+  已切 typeset，旧 `%run-breakpoints`/`%flush-document-line`/侧信道删除。
+- 仍待 D1 的只读源码视图与最后消费者迁移，见
   [tasks/T5b-surface-consumers.md](documentation/tasks/T5b-surface-consumers.md)。
 
 ## 2026-10-29 — document-first T5a 只读 typeset surface
