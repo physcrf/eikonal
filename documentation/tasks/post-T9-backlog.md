@@ -89,7 +89,7 @@ T1–T9 完全不碰这条线；现状只有"懒解码 + FIFO(32) + 占位"。
 
 | 编号 | 缺口 | 来源 | 估计 |
 | --- | --- | --- | --- |
-| I1 | P0 默认可用：懒加载 bitmaps、显式 `:format`、魔数 sniff、占位写原因 | image.md §4 P0 | 0.5–1 轮 |
+| I1 | **已完成**（`eikonal.image` `f2f2108`）：懒加载 bitmaps、显式 `:format`、文件头 sniff、占位写原因；测试 25+16 项 | image.md §4 P0 | 已完成 |
 | I2 | P1 正确性与资源：归一化 8-bit RGBA、大小/像素上限、共享 LRU 缓存 | image.md §4 P1 | 1 轮 |
 | I3 | P2 尺寸与入口：`width`/`max-width`、`M-x insert-image`、后缀查看器、alt 进 undo | image.md §4 P2 | 1 轮 |
 | I4 | P3 SVG 后端：`rsvg-convert`、超时/上限、缓存键 | image.md §4 P3 | 1–2 轮 |
