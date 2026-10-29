@@ -104,3 +104,30 @@ line view 仍可编辑。
 ## 结果
 
 > 完成后由本窗口填写：删除清单、净删行数、审计结果、仍保留的兼容层及原因。
+
+## 结果（进行中，2026-10-31）
+
+### 当前阻断关系（删除前必须解）
+
+| 旧实现 | 当前调用方 | 解耦动作 |
+| --- | --- | --- |
+| `view/fundamental/view.lisp`（2009 行） | `base/mode.lisp` 的 `make-view` 仍对 mode 创建 `fundamental-syntax:view` | mode 的默认 view 改到 surface/无 view；再删组件 |
+| `code/syntax/fundamental/`（analyzer/view） | `base/eikonal.editor.base.asd` 依赖；API 仍 import `draw-document` 等 | 先删依赖与 import，再删系统 |
+| `chat-transcript-view.lisp`（1462 行） | `chat.lisp` 的旧 buffer pane fallback；`check-chat-transcript-pane` 仍测它 | surface 默认开后删 fallback，审计改成 surface-only |
+| `draw-document`（renderer.lisp 248） | `document-window.lisp`、`document-surface.lisp` 仍在用 | 两处改 `paint-typeset-layout`，再删 compat draw |
+| `display-lines` | `view/fundamental/packages.lisp` 导出 | 随 fundamental view 一起删 |
+
+### 已确认
+
+- D1=A：line view 只读源码视图，fundamental view/syntax 可删。
+- T7 白名单只剩 T8 聊天直写 + `undo`/`document-adapter` 后端。
+- 直接 `git rm` 旧栈会先破坏 `mode.lisp`、`document-window.lisp`、聊天 fallback，
+  不能一次性删除。
+
+### 下一步
+
+1. 把 `document-window` / `document-surface` 的 `draw-document` 调用换成 typeset
+   paint，消掉 renderer 残骸依赖；
+2. 把 `mode.lisp` 的默认 view 创建从 `fundamental-syntax:view` 摘掉；
+3. 删 `chat-transcript-view.lisp` 与旧聊天 fallback，审计改 surface-only；
+4. 最后删 fundamental view/syntax 组件和旧导出。
