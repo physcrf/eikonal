@@ -126,8 +126,21 @@ line view 仍可编辑。
 
 ### 下一步
 
+> 2026-10-30：draw 回退删除已尝试并回退，先修 `document-window` 的 content-height
+> 更新，再重做第 1 步。
+
 1. 把 `document-window` / `document-surface` 的 `draw-document` 调用换成 typeset
    paint，消掉 renderer 残骸依赖；
 2. 把 `mode.lisp` 的默认 view 创建从 `fundamental-syntax:view` 摘掉；
 3. 删 `chat-transcript-view.lisp` 与旧聊天 fallback，审计改 surface-only；
 4. 最后删 fundamental view/syntax 组件和旧导出。
+
+### 2026-10-30 尝试记录
+
+- 尝试删除 `document-window` / `document-surface` 的 `draw-document` 回退，只留
+  `paint-typeset-layout`。
+- `check-document-window` 回归失败：`wait-until` 读取 content-height 时
+  `seconds`/height 路径出现 `NIL`，窗口内容高度未在超时内出现。
+- 变更已回退（`dea52ae`），全量 80 审计恢复 0 失败。
+- 结论：先查清 `document-window` display function 在纯 paint 路径下为什么不更新
+  content-height，再删回退；不能直接删。
