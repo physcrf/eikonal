@@ -207,6 +207,10 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 验收见 [archive/remaining-work.md](archive/remaining-work.md)、
 [releases/0.1.0.md](releases/0.1.0.md)、[releases/0.1.1.md](releases/0.1.1.md)。
 
+2026-10-30 发布就绪复核：`make check` / `make audit`（80）/ `make packages` /
+`make workspace` / `./dev/build-package-archive.sh` 全部通过；0.2.0 只差版本号/标签
+与 T8 的两处旧栈删除。
+
 当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5c、T9a、T9b 已完成。
 T6 交互/IME/搜索审计全过；chat/annotated 布局性能未达 T1 基线，作为性能例外转
