@@ -15,7 +15,9 @@
   全量审计 78 个、0 失败。
 - 旧 `layout-document` 重排已删，改为 `document-layout-compat`；`draw-document`
   已切 typeset，旧 `%run-breakpoints`/`%flush-document-line`/侧信道删除。
-- 仍待 D1 的只读源码视图与最后消费者迁移，见
+- 文件 buffer 的 line view 已改只读源码快照，`C-x C-v` 从源码恢复原 surface；
+  内存 buffer 仍暂回原 buffer，留给 T7。
+- 仍待最后消费者迁移，见
   [tasks/T5b-surface-consumers.md](documentation/tasks/T5b-surface-consumers.md)。
 
 ## 2026-10-29 — document-first T5a 只读 typeset surface

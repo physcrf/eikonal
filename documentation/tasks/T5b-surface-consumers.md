@@ -156,7 +156,8 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - `5a0475d`（typeset 对象命中、折行审计适配）；
 - `71870d4`（layout-document 改 typeset 兼容层，删旧重排）；
 - `3e4879b`（旧 `document-layout.lisp` 删除，改名 `document-layout-compat.lisp`）；
-- `58aeb4a`（draw-document 切 typeset，删旧绘制侧信道）；文档随本次提交。
+- `58aeb4a`（draw-document 切 typeset，删旧绘制侧信道）；
+- `34896af`（文件 buffer 的 line view 改只读源码视图）；文档随本次提交。
 
 ### 未完成（下一步）
 
@@ -165,7 +166,8 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
   `%flush-document-line` / `%render-context-at` / `*document-layout-*` 已删除。
 - 消费者迁移：document-editor / isearch / 聊天 caret/selection / 补全浮层；旧审计
   从“显式回退”改成新 API。
-- D1=A 的 `C-c C-r` 只读源码视图接线。
+- D1=A 的只读源码视图：文件 buffer 已完成（只读快照 + C-x C-v 恢复原
+  surface）；**内存 buffer 仍暂回原可编辑 buffer**，留给 T7 统一切。
 - 主编辑区 `check-main-surface` 已通过（74 项），但它还保留 line view 切换。
 
 ### 已知边界
