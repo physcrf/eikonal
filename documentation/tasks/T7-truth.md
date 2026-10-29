@@ -154,7 +154,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t7 make audit
 > 完成后由本窗口填写：迁移的命令、undo 行为、审计结果、遗留命令与原因、给 T8 的
 > 删除清单确认。
 
-## 结果（进行中，2026-10-31）
+## 结果（2026-10-31 完成，T8 白名单除外）
 
 ### 已完成
 
@@ -174,12 +174,18 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t7 make audit
 - `delete-table` 的 DELETE 全部走 `delete-document-range`，去掉表达式直写回退；
 - 白名单 6 → 3；`check-command-layer` 37、`check-modes` 60、`check-kill-ring` 76 全过。
 
-### 未完成
+### undo / 注解
 
-- 删除 line-view `delete-table` 内容写并收缩白名单；
-- undo/redo 统一；
-- 注解单向写入；
-- mode 能力边界逐入口。
+- `check-undo` 63 项、0 失败：text/markdown/eikon 三档撤销/重做、跨窗格本地栈；
+- 注解写入：`add-decoration` 仍是 buffer 后端的注解存储（rich-text 对象插入、
+  isearch transient、package-menu 渲染走这里）；显示只读 document 注解（T5b），
+  不再有第二套显示注解。
+- 唯一剩余白名单是 T8 要删的 `chat-commands.lisp` 旧聊天窗格直写。
+
+### 未完成（T8）
+
+- 旧聊天窗格删除后，白名单缩到 2 项（undo/document-adapter 后端内部）。
+- mode 能力边界逐入口检查作为 T8 删除前的回归审计，不新增功能。
 
 ### 提交
 
