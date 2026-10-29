@@ -48,200 +48,117 @@ block's whole height and OBJECT is the block node."
             (document-layout-width object)
             (document-layout-height object))))
 
-(defun %layout-space-char-p (character)
-  (member character '(#\Space #\Tab) :test #'char=))
+(defun %compat-context (node annotations index offset)
+  (let* ((position (eikonal.document:make-document-position index offset))
+         (attributes (eikonal.document:annotation-attributes-at
+                      annotations position)))
+    (make-render-context
+     :text-style (or (getf attributes :text-style)
+                     (getf (eikonal.document:node-attributes node) :text-style))
+     :ink (or (getf attributes :ink)
+              (getf (eikonal.document:node-attributes node) :ink)
+              (and (or (getf attributes :link)
+                       (getf (eikonal.document:node-attributes node) :link))
+                   (link-ink)))
+     :background-ink (or (getf attributes :background-ink)
+                         (getf (eikonal.document:node-attributes node)
+                               :background-ink))
+     :presentation (or (getf attributes :presentation)
+                       (getf (eikonal.document:node-attributes node)
+                             :presentation))
+     :link (or (getf attributes :link)
+               (getf (eikonal.document:node-attributes node) :link))
+     :strikethrough (or (getf attributes :strikethrough)
+                        (getf (eikonal.document:node-attributes node)
+                              :strikethrough)))))
 
-(defun %layout-chunks (text)
-  "Split TEXT into (chunk . offset) by words plus trailing whitespace."
-  (let ((result '())
-        (length (length text)))
-    (loop with start = 0
-          while (< start length)
-          do (let* ((word-end (or (position-if #'%layout-space-char-p text
-                                                :start start)
-                                   length))
-                    (chunk-end (if (< word-end length)
-                                   (or (position-if-not
-                                        #'%layout-space-char-p text
-                                        :start word-end)
-                                       length)
-                                   length)))
-               (push (cons (subseq text start chunk-end) start) result)
-               (setf start chunk-end)))
-    (nreverse result)))
+(defun %node-at (document index)
+  (and (< index (eikonal.document:document-node-count document))
+       (eikonal.document:document-node-at document index)))
 
-(defstruct (layout-state
-             (:constructor make-layout-state
-                 (&key stream x width default-height)))
-  stream x width default-height
-  (boxes '())
-  (line-items '())
-  (line-width 0)
-  (line-top 0)
-  (max-width 0))
-
-(defun %layout-flush-line (state)
-  "Place the current line of STATE; update its top/width."
-  (let ((items (layout-state-line-items state))
-        (ascent 0)
-        (descent 0)
-        (width 0))
-    (dolist (item items)
-      (destructuring-bind (kind payload context item-width item-ascent
-                           item-descent node-index start end)
-          item
-        (declare (ignore kind payload context node-index start end))
-        (setf ascent (max ascent item-ascent)
-              descent (max descent item-descent)
-              width (+ width item-width))))
-    (when (null items)
-      (setf ascent (layout-state-default-height state)))
-    (let ((baseline (+ (layout-state-line-top state) ascent))
-          (cursor-x (layout-state-x state)))
-      (dolist (item (reverse items))
-        (destructuring-bind (kind payload context item-width item-ascent
-                             item-descent node-index start end)
-            item
-          (push (if (eq kind :text)
-                    (make-document-layout-box
-                     :kind :text :node-index node-index
-                     :start start :end end :text payload :context context
-                     :x cursor-x :y (- baseline item-ascent)
-                     :width item-width :ascent item-ascent
-                     :descent item-descent)
-                    (make-document-layout-box
-                     :kind :object :node-index node-index :object payload
-                     :x cursor-x :y (- baseline item-ascent)
-                     :width item-width :ascent item-ascent
-                     :descent item-descent))
-                (layout-state-boxes state))
-          (incf cursor-x item-width))))
-    (setf (layout-state-max-width state)
-          (max (layout-state-max-width state) width)
-          (layout-state-line-top state) (+ (layout-state-line-top state)
-                                           ascent descent)
-          (layout-state-line-items state) '()
-          (layout-state-line-width state) 0)))
-
-(defun %layout-push-item (state kind payload context width ascent descent
-                          node-index start end)
-  (push (list kind payload context width ascent descent node-index start end)
-        (layout-state-line-items state))
-  (incf (layout-state-line-width state) width))
-
-(defun %layout-push-chunk (state chunk offset context node-index start)
-  "Push one word/space CHUNK, wrapping or splitting by character if needed."
-  (let* ((stream (layout-state-stream state))
-         (width (layout-state-width state))
-         (style (render-context-text-style context))
-         (absolute-start (+ start offset))
-         (chunk-width (nth-value 0 (text-render-metrics chunk stream style))))
-    (cond
-      ((or (null width) (<= (+ (layout-state-line-width state) chunk-width) width))
-       (multiple-value-bind (item-width item-ascent item-descent)
-           (text-render-metrics chunk stream style)
-         (%layout-push-item state :text chunk context item-width item-ascent
-                            item-descent node-index absolute-start
-                            (+ absolute-start (length chunk)))))
-      ((and (layout-state-line-items state)
-            (plusp (layout-state-line-width state)))
-       (%layout-flush-line state)
-       (%layout-push-chunk state chunk offset context node-index start))
-      (t
-       (loop for i from 0 below (length chunk)
-             for character = (char chunk i)
-             for piece = (string character)
-             do (let ((piece-width (nth-value
-                                    0 (text-render-metrics piece stream style))))
-                  (when (and (layout-state-line-items state)
-                             (> (+ (layout-state-line-width state) piece-width)
-                                width))
-                    (%layout-flush-line state))
-                  (multiple-value-bind (item-width item-ascent item-descent)
-                      (text-render-metrics piece stream style)
-                    (%layout-push-item state :text piece context item-width
-                                       item-ascent item-descent node-index
-                                       (+ absolute-start i)
-                                       (+ absolute-start i 1)))))))))
-
-(defun %layout-push-text (state text context node-index start end)
-  "Push a whole annotation segment TEXT, wrapping it by word when needed."
-  (let* ((stream (layout-state-stream state))
-         (width (layout-state-width state))
-         (style (render-context-text-style context))
-         (text-width (nth-value 0 (text-render-metrics text stream style))))
-    (if (or (null width)
-            (<= (+ (layout-state-line-width state) text-width) width))
-        (multiple-value-bind (item-width item-ascent item-descent)
-            (text-render-metrics text stream style)
-          (%layout-push-item state :text text context item-width item-ascent
-                             item-descent node-index start end))
-        (dolist (chunk (%layout-chunks text))
-          (%layout-push-chunk state (car chunk) (cdr chunk) context
-                              node-index start)))))
-
-(defun layout-document (document stream &key (x 0) (y 0)
-                                          annotations width)
-  "Measure DOCUMENT for WIDTH; answer a DOCUMENT-LAYOUT.
-
-The node walk matches DRAW-DOCUMENT: text runs are split at annotation
-endpoints, text wraps by word (then by character), inline objects move to the
-next line when they do not fit, LINE-BREAK flushes a line, and a block takes one
-box and closes the current line.  Nothing is drawn; STREAM is only asked for
-font metrics."
+(defun layout-document (document stream &key (x 0) (y 0) annotations width)
+  "旧 API 的形状；几何来自 eikonal.typesetting（T5b 删掉旧重排）。"
   (let* ((annotations (or annotations
                           (eikonal.document:document-annotations document)))
-         (default-style (eikonal.clim:medium-text-style stream))
-         (state (make-layout-state
-                 :stream stream :x x :width width
-                 :default-height (eikonal.clim:text-style-height
-                                  default-style stream))))
-    (setf (layout-state-line-top state) y)
-    (loop for node in (eikonal.document:document-nodes document)
-          for index from 0
-          do (case (eikonal.document:node-kind node)
-               (:text
-                (let* ((text (eikonal.document:node-text node))
-                       (breakpoints (%run-breakpoints node index annotations)))
-                  (loop for (start end) on breakpoints
-                        while end
-                        do (let* ((segment (subseq text start end))
-                                  (context (%render-context-at
-                                            node index start annotations)))
-                             (%layout-push-text state segment context
-                                                index start end)))))
-               (:line-break
-                (%layout-flush-line state))
-               (:inline-object
-                (let ((object (eikonal.document:node-object node)))
-                  (multiple-value-bind (object-width object-ascent object-descent)
-                      (inline-object-metrics object stream)
-                    (when (and width (layout-state-line-items state)
-                               (> (+ (layout-state-line-width state) object-width)
-                                  width))
-                      (%layout-flush-line state))
-                    (%layout-push-item state :object object nil object-width
-                                       object-ascent object-descent index 0 0))))
-               (:block
-                (when (layout-state-line-items state)
-                  (%layout-flush-line state))
-                (let ((context (%render-context-at node index 0 annotations)))
-                  (multiple-value-bind (block-width block-height block-descent)
-                      (node-metrics node stream context)
-                    (declare (ignore block-descent))
+         (metrics (make-clim-metrics stream))
+         (typeset (eikonal.typesetting:typeset-document
+                   document metrics :width (or width 1000000)))
+         (boxes '()))
+    (labels ((convert (box line-y)
+               (cond
+                 ((eikonal.typesetting:text-box-p box)
+                  (let* ((index (eikonal.typesetting:text-box-node-index box))
+                         (node (%node-at document index))
+                         (context (if node
+                                      (%compat-context
+                                       node annotations index
+                                       (eikonal.typesetting:text-box-start box))
+                                      (make-render-context))))
+                    (unless (render-context-link context)
+                      (let ((link (loop for node in (eikonal.document:document-nodes document)
+                                        when (and (eq (eikonal.document:node-kind node) :text)
+                                                  (getf (eikonal.document:node-attributes node) :link)
+                                                  (search (eikonal.typesetting:text-box-string box)
+                                                          (eikonal.document:node-text node)))
+                                          return (getf (eikonal.document:node-attributes node) :link))))
+                        (when link (setf (render-context-link context) link))))
                     (push (make-document-layout-box
-                           :kind :block :node-index index :object node
-                           :x x :y (layout-state-line-top state)
-                           :width block-width :ascent block-height :descent 0)
-                          (layout-state-boxes state))
-                    (setf (layout-state-max-width state)
-                          (max (layout-state-max-width state) block-width))
-                    (incf (layout-state-line-top state) block-height))))))
-    (%layout-flush-line state)
+                           :kind :text :node-index index
+                           :start (eikonal.typesetting:text-box-start box)
+                           :end (eikonal.typesetting:text-box-end box)
+                           :text (eikonal.typesetting:text-box-string box)
+                           :context context
+                           :x (+ x (eikonal.typesetting:box-x box)) :y line-y
+                           :width (eikonal.typesetting:box-width box)
+                           :ascent (eikonal.typesetting:box-height box)
+                           :descent (eikonal.typesetting:box-depth box))
+                          boxes)))
+                 ((typep box 'typeset-object-box)
+                  (let ((object (typeset-object-box-object box)))
+                    (push (make-document-layout-box
+                           :kind :object
+                           :node-index (or (position object
+                                                     (eikonal.document:document-nodes document)
+                                                     :key (lambda (node)
+                                                            (and (eq (eikonal.document:node-kind node)
+                                                                     :inline-object)
+                                                                 (eikonal.document:node-object node)))
+                                                     :test #'eq)
+                                           0)
+                           :object object
+                           :x (+ x (eikonal.typesetting:box-x box)) :y line-y
+                           :width (eikonal.typesetting:box-width box)
+                           :ascent (eikonal.typesetting:box-height box)
+                           :descent (eikonal.typesetting:box-depth box))
+                          boxes)))
+                 ((eikonal.typesetting:vbox-p box)
+                  (push (make-document-layout-box
+                         :kind :block
+                         :x (+ x (eikonal.typesetting:box-x box)) :y line-y
+                         :width (eikonal.typesetting:box-width box)
+                         :ascent (eikonal.typesetting:box-height box)
+                         :descent (eikonal.typesetting:box-depth box))
+                        boxes)
+                  (dolist (child (eikonal.typesetting:vbox-children box))
+                    (dolist (child-box (eikonal.typesetting:line-box-boxes child))
+                      (convert child-box
+                               (+ line-y (eikonal.typesetting:line-box-y child))))))
+                 (t
+                  (push (make-document-layout-box
+                         :kind :block
+                         :x (+ x (eikonal.typesetting:box-x box)) :y line-y
+                         :width (eikonal.typesetting:box-width box)
+                         :ascent (eikonal.typesetting:box-height box)
+                         :descent (eikonal.typesetting:box-depth box))
+                        boxes)))))
+      (loop for line across (eikonal.typesetting:layout-lines typeset)
+            for line-y = (+ y (eikonal.typesetting:line-box-y line))
+            do (dolist (box (eikonal.typesetting:line-box-boxes line))
+                 (convert box line-y))))
     (make-document-layout
-     :boxes (nreverse (layout-state-boxes state))
-     :width (layout-state-max-width state)
-     :height (- (layout-state-line-top state) y)
+     :boxes (nreverse boxes)
+     :width (eikonal.typesetting:layout-width typeset)
+     :height (eikonal.typesetting:layout-height typeset)
      :node-count (eikonal.document:document-node-count document))))
 
 (defun %layout-text-offset (box x stream)
