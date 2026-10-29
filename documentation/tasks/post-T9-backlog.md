@@ -50,8 +50,8 @@ T8 删完旧栈、T9b 合入后**先做这一波，不要立刻开新功能**。
 | 编号 | 缺口 | 来源 | 估计 |
 | --- | --- | --- | --- |
 | C1 | **已完成**（2026-10-30）：`check-layout-perf` 8 项进 `make audit`；旧 `layout-bench` 删除 | 规划 §3.7；T1 bench | 已完成 |
-| C2 | parity 退场：旧实现删除后 shadow 对照不可用，改成"冻结 fixture + 随机编辑 property"常态化 | 规划 §3.7；T4/T5b 已有雏形 | 0.5 轮 |
-| C3 | 行索引仍每次同步重建前缀和（O(行数)）；Fenwick 只在实测需要时上 | tasks/README §7.3 | 0.5 轮（含实测） |
+| C2 | **已完成**：冻结 fixture（`check-typesetting-parity`）+ 随机编辑 property（`typesetting/test/incremental.lisp` 的 `random-edits-match-fresh`）都在门禁里；旧实现不再参与对照 | 规划 §3.7 | 已完成 |
+| C3 | **已实测，暂不需要**：20k 行改一行 17ms（阈值 400ms），前缀和重建不是瓶颈；Fenwick 留到 10 万行级再评估 | tasks/README §7.3 | 已完成 |
 | C4 | 文档/版本收口：`status.md` 矩阵、`CHANGELOG.md`、规划阶段状态、`releases/0.2.0.md`、六包 `:api-version` 对齐 | tasks/README §8；T9a | 0.5 轮 |
 | C5 | 兼容层清单：`inline-object-metrics` 保留期、`eikonal.api` 旧入口、`C-c C-r` 新语义（D1=A） | T9a；D1 | 0.5 轮 |
 | C6 | 发布清单固定：四套门禁 + `dev/build-package-archive.sh` + 归档安装；无 CI 是刻意的 | tasks/README §5/§8 | 0.5 轮 |
