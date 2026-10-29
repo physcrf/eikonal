@@ -13,7 +13,7 @@
 | [chat-transcript-design.md](chat-transcript-design.md) | 聊天窗格迁移设计稿（2026-10-25 归档，实装已偏离） | 现行聊天见 [../chat.md](../chat.md) |
 | [second-climacs-book/](second-climacs-book/README.md) | Second-Climacs 上游手册源码（LaTeX）与构建说明 | 查上游的缓冲区/ESA 设计；不是当前架构 |
 | [../reference/papers/](../reference/papers) | 增量解析论文（只读参考，不参与构建） | 查增量重绘/解析的来源 |
-| [../releases/0.1.0.md](../releases/0.1.0.md) | 0.1.0 发布说明 | 发布内容与验收命令 |
+| [../releases/](../releases) | 0.1.0 / 0.1.1 发布说明 | 发布内容与验收命令 |
 
 ## 约定
 
