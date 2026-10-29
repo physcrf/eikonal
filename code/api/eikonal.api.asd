@@ -6,7 +6,8 @@
 (defsystem "eikonal.api"
   :license "BSD"
   :description "Stable package API for eikonal"
-  :depends-on ("eikonal.editor"
+  :depends-on ("eikonal.typesetting"
+               "eikonal.editor"
                "eikonal.theme"
                "eikonal.package")
   :components ((:file "packages")))

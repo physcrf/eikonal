@@ -429,6 +429,20 @@
                 #:load-package
                 #:unload-package)
 
+  (:import-from #:eikonal.typesetting
+                #:typeset-node
+                #:typeset-document
+                #:typeset-context
+                #:typeset-context-metrics
+                #:typeset-context-width
+                #:box #:make-box #:box-width #:box-height #:box-depth
+                #:text-box #:make-text-box #:text-box-string #:text-box-offsets
+                #:text-box-node-index #:text-box-start #:text-box-end
+                #:line-box #:line-box-boxes #:line-box-ascent #:line-box-descent
+                #:line-box-node-first #:line-box-node-last
+                #:hbox #:hbox-children #:vbox #:vbox-children
+                #:rule #:kern #:glue
+                #:layout #:layout-lines #:layout-width #:layout-height)
   (:export
    ;; 模式与文件类型
    #:define-mode
@@ -618,6 +632,41 @@
    ;; 行内对象与光标（v2）：对象插件实现 inline-object 协议所需的最小面。
    #:inline-object-p
    #:inline-object-metrics
+   ;; typeset v6：盒协议与客户端入口。
+   #:typeset-node
+   #:typeset-document
+   #:typeset-context
+   #:typeset-context-metrics
+   #:typeset-context-width
+   #:box
+   #:make-box
+   #:box-width
+   #:box-height
+   #:box-depth
+   #:text-box
+   #:make-text-box
+   #:text-box-string
+   #:text-box-offsets
+   #:text-box-node-index
+   #:text-box-start
+   #:text-box-end
+   #:line-box
+   #:line-box-boxes
+   #:line-box-ascent
+   #:line-box-descent
+   #:line-box-node-first
+   #:line-box-node-last
+   #:hbox
+   #:hbox-children
+   #:vbox
+   #:vbox-children
+   #:rule
+   #:kern
+   #:glue
+   #:layout
+   #:layout-lines
+   #:layout-width
+   #:layout-height
    #:inline-object-click
    #:inline-object-insert-character
    #:inline-object-delete

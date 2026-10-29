@@ -25,6 +25,7 @@
    #:advances-for-string
    ;; 引擎
    #:typeset-document #:typeset-node #:typeset-paragraph
+   #:typeset-context #:typeset-context-metrics #:typeset-context-width
    #:layout-invalidate #:layout-invalidate-all
    #:layout-cache-clear
    ;; 查询
