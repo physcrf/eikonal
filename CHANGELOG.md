@@ -10,6 +10,8 @@
   （`%clone-line` 调整盒 x，不改盒宽/字符）；顶部段落与块内段落都按段处理。
 - 默认 NIL，surface 行为不变；缓存键包含该开关。
 - 测试 2 组（对齐行右缘、保字、默认关闭），typesetting 72 → 78 项。
+- surface 暴露 `*document-surface-line-break*`（:greedy/:optimal）与
+  `*document-surface-justify-p*`，切换会重排；默认仍是贪心、不对齐。
 
 ## 2026-10-30 — typeset：可选最优断行（Knuth-Plass 风格）
 
