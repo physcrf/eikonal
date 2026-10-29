@@ -143,3 +143,10 @@ line view 仍可编辑。
 - `document-surface` 的旧路径审计仍显式设 NIL，因此 surface 的 `draw-document`
   回退保留；下一步先把该审计迁到 typeset，再删 surface 回退。
 - 全量 80 审计仍 0 失败。
+
+### 2026-10-30 surface 审计迁移尝试
+
+- 把 `check-document-surface` 的 typeset 开关打开并加布局/对象/点击坐标适配；
+- 文本点击通过，但对象点击后的 caret/选区仍有 4 项失败；
+- 迁移脚本已回退，`document-surface` 的旧 fallback 与旧审计暂时保留；
+- `make check` 仍 PASS；T8 下一步先修对象点击坐标，再切 surface 回退。
