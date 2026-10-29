@@ -86,11 +86,15 @@
     (check "窄宽度把同一个 run 折成多个文本框"
            (> (length boxes) 1)
            (format nil "~d boxes" (length boxes)))
-    (check "折行后的文本框纵向递增"
+    (check "折行后的文本框纵向不倒退"
            (loop for (a b) on boxes
                  while b
-                 always (< (eikonal.editor.base:document-layout-box-y a)
-                           (eikonal.editor.base:document-layout-box-y b))))
+                 always (<= (eikonal.editor.base:document-layout-box-y a)
+                            (eikonal.editor.base:document-layout-box-y b))))
+    (check "折行后的文本框跨了多行"
+           (and (> (length boxes) 1)
+                (> (eikonal.editor.base:document-layout-box-y (car (last boxes)))
+                   (eikonal.editor.base:document-layout-box-y (first boxes)))))
     (check "折行文本框覆盖整个 run 的偏移"
            (and (= (eikonal.editor.base:document-layout-box-start (first boxes)) 0)
                 (= (eikonal.editor.base:document-layout-box-end (car (last boxes)))

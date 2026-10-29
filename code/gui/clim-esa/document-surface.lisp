@@ -568,9 +568,41 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
        layout (- x +document-surface-inset+) y)
       (document-layout-position-at-pixel layout x y pane)))
 
-(defun document-surface-object-box-at-pixel (layout x y)
+(defun document-surface-object-box-at-pixel (layout x y &optional document)
   "LAYOUT 坐标 (X, Y) 下的对象框；返回 (values box object node-index)。"
   (when (eikonal.typesetting:layout-p layout)
+    (when document
+      (loop for line across (eikonal.typesetting:layout-lines layout)
+            for line-y = (eikonal.typesetting:line-box-y line)
+            do (dolist (box (eikonal.typesetting:line-box-boxes line))
+                 (when (typep box 'typeset-object-box)
+                   (let ((box-x (+ +document-surface-inset+
+                                  (eikonal.typesetting:box-x box))))
+                     (when (and (<= box-x x)
+                                (< x (+ box-x
+                                        (eikonal.typesetting:box-width box)))
+                                (<= line-y y)
+                                (< y (+ line-y
+                                        (eikonal.typesetting:box-height box)
+                                        (eikonal.typesetting:box-depth box))))
+                       (let* ((object (typeset-object-box-object box))
+                              (index (or (position
+                                          object
+                                          (eikonal.document:document-nodes document)
+                                          :key (lambda (node)
+                                                 (and (eq (eikonal.document:node-kind node)
+                                                          :inline-object)
+                                                      (eikonal.document:node-object node)))
+                                          :test #'eq)
+                                         0)))
+                         (return-from document-surface-object-box-at-pixel
+                           (values (make-document-layout-box
+                                    :kind :object :node-index index
+                                    :object object :x box-x :y line-y
+                                    :width (eikonal.typesetting:box-width box)
+                                    :ascent (eikonal.typesetting:box-height box)
+                                    :descent (eikonal.typesetting:box-depth box))
+                                   object index)))))))))
     (return-from document-surface-object-box-at-pixel nil))
   (let ((box (find-if
               (lambda (box)
@@ -631,7 +663,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
               (document-surface-refresh (eikonal.clim:pane-frame pane))
               (return-from document-surface-click t))))
         (multiple-value-bind (box object index)
-            (document-surface-object-box-at-pixel layout x content-y)
+            (document-surface-object-box-at-pixel layout x content-y document)
           (declare (ignore object))
           (if box
               (progn
