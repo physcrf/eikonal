@@ -23,6 +23,34 @@
     (:list (values 12.0 2.0 2.0 nil))
     (t (values 0.0 0.0 0.0 nil))))
 
+(defun %split-table-row (text)
+  "表格行优先按 | 切，其次按 Tab；去掉首尾空白。"
+  (let ((delimiter (if (find #\| text) #\| #\Tab)))
+    (mapcar (lambda (cell) (string-trim '(#\Space #\Tab #\Newline) cell))
+            (loop with start = 0
+                  for pos = (position delimiter text :start start)
+                  collect (subseq text start pos)
+                  while pos
+                  do (setf start (1+ pos))))))
+
+(defun %table-column-widths (paragraphs metrics)
+  "内容宽策略：每列取所有行里最宽单元格；只量文本，不建单元格盒。"
+  (let ((widths (make-array 0 :adjustable t :fill-pointer 0)))
+    (dolist (paragraph paragraphs)
+      (let ((text (with-output-to-string (out)
+                    (dolist (node paragraph)
+                      (when (eq (doc:node-kind node) :text)
+                        (write-string (doc:node-text node) out))))))
+        (when (plusp (length text))
+          (loop for cell in (%split-table-row text)
+                for index from 0
+                for cell-width = (nth-value 0 (measure-run metrics nil cell))
+                do (if (< index (length widths))
+                       (setf (aref widths index)
+                             (max (aref widths index) cell-width))
+                       (vector-push-extend cell-width widths))))))
+    (coerce widths 'vector)))
+
 (defmethod typeset-node ((node doc:block) context)
   "默认块：把子节点按段落排成 block-box；quote/code/list 带缩进与间距。"
   (let* ((paragraphs (%paragraphs (doc:node-children node)))
@@ -48,7 +76,11 @@
                       :block-kind (doc:node-block-kind node)
                       :padding 0 :indent indent
                       :spacing-before before :spacing-after after
-                      :background background))))
+                      :background background
+                      :columns (if (eq (doc:node-block-kind node) :table)
+                                   (%table-column-widths
+                                    paragraphs (typeset-context-metrics context))
+                                   #())))))
 
 (defvar *layouts* (make-hash-table :test #'eq :weakness :key :synchronized t)
   "document -> 最近一次 layout；弱键，document 回收后缓存跟着回收。")
