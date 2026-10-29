@@ -53,6 +53,25 @@
                    (eikonal.clim:space-requirement-width sr)
                    (eikonal.clim:space-requirement-height sr))))
 
+
+  ;; T5c：surface 窗格尺寸跟着 viewport，不按输出历史长高。
+  (let ((surface (make-instance 'eikonal.editor.base::chat-transcript-surface-pane
+                                  :display-function
+                                  'eikonal.editor.base:document-surface-display)))
+    (check "聊天 surface 能造出来" (not (null surface)))
+    (let ((sr (eikonal.clim:compose-space surface :width 560 :height 700)))
+      (check "聊天 surface 高度跟 viewport 走"
+             (and (= 700 (eikonal.clim:space-requirement-height sr))
+                  (= 700 (eikonal.clim:space-requirement-max-height sr)))
+             (format nil "height=~a" (eikonal.clim:space-requirement-height sr))))
+    (eikonal.clim:resize-sheet surface 560 700)
+    (multiple-value-bind (x y w h)
+        (eikonal.clim:bounding-rectangle* (eikonal.clim:sheet-region surface))
+      (check "聊天 surface region 原点钉在 (0,0)"
+             (and (zerop x) (zerop y) (= 560 w) (= 700 h))
+             (format nil "~a,~a ~a×~a" x y w h)))
+    (check "聊天 surface 是 document-surface-pane"
+           (typep surface 'eikonal.editor.base:document-surface-pane)))
   ;; document 模式的字符级命中/选区文本（显示层下一步接）。
   (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)

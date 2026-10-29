@@ -340,6 +340,27 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 它和独立聊天 document 窗口共用 document 投影；P5.1B/1C 之后它是主聊天面板的
 唯一转录视图。旧的自绘窗格只作为首次会话出现前的占位。"))
 
+(defmethod eikonal.clim:compose-space ((pane chat-transcript-surface-pane)
+                                       &key width height)
+  "聊天 surface 的尺寸跟着 viewport，而不是按输出历史长高。"
+  (multiple-value-bind (current-width current-height)
+      (eikonal.clim:bounding-rectangle-size pane)
+    (let* ((width (or width
+                      (and (realp current-width) (plusp current-width) current-width)
+                      *window-width*))
+           (height (or height
+                       (and (realp current-height) (plusp current-height) current-height)
+                       *chat-scroll-height*)))
+      (eikonal.clim:make-space-requirement
+       :width width :min-width 1 :max-width eikonal.clim:+fill+
+       :height height :min-height 1 :max-height height))))
+
+(defmethod eikonal.clim:resize-sheet ((pane chat-transcript-surface-pane)
+                                      width height)
+  "聊天 surface 的 region 钉在 (0,0)-(WIDTH,HEIGHT)。"
+  (setf (eikonal.clim:sheet-region pane)
+        (eikonal.clim:make-rectangle* 0 0 width height)))
+
 (defun chat-transcript-surface-document (frame)
   (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (and session (eikonal.chat:chat-session-document session))))
@@ -373,7 +394,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
             (frame-chat-transcript-surface-session frame) session)
       pane)))
 
-(defparameter *chat-transcript-surface-enabled* nil
+(defparameter *chat-transcript-surface-enabled* t
   "主聊天面板是否自动切到只读 document surface。
 
 0.1.0 的 surface 版会把旧窗格留在 scroller 的 viewport 里再叠一块 surface：
@@ -425,8 +446,10 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
       (return-from enable-chat-transcript-surface nil))
     (let ((surface (or pane (make-chat-transcript-surface frame))))
       (unless (frame-chat-transcript-surface-active-p frame)
-        (ignore-errors (eikonal.clim:sheet-disown-child scroller old))
-        (ignore-errors (eikonal.clim:sheet-adopt-child scroller surface))
+        (let ((parent (or (ignore-errors (eikonal.clim:sheet-parent old))
+                          scroller)))
+          (ignore-errors (eikonal.clim:sheet-disown-child parent old))
+          (ignore-errors (eikonal.clim:sheet-adopt-child parent surface)))
         (setf (frame-chat-transcript-surface-old-command-table frame)
               (eikonal.clim:frame-command-table frame)
               (eikonal.clim:frame-command-table frame)
