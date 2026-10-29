@@ -7,6 +7,15 @@
 > 状态表，也不复制能力矩阵。合入前由集成者决定是并入
 > [tasks/README.md](README.md) 还是另开 P8 段。
 >
+## 进度（2026-10-30）
+
+- **已完成**：C1–C6（收口）；I1–I4（图片 P0–P3：默认可用、上限/缓存、尺寸/insert-image/
+  image-open、SVG）；I5 的"聊天图片按会话锚点解析"；L1（`:line-break :optimal`）；
+  L2 的"两端对齐"；A7（聊天首帧）；T8 的 layout 兼容层删除与 L8 样式/注解。
+- **剩余大项**：T8 聊天旧窗格与 fundamental view 迁移；K1 公式节点写路径；
+  I5 异步解码/剪贴板；L2 连字符/CJK 间距；A1 dired（设计需先改：是否改用 document
+  surface，避免给待删的 fundamental view 添新依赖）；A4 LSP；K3 乱序 undo；P1/P2。
+
 > 缺口来源三类：
 >
 > - **(a) 显式排除**：[tasks/README.md](README.md) §8、[document-first-plan.md](../document-first-plan.md) §8；
