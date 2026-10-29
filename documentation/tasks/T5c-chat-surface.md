@@ -71,3 +71,28 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-main-surface.lisp
 - 不要在 T5c 删 `chat-transcript-view.lisp`；T8 才删。
 - 旧 caret 与 surface caret 可能同时存在；用一个开关选路径，不要双写。
 - 内容高度上限/超长会话仍按 T3/T5b 的增量布局；T5c 不重做 layout。
+
+## 结果（进行中，2026-10-30）
+
+### 已完成
+
+- `*chat-transcript-surface-enabled*` 默认 **T**。
+- `enable-chat-transcript-surface` 改为在旧窗格的 **parent** 上
+  `sheet-disown-child` / `sheet-adopt-child`，不再往 scroller 上叠第二块。
+- `chat-transcript-surface-pane` 新增 `compose-space` / `resize-sheet`：
+  - 高度/宽度跟 viewport；
+  - region 原点钉在 `(0,0)`。
+- `check-chat-transcript-pane` 扩到 **85 项、0 失败**，新增 surface 尺寸与类型检查；
+- `check-chat-document` 38、`check-main-surface` 79 全过；
+- 全量 `make audit` 78 个、0 失败。
+
+### 未完成
+
+- **跟底/手动滚动**尚未接到 surface：当前没有 `follow-bottom` 状态，用户上翻后新消息
+  不会停跟，`C-c C-f` 也没有 surface 分支。旧自绘窗格的 follow 仍在，但 surface
+  默认开后用户看到的是 surface。
+- 旧自绘窗格仍保留为 fallback，未删（T8）。
+
+### 提交
+
+- `6f81bca` 聊天 surface 默认开、viewport 换孩子、尺寸钉住
