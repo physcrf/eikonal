@@ -15,13 +15,24 @@
   (declare (ignore node context))
   (error "typeset-node 没有为这个行内对象提供盒。"))
 
+(defun %block-style (kind)
+  "块的基本排版参数：quote/code/list；未知的块不额外留白。"
+  (case kind
+    (:quote (values 12.0 4.0 4.0 nil))
+    (:code (values 8.0 4.0 4.0 :code))
+    (:list (values 12.0 2.0 2.0 nil))
+    (t (values 0.0 0.0 0.0 nil))))
+
 (defmethod typeset-node ((node doc:block) context)
-  "默认块：把子节点按段落排成 vbox；具体模式可特化。"
+  "默认块：把子节点按段落排成 block-box；quote/code/list 带缩进与间距。"
   (let* ((paragraphs (%paragraphs (doc:node-children node)))
          (lines '())
          (y 0.0)
          (width 0.0))
-    (dolist (paragraph paragraphs)
+    (multiple-value-bind (indent before after background)
+        (%block-style (doc:node-block-kind node))
+      (incf y (+ before indent))
+      (dolist (paragraph paragraphs)
       (dolist (line (typeset-paragraph
                      paragraph
                      (typeset-context-metrics context)
@@ -30,8 +41,14 @@
         (push (%clone-line line y) lines)
         (incf y (line-box-height line))
         (setf width (max width (line-box-width line)))))
-    (make-block-box :children (nreverse lines) :width width :height y :depth 0.0
-                    :block-kind (doc:node-block-kind node) :padding 0)))
+      (incf y (+ after indent))
+      (make-block-box :children (nreverse lines)
+                      :width (+ width indent indent)
+                      :height y :depth 0.0
+                      :block-kind (doc:node-block-kind node)
+                      :padding 0 :indent indent
+                      :spacing-before before :spacing-after after
+                      :background background))))
 
 (defvar *layouts* (make-hash-table :test #'eq :weakness :key :synchronized t)
   "document -> 最近一次 layout；弱键，document 回收后缓存跟着回收。")

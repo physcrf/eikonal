@@ -26,7 +26,12 @@
 (defstruct (block-box (:include vbox))
   "块盒：子行 + block-kind；padding 先留 0，表格/引用/代码由调用方特化。"
   (block-kind nil)
-  (padding 0 :type real))
+  (padding 0 :type real)
+  (indent 0 :type real)
+  (spacing-before 0 :type real)
+  (spacing-after 0 :type real)
+  (background nil)
+  (columns #() :type vector))
 
 (defun block-box-kind (box) (block-box-block-kind box))
 

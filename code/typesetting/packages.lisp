@@ -13,6 +13,8 @@
    #:hbox #:hbox-p #:make-hbox #:hbox-children
    #:vbox #:vbox-p #:make-vbox #:vbox-children
    #:block-box #:block-box-p #:make-block-box #:block-box-kind #:block-box-padding
+   #:block-box-indent #:block-box-spacing-before #:block-box-spacing-after
+   #:block-box-background #:block-box-columns
    #:glue #:glue-p #:make-glue #:glue-width #:glue-stretch #:glue-shrink
    #:kern #:kern-p #:make-kern #:kern-width
    #:rule #:rule-p #:make-rule #:rule-width #:rule-height #:rule-depth

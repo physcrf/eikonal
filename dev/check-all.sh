@@ -71,6 +71,8 @@ if [ "$full" = 1 ]; then
         --load check-typesetting-parity.lisp
     run_audit typesetting-pages sbcl --non-interactive \
         --load check-typesetting-pages.lisp
+    run_audit typesetting-blocks sbcl --non-interactive \
+        --load check-typesetting-blocks.lisp
     run_audit typeset-surface env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-typeset-surface.lisp
     run_audit layout-incremental env SDL_VIDEODRIVER=offscreen \

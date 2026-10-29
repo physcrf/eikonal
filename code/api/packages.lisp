@@ -444,6 +444,8 @@
                 #:rule #:kern #:glue
                 #:layout #:layout-lines #:layout-width #:layout-height
                 #:block-box #:block-box-kind #:block-box-padding
+                #:block-box-indent #:block-box-spacing-before
+                #:block-box-spacing-after #:block-box-background #:block-box-columns
                 #:paginate #:page #:page-start-line #:page-end-line
                 #:page-y0 #:page-y1)
   (:export
@@ -676,6 +678,11 @@
    #:block-box
    #:block-box-kind
    #:block-box-padding
+   #:block-box-indent
+   #:block-box-spacing-before
+   #:block-box-spacing-after
+   #:block-box-background
+   #:block-box-columns
    #:paginate
    #:page
    #:page-start-line
