@@ -171,7 +171,8 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t2 make audit
 ### 提交
 
 - `eikonal.math`：`8423d7b`（迁测试/工具/示例、ASDF 测试与归档修复）
-- 核心：本次提交（删除 `typesetting/`、引用与文档同步）
+- 核心：`1bfb333`（删除 `typesetting/`、审计/测试入口改指 math）、
+  `0fc44ed`（README/NOTICE/STYLE/MIGRATION/架构/状态与 T2 结果）
 
 ### 遗留
 
