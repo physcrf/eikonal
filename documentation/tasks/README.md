@@ -64,7 +64,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | [T7](T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6, D1 | 2–3 轮（A） | pending |
 | [T8](T8-remove-legacy.md) | P6 | 删除 analyzer/fundamental view/旧窗格/重复实现 | T7, D1 | 2–3 轮 | pending |
 | [T9a](T9a-api-boxes.md) | P7a | typesetting.md、API v6、盒协议、math 适配 | T5a | 1–2 轮 | done |
-| [T9b](T9b-pagination-blocks.md) | P7b | 分页/打印、块盒子、pdf 示例 | T9a | 2–3 轮 | pending |
+| [T9b](T9b-pagination-blocks.md) | P7b | 分页/打印、块盒子、pdf 示例 | T9a | 2–3 轮 | running |
 
 总计约 **20–28 轮**（D1=A 只读源码），D1=B 可编辑再 +2 轮；按并行波次日历约
 **16–22 轮**。T5 拆开后的估计比原 18–24 更接近可执行范围。

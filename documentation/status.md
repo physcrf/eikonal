@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-10-29（T1/T2 完成；T3 待做）。
 > 2026-10-29。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：eikonal `8edece1`、eikonal.math `976c025`、eikonal.markdown `475916c`、
+> 代码基线：eikonal `b7aa05c`、eikonal.math `976c025`、eikonal.markdown `475916c`、
 > eikonal.clim `320c25f`、eikonal.harness `f3d8df1`。
 
 ## 0. 一句话
@@ -31,13 +31,13 @@ help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 78 个 headless 审计（81 个 check 脚本）
+make audit                              # 另跑 79 个 headless 审计（82 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
 2026-10-29 复核：把 0.1.1 的远端提交 rebase 进来后跑 `make check`（21 项）与
-`make audit`（78 个审计 / 81 个 check 脚本）全绿；聊天 surface 暂关后的
+`make audit`（79 个审计 / 82 个 check 脚本）全绿；聊天 surface 暂关后的
 `check-chat-transcript-pane`（81 项）、`check-chat-document`（38 项）、
 `check-window-switch`（45 项）通过。
 2026-10-29 T1/T2：T1 三个止血修复 + 基准完成；T2 把 TeX 引擎并入
@@ -189,7 +189,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 81 个审计脚本，78 个进 `--full`（`check-package-workspace`、`check-eikon-cross`、
+- 82 个审计脚本，79 个进 `--full`（`check-package-workspace`、`check-eikon-cross`、
   `check-auto-load` 由 `make packages` 调用）（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
 - 离屏 GUI 审计的 SDL2 teardown 已修：事件循环关闭后再收到 `DESTROY-WINDOW` 只记

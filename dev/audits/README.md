@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-29。81 个 `check-*.lisp`，其中 78 个进 `--full`
+> 2026-10-30。82 个 `check-*.lisp`，其中 79 个进 `--full`
 > （`check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由
 > `make packages` 调用）。每个脚本只加载需要
 > 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
@@ -17,14 +17,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 全部 78 个进表里的 gate
+../../dev/check-all.sh --full       # 全部 79 个进表里的 gate
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（81 个脚本；78 个进 `--full`）
+## 审计索引（82 个脚本；79 个进 `--full`）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -32,6 +32,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
 | `check-typesetting-parity` | 新 typeset 内核与旧 `layout-document` 的文本对照：显式换行、节点覆盖、窄宽度折行 |
 | `check-typeset-surface` | surface 的 typeset 分支：开关、链接/文本命中、可编辑路径、滚动缓存、caret 与旧几何差、document-window |
+| `check-typesetting-pages` | 分页/页边界/空页/超高块不拆；block-box kind |
 | `check-layout-incremental` | 120 行改最后一行只重排该段、滚动不重排、视口 `boxes-in`、layout 对象身份 |
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |

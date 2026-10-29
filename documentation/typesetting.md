@@ -88,3 +88,26 @@ GUI 的 `typeset-node` 方法把任意 `inline-object` 转成 `typeset-object-bo
   `typeset-node`；
 - 自定义块：特化 `typeset-node` 返回 `vbox`/`hbox`；
 - GUI 后端：实现 `measure-run`/`style-*` 和 `paint-box`，不要改引擎。
+
+## 9. 分页（T9b）
+
+```lisp
+(paginate layout page-height) ; -> page 列表
+page  index start-line end-line y0 y1
+layout-page-at-line pages line
+layout-page-at-y pages y
+```
+
+按已排行高切页；行不拆，超高行独占一页；空文档返回一页空页。分页只是额外查询，
+不改变编辑器滚动语义。
+
+## 10. 块盒（T9b）
+
+```lisp
+block-box   ; include vbox
+  block-kind ; :quote / :code / :table / ...
+  padding
+```
+
+块节点默认排成 `block-box`，子行仍是 `line-box`。目前只读渲染，表格/引用/代码的
+具体间距和边线由后续任务特化；不接结构编辑。

@@ -79,3 +79,28 @@ cd ../.. && EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t9b make packages
 - 表格/引用/代码块会牵动 `eikonal.eikon` 的格式；本任务先只读渲染，不改格式。
 - 不要一次补齐所有排版能力；先文档 + 分页 + 一种块盒。
 - T6 同时改 GUI；需要改 surface 时写「阻塞」。
+
+## 结果（进行中，2026-10-30）
+
+### 已完成
+
+- `paginate` / `page` / `layout-page-at-line` / `layout-page-at-y`：
+  - 按行高切页，行不拆，超高行独占一页；
+  - 空文档一页空页；
+  - 不改变滚动语义。
+- `block-box`（include `vbox`）带 `block-kind` / `padding`；块节点默认返回
+  `block-box`，现有 vbox 兼容。
+- API v6 追加导出分页与 block-box 符号。
+- 新审计 `check-typesetting-pages`（9 项），登记进 `--full`。
+- 全量审计 79 个、0 失败（含 pages；一次 full-suite 的 `check-document-surface`
+  CLIM 字体 unbound-slot 属环境抖动，单独/重跑通过）。
+
+### 未完成
+
+- `../eikonal.pdf` 的 `.eikon` 页面 → PDF 示例尚未接；目前只有分页查询。
+- 表格/引用/代码/列表的具体盒样式（列宽、缩进、边线、背景）尚未做，只有 block-kind。
+- 两端对齐/连字符/CJK 间距未做。
+
+### 提交
+
+- `b7aa05c`（分页查询、block-box、审计）；文档随本次提交。
