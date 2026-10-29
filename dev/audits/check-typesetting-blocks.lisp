@@ -40,8 +40,8 @@
        (box (first (eikonal.typesetting:line-box-boxes line))))
   (check "table 保留 block-kind"
          (eq (eikonal.typesetting:block-box-kind box) :table))
-  (check "table columns 是空向量（列宽策略留给后续）"
-         (zerop (length (eikonal.typesetting:block-box-columns box)))))
+  (check "table columns 是内容宽向量"
+         (plusp (length (eikonal.typesetting:block-box-columns box)))))
 
 (unless (report-audit :label "typeset 块盒检查") (uiop:quit 1))
 (format t "@@@ TYPESETTING-BLOCKS-OK~%")
