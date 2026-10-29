@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-10-29（T1/T2 完成；T3 待做）。
 > 2026-10-29。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：eikonal `20ba7c1`、eikonal.math `976c025`、eikonal.markdown `475916c`、
+> 代码基线：eikonal `82e6a67`、eikonal.math `976c025`、eikonal.markdown `475916c`、
 > eikonal.clim `320c25f`、eikonal.harness `f3d8df1`。
 
 ## 0. 一句话
@@ -31,13 +31,13 @@ help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
 
 ```sh
 make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 77 个 headless 审计（80 个 check 脚本）
+make audit                              # 另跑 78 个 headless 审计（81 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
 2026-10-29 复核：把 0.1.1 的远端提交 rebase 进来后跑 `make check`（21 项）与
-`make audit`（77 个审计 / 80 个 check 脚本）全绿；聊天 surface 暂关后的
+`make audit`（78 个审计 / 81 个 check 脚本）全绿；聊天 surface 暂关后的
 `check-chat-transcript-pane`（81 项）、`check-chat-document`（38 项）、
 `check-window-switch`（45 项）通过。
 2026-10-29 T1/T2：T1 三个止血修复 + 基准完成；T2 把 TeX 引擎并入
@@ -50,6 +50,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 2026-10-29 T5a：`make check` 通过；全量 `make audit` 77 个审计、0 失败；
 `check-typeset-surface` 10 项、0 失败（caret 与旧实现 x/y 差 0px）。细节见
 [tasks/T5a-surface-core.md](tasks/T5a-surface-core.md)。
+2026-10-29 T5b（进行中）：默认开关切 T，可编辑 surface 走 typeset；旧审计显式关开关
+验证回退；`check-layout-incremental` 7 项通过；全量审计 78 个、0 失败。旧
+`layout-document`/`draw-document` 与消费者迁移仍待完成。
 2026-10-28 现跑（0.1.1 收尾）：`make check`（21 项）、`make audit`（74 个审计 / 77 个
 check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`（六包测试 +
 `check-package-workspace` / `check-eikon-cross` / `check-auto-load`）和
@@ -185,7 +188,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 80 个审计脚本，77 个进 `--full`（`check-package-workspace`、`check-eikon-cross`、
+- 81 个审计脚本，78 个进 `--full`（`check-package-workspace`、`check-eikon-cross`、
   `check-auto-load` 由 `make packages` 调用）（已迁包的审计在各自包仓）；
   索引见 `dev/audits/README.md`。
 - 离屏 GUI 审计的 SDL2 teardown 已修：事件循环关闭后再收到 `DESTROY-WINDOW` 只记
@@ -204,7 +207,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5a 已完成；
-下一步是 T5b（可编辑 surface 切换与旧实现删除），见 [tasks/README.md](tasks/README.md)。
+T5b 进行中：默认开关已切 typeset（可编辑路径也走），旧 layout/draw 仍保留为回退，
+待删除。见 [tasks/README.md](tasks/README.md)。
 
 严格任意乱序 undo 不混进迁移，单独立项。
 

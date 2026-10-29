@@ -168,7 +168,7 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 
 ```sh
 make check                         # style + typesetting 测试 + 闭包/无窗构建
-make audit                         # 另跑 77 个 headless 审计
+make audit                         # 另跑 78 个 headless 审计
 make workspace                     # 另跑 harness 全量伞（跨仓集成）
 make typesetting-test              # 单独跑排版内核 55 项 fiveam
 ```

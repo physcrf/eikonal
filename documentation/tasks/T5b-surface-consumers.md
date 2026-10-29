@@ -122,3 +122,38 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - `document-editor` 是独立可编辑窗口，不要只换函数名而漏光标/IME。
 - 删除 `*document-layout-*` 前确认旧聊天窗格（T8 才删）是否还引用；若引用，保留
   到 T5c/T8 或让旧窗格走自己的局部变量。
+
+## 结果（进行中，2026-10-29）
+
+### 已完成
+
+- 默认开关 **T**：`*document-surface-typeset-p*` 默认打开；可编辑 `document-surface`
+  也走 typeset（编辑仍由 `session-edit` 写 document，不改编辑语义）。
+- 编辑路径验证：`check-typeset-surface` 新增“可编辑 surface 也走 typeset / 点击设
+  caret / 编辑后正文写入 document / 编辑后仍 typeset”，共 14 项、0 失败。
+- 旧路径审计显式 `(setf *document-surface-typeset-p* nil)` 验证回退：
+  `check-document-surface` 57、`check-document-window` 34、
+  `check-document-editor-window` 15，均 0 失败。
+- `check-layout-incremental`（7 项）：120 行改最后一行只重排该段；未改第一行盒对象
+  复用；滚动 100px 不重新 typeset；视口 `boxes-in` 只返回 54 个盒。
+- 修复 T4 `%wrap-boxes`：宽于整行的**对象**独占一行，不再误按 text-box 拆。
+- 全量 `make audit`：78 个审计、0 失败；`make check` 55 项 typesetting + 21 项结构。
+
+### 提交
+
+- `82e6a67`（默认 T、可编辑 surface、宽对象断行修复、增量审计）；文档随本次提交。
+
+### 未完成（下一步）
+
+- 删除 `base/document-layout.lisp` 与 `renderer.lisp` 的 `draw-document` /
+  `%flush-document-line` / `%run-breakpoints` / `*document-layout-*` 侧信道。
+- 消费者迁移：document-editor / isearch / 聊天 caret/selection / 补全浮层；旧审计
+  从“显式回退”改成新 API。
+- `check-typesetting-parity` 改成冻结 fixture，不再调用旧 `layout-document`。
+- D1=A 的 `C-c C-r` 只读源码视图接线。
+- 主编辑区 `check-main-surface` 已通过（74 项），但它还保留 line view 切换。
+
+### 已知边界
+
+- `typeset-object-box` 仍没有 node-index，只读对象点击返回 NIL；T5c/T9a 接。
+- 删除旧 layout 前，旧聊天窗格（T8）仍可能引用；先确认引用再删。
