@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — dired P2（前半）：标记与批量删除
+
+- 标记按条目名存在 `dired-document`，行首显示标记列；`m`/`u`/`U`/`t`（只反转 `*`）、
+  `d` 打 `D` 旗标、`x` 执行删除。
+- 删除只碰文件/符号链接与空目录；删前 `yes/no` 确认，失败项计数汇总。
+- `check-dired` 扩到 30 项。
+
 ## 2026-10-31 — dired P1：排序、详情与隐藏开关
 
 - `s` 轮换 name→size→mtime、`S` 反向、`(` 详情/简略、`.` 显示/隐藏 dotfiles；
