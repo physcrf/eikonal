@@ -1,6 +1,6 @@
 # T7 真相统一：命令只走 document 事务（P5）
 
-> 任务号：T7；阶段：P5；依赖：T6 + D1；估计：2–3 轮（D1=A）/ 4–5 轮（D1=B）；
+> 任务号：T7；阶段：P5；依赖：T6 + D1；估计：2–3 轮（D1=A 已定）；
 > 波次：W6。
 > 设计来源：[document-first-plan.md](../document-first-plan.md) §4 P5。
 > 目标：命令层不再直接改 Cluffer；undo/redo 统一到 document 事务；注解单向写入。
@@ -16,8 +16,8 @@
 
 - T6 已合入：主编辑区走 surface，命令层已经通过 session 拿文档。
 - 读过规划 §2（四条不变量）与 §4 P5。
-- **D1 已决策**（见 [D1-line-view.md](D1-line-view.md)）；按 A（只读源码）或
-  B（保留可编辑）执行，不要在 T7 里重新讨论。
+- **D1 已决策为 A**（见 [D1-line-view.md](D1-line-view.md)）：只读源码视图；
+  不要在 T7 里重新讨论 B。
 
 ## 代码审查后的实际清单（2026-10-29）
 
@@ -33,12 +33,10 @@ document surface 已经走 `session-edit`；真正直接写 Cluffer 的是下面
 
 `insert-table.lisp` 目前只有移动（`edit:perform 'edit:move`），没有写操作。
 
-**决策已移到 D1**（`D1-line-view.md`），T7 按结果执行：
+**决策已移到 D1**（`D1-line-view.md`），已定为 **A（只读源码视图）**，T7 按 A 执行：
 
-- D1=A（只读源码视图）：删掉 line-view 命令表（delete/transform/indent），T7 估计
-  2–3 轮。
-- D1=B（保留可编辑）：给 buffer 后端补按 `(line, column)` 的 range 操作，T7 估计
-  4–5 轮。
+- A（已定）：删掉 line-view 命令表（delete/transform/indent），T7 估计 2–3 轮。
+- B（不启用，保留备查）：给 buffer 后端补按 `(line, column)` 的 range 操作，4–5 轮。
 
 T7 的「结果」要写明按哪条路径执行、哪些命令表被删/迁移。
 

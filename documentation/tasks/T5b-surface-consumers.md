@@ -13,14 +13,14 @@
 3. 删除 `base/document-layout.lisp`；删除 `renderer.lisp` 的 `draw-document`、
    `%flush-document-line`、`%run-breakpoints`、`*document-layout-*` 侧信道；
    `render-text` / `render-inline-object` 保留或迁入 typeset paint。
-4. 按 D1 处理 `C-c C-r`：只读源码视图或保留可编辑；T5b 只做视图/接线，不改编辑语义。
+4. 按 D1=A 处理 `C-c C-r`：提供只读源码视图；T5b 只做视图/接线，不改编辑语义。
 5. `check-typesetting-parity` 改成冻结 fixture（不再依赖旧 `layout-document`）。
 6. 新审计 `check-layout-incremental`：改一条消息/一行只重排相关段落，滚动不重排。
 
 ## 前置条件
 
 - T5a 合入：只读 surface 已能走 typeset，开关可回退。
-- D1 已决策；T6 依赖本任务。
+- D1 已决策为 A（只读源码视图）；T6 依赖本任务。
 - `make packages` 在 API/几何变化后跑过一次。
 
 ## 你拥有的文件（独占，可改）
@@ -76,7 +76,7 @@
 
 ### 4. line view（按 D1）
 
-- D1=A：T5b 提供只读源码视图；`C-c C-r` 打开只读 session，不再打开可编辑 line view。
+- D1=A（已定）：T5b 提供只读源码视图；`C-c C-r` 打开只读 session，不再打开可编辑 line view。
 - D1=B：保留 `C-c C-r` 可编辑路径；T7 再迁命令。
 
 ### 5. 审计

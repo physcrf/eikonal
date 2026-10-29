@@ -52,7 +52,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 
 | 任务 | 阶段 | 内容 | 依赖 | 估计 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| [D1](D1-line-view.md) | P-1 | line view 去留决策（只读源码 / 保留可编辑） | — | 0.5 轮 | pending |
+| [D1](D1-line-view.md) | P-1 | line view 去留决策（已选 A：只读源码视图） | — | 0.5 轮 | done |
 | [T1](T1-stopgap.md) | P0 | 三个止血修复、基准脚本、并行 FASL 缓存 | — | 1 轮 | pending |
 | [T2](T2-tex-move.md) | P0b | TeX 引擎并入 `../eikonal.math/`，腾出 `eikonal.typesetting` | T1 | 1 轮 | pending |
 | [T3](T3-projection.md) | P1 | `eikonal.cluffer.document` 文档视图、节点/注解缓存 | T1 | 3–4 轮 | pending |
@@ -166,7 +166,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 
 | 任务 | 状态 | 备注 |
 | --- | --- | --- |
-| D1 | pending | 最晚 W4 前；推荐只读源码视图 |
+| D1 | done | 2026-10-29 用户确认 A：只读源码视图；T7 2–3 轮、T8 删旧 view |
 | T1 | pending | 聊天暂停开关已先落地（`b98704d`）；余 3 个修复 + 基准 + FASL 缓存 |
 | T2 | pending | 可与 T3 并行；core 的 `typesetting/` 仍占着系统名；别漏 `NOTICE` |
 | T3 | pending | 可与 T2 并行；新系统不要挂到 `eikonal.cluffer` 反向依赖 |

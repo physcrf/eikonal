@@ -5,6 +5,8 @@
 > 2026-10-29 修订：line view 去留提升为 D1 决策；T5 拆成只读 surface / 可编辑消费者 /
 > 主聊天 surface 三个任务；T9 拆成 API/盒协议与分页/块盒两段；API v6 明确归 T9a；
 > 波次集成门禁加入 `make packages` / `make workspace`。
+> **D1 已决（2026-10-29）：A 只读源码视图。** T7 按 2–3 轮、T8 按 2–3 轮执行；
+> B 的 4–5 轮路径不启用。
 >
 > 本文回答一个工程问题：**eikonal 如何把编辑面全量迁到 document，并在 core 里长出
 > 一个自己的 typesetting 子系统。** 阶段、退出条件、审计和风险写在这里；能力状态仍

@@ -2,7 +2,7 @@
 
 > 任务号：T8；阶段：P6；依赖：T7 + D1；估计：2–3 轮；波次：W7。
 > 设计来源：[document-first-plan.md](../document-first-plan.md) §4 P6。
-> 目标：删掉被新路径取代的旧实现，不留两套并行代码；line view 按 D1 处理。
+> 目标：删掉被新路径取代的旧实现，不留两套并行代码；line view 按 D1=A（只读源码视图）处理。
 
 ## 目标
 
@@ -15,7 +15,7 @@
 ## 前置条件
 
 - T7 已合入：命令只走 document 事务，三档 mode 在主编辑区可用。
-- D1 已决策：A 可删 fundamental view/syntax；B 保留 line-view 编辑表，只删显示/重排。
+- D1 已决策为 A：可删 fundamental view/syntax；B 路径不启用。
 - `make audit` 全绿；没有功能仍依赖旧栈（看 T7 结果里的"遗留"）。
 - `check-typesetting-parity` 已在 T5b 改成冻结 fixture；T8 不删它，除非确认无用。
 
