@@ -249,6 +249,16 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
               (chat-message-markdown-cache message) blocks)
         blocks)))
 
+(defun call-with-image-base-directory (directory thunk)
+  "Bind EIKONAL.IMAGE:*IMAGE-BASE-DIRECTORY* by name when the package is present.
+
+The image package is optional, so lookup is runtime-only; without it just call THUNK."
+  (let ((symbol (let ((package (find-package "EIKONAL.IMAGE")))
+                  (and package (find-symbol "*IMAGE-BASE-DIRECTORY*" package)))))
+    (if (and symbol (boundp symbol))
+        (progv (list symbol) (list directory) (funcall thunk))
+        (funcall thunk))))
+
 (defun chat-session-document (session)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
 
@@ -256,12 +266,15 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
 对话。会话正在流式生成时，live-reasoning / live-answer 各追加一条带 :LIVE T 的
 message-node（思考在前、回答在后）；它们不写进会话的消息序列，那一步落成消息后自己
 就消失了。"
-  (let* ((messages (mapcar #'make-message-node (chat-session-messages session)))
-         (reasoning (chat-session-live-reasoning session))
-         (answer (chat-session-live-answer session))
-         (live-nodes
-           (append (when (and reasoning (plusp (length reasoning)))
-                     (list (live-message-node reasoning :reasoning)))
-                   (when (and answer (plusp (length answer)))
-                     (list (live-message-node answer :text))))))
-    (eikonal.document:make-simple-document :nodes (append messages live-nodes))))
+  (call-with-image-base-directory
+   (chat-session-anchor session)
+   (lambda ()
+     (let* ((messages (mapcar #'make-message-node (chat-session-messages session)))
+            (reasoning (chat-session-live-reasoning session))
+            (answer (chat-session-live-answer session))
+            (live-nodes
+              (append (when (and reasoning (plusp (length reasoning)))
+                        (list (live-message-node reasoning :reasoning)))
+                      (when (and answer (plusp (length answer)))
+                        (list (live-message-node answer :text))))))
+       (eikonal.document:make-simple-document :nodes (append messages live-nodes))))))
