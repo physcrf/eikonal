@@ -79,3 +79,29 @@
     (is (plusp (length (layout-lines layout))))
     (loop for line across (layout-lines layout)
           do (is (<= (box-width line) 96.5)))))
+
+;;; 两端对齐（:justify T）：除段末行外，右侧拉到版心宽。
+
+(defun layout-right-edge (line)
+  (loop for box in (line-box-boxes line)
+        maximize (+ (box-x box) (box-width box))))
+
+(test justify-fills-lines
+  (let* ((document (eikonal.document:make-text-document *line-break-sample*))
+         (metrics (make-fixed-metrics)))
+    (layout-cache-clear)
+    (let* ((plain (typeset-document document metrics :width 120))
+           (justified (typeset-document document metrics :width 120 :justify t))
+           (lines (layout-lines justified))
+           (count (length lines)))
+      (is (equal (layout-words plain) (layout-words justified)))
+      (loop for index below (1- count)
+            for line = (aref lines index)
+            do (is (< (abs (- (layout-right-edge line) 120.0)) 0.5))))))
+
+(test justify-default-off
+  (let* ((document (eikonal.document:make-text-document *line-break-sample*))
+         (metrics (make-fixed-metrics)))
+    (layout-cache-clear)
+    (is (eq (typeset-document document metrics :width 120)
+            (typeset-document document metrics :width 120 :justify nil)))))

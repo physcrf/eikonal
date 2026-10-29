@@ -4,12 +4,14 @@
 (defstruct (typeset-context
              (:constructor make-typeset-context
                  (&key metrics width style-context annotations boundaries
-                       (line-break :greedy))))
+                       (line-break :greedy) justify)))
   (metrics nil :read-only t)
   (width 0 :type real :read-only t)
   (style-context nil :read-only t)
   ;; :GREEDY（默认）或 :OPTIMAL（Knuth-Plass 风格最少余量平方和）。
   (line-break :greedy :read-only t)
+  ;; 两端对齐：把除段末行外的行用空白拉开到 WIDTH。
+  (justify nil :read-only t)
   ;; NODE-INDEX -> 覆盖该节点的 (annotation start-index start-offset
   ;; end-index end-offset) 列表；引擎自己从 document 注解建。
   (annotations nil :read-only t)
@@ -74,17 +76,26 @@
         (%block-style (doc:node-block-kind node))
       (incf y (+ before indent))
       (dolist (paragraph paragraphs)
-      (dolist (line (typeset-paragraph
-                     paragraph
-                     (typeset-context-metrics context)
-                     (typeset-context-width context)
-                     :style-context (typeset-context-style-context context)
-                     :boundaries (typeset-context-boundaries context)
-                     :line-break (typeset-context-line-break context)
-                     :base-index (gethash (first paragraph) child-indices 0)))
-        (push (%clone-line line y) lines)
-        (incf y (line-box-height line))
-        (setf width (max width (line-box-width line)))))
+        (let* ((paragraph-lines
+                 (typeset-paragraph
+                  paragraph
+                  (typeset-context-metrics context)
+                  (typeset-context-width context)
+                  :style-context (typeset-context-style-context context)
+                  :boundaries (typeset-context-boundaries context)
+                  :line-break (typeset-context-line-break context)
+                  :justify (typeset-context-justify context)
+                  :base-index (gethash (first paragraph) child-indices 0)))
+               (count (length paragraph-lines))
+               (index 0))
+          (dolist (line paragraph-lines)
+            (push (%clone-line line y
+                               (and (typeset-context-justify context)
+                                    (< (incf index) count)
+                                    (typeset-context-width context)))
+                  lines)
+            (incf y (line-box-height line))
+            (setf width (max width (line-box-width line))))))
       (incf y (+ after indent))
       (make-block-box :children (nreverse lines)
                       :width (+ width indent indent)
@@ -408,7 +419,8 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
 
 (defun typeset-paragraph (nodes metrics width &key style-context annotations
                                                    boundaries (base-index 0)
-                                                   (line-break :greedy))
+                                                   (line-break :greedy)
+                                                   justify)
   "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
 
 LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES。"
@@ -416,7 +428,8 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                         :style-context style-context
                                         :annotations annotations
                                         :boundaries boundaries
-                                        :line-break line-break))
+                                        :line-break line-break
+                                        :justify justify))
          (boxes (%boxes-for-nodes nodes context :base-index base-index)))
     (if (eq line-break :optimal)
         (%optimal-break-lines boxes width metrics)
@@ -440,12 +453,24 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
 (defun %paragraph-key (width style-context nodes)
   (list width style-context nodes))
 
-(defun %clone-line (line y)
-  (let ((x 0.0))
-    (dolist (box (line-box-boxes line))
-      (setf (box-x box) x)
-      (incf x (box-width box))))
-  (make-line-box
+(defun %clone-line (line y &optional justify-width)
+  "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。"
+  (let* ((boxes (line-box-boxes line))
+         (natural (line-box-width line))
+         (gaps (count-if #'%whitespace-box-p boxes)))
+    (let ((x 0.0))
+      (dolist (box boxes)
+        (setf (box-x box) x)
+        (incf x (box-width box))))
+    (when (and justify-width gaps (> justify-width natural))
+      (let ((per (/ (- justify-width natural) gaps)))
+        (loop with gap = 0
+              for box in boxes
+              do (when (plusp gap)
+                   (incf (box-x box) (* per gap)))
+                 (when (%whitespace-box-p box)
+                   (incf gap)))))
+    (make-line-box
    :boxes (line-box-boxes line)
    :width (line-box-width line)
    :height (line-box-height line)
@@ -453,7 +478,7 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
    :descent (line-box-descent line)
    :node-first (line-box-node-first line)
    :node-last (line-box-node-last line)
-   :y y))
+   :y y)))
 
 (defun %annotation-tables (document)
   "回答 (values ANNOTATIONS BOUNDARIES KEY)：节点→注解记录、节点→端点、缓存键。"
@@ -475,7 +500,7 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                        (gethash index annotations)))))
     (values annotations boundaries (nreverse key))))
 
-(defun %typeset-document (document metrics width style-context line-break
+(defun %typeset-document (document metrics width style-context line-break justify
                                   annotations boundaries old)
   (let* ((nodes (doc:document-nodes document))
          (paragraphs (%paragraphs nodes))
@@ -501,7 +526,8 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                        :style-context style-context
                                        :annotations annotations
                                        :boundaries boundaries
-                                       :line-break line-break))
+                                       :line-break line-break
+                                       :justify justify))
                               (box (typeset-node (first paragraph) context)))
                          (list (make-line-box
                                 :boxes (list box)
@@ -514,13 +540,18 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                          :annotations annotations
                                          :boundaries boundaries
                                          :line-break line-break
+                                         :justify justify
                                          :base-index base)))))
         (setf (gethash key new-cache) paragraph-lines)
-        (dolist (line paragraph-lines)
-          (let ((cloned (%clone-line line y)))
-            (push cloned lines)
-            (incf y (line-box-height line))
-            (setf max-width (max max-width (line-box-width line)))))))
+        (let ((count (length paragraph-lines))
+              (index 0))
+          (dolist (line paragraph-lines)
+            (let ((cloned (%clone-line
+                           line y
+                           (and justify (< (incf index) count) width))))
+              (push cloned lines)
+              (incf y (line-box-height line))
+              (setf max-width (max max-width (line-box-width line))))))))
     (let* ((line-vector (coerce (nreverse lines) 'vector))
            (index (make-array (length line-vector))))
       (loop for line across line-vector
@@ -534,19 +565,19 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                    :paragraph-cache new-cache))))
 
 (defun typeset-document (document metrics &key (width 800) style-context
-                                               (line-break :greedy) from-node)
+                                               (line-break :greedy) justify from-node)
   "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。"
   (declare (ignore from-node))
   (multiple-value-bind (annotations boundaries annotation-key)
       (%annotation-tables document)
     (let* ((key (list (doc:document-revision document) width metrics
-                      style-context annotation-key line-break))
+                      style-context annotation-key line-break justify))
            (old (gethash document *layouts*)))
       (if (and old (equal key (layout-cache-key old)))
           old
           (let ((layout (%typeset-document document metrics width style-context
-                                           line-break annotations boundaries old)))
+                                           line-break justify annotations boundaries old)))
             (setf (layout-cache-key layout) key
                   (layout-version layout) (if old (1+ (layout-version old)) 1)
                   (gethash document *layouts*) layout)
