@@ -442,7 +442,10 @@
                 #:line-box-node-first #:line-box-node-last
                 #:hbox #:hbox-children #:vbox #:vbox-children
                 #:rule #:kern #:glue
-                #:layout #:layout-lines #:layout-width #:layout-height)
+                #:layout #:layout-lines #:layout-width #:layout-height
+                #:block-box #:block-box-kind #:block-box-padding
+                #:paginate #:page #:page-start-line #:page-end-line
+                #:page-y0 #:page-y1)
   (:export
    ;; 模式与文件类型
    #:define-mode
@@ -667,6 +670,15 @@
    #:layout-lines
    #:layout-width
    #:layout-height
+   #:block-box
+   #:block-box-kind
+   #:block-box-padding
+   #:paginate
+   #:page
+   #:page-start-line
+   #:page-end-line
+   #:page-y0
+   #:page-y1
    #:inline-object-click
    #:inline-object-insert-character
    #:inline-object-delete

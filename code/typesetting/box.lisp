@@ -23,6 +23,13 @@
 (defstruct (vbox (:include box))
   (children '() :type list))
 
+(defstruct (block-box (:include vbox))
+  "块盒：子行 + block-kind；padding 先留 0，表格/引用/代码由调用方特化。"
+  (block-kind nil)
+  (padding 0 :type real))
+
+(defun block-box-kind (box) (block-box-block-kind box))
+
 (defstruct (glue (:include box))
   (stretch 0 :type real)
   (shrink 0 :type real)

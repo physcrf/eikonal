@@ -30,7 +30,8 @@
         (push (%clone-line line y) lines)
         (incf y (line-box-height line))
         (setf width (max width (line-box-width line)))))
-    (make-vbox :children (nreverse lines) :width width :height y :depth 0.0)))
+    (make-block-box :children (nreverse lines) :width width :height y :depth 0.0
+                    :block-kind (doc:node-block-kind node) :padding 0)))
 
 (defvar *layouts* (make-hash-table :test #'eq :weakness :key :synchronized t)
   "document -> 最近一次 layout；弱键，document 回收后缓存跟着回收。")

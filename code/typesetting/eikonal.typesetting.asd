@@ -10,6 +10,7 @@
                (:file "metrics")
                (:file "engine")
                (:file "query")
+               (:file "pages")
                (:file "paint")))
 
 (defsystem "eikonal.typesetting/tests"
