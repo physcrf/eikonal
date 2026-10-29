@@ -189,6 +189,9 @@ T8 的 `document-surface` typeset 迁移连续多轮卡在同一处：
 > `check-render-nodes` 的 4 个注解像素检查只有在旧 `draw-document` 上才过。
 > 另外已修：`%boxes-for-nodes` 的 node-index 曾是段落局部（第二行起都不是 document
 > 下标），多行 caret/命中会错；commit `9001e47` 改成 base-index。
+> L8 已落地（`8582199`）：typeset 现在按注解 span 套样式、paint 用 ink/底色，
+> `check-render-nodes` 27/0。`layout-document` / `draw-document` 的删除不再被样式缺口
+> 阻塞，只剩 `check-document-layout`、`check-typeset-surface` 两处旧接口引用。
 
 1. 删 `document-surface` 里已死的旧分支（position/link/object 的 `layout-p` else、
    选区旧分支、`caret-pixels` 旧分支）；

@@ -14,10 +14,11 @@
   `make check` 与四个 surface/窗口审计全绿。
 - 修一个迁移漏掉的几何错误：`text-box` 的 node-index 曾是段落局部，第二行起都不是
   document 下标，多行 caret 返回 NIL、点击落回第一行；现在按 document 下标记。
-- 已知缺口：typeset 还没有 style-context 调用方，annotation 与 node attributes
-  的样式/颜色在 surface 上不生效（`check-render-nodes` 的注解像素检查仍只在旧
-  渲染器上过）。旧 `layout-document` / `draw-document` 兼容层因此暂留，
-  见 [tasks/T8](documentation/tasks/T8-remove-legacy.md) 与 post-T9 backlog L8。
+- typeset 现在按注解 span 套样式：text-box 在注解端点切开、节点属性与注解属性合并，
+  paint 用 ink/底色/删除线；补了块内行的绘制。`check-render-nodes` 迁到 typeset，
+  27 项全过（注解红字/黄底、节点属性、块墨迹）。
+- 之前记录的样式缺口已关；旧 `layout-document` / `draw-document` 兼容层只剩
+  `check-document-layout` 与 `check-typeset-surface` 两处引用，下一步删除。
 - 旧栈（fundamental view/syntax、聊天旧窗格）待删。
 
 ## 2026-10-29 — document-first T5b（进行中）：默认切 typeset

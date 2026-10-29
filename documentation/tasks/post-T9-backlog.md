@@ -80,7 +80,7 @@ T8 删完旧栈、T9b 合入后**先做这一波，不要立刻开新功能**。
 | L5 | 公式参与正文断行（共享盒协议） | 规划 §3.8 远期 | 等 K1 |
 | L6 | 图片盒适配器：T9a 只承诺 math，image/link 是"可选" | T9a 目标 4 | 1 轮 |
 | L7 | 表格语义进断行器 | 规划 §8-4 明确不在 P2 | 等 L3 |
-| L8 | **typeset 样式/注解**：`typeset-document` 没有 `style-context` 调用方，text-box 的 `style`/`ink` 是 NIL；`node-attributes` 与 annotation（Markdown 标记、搜索高亮、链接色）在 surface 上不生效；`check-render-nodes` 的注解像素检查在 typeset 路径上失败。这是旧 `draw-document` 兼容层还不能删的原因 | T8 审计迁移时发现（2026-10-30） | 2–3 轮（引擎按 span 切 style + paint 用 ink/背景） |
+| L8 | **typeset 样式/注解**（**已完成 `8582199`**）：引擎按注解端点切 text-box、合成节点/注解属性，text-box 带 context，paint 用 ink/底色/删除线；`check-render-nodes` 在 typeset 路径 27/0 | T8 审计迁移时发现（2026-10-30） | 已完成 |
 
 ## 4. 图片（P8.3，独立仓 `../eikonal.image/`）
 
