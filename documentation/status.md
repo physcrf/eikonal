@@ -149,10 +149,10 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 ### 3.2 聊天
 
-- 长会话**首帧**仍线性（800 条 / 96 万字约 0.8 秒，1600 条约 1.5 秒）；收尾追加、
-  滚动已增量（二次重画 10–55ms，追加 25–70ms）。基准：
-  [`dev/tools/bench-chat-layout.lisp`](../dev/tools/bench-chat-layout.lisp)。
-- 渲染缓存已覆盖屏幕行度量；实时尾巴仍要重排，但不再重量整段历史。
+- 长会话首帧（typeset surface）：800 条消息 document+首次排版约 14ms（CLIM 度量，
+  见 `check-layout-perf`），绘制只走视口（20k 行整篇 1110ms → 视口 2ms）。
+  旧自绘窗格的 0.8s 数字只在 fallback 路径上。
+- 收尾追加、滚动已增量；实时尾巴只重排变化的消息。
 
 ### 3.3 包与运行时
 

@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — typeset 绘制只走视口
+
+- `paint-typeset-layout` 增加 `:clip-y0` / `:clip-y1`；document surface 与
+  document 窗口按滚动量 + 窗格高度只画可见行。20k 行整篇 paint 1110ms，
+  只画视口 2ms。
+- `check-layout-perf` 扩到 10 项：新增"20k 行只画视口"与"800 条聊天消息首次
+  排版（CLIM 度量）"门禁；后者实测约 14ms。
+
 ## 2026-10-30 — post-T9 C1：typeset 性能门禁进 audit
 
 - 新审计 `check-layout-perf`（8 项）：20k 行首次排版 <2s、改一行 <400ms、

@@ -121,6 +121,31 @@
        layout stream :x 12 :y 12 :clip-y0 5000 :clip-y1 5700)
       (check-ms "20k 行只画视口" start 200))))
 
+;;; ---------------------------------------------------------------------------
+;;; 6. 聊天长会话：800 条消息的 document + 首次排版
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (paragraph (format nil "~{~a ~}"
+                          (loop repeat 60
+                                collect "这是一段用于测量长会话布局的中文正文。"))))
+  (loop for i below 800
+        do (eikonal.chat:chat-append-message
+            session
+            (if (evenp i) :user :assistant)
+            (if (evenp i) paragraph
+                (format nil "**回答 ~d**~%~a" i paragraph))
+            :kind :text :final-p (oddp i)))
+  (eikonal.clim.raster-image:with-output-to-rgba-pattern
+      (stream :width 900 :height 700)
+    (let ((document nil)
+          (metrics (eikonal.editor.base:make-clim-metrics stream))
+          (start (get-internal-real-time)))
+      (setf document (eikonal.chat:chat-session-document session))
+      (eikonal.typesetting:layout-cache-clear)
+      (eikonal.typesetting:typeset-document document metrics :width 860)
+      (check-ms "800 条聊天消息首次排版（CLIM 度量）" start 800))))
+
 (unless (report-audit :label "layout 性能检查") (uiop:quit 1))
 (format t "@@@ LAYOUT-PERF-OK~%")
 (finish-output)
