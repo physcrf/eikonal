@@ -137,10 +137,9 @@ line view 仍可编辑。
 
 ### 2026-10-30 尝试记录
 
-- 尝试删除 `document-window` / `document-surface` 的 `draw-document` 回退，只留
-  `paint-typeset-layout`。
-- `check-document-window` 回归失败：`wait-until` 读取 content-height 时
-  `seconds`/height 路径出现 `NIL`，窗口内容高度未在超时内出现。
-- 变更已回退（`dea52ae`），全量 80 审计恢复 0 失败。
-- 结论：先查清 `document-window` display function 在纯 paint 路径下为什么不更新
-  content-height，再删回退；不能直接删。
+- 第一次删除失败的原因不是内容高度，而是 `check-document-window` 仍显式把
+  `*document-surface-typeset-p*` 设为 NIL，测的是旧回退分支。
+- 改为默认 typeset 后，`document-window` 只走 `paint-typeset-layout`，审计 34/0。
+- `document-surface` 的旧路径审计仍显式设 NIL，因此 surface 的 `draw-document`
+  回退保留；下一步先把该审计迁到 typeset，再删 surface 回退。
+- 全量 80 审计仍 0 失败。
