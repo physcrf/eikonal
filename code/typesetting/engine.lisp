@@ -147,10 +147,10 @@
       (emit length))
     (nreverse boxes)))
 
-(defun %boxes-for-nodes (nodes context)
+(defun %boxes-for-nodes (nodes context &key (base-index 0))
   (let ((boxes '()))
     (loop for node in nodes
-          for node-index from 0
+          for node-index from base-index
           do (case (doc:node-kind node)
                (:text
                 (dolist (box (%text-boxes node
@@ -263,11 +263,11 @@
       (flush))
     (nreverse lines)))
 
-(defun typeset-paragraph (nodes metrics width &key style-context)
-  "把一段节点排成 line-box 列表。"
+(defun typeset-paragraph (nodes metrics width &key style-context (base-index 0))
+  "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。"
   (let* ((context (make-typeset-context :metrics metrics :width width
                                         :style-context style-context))
-         (boxes (%boxes-for-nodes nodes context)))
+         (boxes (%boxes-for-nodes nodes context :base-index base-index)))
     (%wrap-boxes boxes width metrics)))
 
 (defun %paragraphs (nodes)
@@ -306,14 +306,19 @@
 (defun %typeset-document (document metrics width style-context old)
   (let* ((nodes (doc:document-nodes document))
          (paragraphs (%paragraphs nodes))
+         (node-indices (make-hash-table :test #'eq))
          (old-cache (and old (layout-paragraph-cache old)))
          (new-cache (make-hash-table :test #'equal))
          (lines '())
          (y 0.0)
          (max-width 0.0))
+    (loop for node in nodes
+          for i from 0
+          do (setf (gethash node node-indices) i))
     (dolist (paragraph paragraphs)
       (let* ((key (%paragraph-key width style-context paragraph))
              (cached (and old-cache (gethash key old-cache)))
+             (base (gethash (first paragraph) node-indices 0))
              (paragraph-lines
                (or cached
                    (if (and (= (length paragraph) 1)
@@ -329,7 +334,8 @@
                                 :ascent (box-height box)
                                 :descent (box-depth box))))
                        (typeset-paragraph paragraph metrics width
-                                         :style-context style-context)))))
+                                         :style-context style-context
+                                         :base-index base)))))
         (setf (gethash key new-cache) paragraph-lines)
         (dolist (line paragraph-lines)
           (let ((cloned (%clone-line line y)))

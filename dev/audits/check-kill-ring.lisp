@@ -138,14 +138,40 @@
                  (eikonal.editor.base::com-append-next-kill :buffer buffer))))
 
 (defun kill-ring-viewer-boxes ()
-  "Draw KILL-RING-DOCUMENT into a headless raster stream; answer its text boxes."
+  "Draw KILL-RING-DOCUMENT into a headless raster stream; answer its text boxes.
+
+每个 box 保持旧的 10 元形状 (message start end x y width height line text link)，
+只有第 10 项 LINK 被本审计用到；几何来自 typeset layout。"
   (let ((boxes nil)
         (document (eikonal.editor.base::kill-ring-document)))
     (eikonal.clim.raster-image:with-output-to-rgba-pattern
         (stream :width 900 :height 700)
-      (setf boxes
-            (nth-value 3 (eikonal.editor.base:draw-document
-                          document stream :x 0 :y 0 :width 860))))
+      (let ((layout (eikonal.typesetting:typeset-document
+                     document
+                     (eikonal.editor.base:make-clim-metrics stream)
+                     :width 860)))
+        (eikonal.editor.base:paint-typeset-layout layout stream :x 0 :y 0)
+        (setf boxes
+              (loop for line across (eikonal.typesetting:layout-lines layout)
+                    for line-y = (eikonal.typesetting:line-box-y line)
+                    append
+                    (loop for box in (eikonal.typesetting:line-box-boxes line)
+                          when (eikonal.typesetting:text-box-p box)
+                            collect
+                            (let* ((index (eikonal.typesetting:text-box-node-index box))
+                                   (node (eikonal.document:document-node-at document index))
+                                   (link (getf (eikonal.document:node-attributes node)
+                                               :link)))
+                              (list nil
+                                    (eikonal.typesetting:text-box-start box)
+                                    (eikonal.typesetting:text-box-end box)
+                                    (eikonal.typesetting:box-x box)
+                                    line-y
+                                    (eikonal.typesetting:box-width box)
+                                    (eikonal.typesetting:box-height box)
+                                    nil
+                                    (eikonal.typesetting:text-box-string box)
+                                    link)))))))
     boxes))
 
 (defun bound-command (table keystroke)

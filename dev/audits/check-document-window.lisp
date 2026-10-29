@@ -346,13 +346,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (let ((pane (make-instance 'eikonal.editor.base::document-window-pane)))
-  (setf (eikonal.editor.base::document-window-pane-text-boxes pane)
-        '((0 0 4 10 10 20 10 0 "link" "https://example.com")))
-  (check "document 窗口能从 text box 找到链接"
-         (string= "https://example.com"
-                  (eikonal.editor.base::document-window-link-at pane 15 15)))
-  (check "链接框外不命中"
-         (null (eikonal.editor.base::document-window-link-at pane 40 40))))
+  ;; T8：窗口只按 typeset layout 命中；没有 layout 时没有链接，也不崩。
+  (check "没有 layout 时 document 窗口链接命中给 NIL"
+         (null (eikonal.editor.base::document-window-link-at pane 15 15))))
 
 (let ((seen nil))
   (let ((eikonal.editor.base:*open-link-function*
