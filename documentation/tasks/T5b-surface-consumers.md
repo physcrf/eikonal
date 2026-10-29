@@ -123,7 +123,7 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - 删除 `*document-layout-*` 前确认旧聊天窗格（T8 才删）是否还引用；若引用，保留
   到 T5c/T8 或让旧窗格走自己的局部变量。
 
-## 结果（进行中，2026-10-29）
+## 结果（2026-10-29 完成）
 
 ### 已完成
 
@@ -159,7 +159,7 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - `58aeb4a`（draw-document 切 typeset，删旧绘制侧信道）；
 - `34896af`（文件 buffer 的 line view 改只读源码视图）；文档随本次提交。
 
-### 未完成（下一步）
+### 残留（交给 T7/T9）
 
 - `base/document-layout.lisp` 已删除，兼容层在 `document-layout-compat.lisp`；
   `renderer.lisp` 的旧 `draw-document` / `%run-breakpoints` /
@@ -168,7 +168,7 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
   从“显式回退”改成新 API。
 - D1=A 的只读源码视图：文件 buffer 已完成（只读快照 + C-x C-v 恢复原
   surface）；**内存 buffer 仍暂回原可编辑 buffer**，留给 T7 统一切。
-- 主编辑区 `check-main-surface` 已通过（74 项），但它还保留 line view 切换。
+- 主编辑区 `check-main-surface` 已通过（79 项），文件 buffer 只读源码用例已加。
 
 ### 已知边界
 

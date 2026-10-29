@@ -50,9 +50,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 2026-10-29 T5a：`make check` 通过；全量 `make audit` 77 个审计、0 失败；
 `check-typeset-surface` 10 项、0 失败（caret 与旧实现 x/y 差 0px）。细节见
 [tasks/T5a-surface-core.md](tasks/T5a-surface-core.md)。
-2026-10-29 T5b（进行中）：默认开关切 T，可编辑 surface 走 typeset；旧审计显式关开关
-验证回退；`check-layout-incremental` 7 项通过；全量审计 78 个、0 失败。旧
-`layout-document`/`draw-document` 与消费者迁移仍待完成。
+2026-10-29 T5b：默认开关切 T，可编辑 surface 走 typeset；旧 `layout-document`/
+`draw-document` 删除，改 typeset 兼容层；文件 buffer line view 改只读源码；
+`check-layout-incremental` 7 项、全量审计 78 个、0 失败。内存 buffer 的 line view
+留给 T7。
 2026-10-28 现跑（0.1.1 收尾）：`make check`（21 项）、`make audit`（74 个审计 / 77 个
 check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`（六包测试 +
 `check-package-workspace` / `check-eikon-cross` / `check-auto-load`）和
@@ -207,8 +208,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5a 已完成；
-T5b 进行中：默认开关已切 typeset（可编辑路径也走），旧 layout/draw 仍保留为回退，
-待删除。见 [tasks/README.md](tasks/README.md)。
+T1–T5b 已完成；旧 layout/draw 已删，文件 buffer 的 line view 是只读源码视图。
+下一步 T6（主编辑区/IME/搜索验收与性能门禁），见 [tasks/README.md](tasks/README.md)。
 
 严格任意乱序 undo 不混进迁移，单独立项。
 

@@ -58,7 +58,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | [T3](T3-projection.md) | P1 | `eikonal.cluffer.document` 文档视图、节点/注解缓存 | T1 | 3–4 轮 | done |
 | [T4](T4-typesetting-core.md) | P2 | 盒模型、度量协议、断行、索引、增量、shadow 对照 | T2 | 3–4 轮 | done |
 | [T5a](T5a-surface-core.md) | P3a | typeset 只读 surface、CLIM metrics/paint、开关 | T3, T4 | 2 轮 | done |
-| [T5b](T5b-surface-consumers.md) | P3b | 可编辑 surface/消费者迁移，删旧 layout/draw | T5a, D1 | 2–3 轮 | running |
+| [T5b](T5b-surface-consumers.md) | P3b | 可编辑 surface/消费者迁移，删旧 layout/draw | T5a, D1 | 2–3 轮 | done |
 | [T5c](T5c-chat-surface.md) | P3c | 主聊天 surface viewport/跟底/默认开 | T5a | 1–2 轮 | pending |
 | [T6](T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 | pending |
 | [T7](T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6, D1 | 2–3 轮（A） | pending |
@@ -172,7 +172,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | T3 | done | 2026-10-29 完成：view + 18 项审计；20k node-at 0.15µs；message-node 缓存 |
 | T4 | done | 2026-10-29 完成：55 项测试；parity 9 项；20k 行 149ms / 改一段 17ms |
 | T5a | done | 2026-10-29：只读 surface + document-window 走 typeset；旧路径保留；caret 差 0px |
-| T5b | running | 默认已切 typeset、可编辑路径通过；旧 layout/draw 与消费者待删 |
+| T5b | done | 旧 layout/draw 已删；文件 buffer 只读源码视图完成；内存 buffer line view 留给 T7 |
 | T5c | pending | 可与 T5b 并行；旧聊天窗格留到 T8 |
 | T6 | pending | 前身 Phase F/G 已完成；余“验 typeset + 性能门禁” |
 | T7 | pending | 等 D1；A 路径 2–3 轮，B 路径 4–5 轮 |
