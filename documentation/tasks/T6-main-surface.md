@@ -117,3 +117,44 @@ IME/搜索/分窗/逃生口回归通过；性能不慢于 T1 基线；`grep` 确
 
 > 完成后由本窗口填写：验证结论、补齐的接线、审计与性能数字、line view 的现状、
 > 给 T7/T8 的说明。
+
+## 结果（进行中，2026-10-30）
+
+### 已验证
+
+- `check-main-surface`：79 项、0 失败（含文件 buffer 只读源码视图）。
+- `check-ime` 6、`check-isearch` 16、`check-window-switch` 45、
+  `check-document-editor` 16、`check-document-editor-window` 15、
+  `check-cursor`/`check-soft-wrap`/`check-variable-text-layout` 全部 0 失败。
+- 全量 `make audit`：78 个审计、0 失败；`make check`：PASS。
+- `main-surface.lisp` 不再引用 `layout-document` / `draw-document`；绘制/命中走
+  `document-surface-layout` 的 typeset 路径。
+- D1：文件 buffer 的 `C-c C-r`/Esc 回只读源码快照；`C-x C-v` 恢复原 surface。
+  内存 buffer 的 line view 仍可编辑，留 T7。
+
+### 性能（同机，layout-bench 单位 ms）
+
+| 场景 | T1 基线 | 本次 | 结论 |
+| --- | --- | --- | --- |
+| typing-20000-top | 27.001 | 29.002 | +2ms |
+| typing-5000-top | 7.000 | 7.000 | 持平 |
+| typing-1000-top | 2.000 | 3.000 | +1ms |
+| adjust-5000-bottom-to-top | 4.001 | 5.001 | +1ms |
+| first-layout-2000 | 211.013 | 226.013 | +15ms |
+| chat-120-layout | 31.002 | 73.004 | 2.3× |
+| chat-120-draw | 22.001 | 87.005 | 4.0× |
+| annotated-1000-layout | 520.032 | 1507.088 | 2.9× |
+
+注解路径已从 3111ms 降到 1507ms（按 annotation span 切盒，而非逐字符），但仍未达到
+T1 基线。chat/annotated 的性能门禁未过，T6 保持 `running`。
+
+### 缺口
+
+- `chat-120-layout`/`draw` 与 `annotated-1000-layout` 仍慢于基线；需要继续优化
+  兼容层的 box 投影或让基准直接走 typeset。
+- 内存 buffer line view 仍可编辑（T7）。
+- `typeset-object-box` 仍无 node-index 槽（T9a）。
+
+### 提交
+
+- `5a167ff` 注解边界按 span 切盒，降低布局开销
