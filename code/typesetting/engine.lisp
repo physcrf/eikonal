@@ -191,6 +191,12 @@
              (add (box)
                (cond ((and (null current) (%whitespace-box-p box))
                       nil)
+                     ((and (> (box-width box) width)
+                           (not (text-box-p box)))
+                      ;; 对象宽于整行：独占一行，不拆对象。
+                      (flush)
+                      (push box current)
+                      (flush))
                      ((> (box-width box) width)
                       (flush)
                       (dolist (piece (%split-wide-text-box box width metrics))

@@ -13,9 +13,9 @@
 (defparameter +document-surface-inset+ 12
   "document surface 内容距离左/上边的留白（像素）。")
 
-(defparameter *document-surface-typeset-p* nil
-  "T5a 的临时开关：T 时只读 surface 走 eikonal.typesetting；默认 NIL 保留旧路径。
-   可编辑 surface 永远走旧路径，T5b 才切。")
+(defparameter *document-surface-typeset-p* t
+  "T5b 默认打开：surface（含可编辑主编辑区）走 eikonal.typesetting；NIL 保留旧
+   `layout-document` 回退路径一个发布周期。")
 
 (defparameter +document-surface-selection-ink+
   (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
@@ -127,9 +127,9 @@
   pane)
 
 (defun document-surface-typeset-p (pane)
-  "PANE 现在是否走 typeset：开关打开且 session 不可编辑。"
-  (and *document-surface-typeset-p*
-       (not (document-surface-editable-p pane))))
+  "PANE 现在是否走 typeset；NIL 时回退旧 layout。"
+  (declare (ignore pane))
+  *document-surface-typeset-p*)
 
 (defun document-surface-typeset-metrics (pane)
   (or (slot-value pane 'typeset-metrics)

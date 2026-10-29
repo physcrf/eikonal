@@ -34,6 +34,10 @@
   (declare (ignore mode))
   nil)
 
+(eikonal.base:define-mode audit-typeset-editable-mode
+    (:description "Audit typeset editable" :lighter "TE")
+  nil)
+
 (defun close-frame (frame)
   (ignore-errors (eikonal.clim:frame-exit frame)))
 
@@ -125,6 +129,44 @@
     (close-frame frame)
     (sleep 0.3)))
 
+
+
+;;; 可编辑 surface：默认开关打开时也走 typeset，编辑语义仍由 session-edit 负责。
+(let* ((document (eikonal.document:make-text-document "abc"))
+       (session (eikonal.base:make-document-session
+                 document :mode audit-typeset-editable-mode :backend :tree))
+       (eikonal.editor.base:*document-surface-typeset-p* t)
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (layout (eikonal.editor.base:document-surface-layout pane))
+              (line (and layout
+                         (aref (eikonal.typesetting:layout-lines layout) 0)))
+              (box (and line
+                        (find-if #'eikonal.typesetting:text-box-p
+                                 (eikonal.typesetting:line-box-boxes line)))))
+         (check "可编辑 surface 也走 typeset"
+                (and layout (eikonal.typesetting:layout-p layout)))
+         (eikonal.editor.base:document-surface-click
+          pane
+          (+ eikonal.editor.base::+document-surface-inset+
+             (eikonal.typesetting:box-x box) 5)
+          (surface-y pane (+ (eikonal.typesetting:line-box-y line) 4)))
+         (check "可编辑 surface 点击设置 caret"
+                (eikonal.document:document-position-index
+                 (eikonal.editor.base:document-surface-caret pane)))
+         (eikonal.base:session-edit
+          session :insert-text
+          :range (eikonal.document:make-document-range (p 0 1) (p 0 1))
+          :nodes "X")
+         (check "编辑后正文写入 document"
+                (string= "aXbc"
+                         (eikonal.document:document-plain-text document)))
+         (check "编辑后仍用 typeset layout"
+                (eikonal.typesetting:layout-p
+                 (eikonal.editor.base:document-surface-layout pane))))
+    (close-frame frame)
+    (sleep 0.3)))
 
 ;;; document-window：同一开关下只读窗口也走 typeset。
 (let* ((document
