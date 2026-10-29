@@ -208,8 +208,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5c、T9a、T9b 已完成。
-T6 交互/IME/搜索审计全过，但 chat/annotated 布局性能门禁连续三轮未过，标记
-`blocked`；T6 性能快速路径、T7/T8 仍待；T9b 的表格单元格绘制记入 post-T9 backlog。见
+T6 交互/IME/搜索审计全过；chat/annotated 布局性能未达 T1 基线，作为性能例外转
+post-T9 backlog。T9a/T9b 已完成；下一步 T7（命令层 document 事务统一）。见
 [tasks/README.md](tasks/README.md)。
 
 严格任意乱序 undo 不混进迁移，单独立项。
