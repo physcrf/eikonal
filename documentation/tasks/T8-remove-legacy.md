@@ -17,6 +17,19 @@
 - T7 已合入：命令只走 document 事务，三档 mode 在主编辑区可用。
 - `make audit` 全绿；没有功能仍依赖旧栈（看 T7 结果里的"遗留"）。
 
+## 当前旧栈清单（2026-10-29 复核）
+
+| 旧实现 | 行数 | 备注 |
+| --- | --- | --- |
+| `code/gui/clim-esa/view/fundamental/view.lisp` | 2009 | 含 `display-lines`、行指纹、像素滚动 |
+| `code/syntax/fundamental/`（analyzer + view） | 199 + | `cluffer:update` 的旧消费者 |
+| `code/gui/clim-esa/chat/chat-transcript-view.lisp` | 1462 | 旧聊天转录窗格 |
+| `code/gui/clim-esa/base/document-layout.lisp` | 367 | T5 应已删除；若残留一并删 |
+| `code/gui/clim-esa/base/renderer.lisp` 的重排部分 | 493 中的一部分 | 保留 `render-text` / `render-inline-object` 等绘制原语 |
+
+删除前先确认 `eikonal.clim.view` 的协议方法还有谁在用（isearch、补全、窗口位置）；
+surface 需要的像素滚动若已迁到新路径，别把新的一份一起删。
+
 ## 你拥有的文件（独占，可改）
 
 - `code/syntax/fundamental/`（analyzer/view 所在系统）

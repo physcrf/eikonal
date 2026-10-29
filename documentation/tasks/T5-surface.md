@@ -14,6 +14,7 @@
 4. 现有 `text-boxes` 消费者（聊天光标/选区、isearch、折叠、document 窗口）迁到
    layout 盒，删除 `*document-layout-texts*` 侧信道。
 5. 新审计 `check-layout-incremental`：改一条消息只重排一条，滚动不重排。
+6. 修主聊天 surface 的 viewport/尺寸/跟底，重新默认打开（从 T1 移过来）。
 
 ## 前置条件
 
@@ -68,8 +69,11 @@
 ### 3. document surface 重接
 
 - `document-surface-layout`：键 = `(document 身份, revision, 宽度, 样式上下文版本)`；
-  产物换成 `layout`。
+  产物换成 `layout`。注解数不要再每次 `length` 重建整表：用 T3 文档视图的注解缓存
+  或单独的变更序号。
 - 绘制：`layout-boxes-in` 取视口内盒，逐个 `paint-box`；滚动只改绘制原点。
+- 注意主编辑区、聊天、document 窗口共用**同一个** `document-surface-pane`；这里换掉
+  绘制/命中路径后，主编辑区自动跟着升级，T6 只剩验证与门禁。
 - 光标：`layout-caret`；命中：`layout-position-at`；选区：`layout-selection-rects`。
 - 链接命中：从盒属性（`link`）读，替代 `document-layout-link-at`。
 
@@ -77,6 +81,16 @@
 
 块节点用 typeset 的 block 排版，按可用宽度折行；块间距/缩进用 `:spacing` 回调给。
 聊天消息、引用、列表因此得到一致的换行。
+
+### 4.5 主聊天 surface 重新打开
+
+T1 只把 `*chat-transcript-surface-enabled*` 默认关掉，完整修复在本任务：
+
+- 在旧窗格的 parent（viewport）里换孩子，而不是再往 scroller 上接一块；
+- 给 `chat-transcript-surface-pane` 加 `compose-space` / `resize-sheet`，钉住 viewport
+  尺寸（现在会跟着内容长到几十万像素，滚动量被夹成 0）；
+- 首次打开与新消息跟底；用户向上翻后停跟，`C-c C-f` 恢复；
+- 修好后把开关默认打开，并跑 `check-chat-transcript-pane` / `check-main-surface`。
 
 ### 5. 迁消费者
 

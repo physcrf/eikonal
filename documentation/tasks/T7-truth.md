@@ -15,6 +15,31 @@
 
 - T6 已合入：主编辑区走 surface，命令层已经通过 session 拿文档。
 - 读过规划 §2（四条不变量）与 §4 P5。
+- **先定 line view 的去留**（见下）。
+
+## 代码审查后的实际清单（2026-10-29）
+
+document surface 已经走 `session-edit`；真正直接写 Cluffer 的是下面这些：
+
+| 位置 | 写什么 | 说明 |
+| --- | --- | --- |
+| `code/gui/clim-esa/base/delete-table.lisp` | `edit:perform`（删 item/region/expression） | **line view 命令表** |
+| `code/gui/clim-esa/base/transform-table.lisp` | `edit:perform`（大小写/transpose/表达式） | **line view 命令表** |
+| `code/base/mode.lisp`（`mode-indent-line`） | `edit:delete-item-forward` / `insert-items` | line view 缩进 |
+| `code/gui/clim-esa/chat/chat-commands.lisp` | `join-line` / `delete-items-at-position` | 旧聊天转录维护；T8 删除，不必迁移 |
+| `code/base/document-adapter.lisp` | `document-insert/delete/replace` | buffer 后端实现，保留 |
+
+`insert-table.lisp` 目前只有移动（`edit:perform 'edit:move`），没有写操作。
+
+**决策点**：line view 现在是 `C-c C-r` 的可编辑逃生口，所以它的命令表直接写 Cluffer。
+两条路：
+
+1. 逃生口改成**只读源码视图**（推荐）：这些表可以删，T7 的"命令层无直写"才成立；
+   代价是 line view 不能再改内容，需要用户回到 surface 编辑。
+2. 保留可编辑：让 `insert/delete/transform/mode-indent` 也走 `session-edit`，需要给
+   buffer 后端提供按 (line, column) 的 range 操作，工作量更大。
+
+在动手前把选择写进本文件的「结果」，并同步 §8 的开放问题。
 
 ## 你拥有的文件（独占，可改）
 
@@ -37,11 +62,13 @@
 ### 1. 扫描命令层
 
 ```sh
-grep -rn "edit:\|eikonal\.cluffer:" code/gui/clim-esa/ | grep -v "base/"
+grep -rnE "edit:(insert|delete|perform|change-case|transpose)|eikonal\.cluffer:(insert|delete|split|join)" \
+  code/ --include=*.lisp | grep -v "code/base/undo.lisp" | grep -v "code/base/document-adapter.lisp"
 ```
 
-把命中的编辑入口改成 `session-edit`：`:insert-text` / `:delete-text` /
-`:replace-text`，结构操作等 T9/后续定义。文件读写、光标移动（不改内容）除外。
+按上面的清单逐个改：能删的表随 line view 只读一起删；必须保留的改成 `session-edit`
+的 `:insert-text` / `:delete-text` / `:replace-text`，结构操作等 T9/后续定义。
+文件读写、光标移动（不改内容）除外；`document-adapter.lisp` 是后端实现，不改。
 
 ### 2. undo/redo 统一
 

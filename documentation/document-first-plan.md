@@ -86,6 +86,10 @@ document；所有编辑是事务；mode 是能力边界。本文只补充第五�
 把 prefix 扩到全文，绘制每帧重排全篇，注解每次全表扫描。把它们修好，靠的是一个有
 缓存键、有脏区间、有累计索引的 typesetting 子系统，而不是继续在 view 里打补丁。
 
+2026-10-29 复核：以上代码路径（`invalidate-layout-tops`、`document-surface-layout`、
+`draw-document`、`layout-document`、`document-adapter`）在 rebase 到 `ff1677e` 后没有
+变化，数字仍成立；行号与逐项证据见 [tasks/README.md](tasks/README.md) §7。
+
 ## 3. `eikonal.typesetting` 子系统
 
 ### 3.1 职责
@@ -340,9 +344,9 @@ B 的形态：
 | W1 | [T3](tasks/T3-projection.md) | P1 | Cluffer 文档视图、节点/注解缓存 | T1 | 3–4 轮 |
 | W2 | [T4](tasks/T4-typesetting-core.md) | P2 | typeset 内核：盒、度量、断行、索引、增量 | T2 | 3–4 轮 |
 | W3 | [T5](tasks/T5-surface.md) | P3 | document surface 统一到 typeset | T3, T4 | 2–3 轮 |
-| W4 | [T6](tasks/T6-main-surface.md) | P4 | 主编辑区默认 document surface | T5 | 2–3 轮 |
+| W4 | [T6](tasks/T6-main-surface.md) | P4 | 主编辑区换用 typeset 路径（默认 surface 已有） | T5 | 1–2 轮 |
 | W4 | [T9](tasks/T9-capabilities.md) | P7 | 盒协议、分页/打印、块盒子、typesetting.md | T5 | 2–3 轮 |
-| W5 | [T7](tasks/T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6 | 3–4 轮 |
+| W5 | [T7](tasks/T7-truth.md) | P5 | 命令只走 document 事务、undo 统一；先定 line view 去留 | T6 | 3–4 轮 |
 | W6 | [T8](tasks/T8-remove-legacy.md) | P6 | 删除旧栈 | T7 | 2 轮 |
 
 并行要点：
@@ -354,8 +358,9 @@ B 的形态：
 
 ### 估计
 
-W0 1 轮；W1–W2 约 4–5 轮（T2/T3/T4 有重叠）；W3–W4 约 4–5 轮；W5–W6 约 5–6 轮；
-合计约 19–25 轮。P0 的三个修复、P0b 的迁出、P1 的投影缓存都不依赖后续阶段，应尽先落地。
+W0 1 轮；W1–W2 约 4–5 轮（T2/T3/T4 有重叠）；W3–W4 约 3–4 轮（T6 前身已完成）；
+W5–W6 约 5–6 轮；合计约 18–24 轮。P0 的三个修复、P0b 的迁出、P1 的投影缓存都不依赖
+后续阶段，应尽先落地。
 
 ### 阶段目标（设计意图）
 
@@ -433,5 +438,8 @@ TeX 引擎迁出（P0b）是跨仓改动，不与这五个 PR 混在一起，但
 2. **Cluffer 的最终形态**：§3.9.1 已定采用方案 B（文本叶子 + 变更源，投影是它的文档
    视图）。剩下的唯一问题是"将来是否把 `standard-buffer` 换成 rope / piece table"；
    替换点单一，不影响 document 协议与 typesetting。
-3. **块级排版的范围**：P3 先让块内段落折行；表格、引用、代码块的盒子模型在 P7 定，
+3. **line view 的最终形态**：现在是 `C-c C-r` 的可编辑逃生口，命令表直接写 Cluffer。
+   T7 之前要定：改成只读源码视图（推荐，命令表可删）还是保留可编辑（需要让 line
+   view 也走 session）。这个选择决定 T7 的工作量与"命令层无直写"能否成立。
+4. **块级排版的范围**：P3 先让块内段落折行；表格、引用、代码块的盒子模型在 P7 定，
    避免在 P2 就把表格语义塞进断行器。

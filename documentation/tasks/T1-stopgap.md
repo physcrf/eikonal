@@ -98,11 +98,14 @@ slot)`；`document-surface-invalidate-layout` 一并清掉它。补一条回归�
 验证 `EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t1 EIKONAL_RUN=0 ./run.sh` 能从头构建，且
 `/tmp/eikonal-fasl-t1` 里有产物。把用法写进「结果」，由集成者转写进 `dev/README.md`。
 
-### 6. 主聊天 surface 止血（可选）
+### 6. 主聊天 surface 止血（已先落地一半）
 
-若当前窗口没人在做：按规划 §4 P0-5 处理 viewport 换孩子、`compose-space` /
-`resize-sheet` 钉尺寸、首次与新消息跟底。修好再打开 `*chat-transcript-surface-enabled*`。
-若已有窗口在做，跳过并说明。
+2026-10-28 的提交 `b98704d` 已经把 `*chat-transcript-surface-enabled*` 默认设为 NIL：
+自动切换先关，旧自绘窗格继续用（跟底、折叠都在）。**本任务不重复改这段**。
+
+完整的修复（viewport 里换孩子、`compose-space`/`resize-sheet` 钉尺寸、首次与新消息
+跟底、再重新默认打开）移到 **T5**：它本来就要重写 surface 的绘制与滚动路径，放在那里
+不会和 T1 的止血/基准抢同一段代码。
 
 ## 验收
 
@@ -120,7 +123,7 @@ sbcl --non-interactive --load dev/bench/layout-bench.lisp
 ```
 
 退出条件：三个修复 + 基准 + `EIKONAL_FASL_DIR` 合并；专项审计通过；基准数字入库；
-`make check` 全绿。
+`make check` 全绿。主聊天 surface 保持开关默认 NIL，完整修复由 T5 接手。
 
 ## 交付物
 

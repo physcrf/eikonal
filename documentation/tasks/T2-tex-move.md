@@ -44,11 +44,18 @@
 两边当前逐字节一致（只差 `mlist.lisp` 头注释与包名），合并没有语义冲突；保留
 `eikonal.math.typesetting` 包名，删除重复文件。
 
+顺带修一个构建问题：core 的 `typesetting/eikonal.typesetting.asd` 没有 `:serial t`，
+改 `node.lisp` 的结构不会触发 `delim/pack/mlist` 重编译（会报 "attempt to redefine
+the STRUCTURE-OBJECT class NODE"）。合并到 math 时给 `:module "typesetting"` 保留
+现有的 `:serial t`，别再漏。
+
 ### 2. 迁测试与工具
 
-- `typesetting/test/*.lisp` → `../eikonal.math/tests/typesetting/`（或
+- `typesetting/test/` 的 11 个 fiveam 文件 → `../eikonal.math/tests/typesetting/`（或
   `../eikonal.math/typesetting/tests/`，二选一并写进 README）；包名从
   `eikonal.typesetting.tests` 改成 `eikonal.math.typesetting.tests`，符号引用同步改。
+  `../eikonal.math/tests/` 现有的是 shell 风格的审计脚本，不要和 fiveam 套件混在
+  同一个目录里。
 - `typesetting/tools/`（`gen-glyph-paths.py`、`gen-skew-kerns.py`、`compare-with-tex.py`、
   `fonts/`、`fonts.conf`、`render-png.sh`、`render-pdf.sh`）整体搬走，脚本里的相对路径
   按新位置修。
