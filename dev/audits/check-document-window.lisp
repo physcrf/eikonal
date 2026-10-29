@@ -21,7 +21,6 @@
   (ql:quickload "eikonal.editor" :silent t))
 
 ;; 旧路径审计：显式关掉 T5b 的 typeset 开关，验证回退路径仍在。
-(setf eikonal.editor.base:*document-surface-typeset-p* nil)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 小工具

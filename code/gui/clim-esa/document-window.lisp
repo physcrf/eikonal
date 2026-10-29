@@ -64,15 +64,7 @@
                 (setf (document-window-pane-typeset-layout pane) layout)
                 (values (eikonal.typesetting:layout-width layout)
                         (eikonal.typesetting:layout-height layout)
-                        nil nil))
-              (progn
-                (setf (document-window-pane-typeset-layout pane) nil)
-                (eikonal.editor.base:draw-document
-                 source pane
-                 :x +document-window-inset+
-                 :y (- +document-window-inset+
-                       (document-window-pane-scroll pane))
-                 :width wrap-width)))
+                        nil nil)))
         (declare (ignore width block-boxes))
         (setf (document-window-pane-content-height pane) height
               (document-window-pane-text-boxes pane) text-boxes)
