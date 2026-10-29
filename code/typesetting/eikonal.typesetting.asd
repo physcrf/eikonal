@@ -21,7 +21,8 @@
                 :components ((:file "packages")
                              (:file "fixed-metrics")
                              (:file "snapshots")
-                             (:file "incremental"))))
+                             (:file "incremental")
+                             (:file "line-break"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.typesetting.tests

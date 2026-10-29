@@ -3,10 +3,13 @@
 
 (defstruct (typeset-context
              (:constructor make-typeset-context
-                 (&key metrics width style-context annotations boundaries)))
+                 (&key metrics width style-context annotations boundaries
+                       (line-break :greedy))))
   (metrics nil :read-only t)
   (width 0 :type real :read-only t)
   (style-context nil :read-only t)
+  ;; :GREEDY（默认）或 :OPTIMAL（Knuth-Plass 风格最少余量平方和）。
+  (line-break :greedy :read-only t)
   ;; NODE-INDEX -> 覆盖该节点的 (annotation start-index start-offset
   ;; end-index end-offset) 列表；引擎自己从 document 注解建。
   (annotations nil :read-only t)
@@ -77,6 +80,7 @@
                      (typeset-context-width context)
                      :style-context (typeset-context-style-context context)
                      :boundaries (typeset-context-boundaries context)
+                     :line-break (typeset-context-line-break context)
                      :base-index (gethash (first paragraph) child-indices 0)))
         (push (%clone-line line y) lines)
         (incf y (line-box-height line))
@@ -324,15 +328,99 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
       (flush))
     (nreverse lines)))
 
+(defun %cjk-text-box-p (box)
+  (and (text-box-p box)
+       (plusp (length (text-box-string box)))
+       (%cjk-char-p (char (text-box-string box)
+                          (1- (length (text-box-string box)))))))
+
+(defun %breakpoint-p (boxes index)
+  "boxes[0..index) 之后能不能断行。"
+  (let* ((count (length boxes))
+         (before (and (plusp index) (nth (1- index) boxes)))
+         (after (and (< index count) (nth index boxes))))
+    (cond
+      ((or (zerop index) (= index count)) t)
+      ((or (%whitespace-box-p before) (%whitespace-box-p after)) t)
+      ((or (%cjk-text-box-p before)
+           (and (text-box-p after)
+                (plusp (length (text-box-string after)))
+                (%cjk-char-p (char (text-box-string after) 0)))) t)
+      ((or (and before (not (text-box-p before)))
+           (and after (not (text-box-p after)))) t)
+      (t nil))))
+
+(defun %trimmed-slack (boxes start end width)
+  "从 START 到 END 的行：去掉首尾空白后的内容宽与余量。"
+  (let ((first start)
+        (last end))
+    (loop while (and (< first last) (%whitespace-box-p (nth first boxes)))
+          do (incf first))
+    (loop while (and (< first last) (%whitespace-box-p (nth (1- last) boxes)))
+          do (decf last))
+    (let ((used (loop for index from first below last
+                      sum (box-width (nth index boxes)))))
+      (values (- width used) first last))))
+
+(defun %optimal-break-lines (boxes width metrics)
+  "Knuth-Plass 风格断行：在合法断点里最小化行尾余量的平方和。
+
+只处理左对齐（ragging）的坏度；两端对齐/连字符以后再说。盒数或断点太多时
+退回贪心（%WRAP-BOXES），避免 O(n²) 的 DP 拖慢长段落。"
+  (let* ((count (length boxes))
+         (breakpoints (loop for index from 0 to count
+                            when (%breakpoint-p boxes index)
+                              collect index))
+         (positions (coerce breakpoints 'vector))
+         (node-count (length positions)))
+    (if (or (> node-count 1500)
+            (some (lambda (box) (> (box-width box) width)) boxes))
+        (%wrap-boxes boxes width metrics)
+        (let ((best (make-array node-count
+                                :initial-element most-positive-double-float))
+              (previous (make-array node-count :initial-element nil)))
+          (setf (aref best 0) 0.0)
+          (loop for b from 1 below node-count
+                for end = (aref positions b)
+                do (loop for a below b
+                         for start = (aref positions a)
+                         when (< (aref best a) most-positive-double-float)
+                           do (multiple-value-bind (slack first last)
+                                  (%trimmed-slack boxes start end width)
+                                (when (and (>= slack 0) (< first last))
+                                  (let ((cost (+ (aref best a)
+                                                 (* slack slack))))
+                                    (when (< cost (aref best b))
+                                      (setf (aref best b) cost
+                                            (aref previous b) a)))))))
+          (let ((lines '())
+                (index (1- node-count)))
+            (loop while (and (> index 0) (aref previous index))
+                  do (let* ((a (aref previous index))
+                            (start (aref positions a))
+                            (end (aref positions index)))
+                       (multiple-value-bind (slack first last)
+                           (%trimmed-slack boxes start end width)
+                         (declare (ignore slack))
+                         (push (%line-box (subseq boxes first last)) lines))
+                       (setf index a)))
+            (or lines (%wrap-boxes boxes width metrics)))))))
+
 (defun typeset-paragraph (nodes metrics width &key style-context annotations
-                                                   boundaries (base-index 0))
-  "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。"
+                                                   boundaries (base-index 0)
+                                                   (line-break :greedy))
+  "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
+
+LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES。"
   (let* ((context (make-typeset-context :metrics metrics :width width
                                         :style-context style-context
                                         :annotations annotations
-                                        :boundaries boundaries))
+                                        :boundaries boundaries
+                                        :line-break line-break))
          (boxes (%boxes-for-nodes nodes context :base-index base-index)))
-    (%wrap-boxes boxes width metrics)))
+    (if (eq line-break :optimal)
+        (%optimal-break-lines boxes width metrics)
+        (%wrap-boxes boxes width metrics))))
 
 (defun %paragraphs (nodes)
   (let ((paragraphs '())
@@ -387,7 +475,7 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                        (gethash index annotations)))))
     (values annotations boundaries (nreverse key))))
 
-(defun %typeset-document (document metrics width style-context
+(defun %typeset-document (document metrics width style-context line-break
                                   annotations boundaries old)
   (let* ((nodes (doc:document-nodes document))
          (paragraphs (%paragraphs nodes))
@@ -412,7 +500,8 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                                        :metrics metrics :width width
                                        :style-context style-context
                                        :annotations annotations
-                                       :boundaries boundaries))
+                                       :boundaries boundaries
+                                       :line-break line-break))
                               (box (typeset-node (first paragraph) context)))
                          (list (make-line-box
                                 :boxes (list box)
@@ -424,6 +513,7 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                                          :style-context style-context
                                          :annotations annotations
                                          :boundaries boundaries
+                                         :line-break line-break
                                          :base-index base)))))
         (setf (gethash key new-cache) paragraph-lines)
         (dolist (line paragraph-lines)
@@ -444,18 +534,19 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                    :paragraph-cache new-cache))))
 
 (defun typeset-document (document metrics &key (width 800) style-context
-                                               from-node)
-  "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置返回同一个 layout。"
+                                               (line-break :greedy) from-node)
+  "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
+返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。"
   (declare (ignore from-node))
   (multiple-value-bind (annotations boundaries annotation-key)
       (%annotation-tables document)
     (let* ((key (list (doc:document-revision document) width metrics
-                      style-context annotation-key))
+                      style-context annotation-key line-break))
            (old (gethash document *layouts*)))
       (if (and old (equal key (layout-cache-key old)))
           old
           (let ((layout (%typeset-document document metrics width style-context
-                                           annotations boundaries old)))
+                                           line-break annotations boundaries old)))
             (setf (layout-cache-key layout) key
                   (layout-version layout) (if old (1+ (layout-version old)) 1)
                   (gethash document *layouts*) layout)
