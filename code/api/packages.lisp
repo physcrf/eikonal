@@ -435,10 +435,10 @@
                 #:typeset-context
                 #:typeset-context-metrics
                 #:typeset-context-width
-                #:box #:make-box #:box-width #:box-height #:box-depth
+                #:box #:make-box #:box-x #:box-width #:box-height #:box-depth
                 #:text-box #:make-text-box #:text-box-string #:text-box-offsets
                 #:text-box-node-index #:text-box-start #:text-box-end
-                #:line-box #:line-box-boxes #:line-box-ascent #:line-box-descent
+                #:line-box #:line-box-boxes #:line-box-ascent #:line-box-descent #:line-box-y #:text-box-p
                 #:line-box-node-first #:line-box-node-last
                 #:hbox #:hbox-children #:vbox #:vbox-children
                 #:rule #:kern #:glue
@@ -643,6 +643,7 @@
    #:typeset-context-width
    #:box
    #:make-box
+   #:box-x
    #:box-width
    #:box-height
    #:box-depth
@@ -657,6 +658,8 @@
    #:line-box-boxes
    #:line-box-ascent
    #:line-box-descent
+   #:line-box-y
+   #:text-box-p
    #:line-box-node-first
    #:line-box-node-last
    #:hbox
