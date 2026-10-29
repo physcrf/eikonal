@@ -26,8 +26,8 @@
 ## 你拥有的文件（独占，可改）
 
 - `cluffer/document/`（新建：`packages.lisp`、`view.lisp` 等）
-- `cluffer/eikonal.cluffer.document.asd`（新建）
-- `cluffer/eikonal.cluffer.asd`（加依赖）
+- `cluffer/eikonal.cluffer.document.asd`（新建；独立系统）
+- `code/base/eikonal.base.asd`（依赖新系统，**不要**改 `cluffer/eikonal.cluffer.asd`）
 - `code/base/document-adapter.lisp`
 - `code/base/packages.lisp`（导出投影相关符号，如果从 `eikonal.base` 移走）
 - `code/chat/message-node.lisp`（message-node 缓存）
@@ -53,8 +53,16 @@
                (:file "document/view")))
 ```
 
-包 `eikonal.cluffer.document` 只导出视图与查询，不导出内部缓存槽。把它加进
-`eikonal.cluffer.asd` 的 `:depends-on`。
+包 `eikonal.cluffer.document` 只导出视图与查询，不导出内部缓存槽。
+
+**依赖方向**：由 `code/base/eikonal.base.asd` 依赖 `eikonal.cluffer.document`，不要把
+新系统加成 `eikonal.cluffer` 的依赖——那会让 vendored 的 Cluffer 反向依赖
+`eikonal.document`，破坏“upstream 可合并”的边界。`eikonal.cluffer.document` 自己依赖
+`eikonal.cluffer` + `eikonal.document`；`eikonal.base` 已依赖后两者，不产生环。
+
+`MIGRATION.md` 要记一条：Cluffer 只新增 `cluffer/document/` 与独立
+`eikonal.cluffer.document` 系统，upstream 文件未改；本任务把该行写进「结果」，由集成者
+与 T2 的 typesetting 行合并（两任务并行，不直接改同一文件）。
 
 ### 2. `document-view`
 
@@ -155,4 +163,4 @@ sbcl --non-interactive --load ../../dev/bench/layout-bench.lisp
 
 ## 结果
 
-> 完成后由本窗口填写：新系统文件、接口、审计与基准数字、遗留/阻塞、给 T5 的接缝说明。
+> 完成后由本窗口填写：新系统文件、接口、审计与基准数字、遗留/阻塞、给 T5a/T5b 的接缝说明。

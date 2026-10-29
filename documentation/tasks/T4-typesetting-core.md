@@ -3,7 +3,7 @@
 > 任务号：T4；阶段：P2；依赖：T2（名字空出来）、T1 的基准；估计：3–4 轮；
 > 波次：W2（T2 合入即可开，不必等 T3）。
 > 设计来源：[document-first-plan.md](../document-first-plan.md) §3 全节 / §4 P2。
-> 本任务只做**纯排版引擎**：不接 GUI、不改 surface；T5 才接线。
+> 本任务只做**纯排版引擎**：不接 GUI、不改 surface；T5a 才接线。
 
 ## 目标
 
@@ -28,6 +28,8 @@
 - `code/typesetting/test/`（固定度量桩、几何快照、属性测试）
 - `dev/bench/typeset-bench.lisp`（新建）
 - `dev/audits/check-typesetting-parity.lisp`（新建）
+- `README.md`（T2 删旧行后，加新的 `code/typesetting/` 系统行）、`COMPATIBILITY.md`
+  （若系统清单需要）
 
 ## 只读（不要改）
 
@@ -74,7 +76,7 @@
 ```
 
 提供 `fixed-metrics`（字符宽/高度表，可指定 CJK 双宽）供测试与无头审计。
-**不要在引擎里实现 CLIM 后端**；T5 在 GUI 侧实现 `clim-metrics`。
+**不要在引擎里实现 CLIM 后端**；T5a 在 GUI 侧实现 `clim-metrics`。
 
 缓存：`(style, char) → width` 由后端自己记忆化；引擎缓存整段的 `measure-run` 结果。
 
@@ -161,9 +163,9 @@ sbcl --non-interactive --load dev/bench/typeset-bench.lisp
 - 对齐旧实现的关键在断行规则与"行高取最大值"；差一点就会在对照审计里整页错位，
   先对规则，再对优化。
 - 每字符一次测量在长行上是 3 µs/字符（审查实测）；测试与 bench 要覆盖 2000 字符行。
-- 不要在本任务里接 `document-surface` 或改 `renderer.lisp`；那是 T5。
+- 不要在本任务里接 `document-surface` 或改 `renderer.lisp`；那是 T5a/T5b。
 
 ## 结果
 
 > 完成后由本窗口填写：系统/文件、API、快照与对照结果、bench 数字、遗留/阻塞、
-> 给 T5 的接线说明（metrics 适配器、paint 协议、block 语义）。
+> 给 T5a/T5b 的接线说明（metrics 适配器、paint 协议、block 语义）。

@@ -13,7 +13,7 @@
 `document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
 （面板统一）已迁移主题、帮助、包列表和聊天 document 视图；主聊天面板的 surface
 自动切换**暂关**（`*chat-transcript-surface-enabled*` 默认 NIL，旧自绘窗格仍在用；
-viewport 换孩子/钉尺寸/跟底修好后重新默认打开，见 T1）。
+viewport 换孩子/钉尺寸/跟底修好后重新默认打开，见 T5c）。
 
 **拆包变更（2026-10-27）**：P0/P1/P2.0/P2.4/P2.5 已落地——rich-text 入核
 （`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
@@ -111,13 +111,13 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   真实物理输入法回归和主编辑区/独立 surface 窗口之间的窗口位置同步。
 - Phase A–F 已接通；Phase G 是可选面板统一，主题、帮助、包列表、聊天 document
   视图已迁移。主聊天面板的 surface 自动切换暂关（见上表 🟡），修好 viewport
-  换孩子、尺寸与跟底后重新默认打开；这是 T1 的一项。
+  换孩子、尺寸与跟底后重新默认打开；这是 T5c 的一项。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
   绘制；但**布局**仍按 Cluffer 行，不是 document 节点布局（这是最后一层）。
 - 主聊天 surface 的 viewport/尺寸/跟底未修：旧窗格会留在 scroller 的 viewport 里与
-  surface 重叠，surface 尺寸随内容增长、滚动被夹成 0。自动切换因此默认关闭，见 T1。
+  surface 重叠，surface 尺寸随内容增长、滚动被夹成 0。自动切换因此默认关闭，见 T5c。
 - Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。
   表头/分隔行和最后一列明确拒绝，失败不改源码、不留空撤销步；结构编辑只重写被碰到
   的源码 span。

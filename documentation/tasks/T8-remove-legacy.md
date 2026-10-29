@@ -1,8 +1,8 @@
 # T8 删除旧栈（P6）
 
-> 任务号：T8；阶段：P6；依赖：T7；估计：2 轮；波次：W6。
+> 任务号：T8；阶段：P6；依赖：T7 + D1；估计：2–3 轮；波次：W7。
 > 设计来源：[document-first-plan.md](../document-first-plan.md) §4 P6。
-> 目标：删掉被新路径取代的旧实现，不留两套并行代码。
+> 目标：删掉被新路径取代的旧实现，不留两套并行代码；line view 按 D1 处理。
 
 ## 目标
 
@@ -15,7 +15,9 @@
 ## 前置条件
 
 - T7 已合入：命令只走 document 事务，三档 mode 在主编辑区可用。
+- D1 已决策：A 可删 fundamental view/syntax；B 保留 line-view 编辑表，只删显示/重排。
 - `make audit` 全绿；没有功能仍依赖旧栈（看 T7 结果里的"遗留"）。
+- `check-typesetting-parity` 已在 T5b 改成冻结 fixture；T8 不删它，除非确认无用。
 
 ## 当前旧栈清单（2026-10-29 复核）
 
@@ -24,7 +26,7 @@
 | `code/gui/clim-esa/view/fundamental/view.lisp` | 2009 | 含 `display-lines`、行指纹、像素滚动 |
 | `code/syntax/fundamental/`（analyzer + view） | 199 + | `cluffer:update` 的旧消费者 |
 | `code/gui/clim-esa/chat/chat-transcript-view.lisp` | 1462 | 旧聊天转录窗格 |
-| `code/gui/clim-esa/base/document-layout.lisp` | 367 | T5 应已删除；若残留一并删 |
+| `code/gui/clim-esa/base/document-layout.lisp` | 367 | T5b 应已删除；若残留一并删 |
 | `code/gui/clim-esa/base/renderer.lisp` 的重排部分 | 493 中的一部分 | 保留 `render-text` / `render-inline-object` 等绘制原语 |
 
 删除前先确认 `eikonal.clim.view` 的协议方法还有谁在用（isearch、补全、窗口位置）；
@@ -50,12 +52,13 @@ surface 需要的像素滚动若已迁到新路径，别把新的一份一起删
 
 ## 步骤
 
-1. 从 `eikonal.editor` 的依赖与组件里移除 fundamental view/syntax；确认聊天输入
-   （text-pane）不依赖它之后，再删系统。
-2. 删 `display-lines`、行指纹/擦除并集、像素拷贝滚动中只为旧行视图服务的部分；
-   如果 surface 还需要"像素滚动"，保留那个函数并移到 surface 一侧。
+1. **D1=A**：从 `eikonal.editor` 的依赖与组件里移除 fundamental view/syntax；确认
+   聊天输入（text-pane）不依赖它之后，再删系统。**D1=B**：保留 fundamental-view 的
+   编辑表与 line view，只删显示/重排中被 surface 取代的部分。
+2. D1=A 时删 `display-lines`、行指纹/擦除并集、像素拷贝滚动中只为旧行视图服务的
+   部分；如果 surface 还需要"像素滚动"，保留那个函数并移到 surface 一侧。
 3. 删旧聊天转录窗格与它的 chunk/entry 缓存；聊天只剩 surface。
-4. 删 `draw-document` 及其辅助函数（若 T5 没删干净）、`layout-document` 的残骸、
+4. 删 `draw-document` 及其辅助函数（若 T5b 没删干净）、`layout-document` 的残骸、
    `*document-layout-texts*` 等动态变量。
 5. 装饰：保留 `decorations.lisp` 的存储与变更映射（buffer 后端仍用），删除只被旧
    视图调用的查询（如 `line-decoration-list` 若无人用）。
@@ -78,8 +81,12 @@ grep -rn "document-layout-texts\|document-layout-record-text-p" --include=*.lisp
 # 期望为空
 ```
 
+D1=B 时 `fundamental-view`/`display-lines` 允许保留（line view 仍可编辑），上面的
+grep 只要求 `fundamental-syntax`/旧聊天窗格/旧 layout 为空；退出条件按 D1 改写。
+
 退出条件：构建与全量审计全绿；无对已删系统的引用；`git diff --stat` 显示净删除；
-三档 mode、聊天、帮助、窗口仍可用。
+三档 mode、聊天、帮助、窗口仍可用；D1=A 时 line view 为只读源码视图，D1=B 时
+line view 仍可编辑。
 
 ## 交付物
 

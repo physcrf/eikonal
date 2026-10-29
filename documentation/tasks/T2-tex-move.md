@@ -22,7 +22,8 @@
 - `typesetting/`（整个目录；迁完后删除）
 - `dev/tools/run-typesetting-tests.lisp`
 - `dev/audits/check-rich-text-framework.lisp`
-- `README.md`、`MIGRATION.md`、`STYLE.md`、`dev/README.md`
+- `README.md`、`STYLE.md`、`dev/README.md`
+- `NOTICE`、`COMPATIBILITY.md`（typesetting 许可/系统清单）
 - `documentation/architecture.md`、`documentation/rich-text.md`
 
 `../eikonal.math/`：
@@ -81,9 +82,12 @@ SVG 回归、复杂公式、greek、bug 回归）。
 - `check-rich-text-framework.lisp`：两条"核心不加载 `eikonal.typesetting`"改成
   "核心不加载 `eikonal.math` / `eikonal.math.typesetting`"（`eikonal.typesetting`
   即将属于文本排版子系统，旧断言会误报）。
-- `README.md` 的系统表：删 `typesetting/` 行；`MIGRATION.md`：typesetting 行改为
-  "已并入 `../eikonal.math/`"；`STYLE.md` 的目录清单去掉 `typesetting/`；
-  `dev/README.md` 的 `tex:` 行改指 `eikonal.math.typesetting`。
+- `README.md` 的系统表：删 `typesetting/` 行（新系统由 T4 再加）；`STYLE.md` 的目录
+  清单去掉 `typesetting/`；`dev/README.md` 的 `tex:` 行改指
+  `eikonal.math.typesetting`。`MIGRATION.md` 的 typesetting 行改动写进「结果」，由
+  集成者与 T3 的 Cluffer 行合并（T2/T3 并行，不直接改同一文件）。
+- `NOTICE`：`typesetting/` 的 MIT 许可行改为 `../eikonal.math/typesetting/`；
+  `COMPATIBILITY.md` 若列了系统版本/路径，同步。
 - `documentation/architecture.md`：分层图、排版行与 tex.web 段落改成"数学排版在
   `eikonal.math.typesetting`；核心的 `eikonal.typesetting` 是文本排版（T4 落地）"。
 - `documentation/rich-text.md`：公式排版的指向改成 `eikonal.math.typesetting`。
@@ -130,7 +134,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t2 make audit
 - 测试文件里大量引用 `eikonal.typesetting` 的符号；包名替换要连同 `:use`／
   `:import-from`／全名引用一起改，别只改 `.asd`。
 - `render.lisp` 与 `eikonal.math` 的 `unicode.lisp` 各有一份码位映射；迁移时**不要**
-  顺手合并它们，那是两个不同的显示策略，留给 T9 再评估。
+  顺手合并它们，那是两个不同的显示策略，留给 T9b 再评估。
 - 归档文档（`documentation/archive/package-migration.md`）里仍有
   "`eikonal.typesetting` 是核心系统"的旧说法；归档只读，不改，靠
   `archive/README.md` 的提示说明。

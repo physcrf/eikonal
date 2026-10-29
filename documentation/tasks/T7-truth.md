@@ -1,6 +1,7 @@
 # T7 真相统一：命令只走 document 事务（P5）
 
-> 任务号：T7；阶段：P5；依赖：T6；估计：3–4 轮；波次：W5。
+> 任务号：T7；阶段：P5；依赖：T6 + D1；估计：2–3 轮（D1=A）/ 4–5 轮（D1=B）；
+> 波次：W6。
 > 设计来源：[document-first-plan.md](../document-first-plan.md) §4 P5。
 > 目标：命令层不再直接改 Cluffer；undo/redo 统一到 document 事务；注解单向写入。
 
@@ -15,7 +16,8 @@
 
 - T6 已合入：主编辑区走 surface，命令层已经通过 session 拿文档。
 - 读过规划 §2（四条不变量）与 §4 P5。
-- **先定 line view 的去留**（见下）。
+- **D1 已决策**（见 [D1-line-view.md](D1-line-view.md)）；按 A（只读源码）或
+  B（保留可编辑）执行，不要在 T7 里重新讨论。
 
 ## 代码审查后的实际清单（2026-10-29）
 
@@ -31,15 +33,14 @@ document surface 已经走 `session-edit`；真正直接写 Cluffer 的是下面
 
 `insert-table.lisp` 目前只有移动（`edit:perform 'edit:move`），没有写操作。
 
-**决策点**：line view 现在是 `C-c C-r` 的可编辑逃生口，所以它的命令表直接写 Cluffer。
-两条路：
+**决策已移到 D1**（`D1-line-view.md`），T7 按结果执行：
 
-1. 逃生口改成**只读源码视图**（推荐）：这些表可以删，T7 的"命令层无直写"才成立；
-   代价是 line view 不能再改内容，需要用户回到 surface 编辑。
-2. 保留可编辑：让 `insert/delete/transform/mode-indent` 也走 `session-edit`，需要给
-   buffer 后端提供按 (line, column) 的 range 操作，工作量更大。
+- D1=A（只读源码视图）：删掉 line-view 命令表（delete/transform/indent），T7 估计
+  2–3 轮。
+- D1=B（保留可编辑）：给 buffer 后端补按 `(line, column)` 的 range 操作，T7 估计
+  4–5 轮。
 
-在动手前把选择写进本文件的「结果」，并同步 §8 的开放问题。
+T7 的「结果」要写明按哪条路径执行、哪些命令表被删/迁移。
 
 ## 你拥有的文件（独占，可改）
 
@@ -61,14 +62,27 @@ document surface 已经走 `session-edit`；真正直接写 Cluffer 的是下面
 
 ### 1. 扫描命令层
 
+先做一份**操作级**清单，不要只 grep 符号：`edit:perform` 同时用于 move/copy（非内容写）
+和 delete/transpose（内容写）。建议的扫描：
+
 ```sh
 grep -rnE "edit:(insert|delete|perform|change-case|transpose)|eikonal\.cluffer:(insert|delete|split|join)" \
   code/ --include=*.lisp | grep -v "code/base/undo.lisp" | grep -v "code/base/document-adapter.lisp"
 ```
 
-按上面的清单逐个改：能删的表随 line view 只读一起删；必须保留的改成 `session-edit`
-的 `:insert-text` / `:delete-text` / `:replace-text`，结构操作等 T9/后续定义。
-文件读写、光标移动（不改内容）除外；`document-adapter.lisp` 是后端实现，不改。
+然后按操作名分类：
+
+- **内容写**：`insert-items`、`delete`、`change-case`、`transpose`、`edit.exp:*`、
+  `join-line`、`delete-items-at-position` → 删或改 `session-edit`。
+- **非内容写**：`edit:move`、`edit:copy`、mark/exchange/back-to-indentation → 允许，
+  但要在审计里列白名单。
+- **后端内部**：`document-adapter.lisp`、`buffer.lisp` 的 `edit:perform :around` → 允许。
+- **T8 才删**：`chat-commands.lisp` 的旧转录直写 → T7 审计显式白名单并标到期删除；
+  不要把 T7 的“扫描干净”建立在 T8 的代码上。
+
+按上面的清单逐个改：D1=A 时 line-view 表随只读源码视图一起删；D1=B 时改成
+`session-edit` 的 `:insert-text` / `:delete-text` / `:replace-text`。`check-command-layer`
+要按操作名断言，不能只匹配 `edit:perform`，否则 move/copy/旧聊天会误报。
 
 ### 2. undo/redo 统一
 
@@ -82,7 +96,7 @@ grep -rnE "edit:(insert|delete|perform|change-case|transpose)|eikonal\.cluffer:(
 - mode（markdown、eikon、rich-text）通过 `document-add-annotation` 写注解，或直接
   改节点属性；不再直接 `add-decoration` / `clear-decorations`（buffer 后端的
   decoration 由 document 协议内部写）。
-- 显示只读 `document-annotations`（T5 已接）。
+- 显示只读 `document-annotations`（T5b 已接）。
 - 装饰的变更序号仍作为投影缓存键；不改变 T3 的视图接口。
 
 ### 4. 能力边界
@@ -95,7 +109,8 @@ grep -rnE "edit:(insert|delete|perform|change-case|transpose)|eikonal\.cluffer:(
 ### 5. 审计
 
 - `check-command-layer`：
-  - 静态扫描命令层源码，不允许出现 `edit:` / `eikonal.cluffer:` 的写操作调用；
+  - 静态扫描命令层源码，按操作名禁止内容写；move/copy/后端内部与 T8 暂存项显式
+    白名单（白名单带到期任务）；
   - 运行时：被 mode 拒绝的操作抛 `document-operation-not-allowed`，document 内容与
     事务栈不变；
   - `session-edit` 之外没有第二条写路径（用包装函数计数）。

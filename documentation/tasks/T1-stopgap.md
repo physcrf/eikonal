@@ -104,7 +104,7 @@ slot)`；`document-surface-invalidate-layout` 一并清掉它。补一条回归�
 自动切换先关，旧自绘窗格继续用（跟底、折叠都在）。**本任务不重复改这段**。
 
 完整的修复（viewport 里换孩子、`compose-space`/`resize-sheet` 钉尺寸、首次与新消息
-跟底、再重新默认打开）移到 **T5**：它本来就要重写 surface 的绘制与滚动路径，放在那里
+跟底、再重新默认打开）移到 **T5c**：它专门修聊天 surface 的绘制与滚动路径，放在那里
 不会和 T1 的止血/基准抢同一段代码。
 
 ## 验收
@@ -123,7 +123,7 @@ sbcl --non-interactive --load dev/bench/layout-bench.lisp
 ```
 
 退出条件：三个修复 + 基准 + `EIKONAL_FASL_DIR` 合并；专项审计通过；基准数字入库；
-`make check` 全绿。主聊天 surface 保持开关默认 NIL，完整修复由 T5 接手。
+`make check` 全绿。主聊天 surface 保持开关默认 NIL，完整修复由 T5c 接手。
 
 ## 交付物
 
@@ -143,4 +143,4 @@ sbcl --non-interactive --load dev/bench/layout-bench.lisp
 
 ## 结果
 
-> 完成后由本窗口填写：改了哪些文件、跑过的命令与数字、遗留/阻塞、给 T3/T5 的建议。
+> 完成后由本窗口填写：改了哪些文件、跑过的命令与数字、遗留/阻塞、给 T3/T5a 的建议。

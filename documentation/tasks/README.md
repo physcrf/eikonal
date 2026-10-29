@@ -1,15 +1,12 @@
 # 任务拆分与并行窗口
 
-> 状态：design；最后核对：2026-10-28。
+> 状态：design；最后核对：2026-10-29（重规划：D1、T5a-c、T9a-b、集成门禁）。
 > 本文把 [document-first-plan.md](../document-first-plan.md) 的阶段拆成可独立执行的
 > 任务，供**多个窗口并行**推进。每个任务一个文件：`Tn-*.md`。
->
-> 设计、阶段目标与总估计在规划文档；这里只回答"谁在哪个窗口做什么、能碰哪些文件、
-> 怎么算做完"。
 
 ## 0. 怎么用
 
-1. 挑一个**依赖已合入**的任务（见 §2），在它自己的窗口里打开。
+1. 挑一个**依赖已合入**的任务（见 §1），在它自己的窗口里打开。
 2. 把该任务文件全文给窗口（或让它先读 `documentation/tasks/Tn-*.md`），并要求它：
    - 只改「你拥有的文件」；
    - 只 `git add` 自己改的文件，禁止 `git add -A`；
@@ -28,41 +25,49 @@
 ## 1. 依赖与波次
 
 ```text
-T1 止血与基线
- ├─► T3 投影（Cluffer 文档视图） ─┐
- └─► T2 TeX 迁出 ─► T4 typesetting 内核 ─┴─► T5 surface 统一
-                                              ├─► T6 主编辑区换 typeset
-                                              │     └─► T7 真相统一 ─► T8 删除旧栈
-                                              └─► T9 能力上探（可与 T6 并行）
+D1 line view 决策 ──────────────┐（最晚 W4 前）
+T1 止血与基线                   │
+ ├─► T3 投影 ─► T5a 只读 typeset │
+ └─► T2 TeX 迁出 ─► T4 typeset ─┘
+                                 ├─► T5b 可编辑/消费者 ─► T6 主编辑区 ─► T7 真相 ─► T8 删旧栈
+                                 ├─► T5c 聊天 surface
+                                 └─► T9a API/盒协议 ─► T9b 分页/块盒子
 ```
 
 | 波次 | 可并行窗口 | 说明 |
 | --- | --- | --- |
-| W0 | T1 | 止血与基线，必须先合入；它建好基准与并行基建 |
-| W1 | T2 ∥ T3 | T2 只动 typesetting/文档，T3 只动 cluffer/document 与投影；互不相交 |
-| W2 | T4（T2 合入后即可开，不必等 T3） | 新系统要 `eikonal.typesetting` 这个名字，必须等 T2 删掉旧系统 |
-| W3 | T5 | 需要 T3+T4 都合入 |
-| W4 | T6 ∥ T9 | T6 动 GUI 主编辑区，T9 动 typesetting/api/包；文件不相交 |
-| W5 | T7 | 需要 T6 |
-| W6 | T8 | 需要 T7；只做删除与收尾 |
+| W0 | T1 ∥ D1 | T1 止血/基线；D1 只写决策，不写代码，但必须在 W4 前完成 |
+| W1 | T2 ∥ T3 | T2 跨仓迁 TeX；T3 只动 cluffer/document 与投影 |
+| W2 | T4 | 只做纯排版引擎，不接 GUI |
+| W3 | T5a | 只读 surface + metrics/paint，保留旧路径开关 |
+| W4 | T5b ∥ T5c ∥ T9a | T5b 可编辑/消费者；T5c 聊天 surface；T9a API/盒协议 |
+| W5 | T6 ∥ T9b | T6 主编辑区验收；T9b 分页/块盒 |
+| W6 | T7 | 命令层/undo/注解统一 |
+| W7 | T8 | 删除旧栈 |
 
-任务的依赖是**任务级**的：W1 里 T2 先合入，T4 就能开工，不必等 T3 跑完。
+依赖是**任务级**的：T2 合入后 T4 即可开，不必等 T3；T5b 需要 T5a + D1；T6 需要
+T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 
 ## 2. 任务表
 
 | 任务 | 阶段 | 内容 | 依赖 | 估计 | 状态 |
 | --- | --- | --- | --- | --- | --- |
+| [D1](D1-line-view.md) | P-1 | line view 去留决策（只读源码 / 保留可编辑） | — | 0.5 轮 | pending |
 | [T1](T1-stopgap.md) | P0 | 三个止血修复、基准脚本、并行 FASL 缓存 | — | 1 轮 | pending |
 | [T2](T2-tex-move.md) | P0b | TeX 引擎并入 `../eikonal.math/`，腾出 `eikonal.typesetting` | T1 | 1 轮 | pending |
 | [T3](T3-projection.md) | P1 | `eikonal.cluffer.document` 文档视图、节点/注解缓存 | T1 | 3–4 轮 | pending |
-| [T4](T4-typesetting-core.md) | P2 | 盒模型、度量协议、断行、索引、增量、shadow 对照 | T2（基线来自 T1） | 3–4 轮 | pending |
-| [T5](T5-surface.md) | P3 | document surface 统一到 typeset，删重复实现 | T3, T4 | 2–3 轮 | pending |
-| [T6](T6-main-surface.md) | P4 | 主编辑区换用 typeset 路径（默认 surface 已有） | T5 | 1–2 轮 | pending |
-| [T7](T7-truth.md) | P5 | 命令只走 document 事务，undo 统一 | T6 | 3–4 轮 | pending |
-| [T8](T8-remove-legacy.md) | P6 | 删除 analyzer/fundamental view/旧窗格/重复实现 | T7 | 2 轮 | pending |
-| [T9](T9-capabilities.md) | P7 | 分页/表格/两端对齐/盒协议，`:typesetting.md` | T5 | 2–3 轮 | pending |
+| [T4](T4-typesetting-core.md) | P2 | 盒模型、度量协议、断行、索引、增量、shadow 对照 | T2 | 3–4 轮 | pending |
+| [T5a](T5a-surface-core.md) | P3a | typeset 只读 surface、CLIM metrics/paint、开关 | T3, T4 | 2 轮 | pending |
+| [T5b](T5b-surface-consumers.md) | P3b | 可编辑 surface/消费者迁移，删旧 layout/draw | T5a, D1 | 2–3 轮 | pending |
+| [T5c](T5c-chat-surface.md) | P3c | 主聊天 surface viewport/跟底/默认开 | T5a | 1–2 轮 | pending |
+| [T6](T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 | pending |
+| [T7](T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6, D1 | 2–3 轮（A） | pending |
+| [T8](T8-remove-legacy.md) | P6 | 删除 analyzer/fundamental view/旧窗格/重复实现 | T7, D1 | 2–3 轮 | pending |
+| [T9a](T9a-api-boxes.md) | P7a | typesetting.md、API v6、盒协议、math 适配 | T5a | 1–2 轮 | pending |
+| [T9b](T9b-pagination-blocks.md) | P7b | 分页/打印、块盒子、pdf 示例 | T9a | 2–3 轮 | pending |
 
-总计约 18–24 轮（与规划文档 §4 的估计一致；T6 前身已完成，省 1 轮）。
+总计约 **20–28 轮**（D1=A 只读源码），D1=B 可编辑再 +2 轮；按并行波次日历约
+**16–22 轮**。T5 拆开后的估计比原 18–24 更接近可执行范围。
 
 ## 3. 并行规则
 
@@ -70,7 +75,8 @@ T1 止血与基线
 
 - 每个任务文件列了「你拥有的文件」；**只有这些文件可以改**。
 - 其余文件一律只读；需要改时写进结果的「阻塞」，由集成者排给下一个任务。
-- 所有权在波次边界可以转移（例如 `chat.lisp` 先归 T1，T6 才再碰），以任务文件为准。
+- 所有权在波次边界可以转移（例如 `chat.lisp` 先归 T5c，T8 再碰），以任务文件为准。
+- T5a/T5b 共用 `document-surface.lisp`，但分波次：T5a 只改只读分支，T5b 才切默认可编辑。
 
 ### 3.2 共享文件（集成者专属）
 
@@ -81,15 +87,14 @@ T1 止血与基线
 - `documentation/README.md`
 - `documentation/document-first-plan.md`
 - `documentation/roadmap.md`
-- `documentation/tasks/README.md`（§2 的状态列）
+- `documentation/tasks/README.md`（§2 状态、§6 状态）
+- `documentation/tasks/*.md` 的结果/状态（任务自己写结果，集成者汇总状态）
 - `dev/check-all.sh`（新审计的登记）
-
-任务自己的结果写在自己 `Tn-*.md` 的「结果」一节，集成者据此更新上面这些文件。
+- `MIGRATION.md`（T2/T3 并行时由集成者合并两行改动，任务只写结果）
 
 ### 3.3 构建缓存与并发
 
-同一个 checkout 里并行跑构建会抢 `_eikonal-fasl/`。T1 会给 `dev/bootstrap.lisp` 加
-`EIKONAL_FASL_DIR` 支持；此后每个窗口用自己的缓存：
+同一个 checkout 里并行跑构建会抢 `_eikonal-fasl/`。T1 合入后每个窗口用自己的缓存：
 
 ```sh
 EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 ./run.sh
@@ -100,7 +105,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 make check   # make 目标会继承环境
 
 ### 3.4 Git 纪律
 
-- 只 `git add` 自己改的文件；**禁止 `git add -A` / `git commit -a`**（会带上别的窗口的改动）。
+- 只 `git add` 自己改的文件；**禁止 `git add -A` / `git commit -a`**。
 - 提交信息按 `STYLE.md`：先做了什么，再为什么，最后验证方式。
 - 一个任务可以多次提交；不要把别的任务的改动夹带进来。
 - 工作区如有别人的未提交改动，不要 stash/checkout 它们。
@@ -114,15 +119,17 @@ python3 tools/check-style.py --tracked
 EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 ```
 
-再跑任务文件里列出的专项审计/基准。`make audit` 只在集成者合入时跑（耗时且要全绿）。
+再跑任务文件里列出的专项审计/基准。`make audit` 只在集成者合入时跑（耗时且要全绿）；
+改动 API/typeset/packages 时还要跑 `make packages`，见 §5。
 
 ## 4. 窗口开工/收工清单
 
 开工：
 
-- [ ] 依赖任务的状态是 done（看 `documentation/tasks/README.md` §2 或 git log）。
+- [ ] 依赖任务的状态是 done（看 §6 或 git log）。
 - [ ] `git status` 里没有你准备改的文件被别的窗口占用。
 - [ ] 读过对应的规划小节与任务文件全文。
+- [ ] D1 未决时不要开 T5b/T7/T8。
 
 收工：
 
@@ -135,8 +142,20 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 ## 5. 集成者在波次边界的检查
 
 1. `git status` 与 `git diff`：确认每个窗口只改了它拥有的文件。
-2. 合入顺序按依赖；合入后跑 `make audit`（全量），失败就退回该任务。
-3. 更新 §2 状态、`documentation/status.md`、`CHANGELOG.md`、规划文档里的阶段状态。
+2. 合入顺序按依赖；合入后跑对应门禁：
+
+| 波次 | 必跑 |
+| --- | --- |
+| W0 | `make check`；D1 决策落纸 |
+| W1 | `make check`；T2 的 `asdf:test-system "eikonal.math"`；T3 的 `check-document-projection` |
+| W2 | `make check`；T4 的 `asdf:test-system "eikonal.typesetting"` + parity |
+| W3 | `make check` + `make audit`（只读 surface） |
+| W4 | `make check` + `make audit` + `make packages`（API/typeset 影响六包） |
+| W5 | `make check` + `make audit` + `make packages` + `make workspace` |
+| W6 | `make check` + `make audit`（全量） |
+| W7 | 四套门禁 + `./dev/build-package-archive.sh` |
+
+3. 更新 §2/§6 状态、`documentation/status.md`、`CHANGELOG.md`、规划文档里的阶段状态。
 4. 把新审计登记进 `dev/check-all.sh`（任务不直接改它）。
 5. 依据上一个任务的结果，调整下一个任务的「前置条件/已知坑」。
 
@@ -147,20 +166,23 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 
 | 任务 | 状态 | 备注 |
 | --- | --- | --- |
+| D1 | pending | 最晚 W4 前；推荐只读源码视图 |
 | T1 | pending | 聊天暂停开关已先落地（`b98704d`）；余 3 个修复 + 基准 + FASL 缓存 |
-| T2 | pending | 可与 T3 并行；core 的 `typesetting/` 仍占着系统名 |
-| T3 | pending | 可与 T2 并行；投影仍是每次全量重建 |
+| T2 | pending | 可与 T3 并行；core 的 `typesetting/` 仍占着系统名；别漏 `NOTICE` |
+| T3 | pending | 可与 T2 并行；新系统不要挂到 `eikonal.cluffer` 反向依赖 |
 | T4 | pending | 等 T2 合入（要 `eikonal.typesetting` 名字） |
-| T5 | pending | 等 T3+T4；主编辑区/聊天/窗口共用同一个 surface |
-| T6 | pending | 前身 Phase F/G 已完成；余"换 typeset + 性能门禁"，1–2 轮 |
-| T7 | pending | 先定 line view 去留（见 §7.6） |
-| T8 | pending | 等 T7；旧栈清单见 §7.7 |
-| T9 | pending | 等 T5，可与 T6 并行 |
+| T5a | pending | 只读 surface + 开关；保留旧路径 |
+| T5b | pending | 等 T5a + D1；默认打开 typeset |
+| T5c | pending | 可与 T5b 并行；旧聊天窗格留到 T8 |
+| T6 | pending | 前身 Phase F/G 已完成；余“验 typeset + 性能门禁” |
+| T7 | pending | 等 D1；A 路径 2–3 轮，B 路径 4–5 轮 |
+| T8 | pending | 等 T7；按 D1 决定是否删 line view |
+| T9a | pending | API v6 + 盒协议 + 文档；跑 `make packages` |
+| T9b | pending | 分页/块盒/pdf；拥有 `../eikonal.pdf/` 最小改动 |
 
 ## 7. 现状核对（2026-10-29）
 
-> rebase 到 `ff1677e` 后按代码复核了一遍；结论用来说明"任务文件里哪些还成立、
-> 哪些范围要收窄"。行号以当前 `master` 为准。
+> rebase 到 `ff1677e` / `e91601e` 后按代码复核；行号以当前 `master` 为准。
 
 ### 7.1 T1
 
@@ -171,7 +193,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 - `invalidate-layout-tops` 仍无条件 `maphash` 全表（同文件 :576 起）。
 - 没有 `dev/bench/`；`dev/bootstrap.lisp` 没有 `EIKONAL_FASL_DIR`。
 - 聊天暂停开关已提交（`*chat-transcript-surface-enabled*` 默认 NIL），修复
-  viewport/跟底后应重新默认打开。
+  viewport/跟底后由 T5c 重新默认打开。
 
 ### 7.2 T2
 
@@ -181,6 +203,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
   结构不会触发依赖文件重编译，清缓存前会报 "redefine STRUCTURE-OBJECT"。
 - `typesetting/test/` 有 11 个 fiveam 文件；`dev/tools/run-typesetting-tests.lisp`
   仍指向 core 系统；`check-rich-text-framework` 的两条断言仍写 `eikonal.typesetting`。
+- `NOTICE:8`、`README.md:156` 仍把 `typesetting/` 当核心随树系统；`NOTICE` 归 T2 更新。
 
 ### 7.3 T3
 
@@ -189,6 +212,8 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 - 聊天 message-node 只缓存了 Markdown 块（`chat-message-markdown-*`），节点本身每次
   流式都重建。
 - `cluffer:items` 对关闭行返回行自己的向量（不可保存），投影必须复制字符串。
+- 新系统 `eikonal.cluffer.document` 应让 `eikonal.base` 依赖，不要让 vendored
+  `eikonal.cluffer` 反向依赖 `eikonal.document`；`MIGRATION.md` 的 Cluffer 变更由 T3 写进结果、集成者合并。
 
 ### 7.4 T4/T5
 
@@ -197,14 +222,14 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 - 块仍按子节点整行堆叠，不做软换行；`document-window` 也用 `draw-document`。
 - `document-surface-layout` 每次调用都 `(length (document-annotations document))`，
   buffer 后端会重建整张注解表；T3 的注解缓存要顺带解决。
+- T5a 先只读 + 开关；T5b 才切可编辑并删旧实现；T5c 单独修聊天。
 
 ### 7.5 T6
 
 - Phase F/G 的用户可见部分已在 0.1.1 完成：txt/md 打开默认 surface
   （[buffer-switch.lisp:221](../../code/gui/clim-esa/buffer-switch.lisp#L221) 的
   `open-main-document-surface`）、分窗每窗独立 session/view state、IME/搜索/滚动已接。
-- 因此 T6 不再是"把主编辑区切到 surface"，而是"**把已有 surface 的绘制/命中换到
-  T5 的 typeset 路径，并过性能门禁**"，估算从 2–3 轮降到 1–2 轮。
+- T6 不再是"把主编辑区切到 surface"，而是"**验证 T5b 的 typeset 路径**并过性能门禁"。
 
 ### 7.6 T7
 
@@ -212,14 +237,16 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 
 | 位置 | 写什么 | 归属 |
 | --- | --- | --- |
-| `base/delete-table.lisp`、`base/transform-table.lisp` | `edit:perform`（删/大小写/transpose/表达式） | **line view 命令表** |
-| `code/base/mode.lisp`（`mode-indent-line`） | `edit:delete-item-forward` / `insert-items` | line view 缩进 |
-| `chat/chat-commands.lisp` | `join-line` / `delete-items-at-position`（清/截断转录缓冲区） | 旧聊天转录，T8 删除 |
-| `code/base/document-adapter.lisp` | `document-insert/delete/replace` 的 buffer 实现 | 后端内部，保留 |
+| `base/delete-table.lisp`、`base/transform-table.lisp` | `edit:perform`（删/大小写/transpose/表达式） | line view 命令表；D1=A 时删 |
+| `code/base/mode.lisp`（`mode-indent-line`） | `edit:delete-item-forward` / `insert-items` | line view 缩进；D1=A 时删 |
+| `chat/chat-commands.lisp` | `join-line` / `delete-items-at-position` | T8 删除；T7 扫描要暂存 |
+| `motion-table.lisp` / `insert-table.lisp` | `edit:perform 'edit:move` / copy | 非内容写；扫描白名单 |
+| `code/base/document-adapter.lisp` | `document-insert/delete/replace` | 后端内部，保留 |
+| `code/base/buffer.lisp` | `edit:perform :around`（undo） | 后端内部，保留 |
 
-**T7 前必须先定 line view 的去留**：它现在是可编辑的逃生口，所以命令表直接写 Cluffer；
-如果逃生口改成只读源码视图，这些表可以删；如果保留可编辑，就得让它们也走 session，
-否则 T7 的"命令层无 Cluffer 直写"不成立。
+**T7 前必须先做 D1**：只读源码视图（A）能删掉 line-view 表；保留可编辑（B）要给
+buffer 后端补 range 操作。T7 的静态扫描必须按操作分类，不能只 grep `edit:perform`，
+否则 move/copy/旧聊天会误报。
 
 ### 7.7 T8
 
@@ -228,10 +255,11 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | `code/gui/clim-esa/view/fundamental/view.lisp`（含 `display-lines`） | 2009 |
 | `code/syntax/fundamental/analyzer.lisp` + view/packages/asd | 199 + |
 | `code/gui/clim-esa/chat/chat-transcript-view.lisp` | 1462 |
-| `code/gui/clim-esa/base/document-layout.lisp`（T5 删） | 367 |
-| `code/gui/clim-esa/base/renderer.lisp` 的重排部分（T5 删，保留绘制原语） | 493 中的一部分 |
+| `code/gui/clim-esa/base/document-layout.lisp`（T5b 删） | 367 |
+| `code/gui/clim-esa/base/renderer.lisp` 的重排部分（T5b 删，保留绘制原语） | 493 中的一部分 |
 
-删除前先确认 `eikonal.clim.view` 的协议方法还有谁在用（isearch、补全、窗口位置）。
+D1=A 时 T8 可删 fundamental view/syntax；D1=B 时保留编辑表，只删显示/重排。删除前
+确认 `eikonal.clim.view` 的协议方法还有谁在用（isearch、补全、窗口位置）。
 
 ### 7.8 与迁移无关、但顺手发现
 
@@ -242,3 +270,15 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
   是旧转录缓冲区的脆弱点；随 T8 删除。
 - 状态文档原先写"主聊天面板自动用 document surface"，与 `*chat-transcript-surface-enabled*`
   默认 NIL 不一致；已在 `status.md` 修正为 🟡 并加已知缺口。
+
+## 8. 明确不在本轮规划内
+
+以下按 [status.md](../status.md) 的已知缺口保留，**不要误以为 T1–T9 覆盖**：
+
+- 图片 SVG/显式格式/显示尺寸（`eikonal.image`）；
+- 公式直接编辑升级为节点写路径（T9a 只做盒协议/只读渲染）；
+- Info 阅读器；
+- 其他语言包；
+- 包锁文件第二版（恢复/同步）；
+- 聊天产品化之外的其它面板；
+- 发布版本号/标签（由集成者在波次边界另定）。

@@ -1,6 +1,10 @@
 # document-first 全量迁移与 typesetting 子系统规划
 
-> 状态：design；最后核对：2026-10-28。
+> 状态：design；最后核对：2026-10-29（重规划：D1、T5a-c、T9a-b、集成门禁）。
+>
+> 2026-10-29 修订：line view 去留提升为 D1 决策；T5 拆成只读 surface / 可编辑消费者 /
+> 主聊天 surface 三个任务；T9 拆成 API/盒协议与分页/块盒两段；API v6 明确归 T9a；
+> 波次集成门禁加入 `make packages` / `make workspace`。
 >
 > 本文回答一个工程问题：**eikonal 如何把编辑面全量迁到 document，并在 core 里长出
 > 一个自己的 typesetting 子系统。** 阶段、退出条件、审计和风险写在这里；能力状态仍
@@ -331,6 +335,9 @@ B 的形态：
 
 维护规则：对 Cluffer 的改动只放在新增文件（`cluffer/document/`），并记进
 [MIGRATION.md](../MIGRATION.md)；不要改 `standard-buffer/`、`standard-line/` 的实现。
+新系统 `eikonal.cluffer.document` 由 `eikonal.base` 依赖，**不要**挂到
+`eikonal.cluffer.asd`——否则 vendored 的 Cluffer 反向依赖 `eikonal.document`，破坏
+upstream 可合并边界。
 
 ## 4. 迁移阶段与任务
 
@@ -340,27 +347,35 @@ B 的形态：
 | 波次 | 任务 | 阶段 | 内容 | 依赖 | 估计 |
 | --- | --- | --- | --- | --- | --- |
 | W0 | [T1](tasks/T1-stopgap.md) | P0 | 三个止血修复、基准、并行 FASL 缓存 | — | 1 轮 |
+| W0 | [D1](tasks/D1-line-view.md) | P-1 | line view 去留决策 | — | 0.5 轮 |
 | W1 | [T2](tasks/T2-tex-move.md) | P0b | TeX 引擎并入 `../eikonal.math/` | T1 | 1 轮 |
 | W1 | [T3](tasks/T3-projection.md) | P1 | Cluffer 文档视图、节点/注解缓存 | T1 | 3–4 轮 |
 | W2 | [T4](tasks/T4-typesetting-core.md) | P2 | typeset 内核：盒、度量、断行、索引、增量 | T2 | 3–4 轮 |
-| W3 | [T5](tasks/T5-surface.md) | P3 | document surface 统一到 typeset | T3, T4 | 2–3 轮 |
-| W4 | [T6](tasks/T6-main-surface.md) | P4 | 主编辑区换用 typeset 路径（默认 surface 已有） | T5 | 1–2 轮 |
-| W4 | [T9](tasks/T9-capabilities.md) | P7 | 盒协议、分页/打印、块盒子、typesetting.md | T5 | 2–3 轮 |
-| W5 | [T7](tasks/T7-truth.md) | P5 | 命令只走 document 事务、undo 统一；先定 line view 去留 | T6 | 3–4 轮 |
-| W6 | [T8](tasks/T8-remove-legacy.md) | P6 | 删除旧栈 | T7 | 2 轮 |
+| W3 | [T5a](tasks/T5a-surface-core.md) | P3a | typeset 只读 surface、metrics/paint、开关 | T3, T4 | 2 轮 |
+| W4 | [T5b](tasks/T5b-surface-consumers.md) | P3b | 可编辑 surface/消费者迁移，删旧 layout/draw | T5a, D1 | 2–3 轮 |
+| W4 | [T5c](tasks/T5c-chat-surface.md) | P3c | 主聊天 surface viewport/跟底/默认开 | T5a | 1–2 轮 |
+| W4 | [T9a](tasks/T9a-api-boxes.md) | P7a | typesetting.md、API v6、盒协议、math 适配 | T5a | 1–2 轮 |
+| W5 | [T6](tasks/T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 |
+| W5 | [T9b](tasks/T9b-pagination-blocks.md) | P7b | 分页/打印、块盒子、pdf 示例 | T9a | 2–3 轮 |
+| W6 | [T7](tasks/T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6, D1 | 2–3 轮（A） |
+| W7 | [T8](tasks/T8-remove-legacy.md) | P6 | 删除旧栈 | T7, D1 | 2–3 轮 |
 
 并行要点：
 
 - W1 的 T2 与 T3 文件不相交，可同时开；T2 是跨仓任务。
 - T4 只依赖 T2（名字）与 T1（基线），T2 合入即可开，不必等 T3。
-- W4 的 T6 与 T9 文件不相交；T9 不碰 GUI，需要 surface 改动时写进结果。
-- 每个波次结束由集成者跑 `make audit`、更新 [status.md](status.md) 与任务状态。
+- W4 的 T5b / T5c / T9a 文件不相交；T5c 只碰聊天，T9a 不碰 GUI。
+- D1 必须在 W4 前完成；T5b/T7/T8 的范围按 D1 决定。
+- 波次边界不只跑 `make audit`：W4/W5 改 API/typeset/packages 时加 `make packages`，
+  W5 另跑 `make workspace`；清单见 [tasks/README.md](tasks/README.md) §5。
 
 ### 估计
 
-W0 1 轮；W1–W2 约 4–5 轮（T2/T3/T4 有重叠）；W3–W4 约 3–4 轮（T6 前身已完成）；
-W5–W6 约 5–6 轮；合计约 18–24 轮。P0 的三个修复、P0b 的迁出、P1 的投影缓存都不依赖
-后续阶段，应尽先落地。
+D1 0.5 轮；W0 1 轮；W1–W2 约 4–5 轮（T2/T3/T4 有重叠）；W3–W5 约 6–9 轮
+（T5a 2 + T5b 2–3 + T5c 1–2 + T6 1–2 + T9a 1–2 + T9b 2–3，部分并行）；
+W6–W7 约 4–6 轮。合计约 **20–28 轮**（D1=A 只读源码），D1=B 再 +2 轮；按并行波次
+日历约 16–22 轮。P0 的三个修复、P0b 的迁出、P1 的投影缓存都不依赖后续阶段，应尽先
+落地。
 
 ### 阶段目标（设计意图）
 
@@ -370,22 +385,25 @@ W5–W6 约 5–6 轮；合计约 18–24 轮。P0 的三个修复、P0b 的迁�
 | P0b | TeX 引擎交回 `eikonal.math`，腾出名字 | 核心不再有旧 `typesetting/` |
 | P1 | 节点序列可缓存、可 O(1) 访问 | 节点身份稳定；点击/光标无 O(全文) |
 | P2 | 独立排版引擎覆盖现有节点 | 几何快照 + 对照审计通过 |
-| P3 | 一个绘制/查询路径 | 聊天/窗口/帮助共用 typeset |
-| P4 | 主编辑区默认 surface | 交互与性能不回退 |
-| P5 | 命令只走 document 事务 | 无 Cluffer 直写；undo 一致 |
+| P3a | 只读 surface 先走 typeset | metrics/paint 可用；开关可回退 |
+| P3b | 可编辑/消费者迁移 | 主编辑区/窗口/搜索/聊天共用一条路径；旧 layout/draw 删除 |
+| P3c | 主聊天 surface 重开 | 无叠窗、滚动/跟底正确；旧窗格留 T8 |
+| P4 | 主编辑区验 typeset | 交互与性能不回退 |
+| P5 | 命令只走 document 事务 | 无 Cluffer 直写；undo 一致；D1 已决 |
 | P6 | 删除旧栈 | 无重复实现；审计全绿 |
-| P7 | 能力上探 | 盒协议、分页/打印、表格块 |
+| P7a | API/文档/盒协议 | `typesetting.md`、API v6、math 适配 |
+| P7b | 能力上探 | 分页/打印、块盒子、pdf 示例 |
 
 ## 5. 审查发现 → 落点
 
 | 发现 | 解决任务 |
 | --- | --- |
 | 只读 surface 点击文本必崩（`getf` 结构体） | T1（P0） |
-| 版面缓存键不含文档身份，流式时用旧几何 | T1 止血；T3/T5 用节点版本取代 |
+| 版面缓存键不含文档身份，流式时用旧几何 | T1 止血；T3/T5a 用节点版本取代 |
 | 每次按键 O(N²)（`invalidate-layout-tops` 全表扫描） | T1 旧栈止血；T4 用 Fenwick + 脏区间 |
-| 主聊天 surface 与旧窗格重叠、不跟底 | T1 止血（viewport 换孩子 + 钉尺寸 + 跟底）；T5/T8 用新 surface 取代 |
-| 每帧重排全篇（`draw-document`） | T5 |
-| 四份折行实现 | T5 收敛；T8 删除旧栈 |
+| 主聊天 surface 与旧窗格重叠、不跟底 | T1 止血；T5c 修 viewport/跟底；T8 删旧窗格 |
+| 每帧重排全篇（`draw-document`） | T5b |
+| 四份折行实现 | T5b 收敛；T8 删除旧栈 |
 | 注解 O(N×A) + 每段 `reverse` 复制 | T4（按节点分桶） |
 | 逐字符度量约 3.2 µs、`:face` 每字符查主题 | T4（`measure-run` + 按 span 解析样式） |
 | `document-node-at` O(全文) | T3 |
@@ -396,16 +414,19 @@ W5–W6 约 5–6 轮；合计约 18–24 轮。P0 的三个修复、P0b 的迁�
 1. **迁移期间两套真相。** 任何时刻只允许一个写入口；P1 之后 buffer 只做存储；P5 的
    命令层扫描审计是硬门禁。
 2. **切换时性能回退。** P0 先把基线入库，P2/P3 用 shadow 对照；不允许"切了再看"。
-3. **IME / 光标 / 滚动最难迁。** 先把现有审计（`check-ime`、`check-soft-wrap`、
-   `check-variable-text-layout`、`check-main-surface`、`check-window-switch`）当验收
-   标准，再切主编辑区；line view 逃生口保留一个发布周期。
-4. **Markdown 无法全树化。** 坚持源码 span 真相：编辑改源码，document 负责显示与坐标，
+3. **IME / 光标 / 滚动最难迁。** T5a 先只读 + 开关；T5b 才切可编辑并删旧实现；
+   `check-ime`、`check-soft-wrap`、`check-variable-text-layout`、`check-main-surface`、
+   `check-window-switch`、`check-document-editor*` 是 T5b/T6 的验收标准。
+4. **line view 未决会拖垮 T7/T8。** D1 必须在 W4 前落纸；A 只读源码视图，B 保留
+   可编辑并补 range 操作。T8 的删除清单按 D1 改写。
+5. **Markdown 无法全树化。** 坚持源码 span 真相：编辑改源码，document 负责显示与坐标，
    序列化走源码重写，不靠节点反序列化。
-5. **聊天流式旧问题复现。** P1 的 message-node 缓存是硬前提；P3 直接以 120 条消息的
-   帧时间作为门禁。
-6. **包 API 兼容。** `eikonal.api` 升一版（新增布局查询符号）；math / image / link
-   先继续用 `inline-object-metrics`，P7 再提供盒协议适配。
-7. **Cluffer 去留。** 本规划采用 §3.9.1 的方案 B：Cluffer 保留为 txt/md 的文本叶子
+6. **聊天流式旧问题复现。** T3 的 message-node 缓存是硬前提；T5b/T5c 以 120 条消息的
+   帧时间作为门禁，并同时跑 surface 开/关两种状态。
+7. **包 API 兼容。** `eikonal.api` 升 v6（新增盒协议/布局符号）；T9a 负责
+   `+runtime-api-version+`、`eikonal.api.asd`、包清单、审计与文档；math / image / link
+   先继续用 `inline-object-metrics`，T9a 再提供盒协议适配。
+8. **Cluffer 去留。** 本规划采用 §3.9.1 的方案 B：Cluffer 保留为 txt/md 的文本叶子
    与行级变更源，投影做成它的"文档视图"组件；只去掉 Cluffer 的显示与编辑 API 职责。
    对 Cluffer 的改动只放新增文件并记进 [MIGRATION.md](../MIGRATION.md)，保持 upstream
    可合并。若将来要彻底去掉，替换点是 `standard-buffer`（rope / piece table），不影响
@@ -438,8 +459,8 @@ TeX 引擎迁出（P0b）是跨仓改动，不与这五个 PR 混在一起，但
 2. **Cluffer 的最终形态**：§3.9.1 已定采用方案 B（文本叶子 + 变更源，投影是它的文档
    视图）。剩下的唯一问题是"将来是否把 `standard-buffer` 换成 rope / piece table"；
    替换点单一，不影响 document 协议与 typesetting。
-3. **line view 的最终形态**：现在是 `C-c C-r` 的可编辑逃生口，命令表直接写 Cluffer。
-   T7 之前要定：改成只读源码视图（推荐，命令表可删）还是保留可编辑（需要让 line
-   view 也走 session）。这个选择决定 T7 的工作量与"命令层无直写"能否成立。
-4. **块级排版的范围**：P3 先让块内段落折行；表格、引用、代码块的盒子模型在 P7 定，
-   避免在 P2 就把表格语义塞进断行器。
+3. **line view 的最终形态**：已提升为 [D1](tasks/D1-line-view.md) 决策，最晚 W4
+   前落纸。A 只读源码视图（推荐，命令表可删）；B 保留可编辑（需要让 line view 也走
+   session）。T7/T8 的范围按 D1 调整。
+4. **块级排版的范围**：P3a 先只读 surface/段落；表格、引用、代码块的盒子模型在
+   P7b（T9b）定，避免在 P2 就把表格语义塞进断行器。
