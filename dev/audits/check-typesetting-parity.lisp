@@ -93,6 +93,6 @@
                     (remove #\Space (new-text new)))
            (format nil "~s" (new-text new)))))
 
-(report-audit :label "typeset 文本对照")
+(unless (report-audit :label "typeset 文本对照") (uiop:quit 1))
 (format t "@@@ TYPESETTING-PARITY-OK~%")
 (finish-output)

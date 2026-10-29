@@ -168,6 +168,6 @@
     (setf eikonal.editor.base:*document-surface-typeset-p* nil)
     (sleep 0.3)))
 
-(report-audit :label "typeset surface 检查")
+(unless (report-audit :label "typeset surface 检查") (uiop:quit 1))
 (format t "@@@ TYPESETTING-SURFACE-OK~%")
 (finish-output)
