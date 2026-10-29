@@ -333,7 +333,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 ;;; ---------------------------------------------------------------------------
 
 (defclass chat-transcript-surface-pane (document-surface-pane)
-  ()
+  ((follow-bottom-p :initform t :accessor chat-transcript-surface-follow-p))
   (:documentation
    "主聊天面板里显示只读聊天 document 的 surface 窗格。
 
@@ -387,6 +387,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                      :max-height *chat-scroll-height*
                      :min-height *chat-scroll-height*))))
       (setf (document-surface-session pane) session
+            (chat-transcript-surface-follow-p pane) t
             (eikonal.base:view-state-caret
              (eikonal.base:session-view-state session))
             (eikonal.document:document-end-position document)
@@ -412,6 +413,21 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                (frame-chat-buffer-pane frame))
       (enable-chat-transcript-surface frame))))
 
+(defun chat-transcript-surface-scroll-bottom (pane)
+  "把聊天 surface 的滚动量放到内容底部（按已量出的 layout）。"
+  (let* ((layout (ignore-errors (document-surface-layout pane)))
+         (content (and layout (document-surface-content-height-for layout)))
+         (pane-height (or (ignore-errors
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0))
+         (limit (and content (max 0 (- content pane-height)))))
+    (when limit
+      (let* ((session (document-surface-session pane))
+             (state (and session (eikonal.base:session-view-state session))))
+        (when state
+          (setf (eikonal.base:view-state-scroll state) limit))))
+    limit))
+
 (defun chat-transcript-surface-refresh (frame)
   "流式/新消息后重建主聊天 surface 的 session；旧窗格的刷新仍照常跑。"
   (when (and (typep frame 'eikonal)
@@ -426,6 +442,11 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                  (eikonal.base:session-view-state session))
                 (eikonal.base:view-state-scroll
                  (eikonal.base:session-view-state old))))
+        (when (chat-transcript-surface-follow-p pane)
+          (setf (eikonal.base:view-state-caret
+                 (eikonal.base:session-view-state session))
+                (eikonal.document:document-end-position document))
+          (chat-transcript-surface-scroll-bottom pane))
         (setf (eikonal.base:view-state-caret
                (eikonal.base:session-view-state session))
               (eikonal.document:document-end-position document)
@@ -461,6 +482,23 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
       (chat-transcript-surface-refresh frame)
       (ignore-errors (eikonal.clim:redisplay-frame-pane frame scroller :force-p t))
       t)))
+
+(defmethod eikonal.clim:handle-event :after
+    ((pane chat-transcript-surface-pane)
+     (event eikonal.clim.extensions:pointer-scroll-event))
+  "用户上翻就停跟；滚回底部恢复。"
+  (declare (ignore event))
+  (let* ((session (document-surface-session pane))
+         (state (and session (eikonal.base:session-view-state session)))
+         (scroll (and state (eikonal.base:view-state-scroll state)))
+         (layout (ignore-errors (document-surface-layout pane)))
+         (content (and layout (document-surface-content-height-for layout)))
+         (pane-height (or (ignore-errors
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0)))
+    (when (and scroll content)
+      (setf (chat-transcript-surface-follow-p pane)
+            (>= scroll (max 0 (- content pane-height)))))))
 
 (defun make-chat-rack (frame)
   "把聊天面板搭出来：缓冲区窗格在上、状态行与输入框在下，竖着摞在一个 rack 里。

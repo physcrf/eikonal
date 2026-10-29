@@ -716,10 +716,11 @@ document 的选区是 MARK/CARET（Shift+方向键拉出来的），消息级选
          (session (and pane (document-surface-session pane)))
          (document (and session (eikonal.base:session-document session))))
     (when (and pane document)
+      (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
       (let ((end (eikonal.document:document-end-position document)))
         (setf (eikonal.base:view-state-caret
                (eikonal.base:session-view-state session)) end)
-        (document-surface-ensure-caret-visible pane)
+        (eikonal.editor.base::chat-transcript-surface-scroll-bottom pane)
         (refresh-chat-transcript-surface frame)
         (eikonal.esclados.minibuffer:display-message "已跟到底部")))))
 

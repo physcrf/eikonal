@@ -71,7 +71,12 @@
              (and (zerop x) (zerop y) (= 560 w) (= 700 h))
              (format nil "~a,~a ~a×~a" x y w h)))
     (check "聊天 surface 是 document-surface-pane"
-           (typep surface 'eikonal.editor.base:document-surface-pane)))
+           (typep surface 'eikonal.editor.base:document-surface-pane))
+    (check "聊天 surface 默认跟底"
+           (eikonal.editor.base::chat-transcript-surface-follow-p surface))
+    (setf (eikonal.editor.base::chat-transcript-surface-follow-p surface) nil)
+    (check "聊天 surface 上翻后可停跟"
+           (not (eikonal.editor.base::chat-transcript-surface-follow-p surface))))
   ;; document 模式的字符级命中/选区文本（显示层下一步接）。
   (setf (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
   (setf (eikonal.editor.base::chat-transcript-document-text-boxes pane)
