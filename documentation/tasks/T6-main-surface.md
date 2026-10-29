@@ -141,12 +141,12 @@ IME/搜索/分窗/逃生口回归通过；性能不慢于 T1 基线；`grep` 确
 | typing-1000-top | 2.000 | 3.000 | +1ms |
 | adjust-5000-bottom-to-top | 4.001 | 5.001 | +1ms |
 | first-layout-2000 | 211.013 | 226.013 | +15ms |
-| chat-120-layout | 31.002 | 73.004 | 2.3× |
-| chat-120-draw | 22.001 | 87.005 | 4.0× |
-| annotated-1000-layout | 520.032 | 1507.088 | 2.9× |
+| chat-120-layout | 31.002 | 66.003 | 2.1× |
+| chat-120-draw | 22.001 | 85.005 | 3.9× |
+| annotated-1000-layout | 520.032 | 819.048 | 1.6× |
 
-注解路径已从 3111ms 降到 1507ms（按 annotation span 切盒，而非逐字符），但仍未达到
-T1 基线。chat/annotated 的性能门禁未过，T6 保持 `running`。
+注解路径已从 3111ms 降到 819ms（按 annotation span 切盒 + 按节点索引注解 + 局部
+上下文），但仍未达到 T1 基线。chat/annotated 的性能门禁未过，T6 保持 `running`。
 
 ### 缺口
 
@@ -158,3 +158,4 @@ T1 基线。chat/annotated 的性能门禁未过，T6 保持 `running`。
 ### 提交
 
 - `5a167ff` 注解边界按 span 切盒，降低布局开销
+- `06158e2` 注解按节点索引 + 局部上下文 + metrics 复用
