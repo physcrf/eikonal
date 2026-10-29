@@ -153,3 +153,28 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t7 make audit
 
 > 完成后由本窗口填写：迁移的命令、undo 行为、审计结果、遗留命令与原因、给 T8 的
 > 删除清单确认。
+
+## 结果（进行中，2026-10-31）
+
+### 已完成
+
+- 扩展 `check-command-layer`：按**操作名**扫描命令层内容写，而不是只匹配
+  `edit:perform`；move/copy 不误报。
+- 当前白名单 6 项：
+  - line-view 表：`delete-table.lisp`、`transform-table.lisp`、`mode.lisp` 缩进；
+  - T8：`chat-commands.lisp`；
+  - 后端内部：`undo.lisp`、`document-adapter.lisp`。
+- 静态断言：白名单外的新直写立即失败；白名单清单数量固定，迁移时同步收缩。
+- 运行时：只读 session 拒绝 `session-edit`，document 不变。
+- `check-command-layer` 37 项、0 失败，已是 `--full` 成员。
+
+### 未完成
+
+- 删除 line-view 编辑表（delete/transform/indent）并收缩白名单；
+- undo/redo 统一；
+- 注解单向写入；
+- mode 能力边界逐入口。
+
+### 提交
+
+- 待补（检查脚本 + 文档）。

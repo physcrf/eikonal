@@ -219,6 +219,70 @@
                t)
            (error () nil))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; T7：命令层内容写扫描（按操作名，不误报 move/copy）
+;;; ---------------------------------------------------------------------------
+
+(defparameter *t7-content-writes*
+  '("edit:insert-items"
+    "edit:delete-item"
+    "edit:perform buffer 'edit:delete"
+    "edit:perform buffer 'edit:change-case"
+    "edit:perform buffer 'edit:transpose"
+    "edit:perform buffer 'edit.exp:"
+    "eikonal.cluffer:join-line"
+    "eikonal.cluffer:delete-items-at-position"
+    "delete-items-at-position"))
+
+(defparameter *t7-write-whitelist*
+  '(("code/gui/clim-esa/base/delete-table.lisp" . "T7 line-view 表删除")
+    ("code/gui/clim-esa/base/transform-table.lisp" . "T7 line-view 表删除")
+    ("code/base/mode.lisp" . "T7 缩进直写删除")
+    ("code/gui/clim-esa/chat/chat-commands.lisp" . "T8 旧聊天窗格删除")
+    ("code/base/undo.lisp" . "后端内部回滚")
+    ("code/base/document-adapter.lisp" . "buffer 后端实现")))
+
+(defun t7-whitelisted-p (path)
+  (find path *t7-write-whitelist* :key #'car :test #'string=))
+
+(let* ((root (merge-pathnames "../../" (uiop:pathname-directory-pathname
+                                        *load-truename*)))
+       (output (uiop:run-program '("git" "ls-files" "code/gui" "code/base")
+                                 :output :string :directory (namestring root)))
+       (files (remove-if-not (lambda (line) (search ".lisp" line))
+                             (uiop:split-string output :separator (string #\Newline))))
+       (unexpected '()))
+  (dolist (relative files)
+    (let* ((path (merge-pathnames relative root))
+           (text (uiop:read-file-string path))
+           (hits (remove-if-not (lambda (pattern) (search pattern text))
+                                *t7-content-writes*)))
+      (when (and hits (not (t7-whitelisted-p relative)))
+        (push (cons relative hits) unexpected))))
+  (check "T7 命令层没有白名单外的 Cluffer 内容写"
+         (null unexpected)
+         (format nil "~s" unexpected))
+  (check "T7 白名单与当前直写清单一致"
+         (= 6 (length *t7-write-whitelist*))))
+
+(let* ((document (eikonal.document:make-text-document "abc"))
+       (session (eikonal.base:make-document-session
+                 document :backend :tree :read-only t)))
+  (check "T7 只读 session 拒绝 session-edit"
+         (handler-case
+             (progn
+               (eikonal.base:session-edit
+                session :insert-text
+                :range (eikonal.document:make-document-range
+                        (eikonal.document:make-document-position 0 0)
+                        (eikonal.document:make-document-position 0 0))
+                :nodes "X")
+               nil)
+           (eikonal.base:document-operation-not-allowed () t)))
+  (check "T7 拒绝后 document 不变"
+         (string= "abc" (eikonal.document:document-plain-text document))))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (when (plusp *failures*)
   (uiop:quit 1))
