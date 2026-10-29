@@ -137,6 +137,8 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - `check-layout-incremental`（7 项）：120 行改最后一行只重排该段；未改第一行盒对象
   复用；滚动 100px 不重新 typeset；视口 `boxes-in` 只返回 54 个盒。
 - 修复 T4 `%wrap-boxes`：宽于整行的**对象**独占一行，不再误按 text-box 拆。
+- `check-typesetting-parity` 改为**冻结 fixture**（固定度量 + 已知文本），不再调用
+  旧 `layout-document`；6 项、0 失败。
 - 全量 `make audit`：78 个审计、0 失败；`make check` 55 项 typesetting + 21 项结构。
 
 ### 提交
@@ -149,7 +151,6 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
   `%flush-document-line` / `%run-breakpoints` / `*document-layout-*` 侧信道。
 - 消费者迁移：document-editor / isearch / 聊天 caret/selection / 补全浮层；旧审计
   从“显式回退”改成新 API。
-- `check-typesetting-parity` 改成冻结 fixture，不再调用旧 `layout-document`。
 - D1=A 的 `C-c C-r` 只读源码视图接线。
 - 主编辑区 `check-main-surface` 已通过（74 项），但它还保留 line view 切换。
 

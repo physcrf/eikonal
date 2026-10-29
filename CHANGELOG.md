@@ -11,7 +11,8 @@
 - 旧路径保留为显式回退；`check-document-surface` / `check-document-window` /
   `check-document-editor-window` 在开关 NIL 下继续通过。
 - 新审计 `check-layout-incremental`（7 项）：改最后一行只重排该段、滚动不重排、
-  视口 `boxes-in` 只返回视口盒；全量审计 78 个、0 失败。
+  视口 `boxes-in` 只返回视口盒；`check-typesetting-parity` 改为冻结 fixture；
+  全量审计 78 个、0 失败。
 - 旧 `layout-document`/`draw-document` 与消费者迁移尚未删除，见
   [tasks/T5b-surface-consumers.md](documentation/tasks/T5b-surface-consumers.md)。
 

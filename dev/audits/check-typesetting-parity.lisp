@@ -1,8 +1,8 @@
-;;; 审计：新 typeset 内核与旧 layout-document 的文本对照。
+;;; 审计：typeset 内核的冻结几何 fixture。
 ;;;
-;;; 量的是「同一份文本，行数/节点覆盖/显式换行一致」，不是像素宽度：
-;;; 旧布局用 CLIM 字体度量，新内核用 fixed-metrics 桩；宽度差异由 T5a 的
-;;; CLIM 度量适配器消掉，本审计明确不把两套字体宽度当等值断言。
+;;; T5b 后不再以旧 LAYOUT-DOCUMENT 作参照（旧实现要删）；这里用固定度量 + 已知
+;;; 文本，把行数、每行 y、每个 text-box 的 (text x width) 冻结成 fixture。
+;;; 改引擎若改变断行/几何，这里会直接报出来，而不是跟着旧实现一起漂。
 ;;;
 ;;;   sbcl --non-interactive --load check-typesetting-parity.lisp
 (cl:in-package #:cl-user)
@@ -10,89 +10,60 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t)
-  (ql:quickload "eikonal.clim.raster-image" :silent t)
   (ql:quickload "eikonal.typesetting" :silent t))
 
-(defun make-doc (&rest nodes)
-  (eikonal.document:make-simple-document :nodes nodes))
+(defun text-boxes (line)
+  (remove-if-not #'eikonal.typesetting:text-box-p
+                 (eikonal.typesetting:line-box-boxes line)))
 
-(defun old-line-count (layout)
-  (length
-   (remove-duplicates
-    (loop for box in (eikonal.editor.base:document-layout-boxes layout)
-          collect (eikonal.editor.base:document-layout-box-y box))
-    :test #'=)))
+(defun text-fixture (layout)
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        collect (list (eikonal.typesetting:line-box-y line)
+                      (loop for box in (text-boxes line)
+                            collect (list (eikonal.typesetting:text-box-string box)
+                                          (eikonal.typesetting:box-x box)
+                                          (eikonal.typesetting:box-width box))))))
 
-(defun old-text (layout)
-  (with-output-to-string (out)
-    (loop for box in (eikonal.editor.base:document-layout-boxes layout)
-          when (eq (eikonal.editor.base:document-layout-box-kind box) :text)
-            do (write-string
-                (eikonal.editor.base:document-layout-box-text box) out))))
+(let* ((document (eikonal.document:make-text-document
+                  (format nil "alpha beta gamma delta")))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics)
+                :width 70))
+       (expected '((0.0 (("alpha" 0.0 40.0)))
+                   (14.0 (("beta" 0.0 32.0)))
+                   (28.0 (("gamma" 0.0 40.0)))
+                   (42.0 (("delta" 0.0 40.0))))))
+  (check "窄宽度 4 行且几何与 fixture 一致"
+         (equal expected (text-fixture layout))
+         (format nil "~s" (text-fixture layout)))
+  (check "总高度 = 4 行 × 14"
+         (= 56.0 (eikonal.typesetting:layout-height layout))
+         (format nil "~a" (eikonal.typesetting:layout-height layout)))
+  (check "总宽度 = 最宽行 40"
+         (= 40.0 (eikonal.typesetting:layout-width layout))))
 
-(defun new-text (layout)
-  (with-output-to-string (out)
-    (loop for line across (eikonal.typesetting:layout-lines layout)
-          do (loop for box in (eikonal.typesetting:line-box-boxes line)
-                   when (eikonal.typesetting:text-box-p box)
-                     do (write-string (eikonal.typesetting:text-box-string box)
-                                      out)))))
+(let* ((document (eikonal.document:make-text-document
+                  (format nil "alpha~%beta")))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics)
+                :width 1000))
+       (expected '((0.0 (("alpha" 0.0 40.0)))
+                   (14.0 (("beta" 0.0 32.0))))))
+  (check "显式换行 2 行且几何与 fixture 一致"
+         (equal expected (text-fixture layout))
+         (format nil "~s" (text-fixture layout))))
 
-(eikonal.clim.raster-image:with-output-to-rgba-pattern
-    (stream :width 600 :height 400)
-  (let* ((document (make-doc
-                    (eikonal.document:make-text-run "alpha")
-                    (eikonal.document:make-line-break)
-                    (eikonal.document:make-text-run "beta")))
-         (old (eikonal.editor.base:layout-document
-               document stream :x 0 :y 0 :width 1000))
-         (new (eikonal.typesetting:typeset-document
-               document (eikonal.typesetting:make-fixed-metrics)
-               :width 1000)))
-    (check "显式换行：旧布局 2 行"
-           (= 2 (old-line-count old))
-           (format nil "~a" (old-line-count old)))
-    (check "显式换行：新布局 2 行"
-           (= 2 (length (eikonal.typesetting:layout-lines new))))
-    (check "两套布局的文本节点覆盖一致"
-           (string= "alphabeta" (old-text old))
-           (format nil "old=~s" (old-text old)))
-    (check "新布局文本拼回同一内容"
-           (string= "alphabeta" (new-text new))
-           (format nil "new=~s" (new-text new)))
-    (check "旧布局的 y 递增"
-           (let ((ys (mapcar (lambda (box)
-                               (eikonal.editor.base:document-layout-box-y box))
-                             (eikonal.editor.base:document-layout-boxes old))))
-             (or (< (length ys) 2) (apply #'< ys))))
-    (check "新布局的 y 递增"
-           (let ((lines (eikonal.typesetting:layout-lines new)))
-             (or (< (length lines) 2)
-                 (loop for i below (1- (length lines))
-                       always (< (eikonal.typesetting:line-box-y (aref lines i))
-                                 (eikonal.typesetting:line-box-y
-                                  (aref lines (1+ i))))))))))
+(let* ((document (eikonal.document:make-text-document "中文ab"))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics)
+                :width 24)))
+  (check "CJK 双宽：24px 宽度折成多行"
+         (> (length (eikonal.typesetting:layout-lines layout)) 1))
+  (check "CJK 每行不超过 24px"
+         (every (lambda (line)
+                  (<= (eikonal.typesetting:box-width line) 24.0))
+                (eikonal.typesetting:layout-lines layout))))
 
-;; 窄宽度：两套都会折行；新布局折行后总文本仍是原文（行尾空白不计）。
-(eikonal.clim.raster-image:with-output-to-rgba-pattern
-    (stream :width 600 :height 400)
-  (let* ((text "alpha beta gamma delta")
-         (document (make-doc (eikonal.document:make-text-run text)))
-         (old (eikonal.editor.base:layout-document
-               document stream :x 0 :y 0 :width 70))
-         (new (eikonal.typesetting:typeset-document
-               document (eikonal.typesetting:make-fixed-metrics)
-               :width 70)))
-    (check "窄宽度旧布局折行" (> (old-line-count old) 1)
-           (format nil "~a 行" (old-line-count old)))
-    (check "窄宽度新布局折行"
-           (> (length (eikonal.typesetting:layout-lines new)) 1))
-    (check "新布局折行后文本不丢字"
-           (string= "alphabetagammadelta"
-                    (remove #\Space (new-text new)))
-           (format nil "~s" (new-text new)))))
-
-(unless (report-audit :label "typeset 文本对照") (uiop:quit 1))
+(unless (report-audit :label "typeset 冻结 fixture") (uiop:quit 1))
 (format t "@@@ TYPESETTING-PARITY-OK~%")
 (finish-output)
