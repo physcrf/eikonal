@@ -153,7 +153,6 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 | [`esclados/`](esclados) | `eikonal.esclados.*` | ESA 应用框架（收编） | 是 |
 | [`text-editing/`](text-editing) | `eikonal.text.editing*` | 文本编辑操作协议（收编） | 是 |
 | [`stealth-mixin/`](stealth-mixin) | `eikonal.stealth-mixin` | mixin 工具（收编） | 是 |
-| [`typesetting/`](typesetting) | `eikonal.typesetting` | TeX 数学排版引擎 | 数学包需要 |
 | [`utilities/print-items/`](utilities/print-items) | `eikonal.utilities.print-items` | 对象摘要打印（收编） | 是 |
 | [`dev/`](dev) | — | 审计、REPL 探针、截图、构建脚本 | 开发用 |
 | [`documentation/`](documentation) | — | 设计与状态文档 | — |

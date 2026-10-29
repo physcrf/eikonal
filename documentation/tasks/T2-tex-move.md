@@ -142,4 +142,50 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-t2 make audit
 
 ## 结果
 
-> 完成后由本窗口填写：两个仓库的提交、测试结果、剩余引用、给 T4 的注意事项。
+> 2026-10-29 完成。
+
+### 改动
+
+- `eikonal.math`：TeX 引擎原本已有 `typesetting/` 源码（与核心只差包名/头注释），
+  保留该份；迁入核心的 11 个 fiveam 测试到 `tests/typesetting/`，tools 到
+  `typesetting/tools/`，examples 到 `typesetting/examples/`，README 换成完整版并改
+  包名/路径；LICENSE 保留。
+- `eikonal.math.asd`：加 `eikonal.math/typesetting-tests` 系统与主系统 `test-op`。
+- `eikonal.math/Makefile`：`make test` 追加 ASDF 套件；`dist` 复制 `typesetting/`
+  和 `tests/`；补 `dist` 到 `.PHONY`（原 target 因目录存在而“up to date”，归档会
+  缺引擎）。
+- 核心：删 `typesetting/`（整个目录）；`check-rich-text-framework`、
+  `dev/tools/run-typesetting-tests.lisp`、README/NOTICE/STYLE/MIGRATION/
+  dev/README/architecture/rich-text 的引用改指 `eikonal.math.typesetting`。
+
+### 验证
+
+- `../eikonal.math` 的 `make test`：shell 测试 + `asdf:test-system "eikonal.math"`
+  全过；fiveam **639 项，0 失败**。
+- 核心 `make check`：PASS，21 项、0 失败，style 0 问题。
+- 核心 `make audit`：PASS，74 个审计、0 失败，`CHECK-ALL-OK`。
+- `make packages`：六包测试 + 三个跨包审计全过；math 的 `make test` 含 639 项。
+- `./dev/build-package-archive.sh`：PASS；归档 `math-0.1.0/typesetting/` 与
+  `tests/typesetting/` 都存在，六包归档安装 6 项、0 失败。
+
+### 提交
+
+- `eikonal.math`：`8423d7b`（迁测试/工具/示例、ASDF 测试与归档修复）
+- 核心：本次提交（删除 `typesetting/`、引用与文档同步）
+
+### 遗留
+
+- `documentation/document-first-plan.md` / `documentation/tasks/T4` 里仍有
+  “规划中的 `eikonal.typesetting`（文本排版）”说明；这是 T4 的新系统，不是遗留的
+  TeX 引擎，保留。
+- `CHANGELOG.md` 里 2026-10 的历史许可条目提到 `typesetting/LICENSE`，属历史记录，
+  不改写。
+- `eikonal.image` 的 `dist` target 也没有 `.PHONY`，本轮未动（与本任务无关）；
+  归档当前内容未变。
+
+### 给 T4
+
+- 名字 `eikonal.typesetting` 已空出；新系统放 `code/typesetting/`，不要复用
+  `../eikonal.math` 的引擎/包。
+- math 的 639 项测试现在由 `make packages` 覆盖；改 API/度量时先跑
+  `make -C ../eikonal.math test`。

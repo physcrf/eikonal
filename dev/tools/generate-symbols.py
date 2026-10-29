@@ -258,7 +258,7 @@ def build(mogan_dir):
     # italic \alpha that TeX (and therefore the typesetting engine) uses.  The
     # layout below is plain TeX's: lowercase and the variants live in cmmi
     # (family 1), the capitals in OT1 slots 0-10 of cmr (family 0).  The slots
-    # are the ones typesetting/test/greek-letters.lisp pins against real TeX,
+    # are the ones ../eikonal.math/tests/typesetting/greek-letters.lisp pins against real TeX,
     # and the codepoints stay in the plain Greek block so that the CLIM font
     # has a glyph to draw.
     greek_lower = [

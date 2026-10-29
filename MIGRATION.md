@@ -19,7 +19,7 @@
 | cluffer | [`cluffer/`](cluffer) | 缓冲区协议库 |
 | text.editing | [`text-editing/`](text-editing) | 文本编辑操作协议 |
 | stealth-mixin | [`stealth-mixin/`](stealth-mixin) | stealth mixin 类工具 |
-| typesetting | [`typesetting/`](typesetting) | 数学排版引擎 |
+| typesetting | [`../eikonal.math/typesetting/`](../eikonal.math/typesetting/) | 数学排版引擎（已并入 math） |
 | utilities.print-items | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印库 |
 
 TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构建。

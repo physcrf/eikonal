@@ -123,7 +123,7 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 
 - Markdown/LaTeX 的解析与序列化（在 `eikonal.chat` / `eikonal.markdown`）。
 - 具体字体、字体回退、CJK 字形（在 CLIM 字体层与 `cjk-font.lisp`）。
-- 公式的排版算法（在 `eikonal.typesetting`）。
+- 公式的排版算法（在 `eikonal.math.typesetting`）。
 - 图片格式解码（在 image 包/CLIM 位图扩展）。
 - 折叠、分页、选区（聊天窗格自己的视图状态）。
 

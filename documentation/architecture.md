@@ -70,7 +70,7 @@
   eikonal.theme                         命名 face 与可加载主题
   eikonal.math / image / markdown       可选包（同级 checkout）
   eikonal.rich-text                     核心内容样式系统
-  eikonal.typesetting                   独立 TeX 数学排版库
+  eikonal.math.typesetting              math 包私有的 TeX 数学排版引擎
 ```
 
 `eikonal.theme` 是 `eikonal.editor.base` 的依赖（不是可选侧翼）；列在这里只是把它与
@@ -98,7 +98,7 @@
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
 | 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
 | 主题 | `eikonal.theme` | face 与主题 |
-| 排版 | `eikonal.typesetting` | TeX 盒树、sp 定点几何、SVG 输出 |
+| 数学排版 | `eikonal.math.typesetting` | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
 
 ## 3. 核心设计
 
@@ -181,10 +181,10 @@
 
 ### 3.7 数学排版
 
-`eikonal.typesetting` 逐过程对照 `tex.web`：节点模型、盒打包、可伸缩定界符、
+`eikonal.math.typesetting` 逐过程对照 `tex.web`：节点模型、盒打包、可伸缩定界符、
 `mlist_to_hlist`、数学间距；几何用 sp 定点整数，输出 TeX 盒树或 SVG。
 `eikonal.math` 把公式做成行内对象，用 CLIM 遍历盒树绘制。它是独立库，见
-[../typesetting/README.md](../typesetting/README.md)。
+[../eikonal.math/typesetting/README.md](../eikonal.math/typesetting/README.md)。
 
 ## 4. 包与运行时
 

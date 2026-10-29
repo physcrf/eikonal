@@ -130,7 +130,7 @@ make workspace                  # 另跑 harness 全量伞（跨仓集成）
 | `base:` | `eikonal.base` |
 | `utils:` | `eikonal.esclados.utilities` |
 | `clim-base:` | `eikonal.editor.base` |
-| `tex:` | `eikonal.typesetting` |
+| `tex:` | `eikonal.math.typesetting` |
 
 反过来 `CLIM` 的符号在哪儿都能用。症状是读到一个就 `Package FRAME does not exist`
 掉进调试器（而且**调试器会把后续送入的表达式也吃掉**，看起来像「卡住」）。
@@ -332,7 +332,7 @@ cd dev/repl
   由 CLIM 以可选家族 `:free-serif` 提供）。同一个脚本还量出「自带尺寸」字形
   （定界符/根号/大运算符等 48 个码位）的**墨迹盒**，`formula.lisp` 用它把字形映射到
   TeX 度量盒。
-- `../typesetting/tools/gen-glyph-paths.py` → `../typesetting/src/glyph-paths.lisp`：从
+- `../eikonal.math/typesetting/tools/gen-glyph-paths.py` → `../eikonal.math/typesetting/glyph-paths.lisp`：从
   本机的 `latinmodern-math.otf` 抽出「没有 Unicode 码位」的轮廓（MATH 表的各档尺寸 +
   可扩展件的拼块），`formula.lisp` 用它把**定界符**画成 CM 自己的设计（`M L H V C Z`
   的绝对路径，采样展平后交给 `draw-polygon*`）。`BASES` 决定抽哪些基码 ——

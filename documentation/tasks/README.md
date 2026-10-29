@@ -54,7 +54,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | --- | --- | --- | --- | --- | --- |
 | [D1](D1-line-view.md) | P-1 | line view 去留决策（已选 A：只读源码视图） | — | 0.5 轮 | done |
 | [T1](T1-stopgap.md) | P0 | 三个止血修复、基准脚本、并行 FASL 缓存 | — | 1 轮 | done |
-| [T2](T2-tex-move.md) | P0b | TeX 引擎并入 `../eikonal.math/`，腾出 `eikonal.typesetting` | T1 | 1 轮 | pending |
+| [T2](T2-tex-move.md) | P0b | TeX 引擎并入 `../eikonal.math/`，腾出 `eikonal.typesetting` | T1 | 1 轮 | done |
 | [T3](T3-projection.md) | P1 | `eikonal.cluffer.document` 文档视图、节点/注解缓存 | T1 | 3–4 轮 | pending |
 | [T4](T4-typesetting-core.md) | P2 | 盒模型、度量协议、断行、索引、增量、shadow 对照 | T2 | 3–4 轮 | pending |
 | [T5a](T5a-surface-core.md) | P3a | typeset 只读 surface、CLIM metrics/paint、开关 | T3, T4 | 2 轮 | pending |
@@ -168,7 +168,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | --- | --- | --- |
 | D1 | done | 2026-10-29 用户确认 A：只读源码视图；T7 2–3 轮、T8 删旧 view |
 | T1 | done | 2026-10-29 完成：3 修复 + bench + `EIKONAL_FASL_DIR`；聊天 surface 留 T5c |
-| T2 | pending | 可与 T3 并行；core 的 `typesetting/` 仍占着系统名；别漏 `NOTICE` |
+| T2 | done | 2026-10-29 完成：math 测试 639 项；核心 `typesetting/` 已删；归档含引擎 |
 | T3 | pending | 可与 T2 并行；新系统不要挂到 `eikonal.cluffer` 反向依赖 |
 | T4 | pending | 等 T2 合入（要 `eikonal.typesetting` 名字） |
 | T5a | pending | 只读 surface + 开关；保留旧路径 |
@@ -197,13 +197,15 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 
 ### 7.2 T2
 
-- core 的 `typesetting/` 仍在，`eikonal.typesetting` 仍是 TeX 引擎；`../eikonal.math`
-  里的拷贝仍是 vendored 源码、没有 ASDF 测试系统。
-- core 的 `typesetting/eikonal.typesetting.asd` **没有 `:serial t`**：改 `node.lisp`
-  结构不会触发依赖文件重编译，清缓存前会报 "redefine STRUCTURE-OBJECT"。
-- `typesetting/test/` 有 11 个 fiveam 文件；`dev/tools/run-typesetting-tests.lisp`
-  仍指向 core 系统；`check-rich-text-framework` 的两条断言仍写 `eikonal.typesetting`。
-- `NOTICE:8`、`README.md:156` 仍把 `typesetting/` 当核心随树系统；`NOTICE` 归 T2 更新。
+- 已完成：核心 `typesetting/` 已删除；TeX 引擎只在
+  `../eikonal.math/typesetting/`（`eikonal.math.typesetting`）。
+- math 的 ASDF 测试系统是 `eikonal.math/typesetting-tests`，`make test` 跑 639 项；
+  tools/examples/README/LICENSE 已迁入 math。
+- `check-rich-text-framework`、`dev/tools/run-typesetting-tests.lisp`、NOTICE、
+  README/STYLE/MIGRATION/dev-README/architecture/rich-text 已改指
+  `eikonal.math.typesetting`。
+- math `Makefile` 的 `dist` 已包含 `typesetting/` 与 `tests/`，并补了 `.PHONY`；
+  归档安装验证通过。
 
 ### 7.3 T3
 

@@ -85,7 +85,7 @@ eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚
 eikonal/documentation/       文档
 eikonal/documentation/reference/papers/  论文
 eikonal/tools/               风格检查器（check-style.py）
-eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ typesetting/ utilities/
+eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ utilities/
                              收编的依赖项目
 ../eikonal.clim/             与仓库并列的 CLIM fork（含 SDL2 后端与 sdl2/ 绑定）
 ../eikonal.harness/          与仓库并列的 harness（默认聊天后端）

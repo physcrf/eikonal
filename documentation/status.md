@@ -1,10 +1,10 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-10-29（复核：0.1.1 合并、聊天 surface 暂关）。
+> 状态：current；最后核对：2026-10-29（T1/T2 完成；T3 待做）。
 > 2026-10-29。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：eikonal `b98704d`、eikonal.markdown `475916c`、eikonal.clim `320c25f`、
-> eikonal.harness `f3d8df1`。
+> 代码基线：eikonal `1bfb333`、eikonal.math `8423d7b`、eikonal.markdown `475916c`、
+> eikonal.clim `320c25f`、eikonal.harness `f3d8df1`。
 
 ## 0. 一句话
 
@@ -40,6 +40,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 `make audit`（74 个审计 / 77 个 check 脚本）全绿；聊天 surface 暂关后的
 `check-chat-transcript-pane`（81 项）、`check-chat-document`（38 项）、
 `check-window-switch`（45 项）通过。
+2026-10-29 T1/T2：T1 三个止血修复 + 基准完成；T2 把 TeX 引擎并入
+`eikonal.math`（fiveam 639 项），核心 `typesetting/` 删除；核心 `make check`、
+`make audit`、`make packages` 与归档安装均通过。细节见
+[tasks/T1-stopgap.md](tasks/T1-stopgap.md)、[tasks/T2-tex-move.md](tasks/T2-tex-move.md)。
 2026-10-28 现跑（0.1.1 收尾）：`make check`（21 项）、`make audit`（74 个审计 / 77 个
 check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`（六包测试 +
 `check-package-workspace` / `check-eikon-cross` / `check-auto-load`）和
@@ -193,8 +197,9 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 [releases/0.1.0.md](releases/0.1.0.md)、[releases/0.1.1.md](releases/0.1.1.md)。
 
 当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
-document，并让 core 长出自己的 `eikonal.typesetting`。任务、依赖、波次与并行窗口
-规则见 [tasks/README.md](tasks/README.md)；先做 T1（止血与基线）。
+document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1 已完成，
+T2（TeX 迁出）已完成；当前 W1 剩余 T3（Cluffer 文档视图），见
+[tasks/README.md](tasks/README.md)。
 
 严格任意乱序 undo 不混进迁移，单独立项。
 
