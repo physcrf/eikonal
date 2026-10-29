@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — typeset：可选两端对齐
+
+- `typeset-document` 支持 `:justify T`：段内除末行外，把空白间隙拉开到版心宽
+  （`%clone-line` 调整盒 x，不改盒宽/字符）；顶部段落与块内段落都按段处理。
+- 默认 NIL，surface 行为不变；缓存键包含该开关。
+- 测试 2 组（对齐行右缘、保字、默认关闭），typesetting 72 → 78 项。
+
 ## 2026-10-30 — typeset：可选最优断行（Knuth-Plass 风格）
 
 - `typeset-document` 支持 `:line-break :optimal`：合法断点为空白两端、CJK 字符
