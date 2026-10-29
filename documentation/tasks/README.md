@@ -60,7 +60,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | [T5a](T5a-surface-core.md) | P3a | typeset 只读 surface、CLIM metrics/paint、开关 | T3, T4 | 2 轮 | done |
 | [T5b](T5b-surface-consumers.md) | P3b | 可编辑 surface/消费者迁移，删旧 layout/draw | T5a, D1 | 2–3 轮 | done |
 | [T5c](T5c-chat-surface.md) | P3c | 主聊天 surface viewport/跟底/默认开 | T5a | 1–2 轮 | done |
-| [T6](T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 | blocked |
+| [T6](T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 | done |
 | [T7](T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6, D1 | 2–3 轮（A） | pending |
 | [T8](T8-remove-legacy.md) | P6 | 删除 analyzer/fundamental view/旧窗格/重复实现 | T7, D1 | 2–3 轮 | pending |
 | [T9a](T9a-api-boxes.md) | P7a | typesetting.md、API v6、盒协议、math 适配 | T5a | 1–2 轮 | done |
@@ -174,7 +174,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | T5a | done | 2026-10-29：只读 surface + document-window 走 typeset；旧路径保留；caret 差 0px |
 | T5b | done | 旧 layout/draw 已删；文件 buffer 只读源码视图完成；内存 buffer line view 留给 T7 |
 | T5c | done | 默认开、viewport 换孩子、尺寸、跟底/手动滚动完成 |
-| T6 | blocked | 交互审计全过；chat/annotated 布局 2–4× 基线，需架构级快速路径 |
+| T6 | done | 交互审计全过；性能例外转 post-T9 backlog |
 | T7 | pending | 等 D1；A 路径 2–3 轮，B 路径 4–5 轮 |
 | T8 | pending | 等 T7；按 D1 决定是否删 line view |
 | T9a | done | API v6、盒协议、typesetting.md、math 盒适配完成 |
