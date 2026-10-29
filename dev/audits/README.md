@@ -36,6 +36,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-typesetting-blocks` | quote/code/list 的 block-box 缩进/间距/背景，table kind/columns |
 | `check-layout-incremental` | 120 行改最后一行只重排该段、滚动不重排、视口 `boxes-in`、layout 对象身份 |
 | `check-layout-perf` | typeset 性能门禁：20k 行首次/缓存/改一行、caret 与视口查询、5000 注解、120 条聊天消息 |
+| `check-dired` | dired P0：目录列举/排序/链接/行格式/document 节点与条目映射 |
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
 | `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、核心不注册具体后缀 |

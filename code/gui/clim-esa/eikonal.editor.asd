@@ -40,6 +40,8 @@
                ;; 只读的 document 窗口：把 buffer/document 按节点画出来（M-x
                ;; show-document-window），见 document-window.lisp。
                (:file "document-window")
+               ;; dired 的文件系统层与 document 构造（不依赖 frame）。
+               (:file "dired-ops")
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
