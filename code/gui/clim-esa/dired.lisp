@@ -46,31 +46,73 @@
     (when pane
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
 
-(defun open-dired (directory &key (sort-key :name) reverse)
+(defun dired-goto-name (frame dired name)
+  "把光标放到名字为 NAME 的条目；找不到不动。"
+  (let* ((session (and frame (document-editor-session frame)))
+         (state (and session (base:session-view-state session)))
+         (node (and name (dired-entry-node-index dired name))))
+    (when (and state node (< node (eikonal.document:document-node-count
+                                   (base:session-document session))))
+      (setf (base:view-state-caret state)
+            (eikonal.document:make-document-position node 0)
+            (base:view-state-selection state) nil)
+      (%dired-refresh-frame-pane frame))))
+
+(defun open-dired (directory &key (sort-key :name) reverse (details-p t)
+                              (show-hidden-p t) caret-on)
   "在独立 frame 里打开 DIRECTORY 的 dired 列表。"
   (let* ((root (uiop:ensure-directory-pathname directory))
-         (dired (dired-build-document root :sort-key sort-key :reverse reverse))
+         (dired (dired-build-document root
+                                      :sort-key sort-key
+                                      :reverse reverse
+                                      :details-p details-p
+                                      :show-hidden-p show-hidden-p))
          (document (dired-document-document dired))
          (session (dired-session document)))
     (setf (gethash document *dired-by-document*) dired)
-    (open-document-session
-     session
-     :title (format nil "Dired ~a" (namestring root))
-     :command-table 'dired-table)))
+    (let ((frame (open-document-session
+                  session
+                  :title (format nil "Dired ~a" (namestring root))
+                  :command-table 'dired-table)))
+      (when caret-on
+        (dired-goto-name frame dired caret-on))
+      frame)))
 
-(defun dired-refresh (frame)
-  "重列当前目录，保留光标/滚动；返回新的 DIRED-DOCUMENT。"
+(defun dired-rebuild (frame &key sort-key (reverse :keep) (details-p :keep)
+                                (show-hidden-p :keep) caret-name)
+  "按（新的）显示状态重列当前目录，保留光标所在条目。
+未给的开关沿用当前 DIRED-DOCUMENT 的状态。"
   (let* ((dired (dired-current)))
     (when dired
       (let* ((directory (dired-document-directory dired))
-             (fresh (dired-build-document directory))
+             (name (or caret-name
+                       (let ((entry (dired-current-entry)))
+                         (and entry (dired-entry-name entry)))))
+             (fresh (dired-build-document
+                     directory
+                     :sort-key (or sort-key (dired-document-sort-key dired))
+                     :reverse (if (eq reverse :keep)
+                                  (dired-document-reverse dired)
+                                  reverse)
+                     :details-p (if (eq details-p :keep)
+                                    (dired-document-details-p dired)
+                                    details-p)
+                     :show-hidden-p (if (eq show-hidden-p :keep)
+                                        (dired-document-show-hidden-p dired)
+                                        show-hidden-p)))
              (new-document (dired-document-document fresh)))
         (setf (gethash new-document *dired-by-document*) fresh)
         (remhash (dired-document-document dired) *dired-by-document*)
         (refresh-read-only-document-session frame new-document)
-        (when frame (setf (eikonal.clim:frame-pretty-name frame)
-                          (format nil "Dired ~a" (namestring directory))))
+        (when frame
+          (setf (eikonal.clim:frame-pretty-name frame)
+                (format nil "Dired ~a" (namestring directory))))
+        (dired-goto-name frame fresh name)
         fresh))))
+
+(defun dired-refresh (frame)
+  "重列当前目录（沿用显示状态与光标所在条目）。"
+  (dired-rebuild frame))
 
 (defun dired-move-to-entry (frame delta)
   "把光标移到当前条目往上/下 DELTA 条（越界夹住）。"
@@ -104,8 +146,7 @@
                           :command-table dired-table)
     ()
   "打开光标处的目录（新 dired）或文件（主编辑区）。"
-  (let* ((frame eikonal.clim:*application-frame*)
-         (entry (dired-current-entry)))
+  (let ((entry (dired-current-entry)))
     (cond
       ((null entry)
        (eikonal.esclados.minibuffer:display-message "光标处没有目录条目。"))
@@ -115,25 +156,25 @@
        (let ((opened (ignore-errors (open-path (namestring (dired-entry-path entry))))))
          (unless opened
            (eikonal.esclados.minibuffer:display-message "打不开：~a"
-                                                        (dired-entry-name entry))))))
-    (when frame t)))
+                                                        (dired-entry-name entry))))))))
 
 (define-internal-command (com-dired-up
                           :name "Go to parent directory"
                           :command-table dired-table)
     ()
-  "回到父目录的 dired。"
+  "回到父目录的 dired，光标落在刚才那个子目录上。"
   (let ((dired (dired-current)))
     (when dired
       (let* ((directory (dired-document-directory dired))
-             (parent (uiop:pathname-parent-directory-pathname directory)))
-        (open-dired parent)))))
+             (parent (uiop:pathname-parent-directory-pathname directory))
+             (child (dired-name-of-directory directory)))
+        (open-dired parent :caret-on child)))))
 
 (define-internal-command (com-dired-refresh
                           :name "Refresh dired"
                           :command-table dired-table)
     ()
-  "重新读目录，保留光标/滚动。"
+  "重新读目录，保留光标/滚动/排序与显示开关。"
   (dired-refresh eikonal.clim:*application-frame*))
 
 (define-internal-command (com-dired-quit
@@ -154,6 +195,47 @@
     ()
   (dired-move-to-entry eikonal.clim:*application-frame* -1))
 
+(define-internal-command (com-dired-sort
+                          :name "Rotate dired sort key"
+                          :command-table dired-table)
+    ()
+  "排序字段 name -> size -> mtime -> name。"
+  (let* ((dired (dired-current)))
+    (when dired
+      (let ((next (case (dired-document-sort-key dired)
+                    (:name :size)
+                    (:size :mtime)
+                    (t :name))))
+        (dired-rebuild eikonal.clim:*application-frame* :sort-key next)))))
+
+(define-internal-command (com-dired-reverse-sort
+                          :name "Reverse dired sort order"
+                          :command-table dired-table)
+    ()
+  (let ((dired (dired-current)))
+    (when dired
+      (dired-rebuild eikonal.clim:*application-frame*
+                     :reverse (not (dired-document-reverse dired))))))
+
+(define-internal-command (com-dired-toggle-details
+                          :name "Toggle dired details"
+                          :command-table dired-table)
+    ()
+  (let ((dired (dired-current)))
+    (when dired
+      (dired-rebuild eikonal.clim:*application-frame*
+                     :details-p (not (dired-document-details-p dired))))))
+
+(define-internal-command (com-dired-toggle-hidden
+                          :name "Toggle dired hidden files"
+                          :command-table dired-table)
+    ()
+  (let ((dired (dired-current)))
+    (when dired
+      (dired-rebuild eikonal.clim:*application-frame*
+                     :show-hidden-p
+                     (not (dired-document-show-hidden-p dired))))))
+
 (bind-key 'dired-table '(#\Return) 'com-dired-visit)
 (bind-key 'dired-table '(#\^) 'com-dired-up)
 (bind-key 'dired-table '(#\g) 'com-dired-refresh)
@@ -162,6 +244,10 @@
 (bind-key 'dired-table '(#\p) 'com-dired-previous)
 (bind-key 'dired-table '(:down) 'com-dired-next)
 (bind-key 'dired-table '(:up) 'com-dired-previous)
+(bind-key 'dired-table '(#\s) 'com-dired-sort)
+(bind-key 'dired-table '(#\S) 'com-dired-reverse-sort)
+(bind-key 'dired-table '(#\() 'com-dired-toggle-details)
+(bind-key 'dired-table '(#\.) 'com-dired-toggle-hidden)
 
 (define-user-command (dired
                       :name "Open a directory in dired"
@@ -180,3 +266,4 @@
                                                          input))))))
 
 (bind-key 'global-table '((#\x :control) (#\d)) 'dired)
+(bind-key 'global-table '((#\x :control) (#\c :control) (#\d)) 'dired)

@@ -42,18 +42,25 @@
      :target target)))
 
 (defun dired-list-directory (directory &key (dirs-first t) (sort-key :name)
-                                         reverse)
+                                         reverse (show-hidden t))
   "DIRECTORY 的条目向量，目录优先（DIRS-FIRST）后再按 SORT-KEY 排。"
   (let* ((root (uiop:ensure-directory-pathname directory))
          (files (uiop:directory-files root))
          (directories (uiop:subdirectories root))
          (entries '()))
-    (dolist (path directories)
-      (let ((name (dired-name-of-directory path)))
-        (unless (member name '("." "..") :test #'string=)
-          (push (dired-entry-for-path path name) entries))))
-    (dolist (path files)
-      (push (dired-entry-for-path path) entries))
+    (flet ((skip-p (name)
+             (or (member name '("." "..") :test #'string=)
+                 (and (not show-hidden)
+                      (plusp (length name))
+                      (char= (char name 0) #\.)))))
+      (dolist (path directories)
+        (let ((name (dired-name-of-directory path)))
+          (unless (skip-p name)
+            (push (dired-entry-for-path path name) entries))))
+      (dolist (path files)
+        (let ((name (file-namestring path)))
+          (unless (skip-p name)
+            (push (dired-entry-for-path path) entries)))))
     (let ((entries (coerce (nreverse entries) 'vector)))
       (flet ((key (entry)
                (ecase sort-key
@@ -73,28 +80,78 @@
                    ((and dirs-first right-dir (not left-dir)) nil)
                    (t (less-p (key left) (key right)))))))))))
 
-(defun dired-entry-line (entry)
-  "一行：类型字符 + 名字（目录带 /，链接带 -> target）。"
-  (format nil "~c ~a~a~@[ -> ~a~]"
-          (case (dired-entry-kind entry)
-            (:dir #\d)
-            (:file #\-)
-            (:symlink #\l)
-            (t #\?))
-          (dired-entry-name entry)
-          (if (eq (dired-entry-kind entry) :dir) "/" "")
-          (and (eq (dired-entry-kind entry) :symlink)
-               (dired-entry-target entry))))
+(defun dired-mode-string (mode)
+  "权限串（drwxr-xr-x）；MODE 为 NIL 时给 \"??????????\"。"
+  (if (null mode)
+      "??????????"
+      (let ((type (logand mode #o170000)))
+        (coerce
+         (list (case type
+                 (#o040000 #\d)
+                 (#o120000 #\l)
+                 (#o100000 #\-)
+                 (t #\?))
+               (if (logtest mode #o400) #\r #\-)
+               (if (logtest mode #o200) #\w #\-)
+               (if (logtest mode #o100) #\x #\-)
+               (if (logtest mode #o040) #\r #\-)
+               (if (logtest mode #o020) #\w #\-)
+               (if (logtest mode #o010) #\x #\-)
+               (if (logtest mode #o004) #\r #\-)
+               (if (logtest mode #o002) #\w #\-)
+               (if (logtest mode #o001) #\x #\-))
+         'string))))
+
+(defun dired-format-mtime (seconds)
+  "Unix 秒 -> \"YYYY-MM-DD HH:MM\"；没有给空串。"
+  (if (null seconds)
+      ""
+      (multiple-value-bind (second minute hour day month year)
+          (decode-universal-time (+ seconds 2208988800))
+        (declare (ignore second))
+        (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d:~2,'0d"
+                year month day hour minute))))
+
+(defun dired-entry-line (entry &key details-p)
+  "一行：类型字符 + 名字；DETAILS-P 时前面加权限/大小/时间。"
+  (let ((name (format nil "~a~a"
+                      (dired-entry-name entry)
+                      (if (eq (dired-entry-kind entry) :dir) "/" "")))
+        (target (and (eq (dired-entry-kind entry) :symlink)
+                     (dired-entry-target entry))))
+    (if details-p
+        (format nil "~a ~6@a ~16a ~a~@[ -> ~a~]"
+                (dired-mode-string (dired-entry-mode entry))
+                (if (dired-entry-size entry)
+                    (dired-entry-size entry)
+                    "-")
+                (dired-format-mtime (dired-entry-mtime entry))
+                name target)
+        (format nil "~c ~a~@[ -> ~a~]"
+                (case (dired-entry-kind entry)
+                  (:dir #\d)
+                  (:file #\-)
+                  (:symlink #\l)
+                  (t #\?))
+                name target))))
 
 (defstruct dired-document
   "一个目录的只读 document + 条目表：节点下标 -> 条目。"
   directory
   entries
   document
-  (header-lines 3))
+  (header-lines 3)
+  (sort-key :name)
+  (reverse nil)
+  (details-p t)
+  (show-hidden-p t))
 
-(defun dired-document-nodes (directory entries)
-  "标题两行 + 每条一行。节点布局：title, line-break, line-break, (text, line-break)*."
+(defun dired-sort-label (sort-key reverse)
+  (format nil "~a~:[~; (reverse)~]" (string-downcase (symbol-name sort-key)) reverse))
+
+(defun dired-document-nodes (directory entries sort-key reverse
+                             details-p show-hidden-p)
+  "标题两行 + 每条一行。节点布局：title, meta, line-break, (text, line-break)*."
   (let ((nodes '()))
     (flet ((text (string &rest attributes)
              (push (eikonal.document:make-text-run string :attributes attributes)
@@ -102,26 +159,34 @@
            (newline ()
              (push (eikonal.document:make-line-break) nodes)))
       (text (format nil "  ~a" (namestring directory)) :bold t)
-      (newline)
+      (text (format nil "  排序：~a~a~a"
+                    (dired-sort-label sort-key reverse)
+                    (if details-p " · 详情" " · 简略")
+                    (if show-hidden-p "" " · 隐藏 dotfiles")))
       (newline)
       (loop for entry across entries
             for index from 0
-            do (text (dired-entry-line entry))
+            do (text (dired-entry-line entry :details-p details-p))
                (unless (= index (1- (length entries)))
                  (newline))))
     (nreverse nodes)))
 
 (defun dired-build-document (directory &key (dirs-first t) (sort-key :name)
-                                          reverse)
-  "列 DIRECTORY 造一个 DIRED-DOCUMENT（document + 条目表）。"
+                                          reverse (details-p t)
+                                          (show-hidden-p t))
+  "列 DIRECTORY 造一个 DIRED-DOCUMENT（document + 条目表 + 显示状态）。"
   (let* ((root (uiop:ensure-directory-pathname directory))
          (entries (dired-list-directory root
                                         :dirs-first dirs-first
                                         :sort-key sort-key
-                                        :reverse reverse))
+                                        :reverse reverse
+                                        :show-hidden show-hidden-p))
          (document (eikonal.document:make-simple-document
-                    :nodes (dired-document-nodes root entries))))
-    (make-dired-document :directory root :entries entries :document document)))
+                    :nodes (dired-document-nodes root entries sort-key reverse
+                                                 details-p show-hidden-p))))
+    (make-dired-document :directory root :entries entries :document document
+                         :sort-key sort-key :reverse reverse
+                         :details-p details-p :show-hidden-p show-hidden-p)))
 
 (defun dired-entry-at-node (dired node-index)
   "节点下标 NODE-INDEX 对应的 DIRED-ENTRY；标题/空行给 NIL。"
@@ -131,3 +196,9 @@
       (let ((index (/ offset 2)))
         (when (< index (length (dired-document-entries dired)))
           (aref (dired-document-entries dired) index))))))
+
+(defun dired-entry-node-index (dired entry-name)
+  "名字为 ENTRY-NAME 的条目的节点下标；没有给 NIL。"
+  (let ((index (position entry-name (dired-document-entries dired)
+                         :key #'dired-entry-name :test #'string=)))
+    (and index (+ (dired-document-header-lines dired) (* 2 index)))))

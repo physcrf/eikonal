@@ -122,6 +122,29 @@
                   (and (eq :dir (eikonal.editor.base::dired-entry-kind
                                  (aref reverse 0)))
                        (string= "sub" (first names)))))
+         (let* ((no-hidden (eikonal.editor.base::dired-list-directory
+                            root :show-hidden nil))
+                (names (map 'list #'eikonal.editor.base::dired-entry-name
+                            no-hidden)))
+           (check "隐藏 dotfiles 开关"
+                  (not (member ".hidden" names :test #'string=))
+                  (format nil "~s" names)))
+         (check "details 行包含权限/大小/时间"
+                (let* ((entry (find "a.txt" entries
+                                    :key #'eikonal.editor.base::dired-entry-name
+                                    :test #'string=))
+                       (line (eikonal.editor.base::dired-entry-line
+                              entry :details-p t)))
+                  (and (char= #\- (char line 0))
+                       (search "2026" line)
+                       (search "a.txt" line))))
+         (check "简略行不带权限串"
+                (let* ((entry (find "a.txt" entries
+                                    :key #'eikonal.editor.base::dired-entry-name
+                                    :test #'string=))
+                       (line (eikonal.editor.base::dired-entry-line
+                              entry :details-p nil)))
+                  (equal "- a.txt" line)))
     (ignore-errors (uiop:delete-directory-tree root :validate t)))))
 
 ;;; 命令表与 frame（需要 SDL 离屏）。
@@ -164,7 +187,19 @@
                                  (eikonal.base:session-document session))))
              (check "g 重列后仍是 2 条（节点数 6）"
                     (and document
-                         (= 6 (eikonal.document:document-node-count document)))))))
+                         (= 6 (eikonal.document:document-node-count document)))))
+           (eikonal.editor.base::com-dired-sort)
+           (check "s 轮换到按 size 排序"
+                  (eq :size (eikonal.editor.base::dired-document-sort-key
+                             (eikonal.editor.base::dired-current))))
+           (eikonal.editor.base::com-dired-reverse-sort)
+           (check "S 反向"
+                  (eikonal.editor.base::dired-document-reverse
+                   (eikonal.editor.base::dired-current)))
+           (eikonal.editor.base::com-dired-toggle-details)
+           (check "( 切到简略"
+                  (not (eikonal.editor.base::dired-document-details-p
+                        (eikonal.editor.base::dired-current))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)
     (ignore-errors (uiop:delete-directory-tree root :validate t))))
