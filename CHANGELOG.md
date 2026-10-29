@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-29 — document-first T4 排版内核
+
+- 新增独立系统 `eikonal.typesetting`：盒模型、度量协议、贪心断行、垂直流、行/块
+  索引、caret/命中/选区查询、段落缓存与 `layout-invalidate`；只依赖
+  `eikonal.document`，不依赖 CLIM。
+- 测试系统 55 项 fiveam：固定度量/CJK、折行、行内对象、块 vbox、缓存身份、随机编辑
+  后增量与从零逐盒相等；`make check` 现在包含 `make typesetting-test`。
+- `check-typesetting-parity` 与 `dev/bench/typeset-bench.lisp`：20k 行首次 149 ms、
+  改一段 17 ms、caret/viewport 查询 1000 次 < 1 ms；5000 注解 layout 18 ms。
+- 详见 [tasks/T4-typesetting-core.md](documentation/tasks/T4-typesetting-core.md)。
+
 ## 2026-10-29 — document-first T1 止血与基线
 
 - 修复只读 surface 点击文本崩溃：`document-layout-link-at` 改用 `render-context-link`，

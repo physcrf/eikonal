@@ -1,6 +1,6 @@
 # dev/audits — 审计索引
 
-> 2026-10-29。78 个 `check-*.lisp`，其中 75 个进 `--full`
+> 2026-10-29。79 个 `check-*.lisp`，其中 76 个进 `--full`
 > （`check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由
 > `make packages` 调用）。每个脚本只加载需要
 > 的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。`*.log` 是本地运行产物，
@@ -17,19 +17,20 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 全部 75 个进表里的 gate
+../../dev/check-all.sh --full       # 全部 76 个进表里的 gate
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（78 个脚本；75 个进 `--full`）
+## 审计索引（79 个脚本；76 个进 `--full`）
 
 | 审计 | 覆盖 |
 | --- | --- |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
+| `check-typesetting-parity` | 新 typeset 内核与旧 `layout-document` 的文本对照：显式换行、节点覆盖、窄宽度折行 |
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
 | `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、核心不注册具体后缀 |
@@ -115,7 +116,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | 数学 / 图片 / eikon | 已迁到 `../eikonal.math` / `../eikonal.image` / `../eikonal.eikon` 的 `make test` |
 | 聊天（模型/落盘） | `check-chat`、`check-chat-empty-reply`、`check-chat-fold`、`check-chat-frame-cleanup`、`check-chat-heading-font`、`check-chat-history`、`check-chat-icons`、`check-chat-inspect`、`check-chat-interrupt`、`check-chat-live-reasoning`、`check-chat-questions`、`check-chat-reasoning`、`check-chat-render-cache`、`check-chat-resume`、`check-chat-stall`、`check-chat-status`、`check-chat-store`、`check-chat-stream`、`check-chat-summary`、`check-chat-transcript-pane` |
 | 包运行时 / 包 / 主题 | `check-runtime-registry`、`check-package-runtime`、`check-packages`、`check-package-lock`、`check-package-document`、`check-theme`、`check-editor-tools` |
-| document / 渲染 | `check-document-model`、`check-document-projection`、`check-document-capabilities`、`check-document-eik`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-main-surface`、`check-chat-document` |
+| document / 渲染 | `check-document-model`、`check-document-projection`、`check-typesetting-parity`、`check-document-capabilities`、`check-document-eik`、`check-document-transaction`、`check-render-nodes`、`check-document-window`、`check-document-surface`、`check-main-surface`、`check-chat-document` |
 
 ## 约定
 

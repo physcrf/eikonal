@@ -150,6 +150,7 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 | [`code/package/`](code/package) | `eikonal.package` | 归档、依赖、安装事务 | 按需 |
 | `../eikonal.*/` | `eikonal.math` 等 | 同级 checkout 的可选包 | 按需 |
 | [`cluffer/`](cluffer) | `eikonal.cluffer.*` | 缓冲区协议（收编） | 是 |
+| [`code/typesetting/`](code/typesetting) | `eikonal.typesetting` | 文本排版内核：盒、度量、断行、索引、查询 | 是（T5 接线） |
 | [`esclados/`](esclados) | `eikonal.esclados.*` | ESA 应用框架（收编） | 是 |
 | [`text-editing/`](text-editing) | `eikonal.text.editing*` | 文本编辑操作协议（收编） | 是 |
 | [`stealth-mixin/`](stealth-mixin) | `eikonal.stealth-mixin` | mixin 工具（收编） | 是 |
@@ -166,9 +167,10 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 ## 验证
 
 ```sh
-make check                         # style + eikonal 闭包：结构 + 无窗构建
-make audit                         # 另跑 75 个 headless 审计
+make check                         # style + typesetting 测试 + 闭包/无窗构建
+make audit                         # 另跑 76 个 headless 审计
 make workspace                     # 另跑 harness 全量伞（跨仓集成）
+make typesetting-test              # 单独跑排版内核 55 项 fiveam
 ```
 
 等价的脚本入口是 `./dev/check-all.sh` / `--full` / `--workspace`；ASDF 用户可以

@@ -167,5 +167,72 @@ sbcl --non-interactive --load dev/bench/typeset-bench.lisp
 
 ## 结果
 
-> 完成后由本窗口填写：系统/文件、API、快照与对照结果、bench 数字、遗留/阻塞、
-> 给 T5a/T5b 的接线说明（metrics 适配器、paint 协议、block 语义）。
+> 2026-10-29 完成。
+
+### 系统与文件
+
+- `code/typesetting/eikonal.typesetting.asd`：主系统 + `eikonal.typesetting/tests`；
+  只依赖 `eikonal.document`，不依赖 CLIM/buffer/analyzer。
+- `code/typesetting/{packages,box,metrics,engine,query,paint}.lisp`。
+- `code/typesetting/test/{packages,fixed-metrics,snapshots,incremental}.lisp`。
+- `dev/audits/check-typesetting-parity.lisp`、`dev/bench/typeset-bench.lisp`；
+  `make typesetting-test` 已接到 `make check`。
+
+### API
+
+- 盒：`box`/`text-box`/`hbox`/`vbox`/`glue`/`kern`/`rule`/`line-box`；`text-box`
+  带 `string/style/ink/offsets/node-index/start/end`，`offsets` 是每个 item 的 x。
+- `layout`：`lines`/`flows`/`index`/`width`/`height`/`version`/`paragraph-cache`。
+- 度量：`measure-run`/`style-ascent`/`style-descent`/`style-height` + `fixed-metrics`
+  （CJK 双宽、可给 advances）。
+- 引擎：`typeset-document`、`typeset-paragraph`、`typeset-node`、`layout-invalidate`、
+  `layout-invalidate-all`、`layout-cache-clear`。
+- 查询：`layout-line-at-y`、`layout-boxes-in`、`layout-caret`、`layout-position-at`、
+  `layout-selection-rects`；`paint-box` 是绘制协议，不实现 CLIM。
+
+### 测试与对照
+
+- `make typesetting-test`：**55 项 fiveam，0 失败**；覆盖字符宽/CJK、折行、行内对象、
+  块 vbox、caret/命中、缓存身份、段落复用、随机编辑后增量与从零逐盒相等。
+- `check-typesetting-parity`：9 项、0 失败，`@@@ TYPESETTING-PARITY-OK`。
+  - 显式换行：旧/新都 2 行，文本节点覆盖一致；
+  - 窄宽度：旧 4 行、新也折行且不丢字；
+  - **宽度差异不硬断言**：旧布局用 CLIM 字体度量，新内核用 fixed-metrics 桩；
+    T5a 的 CLIM 适配器会把两者对齐。
+- `make check`：PASS（21 项结构/闭包、style 0、55 项 typesetting 测试）。
+- `make audit`：PASS，76 个审计、0 失败，`CHECK-ALL-OK`。
+
+### Bench
+
+`dev/bench/typeset-bench.lisp`，20k 行 / 固定度量 / 800px：
+
+| 场景 | 数字 |
+| --- | --- |
+| 20k 行首次 layout | 149 ms |
+| 20k 行纯缓存 | < 0.001 ms/次 |
+| 20k 行改一段 | 17 ms |
+| 20k 行 caret 查询 | < 0.001 ms/次（1000 次） |
+| 20k 行 viewport `boxes-in` | < 0.001 ms/次（1000 次） |
+| 5000 注解文档 layout | 18 ms |
+| 120 条 block/聊天形状文档 | < 0.001 ms |
+
+### 提交
+
+- `2c7a8e3`（系统、测试、parity、bench、Makefile/门禁）；文档随本次提交。
+
+### 遗留
+
+- 断行只处理空白与 CJK；软连字符（soft hyphen）留给 T5a/T6 再补。
+- `:spacing` 回调未实现；块间距目前 0，T5a 接线时再加。
+- 行索引是每次 layout 重建的向量（O(行数)），不是 Fenwick；改一段已只重排/复用
+  段落，高度前缀和还够用，等 bench 证明需要再上。
+- `typeset-node` 对 `inline-object` 默认报错；公式/图片由 T5a/T9a 加方法。
+- `layout-invalidate` 目前清整张段落缓存；按节点脏区间留给后续实测。
+
+### 给 T5a/T5b
+
+- T5a 实现 `clim-metrics`：`measure-run` 调 `stream-string-width`/字体度量，
+  返回 advances；引擎已按 advances 累加 `text-box-offsets`。
+- `paint-box` 由 GUI 实现，只读盒几何；不要回调度量。
+- `typeset-node` 加 `inline-object`/具体块的方法；文本节点不要特化。
+- block 默认会排成 vbox；聊天/消息块可继续用默认或按 block-kind 特化。
