@@ -245,6 +245,35 @@
     (close-frame frame)
     (sleep 0.3)))
 
+;;; surface 的断行/对齐开关。
+(let* ((document (eikonal.document:make-text-document
+                  "aaaa bb ccccccc d eeeeeeeee ff ggg hhhhhhhh ii jjjjj kkkk lll mmmmmm"))
+       (session (eikonal.base:make-document-session
+                 document :mode audit-typeset-editable-mode :backend :tree))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let ((pane (wait-for-surface frame)))
+         (let* ((eikonal.editor.base:*document-surface-line-break* :optimal)
+                (eikonal.editor.base:*document-surface-justify-p* t)
+                (layout (eikonal.editor.base:document-surface-layout pane))
+                (lines (eikonal.typesetting:layout-lines layout))
+                (width (or (eikonal.editor.base::document-surface-wrap-width pane)
+                           800)))
+           (check "surface 支持 :optimal + 两端对齐"
+                  (and (plusp (length lines))
+                       (loop for index below (1- (length lines))
+                             for line = (aref lines index)
+                             always
+                             (< (abs (- (loop for box
+                                              in (eikonal.typesetting:line-box-boxes line)
+                                              maximize
+                                              (+ (eikonal.typesetting:box-x box)
+                                                 (eikonal.typesetting:box-width box)))
+                                        width))
+                                1.0))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
 (unless (report-audit :label "typeset surface 检查") (uiop:quit 1))
 (format t "@@@ TYPESETTING-SURFACE-OK~%")
 (finish-output)
