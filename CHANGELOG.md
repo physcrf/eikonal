@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-29 — document-first T1 止血与基线
+
+- 修复只读 surface 点击文本崩溃：`document-layout-link-at` 改用 `render-context-link`，
+  不再把 `render-context` 结构体当 plist。
+- 版面缓存键加入 document 身份：流式刷新换 revision=0 的新 document 时不再命中旧几何。
+- `invalidate-layout-tops` 只在缓冲区变短时清理陈旧行，普通键入不再每次扫整张
+  `metric-table`（20k 行键入约 27 ms，本机）。
+- `dev/bootstrap.lisp` 支持 `EIKONAL_FASL_DIR`，多个窗口可各用独立 fasl 缓存。
+- 新增 `dev/bench/layout-bench.lisp` 与 `dev/bench/baseline-2026-10-28.sexp`；
+  T1 验收见 [tasks/T1-stopgap.md](documentation/tasks/T1-stopgap.md) 的“结果”。
+
 ## 2026-10-28 — 0.1.1 收尾修复（门禁/样式/核心提示）
 
 - 修复 `eikonal.clim` 的 SDL2 teardown：同步 teardown 请求在事件循环已停止时只记

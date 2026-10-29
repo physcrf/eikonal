@@ -15,6 +15,16 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 审计和演示都自己做 ASDF 输出重定向（fasl 进本 checkout 的 `_eikonal-fasl/`），
 不会写 `~/.cache/common-lisp`。
 
+多个窗口并行构建时，各自指定独立的缓存目录，避免抢 `_eikonal-fasl/`：
+
+```sh
+EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 make check
+EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
+```
+
+`EIKONAL_FASL_DIR` 非空时同时作为 ASDF 输出目录与 `user-cache` 根；不设时仍用
+`_eikonal-fasl/`。
+
 门禁有三个 scope，按需选择：
 
 ```sh

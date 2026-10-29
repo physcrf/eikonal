@@ -143,4 +143,50 @@ sbcl --non-interactive --load dev/bench/layout-bench.lisp
 
 ## 结果
 
-> 完成后由本窗口填写：改了哪些文件、跑过的命令与数字、遗留/阻塞、给 T3/T5a 的建议。
+> 2026-10-29 完成。
+
+### 改动
+
+- `code/gui/clim-esa/base/document-layout.lisp`：`document-layout-link-at` 的 text
+  分支改用 `render-context-link`，不再把结构体当 plist。
+- `code/gui/clim-esa/document-surface.lisp`：`document-surface-pane` 加
+  `layout-document` 槽；缓存键加 document 身份，invalidate 一并清掉。
+- `code/gui/clim-esa/view/fundamental/view.lisp`：加 `metric-live` 槽；
+  `invalidate-layout-tops` 只在缓冲区变短（或首次）时扫 `metric-table`。
+- `dev/bootstrap.lisp`：支持 `EIKONAL_FASL_DIR`（非空时作为 fasl/user-cache 根）。
+- `dev/audits/check-document-layout.lisp`：只读文本链接/无链接两条命中回归（14 → 16）。
+- `dev/audits/check-document-surface.lisp`：换 document 身份不命中旧布局 +
+  invalidate 清身份（55 → 57）。
+- `dev/audits/check-layout-cache.lisp`：`metric-live` 与缩短后清陈旧行回归。
+- `dev/bench/layout-bench.lisp` + `dev/bench/baseline-2026-10-28.sexp`（新建）。
+
+### 验证
+
+- `make check`：PASS，style 0 问题，21 项、0 失败。
+- `check-document-layout`：16 项、0 失败。
+- `check-document-surface`（SDL offscreen）：57 项、0 失败。
+- `check-layout-cache`：0 失败；`metric-live` 40 → 缩短后 39，陈旧行已清。
+- `make audit` 全量：74 个审计、0 失败，`CHECK-ALL-OK`。
+- `EIKONAL_FASL_DIR=$PWD/.fasl-test EIKONAL_RUN=0 EIKONAL_CHAT=0
+  EIKONAL_PACKAGES=0 ./run.sh`：`BUILD-OK`，`.fasl-test` 有 684 个产物。
+- 基准（同机，post-fix）：
+  - typing 20000 / 5000 / 1000 行：27.0 / 6.0 / 2.0 ms
+  - adjust 5000 底部→顶部：4.0 ms
+  - first-layout 2000：211.0 ms
+  - chat 120 layout / draw：31.0 / 22.0 ms
+  - annotated 1000 layout：520.0 ms
+
+### 遗留
+
+- 主聊天 surface 自动切换保持 NIL；viewport/尺寸/跟底由 T5c 处理，T1 未改
+  `chat.lisp`。
+- 缓存加 document 身份后，流式换 document 会整篇重排；这是正确但慢的过渡态，T3 的
+  文档视图/节点缓存解决。
+- `metric-live` 是 `fundamental-view` 内部槽，T8 删除 view 时一起删。
+
+### 给 T3/T5a
+
+- T3：`document-view` 应直接用 document 身份/版本做缓存键；`document-node-at`
+  不要再回到 `buffer-document-nodes`。
+- T5a：只读 surface 的链接命中已有回归；typeset layout 的 box 属性要保留 `link`，
+  否则 `document-layout-link-at` 的新路径会在迁移时丢链接。
