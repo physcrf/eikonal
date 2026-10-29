@@ -49,7 +49,7 @@ T8 删完旧栈、T9b 合入后**先做这一波，不要立刻开新功能**。
 
 | 编号 | 缺口 | 来源 | 估计 |
 | --- | --- | --- | --- |
-| C1 | 性能阈值进 `make audit`：20k 行键入、120 条聊天一帧、滚动；基准已有，差"失败即红" | 规划 §3.7；T1 bench | 0.5 轮 |
+| C1 | **已完成**（2026-10-30）：`check-layout-perf` 8 项进 `make audit`；旧 `layout-bench` 删除 | 规划 §3.7；T1 bench | 已完成 |
 | C2 | parity 退场：旧实现删除后 shadow 对照不可用，改成"冻结 fixture + 随机编辑 property"常态化 | 规划 §3.7；T4/T5b 已有雏形 | 0.5 轮 |
 | C3 | 行索引仍每次同步重建前缀和（O(行数)）；Fenwick 只在实测需要时上 | tasks/README §7.3 | 0.5 轮（含实测） |
 | C4 | 文档/版本收口：`status.md` 矩阵、`CHANGELOG.md`、规划阶段状态、`releases/0.2.0.md`、六包 `:api-version` 对齐 | tasks/README §8；T9a | 0.5 轮 |

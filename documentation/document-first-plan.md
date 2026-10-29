@@ -220,7 +220,8 @@ Knuth-Plass、两端对齐、连字符放到 P7，等前七阶段稳定后再说
 - **shadow 对照**：P2/P3 期间同时跑旧实现（fundamental view 的 `line-layout-for` /
   `layout-document`）与新引擎，比较每个文本框的 `(x, y, width, ascent, descent)`，
   差异进审计、清零后才允许切换。
-- **基准**：`dev/bench/layout-bench.lisp`，场景见 §4 P0；阈值进 `make audit`
+- **基准**：`dev/bench/typeset-bench.lisp`（手工）+ `dev/audits/check-layout-perf.lisp`
+  （阈值进 `make audit`）
   （不进 `make check`，避免日常门禁变慢）。
 
 ### 3.8 命名与 TeX 引擎的去向（已定）

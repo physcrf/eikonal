@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — post-T9 C1：typeset 性能门禁进 audit
+
+- 新审计 `check-layout-perf`（8 项）：20k 行首次排版 <2s、改一行 <400ms、
+  缓存 100 次 <200ms、caret/视口各 1000 次 <200ms、5000 条注解 <1.5s、
+  120 条聊天消息 <500ms；阈值按本机 2026-10-30 数字的 10 倍量级，抓数量级回退。
+- 删除已随兼容层失效的 `dev/bench/layout-bench.lisp`；`dev/bench/typeset-bench.lisp`
+  仍是手工基准（口径同上）。
+
 ## 2026-10-30 — document-first T8（解阻）：surface 只剩 typeset
 
 - 对象点击坐标问题查清：命中代码按 pane 坐标（`box-x` + inset）是对的，迁移后的
