@@ -1,6 +1,12 @@
 # Dired（仿 Emacs 的目录编辑器）设计与实现规划
 
-> 状态：design；最后核对：2026-10-28。
+> 状态：design（P0 前半已实现）；最后核对：2026-10-31。
+>
+> **2026-10-31 实现备注**：显示形态改为 **document surface**（只读 session），不再用
+> fundamental view——T8 正要删后者。已落地 `dired-ops`（目录列举/排序/行格式/
+> `dired-build-document` 与节点→条目映射）与 `check-dired`（12 项）；模式/命令/
+> frame 接线与 P1–P3 仍待做。下面的“普通文本缓冲区 + dired-view”段落按
+> fundamental view 写的，接线时以本备注为准。
 > 本文是 dired 的设计与落地规划：目标行为、数据模型、键位、文件操作、与现有系统的
 > 接缝、分阶段验收与已知限制。实现落地后，能力与缺口以 [status.md](status.md) 为准。
 > 相关文档：[mode-system.md](mode-system.md)（模式/视图/命令表）、

@@ -120,7 +120,7 @@ T1–T9 完全不碰这条线；现状只有"懒解码 + FIFO(32) + 占位"。
 
 | 编号 | 缺口 | 来源 | 估计 |
 | --- | --- | --- | --- |
-| A1 | **dired**：设计文档完整（数据模型/键位/文件操作/P0–P3），代码为零 | dired.md §9 | 4–6 轮 |
+| A1 | **进行中**（`d06c001`）：P0 前半完成——`dired-ops`（列举/排序/行格式）、`dired-build-document`、`check-dired` 12 项；显示形态改为 document surface。剩余模式/命令/frame 与 P1–P3 | dired.md §9 | 剩余 3–5 轮 |
 | A2 | Info 阅读器：status 标 ⛔，建议只做最小解析器 | status 矩阵 | 0.5–1 轮 |
 | A3 | 其他语言包：⛔，等 Markdown 模板稳定（T5b/T9a 之后可重估） | status 矩阵 | 每语言 2–3 轮 |
 | A4 | LSP 客户端：补全 provider/浮层/异步源已有，LSP 未接 | status 矩阵「补全」 | 2–4 轮 |

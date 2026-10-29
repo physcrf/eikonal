@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — dired P0（前半）：文件系统层与 document 构造
+
+- 新文件 `code/gui/clim-esa/dired-ops.lisp`：UIOP 列目录（含 dotfiles）+
+  `sb-posix` lstat 拿类型/大小/mtime/链接目标；目录优先、按 name/size/mtime
+  排序与反向；行格式 `d name/`、`l link -> target`、`- name`。
+- `dired-build-document`：标题 + 每条一行，节点下标 → 条目的映射；
+  `check-dired`（12 项）登记进 `make audit`。
+- 设计更新：dired 改用 document surface，不再依赖待删的 fundamental view。
+
 ## 2026-10-30 — typeset：可选两端对齐
 
 - `typeset-document` 支持 `:justify T`：段内除末行外，把空白间隙拉开到版心宽
