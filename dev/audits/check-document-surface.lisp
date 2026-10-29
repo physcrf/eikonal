@@ -261,7 +261,21 @@
        (let ((pane (wait-for-surface frame)))
          (let ((first (eikonal.editor.base:document-surface-layout pane)))
            (check "同一内容连续取布局复用缓存"
-                  (eq first (eikonal.editor.base:document-surface-layout pane))))
+                  (eq first (eikonal.editor.base:document-surface-layout pane)))
+           ;; 换一个 revision=0、宽度/注解数相同但内容不同的 document：不能命中旧几何。
+           (let* ((other-buffer (make-buffer "different"))
+                  (other-session (eikonal.base:make-buffer-document-session
+                                  other-buffer :mode audit-surface-mode)))
+             (setf (eikonal.editor.base:document-surface-session pane) other-session)
+             (let ((second (eikonal.editor.base:document-surface-layout pane)))
+               (check "换 document 身份后不复用旧布局"
+                      (not (eq first second))
+                      (format nil "old=~s new=~s" first second)))
+             (setf (eikonal.editor.base:document-surface-session pane) session)
+             (eikonal.editor.base:document-surface-invalidate-layout pane)
+             (check "invalidate 清掉缓存里的 document 身份"
+                    (null (slot-value
+                           pane 'eikonal.editor.base::layout-document)))))
          (let ((limit (eikonal.editor.base:document-surface-scroll-limit pane)))
            (check "长文档有正的滚动范围" (plusp limit)
                   (format nil "~a" limit))

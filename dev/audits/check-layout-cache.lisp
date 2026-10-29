@@ -121,6 +121,21 @@
                           1e-6)
                   do (setf tops-ok nil))
           (check "行顶仍然按各自行高累加" tops-ok))))
+    (check "metric-live 记住整篇行数"
+           (= (eikonal.editor.fundamental-view::metric-live record) *lines*)
+           (format nil "~a" (eikonal.editor.fundamental-view::metric-live record)))
+    ;; 缩短缓冲区：只有这时才扫表清理陈旧行。
+    (eikonal.cluffer:join-line
+     (eikonal.cluffer:find-line buffer (- *lines* 2)))
+    (eikonal.base:update-view-from-analyzer syntax-view record)
+    (eikonal.editor.fundamental-view::invalidate-layout-tops record 0)
+    (check "缩短后 metric-live 跟着变小"
+           (= (eikonal.editor.fundamental-view::metric-live record)
+              (1- *lines*))
+           (format nil "~a" (eikonal.editor.fundamental-view::metric-live record)))
+    (check "缩短后该行的陈旧测量被清掉"
+           (null (gethash (1- *lines*)
+                          (eikonal.editor.fundamental-view::metric-table record))))
     ;; 换字体那条入口：字体不在键里，必须靠 INVALIDATE-LAYOUT 丢掉测得的结果。
     (setf (eikonal.editor.fundamental-view:text-style-function clim-view)
           (lambda (line-number contents)

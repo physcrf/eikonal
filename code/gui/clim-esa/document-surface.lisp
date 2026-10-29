@@ -25,6 +25,7 @@
   ((session :initarg :session :initform nil :accessor document-surface-session)
    ;; 最近一次量出的版面；布局原点固定在内容左上角，滚动只影响绘制原点。
    (layout :initform nil :accessor document-surface-pane-layout)
+   (layout-document :initform nil)
    (layout-revision :initform :none)
    (layout-width :initform :none)
    (layout-annotation-count :initform :none)
@@ -112,16 +113,18 @@
 (defun document-surface-invalidate-layout (pane)
   "丢掉 PANE 的版面缓存；下一次 display / 命中测试重新量。"
   (setf (document-surface-pane-layout pane) nil
+        (slot-value pane 'layout-document) nil
         (slot-value pane 'layout-revision) :none
         (slot-value pane 'layout-width) :none
         (slot-value pane 'layout-annotation-count) :none)
   pane)
 
 (defun document-surface-layout (pane)
-  "PANE 的版面；内容 revision / 宽度 / 注解数没变就复用上一次的。
+  "PANE 的版面；document 身份 / revision / 宽度 / 注解数没变就复用上一次的。
 
 版面量在内容原点（x = inset, y = 0）；滚动只改绘制原点，所以滚动一格不会重新排版。
-注解数进缓存键：装饰变了但 revision 没动的后端也不会拿旧框去画。
+document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 0 的新 document，
+只看 revision 会命中旧几何。注解数同理：装饰变了但 revision 没动的后端不能拿旧框。
 "
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session))))
@@ -131,6 +134,7 @@
              (annotation-count
                (length (eikonal.document:document-annotations document))))
         (if (and (document-surface-pane-layout pane)
+                 (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
                  (equal width (slot-value pane 'layout-width))
                  (eql annotation-count
@@ -142,6 +146,7 @@
                            :y 0
                            :width width)))
               (setf (document-surface-pane-layout pane) layout
+                    (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
                     (slot-value pane 'layout-width) width
                     (slot-value pane 'layout-annotation-count) annotation-count)

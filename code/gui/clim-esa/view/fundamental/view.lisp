@@ -31,6 +31,9 @@
                    :accessor metric-widths)
    (%metric-count :initform 0 :accessor metric-count)
    (%metric-max-width :initform nil :accessor metric-max-width)
+   ;; 上次 INVALIDATE-LAYOUT-TOPS 见过的缓冲区行数；只有变短时才需要扫
+   ;; METRIC-TABLE 清理陈旧行。正常打字行数不变，不能让每次按键都 O(N)。
+   (%metric-live :initform nil :accessor metric-live)
    ;; Incremental redraw state; see REPLAY-OUTPUT-RECORD below.
    (%line-fingerprints :initform (make-hash-table :test #'eql :synchronized t)
                        :accessor line-fingerprints)
@@ -600,13 +603,18 @@ be looked up again, so keeping them would just be a leak."
           (live (ignore-errors
                   (eikonal.cluffer:line-count (base:buffer record)))))
       (when live
-        (loop for line-number being the hash-keys of table
-              when (>= line-number live)
-                do (remhash line-number table)))))
+        ;; 只有缓冲区变短（或第一次）才可能有过期行；行数不变/变长时整表扫描
+        ;; 一条也删不掉，却会被每次按键调用，退化成 O(N²)。
+        (let ((previous (metric-live record)))
+          (when (or (null previous) (> previous live))
+            (loop for line-number being the hash-keys of table
+                  when (>= line-number live)
+                    do (remhash line-number table)))
+          (setf (metric-live record) live))))
   (let ((painted (painted-heights record)))
     (loop for line-number being the hash-keys of painted
           when (>= line-number from)
-            do (remhash line-number painted))))
+            do (remhash line-number painted)))))
 
 (defun invalidate-layout (record &optional (from 0))
   "Forget the measured layout of FROM and below, keeping everything above it.

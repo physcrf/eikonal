@@ -175,5 +175,40 @@
                (and (eql node 0) (eql offset 0))
                (format nil "~a/~a" node offset))))))
 
+  ;; 5. 只读 surface 的链接命中：render-context 是结构体，不是 plist。
+  (eikonal.clim.raster-image:with-output-to-rgba-pattern
+      (stream :width 600 :height 500)
+    (flet ((center (box)
+           (values (+ (eikonal.editor.base:document-layout-box-x box)
+                      (/ (eikonal.editor.base:document-layout-box-width box) 2))
+                   (+ (eikonal.editor.base:document-layout-box-y box)
+                      (/ (eikonal.editor.base:document-layout-box-ascent box) 2)))))
+    (let* ((link "https://example.com/read-only")
+           (document (doc (eikonal.document:make-text-run
+                           "linked"
+                           :attributes (list :link link))))
+           (layout (layout-in stream document))
+           (box (first (boxes-of layout 0 :text))))
+      (multiple-value-bind (x y) (center box)
+        (check "只读 surface 文本链接命中不报错"
+               (handler-case
+                   (string= (eikonal.editor.base::document-layout-link-at
+                             layout x y)
+                            link)
+                 (error (condition)
+                   (format t "~&@@@ 链接命中错误：~a~%" condition)
+                   nil)))))
+    (let* ((document (doc (eikonal.document:make-text-run "plain")))
+           (layout (layout-in stream document))
+           (box (first (boxes-of layout 0 :text))))
+      (multiple-value-bind (x y) (center box)
+        (check "无链接文本命中返回 NIL 且不报错"
+               (handler-case
+                   (null (eikonal.editor.base::document-layout-link-at
+                          layout x y))
+                 (error (condition)
+                   (format t "~&@@@ 无链接命中错误：~a~%" condition)
+                   nil)))))))
+
 (report-audit :label "检查")
 (finish-output)

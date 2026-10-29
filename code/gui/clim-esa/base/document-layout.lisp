@@ -310,7 +310,7 @@ A block is atomic and answers its own node index with offset 0."
     (when box
       (case (document-layout-box-kind box)
         (:text
-         (getf (document-layout-box-context box) :link))
+         (render-context-link (document-layout-box-context box)))
         (:object
          (let ((object (document-layout-box-object box)))
            (and (eq (eikonal.document:document-object-kind object) :link)

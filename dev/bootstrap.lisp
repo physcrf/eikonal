@@ -29,7 +29,12 @@
   (uiop:pathname-parent-directory-pathname *checkout*)
   "与 checkout 并列的那个工作区（eikonal.clim / eikonal.harness 都在这里；SDL2 绑定在 eikonal.clim 的 sdl2/）。
 **从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。")
-(defparameter *fasl* (merge-pathnames "_eikonal-fasl/" *checkout*))
+(defparameter *fasl*
+  (let ((override (uiop:getenv "EIKONAL_FASL_DIR")))
+    (if (and override (plusp (length override)))
+        (uiop:ensure-directory-pathname override)
+        (merge-pathnames "_eikonal-fasl/" *checkout*)))
+  "编译产物目录；EIKONAL_FASL_DIR 非空时用它，多个窗口各用自己的缓存。")
 
 (ensure-directories-exist *fasl*)
 (setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
