@@ -55,7 +55,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | [D1](D1-line-view.md) | P-1 | line view 去留决策（已选 A：只读源码视图） | — | 0.5 轮 | done |
 | [T1](T1-stopgap.md) | P0 | 三个止血修复、基准脚本、并行 FASL 缓存 | — | 1 轮 | done |
 | [T2](T2-tex-move.md) | P0b | TeX 引擎并入 `../eikonal.math/`，腾出 `eikonal.typesetting` | T1 | 1 轮 | done |
-| [T3](T3-projection.md) | P1 | `eikonal.cluffer.document` 文档视图、节点/注解缓存 | T1 | 3–4 轮 | pending |
+| [T3](T3-projection.md) | P1 | `eikonal.cluffer.document` 文档视图、节点/注解缓存 | T1 | 3–4 轮 | done |
 | [T4](T4-typesetting-core.md) | P2 | 盒模型、度量协议、断行、索引、增量、shadow 对照 | T2 | 3–4 轮 | pending |
 | [T5a](T5a-surface-core.md) | P3a | typeset 只读 surface、CLIM metrics/paint、开关 | T3, T4 | 2 轮 | pending |
 | [T5b](T5b-surface-consumers.md) | P3b | 可编辑 surface/消费者迁移，删旧 layout/draw | T5a, D1 | 2–3 轮 | pending |
@@ -169,7 +169,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | D1 | done | 2026-10-29 用户确认 A：只读源码视图；T7 2–3 轮、T8 删旧 view |
 | T1 | done | 2026-10-29 完成：3 修复 + bench + `EIKONAL_FASL_DIR`；聊天 surface 留 T5c |
 | T2 | done | 2026-10-29 完成：math 测试 639 项；核心 `typesetting/` 已删；归档含引擎 |
-| T3 | pending | 可与 T2 并行；新系统不要挂到 `eikonal.cluffer` 反向依赖 |
+| T3 | done | 2026-10-29 完成：view + 18 项审计；20k node-at 0.15µs；message-node 缓存 |
 | T4 | pending | 等 T2 合入（要 `eikonal.typesetting` 名字） |
 | T5a | pending | 只读 surface + 开关；保留旧路径 |
 | T5b | pending | 等 T5a + D1；默认打开 typeset |
@@ -209,13 +209,14 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 
 ### 7.3 T3
 
-- `document-node-at` 仍是 `(nth index (buffer-document-nodes buffer))`，每次重建整份
-  投影；`document-node-count` 每次重算 `%buffer-line-node-starts`。
-- 聊天 message-node 只缓存了 Markdown 块（`chat-message-markdown-*`），节点本身每次
-  流式都重建。
-- `cluffer:items` 对关闭行返回行自己的向量（不可保存），投影必须复制字符串。
-- 新系统 `eikonal.cluffer.document` 应让 `eikonal.base` 依赖，不要让 vendored
-  `eikonal.cluffer` 反向依赖 `eikonal.document`；`MIGRATION.md` 的 Cluffer 变更由 T3 写进结果、集成者合并。
+- 已完成：`eikonal.cluffer.document` 按行缓存节点，`document-node-at` 二分；
+  未改行节点对象复用，20k 行单次 0.15 µs。
+- 注解 projection 仍在 `document-adapter`（视图只缓存结果，避免 base/view 环）；
+  连续读同一张注解表 EQ。
+- message-node 按 (live/折叠/正文) 缓存；流式只重建变化的一条。
+- 依赖方向由 `eikonal.base` -> `eikonal.cluffer.document`；upstream `eikonal.cluffer`
+  未反向依赖 `eikonal.document`，`MIGRATION.md` 已记录。
+- 行索引仍是每次同步重建前缀和（O(行数)），节点不重建；Fenwick 留给后续实测。
 
 ### 7.4 T4/T5
 

@@ -24,6 +24,11 @@
 
 TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构建。
 
+2026-10-29：Cluffer 只**新增** `cluffer/document/` 与独立系统
+`eikonal.cluffer.document`（按行缓存的 document 视图）；`cluffer/base/`、
+`standard-line/`、`standard-buffer/` 等 upstream 文件未改，保持可合并。该系统的
+依赖由 `eikonal.base` 指向它，不反向修改 `eikonal.cluffer.asd`。
+
 ## 2. 已删除的部件
 
 收编时还带进过一批只服务于 Common Lisp 语言支持的仓库。语言支持在 2026-09-23

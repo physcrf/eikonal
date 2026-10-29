@@ -91,6 +91,7 @@
 | --- | --- | --- |
 | 渲染 | `eikonal.clim*`、`eikonal.sdl2` | 窗口、绘图、字体、事件、presentation |
 | 复用 | `eikonal.esclados.*`、`eikonal.cluffer.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、缓冲区协议、编辑操作协议、对象摘要 |
+| 投影 | `eikonal.cluffer.document` | Cluffer 缓冲区的按行 document 视图：节点/注解缓存、坐标换算 |
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM/Cluffer |
 | 核心 | `eikonal.base` | 缓冲区、视图/分析器协议、decorations、模式、钩子、undo、kill ring、对象、文件读写、document 适配 |
 | 语法 | `eikonal.syntax.fundamental` | 纯文本分析器与基础视图 |

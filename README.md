@@ -167,7 +167,7 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 
 ```sh
 make check                         # style + eikonal 闭包：结构 + 无窗构建
-make audit                         # 另跑 79 个 headless 审计
+make audit                         # 另跑 75 个 headless 审计
 make workspace                     # 另跑 harness 全量伞（跨仓集成）
 ```
 

@@ -163,4 +163,48 @@ sbcl --non-interactive --load ../../dev/bench/layout-bench.lisp
 
 ## 结果
 
-> 完成后由本窗口填写：新系统文件、接口、审计与基准数字、遗留/阻塞、给 T5a/T5b 的接缝说明。
+> 2026-10-29 完成。
+
+### 改动
+
+- 新系统 `eikonal.cluffer.document`（`cluffer/eikonal.cluffer.document.asd`）：
+  `cluffer/document/packages.lisp`、`view.lisp`；按行缓存 `line-entry`（contents
+  快照、节点、item 列索引），消费 `cluffer:update` 的 create/modify/sync/skip，
+  未改行复用节点对象。
+- `eikonal.base.asd` 依赖新系统；`document-adapter.lisp` 的节点/位置/范围/注解读路径
+  改为薄封装。注解的 projection 仍留在 base（避免 base -> view -> base 环），视图只
+  提供缓存槽。
+- `code/chat/message-node.lisp`：按消息缓存 message-node；键 = live/折叠状态/正文；
+  非 live 消息复用，流式只重建变化的那条。
+- `MIGRATION.md` 记 Cluffer 只新增 `cluffer/document/` 与独立系统，upstream 未改。
+- 新审计 `dev/audits/check-document-projection.lisp`（18 项），登记进 `--full`；
+  审计索引/门禁计数更新为 78 个脚本、75 个进 `--full`。
+
+### 验证
+
+- `check-document-projection`：18 项、0 失败；20k 行 `node-at` 单次 **0.15 µs**；
+  未改行节点 EQ、改行只换该行、line-break 身份、坐标往返、注解缓存、message-node
+  缓存均通过。
+- `check-document-model`：174 项、0 失败。
+- `check-document-surface`（SDL offscreen）：57 项、0 失败。
+- 全量 `make audit`：75 个审计、0 失败，`CHECK-ALL-OK`。
+- `make check`：21 项、0 失败，style 0 问题。
+- `make packages`：六包 + 三个跨包审计全过。
+
+### 提交
+
+- `efc74d8`（实现）与本次文档提交。
+
+### 遗留
+
+- 行索引每次同步重建前缀和（O(行数)），节点不重建；T4/T5 如需要再上 Fenwick。
+- `document-view-line-*` 兼容访问器在不传 revision 时会强制同步一次；base 路径不经过
+  它们，审计可显式传 revision。
+- 注解 projection 仍在 `document-adapter`，视图只缓存结果；如果以后注解也要独立测试
+  再决定是否下沉。
+
+### 给 T5a/T5b
+
+- typeset 的 layout 可以直接从 `document-view-node-at`/`document-view-nodes` 读节点；
+  节点对象在未改行上稳定，可作为布局缓存键的一部分。
+- 不要再从 `buffer-document-nodes` 重建；T5b 删除旧 layout 时一起清掉。
