@@ -1,3 +1,4 @@
+;;; typesetting 测试包与 fiveam suite。
 (defpackage #:eikonal.typesetting.tests
   (:use #:common-lisp #:fiveam #:eikonal.typesetting)
   (:export #:run-typesetting-tests))

@@ -1,3 +1,4 @@
+;;; 几何快照：纯文本、CJK、行内对象、块、折行、查询。
 (in-package #:eikonal.typesetting.tests)
 
 (def-suite :typesetting/snapshots :in :typesetting)

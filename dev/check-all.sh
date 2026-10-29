@@ -69,6 +69,8 @@ if [ "$full" = 1 ]; then
         --load check-document-projection.lisp
     run_audit typesetting-parity sbcl --non-interactive \
         --load check-typesetting-parity.lisp
+    run_audit typeset-surface env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-typeset-surface.lisp
     run_audit document-capabilities sbcl --non-interactive \
         --load check-document-capabilities.lisp
     run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp

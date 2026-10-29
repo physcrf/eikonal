@@ -1,3 +1,4 @@
+;;; 固定度量的字符宽/CJK/行高。
 (in-package #:eikonal.typesetting.tests)
 
 (def-suite :typesetting/fixed-metrics :in :typesetting)

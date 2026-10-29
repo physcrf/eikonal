@@ -2,6 +2,7 @@
   :license "BSD"
   :depends-on ("eikonal.clim"
                "eikonal.base"
+               "eikonal.typesetting"
                ;; 命名 face / 主题系统：编辑器只消费 face，不定义主题文件。
                "eikonal.theme"
                ;; 直接引用的包必须在 :depends-on 里写全，不能指望别人传递过来 ——
@@ -44,6 +45,8 @@
                (:file "renderer")
                ;; 按 document 节点量版面：文本框/对象框/块框与像素 ↔ 节点位置。
                (:file "document-layout")
+               (:file "typeset-metrics")
+               (:file "typeset-paint")
                (:file "eikonal.clim.view")
                (:file "esa-buffer")
                (:file "text-pane")

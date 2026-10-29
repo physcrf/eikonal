@@ -1,0 +1,87 @@
+;;;; typeset 盒的绘制。盒子已经带几何；这里只画，不再度量。
+(cl:in-package #:eikonal.editor.base)
+
+(defstruct (typeset-object-box
+             (:include eikonal.typesetting:box)
+             (:constructor make-typeset-object-box
+                 (&key object width height depth)))
+  "行内对象的盒；TYPESET 引擎只认 BOX，这里额外带 OBJECT 供绘制/命中。"
+  (object nil :read-only t))
+
+(defmethod eikonal.typesetting:typeset-node
+    ((node eikonal.document:inline-object)
+     (context eikonal.typesetting::typeset-context))
+  (let* ((metrics (eikonal.typesetting::typeset-context-metrics context))
+         (stream (and (typep metrics 'clim-metrics)
+                      (clim-metrics-stream metrics)))
+         (object (eikonal.document:node-object node)))
+    (unless stream
+      (error "行内对象需要一个 CLIM metrics 后端。"))
+    (multiple-value-bind (width ascent descent)
+        (inline-object-metrics object stream)
+      (make-typeset-object-box :object object
+                               :width width :height ascent :depth descent))))
+
+(defstruct typeset-painter
+  stream
+  (x 0)
+  (y 0)
+  (baseline 0))
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box eikonal.typesetting:text-box))
+  (let* ((stream (typeset-painter-stream painter))
+         (style (eikonal.typesetting:text-box-style box))
+         (ink (eikonal.typesetting:text-box-ink box))
+         (x (+ (typeset-painter-x painter)
+               (eikonal.typesetting:box-x box)))
+         (baseline (typeset-painter-baseline painter)))
+    (render-text stream
+                 (eikonal.typesetting:text-box-string box)
+                 x baseline
+                 :text-style style
+                 :ink ink
+                 :width (eikonal.typesetting:box-width box)
+                 :ascent (eikonal.typesetting:box-height box)
+                 :descent (eikonal.typesetting:box-depth box))
+    box))
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box typeset-object-box))
+  (let* ((stream (typeset-painter-stream painter))
+         (x (+ (typeset-painter-x painter)
+               (eikonal.typesetting:box-x box)))
+         (baseline (typeset-painter-baseline painter)))
+    (render-inline-object (typeset-object-box-object box)
+                          stream x baseline
+                          (eikonal.typesetting:box-height box))
+    box))
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box eikonal.typesetting:hbox))
+  (dolist (child (eikonal.typesetting:hbox-children box))
+    (eikonal.typesetting:paint-box painter child))
+  box)
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box eikonal.typesetting:vbox))
+  (dolist (child (eikonal.typesetting:vbox-children box))
+    (eikonal.typesetting:paint-box painter child))
+  box)
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box eikonal.typesetting:box))
+  (declare (ignore painter box))
+  nil)
+
+(defun paint-typeset-layout (layout stream &key (x 0) (y 0))
+  "在 STREAM 的 (X, Y) 画 LAYOUT；每行按自己的 baseline。"
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        for baseline = (+ y
+                         (eikonal.typesetting:line-box-y line)
+                         (eikonal.typesetting:line-box-ascent line))
+        do (let ((painter (make-typeset-painter :stream stream :x x :y y
+                                                :baseline baseline)))
+             (dolist (box (eikonal.typesetting:line-box-boxes line))
+               (eikonal.typesetting:paint-box painter box))))
+  layout)

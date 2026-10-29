@@ -1,3 +1,4 @@
+;;; 增量排版：段落复用、失效、随机编辑后与从零逐盒相等。
 (in-package #:eikonal.typesetting.tests)
 
 (def-suite :typesetting/incremental :in :typesetting)

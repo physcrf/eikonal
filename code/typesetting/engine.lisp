@@ -124,7 +124,7 @@
           (current 0)
           (widths (text-box-offsets box)))
       (loop for index from 0 below (length string)
-            for advance = (aref widths index)
+            for advance = (- (aref widths (1+ index)) (aref widths index))
             do (when (and (plusp current)
                           (> (+ current advance) width))
                  (push (%make-text-box
@@ -184,7 +184,7 @@
         (current '())
         (current-width 0.0))
     (labels ((flush ()
-               (let ((items (%trim-trailing-whitespace current)))
+               (let ((items (%trim-trailing-whitespace (nreverse current))))
                  (when items
                    (push (%line-box items) lines)))
                (setf current '() current-width 0.0))

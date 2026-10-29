@@ -13,6 +13,10 @@
 (defparameter +document-surface-inset+ 12
   "document surface 内容距离左/上边的留白（像素）。")
 
+(defparameter *document-surface-typeset-p* nil
+  "T5a 的临时开关：T 时只读 surface 走 eikonal.typesetting；默认 NIL 保留旧路径。
+   可编辑 surface 永远走旧路径，T5b 才切。")
+
 (defparameter +document-surface-selection-ink+
   (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
   "选区的兜底色；主题有 `region` face 时优先用主题。")
@@ -29,6 +33,8 @@
    (layout-revision :initform :none)
    (layout-width :initform :none)
    (layout-annotation-count :initform :none)
+   (layout-typeset-p :initform nil)
+   (typeset-metrics :initform nil)
    (content-height :initform 0 :accessor document-surface-content-height)
    ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。
    (mark :initform nil :accessor document-surface-mark))
@@ -116,8 +122,18 @@
         (slot-value pane 'layout-document) nil
         (slot-value pane 'layout-revision) :none
         (slot-value pane 'layout-width) :none
-        (slot-value pane 'layout-annotation-count) :none)
+        (slot-value pane 'layout-annotation-count) :none
+        (slot-value pane 'layout-typeset-p) nil)
   pane)
+
+(defun document-surface-typeset-p (pane)
+  "PANE 现在是否走 typeset：开关打开且 session 不可编辑。"
+  (and *document-surface-typeset-p*
+       (not (document-surface-editable-p pane))))
+
+(defun document-surface-typeset-metrics (pane)
+  (or (slot-value pane 'typeset-metrics)
+      (setf (slot-value pane 'typeset-metrics) (make-clim-metrics pane))))
 
 (defun document-surface-layout (pane)
   "PANE 的版面；document 身份 / revision / 宽度 / 注解数没变就复用上一次的。
@@ -131,29 +147,43 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
     (when document
       (let* ((revision (eikonal.document:document-revision document))
              (width (document-surface-wrap-width pane))
+             (typeset-p (document-surface-typeset-p pane))
              (annotation-count
-               (length (eikonal.document:document-annotations document))))
+               (unless typeset-p
+                 (length (eikonal.document:document-annotations document)))))
         (if (and (document-surface-pane-layout pane)
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
                  (equal width (slot-value pane 'layout-width))
-                 (eql annotation-count
-                      (slot-value pane 'layout-annotation-count)))
+                 (eql typeset-p (slot-value pane 'layout-typeset-p))
+                 (or typeset-p
+                     (eql annotation-count
+                          (slot-value pane 'layout-annotation-count))))
             (document-surface-pane-layout pane)
-            (let ((layout (layout-document
-                           document pane
-                           :x +document-surface-inset+
-                           :y 0
-                           :width width)))
+            (let ((layout
+                    (if typeset-p
+                        (eikonal.typesetting:typeset-document
+                         document
+                         (document-surface-typeset-metrics pane)
+                         :width (or width 800))
+                        (layout-document
+                         document pane
+                         :x +document-surface-inset+
+                         :y 0
+                         :width width))))
               (setf (document-surface-pane-layout pane) layout
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
                     (slot-value pane 'layout-width) width
+                    (slot-value pane 'layout-typeset-p) typeset-p
                     (slot-value pane 'layout-annotation-count) annotation-count)
               layout))))))
 
 (defun document-surface-content-height-for (layout)
-  (+ (document-layout-height layout) (* 2 +document-surface-inset+)))
+  (+ (if (eikonal.typesetting:layout-p layout)
+         (eikonal.typesetting:layout-height layout)
+         (document-layout-height layout))
+     (* 2 +document-surface-inset+)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 光标与选区
@@ -177,6 +207,15 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
              index (min (max 0 offset)
                         (length (eikonal.document:node-text node))))
             (eikonal.document:make-document-position index 0))))))
+
+(defun document-surface-caret-pixels (pane layout node-index offset)
+  "光标像素位置；旧 layout 与 typeset layout 各走自己的查询。"
+  (if (eikonal.typesetting:layout-p layout)
+      (multiple-value-bind (x y ascent descent)
+          (eikonal.typesetting:layout-caret
+           layout (eikonal.document:make-document-position node-index offset))
+        (values (and x (+ x +document-surface-inset+)) y ascent descent))
+      (document-layout-position-pixels layout node-index offset pane)))
 
 (defun %document-surface-ordered-range (first second)
   (if (eikonal.document:position<= first second)
@@ -327,7 +366,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
              (scroll (base:view-state-scroll state))
              (draw-y (- +document-surface-inset+ scroll)))
         (multiple-value-bind (x y ascent descent)
-            (document-layout-position-pixels layout index offset pane)
+            (document-surface-caret-pixels pane layout index offset)
           (declare (ignore x descent))
           (when (and y (plusp pane-height))
             (let ((top (+ y draw-y))
@@ -364,6 +403,17 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                      (base:view-state-selection
                       (base:session-view-state session)))))
     (when (and range (not (eikonal.document:range-empty-p range)))
+      (when (eikonal.typesetting:layout-p layout)
+        (let ((ink (document-surface-selection-ink)))
+          (dolist (rect (eikonal.typesetting:layout-selection-rects layout range))
+            (destructuring-bind (x y width height) rect
+              (eikonal.clim:draw-rectangle* pane
+                                           (+ x +document-surface-inset+)
+                                           (+ y draw-y)
+                                           (+ x +document-surface-inset+ width)
+                                           (+ y draw-y height)
+                                           :filled t :ink ink))))
+        (return-from document-surface-draw-selection nil))
       (let* ((start (eikonal.document:document-range-start range))
              (end (eikonal.document:document-range-end range))
              (start-index (eikonal.document:document-position-index start))
@@ -417,7 +467,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (let ((index (eikonal.document:document-position-index caret))
             (offset (eikonal.document:document-position-offset caret)))
         (multiple-value-bind (x y ascent descent)
-            (document-layout-position-pixels layout index offset pane)
+            (document-surface-caret-pixels pane layout index offset)
           (when (and x y)
             (let ((top (+ y draw-y))
                   (width (ignore-errors
@@ -466,10 +516,14 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
         (let ((draw-y (- +document-surface-inset+ scroll))
               (wrap-width (document-surface-wrap-width pane)))
           (document-surface-draw-selection pane layout draw-y)
-          (draw-document document pane
-                         :x +document-surface-inset+
-                         :y draw-y
-                         :width wrap-width)
+          (if (eikonal.typesetting:layout-p layout)
+              (paint-typeset-layout layout pane
+                                   :x +document-surface-inset+
+                                   :y draw-y)
+              (draw-document document pane
+                             :x +document-surface-inset+
+                             :y draw-y
+                             :width wrap-width))
           (document-surface-draw-caret pane layout draw-y))))))
 
 (defun document-surface-refresh (frame)
@@ -481,8 +535,43 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
 ;;; 命中与点击
 ;;; ---------------------------------------------------------------------------
 
+(defun %typeset-box-at (layout x y)
+  "LAYOUT 坐标下的盒 (values box line)；没有 NIL。"
+  (let ((line (eikonal.typesetting:layout-line-at-y layout y)))
+    (when line
+      (dolist (box (eikonal.typesetting:line-box-boxes line))
+        (when (and (<= (eikonal.typesetting:box-x box) x)
+                   (< x (+ (eikonal.typesetting:box-x box)
+                           (eikonal.typesetting:box-width box))))
+          (return-from %typeset-box-at (values box line)))))
+    nil))
+
+(defun %typeset-link-at (document layout x y)
+  (multiple-value-bind (box line) (%typeset-box-at layout x y)
+    (declare (ignore line))
+    (when box
+      (cond
+        ((eikonal.typesetting:text-box-p box)
+         (let* ((index (eikonal.typesetting:text-box-node-index box))
+                (node (and (< index (eikonal.document:document-node-count document))
+                           (eikonal.document:document-node-at document index))))
+           (and node (getf (eikonal.document:node-attributes node) :link))))
+        ((typep box 'typeset-object-box)
+         (let ((object (typeset-object-box-object box)))
+           (and (eq (eikonal.document:document-object-kind object) :link)
+                (eikonal.document:document-object-link-target object))))
+        (t nil)))))
+
+(defun document-surface-position-at-pixel (pane layout x y)
+  (if (eikonal.typesetting:layout-p layout)
+      (eikonal.typesetting:layout-position-at
+       layout (- x +document-surface-inset+) y)
+      (document-layout-position-at-pixel layout x y pane)))
+
 (defun document-surface-object-box-at-pixel (layout x y)
   "LAYOUT 坐标 (X, Y) 下的对象框；返回 (values box object node-index)。"
+  (when (eikonal.typesetting:layout-p layout)
+    (return-from document-surface-object-box-at-pixel nil))
   (let ((box (find-if
               (lambda (box)
                 (and (eq (document-layout-box-kind box) :object)
@@ -507,7 +596,10 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
     (when (and layout state)
       (let ((content-y (- y (- +document-surface-inset+
                                (base:view-state-scroll state)))))
-        (document-layout-link-at layout x content-y)))))
+        (if (eikonal.typesetting:layout-p layout)
+            (%typeset-link-at (base:session-document session) layout
+                              (- x +document-surface-inset+) content-y)
+            (document-layout-link-at layout x content-y))))))
 
 (defun document-surface-object-editable-p (pane node)
   "对象 NODE 是否可以在 PANE 里进入编辑（mode 同时允许 object.edit 与节点能力）。"
@@ -533,7 +625,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
              (content-y (- y draw-y)))
         ;; 只读视图点链接直接打开；可编辑视图仍放光标/选对象，打开走 C-c C-o。
         (when (base:session-read-only-p session)
-          (let ((link (document-layout-link-at layout x content-y)))
+          (let ((link (document-surface-link-at pane x y)))
             (when link
               (open-link link)
               (document-surface-refresh (eikonal.clim:pane-frame pane))
@@ -568,7 +660,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                 (document-surface-refresh (eikonal.clim:pane-frame pane))
                 t)
               (multiple-value-bind (index offset)
-                  (document-layout-position-at-pixel layout x content-y pane)
+                  (document-surface-position-at-pixel pane layout x content-y)
                 (when index
                   (when (and shift (not (document-surface-mark pane)))
                     (setf (document-surface-mark pane)

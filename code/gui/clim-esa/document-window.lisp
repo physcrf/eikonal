@@ -24,7 +24,9 @@
 (defclass document-window-pane (eikonal.clim:application-pane)
   ((scroll :initform 0 :accessor document-window-pane-scroll)
    (content-height :initform 0 :accessor document-window-pane-content-height)
-   (text-boxes :initform nil :accessor document-window-pane-text-boxes))
+   (text-boxes :initform nil :accessor document-window-pane-text-boxes)
+   (typeset-layout :initform nil :accessor document-window-pane-typeset-layout)
+   (typeset-metrics :initform nil :accessor document-window-pane-typeset-metrics))
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+
@@ -48,11 +50,29 @@
                           (- pane-width (* 2 +document-window-inset+)))))
     (when source
       (multiple-value-bind (width height block-boxes text-boxes)
-          (eikonal.editor.base:draw-document
-           source pane
-           :x +document-window-inset+
-           :y (- +document-window-inset+ (document-window-pane-scroll pane))
-           :width wrap-width)
+          (if eikonal.editor.base:*document-surface-typeset-p*
+              (let* ((metrics (or (document-window-pane-typeset-metrics pane)
+                                  (setf (document-window-pane-typeset-metrics pane)
+                                        (eikonal.editor.base:make-clim-metrics pane))))
+                     (layout (eikonal.typesetting:typeset-document
+                              source metrics :width (or wrap-width 800))))
+                (eikonal.editor.base:paint-typeset-layout
+                 layout pane
+                 :x +document-window-inset+
+                 :y (- +document-window-inset+
+                       (document-window-pane-scroll pane)))
+                (setf (document-window-pane-typeset-layout pane) layout)
+                (values (eikonal.typesetting:layout-width layout)
+                        (eikonal.typesetting:layout-height layout)
+                        nil nil))
+              (progn
+                (setf (document-window-pane-typeset-layout pane) nil)
+                (eikonal.editor.base:draw-document
+                 source pane
+                 :x +document-window-inset+
+                 :y (- +document-window-inset+
+                       (document-window-pane-scroll pane))
+                 :width wrap-width)))
         (declare (ignore width block-boxes))
         (setf (document-window-pane-content-height pane) height
               (document-window-pane-text-boxes pane) text-boxes)
@@ -316,6 +336,17 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 
 (defun document-window-link-at (pane x y)
   "The link under (X, Y) in PANE: text box :LINK or a link object via layout."
+  (if (document-window-pane-typeset-layout pane)
+      (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+             (source (and frame
+                          (typep frame 'document-window)
+                          (document-window-current-source frame)))
+             (content-y (- y (- +document-window-inset+
+                                (document-window-pane-scroll pane)))))
+        (and source
+             (eikonal.editor.base::%typeset-link-at
+              source (document-window-pane-typeset-layout pane)
+              (- x +document-window-inset+) content-y)))
   (or (loop for box in (document-window-pane-text-boxes pane)
             for (message start end box-x box-y width height line text link) = box
             when (and link
@@ -339,7 +370,7 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
             :x +document-window-inset+
             :y (- +document-window-inset+ (document-window-pane-scroll pane))
             :width wrap-width)
-           x y)))))
+           x y))))))
 
 (defmethod eikonal.clim:handle-event
     ((pane document-window-pane)

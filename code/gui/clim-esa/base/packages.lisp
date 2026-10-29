@@ -213,6 +213,7 @@
    #:document-layout-position-at-pixel
    #:document-layout-position-pixels
    ;; Reusable document surface: one session + layout/caret/selection/scroll.
+   #:*document-surface-typeset-p*
    #:document-surface-pane
    #:document-surface-pane-of-frame
    #:document-surface-session
@@ -220,6 +221,7 @@
    #:current-view-state
    #:document-surface-document
    #:document-surface-editable-p
+   #:document-surface-typeset-p
    #:document-surface-layout
    #:document-surface-content-height
    #:document-surface-scroll-limit
@@ -236,6 +238,8 @@
    #:document-surface-select-object
    #:document-surface-copy
    #:document-surface-click
+   #:document-surface-link-at
+   #:document-surface-position-at-pixel
    #:document-surface-object-box-at-pixel
    #:document-surface-object-editable-p
    #:document-surface-display
@@ -246,6 +250,11 @@
    #:document-surface-sync-command-table
    #:document-surface-table
    #:open-document-session
+   ;; T5a: typeset metrics/paint（CLIM 后端留在 GUI，不进 typeset 引擎）。
+   #:clim-metrics
+   #:make-clim-metrics
+   #:typeset-object-box
+   #:paint-typeset-layout
    ;; Editable document view: text-run editing primitives and the frame opener.
    #:document-editor-insert-character
    #:document-editor-backspace
