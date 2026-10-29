@@ -1,0 +1,28 @@
+(defsystem "eikonal.typesetting"
+  :version "0.1.0"
+  :license "BSD"
+  :description "文本排版内核：盒模型、度量、断行、布局与查询"
+  :depends-on ("eikonal.document")
+  :serial t
+  :in-order-to ((test-op (test-op "eikonal.typesetting/tests")))
+  :components ((:file "packages")
+               (:file "box")
+               (:file "metrics")
+               (:file "engine")
+               (:file "query")
+               (:file "paint")))
+
+(defsystem "eikonal.typesetting/tests"
+  :description "typesetting 内核：固定度量、几何快照、增量等价"
+  :depends-on ("eikonal.typesetting" "fiveam")
+  :components ((:module "test"
+                :serial t
+                :components ((:file "packages")
+                             (:file "fixed-metrics")
+                             (:file "snapshots")
+                             (:file "incremental"))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (unless (uiop:symbol-call :eikonal.typesetting.tests
+                                      :run-typesetting-tests)
+               (error "typesetting tests failed"))))

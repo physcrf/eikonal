@@ -3,10 +3,10 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit test workspace packages style clean
+.PHONY: check audit test workspace packages typesetting-test style clean
 
 # Fast: style + eikonal dependency closure + build.
-check: style
+check: style typesetting-test
 	./dev/check-all.sh
 
 # Full eikonal gate: check + all headless audits.
@@ -24,6 +24,11 @@ style:
 	python3 tools/check-style.py --tracked
 
 # ASDF users can also run: (asdf:test-system "eikonal.editor").
+typesetting-test:
+	sbcl --non-interactive \
+		--eval '(load "dev/bootstrap.lisp")' \
+		--eval '(asdf:test-system "eikonal.typesetting")'
+
 test: audit
 
 clean:

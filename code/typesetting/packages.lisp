@@ -1,0 +1,34 @@
+;;;; eikonal.typesetting — 文本排版内核的公共面。
+;;;
+;;;; 不依赖 CLIM/buffer/analyzer；只认识 eikonal.document 的节点协议。
+(cl:defpackage #:eikonal.typesetting
+  (:use #:common-lisp)
+  (:local-nicknames (#:doc #:eikonal.document))
+  (:export
+   ;; 盒
+   #:box #:box-p #:make-box #:box-x #:box-width #:box-height #:box-depth
+   #:text-box #:text-box-p #:make-text-box #:text-box-string #:text-box-style
+   #:text-box-ink #:text-box-offsets #:text-box-node-index
+   #:text-box-start #:text-box-end
+   #:hbox #:hbox-p #:make-hbox #:hbox-children
+   #:vbox #:vbox-p #:make-vbox #:vbox-children
+   #:glue #:glue-p #:make-glue #:glue-width #:glue-stretch #:glue-shrink
+   #:kern #:kern-p #:make-kern #:kern-width
+   #:rule #:rule-p #:make-rule #:rule-width #:rule-height #:rule-depth
+   #:line-box #:line-box-p #:make-line-box #:line-box-boxes #:line-box-ascent
+   #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last
+   #:layout #:layout-p #:make-layout #:layout-lines #:layout-flows #:layout-index
+   #:layout-width #:layout-height #:layout-version #:layout-paragraph-cache
+   ;; 度量
+   #:measure-run #:style-ascent #:style-descent #:style-height
+   #:fixed-metrics #:make-fixed-metrics #:fixed-metrics-p
+   #:advances-for-string
+   ;; 引擎
+   #:typeset-document #:typeset-node #:typeset-paragraph
+   #:layout-invalidate #:layout-invalidate-all
+   #:layout-cache-clear
+   ;; 查询
+   #:layout-line-at-y #:layout-boxes-in #:layout-caret
+   #:layout-position-at #:layout-selection-rects
+   ;; 绘制
+   #:paint-box))
