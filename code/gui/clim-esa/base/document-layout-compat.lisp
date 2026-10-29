@@ -48,29 +48,26 @@ block's whole height and OBJECT is the block node."
             (document-layout-width object)
             (document-layout-height object))))
 
-(defun %compat-context (node annotations index offset)
-  (let* ((position (eikonal.document:make-document-position index offset))
-         (attributes (eikonal.document:annotation-attributes-at
-                      annotations position)))
+(defun %compat-context (node node-annotations index offset)
+  (declare (ignore index))
+  (let ((attributes (copy-list (eikonal.document:node-attributes node))))
+    (dolist (annotation node-annotations)
+      (let ((start (eikonal.document:document-position-offset
+                    (eikonal.document:annotation-start annotation)))
+            (end (eikonal.document:document-position-offset
+                  (eikonal.document:annotation-end annotation))))
+        (when (and (<= start offset) (< offset end))
+          (setf attributes
+                (append (eikonal.document:annotation-attributes annotation)
+                        attributes)))))
     (make-render-context
-     :text-style (or (getf attributes :text-style)
-                     (getf (eikonal.document:node-attributes node) :text-style))
+     :text-style (getf attributes :text-style)
      :ink (or (getf attributes :ink)
-              (getf (eikonal.document:node-attributes node) :ink)
-              (and (or (getf attributes :link)
-                       (getf (eikonal.document:node-attributes node) :link))
-                   (link-ink)))
-     :background-ink (or (getf attributes :background-ink)
-                         (getf (eikonal.document:node-attributes node)
-                               :background-ink))
-     :presentation (or (getf attributes :presentation)
-                       (getf (eikonal.document:node-attributes node)
-                             :presentation))
-     :link (or (getf attributes :link)
-               (getf (eikonal.document:node-attributes node) :link))
-     :strikethrough (or (getf attributes :strikethrough)
-                        (getf (eikonal.document:node-attributes node)
-                              :strikethrough)))))
+              (and (getf attributes :link) (link-ink)))
+     :background-ink (getf attributes :background-ink)
+     :presentation (getf attributes :presentation)
+     :link (getf attributes :link)
+     :strikethrough (getf attributes :strikethrough))))
 
 (defun %all-text-nodes (nodes)
   (loop for node in nodes
@@ -85,6 +82,18 @@ block's whole height and OBJECT is the block node."
                               (search text (eikonal.document:node-text node))))
                        (%all-text-nodes (eikonal.document:document-nodes document)))))
     (and node (getf (eikonal.document:node-attributes node) :link))))
+
+(defun %annotation-index (annotations)
+  "node-index -> 该节点上的 annotation 列表；避免每个 text-box 扫全表。"
+  (let ((table (make-hash-table :test #'eql)))
+    (dolist (annotation annotations table)
+      (let ((s-index (eikonal.document:document-position-index
+                      (eikonal.document:annotation-start annotation)))
+            (e-index (eikonal.document:document-position-index
+                      (eikonal.document:annotation-end annotation))))
+        (push annotation (gethash s-index table))
+        (unless (= s-index e-index)
+          (push annotation (gethash e-index table)))))))
 
 (defun %annotation-boundaries (annotations index start end)
   (let ((result (list start end)))
@@ -113,6 +122,7 @@ block's whole height and OBJECT is the block node."
          (metrics (make-clim-metrics stream))
          (typeset (eikonal.typesetting:typeset-document
                    document metrics :width (or width 1000000)))
+         (annotation-index (%annotation-index annotations))
          (boxes '()))
     (labels ((convert (box line-y)
                (cond
@@ -123,9 +133,10 @@ block's whole height and OBJECT is the block node."
                          (offsets (eikonal.typesetting:text-box-offsets box))
                          (style (eikonal.typesetting:text-box-style box))
                          (boundaries
-                           (if annotations
-                               (%annotation-boundaries annotations index start end)
-                               (list start end)))
+                           (let ((node-annotations (gethash index annotation-index)))
+                             (if node-annotations
+                                 (%annotation-boundaries node-annotations index start end)
+                                 (list start end))))
                          (ranges (loop for (a b) on boundaries
                                        while b
                                        collect (cons a b))))
@@ -133,8 +144,9 @@ block's whole height and OBJECT is the block node."
                       (let* ((from (car range))
                              (to (cdr range))
                              (node (%node-at document index))
+                             (node-annotations (gethash index annotation-index))
                              (context (if node
-                                          (%compat-context node annotations index from)
+                                          (%compat-context node node-annotations index from)
                                           (make-render-context)))
                              (text (subseq (eikonal.typesetting:text-box-string box)
                                            (- from start) (- to start)))
