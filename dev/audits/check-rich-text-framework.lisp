@@ -31,9 +31,9 @@
   (let ((system (asdf:find-system name nil)))
     (and system (asdf:component-loaded-p system))))
 
-(check "核心不加载 typesetting"
-       (not (system-loaded-p "eikonal.typesetting"))
-       (format nil "typesetting 已加载 = ~a" (system-loaded-p "eikonal.typesetting")))
+(check "核心镜像里没有 math 的 TeX 包"
+       (null (find-package "EIKONAL.MATH.TYPESETTING"))
+       (format nil "~s" (find-package "EIKONAL.MATH.TYPESETTING")))
 (check "核心不加载 eikonal.math"
        (not (system-loaded-p "eikonal.math"))
        (format nil "eikonal.math 已加载 = ~a"
@@ -46,9 +46,9 @@
 ;;; 公式这种"想要才要"的显示扩展更不在列表里。
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.package" :silent t))
-(check "扩展入口是空壳：不加载 typesetting"
-       (not (system-loaded-p "eikonal.typesetting"))
-       (format nil "typesetting 已加载 = ~a" (system-loaded-p "eikonal.typesetting")))
+(check "扩展入口是空壳：不加载 math 的 TeX 引擎"
+       (not (system-loaded-p "eikonal.math"))
+       (format nil "eikonal.math 已加载 = ~a" (system-loaded-p "eikonal.math")))
 (check "扩展入口默认不加载 eikonal.math"
        (not (system-loaded-p "eikonal.math"))
        (format nil "eikonal.math 已加载 = ~a"

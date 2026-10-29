@@ -3,9 +3,9 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.typesetting" :silent t))
+  (ql:quickload "eikonal.math" :silent t))
 
-(let ((result (asdf:test-system "eikonal.typesetting")))
+(let ((result (asdf:test-system "eikonal.math")))
   (format t "~&@@@ typesetting test-system -> ~s~%" result))
 (format t "~&@@@ DONE~%")
 (finish-output)
