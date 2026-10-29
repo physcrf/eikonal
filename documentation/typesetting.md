@@ -106,8 +106,11 @@ layout-page-at-y pages y
 ```lisp
 block-box   ; include vbox
   block-kind ; :quote / :code / :table / ...
-  padding
+  padding indent spacing-before spacing-after background columns
 ```
+
+quote/code/list 已有默认缩进/间距；code 用 `background :code` 标记，实际绘制由调用方决定。
+table 的 `columns` 目前为空向量，列宽策略留给后续。
 
 块节点默认排成 `block-box`，子行仍是 `line-box`。目前只读渲染，表格/引用/代码的
 具体间距和边线由后续任务特化；不接结构编辑。
