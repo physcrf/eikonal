@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — 聊天 surface 默认开（运行时验证）
+
+- 新增 `check-chat-surface`（离屏 frame，6 项）：`*chat-transcript-surface-enabled*`
+  默认 T、启用后 surface 激活、旧窗格被 disown 且不在 scroller 里、surface 在同一
+  scroller 子树、默认跟底、追加消息后 document 更新。
+- 更正 status：surface 自动切换在 T5c 已默认开（此前文档仍写"默认 NIL"）。
+
 ## 2026-10-31 — dired P3：C-x C-j 跳转
 
 - `dired-jump`：dired 里跳到父目录并落在当前目录；文件缓冲区跳到父目录并落在该文件；
