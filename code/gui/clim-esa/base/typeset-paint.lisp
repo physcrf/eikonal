@@ -32,7 +32,9 @@
     ((painter typeset-painter) (box eikonal.typesetting:text-box))
   (let* ((stream (typeset-painter-stream painter))
          (style (eikonal.typesetting:text-box-style box))
-         (ink (eikonal.typesetting:text-box-ink box))
+         (context (eikonal.typesetting:text-box-context box))
+         (ink (or (eikonal.typesetting:text-box-ink box)
+                  (getf context :ink)))
          (x (+ (typeset-painter-x painter)
                (eikonal.typesetting:box-x box)))
          (baseline (typeset-painter-baseline painter)))
@@ -41,6 +43,9 @@
                  x baseline
                  :text-style style
                  :ink ink
+                 :background-ink (getf context :background-ink)
+                 :presentation (getf context :presentation)
+                 :strikethrough (getf context :strikethrough)
                  :width (eikonal.typesetting:box-width box)
                  :ascent (eikonal.typesetting:box-height box)
                  :descent (eikonal.typesetting:box-depth box))
@@ -56,6 +61,22 @@
                           stream x baseline
                           (eikonal.typesetting:box-height box))
     box))
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box eikonal.typesetting:line-box))
+  "块里的行：按行自己的 y/ascent 设基线，再画行内盒。"
+  (let* ((stream (typeset-painter-stream painter))
+         (baseline (+ (typeset-painter-y painter)
+                      (eikonal.typesetting:line-box-y box)
+                      (eikonal.typesetting:line-box-ascent box))))
+    (dolist (child (eikonal.typesetting:line-box-boxes box))
+      (eikonal.typesetting:paint-box
+       (make-typeset-painter :stream stream
+                             :x (typeset-painter-x painter)
+                             :y (typeset-painter-y painter)
+                             :baseline baseline)
+       child)))
+  box)
 
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:hbox))

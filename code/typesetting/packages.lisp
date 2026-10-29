@@ -8,7 +8,7 @@
    ;; 盒
    #:box #:box-p #:make-box #:box-x #:box-width #:box-height #:box-depth
    #:text-box #:text-box-p #:make-text-box #:text-box-string #:text-box-style
-   #:text-box-ink #:text-box-offsets #:text-box-node-index
+   #:text-box-ink #:text-box-context #:text-box-offsets #:text-box-node-index
    #:text-box-start #:text-box-end
    #:hbox #:hbox-p #:make-hbox #:hbox-children
    #:vbox #:vbox-p #:make-vbox #:vbox-children

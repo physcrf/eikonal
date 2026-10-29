@@ -8,9 +8,13 @@
   (depth 0 :type real))
 
 (defstruct (text-box (:include box))
-  "一段文字：STRING 是绘制文本，OFFSETS[i] 是第 i 个 item 的 x。"
+  "一段文字：STRING 是绘制文本，OFFSETS[i] 是第 i 个 item 的 x。
+
+CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:presentation），
+由调用方给的 style-context 解析；STYLE 是其中的 :text-style，供度量与绘制。"
   (string "" :type string)
   (style nil)
+  (context nil :read-only t)
   (ink nil)
   (offsets #() :type vector)
   (node-index 0 :type integer)

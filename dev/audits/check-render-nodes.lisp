@@ -34,6 +34,16 @@
 (defun empty-context ()
   (eikonal.editor.base:make-render-context))
 
+(defun paint-document (document stream &key (x 0) (y 0) (width 800))
+  "把 DOCUMENT typeset 后画到 STREAM；回答 (values 宽 高)。"
+  (let ((layout (eikonal.typesetting:typeset-document
+                 document
+                 (eikonal.editor.base:make-clim-metrics stream)
+                 :width width)))
+    (eikonal.editor.base:paint-typeset-layout layout stream :x x :y y)
+    (values (eikonal.typesetting:layout-width layout)
+            (eikonal.typesetting:layout-height layout))))
+
 (defun render-document (document width height &key (x 10) (y 10) wrap-width)
   "把 DOCUMENT 画进位图。回答 (values pattern 画出的宽 画出的高 行高)。"
   (let (drawn-width drawn-height line-height)
@@ -44,8 +54,8 @@
                     (eikonal.clim:text-style-height
                      (eikonal.clim:medium-text-style stream) stream))
               (multiple-value-setq (drawn-width drawn-height)
-                (eikonal.editor.base:draw-document document stream :x x :y y
-                                                   :width wrap-width)))))
+                (paint-document document stream :x x :y y
+                                :width (or wrap-width 800))))))
       (values pattern drawn-width drawn-height line-height))))
 
 (defun count-colour (pattern predicate)
@@ -95,7 +105,7 @@
                           (node document 0) stream (empty-context))))
                   (setf stream-width (eikonal.clim:stream-string-width stream "abc"))
                   (multiple-value-setq (drawn-width drawn-height)
-                    (eikonal.editor.base:draw-document document stream :x 10 :y 20)))))
+                    (paint-document document stream :x 10 :y 20 :width 180)))))
           (values pattern drawn-width drawn-height line-height)))
     (check "text-run 的 metrics 是 (宽 ascent descent)"
            (and (= (length metrics) 3)
@@ -207,7 +217,7 @@
                    (eikonal.editor.base:node-metrics
                     (node document 0) stream (empty-context))))
             (multiple-value-setq (drawn-width)
-              (eikonal.editor.base:draw-document document stream :x 10 :y 20))))
+              (paint-document document stream :x 10 :y 20 :width 180))))
     (check "inline-object 的 metrics 来自 INLINE-OBJECT-METRICS"
            (equal metrics '(30 20 0)) (format nil "~s" metrics))
     (check "document 里的行内对象被画出来"

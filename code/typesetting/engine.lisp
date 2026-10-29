@@ -3,10 +3,15 @@
 
 (defstruct (typeset-context
              (:constructor make-typeset-context
-                 (&key metrics width style-context)))
+                 (&key metrics width style-context annotations boundaries)))
   (metrics nil :read-only t)
   (width 0 :type real :read-only t)
-  (style-context nil :read-only t))
+  (style-context nil :read-only t)
+  ;; NODE-INDEX -> 覆盖该节点的 (annotation start-index start-offset
+  ;; end-index end-offset) 列表；引擎自己从 document 注解建。
+  (annotations nil :read-only t)
+  ;; NODE-INDEX -> 节点内注解端点偏移，样式按段解析。
+  (boundaries nil :read-only t))
 
 (defgeneric typeset-node (node context)
   (:documentation "扩展点：自定义节点返回一个盒。公式/图片由包在 T5/T9 接入。"))
@@ -65,7 +70,8 @@
                      paragraph
                      (typeset-context-metrics context)
                      (typeset-context-width context)
-                     :style-context (typeset-context-style-context context)))
+                     :style-context (typeset-context-style-context context)
+                     :boundaries (typeset-context-boundaries context)))
         (push (%clone-line line y) lines)
         (incf y (line-box-height line))
         (setf width (max width (line-box-width line)))))
@@ -88,11 +94,32 @@
 (defun layout-cache-clear ()
   (clrhash *layouts*))
 
-(defun %style (context node)
-  (let ((fn (typeset-context-style-context context)))
-    (and fn (funcall fn node))))
+(defun %annotation-covers-p (record index offset)
+  (destructuring-bind (annotation si so ei eo) record
+    (declare (ignore annotation))
+    (and (or (> index si) (and (= index si) (<= so offset)))
+         (or (< index ei) (and (= index ei) (< offset eo))))))
 
-(defun %make-text-box (metrics style start end string node-index)
+(defun %context-for (context node index start end)
+  "节点片段 [START,END) 的样式 plist：节点属性叠注解属性，再交给 style-context。
+
+STYLE-CONTEXT（可选）是函数 (NODE START END ATTRIBUTES) -> plist，GUI 用它把
+face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
+  (let ((attributes (copy-list (doc:node-attributes node))))
+    (dolist (record (and (typeset-context-annotations context)
+                         (gethash index (typeset-context-annotations context))))
+      (when (%annotation-covers-p record index start)
+        (destructuring-bind (annotation si so ei eo) record
+          (declare (ignore si so ei eo))
+          (setf attributes
+                (append (doc:annotation-attributes annotation) attributes)))))
+    (let ((fn (typeset-context-style-context context)))
+      (if fn
+          (funcall fn node start end attributes)
+          attributes))))
+
+(defun %make-text-box (metrics style start end string node-index
+                       &optional context)
   (multiple-value-bind (width ascent descent advances)
       (measure-run metrics style string)
     (let* ((length (length string))
@@ -108,6 +135,7 @@
       (make-text-box
        :string string
        :style style
+       :context context
        :width (if advances x width)
        :height ascent
        :depth descent
@@ -116,35 +144,56 @@
        :start start
        :end end))))
 
-(defun %text-boxes (node metrics style node-index)
+(defun %text-boxes-range (node metrics style node-index start end context)
   (let* ((text (doc:node-text node))
-         (length (length text))
          (boxes '())
-         (start 0)
-         (index 0))
-    (labels ((emit (end)
-               (when (< start end)
-                 (push (%make-text-box metrics style start end
-                                       (subseq text start end) node-index)
+         (index start)
+         (segment-start start))
+    (labels ((emit (to)
+               (when (< segment-start to)
+                 (push (%make-text-box metrics style segment-start to
+                                       (subseq text segment-start to)
+                                       node-index context)
                        boxes))
-               (setf start end))
+               (setf segment-start to))
              (space-char-p (character)
                (member character '(#\Space #\Tab #\Newline))))
-      (loop while (< index length)
+      (loop while (< index end)
             do (let ((character (char text index)))
                  (cond
                    ((space-char-p character)
                     (emit index)
-                    (let ((end (or (position-if-not #'space-char-p text
-                                                    :start index)
-                                   length)))
-                      (emit end)
-                      (setf index end)))
+                    (let ((next (or (position-if-not #'space-char-p text
+                                                     :start index :end end)
+                                    end)))
+                      (emit next)
+                      (setf index next)))
                    ((%cjk-char-p character)
-                    (when (> index start) (emit index))
+                    (when (> index segment-start) (emit index))
                     (incf index))
                    (t (incf index)))))
-      (emit length))
+      (emit end))
+    (nreverse boxes)))
+
+(defun %text-boxes (node metrics context node-index boundaries)
+  "把 NODE 按注释边界切成段，每段用 %CONTEXT-FOR 解析样式后再按字符切。"
+  (let* ((text (doc:node-text node))
+         (length (length text))
+         (cuts (sort (remove-duplicates
+                      (remove-if (lambda (cut) (or (<= cut 0) (>= cut length)))
+                                 boundaries))
+                     #'<))
+         (boxes '())
+         (start 0))
+    (dolist (end (append cuts (list length)))
+      (when (< start end)
+        (let ((style-context (%context-for context node node-index start end)))
+          (dolist (box (%text-boxes-range
+                        node metrics
+                        (getf style-context :text-style)
+                        node-index start end style-context))
+            (push box boxes))))
+      (setf start end))
     (nreverse boxes)))
 
 (defun %boxes-for-nodes (nodes context &key (base-index 0))
@@ -153,10 +202,14 @@
           for node-index from base-index
           do (case (doc:node-kind node)
                (:text
-                (dolist (box (%text-boxes node
-                                          (typeset-context-metrics context)
-                                          (%style context node)
-                                          node-index))
+                (dolist (box (%text-boxes
+                              node
+                              (typeset-context-metrics context)
+                              context
+                              node-index
+                              (and (typeset-context-boundaries context)
+                                   (gethash node-index
+                                            (typeset-context-boundaries context)))))
                   (push box boxes)))
                (:inline-object
                 (push (typeset-node node context) boxes))
@@ -180,7 +233,8 @@
                  (push (%make-text-box
                         metrics (text-box-style box)
                         start index (subseq string start index)
-                        (text-box-node-index box))
+                        (text-box-node-index box)
+                        (text-box-context box))
                        results)
                  (setf start index current 0))
                (incf current advance))
@@ -188,7 +242,8 @@
         (push (%make-text-box
                metrics (text-box-style box)
                start (length string) (subseq string start)
-               (text-box-node-index box))
+               (text-box-node-index box)
+               (text-box-context box))
               results)))
     (nreverse results)))
 
@@ -263,10 +318,13 @@
       (flush))
     (nreverse lines)))
 
-(defun typeset-paragraph (nodes metrics width &key style-context (base-index 0))
+(defun typeset-paragraph (nodes metrics width &key style-context annotations
+                                                   boundaries (base-index 0))
   "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。"
   (let* ((context (make-typeset-context :metrics metrics :width width
-                                        :style-context style-context))
+                                        :style-context style-context
+                                        :annotations annotations
+                                        :boundaries boundaries))
          (boxes (%boxes-for-nodes nodes context :base-index base-index)))
     (%wrap-boxes boxes width metrics)))
 
@@ -303,7 +361,28 @@
    :node-last (line-box-node-last line)
    :y y))
 
-(defun %typeset-document (document metrics width style-context old)
+(defun %annotation-tables (document)
+  "回答 (values ANNOTATIONS BOUNDARIES KEY)：节点→注解记录、节点→端点、缓存键。"
+  (let ((annotations (make-hash-table :test #'eql))
+        (boundaries (make-hash-table :test #'eql))
+        (key '()))
+    (dolist (annotation (doc:document-annotations document))
+      (let* ((start (doc:annotation-start annotation))
+             (end (doc:annotation-end annotation))
+             (si (doc:document-position-index start))
+             (so (doc:document-position-offset start))
+             (ei (doc:document-position-index end))
+             (eo (doc:document-position-offset end)))
+        (push (list si so ei eo) key)
+        (push so (gethash si boundaries))
+        (push eo (gethash ei boundaries))
+        (loop for index from si to ei
+              do (push (list annotation si so ei eo)
+                       (gethash index annotations)))))
+    (values annotations boundaries (nreverse key))))
+
+(defun %typeset-document (document metrics width style-context
+                                  annotations boundaries old)
   (let* ((nodes (doc:document-nodes document))
          (paragraphs (%paragraphs nodes))
          (node-indices (make-hash-table :test #'eq))
@@ -325,7 +404,9 @@
                             (eq (doc:node-kind (first paragraph)) :block))
                        (let* ((context (make-typeset-context
                                        :metrics metrics :width width
-                                       :style-context style-context))
+                                       :style-context style-context
+                                       :annotations annotations
+                                       :boundaries boundaries))
                               (box (typeset-node (first paragraph) context)))
                          (list (make-line-box
                                 :boxes (list box)
@@ -335,6 +416,8 @@
                                 :descent (box-depth box))))
                        (typeset-paragraph paragraph metrics width
                                          :style-context style-context
+                                         :annotations annotations
+                                         :boundaries boundaries
                                          :base-index base)))))
         (setf (gethash key new-cache) paragraph-lines)
         (dolist (line paragraph-lines)
@@ -356,17 +439,21 @@
 
 (defun typeset-document (document metrics &key (width 800) style-context
                                                from-node)
-  "排 DOCUMENT；同 document/revision/宽度/度量/样式函数返回同一个 layout。"
+  "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置返回同一个 layout。"
   (declare (ignore from-node))
-  (let* ((key (list (doc:document-revision document) width metrics style-context))
-         (old (gethash document *layouts*)))
-    (if (and old (equal key (layout-cache-key old)))
-        old
-        (let ((layout (%typeset-document document metrics width style-context old)))
-          (setf (layout-cache-key layout) key
-                (layout-version layout) (if old (1+ (layout-version old)) 1)
-                (gethash document *layouts*) layout)
-          layout))))
+  (multiple-value-bind (annotations boundaries annotation-key)
+      (%annotation-tables document)
+    (let* ((key (list (doc:document-revision document) width metrics
+                      style-context annotation-key))
+           (old (gethash document *layouts*)))
+      (if (and old (equal key (layout-cache-key old)))
+          old
+          (let ((layout (%typeset-document document metrics width style-context
+                                           annotations boundaries old)))
+            (setf (layout-cache-key layout) key
+                  (layout-version layout) (if old (1+ (layout-version old)) 1)
+                  (gethash document *layouts*) layout)
+            layout)))))
 
 (defun layout-invalidate (layout &optional from-node to-node)
   "丢掉 LAYOUT 的段落缓存；FROM/TO 预留给后续按节点失效。"
