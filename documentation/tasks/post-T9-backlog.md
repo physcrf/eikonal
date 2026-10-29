@@ -54,7 +54,7 @@ T8 删完旧栈、T9b 合入后**先做这一波，不要立刻开新功能**。
 | C3 | **已实测，暂不需要**：20k 行改一行 17ms（阈值 400ms），前缀和重建不是瓶颈；Fenwick 留到 10 万行级再评估 | tasks/README §7.3 | 已完成 |
 | C4 | **已完成**（2026-10-30）：`status.md` API v6/清单版本、规划头、`releases/0.2.0.md`（进行中）对齐 | tasks/README §8；T9a | 已完成 |
 | C5 | **已完成**：剩余兼容层清单（聊天旧窗格、fundamental view/syntax、inline-object-metrics、命中框）写进 T8 文件 | T9a；D1 | 已完成 |
-| C6 | 发布清单固定：四套门禁 + `dev/build-package-archive.sh` + 归档安装；无 CI 是刻意的 | tasks/README §5/§8 | 0.5 轮 |
+| C6 | **已完成**：清单固定在 `releases/0.2.0.md` §3；`make packages` 2026-10-30 通过（删 `draw-document` 后六包仍可加载）；workspace/归档留到发布前 | tasks/README §5/§8 | 已完成 |
 
 ## 2. 编辑内核（P8.1）
 
