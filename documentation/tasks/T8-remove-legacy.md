@@ -163,3 +163,32 @@ T8 的 `document-surface` typeset 迁移连续多轮卡在同一处：
   不能先删。
 
 当前保留 `document-window` 的净删除；surface/旧栈待坐标修复后再继续。
+
+### 2026-10-30 解阻（post-T9 窗口接手）
+
+阻塞原因查清：**代码里 `document-surface-object-box-at-pixel` 的 pane 坐标约定是对的**
+（`box-x` 加 inset 后与 pane x 比），错的是迁移后的审计用 layout x（少加 inset）。
+最小复现 `.dsh-scratch/t8-repro.lisp`：同一对象盒 `box-x=11`，
+`x=16`（layout）不命中，`x=28`（pane，inset 12）命中且 `inline-object-click` 被调用。
+
+已做（commit `989622f`）：
+
+- `check-document-surface` 迁到 typeset-only：删掉关开关的 setf，对象盒/文本像素改用
+  `typeset-object-box` 与 `document-surface-caret-pixels`；57 项 0 失败。
+- `check-document-editor-window`（15/0）、`check-typeset-surface`（16/0）同步迁移。
+- 删 `*document-surface-typeset-p*` 开关及其导出；`document-surface` 只调
+  `paint-typeset-layout`，`document-window` 只走 typeset，`document-window-link-at`
+  删掉旧 `layout-document` 分支。
+- 验证：`make check` PASS；`check-document-window` 34/0。
+
+### 下一步（旧栈删除）
+
+1. 删 `document-surface` 里已死的旧分支（position/link/object 的 `layout-p` else、
+   选区旧分支、`caret-pixels` 旧分支）；
+2. 无调用方后删 `base/renderer.lisp` 的 `draw-document` 与
+   `base/document-layout-compat.lisp`（`layout-document` / `document-layout-*`），
+   同步删导出与 `eikonal.api` 的 `draw-document`；
+3. `mode.lisp` 的 `make-view` 不再造 `fundamental-syntax:view`；
+4. 删 `chat-transcript-view.lisp` 与 `chat.lisp` 旧 fallback，`check-chat-transcript-pane`
+   改 surface-only；
+5. 最后删 `view/fundamental/`、`code/syntax/fundamental/` 与 `display-lines` 导出。

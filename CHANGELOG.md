@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — document-first T8（解阻）：surface 只剩 typeset
+
+- 对象点击坐标问题查清：命中代码按 pane 坐标（`box-x` + inset）是对的，迁移后的
+  审计少加了 inset；复现后审计改走 typeset API，`check-document-surface` 57 项 0 失败。
+- 删 `*document-surface-typeset-p*` 开关；`document-surface` 与 `document-window`
+  不再有 `draw-document` 回退，`document-window-link-at` 只走 typeset。
+- `check-typeset-surface`、`check-document-editor-window` 迁到 typeset-only；
+  `make check` 与四个 surface/窗口审计全绿。
+- 旧栈（fundamental view/syntax、聊天旧窗格、`layout-document` 兼容层）待删，
+  见 [tasks/T8](documentation/tasks/T8-remove-legacy.md)。
+
 ## 2026-10-29 — document-first T5b（进行中）：默认切 typeset
 
 - `*document-surface-typeset-p*` 默认 T；可编辑 surface 也走

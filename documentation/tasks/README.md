@@ -62,7 +62,7 @@ T5b；T7 需要 T6 + D1；T8 需要 T7；T9b 需要 T9a。
 | [T5c](T5c-chat-surface.md) | P3c | 主聊天 surface viewport/跟底/默认开 | T5a | 1–2 轮 | done |
 | [T6](T6-main-surface.md) | P4 | 主编辑区/分窗/IME/搜索验收，性能门禁 | T5b | 1–2 轮 | done |
 | [T7](T7-truth.md) | P5 | 命令只走 document 事务、undo 统一 | T6, D1 | 2–3 轮（A） | done |
-| [T8](T8-remove-legacy.md) | P6 | 删除 analyzer/fundamental view/旧窗格/重复实现 | T7, D1 | 2–3 轮 | blocked |
+| [T8](T8-remove-legacy.md) | P6 | 删除 analyzer/fundamental view/旧窗格/重复实现 | T7, D1 | 2–3 轮 | running |
 | [T9a](T9a-api-boxes.md) | P7a | typesetting.md、API v6、盒协议、math 适配 | T5a | 1–2 轮 | done |
 | [T9b](T9b-pagination-blocks.md) | P7b | 分页/打印、块盒子、pdf 示例 | T9a | 2–3 轮 | done |
 
@@ -176,7 +176,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-Tn make check
 | T5c | done | 默认开、viewport 换孩子、尺寸、跟底/手动滚动完成 |
 | T6 | done | 交互审计全过；性能例外转 post-T9 backlog |
 | T7 | done | line-view 直写已清；undo 63 项通过；注解走 buffer 后端存储 |
-| T8 | blocked | document-surface 对象点击坐标未对齐；旧栈不能安全删除 |
+| T8 | running | 对象点击坐标已解（审计的 x 少了 inset）；surface/window 只走 typeset、开关已删（`989622f`）；余旧栈删除 |
 | T9a | done | API v6、盒协议、typesetting.md、math 盒适配完成 |
 | T9b | done | 分页/block-box/quote-code-list/表格列宽/PDF 示例完成 |
 
