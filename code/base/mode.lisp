@@ -582,55 +582,11 @@ GLOBAL-MINOR-MODE 只改 `*GLOBAL-MINOR-MODES*`；普通的写 BUFFER 的局部�
 ;;; 缩进
 ;;; ====
 ;;;
-;;; 扩展点是 MODE-INDENT-LINE 泛型：模式是类，直接 DEFMETHOD。默认实现把当前行对齐到
-;;; **上一个非空行**的缩进 —— 对没有专门缩进规则的语言是无害的基线，也是 TAB 命令在
-;;; fundamental 行为下的意义。
+;;; D1=A 后 line view 是只读源码视图，T7 删除了 TAB 直写缩进。MODE-INDENT-LINE
+;;; 保留为扩展点（语言模式可自己实现），核心不再提供 Cluffer 直写默认实现。
 
 (defgeneric mode-indent-line (mode buffer cursor)
-  (:documentation "把 CURSOR 所在的行缩进到 MODE 认为的位置，返回缩进后的列数。
-
-默认对齐上一个非空行；语言模式应当特化它。MODE 为 NIL（没有模式）时也走默认对齐。"))
-
-(defun %line-indentation (cursor)
-  "CURSOR 所在行行首的空白数；CURSOR 被移到第一个非空白字符。"
-  (eikonal.cluffer:beginning-of-line cursor)
-  (let ((column 0))
-    (loop while (and (not (eikonal.cluffer:end-of-line-p cursor))
-                     (member (eikonal.cluffer:item-after-cursor cursor)
-                             '(#\Space #\Tab)))
-          do (incf column)
-             (eikonal.cluffer:forward-item cursor))
-    column))
-
-(defun %previous-line-indentation (cursor)
-  "CURSOR 上方最近一个非空行的缩进；到缓冲区开头就给 0。"
-  (edit:with-cloned-cursor (probe cursor)
-    (handler-case
-        (loop
-          (edit:move probe edit:line :backward)
-          (let ((indentation (%line-indentation probe)))
-            (unless (eikonal.cluffer:end-of-line-p probe)
-              (return indentation))))
-      (eikonal.cluffer:beginning-of-buffer () 0))))
-
-(defun %set-line-indentation (cursor target)
-  "把 CURSOR 所在行的行首空白换成 TARGET 个空格；返回 TARGET。"
-  (eikonal.cluffer:beginning-of-line cursor)
-  (loop while (and (not (eikonal.cluffer:end-of-line-p cursor))
-                   (member (eikonal.cluffer:item-after-cursor cursor)
-                           '(#\Space #\Tab)))
-        do (edit:delete-item-forward cursor))
-  (unless (zerop target)
-    (edit:insert-items cursor (make-string target :initial-element #\Space)))
-  target)
-
-(defmethod mode-indent-line ((mode mode) buffer cursor)
-  (declare (ignore buffer))
-  (%set-line-indentation cursor (%previous-line-indentation cursor)))
-
-(defmethod mode-indent-line ((mode null) buffer cursor)
-  (declare (ignore buffer))
-  (%set-line-indentation cursor (%previous-line-indentation cursor)))
+  (:documentation "把 CURSOR 所在的行缩进到 MODE 认为的位置，返回缩进后的列数。"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; document 能力与 codec

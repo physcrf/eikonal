@@ -57,7 +57,6 @@
                (:file "insert-table")
                (:file "delete-table")
                (:file "motion-table")
-               (:file "transform-table")
                (:file "global-command-table")
                ;; 撤销/重做命令与按键；要在 GLOBAL-COMMAND-TABLE 之后（命令进的就是
                ;; 那张表）。

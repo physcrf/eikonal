@@ -380,35 +380,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;; 9. 缩进
 ;;; ---------------------------------------------------------------------------
-
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "  foo")
-  (eikonal.text.editing:insert-newline (eikonal.text.editing:point buffer))
-  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "bar")
-  (check "默认缩进对齐上一非空行"
-         (= 2 (eikonal.base:mode-indent-line nil buffer
-                                             (eikonal.text.editing:point buffer))))
-  (check "缓冲区文本按缩进改好"
-         (equal (audit-buffer-string buffer)
-                (format nil "  foo~%  bar"))))
-
-(eikonal.base:define-mode audit-indent-mode (:description "Indent mode") nil)
-
-(defmethod eikonal.base:mode-indent-line ((mode audit-indent-mode) buffer cursor)
-  (declare (ignore buffer cursor))
-  :custom)
-
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (check "模式可以特化 MODE-INDENT-LINE"
-         (eq :custom (eikonal.base:mode-indent-line
-                      audit-indent-mode buffer
-                      (eikonal.text.editing:point buffer)))))
-
-(check "TAB 绑到用户命令 INDENT-LINE"
-       (equal (symbol-name
-               (first (eikonal.clim:lookup-keystroke-command-item
-                       #\Tab 'eikonal.editor.base:global-table)))
-              "INDENT-LINE"))
+;;; D1=A 后 line view 只读，T7 删除了 TAB 直写缩进，因此不再审计默认缩进副作用。
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")

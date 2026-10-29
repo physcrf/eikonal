@@ -59,8 +59,6 @@
                (:file "mode")
                ;; 注释命令（M-; / C-M-;）：前缀来自模式的 :COMMENT-SYNTAX，见 comment-commands.lisp
                (:file "comment-commands")
-               ;; 缩进命令（TAB）：缩进位置由模式的 MODE-INDENT-LINE 决定，见 indent-commands.lisp
-               (:file "indent-commands")
                ;; 键盘宏：C-x ( / C-x ) / C-x C-k，接到 global-table，见 keyboard-macros.lisp
                (:file "keyboard-macros")
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
