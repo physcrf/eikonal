@@ -143,7 +143,8 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 
 ### 提交
 
-- `82e6a67`（默认 T、可编辑 surface、宽对象断行修复、增量审计）；文档随本次提交。
+- `82e6a67`（默认 T、可编辑 surface、宽对象断行修复、增量审计）；
+- `032b3de`（parity 改冻结 fixture）；文档随本次提交。
 
 ### 未完成（下一步）
 
