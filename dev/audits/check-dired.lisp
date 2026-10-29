@@ -76,9 +76,10 @@
                       (link-entry (find "link" entries
                                         :key #'eikonal.editor.base::dired-entry-name
                                         :test #'string=)))
-                  (and (equal "d sub/" (eikonal.editor.base::dired-entry-line sub-entry))
-                       (equal "l link -> a.txt"
-                              (eikonal.editor.base::dired-entry-line link-entry)))))
+                  (and (search "d sub/"
+                               (eikonal.editor.base::dired-entry-line sub-entry))
+                       (search "l link -> a.txt"
+                               (eikonal.editor.base::dired-entry-line link-entry)))))
          (let* ((dired (eikonal.editor.base::dired-build-document root))
                 (document (eikonal.editor.base::dired-document-document dired))
                 (count (eikonal.document:document-node-count document)))
@@ -135,7 +136,7 @@
                                     :test #'string=))
                        (line (eikonal.editor.base::dired-entry-line
                               entry :details-p t)))
-                  (and (char= #\- (char line 0))
+                  (and (search "rw" line)
                        (search "2026" line)
                        (search "a.txt" line))))
          (check "简略行不带权限串"
@@ -144,8 +145,61 @@
                                     :test #'string=))
                        (line (eikonal.editor.base::dired-entry-line
                               entry :details-p nil)))
-                  (equal "- a.txt" line)))
+                  (and (search "- a.txt" line)
+                       (not (search "drw" line)))))
     (ignore-errors (uiop:delete-directory-tree root :validate t)))))
+
+;;; P2：标记与删除。
+(let* ((root (merge-pathnames "eikonal-dired-mark/" (uiop:temporary-directory))))
+  (ignore-errors (uiop:delete-directory-tree root :validate t))
+  (ensure-directories-exist root)
+  (write-file (merge-pathnames "a.txt" root) "a")
+  (write-file (merge-pathnames "b.txt" root) "b")
+  (ensure-directories-exist (merge-pathnames "sub/" root))
+  (write-file (merge-pathnames "sub/x.txt" root) "x")
+  (unwind-protect
+       (let* ((marks (make-hash-table :test #'equal))
+              (dired nil))
+         (setf (gethash "a.txt" marks) #\*)
+         (setf (gethash "b.txt" marks) #\D)
+         (setf dired (eikonal.editor.base::dired-build-document
+                      root :marks marks))
+         (check "标记列出现在行首"
+                (let* ((document (eikonal.editor.base::dired-document-document dired))
+                       (nodes (eikonal.document:document-nodes document))
+                       (line (find-if (lambda (node)
+                                        (and (eq :text (eikonal.document:node-kind node))
+                                             (search "a.txt"
+                                                     (eikonal.document:node-text node))))
+                                      nodes))
+                       (text (and line (eikonal.document:node-text line))))
+                  (and text
+                       (>= (length text) 2)
+                       (char= #\* (char text 0))
+                       (char= #\Space (char text 1)))))
+         (check "按字符收集标记路径"
+                (let ((starred (eikonal.editor.base::dired-marked-paths dired #\*))
+                      (flagged (eikonal.editor.base::dired-marked-paths dired #\D)))
+                  (and (= 1 (length starred))
+                       (search "a.txt" (namestring (first starred)))
+                       (= 1 (length flagged))
+                       (search "b.txt" (namestring (first flagged))))))
+         (let ((paths (eikonal.editor.base::dired-marked-paths dired #\D)))
+           (multiple-value-bind (deleted errors)
+               (eikonal.editor.base::dired-execute-deletions paths)
+             (check "批量删除删掉文件"
+                    (and (= 1 deleted) (null errors)
+                         (not (probe-file (merge-pathnames "b.txt" root)))))
+             (check "删除后标记随目录重建被清掉"
+                    (let ((fresh (eikonal.editor.base::dired-build-document
+                                  root :marks marks)))
+                      (null (eikonal.editor.base::dired-marked-paths fresh #\D))))))
+         (check "非空目录删除失败并进错误列表"
+                (multiple-value-bind (deleted errors)
+                    (eikonal.editor.base::dired-execute-deletions
+                     (list (merge-pathnames "sub/" root)))
+                  (and (zerop deleted) (= 1 (length errors))))))
+    (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
 ;;; 命令表与 frame（需要 SDL 离屏）。
 (let ((table (eikonal.clim:find-command-table

@@ -99,7 +99,8 @@
                                     details-p)
                      :show-hidden-p (if (eq show-hidden-p :keep)
                                         (dired-document-show-hidden-p dired)
-                                        show-hidden-p)))
+                                        show-hidden-p)
+                     :marks (dired-document-marks dired)))
              (new-document (dired-document-document fresh)))
         (setf (gethash new-document *dired-by-document*) fresh)
         (remhash (dired-document-document dired) *dired-by-document*)
@@ -248,6 +249,112 @@
 (bind-key 'dired-table '(#\S) 'com-dired-reverse-sort)
 (bind-key 'dired-table '(#\() 'com-dired-toggle-details)
 (bind-key 'dired-table '(#\.) 'com-dired-toggle-hidden)
+
+(defun dired-set-mark-at-point (frame mark &key (move t))
+  "给当前条目打 MARK（NIL 表示清除），可选移到下一条。"
+  (let* ((dired (dired-current))
+         (entry (dired-current-entry)))
+    (when (and dired entry)
+      (let ((marks (dired-document-marks dired))
+            (name (dired-entry-name entry)))
+        (if mark
+            (setf (gethash name marks) mark)
+            (remhash name marks))
+        (dired-rebuild frame)
+        (when move
+          (dired-move-to-entry frame 1))))))
+
+(defun dired-clear-marks (frame)
+  (let ((dired (dired-current)))
+    (when dired
+      (clrhash (dired-document-marks dired))
+      (dired-rebuild frame))))
+
+(defun dired-invert-marks (frame)
+  "反转 `*`；`D` 旗标不动。"
+  (let ((dired (dired-current)))
+    (when dired
+      (let ((marks (dired-document-marks dired)))
+        (loop for entry across (dired-document-entries dired)
+              for name = (dired-entry-name entry)
+              for mark = (gethash name marks)
+              do (cond ((eql mark #\*) (remhash name marks))
+                       ((null mark) (setf (gethash name marks) #\*))
+                       (t nil)))
+        (dired-rebuild frame)))))
+
+(define-internal-command (com-dired-mark
+                          :name "Mark dired entry"
+                          :command-table dired-table)
+    ()
+  (dired-set-mark-at-point eikonal.clim:*application-frame* #\*))
+
+(define-internal-command (com-dired-unmark
+                          :name "Unmark dired entry"
+                          :command-table dired-table)
+    ()
+  (dired-set-mark-at-point eikonal.clim:*application-frame* nil))
+
+(define-internal-command (com-dired-unmark-all
+                          :name "Unmark all dired entries"
+                          :command-table dired-table)
+    ()
+  (dired-clear-marks eikonal.clim:*application-frame*))
+
+(define-internal-command (com-dired-invert-marks
+                          :name "Invert dired marks"
+                          :command-table dired-table)
+    ()
+  (dired-invert-marks eikonal.clim:*application-frame*))
+
+(define-internal-command (com-dired-flag-delete
+                          :name "Flag dired entry for deletion"
+                          :command-table dired-table)
+    ()
+  (dired-set-mark-at-point eikonal.clim:*application-frame* #\D))
+
+(defun dired-yes-p (answer)
+  (and answer
+       (member (string-downcase (string-trim " " answer)) '("y" "yes")
+               :test #'string=)
+       t))
+
+(defun dired-run-deletions (frame)
+  "删除所有 `D` 旗标：删前确认，结果汇总到迷你缓冲。"
+  (let* ((dired (dired-current))
+         (paths (and dired (dired-marked-paths dired #\D))))
+    (cond
+      ((null paths)
+       (eikonal.esclados.minibuffer:display-message
+        "没有待删除的条目（先按 d）。"))
+      (t
+       (let ((answer (eikonal.clim:accept
+                      'string
+                      :prompt (format nil "删除 ~d 项？(yes/no)" (length paths))
+                      :default "no")))
+         (if (not (dired-yes-p answer))
+             (eikonal.esclados.minibuffer:display-message "取消。")
+             (multiple-value-bind (deleted errors)
+                 (dired-execute-deletions paths)
+               (dired-rebuild frame)
+               (if errors
+                   (eikonal.esclados.minibuffer:display-message
+                    "删除 ~d 项，~d 项失败。" deleted (length errors))
+                   (eikonal.esclados.minibuffer:display-message
+                    "删除了 ~d 项。" deleted)))))))))
+
+(define-internal-command (com-dired-execute
+                          :name "Execute dired deletions"
+                          :command-table dired-table)
+    ()
+  (dired-run-deletions eikonal.clim:*application-frame*))
+
+(bind-key 'dired-table '(#\m) 'com-dired-mark)
+(bind-key 'dired-table '(#\u) 'com-dired-unmark)
+(bind-key 'dired-table '(#\U) 'com-dired-unmark-all)
+(bind-key 'dired-table '(#\t) 'com-dired-invert-marks)
+(bind-key 'dired-table '(#\d) 'com-dired-flag-delete)
+(bind-key 'dired-table '(#\x) 'com-dired-execute)
 
 (define-user-command (dired
                       :name "Open a directory in dired"

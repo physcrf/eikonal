@@ -112,22 +112,25 @@
         (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d:~2,'0d"
                 year month day hour minute))))
 
-(defun dired-entry-line (entry &key details-p)
-  "一行：类型字符 + 名字；DETAILS-P 时前面加权限/大小/时间。"
-  (let ((name (format nil "~a~a"
-                      (dired-entry-name entry)
-                      (if (eq (dired-entry-kind entry) :dir) "/" "")))
-        (target (and (eq (dired-entry-kind entry) :symlink)
-                     (dired-entry-target entry))))
+(defun dired-entry-line (entry &key details-p mark)
+  "一行：标记列 + 类型字符 + 名字；DETAILS-P 时前面加权限/大小/时间。"
+  (let* ((name (format nil "~a~a"
+                       (dired-entry-name entry)
+                       (if (eq (dired-entry-kind entry) :dir) "/" "")))
+         (target (and (eq (dired-entry-kind entry) :symlink)
+                      (dired-entry-target entry)))
+         (prefix (if mark (format nil "~c " mark) "  ")))
     (if details-p
-        (format nil "~a ~6@a ~16a ~a~@[ -> ~a~]"
+        (format nil "~a~a ~6@a ~16a ~a~@[ -> ~a~]"
+                prefix
                 (dired-mode-string (dired-entry-mode entry))
                 (if (dired-entry-size entry)
                     (dired-entry-size entry)
                     "-")
                 (dired-format-mtime (dired-entry-mtime entry))
                 name target)
-        (format nil "~c ~a~@[ -> ~a~]"
+        (format nil "~a~c ~a~@[ -> ~a~]"
+                prefix
                 (case (dired-entry-kind entry)
                   (:dir #\d)
                   (:file #\-)
@@ -136,7 +139,7 @@
                 name target))))
 
 (defstruct dired-document
-  "一个目录的只读 document + 条目表：节点下标 -> 条目。"
+  "一个目录的只读 document + 条目表：节点下标 -> 条目。MARKS 按名字记标记字符。"
   directory
   entries
   document
@@ -144,13 +147,14 @@
   (sort-key :name)
   (reverse nil)
   (details-p t)
-  (show-hidden-p t))
+  (show-hidden-p t)
+  (marks (make-hash-table :test #'equal)))
 
 (defun dired-sort-label (sort-key reverse)
   (format nil "~a~:[~; (reverse)~]" (string-downcase (symbol-name sort-key)) reverse))
 
 (defun dired-document-nodes (directory entries sort-key reverse
-                             details-p show-hidden-p)
+                             details-p show-hidden-p marks)
   "标题两行 + 每条一行。节点布局：title, meta, line-break, (text, line-break)*."
   (let ((nodes '()))
     (flet ((text (string &rest attributes)
@@ -159,21 +163,27 @@
            (newline ()
              (push (eikonal.document:make-line-break) nodes)))
       (text (format nil "  ~a" (namestring directory)) :bold t)
-      (text (format nil "  排序：~a~a~a"
+      (text (format nil "  排序：~a~a~a~a"
                     (dired-sort-label sort-key reverse)
                     (if details-p " · 详情" " · 简略")
-                    (if show-hidden-p "" " · 隐藏 dotfiles")))
+                    (if show-hidden-p "" " · 隐藏 dotfiles")
+                    (if (plusp (hash-table-count marks))
+                        (format nil " · ~d 个标记" (hash-table-count marks))
+                        "")))
       (newline)
       (loop for entry across entries
             for index from 0
-            do (text (dired-entry-line entry :details-p details-p))
+            do (text (dired-entry-line entry :details-p details-p
+                                       :mark (gethash (dired-entry-name entry)
+                                                      marks)))
                (unless (= index (1- (length entries)))
                  (newline))))
     (nreverse nodes)))
 
 (defun dired-build-document (directory &key (dirs-first t) (sort-key :name)
                                           reverse (details-p t)
-                                          (show-hidden-p t))
+                                          (show-hidden-p t)
+                                          (marks nil marks-p))
   "列 DIRECTORY 造一个 DIRED-DOCUMENT（document + 条目表 + 显示状态）。"
   (let* ((root (uiop:ensure-directory-pathname directory))
          (entries (dired-list-directory root
@@ -181,12 +191,24 @@
                                         :sort-key sort-key
                                         :reverse reverse
                                         :show-hidden show-hidden-p))
-         (document (eikonal.document:make-simple-document
-                    :nodes (dired-document-nodes root entries sort-key reverse
-                                                 details-p show-hidden-p))))
-    (make-dired-document :directory root :entries entries :document document
-                         :sort-key sort-key :reverse reverse
-                         :details-p details-p :show-hidden-p show-hidden-p)))
+         (marks (or (and marks-p marks)
+                    (make-hash-table :test #'equal))))
+    ;; 目录变过：只保留还存在的条目的标记。
+    (let ((stale '()))
+      (maphash (lambda (name mark)
+                 (declare (ignore mark))
+                 (unless (find name entries
+                               :key #'dired-entry-name :test #'string=)
+                   (push name stale)))
+               marks)
+      (dolist (name stale) (remhash name marks)))
+    (let ((document (eikonal.document:make-simple-document
+                     :nodes (dired-document-nodes root entries sort-key reverse
+                                                  details-p show-hidden-p marks))))
+      (make-dired-document :directory root :entries entries :document document
+                           :sort-key sort-key :reverse reverse
+                           :details-p details-p :show-hidden-p show-hidden-p
+                           :marks marks))))
 
 (defun dired-entry-at-node (dired node-index)
   "节点下标 NODE-INDEX 对应的 DIRED-ENTRY；标题/空行给 NIL。"
@@ -196,6 +218,37 @@
       (let ((index (/ offset 2)))
         (when (< index (length (dired-document-entries dired)))
           (aref (dired-document-entries dired) index))))))
+
+(defun dired-delete-path (path)
+  "删一个文件/符号链接；目录只删空的。回答 (values 成功 condition)。"
+  (handler-case
+      (progn
+        (if (uiop:directory-pathname-p path)
+            (uiop:delete-empty-directory path)
+            (delete-file path))
+        (values t nil))
+    (error (condition) (values nil condition))))
+
+(defun dired-execute-deletions (paths)
+  "批量删除 PATHS，回答 (values 删除数 错误列表)；错误是 (path . condition)。"
+  (let ((deleted 0)
+        (errors '()))
+    (dolist (path paths)
+      (multiple-value-bind (ok condition) (dired-delete-path path)
+        (if ok
+            (incf deleted)
+            (push (cons path condition) errors))))
+    (values deleted (nreverse errors))))
+
+(defun dired-marked-paths (dired mark &optional (all-p nil))
+  "DIRED 里标记为 MARK 的路径；ALL-P 时包括所有标记（不看字符）。"
+  (let ((paths '()))
+    (loop for entry across (dired-document-entries dired)
+          for entry-mark = (gethash (dired-entry-name entry)
+                                    (dired-document-marks dired))
+          when (if all-p entry-mark (eql entry-mark mark))
+            do (push (dired-entry-path entry) paths))
+    (nreverse paths)))
 
 (defun dired-entry-node-index (dired entry-name)
   "名字为 ENTRY-NAME 的条目的节点下标；没有给 NIL。"
