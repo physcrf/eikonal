@@ -209,8 +209,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5c、T9a、T9b 已完成。
 T6 交互/IME/搜索审计全过；chat/annotated 布局性能未达 T1 基线，作为性能例外转
-post-T9 backlog。T9a/T9b 已完成；T7 已完成；下一步 T8（删旧 fundamental view/语法栈）。见
-[tasks/README.md](tasks/README.md)。
+post-T9 backlog。T7 已完成；T8 已删 layout 兼容层与 draw-document，剩
+fundamental view/syntax 与聊天旧窗格。见 [tasks/README.md](tasks/README.md)。
 
 严格任意乱序 undo 不混进迁移，单独立项。
 
