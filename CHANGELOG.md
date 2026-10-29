@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — dired P1：排序、详情与隐藏开关
+
+- `s` 轮换 name→size→mtime、`S` 反向、`(` 详情/简略、`.` 显示/隐藏 dotfiles；
+  状态显示在标题第二行，`g` 与 `^` 都保留状态并把光标落回原条目/子目录。
+- 详情行含权限串、大小与 mtime；简略行仍是 `d name/`、`l name -> target`。
+- `check-dired` 扩到 25 项。
+
 ## 2026-10-31 — dired P0：可用的目录列表
 
 - `dired-mode` + `dired-table`：RET 打开目录/文件、`^` 父目录、`g` 重列（保留光标/
