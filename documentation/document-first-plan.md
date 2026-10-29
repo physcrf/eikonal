@@ -167,7 +167,9 @@ document 节点序列
 ```
 
 断行策略第一版只做贪心，与现有 `wrap-segments` / `%layout-push-chunk` 的行为对齐；
-Knuth-Plass、两端对齐、连字符放到 P7，等前七阶段稳定后再说。
+Knuth-Plass 已以 `:line-break :optimal`（DP 最小化非末行余量平方和，空白/CJK/
+对象断点）落地并带测试，默认仍贪心，等视觉验收后再决定是否切换；两端对齐、
+连字符仍未做。
 
 ### 3.5 增量与缓存
 

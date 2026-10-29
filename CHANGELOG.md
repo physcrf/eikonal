@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — typeset：可选最优断行（Knuth-Plass 风格）
+
+- `typeset-document` 支持 `:line-break :optimal`：合法断点为空白两端、CJK 字符
+  边界与行内对象两侧；DP 最小化非末行的行尾余量平方和，断点过多或单盒超宽时
+  退回贪心。默认仍是 `:greedy`，surface 行为不变；缓存键包含断行策略。
+- 新增 `line-break` 测试 5 组（保字、行宽、最优不劣于贪心、默认贪心、CJK），
+  typesetting 测试 55 → 72 项。
+
 ## 2026-10-30 — typeset 绘制只走视口
 
 - `paint-typeset-layout` 增加 `:clip-y0` / `:clip-y1`；document surface 与
