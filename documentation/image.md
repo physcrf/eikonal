@@ -1,6 +1,6 @@
 # 图片支持（eikonal.image）设计与规划
 
-> 状态：design；最后核对：2026-10-27。
+> 状态：design；最后核对：2026-10-29。
 > 本文是 `eikonal.image` 的规划稿：目标、边界、现状缺口、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 
@@ -8,6 +8,10 @@
 
 `image-object` 是文档里的一个盒子：**源 + 显示尺寸 + alt**。像素/矢量怎么来由后端决定，
 屏幕一律画成 CLIM pattern；缓存按**文件身份**；缺解码器/工具就画占位框并说明原因。
+
+> **2026-10-29 复核**：当前 `../eikonal.image/image.lisp` 已落地"懒解码 + 按 (路径, mtime)
+> 的共享 FIFO 缓存（上限 32）+ 缺图/未知格式占位"；下面 P0–P4 的其余项（显式格式分派与
+> 审计、归一化/资源上限、显示尺寸与 `insert-image`、SVG 后端、异步/剪贴板）尚未实现。
 
 ## 1. 现状（2026-10-27）
 
@@ -17,7 +21,7 @@
   item，整体移动/删除、复制粘贴、presentation 指认都通。
 - 源：路径、候选路径列表、内嵌字节；相对路径按文档目录解析；`alt` 保留。
 - **延迟解码**：第一次度量/绘制才读文件；缺 reader/缺图时画 160×100 占位框。
-- `.eik` round-trip：路径/字节、`alt`、候选列表都能存回；`make-load-form` 只存引用。
+- `.eikon` round-trip：路径/字节、`alt`、候选列表都能存回；`make-load-form` 只存引用。
 - 命令（image 包加载后）：`edit-image-alt-at-point`（`C-c C-i`）、`edit-image-alt`、
   `reload-image`（`C-c C-d`）。
 - 显示路径是 CLIM `image-pattern` + `draw-pattern*`；离屏渲染（`eikonal.clim.raster-image`）
@@ -27,10 +31,10 @@
 
 | 层 | 是否默认加载 | 作用 |
 | --- | --- | --- |
-| `eikonal.image` | 否（同级可选包，默认不加载） | 图片对象、命令、`.eik` 形式 |
+| `eikonal.image` | 否（同级可选包，默认不加载） | 图片对象、命令、`.eikon` 形式 |
 | `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建） | 位图解码（PNG/JPEG/…） |
 
-因此普通 `./run.sh` 下：带图的 `.eik` 先报 `Package EIKONAL.IMAGE does not exist`；
+因此普通 `./run.sh` 下：带图的 `.eikon` 先报 `Package EIKONAL.IMAGE does not exist`；
 用 `M-x load-package image` 装上 image 包但没有 bitmaps，则任何格式都只显示占位框。
 **“框架已实现”不等于“默认能看”。**
 
@@ -70,7 +74,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 
 ## 2. 边界与非目标
 
-`eikonal.image` 负责：图片对象、位图/SVG 两个后端、尺寸/缓存/占位、插入与 `.eik` 形式。
+`eikonal.image` 负责：图片对象、位图/SVG 两个后端、尺寸/缓存/占位、插入与 `.eikon` 形式。
 
 **不负责**：
 
@@ -84,7 +88,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 
 ## 3. 设计不变量
 
-1. **只有一个 `image-object`**，document kind 仍是 `:image`；`.eik`、Markdown、kill ring、
+1. **只有一个 `image-object`**，document kind 仍是 `:image`；`.eikon`、Markdown、kill ring、
    undo 不新增类型。
 2. **显示只用 CLIM pattern + `draw-pattern*`**；不接 SDL texture/独立窗口，裁剪、滚动、
    离屏渲染、presentation 才能免费。
@@ -99,7 +103,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 
 ## 4. 分阶段
 
-> 以下阶段都是规划，尚未实现；按 P0 → P1 → P2 → P3 → P4 落地。
+> 以下阶段除上面注明的已落地部分外，其余尚未实现；按 P0 → P1 → P2 → P3 → P4 落地。
 
 ### P0 — 默认可用（止血）
 
@@ -191,10 +195,10 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
   `path / page / dpi 或 width / crop` + `%document / %pattern / %stamp`。
 - 懒打开；每次 metrics/draw 前 sync：`pdf-document-source-changed-p` 为真就重开文档、
   丢 pattern、按页缓存键（已含 mtime/size）重渲染。
-- `make-load-form` 只存引用参数；`M-x pdf-insert-page` 把某页插入 `.eik`。
-- `.eik` 里出现 `eikonal.pdf:make-pdf-image`，打开文档需要 pdf 包；建议把 `eikonal.pdf`
+- `make-load-form` 只存引用参数；`M-x pdf-insert-page` 把某页插入 `.eikon`。
+- `.eikon` 里出现 `eikonal.pdf:make-pdf-image`，打开文档需要 pdf 包；建议把 `eikonal.pdf`
   变成内置/可安装包。
-- 若要求“没有 pdf 包也能打开 `.eik`（只占位）”，改用 image 的 `:page/:dpi` + 渲染 hook；
+- 若要求“没有 pdf 包也能打开 `.eikon`（只占位）”，改用 image 的 `:page/:dpi` + 渲染 hook；
   代价是跨包注册。
 
 `eikonal.image` **不**新增 PDF 后端：避免复制 `pdftoppm`/`mutool`、页缓存和错误处理。
@@ -202,7 +206,7 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
 ## 8. 验收
 
 - `make check`（style + 结构 + 无窗构建）。
-- `check-image-object`：对象、`.eik` round-trip、候选路径、字节来源、格式矩阵、降级。
+- `check-image-object`：对象、`.eikon` round-trip、候选路径、字节来源、格式矩阵、降级。
 - `check-image-svg`：尺寸解析、缓存、坏 SVG、无工具；有 `rsvg-convert` 时做真实栅格化。
 - 真窗口手验：各格式显示、`M-x insert-image`、改文件后 reload、SVG/缺工具占位。
 - 不回归：`check-chat`、`check-document-layout`、`check-document-surface`、`check-theme`
@@ -213,7 +217,7 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
 - 默认显示尺寸：原始像素 vs 页宽 fit；`*ui-scale*`/HiDPI 如何参与。
 - 缓存预算（例如 64MB）与淘汰策略；是否跨会话。
 - 异步解码的线程模型与取消。
-- 图片 file type 的 UX：只读查看器 vs 生成 `.eik` 页。
+- 图片 file type 的 UX：只读查看器 vs 生成 `.eikon` 页。
 - SVG 栅格器：`rsvg-convert`（本机已有）vs `resvg`（单二进制）；Windows 降级。
 - PDF 引用方式：`pdf-image`（推荐）vs image hook（可移植性优先）。
 - Markdown/聊天图片的范围：本地相对路径、URL、对象化到什么程度。

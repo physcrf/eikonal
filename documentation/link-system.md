@@ -1,6 +1,6 @@
 # 链接系统（打开 / 跟随 / 编辑）设计与规划
 
-> 状态：P0–P4 已落地（打开/命中/编辑/导航/历史/主题）；最后核对：2026-10-27。
+> 状态：P0–P4 已落地（打开/命中/编辑/导航/历史/主题）；最后核对：2026-10-29（一致性复核）。
 > 本文是链接系统的规划稿：现状、缺口、目标行为、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 > 相邻设计见 [document-model.md](document-model.md)（`link-object`）、
@@ -8,7 +8,7 @@
 >
 > 2026-10-27 更新（P2.5/W5 已落地）：`link-object`、`make-link`、`make-link-node`、
 > `:link` kind 与渲染/查询/每窗状态已迁入 `eikonal.link`；`eikonal.api` 不再导出 link。
-> 没有加载 link 包时 `.eik` 把链接构造形式落成通用 `:foreign` 占位对象，页面照常
+> 没有加载 link 包时 `.eikon` 把链接构造形式落成通用 `:foreign` 占位对象，页面照常
 > 打开、保存时逐字写回原始形式；旧 `(eikonal.document:make-link ...)` 由核心兼容入口
 > 转发。行为 P0–P4 已实现；§1.2 的交互矩阵保留为迁移前基线，最新能力以 status 为准。
 > 迁移边界见 [package-migration.md](archive/package-migration.md) §6。
@@ -26,14 +26,14 @@
 
 | 形态 | 数据 | 产生方式 | 渲染 |
 | --- | --- | --- | --- |
-| `link-object` | label / url / title，document kind `:link` | `eikonal.link`、`.eik` 页面、复制粘贴 | 蓝字 + 下划线（`DRAW-INLINE-OBJECT`） |
+| `link-object` | label / url / title，document kind `:link` | `eikonal.link`、`.eikon` 页面、复制粘贴 | 蓝字 + 下划线（`DRAW-INLINE-OBJECT`） |
 | text-run `:link` | 节点属性里一个 URL 或 `kill-ring-origin` | Markdown 链接/自动链接/裸 URL、kill ring 来源 | 蓝字 |
 | `help-link` | 一个帮助主题目标 | `HELP-RENDER-OUTPUT` 的 span | 蓝字 + presentation |
 
 具体已落地的部分：
 
 - `make-link` / `link-object` / `make-link-node` 在 `eikonal.link`（API v5 起不再从
-  `eikonal.api` 导出）；`link-object` 有 `make-load-form`，`.eik` 里仍写作
+  `eikonal.api` 导出）；`link-object` 有 `make-load-form`，`.eikon` 里仍写作
   `(eikonal.document:make-link ...)`（核心兼容入口转发）并原样读回。
 - Markdown：`[文字](URL)`、`[文字][ref]`、`<https://...>`、裸 URL 都解析成
   `:link` run，序列化时回到源标记；`C-c C-l` 把选区包成 `[文字](URL)`，只改
@@ -55,26 +55,26 @@
 | 帮助 `C-h`（默认行视图） | `help-link` | ✅ `RET` / 鼠标跟随、`Tab` 选择、`l` / `r` 历史、`s` 源码 |
 | 独立 document 窗口（`C-c C-v`） | text-run `:link` | ✅ 鼠标命中 → `*open-link-function*`，否则复制 URL |
 | kill-ring 查看器（`C-c C-y`） | text-run `:link` + `kill-ring-origin` | ✅ 点击来源跳回原位置 |
-| document 窗口里的 `link-object` | `.eik` 链接对象 | ❌ 只记录文字框，不记录对象框，点不到 |
+| document 窗口里的 `link-object` | `.eikon` 链接对象 | ❌ 只记录文字框，不记录对象框，点不到 |
 | 主编辑区 surface（txt/md/eik） | text-run `:link` | ❌ 点文字只移动光标 |
 | 主编辑区 surface | `link-object` | ⚠️ 点击只选中；eik-mode 声明了 `:object.edit`，但 `link-object` 没有 `inline-object-click` 方法，选中后无动作 |
 | 帮助只读 document session | `help-link` | ✅ 键盘 `Tab` / `RET` / `l` / `r`；鼠标路径还没有专门用例 |
 | 聊天（旧 transcript 与新 surface） | Markdown 链接 | ❌ 只画成蓝色；旧窗格只把 `link` 存成布尔值，点击只落光标；新 surface 点对象只选中 |
 | Markdown 源编辑 | 源码 | ✅/⚠️ `C-c C-l` 可插入；没有编辑已有链接 URL/label 的命令 |
-| `.eik` | `link-object` | ⚠️ 能往返、能整体复制粘贴；没有插入/编辑链接对象的用户命令 |
+| `.eikon` | `link-object` | ⚠️ 能往返、能整体复制粘贴；没有插入/编辑链接对象的用户命令 |
 
 ### 1.3 已确认的问题
 
 1. **打开入口绑在 document 窗口上**：`document-window-open-link` 与
    `*open-link-function*` 都在 `document-window.lisp`，surface 和聊天没法复用。
 2. **`link-object` 没有任何激活路径**：document 窗口不记对象框，surface 里
-   `inline-object-click` 又没有 `link-object` 方法；`.eik` 里的链接只能看/复制。
+   `inline-object-click` 又没有 `link-object` 方法；`.eikon` 里的链接只能看/复制。
 3. **surface / 聊天没有链接命中**：`document-surface-click` 只区分“对象/文字”，
    不看 box 的 `:link`；聊天旧窗格的 text box 把链接压成了布尔值，URL 已丢。
 4. **没有统一的外部打开器**：`*open-link-function*` 默认 `NIL`，行为是复制到
    kill ring；没有 `xdg-open` / `open` / `start` 的默认实现，也没有 scheme 白名单。
 5. **没有导航**：除帮助外没有“下一个/上一个链接”，也没有文档链接的后退/前进历史。
-6. **不能插入/编辑链接对象**：`.eik` 没有 `insert-link` / `edit-link`；Markdown
+6. **不能插入/编辑链接对象**：`.eikon` 没有 `insert-link` / `edit-link`；Markdown
    只能改源码。
 7. **颜色写死**：链接实际绘制用 `+blue+`，不查 `link` face；Markdown 行视图走
    `:markdown-link`，IME 组合下划线走 `:link`，三处不一致。
@@ -94,7 +94,7 @@
 
 ## 2. 边界与非目标
 
-本规划负责：链接的**打开入口、命中测试、默认打开策略、`.eik` 链接的插入/编辑、
+本规划负责：链接的**打开入口、命中测试、默认打开策略、`.eikon` 链接的插入/编辑、
 导航与主题接线**。
 
 **不负责**：
@@ -115,7 +115,7 @@
    对象框（带对象）；链接命中是布局上的纯函数，surface、document 窗口、测试共用，
    不再各写一套。
 3. **只读点击打开，可编辑点击放光标**：只读视图（聊天、帮助只读 session、
-   document 窗口）里 `mouse-1` 点链接即打开；可编辑 surface（`.eik`）里 `mouse-1`
+   document 窗口）里 `mouse-1` 点链接即打开；可编辑 surface（`.eikon`）里 `mouse-1`
    仍然放光标/选对象，打开走 `C-c C-o`（`open-link-at-point`）。这样不破坏现有的
    光标、选区与对象选中语义。
 4. **默认复制，外部打开显式配置**：`*open-link-function*` 未设置时，`open-link`
@@ -127,10 +127,10 @@
    `*open-link-function*` 现有文档字符串的语义；需要对象本身的扩展走
    `open-link` 的分派方法，不把对象塞进钩子。
 6. **不新增节点类型**：`link-object` 仍是 `:link`，text-run 仍是 `:link` 属性；
-   `.eik`、Markdown、kill ring、undo 不引入第二种链接真相。
+   `.eikon`、Markdown、kill ring、undo 不引入第二种链接真相。
 7. **编辑走事务**：插入/修改链接对象通过 `insert-document-object` /
    `note-document-object-edit`（或等价的 document 事务），保证 `C-_` 可撤销、
-   缓冲区正确变脏、`.eik` 落盘形式更新。Markdown 的编辑仍走 `session-edit`。
+   缓冲区正确变脏、`.eikon` 落盘形式更新。Markdown 的编辑仍走 `session-edit`。
 8. **颜色走 face**：`link` face 的 foreground/underline 在 renderer、`link-object`
    绘制、帮助链接装饰三处统一解析；face 缺失时回退 `+blue+` + 下划线。
 9. **帮助语义不变**：`help-link` 仍由 `help-follow` 处理，保留主题历史与 `:source`
@@ -172,7 +172,7 @@
   走 `open-link`；新 surface 由 `document-surface` 覆盖。
 - 帮助只读 session：补一条鼠标点击用例，确认 presentation 路径仍然生效。
 - **验收**：聊天里点链接默认复制（配置钩子则调用钩子）；`C-c C-o` 在 surface /
-  聊天 / `.eik` 可用；可编辑 surface 的鼠标放光标行为不回归；`.eik` 的
+  聊天 / `.eikon` 可用；可编辑 surface 的鼠标放光标行为不回归；`.eikon` 的
   `link-object` 在 document 窗口可点。
 
 ### P2 — 外部打开器与安全
@@ -188,7 +188,7 @@
 
 ### P3 — 插入与编辑链接
 
-- `.eik`：
+- `.eikon`：
   - `insert-link`（`C-c C-l`）：在迷你缓冲里读 label、URL、可选 title，造
     `link-object`，经 `insert-document-object` 插入；
   - `edit-link-at-point`（`C-c C-e`）：读当前链接对象的 label/URL/title，改槽后
@@ -199,7 +199,7 @@
 - Markdown：
   - `edit-link-at-point`：解析光标处内联/引用式/自动链接的源码 span，提示新
     URL（可选新 label），用 `session-edit` 替换；`C-c C-l` 保持插入语义。
-- **验收**：插入、编辑、撤销、保存、`.eik`/Markdown round-trip；审计覆盖“编辑后
+- **验收**：插入、编辑、撤销、保存、`.eikon`/Markdown round-trip；审计覆盖“编辑后
   撤销回到原文”和“只改目标字面量、未触碰区域逐字不变”。
 
 ### P4 — 主题、导航与历史（可选）
@@ -261,10 +261,10 @@
 
 - [x] `open-link` 是唯一打开入口，`document-window-open-link` 只是包装。
 - [x] 只读视图点链接打开；可编辑视图点链接放光标，`C-c C-o` 打开。
-- [x] 聊天（新旧两种视图）、帮助只读 session、document 窗口、`.eik` surface 的
+- [x] 聊天（新旧两种视图）、帮助只读 session、document 窗口、`.eikon` surface 的
       链接行为一致。
 - [x] 默认复制到 kill ring；显式配置 `*open-link-function*` 才外部打开。
-- [x] `.eik` 能插入/编辑链接对象，撤销、变脏、保存正确。
+- [x] `.eikon` 能插入/编辑链接对象，撤销、变脏、保存正确。
 - [x] 链接颜色/下划线跟随 `link` face，主题切换生效。
 - [ ] `make check`、`make audit`、`make workspace` 全过；新审计进 `--full`。
 - [ ] [status.md](status.md)、[architecture.md](architecture.md)、
@@ -273,7 +273,7 @@
 ## 8. 建议的落地顺序
 
 先做 **P0 + P1**：它们把“打开”这件事从 document 窗口里解耦出来，并让聊天和
-`.eik` 真正可用，改动集中在 `base/link.lisp`、`document-layout`、
+`.eikon` 真正可用，改动集中在 `base/link.lisp`、`document-layout`、
 `document-surface` 与两个聊天视图，审计可以离屏覆盖。**P2** 是独立的小步，等
-P1 稳定后再接。**P3** 依赖 P1 的命中/事务基础设施，但只碰 `.eik`/Markdown 包。
+P1 稳定后再接。**P3** 依赖 P1 的命中/事务基础设施，但只碰 `.eikon`/Markdown 包。
 **P4** 是体验收尾，可最后做。

@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-10-29（一致性复核）。
 
 > 2026-10-25。本文只写**当前架构、边界与取舍**：目标、分层、核心对象、包与运行时、
 > 关键决策。能力状态与缺口见 [status.md](status.md)，document 目标模型见
@@ -19,7 +19,7 @@
 
 - **编辑**：打字与光标、命令与键绑定、多窗口 / 分区 / 切缓冲区。
 - **内置对象**：文本、富文本、图片、公式、链接；能逐字编辑，也能作为整体指认。
-- **两种外部表示**：纯文本（UTF-8）与 `.eik`（可运行的 Lisp 页面）。
+- **两种外部表示**：纯文本（UTF-8）与文档页面（`.eikon` 默认；`.eik` 只读 legacy）。
 - **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
   harness 是可选的同进程后端。
 - **语言支持**：内置只有 plain text；Markdown 与以后的语言都走包。
@@ -38,8 +38,9 @@
 
 1. **核心语言中立**：`eikonal.editor` 不依赖任何语言分析器或语言包。
 2. **公共 API 是包契约**：新包只依赖 `eikonal.api`，不碰 `eikonal.editor.base::`
-   这类内部符号；清单里的 `:API-VERSION` 对不上就拒绝加载。内置的 math / rich-text /
-   image 已经声明 `eikonal.api`；rich-text 仍直接使用 Cluffer 的缓冲区数据结构。
+   这类内部符号；清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown /
+   math / image / link / smex / eikon）都声明 `eikonal.api`；rich-text 已入核
+   （`code/rich-text/`），直接依赖 editor.base/base/cluffer。
 3. **Document 是唯一内容真相**：正文、对象、注解都在 document 里；view 不持有第二份
    正文，只持有光标/选区/滚动/折叠这些 view state。
 4. **对象是上下文，界面是投影**：目录/文件是对象，标签页、聊天、模式行都是它的展示；
@@ -155,7 +156,8 @@
 两种外部表示，由后缀分派：
 
 - **纯文本**（UTF-8）：写出去就是正文本身。
-- **`.eik`**：一个页面写成一个**可运行的 Lisp 形式**，载入即执行：
+- **文档页面**：`.eikon`（v3，默认）与 legacy `.eik`（只读）。一个页面写成**可运行的
+  Lisp 形式**，载入即执行：
 
 ```lisp
 (eikonal.base:document
@@ -164,9 +166,9 @@
   (eikonal.math:make-math-formula '(= x 1)))
 ```
 
-元素是字符串、`:line` 与对象；对象写成自己的构造函数名加参数，由 CL 标准的
-`make-load-form` 给出。`.eik` 从 document 的节点 + 注解序列化，纯文本是退化 document。
-因为打开 `.eik` 等于执行 Lisp，只应打开信得过的文件。
+元素是字符串、`:line`、块与对象；对象写成自己的构造函数名加参数，由 CL 标准的
+`make-load-form` 给出。页面从 document 的节点 + 注解序列化，纯文本是退化 document；
+`.eik` 只按 legacy 只读打开，不再写回。因为打开页面等于执行 Lisp，只应打开信得过的文件。
 
 ### 3.6 聊天
 
@@ -234,15 +236,16 @@
 - `runtime-api-version` 当前为 **5**；清单 `:api-version` 大于它时拒绝加载。
 - `register-package-lifecycle` 登记 `:initialize` / `:teardown`；加载后跑初始化，卸载前清理。
 - `unload-package` 摘模式、文件类型、钩子，状态记 `:disabled`；ASDF 代码仍在镜像里。
-- 命令/键绑定清理、设置持久化还没做。包间依赖已经能在**安装层**解析
+- 卸载会摘掉包登记的命令与按键（`retire-package` → `%remove-runtime-command`）；
+  设置持久化还没做。包间依赖已经能在**安装层**解析
   （`eikonal.package` 的 `:requires` + 事务），但运行时加载器本身仍不做依赖检查。
 
 ### 4.5 边界
 
 `eikonal.api` 是包唯一**应该**依赖的 eikonal 包；CLIM 自己的公开 API 仍可直接用。
-内置四个包（math / rich-text / image / markdown）都已声明 `eikonal.api`，不再引用
-`eikonal.editor.base` / `eikonal.base` 内部符号；rich-text 直接使用 Cluffer 的缓冲区
-数据结构，这是它作为对象包需要的低层依赖。公共 API 已导出 inline-object、
+六个可安装包（markdown / math / image / link / smex / eikon）都声明
+`eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号；rich-text
+已入核，直接依赖 editor.base/base/cluffer。公共 API 已导出 inline-object、
 decoration、document 模型与 renderer 协议。
 
 ### 4.6 包层：eikonal.package

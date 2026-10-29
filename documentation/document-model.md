@@ -1,6 +1,6 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-10-29（一致性复核）。
 
 > 2026-10-25。**Phase 0–5 已实现**；编辑区布局仍按 Cluffer 行，是过渡。
 > 本文是目标模型 + 当前落地的说明；能力状态见 [status.md](status.md)，
@@ -31,7 +31,7 @@
    包、变更通知都挂在这条路径上。
 4. **内置对象类型固定，节点类型开放。** 内置五类：纯文本、富文本、公式、链接、图片；
    `document-object-kind` 是共同词汇，具体类可由扩展提供。
-5. **序列化是 `.eik`。** 纯文本是只有 text-run / line-break 的退化 document；
+5. **序列化是 `.eikon` 页面**（旧 `.eik` 只读 legacy）。纯文本是只有 text-run / line-break 的退化 document；
    Markdown 是文本 + 注解/模式的投影，不是另一套文档模型。
 6. **迁移期允许适配。** Cluffer 缓冲区与 decorations 先适配成 document 协议，
    不要求一次性删除。
@@ -100,7 +100,7 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - `annotation-covers-p` / `annotation-attributes-at` / `annotation-empty-p`；
 - 缓冲区上的 decorations 是 annotation 协议的过渡实现；
 - 只有扩展认领的 `:PRESENTATION` 注解是文档内容；语法颜色、诊断等是视图状态，
-  不写进 `.eik`。
+  不写进页面。
 
 ### 2.7 Transaction 与 Undo
 
@@ -158,7 +158,7 @@ code/rich-text/                                     富文本核心
 | --- | --- | --- |
 | 0 | 协议（node/document/position/range/fragment/annotation） | ✅ 2026-10-23 |
 | 1 | fragment + kill-ring | ✅ 2026-10-23 |
-| 2 | annotation 与 `.eik` | ✅ 2026-10-23 |
+| 2 | annotation 与页面序列化 | ✅ 2026-10-23 |
 | 3 | renderer / `draw-document` / document 窗口 | ✅ 2026-10-25 |
 | 4 | transaction + document undo | ✅ 2026-10-25 |
 | 5 | 聊天 message-node + API v2 + 帮助/聊天 document view | ✅ 2026-10-25 |

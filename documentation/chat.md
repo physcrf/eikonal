@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-10-29。
 
 > 2026-10-25。聊天模型、窗格、后端与按键。迁移设计稿归档在
 > [history/chat-transcript-design.md](history/chat-transcript-design.md)；状态见
@@ -8,7 +8,7 @@
 
 ## 0. 一句话
 
-**每个目录/文件对象挂一条 AI 会话；对话区是唯一的聊天窗格，按 document 视图显示，
+**每个目录/文件对象挂一条 AI 会话；对话区是唯一的聊天面板，按 document 视图显示，
 排版沿用富文本/折叠外观。** 模型与后端协议在 `eikonal.chat`，界面在
 `code/gui/clim-esa/chat/`。
 
@@ -32,14 +32,20 @@
 
 ## 3. 对话区
 
-- **唯一聊天窗格**：`CHAT-TRANSCRIPT-BUFFER-PANE`。旧的独立消息面板已删。
-- **document 视图是唯一的视图**（旧的分页富文本视图已于 2026-10-26 删除）：消息是
-  `message-node`，整个会话投影成 `simple-document`；按像素滚动、字符级选区，默认跟随
-  底部。
-- **跟底只有一个开关**：`CHAT-TRANSCRIPT-DOCUMENT-FOLLOW-P`。发消息、追加新内容（带
+- **主聊天面板当前用 `CHAT-TRANSCRIPT-BUFFER-PANE`**（自绘富文本转录）。旧的独立消息
+  面板与分页富文本视图都已删除。
+- **document surface 桥已存在但默认关闭**：`CHAT-TRANSCRIPT-SURFACE-PANE`（继承
+  `document-surface-pane`）把同一份聊天 document 画成只读 surface。自动切换默认 NIL
+  （`*chat-transcript-surface-enabled*`）：0.1.0 的 surface 版会与旧窗格在 viewport 里
+  重叠、尺寸随内容增长且不跟底；修好前用自绘窗格。显式调用
+  `ENABLE-CHAT-TRANSCRIPT-SURFACE` 仍可打开，`show-chat-document` 打开的独立窗口也用
+  document 投影。
+- **显示模型只有一个**：消息是 `message-node`，会话投影成 `simple-document`
+  （`CHAT-SESSION-DOCUMENT`）；自绘窗格复用同一套富文本/折叠外观，surface 与
+  `show-chat-document` 直接读 document。
+- **自绘窗格的跟底开关**：`CHAT-TRANSCRIPT-DOCUMENT-FOLLOW-P`。发消息、追加新内容（带
   `:FOLLOW T` 的刷新）、状态行那个 `↓` 都会把它重新置上；滚轮往上翻、方向键把光标挪出
-  可视区才停。别只复位旧的 `CHAT-TRANSCRIPT-BUFFER-SCROLL` —— 那是分页视图的偏移，
-  document 模式不看它（2026-10-26 之前就是这样，翻上去一次之后再也不跟底）。
+  可视区才停。surface 的滚动在 session 的 view-state 里，跟底随 T5 一起接。
 - **底边只画整行**：可见行按「页区下沿」筛，跨过下边距的行不画，整段内容再裁在页区
   里。所以下边距永远是白的，不会出现半行文字或卡片边框的「顶上一点」（用户
   2026-10-26 报的「末行下面一条很细的残线」）。

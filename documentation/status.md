@@ -3,13 +3,13 @@
 > 状态：current；最后核对：2026-10-29（复核：0.1.1 合并、聊天 surface 暂关）。
 > 2026-10-29。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：eikonal `7a342e6`、eikonal.markdown `475916c`、eikonal.clim `320c25f`、
+> 代码基线：eikonal `b98704d`、eikonal.markdown `475916c`、eikonal.clim `320c25f`、
 > eikonal.harness `f3d8df1`。
 
 ## 0. 一句话
 
 核心编辑器可用；document 模型 Phase 0–5 已落地；聊天、帮助、包运行时、主题、包管理与
-数学排版都已接上。roadmap 的 **Phase A–F 已完成**：txt/md/eik 的默认主编辑区走
+数学排版都已接上。历史路线图的 **Phase A–F 已完成**（阶段名见 git 历史）：txt/md/eik 的默认主编辑区走
 `document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
 （面板统一）已迁移主题、帮助、包列表和聊天 document 视图；主聊天面板的 surface
 自动切换**暂关**（`*chat-transcript-surface-enabled*` 默认 NIL，旧自绘窗格仍在用；
@@ -70,14 +70,14 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 | 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
-| 图片缓存/格式 | ✅ | 位图格式分派与 FIFO 解码缓存（上限 32）；缺图/未知格式回落占位 |
+| 图片缓存/格式 | 🟡 | 懒解码 + 按 (路径, mtime) 的 FIFO 缓存（上限 32）+ 缺图/未知格式占位；显式格式分派、归一化/上限、显示尺寸、SVG 后端仍未做（见 [image.md](image.md)） |
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
-| 内置对象（五类） | ✅ | 文本 / 富文本 / 图片 / 公式 / 链接；显示、指认、复制粘贴都通 |
+| 对象类型（五类） | ✅ | 文本 / 富文本 / 图片 / 公式 / 链接（链接由 `eikonal.link` 注册，缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；`check-rich-text-closure` |
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
-| 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v4 |
+| 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v4（当前 v5） |
 | document 节点布局 | ✅ | `layout-document` + `document-surface-pane`：文本框/对象框/块框、光标、选区、滚动、布局缓存、对象命中；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 结构命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；tree document 为内容真相，公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退、`.eik` 只读 legacy |
@@ -89,7 +89,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
 | 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；发现带清单的 `eikonal.*` 运行时包，递归依赖；`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none|selected` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
-| 包运行时 API 边界 | ✅ | math/image/markdown 只声明 `eikonal.api`（markdown 另依赖 rich-text，math/image/link 另依赖 CLIM）；rich-text 已入核，直接依赖 editor.base/base/cluffer |
+| 包运行时 API 边界 | ✅ | 六个可安装包（markdown / math / image / link / smex / eikon）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base/base/cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 48 项 |
@@ -113,7 +113,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   视图已迁移。主聊天面板的 surface 自动切换暂关（见上表 🟡），修好 viewport
   换孩子、尺寸与跟底后重新默认打开；这是 T1 的一项。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
-  不再用半整数屏幕行；只有 `C-c C-d` 旧分页回退仍用行坐标。
+  不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
   绘制；但**布局**仍按 Cluffer 行，不是 document 节点布局（这是最后一层）。
 - 主聊天 surface 的 viewport/尺寸/跟底未修：旧窗格会留在 scroller 的 viewport 里与

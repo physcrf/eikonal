@@ -1,6 +1,6 @@
 # 富文本框架（decorations / segment / 行内对象）
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-10-29（一致性复核）。
 
 > 2026-10-25。本文只讲**框架**：一行之内多种样式、嵌入任意对象所需的接口。
 > 某种标记语言的解析、某一种公式的排版、某一类图片的加载都属于扩展，不属于框架。
@@ -103,7 +103,7 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 ### 4.1 图片
 
 `eikonal.image`：图片是一个 buffer item，也是一个 document `image-object`。按路径延迟
-解码；缺 reader/缺图时画占位框，`.eik` 里仍保存源路径或字节。Markdown 图片 resolver
+解码；缺 reader/缺图时画占位框，`.eikon` 里仍保存源路径或字节。Markdown 图片 resolver
 可以把 URL 换成 image object。位图/SVG 后端、缓存、尺寸与插入的规划见
 [image.md](image.md)。
 

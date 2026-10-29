@@ -1,6 +1,6 @@
 # 包与运行时扩展指南
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-10-29（一致性复核）。
 
 > 2026-10-25。给「加一门语言 / 加一类对象 / 打一个包」的人看。
 > 状态与验证见 [status.md](status.md)，完整架构见 [architecture.md](architecture.md)。
@@ -160,7 +160,7 @@ document 的节点类型是开放的。内置五类：纯文本、富文本、�
 3. 用 `document-object-kind` 给出内置词汇或自己的关键字；
 4. 在 `eikonal.editor.base` 上给 `node-metrics` / `render-node` 加方法（或直接用
    `draw-document` 的块级布局）；
-5. 如果对象要写进 `.eik`，实现 `make-load-form`；如果要进 Markdown，注册
+5. 如果对象要写进 `.eikon` 页面，实现 `make-load-form`；如果要进 Markdown，注册
    `*markdown-image-resolver*` 之类的 resolver。
 
 渲染器协议：
@@ -182,8 +182,8 @@ document 的节点类型是开放的。内置五类：纯文本、富文本、�
 
 - `register-package-lifecycle` 登记 `:initialize` / `:teardown` 函数；加载后跑初始化，
   卸载前跑清理。
-- `unload-package` 摘模式、文件类型与钩子，状态记 `:disabled`；ASDF 代码仍在镜像里。
-- 命令表和键绑定的清理还没做；需要干净卸载时重启。
+- `unload-package` 摘模式、文件类型、钩子与包登记的命令/按键，状态记 `:disabled`；
+  ASDF 代码仍在镜像里，设置持久化还没做。
 - 包间依赖在**安装层**由 `eikonal.package` 解析（`:requires` + 事务，依赖先装）；
   运行时加载器本身不做依赖检查，`:requires` 仍会登记在清单里供诊断。
 
