@@ -54,6 +54,7 @@
                (:file "cursor-visibility")
                ;; Command tables
                (:file "macros")
+               (:file "case-edit")
                (:file "insert-table")
                (:file "delete-table")
                (:file "motion-table")
