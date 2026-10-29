@@ -34,6 +34,24 @@
   (declare (ignore mode))
   nil)
 
+
+;;; 一个最小的行内对象，用来验 typeset 对象命中。
+(defclass audit-typeset-object () ())
+
+(defmethod eikonal.editor.base:inline-object-p ((object audit-typeset-object))
+  (declare (ignore object))
+  t)
+
+(defmethod eikonal.editor.base:inline-object-metrics
+    ((object audit-typeset-object) stream)
+  (declare (ignore object stream))
+  (values 12.0 8.0 2.0))
+
+(defmethod eikonal.editor.base:draw-inline-object
+    ((object audit-typeset-object) stream x baseline ascent)
+  (declare (ignore object stream x baseline ascent))
+  nil)
+
 (eikonal.base:define-mode audit-typeset-editable-mode
     (:description "Audit typeset editable" :lighter "TE")
   nil)
@@ -167,6 +185,41 @@
                  (eikonal.editor.base:document-surface-layout pane))))
     (close-frame frame)
     (sleep 0.3)))
+
+;;; typeset 行内对象命中：对象盒 -> node-index -> 点击选中。
+(let* ((document
+         (eikonal.document:make-simple-document
+          :nodes (list (eikonal.document:make-text-run "a")
+                       (eikonal.document:make-inline-object
+                        (make-instance 'audit-typeset-object))
+                       (eikonal.document:make-text-run "b"))))
+       (session (eikonal.base:make-document-session
+                 document :mode audit-typeset-read-only-mode :backend :tree))
+       (eikonal.editor.base:*document-surface-typeset-p* t)
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (layout (eikonal.editor.base:document-surface-layout pane))
+              (line (aref (eikonal.typesetting:layout-lines layout) 0))
+              (object-box (find-if (lambda (box)
+                                     (typep box 'eikonal.editor.base:typeset-object-box))
+                                   (eikonal.typesetting:line-box-boxes line)))
+              (x (+ eikonal.editor.base::+document-surface-inset+
+                    (eikonal.typesetting:box-x object-box) 2))
+              (y (+ (eikonal.typesetting:line-box-y line) 4))
+              (click-y (surface-y pane y)))
+         (multiple-value-bind (box object index)
+             (eikonal.editor.base:document-surface-object-box-at-pixel
+              layout x y document)
+           (declare (ignore box object))
+           (check "typeset 对象命中回 node-index 1" (= 1 index)))
+         (eikonal.editor.base:document-surface-click pane x click-y)
+         (check "typeset 对象点击选中对象节点"
+                (= 1 (eikonal.document:document-position-index
+                      (eikonal.editor.base:document-surface-caret pane)))))
+    (close-frame frame)
+    (sleep 0.3)))
+
 
 ;;; document-window：同一开关下只读窗口也走 typeset。
 (let* ((document

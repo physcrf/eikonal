@@ -130,7 +130,8 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 - 默认开关 **T**：`*document-surface-typeset-p*` 默认打开；可编辑 `document-surface`
   也走 typeset（编辑仍由 `session-edit` 写 document，不改编辑语义）。
 - 编辑路径验证：`check-typeset-surface` 新增“可编辑 surface 也走 typeset / 点击设
-  caret / 编辑后正文写入 document / 编辑后仍 typeset”，共 14 项、0 失败。
+  caret / 编辑后正文写入 document / 编辑后仍 typeset”，并加 typeset 行内对象命中，
+  共 16 项、0 失败。
 - 旧路径审计显式 `(setf *document-surface-typeset-p* nil)` 验证回退：
   `check-document-surface` 57、`check-document-window` 34、
   `check-document-editor-window` 15，均 0 失败。
@@ -159,5 +160,5 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-surface.l
 ### 已知边界
 
 - `typeset-object-box` 仍没有自己的 node-index；命中时按对象身份回查 document 节点
-  （工作但 O(文档节点)），T9a 再给盒加槽。
+  （工作但 O(文档节点)），T9a 再给盒加槽。对象点击已通过 `check-typeset-surface`。
 - 删除旧 layout 前，旧聊天窗格（T8）仍可能引用；先确认引用再删。
