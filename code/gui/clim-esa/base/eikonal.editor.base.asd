@@ -44,7 +44,7 @@
                ;; 度量与绘制，以及从一个 document 直接画（见 RENDERER.LISP）。
                (:file "renderer")
                ;; 按 document 节点量版面：文本框/对象框/块框与像素 ↔ 节点位置。
-               (:file "document-layout")
+               (:file "document-layout-compat")
                (:file "typeset-metrics")
                (:file "typeset-paint")
                (:file "eikonal.clim.view")

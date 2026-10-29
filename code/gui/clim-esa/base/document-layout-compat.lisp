@@ -72,6 +72,12 @@ block's whole height and OBJECT is the block node."
                         (getf (eikonal.document:node-attributes node)
                               :strikethrough)))))
 
+(defun %all-text-nodes (nodes)
+  (loop for node in nodes
+        append (if (eq (eikonal.document:node-kind node) :block)
+                   (%all-text-nodes (eikonal.document:node-children node))
+                   (list node))))
+
 (defun %node-at (document index)
   (and (< index (eikonal.document:document-node-count document))
        (eikonal.document:document-node-at document index)))
@@ -95,7 +101,7 @@ block's whole height and OBJECT is the block node."
                                        (eikonal.typesetting:text-box-start box))
                                       (make-render-context))))
                     (unless (render-context-link context)
-                      (let ((link (loop for node in (eikonal.document:document-nodes document)
+                      (let ((link (loop for node in (%all-text-nodes (eikonal.document:document-nodes document))
                                         when (and (eq (eikonal.document:node-kind node) :text)
                                                   (getf (eikonal.document:node-attributes node) :link)
                                                   (search (eikonal.typesetting:text-box-string box)
