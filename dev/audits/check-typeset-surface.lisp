@@ -1,7 +1,7 @@
 ;;; 审计：T5a 只读 typeset surface。
 ;;;
-;;; 开关打开、session 只读时，版面必须是 eikonal.typesetting:layout；文本点击、
-;;; 链接命中、滚动不重排、缓存命中都要工作；开关关闭仍走旧 document-layout。
+;;; surface 只走 eikonal.typesetting:layout；文本点击、链接命中、滚动不重排、
+;;; 缓存命中都要工作。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-typeset-surface.lisp
 (cl:in-package #:cl-user)
@@ -83,7 +83,6 @@
                        (eikonal.document:make-text-run "world"))))
        (session (eikonal.base:make-document-session
                  document :mode audit-typeset-read-only-mode :backend :tree))
-       (eikonal.editor.base:*document-surface-typeset-p* t)
        (frame (eikonal.editor.base:open-document-session session)))
   (unwind-protect
        (let* ((pane (wait-for-surface frame))
@@ -138,12 +137,11 @@
          (eikonal.editor.base:document-surface-scroll-to pane 40)
          (check "滚动后 layout 对象不变"
                 (eq layout (eikonal.editor.base:document-surface-layout pane)))
-         ;; 开关关闭，旧路径还在。
-         (let ((eikonal.editor.base:*document-surface-typeset-p* nil))
-           (eikonal.editor.base:document-surface-invalidate-layout pane)
-           (check "开关关闭回到旧 document-layout"
-                  (not (eikonal.typesetting:layout-p
-                        (eikonal.editor.base:document-surface-layout pane))))))
+         ;; T5b 的旧回退已删：invalidate 后仍是 typeset layout。
+         (eikonal.editor.base:document-surface-invalidate-layout pane)
+         (check "invalidate 后仍用 typeset layout"
+                (eikonal.typesetting:layout-p
+                 (eikonal.editor.base:document-surface-layout pane))))
     (close-frame frame)
     (sleep 0.3)))
 
@@ -153,7 +151,6 @@
 (let* ((document (eikonal.document:make-text-document "abc"))
        (session (eikonal.base:make-document-session
                  document :mode audit-typeset-editable-mode :backend :tree))
-       (eikonal.editor.base:*document-surface-typeset-p* t)
        (frame (eikonal.editor.base:open-document-session session)))
   (unwind-protect
        (let* ((pane (wait-for-surface frame))
@@ -195,7 +192,6 @@
                        (eikonal.document:make-text-run "b"))))
        (session (eikonal.base:make-document-session
                  document :mode audit-typeset-read-only-mode :backend :tree))
-       (eikonal.editor.base:*document-surface-typeset-p* t)
        (frame (eikonal.editor.base:open-document-session session)))
   (unwind-protect
        (let* ((pane (wait-for-surface frame))
@@ -221,16 +217,14 @@
     (sleep 0.3)))
 
 
-;;; document-window：同一开关下只读窗口也走 typeset。
+;;; document-window：只读窗口也走 typeset。
 (let* ((document
          (eikonal.document:make-simple-document
           :nodes (list (eikonal.document:make-text-run
                         "hello "
                         :attributes (list :link "window-target"))
                        (eikonal.document:make-text-run "world"))))
-       (frame (progn
-                (setf eikonal.editor.base:*document-surface-typeset-p* t)
-                (eikonal.editor.base::open-document-window document))))
+       (frame (eikonal.editor.base::open-document-window document)))
   (unwind-protect
        (progn
          (wait-until
@@ -260,7 +254,6 @@
                                  (+ eikonal.editor.base::+document-window-inset+
                                     (eikonal.typesetting:line-box-y line) 4)))))))
     (close-frame frame)
-    (setf eikonal.editor.base:*document-surface-typeset-p* nil)
     (sleep 0.3)))
 
 (unless (report-audit :label "typeset surface 检查") (uiop:quit 1))

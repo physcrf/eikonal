@@ -13,10 +13,6 @@
 (defparameter +document-surface-inset+ 12
   "document surface 内容距离左/上边的留白（像素）。")
 
-(defparameter *document-surface-typeset-p* t
-  "T5b 默认打开：surface（含可编辑主编辑区）走 eikonal.typesetting；NIL 保留旧
-   `layout-document` 回退路径一个发布周期。")
-
 (defparameter +document-surface-selection-ink+
   (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
   "选区的兜底色；主题有 `region` face 时优先用主题。")
@@ -126,11 +122,6 @@
         (slot-value pane 'layout-typeset-p) nil)
   pane)
 
-(defun document-surface-typeset-p (pane)
-  "PANE 现在是否走 typeset；NIL 时回退旧 layout。"
-  (declare (ignore pane))
-  *document-surface-typeset-p*)
-
 (defun document-surface-typeset-metrics (pane)
   (or (slot-value pane 'typeset-metrics)
       (setf (slot-value pane 'typeset-metrics) (make-clim-metrics pane))))
@@ -146,37 +137,23 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
          (document (and session (base:session-document session))))
     (when document
       (let* ((revision (eikonal.document:document-revision document))
-             (width (document-surface-wrap-width pane))
-             (typeset-p (document-surface-typeset-p pane))
-             (annotation-count
-               (unless typeset-p
-                 (length (eikonal.document:document-annotations document)))))
+             (width (document-surface-wrap-width pane)))
         (if (and (document-surface-pane-layout pane)
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
-                 (equal width (slot-value pane 'layout-width))
-                 (eql typeset-p (slot-value pane 'layout-typeset-p))
-                 (or typeset-p
-                     (eql annotation-count
-                          (slot-value pane 'layout-annotation-count))))
+                 (equal width (slot-value pane 'layout-width)))
             (document-surface-pane-layout pane)
             (let ((layout
-                    (if typeset-p
-                        (eikonal.typesetting:typeset-document
-                         document
-                         (document-surface-typeset-metrics pane)
-                         :width (or width 800))
-                        (layout-document
-                         document pane
-                         :x +document-surface-inset+
-                         :y 0
-                         :width width))))
+                    (eikonal.typesetting:typeset-document
+                     document
+                     (document-surface-typeset-metrics pane)
+                     :width (or width 800))))
               (setf (document-surface-pane-layout pane) layout
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
                     (slot-value pane 'layout-width) width
-                    (slot-value pane 'layout-typeset-p) typeset-p
-                    (slot-value pane 'layout-annotation-count) annotation-count)
+                    (slot-value pane 'layout-typeset-p) t
+                    (slot-value pane 'layout-annotation-count) nil)
               layout))))))
 
 (defun document-surface-content-height-for (layout)
@@ -513,17 +490,11 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
              (scroll (max 0 (min (base:view-state-scroll session-state) limit))))
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
-        (let ((draw-y (- +document-surface-inset+ scroll))
-              (wrap-width (document-surface-wrap-width pane)))
+        (let ((draw-y (- +document-surface-inset+ scroll)))
           (document-surface-draw-selection pane layout draw-y)
-          (if (eikonal.typesetting:layout-p layout)
-              (paint-typeset-layout layout pane
-                                   :x +document-surface-inset+
-                                   :y draw-y)
-              (draw-document document pane
-                             :x +document-surface-inset+
-                             :y draw-y
-                             :width wrap-width))
+          (paint-typeset-layout layout pane
+                               :x +document-surface-inset+
+                               :y draw-y)
           (document-surface-draw-caret pane layout draw-y))))))
 
 (defun document-surface-refresh (frame)

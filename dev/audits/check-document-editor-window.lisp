@@ -12,8 +12,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-;; 旧路径审计：显式关掉 T5b 的 typeset 开关，验证回退路径仍在。
-(setf eikonal.editor.base:*document-surface-typeset-p* nil)
+;; T8：窗口只剩 typeset 路径，本审计不再关开关。
 
 (defun wait-until (predicate &key (seconds 15))
   (loop repeat (round (* seconds 200))
@@ -57,19 +56,20 @@
                 (format nil "~s"
                         (eikonal.editor.base::document-editor-pane-content-height
                          pane)))
-         (check "display 留下了节点布局框"
+         (check "display 留下了 typeset 行"
                 (let ((layout (eikonal.editor.base::document-editor-pane-layout
                                pane)))
                   (and layout
-                       (plusp (length (eikonal.editor.base:document-layout-boxes
+                       (plusp (length (eikonal.typesetting:layout-lines
                                        layout)))))
                 (format nil "~s"
                         (eikonal.editor.base::document-editor-pane-layout pane)))
          (check "光标初始在 (0,0) 且有像素位置"
                 (multiple-value-bind (x y ascent descent)
-                    (eikonal.editor.base:document-layout-position-pixels
+                    (eikonal.editor.base::document-surface-caret-pixels
+                     pane
                      (eikonal.editor.base::document-editor-pane-layout pane)
-                     0 0 pane)
+                     0 0)
                   (and x y (plusp ascent) (>= descent 0))))
          (let ((eikonal.clim:*application-frame* frame))
            (eikonal.editor.base::com-document-editor-insert #\X))

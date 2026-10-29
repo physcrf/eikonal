@@ -15,8 +15,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-;; 旧路径审计：显式关掉 T5b 的 typeset 开关，验证回退路径仍在。
-(setf eikonal.editor.base:*document-surface-typeset-p* nil)
+;; T8：surface 只剩 typeset 路径，本审计不再关开关。
 
 ;;; ---------------------------------------------------------------------------
 ;;; 小工具
@@ -61,6 +60,23 @@
         (eikonal.base:view-state-scroll
          (eikonal.base:session-view-state
           (eikonal.editor.base:document-surface-session pane))))))
+
+(defun surface-object-box (layout)
+  "TYPESET layout 里第一个行内对象盒；没有给 NIL。"
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        do (let ((box (find-if
+                       (lambda (box)
+                         (typep box 'eikonal.editor.base::typeset-object-box))
+                       (eikonal.typesetting:line-box-boxes line))))
+             (when box
+               (return-from surface-object-box box)))))
+
+(defun surface-object-box-y (layout box)
+  "对象盒所在行的 layout Y（行顶）。"
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        do (when (member box (eikonal.typesetting:line-box-boxes line))
+             (return-from surface-object-box-y
+               (eikonal.typesetting:line-box-y line)))))
 
 (eikonal.base:define-mode audit-surface-read-only-mode
     (:description "Audit surface read only" :lighter "AR")
@@ -137,8 +153,8 @@
                 (eikonal.editor.base:document-surface-editable-p pane))
          (check "display 量出了内容高度"
                 (plusp (eikonal.editor.base:document-surface-content-height pane)))
-         (check "display 留下了节点布局框"
-                (plusp (length (eikonal.editor.base:document-layout-boxes
+         (check "display 留下了 typeset 行"
+                (plusp (length (eikonal.typesetting:layout-lines
                                 (eikonal.editor.base:document-surface-layout
                                  pane)))))
          (let ((eikonal.clim:*application-frame* frame))
@@ -352,11 +368,7 @@
   (unwind-protect
        (let* ((pane (wait-for-surface frame))
               (layout (eikonal.editor.base:document-surface-layout pane))
-              (box (find-if
-                    (lambda (box)
-                      (eq (eikonal.editor.base:document-layout-box-kind box)
-                          :object))
-                    (eikonal.editor.base:document-layout-boxes layout))))
+              (box (surface-object-box layout)))
          (check "对象有一个对象框" (not (null box)))
          (check "session-object-at 能取到对象"
                 (eq (eikonal.base:session-object-at session (p 1 0)) object))
@@ -364,10 +376,12 @@
                 (eikonal.editor.base:document-surface-object-editable-p
                  pane (eikonal.document:document-node-at document 1)))
          (when box
-           (let ((x (+ (eikonal.editor.base:document-layout-box-x box) 5))
+           (let ((x (+ (eikonal.typesetting:box-x box)
+                       eikonal.editor.base::+document-surface-inset+
+                       5))
                  (y (surface-click-y
                      pane
-                     (+ (eikonal.editor.base:document-layout-box-y box) 5))))
+                     (+ (surface-object-box-y layout box) 5))))
              (check "对象点击被 surface 消费"
                     (eikonal.editor.base:document-surface-click pane x y))
              (check "对象点击进入 INLINE-OBJECT-CLICK"
@@ -398,19 +412,17 @@
   (unwind-protect
        (let* ((pane (wait-for-surface frame))
               (layout (eikonal.editor.base:document-surface-layout pane))
-              (box (find-if
-                    (lambda (box)
-                      (eq (eikonal.editor.base:document-layout-box-kind box)
-                          :object))
-                    (eikonal.editor.base:document-layout-boxes layout))))
+              (box (surface-object-box layout)))
          (check "默认模式不认为对象可编辑"
                 (not (eikonal.editor.base:document-surface-object-editable-p
                       pane (eikonal.document:document-node-at document 1))))
          (when box
-           (let ((x (+ (eikonal.editor.base:document-layout-box-x box) 5))
+           (let ((x (+ (eikonal.typesetting:box-x box)
+                       eikonal.editor.base::+document-surface-inset+
+                       5))
                  (y (surface-click-y
                      pane
-                     (+ (eikonal.editor.base:document-layout-box-y box) 5))))
+                     (+ (surface-object-box-y layout box) 5))))
              (eikonal.editor.base:document-surface-click pane x y)
              (check "没有 :OBJECT.EDIT 时对象 click 不被调用"
                     (not (audit-surface-object-clicked object)))
@@ -436,8 +448,8 @@
        (let* ((pane (wait-for-surface frame))
               (layout (eikonal.editor.base:document-surface-layout pane)))
          (multiple-value-bind (x y ascent)
-             (eikonal.editor.base:document-layout-position-pixels
-              layout 0 2 pane)
+             (eikonal.editor.base::document-surface-caret-pixels
+              pane layout 0 2)
            (check "文本点击把光标放到 (0,2)"
                   (and (eikonal.editor.base:document-surface-click
                         pane x (surface-click-y pane (+ y (/ ascent 2))))
@@ -447,8 +459,8 @@
          (eikonal.editor.base:document-surface-set-caret pane (p 0 1))
          (eikonal.editor.base:document-surface-set-mark pane)
          (multiple-value-bind (x y ascent)
-             (eikonal.editor.base:document-layout-position-pixels
-              layout 0 4 pane)
+             (eikonal.editor.base::document-surface-caret-pixels
+              pane layout 0 4)
            (eikonal.editor.base:document-surface-click
             pane x (surface-click-y pane (+ y (/ ascent 2))) :shift t))
          (let ((selection (eikonal.editor.base:document-surface-selection pane)))

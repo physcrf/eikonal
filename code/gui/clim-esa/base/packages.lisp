@@ -213,7 +213,6 @@
    #:document-layout-position-at-pixel
    #:document-layout-position-pixels
    ;; Reusable document surface: one session + layout/caret/selection/scroll.
-   #:*document-surface-typeset-p*
    #:document-surface-pane
    #:document-surface-pane-of-frame
    #:document-surface-session
@@ -221,7 +220,6 @@
    #:current-view-state
    #:document-surface-document
    #:document-surface-editable-p
-   #:document-surface-typeset-p
    #:document-surface-layout
    #:document-surface-content-height
    #:document-surface-scroll-limit
