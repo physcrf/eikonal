@@ -91,7 +91,7 @@ T1–T9 完全不碰这条线；现状只有"懒解码 + FIFO(32) + 占位"。
 | --- | --- | --- | --- |
 | I1 | **已完成**（`eikonal.image` `f2f2108`）：懒加载 bitmaps、显式 `:format`、文件头 sniff、占位写原因；测试 25+16 项 | image.md §4 P0 | 已完成 |
 | I2 | **已完成**（`eikonal.image` `79caf42` + `eikonal.clim` `b1b99a1`）：16 位/浮点归一化、文件/像素上限（PNG/GIF/JPEG 头）、缓存字节预算 | image.md §4 P1 | 已完成 |
-| I3 | **部分完成**（`a7f61af`）：`width`/`max-width` 显示尺寸、`M-x insert-image`、alt 进 undo；后缀查看器与页宽自适应待做 | image.md §4 P2 | 剩余 0.5 轮 |
+| I3 | **已完成**（`a7f61af`、`70050e6`）：显示尺寸、`insert-image`、`image-open` 只读查看器、alt 进 undo；页宽自适应/预缩放缓存留到 P4 之前的实测再定 | image.md §4 P2 | 已完成 |
 | I4 | P3 SVG 后端：`rsvg-convert`、超时/上限、缓存键 | image.md §4 P3 | 1–2 轮 |
 | I5 | P4 体验：异步解码/缩略图、聊天图片相对路径、Markdown 图片对象化、剪贴板/拖放 | image.md §4 P4 | 2 轮 |
 | I6 | 远程 URL 抓取 | image.md §2 | 不做 |

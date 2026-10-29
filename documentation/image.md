@@ -12,9 +12,9 @@
 > **2026-10-30 复核**：P0/P1 已落地（`../eikonal.image` `f2f2108`、`79caf42`；
 > 通道归一化在 `../eikonal.clim` `b1b99a1`）：后端懒加载、显式 `:format`、文件头 sniff、
 > 失败原因；文件大小/像素数上限（PNG/GIF/JPEG 头解析）、缓存字节预算、
-> 16 位/浮点通道归一化。P2 部分完成（`a7f61af`）：`width`/`max-width` 显示尺寸、
-> `M-x insert-image`、alt 编辑进 document 事务；后缀查看器（`M-x image-open`）与
-> 页宽自适应、预缩放缓存仍未做。P3/P4（SVG 后端、异步/剪贴板）未做。
+> 16 位/浮点通道归一化。P2 完成（`a7f61af`、`70050e6`）：`width`/`max-width` 显示尺寸、
+> `M-x insert-image`、`M-x image-open` 只读查看器、alt 编辑进 document 事务；
+> 页宽自适应与预缩放缓存仍未做。P3/P4（SVG 后端、异步/剪贴板）未做。
 
 ## 1. 现状（2026-10-27）
 
