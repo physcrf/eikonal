@@ -86,6 +86,22 @@ block's whole height and OBJECT is the block node."
                        (%all-text-nodes (eikonal.document:document-nodes document)))))
     (and node (getf (eikonal.document:node-attributes node) :link))))
 
+(defun %annotation-boundaries (annotations index start end)
+  (let ((result (list start end)))
+    (dolist (annotation annotations (sort (remove-duplicates result) #'<))
+      (let* ((s-index (eikonal.document:document-position-index
+                       (eikonal.document:annotation-start annotation)))
+             (e-index (eikonal.document:document-position-index
+                       (eikonal.document:annotation-end annotation)))
+             (s-offset (eikonal.document:document-position-offset
+                        (eikonal.document:annotation-start annotation)))
+             (e-offset (eikonal.document:document-position-offset
+                        (eikonal.document:annotation-end annotation))))
+        (when (= s-index index)
+          (push (max start (min end s-offset)) result))
+        (when (= e-index index)
+          (push (max start (min end e-offset)) result))))))
+
 (defun %node-at (document index)
   (and (< index (eikonal.document:document-node-count document))
        (eikonal.document:document-node-at document index)))
@@ -106,10 +122,13 @@ block's whole height and OBJECT is the block node."
                          (end (eikonal.typesetting:text-box-end box))
                          (offsets (eikonal.typesetting:text-box-offsets box))
                          (style (eikonal.typesetting:text-box-style box))
-                         (ranges (if annotations
-                                     (loop for i from start below end
-                                           collect (cons i (1+ i)))
-                                     (list (cons start end)))))
+                         (boundaries
+                           (if annotations
+                               (%annotation-boundaries annotations index start end)
+                               (list start end)))
+                         (ranges (loop for (a b) on boundaries
+                                       while b
+                                       collect (cons a b))))
                     (dolist (range ranges)
                       (let* ((from (car range))
                              (to (cdr range))
