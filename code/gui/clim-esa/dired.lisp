@@ -1,0 +1,182 @@
+;;; dired 的界面层：只读 document session + 命令表 + frame。
+;;;
+;;; 显示用 document surface（不是 fundamental view）：光标移动、滚动、选区、
+;;; 搜索直接复用 surface；这里只加目录命令与"节点 → 条目"的映射。
+(cl:in-package #:eikonal.editor.base)
+
+(defvar *dired-by-document* (make-hash-table :test #'eq :weakness :key)
+  "document -> DIRED-DOCUMENT；命令靠它从当前 session 找条目表。")
+
+(defun dired-of-document (document)
+  (and document (gethash document *dired-by-document*)))
+
+(defun dired-current ()
+  "当前 session 的 DIRED-DOCUMENT；不在 dired 里给 NIL。"
+  (let* ((session (current-document-session))
+         (document (and session (base:session-document session))))
+    (dired-of-document document)))
+
+(defun dired-current-session ()
+  (current-document-session))
+
+(defun dired-current-entry ()
+  "光标所在节点对应的条目；标题/空行给 NIL。"
+  (let* ((dired (dired-current))
+         (session (dired-current-session))
+         (state (and session (base:session-view-state session)))
+         (caret (and state (base:view-state-caret state))))
+    (and dired caret
+         (dired-entry-at-node dired
+                              (eikonal.document:document-position-index caret)))))
+
+(base:define-mode dired-mode
+    (:description "Dired" :lighter "Dired")
+  nil)
+
+(defmethod base:mode-document-capabilities ((mode dired-mode))
+  (declare (ignore mode))
+  '(:document.read-only :selection :copy))
+
+(defun dired-session (document)
+  (base:make-document-session document :mode dired-mode :backend :tree
+                                        :read-only t))
+
+(defun %dired-refresh-frame-pane (frame)
+  (let ((pane (and frame (document-surface-pane-of-frame frame))))
+    (when pane
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+
+(defun open-dired (directory &key (sort-key :name) reverse)
+  "在独立 frame 里打开 DIRECTORY 的 dired 列表。"
+  (let* ((root (uiop:ensure-directory-pathname directory))
+         (dired (dired-build-document root :sort-key sort-key :reverse reverse))
+         (document (dired-document-document dired))
+         (session (dired-session document)))
+    (setf (gethash document *dired-by-document*) dired)
+    (open-document-session
+     session
+     :title (format nil "Dired ~a" (namestring root))
+     :command-table 'dired-table)))
+
+(defun dired-refresh (frame)
+  "重列当前目录，保留光标/滚动；返回新的 DIRED-DOCUMENT。"
+  (let* ((dired (dired-current)))
+    (when dired
+      (let* ((directory (dired-document-directory dired))
+             (fresh (dired-build-document directory))
+             (new-document (dired-document-document fresh)))
+        (setf (gethash new-document *dired-by-document*) fresh)
+        (remhash (dired-document-document dired) *dired-by-document*)
+        (refresh-read-only-document-session frame new-document)
+        (when frame (setf (eikonal.clim:frame-pretty-name frame)
+                          (format nil "Dired ~a" (namestring directory))))
+        fresh))))
+
+(defun dired-move-to-entry (frame delta)
+  "把光标移到当前条目往上/下 DELTA 条（越界夹住）。"
+  (let* ((dired (dired-current))
+         (session (dired-current-session))
+         (state (and session (base:session-view-state session))))
+    (when (and dired state)
+      (let* ((entries (dired-document-entries dired))
+             (count (length entries))
+             (header (dired-document-header-lines dired))
+             (caret (base:view-state-caret state))
+             (index (eikonal.document:document-position-index caret))
+             (current (if (>= index header)
+                          (floor (- index header) 2)
+                          -1))
+             (next (if (minusp current)
+                       0
+                       (max 0 (min (1- count) (+ current delta))))))
+        (when (plusp count)
+          (setf (base:view-state-caret state)
+                (eikonal.document:make-document-position
+                 (+ header (* 2 next)) 0))
+          (setf (base:view-state-selection state) nil)
+          (%dired-refresh-frame-pane frame))))))
+
+(eikonal.clim:define-command-table dired-table
+  :inherit-from (document-surface-table))
+
+(define-internal-command (com-dired-visit
+                          :name "Visit directory entry"
+                          :command-table dired-table)
+    ()
+  "打开光标处的目录（新 dired）或文件（主编辑区）。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (entry (dired-current-entry)))
+    (cond
+      ((null entry)
+       (eikonal.esclados.minibuffer:display-message "光标处没有目录条目。"))
+      ((eq :dir (dired-entry-kind entry))
+       (open-dired (dired-entry-path entry)))
+      (t
+       (let ((opened (ignore-errors (open-path (namestring (dired-entry-path entry))))))
+         (unless opened
+           (eikonal.esclados.minibuffer:display-message "打不开：~a"
+                                                        (dired-entry-name entry))))))
+    (when frame t)))
+
+(define-internal-command (com-dired-up
+                          :name "Go to parent directory"
+                          :command-table dired-table)
+    ()
+  "回到父目录的 dired。"
+  (let ((dired (dired-current)))
+    (when dired
+      (let* ((directory (dired-document-directory dired))
+             (parent (uiop:pathname-parent-directory-pathname directory)))
+        (open-dired parent)))))
+
+(define-internal-command (com-dired-refresh
+                          :name "Refresh dired"
+                          :command-table dired-table)
+    ()
+  "重新读目录，保留光标/滚动。"
+  (dired-refresh eikonal.clim:*application-frame*))
+
+(define-internal-command (com-dired-quit
+                          :name "Quit dired"
+                          :command-table dired-table)
+    ()
+  (eikonal.clim:frame-exit eikonal.clim:*application-frame*))
+
+(define-internal-command (com-dired-next
+                          :name "Next dired entry"
+                          :command-table dired-table)
+    ()
+  (dired-move-to-entry eikonal.clim:*application-frame* 1))
+
+(define-internal-command (com-dired-previous
+                          :name "Previous dired entry"
+                          :command-table dired-table)
+    ()
+  (dired-move-to-entry eikonal.clim:*application-frame* -1))
+
+(bind-key 'dired-table '(#\Return) 'com-dired-visit)
+(bind-key 'dired-table '(#\^) 'com-dired-up)
+(bind-key 'dired-table '(#\g) 'com-dired-refresh)
+(bind-key 'dired-table '(#\q) 'com-dired-quit)
+(bind-key 'dired-table '(#\n) 'com-dired-next)
+(bind-key 'dired-table '(#\p) 'com-dired-previous)
+(bind-key 'dired-table '(:down) 'com-dired-next)
+(bind-key 'dired-table '(:up) 'com-dired-previous)
+
+(define-user-command (dired
+                      :name "Open a directory in dired"
+                      :command-table global-table)
+    ()
+  "问一个目录，用 dired 打开。"
+  (let* ((default (namestring (uiop:getcwd)))
+         (input (eikonal.clim:accept 'string :prompt "Directory"
+                                     :default default)))
+    (when (and input (plusp (length input)))
+      (let ((directory (uiop:ensure-directory-pathname
+                        (uiop:parse-native-namestring input))))
+        (if (uiop:directory-exists-p directory)
+            (open-dired directory)
+            (eikonal.esclados.minibuffer:display-message "没有这个目录：~a"
+                                                         input))))))
+
+(bind-key 'global-table '((#\x :control) (#\d)) 'dired)

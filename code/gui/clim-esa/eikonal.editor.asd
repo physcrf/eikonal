@@ -45,6 +45,8 @@
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
+               ;; dired 的界面层（依赖 open-document-session 与只读 session）。
+               (:file "dired")
                ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
                ;; 后台 / 回合状态，见 ai-status-bar.lisp
                (:file "ai-status-bar")

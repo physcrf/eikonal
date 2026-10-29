@@ -78,7 +78,8 @@ if [ "$full" = 1 ]; then
     run_audit layout-incremental env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-layout-incremental.lisp
     run_audit layout-perf sbcl --non-interactive --load check-layout-perf.lisp
-    run_audit dired sbcl --non-interactive --load check-dired.lisp
+    run_audit dired env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-dired.lisp
     run_audit document-capabilities sbcl --non-interactive \
         --load check-document-capabilities.lisp
     run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp

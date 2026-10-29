@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — dired P0：可用的目录列表
+
+- `dired-mode` + `dired-table`：RET 打开目录/文件、`^` 父目录、`g` 重列（保留光标/
+  滚动）、`q` 退出、`n`/`p` 在条目间移动；`M-x dired` 与 `C-x d` 入口。
+- 列表用只读 document surface 显示，复用光标/滚动/选区/搜索。
+- `check-dired` 扩到 19 项（含离屏 frame、命令表绑定、刷新后节点数）。
+- P1（排序/详情/隐藏）与 P2（标记/文件操作）仍待做。
+
 ## 2026-10-31 — dired P0（前半）：文件系统层与 document 构造
 
 - 新文件 `code/gui/clim-esa/dired-ops.lisp`：UIOP 列目录（含 dotfiles）+

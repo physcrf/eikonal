@@ -8,6 +8,20 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(defun wait-for-dired-pane (frame)
+  (wait-until
+   (lambda ()
+     (let ((pane (eikonal.editor.base:document-surface-pane-of-frame frame)))
+       (and pane
+            (plusp (eikonal.editor.base:document-surface-content-height pane))))))
+  (eikonal.editor.base:document-surface-pane-of-frame frame))
+
 (defun write-file (path string)
   (ensure-directories-exist path)
   (with-open-file (out path :direction :output :if-exists :supersede
@@ -109,6 +123,51 @@
                                  (aref reverse 0)))
                        (string= "sub" (first names)))))
     (ignore-errors (uiop:delete-directory-tree root :validate t)))))
+
+;;; 命令表与 frame（需要 SDL 离屏）。
+(let ((table (eikonal.clim:find-command-table
+              'eikonal.editor.base::dired-table :errorp nil)))
+  (check "dired 命令表存在" (not (null table)))
+  (check "RET 绑到 visit"
+         (eq 'eikonal.editor.base::com-dired-visit
+             (first (eikonal.clim:lookup-keystroke-command-item
+                     '(#\Return) table))))
+  (check "n/p 绑到下一条/上一条"
+         (and (eq 'eikonal.editor.base::com-dired-next
+                  (first (eikonal.clim:lookup-keystroke-command-item
+                          '(#\n) table)))
+              (eq 'eikonal.editor.base::com-dired-previous
+                  (first (eikonal.clim:lookup-keystroke-command-item
+                          '(#\p) table))))))
+
+(let* ((root (merge-pathnames "eikonal-dired-ui/" (uiop:temporary-directory))))
+  (ignore-errors (uiop:delete-directory-tree root :validate t))
+  (ensure-directories-exist root)
+  (write-file (merge-pathnames "a.txt" root) "a")
+  (ensure-directories-exist (merge-pathnames "sub/" root))
+  (unwind-protect
+       (let* ((frame (eikonal.editor.base::open-dired root))
+              (pane (wait-for-dired-pane frame)))
+         (check "dired frame 打开并画出内容" (and frame pane))
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::com-dired-next)
+           (check "n 从标题移到第一条"
+                  (let ((caret (eikonal.editor.base:document-surface-caret pane)))
+                    (= 3 (eikonal.document:document-position-index caret))))
+           (eikonal.editor.base::com-dired-next)
+           (check "再按 n 到下一条"
+                  (let ((caret (eikonal.editor.base:document-surface-caret pane)))
+                    (= 5 (eikonal.document:document-position-index caret))))
+           (eikonal.editor.base::com-dired-refresh)
+           (let* ((session (eikonal.editor.base:document-surface-session pane))
+                  (document (and session
+                                 (eikonal.base:session-document session))))
+             (check "g 重列后仍是 2 条（节点数 6）"
+                    (and document
+                         (= 6 (eikonal.document:document-node-count document)))))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.3)
+    (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
 (unless (report-audit :label "检查") (uiop:quit 1))
 (format t "@@@ DIRED-OK~%")
