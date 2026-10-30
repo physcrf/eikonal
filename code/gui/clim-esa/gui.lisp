@@ -415,6 +415,10 @@ scroller，父级永远是 viewport。"
    (main-surface-original-buffer :accessor frame-main-surface-original-buffer
                                   :initform nil)
    ;; surface 分窗出的额外窗格；它们共享主 session，回 line view 时一起摘掉。
+   ;; T8b-2a：line view 现在是**同一块 surface 换只读 session**，这里记原 session 与状态。
+   (main-surface-line-view-p :accessor frame-main-surface-line-view-p :initform nil)
+   (main-surface-original-session :accessor frame-main-surface-original-session
+                                  :initform nil)
    (main-surface-extra-panes :accessor frame-main-surface-extra-panes
                               :initform nil)
    ;; 左侧聊天面板（见 chat.lisp）：面板正在显示哪个会话，以及它那两个窗格。
@@ -1091,6 +1095,19 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
            (let ((pane (frame:present-window frame)))
              (command-table
               (eikonal.view (eikonal.clim:stream-default-view pane))))))
+      ;; 主窗格已经是 document surface（T8b-2a）：按键表按**这块窗格的 session** 选，
+      ;; 不再去问它背后那块早已不在 scroller 里的 text-pane 的视图。
+      ((and (eikonal.editor.base::main-surface-current-pane frame)
+            (eikonal.editor.base:document-surface-session
+             (eikonal.editor.base::main-surface-current-pane frame)))
+       (or (ignore-errors
+             (eikonal.editor.base::document-editor-command-table-override frame))
+           (if (eikonal.editor.base:document-surface-editable-p
+                (eikonal.editor.base::main-surface-current-pane frame))
+               (eikonal.clim:find-command-table
+                'eikonal.editor.base::main-document-surface-table)
+               (eikonal.clim:find-command-table
+                'eikonal.editor.base::document-surface-table))))
       ((frame-chat-transcript-active frame)
        ;; 焦点在输出面板上、但没有 surface（理论上不再发生）：退回当前窗格的表，
        ;; 至少不会把按键交给一张已经不存在的命令表。

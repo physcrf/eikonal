@@ -182,8 +182,29 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
                            (frame:windows frame)))))
     (when (null pane)
       (return-from show-buffer nil))
-    ;; 当前窗格是 document surface 时先回 line view：换缓冲区的 ATTACH-VIEW 只认
-    ;; text-pane；surface 的 session 属于那块缓冲区，切走前把光标写回。
+    ;; 当前窗格是 document surface（主编辑区已经 surface 化）时：不换窗格，换 session ——
+    ;; 只读缓冲区（帮助/包列表/dired）用只读 session，其余用可编辑 session。
+    ;; 已经在 line view 时再 show 同一个缓冲区：留在 line view（auto 关掉之后用户
+    ;; 明确要求「就在源码里看」），不要因为一次 show 又切回可编辑。
+    (when (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
+               (let ((line-session
+                       (ignore-errors
+                         (eikonal.editor.base:document-surface-session
+                          (eikonal.editor.base::frame-main-surface-pane frame)))))
+                 (and line-session
+                      (eq (eikonal.base:session-document line-session) buffer))))
+      (note-buffer-shown buffer frame)
+      (return-from show-buffer buffer))
+    (when (and (typep pane 'document-surface-pane)
+               (eq pane (eikonal.editor.base::main-surface-current-pane frame)))
+      (let ((session (eikonal.editor.base::main-surface-show-buffer frame buffer)))
+        (when session
+          (note-buffer-shown buffer frame)
+          (when refresh
+            (refresh-chat-panel frame))
+          (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          (return-from show-buffer buffer))))
+    ;; 其他 surface（document 窗口等）还是先回 line view：视图路径只认 text-pane。
     (when (typep pane 'document-surface-pane)
       (return-main-document-surface frame :keep-auto t)
       (setf pane (editor-window frame))

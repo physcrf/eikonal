@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8b-2a：line view 改成「同一块 surface 换只读 session」
+
+- `Esc` / `C-c C-r` 不再换回 text-pane，也不再复制只读源码缓冲区：把主窗格的 session
+  换成同一份 document 的只读 session；`C-x C-v` 换回；
+- `show-buffer` 在主窗格是 surface 时换 session（只读缓冲区用只读 session）；
+- 命令表按主窗格 session 选（可编辑 `main-document-surface-table` / 只读
+  `document-surface-table`）；
+- `check-main-surface` 改写为 77 项；`check-window-switch`/`check-buffer-switch`/
+  `check-help`/`check-dired`/`check-isearch` 全绿。
+
 ## 2026-10-30 — K6：surface 上的撤销/重做
 
 - `com-undo` / `com-redo` 先问 `current-document-session`：在 document surface 上

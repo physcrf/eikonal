@@ -473,6 +473,23 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 | **T8b-2c** | 聊天输入框改成可编辑 surface（text-mode session） | `check-ime` / `check-chat` / 发送/历史全绿 |
 | **T8d** | 删 `view/fundamental`、`display-lines`、`make-view-for-buffer`、`attach-view` 的 view 路径 | `make audit` 全绿；净删 ≈ 2000 行 |
 
+## T8b-2a：line view = 同一块 surface 换只读 session（2026-10-30，已完成）
+
+- `return-main-document-surface`（Esc / `C-c C-r`）不再创建 text-pane、不再复制
+  「只读源码」镜像缓冲区：它把**当前 surface 的 session** 换成同一份 document 的只读
+  session，原来的 session 记在 `main-surface-original-session`；
+- `open-main-document-surface`（`C-x C-v`）就是换回原来的 session；
+- 新增 `main-surface-show-buffer`：`show-buffer` 在主窗格是 surface 时**换 session**
+  ——只读缓冲区（帮助/包列表/dired）用只读 session，其余用可编辑 session；
+- `gui.lisp` 的命令表选择优先按「主窗格的 session」：可编辑 → `main-document-surface-table`，
+  只读 → `document-surface-table`（不再去问已经不在 scroller 里的 text-pane 的视图）；
+- line view 状态下再 `show-buffer` 同一个缓冲区仍留在 line view（auto 关掉之后用户
+  明确要求停在源码里）。
+
+`check-main-surface` 相应改写（77 项全绿）：line view 的断言从「text-pane + 源码镜像
+缓冲区」改成「同一块 surface + 只读 session + 原 document」；`check-window-switch`
+45/0、`check-buffer-switch` 36/0、`check-help` 65/0、`check-dired` 38/0。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

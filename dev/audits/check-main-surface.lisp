@@ -430,17 +430,21 @@
                              "helloXhello main")
                     (format nil "~s" (eikonal.base:buffer-text buffer)))
              (eikonal.editor.base::return-main-document-surface frame)
-             (check "主 frame 回 line view"
-                    (typep (eikonal.editor.base::editor-window frame)
-                           'eikonal.editor.base:text-pane))
-             (check "回 line view 后 point 同步"
-                    (= (eikonal.cluffer:cursor-position
-                        (eikonal.text.editing:point buffer))
-                       11))
-             (check "回 line view 后命令表恢复"
-                    (eq (eikonal.clim:frame-command-table frame) old-table))
-             (check "回 line view 后主 surface 槽清空"
-                    (null (eikonal.editor.base::frame-main-surface-pane frame)))
+             (check "主 frame 回 line view（同一块 surface 换只读 session）"
+                    (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
+                         (typep (eikonal.editor.base::frame-main-surface-pane frame)
+                                'eikonal.editor.base:document-surface-pane)))
+             (check "回 line view 后光标从头开始"
+                    (zerop (eikonal.document:document-position-offset
+                            (eikonal.editor.base:document-surface-caret
+                             (eikonal.editor.base::frame-main-surface-pane frame)))))
+             (check "回 line view 后命令表是只读表面表"
+                    (eq (eikonal.esclados.frame:find-applicable-command-table frame)
+                        (eikonal.clim:find-command-table
+                         'eikonal.editor.base::document-surface-table)))
+             (check "回 line view 后主 surface 槽仍指着那块窗格"
+                    (typep (eikonal.editor.base::frame-main-surface-pane frame)
+                           'eikonal.editor.base:document-surface-pane))
              (check "回 line view 后分窗 surface 清掉"
                     (and (null (eikonal.editor.base::frame-main-surface-extra-panes
                                 frame))
@@ -449,8 +453,7 @@
                     (not (eikonal.editor.base::frame-main-surface-auto-p frame)))
              (eikonal.editor.base::show-buffer buffer frame)
              (check "auto 关闭后 show-buffer 留在 line view"
-                    (typep (eikonal.editor.base::editor-window frame)
-                           'eikonal.editor.base:text-pane))
+                    (eikonal.editor.base::frame-main-surface-line-view-p frame))
              ;; 没文件但名字普通的用户缓冲区也默认走 surface。
              (setf (eikonal.esclados.utils:name buffer) "notes"
                    (eikonal.editor.base::frame-main-surface-auto-p frame) t)
@@ -459,9 +462,14 @@
                     (not (null (eikonal.editor.base::frame-main-surface-pane
                                 frame))))
              (eikonal.editor.base::return-main-document-surface frame)
-             (check "内存缓冲区回 line view"
-                    (typep (eikonal.editor.base::editor-window frame)
-                           'eikonal.editor.base:text-pane))
+             (check "内存缓冲区回 line view（同一块 surface 换只读 session）"
+                    (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
+                         (let ((session
+                                 (eikonal.editor.base:document-surface-session
+                                  (eikonal.editor.base::frame-main-surface-pane
+                                   frame))))
+                           (and session
+                                (eikonal.base:session-read-only-p session)))))
              ;; 额外 surface 上按 C-M-1：提升它、摘掉主 surface。
              (let* ((again (eikonal.editor.base::open-main-document-surface frame))
                     (second (eikonal.editor.base::split-window-in-frame
@@ -476,8 +484,12 @@
                       (= (length (eikonal.esclados.frame:windows frame)) 1))
                (eikonal.editor.base::return-main-document-surface frame)
                (check "提升后的 surface 能回 line view"
-                      (typep (eikonal.editor.base::editor-window frame)
-                             'eikonal.editor.base:text-pane))))))
+                      (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
+                           (plusp (eikonal.document:document-node-count
+                                   (eikonal.base:session-document
+                                    (eikonal.editor.base:document-surface-session
+                                     (eikonal.editor.base::frame-main-surface-pane
+                                      frame)))))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))))
@@ -513,27 +525,31 @@
                (check "打开的 .txt 正文进了 surface"
                       (string= (eikonal.base:buffer-text buffer)
                                (format nil "from file~%")))))
-           (let ((source (eikonal.editor.base::return-main-document-surface frame)))
-             (check "打开文件后 Esc 能回 line view"
-                    (typep (eikonal.editor.base::editor-window frame)
-                           'eikonal.editor.base:text-pane))
-             (check "文件 buffer 的 line view 是只读源码"
-                    (and source (eikonal.base:buffer-read-only-p source))
-                    (format nil "source=~s" source))
-             (check "只读源码带“只读源码”名字"
-                    (search "只读源码"
-                            (eikonal.esclados.utils:name source)))
-             (check "只读源码正文与文件一致"
-                    (string= (eikonal.base:buffer-text source)
+           (let* ((source (eikonal.editor.base::return-main-document-surface frame))
+                  (line-session
+                    (eikonal.editor.base:document-surface-session
+                     (eikonal.editor.base::frame-main-surface-pane frame))))
+             (check "打开文件后 Esc 能回 line view（同一块 surface 换只读 session）"
+                    (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
+                         (typep (eikonal.editor.base::frame-main-surface-pane frame)
+                                'eikonal.editor.base:document-surface-pane)))
+             (check "line view 的 session 是只读的"
+                    (and line-session
+                         (eikonal.base:session-read-only-p line-session)))
+             (check "line view 显示的就是原缓冲区（不再复制源码镜像）"
+                    (and line-session
+                         (eq (eikonal.base:session-document line-session) source)))
+             (check "line view 正文与文件一致"
+                    (string= (eikonal.document:document-plain-text
+                              (eikonal.base:session-document line-session))
                              (format nil "from file~%")))
              ;; 从源码缓冲区切回 surface：应恢复原 buffer。
-             (let ((surface (eikonal.editor.base::open-main-document-surface frame)))
-               (check "从只读源码能切回 surface" (not (null surface)))
-               (when surface
-                 (let ((buffer (eikonal.editor.base::buffer-of-pane surface)))
-                   (check "切回的是原 buffer，不是源码缓冲"
-                          (not (eq buffer source))
-                          (format nil "buffer=~s" buffer))))))))
+             (let ((session (eikonal.editor.base::open-main-document-surface frame)))
+               (check "从 line view 能切回 surface" (not (null session)))
+               (when session
+                 (check "切回的是可编辑 session、同一个缓冲区"
+                        (and (not (eikonal.base:session-read-only-p session))
+                             (eq (eikonal.base:session-document session) source))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))
@@ -568,13 +584,15 @@
                   (eikonal.base:session-view-state session))
                  120)
            (eikonal.editor.base::return-main-document-surface frame)
-           (let ((scroll
-                   (ignore-errors
-                     (eikonal.editor.fundamental-view::pane-scroll-y
-                      (eikonal.editor.base::editor-window frame)))))
-             (check "surface 滚动带回 line view"
-                    (and scroll (plusp scroll))
-                    (format nil "~s" scroll)))))
+           (let* ((pane (eikonal.editor.base::frame-main-surface-pane frame))
+                  (line-session
+                    (and pane (eikonal.editor.base:document-surface-session pane))))
+             (check "line view 换 session 后滚动从头开始"
+                    (and line-session
+                         (eikonal.base:session-read-only-p line-session)
+                         (zerop (or (eikonal.base:view-state-scroll
+                                     (eikonal.base:session-view-state line-session))
+                                    0)))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))))
@@ -649,37 +667,27 @@
                     (format nil "~s" saved-text)))
            (let ((document (eikonal.base:session-document session)))
              (eikonal.editor.base::return-main-document-surface frame)
-             (check ".eikon 主窗格回 line view 后恢复原窗格"
-                    (typep (eikonal.editor.base::editor-window frame)
-                           'eikonal.editor.base:text-pane))
-             (let ((fallback
-                     (eikonal.editor.base::buffer-of-pane
-                      (eikonal.editor.base::editor-window frame))))
-               (check ".eikon 回 line view 有源码缓冲区"
-                      (not (null fallback)))
-               (check ".eikon 源码缓冲区只读"
-                      (and fallback (eikonal.base:buffer-read-only-p fallback)))
-               (check ".eikon 源码缓冲区内容是最新页面"
-                      (and fallback
-                           (let ((parsed (eikonal.base:mode-parse-document
-                                          (eikonal.base:find-mode "eikon-mode")
-                                          (eikonal.base:buffer-text fallback))))
-                             (search "helloX eikon"
-                                     (eikonal.document:document-plain-text
-                                      parsed))))
-                      (and fallback (format nil "~s" (eikonal.base:buffer-text fallback))))
-               (check ".eikon 源码缓冲区记在 frame 上"
-                      (eq fallback
-                          (eikonal.editor.base::frame-main-surface-fallback-buffer
-                           frame)))
-               ;; 再从源码缓冲区切回同一棵树。
+             (let* ((pane (eikonal.editor.base::frame-main-surface-pane frame))
+                    (line-session
+                      (and pane (eikonal.editor.base:document-surface-session pane))))
+               (check ".eikon 主窗格回 line view 后仍是 surface"
+                      (typep pane 'eikonal.editor.base:document-surface-pane))
+               (check ".eikon line view 是只读 session，显示同一棵 tree document"
+                      (and line-session
+                           (eikonal.base:session-read-only-p line-session)
+                           (eq (eikonal.base:session-document line-session) document)))
+               (check ".eikon line view 内容是最新页面"
+                      (and line-session
+                           (search "helloX eikon"
+                                   (eikonal.document:document-plain-text
+                                    (eikonal.base:session-document line-session)))))
+               ;; 再从 line view 切回同一棵树。
                (let ((again (eikonal.editor.base::open-main-document-surface frame)))
-                 (check ".eikon 从源码缓冲区能切回 surface"
-                        (typep again 'eikonal.editor.base:document-surface-pane))
+                 (check ".eikon 从 line view 能切回 surface"
+                        (not (null again)))
                  (check ".eikon 切回的是同一棵 tree document"
-                        (eq (eikonal.base:session-document
-                             (eikonal.editor.base:document-surface-session again))
-                            document))
+                        (and again
+                             (eq (eikonal.base:session-document again) document)))
                  (eikonal.editor.base::return-main-document-surface frame))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
