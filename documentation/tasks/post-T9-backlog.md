@@ -155,7 +155,7 @@ T1–T9 完全不碰这条线；现状只有"懒解码 + FIFO(32) + 占位"。
 | [status.md](../status.md) | 能力矩阵与已知缺口（唯一事实源） |
 | [tasks/README.md](README.md) §8 | 显式排除清单 |
 | [迁移期规划（归档）](../archive/2026-10-document-migration.md) §3.4/§3.7/§3.8/§8 | 断行、门禁、盒互操作、未决问题 |
-| [tasks/T5b](T5b-surface-consumers.md)–[T9b](T9b-pagination-blocks.md) | 各任务的「已知坑」「已知边界」 |
+| [迁移期任务（归档）](../archive/2026-10-document-migration.md) T5b–T9b | 各任务的「已知坑」「已知边界」 |
 | [image.md](../image.md) | 图片 P0–P4 |
 | [dired.md](../dired.md) | dired P0–P3 |
 | [command-layer.md](../command-layer.md)、[mode-system.md](../mode-system.md)、[package-system.md](../package-system.md)、[architecture.md](../architecture.md) | 包/命令/模式侧的未做项 |
