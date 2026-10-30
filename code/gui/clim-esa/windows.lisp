@@ -736,36 +736,16 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
 现有窗格一律不动，只**添兄弟**：同方向就往现有 rack 里加一个分组；换方向就造一个新的
 外层 rack，把整个现有 rack 装进去。（这不是因为「搬动过的窗格不能重绘」——那个结论来自
 量错坐标系；真正要紧的是每块文本窗格的父级必须是 scroller，见 MAKE-WINDOW。）"
-  (when (or (typep window 'document-surface-pane)
-            (and (typep window 'text-pane)
-                 (frame-main-surface-pane frame)))
-    (return-from split-window-in-frame
-      (split-surface-window frame
-                            (or (and (typep window 'document-surface-pane) window)
-                                (frame-main-surface-pane frame))
-                            direction)))
-  (let* ((buffer (or (window-buffer window) (make-new-buffer frame)))
-         (rack (frame-split-rack frame))
-         (vertical (eq direction :vertical)))
-    (multiple-value-bind (group pane)
-        (make-window frame buffer vertical)
-      (if (eq (rack-direction rack) direction)
-          ;; 同方向：新分组直接成为现有 rack 的兄弟
-          (eikonal.clim:sheet-adopt-child rack group)
-          ;; 换方向：新的外层 rack 把整个现有 rack 装进去。**必须用 REPLACE-CHILD** ✓：
-          ;; 直接 disown + adopt 会把外层 rack 排到父的孩子列表末尾 ✗，于是整块文本区
-          ;; 被摆到 info / minibuffer 下面（见 REPLACE-CHILD 的注释）。
-          (let ((outer (eikonal.clim:make-pane (if vertical 'vrack-pane 'hrack-pane)))
-                (parent (eikonal.clim:sheet-parent rack)))
-            (replace-child parent rack outer)
-            (eikonal.clim:sheet-adopt-child outer rack)
-            (eikonal.clim:sheet-adopt-child outer group)
-            (setf (frame-split-rack frame) outer)))
-      ;; 接进树之后才 attach view（ATTACH-VIEW 要 (eikonal.clim:PANE-FRAME pane)）
-      ;; 新窗格显示的是当前那个缓冲区，视图也按它的模式建（见 MAKE-VIEW-FOR-BUFFER）
-      (attach-view pane (make-view-for-buffer buffer))
-      (layout-after-change frame)
-      pane)))
+  ;; T8d-2：分窗只支持 surface。主窗格现在从开窗起就是 surface；路过 text-pane 的调用
+  ;; （比如审计手里的旧窗格引用）也归到主 surface 上。
+  (let ((target (cond ((typep window 'document-surface-pane) window)
+                      ((frame-main-surface-pane frame))
+                      (t nil))))
+    (if target
+        (split-surface-window frame target direction)
+        (progn
+          (mini:display-message "这块窗格不能分窗（只支持 document surface）")
+          nil))))
 
 (defun window-group-of (frame window)
   "WINDOW 所属的那个**分组**。
