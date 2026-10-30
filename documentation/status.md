@@ -43,7 +43,7 @@
 
 ```sh
 make check                              # style + typesetting 测试 + 闭包：结构 + 构建
-make audit                              # 另跑 82 个 headless 审计（85 个 check 脚本）
+make audit                              # 另跑 83 个 headless 审计（85 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
@@ -139,28 +139,31 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   `C-x C-v` / `Esc` / `C-c C-r` 的 fallback。剩余细节是少数全局命令的 surface 版本、
   真实物理输入法回归和主编辑区/独立 surface 窗口之间的窗口位置同步。
 - Phase A–F 已接通；Phase G 是可选面板统一，主题、帮助、包列表、聊天 document
-  视图已迁移。主聊天面板的 surface **默认开**（T5c 已修好 viewport 换孩子/尺寸/跟底，
-  `check-chat-surface` 离屏验证）；T8 只剩删除旧自绘视图与其命令。
+  视图已迁移。主聊天面板的 surface **从第一帧就是**（T8c-3③：旧自绘窗格连同
+  2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 18 项）。
+  剩余的 `view/fundamental` 消费者是聊天输入框与主窗格初始文本窗格。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
   绘制；但**布局**仍按 Cluffer 行，不是 document 节点布局（这是最后一层）。
-- 主聊天 surface 的 viewport/尺寸/跟底未修：旧窗格会留在 scroller 的 viewport 里与
-  surface 重叠，surface 尺寸随内容增长、滚动被夹成 0。自动切换因此默认关闭，见 T5c。
+- 主聊天 surface 的 viewport/尺寸/跟底问题随旧窗格删除而消失（不再是「两块窗格
+  抢 viewport」）；`check-chat-surface`/`check-window-switch` 覆盖。
 - Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。
   表头/分隔行和最后一列明确拒绝，失败不改源码、不留空撤销步；结构编辑只重写被碰到
   的源码 span。
 - 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
   text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
 - 直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
-- 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。K1a、K1b-1、
-  K1b-2a/2b 已落地：只读 `formula-node` 树、文本位置 ↔ 子式路径、节点替换原语、
-  `with-formula-edit` 提交换节点、编辑状态按节点下标在 undo/redo 后重新解析
-  （`check-formula-nodes` 37 项）。正文仍是原地重排（值式编辑在 K1b-2c），
-  `document-object-edit` 仍是非 surface 与无 `:inline.object` 模式的回落。
-- 公式修改已经作为 object edit 进 document 事务/撤销，但公式节点本身不变（普通缓冲区
-  里仍是一个原子 item），不是节点写路径；跨行/块级布局也还是 Cluffer 行。这是“直接
-  编辑”的下一层。
+- 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
+  K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
+  K1b-2a/2b（`with-formula-edit` 提交换节点、编辑状态按节点下标重新解析）、
+  **K1b-2c（值式提交）**、K1c-1（断点单元 + 增量排版）、K1c-2a（对象自带行内盒）、
+  K1c-2b 第 1 步（core 盒打包原语 + API 导出）。
+  `document-object-edit` 现在只剩「没有 session 的预览/测试」这一条回落；K1d 要把
+  它收成只服务于缺包对象，K1c-2b 第 2 步（公式子式出盒）仍未做。
+- 公式修改在 document surface 上走**节点写路径**（换节点的事务、document undo）；
+  在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/块级布局仍按
+  Cluffer 行，这是“直接编辑”的下一层。
 - 链接打开已统一到 `open-link`：surface/聊天只读点击打开、可编辑用 `C-c C-o`；
   默认复制，`*open-link-function*` 可配外部打开。`link-object` 可插入/编辑（eikon），
   颜色走 `link` face，`M-n`/`M-p` 导航，每窗后退/前进历史（`link-back`/`link-forward`）。
@@ -227,9 +230,12 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 验收见 [archive/remaining-work.md](archive/remaining-work.md)、
 [releases/0.1.0.md](releases/0.1.0.md)、[releases/0.1.1.md](releases/0.1.1.md)。
 
-2026-10-30 发布就绪复核：`make check` / `make audit`（80）/ `make packages` /
-`make workspace` / `./dev/build-package-archive.sh` 全部通过；0.1.9 只差版本号/标签
-与 T8 的两处旧栈删除。
+2026-10-31 复核（0.2.0 主线）：`make check`、`make audit`（83 个审计）全绿；
+审计门禁改成**同时看退出码与输出**（`@@@ 失败` / `失败数 = N`），并新增
+`check-audit-contract` 保证每个脚本都有失败退出路径——不再有「红着但全绿」。
+0.1.9 的两处旧栈：聊天旧自绘窗格已删（T8c，约 2704 行）；`view/fundamental`
+仍被「聊天输入框 + 主窗格初始文本窗格」占用（T8b-2c 试过一版，因帮助页布局/
+前缀键回归回退，见 tasks/T8-remove-legacy.md）。
 
 当前主线是 [document-first-plan.md](archive/2026-10-document-migration.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5c、T9a、T9b 已完成。
