@@ -688,6 +688,34 @@ delta epsilon"))
     (close-frame frame)
     (sleep 0.3)))
 
+;;; ---------------------------------------------------------------------------
+;;; surface 上的 C-_ / C-?（K6）：撤销走 session 的 document 历史
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame))
+         (eikonal.base:session-edit
+          session :insert-text
+          :range (eikonal.document:make-document-range (p 0 0) (p 0 0))
+          :nodes "X")
+         (check "surface 编辑后正文有 X"
+                (string= (eikonal.base:buffer-text buffer) "Xabc"))
+         (eikonal.editor.base::com-undo)
+         (check "surface 上 C-_ 撤销了这次编辑"
+                (string= (eikonal.base:buffer-text buffer) "abc")
+                (eikonal.base:buffer-text buffer))
+         (eikonal.editor.base::com-redo)
+         (check "surface 上 C-? 重做了这次编辑"
+                (string= (eikonal.base:buffer-text buffer) "Xabc")
+                (eikonal.base:buffer-text buffer)))
+    (close-frame frame)
+    (sleep 0.3)))
+
 (report-audit :label "document surface 检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-SURFACE-OK~%") (uiop:quit 0))

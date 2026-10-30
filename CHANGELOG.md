@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K6：surface 上的撤销/重做
+
+- `com-undo` / `com-redo` 先问 `current-document-session`：在 document surface 上
+  走 session 自己的 document 历史（与编辑区同一套事务），不再去读 `current-buffer`
+  （surface 没有 buffer，原来按 C-_ 什么也不会发生）；
+- 线视图/编辑区路径不变（`view-document-session` 对文本窗格返回 NIL）；
+- `check-document-surface` 73 → 76 项；`check-undo` 63/0。
+
 ## 2026-10-30 — T8b-2 底座：`document-surface-set-session`
 
 - 新增 `document-surface-set-session (pane session &key caret scroll)`：同一块 surface

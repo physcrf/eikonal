@@ -11,6 +11,16 @@
 (cl:in-package #:eikonal.editor.base)
 
 (eikonal.editor.base:define-internal-command (com-undo :name "Undo" :command-table global-table) ()
+  (let ((session (ignore-errors (current-document-session))))
+    (cond
+      ;; surface 上执行：撤销走 session 自己的 document 历史（与编辑区同一套事务）。
+      (session
+       (unless (base:session-undo session)
+         (mini:display-message "没有可撤销的改动")))
+      (t
+       (com-undo-buffer)))))
+
+(defun com-undo-buffer ()
   (let* ((buffer (current-buffer))
          (object (and buffer (item-at-point buffer))))
     ;; The document history is the canonical one: formula edits are recorded
@@ -27,6 +37,15 @@
       (t (mini:display-message "没有可撤销的改动")))))
 
 (eikonal.editor.base:define-internal-command (com-redo :name "Redo" :command-table global-table) ()
+  (let ((session (ignore-errors (current-document-session))))
+    (cond
+      (session
+       (unless (base:session-redo session)
+         (mini:display-message "没有可重做的改动")))
+      (t
+       (com-redo-buffer)))))
+
+(defun com-redo-buffer ()
   (let* ((buffer (current-buffer))
          (object (and buffer (item-at-point buffer))))
     (cond
