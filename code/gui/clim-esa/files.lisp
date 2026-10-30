@@ -353,7 +353,8 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
           object))))
 
 (defun open-path (input)
-  "按用户敲的路径 INPUT 打开一条路径：目录开成锚点标签页、文件把正文读进来。
+  "按用户敲的路径 INPUT 打开一条路径：目录进 dired（dired 未加载时退回目录锚点
+标签页）、文件把正文读进来。
 
 已经开着就切过去。返回那个对象；路径不存在、或者读不出来就给 NIL。
 
@@ -380,6 +381,12 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
           (error (condition)
             (mini:display-message "打不开 ~a：~a" (namestring path) condition)
             nil))))
+    ;; 目录进 dired（设计见 documentation/dired.md）：dired 未加载时保留旧的目录
+    ;; 锚点标签页路径。
+    (when (base:directory-pathname-p path)
+      (let ((open (and (fboundp 'open-dired) (symbol-function 'open-dired))))
+        (when open
+          (return-from open-path (funcall open path)))))
     (let* ((kind (if (base:directory-pathname-p path) :directory :file))
            (object (base:make-object path :kind kind))
            (buffer (or (find-buffer-for-object object)
@@ -417,7 +424,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
   (com-open-object))
 
 (eikonal.editor.base:define-internal-command (com-find-file :name "Find file" :command-table global-table) ()
-  "问一条路径，把文件读进来（C-x C-f）。目录也收 —— 它就开成锚点标签页。"
+  "问一条路径，把文件读进来（C-x C-f）。目录也收 —— 进 dired。"
   (let* ((frame eikonal.clim:*application-frame*)
          (path (read-path-argument frame "Find file: ")))
     (if path

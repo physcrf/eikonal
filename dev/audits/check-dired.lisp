@@ -305,6 +305,25 @@
     (sleep 0.3)
     (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
+(let* ((root (merge-pathnames "eikonal-dired-open/" (uiop:temporary-directory)))
+       (frame nil))
+  (ignore-errors (uiop:delete-directory-tree root :validate t))
+  (ensure-directories-exist root)
+  (unwind-protect
+       (progn
+         (setf frame (eikonal.editor.base::open-path (namestring root)))
+         (check "open-path 对目录开 dired"
+                (let* ((session (and frame
+                                     (eikonal.editor.base:document-editor-session
+                                      frame)))
+                       (document (and session
+                                      (eikonal.base:session-document session))))
+                  (and document
+                       (eikonal.editor.base::dired-of-document document)))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.3)
+    (ignore-errors (uiop:delete-directory-tree root :validate t))))
+
 (unless (report-audit :label "检查") (uiop:quit 1))
 (format t "@@@ DIRED-OK~%")
 (finish-output)
