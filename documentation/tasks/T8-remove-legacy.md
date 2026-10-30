@@ -442,6 +442,37 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 
 净删约 **2500 行**。`make check` 通过。
 
+## T8b-2 可行性（2026-10-30）：只剩「surface 化」一条路，底座已就位
+
+删掉聊天旧窗格之后，`view/fundamental`（2009 行）剩下的消费者只有一类：
+**`make-view-for-buffer`**（把缓冲区挂到文本窗格上）。逐个看：
+
+| 调用点 | 现在显示什么 | 要变成 |
+| --- | --- | --- |
+| `main-surface.lisp` 的 `Esc` / `C-c C-r` | 只读源码 line view（text-pane + fundamental view） | **同一块 surface 换 session** |
+| `show-buffer` / `buffer-switch` / `mode.lisp` | 帮助、包列表、dired 等缓冲区 | 只读 surface + buffer session |
+| `chat.lisp` 的聊天输入框 | 可编辑 text-pane | 可编辑 surface + text-mode session |
+| `gui.lisp` 建主窗格 | 编辑器文本窗格 | 主编辑区本来就是 surface（文件），只差内存缓冲区 |
+
+结论：**没有第二条捷径** —— 给 text-pane 写个「最小只读视图」能替掉 line view 与只读面板，
+但聊天输入框仍然要一个可编辑视图，`view/fundamental` 删不掉。唯一的终点是
+「所有编辑/显示面都是 document surface，line view 只是同一块窗格换一个只读 session」。
+
+### 本轮就位的底座：`DOCUMENT-SURFACE-SET-SESSION`
+
+`(document-surface-set-session pane session &key caret scroll)`：换 session、丢版面缓存、
+恢复光标/滚动、重画。审计 `check-document-surface` 73 项里有 5 项验它（换过去、document
+跟着换、光标按参数恢复、版面重新量出、换回来）。
+
+### 分步
+
+| 步 | 内容 | 验收 |
+| --- | --- | --- |
+| **T8b-2a** | 主窗格 line view 改成「同一块 surface 换 session」；`open-main-document-surface` 反向换回；不再创建/替换 text-pane | `check-main-surface` 改写成 surface 断言后全绿 |
+| **T8b-2b** | `show-buffer` 对只读缓冲区装只读 surface（帮助/包列表/dired） | `check-help` / `check-dired` / `check-window-switch` 全绿 |
+| **T8b-2c** | 聊天输入框改成可编辑 surface（text-mode session） | `check-ime` / `check-chat` / 发送/历史全绿 |
+| **T8d** | 删 `view/fundamental`、`display-lines`、`make-view-for-buffer`、`attach-view` 的 view 路径 | `make audit` 全绿；净删 ≈ 2000 行 |
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

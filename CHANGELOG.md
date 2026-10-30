@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8b-2 底座：`document-surface-set-session`
+
+- 新增 `document-surface-set-session (pane session &key caret scroll)`：同一块 surface
+  窗格换 session（丢版面缓存、恢复光标/滚动、重画），给「line view = 同一块窗格换只读
+  session」用；
+- `check-document-surface` 68 → 73 项；
+- 文档：T8 里写清 T8b-2 的可行性结论（只剩 surface 化一条路）与 a/b/c/d 分步。
+
 ## 2026-10-30 — T8c-3③：删掉聊天旧自绘窗格（约 2704 行）
 
 - 删 `chat-transcript-view.lisp` + `chat-transcript-caret.lisp`（约 2704 行）与 asd 组件；

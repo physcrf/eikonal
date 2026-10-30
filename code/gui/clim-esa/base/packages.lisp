@@ -217,6 +217,7 @@
    #:document-surface-pane
    #:document-surface-pane-of-frame
    #:document-surface-session
+   #:document-surface-set-session
    #:current-document-session
    #:current-view-state
    #:document-surface-document

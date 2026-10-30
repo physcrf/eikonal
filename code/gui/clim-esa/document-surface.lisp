@@ -554,6 +554,23 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                                :clip-y1 (+ scroll pane-height))
           (document-surface-draw-caret pane layout draw-y))))))
 
+(defun document-surface-set-session (pane session &key caret scroll)
+  "把 PANE 换成显示 SESSION，返回 SESSION。
+
+行视图（line view）、主编辑区、聊天面板可以**共用同一块 surface 窗格**：Esc / C-x C-v
+换的只是 session，不用换窗格、不碰 scroller。换完丢版面缓存（宽度/文档都变了），
+按需恢复光标与滚动，再重画。"
+  (let ((state (and session (base:session-view-state session))))
+    (setf (document-surface-session pane) session)
+    (document-surface-invalidate-layout pane)
+    (when state
+      (when caret (setf (base:view-state-caret state) caret))
+      (when scroll (setf (base:view-state-scroll state) scroll)))
+    (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+      (ignore-errors (document-surface-sync-command-table frame))
+      (document-surface-refresh frame))
+    session))
+
 (defun document-surface-refresh (frame)
   (let ((pane (and frame (document-surface-pane-of-frame frame))))
     (when pane

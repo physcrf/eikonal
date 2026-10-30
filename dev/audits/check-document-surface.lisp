@@ -648,6 +648,46 @@ delta epsilon"))
     (close-frame frame)
     (sleep 0.3)))
 
+;;; ---------------------------------------------------------------------------
+;;; 同一块 surface 换 session（行视图 / 主编辑区 / 聊天面板共用一块窗格的底座）
+;;; ---------------------------------------------------------------------------
+
+(let* ((first (make-buffer "first document"))
+       (second (make-buffer "second document"))
+       (s1 (eikonal.base:make-buffer-document-session
+            first :mode audit-surface-mode))
+       (s2 (eikonal.editor.base::make-read-only-session second))
+       (frame (eikonal.editor.base:open-document-session s1)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame))
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 3))
+         (eikonal.editor.base:document-surface-set-session
+          pane s2 :caret (p 0 1) :scroll 0)
+         (check "换 session 后窗格显示新 session"
+                (eq (eikonal.editor.base:document-surface-session pane) s2))
+         (check "换 session 后 document 也换了"
+                (string= (eikonal.base:buffer-text
+                          (eikonal.base:session-document
+                           (eikonal.editor.base:document-surface-session pane)))
+                         "second document"))
+         (check "换 session 后光标按参数恢复"
+                (multiple-value-bind (index offset)
+                    (let ((caret (eikonal.editor.base:document-surface-caret pane)))
+                      (values (eikonal.document:document-position-index caret)
+                              (eikonal.document:document-position-offset caret)))
+                  (and (zerop index) (= offset 1))))
+         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+         (check "换 session 后重新量出了版面"
+                (plusp (eikonal.editor.base:document-surface-content-height pane)))
+         ;; 再换回去：两边都能来回切。
+         (eikonal.editor.base:document-surface-set-session
+          pane s1 :caret (p 0 3))
+         (check "换回原 session"
+                (eq (eikonal.editor.base:document-surface-session pane) s1)))
+    (close-frame frame)
+    (sleep 0.3)))
+
 (report-audit :label "document surface 检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-SURFACE-OK~%") (uiop:quit 0))
