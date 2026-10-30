@@ -22,7 +22,7 @@
           (class
            (make-instance class :buffer buffer))
           (t
-           (make-instance 'fundamental-syntax:view :buffer buffer)))))
+           (make-instance 'line-cache-view :buffer buffer)))))
 
 (defun make-view-for-buffer (buffer)
   "显示 BUFFER 该用哪个视图：有模式就问 `MAKE-MODE-VIEW`，没有就用默认纯文本视图。
@@ -32,7 +32,7 @@
   (let ((mode (base:buffer-mode buffer)))
     (if mode
         (make-mode-view mode buffer)
-        (make-instance 'fundamental-syntax:view :buffer buffer))))
+        (make-instance 'line-cache-view :buffer buffer))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; :KEYS 的落表

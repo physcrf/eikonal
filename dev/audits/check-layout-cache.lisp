@@ -49,7 +49,7 @@
     buffer))
 
 (defun make-view (stream buffer wrap-width)
-  (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view :buffer buffer))
+  (let* ((syntax-view (make-instance 'eikonal.editor.base:line-cache-view :buffer buffer))
          (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
          (record (eikonal.editor.base:output-history clim-view)))
     (reinitialize-instance record :stream stream)
@@ -70,13 +70,13 @@
   "每一行的布局对象，按行号存成一个向量（量之前先把前缀铺到末尾，之后不再动它）。"
   (eikonal.editor.fundamental-view::adjust-for-rendering record (1- *lines*))
   (let ((table (make-array *lines* :initial-element nil))
-        (prefix (eikonal.syntax.fundamental:prefix record)))
+        (prefix (eikonal.editor.base:line-prefix record)))
     (loop for entry in prefix
-          for n = (1- (eikonal.syntax.fundamental:list-length entry))
+          for n = (1- (eikonal.editor.base:list-size entry))
           when (< n *lines*)
             do (setf (aref table n)
                      (eikonal.editor.fundamental-view::line-layout-for
-                      record stream n (eikonal.syntax.fundamental:contents entry))))
+                      record stream n (eikonal.editor.base:line-contents entry))))
     table))
 
 (eikonal.clim.raster-image:with-output-to-rgba-pattern

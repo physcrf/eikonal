@@ -29,7 +29,7 @@
   :inherit-from (eikonal.editor.base:fundamental-table))
 
 ;;; 模式自己的视图类：只为「窗格上那个视图是不是模式给的」能被断言出来。
-(defclass test-mode-view (eikonal.syntax.fundamental:view) ())
+(defclass test-mode-view (eikonal.editor.base:line-cache-view) ())
 
 (defun make-test-mode-view (buffer)
   (make-instance 'test-mode-view :buffer buffer))
@@ -139,7 +139,7 @@
            (eikonal.clim:find-command-table 'eikonal.editor.base:fundamental-table))
        (format nil "~a" (view-command-table)))
 (check "没有模式的缓冲区拿到的是默认的纯文本视图"
-       (typep (syntax-view) 'eikonal.syntax.fundamental:view)
+       (typep (syntax-view) 'eikonal.editor.base:line-cache-view)
        (format nil "~a" (type-of (syntax-view))))
 (check "没有模式时 C-l 不插记号"
        (let ((push-key-result
@@ -277,7 +277,7 @@
                                                'test-mode-indent)
                  4)))
 (check "…模式没给 view-maker：视图退回默认的纯文本视图"
-       (and (typep (syntax-view) 'eikonal.syntax.fundamental:view)
+       (and (typep (syntax-view) 'eikonal.editor.base:line-cache-view)
             (not (typep (syntax-view) 'test-mode-view)))
        (format nil "~a" (type-of (syntax-view))))
 (check "…模式没给 command-table：按键退回 fundamental-table"
@@ -493,7 +493,7 @@
 
 (set-mode *iso-b* nil)
 (check "模式设成 NIL：视图退回默认的纯文本视图"
-       (and (typep (syntax-view) 'eikonal.syntax.fundamental:view)
+       (and (typep (syntax-view) 'eikonal.editor.base:line-cache-view)
             (not (typep (syntax-view) 'test-mode-view)))
        (format nil "~a" (type-of (syntax-view))))
 (check "…buffer-mode 是 NIL"

@@ -34,11 +34,11 @@
     (eikonal.base:update-view view)
     (let ((analyzer (eikonal.base:analyzer view)))
       (check "analyzer 行数与缓冲区一致"
-             (= (eikonal.syntax.fundamental::analyzer-line-count analyzer)
+             (= (eikonal.editor.base::cache-line-count analyzer)
                 (eikonal.cluffer:line-count buffer)))
       (check "analyzer 第一行内容正确"
-             (string= (coerce (eikonal.syntax.fundamental:contents
-                               (car (last (eikonal.syntax.fundamental:prefix analyzer))))
+             (string= (coerce (eikonal.editor.base:line-contents
+                               (car (last (eikonal.editor.base:line-prefix analyzer))))
                               'string)
                       "B line 0")))))
 

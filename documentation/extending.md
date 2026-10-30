@@ -31,7 +31,7 @@
 
 ```lisp
 (eikonal.clim:define-command-table my-mode-table
-  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
+  :inherit-from (eikonal.editor.base:fundamental-table))
 ```
 
 继承 fundamental 表，基本编辑键（移动、删除、kill ring）仍然有效；再往里加/覆盖命令。

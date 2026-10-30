@@ -7,7 +7,6 @@
   (:local-nicknames
    (#:edit               #:eikonal.text.editing)
    (#:base               #:eikonal.base)
-   (#:fundamental-syntax #:eikonal.syntax.fundamental)
    (#:clim-base          #:eikonal.editor.base)
    (#:theme              #:eikonal.theme))
 

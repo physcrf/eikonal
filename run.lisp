@@ -18,7 +18,7 @@
 
 (format t "~&=== 核心依赖（语言中立）解析结果 ===~%")
 (dolist (name '("eikonal.clim" "eikonal.clim.core" "eikonal.cluffer" "eikonal.text.editing"
-                "eikonal.document" "eikonal.syntax.fundamental" "eikonal.rich-text"
+                "eikonal.document" "eikonal.rich-text"
                 "eikonal.editor"))
   (let ((system (asdf:find-system name nil)))
     (format t "  ~a -> ~a~%" name

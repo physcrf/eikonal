@@ -18,7 +18,7 @@
     buffer))
 (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 900 :height 300)
   (let* ((buffer (make-buffer))
-         (syntax-view (make-instance 'eikonal.syntax.fundamental:view
+         (syntax-view (make-instance 'eikonal.editor.base:line-cache-view
                                      :buffer buffer))
          (view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
          (record (eikonal.editor.base:output-history view)))

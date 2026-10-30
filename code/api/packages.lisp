@@ -416,8 +416,9 @@
                 #:text-style-function
                 #:invalidate-layout)
 
-  (:import-from #:eikonal.syntax.fundamental
-                #:view)
+  ;; 行缓存的基类视图：原来是 EIKONAL.SYNTAX.FUNDAMENTAL:VIEW，T8 并入 base。
+  (:import-from #:eikonal.editor.base
+                #:line-cache-view)
 
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
@@ -601,7 +602,7 @@
    #:open-link-at-position
 
    ;; 视图
-   #:view
+   #:line-cache-view
    #:fundamental-view
    #:fundamental-table
    #:text-style-function

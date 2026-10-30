@@ -27,8 +27,7 @@
    ;; on any language extension: language support is an extension that is
    ;; loaded separately (see EIKONAL.PACKAGE.RUNTIME.ASD in the repository root).
    (#:base               #:eikonal.base)
-   (#:theme              #:eikonal.theme)
-   (#:fundamental-syntax #:eikonal.syntax.fundamental))
+   (#:theme              #:eikonal.theme))
 
   (:export
    #:eikonal
@@ -49,6 +48,23 @@
    ;; GLOBAL-COMMAND-TABLE.LISP）。它属于 base，不属于某个 view 系统。
    #:fundamental-table
    #:make-eikonal.clim.view
+   ;; 行缓存（LINE-CACHE.LISP）：原来独立的 EIKONAL.SYNTAX.FUNDAMENTAL 系统。
+   #:line-cache
+   #:line-cache-view
+   #:line-entry
+   #:line-contents
+   #:line-prefix
+   #:line-suffix
+   #:list-size
+   #:push-to-prefix
+   #:pop-from-prefix
+   #:push-to-suffix
+   #:pop-from-suffix
+   #:prefix-to-suffix
+   #:suffix-to-prefix
+   #:adjust-prefix-and-suffix
+   #:scavenge
+   #:make-mode-analyzer
    ;; Which view a buffer should use: ask its mode (see MODE.LISP).
    #:make-view-for-buffer
    #:make-mode-view

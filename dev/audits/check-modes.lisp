@@ -239,7 +239,7 @@
 ;;; 6. 视图类与 :KEYS
 ;;; ---------------------------------------------------------------------------
 
-(defclass audit-view (eikonal.syntax.fundamental:view) ())
+(defclass audit-view (eikonal.editor.base:line-cache-view) ())
 
 (eikonal.base:define-mode audit-view-mode
     (:description "View mode" :view-class 'audit-view)
@@ -257,7 +257,7 @@
          (eq (getf (eikonal.base:mode-summary buffer) :view-class)
              'audit-view)))
 
-(defclass audit-view-2 (eikonal.syntax.fundamental:view) ())
+(defclass audit-view-2 (eikonal.editor.base:line-cache-view) ())
 
 (eikonal.base:define-mode audit-maker-mode
     (:description "Maker mode"
@@ -305,7 +305,7 @@
 ;;; 7. 分析器类
 ;;; ---------------------------------------------------------------------------
 
-(defclass audit-analyzer (eikonal.syntax.fundamental:analyzer) ())
+(defclass audit-analyzer (eikonal.editor.base:line-cache) ())
 
 (eikonal.base:define-mode audit-analyzer-mode
     (:description "Analyzer mode" :analyzer-class 'audit-analyzer)
@@ -325,7 +325,7 @@
   (let ((view (eikonal.editor.base:make-view-for-buffer buffer)))
     (check "没有 ANALYZER-CLASS 时用基础分析器"
            (typep (eikonal.base:analyzer view)
-                  'eikonal.syntax.fundamental:analyzer))))
+                  'eikonal.editor.base:line-cache))))
 
 
 ;;; ---------------------------------------------------------------------------

@@ -119,8 +119,7 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 | 投影 | `eikonal.cluffer.document` | Cluffer 缓冲区的按行 document 视图：节点/注解缓存、坐标换算 |
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM/Cluffer |
 | 核心 | `eikonal.base` | 缓冲区、视图/分析器协议、decorations、模式、钩子、undo、kill ring、对象、文件读写、document 适配 |
-| 语法 | `eikonal.syntax.fundamental` | 纯文本分析器与基础视图 |
-| GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
+| GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、行缓存（原语法层的分析器）、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
 | 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
 | 主题 | `eikonal.theme` | face 与主题 |

@@ -241,6 +241,25 @@ chat-input 三张表与 `%fallback-command-table` 改继承 base 的表；删
 **为什么先做这一步**：删除清单里的三项前置（独立命令表、只读视图、聊天旧窗格）中，
 只有它不改变任何绘制路径，却解开了「面板依赖要删的视图系统」这条链。
 
+## 结果：T8b-1 行缓存并入 base，删除 syntax 系统（2026-10-30，已完成）
+
+**做了什么**：`eikonal.syntax.fundamental` 的 analyzer/view（199 + 31 + 28 行）搬进
+`code/gui/clim-esa/base/line-cache.lisp`，改名为 `LINE-CACHE` / `LINE-ENTRY` /
+`LINE-CACHE-VIEW`、`LINE-CONTENTS` / `LINE-PREFIX` / `LINE-SUFFIX` / `LIST-SIZE`；
+`view/fundamental` 与 `mode.lisp` 改吃 base 的行缓存；删掉整个系统目录、asd 与
+`eikonal.editor.base` 对它的依赖；`eikonal.api` 的 `VIEW` 改为导出
+`LINE-CACHE-VIEW`，运行时 API 升 **v7**（只这一处删除，见
+`code/package/manifest.lisp` 的版本说明）；16 个审计、repl 与 `eikonal.math` 的
+`check-formula-inline` 同步改名。
+
+**验证**：`make check` 通过；`make audit` 89 个脚本 `CHECK-ALL-OK`（299 条 `@@@`）；
+`check-style --tracked` 0 问题。
+
+**为什么值得单独一步**：`code/syntax/fundamental` 里没有「语法」——它只是行内容缓存
+加上一个视图基类；把它留在独立系统里，等于让纯文本 view 继续依赖一个只服务旧栈的包。
+并进 base 之后，`view/fundamental` 只剩「绘制 + 行版面」，下一步（T8b-2）才能只替换
+版面而不动依赖图。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

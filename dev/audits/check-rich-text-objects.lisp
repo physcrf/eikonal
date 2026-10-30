@@ -119,7 +119,7 @@
 
 ;; 视图那条路本身：把一行画出来，红色的墨迹要在
 (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 800 :height 300)
-  (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
+  (let* ((syntax-view (make-instance 'eikonal.editor.base:line-cache-view
                                      :buffer *buffer*))
          (view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
          (record (eikonal.editor.base:output-history view)))

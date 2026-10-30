@@ -19,7 +19,7 @@
   (format t "~&@@@ 元素类型 = ~s~%"
           (array-element-type (eikonal.cluffer:items (eikonal.cluffer:find-line buffer 0))))
 
-  (let* ((view (make-instance 'eikonal.syntax.fundamental:view
+  (let* ((view (make-instance 'eikonal.editor.base:line-cache-view
                               :buffer buffer))
          (analyzer (eikonal.base:analyzer view)))
     ;; 分析器（不涉及绘制）能不能处理
@@ -27,8 +27,8 @@
         (progn
           (eikonal.base:update-view-from-analyzer view analyzer)
           (format t "~&@@@ fundamental 分析器: OK~%")
-          (let* ((entry (first (eikonal.syntax.fundamental:prefix analyzer)))
-                 (contents (eikonal.syntax.fundamental:contents entry)))
+          (let* ((entry (first (eikonal.editor.base:line-prefix analyzer)))
+                 (contents (eikonal.editor.base:line-contents entry)))
             (format t "~&@@@ 分析器里的 contents = ~s~%" contents)
             ;; 渲染层做的第一件事（view/fundamental/view.lisp:82）
             (format t "~&@@@ 渲染层的 (coerce contents 'string) -> ~a~%"

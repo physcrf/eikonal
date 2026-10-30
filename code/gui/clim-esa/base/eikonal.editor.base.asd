@@ -14,7 +14,6 @@
                "eikonal.cluffer"
                "eikonal.text.editing"
                "eikonal.stealth-mixin"
-               "eikonal.syntax.fundamental"
                "eikonal.esclados.standard-key-bindings"
                "eikonal.esclados.command-table-manipulation"
                ;; PACKAGES.LISP 里的 #:cmd nickname 指的就是它（没人绑的按键交给谁，
@@ -40,6 +39,8 @@
                (:file "inline-object")
                (:file "link")
                (:file "document")
+               ;; 行缓存（纯文本 view 的分析器）；原来在 EIKONAL.SYNTAX.FUNDAMENTAL。
+               (:file "line-cache")
                ;; 节点渲染注册表：text-run / line-break / inline-object / block 的
                ;; 度量与绘制，以及从一个 document 直接画（见 RENDERER.LISP）。
                (:file "renderer")

@@ -36,7 +36,7 @@
 (defparameter *font-size* 26)
 
 (defun make-view (stream buffer)
-  (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view
+  (let* ((syntax-view (make-instance 'eikonal.editor.base:line-cache-view
                                      :buffer buffer))
          (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
          (record (eikonal.editor.base:output-history clim-view)))

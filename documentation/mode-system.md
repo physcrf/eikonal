@@ -195,9 +195,10 @@ surface 并摘掉原来的主窗格。
 ## 5. 视图与分析器
 
 - `EIKONAL.EDITOR.BASE:MAKE-MODE-VIEW` 是泛型：`:view-maker`（逃生口）优先于
-  `:view-class`，再退到 fundamental 视图。
-- `EIKONAL.SYNTAX.FUNDAMENTAL:MAKE-MODE-ANALYZER` 按模式分派：`:analyzer-class` 或基础
-  分析器；视图初始化时调用。
+  `:view-class`，再退到 `LINE-CACHE-VIEW`（纯文本视图）。
+- `EIKONAL.EDITOR.BASE:MAKE-MODE-ANALYZER` 按模式分派：`:analyzer-class` 或
+  `LINE-CACHE`；视图初始化时调用。行缓存原来是独立的 `EIKONAL.SYNTAX.FUNDAMENTAL`
+  系统，0.2.0 并入 base。
 - 缩进由 `MODE-INDENT-LINE` 泛型决定（默认对齐上一条非空行）；`TAB` 绑到
   `COM-INDENT-LINE`。
 - 注释由 `:comment-syntax` 决定；`M-;` / `C-M-;` 走 `COM-COMMENT-LINE` /

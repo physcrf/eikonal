@@ -37,7 +37,7 @@ MMMM")
 (defun make-test-view (stream style-function)
   "A fundamental view over three lines, displayed in STREAM."
   (let* ((buffer (make-test-buffer))
-         (syntax-view (make-instance 'eikonal.syntax.fundamental:view
+         (syntax-view (make-instance 'eikonal.editor.base:line-cache-view
                                      :buffer buffer))
          (clim-view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
          (record (eikonal.editor.base:output-history clim-view)))

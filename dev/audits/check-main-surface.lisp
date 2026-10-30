@@ -695,7 +695,7 @@
          (not (eikonal.editor.base::document-main-mode-p nil)))
   (check "line view 仍是默认 view 工厂"
          (typep (eikonal.editor.base:make-view-for-buffer buffer)
-                'eikonal.syntax.fundamental:view)))
+                'eikonal.editor.base:line-cache-view)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

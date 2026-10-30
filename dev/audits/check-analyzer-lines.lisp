@@ -34,13 +34,13 @@
   (eikonal.editor.base::make-view-for-buffer buffer))
 
 (defun line-list-length (list)
-  (if list (eikonal.syntax.fundamental:list-length (first list)) 0))
+  (if list (eikonal.editor.base:list-size (first list)) 0))
 
 (defun analyzer-line-count (view)
   "PREFIX + SUFFIX 的行数，也就是视图以为缓冲区有几行。"
   (let ((analyzer (eikonal.base:analyzer view)))
-    (+ (line-list-length (eikonal.syntax.fundamental:prefix analyzer))
-       (line-list-length (eikonal.syntax.fundamental:suffix analyzer)))))
+    (+ (line-list-length (eikonal.editor.base:line-prefix analyzer))
+       (line-list-length (eikonal.editor.base:line-suffix analyzer)))))
 
 (defun sync (view)
   (eikonal.base:update-view-from-analyzer view (eikonal.base:analyzer view)))
@@ -51,14 +51,14 @@
 prefix 的 entry 按 LIST-LENGTH 找（它 = 行号 + 1）；suffix 的 entry 的 LIST-LENGTH
 是它入栈时 suffix 的条数，不是行号，所以按**位置**找（front 是 prefix 之后的第一行）。"
   (let* ((analyzer (eikonal.base:analyzer view))
-         (prefix (eikonal.syntax.fundamental:prefix analyzer))
-         (suffix (eikonal.syntax.fundamental:suffix analyzer))
+         (prefix (eikonal.editor.base:line-prefix analyzer))
+         (suffix (eikonal.editor.base:line-suffix analyzer))
          (prefix-count (line-list-length prefix))
          (entry (if (< line-number prefix-count)
                     (find (1+ line-number) prefix
-                          :key #'eikonal.syntax.fundamental:list-length)
+                          :key #'eikonal.editor.base:list-size)
                     (nth (- line-number prefix-count) suffix))))
-    (and entry (coerce (eikonal.syntax.fundamental:contents entry) 'string))))
+    (and entry (coerce (eikonal.editor.base:line-contents entry) 'string))))
 
 ;;; 1. 合并掉倒数第二行：末尾那行应当从 analyzer 里消失
 (let* ((buffer (make-buffer (format nil "line0~%line1~%line2")))
@@ -125,9 +125,9 @@ prefix 的 entry 按 LIST-LENGTH 找（它 = 行号 + 1）；suffix 的 entry �
          (= (analyzer-line-count view) (eikonal.cluffer:line-count buffer))
          (format nil "buffer=~a analyzer=~a prefix=~a suffix=~a"
                  (eikonal.cluffer:line-count buffer) (analyzer-line-count view)
-                 (line-list-length (eikonal.syntax.fundamental:prefix
+                 (line-list-length (eikonal.editor.base:line-prefix
                                     (eikonal.base:analyzer view)))
-                 (line-list-length (eikonal.syntax.fundamental:suffix
+                 (line-list-length (eikonal.editor.base:line-suffix
                                     (eikonal.base:analyzer view)))))
   (check "改过的行读到新内容，别的行不动"
          (equal (mapcar (lambda (n) (analyzer-contents view n)) '(0 1 2 3 4))

@@ -12,12 +12,14 @@
 (defparameter +package-manifest-name+ "eikonal-package.sexp"
   "包目录里的清单文件名。")
 
-(defparameter +runtime-api-version+ 6
+(defparameter +runtime-api-version+ 7
   "运行时 API 的版本。包清单写 :API-VERSION；比这个大的拒绝加载。
 
 v2 加了 document 模型与渲染器协议；v3 加了 face/主题；v4 加了 mode document 能力
 层与 document session；v5 把 link 交给 eikonal.link，并加缺包占位、每窗包私有状态
-与 smex 的 M-x 窄面（命令元数据、选择器 provider、浮层宿主与状态目录）。只加不删。")
+与 smex 的 M-x 窄面（命令元数据、选择器 provider、浮层宿主与状态目录）。v6 是
+typeset 盒协议；v7 删掉 `VIEW`（原 EIKONAL.SYNTAX.FUNDAMENTAL:VIEW），改导出
+`LINE-CACHE-VIEW`：基础语法层并入 base，旧的 `:view-class` 约定随之改名。")
 
 (defun runtime-api-version ()
   "当前运行时 API 版本（整数）。"

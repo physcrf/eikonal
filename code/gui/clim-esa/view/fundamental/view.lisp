@@ -1,4 +1,4 @@
-;;; The plain-text view: uses the fundamental-syntax analyzer as its output
+;;; The plain-text view: uses the BASE line cache (LINE-CACHE.LISP) as its output
 ;;; history, measures each line's width and height for layout and incremental
 ;;; redraw, and lets an extension give a line another font via
 ;;; TEXT-STYLE-FUNCTION.
@@ -11,7 +11,7 @@
 (eikonal.stealth-mixin:define-stealth-mixin
     output-history
     (eikonal.clim:output-record eikonal.clim:stream-output-history-mixin)
-  fundamental-syntax:analyzer
+  clim-base:line-cache
   ((%parent :initarg :parent :accessor eikonal.clim:output-record-parent)
    ;; Measured layout, indexed by line number; see the layout engine below.
    ;;
@@ -61,21 +61,21 @@
 ;;; PREFIX-TO-SUFFIX pops from the prefix and SUFFIX-TO-PREFIX pushes onto it, so
 ;;; these two methods cover both directions.
 
-(defmethod fundamental-syntax:push-to-prefix :before
+(defmethod clim-base:push-to-prefix :before
     ((analyzer output-history) entry)
   (declare (ignore entry))
   ;; TOPS, not LAYOUT: the lines are only being renumbered between the prefix
   ;; and the suffix, and a line whose contents did not change keeps its measured
   ;; layout (see INVALIDATE-LAYOUT-TOPS).
   (invalidate-layout-tops analyzer
-                          (fundamental-syntax:list-length
-                           (fundamental-syntax:prefix analyzer))))
+                          (clim-base:list-size
+                           (clim-base:line-prefix analyzer))))
 
-(defmethod fundamental-syntax:pop-from-prefix :after
+(defmethod clim-base:pop-from-prefix :after
     ((analyzer output-history))
   (invalidate-layout-tops analyzer
-                          (fundamental-syntax:list-length
-                           (fundamental-syntax:prefix analyzer))))
+                          (clim-base:list-size
+                           (clim-base:line-prefix analyzer))))
 
 (defclass fundamental-view (clim-base:eikonal.clim.view)
   ((;; When this is a function, it is called as (LINE-NUMBER CONTENTS) and
@@ -94,7 +94,7 @@
         (funcall function line-number contents))))
 
 (defmethod clim-base:make-eikonal.clim.view
-    ((view fundamental-syntax:view))
+    ((view clim-base:line-cache-view))
   (let ((analyzer (base:analyzer view)))
     (make-instance 'fundamental-view
       :output-history analyzer
@@ -652,10 +652,10 @@ lines that had not changed."
   ;; LINE-LAYOUT-FOR reads the line's contents from the analyzer, which only
   ;; knows the lines in its prefix.
   (adjust-for-rendering record line-number)
-  (loop with prefix = (fundamental-syntax:prefix record)
+  (loop with prefix = (clim-base:line-prefix record)
         for entry in (nthcdr (metric-count record) (reverse prefix))
         for n from (metric-count record)
-        for contents = (fundamental-syntax:contents entry)
+        for contents = (clim-base:line-contents entry)
         for layout = (line-layout-for record stream n contents)
         for top = (if (zerop n)
                       0
@@ -864,12 +864,12 @@ counted once."
 (defun contents-of-line (record line-number)
   "The item vector of LINE-NUMBER, or NIL when the buffer has fewer lines."
   (adjust-for-rendering record line-number)
-  (loop with prefix = (fundamental-syntax:prefix record)
+  (loop with prefix = (clim-base:line-prefix record)
         for entry in prefix
-        for n = (1- (fundamental-syntax:list-length entry))
+        for n = (1- (clim-base:list-size entry))
         until (< n line-number)
         when (= n line-number)
-          do (return (fundamental-syntax:contents entry))))
+          do (return (clim-base:line-contents entry))))
 
 (defun segment-of-item (segments item-index)
   "The segment of SEGMENTS that contains ITEM-INDEX."
@@ -1503,10 +1503,10 @@ line, which made the command loop wait for a full repaint on each keystroke."
                              (1- line-count))))
         (unless (minusp last-line)
           (adjust-for-rendering analyzer last-line)
-          (loop with prefix = (fundamental-syntax:prefix analyzer)
+          (loop with prefix = (clim-base:line-prefix analyzer)
                 for entry in prefix
-                for line-number = (1- (fundamental-syntax:list-length entry))
-                for contents = (fundamental-syntax:contents entry)
+                for line-number = (1- (clim-base:list-size entry))
+                for contents = (clim-base:line-contents entry)
                 until (< line-number first-line)
                 do ;; Put the stream cursor at the top of the line instead of
                    ;; relying on the height the previous record reports: that
@@ -1554,39 +1554,39 @@ line, which made the command loop wait for a full repaint on each keystroke."
                      (draw-line pane analyzer contents line-number))))))))
 
 (defun adjust-for-rendering (analyzer last-line)
-  (with-accessors ((prefix fundamental-syntax:prefix)
-                   (suffix fundamental-syntax:suffix))
+  (with-accessors ((prefix clim-base:line-prefix)
+                   (suffix clim-base:line-suffix))
       analyzer
     (loop until (or (null suffix)
-                    (>= (1- (fundamental-syntax:list-length prefix))
+                    (>= (1- (clim-base:list-size prefix))
                         last-line))
-          do (fundamental-syntax:suffix-to-prefix analyzer))
+          do (clim-base:suffix-to-prefix analyzer))
     (loop until (or (null prefix)
-                    (<= (1- (fundamental-syntax:list-length prefix))
+                    (<= (1- (clim-base:list-size prefix))
                         last-line))
-          do (fundamental-syntax:prefix-to-suffix analyzer))))
+          do (clim-base:prefix-to-suffix analyzer))))
 
 (defgeneric render (analyzer pane first-line last-line))
 
 (defmethod render ((analyzer output-history) pane first-line last-line)
   (adjust-for-rendering analyzer last-line)
-  (loop with prefix = (fundamental-syntax:prefix analyzer)
+  (loop with prefix = (clim-base:line-prefix analyzer)
         for entry in prefix
-        for line-number = (1- (fundamental-syntax:list-length entry))
-        for contents = (fundamental-syntax:contents entry)
+        for line-number = (1- (clim-base:list-size entry))
+        for contents = (clim-base:line-contents entry)
         until (< line-number first-line)
         do (draw-line pane analyzer contents line-number)))
 
 (defun line-count (analyzer)
-  (with-accessors ((prefix fundamental-syntax:prefix)
-                   (suffix fundamental-syntax:suffix))
+  (with-accessors ((prefix clim-base:line-prefix)
+                   (suffix clim-base:line-suffix))
       analyzer
     (+ (if (null prefix)
            0
-           (fundamental-syntax:list-length (first prefix)))
+           (clim-base:list-size (first prefix)))
        (if (null suffix)
            0
-           (fundamental-syntax:list-length (first suffix))))))
+           (clim-base:list-size (first suffix))))))
 
 ;;; Incremental redraw.
 ;;;
@@ -1838,10 +1838,10 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
                 (boxes '())                 ; boxes erased, as (top bottom)
                 (forget-from nil))
             ;; A: measure, then decide
-            (loop with prefix = (fundamental-syntax:prefix analyzer)
+            (loop with prefix = (clim-base:line-prefix analyzer)
                   for entry in prefix
-                  for line-number = (1- (fundamental-syntax:list-length entry))
-                  for contents = (fundamental-syntax:contents entry)
+                  for line-number = (1- (clim-base:list-size entry))
+                  for contents = (clim-base:line-contents entry)
                   until (< line-number first-line)
                   when (<= line-number last-line)
                     do ;; The same measurement the row's fingerprint needs; it
@@ -1995,14 +1995,14 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
 (defun update-analyzer (view analyzer)
   (declare (ignore view))
   (let ((buffer (base:buffer analyzer)))
-    (fundamental-syntax:scavenge analyzer buffer)))
+    (clim-base:scavenge analyzer buffer)))
 
 (defmethod base:update-view-from-analyzer
-    ((view fundamental-syntax:view)
-     (analyzer fundamental-syntax:analyzer))
+    ((view clim-base:line-cache-view)
+     (analyzer clim-base:line-cache))
   (update-analyzer view analyzer))
 
-(defmethod clim-base:command-table ((view fundamental-syntax:view))
+(defmethod clim-base:command-table ((view clim-base:line-cache-view))
   "这个视图的按键在哪张命令表里查：缓冲区当前模式（加开着的 minor mode）给的那张。
 
 读的是**缓冲区**的模式，不是视图的：一个缓冲区可以在多个窗格里各有一个视图（窗口分区

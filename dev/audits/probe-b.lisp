@@ -12,7 +12,7 @@
          (cursor (eikonal.text.editing:point buffer)))
     (with-input-from-string (s "aaaa bbbb cccc")
       (eikonal.base:fill-buffer-from-stream cursor s))
-    (let* ((syntax-view (make-instance 'eikonal.syntax.fundamental:view :buffer buffer))
+    (let* ((syntax-view (make-instance 'eikonal.editor.base:line-cache-view :buffer buffer))
            (view (eikonal.editor.base:make-eikonal.clim.view syntax-view))
            (record (eikonal.editor.base:output-history view)))
       (reinitialize-instance record :stream stream)
