@@ -33,6 +33,32 @@ TeX，不需要（也不该）再用 CLIM 的文本度量算一遍。返回 RECT
     (declare (ignore object stream width))
     nil))
 
+(defun inline-object-sub-boxes (object &key stream width)
+  "OBJECT 自己给的子盒列表（没有就 NIL）。
+
+只对「盒提供者返回 hbox/vbox」的对象成立（公式、将来的热点图）；子盒的
+`BOX-SOURCE` 由对象自己解释（公式是子式路径）。"
+  (let ((box (inline-object-typeset-box object :stream stream :width width)))
+    (typecase box
+      (eikonal.typesetting:hbox (eikonal.typesetting:hbox-children box))
+      (eikonal.typesetting:vbox (eikonal.typesetting:vbox-children box))
+      (t nil))))
+
+(defun inline-object-sub-box-source-at (object x y &key stream width)
+  "OBJECT 在局部像素 (X, Y) 处命中的子盒路径；没命中给 NIL。
+
+X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` 的局部坐标一致）。
+命中判定用子盒的 x/宽/高/深（y 轴向上：top = y + height，bottom = y - depth 之类
+由子盒几何自己带，这里只做矩形包含）。"
+  (dolist (child (inline-object-sub-boxes object :stream stream :width width) nil)
+    (let* ((left (eikonal.typesetting:box-x child))
+           (right (+ left (eikonal.typesetting:box-width child)))
+           (top (eikonal.typesetting:box-height child))
+           (bottom (- (eikonal.typesetting:box-depth child))))
+      (when (and (<= left x) (< x right)
+                 (<= bottom y) (<= y top))
+        (return (eikonal.typesetting:box-source child))))))
+
 (defmethod eikonal.typesetting:typeset-node
     ((node eikonal.document:inline-object)
      (context eikonal.typesetting::typeset-context))

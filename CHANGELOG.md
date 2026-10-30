@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — K1c-2b：子盒命中原语
+
+- `inline-object-sub-boxes` / `inline-object-sub-box-source-at`（base + api 导出）：
+  按对象的子盒几何做命中，返回子盒 `BOX-SOURCE`；公式点击仍走现有 `n-source` 路径；
+- `check-layout-perf` 18 → 22 项。
+
 ## 2026-10-31 — K1c-2b 第 2 步（core 侧）：版面接住子盒树
 
 - `typeset-object-box` 新增 `children`（导出 `typeset-object-box-children`）：provider

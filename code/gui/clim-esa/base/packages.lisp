@@ -136,6 +136,8 @@
    #:inline-object-p
    #:inline-object-metrics
    #:inline-object-typeset-box
+   #:inline-object-sub-boxes
+   #:inline-object-sub-box-source-at
    #:inline-object-click
    #:inline-object-insert-character
    #:inline-object-delete

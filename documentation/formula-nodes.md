@@ -260,6 +260,21 @@ TeX 盒（源码标注 `ANNOTATE-FORMULA-SOURCE-BOXES` 已把子式路径写在 
 **下一步**：命中/绘制按 `CHILDREN` + `BOX-SOURCE` 递归（点进分数的分子/分母），以及
 断行时把子式当独立单元（L5）。
 
+### 3.11 K1c-2b：子盒命中原语（2026-10-31）
+
+core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出）：
+
+- `INLINE-OBJECT-SUB-BOXES (object &key stream width)`：对象自带的子盒列表
+  （provider 返回 hbox/vbox 时）；
+- `INLINE-OBJECT-SUB-BOX-SOURCE-AT (object x y &key stream width)`：局部像素命中的
+  子盒 `BOX-SOURCE`；坐标与 `INLINE-OBJECT-CLICK` 的局部坐标一致。
+
+公式的点击**今天已经**走 `FORMULA-PATH-AT-POSITION`（走 TeX 的 `N-SOURCE` 标注，
+最深命中优先）；这两个原语是给**新的**对象（图片热点、将来的 sub-box 消费者）用的
+通用几何，不必各自重算。
+
+`check-layout-perf` 18 → 22 项：子盒数量、命中 `(0)`、命中 `(1)`、落在子盒外 NIL。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

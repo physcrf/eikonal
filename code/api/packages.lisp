@@ -342,6 +342,8 @@
                 #:inline-object-p
                 #:inline-object-metrics
                 #:inline-object-typeset-box
+                #:inline-object-sub-boxes
+                #:inline-object-sub-box-source-at
                 #:inline-object-click
                 #:inline-object-insert-character
                 #:inline-object-delete
@@ -644,6 +646,8 @@
    #:inline-object-metrics
    ;; 自带行内盒（公式的 TeX 盒）：TYPESET 优先用它。
    #:inline-object-typeset-box
+   #:inline-object-sub-boxes
+   #:inline-object-sub-box-source-at
    ;; typeset v6：盒协议与客户端入口。
    #:typeset-node
    #:typeset-document

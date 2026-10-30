@@ -253,6 +253,20 @@
                 (every (lambda (child) (= 20 (eikonal.typesetting:box-width child)))
                        children)))))
 
+;;; 子盒的通用命中原语（扩展可复用，不必自己算几何）。
+(let ((object (make-instance 'audit-subbox-object :width 40)))
+  (check "inline-object-sub-boxes 返回两个子盒"
+         (= 2 (length (eikonal.editor.base:inline-object-sub-boxes object))))
+  (check "命中第一个子盒 → SOURCE (0)"
+         (equal '(0) (eikonal.editor.base:inline-object-sub-box-source-at
+                      object 10 5)))
+  (check "命中第二个子盒 → SOURCE (1)"
+         (equal '(1) (eikonal.editor.base:inline-object-sub-box-source-at
+                      object 30 5)))
+  (check "落在子盒外 → NIL"
+         (null (eikonal.editor.base:inline-object-sub-box-source-at
+                object 5 100))))
+
 (unless (report-audit :label "layout 性能检查") (uiop:quit 1))
 (format t "@@@ LAYOUT-PERF-OK~%")
 (finish-output)
