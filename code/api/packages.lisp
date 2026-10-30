@@ -341,6 +341,7 @@
                 ;; 不需要 EIKONAL.EDITOR.BASE 内部符号。
                 #:inline-object-p
                 #:inline-object-metrics
+                #:inline-object-typeset-box
                 #:inline-object-click
                 #:inline-object-insert-character
                 #:inline-object-delete
@@ -639,6 +640,8 @@
    ;; 行内对象与光标（v2）：对象插件实现 inline-object 协议所需的最小面。
    #:inline-object-p
    #:inline-object-metrics
+   ;; 自带行内盒（公式的 TeX 盒）：TYPESET 优先用它。
+   #:inline-object-typeset-box
    ;; typeset v6：盒协议与客户端入口。
    #:typeset-node
    #:typeset-document

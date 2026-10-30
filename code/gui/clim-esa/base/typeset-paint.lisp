@@ -18,21 +18,43 @@
         (progv (list symbol) (list width) (funcall thunk))
         (funcall thunk))))
 
+(defgeneric inline-object-typeset-box (object &key stream width)
+  (:documentation
+   "对象自己提供的行内盒，或 NIL（没有就落到 INLINE-OBJECT-METRICS 的 CLIM 度量）。
+
+给「几何已经由自己的排版器算好」的对象用 —— 公式的 TeX 盒就是这样：它的宽/高/深来自
+TeX，不需要（也不该）再用 CLIM 的文本度量算一遍。返回 RECTANGLE 形状的
+`EIKONAL.TYPESETTING:BOX` 或 NIL。")
+  (:method (object &key stream width)
+    (declare (ignore object stream width))
+    nil))
+
 (defmethod eikonal.typesetting:typeset-node
     ((node eikonal.document:inline-object)
      (context eikonal.typesetting::typeset-context))
   (let* ((metrics (eikonal.typesetting::typeset-context-metrics context))
          (stream (and (typep metrics 'clim-metrics)
                       (clim-metrics-stream metrics)))
-         (object (eikonal.document:node-object node)))
-    (unless stream
-      (error "行内对象需要一个 CLIM metrics 后端。"))
-    (multiple-value-bind (width ascent descent)
-        (call-with-image-auto-fit
-         (eikonal.typesetting::typeset-context-width context)
-         (lambda () (inline-object-metrics object stream)))
-      (make-typeset-object-box :object object
-                               :width width :height ascent :depth descent))))
+         (width (eikonal.typesetting::typeset-context-width context))
+         (object (eikonal.document:node-object node))
+         (own-box (and stream
+                       (inline-object-typeset-box object :stream stream
+                                                         :width width))))
+    (if own-box
+        (make-typeset-object-box :object object
+                                 :width (eikonal.typesetting:box-width own-box)
+                                 :height (eikonal.typesetting:box-height own-box)
+                                 :depth (eikonal.typesetting:box-depth own-box))
+        (progn
+          (unless stream
+            (error "行内对象需要一个 CLIM metrics 后端。"))
+          (multiple-value-bind (box-width ascent descent)
+              (call-with-image-auto-fit
+               width
+               (lambda () (inline-object-metrics object stream)))
+            (make-typeset-object-box :object object
+                                     :width box-width :height ascent
+                                     :depth descent))))))
 
 (defstruct typeset-painter
   stream

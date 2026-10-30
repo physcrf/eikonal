@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K1c-2a：对象自带行内盒的协议
+
+- core 新增 `INLINE-OBJECT-TYPESET-BOX`（`eikonal.api` 导出）：对象可以给出自己的
+  行内盒，`typeset-node` 优先用它，否则回落 `INLINE-OBJECT-METRICS`；
+- `eikonal.math` 为 `formula` 特化，返回 TeX 盒；`check-formula-nodes` 增 2 项，
+  断言 typeset 出的盒与 `formula-typeset-box` 宽/高/深逐项相同；
+- `check-chat-surface` 等 frame 进入 `:enabled/:shrunk` 再动布局，修掉审计在启动
+  期间偶发的 Mirror Lock 争用崩溃（3/3 稳定）。
+
 ## 2026-10-30 — K1c-1：公式断点单元与公式编辑的增量排版（审计）
 
 - `check-layout-perf` 新增 4 项：行内公式在窄宽度下作断点、2000 段含公式首次排版

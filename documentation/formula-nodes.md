@@ -177,6 +177,25 @@ v6 的 `formula-typeset-box` 还没被引擎消费。做法是给 core 加一个
 `formula-node` 的 `node-children` 递归排）。等这两步都做完，公式才算真正参与断行
 （L5）。
 
+## 3.6 K1c-2a：对象自带行内盒的协议（2026-10-30）
+
+core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.base`，
+经 `eikonal.api` 导出），默认返回 NIL；`typeset-node ((node inline-object))` 先问它，
+拿到盒就直接用它的宽/高/深，拿不到才回落到 `INLINE-OBJECT-METRICS` 的 CLIM 度量。
+
+`eikonal.math` 为 `formula` 特化它，返回 `formula-typeset-box`（TeX 盒）。于是：
+
+- 公式的几何只由 TeX 排版器决定，CAD 的文本度量不再参与；
+- 测试（`check-formula-nodes` 39 项里的 2 项）：公式确实提供了盒，且 typeset 出的
+  `typeset-object-box` 与 `formula-typeset-box` 的宽/高/深逐项相同（几何零变化）。
+
+**K1c-2b（未做）**：让公式的节点树**递归出盒**（每个子式一个 `hbox`/`vbox` 子盒，
+带路径），这样断行、命中、光标才能真正进子式。需要：
+
+1. `eikonal.api` 暴露 `make-hbox` / `make-vbox`（盒模型已经有 hbox/vbox 与 children）；
+2. math 把 TeX 盒树转成带路径的子盒树并作为 provider 的返回值；
+3. core 的绘制/命中能递归子盒（`paint-box` 已有 hbox 方法的话只差路径信息）。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

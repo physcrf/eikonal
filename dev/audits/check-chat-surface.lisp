@@ -24,6 +24,13 @@
    (lambda () (eikonal.clim:run-frame-top-level frame))
    :name "chat surface audit")
   (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+  ;; 等 frame 真正进入可交互状态再动布局：启动期间从审计线程调 SET-CHAT-VISIBLE
+  ;; 会和 frame 线程的首次布局/重画撞上（实测偶发 Mirror Lock 争用后崩在
+  ;; CHANGE-SPACE-REQUIREMENTS）。等 :enabled/:shrunk 之后就不再和启动抢。
+  (wait-until (lambda ()
+                (member (ignore-errors (eikonal.clim:frame-state frame))
+                        '(:enabled :shrunk)))
+              :seconds 15)
   (sleep 0.5)
   (unwind-protect
        (progn
