@@ -678,6 +678,21 @@ DBG after help: present=CHAT-INPUT input-active=T editor-visible=T help-full=T h
 **T8 剩余**：`view/fundamental` 与聊天输入框之外的最后一个消费者——主窗格初始的
 text-pane（`make-eikonal-pane`），以及 T8d 的删除工作。
 
+## T8d 进展（2026-10-31，分支 `t8d-wip` = `dec5526`，未合入）
+
+主窗格从创建起就是 `document-surface-pane` 之后，为让它**不再兼任输出流/记录流**补了：
+
+1. frame 单独一块 `application-pane` 作标准输出（否则 repaint 里
+   `(SETF GRAPHICS-STATE) NIL`）；
+2. `document-surface-pane` 的 `COMPOSE-SPACE`/`RESIZE-SHEET`（尺寸跟 viewport，忽略
+   `+FILL+` 的 1e18）；
+3. `DOCUMENT-SURFACE-TABLE` 继承 `GLOBAL-TABLE`——这套 CLIM 的 `:INHERIT-FROM` 实际
+   只认第一个设计符，前缀键（`C-c`/`C-x`）因此才能解析（`C-c C-p` 已恢复）；
+4. `FRAME:WINDOWS`/`FRAME:BUFFERS` 补上「无视图的主窗格 / 显示过的缓冲区」表。
+
+现状：`make check` 绿；`check-window-switch` 剩余**帮助整幅**（slot 1600 而非 0）与
+**缩放后 rack 400 而非 1039** 两类几何问题；其余待跑。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
