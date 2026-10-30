@@ -38,6 +38,8 @@
     (scroll-to pane (+ line line-amount) (+ column column-amount))))
 
 (defun move-viewport-to-cursor (pane)
+  (when (typep pane 'document-surface-pane)
+    (return-from move-viewport-to-cursor nil))
   (let* ((clim-view (eikonal.clim:stream-default-view pane))
          (eikonal.view (eikonal.view clim-view))
          (site (base:site eikonal.view))

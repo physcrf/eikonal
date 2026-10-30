@@ -388,6 +388,39 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
       (document-surface-invalidate-layout pane)
       (eikonal.clim:dispatch-repaint pane (eikonal.clim:sheet-region pane)))))
 
+(defun chat-input-sync-session-caret (buffer end-p &optional frame)
+  "输入框缓冲区被整段换过之后，把 surface 的光标摆到开头/末尾。
+
+`CHAT-INPUT-SET-TEXT` / `CHAT-INPUT-CLEAR` 直接改 buffer，surface 的 view state 不
+会自动跟；不同步的话翻历史之后光标还停在上一处，isearch 的 Esc 也恢复不到末尾。"
+  (let* ((frame (or frame
+                    (and (boundp 'eikonal.clim:*application-frame*)
+                         eikonal.clim:*application-frame*)))
+         (pane (and (typep frame 'eikonal) (frame-chat-input frame))))
+    (when (and pane
+               (eq buffer (frame-chat-input-buffer frame))
+               (document-surface-session pane))
+      (let* ((session (document-surface-session pane))
+             (document (eikonal.base:session-document session))
+             (flat (if end-p
+                       (length (eikonal.document:document-plain-text document))
+                       0))
+             (text (eikonal.document:document-plain-text document))
+             (line 0)
+             (column 0))
+        (loop for index below (min flat (length text))
+              do (if (char= (char text index) #\Newline)
+                     (progn (incf line) (setf column 0))
+                     (incf column)))
+        (ignore-errors
+          (setf (eikonal.base:view-state-caret
+                 (eikonal.base:session-view-state session))
+                (eikonal.document:make-document-position 0 flat)))
+        (ignore-errors
+          (eikonal.text.editing:move-cursor-to-line
+           (eikonal.text.editing:point buffer) line column))
+        (document-surface-invalidate-layout pane)))))
+
 (defun chat-input-clear (buffer)
   "清空输入缓冲区（只留一个空行），光标回到开头。
 
@@ -398,7 +431,8 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
    (eikonal.document:make-document-range
     (eikonal.document:make-document-position 0 0)
     (eikonal.document:document-end-position buffer)))
-  (edit:move-cursor-to-line (edit:point buffer) 0 0))
+  (edit:move-cursor-to-line (edit:point buffer) 0 0)
+  (chat-input-sync-session-caret buffer nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输入框历史：上下方向键像 bash 那样翻
@@ -435,10 +469,11 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
            (let ((session (frame-chat-session frame)))
              (and session (eikonal.chat:chat-history-entries session)))))))))
 
-(defun chat-input-set-text (buffer text)
+(defun chat-input-set-text (buffer text &optional frame)
   "把输入框缓冲区的内容整个换成 TEXT，光标留在**末尾**（翻出来就能接着改）。"
   (chat-input-clear buffer)
   (insert-characters buffer (edit:point buffer) text)
+  (chat-input-sync-session-caret buffer t frame)
   text)
 
 (defun chat-input-history (frame direction)

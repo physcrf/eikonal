@@ -79,7 +79,7 @@
 
 (defun set-input (text)
   (eikonal.editor.base::chat-input-set-text
-   (eikonal.editor.base::frame-chat-input-buffer *frame*) text)
+   (eikonal.editor.base::frame-chat-input-buffer *frame*) text *frame*)
   (eikonal.editor.base::chat-input-focus *frame*)
   (sleep 0.2))
 
@@ -153,12 +153,10 @@
 (check "输入框 C-s 第一次命中第一个 alpha（列 3）"
        (= 3 (input-column))
        (format nil "col=~s" (input-column)))
-(let ((buffer (eikonal.editor.base::frame-chat-input-buffer *frame*)))
-  (check "输入框 C-s 命中处有 isearch 装饰"
-         (find-if (lambda (decoration)
-                    (eq :isearch (getf (eikonal.base:decoration-attributes
-                                        decoration) :face)))
-                  (eikonal.base:buffer-decorations buffer))))
+(let ((pane (eikonal.editor.base::frame-chat-input *frame*)))
+  (check "输入框 C-s 命中处有选区（surface 的 isearch 装饰）"
+         (and (eikonal.editor.base:document-surface-session pane)
+              (eikonal.editor.base:document-surface-selection pane))))
 (push-control #\s)
 (sleep 0.2)
 (check "C-s 再按一次命中第二个 alpha（列 12）"
@@ -171,12 +169,11 @@
        (format nil "col=~s" (input-column)))
 (push-return)
 (sleep 0.2)
-(let ((buffer (eikonal.editor.base::frame-chat-input-buffer *frame*)))
-  (check "接受搜索后清掉 isearch 装饰"
-         (null (find-if (lambda (decoration)
-                          (eq :isearch (getf (eikonal.base:decoration-attributes
-                                              decoration) :face)))
-                        (eikonal.base:buffer-decorations buffer)))))
+(let ((pane (eikonal.editor.base::frame-chat-input *frame*)))
+  (check "接受搜索后光标停在命中处（surface 光标，不再有行内装饰）"
+         (and (eikonal.editor.base:document-surface-session pane)
+              (= 3 (eikonal.document:document-position-offset
+                    (eikonal.editor.base:document-surface-caret pane))))))
 
 ;;; 6. Backspace 删查询
 (set-input "xx alpha yy")

@@ -273,12 +273,33 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (setf (base:view-state-selection (base:session-view-state session)) range)
       range)))
 
+(defun %document-surface-sync-buffer-point (session position)
+  "document 是 buffer 时，把它的 cluffer point 挪到 POSITION 的纯文本偏移处。
+
+光标在 surface 上只有 view state；模式行的行号、`C-g` 的选区取消、isearch 审计读的
+`CURSOR-POSITION` 都还在 cluffer 的 point 上，两边不同步就会出现「搜索跳过去了但
+行号/光标没动」。"
+  (let ((document (and session (eikonal.base:session-document session))))
+    (when (typep document 'base:standard-buffer)
+      (let* ((flat (document-surface-flat-position document position))
+             (text (eikonal.document:document-plain-text document))
+             (line 0)
+             (column 0))
+        (loop for index below (min flat (length text))
+              do (if (char= (char text index) #\Newline)
+                     (progn (incf line) (setf column 0))
+                     (incf column)))
+        (ignore-errors
+          (eikonal.text.editing:move-cursor-to-line
+           (eikonal.text.editing:point document) line column))))))
+
 (defun document-surface-set-caret (pane position)
   "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。"
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session))))
     (when state
       (setf (base:view-state-caret state) position)
+      (%document-surface-sync-buffer-point session position)
       (let ((mark (document-surface-mark pane)))
         (setf (base:view-state-selection state)
               (and mark (%document-surface-ordered-range mark position)))))

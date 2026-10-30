@@ -12,21 +12,33 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
     (and (typep window 'document-surface-pane) window)))
 
 (defun current-view ()
-  (let ((surface (current-surface-window)))
-    (if surface
-        (let ((document (document-surface-document surface)))
-          (and (typep document 'base:standard-buffer) document))
-        (let ((clim-view (eikonal.clim:stream-default-view
-                          (frame:current-window))))
-          (eikonal.view clim-view)))))
+  "当前窗格的 eikonal 视图；窗格是 document surface 时给 NIL（它没有视图）。
+
+**不能在这里返回缓冲区**：调用方（如 `base:site`）要的是视图。
+"
+  (let* ((window (ignore-errors (frame:current-window)))
+         (clim-view (and window
+                         (ignore-errors (eikonal.clim:stream-default-view window)))))
+    (and (typep clim-view 'eikonal.clim.view)
+         (eikonal.view clim-view))))
 
 (defun current-cursor ()
-  (let ((view (current-view)))
-    (and view (edit:point (base:site view)))))
+  (if (current-surface-window)
+      ;; surface 的字符光标在 session 的 view state；cluffer 光标只在 buffer 文档上
+      ;; 有意义（模式行、按词移动等仍在用它）。
+      (let* ((session (document-surface-session (current-surface-window)))
+             (document (and session (eikonal.base:session-document session))))
+        (and (typep document 'base:standard-buffer)
+             (eikonal.text.editing:point document)))
+      (let ((view (current-view)))
+        (and view (edit:point (base:site view))))))
 
 (defun current-buffer ()
-  (let ((cursor (current-cursor)))
-    (and cursor (eikonal.cluffer:buffer cursor))))
+  (if (current-surface-window)
+      (let ((document (document-surface-document (current-surface-window))))
+        (and (typep document 'base:standard-buffer) document))
+      (let ((cursor (current-cursor)))
+        (and cursor (eikonal.cluffer:buffer cursor)))))
 
 (defun current-line-number (&optional (buffer (current-buffer)))
   "Cursor's 0-based line in BUFFER."
