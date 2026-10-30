@@ -8,6 +8,16 @@
   "行内对象的盒；TYPESET 引擎只认 BOX，这里额外带 OBJECT 供绘制/命中。"
   (object nil :read-only t))
 
+(defun call-with-image-auto-fit (width thunk)
+  "EIKONAL.IMAGE 已加载时，把它的 *AUTO-FIT-WIDTH* 绑成 WIDTH 再调 THUNK。
+
+图片包是可选的，所以按包名找符号；没加载就只调 THUNK。"
+  (let* ((package (find-package "EIKONAL.IMAGE"))
+         (symbol (and package (find-symbol "*AUTO-FIT-WIDTH*" package))))
+    (if (and symbol (boundp symbol))
+        (progv (list symbol) (list width) (funcall thunk))
+        (funcall thunk))))
+
 (defmethod eikonal.typesetting:typeset-node
     ((node eikonal.document:inline-object)
      (context eikonal.typesetting::typeset-context))
@@ -18,7 +28,9 @@
     (unless stream
       (error "行内对象需要一个 CLIM metrics 后端。"))
     (multiple-value-bind (width ascent descent)
-        (inline-object-metrics object stream)
+        (call-with-image-auto-fit
+         (eikonal.typesetting::typeset-context-width context)
+         (lambda () (inline-object-metrics object stream)))
       (make-typeset-object-box :object object
                                :width width :height ascent :depth descent))))
 
@@ -57,9 +69,12 @@
          (x (+ (typeset-painter-x painter)
                (eikonal.typesetting:box-x box)))
          (baseline (typeset-painter-baseline painter)))
-    (render-inline-object (typeset-object-box-object box)
-                          stream x baseline
-                          (eikonal.typesetting:box-height box))
+    (call-with-image-auto-fit
+     (eikonal.typesetting:box-width box)
+     (lambda ()
+       (render-inline-object (typeset-object-box-object box)
+                             stream x baseline
+                             (eikonal.typesetting:box-height box))))
     box))
 
 (defmethod eikonal.typesetting:paint-box
