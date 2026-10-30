@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit test workspace packages typesetting-test style clean
+.PHONY: check audit test workspace packages typesetting-test style clean archive release-check
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -30,6 +30,14 @@ typesetting-test:
 		--eval '(asdf:test-system "eikonal.typesetting")'
 
 test: audit
+
+# Build the six-package archive against this checkout and install it in a
+# throwaway Quicklisp prefix (dev/build-package-archive.sh).
+archive:
+	./dev/build-package-archive.sh
+
+# Everything a release needs, in the order the docs quote them.
+release-check: check audit packages workspace archive
 
 clean:
 	rm -rf _eikonal-fasl/user-cache
