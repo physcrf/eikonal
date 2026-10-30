@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K1a：公式的只读节点树
+
+- `eikonal.math` 新增 `formula-nodes.lisp`：`formula-node` 包住现有公式对象，
+  `node-children` 按文本顺序给出 `[算子, 参数…]`，算子路径是 `:HEAD`；
+- 文本坐标由表达式派生（`(+ a b)` → `"(+ a b)"`），偏移 1/3/5 指到 `+`/`a`/`b`；
+  API：`formula-node-path-at-offset` / `-expression-at-offset` / `-node-at-path` /
+  `-offset-of-path`；
+- 版面不动：`formula-node-box` 仍取公式对象的 TeX 盒（审计断言逐项相同）；
+- 测试：`eikonal.math/tests/check-formula-nodes.lisp` 18 项，随 `make test` 跑。
+
 ## 2026-10-30 — 只读 surface 的 C-x h / C-c C-w
 
 - `document-surface` 新增 `C-x h` 全选与 `C-c C-w`「有选区复制选区、没有就复制光标

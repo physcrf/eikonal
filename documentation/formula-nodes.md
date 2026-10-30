@@ -77,6 +77,29 @@ document
 
 工作量按 backlog 的估计 3–4 轮；K1a 可以独立先做，不破坏现有撤销（原子 item 仍在）。
 
+## 3.1 K1a 落地（2026-10-30）
+
+`eikonal.math/formula-nodes.lisp` + `tests/check-formula-nodes.lisp`（18 项，随
+`make test` 跑）。落地的范围**只有只读节点树与文本坐标**，文档表示、撤销、排版都没动。
+
+- **节点**：`formula-node`（`node-kind` = `:FORMULA`）包着现有公式对象；根是表达式树
+  的 `math-node`。`node-children` 按文本顺序给出 `[算子, 参数…]`，算子的路径是
+  `:HEAD`，参数是下标列表（与 `formula-path-value` / `formula-child` 同一套编号）。
+- **文本坐标**：每个节点的文本由表达式派生 —— 原子是小写名字，形式是
+  `"(" head " " arg1 " " arg2 ")"`。于是 `(+ a b)` 的文本是 `"(+ a b)"`，
+  偏移 1 / 3 / 5 分别指到 `+` / `a` / `b`。**不用** TeXmacs 原文做坐标：原文是标记，
+  偏移会落在 `<math|…>` 上；根节点的原文另存（`formula-node-source`），留给 K1b 往返。
+- **位置 API**：`formula-node-path-at-offset`、`formula-node-expression-at-offset`、
+  `formula-node-node-at-path`、`formula-node-offset-of-path`。
+- **版面不变**：`formula-node-box` 直接取 `formula-typeset-box`，审计断言它与公式对象的
+  盒逐项相同 —— K1a 没有第二套排版。
+- **退化路径**：`formula-expression` 是 TeXmacs 字符串（没有表达式树）时，根为 NIL，
+  `node-children` 为空；节点本身仍可用。
+
+留给 K1b：把 `formula-node` 接进文档（替换 inline-object 的原子 item）、结构命令改
+节点事务、撤销走 document undo；`formula-edit-state` 的路径与这里的 `:HEAD`/参数下标
+需要合并成一套（否则同一条公式有两个路径词汇）。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点
