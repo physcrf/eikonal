@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8b-2a 清理：删源码镜像缓冲区工厂（约 85 行）
+
+- line view 改成 session 之后，`make-*-source-buffer` / `refresh-*-source-buffer`
+  与 `open-main-document-surface` 里的死回退分支、`main-surface-original-buffer` 槽
+  一并删除；
+- `check-main-surface` 77/0、`check-window-switch` 45/0、`check-buffer-switch` 36/0。
+
 ## 2026-10-30 — K6：surface 上的 C-x C-w（另存为）
 
 - `document-editor` 表新增 `C-x C-w` → `com-document-editor-write-file`：问路径、把

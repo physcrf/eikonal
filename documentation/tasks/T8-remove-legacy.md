@@ -490,6 +490,15 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 缓冲区」改成「同一块 surface + 只读 session + 原 document」；`check-window-switch`
 45/0、`check-buffer-switch` 36/0、`check-help` 65/0、`check-dired` 38/0。
 
+## T8b-2a 后续清理：源码镜像缓冲区工厂删除（2026-10-30，已完成）
+
+line view 换成 session 之后，`make-buffer-source-buffer` / `refresh-buffer-source-buffer` /
+`make-tree-source-buffer` / `refresh-tree-source-buffer`（约 85 行）与
+`open-main-document-surface` 里两段「从只读源码缓冲区切回」的死分支一起删掉；
+frame 槽 `main-surface-original-buffer` 也删（它只剩一个自己赋给自己的 no-op）。
+
+`check-main-surface` 77/0、`check-window-switch` 45/0、`check-buffer-switch` 36/0。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

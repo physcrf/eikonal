@@ -193,61 +193,6 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
              (if format (base:document-format-name format) :unknown)))
     (funcall serializer document)))
 
-(defun make-tree-source-buffer (document path)
-  "为 tree document 的 line view 造一份只读源码缓冲区。"
-  (let ((buffer (base:make-empty-standard-buffer))
-        (source (tree-document-source document)))
-    (setf (eikonal.esclados.utils:name buffer)
-          (format nil "~a（只读源码）" (file-namestring path)))
-    (setf (eikonal.esclados.buffer:filepath buffer) path
-          (eikonal.esclados.buffer:file-write-time buffer) (ignore-errors (file-write-date path)))
-    (eikonal.text.editing:insert-items
-     (eikonal.text.editing:point buffer) source)
-    (base:clear-undo-history buffer)
-    (setf (base:buffer-read-only-p buffer) t)
-    buffer))
-
-(defun refresh-tree-source-buffer (buffer document)
-  "把 tree document 的最新页面写回只读源码缓冲区。"
-  (let ((source (tree-document-source document)))
-    (setf (base:buffer-read-only-p buffer) nil)
-    (erase-buffer-document buffer)
-    (eikonal.text.editing:insert-items
-     (eikonal.text.editing:point buffer) source)
-    (base:clear-undo-history buffer)
-    (setf (base:buffer-read-only-p buffer) t)
-    (eikonal.text.editing:move-cursor-to-line
-     (eikonal.text.editing:point buffer) 0 0)
-    buffer))
-
-(defun make-buffer-source-buffer (buffer)
-  "D1：为 buffer 文档造一份只读 line view 源码缓冲区。"
-  (let ((source (base:make-empty-standard-buffer)))
-    (setf (eikonal.esclados.utils:name source)
-          (format nil "~a（只读源码）"
-                  (or (ignore-errors (eikonal.esclados.utils:name buffer))
-                      "document")))
-    (ignore-errors
-      (setf (eikonal.esclados.buffer:filepath source)
-            (eikonal.esclados.buffer:filepath buffer)))
-    (eikonal.text.editing:insert-items
-     (eikonal.text.editing:point source)
-     (eikonal.document:document-plain-text buffer))
-    (base:clear-undo-history source)
-    (setf (base:buffer-read-only-p source) t)
-    source))
-
-(defun refresh-buffer-source-buffer (source buffer)
-  "把 BUFFER 的最新正文写回只读源码缓冲区 SOURCE。"
-  (setf (base:buffer-read-only-p source) nil)
-  (erase-buffer-document source)
-  (eikonal.text.editing:insert-items
-   (eikonal.text.editing:point source)
-   (eikonal.document:document-plain-text buffer))
-  (base:clear-undo-history source)
-  (setf (base:buffer-read-only-p source) t)
-  source)
-
 (defun install-main-document-surface (frame window session
                                       &key fallback-buffer tree-document)
   "把 WINDOW 换成显示 SESSION 的 document-surface-pane；返回 surface。"
@@ -273,9 +218,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
             'main-document-surface-table
             (frame-main-surface-auto-p frame) t
             (frame-main-surface-fallback-buffer frame) fallback-buffer
-            (frame-main-surface-tree-document frame) tree-document
-            (frame-main-surface-original-buffer frame)
-            (unless tree-document (frame-main-surface-original-buffer frame)))
+            (frame-main-surface-tree-document frame) tree-document)
       (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
       surface)))
 
@@ -353,36 +296,6 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     (unless (and window (typep window 'text-pane) buffer)
       (mini:display-message "当前窗格不是文本窗格")
       (return-from open-main-document-surface nil))
-    ;; D1：从 buffer 的只读源码缓冲区切回原 buffer 的 surface。
-    (when (and (eq buffer (frame-main-surface-fallback-buffer frame))
-               (frame-main-surface-original-buffer frame))
-      (let* ((original (frame-main-surface-original-buffer frame))
-             (session (base:make-buffer-document-session
-                       original :mode (base:buffer-mode original))))
-        (return-from open-main-document-surface
-          (install-main-document-surface
-           frame window session
-           :fallback-buffer buffer :tree-document nil))))
-    ;; 从 tree 文档的只读源码缓冲区切回来：复用同一棵 tree document。
-    (when (and (eq buffer (frame-main-surface-fallback-buffer frame))
-               (frame-main-surface-tree-document frame))
-      (let* ((document (frame-main-surface-tree-document frame))
-             (format (base:tree-document-format document))
-             (session (base:make-document-session
-                       document
-                       :mode (and format
-                                  (base:find-mode (base:document-format-mode format)))
-                       :backend :tree
-                       :read-only (or (base:tree-document-read-only-p document)
-                                      (base:document-format-legacy-p format)
-                                      (not (file-writable-p
-                                            (base:tree-document-path document)))))))
-        (apply-view-state-to-session
-         session (eikonal.document:make-document-position 0 0) nil 0)
-        (return-from open-main-document-surface
-          (install-main-document-surface
-           frame window session
-           :fallback-buffer buffer :tree-document document))))
     (unless (document-main-mode-p (base:buffer-mode buffer))
       (mini:display-message "模式 ~a 不支持 document surface"
                             (let ((mode (base:buffer-mode buffer)))
@@ -419,10 +332,8 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
                                         (not (file-writable-p path))))))
           (apply-view-state-to-session
            session (eikonal.document:make-document-position 0 0) nil 0)
-          (let* ((fallback (make-tree-source-buffer document path))
-                 (surface (install-main-document-surface
+          (let* ((surface (install-main-document-surface
                            frame (editor-window frame) session
-                           :fallback-buffer fallback
                            :tree-document document)))
             (if surface
                 (progn
