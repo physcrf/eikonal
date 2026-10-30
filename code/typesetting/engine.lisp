@@ -4,7 +4,7 @@
 (defstruct (typeset-context
              (:constructor make-typeset-context
                  (&key metrics width style-context annotations boundaries
-                       (line-break :greedy) justify)))
+                       (line-break :greedy) justify cjk-spacing)))
   (metrics nil :read-only t)
   (width 0 :type real :read-only t)
   (style-context nil :read-only t)
@@ -12,6 +12,8 @@
   (line-break :greedy :read-only t)
   ;; 两端对齐：把除段末行外的行用空白拉开到 WIDTH。
   (justify nil :read-only t)
+  ;; CJK 与拉丁字母/数字之间加一点间距。
+  (cjk-spacing nil :read-only t)
   ;; NODE-INDEX -> 覆盖该节点的 (annotation start-index start-offset
   ;; end-index end-offset) 列表；引擎自己从 document 注解建。
   (annotations nil :read-only t)
@@ -217,6 +219,77 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
       (setf start end))
     (nreverse boxes)))
 
+(defparameter *cjk-latin-spacing* 4.0
+  "CJK 与拉丁字母/数字之间的间距（像素）；:CJK-SPACING T 时生效。")
+
+(defun %latin-char-p (character)
+  (and (not (%cjk-char-p character))
+       (or (alpha-char-p character)
+           (digit-char-p character))))
+
+(defun %cjk-latin-boundary-p (left right)
+  "LEFT 的末字符与 RIGHT 的首字符是不是 CJK <-> 拉丁/数字的边界。"
+  (and (text-box-p left)
+       (text-box-p right)
+       (plusp (length (text-box-string left)))
+       (plusp (length (text-box-string right)))
+       (let ((a (char (text-box-string left)
+                      (1- (length (text-box-string left)))))
+             (b (char (text-box-string right) 0)))
+         (or (and (%cjk-char-p a) (%latin-char-p b))
+             (and (%latin-char-p a) (%cjk-char-p b))))))
+
+(defun %split-cjk-latin-box (box)
+  "把 text-box 按 CJK <-> 拉丁/数字边界切成若干盒（宽度按原 offsets）。"
+  (let* ((string (text-box-string box))
+         (offsets (text-box-offsets box))
+         (length (length string))
+         (start 0)
+         (result '()))
+    (labels ((emit (end)
+               (when (< start end)
+                 (let* ((base (aref offsets start))
+                        (width (- (aref offsets end) base)))
+                   (push (make-text-box
+                          :string (subseq string start end)
+                          :style (text-box-style box)
+                          :context (text-box-context box)
+                          :ink (text-box-ink box)
+                          :width width
+                          :height (box-height box)
+                          :depth (box-depth box)
+                          :offsets (map 'vector (lambda (x) (- x base))
+                                        (subseq offsets start (1+ end)))
+                          :node-index (text-box-node-index box)
+                          :start (+ (text-box-start box) start)
+                          :end (+ (text-box-start box) end))
+                         result)))))
+      (loop for index from 1 below length
+            do (let ((a (char string (1- index)))
+                     (b (char string index)))
+                 (when (or (and (%cjk-char-p a) (%latin-char-p b))
+                           (and (%latin-char-p a) (%cjk-char-p b)))
+                   (emit index)
+                   (setf start index))))
+      (emit length))
+    (nreverse result)))
+
+(defun %insert-cjk-latin-spaces (boxes)
+  "把 CJK/拉丁混排的 text-box 切开，并在 CJK <-> 拉丁/数字交界插零字符间距盒。"
+  (let ((result '()))
+    (flet ((add (piece)
+             (when (and result (%cjk-latin-boundary-p (first result) piece))
+               (push (make-text-box :string "" :width *cjk-latin-spacing*
+                                    :offsets (vector 0.0))
+                     result))
+             (push piece result)))
+      (dolist (box boxes)
+        (if (and (text-box-p box) (plusp (length (text-box-string box))))
+            (dolist (piece (%split-cjk-latin-box box))
+              (add piece))
+            (add box))))
+    (nreverse result)))
+
 (defun %boxes-for-nodes (nodes context &key (base-index 0))
   (let ((boxes '()))
     (loop for node in nodes
@@ -236,7 +309,10 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                 (push (typeset-node node context) boxes))
                (t
                 (error "段落里出现 ~s 节点。" (doc:node-kind node)))))
-    (nreverse boxes)))
+    (let ((boxes (nreverse boxes)))
+      (if (typeset-context-cjk-spacing context)
+          (%insert-cjk-latin-spaces boxes)
+          boxes))))
 
 (defun %split-wide-text-box (box width metrics)
   "把超宽 text-box 按字符切到 WIDTH 内，返回盒列表。"
@@ -420,7 +496,7 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
 (defun typeset-paragraph (nodes metrics width &key style-context annotations
                                                    boundaries (base-index 0)
                                                    (line-break :greedy)
-                                                   justify)
+                                                   justify cjk-spacing)
   "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
 
 LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES。"
@@ -429,7 +505,8 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                         :annotations annotations
                                         :boundaries boundaries
                                         :line-break line-break
-                                        :justify justify))
+                                        :justify justify
+                                        :cjk-spacing cjk-spacing))
          (boxes (%boxes-for-nodes nodes context :base-index base-index)))
     (if (eq line-break :optimal)
         (%optimal-break-lines boxes width metrics)
@@ -450,8 +527,9 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
       (flush))
     (nreverse paragraphs)))
 
-(defun %paragraph-key (width style-context nodes)
-  (list width style-context nodes))
+(defun %paragraph-key (width style-context nodes line-break justify cjk-spacing)
+  "段落缓存键：宽度/样式/节点之外，断行与间距开关也必须算进去。"
+  (list width style-context nodes line-break justify cjk-spacing))
 
 (defun %clone-line (line y &optional justify-width)
   "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。"
@@ -501,7 +579,7 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
     (values annotations boundaries (nreverse key))))
 
 (defun %typeset-document (document metrics width style-context line-break justify
-                                  annotations boundaries old)
+                                  cjk-spacing annotations boundaries old)
   (let* ((nodes (doc:document-nodes document))
          (paragraphs (%paragraphs nodes))
          (node-indices (make-hash-table :test #'eq))
@@ -514,7 +592,8 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
           for i from 0
           do (setf (gethash node node-indices) i))
     (dolist (paragraph paragraphs)
-      (let* ((key (%paragraph-key width style-context paragraph))
+      (let* ((key (%paragraph-key width style-context paragraph
+                            line-break justify cjk-spacing))
              (cached (and old-cache (gethash key old-cache)))
              (base (gethash (first paragraph) node-indices 0))
              (paragraph-lines
@@ -527,7 +606,8 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                        :annotations annotations
                                        :boundaries boundaries
                                        :line-break line-break
-                                       :justify justify))
+                                       :justify justify
+                                       :cjk-spacing cjk-spacing))
                               (box (typeset-node (first paragraph) context)))
                          (list (make-line-box
                                 :boxes (list box)
@@ -541,6 +621,7 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                          :boundaries boundaries
                                          :line-break line-break
                                          :justify justify
+                                         :cjk-spacing cjk-spacing
                                          :base-index base)))))
         (setf (gethash key new-cache) paragraph-lines)
         (let ((count (length paragraph-lines))
@@ -565,19 +646,21 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                    :paragraph-cache new-cache))))
 
 (defun typeset-document (document metrics &key (width 800) style-context
-                                               (line-break :greedy) justify from-node)
+                                               (line-break :greedy) justify
+                                               cjk-spacing from-node)
   "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。"
   (declare (ignore from-node))
   (multiple-value-bind (annotations boundaries annotation-key)
       (%annotation-tables document)
     (let* ((key (list (doc:document-revision document) width metrics
-                      style-context annotation-key line-break justify))
+                      style-context annotation-key line-break justify cjk-spacing))
            (old (gethash document *layouts*)))
       (if (and old (equal key (layout-cache-key old)))
           old
           (let ((layout (%typeset-document document metrics width style-context
-                                           line-break justify annotations boundaries old)))
+                                           line-break justify cjk-spacing
+                                           annotations boundaries old)))
             (setf (layout-cache-key layout) key
                   (layout-version layout) (if old (1+ (layout-version old)) 1)
                   (gethash document *layouts*) layout)

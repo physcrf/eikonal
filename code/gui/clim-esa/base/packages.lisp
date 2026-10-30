@@ -193,6 +193,7 @@
    ;; Reusable document surface: one session + layout/caret/selection/scroll.
    #:*document-surface-line-break*
    #:*document-surface-justify-p*
+   #:*document-surface-cjk-spacing-p*
    #:document-surface-pane
    #:document-surface-pane-of-frame
    #:document-surface-session

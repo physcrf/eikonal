@@ -17,6 +17,8 @@
   "surface 的断行策略：:GREEDY（默认）或 :OPTIMAL。")
 (defparameter *document-surface-justify-p* nil
   "surface 是否两端对齐（段末行除外）。")
+(defparameter *document-surface-cjk-spacing-p* nil
+  "surface 是否在 CJK 与拉丁字母/数字之间加间距。")
 
 (defparameter +document-surface-selection-ink+
   (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
@@ -58,6 +60,7 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (layout-typeset-p :initform nil)
    (layout-line-break :initform :none)
    (layout-justify :initform :none)
+   (layout-cjk-spacing :initform :none)
    (typeset-metrics :initform nil)
    (content-height :initform 0 :accessor document-surface-content-height)
    ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。
@@ -149,7 +152,8 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
         (slot-value pane 'layout-annotation-count) :none
         (slot-value pane 'layout-typeset-p) nil
         (slot-value pane 'layout-line-break) :none
-        (slot-value pane 'layout-justify) :none)
+        (slot-value pane 'layout-justify) :none
+        (slot-value pane 'layout-cjk-spacing) :none)
   pane)
 
 (defun document-surface-typeset-metrics (pane)
@@ -191,7 +195,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                  (eql *document-surface-line-break*
                       (slot-value pane 'layout-line-break))
                  (eql *document-surface-justify-p*
-                      (slot-value pane 'layout-justify)))
+                      (slot-value pane 'layout-justify))
+                 (eql *document-surface-cjk-spacing-p*
+                      (slot-value pane 'layout-cjk-spacing)))
             (document-surface-pane-layout pane)
             (let ((layout
                     (eikonal.typesetting:typeset-document
@@ -199,7 +205,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                      (document-surface-typeset-metrics pane)
                      :width (or width 800)
                      :line-break *document-surface-line-break*
-                     :justify *document-surface-justify-p*)))
+                     :justify *document-surface-justify-p*
+                     :cjk-spacing *document-surface-cjk-spacing-p*)))
               (setf (document-surface-pane-layout pane) layout
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
@@ -209,7 +216,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (slot-value pane 'layout-line-break)
                     *document-surface-line-break*
                     (slot-value pane 'layout-justify)
-                    *document-surface-justify-p*)
+                    *document-surface-justify-p*
+                    (slot-value pane 'layout-cjk-spacing)
+                    *document-surface-cjk-spacing-p*)
               layout))))))
 
 (defun document-surface-content-height-for (layout)

@@ -105,3 +105,37 @@
     (layout-cache-clear)
     (is (eq (typeset-document document metrics :width 120)
             (typeset-document document metrics :width 120 :justify nil)))))
+
+(defun layout-text (layout)
+  "把所有 text-box 的非空白文本拼起来（间距盒是空串，不影响）。"
+  (with-output-to-string (out)
+    (loop for line across (layout-lines layout)
+          do (dolist (box (line-box-boxes line))
+               (when (text-box-p box)
+                 (write-string (string-trim '(#\Space #\Tab #\Newline)
+                                            (text-box-string box))
+                               out))))))
+
+;;; CJK 与拉丁/数字之间的间距（:cjk-spacing T）。
+(test cjk-latin-spacing
+  (let* ((document (eikonal.document:make-text-document "中文abc中文"))
+         (metrics (make-fixed-metrics)))
+    (layout-cache-clear)
+    (let* ((plain (typeset-document document metrics :width 800))
+           (spaced (typeset-document document metrics :width 800 :cjk-spacing t))
+           (plain-line (aref (layout-lines plain) 0))
+           (spaced-line (aref (layout-lines spaced) 0)))
+      (is (string= (layout-text plain) (layout-text spaced)))
+      (is (= 2 (count-if (lambda (box)
+                           (and (text-box-p box)
+                                (zerop (length (text-box-string box)))))
+                         (line-box-boxes spaced-line))))
+      (is (< (box-width plain-line) (box-width spaced-line)))
+      (is (= 8.0 (- (box-width spaced-line) (box-width plain-line)))))))
+
+(test cjk-spacing-default-off
+  (let* ((document (eikonal.document:make-text-document "中文abc中文"))
+         (metrics (make-fixed-metrics)))
+    (layout-cache-clear)
+    (is (eq (typeset-document document metrics :width 800)
+            (typeset-document document metrics :width 800 :cjk-spacing nil)))))
