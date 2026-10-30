@@ -4,6 +4,11 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — dired：C-x C-f 打开目录
+
+- `open-path` 遇到目录转到 `open-dired`（dired 未加载时保留旧的目录锚点标签页）；
+  `C-x C-f`/`C-M-o` 打开目录现在都进 dired。`check-dired` 38 项。
+
 ## 2026-10-31 — typeset：可选 CJK/拉丁间距
 
 - `:cjk-spacing T`：CJK 与拉丁/数字混排处切开文本盒并插 4px 零字符间距；surface 有
