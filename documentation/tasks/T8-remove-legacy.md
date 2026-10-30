@@ -515,6 +515,27 @@ frame 槽 `main-surface-original-buffer` 也删（它只剩一个自己赋给自
 
 `view/fundamental` 的消费者只剩「frame 初始那块 text-pane」与少数 legacy 分支。
 
+## T8b-2c 的尝试与回退（2026-10-30）
+
+把聊天输入框改成可编辑 surface 的版本做过一轮（`e2930a2`），跑审计时
+`check-window-switch` 暴露 **15 项失败**：帮助页整幅布局（帮助中/帮助退出/窄窗的
+宽度与槽位）与 `C-x` 前缀键在输入框焦点下的解析都变了；`check-chat-input`（11 项）
+本身是绿的，但整体不达标，已回退（`cc081b3`）。
+
+回退时**保留**了一个真 bug 的修复：`DOCUMENT-SURFACE-POSITION-FROM-FLAT` 的整篇末尾
+原先返回 `DOCUMENT-END-POSITION`，经 `DOCUMENT-SURFACE-CARET` 夹取折回 `(0,0)`，
+单节点文档（文本输入）的 `C-e` 会跑回行首。函数改成显式循环——顺带记一条教训：
+**SBCL 里 `LOOP` 的 `FINALLY` 值不会成为循环的返回值**（原来那段虽然写了 finally
+分支，调用方拿到的仍是 NIL），别再依赖它。
+
+下次重做 T8b-2c 时要先解决两件事：
+
+1. 帮助页整幅布局现在依赖 `frame-help-full-window-p` + 视图；输入框是 surface 之后
+   命令表按 pane 走，帮助页的宽度/槽位断言需要一起改；
+2. `C-x` 前缀在输入框焦点下的解析要走 `chat-input-table` 的继承链，别落到
+   `(EIKONAL.VIEW (STREAM-DEFAULT-VIEW PANE))` 那条（surface 没有视图，会
+   NO-APPLICABLE-METHOD）。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
