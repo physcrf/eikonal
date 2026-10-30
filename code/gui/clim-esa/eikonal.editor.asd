@@ -122,6 +122,8 @@
                ;; 帮助的交互命令（读按键、C-h 一族、apropos/describe、帮助模式键）：
                ;; 从 help.lisp 拆出，见 help-commands.lisp。
                (:file "help-commands")
+               ;; A2：最小 Info 阅读器（C-h i），依赖 help 的只读 document 窗口。
+               (:file "info")
                ;; 主题界面（M-x list-themes / load-theme / disable-theme /
                ;; describe-theme）：主题系统是 editor.base 的依赖，这里直接调，
                ;; 见 themes.lisp。放在 packages 之后：两者都开只读 document 窗口。

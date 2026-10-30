@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — A2 第 1 步：最小 Info 阅读器（`C-h i`）
+
+- 新增 `code/gui/clim-esa/info.lisp`：扫 Info 目录（`INFOPATH` 或系统默认）里的
+  `*.info`，`C-h i` 在只读 document 窗口列出手册，`M-x info-open 手册名` 打开一本；
+  Info 文件的 `^_`/`\x1f` 节点标记换成可读分隔线；
+- 审计 `check-info`（5 项，已进 `check-all`）；
+- 节点跳转/索引/压缩 `.info.gz` 留到下一轮。
+
 ## 2026-10-31 — K1c-2b：子盒命中原语
 
 - `inline-object-sub-boxes` / `inline-object-sub-box-source-at`（base + api 导出）：

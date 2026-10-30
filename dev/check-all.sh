@@ -79,6 +79,7 @@ if [ "$full" = 1 ]; then
     }
 
     run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
+    run_audit info sbcl --non-interactive --load check-info.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
     run_audit document-projection sbcl --non-interactive \
         --load check-document-projection.lisp
