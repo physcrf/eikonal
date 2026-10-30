@@ -132,6 +132,28 @@ document
 编辑状态（K1b-2b 一并处理）。**未覆盖**：真实 surface 里的 `api:current-document-session`
 解析没有自动审计，只有显式传 `:session` 的 headless 用例。
 
+## 3.4 K1b-2b：编辑状态按节点下标重新对文档（2026-10-30）
+
+问题：K1b 之后一次编辑会换掉节点里的公式对象，文档 undo/redo 又会把旧对象放回来；
+`formula-edit-state` 里缓存的对象会过期（第三次编辑就“找不到节点、退回原地重排”）。
+
+做法：
+
+- `formula-edit-state` 增加 **`node-index`**（公式在文档里的行内对象下标），
+  `activate-structure-formula` 进入编辑时算好它；
+- `formula-edit-state-formula` 变成**读取时解析**：有下标就取文档里那个节点上的对象，
+  取不到才用槽里的值。于是 undo/redo 之后 state 立刻指向文档现状，不需要核心加
+  钩子；
+- `formula-edit-state-refresh` 额外把失效的焦点路径清掉（撤销可能让路径越界）；
+- 退出编辑时清掉下标（否则读公式会“复活”文档里的对象）；
+- `*formula-edit-document*` 动态覆盖：没有当前 session 的审计/批处理直接指定文档。
+
+测试：`check-formula-nodes` 37 项，新增 4 项（提交后解析到新对象、撤销后解析回旧对象、
+路径失效被清、重做后又解析到新对象）。
+
+仍然留下的一小步（K1b-2c）：编辑 BODY 还是“原地改对象”，提交时再把旧对象退回 BEFORE；
+真正值式编辑（只算新表达式、完全不碰对象）可以在 K1d 清理时做。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

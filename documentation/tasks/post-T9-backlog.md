@@ -69,7 +69,7 @@ T8 删完旧栈、T9b 合入后**先做这一波，不要立刻开新功能**。
 
 | 编号 | 缺口 | 来源 | 估计 |
 | --- | --- | --- | --- |
-| K1 | **K1a + K1b-1 + K1b-2a 已落地**（2026-10-30，`eikonal.math/formula-nodes.lisp`，`check-formula-nodes` 33 项）：只读节点树、文本位置 ↔ 子式路径、节点替换原语、命令提交换节点（旧对象退回 BEFORE、编辑状态跟到新对象、无 `:inline.object` 能力时退回 object-edit）。剩余 K1b-2b（BODY 改值式编辑、undo 后重建状态）、K1c（排版/断行）、K1d（清理） | [formula-nodes.md](../formula-nodes.md) §3.1–§3.3 | 剩余 2 轮 |
+| K1 | **K1a + K1b-1 + K1b-2a/2b 已落地**（2026-10-30，`eikonal.math/formula-nodes.lisp`，`check-formula-nodes` 33 项）：只读节点树、文本位置 ↔ 子式路径、节点替换原语、命令提交换节点（旧对象退回 BEFORE、编辑状态跟到新对象、无 `:inline.object` 能力时退回 object-edit、按节点下标在 undo/redo 后重新解析）。剩余 K1b-2c（BODY 改值式编辑）、K1c（排版/断行）、K1d（清理） | [formula-nodes.md](../formula-nodes.md) §3.1–§3.3 | 剩余 2 轮 |
 | K2 | 直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 回落；T7 只扫命令层 | status §3.1 | 1–2 轮 |
 | K3 | 严格任意乱序 undo：单独立项，不混进迁移 | status §4 | 3–5 轮 |
 | K4 | 主编辑区与独立 surface 窗口的窗口位置同步 | status §3.1 | 0.5–1 轮 |

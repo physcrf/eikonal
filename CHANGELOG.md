@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K1b-2b：撤销后编辑状态自己重新对文档
+
+- `formula-edit-state` 增加 `node-index`；`formula-edit-state-formula` 改为读取时解析
+  （文档里那个节点上的对象优先），文档 undo/redo 之后状态不再指向过期对象；
+- `formula-edit-state-refresh` 清掉失效的焦点路径；退出编辑清下标；
+- `*formula-edit-document*` 动态覆盖，供无 session 的审计/批处理；
+- `check-formula-nodes` 37 项（+4：提交后解析、撤销后解析回旧对象、路径收敛、重做）。
+
 ## 2026-10-30 — K1b：公式编辑提交成节点事务
 
 - `with-formula-edit` 收尾走 `formula-commit-edit`：新对象替换文档节点（一次
