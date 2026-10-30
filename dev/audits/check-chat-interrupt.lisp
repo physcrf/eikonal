@@ -123,7 +123,7 @@
              (resolve-c-c-c-c 'eikonal.editor.base::global-table)
              'eikonal.editor.base::chat-interrupt)
 (check-equal "C-c C-c 在编辑区的 fundamental-table 里解析到 chat-interrupt"
-             (resolve-c-c-c-c 'eikonal.editor.fundamental-view:fundamental-table)
+             (resolve-c-c-c-c 'eikonal.editor.base:fundamental-table)
              'eikonal.editor.base::chat-interrupt)
 (check-equal "C-c C-c 在输入框的 chat-input-table 里解析到 chat-interrupt"
              (resolve-c-c-c-c 'eikonal.editor.base::chat-input-table)

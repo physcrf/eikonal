@@ -531,7 +531,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;;; 这些编辑键照旧有效（输入框是一个真缓冲区，那些命令本来就作用于当前窗格），
 ;;; 这里只挑出两个键换掉 —— 回车改成「发出去」、Escape 改成「开/收编辑区」。
 (eikonal.clim:define-command-table chat-input-table
-  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
+  :inherit-from (eikonal.editor.base:fundamental-table))
 
 (eikonal.editor.base:define-command (com-chat-send :name "Send chat message"
                                             :command-table chat-input-table) ()
@@ -920,9 +920,9 @@ CMD:COMMAND-FOR-UNBOUND-GESTURES 上的方法）。"
   "用户入口：显示/隐藏聊天列（Escape）。"
   (com-toggle-chat-panel))
 
-(bind-key 'eikonal.editor.fundamental-view:fundamental-table
+(bind-key 'eikonal.editor.base:fundamental-table
           '(:escape) 'toggle-chat-panel)
-(bind-key 'eikonal.editor.fundamental-view:fundamental-table
+(bind-key 'eikonal.editor.base:fundamental-table
           '(#\Escape) 'toggle-chat-panel)
 
 ;;; ---------------------------------------------------------------------------

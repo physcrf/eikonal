@@ -370,7 +370,7 @@
 
 (let* ((table (eikonal.clim:find-command-table 'eikonal.editor.base::global-table))
        (fundamental (eikonal.clim:find-command-table
-                     'eikonal.editor.fundamental-view:fundamental-table))
+                     'eikonal.editor.base:fundamental-table))
        (prefix (bound-command table #\x :control))
        (undo (list 'eikonal.editor.base::undo))
        (redo (list 'eikonal.editor.base::redo)))

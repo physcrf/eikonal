@@ -2014,4 +2014,4 @@ ordinary path, with the repaint dispatched by hand since it was suppressed."
   (let ((buffer (base:buffer (base:analyzer view))))
     (if buffer
         (clim-base:effective-command-table buffer)
-        (eikonal.clim:find-command-table 'fundamental-table))))
+        (clim-base:fundamental-table))))

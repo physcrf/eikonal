@@ -61,7 +61,7 @@
 (eikonal.base:define-mode audit-major-mode
     (:description "Audit major"
      :variables ((audit-indent 4) (audit-name "major"))
-     :command-table 'eikonal.editor.fundamental-view:fundamental-table
+     :command-table 'eikonal.editor.base:fundamental-table
      :hook audit-major-hook)
   nil)
 
@@ -292,12 +292,12 @@
                     (eikonal.clim:find-command-table 'audit-minor-table))
                 (eq (second inherits)
                     (eikonal.clim:find-command-table
-                     'eikonal.editor.fundamental-view:fundamental-table))))
+                     'eikonal.editor.base:fundamental-table))))
     (eikonal.base:disable-minor-mode buffer audit-table-minor)
     (check "关掉 minor 后回到 major 表"
            (eq (eikonal.editor.base:effective-command-table buffer)
                (eikonal.clim:find-command-table
-                'eikonal.editor.fundamental-view:fundamental-table)))))
+                'eikonal.editor.base:fundamental-table)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. 运行时包清单

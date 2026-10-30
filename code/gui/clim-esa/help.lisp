@@ -27,7 +27,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.clim:define-command-table help-table
-  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
+  :inherit-from (fundamental-table))
 
 (base:define-mode help-mode
     (:description "Help"

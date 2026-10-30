@@ -144,7 +144,7 @@
     (check-escape 'eikonal.editor.base::chat-input-table
                   "输入框 Escape 开/收编辑区"
                   'eikonal.editor.base::com-chat-toggle-editor)
-    (check-escape 'eikonal.editor.fundamental-view::fundamental-table
+    (check-escape 'eikonal.editor.base:fundamental-table
                   "编辑区 Escape 开/收聊天面板"
                   'eikonal.editor.base::toggle-chat-panel))
   (format t "~&@@@ 失败数 = ~d~%" failures))
@@ -172,7 +172,7 @@
     (check-event 'eikonal.editor.base::chat-input-table
                  "真键盘 :ESCAPE 匹配输入框"
                  'eikonal.editor.base::com-chat-toggle-editor)
-    (check-event 'eikonal.editor.fundamental-view::fundamental-table
+    (check-event 'eikonal.editor.base:fundamental-table
                  "真键盘 :ESCAPE 匹配编辑区"
                  'eikonal.editor.base::toggle-chat-panel))
   (format t "~&@@@ 失败数 = ~d~%" failures))

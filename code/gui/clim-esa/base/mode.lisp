@@ -61,14 +61,9 @@
 (defun %fallback-command-table ()
   "没有模式表时退回 `FUNDAMENTAL-TABLE`；它还没建好就退回 `GLOBAL-TABLE`。
 
-FUNDAMENTAL-TABLE 在 EIKONAL.CLIM.VIEW.FUNDAMENTAL 包里，而本系统不能依赖它
-（那个系统依赖本系统），所以按**名字**在运行时找符号，不在读代码时写包限定名。"
-  (or (let ((package (find-package '#:eikonal.editor.fundamental-view)))
-        (when package
-          (multiple-value-bind (symbol status)
-              (find-symbol "FUNDAMENTAL-TABLE" package)
-            (when status
-              (eikonal.clim:find-command-table symbol :errorp nil)))))
+两张表都在本系统里（见 GLOBAL-COMMAND-TABLE.LISP）：纯文本命令表不再住在
+`EIKONAL.EDITOR.FUNDAMENTAL-VIEW` 包里，所以这里直接按符号取，不用运行时找包。"
+  (or (eikonal.clim:find-command-table 'fundamental-table :errorp nil)
       (eikonal.clim:find-command-table 'global-table :errorp nil)))
 
 (defun effective-command-table (buffer)

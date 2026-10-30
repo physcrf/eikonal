@@ -408,8 +408,10 @@
                 #:mark-active-p
                 #:deactivate-mark)
 
+  (:import-from #:eikonal.editor.base
+                #:fundamental-table)
+
   (:import-from #:eikonal.editor.fundamental-view
-                #:fundamental-table
                 #:fundamental-view
                 #:text-style-function
                 #:invalidate-layout)

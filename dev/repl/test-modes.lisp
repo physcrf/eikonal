@@ -26,7 +26,7 @@
 
 ;;; 模式自己的命令表：继承 fundamental-table，所以 C-f / C-a 这些基本编辑键仍然有效。
 (eikonal.clim:define-command-table test-mode-table
-  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
+  :inherit-from (eikonal.editor.base:fundamental-table))
 
 ;;; 模式自己的视图类：只为「窗格上那个视图是不是模式给的」能被断言出来。
 (defclass test-mode-view (eikonal.syntax.fundamental:view) ())
@@ -136,7 +136,7 @@
 
 (check "没有模式的缓冲区按键仍查 fundamental-table"
        (eq (view-command-table)
-           (eikonal.clim:find-command-table 'eikonal.editor.fundamental-view:fundamental-table))
+           (eikonal.clim:find-command-table 'eikonal.editor.base:fundamental-table))
        (format nil "~a" (view-command-table)))
 (check "没有模式的缓冲区拿到的是默认的纯文本视图"
        (typep (syntax-view) 'eikonal.syntax.fundamental:view)
@@ -283,7 +283,7 @@
 (check "…模式没给 command-table：按键退回 fundamental-table"
        (eq (view-command-table)
            (eikonal.clim:find-command-table
-            'eikonal.editor.fundamental-view:fundamental-table))
+            'eikonal.editor.base:fundamental-table))
        (format nil "~a" (view-command-table)))
 
 ;;; ---------------------------------------------------------------------------
@@ -459,7 +459,7 @@
          (and (eq (first tables) (eikonal.clim:find-command-table 'test-mode-table))
               (eq (second tables)
                   (eikonal.clim:find-command-table
-                   'eikonal.editor.fundamental-view:fundamental-table))))
+                   'eikonal.editor.base:fundamental-table))))
        (format nil "~s" (in-frame
                         (lambda ()
                           (mapcar (lambda (p) (eikonal.editor.base:command-table (pane-view p)))
@@ -501,7 +501,7 @@
 (check "…按键退回 fundamental-table"
        (eq (view-command-table)
            (eikonal.clim:find-command-table
-            'eikonal.editor.fundamental-view:fundamental-table))
+            'eikonal.editor.base:fundamental-table))
        (format nil "~a" (view-command-table)))
 (check "…模式给的变量默认值也没了（落回调用方给的默认值）"
        (eq (eikonal.base:editor-variable *iso-b* 'test-mode-indent :none) :none)

@@ -191,7 +191,7 @@
   (check "编辑区那张表继承 global-table（所以编辑区里按 C-x b 也查得到）"
          (member table (eikonal.clim:command-table-inherit-from
                         (eikonal.clim:find-command-table
-                         'eikonal.editor.fundamental-view:fundamental-table))))
+                         'eikonal.editor.base:fundamental-table))))
   (check "命令有函数体" (fboundp 'eikonal.editor.base::com-switch-to-buffer-by-name))
   ;; 必填参数 = 按键跑的时候要去读一个 presentation —— ACCEPT 在这棵树的迷你缓冲上
   ;; 不可用（见 READ-MINIBUFFER-LINE），所以这条命令必须是零参数的。

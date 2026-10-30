@@ -45,6 +45,9 @@
    #:ascii-insert-table
    #:insert-table
    #:delete-table
+   ;; 纯文本命令表：帮助/补全/聊天输入框/line view 都继承它（见
+   ;; GLOBAL-COMMAND-TABLE.LISP）。它属于 base，不属于某个 view 系统。
+   #:fundamental-table
    #:make-eikonal.clim.view
    ;; Which view a buffer should use: ask its mode (see MODE.LISP).
    #:make-view-for-buffer

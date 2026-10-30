@@ -36,7 +36,7 @@
                (resolve 'eikonal.editor.base::global-table)
                'eikonal.editor.base::execute-extended-command)
         (check "M-x 在编辑区的 fundamental-table 里解析到本树的命令"
-               (resolve 'eikonal.editor.fundamental-view:fundamental-table)
+               (resolve 'eikonal.editor.base:fundamental-table)
                'eikonal.editor.base::execute-extended-command)
         (check "M-x 在输入框的 chat-input-table 里解析到本树的命令"
                (resolve 'eikonal.editor.base::chat-input-table)

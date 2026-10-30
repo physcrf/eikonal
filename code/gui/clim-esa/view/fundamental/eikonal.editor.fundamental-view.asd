@@ -10,5 +10,4 @@
                "eikonal.stealth-mixin")
   :serial t
   :components ((:file "packages")
-               (:file "view")
-               (:file "command-table")))
+               (:file "view")))

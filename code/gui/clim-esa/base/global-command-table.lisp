@@ -5,14 +5,13 @@
 (eikonal.clim:define-command-table global-table
   :inherit-from (key:global-table))
 
-;;; Font size commands
+;;; 字号命令
 
 (eikonal.editor.base:define-internal-command (com-set-font-size :name t :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
      &key (window 't :default (frame:current-window)))
-  ;; TODO: this should be tied into a configuration system, of course
-  ;; FIXME: This is so that the command does not signal an error on
-  ;; upstream CLIM.
+  ;; TODO：字号当然应该接进配置系统。
+  ;; FIXME：这样命令在上游 CLIM 里不会直接报错。
   (let ((set-text-style (fdefinition '(setf eikonal.clim:pane-text-style))))
     (unless (null set-text-style)
       (funcall set-text-style
@@ -20,7 +19,7 @@
                 (eikonal.clim:make-text-style nil nil size)
                 (eikonal.clim:pane-text-style window))
                window)))
-  ;; HACK: not applied otherwise
+  ;; HACK：不这么写不会生效。
   (let ((medium (eikonal.clim:sheet-medium window)))
     (setf (eikonal.clim:medium-text-style medium) (eikonal.clim:medium-default-text-style medium))))
 
@@ -56,3 +55,15 @@
 
 ;; 系统剪贴板里的纯文本粘到点上；C-y 仍是 kill ring，避免抢 Emacs 的 yank。
 (tbl:set-key 'com-paste-clipboard 'global-table '((#\y :control :meta)))
+
+;;; 纯文本命令表：打字、删除、移动，加上全局表。
+;;;
+;;; 这张表原本住在 `EIKONAL.EDITOR.FUNDAMENTAL-VIEW` 里，于是每一个「只是显示一段
+;;; 纯文本」的面板（帮助、补全、聊天输入框、包列表）都在依赖一套迟早要删掉的视图
+;;; 系统（T8）。表本身与视图无关，只是几张 base 表的叠加，所以在 base 里定义：
+;;; 面板继承它，不需要认识 `FUNDAMENTAL-VIEW`。
+(eikonal.clim:define-command-table fundamental-table
+  :inherit-from (global-table
+                 ascii-insert-table
+                 delete-table
+                 motion-table))

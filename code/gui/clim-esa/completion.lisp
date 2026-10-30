@@ -321,7 +321,7 @@
             (completion-session-start frame buffer point spec prefix))))))))
 
 (eikonal.clim:define-command-table completion-table
-  :inherit-from (eikonal.editor.fundamental-view:fundamental-table))
+  :inherit-from (eikonal.editor.base:fundamental-table))
 
 (defun completion-frame ()
   eikonal.clim:*application-frame*)

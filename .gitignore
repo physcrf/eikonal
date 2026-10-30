@@ -48,3 +48,4 @@ __pycache__/
 
 # W5 本地跑测试的临时目录（不入库）
 /.w5-scratch/
+/.t8-scratch/
