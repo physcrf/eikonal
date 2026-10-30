@@ -592,6 +592,24 @@ DBG after help: present=CHAT-INPUT input-active=T editor-visible=T help-full=T h
 `(frame-help-full-window-p)`、`window-width`、摆完后的 rack/群组 region；并在 `settle`
 之后再打一次，看是谁把它改回去。**不要在没有这组数据前改帮助路径。**
 
+## T8b-2c 诊断（2026-10-31 第二轮）
+
+补充两条：
+
+- `help-enter-full-window` 确实走了 **fast 路径**（`fast=T`, `chat-vis=T ed-vis=NIL`），
+  也就是说进入帮助时编辑区是收着的；
+- `place-windows` 的 help-full 分支只完成了**一半**：`frame-chat-slot` 被压到 0 宽
+  （审计里“聊天列槽宽 0”通过），但编辑区 rack 仍是进入前的 1039 宽（应为 1600）。
+  说明 `PLACE-WINDOWS` 里 `(place rack window-width …)` 的效果没有落到 rack 上，
+  或被之后的某次布局覆盖；
+- 在这一段里加 `*TRACE-OUTPUT*` 打印**不可靠**（命令线程/事件线程的输出看不到），
+  下次把诊断写到文件（`.t8-scratch/…`），或者用 `(sb-debug:print-backtrace)` 落盘。
+
+另外注意：审计“帮助中 聊天列保持自然宽 1600”这条断言**隐含了“从只聊天打开帮助”**的
+前提；在这条失败序列里进入前聊天列是 560 宽，所以 1600 这条即使布局正确也不成立。
+重做时要先把这一段的状态准备写清楚（先 C-x e 收起编辑区、确保只聊天，再开帮助），
+否则修好了布局审计也过不了。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
