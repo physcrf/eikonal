@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — 只读 surface 的 C-x h / C-c C-w
+
+- `document-surface` 新增 `C-x h` 全选与 `C-c C-w`「有选区复制选区、没有就复制光标
+  所在的节点」；聊天面板（只读 session）因此能整篇复制、整条消息复制；
+- 审计 `check-document-surface` 增 4 项（57 → 61）；
+- 复核结论写进 T8：聊天 surface 的字符级光标/选区依赖 **document 嵌套位置**，
+  不是删旧窗格时顺手能补的；T8c 拆成 c-1 / c-2 / c-3 三步。
+
 ## 2026-10-30 — 聊天：模型提问的选择框进 surface
 
 - `chat-session-document` 新增 `:extra-nodes`（不写进会话的临时节点）；

@@ -534,6 +534,44 @@
               (string= (eikonal.base:buffer-text buffer) "Aabc"))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 只读 surface 的复制/全选：聊天面板（只读 session）靠这两条指令
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abc def"))
+       (session (eikonal.editor.base::make-read-only-session buffer))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame)
+              (document (eikonal.base:session-document session)))
+         (check "C-x h：选区从文档开头到结尾"
+                (let ((range (eikonal.editor.base:document-surface-select-all pane)))
+                  (and range
+                       (eikonal.document:position=
+                        (eikonal.document:document-range-start range) (p 0 0))
+                       (eikonal.document:position=
+                        (eikonal.document:document-range-end range)
+                        (eikonal.document:document-end-position document)))))
+         (check "全选之后 M-w 复制整篇"
+                (let ((fragment (eikonal.editor.base:document-surface-copy pane)))
+                  (and fragment
+                       (string= (eikonal.document:document-fragment-plain-text fragment)
+                                "abc def"))))
+         (eikonal.editor.base:document-surface-clear-mark pane)
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 1))
+         (check "C-c C-w：没有选区时复制光标所在的节点"
+                (let ((fragment
+                        (eikonal.editor.base:document-surface-copy-selection-or-node
+                         pane)))
+                  (and fragment
+                       (string= (eikonal.document:document-fragment-plain-text fragment)
+                                "abc def"))))
+         (check "只读 surface 复制不改正文"
+                (string= (eikonal.base:buffer-text buffer) "abc def")))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
 ;;; IME 组合状态：preedit 进入 surface 的绘制路径
 ;;; ---------------------------------------------------------------------------
 

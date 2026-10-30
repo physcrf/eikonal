@@ -931,6 +931,74 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
       (document-surface-clear-mark pane)
       (document-surface-refresh (eikonal.clim:*application-frame*)))))
 
+(defun document-surface-select-all (pane)
+  "把整篇 document 选上：mark 在开头，caret 在末尾；返回选区。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session))))
+    (when document
+      (base:ensure-document-operation session :select)
+      (let ((start (eikonal.document:make-document-position 0 0))
+            (end (eikonal.document:document-end-position document)))
+        (setf (document-surface-mark pane) start)
+        (document-surface-set-caret pane end)
+        (document-surface-selection pane)))))
+
+(defun document-surface-node-range (pane)
+  "光标所在**节点**的范围（没有 document/光标时 NIL）。
+
+surface 上一条消息是一个 block 节点；聊天面板因此可以「复制这一条消息」 —— 旧窗格
+的 C-c C-w 在无选区时复制当前行，surface 的对应物就是这么一条。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (caret (and session (document-surface-caret pane))))
+    (when (and document caret)
+      (let* ((count (eikonal.document:document-node-count document))
+             (index (min (eikonal.document:document-position-index caret)
+                         (max 0 (1- count))))
+             (node (and (plusp count)
+                        (eikonal.document:document-node-at document index))))
+        (when node
+          (eikonal.document:make-document-range
+           (eikonal.document:make-document-position index 0)
+           (eikonal.document:make-document-position
+            index (length (or (eikonal.document:node-plain-text node) "")))))))))
+
+(defun document-surface-copy-selection-or-node (pane)
+  "有选区复制选区；没有就复制光标所在的节点（聊天里是整条消息）。"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session))))
+    (when session
+      (let ((range (and state (base:view-state-selection state))))
+        (when (or (null range) (eikonal.document:range-empty-p range))
+          (setf range (document-surface-node-range pane))
+          (when range
+            (document-surface-set-selection pane range)))
+        (when range
+          (document-surface-copy pane))))))
+
+(define-internal-command (com-document-surface-select-all
+                          :name "Select the whole document"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (if (and pane (document-surface-select-all pane))
+        (progn
+          (document-surface-refresh (eikonal.clim:*application-frame*))
+          (mini:display-message "已全选"))
+        (mini:display-message "没有 document"))))
+
+(define-internal-command (com-document-surface-copy-selection-or-node
+                          :name "Copy selection or the node at point"
+                          :command-table document-surface-table)
+    ()
+  (let* ((pane (document-surface-current-pane))
+         (fragment (and pane (document-surface-copy-selection-or-node pane))))
+    (if fragment
+        (mini:display-message "已复制 ~d 个字符到 kill ring"
+                              (length (eikonal.document:document-fragment-plain-text
+                                       fragment)))
+        (mini:display-message "没有可选的内容"))))
+
 (define-internal-command (com-document-surface-copy
                           :name "Copy document selection"
                           :command-table document-surface-table)
@@ -961,6 +1029,11 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
 (bind-key 'document-surface-table '(#\Space :control)
           'com-document-surface-set-mark)
 (bind-key 'document-surface-table '(#\w :meta) 'com-document-surface-copy)
+;; 与编辑区的 C-x h / C-c C-w 对齐：全选，以及「有选区复制选区、没有就复制当前节点」。
+(bind-key 'document-surface-table '((#\x :control) (#\h :control))
+          'com-document-surface-select-all)
+(bind-key 'document-surface-table '((#\c :control) (#\w :control))
+          'com-document-surface-copy-selection-or-node)
 (bind-key 'document-surface-table '(#\g :control)
           'com-document-surface-clear-mark)
 

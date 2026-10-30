@@ -44,8 +44,7 @@
    #:ascii-insert-table
    #:insert-table
    #:delete-table
-   ;; 纯文本命令表：帮助/补全/聊天输入框/line view 都继承它（见
-   ;; GLOBAL-COMMAND-TABLE.LISP）。它属于 base，不属于某个 view 系统。
+   ;; 纯文本命令表（GLOBAL-COMMAND-TABLE.LISP）：帮助/补全/聊天输入框/line view 都用。
    #:fundamental-table
    #:make-eikonal.clim.view
    ;; 行缓存（LINE-CACHE.LISP）：原来独立的 EIKONAL.SYNTAX.FUNDAMENTAL 系统。
@@ -235,6 +234,9 @@
    #:document-surface-clear-mark
    #:document-surface-select-object
    #:document-surface-copy
+   ;; surface 的 C-x h / C-c C-w
+   #:document-surface-select-all
+   #:document-surface-copy-selection-or-node
    #:document-surface-click
    #:document-surface-link-at
    #:document-surface-position-at-pixel

@@ -260,6 +260,36 @@ chat-input 三张表与 `%fallback-command-table` 改继承 base 的表；删
 并进 base 之后，`view/fundamental` 只剩「绘制 + 行版面」，下一步（T8b-2）才能只替换
 版面而不动依赖图。
 
+## 2026-10-30 复核：T8c 的真实阻塞是 document 位置粒度，不是删代码
+
+读代码 + 审计核对后确认：
+
+| 能力 | 旧窗格 | 聊天 surface | 结论 |
+| --- | --- | --- | --- |
+| 翻页/滚动 | 自有像素滚动 | `document-surface-table`（C-v/M-v/Space…） | ✅ 已有 |
+| 光标移动 | 逐字符、行/词/段 | 只在**顶层节点**之间移动 | ⚠️ 粒度不同 |
+| 选区 / 复制 | 字符级、按消息 | `M-w` 复制选区、`C-x h` 全选、`C-c C-w` 复制当前节点 | ✅ 本轮补齐（块粒度） |
+| 折叠 | Tab 翻当前消息 | `com-chat-surface-toggle-fold` | ✅ 已有 |
+| 跟底 | `C-c C-f` | `com-chat-surface-follow` | ✅ 已有 |
+| 鼠标点选 / 拖动 | 有 | 走 surface 的 `document-surface-click` | 需真机冒烟 |
+| isearch | 面板内高亮 | 走 surface 的 document 搜索 | 需核对 |
+
+关键事实：`document-position` 是 `(index offset)`，index 只索引**顶层**节点
+（`simple-document` 的 `%nodes`），聊天 surface 的顶层节点是 `message-node` 块。
+所以「公式/消息内部的字符位置」在 document 模型里还不存在 —— 这正是 K1
+（公式节点树）要引入的东西。**聊天 surface 的字符级光标/选区不能靠端口号补，
+它依赖嵌套位置**。
+
+### 对 T8c 的修订
+
+- **不再把「删旧聊天窗格」当成纯删除**：字符级光标/选区的对等物要么等 document
+  嵌套位置（K1 的副产品），要么把聊天 surface 的投影**摊平**（消息正文变成顶层
+  text-run + line-break，折叠消息压成一行摘要）——后者要重做折叠/复制/搜索的映射。
+- 因此 T8c 拆成：**T8c-1**（surface 的可见交互补齐，块粒度：全选/复制节点/折叠/跟底，
+  本轮完成）→ **T8c-2**（摊平投影或嵌套位置，二选一，另立设计）→ **T8c-3**（删除旧窗格）。
+- 0.2.0 的 M0 是否因此挪出阻塞路径，需要在 T8c-2 的方案定下来后再判；本轮不动
+  发布计划，只把事实写清。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
