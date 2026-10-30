@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — M2/I5 第 1 步：Markdown 本地图片对象化
+
+- `eikonal.markdown` 的图片解析器新增默认回落 `MARKDOWN-LOCAL-IMAGE-RESOLVER`：
+  路径存在且 `eikonal.image` 已加载 → 返回 `image-object`；http(s)/不存在仍是文本；
+- 审计 `check-markdown-images`（4 项，已进 `check-all`）：本地 PNG 变行内对象、
+  对象类型正确、http 与不存在路径保持文本。
+
 ## 2026-10-31 — T8b-2c 完成：聊天输入框改成可编辑 document surface
 
 - 输入框是 `document-surface-pane` + `chat-input-mode` 的可编辑 session；占位由显示函数画；
