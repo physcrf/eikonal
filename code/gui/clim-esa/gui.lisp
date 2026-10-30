@@ -1095,13 +1095,6 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
            (let ((pane (frame:present-window frame)))
              (command-table
               (eikonal.view (eikonal.clim:stream-default-view pane))))))
-      ;; 字交给聊天输入框（T8b-2c：它是 document surface）：按键查输入框自己的表。
-      ((and (frame-chat-input-active frame)
-            (frame-chat-input frame)
-            (eq (frame:present-window frame) (frame-chat-input frame)))
-       (or (ignore-errors
-             (eikonal.clim:find-command-table 'chat-input-table))
-           (eikonal.clim:frame-command-table frame)))
       ;; 主窗格已经是 document surface（T8b-2a）：按键表按**这块窗格的 session** 选，
       ;; 不再去问它背后那块早已不在 scroller 里的 text-pane 的视图。
       ((and (eikonal.editor.base::main-surface-current-pane frame)
