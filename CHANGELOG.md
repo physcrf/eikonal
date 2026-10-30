@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — T8b-2c 完成：聊天输入框改成可编辑 document surface
+
+- 输入框是 `document-surface-pane` + `chat-input-mode` 的可编辑 session；占位由显示函数画；
+- 修掉四个「把每个窗格都当文本窗格」的旧假设：`current-view`（surface 返回 NIL）、
+  `move-cursor-to-viewport`/`move-viewport-to-cursor`（surface no-op）、
+  `previous-command`（surface 无 pane-mixin 槽）；
+- surface 光标变化同步 cluffer point；`chat-input-set-text/clear` 同步 surface 光标；
+- `check-isearch` 改读 surface 选区/光标（21 项）。
+
 ## 2026-10-31 — A2 第 5 步：`i` 手册内搜索
 
 - `info-search`（纯函数）扫全部节点，返回 `((节点 . 命中行) ...)`；

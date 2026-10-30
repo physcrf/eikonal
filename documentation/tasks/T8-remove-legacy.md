@@ -659,6 +659,25 @@ DBG after help: present=CHAT-INPUT input-active=T editor-visible=T help-full=T h
 - 或在 `read-minibuffer-line` 期间临时把 `frame:present-window` 指到迷你缓冲，
   并确保 surface 的 handle-event 不消费按键。
 
+## T8b-2c 完成（2026-10-31，已合入 master）
+
+分支 `t8b2c-fix` 的最后一轮修复 + 合入（merge `9e5c255`）：
+
+- `CURRENT-VIEW` 在 surface 窗格返回 NIL（**不能返回缓冲区**——`BASE:SITE` 会炸）；
+  `CURRENT-CURSOR`/`CURRENT-BUFFER` 走 session 的 document；
+- `MOVE-CURSOR-TO-VIEWPORT` / `MOVE-VIEWPORT-TO-CURSOR` 对 surface no-op；
+- `EXECUTE-FRAME-COMMAND` 记 `PREVIOUS-COMMAND` 前检查 `PANE-MIXIN`（surface 没这个槽）；
+- `DOCUMENT-SURFACE-SET-CARET` 同步 cluffer point；`CHAT-INPUT-SET-TEXT`/`CLEAR` 同步
+  surface 光标（isearch 的列号/装饰都靠它）；
+- `check-isearch` 改成读 surface 的选区/光标（16 → 21 项）。
+
+验证：`make check` 绿、`make audit --full` 绿（83 条）、`check-window-switch` 45/0、
+`check-help` 65/0、`check-isearch` 21/0、`check-chat*`/`check-ime`/`check-main-surface`/
+`check-buffer-switch`/`check-document-surface` 全绿。
+
+**T8 剩余**：`view/fundamental` 与聊天输入框之外的最后一个消费者——主窗格初始的
+text-pane（`make-eikonal-pane`），以及 T8d 的删除工作。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
