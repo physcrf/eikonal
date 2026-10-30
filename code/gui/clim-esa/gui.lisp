@@ -565,15 +565,16 @@ scroller，父级永远是 viewport。"
                                          :display-function 'document-surface-display
                                          :width eikonal.clim:+fill+
                                          :height eikonal.clim:+fill+)))
-      (let ((session (eikonal.base:make-buffer-document-session buffer)))
-        (setf (eikonal.editor.base:document-surface-session pane) session)
-        (when (typep eikonal.clim:*application-frame* 'eikonal)
-          (setf (frame-main-surface-pane eikonal.clim:*application-frame*) pane
-                (frame-main-surface-session eikonal.clim:*application-frame*) session)))
+      ;; scratch 缓冲区没有模式；主窗格要能编辑，显式给 text-mode。
+      (let ((session (eikonal.base:make-buffer-document-session
+                      buffer :mode (eikonal.base:find-mode "text-mode"))))
+        (setf (eikonal.editor.base:document-surface-session pane) session))
       (setf (frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
             (group (eikonal.clim:make-pane 'hrack-pane)))
-        (eikonal.clim:sheet-adopt-child group (make-scrolled-window pane))
+        ;; 不套 scroller：document surface 自己按滚动偏移画（聊天 surface 也是这么摆的），
+        ;; 套一层 scroller 反而让 CLIM 用 viewport 的首选宽 400 去压 surface。
+        (eikonal.clim:sheet-adopt-child group pane)
         (eikonal.clim:sheet-adopt-child rack group)
         (setf (frame-split-rack eikonal.clim:*application-frame*) rack)
         rack)))
@@ -713,6 +714,12 @@ scroller，父级永远是 viewport。"
   ;; 初始化文件里可能已经 (load-theme ...)；EIKONAL_THEME 也要在开窗前读。把当前主题
   ;; 落到刚布好的窗格上，深色主题从第一帧起就是深底。
   (ignore-errors (apply-theme-to-frame frame))
+  (let ((pane (ignore-errors (eikonal.clim:find-pane-named frame 'stuff))))
+    (when (and (typep pane 'document-surface-pane)
+               (not (frame-main-surface-pane frame)))
+      (setf (frame-main-surface-pane frame) pane
+            (frame-main-surface-session frame)
+            (document-surface-session pane))))
   (let* ((pane (eikonal.clim:find-pane-named frame 'stuff))
          (clim-view (and pane (eikonal.clim:stream-default-view pane)))
          (entry (and clim-view
@@ -1099,11 +1106,32 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; 帮助占满窗口时，按键必须回到帮助页自己的表；surface 激活标记是常驻的
       ;; （它表示主聊天面板用 surface，不表示焦点现在在聊天上）。
       ((frame-help-full-window-p frame)
-       (let* ((pane (ignore-errors (editor-window frame)))
-              (view (and pane (ignore-errors
-                                (eikonal.clim:stream-default-view pane)))))
-         (and view
-              (ignore-errors (command-table (eikonal.view view))))))
+       ;; 帮助页现在显示在主 surface 里（没有视图）：OLD view 路径给不出表时，按 session
+       ;; 的模式取 —— 这一条**必须返回非 NIL**，否则 cond 会在这一支返回 NIL，整张表没了
+       ;; （q 就完全没人处理）。
+       (or (let* ((pane (ignore-errors (editor-window frame)))
+                  (view (and pane (ignore-errors
+                                    (eikonal.clim:stream-default-view pane)))))
+             (and view
+                  (ignore-errors (command-table (eikonal.view view)))))
+           (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
+                  (session (and pane (eikonal.editor.base:document-surface-session pane)))
+                  (mode (and session (eikonal.base:session-mode session))))
+             (and mode (eikonal.base:mode-command-table mode)))
+           (eikonal.clim:find-command-table
+            'eikonal.editor.base::document-surface-table)))
+      ;; 帮助整幅时**帮助页优先于聊天输入框**：q / RET / 链接绑在 help-mode 的表上，
+      ;; 焦点还记在输入框时（help 保留了原焦点）不能让输入框把 q 当普通输入吃掉。
+      ((and (frame-help-full-window-p frame)
+            (eikonal.editor.base::main-surface-current-pane frame)
+            (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
+                   (session (eikonal.editor.base:document-surface-session pane))
+                   (mode (and session (eikonal.base:session-mode session))))
+              (and mode (eikonal.base:mode-command-table mode))))
+       (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
+              (session (eikonal.editor.base:document-surface-session pane))
+              (mode (eikonal.base:session-mode session)))
+         (eikonal.base:mode-command-table mode)))
       ((and (frame-chat-transcript-surface-active-p frame)
             (frame-chat-transcript-active frame))
        (or (ignore-errors

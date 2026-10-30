@@ -248,8 +248,13 @@
          (let* ((window (eikonal.editor.base::editor-window frame))
                 (buffer (eikonal.editor.base::window-buffer window))
                 (old-table (eikonal.clim:frame-command-table frame)))
-           (check "主 frame 初始窗格是 text-pane"
-                  (typep window 'eikonal.editor.base:text-pane))
+           ;; T8d：主窗格从创建起就是 document surface（不再有 text-pane + 视图）。
+           (check "主 frame 初始窗格是 document surface"
+                  (typep window 'eikonal.editor.base:document-surface-pane))
+           (check "初始 session 可编辑且显示同一块缓冲区"
+                  (and (eikonal.editor.base:document-surface-editable-p window)
+                       (eq (eikonal.editor.base:document-surface-document window)
+                           buffer)))
            (eikonal.text.editing:insert-items
             (eikonal.text.editing:point buffer) "hello main")
            (eikonal.editor.base:set-buffer-mode

@@ -320,9 +320,15 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
   nil)
 
 (defun make-read-only-session (document)
+  "只读显示用的 session。
+
+**模式仍取缓冲区自己的模式**：帮助缓冲区是 help-mode，按键（q / RET / TAB / 链接）都
+绑在 help-mode 的 HELP-TABLE 上；一律用 READ-ONLY-DOCUMENT-MODE 的话，帮助页里 q 会被
+当成普通输入（T8d：主窗格不再挂视图之后暴露出来的问题）。缓冲区没有模式时才回落到
+只读模式。"
   (if (typep document 'base:buffer)
       (base:make-document-session
-       document :mode read-only-document-mode
+       document :mode (or (base:buffer-mode document) read-only-document-mode)
        :backend :buffer :read-only t)
       (base:make-document-session
        document :mode read-only-document-mode

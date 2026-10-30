@@ -1157,7 +1157,6 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
 值是 (FRAME CHAT-VISIBLE EDITOR-VISIBLE CHAT-INPUT-ACTIVE TRANSCRIPT-ACTIVE)。
 帮助页占满整个窗口；关掉它时按这个恢复原来的聊天/编辑分栏和焦点。")
 
-
 (defvar *pending-help-quit* nil
   "q 关帮助时暂存 (FRAME . HELP-BUFFER)，交给 timer 先还原布局再关缓冲区。
 

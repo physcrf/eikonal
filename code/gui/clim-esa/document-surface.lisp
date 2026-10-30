@@ -90,8 +90,10 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
                             (< current-height 1000000) current-height)
                        eikonal.editor.base::*editor-scroll-height*)))
       (eikonal.clim:make-space-requirement
-       :width width :min-width 1 :max-width width
-       :height height :min-height 1 :max-height height))))
+       ;; MIN 给 0：编辑区收起时分组宽就是 0（最小 1 会把 rack 撑成 1 像素，
+       ;; 「编辑区 rack 宽 0」这条不变量就破了）。
+       :width width :min-width 0 :max-width width
+       :height height :min-height 0 :max-height height))))
 
 (defmethod eikonal.clim:resize-sheet ((pane document-surface-pane) width height)
   "surface 的 region 钉在 (0,0)-(WIDTH,HEIGHT)。"

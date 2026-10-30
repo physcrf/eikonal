@@ -396,6 +396,15 @@ X 空出左边的聊天面板）。"
              ;; 只设 rack 自己的大小；位置留给它的父按槽位摆。
              (setf (eikonal.clim:sheet-region rack)
                    (eikonal.clim:make-rectangle* 0 0 width height))
+             ;; 分组里直接装着 surface（T8d：不再套 scroller）时，CLIM 不会替它定尺寸，
+             ;; 这里按分组的大小把它铺满。
+             (unless (rack-of-groups-p rack)
+               (dolist (child (eikonal.clim:sheet-children rack))
+                 (when (typep child 'document-surface-pane)
+                   (setf (eikonal.clim:sheet-region child)
+                         (eikonal.clim:make-rectangle* 0 0 width height)
+                         (eikonal.clim:sheet-transformation child)
+                         (eikonal.clim:make-translation-transformation 0 0)))))
              (when (rack-of-groups-p rack)
                (let* ((children (eikonal.clim:sheet-children rack))
                       (n (length children))
