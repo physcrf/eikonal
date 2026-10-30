@@ -100,6 +100,21 @@ document
 节点事务、撤销走 document undo；`formula-edit-state` 的路径与这里的 `:HEAD`/参数下标
 需要合并成一套（否则同一条公式有两个路径词汇）。
 
+## 3.2 K1b 第一步：节点替换原语（2026-10-30）
+
+`formula-replace-in-document`（`formula-nodes.lisp`，测试 24 项里的 6 项）：
+
+- 找到公式在文档里的**行内对象节点范围** `[index 0, index+1 0)`；
+- 按同一缩放/墨色/数学样式把新表达式排成**新公式对象**；
+- `session-edit :insert-object :range … :nodes (list (make-inline-object new))`
+  —— 一次 document 事务；
+- 返回新对象；没有 session 或公式不在文档里时退回原地重排（与 K1a 之前相同）。
+
+测试证明了 K1b 要的核心性质：旧对象不被修改；document undo 把旧节点放回、redo 再换
+新节点。**命令还没切过去** —— 切换前要先解决 view state 的公式焦点（
+`formula-edit-state-formula` 指向旧对象）与增量排版缓存（节点身份变了）两件事，
+这两件正是 K1b 剩余的主体工作。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点
