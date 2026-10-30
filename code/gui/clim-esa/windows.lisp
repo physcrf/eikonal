@@ -836,8 +836,10 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
     (unless (eq window primary)
       (setf (frame-main-surface-pane frame) window
             (frame-main-surface-session frame)
-            (document-surface-session window)
-            (base:window view) window)
+            (document-surface-session window))
+      ;; 主 surface 现在没有语法视图（T8d）；有视图时才记窗口。
+      (when view
+        (setf (base:window view) window))
       (let ((group (ignore-errors (window-group-of frame primary))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))

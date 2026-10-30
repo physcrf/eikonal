@@ -285,7 +285,12 @@
                                (eikonal.editor.base:document-surface-session surface))))
                (let ((primary (eikonal.editor.base:document-surface-session surface))
                      (extra (eikonal.editor.base:document-surface-session second)))
+                 ;; T8d：主窗格开局就是 surface，光标在 surface 的 view state 里；
+                 ;; 上面只动了 cluffer 的 point，这里把主 surface 的光标也摆到列 5。
                  (setf (eikonal.base:view-state-caret
+                        (eikonal.base:session-view-state primary))
+                       (eikonal.document:make-document-position 0 5)
+                       (eikonal.base:view-state-caret
                         (eikonal.base:session-view-state extra))
                        (eikonal.document:make-document-position 0 0))
                  (check "surface 分窗光标各自独立"
@@ -552,12 +557,15 @@
                               (eikonal.base:session-document line-session))
                              (format nil "from file~%")))
              ;; 从源码缓冲区切回 surface：应恢复原 buffer。
-             (let ((session (eikonal.editor.base::open-main-document-surface frame)))
-               (check "从 line view 能切回 surface" (not (null session)))
-               (when session
-                 (check "切回的是可编辑 session、同一个缓冲区"
-                        (and (not (eikonal.base:session-read-only-p session))
-                             (eq (eikonal.base:session-document session) source))))))))
+             (let ((pane (eikonal.editor.base::open-main-document-surface frame)))
+               (check "从 line view 能切回 surface"
+                      (typep pane 'eikonal.editor.base:document-surface-pane))
+               (when pane
+                 (let ((session (eikonal.editor.base:document-surface-session pane)))
+                   (check "切回的是可编辑 session、同一个缓冲区"
+                          (and (not (eikonal.base:session-read-only-p session))
+                               (eq (eikonal.base:session-document session)
+                                   source)))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))

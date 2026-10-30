@@ -286,8 +286,9 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
         (ignore-errors (document-surface-sync-command-table frame))
         (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
         (mini:display-message "已切到 document surface")
-        (return-from open-main-document-surface
-          (frame-main-surface-session frame)))))
+        ;; 统一返回**窗格**（调用方/审计都按窗格用；session 走
+        ;; DOCUMENT-SURFACE-SESSION 查）。
+        (return-from open-main-document-surface pane))))
   "把 FRAME 当前 text-pane 换成 buffer 的 document surface；返回 surface。"
   (when (frame-main-surface-pane frame)
     (return-from open-main-document-surface (frame-main-surface-pane frame)))
