@@ -791,6 +791,19 @@ chat rack 保持自然宽 1600、编辑区 rack 400。
 document-editor frame 上返回的是 session，`document-surface-session` 直接炸）；
 改完再跑全量审计、合入 master，然后删除 `view/fundamental`。
 
+## T8d 第八轮：审计对齐与挂起（2026-10-31，分支 `8f7ba8c`）
+
+- `OPEN-MAIN-DOCUMENT-SURFACE` 的 line-view 恢复路径也**返回窗格**（原来返回 session，
+  调用方按窗格用会炸）；`DELETE-OTHER-SURFACE-WINDOWS` 只在有语法视图时记窗口；
+- `check-main-surface` 按 T8d 现实修正：初始窗格断言改成 surface、分窗段落显式把主
+  surface 光标摆到列 5、切回 surface 的断言改用 `DOCUMENT-SURFACE-SESSION`。
+
+现状：`check-main-surface` 跑到 **66+ 项**，然后在 `.eikon` tree surface 分窗段落
+**挂住**（不是报错，是某处等不到的事件/死锁）。下一轮要先定位挂起点：
+`wait-until` 都有秒数上限，所以更像 tree surface 分窗后 redisplay 在等 SDL 事件。
+其余审计（window-switch 45/0、help 65/0、buffer-switch、document-surface、chat、
+ime、keybindings）在上一轮已全绿。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
