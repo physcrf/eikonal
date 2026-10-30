@@ -234,6 +234,18 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 - 缺包（`:foreign`）对象本来就不能结构编辑，不受影响；
 - 验证：`eikonal.math` `make test` 639 项全过；eikonal `make check` 绿。
 
+### 3.9 K1c-2b 第 2 步（math 侧）：子式盒带路径（2026-10-31）
+
+`eikonal.math` 新增 `FORMULA-SUB-BOXES`：按表达式顺序返回 `(PATH . BOX)`。几何取自
+TeX 盒（源码标注 `ANNOTATE-FORMULA-SOURCE-BOXES` 已把子式路径写在 `TEX:N-SOURCE`
+上），宽/高/深按公式缩放换算；core 的 `BOX` 结构新增 `SOURCE` 槽（`BOX-SOURCE`
+访问器，经 `eikonal.api` 导出），**core 只透传，不解释**。
+
+- 测试（`check-formula-inline` 4 项）：路径顺序 `((0) (1))`、`BOX-SOURCE` 一致、
+  宽度为正、落在整盒宽度内；
+- 下一步：`INLINE-OBJECT-TYPESET-BOX` 返回 `hbox`/`vbox` 子盒树，core 的绘制/命中
+  按 `BOX-SOURCE` 递归（命中子式、断行时把子式当独立单元）。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

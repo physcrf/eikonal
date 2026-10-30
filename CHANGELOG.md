@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — K1c-2b 第 2 步（math 侧）：公式子式盒带路径
+
+- `eikonal.typesetting` 的 `BOX` 结构新增 `SOURCE` 槽（`BOX-SOURCE`），经
+  `eikonal.api` 导出；core 只透传；
+- `eikonal.math` 新增 `FORMULA-SUB-BOXES`（`(PATH . BOX)`，几何取自 TeX 盒）；
+  测试 `check-formula-inline` 4 项；
+- 下一步：provider 返回子盒树 + core 绘制/命中递归。
+
 ## 2026-10-31 — K1d：模式不支持行内对象时明确报错（eikonal.math `3d38046`）
 
 - `formula-commit-edit` 不再在 `:insert-object` 被拒时悄悄退回 object-edit；

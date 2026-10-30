@@ -6,7 +6,7 @@
   (:local-nicknames (#:doc #:eikonal.document))
   (:export
    ;; 盒
-   #:box #:box-p #:make-box #:box-x #:box-width #:box-height #:box-depth
+   #:box #:box-p #:make-box #:box-x #:box-width #:box-height #:box-depth #:box-source
    #:text-box #:text-box-p #:make-text-box #:text-box-string #:text-box-style
    #:text-box-ink #:text-box-context #:text-box-offsets #:text-box-node-index
    #:text-box-start #:text-box-end

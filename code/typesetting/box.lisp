@@ -5,7 +5,10 @@
   (x 0 :type real)
   (width 0 :type real)
   (height 0 :type real)
-  (depth 0 :type real))
+  (depth 0 :type real)
+  ;; 扩展自带的「这块盒对应谁的哪个子式」标记（公式是路径，图片可以是别的）；
+  ;; 排版/绘制不解释它，只透传（K1c-2b）。
+  (source nil))
 
 (defstruct (text-box (:include box))
   "一段文字：STRING 是绘制文本，OFFSETS[i] 是第 i 个 item 的 x。
