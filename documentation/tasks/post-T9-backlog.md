@@ -125,7 +125,7 @@ T1–T9 完全不碰这条线；现状只有"懒解码 + FIFO(32) + 占位"。
 | A3 | 其他语言包：⛔，等 Markdown 模板稳定（T5b/T9a 之后可重估） | status 矩阵 | 每语言 2–3 轮 |
 | A4 | LSP 客户端：补全 provider/浮层/异步源已有，LSP 未接 | status 矩阵「补全」 | 2–4 轮 |
 | A5 | 链接：文档内锚点与反向链接，目前是非目标 | link-system §2 | 按需 |
-| A6 | 主题：warning 等少量绘制点未接 face | status §3.3；theme.md §5.3 | 0.5 轮 |
+| A6 | **已完成**（2026-10-30）：缺包对象占位接 `error` face（`foreign-object-ink`），`check-theme` 39 项；其余绘制点此前已接 | status §3.3；theme.md §5.3 | 已完成 |
 | A7 | **已完成**（`a05be5b` 起）：surface 首帧 800 条约 14ms，绘制只走视口；旧 0.8s 只在 fallback 路径 | status §3.2 | 已完成 |
 | A8 | 聊天产品化之外的其它面板 | tasks/README §8 | 按需求 |
 

@@ -142,6 +142,7 @@
    #:inline-object-undo
    #:inline-object-redo
    #:draw-inline-object
+   #:foreign-object-ink
    #:present-inline-object
    #:present-text-span
    #:insert-document

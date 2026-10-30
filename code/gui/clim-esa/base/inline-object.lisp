@@ -246,19 +246,28 @@ draws it, or NIL for an empty box."
 (defmethod inline-object-presentation-type ((object eikonal.document:foreign-object))
   (eikonal.clim:presentation-type-of object))
 
+(defun foreign-object-ink ()
+  "缺包/未知对象的占位墨色：走 `error` face，主题没给就退回红色。
+
+之前这里直接写 `+RED+`，于是换主题时这个占位是唯一不跟色的错误提示（见
+documentation/theme.md §5.3）。"
+  (or (ignore-errors (theme:face-ink :error :foreground nil))
+      eikonal.clim:+red+))
+
 (defmethod draw-inline-object ((object eikonal.document:foreign-object) stream
                                x y ascent)
   (declare (ignore ascent))
   (let* ((label (foreign-object-label object))
+         (ink (foreign-object-ink))
          (style (eikonal.clim:medium-text-style stream)))
     (eikonal.clim:draw-text* stream label x y
-                             :ink eikonal.clim:+red+
+                             :ink ink
                              :text-style style)
     (eikonal.clim:draw-rectangle* stream x (- y 2)
                                   (+ x (eikonal.clim:stream-string-width
                                         stream label :text-style style))
                                   (+ y 4)
-                                  :filled nil :ink eikonal.clim:+red+))
+                                  :filled nil :ink ink))
   object)
 
 (defmethod insert-document-object (buffer cursor

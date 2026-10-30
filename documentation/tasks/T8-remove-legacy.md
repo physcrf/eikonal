@@ -290,6 +290,24 @@ chat-input 三张表与 `%fallback-command-table` 改继承 base 的表；删
 - 0.2.0 的 M0 是否因此挪出阻塞路径，需要在 T8c-2 的方案定下来后再判；本轮不动
   发布计划，只把事实写清。
 
+## T8c-2 方案比较（2026-10-30，待决定）
+
+M0（删聊天旧窗格）的唯一硬阻塞是**字符级光标/选区**。三条路：
+
+| 方案 | 做法 | 代价 | 影响面 |
+| --- | --- | --- | --- |
+| **A. 摊平聊天投影** | `chat-session-document` 把每条消息摊成顶层 text-run + line-break（折叠消息压成一行摘要，run 带 `:message` 属性）；光标/选区/搜索立刻是字符级 | 中：重做折叠、消息级选择/复制、`C-c C-w` 的「当前消息」反查；markdown 的块节点仍在顶层（代码块/表格内部仍是块粒度） | 只动 chat + GUI |
+| **B. document 嵌套位置** | `document-position` 加路径（块内下标），光标可以进 `message-node` 的子节点 | 大：document 协议、会话、typeset 行切分、命中、选区、K1 的公式位置全都跟着改 | 全平台 |
+| **C. 全员 surface 化** | 聊天面板改成可编辑/只读 surface 之外的第三种「消息 surface」 | 大且与 A/B 重叠 | 中 |
+
+**建议 A**：它是唯一能在 0.2.0 内做完、且只影响聊天一侧的路径；B 的正确形态应该由 K1
+的公式位置需求来定（公式子式位置和消息内部位置是同一件事），不应该被聊天催着先做。
+代价是「代码块/表格内部仍按块选择」，可以接受（旧窗格对代码块也是按行）。
+
+A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记（可先只喂审计）→
+② GUI 切到 flat + 折叠/复制/搜索适配 → ③ 删 `chat-transcript-*.lisp`（约 2874 行）→
+④ 更新 `check-chat-transcript-pane` 为 surface-only。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

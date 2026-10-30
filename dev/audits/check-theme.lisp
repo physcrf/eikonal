@@ -223,6 +223,12 @@
                                  (/ #x0f 255.0) (/ #x0e 255.0) (/ #x0d 255.0)))))
        ;; M-x 浮层的 face 检查随 smex 包迁到 ../eikonal.smex/tests/；
        ;; 核心审计不再加载 smex，也不引用它的内部符号。
+       (eikonal.theme:set-face-attribute :error nil :foreground "#0a0b0c")
+       (check "缺包对象占位跟 error face"
+              (equal (theme-rgb (eikonal.editor.base:foreign-object-ink))
+                     (theme-rgb (eikonal.clim:make-rgb-color
+                                 (/ #x0a 255.0) (/ #x0b 255.0) (/ #x0c 255.0))))
+              (format nil "~s" (theme-rgb (eikonal.editor.base:foreign-object-ink))))
        (eikonal.theme:set-face-attribute :chat-code-border nil :foreground "#010203")
        (check "代码块边框跟 chat-code-border face"
               (equal (theme-rgb (eikonal.editor.base::chat-code-block-border-ink))

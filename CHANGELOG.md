@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — A6：缺包对象占位接 `error` face
+
+- `foreign-object-ink` 走 `error` face（主题没给才退回红色），此前是写死的 `+RED+`；
+- `check-theme` 增 1 项（39）：face 改色后占位墨色跟着变；
+- 文档：theme.md §5.3、T8 的 M0 方案比较（摊平聊天投影 / document 嵌套位置）。
+
 ## 2026-10-30 — K1c-2a：对象自带行内盒的协议
 
 - core 新增 `INLINE-OBJECT-TYPESET-BOX`（`eikonal.api` 导出）：对象可以给出自己的
