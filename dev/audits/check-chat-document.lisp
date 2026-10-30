@@ -104,6 +104,82 @@
                   (format nil "hello~%worldan answer"))
          (eikonal.document:document-plain-text document)))
 
+;;; ---------------------------------------------------------------------------
+;;; 摊平投影（T8c-2 第①步）：消息的子节点提到顶层，位置能落到字符上
+;;; ---------------------------------------------------------------------------
+
+(defun flat-message-text (document message-index)
+  "摊平投影里某条消息自己那几个节点的文本（角色行、时间、正文）。"
+  (with-output-to-string (out)
+    (dotimes (i (eikonal.document:document-node-count document))
+      (let ((node (eikonal.document:document-node-at document i)))
+        (when (eql (eikonal.chat:chat-flat-node-message node) message-index)
+          (write-string (eikonal.document:node-plain-text node) out))))))
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (progn (eikonal.chat:chat-append-message session :user "first question")
+                 (eikonal.chat:chat-append-message session :assistant "second answer")))
+       (document (eikonal.chat:chat-session-document session :flat t))
+       (nodes (eikonal.document:document-nodes document)))
+  (declare (ignore _))
+  (check "摊平投影里没有 message-node 块"
+         (null (find-if (lambda (node)
+                          (typep node 'eikonal.chat:message-node))
+                        nodes)))
+  (check "摊平投影每个节点都带消息下标"
+         (every (lambda (node)
+                  (integerp (eikonal.chat:chat-flat-node-message node)))
+                nodes))
+  (check "摊平投影的正文仍按顺序都在"
+         (let ((text (eikonal.document:document-plain-text document)))
+           (and (search "first question" text)
+                (search "second answer" text))))
+  (check "字符位置能反查消息：first 在第一句里"
+         (multiple-value-bind (message offset role)
+             (eikonal.chat:chat-flat-message-at-offset
+              document (search "first question"
+                               (eikonal.document:document-plain-text document)))
+           (and (eql message 0) (eq role :user)
+                (string= (subseq (flat-message-text document message)
+                                 offset (+ offset (length "first question")))
+                         "first question"))))
+  (check "字符位置能反查消息：second 在第二句里"
+         (multiple-value-bind (message offset role)
+             (eikonal.chat:chat-flat-message-at-offset
+              document (search "second answer"
+                               (eikonal.document:document-plain-text document)))
+           (and (eql message 1) (eq role :assistant)
+                (string= (subseq (flat-message-text document message)
+                                 offset (+ offset (length "second answer")))
+                         "second answer"))))
+  (check "文档位置也能反查消息"
+         (multiple-value-bind (message role)
+             (eikonal.chat:chat-flat-message-at-position
+              document (eikonal.document:make-document-position 0 0))
+           (and (eql message 0) (eq role :user))))
+  (check "越界偏移给 NIL"
+         (null (eikonal.chat:chat-flat-message-at-offset document 100000))))
+
+;;; 默认折叠的消息（思考/工具）在摊平投影里只留一行摘要 —— 折叠逻辑不用重写：
+;;; MESSAGE-NODE-CHILDREN 本来就按折叠形态给节点。
+(let* ((expanded-session (eikonal.chat:make-chat-session))
+       (folded-session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message expanded-session :assistant "long body text")
+  (eikonal.chat:chat-append-message folded-session :assistant "long body text"
+                                    :kind :reasoning)
+  ;; 面板会把 CHAT-MESSAGE-EXPANDED-P 绑成真实折叠状态；审计里直接绑成「都收着」。
+  (let* ((eikonal.chat:*message-expanded-p*
+           (lambda (message) (declare (ignore message)) nil))
+         (expanded (eikonal.chat:chat-session-document expanded-session :flat t))
+         (folded (eikonal.chat:chat-session-document folded-session :flat t)))
+    (let ((expanded-text (eikonal.document:document-plain-text expanded))
+          (folded-text (eikonal.document:document-plain-text folded)))
+      (check "默认折叠的消息在摊平投影里只留一行摘要"
+             (and (search "已折叠" folded-text)
+                  (null (search "long body text" folded-text))
+                  (search "long body text" expanded-text))
+             (format nil "折叠文本 ~s" folded-text)))))
+
 (check "空会话是零节点 document"
        (zerop (eikonal.document:document-node-count
                (eikonal.chat:chat-session-document

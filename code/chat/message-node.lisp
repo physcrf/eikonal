@@ -259,8 +259,72 @@ The image package is optional, so lookup is runtime-only; without it just call T
         (progv (list symbol) (list directory) (funcall thunk))
         (funcall thunk))))
 
-(defun chat-session-document (session &key extra-nodes)
+(defun %stamp-flat-node (node index role)
+  "摊平投影里给节点打上它属于哪条消息。"
+  (eikonal.document:node-with-attributes
+   node
+   (append (list :message index :role role)
+           (eikonal.document:node-attributes node))))
+
+(defun chat-session-flat-nodes (session)
+  "把会话摊平成**顶层**节点序列（T8c-2 第①步）。
+
+每条消息的显示行（角色行、正文、空行）从 `MESSAGE-NODE-CHILDREN` 里提出来接到顶层，
+带上 `:MESSAGE`（消息下标）与 `:ROLE`。于是文档位置能落到**字符**上：
+
+  * 折叠消息免费的：`MESSAGE-NODE-CHILDREN` 对着折叠的消息本来就只给一行摘要；
+  * 代码块/表格仍是块节点，留在顶层（它们内部还是块粒度）；
+  * 实时思考/回答仍是块（`LIVE-MESSAGE-NODE`），以后再摊。
+
+这个投影现在只被审计消费；GUI 切不切、什么时候切由 T8c-2 的第二步决定。"
+  (let ((nodes '()))
+    (loop for message in (chat-session-messages session)
+          for index from 0
+          do (dolist (node (message-node-children message))
+               (push (%stamp-flat-node node index (chat-message-role message))
+                     nodes)))
+    (nreverse nodes)))
+
+(defun chat-flat-node-message (node)
+  "摊平投影里 NODE 属于哪条消息（下标），不属于任何消息给 NIL。"
+  (getf (eikonal.document:node-attributes node) :message))
+
+(defun chat-flat-message-at-position (document position)
+  "DOCUMENT（摊平投影）的 POSITION 属于哪条消息：返回 (values 消息下标 角色)。"
+  (let* ((index (eikonal.document:document-position-index position))
+         (count (eikonal.document:document-node-count document))
+         (node (and (< index count) (eikonal.document:document-node-at document index))))
+    (when node
+      (let ((attributes (eikonal.document:node-attributes node)))
+        (values (getf attributes :message) (getf attributes :role))))))
+
+(defun chat-flat-message-at-offset (document offset)
+  "DOCUMENT（摊平投影）里第 OFFSET 个字符属于哪条消息：返回
+(values 消息下标 消息内偏移 角色)；越界或落在额外节点上给 NIL。"
+  (let ((base 0)
+        (starts (make-hash-table))
+        (total (eikonal.document:document-character-count document)))
+    (when (or (minusp offset) (>= offset total))
+      (return-from chat-flat-message-at-offset nil))
+    (loop for index from 0 below (eikonal.document:document-node-count document)
+          for node = (eikonal.document:document-node-at document index)
+          for attributes = (eikonal.document:node-attributes node)
+          for owner = (getf attributes :message)
+          for length = (length (eikonal.document:node-plain-text node))
+          do (when owner
+               (unless (nth-value 1 (gethash owner starts))
+                 (setf (gethash owner starts) base))
+               (when (< offset (+ base length))
+                 (return-from chat-flat-message-at-offset
+                   (values owner (- offset (gethash owner starts))
+                           (getf attributes :role)))))
+             (incf base length))))
+
+(defun chat-session-document (session &key extra-nodes flat)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
+
+FLAT 为真时改成**摊平投影**：消息的子节点提到顶层、带 `:MESSAGE` 属性，见
+`CHAT-SESSION-FLAT-NODES`。
 
 EXTRA-NODES 直接接在末尾（不写进会话、不进消息缓存）：主聊天 surface 用它把「模型
 正在问人」的选择框画出来 —— 那一块是临时界面，答完就该消失（见 CHAT.LISP 的
@@ -282,4 +346,5 @@ message-node（思考在前、回答在后）；它们不写进会话的消息�
                       (when (and answer (plusp (length answer)))
                         (list (live-message-node answer :text))))))
        (eikonal.document:make-simple-document
-        :nodes (append messages live-nodes extra-nodes))))))
+        :nodes (append (if flat (chat-session-flat-nodes session) messages)
+                       live-nodes extra-nodes))))))

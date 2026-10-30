@@ -32,6 +32,11 @@
    #:*message-expanded-p*
    #:make-message-node
    #:chat-session-document
+   ;; T8c-2：摊平投影与其位置查询（消息下标 / 消息内偏移）。
+   #:chat-session-flat-nodes
+   #:chat-flat-node-message
+   #:chat-flat-message-at-position
+   #:chat-flat-message-at-offset
    #:chat-session-markdown
    #:*markdown-image-resolver*
    #:*markdown-math-resolver*

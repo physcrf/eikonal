@@ -308,6 +308,26 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 ② GUI 切到 flat + 折叠/复制/搜索适配 → ③ 删 `chat-transcript-*.lisp`（约 2874 行）→
 ④ 更新 `check-chat-transcript-pane` 为 surface-only。
 
+## T8c-2 第①步：摊平投影（2026-10-30，已完成）
+
+`eikonal.chat` 新增：
+
+- `chat-session-flat-nodes`：把会话摊平成**顶层**节点 —— 每条消息的显示行（角色行、时间、
+  正文、空行）从 `message-node` 里提出来，带 `:MESSAGE` 下标与 `:ROLE`；
+- `chat-session-document … :flat t`：用摊平投影建 document；
+- `chat-flat-node-message` / `chat-flat-message-at-position` /
+  `chat-flat-message-at-offset`：位置（含字符偏移）反查消息下标与消息内偏移。
+
+有价值的副作用：**折叠是免费的** —— `message-node-children` 对默认折叠的消息本来就只给
+一行摘要，摊平投影因此不用另写折叠逻辑（审计验了：思考消息摊平后正文不见了、出现
+「已折叠」）。
+
+边界（审计也写明）：代码块/表格仍是**块节点**留在顶层，内部还是块粒度；实时思考/回答仍
+是 `message-node` 块（以后再摊）。
+
+这一层**只被审计消费**，GUI 还没切；下一步是把主聊天 surface 切到 `:flat t`，并适配
+折叠/消息级复制/搜索。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8c-2①：聊天的摊平投影
+
+- `chat-session-document :flat t`：消息的显示行提到顶层、带 `:MESSAGE`/`:ROLE`；
+  `chat-flat-message-at-position` / `-at-offset` 反查消息下标与消息内偏移；
+- 折叠免费：`message-node-children` 已按折叠形态给节点（思考消息摊平后只剩摘要）；
+- `check-chat-document` 增 8 项（38 → 46）；GUI 未切换，纯增量。
+
 ## 2026-10-30 — A6：缺包对象占位接 `error` face
 
 - `foreign-object-ink` 走 `error` face（主题没给才退回红色），此前是写死的 `+RED+`；
