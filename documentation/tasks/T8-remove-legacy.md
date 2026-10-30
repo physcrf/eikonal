@@ -750,6 +750,25 @@ after place-full full=T
 `check-help` 13 项、`check-main-surface` 崩溃待查——都是主窗格 surface 化之后的
 几何/旧假设问题。
 
+## T8d 第六轮：帮助 q/退出与 surface 按键表（2026-10-31，分支 `1e8aeb4`）
+
+两个关键修复：
+
+1. **按键表按 session 的模式选**：dispatch 的主 surface 分支原来一律给
+   `MAIN-DOCUMENT-SURFACE-TABLE`（可编辑表），帮助页因此拿不到 `HELP-TABLE`，`q`/链接/
+   `RET` 全都当普通输入处理。现在先查 `(MODE-COMMAND-TABLE (SESSION-MODE SESSION))`，
+   没有才回落到可编辑/只读表。
+2. **关缓冲区要摘登记**：`CLOSE-BUFFER` 现在也从 `FRAME-BUFFER-ORDER` 里摘掉；
+   否则帮助页关掉后 `FIND-HELP-BUFFER` 仍能找到它，**帮助布局观察器**判定「还开着」，
+   整幅布局永远不还原。
+
+结果：帮助段落（`C-h ?`、命令表、退出）**全绿**。剩余 `check-window-switch` 10 项
+全部集中在**缩放/窄窗**：resize 到 500 时帮助布局仍在（`help-full` 未复位），
+chat rack 保持自然宽 1600、编辑区 rack 400。
+
+下一轮：查 `q` 之后 `*pending-help-quit*` 为何没被观察器处理（或 `help-apply-layout`
+的 fast 分支没跑），修好后缩放段落应该连带转绿。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
