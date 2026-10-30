@@ -4,6 +4,18 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — 0.2.0 起步：T8 表迁移与行缓存并入 base
+
+- T8a：`fundamental-table` 从 `eikonal.editor.fundamental-view` 移到
+  `eikonal.editor.base`（帮助/补全/聊天输入框/模式兜底共用），面板不再依赖待删的
+  视图系统；
+- T8b-1：`eikonal.syntax.fundamental` 整个系统并入 `eikonal.editor.base`
+  （`line-cache.lisp`），`view/fundamental` 只剩绘制与行版面；
+- **破坏性变更**：`eikonal.api` 不再导出 `VIEW`（原
+  `eikonal.syntax.fundamental:view`），改导出 `LINE-CACHE-VIEW`；运行时 API 升到
+  **v7**。受影响：`eikonal.markdown`（视图基类）、`eikonal.math`（测试）、
+  `eikonal.link`（版本断言）。
+
 ## 2026-10-31 — 文档整理：进度快照、迁移资料归档、0.2.0 规划
 
 - `status.md` 头部重写为 0.1.9 快照（版本、门禁、已落地/剩余、归档入口）；
