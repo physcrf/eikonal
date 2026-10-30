@@ -1,0 +1,85 @@
+;;; 审计：聊天输入框（T8b-2c：可编辑 document surface）的编辑命令。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-chat-input.lisp
+;;;
+;;; 输入框不再是 text-pane + fundamental 视图：插字/退格/左右/行首行尾/C-k/C-y/撤销都走
+;;; 输入框自己的 document session。这里直接调命令背后的函数（不经命令循环），验数据层。
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-input-audit/state/")
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.chat" :silent t))
+
+(defun wait-until (predicate &key (seconds 15))
+  (loop repeat (round (* seconds 200))
+        until (funcall predicate)
+        do (sleep 0.005))
+  (funcall predicate))
+
+(let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+       (session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :user "hello" :kind :text)
+  (eikonal.clim.sys:make-process
+   (lambda () (eikonal.clim:run-frame-top-level frame))
+   :name "chat input audit")
+  (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+  (wait-until (lambda ()
+                (member (ignore-errors (eikonal.clim:frame-state frame))
+                        '(:enabled :shrunk))))
+  (unwind-protect
+       (let ((eikonal.clim:*application-frame* frame))
+         (eikonal.editor.base::set-chat-visible frame t)
+         (setf (eikonal.editor.base::frame-chat-session frame) session)
+         (eikonal.editor.base::chat-input-focus frame)
+         (sleep 0.2)
+         (let* ((pane (eikonal.editor.base::frame-chat-input frame))
+                (buffer (eikonal.editor.base::frame-chat-input-buffer frame)))
+           (check "输入框窗格是 document surface"
+                  (typep pane 'eikonal.editor.base:document-surface-pane))
+           (check "输入框有自己可编辑的 session"
+                  (let ((s (eikonal.editor.base:document-surface-session pane)))
+                    (and s (not (eikonal.base:session-read-only-p s)))))
+           (eikonal.editor.base::chat-input-insert frame #\h)
+           (eikonal.editor.base::chat-input-insert frame #\i)
+           (check "插字进了输入缓冲区"
+                  (string= (eikonal.base:buffer-text buffer) "hi")
+                  (eikonal.base:buffer-text buffer))
+           (check "插字后光标在末尾"
+                  (let ((caret (eikonal.editor.base:document-surface-caret pane)))
+                    (and (zerop (eikonal.document:document-position-index caret))
+                         (= 2 (eikonal.document:document-position-offset caret)))))
+           (eikonal.editor.base::chat-input-move frame :left)
+           (check "左移一格"
+                  (= 1 (eikonal.document:document-position-offset
+                        (eikonal.editor.base:document-surface-caret pane))))
+           (eikonal.editor.base::chat-input-insert frame #\X)
+           (check "在中间插字"
+                  (string= (eikonal.base:buffer-text buffer) "hXi"))
+           (eikonal.editor.base::chat-input-backspace frame)
+           (check "退格删掉刚插的字"
+                  (string= (eikonal.base:buffer-text buffer) "hi"))
+           (eikonal.editor.base::chat-input-line-edge frame :start)
+           (check "C-a 回到行首"
+                  (zerop (eikonal.document:document-position-offset
+                          (eikonal.editor.base:document-surface-caret pane))))
+           (eikonal.editor.base::chat-input-delete-line-part frame)
+           (check "C-k 从光标删到行尾"
+                  (string= (eikonal.base:buffer-text buffer) "")
+                  (eikonal.base:buffer-text buffer))
+           (eikonal.editor.base::chat-input-yank frame)
+           (check "C-y 把删掉的文字粘回来"
+                  (string= (eikonal.base:buffer-text buffer) "hi")
+                  (eikonal.base:buffer-text buffer))
+           (eikonal.editor.base::chat-input-undo frame)
+           (check "C-_ 撤销粘帖"
+                  (string= (eikonal.base:buffer-text buffer) "")
+                  (eikonal.base:buffer-text buffer))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.3)))
+
+(report-audit :label "聊天输入框检查")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ CHAT-INPUT-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ CHAT-INPUT-FAILED~%") (uiop:quit 1)))
