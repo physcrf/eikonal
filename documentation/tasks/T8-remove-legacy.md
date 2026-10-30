@@ -545,6 +545,30 @@ frame 槽 `main-surface-original-buffer` 也删（它只剩一个自己赋给自
 回退后全量门禁恢复：`make check` 绿、`make audit` **CHECK-ALL-OK**（82 条）、
 `check-isearch` 16/0、`check-window-switch` 45/0。
 
+## T8b-2c 复现记录（2026-10-31，第三次尝试，未合入）
+
+用 `probe/t8b2c` 临时分支重放 `e2930a2` + 修好的 dispatch（present-window 或
+input-active），跑 `check-window-switch` 仍是 15 项失败，全部从「帮助中」开始。
+但单独探针（新 frame → 焦点给输入框 → `C-h ?`）里一切正常：
+
+```text
+DBG place-help-full start chat-slot=1600 editor-rack=0
+state: full=T editor-visible=T chat-visible=T
+geom: chat-slot=0 chat-rack=1600 editor-rack=1600
+```
+
+也就是说 **surface 输入框下帮助整幅布局本身没坏**，坏在审计前面几段跑完之后的**状态**
+（编辑区/输入框焦点组合），`C-h ?` 在那时没进 help 整幅路径，而是把帮助放进侧边编辑区。
+下一步要在那条具体序列里打印 `(frame:present-window)`、`frame-help-full-window-p`、
+`find-applicable-command-table` 三项，先定位状态差异，再迁移；不要盲改帮助路径。
+
+已知有效结论：
+
+- 焦点在输入框时命令表本来就是 `chat-input-table`（text-pane 与 surface 都一样），
+  `C-h ?` 的解析不依赖输入框是哪种窗格；
+- dispatch 分支必须容忍 `CHAT-INPUT-ACTIVE = NIL` 但 `PRESENT-WINDOW` 已指向输入框的
+  启动态（`present-window` 或 `input-active` 取或）。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
