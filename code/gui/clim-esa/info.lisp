@@ -31,23 +31,47 @@
       *info-default-directories*))
 
 (defun info-manual-files (&optional (directories (info-directories)))
-  "DIRECTORIES 里的 Info 手册：((名字 . 路径) ...)，按名字排序。只认未压缩的 `*.info`。"
+  "DIRECTORIES 里的 Info 手册：((名字 . 路径) ...)，按名字排序。
+
+认 `*.info` 与 `*.info.gz`（系统上的 Info 多半是压缩的）；`dir` 目录文件不算手册。"
   (let ((files '()))
     (dolist (directory directories)
       (let ((truename (ignore-errors (probe-file directory))))
         (when (and truename (uiop:directory-pathname-p truename))
-          (dolist (path (ignore-errors
-                          (directory (merge-pathnames "*.info" truename))))
-            (let ((name (pathname-name path)))
-              (unless (string= name "dir")
-                (push (cons name path) files)))))))
+          (dolist (pattern '("*.info" "*.info.gz"))
+            (dolist (path (ignore-errors
+                            (directory (merge-pathnames pattern truename))))
+              ;; a.info.gz 的名字是 a：pathname-name 对压缩文件给 "a.info"。
+              (let* ((stem (pathname-name path))
+                     (name (if (string-equal (pathname-type stem) "info")
+                               (pathname-name stem)
+                               stem)))
+                (unless (or (string= name "dir")
+                            (assoc name files :test #'string=))
+                  (push (cons name path) files))))))))
     (sort files (lambda (a b) (string< (car a) (car b))))))
+
+(defun info-gzip-executable ()
+  "gzip 的调用名（`.info.gz` 的回落）；找不到可执行文件时由 RUN-PROGRAM 报错兜住。"
+  "gzip")
+
+(defun info-read-raw (path)
+  "读 Info 文件的原始文本；`.gz` 用 `gzip -dc` 解压（没有 gzip/失败就给空串）。"
+  (if (string-equal (pathname-type path) "gz")
+      (or (handler-case
+              (uiop:run-program
+               (list (info-gzip-executable) "-dc" (namestring path))
+               :output :string :error-output nil :ignore-error-status t
+               :external-format :utf-8)
+            (error () nil))
+          "")
+      (uiop:read-file-string path :external-format :utf-8)))
 
 (defun info-split-nodes (raw)
   "RAW 按 ^_ 行切成节点；每个节点取 `File: …, Node: 名字` 里的名字。
 
-返回 ((名字 . 正文) ...)；名字取不到就用 `node-N`。"
-  ;; Info 文件的第一个节点**没有前导 ^_**：内容就是第一个节点（通常叫 Top）。
+返回 ((名字 . 正文) ...)。Info 文件的第一个节点**没有前导 ^_**：内容就是第一个
+节点（通常叫 Top）；名字取不到时用 `node-N`。"
   (let ((nodes '())
         (name "Top")
         (lines '()))
@@ -57,13 +81,16 @@
                        nodes))))
       (loop for line in (uiop:split-string raw :separator '(#\Newline))
             do (cond
-                 ((and (> (length line) 0) (char= (char line 0) (code-char 26)))
+                 ((and (> (length line) 0)
+                       (char= (char line 0) (code-char 26)))
                   (flush)
                   (setf lines '()
                         name (or (info-node-name-from-line line)
-                                 (format nil "node-~d" (1+ (length nodes))))))
-                 ;; \x1f 行是节点标签，跳过。
-                 ((and (> (length line) 0) (char= (char line 0) (code-char 31)))
+                                 (format nil "node-~d"
+                                         (1+ (length nodes))))))
+                 ;; \x1f 行是节点标签（含下一节点名字），跳过。
+                 ((and (> (length line) 0)
+                       (char= (char line 0) (code-char 31)))
                   nil)
                  (t (push line lines))))
       (flush))
@@ -78,8 +105,8 @@
         (string-trim " " (subseq line start end))))))
 
 (defun info-file-nodes (path)
-  "PATH 的节点列表。"
-  (info-split-nodes (uiop:read-file-string path :external-format :utf-8)))
+  "PATH 的节点列表（`.gz` 会先解压）。"
+  (info-split-nodes (info-read-raw path)))
 
 (defun info-listing-text (files)
   "FILES 的目录文本（给只读 document 用）。"

@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — A2 第 3 步：`.info.gz` 支持
+
+- `info-manual-files` 同时认 `*.info` 与 `*.info.gz`（名字去掉两层后缀，重名去重）；
+- `info-read-raw`：gz 用 `gzip -dc` 解压（无 gzip 或失败给空串，不抛异常）；
+- `check-info` 10 → 12 项（列出 .gz 手册、压缩文件读得出正文）。
+
 ## 2026-10-31 — A2 第 2 步：Info 节点导航
 
 - `info-split-nodes` 按 `^_` 切节点（第一个节点没有前导 `^_`，按 `Top` 处理），取

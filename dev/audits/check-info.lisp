@@ -68,7 +68,26 @@
                 (null (eikonal.editor.base::info-line-target
                        "Alpha body." :mode :node)))
          (check "com-info 已定义（C-h i 的命令）"
-                (fboundp 'eikonal.editor.base::com-info)))
+                (fboundp 'eikonal.editor.base::com-info))
+         ;; 系统上的 Info 多半是 .gz：也要能列出来、读得动。
+         (let ((plain (merge-pathnames "gamma.info" directory)))
+           (with-open-file (out plain :direction :output :if-exists :supersede
+                                     :if-does-not-exist :create
+                                     :external-format :utf-8)
+             (write-string (format nil "File: gamma.info, Node: Top~%Gamma body.~%")
+                           out))
+           (uiop:run-program (list "gzip" "-f" (namestring plain))
+                             :output nil :error-output nil)
+           (let* ((files (eikonal.editor.base::info-manual-files))
+                  (entry (assoc "gamma" files :test #'string=)))
+             (check "列出 .info.gz 手册（名字去后缀）" (not (null entry))
+                    (format nil "~s" (mapcar #'car files)))
+             (when entry
+               (check "压缩文件读得出正文"
+                      (search "Gamma body."
+                              (cdr (assoc "Top" (eikonal.editor.base::info-file-nodes
+                                                  (cdr entry))
+                                          :test #'string-equal))))))))
     (ignore-errors (uiop:delete-directory-tree directory :validate t))))
 
 (unless (report-audit :label "Info 阅读器检查") (uiop:quit 1))
