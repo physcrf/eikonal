@@ -804,6 +804,29 @@ document-editor frame 上返回的是 session，`document-surface-session` 直�
 其余审计（window-switch 45/0、help 65/0、buffer-switch、document-surface、chat、
 ime、keybindings）在上一轮已全绿。
 
+## T8d 完成（2026-10-31，merge `4d22caa`）：主窗格从创建起就是 surface
+
+主编区**从开窗那一瞬起**就是 `document-surface-pane`，不再有「text-pane + fundamental
+视图」这一层。关键修复（详细见上一轮记录）：
+
+- 布局直接造 surface + `text-mode` 可编辑 session；不套 scroller，`PLACE` 直接设 region；
+- `compose-space`/`resize-sheet` 跟 viewport、`min-width 0`；frame 另给一块流窗格作标准
+  输出（surface 不再兼任输出目标，`(setf graphics-state) NIL` 消失）；
+- `frame:windows`/`frame:buffers` 补上无视图的主窗格与 `buffer-order` 登记；
+- 按键表按 **session 模式**选（help-mode → help-table），help 分支不再返回 NIL；
+- 只读 session 用缓冲区自己的模式；`open-main-document-surface` 统一返回窗格；
+  `install-main-document-surface` 支持已存在的 surface；`.eikon` 树文档直接开进主 surface；
+- typesetting 的 justify 不再对「没有空白的行」除零。
+
+验证（合入后的 master）：`make check` 绿、`make audit --full` **全绿**；
+`check-window-switch` 45/0、`check-help` 65/0、`check-main-surface` 78/0、
+`check-typeset-surface` 17/0。
+
+**T8 剩余（T8d-2）**：`view/fundamental` 还有消费者——分窗（`SPLIT-WINDOW-IN-FRAME`
+给新窗格 `make-view-for-buffer` + `attach-view`）、`mode.lisp` 的换视图路径、
+`buffer-switch.lisp` 的若干分支。要彻底删掉它，得把**分窗**也搬到 surface
+（每块窗格独立 surface + 同 document 的 session），以及清掉这些 attach-view 调用点。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

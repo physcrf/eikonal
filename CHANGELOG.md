@@ -4,6 +4,18 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — T8d：主窗格从创建起就是 document surface
+
+- 主编区布局直接造 `document-surface-pane` + `text-mode` 可编辑 session；不再挂
+  fundamental 视图，也不再套 scroller；
+- frame 单独一块流窗格作标准输出；surface 的 `compose-space`/`resize-sheet` 跟 viewport、
+  最小尺寸 0；
+- `frame:windows`/`frame:buffers` 补上无视图的主窗格与 `buffer-order`；
+- 按键表按 session 模式选（`help-mode` → `help-table`）；只读 session 用缓冲区自己的
+  模式（帮助页的 q/RET/链接因此恢复）；
+- `open-main-document-surface` 统一返回窗格；`.eikon` 树文档直接开进主 surface；
+- typesetting justify 不再对没有空白的行除零。
+
 ## 2026-10-31 — M2/I5 第 1 步：Markdown 本地图片对象化
 
 - `eikonal.markdown` 的图片解析器新增默认回落 `MARKDOWN-LOCAL-IMAGE-RESOLVER`：
