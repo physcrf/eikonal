@@ -383,3 +383,5 @@
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")
 (finish-output)
+;; 有失败就非零退出：CHECK-ALL 只看退出码。
+(uiop:quit (if (zerop *failures*) 0 1))

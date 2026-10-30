@@ -7,12 +7,15 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
+(defvar *failures* 0)
+
 (let ((failures 0))
   (flet ((check (name got expected)
            (if (equal got expected)
                (format t "~&@@@ 通过 ~a~%" name)
                (progn
                  (incf failures)
+                 (incf *failures*)
                  (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected)))))
     ;; 1. M-x 绑的是本树的命令。ESA 那条 COM-EXTENDED-COMMAND 走 ACCEPT，在本树的
     ;;    迷你缓冲上内部报「The function COMMON-LISP:STREAM is undefined」——用户看到
@@ -127,3 +130,5 @@
 
 (format t "~&@@@ DONE~%")
 (finish-output)
+;; 有失败就非零退出：CHECK-ALL 只看退出码。
+(uiop:quit (if (zerop *failures*) 0 1))

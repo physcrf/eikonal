@@ -48,3 +48,5 @@
 
 (format t "~&@@@ DONE~%")
 (finish-output)
+;; 这条审计只有打印、没有断言；显式成功退出，满足审计契约。
+(uiop:quit 0)

@@ -316,4 +316,5 @@
     (close-frame frame)
     (sleep 0.5)))
 
-(report-audit :label "主题检查")
+(unless (report-audit :label "主题检查")
+  (uiop:quit 1))

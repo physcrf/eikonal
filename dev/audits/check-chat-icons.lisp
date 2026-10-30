@@ -126,4 +126,6 @@
     (if (zerop failures)
         (format t "~&@@@ PASSED~%")
         (format t "~&@@@ FAILED（~a 项不通过）~%" failures)))
-  (finish-output))
+  (finish-output)
+  ;; 有失败就非零退出：CHECK-ALL 只看退出码。
+  (uiop:quit (if (zerop failures) 0 1)))

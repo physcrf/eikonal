@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — 审计契约：红着就必须是红的
+
+- `dev/check-all.sh` 的 `run_audit` 现在同时看**退出码**和**输出**：出现
+  `@@@ 失败` / `失败数 = N`（N>0）/ `@@@ FAILED` 都算失败，最后打印
+  `=== AUDIT-FAILURES: ... ===` 并以 1 退出；
+- 新增静态审计 `check-audit-contract`：每个 `dev/audits/check-*.lisp` 必须有失败退出
+  路径（`uiop:quit` 或消费 `report-audit` 的返回值），36 个脚本补上退出；
+- 修掉 `check-package-runtime` 里一直红着的「API 版本是 6」（现为 7），并让它非零退出；
+- `check-keybindings` 补上全局失败计数（它自己的 `failures` 之外）。
+
 ## 2026-10-30 — K1c-2b 第 1 步：core 的盒打包原语
 
 - `eikonal.typesetting` 新增 `hbox-from-boxes` / `vbox-from-boxes`（子盒位置与

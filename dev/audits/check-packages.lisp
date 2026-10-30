@@ -413,4 +413,5 @@
                              :test #'equal))))
     (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
-(report-audit :label "包管理检查")
+(unless (report-audit :label "包管理检查")
+  (uiop:quit 1))

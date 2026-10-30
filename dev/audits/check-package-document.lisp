@@ -74,4 +74,5 @@
     (when frame (close-frame frame))
     (sleep 0.5)))
 
-(report-audit :label "包列表 document 检查")
+(unless (report-audit :label "包列表 document 检查")
+  (uiop:quit 1))

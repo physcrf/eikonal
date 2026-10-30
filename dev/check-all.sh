@@ -19,6 +19,9 @@
 # work-in-progress harness system must not block an editor change.
 set -euo pipefail
 
+# 审计输出的失败汇总（--full 时由 run_audit 填）；非 --full 也要有定义。
+audit_failures=""
+
 here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
@@ -57,13 +60,25 @@ if [ "$workspace_check" = 1 ]; then
 fi
 
 if [ "$full" = 1 ]; then
+    # 审计的失败以**两种方式**暴露：非零退出，或输出里带「失败数 = N（N>0）」/
+    # 「@@@ 失败 ...」/「@@@ FAILED」。以前只看退出码，脚本自己打印「失败数 = 2」
+    # 却正常退出时整条门禁仍绿（check-package-runtime 就红过一阵）。
     run_audit() {
         local name=$1
         shift
         echo "=== audit: $name ==="
-        ( cd "$eikonal/dev/audits" && "$@" ) | grep -E '@@@' | tail -n 5
+        local out code
+        # 审计可能非零退出；用 `|| code=$?` 接住，否则 set -e 会在打印输出前中止。
+        out=$( cd "$eikonal/dev/audits" && "$@" 2>&1 ) && code=0 || code=$?
+        printf '%s\n' "$out" | grep -E '@@@' | tail -n 5
+        if [ "$code" -ne 0 ]; then
+            audit_failures="$audit_failures $name(exit)"
+        elif printf '%s\n' "$out" | grep -qE '@@@ 失败 |失败数 = [1-9]|@@@ FAILED'; then
+            audit_failures="$audit_failures $name"
+        fi
     }
 
+    run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
     run_audit document-projection sbcl --non-interactive \
         --load check-document-projection.lisp
@@ -166,6 +181,11 @@ if [ "$full" = 1 ]; then
     run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp
     run_audit extended-command-fallback env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-extended-command-fallback.lisp
+fi
+
+if [ -n "$audit_failures" ]; then
+    echo "=== AUDIT-FAILURES:$audit_failures ==="
+    exit 1
 fi
 
 echo "=== CHECK-ALL-OK ==="

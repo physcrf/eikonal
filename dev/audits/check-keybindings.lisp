@@ -11,6 +11,9 @@
 ;; 必须在 eikonal.clim 加载之后：audit-tools 读取期就要 eikonal.clim 这个包存在。
 (load (merge-pathnames "audit-tools.lisp" *load-truename*))
 
+;; 本脚本自己数失败（不引 AUDIT-SUPPORT）；末尾的退出码也读这个。
+(defvar *failures* 0)
+
 (dump-table 'eikonal.esclados.standard-key-bindings::global-table)
 (dump-table 'eikonal.editor.base::motion-table)
 
@@ -55,6 +58,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
                  (format t "~&@@@ 通过 ~a~%" name)
                  (progn
                    (incf failures)
+                   (incf *failures*)
                    (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
     (check-arrow "方向键 :left 绑到 com-backward-item"
                  '(:left) 'eikonal.editor.base::com-backward-item)
@@ -395,3 +399,5 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
 
 (format t "~&@@@ DONE~%")
 (finish-output)
+;; 有失败就非零退出：CHECK-ALL 只看退出码。
+(uiop:quit (if (zerop *failures*) 0 1))

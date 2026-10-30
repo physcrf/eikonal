@@ -137,3 +137,5 @@ prefix 的 entry 按 LIST-LENGTH 找（它 = 行号 + 1）；suffix 的 entry �
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
+;; 有失败就非零退出：CHECK-ALL 只看退出码。
+(uiop:quit (if (zerop *failures*) 0 1))

@@ -49,4 +49,5 @@
     (check "空组合态清掉旧 preedit" (equal text ""))
     (check "空组合态的光标回到 0" (= caret 0))))
 
-(report-audit :label "IME 合成")
+(unless (report-audit :label "IME 合成")
+  (uiop:quit 1))

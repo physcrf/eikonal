@@ -74,6 +74,7 @@ T8 删完旧栈、T9b 合入后**先做这一波，不要立刻开新功能**。
 | K3 | 严格任意乱序 undo：单独立项，不混进迁移 | status §4 | 3–5 轮 |
 | K4 | 主编辑区与独立 surface 窗口的窗口位置同步 | status §3.1 | 0.5–1 轮 |
 | K5 | 真机 IME 回归（fcitx 实桌面；离屏 Xvfb 不覆盖） | status §3.1/§3.4 | 0.5 轮（人工） |
+| G0 | **审计契约**（2026-10-30）：`check-all.sh` 的 `run_audit` 现在同时看**退出码**与**输出**（`@@@ 失败`/`失败数 = N`/`@@@ FAILED`），任何一个审计红了整条门禁就红；新增静态审计 `check-audit-contract`（每个脚本必须有失败退出路径），36 个脚本补上 `uiop:quit`，`check-package-runtime` 的 API 版本断言从 6 改回 7 | `make audit` 不再有「红着但全绿」 | 0.5 轮 |
 | K6 | **进行中**（2026-10-30）：`C-_`/`C-?` 走 session 的 document 历史；`C-x C-w` 在 surface 上另存 buffer document；`M-r` 查询替换在 surface 上对 session 的 document 做（`query-replace-session`，事务/撤销同一套）；`check-isearch` 21 项 | status §3.1 | 0.5–1 轮 |
 | K7 | line view 终局：D1=A 只读源码视图后，命令表删到什么程度、`C-c C-r` 还留不留 | 规划 §8-3；D1 | 0.5 轮（T8 时定） |
 | K8 | Markdown：表格列宽/合并/跨行未做；源码 span 是否升级为树 | status §3.1；规划 §8-1 | 2–3 轮（按需求） |
