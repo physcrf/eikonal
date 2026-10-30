@@ -265,6 +265,8 @@
    #:clim-metrics
    #:make-clim-metrics
    #:typeset-object-box
+   #:typeset-object-box-object
+   #:typeset-object-box-children
    #:paint-typeset-layout
    ;; Editable document view: text-run editing primitives and the frame opener.
    #:document-editor-insert-character

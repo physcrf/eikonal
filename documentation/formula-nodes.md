@@ -246,6 +246,20 @@ TeX 盒（源码标注 `ANNOTATE-FORMULA-SOURCE-BOXES` 已把子式路径写在 
 - 下一步：`INLINE-OBJECT-TYPESET-BOX` 返回 `hbox`/`vbox` 子盒树，core 的绘制/命中
   按 `BOX-SOURCE` 递归（命中子式、断行时把子式当独立单元）。
 
+### 3.10 K1c-2b 第 2 步（core 侧）：版面接住子盒树（2026-10-31）
+
+- `TYPESET-OBJECT-BOX` 增加 `CHILDREN`（`TYPESET-OBJECT-BOX-CHILDREN`，导出）：公式
+  provider 返回 hbox 时，子盒挂在版面节点上，整盒几何仍是 TeX 的宽/高/深；
+- `TYPESET-NODE` 的 inline-object 分支**不再要求有 stream**：盒提供者不依赖 CLIM 流
+  （公式用自身缩放），`headless` 排版也能拿到子盒树；
+- `eikonal.math` 的 `INLINE-OBJECT-TYPESET-BOX` 返回 hbox（几何不变，children 是
+  带 `BOX-SOURCE` 路径的子式盒）；
+- 测试：`check-layout-perf` 新增 4 项（OBJECT 存在、子盒数量、SOURCE 路径、整盒几何
+  不变），14 → 18 项；`eikonal.math` `make test` 全过。
+
+**下一步**：命中/绘制按 `CHILDREN` + `BOX-SOURCE` 递归（点进分数的分子/分母），以及
+断行时把子式当独立单元（L5）。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

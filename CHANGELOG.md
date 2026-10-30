@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — K1c-2b 第 2 步（core 侧）：版面接住子盒树
+
+- `typeset-object-box` 新增 `children`（导出 `typeset-object-box-children`）：provider
+  返回 hbox 时子盒挂到版面节点上，整盒几何不变；
+- inline-object 分支不再要求 CLIM stream，headless 排版也能拿到子盒树；
+- `eikonal.math` 的 provider 返回带子盒的 hbox（`7dbdb67`）；
+- `check-layout-perf` 14 → 18 项；`eikonal.math` `make test` 全过。
+
 ## 2026-10-31 — K1c-2b 第 2 步（math 侧）：公式子式盒带路径
 
 - `eikonal.typesetting` 的 `BOX` 结构新增 `SOURCE` 槽（`BOX-SOURCE`），经

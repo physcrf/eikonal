@@ -218,6 +218,41 @@
           (check "改公式后段落数不变"
                  (= 2000 (length (eikonal.typesetting:layout-lines layout)))))))))
 
+;;; ---------------------------------------------------------------------------
+;;; K1c-2b：对象自带子盒（公式的子式盒带路径）
+;;; ---------------------------------------------------------------------------
+
+(defclass audit-subbox-object (audit-formula-object) ())
+
+(defmethod eikonal.editor.base:inline-object-typeset-box
+    ((object audit-subbox-object) &key stream width)
+  (declare (ignore object stream width))
+  (eikonal.typesetting:hbox-from-boxes
+   (list (eikonal.typesetting:make-box :width 20 :height 10 :depth 2 :source '(0))
+         (eikonal.typesetting:make-box :width 20 :height 10 :depth 2 :source '(1)))))
+
+(let* ((document (eikonal.document:make-simple-document
+                  :nodes (list (eikonal.document:make-text-run "x=")
+                               (eikonal.document:make-inline-object
+                                (make-instance 'audit-subbox-object :width 40))
+                               (eikonal.document:make-text-run "y"))))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics) :width 800))
+       (box (loop for line across (eikonal.typesetting:layout-lines layout)
+                  thereis (find-if (lambda (box)
+                                     (typep box 'eikonal.editor.base::typeset-object-box))
+                                   (eikonal.typesetting:line-box-boxes line)))))
+  (check "行内对象盒带 OBJECT" (not (null (eikonal.editor.base::typeset-object-box-object box))))
+  (let ((children (eikonal.editor.base::typeset-object-box-children box)))
+    (check "子盒数量与 provider 一致" (= 2 (length children))
+           (format nil "~d" (length children)))
+    (check "子盒带 SOURCE 路径"
+           (equal (mapcar #'eikonal.typesetting:box-source children) '((0) (1))))
+    (check "整盒几何不变（宽 40，子盒各 20）"
+           (and (= 40 (eikonal.typesetting:box-width box))
+                (every (lambda (child) (= 20 (eikonal.typesetting:box-width child)))
+                       children)))))
+
 (unless (report-audit :label "layout 性能检查") (uiop:quit 1))
 (format t "@@@ LAYOUT-PERF-OK~%")
 (finish-output)

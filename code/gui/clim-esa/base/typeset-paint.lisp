@@ -4,9 +4,13 @@
 (defstruct (typeset-object-box
              (:include eikonal.typesetting:box)
              (:constructor make-typeset-object-box
-                 (&key object width height depth)))
-  "行内对象的盒；TYPESET 引擎只认 BOX，这里额外带 OBJECT 供绘制/命中。"
-  (object nil :read-only t))
+                 (&key object width height depth (children nil))))
+  "行内对象的盒；TYPESET 引擎只认 BOX，这里额外带 OBJECT 供绘制/命中。
+
+CHILDREN 是对象自己给的**子盒**（K1c-2b）：公式的子式盒带 `BOX-SOURCE` 路径，
+绘制/命中按它递归；没有子盒的对象（图片等）这里是 NIL。"
+  (object nil :read-only t)
+  (children nil :read-only t))
 
 (defun call-with-image-auto-fit (width thunk)
   "EIKONAL.IMAGE 已加载时，把它的 *AUTO-FIT-WIDTH* 绑成 WIDTH 再调 THUNK。
@@ -37,14 +41,22 @@ TeX，不需要（也不该）再用 CLIM 的文本度量算一遍。返回 RECT
                       (clim-metrics-stream metrics)))
          (width (eikonal.typesetting::typeset-context-width context))
          (object (eikonal.document:node-object node))
-         (own-box (and stream
-                       (inline-object-typeset-box object :stream stream
-                                                         :width width))))
+         ;; 盒提供者**不看 stream 有没有**：公式的 TeX 盒在 headless 排版里也算得出来
+         ;; （SCALE 跟着 stream 走，没 stream 用公式自己的缩放）。图片之类的对象还是
+         ;; 落到 CLIM 度量那条（提供者默认 NIL）。
+         (own-box (inline-object-typeset-box object :stream stream :width width)))
     (if own-box
-        (make-typeset-object-box :object object
-                                 :width (eikonal.typesetting:box-width own-box)
-                                 :height (eikonal.typesetting:box-height own-box)
-                                 :depth (eikonal.typesetting:box-depth own-box))
+        (make-typeset-object-box
+         :object object
+         :width (eikonal.typesetting:box-width own-box)
+         :height (eikonal.typesetting:box-height own-box)
+         :depth (eikonal.typesetting:box-depth own-box)
+         :children (typecase own-box
+                     (eikonal.typesetting:hbox
+                      (eikonal.typesetting:hbox-children own-box))
+                     (eikonal.typesetting:vbox
+                      (eikonal.typesetting:vbox-children own-box))
+                     (t nil)))
         (progn
           (unless stream
             (error "行内对象需要一个 CLIM metrics 后端。"))
