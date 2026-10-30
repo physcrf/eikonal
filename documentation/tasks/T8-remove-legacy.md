@@ -610,6 +610,34 @@ DBG after help: present=CHAT-INPUT input-active=T editor-visible=T help-full=T h
 重做时要先把这一段的状态准备写清楚（先 C-x e 收起编辑区、确保只聊天，再开帮助），
 否则修好了布局审计也过不了。
 
+## T8b-2c 突破（2026-10-31，分支 `t8b2c4`，WIP 未合入 master）
+
+诊断结果：那 15 项失败**不是**帮助路径的布局 bug，而是两个“把每个窗格都当文本窗格”
+的旧假设在 surface 输入框上炸掉，异常被 `WITH-HELP-ERRORS` 吞掉、布局只做了一半：
+
+1. `CURRENT-VIEW`/`CURRENT-CURSOR`/`CURRENT-BUFFER` 无条件向当前窗格要 eikonal 视图；
+   输入框是 surface（default-view 是 textual-view）→ `no applicable method for
+   EIKONAL.VIEW`。命令循环的 `EXECUTE-FRAME-COMMAND :AROUND` 里就会踩到（C-x e 在
+   与不在都受影响）。
+2. `MOVE-CURSOR-TO-VIEWPORT` 同样假设窗格有 eikonal 视图；它在
+   `NOTE-SHEET-TRANSFORMATION-CHANGED`（布局时）被调用，抛错会中断整次摆放。
+
+修掉这两处之后：`check-window-switch` **45/0**，`check-chat` 72/0、
+`check-chat-input` 11/0、`check-ime` 6/0、`check-chat-surface` 18/0、
+`check-chat-document` 46/0、`check-main-surface` 77/0、`check-buffer-switch` 36/0、
+`check-document-surface` 80/0、`check-keybindings`、`check-typeset-surface` 17/0 全绿。
+
+**剩余**（全量审计只剩这两个）：
+
+- `isearch` 5 项：输入框 surface 后，审计读的是 cluffer 的 point，而光标在 surface 的
+  view state；要么同步 point（`document-surface-set-caret` 里已经做过，输入框这边还差
+  `chat-input-set-text` 的同步，已加过一版），要么把审计读法改成 surface 光标；
+- `help` 2 项（`C-h f 打开了帮助缓冲区` / `切到当前编辑页`）：`find-help-buffer` 依赖
+  `frame:buffers`，帮助缓冲区在 surface 路径下没登记进去。
+
+分支 `t8b2c4` 的最新提交是 `b59d759`（WIP）；master 仍是绿色基线。下一步：
+在分支上修完这两处 → 全量审计全绿 → 合入 master。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
