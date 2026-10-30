@@ -769,6 +769,28 @@ chat rack 保持自然宽 1600、编辑区 rack 400。
 下一轮：查 `q` 之后 `*pending-help-quit*` 为何没被观察器处理（或 `help-apply-layout`
 的 fast 分支没跑），修好后缩放段落应该连带转绿。
 
+## T8d 第七轮：布局与命令表打通（2026-10-31，分支 `97c86b0`）
+
+这一轮把 T8d 最难啃的几何/按键两条线都打通了：
+
+1. **`find-applicable-command-table` 的 help 分支不能返回 NIL**：cond 命中第一个真
+   测试后直接取其值；help 分支（旧视图路径已经无视图）返回 nil，整张命令表就没了，
+   `q` 完全没人处理。现在它有兜底（surface session 的 mode 表 → 只读表面表）。
+2. **只读 session 用缓冲区自己的模式**：帮助页是 `help-mode`（`HELP-TABLE` 才有
+   q/RET/链接），不再是 `read-only-document-mode`；只读性由 session 的 read-only 标志管。
+3. **主窗格不套 scroller**：`PLACE` 直接按分组大小设 surface 的 region；
+   `compose-space` 的 `min-width` 改成 0（编辑区收起时 rack 宽才是 0）。
+4. 初始 session 用 `text-mode`（可编辑）；`ADOPT-FRAME` 里登记
+   `frame-main-surface-pane/session`。
+
+**结果**：`check-window-switch` **45/0**、`check-help` **65/0**、`check-buffer-switch`
+36/0、`check-document-surface` 80/0、`check-chat` 72/0、`check-ime` 6/0、
+`check-keybindings` 全绿。
+
+**剩余**：`check-main-surface` 需要按 T8d 现实改审计（`surface-pane` 助手在
+document-editor frame 上返回的是 session，`document-surface-session` 直接炸）；
+改完再跑全量审计、合入 master，然后删除 `view/fundamental`。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
