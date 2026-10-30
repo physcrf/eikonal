@@ -28,9 +28,27 @@ link-object.  The package is optional, so chat must never require it.")
          (symbol (and package (find-symbol symbol-name package))))
     (and symbol (boundp symbol) (symbol-value symbol))))
 
+(defun markdown-local-image-resolver (url alt)
+  "把本地文件路径的 `![]()` 变成 eikonal.image 的图片对象；其他情况给 NIL。
+
+只认**存在的本地路径**：http(s)/data: 之类留给装了解析器的上层（聊天）。
+eikonal.image 是可选包：没装就返回 NIL，图片仍是 alt 文本。
+"
+  (let* ((package (find-package "EIKONAL.IMAGE"))
+         (maker (and package (find-symbol "MAKE-IMAGE" package))))
+    (when (and maker (fboundp maker)
+               url (plusp (length url))
+               (not (and (>= (length url) 5)
+                         (string-equal (subseq url 0 5) "http:")))
+               (not (and (>= (length url) 6)
+                         (string-equal (subseq url 0 6) "https:")))
+               (ignore-errors (probe-file url)))
+      (ignore-errors (funcall maker url :alt alt)))))
+
 (defun markdown-image-resolver ()
   (or *markdown-image-resolver*
-      (external-resolver "EIKONAL.CHAT" "*MARKDOWN-IMAGE-RESOLVER*")))
+      (external-resolver "EIKONAL.CHAT" "*MARKDOWN-IMAGE-RESOLVER*")
+      #'markdown-local-image-resolver))
 
 (defun markdown-math-resolver ()
   (or *markdown-math-resolver*
