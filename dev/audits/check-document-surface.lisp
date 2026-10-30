@@ -741,6 +741,36 @@ delta epsilon"))
                        path))))
     (ignore-errors (delete-file path))))
 
+;;; ---------------------------------------------------------------------------
+;;; 单节点文档的整篇末尾：C-e / 插字后光标停在末尾（不折回 (0,0)）
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame)
+              (document (eikonal.base:session-document session)))
+         (check "整篇末尾映射到最后一个文本节点的末尾"
+                (multiple-value-bind (index offset)
+                    (let ((position
+                            (eikonal.editor.base:document-surface-position-from-flat
+                             document 3)))
+                      (values (eikonal.document:document-position-index position)
+                              (eikonal.document:document-position-offset position)))
+                  (and (zerop index) (= offset 3))))
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 3))
+         (check "光标停在末尾时不被夹回开头"
+                (multiple-value-bind (index offset)
+                    (let ((caret (eikonal.editor.base:document-surface-caret pane)))
+                      (values (eikonal.document:document-position-index caret)
+                              (eikonal.document:document-position-offset caret)))
+                  (and (zerop index) (= offset 3)))))
+    (close-frame frame)
+    (sleep 0.3)))
+
 (report-audit :label "document surface 检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-SURFACE-OK~%") (uiop:quit 0))
