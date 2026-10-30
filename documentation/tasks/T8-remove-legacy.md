@@ -713,6 +713,26 @@ text-pane（`make-eikonal-pane`），以及 T8d 的删除工作。
 
 另：主窗格 surface 之后**缩放**几何仍不对（rack 400 而非 1039），一并留待下一轮。
 
+## T8d 第四轮：帮助整幅的重置点（2026-10-31）
+
+落盘日志（`.t8-scratch/t8d-trace.log`）拿到的顺序：
+
+```text
+enter-full fast=T chat=T ed=NIL full=NIL
+after place-full full=T
+```
+
+即 `HELP-ENTER-FULL-WINDOW` → `PLACE-HELP-FULL-WINDOW` 结束时帮助整幅**是生效的**
+（full=T）；但 `HELP-SHOW-TOPIC` 返回后 full 又是 NIL。所以重置发生在
+`PLACE-HELP-FULL-WINDOW` 之后、`HELP-SHOW-TOPIC` 返回之前的
+`HELP-PRESENT-BUFFER`（→ `SHOW-BUFFER` 换 session）这一步。
+
+下一轮：在 `HELP-PRESENT-BUFFER` 的 start/end 各打一次落盘日志（本轮那段 trace 被
+`IGNORE-ERRORS` 吞了，**不要**把 trace 放在会失败的形式里——`*application-frame*`
+在该上下文里是 NIL），并在 `SHOW-BUFFER` 的每个分支之后各打一次；重点怀疑
+`MAIN-SURFACE-SHOW-BUFFER` → `DOCUMENT-SURFACE-SET-SESSION` → `DOCUMENT-SURFACE-REFRESH`
+触发了某个 `LAYOUT-AFTER-CHANGE`/尺寸重算，把 help-full 的几何覆盖掉。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
