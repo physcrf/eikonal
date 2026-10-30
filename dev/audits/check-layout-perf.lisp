@@ -146,6 +146,72 @@
       (eikonal.typesetting:typeset-document document metrics :width 860)
       (check-ms "800 条聊天消息首次排版（CLIM 度量）" start 800))))
 
+;;; ---------------------------------------------------------------------------
+;;; 7. 含行内公式（行内对象）的文档：作断点单元 + 改一条公式的增量排版
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 真公式要 eikonal.math；这里用同形状的替身（宽高可变的行内对象），验的是引擎
+;;; 对「行内对象」的处理，与 K1c 的门禁同一件事。
+
+(defclass audit-formula-object ()
+  ((width :initarg :width :initform 40 :accessor audit-formula-width)))
+
+(defmethod eikonal.editor.base:inline-object-p ((object audit-formula-object))
+  (declare (ignore object))
+  t)
+
+(defmethod eikonal.editor.base:inline-object-metrics
+    ((object audit-formula-object) stream)
+  (declare (ignore stream))
+  (values (audit-formula-width object) 12 4))
+
+(defmethod eikonal.editor.base:draw-inline-object
+    ((object audit-formula-object) stream x y ascent)
+  (declare (ignore ascent))
+  (eikonal.clim:draw-rectangle* stream x (- y 12) (+ x (audit-formula-width object)) y
+                                :filled t :ink eikonal.clim:+black+))
+
+(defun make-formula-paragraph (index &optional (width 40))
+  "一段「正文 + 公式 + 正文」：公式是行内对象节点。"
+  (list (eikonal.document:make-text-run (format nil "paragraph ~d before " index))
+        (eikonal.document:make-inline-object
+         (make-instance 'audit-formula-object :width width))
+        (eikonal.document:make-text-run "after the formula")
+        (eikonal.document:make-line-break)))
+
+(eikonal.clim.raster-image:with-output-to-rgba-pattern
+    (stream :width 900 :height 700)
+  (let ((metrics (eikonal.editor.base:make-clim-metrics stream)))
+    ;; 断点单元：一行只放得下 120px，正文 + 公式 + 正文必须能断在公式两侧。
+    (let* ((document (eikonal.document:make-simple-document
+                      :nodes (make-formula-paragraph 0 300)))
+           (layout (eikonal.typesetting:typeset-document document metrics :width 120)))
+      (check "行内公式是断点单元（窄宽度下断成多行）"
+             (>= (length (eikonal.typesetting:layout-lines layout)) 2)
+             (format nil "~d 行" (length (eikonal.typesetting:layout-lines layout)))))
+    ;; 增量：2000 段各带一条公式，改其中一条后只重排受影响的那一段。
+    (let* ((document (eikonal.document:make-simple-document
+                      :nodes (loop for i below 2000
+                                   append (make-formula-paragraph i))))
+           (start (get-internal-real-time)))
+      (eikonal.typesetting:layout-cache-clear)
+      (eikonal.typesetting:typeset-document document metrics :width 800)
+      (check-ms "2000 段含公式首次排版" start 3000)
+      (let* ((index (+ (* 4 1000) 1))  ; 第 1000 段的公式节点
+             (range (eikonal.document:make-document-range
+                     (eikonal.document:make-document-position index 0)
+                     (eikonal.document:make-document-position (1+ index) 0)))
+             (start (get-internal-real-time)))
+        (eikonal.document:document-replace
+         document range
+         (list (eikonal.document:make-inline-object
+                (make-instance 'audit-formula-object :width 120))))
+        (let ((layout (eikonal.typesetting:typeset-document
+                       document metrics :width 800)))
+          (check-ms "改一条公式后重排" start 800)
+          (check "改公式后段落数不变"
+                 (= 2000 (length (eikonal.typesetting:layout-lines layout)))))))))
+
 (unless (report-audit :label "layout 性能检查") (uiop:quit 1))
 (format t "@@@ LAYOUT-PERF-OK~%")
 (finish-output)

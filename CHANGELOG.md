@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K1c-1：公式断点单元与公式编辑的增量排版（审计）
+
+- `check-layout-perf` 新增 4 项：行内公式在窄宽度下作断点、2000 段含公式首次排版
+  23ms、**改一条公式后重排 3ms**（节点替换、对象身份变化）、段落数不变；
+- 结论写进 `formula-nodes.md §3.5`：断点单元本来就成立（非文本盒即断点），
+  段落缓存按节点身份失效；真正的「公式子树出盒」还缺 core 的盒提供者协议（K1c-2）。
+
 ## 2026-10-30 — K1b-2b：撤销后编辑状态自己重新对文档
 
 - `formula-edit-state` 增加 `node-index`；`formula-edit-state-formula` 改为读取时解析
