@@ -220,9 +220,43 @@ T8 的 `document-surface` typeset 迁移连续多轮卡在同一处：
 | 兼容层 | 规模 | 还在服务什么 | 删除前置 |
 | --- | --- | --- | --- |
 | 聊天旧窗格 `chat-transcript-view.lisp` + `install-chat-transcript-buffer-pane` / `enable-chat-transcript-surface` 桥 | 1462 行 + 桥 | 会话出现前的占位；历史 isearch 的 point/anchor/caret-line/mark；滚动与跟随命令；questions/help 的刷新入口 | surface 上补齐 point/anchor/follow 语义与 isearch 映射，再删占位 |
-| `view/fundamental/view.lisp` + `code/syntax/fundamental/` | 2009 + 199 行 | line view（只读源码视图）；`fundamental-table` 被 completion/help/chat-commands 继承；`eikonal.api` 仍导入 | 抽出独立命令表；给 line view 一个不依赖 fundamental view 的只读视图 |
+| `view/fundamental/view.lisp` + `code/syntax/fundamental/` | 2009 + 199 行 | **所有文本窗格**的绘制：line view（只读源码视图）、帮助、包列表、dired、聊天输入框；`eikonal.api` 仍导入 | ① 命令表已抽出（2026-10-30，T8a）；② 给 line view 与只读面板一个不依赖 fundamental view 的只读视图（T8b）；③ 聊天输入框迁到可编辑 surface 或保留最小可编辑视图 |
 | `inline-object-metrics` | 协议 | math/image/link 的盒度量兼容入口 | 三个包都改用 T9a 盒协议后 |
 | `document-layout-box` | 结构（在 document-surface） | surface 对象命中结果 | 不是旧栈，保留 |
 
 聊天旧窗格与 fundamental view 都要动用户可见路径（isearch、line view），
 建议各自单独一轮、每轮跑全量审计。
+
+## 结果：T8a 纯文本命令表移入 base（2026-10-30，已完成）
+
+**做了什么**：`fundamental-table` 从 `eikonal.editor.fundamental-view` 移到
+`eikonal.editor.base`（`global-command-table.lisp`，导出），help / completion /
+chat-input 三张表与 `%fallback-command-table` 改继承 base 的表；删
+`view/fundamental/command-table.lisp` 与 asd 组件；api 的 import、审计与 repl
+里对旧包符号的引用同步改到 base。
+
+**验证**：`make check` 通过；`make audit` 89 个脚本 `CHECK-ALL-OK`（299 条 `@@@` 通过）；
+`python3 tools/check-style.py --tracked` 0 问题。
+
+**为什么先做这一步**：删除清单里的三项前置（独立命令表、只读视图、聊天旧窗格）中，
+只有它不改变任何绘制路径，却解开了「面板依赖要删的视图系统」这条链。
+
+## 修订后的执行顺序（2026-10-30 复核）
+
+原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
+（帮助、包列表、dired、聊天输入框、line view）。所以删除不能按「先删聊天、再删
+视图」直着走，按下面四步：
+
+| 步 | 内容 | 前置 | 验收 |
+| --- | --- | --- | --- |
+| **T8a** | 纯文本命令表移入 base | 无 | 已完成 |
+| **T8b** | 只读源码视图 `source-view`：用 typeset 版面绘制只读文本缓冲区（line view + 帮助/包列表/dired 这类只读面板），替换 `make-view-for-buffer` 的 fundamental 兜底 | T8a | `check-main-surface` / `check-help` / `check-window-switch` 等全绿 |
+| **T8c** | 删聊天旧窗格：`chat-transcript-view/caret/render.lisp`（2874 行）+ `chat.lisp` 里的旧 fallback 桥 + gui 的 frame 槽 + isearch 旧分支；占位改成无 session 的空白 surface | surface 上点/锚点/跟底与 isearch 映射已具备 | `check-chat-surface` 扩展后全绿；一次手工冒烟（surface 增删消息、选区/复制） |
+| **T8d** | 聊天输入框离开 fundamental view（迁到可编辑 surface，或保留一个最小可编辑视图），然后删 `view/fundamental/`、`code/syntax/fundamental/` 与 `display-lines` 导出 | T8b + T8c | `make audit` 全绿；净删除 ≥ 3800 行 |
+
+**T8b 的实现要点（读代码后确定）**：`view.lisp` 2009 行里，约 1/3 是与语法无关的
+绘制管线（`output-history`、行指纹、`replay-output-record`、像素滚动、completion 浮层），
+1/3 是行版面（度量/折行/几何），1/3 是光标、选区、isearch、编辑态绘制。只读视图不需要
+后 1/3；T8b 应把前 1/3 留在原处或搬进 base，用 `eikonal.typesetting`（`typeset-document`
++ `layout-caret` / `layout-position-at` / `paint-typeset-layout`）替换中间那 1/3，
+而不是另写一套行版面。
