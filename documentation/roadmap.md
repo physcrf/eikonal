@@ -1,6 +1,9 @@
-# document-first 目标骨架与不变量
+# document-first 目标骨架与不变量（编辑面）
 
-> 状态：current；最后核对：2026-10-28（压缩）。
+> 状态：current；最后核对：2026-10-30（补平台定位）。
+>
+> 定位：本文是平台的**编辑面骨架**（L0/L2）；平台分层与阶段见
+> [platform-roadmap.md](platform-roadmap.md)，总纲见 [architecture.md §1.0](architecture.md)。
 >
 > 2026-10-28 压缩：删除已完成的 A–G 阶段、接口草图、验收表与 2026-10-26 的现状核对，
 > 只保留不随时间变的目标、骨架、不变量、数据真相分配与 mode 能力模型。执行计划见

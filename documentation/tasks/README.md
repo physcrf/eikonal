@@ -25,6 +25,10 @@
 后续顺序与验收见 [../plan-2026-11.md](../plan-2026-11.md)；能力事实见
 [../status.md](../status.md)。
 
+平台化的两个并行窗口（P0-a 命令元数据、P1-a 帮助/自省服务化）见
+[../plan-2026-11.md](../plan-2026-11.md) §0.1 与 [../platform-roadmap.md](../platform-roadmap.md)；
+它们并入 M3/M4，暂不单开任务文件。
+
 ## 2. 归档
 
 - **document-first 迁移**（T1–T9b、D1、总规划、旧聊天视图设计、Second Climacs 文档）：

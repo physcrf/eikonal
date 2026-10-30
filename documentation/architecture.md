@@ -1,7 +1,9 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-10-29（一致性复核）。
+> 状态：current；最后核对：2026-10-30（新增 §1.0 平台定位）。
 
+> 2026-10-30。§1.0 明确长期目标是「类 Emacs 的平台」，不是「带 AI 的编辑器」。
+>
 > 2026-10-25。本文只写**当前架构、边界与取舍**：目标、分层、核心对象、包与运行时、
 > 关键决策。能力状态与缺口见 [status.md](status.md)，document 目标模型见
 > [document-model.md](document-model.md)，document-first 的骨架与阶段见
@@ -14,6 +16,27 @@
 包的形式接入，核心保持语言中立。
 
 ## 1. 目标与边界
+
+### 1.0 长期定位：平台，而不是编辑器
+
+eikonal 的长期目标不是「带 AI 的编辑器」，而是**类 Emacs 的平台**：用户、包与 agent
+用同一套命令、对象与自省机制去扩展它；文本编辑只是第一个应用。
+
+判断一个能力属于「平台」而不是「外挂」，看三条：
+
+1. **它是命令，不是旁路**：能力通过命令注册，可被键绑定、可被脚本调用，而不是只有某个
+   界面能触发。命令层见 [command-layer.md](command-layer.md)。
+2. **同一命令，三个调用者**：键盘、Lisp 脚本、agent 调同一个 command；agent 的工具是
+   命令的包装，不是平行的第二套 registry。
+3. **平台认识自己**：运行中的定义、文档、缓冲区、模式、键位、会话都能被
+   `describe`/`apropos`/`xref` 查询；能被查询的东西，才谈得上被安全地改写。
+
+与 Emacs 相比，像的地方是「可编程、可自省、可自举」；不同的是 document 是结构化的
+Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文件一条会话）、自省同时覆盖
+文档与运行时。能力边界仍见 1.2；平台阶段见 [platform-roadmap.md](platform-roadmap.md)，
+编辑面骨架见 [roadmap.md](roadmap.md)，当前发布计划见
+[plan-2026-11.md](plan-2026-11.md)；agent 侧的自省规划见 eikonal.harness 的
+`docs/platform-introspection-plan.md`。
 
 ### 1.1 要做的
 
@@ -31,6 +54,8 @@
 - 不替代 ASDF / Quicklisp：运行时层只补 eikonal 自己的元数据、生命周期与公共 API。
 - 不承诺完整热卸载：ASDF 没有 unload，能撤的是注册表。
 - 不做非 Lisp 包。
+- 不做 MCP server / 外部 agent 接入：agent 与编辑器同进程，工具就是函数调用，
+  没有外部调用者需要协议适配。
 - 不把 dsh 的 JS workflow 引擎搬进来；需要流程时扩原生 Lisp workflow。
 - 第一阶段不做网络包索引 / 应用商店。
 

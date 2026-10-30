@@ -26,6 +26,19 @@
 0.1.0/0.1.1 的队列与验收见 [archive/remaining-work.md](archive/remaining-work.md) 与
 [releases/](releases)。
 
+### 0.1 平台层视角（摘要）
+
+按 [architecture.md §1.0](architecture.md) 的平台定位，当前能力按层看是这样；**只是摘要，
+能力事实仍以 §2 为准**：
+
+| 层 | 已有 | 缺口（→ [platform-roadmap.md](platform-roadmap.md)） |
+| --- | --- | --- |
+| 命令层 | 用户/内部命令可见性迁移完成；M-x 与帮助只列用户命令 | 命令元数据（safety-level/undo-group）、`call-command` 公共入口 |
+| 自省 | `C-h` 全套：describe-function/variable/symbol/key、where-is、apropos、describe-mode | 数据层未抽成服务；agent 不可调用；类/方法/condition 等 runtime 面未覆盖 |
+| 会话 | 每目录/文件一条 AI 会话；harness 为可选同进程后端 | agent 工具面、权限与审批、评测 |
+| 包与生态 | 清单/版本/依赖/安装、`eikonal.api` 版本、九个包 | xref / LSP / Info；包文档与索引；API 冻结 |
+| 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 计划内各自收口 |
+
 ## 1. 验证
 
 ```sh

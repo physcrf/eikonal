@@ -1,6 +1,8 @@
 # eikonal 文档索引
 
-> 2026-10-31。**先看状态**，再按角色选文档。
+> 2026-10-30。**先看定位，再看状态，最后按角色选文档。**
+> 定位：eikonal 是**类 Emacs 的平台**，不是「带 AI 的编辑器」（[architecture.md §1.0](architecture.md)）。
+> 阶段与判据：[platform-roadmap.md](platform-roadmap.md)。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 >
@@ -12,53 +14,59 @@
 | 你是 | 先读 | 再读 |
 | --- | --- | --- |
 | 用户 / 想跑起来 | [../README.md](../README.md) | [status.md](status.md) |
-| 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[document-model.md](document-model.md) |
+| 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md) |
+| 想改平台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[document-model.md](document-model.md) |
+| 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1–P2） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
-| 想改编辑器核心 | [architecture.md](architecture.md) | [roadmap.md](roadmap.md)、[document-model.md](document-model.md)、[rich-text.md](rich-text.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
 | 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [plan-2026-11.md](plan-2026-11.md) |
-| 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md)、[archive/2026-10-document-migration.md](archive/2026-10-document-migration.md) |
+| 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑审计 | [../dev/README.md](../dev/README.md) | [../dev/audits/README.md](../dev/audits/README.md) |
 
-## 当前文档
-
-### 架构与规划
+## 总纲与路线
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [architecture.md](architecture.md) | 分层、核心设计、包与运行时、关键决策 | current |
-| [roadmap.md](roadmap.md) | document-first 目标骨架、不变量、数据真相与 mode 能力模型 | current |
-| [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md) | 已归档：T1–T9b 全量迁移文档（压缩包 + 索引） | archived |
-| [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、扩展点（API v6） | design |
-| [tasks/README.md](tasks/README.md) | 当前任务文件、并行窗口规则与文件所有权 | current |
-| [plan-2026-11.md](plan-2026-11.md) | 0.1.9 之后：0.2.0 规划（T8 尾巴、K1、图片、dired、排版、内核） | current |
-| [status.md](status.md) | 能力矩阵、已知缺口、验证结果 | current |
-| [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数与迁移 | current |
+| [architecture.md](architecture.md) | 定位（§1.0）、分层、核心对象、包与运行时、关键决策 | current |
+| [platform-roadmap.md](platform-roadmap.md) | 平台分层（L0–L3）、P0–P4 阶段、判据、与 0.2.0 的关系 | current |
+| [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | current |
+| [plan-2026-11.md](plan-2026-11.md) | 0.1.9 之后：0.2.0 规划与平台化校准 | current |
+| [status.md](status.md) | 能力矩阵、已知缺口、验证结果、平台层视角 | current |
 
-### 模型与运行时
+## 平台地基
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
+| [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
+| [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面，也将是 agent 自省的第一消费者 | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务与迁移 | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
-| [extending.md](extending.md) | 加语言 / 加对象 / 包清单与运行时、主题、打包 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
 | [package-system.md](package-system.md) | 归档、版本约束、依赖事务、安装/升级/删除 | current |
+| [extending.md](extending.md) | 加语言 / 加对象 / 包清单与运行时、主题、打包 | current |
 
-### 功能设计
+## 应用层
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
+| [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、扩展点（API v6） | design |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、按键 | current |
-| [help-system.md](help-system.md) | `C-h` 帮助系统 | current |
+| [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | design |
+| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design |
 | [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | design |
-| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档 | current |
-| [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | design |
+| [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design |
 
-### 仓库级
+## 任务与验证
+
+| 文档 | 内容 | 状态 |
+| --- | --- | --- |
+| [tasks/README.md](tasks/README.md) | 当前任务文件、并行窗口规则与文件所有权 | current |
+| [tasks/post-T9-backlog.md](tasks/post-T9-backlog.md) | 0.1.9 之后的缺口清单与验收 | current |
+
+## 仓库级
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
@@ -69,7 +77,7 @@
 
 | 位置 | 内容 | 状态 |
 | --- | --- | --- |
-| [archive/README.md](archive/README.md) | 已完成的计划（包拆分、rich-text 入核、smex、占位、旧任务队列）索引 | archive |
+| [archive/README.md](archive/README.md) | 已完成的计划（包拆分、rich-text 入核、smex、占位、旧任务队列、T1–T9b 迁移）索引 | archive |
 | [history/README.md](history/README.md) | 逐日进度日志、聊天迁移旧稿、上游手册、论文、发布说明索引 | archive |
 | [reference/papers/](reference/papers) | 增量解析论文（只读参考，不参与构建） | archive |
 | [releases/](releases) | 0.1.0 / 0.1.1 / 0.1.9 发布说明 | archive |
@@ -79,4 +87,5 @@
 - 每篇文档头写一行状态：`current` / `design` / `archive`，以及最后核对日期。
 - 「N 项审计 / N 个文件」不写死；写「以 `<命令>` 输出为准」。
 - 状态、变更、教程各只有一个事实源：`status.md`、`CHANGELOG.md`、`extending.md`。
+- 平台层的事实仍归 `status.md`；`platform-roadmap.md` 只写阶段与判据，不复制能力表。
 - 归档/历史文档只读，不再按当前代码改写；主索引不列它们，只在上面两张表里给入口。

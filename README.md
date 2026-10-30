@@ -8,6 +8,10 @@ eikonal 是一个用 Common Lisp 写的、类 Emacs 的编辑器，跑在本地�
 是 document 迁移的最后一层过渡。细节见 [architecture.md](documentation/architecture.md)
 与 [document-model.md](documentation/document-model.md)。
 
+长期定位是**类 Emacs 的平台**：编辑只是第一个应用，命令、文档、自省与包构成可编程
+底座；判断标准、与 Emacs 的异同见
+[architecture.md §1.0](documentation/architecture.md)。
+
 ![聊天面板（默认 document 视图）](dev/snapshots/panel-real.png)
 
 ## 快速开始
@@ -186,9 +190,10 @@ make typesetting-test              # 单独跑排版内核 83 项 fiveam
 
 先看 [documentation/README.md](documentation/README.md) 的索引。常用：
 
-- [architecture.md](documentation/architecture.md)：分层、核心设计、包与运行时、关键决策
+- [architecture.md](documentation/architecture.md)：定位（§1.0）、分层、核心设计、包与运行时
+- [platform-roadmap.md](documentation/platform-roadmap.md)：平台分层（L0–L3）与 P0–P4 阶段
 - [status.md](documentation/status.md)：能力矩阵、已知缺口、验证结果
-- [extending.md](documentation/extending.md)：加语言 / 加对象 / 打包含 / 主题
+- [extending.md](documentation/extending.md)：加语言 / 加对象 / 打包 / 主题
 - [theme.md](documentation/theme.md)：face、主题文件、叠加与绘制接线
 - [package-system.md](documentation/package-system.md)：归档、依赖、安装/升级/删除
 - [document-model.md](documentation/document-model.md)：节点、位置、注解、事务与迁移

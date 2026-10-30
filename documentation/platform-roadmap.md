@@ -1,0 +1,144 @@
+# 平台路线：从编辑器到平台
+
+> 状态：current；2026-10-30 新建。
+> 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
+> 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
+> [roadmap.md](roadmap.md)，当前发布计划见 [plan-2026-11.md](plan-2026-11.md)。
+> agent 侧的自省实现规划在 eikonal.harness 仓的 `docs/platform-introspection-plan.md`
+> （v2，2026-10-30 按参考代码核对后重写；逐仓库事实见同目录 `reference-code-notes.md`）。
+
+## 0. 一句话
+
+**平台 = 命令 + 文档 + 自省 + 包；编辑是第一个应用，agent 是第一个非人类用户。**
+
+判断一个能力是不是「平台能力」，仍用总纲的三条：它是命令而不是旁路；同一命令可被
+键盘、脚本、agent 调用；平台能 describe/apropos/xref 它。
+
+## 1. 分层
+
+```text
+L3 生态     包 API · 发布 · 文档 · 索引
+L2 应用     编辑面(typeset) · 聊天 · dired · eikon · image · link · formula
+L1 平台服务 帮助/自省 · 会话 · 包运行时 · 主题 · 键位
+L0 内核     document · mode · command · transaction/undo · surface
+```
+
+| 层 | 已有 | 缺口 |
+| --- | --- | --- |
+| L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3） |
+| L1 服务 | `C-h` 全套（describe/where-is/apropos/mode）、每目录/文件会话、包运行时、主题；agent 侧已有 `editor-buffers` / `editor-read` / `editor-write`（经编辑器桥，写走命令 undo 组） | 自省的数据层仍绑在 help 渲染里，agent 与 UI 未同源；命令/选区/模式/document 结构无查询工具；命令元数据不全 |
+| L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 计划内各自收口 |
+| L3 生态 | 清单/版本/依赖/安装、API version、九包 | xref/LSP/Info；包文档与索引；API 冻结 |
+
+## 2. 现状：平台的地基已经有一半
+
+- **命令层**：`DEFINE-USER-COMMAND` / `DEFINE-INTERNAL-COMMAND` 的可见性已迁移完成，
+  M-x 与帮助只列用户命令（见 [command-layer.md](command-layer.md)）。
+- **人类侧自省**：`C-h` 一族已经等价于 Emacs 的 `describe-function` / `describe-variable` /
+  `describe-symbol` / `where-is` / `apropos-command` / `describe-mode`（见
+  [help-system.md](help-system.md)）。这意味着「平台认识自己」的**数据源已经存在**，
+  缺的是把它从「渲染 help buffer」抽成「可被 agent 调用的服务」。
+- **agent 侧已有三个工具**：`editor-buffers` / `editor-read` / `editor-write`
+  （`code/chat/harness/harness.lisp`）。它们经聊天层的编辑器桥（`code/chat/chat.lisp`）
+  按会话找到 frame：读能看见未落盘的正文，写走 frame 线程与命令 undo 组，
+  对象缓冲区拒绝整段字符串替换。所以「agent 看不见编辑器」已经不成立；缺的是
+  **命令、选区、模式、document 结构**这几类查询，以及它们与 `C-h` 的同源。
+- **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是
+  可选同进程后端。
+- **文档**：document 是 Lisp 对象图，自省可以覆盖「文档结构」而不只是代码。
+
+所以平台化不是从零建，而是**把已有的 UI 侧与 agent 侧能力并进同一套服务、命令化、权限化**。
+
+## 3. 阶段
+
+### P0 命令层收口（与 0.2.0 并行）
+
+- 目标：每个平台能力先有命令，再有工具；命令有足够元数据被 describe。
+- 事项：
+  - 命令元数据补 `:safety`（read / write / destructive）、`:undo-group`、`:approval`
+    （:never / :ask）与 `:agent-callable`；**安全级只决定暴露上限，不等于审批**，
+    两者分开记（三个机制的划分见 harness 仓 `docs/platform-introspection-plan.md` §3.1）。
+  - `call-command` 的公共入口：与 M-x 走同一条调用路径——`(execute-frame-command frame
+    (cons command args))`，参数按 `climi::*command-parser-table*` 的 `required-args`
+    校验、缺省取命令自己的 `:default`；undo 组、命令历史、钩子因此照旧生效。
+  - `describe-command` / `list-commands` 的数据字段固定下来（名字、签名、键位、安全级、
+    来源包、可否 agent 调用）。
+- 判据：`list-commands` 能覆盖所有用户命令；审计证明 M-x 与 `call-command` 进入**同一个
+  函数**（不是行为相似）；help 审计全绿；M-x 无 `com-` 泄漏（已达成）。
+- 不做：不重写命令系统，不把内部命令塞进 M-x；首版只开放一份显式白名单（约 20 条），
+  会读迷你缓冲的交互命令标记为不可 agent 调用。
+
+### P1 自省服务化（与 0.2.0 并行）
+
+- 目标：help 的**数据层**与**渲染层**分开，agent 与 UI 共用同一份数据。
+- 事项：
+  - **不开新系统**（`eikonal.editor` → `editor.base`、`api` → `editor`，插在中间会成环）：
+    在 `eikonal.editor` 内先抽 `help-data.lisp`（纯函数、返回 plist），再加 `platform.lisp`
+    做组合，`eikonal.api` 升 v6 导出。
+  - 把 describe/where-is/apropos/mode 的解析搬进 `help-data`，`help-render-topic` 改为消费
+    同一份数据；键位查询复用 `command-key-sequences`，不另算一套。
+  - agent 侧补 `editor-commands` / `editor-command` / `editor-where-is` /
+    `editor-mode(s)` / `editor-selection` / `editor-node-at-point` / `editor-document`；
+    buffers 与读写已有工具，经现有的 `editor-bridge` 暴露（聊天层不直接依赖 editor）。
+  - **点查询优先**：按运行时收益，先做 selection / node-at-point / mode / dirty，
+    `editor-document` 默认只给摘要，整棵树必须显式要求——整树与运行时定义自省对论文、
+    跑数据这两个场景是负收益（论证见 harness 仓 `docs/platform-introspection-plan.md` §3.4）。
+  - 宿主 image 的运行时只读（定义/类/方法/宏展开/系统）也落在同一模块：
+    同进程直接调 `sb-introspect`/MOP，非 SBCL 时整族不注册——**不需要**跨进程 provider。
+    但按运行时收益，它只在「代码/数据跑在同一个 image」时为正；论文与外部脚本场景
+    用不上，排在点查询与产物观察之后。
+- 判据：help 改走服务后 `make audit`（82 项）全绿；**同源审计**：对固定 30 个主题，
+  agent 工具返回的字段与 help 渲染所用字段逐项相等；schema 只在实际启用的模式里增长。
+- 不做：不在这一阶段引入 eval；只读；不做 xref/Info/LSP。
+
+### P2 agent 接入（0.2.0 之后）
+
+- 顺序修正为：命令调用（`call-command` + undo）→ 宿主 image 只读运行时 → 受限写
+  （compile 白名单、eval 双闸）。
+- 先做命令再做大运行时：命令那条路复用 M-x 的 `(cons command args)`，自动拿到 undo 组；
+  运行时写要面对「image 中毒」，必须后置。
+- **目标 image（连到用户项目自己的进程）不在本版**：它要跨进程线格式、连接生命周期、
+  崩溃/挂死处理，attached 还无法强杀；等宿主这条被评测证明有用、且有真实需求再另立提案。
+- 边界修正：**进程隔离不是安全边界**。宿主 image 就是用户自己的 image，真正约束 agent 的是
+  动作空间、审批、undo 与文件围栏；eval 的 deadline 是协作式的，不是硬超时。
+- 判据：评测集上 pass/回合数有可测改善；注入测试（恶意 form、死循环、巨输出、破坏性命令）
+  全部被拦或受限；任何一次 `eval` 事故都能靠重启恢复。
+- 细节见 harness 仓 `docs/platform-introspection-plan.md`（v2）；本文只定边界。
+
+### P3 生态与稳定 API
+
+- xref（定义/引用跳转）、LSP、Info；`eikonal.api` 版本冻结；包作者文档与索引。
+- 判据：第三方包只读 `extending.md` 与 API 文档即可完成，不需要读核心源码。
+
+### P4 自举
+
+- `platform-dev`：agent 改平台自身 → **外部进程编译** → 只把 defun 级改动载入宿主 →
+  跑测试 → 失败回滚；结构/类改动一律走「重启 + 新 image」。
+- 快照用「子进程写临时文件 + 原子 rename + 锁」，保留上一代 image；ASDF 覆盖保护参照
+  sibyl 的做法（避免磁盘旧代码冲掉内存新定义）。
+- 判据：连续 N 次自改 0 次不可恢复；任意一次能回到上一代；有评测对比。
+- 依赖：P2 的受限写与评测先成立；不碰目标 image（那条线不在本版）。
+
+## 4. 与 0.2.0 的关系
+
+**不改变 0.2.0 的范围**：T8 尾巴、K1 公式、图片/排版/运行时收口仍是阻塞项。P0/P1 作为
+并行窗口并入 [plan-2026-11.md](plan-2026-11.md) 的 M3/M4，冲突时发布优先。平台路线是
+**排序视角**，不是新一轮大迁移。
+
+## 5. 度量
+
+- 命令覆盖率：`list-commands` 里带完整元数据的比例。
+- 自省复用：help 与 agent 工具共用同一数据源的比例（目标：100%）。
+- agent 效果：任务 pass@1、回合数、token、人工干预次数（以评测集为准）。
+- 生态：按文档完成一个第三方包所需阅读的核心源码文件数（目标：0）。
+
+不以功能数量、star 数或审计条数本身作为平台进度。
+
+## 6. 不做什么
+
+- 不做应用商店 / 网络包索引（第一阶段）。
+- 不做包沙箱：包就是用户权限下的 Lisp 代码（与 [architecture.md](architecture.md) §1.2 一致）。
+- 不做 MCP server、ACP 或任何外部 agent 接入：agent 是原生居民，工具就是函数调用
+  （同上 §1.2）。参考仓库里的 MCP 只借机制，不借协议。
+- 不做 image-only agent，不以 eval 替代文件与文档持久化。
+- 不为了「平台」重排 0.2.0 的发布顺序。
