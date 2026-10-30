@@ -134,6 +134,29 @@
       (format out "  ~a~%" (car entry)))
     (format out "~%RET 打开光标所在行的手册。~%")))
 
+(defun info-search (nodes term)
+  "NODES（((名字 . 正文) ...)）里含 TERM（大小写不敏感）的节点：((名字 . 命中行) ...)。"
+  (let ((hits '()))
+    (dolist (entry nodes)
+      (let ((line (find-if (lambda (candidate)
+                             (and term (plusp (length term))
+                                  (search term candidate :test #'char-equal)))
+                           (uiop:split-string (cdr entry)
+                                              :separator '(#\Newline)))))
+        (when line
+          (push (cons (car entry) (string-trim '(#\Space #\Tab) line)) hits))))
+    (nreverse hits)))
+
+(defun info-search-text (manual term hits)
+  "搜索结果页：每个命中一行 `  节点名 — 命中行`。"
+  (with-output-to-string (out)
+    (format out "Info 搜索：~a 里找 ~s（~d 处）~%~%" manual term (length hits))
+    (dolist (hit hits)
+      (format out "  ~a — ~a~%" (car hit) (cdr hit)))
+    (when (null hits)
+      (format out "  （没有匹配）~%"))
+    (format out "~%RET 打开该节点。~%")))
+
 (defun info-node-text (manual node nodes)
   "一本手册里 NODE 的正文：标题 + 正文 + 菜单。"
   (declare (ignore nodes))
@@ -164,6 +187,10 @@
          (t nil)))
       ((eq mode :listing)
        (list :manual (first (uiop:split-string trimmed :separator '(#\Space)))))
+      ((eq mode :search)
+       (let ((dash (search " — " trimmed)))
+         (when dash
+           (list :node (string-trim " " (subseq trimmed 0 dash))))))
       (t nil))))
 
 (defun info-show-document (document &key (title "*Info*"))
@@ -274,6 +301,8 @@
     (unless document
       (mini:display-message "Info 窗口没有内容。")
       (return-from info-follow nil))
+    (when (eq mode :search)
+      (return-from info-follow (info-follow-search-result)))
     (let* ((caret (document-surface-caret pane))
            (flat (document-surface-flat-position document caret))
            (text (eikonal.document:document-plain-text document))
@@ -304,7 +333,50 @@
     (when (and name (plusp (length name)))
       (info-goto-node name))))
 
+(defun info-follow-search-result ()
+  "搜索结果页 RET：打开命中的节点。"
+  (let* ((pane (ignore-errors (document-surface-pane-of-frame *info-window*)))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session))))
+    (when document
+      (let* ((caret (document-surface-caret pane))
+             (flat (document-surface-flat-position document caret))
+             (text (eikonal.document:document-plain-text document))
+             (line-start (document-surface-line-start-offset text flat))
+             (line-end (or (position #\Newline text :start line-start) (length text)))
+             (target (info-line-target (subseq text line-start line-end)
+                                       :mode :search)))
+        (if (eq (first target) :node)
+            (info-goto-node (second target))
+            (mini:display-message "这一行没有可跟的节点。"))))))
+
+(eikonal.editor.base:define-command (com-info-search :name "Search the Info manual"
+                                                     :command-table info-table) ()
+  "Info 窗口里 i：问一个词，在现在这本手册的所有节点里找，列出命中。"
+  (let* ((manual (getf *info-state* :manual))
+         (nodes (getf *info-state* :nodes)))
+    (cond
+      ((null manual)
+       (mini:display-message "先打开一本手册（C-h i 里 RET）。"))
+      (t
+       (let ((term (read-minibuffer-line
+                    (eikonal.clim:frame-standard-input
+                     eikonal.clim:*application-frame*)
+                    "Info search: ")))
+         (when (and term (plusp (length term)))
+           (let ((hits (info-search nodes term)))
+             (if (null hits)
+                 (mini:display-message "没有找到：~a" term)
+                 (progn
+                   (setf *info-state* (list :mode :search :manual manual
+                                            :nodes nodes :hits hits :term term))
+                   (info-show-document
+                    (eikonal.document:make-text-document
+                     (info-search-text manual term hits)))
+                   (mini:display-message "~d 处命中" (length hits)))))))))))
+
 (tbl:set-key 'info-follow 'info-table '((#\Return)))
+(tbl:set-key 'info-search 'info-table '((#\i)))
 (tbl:set-key 'info-back 'info-table '((#\l)))
 (tbl:set-key 'info-goto 'info-table '((#\g)))
 (tbl:set-key 'info-next 'info-table '((#\n)))

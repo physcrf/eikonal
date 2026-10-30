@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — A2 第 5 步：`i` 手册内搜索
+
+- `info-search`（纯函数）扫全部节点，返回 `((节点 . 命中行) ...)`；
+- Info 窗口 `i` 问词、列出命中（`mode :search`），RET 打开命中节点；
+- `check-info` 14 → 16 项（命中节点、结果页行解析）。
+
 ## 2026-10-31 — A2 第 4 步：`g` 跳节点与 `l` 后退
 
 - `info-step-node`（纯函数，回绕）与 `info-push-history` 分开可测；

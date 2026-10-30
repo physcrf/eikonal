@@ -80,6 +80,17 @@
                        (equal "Top"
                               (car (eikonal.editor.base::info-step-node
                                     nodes "Third" :next))))))
+         (check "搜索命中节点与行"
+                (let ((nodes '(("Top" . "Alpha body.")
+                               ("Second" . "Second body\nhit here."))))
+                  (let ((hits (eikonal.editor.base::info-search nodes "hit")))
+                    (and (= 1 (length hits))
+                         (equal "Second" (car (first hits)))
+                         (search "hit here" (cdr (first hits)))))))
+         (check "搜索页的一行解析回节点"
+                (equal '(:node "Second")
+                       (eikonal.editor.base::info-line-target
+                        "  Second — hit here." :mode :search)))
          (check "后退栈记 (手册 . 节点)、可弹出"
                 (progn
                   (setf eikonal.editor.base::*info-state*
