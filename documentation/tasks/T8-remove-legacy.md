@@ -638,6 +638,27 @@ DBG after help: present=CHAT-INPUT input-active=T editor-visible=T help-full=T h
 分支 `t8b2c4` 的最新提交是 `b59d759`（WIP）；master 仍是绿色基线。下一步：
 在分支上修完这两处 → 全量审计全绿 → 合入 master。
 
+## T8b-2c 第三轮：按键路由（2026-10-31，分支 `t8b2c-fix`，WIP `7ad136c`）
+
+在上一轮两个 view 修复之后，全量审计只剩 `isearch`（5）与 `help`（2）。这一轮又挖到：
+
+1. `EXECUTE-FRAME-COMMAND :AROUND` 往当前窗格记 `PREVIOUS-COMMAND`，而 surface 窗格
+   **没有** `PANE-MIXIN` 的 `%PREVIOUS-COMMAND` 槽 → `NO-APPLICABLE-METHOD` 把命令
+   循环打断。已在 `esclados/frame/frame-mixin.lisp` 加类型守卫。
+2. **新的共同根因**：surface 输入框焦点下，迷你缓冲提示（`C-h f`、isearch）期间**打字被
+   输入框自己吃掉**。探针复现：`input-text="find-file"`、`help=NIL`（本该进提示行）。
+   也就是说 `read-minibuffer-line` 在读手势时，按键先被 surface 输入框的
+   `handle-event` 当成编辑输入处理了。isearch 的 5 项失败（`col=20` 不变）与 help 的
+   2 项失败都是这一条。
+
+下一步要在分支上看 surface 的 `handle-event`（按键/文本输入）与命令循环
+`read-gesture` 的优先级：提示期间键盘焦点应该只归提示行。可能的方向：
+
+- surface 不实现 key-press 编辑（文本由命令循环按命令表插入），只在有 session 且
+  「字交给它」时才处理；
+- 或在 `read-minibuffer-line` 期间临时把 `frame:present-window` 指到迷你缓冲，
+  并确保 surface 的 handle-event 不消费按键。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
