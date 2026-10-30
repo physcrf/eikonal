@@ -147,6 +147,7 @@ if [ "$full" = 1 ]; then
     run_audit chat-reasoning sbcl --non-interactive --load check-chat-reasoning.lisp
     run_audit ime sbcl --non-interactive --load check-ime.lisp
     run_audit chat-transcript-pane sbcl --non-interactive --load check-chat-transcript-pane.lisp
+    run_audit chat-input sbcl --non-interactive --load check-chat-input.lisp
     run_audit isearch env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-isearch.lisp
     run_audit help env SDL_VIDEODRIVER=offscreen \

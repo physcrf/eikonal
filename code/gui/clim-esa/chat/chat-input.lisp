@@ -344,9 +344,7 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
     (set-chat-visible frame t))
   (setf (frame-chat-input-active frame) t
         (frame-chat-transcript-active frame) nil)
-  (let ((pane (frame-chat-input frame)))
-    (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (update-view pane (eikonal.clim:stream-default-view pane))))
+  (chat-input-after-edit frame)
   ;; 模式行显示的是当前缓冲区，换焦点它就该跟着变；它不是文本窗格，走整帧那一路最省事。
   (eikonal.clim:redisplay-frame-panes frame :force-p t))
 
@@ -376,9 +374,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
 
 (defun chat-input-refresh (frame)
   "把输入框重画一次（光标与刚打的字要立刻看得见）。"
-  (let ((pane (frame-chat-input frame)))
-    (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (update-view pane (eikonal.clim:stream-default-view pane)))))
+  (chat-input-after-edit frame))
 
 (defun chat-input-refresh-full (frame)
   "把输入框整块擦掉重画。
@@ -387,10 +383,9 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
 可能留在原处（用户 2026-10-25 报的「回车后留下一个光标，隔一会自动消失」）。先
 `WINDOW-CLEAR` 再让视图重放，旧光标和旧文字一起清掉。"
   (let ((pane (frame-chat-input frame)))
-    (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      ;; 走 CLIM 的重画协议（它会先清底色、丢掉行指纹，再由 display 重画），
-      ;; 不能只 WINDOW-CLEAR：那样行指纹还在，重放会以为旧行已经画过而跳过。
-      (update-view pane (eikonal.clim:stream-default-view pane))
+    (when (and pane (document-surface-session pane))
+      ;; 清空后整块重画：增量重画只认变短的行，旧行尾的光标方块可能留在原处。
+      (document-surface-invalidate-layout pane)
       (eikonal.clim:dispatch-repaint pane (eikonal.clim:sheet-region pane)))))
 
 (defun chat-input-clear (buffer)
@@ -709,3 +704,196 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                  (queue-chat-refresh frame)
                  (mini:display-message "回合线程起不来：~a" condition)
                  nil)))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 输入框的编辑命令（T8b-2c：输入框是 document surface）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 这些命令只作用于**输入框那块窗格的 session**，不走主编辑区的 document-editor
+;;; 命令（那些命令认的是 frame 的主 session）。键在 CHAT-COMMANDS 的 chat-input-table 里绑。
+
+(defun chat-input-pane-session (frame)
+  (let ((pane (frame-chat-input frame)))
+    (and pane (document-surface-session pane))))
+
+(defun chat-input-line-edge (frame edge)
+  "输入框的 C-a / C-e：按纯文本偏移找行首/行尾，只动输入框的光标。
+
+不走 `DOCUMENT-SURFACE-LINE-EDGE`：那条路要 motion context（版面/命中），输入框是
+窄条，版面还没量出来时它给 NIL。"
+  (let* ((pane (frame-chat-input frame))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session))))
+    (when (and session document)
+      (let* ((caret (document-surface-caret pane))
+             (plain (eikonal.document:document-plain-text document))
+             (flat (document-surface-flat-position document caret))
+             (target (if (eq edge :start)
+                         (document-surface-line-start-offset plain flat)
+                         (or (position #\Newline plain :start flat) (length plain)))))
+        (document-surface-set-caret
+         pane (chat-input-position-for-flat document target))
+        (chat-input-after-edit frame)))))
+
+(defun chat-input-sync-buffer-point (pane)
+  "把输入缓冲区的 point 挪到 surface 光标处（按整篇纯文本偏移换算行列）。
+
+buffer 后端的编辑（`%SESSION-INSERT`）作用在**缓冲区的 point** 上；surface 的光标是
+session 的 view state，两边不自动同步。插入/删除前后各同步一次，打字才会接着上一个字。
+返回 point 的新 flats 偏移。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (buffer (and document (eikonal.base:session-document session))))
+    (when (and document buffer (typep buffer 'eikonal.base:standard-buffer))
+      (let ((flat (document-surface-flat-position document (document-surface-caret pane))))
+        (let ((text (eikonal.document:document-plain-text document))
+              (line 0) (column 0))
+          (loop for index below flat
+                do (if (char= (char text index) #\Newline)
+                       (progn (incf line) (setf column 0))
+                       (incf column)))
+          (ignore-errors
+            (eikonal.text.editing:move-cursor-to-line
+             (eikonal.text.editing:point buffer) line column)))
+        flat))))
+
+(defun chat-input-position-for-flat (document flat)
+  "FLAT 对应的 document 位置；**落在节点末尾也算这个节点**（插字就插在末尾）。
+
+`DOCUMENT-SURFACE-POSITION-FROM-FLAT` 用 `<` 判断，末尾会折到下一个节点/文档末尾；
+对插入点来说末尾正是合法位置（单节点 "hi" 的偏移 2）。"
+  (loop for index below (eikonal.document:document-node-count document)
+        for length = (length (eikonal.document:node-plain-text
+                              (eikonal.document:document-node-at document index)))
+        if (<= flat length)
+          return (eikonal.document:make-document-position index flat)
+        else do (decf flat length)
+        finally (return (eikonal.document:document-end-position document))))
+
+(defun chat-input-after-edit (frame)
+  "编辑之后：光标跟着走、重画输入框。"
+  (let ((pane (frame-chat-input frame)))
+    (when (and pane (document-surface-session pane))
+      (ignore-errors (document-surface-ensure-caret-visible pane))
+      (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defun chat-input-insert (frame character)
+  "在输入框光标处插入一个字符，光标停在它后面。"
+  (let* ((pane (frame-chat-input frame))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session)))
+         (state (and session (eikonal.base:session-view-state session))))
+    (when (and session document state)
+      (let* ((caret (document-surface-caret pane))
+             (flat (document-surface-flat-position document caret))
+             (text (string character)))
+        (chat-input-sync-buffer-point pane)
+        (ignore-errors
+          (eikonal.base:session-edit
+           session :insert-text
+           :range (eikonal.document:make-document-range caret caret)
+           :nodes text))
+        ;; SESSION-EDIT 之后 view state 的光标不一定停在插入点后面（缓冲区的 point
+        ;; 是另一套），这里按摊平偏移明确放一次。
+        (ignore-errors
+          (setf (eikonal.base:view-state-caret state)
+                (chat-input-position-for-flat document (+ flat (length text)))))
+        (ignore-errors (document-surface-ensure-caret-visible pane))
+        (chat-input-after-edit frame)))))
+
+(defun chat-input-backspace (frame)
+  "删掉光标前一个字符；已经在开头就什么也不做。"
+  (let* ((pane (frame-chat-input frame))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session)))
+         (state (and session (eikonal.base:session-view-state session))))
+    (when (and session document state)
+      (let* ((caret (document-surface-caret pane))
+             (index (eikonal.document:document-position-index caret))
+             (offset (eikonal.document:document-position-offset caret)))
+        (multiple-value-bind (previous-index previous-offset)
+            (eikonal.editor.base::%document-surface-move-left document index offset)
+          (unless (and (= previous-index index) (= previous-offset offset))
+            (let ((start (eikonal.document:make-document-position
+                          previous-index previous-offset)))
+              (ignore-errors
+                (eikonal.base:session-edit
+                 session :delete-text
+                 :range (eikonal.document:make-document-range start caret)))
+              (setf (eikonal.base:view-state-caret state) start))
+            (chat-input-after-edit frame)))))))
+
+(defun chat-input-move (frame direction)
+  "输入框光标右/左移一格（DIRECTION 是 :left / :right）。"
+  (let* ((pane (frame-chat-input frame))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session))))
+    (when (and session document)
+      (let ((caret (document-surface-caret pane)))
+        (multiple-value-bind (index offset)
+            (funcall (if (eq direction :left)
+                         #'eikonal.editor.base::%document-surface-move-left
+                         #'eikonal.editor.base::%document-surface-move-right)
+                     document
+                     (eikonal.document:document-position-index caret)
+                     (eikonal.document:document-position-offset caret))
+          (document-surface-set-caret
+           pane (eikonal.document:make-document-position index offset))
+          (chat-input-after-edit frame))))))
+
+(defun chat-input-delete-line-part (frame)
+  "C-k：删掉光标到行尾，并把删掉的文字放进 kill ring。"
+  (let* ((pane (frame-chat-input frame))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session)))
+         (state (and session (eikonal.base:session-view-state session))))
+    (when (and session document state)
+      (let* ((caret (document-surface-caret pane))
+             (plain (eikonal.document:document-plain-text document))
+             (flat (document-surface-flat-position document caret))
+             (line-end (or (position #\Newline plain :start flat) (length plain))))
+        (when (< flat line-end)
+          (let* ((end (chat-input-position-for-flat document line-end))
+                 (text (subseq plain flat line-end)))
+            (ignore-errors
+              (eikonal.base:session-edit
+               session :delete-text
+               :range (eikonal.document:make-document-range caret end)))
+            (ignore-errors (eikonal.base:kill-ring-push text))
+            (setf (eikonal.base:view-state-caret state) caret))
+          (chat-input-after-edit frame))))))
+
+(defun chat-input-yank (frame)
+  "C-y：把 kill ring 当前内容插入输入框。"
+  (let* ((pane (frame-chat-input frame))
+         (session (and pane (document-surface-session pane)))
+         (fragment (and session (ignore-errors (eikonal.base:kill-ring-current)))))
+    (when (and session fragment)
+      (let ((text (cond ((stringp fragment) fragment)
+                        ((fboundp 'eikonal.document:document-fragment-plain-text)
+                         (ignore-errors
+                           (eikonal.document:document-fragment-plain-text fragment)))
+                        (t (princ-to-string fragment)))))
+        (when (and text (plusp (length text)))
+          (let* ((caret (document-surface-caret pane))
+                 (document (eikonal.base:session-document session))
+                 (state (eikonal.base:session-view-state session))
+                 (flat (document-surface-flat-position document caret)))
+            (ignore-errors
+              (eikonal.base:session-edit
+               session :insert-text
+               :range (eikonal.document:make-document-range caret caret)
+               :nodes text))
+            (ignore-errors
+              (setf (eikonal.base:view-state-caret state)
+                    (chat-input-position-for-flat
+                     document (+ flat (length text)))))
+            (chat-input-after-edit frame)))))))
+
+(defun chat-input-undo (frame)
+  "C-_：撤销输入框里最近一次编辑。"
+  (let ((session (chat-input-pane-session frame)))
+    (when session
+      (unless (eikonal.base:session-undo session)
+        (mini:display-message "没有可撤销的改动"))
+      (chat-input-after-edit frame))))

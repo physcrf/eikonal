@@ -499,6 +499,22 @@ frame 槽 `main-surface-original-buffer` 也删（它只剩一个自己赋给自
 
 `check-main-surface` 77/0、`check-window-switch` 45/0、`check-buffer-switch` 36/0。
 
+## T8b-2c：聊天输入框改成可编辑 surface（2026-10-30，已完成）
+
+- `chat-input-pane` 从 `text-pane` 改成 `document-surface-pane`，装可编辑 session
+  （mode = `chat-input-mode`）；占位「发消息…」改由 `CHAT-INPUT-DISPLAY` 画；
+- `chat-input-table` 不再继承 `fundamental-table`：可打印字符、退格、左右、C-a/C-e、
+  C-k、C-y、C-_ 都绑到 `CHAT-INPUT.LISP` 里那套**只作用于输入框 session**的命令；
+  回车发送、上下翻历史、Escape 收放编辑区照旧；
+- 命令表选择：焦点在输入框时查 `chat-input-table`；
+- 顺手修掉一个真 bug：`DOCUMENT-SURFACE-POSITION-FROM-FLAT` 在整篇末尾返回
+  `DOCUMENT-END-POSITION`，经 `DOCUMENT-SURFACE-CARET` 夹取会折回 `(0 . 0)` ——
+  单节点文档（输入框）的 C-e 会跑回行首；现在末尾落成最后一个文本节点的末尾；
+- 新审计 `check-chat-input`（11 项：插字/光标/左移/中间插字/退格/C-a/C-k/C-y/C-_），
+  已进 `check-all`。
+
+`view/fundamental` 的消费者只剩「frame 初始那块 text-pane」与少数 legacy 分支。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

@@ -972,7 +972,17 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
         if (< offset length)
           return (eikonal.document:make-document-position index offset)
         else do (decf offset length)
-        finally (return (eikonal.document:document-end-position document))))
+        finally
+           ;; 整篇末尾落成最后一个文本节点的末尾，不是 DOCUMENT-END-POSITION
+           ;; （(node-count . 0)）：后者过 DOCUMENT-SURFACE-CARET 的夹取会折回
+           ;; (0 . 0)，单节点文档（聊天输入框）的 C-e 就跑回行首了。
+           (let* ((count (eikonal.document:document-node-count document))
+                  (last (and (plusp count)
+                             (eikonal.document:document-node-at document (1- count)))))
+             (if (and last (eq (eikonal.document:node-kind last) :text))
+                 (eikonal.document:make-document-position
+                  (1- count) (length (eikonal.document:node-text last)))
+                 (eikonal.document:document-end-position document)))))
 
 (defun %document-surface-word-char-p (character)
   (and character (or (alphanumericp character) (char= character #\_))))

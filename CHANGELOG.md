@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8b-2c：聊天输入框改成可编辑 document surface
+
+- 输入框不再是 text-pane + fundamental 视图：`chat-input-pane` 改为
+  `document-surface-pane`，装 `chat-input-mode` 的可编辑 session；占位提示由显示函数画；
+- `chat-input-table` 自带插字/退格/左右/C-a/C-e/C-k/C-y/C-_ 命令（只作用于输入框 session），
+  回车发送、上下历史、Escape 照旧；焦点在输入框时查这张表；
+- 修 bug：`document-surface-position-from-flat` 的整篇末尾不再折回 (0,0)（单节点文档
+  的 C-e 会跑回行首）；
+- 新审计 `check-chat-input` 11/0，已进 `check-all`。
+
 ## 2026-10-30 — T8b-2a 清理：删源码镜像缓冲区工厂（约 85 行）
 
 - line view 改成 session 之后，`make-*-source-buffer` / `refresh-*-source-buffer`
