@@ -370,6 +370,23 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 
 旧窗格因此可以进入第②步（删命令/绑定）与第③步（删文件与桥）。
 
+## T8c-3 第②步：旧窗格的命令与键绑定（2026-10-30，已完成）
+
+- 删 `chat-transcript-table` 与 `com-chat-transcript-*`（移动/选区/折叠/复制/离开/忽略）
+  共 **240 行**命令与绑定；旧窗格的 8 个方向键命令、`C-c C-w`/`C-x h` 绑定随之消失
+  （新路径由 `document-surface-table` 继承提供）；
+- 旧窗口滚动命令（`chat-transcript-buffer-scroll-by` + 三个 internal command）删掉，
+  **用户入口保留**：`chat-transcript-buffer-scroll-up/down/bottom`（`C-c C-u/n/e`）
+  改为调用新的 `chat-surface-scroll-by` / `chat-scroll-transcript-to-bottom`，surface
+  在时按像素滚并取消跟底；
+- `gui.lisp` 的命令表选择不再回落到 `chat-transcript-table`（焦点在面板且没有 surface
+  时退回当前窗格自己的表）；
+- 审计：`check-keybindings` 改为查 `chat-surface-table`（并让 `keystroke-command-name`
+  沿 `:INHERIT-FROM` 递归，否则看不到继承来的键）；`check-window-switch` 只认
+  `chat-surface-table`。
+
+净删约 240 行；`make check` 通过。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

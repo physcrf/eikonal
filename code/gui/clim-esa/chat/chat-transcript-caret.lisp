@@ -1220,9 +1220,21 @@ CARET 是 (消息下标 . 字符偏移)；SCROLL 是 document 像素滚动量。
     t))
 
 (defun chat-scroll-transcript-to-bottom (frame)
-  "把聊天窗格回到最新一页（状态行 `↓` / M-x 命令共用）。"
+  "把聊天面板回到最新一条（状态行 `↓` / M-x 命令共用）。
+
+surface 在时滚到底并把光标放到文档末尾；否则退回旧窗格（删除旧窗格后这条分支消失）。"
   (when (typep frame 'eikonal)
-    (refresh-chat-buffer-pane frame :follow t)
+    (let ((pane (frame-chat-transcript-surface-pane frame)))
+      (if (and pane (document-surface-session pane))
+          (let* ((session (document-surface-session pane))
+                 (document (eikonal.base:session-document session)))
+            (setf (eikonal.base:view-state-caret
+                   (eikonal.base:session-view-state session))
+                  (eikonal.document:document-end-position document)
+                  (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
+            (chat-transcript-surface-scroll-bottom pane)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          (refresh-chat-buffer-pane frame :follow t)))
     (refresh-chat-status frame)))
 
 (defun buffer-anchor (buffer)

@@ -27,17 +27,26 @@
 ;;; 会掉到 COMMAND-FOR-UNBOUND-GESTURES 再报 "... is not bound"。左右按 item 走（镜像
 ;;; C-b / C-f），上下按**显示行**走（软换行折出来的行，不是逻辑行，见 MOTION-TABLE）。
 ;;; 这段盯住它们别再丢。
-(defun keystroke-command-name (table keystroke)
-  "在命令表 TABLE（含继承）里找 KEYSTROKE 绑的命令名；没有给 NIL。"
-  (let ((found nil))
-    (eikonal.clim:map-over-command-table-keystrokes
-     (lambda (menu-name keystroke* item)
-       (declare (ignore menu-name))
-       (when (equal keystroke keystroke*)
-         (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
-                          (first (eikonal.clim:command-menu-item-value item))))))
-     (eikonal.clim:find-command-table table))
-    found))
+(defun keystroke-command-name (table keystroke &key (depth 0))
+  "在命令表 TABLE（含继承）里找 KEYSTROKE 绑的命令名；没有给 NIL。
+
+MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这里顺 :INHERIT-FROM
+递归 —— CHAT-SURFACE-TABLE 的移动键是从 DOCUMENT-SURFACE-TABLE 继承来的。"
+  (let ((found nil)
+        (tbl (eikonal.clim:find-command-table table)))
+    (when (and tbl (< depth 8))
+      (eikonal.clim:map-over-command-table-keystrokes
+       (lambda (menu-name keystroke* item)
+         (declare (ignore menu-name))
+         (when (equal keystroke keystroke*)
+           (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
+                            (first (eikonal.clim:command-menu-item-value item))))))
+       tbl)
+      (or found
+          (loop for parent in (ignore-errors
+                                (eikonal.clim:command-table-inherit-from tbl))
+                thereis (keystroke-command-name parent keystroke
+                                                :depth (1+ depth)))))))
 
 (let ((failures 0))
   (flet ((check-arrow (name keystroke expected)
@@ -185,28 +194,28 @@
             "通过"
             "失败"))
 
-;;; 面板（chat-transcript-table）也补了同一套常用移动键。
+;;; 面板（chat-surface-table）继承 document-surface-table 的常用移动键。
 (let ((failures 0))
   (flet ((check-chat (name keystroke expected)
            (let ((got (keystroke-command-name
-                       'eikonal.editor.base::chat-transcript-table keystroke)))
+                       'eikonal.editor.base::chat-surface-table keystroke)))
              (if (eq got expected)
                  (format t "~&@@@ 通过 ~a~%" name)
                  (progn
                    (incf failures)
                    (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
     (check-chat "面板 C-a 行首" '(#\a :control)
-                'eikonal.editor.base::com-chat-transcript-line-start)
+                'eikonal.editor.base::com-document-surface-line-start)
     (check-chat "面板 C-e 行尾" '(#\e :control)
-                'eikonal.editor.base::com-chat-transcript-line-end)
+                'eikonal.editor.base::com-document-surface-line-end)
     (check-chat "面板 C-左 逐词" '(:left :control)
-                'eikonal.editor.base::com-chat-transcript-backward-word)
+                'eikonal.editor.base::com-document-surface-backward-word)
     (check-chat "面板 C-右 逐词" '(:right :control)
-                'eikonal.editor.base::com-chat-transcript-forward-word)
+                'eikonal.editor.base::com-document-surface-forward-word)
     (check-chat "面板 C-上 逐段" '(:up :control)
-                'eikonal.editor.base::com-chat-transcript-backward-paragraph)
+                'eikonal.editor.base::com-document-surface-backward-paragraph)
     (check-chat "面板 C-下 逐段" '(:down :control)
-                'eikonal.editor.base::com-chat-transcript-forward-paragraph)
+                'eikonal.editor.base::com-document-surface-forward-paragraph)
     (check-chat "面板 C-SPC 已移除" '(:space :control) nil))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
@@ -303,28 +312,28 @@
             "通过"
             "失败"))
 
-;;; 面板（chat-transcript-table）也补了同一套常用移动键。
+;;; 面板（chat-surface-table）继承 document-surface-table 的常用移动键。
 (let ((failures 0))
   (flet ((check-chat (name keystroke expected)
            (let ((got (keystroke-command-name
-                       'eikonal.editor.base::chat-transcript-table keystroke)))
+                       'eikonal.editor.base::chat-surface-table keystroke)))
              (if (eq got expected)
                  (format t "~&@@@ 通过 ~a~%" name)
                  (progn
                    (incf failures)
                    (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%" name got expected))))))
     (check-chat "面板 C-a 行首" '(#\a :control)
-                'eikonal.editor.base::com-chat-transcript-line-start)
+                'eikonal.editor.base::com-document-surface-line-start)
     (check-chat "面板 C-e 行尾" '(#\e :control)
-                'eikonal.editor.base::com-chat-transcript-line-end)
+                'eikonal.editor.base::com-document-surface-line-end)
     (check-chat "面板 C-左 逐词" '(:left :control)
-                'eikonal.editor.base::com-chat-transcript-backward-word)
+                'eikonal.editor.base::com-document-surface-backward-word)
     (check-chat "面板 C-右 逐词" '(:right :control)
-                'eikonal.editor.base::com-chat-transcript-forward-word)
+                'eikonal.editor.base::com-document-surface-forward-word)
     (check-chat "面板 C-上 逐段" '(:up :control)
-                'eikonal.editor.base::com-chat-transcript-backward-paragraph)
+                'eikonal.editor.base::com-document-surface-backward-paragraph)
     (check-chat "面板 C-下 逐段" '(:down :control)
-                'eikonal.editor.base::com-chat-transcript-forward-paragraph)
+                'eikonal.editor.base::com-document-surface-forward-paragraph)
     (check-chat "面板 C-SPC 已移除" '(:space :control) nil))
   (format t "~&@@@ 失败数 = ~d~%" failures))
 

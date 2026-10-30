@@ -449,6 +449,17 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                (frame-chat-buffer-pane frame))
       (enable-chat-transcript-surface frame))))
 
+(defun chat-surface-scroll-by (frame delta)
+  "把聊天 surface 滚动 DELTA 像素（正 = 往新消息方向），返回是否滚动过。
+
+没有 surface/session 时什么也不做（旧窗格还在的窗口走旧路径）。用户入口
+`chat-transcript-buffer-scroll-up/down` 用它，替代原来只认旧窗格的滚动命令。"
+  (let ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame))))
+    (when (and pane (document-surface-session pane))
+      (setf (chat-transcript-surface-follow-p pane) nil)
+      (document-surface-scroll pane delta)
+      t)))
+
 (defun chat-transcript-surface-scroll-bottom (pane)
   "把聊天 surface 的滚动量放到内容底部（按已量出的 layout）。"
   (let* ((layout (ignore-errors (document-surface-layout pane)))

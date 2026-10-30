@@ -63,11 +63,8 @@
   (eikonal.clim::command-table-name
    (eikonal.esclados.frame:find-applicable-command-table *frame*)))
 (defun transcript-table-p ()
-  "面板焦点下允许旧自绘表或新的 chat-surface-table。"
-  (member (table-name)
-          '(eikonal.editor.base::chat-transcript-table
-            eikonal.editor.base::chat-surface-table)
-          :test #'eq))
+  "面板焦点下只允许 chat-surface-table（旧自绘表已随窗格删除）。"
+  (eq (table-name) 'eikonal.editor.base::chat-surface-table))
 (defun caret-shown-p (pane)
   (and pane (eikonal.editor.base::caret-shown-p pane)))
 

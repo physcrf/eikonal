@@ -461,7 +461,7 @@ scroller，父级永远是 viewport。"
    ;; 不画、面板上那根光标画在哪儿，都看这个开关（见 CHAT.LISP 的
    ;; CHAT-TRANSCRIPT-FOCUS 与 CHAT-TRANSCRIPT-TABLE）。
    (chat-transcript-active :accessor frame-chat-transcript-active :initform nil
-                           :documentation "焦点在输出面板上：按键走 chat-transcript-table。")
+                           :documentation "焦点在输出面板上：按键走 chat-surface-table。")
    ;; 当前这一轮补全（见 COMPLETION.LISP）。会话活着时按键查 completion-table，
    ;; 候选框由 VIEW 画在光标下面；NIL 表示没有会话。
    (completion-session :accessor frame-completion-session :initform nil
@@ -1095,14 +1095,15 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
             (frame-chat-transcript-active frame))
        (or (ignore-errors
             (eikonal.clim:find-command-table 'chat-surface-table))
-           (ignore-errors
-            (eikonal.clim:find-command-table 'chat-transcript-table))))
-      ((frame-chat-transcript-active frame)
-       (or (ignore-errors
-            (eikonal.clim:find-command-table 'chat-transcript-table))
            (let ((pane (frame:present-window frame)))
              (command-table
               (eikonal.view (eikonal.clim:stream-default-view pane))))))
+      ((frame-chat-transcript-active frame)
+       ;; 焦点在输出面板上、但没有 surface（理论上不再发生）：退回当前窗格的表，
+       ;; 至少不会把按键交给一张已经不存在的命令表。
+       (let ((pane (frame:present-window frame)))
+         (command-table
+          (eikonal.view (eikonal.clim:stream-default-view pane)))))
       (t
        (let* ((pane (frame:present-window frame))
               (eikonal.clim.view (eikonal.clim:stream-default-view pane))

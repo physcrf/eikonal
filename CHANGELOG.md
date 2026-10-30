@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8c-3②：删旧聊天窗格的命令与键绑定
+
+- 删 `chat-transcript-table` 与全部 `com-chat-transcript-*` 命令/绑定（约 240 行）；
+- 用户入口保留并改成走 surface：`C-c C-u/n/e` 滚动/回底（`chat-surface-scroll-by`）；
+- `gui.lisp` 不再回落到旧命令表；`check-keybindings` / `check-window-switch` 跟着改。
+
 ## 2026-10-30 — T8c-3①：旧聊天窗格审计改写成 surface 版
 
 - `check-chat-transcript-pane`：732 行 / 81 项 → 约 170 行 / 15 项；只保留在新路径上仍
