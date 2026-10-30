@@ -563,15 +563,12 @@ scroller，父级永远是 viewport。"
                                          :name 'stuff
                                          :display-function 'document-surface-display
                                          :width eikonal.clim:+fill+
-                                         :height eikonal.clim:+fill+
-                                         :display-time nil)))
+                                         :height eikonal.clim:+fill+)))
       (let ((session (eikonal.base:make-buffer-document-session buffer)))
         (setf (eikonal.editor.base:document-surface-session pane) session)
         (when (typep eikonal.clim:*application-frame* 'eikonal)
           (setf (frame-main-surface-pane eikonal.clim:*application-frame*) pane
                 (frame-main-surface-session eikonal.clim:*application-frame*) session)))
-      (setf (eikonal.clim:stream-recording-p pane) nil)
-      (setf (eikonal.clim:stream-end-of-line-action pane) :allow)
       (setf (frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
             (group (eikonal.clim:make-pane 'hrack-pane)))
@@ -697,6 +694,13 @@ scroller，父级永远是 viewport。"
   ;; 记成「最近接管的窗口」：模型向人提问时（见 QUESTIONS.LISP）按会话找不到窗口就回落
   ;; 到它。
   (note-chat-frame frame)
+  ;; T8d：主窗格是 document surface，**不是输出流**。帧的标准输出要单独有一块真的
+  ;; 流窗格（提示/消息的输出目标），否则 CLIM 会拿 surface 当输出窗格去录/重放，
+  ;; 在 (SETF GRAPHICS-STATE) 上撞 NIL。这块窗格不挂进布局，只做输出目标。
+  (unless (eikonal.clim:frame-standard-output frame)
+    (setf (eikonal.clim:frame-standard-output frame)
+          (eikonal.clim:make-pane 'eikonal.clim:application-pane
+                                  :width 1 :height 1)))
   ;; **先把宽度要求按初始状态对齐**（编辑区默认收着）：不然 split rack 还带着
   ;; MAKE-PANE 时给的 *EDITOR-PANE-WIDTH* / 孩子最小宽，布局会把它撑到 309 宽放在
   ;; 窗口右缘外，整棵树的最小宽也跟着变大（帮助整窗时尤其明显）。
