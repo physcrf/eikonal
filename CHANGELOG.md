@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — A2 第 2 步：Info 节点导航
+
+- `info-split-nodes` 按 `^_` 切节点（第一个节点没有前导 `^_`，按 `Top` 处理），取
+  `File: …, Node: 名字` 里的节点名；
+- Info 窗口有自己的命令表 `info-table`（继承只读 surface 表）：`RET` 跟随菜单行或目录行、
+  `n`/`p` 顺序翻节点；`info-line-target` 是纯函数（菜单行→节点、目录行→手册）；
+- 审计 `check-info` 5 → 10 项；
+- 索引搜索、`.info.gz` 仍未做。
+
 ## 2026-10-31 — A2 第 1 步：最小 Info 阅读器（`C-h i`）
 
 - 新增 `code/gui/clim-esa/info.lisp`：扫 Info 目录（`INFOPATH` 或系统默认）里的

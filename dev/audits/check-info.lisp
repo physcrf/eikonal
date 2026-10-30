@@ -2,12 +2,15 @@
 ;;;
 ;;;   sbcl --non-interactive --load check-info.lisp
 ;;;
-;;; 用临时目录里的假 .info 文件验「找得到、读得了、列得出」；不碰系统 Info。
+;;; 用临时目录里的假 .info 文件验「找得到、读得了、列得出、跳得了」；不碰系统 Info。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
+
+(defparameter +sep+ (string (code-char 26))
+  "Info 的节点分隔符（^_，这里用 code-char 26 避免读法依赖）。")
 
 (defun make-fixture (directory name body)
   (let ((path (merge-pathnames (format nil "~a.info" name) directory)))
@@ -16,16 +19,26 @@
       (write-string body out))
     path))
 
+(defun alpha-body ()
+  (format nil
+          (concatenate 'string
+                       "File: alpha.info, Node: Top~%"
+                       "Alpha body.~%"
+                       "* Menu:~%"
+                       "* Second: second node.~%"
+                       "~aFile: alpha.info, Node: Second~%"
+                       "Second body.~%")
+          +sep+))
+
 (let* ((directory (uiop:ensure-directory-pathname
                    (format nil "/tmp/eikonal-info-audit-~a/" (get-universal-time))))
        (eikonal.editor.base::*info-directory-list* (list directory)))
   (ensure-directories-exist (merge-pathnames "x" directory))
   (unwind-protect
        (progn
-         (make-fixture directory "alpha"
-                       (format nil "File: alpha.info, Node: Top~%~%Alpha body.~%"))
+         (make-fixture directory "alpha" (alpha-body))
          (make-fixture directory "beta"
-                       (format nil "File: beta.info, Node: Top~%~%Beta body.~%"))
+                       (format nil "File: beta.info, Node: Top~%Beta body.~%"))
          (let ((files (eikonal.editor.base::info-manual-files)))
            (check "扫到两本手册" (= 2 (length files))
                   (format nil "~s" (mapcar #'car files)))
@@ -33,10 +46,27 @@
            (let ((text (eikonal.editor.base::info-listing-text files)))
              (check "目录文本列出名字"
                     (and (search "alpha" text) (search "beta" text)))))
-         (let ((text (eikonal.editor.base::info-file-text
-                      (cdr (assoc "alpha" (eikonal.editor.base::info-manual-files)
-                                  :test #'string=)))))
-           (check "正文读得出来" (search "Alpha body." text) (format nil "~s" text)))
+         (let* ((path (cdr (assoc "alpha" (eikonal.editor.base::info-manual-files)
+                                  :test #'string=)))
+                (nodes (eikonal.editor.base::info-file-nodes path)))
+           (check "解析出两个节点" (equal (mapcar #'car nodes) '("Top" "Second"))
+                  (format nil "~s" (mapcar #'car nodes)))
+           (check "第一个节点有正文"
+                  (search "Alpha body." (cdr (first nodes))))
+           (check "节点文档含菜单"
+                  (search "* Second:" (eikonal.editor.base::info-node-text
+                                       "alpha" "Top" nodes))))
+         (check "菜单行解析成节点跳转"
+                (equal '(:node "Second")
+                       (eikonal.editor.base::info-line-target
+                        "* Second: second node." :mode :node)))
+         (check "目录行解析成打开手册"
+                (equal '(:manual "alpha")
+                       (eikonal.editor.base::info-line-target
+                        "  alpha" :mode :listing)))
+         (check "普通正文行不跳"
+                (null (eikonal.editor.base::info-line-target
+                       "Alpha body." :mode :node)))
          (check "com-info 已定义（C-h i 的命令）"
                 (fboundp 'eikonal.editor.base::com-info)))
     (ignore-errors (uiop:delete-directory-tree directory :validate t))))

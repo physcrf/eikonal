@@ -1,18 +1,20 @@
 ;;; A2：最小 Info 阅读器（`C-h i`）。
 ;;;
-;;; 只做「找得到、读得了、能列出」三件事：扫描 Info 目录里的手册、把选中手
-;;; 册的第一个节点渲染成只读 document；节点间跳转与索引下一轮再加。
-;;; Info 文件的节点分隔符是 ^_（#\Sub）加一行 \x1f 标签，这里只把它们换成可读的
-;;; 分隔线，正文原样显示。
+;;; 能做的四件事：列出 Info 目录里的手册、读一本手册的节点、在节点间走（RET 跟菜单
+;;; / `n` `p` 顺序翻）、在目录里 RET 打开手册。不做索引搜索、不认压缩文件。
+;;;
+;;; 文档是普通只读 document（不依赖 eikonal.link）：节点正文原样显示，菜单行
+;;; `* 名字: 说明` 由 `INFO-FOLLOW` 解析成节点跳转。
 (cl:in-package #:eikonal.editor.base)
 
 (defparameter *info-directory-list* nil
-  "Info 手册目录列表；NIL 表示按 `INFOPATH` 或系统默认。
-
-测试直接绑它，不必改环境变量。")
+  "Info 手册目录列表；NIL 表示按 `INFOPATH` 或系统默认。测试直接绑它。")
 
 (defparameter *info-window* nil
   "最近打开的 Info document 窗口；重复调用时复用。")
+
+(defparameter *info-state* nil
+  "Info 窗口现在显示什么：(:MODE :LISTING/:NODE :MANUAL 名 :NODE 节点 :NODES 列表)。")
 
 (defparameter *info-default-directories*
   '("/usr/share/info/" "/usr/local/share/info/" "/usr/share/doc/info/")
@@ -29,9 +31,7 @@
       *info-default-directories*))
 
 (defun info-manual-files (&optional (directories (info-directories)))
-  "DIRECTORIES 里的 Info 手册：((名字 . 路径) ...)，按名字排序。
-
-只认未压缩的 `*.info`（`.gz` 需要解压库，下一轮再说）；`dir` 目录文件不算手册。"
+  "DIRECTORIES 里的 Info 手册：((名字 . 路径) ...)，按名字排序。只认未压缩的 `*.info`。"
   (let ((files '()))
     (dolist (directory directories)
       (let ((truename (ignore-errors (probe-file directory))))
@@ -43,23 +43,43 @@
                 (push (cons name path) files)))))))
     (sort files (lambda (a b) (string< (car a) (car b))))))
 
-(defun info-file-text (path)
-  "INFO 文件的正文：^_/\\x1f 节点标记换成可读的分隔线。"
-  (let ((raw (uiop:read-file-string path :external-format :utf-8)))
-    (with-output-to-string (out)
+(defun info-split-nodes (raw)
+  "RAW 按 ^_ 行切成节点；每个节点取 `File: …, Node: 名字` 里的名字。
+
+返回 ((名字 . 正文) ...)；名字取不到就用 `node-N`。"
+  ;; Info 文件的第一个节点**没有前导 ^_**：内容就是第一个节点（通常叫 Top）。
+  (let ((nodes '())
+        (name "Top")
+        (lines '()))
+    (labels ((flush ()
+               (when name
+                 (push (cons name (format nil "~{~a~%~}" (nreverse lines)))
+                       nodes))))
       (loop for line in (uiop:split-string raw :separator '(#\Newline))
             do (cond
-                 ;; ^_ 开头是节点分隔（后面跟节点名）；换成一条分隔线。
-                 ((and (> (length line) 0)
-                       (char= (char line 0) (code-char 26)))
-                  (format out "~%=== ~a ===~%"
-                          (subseq line 1 (min (length line) 80))))
-                 ;; \x1f 行是节点标签（含下一节点名字），先不显示。
-                 ((and (> (length line) 0)
-                       (char= (char line 0) (code-char 31)))
+                 ((and (> (length line) 0) (char= (char line 0) (code-char 26)))
+                  (flush)
+                  (setf lines '()
+                        name (or (info-node-name-from-line line)
+                                 (format nil "node-~d" (1+ (length nodes))))))
+                 ;; \x1f 行是节点标签，跳过。
+                 ((and (> (length line) 0) (char= (char line 0) (code-char 31)))
                   nil)
-                 (t (write-string line out)
-                    (terpri out)))))))
+                 (t (push line lines))))
+      (flush))
+    (nreverse nodes)))
+
+(defun info-node-name-from-line (line)
+  "从 `File: foo.info, Node: Top, …` 里取节点名。"
+  (let ((marker (search "Node: " line)))
+    (when marker
+      (let* ((start (+ marker 6))
+             (end (or (search ", " line :start2 start) (length line))))
+        (string-trim " " (subseq line start end))))))
+
+(defun info-file-nodes (path)
+  "PATH 的节点列表。"
+  (info-split-nodes (uiop:read-file-string path :external-format :utf-8)))
 
 (defun info-listing-text (files)
   "FILES 的目录文本（给只读 document 用）。"
@@ -67,7 +87,39 @@
     (format out "Info 手册（~d 本）~%~%" (length files))
     (dolist (entry files)
       (format out "  ~a~%" (car entry)))
-    (format out "~%M-x info-open 手册名 打开一本。~%")))
+    (format out "~%RET 打开光标所在行的手册。~%")))
+
+(defun info-node-text (manual node nodes)
+  "一本手册里 NODE 的正文：标题 + 正文 + 菜单。"
+  (declare (ignore nodes))
+  (let ((entry (cdr (assoc node nodes :test #'string-equal))))
+    (when entry
+      (with-output-to-string (out)
+        (format out "~a — ~a~a~%~%" manual node
+                (make-string 3 :initial-element #\Space))
+        (write-string entry out)))))
+
+(defun info-line-target (line &key (mode :node))
+  "把光标所在行解析成跳转目标：(:MANUAL 名) / (:NODE 名) / NIL。
+
+目录模式（MODE :LISTING）只认缩进的手册名；节点模式认 `* 名字: …` 菜单行。"
+  (let ((trimmed (string-trim '(#\Space #\Tab) line)))
+    (cond
+      ((or (zerop (length trimmed))
+           (char= (char trimmed 0) #\*)
+           (char= (char trimmed 0) #\=))
+       (cond
+         ((and (eq mode :node) (char= (char trimmed 0) #\*))
+          (let* ((rest (string-trim " " (subseq trimmed 1)))
+                 (colon (position #\: rest)))
+            (when (and colon (plusp colon))
+              (list :node (string-trim " " (subseq rest 0 colon))))))
+         ((and (eq mode :listing) (char= (char trimmed 0) #\*))
+          nil)
+         (t nil)))
+      ((eq mode :listing)
+       (list :manual (first (uiop:split-string trimmed :separator '(#\Space)))))
+      (t nil))))
 
 (defun info-show-document (document &key (title "*Info*"))
   "把只读 DOCUMENT 开在 Info 窗口里（复用已开的窗口）。"
@@ -77,10 +129,20 @@
                      '(:enabled :shrunk)))
         (progn
           (ignore-errors (eikonal.clim:raise-frame frame))
+          (info-put-document frame document)
           frame)
         (setf *info-window*
               (open-read-only-document-session
-               document :title title :command-table 'document-surface-table)))))
+               document :title title :command-table 'info-table)))))
+
+(defun info-put-document (frame document)
+  "把 FRAME（Info 窗口）的内容换成 DOCUMENT。"
+  (let ((session (ignore-errors (document-surface-session
+                                 (document-surface-pane-of-frame frame)))))
+    (when session
+      (document-surface-set-session
+       (document-surface-pane-of-frame frame)
+       (make-read-only-session document) :caret nil :scroll 0))))
 
 (defun info-show-listing (&optional (frame eikonal.clim:*application-frame*))
   "显示 Info 目录（手册列表）。"
@@ -89,23 +151,108 @@
     (if (null files)
         (mini:display-message "没有找到 Info 手册：看看 INFOPATH 或 /usr/share/info")
         (progn
+          (setf *info-state* (list :mode :listing :files files))
           (info-show-document (eikonal.document:make-text-document
                                (info-listing-text files)))
           (mini:display-message "Info：~d 本手册" (length files))))))
 
 (defun info-open-manual (name)
-  "按名字（不带扩展名）打开一本 Info 手册；找不到报错。"
+  "按名字打开一本 Info 手册的第一个节点（Top）。"
   (let ((entry (find name (info-manual-files) :key #'car :test #'string-equal)))
     (unless entry
       (error "没有这本 Info 手册：~a" name))
-    (info-show-document (eikonal.document:make-text-document
-                         (info-file-text (cdr entry)))
-                        :title (format nil "*Info: ~a*" (car entry)))))
+    (let* ((nodes (info-file-nodes (cdr entry)))
+           (top (or (assoc "Top" nodes :test #'string-equal)
+                    (first nodes))))
+      (unless top
+        (error "这本手册没有节点：~a" name))
+      (setf *info-state* (list :mode :node :manual (car entry) :nodes nodes
+                               :node (car top)))
+      (info-show-document (eikonal.document:make-text-document
+                           (info-node-text (car entry) (car top) nodes))
+                          :title (format nil "*Info: ~a*" (car entry))))))
+
+(defun info-goto-node (name)
+  "在现在这本手册里跳到名字（或菜单说明里的别名）为 NAME 的节点。"
+  (let ((manual (getf *info-state* :manual))
+        (nodes (getf *info-state* :nodes)))
+    (unless (and manual nodes)
+      (mini:display-message "现在不在节点里：先打开一本手册。")
+      (return-from info-goto-node nil))
+    (let ((entry (or (assoc name nodes :test #'string-equal)
+                     ;; 允许按菜单行的「名字」匹配，大小写不敏感。
+                     (find name nodes :key #'car :test #'string-equal))))
+      (if (null entry)
+          (progn (mini:display-message "没有这个节点：~a" name) nil)
+          (progn
+            (setf (getf *info-state* :node) (car entry))
+            (info-show-document (eikonal.document:make-text-document
+                                 (info-node-text manual (car entry) nodes))
+                                :title (format nil "*Info: ~a*" manual))
+            t)))))
+
+(defun info-next-node (direction)
+  "DIRECTION 是 :next/:previous 时按节点顺序走一步。"
+  (let* ((nodes (getf *info-state* :nodes))
+         (current (getf *info-state* :node))
+         (index (and nodes current
+                     (position current nodes :key #'car :test #'string-equal))))
+    (if (or (null nodes) (null index))
+        (mini:display-message "现在不在节点里。")
+        (let ((target (nth (mod (+ index (if (eq direction :next) 1 -1))
+                                (length nodes))
+                           nodes)))
+          (info-goto-node (car target))))))
+
+(defun info-follow ()
+  "RET：目录行打开手册，菜单行打开节点。"
+  (let* ((mode (getf *info-state* :mode))
+         (pane (ignore-errors
+                 (document-surface-pane-of-frame *info-window*)))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session))))
+    (unless document
+      (mini:display-message "Info 窗口没有内容。")
+      (return-from info-follow nil))
+    (let* ((caret (document-surface-caret pane))
+           (flat (document-surface-flat-position document caret))
+           (text (eikonal.document:document-plain-text document))
+           (line-start (document-surface-line-start-offset text flat))
+           (line-end (or (position #\Newline text :start line-start)
+                         (length text)))
+           (line (subseq text line-start line-end))
+           (target (info-line-target line :mode mode)))
+      (case (first target)
+        (:manual (info-open-manual (second target)))
+        (:node (info-goto-node (second target)))
+        (t (mini:display-message "这一行没有可跟的东西。"))))))
+
+(eikonal.clim:define-command-table info-table
+  :inherit-from (document-surface-table global-table))
+
+(tbl:set-key 'info-follow 'info-table '((#\Return)))
+(tbl:set-key 'info-next 'info-table '((#\n)))
+(tbl:set-key 'info-previous 'info-table '((#\p)))
 
 (eikonal.editor.base:define-command (com-info :name "Info manual list"
                                               :command-table global-table) ()
   "C-h i：列出 Info 手册。"
   (info-show-listing))
+
+(eikonal.editor.base:define-command (com-info-follow :name "Follow this Info line"
+                                                     :command-table info-table) ()
+  "Info 窗口里 RET：打开光标所在行指向的手册或节点。"
+  (info-follow))
+
+(eikonal.editor.base:define-command (com-info-next :name "Next Info node"
+                                                   :command-table info-table) ()
+  "Info 窗口里 n：下一个节点。"
+  (info-next-node :next))
+
+(eikonal.editor.base:define-command (com-info-previous :name "Previous Info node"
+                                                       :command-table info-table) ()
+  "Info 窗口里 p：上一个节点。"
+  (info-next-node :previous))
 
 (eikonal.editor.base:define-user-command (info-open
                                           :name "Open an Info manual"
