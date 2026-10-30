@@ -46,7 +46,9 @@
   ;; this used to signal NO-APPLICABLE-METHOD on the frame's own thread, which
   ;; cannot enter the debugger, and the window stayed frozen for good.
   (let ((pane (present-window frame)))
-    (when pane
+    ;; DOCUMENT-SURFACE-PANE 这类窗格不一定带 PANE-MIXIN 的 %PREVIOUS-COMMAND 槽
+    ;; （聊天输入框就是）：没有槽就记不下上一条命令，跳过而不是报 NO-APPLICABLE-METHOD。
+    (when (typep pane 'pane:pane-mixin)
       (setf (pane:previous-command pane) command))))
 
 (defgeneric command-inhibits-frame-redisplay-p (frame command)
