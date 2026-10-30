@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — typeset：可选 CJK/拉丁间距
+
+- `:cjk-spacing T`：CJK 与拉丁/数字混排处切开文本盒并插 4px 零字符间距；surface 有
+  `*document-surface-cjk-spacing-p*`（默认关）。测试 78 → 83 项。
+- 顺带修段落缓存键：`(:line-break/:justify/:cjk-spacing)` 以前不在键里，同一文档
+  切换开关会命中旧段落行。
+
 ## 2026-10-31 — 图片页宽自适应
 
 - `eikonal.image` 新增 `*AUTO-FIT-WIDTH*`：图片没有显式 `:width`/`:max-width` 时按
