@@ -196,6 +196,19 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 2. math 把 TeX 盒树转成带路径的子盒树并作为 provider 的返回值；
 3. core 的绘制/命中能递归子盒（`paint-box` 已有 hbox 方法的话只差路径信息）。
 
+### 3.6b K1b-2c：结构编辑改成值式提交（2026-10-30）
+
+结构命令不再「原地改公式对象 → 提交时换节点 → 把旧对象改回 BEFORE」：
+
+- `formula-edit-state` 增加 `%draft`；命令用 `FORMULA-EDIT-SET-EXPRESSION` 交**新表达式**
+  （replace / insert / delete / wrap / clear-cell / replace-content 六处），
+- `FORMULA-COMMIT-EDIT` 接受 `:after`：有 session 时把新表达式排成新对象换掉节点，
+  **旧对象自始至终没被改过**，不需要回滚；没有 session（纯函数审计、预览）时才把新
+  表达式装回旧对象、走 object-edit 闭包；
+- 焦点移到提交之后：`(FORMULA-EDIT-STATE-FORMULA-OR-ERROR STATE)` 已经是进文档的新对象，
+  路径按它校验；
+- 验证：`eikonal.math` 的 `make test` **639 项全过**（含结构编辑/点击/undo 全套）。
+
 ### 3.7 K1c-2b 第 1 步：core 的「打包成盒」原语（2026-10-30）
 
 `eikonal.typesetting` 新增 `HBOX-FROM-BOXES` / `VBOX-FROM-BOXES`：给一串子盒，算好

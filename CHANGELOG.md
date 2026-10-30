@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K1b-2c：结构编辑改成值式提交（eikonal.math `3e0b00f`）
+
+- 结构命令（replace / insert / delete / wrap / clear-cell / replace-content）用
+  `formula-edit-set-expression` 交新表达式，不再原地改公式对象；
+- `formula-commit-edit` 支持 `:after`：有 session 换节点（旧对象不动、无需回滚），
+  没有 session 才把新表达式装回旧对象走 object-edit；
+- 焦点移到提交之后，按进文档的新对象校验路径；
+- 验证：`eikonal.math` `make test` 639 项全过；eikonal `make check` 绿；
+  `check-layout-perf` 14/0、`check-document-surface` 80/0。
+
 ## 2026-10-30 — 审计契约：红着就必须是红的
 
 - `dev/check-all.sh` 的 `run_audit` 现在同时看**退出码**和**输出**：出现
