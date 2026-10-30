@@ -949,7 +949,7 @@ C-c C-p 预览、C-c C-n 规范化、C-c C-t 切换任务复选框；bind-key �
   **富文本**（Markdown / 代码卡 / 表格 / 用户气泡 / 折叠图标 / 实时行 / 提问框），
   `C-c C-u/n/e` 翻页；自绘光标/选区/折叠已完工（方向键、`C-SPC`、Shift+方向键、
   鼠标拖动、`C-c C-w`、`C-x h`、Tab、Escape），点击消息行落光标、Shift+左键 describe；
-  `C-c C-t`/`C-c C-f` 的 snapshot 仍可搜索/另存。见 [chat-transcript-design.md](chat-transcript-design.md)。
+  `C-c C-t`/`C-c C-f` 的 snapshot 仍可搜索/另存。见 [2026-10 归档](../archive/2026-10-document-migration.md) 里的 chat-transcript-design.md。
 - **2026-10-20 结构精简**：`eikonal.harness` 拆成核心伞 + host 伞；`boot/turn` 抽为两档共用的
   回合 API；minimal 档的 profile 与进程宿主流分开；编辑器镜像不再含 socket/terminal。
   详见 [../../../eikonal.harness/log.md](../../../eikonal.harness/log.md) §零 与 [README](../../README.md)。

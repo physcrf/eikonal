@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — 文档整理：进度快照、迁移资料归档、0.2.0 规划
+
+- `status.md` 头部重写为 0.1.9 快照（版本、门禁、已落地/剩余、归档入口）；
+- T1–T9b、D1、迁移总规划、旧聊天视图设计、Second Climacs 手册打包为
+  `documentation/archive/2026-10-document-migration.tar.gz`（67 KB，44 项），
+  外层留索引；相关链接全部改指索引；
+- `tasks/README.md` 只保留 T8 与 post-T9-backlog；`plan-2026-11.md` 重写为
+  **0.1.9 之后：0.2.0 规划**（T8 → K1 → 图片/排版 → 运行时 → 发布）；
+- 文档索引 `documentation/README.md` 同步（归档行、plan 行、任务行）。
+
 ## 2026-10-31 — 0.1.9 发布
 
 - 核心（typesetting、主题清单）与九包（markdown/math/image/link/smex/eikon/pdf/ebib/
@@ -146,7 +156,7 @@
 - 文件 buffer 的 line view 已改只读源码快照，`C-x C-v` 从源码恢复原 surface；
   内存 buffer 仍暂回原 buffer，留给 T7。
 - 仍待最后消费者迁移，见
-  [tasks/T5b-surface-consumers.md](documentation/tasks/T5b-surface-consumers.md)。
+  [tasks/T5b-surface-consumers.md](documentation/archive/2026-10-document-migration.md)。
 
 ## 2026-10-29 — document-first T5a 只读 typeset surface
 
@@ -157,7 +167,7 @@
   `layout-document`/`draw-document` 路径完整保留。
 - 链接/文本命中、caret、选区、滚动都按 layout 类型分派；caret 与旧实现 x/y 差 0px。
 - 新审计 `check-typeset-surface`（10 项）；全量审计 77 个、0 失败。
-- 详见 [tasks/T5a-surface-core.md](documentation/tasks/T5a-surface-core.md)。
+- 详见 [tasks/T5a-surface-core.md](documentation/archive/2026-10-document-migration.md)。
 
 ## 2026-10-29 — document-first T4 排版内核
 
@@ -168,7 +178,7 @@
   后增量与从零逐盒相等；`make check` 现在包含 `make typesetting-test`。
 - `check-typesetting-parity` 与 `dev/bench/typeset-bench.lisp`：20k 行首次 149 ms、
   改一段 17 ms、caret/viewport 查询 1000 次 < 1 ms；5000 注解 layout 18 ms。
-- 详见 [tasks/T4-typesetting-core.md](documentation/tasks/T4-typesetting-core.md)。
+- 详见 [tasks/T4-typesetting-core.md](documentation/archive/2026-10-document-migration.md)。
 
 ## 2026-10-29 — document-first T1 止血与基线
 
@@ -179,7 +189,7 @@
   `metric-table`（20k 行键入约 27 ms，本机）。
 - `dev/bootstrap.lisp` 支持 `EIKONAL_FASL_DIR`，多个窗口可各用独立 fasl 缓存。
 - 新增 `dev/bench/layout-bench.lisp` 与 `dev/bench/baseline-2026-10-28.sexp`；
-  T1 验收见 [tasks/T1-stopgap.md](documentation/tasks/T1-stopgap.md) 的“结果”。
+  T1 验收见 [tasks/T1-stopgap.md](documentation/archive/2026-10-document-migration.md) 的“结果”。
 
 ## 2026-10-28 — 0.1.1 收尾修复（门禁/样式/核心提示）
 

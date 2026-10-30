@@ -4,7 +4,7 @@
 >
 > 2026-10-28 压缩：删除已完成的 A–G 阶段、接口草图、验收表与 2026-10-26 的现状核对，
 > 只保留不随时间变的目标、骨架、不变量、数据真相分配与 mode 能力模型。执行计划见
-> [document-first-plan.md](document-first-plan.md)，任务与并行窗口见
+> [document-first-plan.md](archive/2026-10-document-migration.md)，任务与并行窗口见
 > [tasks/README.md](tasks/README.md)，旧版在 git 历史里。
 >
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
@@ -18,7 +18,7 @@
 - mode 决定这个 document 允许哪些节点、哪些编辑操作、如何解析/序列化、用哪个 surface；
 - `.txt` / `.md` / `.eikon` 不是三套架构，而是同一个 document surface 上的三档能力；
 - 主编辑区也走 document surface；Cluffer 退到 txt/md 的文本叶子与行级变更源，
-  对外只有 document position（见 [document-first-plan.md](document-first-plan.md) §3.9）。
+  对外只有 document position（见 [document-first-plan.md](archive/2026-10-document-migration.md) §3.9）。
 
 ## 1. 目标骨架
 
@@ -149,7 +149,7 @@ block、结构命令；打开含对象的文件时给显式诊断，不静默降
 
 ## 5. 与相邻文档
 
-- 执行计划、阶段、门禁与风险：[document-first-plan.md](document-first-plan.md)
+- 执行计划、阶段、门禁与风险：[document-first-plan.md](archive/2026-10-document-migration.md)
 - 任务拆分与并行窗口：[tasks/README.md](tasks/README.md)
 - 节点/位置/注解/事务协议：[document-model.md](document-model.md)
 - mode 对象模型与组合规则：[mode-system.md](mode-system.md)

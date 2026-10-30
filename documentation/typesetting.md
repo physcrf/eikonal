@@ -1,7 +1,7 @@
 # typesetting：文本排版内核
 
 > 系统：`eikonal.typesetting`；公共 API 版本：6（T9a）。
-> 设计来源：[document-first-plan.md](document-first-plan.md) §3；实现：
+> 设计来源：[document-first-plan.md](archive/2026-10-document-migration.md) §3；实现：
 > [`code/typesetting/`](../code/typesetting/)。
 
 内核只认识 `eikonal.document` 的节点协议，不依赖 CLIM、buffer、analyzer。GUI 通过

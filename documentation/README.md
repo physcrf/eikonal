@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-10-28。**先看状态**，再按角色选文档。
+> 2026-10-31。**先看状态**，再按角色选文档。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 >
@@ -16,8 +16,8 @@
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改编辑器核心 | [architecture.md](architecture.md) | [roadmap.md](roadmap.md)、[document-model.md](document-model.md)、[rich-text.md](rich-text.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
-| 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [document-first-plan.md](document-first-plan.md) |
-| 想改排版 | [document-first-plan.md](document-first-plan.md) §3 | [tasks/T4](tasks/T4-typesetting-core.md)、[tasks/T5](tasks/T5-surface.md) |
+| 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [plan-2026-11.md](plan-2026-11.md) |
+| 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md)、[archive/2026-10-document-migration.md](archive/2026-10-document-migration.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑审计 | [../dev/README.md](../dev/README.md) | [../dev/audits/README.md](../dev/audits/README.md) |
 
@@ -29,10 +29,10 @@
 | --- | --- | --- |
 | [architecture.md](architecture.md) | 分层、核心设计、包与运行时、关键决策 | current |
 | [roadmap.md](roadmap.md) | document-first 目标骨架、不变量、数据真相与 mode 能力模型 | current |
-| [document-first-plan.md](document-first-plan.md) | 全量 document 迁移与 `eikonal.typesetting`：设计、阶段、门禁、风险 | design |
+| [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md) | 已归档：T1–T9b 全量迁移文档（压缩包 + 索引） | archived |
 | [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、扩展点（API v6） | design |
-| [tasks/README.md](tasks/README.md) | 任务拆分、依赖/波次、并行窗口规则与文件所有权 | design |
-| [plan-2026-11.md](plan-2026-11.md) | 0.1.9 收尾与 0.3 详细规划：T8、发布、K1、图片/dired/排版 | design |
+| [tasks/README.md](tasks/README.md) | 当前任务文件、并行窗口规则与文件所有权 | current |
+| [plan-2026-11.md](plan-2026-11.md) | 0.1.9 之后：0.2.0 规划（T8 尾巴、K1、图片、dired、排版、内核） | current |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果 | current |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数与迁移 | current |
 

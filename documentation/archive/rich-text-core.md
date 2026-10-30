@@ -3,7 +3,7 @@
 > 状态：archive；归档于 2026-10-28。
 > 归档原因：P2.0 的 rich-text 入核与内容样式收口已完成。
 > 本文不再随代码更新；当前状态见 [../status.md](../status.md)，现行规划见
-> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../document-first-plan.md](2026-10-document-migration.md)，任务见
 > [../tasks/README.md](../tasks/README.md)。
 >
 > 以下为归档原文。

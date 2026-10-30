@@ -3,7 +3,7 @@
 > 状态：archive；归档于 2026-10-28（2026-10-29 合并 0.1.1 收尾的更新）。
 > 归档原因：拆包后的任务队列已走完（含 0.1.1 收尾）；现行任务见 ../tasks/README.md。
 > 本文不再随代码更新；当前状态见 [../status.md](../status.md)，现行规划见
-> [../document-first-plan.md](../document-first-plan.md)，任务见
+> [../document-first-plan.md](2026-10-document-migration.md)，任务见
 > [../tasks/README.md](../tasks/README.md)。
 >
 > 以下为归档原文。

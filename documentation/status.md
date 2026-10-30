@@ -1,41 +1,43 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-10-29（T1/T2 完成；T3 待做）。
-> 2026-10-29。**本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
+> 状态：current；最后核对：2026-10-31（0.1.9 已发布）。
+> **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：eikonal `bf53656`、eikonal.math `976c025`、eikonal.markdown `475916c`、
-> eikonal.clim `320c25f`、eikonal.harness `f3d8df1`。
+> 代码基线：核心与九包均为 `v0.1.9`（tag 已推送）；核心里没有版本字段的子系统
+> 以该 tag 为准。
 
-## 0. 一句话
+## 0. 一句话（0.1.9）
 
-核心编辑器可用；document 模型 Phase 0–5 已落地；聊天、帮助、包运行时、主题、包管理与
-数学排版都已接上。历史路线图的 **Phase A–F 已完成**（阶段名见 git 历史）：txt/md/eik 的默认主编辑区走
-`document-surface-pane`，line view 保留为一键回退；`.eik` 用 tree session。Phase G
-（面板统一）已迁移主题、帮助、包列表和聊天 document 视图；主聊天面板的 surface
-自动切换**暂关**（`*chat-transcript-surface-enabled*` 默认 NIL，旧自绘窗格仍在用；
-viewport 换孩子/钉尺寸/跟底修好后重新默认打开，见 T5c）。
+**0.1.9 已发布**：document-first 迁移（T1–T9b）收尾，`typeset` 成为唯一编辑面；
+聊天 surface 默认开；dired P0–P2 + `C-x C-j`/`C-x C-f`；图片 P0–P3 + 页宽自适应；
+排版开关（最优断行、两端对齐、CJK/拉丁间距）以 opt-in 形式可用。
 
-**拆包变更（2026-10-27）**：P0/P1/P2.0/P2.4/P2.5 已落地——rich-text 入核
-（`code/rich-text/`，editor 依赖），markdown/math/image 的独立仓库已迁移并有包测试，
-link 数据层迁到 `eikonal.link`（核心保留 `eikonal.document:make-link` 兼容入口与
-缺包 `:FOREIGN` 占位），smex 迁到 `eikonal.smex`。math/image/markdown 的旧内置副本
-已删除；聊天 Markdown 解析已迁入 `eikonal.markdown`。link 行为 P0–P4 已完成。
-P2.6 已完成：新增 `eikonal.eikon` 包、`eikon-mode` 与 `.eikon` v3 页面；
-核心只留通用 tree document/格式注册表，旧 `.eik` 只读 legacy。rich-text 收口也已完成：
-help/chat/包列表/补全/状态行的内容样式统一经 `content-face-*`。
-拆包细节见 [archive/package-split-plan.md](archive/package-split-plan.md)；0.1.0/0.1.1
-的队列与验收见 [archive/remaining-work.md](archive/remaining-work.md) 与
-[releases/](releases)。当前任务见 [tasks/README.md](tasks/README.md)。
+- 版本：核心 + markdown/math/image/link/smex/eikon/pdf/ebib/latex 全部 `0.1.9`。
+- 门禁：`make release-check`（check → audit 82 → packages → workspace → archive）
+  2026-10-31 实跑全过；发布说明见 [releases/0.1.9.md](releases/0.1.9.md)。
+- 迁移期文档（T1–T9b、总规划）已压缩归档：
+  [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)。
+- 后续计划：[plan-2026-11.md](plan-2026-11.md)；缺口清单：
+  [tasks/post-T9-backlog.md](tasks/post-T9-backlog.md)。
+
+**拆包变更（2026-10-27）**：rich-text 入核，markdown/math/image 独立仓库，link 数据层
+迁到 `eikonal.link`，smex 迁到 `eikonal.smex`，`eikonal.eikon` 提供 `.eikon` 页面与
+`eikon-mode`。拆包细节见 [archive/package-split-plan.md](archive/package-split-plan.md)；
+0.1.0/0.1.1 的队列与验收见 [archive/remaining-work.md](archive/remaining-work.md) 与
+[releases/](releases)。
 
 ## 1. 验证
 
 ```sh
-make check                              # style + eikonal 闭包：结构 + 构建
-make audit                              # 另跑 80 个 headless 审计（83 个 check 脚本）
+make check                              # style + typesetting 测试 + 闭包：结构 + 构建
+make audit                              # 另跑 82 个 headless 审计（85 个 check 脚本）
 make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
+2026-10-31 发布复核（0.1.9）：`make release-check`（check → audit 82 → packages →
+workspace → archive）exit 0；`PACKAGE-WORKSPACE-OK`/`AUTO-LOAD-OK`、`WORKSPACE-OK`、
+`PACKAGE-ARCHIVE-OK` 全过；版本与标签 `v0.1.9` 已推送。
 2026-10-29 复核：把 0.1.1 的远端提交 rebase 进来后跑 `make check`（21 项）与
 `make audit`（80 个审计 / 83 个 check 脚本）全绿；聊天 surface 暂关后的
 `check-chat-transcript-pane`（81 项）、`check-chat-document`（38 项）、
@@ -43,13 +45,13 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 2026-10-29 T1/T2：T1 三个止血修复 + 基准完成；T2 把 TeX 引擎并入
 `eikonal.math`（fiveam 639 项），核心 `typesetting/` 删除；核心 `make check`、
 `make audit`、`make packages` 与归档安装均通过。细节见
-[tasks/T1-stopgap.md](tasks/T1-stopgap.md)、[tasks/T2-tex-move.md](tasks/T2-tex-move.md)。
+[tasks/T1-stopgap.md](archive/2026-10-document-migration.md)、[tasks/T2-tex-move.md](archive/2026-10-document-migration.md)。
 2026-10-29 T4：`eikonal.typesetting` 55 项 fiveam、parity 9 项；`make check` 通过；
 20k 行首次 layout 149ms、改一段 17ms。细节见
-[tasks/T4-typesetting-core.md](tasks/T4-typesetting-core.md)。
+[tasks/T4-typesetting-core.md](archive/2026-10-document-migration.md)。
 2026-10-29 T5a：`make check` 通过；全量 `make audit` 77 个审计、0 失败；
 `check-typeset-surface` 10 项、0 失败（caret 与旧实现 x/y 差 0px）。细节见
-[tasks/T5a-surface-core.md](tasks/T5a-surface-core.md)。
+[tasks/T5a-surface-core.md](archive/2026-10-document-migration.md)。
 2026-10-29 T5b：默认开关切 T，可编辑 surface 走 typeset；旧 `layout-document`/
 `draw-document` 删除，改 typeset 兼容层；文件 buffer line view 改只读源码；
 `check-layout-incremental` 7 项、全量审计 78 个、0 失败。内存 buffer 的 line view
@@ -124,8 +126,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   `C-x C-v` / `Esc` / `C-c C-r` 的 fallback。剩余细节是少数全局命令的 surface 版本、
   真实物理输入法回归和主编辑区/独立 surface 窗口之间的窗口位置同步。
 - Phase A–F 已接通；Phase G 是可选面板统一，主题、帮助、包列表、聊天 document
-  视图已迁移。主聊天面板的 surface 自动切换暂关（见上表 🟡），修好 viewport
-  换孩子、尺寸与跟底后重新默认打开；这是 T5c 的一项。
+  视图已迁移。主聊天面板的 surface **默认开**（T5c 已修好 viewport 换孩子/尺寸/跟底，
+  `check-chat-surface` 离屏验证）；T8 只剩删除旧自绘视图与其命令。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
@@ -213,7 +215,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 `make workspace` / `./dev/build-package-archive.sh` 全部通过；0.1.9 只差版本号/标签
 与 T8 的两处旧栈删除。
 
-当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到
+当前主线是 [document-first-plan.md](archive/2026-10-document-migration.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5c、T9a、T9b 已完成。
 T6 交互/IME/搜索审计全过；chat/annotated 布局性能未达 T1 基线，作为性能例外转
 post-T9 backlog。T7 已完成；T8 已删 layout 兼容层与 draw-document，剩
@@ -229,7 +231,7 @@ fundamental view/syntax 与聊天旧窗格。见 [tasks/README.md](tasks/README.
 - 主题与 face：[theme.md](theme.md)
 - 链接系统规划：[link-system.md](link-system.md)
 - 包系统：[package-system.md](package-system.md)
-- 全量迁移与 typeset：[document-first-plan.md](document-first-plan.md)
+- 全量迁移与 typeset：[document-first-plan.md](archive/2026-10-document-migration.md)
 - 当前任务与并行窗口：[tasks/README.md](tasks/README.md)
 - 变更摘要：[../CHANGELOG.md](../CHANGELOG.md)
 - 历史进度日志：[history/progress-log.md](history/progress-log.md)

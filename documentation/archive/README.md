@@ -2,12 +2,12 @@
 
 > 2026-10-28。归档文档**只读**：保留当时的计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)
-> 与 [../document-first-plan.md](../document-first-plan.md)；要领任务看
+> 与 [../document-first-plan.md](2026-10-document-migration.md)；要领任务看
 > [../tasks/README.md](../tasks/README.md)。
 >
 > 归档文档里的系统名、包名、命令可能已经变化。例如 `eikonal.typesetting` 现在指
 > 核心的文本排版子系统，TeX 数学引擎在 `eikonal.math.typesetting`；Cluffer 正在退为
-> 文本叶子后端（见 [../document-first-plan.md](../document-first-plan.md) §3.9）。
+> 文本叶子后端（迁移期设计与决策见 [2026-10-document-migration.md](2026-10-document-migration.md) 的压缩包）。
 
 ## 为什么归档
 

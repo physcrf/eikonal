@@ -1,7 +1,7 @@
 # T8 删除旧栈（P6）
 
 > 任务号：T8；阶段：P6；依赖：T7 + D1；估计：2–3 轮；波次：W7。
-> 设计来源：[document-first-plan.md](../document-first-plan.md) §4 P6。
+> 设计来源：[document-first-plan.md](../archive/2026-10-document-migration.md) §4 P6。
 > 目标：删掉被新路径取代的旧实现，不留两套并行代码；line view 按 D1=A（只读源码视图）处理。
 
 ## 目标
