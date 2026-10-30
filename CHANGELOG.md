@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — surface 的行/词/段移动（C-a / C-e / C-左 / C-右 / C-上 / C-下）
+
+- `document-surface` 新增通用移动：行首行尾、逐词、逐段；按 document 纯文本判定，
+  绑定进 `document-surface-table`，聊天 surface / 帮助 / document 窗口共用；
+- 聊天面板因此补齐旧自绘窗格的方向键便利（C-a/C-e、C-左/右、C-上/下）；
+- `check-document-surface` 61 → 68 项（行/词/段的 7 个断言）。
+
 ## 2026-10-30 — T8c-2②：主聊天 surface 切到摊平投影
 
 - 主聊天 surface 的 document 改为摊平投影：光标/选区按**字符**走；

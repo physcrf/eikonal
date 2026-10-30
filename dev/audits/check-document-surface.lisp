@@ -606,6 +606,48 @@
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; 行 / 词 / 段移动（C-a、C-e、C-左/右、C-上/下）：只读 surface 与聊天面板共用
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "alpha beta gamma
+
+delta epsilon"))
+       (session (eikonal.editor.base::make-read-only-session buffer))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame)
+              (document (eikonal.base:session-document session)))
+         (flet ((caret-offset ()
+                  (eikonal.editor.base:document-surface-flat-position
+                   document (eikonal.editor.base:document-surface-caret pane))))
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 5))
+           (eikonal.editor.base:document-surface-line-edge pane :end)
+           (check "C-e 到行尾" (= (caret-offset) 16) (format nil "~d" (caret-offset)))
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 5))
+           (eikonal.editor.base:document-surface-line-edge pane :start)
+           (check "C-a 到行首" (zerop (caret-offset)))
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 0))
+           (eikonal.editor.base:document-surface-move-by-word pane :forward)
+           (check "C-右 从词首到词尾（alpha）"
+                  (= (caret-offset) 5) (format nil "~d" (caret-offset)))
+           (eikonal.editor.base:document-surface-move-by-word pane :forward)
+           (check "再按一次 C-右 到下个词尾（beta）"
+                  (= (caret-offset) 10) (format nil "~d" (caret-offset)))
+           (eikonal.editor.base:document-surface-move-by-word pane :backward)
+           (check "C-左 回到上一个词首（beta）"
+                  (= (caret-offset) 6) (format nil "~d" (caret-offset)))
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 0))
+           (eikonal.editor.base:document-surface-move-by-paragraph pane :forward)
+           (check "C-下 到下一段开头（delta）"
+                  (= (caret-offset) 18) (format nil "~d" (caret-offset)))
+           (eikonal.editor.base:document-surface-move-by-paragraph pane :backward)
+           (check "C-上 回到上一段开头"
+                  (zerop (caret-offset)) (format nil "~d" (caret-offset)))))
+    (close-frame frame)
+    (sleep 0.3)))
+
 (report-audit :label "document surface 检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-SURFACE-OK~%") (uiop:quit 0))

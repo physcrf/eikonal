@@ -351,6 +351,12 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 还没做：字符级**选区**（`C-空格` 后移动）在 surface 上现在可行但没专项审计；旧窗格
 删除（T8c-3）等一次手工冒烟。
 
+## T8c-2② 补：surface 的逐行/逐词/逐段移动（2026-10-30）
+
+旧窗格的方向键便利（`C-a`/`C-e`、`C-左/右`、`C-上/下`）原先只在自绘窗格里有。现在
+`document-surface` 提供通用实现（按 document 纯文本判定，`document-surface-table` 绑定），
+聊天 surface、帮助窗口、document 窗口共用；`check-document-surface` 68 项。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

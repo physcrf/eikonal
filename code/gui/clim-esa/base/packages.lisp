@@ -240,6 +240,12 @@
    #:document-surface-select-all
    #:document-surface-copy-selection-or-node
    #:document-surface-unit-range
+   #:document-surface-apply-motion
+   #:document-surface-move-by-paragraph
+   #:document-surface-move-by-word
+   #:document-surface-line-edge
+   #:document-surface-flat-position
+   #:document-surface-position-from-flat
    #:document-surface-click
    #:document-surface-link-at
    #:document-surface-position-at-pixel
