@@ -733,6 +733,23 @@ after place-full full=T
 `MAIN-SURFACE-SHOW-BUFFER` → `DOCUMENT-SURFACE-SET-SESSION` → `DOCUMENT-SURFACE-REFRESH`
 触发了某个 `LAYOUT-AFTER-CHANGE`/尺寸重算，把 help-full 的几何覆盖掉。
 
+## T8d 第五轮：帮助整幅修复（2026-10-31，分支 `t8d-wip` = `fc9690a`）
+
+落盘日志把重置点夹到 `DOCUMENT-SURFACE-SET-SESSION` 之后，最后定位为**观察定时器**：
+
+- `HELP-ENTER-FULL-WINDOW` 里挂的 `SCHEDULE-HELP-LAYOUT-WATCH`（50ms）会在
+  `HELP-PRESENT-BUFFER` 换 session 期间触发；那一刻帮助缓冲区还没登记进
+  `FRAME:BUFFERS`，watch 判定「帮助已关」，调用 `HELP-APPLY-LAYOUT` 把整幅布局还原；
+- 修法：把 `SCHEDULE-HELP-LAYOUT-WATCH` 挪到 `HELP-SHOW-TOPIC` 里**展示完成之后**；
+- 同时 `NOTE-BUFFER-SHOWN` 现在把显示过的缓冲区登记进 `FRAME-BUFFER-ORDER`
+  （无视图的主窗格靠它出现在标签表/帮助缓冲区查找里）。
+
+探针验证：`full=T`、`chat-slot=0`（帮助整幅正常）。
+
+**剩余**：`check-window-switch` 10 项（缩放后聊天列仍 1600、编辑区 rack 400）、
+`check-help` 13 项、`check-main-surface` 崩溃待查——都是主窗格 surface 化之后的
+几何/旧假设问题。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
