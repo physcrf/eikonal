@@ -438,8 +438,11 @@
                     (zerop (eikonal.document:document-position-offset
                             (eikonal.editor.base:document-surface-caret
                              (eikonal.editor.base::frame-main-surface-pane frame)))))
+             ;; 这里验的是 RETURN-MAIN-DOCUMENT-SURFACE 把 frame 的命令表换成只读表面表；
+             ;; 焦点在聊天输入框时 find-applicable-command-table 会返回输入框那张表，与
+             ;; 本条无关，所以直接看 frame 自己那张。
              (check "回 line view 后命令表是只读表面表"
-                    (eq (eikonal.esclados.frame:find-applicable-command-table frame)
+                    (eq (eikonal.clim:frame-command-table frame)
                         (eikonal.clim:find-command-table
                          'eikonal.editor.base::document-surface-table)))
              (check "回 line view 后主 surface 槽仍指着那块窗格"

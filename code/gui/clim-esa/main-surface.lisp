@@ -391,7 +391,11 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
        pane read-only
        :caret (eikonal.document:make-document-position 0 0)
        :scroll 0)
-      (ignore-errors (document-surface-sync-command-table frame))
+      ;; 已 graft 的 frame 换表会触发菜单栏重建（离屏 frame 会报 NO-APPLICABLE-METHOD），
+      ;; SYNC-COMMAND-TABLE 因此可能被 ignore-errors 吞掉；这里直接按只读 session 定表。
+      (setf (eikonal.clim:frame-command-table frame)
+            (eikonal.clim:find-command-table
+             'eikonal.editor.base::document-surface-table))
       (unless keep-auto
         (setf (frame-main-surface-auto-p frame) nil))
       (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))

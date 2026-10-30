@@ -22,6 +22,7 @@
 
 (defgeneric eikonal.view (clim-view))
 
+
 (defgeneric (setf eikonal.view) (eikonal.view clim-view))
 
 (defgeneric timestamp (clim-view))

@@ -55,6 +55,10 @@
                              (floor (- right left) 2))))))))
 
 (defun move-cursor-to-viewport (pane)
+  ;; document surface 自己维护光标可见性（DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE）；
+  ;; 它没有 eikonal 视图，照老路走会报 no applicable method。
+  (when (typep pane 'document-surface-pane)
+    (return-from move-cursor-to-viewport nil))
   (let* ((clim-view (eikonal.clim:stream-default-view pane))
          (eikonal.view (eikonal.view clim-view))
          (site (base:site eikonal.view))

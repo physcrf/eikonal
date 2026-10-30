@@ -137,13 +137,28 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 ;;;
 ;;; 它不是迷你缓冲：没有「先起一个提示、再等一行」那回事 —— 点它就进去写，
 ;;; 按回车就发出去（见下面「输入框」一节）。
-(defclass chat-input-pane (text-pane) ())
+(defclass chat-input-pane (document-surface-pane) ())
+
+(defun chat-input-display (frame pane)
+  "聊天输入框的显示函数：document surface 的绘制 + 空缓冲区时的「发消息…」占位。
+
+占位是装饰：不进 document、不参与命中，打一个字就消失（判据是 document 纯文本为空）。"
+  (document-surface-display frame pane)
+  (let* ((session (document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (text (and document (eikonal.document:document-plain-text document))))
+    (when (and text (zerop (length text)))
+      (eikonal.clim:with-drawing-options
+          (pane :ink (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+                         eikonal.clim:+gray+))
+        (eikonal.clim:draw-text* pane "发消息…"
+                                 +document-surface-inset+
+                                 (+ +document-surface-inset+ 12))))))
 
 (defun make-chat-input-pane ()
   (let ((pane (eikonal.clim:make-pane 'chat-input-pane
                                       :name 'chat-input
-                                      :left-gutter (make-gutter-pane)
-                                      :default-view eikonal.clim:+textual-view+
+                                      :display-function 'chat-input-display
                                       :width eikonal.clim:+fill+
                                       :height eikonal.clim:+fill+
                                       :display-time nil)))
@@ -410,12 +425,11 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
           (frame-chat-status frame) status
           (frame-chat-input frame) input
           (frame-chat-input-buffer frame) buffer)
-    ;; 先设模式再造视图：视图是按缓冲区**当时**的模式给的（见 MAKE-VIEW-FOR-BUFFER）。
-    (attach-view input (make-view-for-buffer buffer))
-    ;; dsh web 的输入框在空着时有一行灰色占位提示；这里用短版「发消息…」，输入一个字
-    ;; 就消失，退光又回来（见 LOW-LEVEL DRAW-LINE 里的 LINE-PLACEHOLDER）。
-    (setf (view-placeholder (eikonal.clim:stream-default-view input))
-          "发消息…")
+    ;; T8b-2c：输入框是**可编辑的 document surface**（不再是 text-pane + 视图）。
+    ;; 模式先设好，session 按它建；占位由 CHAT-INPUT-DISPLAY 画。
+    (setf (eikonal.editor.base:document-surface-session input)
+          (eikonal.base:make-buffer-document-session
+           buffer :mode (eikonal.base:buffer-mode buffer)))
     ;; 对话区只有这一块：surface（没有会话时是空白占位），不再有旧自绘窗格。
     (eikonal.clim:sheet-adopt-child rack (install-chat-transcript-pane frame))
     ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**；上下滑动块也不要。
