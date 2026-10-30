@@ -74,7 +74,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 - 事项：
   - **不开新系统**（`eikonal.editor` → `editor.base`、`api` → `editor`，插在中间会成环）：
     在 `eikonal.editor` 内先抽 `help-data.lisp`（纯函数、返回 plist），再加 `platform.lisp`
-    做组合，`eikonal.api` 升 v6 导出。
+    做组合，`eikonal.api` 升一版导出（写这份时 v7，目标 v8）。
   - 把 describe/where-is/apropos/mode 的解析搬进 `help-data`，`help-render-topic` 改为消费
     同一份数据；键位查询复用 `command-key-sequences`，不另算一套。
   - agent 侧补 `editor-commands` / `editor-command` / `editor-where-is` /
@@ -87,7 +87,8 @@ L0 内核     document · mode · command · transaction/undo · surface
     同进程直接调 `sb-introspect`/MOP，非 SBCL 时整族不注册——**不需要**跨进程 provider。
     但按运行时收益，它只在「代码/数据跑在同一个 image」时为正；论文与外部脚本场景
     用不上，排在点查询与产物观察之后。
-- 判据：help 改走服务后 `make audit`（82 项）全绿；**同源审计**：对固定 30 个主题，
+- 判据：help 改走服务后 `make audit` 全绿（项数按届时实际值；写这份时 82，现为 83）；
+  **同源审计**：对固定 30 个主题，
   agent 工具返回的字段与 help 渲染所用字段逐项相等；schema 只在实际启用的模式里增长。
 - 不做：不在这一阶段引入 eval；只读；不做 xref/Info/LSP。
 

@@ -350,8 +350,8 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 6"
-       (= (eikonal.package:runtime-api-version) 6))
+(check "runtime-api-version 是 7"
+       (= (eikonal.package:runtime-api-version) 7))
 (check "API v6 导出 typeset-node / 盒构造"
        (and (fboundp 'eikonal.api:typeset-node)
             (fboundp 'eikonal.api:make-box)
@@ -487,6 +487,15 @@
                               :test #'string=))
            deps)))
 
+;;; K1c-2b：扩展要能自己造 hbox/vbox（子盒树），几何由 typesetting 算。
+(check "API 导出 make-hbox / make-vbox / *-from-boxes"
+       (and (fboundp 'eikonal.api:make-hbox)
+            (fboundp 'eikonal.api:make-vbox)
+            (fboundp 'eikonal.api:hbox-from-boxes)
+            (fboundp 'eikonal.api:vbox-from-boxes)))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ DONE~%")
 (finish-output)
+;; 有失败就非零退出：CHECK-ALL 只看退出码，别让断言悄悄红着。
+(uiop:quit (if (zerop *failures*) 0 1))

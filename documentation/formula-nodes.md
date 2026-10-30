@@ -196,6 +196,20 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 2. math 把 TeX 盒树转成带路径的子盒树并作为 provider 的返回值；
 3. core 的绘制/命中能递归子盒（`paint-box` 已有 hbox 方法的话只差路径信息）。
 
+### 3.7 K1c-2b 第 1 步：core 的「打包成盒」原语（2026-10-30）
+
+`eikonal.typesetting` 新增 `HBOX-FROM-BOXES` / `VBOX-FROM-BOXES`：给一串子盒，算好
+子盒位置与 hbox/vbox 的宽/高/深，**扩展不用自己重算几何**。经 `eikonal.api` 导出
+（连同 `make-hbox` / `make-vbox`）。
+
+- `check-typesetting-parity` 11 项：hbox 宽=子盒宽和、子盒 x 累加、高/深取最大；
+  vbox 高=子盒高和、宽取最大、子盒 x 归零；
+- `check-package-runtime` 143 项：API 确实导出这四个名字。
+
+下一步（K1c-2b 第 2 步）：math 把 TeX 盒树转成带子式路径的子盒树，作为
+`INLINE-OBJECT-TYPESET-BOX` 的返回值；core 的绘制/命中再按子盒递归。**在那之前，
+公式在版面上仍是一个整盒**（几何由 TeX 盒决定，行为与今天一致）。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

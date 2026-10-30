@@ -443,7 +443,9 @@
                 #:text-box-node-index #:text-box-start #:text-box-end
                 #:line-box #:line-box-boxes #:line-box-ascent #:line-box-descent #:line-box-y #:text-box-p
                 #:line-box-node-first #:line-box-node-last
-                #:hbox #:hbox-children #:vbox #:vbox-children
+                #:hbox #:make-hbox #:hbox-children
+                #:vbox #:make-vbox #:vbox-children
+                #:hbox-from-boxes #:vbox-from-boxes
                 #:rule #:kern #:glue
                 #:layout #:layout-lines #:layout-width #:layout-height
                 #:block-box #:block-box-kind #:block-box-padding
@@ -670,9 +672,13 @@
    #:line-box-node-first
    #:line-box-node-last
    #:hbox
+   #:make-hbox
    #:hbox-children
    #:vbox
+   #:make-vbox
    #:vbox-children
+   #:hbox-from-boxes
+   #:vbox-from-boxes
    #:rule
    #:kern
    #:glue

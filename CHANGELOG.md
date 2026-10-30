@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K1c-2b 第 1 步：core 的盒打包原语
+
+- `eikonal.typesetting` 新增 `hbox-from-boxes` / `vbox-from-boxes`（子盒位置与
+  宽/高/深由 typesetting 算好），经 `eikonal.api` 导出 `make-hbox`/`make-vbox`；
+- `check-typesetting-parity` 6 → 11 项；`check-package-runtime` 加 API 导出检查；
+- 顺手修掉一条**一直红着但没被门禁发现**的断言：`check-package-runtime` 还写着
+  `runtime-api-version` 是 6（API v7 早就是 7），并让这个审计在有失败时非零退出
+  （`CHECK-ALL` 只看退出码）。
+
 ## 2026-10-30 — K6：surface 上的查询替换（M-r）
 
 - `com-query-replace` 先问 `current-document-session`：在 document surface 上对

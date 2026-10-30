@@ -64,6 +64,32 @@
                   (<= (eikonal.typesetting:box-width line) 24.0))
                 (eikonal.typesetting:layout-lines layout))))
 
+;;; ---------------------------------------------------------------------------
+;;; K1c-2b：扩展能拿到的「打包成盒」原语（hbox / vbox）
+;;; ---------------------------------------------------------------------------
+
+(let* ((a (eikonal.typesetting:make-text-box
+           :width 10 :height 6 :depth 2 :string "a"))
+       (b (eikonal.typesetting:make-text-box
+           :width 20 :height 8 :depth 1 :string "bb"))
+       (row (eikonal.typesetting:hbox-from-boxes (list a b))))
+  (check "hbox 宽 = 子盒宽之和" (= 30 (eikonal.typesetting:box-width row)))
+  (check "hbox 子盒 x 依次累加"
+         (equal (mapcar #'eikonal.typesetting:box-x
+                        (eikonal.typesetting:hbox-children row))
+                '(0 10)))
+  (check "hbox 高/深取子盒最大"
+         (and (= 8 (eikonal.typesetting:box-height row))
+              (= 2 (eikonal.typesetting:box-depth row))))
+  (let ((column (eikonal.typesetting:vbox-from-boxes (list a b))))
+    (check "vbox 高 = 子盒高之和、宽取最大"
+           (and (= 14 (eikonal.typesetting:box-height column))
+                (= 20 (eikonal.typesetting:box-width column))))
+    (check "vbox 子盒 x 归零"
+           (equal (mapcar #'eikonal.typesetting:box-x
+                          (eikonal.typesetting:vbox-children column))
+                  '(0 0)))))
+
 (unless (report-audit :label "typeset 冻结 fixture") (uiop:quit 1))
 (format t "@@@ TYPESETTING-PARITY-OK~%")
 (finish-output)

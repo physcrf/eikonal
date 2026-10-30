@@ -66,3 +66,41 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
   (version 0 :type integer)
   (paragraph-cache (make-hash-table :test #'equal)
                    :type hash-table))
+
+;;; ---------------------------------------------------------------------------
+;;; 往外提供的「打包成盒」原语（K1c-2b）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 扩展（eikonal.math 的公式、图片）要能交出**子盒树**：每个子式一个盒，几何由这里
+;;; 算好，绘制/命中才能在子盒之间递归。原来的盒只在 typeset 内部由版面代码造，扩展拿
+;;; 不到也不该重算几何。
+
+(defun hbox-from-boxes (boxes &key (x 0))
+  "把 BOXES 从左到右排成一个 hbox：子盒的 x 依次累加，宽/高/深按子盒算。
+
+子盒的 `BOX-X` 会被改写成本 hbox 内的相对位置（从 X 起算）。"
+  (let ((cursor x)
+        (height 0)
+        (depth 0))
+    (dolist (box boxes)
+      (setf (box-x box) cursor)
+      (incf cursor (box-width box))
+      (setf height (max height (box-height box)))
+      (setf depth (max depth (box-depth box))))
+    (make-hbox :x x :width (- cursor x) :height height :depth depth
+               :children boxes)))
+
+(defun vbox-from-boxes (boxes &key (x 0) (baseline 0))
+  "把 BOXES 从上到下排成一个 vbox：每个子盒的 x 归到 0，宽取最大、高/深累加。
+
+BASELINE 是 vbox 自己的基线到顶的距离；不给就是 0（块盒用不上基线）。"
+  (let ((width 0)
+        (height 0)
+        (depth 0))
+    (dolist (box boxes)
+      (setf (box-x box) 0)
+      (setf width (max width (box-width box)))
+      (incf height (box-height box))
+      (setf depth (max depth (box-depth box))))
+    (make-vbox :x x :width width :height (+ height baseline) :depth depth
+               :children boxes)))
