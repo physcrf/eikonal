@@ -94,7 +94,7 @@
     (theme-face-text-style face
                            (eikonal.clim:make-text-style :fix :roman :normal))))
 
-(defclass markdown-syntax-view (view)
+(defclass markdown-syntax-view (line-cache-view)
   ()
   (:documentation "Markdown 的语法视图；CLIM 视图由下面的 MAKE-EIKONAL.CLIM.VIEW 造。"))
 
