@@ -69,6 +69,26 @@
                        "Alpha body." :mode :node)))
          (check "com-info 已定义（C-h i 的命令）"
                 (fboundp 'eikonal.editor.base::com-info))
+         (check "节点顺序：下一个/上一个（回绕）"
+                (let ((nodes '(("Top" . "") ("Second" . "") ("Third" . ""))))
+                  (and (equal "Second"
+                              (car (eikonal.editor.base::info-step-node
+                                    nodes "Top" :next)))
+                       (equal "Third"
+                              (car (eikonal.editor.base::info-step-node
+                                    nodes "Top" :previous)))
+                       (equal "Top"
+                              (car (eikonal.editor.base::info-step-node
+                                    nodes "Third" :next))))))
+         (check "后退栈记 (手册 . 节点)、可弹出"
+                (progn
+                  (setf eikonal.editor.base::*info-state*
+                        (list :mode :node :manual "alpha" :node "Second")
+                        eikonal.editor.base::*info-history* nil)
+                  (eikonal.editor.base::info-push-history)
+                  (let ((entry (pop eikonal.editor.base::*info-history*)))
+                    (and (equal "alpha" (getf entry :manual))
+                         (equal "Second" (getf entry :node))))))
          ;; 系统上的 Info 多半是 .gz：也要能列出来、读得动。
          (let ((plain (merge-pathnames "gamma.info" directory)))
            (with-open-file (out plain :direction :output :if-exists :supersede

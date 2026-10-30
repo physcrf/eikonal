@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — A2 第 4 步：`g` 跳节点与 `l` 后退
+
+- `info-step-node`（纯函数，回绕）与 `info-push-history` 分开可测；
+- Info 窗口新增 `g`（问节点名跳转）与 `l`（后退栈）；打开手册/跟随菜单都会记后退点；
+- `check-info` 12 → 14 项（节点顺序回绕、后退栈）。
+
 ## 2026-10-31 — A2 第 3 步：`.info.gz` 支持
 
 - `info-manual-files` 同时认 `*.info` 与 `*.info.gz`（名字去掉两层后缀，重名去重）；

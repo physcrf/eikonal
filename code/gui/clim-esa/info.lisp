@@ -16,6 +16,24 @@
 (defparameter *info-state* nil
   "Info 窗口现在显示什么：(:MODE :LISTING/:NODE :MANUAL 名 :NODE 节点 :NODES 列表)。")
 
+(defparameter *info-history* nil
+  "后退栈：((:MANUAL 名 :NODE 节点) ...)，最近的在最前。")
+
+(defun info-push-history ()
+  "把当前显示的 (手册 . 节点) 压进后退栈（目录页不记）。"
+  (let ((manual (getf *info-state* :manual))
+        (node (getf *info-state* :node)))
+    (when (and manual node)
+      (push (list :manual manual :node node) *info-history*))
+    *info-history*))
+
+(defun info-back ()
+  "l：回到后退栈上一个节点。"
+  (if (null *info-history*)
+      (mini:display-message "没有更早的节点了。")
+      (let ((entry (pop *info-history*)))
+        (info-show-node (getf entry :manual) (getf entry :node) :record nil))))
+
 (defparameter *info-default-directories*
   '("/usr/share/info/" "/usr/local/share/info/" "/usr/share/doc/info/")
   "系统默认的 Info 目录（不存在的自动跳过）。")
@@ -193,43 +211,58 @@
                     (first nodes))))
       (unless top
         (error "这本手册没有节点：~a" name))
+      (info-push-history)
       (setf *info-state* (list :mode :node :manual (car entry) :nodes nodes
                                :node (car top)))
-      (info-show-document (eikonal.document:make-text-document
-                           (info-node-text (car entry) (car top) nodes))
-                          :title (format nil "*Info: ~a*" (car entry))))))
+      (info-show-node (car entry) (car top) :record nil))))
 
-(defun info-goto-node (name)
-  "在现在这本手册里跳到名字（或菜单说明里的别名）为 NAME 的节点。"
-  (let ((manual (getf *info-state* :manual))
-        (nodes (getf *info-state* :nodes)))
+(defun info-show-node (manual node &key (record t))
+  "显示 MANUAL 的 NODE；RECORD 为真时压后退栈。"
+  (let ((nodes (getf *info-state* :nodes)))
     (unless (and manual nodes)
-      (mini:display-message "现在不在节点里：先打开一本手册。")
-      (return-from info-goto-node nil))
-    (let ((entry (or (assoc name nodes :test #'string-equal)
-                     ;; 允许按菜单行的「名字」匹配，大小写不敏感。
-                     (find name nodes :key #'car :test #'string-equal))))
+      (mini:display-message "没有这本手册的节点。")
+      (return-from info-show-node nil))
+    (let ((entry (or (assoc node nodes :test #'string-equal)
+                     (find node nodes :key #'car :test #'string-equal))))
       (if (null entry)
-          (progn (mini:display-message "没有这个节点：~a" name) nil)
+          (progn (mini:display-message "没有这个节点：~a" node) nil)
           (progn
-            (setf (getf *info-state* :node) (car entry))
+            (when record
+              (info-push-history))
+            (setf (getf *info-state* :manual) manual
+                  (getf *info-state* :node) (car entry))
             (info-show-document (eikonal.document:make-text-document
                                  (info-node-text manual (car entry) nodes))
                                 :title (format nil "*Info: ~a*" manual))
             t)))))
 
+(defun info-goto-node (name)
+  "在现在这本手册里跳到名字为 NAME 的节点。"
+  (let ((manual (getf *info-state* :manual))
+        (nodes (getf *info-state* :nodes)))
+    (unless (and manual nodes)
+      (mini:display-message "现在不在节点里：先打开一本手册。")
+      (return-from info-goto-node nil))
+    (info-show-node manual name)))
+
+(defun info-step-node (nodes current direction)
+  "NODES 里 CURRENT 的前/后一个节点（DIRECTION 是 :next/:previous，回绕）。
+
+纯函数：审计直接验，不必开窗口。"
+  (let ((index (and nodes current
+                    (position current nodes :key #'car :test #'string-equal))))
+    (when (and nodes index)
+      (nth (mod (+ index (if (eq direction :next) 1 -1)) (length nodes))
+           nodes))))
+
 (defun info-next-node (direction)
   "DIRECTION 是 :next/:previous 时按节点顺序走一步。"
-  (let* ((nodes (getf *info-state* :nodes))
-         (current (getf *info-state* :node))
-         (index (and nodes current
-                     (position current nodes :key #'car :test #'string-equal))))
-    (if (or (null nodes) (null index))
-        (mini:display-message "现在不在节点里。")
-        (let ((target (nth (mod (+ index (if (eq direction :next) 1 -1))
-                                (length nodes))
-                           nodes)))
-          (info-goto-node (car target))))))
+  (let ((target (info-step-node (getf *info-state* :nodes)
+                                (getf *info-state* :node)
+                                direction)))
+    (if target
+        (info-goto-node (car target))
+        (mini:display-message "现在不在节点里。"))))
 
 (defun info-follow ()
   "RET：目录行打开手册，菜单行打开节点。"
@@ -257,7 +290,23 @@
 (eikonal.clim:define-command-table info-table
   :inherit-from (document-surface-table global-table))
 
+(eikonal.editor.base:define-command (com-info-back :name "Back to the previous Info node"
+                                                   :command-table info-table) ()
+  "Info 窗口里 l：回到上一个看过的节点。"
+  (info-back))
+
+(eikonal.editor.base:define-command (com-info-goto :name "Go to an Info node"
+                                                   :command-table info-table) ()
+  "Info 窗口里 g：问节点名并跳过去。"
+  (let ((name (read-minibuffer-line
+               (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+               "Info node: ")))
+    (when (and name (plusp (length name)))
+      (info-goto-node name))))
+
 (tbl:set-key 'info-follow 'info-table '((#\Return)))
+(tbl:set-key 'info-back 'info-table '((#\l)))
+(tbl:set-key 'info-goto 'info-table '((#\g)))
 (tbl:set-key 'info-next 'info-table '((#\n)))
 (tbl:set-key 'info-previous 'info-table '((#\p)))
 
