@@ -1,0 +1,96 @@
+# K1：公式节点写路径（设计与落地规划）
+
+> 状态：design；最后核对：2026-10-31。
+> 相关：[status.md](status.md) §3.1「直接编辑的下一层」、[document-first-plan.md](document-first-plan.md)
+> 的 K1/L5、[post-T9-backlog.md](tasks/post-T9-backlog.md)。
+
+## 0. 一句话
+
+把公式从「缓冲区里的一个原子 item」升级成**真正的 document 节点树**：子式有位置、编辑走
+节点事务、排版能与正文一起断行；原子 item 只留作缺包/未知公式的降级形态。
+
+## 1. 现在是什么样
+
+- `eikonal.math:formula` 是一个 `api:math-formula-object`，文档里包在
+  `doc:inline-object` 节点里（一个节点、一个盒）。
+- 公式内容存在 `formula-expression`（数学树），排版成 TeX box 存在 `formula-box`。
+- 点入子式后的结构编辑（`eikonal.math/structure.lisp`）直接改公式对象：
+  `formula-note-object-edit` 用 `api:note-document-object-edit` 挂一对
+  revert/redo 闭包，撤销时**重新排版同一个对象**（`formula-restore-expression`），
+  节点身份不变。
+- 因此：文档位置只能指到「整个公式」；选区/光标进不了子式；公式永远是一个不可拆的
+  盒，不参与断行（L5 落空）；复制/粘贴、注解、链接都只能针对整条公式。
+
+## 2. 目标模型
+
+### 2.1 节点
+
+```text
+document
+  └─ formula-node            (:formula，来源 source/序列化格式)
+       └─ math-sequence      (:math-sequence，子节点按顺序)
+            ├─ math-atom     (:math-atom，文本/数字/标识符)
+            ├─ math-fraction (:math-fraction，分子/分母)
+            ├─ math-script   (:math-script，底/上标/下标)
+            └─ ...
+```
+
+- 每个数学结构对应一个节点类，实现 `doc:node-children`（子式顺序即位置顺序）。
+- **根节点带原文**（TeXmacs 串或 Markdown `$...$` 源），作为序列化/降级依据；
+  子节点不各自保存源码，避免同一内容两份真相。
+- 节点身份稳定：一次事务内未改动的子式保持 `eq`，这样 layout 的段落缓存与
+  `check-layout-incremental` 的复用语义仍然成立。
+
+### 2.2 位置与光标
+
+- 公式内部的位置用 document 位置（节点下标 + 字符偏移）表达，不再用
+  `formula-edit-state-path`。
+- 光标可视化：`document-surface` 的 caret 由「盒 + 偏移」算，公式子式的盒由
+  math typesetting 的 TeX box 提供，因此光标能落在分子/分母/上下标里。
+- 选区、复制：`document-fragment` 天然能带公式子树（节点 + 注解）。
+
+### 2.3 编辑事务
+
+- 结构命令（`x^2`、`a/b`、`(a+b)`、根号……）从「改对象 + object-edit 闭包」
+  改为**节点替换事务**：用 `doc:document-replace` 把目标子式节点换成新子树。
+- 连续键入（`+`、数字、名字）仍可以先落成 `math-atom` 的文本节点编辑；一个命令内的
+  多次键入合并成一次事务（沿用 T7 的事务/合并规则）。
+- 废弃 `formula-edit-state-undo/redo` 与 `formula-note-object-edit`；撤销统一走
+  document undo。公式对象只保留「排版结果 + 来源」的缓存角色。
+
+### 2.4 排版
+
+- `typeset-node ((node formula-node))` 把公式子树排成盒；子式的盒是 `hbox/vbox`
+  的组合，**行内公式的最外层仍是一个可断点单元**（L5 第一步），后续再允许在
+  二元运算符/逗号处断行。
+- 与 `:line-break :optimal` / `:justify` 共存：公式盒只提供宽度/高度/深度，
+  不参与拉伸。
+
+## 3. 落地阶段
+
+| 阶段 | 内容 | 验收 |
+| --- | --- | --- |
+| K1a | 节点类 + `formula-node` 包装现有公式对象；`node-children` 暴露只读子式；位置/命中能进子式 | 新 audit：构造 `a+b`，位置能指到 `a`/`+`/`b`；布局与原原子盒逐像素相同 |
+| K1b | 结构命令改节点事务；撤销/重做走 document undo；删掉公式局部栈 | 公式撤销审计（现有 `check-formula-*`）全绿；`check-document-undo` 增加公式用例 |
+| K1c | 布局：公式子树出盒，行内公式作为断点单元；`check-layout-incremental` 覆盖公式编辑 | 20k 行含公式文档的首次/编辑耗时不低于现有门禁 |
+| K1d | 清理：`document-object-edit` 只留给缺包对象；文档与 status 收口 | `make audit`/`make packages` 全绿 |
+
+工作量按 backlog 的估计 3–4 轮；K1a 可以独立先做，不破坏现有撤销（原子 item 仍在）。
+
+## 4. 风险与对策
+
+- **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点
+  保留原文，只有被事务改到的子式重新生成；在 `eikonal.math/tests/` 增一条子式往返
+  用例（未改子式逐字相等）。
+- **缓存失效**：节点身份变化会让段落缓存整体失效。对策：未改动子式保持 `eq`，
+  事务只替换被编辑路径上的节点。
+- **缺包降级**：`.eikon` 里的公式在没装 `eikonal.math` 时仍是 `:FOREIGN` 占位；
+  K1 不影响这条路径。
+- **性能**：公式子树节点化后节点数变多。对策：`check-layout-perf` 已有 20k 行门禁，
+  K1c 加一条含公式的用例。
+
+## 5. 不做
+
+- 不做公式的富文本注解（颜色/字体）进节点；颜色仍由 `formula-ink` 在盒上表达。
+- 不做跨公式的自动编号/引用（留给 `eikonal.math` 的编号层）。
+- 不在本项里改 TeX 排版算法；K1 只改「文档怎么表示公式」。
