@@ -241,6 +241,7 @@
    #:document-surface-select-all
    #:document-surface-copy-selection-or-node
    #:document-surface-unit-range
+   #:document-surface-write-file
    #:document-surface-apply-motion
    #:document-surface-move-by-paragraph
    #:document-surface-move-by-word

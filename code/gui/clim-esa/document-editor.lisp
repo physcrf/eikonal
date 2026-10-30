@@ -623,6 +623,41 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
 (tbl:set-key 'com-document-editor-save 'document-editor
              '((#\x :control) (#\s :control)))
 
+(defun document-surface-write-file (session path)
+  "把 SESSION 的 buffer document 另存到 PATH；不是 buffer document 给 NIL。
+
+C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里管（tree document 走
+`TREE-DOCUMENT-SAVE`，没有另存为）。"
+  (let ((document (and session (base:session-document session))))
+    (when (typep document 'base:buffer)
+      (write-buffer-to-path document path)
+      path)))
+
+(define-internal-command (com-document-editor-write-file
+                          :name "Write document to a file"
+                          :command-table document-editor)
+    ()
+  "C-x C-w：问一个路径，把当前 surface 的 buffer document 存过去（另存为）。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore pane))
+    (if (null session)
+        (mini:display-message "没有 document")
+        (let ((path (read-path-argument frame "Write file: ")))
+          (if (null path)
+              (mini:display-message "没有输入路径，取消")
+              (handler-case
+                  (if (document-surface-write-file session path)
+                      (progn
+                        (document-surface-refresh frame)
+                        (mini:display-message "已保存：~a" (namestring path)))
+                      (mini:display-message "这个 document 不能另存"))
+                (error (condition)
+                  (mini:display-message "存不了：~a" condition))))))))
+
+(tbl:set-key 'com-document-editor-write-file 'document-editor
+             '((#\x :control) (#\w :control)))
+
 (define-internal-command (com-document-editor-newline
                           :name "New line in document"
                           :command-table document-editor)

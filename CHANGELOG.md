@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K6：surface 上的 C-x C-w（另存为）
+
+- `document-editor` 表新增 `C-x C-w` → `com-document-editor-write-file`：问路径、把
+  surface 的 buffer document 存过去（`document-surface-write-file`）；tree document
+  明确回「不能另存」；
+- `check-document-surface` 76 → 78 项（写盘内容、tree document 拒绝）。
+
 ## 2026-10-30 — T8b-2a：line view 改成「同一块 surface 换只读 session」
 
 - `Esc` / `C-c C-r` 不再换回 text-pane，也不再复制只读源码缓冲区：把主窗格的 session

@@ -716,6 +716,31 @@ delta epsilon"))
     (close-frame frame)
     (sleep 0.3)))
 
+;;; ---------------------------------------------------------------------------
+;;; K6：surface 上的 C-x C-w（另存为）与 C-x C-s 的公共部分
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "write me"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (path (merge-pathnames "eikonal-surface-write-file.txt"
+                              (uiop:temporary-directory))))
+  (unwind-protect
+       (progn
+         (eikonal.editor.base:document-surface-write-file session path)
+         (check "surface 的 C-x C-w 把 buffer document 写到文件"
+                (and (probe-file path)
+                     (string= (uiop:read-file-string path) "write me"))
+                (and (probe-file path) (uiop:read-file-string path)))
+         (check "tree document 不能另存（给 NIL）"
+                (null (eikonal.editor.base:document-surface-write-file
+                       (eikonal.base:make-document-session
+                        (eikonal.document:make-simple-document
+                         :nodes (list (eikonal.document:make-text-run "x")))
+                        :backend :tree)
+                       path))))
+    (ignore-errors (delete-file path))))
+
 (report-audit :label "document surface 检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-SURFACE-OK~%") (uiop:quit 0))
