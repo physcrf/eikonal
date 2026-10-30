@@ -632,22 +632,76 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
           ((string-equal answer "y") :yes)
           (t :no))))
 
+;;; ---------------------------------------------------------------------------
+;;; surface 上的查询替换（K6）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; BUFFER 版那两个循环读写 (BASE:BUFFER-TEXT BUFFER) 与 cluffer 的区间；document
+;;; surface 上没有 buffer 可用（当前缓冲区是 NIL），这里对 session 的 document 纯文本
+;;; 搜索、用 SESSION-EDIT :REPLACE-TEXT 落改动 —— 和 R 键命令走同一套事务/撤销。
+
+(defun %query-replace-session-range (session start end replacement)
+  "把 SESSION 文档里 [START, END) 这一段换成 REPLACEMENT（字符偏移）。"
+  (let* ((document (eikonal.base:session-document session))
+         (from (document-surface-position-from-flat document start))
+         (to (document-surface-position-from-flat document end)))
+    (eikonal.base:session-edit
+     session :replace-text
+     :range (eikonal.document:make-document-range from to)
+     :nodes replacement)))
+
+(defun query-replace-session (session from to answer &key (start 0))
+  "在 SESSION 的 document 上查询替换 FROM→TO；ANSWER 收到匹配文本，回答照 buffer 版。
+返回替换次数。"
+  (let ((count 0)
+        (offset start)
+        (done nil))
+    (loop while (not done)
+          do (let* ((text (eikonal.document:document-plain-text
+                           (eikonal.base:session-document session)))
+                    (match (and (<= offset (length text))
+                                (search from text :start2 offset :test #'char-equal))))
+               (if (null match)
+                   (setf done t)
+                   (let ((decision (funcall answer
+                                            (subseq text match (+ match (length from))))))
+                     (case decision
+                       (:yes
+                        (%query-replace-session-range session match
+                                                      (+ match (length from)) to)
+                        (incf count)
+                        (setf offset (+ match (length to))))
+                       (:all
+                        (loop for hit = (search from (eikonal.document:document-plain-text
+                                                       (eikonal.base:session-document session))
+                                                :start2 match :test #'char-equal)
+                              while hit
+                              do (%query-replace-session-range session hit
+                                                               (+ hit (length from)) to)
+                                 (incf count)
+                                 (setf match (+ hit (length to)))))
+                       (t (setf done t)))))))
+    count))
+
 (define-internal-command (com-query-replace :name "Query replace" :command-table global-table) ()
-  (let ((buffer (frame:current-buffer)))
-    (when buffer
-      (let ((from (read-minibuffer-line
-                   (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
-                   "Query replace: ")))
+  (let ((session (ignore-errors (current-document-session)))
+        (buffer (frame:current-buffer))
+        (input (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)))
+    (when (or session buffer)
+      (let ((from (read-minibuffer-line input "Query replace: ")))
         (when (and from (plusp (length from)))
-          (let ((to (read-minibuffer-line
-                     (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
-                     (format nil "Replace ~s with: " from))))
+          (let ((to (read-minibuffer-line input (format nil "Replace ~s with: " from))))
             (when to
-              (let ((count (query-replace-buffer
-                            buffer from to
-                            (lambda (match)
-                              (query-replace-answer nil match))
-                            :start (buffer-text-offset buffer))))
+              (let ((count (if session
+                               (query-replace-session
+                                session from to
+                                (lambda (match) (query-replace-answer nil match)))
+                               (query-replace-buffer
+                                buffer from to
+                                (lambda (match) (query-replace-answer nil match))
+                                :start (buffer-text-offset buffer)))))
+                (when session
+                  (ignore-errors (document-surface-refresh eikonal.clim:*application-frame*)))
                 (mini:display-message "替换了 ~d 处" count)))))))))
 
 (eikonal.editor.base:define-user-command (query-replace

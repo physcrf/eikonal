@@ -204,6 +204,33 @@
        (= 11 (input-column))
        (format nil "col=~s" (input-column)))
 
+;;; ---------------------------------------------------------------------------
+;;; surface 上的查询替换（K6）：对 session 的 document 纯文本替换
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode (eikonal.base:find-mode "text-mode"))))
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer)
+                                     "foo bar foo baz")
+  (let ((count (eikonal.editor.base::query-replace-session
+                session "foo" "qux"
+                (lambda (match) (declare (ignore match)) :all))))
+    (check "surface 上 :ALL 替换了 2 处" (= count 2) (format nil "count=~s" count))
+    (check "surface 替换后正文"
+           (string= (eikonal.base:buffer-text buffer) "qux bar qux baz")
+           (eikonal.base:buffer-text buffer)))
+  (check "surface 上 :YES 只换一处"
+         (= 1 (eikonal.editor.base::query-replace-session
+               session "bar" "BAR"
+               (lambda (match) (declare (ignore match)) :yes))))
+  (check "surface 替换后正文（第二处）"
+         (string= (eikonal.base:buffer-text buffer) "qux BAR qux baz"))
+  (check "surface 上 :NO 不换"
+         (zerop (eikonal.editor.base::query-replace-session
+                 session "baz" "B"
+                 (lambda (match) (declare (ignore match)) :no)))))
+
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "foo foo foo")

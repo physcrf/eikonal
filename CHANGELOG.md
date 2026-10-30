@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K6：surface 上的查询替换（M-r）
+
+- `com-query-replace` 先问 `current-document-session`：在 document surface 上对
+  session 的 document 纯文本搜索、用 `SESSION-EDIT :REPLACE-TEXT` 落改动（与编辑事务、
+  撤销同一套），不再依赖 `current-buffer`（surface 上是 NIL）；
+- `answer` 的 y/n/! 语义与 buffer 版一致；替换后刷新 surface；
+- `check-isearch` 16 → 21 项（`:ALL` 两处、`:YES` 一处、`:NO` 不换、正文校验）。
+
 ## 2026-10-30 — 真正回退 T8b-2c，门禁恢复
 
 - `cc081b3` 的回退没有生效（`git checkout HEAD --` 把 T8b-2c 版本写了回来）；`312f744`
