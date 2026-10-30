@@ -693,6 +693,26 @@ text-pane（`make-eikonal-pane`），以及 T8d 的删除工作。
 现状：`make check` 绿；`check-window-switch` 剩余**帮助整幅**（slot 1600 而非 0）与
 **缩放后 rack 400 而非 1039** 两类几何问题；其余待跑。
 
+## T8d 第三轮诊断（2026-10-31，分支 `t8d-wip`）
+
+继续收几何问题，确认了帮助整幅的**怪异现象**：
+
+- `help-enter-full-window` 确实走 fast 路径（落盘日志 `fast=T chat=T ed=NIL`），
+  且 `place-help-full-window` 里 sync 按 help-full 算得 `chat=0 ed=1600`；
+- 但 `help-show-topic` 返回后：`frame-help-full-window-p` 又是 **NIL**、
+  聊天列槽回到 **1600** 宽；
+- 帮助缓冲区**确实**已经换到了主编辑窗格里（`buffer-of-pane (editor-window)` 是
+  HELP-BUFFER），所以不是 watch 把它还原的（watch 判定帮助还在编辑窗格）。
+
+下一轮要在这两个点各打一次 `full` / `slot` 的**落盘**日志：
+1. `place-help-full-window` 末尾（place-windows + place-help-info-rows 之后）；
+2. `help-present-buffer` / `show-buffer` 返回之后。
+
+看是谁把它改回去——很可能是 `show-buffer` 换 session 时触发的某次重排
+（`document-surface-refresh` → `layout-after-change` 或 `change-space-requirements`）。
+
+另：主窗格 surface 之后**缩放**几何仍不对（rack 400 而非 1039），一并留待下一轮。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
