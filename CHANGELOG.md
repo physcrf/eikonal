@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — 图片页宽自适应
+
+- `eikonal.image` 新增 `*AUTO-FIT-WIDTH*`：图片没有显式 `:width`/`:max-width` 时按
+  排版栏宽等比缩小；typeset 量盒时绑栏宽、画盒时绑盒宽，盒与图案同尺寸。
+- 测试：SVG 100×50 在栏宽 20 下出 20×10，显式 width 仍优先（image 44 项）。
+
 ## 2026-10-31 — 聊天 surface 默认开（运行时验证）
 
 - 新增 `check-chat-surface`（离屏 frame，6 项）：`*chat-transcript-surface-enabled*`

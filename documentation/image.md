@@ -16,8 +16,9 @@
 > `M-x insert-image`、`M-x image-open` 只读查看器、alt 编辑进 document 事务；
 > P3 完成（`1d4b819`）：SVG 固有尺寸（px/pt/mm/cm/in/viewBox）+ `rsvg-convert`
 > 栅格化（目标宽 ≤4096、20s 超时、缺工具占位）。P4 部分完成（`333fd8f`、
-> `d783181`）：聊天 Markdown 图片按会话锚点解析相对路径（`*IMAGE-BASE-DIRECTORY*`）。
-> 页宽自适应、预缩放缓存、异步解码、剪贴板/拖放仍未做。
+> `d783181`）：聊天 Markdown 图片按会话锚点解析相对路径（`*IMAGE-BASE-DIRECTORY*`）；
+> 页宽自适应（`ac7b4b3`、`6184f16`）：没写 `:width`/`:max-width` 时按栏宽等比缩小，
+> 量盒与画盒用同一宽度。预缩放缓存、异步解码、剪贴板/拖放仍未做。
 
 ## 1. 现状（2026-10-27）
 
