@@ -512,6 +512,8 @@ scroller，父级永远是 viewport。"
    ;; 最近显示过的缓冲区，最近的在前（SHOW-BUFFER 里挪，见 BUFFER-SWITCH.LISP 的
    ;; NOTE-BUFFER-SHOWN）。`C-x b` 空输入时的默认值就是这里第一个不是当前那个 ——
    ;; Emacs 的 other-buffer 用一张全局 MRU 表，我们这张挂在 frame 上（见 BUFFERS.LISP）。
+   ;; T8d：主窗格没有视图之后，「显示过的缓冲区」不能再只从 view 表推导。
+   (buffer-order :accessor frame-buffer-order :initform '())
    (buffer-history :accessor frame-buffer-history :initform '()
                    :documentation "最近显示过的缓冲区，最近的在前；C-x b 的默认值看它。")
    ;; 模型正在问人的那个问题（没有就是 NIL）：见 QUESTIONS.LISP。回合线程把它填进来、
@@ -553,32 +555,30 @@ scroller，父级永远是 viewport。"
       (setf (frame-ai-status-bar eikonal.clim:*application-frame*) pane)
       pane))
    (window
-    (let ((buffer (base::make-empty-standard-buffer)))
-      (let* ((gutter (make-gutter-pane))
-             (my-pane (make-eikonal-pane gutter))
-             ;; 视图按缓冲区的模式挑（见 base/mode.lisp）：scratch 缓冲区还没有
-             ;; 模式，所以拿到的是默认的纯文本 fundamental view —— 它不做语法分析，
-             ;; 也不像 Common Lisp view 那样经过 INCREMENTALIST（拼写检查在那里面），
-             ;; 所以这里没有任何单词会被查拼写。
-             (view (make-view-for-buffer buffer)))
-        (setf (eikonal.clim:stream-recording-p my-pane) nil)
-        (setf (eikonal.clim:stream-end-of-line-action my-pane) :allow)
-        (setf (frame:windows eikonal.clim:*application-frame*) (list my-pane))
-        (attach-view my-pane view)
-        ;; 只有窗格 rack。**modeline 不在这里**：塞进这个 VERTICALLY 的话它会被摆到
-        ;; rack **上面**（实测 modeline 拿到 y=29、rack 被放到 y=66，正好把第一块窗格
-        ;; 盖住），所以它是**独立的 frame pane**，由 :LAYOUTS 排在 rack 之后。
-        ;;
-        ;; 第一块分组在这里就挂进 rack（不延后到 ADOPT-FRAME）：延后的话 rack 在当时是
-        ;; 空的，frame 的首选尺寸会缩到只有 modeline 那么高；而且挂进去之后那个分组
-        ;; 的位置也不会被重算（实测它一直停在 y=29，而行就画在 modeline 底下）。
-        (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
-              (group (eikonal.clim:make-pane 'hrack-pane)))
-          (eikonal.clim:sheet-adopt-child group gutter)
-          (eikonal.clim:sheet-adopt-child group (make-scrolled-window my-pane))
-          (eikonal.clim:sheet-adopt-child rack group)
-          (setf (frame-split-rack eikonal.clim:*application-frame*) rack)
-          rack))))
+    ;; T8d：主窗格**从创建起就是 document surface**（空 scratch 缓冲区、可编辑
+    ;; session），不再有「text-pane + fundamental 视图」这一层。gutter 由 surface
+    ;; 自己的页边距代替；滚动仍交给 scroller。
+    (let* ((buffer (base::make-empty-standard-buffer))
+           (pane (eikonal.clim:make-pane 'document-surface-pane
+                                         :name 'stuff
+                                         :display-function 'document-surface-display
+                                         :width eikonal.clim:+fill+
+                                         :height eikonal.clim:+fill+
+                                         :display-time nil)))
+      (let ((session (eikonal.base:make-buffer-document-session buffer)))
+        (setf (eikonal.editor.base:document-surface-session pane) session)
+        (when (typep eikonal.clim:*application-frame* 'eikonal)
+          (setf (frame-main-surface-pane eikonal.clim:*application-frame*) pane
+                (frame-main-surface-session eikonal.clim:*application-frame*) session)))
+      (setf (eikonal.clim:stream-recording-p pane) nil)
+      (setf (eikonal.clim:stream-end-of-line-action pane) :allow)
+      (setf (frame:windows eikonal.clim:*application-frame*) (list pane))
+      (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
+            (group (eikonal.clim:make-pane 'hrack-pane)))
+        (eikonal.clim:sheet-adopt-child group (make-scrolled-window pane))
+        (eikonal.clim:sheet-adopt-child rack group)
+        (setf (frame-split-rack eikonal.clim:*application-frame*) rack)
+        rack)))
    ;; 左侧常驻的聊天面板（逻辑见 chat.lisp）：对话区 + 输入框，竖着摞在 MAKE-CHAT-RACK
    ;; 造的那个 rack 里。
    (chat (make-chat-rack eikonal.clim:*application-frame*))
@@ -709,12 +709,14 @@ scroller，父级永远是 viewport。"
   ;; 落到刚布好的窗格上，深色主题从第一帧起就是深底。
   (ignore-errors (apply-theme-to-frame frame))
   (let* ((pane (eikonal.clim:find-pane-named frame 'stuff))
-         (clim-view (eikonal.clim:stream-default-view pane))
-         (entry (eikonal.view clim-view)))
+         (clim-view (and pane (eikonal.clim:stream-default-view pane)))
+         (entry (and clim-view
+                     (typep clim-view 'eikonal.clim.view)
+                     (eikonal.view clim-view))))
     ;; ATTACH-VIEW 挂上窗格时已经登记过这个 view 了。这里再推一次的话，同一个 view
     ;; 会在 (BASE:VIEWS FRAME) 里出现两次，于是 frame:windows 把同一个窗格数两次
     ;; （刚开一个 frame 就报「两块窗格」，窗口分区因此立刻以为已经分过区）。
-    (unless (member entry (base:views frame) :test #'eq)
+    (when (and entry (not (member entry (base:views frame) :test #'eq)))
       (push entry (base:views frame)))))
 
 (defun caret-shown-p (pane)
@@ -733,6 +735,8 @@ PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就�
 块光标就等于说「字还会打到这里」，与面板上那根冲突。"
   (let ((frame (eikonal.clim:pane-frame pane)))
     (or (not (typep frame 'eikonal))
+        ;; surface 自己画光标（DOCUMENT-SURFACE-DISPLAY）；这里只要回答「这块窗格现在
+        ;; 该不该有光标」，surface 与文本窗格同一套焦点规则。
         (and (not (frame-chat-transcript-active frame))
              (eq pane (frame:present-window frame))))))
 
@@ -826,6 +830,9 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   ;; 不是一块编辑窗口 —— 留在里面的话 C-M-1 / C-M-2 会去关它、分它。
   (remove-duplicates
    (append
+    ;; 主窗格现在没有视图（surface），光靠 view 表会把它漏掉。
+    (let ((main (frame-main-surface-pane frame)))
+      (if main (list main) '()))
     (loop for view in (base:views frame)
           for window = (ignore-errors (base:window view))
           unless (or (null window)
@@ -841,12 +848,16 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   ;;
   ;; **输入框那块要排掉**：它是面板的一部分（挂视图时 ATTACH-VIEW 会把它推进
   ;; BASE:VIEWS，而那张表就是标签表），不是标签页、没有对象、也不该被存盘。
-  (remove-duplicates (loop for view in (base:views frame)
-                           for analyzer = (base:analyzer view)
-                           for buffer = (base:buffer analyzer)
-                           unless (eq buffer (frame-chat-input-buffer frame))
-                             collect buffer)
-                     :test #'eq :from-end t))
+  (remove-duplicates
+   (append (remove-if (lambda (buffer)
+                        (eq buffer (frame-chat-input-buffer frame)))
+                      (frame-buffer-order frame))
+           (loop for view in (base:views frame)
+                 for analyzer = (base:analyzer view)
+                 for buffer = (base:buffer analyzer)
+                 unless (eq buffer (frame-chat-input-buffer frame))
+                   collect buffer))
+   :test #'eq :from-end t))
 
 (defun editor-buffer-description (buffer frame)
   "One open buffer as the editor bridge describes it (see EIKONAL.CHAT)."
@@ -1122,10 +1133,14 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
          (command-table
           (eikonal.view (eikonal.clim:stream-default-view pane)))))
       (t
-       (let* ((pane (frame:present-window frame))
-              (eikonal.clim.view (eikonal.clim:stream-default-view pane))
-              (eikonal.view (eikonal.view eikonal.clim.view)))
-         (command-table eikonal.view))))))
+       ;; 兜底：窗格没有 eikonal 视图（document surface 就是）时用 frame 自己的表，
+       ;; 不要在这里报 NO-APPLICABLE-METHOD 把命令循环打断。
+       (or (ignore-errors
+             (let* ((pane (frame:present-window frame))
+                    (eikonal.clim.view (eikonal.clim:stream-default-view pane))
+                    (eikonal.view (eikonal.view eikonal.clim.view)))
+               (command-table eikonal.view)))
+           (eikonal.clim:frame-command-table frame))))))
 
 ;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。
 ;;;

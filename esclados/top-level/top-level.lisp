@@ -30,7 +30,9 @@
                  (,prompt "Extended Command: "))
      ,(let ((frame (utils:unlisted frame)))
         `(with-accessors ((windows frame:windows)) ,frame
-           (let ((*standard-output* (car windows))
+           (let ((*standard-output* (or (eikonal.clim:frame-standard-output ,frame)
+                                        (car windows)
+                                        (eikonal.clim:frame-standard-input ,frame)))
                  (*standard-input* (eikonal.clim:frame-standard-input ,frame))
                  (mini:*minibuffer* (frame:minibuffer ,frame))
                  (*print-pretty* nil)
