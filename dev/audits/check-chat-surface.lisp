@@ -68,11 +68,11 @@
              (eikonal.chat:chat-append-message session :assistant "second message")
              (let ((eikonal.clim:*application-frame* frame))
                (eikonal.editor.base::chat-transcript-surface-refresh frame))
-             (let ((after (eikonal.editor.base::chat-transcript-surface-document frame)))
+             (let* ((after (eikonal.editor.base::chat-transcript-surface-document frame))
+                    (text (and after (eikonal.document:document-plain-text after))))
                (check "新消息后 surface document 更新"
-                      (and after
-                           (search "second message"
-                                   (eikonal.document:document-plain-text after))))))))
+                      (and text (search "second message" text))
+                      (format nil "text=~s" text)))))))
          ;; 模型提问：问题卡片本来就是会话里的一条消息，surface 看得见；这一节验的是
          ;; 「高亮在哪一行」—— 旧的自绘窗格按输出记录画框，surface 要把它接成 document
          ;; 末尾的临时节点（见 CHAT-QUESTION-CHOICE-NODES）。
@@ -108,6 +108,72 @@
            (let ((text (funcall document-text)))
              (check "答完框就收掉（document 里不再有 ▸）"
                     (and text (not (search "▸" text))))))
+         ;; 摊平投影（T8c-2②）：surface 的 document 不再有 message-node 块，光标/选区
+         ;; 落在一个个 run 上；消息归属靠 :MESSAGE 属性反查。
+         (let* ((document (eikonal.editor.base::chat-transcript-surface-document frame))
+                (nodes (eikonal.document:document-nodes document)))
+           (check "surface document 是摊平投影（没有 message-node 块）"
+                  (null (find-if (lambda (node)
+                                   (typep node 'eikonal.chat:message-node))
+                                 nodes)))
+           (check "摊平后每个节点都带消息下标"
+                  (every (lambda (node)
+                           (integerp (eikonal.chat:chat-flat-node-message node)))
+                         nodes)))
+         ;; 折叠：光标落在摊平后的 run 上也能翻到那条消息；翻完正文出现、光标留在原消息。
+         (eikonal.chat:chat-append-message session :assistant "thinking out loud"
+                                           :kind :reasoning)
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::chat-transcript-surface-refresh frame))
+         (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+                (document (eikonal.editor.base::chat-transcript-surface-document frame))
+                (reasoning-index
+                  (loop for index below (eikonal.document:document-node-count document)
+                        when (eql (eikonal.chat:chat-flat-node-message
+                                   (eikonal.document:document-node-at document index))
+                                  (1- (length (eikonal.chat:chat-session-messages session))))
+                          return index))
+                (before-text (eikonal.document:document-plain-text document)))
+           (check "思考消息默认是折叠摘要"
+                  (and before-text (search "已折叠" before-text))
+                  before-text)
+           (when reasoning-index
+             (eikonal.editor.base:document-surface-set-caret
+              pane (eikonal.document:make-document-position reasoning-index 0))
+             (let ((target (eikonal.editor.base::chat-surface-toggle-fold frame)))
+               (check "摊平投影里 Tab 能翻到光标所在那条消息"
+                      (eql target (1- (length (eikonal.chat:chat-session-messages
+                                               session))))
+                      (format nil "target=~s" target))
+               (let* ((new-document (eikonal.editor.base::chat-transcript-surface-document
+                                     frame))
+                      (text (and new-document
+                                 (eikonal.document:document-plain-text new-document))))
+                 (check "翻完正文出现、折叠摘要消失"
+                        (and text
+                             (search "thinking out loud" text)
+                             (not (search "已折叠" text)))
+                        text)
+                 (check "翻完光标回到同一条消息"
+                        (multiple-value-bind (message role)
+                            (eikonal.chat:chat-flat-message-at-position
+                             new-document
+                             (eikonal.editor.base:document-surface-caret pane))
+                          (declare (ignore role))
+                          (eql message target))))))
+         ;; 复制：C-c C-w 在聊天 surface 复制**整条消息**，不是光标所在的 run。
+         (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+                (document (eikonal.editor.base::chat-transcript-surface-document frame)))
+           (eikonal.editor.base:document-surface-clear-mark pane)
+           (eikonal.editor.base:document-surface-set-caret
+            pane (eikonal.document:make-document-position 0 0))
+           (let* ((fragment
+                    (eikonal.editor.base:document-surface-copy-selection-or-node pane))
+                  (text (and fragment
+                             (eikonal.document:document-fragment-plain-text fragment))))
+             (check "C-c C-w 复制整条消息（含角色行与正文）"
+                    (and text (search "surface default probe" text))
+                    text)))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

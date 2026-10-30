@@ -364,11 +364,42 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
         (eikonal.clim:make-rectangle* 0 0 width height)))
 
 (defun chat-transcript-surface-document (frame)
-  "主聊天 surface 要显示的 document：会话消息 + 这一问的选择框（临时节点）。"
+  "主聊天 surface 要显示的 document：会话消息（**摊平**投影）+ 这一问的选择框。
+
+摊平投影（`CHAT-SESSION-DOCUMENT :FLAT T`）让光标/选区/搜索落到字符上；消息归属由
+`:MESSAGE` 属性反查（`CHAT-FLAT-MESSAGE-AT-POSITION`）。代码块/表格仍是块节点，
+实时思考/回答暂时还是块 —— 见 T8c-2 的边界说明。"
   (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
-    (and session (eikonal.chat:chat-session-document
-                  session
-                  :extra-nodes (chat-question-choice-nodes frame)))))
+    (and session
+         ;; 折叠状态是界面记的（CHAT-MESSAGE-EXPANDED-P），投影必须问它 —— 否则
+         ;; Tab 翻了状态，surface 上什么都不会变。
+         (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
+           (eikonal.chat:chat-session-document
+            session
+            :flat t
+            :extra-nodes (chat-question-choice-nodes frame))))))
+
+(defun chat-surface-message-range (document message-index)
+  "摊平投影里 MESSAGE-INDEX 那条消息的节点范围 `[first, last+1)`；找不到 NIL。"
+  (let ((first nil) (last nil))
+    (dotimes (index (eikonal.document:document-node-count document))
+      (when (eql (eikonal.chat:chat-flat-node-message
+                  (eikonal.document:document-node-at document index))
+                 message-index)
+        (unless first (setf first index))
+        (setf last index)))
+    (when first
+      (eikonal.document:make-document-range
+       (eikonal.document:make-document-position first 0)
+       (eikonal.document:make-document-position (1+ last) 0)))))
+
+(defun chat-surface-message-at-caret (pane)
+  "光标所在消息的下标（摊平投影）；不在消息上给 NIL。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (caret (and session (document-surface-caret pane))))
+    (when (and document caret)
+      (eikonal.chat:chat-flat-message-at-position document caret))))
 
 (defun make-chat-transcript-surface-session (frame)
   "聊天会话 -> 主聊天 surface 的只读 session；没有会话给 NIL。"

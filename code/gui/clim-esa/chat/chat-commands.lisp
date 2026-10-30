@@ -681,28 +681,67 @@ document 的选区是 MARK/CARET（Shift+方向键拉出来的），消息级选
 (eikonal.clim:define-command-table chat-surface-table
   :inherit-from (document-surface-table global-table))
 
+(defmethod eikonal.editor.base:document-surface-unit-range
+    ((pane chat-transcript-surface-pane))
+  "聊天 surface 的「当前单位」是**一条消息**（摊平投影里它的全部节点）。
+
+C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (eikonal.base:session-document session))))
+    (or (and document
+             (multiple-value-bind (message role)
+                 (chat-surface-message-at-caret pane)
+               (declare (ignore role))
+               (and message (chat-surface-message-range
+                             document message))))
+        (call-next-method))))
+
+(defun chat-surface-toggle-fold (frame)
+  "在聊天 surface 里翻当前消息的展开/略缩；返回消息下标（没翻成给 NIL）。
+
+摊平投影里光标落在一个 run 上，消息归属看 `:MESSAGE` 属性（旧路径的 message-node 块
+仍然认，实时思考/回答还是块）。折叠会重建 session，所以翻完把光标放回同一条消息。"
+  (let* ((pane (and (typep frame 'eikonal)
+                    (frame-chat-transcript-surface-pane frame)))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session)))
+         (chat-session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (when (and pane document chat-session)
+      (let* ((caret (document-surface-caret pane))
+             (index (eikonal.document:document-position-index caret))
+             (node (and (< index (eikonal.document:document-node-count document))
+                        (eikonal.document:document-node-at document index)))
+             (target
+               (cond ((typep node 'eikonal.chat:message-node)
+                      (position (eikonal.chat:message-node-message node)
+                                (eikonal.chat:chat-session-messages chat-session)))
+                     (t (chat-surface-message-at-caret pane)))))
+        (when target
+          (toggle-chat-message (nth target
+                                    (eikonal.chat:chat-session-messages chat-session)))
+          (chat-transcript-surface-refresh frame)
+          ;; 投影重建了：新 session 里把光标放回同一条消息的开头。
+          (let* ((new-session (document-surface-session pane))
+                 (new-document (and new-session
+                                    (eikonal.base:session-document new-session))))
+            (when new-document
+              (let ((range (chat-surface-message-range
+                            new-document target)))
+                (when range
+                  (document-surface-set-caret
+                   pane (eikonal.document:document-range-start range))
+                  (document-surface-ensure-caret-visible pane)))))
+          (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
+          target)))))
+
 (eikonal.editor.base:define-internal-command
     (com-chat-surface-toggle-fold
      :name "Toggle chat message fold in surface"
      :command-table chat-surface-table)
     ()
   "在聊天 surface 里翻当前消息的展开/略缩。"
-  (let* ((frame eikonal.clim:*application-frame*)
-         (pane (and (typep frame 'eikonal)
-                    (frame-chat-transcript-surface-pane frame)))
-         (session (and pane (document-surface-session pane)))
-         (document (and session (eikonal.base:session-document session))))
-    (when (and pane document)
-      (let* ((caret (document-surface-caret pane))
-             (index (eikonal.document:document-position-index caret))
-             (node (and (< index (eikonal.document:document-node-count document))
-                        (eikonal.document:document-node-at document index))))
-        (if (typep node 'eikonal.chat:message-node)
-            (progn
-              (toggle-chat-message (eikonal.chat:message-node-message node))
-              (refresh-chat-transcript-surface frame)
-              (eikonal.esclados.minibuffer:display-message "已切换消息折叠"))
-            (eikonal.esclados.minibuffer:display-message "光标不在消息上"))))))
+  (or (chat-surface-toggle-fold eikonal.clim:*application-frame*)
+      (eikonal.esclados.minibuffer:display-message "光标不在消息上")))
 
 (eikonal.editor.base:define-internal-command
     (com-chat-surface-follow
@@ -721,7 +760,7 @@ document 的选区是 MARK/CARET（Shift+方向键拉出来的），消息级选
         (setf (eikonal.base:view-state-caret
                (eikonal.base:session-view-state session)) end)
         (eikonal.editor.base::chat-transcript-surface-scroll-bottom pane)
-        (refresh-chat-transcript-surface frame)
+        (chat-transcript-surface-refresh frame)
         (eikonal.esclados.minibuffer:display-message "已跟到底部")))))
 
 (bind-key 'chat-surface-table '(#\Tab) 'com-chat-surface-toggle-fold)

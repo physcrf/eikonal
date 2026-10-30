@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8c-2②：主聊天 surface 切到摊平投影
+
+- 主聊天 surface 的 document 改为摊平投影：光标/选区按**字符**走；
+- Tab 折叠按 `:MESSAGE` 属性找消息、翻完光标回原位；`C-c C-w` 复制整条消息
+  （新增 `document-surface-unit-range` 泛型）；
+- 修 `C-c C-f` 调用不存在的 `refresh-chat-transcript-surface`（应为
+  `chat-transcript-surface-refresh`）；
+- 修无 `eikonal.markdown` 时正文为空（退化块读 `:TEXT`，实际是 `:RUNS`）；
+- `check-chat-surface` 11 → 18 项。
+
 ## 2026-10-30 — T8c-2①：聊天的摊平投影
 
 - `chat-session-document :flat t`：消息的显示行提到顶层、带 `:MESSAGE`/`:ROLE`；

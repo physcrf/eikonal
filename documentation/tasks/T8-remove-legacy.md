@@ -328,6 +328,29 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 这一层**只被审计消费**，GUI 还没切；下一步是把主聊天 surface 切到 `:flat t`，并适配
 折叠/消息级复制/搜索。
 
+## T8c-2 第②步：主聊天 surface 切到摊平投影（2026-10-30，已完成）
+
+- `chat-transcript-surface-document` 现在传 `:flat t`；
+- 折叠：Tab 在摊平节点上看 `:MESSAGE` 属性找到消息（旧路径的 message-node 仍然认），
+  翻完把光标放回同一条消息（`chat-surface-toggle-fold`，命令只是薄包装）；
+- 复制：`document-surface-unit-range` 泛型（默认 = 光标所在节点），聊天 surface 特化
+  成「整条消息」——`C-c C-w` 复制整条消息而不是一个 run；
+- 投影按界面的折叠状态构建（绑定 `*message-expanded-p*` 到 `chat-message-expanded-p`），
+  否则 Tab 改了状态 surface 上什么都不会变。
+
+顺带修掉两个真 bug：
+
+1. `com-chat-surface-follow`（`C-c C-f`）调用了一个**不存在**的函数
+   `refresh-chat-transcript-surface`（正确的是 `chat-transcript-surface-refresh`）——
+   真按下会报 undefined-function；
+2. 没有 `eikonal.markdown` 时 `chat-markdown-block-nodes` 的退化路径读 `:TEXT`，而退化块
+   给的是 `:RUNS`，于是正文是空串、面板只剩角色行（切到摊平投影后才暴露）。
+
+审计：`check-chat-surface` 11 → **18 项**（摊平、消息归属、折叠翻回、整条复制）。
+
+还没做：字符级**选区**（`C-空格` 后移动）在 surface 上现在可行但没专项审计；旧窗格
+删除（T8c-3）等一次手工冒烟。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

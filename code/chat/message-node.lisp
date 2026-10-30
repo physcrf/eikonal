@@ -92,13 +92,23 @@ The markdown package is optional, so lookup is runtime-only; without it just cal
         (funcall parse text)
         (list (list :kind :text :runs (list (list :text text)))))))
 
+(defun %plain-block-text (block)
+  "没有 eikonal.markdown 时一个块的文本：`:TEXT`，或者把它的 `:RUNS` 接起来。
+
+之前只读 `:TEXT`，而 `CHAT-MARKDOWN-BLOCKS` 的退化块给的是 `:RUNS`，于是正文变成空串
+—— 没有 markdown 包时聊天面板只剩角色行（T8c-2② 切到摊平投影时暴露出来）。"
+  (or (getf block :text)
+      (with-output-to-string (out)
+        (dolist (run (getf block :runs))
+          (write-string (or (getf run :text) "") out)))))
+
 (defun chat-markdown-block-nodes (block)
   "Convert one Markdown block to document nodes; plain text without the package."
   (let ((convert (markdown-provider "MARKDOWN-BLOCK-NODES")))
     (if convert
         (funcall convert block)
         (list (eikonal.document:make-text-run
-               (or (getf block :text) "")
+               (%plain-block-text block)
                :attributes '(:code t))))))
 
 (defun chat-markdown-serialize-blocks (blocks &key (prefer-source t))
@@ -108,7 +118,7 @@ The markdown package is optional, so lookup is runtime-only; without it just cal
         (funcall serialize blocks :prefer-source prefer-source)
         (with-output-to-string (out)
           (dolist (block blocks)
-            (format out "~a~%" (or (getf block :text) "")))))))
+            (format out "~a~%" (%plain-block-text block)))))))
 
 (defun make-chat-link-node (label url &key heading-level)
   "LABEL pointing at URL as a document node.

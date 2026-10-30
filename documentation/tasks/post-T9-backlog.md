@@ -32,7 +32,7 @@
 | T5c | 聊天 surface viewport/钉尺寸/跟底，默认重新打开；旧窗格留 T8 |
 | T6 | 主编辑区走 typeset 的交互回归 + 性能门禁（不是"再切一次路径"） |
 | T7 | 命令层扫描：表达式变换/transpose/多行局部替换改走 `session-edit`；undo 只留一条历史 |
-| T8 | 删 fundamental view/syntax、旧聊天窗格、重复折行实现（**进度**：T8a 表迁移、T8b-1 行缓存并入 base、T8c-2① 聊天摊平投影已落地；旧窗格删除待 GUI 切换） |
+| T8 | 删 fundamental view/syntax、旧聊天窗格、重复折行实现（**进度**：T8a 表迁移、T8b-1 行缓存并入 base、T8c-2①/② 聊天摊平投影 + GUI 切换已落地；旧窗格删除（T8c-3）待手工冒烟） |
 | T9a | `typesetting.md`、API v6、盒协议、math 适配器 |
 | T9b | 分页查询、最小 `.eikon`→PDF 示例、块盒（先只读、一种块） |
 

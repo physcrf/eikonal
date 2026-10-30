@@ -963,6 +963,14 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
            (eikonal.document:make-document-position
             index (length (or (eikonal.document:node-plain-text node) "")))))))))
 
+(defgeneric document-surface-unit-range (pane)
+  (:documentation
+   "复制「当前单位」的范围：默认是光标所在节点。
+
+聊天 surface 特化它 —— 摊平投影里一个字符算一个节点，但用户要的「一条」是一条消息。")
+  (:method ((pane document-surface-pane))
+    (document-surface-node-range pane)))
+
 (defun document-surface-copy-selection-or-node (pane)
   "有选区复制选区；没有就复制光标所在的节点（聊天里是整条消息）。"
   (let* ((session (document-surface-session pane))
@@ -970,7 +978,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
     (when session
       (let ((range (and state (base:view-state-selection state))))
         (when (or (null range) (eikonal.document:range-empty-p range))
-          (setf range (document-surface-node-range pane))
+          (setf range (document-surface-unit-range pane))
           (when range
             (document-surface-set-selection pane range)))
         (when range

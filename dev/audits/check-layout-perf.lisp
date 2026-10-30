@@ -1,7 +1,11 @@
 ;;; 审计：typeset 性能门禁（只抓数量级回退，不追精确毫秒）。
 ;;;
-;;; 阈值按 2026-10-30 本机数字的 10 倍量级给：首次 20k 行 146ms、改一行 18ms、
+;; 阈值按 2026-10-30 本机数字的 10 倍量级给：首次 20k 行 146ms、改一行 18ms、
 ;;; 5000 注解 11ms。复现历史回退（20k 行键入 2.7s、O(n²) 前缀量宽）会直接失败。
+;;;
+;;; 聊天那一节 2026-10-30 改成真的加载 eikonal.markdown 后实测 ~900ms（800 条 × 60 词
+;;; 中文 Markdown）：此前阈值 800ms 之所以一直绿，是因为没有 markdown 时退化路径把正文
+;;; 渲染成空串（bug 已修）。阈值按「~2 倍实测 + 留抖动」给 2000ms，回退到秒级仍会失败。
 ;;;
 ;;;   sbcl --non-interactive --load check-layout-perf.lisp
 (cl:in-package #:cl-user)
@@ -11,7 +15,9 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.typesetting" :silent t)
-  (ql:quickload "eikonal.clim.raster-image" :silent t))
+  (ql:quickload "eikonal.clim.raster-image" :silent t)
+  ;; 聊天那一节要真的走 Markdown 解析（否则退化路径只给纯文本，测的不是生产形状）。
+  (ql:quickload "eikonal.markdown" :silent t))
 
 (defun check-ms (label start limit)
   (let ((ms (* 1000.0 (/ (- (get-internal-real-time) start)
@@ -144,7 +150,7 @@
       (setf document (eikonal.chat:chat-session-document session))
       (eikonal.typesetting:layout-cache-clear)
       (eikonal.typesetting:typeset-document document metrics :width 860)
-      (check-ms "800 条聊天消息首次排版（CLIM 度量）" start 800))))
+      (check-ms "800 条聊天消息首次排版（CLIM 度量）" start 2000))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 7. 含行内公式（行内对象）的文档：作断点单元 + 改一条公式的增量排版

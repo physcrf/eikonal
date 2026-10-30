@@ -239,6 +239,7 @@
    ;; surface 的 C-x h / C-c C-w
    #:document-surface-select-all
    #:document-surface-copy-selection-or-node
+   #:document-surface-unit-range
    #:document-surface-click
    #:document-surface-link-at
    #:document-surface-position-at-pixel
