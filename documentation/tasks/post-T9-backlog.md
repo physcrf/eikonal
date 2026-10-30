@@ -61,9 +61,9 @@ T8 删完旧栈、T9b 合入后**先做这一波，不要立刻开新功能**。
 | C1 | **已完成**（2026-10-30）：`check-layout-perf` 8 项进 `make audit`；旧 `layout-bench` 删除 | 规划 §3.7；T1 bench | 已完成 |
 | C2 | **已完成**：冻结 fixture（`check-typesetting-parity`）+ 随机编辑 property（`typesetting/test/incremental.lisp` 的 `random-edits-match-fresh`）都在门禁里；旧实现不再参与对照 | 规划 §3.7 | 已完成 |
 | C3 | **已实测，暂不需要**：20k 行改一行 17ms（阈值 400ms），前缀和重建不是瓶颈；Fenwick 留到 10 万行级再评估 | tasks/README §7.3 | 已完成 |
-| C4 | **已完成**（2026-10-30）：`status.md` API v6/清单版本、规划头、`releases/0.2.0.md`（进行中）对齐 | tasks/README §8；T9a | 已完成 |
+| C4 | **已完成**（2026-10-30）：`status.md` API v6/清单版本、规划头、`releases/0.1.9.md`（进行中）对齐 | tasks/README §8；T9a | 已完成 |
 | C5 | **已完成**：剩余兼容层清单（聊天旧窗格、fundamental view/syntax、inline-object-metrics、命中框）写进 T8 文件 | T9a；D1 | 已完成 |
-| C6 | **已完成**：清单固定在 `releases/0.2.0.md` §3；`make packages` 2026-10-30 通过（删 `draw-document` 后六包仍可加载）；workspace/归档留到发布前 | tasks/README §5/§8 | 已完成 |
+| C6 | **已完成**：清单固定在 `releases/0.1.9.md` §3；`make packages` 2026-10-30 通过（删 `draw-document` 后六包仍可加载）；workspace/归档留到发布前 | tasks/README §5/§8 | 已完成 |
 
 ## 2. 编辑内核（P8.1）
 
@@ -133,7 +133,7 @@ T1–T9 完全不碰这条线；现状只有"懒解码 + FIFO(32) + 占位"。
 
 | 编号 | 缺口 | 来源 | 估计 |
 | --- | --- | --- | --- |
-| R1 | 0.2.0 版本号、tag、发布说明（各包清单仍标 0.1.0：六包之外还有 pdf/ebib/latex） | tasks/README §8；remaining-work §0 | 0.5 轮 |
+| R1 | **已完成**（2026-10-31）：六包 + pdf/ebib/latex + typesetting/主题清单统一 `0.1.9`，`releases/0.1.9.md` 发布说明 | tasks/README §8 | 已完成 |
 | R2 | 发布前四门禁 + 归档安装走一遍（无 CI，刻意） | tasks/README §5 | 0.5 轮 |
 
 ## 8. 建议顺序

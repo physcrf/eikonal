@@ -210,7 +210,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 [releases/0.1.0.md](releases/0.1.0.md)、[releases/0.1.1.md](releases/0.1.1.md)。
 
 2026-10-30 发布就绪复核：`make check` / `make audit`（80）/ `make packages` /
-`make workspace` / `./dev/build-package-archive.sh` 全部通过；0.2.0 只差版本号/标签
+`make workspace` / `./dev/build-package-archive.sh` 全部通过；0.1.9 只差版本号/标签
 与 T8 的两处旧栈删除。
 
 当前主线是 [document-first-plan.md](document-first-plan.md)：把编辑面全量迁到

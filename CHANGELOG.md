@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — 0.1.9 发布
+
+- 核心（typesetting、主题清单）与九包（markdown/math/image/link/smex/eikon/pdf/ebib/
+  latex）版本统一为 **0.1.9**；发布说明见
+  [documentation/releases/0.1.9.md](documentation/releases/0.1.9.md)。
+- 门禁：`make release-check`（check → audit 82 → packages → workspace → archive）
+  全部通过；dired、聊天 surface、图片页宽自适应、CJK 间距、最优断行/两端对齐
+  等本轮能力一并进入该版本。
+
 ## 2026-10-31 — dired：C-x C-f 打开目录
 
 - `open-path` 遇到目录转到 `open-dired`（dired 未加载时保留旧的目录锚点标签页）；

@@ -177,7 +177,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
   svg.lisp          ; 固有尺寸、rsvg-convert、SVG 缓存
   packages.lisp
   eikonal.image.asd ; 三个文件，serial t
-  eikonal-package.sexp ; version 0.2.0，描述加 SVG
+  eikonal-package.sexp ; version 0.1.9，描述加 SVG
 dev/audits/
   check-image-object.lisp   ; 扩格式矩阵/缓存/归一化
   check-image-svg.lisp      ; rsvg 存在才跑真实栅格化，否则测降级

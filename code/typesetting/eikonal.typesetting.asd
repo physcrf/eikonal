@@ -1,5 +1,5 @@
 (defsystem "eikonal.typesetting"
-  :version "0.1.0"
+  :version "0.1.9"
   :license "BSD"
   :description "文本排版内核：盒模型、度量、断行、布局与查询"
   :depends-on ("eikonal.document")

@@ -40,7 +40,7 @@
   (let ((record (eikonal.package:find-runtime-package name)))
     (check (format nil "内置包 ~a 被发现" name)
            (and record
-                (equal (eikonal.package:package-desc-version record) "0.1.0")
+                (equal (eikonal.package:package-desc-version record) "0.1.9")
                 ;; math 在 T9a 跟着盒协议升到 v6；image/markdown 仍是 v4。
                 (= (eikonal.package:package-desc-api-version record)
                    (if (string= name "math") 6 4))
