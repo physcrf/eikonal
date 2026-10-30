@@ -196,7 +196,7 @@ make typesetting-test              # 单独跑排版内核 83 项 fiveam
 - [CHANGELOG.md](CHANGELOG.md)：里程碑
 
 历史资料：[history/progress-log.md](documentation/history/progress-log.md)、
-[documentation/history/second-climacs-book/](documentation/archive/2026-10-document-migration.md)。
+[documentation/archive/2026-10-document-migration.md](documentation/archive/2026-10-document-migration.md)（含 Second Climacs 手册）。
 
 ## 许可
 

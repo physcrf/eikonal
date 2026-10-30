@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-10-29。
 
 > 2026-10-25。聊天模型、窗格、后端与按键。迁移设计稿归档在
-> [history/chat-transcript-design.md](archive/2026-10-document-migration.md)；状态见
+> [聊天视图迁移设计（归档）](archive/2026-10-document-migration.md)；状态见
 > [status.md](status.md)。
 
 ## 0. 一句话
@@ -138,7 +138,7 @@
 
 ## 9. 相关文档
 
-- [history/chat-transcript-design.md](archive/2026-10-document-migration.md)：迁移设计稿
+- [聊天视图迁移设计（归档）](archive/2026-10-document-migration.md)：迁移设计稿
 - [architecture.md](architecture.md)：聊天在整体架构中的位置
 - [status.md](status.md)：当前缺口
 - [../dev/audits/README.md](../dev/audits/README.md)：聊天相关审计
