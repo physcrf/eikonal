@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — K1b：公式编辑提交成节点事务
+
+- `with-formula-edit` 收尾走 `formula-commit-edit`：新对象替换文档节点（一次
+  document 事务）、旧对象表达式退回编辑前、编辑状态跟到新对象；
+- 模式没有 `:inline.object` 能力时捕获 `document-operation-not-allowed`，退回旧的
+  object-edit 闭包路径（不因换节点失败而让编辑失败）；
+- `check-formula-nodes` 33 项（新增 7 项：提交后文档/状态/旧对象/撤销、未改动不换节点、
+  能力退化分支）。
+
 ## 2026-10-30 — K1a：公式的只读节点树
 
 - `eikonal.math` 新增 `formula-nodes.lisp`：`formula-node` 包住现有公式对象，

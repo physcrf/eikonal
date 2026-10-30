@@ -153,10 +153,11 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
   text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
 - 直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
-- 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。K1a 与 K1b-1
-  已落地：只读 `formula-node` 树、文本位置 ↔ 子式路径、`formula-replace-in-document`
-  节点替换原语（`check-formula-nodes` 24 项，含 document undo/redo）。
-  命令层仍走 `document-object-edit` + 原子 item；K1b-2 才把命令切到节点事务。
+- 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。K1a、K1b-1、
+  K1b-2a 已落地：只读 `formula-node` 树、文本位置 ↔ 子式路径、节点替换原语、
+  `with-formula-edit` 提交换节点（`check-formula-nodes` 33 项）。
+  正文仍是原地重排（值式编辑在 K1b-2b），`document-object-edit` 仍是非 surface 与
+  无 `:inline.object` 模式的回落。
 - 公式修改已经作为 object edit 进 document 事务/撤销，但公式节点本身不变（普通缓冲区
   里仍是一个原子 item），不是节点写路径；跨行/块级布局也还是 Cluffer 行。这是“直接
   编辑”的下一层。

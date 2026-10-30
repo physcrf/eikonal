@@ -115,6 +115,23 @@ document
 `formula-edit-state-formula` 指向旧对象）与增量排版缓存（节点身份变了）两件事，
 这两件正是 K1b 剩余的主体工作。
 
+## 3.3 K1b-2a：命令提交 = 换节点 + 焦点跟到新对象（2026-10-30）
+
+`with-formula-edit` 的收尾从“note-object-edit 闭包”改成 `formula-commit-edit`：
+
+1. 用新表达式排一个新对象，`session-edit :insert-object` 替换文档里的节点（一次事务）；
+2. **旧对象的表达式退回 BEFORE** —— 否则撤销恢复的旧节点内容仍是编辑后的；
+3. 编辑状态的 `FORMULA` 指向新对象；路径与键入串不动（子式位置没变）；
+4. 模式没声明 `:INLINE.OBJECT`（纯文本等）时捕获 `DOCUMENT-OPERATION-NOT-ALLOWED`，
+   退回旧的 object-edit 路径 —— 换节点失败不能让编辑本身失败。
+
+正文（`retypeset-formula` + 值式编辑）仍是原地改对象；把 BODY 改成值式编辑是 K1b-2b。
+
+**已知边界**：文档级 undo/redo 之后，编辑状态还指着上一次提交的新对象，而文档里换成了
+旧对象；下一次编辑找不到节点范围会退回原地重排。真机上要由命令循环在 undo 后重建
+编辑状态（K1b-2b 一并处理）。**未覆盖**：真实 surface 里的 `api:current-document-session`
+解析没有自动审计，只有显式传 `:session` 的 headless 用例。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点
