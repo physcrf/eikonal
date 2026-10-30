@@ -569,6 +569,29 @@ geom: chat-slot=0 chat-rack=1600 editor-rack=1600
 - dispatch 分支必须容忍 `CHAT-INPUT-ACTIVE = NIL` 但 `PRESENT-WINDOW` 已指向输入框的
   启动态（`present-window` 或 `input-active` 取或）。
 
+## T8b-2c 诊断数据（2026-10-31，探针分支，未合入）
+
+在迁移分支上给 `CHECK-WINDOW-SWITCH` 的帮助段加打印后拿到：
+
+```text
+DBG before help: present=CHAT-INPUT input-active=T editor-visible=NIL help-full=NIL
+                 table=CHAT-INPUT-TABLE
+DBG place-full: chat-slot=1600 editor-rack=1039 help-doc-view=NIL
+DBG sync: width=1600 chat-vis=T ed-vis=T help-full=T => chat=0 sep=0 ed=1600
+DBG after help: present=CHAT-INPUT input-active=T editor-visible=T help-full=T help-buffer=NIL
+```
+
+- 同步算得对（`chat=0 ed=1600`），`聊天列槽宽 0` 这一项**通过**（slot=(0 0 0 1206)）；
+- 但编辑窗格实测仍是 `(13 0 1027 1206)`——`PLACE-WINDOWS` 的 help-full 分支按代码会
+  `(place rack window-width …)`，说明那一刻它没把 rack 摆到全宽，或**之后**又被一次
+  布局/重排改回旧宽；
+- `find-help-buffer` 为 NIL：帮助缓冲区没进 `FRAME:BUFFERS`（可能走的是 document 视图
+  或 `SHOW-BUFFER` 的 surface 分支），这条也要一起查。
+
+下一轮的第一个诊断点：在 `PLACE-WINDOWS` 的 help-full 分支里打印
+`(frame-help-full-window-p)`、`window-width`、摆完后的 rack/群组 region；并在 `settle`
+之后再打一次，看是谁把它改回去。**不要在没有这组数据前改帮助路径。**
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
