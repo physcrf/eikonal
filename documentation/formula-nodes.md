@@ -223,6 +223,17 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 `INLINE-OBJECT-TYPESET-BOX` 的返回值；core 的绘制/命中再按子盒递归。**在那之前，
 公式在版面上仍是一个整盒**（几何由 TeX 盒决定，行为与今天一致）。
 
+### 3.8 K1d：删掉「悄悄退回 object-edit」的回落（2026-10-31）
+
+`formula-commit-edit` 原来在 `:insert-object` 被模式拒绝时（模式没有
+`:inline.object`）静默退回 object-edit：就地改对象 + 闭包撤销。那条路**不进文档
+事务**，撤销与文档不一致，也绕过了能力边界。现在明确报错
+「这个模式不允许行内对象，公式结构编辑不可用」。
+
+- **没有 session** 的预览/测试路径不变（还是 object-edit + 本地撤销栈）；
+- 缺包（`:foreign`）对象本来就不能结构编辑，不受影响；
+- 验证：`eikonal.math` `make test` 639 项全过；eikonal `make check` 绿。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

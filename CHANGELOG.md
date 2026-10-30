@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — K1d：模式不支持行内对象时明确报错（eikonal.math `3d38046`）
+
+- `formula-commit-edit` 不再在 `:insert-object` 被拒时悄悄退回 object-edit；
+- 没有 session 的预览/测试路径不变；缺包对象不受影响；
+- 文档：formula-nodes.md §3.8、backlog、status 同步。
+
 ## 2026-10-30 — K1b-2c：结构编辑改成值式提交（eikonal.math `3e0b00f`）
 
 - 结构命令（replace / insert / delete / wrap / clear-cell / replace-content）用
