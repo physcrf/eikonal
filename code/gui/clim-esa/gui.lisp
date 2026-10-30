@@ -3,6 +3,7 @@
 ;;; 窗口分区用的 rack 子类也在这里（见下面 HRACK-PANE 的说明）。
 (cl:in-package #:eikonal.editor.base)
 
+
 ;;; 初始窗口大小。frame 的尺寸来自布局的首选尺寸，也就是各窗格首选尺寸之和，
 ;;; 所以真正决定开窗高度的是下面 :PANES 里 scroller 的高度。显示器是
 ;;; 8192x2304，这两个值都还有很大上调空间。
@@ -1122,14 +1123,19 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ((and (eikonal.editor.base::main-surface-current-pane frame)
             (eikonal.editor.base:document-surface-session
              (eikonal.editor.base::main-surface-current-pane frame)))
+       ;; surface 的 session 也有**模式**：帮助页要查 help-mode 那张表（q/链接/RET），
+       ;; 不能一律用可编辑表，否则 q 会被当成普通输入。
        (or (ignore-errors
              (eikonal.editor.base::document-editor-command-table-override frame))
-           (if (eikonal.editor.base:document-surface-editable-p
-                (eikonal.editor.base::main-surface-current-pane frame))
-               (eikonal.clim:find-command-table
-                'eikonal.editor.base::main-document-surface-table)
-               (eikonal.clim:find-command-table
-                'eikonal.editor.base::document-surface-table))))
+           (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
+                  (session (eikonal.editor.base:document-surface-session pane))
+                  (mode (and session (eikonal.base:session-mode session))))
+             (or (and mode (eikonal.base:mode-command-table mode))
+                 (if (eikonal.editor.base:document-surface-editable-p pane)
+                     (eikonal.clim:find-command-table
+                      'eikonal.editor.base::main-document-surface-table)
+                     (eikonal.clim:find-command-table
+                      'eikonal.editor.base::document-surface-table))))))
       ((frame-chat-transcript-active frame)
        ;; 焦点在输出面板上、但没有 surface（理论上不再发生）：退回当前窗格的表，
        ;; 至少不会把按键交给一张已经不存在的命令表。
