@@ -1,0 +1,132 @@
+;;; 聊天 surface 的刷新、焦点、锁与镜像（T8c-3③：旧自绘窗格删除后的唯一实现）。
+;;;
+;;; 原来这一层住在 CHAT-TRANSCRIPT-CARET.LISP 里，围着旧窗格转；现在只剩两条：
+;;;   * 把会话重新投影成 surface 的 session（CHAT-TRANSCRIPT-SURFACE-REFRESH）；
+;;;   * 焦点/滚动/锁这些和「哪块窗格」无关的杂事。
+;;; 旧窗格的方向键、命中、折叠几何随窗格一起删了，这里不再有那些入口。
+
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 锁与重画
+;;; ---------------------------------------------------------------------------
+
+(defun chat-pane-lock (frame)
+  "FRAME 的面板重画锁：每窗口一把，frame 造出来时就建好（见 GUI.LISP 的 frame 槽）。"
+  (frame-chat-pane-lock frame))
+
+(defmacro with-chat-pane-lock ((frame) &body body)
+  "在 FRAME 的面板锁下运行 BODY。
+
+对话区、状态行、问题选择框共用同一把不递归的锁；调用点只写语义。持锁时不要再调会拿
+同一把锁的刷新函数。"
+  `(eikonal.clim.sys:with-lock-held ((chat-pane-lock ,frame))
+     ,@body))
+
+(defvar *chat-pane-drawing* nil
+  "面板正在重画时绑成 T：避免重画路径里再触发一次状态行刷新。")
+
+(defparameter +chat-transcript-selection-ink+ (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
+  "选区底色：主题没有 `region' face 时的回落值。")
+
+(defun chat-transcript-selection-ink ()
+  "聊天选区底色：优先主题的 `region' face。"
+  (or (ignore-errors (theme:face-ink :region :background nil))
+      +chat-transcript-selection-ink+))
+
+;;; ---------------------------------------------------------------------------
+;;; 窗格
+;;; ---------------------------------------------------------------------------
+
+(defun chat-surface-pane (frame)
+  "FRAME 的聊天 surface 窗格（没有给 NIL）。"
+  (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame)))
+
+(defun chat-transcript-buffer-shown-p (frame)
+  "FRAME 的聊天转录区是否挂在窗口上。"
+  (let ((pane (chat-surface-pane frame)))
+    (and pane (eikonal.clim:sheet-grafted-p pane))))
+
+(defun chat-transcript-buffer-redraw (frame pane)
+  "重画聊天窗格；它还没挂到窗口上时（离屏测试 / 刚造出来）什么也不做。"
+  (when (and pane (eikonal.clim:sheet-grafted-p pane))
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+
+(defun chat-transcript-buffer-focus (frame)
+  "把焦点交给对话面板，返回 T。
+
+焦点沿用 `FRAME-CHAT-TRANSCRIPT-ACTIVE` 开关：GUI 的 FIND-APPLICABLE-COMMAND-TABLE
+看到它就把按键交给 `CHAT-SURFACE-TABLE`，输入框/编辑区的光标也会在这一帧重画时灭掉。"
+  (when (typep frame 'eikonal)
+    ;; 面板被 Escape 收起来时，先把聊天列放回来，否则焦点标记指向一块看不见的窗格。
+    (unless (frame-chat-visible-p frame)
+      (set-chat-visible frame t))
+    (setf (frame-chat-input-active frame) nil
+          (frame-chat-transcript-active frame) t)
+    (let ((pane (chat-surface-pane frame)))
+      (when pane
+        (document-surface-ensure-caret-visible pane)
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+      t)))
+
+(defun chat-transcript-scrolled-up-p (frame)
+  "读者是不是翻在旧消息上（不在最新一条）。"
+  (let ((pane (chat-surface-pane frame)))
+    (and pane (not (chat-transcript-surface-follow-p pane)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 刷新
+;;; ---------------------------------------------------------------------------
+
+(defun refresh-chat-transcript (frame &key follow)
+  "重画聊天 surface（并更新 `C-c C-t` 的纯文本镜像）。
+
+FOLLOW 为真时回到最新一条，并重新打开跟底。"
+  (setf (frame-chat-refresh-queued frame) nil)
+  (ignore-errors (maybe-enable-chat-transcript-surface frame))
+  (ignore-errors (update-chat-transcript-buffer frame))
+  (let ((pane (chat-surface-pane frame)))
+    (when pane
+      (when follow
+        (setf (chat-transcript-surface-follow-p pane) t))
+      (let ((*chat-pane-drawing* t))
+        (chat-transcript-surface-refresh frame))
+      (ignore-errors (refresh-ai-status-bar frame))))
+  frame)
+
+(defun refresh-chat-buffer-pane (frame &key follow)
+  "兼容旧名字：重画聊天 surface（FOLLOW 同 `REFRESH-CHAT-TRANSCRIPT`）。"
+  (refresh-chat-transcript frame :follow follow))
+
+(defun refresh-chat-transcript-live (frame)
+  "新内容到了：重画聊天 surface（跟底由调用方决定）。"
+  (refresh-chat-transcript frame))
+
+(defun append-chat-transcript-message (frame message)
+  "刚追加了一条消息：刷新并回到最新一条。"
+  (declare (ignore message))
+  (refresh-chat-transcript frame :follow t))
+
+(defun refresh-live-reasoning (frame)
+  "实时思考/回答变了：重画聊天 surface。"
+  (refresh-chat-transcript frame))
+
+;;; ---------------------------------------------------------------------------
+;;; 会话锚点（发送消息时用）
+;;; ---------------------------------------------------------------------------
+
+(defun buffer-anchor (buffer)
+  "BUFFER 这个标签页的 AI 锚点目录。
+
+有 filepath 就按它是目录还是文件算（目录对象挂它自己，文件对象按继承规则找最靠根的
+祖先会话）；没有 filepath 的临时缓冲区挂在进程当前目录下。"
+  (let ((object (buffer-object buffer)))
+    (if object
+        (eikonal.chat:chat-anchor-for-path (base:object-path object)
+                                           (base:object-kind object))
+        (uiop:ensure-directory-pathname (uiop:getcwd)))))
+
+(defun buffer-chat-session (buffer)
+  "BUFFER 这个标签页的那条会话：按它的锚点目录取（同一个锚点共享同一条对话）。"
+  (eikonal.chat:chat-session-for-anchor (buffer-anchor buffer)))

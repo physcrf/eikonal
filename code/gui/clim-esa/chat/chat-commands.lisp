@@ -22,12 +22,7 @@
   (let ((changed (not (eq (frame-chat-session frame) session))))
     (setf (frame-chat-session frame) session)
     (when changed
-      (reset-chat-input-history frame)
-      ;; 换了会话：视图与光标都重新落到新会话末尾。
-      (let ((pane (frame-chat-buffer-pane frame)))
-        (when pane
-          (setf (chat-transcript-buffer-view pane) nil
-                (chat-transcript-buffer-view-stamp pane) nil))))
+      (reset-chat-input-history frame))
     ;; 换了会话才重画：还是同一条会话时，面板上已经画着同一段对话，
     ;; SHOW-BUFFER 切到 `*chat-transcript*` 之类不该把整段几千条消息重放一遍
     ;; （实测 4000 条要 5.5 秒，C-c C-t 的时间大半花在这里）。
@@ -599,25 +594,20 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;;; *ABORT-HOOKS*）。编辑区和聊天面板的选区一起清。
 
 (defun chat-clear-selection (frame)
-  "清掉聊天面板的选区，返回真的清了没有。
+  "清掉聊天 surface 的选区与 mark，返回真的清了没有。
 
-document 的选区是 MARK/CARET（Shift+方向键拉出来的），消息级选区是 ANCHOR/POINT。
-**只清选区，不清 CARET** —— C-g 退出选区模式之后光标还要留在原处，接着按方向键就是
-普通移动（用户 2026-10-25 报的那条）。"
+**只清选区，不清光标** —— C-g 退出选区模式之后光标还要留在原处，接着按方向键就是
+普通移动。"
   (let ((pane (and (typep frame 'eikonal)
-                   (ignore-errors (frame-chat-buffer-pane frame)))))
-    (when pane
-      (let ((changed nil))
-        (when (or (chat-transcript-document-mark pane)
-                  (chat-transcript-document-anchor pane)
-                  (chat-transcript-document-point pane))
-          (setf (chat-transcript-document-mark pane) nil
-                (chat-transcript-document-anchor pane) nil
-                (chat-transcript-document-point pane) nil
-                changed t))
+                   (chat-surface-pane frame))))
+    (when (and pane (document-surface-session pane))
+      (let ((changed (or (document-surface-mark pane)
+                         (document-surface-selection pane))))
         (when changed
+          (setf (document-surface-mark pane) nil)
+          (document-surface-set-selection pane nil)
           (ignore-errors (chat-transcript-buffer-redraw frame pane)))
-        changed))))
+        (and changed t)))))
 
 (defun cancel-selection (&optional command-processor)
   "C-g：取消编辑区与聊天面板的选区。挂在 abort 钩子上。"

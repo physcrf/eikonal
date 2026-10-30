@@ -24,48 +24,38 @@
 ;;; pane 级：窗格槽复位
 ;;; ---------------------------------------------------------------------------
 
-(let ((transcript (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
-      (status (make-instance 'eikonal.editor.base::chat-status-pane)))
-  (setf (eikonal.editor.base::chat-transcript-buffer-view transcript) :stale
-        (eikonal.editor.base::chat-transcript-buffer-view-stamp transcript) :stamp
-        (eikonal.editor.base::chat-transcript-chunks transcript) '(:chunk)
-        (eikonal.editor.base::chat-status-send-region status) '(1 2)
+(let ((status (make-instance 'eikonal.editor.base::chat-status-pane)))
+  (setf (eikonal.editor.base::chat-status-send-region status) '(1 2)
         (eikonal.editor.base::chat-status-button-region status) '(3 4))
-  (eikonal.editor.base::chat-forget-pane transcript)
   (eikonal.editor.base::chat-forget-pane status)
-  (check "TRANSCRIPT 窗格：视图 / 指纹复位"
-         (and (null (eikonal.editor.base::chat-transcript-buffer-view transcript))
-              (null (eikonal.editor.base::chat-transcript-buffer-view-stamp transcript))))
-  (check "TRANSCRIPT 窗格：折行缓存复位"
-         (null (eikonal.editor.base::chat-transcript-chunks transcript)))
   (check "STATUS 窗格：两个按钮区间复位"
          (and (null (eikonal.editor.base::chat-status-send-region status))
               (null (eikonal.editor.base::chat-status-button-region status))))
   ;; 幂等：再调一次不报错。
   (check "重复清理不报错"
-         (progn (eikonal.editor.base::chat-forget-pane transcript)
-                (eikonal.editor.base::chat-forget-pane status)
-                t)))
+         (progn (eikonal.editor.base::chat-forget-pane status) t)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; frame 级：窗口关掉时连 frame 名下的表一起摘
 ;;; ---------------------------------------------------------------------------
 
 (let* ((frame (make-instance 'eikonal.editor.base::eikonal))
-       (transcript (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
+       (transcript (make-instance 'eikonal.editor.base::chat-transcript-surface-pane
+                                  :display-function
+                                  'eikonal.editor.base:document-surface-display))
        (status (make-instance 'eikonal.editor.base::chat-status-pane))
        (session (list :fake-session)))
-  (setf (eikonal.editor.base::frame-chat-buffer-pane frame) transcript
+  (setf (eikonal.editor.base::frame-chat-transcript-surface-pane frame) transcript
         (eikonal.editor.base::frame-chat-status frame) status
         (eikonal.editor.base::frame-chat-input frame) nil)
-  (setf (eikonal.editor.base::chat-transcript-buffer-view transcript) :stale
-        (eikonal.editor.base::frame-chat-refresh-queued frame) t
+  (setf (eikonal.editor.base::frame-chat-refresh-queued frame) t
         (eikonal.editor.base::frame-chat-live-reasoning-seen frame) :seen
         (gethash session eikonal.editor.base::*chat-session-frames*) frame
         eikonal.editor.base::*last-chat-frame* frame)
   (eikonal.editor.base::chat-forget-frame frame)
-  (check "FRAME 清理：窗格槽也复位"
-         (null (eikonal.editor.base::chat-transcript-buffer-view transcript)))
+  (check "FRAME 清理：surface 窗格不报错（幂等）"
+         (typep (eikonal.editor.base::frame-chat-transcript-surface-pane frame)
+                'eikonal.editor.base:document-surface-pane))
   (check "FRAME 清理：重画排队标记"
          (null (eikonal.editor.base::frame-chat-refresh-queued frame)))
   (check "FRAME 清理：面板锁仍在（frame 自己持有，不随聊天缓存丢）"

@@ -314,16 +314,10 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
 的注释）；回落的调用放在锁**外面**，不然同那把不递归的锁会自己等自己。"
   ;; 主聊天面板是 surface 时**没有**输出记录可局部重画：选择框是 document 末尾的
   ;; 临时节点（CHAT-QUESTION-CHOICE-NODES），换高亮就是换节点再重画整块 surface。
-  (when (and (typep frame 'eikonal)
-             (frame-chat-transcript-surface-active-p frame))
+  (when (typep frame 'eikonal)
     (return-from refresh-question-choice
       (chat-transcript-surface-refresh frame)))
-  (let* ((pane (frame-chat-buffer-pane frame))
-         (record (and pane (gethash pane *chat-question-choice-records*))))
-    (if (and pane record (eikonal.clim:sheet-grafted-p pane))
-        (with-chat-pane-lock (frame)
-          (eikonal.clim:redisplay record pane))
-        (refresh-chat-transcript frame))))
+  (refresh-chat-transcript frame))
 
 ;;; ---------------------------------------------------------------------------
 ;;; frame 线程上读一个答案（↑/↓/回车/Esc）

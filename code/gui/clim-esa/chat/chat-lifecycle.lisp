@@ -40,10 +40,6 @@
 
 (defun chat-forget-pane (pane)
   "把 PANE 名下的窗格缓存复位，返回 PANE。幂等；不是聊天窗格就原样返回。"
-  (when (typep pane 'chat-transcript-buffer-pane)
-    (setf (chat-transcript-buffer-view pane) nil
-          (chat-transcript-buffer-view-stamp pane) nil
-          (chat-transcript-chunks pane) nil))
   (when (typep pane 'chat-status-pane)
     (setf (chat-status-send-region pane) nil
           (chat-status-button-region pane) nil))
@@ -51,7 +47,7 @@
 
 (defun chat-forget-frame (frame)
   "FRAME 关掉时清掉它名下的聊天缓存，返回 FRAME。幂等。"
-  (chat-forget-pane (frame-chat-buffer-pane frame))
+  (chat-forget-pane (frame-chat-transcript-surface-pane frame))
   (chat-forget-pane (frame-chat-status frame))
   (chat-forget-pane (frame-chat-input frame))
   (setf (frame-chat-refresh-queued frame) nil
@@ -67,7 +63,7 @@
   ;; 按窗格索引的选择框记录：值是一条 updating-output 记录，记录里的显示闭包捕获了
   ;; SESSION；窗口关了还留在全局表里就是真泄漏。项渲染缓存同理（键里不含 frame，
   ;; 关窗时整表清掉最省心；下一次重画会重新生成本窗口需要的那些）。
-  (dolist (pane (list (frame-chat-buffer-pane frame)
+  (dolist (pane (list (frame-chat-transcript-surface-pane frame)
                       (frame-chat-status frame)
                       (frame-chat-input frame)))
     (when (and pane (boundp '*chat-question-choice-records*))

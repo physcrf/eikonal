@@ -73,14 +73,11 @@
                (:file "chat/chat-icons")
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
-               ;; 光标 / 选区 / 折叠 / 滚动 / 会话刷新：从 chat.lisp 按分节拆出，
-               ;; 见 chat-transcript-caret.lisp。
-               (:file "chat/chat-transcript-caret")
+               ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。
+               (:file "chat/chat-surface-support")
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
                (:file "chat/chat-render")
                ;; 缓冲区窗格的富文本视图：把对话排成带样式的行（Markdown、代码卡、
-               ;; 表格、用户气泡、折叠灰），见 chat-transcript-view.lisp
-               (:file "chat/chat-transcript-view")
                ;; 当前页面正文、读一行、输入框、历史与发送，见 chat-input.lisp
                (:file "chat/chat-input")
                ;; 底下那行状态（回合计时 / token 用量 / 回到底部），见 chat-status.lisp。

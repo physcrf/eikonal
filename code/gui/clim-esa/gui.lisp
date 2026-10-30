@@ -422,11 +422,8 @@ scroller，父级永远是 viewport。"
    ;; 逻辑全在 chat.lisp。
    (chat-session :accessor frame-chat-session :initform nil
                  :documentation "聊天面板正在显示的那个会话。")
-   ;; 唯一的对话窗格：只读的缓冲区视图，自己按页画（见 CHAT-TRANSCRIPT-VIEW.LISP）。
-   (chat-buffer-pane :accessor frame-chat-buffer-pane :initform nil)
+   ;; 唯一的对话窗格：只读 document surface（T8c-3③ 之后不再有旧自绘窗格）。
    (chat-buffer-scroller :accessor frame-chat-buffer-scroller :initform nil)
-   (chat-buffer-buffer :accessor frame-chat-buffer-buffer :initform nil)
-   ;; Phase G：主聊天面板的 document surface 桥（仍在旧窗格上方切换，未删除旧路径）。
    (chat-transcript-surface-pane :accessor frame-chat-transcript-surface-pane
                                  :initform nil)
    (chat-transcript-surface-session :accessor frame-chat-transcript-surface-session
@@ -829,7 +826,6 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
           for window = (ignore-errors (base:window view))
           unless (or (null window)
                      (eq window (frame-chat-input frame))
-                     (eq window (frame-chat-buffer-pane frame))
                      (eq window (frame-chat-transcript-surface-pane frame)))
             collect window)
     (frame-main-surface-extra-panes frame))
@@ -839,15 +835,12 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   ;; :FROM-END T 保留**第一次**出现，标签顺序因此是稳定的——默认保留最后一次，
   ;; 于是每切一次缓冲区，那个标签就跳到最前面（浏览器不这样）。
   ;;
-  ;; **输入框与缓冲区窗格那两块要排掉**：它们都是面板的一部分（挂视图时 ATTACH-VIEW
-  ;; 会把它们推进 BASE:VIEWS，而那张表就是标签表），不是标签页、没有对象、也不该被存盘。
-  ;; 缓冲区窗格用的是自己的 `*chat-transcript-pane*`，与 `C-c C-t` 导出的
-  ;; `*chat-transcript*` 分开 —— 后者是用户要的普通缓冲区，仍然照常出现在标签里。
+  ;; **输入框那块要排掉**：它是面板的一部分（挂视图时 ATTACH-VIEW 会把它推进
+  ;; BASE:VIEWS，而那张表就是标签表），不是标签页、没有对象、也不该被存盘。
   (remove-duplicates (loop for view in (base:views frame)
                            for analyzer = (base:analyzer view)
                            for buffer = (base:buffer analyzer)
-                           unless (or (eq buffer (frame-chat-input-buffer frame))
-                                      (eq buffer (frame-chat-buffer-buffer frame)))
+                           unless (eq buffer (frame-chat-input-buffer frame))
                              collect buffer)
                      :test #'eq :from-end t))
 

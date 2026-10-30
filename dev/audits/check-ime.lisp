@@ -14,7 +14,7 @@
   ((text :initarg :text :initform "" :reader fake-ime-text)
    (caret :initarg :caret :initform 0 :reader fake-ime-caret)))
 
-(defclass fake-ime-pane (eikonal.editor.base::chat-transcript-buffer-pane) ())
+(defclass fake-ime-pane (eikonal.editor.base:text-pane) ())
 
 (defvar *fake-ime-port* nil)
 
@@ -33,7 +33,7 @@
     (check "组合态从 port 读到绘制层" (equal text "ni"))
     (check "组合态的光标位置是输入法的位置" (= caret 2))))
 
-(let ((pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane)))
+(let ((pane (make-instance 'eikonal.editor.base:text-pane)))
   (let ((events (eikonal.clim.sdl2::translate-text-input pane "你好" 0 10 20)))
     (check "committed text 逐字翻成 key-press"
            (equal (mapcar #'eikonal.clim:keyboard-event-character events)

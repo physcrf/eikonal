@@ -417,6 +417,31 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 审计：`check-isearch` 16/0（含「空输入框 C-s 搜历史」「C-r 反向」「重复 C-s 下一个」
 「Esc 恢复」）。旧窗格类与两个实现文件现在**完全没有人创建/使用**，下一步直接删。
 
+## T8c-3 第③步：删旧窗格（2026-10-30，已完成）
+
+**删掉的文件**：`chat-transcript-view.lisp`（1462 行）+ `chat-transcript-caret.lisp`
+（1242 行）—— 共 **约 2704 行**，连同 asd 组件。
+
+**新增** `chat/chat-surface-support.lisp`（约 180 行）：旧文件里仍被外部使用的那层
+（刷新、焦点、面板锁、选区墨色、纯文本镜像的入口、会话锚点）改成 surface 唯一实现：
+
+- `refresh-chat-transcript` / `refresh-chat-buffer-pane`（旧名兼容）→ 重投影 surface；
+- `chat-transcript-buffer-focus` / `-shown-p` / `-redraw` → surface 窗格；
+- `with-chat-pane-lock` / `chat-pane-lock` / `*chat-pane-drawing*`；
+- `chat-transcript-selection-ink`（`region` face）、`buffer-anchor`、
+  `buffer-chat-session`。
+
+**同时删掉的**：旧窗格类 `chat-transcript-buffer-pane`（约 150 行槽与尺寸方法）、
+`install-chat-transcript-buffer-pane`、frame 槽 `chat-buffer-pane` / `chat-buffer-buffer`、
+`chat-forget-pane` 里的旧窗格缓存分支、`chat-clear-selection` 的旧选区分支、
+命令表/缓冲区表里对旧窗格的过滤。
+
+**审计**：`check-ime`（假 IME 窗格改用 `text-pane`）、`check-chat-frame-cleanup`
+（去掉旧窗格缓存断言，改验 surface 窗格幂等）、`check-chat-surface`（改成断言旧窗格的
+槽与类都不存在）。`check-chat-transcript-pane` 已是 surface 版。
+
+净删约 **2500 行**。`make check` 通过。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

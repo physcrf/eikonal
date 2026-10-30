@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8c-3③：删掉聊天旧自绘窗格（约 2704 行）
+
+- 删 `chat-transcript-view.lisp` + `chat-transcript-caret.lisp`（约 2704 行）与 asd 组件；
+- 新增 `chat/chat-surface-support.lisp`：刷新/焦点/面板锁/选区墨色/镜像入口/会话锚点
+  的 surface 唯一实现；
+- 删旧窗格类、`install-chat-transcript-buffer-pane`、frame 槽
+  `chat-buffer-pane`/`chat-buffer-buffer` 及其过滤与缓存分支；
+- 审计跟进：`check-ime` 改用 `text-pane`、`check-chat-frame-cleanup` 去掉旧窗格断言、
+  `check-chat-surface` 断言旧窗格的槽/类不存在。
+
 ## 2026-10-30 — T8c-3③：聊天 isearch 迁到 surface
 
 - `isearch-history-document` 在聊天 surface 的摊平文本上搜索：命中落成光标 + 选区，

@@ -42,13 +42,15 @@
            (eikonal.editor.base::maybe-enable-chat-transcript-surface frame))
          (sleep 0.3)
          (let* ((surface (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
-                (old (eikonal.editor.base::frame-chat-buffer-pane frame))
                 (scroller (eikonal.editor.base::frame-chat-buffer-scroller frame)))
            (check "surface 已激活"
                   (eikonal.editor.base::frame-chat-transcript-surface-active-p frame))
-           ;; T8c-3③：旧自绘窗格不再被创建，转录区从第一帧就是 surface。
-           (check "转录区从第一帧就是 surface（没有旧自绘窗格）"
-                  (null old))
+           ;; T8c-3③：旧自绘窗格连同它的槽/类一起删了，转录区从第一帧就是 surface。
+           (check "转录区从第一帧就是 surface（旧窗格的槽已删）"
+                  (and (null (fboundp 'eikonal.editor.base::frame-chat-buffer-pane))
+                       (null (find-class
+                              'eikonal.editor.base::chat-transcript-buffer-pane
+                              nil))))
            (check "surface 在同一个 scroller 子树里"
                   (and surface
                        (let ((parent (ignore-errors
