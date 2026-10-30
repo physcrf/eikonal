@@ -1157,7 +1157,6 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
 值是 (FRAME CHAT-VISIBLE EDITOR-VISIBLE CHAT-INPUT-ACTIVE TRANSCRIPT-ACTIVE)。
 帮助页占满整个窗口；关掉它时按这个恢复原来的聊天/编辑分栏和焦点。")
 
-
 (defvar *pending-help-quit* nil
   "q 关帮助时暂存 (FRAME . HELP-BUFFER)，交给 timer 先还原布局再关缓冲区。
 
@@ -1192,7 +1191,7 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
           ;; 藏聊天列会把编辑区放到全宽；编辑区本来藏着也一样显出来。
           (set-chat-visible frame nil)
           (set-editor-visible frame t)))
-    (schedule-help-layout-watch frame)))
+    ))
 
 (defun help-restore-focus (state)
   "只还原聊天焦点标记，不重画。
@@ -1350,6 +1349,10 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
         ;; 要把它记进布局状态，q 之后才能回到原来那个输入框。
         (help-enter-full-window frame buffer))
     (help-present-buffer buffer)
+    ;; 观察定时器**要等展示完成之后再挂**：enter-full 里挂的话，50ms 后它会和
+    ;; SHOW-BUFFER 换 session 撞上，那一刻帮助缓冲区还没登记进 FRAME:BUFFERS，
+    ;; 于是它判定「帮助已关」并把整幅布局还原掉（T8d 的 full 被重置就是这么来的）。
+    (schedule-help-layout-watch frame)
     buffer))
 
 (defmacro with-help-errors ((&key (label "帮助出错")) &body body)

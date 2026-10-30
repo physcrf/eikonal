@@ -117,7 +117,12 @@ BASE:VIEWS 就是「缓冲区表」（实际存的是 view）——于是同一�
   (when (and buffer frame)
     (setf (frame-buffer-history frame)
           (note-buffer-in-history buffer (frame-buffer-history frame)
-                                  (frame-chat-input-buffer frame))))
+                                  (frame-chat-input-buffer frame)))
+    ;; T8d：主窗格没有视图之后，标签表不能只从 VIEW 表推导，这里登记显示过的缓冲区。
+    (unless (or (eq buffer (frame-chat-input-buffer frame))
+                (member buffer (frame-buffer-order frame) :test #'eq))
+      (setf (frame-buffer-order frame)
+            (append (frame-buffer-order frame) (list buffer)))))
   buffer)
 
 (defun choose-other-buffer (current buffers history)
@@ -262,7 +267,11 @@ remaining，最后一个真缓冲区就会被关掉（实测：关完之后缓�
   ;; 关掉的那块从「最近用过」里也摘掉：历史里留着已经不在的缓冲区只是让 OTHER-BUFFER
   ;; 多绕一次弯（它本来也会跳过不在的），但早摘早干净。
   (setf (frame-buffer-history frame)
-        (remove buffer (frame-buffer-history frame) :test #'eq))
+        (remove buffer (frame-buffer-history frame) :test #'eq)
+        ;; T8d：显示过的缓冲区表也要摘掉——否则帮助页关掉后
+        ;; FIND-HELP-BUFFER 仍能找到它，帮助布局的观察器就不肯还原。
+        (frame-buffer-order frame)
+        (remove buffer (frame-buffer-order frame) :test #'eq))
   (let* ((views (base:views frame))
          (buffer-of (lambda (view) (base:buffer (base:analyzer view))))
          (input-buffer (frame-chat-input-buffer frame))

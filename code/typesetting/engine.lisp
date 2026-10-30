@@ -540,7 +540,9 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
       (dolist (box boxes)
         (setf (box-x box) x)
         (incf x (box-width box))))
-    (when (and justify-width gaps (> justify-width natural))
+    ;; gaps 是**数**：0 在 CL 里是真值，光 `gaps` 挡不住除零（没有空白的行会
+    ;; 崩在 (/ SLACK 0)）。
+    (when (and justify-width (plusp gaps) (> justify-width natural))
       (let ((per (/ (- justify-width natural) gaps)))
         (loop with gap = 0
               for box in boxes

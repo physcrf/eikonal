@@ -396,6 +396,15 @@ X 空出左边的聊天面板）。"
              ;; 只设 rack 自己的大小；位置留给它的父按槽位摆。
              (setf (eikonal.clim:sheet-region rack)
                    (eikonal.clim:make-rectangle* 0 0 width height))
+             ;; 分组里直接装着 surface（T8d：不再套 scroller）时，CLIM 不会替它定尺寸，
+             ;; 这里按分组的大小把它铺满。
+             (unless (rack-of-groups-p rack)
+               (dolist (child (eikonal.clim:sheet-children rack))
+                 (when (typep child 'document-surface-pane)
+                   (setf (eikonal.clim:sheet-region child)
+                         (eikonal.clim:make-rectangle* 0 0 width height)
+                         (eikonal.clim:sheet-transformation child)
+                         (eikonal.clim:make-translation-transformation 0 0)))))
              (when (rack-of-groups-p rack)
                (let* ((children (eikonal.clim:sheet-children rack))
                       (n (length children))
@@ -827,8 +836,10 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
     (unless (eq window primary)
       (setf (frame-main-surface-pane frame) window
             (frame-main-surface-session frame)
-            (document-surface-session window)
-            (base:window view) window)
+            (document-surface-session window))
+      ;; 主 surface 现在没有语法视图（T8d）；有视图时才记窗口。
+      (when view
+        (setf (base:window view) window))
       (let ((group (ignore-errors (window-group-of frame primary))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))
@@ -837,7 +848,17 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
                 (eikonal.clim:sheet-disown-child parent group))))))
       (setf (frame-main-surface-extra-panes frame)
             (remove window (frame-main-surface-extra-panes frame) :test #'eq)))
-    (dolist (other (copy-list (frame-main-surface-extra-panes frame)))
+    ;; 要摘的是**除 WINDOW 之外的所有窗格**：只按 extra-panes 摘的话，旧主 surface
+    ;; 在被提升之后可能既不在 extra 里、又还挂在分栏树上（实测 C-M-1 后仍是两块）。
+    (let ((removed (remove window (copy-list (frame:windows frame)) :test #'eq)))
+      ;; 挂在被摘窗格上的语法视图也要摘掉：WINDOWS 会从 VIEW 表里把它们再列出来
+      ;; （实测 C-M-1 之后仍能看到旧主 surface）。
+      (setf (base:views frame)
+            (remove-if (lambda (view)
+                         (member (ignore-errors (base:window view))
+                                 removed :test #'eq))
+                       (base:views frame))))
+    (dolist (other (remove window (copy-list (frame:windows frame)) :test #'eq))
       (let ((group (ignore-errors (window-group-of frame other))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))

@@ -604,10 +604,13 @@
                            (eikonal.editor.base:document-surface-session pane))))
         (check "帮助 document session 是只读的"
                (and session (eikonal.base:session-read-only-p session)))
-        (check "帮助 document session 用只读 mode"
+        ;; 帮助页现在是「只读 session + 缓冲区自己的 help-mode」：help-mode 的
+        ;; HELP-TABLE 才提供 q / RET / 链接。只读性看 session 的 read-only 标志。
+        (check "帮助 document session 只读且用 help-mode"
                (and session
+                    (eikonal.base:session-read-only-p session)
                     (eq (eikonal.base:session-mode session)
-                        (eikonal.base:find-mode "read-only-document-mode"))))
+                        (eikonal.base:find-mode "help-mode"))))
         (check "帮助 document frame 用 help-document-table"
                (eq (eikonal.clim:frame-command-table window)
                    'eikonal.editor.base::help-document-table))

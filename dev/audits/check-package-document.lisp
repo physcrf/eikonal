@@ -43,9 +43,17 @@
                                (eikonal.base:session-document session))))
            (check "包列表 session 是只读"
                   (eikonal.base:session-read-only-p session))
-           (check "包列表 mode 是 read-only-document-mode"
-                  (eq (eikonal.base:session-mode session)
-                      (eikonal.base:find-mode "read-only-document-mode")))
+           ;; T8d：只读 session 现在用**缓冲区自己的模式**（这样 help/q 一类的模式按键
+           ;; 才生效）；只读性看 session 标志，模式允许 package-mode 或只读模式。
+           (check "包列表 session 用只读模式（缓冲区自己的模式）"
+                  (or (eq (eikonal.base:session-mode session)
+                          (eikonal.base:find-mode "read-only-document-mode"))
+                      (eq (eikonal.base:session-mode session)
+                          (eikonal.base:find-mode "package-menu-mode")))
+                  (format nil "mode=~s~%"
+                          (ignore-errors
+                            (eikonal.base:mode-name
+                             (eikonal.base:session-mode session)))))
            (check "包列表 frame 用 package-document-table"
                   (eq (eikonal.clim:frame-command-table frame)
                       'eikonal.editor.base::package-document-table))

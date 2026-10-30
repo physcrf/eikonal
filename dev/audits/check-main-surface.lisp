@@ -248,8 +248,13 @@
          (let* ((window (eikonal.editor.base::editor-window frame))
                 (buffer (eikonal.editor.base::window-buffer window))
                 (old-table (eikonal.clim:frame-command-table frame)))
-           (check "主 frame 初始窗格是 text-pane"
-                  (typep window 'eikonal.editor.base:text-pane))
+           ;; T8d：主窗格从创建起就是 document surface（不再有 text-pane + 视图）。
+           (check "主 frame 初始窗格是 document surface"
+                  (typep window 'eikonal.editor.base:document-surface-pane))
+           (check "初始 session 可编辑且显示同一块缓冲区"
+                  (and (eikonal.editor.base:document-surface-editable-p window)
+                       (eq (eikonal.editor.base:document-surface-document window)
+                           buffer)))
            (eikonal.text.editing:insert-items
             (eikonal.text.editing:point buffer) "hello main")
            (eikonal.editor.base:set-buffer-mode
@@ -280,7 +285,12 @@
                                (eikonal.editor.base:document-surface-session surface))))
                (let ((primary (eikonal.editor.base:document-surface-session surface))
                      (extra (eikonal.editor.base:document-surface-session second)))
+                 ;; T8d：主窗格开局就是 surface，光标在 surface 的 view state 里；
+                 ;; 上面只动了 cluffer 的 point，这里把主 surface 的光标也摆到列 5。
                  (setf (eikonal.base:view-state-caret
+                        (eikonal.base:session-view-state primary))
+                       (eikonal.document:make-document-position 0 5)
+                       (eikonal.base:view-state-caret
                         (eikonal.base:session-view-state extra))
                        (eikonal.document:make-document-position 0 0))
                  (check "surface 分窗光标各自独立"
@@ -484,7 +494,12 @@
                       (eq (eikonal.editor.base::frame-main-surface-pane frame)
                           second))
                (check "C-M-1 后只剩一块窗格"
-                      (= (length (eikonal.esclados.frame:windows frame)) 1))
+                      (= (length (eikonal.esclados.frame:windows frame)) 1)
+                      (format nil "~s views=~s extras=~s main=~s"
+                              (eikonal.esclados.frame:windows frame)
+                              (eikonal.base:views frame)
+                              (eikonal.editor.base::frame-main-surface-extra-panes frame)
+                              (eikonal.editor.base::frame-main-surface-pane frame)))
                (eikonal.editor.base::return-main-document-surface frame)
                (check "提升后的 surface 能回 line view"
                       (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
@@ -547,12 +562,15 @@
                               (eikonal.base:session-document line-session))
                              (format nil "from file~%")))
              ;; 从源码缓冲区切回 surface：应恢复原 buffer。
-             (let ((session (eikonal.editor.base::open-main-document-surface frame)))
-               (check "从 line view 能切回 surface" (not (null session)))
-               (when session
-                 (check "切回的是可编辑 session、同一个缓冲区"
-                        (and (not (eikonal.base:session-read-only-p session))
-                             (eq (eikonal.base:session-document session) source))))))))
+             (let ((pane (eikonal.editor.base::open-main-document-surface frame)))
+               (check "从 line view 能切回 surface"
+                      (typep pane 'eikonal.editor.base:document-surface-pane))
+               (when pane
+                 (let ((session (eikonal.editor.base:document-surface-session pane)))
+                   (check "切回的是可编辑 session、同一个缓冲区"
+                          (and (not (eikonal.base:session-read-only-p session))
+                               (eq (eikonal.base:session-document session)
+                                   source)))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (eikonal.clim.sys:destroy-process process))
@@ -650,11 +668,11 @@
                            (eq (eikonal.base:session-document second-session)
                                (eikonal.base:session-document session))))))
            (let ((document (eikonal.base:session-document session)))
-             (check ".eikon 主窗格保住缺包占位对象"
-                    (eq (eikonal.document:document-object-kind
-                         (eikonal.document:node-object
-                          (eikonal.document:document-node-at document 2)))
-                        :foreign))
+             (let ((node (eikonal.document:document-node-at document 2)))
+               (let ((object (eikonal.document:node-object node)))
+                 (check ".eikon 主窗格保住缺包占位对象"
+                        (eq (eikonal.document:document-object-kind object)
+                            :foreign))))
              (eikonal.base:session-edit
               session :insert-text
               :range (eikonal.document:make-document-range
@@ -685,12 +703,16 @@
                                    (eikonal.document:document-plain-text
                                     (eikonal.base:session-document line-session)))))
                ;; 再从 line view 切回同一棵树。
-               (let ((again (eikonal.editor.base::open-main-document-surface frame)))
+               (let* ((again (eikonal.editor.base::open-main-document-surface frame))
+                      (again-session
+                        (and (typep again 'eikonal.editor.base:document-surface-pane)
+                             (eikonal.editor.base:document-surface-session again))))
                  (check ".eikon 从 line view 能切回 surface"
-                        (not (null again)))
+                        (typep again 'eikonal.editor.base:document-surface-pane))
                  (check ".eikon 切回的是同一棵 tree document"
-                        (and again
-                             (eq (eikonal.base:session-document again) document)))
+                        (and again-session
+                             (eq (eikonal.base:session-document again-session)
+                                 document)))
                  (eikonal.editor.base::return-main-document-surface frame))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)

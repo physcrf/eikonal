@@ -76,6 +76,30 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
 只读会话与可编辑会话共用这个类；`DOCUMENT-SURFACE-EDITABLE-P` 决定命令表，
 `SESSION-EDIT` 决定实际能不能写。"))
 
+(defmethod eikonal.clim:compose-space ((pane document-surface-pane)
+                                        &key width height)
+  "surface 的尺寸跟着 viewport，而不是按输出历史长高（T8d：主窗格也用它）。"
+  (multiple-value-bind (current-width current-height)
+      (eikonal.clim:bounding-rectangle-size pane)
+    (let* ((width (or width
+                      (and (realp current-width) (plusp current-width)
+                           (< current-width 1000000) current-width)
+                      eikonal.editor.base::*editor-pane-width*))
+           (height (or height
+                       (and (realp current-height) (plusp current-height)
+                            (< current-height 1000000) current-height)
+                       eikonal.editor.base::*editor-scroll-height*)))
+      (eikonal.clim:make-space-requirement
+       ;; MIN 给 0：编辑区收起时分组宽就是 0（最小 1 会把 rack 撑成 1 像素，
+       ;; 「编辑区 rack 宽 0」这条不变量就破了）。
+       :width width :min-width 0 :max-width width
+       :height height :min-height 0 :max-height height))))
+
+(defmethod eikonal.clim:resize-sheet ((pane document-surface-pane) width height)
+  "surface 的 region 钉在 (0,0)-(WIDTH,HEIGHT)。"
+  (setf (eikonal.clim:sheet-region pane)
+        (eikonal.clim:make-rectangle* 0 0 width height)))
+
 (defgeneric document-surface-pane-of-frame (frame)
   (:documentation "FRAME 里显示 document 的窗格；非 document frame 返回 NIL。"))
 
@@ -823,7 +847,10 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.clim:define-command-table document-surface-table
-  :inherit-from nil)
+  ;; 全局表挂在**这一层**：下面的表（document-editor、chat-surface-table 等）常写
+  ;; `(document-surface-table global-table)`，而这套 CLIM 的 :INHERIT-FROM 实际只认
+  ;; 第一个设计符——把 global 串进链里，前缀键（C-x、C-c …）才找得到。
+  :inherit-from (global-table))
 
 (defun document-surface-open-link-at-point (&optional (pane (document-surface-current-pane)))
   "打开 PANE 光标处的链接/对象；没有 pane 或没有链接给 NIL。"
