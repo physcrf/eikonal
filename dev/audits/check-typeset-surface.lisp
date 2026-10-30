@@ -259,18 +259,31 @@
                 (lines (eikonal.typesetting:layout-lines layout))
                 (width (or (eikonal.editor.base::document-surface-wrap-width pane)
                            800)))
-           (check "surface 支持 :optimal + 两端对齐"
-                  (and (plusp (length lines))
-                       (loop for index below (1- (length lines))
-                             for line = (aref lines index)
-                             always
-                             (< (abs (- (loop for box
-                                              in (eikonal.typesetting:line-box-boxes line)
-                                              maximize
-                                              (+ (eikonal.typesetting:box-x box)
-                                                 (eikonal.typesetting:box-width box)))
-                                        width))
-                                1.0))))))
+           ;; 两端对齐只对**有空白**的行成立：单个长词的行没有可拉开的间隙，
+           ;; 引擎（正确地）保持自然宽，不再除零。
+           (flet ((whitespace-box-p (box)
+                    (let ((string (ignore-errors
+                                    (eikonal.typesetting:text-box-string box))))
+                      (and string
+                           (plusp (length string))
+                           (every (lambda (char)
+                                    (member char '(#\Space #\Tab)))
+                                  string)))))
+             (check "surface 支持 :optimal + 两端对齐"
+                    (and (plusp (length lines))
+                         (loop for index below (1- (length lines))
+                               for line = (aref lines index)
+                               for boxes = (eikonal.typesetting:line-box-boxes line)
+                               for justified-p = (some #'whitespace-box-p boxes)
+                               always
+                               (if justified-p
+                                   (< (abs (- (loop for box in boxes
+                                                    maximize
+                                                    (+ (eikonal.typesetting:box-x box)
+                                                       (eikonal.typesetting:box-width box)))
+                                              width))
+                                      1.0)
+                                   t)))))))
     (close-frame frame)
     (sleep 0.3)))
 

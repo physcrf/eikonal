@@ -494,7 +494,12 @@
                       (eq (eikonal.editor.base::frame-main-surface-pane frame)
                           second))
                (check "C-M-1 后只剩一块窗格"
-                      (= (length (eikonal.esclados.frame:windows frame)) 1))
+                      (= (length (eikonal.esclados.frame:windows frame)) 1)
+                      (format nil "~s views=~s extras=~s main=~s"
+                              (eikonal.esclados.frame:windows frame)
+                              (eikonal.base:views frame)
+                              (eikonal.editor.base::frame-main-surface-extra-panes frame)
+                              (eikonal.editor.base::frame-main-surface-pane frame)))
                (eikonal.editor.base::return-main-document-surface frame)
                (check "提升后的 surface 能回 line view"
                       (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
@@ -663,11 +668,11 @@
                            (eq (eikonal.base:session-document second-session)
                                (eikonal.base:session-document session))))))
            (let ((document (eikonal.base:session-document session)))
-             (check ".eikon 主窗格保住缺包占位对象"
-                    (eq (eikonal.document:document-object-kind
-                         (eikonal.document:node-object
-                          (eikonal.document:document-node-at document 2)))
-                        :foreign))
+             (let ((node (eikonal.document:document-node-at document 2)))
+               (let ((object (eikonal.document:node-object node)))
+                 (check ".eikon 主窗格保住缺包占位对象"
+                        (eq (eikonal.document:document-object-kind object)
+                            :foreign))))
              (eikonal.base:session-edit
               session :insert-text
               :range (eikonal.document:make-document-range
@@ -698,12 +703,16 @@
                                    (eikonal.document:document-plain-text
                                     (eikonal.base:session-document line-session)))))
                ;; 再从 line view 切回同一棵树。
-               (let ((again (eikonal.editor.base::open-main-document-surface frame)))
+               (let* ((again (eikonal.editor.base::open-main-document-surface frame))
+                      (again-session
+                        (and (typep again 'eikonal.editor.base:document-surface-pane)
+                             (eikonal.editor.base:document-surface-session again))))
                  (check ".eikon 从 line view 能切回 surface"
-                        (not (null again)))
+                        (typep again 'eikonal.editor.base:document-surface-pane))
                  (check ".eikon 切回的是同一棵 tree document"
-                        (and again
-                             (eq (eikonal.base:session-document again) document)))
+                        (and again-session
+                             (eq (eikonal.base:session-document again-session)
+                                 document)))
                  (eikonal.editor.base::return-main-document-surface frame))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)

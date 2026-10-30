@@ -195,7 +195,24 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 
 (defun install-main-document-surface (frame window session
                                       &key fallback-buffer tree-document)
-  "把 WINDOW 换成显示 SESSION 的 document-surface-pane；返回 surface。"
+  "把 WINDOW 换成显示 SESSION 的 document-surface-pane；返回 surface。
+
+T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是它），这时只换 session。"
+  (when (typep window 'document-surface-pane)
+    (setf (document-surface-session window) session
+          (frame-main-surface-pane frame) window
+          (frame-main-surface-session frame) session
+          (frame-main-surface-old-window frame) nil
+          (frame-main-surface-old-command-table frame)
+          (eikonal.clim:frame-command-table frame)
+          (frame-main-surface-view frame) nil
+          (frame-main-surface-auto-p frame) t
+          (frame-main-surface-fallback-buffer frame) fallback-buffer
+          (frame-main-surface-tree-document frame) tree-document
+          (frame-main-surface-line-view-p frame) nil
+          (frame-main-surface-original-session frame) nil)
+    (eikonal.clim:redisplay-frame-pane frame window :force-p t)
+    (return-from install-main-document-surface window))
   (let* ((scroller (eikonal.clim:sheet-parent window))
          (view (eikonal.view (eikonal.clim:stream-default-view window))))
     (unless (and scroller view)
@@ -320,7 +337,9 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
          (frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
              (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
-             (typep (editor-window frame) 'text-pane))
+             ;; T8d：主编区现在从开窗起就是 document surface；tree 文档直接装进它。
+             (typep (editor-window frame)
+                    '(or text-pane document-surface-pane)))
         (let* ((document (base:tree-document-load path))
                (session (base:make-document-session
                          document

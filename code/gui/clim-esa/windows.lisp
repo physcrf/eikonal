@@ -848,7 +848,17 @@ y 跟着变）。原来这里是「摘掉 OLD、再 adopt NEW」✗ —— 换�
                 (eikonal.clim:sheet-disown-child parent group))))))
       (setf (frame-main-surface-extra-panes frame)
             (remove window (frame-main-surface-extra-panes frame) :test #'eq)))
-    (dolist (other (copy-list (frame-main-surface-extra-panes frame)))
+    ;; 要摘的是**除 WINDOW 之外的所有窗格**：只按 extra-panes 摘的话，旧主 surface
+    ;; 在被提升之后可能既不在 extra 里、又还挂在分栏树上（实测 C-M-1 后仍是两块）。
+    (let ((removed (remove window (copy-list (frame:windows frame)) :test #'eq)))
+      ;; 挂在被摘窗格上的语法视图也要摘掉：WINDOWS 会从 VIEW 表里把它们再列出来
+      ;; （实测 C-M-1 之后仍能看到旧主 surface）。
+      (setf (base:views frame)
+            (remove-if (lambda (view)
+                         (member (ignore-errors (base:window view))
+                                 removed :test #'eq))
+                       (base:views frame))))
+    (dolist (other (remove window (copy-list (frame:windows frame)) :test #'eq))
       (let ((group (ignore-errors (window-group-of frame other))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))
