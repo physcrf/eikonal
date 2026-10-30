@@ -40,9 +40,8 @@
   ((%prefix :initform () :accessor line-prefix)
    (%suffix :initform () :accessor line-suffix)
    (%time-stamp :initform nil :accessor time-stamp)
-   ;; BUFFER-CHANGE-GENERATION as of the last SCAVENGE.  A whole-buffer rewrite
-   ;; bumps the buffer's generation without touching per-line timestamps, so a
-   ;; difference here means "throw the cache away and rebuild".
+   ;; 上次 SCAVENGE 时的 BUFFER-CHANGE-GENERATION。整缓冲区重写会抬高这一代、
+   ;; 却不动每行的时间戳，所以这里对不上就意味着「缓存作废、从头重建」。
    (%generation :initform nil :accessor generation)))
 
 (defgeneric push-to-prefix (analyzer entry)
@@ -86,18 +85,15 @@
     (loop until (>= (list-size prefix) line-number)
           do (suffix-to-prefix analyzer))))
 
-;;; The update protocol reports lines that are modified, created or synced.  It
-;;; does not report a line that disappears at the end of the buffer: when the
-;;; last line is joined away cluffer ends the traversal in the :MODIFY state
-;;; (no final SYNC), and CREATE never prunes.  The ENTRY of that line therefore
-;;; stays in SUFFIX forever, PREFIX + SUFFIX overcounts the buffer, and the view
-;;; draws the stale line again (measured: 3 lines, join the last one, buffer 2
-;;; but cache 3).
+;;; 更新协议报告被改、被建、被同步的行，但**不报告**从缓冲区末尾消失的那一行：
+;;; 最后一行被并掉时 Cluffer 在 :MODIFY 状态就结束了遍历（没有收尾的 SYNC），
+;;; CREATE 也从不清扫。那一行的 ENTRY 于是永远留在 SUFFIX 里，PREFIX + SUFFIX 比
+;;; 缓冲区多算一行，view 把陈旧的行又画一遍（实测：3 行，并掉最后一行，缓冲区 2
+;;; 行而缓存 3 行）。
 ;;;
-;;; The invariant is that PREFIX covers lines [0, P) and SUFFIX covers
-;;; [P, BUFFER-LINE-COUNT).  PREFIX is ordered highest line first and SUFFIX
-;;; lowest line first, so the stale entries - which are always the highest line
-;;; numbers - are at the FRONT of PREFIX and the TAIL of SUFFIX.
+;;; 不变量是：PREFIX 覆盖 [0, P)，SUFFIX 覆盖 [P, 行数)。PREFIX 高位在前、SUFFIX
+;;; 低位在前，所以陈旧的条目（总是行号最高的那些）在 PREFIX 的**头**和 SUFFIX 的
+;;; **尾**。
 (defun trim-cache-to-buffer (analyzer buffer)
   "Drop the entries of lines BUFFER no longer has, restoring PREFIX/SUFFIX."
   (let* ((buffer-line-count (eikonal.cluffer:line-count buffer))
@@ -105,16 +101,13 @@
          (suffix (line-suffix analyzer))
          (prefix-length (list-size prefix))
          (kept-prefix (min prefix-length buffer-line-count))
-         ;; SUFFIX need not be full: the cache may have scanned only the
-         ;; leading part (e.g. the buffer was replaced wholesale between two
-         ;; SCAVENGEs and an intervening redisplay only saw the old first 99
-         ;; lines). Taking SUBSEQ from "how many lines the buffer is short"
-         ;; would run past the end; clamp by SUFFIX's own length first.
+         ;; SUFFIX 不一定完整：缓存可能只扫过前面一段（两次 SCAVENGE 之间缓冲区被
+         ;; 整体换掉，而中间那次重画只看到旧的前 99 行）。直接按「缓冲区短了多少行」
+         ;; 去取 SUBSEQ 会越界，所以先按 SUFFIX 自己的长度夹一下。
          (kept-suffix (min (max 0 (- buffer-line-count kept-prefix))
                            (length suffix))))
-    ;; Keep the KEPT-PREFIX lowest lines of PREFIX (its tail), and relabel them
-    ;; so that LIST-SIZE is again the entry's position from the top of the
-    ;; buffer - ADJUST-PREFIX-AND-SUFFIX compares that number with a line index.
+    ;; 留下 PREFIX 里最低的 KEPT-PREFIX 行（它的尾巴），并重编号，让 LIST-SIZE
+    ;; 重新等于该条目在缓冲区里的行号 —— ADJUST-PREFIX-AND-SUFFIX 拿它和行下标比。
     (let ((new-prefix (if (zerop kept-prefix)
                           nil
                           (nthcdr (- prefix-length kept-prefix) prefix))))
@@ -122,9 +115,8 @@
             for n from kept-prefix downto 1
             do (setf (list-size entry) n))
       (setf (line-prefix analyzer) new-prefix))
-    ;; Keep the KEPT-SUFFIX lowest lines of SUFFIX (its front).  A suffix entry's
-    ;; LIST-SIZE is the count of the suffix as of the push that added it, so the
-    ;; front entry carries the total count - LINE-COUNT reads exactly that slot.
+    ;; 留下 SUFFIX 里最低的 KEPT-SUFFIX 行（它的头部）。SUFFIX 条目的 LIST-SIZE
+    ;; 是它入列时那段列表的长度，所以头部条目正好带着总数 —— 行数就是读那个槽。
     (let ((new-suffix (if (or (null suffix) (zerop kept-suffix))
                           nil
                           (subseq suffix 0 kept-suffix))))
@@ -148,8 +140,7 @@
   analyzer)
 
 (defun scavenge (analyzer buffer &optional (retry-p t))
-  ;; A direct whole-buffer writer (the chat transcript mirror) does not go
-  ;; through the per-line timestamps; the generation tells us to start over.
+  ;; 整缓冲区直写（聊天转录的镜像缓冲区）不走每行时间戳；那一代对不上就从头来。
   (unless (eql (generation analyzer) (base:buffer-change-generation buffer))
     (reset-cache analyzer)
     (setf (generation analyzer) (base:buffer-change-generation buffer)))
@@ -185,11 +176,9 @@
                                 (time-stamp analyzer)
                                 #'sync #'skip #'modify #'create))
           (trim-cache-to-buffer analyzer buffer)
-          ;; UPDATE reports only the changes it saw; if the buffer was replaced
-          ;; wholesale while the cache was still midway (the last redisplay
-          ;; only scanned up to line 99), the two no longer line up. When they
-          ;; don't, start over: resetting the time stamp to NIL makes UPDATE
-          ;; treat every line as a CREATE.
+          ;; UPDATE 只报告它看见的改动；如果缓存还停在半途时缓冲区被整体换掉
+          ;; （上一次重画只扫到第 99 行），两边就对不上了。对不上就重来：把时间戳
+          ;; 清成 NIL，UPDATE 会把每一行都当成 CREATE。
           (when (and retry-p
                      (/= (cache-line-count analyzer)
                          (eikonal.cluffer:line-count buffer)))

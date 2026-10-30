@@ -69,6 +69,23 @@
 - 过程消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折叠：思考、工具调用、工具结果折；
   助手正文、用户消息、模型提问、报错/打断/系统消息不折。
 
+### 3.2 模型提问的选择框
+
+模型通过 `ask_user_question` 提问时，问题卡片（题干、细节、选项）本身就是会话里的
+一条 `:QUESTION` 消息，任何视图都看得见；额外要画的是**选择框**——当前高亮在哪一行、
+多选打了哪几个勾。
+
+- **主聊天面板是 document surface 时**：`CHAT-QUESTION-CHOICE-NODES`
+  （`questions.lisp`）把 `QUESTION-CHOICE-ROWS` 的每一行做成 `text-run` +
+  `line-break`，作为 `EXTRA-NODES` 接在 `CHAT-SESSION-DOCUMENT` 末尾。这些节点不进
+  会话、不进消息缓存；答完 `CHOICE` 清掉，下一次重画框就消失。
+  `REFRESH-QUESTION-CHOICE` 在 surface 模式下直接重建 surface，不做输出记录的局部重画。
+- **旧自绘窗格**（T8 待删）：仍然按输出记录画（`CHAT-DRAW-QUESTION-CHOICE`），挪高亮
+  只重画那一条 `UPDATING-OUTPUT`。
+
+按键都在 frame 线程上从标准输入窗格读（`READ-QUESTION-CHOICE`）：`↑`/`↓` 移动、
+空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。
+
 ## 4. 输入框与状态行
 
 - 输入框是一块真文本窗格（不是迷你缓冲）：点它或 `C-M-R` 进入，光标/退格/移动/

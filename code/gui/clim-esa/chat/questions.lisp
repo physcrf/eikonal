@@ -255,6 +255,31 @@
 CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因此只是「下一次整段重画之前」
 的临时值 —— 真要用它之前都先看窗格还在不在（SHEET-GRAFTED-P）。")
 
+(defun chat-question-choice-nodes (frame)
+  "把这一问的选择框做成 document 节点，接在主聊天 surface 的对话末尾。
+
+旧的自绘窗格按输出记录画框（CHAT-DRAW-QUESTION-CHOICE）；surface 是 document，所以
+把 QUESTION-CHOICE-ROWS 的每一行做成 text-run + line-break。这些节点不写进会话：
+答完 CHOICE 清掉，下一次重画就只剩消息。
+
+为什么要有它：模型提问时，问题卡片（含选项）本来就是会话里的一条消息，surface 看得见；
+看不见的是**高亮在哪一行** —— 方向键在改状态，屏幕上却没有任何变化。"
+  (let* ((pending (and (typep frame 'eikonal) (frame-user-question frame)))
+         (choice (and pending (pending-question-choice pending))))
+    (when choice
+      (append
+       (list (eikonal.document:make-line-break))
+       (loop for (text kind highlighted) in (question-choice-rows choice)
+             for first = t then nil
+             append (append (unless first
+                              (list (eikonal.document:make-line-break)))
+                            (list (eikonal.document:make-text-run
+                                   text
+                                   :attributes
+                                   (when (or (eq kind :title) highlighted)
+                                     '(:bold t))))))
+       (list (eikonal.document:make-line-break))))))
+
 (defun chat-draw-question-choice (pane pending)
   "把 PENDING 那一问的选择框画在面板最后面（高亮那一行蓝字加粗）。
 
@@ -287,6 +312,12 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
 记录。没有记录（框还没画过）、窗格没了或没挂上时回落到整段重画 —— 那几种时候本来就该
 从头画一遍。锁与 REFRESH-CHAT-TRANSCRIPT 共用同一把，免得和别处的整段重放撞上（见那里
 的注释）；回落的调用放在锁**外面**，不然同那把不递归的锁会自己等自己。"
+  ;; 主聊天面板是 surface 时**没有**输出记录可局部重画：选择框是 document 末尾的
+  ;; 临时节点（CHAT-QUESTION-CHOICE-NODES），换高亮就是换节点再重画整块 surface。
+  (when (and (typep frame 'eikonal)
+             (frame-chat-transcript-surface-active-p frame))
+    (return-from refresh-question-choice
+      (chat-transcript-surface-refresh frame)))
   (let* ((pane (frame-chat-buffer-pane frame))
          (record (and pane (gethash pane *chat-question-choice-records*))))
     (if (and pane record (eikonal.clim:sheet-grafted-p pane))

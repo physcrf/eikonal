@@ -272,6 +272,8 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 ;; 模型问人时那个选择框画在 QUESTIONS.LISP 里（提问那一圈的逻辑都在那儿），这里也先说
 ;; 一声：CHAT.LISP 排在它前面编（见 eikonal.editor.asd 的 :serial t），可显示函数要调它。
 (declaim (ftype (function (t t) t) chat-draw-question-choice))
+;; 选择框的 document 节点（surface 用）在 QUESTIONS.LISP 里，本文件排在它前面。
+(declaim (ftype (function (t) t) chat-question-choice-nodes))
 
 ;; 你的消息要**自己折行**才能保住右沿（见下面「你发的消息」那一节），折行器与实时思考框
 ;; 共用、定义在本文件靠后那一节。先声明一下，读的人不必往下翻才知道有这个函数。
@@ -362,8 +364,11 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
         (eikonal.clim:make-rectangle* 0 0 width height)))
 
 (defun chat-transcript-surface-document (frame)
+  "主聊天 surface 要显示的 document：会话消息 + 这一问的选择框（临时节点）。"
   (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
-    (and session (eikonal.chat:chat-session-document session))))
+    (and session (eikonal.chat:chat-session-document
+                  session
+                  :extra-nodes (chat-question-choice-nodes frame)))))
 
 (defun make-chat-transcript-surface-session (frame)
   "聊天会话 -> 主聊天 surface 的只读 session；没有会话给 NIL。"

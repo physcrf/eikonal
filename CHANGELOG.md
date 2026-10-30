@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — 聊天：模型提问的选择框进 surface
+
+- `chat-session-document` 新增 `:extra-nodes`（不写进会话的临时节点）；
+- 主聊天 surface 把当前这一问的选择框（`▸` 高亮、多选打勾、「自己写…」）做成
+  document 节点接在对话末尾；surface 模式下换高亮直接重建 surface；
+- 审计：`check-chat-surface` 增加 5 项（框出现、选项齐全、高亮跟随、答完收起），
+  11 项全过；
+- 这是删旧聊天窗格（T8c）前补的最后一个可见缺口：此前 surface 下方向键改状态，
+  屏幕上没有任何反馈。
+
 ## 2026-10-30 — 0.2.0 起步：T8 表迁移与行缓存并入 base
 
 - T8a：`fundamental-table` 从 `eikonal.editor.fundamental-view` 移到

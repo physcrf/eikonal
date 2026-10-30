@@ -66,6 +66,41 @@
                       (and after
                            (search "second message"
                                    (eikonal.document:document-plain-text after))))))))
+         ;; 模型提问：问题卡片本来就是会话里的一条消息，surface 看得见；这一节验的是
+         ;; 「高亮在哪一行」—— 旧的自绘窗格按输出记录画框，surface 要把它接成 document
+         ;; 末尾的临时节点（见 CHAT-QUESTION-CHOICE-NODES）。
+         (let* ((question '(:question "吃什么？" :header "午饭"
+                            :options #((:label "面") (:label "饭") (:label "随便"))))
+                (pending (eikonal.editor.base::%make-pending-question
+                          (list :questions (vector question))))
+                (choice (eikonal.editor.base::%make-question-choice
+                         question '("面" "饭" "随便")))
+                (document-text
+                  (lambda ()
+                    (let ((document
+                            (eikonal.editor.base::chat-transcript-surface-document
+                             frame)))
+                      (and document
+                           (eikonal.document:document-plain-text document))))))
+           (setf (eikonal.editor.base::pending-question-choice pending) choice
+                 (eikonal.editor.base::frame-user-question frame) pending)
+           (let ((text (funcall document-text)))
+             (check "提问时 surface document 里有选择框"
+                    (and text (search "▸ 1. 面" text))
+                    text)
+             (check "选项都在框里"
+                    (and text (search "2. 饭" text) (search "3. 随便" text)))
+             (check "「自己写…」那一行也在"
+                    (and text (search "自己写…" text))))
+           (eikonal.editor.base::question-choice-move choice 1)
+           (let ((text (funcall document-text)))
+             (check "高亮跟着挪到第二行"
+                    (and text (search "▸ 2. 饭" text))
+                    text))
+           (setf (eikonal.editor.base::pending-question-choice pending) nil)
+           (let ((text (funcall document-text)))
+             (check "答完框就收掉（document 里不再有 ▸）"
+                    (and text (not (search "▸" text))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

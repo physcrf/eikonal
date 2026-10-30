@@ -259,8 +259,12 @@ The image package is optional, so lookup is runtime-only; without it just call T
         (progv (list symbol) (list directory) (funcall thunk))
         (funcall thunk))))
 
-(defun chat-session-document (session)
+(defun chat-session-document (session &key extra-nodes)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
+
+EXTRA-NODES 直接接在末尾（不写进会话、不进消息缓存）：主聊天 surface 用它把「模型
+正在问人」的选择框画出来 —— 那一块是临时界面，答完就该消失（见 CHAT.LISP 的
+CHAT-QUESTION-CHOICE-NODES）。
 
 每次调用都从会话现取消息（不缓存），所以 document 窗口按 g 重画时看到的总是最新的
 对话。会话正在流式生成时，live-reasoning / live-answer 各追加一条带 :LIVE T 的
@@ -277,4 +281,5 @@ message-node（思考在前、回答在后）；它们不写进会话的消息�
                         (list (live-message-node reasoning :reasoning)))
                       (when (and answer (plusp (length answer)))
                         (list (live-message-node answer :text))))))
-       (eikonal.document:make-simple-document :nodes (append messages live-nodes))))))
+       (eikonal.document:make-simple-document
+        :nodes (append messages live-nodes extra-nodes))))))
