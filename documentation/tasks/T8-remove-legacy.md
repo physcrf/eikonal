@@ -357,6 +357,19 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 `document-surface` 提供通用实现（按 document 纯文本判定，`document-surface-table` 绑定），
 聊天 surface、帮助窗口、document 窗口共用；`check-document-surface` 68 项。
 
+## T8c-3 第①步：旧窗格审计改写成 surface 版（2026-10-30，已完成）
+
+`dev/audits/check-chat-transcript-pane.lisp`：**732 行 / 81 项 → 约 170 行 / 15 项**。
+
+- 保留的：窗格几何（compose-space 跟 viewport、region 原点钉 (0,0)、不带尺寸重算不缩水）、
+  跟底开关、只读 session 与 `read-only-document-mode`、摊平投影与 `:MESSAGE` 属性、
+  字符级左右移动、跨节点选区与复制、以及「块投影仍在（文档窗口用）」；
+- 删掉的：全部旧自绘窗格专属项（行版面、命中盒、折叠行哨兵、光标方块、反白字符…）；
+  这些行为已经不存在于新路径，删窗格时它们会一起消失；
+- 改写后**不需要窗口**（不 graft 窗格），跑一次约 2 秒，不再有启动时序的偶发挂起。
+
+旧窗格因此可以进入第②步（删命令/绑定）与第③步（删文件与桥）。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

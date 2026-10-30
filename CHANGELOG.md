@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8c-3①：旧聊天窗格审计改写成 surface 版
+
+- `check-chat-transcript-pane`：732 行 / 81 项 → 约 170 行 / 15 项；只保留在新路径上仍
+  成立的行为（窗格几何、跟底、只读 session、摊平投影、字符级光标/选区/复制），
+  旧自绘窗格专属断言随窗格一起删；
+- 改写后不需要窗口，跑一次约 2 秒。
+
 ## 2026-10-30 — surface 的行/词/段移动（C-a / C-e / C-左 / C-右 / C-上 / C-下）
 
 - `document-surface` 新增通用移动：行首行尾、逐词、逐段；按 document 纯文本判定，
