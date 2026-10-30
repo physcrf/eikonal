@@ -536,6 +536,15 @@ frame 槽 `main-surface-original-buffer` 也删（它只剩一个自己赋给自
    `(EIKONAL.VIEW (STREAM-DEFAULT-VIEW PANE))` 那条（surface 没有视图，会
    NO-APPLICABLE-METHOD）。
 
+## T8b-2c 回退的更正（2026-10-30 晚）
+
+上一段说的回退（`cc081b3`）其实**没生效**：`git checkout HEAD -- <files>` 把当时 HEAD
+（就是 `e2930a2`）的版本又写了回来，tree 里仍是 surface 输入框。真正回退在 `312f744`：
+四个文件取回 `2ffab83` 的版本（text-pane + fundamental 视图），`check-isearch` 也取回旧版。
+
+回退后全量门禁恢复：`make check` 绿、`make audit` **CHECK-ALL-OK**（82 条）、
+`check-isearch` 16/0、`check-window-switch` 45/0。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格

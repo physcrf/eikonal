@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — 真正回退 T8b-2c，门禁恢复
+
+- `cc081b3` 的回退没有生效（`git checkout HEAD --` 把 T8b-2c 版本写了回来）；`312f744`
+  从 `2ffab83` 取回 `chat.lisp`/`chat-input.lisp`/`chat-commands.lisp`/`gui.lisp` 与
+  `check-isearch`，聊天输入框回到 text-pane + fundamental 视图；
+- 移除已删除的 `check-chat-input` 注册；
+- 回退后：`make check` 绿；`make audit` **CHECK-ALL-OK**；`check-isearch` 16/0；
+  `check-window-switch` 45/0。
+
 ## 2026-10-30 — T8b-2c：聊天输入框改成可编辑 document surface
 
 - 输入框不再是 text-pane + fundamental 视图：`chat-input-pane` 改为
