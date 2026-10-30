@@ -29,8 +29,8 @@
               (frame-chat-input frame))
          (frame-chat-input frame))
         ((and (frame-chat-transcript-active frame)
-              (frame-chat-buffer-pane frame))
-         (frame-chat-buffer-pane frame))
+              (frame-chat-transcript-surface-pane frame))
+         (frame-chat-transcript-surface-pane frame))
         (t (frame:present-window frame))))
 
 (defun isearch-control-key-p (raw char)
@@ -355,73 +355,77 @@
             when (search query text :test #'char-equal)
               do (return index)))))
 
+(defun %isearch-chat-document (frame)
+  "聊天 surface 的 (values pane document)；没有 surface/session 给 NIL。"
+  (let* ((pane (and (typep frame 'eikonal)
+                    (frame-chat-transcript-surface-pane frame)))
+         (session (and pane (document-surface-session pane))))
+    (when session
+      (values pane (eikonal.base:session-document session)))))
+
+(defun %isearch-chat-message-node-index (document message-index)
+  "摊平投影里 MESSAGE-INDEX 那条消息的第一个节点下标。"
+  (loop for index below (eikonal.document:document-node-count document)
+        when (eql (eikonal.chat:chat-flat-node-message
+                   (eikonal.document:document-node-at document index))
+                  message-index)
+          return index))
+
 (defun isearch-history-document-show (frame pane index query)
-  "Select message INDEX; highlight QUERY inside its text boxes when possible."
-  (setf (chat-transcript-document-point pane) index
-        (chat-transcript-document-anchor pane) nil
-        (chat-transcript-document-follow-p pane) nil)
-  (let ((box (find index (chat-transcript-document-boxes pane) :key #'first))
-        (match
-          (loop for box in (chat-transcript-document-text-boxes pane)
-                when (and (= (first box) index)
-                          (not (chat-document-box-fold-p box)))
-                  do (let ((position (search query (nth 8 box)
-                                             :test #'char-equal)))
-                       (when position
-                         (return (cons box position)))))))
-    (if match
-        (destructuring-bind (box . position) match
-          (setf (chat-transcript-document-mark pane)
-                (cons (first box) (+ (second box) position))
-                (chat-transcript-document-caret pane)
-                (cons (first box) (+ (second box) position (length query)))
-                (chat-transcript-document-caret-line pane) (nth 7 box)))
-        (progn
-          (setf (chat-transcript-document-mark pane) nil
-                (chat-transcript-document-caret pane) nil
-                (chat-transcript-document-caret-line pane) nil)))
-    (when box
-      (setf (chat-transcript-document-scroll pane)
-            (max 0 (- (fourth box) 40)))))
-  (when (eikonal.clim:sheet-grafted-p pane)
-    (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-  index)
+  "把光标放到消息 INDEX 里 QUERY 的第一处并选中；找不到就定位到消息开头。
+
+surface 上是字符级位置：消息起点由节点下标换算成整篇纯文本偏移，命中直接落成
+光标 + 选区（不再像旧窗格那样去查输出记录的盒子）。"
+  (let* ((document (eikonal.base:session-document (document-surface-session pane)))
+         (node-index (%isearch-chat-message-node-index document index))
+         (message-start (and node-index
+                             (document-surface-flat-position
+                              document (eikonal.document:make-document-position
+                                        node-index 0))))
+         (text (eikonal.document:document-plain-text document))
+         (match (and message-start
+                     (search query text :start2 message-start
+                                    :test #'char-equal)))
+         (start (or match message-start 0)))
+    (setf (chat-transcript-surface-follow-p pane) nil)
+    (let ((from (document-surface-position-from-flat document start))
+          (to (document-surface-position-from-flat
+               document (+ start (if match (length query) 0)))))
+      (document-surface-set-caret pane from)
+      (if match
+          (document-surface-set-selection
+           pane (eikonal.document:make-document-range from to))
+          (document-surface-set-selection pane nil))
+      (document-surface-ensure-caret-visible pane))
+    (when (eikonal.clim:sheet-grafted-p pane)
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+    index))
 
 (defun isearch-history-document (frame direction)
   "Incremental search over message texts; selection/scroll show the hit."
-  (let* ((pane (and (typep frame 'eikonal) (frame-chat-buffer-pane frame)))
-         (session (and (typep frame 'eikonal) (frame-chat-session frame)))
-         (messages (and session (eikonal.chat:chat-session-messages session))))
-    (unless (and pane messages (plusp (length messages)))
-      (eikonal.clim:beep)
-      (return-from isearch-history-document nil))
-    ;; 确保 document 已经画过一次，text boxes 可用于高亮命中。
-    (when (eikonal.clim:sheet-grafted-p pane)
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-    (let* ((count (length messages))
-           (original-point (chat-transcript-document-point pane))
-           (original-anchor (chat-transcript-document-anchor pane))
-           (original-scroll (chat-transcript-document-scroll pane))
-           (original-follow (chat-transcript-document-follow-p pane))
-           (original-mark (chat-transcript-document-mark pane))
-           (original-caret (chat-transcript-document-caret pane))
-           (original-caret-line (chat-transcript-document-caret-line pane))
-           (origin (cond (original-point original-point)
-                         ((eq direction :backward) (1- count))
-                         (t 0)))
-           (query "")
-           (current-index nil))
-      (flet ((isearch-abort ()
-               (setf (chat-transcript-document-point pane) original-point
-                     (chat-transcript-document-anchor pane) original-anchor
-                     (chat-transcript-document-scroll pane) original-scroll
-                     (chat-transcript-document-follow-p pane) original-follow
-                     (chat-transcript-document-mark pane) original-mark
-                     (chat-transcript-document-caret pane) original-caret
-                     (chat-transcript-document-caret-line pane) original-caret-line)
-               (when (eikonal.clim:sheet-grafted-p pane)
-                 (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-               (mini:display-message "Quit")))
+  (multiple-value-bind (pane document) (%isearch-chat-document frame)
+    (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+           (messages (and session (eikonal.chat:chat-session-messages session))))
+      (unless (and pane document messages (plusp (length messages)))
+        (eikonal.clim:beep)
+        (return-from isearch-history-document nil))
+      (let* ((count (length messages))
+             (original-caret (document-surface-caret pane))
+             (original-selection (document-surface-selection pane))
+             (origin (or (multiple-value-bind (message role)
+                             (eikonal.chat:chat-flat-message-at-position
+                              document original-caret)
+                           (declare (ignore role))
+                           message)
+                         (if (eq direction :backward) (1- count) 0)))
+             (query "")
+             (current-index nil))
+        (flet ((isearch-abort ()
+                 (document-surface-set-caret pane original-caret)
+                 (document-surface-set-selection pane original-selection)
+                 (when (eikonal.clim:sheet-grafted-p pane)
+                   (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+                 (mini:display-message "Quit")))
         (mini:display-message "I-search~:[ forward~; backward~]: "
                               (eq direction :backward))
         (handler-case
@@ -487,7 +491,7 @@
                    (eikonal.clim:beep)))))
           (eikonal.clim:abort-gesture ()
             (isearch-abort)
-            nil))))))
+            nil)))))))
 
 (defun isearch-history (frame direction)
   "在 FRAME 的对话历史里做一次增量搜索（document 视图）。"

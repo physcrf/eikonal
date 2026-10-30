@@ -4,6 +4,20 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-30 — T8c-3③：聊天 isearch 迁到 surface
+
+- `isearch-history-document` 在聊天 surface 的摊平文本上搜索：命中落成光标 + 选区，
+  取消恢复原光标/选区；不再依赖旧窗格的输出记录盒子；
+- `isearch-pane` 在面板焦点下返回 surface；
+- `check-isearch` 16/0（历史搜索四条断言全过）。
+
+## 2026-10-30 — T8c-3③前奏：聊天转录区从第一帧就是 surface
+
+- `install-chat-transcript-pane`：surface 窗格 + 裁剪 scroller 从创建 frame 起就装好，
+  没有会话时是空白占位；
+- `enable-chat-transcript-surface` 不再做「摘旧窗格、塞 surface」的窗格手术；
+- `check-chat-surface` 的旧窗格断言改成「没有旧自绘窗格」。
+
 ## 2026-10-30 — T8c-3②：删旧聊天窗格的命令与键绑定
 
 - 删 `chat-transcript-table` 与全部 `com-chat-transcript-*` 命令/绑定（约 240 行）；

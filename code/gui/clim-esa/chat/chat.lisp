@@ -406,30 +406,59 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
   (let ((document (chat-transcript-surface-document frame)))
     (and document (make-read-only-session document))))
 
-(defun make-chat-transcript-surface (frame)
-  "造（或复用）主聊天面板的只读 surface，并把光标放到末尾。"
-  (let* ((document (chat-transcript-surface-document frame))
+(defun make-chat-transcript-surface-pane (frame)
+  "造（或复用）主聊天面板的 surface 窗格；**不需要会话**（会话出现前它就是空白占位）。"
+  (or (frame-chat-transcript-surface-pane frame)
+      (let ((pane (eikonal.clim:make-pane
+                   'chat-transcript-surface-pane
+                   :display-function 'document-surface-display
+                   ;; 宽度必须给具体值：+FILL+ 放进 SCROLLING 会变成 1e18。
+                   :width *window-width*
+                   :max-width *window-width*
+                   :min-width *window-width*
+                   :height *chat-scroll-height*
+                   :max-height *chat-scroll-height*
+                   :min-height *chat-scroll-height*)))
+        (setf (frame-chat-transcript-surface-pane frame) pane)
+        pane)))
+
+(defun install-chat-transcript-pane (frame)
+  "给 FRAME 造唯一的聊天转录区：surface 窗格 + 裁剪用 scroller，返回 scroller。
+
+旧的自绘窗格（CHAT-TRANSCRIPT-BUFFER-PANE）已经不再创建：surface 从第一帧就是转录区，
+没有会话时显示空白（占位），有会话后由 MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE 接上。"
+  (or (frame-chat-buffer-scroller frame)
+      (let* ((pane (make-chat-transcript-surface-pane frame))
+             (scroller (eikonal.clim:scrolling
+                           (:height *chat-scroll-height* :scroll-bar nil)
+                         pane)))
+        (setf (frame-chat-buffer-scroller frame) scroller)
+        scroller)))
+
+(defun attach-chat-transcript-session (frame)
+  "把当前会话接到聊天 surface 上（没会话就只清掉 session）；返回 pane 或 NIL。
+
+会话存在时把 surface 标记成 active（命令表/焦点按它选），光标放末尾并跟底。"
+  (let* ((pane (make-chat-transcript-surface-pane frame))
+         (document (chat-transcript-surface-document frame))
          (session (make-chat-transcript-surface-session frame)))
-    (unless (and document session)
-      (return-from make-chat-transcript-surface nil))
-    (let ((pane (or (frame-chat-transcript-surface-pane frame)
-                    (eikonal.clim:make-pane
-                     'chat-transcript-surface-pane
-                     :display-function 'document-surface-display
-                     :width *window-width*
-                     :max-width *window-width*
-                     :min-width *window-width*
-                     :height *chat-scroll-height*
-                     :max-height *chat-scroll-height*
-                     :min-height *chat-scroll-height*))))
+    (when pane
       (setf (document-surface-session pane) session
-            (chat-transcript-surface-follow-p pane) t
-            (eikonal.base:view-state-caret
-             (eikonal.base:session-view-state session))
-            (eikonal.document:document-end-position document)
-            (frame-chat-transcript-surface-pane frame) pane
             (frame-chat-transcript-surface-session frame) session)
-      pane)))
+      (when session
+        (setf (chat-transcript-surface-follow-p pane) t
+              (eikonal.base:view-state-caret
+               (eikonal.base:session-view-state session))
+              (eikonal.document:document-end-position document))))
+    pane))
+
+(defun make-chat-transcript-surface (frame)
+  "造（或复用）主聊天面板的只读 surface 并接上会话；没有会话给 NIL。"
+  (let ((document (chat-transcript-surface-document frame)))
+    (when document
+      (let ((pane (attach-chat-transcript-session frame)))
+        (when (and pane (document-surface-session pane))
+          pane)))))
 
 (defparameter *chat-transcript-surface-enabled* t
   "主聊天面板是否自动切到只读 document surface。
@@ -440,14 +469,13 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 显式调用 ENABLE-CHAT-TRANSCRIPT-SURFACE 仍可打开，审计不受影响。")
 
 (defun maybe-enable-chat-transcript-surface (frame)
-  "主聊天面板有会话时启用 surface；没有 scroller/旧窗格时保持不动。"
+  "主聊天面板有会话时把 surface 接上并标记 active；没有 scroller 时什么都不做。"
   (when *chat-transcript-surface-enabled*
     (when (and (typep frame 'eikonal)
-               (not (frame-chat-transcript-surface-active-p frame))
                (frame-chat-session frame)
-               (frame-chat-buffer-scroller frame)
-               (frame-chat-buffer-pane frame))
-      (enable-chat-transcript-surface frame))))
+               (frame-chat-buffer-scroller frame))
+      (unless (frame-chat-transcript-surface-active-p frame)
+        (enable-chat-transcript-surface frame)))))
 
 (defun chat-surface-scroll-by (frame delta)
   "把聊天 surface 滚动 DELTA 像素（正 = 往新消息方向），返回是否滚动过。
@@ -507,27 +535,14 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 
 P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊天面板的唯一转录视图。
 旧窗格仍作为首次会话出现前的占位，但一旦有 session 就被替换，不再切回。"
-  (let* ((scroller (frame-chat-buffer-scroller frame))
-         (old (frame-chat-buffer-pane frame))
-         (pane (frame-chat-transcript-surface-pane frame)))
-    (unless (and scroller old)
+  (let ((scroller (frame-chat-buffer-scroller frame)))
+    (unless scroller
       (return-from enable-chat-transcript-surface nil))
-    (let ((surface (or pane (make-chat-transcript-surface frame))))
-      (unless (frame-chat-transcript-surface-active-p frame)
-        (let ((parent (or (ignore-errors (eikonal.clim:sheet-parent old))
-                          scroller)))
-          (ignore-errors (eikonal.clim:sheet-disown-child parent old))
-          (ignore-errors (eikonal.clim:sheet-adopt-child parent surface)))
-        (setf (frame-chat-transcript-surface-old-command-table frame)
-              (eikonal.clim:frame-command-table frame)
-              (eikonal.clim:frame-command-table frame)
-              (or (ignore-errors
-                    (eikonal.clim:find-command-table 'chat-surface-table))
-                  (eikonal.clim:frame-command-table frame))
-              (frame-chat-transcript-surface-active-p frame) t
-              (frame-chat-transcript-surface-pane frame) surface))
+    (let ((pane (attach-chat-transcript-session frame)))
+      (setf (frame-chat-transcript-surface-active-p frame) t)
       (chat-transcript-surface-refresh frame)
-      (ignore-errors (eikonal.clim:redisplay-frame-pane frame scroller :force-p t))
+      (when pane
+        (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
       t)))
 
 (defmethod eikonal.clim:handle-event :after
@@ -580,8 +595,8 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
     ;; 就消失，退光又回来（见 LOW-LEVEL DRAW-LINE 里的 LINE-PLACEHOLDER）。
     (setf (view-placeholder (eikonal.clim:stream-default-view input))
           "发消息…")
-    ;; 对话区只有这一块缓冲区窗格，不再有旧面板 / 切换器。
-    (eikonal.clim:sheet-adopt-child rack (install-chat-transcript-buffer-pane frame))
+    ;; 对话区只有这一块：surface（没有会话时是空白占位），不再有旧自绘窗格。
+    (eikonal.clim:sheet-adopt-child rack (install-chat-transcript-pane frame))
     ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**；上下滑动块也不要。
     (eikonal.clim:sheet-adopt-child rack status)
     ;; 状态行下面直接就是输入框；输入框照 dsh web 的 composer 做一张圆角卡片。

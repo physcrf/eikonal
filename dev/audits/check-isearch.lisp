@@ -59,10 +59,19 @@
   (finish-output))
 
 (defun document-message-at-point ()
-  (let* ((pane (eikonal.editor.base::frame-chat-buffer-pane *frame*))
-         (index (eikonal.editor.base::chat-transcript-document-point pane))
+  "聊天 surface 上光标所在的那条消息（摊平投影按 :MESSAGE 属性反查）。"
+  (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane *frame*))
+         (document-session (and pane
+                                (eikonal.editor.base:document-surface-session pane)))
+         (document (and document-session
+                        (eikonal.base:session-document document-session)))
          (session (eikonal.editor.base::frame-chat-session *frame*)))
-    (and index session (nth index (eikonal.chat:chat-session-messages session)))))
+    (when (and document session)
+      (multiple-value-bind (message role)
+          (eikonal.chat:chat-flat-message-at-position
+           document (eikonal.editor.base:document-surface-caret pane))
+        (declare (ignore role))
+        (and message (nth message (eikonal.chat:chat-session-messages session)))))))
 
 (defun input-column ()
   (eikonal.cluffer:cursor-position

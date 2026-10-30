@@ -46,12 +46,9 @@
                 (scroller (eikonal.editor.base::frame-chat-buffer-scroller frame)))
            (check "surface 已激活"
                   (eikonal.editor.base::frame-chat-transcript-surface-active-p frame))
-           (check "旧窗格被换下（不在 viewport 里叠着）"
-                  (and old
-                       (null (ignore-errors (eikonal.clim:sheet-parent old)))
-                       (not (member old
-                                    (ignore-errors
-                                      (eikonal.clim:sheet-children scroller))))))
+           ;; T8c-3③：旧自绘窗格不再被创建，转录区从第一帧就是 surface。
+           (check "转录区从第一帧就是 surface（没有旧自绘窗格）"
+                  (null old))
            (check "surface 在同一个 scroller 子树里"
                   (and surface
                        (let ((parent (ignore-errors

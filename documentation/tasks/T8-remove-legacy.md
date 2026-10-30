@@ -387,6 +387,36 @@ A 的落地顺序：① `chat-session-document` 增加 `:flat t` + 属性标记�
 
 净删约 240 行；`make check` 通过。
 
+## T8c-3 第③步前奏：转录区从第一帧就是 surface（2026-10-30，已完成）
+
+`make-chat-rack` 不再调旧窗格的 `install-chat-transcript-buffer-pane`，改成
+`install-chat-transcript-pane`：**surface 窗格从第一帧就是转录区**，没有会话时是一块
+空白占位；`attach-chat-transcript-session` 在有会话时接上只读 session、光标放末尾并跟底；
+`enable-chat-transcript-surface` 不再做「把旧窗格从 scroller 里摘掉、塞进 surface」的
+窗格手术（旧窗格根本不存在了）。
+
+`check-chat-surface` 的断言跟着改：「旧窗格被换下」→「转录区从第一帧就是 surface（没有
+旧自绘窗格）」。
+
+这一步之后，旧窗格类与两个实现文件只剩**死代码**，下一步直接删。
+
+## T8c-3 第③步 a/b：转录区从第一帧就是 surface + 聊天 isearch 迁到 surface（2026-10-30，已完成）
+
+**a. 转录区**：`make-chat-rack` 用 `install-chat-transcript-pane` 直接装 surface（没有
+会话就是空白占位）；`enable-chat-transcript-surface` 不再做窗格手术；
+`check-chat-surface` 的断言改成「没有旧自绘窗格」。
+
+**b. isearch**：`isearch-history-document` 改成在**聊天 surface 的摊平文本**上搜：
+
+- `isearch-pane` 在面板焦点下返回 surface（不再返回旧窗格）；
+- `isearch-history-document-show` 把消息起点换算成整篇纯文本偏移，命中落成**光标 + 选区**
+  （不再查输出记录的盒子）；
+- 取消时恢复原来的光标与选区；
+- `check-isearch` 的 `document-message-at-point` 改成按 `:MESSAGE` 属性反查。
+
+审计：`check-isearch` 16/0（含「空输入框 C-s 搜历史」「C-r 反向」「重复 C-s 下一个」
+「Esc 恢复」）。旧窗格类与两个实现文件现在**完全没有人创建/使用**，下一步直接删。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
