@@ -98,6 +98,34 @@
                               (eikonal.document:document-revision new-document)))
                (check "无变化刷新复用同一 layout"
                       (eq layout new-layout))))
+           ;; 流式尾部：live answer 增长时 document 还复用，前缀节点不动，只替换尾巴。
+           (let* ((document (eikonal.editor.base::chat-transcript-surface-document frame))
+                  (first-node (eikonal.document:document-node-at document 0))
+                  (revision (eikonal.document:document-revision document)))
+             (eikonal.chat:chat-session-note-live-answer session "partial")
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::chat-transcript-surface-refresh frame))
+             (let* ((new-document
+                      (eikonal.editor.base::chat-transcript-surface-document frame))
+                    (text (eikonal.document:document-plain-text new-document)))
+               (check "流式增量复用同一 document"
+                      (eq document new-document))
+               (check "流式增量保留前缀节点"
+                      (eq first-node
+                          (eikonal.document:document-node-at new-document 0)))
+               (check "流式增量增加 revision"
+                      (> (eikonal.document:document-revision new-document)
+                         revision))
+               (check "流式内容出现在 document"
+                      (and (search "partial" text) t)))
+             (eikonal.chat:chat-session-clear-live-answer session)
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::chat-transcript-surface-refresh frame))
+             (check "清掉 live answer 后不再显示"
+                    (null (search "partial"
+                                  (eikonal.document:document-plain-text
+                                   (eikonal.editor.base::chat-transcript-surface-document
+                                    frame))))))
            ;; 刷新保留光标/选区：流式期间每次刷新都重建 session，旧实现会把光标推到
            ;; 篇末并清掉选区；这里在刷新前摆一个选区，刷新后应原样还在。
            (let* ((pane surface)
