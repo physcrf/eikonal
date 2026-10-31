@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — I5 第 2 步：图片异步解码
+
+- `eikonal.image`：图片对象可 `:async`（后台线程解码）；度量走**文件头**，异步对象第一次
+  绘制只画占位；解码完成置 `:DONE` 并请求编辑器重画一次；
+- `eikonal.markdown`：本地图片默认 `:async t`（老版本回落到同步）；
+- 新测试 `check-image-async`（7 项）。
+
 ## 2026-10-31 — A2 收尾：Info 索引段 + q 退出
 
 - 目录页新增「* 索引（手册 — 节点）」段：每本手册前 6 个节点、总数封顶 300 行；
