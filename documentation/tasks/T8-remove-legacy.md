@@ -827,6 +827,36 @@ ime、keybindings）在上一轮已全绿。
 `buffer-switch.lisp` 的若干分支。要彻底删掉它，得把**分窗**也搬到 surface
 （每块窗格独立 surface + 同 document 的 session），以及清掉这些 attach-view 调用点。
 
+## T8d-2：删除渲染器（2026-10-31，分支 `t8d2` = `5bf5c4e`，未合入）
+
+在 T8d 之后，`view/fundamental` 实际上已经没有消费者（主窗格、聊天面板、分窗全是
+surface）。这一步把它整个删掉：
+
+- `git rm -r code/gui/clim-esa/view/fundamental/`（~2040 行）+ asd 依赖；
+- `SPLIT-WINDOW-IN-FRAME` 只接受 surface（text-pane 分支退化成一条提示）；
+- `SPLIT-SURFACE-WINDOW` 直接造 surface + 分组，不再「先造 text-pane、再换掉」；
+- `SET-BUFFER-MODE` 对显示该缓冲区的 **surface 重建 session**（不再换视图）；
+- `HELP-COMMAND-TABLES` 改在 `EIKONAL.EDITOR.BASE` 里找 `FUNDAMENTAL-TABLE`；
+- `EIKONAL.API` 去掉 `fundamental-view` / `line-cache-view` / `text-style-function` /
+  `invalidate-layout` 的导入与导出（**API 版本号还停在 7，需要 bump 到 8**）；
+- 退役只测旧渲染器的审计：`cursor`、`soft-wrap`、`layout-cache`、`rich-text`、
+  `rich-text-framework`、`rich-text-objects`、`rich-text-closure`、`analyzer-lines`、
+  `variable-text-layout`、`buffer-items`；`ime` 改测 surface 的组合态（`%DOCUMENT-
+  SURFACE-TEXT-EDITING`）；`dev/repl` 里引用旧包的探针一并删除。
+
+`make check` 绿；**全量审计仍有 4 条红**（本分支）：
+
+| 审计 | 原因 |
+| --- | --- |
+| `chat-surface` | `INFO-PANE ... is not grafted`（graft 顺序/时序） |
+| `transcript-buffer` | 审计仍在调 `UPDATE-VIEW-FROM-ANALYZER`（旧视图同步） |
+| `package-runtime` | `eikonal.math` 的测试与加载链仍引用旧包；math 加载时报出一处致命错误 |
+| `theme` | 审计里写死了旧包名 `EIKONAL.EDITOR.FUNDAMENTAL-VIEW` |
+
+下一轮（T8d-3）：修这 4 条 + bump API 版本 8 + 清掉残留的 view 胶水
+（`base/line-cache.lisp`、`base/eikonal.clim.view.lisp`、`attach-view`/`update-view`、
+`base/text-pane.lisp`），最后删 `eikonal.math` 测试里对旧渲染器的依赖。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
