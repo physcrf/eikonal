@@ -886,6 +886,31 @@ surface）。这一步把它整个删掉：
 已知偶发：`chat-input` / `typeset-surface` / `dired` 在全量审计里偶发进程退出失败，
 单独跑与重跑全量都绿。
 
+## T8d-3 进行中（2026-10-31，分支 `t8d3` = `7db9d73`，未合入）
+
+视图胶水的删除做了一半，`make check` 绿，但分支不完整：
+
+已删除/改写：
+
+- `base/line-cache.lisp`、`base/eikonal.clim.view.lisp`、`base/text-pane.lisp`；
+- 字号常量抽到 `base/ui-scale.lisp`（`*UI-SCALE*`/`*FONT-SIZE*`/`*DEFAULT-TEXT-STYLE*`
+  原来住在 text-pane.lisp 里，删文件时丢了它们，make check 直接报 `*UI-SCALE*` unbound）；
+- `mode.lisp`：删 `REPLACE-BUFFER-VIEW` 与视图工厂，`SET-BUFFER-MODE` 只重建 surface
+  session；
+- `buffer-switch.lisp`：`SHOW-BUFFER` 只支持 surface；`CLOSE-BUFFER` 改走
+  `FRAME-BUFFER-ORDER`（不再从视图表推）；
+- `isearch` / `chat` / `motion-table` / `with-current-cursor` 去掉视图分支。
+
+**未完成**：`gui.lisp` 的 `MAKE-EIKONAL-PANE` / `ATTACH-VIEW` / `PANE-HAS-ATTACHED-VIEW-P`
+清理——本轮用「从标记切到下一个 defun」的脚本误删了 `HRACK-PANE` 类与若干
+`defparameter`（`*WINDOW-SCROLL-HEIGHT*` 等），触发 `CLASS-NOT-FOUND` /
+`*UI-SCALE*` unbound；已把 `gui.lisp` 整体还原成 HEAD，待下轮**按精确块**重做。
+另：`base/packages.lisp`/`api/packages.lisp` 里已删符号的导出还需清（API 会到 v9）。
+
+下一轮：小心重做 gui.lisp 的三处删除（先 `grep -n` 确认边界，再整块替换，不要按
+「下一个 defun」切）→ 清包导出 → 修视图相关审计（`check-modes` 的 audit-view 类、
+`check-main-surface` 的 line-view 工厂断言等）→ 全量审计 → 合入。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
