@@ -282,4 +282,7 @@ can be reused.  Returns DOCUMENT."
           (document-insert document
                            (make-document-position prefix 0)
                            suffix)))))
+  ;; 这是投影的合成同步，不是用户编辑；别把每次流式刷新都塞进 undo 栈。
+  (setf (%simple-undo-stack document) '()
+        (%simple-redo-stack document) '())
   document)
