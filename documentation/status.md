@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-10-31（**0.2.0 已发布**；同日归档 0.2.0 计划与任务）。
+> 状态：current；最后核对：2026-11-01（0.2.0 之后；门禁与 GUI 竞态收口）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心与九包均为 `v0.2.0`（本地 tag 已打；推送待远端）。核心里没有版本字段的
@@ -233,8 +233,10 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   `check-font-metrics` / `check-glyph-dump` 已移出 `--full`。
 - 离屏 GUI 审计的 SDL2 teardown 已修：事件循环关闭后再收到 `DESTROY-WINDOW` 只记
   debug，不再从销毁线程发错误；后台 `make audit` 不再挂在 `check-main-surface`。
-  只读 home 下窗口位置写入会 warn，建议 `EIKONAL_STATE_DIR` 指向仓内可写目录；
-  断言未放宽。
+  菜单子菜单的 `HANDLE-REPAINT` 在 ungraft 后直接返回（eikonal.clim `af71e74`），
+  修掉关窗竞态导致的偶发 "Sheet ... is not grafted."；`document-surface` /
+  `main-surface` 连续跑 6/5 次无失败。只读 home 下窗口位置写入会 warn，建议把
+  `EIKONAL_STATE_DIR` 指向仓内可写目录；断言未放宽。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 

@@ -1,15 +1,15 @@
 # 兼容版本与门禁 scope
 
-> 2026-10-31。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
+> 2026-11-01。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
-> 发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；下表是 2026-10-31 的 HEAD。
+> 发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；下表是 2026-11-01 的 HEAD。
 
 ## 三份 checkout
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `6379b29`（`v0.2.0` 之后 3 个提交） |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `b1b99a1` |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `0769f7b`（`v0.2.0` 之后） |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `af71e74` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，
