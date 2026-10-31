@@ -197,15 +197,23 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 摊平投影（`CHAT-SESSION-DOCUMENT :FLAT T`）让光标/选区/搜索落到字符上；消息归属由
 `:MESSAGE` 属性反查（`CHAT-FLAT-MESSAGE-AT-POSITION`）。代码块/表格仍是块节点，
 实时思考/回答暂时还是块 —— 见 T8c-2 的边界说明。"
-  (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
-    (and session
-         ;; 折叠状态是界面记的（CHAT-MESSAGE-EXPANDED-P），投影必须问它 —— 否则
-         ;; Tab 翻了状态，surface 上什么都不会变。
-         (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
-           (eikonal.chat:chat-session-document
-            session
-            :flat t
-            :extra-nodes (chat-question-choice-nodes frame))))))
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (cached (and session
+                      (eq session (frame-chat-transcript-document-session frame))
+                      (frame-chat-transcript-document frame))))
+    (when session
+      ;; 折叠状态是界面记的（CHAT-MESSAGE-EXPANDED-P），投影必须问它 —— 否则
+      ;; Tab 翻了状态，surface 上什么都不会变。
+      (let ((document
+              (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
+                (eikonal.chat:chat-session-document
+                 session
+                 :flat t
+                 :document cached
+                 :extra-nodes (chat-question-choice-nodes frame)))))
+        (setf (frame-chat-transcript-document frame) document
+              (frame-chat-transcript-document-session frame) session)
+        document))))
 
 (defun chat-surface-message-range (document message-index)
   "摊平投影里 MESSAGE-INDEX 那条消息的节点范围 `[first, last+1)`；找不到 NIL。"

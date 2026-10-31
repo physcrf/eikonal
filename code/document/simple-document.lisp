@@ -256,3 +256,30 @@ the buffer applies them."
                              :nodes (coerce new 'list)
                              :removed (coerce removed 'list)))
         (make-document-position (+ start-index (length new)) 0)))))
+
+(defun sync-document-nodes (document nodes)
+  "Make DOCUMENT hold NODES, replacing only the non-EQ head/tail difference.
+
+Used by projections that rebuild a node list each frame (chat): unchanged nodes are
+reused objects, so the common EQ prefix stays in place and the layout paragraph cache
+can be reused.  Returns DOCUMENT."
+  (let* ((old (document-nodes document))
+         (old-count (length old))
+         (prefix 0))
+    (loop for a in old
+          for b in nodes
+          while (eq a b)
+          do (incf prefix))
+    (let ((suffix (nthcdr prefix nodes)))
+      (when (or (< prefix old-count) suffix)
+        (when (< prefix old-count)
+          (document-delete
+           document
+           (make-document-range
+            (make-document-position prefix 0)
+            (make-document-position old-count 0))))
+        (when suffix
+          (document-insert document
+                           (make-document-position prefix 0)
+                           suffix)))))
+  document)

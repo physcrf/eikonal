@@ -74,6 +74,30 @@
              (check "停回合计时递增代次"
                     (= (+ 2 before)
                        (eikonal.editor.base::frame-chat-clock-token frame))))
+           ;; 增量刷新：先让 surface 与缓存对齐，再做一次无变化刷新；document 与
+           ;; layout 都应原样复用（未变消息的节点来自 FLAT-NODE-LIST-CACHE）。
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base::chat-transcript-surface-refresh frame))
+           (let* ((pane surface)
+                  (document (eikonal.editor.base::chat-transcript-surface-document frame))
+                  (revision (eikonal.document:document-revision document))
+                  (layout (eikonal.editor.base:document-surface-layout pane)))
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::chat-transcript-surface-refresh frame))
+             (let* ((new-document
+                      (eikonal.editor.base::chat-transcript-surface-document frame))
+                    (new-layout
+                      (eikonal.editor.base:document-surface-layout
+                       (eikonal.editor.base::frame-chat-transcript-surface-pane
+                        frame))))
+               (check "无变化刷新复用同一 document"
+                      (eq document new-document))
+               (check "无变化刷新不增 revision"
+                      (= revision (eikonal.document:document-revision new-document))
+                      (format nil "~s -> ~s" revision
+                              (eikonal.document:document-revision new-document)))
+               (check "无变化刷新复用同一 layout"
+                      (eq layout new-layout))))
            ;; 刷新保留光标/选区：流式期间每次刷新都重建 session，旧实现会把光标推到
            ;; 篇末并清掉选区；这里在刷新前摆一个选区，刷新后应原样还在。
            (let* ((pane surface)

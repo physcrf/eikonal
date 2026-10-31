@@ -365,6 +365,11 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                    :documentation "面板整段重画的那把锁；每窗口一把。")
    (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
                              :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
+   ;; 主聊天 surface 的 document 与它所属的会话：刷新时原地同步节点，让未变的消息
+   ;; 复用同一批节点对象（版面段落缓存因此能命中）。
+   (chat-transcript-document :accessor frame-chat-transcript-document :initform nil)
+   (chat-transcript-document-session :accessor frame-chat-transcript-document-session
+                                      :initform nil)
    ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
    ;; FRAME:PRESENT-WINDOW）。于是插入、退格、移动全按平常那套走 —— 输入框是一个真缓冲区。
    (chat-input-active :accessor frame-chat-input-active :initform nil)

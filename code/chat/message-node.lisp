@@ -276,6 +276,29 @@ The image package is optional, so lookup is runtime-only; without it just call T
    (append (list :message index :role role)
            (eikonal.document:node-attributes node))))
 
+(defvar *flat-node-list-cache*
+  (make-hash-table :test #'eq :weakness :key :synchronized t)
+  "CHAT-MESSAGE -> (KEY . 摊平后的节点列表)。
+
+摊平投影把每条消息的显示行复制一份打上 :MESSAGE；不缓存的话每次刷新都给整篇
+新节点，document 里的旧节点无法复用，版面缓存也全 miss。")
+(defun message-flat-nodes (message index)
+  "MESSAGE 在摊平投影里的顶层节点；内容/下标没变时复用上次那批节点对象。"
+  (let ((key (list index
+                   (chat-message-role message)
+                   (chat-message-kind message)
+                   (message-node-expanded-p message)
+                   (chat-message-text message)))
+        (cached (gethash message *flat-node-list-cache*)))
+    (if (and cached (equal key (car cached)))
+        (cdr cached)
+        (let ((nodes (mapcar (lambda (node)
+                               (%stamp-flat-node
+                                node index (chat-message-role message)))
+                             (message-node-children message))))
+          (setf (gethash message *flat-node-list-cache*) (cons key nodes))
+          nodes))))
+
 (defun chat-session-flat-nodes (session)
   "把会话摊平成**顶层**节点序列（T8c-2 第①步）。
 
@@ -286,13 +309,13 @@ The image package is optional, so lookup is runtime-only; without it just call T
   * 代码块/表格仍是块节点，留在顶层（它们内部还是块粒度）；
   * 实时思考/回答仍是块（`LIVE-MESSAGE-NODE`），以后再摊。
 
-这个投影现在只被审计消费；GUI 切不切、什么时候切由 T8c-2 的第二步决定。"
+未变的消息复用 `MESSAGE-FLAT-NODES` 缓存里的节点对象，主 surface 才能在刷新时
+用 EQ 比对出「只变了尾部」，做增量替换。"
   (let ((nodes '()))
     (loop for message in (chat-session-messages session)
           for index from 0
-          do (dolist (node (message-node-children message))
-               (push (%stamp-flat-node node index (chat-message-role message))
-                     nodes)))
+          do (dolist (node (message-flat-nodes message index))
+               (push node nodes)))
     (nreverse nodes)))
 
 (defun chat-flat-node-message (node)
@@ -336,7 +359,7 @@ The image package is optional, so lookup is runtime-only; without it just call T
                            (getf attributes :role)))))
              (incf base length))))
 
-(defun chat-session-document (session &key extra-nodes flat)
+(defun chat-session-document (session &key extra-nodes flat document)
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
 
 FLAT 为真时改成**摊平投影**：消息的子节点提到顶层、带 `:MESSAGE` 属性，见
@@ -346,8 +369,9 @@ EXTRA-NODES 直接接在末尾（不写进会话、不进消息缓存）：主�
 正在问人」的选择框画出来 —— 那一块是临时界面，答完就该消失（见 CHAT.LISP 的
 CHAT-QUESTION-CHOICE-NODES）。
 
-每次调用都从会话现取消息（不缓存），所以 document 窗口按 g 重画时看到的总是最新的
-对话。会话正在流式生成时，live-reasoning / live-answer 各追加一条带 :LIVE T 的
+DOCUMENT 给了就**原地同步节点**（只替换非 EQ 的尾巴），不给就新建；主聊天 surface
+用它做增量刷新。每次调用都从会话现取消息，所以 document 窗口按 g 重画时看到的总是
+最新的对话。会话正在流式生成时，live-reasoning / live-answer 各追加一条带 :LIVE T 的
 message-node（思考在前、回答在后）；它们不写进会话的消息序列，那一步落成消息后自己
 就消失了。"
   (call-with-image-base-directory
@@ -361,6 +385,8 @@ message-node（思考在前、回答在后）；它们不写进会话的消息�
                         (list (live-message-node reasoning :reasoning)))
                       (when (and answer (plusp (length answer)))
                         (list (live-message-node answer :text))))))
-       (eikonal.document:make-simple-document
-        :nodes (append (if flat (chat-session-flat-nodes session) messages)
-                       live-nodes extra-nodes))))))
+       (let ((nodes (append (if flat (chat-session-flat-nodes session) messages)
+                            live-nodes extra-nodes)))
+         (if document
+             (eikonal.document:sync-document-nodes document nodes)
+             (eikonal.document:make-simple-document :nodes nodes)))))))

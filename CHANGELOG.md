@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 聊天刷新改为增量复用 document / 版面
+
+- 摊平投影按消息缓存已打 `:MESSAGE` 的节点（`*FLAT-NODE-LIST-CACHE*`）；消息内容、
+  下标、折叠状态没变时复用同一批节点对象，不再每次刷新复制整篇。
+- `CHAT-SESSION-DOCUMENT` 新增 `:DOCUMENT`：给了就原地同步节点；
+  `SIMPLE-DOCUMENT` 新增 `SYNC-DOCUMENT-NODES`，只删除/插入非 EQ 的尾巴。
+- 主聊天 surface 按会话缓存 document。没有新内容时刷新不增 document revision，
+  `TYPESET-DOCUMENT` 直接命中同一 layout；流式时只重排变化的尾部。
+- `check-chat-surface` 22 → 25 项，新增 document / revision / layout 复用断言。
+
 ## 2026-10-31 — 聊天/编辑区字体回到 26px（T8d 迁移回归）
 
 - 老 `text-pane` 的 `default-initargs` 里有 `:text-style *default-text-style*`
