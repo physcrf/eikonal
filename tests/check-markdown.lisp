@@ -118,14 +118,12 @@
                  (eikonal.clim:text-style-size heading)
                  (eikonal.clim:text-style-size body))))
 
-(let* ((buffer (eikonal.base:make-empty-standard-buffer))
-       (view (eikonal.editor.base:make-view-for-buffer buffer)))
-  (eikonal.editor.base:set-buffer-mode
-   buffer (eikonal.base:find-mode "markdown-mode") nil)
-  (setf view (eikonal.editor.base:make-view-for-buffer buffer))
-  (check "Markdown 缓冲区拿到 Markdown 语法视图"
-         (typep view 'eikonal.markdown:markdown-syntax-view)
-         (format nil "~s" (type-of view))))
+;; T8d-3：视图工厂（MAKE-VIEW-FOR-BUFFER）随渲染器删除。这里验模式仍声明自己的
+;; 语法视图类（元数据在老扩展/配置里可见），显示则走 document surface。
+(check "Markdown 模式声明 :VIEW-CLASS 元数据"
+       (eq (eikonal.base:mode-view-class
+            (eikonal.base:find-mode "markdown-mode"))
+           'eikonal.markdown:markdown-syntax-view))
 
 (check "模式行短名是 MD"
        (equal (eikonal.base:mode-lighter

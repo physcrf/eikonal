@@ -1,5 +1,5 @@
 (:name "markdown"
- :version "0.1.9"
+ :version "0.2.0"
  :api-version 4
  :kind :runtime
  :summary "Markdown major mode for eikonal"
