@@ -8,6 +8,9 @@
 (defvar *clim-run-cache* (make-hash-table :test #'equal)
   "整段 measure-run 缓存：key 是 (text-style . string)。")
 
+(defvar *clim-run-cache-limit* 8192
+  "整段缓存的上限；超过就整表丢掉。键是任意正文串，不设上限的话长会话/长文档会一直涨。")
+
 (defvar *clim-char-width-cache* (make-hash-table :test #'equal)
   "跨 metrics 实例的字符宽度缓存；key 是 (text-style . char)。")
 
@@ -63,6 +66,9 @@ LAYOUT-DOCUMENT / DRAW-DOCUMENT 连续调用间命中。")
                         (eikonal.clim:text-style-descent
                          style (clim-metrics-stream metrics))
                         advances)))
+            (when (>= (hash-table-count *clim-run-cache*)
+                      *clim-run-cache-limit*)
+              (clrhash *clim-run-cache*))
             (setf (gethash key *clim-run-cache*) result)
             (apply #'values result))))))
 
