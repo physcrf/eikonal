@@ -199,9 +199,8 @@
   (check "markdown codec 序列化 round-trip"
          (string= source
                   (eikonal.base:mode-serialize-document markdown document)))
-  (check "markdown surface 仍是 markdown-syntax-view"
-         (eq (eikonal.base:mode-document-surface-class markdown)
-             'eikonal.markdown:markdown-syntax-view)))
+  (check "markdown 不再声明 surface/view 类"
+         (null (eikonal.base:mode-document-surface-class markdown))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 默认 codec：纯文本 ↔ text-run + line-break
