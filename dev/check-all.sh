@@ -158,7 +158,12 @@ if [ "$full" = 1 ]; then
     run_audit agent-eval env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-agent-eval.lisp
     run_audit platform-self sbcl --non-interactive --load check-platform-self.lisp
+    # 这条审计会临时改 platform-self.lisp 再还原；被 timeout 杀掉时 unwind-protect
+    # 不一定跑。先备份，审计结束（无论成败）再恢复，避免留脏文件。
+    self_source="$eikonal/code/gui/clim-esa/platform-self.lisp"
+    cp "$self_source" "$audit_state/platform-self.lisp.bak"
     run_audit self-hosting sbcl --non-interactive --load check-self-hosting.lisp
+    cp "$audit_state/platform-self.lisp.bak" "$self_source"
     run_audit modes sbcl --non-interactive --load check-modes.lisp
     run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp
     run_audit undo sbcl --non-interactive --load check-undo.lisp
