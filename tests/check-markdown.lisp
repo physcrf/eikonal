@@ -118,12 +118,11 @@
                  (eikonal.clim:text-style-size heading)
                  (eikonal.clim:text-style-size body))))
 
-;; T8d-3：视图工厂（MAKE-VIEW-FOR-BUFFER）随渲染器删除。这里验模式仍声明自己的
-;; 语法视图类（元数据在老扩展/配置里可见），显示则走 document surface。
-(check "Markdown 模式声明 :VIEW-CLASS 元数据"
-       (eq (eikonal.base:mode-view-class
-            (eikonal.base:find-mode "markdown-mode"))
-           'eikonal.markdown:markdown-syntax-view))
+;; T8d-3：视图工厂随渲染器删除；markdown 包自己的语法视图类也删了，不再声明
+;; :VIEW-CLASS（显示走 document surface）。
+(check "Markdown 模式不再声明 :VIEW-CLASS"
+       (null (eikonal.base:mode-view-class
+              (eikonal.base:find-mode "markdown-mode"))))
 
 (check "模式行短名是 MD"
        (equal (eikonal.base:mode-lighter

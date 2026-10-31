@@ -9,7 +9,6 @@
   (:export
    #:markdown-mode
    #:markdown-table
-   #:markdown-syntax-view
    #:markdown-line-kind
    #:markdown-line-text-style
    ;; 解析/序列化与 document codec

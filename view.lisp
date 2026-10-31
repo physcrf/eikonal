@@ -93,17 +93,3 @@
                  ((:list :rule :body) :markdown-body))))
     (theme-face-text-style face
                            (eikonal.clim:make-text-style :fix :roman :normal))))
-
-(defclass markdown-syntax-view (line-cache-view)
-  ()
-  (:documentation "Markdown 的语法视图；CLIM 视图由下面的 MAKE-EIKONAL.CLIM.VIEW 造。"))
-
-(defclass markdown-view (fundamental-view)
-  ()
-  (:documentation "给 Markdown 行选字体的 fundamental 视图。"))
-
-(defmethod make-eikonal.clim.view ((view markdown-syntax-view))
-  (make-instance 'markdown-view
-                 :output-history (analyzer view)
-                 :eikonal.view view
-                 :text-style-function #'markdown-line-text-style))

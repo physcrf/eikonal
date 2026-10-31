@@ -33,7 +33,6 @@
     (:description "Markdown"
      :lighter "MD"
      :command-table 'markdown-table
-     :view-class 'markdown-syntax-view
      :comment-syntax "<!-- "
      :hook markdown-mode-hook
      :leave-hook 'markdown-mode-leave)
