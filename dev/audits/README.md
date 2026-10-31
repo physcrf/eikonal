@@ -1,10 +1,11 @@
-> 2026-10-31。共 87 个 `check-*.lisp`；`--full` 跑 84 个，
+> 2026-10-31。共 87 个 `check-*.lisp`；`--full` 跑 82 个，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由
-> `make packages` 调用。数字会随开发变化，权威列表用 `ls check-*.lisp`。
+> `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 只做人工诊断，
+> 不进门禁。数字会随开发变化，权威列表用 `ls check-*.lisp`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
 > `*.log` 是本地运行产物，已 gitignore。`check-formula-*` / `check-image-object` /
 > `check-markdown*` / `check-math-*` 已迁到各自包仓库，核心副本已删除；
-> `check-font-metrics` / `check-glyph-dump` 只打印度量、没有断言，不能当门禁。
+> `check-font-metrics` / `check-glyph-dump` 只打印度量、没有断言，已从 `--full` 移出，只手动跑。
 
 ## 怎么跑
 
@@ -16,7 +17,7 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 跑 84 个（除 3 个跨仓审计）
+../../dev/check-all.sh --full       # 跑 82 个（除 3 个跨仓审计、2 个人工诊断）
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。

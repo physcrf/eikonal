@@ -20,7 +20,7 @@ I5 图片对象化 + 异步解码。**发布 tag 的运行时 API 是 9**；HEAD
 - 版本：核心 + markdown/math/image/link/smex/eikon/pdf/ebib/latex 的清单/发布版本
   均为 `0.2.0`（tag `v0.2.0`；部分系统没有 ASDF `:version`，以 tag 为准）。
 - 门禁：`make release-check`（check → audit → packages → workspace → archive）
-  发布时记录为全过；HEAD 的跨仓 API 断言待同步，见 §4。
+  发布时记录为全过；HEAD 的跨仓 API 断言已同步（2026-10-31），见 §4。
 - 迁移期文档（T1–T9b、总规划）已压缩归档：
   [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)。
 - 0.2.0 计划、T8 任务、迁移后缺口队列已归档（2026-10-31）：
@@ -43,7 +43,7 @@ I5 图片对象化 + 异步解码。**发布 tag 的运行时 API 是 9**；HEAD
 | 层 | 已有 | 缺口（→ [platform-roadmap.md](platform-roadmap.md)） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；M-x 与帮助只列用户命令 | 命令元数据（safety-level/undo-group）、`call-command` 公共入口 |
-| 自省 | `C-h` 全套：describe-function/variable/symbol/key、where-is、apropos、describe-mode；数据层已抽成 `help-data` | agent 有 22 个工具（8 个查询 + `editor-page` + `editor-call-command`/`editor-undo`/`editor-redo` + 6 个 `lisp-*` 只读 + `lisp-compile`/`lisp-eval`/`lisp-load-system`/`lisp-build`，写默认关、只由 `EIKONAL_AGENT_RUNTIME_WRITE` 开启且 eval/load 逐次审批；构建走一次性子进程；另有既有的 `editor-buffers`/`editor-read`/`editor-write`，API v10）；命令调用限 14 条白名单，`revert-buffer` 需审批；对象编辑仍走命令，`editor-write` 只做纯文本兜底；宿主运行时读写都已接上，写默认关闭 |
+| 自省 | `C-h` 全套：describe-function/variable/symbol/key、where-is、apropos、describe-mode；数据层已抽成 `help-data` | agent 有 22 个工具（8 个查询 + `editor-page` + `editor-call-command`/`editor-undo`/`editor-redo` + 6 个 `lisp-*` 只读 + `lisp-compile`/`lisp-eval`/`lisp-load-system`/`lisp-build`，写默认关、`EIKONAL_AGENT_RUNTIME_WRITE=1` 才开；compile/eval/load-system 逐次审批，load-system 仅 `eikonal*`；构建走一次性子进程；另有既有的 `editor-buffers`/`editor-read`/`editor-write`，API v10）；命令调用限 14 条白名单，`revert-buffer` 需审批；对象编辑仍走命令，`editor-write` 只做纯文本兜底；宿主运行时读写都已接上，写默认关闭 |
 | 会话 | 每目录/文件一条 AI 会话；harness 为可选同进程后端 | agent 工具面、权限与审批、评测 |
 | 包与生态 | 清单/版本/依赖/安装、`eikonal.api` 版本、九个包 | xref / LSP；包文档与索引；API 冻结 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
@@ -186,6 +186,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   见 `check-layout-perf`），绘制只走视口（20k 行整篇 1110ms → 视口 2ms）。
   旧自绘窗格已删除，不再有 fallback 路径。
 - 收尾追加、滚动已增量；实时尾巴只重排变化的消息。
+- 刷新会保留光标/选区/滚动；篇末 `(count,0)` 映射到最后一条消息；落盘失败会显示到
+  迷你缓冲（`*chat-store-error-hook*`），不再只进 `*WARNING*`。
 
 ### 3.3 包与运行时
 
@@ -223,10 +225,12 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 审计脚本数量以 `ls dev/audits/check-*.lisp` 为准；`--full` 跑除 3 个跨仓审计
-  （`check-package-workspace`、`check-eikon-cross`、`check-auto-load`，由
-  `make packages` 调用）外的全部，已迁包的审计在各自包仓。索引见
-  `dev/audits/README.md`。
+- 审计脚本数量以 `ls dev/audits/check-*.lisp` 为准；`--full` 跑全部可自动化审计
+  （约 82 个；3 个跨仓审计由 `make packages` 调用，2 个纯打印诊断手动跑），
+  已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
+- 审计门禁：每个脚本 600s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
+  目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；零断言的
+  `check-font-metrics` / `check-glyph-dump` 已移出 `--full`。
 - 离屏 GUI 审计的 SDL2 teardown 已修：事件循环关闭后再收到 `DESTROY-WINDOW` 只记
   debug，不再从销毁线程发错误；后台 `make audit` 不再挂在 `check-main-surface`。
   只读 home 下窗口位置写入会 warn，建议 `EIKONAL_STATE_DIR` 指向仓内可写目录；
@@ -248,7 +252,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；
   需要时单独立项。严格任意乱序 undo 不混进常规发布。
 - **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的平台自省 E0–E6 已升到 10。
-  下一版发布前先同步跨仓 API 断言（同级包测试仍按 9 写死）。
+  跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
 
 ## 5. 相关文档
 

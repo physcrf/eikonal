@@ -61,19 +61,28 @@ fi
 
 if [ "$full" = 1 ]; then
     # 审计的失败以**两种方式**暴露：非零退出，或输出里带「失败数 = N（N>0）」/
-    # 「@@@ 失败 ...」/「@@@ FAILED」。以前只看退出码，脚本自己打印「失败数 = 2」
-    # 却正常退出时整条门禁仍绿（check-package-runtime 就红过一阵）。
+    # 「@@@ 失败 ...」/「@@@ 出错」/「@@@ xxx-FAILED」。以前只看退出码，脚本自己
+    # 打印「失败数 = 2」却正常退出时整条门禁仍绿（check-package-runtime 就红过一阵）。
+    #
+    # 每个审计都有超时；状态目录指到临时目录，避免窗口位置/聊天落盘写进真实
+    # ~/.eikonal.d。审计一律串行：它们共用 _eikonal-fasl，并行跑会互相踩。
+    audit_state=$(mktemp -d "${TMPDIR:-/tmp}/eikonal-audit-state.XXXXXX")
+    trap 'rm -rf "$audit_state"' EXIT
     run_audit() {
         local name=$1
         shift
         echo "=== audit: $name ==="
         local out code
         # 审计可能非零退出；用 `|| code=$?` 接住，否则 set -e 会在打印输出前中止。
-        out=$( cd "$eikonal/dev/audits" && "$@" 2>&1 ) && code=0 || code=$?
-        printf '%s\n' "$out" | grep -E '@@@' | tail -n 5
+        out=$( cd "$eikonal/dev/audits" && \
+               EIKONAL_STATE_DIR="$audit_state/" \
+               timeout "${EIKONAL_AUDIT_TIMEOUT:-600}" "$@" 2>&1 ) && code=0 || code=$?
+        # 没有 @@@ 行时 grep 返回 1；不要让 pipefail 把整条门禁提前打断。
+        printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
         if [ "$code" -ne 0 ]; then
             audit_failures="$audit_failures $name(exit)"
-        elif printf '%s\n' "$out" | grep -qE '@@@ 失败 |失败数 = [1-9]|@@@ FAILED'; then
+        elif printf '%s\n' "$out" | grep -qE \
+                '@@@ 失败 |@@@ 出错|失败数 = [1-9]|@@@ FAILED|@@@ [A-Z][A-Z-]*-FAIL'; then
             audit_failures="$audit_failures $name"
         fi
     }
@@ -157,15 +166,14 @@ if [ "$full" = 1 ]; then
     run_audit chat-frame-cleanup sbcl --non-interactive --load check-chat-frame-cleanup.lisp
     run_audit decoration-editing sbcl --non-interactive --load check-decoration-editing.lisp
     run_audit extended-command sbcl --non-interactive --load check-extended-command.lisp
-    run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp
-    run_audit glyph-dump sbcl --non-interactive --load check-glyph-dump.lisp
     run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
     run_audit transcript-buffer sbcl --non-interactive --load check-transcript-buffer.lisp
     run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
     run_audit chat-reasoning sbcl --non-interactive --load check-chat-reasoning.lisp
     run_audit ime sbcl --non-interactive --load check-ime.lisp
     run_audit chat-transcript-pane sbcl --non-interactive --load check-chat-transcript-pane.lisp
-    run_audit chat-input sbcl --non-interactive --load check-chat-input.lisp
+    run_audit chat-input env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-chat-input.lisp
     run_audit isearch env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-isearch.lisp
     run_audit help env SDL_VIDEODRIVER=offscreen \

@@ -28,14 +28,14 @@ checkout。
 | 命令 | 加载什么 | 失败意味着 |
 | --- | --- | --- |
 | `make check` / `./dev/check-all.sh` | `eikonal.editor` + `eikonal.chat.harness` | eikonal 或其直接依赖坏了 |
-| `make audit` / `--full` | 上面的闭包 + 全部 headless 审计（`make packages` 另跑 3 个跨仓审计） | eikonal 行为回归 |
+| `make audit` / `--full` | 上面的闭包 + 可自动化的 headless 审计（`make packages` 另跑 3 个跨仓审计；2 个纯打印诊断手动跑） | eikonal 行为回归 |
 | `make workspace` / `--workspace` | 上面 + 整个 `eikonal.harness` 核心/宿主伞 | harness 或其集成坏了 |
 
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖
 `eikonal.harness` 伞；因此默认门禁不编译整个 harness。`--workspace` 才做全量集成。
 
-**已知漂移（2026-10-31）**：HEAD 的运行时 API 已升到 10，而 `eikonal.link` 的测试
-仍断言 9，`make packages` 会失败；下一版发布前先同步跨仓断言。
+**API 升版（2026-10-31）**：HEAD 的运行时 API 已升到 10；`eikonal.link` 的测试已改为
+`runtime-api-version >= 5`（它自己的清单要求），不再写死核心版本。
 
 ## 升级检查
 
