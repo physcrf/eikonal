@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 聊天回合线程可 join；展开状态表改弱键
+
+- `chat-session` 记录当前回合线程；退出时 `SHUTDOWN-CHAT` 等状态收尾后 join，
+  还在跑的最多再等 2s。
+- `*CHAT-EXPANDED-MESSAGES*` / `*CHAT-EXPANDED-GROUPS*` 改用 `:weakness :key`；
+  会话被回收后，展开状态不再被强键一直拖住。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — 聊天跨线程登记表加锁
 
 - `*CHAT-SESSION-FRAMES*` / `*EDITOR-BRIDGES*` 的登记、摘除与查询统一走
