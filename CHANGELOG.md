@@ -4,11 +4,19 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — CLIM 整段度量缓存加上限
+
+- `*CLIM-RUN-CACHE*` 的键是 `(text-style . string)`，长会话/长文档会积累任意多正文
+  串；超过 8192 条就整表丢掉，只重算一次度量，不影响正确性。
+
 ## 2026-11-01 — 同级包 asd 依赖声明补齐
 
-- markdown / eikon / ebib.ui / link / smex 的 `.asd` 补上源码直接使用的
-  `eikonal.base`、`eikonal.document`、`eikonal.chat`、`eikonal.package`、
-  `eikonal.clim`、`eikonal.editor` 等系统；不再只靠 `eikonal.api` 的传递依赖。
+- eikon / ebib.ui / link / smex 的 `.asd` 补上源码直接使用的 `eikonal.base`、
+  `eikonal.document`、`eikonal.chat`、`eikonal.package`、`eikonal.clim`、
+  `eikonal.editor` 等系统；不再只靠 `eikonal.api` 的传递依赖。
+- markdown 保持 `eikonal.api` / `eikonal.rich-text` 的最小 asd 边界（包运行时审计
+  要求可安装语言包不依赖 base/editor 内部系统）；源码里的 `display-message` 改走
+  `eikonal.api`，不再直接引用 `eikonal.esclados.minibuffer`。
 - 各包测试与 `make packages` 全过（九包 + 跨仓审计）。
 
 ## 2026-11-01 — 聊天摘要缓存改弱键
