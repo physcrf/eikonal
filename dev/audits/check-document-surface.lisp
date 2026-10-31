@@ -742,7 +742,7 @@ delta epsilon"))
     (ignore-errors (delete-file path))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 单节点文档的整篇末尾：C-e / 插字后光标停在末尾（不折回 (0,0)）
+;;; 整篇末尾 / 方块光标 / 换行 / 空文档（2026-10-31 回归，复用同一块 frame）
 ;;; ---------------------------------------------------------------------------
 
 (let* ((buffer (make-buffer "abc"))
@@ -767,7 +767,103 @@ delta epsilon"))
                     (let ((caret (eikonal.editor.base:document-surface-caret pane)))
                       (values (eikonal.document:document-position-index caret)
                               (eikonal.document:document-position-offset caret)))
-                  (and (zerop index) (= offset 3)))))
+                  (and (zerop index) (= offset 3))))
+         ;; (count,0) 是 BUFFER-DOCUMENT-POSITION 给出的整篇末尾；surface 要把它折成
+         ;; 最后一个文字节点的末尾，而不是折回 (0,0)。
+         (setf (eikonal.base:view-state-caret
+                (eikonal.base:session-view-state session)) (p 1 0))
+         (let ((caret (eikonal.editor.base:document-surface-caret pane)))
+           (check "末尾位置 (count,0) 折成最后一个文字节点的末尾"
+                  (and (zerop (eikonal.document:document-position-index caret))
+                       (= 3 (eikonal.document:document-position-offset caret)))
+                  (format nil "(~a,~a)"
+                          (eikonal.document:document-position-index caret)
+                          (eikonal.document:document-position-offset caret))))
+         (let ((layout (eikonal.editor.base:document-surface-layout pane)))
+           (multiple-value-bind (x y ascent descent)
+               (eikonal.editor.base::document-surface-caret-pixels pane layout 0 3)
+             (check "末尾光标有像素位置"
+                    (and x (plusp x) y (plusp ascent) (>= descent 0))
+                    (format nil "x=~a y=~a" x y)))
+           ;; 光标格子：宽是字符格宽，字符是光标下那个字。
+           (multiple-value-bind (width character style)
+               (eikonal.editor.base::document-surface-caret-cell layout 0 1)
+             (declare (ignore style))
+             (check "光标格子有正宽、字"
+                    (and width (plusp width) character)
+                    (format nil "w=~a char=~a" width character))))
+         ;; 打字顺序：在 0 处插 X，光标要走到 X 之后；再插 Y 得 XYabc（旧实现 YXabc）。
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 0))
+         (let ((position (eikonal.editor.base:document-surface-caret pane)))
+           (eikonal.base:session-edit
+            session :insert-text
+            :range (eikonal.document:make-document-range position position)
+            :nodes "X"))
+         (eikonal.editor.base:document-surface-set-caret
+          pane (eikonal.editor.base:document-surface-caret pane))
+         (let ((position (eikonal.editor.base:document-surface-caret pane)))
+           (eikonal.base:session-edit
+            session :insert-text
+            :range (eikonal.document:make-document-range position position)
+            :nodes "Y"))
+         (check "连续插字按输入顺序（XYabc）"
+                (string= "XYabc"
+                         (eikonal.document:document-plain-text buffer))
+                (eikonal.document:document-plain-text buffer))
+         ;; 颜色：块用主题 cursor 的 :background（蓝），不是 :foreground（白）。
+         (let ((ink (eikonal.editor.base::document-surface-caret-ink))
+               (text-ink (eikonal.editor.base::document-surface-caret-text-ink)))
+           (check "光标块用主题 cursor 的背景色（不是白）"
+                  (and ink
+                       (not (eikonal.editor.base::theme-color-equal-p
+                             ink eikonal.clim:+white+)))
+                  (format nil "ink=~s" ink))
+           (check "反白字用主题 cursor 的前景色"
+                  (and text-ink
+                       (eikonal.editor.base::theme-color-equal-p
+                        text-ink eikonal.clim:+white+))
+                  (format nil "text-ink=~s" text-ink)))
+         ;; 换行节点上的光标 = 前一行行尾；整篇末尾 = 最后一行行尾。
+         (let* ((buffer2 (make-buffer (format nil "abc~%def")))
+                (session2 (eikonal.base:make-buffer-document-session
+                           buffer2 :mode audit-surface-mode)))
+           (eikonal.editor.base:document-surface-set-session pane session2)
+           (eikonal.editor.base::document-surface-invalidate-layout pane)
+           (let* ((layout2 (eikonal.editor.base:document-surface-layout pane))
+                  (line0 (aref (eikonal.typesetting:layout-lines layout2) 0))
+                  (line1 (aref (eikonal.typesetting:layout-lines layout2) 1)))
+             (multiple-value-bind (x y)
+                 (eikonal.editor.base::document-surface-caret-pixels
+                  pane layout2 1 0)
+               (check "换行节点的光标落在前一行行尾"
+                      (and x
+                           (= x (+ eikonal.editor.base::+document-surface-inset+
+                                   (eikonal.typesetting:box-width line0)))
+                           (= y (eikonal.typesetting:line-box-y line0)))
+                      (format nil "x=~a y=~a" x y)))
+             (multiple-value-bind (x y)
+                 (eikonal.editor.base::document-surface-caret-pixels
+                  pane layout2 3 0)
+               (check "整篇末尾的光标落在最后一行行尾"
+                      (and x
+                           (= x (+ eikonal.editor.base::+document-surface-inset+
+                                   (eikonal.typesetting:box-width line1)))
+                           (= y (eikonal.typesetting:line-box-y line1)))
+                      (format nil "x=~a y=~a" x y)))))
+         ;; 空文档：没有行也要有光标（否则点进空缓冲区不知道往哪打字）。
+         (let* ((buffer3 (make-buffer ""))
+                (session3 (eikonal.base:make-buffer-document-session
+                           buffer3 :mode audit-surface-mode)))
+           (eikonal.editor.base:document-surface-set-session pane session3)
+           (eikonal.editor.base::document-surface-invalidate-layout pane)
+           (let ((layout3 (eikonal.editor.base:document-surface-layout pane)))
+             (multiple-value-bind (x y ascent descent)
+                 (eikonal.editor.base::document-surface-caret-pixels
+                  pane layout3 0 0)
+               (check "空文档的光标按字体行高给位置"
+                      (and x y (plusp ascent))
+                      (format nil "x=~a y=~a ascent=~a descent=~a"
+                              x y ascent descent))))))
     (close-frame frame)
     (sleep 0.3)))
 

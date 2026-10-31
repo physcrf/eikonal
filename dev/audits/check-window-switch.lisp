@@ -86,6 +86,11 @@
 (check "初始 编辑区 rack 宽 0（启动时宽度要求已对齐）"
        (= 0 (third (geom (eikonal.editor.base::frame-split-rack *frame*))))
        (format nil "~s" (geom (eikonal.editor.base::frame-split-rack *frame*))))
+(check "初始 只有聊天输入框 surface 画光标"
+       (and (eikonal.editor.base::document-surface-caret-shown-p (input-pane))
+            (not (eikonal.editor.base::document-surface-caret-shown-p
+                  (editor-pane))))
+       "input=T editor=NIL")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. C-x e 开编辑区：焦点跟到编辑器
@@ -99,6 +104,16 @@
        (eq (eikonal.esclados.frame:present-window *frame*) (editor-pane)))
 (check "C-x e 之后编辑区画光标" (caret-shown-p (editor-pane)))
 (check "C-x e 之后命令表不是面板表" (not (transcript-table-p)))
+;; surface 的显示函数要自己按焦点决定画不画：以前它无条件画，聊天对话区/输入框/
+;; 编辑区会同时亮好几根（聊天面板左上角那块孤零零的蓝方块）。
+(check "C-x e 之后只有编辑区 surface 画光标"
+       (and (eikonal.editor.base::document-surface-caret-shown-p (editor-pane))
+            (let ((transcript (eikonal.editor.base::frame-chat-transcript-surface-pane
+                               *frame*)))
+              (or (null transcript)
+                  (not (eikonal.editor.base::document-surface-caret-shown-p
+                        transcript)))))
+       "editor=T transcript=NIL")
 
 (let* ((width (eikonal.clim:bounding-rectangle-width
                (eikonal.clim:frame-top-level-sheet *frame*)))
@@ -110,7 +125,19 @@
          (format nil "pane=~s width=~s" pane width))
   (check "开编辑区 编辑区 rack 从聊天列右边开始"
          (and rack (= 561 (first rack)))
-         (format nil "rack=~s" rack)))
+         (format nil "rack=~s" rack))
+  ;; 回归：编辑区收起时 surface 的 region 是占位值（0/100），COMPOSE-SPACE 把它当
+  ;; max 缓存住，C-x e 之后布局就把 1039 的显式宽度夹成 100，正文按 76 像素折行。
+  (check "开编辑区 编辑区拿到聊天列以外的整幅宽"
+         (and pane (= (- width 561) (third pane)))
+         (format nil "pane-width=~a width=~a" (third pane) width))
+  (check "开编辑区 正文按编辑区宽排版（不是 76 像素）"
+         (let ((wrap (eikonal.editor.base::document-surface-wrap-width
+                      (editor-pane))))
+           (and wrap (> wrap 900)))
+         (format nil "wrap=~a"
+                 (eikonal.editor.base::document-surface-wrap-width
+                  (editor-pane)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. C-c C-p 去输出面板
@@ -122,6 +149,13 @@
        (eikonal.editor.base::frame-chat-transcript-active *frame*))
 (check "C-c C-p 之后命令表是面板表" (transcript-table-p))
 (check "C-c C-p 之后编辑区不画光标" (not (caret-shown-p (editor-pane))))
+(check "C-c C-p 之后只有对话区 surface 画光标"
+       (let ((transcript (eikonal.editor.base::frame-chat-transcript-surface-pane
+                          *frame*)))
+         (and transcript
+              (eikonal.editor.base::document-surface-caret-shown-p transcript)
+              (not (eikonal.editor.base::document-surface-caret-shown-p
+                    (editor-pane))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 面板焦点下 C-x e 收编辑区：面板仍可见，焦点留在面板

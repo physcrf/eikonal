@@ -193,7 +193,41 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
         ;; 挡不住布局按孩子的最小宽重新撑开（实测窄窗口下 rack 又变成 290 宽）。
         (when rack
           (eikonal.clim:change-space-requirements
-           rack :width editor-width :min-width editor-width :max-width editor-width))
+           rack :width editor-width :min-width editor-width :max-width editor-width)
+          ;; **surface 的 region 要先放到目标尺寸**：DOCUMENT-SURFACE-PANE 的
+          ;; COMPOSE-SPACE 把「当前 region 的宽」当作 max（防止输出历史把窗格撑大），
+          ;; 而布局合并用户宽度时会把显式要求夹进这个 max。编辑区收起时 surface
+          ;; 的 region 是 0/占位值，直接开编辑区就会把 rack 的 1039 夹成 100（实测
+          ;; C-x e 之后正文按 76 像素折行）。先摆一次 region，COMPOSE-SPACE 报的
+          ;; max 才是目标宽度；PLACE-WINDOWS 后面还会按同样尺寸再摆一次。
+          (multiple-value-bind (frame-width frame-height)
+              (frame-window-dimensions frame)
+            (declare (ignore frame-width))
+            (let ((row-height (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+              (labels ((seed-surfaces (sheet width height)
+                         (dolist (child (ignore-errors
+                                         (eikonal.clim:sheet-children sheet)))
+                           (if (typep child 'document-surface-pane)
+                               (progn
+                                 (setf (eikonal.clim:sheet-region child)
+                                       (eikonal.clim:make-rectangle* 0 0 width height))
+                                 ;; region 变了不会清父级的空间要求缓存；不清的话 rack
+                                 ;; 仍按旧的小宽度组合，显式宽度又被夹回去。
+                                 (ignore-errors
+                                  (eikonal.clim:change-space-requirements child)))
+                               (seed-surfaces child width height)))))
+                ;; 与 PLACE-WINDOWS 的槽位算法一致：分区后每块分组只拿到自己的那份，
+                ;; 不能把所有 surface 都按整幅宽去 seed。
+                (if (rack-of-groups-p rack)
+                    (let* ((children (eikonal.clim:sheet-children rack))
+                           (n (length children))
+                           (vertical (eq (rack-direction rack) :vertical)))
+                      (loop for child in children
+                            do (seed-surfaces
+                                child
+                                (if vertical editor-width (floor editor-width n))
+                                (if vertical (floor row-height n) row-height))))
+                    (seed-surfaces rack editor-width row-height))))))
         (when (and ai-status chat-width-changed)
           (eikonal.clim:change-space-requirements
            ai-status :width chat-width :min-width chat-width :max-width chat-width))

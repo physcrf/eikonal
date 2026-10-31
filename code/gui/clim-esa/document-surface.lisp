@@ -254,7 +254,13 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
 ;;; ---------------------------------------------------------------------------
 
 (defun document-surface-caret (pane)
-  "PANE 的光标，夹到文档内并折成规范位置；空文档给 (0,0)。"
+  "PANE 的光标，折成规范位置；空文档给 (0,0)。
+
+**INDEX == 节点数是合法位置**（文档末尾）：BUFFER-DOCUMENT-POSITION 把「行尾」折成
+下一个节点的下标，整篇末尾就是 `(count, 0)`。以前这里把下标夹到 `(1- count)`，于是
+`abc` 的光标从 `(1,0)` 变成 `(0,0)` —— 下一个字插到 a 前面，打字得到 `ba`；光标也
+一直画在最后一个字上（2026-10-31 实测）。这里负数/越界夹回范围内，文档末尾折成
+最后一个节点上能画出来的位置（见下面的 COND）。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (state (and session (base:session-view-state session))))
@@ -262,23 +268,51 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (let* ((count (eikonal.document:document-node-count document))
              (caret (base:view-state-caret state))
              (index (min (max 0 (eikonal.document:document-position-index caret))
-                         (max 0 (1- count))))
-             (node (and (plusp count)
-                        (eikonal.document:document-node-at document index)))
-             (offset (eikonal.document:document-position-offset caret)))
-        (if (and node (eq (eikonal.document:node-kind node) :text))
-            (eikonal.document:make-document-position
-             index (min (max 0 offset)
-                        (length (eikonal.document:node-text node))))
-            (eikonal.document:make-document-position index 0))))))
+                         count))
+             (offset (max 0 (eikonal.document:document-position-offset caret))))
+        (cond
+          ((zerop count)
+           (eikonal.document:make-document-position 0 0))
+          ;; 文档末尾（下标 = 节点数）：末节点是文字就折成「那个文字节点的末尾」，
+          ;; 这样光标画在最后一个字**后面**，下一个字也接在后面（不是折回开头）。
+          ;; 末节点是换行/对象时保留 (count,0) —— 那正是「换行之后」的位置，
+          ;; 折回上一个节点会把新行打成上一行的结尾。
+          ((>= index count)
+           (let* ((last (1- count))
+                  (node (eikonal.document:document-node-at document last)))
+             (if (eq (eikonal.document:node-kind node) :text)
+                 (eikonal.document:make-document-position
+                  last (length (eikonal.document:node-text node)))
+                 (eikonal.document:make-document-position count 0))))
+          (t
+           (let ((node (eikonal.document:document-node-at document index)))
+             (if (eq (eikonal.document:node-kind node) :text)
+                 (eikonal.document:make-document-position
+                  index (min offset (length (eikonal.document:node-text node))))
+                 (eikonal.document:make-document-position index 0)))))))))
 
 (defun document-surface-caret-pixels (pane layout node-index offset)
-  "光标像素位置（typeset layout）。"
-  (declare (ignore pane))
-  (multiple-value-bind (x y ascent descent)
-      (eikonal.typesetting:layout-caret
-       layout (eikonal.document:make-document-position node-index offset))
-    (values (and x (+ x +document-surface-inset+)) y ascent descent)))
+  "光标像素位置（typeset layout）。
+
+空文档没有行，LAYOUT-CARET 给 NIL；这里按窗格字体的 ascent/descent 造一个行高，
+否则空缓冲区里根本看不见光标（连点进去都不知道该往哪打字）。"
+  (if (or (null layout)
+          (zerop (length (eikonal.typesetting:layout-lines layout))))
+      (let ((style (ignore-errors (eikonal.clim:medium-text-style pane))))
+        (values +document-surface-inset+
+                0
+                (or (and style
+                         (ignore-errors
+                           (eikonal.clim:text-style-ascent style pane)))
+                    0)
+                (or (and style
+                         (ignore-errors
+                           (eikonal.clim:text-style-descent style pane)))
+                    0)))
+      (multiple-value-bind (x y ascent descent)
+          (eikonal.typesetting:layout-caret
+           layout (eikonal.document:make-document-position node-index offset))
+        (values (and x (+ x +document-surface-inset+)) y ascent descent))))
 
 (defun %document-surface-ordered-range (first second)
   (if (eikonal.document:position<= first second)
@@ -504,6 +538,52 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (when port
         (eikonal.clim:text-editing-state port pane)))))
 
+(defun document-surface-caret-ink ()
+  "光标块的颜色：主题 `cursor' face 的**背景**（白底上那个蓝），取不到才用旧常量。
+
+不要用 `:foreground'：那是反白文字的白，画在白底上等于没有光标。"
+  (or (ignore-errors (theme:face-ink :cursor :background nil))
+      (eikonal.clim:make-rgb-color 0.28 0.47 1.00)))
+
+(defun document-surface-caret-text-ink ()
+  "光标块里那个反白字的颜色（主题 `cursor' face 的前景）。"
+  (or (ignore-errors (theme:face-ink :cursor :foreground nil))
+      eikonal.clim:+white+))
+
+(defun document-surface-caret-block-insets (ascent descent)
+  "光标块从行盒上下各让进多少像素：上 10%、下 5%。
+
+与其线宽和字高匹配，字号/UI 缩放一变也不会显得顶着行边（与旧编辑区光标的取法一致）。"
+  (let ((height (+ ascent descent)))
+    (values (round (* height 0.10))
+            (round (* height 0.05)))))
+
+(defun document-surface-caret-cell (layout node-index offset)
+  "光标所在格的 (values WIDTH CHARACTER STYLE)；行尾/对象上没有字符时给 NIL。
+
+WIDTH 是格宽（不是固定 2px），CHARACTER 是光标下那个要反白的字符，STYLE 是它的
+text style。OFFSET 正好落在两个盒的边界时取**右边**那个（Emacs 的方块光标画在
+point 之后那个字上）。"
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        do (loop for box in (eikonal.typesetting:line-box-boxes line)
+                 when (and (eikonal.typesetting:text-box-p box)
+                           (= (eikonal.typesetting:text-box-node-index box)
+                              node-index)
+                           (<= (eikonal.typesetting:text-box-start box) offset)
+                           (< offset (eikonal.typesetting:text-box-end box)))
+                   do (let* ((start (eikonal.typesetting:text-box-start box))
+                             (string (eikonal.typesetting:text-box-string box))
+                             (relative (- offset start))
+                             (offsets (eikonal.typesetting:text-box-offsets box))
+                             (length (length string)))
+                        (when (< relative length)
+                          (return-from document-surface-caret-cell
+                            (values (- (aref offsets (1+ relative))
+                                       (aref offsets relative))
+                                    (char string relative)
+                                    (eikonal.typesetting:text-box-style box)))))))
+  nil)
+
 (defun %document-surface-draw-composition
     (pane x baseline ascent descent text caret)
   "在光标处画 preedit：整串加下划线，IME 光标画成 2px 竖条。"
@@ -526,9 +606,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (eikonal.clim:draw-rectangle* pane caret-x (- baseline ascent)
                                     (+ caret-x 2) (+ baseline descent)
                                     :filled t
-                                    :ink (or (ignore-errors
-                                               (theme:face-ink :cursor :foreground nil))
-                                             eikonal.clim:+black+)))))
+                                    :ink (document-surface-caret-ink)))))
 
 (defun %document-surface-note-caret-position (pane x y width height)
   "告诉 port 光标位置，给输入法放候选窗；失败不影响重画。"
@@ -537,8 +615,25 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (when port
         (eikonal.clim:note-text-input-position port pane x y width height)))))
 
+(defun document-surface-caret-shown-p (pane)
+  "PANE 上该不该画光标：与 GUI 的 CARET-SHOWN-P 同一套焦点规则。
+
+**surface 必须自己问**：显示函数以前无条件画光标，于是聊天对话区/输入框/编辑区会同时
+亮好几根（实测聊天面板左上角有一块孤零零的蓝方块）。聊天输出面板激活时，光标属于
+**对话区那块 surface**（旧分页视图里由 CHAT.LISP 画，迁移后没有别人替它画了）。"
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+    (or (not (typep frame 'eikonal))
+        (cond
+          ((frame-chat-transcript-active frame)
+           (eq pane (frame-chat-transcript-surface-pane frame)))
+          (t (eq pane (frame:present-window frame)))))))
+
 (defun document-surface-draw-caret (pane layout draw-y)
-  "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。"
+  "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。
+
+可用状态下的光标是**实心方块 + 反白字**（主题 `cursor' face 的背景/前景），不是
+2px 竖条：这块 surface 现在同时是主编区、聊天输入框和对话区，用户一直用的是方块
+光标；主题 face 也是按「背景=光标块」定义的。"
   (let ((caret (document-surface-caret pane)))
     (when caret
       (let ((index (eikonal.document:document-position-index caret))
@@ -546,25 +641,47 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
         (multiple-value-bind (x y ascent descent)
             (document-surface-caret-pixels pane layout index offset)
           (when (and x y)
-            (let ((top (+ y draw-y))
-                  (width (ignore-errors
-                           (eikonal.clim:stream-character-width pane #\Space))))
+            (let* ((top (+ y draw-y))
+                   (height (+ ascent descent))
+                   (space-width (ignore-errors
+                                  (eikonal.clim:stream-character-width pane #\Space))))
               (multiple-value-bind (composition composition-caret)
                   (%document-surface-text-editing pane)
                 (if (and composition (plusp (length composition)))
                     (%document-surface-draw-composition
                      pane x (+ top ascent) ascent descent
                      composition composition-caret)
-                    (eikonal.clim:draw-rectangle*
-                     pane x top (+ x 2) (+ top ascent descent)
-                     :filled t
-                     :ink (or (ignore-errors
-                                (theme:face-ink :cursor :foreground nil))
-                              eikonal.clim:+black+)))
+                    (multiple-value-bind (cell-width character style)
+                        (document-surface-caret-cell layout index offset)
+                      (let ((width (or (and cell-width
+                                            (plusp cell-width)
+                                            cell-width)
+                                       (and space-width
+                                            (plusp space-width)
+                                            space-width)
+                                       2)))
+                        (multiple-value-bind (top-inset bottom-inset)
+                            (document-surface-caret-block-insets
+                             ascent descent)
+                          (eikonal.clim:draw-rectangle*
+                           pane x (+ top top-inset)
+                           (+ x width) (- (+ top height) bottom-inset)
+                           :filled t
+                           :ink (document-surface-caret-ink))
+                          (when character
+                            (eikonal.clim:with-drawing-options
+                                (pane :ink (document-surface-caret-text-ink)
+                                      :text-style (or style
+                                                      (ignore-errors
+                                                        (eikonal.clim:medium-text-style
+                                                         pane))))
+                              (eikonal.clim:draw-text*
+                               pane (string character)
+                               x (+ top ascent))))))))
                 ;; IME 的候选窗跟着光标：只在正在组合时上报，避免无谓地碰 port。
                 (when (and composition (plusp (length composition)))
                   (%document-surface-note-caret-position
-                   pane x top (or width 2) (+ ascent descent)))))))))))
+                   pane x top (or space-width 2) height))))))))))
 
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"
@@ -597,7 +714,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                                :y draw-y
                                :clip-y0 scroll
                                :clip-y1 (+ scroll pane-height))
-          (document-surface-draw-caret pane layout draw-y))))))
+          (when (document-surface-caret-shown-p pane)
+            (document-surface-draw-caret pane layout draw-y)))))))
 
 (defun document-surface-set-session (pane session &key caret scroll)
   "把 PANE 换成显示 SESSION，返回 SESSION。

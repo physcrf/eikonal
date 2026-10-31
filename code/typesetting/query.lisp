@@ -73,7 +73,13 @@
             (cons first last)))))))
 
 (defun layout-caret (layout position)
-  "节点位置 -> (values x y ascent descent)；找不到返回 NIL。"
+  "节点位置 -> (values x y ascent descent)；找不到返回 NIL。
+
+**节点下标可以等于节点数**（文档末尾；BUFFER-DOCUMENT-POSITION 就是这么表示行尾的）。
+这种位置、以及 LINE-BREAK 节点上的位置不在任何 text-box 里，按「前一行/最后一行的
+行尾」回答：行尾位置 = 行宽处，y/ascent/descent 取那一行。没有这个兜底，`abc` 打
+完字后光标没有像素位置（NIL）、也画不出来；空文档仍然返回 NIL（由 surface 用字体
+度量兜底）。"
   (let ((node-index (doc:document-position-index position))
         (offset (doc:document-position-offset position))
         (found-line nil)
@@ -103,6 +109,14 @@
                           (setf found-line line
                                 found-x cursor-x))))
                      (incf cursor-x (box-width box)))))))
+    ;; 兜底：LINE-BREAK 上的位置 / 文档末尾（下标 = 节点数）不在任何盒里。
+    ;; 取**节点区间覆盖到它之前**的最后一行，光标放在那一行的行尾。
+    (unless found-line
+      (loop for i below (length (layout-lines layout))
+            for line = (aref (layout-lines layout) i)
+            when (<= (line-box-node-first line) node-index)
+              do (setf found-line line
+                       found-x (box-width line))))
     (when found-line
       (values found-x
               (line-box-y found-line)

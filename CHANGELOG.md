@@ -4,6 +4,28 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — 修编辑区宽度与光标（T8d 迁移回归）
+
+- **编辑区宽度**：C-x e 打开编辑区时 surface 的 region 还是占位值（0/100），
+  `COMPOSE-SPACE` 把它当 max 缓存、布局再把 `change-space-requirements` 的 1039 夹回
+  去：编辑器只剩 100 像素宽，正文按 76 像素折行，右边留一大片空白。`SYNC-PANE-WIDTHS`
+  现在在重排前按**槽位**把 surface 的 region 摆好并清父级空间要求缓存（与 PLACE-WINDOWS
+  同一套分槽算法，分窗也成立）；`check-window-switch` 加五条断言（45 → 50 项）。
+- **方块光标**：document surface 的光标从「白色 2px 竖条」恢复成**实心方块 + 反白字**
+  （主题 `cursor` face 的 `:background` / `:foreground`，上下留 10% / 5%），格子宽用
+  实际排版宽度；空文档按字体 ascent/descent 画光标。原来用 `:foreground`（白）画在白底
+  上，等于没有光标。IME 合成串里的光标也改用同一个蓝色。
+- **光标按焦点显示**：`DOCUMENT-SURFACE-DISPLAY` 以前无条件画光标，聊天对话区 / 输入框 /
+  编辑区会同时亮好几根（聊天面板左上角那块孤零零的蓝方块就是对话区的光标）。新增
+  `DOCUMENT-SURFACE-CARET-SHOWN-P`，与 `CARET-SHOWN-P` 同一套规则：字打给谁就只画谁；
+  聊天输出面板激活时光标属于对话区那块 surface（迁移后没有别人替它画了）。
+- **文档末尾**：`(count, 0)` 是合法位置（行尾/篇末），不再被夹回 `(0,0)`。旧行为下打完
+  一个字再打下一个会插到开头（`a`、`b` 得到 `ba`），光标也一直停在最后一个字上。现在
+  末尾折成最后一个文字节点的末尾（换行之后仍保留 `(count,0)`，新行不会打成上一行的
+  结尾）；`typesetting:layout-caret` 给换行节点/篇末回行尾几何。
+- 审计：`check-document-surface` 80 → 89 项（打字顺序、末尾/换行光标、方块颜色、空
+  文档）；`check-typeset-surface`、`check-window-switch`、聊天/IME/isearch/help 全绿。
+
 ## 2026-10-31 — 0.2.0 发布：旧栈删完、K1 公式写路径、A2/I5 收口
 
 - 核心与九个包版本统一 **0.2.0**；运行时 API **9**；
