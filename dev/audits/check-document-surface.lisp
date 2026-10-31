@@ -753,6 +753,15 @@ delta epsilon"))
        (let* ((pane (wait-for-surface frame))
               (eikonal.clim:*application-frame* frame)
               (document (eikonal.base:session-document session)))
+         ;; 回归：surface 取代 text-pane 后漏了 :text-style 默认值，正文落到 CLIM
+         ;; 的 :SANS-SERIF :NORMAL（18px），比老界面（:FIX 26）小一大截。
+         (let ((style (eikonal.clim:medium-text-style pane)))
+           (check "surface 正文是 :FIX / 26px（老界面的样子）"
+                  (and style
+                       (eq :fix (eikonal.clim:text-style-family style))
+                       (eql eikonal.editor.base::*font-size*
+                            (eikonal.clim:text-style-size style)))
+                  (format nil "~s" style)))
          (check "整篇末尾映射到最后一个文本节点的末尾"
                 (multiple-value-bind (index offset)
                     (let ((position

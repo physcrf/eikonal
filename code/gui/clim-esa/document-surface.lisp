@@ -68,6 +68,13 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+
+   ;; **正文样式必须显式给**：不写就落到 CLIM 的 `:SANS-SERIF :ROMAN :NORMAL`
+   ;; （字号表里 :NORMAL = 18），比 eikonal 的 `*DEFAULT-TEXT-STYLE*`（:FIX
+   ;; :ROMAN 26）小一大截，字体族也换了。老 `text-pane` 的 default-initargs 里有
+   ;; 这一条；surface 取代它之后漏掉了 —— 聊天输入框/对话区/主编辑区一起变小
+   ;; （2026-10-31 用户报「聊天框字体比老界面小了很多」）。26 也决定行高，聊天输入
+   ;; 卡片的三行高（*CHAT-INPUT-HEIGHT*）本来就是按 26 算的。
+   :text-style *default-text-style*
    :width 900
    :height 700)
   (:documentation

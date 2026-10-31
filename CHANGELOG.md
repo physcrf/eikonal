@@ -4,6 +4,20 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — 聊天/编辑区字体回到 26px（T8d 迁移回归）
+
+- 老 `text-pane` 的 `default-initargs` 里有 `:text-style *default-text-style*`
+  （`:FIX :ROMAN 26`）；surface 取代它时漏了这条，所有 document surface（聊天输入框、
+  对话区、主编辑区、只读文档窗口）都落到 CLIM 的默认 `:SANS-SERIF :ROMAN :NORMAL`
+  （字号表里 `:NORMAL` = 18）：比老界面小 31%，字体族也从等宽换成了无衬线。
+  用户报「聊天框的字体比老界面小了很多」。
+- `document-surface-pane` 补上 `:text-style *default-text-style*`。26 同时是行高
+  来源 —— 聊天输入卡片的三行高（`*CHAT-INPUT-HEIGHT*`）本来就按它算，18px 时卡片
+  里空一大截。
+- 审计：`check-chat-input` 11 → 12 项、`check-document-surface` 89 → 90 项，新增
+  「正文是 :FIX / 26px」断言；body-font / heading-font / font-metrics / help / IME
+  全绿。
+
 ## 2026-10-31 — 修编辑区宽度与光标（T8d 迁移回归）
 
 - **编辑区宽度**：C-x e 打开编辑区时 surface 的 region 还是占位值（0/100），

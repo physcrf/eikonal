@@ -38,6 +38,15 @@
                 (buffer (eikonal.editor.base::frame-chat-input-buffer frame)))
            (check "输入框窗格是 document surface"
                   (typep pane 'eikonal.editor.base:document-surface-pane))
+           ;; 回归：surface 取代 text-pane 后漏了 :text-style 默认值，输入框落到
+           ;; CLIM 的 :SANS-SERIF :NORMAL（18px），比老界面（:FIX 26）小一大截。
+           (let ((style (eikonal.clim:medium-text-style pane)))
+             (check "输入框正文是 :FIX / 26px（老界面的样子）"
+                    (and style
+                         (eq :fix (eikonal.clim:text-style-family style))
+                         (eql eikonal.editor.base::*font-size*
+                              (eikonal.clim:text-style-size style)))
+                    (format nil "~s" style)))
            (check "输入框有自己可编辑的 session"
                   (let ((s (eikonal.editor.base:document-surface-session pane)))
                     (and s (not (eikonal.base:session-read-only-p s)))))
