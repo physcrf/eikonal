@@ -33,7 +33,7 @@
     (check "组合态从 port 读到绘制层" (equal text "ni"))
     (check "组合态的光标位置是输入法的位置" (= caret 2))))
 
-(let ((pane (make-instance 'eikonal.editor.base:text-pane)))
+(let ((pane (make-instance 'eikonal.editor.base:document-surface-pane)))
   (let ((events (eikonal.clim.sdl2::translate-text-input pane "你好" 0 10 20)))
     (check "committed text 逐字翻成 key-press"
            (equal (mapcar #'eikonal.clim:keyboard-event-character events)

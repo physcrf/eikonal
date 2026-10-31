@@ -209,85 +209,9 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
    :max-height *bottom-bar-height*
    :min-height *bottom-bar-height*))
 
-(defun make-gutter-pane ()
-  "窗格左边那条窄边（见 WINDOWS.LISP：它顺便也是左右两块的竖分界）。
-
-这里**不设 :BACKGROUND** —— 让它跟正文用同一个底色。原来是 `+GRAY+`，于是正文左边
-贴着一条灰墙（实测 (190 190 190)），光标打在第一列时就像撞在墙上。Emacs 的 fringe
-就是**底色的一条空白**（实测它窗口里正文左边、右边全是同一个底色，没有任何色条），
-这里照它来。"
-  (eikonal.clim:make-pane 'eikonal.clim:application-pane
-                  :max-width 12
-                  :width 12
-                  :display-time nil))
-
-(defun make-eikonal-pane (gutter)
-  (eikonal.clim:make-pane 'text-pane
-                  :name 'stuff
-                  :left-gutter gutter
-                  :default-view eikonal.clim:+textual-view+
-                  ;; 窗格的首选尺寸用 +FILL+：它要能**被分**。
-                  ;;
-                  ;; 以前这里是 *WINDOW-WIDTH* × *WINDOW-HEIGHT*（整窗大小），于是
-                  ;; 一块窗格在 rack 里会把宽度全占掉，另一块被挤成 0——窗口分区就是
-                  ;; 卡在这里（两块各 800×614 只在数字上成立，画面上仍是一块）。
-                  ;; +FILL+ 让 rack 把可用空间平分给各块。
-                  ;;
-                  ;; 注意：scroller 的注释里说「+FILL+ 到后端会变成 10^18 像素、
-                  ;; MAKE-IMAGE 不接受」——那是说 **scroller 自己**的 :HEIGHT 必须给
-                  ;; 具体值（下面 :PANES 里就是这样），不是说内容窗格不能用 +FILL+：
-                  ;; 布局会把算好的实际尺寸传下去。
-                  :width eikonal.clim:+fill+ :height eikonal.clim:+fill+
-                  ;; 注意（增量重画，未完成）：需要三件事，还差两件——
-                  ;;   1. :DISPLAY-TIME 不能是 NIL，否则 CLIM 的
-                  ;;      PANE-NEEDS-REDISPLAY 会跳过这个窗格，display 函数
-                  ;;      根本不会被调用（静默跳过，不报错）。
-                  ;;   2. 窗格必须 RECORD 自己的输出：不记录的话，增量路径做的
-                  ;;      WINDOW-CLEAR 之后没变的 record 无法重放，
-                  ;;      只有被判为变化的那几行能留下来。
-                  ;;   3. 缓存值要按内容比较（item 向量得先 COERCE 成字符串——
-                  ;;      对数组来说 EQUAL 就是 EQL）。
-                  :display-time nil))
-
-(defun pane-has-attached-view-p (pane)
-  (typep (eikonal.clim:stream-default-view pane) 'eikonal.clim.view))
-
-(defun attach-view (pane view &key replace)
-  "把 VIEW 挂到 PANE 上。REPLACE 为真时替换窗格上已有的 view。
-
-替换必须是一次 SETF：不能先把窗格拆回 +TEXTUAL-VIEW+ 再挂，中间那一瞬间窗格是个
-普通文本视图，而窗格的重画可能在别的线程上跑——它问视图要几何信息，+textual-view+
-没有方法，于是报 "no applicable method for VIEW-POSITION-AT-PIXEL"。
-所以旧 view 只在最后 HIDE 一下（那只是把 window 槽清掉）。"
-  (assert (or replace (not (pane-has-attached-view-p pane))))
-  (let ((previous (and replace
-                       (pane-has-attached-view-p pane)
-                       (eikonal.view (eikonal.clim:stream-default-view pane)))))
-  (base:expose-view view pane)
-  (let* ((eikonal.clim.view (make-eikonal.clim.view view))
-         (history (output-history eikonal.clim.view)))
-    (reinitialize-instance history :stream pane)
-    ;; **让这个视图忘掉「屏幕上已经画过什么」**：视图是长期存在的（每个缓冲区一个，
-    ;; 切标签只是复用已有的那个），它记的行指纹与 PAINTED-TOP/WIDTH/STYLE 说的是
-    ;; **上一次显示它时**那块屏幕，而现在窗格上留着的是**别的**缓冲区的内容。
-    ;; 不清掉的话，重放里那三道判断会全部落空（PAINTED-TOP/宽/字型和上次一样 → 不清屏；
-    ;; 每行指纹也没变 → 不重画），于是新视图一个像素都不画、窗格上留着上一个缓冲区的字。
-    ;; 实测（用户真鼠标点标签）：白底与模式行都跟着换了，正文**没变**。见 VIEW.LISP 的
-    ;; FORGET-PAINTED-STATE —— 它就是为「屏幕被别人擦过/换过」这种情况准备的。
-    (setf (eikonal.clim:stream-default-view pane) eikonal.clim.view)
-    (when previous (ignore-errors (base:hide-view previous)))
-    ;; 挂上窗格的 view 就是这个 frame 的一个 view：frame:buffers（mode line 等读它）从
-    ;; (BASE:VIEWS FRAME) 来。这里必须和 ADOPT-FRAME 推**同一种对象**
-    ;; （它推 (EIKONAL.VIEW CLIM-VIEW)），否则列表里混两种 view，帧的两个方法
-    ;; （frame:buffers 走 base:analyzer、frame:windows 走 base:window）就各自按
-    ;; 自己认的那种去找方法，另一半会抛 NO-APPLICABLE-METHOD。
-    ;; 问窗格要 frame，不读 eikonal.clim:*APPLICATION-FRAME*：attach-view 可能被
-    ;; 不在 frame 上下文里的代码调到（REPL、脚本），那时那个变量是别的应用。
-    (let ((frame (eikonal.clim:pane-frame pane))
-          (entry (eikonal.view eikonal.clim.view)))
-      (when (and frame
-                 (not (member entry (base:views frame) :test #'eq)))
-        (push entry (base:views frame)))))))
+;;; T8d-3：MAKE-GUTTER-PANE / MAKE-EIKONAL-PANE / ATTACH-VIEW 与整个语法视图层已删除
+;;; （渲染器在 T8d-2 删掉了）。主编区与聊天面板都是 document surface，按 session 显示；
+;;; frame 的标签表来自 FRAME-BUFFER-ORDER（见 FRAME:BUFFERS）。
 
 ;;; 我们给 CLIM 提供的 HRACK-PANE 定一个自己的子类，为的是能把
 ;;; eikonal.clim:NOTE-SHEET-TRANSFORMATION-CHANGED 的 :AFTER 方法特化到这个
@@ -719,16 +643,8 @@ scroller，父级永远是 viewport。"
       (setf (frame-main-surface-pane frame) pane
             (frame-main-surface-session frame)
             (document-surface-session pane))))
-  (let* ((pane (eikonal.clim:find-pane-named frame 'stuff))
-         (clim-view (and pane (eikonal.clim:stream-default-view pane)))
-         (entry (and clim-view
-                     (typep clim-view 'eikonal.clim.view)
-                     (eikonal.view clim-view))))
-    ;; ATTACH-VIEW 挂上窗格时已经登记过这个 view 了。这里再推一次的话，同一个 view
-    ;; 会在 (BASE:VIEWS FRAME) 里出现两次，于是 frame:windows 把同一个窗格数两次
-    ;; （刚开一个 frame 就报「两块窗格」，窗口分区因此立刻以为已经分过区）。
-    (when (and entry (not (member entry (base:views frame) :test #'eq)))
-      (push entry (base:views frame)))))
+  ;; T8d-3：语法视图层已删；窗格不再需要登记 view（标签表来自 FRAME-BUFFER-ORDER）。
+  frame)
 
 (defun caret-shown-p (pane)
   "PANE 上该不该画光标：**字打给谁就画在谁那儿**（谁收字由 PRESENT-WINDOW 说了算，
@@ -983,25 +899,9 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
 
 (defmethod eikonal.clim:redisplay-frame-panes :after ((frame eikonal) &key force-p)
   (declare (ignore force-p))
-  ;; 用传进来的 FRAME，**不读 `*APPLICATION-FRAME*`**：这条路也会从没有那个绑定的地方
-  ;; 被调到（脚本、或者直接从窗格的事件处理里推一次重画）—— 那时查出来的是 NIL 窗格，
-  ;; 而 UPDATE-VIEW 对 NIL 没有方法，那个错误会把整次重画打断（实测：合成一次「点输入框」
-  ;; 就崩在这里）。frame 自己就知道它的窗格。
-  (let ((pane (eikonal.clim:find-pane-named frame 'stuff)))
-    (when pane
-      (let ((clim-view (eikonal.clim:stream-default-view pane)))
-        (when (typep clim-view 'eikonal.clim.view)
-          (update-view pane clim-view)))))
-  ;; 聊天输入框那块窗格也要跟着每一次命令走一遍同一条路：文本窗格都是
-  ;; `:DISPLAY-TIME NIL`，REDISPLAY-FRAME-PANES 不碰它们，而 UPDATE-VIEW 才是把缓冲区
-  ;; 并进分析器再重放输出记录的那一步 —— 少了它，打进去的字在屏幕上一个都不出现
-  ;; （实测：合成按键打完，缓冲区里有、输入框里看不见）。
-  (let ((input (frame-chat-input frame)))
-    (when (and input (eikonal.clim:sheet-grafted-p input))
-      (ignore-errors
-        (let ((clim-view (eikonal.clim:stream-default-view input)))
-          (when (typep clim-view 'eikonal.clim.view)
-            (update-view input clim-view)))))))
+  ;; T8d-3：主窗格与聊天输入框都是 document surface，显示由
+  ;; DOCUMENT-SURFACE-DISPLAY 自己完成；这里不再有旧分析器要同步。
+  frame)
   ;; 缓冲区面板的 UPDATE-VIEW 不放在这里：它是整块长文本，每次按键/光标移动都
   ;; 重新分析会把编辑区拖卡。只在聊天内容真的变了时由 CHAT-COMMANDS 显式调用
   ;; REFRESH-CHAT-BUFFER-PANE。
@@ -1098,10 +998,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
             (eq (frame:present-window frame)
                 (base:completion-session-pane session)))
        (or (ignore-errors (eikonal.clim:find-command-table 'completion-table))
-           (let* ((pane (frame:present-window frame))
-                  (eikonal.clim.view (eikonal.clim:stream-default-view pane))
-                  (eikonal.view (eikonal.view eikonal.clim.view)))
-             (command-table eikonal.view))))
+           (eikonal.clim:frame-command-table frame)))
       ;; 帮助占满窗口时，按键必须回到帮助页自己的表；surface 激活标记是常驻的
       ;; （它表示主聊天面板用 surface，不表示焦点现在在聊天上）。
       ((frame-help-full-window-p frame)
@@ -1170,14 +1067,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
          (command-table
           (eikonal.view (eikonal.clim:stream-default-view pane)))))
       (t
-       ;; 兜底：窗格没有 eikonal 视图（document surface 就是）时用 frame 自己的表，
-       ;; 不要在这里报 NO-APPLICABLE-METHOD 把命令循环打断。
-       (or (ignore-errors
-             (let* ((pane (frame:present-window frame))
-                    (eikonal.clim.view (eikonal.clim:stream-default-view pane))
-                    (eikonal.view (eikonal.view eikonal.clim.view)))
-               (command-table eikonal.view)))
-           (eikonal.clim:frame-command-table frame))))))
+       ;; 兜底：surface 没有 eikonal 视图，用 frame 自己的表。
+       (eikonal.clim:frame-command-table frame)))))
 
 ;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。
 ;;;

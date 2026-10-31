@@ -339,9 +339,8 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
          (frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
              (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
-             ;; T8d：主编区现在从开窗起就是 document surface；tree 文档直接装进它。
-             (typep (editor-window frame)
-                    '(or text-pane document-surface-pane)))
+             ;; T8d：主编区从开窗起就是 document surface；tree 文档直接装进它。
+             (typep (editor-window frame) 'document-surface-pane))
         (let* ((document (base:tree-document-load path))
                (session (base:make-document-session
                          document
