@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 关窗时的重画不再把 frame 线程带崩
+
+- 关窗竞态里 gadget 的 `HANDLE-REPAINT` 可能已经 ungraft；`REPAINT-SHEET` 现在在
+  检查与绘制之间按 "Sheet ... is not grafted." 放弃本次重画，其他错误照常抛。
+- `MENU-BUTTON` / `MENU-BUTTON-SUBMENU` 的重画同时检查 graft 与 port。
+- `check-document-surface` 连跑 20/20、`check-main-surface` 5/5。
+
 ## 2026-11-01 — 聊天刷新改为增量复用 document / 版面
 
 - 摊平投影按消息缓存已打 `:MESSAGE` 的节点（`*FLAT-NODE-LIST-CACHE*`）；消息内容、
