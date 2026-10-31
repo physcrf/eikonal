@@ -64,6 +64,16 @@
                (when (eq frame-for-session frame)
                  (remhash session *chat-session-frames*)))
              *chat-session-frames*))
+  ;; 按缓冲区 / frame 索引的临时状态：frame 没了就摘掉（表本身也是弱键，双保险）。
+  (let ((input (frame-chat-input-buffer frame)))
+    (when input
+      (remhash input *chat-input-history*)
+      (remhash input *chat-transcript-snapshots*)))
+  (remhash frame *chat-transcript-follow*)
+  (dolist (pane (list (frame-chat-transcript-surface-pane frame)
+                      (frame-chat-status frame)
+                      (frame-chat-input frame)))
+    (when pane (remhash pane *chat-question-choice-records*)))
   (when (eq *last-chat-frame* frame)
     (setf *last-chat-frame* nil))
   ;; 按窗格索引的选择框记录：值是一条 updating-output 记录，记录里的显示闭包捕获了

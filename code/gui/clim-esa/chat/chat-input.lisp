@@ -442,7 +442,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
 ;;; 按键时把输入框当前文本喂进去、拿回该显示什么；发送成功 / 换会话时复位；游标按输入框
 ;;; 缓冲区存。历史条目就是这条会话里已经发出去的用户消息（会话落盘，所以跨重启保留）。
 
-(defvar *chat-input-history* (make-hash-table :test #'eq)
+(defvar *chat-input-history* (make-hash-table :test #'eq :weakness :key)
   "输入框缓冲区 → 它的翻历史游标（见 CHAT 的 CHAT-HISTORY-CURSOR）。
 
 按缓冲区认（EQ）：一个 frame 的输入框只有一个缓冲区，换了会话还是同一个缓冲区 —— 所以

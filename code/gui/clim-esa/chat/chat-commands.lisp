@@ -101,10 +101,10 @@ message, so finished messages do not keep the session alive.
           (setf (gethash message *chat-message-transcript-cache*)
                 (list text role kind tool rendered))
           rendered))))
-(defvar *chat-transcript-snapshots* (make-hash-table :test #'eq)
+(defvar *chat-transcript-snapshots* (make-hash-table :test #'eq :weakness :key)
   "frame → (HEADER . ENTRIES) 的上一份镜像，ENTRIES 是 (MESSAGE . TEXT) 列表。")
 
-(defvar *chat-transcript-follow* (make-hash-table :test #'eq)
+(defvar *chat-transcript-follow* (make-hash-table :test #'eq :weakness :key)
   "frame → 真 表示「跟随」开着：面板每次整段重放，也把 *CHAT-TRANSCRIPT* 缓冲区原地刷新
 （见 COM-CHAT-TRANSCRIPT-FOLLOW 与 UPDATE-CHAT-TRANSCRIPT-BUFFER）。
 

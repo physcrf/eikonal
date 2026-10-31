@@ -249,7 +249,7 @@
                 (question-choice-custom-selected-p choice))
       (nreverse rows))))
 
-(defvar *chat-question-choice-records* (make-hash-table :test #'eq)
+(defvar *chat-question-choice-records* (make-hash-table :test #'eq :weakness :key)
   "面板 → 最近一帧画出来的那个选择框的**输出记录**（见 CHAT-DRAW-QUESTION-CHOICE）。
 
 面板整段重画时框记录会重建，所以显示函数每次都把新的那条记进来；挪高亮只要
