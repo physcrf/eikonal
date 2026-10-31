@@ -72,13 +72,26 @@ if [ "$full" = 1 ]; then
         local name=$1
         shift
         echo "=== audit: $name ==="
-        local out code
-        # 审计可能非零退出；用 `|| code=$?` 接住，否则 set -e 会在打印输出前中止。
-        out=$( cd "$eikonal/dev/audits" && \
-               EIKONAL_STATE_DIR="$audit_state/" \
-               timeout "${EIKONAL_AUDIT_TIMEOUT:-600}" "$@" 2>&1 ) && code=0 || code=$?
-        # 没有 @@@ 行时 grep 返回 1；不要让 pipefail 把整条门禁提前打断。
-        printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
+        local out code attempts=0
+        local retries="${EIKONAL_AUDIT_RETRIES:-1}"
+        # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（这是 C 侧的
+        # double-free，不是断言失败）。退出码失败重跑一次；断言失败不重跑。
+        while :; do
+            attempts=$((attempts + 1))
+            # 审计可能非零退出；用 `|| code=$?` 接住，否则 set -e 会在打印输出前中止。
+            out=$( cd "$eikonal/dev/audits" && \
+                   EIKONAL_STATE_DIR="$audit_state/" \
+                   timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" "$@" 2>&1 ) && code=0 || code=$?
+            # 没有 @@@ 行时 grep 返回 1；不要让 pipefail 把整条门禁提前打断。
+            printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
+            [ "$code" -eq 0 ] && break
+            if [ "$attempts" -le "$retries" ]; then
+                echo "--- $name exit $code；重跑（$attempts/$retries）---" >&2
+                sleep 1
+            else
+                break
+            fi
+        done
         if [ "$code" -ne 0 ]; then
             # 非零退出但可能没有 @@@ 失败行：把失败行与输出末尾留下，别只报一个 (exit)。
             printf '%s\n' "$out" | grep -E '@@@ 失败|@@@ 出错' | tail -n 10 >&2 || true

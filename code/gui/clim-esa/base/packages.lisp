@@ -88,7 +88,6 @@
    #:all-command-sources
    ;; Switch mode: replace the view in every pane that shows the buffer (see MODE.LISP).
    #:set-buffer-mode
-   #:eikonal.view
    #:command-table
    #:left-gutter
    #:with-current-cursor)

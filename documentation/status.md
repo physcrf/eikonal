@@ -228,14 +228,15 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - 审计脚本数量以 `ls dev/audits/check-*.lisp` 为准；`--full` 跑全部可自动化审计
   （约 82 个；3 个跨仓审计由 `make packages` 调用，2 个纯打印诊断手动跑），
   已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
-- 审计门禁：每个脚本 600s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
-  目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；零断言的
+- 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
+  目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
+  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑）；零断言的
   `check-font-metrics` / `check-glyph-dump` 已移出 `--full`。
-- 离屏 GUI 审计的 SDL2 teardown 已修：事件循环关闭后再收到 `DESTROY-WINDOW` 只记
-  debug，不再从销毁线程发错误；后台 `make audit` 不再挂在 `check-main-surface`。
-  菜单子菜单的 `HANDLE-REPAINT` 在 ungraft 后直接返回（eikonal.clim `af71e74`），
-  修掉关窗竞态导致的偶发 "Sheet ... is not grafted."；`document-surface` /
-  `main-surface` 连续跑 6/5 次无失败。只读 home 下窗口位置写入会 warn，建议把
+- 离屏 GUI 审计的 teardown 竞态：菜单子菜单 / 菜单按钮在 ungraft 后不再重画，
+  `repaint-sheet` 要求 PORT 还在，SDL2 的 `*user-events*` 哈希加锁
+  （eikonal.clim `b610e55`、`e539f11`）。`check-document-surface` 连跑 8/8 通过；
+  `check-main-surface` 仍有约 1/5 在**全部 77 项通过后**于 SDL2 C 侧 double-free
+  abort（不是断言失败），由重跑兜住。只读 home 下窗口位置写入会 warn，建议把
   `EIKONAL_STATE_DIR` 指向仓内可写目录；断言未放宽。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。

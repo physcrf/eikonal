@@ -214,9 +214,8 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
           (frame-main-surface-original-session frame) nil)
     (eikonal.clim:redisplay-frame-pane frame window :force-p t)
     (return-from install-main-document-surface window))
-  (let* ((scroller (eikonal.clim:sheet-parent window))
-         (view (eikonal.view (eikonal.clim:stream-default-view window))))
-    (unless (and scroller view)
+  (let ((scroller (eikonal.clim:sheet-parent window)))
+    (unless scroller
       (mini:display-message "这块窗格没有可替换的视图")
       (return-from install-main-document-surface nil))
     (let ((surface (let ((eikonal.clim:*application-frame* frame))
@@ -230,8 +229,7 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
             (frame-main-surface-old-window frame) window
             (frame-main-surface-old-command-table frame)
             (eikonal.clim:frame-command-table frame)
-            (frame-main-surface-view frame) view
-            (base:window view) surface
+            (frame-main-surface-view frame) nil
             (eikonal.clim:frame-command-table frame)
             'main-document-surface-table
             (frame-main-surface-auto-p frame) t

@@ -37,8 +37,7 @@ document surface 窗格的正文在 session 里；buffer backend 时 session 的
     ((typep pane 'document-surface-pane)
      (let ((document (document-surface-document pane)))
        (and (typep document 'base:buffer) document)))
-    ((pane-has-attached-view-p pane)
-     (base:buffer (base:analyzer (eikonal.view (eikonal.clim:stream-default-view pane)))))))
+    (t nil)))
 
 (defmethod frame:present-buffer ((frame eikonal))
   "当前**正在编辑的**缓冲区：当前窗格上显示的那个。

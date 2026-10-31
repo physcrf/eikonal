@@ -185,16 +185,13 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
 缓冲区（见 EDITOR-WINDOW / WINDOW-BUFFER）。"
   (when (typep frame 'eikonal)
     (let* ((window (editor-window frame))
-           (buffer (and window (window-buffer window)))
-           (clim-view (and window (eikonal.clim:stream-default-view window)))
-           (view (and clim-view (ignore-errors (eikonal.view clim-view))))
-           (fallback (if view (base:view-name view) "fundamental")))
+           (buffer (and window (window-buffer window))))
       (if (or (null buffer) (not (frame-editor-visible-p frame)))
           (format pane "")
           (let* ((minor-modes (base:active-minor-mode-names buffer))
                  (left (format nil " ~a" (buffer-info-label buffer)))
                  (right (format nil "~a~@[ [~{~a~^, ~}]~] "
-                                (buffer-mode-label buffer fallback)
+                                (buffer-mode-label buffer "fundamental")
                                 minor-modes)))
             (format pane "~a" (editor-info-line pane left right)))))))
 
@@ -1011,20 +1008,14 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; 帮助占满窗口时，按键必须回到帮助页自己的表；surface 激活标记是常驻的
       ;; （它表示主聊天面板用 surface，不表示焦点现在在聊天上）。
       ((frame-help-full-window-p frame)
-       ;; 帮助页现在显示在主 surface 里（没有视图）：OLD view 路径给不出表时，按 session
-       ;; 的模式取 —— 这一条**必须返回非 NIL**，否则 cond 会在这一支返回 NIL，整张表没了
-       ;; （q 就完全没人处理）。
-       (or (let* ((pane (ignore-errors (editor-window frame)))
-                  (view (and pane (ignore-errors
-                                    (eikonal.clim:stream-default-view pane)))))
-             (and view
-                  (ignore-errors (command-table (eikonal.view view)))))
-           (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
-                  (session (and pane (eikonal.editor.base:document-surface-session pane)))
-                  (mode (and session (eikonal.base:session-mode session))))
-             (and mode (eikonal.base:mode-command-table mode)))
-           (eikonal.clim:find-command-table
-            'eikonal.editor.base::document-surface-table)))
+       ;; 帮助页现在显示在主 surface 里（没有视图）：按 session 的模式取表 —— 这一条
+       ;; **必须返回非 NIL**，否则 cond 会在这一支返回 NIL，整张表没了（q 就完全没人处理）。
+       (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
+              (session (and pane (eikonal.editor.base:document-surface-session pane)))
+              (mode (and session (eikonal.base:session-mode session))))
+         (or (and mode (eikonal.base:mode-command-table mode))
+             (eikonal.clim:find-command-table
+              'eikonal.editor.base::document-surface-table))))
       ;; 帮助整幅时**帮助页优先于聊天输入框**：q / RET / 链接绑在 help-mode 的表上，
       ;; 焦点还记在输入框时（help 保留了原焦点）不能让输入框把 q 当普通输入吃掉。
       ((and (frame-help-full-window-p frame)
@@ -1041,9 +1032,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
             (frame-chat-transcript-active frame))
        (or (ignore-errors
             (eikonal.clim:find-command-table 'chat-surface-table))
-           (let ((pane (frame:present-window frame)))
-             (command-table
-              (eikonal.view (eikonal.clim:stream-default-view pane))))))
+           (eikonal.clim:frame-command-table frame)))
       ;; 字交给聊天输入框（T8b-2c：它是 document surface）：按键查输入框自己的表。
       ((and (frame-chat-input frame)
             (or (frame-chat-input-active frame)
@@ -1070,11 +1059,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                      (eikonal.clim:find-command-table
                       'eikonal.editor.base::document-surface-table))))))
       ((frame-chat-transcript-active frame)
-       ;; 焦点在输出面板上、但没有 surface（理论上不再发生）：退回当前窗格的表，
-       ;; 至少不会把按键交给一张已经不存在的命令表。
-       (let ((pane (frame:present-window frame)))
-         (command-table
-          (eikonal.view (eikonal.clim:stream-default-view pane)))))
+       ;; 焦点在输出面板上、但没有 surface（理论上不再发生）：用 frame 自己的表。
+       (eikonal.clim:frame-command-table frame))
       (t
        ;; 兜底：surface 没有 eikonal 视图，用 frame 自己的表。
        (eikonal.clim:frame-command-table frame)))))
