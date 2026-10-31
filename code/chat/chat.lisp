@@ -157,6 +157,9 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
    ;; 它会继续盯；下一回合开始后旧看门狗的 progress 闭包已经过时，代际对不上就不该
    ;; 再往会话里写「这一回合卡住」。见 WATCHDOG.LISP 的 TURN-SERIAL。
    (%turn-serial :initform 0 :accessor chat-session-turn-serial)
+   ;; 跑这一回合的线程（界面层起，见 SEND-CHAT-MESSAGE）；退出时 SHUTDOWN-CHAT 等它收尾
+   ;; 后再 join。NIL 表示当前没有回合线程。
+   (%turn-thread :initform nil :accessor chat-session-turn-thread)
    ;; 最近一次随回合附给后端的「当前页面正文」原文（没附过就是 NIL）；见
    ;; CHAT-ATTACH-CONTEXT。留着它只为不把同一段正文重复堆进会话历史。
    (%last-context :initform nil :accessor chat-session-last-context)
@@ -664,6 +667,15 @@ close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条
                       (eq (chat-session-state session) :running))
                     (all-chat-sessions))
         do (sleep 0.1))
+  ;; 状态收尾后 join 回合线程（还在跑的最多再等 2s；超时就留给进程退出）。
+  (dolist (session (all-chat-sessions))
+    (let ((thread (chat-session-turn-thread session)))
+      (when thread
+        (loop repeat 20
+              while (bt:thread-alive-p thread)
+              do (sleep 0.1))
+        (unless (bt:thread-alive-p thread)
+          (ignore-errors (bt:join-thread thread))))))
   (dolist (session (all-chat-sessions))
     (ignore-errors (chat-backend-close (chat-session-backend session) session)))
   (loop for backend being the hash-values of *chat-backends*

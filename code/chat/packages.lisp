@@ -77,6 +77,7 @@
    #:chat-session-turn-steps
    #:chat-session-turn-ended-at
    #:chat-session-turn-context
+   #:chat-session-turn-thread
    #:chat-append
    #:chat-append-message
    #:chat-send

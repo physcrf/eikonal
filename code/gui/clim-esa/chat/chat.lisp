@@ -865,14 +865,14 @@ REPLAY-OUTPUT-RECORD，B 步 `MEDIUM-CLEAR-AREA` 的框是 `LEFT..RIGHT` 一整�
 ;;; CHAT-DRAW-FOLDED）；HANDLE-EVENT 拿点击的 y 去撞这些区间（有多个同时盖住时取最矮
 ;;; 那条，见 CHAT-FOLDED-REGION-AT），于是成员行不会跟整串那行总账抢点击。
 
-(defvar *chat-expanded-messages* (make-hash-table :test #'eq)
+(defvar *chat-expanded-messages* (make-hash-table :test #'eq :weakness :key)
   "已经展开的略缩消息（消息对象 → T）。表一开始是空的，也就是**默认全部略缩**。
 
 按消息对象认（EQ），不按位置：会话里追加新消息、面板整段重画都不会让某一段的展开状态
 跑到别段身上。思考与长消息**共用这一张表**（同一套机制，不另开一份状态）；过程串自己的
 展开状态另有一张（见 *CHAT-EXPANDED-GROUPS*）。")
 
-(defvar *chat-expanded-groups* (make-hash-table :test #'eq)
+(defvar *chat-expanded-groups* (make-hash-table :test #'eq :weakness :key)
   "已经展开的**过程串**（键 = 那一串的第一条消息 → T）。与 *CHAT-EXPANDED-MESSAGES* 分开记。
 
 分开是必须的：串的键一直是它的第一条消息（串往后长时第一条稳定），而串展开之后**那一条

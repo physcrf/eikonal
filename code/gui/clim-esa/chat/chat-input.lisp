@@ -726,6 +726,8 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                  (progn
                    (eikonal.clim.sys:make-process
                     (lambda ()
+                      (setf (eikonal.chat:chat-session-turn-thread session)
+                            (bordeaux-threads:current-thread))
                       (unwind-protect
                            ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
                            ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
@@ -739,6 +741,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                                      frame message)))
                         (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
                           (remhash session *chat-session-frames*))
+                        (setf (eikonal.chat:chat-session-turn-thread session) nil)
                         ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
                         ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
                         ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
