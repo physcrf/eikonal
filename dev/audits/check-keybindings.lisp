@@ -99,6 +99,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
             (progn
               (incf failures)
               (format t "~&@@@ 失败 M+Shift+.：char=~s~%" char))))))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; 用户 2026-10-26 去掉重复的 Emacs 移动键；箭头 / C-箭头 / M-<> 等保留。
@@ -120,6 +121,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-removed "M-{" '(#\{ :meta))
     (check-removed "M-}" '(#\} :meta))
     (check-removed "C-SPC" '(:space :control)))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; M-方向键（用户 2026-10-23 要的「M-上 进聊天框、M-下 切回来」）：绑在 eikonal 自己的
@@ -141,6 +143,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
                   'eikonal.editor.base::com-window-focus-left)
     (check-global "M-右 回编辑区" '(:right :meta)
                   'eikonal.editor.base::com-window-focus-right))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; Escape 两头都要有落点：聊天输入框里是「打开编辑区并交回字」，编辑区里是「回聊天输入框」。
@@ -160,6 +163,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-escape 'eikonal.editor.base:fundamental-table
                   "编辑区 Escape 开/收聊天面板"
                   'eikonal.editor.base::toggle-chat-panel))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; **真键盘事件是键名 `:ESCAPE`、没有字符**（SDL2 的编辑键不发 text-input）。以前这几处绑的是
@@ -188,6 +192,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-event 'eikonal.editor.base:fundamental-table
                  "真键盘 :ESCAPE 匹配编辑区"
                  'eikonal.editor.base::toggle-chat-panel))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
@@ -221,6 +226,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-chat "面板 C-下 逐段" '(:down :control)
                 'eikonal.editor.base::com-document-surface-forward-paragraph)
     (check-chat "面板 C-SPC 已移除" '(:space :control) nil))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
@@ -306,6 +312,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
       (check "只有键名、没有字符的手势不插东西"
              (unbound-command (list key-only))
              nil)))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
@@ -339,6 +346,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-chat "面板 C-下 逐段" '(:down :control)
                 'eikonal.editor.base::com-document-surface-forward-paragraph)
     (check-chat "面板 C-SPC 已移除" '(:space :control) nil))
+  (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
@@ -395,7 +403,8 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-sequence "C-M-y 从系统剪贴板粘贴"
                     (list (list #\y :control :meta))
                     'eikonal.editor.base::com-paste-clipboard)
-    (format t "~&@@@ 键盘宏失败数 = ~d~%" failures)))
+    (incf *failures* failures)
+    (format t "~&@@@ 失败数 = ~d~%" failures)))
 
 (format t "~&@@@ DONE~%")
 (finish-output)
