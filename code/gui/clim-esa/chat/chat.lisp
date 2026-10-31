@@ -714,16 +714,8 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
   (call-next-method)
   (chat-redraw-composer-corners pane))
 
-(defmethod update-view :after ((pane chat-input-pane) view)
-  "输入框的行级重放（REPLAY）之后，把卡片四角的弧补回来。
-
-**REPLAY 不经过 HANDLE-REPAINT**：它直接 `MEDIUM-CLEAR-AREA` 擦掉改到的那一行（换宽
-时还会整块重排），弧就停在擦掉之后的样子，而这一次 UPDATE-VIEW 之后不一定还有窗格
-重绘来补它。用户 2026-10-27 报「从聊天页按 ESC 开出编辑区时，输入框左右上角的弧不见
-了」：面板变窄，第一行重画，上沿那两段弧被擦掉，下沿的弧不在被擦的行里，所以只有上面
-两个角没了。见 CHAT-REDRAW-COMPOSER-CORNERS。"
-  (declare (ignore view))
-  (chat-redraw-composer-corners pane))
+;; T8d-3：UPDATE-VIEW 已随视图层删除；输入框的圆角由 CHAT-REDRAW-COMPOSER-CORNERS 在
+;; surface 自己的重绘路径里补（见 CHAT-COMPOSER-PANE 的 handle-repaint）。
 
 (defmethod eikonal.clim:handle-repaint :after ((pane chat-composer-pane) region)
   "在留白的内沿画一圈圆角边框，再画卡片底下三道很淡的阴影线。

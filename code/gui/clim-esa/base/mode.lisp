@@ -7,32 +7,8 @@
 ;;; 属于应用系统，见 code/gui/clim-esa/mode.lisp。
 (cl:in-package #:eikonal.editor.base)
 
-(defgeneric make-mode-view (mode buffer)
-  (:documentation "按 MODE 给 BUFFER 造一个视图。
-
-默认方法按 `:VIEW-MAKER`（逃生口，优先）> `:VIEW-CLASS` > 编辑器默认纯文本视图的顺序
-取。需要更细的控制就直接 `DEFMETHOD` —— 模式是类，可以特化。"))
-
-(defmethod make-mode-view ((mode base:mode) buffer)
-  "模式给视图的三条路：函数槽（旧）、视图类（声明式）、fundamental（兜底）。"
-  (let ((maker (base:mode-view-maker mode))
-        (class (base:mode-view-class mode)))
-    (cond (maker
-           (funcall maker buffer))
-          (class
-           (make-instance class :buffer buffer))
-          (t
-           (make-instance 'line-cache-view :buffer buffer)))))
-
-(defun make-view-for-buffer (buffer)
-  "显示 BUFFER 该用哪个视图：有模式就问 `MAKE-MODE-VIEW`，没有就用默认纯文本视图。
-
-**每次显示缓冲区时都现问一遍**，不要把结果缓存起来：模式可以换（M-x set-mode），
-换过之后显示这个缓冲区的每个窗格都得重新建视图。"
-  (let ((mode (base:buffer-mode buffer)))
-    (if mode
-        (make-mode-view mode buffer)
-        (make-instance 'line-cache-view :buffer buffer))))
+;; T8d-3：视图工厂随渲染器一起删除。模式仍声明 :VIEW 元数据（历史/扩展可能在读），
+;; 但编辑器不再为缓冲区造视图 —— 显示由 document surface 的 session 负责。
 
 ;;; ---------------------------------------------------------------------------
 ;;; :KEYS 的落表

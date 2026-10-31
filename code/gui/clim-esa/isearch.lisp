@@ -126,7 +126,7 @@
 (defun isearch-buffer (frame direction)
   "在 FRAME 当前文本窗格的缓冲区里做一次增量搜索。"
   (let* ((pane (isearch-pane frame))
-         (buffer (and (typep pane 'text-pane)
+         (buffer (and (typep pane 'document-surface-pane)
                       (buffer-of-pane pane))))
     (unless buffer
       (eikonal.clim:beep)
@@ -154,11 +154,8 @@
                            (isearch-offset-line-column text offset)
                          (edit:move-cursor-to-line point line column))
                        (isearch-highlight-match buffer text offset (length query))
-                       ;; 只更新当前窗格的视图：整帧 REDISPLAY 会打断 READ-GESTURE 的输入
-                       ;; 上下文（实测只读到第一个字符），UPDATE-VIEW 不会。
-                       (let ((window (frame:current-window)))
-                         (when window
-                           (update-view window (eikonal.clim:stream-default-view window)))))
+                       ;; T8d-3：视图层已删；surface 自己按选区/光标重画。
+                       nil)
                      (progn
                        (setf last-match nil)
                        (isearch-clear-highlight buffer)))))

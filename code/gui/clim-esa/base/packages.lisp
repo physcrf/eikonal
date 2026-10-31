@@ -35,7 +35,6 @@
    ;; INIT-FILE.LISP and EIKONAL in GUI.LISP.
    #:load-init-file
    #:init-file-pathname
-   #:text-pane
    ;; The global UI scale, so a package outside this one that states a pixel
    ;; constant can derive it from the same number (see TEXT-PANE.LISP).
    #:*ui-scale*
@@ -46,10 +45,7 @@
    #:delete-table
    ;; 纯文本命令表（GLOBAL-COMMAND-TABLE.LISP）：帮助/补全/聊天输入框/line view 都用。
    #:fundamental-table
-   #:make-eikonal.clim.view
    ;; 行缓存（LINE-CACHE.LISP）：原来独立的 EIKONAL.SYNTAX.FUNDAMENTAL 系统。
-   #:line-cache
-   #:line-cache-view
    #:line-entry
    #:line-contents
    #:line-prefix
@@ -65,7 +61,6 @@
    #:scavenge
    #:make-mode-analyzer
    ;; Which view a buffer should use: ask its mode (see MODE.LISP).
-   #:make-view-for-buffer
    #:make-mode-view
    #:install-mode-key-bindings
    ;; The buffer's effective command table: minor + major + global minor
@@ -93,10 +88,7 @@
    #:all-command-sources
    ;; Switch mode: replace the view in every pane that shows the buffer (see MODE.LISP).
    #:set-buffer-mode
-   #:eikonal.clim.view
    #:eikonal.view
-   #:output-history
-   #:update-view
    #:command-table
    #:left-gutter
    #:with-current-cursor)

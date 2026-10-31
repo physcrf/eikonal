@@ -16,11 +16,9 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
 
 **不能在这里返回缓冲区**：调用方（如 `base:site`）要的是视图。
 "
-  (let* ((window (ignore-errors (frame:current-window)))
-         (clim-view (and window
-                         (ignore-errors (eikonal.clim:stream-default-view window)))))
-    (and (typep clim-view 'eikonal.clim.view)
-         (eikonal.view clim-view))))
+  ;; T8d-3：语法视图层已删除；surface 走 CURRENT-SURFACE-WINDOW 那条路。
+  (declare (ignore))
+  nil)
 
 (defun current-cursor ()
   (if (current-surface-window)

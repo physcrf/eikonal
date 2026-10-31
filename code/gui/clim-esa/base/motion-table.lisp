@@ -152,8 +152,8 @@ for it: the error escaped the command loop and the window froze for good (see th
 ERROR clause of TOP-LEVEL).  A click that is not on the text has nothing to
 point at, so answer NIL and let the caller do nothing."
   (when event
-    (let ((view (eikonal.clim:stream-default-view (eikonal.clim:event-sheet event))))
-      (and (typep view 'eikonal.clim.view) view))))
+    ;; T8d-3：视图层已删除，文本区不再有 presentation 可点。
+    nil))
 
 (define-motion-command com-add-cursor (&key (unit      'unit)
                                             (direction 'direction))

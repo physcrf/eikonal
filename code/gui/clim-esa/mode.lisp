@@ -9,21 +9,8 @@
 ;;; view/fundamental/view.lisp），缓冲区一换模式，下一次按键查的就是新的那张表。
 (cl:in-package #:eikonal.editor.base)
 
-(defun replace-buffer-view (pane buffer frame)
-  "把 PANE 上显示 BUFFER 的那个视图换成按 BUFFER 当前模式建的新视图。
-
-**位置要保住**：ATTACH-VIEW 会把新视图推给 (BASE:VIEWS FRAME)，而那张表就是标签表
-（frame:buffers 从它来），所以不先占好位置的话，换个模式会让这个标签跳到最前面——
-SHOW-BUFFER 的注释里记着同一类问题。这里先把新视图塞进旧视图在表里的位置，
-ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push。"
-  (let* ((old (eikonal.clim:stream-default-view pane))
-         (old-view (and (typep old 'eikonal.clim.view) (eikonal.view old)))
-         (new-view (make-view-for-buffer buffer)))
-    (when old-view
-      (setf (base:views frame)
-            (substitute new-view old-view (base:views frame) :test #'eq)))
-    (attach-view pane new-view :replace t)
-    (update-view pane (eikonal.clim:stream-default-view pane))))
+;; T8d-3：视图替换层已删除（渲染器在 T8d-2 删掉）。模式变化只影响 surface 的 session，
+;; SET-BUFFER-MODE 里重建 session 即可。
 
 (defun set-buffer-mode (buffer mode
                         &optional (frame eikonal.clim:*application-frame*))
@@ -56,39 +43,10 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
     (error (condition)
       (mini:display-message "模式钩子出错：~a" condition)))
   (when frame
-    (let ((displayed nil))
-      (dolist (pane (frame:windows frame))
-        (when (eq (buffer-of-pane pane) buffer)
-          (setf displayed t)
-          ;; surface 没有视图可换：重建它的 session 才反映新模式（下面统一做一次）。
-          (unless (typep pane 'document-surface-pane)
-            (replace-buffer-view pane buffer frame))))
-      ;; T8d-2：主 surface 显示着这个缓冲区时，按新模式重建 session（光标保留）。
-      (let ((main (frame-main-surface-pane frame)))
-        (when (and displayed main
-                   (eq (buffer-of-pane main) buffer))
-          (ignore-errors (main-surface-show-buffer frame buffer))))
-      (cond
-        ;; 显示着的缓冲区：那些**没挂窗格**、显示同一缓冲区的视图是按旧模式建的，而
-        ;; SHOW-BUFFER 下次会优先复用它（HIDDEN-VIEW-OF）——留着就等于模式没换。删掉
-        ;; 标签不会少：挂在窗格上的新视图还在表里，标签由它撑着。
-        (displayed
-         (setf (base:views frame)
-               (remove-if (lambda (view)
-                            (and (null (base:window view))
-                                 (eq (base:buffer (base:analyzer view)) buffer)))
-                          (base:views frame))))
-        ;; 没显示在任何窗格里的缓冲区：那些「没挂窗格」的视图**就是它的标签**，不能删，
-        ;; 但同样得按新模式重建（位置照旧），否则以后切过去还是旧模式的视图。
-        (t
-         (let ((hidden (find-if (lambda (view)
-                                  (and (null (base:window view))
-                                       (eq (base:buffer (base:analyzer view)) buffer)))
-                                (base:views frame))))
-           (when hidden
-             (setf (base:views frame)
-                   (substitute (make-view-for-buffer buffer) hidden
-                               (base:views frame) :test #'eq))))))))
+    ;; 显示着这个缓冲区的 surface：按新模式重建 session（光标保留）。
+    (let ((main (frame-main-surface-pane frame)))
+      (when (and main (eq (buffer-of-pane main) buffer))
+        (ignore-errors (main-surface-show-buffer frame buffer)))))
   mode)
 
 ;;; ---------------------------------------------------------------------------
