@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — T8d-2：删除 fundamental 渲染器（API v8）
+
+- `view/fundamental`（~2040 行）删除；分窗只走 surface，`set-buffer-mode` 对 surface
+  重建 session；
+- API 移除 `fundamental-view` / `line-cache-view` / `text-style-function` /
+  `invalidate-layout`，运行时 API 版本 **7 → 8**；
+- 退役只测旧渲染器的 10 个审计，IME 审计改测 surface 组合态；
+- `eikonal.math`：`formula-commit-edit` 的 ftype 跟上 `&key`（否则 ASDF 的 :error
+  失败行为中止整个 math 加载）。
+
 ## 2026-10-31 — T8d：主窗格从创建起就是 document surface
 
 - 主编区布局直接造 `document-surface-pane` + `text-mode` 可编辑 session；不再挂

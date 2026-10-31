@@ -857,6 +857,35 @@ surface）。这一步把它整个删掉：
 （`base/line-cache.lisp`、`base/eikonal.clim.view.lisp`、`attach-view`/`update-view`、
 `base/text-pane.lisp`），最后删 `eikonal.math` 测试里对旧渲染器的依赖。
 
+## T8d-2 完成（2026-10-31，merge `7d7ac03`）：删掉 fundamental 渲染器
+
+`view/fundamental` 已经没有任何消费者，这一步把它整个删掉：
+
+- `code/gui/clim-esa/view/fundamental/`（~2040 行）与 asd 依赖删除；
+- 分窗只接受 surface：`SPLIT-SURFACE-WINDOW` 直接造 surface + 分组，不再「先造
+  text-pane + 视图再换掉」；
+- `SET-BUFFER-MODE` 对显示该缓冲区的 **surface 重建 session**；`THEME-REFRESH-VIEW`
+  不再去找旧渲染器的 `INVALIDATE-LAYOUT`；
+- API 去掉 `fundamental-view`/`line-cache-view`/`text-style-function`/
+  `invalidate-layout`，`+runtime-api-version+` **7 → 8**；
+- 退役只测旧渲染器的审计：`cursor`、`soft-wrap`、`layout-cache`、`rich-text`×4、
+  `analyzer-lines`、`variable-text-layout`、`buffer-items`；`ime` 改测 surface 组合态
+  （`%DOCUMENT-SURFACE-TEXT-EDITING`）；`dev/repl` 探针一并删除；
+- `eikonal.math`：`FORMULA-COMMIT-EDIT` 的 `ftype` 跟上 `&key` 参数——旧的 `(t t)`
+  声明把每个带 `:SESSION`/`:AFTER` 的调用判成程序错误，ASDF 默认 `:error` 失败行为
+  因此中止整个 math 加载（`check-package-runtime` 红）。
+
+验证（合入后的 master）：`make check` 绿；`make audit --full` **全绿**；
+`check-main-surface` 78/0、`check-package-runtime` 141/0、`check-theme` 39/0、
+`check-transcript-buffer` 12/0、`check-ime` 6/0。
+
+**T8 剩余（T8d-3，可选）**：残留的视图胶水——`base/line-cache.lisp`、
+`base/eikonal.clim.view.lisp`、`ATTACH-VIEW`/`UPDATE-VIEW`、`base/text-pane.lisp`，
+以及 `code/base/view.lisp` 的「语法视图」模型。它们已经没有渲染器，只剩
+`SHOW-BUFFER` 的若干兜底分支与审计在用；清掉它们就能把 T8 真正收口。
+已知偶发：`chat-input` / `typeset-surface` / `dired` 在全量审计里偶发进程退出失败，
+单独跑与重跑全量都绿。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
