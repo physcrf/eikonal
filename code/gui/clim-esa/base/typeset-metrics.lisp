@@ -14,6 +14,9 @@
 (defvar *clim-char-width-cache* (make-hash-table :test #'equal)
   "跨 metrics 实例的字符宽度缓存；key 是 (text-style . char)。")
 
+(defvar *clim-char-width-cache-limit* 65536
+  "字符宽度缓存上限；中文/emoji 多、样式多时会累积，超过就整表丢掉重算。")
+
 (defclass clim-metrics ()
   ((stream :initarg :stream :reader clim-metrics-stream)
    (cache :initform (make-hash-table :test #'equal)
@@ -43,6 +46,9 @@ LAYOUT-DOCUMENT / DRAW-DOCUMENT 连续调用间命中。")
                     ((clim-metrics-stream metrics) :text-style style)
                   (eikonal.clim:stream-string-width (clim-metrics-stream metrics)
                                              (string character)))))
+          (when (>= (hash-table-count *clim-char-width-cache*)
+                    *clim-char-width-cache-limit*)
+            (clrhash *clim-char-width-cache*))
           (setf (gethash key *clim-char-width-cache*) width
                 (gethash key cache) width)
           width))))
