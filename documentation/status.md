@@ -233,9 +233,16 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 2026-10-31 复核（0.2.0 主线）：`make check`、`make audit`（83 个审计）全绿；
 审计门禁改成**同时看退出码与输出**（`@@@ 失败` / `失败数 = N`），并新增
 `check-audit-contract` 保证每个脚本都有失败退出路径——不再有「红着但全绿」。
-0.1.9 的两处旧栈：聊天旧自绘窗格已删（T8c，约 2704 行）；`view/fundamental`
-仍被「聊天输入框 + 主窗格初始文本窗格」占用（T8b-2c 试过一版，因帮助页布局/
-前缀键回归回退，见 tasks/T8-remove-legacy.md）。
+0.1.9 的两处旧栈**已经删完**（2026-10-31）：聊天旧自绘窗格（T8c，约 2704 行）；
+T8b-2c 的聊天输入框 surface 化在修掉 `current-view`/`move-cursor-to-viewport`/
+`previous-command` 三处「把每个窗格都当文本窗格」的旧假设后合入；T8d 让主编区从开窗起
+就是 document surface；T8d-2 删除 `view/fundamental`（约 2040 行）；T8d-3 删除
+`line-cache`/`eikonal.clim.view`/`text-pane`/`attach-view` 胶水。运行时 API 因此
+**7 → 9**（删了 `fundamental-view`/`line-cache-view`/`make-eikonal.clim.view` 等导出）。
+细节与踩坑见 [tasks/T8-remove-legacy.md](tasks/T8-remove-legacy.md)。
+
+同日的并行窗口：A2 Info 阅读器收尾（索引段 + `q` 退出，`check-info` 21 项）；
+I5 第 1/2 步（Markdown 本地图片对象化 + 图片异步解码，度量走文件头）。
 
 当前主线是 [document-first-plan.md](archive/2026-10-document-migration.md)：把编辑面全量迁到
 document，并让 core 长出自己的 `eikonal.typesetting`（文本排版）。T1–T5c、T9a、T9b 已完成。
