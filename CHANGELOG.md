@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — CLIM 字符宽度缓存加上限
+
+- `*CLIM-CHAR-WIDTH-CACHE*` 按 `(text-style . char)` 累积；多字号/多语言长会话会持续
+  增长。超过 65536 条整表丢掉重算，与整段 measure-run 缓存同一策略。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — 审计契约覆盖 shell，脚本数阈值提高
 
 - `check-audit-contract` 现在同时扫描 `check-*.lisp` 与 `check-*.sh`；shell 脚本要有
