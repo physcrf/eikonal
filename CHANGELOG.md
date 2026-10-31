@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 聊天摘要缓存改弱键
+
+- `*CHAT-SUMMARY-CACHE*` / `*PENDING*` / `*FAILED-AT*` 以消息对象为键，改为
+  `:weakness :key`；会话回收后不再被全局摘要缓存拖住，访问仍在摘要锁下。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — eikonal.api 依赖声明与实现对齐
 
 - `eikonal.api.asd` 不再自称 dependency-free leaf：补上 `eikonal.base` /
