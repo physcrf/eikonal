@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 审计契约覆盖 shell，脚本数阈值提高
+
+- `check-audit-contract` 现在同时扫描 `check-*.lisp` 与 `check-*.sh`；shell 脚本要有
+  `exit 1` 失败路径，脚本总数阈值从 50 提到 80（当前 87 条）。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — 覆盖聊天 live answer 的增量尾部
 
 - `check-chat-surface` 25 → 30 项：live answer 增长时 document 复用、前缀节点保持 EQ、
