@@ -235,9 +235,10 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - 离屏 GUI 审计的 teardown 竞态：菜单子菜单 / 菜单按钮在 ungraft 后不再重画，
   `repaint-sheet` 要求 PORT 还在，SDL2 的 `*user-events*` 哈希加锁
   （eikonal.clim `b610e55`、`e539f11`）。`check-document-surface` 连跑 8/8 通过；
-  `check-main-surface` 仍有约 1/5 在**全部 77 项通过后**于 SDL2 C 侧 double-free
-  abort（不是断言失败），由重跑兜住。只读 home 下窗口位置写入会 warn，建议把
-  `EIKONAL_STATE_DIR` 指向仓内可写目录；断言未放宽。
+  `check-main-surface` 不再在 teardown 里 `DESTROY-THREAD`（等 frame 线程自己退出），
+  连跑 8/8 通过，此前约 1/5 的 SDL2 C 侧 double-free 不再出现；重跑仍作为兜底。
+  只读 home 下窗口位置写入会 warn，建议把 `EIKONAL_STATE_DIR` 指向仓内可写目录；
+  断言未放宽。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 

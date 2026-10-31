@@ -59,6 +59,14 @@
 (defun surface-pane (frame)
   (eikonal.editor.base:document-surface-pane-of-frame frame))
 
+(defun wait-frame-process (process &key (seconds 5))
+  "等 frame 线程自己退出；不要 DESTROY-THREAD —— 在 SDL teardown 中途杀线程会
+触发 C 侧 double free。等不到就让进程退出时统一收尾。"
+  (loop repeat (round (* seconds 20))
+        while (and process (bordeaux-threads:thread-alive-p process))
+        do (sleep 0.05))
+  process)
+
 (defun session-caret-line-column (session)
   (let* ((document (eikonal.base:session-document session))
          (caret (eikonal.base:view-state-caret
@@ -510,7 +518,7 @@
                                       frame)))))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
-    (ignore-errors (eikonal.clim.sys:destroy-process process))))
+    (ignore-errors (wait-frame-process process))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 打开 txt 文件默认走 surface（不是只对内存缓冲区）
@@ -573,7 +581,7 @@
                                    source)))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
-    (ignore-errors (eikonal.clim.sys:destroy-process process))
+    (ignore-errors (wait-frame-process process))
     (ignore-errors (delete-file path))))
 
 ;;; ---------------------------------------------------------------------------
@@ -616,7 +624,7 @@
                                     0)))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
-    (ignore-errors (eikonal.clim.sys:destroy-process process))))
+    (ignore-errors (wait-frame-process process))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 7. .eikon 在主窗格里用 tree session（对象不进 Cluffer）
@@ -716,7 +724,7 @@
                  (eikonal.editor.base::return-main-document-surface frame))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
-    (ignore-errors (eikonal.clim.sys:destroy-process process))
+    (ignore-errors (wait-frame-process process))
     (ignore-errors (delete-file path))))
 
 ;;; ---------------------------------------------------------------------------
