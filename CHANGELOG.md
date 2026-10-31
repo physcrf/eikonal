@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 模式定义删掉视图/分析器兼容字段
+
+- `define-mode` 不再接受 `:view-class` / `:view-maker` / `:analyzer-class`；再传会报
+  未知关键字。T8 后视图/分析器层已删除，这三个字段一直没有消费者。
+- `mode` 类删三个槽与 accessor；`describe-mode` / `mode-summary` 不再显示。
+- 删 `mode-document-surface-class`（只代理 `:view-class`）；API 同步移除。
+- 文档与审计同步；`make audit` 83/83、Markdown 95/95。
+
 ## 2026-11-01 — Markdown 包删掉旧语法视图
 
 - `eikonal.markdown` 的 `markdown-syntax-view` / `markdown-view` 只剩未定义的
