@@ -1,8 +1,8 @@
 # history（更早的历史材料）
 
 > 2026-10-28。这里只放**日期性 / 来源性**材料，不是当前文档，按归档只读处理。
-> 当前状态见 [../status.md](../status.md)，现行规划见
-> [../plan-2026-11.md](../plan-2026-11.md)，任务见
+> 当前状态见 [../status.md](../status.md)，后续阶段见
+> [../platform-roadmap.md](../platform-roadmap.md)，任务见
 > [../tasks/README.md](../tasks/README.md)。
 
 ## 里面有什么
@@ -13,7 +13,7 @@
 | chat-transcript-design.md（已并入压缩归档） | 聊天窗格迁移设计稿（2026-10-25，实装已偏离） | 见 [../archive/2026-10-document-migration.md](../archive/2026-10-document-migration.md)；现行聊天见 [../chat.md](../chat.md) |
 | second-climacs-book/（已并入压缩归档） | Second-Climacs 上游手册源码（LaTeX）与构建说明 | 见 [../archive/2026-10-document-migration.md](../archive/2026-10-document-migration.md)；不是当前架构 |
 | [../reference/papers/](../reference/papers) | 增量解析论文（只读参考，不参与构建） | 查增量重绘/解析的来源 |
-| [../releases/](../releases) | 0.1.0 / 0.1.1 / 0.1.9 发布说明 | 发布内容与验收命令 |
+| [../releases/](../releases) | 0.1.0 / 0.1.1 / 0.1.9 / 0.2.0 发布说明 | 发布内容与验收命令 |
 
 ## 约定
 

@@ -67,22 +67,14 @@ O(n²)。所以：
 
 ### 2.4 行不换行
 
-条目必须一行一条。现有 [eikonal.clim.view.lisp:43](../code/gui/clim-esa/base/eikonal.clim.view.lisp#L43)
-只有 `view-wrap-width`，而 [view.lisp:275](../code/gui/clim-esa/view/fundamental/view.lisp#L275)
-的 `line-wrap-width` 总是读它，`update-view` 每次都会写回宽度。计划加一个默认保持
-兼容的开关：
-
-```lisp
-;; eikonal.clim.view 增加
-(%wrap-lines-p :initform t :accessor view-wrap-lines-p)
-
-;; line-wrap-width 改成
-(when (and view (clim-base:view-wrap-lines-p view))
-  (clim-base:view-wrap-width view))
-```
-
-`dired-view` 继承 `fundamental-view`，默认 `:wrap-lines-p nil`。默认 `t`，所以
-Markdown、聊天、普通文本全部不变；`check-soft-wrap` 继续通过。
+> **2026-10-31 更新**：dired 现在显示 document surface，旧 `dired-view` /
+> `fundamental-view` 已随 T8 删除。行宽由
+> [document-surface.lisp:166](../code/gui/clim-esa/document-surface.lisp#L166) 的
+> `document-surface-wrap-width` 决定，折行策略由同文件开头的
+> `*document-surface-line-break*` 控制（默认 `:greedy`，会折行）。dired 的“每条目一行”
+> 目前靠节点里显式 `line-break` 保证条目结构；长文件名在窄窗格里仍会折行，真正的
+> no-wrap 留给 P3。当时的 fundamental view 方案见 git 历史与
+> [archive/2026-10-T8-remove-legacy.md](archive/2026-10-T8-remove-legacy.md)。
 
 ## 3. 数据模型
 
@@ -438,6 +430,6 @@ move 下一条
 - [packages.lisp:167](../code/gui/clim-esa/packages.lisp#L167) `package-menu-mode`
 - [help.lisp:1029](../code/gui/clim-esa/help.lisp#L1029) `help-buffer`
 - [decoration 的逐行扫描](../code/base/decorations.lisp#L151)
-- [视图的行宽与换行](../code/gui/clim-esa/view/fundamental/view.lisp#L275)
-- [view 的 `view-wrap-width`](../code/gui/clim-esa/base/eikonal.clim.view.lisp#L43)
+- [surface 的行宽与折行](../code/gui/clim-esa/document-surface.lisp#L166)
+- [折行策略 `*document-surface-line-break*`](../code/gui/clim-esa/document-surface.lisp#L16)
 - [模式系统的定义形式](mode-system.md)

@@ -34,8 +34,9 @@ eikonal 的长期目标不是「带 AI 的编辑器」，而是**类 Emacs 的�
 与 Emacs 相比，像的地方是「可编程、可自省、可自举」；不同的是 document 是结构化的
 Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文件一条会话）、自省同时覆盖
 文档与运行时。能力边界仍见 1.2；平台阶段见 [platform-roadmap.md](platform-roadmap.md)，
-编辑面骨架见 [roadmap.md](roadmap.md)，当前发布计划见
-[plan-2026-11.md](plan-2026-11.md)；agent 侧的自省规划见 eikonal.harness 的
+编辑面骨架见 [roadmap.md](roadmap.md)，平台阶段见
+[platform-roadmap.md](platform-roadmap.md)（0.2.0 计划已归档：
+[archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)）；agent 侧的自省规划见 eikonal.harness 的
 `docs/platform-introspection-plan.md`。
 
 ### 1.1 要做的
@@ -210,7 +211,7 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 `eikonal.math.typesetting` 逐过程对照 `tex.web`：节点模型、盒打包、可伸缩定界符、
 `mlist_to_hlist`、数学间距；几何用 sp 定点整数，输出 TeX 盒树或 SVG。
 `eikonal.math` 把公式做成行内对象，用 CLIM 遍历盒树绘制。它是独立库，见
-[../eikonal.math/typesetting/README.md](../eikonal.math/typesetting/README.md)。
+[../../eikonal.math/typesetting/README.md](../../eikonal.math/typesetting/README.md)。
 
 ## 4. 包与运行时
 

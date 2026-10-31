@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-10-30。**先看定位，再看状态，最后按角色选文档。**
+> 2026-10-31。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**类 Emacs 的平台**，不是「带 AI 的编辑器」（[architecture.md §1.0](architecture.md)）。
 > 阶段与判据：[platform-roadmap.md](platform-roadmap.md)。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
@@ -8,6 +8,7 @@
 >
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
+> 0.2.0 发布后，T8 任务、0.2.0 规划与迁移后缺口队列已归档（2026-10-31）。
 
 ## 我该读哪篇
 
@@ -19,7 +20,7 @@
 | 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1–P2） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
-| 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [plan-2026-11.md](plan-2026-11.md) |
+| 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[platform-roadmap.md](platform-roadmap.md) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑审计 | [../dev/README.md](../dev/README.md) | [../dev/audits/README.md](../dev/audits/README.md) |
@@ -29,9 +30,8 @@
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
 | [architecture.md](architecture.md) | 定位（§1.0）、分层、核心对象、包与运行时、关键决策 | current |
-| [platform-roadmap.md](platform-roadmap.md) | 平台分层（L0–L3）、P0–P4 阶段、判据、与 0.2.0 的关系 | current |
+| [platform-roadmap.md](platform-roadmap.md) | 平台分层（L0–L3）、P0–P4 阶段、判据与 0.2.0 之后的位置 | current |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | current |
-| [plan-2026-11.md](plan-2026-11.md) | 0.1.9 之后：0.2.0 规划与平台化校准 | current |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、平台层视角 | current |
 
 ## 平台地基
@@ -63,8 +63,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/README.md](tasks/README.md) | 当前任务文件、并行窗口规则与文件所有权 | current |
-| [tasks/post-T9-backlog.md](tasks/post-T9-backlog.md) | 0.1.9 之后的缺口清单与验收 | current |
+| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；当前没有进行中的任务 | current |
 
 ## 仓库级
 
@@ -77,10 +76,10 @@
 
 | 位置 | 内容 | 状态 |
 | --- | --- | --- |
-| [archive/README.md](archive/README.md) | 已完成的计划（包拆分、rich-text 入核、smex、占位、旧任务队列、T1–T9b 迁移）索引 | archive |
+| [archive/README.md](archive/README.md) | 已完成的计划（包拆分、rich-text 入核、smex、占位、旧任务队列、T1–T9b 迁移、T8、0.2.0 规划、迁移后缺口队列）索引 | archive |
 | [history/README.md](history/README.md) | 逐日进度日志、聊天迁移旧稿、上游手册、论文、发布说明索引 | archive |
 | [reference/papers/](reference/papers) | 增量解析论文（只读参考，不参与构建） | archive |
-| [releases/](releases) | 0.1.0 / 0.1.1 / 0.1.9 发布说明 | archive |
+| [releases/](releases) | 0.1.0 / 0.1.1 / 0.1.9 / 0.2.0 发布说明 | archive |
 
 ## 约定
 

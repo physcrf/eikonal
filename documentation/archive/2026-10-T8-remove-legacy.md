@@ -1,7 +1,11 @@
 # T8 删除旧栈（P6）
 
+> **归档**：2026-10-31 从 `documentation/tasks/T8-remove-legacy.md` 移入。
+> T8/M0 已随 0.2.0 完成；本文保留当时的任务、验收与踩坑，不再随代码更新。
+> 当前状态见 [../status.md](../status.md)，删除结果见 [../releases/0.2.0.md](../releases/0.2.0.md)。
+>
 > 任务号：T8；阶段：P6；依赖：T7 + D1；估计：2–3 轮；波次：W7。
-> 设计来源：[迁移期规划（归档）](../archive/2026-10-document-migration.md) §4 P6。
+> 设计来源：[迁移期规划（归档）](2026-10-document-migration.md) §4 P6。
 > 目标：删掉被新路径取代的旧实现，不留两套并行代码；line view 按 D1=A（只读源码视图）处理。
 
 ## 目标

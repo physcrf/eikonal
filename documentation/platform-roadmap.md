@@ -1,9 +1,10 @@
 # 平台路线：从编辑器到平台
 
-> 状态：current；2026-10-30 新建。
+> 状态：current；2026-10-30 新建；2026-10-31 文档归档时更新 §4。
 > 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
-> [roadmap.md](roadmap.md)，当前发布计划见 [plan-2026-11.md](plan-2026-11.md)。
+> [roadmap.md](roadmap.md)，0.2.0 计划已归档：
+> [archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)。
 > agent 侧的自省实现规划在 eikonal.harness 仓的 `docs/platform-introspection-plan.md`
 > （v3，2026-10-31 按 0.2.0 代码复核；逐仓库事实见同目录 `reference-code-notes.md`）。
 > 2026-10-31：0.2.0 已发布，P0/P1 从「并行窗口」转入执行；E1c（产物观察）
@@ -127,8 +128,9 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 ## 4. 与 0.2.0 的关系
 
-**不改变 0.2.0 的范围**：T8 尾巴、K1 公式、图片/排版/运行时收口仍是阻塞项。P0/P1 作为
-并行窗口并入 [plan-2026-11.md](plan-2026-11.md) 的 M3/M4，冲突时发布优先。平台路线是
+**0.2.0 已发布（2026-10-31）**：T8、K1、图片/排版/运行时收口都已完成。当时 P0/P1 作为
+并行窗口并入 0.2.0 计划的 M3/M4，冲突时发布优先；计划原文见
+[archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)。平台路线是
 **排序视角**，不是新一轮大迁移。
 
 ## 5. 度量

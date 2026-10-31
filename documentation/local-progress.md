@@ -1,5 +1,6 @@
 # 进度日志（已归档）
 
+> 状态：archive（入口占位，只保留旧链接可达）。
 > 2026-10-25。原 `local-progress.md` 已移到
 > [history/progress-log.md](history/progress-log.md)，作为按日期累积的历史记录保留。
 

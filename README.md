@@ -172,12 +172,12 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 
 ```sh
 make check                         # style + typesetting 测试 + 闭包/无窗构建
-make audit                         # 另跑 82 个 headless 审计
+make audit                         # 另跑全部 headless 审计（数量以输出为准）
 make workspace                     # 另跑 harness 全量伞（跨仓集成）
 make packages                      # 同级包仓库逐个测试 + 自动加载
 make archive                       # 打六包归档并安装到临时 prefix
 make release-check                 # 以上全部（发布前一条命令）
-make typesetting-test              # 单独跑排版内核 83 项 fiveam
+make typesetting-test              # 单独跑排版内核 fiveam
 ```
 
 等价的脚本入口是 `./dev/check-all.sh` / `--full` / `--workspace`；ASDF 用户可以

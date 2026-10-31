@@ -1,5 +1,6 @@
 # typesetting：文本排版内核
 
+> 状态：design；最后核对：2026-10-31。
 > 系统：`eikonal.typesetting`；公共 API 版本：6（T9a）。
 > 设计来源：[迁移期规划（归档）](archive/2026-10-document-migration.md) §3；实现：
 > [`code/typesetting/`](../code/typesetting/)。

@@ -1,11 +1,15 @@
 # T1–T9 之后的缺口队列（P8 候选）
 
+> **归档**：2026-10-31 从 `documentation/tasks/post-T9-backlog.md` 移入。
+> 0.2.0 已收掉其中大部分（T8、K1、I5、A2、R1）；本文作为当时的排队依据保留，
+> 不再逐条更新。未完成项以 [../status.md](../status.md) §3 为准。
+>
 > 状态：draft（提案，2026-10-29，未排期、未登记）；最后核对：2026-10-29。
 >
 > 本文只回答一个问题：**document-first（T1–T9b）跑完之后还缺什么、按什么顺序做。**
 > 能力与缺口的**事实**仍只在 [status.md](../status.md) 维护；本文是**队列**，不是
 > 状态表，也不复制能力矩阵。合入前由集成者决定是并入
-> [tasks/README.md](README.md) 还是另开 P8 段。
+> [tasks/README.md](../tasks/README.md) 还是另开 P8 段。
 >
 ## 进度（2026-10-30）
 
@@ -18,7 +22,7 @@
 
 > 缺口来源三类：
 >
-> - **(a) 显式排除**：[tasks/README.md](README.md) §8、[迁移期规划（归档）](../archive/2026-10-document-migration.md) §8；
+> - **(a) 显式排除**：[tasks/README.md](../tasks/README.md) §8、[迁移期规划（归档）](../archive/2026-10-document-migration.md) §8；
 > - **(b) 最小/只读/可选残留**：任务只做到"能用/先只读/可选"，如 T9a/T9b；
 > - **(c) 文档承认但没排进任何任务的技术债**：status §3 与各任务「已知坑」。
 
@@ -154,7 +158,7 @@ T1–T9 完全不碰这条线；现状只有"懒解码 + FIFO(32) + 占位"。
 | 文档 | 提供 |
 | --- | --- |
 | [status.md](../status.md) | 能力矩阵与已知缺口（唯一事实源） |
-| [tasks/README.md](README.md) §8 | 显式排除清单 |
+| [tasks/README.md](../tasks/README.md) §8 | 显式排除清单 |
 | [迁移期规划（归档）](../archive/2026-10-document-migration.md) §3.4/§3.7/§3.8/§8 | 断行、门禁、盒互操作、未决问题 |
 | [迁移期任务（归档）](../archive/2026-10-document-migration.md) T5b–T9b | 各任务的「已知坑」「已知边界」 |
 | [image.md](../image.md) | 图片 P0–P4 |
