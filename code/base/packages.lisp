@@ -453,15 +453,4 @@
    #:completion-session-token
    #:make-completion-session
    #:completion-session-for-pane
-   #:analyzer
-   #:view
-   #:view-name
-   #:site
-   #:window
-   #:update-view-from-analyzer
-   #:update-view
-   #:hide-view
-   #:expose-view
-   #:application
-   #:views
    #:eikonal.error))

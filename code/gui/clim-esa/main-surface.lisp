@@ -206,7 +206,6 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
           (frame-main-surface-old-window frame) nil
           (frame-main-surface-old-command-table frame)
           (eikonal.clim:frame-command-table frame)
-          (frame-main-surface-view frame) nil
           (frame-main-surface-auto-p frame) t
           (frame-main-surface-fallback-buffer frame) fallback-buffer
           (frame-main-surface-tree-document frame) tree-document
@@ -229,8 +228,7 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
             (frame-main-surface-old-window frame) window
             (frame-main-surface-old-command-table frame)
             (eikonal.clim:frame-command-table frame)
-            (frame-main-surface-view frame) nil
-            (eikonal.clim:frame-command-table frame)
+              (eikonal.clim:frame-command-table frame)
             'main-document-surface-table
             (frame-main-surface-auto-p frame) t
             (frame-main-surface-fallback-buffer frame) fallback-buffer

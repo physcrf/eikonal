@@ -1,5 +1,5 @@
-;;; 缓冲区切换：一个缓冲区背后是一个 view（见 gui.lisp 的 ATTACH-VIEW），切缓冲区就是
-;;; 把文本窗格的 view 换掉，所以每个缓冲区的光标位置、分析状态、undo 都各留各的。
+;;; 缓冲区切换：一个缓冲区背后是一份 session/view state；切缓冲区就是换主窗格的
+;;; session，所以每个缓冲区的光标、模式、undo 各留各的（T8d 起没有语法 view 层）。
 ;;;
 ;;; 文件名曾经是 TAB-BAR.LISP，因为这里提供过窗口顶部的浏览器式标签栏；标签栏早已去掉
 ;;; （缓冲区名改由底部 mode line 承担，见 GUI.LISP 的 DISPLAY-INFO），菜单栏也在
@@ -7,9 +7,8 @@
 ;;; 0.2 秒的菜单栏初始化定时器一并删除。现在这里只负责切/开/关缓冲区：
 ;;; C-x b（TAB 补全，见 buffers.lisp）、C-M-N 新建、C-M-W 关闭、C-x C-f / C-M-O 打开。
 ;;;
-;;; frame:buffers 从 (base:views frame) 来，所以「有哪些缓冲区」就是「有哪些 view」；
-;;; 反过来，「一个缓冲区一个 view」这条不变量必须守住，否则关缓冲区会关错（见
-;;; HIDDEN-VIEW-OF 的注释）。
+;;; frame:buffers 现在按 FRAME-BUFFER-ORDER 回答；不再有「一个缓冲区一个 view」
+;;; 的全局视图表。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; 切缓冲区时右侧聊天面板要跟着换成这个缓冲区的会话（REFRESH-CHAT-PANEL，定义在

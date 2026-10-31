@@ -35,7 +35,7 @@ priority 给确定的组合顺序。**
 ```lisp
 (define-mode name
     (:description "…" :parent parent :variables ((x 1))
-     :command-table 'table :view-class 'view :analyzer-class 'analyzer
+     :command-table 'table
      :state-class 'state :comment-syntax "// " :keys (...) :priority 0 :lighter "…")
   body)
 ```
@@ -48,14 +48,14 @@ priority 给确定的组合顺序。**
 | `:lighter` | nil | 模式行短名 |
 | `:command-table` | nil | 命令表指称（符号/字符串/表对象） |
 | `:state-class` | nil | 每缓冲区状态类（`mode-state` 子类） |
-| `:view-class` | nil | 视图类；`:view-maker` 的声明式替代 |
-| `:view-maker` | nil | 一参数函数（缓冲区 → 视图）；优先于 `:view-class` |
-| `:analyzer-class` | nil | 分析器类；不给就用基础分析器 |
+| `:view-class` | nil | 历史兼容字段；T8 后视图层删除，当前无消费者 |
+| `:view-maker` | nil | 历史兼容字段；同上 |
+| `:analyzer-class` | nil | 历史兼容字段；分析器层已删除 |
 | `:comment-syntax` | nil | 行注释前缀，供 `M-;` 使用 |
 | `:keys` | nil | `((命令 手势表) ...)`，写进 `:command-table` |
 | `:slots` | nil | 模式级全局槽（暂未做） |
 
-`define-minor-mode` 参数相同，但没有 view/analyzer；另有 `:enable-hook` / `:disable-hook`。
+`define-minor-mode` 参数相同，但没有视图/分析器选项（它们只是兼容字段）；另有 `:enable-hook` / `:disable-hook`。
 `define-global-minor-mode` 对所有缓冲区生效。命名约定（宏自动生成，不要手写）：
 
 - 类名：模式名本身；
@@ -192,13 +192,12 @@ surface 并摘掉原来的主窗格。
 - global minor 的开关会让所有缓冲区的命令表缓存失效（`*command-table-generation*`），
   不需要维护「所有缓冲区」的表。
 
-## 5. 视图与分析器
+## 5. 视图与分析器（已删除）
 
-- `EIKONAL.EDITOR.BASE:MAKE-MODE-VIEW` 是泛型：`:view-maker`（逃生口）优先于
-  `:view-class`，再退到 `LINE-CACHE-VIEW`（纯文本视图）。
-- `EIKONAL.EDITOR.BASE:MAKE-MODE-ANALYZER` 按模式分派：`:analyzer-class` 或
-  `LINE-CACHE`；视图初始化时调用。行缓存原来是独立的 `EIKONAL.SYNTAX.FUNDAMENTAL`
-  系统，0.2.0 并入 base。
+T8 之后语法 view/analyzer 层删除：`MAKE-MODE-VIEW` / `MAKE-MODE-ANALYZER` 不再被
+调用，`LINE-CACHE` 也已删除。`:view-class` / `:view-maker` / `:analyzer-class` 只作为
+模式元数据保留（`describe-mode` 会显示，但不实例化）；编辑面由 document surface 承担。
+
 - 缩进由 `MODE-INDENT-LINE` 泛型决定（默认对齐上一条非空行）；`TAB` 绑到
   `COM-INDENT-LINE`。
 - 注释由 `:comment-syntax` 决定；`M-;` / `C-M-;` 走 `COM-COMMENT-LINE` /
@@ -227,7 +226,7 @@ sbcl --non-interactive --load check-modes.lisp
 ```
 
 覆盖：类/实例/注册表、`:parent` 与变量继承、`:state-class` 生命周期、priority 排序、
-`:view-class` / `:view-maker`、`:analyzer-class`、`:comment-syntax`、`:keys` 落表、
+`:view-class` / `:view-maker` / `:analyzer-class` 的历史字段、`:comment-syntax`、`:keys` 落表、
 缩进、`describe-mode`。document 能力与 session 由 `check-document-capabilities` 覆盖
 （默认 / markdown 能力、codec、允许的编辑进事务、拒绝时无半截修改）。改模式层后还要跑
 `check-package-runtime`（API 契约）与 `check-all.sh --full`。

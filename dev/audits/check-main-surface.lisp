@@ -503,9 +503,8 @@
                           second))
                (check "C-M-1 后只剩一块窗格"
                       (= (length (eikonal.esclados.frame:windows frame)) 1)
-                      (format nil "~s views=~s extras=~s main=~s"
+                      (format nil "~s extras=~s main=~s"
                               (eikonal.esclados.frame:windows frame)
-                              (eikonal.base:views frame)
                               (eikonal.editor.base::frame-main-surface-extra-panes frame)
                               (eikonal.editor.base::frame-main-surface-pane frame)))
                (eikonal.editor.base::return-main-document-surface frame)

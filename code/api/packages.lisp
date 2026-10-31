@@ -147,7 +147,6 @@
                 #:buffer-local-value
                 #:make-empty-standard-buffer
                 #:standard-buffer
-                #:analyzer
                 #:buffer
                 ;; 缓冲区 <-> document 的桥（v2）：同一份正文，既可用缓冲区的
                 ;; (行,列) 地址，也可用节点的缝隙地址。
@@ -652,7 +651,6 @@
    ;; 视图（T8d-3：语法视图层已删；只剩 base 模型上的通用访问器）
    #:fundamental-table
    #:view-buffer
-   #:analyzer
    #:buffer
 
    ;; 对象与装饰

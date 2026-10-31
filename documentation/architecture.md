@@ -129,15 +129,17 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 
 ## 3. 核心设计
 
-### 3.1 缓冲区、视图、分析器
+### 3.1 缓冲区、document 与 surface
 
 - 缓冲区用 **Cluffer** 的行/项协议；一个 item 可以是字符，也可以是任意 Lisp 对象。
-- 视图（view）与分析器（analyzer）分离：分析器维护扫描缓存，视图负责几何与绘制。
-- 布局**按行实测**：每行有自己的宽高、text style 与装饰；支持一行多段样式、行内对象和软换行。
-- 几何协议统一在 `view-line-top/height/width`、`view-position-at-pixel` 等函数上；
-  光标、滚动、命中测试走同一套坐标。
-- document 层已经把缓冲区投影成节点序列（`code/base/document-adapter.lisp`），
-  但**编辑区的布局仍按 Cluffer 行**；这是迁移的最后一层。
+- 编辑面是 **document**：`code/base/document-adapter.lisp` 把缓冲区投影成节点序列，
+  `eikonal.typesetting` 排盒，`document-surface-pane` 负责绘制、光标、选区与命中。
+- T8 之后没有独立的语法 view/analyzer 层；模式对象仍保留 `:view-class` /
+  `:analyzer-class` 兼容字段，但编辑器不再实例化它们。
+- 布局按 typeset 的盒/行/块，不再按 Cluffer 行；line view 是可读源码的回退，
+  不再是独立渲染器。
+- 几何查询（`layout-position-at` / `layout-caret` / `layout-selection-rects`）是
+  光标、滚动、命中、选区的同一套坐标。
 
 ### 3.2 内置对象
 

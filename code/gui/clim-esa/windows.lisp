@@ -780,15 +780,11 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
 
 (defun delete-other-surface-windows (frame window)
   "在 surface 分窗里只留 WINDOW；若 WINDOW 是额外窗格，把它提升为主 surface。"
-  (let ((primary (frame-main-surface-pane frame))
-        (view (frame-main-surface-view frame)))
+  (let ((primary (frame-main-surface-pane frame)))
     (unless (eq window primary)
       (setf (frame-main-surface-pane frame) window
             (frame-main-surface-session frame)
             (document-surface-session window))
-      ;; 主 surface 现在没有语法视图（T8d）；有视图时才记窗口。
-      (when view
-        (setf (base:window view) window))
       (let ((group (ignore-errors (window-group-of frame primary))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))
@@ -797,16 +793,6 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
                 (eikonal.clim:sheet-disown-child parent group))))))
       (setf (frame-main-surface-extra-panes frame)
             (remove window (frame-main-surface-extra-panes frame) :test #'eq)))
-    ;; 要摘的是**除 WINDOW 之外的所有窗格**：只按 extra-panes 摘的话，旧主 surface
-    ;; 在被提升之后可能既不在 extra 里、又还挂在分栏树上（实测 C-M-1 后仍是两块）。
-    (let ((removed (remove window (copy-list (frame:windows frame)) :test #'eq)))
-      ;; 挂在被摘窗格上的语法视图也要摘掉：WINDOWS 会从 VIEW 表里把它们再列出来
-      ;; （实测 C-M-1 之后仍能看到旧主 surface）。
-      (setf (base:views frame)
-            (remove-if (lambda (view)
-                         (member (ignore-errors (base:window view))
-                                 removed :test #'eq))
-                       (base:views frame))))
     (dolist (other (remove window (copy-list (frame:windows frame)) :test #'eq))
       (let ((group (ignore-errors (window-group-of frame other))))
         (when group

@@ -48,7 +48,6 @@
     (:description "My Language"
      :lighter "MY"
      :command-table 'my-mode-table
-     :view-class 'my-view
      :comment-syntax "// "
      :hook my-mode-hook
      :leave-hook 'my-mode-leave)
@@ -62,14 +61,14 @@
 | --- | --- |
 | `:parent` | 变量继承；写字面模式名时同时是生成的类的超类 |
 | `:command-table` | 命令表指称（符号或表对象） |
-| `:view-class` / `:view-maker` | 视图类，或 `(lambda (buffer) ...)` 工厂；maker 优先 |
-| `:analyzer-class` | 自定义分析器类；不给就用基础分析器 |
+| `:view-class` / `:view-maker` | 历史兼容字段；T8 后视图层删除，不再实例化 |
+| `:analyzer-class` | 历史兼容字段；分析器层已删除 |
 | `:state-class` | 每缓冲区状态类（`mode-state` 子类） |
 | `:comment-syntax` | 行注释前缀，供 `M-;` 使用 |
 | `:keys` | `((命令 手势表) ...)` 声明式绑键 |
 | `:priority` / `:lighter` | 组合顺序 / 模式行短名 |
 
-`define-minor-mode` 参数相同，但没有 view/analyzer；另有 `:enable-hook` / `:disable-hook`。
+`define-minor-mode` 参数相同，但没有视图/分析器选项；另有 `:enable-hook` / `:disable-hook`。
 `define-global-minor-mode` 对所有缓冲区生效。
 
 ### 第三步：关联文件类型

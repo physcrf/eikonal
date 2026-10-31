@@ -311,8 +311,7 @@ scroller，父级永远是 viewport。"
 (declaim (ftype (function (t) t) make-chat-slot))
 
 (eikonal.clim:define-application-frame eikonal (frame:frame-mixin
-                                        eikonal.clim:standard-application-frame
-                                        base:application)
+                                        eikonal.clim:standard-application-frame)
   ((split-rack :accessor frame-split-rack :initform nil
                :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
    (first-window-group :accessor frame-first-window-group :initform nil
@@ -324,7 +323,6 @@ scroller，父级永远是 viewport。"
    (main-surface-old-window :accessor frame-main-surface-old-window :initform nil)
    (main-surface-old-command-table :accessor frame-main-surface-old-command-table
                                     :initform nil)
-   (main-surface-view :accessor frame-main-surface-view :initform nil)
    (main-surface-auto-p :accessor frame-main-surface-auto-p :initform t
                         :documentation "显示 txt/md 缓冲区时是否默认走 document surface；line view 回退后置 NIL。")
    ;; tree 文档从 surface 回 line view 时显示一份只读源码；再 C-x C-v 回到同一棵树。
@@ -764,12 +762,6 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
     ;; 主窗格现在没有视图（surface），光靠 view 表会把它漏掉。
     (let ((main (frame-main-surface-pane frame)))
       (if main (list main) '()))
-    (loop for view in (base:views frame)
-          for window = (ignore-errors (base:window view))
-          unless (or (null window)
-                     (eq window (frame-chat-input frame))
-                     (eq window (frame-chat-transcript-surface-pane frame)))
-            collect window)
     (frame-main-surface-extra-panes frame))
    :test #'eq))
 
@@ -780,14 +772,9 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   ;; **输入框那块要排掉**：它是面板的一部分（挂视图时 ATTACH-VIEW 会把它推进
   ;; BASE:VIEWS，而那张表就是标签表），不是标签页、没有对象、也不该被存盘。
   (remove-duplicates
-   (append (remove-if (lambda (buffer)
-                        (eq buffer (frame-chat-input-buffer frame)))
-                      (frame-buffer-order frame))
-           (loop for view in (base:views frame)
-                 for analyzer = (base:analyzer view)
-                 for buffer = (base:buffer analyzer)
-                 unless (eq buffer (frame-chat-input-buffer frame))
-                   collect buffer))
+   (remove-if (lambda (buffer)
+                (eq buffer (frame-chat-input-buffer frame)))
+              (frame-buffer-order frame))
    :test #'eq :from-end t))
 
 (defun editor-buffer-description (buffer frame)

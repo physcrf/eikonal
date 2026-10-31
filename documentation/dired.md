@@ -218,22 +218,10 @@ eikonal/code/gui/clim-esa/
 
 ### 5.2 视图类
 
-照 Markdown 的链路：
-
-```lisp
-(defclass dired-syntax-view (fundamental-syntax:view) ())
-
-(defclass dired-view (eikonal.editor.fundamental-view:fundamental-view) ()
-  (:default-initargs :wrap-lines-p nil))
-
-(defmethod make-eikonal.clim.view ((view dired-syntax-view))
-  (make-instance 'dired-view
-                 :output-history (analyzer view)
-                 :eikonal.view view))
-```
-
-`dired-mode` 声明 `:view-class 'dired-syntax-view`。超长文件名在窗格边缘被裁剪；
-第一版不做横向滚动，用 `w` 复制名字、`y` 看链接目标、表头看完整路径来补足。
+dired 的方式是 document surface：`dired-ops` 把目录构造成 document（标题、meta、
+每条一行），`dired-mode` 只声明 document 能力，不再声明视图类（T8 后视图层删除）。
+超长文件名在窗格边缘会被裁剪/折行；第一版不做横向滚动，用 `w` 复制名字、
+`y` 看链接目标、表头看完整路径来补足。
 
 ### 5.3 标记的快速路径
 

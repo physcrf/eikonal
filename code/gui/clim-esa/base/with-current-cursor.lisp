@@ -12,24 +12,19 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
     (and (typep window 'document-surface-pane) window)))
 
 (defun current-view ()
-  "当前窗格的 eikonal 视图；窗格是 document surface 时给 NIL（它没有视图）。
-
-**不能在这里返回缓冲区**：调用方（如 `base:site`）要的是视图。
-"
-  ;; T8d-3：语法视图层已删除；surface 走 CURRENT-SURFACE-WINDOW 那条路。
+  "兼容占位：语法视图层已删除，surface 走 CURRENT-SURFACE-WINDOW。"
   (declare (ignore))
   nil)
 
 (defun current-cursor ()
-  (if (current-surface-window)
-      ;; surface 的字符光标在 session 的 view state；cluffer 光标只在 buffer 文档上
-      ;; 有意义（模式行、按词移动等仍在用它）。
-      (let* ((session (document-surface-session (current-surface-window)))
+  ;; surface 的字符光标在 session 的 view state；cluffer 光标只在 buffer 文档上
+  ;; 有意义（模式行、按词移动等仍在用它）。
+  (let ((window (current-surface-window)))
+    (when window
+      (let* ((session (document-surface-session window))
              (document (and session (eikonal.base:session-document session))))
         (and (typep document 'base:standard-buffer)
-             (eikonal.text.editing:point document)))
-      (let ((view (current-view)))
-        (and view (edit:point (base:site view))))))
+             (eikonal.text.editing:point document))))))
 
 (defun current-buffer ()
   (if (current-surface-window)
