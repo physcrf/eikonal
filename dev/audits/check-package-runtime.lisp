@@ -310,7 +310,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (dolist (name '("DEFINE-MODE" "DEFINE-FILE-TYPE" "DEFINE-COMMAND" "BIND-KEY"
-                "FUNDAMENTAL-VIEW" "TEXT-STYLE-FUNCTION"
+                ;; T8d-2：视图渲染器已删除，FUNDAMENTAL-VIEW / TEXT-STYLE-FUNCTION 不再导出。
                 "DEFINE-RUNTIME-PACKAGE" "RUNTIME-API-VERSION"
                 "REGISTER-PACKAGE-LIFECYCLE" "LIST-RUNTIME-PACKAGES"
                 "LOAD-PACKAGE" "UNLOAD-PACKAGE"))
@@ -350,8 +350,8 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 7"
-       (= (eikonal.package:runtime-api-version) 7))
+(check "runtime-api-version 是 8"
+       (= (eikonal.package:runtime-api-version) 8))
 (check "API v6 导出 typeset-node / 盒构造"
        (and (fboundp 'eikonal.api:typeset-node)
             (fboundp 'eikonal.api:make-box)

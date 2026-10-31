@@ -30,17 +30,14 @@
            (> (eikonal.base:buffer-change-generation buffer) generation)))
   (check "替换后 point 在末尾"
          (eikonal.cluffer:end-of-buffer-p (eikonal.text.editing:point buffer)))
-  (let ((view (eikonal.editor.base::make-view-for-buffer buffer)))
-    (eikonal.base:update-view view)
-    (let ((analyzer (eikonal.base:analyzer view)))
-      (check "analyzer 行数与缓冲区一致"
-             (= (eikonal.editor.base::cache-line-count analyzer)
-                (eikonal.cluffer:line-count buffer)))
-      (check "analyzer 第一行内容正确"
-             (string= (coerce (eikonal.editor.base:line-contents
-                               (car (last (eikonal.editor.base:line-prefix analyzer))))
-                              'string)
-                      "B line 0")))))
+  ;; T8d-2：行缓存渲染器已删除，这一段改成直接验缓冲区本身的行数与内容。
+  (check "缓冲区行数与文本一致"
+         (= (eikonal.cluffer:line-count buffer) 8))
+  (check "第一行内容正确"
+         (string= (coerce (eikonal.cluffer:items
+                           (eikonal.cluffer:find-line buffer 0))
+                          'string)
+                  "B line 0")))
 
 (let* ((buffer (eikonal.base:make-empty-standard-buffer))
        (text "one\ntwo\nthree\n"))
