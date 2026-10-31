@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — 0.2.0 发布：旧栈删完、K1 公式写路径、A2/I5 收口
+
+- 核心与九个包版本统一 **0.2.0**；运行时 API **9**；
+- M0/T8 完成：聊天输入框/主编区/分窗/帮助/包列表/dired 全是 document surface；
+  `view/fundamental`、行缓存视图、文本窗格类、视图工厂全部删除（合计约 5000 行）；
+- K1：公式结构编辑走 document 事务，行内公式带子盒路径、作断点单元、增量重排；
+- A2：Info 索引段 + `q` 退出；I5：Markdown 本地图片对象化 + 异步解码；
+- 发布说明见 [documentation/releases/0.2.0.md](documentation/releases/0.2.0.md)。
+
 ## 2026-10-31 — I5 第 2 步：图片异步解码
 
 - `eikonal.image`：图片对象可 `:async`（后台线程解码）；度量走**文件头**，异步对象第一次
