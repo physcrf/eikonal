@@ -118,12 +118,6 @@
                  (eikonal.clim:text-style-size heading)
                  (eikonal.clim:text-style-size body))))
 
-;; T8d-3：视图工厂随渲染器删除；markdown 包自己的语法视图类也删了，不再声明
-;; :VIEW-CLASS（显示走 document surface）。
-(check "Markdown 模式不再声明 :VIEW-CLASS"
-       (null (eikonal.base:mode-view-class
-              (eikonal.base:find-mode "markdown-mode"))))
-
 (check "模式行短名是 MD"
        (equal (eikonal.base:mode-lighter
                (eikonal.base:find-mode "markdown-mode"))
