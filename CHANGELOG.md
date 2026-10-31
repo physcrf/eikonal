@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 聊天 UI 临时表改弱键
+
+- `*CHAT-INPUT-HISTORY*` / `*CHAT-TRANSCRIPT-SNAPSHOTS*`（缓冲区）、
+  `*CHAT-QUESTIONS-CHOICE-RECORDS*`（窗格）、`*CHAT-TRANSCRIPT-FOLLOW*`（frame）
+  改为 `:weakness :key`；关窗时 `CHAT-FORGET-FRAME` 仍显式摘掉对应项。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — 键盘绑定审计的退出码汇总全部失败
 
 - `check-keybindings` 的九组检查各自用局部 `failures` 计数，最后才看全局
