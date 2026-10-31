@@ -184,7 +184,9 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
         (slot-value pane 'layout-typeset-p) nil
         (slot-value pane 'layout-line-break) :none
         (slot-value pane 'layout-justify) :none
-        (slot-value pane 'layout-cjk-spacing) :none)
+        (slot-value pane 'layout-cjk-spacing) :none
+        ;; 度量缓存也一起丢：字号/字体/主题变了，旧的 metrics 对象会一直量回旧值。
+        (slot-value pane 'typeset-metrics) nil)
   pane)
 
 (defun document-surface-typeset-metrics (pane)
@@ -799,15 +801,18 @@ point 之后那个字上）。"
                                       (eikonal.typesetting:box-height box)
                                       (eikonal.typesetting:box-depth box))))
                      (let* ((object (typeset-object-box-object box))
-                            (index (or (position
-                                        object
-                                        (eikonal.document:document-nodes document)
-                                        :key (lambda (node)
-                                               (and (eq (eikonal.document:node-kind node)
-                                                        :inline-object)
-                                                    (eikonal.document:node-object node)))
-                                        :test #'eq)
-                                       0)))
+                            (box-index (eikonal.typesetting:box-node-index box))
+                            (index (if (>= box-index 0)
+                                       box-index
+                                       (or (position
+                                            object
+                                            (eikonal.document:document-nodes document)
+                                            :key (lambda (node)
+                                                   (and (eq (eikonal.document:node-kind node)
+                                                            :inline-object)
+                                                        (eikonal.document:node-object node)))
+                                            :test #'eq)
+                                           0))))
                        (return-from document-surface-object-box-at-pixel
                          (values (make-document-layout-box
                                   :kind :object :node-index index

@@ -8,7 +8,17 @@
   (depth 0 :type real)
   ;; 扩展自带的「这块盒对应谁的哪个子式」标记（公式是路径，图片可以是别的）；
   ;; 排版/绘制不解释它，只透传（K1c-2b）。
-  (source nil))
+  (source nil)
+  ;; 行内对象盒对应的 document 节点下标；-1 表示未标（文字盒用自己的 NODE-INDEX）。
+  ;; 命中/选区靠它把对象盒映射回节点，不再按对象身份反查。
+  (%node-index -1 :type integer))
+
+(defun box-node-index (box)
+  "盒子对应的 document 节点下标；-1 表示未标。"
+  (box-%node-index box))
+
+(defun (setf box-node-index) (value box)
+  (setf (box-%node-index box) value))
 
 (defstruct (text-box (:include box))
   "一段文字：STRING 是绘制文本，OFFSETS[i] 是第 i 个 item 的 x。

@@ -12,17 +12,39 @@
          (first (typeset-document document metrics :width 200))
          (first-lines (layout-lines first))
          (second-box (first (line-box-boxes (aref first-lines 1)))))
-    ;; 在第一个 text-run 的末尾插一个 run，只改第一段。
+    ;; 在文末追加一段：前两段的节点与段首下标都没变，第二段应命中缓存。
     (eikonal.document:document-insert
      document
-     (eikonal.document:make-document-position 1 0)
-     (list (eikonal.document:make-text-run "X")))
+     (eikonal.document:make-document-position 4 0)
+     (list (eikonal.document:make-text-run "c")))
     (let* ((second (typeset-document document metrics :width 200))
            (second-lines (layout-lines second))
            (second-box-after (first (line-box-boxes (aref second-lines 1)))))
       (is (not (eq first second)))
       (is (> (layout-version second) (layout-version first)))
       (is (eq second-box second-box-after)))))
+
+(test paragraph-cache-tracks-base-index
+  (let* ((document (eikonal.document:make-text-document
+                    (format nil "a~%b~%")))
+         (metrics (make-fixed-metrics))
+         (first (typeset-document document metrics :width 200)))
+    (declare (ignore first))
+    ;; 在文首插一个节点：第二段内容不变，但它在 document 里的下标整体后移。
+    (eikonal.document:document-insert
+     document
+     (eikonal.document:make-document-position 0 0)
+     (list (eikonal.document:make-text-run "X")))
+    (let* ((second (typeset-document document metrics :width 200))
+           (line-b (find-if (lambda (line)
+                              (some (lambda (box)
+                                      (and (text-box-p box)
+                                           (string= "b" (text-box-string box))))
+                                    (line-box-boxes line)))
+                            (layout-lines second))))
+      (is (not (null line-b)))
+      (is (= 3 (line-box-node-first line-b)))
+      (is (= 3 (nth-value 0 (layout-position-at second 1 15)))))))
 
 (test invalidate-clears-paragraphs
   (let* ((document (eikonal.document:make-text-document "abc"))

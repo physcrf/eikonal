@@ -53,7 +53,8 @@
 
 (defmethod typeset-node ((node eikonal.document:inline-object) context)
   (declare (ignore node context))
-  (make-text-box :string "obj" :width 10.0 :height 8.0 :depth 2.0))
+  ;; 对象盒走 BOX 而不是 TEXT-BOX：命中要能靠 BOX-NODE-INDEX 找回节点。
+  (make-box :width 10.0 :height 8.0 :depth 2.0))
 
 (test inline-object-box
   (let* ((layout (typeset-document

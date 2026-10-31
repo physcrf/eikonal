@@ -306,7 +306,10 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                                             (typeset-context-boundaries context)))))
                   (push box boxes)))
                (:inline-object
-                (push (typeset-node node context) boxes))
+                (let ((box (typeset-node node context)))
+                  ;; 对象盒也记住节点下标：命中/选区不再按对象身份反查（同一对象可挂多个节点）。
+                  (setf (box-node-index box) node-index)
+                  (push box boxes)))
                (t
                 (error "段落里出现 ~s 节点。" (doc:node-kind node)))))
     (let ((boxes (nreverse boxes)))
@@ -345,7 +348,9 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
     (nreverse results)))
 
 (defun %box-node-index (box)
-  (if (text-box-p box) (text-box-node-index box) 0))
+  (cond ((text-box-p box) (text-box-node-index box))
+        ((minusp (box-node-index box)) 0)
+        (t (box-node-index box))))
 
 (defun %line-box (boxes)
   (let ((ascent 0.0)
@@ -527,9 +532,12 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
       (flush))
     (nreverse paragraphs)))
 
-(defun %paragraph-key (width style-context nodes line-break justify cjk-spacing)
-  "段落缓存键：宽度/样式/节点之外，断行与间距开关也必须算进去。"
-  (list width style-context nodes line-break justify cjk-spacing))
+(defun %paragraph-key (width style-context nodes base line-break justify cjk-spacing)
+  "段落缓存键：宽度/样式/节点/段首下标之外，断行与间距开关也必须算进去。
+
+BASE 是这段首节点在**整个 document** 里的下标。少了它，在上方插入节点后段落内容
+不变、下标整体后移，缓存里的行盒仍带旧 NODE-INDEX，光标/命中会错位。"
+  (list width style-context nodes base line-break justify cjk-spacing))
 
 (defun %clone-line (line y &optional justify-width)
   "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。"
@@ -594,10 +602,10 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
           for i from 0
           do (setf (gethash node node-indices) i))
     (dolist (paragraph paragraphs)
-      (let* ((key (%paragraph-key width style-context paragraph
-                            line-break justify cjk-spacing))
+      (let* ((base (gethash (first paragraph) node-indices 0))
+             (key (%paragraph-key width style-context paragraph base
+                                  line-break justify cjk-spacing))
              (cached (and old-cache (gethash key old-cache)))
-             (base (gethash (first paragraph) node-indices 0))
              (paragraph-lines
                (or cached
                    (if (and (= (length paragraph) 1)
