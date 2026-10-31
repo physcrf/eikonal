@@ -349,7 +349,6 @@
                 #:inline-object-redo
                 #:draw-inline-object
                 #:inline-object-presentation-type
-                #:view-buffer
                 #:item-at-point
                 #:insert-document-object
                 #:insert-characters
@@ -650,7 +649,6 @@
 
    ;; 视图（T8d-3：语法视图层已删；只剩 base 模型上的通用访问器）
    #:fundamental-table
-   #:view-buffer
    #:buffer
 
    ;; 对象与装饰
