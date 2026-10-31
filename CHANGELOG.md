@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — Markdown 包删掉旧语法视图
+
+- `eikonal.markdown` 的 `markdown-syntax-view` / `markdown-view` 只剩未定义的
+  forward-referenced 超类，T8d 后也没有消费者；连同 `MAKE-EIKONAL.CLIM.VIEW` 方法
+  一起删除。
+- `markdown-mode` 不再声明 `:view-class`；显示走 document surface。
+- 审计改为断言不再声明；Markdown 96 项全过。
+
 ## 2026-11-01 — 关窗时的重画不再把 frame 线程带崩
 
 - 关窗竞态里 gadget 的 `HANDLE-REPAINT` 可能已经 ungraft；`REPAINT-SHEET` 现在在
