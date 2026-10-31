@@ -352,6 +352,20 @@
 
 (check "runtime-api-version 是 10"
        (= (eikonal.package:runtime-api-version) 10))
+(let ((missing '()))
+  (do-external-symbols (symbol (find-package :eikonal.api))
+    (unless (or (fboundp symbol)
+                (boundp symbol)
+                (find-class symbol nil)
+                ;; 命令表指称由 DEFINE-COMMAND-TABLE 登记，不是函数/变量/类。
+                (member (symbol-name symbol)
+                        '("GLOBAL-TABLE" "FUNDAMENTAL-TABLE")
+                        :test #'string=))
+      (push (symbol-name symbol) missing)))
+  (check "API 外部符号都有定义"
+         (null missing)
+         (format nil "~s" (sort missing #'string<))))
+
 (check "API v10 导出 platform-query"
        (fboundp 'eikonal.api:platform-query))
 (check "API v10 导出 platform-command"
