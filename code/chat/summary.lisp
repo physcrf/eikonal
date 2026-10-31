@@ -168,13 +168,13 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。
 (defvar *chat-summary-wakeup* (bt:make-condition-variable)
   "队列从空变非空时叫醒后台线程。")
 
-(defvar *chat-summary-cache* (make-hash-table :test #'eq)
+(defvar *chat-summary-cache* (make-hash-table :test #'eq :weakness :key)
   "消息 → 已生成的那句总结（只在后台线程里写、界面线程读，都在锁里）。")
 
-(defvar *chat-summary-pending* (make-hash-table :test #'eq)
+(defvar *chat-summary-pending* (make-hash-table :test #'eq :weakness :key)
   "消息 → 已经排在队列里 / 正在生成，别重复排。")
 
-(defvar *chat-summary-failed-at* (make-hash-table :test #'eq)
+(defvar *chat-summary-failed-at* (make-hash-table :test #'eq :weakness :key)
   "消息 → 上一次生成失败的 universal time，用来做重试节流。")
 
 (defparameter +chat-summary-retry-seconds+ 60
