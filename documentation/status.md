@@ -151,7 +151,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   视图都是只读 document session。主聊天面板的 surface **从第一帧就是**（T8c-3③：
   旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；
   `check-chat-surface` 18 项）。聊天输入框与主窗格也已是 surface（T8b-2c/T8d），
-  `view/fundamental` 已无消费者。
+  `view/fundamental` 已无消费者；T8 收尾时把 `analyzer` / `view` / `view-name` /
+  `application` 四个旧协议文件与 `base:views` 等休眠路径一并删除了。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
