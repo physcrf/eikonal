@@ -1015,6 +1015,32 @@
                 :plain-text)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 合成同步：只替换非 EQ 的尾巴（聊天增量刷新用，见 SYNC-DOCUMENT-NODES）
+;;; ---------------------------------------------------------------------------
+
+(let* ((a (eikonal.document:make-text-run "a"))
+       (b (eikonal.document:make-text-run "b"))
+       (c (eikonal.document:make-text-run "c"))
+       (d (eikonal.document:make-text-run "d"))
+       (document (eikonal.document:make-simple-document
+                  :nodes (list a b c))))
+  (let ((revision (eikonal.document:document-revision document)))
+    (eikonal.document:sync-document-nodes document (list a b c))
+    (check "同步完全相同的节点不增 revision"
+           (= revision (eikonal.document:document-revision document))))
+  (eikonal.document:sync-document-nodes document (list a b d))
+  (check "同步只换尾巴后节点是 a/b/d"
+         (equal (mapcar #'eikonal.document:node-plain-text
+                        (eikonal.document:document-nodes document))
+                '("a" "b" "d")))
+  (check "同步复用了 EQ 前缀的节点对象"
+         (and (eq a (eikonal.document:document-node-at document 0))
+              (eq b (eikonal.document:document-node-at document 1))))
+  (eikonal.document:sync-document-nodes document nil)
+  (check "同步成空文档后节点数为 0"
+         (zerop (eikonal.document:document-node-count document))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 
