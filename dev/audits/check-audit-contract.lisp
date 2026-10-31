@@ -11,28 +11,31 @@
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (defun script-files ()
-  (directory (merge-pathnames "check-*.lisp" *load-truename*)))
+  (append (directory (merge-pathnames "check-*.lisp" *load-truename*))
+          (directory (merge-pathnames "check-*.sh" *load-truename*))))
 
-(defun explicit-exit-p (text)
-  (or (search "(uiop:quit" text)
-      (search "(sb-ext:exit" text)
-      (search "(eikonal.clim.sys:quit" text)
-      ;; REPORT-AUDIT 的返回值被消费：失败时脚本自己退出。
-      (let ((pos (search "(unless (report-audit" text)))
-        (and pos t))))
+(defun explicit-exit-p (text &key shell)
+  (if shell
+      (search "exit 1" text)
+      (or (search "(uiop:quit" text)
+          (search "(sb-ext:exit" text)
+          (search "(eikonal.clim.sys:quit" text)
+          ;; REPORT-AUDIT 的返回值被消费：失败时脚本自己退出。
+          (search "(unless (report-audit" text))))
 
 (loop with total = 0 with bad = '()
       for path in (script-files)
       for name = (file-namestring path)
       unless (string= name "check-audit-contract.lisp")
         do (incf total)
-           (let ((text (uiop:read-file-string path)))
-             (unless (or (explicit-exit-p text)
+           (let* ((text (uiop:read-file-string path))
+                  (shell (search ".sh" name :from-end t)))
+             (unless (or (explicit-exit-p text :shell shell)
                          (search "(when (report-audit" text)
                          (search "(if (report-audit" text))
                (push name bad)))
       finally
-         (check "审计脚本数 ≥ 50" (>= total 50) (format nil "~d" total))
+         (check "审计脚本数 ≥ 80" (>= total 80) (format nil "~d" total))
          (check "每个审计脚本都有失败退出路径"
                 (null bad)
                 (format nil "~{~a~^, ~}" (reverse bad))))
