@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 聊天跨线程登记表加锁
+
+- `*CHAT-SESSION-FRAMES*` / `*EDITOR-BRIDGES*` 的登记、摘除与查询统一走
+  `*CHAT-REGISTRY-LOCK*`；回合线程和 frame 线程不再并发写同一张 hash table。
+- 关窗清理也在这把锁下摘会话→窗口项。
+- 删掉 `check-command-layer` 的恒真断言；完整 `make audit` 83/83。
+
 ## 2026-11-01 — 模式定义删掉视图/分析器兼容字段
 
 - `define-mode` 不再接受 `:view-class` / `:view-maker` / `:analyzer-class`；再传会报
