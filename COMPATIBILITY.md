@@ -8,7 +8,7 @@
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `85ace5c`（`v0.2.0` 之后） |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `70528fa`（`v0.2.0` 之后） |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `e539f11` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
