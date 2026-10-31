@@ -312,8 +312,9 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
     (return-from open-main-document-surface (frame-main-surface-pane frame)))
   (let* ((window (editor-window frame))
          (buffer (and window (window-buffer window))))
-    (unless (and window (typep window 'text-pane) buffer)
-      (mini:display-message "当前窗格不是文本窗格")
+    ;; T8d-3：主窗格从开窗起就是 surface；还走到这里只可能是「没有主窗格」。
+    (unless (and window buffer)
+      (mini:display-message "当前窗格不是 document surface")
       (return-from open-main-document-surface nil))
     (unless (document-main-mode-p (base:buffer-mode buffer))
       (mini:display-message "模式 ~a 不支持 document surface"
@@ -338,9 +339,8 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
          (frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
              (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
-             ;; T8d：主编区现在从开窗起就是 document surface；tree 文档直接装进它。
-             (typep (editor-window frame)
-                    '(or text-pane document-surface-pane)))
+             ;; T8d：主编区从开窗起就是 document surface；tree 文档直接装进它。
+             (typep (editor-window frame) 'document-surface-pane))
         (let* ((document (base:tree-document-load path))
                (session (base:make-document-session
                          document

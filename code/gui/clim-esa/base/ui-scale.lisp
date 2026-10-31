@@ -1,5 +1,5 @@
-;;; 字号源头：*font-size* / *default-text-style*，以及文本窗格 text-pane（带左
-;;; gutter 槽）；窗格的文字样式、高度和初始窗口尺寸都从这里取。
+;;; 字号源头：*ui-scale* / *font-size* / *default-text-style*；窗格的文字样式、高度和
+;;; 初始窗口尺寸都从这里取。T8d-3：text-pane 类已删除，只留这些常量。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; The single place to change how large the editor looks.  Every pane derives
@@ -37,16 +37,3 @@ multiply by it; 1.0 is the original 26 px body and 1600x1300 window.")
 
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
-
-(defclass text-pane (pane:pane-mixin
-                     eikonal.clim:application-pane)
-  ((%left-gutter :initarg :left-gutter :reader left-gutter))
-  (:default-initargs
-   :background eikonal.clim:+white+
-   :text-style *default-text-style*))
-
-(defmethod eikonal.clim:stream-output-history ((stream text-pane))
-  (let ((view (eikonal.clim:stream-default-view stream)))
-    (if (typep view 'eikonal.clim.view)
-        (output-history (eikonal.clim:stream-default-view stream))
-        (call-next-method))))

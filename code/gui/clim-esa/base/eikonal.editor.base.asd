@@ -39,17 +39,14 @@
                (:file "inline-object")
                (:file "link")
                (:file "document")
-               ;; 行缓存（纯文本 view 的分析器）；原来在 EIKONAL.SYNTAX.FUNDAMENTAL。
-               (:file "line-cache")
                ;; 节点渲染注册表：text-run / line-break / inline-object / block 的
                ;; 度量与绘制，以及从一个 document 直接画（见 RENDERER.LISP）。
                (:file "renderer")
                ;; 按 document 节点量版面：文本框/对象框/块框与像素 ↔ 节点位置。
                (:file "typeset-metrics")
                (:file "typeset-paint")
-               (:file "eikonal.clim.view")
                (:file "esa-buffer")
-               (:file "text-pane")
+               (:file "ui-scale")
                (:file "with-current-cursor")
                (:file "cursor-visibility")
                ;; Command tables

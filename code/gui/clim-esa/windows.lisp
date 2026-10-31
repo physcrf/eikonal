@@ -18,48 +18,14 @@
 ;;; info / minibuffer 下面去（实测 rel y=150 而不是 54）。
 
 (defun window-buffer (window)
-  "WINDOW（文本窗格或 document surface）现在显示的缓冲区。"
-  (if (typep window 'document-surface-pane)
-      (buffer-of-pane window)
-      (let ((view (eikonal.clim:stream-default-view window)))
-        (when (typep view 'eikonal.clim.view)
-          (base:buffer (base:analyzer (eikonal.view view)))))))
+  "WINDOW（document surface）现在显示的缓冲区。
 
-(defun make-window (frame buffer vertical)
-  "造一块新窗格，返回 (values 分组 窗格)。VERTICAL 为真就是上下分出来的那一块。
+T8d-3：语法视图层已删，只剩 surface 这一条路。"
+  (when (typep window 'document-surface-pane)
+    (buffer-of-pane window)))
 
-分组里是「分界 + 窗格自己的左 gutter + 装着窗格的 scroller」：
-
-- **左右分**：分组横排，gutter 在最左、scroller 在右。那块 gutter 顺便就是两块之间的
-  竖分界，不用另加一条。
-- **上下分**：分组竖排，上面一条 4 像素的灰横线当分界，下面再横排「gutter + scroller」。
-  分界不能拿 gutter 顶替（它是竖着的窄条 ✗），所以单独来一条横线。
-
-**上下分也必须带左 gutter** ✓：这一支原来只有「横分界 + scroller」✗，于是下面那块文本的
-左边缘落在 **x=0**、宽度还多 14 像素 ✗（上面那块在 x=12），两块对不齐 ✗。
-
-窗格必须夹在**自己的 scroller** 里（见 GUI.LISP 的 MAKE-SCROLLED-WINDOW）：渲染代码
-用 `(eikonal.clim:SHEET-PARENT pane)` 找可视区，而它假定那是个 scroller。
-
-**不 attach view**：ATTACH-VIEW 要问窗格所属的 frame（eikonal.clim:PANE-FRAME），而窗格要接进
-frame 的树之后才有 frame——调用者装好树再 attach。"
-  (declare (ignore frame buffer))
-  (let* ((gutter (make-gutter-pane))
-         (separator (if vertical (make-hseparator-pane) gutter))
-         (group (eikonal.clim:make-pane (if vertical 'vrack-pane 'hrack-pane)))
-         (pane (make-eikonal-pane gutter)))
-    (setf (eikonal.clim:stream-recording-p pane) nil)
-    (setf (eikonal.clim:stream-end-of-line-action pane) :allow)
-    (if vertical
-        (let ((row (eikonal.clim:make-pane 'hrack-pane)))
-          (eikonal.clim:sheet-adopt-child row gutter)
-          (eikonal.clim:sheet-adopt-child row (make-scrolled-window pane))
-          (eikonal.clim:sheet-adopt-child group separator)
-          (eikonal.clim:sheet-adopt-child group row))
-        (progn
-          (eikonal.clim:sheet-adopt-child group gutter)
-          (eikonal.clim:sheet-adopt-child group (make-scrolled-window pane))))
-    (values group pane)))
+;; T8d-3：MAKE-WINDOW（text-pane + gutter + 分隔 + scroller 的分组）已删除；分窗走
+;; SPLIT-SURFACE-WINDOW。
 
 (defun rack-direction (rack)
   "RACK 是横着排还是竖着排。"
@@ -88,12 +54,6 @@ CLIM 的 LAYOUT-FRAME 是 (frame &optional width height)：要么都不给（按
    :background eikonal.clim:+gray+
    :height 4 :max-height 4 :min-height 4
    :display-time nil))
-
-(defun make-hseparator-pane ()
-  "上下分区时两块之间的那条横线。
-
-gutter 是竖着的（贴着左边的窄条），上下分用它当分界不对——所以单独来一条灰横条。"
-  (eikonal.clim:make-pane 'hseparator-pane))
 
 (defun simplify-single-group (parent group)
   "把 PARENT 里那个**独自待着**的 GROUP 收拾成「里面那一横排」。
@@ -620,25 +580,9 @@ PANE-NEEDS-REDISPLAY 不看它们）。框架给这类窗格准备的路是 `UPD
   ;; 用背景把先画的窗格擦掉，看起来就像「某一块窗格不绘制」（追踪里它明明画了：
   ;; @@@DRAW pane-dx=12 和 pane-dx=812 都在，但 12 那块看不见）。
   (eikonal.clim:redisplay-frame-panes frame :force-p t)
-  (dolist (window (frame:windows frame))
-    ;; UPDATE-VIEW 的方法特化在 **eikonal 的 clim-view** 上（本文件包里那个
-    ;; `fundamental-view`），不是语法 view。以前这里多解了一层
-    ;; `(eikonal.view view)` ✗ —— 于是没有适用方法 ✗：在脚手架里被 IGNORE-ERRORS
-    ;; 吞掉（所以一直没发现 ✗），而官方启动直接崩在启动阶段 ✗，留下一个**僵尸窗口**
-    ;; （画面还在、但没有客户端处理输入 ✗）——「键鼠完全没反应」就是这么来的 ✗。
-    (ignore-errors
-      (let ((view (eikonal.clim:stream-default-view window)))
-        (when (typep view 'eikonal.clim.view)
-          (update-view window view)))))
-  ;; 聊天输入框那块窗格**不在 FRAME:WINDOWS 里**（见 GUI.LISP 的说明），所以上面那一圈
-  ;; 走不到它，这里单独来一遍：分区、收合之后每块窗格的宽度都变了，不重排的话它会留着
-  ;; 按旧宽度折的行。
-  (let ((input (frame-chat-input frame)))
-    (when (and input (eikonal.clim:sheet-grafted-p input))
-      (ignore-errors
-        (let ((view (eikonal.clim:stream-default-view input)))
-          (when (typep view 'eikonal.clim.view)
-            (update-view input view)))))))
+  ;; T8d-3：重画由 surface 自己完成（DOCUMENT-SURFACE-DISPLAY），不再有旧分析器要
+  ;; 同步。这里只保留显式的整帧重画。
+  (eikonal.clim:redisplay-frame-panes frame :force-p t))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event resize-debounce-event))
@@ -793,12 +737,8 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
            (mini:display-message "主 surface 窗格请先回 line view（C-c C-r）")))
         (return-from delete-window-in-frame window))
       (let* ((group (window-group-of frame window))
-             (parent (eikonal.clim:sheet-parent group))
-             (view (eikonal.view (eikonal.clim:stream-default-view window))))
+             (parent (eikonal.clim:sheet-parent group)))
         (eikonal.clim:sheet-disown-child parent group)
-        (ignore-errors (base:hide-view view))
-        (setf (base:views frame)
-              (remove view (base:views frame) :test #'eq))
         ;; 收拾摘完之后留下的空壳与单孩子层（见 TIDY-AFTER-REMOVAL）。
         (tidy-after-removal parent frame)
         (layout-after-change frame)

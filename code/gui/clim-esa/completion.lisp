@@ -489,7 +489,7 @@
 ;;; 挂到 frame 上
 ;;; ---------------------------------------------------------------------------
 
-(defmethod base:completion-session-for-pane ((pane text-pane))
+(defmethod base:completion-session-for-pane ((pane document-surface-pane))
   "VIEW 画候选框时问它：这个窗格上有没有一轮会话。"
   (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
     (and frame (frame-completion-session frame))))

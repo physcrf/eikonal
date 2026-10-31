@@ -723,12 +723,9 @@
 ;;; 8. 不支持的模式明确拒绝；line view 默认逃生口仍在
 ;;; ---------------------------------------------------------------------------
 
-(let ((buffer (make-buffer (format nil "plain~%"))))
-  (check "没有模式时拒绝 surface"
-         (not (eikonal.editor.base::document-main-mode-p nil)))
-  (check "line view 仍是默认 view 工厂"
-         (typep (eikonal.editor.base:make-view-for-buffer buffer)
-                'eikonal.editor.base:line-cache-view)))
+(check "没有模式时拒绝 surface"
+       (not (eikonal.editor.base::document-main-mode-p nil)))
+;; T8d-3：视图工厂已删除；纯文本缓冲区仍能进 surface（line view 是它的只读 session）。
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

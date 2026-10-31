@@ -321,7 +321,6 @@
                 #:unregister-extended-command-provider
                 #:extended-command-overlay-parent
                 #:editor-state-directory
-                #:make-eikonal.clim.view
                 #:open-path
                 #:document-surface-sync-command-table
                 #:current-buffer
@@ -413,10 +412,6 @@
 
   (:import-from #:eikonal.editor.base
                 #:fundamental-table)
-
-  ;; 行缓存的基类视图：原来是 EIKONAL.SYNTAX.FUNDAMENTAL:VIEW，T8 并入 base。
-  (:import-from #:eikonal.editor.base
-                #:line-cache-view)
 
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
@@ -601,9 +596,8 @@
    #:open-link-externally
    #:open-link-at-position
 
-   ;; 视图
+   ;; 视图（T8d-3：语法视图层已删；只剩 base 模型上的通用访问器）
    #:fundamental-table
-   #:make-eikonal.clim.view
    #:view-buffer
    #:analyzer
    #:buffer

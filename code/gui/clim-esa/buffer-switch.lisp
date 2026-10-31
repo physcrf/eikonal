@@ -89,22 +89,6 @@ FRAME 为 NIL（比如还没建好）时就当没有占用，直接用 BASE-NAME
     (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame base-name))
     buffer))
 
-(defun hidden-view-of (buffer frame)
-  "（BASE:VIEWS FRAME）里那个**没挂在任何窗格上**的、显示 BUFFER 的 view；没有就 NIL。
-
-挂着的（`window` 非 NIL）不能用：那说明它正显示在某个窗格里，多窗格时那个窗格可能
-还在用它（窗口分区就是同一个缓冲区在两个窗格里各有一个 view）。
-
-**为什么需要这个**：SHOW-BUFFER 原来每切一次就造一个新 view 并推给 BASE:VIEWS，而
-BASE:VIEWS 就是「缓冲区表」（实际存的是 view）——于是同一个缓冲区攒出好几个 view（旧的只是被 HIDE 掉、
-留在表里）。后果是关缓冲区时 `(FIND BUFFER VIEWS)` 可能命中那个**藏着的**重复 view ✗：
-缓冲区数不掉 ✗，而窗格挂着的那个 view 被 HIDE 掉 → 窗格还停在**已经关掉的那个**缓冲区上 ✗
-（实测：三个缓冲区关掉当前那个，数出来还是三个）。"
-  (find-if (lambda (view)
-             (and (null (base:window view))
-                  (eq (base:buffer (base:analyzer view)) buffer)))
-           (base:views frame)))
-
 (defun note-buffer-in-history (buffer history input-buffer)
   "把 BUFFER 记进 HISTORY（最近在前）：去重，顺手摘掉聊天输入框那块缓冲区。
 
@@ -181,10 +165,7 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
   ;; **用 EDITOR-WINDOW 而不是 PRESENT-WINDOW**：字交给聊天输入框时，后者指的是输入框
   ;; （见 GUI.LISP），照着它切缓冲区就把编辑器那块缓冲区塞进面板底下那个框里了。
   ;; 再退一步用第一块活着的 text-pane：布局早期 present-window 可能是 NIL。
-  (let ((pane (or pane
-                  (editor-window frame)
-                  (find-if (lambda (w) (typep w 'eikonal.editor.base:text-pane))
-                           (frame:windows frame)))))
+  (let ((pane (or pane (editor-window frame))))
     (when (null pane)
       (return-from show-buffer nil))
     ;; 当前窗格是 document surface（主编辑区已经 surface 化）时：不换窗格，换 session ——
@@ -215,29 +196,19 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
       (setf pane (editor-window frame))
       (when (null pane)
         (return-from show-buffer nil)))
-    (unless (eq (buffer-of-pane pane) buffer)
-      ;; 一次换掉（:REPLACE），中间不留 +TEXTUAL-VIEW+ 的空档。没有可复用的就按缓冲区
-      ;; 的**模式**建（见 MAKE-VIEW-FOR-BUFFER）——模式决定用哪个视图显示。
-      (attach-view pane
-                   (or (hidden-view-of buffer frame)
-                       (make-view-for-buffer buffer))
-                   :replace t))
+    ;; T8d-3：文本窗格 + 语法视图这一层已删除；剩下的窗格都应该是 surface。
+    (unless (typep pane 'document-surface-pane)
+      (mini:display-message "这块窗格不能显示缓冲区（只支持 document surface）")
+      (return-from show-buffer nil))
     ;; 「最近用过的另一块」记在这里（`C-x b` 空输入的默认值，见 OTHER-BUFFER）：
     ;; 切缓冲区、C-TAB、打开文件、关缓冲区后的替换走的都是这条路。
     (note-buffer-shown buffer frame)
     ;; 右侧聊天面板跟着换成这个缓冲区的会话（见 chat.lisp）。
     (when refresh
       (refresh-chat-panel frame))
-    ;; 走框架自己的重绘路（UPDATE-VIEW）：文本窗格是 :DISPLAY-TIME NIL，
-    ;; REDISPLAY-FRAME-PANES 不看它们，而只派发 REPAINT-SHEET 也不会更新分析器——
-    ;; 新挂上的 view 的分析器还是空的，于是切过去一片空白。
-    ;; 同上：UPDATE-VIEW 要的是 clim-view 本身，不是解出来的语法 view。
-    ;; 长 transcript 的 lazy 布局只看可视行；先把旧窗格的滚动位置归零，否则
-    ;; UPDATE-VIEW 会为了「现在停在第 2 万行」把前面所有行重量一遍。
     (when refresh
-      (when (base:buffer-lazy-layout-p buffer)
-        (ignore-errors (eikonal.clim:scroll-extent pane 0 0)))
-      (update-view pane (eikonal.clim:stream-default-view pane)))
+      (ignore-errors
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
     ;; Phase F：txt/md 默认走 document surface；line view 回退过（auto 置 NIL）就留在
     ;; line view，直到用户再 C-x C-v。frame 还没 run 时不动（pane/frame 布局未就绪）。
     (when (and (typep frame 'eikonal)
@@ -272,38 +243,22 @@ remaining，最后一个真缓冲区就会被关掉（实测：关完之后缓�
         ;; FIND-HELP-BUFFER 仍能找到它，帮助布局的观察器就不肯还原。
         (frame-buffer-order frame)
         (remove buffer (frame-buffer-order frame) :test #'eq))
-  (let* ((views (base:views frame))
-         (buffer-of (lambda (view) (base:buffer (base:analyzer view))))
-         (input-buffer (frame-chat-input-buffer frame))
-         (doomed (remove-if-not (lambda (view) (eq buffer (funcall buffer-of view)))
-                                views))
-         (kept (remove-if (lambda (view) (eq buffer (funcall buffer-of view)))
-                          views))
-         ;; 能当缓冲区的那些：把聊天输入框那个 view 排掉。
-         (tab-kept (remove-if (lambda (view)
-                                (eq input-buffer (funcall buffer-of view)))
-                              kept)))
-    (unless tab-kept
+  ;; T8d-3：缓冲区表来自 FRAME-BUFFER-ORDER（视图层已删除）。
+  (let* ((input-buffer (frame-chat-input-buffer frame))
+         (remaining-buffers
+           (remove-if (lambda (b) (or (eq b buffer) (eq b input-buffer)))
+                      (frame:buffers frame))))
+    (unless remaining-buffers
       (mini:display-message "最后一个缓冲区不能关：先 New buffer 开一个。")
       (return-from close-buffer))
-    ;; **先记住窗格，再动手摘**：HIDE-VIEW 会把那个 view 的 window 清掉，而
-    ;; FRAME:WINDOWS 只看有 window 的 view。
-    (let ((panes (remove nil (mapcar #'base:window doomed)))
-          (remaining-buffers (mapcar buffer-of tab-kept)))
-      (setf (base:views frame) kept)
-      (dolist (view doomed) (ignore-errors (base:hide-view view)))
-      ;; 关掉的那些 view 原来占的窗格，各自换成剩下的第一个缓冲区。没有占着窗格的
-      ;; （缓冲区本来就没显示）就退回编辑器那一块 —— 用 EDITOR-WINDOW 而不是
-      ;; PRESENT-WINDOW：字在聊天输入框里时后者指的是那块输入窗格，拿它当替换目标会
-      ;; 把面板底下的输入框换成普通缓冲区。
-      (let ((replacement (first remaining-buffers)))
-        (dolist (pane (or panes (list (editor-window frame))))
-          (when (and pane
-                     (typep pane 'eikonal.editor.base:text-pane)
-                     (not (eq pane (frame-chat-input frame)))
-                     (not (member (buffer-of-pane pane) remaining-buffers :test #'eq)))
-            (show-buffer replacement frame pane
-                         :refresh refresh-replacement))))
+    (let ((replacement (first remaining-buffers)))
+      ;; 显示着被关缓冲区的窗格，各自换成剩下的第一个缓冲区。
+      (dolist (pane (frame:windows frame))
+        (when (and (typep pane 'document-surface-pane)
+                   (not (eq pane (frame-chat-input frame)))
+                   (eq (buffer-of-pane pane) buffer))
+          (show-buffer replacement frame pane
+                       :refresh refresh-replacement)))
       ;; 缓冲区真的摘掉了才跑关闭钩子：扩展在这里释放挂在它上面的观察者/缓存。
       ;; 钩子报错只报消息 —— 已经关掉的缓冲区不能因此半途复活。
       (handler-case

@@ -236,40 +236,20 @@
 
 
 ;;; ---------------------------------------------------------------------------
-;;; 6. 视图类与 :KEYS
-;;; ---------------------------------------------------------------------------
+;;; 6. 模式元数据与 :KEYS
+;;;
+;;; T8d-3：视图工厂（:VIEW-CLASS / :VIEW-MAKER / MAKE-MODE-VIEW / MAKE-VIEW-FOR-BUFFER）
+;;; 随渲染器一起删除，这里只验模式元数据本身还在。
 
-(defclass audit-view (eikonal.editor.base:line-cache-view) ())
-
-(eikonal.base:define-mode audit-view-mode
-    (:description "View mode" :view-class 'audit-view)
+(eikonal.base:define-mode audit-meta-mode
+    (:description "Meta mode" :view-class 'audit-ignored-view)
   nil)
 
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.editor.base:set-buffer-mode buffer audit-view-mode nil)
-  (check "MAKE-MODE-VIEW 用 :VIEW-CLASS"
-         (typep (eikonal.editor.base:make-mode-view audit-view-mode buffer)
-                'audit-view))
-  (check "MAKE-VIEW-FOR-BUFFER 走模式"
-         (typep (eikonal.editor.base:make-view-for-buffer buffer)
-                'audit-view))
-  (check "摘要带 VIEW-CLASS"
+  (eikonal.editor.base:set-buffer-mode buffer audit-meta-mode nil)
+  (check "模式摘要仍带 VIEW-CLASS 元数据"
          (eq (getf (eikonal.base:mode-summary buffer) :view-class)
-             'audit-view)))
-
-(defclass audit-view-2 (eikonal.editor.base:line-cache-view) ())
-
-(eikonal.base:define-mode audit-maker-mode
-    (:description "Maker mode"
-     :view-class 'audit-view-2
-     :view-maker (lambda (buffer) (make-instance 'audit-view :buffer buffer)))
-  nil)
-
-(check ":VIEW-MAKER 优先于 :VIEW-CLASS"
-       (typep (eikonal.editor.base:make-mode-view
-               audit-maker-mode
-               (eikonal.base:make-empty-standard-buffer))
-              'audit-view))
+             'audit-ignored-view)))
 
 (eikonal.clim:define-command-table audit-key-table)
 
@@ -302,10 +282,8 @@
 
 
 ;;; ---------------------------------------------------------------------------
-;;; 7. 分析器类
+;;; 7. 分析器类（T8d-3：视图/分析器工厂已删除，只验模式元数据）
 ;;; ---------------------------------------------------------------------------
-
-(defclass audit-analyzer (eikonal.editor.base:line-cache) ())
 
 (eikonal.base:define-mode audit-analyzer-mode
     (:description "Analyzer mode" :analyzer-class 'audit-analyzer)
@@ -313,22 +291,10 @@
 
 (let ((buffer (eikonal.base:make-empty-standard-buffer)))
   (eikonal.editor.base:set-buffer-mode buffer audit-analyzer-mode nil)
-  (let ((view (eikonal.editor.base:make-view-for-buffer buffer)))
-    (check "MAKE-MODE-ANALYZER 用 :ANALYZER-CLASS"
-           (typep (eikonal.base:analyzer view) 'audit-analyzer)))
-  (check "摘要带 ANALYZER-CLASS"
+  (check "摘要带 ANALYZER-CLASS 元数据"
          (eq (getf (eikonal.base:mode-summary buffer) :analyzer-class)
              'audit-analyzer)))
 
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.editor.base:set-buffer-mode buffer audit-child nil)
-  (let ((view (eikonal.editor.base:make-view-for-buffer buffer)))
-    (check "没有 ANALYZER-CLASS 时用基础分析器"
-           (typep (eikonal.base:analyzer view)
-                  'eikonal.editor.base:line-cache))))
-
-
-;;; ---------------------------------------------------------------------------
 ;;; 8. 注释前缀与注释命令
 ;;; ---------------------------------------------------------------------------
 

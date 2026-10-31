@@ -525,7 +525,7 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
   (chat-input-focus (eikonal.clim:pane-frame pane)))
 
 (defmethod eikonal.clim:handle-event :before
-    ((pane text-pane) (event eikonal.clim:pointer-button-press-event))
+    ((pane document-surface-pane) (event eikonal.clim:pointer-button-press-event))
   "点编辑区就把字交回编辑器（与 Trae 一样：点哪儿就谁收字）。
 
 输入框自己也是文本窗格，所以要把它跳过去 —— 它那个方法紧跟着会把焦点收回来。"
