@@ -260,8 +260,8 @@
                          (list :name "lisp-eval" :arguments (list "form" "(+ 1 2)"))
                          (lambda () (list :kind :allow)))
                         :kind)))
-       (check "审批门对 lisp-compile 放行"
-              (eq :allow
+       (check "审批门对 lisp-compile 返回 :ask"
+              (eq :ask
                   (getf (eikonal.chat.harness::%editor-command-gate
                          (list :name "lisp-compile" :arguments (list "form" "(defun f () 1)"))
                          (lambda () (list :kind :allow)))

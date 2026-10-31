@@ -413,5 +413,31 @@
                              :test #'equal))))
     (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
+;;; ---------------------------------------------------------------------------
+;;; 安装目录的路径消毒
+;;; ---------------------------------------------------------------------------
+
+(check "包名不能逃出安装目录"
+       (handler-case
+           (progn
+             (eikonal.package::%final-directory
+              (eikonal.package::%make-package-desc
+               :name "../evil" :version "1.0"))
+             nil)
+         (error () t)))
+
+(check "版本不能含路径分隔符"
+       (handler-case
+           (progn
+             (eikonal.package::%installed-version-directory
+              "app" "1.0/../../evil")
+             nil)
+         (error () t)))
+
+(check "正常名字/版本仍拼出预期目录"
+       (search "app-1.0.0"
+               (namestring
+                (eikonal.package::%installed-version-directory "app" "1.0.0"))))
+
 (unless (report-audit :label "包管理检查")
   (uiop:quit 1))

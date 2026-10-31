@@ -33,14 +33,30 @@
          (car (last (pathname-directory directory))))
         target)))))
 
+(defun %safe-package-component (value what)
+  "包名/版本要拼进安装目录：拒绝空串、路径分隔符、`..` 和隐藏目录前缀。"
+  (let ((text (string value)))
+    (when (or (zerop (length text))
+              (find #\/ text)
+              (find #\\ text)
+              (search ".." text)
+              (char= (char text 0) #\.))
+      (error "包~a ~s 不合法（不能为空、含路径分隔符或 ..）" what text))
+    text))
+
 (defun %final-directory (descriptor)
   (merge-pathnames
-   (format nil "~a-~a/" (package-desc-name descriptor)
-           (package-desc-version descriptor))
+   (format nil "~a-~a/"
+           (%safe-package-component (package-desc-name descriptor) "名字")
+           (%safe-package-component (package-desc-version descriptor) "版本"))
    (package-directory)))
 
 (defun %installed-version-directory (name version)
-  (merge-pathnames (format nil "~a-~a/" name version) (package-directory)))
+  (merge-pathnames
+   (format nil "~a-~a/"
+           (%safe-package-component name "名字")
+           (%safe-package-component version "版本"))
+   (package-directory)))
 
 (defun %descriptor-source (descriptor)
   (or (package-desc-directory descriptor)
@@ -320,10 +336,16 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
       (error (condition)
         (dolist (final moved)
           (ignore-errors (%delete-directory-if-present final)))
-        (dolist (backup backups)
-          (when (uiop:directory-exists-p (cdr backup))
-            (ignore-errors (rename-file (cdr backup) (car backup)))))
-        (ignore-errors (%delete-directory-if-present stage-root))
+        ;; 备份在 STAGE-ROOT 下；恢复失败时绝不能把 stage-root 连同备份一起删掉。
+        (let ((restored-p t))
+          (dolist (backup backups)
+            (when (uiop:directory-exists-p (cdr backup))
+              (handler-case (rename-file (cdr backup) (car backup))
+                (error (failure)
+                  (setf restored-p nil)
+                  (warn "恢复包备份 ~a 失败：~a" (car backup) failure)))))
+          (when restored-p
+            (ignore-errors (%delete-directory-if-present stage-root))))
         (setf *package-alist* old-alist
               *package-selected-packages* old-selected)
         (error 'package-install-error

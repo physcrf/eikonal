@@ -2,11 +2,13 @@
 ;;;
 ;;; 三个工具：LISP-COMPILE（四种定义算子）、LISP-EVAL（双闸）、LISP-LOAD-SYSTEM。
 ;;; 安全模型见 docs/platform-introspection-plan.md §7 与 platform-contract.md：
-;;;   * 部署闸：EIKONAL_AGENT_RUNTIME_WRITE 非空（或绑定 *PLATFORM-RUNTIME-WRITE-
-;;;     ENABLED*）才允许写；默认关闭；
+;;;   * 部署闸：EIKONAL_AGENT_RUNTIME_WRITE 显式为 1（或绑定 *PLATFORM-RUNTIME-
+;;;     WRITE-ENABLED*）才允许写；默认关闭，`false`/空串都不算开；
 ;;;   * 符号闸：按**符号身份**拒绝 EXIT/QUIT/RUN-PROGRAM/MAKE-THREAD/FORK 等；
-;;;   * 审批：LISP-EVAL / LISP-LOAD-SYSTEM 由 chat 的 tools/pre-execute 逐次问；
-;;;   * 编译只接受 DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC，且定义名在本项目包里。
+;;;   * 审批：LISP-COMPILE / LISP-EVAL / LISP-LOAD-SYSTEM 由 chat 的
+;;;     tools/pre-execute 逐次问；
+;;;   * 编译只接受 DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC，定义名在本项目包里，
+;;;     且不能重定义闸门自身；
 ;;; 静态检查只防手滑，不防 (funcall (intern ...)) 之类的绕过——真正的边界是默认关闭
 ;;; 与审批；出事的兜底是重启 image（不做硬超时）。
 
@@ -18,7 +20,7 @@
 (defun platform-lisp-write-enabled-p ()
   (or *platform-runtime-write-enabled*
       (let ((value (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
-        (and value (plusp (length value)) (not (string= value "0"))))))
+        (and value (string= value "1")))))
 
 (defparameter *platform-write-denied-symbols*
   (remove nil
@@ -36,6 +38,17 @@
 (defparameter +platform-compile-operators+
   '("DEFUN" "DEFMETHOD" "DEFMACRO" "DEFGENERIC"))
 
+(defparameter *platform-write-protected-names*
+  '("PLATFORM-LISP-WRITE-ENABLED-P"
+    "PLATFORM-LISP-COMPILE"
+    "PLATFORM-LISP-EVAL"
+    "PLATFORM-LISP-LOAD-SYSTEM"
+    "PLATFORM-WRITE-CHECK-FORM"
+    "PLATFORM-WRITE-CHECK-NAME-PACKAGE"
+    "PLATFORM-WRITE-QUERY"
+    "*PLATFORM-RUNTIME-WRITE-ENABLED*")
+  "运行时写闸门自身；不允许通过 LISP-COMPILE 重定义。")
+
 (defun platform-write-check-form (form)
   "递归检查 FORM 里有没有被禁的符号；有就报错。"
   (cond ((symbolp form)
@@ -46,7 +59,11 @@
          (platform-write-check-form (cdr form)))))
 
 (defun platform-write-check-name-package (name)
-  "DEFUN 之类的定义名只允许本项目包与 CL-USER。"
+  "DEFUN 之类的定义名只允许本项目包与 CL-USER，且不能重定义写闸门。"
+  (when (and (symbolp name)
+             (member (symbol-name name) *platform-write-protected-names*
+                     :test #'string=))
+    (error "RUNTIME_COMPILE_REFUSED: 不能重定义运行时写闸门 ~s" name))
   (let ((package (and (symbolp name) (symbol-package name))))
     (unless (and package
                  (let ((package-name (package-name package)))
@@ -90,6 +107,9 @@
   (unless (and (stringp system) (plusp (length (string-trim '(#\Space) system))))
     (error "RUNTIME_COMPILE_REFUSED: 系统名不能为空"))
   (let ((name (string-trim '(#\Space #\Tab #\Return #\Newline) system)))
+    (unless (and (>= (length name) 7)
+                 (string-equal "eikonal" name :end2 7))
+      (error "RUNTIME_COMPILE_REFUSED: 只能加载 eikonal* 系统，~s 不合法" name))
     (asdf:load-system name)
     (list :system name
           :version (ignore-errors
