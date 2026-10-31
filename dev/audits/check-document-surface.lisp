@@ -42,7 +42,18 @@
   (eikonal.document:make-document-position index offset))
 
 (defun close-frame (frame)
-  (ignore-errors (eikonal.clim:frame-exit frame)))
+  "退出 frame，并等它的线程真正结束再返回。
+
+审计连续开/关多个 document-editor；不等的话，上一帧还在 teardown 时下一帧已经开始
+repaint，两条线程会互等 CLIM 的 Mirror Lock（完整序列里偶发）。
+"
+  (ignore-errors (eikonal.clim:frame-exit frame))
+  (let ((process (ignore-errors (eikonal.clim::frame-process frame))))
+    (when process
+      (loop repeat 200
+            while (bordeaux-threads:thread-alive-p process)
+            do (sleep 0.01))))
+  (sleep 0.05))
 
 (defun wait-for-surface (frame)
   (wait-until (lambda ()
