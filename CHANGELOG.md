@@ -4,6 +4,12 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 覆盖聊天 live answer 的增量尾部
+
+- `check-chat-surface` 25 → 30 项：live answer 增长时 document 复用、前缀节点保持 EQ、
+  revision 增加、内容出现；清掉 live 后内容消失。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — API 外部符号定义审计
 
 - `check-package-runtime` 新增遍历 `eikonal.api` 全部外部符号的断言：每个符号必须
