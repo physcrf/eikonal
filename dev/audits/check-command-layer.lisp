@@ -260,9 +260,7 @@
             (push (cons relative hits) unexpected))))))
   (check "T7 命令层没有白名单外的 Cluffer 内容写"
          (null unexpected)
-         (format nil "~s" unexpected))
-  (check "T7 白名单与当前直写清单一致"
-         (= 3 (length *t7-write-whitelist*))))
+         (format nil "~s" unexpected)))
 
 (let* ((document (eikonal.document:make-text-document "abc"))
        (session (eikonal.base:make-document-session

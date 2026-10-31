@@ -673,6 +673,10 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 模型向人提问时（见 QUESTIONS.LISP）只有 agent，后端反查出会话，界面再靠这张表找到该问
 哪扇窗口。")
 
+(defvar *chat-registry-lock*
+  (eikonal.clim.sys:make-lock "eikonal chat registry")
+  "保护 *CHAT-SESSION-FRAMES* / *EDITOR-BRIDGES* 这类跨线程登记表。")
+
 (defvar *last-chat-frame* nil
   "最近一次接管的 eikonal 窗口：认不出会话时的回落目标（见 QUESTIONS.LISP）。")
 
@@ -713,7 +717,8 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
              (start-chat-clock frame session)
              ;; 这一回合期间，模型可能问人（QUESTIONS.LISP）：把会话与窗口的对应登记上，
              ;; 会话结束再摘掉。
-             (setf (gethash session *chat-session-frames*) frame)
+             (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+               (setf (gethash session *chat-session-frames*) frame))
              ;; 起线程失败时**必须**把会话复位：BEGIN-TURN 已经把用户那条记下、状态置成
              ;; :RUNNING 并落盘。不复位的话之后每次发送都被「上一回合还在跑」拒掉，重启后
              ;; 又只剩一条「上次被打断」（见 CHAT-ABORT-TURN）。
@@ -732,7 +737,8 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                                   (lambda (message)
                                                     (note-chat-message-live
                                                      frame message)))
-                        (remhash session *chat-session-frames*)
+                        (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+                          (remhash session *chat-session-frames*))
                         ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
                         ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
                         ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
@@ -740,7 +746,8 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                     :name "eikonal chat turn")
                    t)
                (error (condition)
-                 (remhash session *chat-session-frames*)
+                 (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+                   (remhash session *chat-session-frames*))
                  (eikonal.chat:chat-abort-turn session condition)
                  (queue-chat-refresh frame)
                  (mini:display-message "回合线程起不来：~a" condition)

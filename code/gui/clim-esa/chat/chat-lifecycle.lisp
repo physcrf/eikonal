@@ -22,20 +22,23 @@
 
 (defun note-editor-bridge (frame bridge)
   "记下 FRAME 的编辑器桥，返回 BRIDGE。"
-  (setf (gethash frame *editor-bridges*) bridge))
+  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+    (setf (gethash frame *editor-bridges*) bridge)))
 
 (defun forget-editor-bridge (frame)
   "摘掉 FRAME 的桥；幂等。"
-  (remhash frame *editor-bridges*)
+  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+    (remhash frame *editor-bridges*))
   frame)
 
 (defun install-editor-bridge-selector ()
   "让聊天层按会话找 frame：`*CHAT-SESSION-FRAMES*' → frame → 该 frame 的桥。"
   (setf eikonal.chat:*editor-bridge-selector*
         (lambda (session)
-          (let ((frame (and (boundp '*chat-session-frames*)
-                            (gethash session *chat-session-frames*))))
-            (and frame (gethash frame *editor-bridges*)))))
+          (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+            (let ((frame (and (boundp '*chat-session-frames*)
+                              (gethash session *chat-session-frames*))))
+              (and frame (gethash frame *editor-bridges*))))))
   t)
 
 (defun chat-forget-pane (pane)
@@ -56,10 +59,11 @@
   (stop-chat-clock frame)
   ;; 回合正跑着时这张表把会话指向窗口；窗口先没了就别再指过去。回合线程收尾时还会再
   ;; REMHASH 一次（见 SEND-CHAT-MESSAGE），这里只是不让死窗口继续被找到。
-  (maphash (lambda (session frame-for-session)
-             (when (eq frame-for-session frame)
-               (remhash session *chat-session-frames*)))
-           *chat-session-frames*)
+  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+    (maphash (lambda (session frame-for-session)
+               (when (eq frame-for-session frame)
+                 (remhash session *chat-session-frames*)))
+             *chat-session-frames*))
   (when (eq *last-chat-frame* frame)
     (setf *last-chat-frame* nil))
   ;; 按窗格索引的选择框记录：值是一条 updating-output 记录，记录里的显示闭包捕获了

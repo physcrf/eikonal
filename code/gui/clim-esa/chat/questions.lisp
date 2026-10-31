@@ -40,7 +40,9 @@
 
 (defun resolve-question-frame (session)
   "这一问该问哪扇窗口：按 SESSION 找，找不到就最近那扇；都没有给 NIL。"
-  (or (and session (gethash session *chat-session-frames*))
+  (or (and session
+           (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+             (gethash session *chat-session-frames*)))
       *last-chat-frame*))
 
 ;;; ---------------------------------------------------------------------------
