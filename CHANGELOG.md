@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-10-31 — T8d-3 / T8 完成：删除视图胶水（API v9）
+
+- 删除 `line-cache`、`eikonal.clim.view`、`text-pane` 与 `attach-view`/`update-view`
+  层；字号常量抽到 `base/ui-scale.lisp`；
+- 显示只剩 document surface：`show-buffer`/`set-buffer-mode`/`close-buffer` 全部按
+  session/buffer-order 工作；
+- API 去掉 `make-eikonal.clim.view` / `line-cache-view`，运行时 API **8 → 9**；
+- 旧栈（T8 / M0）收口：聊天、输入框、主编区、分窗、帮助/包列表/dired 全是 surface。
+
 ## 2026-10-31 — T8d-2：删除 fundamental 渲染器（API v8）
 
 - `view/fundamental`（~2040 行）删除；分窗只走 surface，`set-buffer-mode` 对 surface

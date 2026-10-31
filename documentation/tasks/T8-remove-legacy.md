@@ -911,6 +911,30 @@ surface）。这一步把它整个删掉：
 「下一个 defun」切）→ 清包导出 → 修视图相关审计（`check-modes` 的 audit-view 类、
 `check-main-surface` 的 line-view 工厂断言等）→ 全量审计 → 合入。
 
+## T8 完成（2026-10-31，merge `4676a93`）：旧栈清理收口
+
+T8d-3 删掉了最后的视图胶水：
+
+- `base/line-cache.lisp`、`base/eikonal.clim.view.lisp`、`base/text-pane.lisp`；
+  字号常量抽到 `base/ui-scale.lisp`；
+- `ATTACH-VIEW` / `PANE-HAS-ATTACHED-VIEW-P` / `MAKE-EIKONAL-PANE` / `MAKE-GUTTER-PANE`
+  与 `MAKE-WINDOW` 删除；`adopt-frame`/redisplay/dispatch 去掉视图分支；
+- `SHOW-BUFFER` 只支持 surface；`SET-BUFFER-MODE` 只重建 surface session；
+  `CLOSE-BUFFER` 改走 `FRAME-BUFFER-ORDER`；
+- `ISearch`/chat/motion-table/with-current-cursor 去掉视图分支；
+- API 去掉 `make-eikonal.clim.view`/`line-cache-view`，运行时 API **8 → 9**。
+
+验证（合入后的 master）：`make check` 绿、`make audit --full` **全绿**；
+`check-main-surface` 77/0、`check-modes` 55/0、`check-window-switch` 45/0、
+`check-help` 65/0、`check-package-runtime` 141/0、`check-ime` 6/0。
+
+**边界**：`base:view` / `analyzer` 的**模型层**（`code/base/view.lisp`）仍保留，
+`EIKONAL.API` 的 `view-buffer`/`analyzer`/`buffer` 仍导出——它们现在是给扩展读
+「缓冲区/分析器」的通用访问器，不再参与显示。真正的渲染与显示全部走 document surface。
+
+T8（M0 的旧栈清理）到此**收口**：聊天面板、输入框、主编区、分窗、帮助/包列表/dired
+全是 document surface；`view/fundamental`、行缓存视图、文本窗格类、视图工厂都不在了。
+
 ## 修订后的执行顺序（2026-10-30 复核）
 
 原计划假设 fundamental view 只服务 line view；实际它服务**所有**文本窗格
