@@ -43,7 +43,10 @@ eikonal.image 是可选包：没装就返回 NIL，图片仍是 alt 文本。
                (not (and (>= (length url) 6)
                          (string-equal (subseq url 0 6) "https:")))
                (ignore-errors (probe-file url)))
-      (ignore-errors (funcall maker url :alt alt)))))
+      ;; I5 第 2 步：本地图片默认**异步解码**（大图不卡排版）；老版本 image 没有
+      ;; :ASYNC 关键字时回落到同步构造。
+      (or (ignore-errors (funcall maker url :alt alt :async t))
+          (ignore-errors (funcall maker url :alt alt))))))
 
 (defun markdown-image-resolver ()
   (or *markdown-image-resolver*
