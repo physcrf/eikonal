@@ -5,7 +5,14 @@
 (defsystem "eikonal.markdown"
   :license "BSD"
   :description "Markdown major mode for eikonal (package)"
-  :depends-on ("eikonal.api" "eikonal.rich-text")
+  :depends-on ("eikonal.api"
+               "eikonal.rich-text"
+               ;; 源码直接使用这些包；api 虽然会带进来，但声明出来才不会被
+               ;; 未来的拆分静默打断。
+               "eikonal.base"
+               "eikonal.document"
+               "eikonal.clim"
+               "eikonal.editor")
   :serial t
   :components ((:file "packages")
                (:file "markdown")
