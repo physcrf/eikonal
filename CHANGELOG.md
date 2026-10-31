@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 同级包 asd 依赖声明补齐
+
+- markdown / eikon / ebib.ui / link / smex 的 `.asd` 补上源码直接使用的
+  `eikonal.base`、`eikonal.document`、`eikonal.chat`、`eikonal.package`、
+  `eikonal.clim`、`eikonal.editor` 等系统；不再只靠 `eikonal.api` 的传递依赖。
+- 各包测试与 `make packages` 全过（九包 + 跨仓审计）。
+
 ## 2026-11-01 — 聊天摘要缓存改弱键
 
 - `*CHAT-SUMMARY-CACHE*` / `*PENDING*` / `*FAILED-AT*` 以消息对象为键，改为
