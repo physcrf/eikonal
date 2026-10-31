@@ -1,13 +1,20 @@
 ;;;; eikonal.api — the public surface a package may use.
 ;;;;
-;;;; It is deliberately a leaf system: the editor does not depend on it, and it
-;;;; does not depend on any language package.  `EIKONAL-PACKAGE.SEXP` declares the
-;;;; API version this system implements.
+;;;; The editor does not depend on it; packages do.  It is therefore a public
+;;;; entry system, not a dependency-free leaf: it re-exports command/surface
+;;;; entry points, so it pulls the editor (CLIM) stack.  The dependency list
+;;;; below mirrors what PACKAGES.LISP actually imports.  `EIKONAL-PACKAGE.SEXP`
+;;;; declares the API version this system implements.
 (defsystem "eikonal.api"
   :license "BSD"
   :description "Stable package API for eikonal"
   :depends-on ("eikonal.typesetting"
                "eikonal.editor"
                "eikonal.theme"
-               "eikonal.package")
+               "eikonal.package"
+               ;; imported directly by PACKAGES.LISP; editor pulls them too, but
+               ;; list them so a future editor split cannot silently break API.
+               "eikonal.base"
+               "eikonal.document"
+               "eikonal.chat")
   :components ((:file "packages")))
