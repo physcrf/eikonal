@@ -457,29 +457,48 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
 模型想事儿时可能几十秒不吐一个字，没有这一拍那行时间就冻在开始那一刻；实时思考框也靠
 这一拍把会话上的槽搬上屏幕（每 +CHAT-CLOCK-INTERVAL+ 看一次，变了才请 frame 线程局部
 重画那一块，见 REFRESH-LIVE-REASONING）。中间那几拍（+CHAT-WHALE-CLOCK-INTERVAL+）只
-推进鲸鱼，画的是一小块图标。回合结束（状态不再是 :RUNNING）就自己停，并补最后一拍 ——
-用量与总时间到那时才定下来。"
-  (eikonal.clim.sys:make-process
-   (lambda ()
-     (loop with status-every = (max 1 (round +chat-clock-interval+
-                                            +chat-whale-clock-interval+))
-           for tick from 1
-           while (eq (eikonal.chat:chat-session-state session) :running)
-           do (sleep +chat-whale-clock-interval+)
-              ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
-              (ignore-errors
-               (eikonal.clim:execute-frame-command frame '(com-chat-animate-whale)))
-              (when (zerop (mod tick status-every))
-                ;; 实时行上的两样（思考 / 回答）一起看：哪一个变了都要重画那一行。
-                (let ((live (list (eikonal.chat:chat-session-live-reasoning session)
-                                  (eikonal.chat:chat-session-live-answer session))))
-                  (unless (equal live (frame-chat-live-reasoning-seen frame))
-                    (setf (frame-chat-live-reasoning-seen frame) live)
-                    (ignore-errors
-                     (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live)))))
-                (ignore-errors
-                 (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))))
-     (ignore-errors
-      (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
-     (setf (frame-chat-live-reasoning-seen frame) nil))
-   :name "eikonal chat clock"))
+推进鲸鱼，画的是一小块图标。回合结束（状态不再是 :RUNNING）或窗口关掉就自己停，并补
+最后一拍 —— 用量与总时间到那时才定下来。
+
+每次启动都递增 FRAME 的 CHAT-CLOCK-TOKEN；旧回合留下的线程看到代次变了就退出，
+不会在新回合状态又变成 :RUNNING 之后接着跑。"
+  (let ((token (incf (frame-chat-clock-token frame))))
+    (setf (frame-chat-clock-thread frame)
+          (eikonal.clim.sys:make-process
+           (lambda ()
+             (loop with status-every = (max 1 (round +chat-clock-interval+
+                                                    +chat-whale-clock-interval+))
+                   for tick from 1
+                   while (and (eq token (frame-chat-clock-token frame))
+                              (eq (eikonal.chat:chat-session-state session) :running))
+                   do (sleep +chat-whale-clock-interval+)
+                      ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
+                      (ignore-errors
+                       (eikonal.clim:execute-frame-command
+                        frame '(com-chat-animate-whale)))
+                      (when (zerop (mod tick status-every))
+                        ;; 实时行上的两样（思考 / 回答）一起看；哪一个变了都要重画那一行。
+                        (let ((live (list (eikonal.chat:chat-session-live-reasoning session)
+                                          (eikonal.chat:chat-session-live-answer session))))
+                          (unless (equal live (frame-chat-live-reasoning-seen frame))
+                            (setf (frame-chat-live-reasoning-seen frame) live)
+                            (ignore-errors
+                             (eikonal.clim:execute-frame-command
+                              frame '(com-chat-refresh-live)))))
+                        (ignore-errors
+                         (eikonal.clim:execute-frame-command
+                          frame '(com-chat-refresh-status)))))
+             ;; 只让当前代次补最后一拍，避免旧线程覆盖新回合的状态。
+             (when (eq token (frame-chat-clock-token frame))
+               (ignore-errors
+                (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
+               (setf (frame-chat-live-reasoning-seen frame) nil
+                     (frame-chat-clock-thread frame) nil)))
+           :name "eikonal chat clock"))))
+
+(defun stop-chat-clock (frame)
+  "让 FRAME 的时钟线程退出：递增代次，线程在下一拍（≤50ms）自行结束。"
+  (when (typep frame 'eikonal)
+    (incf (frame-chat-clock-token frame))
+    (setf (frame-chat-clock-thread frame) nil))
+  frame)

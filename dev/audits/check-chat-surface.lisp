@@ -63,6 +63,17 @@
                                           (eikonal.clim:sheet-parent parent)))))))
            (check "surface 默认跟底"
                   (eikonal.editor.base::chat-transcript-surface-follow-p surface))
+           ;; 回合计时线程：启动/停止都递增代次；旧线程看到代次变了就退出，不会在
+           ;; 新回合状态又变成 :RUNNING 后接着跑，也不会在关窗后继续灌命令。
+           (let ((before (eikonal.editor.base::frame-chat-clock-token frame)))
+             (eikonal.editor.base::start-chat-clock frame session)
+             (check "启动回合计时递增代次"
+                    (= (1+ before)
+                       (eikonal.editor.base::frame-chat-clock-token frame)))
+             (eikonal.editor.base::stop-chat-clock frame)
+             (check "停回合计时递增代次"
+                    (= (+ 2 before)
+                       (eikonal.editor.base::frame-chat-clock-token frame))))
            ;; 刷新保留光标/选区：流式期间每次刷新都重建 session，旧实现会把光标推到
            ;; 篇末并清掉选区；这里在刷新前摆一个选区，刷新后应原样还在。
            (let* ((pane surface)

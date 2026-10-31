@@ -52,6 +52,8 @@
   (chat-forget-pane (frame-chat-input frame))
   (setf (frame-chat-refresh-queued frame) nil
         (frame-chat-live-reasoning-seen frame) nil)
+  ;; 关窗时停掉回合计时线程；否则回合卡住时它会一直往死 frame 的队列灌命令。
+  (stop-chat-clock frame)
   ;; 回合正跑着时这张表把会话指向窗口；窗口先没了就别再指过去。回合线程收尾时还会再
   ;; REMHASH 一次（见 SEND-CHAT-MESSAGE），这里只是不让死窗口继续被找到。
   (maphash (lambda (session frame-for-session)

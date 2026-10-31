@@ -80,9 +80,16 @@ if [ "$full" = 1 ]; then
         # 没有 @@@ 行时 grep 返回 1；不要让 pipefail 把整条门禁提前打断。
         printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
         if [ "$code" -ne 0 ]; then
+            # 非零退出但可能没有 @@@ 失败行：把失败行与输出末尾留下，别只报一个 (exit)。
+            printf '%s\n' "$out" | grep -E '@@@ 失败|@@@ 出错' | tail -n 10 >&2 || true
+            echo "--- $name failed (exit $code); last 30 lines ---" >&2
+            printf '%s\n' "$out" | tail -n 30 >&2
             audit_failures="$audit_failures $name(exit)"
         elif printf '%s\n' "$out" | grep -qE \
                 '@@@ 失败 |@@@ 出错|失败数 = [1-9]|@@@ FAILED|@@@ [A-Z][A-Z-]*-FAIL'; then
+            printf '%s\n' "$out" | grep -E \
+                '@@@ 失败 |@@@ 出错|失败数 = [1-9]|@@@ FAILED|@@@ [A-Z][A-Z-]*-FAIL' \
+                | tail -n 10 >&2
             audit_failures="$audit_failures $name"
         fi
     }

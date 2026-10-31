@@ -364,6 +364,10 @@ scroller，父级永远是 viewport。"
                   :documentation "窗口顶上那条 AI 状态栏窗格（见 AI-STATUS-BAR.LISP）。")
    (chat-status :accessor frame-chat-status :initform nil
                 :documentation "面板底下那行状态：回合计时 / token 用量（见 chat.lisp）。")
+   (chat-clock-thread :accessor frame-chat-clock-thread :initform nil
+                      :documentation "回合状态时钟线程；关窗/新回合时要让它退出。")
+   (chat-clock-token :accessor frame-chat-clock-token :initform 0
+                     :documentation "时钟代次：新回合/关窗递增，旧线程看到就退出。")
    (chat-input :accessor frame-chat-input :initform nil
                :documentation "输入框那块**文本窗格**（不是迷你缓冲，见 chat.lisp）。")
    (chat-input-buffer :accessor frame-chat-input-buffer :initform nil

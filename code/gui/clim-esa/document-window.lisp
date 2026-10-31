@@ -196,6 +196,20 @@
   "缓冲区/document 源 → 仍活着的 document 窗口。OPEN-DOCUMENT-WINDOW 复用它，
 免得同一个缓冲区按几次 C-c v 就开出一堆一样的窗口。")
 
+(defun forget-document-window (frame)
+  "把 FRAME 从缓存里摘掉；关窗时调用，避免 source/document/死 frame 永久驻留。"
+  (setf *document-window-cache*
+        (remove frame *document-window-cache* :key #'cdr :test #'eq))
+  frame)
+
+(defmethod eikonal.clim:disown-frame :after
+    ((manager eikonal.clim:frame-manager) (frame document-window))
+  (declare (ignore manager))
+  (forget-document-window frame))
+
+(defmethod eikonal.clim:disable-frame :after ((frame document-window))
+  (forget-document-window frame))
+
 (defun live-document-window (source)
   (let ((frame (cdr (assoc source *document-window-cache* :test #'eq))))
     (when (and frame
