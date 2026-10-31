@@ -121,6 +121,27 @@
                                           :test #'string-equal))))))))
     (ignore-errors (uiop:delete-directory-tree directory :validate t))))
 
+;;; 索引段与 q 退出（A2 收尾）
+(let ((files (ignore-errors (eikonal.editor.base::info-manual-files))))
+  (when files
+    (let ((listing (eikonal.editor.base::info-listing-text files))
+          (index (eikonal.editor.base::info-index-lines files)))
+      (check "目录文本包含索引段" (and (search "* 索引" listing) t))
+      (check "索引段有行" (plusp (length index)))
+      (when index
+        (let* ((line (format nil "  ~a — ~a" (car (first index)) (cdr (first index))))
+               (target (eikonal.editor.base::info-line-target line :mode :listing)))
+          (check "索引行解析成 (:INDEX 手册 节点)"
+                 (equal (list (first target) (second target) (third target))
+                        (list :index (car (first index)) (cdr (first index)))))))
+      (check "索引段按每本手册上限截断"
+             (<= (length index)
+                 (* (length files)
+                    eikonal.editor.base::*info-index-max-nodes-per-manual*))))))
+
+(check "Info 有 q 退出命令"
+       (and (fboundp 'eikonal.editor.base::com-info-quit) t))
+
 (unless (report-audit :label "Info 阅读器检查") (uiop:quit 1))
 (format t "~&@@@ INFO-OK~%")
 (finish-output)

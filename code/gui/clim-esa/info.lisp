@@ -126,13 +126,36 @@
   "PATH 的节点列表（`.gz` 会先解压）。"
   (info-split-nodes (info-read-raw path)))
 
-(defun info-listing-text (files)
-  "FILES 的目录文本（给只读 document 用）。"
-  (with-output-to-string (out)
-    (format out "Info 手册（~d 本）~%~%" (length files))
+(defparameter *info-index-max-nodes-per-manual* 6
+  "索引段每本手册最多列几个节点（Top 一定在第一个）。")
+
+(defparameter *info-index-max-lines* 300
+  "索引段最多列多少行：几千本手册的完整索引会把目录页撑得没法翻。")
+
+(defun info-index-lines (files)
+  "索引段的 (手册 . 节点) 列表：每本手册取前几个节点，总数封顶。"
+  (let ((lines '()))
     (dolist (entry files)
-      (format out "  ~a~%" (car entry)))
-    (format out "~%RET 打开光标所在行的手册。~%")))
+      (when (< (length lines) *info-index-max-lines*)
+        (let ((nodes (ignore-errors (info-file-nodes (cdr entry)))))
+          (loop for (name . nil) in (subseq nodes 0
+                                            (min (length nodes)
+                                                 *info-index-max-nodes-per-manual*))
+                do (push (cons (car entry) name) lines)))))
+    (nreverse lines)))
+
+(defun info-listing-text (files)
+  "FILES 的目录文本（给只读 document 用）：手册列表 + 索引段。"
+  (let ((index (info-index-lines files)))
+    (with-output-to-string (out)
+      (format out "Info 手册（~d 本）~%~%" (length files))
+      (dolist (entry files)
+        (format out "  ~a~%" (car entry)))
+      (when index
+        (format out "~%* 索引（手册 — 节点）：~%")
+        (dolist (line index)
+          (format out "  ~a — ~a~%" (car line) (cdr line))))
+      (format out "~%RET 打开光标所在行的手册或索引里的节点。~%"))))
 
 (defun info-search (nodes term)
   "NODES（((名字 . 正文) ...)）里含 TERM（大小写不敏感）的节点：((名字 . 命中行) ...)。"
@@ -186,7 +209,13 @@
           nil)
          (t nil)))
       ((eq mode :listing)
-       (list :manual (first (uiop:split-string trimmed :separator '(#\Space)))))
+       (let ((dash (search " — " trimmed)))
+         (if dash
+             ;; 索引段：`手册 — 节点`
+             (list :index
+                   (string-trim " " (subseq trimmed 0 dash))
+                   (string-trim " " (subseq trimmed (+ dash 3))))
+             (list :manual (first (uiop:split-string trimmed :separator '(#\Space)))))))
       ((eq mode :search)
        (let ((dash (search " — " trimmed)))
          (when dash
@@ -314,6 +343,7 @@
       (case (first target)
         (:manual (info-open-manual (second target)))
         (:node (info-goto-node (second target)))
+        (:index (info-show-node (second target) (third target)))
         (t (mini:display-message "这一行没有可跟的东西。"))))))
 
 (eikonal.clim:define-command-table info-table
@@ -375,7 +405,22 @@
                      (info-search-text manual term hits)))
                    (mini:display-message "~d 处命中" (length hits)))))))))))
 
+(eikonal.editor.base:define-command (com-info-quit :name "Quit Info"
+                                                    :command-table info-table) ()
+  "q：关掉 Info 窗口。"
+  (let ((frame *info-window*))
+    (if (and frame
+             (member (ignore-errors (eikonal.clim:frame-state frame))
+                     '(:enabled :shrunk)))
+        (progn
+          (ignore-errors (eikonal.clim:frame-exit frame))
+          (setf *info-window* nil))
+        (progn
+          (setf *info-window* nil)
+          (mini:display-message "没有打开的 Info 窗口。")))))
+
 (tbl:set-key 'info-follow 'info-table '((#\Return)))
+(tbl:set-key 'com-info-quit 'info-table '((#\q)))
 (tbl:set-key 'info-search 'info-table '((#\i)))
 (tbl:set-key 'info-back 'info-table '((#\l)))
 (tbl:set-key 'info-goto 'info-table '((#\g)))
