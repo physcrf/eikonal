@@ -19,9 +19,10 @@ checkout。
 九个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
-包门禁用 `make packages`（目前只跑前六个的 `make test`）与
-`dev/package-workspace.lisp`。HEAD 的运行时 API 是 **10**（`v0.2.0` 处是 9）；
-清单要求：math/pdf 6，image/markdown 4，link/smex/eikon 5，latex/ebib 3。
+包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
+`sbcl --load tests/*.lisp`，再接跨仓审计。HEAD 的运行时 API 是 **10**
+（`v0.2.0` 处是 9）；清单要求：math/pdf 6，image/markdown 4，
+link/smex/eikon 5，latex/ebib 3。
 
 ## 门禁 scope
 
