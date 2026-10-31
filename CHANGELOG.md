@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — eikonal.api 依赖声明与实现对齐
+
+- `eikonal.api.asd` 不再自称 dependency-free leaf：补上 `eikonal.base` /
+  `eikonal.document` / `eikonal.chat`（packages.lisp 直接导入），与 `eikonal.editor`
+  一起说明它确实拉 CLIM/编辑器栈。
+- `make check` 与 `check-package-runtime` 142 项全过。
+
 ## 2026-11-01 — 聊天回合线程可 join；展开状态表改弱键
 
 - `chat-session` 记录当前回合线程；退出时 `SHUTDOWN-CHAT` 等状态收尾后 join，
