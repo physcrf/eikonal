@@ -134,8 +134,8 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 - 缓冲区用 **Cluffer** 的行/项协议；一个 item 可以是字符，也可以是任意 Lisp 对象。
 - 编辑面是 **document**：`code/base/document-adapter.lisp` 把缓冲区投影成节点序列，
   `eikonal.typesetting` 排盒，`document-surface-pane` 负责绘制、光标、选区与命中。
-- T8 之后没有独立的语法 view/analyzer 层；模式对象仍保留 `:view-class` /
-  `:analyzer-class` 兼容字段，但编辑器不再实例化它们。
+- T8 之后没有独立的语法 view/analyzer 层；`:view-class` / `:view-maker` /
+  `:analyzer-class` 已从模式定义中删除，编辑面由 document surface 承担。
 - 布局按 typeset 的盒/行/块，不再按 Cluffer 行；line view 是可读源码的回退，
   不再是独立渲染器。
 - 几何查询（`layout-position-at` / `layout-caret` / `layout-selection-rects`）是

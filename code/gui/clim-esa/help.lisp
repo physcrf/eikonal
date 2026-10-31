@@ -641,16 +641,9 @@ ALLOW-EMPTY 为真时空串是合法输入（apropos 的空正则匹配所有东
       (help-out-field out "lighter" (base:mode-lighter mode)))
     (when (base:mode-state-class mode)
       (help-out-field out "state 类" (base:mode-state-class mode)))
-    (when (base:mode-view-class mode)
-      (help-out-field out "view 类" (base:mode-view-class mode)))
-    (when (base:mode-analyzer-class mode)
-      (help-out-field out "analyzer 类" (base:mode-analyzer-class mode)))
     (when (base:mode-comment-syntax mode)
       (help-out-field out "注释前缀" (prin1-to-string
                                       (base:mode-comment-syntax mode))))
-    (when (base:mode-view-maker mode)
-      (help-out-field out "view-maker"
-                      "（还在用函数：已弃用，优先写 :VIEW-CLASS）"))
     (when (base:mode-hook mode)
       (help-out-field out "进入钩子" (base:mode-hook mode)))
     (when (base:mode-leave-hook mode)

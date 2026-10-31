@@ -73,8 +73,7 @@
                 #:text-document-has-objects-p
                 #:mode-document-capabilities
                 #:mode-document-editable-p
-                #:mode-document-surface-class
-                #:mode-parse-document
+                             #:mode-parse-document
                 #:mode-serialize-document
                 #:mode-allows-operation-p
                 #:document-operation-capability
@@ -533,7 +532,6 @@
    #:text-document-has-objects-p
    #:mode-document-capabilities
    #:mode-document-editable-p
-   #:mode-document-surface-class
    #:mode-parse-document
    #:mode-serialize-document
    #:mode-allows-operation-p

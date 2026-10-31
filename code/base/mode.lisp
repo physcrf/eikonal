@@ -27,12 +27,6 @@
    (%lighter :initarg :lighter :initform nil :reader mode-lighter)
    ;; 每缓冲区状态的类；NIL 表示这个模式没有状态（见 MAKE-MODE-STATE）。
    (%state-class :initarg :state-class :initform nil :reader mode-state-class)
-   ;; 显示这个模式的缓冲区用哪个视图类；NIL 表示用编辑器默认视图。类对象由界面层
-   ;; 解析（base 不认识视图类），这个文件只存。
-   (%view-class :initarg :view-class :initform nil :reader mode-view-class)
-   ;; 这个模式的缓冲区用哪个分析器类；NIL 表示基础分析器。由 EIKONAL.SYNTAX.FUNDAMENTAL
-   ;; 的 MAKE-MODE-ANALYZER 解析（base 不认识分析器类），这个文件只存。
-   (%analyzer-class :initarg :analyzer-class :initform nil :reader mode-analyzer-class)
    ;; 行注释前缀（字符串），如 ";; " 或 "# "；NIL 表示用默认 ";; "。
    (%comment-syntax :initarg :comment-syntax :initform nil :reader mode-comment-syntax)
    ;; 变量从哪个模式继承；见 MODE-VARIABLE。
@@ -46,8 +40,6 @@
    ;; `DEFINE-MODE` 的 `:KEYS` 声明（`(命令 手势表)` 的列表），还没落表；落表由
    ;; 界面层的安装器做，见 INSTALL-MODE-KEYS。
    (%key-bindings :initarg :key-bindings :initform '() :reader mode-key-bindings)
-   ;; 一个参数的函数：缓冲区 → 显示它的视图；NIL 表示用编辑器默认的视图。
-   (%view-maker :initarg :view-maker :initform nil :reader mode-view-maker)
    ;; 进入这个模式（或切换 minor 的开/关）时跑的钩子名。DEFINE-MODE /
    ;; DEFINE-MINOR-MODE 默认给 `<名字>-HOOK`，也可以显式传 :HOOK。
    (%hook :initarg :hook :initform nil :reader mode-hook)
@@ -407,8 +399,6 @@ shell 里插不同的前缀。"
           :priority (and major (mode-priority major))
           :lighter (and major (mode-lighter major))
           :state-class (and major (mode-state-class major))
-          :view-class (and major (mode-view-class major))
-          :analyzer-class (and major (mode-analyzer-class major))
           :comment-syntax (and major (mode-comment-syntax major))
           :source (and major (mode-source major))
           :command-tables (active-mode-command-tables buffer)
@@ -429,9 +419,6 @@ shell 里插不同的前缀。"
           (format stream " · priority ~a" (getf summary :priority))
           (format stream "~@[ · ~a~]" (getf summary :lighter))
           (format stream "~@[ · state ~a~]" (getf summary :state-class))
-          (format stream "~@[ · view ~a~]" (getf summary :view-class))
-          (format stream "~@[ · analyzer ~a~]"
-                  (getf summary :analyzer-class))
           (format stream "~@[ · comment ~s~]"
                   (getf summary :comment-syntax))
           (format stream "~@[ · 表 ~{~a~^, ~}~]" (getf summary :command-tables))
@@ -685,13 +672,6 @@ GLOBAL-MINOR-MODE 只改 `*GLOBAL-MINOR-MODES*`；普通的写 BUFFER 的局部�
 它与能力集合分开：只读模式也可以有 `:SELECTION` / `:COPY`，但 SESSION-EDIT 不会
 因为能力表里还留着 `:TEXT.EDIT` 就放行。"))
 
-(defgeneric mode-document-surface-class (mode)
-  (:documentation
-   "显示 MODE 的 document 用哪个 surface 类；NIL 表示交给界面层选默认。
-
-base 不认识界面管理器的 surface 类，所以这里只存/转发类指称，默认沿用
-`MODE-VIEW-CLASS`，与旧的视图声明保持兼容。"))
-
 (defgeneric mode-parse-document (mode source &key path)
   (:documentation
    "按 MODE 把 SOURCE 解析成 document；PATH 给需要看后缀/目录的 codec。
@@ -722,13 +702,6 @@ base 不认识界面管理器的 surface 类，所以这里只存/转发类指�
 (defmethod mode-document-editable-p ((mode null))
   (declare (ignore mode))
   t)
-
-(defmethod mode-document-surface-class ((mode mode))
-  (mode-view-class mode))
-
-(defmethod mode-document-surface-class ((mode null))
-  (declare (ignore mode))
-  nil)
 
 (defmethod mode-parse-document ((mode mode) source &key path)
   (declare (ignore mode path))
@@ -806,7 +779,7 @@ base 不认识界面管理器的 surface 类，所以这里只存/转发类指�
 
 Hot reload is the reason: a buffer stores the **mode object**, so a fresh object from
 re-evaluating DEFINE-MODE would leave every existing buffer pointing at the old
-table/view-maker.  Reinitializing the registered object in place keeps the identity
+table.  Reinitializing the registered object in place keeps the identity
 and lets the new definition take effect.  A class change (major → minor or the
 reverse) cannot be reinitialized, so a fresh object is made and the registry
 replaces the old one."
@@ -817,7 +790,7 @@ replaces the old one."
 
 (defun %expand-mode-definition
     (name class &key description parent variables command-table
-                 (priority 0) lighter state-class view-class analyzer-class
+                 (priority 0) lighter state-class
                  comment-syntax keys
                  hook hook-when extra-hooks extra-initargs body)
   "DEFINE-MODE / DEFINE-MINOR-MODE 共用的展开。
@@ -829,8 +802,6 @@ EXTRA-HOOKS    ((钩子名 文档) ...)：这个模式另外要登记的钩子�
 EXTRA-INITARGS 额外 initarg 的 plist（已是求值形式），接在 :HOOK 后面。
 BODY           登记之后跑的式子。
 STATE-CLASS    每缓冲区状态的类指称（已处理引号）。
-VIEW-CLASS     显示这个模式用哪个视图类（已处理引号）。
-ANALYZER-CLASS 这个模式的缓冲区用哪个分析器类（已处理引号）。
 COMMENT-SYNTAX 行注释前缀（字符串）。
 KEYS           `(命令 手势表)` 的列表；这里只存，落表交给 INSTALL-MODE-KEYS。
 PRIORITY       同类模式内的组合顺序（见 MODE-BEFORE-P）。
@@ -844,11 +815,7 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
                          parent-name
                          class))
          (state-class-form (and state-class
-                                (%mode-class-designator state-class)))
-         (view-class-form (and view-class
-                               (%mode-class-designator view-class)))
-         (analyzer-class-form (and analyzer-class
-                                   (%mode-class-designator analyzer-class))))
+                                (%mode-class-designator state-class))))
     (when (and keys (null command-table))
       (error "~S 给了 :KEYS 但没有 :COMMAND-TABLE。" name))
     `(progn
@@ -867,8 +834,6 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
           :priority (or ,priority 0)
           :lighter ,lighter
           :state-class ,state-class-form
-          :view-class ,view-class-form
-          :analyzer-class ,analyzer-class-form
           :comment-syntax ,comment-syntax
           :key-bindings ',keys
           :parent ,parent
@@ -883,9 +848,9 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
        ,@body)))
 
 (defmacro define-mode (name (&key description parent variables
-                                 command-table view-maker hook leave-hook
-                                 (priority 0) lighter state-class view-class
-                                 analyzer-class comment-syntax keys)
+                                 command-table hook leave-hook
+                                 (priority 0) lighter state-class
+                                 comment-syntax keys)
                             &body body)
   "把 NAME 定义成一个 **major** 模式并登记它。
 
@@ -898,17 +863,12 @@ COMMAND-TABLE 这个模式的缓冲区在哪张命令表里查按键。给**表�
               EIKONAL.CLIM:DEFINE-COMMAND-TABLE 定义好（通常 :INHERIT-FROM
               EIKONAL.CLIM.VIEW.FUNDAMENTAL:FUNDAMENTAL-TABLE，这样基本的编辑键
               仍然有效），这里只收下它。
-VIEW-MAKER    一个参数的函数（缓冲区 → 视图）；不给就用编辑器默认的纯文本视图。
 HOOK          进入模式时跑的钩子名；不给就用 `<NAME>-HOOK`（自动登记）。
 LEAVE-HOOK    离开这个模式之前跑的钩子名；不给就不跑。参数是缓冲区与旧模式。
 PRIORITY      同类模式内的组合顺序；越大越靠前。默认 0。
 LIGHTER       模式行短名；不给就用 DESCRIPTION / NAME。
 STATE-CLASS   每缓冲区状态的类（`MODE-STATE` 的子类）；不给表示这个模式没有状态。
               写成符号或 '符号都行：`(:state-class 'my-mode-state)`。
-VIEW-CLASS    显示这个模式用哪个视图类；不给就用编辑器默认的纯文本视图。它是
-              `:VIEW-MAKER` 的声明式替代，两者都给时 `:VIEW-MAKER` 优先（逃生口）。
-ANALYZER-CLASS 这个模式的缓冲区用哪个分析器类；不给就用基础分析器。视图初始化时
-              经 `EIKONAL.SYNTAX.FUNDAMENTAL:MAKE-MODE-ANALYZER` 解析。
 COMMENT-SYNTAX 行注释前缀（字符串，如 \";; \" 或 \"# \"）；不给就用 \";; \"。
 KEYS          `((命令 手势表)...)`：声明式绑键，写进 `:COMMAND-TABLE` 那张表。
               手势表与 `TBL:SET-KEY` 的第三参数同形，例如 `((#\Return :control))`。
@@ -931,8 +891,6 @@ BODY          登记之后跑的式子 —— 通常是给这个模式的命令�
      :priority priority
      :lighter lighter
      :state-class state-class
-     :view-class view-class
-     :analyzer-class analyzer-class
      :comment-syntax comment-syntax
      :keys keys
      :hook hook
@@ -940,7 +898,7 @@ BODY          登记之后跑的式子 —— 通常是给这个模式的命令�
      :extra-hooks (when leave-name
                     (list (list leave-name
                                 (format nil "~a 的离开钩子。" name))))
-     :extra-initargs `(:view-maker ,view-maker :leave-hook ',leave-name)
+     :extra-initargs `(:leave-hook ',leave-name)
      :body body)))
 
 (defmacro define-minor-mode (name (&key description parent variables

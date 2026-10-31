@@ -137,14 +137,11 @@
    #:mode-parent
    #:mode-variables
    #:mode-command-table
-   #:mode-view-maker
    #:mode-hook
    #:mode-leave-hook
    #:mode-source
    #:mode-definition-order
    #:mode-state-class
-   #:mode-view-class
-   #:mode-analyzer-class
    #:mode-comment-syntax
    #:buffer-comment-syntax
    #:mode-indent-line
@@ -216,7 +213,6 @@
    #:text-document-has-objects-p
    #:mode-document-capabilities
    #:mode-document-editable-p
-   #:mode-document-surface-class
    #:mode-parse-document
    #:mode-serialize-document
    #:mode-allows-operation-p

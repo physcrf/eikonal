@@ -48,9 +48,6 @@ priority 给确定的组合顺序。**
 | `:lighter` | nil | 模式行短名 |
 | `:command-table` | nil | 命令表指称（符号/字符串/表对象） |
 | `:state-class` | nil | 每缓冲区状态类（`mode-state` 子类） |
-| `:view-class` | nil | 历史兼容字段；T8 后视图层删除，当前无消费者 |
-| `:view-maker` | nil | 历史兼容字段；同上 |
-| `:analyzer-class` | nil | 历史兼容字段；分析器层已删除 |
 | `:comment-syntax` | nil | 行注释前缀，供 `M-;` 使用 |
 | `:keys` | nil | `((命令 手势表) ...)`，写进 `:command-table` |
 | `:slots` | nil | 模式级全局槽（暂未做） |
@@ -72,7 +69,7 @@ priority 给确定的组合顺序。**
 
 `define-mode` 先 `defclass`，再建实例、`register-mode`、安装 `:keys`，最后跑 body。
 `:keys` 没给 `:command-table` 时在宏展开期报错；`:state-class` 不是 `mode-state`
-子类、`:view-class` 解析不到、模式名与 `mode` / `minor-mode` 重名，都会在登记时警告。
+子类、模式名与 `mode` / `minor-mode` 重名，都会在登记时警告。
 
 ## 3. 每缓冲区状态
 
@@ -89,13 +86,12 @@ priority 给确定的组合顺序。**
 
 mode 同时声明它的 document 允许什么。能力用关键字集合
 （`+document-capability-keywords+`），命令层只问关键字，不认具体 mode 类；文件类型、
-视图工厂仍是原来的机制。
+surface 由 document 层统一提供，不再有视图工厂。
 
 | 泛型 | 默认 | 说明 |
 | --- | --- | --- |
 | `mode-document-capabilities` | `(:text.edit :selection :copy)` | 允许的能力集合 |
 | `mode-document-editable-p` | `T` | 只读面板特化成 `NIL` |
-| `mode-document-surface-class` | `(mode-view-class mode)` | 类指称；base 不认识它 |
 | `mode-parse-document` | 纯文本 → text-run + line-break | codec |
 | `mode-serialize-document` | `document-plain-text` | codec |
 | `mode-allows-operation-p` | 按操作 → 能力查白名单 | 未知操作 = 拒绝 |
@@ -195,8 +191,8 @@ surface 并摘掉原来的主窗格。
 ## 5. 视图与分析器（已删除）
 
 T8 之后语法 view/analyzer 层删除：`MAKE-MODE-VIEW` / `MAKE-MODE-ANALYZER` 不再被
-调用，`LINE-CACHE` 也已删除。`:view-class` / `:view-maker` / `:analyzer-class` 只作为
-模式元数据保留（`describe-mode` 会显示，但不实例化）；编辑面由 document surface 承担。
+调用，`LINE-CACHE` 也已删除。`:view-class` / `:view-maker` / `:analyzer-class` 已从
+`define-mode` 的 lambda list 删除，再传会报未知关键字；编辑面由 document surface 承担。
 
 - 缩进由 `MODE-INDENT-LINE` 泛型决定（默认对齐上一条非空行）；`TAB` 绑到
   `COM-INDENT-LINE`。
@@ -205,7 +201,7 @@ T8 之后语法 view/analyzer 层删除：`MAKE-MODE-VIEW` / `MAKE-MODE-ANALYZER
 
 ## 6. 自省
 
-- `describe-mode` 打一行摘要：名字、parent、view/analyzer、命令表、变量、按键数。
+- `describe-mode` 打一行摘要：名字、parent、命令表、变量、按键数。
 - `mode-summary` / `mode-summary-string` 给帮助系统与 `M-x` 用。
 - `find-mode` / `registered-modes` / `mode-definition-order` 供审计与 `C-h m`。
 - 模式记录 `SOURCE-LOCATION`（定义来源文件/行）；帮助页能跳到源码。
@@ -226,7 +222,7 @@ sbcl --non-interactive --load check-modes.lisp
 ```
 
 覆盖：类/实例/注册表、`:parent` 与变量继承、`:state-class` 生命周期、priority 排序、
-`:view-class` / `:view-maker` / `:analyzer-class` 的历史字段、`:comment-syntax`、`:keys` 落表、
+`:comment-syntax`、`:keys` 落表、
 缩进、`describe-mode`。document 能力与 session 由 `check-document-capabilities` 覆盖
 （默认 / markdown 能力、codec、允许的编辑进事务、拒绝时无半截修改）。改模式层后还要跑
 `check-package-runtime`（API 契约）与 `check-all.sh --full`。

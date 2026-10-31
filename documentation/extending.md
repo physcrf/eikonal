@@ -61,8 +61,6 @@
 | --- | --- |
 | `:parent` | 变量继承；写字面模式名时同时是生成的类的超类 |
 | `:command-table` | 命令表指称（符号或表对象） |
-| `:view-class` / `:view-maker` | 历史兼容字段；T8 后视图层删除，不再实例化 |
-| `:analyzer-class` | 历史兼容字段；分析器层已删除 |
 | `:state-class` | 每缓冲区状态类（`mode-state` 子类） |
 | `:comment-syntax` | 行注释前缀，供 `M-;` 使用 |
 | `:keys` | `((命令 手势表) ...)` 声明式绑键 |

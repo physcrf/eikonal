@@ -103,9 +103,6 @@
               '(:text.edit :selection :copy)))
 (check "默认 mode 可编辑"
        (eikonal.base:mode-document-editable-p audit-text-mode))
-(check "默认 surface 沿用 :VIEW-CLASS"
-       (eql (eikonal.base:mode-document-surface-class audit-text-mode)
-            (eikonal.base:mode-view-class audit-text-mode)))
 (check "能力词汇表包含文本 / 块 / 只读关键字"
        (and (member :text.edit eikonal.base:+document-capability-keywords+)
             (member :text.markup eikonal.base:+document-capability-keywords+)
@@ -198,9 +195,7 @@
          (typep document 'eikonal.document:document))
   (check "markdown codec 序列化 round-trip"
          (string= source
-                  (eikonal.base:mode-serialize-document markdown document)))
-  (check "markdown 不再声明 surface/view 类"
-         (null (eikonal.base:mode-document-surface-class markdown))))
+                  (eikonal.base:mode-serialize-document markdown document))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 默认 codec：纯文本 ↔ text-run + line-break

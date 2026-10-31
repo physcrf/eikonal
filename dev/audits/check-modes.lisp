@@ -238,18 +238,17 @@
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 模式元数据与 :KEYS
 ;;;
-;;; T8d-3：视图工厂（:VIEW-CLASS / :VIEW-MAKER / MAKE-MODE-VIEW / MAKE-VIEW-FOR-BUFFER）
-;;; 随渲染器一起删除，这里只验模式元数据本身还在。
+;;; T8d-3：视图/分析器层已删除；:VIEW-CLASS / :VIEW-MAKER / :ANALYZER-CLASS
+;;; 也一并删除，这里验 :KEYS 与未知选项会被拒绝。
 
-(eikonal.base:define-mode audit-meta-mode
-    (:description "Meta mode" :view-class 'audit-ignored-view)
-  nil)
-
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.editor.base:set-buffer-mode buffer audit-meta-mode nil)
-  (check "模式摘要仍带 VIEW-CLASS 元数据"
-         (eq (getf (eikonal.base:mode-summary buffer) :view-class)
-             'audit-ignored-view)))
+(check ":VIEW-CLASS 参数已被拒绝"
+       (handler-case
+           (progn (macroexpand-1
+                   '(eikonal.base:define-mode audit-gone-view
+                        (:description "gone" :view-class 'audit-view)
+                      nil))
+                  nil)
+         (error () t)))
 
 (eikonal.clim:define-command-table audit-key-table)
 
@@ -280,20 +279,6 @@
                   nil)
          (error () t)))
 
-
-;;; ---------------------------------------------------------------------------
-;;; 7. 分析器类（T8d-3：视图/分析器工厂已删除，只验模式元数据）
-;;; ---------------------------------------------------------------------------
-
-(eikonal.base:define-mode audit-analyzer-mode
-    (:description "Analyzer mode" :analyzer-class 'audit-analyzer)
-  nil)
-
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.editor.base:set-buffer-mode buffer audit-analyzer-mode nil)
-  (check "摘要带 ANALYZER-CLASS 元数据"
-         (eq (getf (eikonal.base:mode-summary buffer) :analyzer-class)
-             'audit-analyzer)))
 
 ;;; 8. 注释前缀与注释命令
 ;;; ---------------------------------------------------------------------------
