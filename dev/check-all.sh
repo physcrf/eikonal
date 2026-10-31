@@ -119,6 +119,17 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-chat-surface.lisp
     run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp
     run_audit editor-tools sbcl --non-interactive --load check-editor-tools.lisp
+    run_audit platform-query sbcl --non-interactive --load check-platform-query.lisp
+    run_audit platform-page sbcl --non-interactive --load check-platform-page.lisp
+    run_audit platform-command env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-platform-command.lisp
+    run_audit platform-runtime sbcl --non-interactive --load check-platform-runtime.lisp
+    run_audit platform-write sbcl --non-interactive --load check-platform-write.lisp
+    run_audit runtime-recovery bash check-runtime-recovery.sh
+    run_audit agent-eval env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-agent-eval.lisp
+    run_audit platform-self sbcl --non-interactive --load check-platform-self.lisp
+    run_audit self-hosting sbcl --non-interactive --load check-self-hosting.lisp
     run_audit modes sbcl --non-interactive --load check-modes.lisp
     run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp
     run_audit undo sbcl --non-interactive --load check-undo.lisp

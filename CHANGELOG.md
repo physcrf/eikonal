@@ -147,6 +147,73 @@
 - 验证：`eikonal.math` `make test` 639 项全过；eikonal `make check` 绿；
   `check-layout-perf` 14/0、`check-document-surface` 80/0。
 
+## 2026-10-31 — 平台自省 E6 第一条路径：子进程 cold build
+
+- `platform-self.lisp`：`lisp-build` 在一次性 SBCL 子进程里编译（只允许 `eikonal*`，
+  `force` 可选），当前 image 不含 `compile-file`；装载仍走 E4a 的 `lisp-load-system`
+  与审批，失败就丢弃、重启（E4a 破坏性演练已证明）。
+- dsh 新增 `lisp-build` 工具；新审计 `check-platform-self`（4 项）。
+- 闭环演练 `check-self-hosting`：改动 → 子进程 cold build → 文件级装载 → `make check`
+  回归 → 还原；3 项。整系统 `asdf:load-system` 会在同一 image 里命令重复注册
+  （`COMMAND-ALREADY-PRESENT`），所以装载按文件级或换新 image。
+
+## 2026-10-31 — 平台自省 E5 Tier A：脚本化评测
+
+- `check-agent-eval`：11 个任务在真实离屏 frame 上断言平台状态与错误码；每次落
+  JSONL（task/tier/pass/fingerprint），指纹是 SHA-256(api 版本 + 工具表 + 白名单)。
+- Tier B 基线：`dev/eval/tier-b.lisp` 15 任务 × 3 次，deepseek-flash 45/45 通过
+  （任务偏简单，属天花板）；JSONL 记录与 SHA-256 指纹已落。
+- 第二臂 `TIERB_ARM=no-tools`（minimal 树移除 bash 行）：0/45；McNemar 精确双侧
+  p = 5.7e-14。只证明任务需要工具，平台工具 vs 仅文件的臂还没做；检验脚本
+  `dev/eval/pairwise.py`。
+- 「editor-* vs 仅 bash」pilot：`dev/eval/tier-b-editor.lisp` 6 题，platform 臂 5/6
+  （~65s），file 臂 3/4 完成（E3 321s、E4 560s，E5/E6 超时）。平台工具在编辑器
+  问题上明显更快，但还不是配对检验。
+- 6 题 × 3 次（60s/进程）：platform 14/18 vs file 11/18，b=3/c=0，McNemar p=0.25，
+  通过率无显著差异；耗时受拆 frame 挂起污染，待修。
+
+## 2026-10-31 — 平台自省 E4a：宿主运行时受限写
+
+- `platform-write.lisp`：`lisp-compile`（DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC + 包闸）、
+  `lisp-eval`、`lisp-load-system`；部署闸 `EIKONAL_AGENT_RUNTIME_WRITE` 默认关，
+  符号身份禁用表拦 `sb-ext:exit`/`uiop:run-program`/`bt:make-thread` 等，
+  `read-command-argument` 关掉 `*read-eval*`。
+- dsh 新增 3 个工具；`lisp-eval`/`lisp-load-system` 由 `tools/pre-execute` 一律审批。
+- 新审计 `check-platform-write`（11 项：部署闸、算子/包/符号闸、`#.`、load-system）。
+- 破坏性演练 `check-runtime-recovery`：一次性进程毒化 `buffer-text`，新进程验证恢复（2 项）。
+
+## 2026-10-31 — 平台自省 E3：宿主运行时只读
+
+- `platform-runtime.lisp`：describe / arglist / callers / macroexpand / class / system，
+  同进程直接问 SBCL 内省；非 SBCL 时整族不可用。
+- dsh 新增 6 个 `lisp-*` 工具；`find-function-callers` 实测可用（不需要退到 grep）。
+- 新审计 `check-platform-runtime`（15 项）。
+
+## 2026-10-31 — 平台自省 E2：命令即动作
+
+- `platform-call-command`：14 条白名单、按 ptype 转换参数、经 frame 线程执行
+  `(execute-frame-command frame (cons command args))`，与 M-x 同一条路径；`PLATFORM_BUSY`
+  与 15 秒等待。
+- dsh 新增 `editor-call-command` / `editor-undo` / `editor-redo`；`tools/pre-execute`
+  监听按命令元数据返回 `:ask`（首批只有 `revert-buffer`）。
+- 新审计 `check-platform-command`（10 项，真实离屏 frame）。
+- 实测修掉三处旧问题：`com-comment-line`/`com-uncomment-line` 把 BUFFER 当位置参数传、
+  `com-toggle-read-only` 调了未限定的 `toggle-minor-mode`、`set-font-size` 在移植里
+  调未实现的 `(setf pane-text-style)`（已移出白名单，等 CLIM 补齐）。
+
+## 2026-10-31 — 平台自省 E1b：查询面服务化（API v10）
+
+- 抽 `code/gui/clim-esa/help-data.lisp`：把 C-h 的数据函数（命令来源/符号查找/
+  键位扫描/模式所在缓冲区）从 `help.lisp` 分出，渲染层不再持有数据。
+- 新增 `platform.lisp` + `eikonal.api` v10 导出：命令、键位反查、模式、缓冲区、
+  选区、节点、文档摘要都走同一份数据；`editor-bridge` 加一个 `query` 槽
+  （`editor-query`），不按查询种类加槽。
+- dsh 侧新增 8 个只读工具：`editor-commands` / `editor-command` / `editor-where-is` /
+  `editor-mode(s)` / `editor-selection` / `editor-node-at-point` / `editor-document`。
+- 新审计 `check-platform-query`（66 项）：数据、10 条命令的同源字段、9 个工具接线。
+- E1c：`editor-page` 把 PDF 指定页渲染成 PNG 并返回路径，图片交给现有 `read_image`
+  提交（复用附件存储与图像门禁）；新审计 `check-platform-page`（6 项，真实渲染）。
+
 ## 2026-10-30 — 审计契约：红着就必须是红的
 
 - `dev/check-all.sh` 的 `run_audit` 现在同时看**退出码**和**输出**：出现

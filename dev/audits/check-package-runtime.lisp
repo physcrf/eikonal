@@ -350,8 +350,12 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 9"
-       (= (eikonal.package:runtime-api-version) 9))
+(check "runtime-api-version 是 10"
+       (= (eikonal.package:runtime-api-version) 10))
+(check "API v10 导出 platform-query"
+       (fboundp 'eikonal.api:platform-query))
+(check "API v10 导出 platform-command"
+       (fboundp 'eikonal.api:platform-command))
 (check "API v6 导出 typeset-node / 盒构造"
        (and (fboundp 'eikonal.api:typeset-node)
             (fboundp 'eikonal.api:make-box)

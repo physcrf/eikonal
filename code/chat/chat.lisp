@@ -683,7 +683,7 @@ close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条
 
 (defstruct (editor-bridge
              (:constructor make-editor-bridge
-                 (&key list-buffers read-buffer current-buffer replace-text)))
+                 (&key list-buffers read-buffer current-buffer replace-text query)))
   "界面层填的函数；见 EDITOR-BUFFERS / EDITOR-BUFFER / EDITOR-REPLACE-TEXT.
 
 REPLACE-TEXT 是唯一会改缓冲区的一个：参数 (DESIGNATOR OLD NEW)，在文本缓冲区里把
@@ -693,7 +693,8 @@ REPLACE-TEXT 是唯一会改缓冲区的一个：参数 (DESIGNATOR OLD NEW)，�
   (list-buffers nil)
   (read-buffer nil)
   (current-buffer nil)
-  (replace-text nil))
+  (replace-text nil)
+  (query nil))
 
 (defvar *editor-bridge* nil
   "当前的编辑器桥（最后一个窗口填的）；没有窗口就是 NIL。")
@@ -740,6 +741,17 @@ BUFFER-AI-TEXT）。
   (let ((bridge (editor-bridge-for-session session)))
     (and bridge (editor-bridge-current-buffer bridge)
          (funcall (editor-bridge-current-buffer bridge)))))
+
+(defun editor-query (op args &optional session)
+  "向当前窗口发一次平台查询；OP 是关键字，ARGS 是 plist。
+
+桥只持有一个 QUERY 函数（不是每种查询一个槽），新增查询不改桥的形状；界面层负责
+把 OP 分派到平台模块（见 GUI 的 PLATFORM-QUERY）。没有界面时报错，不静默给 NIL。
+"
+  (let ((bridge (editor-bridge-for-session session)))
+    (unless (and bridge (editor-bridge-query bridge))
+      (error "当前窗口没有提供平台查询。"))
+    (funcall (editor-bridge-query bridge) op args)))
 
 (defun editor-replace-text (designator old new &optional session)
   "把 DESIGNATOR 那块文本缓冲区里的第一处 OLD 换成 NEW，返回新正文。

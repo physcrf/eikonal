@@ -411,7 +411,33 @@
                 #:deactivate-mark)
 
   (:import-from #:eikonal.editor.base
-                #:fundamental-table)
+                #:fundamental-table
+                ;; 平台查询面（v10）：命令/模式/缓冲区/选区/节点/文档摘要。
+                #:platform-query
+                #:platform-commands
+                #:platform-command
+                #:platform-where-is
+                #:platform-modes
+                #:platform-buffer-state
+                #:platform-selection
+                #:platform-node-at
+                #:platform-node-at-point
+                #:platform-render-page
+                #:platform-call-command
+                #:platform-command-policy
+                #:platform-runtime-available-p
+                #:platform-lisp-describe
+                #:platform-lisp-arglist
+                #:platform-lisp-callers
+                #:platform-lisp-macroexpand
+                #:platform-lisp-class
+                #:platform-lisp-system
+                #:platform-lisp-compile
+                #:platform-lisp-eval
+                #:platform-lisp-load-system
+                #:platform-lisp-write-enabled-p
+                #:platform-lisp-build-system
+                #:platform-document-summary)
 
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
@@ -581,6 +607,33 @@
    #:unregister-extended-command-provider
    #:extended-command-overlay-parent
    #:editor-state-directory
+
+   ;; 平台查询（v10）：与 C-h 同源的 plist 出口。
+   #:platform-query
+   #:platform-commands
+   #:platform-command
+   #:platform-where-is
+   #:platform-modes
+   #:platform-buffer-state
+   #:platform-selection
+   #:platform-node-at
+   #:platform-node-at-point
+   #:platform-render-page
+   #:platform-call-command
+   #:platform-command-policy
+   #:platform-runtime-available-p
+   #:platform-lisp-describe
+   #:platform-lisp-arglist
+   #:platform-lisp-callers
+   #:platform-lisp-macroexpand
+   #:platform-lisp-class
+   #:platform-lisp-system
+   #:platform-lisp-compile
+   #:platform-lisp-eval
+   #:platform-lisp-load-system
+   #:platform-lisp-write-enabled-p
+   #:platform-lisp-build-system
+   #:platform-document-summary
    #:open-path
    #:document-surface-sync-command-table
    #:current-buffer

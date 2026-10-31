@@ -187,6 +187,7 @@
    #:editor-buffers
    #:editor-buffer
    #:editor-current-buffer
+   #:editor-query
    #:editor-replace-text
    #:register-chat-backend
    #:find-chat-backend

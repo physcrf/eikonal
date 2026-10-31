@@ -454,7 +454,10 @@ scroller，父级永远是 viewport。"
    ;; 模型请求改一块缓冲区（EDITOR_WRITE 工具）的那个待办；见 EDITOR-TOOLS.LISP。
    ;; 回合线程填它、用 EXECUTE-FRAME-COMMAND 请 frame 线程改，然后等 done。
    (editor-edit :accessor frame-editor-edit :initform nil
-                :documentation "PENDING-EDITOR-EDIT，或 NIL。"))
+                :documentation "PENDING-EDITOR-EDIT，或 NIL。")
+   ;; 模型调用一条编辑器命令（E2）的那个待办；与 EDITOR-EDIT 同一交接方式。
+   (editor-command :accessor frame-editor-command :initform nil
+                   :documentation "PENDING-EDITOR-COMMAND，或 NIL。"))
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
   ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
@@ -832,7 +835,9 @@ printed `#<FORMULA …>`.
                          (append (editor-buffer-description buffer frame)
                                  (list :text (buffer-ai-text buffer))))))
    :replace-text (lambda (designator old new)
-                   (editor-replace-text-in-frame designator old new))))
+                   (editor-replace-text-in-frame designator old new))
+   :query (lambda (op args)
+            (platform-query op args frame))))
 
 (defun run-package-startup ()
   "跑包系统的启动钩子（`PACKAGE-STARTUP`）；没有包系统就什么都不做，返回 T。

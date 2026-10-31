@@ -854,6 +854,167 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
                        :render #'%editor-tool-render)
          :execute execute)))
 
+;;; ---------------------------------------------------------------------------
+;;; 平台查询 → 文本
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 桥梁只提供一个 QUERY 函数（见 CHAT:EDITOR-QUERY）；这里把 op 映射成工具，
+;;; 每个工具自己把 plist 渲染成一行/一段文本。查询本身不写缓冲区。
+
+(defun %platform-arg-value (args key)
+  "JSON 参数 KEY 的值与是否出现。"
+  (multiple-value-bind (value present)
+      (eikonal.harness.util.json:json-object-field args key)
+    (values (if present value nil) present)))
+
+(defun %platform-query (op args exec)
+  (chat:editor-query op args (%editor-session exec)))
+
+(defun %platform-command-line (row)
+  (format nil "~a~@[  ~a~]~@[  [~{~a~^, ~}]~]~@[  (~a~@[:~a~])~]"
+          (or (getf row :name) "?")
+          (getf row :display)
+          (getf row :keys)
+          (let ((source (getf row :source)))
+            (and source (ignore-errors (file-namestring source))))
+          (getf row :line)))
+
+(defun %platform-command-text (row)
+  (if (null row)
+      "没有这条用户命令。"
+      (with-output-to-string (out)
+        (format out "~a~@[ — ~a~]~%"
+                (getf row :name) (getf row :display))
+        (format out "  按键：~{~a~^, ~}~%" (or (getf row :keys) '("（无绑定）")))
+        (format out "  来源：~a~@[:~a~]~%"
+                (or (getf row :source) "（未知）") (getf row :line))
+        (format out "  可见性：~a~%" (getf row :visibility))
+        (when (getf row :doc)
+          (format out "  文档：~a~%" (getf row :doc))))))
+
+(defun %platform-modes-text (rows)
+  (if (null rows)
+      "没有已注册的模式。"
+      (with-output-to-string (out)
+        (dolist (row rows)
+          (format out "~a~@[ — ~a~]~%"
+                  (getf row :name)
+                  (let ((doc (getf row :doc)))
+                    (and doc (subseq doc 0 (min (length doc) 100)))))))))
+
+(defun %platform-buffer-text (row)
+  (if (null row)
+      "没有当前缓冲区。"
+      (format nil "~a~@[  (~a)~]~:[~;  [未保存]~]~%  模式：~a~@[ + ~{~a~^, ~}~]~@[~%  格式：~a~]"
+              (or (getf row :name) "?")
+              (getf row :path)
+              (getf row :modified)
+              (or (getf row :major-mode) "（无）")
+              (getf row :minor-modes)
+              (getf row :format))))
+
+(defun %platform-selection-text (row)
+  (if (null row)
+      "没有可用的编辑上下文。"
+      (format nil "缓冲区：~a~%光标：(~a, ~a)~@[~%选区：~s~]~@[~%mark：~a~]"
+              (or (getf row :buffer) "?")
+              (or (first (getf row :point)) "?")
+              (or (second (getf row :point)) "?")
+              (getf row :selection)
+              (getf row :mark))))
+
+(defun %platform-node-text (row)
+  (if (null row)
+      "光标不在任何节点上（或没有 surface 会话）。"
+      (format nil "节点 #~a  offset ~a~%  kind：~a~%  type：~a~@[~%  文本：~a~]~@[~%  公式路径：~s~]"
+              (getf row :index) (getf row :offset)
+              (getf row :kind) (getf row :type)
+              (getf row :text) (getf row :formula-path))))
+
+(defun %platform-document-text (row)
+  (if (null row)
+      "没有可摘要的文档。"
+      (with-output-to-string (out)
+        (format out "节点 ~a，对象 ~a~@[，已截断~]~%"
+                (getf row :nodes) (getf row :objects) (getf row :truncated))
+        (format out "按 kind：~{~a~^, ~}~%"
+                (mapcar (lambda (pair) (format nil "~a=~a" (car pair) (cdr pair)))
+                        (getf row :kinds)))
+        (format out "未保存：~a~%" (getf row :modified))
+        (when (getf row :full)
+          (dolist (node (getf row :node-list))
+            (format out "  #~a ~a~@[ (~a)~]~@[ — ~a~]~%"
+                    (getf node :index) (getf node :kind) (getf node :type)
+                    (getf node :text)))))))
+
+(defun %editor-command-gate (exec next)
+  "tools/pre-execute listener: ask before destructive editor/runtime actions.
+
+editor-call-command 按命令元数据决定；lisp-eval / lisp-load-system 一律问；
+其余交给下一个 listener。读不到元数据就放行——调用体自己还会再查一次白名单。
+"
+  (let ((tool (or (getf exec :name) "")))
+    (cond
+      ((string= tool "editor-call-command")
+       (let* ((arguments (getf exec :arguments))
+              (name (ignore-errors
+                      (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                    arguments "name"))))
+              (row (and name (ignore-errors
+                               (chat:editor-query :command (list :name name))))))
+         (if (and row (eq (getf row :approval) :ask))
+             (list :kind :ask
+                   :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name))
+             (funcall next))))
+      ((member tool '("lisp-eval" "lisp-load-system") :test #'string=)
+       (list :kind :ask
+             :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" tool)))
+      (t (funcall next)))))
+
+(defun %runtime-describe-text (row)
+  (if (null row)
+      "没有找到这个符号。"
+      (with-output-to-string (out)
+        (format out "~a  [~a]  包：~a~%" (getf row :name) (getf row :kind)
+                (getf row :package))
+        (when (getf row :arglist) (format out "  arglist：~a~%" (getf row :arglist)))
+        (when (getf row :value) (format out "  值：~a~%" (getf row :value)))
+        (when (getf row :source)
+          (format out "  定义：~a~@[:~a~]~%" (getf (getf row :source) :path)
+                  (getf (getf row :source) :line)))
+        (when (getf row :documentation)
+          (format out "  文档：~a~%" (getf row :documentation))))))
+
+(defun %runtime-callers-text (row)
+  (if (null row)
+      "没有调用方信息（不是函数，或没有调试信息）。"
+      (with-output-to-string (out)
+        (format out "~a：~a 个调用方~@[（只列前 50）~]~%"
+                (getf row :name) (getf row :count) (getf row :truncated))
+        (dolist (caller (getf row :callers))
+          (format out "  ~a~@[  ~a~@[:~a~]~]~%"
+                  (or (getf caller :name) "?")
+                  (getf caller :path) (getf caller :line))))))
+
+(defun %runtime-macroexpand-text (row)
+  (if (null row)
+      "读不出这个形式，或运行时不可用。"
+      (format nil "~a~%→ ~a~%" (getf row :form) (getf row :expanded))))
+
+(defun %runtime-class-text (row)
+  (if (null row)
+      "没有这个类。"
+      (format nil "~a~%  父类：~{~a~^, ~}~%  槽：~{~a~^, ~}~@[~%  文档：~a~]"
+              (getf row :name) (or (getf row :superclasses) '("无"))
+              (or (getf row :slots) '("无")) (getf row :documentation))))
+
+(defun %runtime-system-text (row)
+  (if (null row)
+      "运行时信息不可用。"
+      (format nil "~a ~a~%  包：~a~%  已加载系统：~{~a~^, ~}"
+              (getf row :implementation) (getf row :version)
+              (getf row :packages) (getf row :systems))))
+
 (defun register-editor-tools (ctx)
   "Register the editor tools on CTX, answering the definitions.
 
@@ -909,15 +1070,312 @@ character items on one line; objects are never rewritten.")
                    (%editor-arg args "buffer")
                    (%editor-arg args "old")
                    (%editor-arg args "new")
-                   (%editor-session exec))))))))))
+                   (%editor-session exec)))))
+         (%editor-tool
+          "editor-commands"
+          "List the editor's user commands (name, display name, keys, source)."
+          (list "filter"
+                (list "type" "string"
+                      "description" "Optional name/display substring filter."))
+          (lambda (args exec)
+            (let ((rows (%platform-query :commands
+                                         (list :filter (%editor-arg args "filter"))
+                                         exec)))
+              (list "text"
+                    (if rows
+                        (with-output-to-string (out)
+                          (dolist (row rows)
+                            (format out "~a~%" (%platform-command-line row))))
+                        "没有匹配的用户命令。")))))
+         (%editor-tool
+          "editor-command"
+          "Describe one user command: display name, keys, source, documentation."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Command name as used by M-x."))
+          (lambda (args exec)
+            (list "text"
+                  (%platform-command-text
+                   (%platform-query :command
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+         (%editor-tool
+          "editor-where-is"
+          "Reverse key lookup: a key sequence (e.g. C-x C-f) to its command."
+          (list "sequence"
+                (list "type" "string" "required" t
+                      "description" "Key sequence, space separated."))
+          (lambda (args exec)
+            (let ((row (%platform-query :where-is
+                                        (list :sequence (%editor-arg args "sequence"))
+                                        exec)))
+              (list "text"
+                    (if row
+                        (format nil "~a → ~a~@[  (~a)~]"
+                                (getf row :sequence) (getf row :command)
+                                (getf row :display))
+                        "没有绑定到这个按键序列的命令。")))))
+         (%editor-tool
+          "editor-modes"
+          "List every registered major/minor mode with its documentation."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (list "text" (%platform-modes-text (%platform-query :modes '() exec)))))
+         (%editor-tool
+          "editor-mode"
+          "Show the current buffer's major and minor modes."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (list "text" (%platform-buffer-text (%platform-query :buffer '() exec)))))
+         (%editor-tool
+          "editor-selection"
+          "Show the cursor, selection range and mark as (index . offset) pairs."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (list "text" (%platform-selection-text (%platform-query :selection '() exec)))))
+         (%editor-tool
+          "editor-node-at-point"
+          "Show the document node under the cursor (kind, type, text, formula path)."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (list "text" (%platform-node-text (%platform-query :node-at-point '() exec)))))
+         (%editor-tool
+          "editor-page"
+          (format nil "Render one page of a PDF to a PNG and return its path. ~
+Call read_image on that path to see the page (read_image does the image ~
+capability check and downscaling).")
+          (list "pdf"
+                (list "type" "string" "required" t
+                      "description" "Path to the PDF file.")
+                "page"
+                (list "type" "integer"
+                      "description" "Page number, 1-based (default 1).")
+                "dpi"
+                (list "type" "integer"
+                      "description" "Render resolution (default 96)."))
+          (lambda (args exec)
+            (multiple-value-bind (page present) (%platform-arg-value args "page")
+              (multiple-value-bind (dpi dpi-present) (%platform-arg-value args "dpi")
+                (declare (ignore present dpi-present))
+                (let ((row (%platform-query
+                            :page
+                            (list :pdf (%editor-arg args "pdf")
+                                  :page page
+                                  :dpi dpi)
+                            exec)))
+                  (list "text"
+                        (format nil "已渲染第 ~a 页（~a DPI）：~a~%用 read_image 打开这个路径。"
+                                (getf row :page) (getf row :dpi) (getf row :path))))))))
+         (%editor-tool
+          "editor-undo"
+          "Undo one step in the current editor buffer (same as the undo command)."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :call-command
+                                        (list :name "undo" :args '()) exec)))
+              (list "text" (format nil "已撤销：~a" (getf row :command))))))
+         (%editor-tool
+          "editor-redo"
+          "Redo one step in the current editor buffer (same as the redo command)."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :call-command
+                                        (list :name "redo" :args '()) exec)))
+              (list "text" (format nil "已重做：~a" (getf row :command))))))
+         (%editor-tool
+          "lisp-describe"
+          "Describe a host symbol: kind, package, value, documentation, arglist, source."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Symbol name, possibly package-qualified."))
+          (lambda (args exec)
+            (list "text"
+                  (%runtime-describe-text
+                   (%platform-query :lisp-describe
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+         (%editor-tool
+          "lisp-arglist"
+          "Show the lambda list of a host function or macro."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Function or macro name."))
+          (lambda (args exec)
+            (let ((row (%platform-query :lisp-arglist
+                                        (list :name (%editor-arg args "name"))
+                                        exec)))
+              (list "text" (if row (getf row :arglist) "拿不到 arglist。")))))
+         (%editor-tool
+          "lisp-callers"
+          "List callers of a host function (best effort, from SBCL xref)."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Function name."))
+          (lambda (args exec)
+            (list "text"
+                  (%runtime-callers-text
+                   (%platform-query :lisp-callers
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+         (%editor-tool
+          "lisp-macroexpand"
+          "Macroexpand a form given as a string (default: full expansion)."
+          (list "form"
+                (list "type" "string" "required" t
+                      "description" "Lisp form to expand, e.g. (when x 1).")
+                "all"
+                (list "type" "boolean"
+                      "description" "Full expansion (default true); false = macroexpand-1."))
+          (lambda (args exec)
+            (multiple-value-bind (all present) (%platform-arg-value args "all")
+              (list "text"
+                    (%runtime-macroexpand-text
+                     (%platform-query :lisp-macroexpand
+                                      (list :form (%editor-arg args "form")
+                                            :all (if present (not (null all)) t))
+                                      exec))))))
+         (%editor-tool
+          "lisp-class"
+          "Show a class: superclasses, slots and documentation."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Class name."))
+          (lambda (args exec)
+            (list "text"
+                  (%runtime-class-text
+                   (%platform-query :lisp-class
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+         (%editor-tool
+          "lisp-system"
+          "Show the host Lisp implementation, features, loaded systems and package count."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (list "text"
+                  (%runtime-system-text
+                   (%platform-query :lisp-system '() exec)))))
+         (%editor-tool
+          "lisp-build"
+          (format nil "Compile an eikonal system in a one-shot SBCL subprocess (cold ~
+build); never compiles in this image. Load it afterwards with lisp-load-system ~
+if the build succeeded. Only eikonal* systems are allowed.")
+          (list "system"
+                (list "type" "string"
+                      "description" "ASDF system name (default eikonal.editor).")
+                "force"
+                (list "type" "boolean"
+                      "description" "Force recompilation (default false)."))
+          (lambda (args exec)
+            (multiple-value-bind (force present) (%platform-arg-value args "force")
+              (let* ((system (%editor-arg args "system"))
+                     (system (if (plusp (length system)) system "eikonal.editor"))
+                     (row (%platform-query :lisp-build
+                                           (list :system system
+                                                 :force (and present (not (null force))))
+                                           exec)))
+                (list "text"
+                      (format nil "~a：~:[失败~;成功~]（exit ~a）~%~a"
+                              (getf row :system) (getf row :ok) (getf row :exit)
+                              (getf row :output)))))))
+         (%editor-tool
+          "lisp-compile"
+          "Compile one definition (DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC) in this image. ~
+Only enabled when the deployment sets EIKONAL_AGENT_RUNTIME_WRITE."
+          (list "form"
+                (list "type" "string" "required" t
+                      "description" "Definition form, e.g. (defun f (x) (* x 2))."))
+          (lambda (args exec)
+            (let ((row (%platform-query :lisp-compile
+                                        (list :form (%editor-arg args "form"))
+                                        exec)))
+              (list "text" (format nil "~a~%→ ~a" (getf row :form) (getf row :value))))))
+         (%editor-tool
+          "lisp-eval"
+          "Evaluate one form in this image (approval required; deployment gate ~
+EIKONAL_AGENT_RUNTIME_WRITE)."
+          (list "form"
+                (list "type" "string" "required" t
+                      "description" "Form to evaluate."))
+          (lambda (args exec)
+            (let ((row (%platform-query :lisp-eval
+                                        (list :form (%editor-arg args "form"))
+                                        exec)))
+              (list "text" (format nil "~a~%→ ~a" (getf row :form) (getf row :value))))))
+         (%editor-tool
+          "lisp-load-system"
+          "Load an ASDF system into this image (approval required; deployment gate)."
+          (list "system"
+                (list "type" "string" "required" t
+                      "description" "ASDF system name."))
+          (lambda (args exec)
+            (let ((row (%platform-query :lisp-load-system
+                                        (list :system (%editor-arg args "system"))
+                                        exec)))
+              (list "text" (format nil "已加载 ~a~@[ (~a)~]"
+                                   (getf row :system) (getf row :version))))))
+         (%editor-tool
+          "editor-call-command"
+          (format nil "Run one whitelisted editor command by name (same path as M-x). ~
+Pass the single required argument as a string when the command needs one. ~
+Only the 15 commands listed in the platform contract are callable; others are ~
+refused.")
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "User command name as used by M-x.")
+                "argument"
+                (list "type" "string"
+                      "description" "Optional single required argument."))
+          (lambda (args exec)
+            (let ((argument (%editor-arg args "argument")))
+              (let ((row (%platform-query
+                          :call-command
+                          (list :name (%editor-arg args "name")
+                                :args (if (plusp (length argument))
+                                          (list argument)
+                                          '()))
+                          exec)))
+                (list "text"
+                      (format nil "已执行 ~a。~@[~%这个命令进入撤销组：可 editor-undo。~]"
+                              (getf row :command)
+                              (getf row :undo-group)))))))
+         (%editor-tool
+          "editor-document"
+          "Summarize the current document: node kind counts, objects, dirty state. ~
+FULL also lists nodes (up to LIMIT)."
+          (list "full"
+                (list "type" "boolean"
+                      "description" "Also list each node (default false).")
+                "limit"
+                (list "type" "integer"
+                      "description" "Maximum nodes to list when full (default 200)."))
+          (lambda (args exec)
+            (multiple-value-bind (full present) (%platform-arg-value args "full")
+              (multiple-value-bind (limit limit-p) (%platform-arg-value args "limit")
+                (declare (ignore limit-p))
+                (list "text"
+                      (%platform-document-text
+                       (%platform-query :document
+                                        (list :full (and present (not (null full)))
+                                              :limit limit)
+                                        exec))))))))))))
 
 (defun %install-editor-tools (ctx)
   "Register the editor tools, containing a failure so it cannot take the tree down."
   (handler-case
-      (dolist (definition (register-editor-tools ctx))
-        (eikonal.harness.core.tools:tool-runtime-register
-         (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)
-         ctx definition))
+      (progn
+        (dolist (definition (register-editor-tools ctx))
+          (eikonal.harness.core.tools:tool-runtime-register
+           (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)
+           ctx definition))
+        (when (chat:editor-bridge-active-p)
+          (cordis:context-on ctx 'tools/pre-execute #'%editor-command-gate :prepend t)))
     (error (condition)
       (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
   t)

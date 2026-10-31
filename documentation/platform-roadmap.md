@@ -5,7 +5,9 @@
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
 > [roadmap.md](roadmap.md)，当前发布计划见 [plan-2026-11.md](plan-2026-11.md)。
 > agent 侧的自省实现规划在 eikonal.harness 仓的 `docs/platform-introspection-plan.md`
-> （v2，2026-10-30 按参考代码核对后重写；逐仓库事实见同目录 `reference-code-notes.md`）。
+> （v3，2026-10-31 按 0.2.0 代码复核；逐仓库事实见同目录 `reference-code-notes.md`）。
+> 2026-10-31：0.2.0 已发布，P0/P1 从「并行窗口」转入执行；E1c（产物观察）
+> 已按运行时收益提为正式工作包。
 
 ## 0. 一句话
 
@@ -74,7 +76,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 - 事项：
   - **不开新系统**（`eikonal.editor` → `editor.base`、`api` → `editor`，插在中间会成环）：
     在 `eikonal.editor` 内先抽 `help-data.lisp`（纯函数、返回 plist），再加 `platform.lisp`
-    做组合，`eikonal.api` 升一版导出（写这份时 v7，目标 v8）。
+    做组合，`eikonal.api` 升一版导出（0.2.0 时 v9，目标 v10）。
   - 把 describe/where-is/apropos/mode 的解析搬进 `help-data`，`help-render-topic` 改为消费
     同一份数据；键位查询复用 `command-key-sequences`，不另算一套。
   - agent 侧补 `editor-commands` / `editor-command` / `editor-where-is` /
@@ -83,11 +85,14 @@ L0 内核     document · mode · command · transaction/undo · surface
   - **点查询优先**：按运行时收益，先做 selection / node-at-point / mode / dirty，
     `editor-document` 默认只给摘要，整棵树必须显式要求——整树与运行时定义自省对论文、
     跑数据这两个场景是负收益（论证见 harness 仓 `docs/platform-introspection-plan.md` §3.4）。
+  - **产物观察（E1c）**：`editor-page`（PDF/页面渲染成图片结果）与 `editor-build`
+    （构建命令 + 首条错误定位）。0.2.0 的 typeset/PDF 已让它可做，对论文是运行时
+    收益最高的一项；排在点查询之后。
   - 宿主 image 的运行时只读（定义/类/方法/宏展开/系统）也落在同一模块：
     同进程直接调 `sb-introspect`/MOP，非 SBCL 时整族不注册——**不需要**跨进程 provider。
     但按运行时收益，它只在「代码/数据跑在同一个 image」时为正；论文与外部脚本场景
     用不上，排在点查询与产物观察之后。
-- 判据：help 改走服务后 `make audit` 全绿（项数按届时实际值；写这份时 82，现为 83）；
+- 判据：help 改走服务后 `make audit` 全绿（项数按届时实际值；0.2.0 时 78）；
   **同源审计**：对固定 30 个主题，
   agent 工具返回的字段与 help 渲染所用字段逐项相等；schema 只在实际启用的模式里增长。
 - 不做：不在这一阶段引入 eval；只读；不做 xref/Info/LSP。

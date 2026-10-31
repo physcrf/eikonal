@@ -8,7 +8,7 @@
   (let ((buffer (current-buffer)))
     (if buffer
         (progn
-          (toggle-minor-mode buffer base:read-only-mode)
+          (base:toggle-minor-mode buffer base:read-only-mode)
           (mini:display-message "~a：~:[可写~;只读~]"
                                 (or (ignore-errors (utils:name buffer)) "缓冲区")
                                 (base:buffer-read-only-p buffer)))

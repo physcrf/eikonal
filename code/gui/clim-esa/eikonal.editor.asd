@@ -114,15 +114,24 @@
                ;; 就走核心的迷你缓冲回落，再逐个读必填参数；也要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
                (:file "extended-command")
+               ;; 帮助系统的数据层：符号/命令来源/键位扫描/模式所在缓冲区。
+               ;; 接在 extended-command 之后：FIND-COMMAND-BY-NAME 与命令表已经在。
+               ;; 必须在 help 之前：帮助的渲染与 help-commands 消费这一层。
+               (:file "help-data")
                ;; 帮助系统（C-h 一族）：帮助缓冲区、可点链接、describe-*/apropos/where-is。
-               ;; 接在 extended-command 之后：命令补全与显示名查找要核心的
-               ;; COMMAND-LINE-NAMES-OF-TABLE / FIND-COMMAND-BY-NAME。
+               ;; 接在 help-data 之后：数据查询由它提供。
                (:file "help")
                ;; 帮助的交互命令（读按键、C-h 一族、apropos/describe、帮助模式键）：
                ;; 从 help.lisp 拆出，见 help-commands.lisp。
                (:file "help-commands")
                ;; A2：最小 Info 阅读器（C-h i），依赖 help 的只读 document 窗口。
                (:file "info")
+               ;; 平台查询面：命令/模式/缓冲区/选区/节点/文档摘要的 plist 出口。
+               ;; 接在 info 之后：命令清单要包含此时已登记的全部用户命令。
+               (:file "platform-runtime")
+               (:file "platform-write")
+               (:file "platform-self")
+               (:file "platform")
                ;; 主题界面（M-x list-themes / load-theme / disable-theme /
                ;; describe-theme）：主题系统是 editor.base 的依赖，这里直接调，
                ;; 见 themes.lisp。放在 packages 之后：两者都开只读 document 窗口。
