@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — API 外部符号定义审计
+
+- `check-package-runtime` 新增遍历 `eikonal.api` 全部外部符号的断言：每个符号必须
+  是函数、变量或类（`GLOBAL-TABLE` / `FUNDAMENTAL-TABLE` 命令表指称除外）。
+  之前 `VIEW-BUFFER` 这种“导出了但没定义”的符号只有人工扫描才发现。
+- 检查数 142 → 143，完整 `make audit` 83/83。
+
 ## 2026-11-01 — 聊天 UI 临时表改弱键
 
 - `*CHAT-INPUT-HISTORY*` / `*CHAT-TRANSCRIPT-SNAPSHOTS*`（缓冲区）、
