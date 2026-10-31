@@ -631,7 +631,7 @@
          (let ((buffer (current-buffer)))
            (if buffer
                (progn ,@body)
-               (eikonal.esclados.minibuffer:display-message "当前没有缓冲区"))))
+               (eikonal.api:display-message "当前没有缓冲区"))))
        (eikonal.api:define-user-command (,name
                                          :name ,display-name
                                          :command-table markdown-table)
@@ -639,19 +639,19 @@
          (let ((buffer (current-buffer)))
            (if buffer
                (progn ,@body)
-               (eikonal.esclados.minibuffer:display-message "当前没有缓冲区")))))))
+               (eikonal.api:display-message "当前没有缓冲区")))))))
 
 (define-markdown-structure-command markdown-bold ()
   (markdown-wrap-inline buffer "**" "**")
-  (eikonal.esclados.minibuffer:display-message "Markdown 粗体已切换"))
+  (eikonal.api:display-message "Markdown 粗体已切换"))
 
 (define-markdown-structure-command markdown-italic ()
   (markdown-wrap-inline buffer "_" "_")
-  (eikonal.esclados.minibuffer:display-message "Markdown 斜体已切换"))
+  (eikonal.api:display-message "Markdown 斜体已切换"))
 
 (define-markdown-structure-command markdown-code ()
   (markdown-wrap-inline buffer "`" "`")
-  (eikonal.esclados.minibuffer:display-message "Markdown 行内代码已切换"))
+  (eikonal.api:display-message "Markdown 行内代码已切换"))
 
 (defun markdown-promote-current-heading (buffer)
   (let ((level (markdown-current-heading-level buffer)))
@@ -663,15 +663,15 @@
 
 (define-markdown-structure-command markdown-promote-heading ()
   (markdown-promote-current-heading buffer)
-  (eikonal.esclados.minibuffer:display-message "标题已升级"))
+  (eikonal.api:display-message "标题已升级"))
 
 (define-markdown-structure-command markdown-demote-heading ()
   (markdown-demote-current-heading buffer)
-  (eikonal.esclados.minibuffer:display-message "标题已降级"))
+  (eikonal.api:display-message "标题已降级"))
 
 (defun markdown-heading-level-command (buffer level)
   (markdown-set-heading-level buffer level)
-  (eikonal.esclados.minibuffer:display-message "标题级别：~a" level))
+  (eikonal.api:display-message "标题级别：~a" level))
 
 (define-markdown-structure-command markdown-heading-level-1 ()
   (markdown-heading-level-command buffer 1))
@@ -693,15 +693,15 @@
 
 (define-markdown-structure-command markdown-toggle-bullet ()
   (markdown-toggle-bullet-line buffer)
-  (eikonal.esclados.minibuffer:display-message "列表标记已切换"))
+  (eikonal.api:display-message "列表标记已切换"))
 
 (define-markdown-structure-command markdown-toggle-quote ()
   (markdown-prefix-lines buffer "> ")
-  (eikonal.esclados.minibuffer:display-message "引用标记已切换"))
+  (eikonal.api:display-message "引用标记已切换"))
 
 (define-markdown-structure-command markdown-toggle-fence ()
   (markdown-wrap-fence buffer)
-  (eikonal.esclados.minibuffer:display-message "代码围栏已切换"))
+  (eikonal.api:display-message "代码围栏已切换"))
 
 (define-markdown-structure-command markdown-insert-link ()
   (let* ((frame eikonal.clim:*application-frame*)
@@ -710,15 +710,15 @@
     (if url
         (progn
           (markdown-wrap-link buffer url)
-          (eikonal.esclados.minibuffer:display-message "链接已插入"))
-        (eikonal.esclados.minibuffer:display-message "取消"))))
+          (eikonal.api:display-message "链接已插入"))
+        (eikonal.api:display-message "取消"))))
 
 (define-markdown-structure-command markdown-table-edit-cell ()
   (multiple-value-bind (block line index start end)
       (markdown-table-cell-at-point buffer)
     (declare (ignore block start end))
     (if (null block)
-        (eikonal.esclados.minibuffer:display-message "光标不在表格里")
+        (eikonal.api:display-message "光标不在表格里")
         (let* ((frame eikonal.clim:*application-frame*)
                (current (subseq (buffer-text buffer) start end))
                (new (read-minibuffer-line
@@ -728,27 +728,27 @@
           (if new
               (progn
                 (markdown-set-table-cell buffer line index new)
-                (eikonal.esclados.minibuffer:display-message "单元格已更新"))
-              (eikonal.esclados.minibuffer:display-message "取消"))))))
+                (eikonal.api:display-message "单元格已更新"))
+              (eikonal.api:display-message "取消"))))))
 
 (define-markdown-structure-command markdown-table-next-cell ()
   (if (markdown-table-move-cell buffer 1)
-      (eikonal.esclados.minibuffer:display-message "下一个单元格")
-      (eikonal.esclados.minibuffer:display-message "光标不在表格里")))
+      (eikonal.api:display-message "下一个单元格")
+      (eikonal.api:display-message "光标不在表格里")))
 
 (define-markdown-structure-command markdown-table-previous-cell ()
   (if (markdown-table-move-cell buffer -1)
-      (eikonal.esclados.minibuffer:display-message "上一个单元格")
-      (eikonal.esclados.minibuffer:display-message "光标不在表格里")))
+      (eikonal.api:display-message "上一个单元格")
+      (eikonal.api:display-message "光标不在表格里")))
 
 (defun markdown-table-run-structure-command (buffer function message)
   "跑一个表格结构命令；失败时只显示消息，不动源码。"
   (handler-case
       (progn
         (funcall function buffer)
-        (eikonal.esclados.minibuffer:display-message "~a" message))
+        (eikonal.api:display-message "~a" message))
     (error (condition)
-      (eikonal.esclados.minibuffer:display-message "~a" condition))))
+      (eikonal.api:display-message "~a" condition))))
 
 (define-markdown-structure-command markdown-table-insert-row-above ()
   (markdown-table-run-structure-command

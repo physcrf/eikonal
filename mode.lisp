@@ -99,10 +99,10 @@
   "用 :MARKDOWN-CANONICAL 重写当前 Markdown 缓冲区（规范标记）。"
   (let ((buffer (current-buffer)))
     (if (null buffer)
-        (eikonal.esclados.minibuffer:display-message "当前没有缓冲区")
+        (eikonal.api:display-message "当前没有缓冲区")
         (progn
           (markdown-normalize-buffer buffer)
-          (eikonal.esclados.minibuffer:display-message "Markdown 已规范化")))))
+          (eikonal.api:display-message "Markdown 已规范化")))))
 
 (defun markdown-before-save (buffer path)
   "Serialize edited Markdown blocks back to source before writing BUFFER to PATH."
@@ -272,13 +272,13 @@ without reparsing or refreshing their decorations."
 "
   (let ((buffer (current-buffer)))
     (if (null buffer)
-        (eikonal.esclados.minibuffer:display-message "当前没有缓冲区")
+        (eikonal.api:display-message "当前没有缓冲区")
         (progn
           (open-document-window
            nil
            :builder (lambda () (markdown-preview-document buffer))
            :title "*Markdown Preview*")
-          (eikonal.esclados.minibuffer:display-message "Markdown 预览已打开")))))
+          (eikonal.api:display-message "Markdown 预览已打开")))))
 
 (bind-key 'markdown-table '((#\c :control) (#\p :control))
           'markdown-preview)
@@ -310,11 +310,11 @@ without reparsing or refreshing their decorations."
                  :name "Toggle Markdown task" :command-table markdown-table) ()
   (let ((buffer (current-buffer)))
     (cond ((null buffer)
-           (eikonal.esclados.minibuffer:display-message "当前没有缓冲区"))
+           (eikonal.api:display-message "当前没有缓冲区"))
           ((markdown-toggle-task buffer)
-           (eikonal.esclados.minibuffer:display-message "任务状态已切换"))
+           (eikonal.api:display-message "任务状态已切换"))
           (t
-           (eikonal.esclados.minibuffer:display-message "这一行没有任务复选框")))))
+           (eikonal.api:display-message "这一行没有任务复选框")))))
 
 (bind-key 'markdown-table '((#\c :control) (#\t :control))
           'markdown-toggle-task-at-point)
