@@ -348,15 +348,11 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
       (dolist (name '("GLOBAL-TABLE" "MOTION-TABLE" "HELP-TABLE"
                       "CHAT-INPUT-TABLE" "CHAT-TRANSCRIPT-TABLE"
                       "COMPLETION-TABLE" "PACKAGE-MENU-TABLE"
-                      "DOCUMENT-WINDOW"))
+                      "DOCUMENT-WINDOW" "FUNDAMENTAL-TABLE"))
         (multiple-value-bind (symbol status)
             (find-symbol name "EIKONAL.EDITOR.BASE")
           (when (and symbol (member status '(:external :internal)))
             (add symbol))))
-      (multiple-value-bind (symbol status)
-          (find-symbol "FUNDAMENTAL-TABLE" "EIKONAL.EDITOR.FUNDAMENTAL-VIEW")
-        (when (and symbol (member status '(:external :internal)))
-          (add symbol)))
       (dolist (mode (base:all-registered-modes))
         (let ((designator (ignore-errors (base:mode-command-table mode))))
           (when designator (add designator)))))

@@ -103,8 +103,6 @@ if [ "$full" = 1 ]; then
     run_audit document-eik sbcl --non-interactive --load check-document-eik.lisp
     run_audit foreign-objects sbcl --non-interactive --load check-foreign-objects.lisp
     run_audit link-open sbcl --non-interactive --load check-link-open.lisp
-    run_audit rich-text-closure sbcl --non-interactive \
-        --load check-rich-text-closure.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
     run_audit document-window env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-document-window.lisp
@@ -144,23 +142,14 @@ if [ "$full" = 1 ]; then
     run_audit chat-icons sbcl --non-interactive --load check-chat-icons.lisp
     run_audit chat-inspect sbcl --non-interactive --load check-chat-inspect.lisp
     run_audit chat-status sbcl --non-interactive --load check-chat-status.lisp
-    run_audit analyzer-lines sbcl --non-interactive --load check-analyzer-lines.lisp
     run_audit body-font sbcl --non-interactive --load check-body-font.lisp
-    run_audit buffer-items sbcl --non-interactive --load check-buffer-items.lisp
     run_audit chat-frame-cleanup sbcl --non-interactive --load check-chat-frame-cleanup.lisp
-    run_audit cursor sbcl --non-interactive --load check-cursor.lisp
     run_audit decoration-editing sbcl --non-interactive --load check-decoration-editing.lisp
     run_audit extended-command sbcl --non-interactive --load check-extended-command.lisp
     run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp
     run_audit glyph-dump sbcl --non-interactive --load check-glyph-dump.lisp
-    run_audit layout-cache sbcl --non-interactive --load check-layout-cache.lisp
-    run_audit rich-text sbcl --non-interactive --load check-rich-text.lisp
-    run_audit rich-text-framework sbcl --non-interactive --load check-rich-text-framework.lisp
-    run_audit rich-text-objects sbcl --non-interactive --load check-rich-text-objects.lisp
     run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
-    run_audit soft-wrap sbcl --non-interactive --load check-soft-wrap.lisp
     run_audit transcript-buffer sbcl --non-interactive --load check-transcript-buffer.lisp
-    run_audit variable-text-layout sbcl --non-interactive --load check-variable-text-layout.lisp
     run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
     run_audit chat-reasoning sbcl --non-interactive --load check-chat-reasoning.lisp
     run_audit ime sbcl --non-interactive --load check-ime.lisp
