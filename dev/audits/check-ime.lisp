@@ -14,7 +14,7 @@
   ((text :initarg :text :initform "" :reader fake-ime-text)
    (caret :initarg :caret :initform 0 :reader fake-ime-caret)))
 
-(defclass fake-ime-pane (eikonal.editor.base:text-pane) ())
+(defclass fake-ime-pane (eikonal.editor.base:document-surface-pane) ())
 
 (defvar *fake-ime-port* nil)
 
@@ -29,7 +29,7 @@
 (let ((pane (make-instance 'fake-ime-pane)))
   (setf *fake-ime-port* (make-instance 'fake-ime-port :text "ni" :caret 2))
   (multiple-value-bind (text caret)
-      (eikonal.editor.fundamental-view::pane-text-editing pane)
+      (eikonal.editor.base::%document-surface-text-editing pane)
     (check "组合态从 port 读到绘制层" (equal text "ni"))
     (check "组合态的光标位置是输入法的位置" (= caret 2))))
 
@@ -45,7 +45,7 @@
 (let ((pane (make-instance 'fake-ime-pane)))
   (setf *fake-ime-port* (make-instance 'fake-ime-port :text "" :caret 0))
   (multiple-value-bind (text caret)
-      (eikonal.editor.fundamental-view::pane-text-editing pane)
+      (eikonal.editor.base::%document-surface-text-editing pane)
     (check "空组合态清掉旧 preedit" (equal text ""))
     (check "空组合态的光标回到 0" (= caret 0))))
 

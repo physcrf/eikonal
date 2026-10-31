@@ -23,14 +23,9 @@ DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存，face 变�
 不动，这里也显式丢掉它的缓存。"
   (when (typep pane 'document-surface-pane)
     (ignore-errors (invalidate-document-surface-layout pane)))
-  (let* ((clim-view (ignore-errors (eikonal.clim:stream-default-view pane)))
-         (history (and clim-view
-                       (typep clim-view 'eikonal.clim.view)
-                       (ignore-errors (output-history clim-view))))
-         (invalidate (find-symbol "INVALIDATE-LAYOUT"
-                                  "EIKONAL.EDITOR.FUNDAMENTAL-VIEW")))
-    (when (and history (fboundp invalidate))
-      (ignore-errors (funcall invalidate history 0)))))
+  ;; T8d-2：旧渲染器（fundamental view）已经删除，不再有它的行缓存要丢。文本窗格上一旦
+  ;; 还挂着 eikonal.clim.view（残留胶水），它已经没有 INVALIDATE-LAYOUT 可调。
+  nil)
 
 (defvar *theme-applied-background* nil
   "上一次主题应用后的窗格底色；用来区分「主题设的底色」和窗格自己特意设的底色。")

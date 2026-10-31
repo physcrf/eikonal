@@ -274,7 +274,6 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
     ;; 每行指纹也没变 → 不重画），于是新视图一个像素都不画、窗格上留着上一个缓冲区的字。
     ;; 实测（用户真鼠标点标签）：白底与模式行都跟着换了，正文**没变**。见 VIEW.LISP 的
     ;; FORGET-PAINTED-STATE —— 它就是为「屏幕被别人擦过/换过」这种情况准备的。
-    (eikonal.editor.fundamental-view:forget-painted-state history)
     (setf (eikonal.clim:stream-default-view pane) eikonal.clim.view)
     (when previous (ignore-errors (base:hide-view previous)))
     ;; 挂上窗格的 view 就是这个 frame 的一个 view：frame:buffers（mode line 等读它）从

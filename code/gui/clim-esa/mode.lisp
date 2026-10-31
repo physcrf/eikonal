@@ -60,7 +60,14 @@ ATTACH-VIEW 里那句「已经在表里就不推」于是正好挡住那次 push
       (dolist (pane (frame:windows frame))
         (when (eq (buffer-of-pane pane) buffer)
           (setf displayed t)
-          (replace-buffer-view pane buffer frame)))
+          ;; surface 没有视图可换：重建它的 session 才反映新模式（下面统一做一次）。
+          (unless (typep pane 'document-surface-pane)
+            (replace-buffer-view pane buffer frame))))
+      ;; T8d-2：主 surface 显示着这个缓冲区时，按新模式重建 session（光标保留）。
+      (let ((main (frame-main-surface-pane frame)))
+        (when (and displayed main
+                   (eq (buffer-of-pane main) buffer))
+          (ignore-errors (main-surface-show-buffer frame buffer))))
       (cond
         ;; 显示着的缓冲区：那些**没挂窗格**、显示同一缓冲区的视图是按旧模式建的，而
         ;; SHOW-BUFFER 下次会优先复用它（HIDDEN-VIEW-OF）——留着就等于模式没换。删掉

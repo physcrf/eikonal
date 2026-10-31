@@ -29,7 +29,8 @@ PANE 缺省取主编辑区当前窗格。
          (selection nil)
          (scroll (and pane
                       (ignore-errors
-                        (eikonal.editor.fundamental-view::pane-scroll-y pane)))))
+                        (- (eikonal.clim:transform-position
+                            (eikonal.clim:sheet-transformation pane) 0 0))))))
     (let* ((site (eikonal.text.editing:site buffer))
            (mark (and (eikonal.text.editing:mark-active-p site)
                       (eikonal.text.editing:mark site))))
