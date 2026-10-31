@@ -37,30 +37,6 @@
   (let ((type type) (record record) (stream stream) (state state))
     (declare (ignore type record stream state))
     nil))
-
-(defun chat-dispatch-presentation-click (pane event)
-  "Dispatch PANE's pointer EVENT to the presentation under it, answering T when
-a translator ran.
-
-Only a gesture with an applicable translator reaches THROW-HIGHLIGHTED-PRESENTATION;
-the chat message translator uses Shift + left, so a plain click still falls through
-to the text-cursor hit test."
-  (handler-case
-      (let ((context eikonal.clim:*input-context*))
-        (when context
-          (multiple-value-bind (presentation translator translator-context)
-              (eikonal.clim:find-innermost-applicable-presentation
-               context pane
-               (eikonal.clim:pointer-event-x event)
-               (eikonal.clim:pointer-event-y event)
-               :frame (eikonal.clim:pane-frame pane)
-               :event event)
-            (declare (ignore translator-context))
-            (when (and presentation translator)
-              (eikonal.clim:throw-highlighted-presentation presentation context event)
-              t))))
-    (error () nil)))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 你发的消息：配色、宽度、时间
 ;;; ---------------------------------------------------------------------------
@@ -92,15 +68,6 @@ to the text-cursor hit test."
   "这条是不是**你自己发**的那条：`:USER` 的正文。"
   (and (eq (eikonal.chat:chat-message-role message) :user)
        (eq (eikonal.chat:chat-message-kind message) :text)))
-
-(defun chat-format-message-time (message)
-  "这条消息的发送时间，写成 `HH:MM`（本机时区）；没有时间戳就是 NIL。"
-  (let ((stamp (eikonal.chat:chat-message-timestamp message)))
-    (when stamp
-      (multiple-value-bind (second minute hour) (decode-universal-time stamp)
-        (declare (ignore second))
-        (format nil "~2,'0d:~2,'0d" hour minute)))))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 实时思考 / 回答：一行
 ;;; ---------------------------------------------------------------------------
@@ -145,25 +112,9 @@ to the text-cursor hit test."
         (let* ((start (- length limit))
                (newline (position #\Newline text :start start)))
           (subseq text (or newline start))))))
-
-(defun chat-live-reasoning-line (stream text)
-  "实时行要画的那**一行**：把尾部一截按窗宽折行，取最后一行（结尾的空行不算）。"
-  (let* ((page (ignore-errors (eikonal.clim.extensions:stream-line-width stream)))
-         (width (if (and page (> page 80)) (- page 28) 600))
-         (lines (chat-wrap-lines stream (chat-live-reasoning-tail text) width))
-         (last-nonempty (position-if-not (lambda (line) (zerop (length line)))
-                                         lines :from-end t)))
-    (or (and last-nonempty (nth last-nonempty lines)) "")))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 助手回答的 Markdown：字号 / 字体族 / run 样式
 ;;; ---------------------------------------------------------------------------
-
-(defun chat-markdown-message-p (message)
-  "这条消息是不是「助手的正常回答」：只有这种消息渲染 Markdown。"
-  (and (eq (eikonal.chat:chat-message-role message) :assistant)
-       (eq (eikonal.chat:chat-message-kind message) :text)))
-
 ;;; 围栏代码块：颜色与圆角（绘制在新窗格；这里只留常量，两边口径一致）。
 (defparameter +chat-code-block-radius+ (round (* 8 *ui-scale*)))
 (defparameter +chat-code-block-ink+ (eikonal.clim:make-gray-color 0.955))

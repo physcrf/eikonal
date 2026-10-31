@@ -338,11 +338,6 @@ B 的缓存还是旧表，B 里新键按不出来、关掉的键还在按。界�
 
 (defvar *global-minor-modes* '()
   "对所有缓冲区生效的 minor mode；顺序由 ORDER-MODES 决定，不靠表里的先后。")
-
-(defun global-minor-mode-p (mode)
-  "MODE 是不是 GLOBAL-MINOR-MODE。"
-  (typep (ensure-mode-object mode) 'global-minor-mode))
-
 (defun minor-mode-active-p (buffer mode)
   "MODE 在 BUFFER 上是不是开着（局部或 global）。"
   (let ((mode (ensure-mode-object mode)))

@@ -168,32 +168,10 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 
 (defmethod document-surface-frame-session ((frame eikonal))
   (frame-main-surface-session frame))
-
-(defun apply-session-caret-to-buffer (buffer session)
-  (let ((document (base:session-document session)))
-    (when (typep document 'base:buffer)
-      (let ((caret (base:view-state-caret (base:session-view-state session))))
-        (multiple-value-bind (line column)
-            (document-position-line-column document caret)
-          (eikonal.text.editing:move-cursor-to-line
-           (eikonal.text.editing:point buffer) line column))))))
-
 (defun replace-scroller-child (scroller old new)
   "scroller 只有一个孩子；不要用 REPLACE-CHILD（它会 REORDER-SHEETS，viewport 不支持）。"
   (eikonal.clim:sheet-disown-child scroller old)
   (eikonal.clim:sheet-adopt-child scroller new))
-
-(defun tree-document-source (document)
-  "TREE-DOCUMENT 的只读源码字符串；格式没给 serializer 就报错。
-
-核心只按格式分派，不认识 `.eik` / `.eikon`，也不知道 eikon 类。"
-  (let* ((format (base:tree-document-format document))
-         (serializer (and format (base:document-format-serializer format))))
-    (unless serializer
-      (error "文档格式 ~a 没有 serializer，不能显示 line view。"
-             (if format (base:document-format-name format) :unknown)))
-    (funcall serializer document)))
-
 (defun install-main-document-surface (frame window session
                                       &key fallback-buffer tree-document)
   "把 WINDOW 换成显示 SESSION 的 document-surface-pane；返回 surface。

@@ -31,15 +31,7 @@
 ;;; 免得编译时把它们当未定义函数（运行时它们都已加载）。
 (declaim (ftype (function (t) t) refresh-chat-status)
          (ftype (function (t t) t) start-chat-clock)
-         (ftype (function (t &key (:full t)) t) queue-chat-refresh)
-         ;; document 光标的方块按实际排版宽度画，量宽的两个函数在
-         ;; CHAT-TRANSCRIPT-VIEW.LISP（比本文件晚加载）。
-         (ftype (function (t t t &optional t t) t) chat-transcript-text-width)
-         (ftype (function (t t t) t) chat-transcript-char-width)
-         (ftype (function (t t) t) chat-transcript-run-style-at)
-         (ftype (function (t t t t t) t) chat-transcript-draw-runs)
-         (ftype (function (t t t) t) chat-document-draw-caret)
-         (ftype (function (t t t t) t) chat-document-fast-caret-move))
+         (ftype (function (t &key (:full t)) t) queue-chat-refresh))
 
 (defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
   "聊天面板光标的颜色：与编辑区/输入框那块实心光标同一个蓝。
@@ -236,7 +228,6 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
       (eikonal.chat:chat-flat-message-at-position document caret))))
-
 (defun make-chat-transcript-surface-session (frame)
   "聊天会话 -> 主聊天 surface 的只读 session；没有会话给 NIL。"
   (let ((document (chat-transcript-surface-document frame)))
@@ -287,15 +278,6 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                (eikonal.base:session-view-state session))
               (eikonal.document:document-end-position document))))
     pane))
-
-(defun make-chat-transcript-surface (frame)
-  "造（或复用）主聊天面板的只读 surface 并接上会话；没有会话给 NIL。"
-  (let ((document (chat-transcript-surface-document frame)))
-    (when document
-      (let ((pane (attach-chat-transcript-session frame)))
-        (when (and pane (document-surface-session pane))
-          pane)))))
-
 (defparameter *chat-transcript-surface-enabled* t
   "主聊天面板是否自动切到只读 document surface。
 
@@ -466,19 +448,6 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
     (if anchor
         (namestring anchor)
         "（没有锚点）")))
-
-(defun chat-message-label (message)
-  "一条消息前面的那个词，按它的种类来。"
-  (case (eikonal.chat:chat-message-kind message)
-    (:reasoning "思考：")
-    (:tool-call "工具：")
-    (:tool-result (if (eikonal.chat:chat-message-error-p message) "工具报错：" "工具结果："))
-    (:question "问题：")
-    (:error "处理失败：")
-    ;; 回合被人打断（C-c C-c）：照 dsh web 的 message.stopped 写「已停止」。
-    (:interrupt "已停止：")
-    (t (if (eq (eikonal.chat:chat-message-role message) :user) "你：" "harness："))))
-
 (defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.76)
   "输入框那张卡片的 1 像素边框色（dsh web 的 composer 有一圈很淡的边）。0.86 时在
 白底上几乎看不见，0.80 在真窗里仍偏淡（2026-10-17 真窗截图），改成 0.76。")
@@ -844,18 +813,6 @@ REPLAY-OUTPUT-RECORD，B 步 `MEDIUM-CLEAR-AREA` 的框是 `LEFT..RIGHT` 一整�
     ((:reasoning :tool-call :interrupt) (chat-fold-ink))
     (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
-
-(defun chat-message-text-style (message)
-  "用户那条与别的消息同一档正文字重（`:ROMAN`），只靠**靠右 + 浅蓝填充**跟回答分开；别的都随
-窗格默认样式。
-
-原来用户那条是 `:BOLD`（与回答分开）。用户 2026-10-16 说「字体不用黑体」——他指的是自己
-那条的字重，别的都不动：粗体看着太「黑」、和框一起显得重。正文字重统一之后，用户消息的
-身份由排版（靠右、浅蓝填充、时间跟在下面）给，不靠字重。"
-  (if (eq (eikonal.chat:chat-message-role message) :user)
-      (eikonal.clim:make-text-style :fix :roman *font-size*)
-      *info-pane-text-style*))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 长消息（含思考）：略缩框
 ;;; ---------------------------------------------------------------------------

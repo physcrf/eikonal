@@ -11,12 +11,6 @@
 (defvar *open-link-function* nil
   "If non-NIL, called with a link URL when a link is opened.
 Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
-
-(defun link-ink ()
-  "链接前景色：link face，没有主题时回退 +blue+。"
-  (or (ignore-errors (theme:face-ink :link :foreground nil))
-      eikonal.clim:+blue+))
-
 (defun %link-url-scheme (url)
   (let ((colon (position #\: url)))
     (and colon

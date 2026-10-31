@@ -101,14 +101,6 @@ message, so finished messages do not keep the session alive.
           (setf (gethash message *chat-message-transcript-cache*)
                 (list text role kind tool rendered))
           rendered))))
-
-(defun chat-transcript-text (session)
-  "SESSION 的纯文本副本：每条消息一段，带角色/工具抬头。"
-  (with-output-to-string (out)
-    (write-string (chat-transcript-header session) out)
-    (dolist (message (eikonal.chat:chat-session-messages session))
-      (write-string (chat-message-transcript-text message) out))))
-
 (defvar *chat-transcript-snapshots* (make-hash-table :test #'eq)
   "frame → (HEADER . ENTRIES) 的上一份镜像，ENTRIES 是 (MESSAGE . TEXT) 列表。")
 

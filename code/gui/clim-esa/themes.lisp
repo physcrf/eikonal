@@ -33,11 +33,6 @@
                    nodes)
              (push (eikonal.document:make-line-break) nodes))
     (eikonal.document:make-simple-document :nodes (nreverse nodes))))
-
-(defun theme-list-text ()
-  "主题列表的纯文本投影；审计用它，不必开窗。"
-  (eikonal.document:document-plain-text (theme-list-document)))
-
 (defvar *theme-list-window* nil
   "最近打开的主题列表窗口；还活着就复用。")
 

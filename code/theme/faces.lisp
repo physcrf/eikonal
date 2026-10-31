@@ -49,10 +49,6 @@
 (defun face-key (name)
   "把 face 的指称（符号、字符串、关键字）化成注册表键。"
   (string-downcase (string name)))
-
-(defun normalize-face-name (name)
-  (face-key name))
-
 (define-condition face-error (error)
   ((name :initarg :name :reader face-error-name))
   (:report (lambda (condition stream)

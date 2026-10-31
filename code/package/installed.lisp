@@ -118,13 +118,6 @@ package 安装/激活分开一样。"
     (ignore-errors (package-refresh-contents)))
   (let ((descriptor (package-available-package name)))
     (and descriptor (package-desc-builtin-p descriptor))))
-
-(defun package-satisfied-p (name &optional requirement)
-  "依赖解析用：已安装、或内置归档里满足约束，都算满足。"
-  (or (package-installed-p name requirement)
-      (let ((descriptor (package-available-package name requirement)))
-        (and descriptor (package-desc-builtin-p descriptor)))))
-
 ;;; ---------------------------------------------------------------------------
 ;;; selected 列表
 ;;; ---------------------------------------------------------------------------

@@ -254,17 +254,6 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
   (- *window-scroll-height* *chat-input-height* *chat-status-height*
      (round (* 18 *ui-scale*))))
 (defparameter *editor-pane-width* (- *window-width* *chat-panel-width*))
-
-(defun make-scrolled-window (pane)
-  "把文本窗格装进它自己的 scroller，返回那个 scroller。
-
-渲染代码（view/fundamental/view.lisp 的 REPLAY-OUTPUT-RECORD）用
-`(eikonal.clim:PANE-VIEWPORT-REGION (eikonal.clim:SHEET-PARENT stream))` 找可视区——它假定窗格的父级就是
-scroller。分区之后窗格的父级是 rack，viewport 就取错了：于是只有一块窗格画得出来，
-而且是哪一块会翻来覆去（量出来两块的位置其实都对）。所以每块文本窗格都自带一个
-scroller，父级永远是 viewport。"
-  (eikonal.clim:scrolling (:height *editor-scroll-height* :scroll-bar nil) pane))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 通用的外层“视口槽”：宽度可以是 0，child 保持自然宽度并被裁剪
 ;;; ---------------------------------------------------------------------------

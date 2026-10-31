@@ -198,11 +198,6 @@
 
 (defun whitespace-item-p (item)
   (member item '(#\Space #\Tab) :test #'eql))
-
-(defun line-item-at (buffer line-number position)
-  (eikonal.cluffer:item-at-position
-   (eikonal.cluffer:find-line buffer line-number) position))
-
 (defun delete-trailing-whitespace-document (buffer)
   "Remove spaces/tabs at the end of every line through DOCUMENT-DELETE."
   (let ((buffer buffer))

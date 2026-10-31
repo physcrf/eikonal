@@ -234,17 +234,9 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 
 (defun document-editor-current-source (frame)
   (document-editor-source frame))
-
-(defun document-editor-source-of-current ()
-  (document-editor-current-source (document-editor-current)))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 兼容的窗格访问器：旧审计/调用方按这些名字读（读的是 session 的 view state）
 ;;; ---------------------------------------------------------------------------
-
-(defun document-editor-wrap-width (pane)
-  (document-surface-wrap-width pane))
-
 (defun document-editor-pane-layout (pane)
   (document-surface-pane-layout pane))
 
@@ -283,16 +275,6 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
         (values (eikonal.document:document-position-index caret)
                 (eikonal.document:document-position-offset caret))
         (values 0 0))))
-
-(defun document-editor-set-caret (pane index offset)
-  (document-surface-set-caret pane (%document-editor-position index offset)))
-
-(defun document-editor-refresh (frame)
-  (document-surface-refresh frame))
-
-(defun document-editor-display (frame pane)
-  (document-surface-display frame pane))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 打开
 ;;; ---------------------------------------------------------------------------
