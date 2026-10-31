@@ -292,50 +292,59 @@
                  (document-surface-refresh frame)
                  (mini:display-message "Quit")))
         (refresh)
-        (handler-case
-            (loop
-              (let ((raw (eikonal.clim:read-gesture :stream pane)))
-                (cond
-                  ((or (isearch-gesture-char-p raw #\Return)
-                       (isearch-gesture-char-p raw #\Newline)
-                       (eq (gesture-char-or-key-name raw) :return))
-                   (mini:display-message "")
-                   (return t))
-                  ((or (isearch-gesture-char-p raw #\Escape)
-                       (eq (gesture-char-or-key-name raw) :escape))
+        (let ((finished nil))
+          (unwind-protect
+               (handler-case
+                   (prog1
+                       (loop
+                  (let ((raw (eikonal.clim:read-gesture :stream pane)))
+                    (cond
+                      ((or (isearch-gesture-char-p raw #\Return)
+                           (isearch-gesture-char-p raw #\Newline)
+                           (eq (gesture-char-or-key-name raw) :return))
+                       (mini:display-message "")
+                       (return t))
+                      ((or (isearch-gesture-char-p raw #\Escape)
+                           (eq (gesture-char-or-key-name raw) :escape))
+                       (isearch-abort)
+                       (return nil))
+                      ((or (isearch-control-key-p raw #\s)
+                           (isearch-control-key-p raw #\r))
+                       (setf direction (if (isearch-control-key-p raw #\s)
+                                           :forward :backward))
+                       (when (plusp (length query))
+                         (let ((start (if last-match
+                                          (if (eq direction :backward)
+                                              last-match
+                                              (1+ last-match))
+                                          origin)))
+                           (search-now start)))
+                       (refresh))
+                      ((or (isearch-gesture-char-p raw #\Backspace)
+                           (isearch-gesture-char-p raw #\Rubout)
+                           (eq (gesture-char-or-key-name raw) :backspace))
+                       (when (plusp (length query))
+                         (setf query (subseq query 0 (1- (length query)))
+                               last-match nil)
+                         (when (plusp (length query))
+                           (search-now origin))
+                         (refresh)))
+                      ((isearch-printable-p raw)
+                       (setf query (concatenate 'string query
+                                                (string (gesture-character raw))))
+                       (search-now origin)
+                       (refresh))
+                      (t
+                       (eikonal.clim:beep)))))
+                     (setf finished t))
+                 (eikonal.clim:abort-gesture ()
                    (isearch-abort)
-                   (return nil))
-                  ((or (isearch-control-key-p raw #\s)
-                       (isearch-control-key-p raw #\r))
-                   (setf direction (if (isearch-control-key-p raw #\s)
-                                       :forward :backward))
-                   (when (plusp (length query))
-                     (let ((start (if last-match
-                                      (if (eq direction :backward)
-                                          last-match
-                                          (1+ last-match))
-                                      origin)))
-                       (search-now start)))
-                   (refresh))
-                  ((or (isearch-gesture-char-p raw #\Backspace)
-                       (isearch-gesture-char-p raw #\Rubout)
-                       (eq (gesture-char-or-key-name raw) :backspace))
-                   (when (plusp (length query))
-                     (setf query (subseq query 0 (1- (length query)))
-                           last-match nil)
-                     (when (plusp (length query))
-                       (search-now origin))
-                     (refresh)))
-                  ((isearch-printable-p raw)
-                   (setf query (concatenate 'string query
-                                            (string (gesture-character raw))))
-                   (search-now origin)
-                   (refresh))
-                  (t
-                   (eikonal.clim:beep)))))
-          (eikonal.clim:abort-gesture ()
-            (isearch-abort)
-            nil))))))
+                   nil))
+            ;; 错误 / throw 也要把 caret、选区、画面恢复回搜索前；正常 RET 保留命中。
+            (unless finished
+              (document-surface-set-caret pane original-caret)
+              (document-surface-set-selection pane original-selection)
+              (document-surface-refresh frame))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 对话历史
