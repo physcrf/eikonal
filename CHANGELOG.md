@@ -4,6 +4,13 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 键盘绑定审计的退出码汇总全部失败
+
+- `check-keybindings` 的九组检查各自用局部 `failures` 计数，最后才看全局
+  `*failures*`；只靠门禁 grep `失败数 = N` 兜底。现在每组收尾都把局部计数加到
+  `*failures*`，退出码本身就能反映全部失败。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — CLIM 整段度量缓存加上限
 
 - `*CLIM-RUN-CACHE*` 的键是 `(text-style . string)`，长会话/长文档会积累任意多正文
