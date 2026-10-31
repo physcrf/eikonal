@@ -609,6 +609,12 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'eikonal)
       (refresh-chat-status frame))))
 
+(eikonal.editor.base:define-internal-command (com-chat-store-error :name "Report a chat store error"
+                                                      :command-table global-table)
+    ((message string))
+  "把后台线程发现的落盘错误显示在迷你缓冲（frame 线程）。"
+  (eikonal.esclados.minibuffer:display-message "~a" message))
+
 (eikonal.editor.base:define-internal-command (com-chat-refresh-live :name "Refresh the live thinking view"
                                                    ;; 同 COM-CHAT-REFRESH-STATUS：由那口钟排队
                                                    ;; 请 frame 线程执行。

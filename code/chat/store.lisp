@@ -173,6 +173,9 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
 (defvar *chat-store-lock* (bt:make-lock "eikonal chat store")
   "保护落盘的那把锁：流式回合里轮询线程会频繁触发保存，别让两次写撞在一起。")
 
+(defvar *chat-store-error-hook* nil
+  "落盘失败时的回调，收一个已经格式化好的字符串；GUI 把它接到迷你缓冲。")
+
 (defvar *chat-store-last-save* nil
   "上一次真写成的时间（GET-INTERNAL-REAL-TIME 的读数），还没存过是 NIL。")
 
@@ -285,7 +288,10 @@ signalling: chat must keep working when the disk is full or read-only.
       (error (condition)
         ;; 失败时别把临时文件留在状态目录里（会被坚果云同步上去）。
         (ignore-errors (delete-file temporary))
-        (warn "会话落盘失败（聊天照常）：~a" condition)
+        (let ((message (format nil "会话落盘失败（聊天照常）：~a" condition)))
+          (warn "~a" message)
+          (when *chat-store-error-hook*
+            (ignore-errors (funcall *chat-store-error-hook* message))))
         nil))))
 
 (defun chat-store-write (sessions path)

@@ -319,6 +319,37 @@
               (equal (plain b) "b"))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 命令事务：出错时的提交/回滚
+;;; ---------------------------------------------------------------------------
+
+(let ((document (text-document "a")))
+  (handler-case
+      (eikonal.document:with-document-command-transaction (document)
+        (eikonal.document:document-insert
+         document (eikonal.document:document-end-position document)
+         (list (eikonal.document:make-text-run "b")))
+        (error "boom"))
+    (error () nil))
+  (check "命令事务出错默认回滚正文"
+         (equal (plain document) "a"))
+  (check "命令事务回滚后没有撤销步"
+         (null (eikonal.document:document-undo document))))
+
+(let ((document (text-document "a")))
+  (handler-case
+      (eikonal.document:call-with-document-command-transaction
+       document
+       (lambda ()
+         (eikonal.document:document-insert
+          document (eikonal.document:document-end-position document)
+          (list (eikonal.document:make-text-run "b")))
+         (error "boom"))
+       :commit-on-error t)
+    (error () nil))
+  (check "commit-on-error 提交半截编辑"
+         (equal (plain document) "ab")))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

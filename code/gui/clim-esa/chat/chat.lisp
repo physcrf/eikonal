@@ -348,21 +348,26 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
            (old (frame-chat-transcript-surface-session frame))
            (session (and document (make-read-only-session document))))
       (when (and document pane)
+        ;; 重建 session 时把光标/滚动/选区一起带过去；旧实现只拷滚动，然后无条件把
+        ;; 光标推到篇末 —— 流式期间 0.25s 一次刷新，用户刚拖的选区会被反复清掉。
         (when old
-          (setf (eikonal.base:view-state-scroll
-                 (eikonal.base:session-view-state session))
-                (eikonal.base:view-state-scroll
-                 (eikonal.base:session-view-state old))))
-        (when (chat-transcript-surface-follow-p pane)
-          (setf (eikonal.base:view-state-caret
-                 (eikonal.base:session-view-state session))
-                (eikonal.document:document-end-position document))
-          (chat-transcript-surface-scroll-bottom pane))
-        (setf (eikonal.base:view-state-caret
-               (eikonal.base:session-view-state session))
-              (eikonal.document:document-end-position document)
-              (document-surface-session pane) session
+          (let ((old-state (eikonal.base:session-view-state old))
+                (new-state (eikonal.base:session-view-state session)))
+            (setf (eikonal.base:view-state-scroll new-state)
+                  (eikonal.base:view-state-scroll old-state)
+                  (eikonal.base:view-state-caret new-state)
+                  (eikonal.base:view-state-caret old-state)
+                  (eikonal.base:view-state-selection new-state)
+                  (eikonal.base:view-state-selection old-state))))
+        ;; 先把 pane/frame 指向新 session，跟底才滚的是新 session 的滚动量。
+        (setf (document-surface-session pane) session
               (frame-chat-transcript-surface-session frame) session)
+        (when (chat-transcript-surface-follow-p pane)
+          (unless old
+            (setf (eikonal.base:view-state-caret
+                   (eikonal.base:session-view-state session))
+                  (eikonal.document:document-end-position document)))
+          (chat-transcript-surface-scroll-bottom pane))
         (ignore-errors
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
@@ -376,6 +381,13 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
       (return-from enable-chat-transcript-surface nil))
     (let ((pane (attach-chat-transcript-session frame)))
       (setf (frame-chat-transcript-surface-active-p frame) t)
+      ;; 落盘失败从后台线程只 warn 是不可见的；把回调挂到这条 frame 的命令队列上，
+      ;; 统一在 frame 线程里显示到迷你缓冲。
+      (setf eikonal.chat:*chat-store-error-hook*
+            (lambda (message)
+              (ignore-errors
+                (eikonal.clim:execute-frame-command
+                 frame (list 'com-chat-store-error message)))))
       (chat-transcript-surface-refresh frame)
       (when pane
         (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))

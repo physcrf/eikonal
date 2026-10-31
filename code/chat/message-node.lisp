@@ -300,13 +300,19 @@ The image package is optional, so lookup is runtime-only; without it just call T
   (getf (eikonal.document:node-attributes node) :message))
 
 (defun chat-flat-message-at-position (document position)
-  "DOCUMENT（摊平投影）的 POSITION 属于哪条消息：返回 (values 消息下标 角色)。"
-  (let* ((index (eikonal.document:document-position-index position))
-         (count (eikonal.document:document-node-count document))
-         (node (and (< index count) (eikonal.document:document-node-at document index))))
-    (when node
-      (let ((attributes (eikonal.document:node-attributes node)))
-        (values (getf attributes :message) (getf attributes :role))))))
+  "DOCUMENT（摊平投影）的 POSITION 属于哪条消息：返回 (values 消息下标 角色)。
+
+篇末（INDEX = 节点数，即 `(count, 0)`）折到最后一个带 `:MESSAGE` 的节点；否则
+聊天跟底后光标正好在篇末，TAB 折叠 / 复制当前消息会误报“不在消息上”。"
+  (let* ((count (eikonal.document:document-node-count document))
+         (index (eikonal.document:document-position-index position)))
+    (when (plusp count)
+      (loop for i downfrom (min index (1- count)) to 0
+            for node = (eikonal.document:document-node-at document i)
+            for attributes = (eikonal.document:node-attributes node)
+            when (getf attributes :message)
+              return (values (getf attributes :message)
+                             (getf attributes :role))))))
 
 (defun chat-flat-message-at-offset (document offset)
   "DOCUMENT（摊平投影）里第 OFFSET 个字符属于哪条消息：返回

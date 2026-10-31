@@ -152,6 +152,7 @@
    #:chat-store-pathname
    #:chat-store-save
    #:chat-store-load
+   #:*chat-store-error-hook*
    ;; 落盘时每条消息正文的上限（字符数；见 STORE.LISP）
    #:+chat-store-message-text-limit+
    ;; 回合停滞看门狗（见 WATCHDOG.LISP）：连着这么久没有新消息就 dump 一次线程栈。

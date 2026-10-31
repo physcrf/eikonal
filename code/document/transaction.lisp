@@ -187,12 +187,13 @@ the previous open document undo entry (consecutive typing).")
 
 (defun call-with-document-command-transaction (document function &key amalgamate
                                                                     commit-on-error)
-  "Run FUNCTION in a transaction that commits on normal return, without rollback.
+  "Run FUNCTION in a transaction that commits on normal return.
 
 The command loop uses this: a command's document edits become one transaction
-(one notification, one undo entry), but an error leaves the document as the
-command left it and lets Cluffer's undo handle it.  If a transaction is already
-open for DOCUMENT this just runs FUNCTION in it."
+(one notification, one undo entry).  If the body signals, COMMIT-ON-ERROR
+decides: true leaves the half-done edits and commits them (the GUI's legacy
+behavior, Cluffer's undo covers the rest); false rolls the document back, so an
+error never leaves uncommitted edits outside the undo history."
   (if (current-document-transaction document)
       (funcall function)
       (let ((transaction (make-instance 'document-transaction
@@ -205,11 +206,16 @@ open for DOCUMENT this just runs FUNCTION in it."
           (unwind-protect
                (prog1 (funcall function)
                  (setf completed t))
-            (when (or completed commit-on-error)
-              (document-transaction-commit document transaction)))))))
+            (cond (completed
+                   (document-transaction-commit document transaction))
+                  (commit-on-error
+                   (document-transaction-commit document transaction))
+                  (t
+                   (document-transaction-rollback document transaction))))))))
 
 (defmacro with-document-command-transaction ((document) &body body)
-  "Like WITH-DOCUMENT-TRANSACTION, but an error does not roll back."
+  "Like WITH-DOCUMENT-TRANSACTION, but COMMIT-ON-ERROR decides the error path
+(see CALL-WITH-DOCUMENT-COMMAND-TRANSACTION); the default rolls back."
   `(call-with-document-command-transaction ,document (lambda () ,@body)))
 
 (defmacro with-document-transaction ((document) &body body)

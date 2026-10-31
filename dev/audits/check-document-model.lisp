@@ -859,8 +859,8 @@
           (list (eikonal.document:make-text-run "X")))
          (error "boom")))
     (error () nil))
-  (check "命令事务出错：内容留在命令改到的位置（不回滚）"
-         (string= (plain-of buffer) "abX")
+  (check "命令事务出错：默认回滚到命令前"
+         (string= (plain-of buffer) "ab")
          (plain-of buffer))
   (check "命令事务出错：不产生 document 撤销条目"
          (not (eikonal.document:document-undoable-p buffer))))

@@ -966,7 +966,8 @@ editor-call-command 按命令元数据决定；lisp-eval / lisp-load-system 一�
              (list :kind :ask
                    :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name))
              (funcall next))))
-      ((member tool '("lisp-eval" "lisp-load-system") :test #'string=)
+      ((member tool '("lisp-compile" "lisp-eval" "lisp-load-system")
+               :test #'string=)
        (list :kind :ask
              :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" tool)))
       (t (funcall next)))))
@@ -2084,6 +2085,7 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
          (done nil)
          (result nil)
          (last-flush 0)
+         (flush-error-reported nil)
          (flush-lock (bt:make-recursive-lock "eikonal harness turn flush"))
          (live-watch (watch-live-reasoning agent session))
          (flush (lambda (&optional force)
@@ -2094,13 +2096,21 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
                                     (* +turn-event-flush-interval+
                                        internal-time-units-per-second)))
                         (setf last-flush now)
-                        (ignore-errors
-                          (multiple-value-bind (count emitted-now)
-                              (emit-turn-rows (turn-rows-now agent since)
-                                              emitted session on-message)
-                            (setf emitted count)
-                            ;; 每条只交一次；这里条数很少，用 APPEND 保持顺序即可。
-                            (setf messages (append messages emitted-now))))))))))
+                        ;; 流式刷新失败不能静默：至少每回合报一次，否则实时行会停更到
+                        ;; 回合结束而界面毫无提示。
+                        (handler-bind ((error
+                                         (lambda (condition)
+                                           (unless flush-error-reported
+                                             (setf flush-error-reported t)
+                                             (warn "聊天流式刷新失败（本回合只报一次）：~a"
+                                                   condition)))))
+                          (ignore-errors
+                            (multiple-value-bind (count emitted-now)
+                                (emit-turn-rows (turn-rows-now agent since)
+                                                emitted session on-message)
+                              (setf emitted count)
+                              ;; 每条只交一次；这里条数很少，用 APPEND 保持顺序即可。
+                              (setf messages (append messages emitted-now)))))))))))
     (unwind-protect
          (let ((watch (watch-turn-events
                        agent session (lambda () (funcall flush))))

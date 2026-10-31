@@ -63,6 +63,38 @@
                                           (eikonal.clim:sheet-parent parent)))))))
            (check "surface 默认跟底"
                   (eikonal.editor.base::chat-transcript-surface-follow-p surface))
+           ;; 刷新保留光标/选区：流式期间每次刷新都重建 session，旧实现会把光标推到
+           ;; 篇末并清掉选区；这里在刷新前摆一个选区，刷新后应原样还在。
+           (let* ((pane surface)
+                  (doc-session (eikonal.editor.base:document-surface-session pane))
+                  (state (eikonal.base:session-view-state doc-session))
+                  (caret (eikonal.document:make-document-position 0 0))
+                  (mark (eikonal.document:make-document-position 0 2))
+                  (range (eikonal.document:make-document-range caret mark)))
+             (setf (eikonal.base:view-state-caret state) caret
+                   (eikonal.base:view-state-selection state) range)
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::chat-transcript-surface-refresh frame))
+             (let* ((new-session (eikonal.editor.base:document-surface-session pane))
+                    (new-state (eikonal.base:session-view-state new-session))
+                    (new-caret (eikonal.base:view-state-caret new-state))
+                    (new-selection (eikonal.base:view-state-selection new-state)))
+               (check "刷新后保留光标/选区"
+                      (and (eikonal.document:position= new-caret caret)
+                           new-selection
+                           (eikonal.document:position=
+                            (eikonal.document:document-range-start new-selection) caret)
+                           (eikonal.document:position=
+                            (eikonal.document:document-range-end new-selection) mark))
+                      (format nil "caret=~s selection=~s" new-caret new-selection))
+               (check "篇末 (count,0) 映射到最后一条消息"
+                      (let* ((document
+                               (eikonal.editor.base::chat-transcript-surface-document
+                                frame))
+                             (end (eikonal.document:document-end-position document)))
+                        (eql (eikonal.chat:chat-flat-message-at-position document end)
+                             (1- (length (eikonal.chat:chat-session-messages session)))))
+                      "end")))
            (let ((before (eikonal.editor.base::chat-transcript-surface-document frame)))
              (eikonal.chat:chat-append-message session :assistant "second message")
              (let ((eikonal.clim:*application-frame* frame))
