@@ -568,11 +568,20 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
    :node-last (line-box-node-last line)
    :y y)))
 
+(defun %annotation-key (document)
+  "版面缓存里的注解指纹：位置 + 属性。只扫注解，不展开每条注解覆盖的节点区间。"
+  (mapcar (lambda (annotation)
+            (list (doc:document-position-index (doc:annotation-start annotation))
+                  (doc:document-position-offset (doc:annotation-start annotation))
+                  (doc:document-position-index (doc:annotation-end annotation))
+                  (doc:document-position-offset (doc:annotation-end annotation))
+                  (doc:annotation-attributes annotation)))
+          (doc:document-annotations document)))
+
 (defun %annotation-tables (document)
-  "回答 (values ANNOTATIONS BOUNDARIES KEY)：节点→注解记录、节点→端点、缓存键。"
+  "回答 (values ANNOTATIONS BOUNDARIES)：节点→注解记录、节点→注解端点。"
   (let ((annotations (make-hash-table :test #'eql))
-        (boundaries (make-hash-table :test #'eql))
-        (key '()))
+        (boundaries (make-hash-table :test #'eql)))
     (dolist (annotation (doc:document-annotations document))
       (let* ((start (doc:annotation-start annotation))
              (end (doc:annotation-end annotation))
@@ -580,13 +589,12 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
              (so (doc:document-position-offset start))
              (ei (doc:document-position-index end))
              (eo (doc:document-position-offset end)))
-        (push (list si so ei eo) key)
         (push so (gethash si boundaries))
         (push eo (gethash ei boundaries))
         (loop for index from si to ei
               do (push (list annotation si so ei eo)
                        (gethash index annotations)))))
-    (values annotations boundaries (nreverse key))))
+    (values annotations boundaries)))
 
 (defun %typeset-document (document metrics width style-context line-break justify
                                   cjk-spacing annotations boundaries old)
@@ -661,13 +669,15 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
   "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。"
   (declare (ignore from-node))
-  (multiple-value-bind (annotations boundaries annotation-key)
-      (%annotation-tables document)
-    (let* ((key (list (doc:document-revision document) width metrics
-                      style-context annotation-key line-break justify cjk-spacing))
-           (old (gethash document *layouts*)))
-      (if (and old (equal key (layout-cache-key old)))
-          old
+  (let* ((annotation-key (%annotation-key document))
+         (key (list (doc:document-revision document) width metrics
+                    style-context annotation-key line-break justify cjk-spacing))
+         (old (gethash document *layouts*)))
+    (if (and old (equal key (layout-cache-key old)))
+        old
+        ;; 只有缓存不命中才把每条注解展开到覆盖的节点；命中时只付 O(注解数) 的指纹。
+        (multiple-value-bind (annotations boundaries)
+            (%annotation-tables document)
           (let ((layout (%typeset-document document metrics width style-context
                                            line-break justify cjk-spacing
                                            annotations boundaries old)))

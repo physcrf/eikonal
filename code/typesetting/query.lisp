@@ -72,6 +72,22 @@
                   do (incf last))
             (cons first last)))))))
 
+(defun %line-starting-at-or-before (layout node-index)
+  "最后一个 `line-box-node-first <= NODE-INDEX` 的行；没有给 NIL。
+
+LINE-BREAK 节点和篇末（下标 = 节点数）不在任何盒里，光标兜底要的是「它之前最后
+一行」；二分即可，不必从第一行扫。"
+  (let ((lines (layout-lines layout)))
+    (when (plusp (length lines))
+      (let ((low 0) (high (length lines)))
+        (loop while (< low high)
+              do (let ((mid (floor (+ low high) 2)))
+                   (if (<= (line-box-node-first (aref lines mid)) node-index)
+                       (setf low (1+ mid))
+                       (setf high mid))))
+        (when (plusp low)
+          (aref lines (1- low)))))))
+
 (defun layout-caret (layout position)
   "节点位置 -> (values x y ascent descent)；找不到返回 NIL。
 
@@ -110,13 +126,12 @@
                                 found-x cursor-x))))
                      (incf cursor-x (box-width box)))))))
     ;; 兜底：LINE-BREAK 上的位置 / 文档末尾（下标 = 节点数）不在任何盒里。
-    ;; 取**节点区间覆盖到它之前**的最后一行，光标放在那一行的行尾。
+    ;; 取**节点区间覆盖到它之前**的最后一行，光标放在那一行的行尾；二分，不全文扫。
     (unless found-line
-      (loop for i below (length (layout-lines layout))
-            for line = (aref (layout-lines layout) i)
-            when (<= (line-box-node-first line) node-index)
-              do (setf found-line line
-                       found-x (box-width line))))
+      (let ((line (%line-starting-at-or-before layout node-index)))
+        (when line
+          (setf found-line line
+                found-x (box-width line)))))
     (when found-line
       (values found-x
               (line-box-y found-line)

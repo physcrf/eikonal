@@ -27,3 +27,18 @@
     (is (not (null object-box)))
     (is (= 1 (nth-value 0 (layout-position-at
                           layout (+ (box-x object-box) 1) 1))))))
+
+(test annotation-attributes-invalidate-layout
+  (let* ((document (eikonal.document:make-text-document "hello"))
+         (annotation (eikonal.document:make-annotation
+                      (eikonal.document:make-document-position 0 0)
+                      (eikonal.document:make-document-position 0 2)
+                      (list :ink :red))))
+    (eikonal.document:document-add-annotation document annotation)
+    (let* ((first (typeset-document document (make-fixed-metrics) :width 200))
+           (version (layout-version first)))
+      ;; 只改属性、不动位置：缓存键必须含属性，否则会一直复用旧样式/旧度量。
+      (setf (eikonal.document:annotation-attributes annotation) (list :ink :blue))
+      (let ((second (typeset-document document (make-fixed-metrics) :width 200)))
+        (is (not (eq first second)))
+        (is (> (layout-version second) version))))))
