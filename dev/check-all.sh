@@ -97,6 +97,9 @@ if [ "$full" = 1 ]; then
             printf '%s\n' "$out" | grep -E '@@@ 失败|@@@ 出错' | tail -n 10 >&2 || true
             echo "--- $name failed (exit $code); last 30 lines ---" >&2
             printf '%s\n' "$out" | tail -n 30 >&2
+            # 完整输出留在 dev/audits/_failure-<name>.log（*.log 已 gitignore）。
+            printf '%s\n' "$out" > "$eikonal/dev/audits/_failure-$name.log"
+            echo "--- full output: dev/audits/_failure-$name.log" >&2
             audit_failures="$audit_failures $name(exit)"
         elif printf '%s\n' "$out" | grep -qE \
                 '@@@ 失败 |@@@ 出错|失败数 = [1-9]|@@@ FAILED|@@@ [A-Z][A-Z-]*-FAIL'; then
