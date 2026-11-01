@@ -280,9 +280,12 @@
                             :if-does-not-exist :create)
     (write-string "not-a-real-png" out))
   (check "image 包注册 Markdown 图片 resolver"
-         (typep (funcall eikonal.markdown:*markdown-image-resolver*
-                         (namestring path) "alt")
-                'eikonal.image:image-object))
+         (let ((resolver (eikonal.document:inline-resolver :image)))
+           (and resolver
+                (typep (funcall resolver
+                                (list :url (namestring path) :alt "alt")
+                                nil)
+                       'eikonal.image:image-object))))
   (ignore-errors (delete-file path)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)

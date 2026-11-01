@@ -21,6 +21,5 @@
    #:markdown-document-mark-block-edited
    #:make-markdown-document
    #:mark-markdown-block-edited
-   #:*markdown-math-resolver*
-   #:*markdown-image-resolver*
-   #:*link-node-maker*))
+   #:*inline-resolver-context*
+   #:current-inline-resolver-context))

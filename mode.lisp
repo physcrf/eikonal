@@ -336,3 +336,20 @@ without reparsing or refreshing their decorations."
                                                        :command-table markdown-table) ()
   "用户入口：切换当前行的任务复选框。"
   (com-markdown-toggle-task))
+
+;;; ---------------------------------------------------------------------------
+;;; 生命周期：撤掉加载时挂的两个 hook
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 两个 hook 都是在**文件加载阶段**挂的（见本文件开头与 before-save-hook 那段），
+;;; 所以包退役时必须自己摘掉：MARKDOWN-MODE-HOOK 由清单的 :hooks + 加载前快照负责，
+;;; 而 BEFORE-SAVE-HOOK 是全局 hook、不归这个包独占 —— 用通用 retire 会误删别的包/用户
+;;; 后加的函数，这里精确地只删这两个。
+(eikonal.api:register-package-lifecycle
+ "markdown"
+ :teardown (lambda (descriptor)
+             (declare (ignore descriptor))
+             (ignore-errors (eikonal.api:remove-hook 'markdown-mode-hook
+                                                     #'markdown-mode-enter))
+             (ignore-errors (eikonal.api:remove-hook 'before-save-hook
+                                                     #'markdown-before-save))))

@@ -5,132 +5,74 @@
 ;;;; 聊天调用时用 let 绑定它们。
 (cl:in-package #:eikonal.markdown)
 
-(defvar *markdown-math-resolver* nil
-  "If non-NIL, called with a `$...$` expression; return an object to render as an
-inline object, or NIL to keep the expression as text.")
+(defvar *inline-resolver-context* nil
+  "Dynamic context for inline resolvers: an INLINE-RESOLVER-CONTEXT or NIL.
 
-(defvar *markdown-image-resolver* nil
-  "If non-NIL, called with (URL ALT) for Markdown images; return an object to
-render as an inline object, or NIL to keep the alt text.")
+Chat binds it while projecting a message, so a relative image path resolves
+against the message's directory.  Direct callers get a fresh empty context.")
 
-(defvar *link-node-maker* nil
-  "If non-NIL, a function of (LABEL URL) that returns the document node for a
-Markdown link, or NIL to fall back.
-
-eikonal.link installs its MAKE-LINK-NODE here when it is loaded (see
-INSTALL-CHAT-LINK-NODE-MAKER there).  Without the package a link is a text run
-with a :LINK attribute, which is still a link to the renderer -- just not a
-link-object.  The package is optional, so chat must never require it.")
-
-(defun external-resolver (package-name symbol-name)
-  "A resolver installed by chat/image/math at runtime, or NIL."
-  (let* ((package (find-package package-name))
-         (symbol (and package (find-symbol symbol-name package))))
-    (and symbol (boundp symbol) (symbol-value symbol))))
-
-(defun markdown-local-image-resolver (url alt)
-  "把本地文件路径的 `![]()` 变成 eikonal.image 的图片对象；其他情况给 NIL。
-
-只认**存在的本地路径**：http(s)/data: 之类留给装了解析器的上层（聊天）。
-eikonal.image 是可选包：没装就返回 NIL，图片仍是 alt 文本。
-"
-  (let* ((package (find-package "EIKONAL.IMAGE"))
-         (maker (and package (find-symbol "MAKE-IMAGE" package))))
-    (when (and maker (fboundp maker)
-               url (plusp (length url))
-               (not (and (>= (length url) 5)
-                         (string-equal (subseq url 0 5) "http:")))
-               (not (and (>= (length url) 6)
-                         (string-equal (subseq url 0 6) "https:")))
-               (ignore-errors (probe-file url)))
-      ;; I5 第 2 步：本地图片默认**异步解码**（大图不卡排版）；老版本 image 没有
-      ;; :ASYNC 关键字时回落到同步构造。
-      (or (ignore-errors (funcall maker url :alt alt :async t))
-          (ignore-errors (funcall maker url :alt alt))))))
-
-(defun markdown-image-resolver ()
-  (or *markdown-image-resolver*
-      (external-resolver "EIKONAL.CHAT" "*MARKDOWN-IMAGE-RESOLVER*")
-      #'markdown-local-image-resolver))
-
-(defun markdown-math-resolver ()
-  (or *markdown-math-resolver*
-      (external-resolver "EIKONAL.CHAT" "*MARKDOWN-MATH-RESOLVER*")))
-
-(defun link-node-maker ()
-  "The function used to turn a Markdown link run into a node, or NIL.
-
-Priority: our *LINK-NODE-MAKER*, chat's provider, then EIKONAL.LINK:MAKE-LINK-NODE."
-  (or *link-node-maker*
-      (external-resolver "EIKONAL.CHAT" "*LINK-NODE-MAKER*")
-      (let* ((package (find-package "EIKONAL.LINK"))
-             (symbol (and package (find-symbol "MAKE-LINK-NODE" package))))
-        (and symbol (fboundp symbol) symbol))))
-
-;; Chat/image/math may have installed their resolvers before this package loaded.
-(let ((value (external-resolver "EIKONAL.CHAT" "*MARKDOWN-IMAGE-RESOLVER*")))
-  (when value (setf *markdown-image-resolver* value)))
-(let ((value (external-resolver "EIKONAL.CHAT" "*MARKDOWN-MATH-RESOLVER*")))
-  (when value (setf *markdown-math-resolver* value)))
-(let ((value (external-resolver "EIKONAL.CHAT" "*LINK-NODE-MAKER*")))
-  (when value (setf *link-node-maker* value)))
-
-(defun make-markdown-link-node (label url &key heading-level)
-  "LABEL pointing at URL as a document node.
-
-Prefers the registered maker (a link-object node from eikonal.link); without it
-the link stays a text run carrying :LINK, so plain chat still shows links."
-  (let ((maker (link-node-maker)))
-    (or (and maker (funcall maker label url))
-        (eikonal.document:make-text-run
-         label
-         :attributes (append (list :link url)
-                             (when heading-level
-                               (list :heading-level heading-level)))))))
+(defun current-inline-resolver-context ()
+  "The active resolver context, or a fresh empty one."
+  (or *inline-resolver-context*
+      (eikonal.document:make-inline-resolver-context)))
 
 (defun markdown-run-nodes (runs &key bold heading-level)
-  "把 Markdown 的 run 表变成 text-run 节点；:BOLD / :ITALIC / :CODE 落成节点属性。
+  "把 Markdown 的 run 表变成节点；图片/公式/链接交给已注册的 resolver。
 
-document 层不认识 CLIM，所以这里只写属性；GUI 的 NODE-TEXT-STYLE 再把它们翻成
-CLIM 的 family/face（见 RENDERER.LISP）。"
-  (mapcar (lambda (run)
-            (let ((image (getf run :image))
-                  (math (getf run :math))
-                  (object (cond
-                            ((getf run :image)
-                             (let ((resolver (markdown-image-resolver)))
-                               (and resolver
-                                    (funcall resolver
-                                             (getf run :image)
-                                             (getf run :text)))))
-                            ((getf run :math)
-                             (let ((resolver (markdown-math-resolver)))
-                               (and resolver
-                                    (funcall resolver (getf run :math))))))))
-              (cond
-                (object
-                 (eikonal.document:make-inline-object object))
-                ((and (getf run :link)
-                      (not (or (getf run :bold) (getf run :italic)
-                               (getf run :code) (getf run :strikethrough)
-                               (getf run :image))))
-                 (make-markdown-link-node (getf run :text) (getf run :link)
-                                      :heading-level heading-level))
-                (t
-                 (eikonal.document:make-text-run
-                  (getf run :text)
-                  :attributes (append (when (or bold (getf run :bold)) '(:bold t))
-                                      (when heading-level
-                                        (list :heading-level heading-level))
-                                      (when (getf run :italic) '(:italic t))
-                                      (when (getf run :code) '(:code t))
-                                      (when (getf run :strikethrough)
-                                        '(:strikethrough t))
-                                      (when image
-                                        (list :image image))
-                                      (when (getf run :link)
-                                        (list :link (getf run :link)))))))))
-          runs))
+:bold / :italic / :code 等仍落成节点属性；resolver 只负责把语法 payload 变成对象。
+没有 resolver 时退回纯文本/alt/label。"
+  (let ((context (current-inline-resolver-context)))
+    (mapcar (lambda (run)
+              (let* ((image (getf run :image))
+                     (math (getf run :math))
+                     (link (getf run :link))
+                     (plain-link-p
+                       (and link
+                            (not (or (getf run :bold) (getf run :italic)
+                                     (getf run :code) (getf run :strikethrough)
+                                     image))))
+                     (object
+                       (cond
+                         (image
+                          (eikonal.document:call-inline-resolver
+                           :image (list :url image :alt (getf run :text))
+                           context))
+                         (math
+                          (eikonal.document:call-inline-resolver
+                           :math math context))
+                         (plain-link-p
+                          (eikonal.document:call-inline-resolver
+                           :link (list :label (getf run :text)
+                                       :url link)
+                           context)))))
+                (cond
+                  (object
+                   (eikonal.document:make-inline-object
+                    object
+                    :attributes (when heading-level
+                                  (list :heading-level heading-level))))
+                  (plain-link-p
+                   (eikonal.document:make-text-run
+                    (getf run :text)
+                    :attributes (append (list :link link)
+                                        (when heading-level
+                                          (list :heading-level heading-level)))))
+                  (t
+                   (eikonal.document:make-text-run
+                    (getf run :text)
+                    :attributes (append (when (or bold (getf run :bold))
+                                          '(:bold t))
+                                        (when heading-level
+                                          (list :heading-level heading-level))
+                                        (when (getf run :italic) '(:italic t))
+                                        (when (getf run :code) '(:code t))
+                                        (when (getf run :strikethrough)
+                                          '(:strikethrough t))
+                                        (when image
+                                          (list :image image))
+                                        (when link
+                                          (list :link link))))))))
+            runs)))
 
 (defun markdown-indent-prefix (block)
   (let ((indent (min (or (getf block :indent) 0) 16)))
@@ -205,8 +147,8 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                           line :attributes '(:code t))))))
     (:math-block
      (let* ((expression (getf block :text))
-            (resolver (markdown-math-resolver))
-            (object (and resolver (funcall resolver expression))))
+            (object (eikonal.document:call-inline-resolver
+                     :math expression (current-inline-resolver-context))))
        (markdown-line-nodes
         (if object
             (list (eikonal.document:make-inline-object object))

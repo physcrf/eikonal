@@ -14,6 +14,7 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 | 文件 | 作用 |
 | --- | --- |
 | `packages.lisp` | 定义 `eikonal.markdown` 包与导出 |
+| `faces.lisp` | Markdown face 默认值（加载时 `defface`） |
 | `markdown.lisp` | Markdown 块/行内解析与序列化 |
 | `markdown-nodes.lisp` | 块 → document 节点、`markdown-document`、`:markdown` codec |
 | `view.lisp` | 行分类与行 text style |
@@ -56,7 +57,10 @@ image/math 系统。
   `markdown-table-cycle-alignment`
 - 钩子：`markdown-mode-hook`
 - 包级 `:requires`：空；rich-text 是 **ASDF 系统依赖**
-- `:api-version`：4
+- face：`markdown-*` 由本包 `faces.lisp` 在加载时 `defface`，主题仍可覆盖
+- resolver：图片/公式/链接通过 `eikonal.document:register-inline-resolver` 注册；
+  本包只产出语法 payload，不依赖 math/image/link 包
+- `:api-version`：11
 
 聊天通过运行时 provider 使用本包：
 

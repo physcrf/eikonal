@@ -8,6 +8,7 @@
   :depends-on ("eikonal.api" "eikonal.rich-text")
   :serial t
   :components ((:file "packages")
+               (:file "faces")
                (:file "markdown")
                (:file "markdown-nodes")
                (:file "view")

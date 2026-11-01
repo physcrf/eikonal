@@ -1,6 +1,6 @@
 (:name "markdown"
- :version "0.2.0"
- :api-version 4
+ :version "0.2.1"
+ :api-version 11
  :kind :runtime
  :summary "Markdown major mode for eikonal"
  :description "Markdown 主模式：标题、引用、列表、围栏、表格结构编辑与链接"
