@@ -1,8 +1,8 @@
-;;; 审计：主编辑区 ↔ document surface 的桥（roadmap Phase F 的第一步）。
+;;; 审计：主编辑区的 document surface。
 ;;;
-;;; 完整切换（所有窗格/命令都改走 document surface）尚未完成；这里验证已经落地的
-;;; 那一步：txt/md 缓冲区的光标、选区、滚动能迁进 buffer backend 的 document session，
-;;; 在 surface 里编辑后能回到主编辑区的 point，line view 仍是默认逃生口。
+;;; T8d 之后主窗格从开窗起就是 surface（没有 text-pane + 视图层）。这里验证：
+;;; txt/md 缓冲区的光标、选区、滚动能在 buffer backend 的 session 里往返，surface 里
+;;; 编辑后能回到缓冲区的 point，line view（只读 session）仍是逃生口。
 ;;;
 ;;;   sbcl --non-interactive --load check-main-surface.lisp
 (cl:in-package #:cl-user)

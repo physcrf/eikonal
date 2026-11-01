@@ -57,6 +57,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
+2026-11-01 审查后修复：`make check`、`make audit`（83 个、0 失败）、`make packages`、
+`make workspace`、`make archive` 全过。`check-platform-query` 100 → 104 项（tree document
+与 buffer 的脏状态两态都断言），`check-chat-surface` 30 项、`check-chat-input` 12 项、
+`check-chat-frame-cleanup` 8 项。
 2026-10-31 发布复核（0.1.9）：`make release-check`（check → audit 82 → packages →
 workspace → archive）exit 0；`PACKAGE-WORKSPACE-OK`/`AUTO-LOAD-OK`、`WORKSPACE-OK`、
 `PACKAGE-ARCHIVE-OK` 全过；版本与标签 `v0.1.9` 已推送。
@@ -226,9 +230,9 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 审计脚本数量以 `ls dev/audits/check-*.lisp` 为准；`--full` 跑全部可自动化审计
-  （约 82 个；3 个跨仓审计由 `make packages` 调用，2 个纯打印诊断手动跑），
-  已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
+- 审计脚本数量以 `ls dev/audits/check-*` 为准；`--full` 跑全部可自动化审计
+  （83 个 = 82 个 `.lisp` + 1 个 `.sh`；3 个跨仓审计由 `make packages` 调用，
+  2 个纯打印诊断手动跑），已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
   （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑）；零断言的

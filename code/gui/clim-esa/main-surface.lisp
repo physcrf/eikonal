@@ -1,10 +1,8 @@
-;;; 主编辑区 → document surface 的桥：Phase F 的第一步。
+;;; 主编辑区的 document surface（T8d 之后从开窗起就是它）。
 ;;;
-;;; 完整的主编辑区切换（把 text-pane 换成 document-surface-pane、所有命令改走
-;;; session）还没做；这里先提供可验证的一步：把**当前缓冲区**的 view state
-;;; （光标、选区、滚动）迁进一个 buffer backend 的 document session，在 document
-;;; surface 窗口里继续编辑，返回时把光标放回主编辑区的 point。line view 仍是默认，
-;;; 也是逃生口。
+;;; 文件里是 surface 与缓冲区的桥：把缓冲区的 view state（光标、选区、滚动）迁进
+;;; buffer backend 的 document session，在 surface 里编辑，返回时把光标放回缓冲区的
+;;; point。line view 是同一块 surface 的只读 session（Esc / C-x C-v），是逃生口。
 (cl:in-package #:eikonal.editor.base)
 
 (defun document-main-mode-p (mode)
@@ -153,9 +151,9 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 ;;; 主编辑区临时切换（C-x C-v）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 不是替换整个主 frame：只把**当前窗格**的 text-pane 换成 document-surface-pane，
-;;; 命令表临时切到 main-document-surface-table，Esc / C-c C-r 换回 line view。
-;;; 这样 line view 始终是逃生口；搜索、IME、分窗仍走旧路，完整切换留给后续。
+;;; C-x C-v 只换**当前窗格**的 session：可编辑 session ↔ 只读 line view（同一块
+;;; document-surface-pane）。命令表临时切到 main-document-surface-table，Esc / C-c C-r
+;;; 换回 line view；line view 始终是逃生口。
 
 (eikonal.clim:define-command-table main-document-surface-table
   :inherit-from (document-editor))
@@ -228,7 +226,7 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
         (and (typep window 'document-surface-pane) window))))
 
 (defun main-surface-put-session (frame session &key caret scroll)
-  "把主窗格换成 SESSION；窗格还不存在（仍是 text-pane）时先换出 surface。"
+  "把主窗格换成 SESSION；窗格还不存在时先造一块 surface（只有早期/异常布局会走到）。"
   (let ((pane (main-surface-current-pane frame)))
     (cond
       (pane
@@ -264,6 +262,10 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
         session))))
 
 (defun open-main-document-surface (&optional (frame eikonal.clim:*application-frame*))
+  "打开/回到 FRAME 主编辑区的 document surface，返回窗格（不是 session）。
+
+line view 记着原 session 时换回它；否则按当前缓冲区的模式建一个可编辑 session。
+T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只是换 session。"
   ;; T8b-2a：line view 是同一块 surface 的只读 session，C-x C-v 就是换回原来的 session。
   (when (and (typep frame 'eikonal)
              (frame-main-surface-line-view-p frame)
@@ -281,7 +283,6 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
         ;; 统一返回**窗格**（调用方/审计都按窗格用；session 走
         ;; DOCUMENT-SURFACE-SESSION 查）。
         (return-from open-main-document-surface pane))))
-  "把 FRAME 当前 text-pane 换成 buffer 的 document surface；返回 surface。"
   (when (frame-main-surface-pane frame)
     (return-from open-main-document-surface (frame-main-surface-pane frame)))
   (let* ((window (editor-window frame))

@@ -173,6 +173,22 @@
 ;;; 文档摘要
 ;;; ---------------------------------------------------------------------------
 
+(defun platform-document-modified-p (document)
+  "DOCUMENT 有没有未保存的改动。
+
+BUFFER 用页面形式跟落盘那份比（`BUFFER-MODIFIED-P`）；tree document（`.eikon` /
+`.eik`）走 `TREE-DOCUMENT-MODIFIED-P` 的落盘快照对比。帮助/聊天这类内存投影没有
+「盘上那份」，一律 NIL。
+
+以前这里只调 `BUFFER-MODIFIED-P`：它只接受 buffer，tree document 进来会报错，又被
+`IGNORE-ERRORS` 吞成 NIL —— `editor-document` 工具于是对 `.eikon` 页面永远报「未保存
+NIL」，哪怕刚改过。"
+  (cond ((typep document 'base:standard-buffer)
+         (not (null (ignore-errors (base:buffer-modified-p document)))))
+        ((typep document 'base:tree-document)
+         (not (null (ignore-errors (base:tree-document-modified-p document)))))
+        (t nil)))
+
 (defun platform-document-summary (document &key (full nil) (limit 200))
   "DOCUMENT 的摘要：节点数、按 kind 的计数、对象数、脏标记。
 
@@ -204,7 +220,7 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
             :objects objects
             :kinds (loop for kind being the hash-keys of counts using (hash-value n)
                          collect (cons kind n))
-            :modified (not (null (ignore-errors (base:buffer-modified-p document))))
+            :modified (platform-document-modified-p document)
             :full (not (null full))
             :truncated (and full (> count limit))
             :node-list (nreverse nodes)))))

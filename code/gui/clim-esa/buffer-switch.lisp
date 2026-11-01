@@ -41,21 +41,19 @@ document surface 窗格的正文在 session 里；buffer backend 时 session 的
 (defmethod frame:present-buffer ((frame eikonal))
   "当前**正在编辑的**缓冲区：当前窗格上显示的那个。
 
-ESCLADOS 的默认方法（frame-mixin.lisp）是 `(FIRST (BUFFERS FRAME))` —— 也就是
-(BASE:VIEWS FRAME) 里**第一个视图**的缓冲区，和「窗格上正在显示哪个」没有关系。
-而切缓冲区只换窗格上的视图，**不动 BASE:VIEWS 的顺序**（SHOW-BUFFER 复用该缓冲区已有的
-隐藏视图，而 ATTACH-VIEW 对已经在表里的视图不再 PUSH，见 gui.lisp）：于是默认方法永远
-返回同一个缓冲区，画面上就是「切到别的缓冲区，模式行里的名字也不动」。这条 bug 是顶部
-标签栏还在时实测出来的（当时的 probe-tab-click.lisp）：一路切过去，窗格从 *scratch* →
-iso-a → iso-b → four → …，而模式行一直是 *scratch*。
+ESCLADOS 的默认方法（frame-mixin.lisp）是 `(FIRST (BUFFERS FRAME))`，和「窗格上正在
+显示哪个」没有关系。T8d 之前切缓冲区只换窗格上的视图，而那张 view 表的顺序不动，于是
+默认方法永远返回同一个缓冲区，画面上就是「切到别的缓冲区，模式行里的名字也不动」。
+这条 bug 是顶部标签栏还在时实测出来的（当时的 probe-tab-click.lisp）：一路切过去，
+窗格从 *scratch* → iso-a → iso-b → four → …，而模式行一直是 *scratch*。
 
 改成按当前窗格来答，几处就都对了：模式行的名字（DISPLAY-INFO）、关缓冲区关的是哪个
 （COM-CLOSE-BUFFER）、切下一个从哪儿数起（COM-NEXT-BUFFER）、以及 M-X Set mode 作用到
 哪个缓冲区（COM-SET-MODE）。
 
 当前窗格用 PRESENT-WINDOW —— M-X 的窗口命令（SPLIT-WINDOW / DELETE-OTHER-WINDOWS）
-用的也是它，所以三处指的是同一个窗格。布局早期窗格可能还不存在（那时 PRESENT-WINDOW
-是 NIL，或者窗格上还没挂视图），就退回默认方法的第一个缓冲区。"
+用的也是它，所以三处指的是同一个窗格。布局早期窗格可能还没建好（那时 PRESENT-WINDOW
+是 NIL），就退回默认方法的第一个缓冲区。"
   (or (let ((pane (frame:present-window frame)))
         (and pane (buffer-of-pane pane)))
       (first (frame:buffers frame))))
@@ -147,22 +145,20 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
 
 (defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil)
                               &key (refresh t))
-  "让 PANE（默认当前窗格）显示 BUFFER，也就是切到这个缓冲区。
+  "让 PANE（默认 EDITOR-WINDOW）显示 BUFFER，也就是切到这个缓冲区。
 
-ATTACH-VIEW 会把新 view 登记进 (BASE:VIEWS FRAME)，所以「挂过窗格的缓冲区」就是
-「能出现在 frame:buffers 里的缓冲区」。每个缓冲区自己的光标和文本在缓冲区里（不由
-view 保存），view 只是显示状态，所以这里可以给它换 view。
+主编辑区是一块 document surface（T8d），所以切缓冲区就是给这块窗格换 session：
+只读缓冲区（帮助/包列表/dired）用只读 session，其余用可编辑 session。光标/选区在
+session 的 view-state 里，正文仍在缓冲区；不再有 per-buffer 的 view 对象。
 
-**优先复用**那个缓冲区自己的、现在没挂在窗格上的 view（HIDDEN-VIEW-OF）：这样
-「一个缓冲区一个 view」才成立，frame:buffers 的顺序也才稳定（每次新建再推到最前面的话，
-切一次缓冲区那个缓冲区就跳到最前面）。没有可复用的才新建。
+已经在 line view 且正显示 BUFFER 时留在 line view（用户明确要求看源码，不因为一次
+SHOW 又切回 surface）。其他 document 窗格先回 line view 再换 session。
 
-注意**不要**动别的窗格的 view：一个缓冲区可以在多个窗格里各有一个 view（窗口分区就是
-这样）。以前这里会先把该缓冲区的 view 全摘掉，多窗格时等于把另一个窗格正在显示的那个
-view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里摘掉）。"
+「最近用过的另一块」（`C-x b` 空输入的默认值）由 NOTE-BUFFER-SHOWN 记，
+FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
   ;; **用 EDITOR-WINDOW 而不是 PRESENT-WINDOW**：字交给聊天输入框时，后者指的是输入框
   ;; （见 GUI.LISP），照着它切缓冲区就把编辑器那块缓冲区塞进面板底下那个框里了。
-  ;; 再退一步用第一块活着的 text-pane：布局早期 present-window 可能是 NIL。
+  ;; 布局早期 PRESENT-WINDOW 可能是 NIL，EDITOR-WINDOW 是更稳的入口。
   (let ((pane (or pane (editor-window frame))))
     (when (null pane)
       (return-from show-buffer nil))
@@ -188,7 +184,7 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
             (refresh-chat-panel frame))
           (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
           (return-from show-buffer buffer))))
-    ;; 其他 surface（document 窗口等）还是先回 line view：视图路径只认 text-pane。
+    ;; 其他 surface（document 窗口等）先回 line view：那层只读 session 是逃生口。
     (when (typep pane 'document-surface-pane)
       (return-main-document-surface frame :keep-auto t)
       (setf pane (editor-window frame))
@@ -220,16 +216,13 @@ view 拆了——那个窗格随即变白（而且它还被从 frame:windows 里
                               &key (refresh-replacement t))
   "关掉 BUFFER；关的是当前那个就切到剩下的第一个。
 
-**一个缓冲区可以不止一个 view**：窗口分区（C-M-3 / C-M-2）会给同一块缓冲区在两个窗格里
-各造一个 view（见 SPLIT-WINDOW）。原来只 FIND 第一个来摘，另一个还挂在 `BASE:VIEWS` 里
-撑着这个缓冲区，于是「关缓冲区」点了没反应（缓冲区还在），而那个 view 的窗格也没人管。这里把它们
-都摘掉，每个曾经显示它的窗格再各自换显示别的缓冲区 —— 不换的话窗格会停在一块已经不在
-`BASE:VIEWS` 里的缓冲区上：既不是可切换的缓冲区，也编辑不到。
+缓冲区表来自 FRAME-BUFFER-ORDER（T8d 之后没有视图层）。每个正在显示 BUFFER 的
+document surface 窗格都换成剩下的第一个缓冲区；不换的话窗格会停在一块已经被摘掉的
+缓冲区上，既切不到也编辑不到。
 
-**聊天输入框那个 view 不算「别的可切换缓冲区」**：它也在 `BASE:VIEWS` 里（挂面板时 ATTACH-VIEW
-推进去的），可 `FRAME:BUFFERS` 把它滤掉了。判「这是不是最后一个可切换缓冲区」时若把它算作
-remaining，最后一个真缓冲区就会被关掉（实测：关完之后缓冲区表空了）；它也不能当替换目标。
-所以判据只用能当缓冲区的 view，但改 `BASE:VIEWS` 时仍保留它。"
+**聊天输入框那块不算「可切换缓冲区」**：它在 FRAME:BUFFERS 里被滤掉，也不能当替换
+目标；判「是不是最后一个可切换缓冲区」时把它算作 remaining，最后一个真缓冲区就会被
+关掉（实测：关完之后缓冲区表空了）。"
   (when (eq buffer (frame-chat-input-buffer frame))
     (mini:display-message "那块是聊天输入框，不是普通缓冲区。")
     (return-from close-buffer nil))

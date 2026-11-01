@@ -168,7 +168,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
    "主聊天面板里显示只读聊天 document 的 surface 窗格。
 
 它和独立聊天 document 窗口共用 document 投影；P5.1B/1C 之后它是主聊天面板的
-唯一转录视图。旧的自绘窗格只作为首次会话出现前的占位。"))
+唯一转录视图，没有会话时显示空白占位（旧自绘窗格已删除）。"))
 
 (defmethod eikonal.clim:compose-space ((pane chat-transcript-surface-pane)
                                        &key width height)
@@ -286,28 +286,22 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                (eikonal.base:session-view-state session))
               (eikonal.document:document-end-position document))))
     pane))
-(defparameter *chat-transcript-surface-enabled* t
-  "主聊天面板是否自动切到只读 document surface。
-
-0.1.0 的 surface 版会把旧窗格留在 scroller 的 viewport 里再叠一块 surface：
-旧窗格停在会话开头，看起来就是左上角一个小窗口、和正文重叠；surface 也不跟底。
-修好之前先默认关掉，回到旧的自绘窗格（会跟 viewport 尺寸、跟底、折叠）。
-显式调用 ENABLE-CHAT-TRANSCRIPT-SURFACE 仍可打开，审计不受影响。")
-
 (defun maybe-enable-chat-transcript-surface (frame)
-  "主聊天面板有会话时把 surface 接上并标记 active；没有 scroller 时什么都不做。"
-  (when *chat-transcript-surface-enabled*
-    (when (and (typep frame 'eikonal)
-               (frame-chat-session frame)
-               (frame-chat-buffer-scroller frame))
-      (unless (frame-chat-transcript-surface-active-p frame)
-        (enable-chat-transcript-surface frame)))))
+  "主聊天面板有会话时把 surface 接上并标记 active；没有 scroller 时什么都不做。
+
+旧的自绘转录窗格在 T8c-3③ 已经删除，surface 是唯一视图，所以这里没有「关掉开关就
+退回旧窗格」的分支：不接 session 的结果只是空白，不再是降级路径。"
+  (when (and (typep frame 'eikonal)
+             (frame-chat-session frame)
+             (frame-chat-buffer-scroller frame))
+    (unless (frame-chat-transcript-surface-active-p frame)
+      (enable-chat-transcript-surface frame))))
 
 (defun chat-surface-scroll-by (frame delta)
   "把聊天 surface 滚动 DELTA 像素（正 = 往新消息方向），返回是否滚动过。
 
-没有 surface/session 时什么也不做（旧窗格还在的窗口走旧路径）。用户入口
-`chat-transcript-buffer-scroll-up/down` 用它，替代原来只认旧窗格的滚动命令。"
+没有 surface/session 时什么也不做。用户入口 `chat-transcript-buffer-scroll-up/down`
+用它；旧自绘窗格已删除，不再有第二条滚动路径。"
   (let ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame))))
     (when (and pane (document-surface-session pane))
       (setf (chat-transcript-surface-follow-p pane) nil)
@@ -365,7 +359,7 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
   "把主聊天转录区切到只读 document surface；已是 surface 就只刷新。
 
 P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊天面板的唯一转录视图。
-旧窗格仍作为首次会话出现前的占位，但一旦有 session 就被替换，不再切回。"
+没有会话时这里是空白占位，有会话就接上只读 session。"
   (let ((scroller (frame-chat-buffer-scroller frame)))
     (unless scroller
       (return-from enable-chat-transcript-surface nil))
@@ -403,9 +397,9 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
 (defun make-chat-rack (frame)
   "把聊天面板搭出来：缓冲区窗格在上、状态行与输入框在下，竖着摞在一个 rack 里。
 
-输入框那个缓冲区在这里造、模式在这里设、视图在这里挂。挂上的视图会被 ATTACH-VIEW
-推给 `(BASE:VIEWS FRAME)`，而那张表就是「标签表」—— 所以 FRAME:BUFFERS 与 FRAME:WINDOWS
-都要把输入框滤掉（见 GUI.LISP），否则面板底下那块会变成一个标签页。
+输入框那个缓冲区在这里造、模式在这里设，输入框本身是一块独立的 document surface
+（有自己的 session）。它不是 frame 的编辑窗格，所以 FRAME:BUFFERS 与 FRAME:WINDOWS
+都要把它滤掉（见 GUI.LISP），否则面板底下那块会变成一个标签页。
 "
   (let* ((status (eikonal.clim:make-pane 'chat-status-pane))
          (input (make-chat-input-pane))
@@ -710,9 +704,8 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
   "在留白的内沿画一圈圆角边框，再画卡片底下三道很淡的阴影线。
 
 **边框不能画在输入窗格上**（2026-10-19 从 `CHAT-INPUT-PANE` 挪回来）：输入框每打一个字，
-视图就把改到的那一行整行宽清掉再重画（见 view/fundamental/view.lisp 的
-REPLAY-OUTPUT-RECORD，B 步 `MEDIUM-CLEAR-AREA` 的框是 `LEFT..RIGHT` 一整行宽），画在输入
-窗格里的边框于是被一条一条吃掉 —— 用户 2026-10-19 报「输入框有字时上边界不见了」就是
+它所在的行会整行宽重画/清除（surface 的增量重绘也按行区域清），画在输入窗格里的边框
+于是被一条一条吃掉 —— 用户 2026-10-19 报「输入框有字时上边界不见了」就是
 第一行被清掉那一条。画在 composer 的留白环上则不在输入窗格的可见区里，行级清除碰不到。
 
 2026-10-18 曾把边框挪进输入窗格，因为 scroller 子窗格盖住了画在外层的上沿与四角。现在

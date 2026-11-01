@@ -34,8 +34,9 @@
   (sleep 0.5)
   (unwind-protect
        (progn
-         (check "聊天 surface 默认开"
-                (eql t eikonal.editor.base::*chat-transcript-surface-enabled*))
+         (check "聊天 surface 窗格默认已创建"
+                (typep (eikonal.editor.base::frame-chat-transcript-surface-pane frame)
+                       'eikonal.editor.base::chat-transcript-surface-pane))
          (let ((eikonal.clim:*application-frame* frame))
            (eikonal.editor.base::set-chat-visible frame t)
            (setf (eikonal.editor.base::frame-chat-session frame) session)

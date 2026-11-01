@@ -1,17 +1,15 @@
-;;; 窗口分区：在 frame 的布局里手工摆放/重排各文本窗格分组，并实现按行/列方向
+;;; 窗口分区：在 frame 的布局里手工摆放/重排各编辑窗格分组，并实现按行/列方向
 ;;; 分窗（split-window）、关窗、只留一个等命令。
 (cl:in-package #:eikonal.editor.base)
 
-;;; 窗口分区：一个 frame 里放多块文本窗格。
+;;; 窗口分区：一个 frame 里放多块编辑窗格。
 ;;;
 ;;; 布局里那层 rack（`FRAME-SPLIT-RACK`，装着各「分组」）是**可变**的：这个文件里的命令
 ;;; 往它里面加/减孩子。分区用的是「嵌套」——把当前窗格换成一个装着「它 + 新窗格」的
 ;;; rack，所以左右分和上下分可以任意组合（Emacs 的 C-x 2 / C-x 3 就是这样长出来的）。
 ;;;
-;;; 一个「分组」= 分界 + 窗格自己的左 gutter + 装着窗格的 scroller（见 MAKE-WINDOW）。
-;;; 每块窗格有自己的 gutter 和自己的 view（同一个缓冲区可以有多个 view，各自记住自己
-;;; 的显示状态）。窗格挂上 view 之后 frame:windows 就会把它算进去——那个方法是遍历
-;;; (BASE:VIEWS FRAME) 里每个 view 的 window 槽，而 ATTACH-VIEW 会设上它。
+;;; 每块窗格都是 document surface（T8d 起没有视图层）：同一块缓冲区可以开在多块窗格里，
+;;; 各自的 session/view-state 记光标、选区和滚动。frame:windows 按 frame 的窗格表回答。
 ;;;
 ;;; **一个不变量：换掉一个孩子时要保住它在父里的位置**（REPLACE-CHILD）。父是
 ;;; frame 的 `VERTICALLY` 时，孩子顺序就是各块的 y ✗ —— 顺序错了整块文本区会跑到

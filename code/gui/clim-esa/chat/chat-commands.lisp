@@ -102,7 +102,10 @@ message, so finished messages do not keep the session alive.
                 (list text role kind tool rendered))
           rendered))))
 (defvar *chat-transcript-snapshots* (make-hash-table :test #'eq :weakness :key)
-  "frame → (HEADER . ENTRIES) 的上一份镜像，ENTRIES 是 (MESSAGE . TEXT) 列表。")
+  "转录缓冲区 → (HEADER . ENTRIES) 的上一份镜像，ENTRIES 是 (MESSAGE . TEXT) 列表。
+
+键是**缓冲区**（手动快照 `*chat-transcript*`），不是 frame；关窗清理也按缓冲区摘
+（见 CHAT-FORGET-FRAME）。")
 
 (defvar *chat-transcript-follow* (make-hash-table :test #'eq :weakness :key)
   "frame → 真 表示「跟随」开着：面板每次整段重放，也把 *CHAT-TRANSCRIPT* 缓冲区原地刷新
@@ -613,8 +616,8 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
              '((#\c :control) (#\e :control)))
 
 ;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
-;;; 当前窗格走，GUI 那边不用为输入框判任何开关（见 MAKE-VIEW-FOR-BUFFER 与
-;;; fundamental 的 COMMAND-TABLE）。
+;;; 当前窗格的 session/焦点走，GUI 那边不用为输入框判任何开关（见 GUI 的
+;;; FIND-APPLICABLE-COMMAND-TABLE 与 PRESENT-WINDOW）。
 (base:define-mode chat-input-mode
     (:description "Chat input"
      :command-table 'chat-input-table))

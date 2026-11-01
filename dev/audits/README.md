@@ -1,7 +1,7 @@
-> 2026-10-31。共 87 个 `check-*.lisp`；`--full` 跑 82 个，
-> `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由
-> `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 只做人工诊断，
-> 不进门禁。数字会随开发变化，权威列表用 `ls check-*.lisp`。
+> 2026-11-01。共 87 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑 83 个
+> （82 个 `.lisp` + 1 个 `.sh`），`check-package-workspace`、`check-eikon-cross`、
+> `check-auto-load` 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump`
+> 只做人工诊断，不进门禁。数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
 > `*.log` 是本地运行产物，已 gitignore。`check-formula-*` / `check-image-object` /
 > `check-markdown*` / `check-math-*` 已迁到各自包仓库，核心副本已删除；
@@ -17,14 +17,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 跑 82 个（除 3 个跨仓审计、2 个人工诊断）
+../../dev/check-all.sh --full       # 跑 83 个（82 个 .lisp + 1 个 .sh；除 3 个跨仓审计、2 个人工诊断）
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（87 个脚本）
+## 审计索引（88 个脚本）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -105,6 +105,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-platform-write` | 宿主运行时受限写（compile/eval/load-system） |
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
 | `check-runtime-registry` | 运行时注册表 |
+| `check-runtime-recovery.sh` | 破坏性演练：毒化一次性 image → 新进程恢复（E4a） |
 | `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |
 | `check-text-mode` | `.txt`/`.text`/无后缀回落、纯文本能力与 codec、对象/块拒绝、打开-编辑-保存 round-trip、只读 |
 | `check-theme` | face 注册表、主题叠加/停用、继承、变量、用户覆盖、窗格底色、聊天卡/浮层/顶栏、只读 document session 主题列表 |

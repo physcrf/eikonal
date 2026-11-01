@@ -724,29 +724,38 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
              ;; 又只剩一条「上次被打断」（见 CHAT-ABORT-TURN）。
              (handler-case
                  (progn
-                   (eikonal.clim.sys:make-process
-                    (lambda ()
-                      (setf (eikonal.chat:chat-session-turn-thread session)
-                            (bordeaux-threads:current-thread))
-                      (unwind-protect
-                           ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
-                           ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
-                           ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
-                           ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
-                           (eikonal.chat:chat-finish-turn session prompt
-                                                  :context context :label label
-                                                  :on-message
-                                                  (lambda (message)
-                                                    (note-chat-message-live
-                                                     frame message)))
-                        (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
-                          (remhash session *chat-session-frames*))
-                        (setf (eikonal.chat:chat-session-turn-thread session) nil)
-                        ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
-                        ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
-                        ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
-                        (queue-chat-refresh frame)))
-                    :name "eikonal chat turn")
+                   (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+                     (setf (eikonal.chat:chat-session-turn-thread session)
+                           (eikonal.clim.sys:make-process
+                            (lambda ()
+                              ;; 先拿登记锁再写：父线程在创建线程时也持这把锁并先写好
+                              ;; TURN-THREAD，子线程会在这里等一拍，不会抢在登记之前开跑。
+                              (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+                                (setf (eikonal.chat:chat-session-turn-thread session)
+                                      (bordeaux-threads:current-thread)))
+                              (unwind-protect
+                                   ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
+                                   ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
+                                   ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
+                                   ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
+                                   (eikonal.chat:chat-finish-turn session prompt
+                                                          :context context :label label
+                                                          :on-message
+                                                          (lambda (message)
+                                                            (note-chat-message-live
+                                                             frame message)))
+                                (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+                                  (remhash session *chat-session-frames*)
+                                  ;; 只清自己：上一回合的收尾不能把下一回合的线程清成 NIL。
+                                  (when (eq (eikonal.chat:chat-session-turn-thread session)
+                                            (bordeaux-threads:current-thread))
+                                    (setf (eikonal.chat:chat-session-turn-thread session)
+                                          nil)))
+                                ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
+                                ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
+                                ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
+                                (queue-chat-refresh frame)))
+                            :name "eikonal chat turn")))
                    t)
                (error (condition)
                  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)

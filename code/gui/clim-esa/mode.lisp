@@ -1,12 +1,8 @@
-;;; 切模式：把缓冲区换到另一个模式，并把显示它的窗格都换成新模式给的视图。
+;;; 切模式：把缓冲区换到另一个模式，并让显示它的 surface 按新模式重建 session。
 ;;;
-;;; 模式本身（名字、变量、命令表、视图工厂）在 EIKONAL.BASE（code/base/mode.lisp），
-;;; 「显示一个缓冲区该用哪个视图」在 EIKONAL.EDITOR.BASE 的 base/mode.lisp
-;;; （MAKE-VIEW-FOR-BUFFER）。这里是有副作用的那一步：已经挂着的视图要换掉，那要动
-;;; 窗格和 frame 的视图表。
-;;;
-;;; **命令表不用另外动**：视图的 COMMAND-TABLE 方法现读缓冲区的模式（见
-;;; view/fundamental/view.lisp），缓冲区一换模式，下一次按键查的就是新的那张表。
+;;; 模式本身（名字、变量、命令表）在 EIKONAL.BASE（code/base/mode.lisp）。T8d 之后
+;;; 没有「视图工厂」这一层：模式变化只影响 surface 的 session（见 SET-BUFFER-MODE
+;;; 末尾），下一次按键按 session 的模式查命令表。
 (cl:in-package #:eikonal.editor.base)
 
 ;; T8d-3：视图替换层已删除（渲染器在 T8d-2 删掉）。模式变化只影响 surface 的 session，
@@ -16,9 +12,9 @@
                         &optional (frame eikonal.clim:*application-frame*))
   "把 BUFFER 换到 MODE，返回 MODE。
 
-每个显示着 BUFFER 的窗格都会换成按 MODE 建的新视图（同一个缓冲区在分区里可以有好几个
-窗格，都得换）。缓冲区自己的编辑器变量不受影响——模式给的是默认值，用户设过的值仍然
-压过它（见 BASE:EDITOR-VARIABLE）。
+每个显示着 BUFFER 的 surface 窗格都会按 MODE 重建 session（同一个缓冲区在分区里可以
+有好几个窗格，都得换）。缓冲区自己的编辑器变量不受影响——模式给的是默认值，用户设过
+的值仍然压过它（见 BASE:EDITOR-VARIABLE）。
 
 状态的时序：旧模式先 `MODE-LEAVE`，再跑 `MODE-LEAVE-HOOK`，最后丢状态；新模式
 `MODE-ENTER` 建好状态之后再跑 `MODE-HOOK`，于是钩子看得见 `MODE-ENTER` 装的东西。

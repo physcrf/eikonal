@@ -101,6 +101,33 @@
   (check "document-summary 的 kinds 非空"
          (getf summary :kinds)))
 
+;;; 脏标记不能只看 buffer：tree document（.eikon/.eik）没有 cluffer 正文，
+;;; BUFFER-MODIFIED-P 会报错并被 IGNORE-ERRORS 吞成 NIL。用最小 tree document
+;;; 验「干净 / 改过」两态，别再让「dirty state」工具字段静默常假。
+(let* ((format (eikonal.base::%make-document-format
+                :name "probe" :types '("probe")
+                :form-function #'eikonal.document:document-plain-text))
+       (document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "abc"))
+                  :format format)))
+  (eikonal.base:tree-document-note-saved document)
+  (check "tree document 刚载入时不脏"
+         (null (getf (eikonal.api:platform-document-summary document) :modified)))
+  (eikonal.document:document-insert
+   document (eikonal.document:document-end-position document)
+   (list (eikonal.document:make-text-run "d")))
+  (check "tree document 改过之后是脏的"
+         (getf (eikonal.api:platform-document-summary document) :modified)))
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "abc")
+  (eikonal.base:note-buffer-saved buffer)
+  (check "buffer document 存盘后不脏"
+         (null (getf (eikonal.api:platform-document-summary buffer) :modified)))
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "d")
+  (check "buffer document 改过之后是脏的"
+         (getf (eikonal.api:platform-document-summary buffer) :modified)))
+
 (let* ((document (eikonal.document:make-text-document "abc"))
        (node (eikonal.api:platform-node-at document 0 0)))
   (check "node-at 返回 kind"

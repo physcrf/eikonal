@@ -126,13 +126,14 @@ block、结构命令；打开含对象的文件时给显式诊断，不静默降
 ```lisp
 (defgeneric mode-document-capabilities (mode))       ; 关键字列表
 (defgeneric mode-document-editable-p (mode))
-(defgeneric mode-document-surface-class (mode))      ; 默认沿用 :view-class
 (defgeneric mode-parse-document (mode source &key path))
 (defgeneric mode-serialize-document (mode document &key path))
 (defgeneric mode-allows-operation-p (mode operation &key node))
 ```
 
-默认方法：能力 `(:text.edit :selection :copy)`、可编辑、surface 取 `mode-view-class`。
+默认方法：能力 `(:text.edit :selection :copy)`、可编辑。surface 统一由 document surface
+承担——T8d 删掉了 `:view-class` / `mode-document-surface-class` 这层约定，模式不再选
+surface 类。
 
 ### 4.4 Session API
 

@@ -4,6 +4,49 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 注释与文档跟上 T8d（去掉 view 层残留）
+
+- `show-buffer` / `close-buffer` / `frame:windows` / `frame:buffers` / `set-buffer-mode` /
+  `theme-refresh-view` / `make-chat-rack` 的 docstring 与注释还在描述已删除的
+  `ATTACH-VIEW` / `BASE:VIEWS` / `HIDDEN-VIEW-OF` / `MAKE-VIEW-FOR-BUFFER`；改成
+  session/surface 的说法。
+- `main-surface.lisp` 文件头与 `open-main-document-surface` 的 docstring 改成 T8d 后的
+  现状；后者原先有一个游离字符串（docstring 位置错位，函数实际没有 docstring）。
+- `roadmap.md` 不再把 `mode-document-surface-class` / `:view-class` 写成当前 API；
+  `status.md`、`dev/audits/README.md` 的审计数改为 83（82 `.lisp` + 1 `.sh`），
+  `chat.md` 的对话区改成 surface-only。
+- `manifest.lisp` 的 API 版本说明补到 v10。
+- 完整 `make check`、`make audit` 83/83、`make packages`、`make workspace`、
+  `make archive` 全过。
+
+## 2026-11-01 — 回合线程登记先于子线程开跑
+
+- 父线程持 `*CHAT-REGISTRY-LOCK*` 创建回合线程并先写好 `CHAT-SESSION-TURN-THREAD`；
+  子线程第一步也要拿同一把锁，因此不会抢在登记之前开跑或收尾，`SHUTDOWN-CHAT` 不再
+  可能读到 NIL 而漏 `join`。
+- 收尾只在槽里仍是**自己**时清空，避免上一回合的线程把下一回合的登记清掉。
+- `check-chat-input` 12 项全过。
+
+## 2026-11-01 — 聊天关窗清理按正确的表键；删掉过时的 surface 开关
+
+- `*CHAT-TRANSCRIPT-SNAPSHOTS*` 按转录缓冲区索引，但 `CHAT-FORGET-FRAME` 以前拿
+  input buffer 和 frame 去 `remhash`，两个键都不存在，清理是空操作。现在按
+  `FRAME-BUFFER-ORDER` + 输入框缓冲区逐块摘，并去掉重复的空循环。
+- 删除 `*CHAT-TRANSCRIPT-SURFACE-ENABLED*`：旧自绘窗格已随 T8c-3③ 删除，这个开关
+  置 NIL 只会让转录区空白，不是降级路径；`MAYBE-ENABLE` / `ENABLE` / 滚动命令的
+  docstring 与 `documentation/chat.md` 同步。
+- `check-chat-surface` 改为断言 surface 窗格默认已创建（30 项全过）。
+
+## 2026-11-01 — editor-document 对 `.eikon` 报告真实脏状态
+
+- `platform-document-summary` 的 `:modified` 以前只调 `BUFFER-MODIFIED-P`；它只接受
+  buffer，tree document（`.eikon` / `.eik`）会报错并被 `IGNORE-ERRORS` 吞成 NIL，
+  `editor-document` 工具因此对页面永远报「未保存 NIL」。
+- 新增 `PLATFORM-DOCUMENT-MODIFIED-P`：buffer 走页面对比，tree document 走
+  `TREE-DOCUMENT-MODIFIED-P` 的落盘快照，帮助/聊天投影给 NIL。
+- `check-platform-query` 增加 tree document 干净/改过、buffer 存盘后/改过四条断言
+  （100 → 104 项），完整 `make audit` 83/83。
+
 ## 2026-11-01 — CLIM 字符宽度缓存加上限
 
 - `*CLIM-CHAR-WIDTH-CACHE*` 按 `(text-style . char)` 累积；多字号/多语言长会话会持续

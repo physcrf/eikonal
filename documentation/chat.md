@@ -32,20 +32,16 @@
 
 ## 3. 对话区
 
-- **主聊天面板当前用 `CHAT-TRANSCRIPT-BUFFER-PANE`**（自绘富文本转录）。旧的独立消息
-  面板与分页富文本视图都已删除。
-- **document surface 桥已存在但默认关闭**：`CHAT-TRANSCRIPT-SURFACE-PANE`（继承
-  `document-surface-pane`）把同一份聊天 document 画成只读 surface。自动切换默认 NIL
-  （`*chat-transcript-surface-enabled*`）：0.1.0 的 surface 版会与旧窗格在 viewport 里
-  重叠、尺寸随内容增长且不跟底；修好前用自绘窗格。显式调用
-  `ENABLE-CHAT-TRANSCRIPT-SURFACE` 仍可打开，`show-chat-document` 打开的独立窗口也用
-  document 投影。
+- **主聊天面板只有 `CHAT-TRANSCRIPT-SURFACE-PANE`**（只读 document surface）。旧的自绘
+  转录窗格 `CHAT-TRANSCRIPT-BUFFER-PANE` 在 T8c-3③ 已删除，没有「关掉 surface 退回旧
+  窗格」的开关；没有会话时这里是空白占位。
+- surface 把同一份聊天 document 画成只读视图：消息按 `message-node` 摊平投影，
+  `:MESSAGE` 属性反查消息归属；`MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE` 在有会话时接上
+  只读 session。
 - **显示模型只有一个**：消息是 `message-node`，会话投影成 `simple-document`
-  （`CHAT-SESSION-DOCUMENT`）；自绘窗格复用同一套富文本/折叠外观，surface 与
-  `show-chat-document` 直接读 document。
-- **自绘窗格的跟底开关**：`CHAT-TRANSCRIPT-DOCUMENT-FOLLOW-P`。发消息、追加新内容（带
-  `:FOLLOW T` 的刷新）、状态行那个 `↓` 都会把它重新置上；滚轮往上翻、方向键把光标挪出
-  可视区才停。surface 的滚动在 session 的 view-state 里，跟底随 T5 一起接。
+  （`CHAT-SESSION-DOCUMENT`）；`show-chat-document` 打开的独立窗口也读同一份 document。
+- **跟底**：`CHAT-TRANSCRIPT-SURFACE-FOLLOW-P`。发消息、追加新内容、状态行那个 `↓`
+  都会把它重新置上；滚轮往上翻、光标挪出可视区才停。滚动量在 session 的 view-state 里。
 - **底边只画整行**：可见行按「页区下沿」筛，跨过下边距的行不画，整段内容再裁在页区
   里。所以下边距永远是白的，不会出现半行文字或卡片边框的「顶上一点」（用户
   2026-10-26 报的「末行下面一条很细的残线」）。
@@ -54,8 +50,8 @@
   分隔线/代码卡/表格；用户消息右侧淡蓝气泡 + `HH:MM`；报错红、折叠灰。
 - `M-x show-chat-document` 把当前会话开成独立的 document 窗口；它和主面板共享会话
   与选择状态。
-- 缓冲区 `*chat-transcript-pane*` 只是文本来源；光标/选区/折叠是窗格视图状态，
-  不是 cluffer 光标。
+- 缓冲区 `*chat-transcript*`（`C-c C-f` 的手动快照）只是纯文本镜像；光标/选区/折叠在
+  surface 的 session/view-state 里，不是 cluffer 光标。
 
 ### 3.1 光标 / 选区 / 折叠
 

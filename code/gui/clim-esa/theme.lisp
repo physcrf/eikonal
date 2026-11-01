@@ -14,17 +14,13 @@
     (error () 1.0)))
 
 (defun theme-refresh-view (pane)
-  "让 PANE 上挂的视图忘掉旧的字体/布局。
+  "让 PANE 忘掉按旧 face 量出来的版面缓存。
 
-主题改了 face，但布局缓存只按内容和装饰算键（见 FUNDAMENTAL-VIEW 的
-COMPUTE-LINE-LAYOUT-KEY）；不主动丢缓存的话，换主题后行高/字宽仍是旧的。INVALIDATE-LAYOUT
-在 FUNDAMENTAL-VIEW 系统里，编辑器核心不依赖它，所以按运行时符号找。
-DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存，face 变了 revision
-不动，这里也显式丢掉它的缓存。"
+DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存；face 变了 revision 不动，
+这里显式丢掉它的布局缓存（行高/字宽/字体都跟 face 走）。"
   (when (typep pane 'document-surface-pane)
     (ignore-errors (invalidate-document-surface-layout pane)))
-  ;; T8d-2：旧渲染器（fundamental view）已经删除，不再有它的行缓存要丢。文本窗格上一旦
-  ;; 还挂着 eikonal.clim.view（残留胶水），它已经没有 INVALIDATE-LAYOUT 可调。
+  ;; T8d-2 之后没有 fundamental view / eikonal.clim.view 这一层，窗格只剩 document surface。
   nil)
 
 (defvar *theme-applied-background* nil

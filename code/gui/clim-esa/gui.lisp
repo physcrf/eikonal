@@ -744,16 +744,12 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
         (t (editor-window frame))))
 
 (defmethod frame:windows ((frame eikonal))
-  ;; (BASE:VIEWS FRAME) 装的是语法 view（ADOPT-FRAME 就是 push 它的），而
-  ;; BASE:WINDOW 只对 eikonal 的 clim-view 有方法：直接调会在语法 view 上抛
-  ;; NO-APPLICABLE-METHOD，于是「走命令」这条路上的重画整个挂掉（点标签、开新
-  ;; 缓冲区都要走它）。没有窗口的 view 跳过就是。
+  ;; T8d 之后没有语法 view 表：主窗格 + 分区出来的额外 surface 窗格就是全部。
   ;;
-  ;; **输入框那块窗格要排掉**：它是块文本窗格、也确实挂着视图，但它是面板的一部分，
-  ;; 不是一块编辑窗口 —— 留在里面的话 C-M-1 / C-M-2 会去关它、分它。
+  ;; **输入框那块窗格要排掉**：它是面板的一部分，不是一块编辑窗口 —— 留在里面的话
+  ;; C-M-1 / C-M-2 会去关它、分它。
   (remove-duplicates
    (append
-    ;; 主窗格现在没有视图（surface），光靠 view 表会把它漏掉。
     (let ((main (frame-main-surface-pane frame)))
       (if main (list main) '()))
     (frame-main-surface-extra-panes frame))
@@ -763,8 +759,7 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   ;; :FROM-END T 保留**第一次**出现，标签顺序因此是稳定的——默认保留最后一次，
   ;; 于是每切一次缓冲区，那个标签就跳到最前面（浏览器不这样）。
   ;;
-  ;; **输入框那块要排掉**：它是面板的一部分（挂视图时 ATTACH-VIEW 会把它推进
-  ;; BASE:VIEWS，而那张表就是标签表），不是标签页、没有对象、也不该被存盘。
+  ;; **输入框那块要排掉**：它是面板的一部分，不是标签页、没有对象、也不该被存盘。
   (remove-duplicates
    (remove-if (lambda (buffer)
                 (eq buffer (frame-chat-input-buffer frame)))
@@ -966,15 +961,15 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
           (base:seal-undo-group buffer))))))
 
 (defmethod frame:find-applicable-command-table ((frame eikonal))
-  ;; 按键查哪张表，由**当前窗格上那个视图**说了算，而视图是照缓冲区的模式给的
-  ;; （见 MAKE-VIEW-FOR-BUFFER；表在 fundamental 的 COMMAND-TABLE 里解出来）。
-  ;; 于是「人待在聊天输入框里就查聊天那张表」这件事不用在这里判 —— 输入框那块缓冲区
-  ;; 带 CHAT-INPUT-MODE，而当前窗格换到输入框时这一问自然就换了答案（见 PRESENT-WINDOW）。
+  ;; 按键查哪张表，由**当前窗格的 session/模式与焦点**决定（T8d 之后没有视图层）：
+  ;; 主编辑区按 session 的 mode command-table 查，聊天输入框那块 session 带
+  ;; CHAT-INPUT-MODE。于是「人待在聊天输入框里就查聊天那张表」不用在这里判 ——
+  ;; 当前窗格换到输入框时 PRESENT-WINDOW 自然换了答案（见 PRESENT-WINDOW）。
   ;; 这条方法**每轮命令循环都会被调一次**（esclados 顶层把
   ;; `(command-table frame:applicable-command-table)` 写在循环体里）。
   ;;
-  ;; **输出面板是例外**：它不是文本窗格、没有视图，也不改 PRESENT-WINDOW（那里仍
-  ;; 指向输入框/编辑区，frame:present-buffer 与光标可见性照旧），所以焦点在面板上时
+  ;; **输出面板是例外**：它不接管 PRESENT-WINDOW（那里仍指向输入框/编辑区，
+  ;; frame:present-buffer 与光标可见性照旧），所以焦点在面板上时
   ;; 直接查它自己的那张表。表在 CHAT.LISP 里定义（比本文件后加载），因此按名字找，
   ;; 找不到就落回原来的答案 —— 启动早期那一轮不能因为表还没建就报错。
   (let ((session (frame-completion-session frame)))
