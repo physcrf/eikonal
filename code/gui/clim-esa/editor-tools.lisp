@@ -28,6 +28,14 @@
   (result nil)
   (error nil))
 
+(defstruct (pending-editor-read
+             (:constructor %make-pending-editor-read (thunk)))
+  thunk
+  (lock (eikonal.clim.sys:make-lock "eikonal editor read") :read-only t)
+  (done-p nil)
+  (result nil)
+  (error nil))
+
 (defun %text-position (text offset)
   "Return (VALUES LINE COLUMN) of character OFFSET in TEXT.
 
@@ -343,6 +351,61 @@ rather than queued (same reasoning as EDITOR-REPLACE-TEXT-IN-FRAME)."
     (let ((error (pending-editor-edit-error pending)))
       (when error (error error))
       (pending-editor-edit-result pending))))
+
+(defun wait-for-editor-read (pending)
+  "Wait up to five seconds for PENDING; answer its result or signal its error."
+  (loop repeat 100
+        until (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+                (pending-editor-read-done-p pending))
+        do (sleep 0.05))
+  (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+    (unless (pending-editor-read-done-p pending)
+      (error "编辑器在五秒内没有完成这次读取。"))
+    (let ((error (pending-editor-read-error pending)))
+      (when error (error error))
+      (pending-editor-read-result pending))))
+
+(defun editor-call-on-frame (frame thunk)
+  "Run THUNK on FRAME's thread and return its value.
+
+The chat backend calls the editor bridge from the turn/tool thread; `frame:buffers`
+and Cluffer reads must stay on the frame thread.  When already on that thread (or
+before the frame has a process) call THUNK directly; otherwise hand it to the
+command loop and wait.
+"
+  (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+    (error "没有可用的编辑器窗口。"))
+  (let ((process (ignore-errors (eikonal.clim::frame-process frame))))
+    (if (or (null process)
+            (eq process (bordeaux-threads:current-thread)))
+        (funcall thunk)
+        (progn
+          (when (frame-editor-read frame)
+            (error "另一条编辑器读取还没完成，稍后再试。"))
+          (let ((pending (%make-pending-editor-read thunk)))
+            (setf (frame-editor-read frame) pending)
+            (unwind-protect
+                 (progn
+                   (eikonal.clim:execute-frame-command
+                    frame '(com-editor-bridge-read))
+                   (wait-for-editor-read pending))
+              (setf (frame-editor-read frame) nil)))))))
+
+(eikonal.editor.base:define-internal-command (com-editor-bridge-read
+                                               :name "Run a pending editor read"
+                                               :command-table global-table) ()
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pending (and (typep frame 'eikonal) (frame-editor-read frame))))
+    (when pending
+      (handler-case
+          (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+            (setf (pending-editor-read-result pending)
+                  (funcall (pending-editor-read-thunk pending))))
+        (error (condition)
+          (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+            (setf (pending-editor-read-error pending) condition))))
+      (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+        (setf (pending-editor-read-done-p pending) t)))))
 
 (defun editor-replace-text-in-frame (designator old new)
   "Ask the frame thread to replace OLD with NEW in DESIGNATOR's buffer.
