@@ -7,9 +7,12 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim.raster-image" :silent t))
+
+(defvar *glyph-pixels* '())
 
 (defun dump-glyph (string text-style label)
   (let ((image (eikonal.clim.raster-image:with-output-to-rgba-pattern
@@ -17,7 +20,8 @@
                  (eikonal.clim:draw-text* stream string 2 32 :text-style text-style))))
     (let ((arr (climi::pattern-array image))
           (w (climi::pattern-width image))
-          (h (climi::pattern-height image)))
+          (h (climi::pattern-height image))
+          (pixels 0))
       (format t "~&@@@ ===== ~a  (~ax~a) =====" label w h)
       (dotimes (y h)
         (let ((line (make-string w :initial-element #\space)))
@@ -27,8 +31,10 @@
                          (< (ldb (byte 8 16) v) 128)      ; r
                          (< (ldb (byte 8 8) v) 128)       ; g
                          (< (ldb (byte 8 0) v) 128))      ; b
+                (incf pixels)
                 (setf (char line x) #\#))))
-          (format t "~&@@@ |~a|" line))))))
+          (format t "~&@@@ |~a|" line)))
+      (push (cons label pixels) *glyph-pixels*))))
 
 (dump-glyph "M" (eikonal.clim:make-text-style :fix :roman 26) "fix 26 的 M")
 (dump-glyph "中" (eikonal.clim:make-text-style :fix :roman 26) "fix 26 的中")
@@ -53,7 +59,14 @@
       (handler-case (dump-glyph "中" text-style (format nil "~a 26 的中" family))
         (error (c) (format t "~&@@@ 字体族 ~s 渲染失败: ~a~%" family (type-of c)))))))
 
+(check "每个被 dump 的字形都至少画出一个像素"
+       (and *glyph-pixels*
+            (every (lambda (entry) (plusp (cdr entry))) *glyph-pixels*))
+       (format nil "~s" *glyph-pixels*))
+
 (format t "~&@@@ DONE~%")
 (finish-output)
-;; 这条审计只有打印、没有断言；显式成功退出，满足审计契约。
-(uiop:quit 0)
+(report-audit :label "字形 dump")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ GLYPH-DUMP-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ GLYPH-DUMP-FAILED~%") (uiop:quit 1)))
