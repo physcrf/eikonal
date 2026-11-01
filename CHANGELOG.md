@@ -4,6 +4,42 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 0.2.1 发布：撤销归属、tree 注解、保存权限、线程交接、插件生命周期
+
+- 核心与九个包（markdown/math/image/link/smex/eikon/pdf/ebib/latex）的 `:version`
+  统一为 **0.2.1**；内置主题与 typesetting 同步。运行时 API 仍是 **11**。
+  发布说明见 [documentation/releases/0.2.1.md](documentation/releases/0.2.1.md)。
+- 撤销：`undo-amalgamating-command-p` 认全三个打字命令（line view / document
+  surface / 聊天输入框），连续打字重新合并成一个条目；会话撤销归属改记在
+  `document-transaction-owner` 上，不再有每 session 的本地栈 —— 一条命令里多次
+  `session-edit`（如 `M-r` 全部替换）不会再让后续 `C-_` 卡死。
+- tree backend 的 run 内编辑（直接改 `session-edit`）会按 run 内偏移平移注解，不再
+  把覆盖该 run 的 `:PRESENTATION` span 折叠掉；与 buffer backend 行为一致。
+- `document-object-details` 对**文档里真正的对象**（`FORMULA`）生效，`:formula-path`
+  不再永远为空；platform 节点摘要先问节点、再问对象。
+- 原子保存保留原文件权限位（`0600` 不再变 `0644`），并通过 `truename` 更新符号链接
+  指向的文件而不是替换链接本身；缓冲区与 tree document 共用
+  `call-with-atomic-output-file`。
+- 平台查询：`:buffer` / `:selection` / `:node-at-point` / `:document` 等帧局部 op
+  在聊天桥里走 `editor-call-on-frame`，不再由回合线程直接读 Cluffer/document。
+- 聊天：`chat-begin-turn` 落盘失败不再把会话卡在 `:RUNNING`；会话落盘的目录创建
+  进入 handler-case。工具结果行跨拍保留工具名；消息耗时进入渲染缓存键。
+- 插件生命周期：hook 快照改在 ASDF 加载**之前**取；没有快照时不再
+  `clear-hook`（不误删用户 hook）；`unload-package` 即使没加载成功也调 teardown；
+  eikon 的 teardown 撤 `:embedded-document`；markdown 精确摘掉自己挂的
+  `before-save-hook`。清单 API 版本：math/image/link/markdown/pdf → 11。
+- `document-node-capability` 不再硬编码 `:link` / `:image`：kind → 能力由插件在
+  `register-document-object-kind … :capability` 时登记。
+- PDF 围栏：没有页面文件时 root 回退到 cwd（不再 fail-open）；core 保留 page/dpi
+  前置校验。
+- 审计：新增 `check-session-undo`、`check-tree-annotations`；扩展
+  `check-package-runtime`（hook 生命周期、失败加载、formula details）、
+  `check-file-io`（权限/符号链接/原子失败）、`check-chat-store`（落盘失败）、
+  `check-chat-harness`（两把锁）、`check-chat-input`（多行光标）、
+  `check-chat-stream`（跨拍工具名）、`check-chat-render-cache`（耗时键）、
+  `check-platform-page`（root 回退）、`check-extension-neutrality`（源码扫描、
+  provider 错误文案、kind→能力登记）。
+
 ## 2026-11-01 — 插件扩展协议（阶段 0–5）：kind 自注册、API v11、face 归位、provider、resolver、legacy 表
 
 - core 不再定义 `math-formula-object` / `image-object` marker，也不再内置

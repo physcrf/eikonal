@@ -75,12 +75,20 @@ REGISTER-DOCUMENT-OBJECT-KIND (:LINK belongs to eikonal.link, for example).")
   "Kind -> package name, for kinds a package registered at load time.
 An alist so the same kind registered twice replaces rather than duplicates.")
 
-(defun register-document-object-kind (kind &optional package)
+(defvar *document-object-kind-capabilities* (make-hash-table :test #'eq)
+  "Kind -> document capability keyword, for kinds that are not the generic
+:INLINE.OBJECT.  A plugin whose objects need a narrower mode capability
+(:INLINE.LINK, :INLINE.IMAGE, ...) registers it together with the kind; the core
+no longer hard-codes :LINK / :IMAGE in DOCUMENT-NODE-CAPABILITY.")
+
+(defun register-document-object-kind (kind &optional package &key capability)
   "Register KIND (a keyword) as a document object kind owned by PACKAGE.
 
 Packages call this when they are loaded, so the core does not have to know their
 kind keyword ahead of time.  Registration is data: the class still answers
-DOCUMENT-OBJECT-KIND itself.  Returns KIND.
+DOCUMENT-OBJECT-KIND itself.  CAPABILITY, when given, is the mode capability a
+node of this kind needs (default is the generic :INLINE.OBJECT); the core keeps
+only that mapping, not the plugin's kind keywords.  Returns KIND.
 
 This does not unload with the package's ASDF system (Lisp has no unload); it is
 meant to be called once at load time.  UNREGISTER-DOCUMENT-OBJECT-KIND exists for
@@ -90,6 +98,9 @@ teardown and tests."
     (if entry
         (setf (cdr entry) package)
         (push (cons kind package) *registered-document-object-kinds*)))
+  (if capability
+      (setf (gethash kind *document-object-kind-capabilities*) capability)
+      (remhash kind *document-object-kind-capabilities*))
   kind)
 
 (defun unregister-document-object-kind (kind)
@@ -99,7 +110,13 @@ registered.  Built-in kinds cannot be unregistered."
     (when entry
       (setf *registered-document-object-kinds*
             (remove entry *registered-document-object-kinds* :test #'eq))
+      (remhash kind *document-object-kind-capabilities*)
       t)))
+
+(defun document-object-kind-capability (kind)
+  "The mode capability registered for KIND, or NIL (callers fall back to
+:INLINE.OBJECT)."
+  (and kind (gethash kind *document-object-kind-capabilities*)))
 
 (defun document-object-kind-registered-p (kind)
   "Is KIND one the core names or a package registered?"
@@ -117,8 +134,11 @@ registered.  Built-in kinds cannot be unregistered."
 (defgeneric document-object-kind (object)
   (:documentation
    "The document object kind of OBJECT, or NIL when it is not a document object.
-The core names :PLAIN-TEXT / :RICH-TEXT / :MATH-FORMULA / :IMAGE / :FOREIGN;
-packages add their own (:LINK comes from eikonal.link) with a method here.")
+
+The core itself names only :PLAIN-TEXT / :RICH-TEXT / :FOREIGN (see
+*BUILTIN-DOCUMENT-OBJECT-KINDS*).  Everything else — :MATH-FORMULA, :IMAGE,
+:LINK, ... — is registered by the package that owns the class through
+REGISTER-DOCUMENT-OBJECT-KIND, together with a method here.")
   (:method ((object t)) nil))
 
 (defparameter *rich-text-attributes*

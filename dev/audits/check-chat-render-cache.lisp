@@ -63,6 +63,25 @@ Some **bold** and `code`.
               (string= *summary-first*
                        (eikonal.chat:chat-summary-preview *sentence*)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 消息节点缓存：耗时是回合收尾才填的可变字段，必须让它失效
+;;; ---------------------------------------------------------------------------
+
+(let* ((message (eikonal.chat:make-chat-message :assistant "带耗时的回答"))
+       (first (eikonal.chat:make-message-node message)))
+  (check "耗时未填时缓存命中（同一个节点）"
+         (eq first (eikonal.chat:make-message-node message)))
+  (setf (eikonal.chat:chat-message-duration message) 2.3)
+  (let ((second (eikonal.chat:make-message-node message)))
+    (check "填了耗时之后节点缓存失效（重新造）"
+           (not (eq first second)))
+    (check "角色行里出现耗时"
+           (search "2.3s"
+                   (eikonal.chat::message-node-header-label message))
+           (eikonal.chat::message-node-header-label message))
+    (check "重造之后缓存键跟着新耗时（再次命中同一个新节点）"
+           (eq second (eikonal.chat:make-message-node message)))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)
 (finish-output)

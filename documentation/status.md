@@ -123,7 +123,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
-| 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v4（当前 v5） |
+| 统一 document 模型 | ✅ | Phase 0–5；协议、缓冲区后端、kill-ring fragment、注解与 `.eik`、renderer/Document 窗口、事务/撤销、聊天/帮助 document view、API v4（当前 v11） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 结构命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；tree document 为内容真相，公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退、`.eik` 只读 legacy |
@@ -141,7 +141,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 48 项 |
 | Markdown 结构编辑 | ✅ | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格命令见下一行 |
 | Markdown 表格结构 | ✅ | 插/删行、插/删列、对齐循环；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；缩进/无首尾竖线/转义竖线；`check-markdown-table-structure` 117 项 |
-| 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session/view state/undo 栈）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
+| 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
 | 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 18 项） |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |

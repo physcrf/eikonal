@@ -103,7 +103,14 @@ it and undo/rollback put it back; the document core never looks inside.")
                        :reader document-transaction-annotations-before)
    (annotations-after :initform nil
                       :accessor document-transaction-annotations-after)
-   (committed-p :initform nil :accessor document-transaction-committed-p)))
+   (committed-p :initform nil :accessor document-transaction-committed-p)
+   ;; The document session that produced this transaction's edits, or NIL when it
+   ;; was edited outside a session (a command on a line-view buffer, a script, an
+   ;; audit).  SESSION-UNDO uses it to answer "may this pane undo the top entry?":
+   ;; the per-document stack is shared, and only its owner may walk it back.
+   ;; Consecutive typing is merged by the buffer's commit, which keeps the first
+   ;; transaction as the entry; its owner therefore stays the typing session.
+   (owner :initform nil :accessor document-transaction-owner)))
 
 (defmethod print-object ((transaction document-transaction) stream)
   (print-unreadable-object (transaction stream :type t)
@@ -185,7 +192,7 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
   "Bound by CALL-WITH-DOCUMENT-COMMAND-TRANSACTION: merge this command's edits into
 the previous open document undo entry (consecutive typing).")
 
-(defun call-with-document-transaction-suspended (function)
+(defun call-with-document-transaction-suspended (function &optional document)
   "Run FUNCTION with the current document transaction temporarily suspended.
 
 This is for **derived** documents: a projection (the chat transcript document is
@@ -194,8 +201,15 @@ The projection then opens and commits its own transaction, and the outer
 transaction resumes unchanged afterwards -- the two edit logs never interleave,
 so the reason for the cross-document guard does not apply.
 
-Never use this to edit the document the outer transaction belongs to: those
-edits must stay in that transaction."
+When DOCUMENT is given it must differ from the open transaction's document: this
+function must never be used to edit the document the outer transaction belongs
+to (those edits have to stay in that transaction, or undo grouping breaks).
+Passing it makes the contract checkable instead of comment-only."
+  (when (and document
+             *document-transaction*
+             (eq (document-transaction-document *document-transaction*) document))
+    (error "不能挂起 DOCUMENT 自己的事务：~a 的编辑必须留在外层事务里。"
+           (type-of document)))
   (let ((*document-transaction* nil))
     (funcall function)))
 

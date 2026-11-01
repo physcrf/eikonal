@@ -110,14 +110,102 @@
     (unless (and (>= (length name) 7)
                  (string-equal "eikonal" name :end2 7))
       (error "RUNTIME_COMPILE_REFUSED: 只能加载 eikonal* 系统，~s 不合法" name))
-    (asdf:load-system name)
+    ;; 装到一半炸了，image 一样已经不是源码那一代了——照样记一代，别让代际数说谎。
+    (handler-case (asdf:load-system name)
+      (error (condition)
+        (platform-note-image-load :system (format nil "~a（失败）" name))
+        (error condition)))
     (list :system name
           :version (ignore-errors
-                     (asdf:component-version (asdf:find-system name))))))
+                     (asdf:component-version (asdf:find-system name)))
+          :generation (platform-note-image-load :system name))))
+
+;;; ---------------------------------------------------------------------------
+;;; 文件级装载（自举的中间档）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 整系统 load-system 在同一 image 里会因命令重复注册炸（见 platform-self.lisp 文件头与
+;;; dev/audits/check-self-hosting.lisp），而每次小改都重启又太重。这一档只装「顶层全是
+;;; 定义」的源文件：不碰类、不碰命令表、不跑 eval-when；装坏了重启就回到源码那一代。
+;;;
+;;; 判定按**顶层算子**做，不按文件名或声明：文件里只要有一条 (set-key ...) 或
+;;; (defclass ...)，整份拒绝 —— 半装进去比不装更难查。
+;;;
+;;; 读+判+求值是一条流：`in-package` 必须真的作用到后面的读，所以不能先整份读完再判
+;;; （那样后面的符号会 intern 在错的包里）。这里就是一个小号 LOAD。
+
+(defparameter +platform-load-file-operators+
+  '("IN-PACKAGE" "DECLAIM" "DEFUN" "DEFMETHOD" "DEFMACRO" "DEFGENERIC"
+    "DEFPARAMETER" "DEFVAR" "DEFCONSTANT")
+  "文件级装载允许的顶层算子。类/结构/命令表/eval-when 都不在里面：那些必须重启。")
+
+(defun %load-file-check-form (path form)
+  "判一条顶层 FORM 能不能装；不能就报出是哪种算子。"
+  (unless (and (consp form) (symbolp (car form)))
+    (error "RUNTIME_COMPILE_REFUSED: ~a 里有不是形式的顶层内容" path))
+  (let ((operator (symbol-name (car form))))
+    (unless (member operator +platform-load-file-operators+ :test #'string=)
+      (error "RUNTIME_COMPILE_REFUSED: ~a 顶层有 (~a ...)，文件级装载不安全；这类改动要重启"
+             path operator))
+    (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC"
+                             "DEFPARAMETER" "DEFVAR" "DEFCONSTANT")
+                  :test #'string=)
+      (let ((name (second form)))
+        (when (and (symbolp name)
+                   (member (symbol-name name) *platform-write-protected-names*
+                           :test #'string=))
+          (error "RUNTIME_COMPILE_REFUSED: 不能重定义运行时写闸门 ~s" name))))))
+
+(defun platform-lisp-load-file (file)
+  "把一份 eikonal 源文件装进当前 image；调用方必须先过部署闸与审批。
+
+只允许装 eikonal 仓库里的 .lisp 文件，且顶层只能出现 +PLATFORM-LOAD-FILE-OPERATORS+
+里那些算子。返回 (:file :forms :operators :definitions :generation)。"
+  (unless (platform-lisp-write-enabled-p)
+    (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+  (let* ((root (platform-eikonal-root))
+         (path (and (stringp file)
+                    (ignore-errors (uiop:parse-native-namestring file))))
+         (truename (and path (uiop:probe-file* path))))
+    (unless truename
+      (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
+    (unless (and root (uiop:subpathp truename root))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库里的文件，~a 不在 ~a 底下"
+             truename root))
+    (unless (string-equal "lisp" (or (pathname-type truename) ""))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
+    (let ((forms 0)
+          (operators '())
+          (definitions '()))
+      (handler-case
+          (with-open-file (in truename :direction :input :external-format :utf-8)
+            (let ((*read-eval* nil)
+                  (*package* (find-package :cl-user)))
+              (loop for form = (read in nil :eof)
+                    until (eq form :eof)
+                    do (incf forms)
+                       (%load-file-check-form truename form)
+                       (let ((operator (symbol-name (car form))))
+                         (pushnew operator operators :test #'string=)
+                         (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
+                                       :test #'string=)
+                           (push (symbol-name (second form)) definitions)))
+                       ;; 判一条装一条：与 LOAD 一样，IN-PACKAGE 立刻对后面的读生效。
+                       (eval form))))
+        (error (condition)
+          (platform-note-image-load :file (format nil "~a（失败）" (namestring truename)))
+          (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
+                 truename condition)))
+      (list :file (namestring truename)
+            :forms forms
+            :operators (nreverse operators)
+            :definitions (nreverse definitions)
+            :generation (platform-note-image-load :file (namestring truename))))))
 
 (defun platform-write-query (op args)
   (case op
     (:lisp-compile (platform-lisp-compile (getf args :form)))
     (:lisp-eval (platform-lisp-eval (getf args :form)))
     (:lisp-load-system (platform-lisp-load-system (getf args :system)))
+    (:lisp-load-file (platform-lisp-load-file (getf args :file)))
     (otherwise (error "未知的运行时写查询：~s" op))))

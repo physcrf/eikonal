@@ -512,7 +512,22 @@ the full hour before giving up."
   "等答案时多久看一次：看答案、看窗口还在不在、看这一问被没被中止。")
 
 (defparameter +user-question-timeout+ (* 60 60)
-  "等人回答的上限（秒）。到点就拒掉这一问 —— 用户可能只是走开了，但回合不能永远挂着。")
+  "等人回答的缺省上限（秒）。到点就拒掉这一问 —— 用户可能只是走开了，但回合不能永远挂着。")
+
+(defun user-question-timeout ()
+  "这一次等人回答的上限（秒）：EIKONAL_ANSWER_TIMEOUT 可改，缺省/坏值都用 +USER-QUESTION-TIMEOUT+。
+
+设成 0 是「立刻拒绝」——无人值守（比如自举循环里开着窗口看日志）时把等待压到 0，
+回合就不会停在一张没人看的卡片上。审批（approval/request）走的是同一条等待，所以
+这个变量同时管「模型提问」与「工具调用要人批准」两件事。"
+  (let ((value (uiop:getenv "EIKONAL_ANSWER_TIMEOUT")))
+    (if (or (null value) (zerop (length value)))
+        +user-question-timeout+
+        (multiple-value-bind (seconds end)
+            (parse-integer value :junk-allowed t)
+          (if (and seconds (= end (length value)) (>= seconds 0))
+              seconds
+              +user-question-timeout+)))))
 
 (defun answer-user-questions (request &optional session &key abort-p)
   "把 REQUEST 交给 frame 线程去问，在这儿（回合线程）等答案；答不成给 NIL。
@@ -529,7 +544,7 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
       ;; 窗口已经不在了（关掉之后 frame 会 :DISOWNED）：答不了。
       (return-from answer-user-questions nil))
     (let ((pending (%make-pending-question request))
-          (deadline (+ (get-universal-time) +user-question-timeout+))
+          (deadline (+ (get-universal-time) (user-question-timeout)))
           (show nil))
       ;; One frame, one visible question: a second turn's question waits in the
       ;; queue instead of overwriting the first (see %ADVANCE-QUESTION-QUEUE).

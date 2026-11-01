@@ -266,9 +266,12 @@ signalling: chat must keep working when the disk is full or read-only.
                     (format nil ".chats-~d-~d.tmp" (get-universal-time)
                             (random 1000000))
                     (uiop:pathname-directory-pathname path))))
-    (ensure-directories-exist path)
     (handler-case
         (progn
+          ;; 建目录也在 handler-case 里面：权限/磁盘问题以前会从这里抛出去，
+          ;; 调用方（CHAT-BEGIN-TURN）已经把会话置成 :RUNNING，于是一次落盘失败
+          ;; 就把聊天永久卡在「还在跑」。
+          (ensure-directories-exist path)
           (with-open-file (out temporary :direction :output :if-exists :supersede
                                           :if-does-not-exist :create
                                           :external-format :utf-8)

@@ -443,6 +443,8 @@
                 #:platform-lisp-compile
                 #:platform-lisp-eval
                 #:platform-lisp-load-system
+                #:platform-lisp-load-file
+                #:platform-image-generation
                 #:platform-lisp-write-enabled-p
                 #:platform-lisp-build-system
                 #:platform-document-summary)
@@ -641,6 +643,8 @@
    #:platform-lisp-compile
    #:platform-lisp-eval
    #:platform-lisp-load-system
+   #:platform-lisp-load-file
+   #:platform-image-generation
    #:platform-lisp-write-enabled-p
    #:platform-lisp-build-system
    #:platform-document-summary

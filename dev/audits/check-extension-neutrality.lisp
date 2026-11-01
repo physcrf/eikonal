@@ -55,11 +55,55 @@
 
 (check "core-only 没有 :pdf-page 平台 provider"
        (and (null (eikonal.editor.base::find-platform-provider :pdf-page))
-            (handler-case
-                (progn
-                  (eikonal.editor.base::platform-render-page "missing.pdf" 1)
-                  nil)
-              (error () t))))
+            ;; 不能只断言「报错」：那样重新加回一个 (find-package "PDF") 分支也能过。
+            ;; 错误必须是「没有注册 :pdf-page provider」这一条。
+            (let ((condition
+                    (handler-case
+                        (progn
+                          (eikonal.editor.base::platform-render-page "missing.pdf" 1)
+                          nil)
+                      (error (c) c))))
+              (and condition
+                   (search "没有注册 :pdf-page"
+                           (princ-to-string condition))))))
+
+;; 源码扫描：core 里不应该再出现按包名找插件的 FIND-PACKAGE。允许列表只有两处
+;; 已知的兼容/布局耦合（见 documentation/extension-protocol.md §5.2）。
+(flet ((plugin-find-package-line-p (line)
+         (and (search "find-package" line :test #'char-equal)
+              (some (lambda (name)
+                      (search name line :test #'char-equal))
+                    '("EIKONAL.MATH" "EIKONAL.IMAGE" "EIKONAL.LINK"
+                      "EIKONAL.MARKDOWN" "EIKONAL.PDF" "EIKONAL.EIKON"))))
+       (allowed-source-p (path)
+         (some (lambda (suffix)
+                 (search suffix (namestring path) :test #'char-equal))
+               '("typeset-paint.lisp" "document/objects.lisp"))))
+  (let ((hits '()))
+    (dolist (path (directory (merge-pathnames
+                              "../code/**/*.lisp" *load-truename*)))
+      (unless (allowed-source-p path)
+        (loop for line in (uiop:read-file-lines path)
+              for number from 1
+              when (plugin-find-package-line-p line)
+                do (push (format nil "~a:~d" (file-namestring path) number)
+                         hits))))
+    (check "core 源码里没有未登记的插件 FIND-PACKAGE"
+           (null hits)
+           (format nil "~{~a~^, ~}" (reverse hits)))))
+
+;; kind → 能力的映射也归插件：core 不再硬编码 :LINK / :IMAGE。
+(defclass audit-neutral-link () ())
+(defmethod eikonal.document:document-object-kind ((object audit-neutral-link))
+  (declare (ignore object))
+  :link)
+(check "core 没有 :LINK 的能力映射（由插件登记）"
+       (null (eikonal.document:document-object-kind-capability :link)))
+(check "未登记能力的 kind 落到 :INLINE.OBJECT"
+       (eq (eikonal.base:document-node-capability
+            (eikonal.document:make-inline-object
+             (make-instance 'audit-neutral-link)))
+           :inline.object))
 
 ;;; core 的 platform 节点摘要不再出现 math 专用字段；只有对象自己给才有。
 (let* ((document (eikonal.document:make-text-document "abc"))
@@ -110,6 +154,27 @@
        (and (eikonal.theme:find-face :markdown-heading)
             (eikonal.theme:find-face :markdown-strong)
             (eikonal.theme:find-face :markdown-link)))
+(check "markdown 卸载后不再往 before-save-hook 里挂自己的函数"
+       (handler-case
+           (progn
+             (eikonal.package:unload-package "markdown")
+             (not (member (and (fboundp 'eikonal.markdown::markdown-before-save)
+                               (symbol-function 'eikonal.markdown::markdown-before-save))
+                          (eikonal.base:hook-functions 'eikonal.base::before-save-hook)
+                          :test #'eq)))
+         (error () nil)))
+
+;; eikon 的 teardown 以前只撤格式不撤 kind：卸载后 :embedded-document 仍登记着。
+(eikonal.package:enable-package "math")
+(handler-bind ((warning #'muffle-warning))
+  (load-workspace-package "eikon"))
+(check "eikon 加载后 :embedded-document 已登记"
+       (eikonal.document:document-object-kind-registered-p :embedded-document))
+(handler-bind ((warning #'muffle-warning))
+  (eikonal.package:unload-package "eikon"))
+(check "eikon 卸载后 :embedded-document 撤登记"
+       (not (eikonal.document:document-object-kind-registered-p
+             :embedded-document)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

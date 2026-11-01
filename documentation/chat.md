@@ -82,6 +82,14 @@
 按键都在 frame 线程上从标准输入窗格读（`READ-QUESTION-CHOICE`）：`↑`/`↓` 移动、
 空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。
 
+**工具调用的审批走同一块面板。** harness 的 approval 服务在工具被判 `:ask` 时派发
+`approval/request`（`lisp-compile` / `lisp-eval` / `lisp-load-system` / `lisp-load-file`，以及
+`editor-call-command` 的 `revert-buffer`）；eikonal 把它折成同一份问答（「允许执行 X 吗？」
+加「允许一次 / 拒绝」两个选项），所以等待、超时与中止的行为跟模型提问完全一致。界面取消
+按 `:cancelled` 交回，没人可问时交回 `:unavailable`（fail closed）——模型分得清「人拒绝了」
+「被取消」与「没有审批通道」。等待上限用 `EIKONAL_ANSWER_TIMEOUT` 改（秒；`0` 是立刻拒绝，
+缺省 3600）。
+
 ### 3.3 surface 上的光标粒度
 
 主聊天面板是 document surface 时，对话走**摊平投影**（T8c-2）：每条消息的显示行是顶层

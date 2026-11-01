@@ -51,6 +51,7 @@
    #:builtin-document-object-kind-p
    #:document-object-kind-registered-p
    #:document-object-kind-package
+   #:document-object-kind-capability
    #:register-document-object-kind
    #:unregister-document-object-kind
    #:*builtin-document-object-kinds*
@@ -147,6 +148,7 @@
    #:document-transaction-annotations-before
    #:document-transaction-annotations-after
    #:document-transaction-committed-p
+   #:document-transaction-owner
    #:document-transaction-commit
    #:document-transaction-rollback
    #:document-transaction-error

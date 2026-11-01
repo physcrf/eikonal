@@ -397,6 +397,7 @@
    #:document-decoration-presentation-p
    #:document-plain-value-p
    #:write-buffer-to-stream
+   #:call-with-atomic-output-file
    ;; Completion: a provider answers "what can be completed at point", the GUI
    ;; decides how to show it (see COMPLETION.LISP).
    #:completion-position

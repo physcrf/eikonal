@@ -98,10 +98,17 @@
    ;; harness 回合记录里的结果一起判，决定要不要落一条打断说明（见 TURN-END-REASON）。
    (%interrupts :initform (make-hash-table :test #'eq)
                 :reader harness.chat.backend.interrupts)
-   ;; 保护 AGENTS / INTERRUPTS 两张表：按下 C-c C-c 的是命令线程，开 agent、跑回合的是
-   ;; 回合线程，两张表都是两边都会碰的（见 BACKEND-AGENT 一族）。
+   ;; 保护 AGENTS / INTERRUPTS / AGENT-DISPOSERS 三张表：按下 C-c C-c 的是命令线程，
+   ;; 开 agent、跑回合的是回合线程，几张表都是两边都会碰的（见 BACKEND-AGENT 一族）。
+   ;; 这把锁只护哈希表那一下，**绝不跨装树**。
    (%lock :initform (bt:make-lock "eikonal chat harness backend")
           :reader harness.chat.backend.lock)
+   ;; 保护 DEPLOYMENTS 表与装树/拆树（见 ENSURE-HARNESS-DEPLOYMENT）。装树要读配置、
+   ;; 起服务、注册工具，可能好几秒；它**不能**和上面那把锁共用 —— CHAT-BACKEND-STATUS
+   ;; 每 0.25 秒从 frame 线程读 AGENTS 表，共用的话首次发送时整个窗口会卡在装树上，
+   ;; C-c C-c 也进不去。两把锁的获取顺序固定为「deployment 锁 → 表锁」。
+   (%deployment-lock :initform (bt:make-lock "eikonal chat harness deployments")
+                     :reader harness.chat.backend.deployment-lock)
    ;; 模型的可读名字：第一次问 CHAT-BACKEND-MODEL 时从解好的配置里解出来记住（配置在同一个
    ;; 后端上不会变，见 DSH-BACKEND-MODEL-NAME）。
    (%model-name :initform nil :accessor harness.chat.backend.model-name)
@@ -157,9 +164,11 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
 (defun dispose-deployment (deployment)
   "拆掉一份 deployment：先摘 listener/section，再拆树（顺序反过来会在拆过的上下文上摘）。"
   (let ((answerer (getf deployment :answerer))
+        (approval (getf deployment :approval))
         (surface (getf deployment :surface))
         (workflow-tool (getf deployment :workflow-tool)))
     (when answerer (ignore-errors (funcall answerer)))
+    (when approval (ignore-errors (funcall approval)))
     (when surface (ignore-errors (funcall surface)))
     (when workflow-tool (ignore-errors (funcall workflow-tool))))
   (harness.driver.dispose-tree (getf deployment :profile :minimal)
@@ -168,7 +177,7 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
   t)
 
 (defun workspace-has-agent-p (backend workspace)
-  "BACKEND 还有没有活着的 agent 挂在这个工作目录上（调用方持有 BACKEND 的锁）。"
+  "BACKEND 还有没有活着的 agent 挂在这个工作目录上（调用方持有 BACKEND 的表锁）。"
   (loop for session being the hash-keys of (harness.chat.backend.agents backend)
         thereis (equal (chat-workspace session) workspace)))
 
@@ -179,18 +188,20 @@ IDLE 是显式给的（审计用 0 立刻拆；回收线程用配置值）。有
 agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 摘掉之后才可能被回收。
 先摘表再拆树：拆树要花时间，别拿着表锁等它。"
   (let ((dead '()))
-    (bt:with-lock-held ((harness.chat.backend.lock backend))
-      (maphash (lambda (workspace deployment)
-                 (when (and (not (workspace-has-agent-p backend workspace))
-                            ;; 「正在打开」也算在用：CHAT-BACKEND-OPEN 查到树之后还要建
-                            ;; agent，中间那一小段表里还没有 agent，不能在这时拆。
-                            (not (plusp (getf deployment :opening 0)))
-                            (<= (+ (or (getf deployment :last-used) 0) idle)
-                                (get-universal-time)))
-                   (push (cons workspace deployment) dead)))
-               (harness.chat.backend.deployments backend))
-      (dolist (pair dead)
-        (remhash (car pair) (harness.chat.backend.deployments backend))))
+    ;; deployment 锁挡住装树/拆树，表锁护 AGENTS 的读；顺序固定为 deployment → 表锁。
+    (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
+      (bt:with-lock-held ((harness.chat.backend.lock backend))
+        (maphash (lambda (workspace deployment)
+                   (when (and (not (workspace-has-agent-p backend workspace))
+                              ;; 「正在打开」也算在用：CHAT-BACKEND-OPEN 查到树之后还要建
+                              ;; agent，中间那一小段表里还没有 agent，不能在这时拆。
+                              (not (plusp (getf deployment :opening 0)))
+                              (<= (+ (or (getf deployment :last-used) 0) idle)
+                                  (get-universal-time)))
+                     (push (cons workspace deployment) dead)))
+                 (harness.chat.backend.deployments backend))
+        (dolist (pair dead)
+          (remhash (car pair) (harness.chat.backend.deployments backend)))))
     (dolist (pair dead)
       (dispose-deployment (cdr pair)))
     (length dead)))
@@ -723,8 +734,9 @@ eikonal 建 agent 时只传 provider/model（见 CREATE-AGENT），没显式传 
 (defun session-of-agent (backend agent)
   "AGENT 是 BACKEND 哪个会话的（反查 AGENTS 表）；不是它的就给 NIL。
 
-问答请求里只有 agent，而界面要按会话找窗口（见 GUI 的 QUESTIONS.LISP），所以反查一下。"
-  (when agent
+问答请求里只有 agent，而界面要按会话找窗口（见 GUI 的 QUESTIONS.LISP），所以反查一下。
+BACKEND 是 NIL 时直接给 NIL：审批桥的单元测试不建后端也能走这条路。"
+  (when (and backend agent)
     (bt:with-lock-held ((harness.chat.backend.lock backend))
       (maphash (lambda (session candidate)
                  (when (eq candidate agent)
@@ -775,6 +787,83 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
      ctx event
      (lambda (request next)
        (answer-user-question-request backend request next)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 人批准工具调用（harness 的 approval/request）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; standard 树的 approval 服务在工具被判 `:ask' 时派发 `approval/request'（见 harness 的
+;;; interaction/user-approval）。eikonal 以前**没挂过** answerer，于是这类调用一律以
+;;; :UNAVAILABLE 被拒：lisp-compile / lisp-eval / lisp-load-system 与
+;;; editor-call-command 的 revert-buffer 实际都用不了（文档却写着「逐次审批」）。
+;;;
+;;; 这里把它接到同一块问答面板上：允许一次 / 拒绝。没有界面函数时交回 NEXT（服务自己给
+;;; :UNAVAILABLE，fail closed）；界面取消给 :CANCELLED —— 让模型分得清「人拒绝了」和
+;;; 「没人可问」。等多久、什么时候中止都沿用 QUESTIONS.LISP 那一套。
+
+(defparameter +approval-package+ "EIKONAL.HARNESS.INTERACTION.USER-APPROVAL"
+  "harness 那个模块的包名。事件名是**内部**符号（没导出），所以按名字查。")
+
+(defun approval-question (request)
+  "把一条 approval 请求写成界面能问的一份 user-questions 请求。"
+  (let ((tool (or (getf request :tool-name) "这个工具"))
+        (reason (getf request :reason)))
+    (list :questions
+          (vector (append
+                   (list :id "approval"
+                         :header "审批"
+                         :question (format nil "允许执行 ~a 吗？" tool))
+                   (when reason (list :detail reason))
+                   (list :options
+                         (vector (list :label "允许一次"
+                                       :description "只放行这一次调用")
+                                 (list :label "拒绝"
+                                       :description "拒绝这次调用，模型会收到拒绝原因")))))
+          :agent (getf request :agent)
+          :signal (getf request :signal))))
+
+(defun approval-answer-outcome (answer)
+  "把界面的一份回答折成 approval 的封闭词表。
+
+界面取消给 NIL（QUESTIONS.LISP 的约定），所以 NIL 是 :CANCELLED 而不是拒绝；
+有回答但没选中「允许一次」就是 :REJECTED。"
+  (cond
+    ((null answer) :cancelled)
+    ((some (lambda (row)
+             (find "允许一次" (getf row :selected) :test #'string=))
+           (coerce (getf answer :answers) 'list))
+     :allowed-once)
+    (t :rejected)))
+
+(defun answer-approval-request (backend request next)
+  "一条 approval 请求进来时做什么：问界面，或交回 NEXT。
+
+界面自己抛错时也交回 NEXT —— 那会变成 :UNAVAILABLE（fail closed），比把错误逃出去
+打断整条工具调用链好。"
+  (let ((answerer chat:*user-question-answerer*))
+    (if (null answerer)
+        (funcall next request)
+        (handler-case
+            (approval-answer-outcome
+             (funcall answerer
+                      (approval-question request)
+                      (session-of-agent backend (getf request :agent))
+                      :abort-p (let ((signal (getf request :signal)))
+                                 (and signal
+                                      (lambda ()
+                                        (eikonal.harness.util.timeout:abort-signal-aborted-p
+                                         signal))))))
+          (error () (funcall next request))))))
+
+(defun register-approval-answerer (backend ctx)
+  "在树的上下文 CTX 上挂 approval answerer，返回它的 disposer（挂不上就给 NIL）。"
+  (let ((event (find-symbol "APPROVAL/REQUEST" +approval-package+)))
+    (unless event
+      (return-from register-approval-answerer nil))
+    (cordis:context-on
+     ctx event
+     (lambda (request next)
+       (answer-approval-request backend request next)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 编辑器桥 → 模型可读的三个工具
@@ -951,7 +1040,11 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 
 editor-call-command 按命令元数据决定；lisp-eval / lisp-load-system 一律问；
-其余交给下一个 listener。读不到元数据就放行——调用体自己还会再查一次白名单。
+其余交给下一个 listener。
+
+**按会话找窗口**：多窗口时 *EDITOR-BRIDGE* 只是「最后一个」，不问会话会读到别的窗口的
+命令策略。**元数据读不到时问、不放行**：唯一带 :ask 的命令（revert-buffer）会丢未保存
+改动，瞬时的查询失败不该被当成「不需要确认」。
 "
   (let ((tool (or (getf exec :name) "")))
     (cond
@@ -960,13 +1053,19 @@ editor-call-command 按命令元数据决定；lisp-eval / lisp-load-system 一�
               (name (ignore-errors
                       (nth-value 0 (eikonal.harness.util.json:json-object-field
                                     arguments "name"))))
-              (row (and name (ignore-errors
-                               (chat:editor-query :command (list :name name))))))
-         (if (and row (eq (getf row :approval) :ask))
-             (list :kind :ask
-                   :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name))
-             (funcall next))))
-      ((member tool '("lisp-compile" "lisp-eval" "lisp-load-system")
+              (row (and name
+                        (ignore-errors
+                          (chat:editor-query :command (list :name name)
+                                             (%editor-session exec))))))
+         (cond
+           ((and row (eq (getf row :approval) :ask))
+            (list :kind :ask
+                  :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name)))
+           (row (funcall next))
+           (t
+            (list :kind :ask
+                  :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
+      ((member tool '("lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file")
                :test #'string=)
        (list :kind :ask
              :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" tool)))
@@ -1322,6 +1421,39 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
               (list "text" (format nil "已加载 ~a~@[ (~a)~]"
                                    (getf row :system) (getf row :version))))))
          (%editor-tool
+          "lisp-load-file"
+          (format nil "Load one eikonal source file into this image (approval required; ~
+deployment gate). Only .lisp files inside the eikonal checkout, and only when every ~
+top-level form is a definition (defun/defmethod/defmacro/defgeneric/defparameter/~
+defvar/defconstant/in-package/declaim). Files that touch classes, command tables or ~
+eval-when are refused: those need a restart.")
+          (list "file"
+                (list "type" "string" "required" t
+                      "description" "Path to the .lisp file."))
+          (lambda (args exec)
+            (let ((row (%platform-query :lisp-load-file
+                                        (list :file (%editor-arg args "file"))
+                                        exec)))
+              (list "text"
+                    (format nil "已装载 ~a：~a 条顶层形式~@[，定义 ~{~a~^, ~}~]，现在第 ~a 代"
+                            (getf row :file) (getf row :forms)
+                            (getf row :definitions) (getf row :generation))))))
+         (%editor-tool
+          "lisp-generation"
+          "Show which image generation this process is on. 0 means the image matches the ~
+source tree; every lisp-compile / lisp-load-file / lisp-load-system bumps it. Code loaded ~
+into this image never survives a restart."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :lisp-generation '() exec)))
+              (list "text"
+                    (format nil "第 ~a 代~:[（装过东西；重启回到源码那一代）~;（冷启动，和源码一致）~]~@[~%~{  ~a ~a~}~]"
+                            (getf row :generation)
+                            (getf row :cold-p)
+                            (loop for load in (getf row :loads)
+                                  append (list (getf load :kind) (getf load :name))))))))
+         (%editor-tool
           "editor-call-command"
           (format nil "Run one whitelisted editor command by name (same path as M-x). ~
 Pass the single required argument as a string when the command needs one. ~
@@ -1389,6 +1521,7 @@ RELEASE-DSH-DEPLOYMENT，回收线程见到引用就不拆（见 RECLAIM-IDLE �
 只有审计那种「拿到 ctx 只注册一个 adapter、不建 agent」的调用才传 NIL。
 
 deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...]
+[:approval ...]
 [:surface ...] [:workflow-tool ...] [:editor-tools ...])`：
 根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
 disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）、
@@ -1397,12 +1530,13 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
   (let* ((workspace (chat-workspace session))
          (profile (harness.chat.backend.profile backend))
          (deployments (harness.chat.backend.deployments backend)))
-    ;; **查表 + 装树整段拿着 BACKEND 的锁**：这不是热路径（一个工作目录一辈子装一次），
+    ;; **查表 + 装树整段拿着 DEPLOYMENT 锁**：这不是热路径（一个工作目录一辈子装一次），
     ;; 但必须原子 —— 两个会话同时打开同一个目录时，否则会各装一棵树、后写的覆盖先写的，
     ;; 先装的那棵就永远泄漏了。回收线程也拿这把锁，于是它不会在「刚查到、还没建 agent」
-    ;; 的窗口里把树拆走。装树可能读配置、起服务，慢一点可以接受；它挡住的只是别的
-    ;; deployment 操作，不挡回合。
-    (bt:with-lock-held ((harness.chat.backend.lock backend))
+    ;; 的窗口里把树拆走。装树要读配置、起服务，可能好几秒；这把锁**只挡别的 deployment
+    ;; 操作**，不挡 AGENTS 表的读写（那是另一把锁）—— 否则状态栏每 0.25 秒的
+    ;; CHAT-BACKEND-STATUS 会在首次发送时卡在装树上，窗口不重画、C-c C-c 也进不来。
+    (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
       (let ((existing (gethash workspace deployments)))
         (if existing
             (progn
@@ -1424,6 +1558,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                               :last-used (get-universal-time)
                               :opening (if hold 1 0)
                               :answerer (register-user-question-answerer backend ctx)
+                              :approval (register-approval-answerer backend ctx)
                               :surface (register-eikonal-surface ctx)
                               :workflow-tool (%install-workflow-tool ctx)
                               :editor-tools (%install-editor-tools ctx))))
@@ -1433,7 +1568,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
 (defun release-harness-deployment (backend deployment)
   "放掉 ENSURE-DSH-DEPLOYMENT 拿的那一个 :OPENING 引用；幂等，deployment 已拆也安全。"
   (when deployment
-    (bt:with-lock-held ((harness.chat.backend.lock backend))
+    (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
       (let ((opening (getf deployment :opening 0)))
         (when (plusp opening)
           (decf (getf deployment :opening))))))
@@ -1589,17 +1724,19 @@ SINCE-SEQ 是**事件序号**，不是派生消息下标：compaction 在回合�
   (eikonal.harness.boot.turn:turn-transcript
    (eikonal.harness.core.agent:agent-session agent) since-seq :since-seq t))
 
-(defun emit-turn-rows (rows emitted session on-message)
+(defun emit-turn-rows (rows emitted session on-message last-tool-name)
   "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE。
 
-返回 (VALUES 新的 EMITTED 交给它的那些消息)：消息按发出的顺序，而且**创建它们的正是
-这里** —— 调用方拿这份就能在回合收尾、耗时算得出来之后按同一顺序补上每条的
-CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。
+LAST-TOOL-NAME 是**上一拍**最后一条工具调用的名字：工具调用与结果通常不在同一拍里
+（调用先出，工具跑几秒才出结果），如果每拍都从 NIL 开始，结果行就借不到名字，面板只能
+显示通用的「工具结果」/图标。返回 (VALUES 新的 EMITTED 交给它的那些消息 新的工具名)。
+
+消息按发出的顺序，而且**创建它们的正是这里** —— 调用方拿这份就能在回合收尾、耗时算
+得出来之后按同一顺序补上每条的 CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。
 
 有行被交出去就说明**某一步已经落盘**（思考连同正文/工具调用一起）：模型正在生成的那段
 思考已经有了正式那条消息，实时框清掉（见 WATCH-LIVE-REASONING）。"
-  (let ((messages '())
-        (last-tool-name nil))
+  (let ((messages '()))
     (loop for row in (nthcdr emitted rows)
           ;; 工具结果那行要借**上一条工具调用**的名字（面板照它挑图标/标题）；harness 的
           ;; tool/result 行自己不带名字（见 deployment.lisp 的 TURN-TRANSCRIPT）。
@@ -1613,7 +1750,7 @@ CHAT-MESSAGE-DURATION（见 TURN-ROW-DURATIONS）。
     (when (> (length rows) emitted)
       (chat:chat-session-clear-live-reasoning session)
       (chat:chat-session-clear-live-answer session))
-    (values (length rows) (nreverse messages))))
+    (values (length rows) (nreverse messages) last-tool-name)))
 
 (defun event-usage-sample (event)
   "一条事件里报的用量样本；没有就 NIL。
@@ -1904,9 +2041,17 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
            (since-index
              (length (eikonal.harness.core.session:session-derive-messages before))))
       (multiple-value-bind (after streamed streamed-messages)
-          (if on-message
-              (run-turn-streaming agent session prompt since on-message)
-              (values (eikonal.harness.boot.turn:run-turn agent prompt) nil nil))
+          (handler-case
+              (if on-message
+                  (run-turn-streaming agent session prompt since on-message)
+                  (values (eikonal.harness.boot.turn:run-turn agent prompt) nil nil))
+            (error (condition)
+              ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
+              ;; 面板要显示），和「请求过打断」那张表里的记号（不收的话下一回合会被
+              ;; 误报成「被打断了」）。然后原样抛给 CHAT-FINISH-TURN 落错误说明。
+              (ignore-errors (note-turn-usage session before mark))
+              (ignore-errors (backend-take-interrupt backend session))
+              (error condition)))
         (note-turn-usage session before mark)
         (let* ((rows (eikonal.harness.boot.turn:turn-transcript after since :since-seq t))
                ;; 每行的耗时，与 ROWS 逐条对齐；对不齐（表面有过替换之类）就整批当
@@ -1931,9 +2076,10 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
           (let ((messages
                   (cond
                     ;; 实时那条路：交出去的已经在面板上了，只补收尾多出来的。
+                    ;; 从 START 开始取，但工具名要从头扫（结果行的名字在它前面）。
                     (on-message
-                     (transcript-row-messages (nthcdr (or streamed 0) rows)
-                                              (nthcdr (or streamed 0) durations)))
+                     (transcript-row-messages rows durations
+                                              :start (or streamed 0)))
                     (rows (transcript-row-messages rows durations))
                     (t nil))))
             (cond
@@ -2068,13 +2214,18 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
 收尾无条件补一次 —— 所以既有实时性，也不会每条事件都重算行投影。
 
 挂不上订阅时（没有 agent-loop 的树、scope 已不在）回落到原来的 0.3 秒轮询，行为不变。
-两条路都只碰 EMITTED / MESSAGES 这两个词法量；订阅回调在回合线程上跑，回落的轮询线程
-在 JOIN 之前不会被读，所以不用锁。
+两条路都只碰 EMITTED / MESSAGES 这两个词法量。
 
-**收尾那一次仍要和订阅回调串起来**：回合线程走到 `funcall flush t` 时，事件线程上可能还有
-一次 FLUSH 没跑完，两边都读到旧的 EMITTED 就会把最后一批行交两遍（2026-10-23 那次面板上
-重复的「Need head of error.」+ 工具调用就是这么来的）。所以 FLUSH 自己拿一把可重入锁，
-`emitted` 的读—发—写整段在锁里。
+**订阅回调不一定在回合线程上**：harness 的 `session/event` 观察者是在**追加事件的那个
+线程**上同步跑的，后台 job 的生产线程也会 append。`TURN-ROWS-NOW` 会改 harness 的派生
+消息缓存，不是线程安全的读，所以 FLUSH 只允许回合线程（以及回落时的轮询线程）真正投影；
+别的线程来的事件只当信号丢掉，回合线程下一次自己的事件/收尾会一并带出来（实时性略降，
+但不会在别人的线程上动派生缓存）。
+
+**收尾那一次仍要和订阅回调串起来**：回合线程走到 `funcall flush t` 时，回落轮询线程上
+可能还有一次 FLUSH 没跑完，两边都读到旧的 EMITTED 就会把最后一批行交两遍（2026-10-23
+那次面板上重复的「Need head of error.」+ 工具调用就是这么来的）。所以 FLUSH 自己拿一把
+可重入锁，`emitted` 的读—发—写整段在锁里。
 
 顺带在 agent 的 scope 上挂一个思考分片监听（见 WATCH-LIVE-REASONING）：面板因此在模型
 思考的那几十秒里也看得到内容，而不是等整步落盘。"
@@ -2082,35 +2233,53 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
   ;; SETF 它们；用 LET 的话闭包建在绑定之外，运行时报「EMITTED is unbound」。
   (let* ((emitted 0)
          (messages '())
+         ;; 工具名要跨拍保留：调用在这一拍、结果在下一拍是常态（见 EMIT-TURN-ROWS）。
+         (last-tool-name nil)
          (done nil)
          (result nil)
          (last-flush 0)
          (flush-error-reported nil)
+         ;; 谁有资格做行投影：回合线程，以及回落时自己起的轮询线程。
+         (owner (bt:current-thread))
+         (poller-thread nil)
          (flush-lock (bt:make-recursive-lock "eikonal harness turn flush"))
          (live-watch (watch-live-reasoning agent session))
          (flush (lambda (&optional force)
-                  (bt:with-recursive-lock-held (flush-lock)
-                    (let ((now (get-internal-real-time)))
-                      (when (or force
-                                (>= (- now last-flush)
-                                    (* +turn-event-flush-interval+
-                                       internal-time-units-per-second)))
-                        (setf last-flush now)
-                        ;; 流式刷新失败不能静默：至少每回合报一次，否则实时行会停更到
-                        ;; 回合结束而界面毫无提示。
-                        (handler-bind ((error
-                                         (lambda (condition)
-                                           (unless flush-error-reported
-                                             (setf flush-error-reported t)
-                                             (warn "聊天流式刷新失败（本回合只报一次）：~a"
-                                                   condition)))))
-                          (ignore-errors
-                            (multiple-value-bind (count emitted-now)
-                                (emit-turn-rows (turn-rows-now agent since)
-                                                emitted session on-message)
-                              (setf emitted count)
-                              ;; 每条只交一次；这里条数很少，用 APPEND 保持顺序即可。
-                              (setf messages (append messages emitted-now)))))))))))
+                  (let ((thread (bt:current-thread)))
+                    ;; 只在回合线程/回落轮询线程上做投影（见本函数文档字符串）。
+                    (unless (and (not force)
+                                 (not (eq thread owner))
+                                 (not (eq thread poller-thread)))
+                      (bt:with-recursive-lock-held (flush-lock)
+                        (let ((now (get-internal-real-time)))
+                          (when (or force
+                                    (>= (- now last-flush)
+                                        (* +turn-event-flush-interval+
+                                           internal-time-units-per-second)))
+                            (setf last-flush now)
+                            ;; 流式刷新失败不能静默：至少每回合报一次，否则实时行会停更到
+                            ;; 回合结束而界面毫无提示。
+                            (handler-bind ((error
+                                             (lambda (condition)
+                                               (unless flush-error-reported
+                                                 (setf flush-error-reported t)
+                                                 (warn "聊天流式刷新失败（本回合只报一次）：~a"
+                                                       condition)))))
+                              (ignore-errors
+                                (let* ((rows (turn-rows-now agent since))
+                                       ;; 投影因 compaction 变短时，EMITTED 会大于
+                                       ;; 行数：夹到当前长度，后续新行仍会交出去
+                                       ;; （不夹的话 (NTHCDR EMITTED ROWS) 永远 NIL，
+                                       ;; 替换之后新长出来的消息会整批丢掉）。已经被
+                                       ;; 替换掉的旧行不重交 —— 它们在会话里已经有一份。
+                                       (from (min emitted (length rows))))
+                                  (multiple-value-bind (count emitted-now tool-name)
+                                      (emit-turn-rows rows from session on-message
+                                                      last-tool-name)
+                                    (setf emitted count
+                                          last-tool-name tool-name)
+                                    ;; 每条只交一次；这里条数很少，用 APPEND 保持顺序即可。
+                                    (setf messages (append messages emitted-now))))))))))))))
     (unwind-protect
          (let ((watch (watch-turn-events
                        agent session (lambda () (funcall flush))))
@@ -2123,7 +2292,9 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
                             do (funcall flush)
                                (sleep +turn-poll-interval+))
                       (funcall flush t))
-                    :name "harness turn stream fallback")))
+                    :name "harness turn stream fallback")
+                   ;; FLUSH 的线程白名单：回落路径由这个线程做投影。
+                   poller-thread poller))
            (unwind-protect
                 (setf result (eikonal.harness.boot.turn:run-turn agent prompt))
              (when watch (ignore-errors (funcall watch)))
@@ -2170,15 +2341,23 @@ EMIT-TURN-ROWS）：面板照它挑图标与标题（见 CHAT-MESSAGE-DISPLAY-CA
                              ;; 工具调用借来。
                              :tool-name tool-name))))
 
-(defun transcript-row-messages (rows durations)
+(defun transcript-row-messages (rows durations &key (start 0))
   "把 ROWS（TURN-TRANSCRIPT 的行）翻成聊天消息，逐条配上 DURATIONS 里同位置的耗时。
 
+START 之前的行为只用来**认工具名**（结果行要借上一条调用的名字），不产出消息。
 DURATIONS 短了（或压根没给）就按 NIL 算 —— **宁可少写一个时间，也不能少一条消息**。"
-  (loop for row in rows
-        for remaining = durations then (rest remaining)
-        collect (let ((message (transcript-row-message row)))
-                  (setf (chat:chat-message-duration message) (first remaining))
-                  message)))
+  (let ((last-tool-name nil))
+    (loop for row in rows
+          for index from 0
+          for tool-name = (case (getf row :kind)
+                            (:tool-call (setf last-tool-name (getf row :name)))
+                            (:tool-result last-tool-name)
+                            (t nil))
+          when (>= index start)
+            collect (let ((message (transcript-row-message row :tool-name tool-name)))
+                      (setf (chat:chat-message-duration message)
+                            (nth (- index start) durations))
+                      message))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 每条消息自己的耗时（面板那个折叠框上写的「（2.3 秒）」）
@@ -2289,15 +2468,16 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
   ;; 先锁着把表里的东西**搬到局部**再清表，最后在锁外逐棵拆：拆树要花时间，不能拿着
   ;; 表锁等它；而 MAPHASH 期间别的线程若还在这张表上增删，SBCL 的行为不可靠。
   (let ((deployments '()))
-    (bt:with-lock-held ((harness.chat.backend.lock backend))
-      (maphash (lambda (workspace deployment)
-                 (declare (ignore workspace))
-                 (push deployment deployments))
-               (harness.chat.backend.deployments backend))
-      (clrhash (harness.chat.backend.deployments backend))
-      (clrhash (harness.chat.backend.agents backend))
-      (clrhash (harness.chat.backend.agent-disposers backend))
-      (clrhash (harness.chat.backend.interrupts backend)))
+    (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
+      (bt:with-lock-held ((harness.chat.backend.lock backend))
+        (maphash (lambda (workspace deployment)
+                   (declare (ignore workspace))
+                   (push deployment deployments))
+                 (harness.chat.backend.deployments backend))
+        (clrhash (harness.chat.backend.deployments backend))
+        (clrhash (harness.chat.backend.agents backend))
+        (clrhash (harness.chat.backend.agent-disposers backend))
+        (clrhash (harness.chat.backend.interrupts backend))))
     (dolist (deployment deployments)
       (dispose-deployment deployment)))
   t)

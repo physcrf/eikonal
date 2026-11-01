@@ -202,18 +202,12 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
 ;;; 写
 ;;; ---------------------------------------------------------------------------
 
-(defun %tree-temporary-path (path)
-  (merge-pathnames
-   (format nil ".~a.save-~d-~d.tmp"
-           (or (pathname-name path) "document")
-           (get-universal-time)
-           (random 1000000))
-   (uiop:pathname-directory-pathname path)))
-
 (defun tree-document-save (document &optional path)
   "把 DOCUMENT 原子地写回 PATH（缺省用它自己的路径），更新路径/格式/落盘快照。
 
-格式由 PATH 的后缀决定；没有注册格式时拒绝写盘。写失败只删临时文件，旧文件不动。"
+格式由 PATH 的后缀决定；没有注册格式时拒绝写盘。写失败只删临时文件，旧文件不动。
+权限位与符号链接的处理和缓冲区保存共用 CALL-WITH-ATOMIC-OUTPUT-FILE
+（0600 的文档存完仍是 0600，链接指向的文件被更新而不是把链接替换掉）。"
   (let* ((path (or path (tree-document-path document)))
          (path (and path (pathname path)))
          (format (and path (document-format-for-path path))))
@@ -224,18 +218,10 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
     (when (and (document-format-legacy-p format) (probe-file path))
       (error "~a 是只读 legacy 格式；请另存为 ~a。"
              path (document-format-suggested-extension format)))
-    (let ((temporary (%tree-temporary-path path)))
-      (handler-case
-          (progn
-            (with-open-file (out temporary :direction :output
-                                            :if-exists :supersede
-                                            :if-does-not-exist :create
-                                            :external-format :utf-8)
-              (funcall (document-format-writer format) document out))
-            (uiop:rename-file-overwriting-target temporary path))
-        (error (condition)
-          (ignore-errors (delete-file temporary))
-          (error condition))))
+    (call-with-atomic-output-file
+     path
+     (lambda (out)
+       (funcall (document-format-writer format) document out)))
     (setf (tree-document-path document) path
           (tree-document-format document) format)
     (tree-document-note-saved document)

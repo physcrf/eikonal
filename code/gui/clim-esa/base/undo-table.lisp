@@ -77,8 +77,16 @@
   "COMMAND 的编辑要不要跟上一组合并成一步（连续打字）。
 
 界面层在命令结束时问这一句：答「是」就不封口，下一组编辑接着长。换行不算打字 —— 它
-改的是行结构（拆行），自成一步。"
+改的是行结构（拆行），自成一步。
+
+**三种打字命令都要认**：line view 的 COM-INSERT-ITEM、document surface 的
+COM-DOCUMENT-EDITOR-INSERT、聊天输入框的 COM-CHAT-INPUT-INSERT。T8d 之后主编辑区
+从开窗起就是 surface，字符走的是第二种；只认第一种会让每次 C-_ 只撤一个字符
+（document-model.md §2.7 明确说要合并）。三个命令的 `cadr` 都是要插入的字符。"
   (and (consp command)
-       (eq (car command) 'com-insert-item)
+       (member (car command) '(com-insert-item
+                               com-document-editor-insert
+                               com-chat-input-insert)
+               :test #'eq)
        (characterp (cadr command))
        (not (member (cadr command) '(#\Newline #\Return)))))

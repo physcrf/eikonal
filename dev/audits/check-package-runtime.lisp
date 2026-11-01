@@ -40,10 +40,9 @@
   (let ((record (eikonal.package:find-runtime-package name)))
     (check (format nil "内置包 ~a 被发现" name)
            (and record
-                (equal (eikonal.package:package-desc-version record) "0.2.0")
-                ;; math 在 T9a 跟着盒协议升到 v6；image/markdown 仍是 v4。
-                (= (eikonal.package:package-desc-api-version record)
-                   (if (string= name "math") 6 4))
+                (equal (eikonal.package:package-desc-version record) "0.2.1")
+                ;; 三个包都用了 v11 的 inline resolver / details / provider 接口。
+                (= (eikonal.package:package-desc-api-version record) 11)
                 (eikonal.package:package-desc-directory record)
                 (eq (eikonal.package:package-desc-status record) :declared))
            (and record
@@ -65,8 +64,8 @@
                      '("markdown-mode"))
               (member "md" (eikonal.package:package-desc-file-types manifest)
                       :test #'equal)))
-  (check "清单要求 API 4（v5 仍兼容）"
-         (= (eikonal.package:package-desc-api-version manifest) 4))
+  (check "清单要求 API 11"
+         (= (eikonal.package:package-desc-api-version manifest) 11))
   (check "清单文件名首选 eikonal-package.sexp"
          (string= (file-namestring path) "eikonal-package.sexp")))
 
@@ -167,6 +166,54 @@
               (not (member 'audit-plugin-hook functions :test #'eq)))
          (format nil "~s" functions)))
 (eikonal.base:remove-hook 'audit-package-hook 'audit-baseline-hook)
+
+;;; ---------------------------------------------------------------------------
+;;; 3d. 卸载的两个边界：没加载过、加载到一半失败
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 旧实现：RETIRE-PACKAGE 在没有 hook 快照时 CLEAR-HOOK（把用户自己挂的也删了）；
+;;; UNLOAD-PACKAGE 只在 LOADED-P 为真时调 teardown（加载中途失败留下的 kind/resolver/
+;;; provider 永远撤不掉）。两条都在这里钉住。
+
+(eikonal.base:define-hook audit-unloaded-hook)
+(defun audit-user-hook-function (&rest arguments)
+  (declare (ignore arguments)))
+(eikonal.base:add-hook 'audit-unloaded-hook 'audit-user-hook-function)
+(eikonal.package:define-runtime-package "audit-never-loaded"
+    :description "Never loaded"
+    :version "1.0"
+    :api-version 1
+    :systems nil
+    :hooks ("AUDIT-UNLOADED-HOOK"))
+(eikonal.package:unload-package "audit-never-loaded")
+(check "从未加载过的包卸载不会清空用户钩子"
+       (member 'audit-user-hook-function
+               (eikonal.base:hook-functions 'audit-unloaded-hook) :test #'eq)
+       (format nil "~s" (eikonal.base:hook-functions 'audit-unloaded-hook)))
+(eikonal.base:remove-hook 'audit-unloaded-hook 'audit-user-hook-function)
+
+(defvar *audit-partial-torn-down* nil)
+(eikonal.package:define-runtime-package "audit-partial-load"
+    :description "Fails mid-load"
+    :version "1.0"
+    :api-version 1
+    :systems nil)
+(eikonal.package:register-package-lifecycle
+ "audit-partial-load"
+ :initialize (lambda (record)
+               (declare (ignore record))
+               (error "加载到一半失败"))
+ :teardown (lambda (record)
+             (declare (ignore record))
+             (setf *audit-partial-torn-down* t)))
+(handler-case (eikonal.package:load-package "audit-partial-load")
+  (error () nil))
+(check "加载失败后 LOADED-P 是 NIL"
+       (not (eikonal.package:package-desc-loaded-p
+             (eikonal.package:find-runtime-package "audit-partial-load"))))
+(eikonal.package:unload-package "audit-partial-load")
+(check "加载失败后卸载仍调用 teardown（清掉半截注册）"
+       *audit-partial-torn-down*)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3c. 禁用状态落盘：文件里禁用的包重新登记时仍是禁用
@@ -271,6 +318,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (let ((record (eikonal.package:load-package "markdown")))
+
   (check "Markdown 包加载成功"
          (and (eq (eikonal.package:package-desc-status record) :loaded)
               (eikonal.package:package-desc-loaded-p record))))
@@ -290,11 +338,44 @@
                       (search "loaded" line)))
                lines)))
 
+;; markdown 的两个 hook 是在 **ASDF 加载阶段**挂的（mode.lisp 顶层 add-hook）。
+;; 清单只声明 markdown-mode-hook；before-save-hook 是全局 hook，由包自己的 lifecycle
+;; teardown 精确摘除。这里验加载时确实挂上了、卸载时确实摘掉了 —— 旧实现「加载之后才
+;; 快照」，会把它们当成用户函数留下来。
+(flet ((hook-has-p (hook name)
+         ;; ADD-HOOK 收到的是 #'FUNCTION（函数对象），不是符号；拿 SYMBOL-FUNCTION
+         ;; 那个对象去比。
+         (let ((function (and (fboundp name) (symbol-function name))))
+           (and function
+                (member function (eikonal.base:hook-functions hook)
+                        :test #'eq)))))
+  (check "markdown 加载时挂了 mode / before-save 两个 hook"
+         (and (hook-has-p 'eikonal.markdown::markdown-mode-hook
+                          'eikonal.markdown::markdown-mode-enter)
+              (hook-has-p 'eikonal.base::before-save-hook
+                          'eikonal.markdown::markdown-before-save))
+         (format nil "~s / ~s"
+                 (eikonal.base:hook-functions 'eikonal.markdown::markdown-mode-hook)
+                 (eikonal.base:hook-functions 'eikonal.base::before-save-hook))))
+
 (eikonal.package:unload-package "markdown")
 (check "卸载后 Markdown 模式不再登记"
        (null (eikonal.base:find-mode "markdown-mode")))
 (check "卸载后 '.md' 不再自动选 Markdown 模式"
        (null (eikonal.base:find-mode-for-pathname "/tmp/eikonal-audit.md")))
+(flet ((hook-has-p (hook name)
+         (let ((function (and (fboundp name) (symbol-function name))))
+           (and function
+                (member function (eikonal.base:hook-functions hook)
+                        :test #'eq)))))
+  (check "卸载摘掉 load 时挂的 hook"
+         (and (not (hook-has-p 'eikonal.markdown::markdown-mode-hook
+                               'eikonal.markdown::markdown-mode-enter))
+              (not (hook-has-p 'eikonal.base::before-save-hook
+                               'eikonal.markdown::markdown-before-save)))
+         (format nil "~s / ~s"
+                 (eikonal.base:hook-functions 'eikonal.markdown::markdown-mode-hook)
+                 (eikonal.base:hook-functions 'eikonal.base::before-save-hook))))
 
 ;; 卸载摘掉了模式/文件类型，但 ASDF 代码还在。重新 enable + load 必须强制重放系统，
 ;; 否则模式注册回不来。
@@ -497,6 +578,24 @@
                 (string= "eikonal.math"
                          (eikonal.document:document-object-kind-package
                           :math-formula))))))
+
+;;; 扩展协议的内省：文档里装的是 FORMULA（不是 FORMULA-NODE），details 必须在它上面
+;;; 命中；platform 的节点摘要要带 :formula-path。以前方法只写在 FORMULA-NODE 上，
+;;; 文档里永远拿不到这个字段（check-platform-query 的 fake 方法抓不到）。
+(let* ((formula (eikonal.math:make-math-formula '(+ x 1)))
+       (document (eikonal.document:make-text-document "ab"))
+       (node (eikonal.document:make-inline-object formula)))
+  (eikonal.document:document-insert
+   document (eikonal.document:make-document-position 1 0) (list node))
+  (let ((details (eikonal.document:document-object-details formula :offset 3)))
+    (check "formula 对象的 details 带 :formula-path"
+           (and (member :formula-path details)
+                (getf details :formula-path))
+           (format nil "~s" details)))
+  (let ((row (eikonal.editor.base::platform-node-at document 1 0)))
+    (check "platform-node-at 的公式节点带 :formula-path"
+           (member :formula-path row)
+           (format nil "~s" row))))
 
 ;;; 运行时 API 边界：可安装对象包必须声明 eikonal.api，不得再依赖 editor.base /
 ;;; eikonal.base 内部系统。rich-text 已入核，不再参与这条检查。

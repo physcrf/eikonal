@@ -130,10 +130,21 @@
           :selection (platform-range-pairs selection)
           :mark (platform-position-pair mark))))
 
+(defun platform-node-details (node object offset)
+  "NODE/OBJECT 的内省字段：先问节点，再问节点里的对象。
+
+文档里现在装的是对象（公式是 FORMULA，外面包一层 INLINE-OBJECT），所以对象那一问
+才是今天真正会命中的；先问节点是为将来把公式节点（FORMULA-NODE）直接放进文档留的口。
+两者都没有时返回 NIL。"
+  (or (and node
+           (eikonal.document:document-object-details node :offset offset))
+      (and object
+           (eikonal.document:document-object-details object :offset offset))))
+
 (defun platform-node-at (document index offset)
   "DOCUMENT 第 INDEX 个节点、偏移 OFFSET 处的节点摘要。
 
-返回 plist：:index :offset :kind :object-kind :type :text，再并入对象自己给的
+返回 plist：:index :offset :kind :object-kind :type :text，再并入节点/对象自己给的
 DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具体扩展包。"
   (when (and document index)
     (let* ((node (ignore-errors (eikonal.document:document-node-at document index)))
@@ -152,7 +163,7 @@ DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具�
                :type (or (and object (type-of object))
                          (type-of node))
                :text (and text (subseq text 0 (min (length text) 200))))
-         (eikonal.document:document-object-details object :offset offset))))))
+         (platform-node-details node object offset))))))
 
 (defun platform-node-at-point (&optional frame)
   "当前光标的节点摘要。"
@@ -394,17 +405,28 @@ just registers the same NAME again; unregister on package teardown."
   (gethash name *platform-providers*))
 
 (defun platform-page-root (frame)
-  "主编辑区当前缓冲区所在目录；没有文件就给 NIL。"
+  "工具路径的围栏根：主编辑区当前文件所在目录，没有文件就退回进程 cwd。
+
+**不能给 NIL**：`eikonal.pdf` 的 provider 在 root 为 NIL 时整段跳过围栏（fail-open），
+而聊天工具传的是任意路径。未保存缓冲区（新建/scratch）以前正好是 NIL，等于模型可以渲染
+任意可读 PDF；退回 cwd 至少把范围收在启动目录（默认是工作区根）里。"
   (let* ((buffer (and frame (ignore-errors (editor-page-buffer frame))))
          (path (and buffer (ignore-errors (buf:filepath buffer)))))
-    (and path (ignore-errors (uiop:pathname-directory-pathname path)))))
+    (or (and path (ignore-errors (uiop:pathname-directory-pathname path)))
+        (ignore-errors (uiop:getcwd)))))
 
 (defun platform-render-page (pdf page &key (dpi 96) root)
   "Render PAGE of PDF with the registered :PDF-PAGE provider.
 
-The provider owns format-specific validation and returns (:PATH :PAGE :DPI).
-ROOT is the allowed project directory for tool calls; providers may use it as a
-path fence.  Without a provider the error names the missing tool, not a package."
+The provider owns format-specific rendering and returns (:PATH :PAGE :DPI).
+ROOT is the allowed project directory for tool calls; the provider uses it as a
+path fence.  PAGE/DPI are validated here as a cheap backstop so a broken provider
+cannot be handed nonsense.  Without a provider the error names the missing tool,
+not a package."
+  (unless (and (integerp page) (plusp page))
+    (error "页号必须是正整数：~s" page))
+  (unless (and (integerp dpi) (plusp dpi))
+    (error "DPI 必须是正整数：~s" dpi))
   (let ((provider (find-platform-provider :pdf-page)))
     (unless provider
       (error "没有注册 :pdf-page 平台工具（需要加载 eikonal.pdf），无法渲染页面。"))
@@ -417,10 +439,23 @@ path fence.  Without a provider the error names the missing tool, not a package.
 ;;; 统一入口（聊天桥只认这一个函数）
 ;;; ---------------------------------------------------------------------------
 
+(defparameter +platform-frame-local-ops+
+  '(:commands :command :where-is :modes :buffer :selection :node-at-point :document)
+  "这些查询读的是 **frame/Cluffer 状态**，必须在 frame 线程上跑。
+
+聊天桥在回合线程上调用；其余（`:page` / `:call-command` / 运行时写面）各有自己的
+交接或耗时逻辑：`:call-command` 自己走 `editor-call-command-in-frame`，`:page` 的渲染
+要跑子进程、不能占着 frame 线程，运行时查询不碰缓冲区。")
+
+(defun platform-frame-local-op-p (op)
+  "OP 是否必须在 frame 线程上执行（见 +PLATFORM-FRAME-LOCAL-OPS+）。"
+  (member op +platform-frame-local-ops+ :test #'eq))
+
 (defun platform-query (op args &optional frame)
   "平台查询的分派入口。OP 是关键字，ARGS 是 plist。
 
-聊天层的 EDITOR-BRIDGE 只持有一个 QUERY 函数，新增查询不改桥的槽。"
+聊天层的 EDITOR-BRIDGE 只持有一个 QUERY 函数，新增查询不改桥的槽。帧局部查询由桥
+（GUI 的 EDITOR-BRIDGE-FOR-FRAME）包进 EDITOR-CALL-ON-FRAME；这里只做分派。"
   (case op
     (:commands (platform-commands :filter (getf args :filter)))
     (:command (platform-command (getf args :name) :frame frame))
@@ -445,7 +480,7 @@ path fence.  Without a provider the error names the missing tool, not a package.
        ((:runtime-available :lisp-describe :lisp-arglist :lisp-callers
          :lisp-macroexpand :lisp-class :lisp-system)
         (platform-runtime-query op args))
-       ((:lisp-compile :lisp-eval :lisp-load-system)
+       ((:lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))
-       ((:lisp-build) (platform-self-query op args))
+       ((:lisp-build :lisp-generation) (platform-self-query op args))
        (otherwise (error "未知的平台查询：~s" op))))))

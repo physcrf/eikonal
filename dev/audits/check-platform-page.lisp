@@ -58,6 +58,18 @@
          (handler-case
              (progn (eikonal.api:platform-render-page pdf-path 1 :dpi 0) nil)
            (error () t)))
+  (check "页号 0 / 非整数在 core 就被拒（provider 之前）"
+         (and (handler-case
+                  (progn (eikonal.api:platform-render-page pdf-path 0) nil)
+                (error () t))
+              (handler-case
+                  (progn (eikonal.api:platform-render-page pdf-path "1") nil)
+                (error () t))))
+  ;; 未保存缓冲区（没有文件路径）时，模型调用不能拿到 NIL root 让围栏 fail-open。
+  (check "没有页面文件时围栏根回退到 cwd"
+         (let ((root (eikonal.editor.base::platform-page-root nil)))
+           (and root (uiop:absolute-pathname-p root)))
+         (format nil "~s" (eikonal.editor.base::platform-page-root nil)))
   (ignore-errors (delete-file pdf-path)))
 
 (unless (report-audit :label "产物页面")

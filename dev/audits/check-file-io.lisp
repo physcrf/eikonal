@@ -281,6 +281,80 @@
                 (eikonal.base:document-read-only-p page))
            text)))
 
+;;; ---------------------------------------------------------------------------
+;;; 7. 原子保存：权限位与符号链接
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 临时文件 + rename 的副作用：新文件用默认 umask 的权限，原文件的 0600 会变成 0644
+;;; （秘密文件对同机其他用户可读）；目标是符号链接时，链接会被普通文件替换，指向的
+;;; 文件反而不动。CALL-WITH-ATOMIC-OUTPUT-FILE 两件都处理：先解析 truename，再沿用原
+;;; mode。缓冲区保存与 tree document 保存都走它。
+
+(flet ((mode-of (path)
+         (logand #o777
+                 (sb-posix:stat-mode (sb-posix:stat (namestring path)))))
+       (link-p (path)
+         (eql #o120000
+              (logand #o170000
+                      (sb-posix:stat-mode (sb-posix:lstat (namestring path)))))))
+  (let* ((path (merge-pathnames "secret.txt" *dir*))
+         (buffer (make-buffer "秘密")))
+    (with-open-file (out path :direction :output :if-exists :supersede)
+      (write-string "旧内容" out))
+    (sb-posix:chmod path #o600)
+    (eikonal.editor.base::write-buffer-to-path buffer path)
+    (check "保存保留 0600 权限"
+           (= #o600 (mode-of path))
+           (format nil "~o" (mode-of path)))
+    (check "保存后正文是新的"
+           (string= "秘密" (file-string path))
+           (file-string path)))
+  (let* ((target (merge-pathnames "linked-target.txt" *dir*))
+         (link (merge-pathnames "linked.txt" *dir*))
+         (buffer (make-buffer "通过链接保存")))
+    (with-open-file (out target :direction :output :if-exists :supersede)
+      (write-string "旧内容" out))
+    (when (or (probe-file link) (ignore-errors (sb-posix:lstat (namestring link))))
+      (delete-file link))
+    (sb-posix:symlink (namestring target) (namestring link))
+    (eikonal.editor.base::write-buffer-to-path buffer link)
+    (check "保存符号链接：链接还在"
+           (link-p link))
+    (check "保存符号链接：更新的是链接指向的文件"
+           (string= "通过链接保存" (file-string target))
+           (file-string target))
+    (delete-file link)
+    (delete-file target))
+  ;; 直接验共用助手：失败时旧文件不动、临时文件不留下。
+  (let ((path (merge-pathnames "atomic.txt" *dir*)))
+    (with-open-file (out path :direction :output :if-exists :supersede)
+      (write-string "旧内容" out))
+    (handler-case
+        (eikonal.base:call-with-atomic-output-file
+         path (lambda (out) (write-string "半截" out) (error "写失败")))
+      (error () nil))
+    (check "原子写失败时旧文件不动"
+           (string= "旧内容" (file-string path))
+           (file-string path))
+    (check "原子写失败时不留临时文件"
+           (null (directory (merge-pathnames ".*.save-*.tmp" *dir*)))))
+  ;; 只读目录里保存：写临时文件就失败，错误必须抛出来而不是静默成功。
+  (let* ((dir (merge-pathnames "readonly-dir/" *dir*))
+         (path (merge-pathnames "f.txt" dir)))
+    (ensure-directories-exist path)
+    (with-open-file (out path :direction :output :if-exists :supersede)
+      (write-string "旧" out))
+    (sb-posix:chmod (namestring dir) #o555)
+    (unwind-protect
+         (check "只读目录里保存报错而不是静默失败"
+                (handler-case
+                    (progn
+                      (eikonal.base:call-with-atomic-output-file
+                       path (lambda (out) (write-string "新" out)))
+                      nil)
+                  (error () t)))
+      (sb-posix:chmod (namestring dir) #o755))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

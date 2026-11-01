@@ -641,14 +641,15 @@ GLOBAL-MINOR-MODE 只改 `*GLOBAL-MINOR-MODES*`；普通的写 BUFFER 的局部�
 
 文本与换行归 `:TEXT.EDIT`；行内对象按对象种类细分（链接、图片、其他对象）；块按块
 种类细分。细分的目的是让 mode 能声明「允许 markdown 的链接和图片，但不允许任意
-对象」这种边界。"
+对象」这种边界。
+
+**具体的 kind → 能力映射由插件登记**（`REGISTER-DOCUMENT-OBJECT-KIND … :CAPABILITY`）；
+core 只知道通用的 `:INLINE.OBJECT`，不再硬编码 :LINK / :IMAGE。"
   (case (doc:node-kind node)
     ((:text :line-break) :text.edit)
     (:inline-object
-     (case (doc:document-object-kind node)
-       (:link :inline.link)
-       (:image :inline.image)
-       (t :inline.object)))
+     (or (doc:document-object-kind-capability (doc:document-object-kind node))
+         :inline.object))
     (:block
      (case (doc:node-block-kind node)
        (:heading :block.heading)

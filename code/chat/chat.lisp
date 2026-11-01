@@ -846,6 +846,12 @@ BUFFER-AI-TEXT）。
         (and started (chat-seconds-since started)))
       (chat-session-turn-duration session)))
 
+(defvar *chat-turn-state-lock* (bt:make-lock "eikonal chat turn state")
+  "护 CHAT-BEGIN-TURN 的「检查 :RUNNING → 置 :RUNNING」。
+
+会话可以被多个窗口显示（各自一条命令线程），两条发送同时到的时候，先检查后置位的
+写法两边都会通过，同一个 agent 上就跑起两个回合。锁只包这一段，不包网络与落盘。")
+
 (defun chat-begin-turn (session prompt)
   "开一个回合：把 PROMPT 记成用户那条、状态转 :RUNNING，返回后端要处理的 PROMPT。
 
@@ -857,32 +863,39 @@ BUFFER-AI-TEXT）。
 
 开回合时把时钟立起来，并清掉上一个回合的秒数与用量：面板底下那行状态于是从「这一回合
 跑了多久」重新开始，不会把上一个回合的数字当成这一次的。"
-  (when (eq (chat-session-state session) :running)
-    (return-from chat-begin-turn nil))
   (let ((prompt (string-trim '(#\Space #\Tab #\Newline #\Return) prompt)))
     (when (plusp (length prompt))
-      ;; 这次追加会触发一次节流保存；紧接着还要为 :RUNNING 状态存一次。挡掉前者，整趟只写
-      ;; 一次盘（见 *CHAT-STORE-HOLD-SAVES*；一次回车别把整份会话写两遍）。
-      (let ((*chat-store-hold-saves* t))
-        (chat-append-message session :user prompt)
-        (setf (chat-session-state session) :running
-              (chat-session-turn-serial session) (1+ (chat-session-turn-serial session))
-              (chat-session-turn-started-at session) (get-internal-real-time)
-              (chat-session-turn-duration session) nil
-              (chat-session-turn-usage session) nil
-              (chat-session-turn-steps session) nil
-              (chat-session-turn-ended-at session) nil
-              (chat-session-turn-context session) nil
-              ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来；上一条实时思考
-              ;; 残留（上回合异常收尾）也不该跟过来。
-              (chat-session-interrupt-requested-p session) nil)
-        (chat-session-clear-live-reasoning session)
-      (chat-session-clear-live-answer session)
-        ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
-        (chat-session-note-awaiting-user session nil))
+      (bt:with-lock-held (*chat-turn-state-lock*)
+        (when (eq (chat-session-state session) :running)
+          (return-from chat-begin-turn nil))
+        ;; 这次追加会触发一次节流保存；紧接着还要为 :RUNNING 状态存一次。挡掉前者，整趟只写
+        ;; 一次盘（见 *CHAT-STORE-HOLD-SAVES*；一次回车别把整份会话写两遍）。
+        (let ((*chat-store-hold-saves* t))
+          (chat-append-message session :user prompt)
+          (setf (chat-session-state session) :running
+                (chat-session-turn-serial session) (1+ (chat-session-turn-serial session))
+                (chat-session-turn-started-at session) (get-internal-real-time)
+                (chat-session-turn-duration session) nil
+                (chat-session-turn-usage session) nil
+                (chat-session-turn-steps session) nil
+                (chat-session-turn-ended-at session) nil
+                (chat-session-turn-context session) nil
+                ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来；上一条实时思考
+                ;; 残留（上回合异常收尾）也不该跟过来。
+                (chat-session-interrupt-requested-p session) nil)
+          (chat-session-clear-live-reasoning session)
+          (chat-session-clear-live-answer session)
+          ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
+          (chat-session-note-awaiting-user session nil)))
       ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
       ;; 「还有一个回合在跑」，下次启动据此补那条「被打断」的说明。
-      (chat-store-save)
+      ;;
+      ;; **落盘失败不能把会话留在 :RUNNING**：那时回合线程还没起，GUI 的 handler-case
+      ;; 只包住 MAKE-PROCESS，不会走 CHAT-ABORT-TURN；之后每次发送都会被「上一回合还在跑」
+      ;; 拒掉，只能重启。这里降级为警告：聊天照常开始，只是这次没写成盘。
+      (handler-case (chat-store-save)
+        (error (condition)
+          (warn "会话状态没能落盘（聊天继续）：~a" condition)))
       prompt)))
 
 (defun chat-attach-context (session prompt context &optional label)

@@ -89,18 +89,6 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   (base:run-hook-for-buffer base:after-read-hook buffer buffer path)
   buffer)
 
-(defun %temporary-save-path (path)
-  "PATH 同目录下一个还没人用的临时文件名。
-
-同目录是必须的：跨文件系统的 rename 不是原子的。名字带时间与随机数，两个编辑器同时
-存同一个文件也不会互相覆盖临时文件。"
-  (merge-pathnames
-   (format nil ".~a.save-~d-~d.tmp"
-           (or (pathname-name path) "buffer")
-           (get-universal-time)
-           (random 1000000))
-   (uiop:pathname-directory-pathname path)))
-
 (defun %write-buffer-to-stream (buffer path stream)
   "把 BUFFER 按 PATH 的后缀选定的格式写进 STREAM。编码失败在关流之前抛。"
   (if (eq (path-file-format path) :document)
@@ -116,22 +104,16 @@ filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
 一个空文件（实测：一个 208 字节的 .eik 插入 box-object 后保存，文件直接消失）。原子替换
 把「编码失败」与「已有文件」分开：失败只删临时文件，旧文件一个字节不动。
 
+临时文件 -> 原文件这一步还负责**保留权限位、跟随符号链接**：见
+BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘密文件写成 0644）。
+
 写不成功就报错，**不**动 filepath、不更新写盘时间 —— 没写成的文件不该被当成本缓冲区
 以后的地方。"
-  (let* ((path (pathname path))
-         (temporary (%temporary-save-path path)))
+  (let ((path (pathname path)))
     ;; 存盘前钩子：可以在这里拒绝写盘（报错），此时旧文件一个字节都还没动。
     (base:run-hook-for-buffer base:before-save-hook buffer buffer path)
-    (handler-case
-        (progn
-          (with-open-file (out temporary :direction :output :if-exists :supersede
-                                         :if-does-not-exist :create
-                                         :external-format :utf-8)
-            (%write-buffer-to-stream buffer path out))
-          (uiop:rename-file-overwriting-target temporary path))
-      (error (condition)
-        (ignore-errors (delete-file temporary))
-        (error condition)))
+    (base:call-with-atomic-output-file
+     path (lambda (out) (%write-buffer-to-stream buffer path out)))
     (setf (buf:filepath buffer) path
           (buf:file-write-time buffer) (file-write-date path)
           (buf:file-saved-p buffer) t

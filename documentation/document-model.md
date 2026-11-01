@@ -118,11 +118,15 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - `SIMPLE-DOCUMENT` 的所有编辑走事务；缓冲区也支持显式事务。
 - 命令级事务把 Cluffer 四个原始编辑的逆操作记进同一个事务；成功提交，**出错也提交
   已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
-- 连续打字的命令在 document 撤销栈里合并；`C-_` / `C-?` 优先走 `DOCUMENT-UNDO` /
-  `REDO`，没有历史时回落到 Cluffer。
-- 每个 `document-session` 有自己的 undo/redo 栈；`session-undo` 只在该 session
-  最新事务仍是 document 全局栈顶时撤销，否则返回 NIL、正文不变。这是“每窗独立栈 +
-  栈顶保护”，不是任意乱序的独立撤销：别的窗格之后编辑过时，本窗格不能越过它回退。
+- 连续打字的命令在 document 撤销栈里合并；三个打字命令（`COM-INSERT-ITEM` /
+  `COM-DOCUMENT-EDITOR-INSERT` / `COM-CHAT-INPUT-INSERT`）都算，换行不算。`C-_` /
+  `C-?` 优先走 `DOCUMENT-UNDO` / `REDO`，没有历史时回落到 Cluffer。
+- 撤销归属记在 **document 事务**上（`DOCUMENT-TRANSACTION-OWNER`），不是每 session
+  一个本地栈：`session-undo` 只在全局撤销栈顶那条事务属于本 session 时撤销，否则返回
+  NIL、正文不变。别的窗格之后编辑过时，本窗格不能越过它回退。连续打字合并时保留最早
+  那条事务，归属不变；一条命令里多次 `SESSION-EDIT` 仍然只产生一个条目。
+  （旧实现是每 session 压一个本地栈；一条命令里多次编辑会把同一事务压多次，之后
+  撤销会被永远对不上的旧条目卡住。）
 - 直接编辑与跨缓冲区编辑仍走 Cluffer 回落路径。
 
 ## 3. Kill ring

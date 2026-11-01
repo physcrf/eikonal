@@ -67,10 +67,11 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
-| `check-extension-neutrality` | core-only 镜像、kind 注册/卸载、details 默认实现、无 math 包时无 formula-path |
+| `check-extension-neutrality` | core-only 镜像、kind 注册/卸载、details 默认实现、无 math 包时无 formula-path、core 源码无插件 FIND-PACKAGE、kind→能力由插件登记 |
 | `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中、每窗 undo、按节点上下移动（离屏） |
 | `check-document-transaction` | 事务、回滚、document undo/redo |
+| `check-tree-annotations` | tree backend 在 run 内编辑时注解跟着走（与 buffer backend 对照） |
 | `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |
 | `check-editor-tools` | 编辑器工具 ↔ dsh 工具桥（未保存缓冲区） |
 | `check-eikon-cross` | 九包 + latex/ebib/pdf 的 `.eikon` 交叉检查 |
@@ -108,6 +109,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-runtime-registry` | 运行时注册表 |
 | `check-runtime-recovery.sh` | 破坏性演练：毒化一次性 image → 新进程恢复（E4a） |
 | `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |
+| `check-self-dev` | 自举循环：每轮提交成代、门禁失败留档并回滚、列代/回代、脏树与参数 |
+| `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
 | `check-text-mode` | `.txt`/`.text`/无后缀回落、纯文本能力与 codec、对象/块拒绝、打开-编辑-保存 round-trip、只读 |
 | `check-theme` | face 注册表、主题叠加/停用、继承、变量、用户覆盖、窗格底色、聊天卡/浮层/顶栏、只读 document session 主题列表 |
 | `check-transcript-buffer` | 聊天 transcript 缓冲区 |
@@ -115,6 +118,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-typesetting-blocks` | quote/code/list 的 block-box 缩进/间距/背景，table kind/columns |
 | `check-typesetting-pages` | 分页/页边界/空页/超高块不拆；block-box kind |
 | `check-typesetting-parity` | typeset 与冻结 fixture 的文本对照：显式换行、节点覆盖、窄宽度折行（旧实现已删） |
+| `check-session-undo` | session 撤销归属、一条命令多个编辑、连续打字合并、跨 session 保护 |
 | `check-undo` | 撤销/重做分组、事务、装饰 |
 | `check-window-position` | 窗口位置落盘：读写 round-trip、原子替换无 .tmp、坏文件读 NIL、无变化不写 |
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |

@@ -269,19 +269,6 @@ WITH-DOCUMENT-TRANSACTION; normal edits go straight to the listeners."
   (dolist (listener (buffer-document-listeners buffer))
     (funcall listener buffer)))
 
-(defun %note-buffer-edit (buffer edit)
-  "Record EDIT in an open transaction, else tell the listeners right away.
-
-A direct edit outside a command transaction ends any open typing group: a later
-command must not merge into an entry an unrelated edit happened after.
-"
-  (let ((transaction (doc:current-document-transaction buffer)))
-    (if transaction
-        (doc:document-note-edit buffer edit)
-        (progn
-          (setf (buffer-document-undo-open-p buffer) nil)
-          (notify-buffer-document-change buffer)))))
-
 (defun %note-new-document-edit (buffer)
   (unless *document-undo-operation*
     (setf (buffer-document-redo-stack buffer) '())))
@@ -582,6 +569,10 @@ inserted nodes."
   buffer)
 
 (defmethod doc:document-undo ((buffer standard-buffer))
+  ;; 和 SIMPLE-DOCUMENT 的实现保持一致：事务开着时不许撤销 —— 反向编辑会被记进
+  ;; 当前事务，事务日志和撤销日志搅在一起。
+  (when (doc:current-document-transaction buffer)
+    (error "撤销不能在打开的 document 事务里进行。"))
   (let ((transaction (pop (buffer-document-undo-stack buffer))))
     (when transaction
       (let ((*document-undo-operation* t)
@@ -597,6 +588,8 @@ inserted nodes."
       t)))
 
 (defmethod doc:document-redo ((buffer standard-buffer))
+  (when (doc:current-document-transaction buffer)
+    (error "重做不能在打开的 document 事务里进行。"))
   (let ((transaction (pop (buffer-document-redo-stack buffer))))
     (when transaction
       (let ((*document-undo-operation* t)

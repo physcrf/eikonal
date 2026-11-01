@@ -125,9 +125,23 @@
                    (list :kind :tool-result :text "文件" :is-error nil)))
        (session (eikonal.chat:make-chat-session))
        (seen '())
-       (emitted (eikonal.chat.harness::emit-turn-rows rows 0 session
-                                                  (lambda (message) (push message seen)))))
+       (last-tool-name nil)
+       (emitted nil))
+  (multiple-value-bind (count messages tool-name)
+      (eikonal.chat.harness::emit-turn-rows
+       rows 0 session (lambda (message) (push message seen)) nil)
+    (declare (ignore messages))
+    (setf emitted count last-tool-name tool-name))
   (check "行投影：第一次全交出来" (= emitted 3) (format nil "emitted=~a" emitted))
+  (check "行投影：工具名跨拍保留（结果行在下一拍也有名字）"
+         (string= "bash" last-tool-name)
+         (format nil "~s" last-tool-name))
+  (check "行投影：结果行借到上一条工具调用的名字"
+         (string= "bash"
+                  (eikonal.chat:chat-message-tool-name
+                   (find :tool-result seen :key #'eikonal.chat:chat-message-kind)))
+         (format nil "~s"
+                 (mapcar #'eikonal.chat:chat-message-tool-name (reverse seen))))
   (check "行投影：交出来的翻成了聊天消息（思考 / 工具调用 / 工具结果）"
          (equal (mapcar #'eikonal.chat:chat-message-kind (reverse seen))
                 '(:reasoning :tool-call :tool-result))
@@ -136,11 +150,16 @@
          (string= "" (eikonal.chat:chat-session-live-reasoning session)))
   (let ((seen2 '()))
     (eikonal.chat:chat-session-note-live-reasoning session "这一步还在生成")
-    (let ((emitted2 (eikonal.chat.harness::emit-turn-rows
-                     ;; `:FINAL T` 就是 TURN-TRANSCRIPT 给「没有工具调用的那步」打的记号。
-                     (append rows (list (list :kind :text :final t :text "答案")))
-                     emitted session
-                     (lambda (message) (push message seen2)))))
+    (let ((emitted2 (multiple-value-bind (count messages tool-name)
+                        (eikonal.chat.harness::emit-turn-rows
+                         ;; `:FINAL T` 就是 TURN-TRANSCRIPT 给「没有工具调用的那步」打的记号。
+                         (append rows (list (list :kind :text :final t :text "答案")))
+                         emitted session
+                         (lambda (message) (push message seen2))
+                         last-tool-name)
+                      (declare (ignore messages))
+                      (setf last-tool-name tool-name)
+                      count)))
       (check "行投影：第二次只交新长出来的那一条"
              (and (= emitted2 4)
                   (= (length seen2) 1)

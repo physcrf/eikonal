@@ -120,14 +120,15 @@ NIL，界面层给 document-surface-pane 加方法。")
    (%view-state :initarg :view-state :initform (make-view-state)
                 :reader session-view-state)
    ;; 只读 header（.eik）或文件权限给的只读；与 mode 能力是两道独立的门。
-   (%read-only-p :initarg :read-only :initform nil :accessor session-read-only-p)
-   ;; 每个 surface 自己的命令级撤销栈；事务对象同时仍在 document 的全局栈里，
-   ;; 只有它还是全局栈顶时才允许从本 session 撤销（避免误撤别的窗格的编辑）。
-   (%local-undo-stack :initform '() :accessor session-local-undo-stack)
-   (%local-redo-stack :initform '() :accessor session-local-redo-stack))
+   (%read-only-p :initarg :read-only :initform nil :accessor session-read-only-p))
   (:documentation
    "surface 与 backend 之间唯一的一层：内容（document）、能力（mode）、来源
-（backend）与临时状态（view state）绑在一起。命令层只调 SESSION-EDIT。"))
+（backend）与临时状态（view state）绑在一起。命令层只调 SESSION-EDIT。
+
+撤销归属记在 **document 事务**上（DOCUMENT-TRANSACTION-OWNER），不再有每 session
+的本地栈：事务全局栈是共享的，只有栈顶那条属于本 session 时才允许撤销（见
+SESSION-UNDO）。之前用本地栈，一条命令里多次 SESSION-EDIT 会重复压入同一条事务，
+之后的撤销会被这条永远对不上的旧条目卡住（见 document-model.md §2.7）。"))
 
 (defmethod print-object ((session document-session) stream)
   ;; 不数节点：buffer backend 的 node count 要扫全文，调试器打印一个 session 不该
@@ -334,6 +335,145 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
   "造一个 TEXT，属性沿用 NODE —— 拆 run 不该顺手丢掉行内样式。"
   (doc:make-text-run text :attributes (doc:node-attributes node)))
 
+;;; ---------------------------------------------------------------------------
+;;; tree backend：run 内编辑时的注解平移
+;;;
+;;; DOCUMENT-REPLACE / -DELETE 只认整节点边界（SIMPLE-DOCUMENT 的 check-node-boundary），
+;;; 所以这里把 run 拆成 prefix/nodes/suffix、以整节点替换来做 run 内编辑。问题是
+;;; SIMPLE-DOCUMENT 的注解映射只看节点下标：整节点替换会把覆盖该 run 的注解折叠成空
+;;; （map-position-after-deletion 的第三支），于是「在粗体/链接 span 里打一个字」会
+;;; 丢掉整个 span，而 buffer backend 上同样的编辑是对的。
+;;;
+;;; 这里在替换/删除**之前**记下注解，按 run 内偏移重新算一遍再写回去。规则与
+;;; document 层的 map-annotation-after-insertion / -deletion 一致：
+;;;   * 在 span 起点插入时，起点让到插入内容之后；在终点插入时，终点不动；
+;;;   * 删除只让 span 收缩/截断，span 里被删掉的部分并到删除点。
+;;; 写回发生在同一个事务里，提交快照因此拿到的是新注解；撤销仍按事务快照恢复。
+;;; ---------------------------------------------------------------------------
+
+(defun %run-insert-endpoint (index offset inserted-count position advance)
+  "POSITION 在「(INDEX, OFFSET) 处插入 INSERTED-COUNT 个节点」之后的位置。
+
+把一个 run 拆成 prefix + 新节点 + suffix，节点数从 1 变成 INSERTED-COUNT + 2，
+所以这个 run **之后**的位置整体后移 INSERTED-COUNT + 1。ADVANCE 为真表示这是 span
+的起点（插在起点上的内容算在 span 外，起点后移）；为假表示终点（终点停在原处，
+不把插入内容并进来）。"
+  (let ((position-index (doc:document-position-index position))
+        (position-offset (doc:document-position-offset position))
+        (delta (1+ inserted-count)))
+    (cond
+      ((< position-index index) position)
+      ((> position-index index)
+       (doc:make-document-position (+ position-index delta) position-offset))
+      ((or (< position-offset offset)
+           (and (= position-offset offset) (not advance)))
+       position)
+      (t
+       (if (> position-offset offset)
+           (doc:make-document-position
+            (+ index 1 inserted-count) (- position-offset offset))
+           (doc:make-document-position (+ index 1 inserted-count) 0))))))
+
+(defun %run-insert-annotation (annotation index offset inserted-count)
+  "ANNOTATION 在 run 内插入之后的版本；完全被挤掉时 NIL。"
+  (let ((start (%run-insert-endpoint index offset inserted-count
+                                     (doc:annotation-start annotation) t))
+        (end (%run-insert-endpoint index offset inserted-count
+                                   (doc:annotation-end annotation) nil)))
+    (when (doc:position< start end)
+      (doc:make-annotation start end (doc:annotation-attributes annotation)))))
+
+(defun %run-delete-endpoint (start-index start-offset end-index end-offset
+                             replacement-count position)
+  "POSITION 在删除一段之后的版本。
+
+同一 run 内删除（START-INDEX = END-INDEX）与跨 run 删除（END-INDEX > START-INDEX）
+分开算：前者保留 prefix 与 suffix 的相对偏移，后者把中间节点与两端被删的片段并到
+替换后的起点。REPLACEMENT-COUNT 是替换后新节点数（0 = 整段删掉）。"
+  (let ((position-index (doc:document-position-index position))
+        (position-offset (doc:document-position-offset position)))
+    (if (= start-index end-index)
+        ;; 同一个 run 内：prefix 还在 index，suffix 紧跟其后（replacement-count = 1）。
+        (cond
+          ((< position-index start-index) position)
+          ((> position-index start-index)
+           (if (plusp replacement-count)
+               position
+               (doc:make-document-position (1- position-index)
+                                           position-offset)))
+          ((<= position-offset start-offset) position)
+          ((>= position-offset end-offset)
+           (if (plusp replacement-count)
+               (doc:make-document-position
+                start-index (- position-offset (- end-offset start-offset)))
+               (doc:make-document-position start-index 0)))
+          (t (doc:make-document-position start-index start-offset)))
+        (let* ((last-index (if (plusp end-offset) end-index (1- end-index)))
+               (prefix-p (plusp start-offset))
+               (suffix-index (if prefix-p (1+ start-index) start-index)))
+          (cond
+            ((< position-index start-index) position)
+            ((> position-index last-index)
+             (doc:make-document-position
+              (- position-index (- (1+ last-index) start-index replacement-count))
+              position-offset))
+            ;; 起点 run 里、prefix 范围内的端点不动。
+            ((and (= position-index start-index)
+                  prefix-p
+                  (<= position-offset start-offset))
+             position)
+            ;; 终点 run 里、suffix 范围内的端点跟到 suffix。
+            ((and (= position-index end-index)
+                  (plusp end-offset)
+                  (>= position-offset end-offset))
+             (doc:make-document-position
+              suffix-index (- position-offset end-offset)))
+            (t (doc:make-document-position start-index start-offset)))))))
+
+(defun %run-delete-annotation (annotation start-index start-offset
+                                          end-index end-offset replacement-count)
+  "ANNOTATION 在 run 内删除之后的版本；完全被删掉时 NIL。"
+  (let ((start (%run-delete-endpoint start-index start-offset
+                                     end-index end-offset replacement-count
+                                     (doc:annotation-start annotation)))
+        (end (%run-delete-endpoint start-index start-offset
+                                   end-index end-offset replacement-count
+                                   (doc:annotation-end annotation))))
+    (when (doc:position< start end)
+      (doc:make-annotation start end (doc:annotation-attributes annotation)))))
+
+(defun %canonical-tree-annotation-position (document position)
+  "把注解端点折成规范位置：text-run 末尾写成下一个节点的 offset 0。
+
+注解是我们自己造的（不经过 %CANONICAL-DOCUMENT-POSITION），插入/删除后很容易留下
+`offset = run 长度` 这种写法。同一个缝隙两种写法会让 FRAGMENT 切片（要求
+offset < 长度）与 position< 比较出错，所以写回前统一折一次。"
+  (let ((index (doc:document-position-index position))
+        (offset (doc:document-position-offset position))
+        (count (doc:document-node-count document)))
+    (cond
+      ((>= index count) (doc:make-document-position count 0))
+      ((and (typep (doc:document-node-at document index) 'doc:text-run)
+            (>= offset (length (doc:node-text (doc:document-node-at document index)))))
+       (doc:make-document-position (1+ index) 0))
+      (t position))))
+
+(defun %remap-tree-annotations (document annotations mapper)
+  "把 ANNOTATIONS（编辑前的快照）逐个过 MAPPER 再写回 DOCUMENT；MAPPER 返回 NIL 的丢掉。"
+  (setf (doc:document-annotations document)
+        (loop for annotation in annotations
+              for mapped = (funcall mapper annotation)
+              when mapped
+                collect (let ((start (%canonical-tree-annotation-position
+                                      document (doc:annotation-start mapped)))
+                              (end (%canonical-tree-annotation-position
+                                    document (doc:annotation-end mapped))))
+                          (when (doc:position< start end)
+                            (doc:make-annotation
+                             start end
+                             (doc:annotation-attributes mapped))))))
+  document)
+
 (defun %tree-document-insert (document position nodes)
   "在 POSITION 插入 NODES，返回插入后的位置；POSITION 可以在 run 内部。"
   (let* ((position (%canonical-document-position document position))
@@ -343,6 +483,8 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
         (doc:document-insert document position nodes)
         (let* ((node (doc:document-node-at document index))
                (text (doc:node-text node))
+               (annotations (doc:document-annotations document))
+               (count (length nodes))
                (prefix (%text-run-with-attributes (subseq text 0 offset) node))
                (suffix (%text-run-with-attributes (subseq text offset) node)))
           (doc:document-replace document
@@ -350,7 +492,11 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
                                  (doc:make-document-position index 0)
                                  (doc:make-document-position (1+ index) 0))
                                 (append (list prefix) nodes (list suffix)))
-          (doc:make-document-position (+ index 1 (length nodes)) 0)))))
+          (%remap-tree-annotations
+           document annotations
+           (lambda (annotation)
+             (%run-insert-annotation annotation index offset count)))
+          (doc:make-document-position (+ index 1 count) 0)))))
 
 (defun %tree-document-delete (document range)
   "删除 RANGE 覆盖的节点与 run 片段，返回删除发生的位置。"
@@ -360,7 +506,9 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
          (start-index (doc:document-position-index start))
          (start-offset (doc:document-position-offset start))
          (end-index (doc:document-position-index end))
-         (end-offset (doc:document-position-offset end)))
+         (end-offset (doc:document-position-offset end))
+         ;; 快照要在编辑**之前**取：整节点替换会先把注解折叠掉（见上面那节）。
+         (annotations (doc:document-annotations document)))
     (cond
       ;; 同一个 run 内部（含从 run 开头到中间）：替换成 prefix + suffix。
       ((= start-index end-index)
@@ -374,7 +522,8 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
                   (replacement (if (zerop (length new-text))
                                    '()
                                    (list (%text-run-with-attributes
-                                          new-text node)))))
+                                          new-text node))))
+                  (replacement-count (if replacement 1 0)))
              (if replacement
                  (doc:document-replace
                   document
@@ -387,6 +536,13 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
                   (doc:make-document-range
                    (doc:make-document-position start-index 0)
                    (doc:make-document-position (1+ start-index) 0))))
+             (%remap-tree-annotations
+              document annotations
+              (lambda (annotation)
+                (%run-delete-annotation annotation
+                                        start-index start-offset
+                                        end-index end-offset
+                                        replacement-count)))
              (doc:make-document-position start-index start-offset))))
       (t
        ;; 跨 run：保留 start run 的 prefix 与 end run 的 suffix。
@@ -410,7 +566,14 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
          (when (<= start-index last-index)
            (if replacement
                (doc:document-replace document affected replacement)
-               (doc:document-delete document affected)))
+               (doc:document-delete document affected))
+           (%remap-tree-annotations
+            document annotations
+            (lambda (annotation)
+              (%run-delete-annotation annotation
+                                      start-index start-offset
+                                      end-index end-offset
+                                      (length replacement)))))
          (doc:make-document-position start-index start-offset))))))
 
 (defun %tree-document-replace (document range nodes)
@@ -483,20 +646,36 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
       (first (buffer-document-redo-stack document))
       (doc:document-top-redo-transaction document)))
 
-(defun %session-record-transaction (session transaction)
-  (push transaction (session-local-undo-stack session))
-  (setf (session-local-redo-stack session) '())
-  session)
+(defun %session-owns-transaction-p (session transaction)
+  "This session may undo/redo TRANSACTION (the document's global top).
+
+Sessions only walk back entries **they produced**: the undo stack is per document,
+and a second pane showing the same document must not undo the first pane's edit.
+Ownership is stamped on the transaction by %WITH-SESSION-TRANSACTION."
+  (and transaction
+       (eq (doc:document-transaction-owner transaction) session)))
+
+(defun %stamp-session-transaction (session document)
+  "Mark DOCUMENT's open transaction as SESSION's, unless someone already did.
+
+The command loop may have opened the transaction before the first SESSION-EDIT
+(the normal command case); the first edit through a session decides who owns the
+resulting undo entry.  A later edit through another pane on the same document
+must not steal it."
+  (let ((transaction (doc:current-document-transaction document)))
+    (when (and transaction
+               (null (doc:document-transaction-owner transaction)))
+      (setf (doc:document-transaction-owner transaction) session))
+    transaction))
 
 (defmacro %with-session-transaction ((session document) &body body)
-  "在 DOCUMENT 上开事务执行 BODY，并把事务记进 SESSION 自己的撤销栈。"
-  `(let ((transaction nil))
-     (prog1 (doc:with-document-transaction (,document)
-              (setf transaction
-                    (doc:current-document-transaction ,document))
-              ,@body)
-       (when transaction
-         (%session-record-transaction ,session transaction)))))
+  "在 DOCUMENT 上开事务执行 BODY，并把事务记成 SESSION 的（撤销归属）。
+
+没有外层事务时自己开一条；有（命令循环开的）就并进去。两种情况都把当前事务的
+OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
+  `(doc:with-document-transaction (,document)
+     (%stamp-session-transaction ,session ,document)
+     ,@body))
 
 (defgeneric session-edit (session operation &key range nodes attributes)
   (:documentation
@@ -625,24 +804,16 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
 
 (defmethod session-undo ((session document-session))
   (let* ((document (session-document session))
-         (stack (session-local-undo-stack session)))
-    (when stack
-      (let ((transaction (first stack)))
-        ;; 只有本 session 的最新事务仍是全局栈顶时才撤销；别的窗格又改过就先不动，
-        ;; 免得把别人的编辑一起撤掉。
-        (when (eq transaction (%document-top-undo-transaction document))
-          (prog1 (doc:document-undo document)
-            (pop (session-local-undo-stack session))
-            (push transaction (session-local-redo-stack session))
-            (%clamp-session-view-state session)))))))
+         (transaction (%document-top-undo-transaction document)))
+    ;; 只有全局栈顶那条事务属于本 session 时才撤销；别的窗格又改过就先不动，
+    ;; 免得把别人的编辑一起撤掉。合并过的连续打字保留最早那条事务，OWNER 不变。
+    (when (%session-owns-transaction-p session transaction)
+      (prog1 (doc:document-undo document)
+        (%clamp-session-view-state session)))))
 
 (defmethod session-redo ((session document-session))
   (let* ((document (session-document session))
-         (stack (session-local-redo-stack session)))
-    (when stack
-      (let ((transaction (first stack)))
-        (when (eq transaction (%document-top-redo-transaction document))
-          (prog1 (doc:document-redo document)
-            (pop (session-local-redo-stack session))
-            (push transaction (session-local-undo-stack session))
-            (%clamp-session-view-state session)))))))
+         (transaction (%document-top-redo-transaction document)))
+    (when (%session-owns-transaction-p session transaction)
+      (prog1 (doc:document-redo document)
+        (%clamp-session-view-state session)))))

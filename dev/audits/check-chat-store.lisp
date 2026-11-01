@@ -521,6 +521,36 @@
          (setf eikonal.chat::*chat-store-write-legacy-p* t))
     (setf (symbol-function 'eikonal.chat::chat-store-write) original)))
 
+;;; ---------------------------------------------------------------------------
+;;; 状态目录不可写：开回合不能把会话永久卡在 :RUNNING
+;;; ---------------------------------------------------------------------------
+;;;
+;;; CHAT-BEGIN-TURN 先把会话置成 :RUNNING 再落一次盘。旧实现里
+;;; CHAT-STORE-WRITE-VALUE 的 ENSURE-DIRECTORIES-EXIST 在 handler-case 外面，
+;;; 权限问题会从这里抛出去：GUI 的 handler-case 只包 MAKE-PROCESS，于是会话留在
+;;; :RUNNING、没有回合线程，之后每次发送都被「上一回合还在跑」拒绝，只能重启。
+
+(let* ((root (merge-pathnames "readonly-state/" *state-dir*))
+       (sub (merge-pathnames "sub/" root)))
+  (ensure-directories-exist (merge-pathnames "dummy" root))
+  (sb-posix:chmod (namestring root) #o555)
+  (unwind-protect
+       (progn
+         (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring sub))
+         (reset-store)
+         (let* ((session (eikonal.chat:make-chat-session))
+                (prompt (eikonal.chat:chat-begin-turn session "落盘失败也要能发")))
+           (check "状态目录不可写时开回合仍返回提示词"
+                  (string= "落盘失败也要能发" prompt))
+           (check "状态目录不可写时状态是 :running（回合能继续）"
+                  (eq (eikonal.chat:chat-session-state session) :running))
+           (check "落盘失败不留下半截文件"
+                  (not (probe-file (merge-pathnames "chats/" sub))))
+           (ignore-errors (eikonal.chat:chat-abort-turn session "audit"))))
+    (sb-posix:chmod (namestring root) #o755)
+    (setf (uiop:getenv "EIKONAL_STATE_DIR") *state-dir*)
+    (clear-state-dir)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

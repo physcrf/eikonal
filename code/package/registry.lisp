@@ -83,7 +83,14 @@
         (setf (package-desc-provides descriptor) (package-desc-provides old)))
       (when (and (null (package-desc-directory descriptor))
                  (package-desc-directory old))
-        (setf (package-desc-directory descriptor) (package-desc-directory old))))
+        (setf (package-desc-directory descriptor) (package-desc-directory old)))
+      ;; HOOK-SNAPSHOTS 是「加载前用户已有的 hook 函数」基线；重建描述符（package-
+      ;; initialize :force / install / delete 都会走）时必须保留，否则下一次 unload
+      ;; 会把包的 hook 当成用户函数留下来，或者在没有基线时误清用户 hook。
+      (when (and (null (package-desc-hook-snapshots descriptor))
+                 (package-desc-hook-snapshots old))
+        (setf (package-desc-hook-snapshots descriptor)
+              (package-desc-hook-snapshots old))))
     (setf (gethash key *runtime-packages*) descriptor)
     descriptor))
 
@@ -354,13 +361,23 @@
               (package-desc-error descriptor) nil)
         (handler-case
             (progn
+              ;; **快照要在 ASDF 加载之前取**：包在文件加载时（documented norm，见
+              ;; extension-protocol.md §4.8）就往 hook 上挂函数。加载之后再快照，这些
+              ;; 函数会被当成「用户预先挂的基线」，RETIRE-PACKAGE 永远不会摘掉它们
+              ;; （markdown 的 markdown-mode-hook / before-save-hook 就是这样漏的）。
+              ;; 已有快照（重复 load / force 重载）时保留第一次的基线，别把上一轮装进去
+              ;; 的函数算成用户函数。
+              (let ((current (find-runtime-package
+                              (package-desc-name descriptor))))
+                (when (and current
+                           (null (package-desc-hook-snapshots current)))
+                  (setf (package-desc-hook-snapshots current)
+                        (%snapshot-hooks current))))
               (dolist (system (package-desc-systems descriptor))
                 (asdf:load-system system :force reload-p))
               (let ((loaded (find-runtime-package
                              (package-desc-name descriptor))))
-                (setf (package-desc-status loaded) :loading
-                      (package-desc-hook-snapshots loaded)
-                      (%snapshot-hooks loaded))
+                (setf (package-desc-status loaded) :loading)
                 (runtime-initialize loaded)
                 (setf (package-desc-status loaded) :loaded
                       (package-desc-loaded-p loaded) t
@@ -450,9 +467,11 @@
                     (unless (member function baseline :test #'eq)
                       (base:remove-hook hook function)
                       (incf count))))
-                (progn
-                  (base:clear-hook hook)
-                  (incf count))))))
+                ;; 没有快照 = 这个包不是经 LOAD-PACKAGE 加载的（或被重建过描述符）。
+                ;; 这时整张清空会连**用户自己** add-hook 的函数一起删掉；宁可留下包的
+                ;; 函数，也不能删用户的（以前 check-package-runtime 只测了有快照那条）。
+                (warn "包 ~a 没有钩子快照；跳过 ~a 的清理（不确定哪些是包加的）"
+                      (package-desc-name descriptor) designator)))))
       (setf (package-desc-hook-snapshots descriptor) nil))
     (dolist (command (package-desc-commands descriptor))
       (incf count (%remove-runtime-command command descriptor)))
@@ -500,12 +519,15 @@
              :name (package-desc-name descriptor)
              :requirement nil
              :reason (format nil "被已加载的包依赖：~{~a~^, ~}" dependents)))
-    (when (package-desc-loaded-p descriptor)
-      (handler-case
-          (runtime-teardown descriptor)
-        (error (condition)
-          (warn "包 ~a 的 teardown 出错：~a"
-                (package-desc-name descriptor) condition))))
+    ;; **teardown 不看 LOADED-P**：加载中途失败时 loaded-p 会被置回 NIL，但包在
+    ;; load 文件阶段已经登记过 kind / resolver / provider（documented norm）。按
+    ;; loaded-p 跳过 teardown 会把这些半截注册永远留在镜像里（只能重启）。没加载过
+    ;; 的包本来就没登记 teardown（登记发生在它的 Lisp 代码里），这一次调用是空操作。
+    (handler-case
+        (runtime-teardown descriptor)
+      (error (condition)
+        (warn "包 ~a 的 teardown 出错：~a"
+              (package-desc-name descriptor) condition)))
     (retire-package (package-desc-name descriptor))
     (setf (package-desc-enabled-p descriptor) nil
           (package-desc-loaded-p descriptor) nil

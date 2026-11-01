@@ -1067,3 +1067,51 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
                         (error "缓冲区里有不是字符的对象（~s），纯文本写不出来。存成 .eik 吧。"
                                item))
                       (write-char item stream)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 原子写文件
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 保存 = 同目录临时文件 + rename：中途失败（编码错误、MAKE-LOAD-FORM 报错、磁盘满）
+;;; 只删临时文件，旧文件一个字节不动。但临时文件是新造的，直接 rename 会**丢掉原文件的
+;;; 权限位**（0600 的秘密文件存完变 0644），也会把符号链接替换成普通文件。这两件事都在
+;;; 这里一次处理掉：
+;;;
+;;;   * 目标已存在 → 先解析 truename（PROBE-FILE 跟随符号链接），写**链接指向的那份**；
+;;;   * 记下原 mode，临时文件关流之后 chmod 再 rename；
+;;;   * owner/ACL/xattr 不处理（改 owner 需要权限；同用户保存时 owner 本来就不变）。
+
+(defun call-with-atomic-output-file (path function &key (external-format :utf-8))
+  "Call FUNCTION with an output stream that atomically replaces PATH.
+
+Writes a same-directory temporary file, then renames it over PATH.  When PATH
+already exists its permission bits are copied onto the temporary file first, and
+an existing symlink is resolved so the linked file (not the link) is replaced.
+On error the temporary file is deleted and the condition re-signalled; PATH is
+untouched."
+  (let* ((target (or (ignore-errors (probe-file path)) (pathname path)))
+         (directory (uiop:pathname-directory-pathname target))
+         (temporary (merge-pathnames
+                     (format nil ".~a.save-~d-~d.tmp"
+                             (or (pathname-name target) "buffer")
+                             (get-universal-time)
+                             (random 1000000))
+                     directory))
+         (mode (ignore-errors
+                 (logand #o7777
+                         (sb-posix:stat-mode
+                          (sb-posix:stat (namestring target)))))))
+    (ensure-directories-exist temporary)
+    (handler-case
+        (progn
+          (with-open-file (out temporary :direction :output :if-exists :supersede
+                                          :if-does-not-exist :create
+                                          :external-format external-format)
+            (funcall function out))
+          (when mode
+            (ignore-errors (sb-posix:chmod (namestring temporary) mode)))
+          (uiop:rename-file-overwriting-target temporary target)
+          target)
+      (error (condition)
+        (ignore-errors (delete-file temporary))
+        (error condition)))))

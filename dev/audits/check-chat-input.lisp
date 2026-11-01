@@ -159,7 +159,24 @@
                   (= 2 (eikonal.document:document-position-offset
                         (eikonal.editor.base:document-surface-caret pane)))
                   (format nil "~s"
-                          (eikonal.editor.base:document-surface-caret pane)))))
+                          (eikonal.editor.base:document-surface-caret pane)))
+           ;; 回归：多行输入（历史回翻、C-y 粘多行）时 document 是 text/line-break/text
+           ;; 多个节点。旧实现把 session 光标写成 (0, 整篇字符数)，会被夹到第一行末尾
+           ;; （用户 2026-11-01 报的多行输入问题一类）。这里回填两行再验光标在整篇末尾。
+           (eikonal.editor.base::chat-input-set-text
+            buffer (format nil "第一行~%第二行") frame)
+           (let* ((input-session (eikonal.editor.base:document-surface-session pane))
+                  (document (eikonal.base:session-document input-session))
+                  (caret (eikonal.editor.base:document-surface-caret pane))
+                  (flat (eikonal.editor.base:document-surface-flat-position
+                         document caret))
+                  (plain (eikonal.document:document-plain-text document)))
+             (check "多行输入回填后光标在整篇末尾"
+                    (= flat (length plain))
+                    (format nil "flat=~a len=~a caret=~s" flat (length plain) caret))
+             (check "多行输入回填后光标不在第一行"
+                    (> (eikonal.document:document-position-index caret) 0)
+                    (format nil "~s" caret)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

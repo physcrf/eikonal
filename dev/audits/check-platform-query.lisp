@@ -219,8 +219,12 @@
                         :packages 10 :systems '("eikonal")))
     (:lisp-compile (list :form "(defun f (x) x)" :value "f"))
     (:lisp-eval (list :form "(+ 1 2)" :value "3"))
-    (:lisp-load-system (list :system "eikonal.typesetting" :version "0.2.0"))
+    (:lisp-load-system (list :system "eikonal.typesetting" :version "0.2.1"))
     (:lisp-build (list :system "eikonal.editor" :ok t :exit 0 :output "BUILD-OK"))
+    (:lisp-load-file (list :file "/tmp/x.lisp" :forms 2
+                           :definitions '("foo") :generation 3))
+    (:lisp-generation (list :generation 2 :cold-p nil
+                            :loads (list (list :kind :file :name "/tmp/x.lisp"))))
     (otherwise nil)))
 
 (setf eikonal.chat:*editor-bridge*
@@ -258,7 +262,7 @@
                        "lisp-describe" "lisp-arglist" "lisp-callers"
                        "lisp-macroexpand" "lisp-class" "lisp-system"
                        "lisp-compile" "lisp-eval" "lisp-load-system"
-                       "lisp-build"))
+                       "lisp-load-file" "lisp-generation" "lisp-build"))
          (check (format nil "~a 注册进了工具运行时" name)
                 (not (null (eikonal.harness.core.tools:tool-runtime-get
                             *registry* name nil)))))
@@ -304,6 +308,12 @@
               (search "继续吗"
                       (tool-text "lisp-load-system" '("system" "eikonal.typesetting")))
               (tool-text "lisp-load-system" '("system" "eikonal.typesetting")))
+       (check "lisp-load-file 在无审批人时被拒"
+              (search "继续吗" (tool-text "lisp-load-file" '("file" "/tmp/x.lisp")))
+              (tool-text "lisp-load-file" '("file" "/tmp/x.lisp")))
+       (check "lisp-generation 渲染代际"
+              (search "第 2 代" (tool-text "lisp-generation"))
+              (tool-text "lisp-generation"))
        (check "审批门对 lisp-eval 返回 :ask"
               (eq :ask
                   (getf (eikonal.chat.harness::%editor-command-gate
@@ -340,6 +350,20 @@
               (search "/tmp/fake-page.png"
                       (tool-text "editor-page" '("pdf" "/tmp/paper.pdf")))
               (tool-text "editor-page" '("pdf" "/tmp/paper.pdf")))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 线程策略：哪些查询必须在 frame 线程上跑
+;;; ---------------------------------------------------------------------------
+;;; 回合线程调用 EDITOR-QUERY；GUI 的桥只把这张表里的 op 包进 EDITOR-CALL-ON-FRAME。
+;;; 少一个（以前连 :buffer 都不包）就会在回合线程上读 Cluffer/document。
+
+(dolist (op '(:commands :command :where-is :modes :buffer :selection
+              :node-at-point :document))
+  (check (format nil "~a 是 frame 局部查询" op)
+         (eikonal.editor.base::platform-frame-local-op-p op)))
+(dolist (op '(:page :call-command :runtime-available :lisp-eval))
+  (check (format nil "~a 不在这里包（有自己的交接/耗时路径）" op)
+         (not (eikonal.editor.base::platform-frame-local-op-p op))))
 
 (unless (report-audit :label "平台查询")
   (uiop:quit 1))

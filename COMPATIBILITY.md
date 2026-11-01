@@ -2,14 +2,15 @@
 
 > 2026-11-01。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
-> 发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；下表是 2026-11-01 审查修复后
-> 实跑门禁的已验证组合（`eikonal` 基线 `2dc2f48`）。
+> 上一发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；当前版本 **0.2.1**
+> （运行时 API 11）。下表是 2026-11-01 按 `eikonal` 基线 `659acbb` + 0.2.1 修复
+> 实跑门禁验证的组合。
 
 ## 三份 checkout
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `2dc2f48`（`v0.2.0` 之后） |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `659acbb` + 0.2.1 修复 |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `59303d9` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
@@ -21,9 +22,10 @@ checkout。
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
-`sbcl --load tests/*.lisp`，再接跨仓审计。HEAD 的运行时 API 是 **11**
-（`v0.2.0` 处是 9）；清单要求：math/pdf 6，image/markdown 4，
-link/smex/eikon 5，latex/ebib 3。
+`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 是 **11**
+（0.2.0 处是 9）；清单要求：math/image/link/markdown/pdf **11**
+（它们用了 v11 的 `document-object-details` / `register-inline-resolver` /
+`register-platform-provider`），smex/eikon 5，latex/ebib 3。
 
 ## 门禁 scope
 
@@ -39,8 +41,9 @@ link/smex/eikon 5，latex/ebib 3。
 **API 升版（2026-11-01）**：HEAD 的运行时 API 已升到 11；`math-formula-object` /
 `image-object` 不再是 core 导出，`:math-formula` / `:image` 由对应包注册，
 并新增 `document-object-details`、`register-platform-provider` 与
-`register-inline-resolver`。`eikonal.link` 的测试已改为
-`runtime-api-version >= 5`（它自己的清单要求），不再写死核心版本。
+`register-inline-resolver`。用到这些符号的包把清单 `:api-version` 抬到 **11**
+（math/image/link/markdown/pdf），测试也断言 11：加载到低于 11 的核心时会在读文件
+阶段才炸，而不是被清单门禁拦住。
 
 ## 升级检查
 

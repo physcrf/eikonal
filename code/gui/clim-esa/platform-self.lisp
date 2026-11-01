@@ -10,6 +10,39 @@
 
 (cl:in-package #:eikonal.editor.base)
 
+;;; ---------------------------------------------------------------------------
+;;; image 代际
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 「一代」= 冷启动之后往这个 image 里装过一次东西（load-system / load-file）。
+;;; 0 表示 image 与源码一致；>0 表示内存里比盘上多走了一步——重启就回到 0。
+;;; 它**不是快照、不能回退**：回退只有重启一条路（见文件头的三条路）。给 agent 看这个
+;;; 数，是为了让它知道「我现在跑的这一代已经不是盘上那一代了」。
+
+(defvar *platform-image-generation* 0
+  "冷启动后装进这个 image 的次数。")
+
+(defvar *platform-image-loads* '()
+  "装过什么，最新的在前：(:generation N :kind :system/:file :name \"...\")。")
+
+(defun platform-image-generation ()
+  "这个 image 走到第几代：(:generation N :cold-p 布尔 :loads 最近十次)。
+
+COLD-P 为真表示还没装过任何东西——这个 image 就是源码那一代。"
+  (list :generation *platform-image-generation*
+        :cold-p (zerop *platform-image-generation*)
+        :loads (subseq *platform-image-loads*
+                       0 (min 10 (length *platform-image-loads*)))))
+
+(defun platform-note-image-load (kind name)
+  "记一次装载，返回新的代数。KIND 是 :system 或 :file，NAME 是系统名/文件路径。"
+  (incf *platform-image-generation*)
+  (push (list :generation *platform-image-generation*
+              :kind kind
+              :name name)
+        *platform-image-loads*)
+  *platform-image-generation*)
+
 (defun platform-eikonal-root ()
   "eikonal 仓库根：从 ASDF 的系统源目录往上三级（clim-esa → gui → code → 根）。"
   (let ((dir (ignore-errors (asdf:system-source-directory "eikonal.editor"))))
@@ -53,4 +86,5 @@
   (case op
     (:lisp-build (platform-lisp-build-system (getf args :system)
                                              :force (getf args :force)))
+    (:lisp-generation (platform-image-generation))
     (otherwise (error "未知的自举查询：~s" op))))

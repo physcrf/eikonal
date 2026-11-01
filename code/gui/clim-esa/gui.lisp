@@ -311,8 +311,8 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
    (first-window-group :accessor frame-first-window-group :initform nil
                        :documentation "第一块窗格的分组，等 frame 建好再挂进 split-rack。")
-   ;; Phase F：主编辑区当前窗格临时换成 document surface 时记下原窗格/session/view。
-   ;; 默认仍是 line view；见 main-surface.lisp。
+   ;; T8d 之后主窗格**从开窗起就是 document surface**（见 main-surface.lisp）；
+   ;; 这两个槽记它当前那块窗格与 session，line view 是它的只读逃生口（C-x C-v）。
    (main-surface-pane :accessor frame-main-surface-pane :initform nil)
    (main-surface-session :accessor frame-main-surface-session :initform nil)
    (main-surface-old-window :accessor frame-main-surface-old-window :initform nil)
@@ -833,7 +833,13 @@ printed `#<FORMULA …>`.
    :replace-text (lambda (designator old new)
                    (editor-replace-text-in-frame designator old new))
    :query (lambda (op args)
-            (platform-query op args frame))))
+            ;; 回合线程不能直接读 frame/Cluffer：:commands/:buffer/:selection/... 走
+            ;; 与 :list-buffers 同一个交接（EDITOR-CALL-ON-FRAME）。:page/:call-command
+            ;; 与运行时查询各有自己的路径，别在这里包（见 PLATFORM-FRAME-LOCAL-OPS）。
+            (if (platform-frame-local-op-p op)
+                (editor-call-on-frame
+                 frame (lambda () (platform-query op args frame)))
+                (platform-query op args frame)))))
 
 (defun run-package-startup ()
   "跑包系统的启动钩子（`PACKAGE-STARTUP`）；没有包系统就什么都不做，返回 T。

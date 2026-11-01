@@ -166,6 +166,8 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
              (not (message-node-expanded-p message)))
         ;; 主题换了角色行/时间口径，旧节点树不能再复用。
         (chat-presentation-signature)
+        ;; 耗时在回合收尾才写进消息对象，头里要显示它（见 MESSAGE-FLAT-NODES 的 key）。
+        (chat-message-duration message)
         (chat-message-text message)))
 
 (defun make-message-node (message &key live)
@@ -262,6 +264,9 @@ variable."
                    (chat-message-kind message)
                    (message-node-expanded-p message)
                    (chat-presentation-signature)
+                   ;; 耗时是回合收尾才填的可变字段，头里要显示它：不进 key 的话
+                   ;; 流式时缓存的旧头会让「（2.3 秒）」永远不出现。
+                   (chat-message-duration message)
                    (chat-message-text message)))
         (cached (gethash message *flat-node-list-cache*)))
     (if (and cached (equal key (car cached)))

@@ -364,34 +364,36 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 
 ## 5. 现状盘点
 
-### 5.1 按插件
+### 5.1 按插件（2026-11-01 审查修复后）
 
 | 插件 | 文档对象 | 现在是否符合 | 主要缺口 |
 | --- | --- | --- | --- |
-| `eikonal.markdown` | 无（text-run / 属性） | 部分 | `markdown-*` face 在 core；chat/markdown 专用 resolver 变量 |
-| `eikonal.math` | `formula` / `:math-formula` | 否 | marker 类 + kind 在 core；`formula` face 在 core；platform 探测；无 teardown |
-| `eikonal.image` | `image-object` / `:image` | 否 | marker 类 + kind 在 core；auto-fit 绑定；chat 绑 base dir；无 teardown |
-| `eikonal.link` | `link-object` / `:link` | 是（kind 层） | `link` face 在 core；chat link provider；file-io 旧构造名特例 |
-| `eikonal.pdf` | `pdf-image` / `:pdf-image`；`pdf-page` | 部分 | `pdf-page` 继承 core `image-object`；platform 直接找 `PDF` 包 |
-| `eikonal.eikon` | `embedded-document-object` / `:embedded-document` | 是 | 依赖 math/image/link 是应用选择，不是 core 泄漏 |
+| `eikonal.markdown` | 无（text-run / 属性） | 部分 | face 与解析器都已归插件；`*INLINE-RESOLVER-CONTEXT*` 仍由 chat 按名字 `progv` 绑定（4.5 的上下文协议）；load 时挂的 `before-save-hook` 由包自己的 lifecycle teardown 精确摘除 |
+| `eikonal.math` | `formula` / `:math-formula` | 是 | kind / 类 / face / resolver / teardown 都在插件；平台内省通过 `FORMULA` 上的 `document-object-details` 命中（只写在 `FORMULA-NODE` 上时文档里永远拿不到） |
+| `eikonal.image` | `image-object` / `:image` | 部分 | kind / 类 / resolver / teardown 在插件；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
+| `eikonal.link` | `link-object` / `:link` | 是（kind 层） | `link` face 作为通用 UI 色刻意留在 core；file-io 的旧构造名兼容表仍在（阶段 5 部分） |
+| `eikonal.pdf` | `pdf-image` / `:pdf-image`；`:pdf-page` provider | 是 | provider 自注册、teardown 撤 kind/provider；core 保留 page/dpi 前置校验，root 在未保存缓冲区回退到 cwd（不再 fail-open） |
+| `eikonal.eikon` | `embedded-document` / `:embedded-document` | 是 | teardown 撤格式**和** kind（以前只撤格式） |
 | `eikonal.latex` | 无 | 是 | 只走模式/命令/文件类型 |
 | `eikonal.ebib` | 无 | 是 | 只走模式/命令/文件类型 |
 | `eikonal.smex` | 无 | 是 | 只走命令/选择器 |
 
-### 5.2 core 泄漏清单（按优先级）
+### 5.2 仍然存在的耦合（按优先级）
 
-1. **P0：`math-formula-object` / `image-object` marker + `:math-formula` / `:image`
-   builtin kind**。这是扩展模型的核心矛盾。
-2. **P1：`platform-formula-path` 的 `find-package`**。内省专用，容易替换。
-3. **P1：`call-with-image-auto-fit`**。布局专用，需要 4.7 的宽度协议。
-4. **P1：`link` / `formula` / `markdown-*` face 在 core**。阶段 2 已把
-   `formula` / `markdown-*` 归给插件；`link` 作为通用 UI 色保留。
-5. **P2：chat 的 math/image/link resolver 变量、image base dir**。解析上下文。
-6. **P2：`platform-render-page` 的 PDF 分支**。平台工具 provider。
-7. **P2：file-io 的 link 旧构造名特例**。兼容层，最后处理。
-8. **P3：`eikonal.document:make-link` 兼容入口**。link 迁移遗留。
-9. **P3：注释/文档/测试里的 math/link/image 示例**。不参与运行，但会影响
-   “core 中立”的审计与认知。
+1. **P1：`call-with-image-auto-fit`**（[typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L15-L22)）。
+   布局专用，需要 4.7 的宽度协议；core 仍按包名探 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*`。
+2. **P2：chat 的 Markdown resolver 上下文**（[message-node.lisp](../code/chat/message-node.lisp#L220-L240)）。
+   用 `find-symbol` + `progv` 绑 `*INLINE-RESOLVER-CONTEXT*`，没做成注册式协议。
+3. **P2：`eikonal.document:make-link` 兼容入口 + file-io 旧构造名表**（[objects.lisp](../code/document/objects.lisp#L240-L260)）。
+   阶段 5 的兼容层，旧 `.eik` 还要能读。
+4. **P3：`platform-render-page` 的错误文案点名 `eikonal.pdf`**（[platform.lisp](../code/gui/clim-esa/platform.lisp#L440-L450)）。
+   只是提示文字，不参与分派。
+5. **P3：注释/文档/测试里的 math/link/image 示例**。不参与运行，但会影响
+   「core 中立」的审计与认知；`check-extension-neutrality` 的源码扫描按允许列表看它们。
+
+已经做掉的（阶段 0–5）：marker 类与内置 kind、`platform-formula-path` 的包探测、
+`formula` / `markdown-*` face 在 core、platform 的 `PDF` 包符号、PDF 围栏的 fail-open、
+eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / `:image`。
 
 ### 5.3 已经符合的模板
 

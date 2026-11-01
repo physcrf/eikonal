@@ -167,6 +167,7 @@ if [ "$full" = 1 ]; then
     run_audit main-surface env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-main-surface.lisp
     run_audit document-transaction sbcl --non-interactive --load check-document-transaction.lisp
+    run_audit tree-annotations sbcl --non-interactive --load check-tree-annotations.lisp
     run_audit chat-document sbcl --non-interactive --load check-chat-document.lisp
     run_audit chat-surface env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-chat-surface.lisp
@@ -191,9 +192,12 @@ if [ "$full" = 1 ]; then
     cp "$self_source" "$audit_state/platform-self.lisp.bak"
     run_audit self-hosting sbcl --non-interactive --load check-self-hosting.lisp
     cp "$audit_state/platform-self.lisp.bak" "$self_source"
+    run_audit self-dev sbcl --non-interactive --load check-self-dev.lisp
+    run_audit approval-bridge sbcl --non-interactive --load check-approval-bridge.lisp
     run_audit modes sbcl --non-interactive --load check-modes.lisp
     run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp
     run_audit undo sbcl --non-interactive --load check-undo.lisp
+    run_audit session-undo sbcl --non-interactive --load check-session-undo.lisp
     run_audit file-io sbcl --non-interactive --load check-file-io.lisp
     run_audit completion sbcl --non-interactive --load check-completion.lisp
     run_audit init-file sbcl --non-interactive --load check-init-file.lisp

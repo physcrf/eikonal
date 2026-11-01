@@ -291,7 +291,7 @@ can be reused.  Returns DOCUMENT."
     (if (and *document-transaction*
              (not (eq (document-transaction-document *document-transaction*)
                       document)))
-        (call-with-document-transaction-suspended #'sync)
+        (call-with-document-transaction-suspended #'sync document)
         (sync)))
   ;; 这是投影的合成同步，不是用户编辑；别把每次流式刷新都塞进 undo 栈。
   (setf (%simple-undo-stack document) '()

@@ -419,7 +419,13 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
         (ignore-errors
           (setf (eikonal.base:view-state-caret
                  (eikonal.base:session-view-state session))
-                (eikonal.document:make-document-position 0 flat)))
+                ;; **不能写 (0, FLAT)**：多行输入（历史里粘贴过多行、C-y 粘过多行）的
+                ;; document 是 text/line-break/text 多个节点，(0, 总长) 会被光标夹取
+                ;; 折回第一行末尾（document-surface-caret 的 offset 夹取）。用与
+                ;; 命中/移动同一套的扁平偏移换算。
+                (if end-p
+                    (document-surface-position-from-flat document flat)
+                    (eikonal.document:make-document-position 0 0))))
         (ignore-errors
           (eikonal.text.editing:move-cursor-to-line
            (eikonal.text.editing:point buffer) line column))
@@ -860,6 +866,21 @@ session 的 view state，两边不自动同步。插入/删除前后各同步一
       (ignore-errors (document-surface-ensure-caret-visible pane))
       (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
+(defun chat-input-session-edit (session operation &key range nodes)
+  "在输入框的 session 上执行一次编辑，失败要**报出来**，不能悄悄吞掉。
+
+以前这里每个调用点都写 `(ignore-errors (session-edit …))`：输入法提交的字、粘贴、
+退格一旦碰到 document 事务错误（比如这次修过的跨 document 嵌套）就什么都不发生，
+用户只看到「字打不进去」而没有任何提示。现在失败时写一条迷你缓冲消息 + 一条
+warning，并返回 NIL（调用方据此不再移动光标）；成功返回 session-edit 的结果。"
+  (handler-case
+      (eikonal.base:session-edit session operation :range range :nodes nodes)
+    (error (condition)
+      (warn "聊天输入框编辑失败：~a" condition)
+      (ignore-errors
+        (mini:display-message "输入框编辑失败：~a" condition))
+      nil)))
+
 (defun chat-input-insert (frame character)
   "在输入框光标处插入一个字符，光标停在它后面。"
   (let* ((pane (frame-chat-input frame))
@@ -871,11 +892,10 @@ session 的 view state，两边不自动同步。插入/删除前后各同步一
              (flat (document-surface-flat-position document caret))
              (text (string character)))
         (chat-input-sync-buffer-point pane)
-        (ignore-errors
-          (eikonal.base:session-edit
-           session :insert-text
-           :range (eikonal.document:make-document-range caret caret)
-           :nodes text))
+        (chat-input-session-edit
+         session :insert-text
+         :range (eikonal.document:make-document-range caret caret)
+         :nodes text)
         ;; SESSION-EDIT 之后 view state 的光标不一定停在插入点后面（缓冲区的 point
         ;; 是另一套），这里按摊平偏移明确放一次。
         (ignore-errors
@@ -899,10 +919,9 @@ session 的 view state，两边不自动同步。插入/删除前后各同步一
           (unless (and (= previous-index index) (= previous-offset offset))
             (let ((start (eikonal.document:make-document-position
                           previous-index previous-offset)))
-              (ignore-errors
-                (eikonal.base:session-edit
-                 session :delete-text
-                 :range (eikonal.document:make-document-range start caret)))
+              (chat-input-session-edit
+               session :delete-text
+               :range (eikonal.document:make-document-range start caret))
               (setf (eikonal.base:view-state-caret state) start))
             (chat-input-after-edit frame)))))))
 
@@ -938,10 +957,9 @@ session 的 view state，两边不自动同步。插入/删除前后各同步一
         (when (< flat line-end)
           (let* ((end (chat-input-position-for-flat document line-end))
                  (text (subseq plain flat line-end)))
-            (ignore-errors
-              (eikonal.base:session-edit
-               session :delete-text
-               :range (eikonal.document:make-document-range caret end)))
+            (chat-input-session-edit
+             session :delete-text
+             :range (eikonal.document:make-document-range caret end))
             (ignore-errors (eikonal.base:kill-ring-push text))
             (setf (eikonal.base:view-state-caret state) caret))
           (chat-input-after-edit frame))))))
@@ -962,11 +980,10 @@ session 的 view state，两边不自动同步。插入/删除前后各同步一
                  (document (eikonal.base:session-document session))
                  (state (eikonal.base:session-view-state session))
                  (flat (document-surface-flat-position document caret)))
-            (ignore-errors
-              (eikonal.base:session-edit
-               session :insert-text
-               :range (eikonal.document:make-document-range caret caret)
-               :nodes text))
+            (chat-input-session-edit
+             session :insert-text
+             :range (eikonal.document:make-document-range caret caret)
+             :nodes text)
             (ignore-errors
               (setf (eikonal.base:view-state-caret state)
                     (chat-input-position-for-flat

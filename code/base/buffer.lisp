@@ -41,8 +41,10 @@
    ;; Document protocol change listeners (DOCUMENT-ADD-CHANGE-LISTENER): called
    ;; once per edit, or once per explicit WITH-DOCUMENT-TRANSACTION.
    (%document-listeners :initform '() :accessor buffer-document-listeners)
-   ;; Committed document transactions (explicit WITH-DOCUMENT-TRANSACTION), newest
-   ;; first.  C-_ still uses Cluffer's undo; DOCUMENT-UNDO on a buffer uses this.
+   ;; Committed document transactions, newest first.  Every command runs inside a
+   ;; command transaction (see GUI's EXECUTE-FRAME-COMMAND), so this — not Cluffer's
+   ;; history — is what C-_ walks; Cluffer's groups remain the fallback for edits
+   ;; made outside a transaction.  Consecutive typing merges into one entry.
    (%document-undo-stack :initform '() :accessor buffer-document-undo-stack)
    (%document-redo-stack :initform '() :accessor buffer-document-redo-stack)
    ;; True while the top document undo entry is still collecting consecutive typing

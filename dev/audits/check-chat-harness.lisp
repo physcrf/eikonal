@@ -740,6 +740,26 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                          (eikonal.chat:chat-session-messages session))))
   (eikonal.chat.harness:harness.chat.backend.stop backend))
 
+;;; ---------------------------------------------------------------------------
+;;; 锁的边界：装树锁不能和 AGENTS 表锁共用
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 装树（读配置、起服务、注册工具）可能好几秒。以前整段拿着 BACKEND 的锁，而
+;;; CHAT-BACKEND-STATUS 每 0.25 秒从 frame 线程读 AGENTS 表用同一把锁：首次发送时
+;;; 窗口会卡在装树上、C-c C-c 也进不来。这里在「装树锁」被持有期间读 AGENTS，
+;;; 必须立刻返回。
+
+(let ((backend (make-instance 'eikonal.chat.harness:harness.chat.backend
+                              :profile :minimal)))
+  (check "装树锁与 AGENTS 表锁是两把"
+         (not (eq (eikonal.chat.harness::harness.chat.backend.lock backend)
+                  (eikonal.chat.harness::harness.chat.backend.deployment-lock
+                   backend))))
+  (bt:with-lock-held ((eikonal.chat.harness::harness.chat.backend.deployment-lock
+                       backend))
+    (check "装树锁被持有期间读 AGENTS 不阻塞"
+           (null (eikonal.chat.harness::backend-agent backend nil)))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

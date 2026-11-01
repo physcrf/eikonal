@@ -9,6 +9,8 @@ audits/          自动审计：只加载、不开窗，结论打成 @@@ 行，�
 tools/           一次性工具：生成符号表/度量、跑引擎自己的测试、把公式画成图
 repl/            常驻 SBCL REPL + 窗口：演示、多窗口/标签测试、诊断探针
 snapshots/       真实窗口的截图（PPM 是中间产物，不入库，见 .gitignore）
+self-dev/        自举循环：一进程一回合 + 门禁 + 回滚（见 self-dev/README.md）
+eval/            评测：tier-b 自省问答、self-edit 自改（见 eval/self-edit/README.md）
 README.md        这份文件：目录、**约定与坑**、怎么跑
 ```
 

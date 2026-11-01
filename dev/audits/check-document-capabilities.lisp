@@ -29,6 +29,10 @@
   (declare (ignore object))
   :link)
 
+;; :INLINE.LINK 不是 core 硬编码的：链接包登记 kind 时一起登记能力。这里的替身也照办。
+(eikonal.document:register-document-object-kind
+ :link "audit" :capability :inline.link)
+
 (defun make-buffer (&optional (text ""))
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (with-input-from-string (stream text)
@@ -263,6 +267,21 @@
   (check "session-redo 重放插入"
          (and (eikonal.base:session-redo session)
               (string= (text-of buffer) "aXbc"))))
+
+;; 聊天输入框的编辑入口（CHAT-INPUT-SESSION-EDIT）以前是 (ignore-errors ...)：失败时
+;; 用户只看到「字打不进去」，没有任何提示。现在失败返回 NIL，成功返回 session-edit 的
+;; 位置；正文不变。
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-text-mode)))
+  (setf (eikonal.base:session-read-only-p session) t)
+  (let ((result (handler-bind ((warning #'muffle-warning))
+                  (eikonal.editor.base::chat-input-session-edit
+                   session :delete-text :range (r (p 0 1) (p 0 2))))))
+    (check "输入框编辑失败返回 NIL（不再被 ignore-errors 吞掉）"
+           (null result))
+    (check "输入框编辑失败时正文不变"
+           (string= (text-of buffer) "abc"))))
 
 (let* ((buffer (make-buffer "abcde"))
        (session (eikonal.base:make-buffer-document-session

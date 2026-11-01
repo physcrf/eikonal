@@ -24,7 +24,7 @@
     "editor-node-at-point" "editor-document" "editor-page" "editor-call-command"
     "editor-undo" "editor-redo" "lisp-describe" "lisp-arglist" "lisp-callers"
     "lisp-macroexpand" "lisp-class" "lisp-system" "lisp-compile" "lisp-eval"
-    "lisp-load-system"))
+    "lisp-load-system" "lisp-load-file" "lisp-generation"))
 
 (defparameter *eval-whitelist*
   '("undo" "redo" "comment-line" "uncomment-line" "toggle-read-only" "set-mode"
