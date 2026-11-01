@@ -33,8 +33,11 @@ harness="$workspace/eikonal.harness"
 if [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] && command -v flock >/dev/null 2>&1; then
     exec 9>"$eikonal/.eikonal-gate.lock"
     if ! flock -n 9; then
-        echo "=== 另一个门禁正在跑；等待锁 ===" >&2
-        flock 9
+        echo "=== 另一个门禁正在跑；等待锁（最多 ${EIKONAL_GATE_LOCK_TIMEOUT:-1800}s） ===" >&2
+        if ! flock -w "${EIKONAL_GATE_LOCK_TIMEOUT:-1800}" 9; then
+            echo "=== 等待门禁锁超时；放弃本次运行 ===" >&2
+            exit 2
+        fi
     fi
     export EIKONAL_GATE_LOCK_HELD=1
 fi
