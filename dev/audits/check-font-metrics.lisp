@@ -12,29 +12,38 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.clim.raster-image" :silent t))
 (format t "~&@@@ raster-image 后端可用~%")
 
+(defvar *measurements* '())
+
 (defun measure (stream text-style)
   (eikonal.clim:with-drawing-options (stream :text-style text-style)
     ;; 拆成两次 format 只是为了满足 120 列上限（同一次输出，顺序不变）。
-    (format t "~&@@@ ~a~%   text-style-width=~a height=~a ascent=~a descent=~a~%"
-            text-style
-            (ignore-errors (eikonal.clim:text-style-width text-style stream))
-            (ignore-errors (eikonal.clim:text-style-height text-style stream))
-            (ignore-errors (eikonal.clim:text-style-ascent text-style stream))
-            (ignore-errors (eikonal.clim:text-style-descent text-style stream)))
-    (format t "   \"M\"=~a \"MMMM\"=~a \"iiii\"=~a \"Wi\"=~a~%"
-            (ignore-errors (eikonal.clim:stream-string-width stream "M"))
-            (ignore-errors (eikonal.clim:stream-string-width stream "MMMM"))
-            (ignore-errors (eikonal.clim:stream-string-width stream "iiii"))
-            (ignore-errors (eikonal.clim:stream-string-width stream "Wi")))
-    (format t "   全角 \"中\"=~a \"中中\"=~a \"a中b\"=~a~%"
-            (ignore-errors (eikonal.clim:stream-string-width stream "中"))
-            (ignore-errors (eikonal.clim:stream-string-width stream "中中"))
-            (ignore-errors (eikonal.clim:stream-string-width stream "a中b")))))
+    (let ((width (ignore-errors (eikonal.clim:text-style-width text-style stream)))
+          (height (ignore-errors (eikonal.clim:text-style-height text-style stream)))
+          (ascent (ignore-errors (eikonal.clim:text-style-ascent text-style stream)))
+          (descent (ignore-errors (eikonal.clim:text-style-descent text-style stream)))
+          (m (ignore-errors (eikonal.clim:stream-string-width stream "M")))
+          (mmmm (ignore-errors (eikonal.clim:stream-string-width stream "MMMM")))
+          (iiii (ignore-errors (eikonal.clim:stream-string-width stream "iiii")))
+          (wi (ignore-errors (eikonal.clim:stream-string-width stream "Wi")))
+          (cjk (ignore-errors (eikonal.clim:stream-string-width stream "中")))
+          (cjk2 (ignore-errors (eikonal.clim:stream-string-width stream "中中")))
+          (cjk-mix (ignore-errors (eikonal.clim:stream-string-width stream "a中b"))))
+      (format t "~&@@@ ~a~%   text-style-width=~a height=~a ascent=~a descent=~a~%"
+              text-style width height ascent descent)
+      (format t "   \"M\"=~a \"MMMM\"=~a \"iiii\"=~a \"Wi\"=~a~%"
+              m mmmm iiii wi)
+      (format t "   全角 \"中\"=~a \"中中\"=~a \"a中b\"=~a~%"
+              cjk cjk2 cjk-mix)
+      (push (list :style text-style :width width :height height
+                  :ascent ascent :descent descent :m m :mmmm mmmm
+                  :iiii iiii :wi wi :cjk cjk :cjk2 cjk2 :cjk-mix cjk-mix)
+            *measurements*))))
 
 (handler-case
     (eikonal.clim.raster-image:with-output-to-rgba-pattern
@@ -44,9 +53,31 @@
           (measure stream (eikonal.clim:make-text-style family face 26))))
       (dolist (size '(18 26 31))
         (measure stream (eikonal.clim:make-text-style :fix :roman size))))
-  (error (c) (format t "~&@@@ 出错: ~a ~a~%" (type-of c) c)))
+  (error (c)
+    (check "raster-image 字体后端可用" nil (format nil "~a ~a" (type-of c) c))))
+
+(check "每个字体组合都量出了正的宽/高/ascent/descent"
+       (and *measurements*
+            (every (lambda (m)
+                     (and (plusp (getf m :width))
+                          (plusp (getf m :height))
+                          (plusp (getf m :ascent))
+                          (plusp (getf m :descent))))
+                   *measurements*)))
+(check "比例字体里 MMMM 比 M 宽"
+       (every (lambda (m)
+                (and (plusp (getf m :m))
+                     (> (getf m :mmmm) (getf m :m))))
+              *measurements*))
+(check "CJK 两字比一字宽"
+       (every (lambda (m)
+                (and (plusp (getf m :cjk))
+                     (> (getf m :cjk2) (getf m :cjk))))
+              *measurements*))
 
 (format t "~&@@@ DONE~%")
 (finish-output)
-;; 这条审计只有打印、没有断言；显式成功退出，满足审计契约。
-(uiop:quit 0)
+(report-audit :label "字体度量")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ FONT-METRICS-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ FONT-METRICS-FAILED~%") (uiop:quit 1)))
