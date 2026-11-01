@@ -4,6 +4,34 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 聊天外观改成可加载主题（P1–P3）
+
+- 新增 `eikonal-chat-dsh` 主题（`code/themes/eikonal-chat-dsh/`）：**只设**
+  `EIKONAL.CHAT:*CHAT-PRESENTATION*`，不碰配色，可以叠在 light/dark/contrast 或任何
+  用户主题上。启动时 `LOAD-CONFIGURED-THEME` 自动叠上它；`disable-theme` 或
+  `EIKONAL_CHAT_PRESENTATION=plain` 回到纯文本。
+- presentation 数据覆盖：角色行（正文不画、过程行保留）/ 时间位置 / 用户气泡
+  （圆角、内边距、82% 最大宽度、右对齐）/ 代码卡（语言头、圆角、底色、边框）/
+  表格框（表头底色、外框）/ 过程行图标与标题·摘要 / 消息间距。
+- 核心只加通用挂点，不认 dsh：
+  - `code/chat/presentation.lisp`：`*chat-presentation*` 与访问器、过程行图标对象；
+  - 摊平投影补 `:KIND` / `:TOOL` / `:TIMESTAMP` / `:CODE-LANGUAGE` /
+    `:TABLE-ROW` / `:TABLE-HEADER`，角色行/内联时间按主题取舍；
+  - `document-surface-pane` 加 background/foreground/paragraph-style 三个钩子；
+  - `typeset-document` 加 `:paragraph-style`：按组限宽/右对齐/留间距，用户气泡的
+    文字、光标、命中都在正确位置（不是画一层假背景）；
+  - GUI 画气泡、代码卡、表格框、右侧时间、过程行图标；代码卡/表格右上角的
+    “复制”按钮有 hover 高亮与点击命中区，推进 kill ring。
+- `eikonal.markdown`：围栏代码带 `:CODE-LANGUAGE`，表格行带 `:TABLE-ROW` /
+  `:TABLE-HEADER`（数据提示，不决定画法）。
+- 修三个内置主题的 `custom-theme-set-faces` 在 `chat-code` 那行提前闭合：后面的
+  `chat-code-header` / `chat-code-border` / `chat-table-*` 以前只是顶层引号表，
+  根本没注册。
+- 审计：新增 `check-chat-presentation` 17 项（气泡/代码卡/表格颜色、用户行右对齐、
+  过程行图标、复制命中区、纯文本回落）；`check-theme` 39 → 43 项（聊天 face 真的
+  注册、presentation 随主题启用/停用）。
+- 完整 `make check`、`make audit` 84/84 全过。
+
 ## 2026-11-01 — 光标格查找按行区间定位
 
 - `DOCUMENT-SURFACE-CARET-CELL` 以前每次重画都从头扫 `LAYOUT-LINES`；聊天长会话跟底

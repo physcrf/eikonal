@@ -57,7 +57,10 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-11-01 审查后修复：`make check`、`make audit`（83 个、0 失败）、`make packages`、
+2026-11-01 聊天外观主题：新增 `eikonal-chat-dsh`（气泡/代码卡/表格/过程行图标/右侧
+时间/复制按钮），core 只提供 `*chat-presentation*` 数据与绘制/排版钩子；新增
+`check-chat-presentation` 17 项，`check-theme` 39 → 43 项，完整 `make audit` 84/84。
+2026-11-01 审查后修复：`make check`、`make audit`（84 个、0 失败）、`make packages`、
 `make workspace`、`make archive` 全过。`check-platform-query` 100 → 104 项（tree document
 与 buffer 的脏状态两态都断言），`check-chat-surface` 30 项、`check-chat-input` 12 项、
 `check-chat-frame-cleanup` 8 项。
@@ -110,7 +113,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 | 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；Info 阅读器未做 |
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
 | 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
-| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档 |
+| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本） |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 图片缓存/格式 | 🟡 | P0–P2 部分完成：懒加载 bitmaps、显式 `:format`、文件头 sniff、失败原因、文件/像素上限、缓存字节预算、16 位/浮点归一化、`width`/`max-width` 与 `insert-image`、`image-open` 只读查看器、alt 可撤销；SVG 后端（固有尺寸 + `rsvg-convert`）、聊天图片按会话锚点解析（`eikonal.image` `333fd8f`、`eikonal.clim` `b1b99a1`）、页宽自适应与异步解码（I5，0.2.0）；缩略图重采样、系统剪贴板贴图/拖放未做（见 [image.md](image.md)） |
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
@@ -231,7 +234,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 为准；`--full` 跑全部可自动化审计
-  （83 个 = 82 个 `.lisp` + 1 个 `.sh`；3 个跨仓审计由 `make packages` 调用，
+  （84 个 = 83 个 `.lisp` + 1 个 `.sh`；3 个跨仓审计由 `make packages` 调用，
   2 个纯打印诊断手动跑），已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

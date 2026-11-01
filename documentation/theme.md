@@ -206,6 +206,46 @@ face 的 defface 默认规格
 只需丢布局缓存，不需要重新解析 Markdown 或重写 decoration。已有的显式
 `:text-style` / `:ink` 仍然优先。
 
+### 5.5 聊天外观主题
+
+聊天转录的外观（用户气泡/代码卡/表格框/过程行图标/时间/间距）**不在 core 里硬编码**，
+而是由主题变量 `EIKONAL.CHAT:*CHAT-PRESENTATION*` 提供数据，GUI 的绘制层按数据画。
+不设这个变量时聊天是纯文本（角色行 + 正文），和 T8c-3③ 之后的行为一致。
+
+内置的 `eikonal-chat-dsh` 只设这一个变量，不碰配色，所以叠在任何配色主题上：
+
+```lisp
+(eikonal.theme:load-theme 'eikonal-light)
+(eikonal.theme:load-theme 'eikonal-chat-dsh)
+```
+
+启动时 `LOAD-CONFIGURED-THEME` 会自动加载它（先加载 `EIKONAL_THEME` 指定的配色，
+再叠 `eikonal-chat-dsh`）；设 `EIKONAL_CHAT_PRESENTATION=plain` 可保持纯文本。
+
+值的形状（全部可选）：
+
+```lisp
+'(:role-header :process-only          ; :all / :process-only / nil
+  :time (:position :right)            ; :inline / :right
+  :user-bubble (:enabled t :radius 20 :padding-x 14 :padding-y 5
+                :padding-bottom 18 :max-width 0.82 :align :right
+                :face chat-user)
+  :code-card (:enabled t :radius 8 :padding 8 :header t
+              :face chat-code :header-face chat-code-header
+              :border-face chat-code-border)
+  :table (:frame t :header t :padding 6
+          :header-face chat-table-header :border-face chat-table-border)
+  :process (:icon t :row-gap 4 :title-summary t)
+  :gaps (:message 16 :process 4))
+```
+
+颜色仍走 face（`chat-user` / `chat-code` / `chat-table-*` 等），主题只给几何与开关。
+用户消息的右对齐/限宽由 `typeset-document` 的 `:paragraph-style` 完成，光标/命中
+跟着排版走；不是画一层假背景。
+
+文件在 `code/themes/eikonal-chat-dsh/eikonal-chat-dsh-theme.lisp`，也能放到
+`~/.eikonal.d/themes/`。审计：`dev/audits/check-chat-presentation.lisp`。
+
 ## 6. API
 
 包通过 `eikonal.api`（v3 起）拿到：

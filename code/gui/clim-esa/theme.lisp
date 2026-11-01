@@ -114,8 +114,16 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
              (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
     frame))
 
+(defun %chat-presentation-disabled-p ()
+  "EIKONAL_CHAT_PRESENTATION 是不是明确要求纯文本。"
+  (member (string-downcase (or (uiop:getenv "EIKONAL_CHAT_PRESENTATION") "dsh"))
+          '("plain" "0" "off" "none") :test #'string=))
+
 (defun load-configured-theme ()
-  "读 EIKONAL_THEME 并加载主题；出错只警告，不挡启动。"
+  "读 EIKONAL_THEME 加载配色主题，再叠上聊天外观主题。
+
+聊天外观默认加载 `eikonal-chat-dsh`（相当于老版本/dsh 的气泡/代码卡/表格）；
+`EIKONAL_CHAT_PRESENTATION=plain`（或 0/off/none）时保持纯文本。错误只警告，不挡启动。"
   (let ((name (uiop:getenv "EIKONAL_THEME")))
     (when (and name (plusp (length name)))
       (handler-case
@@ -124,7 +132,15 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
             (format t "~&=== THEME-LOADED: ~a ===~%" name))
         (error (condition)
           (format *error-output* "~&!!! 加载主题 ~a 失败：~a~%" name condition)
-          (finish-output *error-output*)))
-      t)))
+          (finish-output *error-output*))))
+    (unless (%chat-presentation-disabled-p)
+      (handler-case
+          (progn
+            (theme:load-theme :eikonal-chat-dsh)
+            (format t "~&=== THEME-LOADED: eikonal-chat-dsh ===~%"))
+        (error (condition)
+          (format *error-output* "~&!!! 加载聊天外观主题失败：~a~%" condition)
+          (finish-output *error-output*))))
+    t))
 
 (theme:add-theme-change-hook #'apply-theme-to-frame)

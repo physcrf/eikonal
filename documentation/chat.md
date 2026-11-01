@@ -97,6 +97,21 @@
 判定按 document 的纯文本算（LINE-BREAK 的纯文本就是换行符），见
 `document-surface-word-offset` 等。
 
+### 3.4 主题化外观
+
+对话区的气泡/代码卡/表格框/过程行图标/时间都由**主题数据**驱动，core 只提供通用挂点：
+
+- `EIKONAL.CHAT:*CHAT-PRESENTATION*` 是外观 plist（角色行/时间/气泡/代码卡/表格/
+  过程行/间距）；不设为纯文本。
+- 内置 `eikonal-chat-dsh` 主题只设这一个变量，启动时自动叠在配色主题上；
+  `(load-theme 'eikonal-chat-dsh)` / `disable-theme` 可手动开关，
+  `EIKONAL_CHAT_PRESENTATION=plain` 可保持纯文本。
+- 用户消息按主题的最大宽度右对齐，由 `typeset-document` 的 `:paragraph-style`
+  排版，光标/命中跟着走。
+- 代码卡/表格右上角有“复制”按钮（hover 高亮，点击推进 kill ring）。
+
+值的完整形状与加载方式见 [theme.md §5.5](theme.md#55-聊天外观主题)。
+
 ## 4. 输入框与状态行
 
 - 输入框是一块真文本窗格（不是迷你缓冲）：点它或 `C-M-R` 进入，光标/退格/移动/

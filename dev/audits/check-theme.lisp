@@ -64,6 +64,23 @@
 (check "光标 face 来自主题"
        (equal (eikonal.theme:face-background :cursor) "#4778ff"))
 
+;; 三个内置主题的 CUSTOM-THEME-SET-FACES 曾经在 CHAT-CODE 那行提前闭合，后面的
+;; CHAT-CODE-HEADER / CHAT-TABLE-* 只是顶层引号表、根本没注册；这里钉住它。
+(check "聊天代码卡标题 face 真的注册"
+       (equal (eikonal.theme:face-background :chat-code-header) "#ebebeb"))
+(check "聊天表格边框 face 真的注册"
+       (equal (eikonal.theme:face-foreground :chat-table-border) "#c7c7c7"))
+
+;; 聊天外观是独立主题：只设 presentation，不碰配色；可叠在任何配色主题上。
+(eikonal.theme:load-theme :eikonal-chat-dsh)
+(check "加载 eikonal-chat-dsh 后有 presentation"
+       (and eikonal.chat:*chat-presentation*
+            (eikonal.chat:chat-presentation-right-time-p)
+            (null (eikonal.chat:chat-presentation-role-header-p :user :text))))
+(eikonal.theme:disable-theme :eikonal-chat-dsh)
+(check "停用 eikonal-chat-dsh 后回到纯文本"
+       (null eikonal.chat:*chat-presentation*))
+
 (eikonal.theme:load-theme :eikonal-dark)
 (check "后启用的深色主题覆盖浅色"
        (and (equal (eikonal.theme:face-foreground :default) "#d4d4d4")

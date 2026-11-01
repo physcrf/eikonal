@@ -70,6 +70,9 @@
                ;; 过程行/工具行的行首图标：照 dsh web 的线稿在 16×16 网格上画，
                ;; 见 chat-icons.lisp。**接在 chat 之前**：chat.lisp 的折叠行要用它。
                (:file "chat/chat-icons")
+               ;; 主题化的聊天外观：用户气泡/代码卡/表格框/右侧时间，以及用户消息的
+               ;; 右对齐段落样式。**接在 chat 之前**：chat.lisp 造窗格时要装这些钩子。
+               (:file "chat/chat-presentation")
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
                ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。

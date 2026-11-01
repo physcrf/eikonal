@@ -1,0 +1,185 @@
+;;; 聊天转录的**外观数据**：由主题设置，界面读取；本文件不依赖 CLIM。
+;;;
+;;; 为什么要这一层：T8c-3③ 把自绘窗格（气泡/代码卡/表格/图标）删掉之后，surface
+;;; 只剩「角色行 + 正文」的裸文本。这些外观不该硬编码回 core，也不该强迫所有用户：
+;;; 主题用 CUSTOM-THEME-SET-VARIABLES 设置 *CHAT-PRESENTATION*，core 的绘制层按数据
+;;; 画；不设 = 纯文本（与当前行为一致）。
+;;;
+;;; 值的形状（全部可选，缺省见 +CHAT-PRESENTATION-DEFAULTS+）：
+;;;
+;;;   :role-header  :all / :process-only / nil
+;;;                 消息前的角色行。纯文本默认 :all（保留 User/Assistant 行）；
+;;;                 dsh 主题用 :process-only（正文不要角色行，过程行仍要图标/标题）。
+;;;   :time         (:position :inline / :right)
+;;;                 时间放角色行后面，还是画在消息右侧。
+;;;   :user-bubble  (:enabled T :radius 20 :padding-x 14 :padding-y 5
+;;;                  :max-width 0.82 :align :right :face chat-user)
+;;;   :code-card    (:enabled T :radius 8 :padding 8 :header T
+;;;                  :face chat-code :header-face chat-code-header
+;;;                  :border-face chat-code-border)
+;;;   :table        (:frame T :header T :padding 6
+;;;                  :header-face chat-table-header
+;;;                  :border-face chat-table-border)
+;;;   :process      (:icon T :row-gap 4 :title-summary T)
+;;;   :gaps         (:message 16 :process 4)
+;;;
+;;; 这些都是**数据**；怎么画见 CHAT-PRESENTATION-PAINT（GUI）。主题只提供值，所以
+;;; 换一套主题就换一套外观，core 不需要认 dsh。
+(cl:in-package #:eikonal.chat)
+
+(defvar *chat-presentation* nil
+  "聊天转录的外观 plist，由主题设置；NIL = 纯文本。
+
+主题里用 `(custom-theme-set-variables 'my-theme '(*chat-presentation* '(...)))`；
+SET 的是 SYMBOL-VALUE，所以界面直接读这个变量即可。取值形状见本文件头。")
+
+(defparameter +chat-presentation-defaults+
+  '(:role-header :all
+    :time (:position :inline)
+    :user-bubble nil
+    :code-card nil
+    :table nil
+    :process nil
+    :gaps nil)
+  "没有主题设置时的回落值；刻意保持为「现在的纯文本外观」。")
+
+(defun chat-presentation-value (key &optional default)
+  "当前外观里 KEY 的值；主题没设就用默认值。"
+  (let ((presentation *chat-presentation*))
+    (if (and (listp presentation) (member key presentation))
+        (getf presentation key)
+        (getf +chat-presentation-defaults+ key default))))
+
+(defun chat-presentation-feature (key &optional (default :enabled))
+  "嵌套 plist 里的开关：KEY 是外层键，DEFAULT 是优先看的内部键。
+
+没写 `:ENABLED` 时也认 `:ICON` / `:TITLE-SUMMARY` / `:FRAME` / `:HEADER` 这些
+更具体的开关，免得主题必须同时写两遍。"
+  (let ((value (chat-presentation-value key)))
+    (if (listp value)
+        (or (getf value default)
+            (getf value :icon)
+            (getf value :title-summary)
+            (getf value :frame)
+            (getf value :header))
+        value)))
+
+(defun chat-presentation-time-position ()
+  "时间的位置：:INLINE 或 :RIGHT。"
+  (let ((value (chat-presentation-value :time '(:position :inline))))
+    (if (listp value) (getf value :position :inline) value)))
+
+(defun chat-presentation-inline-time-p ()
+  (eq (chat-presentation-time-position) :inline))
+
+(defun chat-presentation-right-time-p ()
+  (eq (chat-presentation-time-position) :right))
+
+(defun chat-presentation-role-header-p (role kind)
+  "这条消息要不要投影出角色行。
+
+:ALL 全要；:PROCESS-ONLY 只给过程行（助手正文/用户消息不要）；
+NIL 全都不要。未知角色按「要」处理。"
+  (let ((mode (chat-presentation-value :role-header :all)))
+    (cond
+      ((eq mode :all) t)
+      ((null mode) nil)
+      ((eq mode :process-only)
+       (not (and (member role '(:user :assistant) :test #'eq)
+                 (eq kind :text))))
+      (t (not (null mode))))))
+
+(defun chat-presentation-signature ()
+  "影响消息投影的 presentation 位：变了下游的消息/节点缓存就要重建。"
+  (list (chat-presentation-value :role-header :all)
+        (chat-presentation-time-position)
+        (chat-presentation-value :process)))
+
+(defun chat-presentation-gap (kind &optional (default 0))
+  "消息之间的间距：KIND 是 :MESSAGE 或 :PROCESS。"
+  (let ((gaps (chat-presentation-value :gaps)))
+    (if (listp gaps)
+        (getf gaps kind default)
+        default)))
+
+;;; ---------------------------------------------------------------------------
+;;; 过程行的图标对象
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 图标本身是数据（一个类别符号），画法在 GUI 的 chat-icons.lisp；这样 CHAT 仍然不
+;;; 依赖 CLIM，而排版器把图标当一个普通行内对象量尺寸/画。
+
+(defclass chat-icon-object ()
+  ((category :initarg :category :initform :sparkle :reader chat-icon-category))
+  (:documentation "过程行行首的图标对象；CATEGORY 见 CHAT-DRAW-CATEGORY-ICON。"))
+
+(defun make-chat-icon (category)
+  (make-instance 'chat-icon-object :category category))
+
+(defun chat-process-category (message)
+  "过程消息该用哪一档图标。"
+  (let ((kind (chat-message-kind message))
+        (tool (string-downcase (or (chat-message-tool-name message) ""))))
+    (case kind
+      (:reasoning :think)
+      (:question :question)
+      (:interrupt :question)
+      (:error :question)
+      ((:tool-call :tool-result)
+       (cond ((or (search "bash" tool) (search "shell" tool)
+                  (search "exec" tool) (search "terminal" tool))
+              :terminal)
+             ((or (search "read" tool) (search "write" tool)
+                  (search "edit" tool) (search "patch" tool))
+              :edit)
+             ((or (search "search" tool) (search "grep" tool)
+                  (search "glob" tool) (search "find" tool))
+              :search)
+             ((or (search "web" tool) (search "fetch" tool)
+                  (search "http" tool))
+              :globe)
+             ((or (search "task" tool) (search "agent" tool)
+                  (search "subagent" tool))
+              :checklist)
+             ((or (search "code" tool) (search "lisp" tool))
+              :code)
+             (t :sparkle)))
+      (otherwise :sparkle))))
+
+(defun chat-process-title (message)
+  "过程行的标题：思考 / 工具名 / 结果 / 报错……"
+  (let ((kind (chat-message-kind message))
+        (tool (chat-message-tool-name message)))
+    (case kind
+      (:reasoning "思考")
+      (:tool-call (or tool "工具调用"))
+      (:tool-result (if tool (format nil "~a 结果" tool) "工具结果"))
+      (:error "报错")
+      (:interrupt "已打断")
+      (:question "提问")
+      (:system "系统")
+      (otherwise (string-capitalize (string kind))))))
+
+(defun chat-process-summary (message)
+  "过程行标题后面那句短摘要；工具调用的 JSON 参数不适合，只给非 tool-call。"
+  (unless (eq (chat-message-kind message) :tool-call)
+    (let* ((text (string-trim '(#\Space #\Tab #\Return #\Newline)
+                              (or (chat-message-text message) "")))
+           (line (subseq text 0 (min (length text)
+                                     (or (position #\Newline text) (length text))))))
+      (when (plusp (length line))
+        (if (> (length line) 48)
+            (concatenate 'string (subseq line 0 48) "…")
+            line)))))
+
+(defun chat-process-header-nodes (message)
+  "过程行的显示节点：图标 + 标题（+ 短摘要）（+ 耗时）。"
+  (let* ((title (chat-process-title message))
+         (summary (chat-process-summary message))
+         (duration (chat-message-duration message))
+         (label (format nil "~a~@[ · ~a~]~@[  ~,1fs~]"
+                        title summary duration)))
+    (list (eikonal.document:make-inline-object
+           (make-chat-icon (chat-process-category message)))
+          (eikonal.document:make-text-run (format nil " ~a" label)
+                                          :attributes '(:bold t)))))

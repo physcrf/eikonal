@@ -168,30 +168,46 @@ state (`CHAT-MESSAGE-EXPANDED-P`).")
 (defun message-node-children (message &key live)
   "MESSAGE 的显示行：角色行、Markdown 各块（行内 run 化）、末尾空行。
 
-LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文退回纯文本。"
-  (append
-   (list (eikonal.document:make-text-run
-          (message-node-header-label message :live live)
-          :attributes '(:bold t)))
-   (let ((time (and (not live) (message-node-time-label message))))
+LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文退回纯文本。
+
+角色行与内联时间是否出现由主题的 *CHAT-PRESENTATION* 决定（见 PRESENTATION.LISP）：
+dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧）。"
+  (let* ((role (chat-message-role message))
+         (kind (chat-message-kind message))
+         (header-p (chat-presentation-role-header-p role kind))
+         (process-p (and (not (eq kind :text))
+                         (not (eq role :user))
+                         (chat-presentation-feature :process)))
+         (time (and header-p
+                    (not live)
+                    (not process-p)
+                    (chat-presentation-inline-time-p)
+                    (message-node-time-label message))))
+    (append
+     (when header-p
+       (if process-p
+           (chat-process-header-nodes message)
+           (list (eikonal.document:make-text-run
+                  (message-node-header-label message :live live)
+                  :attributes '(:bold t)))))
      (when time
        (list (eikonal.document:make-text-run
               (format nil "  ~a" time)
-              :attributes '(:time t)))))
-   (list (eikonal.document:make-line-break))
-   (if (and (not live)
-            (chat-message-default-fold-p message)
-            (not (message-node-expanded-p message)))
-       (list (eikonal.document:make-text-run
-              "…（已折叠，Tab 展开）"
-              :attributes '(:italic t))
-             (eikonal.document:make-line-break)
-             (eikonal.document:make-line-break))
-       (call-with-markdown-resolvers
-        (lambda ()
-          (append (loop for block in (chat-message-markdown-blocks message)
-                        append (chat-markdown-block-nodes block))
-                  (list (eikonal.document:make-line-break))))))))
+              :attributes '(:time t))))
+     (list (eikonal.document:make-line-break))
+     (if (and (not live)
+              (chat-message-default-fold-p message)
+              (not (message-node-expanded-p message)))
+         (list (eikonal.document:make-text-run
+                "…（已折叠，Tab 展开）"
+                :attributes '(:italic t))
+               (eikonal.document:make-line-break)
+               (eikonal.document:make-line-break))
+         (call-with-markdown-resolvers
+          (lambda ()
+            (append (loop for block in (chat-message-markdown-blocks message)
+                          append (chat-markdown-block-nodes block))
+                    (list (eikonal.document:make-line-break)))))))))
 
 (defvar *message-node-cache*
   (make-hash-table :test #'eq :weakness :key :synchronized t)
@@ -203,6 +219,8 @@ LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文�
         (and (not live)
              (chat-message-default-fold-p message)
              (not (message-node-expanded-p message)))
+        ;; 主题换了角色行/时间口径，旧节点树不能再复用。
+        (chat-presentation-signature)
         (chat-message-text message)))
 
 (defun make-message-node (message &key live)
@@ -269,11 +287,18 @@ The image package is optional, so lookup is runtime-only; without it just call T
         (progv (list symbol) (list directory) (funcall thunk))
         (funcall thunk))))
 
-(defun %stamp-flat-node (node index role)
-  "摊平投影里给节点打上它属于哪条消息。"
+(defun %stamp-flat-node (node index message first-p)
+  "摊平投影里给节点打上它属于哪条消息，以及绘制层要用的数据提示。
+
+这些是**数据**不是样式：主题的 painter 据此分组（消息、代码卡、过程行）。"
   (eikonal.document:node-with-attributes
    node
-   (append (list :message index :role role)
+   (append (list :message index
+                 :role (chat-message-role message)
+                 :kind (chat-message-kind message)
+                 :tool (chat-message-tool-name message)
+                 :timestamp (chat-message-timestamp message))
+           (when first-p (list :message-first t))
            (eikonal.document:node-attributes node))))
 
 (defvar *flat-node-list-cache*
@@ -288,14 +313,22 @@ The image package is optional, so lookup is runtime-only; without it just call T
                    (chat-message-role message)
                    (chat-message-kind message)
                    (message-node-expanded-p message)
+                   (chat-presentation-signature)
                    (chat-message-text message)))
         (cached (gethash message *flat-node-list-cache*)))
     (if (and cached (equal key (car cached)))
         (cdr cached)
-        (let ((nodes (mapcar (lambda (node)
-                               (%stamp-flat-node
-                                node index (chat-message-role message)))
-                             (message-node-children message))))
+        (let* ((first-p t)
+               (nodes (loop for node in (message-node-children message)
+                            collect (let ((node (%stamp-flat-node
+                                                node index message first-p)))
+                                      ;; 只有第一个**文字/对象**节点算消息开头；
+                                      ;; 角色行/时间被主题关掉时开头是 LINE-BREAK，
+                                      ;; 别把「消息首行」标在一个换行上。
+                                      (unless (eq (eikonal.document:node-kind node)
+                                                  :line-break)
+                                        (setf first-p nil))
+                                      node))))
           (setf (gethash message *flat-node-list-cache*) (cons key nodes))
           nodes))))
 

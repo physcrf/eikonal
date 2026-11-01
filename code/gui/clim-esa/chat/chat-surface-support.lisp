@@ -130,3 +130,33 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 (defun buffer-chat-session (buffer)
   "BUFFER 这个标签页的那条会话：按它的锚点目录取（同一个锚点共享同一条对话）。"
   (eikonal.chat:chat-session-for-anchor (buffer-anchor buffer)))
+
+;;; ---------------------------------------------------------------------------
+;;; 主题化外观的悬停与复制
+;;; ---------------------------------------------------------------------------
+
+(defmethod eikonal.clim:handle-event :after
+    ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-motion-event))
+  "指针移到代码卡/表格的“复制”按钮上时高亮它。"
+  (let* ((x (eikonal.clim:pointer-event-x event))
+         (y (eikonal.clim:pointer-event-y event))
+         (region (chat-presentation-region-at pane x y))
+         (key (getf region :key))
+         (old (document-surface-hover-action pane)))
+    (unless (equal key old)
+      (setf (document-surface-hover-action pane) key)
+      (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+        (when frame
+          (ignore-errors
+           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))))
+
+(defmethod eikonal.clim:handle-event :after
+    ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-button-press-event))
+  "点代码卡/表格右上角的“复制”：把整段内容推进 kill ring。"
+  (let* ((x (eikonal.clim:pointer-event-x event))
+         (y (eikonal.clim:pointer-event-y event))
+         (region (chat-presentation-region-at pane x y))
+         (text (getf region :copy)))
+    (when text
+      (base:kill-ring-push text)
+      (mini:display-message "已复制 ~d 字。" (length text)))))

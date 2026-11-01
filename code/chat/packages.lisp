@@ -32,6 +32,23 @@
    #:*message-expanded-p*
    #:make-message-node
    #:chat-session-document
+   ;; 转录外观：主题设置 *CHAT-PRESENTATION*，界面读这些访问器（PRESENTATION.LISP）。
+   #:*chat-presentation*
+   #:chat-presentation-value
+   #:chat-presentation-feature
+   #:chat-presentation-role-header-p
+   #:chat-presentation-inline-time-p
+   #:chat-presentation-right-time-p
+   #:chat-presentation-signature
+   #:chat-presentation-gap
+   #:chat-presentation-time-position
+   ;; 过程行行首的图标对象（数据在 CHAT，画法在 GUI 的 chat-icons）。
+   #:chat-icon-object
+   #:chat-icon-category
+   #:make-chat-icon
+   #:chat-process-category
+   #:chat-process-title
+   #:chat-process-header-nodes
    ;; T8c-2：摊平投影与其位置查询（消息下标 / 消息内偏移）。
    #:chat-session-flat-nodes
    #:chat-flat-node-message

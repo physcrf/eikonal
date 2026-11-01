@@ -1,5 +1,5 @@
-> 2026-11-01。共 87 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑 83 个
-> （82 个 `.lisp` + 1 个 `.sh`），`check-package-workspace`、`check-eikon-cross`、
+> 2026-11-01。共 88 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑 84 个
+> （83 个 `.lisp` + 1 个 `.sh`），`check-package-workspace`、`check-eikon-cross`、
 > `check-auto-load` 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump`
 > 只做人工诊断，不进门禁。数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
@@ -17,14 +17,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 跑 83 个（82 个 .lisp + 1 个 .sh；除 3 个跨仓审计、2 个人工诊断）
+../../dev/check-all.sh --full       # 跑 84 个（83 个 .lisp + 1 个 .sh；除 3 个跨仓审计、2 个人工诊断）
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（88 个脚本）
+## 审计索引（89 个脚本）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -56,6 +56,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-store` | 会话落盘存储 |
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |
+| `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/复制命中区 |
 | `check-chat-surface` | 主聊天面板 surface 默认开、旧窗格替换、跟底 |
 | `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |

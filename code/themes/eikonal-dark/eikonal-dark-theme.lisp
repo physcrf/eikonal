@@ -40,11 +40,11 @@
  '(formula ((t (:foreground "#4b8bf5"))))
  '(chat-user ((t (:foreground "#d4d4d4" :background "#2a3a52"))))
  '(chat-assistant ((t (:foreground "#d4d4d4"))))
- '(chat-code ((t (:foreground "#d4d4d4" :background "#252526")))))
+ '(chat-code ((t (:foreground "#d4d4d4" :background "#252526"))))
  '(chat-code-header ((t (:background "#333333"))))
  '(chat-code-border ((t (:foreground "#3a3a3a"))))
  '(chat-table-header ((t (:background "#2d2d2d"))))
  '(chat-table-border ((t (:foreground "#555555"))))
- '(chat-composer-border ((t (:foreground "#3a3a3a"))))
+ '(chat-composer-border ((t (:foreground "#3a3a3a")))))
 
 (provide-theme 'eikonal-dark)

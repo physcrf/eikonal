@@ -63,6 +63,15 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (layout-cjk-spacing :initform :none)
    (typeset-metrics :initform nil)
    (content-height :initform 0 :accessor document-surface-content-height)
+   ;; 聊天等专用外观的绘制钩子：正文之前画背景（气泡/卡片/表格框），正文之后画
+   ;; 前景（右侧时间/图标）。默认 NIL = 不画，surface 仍是通用文档窗格。
+   (background-painter :initform nil :accessor document-surface-background-painter)
+   (foreground-painter :initform nil :accessor document-surface-foreground-painter)
+   ;; 段落样式（宽度/对齐/间距）；聊天用它把用户消息按主题的 82% 宽右对齐。
+   (paragraph-style :initform nil :accessor document-surface-paragraph-style)
+   ;; 主题化外观的交互区（代码卡/表格的“复制”按钮）与当前悬停项；默认 NIL。
+   (action-regions :initform nil :accessor document-surface-action-regions)
+   (hover-action :initform nil :accessor document-surface-hover-action)
    ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。
    (mark :initform nil :accessor document-surface-mark))
   (:default-initargs
@@ -239,7 +248,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                      :width (or width 800)
                      :line-break *document-surface-line-break*
                      :justify *document-surface-justify-p*
-                     :cjk-spacing *document-surface-cjk-spacing-p*)))
+                     :cjk-spacing *document-surface-cjk-spacing-p*
+                     :paragraph-style (document-surface-paragraph-style pane))))
               (setf (document-surface-pane-layout pane) layout
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
@@ -721,12 +731,22 @@ point 之后那个字上）。"
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
         (let ((draw-y (- +document-surface-inset+ scroll)))
+          ;; 背景层：聊天气泡/代码卡/表格框画在正文下面。
+          (let ((painter (document-surface-background-painter pane)))
+            (when painter
+              (ignore-errors
+               (funcall painter pane layout draw-y scroll pane-height))))
           (document-surface-draw-selection pane layout draw-y)
           (paint-typeset-layout layout pane
                                :x +document-surface-inset+
                                :y draw-y
                                :clip-y0 scroll
                                :clip-y1 (+ scroll pane-height))
+          ;; 前景层：右侧时间、过程行图标这类不参与排版的装饰。
+          (let ((painter (document-surface-foreground-painter pane)))
+            (when painter
+              (ignore-errors
+               (funcall painter pane layout draw-y scroll pane-height))))
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y)))))))
 

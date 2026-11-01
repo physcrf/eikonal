@@ -37,11 +37,11 @@
  '(formula ((t (:foreground "#ffff00"))))
  '(chat-user ((t (:foreground "#ffffff" :background "#003060"))))
  '(chat-assistant ((t (:foreground "#ffffff"))))
- '(chat-code ((t (:foreground "#ffffff" :background "#101010")))))
+ '(chat-code ((t (:foreground "#ffffff" :background "#101010"))))
  '(chat-code-header ((t (:background "#222222"))))
  '(chat-code-border ((t (:foreground "#666666"))))
  '(chat-table-header ((t (:background "#1a1a1a"))))
  '(chat-table-border ((t (:foreground "#777777"))))
- '(chat-composer-border ((t (:foreground "#777777"))))
+ '(chat-composer-border ((t (:foreground "#777777")))))
 
 (provide-theme 'eikonal-contrast)

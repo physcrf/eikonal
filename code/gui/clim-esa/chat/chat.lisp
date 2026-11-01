@@ -254,6 +254,14 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
                    :height *chat-scroll-height*
                    :max-height *chat-scroll-height*
                    :min-height *chat-scroll-height*)))
+        ;; 主题化的聊天外观：没有 presentation 时这些钩子什么都不画，窗格仍是
+        ;; 通用 document surface（纯文本）。
+        (setf (document-surface-background-painter pane)
+              #'chat-presentation-paint-background
+              (document-surface-foreground-painter pane)
+              #'chat-presentation-paint-foreground
+              (document-surface-paragraph-style pane)
+              #'chat-paragraph-style)
         (setf (frame-chat-transcript-surface-pane frame) pane)
         pane)))
 
