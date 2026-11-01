@@ -171,6 +171,16 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
                             (list (eikonal.document:make-text-run
                                    (make-string right :initial-element #\Space)))))))))
 
+(defun markdown-stamp-nodes (nodes attributes)
+  "给 NODES 里每个非换行节点加 ATTRIBUTES（数据提示，不是样式）。"
+  (mapcar (lambda (node)
+            (if (eq (eikonal.document:node-kind node) :line-break)
+                node
+                (eikonal.document:node-with-attributes
+                 node
+                 (append attributes (eikonal.document:node-attributes node)))))
+          nodes))
+
 (defun markdown-block-nodes (block)
   "一个 Markdown 块 -> 若干节点（行内节点 + LINE-BREAK）。"
   (case (getf block :kind)
@@ -181,8 +191,12 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
      (markdown-line-nodes (list (eikonal.document:make-text-run "────────"))))
     (:code
      (markdown-line-nodes
-      (list (eikonal.document:make-text-run (getf block :text)
-                                            :attributes '(:code t)))))
+      (list (eikonal.document:make-text-run
+             (getf block :text)
+             :attributes (append (list :code t)
+                                 (when (getf block :language)
+                                   (list :code-language
+                                         (getf block :language))))))))
     (:link-definition nil)
     (:indented-code
      (loop for line in (getf block :text)
@@ -238,13 +252,17 @@ CLIM 的 family/face（见 RENDERER.LISP）。"
             (aligns (getf block :aligns)))
        (append
         (markdown-line-nodes
-         (markdown-table-row-nodes header :bold t
-                                   :aligns aligns :widths widths))
+         (markdown-stamp-nodes
+          (markdown-table-row-nodes header :bold t
+                                    :aligns aligns :widths widths)
+          '(:table-row t :table-header t)))
         (loop for cells in rows
               append (markdown-line-nodes
-                      (markdown-table-row-nodes cells
-                                                :aligns aligns
-                                                :widths widths))))))
+                      (markdown-stamp-nodes
+                       (markdown-table-row-nodes cells
+                                                 :aligns aligns
+                                                 :widths widths)
+                       '(:table-row t)))))))
     (t
      (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
 
