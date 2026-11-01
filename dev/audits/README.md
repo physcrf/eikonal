@@ -1,6 +1,7 @@
-> 2026-11-01。共 93 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑核心审计，`check-package-workspace`、`check-eikon-cross`、
-> `check-auto-load` 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump`
-> 只做人工诊断，不进门禁。数字会随开发变化，权威列表用 `ls check-*`。
+> 2026-11-01。共 97 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 95 个核心审计，
+> `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
+> 调用；`check-font-metrics` / `check-glyph-dump` 只做人工诊断，不进门禁。
+> 数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
 > `*.log` 是本地运行产物，已 gitignore。`check-formula-*` / `check-image-object` /
 > `check-markdown*` / `check-math-*` 已迁到各自包仓库，核心副本已删除；
@@ -23,11 +24,12 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（94 个脚本）
+## 审计索引（98 个脚本；`--full` 跑 95 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
 | `check-agent-eval` | Tier A 评测：脚本驱动的平台任务（无模型、确定性） |
+| `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
 | `check-audit-contract` | 每个审计脚本必须有失败退出路径（静态契约） |
 | `check-auto-load` | 启动自动加载 none/selected/all 与禁用状态 |
 | `check-body-font` | 正文/字体度量 |
@@ -108,9 +110,9 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
 | `check-runtime-registry` | 运行时注册表 |
 | `check-runtime-recovery.sh` | 破坏性演练：毒化一次性 image → 新进程恢复（E4a） |
-| `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |
 | `check-self-dev` | 自举循环：每轮提交成代、门禁失败留档并回滚、列代/回代、脏树与参数 |
-| `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
+| `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |
+| `check-session-undo` | session 撤销归属、一条命令多个编辑、连续打字合并、跨 session 保护 |
 | `check-text-mode` | `.txt`/`.text`/无后缀回落、纯文本能力与 codec、对象/块拒绝、打开-编辑-保存 round-trip、只读 |
 | `check-theme` | face 注册表、主题叠加/停用、继承、变量、用户覆盖、窗格底色、聊天卡/浮层/顶栏、只读 document session 主题列表 |
 | `check-transcript-buffer` | 聊天 transcript 缓冲区 |
@@ -118,7 +120,6 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-typesetting-blocks` | quote/code/list 的 block-box 缩进/间距/背景，table kind/columns |
 | `check-typesetting-pages` | 分页/页边界/空页/超高块不拆；block-box kind |
 | `check-typesetting-parity` | typeset 与冻结 fixture 的文本对照：显式换行、节点覆盖、窄宽度折行（旧实现已删） |
-| `check-session-undo` | session 撤销归属、一条命令多个编辑、连续打字合并、跨 session 保护 |
 | `check-undo` | 撤销/重做分组、事务、装饰 |
 | `check-window-position` | 窗口位置落盘：读写 round-trip、原子替换无 .tmp、坏文件读 NIL、无变化不写 |
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |
