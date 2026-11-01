@@ -174,6 +174,8 @@
    #:document-format-description
    #:register-document-format
    #:unregister-document-format
+   #:unregister-document-formats-for-package
+   #:document-format-package
    #:document-format-for-path
    #:document-format-for-type
    #:tree-document-format-p

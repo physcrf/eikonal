@@ -425,6 +425,9 @@
       (when (base:unregister-mode mode) (incf count)))
     (dolist (type (package-desc-file-types descriptor))
       (incf count (base:unregister-file-type type)))
+    ;; 包加载时 REGISTER-DOCUMENT-FORMAT 留下的后缀；退役时按包名摘掉。
+    (dolist (system (package-desc-systems descriptor))
+      (incf count (base:unregister-document-formats-for-package system)))
     (let ((snapshots (package-desc-hook-snapshots descriptor)))
       (dolist (designator (package-desc-hooks descriptor))
         (let ((hook (ignore-errors (base:find-hook designator))))

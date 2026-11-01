@@ -32,6 +32,7 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
   (form-function nil :read-only t)
   (legacy nil :read-only t)
   (suggested-extension nil :read-only t)
+  (package nil :read-only t)
   (description "" :read-only t))
 
 (defvar *document-formats* '()
@@ -61,6 +62,8 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
                   :form-function form-function
                   :legacy legacy
                   :suggested-extension extension
+                  ;; 记下登记时的包；退役包时按包名摘掉它留下的格式。
+                  :package (and *package* (package-name *package*))
                   :description description)))
     (dolist (type types)
       (setf *document-formats*
@@ -80,6 +83,24 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
                      *document-formats*))
     (unregister-file-format keys)
     (- before (length *document-formats*))))
+
+(defun unregister-document-formats-for-package (package)
+  "摘掉登记时属于 PACKAGE（包名，大小写不敏感）的所有文档格式，返回条数。"
+  (let* ((name (string package))
+         (formats (remove-duplicates
+                   (loop for entry in *document-formats*
+                         for format = (cdr entry)
+                         when (and (document-format-package format)
+                                   (string-equal name
+                                                 (document-format-package format)))
+                           collect format)
+                   :test #'eq))
+         (count 0))
+    (dolist (format formats)
+      (incf count (if (plusp (unregister-document-format
+                              (document-format-types format)))
+                      1 0)))
+    count))
 
 (defun document-format-for-path (path)
   "PATH 按最长后缀匹配的 DOCUMENT-FORMAT；没有就 NIL。"
