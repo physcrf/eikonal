@@ -452,32 +452,46 @@ DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边�
 并把它顶到最前，旧的那条**留在表里**（照常落盘，不删 —— 登录时也不用去重）。所以这个表
 不是「一个锚点一条」，而是「一个锚点一组，最近的那条是当前会话」（见 FIND-CHAT-SESSION）。")
 
+(defvar *chat-sessions-lock* (bt:make-lock "eikonal chat sessions")
+  "保护 *CHAT-SESSIONS* 列表；frame 线程登记、回合线程/后台遍历同时发生。")
+
 (defun all-chat-sessions ()
   "所有已登记的会话，按登记顺序（最早的在前）。"
-  (reverse *chat-sessions*))
+  (bt:with-lock-held (*chat-sessions-lock*)
+    (reverse *chat-sessions*)))
+
+(defun %register-chat-session (session)
+  (setf *chat-sessions*
+        (cons session (remove session *chat-sessions* :test #'eq)))
+  session)
 
 (defun register-chat-session (session)
   "把 SESSION 登记进 *CHAT-SESSIONS* 的**最前**（于是成为它锚点的当前会话），返回它。
 
 只去重**同一个对象**（同一个 SESSION 反复登记不会在表里出现两次）；**同一个锚点上的另一条
 会话一个字不动** —— 开新对话后旧会话要留着，见 *CHAT-SESSIONS*。"
-  (setf *chat-sessions*
-        (cons session (remove session *chat-sessions* :test #'eq)))
-  session)
+  (bt:with-lock-held (*chat-sessions-lock*)
+    (%register-chat-session session)))
+
+(defun %find-chat-session (anchor)
+  (find (chat-session-anchor-key anchor) *chat-sessions*
+        :key #'chat-session-key :test #'equal))
 
 (defun find-chat-session (anchor)
   "锚点在 ANCHOR 目录的**当前**会话（该锚点最近登记的那条），没有就 NIL。
 
 ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过新对话时，这里给的是新的那条；
 旧的仍能在 ALL-CHAT-SESSIONS 里看到。"
-  (find (chat-session-anchor-key anchor) *chat-sessions*
-        :key #'chat-session-key :test #'equal))
+  (bt:with-lock-held (*chat-sessions-lock*)
+    (%find-chat-session anchor)))
 
 (defun chat-session-for-anchor (anchor &key backend)
   "锚点在 ANCHOR 目录的**当前**会话，没有就建一条（并登记）。同一个目录反复问拿到同一条；
 开过新对话之后，给的是新的那条（见 NEW-CHAT-SESSION）。"
-  (or (find-chat-session anchor)
-      (register-chat-session (make-chat-session :anchor anchor :backend backend))))
+  (bt:with-lock-held (*chat-sessions-lock*)
+    (or (%find-chat-session anchor)
+        (%register-chat-session
+         (make-chat-session :anchor anchor :backend backend)))))
 
 (defun new-chat-session (anchor &key backend)
   "为 ANCHOR 目录开一条**新对话**：登记一条新会话、把它顶成这个锚点的当前会话，返回它。

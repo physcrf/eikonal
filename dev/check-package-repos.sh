@@ -2,8 +2,18 @@
 # 逐个跑同级包 checkout 的 make test；仓库缺席时明确 skip。
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-workspace=$(cd "$here/.." && pwd)
-workspace=$(cd "$workspace/.." && pwd)
+eikonal=$(cd "$here/.." && pwd)
+workspace=$(cd "$eikonal/.." && pwd)
+
+# 与 dev/check-all.sh 共用一把锁：audit/check 与 packages 不能同时跑。
+if [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] && command -v flock >/dev/null 2>&1; then
+    exec 9>"$eikonal/.eikonal-gate.lock"
+    if ! flock -n 9; then
+        echo "=== 另一个门禁正在跑；等待锁 ===" >&2
+        flock 9
+    fi
+    export EIKONAL_GATE_LOCK_HELD=1
+fi
 status=0
 for name in markdown math image link smex eikon; do
     dir="$workspace/eikonal.$name"

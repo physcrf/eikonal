@@ -27,6 +27,18 @@ eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 harness="$workspace/eikonal.harness"
 
+# 门禁密闭：check / audit / workspace / packages 共用同一套 fasl 与 checkout。
+# 用一把 flock 串行化整个 gate；子 gate（check-self-hosting 里嵌的 make check）
+# 通过 EIKONAL_GATE_LOCK_HELD 跳过重复加锁，避免自锁。
+if [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] && command -v flock >/dev/null 2>&1; then
+    exec 9>"$eikonal/.eikonal-gate.lock"
+    if ! flock -n 9; then
+        echo "=== 另一个门禁正在跑；等待锁 ===" >&2
+        flock 9
+    fi
+    export EIKONAL_GATE_LOCK_HELD=1
+fi
+
 full=0
 workspace_check=0
 for arg in "$@"; do
@@ -138,6 +150,7 @@ if [ "$full" = 1 ]; then
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
     run_audit document-window env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-document-window.lisp
+    run_audit window-position sbcl --non-interactive --load check-window-position.lisp
     run_audit document-editor sbcl --non-interactive --load check-document-editor.lisp
     run_audit document-editor-window env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-document-editor-window.lisp
