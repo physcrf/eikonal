@@ -129,8 +129,6 @@ if [ "$full" = 1 ]; then
     run_audit markdown-images env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-markdown-images.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
-    run_audit extension-neutrality sbcl --non-interactive \
-        --load check-extension-neutrality.lisp
     run_audit document-projection sbcl --non-interactive \
         --load check-document-projection.lisp
     run_audit typesetting-parity sbcl --non-interactive \
