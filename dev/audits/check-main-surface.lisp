@@ -386,9 +386,11 @@
              (let ((command
                      (eikonal.esclados.command-processor:command-for-unbound-gestures
                       frame (list #\中))))
-               (check "surface 上的非 ASCII 字符路由到插入命令"
+               ;; 编辑区收着时 PRESENT-WINDOW 指向输入框；新路由把字交给
+             ;; COM-CHAT-INPUT-INSERT（仍走 session-edit），不再走旧的 COM-INSERT-ITEM。
+             (check "surface 上的非 ASCII 字符路由到输入框插入命令"
                       (eq (first command)
-                          'eikonal.editor.base::com-document-editor-insert)))
+                          'eikonal.editor.base::com-chat-input-insert)))
              (let ((eikonal.clim:*application-frame* frame))
                (eikonal.editor.base::com-document-editor-insert #\中))
              (check "非 ASCII 字符写回 buffer"

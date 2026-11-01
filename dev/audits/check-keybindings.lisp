@@ -243,7 +243,8 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
 ;;; 报成「NIL is not bound」（事件没有键名，GESTURE-NAME 打出来就是 NIL）。这里把两种
 ;;; 形状都钉住。
 (let ((failures 0)
-      (insert-command 'eikonal.editor.base::com-insert-item))
+      ;; 这个假 frame 没有 main surface；未绑定字符按新路由落到聊天输入框。
+      (insert-command 'eikonal.editor.base::com-chat-input-insert))
   (flet ((unbound-command (gestures)
            ;; ALLOCATE-INSTANCE 不跑 initform；`command-for-unbound-gestures`
            ;; 会读 `chat-transcript-active`，这里先把它置成 NIL（审计只测
