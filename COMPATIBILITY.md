@@ -3,13 +3,13 @@
 > 2026-11-01。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
 > 发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；下表是 2026-11-01 审查修复后
-> 实跑门禁的已验证组合（`eikonal` 基线 `94e2aa6`）。
+> 实跑门禁的已验证组合（`eikonal` 基线 `2dc2f48`）。
 
 ## 三份 checkout
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `94e2aa6`（`v0.2.0` 之后） |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `2dc2f48`（`v0.2.0` 之后） |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `59303d9` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
