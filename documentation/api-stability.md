@@ -1,0 +1,53 @@
+# eikonal.api 的稳定/实验边界
+
+> 2026-11-01。`eikonal.api` 当前导出 439 个符号；对本地 9 个同级包 + 文档统计，
+> 约 155 个没有外部引用。没有按引用数盲删：其中很多是给插件的公共面。
+
+## 1. 为什么不能“没用就删”
+
+`eikonal.api` 是**给插件用的稳定入口**，不是 core 的内部导出集合。一个符号在当前
+同级包里没有引用，可能只是还没有包用到它；删掉会让第三方包在升级时直接断掉。
+
+## 2. 两层定义
+
+### 稳定面（stable）
+
+升级 API 版本才允许破坏性变化。原则：
+
+- 包运行时：`register-package-lifecycle`、`runtime-api-version`、清单/版本/依赖；
+- 模式与文件类型：`define-mode`、`define-file-type`、`find-mode`、`:keys`；
+- 命令/按键：`define-command`、`bind-key`、`command-table`、`global-table`；
+- 缓冲区与 session：`standard-buffer`、`make-document-session`、`session-edit`、
+  `session-undo`、`session-redo`；
+- document 节点/位置/范围：`make-text-run`、`document-node-at`、
+  `document-position`、`document-range`、annotation 基础操作；
+- 主题与 face：`theme-face-ink`、`theme-face-text-style`、`define-theme`；
+- 平台查询（v10）：`platform-query`、`platform-command` 等。
+
+### 实验面（experimental）
+
+可以在 0.x 内调整签名/语义，包作者要用就得接受可能变。主要包括：
+
+- typesetting 盒/行内部：`text-box-*`、`line-box-*`、`layout-*`、`render-context-*`、
+  `block-box-*`；
+- 低层 document 细节：`document-operation-not-allowed-*`、
+  `document-transaction-*`、`document-fragment-*` 的部分访问器；
+- kill-ring origin 的逐字段访问器；
+- 仅供实现层接力的 `text-box-node-index` 等新加访问器。
+
+这些符号先留在 `eikonal.api`，但新包应优先用稳定面；需要时再在 0.3 引入
+`eikonal.api.experimental` 并保留一轮别名。
+
+## 3. 当前检查
+
+- `check-package-runtime`：遍历 `eikonal.api` 外部符号，要求每个都有函数/变量/类定义
+  （`GLOBAL-TABLE` / `FUNDAMENTAL-TABLE` 命令表指称除外）。
+- `check-package-runtime` 另查 9 个同级包的 asd 依赖与 API 边界。
+- 导出数量、无引用数量只作为**盘点数据**，不作为删除依据。
+
+## 4. 迁移建议
+
+1. 先给实验面加显式文档表（本文件）；
+2. 0.3 引入 `eikonal.api.experimental`，把实验面重新导出到新包；
+3. 稳定面留在 `eikonal.api`，并逐项补 API 版本说明；
+4. 至少保留一个小版本的双导出，再删除旧入口。
