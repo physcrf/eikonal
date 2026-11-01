@@ -168,6 +168,7 @@ if [ "$full" = 1 ]; then
     run_audit editor-tools sbcl --non-interactive --load check-editor-tools.lisp
     run_audit platform-query sbcl --non-interactive --load check-platform-query.lisp
     run_audit platform-page sbcl --non-interactive --load check-platform-page.lisp
+    run_audit ai-status-bar sbcl --non-interactive --load check-ai-status-bar.lisp
     run_audit platform-command env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-platform-command.lisp
     run_audit platform-runtime sbcl --non-interactive --load check-platform-runtime.lisp
