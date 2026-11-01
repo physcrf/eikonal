@@ -36,7 +36,7 @@
    #:layout-invalidate #:layout-invalidate-all
    #:layout-cache-clear
    ;; 查询
-   #:layout-line-at-y #:layout-boxes-in #:layout-caret
+   #:layout-line-at-y #:layout-line-range-for-node #:layout-boxes-in #:layout-caret
    #:layout-position-at #:layout-selection-rects
    ;; 绘制
    #:paint-box))

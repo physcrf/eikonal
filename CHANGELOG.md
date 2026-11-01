@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 光标格查找按行区间定位
+
+- `DOCUMENT-SURFACE-CARET-CELL` 以前每次重画都从头扫 `LAYOUT-LINES`；聊天长会话跟底
+  时光标在文档末尾，等于每帧扫全篇。新的 `layout-line-range-for-node` 用二分 + 折行
+  回溯给出节点可能覆盖的行区间，只扫那几行。
+- `check-layout-perf` 加一条行区间断言（23 项），`check-document-surface` 90 项、
+  `check-typeset-surface` 17 项仍全过。
+- 完整 `make audit` 83/83。
+
 ## 2026-11-01 — 注释与文档跟上 T8d（去掉 view 层残留）
 
 - `show-buffer` / `close-buffer` / `frame:windows` / `frame:buffers` / `set-buffer-mode` /

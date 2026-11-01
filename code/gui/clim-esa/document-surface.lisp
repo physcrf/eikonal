@@ -573,24 +573,28 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
 WIDTH 是格宽（不是固定 2px），CHARACTER 是光标下那个要反白的字符，STYLE 是它的
 text style。OFFSET 正好落在两个盒的边界时取**右边**那个（Emacs 的方块光标画在
 point 之后那个字上）。"
-  (loop for line across (eikonal.typesetting:layout-lines layout)
-        do (loop for box in (eikonal.typesetting:line-box-boxes line)
-                 when (and (eikonal.typesetting:text-box-p box)
-                           (= (eikonal.typesetting:text-box-node-index box)
-                              node-index)
-                           (<= (eikonal.typesetting:text-box-start box) offset)
-                           (< offset (eikonal.typesetting:text-box-end box)))
-                   do (let* ((start (eikonal.typesetting:text-box-start box))
-                             (string (eikonal.typesetting:text-box-string box))
-                             (relative (- offset start))
-                             (offsets (eikonal.typesetting:text-box-offsets box))
-                             (length (length string)))
-                        (when (< relative length)
-                          (return-from document-surface-caret-cell
-                            (values (- (aref offsets (1+ relative))
-                                       (aref offsets relative))
-                                    (char string relative)
-                                    (eikonal.typesetting:text-box-style box)))))))
+  (let ((range (ignore-errors
+                 (eikonal.typesetting:layout-line-range-for-node layout node-index))))
+    (when range
+      (loop for line-index from (car range) below (cdr range)
+            for line = (aref (eikonal.typesetting:layout-lines layout) line-index)
+            do (loop for box in (eikonal.typesetting:line-box-boxes line)
+                     when (and (eikonal.typesetting:text-box-p box)
+                               (= (eikonal.typesetting:text-box-node-index box)
+                                  node-index)
+                               (<= (eikonal.typesetting:text-box-start box) offset)
+                               (< offset (eikonal.typesetting:text-box-end box)))
+                       do (let* ((start (eikonal.typesetting:text-box-start box))
+                                 (string (eikonal.typesetting:text-box-string box))
+                                 (relative (- offset start))
+                                 (offsets (eikonal.typesetting:text-box-offsets box))
+                                 (length (length string)))
+                            (when (< relative length)
+                              (return-from document-surface-caret-cell
+                                (values (- (aref offsets (1+ relative))
+                                           (aref offsets relative))
+                                        (char string relative)
+                                        (eikonal.typesetting:text-box-style box)))))))))
   nil)
 
 (defun %document-surface-draw-composition

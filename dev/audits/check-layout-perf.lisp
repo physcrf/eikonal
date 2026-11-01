@@ -44,7 +44,13 @@
                    document metrics :width 800)))
       (check-ms "20000 行首次排版" start 2000)
       (check "20000 行排出的行数正确"
-             (= 20000 (length (eikonal.typesetting:layout-lines layout))))))
+             (= 20000 (length (eikonal.typesetting:layout-lines layout))))
+      ;; 光标格查找按节点定位行区间，别在每次重画时从头扫 20k 行。
+      (let ((range (eikonal.typesetting:layout-line-range-for-node layout 20000)))
+        (check "节点 20000 的行区间覆盖第 10000 行"
+               (and range
+                    (<= (car range) 10000)
+                    (> (cdr range) 10000))))))
   (let ((start (get-internal-real-time)))
     (dotimes (i 100)
       (declare (ignore i))

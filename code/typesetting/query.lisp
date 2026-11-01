@@ -88,6 +88,12 @@ LINE-BREAK 节点和篇末（下标 = 节点数）不在任何盒里，光标兜
         (when (plusp low)
           (aref lines (1- low)))))))
 
+(defun layout-line-range-for-node (layout node-index)
+  "节点 NODE-INDEX 可能落在的行号区间 (START . END)，END 不含；没有给 NIL。
+
+给按节点找光标格/盒的调用方用：不必每次重画都从头扫 LAYOUT-LINES。"
+  (%line-range-for-node layout node-index))
+
 (defun layout-caret (layout position)
   "节点位置 -> (values x y ascent descent)；找不到返回 NIL。
 
