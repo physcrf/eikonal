@@ -23,7 +23,7 @@
           ;; REPORT-AUDIT 的返回值被消费：失败时脚本自己退出。
           (search "(unless (report-audit" text))))
 
-(loop with total = 0 with bad = '()
+(loop with total = 0 with bad = '() with no-at = '() with no-assert = '()
       for path in (script-files)
       for name = (file-namestring path)
       unless (string= name "check-audit-contract.lisp")
@@ -33,12 +33,27 @@
              (unless (or (explicit-exit-p text :shell shell)
                          (search "(when (report-audit" text)
                          (search "(if (report-audit" text))
-               (push name bad)))
+               (push name bad))
+             (unless (or (search "@@@" text)
+                         (search "report-audit" text))
+               (push name no-at))
+             (unless (or shell
+                         (search "(check " text)
+                         (search "(check
+" text)
+                         (search "report-audit" text))
+               (push name no-assert)))
       finally
          (check "审计脚本数 ≥ 80" (>= total 80) (format nil "~d" total))
          (check "每个审计脚本都有失败退出路径"
                 (null bad)
-                (format nil "~{~a~^, ~}" (reverse bad))))
+                (format nil "~{~a~^, ~}" (reverse bad)))
+         (check "每个审计脚本都打印 @@@ 结论"
+                (null no-at)
+                (format nil "~{~a~^, ~}" (reverse no-at)))
+         (check "每个 Lisp 审计都有 check 调用"
+                (null no-assert)
+                (format nil "~{~a~^, ~}" (reverse no-assert))))
 
 (unless (report-audit :label "审计脚本契约")
   (uiop:quit 1))
