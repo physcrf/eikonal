@@ -192,8 +192,6 @@
                 #:inline-object
                 #:make-inline-object
                 #:rich-text-object
-                #:math-formula-object
-                #:image-object
                 ;; 缺包占位（v5）：包不存在时页面保留原始形式，保存逐字写回。
                 #:foreign-object
                 #:make-foreign-object
@@ -202,7 +200,17 @@
                 #:foreign-object-arguments
                 #:document-object-kind
                 #:document-object-plain-text
+                #:document-object-details
                 #:document-object-link-target
+                #:inline-resolver-context
+                #:make-inline-resolver-context
+                #:inline-resolver-context-base-directory
+                #:inline-resolver-context-source
+                #:inline-resolver-context-mode
+                #:register-inline-resolver
+                #:unregister-inline-resolver
+                #:inline-resolver
+                #:call-inline-resolver
                 #:builtin-document-object-kind-p
                 #:document-object-kind-registered-p
                 #:document-object-kind-package
@@ -420,6 +428,9 @@
                 #:platform-node-at
                 #:platform-node-at-point
                 #:platform-render-page
+                #:register-platform-provider
+                #:unregister-platform-provider
+                #:find-platform-provider
                 #:platform-call-command
                 #:platform-command-policy
                 #:platform-runtime-available-p
@@ -615,6 +626,9 @@
    #:platform-node-at
    #:platform-node-at-point
    #:platform-render-page
+   #:register-platform-provider
+   #:unregister-platform-provider
+   #:find-platform-provider
    #:platform-call-command
    #:platform-command-policy
    #:platform-runtime-available-p
@@ -785,8 +799,6 @@
    #:inline-object
    #:make-inline-object
    #:rich-text-object
-   #:math-formula-object
-   #:image-object
    ;; v5：link 不再从核心 API 导出（改由 eikonal.link）；这里只有缺包占位与
    ;; 对象种类登记。
    #:foreign-object
@@ -796,7 +808,17 @@
    #:foreign-object-arguments
    #:document-object-kind
    #:document-object-plain-text
+   #:document-object-details
    #:document-object-link-target
+   #:inline-resolver-context
+   #:make-inline-resolver-context
+   #:inline-resolver-context-base-directory
+   #:inline-resolver-context-source
+   #:inline-resolver-context-mode
+   #:register-inline-resolver
+   #:unregister-inline-resolver
+   #:inline-resolver
+   #:call-inline-resolver
    #:document-object-kind-registered-p
    #:document-object-kind-package
    #:register-document-object-kind

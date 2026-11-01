@@ -24,8 +24,8 @@
 
 ### 1.1 已经有的
 
-- `image-object` 是五类内置对象之一，document kind 为 `:image`；作为 Cluffer 的一个
-  item，整体移动/删除、复制粘贴、presentation 指认都通。
+- `image-object` 是 image 包定义的文档对象，加载时注册 document kind `:image`；
+  作为 Cluffer 的一个 item，整体移动/删除、复制粘贴、presentation 指认都通。
 - 源：路径、候选路径列表、内嵌字节；相对路径按文档目录解析；`alt` 保留。
 - **延迟解码**：第一次度量/绘制才读文件；缺 reader/缺图时画 160×100 占位框。
 - `.eikon` round-trip：路径/字节、`alt`、候选列表都能存回；`make-load-form` 只存引用。
@@ -76,8 +76,8 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 7. **alt 编辑不进撤销栈**：命令直接改槽，没走 `NOTE-DOCUMENT-OBJECT-EDIT`；文档会变脏、
    能存盘，但 `C-_` 撤不回。
 8. **SVG/PDF 没有显示路径**：SVG 无后端；PDF 属于独立的 `eikonal.pdf`（见 §7）。
-9. **聊天侧只认本地路径**：`*markdown-image-resolver*` 只把已存在的本地文件变成对象，
-   URL 不下载。
+9. **聊天侧只认本地路径**：`:image` resolver 用 context 的 `:base-directory` 解析相对
+   路径，只把已存在的本地文件变成对象，URL 不下载。
 
 ## 2. 边界与非目标
 

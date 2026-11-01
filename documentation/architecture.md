@@ -141,7 +141,7 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 - 几何查询（`layout-position-at` / `layout-caret` / `layout-selection-rects`）是
   光标、滚动、命中、选区的同一套坐标。
 
-### 3.2 内置对象
+### 3.2 文档对象
 
 | 对象 | 实现 | 编辑方式 |
 | --- | --- | --- |
@@ -149,10 +149,11 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 | 富文本 | 字符 + decorations（`:text-style` / `:ink` / `:background-ink` / `:presentation`） | 文字可逐字编辑，属性随编辑移动 |
 | 图片 | 行内对象，按路径延迟解码，缺 reader/缺图时画占位框 | 作为一个整体移动/删除 |
 | 公式 | `eikonal.math` 的 `formula`，度量与绘制来自 typesetting | 整体指认；结构编辑有自己的命令 |
-| 链接 | document 内置 `link-object`，渲染成蓝色文本 + presentation | 整体指认，`*open-link-function*` 打开 |
+| 链接 | `eikonal.link` 的 `link-object`，渲染成蓝色文本 + presentation | 整体指认，`*open-link-function*` 打开 |
 
-它们都经 CLIM presentation 呈现，能作为命令参数被指认。document 的内置 kind 是
-`:plain-text` / `:rich-text` / `:math-formula` / `:link` / `:image`。
+它们都经 CLIM presentation 呈现，能作为命令参数被指认。core 只内置
+`:plain-text` / `:rich-text` / `:foreign`；`:math-formula` / `:image` / `:link` 等
+kind 由对应包在加载时登记。
 
 ### 3.3 模式与命令
 

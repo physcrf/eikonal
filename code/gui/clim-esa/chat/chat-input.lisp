@@ -8,7 +8,11 @@
 (declaim (ftype (function (t) t) refresh-chat-status)
          (ftype (function (t) t) animate-chat-status-whale)
          (ftype (function (t t) t) start-chat-clock)
-         (ftype (function (t &key (:full t)) t) queue-chat-refresh))
+         (ftype (function (t &key (:full t)) t) queue-chat-refresh)
+         ;; 定义在 CHAT-COMMANDS.LISP（本文件之后加载），汉字/IME 输入的路要用它
+         ;; 判断「字现在该给输入框还是编辑区」，以及往输入框里插字。
+         (ftype (function (t) t) chat-input-focused-p)
+         (ftype (function (t) t) com-chat-input-insert))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 当前页面的正文：随回合带给 AI 的那一块
@@ -520,8 +524,14 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))
-  "点输入框就进去写。光标落在哪儿由文本窗格那套命中测试另管（这一下只管焦点）。"
-  (declare (ignore event))
+  "点输入框：先把光标放到点中的字上，再把焦点交给输入框。
+
+**必须 CALL-NEXT-METHOD**：DOCUMENT-SURFACE-PANE 的点击方法做的是命中测试 +
+DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输入框只换焦点、
+光标永远停在原处（用户 2026-11-01 报「鼠标点不进聊天框、光标在聊天框里动不了」）。
+先移光标再聚焦：聚焦最后做，CHAT-INPUT-FOCUS 会把输入框整块重画一次，刚点的位置
+立刻看得见。"
+  (call-next-method)
   (chat-input-focus (eikonal.clim:pane-frame pane)))
 
 (defmethod eikonal.clim:handle-event :before
@@ -568,10 +578,23 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
     (when (and character (graphic-char-p character))
       ;; 主编辑区正在 surface 上时，汉字/IME 提交的字符也要走 session-edit，不能
       ;; 落回缓冲区的 CLUFFER 插入（那会绕过 document transaction）。
+      ;;
+      ;; **判据必须是 CHAT-INPUT-FOCUSED-P，不能只看 FRAME-CHAT-INPUT-ACTIVE**：
+      ;; 编辑区收着时 PRESENT-WINDOW 本来就指向输入框，但那个开关仍是 NIL。只看
+      ;; 开关会把汉字路由到 COM-DOCUMENT-EDITOR-INSERT —— 它改的是主编辑区的
+      ;; document，而命令事务开在当前缓冲区（输入框）上，于是当场报「另有一个
+      ;; document 事务正在运行」，中文一个字都进不去（用户 2026-11-01 报的）。
+      ;;
+      ;; **输入框里走 COM-CHAT-INPUT-INSERT，不能走 COM-INSERT-ITEM**：后者只把字
+      ;; 插进缓冲区 / CLUFFER 光标，不更新输入框 surface 的 view-state 光标、也不
+      ;; 重画输入框；表现是中文提交后屏幕不更新、必得再按一个空格（空格走
+      ;; COM-CHAT-INPUT-INSERT）才一起显出来，而且方块光标还停在第一个字上
+      ;; （用户 2026-11-01 报的）。COM-CHAT-INPUT-INSERT 走 SESSION-EDIT，插完把
+      ;; 光标放到新字后面并重画输入框。
       (if (and (ignore-errors (frame-main-surface-pane frame))
-               (not (ignore-errors (frame-chat-input-active frame))))
+               (not (ignore-errors (chat-input-focused-p frame))))
           (list 'com-document-editor-insert character)
-          (list 'com-insert-item character)))))
+          (list 'com-chat-input-insert character)))))
 
 (eikonal.editor.base:define-internal-command (com-chat-refresh :name "Refresh the chat panel"
                                                ;; global-table 的道理同

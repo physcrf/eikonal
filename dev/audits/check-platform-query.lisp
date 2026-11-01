@@ -136,6 +136,29 @@
   (check "node-at 返回 offset"
          (and node (= 0 (getf node :offset)))))
 
+;;; 内省不再探 math 包：对象自己通过 DOCUMENT-OBJECT-DETAILS 给字段。
+(defclass audit-details-object () ())
+
+(defmethod eikonal.document:document-object-kind ((object audit-details-object))
+  :audit-details)
+
+(defmethod eikonal.document:document-object-details
+    ((object audit-details-object) &key offset)
+  (declare (ignore object))
+  (list :audit-offset offset))
+
+(let* ((object (make-instance 'audit-details-object))
+       (document
+         (eikonal.document:make-simple-document
+          :nodes (list (eikonal.document:make-inline-object object))))
+       (node (eikonal.api:platform-node-at document 0 7)))
+  (check "node-at 带 object-kind"
+         (eq :audit-details (getf node :object-kind))
+         (getf node :object-kind))
+  (check "node-at 并入 document-object-details"
+         (= 7 (getf node :audit-offset))
+         (getf node :audit-offset)))
+
 ;;; 同源：平台结果 == help-data 的直接结果（10 条命令）
 (dolist (name '("find-file" "save-buffer" "comment-line" "undo" "redo"
                 "split-window" "set-mode" "toggle-read-only"

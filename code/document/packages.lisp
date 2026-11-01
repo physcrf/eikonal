@@ -28,8 +28,6 @@
    #:inline-object
    #:make-inline-object
    #:rich-text-object
-   #:math-formula-object
-   #:image-object
    ;; Missing-package placeholder: the page keeps the original form and writes
    ;; it back verbatim; the kind is :FOREIGN in the core vocabulary.
    #:foreign-object
@@ -39,7 +37,17 @@
    #:foreign-object-arguments
    #:document-object-kind
    #:document-object-plain-text
+   #:document-object-details
    #:document-object-link-target
+   #:inline-resolver-context
+   #:make-inline-resolver-context
+   #:inline-resolver-context-base-directory
+   #:inline-resolver-context-source
+   #:inline-resolver-context-mode
+   #:register-inline-resolver
+   #:unregister-inline-resolver
+   #:inline-resolver
+   #:call-inline-resolver
    #:builtin-document-object-kind-p
    #:document-object-kind-registered-p
    #:document-object-kind-package

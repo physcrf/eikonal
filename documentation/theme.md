@@ -1,6 +1,6 @@
 # 主题与 face
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-11-01。
 > 实现：`code/theme/`（系统 `eikonal.theme`），内置主题在 `code/themes/`；
 > 界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。审计：
 > `dev/audits/check-theme.lisp`。
@@ -163,16 +163,21 @@ face 的 defface 默认规格
 
 ### 5.3 已经接线的 face
 
+> face 的默认值由**消费它的包**定义：core 只留通用 UI 色（`default` / `cursor` /
+> `region` / `link` / `heading` / `strong` / `shadow` / `warning` / `error` 等）；
+> `formula` / `markdown-*` 由 math / markdown 加载时 `defface`。主题文件仍可覆盖这些
+> 名字，插件未加载时主题项只是未被查询的数据。
+
 | 区域 | face | 接线位置 |
 | --- | --- | --- |
 | 默认文字/字体 | `default` | `fundamental-view` 的 `line-text-style` 与 `default-text-ink` |
 | 块光标 | `cursor` | `caret-ink` / `caret-foreground-ink` |
 | 空缓冲区提示 | `shadow` | `draw-line` 的 placeholder |
-| 链接（组合输入下划线） | `link` | `draw-text-editing` |
+| 链接（组合输入下划线） | `link` | `draw-text-editing`；core 的通用 UI 色，link 包也继承它 |
 | 补全浮层 | `completion-overlay*` | `draw-completion-overlay` |
-| Markdown 行级样式 | `markdown-*` | `markdown-line-text-style` |
-| Markdown 行内标记 | `markdown-strong` / `-emphasis` / `-code-inline` / `-link` | decoration 的 `:face` |
-| 公式编辑框 | `formula` | `eikonal.math` 的 `formula-editor-ink` |
+| Markdown 行级样式 | `markdown-*` | `eikonal.markdown` 的 `faces.lisp` 定义，`markdown-line-text-style` 消费 |
+| Markdown 行内标记 | `markdown-strong` / `-emphasis` / `-code-inline` / `-link` | `eikonal.markdown` 定义；decoration 的 `:face` |
+| 公式编辑框 | `formula` | `eikonal.math` 定义，`formula-editor-ink` 消费 |
 | 窗格底色/默认前景 | `default` | `apply-theme-to-frame` |
 | 聊天选区 | `region` | `chat-transcript-selection-ink` |
 | 聊天用户气泡 | `chat-user` | `chat-user-message-fill-ink` |

@@ -132,6 +132,8 @@ if [ "$full" = 1 ]; then
     run_audit markdown-images env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-markdown-images.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
+    run_audit extension-neutrality sbcl --non-interactive \
+        --load check-extension-neutrality.lisp
     run_audit document-format-retire sbcl --non-interactive --load check-document-format-retire.lisp
     run_audit document-projection sbcl --non-interactive \
         --load check-document-projection.lisp
@@ -241,8 +243,11 @@ if [ "$full" = 1 ]; then
     run_audit command-layer sbcl --non-interactive --load check-command-layer.lisp
     run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp
     run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp
+    run_audit chat-send env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-chat-send.lisp
     run_audit extended-command-fallback env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-extended-command-fallback.lisp
+        sbcl --non-interactive \
+        --load "$eikonal/dev/audits/check-extended-command-fallback.lisp"
 fi
 
 if [ -n "$audit_failures" ]; then

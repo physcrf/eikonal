@@ -350,8 +350,8 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 10"
-       (= (eikonal.package:runtime-api-version) 10))
+(check "runtime-api-version 是 11"
+       (= (eikonal.package:runtime-api-version) 11))
 (let ((missing '()))
   (do-external-symbols (symbol (find-package :eikonal.api))
     (unless (or (fboundp symbol)
@@ -366,9 +366,9 @@
          (null missing)
          (format nil "~s" (sort missing #'string<))))
 
-(check "API v10 导出 platform-query"
+(check "API v11 导出 platform-query"
        (fboundp 'eikonal.api:platform-query))
-(check "API v10 导出 platform-command"
+(check "API v11 导出 platform-command"
        (fboundp 'eikonal.api:platform-command))
 (check "API v6 导出 typeset-node / 盒构造"
        (and (fboundp 'eikonal.api:typeset-node)
@@ -442,9 +442,8 @@
                 "DOCUMENT-SERIALIZE"
                 "BUFFER-LOCAL-VALUE"
                 "RICH-TEXT-OBJECT"
-                "MATH-FORMULA-OBJECT"
-                "IMAGE-OBJECT"
-                "DOCUMENT-OBJECT-KIND"))
+                "DOCUMENT-OBJECT-KIND"
+                "DOCUMENT-OBJECT-DETAILS"))
   (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
            (and symbol (eq status :external)))))
@@ -484,14 +483,20 @@
   (check "富文本对象继承内置 rich-text-object 并回答 :RICH-TEXT"
          (and (typep rich 'eikonal.document:rich-text-object)
               (eq (eikonal.document:document-object-kind rich) :rich-text)))
-  (check "图片对象继承内置 image-object 并回答 :IMAGE"
-         (and (typep image 'eikonal.document:image-object)
-              (eq (eikonal.document:document-object-kind image) :image)))
+  (check "图片对象回答 :IMAGE，kind 由 image 包登记"
+         (and (eq (eikonal.document:document-object-kind image) :image)
+              (eikonal.document:document-object-kind-registered-p :image)
+              (string= "eikonal.image"
+                       (eikonal.document:document-object-kind-package :image))))
   (let ((formula (make-instance 'eikonal.math:formula)))
-    (check "公式对象继承内置 math-formula-object 并回答 :MATH-FORMULA"
-           (and (typep formula 'eikonal.document:math-formula-object)
-                (eq (eikonal.document:document-object-kind formula)
-                    :math-formula)))))
+    (check "公式对象回答 :MATH-FORMULA，kind 由 math 包登记"
+           (and (eq (eikonal.document:document-object-kind formula)
+                    :math-formula)
+                (eikonal.document:document-object-kind-registered-p
+                 :math-formula)
+                (string= "eikonal.math"
+                         (eikonal.document:document-object-kind-package
+                          :math-formula))))))
 
 ;;; 运行时 API 边界：可安装对象包必须声明 eikonal.api，不得再依赖 editor.base /
 ;;; eikonal.base 内部系统。rich-text 已入核，不再参与这条检查。

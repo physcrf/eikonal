@@ -984,17 +984,21 @@
          (eq (eikonal.document:document-object-kind foreign) :foreign))
   (check "inline-object 节点透传内部对象 kind"
          (eq (eikonal.document:document-object-kind node) :foreign))
-  (check "foreign-object 不是真实对象类的子类"
-         (not (typep foreign 'eikonal.document:image-object)))
+  (check "foreign-object 不是 node，也不是 rich-text 对象"
+         (not (or (typep foreign 'eikonal.document:node)
+                  (typep foreign 'eikonal.document:rich-text-object))))
   (check "foreign-object 的纯文本是缺包标签"
          (let ((text (eikonal.document:node-plain-text node)))
            (and (search "[missing:" text)
                 (search "eikonal.link:make-link" text))
            text))
-  (check "五类内置对象 kind 已登记"
+  (check "三类内置对象 kind 已登记"
          (every (lambda (kind)
                   (eikonal.document::builtin-document-object-kind-p kind))
-                '(:plain-text :rich-text :math-formula :image :foreign))))
+                '(:plain-text :rich-text :foreign)))
+  (check "math/image 的 kind 不再是 core 内置"
+         (and (not (eikonal.document::builtin-document-object-kind-p :math-formula))
+              (not (eikonal.document::builtin-document-object-kind-p :image)))))
 
 (check ":LINK 不再是核心内置 kind，但包可以登记它"
        (and (not (eikonal.document:builtin-document-object-kind-p :link))

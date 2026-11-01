@@ -46,6 +46,7 @@
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
 | [package-system.md](package-system.md) | 归档、版本约束、依赖事务、安装/升级/删除 | current |
 | [extending.md](extending.md) | 加语言 / 加对象 / 包清单与运行时、主题、打包 | current |
+| [extension-protocol.md](extension-protocol.md) | 插件扩展协议：core 只认协议、插件自注册；全插件迁移规划 | design |
 
 ## 应用层
 

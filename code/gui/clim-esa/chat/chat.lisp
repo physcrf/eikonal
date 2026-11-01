@@ -134,18 +134,36 @@ CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），
 (defun chat-input-display (frame pane)
   "聊天输入框的显示函数：document surface 的绘制 + 空缓冲区时的「发消息…」占位。
 
-占位是装饰：不进 document、不参与命中，打一个字就消失（判据是 document 纯文本为空）。"
+占位是装饰：不进 document、不参与命中，打一个字就消失（判据是 document 纯文本为空）。
+**基线必须和光标格的文字同一套**：原来写死 `INSET + 12`，而 26pt 字体的 ascent 是
+30.16 —— 占位比光标里的字高了 18 像素，看着像跑进上面状态行里（用户 2026-11-01 报
+「发消息几个字偏高、和光标错开」）。这里直接问 DOCUMENT-SURFACE-CARET-PIXELS，
+空文档/第一行两种情形都跟光标用同一份 ascent。"
   (document-surface-display frame pane)
   (let* ((session (document-surface-session pane))
          (document (and session (eikonal.base:session-document session)))
          (text (and document (eikonal.document:document-plain-text document))))
     (when (and text (zerop (length text)))
-      (eikonal.clim:with-drawing-options
-          (pane :ink (or (ignore-errors (theme:face-ink :shadow :foreground nil))
-                         eikonal.clim:+gray+))
-        (eikonal.clim:draw-text* pane "发消息…"
-                                 +document-surface-inset+
-                                 (+ +document-surface-inset+ 12))))))
+      (multiple-value-bind (caret-x caret-y ascent)
+          (document-surface-caret-pixels pane
+                                         (document-surface-layout pane)
+                                         0 0)
+        (declare (ignore caret-x))
+        (eikonal.clim:with-drawing-options
+            (pane :ink (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+                           eikonal.clim:+gray+))
+          ;; 空文档时光标是**方块**、就停在文档开头那一格；占位从这一格右边起画，
+          ;; 否则方块会把「发」字压掉一半（2026-11-01 实测）。偏移一个空格的宽度，
+          ;; 正好是空文档光标块的宽度（见 DOCUMENT-SURFACE-DRAW-CARET 的 fallback）。
+          (eikonal.clim:draw-text* pane "发消息…"
+                                   (+ +document-surface-inset+
+                                      (or (ignore-errors
+                                            (eikonal.clim:stream-character-width
+                                             pane #\Space))
+                                          0))
+                                   (+ +document-surface-inset+
+                                      (or caret-y 0)
+                                      ascent)))))))
 
 (defun make-chat-input-pane ()
   (let ((pane (eikonal.clim:make-pane 'chat-input-pane

@@ -6,27 +6,17 @@
 ;;;
 ;;;   :PLAIN-TEXT     TEXT-RUN
 ;;;   :RICH-TEXT      a run with attributes (see the rich-text extension)
-;;;   :MATH-FORMULA   a typeset formula (see the math extension)
-;;;   :IMAGE          an image (see the image extension)
 ;;;   :FOREIGN        a form whose package was not loaded when the page was read
 ;;;
-;;; Extensions provide the concrete classes for rich text, formulas, images and
-;;; links; DOCUMENT-OBJECT-KIND is the common vocabulary that lets code ask what
-;;; a thing is without depending on those packages.  LINK is *not* built in any
-;;; more: eikonal.link registers :LINK through REGISTER-DOCUMENT-OBJECT-KIND when
-;;; it is loaded (see documentation/archive/package-migration.md section 6).
-;;; The core keeps only the kinds it can name without a package: :PLAIN-TEXT,
-;;; :RICH-TEXT, :MATH-FORMULA, :IMAGE and :FOREIGN.
+;;; Math, images and links provide their own classes and register their kinds
+;;; through REGISTER-DOCUMENT-OBJECT-KIND.  DOCUMENT-OBJECT-KIND is the common
+;;; vocabulary that lets code ask what a thing is without depending on those
+;;; packages; the core only names what it can answer by itself.
 (cl:in-package #:eikonal.document)
 
-;;; Marker superclasses for the three richer object kinds.  The concrete
-;;; classes live in extensions (they depend on CLIM/typography/bitmap readers),
-;;; but they are document objects by inheritance, and DOCUMENT-OBJECT-KIND
-;;; answers with the built-in vocabulary.
-
+;;; The only core marker class: rich text is part of the editor core, while
+;;; formulas/images/links are concrete classes owned by their packages.
 (defclass rich-text-object () ())
-(defclass math-formula-object () ())
-(defclass image-object () ())
 
 ;;; ---------------------------------------------------------------------------
 ;;; Foreign objects: a page element whose constructor could not be read
@@ -76,7 +66,7 @@ as data.  NAME is for display only; SOURCE is what saving writes back."))
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *builtin-document-object-kinds*
-  '(:plain-text :rich-text :math-formula :image :foreign)
+  '(:plain-text :rich-text :foreign)
   "The object kinds the document model itself names.  Extensions add concrete
 classes through DOCUMENT-OBJECT-KIND and name their kind here with
 REGISTER-DOCUMENT-OBJECT-KIND (:LINK belongs to eikonal.link, for example).")
@@ -145,17 +135,64 @@ packages add their own (:LINK comes from eikonal.link) with a method here.")
 (defmethod document-object-kind ((object rich-text-object))
   :rich-text)
 
-(defmethod document-object-kind ((object math-formula-object))
-  :math-formula)
-
-(defmethod document-object-kind ((object image-object))
-  :image)
-
 (defmethod document-object-kind ((object foreign-object))
   :foreign)
 
 (defmethod document-object-kind ((node inline-object))
   (document-object-kind (node-object node)))
+
+;;; ---------------------------------------------------------------------------
+;;; Inline resolvers (the core side of the extension protocol)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A package turns Markdown/image/formula payloads into its own objects by
+;;; registering a function here; the core and markdown never name the package.
+;;; The context carries the per-call environment (the anchor directory a
+;;; relative image path resolves against, and room for a source/mode a consumer
+;;; may need).  Registration is data only and is undone at package teardown.
+
+(defstruct (inline-resolver-context
+             (:constructor make-inline-resolver-context
+                 (&key base-directory source mode)))
+  (base-directory nil)
+  (source nil)
+  (mode nil))
+
+(defvar *inline-resolvers* (make-hash-table :test #'eq)
+  "Kind keyword -> resolver function (PAYLOAD CONTEXT).")
+
+(defun register-inline-resolver (kind function)
+  "Register FUNCTION for inline KIND (:math, :image, :link, ...); answers KIND.
+A later registration for the same kind replaces the earlier one."
+  (check-type kind keyword)
+  (check-type function function)
+  (setf (gethash kind *inline-resolvers*) function)
+  kind)
+
+(defun unregister-inline-resolver (kind)
+  "Forget KIND's resolver; true when one was registered."
+  (remhash kind *inline-resolvers*))
+
+(defun inline-resolver (kind)
+  "The function registered for inline KIND, or NIL."
+  (gethash kind *inline-resolvers*))
+
+(defun call-inline-resolver (kind payload context)
+  "Call KIND's resolver on PAYLOAD with CONTEXT; NIL when none is registered."
+  (let ((resolver (gethash kind *inline-resolvers*)))
+    (and resolver (funcall resolver payload context))))
+
+;;; ---------------------------------------------------------------------------
+;;; Object details for the platform/query layer
+;;; ---------------------------------------------------------------------------
+
+(defgeneric document-object-details (object &key &allow-other-keys)
+  (:documentation
+   "Plugin-specific details for OBJECT, for platform node summaries.
+The core answers NIL; a package specialises this for its own object class.")
+  (:method ((object t) &key &allow-other-keys)
+    (declare (ignore object))
+    nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Plain text of an inline object

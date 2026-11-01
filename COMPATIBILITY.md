@@ -21,7 +21,7 @@ checkout。
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
-`sbcl --load tests/*.lisp`，再接跨仓审计。HEAD 的运行时 API 是 **10**
+`sbcl --load tests/*.lisp`，再接跨仓审计。HEAD 的运行时 API 是 **11**
 （`v0.2.0` 处是 9）；清单要求：math/pdf 6，image/markdown 4，
 link/smex/eikon 5，latex/ebib 3。
 
@@ -36,7 +36,10 @@ link/smex/eikon 5，latex/ebib 3。
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖
 `eikonal.harness` 伞；因此默认门禁不编译整个 harness。`--workspace` 才做全量集成。
 
-**API 升版（2026-10-31）**：HEAD 的运行时 API 已升到 10；`eikonal.link` 的测试已改为
+**API 升版（2026-11-01）**：HEAD 的运行时 API 已升到 11；`math-formula-object` /
+`image-object` 不再是 core 导出，`:math-formula` / `:image` 由对应包注册，
+并新增 `document-object-details`、`register-platform-provider` 与
+`register-inline-resolver`。`eikonal.link` 的测试已改为
 `runtime-api-version >= 5`（它自己的清单要求），不再写死核心版本。
 
 ## 升级检查

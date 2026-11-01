@@ -701,10 +701,15 @@ point 之后那个字上）。"
                               (eikonal.clim:draw-text*
                                pane (string character)
                                x (+ top ascent))))))))
-                ;; IME 的候选窗跟着光标：只在正在组合时上报，避免无谓地碰 port。
-                (when (and composition (plusp (length composition)))
-                  (%document-surface-note-caret-position
-                   pane x top (or space-width 2) height))))))))))
+                ;; **每次画光标都上报 IME 位置，不能只在组合中上报**：SDL2 的
+                ;; :TEXTEDITING 事件只带文本、不带 sheet，NOTE-TEXT-EDITING 要靠
+                ;; NOTE-TEXT-INPUT-POSITION 事先记下的 text-input-sheet 认领这块
+                ;; 窗格。只在组合中上报是鸡生蛋：第一次组合时 sheet 还是 NIL，
+                ;; 事件没有归属，preedit 不画、候选窗也没位置，只能落在窗口左上角
+                ;; （用户 2026-11-01 报的）。光标一画就把位置交给 port，组合事件
+                ;; 到达时 sheet 已经认好，候选窗也跟着光标走。
+                (%document-surface-note-caret-position
+                 pane x top (or space-width 2) height)))))))))
 
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"

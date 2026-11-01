@@ -149,16 +149,24 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 
 ## 3. 加一类对象（节点）
 
-document 的节点类型是开放的。内置五类：纯文本、富文本、公式、链接、图片。
+> 目标形态是「core 只认协议、插件自注册」：kind / face / resolver / 平台工具都由
+> 插件加载时登记。core 目前只内置 `:plain-text` / `:rich-text` / `:foreign`；
+> 公式、图片、链接的 kind 已由各自包注册。完整协议见
+> [extension-protocol.md](extension-protocol.md)。
+
+document 的节点类型是开放的。core 内置 kind 只有纯文本、富文本、缺包占位；公式、
+链接、图片是插件注册的对象 kind。
 要加新对象：
 
 1. 子类化 `eikonal.document:node` 或 `inline-object`（行内） / `block`（块级）；
 2. 实现 `node-kind` / `node-children` / `node-text` / `node-object` 中适用的方法；
-3. 用 `document-object-kind` 给出内置词汇或自己的关键字；
+3. 用 `document-object-kind` 给出自己的关键字，并在加载时调用
+   `register-document-object-kind`；纯文本/富文本/缺包占位之外不再往 core 加 kind；
 4. 在 `eikonal.editor.base` 上给 `node-metrics` / `render-node` 加方法；块级排版用
    `eikonal.typesetting:typeset-node` 返回一个 `box`；
-5. 如果对象要写进 `.eikon` 页面，实现 `make-load-form`；如果要进 Markdown，注册
-   `*markdown-image-resolver*` 之类的 resolver。
+5. 如果对象要写进 `.eikon` 页面，实现 `make-load-form`；如果要进 Markdown，
+   用 `register-inline-resolver` 注册行内 resolver；如果需要平台内省字段，实现
+   `document-object-details`。
 
 渲染器协议：
 

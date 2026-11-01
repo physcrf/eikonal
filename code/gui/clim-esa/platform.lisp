@@ -133,8 +133,8 @@
 (defun platform-node-at (document index offset)
   "DOCUMENT 第 INDEX 个节点、偏移 OFFSET 处的节点摘要。
 
-返回 plist：:index :offset :kind :type :text；节点是公式时（math 已加载）多一个
-:formula-path。核心不依赖 math：只在包存在且函数可用时软取。"
+返回 plist：:index :offset :kind :object-kind :type :text，再并入对象自己给的
+DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具体扩展包。"
   (when (and document index)
     (let* ((node (ignore-errors (eikonal.document:document-node-at document index)))
            (object (and node (ignore-errors (eikonal.document:node-object node))))
@@ -142,22 +142,17 @@
                        ((ignore-errors (eikonal.document:node-text node)))
                        (t (ignore-errors (eikonal.document:node-plain-text node))))))
       (when node
-        (list :index index
-              :offset offset
-              :kind (ignore-errors (eikonal.document:node-kind node))
-              :type (or (and object (type-of object))
-                        (type-of node))
-              :text (and text (subseq text 0 (min (length text) 200)))
-              :formula-path (platform-formula-path object offset))))))
-
-(defun platform-formula-path (object offset)
-  "OBJECT 是 math 的 formula-node 时，取 OFFSET 处的子式路径；否则 NIL。"
-  (let* ((package (find-package :eikonal.math))
-         (class-symbol (and package (find-symbol "FORMULA-NODE" package)))
-         (class (and class-symbol (find-class class-symbol nil)))
-         (path-symbol (and package (find-symbol "FORMULA-NODE-PATH-AT-OFFSET" package))))
-    (when (and class path-symbol (typep object class) (fboundp path-symbol))
-      (ignore-errors (funcall path-symbol object (or offset 0))))))
+        (append
+         (list :index index
+               :offset offset
+               :kind (ignore-errors (eikonal.document:node-kind node))
+               :object-kind (and object
+                                 (ignore-errors
+                                   (eikonal.document:document-object-kind object)))
+               :type (or (and object (type-of object))
+                         (type-of node))
+               :text (and text (subseq text 0 (min (length text) 200))))
+         (eikonal.document:document-object-details object :offset offset))))))
 
 (defun platform-node-at-point (&optional frame)
   "当前光标的节点摘要。"
@@ -364,14 +359,39 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
               :undo-group (getf policy :undo-group))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 产物：PDF 页 → PNG
+;;; 产物：插件提供的平台工具
 ;;; ---------------------------------------------------------------------------
+;;;
+;;; core 只保留注册表和 dispatch；具体工具（例如 PDF 页 → PNG）由插件在加载时
+;;; 注册。PROVIDER 是 plist，至少含 :RENDER；其余关键字由工具自己解释。
+;;;
+;;;   (register-platform-provider :pdf-page
+;;;     :render (lambda (pdf page &key dpi root) ...)
+;;;     :page-count (lambda (pdf) ...))
 
-(defun platform-pdf-symbol (name)
-  "在已加载的 PDF 包里找一个函数符号；没有给 NIL。"
-  (let* ((package (find-package "PDF"))
-         (symbol (and package (find-symbol name package))))
-    (and symbol (fboundp symbol) symbol)))
+(defvar *platform-providers* (make-hash-table :test #'eq)
+  "Platform tool name (keyword) -> provider plist.")
+
+(defun register-platform-provider (name &rest provider)
+  "Register NAME (a keyword) with PROVIDER (a plist); returns NAME.
+
+The provider keys are tool-specific.  A tool that wants to replace another one
+just registers the same NAME again; unregister on package teardown."
+  (check-type name keyword)
+  (setf (gethash name *platform-providers*) (copy-list provider))
+  name)
+
+(defun unregister-platform-provider (name)
+  "Forget platform tool NAME; true when it was registered."
+  (check-type name keyword)
+  (let ((present (nth-value 1 (gethash name *platform-providers*))))
+    (remhash name *platform-providers*)
+    present))
+
+(defun find-platform-provider (name)
+  "The provider plist for NAME, or NIL."
+  (check-type name keyword)
+  (gethash name *platform-providers*))
 
 (defun platform-page-root (frame)
   "主编辑区当前缓冲区所在目录；没有文件就给 NIL。"
@@ -380,34 +400,18 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
     (and path (ignore-errors (uiop:pathname-directory-pathname path)))))
 
 (defun platform-render-page (pdf page &key (dpi 96) root)
-  "把 PDF 的第 PAGE 页渲染成 PNG，返回 (:path :page :dpi)。
+  "Render PAGE of PDF with the registered :PDF-PAGE provider.
 
-PDF 包（eikonal.pdf，包名 `PDF`）按需软取：核心不依赖它，没装就报错。
-给了 ROOT（当前项目目录）时，PDF 必须在其下——这是工具路径的围栏；直接调用
-（审计）不传 ROOT 就没有这层限制。"
-  (let ((open (platform-pdf-symbol "PDF-OPEN-DOCUMENT"))
-        (backend (platform-pdf-symbol "FIND-PDF-BACKEND"))
-        (render (platform-pdf-symbol "PDF-RENDER-PAGE"))
-        (page-count (platform-pdf-symbol "PDF-PAGE-COUNT")))
-    (unless (and open backend render)
-      (error "没有加载 PDF 包（eikonal.pdf），无法渲染页面。"))
-    (unless (and (integerp page) (plusp page))
-      (error "页号必须是正整数：~s" page))
-    (unless (and (integerp dpi) (plusp dpi))
-      (error "DPI 必须是正整数：~s" dpi))
-    (when root
-      (let ((truename (or (probe-file pdf)
-                          (error "PDF 不存在：~a" pdf))))
-        (unless (uiop:subpathp truename (uiop:ensure-directory-pathname root))
-          (error "PDF 不在当前项目目录 ~a 下：~a" root pdf))))
-    (let ((document (funcall open (funcall backend) pdf)))
-      (when page-count
-        (let ((count (funcall page-count document)))
-          (unless (<= 1 page count)
-            (error "页号 ~a 超出范围 1..~a" page count))))
-      (list :path (namestring (funcall render document page :dpi dpi))
-            :page page
-            :dpi dpi))))
+The provider owns format-specific validation and returns (:PATH :PAGE :DPI).
+ROOT is the allowed project directory for tool calls; providers may use it as a
+path fence.  Without a provider the error names the missing tool, not a package."
+  (let ((provider (find-platform-provider :pdf-page)))
+    (unless provider
+      (error "没有注册 :pdf-page 平台工具（需要加载 eikonal.pdf），无法渲染页面。"))
+    (let ((render (getf provider :render)))
+      (unless (functionp render)
+        (error ":pdf-page provider 没有 :render 函数。"))
+      (funcall render pdf page :dpi dpi :root root))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 统一入口（聊天桥只认这一个函数）

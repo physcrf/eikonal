@@ -259,7 +259,7 @@
                         buffer index 0 index (length item)
                         (list :text-style
                               (eikonal.rich-text:content-face-text-style
-                               :markdown-strong))))
+                               :strong))))
                      (let* ((name (nth (1- index) names))
                             (status (and name
                                          (ignore-errors

@@ -247,7 +247,13 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
 (defparameter *chat-input-height* (+ (* 3 *status-pane-height*)
                                       (round (* 18 *ui-scale*))))
 ;;; 面板底下那行状态（这一回合跑了多久 / 上一个回合的 token 用量）只占一行，见 chat.lisp。
-(defparameter *chat-status-height* *status-pane-height*)
+;;;
+;;; **不能照抄 *STATUS-PANE-HEIGHT***：那只有 1.4×字号 = 36 像素，而 26pt 字体的
+;;; 行盒是 ascent 30.16 + descent 7.49 ≈ 37.65 像素 —— 状态行底部会被窗格下沿
+;;; 裁掉（用户 2026-11-01 报「C-c C-c 打断下面似乎被挡住」）。这里多给 4 像素；
+;;; *CHAT-SCROLL-HEIGHT* 会同步少 4 像素，面板总高不变。
+(defparameter *chat-status-height*
+  (+ *status-pane-height* (round (* 4 *ui-scale*))))
 (defparameter *chat-scroll-height*
   ;; 再留出输入卡片那 18 像素：chat rack 实际高度 = 对话区 + status + 输入卡片，
   ;; 不减这一笔时 rack 会顶到窗口底，把 minibuffer 挤到可视区外（启动时看不到）。

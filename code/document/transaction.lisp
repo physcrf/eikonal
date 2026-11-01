@@ -185,6 +185,20 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
   "Bound by CALL-WITH-DOCUMENT-COMMAND-TRANSACTION: merge this command's edits into
 the previous open document undo entry (consecutive typing).")
 
+(defun call-with-document-transaction-suspended (function)
+  "Run FUNCTION with the current document transaction temporarily suspended.
+
+This is for **derived** documents: a projection (the chat transcript document is
+one) can be rebuilt while a command's transaction is open on the user's buffer.
+The projection then opens and commits its own transaction, and the outer
+transaction resumes unchanged afterwards -- the two edit logs never interleave,
+so the reason for the cross-document guard does not apply.
+
+Never use this to edit the document the outer transaction belongs to: those
+edits must stay in that transaction."
+  (let ((*document-transaction* nil))
+    (funcall function)))
+
 (defun call-with-document-command-transaction (document function &key amalgamate
                                                                     commit-on-error)
   "Run FUNCTION in a transaction that commits on normal return.

@@ -4,6 +4,43 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-01 — 插件扩展协议（阶段 0–5）：kind 自注册、API v11、face 归位、provider、resolver、legacy 表
+
+- core 不再定义 `math-formula-object` / `image-object` marker，也不再内置
+  `:math-formula` / `:image` kind；core 只剩 `:plain-text` / `:rich-text` /
+  `:foreign`。公式和图片由各自包定义类、回答 `document-object-kind`，并在加载时
+  调用 `register-document-object-kind` 登记；`unload-package` 时撤登记。
+- 新增 `document-object-details` 泛型：platform 节点摘要把扩展自己的字段并入结果；
+  math 用它在 `formula-node` 上给 `:formula-path`，core 不再
+  `(find-package :eikonal.math)`。platform 摘要同时增加通用 `:object-kind`。
+- `eikonal.pdf` 的 `pdf-page` 不再继承 core 的 `image-object`；它只是内部渲染对象，
+  `pdf-image` 继续自带 `:pdf-image` kind。
+- 运行时 API **10 → 11**；删除 `eikonal.api` / `eikonal.document` 的
+  `math-formula-object` / `image-object` 导出。清单 API 版本不变，低版本包照旧加载。
+- 审计更新：`check-document-model`、`check-foreign-objects`、`check-package-runtime`、
+  `check-platform-query`；新增 `check-extension-neutrality`（core-only、kind 注册/
+  卸载、details 默认实现）。`check-document-model` 断言 core 只有三类内置 kind。
+- face 归位：`formula` 由 `eikonal.math` 加载时 `defface`，`markdown-*` 由
+  `eikonal.markdown/faces.lisp` 定义；core 新增通用 `heading` / `strong`。
+  `link` 保留为 core 的通用 UI 色（help/chat/包列表也用），link 对象和
+  markdown-link 继承它。`help-title` 不再跨插件继承 `markdown-heading`。
+- 平台工具：新增 `register-platform-provider` / `unregister-platform-provider` /
+  `find-platform-provider`；`platform-render-page` 按 `:pdf-page` provider 分派，
+  core 不再 `(find-package "PDF")`。PDF 包注册渲染函数，并在 teardown 撤登记。
+- 旧构造名：`file-io` 删除 `link-package-loaded-p` / `%migrated-constructor-p`
+  的 link 分支，改为 `*legacy-constructors*` 数据表
+  （`register-legacy-constructor` / `legacy-constructor-target`）；旧 `.eik` 的
+  `eikonal.document:make-link` 行为不变。
+- resolver 统一：`eikonal.document` 新增 `inline-resolver-context` 与
+  `register-inline-resolver` / `unregister-inline-resolver` / `inline-resolver` /
+  `call-inline-resolver`；math/image/link 加载时注册 `:math` / `:image` / `:link`。
+  markdown 只产出语法 payload，统一包 `inline-object`；chat 删除
+  `*markdown-math-resolver*` / `*markdown-image-resolver*` / `*link-node-maker*`，
+  改用 `call-with-markdown-context` 把会话目录传给 markdown，图片相对路径不再由
+  chat 绑定 `EIKONAL.IMAGE` 包变量。
+- 迁移规划与后续阶段见
+  [documentation/extension-protocol.md](documentation/extension-protocol.md)。
+
 ## 2026-11-01 — 聊天外观改成可加载主题（P1–P3）
 
 - 新增 `eikonal-chat-dsh` 主题（`code/themes/eikonal-chat-dsh/`）：**只设**

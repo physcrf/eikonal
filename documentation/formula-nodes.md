@@ -12,8 +12,8 @@
 
 ## 1. 现在是什么样
 
-- `eikonal.math:formula` 是一个 `api:math-formula-object`，文档里包在
-  `doc:inline-object` 节点里（一个节点、一个盒）。
+- `eikonal.math:formula` 通过 `api:document-object-kind` 回答 `:math-formula`；
+  kind 由 math 包加载时注册，文档里包在 `doc:inline-object` 节点里（一个节点、一个盒）。
 - 公式内容存在 `formula-expression`（数学树），排版成 TeX box 存在 `formula-box`。
 - 点入子式后的结构编辑（`eikonal.math/structure.lisp`）直接改公式对象：
   `formula-note-object-edit` 用 `api:note-document-object-edit` 挂一对

@@ -25,6 +25,18 @@
   (ql:quickload "eikonal.markdown" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
+(defmacro with-inline-resolver ((kind function) &body body)
+  "Temporarily register an inline resolver, restoring the previous one."
+  (let ((old (gensym "OLD")))
+    `(let ((,old (eikonal.document:inline-resolver ,kind)))
+       (unwind-protect
+            (progn
+              (eikonal.document:register-inline-resolver ,kind ,function)
+              ,@body)
+         (if ,old
+             (eikonal.document:register-inline-resolver ,kind ,old)
+             (eikonal.document:unregister-inline-resolver ,kind))))))
+
 (defun blocks (text)
   (eikonal.chat:chat-markdown-blocks text))
 
@@ -468,10 +480,12 @@
                        (eikonal.document:document-serialize document :markdown)))))
 
 (check "图片 resolver 可把 Markdown 图片变成 inline object"
-       (let ((eikonal.chat:*markdown-image-resolver*
-               (lambda (url alt)
-                 (declare (ignore alt))
-                 (and (string= url "local.png") "IMAGE-OBJECT"))))
+       (with-inline-resolver
+           (:image
+            (lambda (payload context)
+              (declare (ignore context))
+              (and (string= (getf payload :url) "local.png")
+                   "IMAGE-OBJECT")))
          (let* ((document (eikonal.document:document-parse
                            "![alt](local.png)" :markdown))
                 (node (find-if (lambda (node)
@@ -480,6 +494,38 @@
            (and node
                 (string= "IMAGE-OBJECT"
                          (eikonal.document:node-object node))))))
+
+(check "resolver context 带 base-directory"
+       (let ((seen nil))
+         (with-inline-resolver
+             (:image
+              (lambda (payload context)
+                (declare (ignore payload))
+                (setf seen (and context
+                                (eikonal.document:inline-resolver-context-base-directory
+                                 context)))
+                nil))
+           (let ((eikonal.markdown:*inline-resolver-context*
+                   (eikonal.document:make-inline-resolver-context
+                    :base-directory #p"/tmp/markdown-context/")))
+             (eikonal.document:document-parse "![alt](x.png)" :markdown)))
+         (uiop:pathname-equal seen #p"/tmp/markdown-context/")))
+
+(check "chat 把会话目录传给 Markdown resolver"
+       (let ((seen nil)
+             (session (eikonal.chat:make-chat-session
+                       :anchor #p"/tmp/chat-context/")))
+         (eikonal.chat:chat-append-message session :assistant "![alt](x.png)")
+         (with-inline-resolver
+             (:image
+              (lambda (payload context)
+                (declare (ignore payload))
+                (setf seen (and context
+                                (eikonal.document:inline-resolver-context-base-directory
+                                 context)))
+                nil))
+           (eikonal.chat:chat-session-document session))
+         (uiop:pathname-equal seen #p"/tmp/chat-context/")))
 
 (check "没有 link 包时 Markdown 链接是 text-run + :LINK"
        (let* ((document (eikonal.document:document-parse
@@ -496,9 +542,11 @@
                              :link)))))
 
 (check "行内公式 $...$：解析、resolver 与源文本"
-       (let ((eikonal.chat:*markdown-math-resolver*
-               (lambda (expression)
-                 (and (string= expression "x+1") "MATH-OBJECT"))))
+       (with-inline-resolver
+           (:math
+            (lambda (payload context)
+              (declare (ignore context))
+              (and (string= payload "x+1") "MATH-OBJECT")))
          (let* ((source "$x+1$")
                 (document (eikonal.document:document-parse source :markdown))
                 (block (first (eikonal.markdown:markdown-document-blocks document)))
@@ -515,9 +563,11 @@
                             document :markdown)))))))
 
 (check "块级公式 $$...$$：解析、resolver 与源文本"
-       (let ((eikonal.chat:*markdown-math-resolver*
-               (lambda (expression)
-                 (and (string= expression "(= x 1)") "MATH-OBJECT"))))
+       (with-inline-resolver
+           (:math
+            (lambda (payload context)
+              (declare (ignore context))
+              (and (string= payload "(= x 1)") "MATH-OBJECT")))
          (let* ((source "$$(= x 1)$$")
                 (document (eikonal.document:document-parse source :markdown))
                 (block (first (eikonal.markdown:markdown-document-blocks document)))

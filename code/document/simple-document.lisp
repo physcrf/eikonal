@@ -263,25 +263,36 @@ the buffer applies them."
 Used by projections that rebuild a node list each frame (chat): unchanged nodes are
 reused objects, so the common EQ prefix stays in place and the layout paragraph cache
 can be reused.  Returns DOCUMENT."
-  (let* ((old (document-nodes document))
-         (old-count (length old))
-         (prefix 0))
-    (loop for a in old
-          for b in nodes
-          while (eq a b)
-          do (incf prefix))
-    (let ((suffix (nthcdr prefix nodes)))
-      (when (or (< prefix old-count) suffix)
-        (when (< prefix old-count)
-          (document-delete
-           document
-           (make-document-range
-            (make-document-position prefix 0)
-            (make-document-position old-count 0))))
-        (when suffix
-          (document-insert document
-                           (make-document-position prefix 0)
-                           suffix)))))
+  (flet ((sync ()
+           (let* ((old (document-nodes document))
+                  (old-count (length old))
+                  (prefix 0))
+             (loop for a in old
+                   for b in nodes
+                   while (eq a b)
+                   do (incf prefix))
+             (let ((suffix (nthcdr prefix nodes)))
+               (when (or (< prefix old-count) suffix)
+                 (when (< prefix old-count)
+                   (document-delete
+                    document
+                    (make-document-range
+                     (make-document-position prefix 0)
+                     (make-document-position old-count 0))))
+                 (when suffix
+                   (document-insert document
+                                    (make-document-position prefix 0)
+                                    suffix)))))))
+    ;; **投影可以和用户缓冲区的事务并存**：聊天面板重画时，命令事务正开在输入框
+    ;; 缓冲区上，而这里改的是聊天投影 document。两个日志没有交错 —— 这一边开自己的
+    ;; 事务、提交完再回到外面那个，所以不触发「事务不能跨 document 嵌套」。不这么
+    ;; 做的话，回车发送时 append 用户那条要先刷新面板，事务检查直接报错，字留在
+    ;; 输入框里、屏幕上什么都没发生（用户 2026-11-01 报的就是这个）。
+    (if (and *document-transaction*
+             (not (eq (document-transaction-document *document-transaction*)
+                      document)))
+        (call-with-document-transaction-suspended #'sync)
+        (sync)))
   ;; 这是投影的合成同步，不是用户编辑；别把每次流式刷新都塞进 undo 栈。
   (setf (%simple-undo-stack document) '()
         (%simple-redo-stack document) '())

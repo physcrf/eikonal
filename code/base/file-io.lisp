@@ -753,18 +753,38 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
         (t
          (values (subseq text 0 colon) (subseq text (1+ colon))))))))
 
-(defun link-package-loaded-p ()
-  "eikonal.link 的 MAKE-LINK 是否已经定义（包存在且加载过）。"
-  (let* ((package (find-package "EIKONAL.LINK"))
-         (symbol (and package (find-symbol "MAKE-LINK" package))))
-    (and symbol (fboundp symbol))))
+;;; Legacy constructor names: old `.eik` pages say (eikonal.document:make-link ...)
+;;; while the implementation now lives in eikonal.link.  The migration table is
+;;; data, not a branch in FILE-IO; a package may add its own row when loaded.
+(defparameter *legacy-constructors*
+  '(("eikonal.document" "MAKE-LINK" "eikonal.link")
+    ("eikonal.document" "MAKE-LINK-NODE" "eikonal.link"))
+  "List of (OLD-PACKAGE OLD-NAME TARGET-PACKAGE), all strings.")
 
-(defun %migrated-constructor-p (package name)
-  "PACKAGE:NAME 是不是搬到包里的旧构造名，而那个包还没加载？"
-  (and (string-equal package "eikonal.document")
-       (member (string-upcase name)
-               '("MAKE-LINK" "MAKE-LINK-NODE") :test #'string=)
-       (not (link-package-loaded-p))))
+(defun register-legacy-constructor (package name target-package)
+  "Register OLD-PACKAGE:OLD-NAME as moved to TARGET-PACKAGE; returns the entry."
+  (let ((entry (list (string-upcase package)
+                     (string-upcase name)
+                     (string-upcase target-package))))
+    (setf *legacy-constructors*
+          (cons entry
+                (remove entry *legacy-constructors*
+                        :test (lambda (a b)
+                                (and (string-equal (first a) (first b))
+                                     (string-equal (second a) (second b)))))))
+    entry))
+
+(defun legacy-constructor-target (package name)
+  "TARGET-PACKAGE for OLD-PACKAGE:OLD-NAME, or NIL."
+  (third (find-if (lambda (entry)
+                    (and (string-equal (first entry) package)
+                         (string-equal (second entry) name)))
+                  *legacy-constructors*)))
+
+(defun %legacy-constructor-missing-p (package name)
+  "PACKAGE:NAME is a moved constructor whose target package is not loaded?"
+  (let ((target (legacy-constructor-target package name)))
+    (and target (null (find-package (string-upcase target))))))
 
 (defun %source-symbol-tokens (text)
   "TEXT（一个顶层形式的源文本）里所有「包不存在的限定符号/旧构造名」。
@@ -877,7 +897,7 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
                                    ;; 搬走的旧构造名只在**代码位置**才走占位；
                                    ;; quote 数据里的同名符号仍是普通数据，不能改写。
                                    (and (not data-p)
-                                        (%migrated-constructor-p package name))))
+                                        (%legacy-constructor-missing-p package name))))
                       (push (%make-source-token
                              :start start :end end :text text
                              :package package :name name

@@ -29,8 +29,10 @@
    的状态。
 3. **所有编辑是事务。** 插入/删除/替换走 `with-document-transaction`；撤销、剪贴板、
    包、变更通知都挂在这条路径上。
-4. **内置对象类型固定，节点类型开放。** 内置五类：纯文本、富文本、公式、链接、图片；
-   `document-object-kind` 是共同词汇，具体类可由扩展提供。
+4. **节点类型开放，对象 kind 由插件注册。** core 内置 kind 只有 `:plain-text` /
+   `:rich-text` / `:foreign`；公式、链接、图片等 kind 由对应包加载时调用
+   `register-document-object-kind` 登记。`document-object-kind` 是共同词汇，
+   具体类由扩展提供。
 5. **序列化是 `.eikon` 页面**（旧 `.eik` 只读 legacy）。纯文本是只有 text-run / line-break 的退化 document；
    Markdown 是文本 + 注解/模式的投影，不是另一套文档模型。
 6. **迁移期允许适配。** Cluffer 缓冲区与 decorations 先适配成 document 协议，
@@ -60,18 +62,25 @@
 `node-attributes` / `node-with-attributes` / `node-equal` / `node-plain-text`。
 `slice-nodes` 复制节点；编辑只接受节点边界，不引入「拆节点」的坐标算术。
 
-### 2.3 内置对象
+### 2.3 对象 kind
 
 | kind | 类/来源 | 说明 |
 | --- | --- | --- |
-| `:plain-text` | `text-run` 无视觉属性 | 纯文本 |
-| `:rich-text` | `rich-text-object` 或带属性的 `text-run` | 富文本 |
-| `:math-formula` | `math-formula-object`（math 包） | 公式 |
-| `:link` | `link-object`（document 内置） | 可见 label + URL |
-| `:image` | `image-object`（image 包） | 图片 |
+| `:plain-text` | `text-run` 无视觉属性 | core |
+| `:rich-text` | `rich-text-object` 或带属性的 `text-run` | core |
+| `:foreign` | `foreign-object` | core 缺包占位 |
+| `:math-formula` | `formula`（math 包） | 插件注册 |
+| `:link` | `link-object`（link 包） | 插件注册 |
+| `:image` | `image-object`（image 包） | 插件注册 |
 
-前三个 marker 类由 document 定义，具体类在扩展里；`document-object-kind` 给代码一个
-不依赖扩展包的共同词汇。
+core 只定义 `rich-text-object` 这个 marker；math/image 的类由各自包定义，并在加载时
+调用 `register-document-object-kind` 登记自己的 kind。`document-object-kind` 给代码
+一个不依赖扩展包的共同词汇。额外的内省字段走 `document-object-details`
+（默认 NIL）：对象自己返回 plist，platform 的节点摘要把它并进去，core 不按包名探测。
+
+Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 链接的 payload 交给
+`call-inline-resolver`，插件在加载时用 `register-inline-resolver` 注册；
+`inline-resolver-context` 携带相对路径的 `:base-directory`。
 
 ### 2.4 位置与区间
 

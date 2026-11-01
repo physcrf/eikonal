@@ -10,7 +10,8 @@
 
 **0.2.0 已发布**（2026-10-31）：旧栈删完（T8/M0）、K1 公式节点写路径、A2 Info、
 I5 图片对象化 + 异步解码。**发布 tag 的运行时 API 是 9**；HEAD 的平台自省 E0–E6
-已把 API 升到 **10**（查询面 / 命令调用 / 受限写），尚未发布。上一版 0.1.9 的说明见
+已把 API 升到 **10**（查询面 / 命令调用 / 受限写），插件 kind 自注册又升到
+**11**，尚未发布。上一版 0.1.9 的说明见
 [releases/0.1.9.md](releases/0.1.9.md)，本版见 [releases/0.2.0.md](releases/0.2.0.md)。
 
 **0.1.9 已发布**：document-first 迁移（T1–T9b）收尾，`typeset` 成为唯一编辑面；
@@ -117,7 +118,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 图片缓存/格式 | 🟡 | P0–P2 部分完成：懒加载 bitmaps、显式 `:format`、文件头 sniff、失败原因、文件/像素上限、缓存字节预算、16 位/浮点归一化、`width`/`max-width` 与 `insert-image`、`image-open` 只读查看器、alt 可撤销；SVG 后端（固有尺寸 + `rsvg-convert`）、聊天图片按会话锚点解析（`eikonal.image` `333fd8f`、`eikonal.clim` `b1b99a1`）、页宽自适应与异步解码（I5，0.2.0）；缩略图重采样、系统剪贴板贴图/拖放未做（见 [image.md](image.md)） |
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
-| 对象类型（五类） | ✅ | 文本 / 富文本 / 图片 / 公式 / 链接（链接由 `eikonal.link` 注册，缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
+| 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
@@ -129,7 +130,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
-| face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码 |
+| face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |
 | 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
 | 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；发现带清单的 `eikonal.*` 运行时包，递归依赖；`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none` 或 `selected` 退出 |
@@ -199,10 +200,12 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **v10**（v2 document/渲染器、v3 face/主题、
+- `eikonal.api` 是插件入口，运行时 API **v11**（v2 document/渲染器、v3 face/主题、
   v4 mode document 能力/session、v5 link 移出/缺包占位/包私有状态/M-x 窄面、
   v6 typeset 盒协议、v7 `VIEW` 改名、v8–v9 删旧渲染器与视图导出、
-  v10 平台查询/命令调用/运行时写面）。核心不再导出 link 与 `draw-document`；
+  v10 平台查询/命令调用/运行时写面、v11 kind 自注册 / `document-object-details` /
+  platform provider / inline resolver）。
+  核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
   清单 API 版本：math/pdf 6，image/markdown 4，link/smex/eikon 5，latex/ebib 3。
   markdown/smex 依赖 `eikonal.api` + `eikonal.rich-text`，math/image/link 依赖
   `eikonal.api` + `eikonal.clim`。**仍有少数包直接引用 `eikonal.editor.base::` /
@@ -266,7 +269,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   [platform-roadmap.md](platform-roadmap.md)。
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；
   需要时单独立项。严格任意乱序 undo 不混进常规发布。
-- **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的平台自省 E0–E6 已升到 10。
+- **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的平台自省 E0–E6 已升到 10，
+  kind 自注册 / `document-object-details` 升到 11。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
 - **API 面**：HEAD 的 `eikonal.api` 导出 439 个符号；本地包 + 文档统计有 155 个没有
   外部引用，其中不少是给插件的 document/typesetting 公共面。收缩前要先分稳定/实验

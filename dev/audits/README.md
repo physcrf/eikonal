@@ -1,5 +1,4 @@
-> 2026-11-01。共 88 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑 84 个
-> （83 个 `.lisp` + 1 个 `.sh`），`check-package-workspace`、`check-eikon-cross`、
+> 2026-11-01。共 93 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑核心审计，`check-package-workspace`、`check-eikon-cross`、
 > `check-auto-load` 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump`
 > 只做人工诊断，不进门禁。数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
@@ -17,14 +16,14 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 跑 84 个（83 个 .lisp + 1 个 .sh；除 3 个跨仓审计、2 个人工诊断）
+../../dev/check-all.sh --full       # 跑核心审计（除 3 个跨仓审计、2 个人工诊断）
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（89 个脚本）
+## 审计索引（94 个脚本）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -68,6 +67,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
+| `check-extension-neutrality` | core-only 镜像、kind 注册/卸载、details 默认实现、无 math 包时无 formula-path |
 | `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中、每窗 undo、按节点上下移动（离屏） |
 | `check-document-transaction` | 事务、回滚、document undo/redo |
@@ -116,6 +116,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-typesetting-pages` | 分页/页边界/空页/超高块不拆；block-box kind |
 | `check-typesetting-parity` | typeset 与冻结 fixture 的文本对照：显式换行、节点覆盖、窄宽度折行（旧实现已删） |
 | `check-undo` | 撤销/重做分组、事务、装饰 |
+| `check-window-position` | 窗口位置落盘：读写 round-trip、原子替换无 .tmp、坏文件读 NIL、无变化不写 |
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |
 
 ## 按主题找

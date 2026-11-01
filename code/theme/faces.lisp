@@ -405,9 +405,17 @@ FRAME 参数照 Emacs 的形状保留，目前忽略（eikonal 只有一套全�
     (t (:foreground "#8a8a8a")))
   "次要文字：空缓冲区提示、折叠预览。")
 
+(defface heading
+  '((t (:family :sans-serif :face :bold :size :large)))
+  "标题／表头等强调文字的通用样式。")
+
+(defface strong
+  '((t (:face :bold)))
+  "粗体强调的通用样式。")
+
 (defface help-title
-  '((t (:inherit markdown-heading)))
-  "帮助页标题：与 Markdown 标题共用同一套字体，不再单列一份样式表。")
+  '((t (:inherit heading)))
+  "帮助页标题：core 自己的 heading 样式，不依赖可选包。")
 
 (defface link
   '((((background light)) (:foreground "#0550ae" :underline t))
@@ -470,44 +478,6 @@ FRAME 参数照 Emacs 的形状保留，目前忽略（eikonal 只有一套全�
 (defface completion-overlay-border
   '((t (:foreground "#1f2328")))
   "补全浮层边框。")
-
-(defface markdown-heading
-  '((t (:family :sans-serif :face :bold :size :large)))
-  "Markdown 标题行。")
-
-(defface markdown-code
-  '((t (:family :fix :face :roman :size :small)))
-  "Markdown 围栏行。")
-
-(defface markdown-blockquote
-  '((t (:family :serif :face :italic :size :normal)))
-  "Markdown 引用行。")
-
-(defface markdown-body
-  '((t (:family :fix :face :roman :size :normal)))
-  "Markdown 正文行。")
-
-(defface markdown-strong
-  '((t (:face :bold)))
-  "Markdown 粗体。")
-
-(defface markdown-emphasis
-  '((t (:face :italic)))
-  "Markdown 斜体。")
-
-(defface markdown-code-inline
-  '((t (:family :fix)))
-  "Markdown 行内代码。")
-
-(defface markdown-link
-  '((((background light)) (:foreground "#0550ae" :underline t))
-    (((background dark))  (:foreground "#4fc1ff" :underline t))
-    (t (:foreground "#0550ae" :underline t)))
-  "Markdown 链接。")
-
-(defface formula
-  '((t (:foreground "#4778ff")))
-  "公式对象的编辑框与默认 ink。")
 
 (defface chat-user
   '((t (:foreground "#1f2328" :background "#edf4ff")))

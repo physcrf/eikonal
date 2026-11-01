@@ -254,8 +254,12 @@
        (and (null (find-package "EIKONAL.LINK"))
             (null (find-package "EIKONAL.IMAGE"))
             (null (find-package "EIKONAL.MATH"))))
-(check "核心不把 :LINK 当内置 kind；占位不会变成 link 类"
+(check "核心不把 :LINK/:IMAGE/:MATH-FORMULA 当内置 kind"
        (and (not (member :link
+                         eikonal.document:*builtin-document-object-kinds*))
+            (not (member :image
+                         eikonal.document:*builtin-document-object-kinds*))
+            (not (member :math-formula
                          eikonal.document:*builtin-document-object-kinds*))
             (member :foreign
                     eikonal.document:*builtin-document-object-kinds*)))

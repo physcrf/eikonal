@@ -318,6 +318,27 @@
          (and (equal (plain a) "a")
               (equal (plain b) "b"))))
 
+;;; 投影（聊天转录 document）可以在用户缓冲区的事务开着时重建：它不是用户编辑，
+;;; 自己开一个事务、提交完再回到外面那个。以前这里直接报「事务不能跨 document 嵌套」，
+;;; 表现为回车发送后字留在输入框、屏幕毫无反应（用户 2026-11-01 报的）。
+(let ((user (text-document "a"))
+      (projection (text-document "old")))
+  (handler-case
+      (progn
+        (eikonal.document:with-document-transaction (user)
+          (eikonal.document:sync-document-nodes
+           projection (list (eikonal.document:make-text-run "new"))))
+        (check "投影同步在别的 document 事务里不报错" t)
+        (check "投影同步结果落了进去"
+               (equal (plain projection) "new")
+               (plain projection))
+        (check "外层用户 document 没有被投影同步带跑"
+               (equal (plain user) "a")
+               (plain user)))
+    (eikonal.document:document-transaction-error ()
+      (check "投影同步在别的 document 事务里不报错" nil
+             "document-transaction-error"))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 命令事务：出错时的提交/回滚
 ;;; ---------------------------------------------------------------------------

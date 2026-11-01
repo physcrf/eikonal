@@ -36,33 +36,6 @@
   "消息的角色行：`User` / `Assistant` / `System`。"
   (string-capitalize (string (chat-message-role message))))
 
-(defvar *markdown-math-resolver* nil
-  "If non-NIL, called with a `$...$` expression; return an object to render as an
-inline object, or NIL to keep the expression as text.")
-
-(defvar *markdown-image-resolver* nil
-  "If non-NIL, called with (URL ALT) for Markdown images; return an object to
-render as an inline object, or NIL to keep the alt text.")
-
-(defvar *link-node-maker* nil
-  "If non-NIL, a function of (LABEL URL) that returns the document node for a
-Markdown link, or NIL to fall back.
-
-eikonal.link installs its MAKE-LINK-NODE here when it is loaded (see
-INSTALL-CHAT-LINK-NODE-MAKER there).  Without the package a link is a text run
-with a :LINK attribute, which is still a link to the renderer -- just not a
-link-object.  The package is optional, so chat must never require it.")
-
-(defun link-node-maker ()
-  "The function CHAT uses to turn a Markdown link run into a node, or NIL.
-
-Priority: *LINK-NODE-MAKER*, then EIKONAL.LINK:MAKE-LINK-NODE looked up at
-runtime (the link package may have been loaded after chat), then nothing."
-  (or *link-node-maker*
-      (let* ((package (find-package "EIKONAL.LINK"))
-             (symbol (and package (find-symbol "MAKE-LINK-NODE" package))))
-        (and symbol (fboundp symbol) symbol))))
-
 (defun markdown-symbol (name)
   "Look up NAME in EIKONAL.MARKDOWN at runtime, or NIL when the package is absent."
   (let ((package (find-package "EIKONAL.MARKDOWN")))
@@ -71,19 +44,6 @@ runtime (the link package may have been loaded after chat), then nothing."
 (defun markdown-provider (name)
   (let ((symbol (markdown-symbol name)))
     (and symbol (fboundp symbol) symbol)))
-
-(defun call-with-markdown-resolvers (thunk)
-  "Bind eikonal.markdown's resolver hooks to chat's while THUNK runs.
-The markdown package is optional, so lookup is runtime-only; without it just call THUNK."
-  (let ((math (markdown-symbol "*MARKDOWN-MATH-RESOLVER*"))
-        (image (markdown-symbol "*MARKDOWN-IMAGE-RESOLVER*"))
-        (link (markdown-symbol "*LINK-NODE-MAKER*")))
-    (if (and math image link)
-        (progv (list math image link)
-            (list *markdown-math-resolver* *markdown-image-resolver*
-                  (link-node-maker))
-          (funcall thunk))
-        (funcall thunk))))
 
 (defun chat-markdown-blocks (text)
   "Parse TEXT with eikonal.markdown; without the package, one plain-text block."
@@ -119,19 +79,6 @@ The markdown package is optional, so lookup is runtime-only; without it just cal
         (with-output-to-string (out)
           (dolist (block blocks)
             (format out "~a~%" (%plain-block-text block)))))))
-
-(defun make-chat-link-node (label url &key heading-level)
-  "LABEL pointing at URL as a document node.
-
-Prefers the registered maker (a link-object node from eikonal.link); without it
-the link stays a text run carrying :LINK, so plain chat still shows links."
-  (let ((maker (link-node-maker)))
-    (or (and maker (funcall maker label url))
-        (eikonal.document:make-text-run
-         label
-         :attributes (append (list :link url)
-                             (when heading-level
-                               (list :heading-level heading-level)))))))
 
 (defun message-node-header-label (message &key live)
   "角色行：角色名 + 非正文种类 / 工具名 / 耗时 + live 的 streaming 标记。"
@@ -203,11 +150,9 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
                 :attributes '(:italic t))
                (eikonal.document:make-line-break)
                (eikonal.document:make-line-break))
-         (call-with-markdown-resolvers
-          (lambda ()
-            (append (loop for block in (chat-message-markdown-blocks message)
-                          append (chat-markdown-block-nodes block))
-                    (list (eikonal.document:make-line-break)))))))))
+         (append (loop for block in (chat-message-markdown-blocks message)
+                       append (chat-markdown-block-nodes block))
+                 (list (eikonal.document:make-line-break)))))))
 
 (defvar *message-node-cache*
   (make-hash-table :test #'eq :weakness :key :synchronized t)
@@ -277,14 +222,17 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
               (chat-message-markdown-cache message) blocks)
         blocks)))
 
-(defun call-with-image-base-directory (directory thunk)
-  "Bind EIKONAL.IMAGE:*IMAGE-BASE-DIRECTORY* by name when the package is present.
+(defun call-with-markdown-context (directory thunk)
+  "Bind markdown's inline resolver context to DIRECTORY while THUNK runs.
 
-The image package is optional, so lookup is runtime-only; without it just call THUNK."
-  (let ((symbol (let ((package (find-package "EIKONAL.IMAGE")))
-                  (and package (find-symbol "*IMAGE-BASE-DIRECTORY*" package)))))
+The markdown package is optional; without it just call THUNK.  The context is
+also where relative images resolve, so chat no longer binds an image package
+variable."
+  (let* ((symbol (markdown-symbol "*INLINE-RESOLVER-CONTEXT*"))
+         (context (eikonal.document:make-inline-resolver-context
+                   :base-directory directory)))
     (if (and symbol (boundp symbol))
-        (progv (list symbol) (list directory) (funcall thunk))
+        (progv (list symbol) (list context) (funcall thunk))
         (funcall thunk))))
 
 (defun %stamp-flat-node (node index message first-p)
@@ -407,7 +355,7 @@ DOCUMENT 给了就**原地同步节点**（只替换非 EQ 的尾巴），不给
 最新的对话。会话正在流式生成时，live-reasoning / live-answer 各追加一条带 :LIVE T 的
 message-node（思考在前、回答在后）；它们不写进会话的消息序列，那一步落成消息后自己
 就消失了。"
-  (call-with-image-base-directory
+  (call-with-markdown-context
    (chat-session-anchor session)
    (lambda ()
      (let* ((messages (mapcar #'make-message-node (chat-session-messages session)))
