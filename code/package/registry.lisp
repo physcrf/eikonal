@@ -386,18 +386,30 @@
    (remove-if-not #'package-enabled-p *default-runtime-packages*)
    :force force))
 
-(defun %find-command-symbol (name)
-  "把清单里的命令名（字符串/符号）化成当前镜像里的命令符号。"
+(defun %find-command-symbol (name &optional descriptor)
+  "把清单里的命令名（字符串/符号）化成当前镜像里的命令符号。
+
+有 DESCRIPTOR 时先到它自己的系统包里找；同名命令在别的包也定义了时，不会先撞上
+别的包那个符号。
+"
   (if (symbolp name)
       name
-      (loop for package in (list-all-packages)
-            for symbol = (find-symbol (string-upcase (string name)) package)
-            when (and symbol (fboundp symbol))
-              return symbol)))
+      (or (and descriptor
+               (loop for system in (package-desc-systems descriptor)
+                     for package = (find-package (string-upcase system))
+                     for symbol = (and package
+                                       (find-symbol (string-upcase (string name))
+                                                    package))
+                     when (and symbol (fboundp symbol))
+                       return symbol))
+          (loop for package in (list-all-packages)
+                for symbol = (find-symbol (string-upcase (string name)) package)
+                when (and symbol (fboundp symbol))
+                  return symbol))))
 
-(defun %remove-runtime-command (name)
+(defun %remove-runtime-command (name &optional descriptor)
   "从所有已知命令表里摘掉命令 NAME；返回摘掉的表数。"
-  (let* ((symbol (%find-command-symbol name))
+  (let* ((symbol (%find-command-symbol name descriptor))
          (clim (find-package "EIKONAL.CLIM"))
          (remove (and clim (find-symbol "REMOVE-COMMAND-FROM-COMMAND-TABLE" clim)))
          (table-name (and clim (find-symbol "COMMAND-TABLE-NAME" clim)))
@@ -443,7 +455,7 @@
                   (incf count))))))
       (setf (package-desc-hook-snapshots descriptor) nil))
     (dolist (command (package-desc-commands descriptor))
-      (incf count (%remove-runtime-command command)))
+      (incf count (%remove-runtime-command command descriptor)))
     (setf (package-desc-status descriptor) :disabled)
     count))
 
