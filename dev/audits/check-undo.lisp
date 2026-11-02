@@ -30,7 +30,7 @@
       (eikonal.base:fill-buffer-from-stream
        (eikonal.text.editing:point buffer) stream))
     ;; 读进来的不是编辑；清掉，免得测试之间互相影响。
-    (eikonal.base:clear-undo-history buffer)
+    (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
 (defun text-of (buffer)

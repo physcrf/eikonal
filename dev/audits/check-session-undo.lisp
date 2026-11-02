@@ -27,7 +27,7 @@
     (with-input-from-string (stream text)
       (eikonal.base:fill-buffer-from-stream
        (eikonal.text.editing:point buffer) stream))
-    (eikonal.base:clear-undo-history buffer)
+    (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
 (defun text-of (buffer) (eikonal.base:buffer-text buffer))

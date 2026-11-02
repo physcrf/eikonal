@@ -132,12 +132,8 @@ command's document transaction instead of Cluffer's history.")
                                :position length))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 兼容入口（旧调用点只做转发；不再有 Cluffer 撤销栈）
+;;; 命令边界封口
 ;;; ---------------------------------------------------------------------------
-
-(defun clear-undo-history (buffer)
-  "兼容入口：等价于 DOCUMENT-CLEAR-UNDO-HISTORY。"
-  (eikonal.document:document-clear-undo-history buffer))
 
 (defun seal-undo-group (buffer)
   "关掉 BUFFER 的合并窗口：下一条命令不再并进上一段连续打字。"

@@ -53,7 +53,6 @@
    #:adjust-decorations-for-line-join
    ;; Undo/redo: primitive edits go into the open document transaction (see
    ;; DOCUMENT-EDITS.LISP); C-_ walks document history only.
-   #:clear-undo-history
    #:seal-undo-group
    #:with-undo-suppressed
    #:*document-command-context-p*

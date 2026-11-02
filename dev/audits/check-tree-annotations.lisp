@@ -28,7 +28,7 @@
     (with-input-from-string (stream text)
       (eikonal.base:fill-buffer-from-stream
        (eikonal.text.editing:point buffer) stream))
-    (eikonal.base:clear-undo-history buffer)
+    (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
 (defun flat-offset (document position)

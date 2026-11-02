@@ -868,7 +868,7 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
                                      :ink (eikonal.rich-text:content-face-ink
                                            :link eikonal.clim:+blue+))))
         (edit:move-cursor-to-line cursor 0 0)
-        (base:clear-undo-history buffer)
+        (eikonal.document:document-clear-undo-history buffer)
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
         (base:note-buffer-saved buffer)
         buffer))))

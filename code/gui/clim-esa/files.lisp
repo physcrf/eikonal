@@ -68,7 +68,7 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   ;; 就什么都不记（见 CODE/BASE/DOCUMENT-EDITS.LISP），这一句是给「往一块已经有历史的
   ;; 缓冲区里重读」留的保证 —— 那种时候旧历史已经对不上了。
   (base:run-hook-for-buffer base:before-read-hook buffer buffer path)
-  (base:clear-undo-history buffer)
+  (eikonal.document:document-clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
     (if (eq (path-file-format path) :document)
         (let ((document (base:load-document path)))
