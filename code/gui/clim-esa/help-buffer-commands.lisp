@@ -42,8 +42,14 @@
     target))
 
 (defun help-open-source (path &optional line)
-  "在编辑区打开 PATH，光标落在 LINE（1 起）；返回缓冲区或 NIL。"
+  "在编辑区打开 PATH，光标落在 LINE（1 起）；返回缓冲区或 NIL。
+
+  跳之前把当前位置记进回跳栈（M-, 用），所以 M-.、引用页的 RET、帮助里的 `s`
+  都能原路返回。"
   (when path
+    (let ((current (ignore-errors (current-buffer))))
+      (when current
+        (help-xref-push-position current (ignore-errors (edit:point current)))))
     (let ((object (ignore-errors (open-path (namestring path)))))
       (when object
         (let ((buffer (find-buffer-for-object object)))

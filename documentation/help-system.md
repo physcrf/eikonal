@@ -172,6 +172,9 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 * **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件**（当前 862 个、
   约 230ms），按符号 token 匹配（大小写不敏感、判边界），结果渲染成 `:xref` 主题页；
   每行是 `文件:行` 链接（`:source`），RET 跳到 `help-open-source`。只扫加载过的代码。
+* **回跳（M-,）**：`help-open-source` 在跳之前把（缓冲区 行 列）压进
+  `*help-xref-position-stack*`（上限 64），所以 M-.、引用页 RET、帮助里的 `s` 都能
+  原路返回；`xref-pop` 弹出并回位，空栈只 beep + 提示。
 * **边界**：只认当前 image 里加载过的定义；没加载的包/未编译的源码不在内。
 
 ## 9. 审计
@@ -188,8 +191,9 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 ```
 
-`dev/audits/check-xref.lisp`（8 项）：定义（`buffer-text` / `help-open-source` /
-`open-path` 的行号按行内容断言、未知符号给 NIL）与引用（`buffer-text` 至少一条落在
-`file-io.lisp`、每条引用行都含符号名、`:xref` 主题页有 `文件:行` 链接、未知符号空表）。
+`dev/audits/check-xref.lisp`（11 项）：定义（`buffer-text` / `help-open-source` /
+`open-path` 的行号按行内容断言、未知符号给 NIL）、引用（`buffer-text` 至少一条落在
+`file-io.lisp`、每条引用行都含符号名、`:xref` 主题页有 `文件:行` 链接、未知符号空表）
+与回跳栈（空栈、push/pop 往返、缺 buffer/point 不压栈）。
 
 2026-10-25 现跑通过；项数以 `check-help.lisp` 的 `@@@` 汇总为准。

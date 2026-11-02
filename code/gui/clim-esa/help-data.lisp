@@ -352,3 +352,30 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
                   do (when (help-xref-line-positions line name)
                        (push (list path number line) hits)
                        (incf count)))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; xref：回跳栈（M-,）
+;;;
+;;; 跳定义/引用之前把当前缓冲区与光标位置记下来（Emacs 的 xref marker stack）。
+;;; 只存行/列，不存 point 对象：point 会随编辑移动，行/列更接近「我原来在哪」。
+;;; ---------------------------------------------------------------------------
+
+(defparameter *help-xref-position-stack* '()
+  "跳转前的位置栈：((缓冲区 行 列) ...)，行/列 0 起；新的在前，最多 64 条。")
+
+(defun help-xref-push-position (buffer point)
+  "把 BUFFER 的 POINT 位置记进回跳栈；BUFFER/POINT 缺一个就什么都不做。"
+  (when (and buffer point)
+    (let ((line (ignore-errors (eikonal.cluffer:line-number point)))
+          (column (ignore-errors (eikonal.cluffer:cursor-position point))))
+      (when (and line column)
+        (push (list buffer line column) *help-xref-position-stack*)
+        (when (> (length *help-xref-position-stack*) 64)
+          (setf *help-xref-position-stack*
+                (subseq *help-xref-position-stack* 0 64))))))
+  buffer)
+
+(defun help-xref-pop-position ()
+  "弹出回跳栈顶：返回 (VALUES 缓冲区 行 列)；空栈三项都是 NIL。"
+  (let ((entry (pop *help-xref-position-stack*)))
+    (values (first entry) (second entry) (third entry))))

@@ -76,7 +76,27 @@
        (null (eikonal.editor.base::help-xref-references
               (make-symbol "NO-SUCH-XREF-SYMBOL-ZZZ"))))
 
-(report-audit :label "xref 定义/引用")
+;;; ---------------------------------------------------------------------------
+;;; 回跳栈（M-,）
+;;; ---------------------------------------------------------------------------
+
+(let ((eikonal.editor.base::*help-xref-position-stack* '()))
+  (check "空栈回跳给 NIL"
+         (multiple-value-bind (buffer line column)
+             (eikonal.editor.base::help-xref-pop-position)
+           (and (null buffer) (null line) (null column))))
+  (let* ((buffer (eikonal.base:make-empty-standard-buffer))
+         (point (eikonal.text.editing:point buffer)))
+    (eikonal.editor.base::help-xref-push-position buffer point)
+    (multiple-value-bind (back line column)
+        (eikonal.editor.base::help-xref-pop-position)
+      (check "回跳栈 push/pop 往返（行/列 0 起）"
+             (and (eq back buffer) (= line 0) (= column 0)))))
+  (check "没有 buffer/point 时不压栈"
+         (and (null (eikonal.editor.base::help-xref-push-position nil nil))
+              (null eikonal.editor.base::*help-xref-position-stack*))))
+
+(report-audit :label "xref 定义/引用/回跳")
 (if (zerop *failures*)
     (progn (format t "~&@@@ XREF-OK~%") (uiop:quit 0))
     (progn (format t "~&@@@ XREF-FAILED~%") (uiop:quit 1)))

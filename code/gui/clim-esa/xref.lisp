@@ -61,5 +61,19 @@
           (when symbol
             (help-show-topic (list :xref symbol))))))))
 
+(define-user-command (xref-pop :name "Pop xref" :command-table global-table) ()
+  "M-,: 回到上一次跳转（M-. / 引用页 RET / 帮助里的 s）之前的位置。"
+  (with-help-errors (:label "回跳失败")
+    (multiple-value-bind (buffer line column) (help-xref-pop-position)
+      (if (and buffer line column)
+          (progn
+            (show-buffer buffer)
+            (edit:move-cursor-to-line (edit:point buffer) line column)
+            (mini:display-message "回到上次跳转的位置"))
+          (progn
+            (eikonal.clim:beep)
+            (mini:display-message "没有可回跳的位置"))))))
+
 (tbl:set-key 'xref-find-definition 'global-table '((#\. :meta)))
 (tbl:set-key 'xref-find-references 'global-table '((#\? :meta)))
+(tbl:set-key 'xref-pop 'global-table '((#\, :meta)))
