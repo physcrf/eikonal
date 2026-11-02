@@ -1,0 +1,16 @@
+;;; v12：包的 frame 入口。
+;;;
+;;; 从 packages.lisp 拆出来（LF1 ratchet）：那个文件只放 DEFPACKAGE，不该有函数定义。
+;;; MAKE-EDITOR-FRAME 是 frame 类名 eikonal.editor.base::eikonal 的公共替代入口。
+(cl:in-package #:eikonal.api)
+
+(defun make-editor-frame (&rest initargs)
+  "Create an eikonal editor frame; pass INITARGS to MAKE-APPLICATION-FRAME.
+
+This is the package-facing replacement for naming the frame class directly
+(`eikonal.editor.base::eikonal`): it is a thin wrapper around
+`eikonal.clim:make-application-frame` and copies no initialization logic, so
+the frame is built exactly as the editor builds it.  Geometry initargs
+(`:left', `:top', `:width', `:height') are forwarded when the backend accepts
+them; the caller decides, this function does not pick a size."
+  (apply #'eikonal.clim:make-application-frame 'eikonal initargs))

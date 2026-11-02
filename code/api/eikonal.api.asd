@@ -17,4 +17,6 @@
                "eikonal.base"
                "eikonal.document"
                "eikonal.chat")
-  :components ((:file "packages")))
+  :components ((:file "packages")
+               ;; packages.lisp 只放 DEFPACKAGE；v12 的 frame 入口在 frame.lisp。
+               (:file "frame")))

@@ -52,7 +52,7 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
 There ~a ~d buffer~:p open in the editor.~
 ~%The user's current page text is attached to their message when it differs from disk; ~
 use editor-buffers/editor-read for other open buffers (including unsaved edits), and ~
-editor-write to replace exact text through the editor's undo. The fs tools read and ~
+editor-edit to apply text edits through the editor's undo. The fs tools read and ~
 write disk, so they do not see unsaved edits.~%"
                  (or (getf current :name) "(unnamed)")
                  (getf current :path)

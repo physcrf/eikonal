@@ -1025,20 +1025,3 @@
    #:list-runtime-packages
    #:load-package
    #:unload-package))
-
-;;; ---------------------------------------------------------------------------
-;;; v12：包的 frame 入口
-;;; ---------------------------------------------------------------------------
-
-(cl:in-package #:eikonal.api)
-
-(defun make-editor-frame (&rest initargs)
-  "Create an eikonal editor frame; pass INITARGS to MAKE-APPLICATION-FRAME.
-
-This is the package-facing replacement for naming the frame class directly
-(`eikonal.editor.base::eikonal`): it is a thin wrapper around
-`eikonal.clim:make-application-frame` and copies no initialization logic, so
-the frame is built exactly as the editor builds it.  Geometry initargs
-(`:left', `:top', `:width', `:height') are forwarded when the backend accepts
-them; the caller decides, this function does not pick a size."
-  (apply #'eikonal.clim:make-application-frame 'eikonal initargs))

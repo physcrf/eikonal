@@ -137,9 +137,13 @@
                ;; open-path / find-buffer-for-object（以及 document-window 的
                ;; open-document-window）。
                (:file "kill-ring-view")
-               ;; 模型改缓冲区那一半：回合线程 → frame 线程的 EDITOR_WRITE，见
-               ;; editor-tools.lisp。接在 files 之后：它要用 chat-input 的
-               ;; BUFFER-OBJECT-BEARING-P 与 gui 的 EDITOR-BUFFER-BY-DESIGNATOR。
+               ;; 模型改缓冲区那一半：回合线程 → frame 线程的 EDITOR_EDIT。
+               ;; editor-edit.lisp 是 document 侧（revision CAS、快照 ops、事务、对象/tree
+               ;; 边界）；editor-tools.lisp 是 frame 交接与命令入口。接在 files 之后：
+               ;; 它们要用 chat-input 的 BUFFER-OBJECT-BEARING-P 与 gui 的
+               ;; EDITOR-BUFFER-BY-DESIGNATOR。
+               (:file "editor-edit")
+               (:file "editor-edit-apply")
                (:file "editor-tools")
                (:file "read-only-command")
                (:file "chat/chat-transcript-render")

@@ -11,7 +11,7 @@
 ;;;
 ;;;   editor-buffers   列出打开的缓冲区（名字、路径、改没改、是不是当前）
 ;;;   editor-read      按名字或路径读一块缓冲区，返回正文 / 文档形式
-;;;   editor-write     在文本缓冲区里把第一处 OLD 换成 NEW，走编辑器的 undo 组
+;;;   editor-edit      按 document 位置改（带 revision 校验与 ops），走编辑器的 undo 组
 ;;;
 ;;; 写也走编辑器自己的命令线程与 undo（见 EIKONAL.CHAT 的 EDITOR-REPLACE-TEXT），对象
 ;;; 缓冲区拒绝按字符串整块替换；盘上的文件仍用 fs 工具，编辑器在保存前会提示外部改动。

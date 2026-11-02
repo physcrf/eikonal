@@ -64,6 +64,14 @@ run_package_script ebib "$workspace/eikonal.ebib" tests/check-ebib-ui.lisp \
 run_package_script latex "$workspace/eikonal.latex" tests/check-latex.lisp
 
 if [ "$status" -eq 0 ]; then
+    echo "=== 包 API 边界：九个同级包的 :: 归零 / asd 不依赖内部系统 ==="
+    ( cd "$workspace/eikonal/dev/audits" \
+      && sbcl --non-interactive \
+             --load check-package-api-boundary.lisp ) | grep -E '@@@' | tail -n 6
+    status=${PIPESTATUS[0]}
+fi
+
+if [ "$status" -eq 0 ]; then
     echo "=== package workspace audit: 六包发现/递归依赖/卸载保护 ==="
     ( cd "$workspace/eikonal/dev/audits" \
       && SDL_VIDEODRIVER=offscreen sbcl --non-interactive \

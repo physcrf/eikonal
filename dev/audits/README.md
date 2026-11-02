@@ -1,4 +1,4 @@
-> 2026-11-02。共 105 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 100 个核心审计，
+> 2026-11-02。共 106 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 101 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（106 个脚本；`--full` 跑 100 个）
+## 审计索引（107 个脚本；`--full` 跑 101 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -103,12 +103,14 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-image-animation-render` | APNG 在文档绘制路径里按帧播放（离屏像素） |
 | `check-image-animation-surface` | 真实 document surface 上 APNG 自动播放（帧推进/下一拍） |
 | `check-modes` | 模式注册/继承/命令表/变量/视图工厂/自动选模式 |
+| `check-package-api-boundary` | 九个同级包的 `::` 归零、asd 不依赖内部系统、v12 契约符号在 `eikonal.api`；测试目录也算失败 |
 | `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
 | `check-package-lock` | 锁文件格式/round-trip/排序、原子写、版本/依赖/系统漂移、缺包、禁用包、安装/升级/删除自动刷新、启动只警告 |
 | `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
 | `check-package-workspace` | 六包发现/递归依赖/卸载保护 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
 | `check-platform-command` | 平台命令调用：白名单、拒绝、撤销组 |
+| `check-platform-edit` | 平台编辑：revision CAS、快照 ops、单事务/回滚、对象与 tree 边界、只读/上限、光标与存盘（离屏） |
 | `check-platform-page` | 产物观察：PDF 页 → PNG |
 | `check-platform-query` | 平台查询面：命令/模式/缓冲区/选区/节点/文档 |
 | `check-platform-runtime` | 宿主运行时只读查询 |

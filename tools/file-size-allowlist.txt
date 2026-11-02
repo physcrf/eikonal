@@ -5,11 +5,14 @@
 # 这 29 条同时覆盖 >800 行与 >25 个列 0 定义的文件。
 #
 # path max-lines max-defs
-code/api/packages.lisp 985 0
+# v12 的窗口/缓冲区导出让这个 DEFPACKAGE 长了 42 行；defpackage 不能拆文件，
+# 函数定义（make-editor-frame）已挪到 code/api/frame.lisp，这里只剩导出表。
+code/api/packages.lisp 1027 0
 code/base/document-adapter.lisp 575 41
 code/document/simple-document.lisp 339 26
 code/gui/clim-esa/base/inline-object.lisp 305 31
-code/gui/clim-esa/chat/chat-commands.lisp 1159 30
+# 过程串折叠（2026-11-02）在 chat-surface-toggle-fold 里加了整串分支；下一批拆这个函数。
+code/gui/clim-esa/chat/chat-commands.lisp 1185 30
 code/gui/clim-esa/chat/chat-input.lisp 1004 42
 code/gui/clim-esa/chat/chat-presentation.lisp 523 31
 code/gui/clim-esa/document-editor.lisp 863 57

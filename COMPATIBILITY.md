@@ -27,8 +27,7 @@ checkout。
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
-`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 是 **12**
-（0.2.0 处是 9，v11 是上一档）；**九个包的清单统一要求 12**（v12 之前
+`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 12（0.2.0 处是 9，v11 是上一档）；**九个包的清单统一要求 12**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；包侧
 `eikonal.base::` / `eikonal.editor.base::` 已清零，asd 也不再依赖

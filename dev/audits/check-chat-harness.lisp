@@ -346,7 +346,7 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
         (check "eikonal 界面上下文说出当前缓冲区、未保存、编辑器工具"
                (and (search "a.lisp" text)
                     (search "unsaved" text)
-                    (search "editor-write" text)
+                    (search "editor-edit" text)
                     (search "2 buffers" text)
                     (null (search "http" text))))
         (check "delegation 行按 id 去重（重复安装不叠加）"

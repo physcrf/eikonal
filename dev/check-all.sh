@@ -192,6 +192,8 @@ if [ "$full" = 1 ]; then
     run_audit ai-status-bar sbcl --non-interactive --load check-ai-status-bar.lisp
     run_audit platform-command env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-platform-command.lisp
+    run_audit platform-edit env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-platform-edit.lisp
     run_audit platform-runtime sbcl --non-interactive --load check-platform-runtime.lisp
     run_audit platform-write sbcl --non-interactive --load check-platform-write.lisp
     run_audit runtime-recovery bash check-runtime-recovery.sh
