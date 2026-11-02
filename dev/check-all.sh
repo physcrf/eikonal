@@ -188,6 +188,7 @@ if [ "$full" = 1 ]; then
     run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp
     run_audit editor-tools sbcl --non-interactive --load check-editor-tools.lisp
     run_audit platform-query sbcl --non-interactive --load check-platform-query.lisp
+    run_audit action-space sbcl --non-interactive --load check-action-space.lisp
     run_audit platform-page sbcl --non-interactive --load check-platform-page.lisp
     run_audit ai-status-bar sbcl --non-interactive --load check-ai-status-bar.lisp
     run_audit platform-command env SDL_VIDEODRIVER=offscreen \

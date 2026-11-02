@@ -1,4 +1,4 @@
-> 2026-11-02。共 106 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 101 个核心审计，
+> 2026-11-02。共 107 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 102 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,11 +24,12 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（107 个脚本；`--full` 跑 101 个）
+## 审计索引（108 个脚本；`--full` 跑 102 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
 | `check-agent-eval` | Tier A 评测：脚本驱动的平台任务（无模型、确定性） |
+| `check-action-space` | 动作空间四档：可见集 = 契约 §2、隐藏即 UNKNOWN_TOOL、逐 agent 限制、restrict 失败回滚创建、会话事件 last-wins、晚注册 fail-open |
 | `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
 | `check-audit-contract` | 每个审计脚本必须有失败退出路径（静态契约） |
 | `check-auto-load` | 启动自动加载 none/selected/all 与禁用状态 |

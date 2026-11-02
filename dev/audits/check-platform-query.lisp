@@ -268,17 +268,54 @@
 (unwind-protect
      (progn
        (eikonal.chat.harness::%install-editor-tools *ctx*)
-       (dolist (name '("editor-commands" "editor-command" "editor-where-is"
-                       "editor-modes" "editor-mode" "editor-selection"
-                       "editor-node-at-point" "editor-document" "editor-page"
-                       "editor-call-command" "editor-undo" "editor-redo"
-                       "lisp-describe" "lisp-arglist" "lisp-callers"
-                       "lisp-macroexpand" "lisp-class" "lisp-system"
-                       "lisp-compile" "lisp-eval" "lisp-load-system"
-                       "lisp-load-file" "lisp-generation" "lisp-build"))
-         (check (format nil "~a 注册进了工具运行时" name)
-                (not (null (eikonal.harness.core.tools:tool-runtime-get
-                            *registry* name nil)))))
+       ;; AM1：27 个平台工具按四档分组。注册集合是各档允许集的并集；
+       ;; :runtime-dev = :editor-act ∪ :runtime-read + 5 个写工具（§3.1）。
+       (let* ((by-mode
+                '((:editor-read
+                   "editor-buffers" "editor-read" "editor-commands" "editor-command"
+                   "editor-where-is" "editor-modes" "editor-mode" "editor-selection"
+                   "editor-node-at-point" "editor-document" "editor-page")
+                  (:editor-act
+                   "editor-buffers" "editor-read" "editor-commands" "editor-command"
+                   "editor-where-is" "editor-modes" "editor-mode" "editor-selection"
+                   "editor-node-at-point" "editor-document" "editor-page"
+                   "editor-edit" "editor-call-command" "editor-undo" "editor-redo")
+                  (:runtime-read
+                   "editor-buffers" "editor-read" "editor-commands" "editor-command"
+                   "editor-where-is" "editor-modes" "editor-mode" "editor-selection"
+                   "editor-node-at-point" "editor-document" "editor-page"
+                   "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
+                   "lisp-class" "lisp-system" "lisp-generation")
+                  (:runtime-dev
+                   "editor-buffers" "editor-read" "editor-commands" "editor-command"
+                   "editor-where-is" "editor-modes" "editor-mode" "editor-selection"
+                   "editor-node-at-point" "editor-document" "editor-page"
+                   "editor-edit" "editor-call-command" "editor-undo" "editor-redo"
+                   "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
+                   "lisp-class" "lisp-system" "lisp-generation"
+                   "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
+                   "lisp-build")))
+              (expected-counts '((:editor-read . 11) (:editor-act . 15)
+                                 (:runtime-read . 18) (:runtime-dev . 27)))
+              (all (remove-duplicates
+                    (loop for entry in by-mode append (cdr entry))
+                    :test #'equal)))
+         (check "四档合计 27 个平台工具（去重）"
+                (= 27 (length all))
+                (format nil "~d" (length all)))
+         (dolist (mode by-mode)
+           (let ((expected (cdr (assoc (car mode) expected-counts))))
+             (check (format nil "~a 允许集 = §3.1 的 ~d 个，且全部注册成功"
+                            (car mode) expected)
+                    (and (= expected (length (cdr mode)))
+                         (every (lambda (name)
+                                  (eikonal.harness.core.tools:tool-runtime-get
+                                   *registry* name nil))
+                                (cdr mode))))))
+         (dolist (name all)
+           (check (format nil "~a 注册进了工具运行时" name)
+                  (not (null (eikonal.harness.core.tools:tool-runtime-get
+                              *registry* name nil))))))
        (check "editor-commands 渲染命令行"
               (search "find-file" (tool-text "editor-commands" '("filter" ""))))
        (check "editor-command 渲染文档"
