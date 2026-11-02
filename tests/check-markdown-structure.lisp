@@ -39,7 +39,7 @@
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (eikonal.text.editing:insert-items
      (eikonal.text.editing:point buffer) text)
-    (eikonal.base:clear-undo-history buffer)
+    (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
 (defun make-markdown-buffer (text)
