@@ -20,6 +20,11 @@
   (ql:quickload "eikonal.harness.boot.turn" :silent t)
   (ql:quickload "eikonal.harness.util.crypto" :silent t))
 
+;; 档位（EIKONAL_CHAT_MODE）：plain 臂不装平台工具，这个值只作为记录/指纹的出处
+;; （AM1 §3.6）；跑之前设好，同一批结果才可比。
+(load (merge-pathnames "tier-b-mode.lisp" *load-truename*))
+(defparameter *action-space* (tier-b-action-space))
+
 (defparameter *arm* (or (uiop:getenv "TIERB_ARM") "tools"))
 
 (defparameter *root*
@@ -253,8 +258,8 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
 
 (defun fingerprint (config)
   (eikonal.harness.util.crypto:sha256-hex
-   (format nil "tier=B;arm=~a;model=~a;provider=~a;tasks=~{~a~^,~};prompt=v1;tools=bash"
-           *arm*
+   (format nil "tier=B;arm=~a;mode=~a;model=~a;provider=~a;tasks=~{~a~^,~};prompt=v1;tools=bash"
+           *arm* (tier-b-action-space-name *action-space*)
            (getf config :model) (getf config :provider)
            (mapcar (lambda (task) (getf task :id)) *tasks*))))
 
@@ -300,6 +305,7 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
              (row (list :task (getf task :id) :repeat repeat
                         :passed (not (null passed)) :turns 1 :duration_ms ms
                         :end end-kind :answer answer
+                        :mode (tier-b-action-space-name *action-space*)
                         :fingerprint (fingerprint config))))
         (format t "~&RUN|~a|~a|~a|~a|~a~%"
                 (getf row :task) repeat (getf row :passed) ms
@@ -307,8 +313,9 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
         (with-open-file (out (merge-pathnames "results.jsonl" *root*)
                              :direction :output :if-exists :append
                              :if-does-not-exist :create)
-          (format out "{\"tier\":\"B\",\"arm\":\"~a\",\"task\":\"~a\",\"repeat\":~a,\"passed\":~a,\"turns\":1,\"duration_ms\":~a,\"end\":\"~a\",\"answer\":\"~a\",\"fingerprint\":\"~a\"}~%"
-                  *arm* (getf row :task) repeat
+          (format out "{\"tier\":\"B\",\"arm\":\"~a\",\"mode\":\"~a\",\"task\":\"~a\",\"repeat\":~a,\"passed\":~a,\"turns\":1,\"duration_ms\":~a,\"end\":\"~a\",\"answer\":\"~a\",\"fingerprint\":\"~a\"}~%"
+                  *arm* (tier-b-action-space-name *action-space*)
+                  (getf row :task) repeat
                   (if (getf row :passed) "true" "false") ms
                   (or end-kind "nil")
                   (json-escape answer)
@@ -317,6 +324,15 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
 
 (defun main ()
   (ensure-directories-exist *root*)
+  ;; TIERB_DRY_RUN=1：只解析配置、打印 mode 与指纹，不建树也不调模型（冒烟用）。
+  (when (uiop:getenv "TIERB_DRY_RUN")
+    (let ((config (eikonal.harness.boot.minimal:resolve-config
+                   (list :workspace (namestring *root*)))))
+      (format t "~&DRY-RUN: arm=~a mode=~a~%fingerprint=~a~%"
+              *arm* (tier-b-action-space-name *action-space*)
+              (fingerprint config))
+      (finish-output)
+      (uiop:quit 0)))
   (let* ((tasks (selected-tasks))
          (repeats (env-int "TIERB_REPEATS" 3))
          (model (uiop:getenv "TIERB_MODEL"))
