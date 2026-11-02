@@ -153,6 +153,10 @@
                ;; 包管理器界面（M-x list-packages / install-package / ...）：按运行时
                ;; 符号调 EIKONAL.PACKAGE，核心构建不依赖它，见 packages.lisp。
                (:file "packages")
+               (:file "packages-menu")
+               (:file "packages-menu-commands")
+               (:file "packages-document")
+               (:file "packages-commands")
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
                (:file "completion")
