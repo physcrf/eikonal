@@ -33,5 +33,6 @@
                ;; 助手回答的 Markdown → 富文本块（纯字符串，不依赖消息/CLIM；界面拿去画）。
                ;; 消息的 document 投影（message-node）；排在 MARKDOWN 之后，用它的行切分。
                (:file "message-node")
+               (:file "message-node-session")
                (:file "store")
                (:file "watchdog")))
