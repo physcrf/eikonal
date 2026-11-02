@@ -248,7 +248,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；
   需要时单独立项。严格任意乱序 undo 不混进常规发布。
 - **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的平台自省 E0–E6 已升到 10，
-  kind 自注册 / `document-object-details` 升到 11。
+  kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
 - **API 面**：HEAD 的 `eikonal.api` 导出 439 个符号；本地包 + 文档统计有 155 个没有
   外部引用，其中不少是给插件的 document/typesetting 公共面。收缩前要先分稳定/实验
