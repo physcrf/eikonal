@@ -669,3 +669,21 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `check-command-layer` 36/0。
 - 同一 commit 删掉 allowlist 的 `delete-table.lisp 413 26` 条目；allowlist 现在
   19 条，`make size` 绿。
+
+### 13.19 下一批提前做：help-commands（2026-11-02）
+
+`code/gui/clim-esa/help-commands.lisp`（784 行 / 51 个定义）拆成 3 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `help-commands.lisp` | 87 | 4 | 帮助的按键序列读取 |
+| `help-describe-commands.lisp` | 220 | 25 | C-h 命令族（describe-* / where-is / apropos） |
+| `help-buffer-commands.lisp` | 488 | 22 | 链接导航、lossage、帮助模式键 |
+
+验证：
+
+- 逐字节核对：3 个文件的区段恰好覆盖原 1–784 行、无重叠，51 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功（首次仍是 `files.lisp` 的既有
+  `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-help` 65/0。
+- 同一 commit 删掉 allowlist 的 `help-commands.lisp 784 51` 条目；allowlist 现在
+  18 条，`make size` 绿。
