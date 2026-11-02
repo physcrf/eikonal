@@ -1,0 +1,36 @@
+# LF1 文件大小 ratchet 的 allowlist（见 tools/check-file-size.py）。
+#
+# 格式：path max-lines max-defs。上限按 2026-11-02 当前工作树实测生成；
+# 之后只减不增：拆分后在同一 commit 里下调，降到 800/25 以下就删掉这一行。
+# 这 29 条同时覆盖 >800 行与 >25 个列 0 定义的文件。
+#
+# path max-lines max-defs
+code/api/packages.lisp 985 0
+code/base/completion.lisp 513 30
+code/base/decorations.lisp 403 26
+code/base/document-adapter.lisp 575 41
+code/chat/message-node.lisp 378 27
+code/document/objects.lisp 272 26
+code/document/protocol.lisp 491 67
+code/document/simple-document.lisp 339 26
+code/gui/clim-esa/base/delete-table.lisp 413 26
+code/gui/clim-esa/base/inline-object.lisp 305 31
+code/gui/clim-esa/chat/chat-commands.lisp 1159 30
+code/gui/clim-esa/chat/chat-input.lisp 1004 42
+code/gui/clim-esa/chat/chat-presentation.lisp 523 31
+code/gui/clim-esa/chat/chat.lisp 1091 46
+code/gui/clim-esa/chat/questions.lisp 589 26
+code/gui/clim-esa/dired.lisp 514 42
+code/gui/clim-esa/document-editor.lisp 863 57
+code/gui/clim-esa/document-surface.lisp 1731 119
+code/gui/clim-esa/extended-command.lisp 595 32
+code/gui/clim-esa/gui.lisp 1093 39
+code/gui/clim-esa/help-commands.lisp 784 51
+code/gui/clim-esa/isearch.lisp 813 31
+code/gui/clim-esa/main-surface.lisp 492 28
+code/gui/clim-esa/packages.lisp 780 79
+code/gui/clim-esa/platform.lisp 486 31
+code/package/lock.lisp 495 29
+code/package/registry.lisp 536 33
+code/theme/faces.lisp 522 35
+code/typesetting/engine.lisp 749 39

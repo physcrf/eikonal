@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit test workspace packages typesetting-test style clean archive release-check
+.PHONY: check audit test workspace packages typesetting-test style size clean archive release-check
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -22,6 +22,11 @@ packages:
 
 style:
 	python3 tools/check-style.py --tracked
+
+# LF1 文件大小 ratchet（Phase 5）：allowlist 只减不增。等当前 GUI/document
+# WIP 落地后再接进 `check` / dev/check-all.sh（见 LF1 §8、§13.8）。
+size:
+	python3 tools/check-file-size.py
 
 # ASDF users can also run: (asdf:test-system "eikonal.editor").
 typesetting-test:
