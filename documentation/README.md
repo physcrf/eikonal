@@ -66,7 +66,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；当前没有进行中的任务 | current |
+| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；当前没有进行中的任务（LF1/DM1 已归档） | current |
 
 ## 仓库级
 

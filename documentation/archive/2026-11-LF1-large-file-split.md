@@ -1,5 +1,9 @@
 # LF1：大文件拆分计划
 
+> **已归档（2026-11-02）**：LF1 完成；8 个主目标全部拆完，allowlist 9 条，
+> `make check` / `--full` / `packages` / `workspace` 全绿。以下保留原始计划与结果。
+
+
 > 状态：planned；2026-11-02。**本期拆分 8 个主目标；ratchet 覆盖 `code/` 下全部
 > 15 个 > 800 行的文件。** 目标不是“重写”，而是**行为不变地把一个文件拆成几个内聚
 > 文件**；每个提取单独提交、单独跑门禁。等当前 GUI WIP 落地后再开始。
@@ -286,17 +290,16 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 
 | 阶段 | 状态 | 提交 | 备注 |
 | --- | --- | --- | --- |
-| Phase 0 基线 | 部分 | — | 目标文件未动；GUI WIP 仍在工作树，全量门禁等 WIP 落地 |
+| Phase 0 基线 | 完成 | — | WIP 落地后 `make check` / `--full` / `packages` / `workspace` 全绿 |
 | Phase 1 harness | 完成 | `18383ea..3415db7` | 12 个 section 文件，最大 402 行；每次提取后 load + `check-chat-harness` 65/0 |
 | Phase 2 document-surface | 完成 | `5dd63e4` | 1,731/119 → 9 个文件，最大 354 行 / 25 定义；6 个 targeted audits 绿 |
-| Phase 3 help/gui/chat | 部分 | `99a03e4`、`37e6be0` | 模型层 chat 与 `help.lisp` 已拆；`gui.lisp` / GUI chat 仍等 Phase 2 |
+| Phase 3 help/gui/chat | 完成 | `99a03e4`、`37e6be0`、`f055760`、`a0d6c9e` | 模型层 chat / help / gui / GUI chat 全部拆完 |
 | Phase 4 file-io/windows | 完成 | `49679b7`、`041be81` | file-io 6 个文件、windows 6 个文件；两个 target 都做完 |
-| Phase 5 ratchet | 部分 | `23d9f97`、`1c52229`、`2274b8b` | allowlist 已降到 12 条；`release-check` 已接 `size`，日常 `check` 等 WIP |
+| Phase 5 ratchet | 完成 | `23d9f97`、`1c52229`、`598ca52` | allowlist 9 条；`size` 已接进 `dev/check-all.sh` |
 
-**执行顺序调整（2026-11-02）**：Phase 2 与 Phase 3 的 GUI 目标文件都有别的窗口的
-未提交 WIP，按 §2 原则 7 不能动；先做了与 GUI WIP 不相交的：Phase 4 的 file-io
-与 windows、Phase 3.4 的模型层 `code/chat/chat.lisp` 与 3.1 的 `help.lisp`。
-`gui.lisp` / GUI chat 仍等 WIP 落地。
+**执行顺序（2026-11-02）**：Phase 2/3 的 GUI 文件先被另一个窗口的 WIP 占用，
+期间先做了 README 中的下一批与 Phase 4；WIP 落地后按 Phase 2 → 3 → 5 收尾。
+所有提交都在本节各小节的表里。
 
 ### 13.1 Phase 1 结果（2026-11-02）
 
@@ -878,3 +881,56 @@ WIP 落地后，`code/gui/clim-esa/document-surface.lisp`（1,731 行 / 119 个�
   `COM-WRITE-FILE is called with odd number of keyword arguments`，整个
   `files.lisp` 的 WARNING 会让 ASDF 把重编译当失败；改成 `:buffer buffer`。
 - allowlist 现在 11 条，`make size` 绿。
+
+### 13.30 Phase 3.2 结果：gui（2026-11-02）
+
+`code/gui/clim-esa/gui.lisp`（1,093 行 / 39 个定义）拆成 4 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `gui.lisp` | 614 | 18 | 常量、info/minibuffer、pane 类、frame 定义、槽构造 |
+| `gui-events.lisp` | 115 | 6 | 滚动/框架事件、光标可见性、编辑区几何 |
+| `gui-frame.lisp` | 135 | 7 | present-window、windows/buffers、编辑器桥 |
+| `gui-commands.lisp` | 244 | 8 | 启动、命令执行、重画、命令表/高亮 |
+
+验证：逐字节覆盖 1–1,093 行、39 个定义；`check-window-switch` 50/0、
+`check-layout-incremental` 7/0、`check-main-surface` 77/0、`check-chat-surface`
+34/0、`check-document-surface` 90/0。
+
+### 13.31 Phase 3.3 结果：GUI chat（2026-11-02）
+
+`code/gui/clim-esa/chat/chat.lisp`（1,091 行 / 46 个定义）拆成 4 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `chat.lisp` | 181 | 4 | 状态/输入/对话 surface 窗格类 |
+| `chat-transcript-follow.lisp` | 248 | 16 | 构造、切换、滚动到底、刷新、跟随 |
+| `chat-composer.lisp` | 392 | 14 | rack、composer 卡片、输入框重绘 |
+| `chat-draw.lisp` | 285 | 12 | ink、折叠摘要、宽度、目录/model 行 |
+
+验证：逐字节覆盖 1–1,091 行、46 个定义；`check-chat-surface` 34/0、
+`check-chat` 72/0、`check-chat-transcript-pane` 15/0、`check-chat-presentation`
+17/0、`check-chat-fold` 通过。
+
+### 13.32 Phase 5 结果与完成核对（2026-11-02）
+
+- `tools/check-file-size.py` 接进 `dev/check-all.sh`（`598ca52`），
+  `make check` / `--full` / `release-check` 都会跑；allowlist 现在 **9 条**：
+  除 `code/api/packages.lisp`（导出表，只封顶）外，都是本期不拆的下一批文件。
+- 8 个主目标的最终形态（全部 ≤ 614 行 / ≤ 25 个定义）：
+  - harness：12 个文件，最大 402 / 20；
+  - document-surface：9 个文件，最大 354 / 25；
+  - help：5 个文件，最大 488 / 25；
+  - GUI chat：4 个文件，最大 392 / 16；
+  - 模型层 chat：7 个文件，最大 339 / 22；
+  - file-io：6 个文件，最大 293 / 14；
+  - gui：4 个文件，最大 614 / 18；
+  - windows：6 个文件，最大 375 / 10。
+- 门禁：`make check`、`./dev/check-all.sh --full`、`make packages`、
+  `make workspace` 全部 exit 0；`make size` 229 个文件 / 9 条 allowlist。
+- 拆分本身引入的静态审计误报共三处，均已修：typesetting engine 的
+  `document-nodes`、gui 的 `execute-frame-command`、document-surface 的
+  `typeset-document` 路径；另外修了 `save-buffer` / `write-file` 的
+  `:buffer` 关键字调用（`ae977a7`）。
+- 文件地图/文档：extension-protocol、dired、platform-roadmap 的路径已同步；
+  本文件归档到 `documentation/archive/2026-11-LF1-large-file-split.md`。

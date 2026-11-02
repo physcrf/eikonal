@@ -1,7 +1,7 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-02（DM1 document 边界 bug 已修）。
-> 当前有 1 个进行中的计划文件（LF1）；DM1 已修并在原文件记录了结果。
+> 状态：current；最后核对：2026-11-02（LF1 大文件拆分完成并归档）。
+> 当前没有进行中的计划文件；DM1 已修、LF1 已拆分完成，结果都在归档文件里。
 > 缺口以 [../status.md](../status.md) §3 为准；
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
 > 已完成的迁移任务与 0.2.0 计划在 [../archive/](../archive/README.md)。
@@ -23,7 +23,6 @@
 
 | 文件 | 状态 | 内容 |
 | --- | --- | --- |
-| [LF1-large-file-split.md](LF1-large-file-split.md) | planned | 拆 `harness` / `document-surface` / `help` / `gui` / `chat` / `file-io` / `windows`，并加文件大小 ratchet |
 | [DM1-document-boundary-bugs.md](DM1-document-boundary-bugs.md) | fixed | document 空编辑、tree 空 run、零长 annotation、annotation 事务边界与死代码（结果见文件 §9） |
 
 ## 2. 归档
@@ -37,4 +36,6 @@
   [archive/2026-10-plan-0.2.0.md](../archive/2026-10-plan-0.2.0.md)。
 - **T1–T9 之后的缺口队列**（原 `post-T9-backlog.md`）：
   [archive/2026-10-post-T9-backlog.md](../archive/2026-10-post-T9-backlog.md)。
+- **LF1 大文件拆分**：[archive/2026-11-LF1-large-file-split.md](../archive/2026-11-LF1-large-file-split.md)
+  （8 个主目标 + 下一批 + 文件大小 ratchet，2026-11-02 完成）。
 - 更早的包迁移/富文本/smex 资料在 [../archive/](../archive/README.md) 与 git 历史里。

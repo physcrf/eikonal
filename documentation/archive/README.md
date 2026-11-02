@@ -23,6 +23,7 @@ K1、A2、I5。这些计划/任务文档里的目标与验收已经完成，留�
 | [2026-10-document-migration.md](2026-10-document-migration.md) | document-first 迁移（T1–T9b）的总规划、任务与压缩包索引 | 迁移完成 | [../architecture.md](../architecture.md)、[../status.md](../status.md) |
 | [2026-10-plan-0.2.0.md](2026-10-plan-0.2.0.md) | 0.1.9 之后 0.2.0 的范围、波次与验收（原 `plan-2026-11.md`） | 0.2.0 已发布 | [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md) |
 | [2026-10-T8-remove-legacy.md](2026-10-T8-remove-legacy.md) | T8/M0 旧栈删除任务：清单、验收与踩坑（原 `tasks/T8-remove-legacy.md`） | T8 完成 | [../releases/0.2.0.md](../releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
+| [2026-11-LF1-large-file-split.md](2026-11-LF1-large-file-split.md) | 大文件拆分 LF1：8 个主目标、下一批 20 个文件、文件大小 ratchet | 全部完成，门禁绿 | [../status.md](../status.md)、[../architecture.md](../architecture.md) |
 | [2026-10-post-T9-backlog.md](2026-10-post-T9-backlog.md) | document-first 之后的缺口队列与建议顺序（原 `tasks/post-T9-backlog.md`） | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
 | [package-split-plan.md](package-split-plan.md) | 六个包出树的总体计划、阶段与子规划索引 | 拆分完成 | [../architecture.md](../architecture.md)、[../status.md](../status.md) |
 | [package-migration.md](package-migration.md) | image/math/markdown/link 迁移与包系统收口 | P2.1–P2.5 完成 | [../architecture.md](../architecture.md) |
