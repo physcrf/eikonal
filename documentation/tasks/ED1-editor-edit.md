@@ -1,12 +1,12 @@
 # ED1：agent 直接编辑 document（`editor-edit`）
 
-> 状态：**planned / 待办**；2026-11-02。
+> 状态：**ED0–ED2 已完成**（ED3 未做）；2026-11-02。
 > 范围：`code/gui/clim-esa/`（`editor-tools`、`gui-commands`、`gui-frame`、`platform`）、
 > `code/chat/`（`editor-bridge`、`harness/harness-tool-registration`）、
 > `code/document/`（只使用现有事务协议，不改它）。
 > 依赖：无。但与 [AM1（动作空间）](../../../eikonal.harness/docs/action-space-modes-plan.md) 共用
 > 工具表与评测指纹，**本任务的工具面改动要先定稿，AM1 再罩模式**。
-> 结果：见 §9（待填）。
+> 结果：见 §9；交接的登记行见 §10。
 
 ---
 
@@ -259,4 +259,97 @@ range 版本），不主动把光标移到编辑处，也不跳屏。
 
 ## 9. 结果
 
-（完成后填：改了哪些文件、跑过哪些命令、审计项数、遗留。）
+2026-11-02，W2 窗口完成 ED0–ED2（ED3 按计划不做）。所有命令都带
+`EIKONAL_FASL_DIR=/tmp/eikonal-fasl-ed1`；带 frame 的审计另加
+`SDL_VIDEODRIVER=offscreen`。没有跑 `make check` / `make audit` / `make workspace`
+（W1 正在改 `code/api`），整门禁留给集成方。
+
+### 9.1 改动文件
+
+- `code/gui/clim-esa/editor-tools.lisp`：`EDITOR-EDIT` 原语——pending 改成
+  `(designator revision ops)`、`editor-edit-error` 稳定错误码、快照校验
+  （不重叠/不倒序/界内）、从后往前应用、`replace_text` 便捷路径（`occurrence`）、
+  目标文档事务 `commit-on-error nil`、`PLATFORM_BUSY`、对象 item / tree 文本节点边界、
+  只读与 200 KB 上限、光标/选区/mark 范围映射、tree 文档/缓冲区/当前页面三种 target。
+- `code/gui/clim-esa/gui-commands.lisp`：命令边界例外名单加
+  `com-editor-apply-edit` 与 `com-editor-bridge-read`（两者都自己开事务，或只读）。
+- `code/gui/clim-esa/gui-frame.lisp`：`editor-buffer-description` 加 `:revision`；
+  桥加 `:edit` 能力槽。
+- `code/gui/clim-esa/platform.lisp`：`platform-document-summary` 加 `:revision`。
+- `code/chat/editor-bridge.lisp`：桥加 `edit` 槽、新增 `editor-edit` 入口（并导出）；
+  `editor-replace-text` 变成 `replace_text` op 的兼容包装。
+- `code/chat/harness/harness-tool-registration.lisp`：`editor-write` → `editor-edit`
+  （buffer 可省、`expect_revision` 必填、`ops` 数组、结果单字符串渲染）；
+  `editor-buffers` 行带 `r<revision>`，`editor-document` 带 `revision`。
+- `dev/audits/check-platform-edit.lisp`（新建）：§4 十条 + 错误码/occurrence 补充。
+- `dev/audits/check-editor-tools.lisp`：`editor-edit` 注册/参数解析/渲染、
+  `editor-write` 已移除、`editor-buffers` revision。
+- `dev/audits/check-agent-eval.lisp`：`*eval-tools*` 换名。
+- `dev/audits/check-platform-query.lisp`：document summary 的 `:revision`（buffer/tree）、
+  `editor-document` 渲染 revision。
+- `eikonal.harness/docs/platform-contract.md`（独立提交）：§3 工具表改名 +
+  `:revision` 查询面约定 + `editor-edit` 参数/错误码。
+
+### 9.2 聚焦审计（每条命令单独跑）
+
+| 审计 | 项数 | 通过 | 结果 |
+|---|---|---|---|
+| `check-platform-edit` | 33 | 33 | `@@@ PLATFORM-EDIT-OK` |
+| `check-editor-tools` | 31 | 31 | `@@@ DONE`（失败数 0） |
+| `check-chat-harness` | 65 | 65 | `@@@ DONE`（失败数 0） |
+| `check-agent-eval` | 11 | 11 | `@@@ AGENT-EVAL-OK` |
+| `check-platform-query` | 125 | 125 | `@@@ PLATFORM-QUERY-OK` |
+
+Tier A 指纹：`aa8557aa16edefb87ad0f9450f423190ebda7a5a9100a93733f02d0dcb715bc8`
+（`editor-write` → `editor-edit` 之后）。**旧指纹对应的评测基线作废**，JSONL 里旧记录不能
+再跟新工具表比。
+
+### 9.3 撤销 / 回滚 / 边界实测
+
+- 一次调用一个撤销条目：`edit-undo` 0 → 1；`document-undo` 后文本 `"one\ntwo\n"` 与调用前
+  逐字符相同。
+- 整批回滚：3 条 op 中覆盖对象 item 的那条被拒，事务里先应用的 insert 被回滚；文本
+  `"abc(OBJECT)def"` 不变、撤销条目 0 → 0、对象 item 身份 `eq` 不变。
+- revision：`DOCUMENT_CHANGED` 时文本/撤销条目都不动；正常 3 条 op 的 buffer revision
+  17 → 35（buffer 后端每原始编辑 +1；tree 后端每事务 +1）。
+- 边界：对象范围跨 item / tree 范围跨节点都报 `OBJECT_IN_RANGE`；只读报
+  `READ_ONLY_BUFFER`；第二次并发报 `PLATFORM_BUSY`；超大文本报 `EDIT_TOO_LARGE`；
+  找不到名字报 `BUFFER_NOT_FOUND`；没有窗口报 `NO_FRAME`。
+- 非当前缓冲区：编辑成功、撤销条目 0 → 1，当前缓冲区文本不变。
+- 光标/选区/mark：编辑范围外的位置不动（`0:1` / `0:0-0:2` / `0:0`）；在插入点之前插入
+  文本时整体后移（实测选区 +2、mark +2、光标 +2），不主动跳到编辑处。
+- 变脏与存盘：编辑后 `buffer-modified-p` 为真，`save-buffer-file` 落盘内容为
+  `"save me!"`，存后不再脏。
+
+### 9.4 遗留 / 注意
+
+- **LF1 size ratchet（阻塞集成方）**：`code/gui/clim-esa/editor-tools.lisp` 现在
+  1197 行 / 55 个顶层定义，超过 `tools/check-file-size.py` 的 800 行 / 25 定义
+  （`python3 tools/check-file-size.py` 实测）。修法只能是拆成新文件并改
+  `code/gui/clim-esa/eikonal.editor.asd`（两者都不在 ED1 所有权内），或者由集成方
+  决定 allowlist；本窗口没有动。`check-all.sh` 里还有 W1 的
+  `code/api/packages.lisp` ratchet 失败，属于同一类整门禁收尾工作。
+- **ED3（`insert-object`）未做**：对象插入仍走命令层，符合本任务 §7 的 v1 范围。
+- tree 文档 v1 只允许一条 op 落在同一个文本节点内；跨节点明确拒绝，块级编辑留给 v2。
+- `code/chat/harness/harness-surface.lisp` 的系统提示仍在说 `editor-write`（该文件不在
+  ED1 所有权内，未改）；建议集成方把它改成 `editor-edit`，同时把
+  `check-chat-harness` 里对应的断言一起换掉。否则模型会被告知一个已不存在的工具名。
+- 工作树里有其它窗口的未提交改动（CHANGELOG、typesetting、chat presentation、
+  `dev/audits/README.md`、`dev/check-all.sh` 等），本窗口没有触碰、也没有提交它们；
+  收工提交只包含 ED1 的文件。
+- `dev/audits/README.md` 与 `dev/check-all.sh` 的登记行按约定由集成方加，原文见 §10。
+
+## 10. 待接线（集成方加，本窗口不改）
+
+`dev/check-all.sh`（放在 `platform-command` 之后）：
+
+```sh
+    run_audit platform-edit env SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-platform-edit.lisp
+```
+
+`dev/audits/README.md`（索引表 `check-platform-command` 之后）：
+
+```
+| `check-platform-edit` | 平台编辑：revision CAS、快照 ops、单事务/回滚、对象与 tree 边界、只读/上限、光标与存盘（离屏） |
+```
+
