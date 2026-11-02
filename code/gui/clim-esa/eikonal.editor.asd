@@ -158,6 +158,9 @@
                ;; 接在 extended-command 之后：FIND-COMMAND-BY-NAME 与命令表已经在。
                ;; 必须在 help 之前：帮助的渲染与 help-commands 消费这一层。
                (:file "help-data")
+               ;; xref 的数据层（引用扫描 + M-, 回跳栈），从 help-data 拆出（ratchet）。
+               ;; 接在 help-data 之后：help/xref 的渲染与命令消费这一层。
+               (:file "xref-data")
                ;; 帮助系统（C-h 一族）：帮助缓冲区、可点链接、describe-*/apropos/where-is。
                ;; 接在 help-data 之后：数据查询由它提供。
                (:file "help")
