@@ -96,6 +96,7 @@
                (:file "isearch")
                ;; Phase F：主编辑区 ↔ document surface 的 view state 迁移与切窗格。
                (:file "main-surface")
+               (:file "main-surface-commands")
                ;; 窗口销毁清理，见 chat-lifecycle.lisp。放最后：要引用上面几张按窗口索引的表。
                (:file "chat/chat-lifecycle")
                ;; 模型向人提问（面板上问、迷你缓冲读答案）：接着 chat.lisp，它要用那里的
