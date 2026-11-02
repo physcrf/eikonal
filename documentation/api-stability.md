@@ -80,8 +80,9 @@
   （`GLOBAL-TABLE` / `FUNDAMENTAL-TABLE` 命令表指称除外）。
 - `check-package-runtime` 另查 math/image/markdown 三个内置包的 asd 依赖。
 - `check-package-api-boundary`（v13）：九个同级包的 `.lisp`/`.asd` 里
-  `eikonal.base::` / `eikonal.editor.base::` **与单冒号形式**都必须为 0，asd 不许
-  `:depends-on` 这两个内部系统，v13 契约符号必须在 `eikonal.api` 外部且有定义；
+  `eikonal.base::` / `eikonal.editor.base::` **与单冒号形式**都必须为 0（唯一例外：
+  `eikonal.base:document`——它是 base 文档类，与 `eikonal.api:document` 同名不同义），
+  asd 不许 `:depends-on` 这两个内部系统，v13 契约符号必须在 `eikonal.api` 外部且有定义；
   测试目录同样算失败（不是 warning）。
 - 导出数量、无引用数量只作为**盘点数据**，不作为删除依据。
 
