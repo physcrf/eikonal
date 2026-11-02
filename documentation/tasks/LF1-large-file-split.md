@@ -433,3 +433,23 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 - 首次 load 撞到 `files.lisp` 的一次性 stale-fasl 编译失败（`COM-WRITE-FILE` 的既有
   warning），重跑即过；与 help 拆分无关。
 - 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
+
+### 13.6 下一批提前做：document-session（2026-11-02）
+
+Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
+`code/base/document-session.lisp`（819 行 / 52 个定义）：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `document-session.lisp` | 204 | 13 | 条件、view state、session 类、能力检查 |
+| `document-session-positions.lisp` | 127 | 7 | 对象命中、位置/节点规范化 |
+| `document-session-tree.lisp` | 265 | 10 | SIMPLE-DOCUMENT 写路径与注解平移 |
+| `document-session-edit.lisp` | 238 | 22 | backend 分发、SESSION-EDIT、codec、撤销/重做 |
+
+验证：
+
+- 逐字节核对：4 个文件的区段恰好覆盖原 1–819 行、无重叠，52 个顶层定义一个不少。
+- `asdf:load-system "eikonal.base"` 成功。
+- `check-session-undo` 14/0、`check-document-transaction` 52/0、
+  `check-document-model` 222/0、`check-document-write-paths` 12/0。
+- 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
