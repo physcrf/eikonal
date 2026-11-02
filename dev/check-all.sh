@@ -166,6 +166,8 @@ if [ "$full" = 1 ]; then
     run_audit foreign-objects sbcl --non-interactive --load check-foreign-objects.lisp
     run_audit link-open sbcl --non-interactive --load check-link-open.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
+    run_audit caret-repaint sbcl --non-interactive \
+        --load check-caret-repaint.lisp
     run_audit document-window env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-document-window.lisp
     run_audit window-position sbcl --non-interactive --load check-window-position.lisp

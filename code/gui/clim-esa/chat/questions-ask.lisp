@@ -28,13 +28,17 @@
   (let ((choice (%make-question-choice question (option-labels question)))
         (multi (getf question :multi-select)))
     (setf (pending-question-choice pending) choice)
+    (flet ((show-hint ()
+             ;; 迷你缓冲这一行写进度、用法与**当前高亮的那一项**：面板上的底色要是被
+             ;; 主题/字体吃掉（或者人根本没往那儿看），这一行仍能告诉他选中了什么。
+             (eikonal.clim:window-clear pane)
+             (format pane "[~d/~d] ~a  当前：~a"
+                     index count (question-choice-hint multi)
+                     (question-choice-current-label choice))
+             (finish-output pane)))
     (unwind-protect
          (progn
-           ;; 问题写在面板的选择框头上（QUESTION-CHOICE-ROWS）；迷你缓冲这一行只写进度与
-           ;; 用法，免得同一句话在上下两处各说一遍。
-           (eikonal.clim:window-clear pane)
-           (format pane "[~d/~d] ~a" index count (question-choice-hint multi))
-           (finish-output pane)
+           (show-hint)
            (refresh-chat-transcript frame)
            (loop
              (let ((raw (eikonal.clim:read-gesture :stream pane :timeout 0.2)))
@@ -50,14 +54,17 @@
                         (return (values '() nil t)))
                        ((member gesture '(:up :kp-up) :test #'eq)
                         (question-choice-move choice -1)
+                        (show-hint)
                         (refresh-question-choice frame))
                        ((member gesture '(:down :kp-down) :test #'eq)
                         (question-choice-move choice 1)
+                        (show-hint)
                         (refresh-question-choice frame))
                        ((and (question-choice-multi-select-p choice)
                              (or (and (characterp gesture) (char= gesture #\Space))
                                  (eq gesture :space)))
                         (question-choice-toggle choice)
+                        (show-hint)
                         (refresh-question-choice frame))
                        ;; 回车：单选就交高亮那一行；多选交打勾的那些；高亮在「自己写…」上
                        ;; 就回到迷你缓冲读一行（与从前一样）。三种手势形状都要认，见
@@ -83,9 +90,10 @@
                                  (length (question-choice-labels choice))))
                         (setf (question-choice-index choice)
                               (1- (digit-char-p gesture)))
+                        (show-hint)
                         (refresh-question-choice frame))))))))
-      ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
-      (setf (pending-question-choice pending) nil))))
+        ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
+        (setf (pending-question-choice pending) nil)))))
 
 (defun ask-one-question-in-panel (frame pane pending index count question)
   "问 QUESTION：有选项就摆选择框（READ-QUESTION-CHOICE），没有就回迷你缓冲读一行。

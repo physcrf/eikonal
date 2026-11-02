@@ -30,6 +30,8 @@
    #:message-node
    #:message-node-message
    #:*message-expanded-p*
+   #:*meta-ink*
+   #:*process-summary-fitter*
    #:make-message-node
    #:chat-session-document
    ;; 转录外观：主题设置 *CHAT-PRESENTATION*，界面读这些访问器（PRESENTATION.LISP）。

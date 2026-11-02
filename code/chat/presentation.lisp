@@ -160,26 +160,48 @@ NIL 全都不要。未知角色按「要」处理。"
       (:system "系统")
       (otherwise (string-capitalize (string kind))))))
 
+(defvar *process-summary-fitter* nil
+  "把摘要压进可用宽度的函数 (MESSAGE TEXT) -> 字符串；NIL 就用 48 字的默认截断。
+
+这一层不知道面板有多宽、也不该知道（`eikonal.chat` 不依赖 CLIM）。图形层把面板绑进来，
+按**像素**算出这一行还剩几个字，截在边界上（见 CHAT-FIT-PROCESS-SUMMARY）。")
+
 (defun chat-process-summary (message)
-  "过程行标题后面那句短摘要；工具调用的 JSON 参数不适合，只给非 tool-call。"
+  "过程行标题后面那句短摘要；工具调用的 JSON 参数不适合，只给非 tool-call。
+
+摘要就是正文**第一行**：折叠起来的那条消息靠它告诉人「这一条讲的是什么」，所以不写
+「（已折叠）」，也不提前砍成固定长度 —— 由图形层按面板宽度截断并补省略号。"
   (unless (eq (chat-message-kind message) :tool-call)
     (let* ((text (string-trim '(#\Space #\Tab #\Return #\Newline)
                               (or (chat-message-text message) "")))
            (line (subseq text 0 (min (length text)
                                      (or (position #\Newline text) (length text))))))
       (when (plusp (length line))
-        (if (> (length line) 48)
-            (concatenate 'string (subseq line 0 48) "…")
-            line)))))
+        (cond (*process-summary-fitter*
+               (funcall *process-summary-fitter* message line))
+              ((> (length line) 48)
+               (concatenate 'string (subseq line 0 48) "…"))
+              (t line))))))
 
-(defun chat-process-header-nodes (message)
-  "过程行的显示节点：图标 + 标题（+ 短摘要）（+ 耗时）。"
+(defun chat-process-header-nodes (message &key (summary t))
+  "过程行的显示节点：图标 + 标题（+ 耗时）+ 摘要（正文第一行，淡色）。
+
+SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开后正文就在下面，再重复一遍
+反而啰嗦（见 MESSAGE-NODE-CHILDREN）。
+
+摘要单独一段、用 `*META-INK*`：它和标题不是一回事 —— 标题是「这是什么」（思考 / 工具名），
+摘要是「里面写了什么」，同色同粗会把两件事混成一句（用户 2026-11-02 要求照 dsh web：
+思考后面接正文第一行，边界处省略）。"
   (let* ((title (chat-process-title message))
-         (summary (chat-process-summary message))
-         (duration (chat-message-duration message))
-         (label (format nil "~a~@[ · ~a~]~@[  ~,1fs~]"
-                        title summary duration)))
-    (list (eikonal.document:make-inline-object
-           (make-chat-icon (chat-process-category message)))
-          (eikonal.document:make-text-run (format nil " ~a" label)
-                                          :attributes '(:bold t)))))
+         (summary (and summary (chat-process-summary message)))
+         (duration (chat-message-duration message)))
+    (append
+     (list (eikonal.document:make-inline-object
+            (make-chat-icon (chat-process-category message)))
+           (eikonal.document:make-text-run
+            (format nil " ~a~@[  ~,1fs~]" title duration)
+            :attributes '(:bold t)))
+     (when summary
+       (list (eikonal.document:make-text-run
+              (format nil " · ~a" summary)
+              :attributes (when *meta-ink* (list :ink *meta-ink*))))))))

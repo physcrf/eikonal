@@ -17,6 +17,18 @@
         do (sleep 0.01))
   (funcall predicate))
 
+;; 真窗口里聊天外观是加载的（见 GUI 的 LOAD-CONFIGURED-THEME）：不加载就只有纯文本
+;; 档，过程行没有图标/「思考」标题，摘要也换一条路拼（见 MESSAGE-NODE-CHILDREN）。
+(ignore-errors (eikonal.theme:load-theme :eikonal-chat-dsh))
+
+(defun push-key (frame key-name &optional key-character)
+  "把一次按键送进 FRAME 的命令循环（合成事件走端口，和真键盘同一条路）。"
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet frame)
+                  :x 0 :y 0 :key-name key-name :key-character key-character)))
+
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
        (session (eikonal.chat:make-chat-session)))
   (eikonal.chat:chat-append-message session :user "surface default probe")
@@ -194,11 +206,27 @@
                     (and text (search "2. 饭" text) (search "3. 随便" text)))
              (check "「自己写…」那一行也在"
                     (and text (search "自己写…" text))))
-           (eikonal.editor.base::question-choice-move choice 1)
-           (let ((text (funcall document-text)))
-             (check "高亮跟着挪到第二行"
-                    (and text (search "▸ 2. 饭" text))
-                    text))
+           ;; 高亮那一行必须带**底色**：等宽字体没有真粗体面时 `:BOLD` 和常规一模一样，
+           ;; 只靠加粗等于没有选中项（用户 2026-11-02 报「没有光标选择，像卡死一样」）。
+           (flet ((banded-rows ()
+                    (let ((document (eikonal.editor.base::chat-transcript-surface-document
+                                     frame)))
+                      (loop for index below (eikonal.document:document-node-count document)
+                            for node = (eikonal.document:document-node-at document index)
+                            when (getf (eikonal.document:node-attributes node)
+                                       :background-ink)
+                              collect (eikonal.document:node-plain-text node)))))
+             (check "高亮那一行铺了底色（默认第一项）"
+                    (equal (banded-rows) (list "▸ 1. 面"))
+                    (format nil "~s" (banded-rows)))
+             (eikonal.editor.base::question-choice-move choice 1)
+             (let ((text (funcall document-text)))
+               (check "高亮跟着挪到第二行"
+                      (and text (search "▸ 2. 饭" text))
+                      text))
+             (check "底色跟着挪到第二行"
+                    (equal (banded-rows) (list "▸ 2. 饭"))
+                    (format nil "~s" (banded-rows))))
            (setf (eikonal.editor.base::pending-question-choice pending) nil)
            (let ((text (funcall document-text)))
              (check "答完框就收掉（document 里不再有 ▸）"
@@ -229,9 +257,24 @@
                                   (1- (length (eikonal.chat:chat-session-messages session))))
                           return index))
                 (before-text (eikonal.document:document-plain-text document)))
-           (check "思考消息默认是折叠摘要"
-                  (and before-text (search "已折叠" before-text))
+           (check "思考消息默认是折叠摘要（标题后面接正文第一行）"
+                  (and before-text
+                       (search "思考 · thinking out loud" before-text)
+                       (null (search "已折叠" before-text)))
                   before-text)
+           ;; 折叠提示是**次要信息**，要和正文分开颜色（主题 shadow face）。节点属性里
+           ;; 直接带 :INK —— 类型排版只认 :INK，主题在 GUI 那一侧绑定（见
+           ;; CHAT-SESSION-DOCUMENT-FOR-DISPLAY）。
+           (let ((summary (loop for index below (eikonal.document:document-node-count document)
+                                for node = (eikonal.document:document-node-at document index)
+                                when (search "· thinking out loud"
+                                             (eikonal.document:node-plain-text node))
+                                  return node)))
+             (check "折叠摘要带灰色墨（比标题淡）"
+                    (and summary (getf (eikonal.document:node-attributes summary) :ink))
+                    (format nil "ink=~s"
+                            (and summary
+                                 (getf (eikonal.document:node-attributes summary) :ink)))))
            (when reasoning-index
              (eikonal.editor.base:document-surface-set-caret
               pane (eikonal.document:make-document-position reasoning-index 0))
@@ -244,10 +287,10 @@
                                      frame))
                       (text (and new-document
                                  (eikonal.document:document-plain-text new-document))))
-                 (check "翻完正文出现、折叠摘要消失"
+                 (check "翻完正文出现、折叠摘要那一行消失"
                         (and text
                              (search "thinking out loud" text)
-                             (not (search "已折叠" text)))
+                             (not (search "思考 · thinking out loud" text)))
                         text)
                  (check "翻完光标回到同一条消息"
                         (multiple-value-bind (message role)
@@ -308,6 +351,98 @@
                (check "焦点在对话区：编辑区那根光标不跟着动"
                       (eql (funcall index main) main-before)
                       (format nil "main=~a" (funcall index main))))))
+         ;; 回归（2026-11-02）：点对话区。以前 DOCUMENT-SURFACE-PANE 那条 :before
+         ;; （CHAT-INPUT-LEAVE）会把两个焦点标记都摘掉，于是光标在模型里动了、屏幕上却
+         ;; 不画（DOCUMENT-SURFACE-CARET-SHOWN-P 只认 FRAME-CHAT-TRANSCRIPT-ACTIVE），
+         ;; 方向键也不再归对话区 —— 用户报「鼠标点击不能把光标移动到对话框」。
+         (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+                (document (eikonal.editor.base::chat-transcript-surface-document frame)))
+           ;; 先把焦点给输入框，模拟「人在打字，然后去点对话区」。
+           (eikonal.editor.base::chat-input-focus frame)
+           (sleep 0.2)
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base:document-surface-set-caret
+              pane (eikonal.document:make-document-position 0 0)))
+           ;; 点在正文第一行上（60,40）走 CLIM 事件，不直接调点击函数 —— 要验的正是
+           ;; 「事件派发到窗格之后焦点还在不在」。
+           (multiple-value-bind (nx ny)
+               (eikonal.clim:transform-position
+                (eikonal.clim:sheet-native-transformation pane) 60 40)
+             (eikonal.clim:handle-event
+              pane
+              (make-instance 'eikonal.clim:pointer-button-press-event
+                             :sheet pane :x nx :y ny :button 1)))
+           (sleep 0.3)
+           (check "点对话区之后焦点在对话区（光标画得出来）"
+                  (and (eikonal.editor.base::frame-chat-transcript-active frame)
+                       (eikonal.editor.base::document-surface-caret-shown-p pane))
+                  (format nil "transcript-active=~a caret-shown=~a"
+                          (eikonal.editor.base::frame-chat-transcript-active frame)
+                          (eikonal.editor.base::document-surface-caret-shown-p pane)))
+           (check "点对话区把光标落在点中的字上（不是文档开头）"
+                  (let ((caret (eikonal.editor.base::document-surface-caret pane)))
+                    (and caret
+                         (or (plusp (eikonal.document:document-position-index caret))
+                             (plusp (eikonal.document:document-position-offset caret)))))
+                  (format nil "caret=~a" (eikonal.editor.base::document-surface-caret pane)))
+           ;; 点最后一行下面那一大片空白：按 Emacs 的规矩落到正文末尾，而不是什么都不做。
+           (let ((height (round (eikonal.clim:bounding-rectangle-height pane))))
+             (multiple-value-bind (nx ny)
+                 (eikonal.clim:transform-position
+                  (eikonal.clim:sheet-native-transformation pane)
+                  (- (round (eikonal.clim:bounding-rectangle-width pane)) 40)
+                  (- height 20))
+               (eikonal.clim:handle-event
+                pane
+                (make-instance 'eikonal.clim:pointer-button-press-event
+                               :sheet pane :x nx :y ny :button 1))))
+           (sleep 0.3)
+           (check "点正文下面的空白落到正文末尾"
+                  ;; 末尾那个换行节点不在正文里，所以离整篇末尾最多差一个字。
+                  (and document
+                       (let* ((caret (eikonal.editor.base::document-surface-caret pane))
+                              (flat (and caret
+                                         (eikonal.editor.base::document-surface-flat-position
+                                          document caret)))
+                              (text (eikonal.document:document-plain-text document)))
+                         (and flat (>= flat (1- (length text))))))
+                  (format nil "caret=~a" (eikonal.editor.base::document-surface-caret pane))))
+         ;; 端到端：真的把问答循环跑起来，用合成按键 ↓ ↓ 回车 —— 验的是「选择框能选」。
+         ;; 这一段专门钉住用户 2026-11-02 报的「像卡死一样，只能凭感觉敲 1,2,3」：
+         ;; 按键本身是通的，看不见的只是高亮（`:BOLD` 在没有粗体面的等宽字体上等于常规）。
+         (let* ((question '(:id "q1" :question "午饭吃什么？" :header "午饭"
+                            :options #((:label "面") (:label "饭") (:label "随便"))))
+                (request (list :questions (vector question)))
+                (pending (eikonal.editor.base::%make-pending-question request)))
+           (setf (eikonal.editor.base::frame-user-question frame) pending)
+           (eikonal.clim:execute-frame-command
+            frame '(eikonal.editor.base::com-answer-user-question))
+           ;; 选择框要真的摆出来（frame 线程在循环里读键）
+           (let ((up (wait-until (lambda ()
+                                   (eikonal.editor.base::pending-question-choice pending))
+                                 :seconds 10)))
+             (check "问答循环把选择框摆出来了" (and up t))
+             (when up
+               (dotimes (i 2) (declare (ignore i))
+                 (push-key frame :down) (sleep 0.3))
+               (push-key frame :return #\Return)
+               (let ((answered
+                       (wait-until (lambda ()
+                                     (eikonal.editor.base::pending-question-answer pending))
+                                   :seconds 10)))
+                 (unless answered
+                   (setf (eikonal.editor.base::pending-question-aborted-p pending) t))
+                 (check "↓↓ 回车之后答案就是第三项（随便）"
+                        (let* ((answer (eikonal.editor.base::pending-question-answer pending))
+                               (selected (and answer
+                                              (getf (aref (getf answer :answers) 0)
+                                                    :selected))))
+                          (and selected
+                               (= 1 (length selected))
+                               (string= (aref selected 0) "随便")))
+                        (format nil "answer=~s"
+                                (eikonal.editor.base::pending-question-answer pending)))))))
+         ;; 复制：C-c C-w 在聊天 surface 复制**整条消息**，不是光标所在的 run。
          ;; 复制：C-c C-w 在聊天 surface 复制**整条消息**，不是光标所在的 run。
          (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
                 (document (eikonal.editor.base::chat-transcript-surface-document frame)))
@@ -321,6 +456,33 @@
              (check "C-c C-w 复制整条消息（含角色行与正文）"
                     (and text (search "surface default probe" text))
                     text)))
+           ;; 长摘要按面板宽度截断：第一行放不下时截在边界上补省略号（dsh web 的样子）。
+           (let* ((long (format nil "~{~a~}" (loop repeat 40 collect "很长的一段思考")))
+                  (_ (eikonal.chat:chat-append-message session :assistant long
+                                                       :kind :reasoning)))
+             (declare (ignore _))
+             (eikonal.editor.base::chat-transcript-surface-refresh frame)
+             (let* ((new-document
+                      (eikonal.editor.base::chat-transcript-surface-document frame))
+                    (summary
+                      (loop for index below (eikonal.document:document-node-count
+                                             new-document)
+                            for node = (eikonal.document:document-node-at new-document index)
+                            for text = (eikonal.document:node-plain-text node)
+                            when (search "很长的一段思考" text)
+                              return node))
+                    (text (and summary (eikonal.document:node-plain-text summary)))
+                    (width (and text (ignore-errors
+                                      (eikonal.clim:stream-string-width pane text)))))
+               (check "长摘要按面板宽度截断并补省略号"
+                      (and text
+                           (< (length text) (length long))
+                           (char= (char text (1- (length text))) #\…)
+                           width
+                           (<= width (eikonal.editor.base::document-surface-wrap-width pane)))
+                      (format nil "摘要长 ~s 宽 ~s / 可用 ~s"
+                              (and text (length text)) width
+                              (eikonal.editor.base::document-surface-wrap-width pane)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

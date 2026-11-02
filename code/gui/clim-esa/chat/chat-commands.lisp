@@ -1023,8 +1023,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   "最近打开的聊天 document 窗口；再按 M-x show-chat-document 时复用。")
 
 (defun chat-document-for-session (session)
-  (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
-    (eikonal.chat:chat-session-document session)))
+  (chat-session-document-for-display session))
 
 (defun show-chat-document-window (session)
   "打开或复用 SESSION 的只读 document session，返回那个 frame。

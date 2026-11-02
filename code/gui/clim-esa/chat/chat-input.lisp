@@ -548,13 +548,13 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
 (defmethod eikonal.clim:handle-event :before
     ((pane document-surface-pane) (event eikonal.clim:pointer-button-press-event))
   "点编辑区就把字交回编辑器（与 Trae 一样：点哪儿就谁收字）。
-
-输入框自己也是文本窗格，所以要把它跳过去 —— 它那个方法紧跟着会把焦点收回来。"
+输入框与对话面板要跳过去：它们各自有方法管焦点，这里再摘一遍会把刚立起来的焦点清掉
+（点对话区光标不出现／不再移动，用户 2026-11-02 报）。"
   (declare (ignore event))
-  (unless (typep pane 'chat-input-pane)
+  (unless (or (typep pane 'chat-input-pane)
+              (typep pane 'chat-transcript-surface-pane))
     (let ((frame (eikonal.clim:pane-frame pane)))
-      (when (typep frame 'eikonal)
-        (chat-input-leave frame)))))
+      (when (typep frame 'eikonal) (chat-input-leave frame)))))
 
 (defmethod cmd:command-for-unbound-gestures ((frame eikonal) gestures)
   "**没人绑过的按键**：只要它是个打得出来的字符，就当成「把这个字插进去」。

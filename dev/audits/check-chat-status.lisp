@@ -112,6 +112,12 @@
            (and (search "tok/s" text) (search "1.5k tok" text)
                 (search ":" text)))
          (status-text session))
+  ;; 跑完那一行**必须写「用时」**：dsh web 的统计行里它是主角。以前只在完全没有其它
+  ;; 统计时才写，真回合永远看不到自己跑了多久（用户 2026-11-02 报）。
+  (check "收尾：那行写「用时 N 秒」"
+         (let ((text (status-text session)))
+           (and (search "用时" text) (search "秒" text)))
+         (status-text session))
   ;; 再开一个回合：上一个回合的用量与秒数先清掉，那行从「这一回合跑了多久」重新开始。
   (eikonal.chat:chat-begin-turn session "再问")
   (check "新回合开始：上一回合的用量不再显示、那行回到「深度求索中」"

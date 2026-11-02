@@ -151,6 +151,10 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
                 (parts '()))
            (when steps
              (push (format nil "~d步" steps) parts))
+           ;; **跑完要把用时写出来**：dsh web 的统计行里「用时」是主角，这儿原来只在
+           ;; 没有其它统计（假后端）时才写 —— 真回合永远看不到自己跑了多久（用户
+           ;; 2026-11-02 报）。放在步数后面，读起来是「3步 · 用时 45.6 秒 · 12.3 tok/s …」。
+           (push (format nil "用时 ~a" (chat-format-duration elapsed)) parts)
            (when speed
              (push speed parts))
            (when total

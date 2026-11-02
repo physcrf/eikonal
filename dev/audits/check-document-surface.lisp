@@ -338,6 +338,29 @@ repaint，两条线程会互等 CLIM 的 Mirror Lock（完整序列里偶发）�
            (check "编辑后布局缓存失效"
                   (not (eq before
                            (eikonal.editor.base:document-surface-layout pane)))))
+         ;; **局部重绘的光标矩形必须和画出来的方块同源**：它以前直接拿 LAYOUT-CARET 的 X，
+         ;; 少了左边那 12 像素留白，于是重画时新方块被裁掉一截、旧方块右边留一条残影
+         ;; （用户 2026-11-02 报「从右往左移动有残影」）。
+         (eikonal.editor.base:document-surface-set-caret pane (p 0 2))
+         (let* ((layout (eikonal.editor.base:document-surface-layout pane))
+                (rect (eikonal.editor.base::document-surface-caret-rect pane)))
+           (if (null rect)
+               (check "光标矩形盖住画出来的光标块（含左边留白）" nil "矩形算不出来")
+               (multiple-value-bind (x y ascent descent)
+                   (eikonal.editor.base::document-surface-caret-pixels pane layout 0 2)
+                 (declare (ignore y ascent descent))
+                 (multiple-value-bind (cell-width)
+                     (eikonal.editor.base::document-surface-caret-cell layout 0 2)
+                   (multiple-value-bind (x1 y1 x2 y2)
+                       (eikonal.clim:bounding-rectangle* rect)
+                     (declare (ignore y1 y2))
+                     (check "光标矩形盖住画出来的光标块（含左边留白）"
+                            (and (<= x1 x)
+                                 (>= x2 (+ x (if (and cell-width (plusp cell-width))
+                                                 cell-width
+                                                 0))))
+                            (format nil "rect=[~s,~s] caret-x=~s cell=~s"
+                                    x1 x2 x cell-width)))))))
          (eikonal.editor.base:document-surface-set-caret pane (p 0 1))
          (eikonal.editor.base:document-surface-set-mark pane)
          (eikonal.editor.base:document-surface-set-caret pane (p 0 4))

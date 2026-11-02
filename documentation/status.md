@@ -180,8 +180,10 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
   清单 API 版本：markdown/math/image/link/pdf 11，smex/eikon 5，latex/ebib 3。
   markdown/smex 依赖 `eikonal.api` + `eikonal.rich-text`，math/image/link 依赖
-  `eikonal.api` + `eikonal.clim`。**仍有少数包直接引用 `eikonal.editor.base::` /
-  `eikonal.base::`（pdf/link/ebib/eikon/latex），是待收口的 API 缺口。**
+  `eikonal.api` + `eikonal.clim`。**包侧仍有 37 处 `eikonal.editor.base::` /
+  `eikonal.base::` 引用（pdf 生产 6 处；eikon/smex/markdown/link/ebib 测试 31 处），
+  另 link/eikon/ebib/latex 的 asd 直接依赖 `eikonal.base`；是待收口的 API 缺口，
+  见 [EC1](tasks/EC1-package-api-boundary.md)。**
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
@@ -197,7 +199,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - 包系统当前**明确只做本地目录归档**；HTTP 归档、签名、tar 包与 `package-vc`
   不在当前范围。
 - 本地范围内已补齐：可标记包菜单、依赖冲突回溯、启动自动加载、包锁文件；还缺索引
-  增量与 autoload 生成。
+  增量与 autoload 生成（索引增量是 [EC1](tasks/EC1-package-api-boundary.md) 的可选包；
+  autoload 生成不在其范围，另立提案）。
 - 卸载会摘运行时注册与安装目录；钩子只摘包新加的回调，清单里声明的命令会从所有
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户
@@ -212,7 +215,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 99 个（100 个 `.lisp` + 1 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 100 个（101 个 `.lisp` + 1 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

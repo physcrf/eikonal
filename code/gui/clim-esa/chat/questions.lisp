@@ -198,6 +198,14 @@
         (let ((index (question-choice-index choice)))
           (if (< index (length labels)) (list (nth index labels)) '())))))
 
+(defun question-choice-current-label (choice)
+  "高亮那一行写什么；停在「自己写…」上就给那四个字。"
+  (let ((index (question-choice-index choice))
+        (labels (question-choice-labels choice)))
+    (if (< index (length labels))
+        (nth index labels)
+        "自己写…")))
+
 (defun question-choice-hint (multi-select-p)
   "选择框的用法提示：画在最下面的迷你缓冲那一行，按 MULTI-SELECT-P 决定有没有空格打勾。
 
@@ -280,8 +288,18 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                             (list (eikonal.document:make-text-run
                                    text
                                    :attributes
-                                   (when (or (eq kind :title) highlighted)
-                                     '(:bold t))))))
+                                   (append (when (or (eq kind :title)
+                                                     highlighted)
+                                             '(:bold t))
+                                           ;; **高亮那一行要铺底色**，不能只靠加粗：
+                                           ;; 等宽字体没有真正的粗体面时 `:BOLD` 画出来和
+                                           ;; 常规一模一样（实测两行墨量 151 : 151），行首那个
+                                           ;; `▸` 又只有 24 个像素 —— 于是整个框看上去「没有
+                                           ;; 选中项」，方向键按下去毫无反应（用户 2026-11-02
+                                           ;; 报「没有光标选择，像卡死一样」）。
+                                           (when highlighted
+                                             (list :background-ink
+                                                   (document-surface-selection-ink))))))))
        (list (eikonal.document:make-line-break))))))
 
 (defun chat-draw-question-choice (pane pending)

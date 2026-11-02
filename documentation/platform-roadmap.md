@@ -111,6 +111,12 @@ L0 内核     document · mode · command · transaction/undo · surface
 - 判据：评测集上 pass/回合数有可测改善；注入测试（恶意 form、死循环、巨输出、破坏性命令）
   全部被拦或受限；任何一次 `eval` 事故都能靠重启恢复。
 - 细节见 harness 仓 `docs/platform-introspection-plan.md`（v2）；本文只定边界。
+- **动作空间四档尚未实现**（2026-11-02）：没有模式开关，也没有 `tool-runtime-restrict` 裁剪；
+  `lisp-*` 在所有会话里都可见。落地工作包见 harness 仓
+  [`action-space-modes-plan.md`](../../eikonal.harness/docs/action-space-modes-plan.md)。
+- **直接改文档还没原语**（2026-11-02）：`editor-write` 只有「第一处 OLD→NEW」，没有位置、
+  没有 revision 冲突检测、批量编辑不原子。计划升级为 `editor-edit`（范围 ops + revision +
+  目标缓冲区事务），见 [ED1](tasks/ED1-editor-edit.md)；它先于动作空间落地（共用工具表与指纹）。
 
 ### P3 生态与稳定 API
 

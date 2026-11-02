@@ -1,4 +1,4 @@
-> 2026-11-02。共 103 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 99 个核心审计，
+> 2026-11-02。共 104 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 100 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（104 个脚本；`--full` 跑 99 个）
+## 审计索引（105 个脚本；`--full` 跑 100 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -34,6 +34,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-auto-load` | 启动自动加载 none/selected/all 与禁用状态 |
 | `check-body-font` | 正文/字体度量 |
 | `check-buffer-switch` | 缓冲区切换/前缀命令表 |
+| `check-caret-repaint` | 局部重绘先擦底：光标移动不在屏幕上留残影（离屏光栅数像素） |
 | `check-chat` | 聊天会话/消息/后端基础 |
 | `check-chat-document` | 消息 → message-node、会话 document、块级布局 |
 | `check-chat-empty-reply` | 空回复处理 |

@@ -162,7 +162,26 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 
 (defmethod eikonal.clim:handle-event :after
     ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-button-press-event))
-  "点代码卡/表格右上角的“复制”：把整段内容推进 kill ring。"
+  "点对话区：焦点交给它，另把点到「复制」的代码卡/表格内容推进 kill ring。
+
+**焦点必须在这里（`:after`）立**：`DOCUMENT-SURFACE-PANE` 那条 `:before`（CHAT-INPUT-LEAVE）
+比本方法先跑，会把两个焦点标记都摘掉；而 `DOCUMENT-SURFACE-CARET-SHOWN-P` 只在
+`FRAME-CHAT-TRANSCRIPT-ACTIVE` 为真时才画对话区那根光标。少了这一步，点一下对话区，光标
+在模型里动了、屏幕上却不出现，方向键也不再归它（用户 2026-11-02 报「鼠标点击不能把光标
+移动到对话框」）。
+
+只重画**输入框与对话区**这两块：`CHAT-INPUT-FOCUS` / `CHAT-INPUT-LEAVE` 用整帧重画是为了
+模式行跟着变，点一下对话区不需要。"
+  (let ((frame (eikonal.clim:pane-frame pane)))
+    (when (typep frame 'eikonal)
+      (setf (frame-chat-input-active frame) nil
+            (frame-chat-transcript-active frame) t)
+      (let ((input (frame-chat-input frame)))
+        (when input
+          (ignore-errors
+           (eikonal.clim:redisplay-frame-pane frame input :force-p t))))
+      (ignore-errors
+       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
   (let* ((x (eikonal.clim:pointer-event-x event))
          (y (eikonal.clim:pointer-event-y event))
          (region (chat-presentation-region-at pane x y))

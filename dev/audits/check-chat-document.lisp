@@ -174,9 +174,11 @@
          (folded (eikonal.chat:chat-session-document folded-session :flat t)))
     (let ((expanded-text (eikonal.document:document-plain-text expanded))
           (folded-text (eikonal.document:document-plain-text folded)))
+      ;; 折叠行不再写「…（已折叠，Tab 展开）」：摘要拼在标题后面（dsh web 的样子），
+      ;; 面板那一层再按宽度截断。这里没有面板，摘要就是正文第一行。
       (check "默认折叠的消息在摊平投影里只留一行摘要"
-             (and (search "已折叠" folded-text)
-                  (null (search "long body text" folded-text))
+             (and (search "· long body text" folded-text)
+                  (null (search "已折叠" folded-text))
                   (search "long body text" expanded-text))
              (format nil "折叠文本 ~s" folded-text)))))
 
@@ -307,7 +309,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((session (eikonal.chat:make-chat-session))
-       (_ (eikonal.chat:chat-append-message session :assistant "secret"
+       (_ (eikonal.chat:chat-append-message session :assistant
+                                            (format nil "secret~%第二行不该出现")
                                             :kind :reasoning))
        (folded
          (let ((eikonal.chat:*message-expanded-p*
@@ -318,12 +321,16 @@
          (eikonal.document:document-node-at
           (eikonal.chat:chat-session-document session) 0)))
   (declare (ignore _))
-  (check "过程消息默认折叠时正文不出现"
-         (and (search "折叠" (apply #'concatenate 'string (node-texts folded)))
-              (not (search "secret"
-                           (apply #'concatenate 'string (node-texts folded))))))
+  ;; 折叠行现在写「标题 · 正文第一行」：第一行要看得见，后面的正文与那行提示都不要。
+  (check "过程消息默认折叠时只留第一行摘要"
+         (let ((text (apply #'concatenate 'string (node-texts folded))))
+           (and (search "secret" text)
+                (not (search "第二行不该出现" text))
+                (not (search "已折叠" text))))
+         (format nil "折叠文本 ~s" (apply #'concatenate 'string (node-texts folded))))
   (check "展开钩子为真时正文出现"
-         (search "secret" (apply #'concatenate 'string (node-texts expanded)))))
+         (search "第二行不该出现"
+                 (apply #'concatenate 'string (node-texts expanded)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2d. 工具消息的角色行带工具名与耗时

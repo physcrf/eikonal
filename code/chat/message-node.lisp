@@ -106,6 +106,12 @@
         (declare (ignore second))
         (format nil "~2,'0d:~2,'0d" hour minute)))))
 
+(defvar *meta-ink* nil
+  "过程行摘要（标题后面那句正文预览）的墨色；NIL 就用正文墨色。
+
+这一层不认识主题（`eikonal.chat` 不依赖 `eikonal.theme`），所以由图形层把它绑成 `shadow`
+face（见 CHAT-PRESENTATION 的 CHAT-META-INK）。摘要是附属信息，和标题同色会抢读。")
+
 (defvar *message-expanded-p* (lambda (message) (declare (ignore message)) t)
   "Function from CHAT-MESSAGE to whether its body is expanded in the document
 projection.  The default expands everything; the chat panel binds the real fold
@@ -123,6 +129,9 @@ LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文�
 dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧）。"
   (let* ((role (chat-message-role message))
          (kind (chat-message-kind message))
+         (collapsed (and (not live)
+                         (chat-message-default-fold-p message)
+                         (not (message-node-expanded-p message))))
          (header-p (chat-presentation-role-header-p role kind))
          (process-p (and (not (eq kind :text))
                          (not (eq role :user))
@@ -135,22 +144,29 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
     (append
      (when header-p
        (if process-p
-           (chat-process-header-nodes message)
-           (list (eikonal.document:make-text-run
-                  (message-node-header-label message :live live)
-                  :attributes '(:bold t)))))
+           (chat-process-header-nodes message :summary collapsed)
+           ;; 没有主题（纯文本档）时没有过程图标与「思考」这种标题，摘要仍要接在角色行
+           ;; 后面 —— 折叠起来的那条**必须**留下正文第一行，否则只剩一个
+           ;; 「Assistant (Reasoning)」，什么也看不出来。
+           (append
+            (list (eikonal.document:make-text-run
+                   (message-node-header-label message :live live)
+                   :attributes '(:bold t)))
+            (let ((summary (and collapsed (chat-process-summary message))))
+              (when summary
+                (list (eikonal.document:make-text-run
+                       (format nil " · ~a" summary)
+                       :attributes (when *meta-ink* (list :ink *meta-ink*)))))))))
      (when time
        (list (eikonal.document:make-text-run
               (format nil "  ~a" time)
               :attributes '(:time t))))
      (list (eikonal.document:make-line-break))
-     (if (and (not live)
-              (chat-message-default-fold-p message)
-              (not (message-node-expanded-p message)))
-         (list (eikonal.document:make-text-run
-                "…（已折叠，Tab 展开）"
-                :attributes '(:italic t))
-               (eikonal.document:make-line-break)
+     (if collapsed
+         ;; 折叠**不再另起一行写「…（已折叠，Tab 展开）」**：那一行占地方又不带信息。
+         ;; 摘要已经拼在标题后面（见 CHAT-PROCESS-HEADER-NODES：标题 · 正文第一行…），
+         ;; 折叠与否看图标和这一行就够（用户 2026-11-02 要求照 dsh web 的样子）。
+         (list (eikonal.document:make-line-break)
                (eikonal.document:make-line-break))
          (append (loop for block in (chat-message-markdown-blocks message)
                        append (chat-markdown-block-nodes block))
@@ -170,6 +186,9 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
         (chat-presentation-signature)
         ;; 耗时在回合收尾才写进消息对象，头里要显示它（见 MESSAGE-FLAT-NODES 的 key）。
         (chat-message-duration message)
+        ;; 摘要的墨色与截断宽度都进了节点属性：主题/面板宽度一变，旧节点不能复用。
+        *meta-ink*
+        *process-summary-fitter*
         (chat-message-text message)))
 
 (defun make-message-node (message &key live)

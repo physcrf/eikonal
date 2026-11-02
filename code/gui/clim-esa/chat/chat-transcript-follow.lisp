@@ -35,6 +35,57 @@
   (setf (eikonal.clim:sheet-region pane)
         (eikonal.clim:make-rectangle* 0 0 width height)))
 
+(defun chat-meta-ink ()
+  "次要信息的墨色：主题 `shadow` face；没有主题就一个中灰。
+
+「已折叠，Tab 展开」这类提示是**附属信息**，和正文一个颜色会让人以为那也是回答的一部分。
+占位提示（`发消息…`）一直用的就是这个 face，这里复用同一条来源。"
+  (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+      (eikonal.clim:make-gray-color 0.55)))
+
+(defun chat-fit-process-summary (pane message text)
+  "把过程行的摘要压到 PANE 这一行里：量**这一串字**有多宽，放不下就在边界上补省略号。
+
+  不能按「字数 = 剩余像素 / 一个字符宽」算：中英文混排时汉字是两格，按 ASCII 宽去算会
+  长出一倍，整行折到第二行去。这里直接量宽度（二分找最长放得下的前缀），标题那一截
+  （图标 + 「思考」 + 耗时）先让出来。"
+  (let ((available (ignore-errors (document-surface-wrap-width pane))))
+    (if (null available)
+        text
+        (let* ((prefix (format nil " ~a~@[  ~,1fs~] · "
+                               (eikonal.chat::chat-process-title message)
+                               (eikonal.chat:chat-message-duration message)))
+               (width (lambda (string)
+                        (or (ignore-errors
+                              (eikonal.clim:stream-string-width pane string))
+                            0)))
+               ;; 图标与行尾留一点余量，免得最后一个字正好压到边界上。
+               (room (- available (funcall width prefix) 28)))
+          (if (or (<= room 0) (<= (funcall width text) room))
+              text
+              (let ((low 0) (high (length text)))
+                (loop while (< low high)
+                      for middle = (ceiling (+ low high) 2)
+                      do (if (<= (funcall width (subseq text 0 middle)) room)
+                             (setf low middle)
+                             (setf high (1- middle))))
+                (concatenate 'string (subseq text 0 (max 1 (1- low))) "…")))))))
+
+(defun chat-session-document-for-display (session &key pane flat document extra-nodes)
+  "把「面板怎么看会话」这几个绑定套上再投影：折叠状态、次要信息墨色、摘要截断宽度。
+
+**绑定只能有一处**：投影出来的节点把这些都烤进属性里（见 %MESSAGE-NODE-KEY），
+两个入口（主面板、聊天 document 窗口）各绑一份迟早会漂。PANE 给了就按它的宽度截摘要。"
+  (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p)
+        (eikonal.chat:*meta-ink* (chat-meta-ink))
+        (eikonal.chat:*process-summary-fitter*
+          (and pane
+               (lambda (message text)
+                 (chat-fit-process-summary pane message text)))))
+    (eikonal.chat:chat-session-document session
+                                        :flat flat :document document
+                                        :extra-nodes extra-nodes)))
+
 (defun chat-transcript-surface-document (frame)
   "主聊天 surface 要显示的 document：会话消息（**摊平**投影）+ 这一问的选择框。
 
@@ -42,6 +93,7 @@
 `:MESSAGE` 属性反查（`CHAT-FLAT-MESSAGE-AT-POSITION`）。代码块/表格仍是块节点，
 实时思考/回答暂时还是块 —— 见 T8c-2 的边界说明。"
   (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (pane (and session (frame-chat-transcript-surface-pane frame)))
          (cached (and session
                       (eq session (frame-chat-transcript-document-session frame))
                       (frame-chat-transcript-document frame))))
@@ -49,12 +101,12 @@
       ;; 折叠状态是界面记的（CHAT-MESSAGE-EXPANDED-P），投影必须问它 —— 否则
       ;; Tab 翻了状态，surface 上什么都不会变。
       (let ((document
-              (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
-                (eikonal.chat:chat-session-document
-                 session
-                 :flat t
-                 :document cached
-                 :extra-nodes (chat-question-choice-nodes frame)))))
+              (chat-session-document-for-display
+               session
+               :pane pane
+               :flat t
+               :document cached
+               :extra-nodes (chat-question-choice-nodes frame))))
         (setf (frame-chat-transcript-document frame) document
               (frame-chat-transcript-document-session frame) session)
         document))))
