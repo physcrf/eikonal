@@ -123,6 +123,7 @@
                ;; 就走核心的迷你缓冲回落，再逐个读必填参数；也要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
                (:file "extended-command")
+               (:file "extended-command-read")
                ;; 帮助系统的数据层：符号/命令来源/键位扫描/模式所在缓冲区。
                ;; 接在 extended-command 之后：FIND-COMMAND-BY-NAME 与命令表已经在。
                ;; 必须在 help 之前：帮助的渲染与 help-commands 消费这一层。
