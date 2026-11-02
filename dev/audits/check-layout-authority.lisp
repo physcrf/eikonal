@@ -42,7 +42,7 @@
 (let* ((asd (merge-pathnames "code/typesetting/eikonal.typesetting.asd" *root*))
        (surface (merge-pathnames "code/gui/clim-esa/document-surface.lisp" *root*))
        (window (merge-pathnames "code/gui/clim-esa/document-window.lisp" *root*))
-       (engine (merge-pathnames "code/typesetting/engine.lisp" *root*))
+       (engine (merge-pathnames "code/typesetting/engine-document.lisp" *root*))
        (main (merge-pathnames "code/gui/clim-esa/main-surface.lisp" *root*))
        (legacy
          (loop for path in (directory (merge-pathnames "code/**/*.lisp" *root*))
