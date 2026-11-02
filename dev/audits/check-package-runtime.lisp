@@ -42,8 +42,8 @@
     (check (format nil "内置包 ~a 被发现" name)
            (and record
                 (equal (eikonal.package:package-desc-version record) version)
-                ;; 三个包都用了 v11 的 inline resolver / details / provider 接口。
-                (= (eikonal.package:package-desc-api-version record) 11)
+                ;; 三个包都用了 v12 的窗口/缓冲区原语与 v11 的 provider 接口。
+                (= (eikonal.package:package-desc-api-version record) 12)
                 (eikonal.package:package-desc-directory record)
                 (eq (eikonal.package:package-desc-status record) :declared))
            (and record
@@ -65,8 +65,8 @@
                      '("markdown-mode"))
               (member "md" (eikonal.package:package-desc-file-types manifest)
                       :test #'equal)))
-  (check "清单要求 API 11"
-         (= (eikonal.package:package-desc-api-version manifest) 11))
+  (check "清单要求 API 12"
+         (= (eikonal.package:package-desc-api-version manifest) 12))
   (check "清单文件名首选 eikonal-package.sexp"
          (string= (file-namestring path) "eikonal-package.sexp")))
 
@@ -412,8 +412,8 @@
 ;;; 7. 界面：M-x 命令与列表正文
 ;;; ---------------------------------------------------------------------------
 
-(let ((names (eikonal.editor.base::command-line-names-of-table
-              'eikonal.editor.base::global-table)))
+(let ((names (eikonal.api:command-line-names-of-table
+              'eikonal.api:global-table)))
   (dolist (name '("List themes" "Load theme" "Disable theme" "Describe theme"
                   "List packages" "Install package" "Load package"
                   "Unload package" "Delete package" "Upgrade package"
@@ -432,8 +432,8 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 11"
-       (= (eikonal.package:runtime-api-version) 11))
+(check "runtime-api-version 是 12"
+       (= (eikonal.package:runtime-api-version) 12))
 (let ((missing '()))
   (do-external-symbols (symbol (find-package :eikonal.api))
     (unless (or (fboundp symbol)

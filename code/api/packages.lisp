@@ -10,8 +10,10 @@
 ;;; :markdown-link) 或装饰的 :FACE 名字，换主题不用重载代码。v4（2026-10-26）加了
 ;;; mode document 能力层与 document session：模式声明允许的能力/codec，命令只走
 ;;; SESSION-EDIT。v5（2026-10-27）先落 M-x 的窄面：命令表条目/按键/可见性查询、
-;;; 选择器 provider 注册/摘除、浮层宿主与状态目录。旧版本插件照旧加载（清单要求
-;;; <= 当前版本）。
+;;; 选择器 provider 注册/摘除、浮层宿主与状态目录。v12（2026-11-02）加窗口/缓冲区
+;;; 原语（editor-window / show-buffer / close-buffer / save-buffer 等）与
+;;; MAKE-EDITOR-FRAME / EXTENDED-COMMAND-HISTORY：包不再读 EIKONAL.EDITOR.BASE 的
+;;; 内部符号。旧版本插件照旧加载（清单要求 <= 当前版本）。
 (cl:defpackage #:eikonal.api
   (:use #:common-lisp)
 
@@ -67,6 +69,8 @@
                 #:+document-format-version+
                 #:+document-read-only-header+
                 #:+document-file-type+
+                ;; v12：保存钩子按缓冲区跑（markdown 包的保存测试用）。
+                #:run-hook-for-buffer
                 #:text-mode
                 #:text-document-has-objects
                 #:text-document-has-objects-document
@@ -380,7 +384,25 @@
                 #:render-text
                 #:render-inline-object
                 #:node-metrics
-                #:render-node)
+                #:render-node
+                ;; 窗口 / 缓冲区原语（v12）：包的命令与测试不再读
+                ;; EIKONAL.EDITOR.BASE 的内部符号；这组是它们真正用到的面。
+                #:editor-window
+                #:show-buffer
+                #:close-buffer
+                #:save-buffer
+                #:unique-buffer-name
+                #:split-window-in-frame
+                #:frame-editor-visible-p
+                #:set-editor-visible
+                #:frame-main-surface-pane
+                #:frame-main-surface-extra-panes
+                #:return-main-document-surface
+                #:open-main-document-surface
+                ;; v12：M-x 历史只给只读副本（内部列表仍是 C 类）。
+                #:extended-command-history
+                ;; 只给 MAKE-EDITOR-FRAME 用；frame 类名本身不导出（C 类）。
+                #:eikonal)
 
   (:import-from #:eikonal.theme
                 ;; face 与自定义主题（API v3）：插件可以在行内对象或装饰里写
@@ -667,6 +689,25 @@
    #:fundamental-table
    #:buffer
 
+   ;; 窗口 / 缓冲区原语（v12）：pdf 生产代码就靠这一组开/切/存/关窗格；
+   ;; 需求已经真实存在，归稳定面（见 documentation/api-stability.md）。
+   #:editor-window
+   #:show-buffer
+   #:close-buffer
+   #:save-buffer
+   #:unique-buffer-name
+   #:split-window-in-frame
+   #:frame-editor-visible-p
+   #:set-editor-visible
+   #:frame-main-surface-pane
+   #:frame-main-surface-extra-panes
+   #:return-main-document-surface
+   #:open-main-document-surface
+   ;; v12：包造 frame 的入口（薄封装；不暴露 frame 类名）。
+   #:make-editor-frame
+   ;; v12：M-x 历史副本。
+   #:extended-command-history
+
    ;; 对象与装饰
    #:add-decoration
    #:clear-decorations
@@ -778,6 +819,7 @@
    ;; 钩子
    #:define-hook
    #:add-hook
+   #:run-hook-for-buffer
    #:before-save-hook
    #:after-save-hook
    #:remove-hook
@@ -983,3 +1025,20 @@
    #:list-runtime-packages
    #:load-package
    #:unload-package))
+
+;;; ---------------------------------------------------------------------------
+;;; v12：包的 frame 入口
+;;; ---------------------------------------------------------------------------
+
+(cl:in-package #:eikonal.api)
+
+(defun make-editor-frame (&rest initargs)
+  "Create an eikonal editor frame; pass INITARGS to MAKE-APPLICATION-FRAME.
+
+This is the package-facing replacement for naming the frame class directly
+(`eikonal.editor.base::eikonal`): it is a thin wrapper around
+`eikonal.clim:make-application-frame` and copies no initialization logic, so
+the frame is built exactly as the editor builds it.  Geometry initargs
+(`:left', `:top', `:width', `:height') are forwarded when the backend accepts
+them; the caller decides, this function does not pick a size."
+  (apply #'eikonal.clim:make-application-frame 'eikonal initargs))
