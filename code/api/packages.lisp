@@ -514,7 +514,6 @@
                 #:read-only-mode
                 #:mode-lighter
                 #:buffer-closed-hook
-                #:add-hook
                 #:document-file-p
                 #:file-format-for-path)
   ;; v13：surface / typeset 协议原语（与 v12 的窗口/缓冲区原语同一类：包真的在用）。
@@ -1064,7 +1063,6 @@
    #:read-only-mode
    #:mode-lighter
    #:buffer-closed-hook
-   #:add-hook
    #:document-file-p
    #:file-format-for-path
    #:set-buffer-mode
