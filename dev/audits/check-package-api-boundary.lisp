@@ -88,78 +88,31 @@
       (loop for line = (read-line in nil nil)
             for number from 1
             while line
-            do (let ((lower (string-downcase line)))
+            ;; 只看代码：行注释里提 `eikonal.base::x`（比如「别这么写」）不算泄漏。
+            do (let* ((code (subseq line 0 (or (position #\; line)
+                                               (length line))))
+                      (lower (string-downcase code)))
                  (dolist (marker *markers*)
                    (loop for start = (search marker lower)
                            then (search marker lower
                                         :start2 (+ start (length marker)))
                          while start
-                         do (push (cons (marker-symbol
-                                         lower start (length marker))
-                                        number)
-                                  found))))))
+                           do (push (cons (marker-symbol
+                                       lower start (length marker))
+                                      number)
+                              found))))))
     (nreverse found)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 基线（EC1 §1.1：37 处 / 10 文件 / 6 包）。只许减：修好一处删除一条。
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *allowed-legacy*
-  '(;; pdf：生产代码，打开/切换/存盘/关闭窗格（6）
-    ("eikonal.pdf/commands.lisp" . "unique-buffer-name")
-    ("eikonal.pdf/commands.lisp" . "frame-editor-visible-p")
-    ("eikonal.pdf/commands.lisp" . "set-editor-visible")
-    ("eikonal.pdf/commands.lisp" . "show-buffer")
-    ("eikonal.pdf/commands.lisp" . "editor-window")
-    ("eikonal.pdf/commands.lisp" . "close-buffer")
-    ;; eikon：测试造 frame / 存盘 / 分窗（17）
-    ("eikonal.eikon/tests/check-eikon-mode.lisp"
-     . "tree-document-session-read-only-p")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "eikonal")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "eikonal")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "editor-window")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "editor-window")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "editor-window")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "editor-window")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "editor-window")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "open-path")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "open-path")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp"
-     . "frame-main-surface-pane")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp"
-     . "frame-main-surface-pane")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp"
-     . "com-document-editor-save")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp" . "split-window-in-frame")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp"
-     . "frame-main-surface-extra-panes")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp"
-     . "return-main-document-surface")
-    ("eikonal.eikon/tests/check-eikon-surface.lisp"
-     . "open-main-document-surface")
-    ;; smex：测试用内部命令表与命令符号（7）
-    ("eikonal.smex/tests/check-smex-core.lisp" . "global-table")
-    ("eikonal.smex/tests/check-smex-core.lisp"
-     . "com-chat-transcript-set-mark")
-    ("eikonal.smex/tests/check-smex-core.lisp" . "save-buffer")
-    ("eikonal.smex/tests/check-smex-core.lisp" . "save-buffer")
-    ("eikonal.smex/tests/check-smex-provider.lisp" . "eikonal")
-    ("eikonal.smex/tests/check-smex-provider.lisp" . "eikonal")
-    ("eikonal.smex/tests/check-smex-provider.lisp"
-     . "*extended-command-history*")
-    ;; markdown：测试读命令表、跑保存钩子、读原始槽（5）
-    ("eikonal.markdown/tests/check-markdown-table-structure.lisp"
-     . "command-line-names-of-table")
-    ("eikonal.markdown/tests/check-markdown-structure.lisp"
-     . "command-line-names-of-table")
-    ("eikonal.markdown/tests/check-markdown.lisp" . "run-hook-for-buffer")
-    ("eikonal.markdown/tests/check-markdown.lisp" . "run-hook-for-buffer")
-    ("eikonal.markdown/tests/check-markdown.lisp" . "decorations")
-    ;; link：测试读文件类型常量（1）
-    ("eikonal.link/tests/check-foreign-link.lisp" . "+document-file-type+")
-    ;; ebib：测试造 frame（1）
-    ("eikonal.ebib/tests/check-ebib-ui.lisp" . "eikonal"))
-  "EC1 §1.1 的 37 处基线（路径相对工作区根）。条目数为 0 即收口。")
+(defparameter *allowed-legacy* '()
+  "EC1 §1.1 的 37 处基线，EC2 已清零。**保持为空**：
+
+  不再放行任何 `eikonal.base::` / `eikonal.editor.base::`；这个变量保留的是机制，
+  不是额度。条目出现次数必须与文件里的处数对得上（修好一处不删条目也算失败），
+  所以下次再有人加 `::`，要么直接红，要么被标成未登记。")
 
 (defparameter *baseline-total* 37
   "EC1 §1.1 盘点数：白名单只许减到这个数以下，不许再加。")
