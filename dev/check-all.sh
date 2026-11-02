@@ -60,6 +60,8 @@ for arg in "$@"; do
 done
 
 echo "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
+# LF1 文件大小 ratchet：allowlist 只减不增（tools/check-file-size.py）。
+python3 "$eikonal/tools/check-file-size.py"
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 python3 "$eikonal/tools/check-doc-facts.py"
 
