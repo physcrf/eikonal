@@ -50,4 +50,5 @@
                (:file "harness-workflow")
                (:file "harness-surface")
                (:file "harness-interaction")
+               (:file "harness-editor-tools")
                (:file "harness")))
