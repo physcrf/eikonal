@@ -1,0 +1,160 @@
+;;; 自 HARNESS.LISP 拆出：回答问题 / 审批 answerer。
+;;; 文件头、档位与装树入口见 HARNESS-BACKEND.LISP。
+(cl:in-package #:eikonal.chat.harness)
+
+;;; ---------------------------------------------------------------------------
+;;; 人回答问题（harness 的 ask_user_question）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; standard 树挂了 `tool-ask-user`：模型可以**停下回合问人一句**（一个问题带几个选项，
+;;; multi-select 也行，还能让人自己写一段），拿到答案再接着走。harness 那侧走它自己的
+;;; answerer waterfall（事件 `user-questions/request`，按 agent 的 scope 派发），**没有
+;;; answerer 时本该 fail closed**；而 eikonal 第一次真跑 standard 档时没人接，工具调用就
+;;; 永远不返回 —— 回合卡死、面板一直等（实测：会话记录停在那条 tool/call 上）。
+;;;
+;;; 所以这里挂一个 answerer：把请求交给 `eikonal.chat:*user-question-answerer*`（界面那侧
+;;; 的函数，见 GUI 的 QUESTIONS.LISP），把回答原样交回 waterfall；**没有界面函数时直接
+;;; 交给 NEXT**（waterfall 会报它自己的 NO_PROVIDER，模型拿到一个工具错误自己接着走）
+;;; —— 无论如何都不干等。
+;;;
+;;; 注册在**树**的上下文上、一棵树一份：waterfall 的准入规则里**没打标签的 listener 全局
+;;; 准入**（core/scope 的 %CARRIER-ADMITS-P），所以 agent 按 scope 派发也听得到；每棵树
+;;; 一份就够了，也不随会话增减。
+
+(defparameter +user-questions-package+ "EIKONAL.HARNESS.INTERACTION.USER-QUESTIONS"
+  "harness 那个模块的包名。事件名与失败类都在里面，而它是**内部**符号（没导出），所以按名字查。")
+
+(defun session-of-agent (backend agent)
+  "AGENT 是 BACKEND 哪个会话的（反查 AGENTS 表）；不是它的就给 NIL。
+
+问答请求里只有 agent，而界面要按会话找窗口（见 GUI 的 QUESTIONS.LISP），所以反查一下。
+BACKEND 是 NIL 时直接给 NIL：审批桥的单元测试不建后端也能走这条路。"
+  (when (and backend agent)
+    (bt:with-lock-held ((harness.chat.backend.lock backend))
+      (maphash (lambda (session candidate)
+                 (when (eq candidate agent)
+                   (return-from session-of-agent session)))
+               (harness.chat.backend.agents backend))))
+  nil)
+
+(defun answer-user-question-request (backend request next)
+  "一个问答请求进来时做什么：交给界面，或把请求交回 NEXT。
+
+**声明式地认领**：返回自己的答案就是不调 NEXT；没有界面时把请求交回 NEXT，由 waterfall
+报 NO_PROVIDER（别自己造那个条件，符号是人家的内部的）。界面自己的拒绝（用户取消之类）
+原样过 —— 那已经是给模型看的形状；界面**别的**错误包成一个 user-question-error 的
+EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到、回合又断在这儿）。
+
+单独一个函数是为了让审计能直接调它（注册进 cordis 的那个 listener 只是它的闭包）。"
+  (let ((answerer chat:*user-question-answerer*))
+    (if (null answerer)
+        (funcall next request)
+        (handler-case
+            (funcall answerer request
+                     (session-of-agent backend (getf request :agent))
+                     ;; 中止谓词：harness 的信号是它自己的类型，界面不认识也不该认识
+                     ;; （见 EIKONAL.CHAT 的钩子说明），所以在这儿包成一个谓词传过去。
+                     :abort-p (let ((signal (getf request :signal)))
+                                (and signal
+                                     (lambda ()
+                                       (eikonal.harness.util.timeout:abort-signal-aborted-p
+                                        signal)))))
+          (eikonal.harness.interaction.user-questions:user-question-error (condition)
+            (error condition))
+          (error (condition)
+            (error (make-condition
+                    'eikonal.harness.interaction.user-questions:user-question-error
+                    :code "EIKONAL_UI_ERROR"
+                    :message (format nil "eikonal 的界面没能问完这个问题：~a" condition)
+                    :cause condition)))))))
+
+(defun register-user-question-answerer (backend ctx)
+  "在树的上下文 CTX 上挂 answerer，返回它的 disposer（挂不上就给 NIL）。
+
+挂不上只可能是这棵树里没有 user-questions 那一套（minimal 档就没有）—— 那不是错误，
+那种档本来也没人问。"
+  (let ((event (find-symbol "USER-QUESTIONS/REQUEST" +user-questions-package+)))
+    (unless event
+      (return-from register-user-question-answerer nil))
+    (cordis:context-on
+     ctx event
+     (lambda (request next)
+       (answer-user-question-request backend request next)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 人批准工具调用（harness 的 approval/request）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; standard 树的 approval 服务在工具被判 `:ask' 时派发 `approval/request'（见 harness 的
+;;; interaction/user-approval）。eikonal 以前**没挂过** answerer，于是这类调用一律以
+;;; :UNAVAILABLE 被拒：lisp-compile / lisp-eval / lisp-load-system 与
+;;; editor-call-command 的 revert-buffer 实际都用不了（文档却写着「逐次审批」）。
+;;;
+;;; 这里把它接到同一块问答面板上：允许一次 / 拒绝。没有界面函数时交回 NEXT（服务自己给
+;;; :UNAVAILABLE，fail closed）；界面取消给 :CANCELLED —— 让模型分得清「人拒绝了」和
+;;; 「没人可问」。等多久、什么时候中止都沿用 QUESTIONS.LISP 那一套。
+
+(defparameter +approval-package+ "EIKONAL.HARNESS.INTERACTION.USER-APPROVAL"
+  "harness 那个模块的包名。事件名是**内部**符号（没导出），所以按名字查。")
+
+(defun approval-question (request)
+  "把一条 approval 请求写成界面能问的一份 user-questions 请求。"
+  (let ((tool (or (getf request :tool-name) "这个工具"))
+        (reason (getf request :reason)))
+    (list :questions
+          (vector (append
+                   (list :id "approval"
+                         :header "审批"
+                         :question (format nil "允许执行 ~a 吗？" tool))
+                   (when reason (list :detail reason))
+                   (list :options
+                         (vector (list :label "允许一次"
+                                       :description "只放行这一次调用")
+                                 (list :label "拒绝"
+                                       :description "拒绝这次调用，模型会收到拒绝原因")))))
+          :agent (getf request :agent)
+          :signal (getf request :signal))))
+
+(defun approval-answer-outcome (answer)
+  "把界面的一份回答折成 approval 的封闭词表。
+
+界面取消给 NIL（QUESTIONS.LISP 的约定），所以 NIL 是 :CANCELLED 而不是拒绝；
+有回答但没选中「允许一次」就是 :REJECTED。"
+  (cond
+    ((null answer) :cancelled)
+    ((some (lambda (row)
+             (find "允许一次" (getf row :selected) :test #'string=))
+           (coerce (getf answer :answers) 'list))
+     :allowed-once)
+    (t :rejected)))
+
+(defun answer-approval-request (backend request next)
+  "一条 approval 请求进来时做什么：问界面，或交回 NEXT。
+
+界面自己抛错时也交回 NEXT —— 那会变成 :UNAVAILABLE（fail closed），比把错误逃出去
+打断整条工具调用链好。"
+  (let ((answerer chat:*user-question-answerer*))
+    (if (null answerer)
+        (funcall next request)
+        (handler-case
+            (approval-answer-outcome
+             (funcall answerer
+                      (approval-question request)
+                      (session-of-agent backend (getf request :agent))
+                      :abort-p (let ((signal (getf request :signal)))
+                                 (and signal
+                                      (lambda ()
+                                        (eikonal.harness.util.timeout:abort-signal-aborted-p
+                                         signal))))))
+          (error () (funcall next request))))))
+
+(defun register-approval-answerer (backend ctx)
+  "在树的上下文 CTX 上挂 approval answerer，返回它的 disposer（挂不上就给 NIL）。"
+  (let ((event (find-symbol "APPROVAL/REQUEST" +approval-package+)))
+    (unless event
+      (return-from register-approval-answerer nil))
+    (cordis:context-on
+     ctx event
+     (lambda (request next)
+       (answer-approval-request backend request next)))))
+

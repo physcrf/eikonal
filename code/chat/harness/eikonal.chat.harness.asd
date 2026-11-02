@@ -49,4 +49,5 @@
                (:file "harness-delegation")
                (:file "harness-workflow")
                (:file "harness-surface")
+               (:file "harness-interaction")
                (:file "harness")))
