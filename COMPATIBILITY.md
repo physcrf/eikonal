@@ -3,8 +3,9 @@
 > 2026-11-01。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
 > 上一发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；当前版本 **0.2.1**
-> （运行时 API 11）。下表是 2026-11-01 按 `eikonal` 基线 `659acbb` + 0.2.1 修复
-> 实跑门禁验证的组合。
+> （运行时 API **12**，2026-11-02 EC1 起；v11 是 2026-11-01 的上一档）。下表是
+> 2026-11-01 按 `eikonal` 基线 `659acbb` + 0.2.1 修复实跑门禁验证的组合；
+> API 12 的边界检查见 `dev/audits/check-package-api-boundary.lisp`。
 >
 > 2026-11-02：按 [architecture.md §1.4](documentation/architecture.md) 的开发模型，
 > `eikonal.clim` 与 SDL2 绑定按 vendored 依赖处理：**不追上游合并**；下表里的
@@ -26,10 +27,12 @@ checkout。
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
-`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 是 **11**
-（0.2.0 处是 9）；清单要求：math/image/link/markdown/pdf **11**
-（它们用了 v11 的 `document-object-details` / `register-inline-resolver` /
-`register-platform-provider`），smex/eikon 5，latex/ebib 3。
+`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 是 **12**
+（0.2.0 处是 9，v11 是上一档）；**九个包的清单统一要求 12**（v12 之前
+math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
+窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；包侧
+`eikonal.base::` / `eikonal.editor.base::` 已清零，asd 也不再依赖
+`eikonal.base`。
 
 ## 门禁 scope
 
@@ -41,6 +44,17 @@ checkout。
 
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖
 `eikonal.harness` 伞；因此默认门禁不编译整个 harness。`--workspace` 才做全量集成。
+
+**API 升版（2026-11-02，EC1）**：运行时 API 升到 **12**。新增窗口/缓冲区原语
+（`editor-window`、`show-buffer`、`close-buffer`、`save-buffer`、
+`unique-buffer-name`、`split-window-in-frame`、`frame-editor-visible-p`、
+`set-editor-visible`、`frame-main-surface-pane`、
+`frame-main-surface-extra-panes`、`return-main-document-surface`、
+`open-main-document-surface`）与 `make-editor-frame`、`extended-command-history`、
+`run-hook-for-buffer`；C 类实现细节（frame 类名、`com-*`、原始槽访问器）不导出。
+九个包的清单与包内 `define-runtime-package` 都要求 12，包侧
+`eikonal.base::` / `eikonal.editor.base::` 归零，`eikonal.base` 不再是任何包的
+asd 直接依赖。v11 核心配 v12 包会被清单门禁拒绝（要求 12 > 支持 11）。
 
 **API 升版（2026-11-01）**：HEAD 的运行时 API 已升到 11；`math-formula-object` /
 `image-object` 不再是 core 导出，`:math-formula` / `:image` 由对应包注册，

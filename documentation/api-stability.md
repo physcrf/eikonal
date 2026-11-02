@@ -7,6 +7,23 @@
 >
 > 2026-11-01。`eikonal.api` 当前导出 439 个符号；对本地 9 个同级包 + 文档统计，
 > 约 155 个没有外部引用。没有按引用数盲删：其中很多是给插件的公共面。
+>
+> 2026-11-02（v12）。新增 15 个导出：12 个窗口/缓冲区原语
+> （`editor-window`、`show-buffer`、`close-buffer`、`save-buffer`、
+> `unique-buffer-name`、`split-window-in-frame`、`frame-editor-visible-p`、
+> `set-editor-visible`、`frame-main-surface-pane`、
+> `frame-main-surface-extra-panes`、`return-main-document-surface`、
+> `open-main-document-surface`），加 `make-editor-frame`、
+> `extended-command-history`、`run-hook-for-buffer`。**这一组归稳定面**：
+> pdf 包的生产代码就靠它开/切/存/关窗格，九个包的测试也真实用到，不是实验
+> 接口；包对它的需求早已存在，v12 只是把入口补到契约上。
+>
+> C 类符号仍然不导出（实现细节，不是契约）：frame 类名 `eikonal`、`com-*`
+> 命令符号、`*extended-command-history*`、原始槽访问器 `decorations`、
+> `tree-document-session-read-only-p`。包要用就走替代入口：`make-editor-frame`
+> 造 frame、命令名执行 `com-*`、`extended-command-history` 读历史副本、
+> `document-read-only-p` / `tree-document-read-only-p` 判只读、
+> `buffer-decorations` 读装饰。
 
 ## 1. 为什么不能“没用就删”
 
@@ -27,7 +44,10 @@
 - document 节点/位置/范围：`make-text-run`、`document-node-at`、
   `document-position`、`document-range`、annotation 基础操作；
 - 主题与 face：`theme-face-ink`、`theme-face-text-style`、`define-theme`；
-- 平台查询（v10）：`platform-query`、`platform-command` 等。
+- 平台查询（v10）：`platform-query`、`platform-command` 等；
+- 窗口与缓冲区（v12）：`editor-window`、`show-buffer`、`close-buffer`、
+  `save-buffer`、`split-window-in-frame`、`make-editor-frame`；
+  打开/切换/存盘/关闭窗格的公共路径。
 
 ### 实验面（experimental）
 
@@ -47,7 +67,11 @@
 
 - `check-package-runtime`：遍历 `eikonal.api` 外部符号，要求每个都有函数/变量/类定义
   （`GLOBAL-TABLE` / `FUNDAMENTAL-TABLE` 命令表指称除外）。
-- `check-package-runtime` 另查 9 个同级包的 asd 依赖与 API 边界。
+- `check-package-runtime` 另查 math/image/markdown 三个内置包的 asd 依赖。
+- `check-package-api-boundary`（v12）：九个同级包的 `.lisp`/`.asd` 里
+  `eikonal.base::` / `eikonal.editor.base::` 必须为 0，asd 不许 `:depends-on`
+  这两个内部系统，v12 契约符号必须在 `eikonal.api` 外部且有定义；测试目录同样
+  算失败（不是 warning）。
 - 导出数量、无引用数量只作为**盘点数据**，不作为删除依据。
 
 ## 4. 迁移建议

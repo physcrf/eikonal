@@ -172,18 +172,17 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **v11**（v2 document/渲染器、v3 face/主题、
+- `eikonal.api` 是插件入口，运行时 API **v12**（v2 document/渲染器、v3 face/主题、
   v4 mode document 能力/session、v5 link 移出/缺包占位/包私有状态/M-x 窄面、
   v6 typeset 盒协议、v7 `VIEW` 改名、v8–v9 删旧渲染器与视图导出、
   v10 平台查询/命令调用/运行时写面、v11 kind 自注册 / `document-object-details` /
-  platform provider / inline resolver）。
+  platform provider / inline resolver、v12 窗口/缓冲区原语 / `make-editor-frame` /
+  `extended-command-history` / `run-hook-for-buffer`）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  清单 API 版本：markdown/math/image/link/pdf 11，smex/eikon 5，latex/ebib 3。
-  markdown/smex 依赖 `eikonal.api` + `eikonal.rich-text`，math/image/link 依赖
-  `eikonal.api` + `eikonal.clim`。**包侧仍有 37 处 `eikonal.editor.base::` /
-  `eikonal.base::` 引用（pdf 生产 6 处；eikon/smex/markdown/link/ebib 测试 31 处），
-  另 link/eikon/ebib/latex 的 asd 直接依赖 `eikonal.base`；是待收口的 API 缺口，
-  见 [EC1](tasks/EC1-package-api-boundary.md)。**
+  九个包的清单与包内 `define-runtime-package` 统一要求 API 12。
+  **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1](tasks/EC1-package-api-boundary.md)，
+  37 处 → 0）；link/eikon/ebib/latex 的 asd 也不再依赖 `eikonal.base`；
+  门禁是 `dev/audits/check-package-api-boundary.lisp`（测试目录同样算失败）。**
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
@@ -199,8 +198,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - 包系统当前**明确只做本地目录归档**；HTTP 归档、签名、tar 包与 `package-vc`
   不在当前范围。
 - 本地范围内已补齐：可标记包菜单、依赖冲突回溯、启动自动加载、包锁文件；还缺索引
-  增量与 autoload 生成（索引增量是 [EC1](tasks/EC1-package-api-boundary.md) 的可选包；
-  autoload 生成不在其范围，另立提案）。
+  增量与 autoload 生成，**两者都不在本次（EC1）范围**：索引增量的触发条件是归档
+  ≥ 20 个包或刷新 > 50ms；autoload 生成要改加载模型，另立提案。
 - 卸载会摘运行时注册与安装目录；钩子只摘包新加的回调，清单里声明的命令会从所有
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户
