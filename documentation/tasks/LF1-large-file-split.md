@@ -707,3 +707,22 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-packages` 53/0。
 - 同一 commit 删掉 allowlist 的 `packages.lisp 780 79` 条目；allowlist 现在 17 条，
   `make size` 绿。
+
+### 13.21 Phase 5 加固：allowlist 只减不增（2026-11-02）
+
+`tools/check-file-size.py` 现在默认对比 `HEAD` 的 allowlist：
+
+- 已有条目的 `max-lines` / `max-defs` 上调 → 失败；
+- 新增 allowlist 条目 → 失败（只能删条目或下调既有条目）；
+- 删条目、下调 → 通过；
+- `--no-base` 跳过对比，`--base REV` 指定基准。
+
+负向测试：
+
+- 把 `document-surface.lisp` 的 `1731 119` 改成 `1800 119` → 退出码 1，
+  报「max-lines 1800 > HEAD 的 1731（上限只能下调）」；
+- 追加假条目 `code/zz-not-real.lisp 1 1` → 退出码 1，报「新增 allowlist 条目」；
+- 恢复后 `make size` 绿（209 个文件，17 条 allowlist）。
+
+门禁接线仍未做：当前 GUI/document WIP 仍在增长，等 Phase 2/3 落地后再把
+`size` 加进 `check` / `dev/check-all.sh`。
