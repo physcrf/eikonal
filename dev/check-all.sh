@@ -61,6 +61,7 @@ done
 
 echo "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
+python3 "$eikonal/tools/check-doc-facts.py"
 
 echo "=== 2/2 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_PACKAGES=0 EIKONAL_PACKAGE_AUTO_LOAD=none \

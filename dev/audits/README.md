@@ -5,7 +5,7 @@
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
 > `*.log` 是本地运行产物，已 gitignore。`check-formula-*` / `check-image-object` /
 > `check-markdown*` / `check-math-*` 已迁到各自包仓库，核心副本已删除；
-> `check-font-metrics` / `check-glyph-dump` 只打印度量、没有断言，已从 `--full` 移出，只手动跑。
+> `check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 
 ## 怎么跑
 
@@ -17,7 +17,7 @@ sbcl --non-interactive --load check-document-model.lisp
 门禁：
 
 ```sh
-../../dev/check-all.sh --full       # 跑核心审计（除 3 个跨仓审计、2 个人工诊断）
+../../dev/check-all.sh --full       # 跑核心审计（除 3 个跨仓审计）
 ```
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
