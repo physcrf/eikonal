@@ -660,7 +660,7 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
 (defun shutdown-chat ()
   "编辑器退出前收尾：**先把会话落盘**，再让每个会话的后端关掉（CHAT-BACKEND-CLOSE，默认
 什么都不做），最后让每个已登记的后端整个收尾（CHAT-BACKEND-SHUTDOWN）。dsh 后端在这里
-拆掉它装过的树、删掉临时文件（见 code/chat/harness/harness.lisp）。
+拆掉它装过的树、删掉临时文件（见 code/chat/harness/harness-status.lisp 的 CHAT-BACKEND-SHUTDOWN）。
 
 落盘放在最前面是故意的：还在跑的回合**以 `:running` 落盘**，下次启动才认得出「上次被
 打断了」、补上那条说明；放到后面的话，后端收尾一出错就可能漏掉这一写。
