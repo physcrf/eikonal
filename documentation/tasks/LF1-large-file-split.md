@@ -289,13 +289,13 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 | Phase 0 基线 | 部分 | — | 目标文件未动；GUI WIP 仍在工作树，全量门禁等 WIP 落地 |
 | Phase 1 harness | 完成 | `18383ea..3415db7` | 12 个 section 文件，最大 402 行；每次提取后 load + `check-chat-harness` 65/0 |
 | Phase 2 document-surface | 阻塞 | — | `document-surface.lisp` 仍有活跃 WIP，按原则 7 不动 |
-| Phase 3 help/gui/chat | 阻塞 | — | 等 Phase 2 稳定 |
+| Phase 3 help/gui/chat | 部分 | `99a03e4` | 模型层 `code/chat/chat.lisp` 已拆（6 个新文件）；help/gui/GUI chat 仍等 Phase 2 |
 | Phase 4 file-io/windows | 部分 | `49679b7` | file-io 完成（6 个文件）；windows 仍待做，且 `eikonal.editor.asd` 有 WIP |
 | Phase 5 ratchet | 待做 | — | |
 
-**执行顺序调整（2026-11-02）**：Phase 2/3 的目标文件都有别的窗口的未提交 WIP，按
-§2 原则 7 不能动；`file-io.lisp` 与 GUI WIP 完全不相交，于是先把 Phase 4 的 file-io
-做了，windows 留到 `eikonal.editor.asd` 干净之后。
+**执行顺序调整（2026-11-02）**：Phase 2 与 Phase 3 的 GUI 目标文件都有别的窗口的
+未提交 WIP，按 §2 原则 7 不能动；先做了三块不相交的：Phase 4 的 file-io、Phase 3.4
+的模型层 `code/chat/chat.lisp`。help/gui/GUI chat 与 windows 仍等 WIP 落地。
 
 ### 13.1 Phase 1 结果（2026-11-02）
 
@@ -357,3 +357,30 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
   `+PNG-SIGNATURE+` 的 `DEFCONSTANT-UNEQL`（并发窗口重编译缓存所致，与拆分无关），
   重跑即绿。
 - 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里，红绿不能归因。
+
+### 13.3 Phase 3.4 结果：模型层 chat（2026-11-02）
+
+`code/chat/chat.lisp`（1,162 行 / 76 个定义）拆成 7 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `chat.lisp` | 34 | 0 | 文件头与跨文件 `declaim`（必须先编译） |
+| `message.lisp` | 122 | 5 | 消息结构、构造、打印/describe |
+| `session.lisp` | 339 | 22 | 会话类、消息序列、实时槽、活动/等人记号 |
+| `session-registry.lisp` | 105 | 10 | 会话登记表与锚点继承 |
+| `backend.lisp` | 222 | 23 | 后端协议、登记表、自带假后端 |
+| `editor-bridge.lisp` | 98 | 8 | 编辑器桥的查询/写入口 |
+| `turn.lisp` | 269 | 8 | 回合开始/收尾/中止/发送/打断、问人钩子 |
+
+比 §6.4 的三文件多：`session` + 后端协议 + 回合加起来 53 个定义，按原则 6 继续
+按职责切开，新文件都不超过 23 个定义。
+
+验证：
+
+- 逐字节核对：7 个文件的区段恰好覆盖原 1–1,162 行、无重叠，76 个顶层定义一个不少。
+- `asdf:load-system "eikonal.chat"` 成功。
+- `check-chat-store` 51/0、`check-chat-history` 43/0、`check-chat-fold` 62/0、
+  `check-chat` 72/0、`check-chat-send` 5/0、`check-chat-questions` 47/0。
+- 同一 asd 上另一个窗口的 `eikonal.fold` depends-on 改动没有进这个 commit；拆分提交
+  本身只加 components，仍按 HEAD 的 `fold.lisp` 构建。
+- 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
