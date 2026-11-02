@@ -122,6 +122,26 @@
              (check "同一节点 x 随 offset 递增、y 不变"
                     (and x0 x1 (< x0 x1) (= y0 y1))
                     (format nil "x0=~a x1=~a y0=~a y1=~a" x0 x1 y0 y1))))
+         ;; 行尾空格：断行时它被裁掉（行宽不算它），但光标必须往右走一格。
+         ;; 少了这一条，行尾敲空格光标不动、要等下一个字才「跳」过去（用户 2026-11-02 报）。
+         (flet ((end-x (text)
+                  (let* ((document (eikonal.document:make-text-document text))
+                         (typeset (eikonal.typesetting:typeset-document
+                                   document
+                                   (eikonal.editor.base::document-surface-typeset-metrics
+                                    pane)
+                                   :width 380)))
+                    (nth-value 0
+                               (eikonal.typesetting:layout-caret
+                                typeset
+                                (eikonal.document:make-document-position
+                                 0 (length text)))))))
+           (check "行尾空格之后光标往右走一格"
+                  (< (end-x "abc") (end-x "abc "))
+                  (format nil "x: ~a -> ~a" (end-x "abc") (end-x "abc ")))
+           (check "行尾两个空格就多走两格"
+                  (< (end-x "abc ") (end-x "abc  "))
+                  (format nil "x: ~a -> ~a" (end-x "abc ") (end-x "abc  "))))
          ;; 滚动只改 origin，不重排。
          (eikonal.editor.base:document-surface-scroll-to pane 40)
          (check "滚动后 layout 对象不变"

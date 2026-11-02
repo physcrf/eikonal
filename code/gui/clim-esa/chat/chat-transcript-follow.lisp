@@ -77,6 +77,7 @@
 **绑定只能有一处**：投影出来的节点把这些都烤进属性里（见 %MESSAGE-NODE-KEY），
 两个入口（主面板、聊天 document 窗口）各绑一份迟早会漂。PANE 给了就按它的宽度截摘要。"
   (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p)
+        (eikonal.chat:*group-expanded-p* #'chat-group-expanded-p)
         (eikonal.chat:*meta-ink* (chat-meta-ink))
         (eikonal.chat:*process-summary-fitter*
           (and pane

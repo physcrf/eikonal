@@ -64,6 +64,8 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                    (incf gap)))))
     (make-line-box
    :boxes (line-box-boxes line)
+   ;; 行尾那串被裁掉的空白也要带过来：光标落在里面时要靠它算 x（见 LAYOUT-CARET）。
+   :trailing (line-box-trailing line)
    :width (line-box-width line)
    :height (line-box-height line)
    :ascent (line-box-ascent line)

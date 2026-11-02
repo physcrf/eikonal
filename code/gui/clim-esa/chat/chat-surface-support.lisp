@@ -68,14 +68,18 @@
         ;; 焦点进来时把光标放到**看得见的地方**：跟底时就是最后一条消息的末尾。
         ;; 光标记在文档开头 (0,0)、而视图滚在底部时，方向键怎么按都在屏幕外，
         ;; 看上去就是「光标不能移动」（用户 2026-11-02 报）。
-        (when (chat-transcript-surface-follow-p pane)
-          (let* ((session (document-surface-session pane))
-                 (document (and session (base:session-document session))))
-            (when document
-              (ignore-errors
-                (document-surface-set-caret
-                 pane (eikonal.document:document-end-position document))))))
-        (document-surface-ensure-caret-visible pane)
+        ;;
+        ;; **但光标已经看得见时别动它**：人刚把光标挪到上面某一行，去输入框打一句、
+        ;; 再按 M-↓ 回来，又给跳回末尾 —— 等于白挪（用户 2026-11-02 报）。
+        (unless (document-surface-caret-in-viewport-p pane)
+          (when (chat-transcript-surface-follow-p pane)
+            (let* ((session (document-surface-session pane))
+                   (document (and session (base:session-document session))))
+              (when document
+                (ignore-errors
+                  (document-surface-set-caret
+                   pane (eikonal.document:document-end-position document))))))
+          (document-surface-ensure-caret-visible pane))
         (eikonal.clim:redisplay-frame-panes frame :force-p t)
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
       t)))

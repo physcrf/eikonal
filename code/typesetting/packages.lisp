@@ -22,6 +22,7 @@
    #:rule #:rule-p #:make-rule #:rule-width #:rule-height #:rule-depth
    #:line-box #:line-box-p #:make-line-box #:line-box-boxes #:line-box-ascent
    #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last
+   #:line-box-trailing
    #:layout #:layout-p #:make-layout #:layout-lines
    #:paginate #:page #:page-p #:page-index #:page-start-line #:page-end-line
    #:page-y0 #:page-y1 #:layout-page-at-line #:layout-page-at-y #:layout-flows #:layout-index

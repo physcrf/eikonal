@@ -34,6 +34,27 @@
       (document-surface-scroll-to
        pane (+ (base:view-state-scroll state) delta)))))
 
+(defun document-surface-caret-in-viewport-p (pane)
+  "光标现在是不是就落在可视区里。"
+  (let* ((layout (document-surface-layout pane))
+         (caret (document-surface-caret pane))
+         (session (document-surface-session pane))
+         (state (and session (base:session-view-state session)))
+         (pane-height (ignore-errors
+                        (round (eikonal.clim:bounding-rectangle-height pane)))))
+    (when (and layout caret state pane-height (plusp pane-height))
+      (multiple-value-bind (x y ascent)
+          (document-surface-caret-pixels
+           pane layout
+           (eikonal.document:document-position-index caret)
+           (eikonal.document:document-position-offset caret))
+        (declare (ignore x))
+        (when y
+          (let ((top (+ y +document-surface-inset+
+                        (- (base:view-state-scroll state)))))
+            (and (>= top 0)
+                 (<= (+ top ascent) pane-height))))))))
+
 (defun document-surface-ensure-caret-visible (pane)
   "光标跑出可视区时滚动到它；返回新的滚动量。"
   (let* ((session (document-surface-session pane))

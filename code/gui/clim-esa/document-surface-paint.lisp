@@ -223,13 +223,28 @@ point 之后那个字上）。"
               (ignore-errors
                (funcall painter pane layout draw-y scroll pane-height))))
           (document-surface-draw-selection pane layout draw-y)
-          (let ((animated '()))
+          (let ((animated '())
+                ;; **局域重绘只画坏掉的那几行**：REPAINT-PANE-RECTS 已经把介质裁到那几块，
+                ;; 但裁剪只丢像素、不省 CPU —— 不在这里再收一道，一次方向键就会把整个可见
+                ;; 视口的所有盒重画一遍（实测 9~13ms/步，按着方向键就是一顿一顿的）。
+                (band *document-surface-clip-band*)
+                (clip-y0 scroll)
+                (clip-y1 (+ scroll pane-height)))
+            (when band
+              ;; 窗格 Y → 版面 Y：`pane-y = line-y + draw-y`，draw-y = INSET - SCROLL，
+              ;; 所以 `line-y = pane-y - INSET + SCROLL`。**符号别写反**：写成
+              ;; `(- band INSET SCROLL)` 会整整差 2×SCROLL，画的是别处的行 —— 擦掉的行
+              ;; 没人画回来，看上去就是「一按方向键文字被擦掉」。
+              (setf clip-y0 (max clip-y0 (- (+ (car band) scroll)
+                                            +document-surface-inset+))
+                    clip-y1 (min clip-y1 (- (+ (cdr band) scroll)
+                                            +document-surface-inset+))))
             (paint-typeset-layout
              layout pane
              :x +document-surface-inset+
              :y draw-y
-             :clip-y0 scroll
-             :clip-y1 (+ scroll pane-height)
+             :clip-y0 clip-y0
+             :clip-y1 clip-y1
              :object-sink
              (lambda (object x1 y1 x2 y2)
                (when (animated-inline-object-p object)

@@ -120,7 +120,7 @@ state (`CHAT-MESSAGE-EXPANDED-P`).")
 (defun message-node-expanded-p (message)
   (funcall *message-expanded-p* message))
 
-(defun message-node-children (message &key live)
+(defun message-node-children (message &key live (header t))
   "MESSAGE 的显示行：角色行、Markdown 各块（行内 run 化）、末尾空行。
 
 LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文退回纯文本。
@@ -142,9 +142,10 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
                     (chat-presentation-inline-time-p)
                     (message-node-time-label message))))
     (append
-     (when header-p
+     (when (and header-p header)
        (if process-p
-           (chat-process-header-nodes message :summary collapsed)
+           (chat-process-header-nodes message :summary collapsed
+                                             :collapsed collapsed)
            ;; 没有主题（纯文本档）时没有过程图标与「思考」这种标题，摘要仍要接在角色行
            ;; 后面 —— 折叠起来的那条**必须**留下正文第一行，否则只剩一个
            ;; 「Assistant (Reasoning)」，什么也看不出来。

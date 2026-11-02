@@ -67,9 +67,12 @@ variable."
 
 摊平投影把每条消息的显示行复制一份打上 :MESSAGE；不缓存的话每次刷新都给整篇
 新节点，document 里的旧节点无法复用，版面缓存也全 miss。")
-(defun message-flat-nodes (message index)
-  "MESSAGE 在摊平投影里的顶层节点；内容/下标没变时复用上次那批节点对象。"
-  (let ((key (list index
+(defun message-flat-nodes (message index &key (header t))
+  "MESSAGE 在摊平投影里的顶层节点；内容/下标没变时复用上次那批节点对象。
+
+HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用与它的结果合成一行时，结果的
+那一行不重复画（见 CHAT-SESSION-FLAT-NODES）。"
+  (let ((key (list index header
                    (chat-message-role message)
                    (chat-message-kind message)
                    (message-node-expanded-p message)
@@ -82,7 +85,7 @@ variable."
     (if (and cached (equal key (car cached)))
         (cdr cached)
         (let* ((first-p t)
-               (nodes (loop for node in (message-node-children message)
+               (nodes (loop for node in (message-node-children message :header header)
                             collect (let ((node (%stamp-flat-node
                                                 node index message first-p)))
                                       ;; 只有第一个**文字/对象**节点算消息开头；
@@ -94,6 +97,53 @@ variable."
                                       node))))
           (setf (gethash message *flat-node-list-cache*) (cons key nodes))
           nodes))))
+
+(defvar *group-expanded-p* (lambda (message) (declare (ignore message)) nil)
+  "过程串（相邻的思考/工具调用/工具结果并成的那一项）是不是展开的；键是串里**第一条**消息。
+
+默认收着：折叠起来就是一行总账。这一层不认识界面，由图形层绑成
+`CHAT-GROUP-EXPANDED-P`（键同样是那第一条消息，串往后长时第一条稳定）。")
+
+(defun chat-group-duration (messages)
+  "一串过程内容总共花了多少秒；算不出来给 NIL。
+
+优先把每条消息自己记的 :DURATION 加起来（后端逐步报的）；没有就退回首尾时间戳的差
+（只有整秒精度）。"
+  (let* ((messages (remove-if #'chat-message-blank-p messages))
+         (durations (remove nil (mapcar #'chat-message-duration messages))))
+    (cond
+      ;; 后端逐步报的耗时加起来最准；只有个别步骤报了也照样加（空的跳过）。
+      (durations (reduce #'+ durations))
+      (t
+       (let ((first (chat-message-timestamp (first messages)))
+             (last (chat-message-timestamp (car (last messages)))))
+         (when (and first last (> last first))
+           (- last first)))))))
+
+(defun chat-group-summary-node (messages index)
+  "过程串折叠之后那一行：图标 + 一句总账（次数 + 用时）。
+
+返回节点列表；`%STAMP-FLAT-NODE` 会给它们打上 :MESSAGE / :GROUP，于是 Tab 能认出
+「光标在过程串上」并翻这一串（见 CHAT-SURFACE-TOGGLE-FOLD）。"
+  (let* ((duration (chat-group-duration messages))
+         ;; 空消息既不算条数也不进摘要（它们本来就不占行）。
+         (label (chat-process-group-summary
+                 (remove-if #'chat-message-blank-p messages)))
+         (text (format nil " ~a~@[ · 用时 ~a 秒~]"
+                       label
+                       (and duration (chat-format-seconds duration)))))
+    (list (eikonal.document:make-inline-object (make-chat-icon :sparkle :ink *meta-ink*))
+          (eikonal.document:make-text-run
+           text
+           :attributes (append '(:group t :bold t)
+                               (when *meta-ink* (list :ink *meta-ink*))))
+          (eikonal.document:make-line-break)
+          (eikonal.document:make-line-break))))
+
+(defun chat-format-seconds (seconds)
+  (if (< seconds 10)
+      (format nil "~,1f" seconds)
+      (format nil "~d" (round seconds))))
 
 (defun chat-session-flat-nodes (session)
   "把会话摊平成**顶层**节点序列（T8c-2 第①步）。
@@ -107,12 +157,50 @@ variable."
 
 未变的消息复用 `MESSAGE-FLAT-NODES` 缓存里的节点对象，主 surface 才能在刷新时
 用 EQ 比对出「只变了尾部」，做增量替换。"
-  (let ((nodes '()))
-    (loop for message in (chat-session-messages session)
-          for index from 0
-          do (dolist (node (message-flat-nodes message index))
-               (push node nodes)))
+  (let ((nodes '())
+        (index 0)
+        (running (eq (chat-session-state session) :running)))
+    (dolist (item (chat-transcript-items (chat-session-messages session)
+                                         :running running))
+      (cond
+        ;; 相邻的思考/工具调用/工具结果并成**一项**：折叠时只画一行总账（次数 + 用时），
+        ;; 展开才一条条列出来。以前一条一行，空思考与空 bash 也各占一行，过程一长就刷屏
+        ;; （用户 2026-11-02 报「很多空的思考和 bash」）。
+        ((consp item)
+         (if (funcall *group-expanded-p* (first item))
+             (dolist (message item)
+               (unless (chat-message-blank-p message)
+                 (dolist (node (message-flat-nodes message index))
+                   (push node nodes)))
+               (incf index))
+             (progn
+               (dolist (node (chat-group-summary-node item index))
+                 (push (%stamp-group-node node index (first item)) nodes))
+               (incf index (length item)))))
+        (t
+         (unless (chat-message-blank-p item)
+           (dolist (node (message-flat-nodes item index))
+             (push node nodes)))
+         (incf index))))
     (nreverse nodes)))
+
+(defun chat-message-blank-p (message)
+  "这条过程消息有没有内容（正文去掉空白之后是空的）。
+空思考 / 空 bash 结果不该占一行 —— 用户 2026-11-02 报「很多空的思考和 bash」。"
+  (let ((text (chat-message-text message)))
+    (or (null text)
+        (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) text))))))
+
+(defun %stamp-group-node (node index message)
+  "给过程串那一行打上与「第一条消息」相同的归属（:GROUP 已经在文本 run 的属性里）。"
+  (%stamp-flat-node node index message
+                    (eq (eikonal.document:node-kind node) :text)))
+
+(defun tool-result-of (call result)
+  "RESULT 是不是 CALL（一条工具调用）的结果：紧随其后、同一条工具。"
+  (and (eq (chat-message-kind call) :tool-call)
+       (eq (chat-message-kind result) :tool-result)
+       (equal (chat-message-tool-name call) (chat-message-tool-name result))))
 
 (defun chat-flat-node-message (node)
   "摊平投影里 NODE 属于哪条消息（下标），不属于任何消息给 NIL。"

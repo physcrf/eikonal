@@ -162,8 +162,9 @@
   "滚轮滚动：每格三行左右。"
   (let* ((frame (eikonal.clim:pane-frame pane))
          (button (eikonal.clim:pointer-event-button event))
-         (delta (cond ((= button eikonal.clim:+pointer-wheel-up+) 45)
-                      ((= button eikonal.clim:+pointer-wheel-down+) -45)
+         (delta (cond ;; 滚轮上滚 = 看更早的内容 = 滚动量变小；下滚相反。
+                      ((= button eikonal.clim:+pointer-wheel-up+) -45)
+                      ((= button eikonal.clim:+pointer-wheel-down+) 45)
                       (t 0))))
     (when (/= delta 0)
       (document-window-scroll frame delta))

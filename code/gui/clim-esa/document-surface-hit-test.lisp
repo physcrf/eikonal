@@ -250,21 +250,39 @@
     (when (and layout caret)
       (let ((index (eikonal.document:document-position-index caret))
             (offset (eikonal.document:document-position-offset caret)))
-        (multiple-value-bind (x y ascent descent)
+        (multiple-value-bind (x y)
             (eikonal.typesetting:layout-caret
              layout (eikonal.document:make-document-position index offset))
           (when y
-            (let* ((target-y (ecase direction
-                               (:down (+ y ascent descent))
-                               (:up (1- y))))
-                   (line (eikonal.typesetting:layout-line-at-y layout target-y)))
-              (when line
-                ;; 目标行比当前行短：把 X 夹到那一行的宽度里，别因为越界就原地不动。
-                (let* ((width (eikonal.typesetting:box-width line))
-                       (x (min x (max 0 (1- width)))))
-                  (multiple-value-bind (new-index new-offset)
-                      (eikonal.typesetting:layout-position-at layout x target-y)
-                    (and new-index (values new-index new-offset))))))))))))
+            ;; **按「行」走，不按像素凑**：光标格的 ascent/descent 未必等于行高（折叠行里
+            ;; 图标、标题、摘要的盒子高度各不相同），拿它去加会落在本行内部 —— 方向键就
+            ;; 变成在本行里横着跳（用户 2026-11-02 报「在折叠行按上下不是到上下行，而是
+            ;; 在行内跳转」）。行与行之间还可能有空行留下的缝，所以直接取**相邻的行盒**，
+            ;; 不用 `LAYOUT-LINE-AT-Y` 去猜。
+            (let* ((lines (eikonal.typesetting:layout-lines layout))
+                   (count (length lines))
+                   (here (loop for i below count
+                               when (= (eikonal.typesetting:line-box-y (aref lines i)) y)
+                                 return i)))
+              (if (null here)
+                  ;; 光标 y 对不上任何一行（版面和位置对不上）：交给调用方退回按节点走。
+                  nil
+                  (let ((target (ecase direction
+                                  (:up (and (plusp here) (aref lines (1- here))))
+                                  (:down (and (< (1+ here) count)
+                                              (aref lines (1+ here)))))))
+                    (if (null target)
+                        ;; 已经在第一行 / 最后一行：**原地不动**（退回去按节点跳会横着
+                        ;; 跳到同一行的下一个 run 上）。
+                        (values index offset)
+                        (let* ((target-y (+ (eikonal.typesetting:line-box-y target)
+                                            (/ (eikonal.typesetting:box-height target) 2)))
+                               ;; 目标行比当前行短：把 X 夹到那一行的宽度里。
+                               (x (min x (max 0 (1- (eikonal.typesetting:box-width
+                                                     target))))))
+                          (multiple-value-bind (new-index new-offset)
+                              (eikonal.typesetting:layout-position-at layout x target-y)
+                            (and new-index (values new-index new-offset))))))))))))))
 
 (defun document-surface-caret-rect (pane)
   "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。
@@ -380,10 +398,15 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                     (reduce #'eikonal.clim:region-union rects) 1)))
     (when region
       (flet ((draw ()
+               (let ((*document-surface-clip-band*
+                       (multiple-value-bind (x1 y1 x2 y2)
+                           (eikonal.clim:bounding-rectangle* region)
+                         (declare (ignore x1 x2))
+                         (cons y1 y2))))
                (eikonal.clim:with-output-buffered (pane)
                  (%repaint-erase-region
                   pane (eikonal.clim:sheet-medium pane) region)
-                 (funcall display-function (eikonal.clim:pane-frame pane) pane))))
+                 (funcall display-function (eikonal.clim:pane-frame pane) pane)))))
         (if (eikonal.clim:output-recording-stream-p pane)
             (eikonal.clim:with-output-recording-options
                 (pane :record nil :draw t)

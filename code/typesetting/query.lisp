@@ -94,6 +94,29 @@ LINE-BREAK 节点和篇末（下标 = 节点数）不在任何盒里，光标兜
 给按节点找光标格/盒的调用方用：不必每次重画都从头扫 LAYOUT-LINES。"
   (%line-range-for-node layout node-index))
 
+(defun %trailing-caret-x (line node-index offset)
+  "光标落在**被裁掉的行尾空白**里时回答 (values X T)，否则 (values NIL NIL)。
+
+X 从行尾（`BOX-WIDTH`）算起，逐盒往右加；落在某个空白盒里就按它的 offsets 算偏移。"
+  (let ((cursor-x (box-width line)))
+    (dolist (box (line-box-trailing line))
+      (when (and (text-box-p box)
+                 (= (text-box-node-index box) node-index)
+                 (<= (text-box-start box) offset)
+                 (<= offset (text-box-end box)))
+        (let* ((relative (- offset (text-box-start box)))
+               (offsets (text-box-offsets box)))
+          (return-from %trailing-caret-x
+            (values (+ cursor-x
+                       (cond ((< relative (1- (length offsets)))
+                              (aref offsets relative))
+                             ((= relative (1- (length offsets)))
+                              (box-width box))
+                             (t 0.0)))
+                    t))))
+      (incf cursor-x (box-width box)))
+    (values nil nil)))
+
 (defun layout-caret (layout position)
   "节点位置 -> (values x y ascent descent)；找不到返回 NIL。
 
@@ -133,11 +156,17 @@ LINE-BREAK 节点和篇末（下标 = 节点数）不在任何盒里，光标兜
                      (incf cursor-x (box-width box)))))))
     ;; 兜底：LINE-BREAK 上的位置 / 文档末尾（下标 = 节点数）不在任何盒里。
     ;; 取**节点区间覆盖到它之前**的最后一行，光标放在那一行的行尾；二分，不全文扫。
+    ;;
+    ;; **行尾空白也要算宽度**：断行时行尾空白被裁掉（行宽不算它），可是在编辑器里
+    ;; 敲一个空格光标就该往右走一格 —— 少了这一步，行尾敲空格光标纹丝不动，要等
+    ;; 下一个字进来才「跳」过去（用户 2026-11-02 报）。
     (unless found-line
       (let ((line (%line-starting-at-or-before layout node-index)))
         (when line
-          (setf found-line line
-                found-x (box-width line)))))
+          (multiple-value-bind (x trailing-p)
+              (%trailing-caret-x line node-index offset)
+            (setf found-line line
+                  found-x (if trailing-p x (box-width line)))))))
     (when found-line
       (values found-x
               (line-box-y found-line)

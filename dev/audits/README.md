@@ -1,4 +1,4 @@
-> 2026-11-02。共 104 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 100 个核心审计，
+> 2026-11-02。共 105 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 100 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（105 个脚本；`--full` 跑 100 个）
+## 审计索引（106 个脚本；`--full` 跑 100 个）
 
 | 审计 | 覆盖 |
 | --- | --- |

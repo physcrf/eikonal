@@ -135,7 +135,8 @@
         ((minusp (box-node-index box)) 0)
         (t (box-node-index box))))
 
-(defun %line-box (boxes)
+(defun %line-box (boxes &optional trailing)
+  "把 BOXES 排成一行。TRAILING 是被裁掉的行尾空白盒（不占行宽，只给光标用）。"
   (let ((ascent 0.0)
         (descent 0.0)
         (width 0.0)
@@ -146,8 +147,15 @@
             descent (max descent (box-depth box))
             width (+ width (box-width box)))
       (incf x (box-width box)))
+    ;; **整行只有空白**（输入框里只敲了空格）：盒一个不剩，高度得从空白盒取 ——
+    ;; 否则这一行没有 ascent/descent，光标没有 y，画不出来。
+    (when (and (null boxes) trailing)
+      (dolist (box trailing)
+        (setf ascent (max ascent (box-height box))
+              descent (max descent (box-depth box)))))
     (make-line-box
      :boxes boxes
+     :trailing trailing
      :width width
      :height (+ ascent descent)
      :ascent ascent
@@ -163,10 +171,12 @@
               (text-box-string box))))
 
 (defun %trim-trailing-whitespace (boxes)
-  (let ((reversed (nreverse boxes)))
+  "去掉行尾空白；同时把被去掉的那些**按原顺序**回答成第二个值（给光标用）。"
+  (let ((reversed (nreverse boxes))
+        (trailing '()))
     (loop while (and reversed (%whitespace-box-p (first reversed)))
-          do (pop reversed))
-    (nreverse reversed)))
+          do (push (pop reversed) trailing))
+    (values (nreverse reversed) trailing)))
 
 (defun %wrap-boxes (boxes width metrics)
   "贪心断行；单个 text-box 超宽时按字符拆。行首/行尾空白不进盒。"
@@ -174,12 +184,17 @@
         (current '())
         (current-width 0.0))
     (labels ((flush ()
-               (let ((items (%trim-trailing-whitespace (nreverse current))))
-                 (when items
-                   (push (%line-box items) lines)))
+               (multiple-value-bind (items trailing)
+                   (%trim-trailing-whitespace (nreverse current))
+                 ;; 只剩行尾空白（整行就是空格）也要留一行：光标得有地方待。
+                 (when (or items trailing)
+                   (push (%line-box items trailing) lines)))
                (setf current '() current-width 0.0))
              (add (box)
-               (cond ((and (null current) (%whitespace-box-p box))
+               (cond ;; 行首空白只在**换行之后**丢掉（那个空格属于上一行的行尾）；
+                     ;; 段落的第一行要留着 —— 输入框里开头敲的空格得看得见、光标也得跟着走
+                     ;; （用户 2026-11-02 报「最开始就输入空格光标不动」）。
+                     ((and (null current) (%whitespace-box-p box) lines)
                       nil)
                      ((and (> (box-width box) width)
                            (not (text-box-p box)))
@@ -277,7 +292,9 @@
                        (multiple-value-bind (slack first last)
                            (%trimmed-slack boxes start end width)
                          (declare (ignore slack))
-                         (push (%line-box (subseq boxes first last)) lines))
+                         (push (%line-box (subseq boxes first last)
+                                          (subseq boxes last end))
+                               lines))
                        (setf index a)))
             (or lines (%wrap-boxes boxes width metrics)))))))
 

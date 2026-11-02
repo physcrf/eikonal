@@ -13,6 +13,13 @@
 ;;; mode 的 :OBJECT.EDIT 能力决定交给 INLINE-OBJECT-CLICK 还是只选中。
 (cl:in-package #:eikonal.editor.base)
 
+(defvar *document-surface-clip-band* nil
+  "局部重绘时坏掉的那一条带（窗格 Y 的 (TOP . BOTTOM)）；NIL = 不限制。
+
+REPAINT-PANE-RECTS 把它绑成重绘区域的纵向范围，DOCUMENT-SURFACE-DISPLAY 据此把
+`PAINT-TYPESET-LAYOUT` 的 CLIP-Y0/CLIP-Y1 收窄 —— 介质裁剪只丢像素，CPU 还是会把每个盒
+走一遍，收窄之后一次光标移动只画那几行（实测 9~13ms → 1ms 级）。")
+
 (defparameter +document-surface-inset+ 12
   "document surface 内容距离左/上边的留白（像素）。")
 

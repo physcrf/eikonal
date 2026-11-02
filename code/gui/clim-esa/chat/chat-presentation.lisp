@@ -402,9 +402,8 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
   (values +chat-icon-box+ +chat-icon-box+ 0))
 
 (defmethod draw-inline-object ((object eikonal.chat:chat-icon-object) stream x y ascent)
-  "在 (X, Y) 的基线上把图标画进 ASCENT 高的盒子里。"
-  (chat-draw-category-icon stream (eikonal.chat:chat-icon-category object)
-                           x (- y ascent)))
+  "在 (X, Y) 的基线上把图标画进 ASCENT 高的盒子里（淡色见 CHAT-DRAW-ICON-OBJECT）。"
+  (chat-draw-icon-object object stream x y ascent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 交互：代码卡 / 表格右上角的“复制”

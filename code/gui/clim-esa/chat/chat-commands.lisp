@@ -731,11 +731,38 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
              (index (eikonal.document:document-position-index caret))
              (node (and (< index (eikonal.document:document-node-count document))
                         (eikonal.document:document-node-at document index)))
+             (attributes (and node (eikonal.document:node-attributes node)))
+             (group-p (and attributes (getf attributes :group)))
              (target
                (cond ((typep node 'eikonal.chat:message-node)
                       (position (eikonal.chat:message-node-message node)
                                 (eikonal.chat:chat-session-messages chat-session)))
                      (t (chat-surface-message-at-caret pane)))))
+        ;; 光标在**过程串**那一行上：翻的是整串（键是串里第一条消息）。
+        (when (and group-p target)
+          (let ((key (nth target (eikonal.chat:chat-session-messages chat-session))))
+            (toggle-chat-group key)
+            (chat-transcript-surface-refresh frame)
+            ;; **展开 / 收起之后立刻整块直画一遍**：节点数一下子变了，靠输出记录的
+            ;; 「坏掉区域」重放修不好那一块（实测展开之后那几行留在屏幕上的是旧的、
+            ;; 空白的样子，光标扫过去才被局部重绘补上 —— 用户 2026-11-02 报）。
+            ;; `document-surface-repaint-rect` 是**直接画**的那条路（不走记录重放），
+            ;; 整块重画一遍就对了。
+            (let ((pane (chat-surface-pane frame)))
+              (when pane
+                (ignore-errors
+                 (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))))
+            (let* ((new-session (document-surface-session pane))
+                   (new-document (and new-session
+                                      (eikonal.base:session-document new-session))))
+              (when new-document
+                (let ((range (chat-surface-message-range new-document target)))
+                  (when range
+                    (document-surface-set-caret
+                     pane (eikonal.document:document-range-start range))
+                    (document-surface-ensure-caret-visible pane)))))
+            (eikonal.esclados.minibuffer:display-message "已切换过程折叠")
+            (return-from chat-surface-toggle-fold target)))
         (when target
           (toggle-chat-message (nth target
                                     (eikonal.chat:chat-session-messages chat-session)))

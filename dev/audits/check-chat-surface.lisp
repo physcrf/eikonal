@@ -21,6 +21,24 @@
 ;; 档，过程行没有图标/「思考」标题，摘要也换一条路拼（见 MESSAGE-NODE-CHILDREN）。
 (ignore-errors (eikonal.theme:load-theme :eikonal-chat-dsh))
 
+(defun chat-surface-snapshot (pane)
+  "PANE 那块像素的每一行（一个向量），用来和整块重画逐行比。"
+  (let* ((mirror (eikonal.clim:sheet-mirrored-ancestor pane))
+         (tr (eikonal.clim:sheet-delta-transformation pane mirror))
+         (arr (climi::pattern-array
+               (eikonal.clim.render:image-mirror-image mirror))))
+    (multiple-value-bind (x1 y1 x2 y2)
+        (eikonal.clim:bounding-rectangle*
+         (eikonal.clim:transform-region tr (eikonal.clim:sheet-region pane)))
+      (let ((rows '()))
+        (loop for y from (floor y1) below (ceiling y2)
+              do (let ((row (make-array (- (ceiling x2) (floor x1)))))
+                   (loop for x from (floor x1) below (ceiling x2)
+                         for k from 0
+                         do (setf (aref row k) (aref arr y x)))
+                   (push row rows)))
+        (coerce (nreverse rows) 'vector)))))
+
 (defun push-key (frame key-name &optional key-character)
   "把一次按键送进 FRAME 的命令循环（合成事件走端口，和真键盘同一条路）。"
   (eikonal.clim:distribute-event
@@ -326,10 +344,10 @@
            (let ((eikonal.clim:*application-frame* frame))
              (eikonal.editor.base::chat-transcript-buffer-focus frame)
              (sleep 0.2)
-             (check "焦点进对话区：光标落在文档末尾（跟底时看得见）"
-                    (and document
-                         (eql (funcall index pane)
-                              (eikonal.document:document-node-count document)))
+             ;; 进对话区之后光标**一定看得见**：看不见（比如还停在文档开头而视图在底部）
+             ;; 才挪到末尾；已经看得见就保持原处 —— 人刚把光标挪上去过（用户 2026-11-02 报）。
+             (check "焦点进对话区：光标一定看得见"
+                    (eikonal.editor.base::document-surface-caret-in-viewport-p pane)
                     (format nil "caret=~a nodes=~a" (funcall index pane)
                             (and document
                                  (eikonal.document:document-node-count document))))
@@ -483,6 +501,119 @@
                       (format nil "摘要长 ~s 宽 ~s / 可用 ~s"
                               (and text (length text)) width
                               (eikonal.editor.base::document-surface-wrap-width pane)))))
+    ;; 局部重绘 vs 整块重画：**滚动之后**上下移光标，两者必须逐像素一致。
+    ;; 收窄重绘区域（*DOCUMENT-SURFACE-CLIP-BAND*）那次把窗格 Y 换成版面 Y 时符号写反过
+    ;; （写成 -INSET-SCROLL），画的是别处的行、擦掉的行没人画回来 —— 一按方向键文字就
+    ;; 被擦掉。这条断言就是钉它的。
+    (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+           (chat-session (eikonal.editor.base::frame-chat-session frame)))
+      ;; 这个 bug 只在**滚动之后**才现形（错的是 2×SCROLL），先把对话撑长、滚到底。
+      (dotimes (i 24)
+        (eikonal.chat:chat-append-message chat-session :user "问一句")
+        (eikonal.chat:chat-append-message chat-session :assistant "答一句，稍微长一点点。"))
+      (eikonal.editor.base::chat-transcript-surface-refresh frame)
+      (sleep 0.3)
+      (eikonal.editor.base::document-surface-scroll pane 100000)
+      (sleep 0.4)
+      ;; 刷新会换一个新的 document-session，滚动量要**当下**从窗格上读。
+      (let ((scroll (eikonal.base:view-state-scroll
+                     (eikonal.base:session-view-state
+                      (eikonal.editor.base::document-surface-session pane)))))
+        (check "先把对话滚起来（不然下面那条是空的）"
+               (plusp scroll)
+               (format nil "scroll=~a 内容高=~a 上限=~a 消息数=~a"
+                       scroll
+                       (eikonal.editor.base:document-surface-content-height pane)
+                       (eikonal.editor.base::document-surface-scroll-limit pane)
+                       (length (eikonal.chat:chat-session-messages chat-session)))))
+      ;; 前面的复制测试把光标留在文档开头 —— 挪到末尾，才有得往上走。
+      (eikonal.editor.base:document-surface-set-caret
+       pane (eikonal.document:document-end-position
+             (eikonal.base:session-document
+              (eikonal.editor.base::document-surface-session pane))))
+      (let ((before (eikonal.editor.base::document-surface-caret pane)))
+        (dotimes (i 3)
+          (ignore-errors (eikonal.editor.base::document-surface-move-caret pane :up))
+          (sleep 0.2))
+        (check "滚动之后：↑ 真的把光标挪上去了"
+               (not (eikonal.document:position= before
+                       (eikonal.editor.base::document-surface-caret pane)))
+               (format nil "~a -> ~a" before
+                       (eikonal.editor.base::document-surface-caret pane))))
+      (let ((moved (chat-surface-snapshot pane)))
+        (eikonal.editor.base::document-surface-refresh pane)
+        (sleep 0.4)
+        (let* ((fresh (chat-surface-snapshot pane))
+               (diffs (loop for a across moved
+                            for b across fresh
+                            count (not (equalp a b)))))
+          ;; 折叠行上按上下：要换到**上下行**，不能在同一行里横着跳。
+          ;; 以前按「光标格的 ascent/descent」凑目标 Y，折叠行里图标/标题/摘要高度不一，
+          ;; 算出来的 Y 还在本行内部，于是方向键在本行里横着挪（用户 2026-11-02 报）。
+          (flet ((caret-y ()
+                   (multiple-value-bind (x y)
+                       (eikonal.typesetting:layout-caret
+                        (eikonal.editor.base::document-surface-layout pane)
+                        (eikonal.editor.base::document-surface-caret pane))
+                     (declare (ignore x))
+                     y)))
+            (let ((y0 (caret-y)))
+              (ignore-errors
+               (eikonal.editor.base::document-surface-move-caret pane :up))
+              (let ((y1 (caret-y)))
+                (ignore-errors
+                 (eikonal.editor.base::document-surface-move-caret pane :up))
+                (let ((y2 (caret-y)))
+                  (check "折叠行上按 ↑ 换到上一行（不是行内横跳）"
+                         (and y0 y1 y2 (< y1 y0) (< y2 y1))
+                         (format nil "y: ~a -> ~a -> ~a" y0 y1 y2))))))
+          (check "滚动之后：局部重绘与整块重画逐像素一致"
+                 (zerop diffs)
+                 (format nil "不同的像素行 ~d（快照 ~d 行 / ~d 行）"
+                         diffs (length moved) (length fresh))))))
+    ;; 滚轮：上滚看更早的内容（滚动量变小），下滚相反。以前那个 handler 写成
+    ;; `(let ((button ...) (delta (cond ((= button ...) ...))))` —— LET 的初值里
+    ;; 还看不到 BUTTON，滚轮一进来就 unbound，整个不工作（用户 2026-11-02 报）。
+    (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+           (scroll-of (lambda ()
+                        (eikonal.base:view-state-scroll
+                         (eikonal.base:session-view-state
+                          (eikonal.editor.base::document-surface-session pane)))))
+           (wheel (lambda (button delta)
+                    (eikonal.clim:handle-event
+                     pane
+                     (make-instance 'eikonal.clim.extensions:pointer-scroll-event
+                                    :sheet pane :x 100 :y 200 :button button
+                                    :modifier-state 0 :delta-x 0 :delta-y delta)))))
+      (let ((before (funcall scroll-of)))
+        (funcall wheel eikonal.clim:+pointer-wheel-up+ -1.0)
+        (sleep 0.2)
+        (check "滚轮上滚：滚动量变小（看更早的内容）"
+               (< (funcall scroll-of) before)
+               (format nil "~a -> ~a" before (funcall scroll-of))))
+      (let ((before (funcall scroll-of)))
+        (funcall wheel eikonal.clim:+pointer-wheel-down+ 1.0)
+        (sleep 0.2)
+        (check "滚轮下滚：滚动量变大"
+               (> (funcall scroll-of) before)
+               (format nil "~a -> ~a" before (funcall scroll-of)))))
+    ;; 焦点在输入框 / 对话区之间来回：光标已经被挪到上面时，回来不该跳回末尾。
+    (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+           (caret-of (lambda () (eikonal.editor.base::document-surface-caret pane))))
+      (eikonal.editor.base:document-surface-set-caret
+       pane (eikonal.document:document-end-position
+             (eikonal.base:session-document
+              (eikonal.editor.base::document-surface-session pane))))
+      (dotimes (i 3)
+        (ignore-errors (eikonal.editor.base::document-surface-move-caret pane :up)))
+      (let ((moved (funcall caret-of)))
+        (eikonal.editor.base::chat-input-focus frame)
+        (sleep 0.3)
+        (eikonal.editor.base::chat-transcript-buffer-focus frame)
+        (sleep 0.4)
+        (check "切回对话区：光标留在原处（不跳回末尾）"
+               (eikonal.document:position= moved (funcall caret-of))
+               (format nil "~a -> ~a" moved (funcall caret-of)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

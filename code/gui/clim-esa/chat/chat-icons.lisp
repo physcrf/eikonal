@@ -203,6 +203,17 @@
                                       (+ y (* scale (aref points (+ i 3))))
                                       :line-thickness thickness))))
 
+(defun chat-draw-icon-object (object pane x y ascent)
+  "画一个过程行图标对象；折叠行整行是淡色，图标也跟着淡（INK 见 CHAT-ICON-OBJECT）。"
+  (let ((ink (eikonal.chat:chat-icon-ink object))
+        (draw (lambda (stream)
+                (chat-draw-category-icon stream
+                                         (eikonal.chat:chat-icon-category object)
+                                         x (- y ascent)))))
+    (if ink
+        (eikonal.clim:with-drawing-options (pane :ink ink) (funcall draw pane))
+        (funcall draw pane))))
+
 (defun chat-draw-category-icon (pane category x y)
   "把 CATEGORY 那一档的图标画进 PANE 上以 (X, Y) 为左上角、+CHAT-ICON-BOX+ 见方的方框。
 

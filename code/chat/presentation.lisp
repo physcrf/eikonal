@@ -110,11 +110,13 @@ NIL 全都不要。未知角色按「要」处理。"
 ;;; 依赖 CLIM，而排版器把图标当一个普通行内对象量尺寸/画。
 
 (defclass chat-icon-object ()
-  ((category :initarg :category :initform :sparkle :reader chat-icon-category))
+  ((category :initarg :category :initform :sparkle :reader chat-icon-category)
+   ;; 折叠行的图标跟标题一起转灰（NIL = 用正文色）；画法在 GUI 那一侧。
+   (ink :initarg :ink :initform nil :reader chat-icon-ink))
   (:documentation "过程行行首的图标对象；CATEGORY 见 CHAT-DRAW-CATEGORY-ICON。"))
 
-(defun make-chat-icon (category)
-  (make-instance 'chat-icon-object :category category))
+(defun make-chat-icon (category &key ink)
+  (make-instance 'chat-icon-object :category category :ink ink))
 
 (defun chat-process-category (message)
   "过程消息该用哪一档图标。"
@@ -183,11 +185,12 @@ NIL 全都不要。未知角色按「要」处理。"
                (concatenate 'string (subseq line 0 48) "…"))
               (t line))))))
 
-(defun chat-process-header-nodes (message &key (summary t))
+(defun chat-process-header-nodes (message &key (summary t) (collapsed nil))
   "过程行的显示节点：图标 + 标题（+ 耗时）+ 摘要（正文第一行，淡色）。
 
 SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开后正文就在下面，再重复一遍
-反而啰嗦（见 MESSAGE-NODE-CHILDREN）。
+反而啰嗦（见 MESSAGE-NODE-CHILDREN）。COLLAPSED 为真时整行（图标 + 标题 + 摘要）用
+`*META-INK*`：折叠行是次要信息，和回答同色会抢读。
 
 摘要单独一段、用 `*META-INK*`：它和标题不是一回事 —— 标题是「这是什么」（思考 / 工具名），
 摘要是「里面写了什么」，同色同粗会把两件事混成一句（用户 2026-11-02 要求照 dsh web：
@@ -197,10 +200,17 @@ SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开
          (duration (chat-message-duration message)))
     (append
      (list (eikonal.document:make-inline-object
-            (make-chat-icon (chat-process-category message)))
+            (make-chat-icon (chat-process-category message)
+                            :ink (and collapsed *meta-ink*)))
            (eikonal.document:make-text-run
-            (format nil " ~a~@[  ~,1fs~]" title duration)
-            :attributes '(:bold t)))
+            ;; 过程行不再带每一步的耗时（用户 2026-11-02 要求）：用时只在过程串那一行
+            ;; 报总数（见 CHAT-GROUP-SUMMARY-NODE）。
+            (format nil " ~a" title)
+            ;; 折叠起来那一行整行是**次要信息**（标题、图标、摘要一起灰）：读者扫过去的
+            ;; 是「这里有一段过程」，不该和回答一样抢眼。
+            :attributes (if (and collapsed *meta-ink*)
+                            (list :bold t :ink *meta-ink*)
+                            '(:bold t))))
      (when summary
        (list (eikonal.document:make-text-run
               (format nil " · ~a" summary)

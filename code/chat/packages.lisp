@@ -47,6 +47,7 @@
    ;; 过程行行首的图标对象（数据在 CHAT，画法在 GUI 的 chat-icons）。
    #:chat-icon-object
    #:chat-icon-category
+   #:chat-icon-ink
    #:make-chat-icon
    #:chat-process-category
    #:chat-process-title
@@ -131,6 +132,11 @@
    #:chat-message-process-p
    #:chat-transcript-items
    #:chat-process-group-summary
+   ;; 过程串：折叠时一行总账（次数 + 用时），展开才逐条列；空消息不占行。
+   #:*group-expanded-p*
+   #:chat-group-duration
+   #:chat-group-summary-node
+   #:chat-message-blank-p
    ;; 折叠行上那句**总结语句**（见 SUMMARY.LISP）：本地模型现生成、按消息缓存、后台串行跑；
    ;; 语言中立的这一层只登记提供方 / 回调、排队与缓存，真正的模型调用由界面那侧登记。
    #:chat-message-summary

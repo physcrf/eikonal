@@ -67,7 +67,11 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
   (descent 0 :type real)
   (y 0 :type real)
   (node-first 0 :type integer)
-  (node-last 0 :type integer))
+  (node-last 0 :type integer)
+  ;; **被裁掉的行尾空白**（%TRIM-TRAILING-WHITESPACE 丢掉的那些盒）：行宽不算它们，
+  ;; 但光标落在里面时必须往右走 —— 否则行尾敲空格光标不动，要等下一个字才「跳」过去
+  ;; （用户 2026-11-02 报「输入空格光标不动」）。只给 LAYOUT-CARET 用。
+  (trailing '() :type list))
 
 (defstruct (layout (:conc-name layout-))
   (cache-key nil)

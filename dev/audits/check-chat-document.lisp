@@ -182,6 +182,29 @@
                   (search "long body text" expanded-text))
              (format nil "折叠文本 ~s" folded-text)))))
 
+;;; 相邻的过程消息并成**一项**：折叠时只画一行总账（次数 + 用时），空消息不占行。
+(let ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :assistant "   " :kind :reasoning)
+  (eikonal.chat:chat-append-message session :assistant "先看看。" :kind :reasoning
+                                    :duration 1.5)
+  (eikonal.chat:chat-append-message session :assistant "{}" :kind :tool-call
+                                    :tool-name "bash" :duration 0.5)
+  (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
+                                    :tool-name "bash" :duration 2.0)
+  (let* ((document (eikonal.chat:chat-session-document session :flat t))
+         (text (with-output-to-string (out)
+                 (loop for index below (eikonal.document:document-node-count document)
+                       do (princ (eikonal.document:node-plain-text
+                                  (eikonal.document:document-node-at document index))
+                                 out)))))
+    (check "相邻过程消息并成一行总账（带总用时）"
+           (and (search "次工具调用" text) (search "用时 4.0 秒" text))
+           text)
+    (check "空思考不占行、也不算进条数"
+           (and (null (search "思考 ·" text))
+                (search "3 条消息" text))
+           text)))
+
 (check "空会话是零节点 document"
        (zerop (eikonal.document:document-node-count
                (eikonal.chat:chat-session-document
