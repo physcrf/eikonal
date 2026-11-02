@@ -151,8 +151,21 @@
 - `EIKONAL_CHAT_PROFILE=minimal`：单工具问答树，不会自动继续。
 - `EIKONAL_CHAT_PROFILE=standard`（默认）：文件、shell、搜索、技能、plan/goal、
   goal-round-driver；回合结束后可自动继续。
+- **迁移（AM1，2026-11-02）**：以前任何会话都看得见全部 27 个工具；现在默认
+  `editor-act` 下 12 个 `lisp-*`/写工具**不可见**（按名字调用得 `UNKNOWN_TOOL`）。
+  要在聊天里用 `lisp-describe` / `arglist` 等诊断，设 `EIKONAL_CHAT_MODE=runtime-read`
+  （只读档，不能改缓冲区）；要执行 `lisp-eval` / `compile` / `load-*`，设 `runtime-dev`
+  （写工具仍逐次审批）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`。
 - 凭据：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` > `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
+- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
+  时按档裁**平台工具面**（默认 `editor-act`；空/未设也是它；非法值报错）。
+  - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
+    `runtime-read` 18 个（11 + 7 个只读 `lisp-*`，**没有** `editor-edit`）；
+    `runtime-dev` 27 个（显式开启；`lisp-eval` / `lisp-load-*` / `lisp-compile` 仍逐次审批）。
+  - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
+    等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
+    `write` 仍在，写边界仍是沙箱与审批。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 
