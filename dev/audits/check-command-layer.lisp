@@ -236,7 +236,7 @@
 
 (defparameter *t7-write-whitelist*
   '(("code/gui/clim-esa/chat/chat-commands.lisp" . "T8 旧聊天窗格删除")
-    ("code/base/undo.lisp" . "后端内部回滚")
+    ("code/base/document-edits.lisp" . "原始编辑记录：四个原语上的 :around")
     ("code/base/document-adapter.lisp" . "buffer 后端实现")))
 
 (defun t7-whitelisted-p (path)
