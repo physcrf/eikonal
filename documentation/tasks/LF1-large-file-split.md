@@ -1,34 +1,52 @@
 # LF1：大文件拆分计划
 
-> 状态：planned；2026-11-02。范围：`code/` 下超过约 1500 行 / 40 个顶层定义的文件。
-> 目标不是“重写”，而是**行为不变地把一个文件拆成几个内聚文件**；每个提取单独提交、
-> 单独跑门禁。等当前 GUI WIP 落地后再开始。
+> 状态：planned；2026-11-02。**本期拆分 8 个主目标；ratchet 覆盖 `code/` 下全部
+> 15 个 > 800 行的文件。** 目标不是“重写”，而是**行为不变地把一个文件拆成几个内聚
+> 文件**；每个提取单独提交、单独跑门禁。等当前 GUI WIP 落地后再开始。
+>
+> 2026-11-02 按 review 修订：修 `help-commands` / `chat-lifecycle` 文件名冲突，ratchet
+> 覆盖全部 15 个 > 800 行文件，钉死定义数口径，冻结改成逐文件短冻结，拆开原
+> `harness-platform-tools` 的注册/部署混装。
 
 ## 0. 一句话
 
 先拆 [harness.lisp](../../code/chat/harness/harness.lisp)（纯后端，和 GUI WIP 冲突最小），
 再拆 [document-surface.lisp](../../code/gui/clim-esa/document-surface.lisp)，最后处理
-`help/gui/chat` 与 `file-io/windows`；拆完用文件大小 ratchet 防止再长回去。
+`help/gui/chat` 与 `file-io/windows`；其余 7 个 > 800 行的文件本期只封顶，下一批按
+churn 处理。拆完用文件大小 ratchet 防止再长回去。
 
 ## 1. 当前基线
 
 快照：2026-11-02，HEAD `403b6b3` + 当前工作树 WIP。行号会随 WIP 移动，拆分时以
 **section 标题和函数名**为准，不按死行号。
 
-| 文件 | 大小 | 行数 | 顶层定义 | 目标 |
-| --- | ---: | ---: | ---: | --- |
-| `code/chat/harness/harness.lisp` | 154 KB | 2,668 | 107 | < 1000 行 / < 30 |
-| `code/gui/clim-esa/document-surface.lisp` | 80 KB | 1,566 | 89 | < 1000 / < 30 |
-| `code/gui/clim-esa/chat/chat.lisp` | 74 KB | 1,224 | 65 | < 900 / < 25 |
-| `code/chat/chat.lisp` | 69 KB | 1,162 | 76 | < 900 / < 25 |
-| `code/gui/clim-esa/gui.lisp` | 69 KB | 1,093 | 33 | < 900 / < 25 |
-| `code/gui/clim-esa/help.lisp` | 65 KB | 1,386 | 75 | < 900 / < 25 |
-| `code/base/file-io.lisp` | 56 KB | — | — | 按读/写/原子/page 拆 |
-| `code/gui/clim-esa/windows.lisp` | 53 KB | — | — | 按布局/事件/持久化拆 |
+**定义数口径**：只数列 0 开始的
+`(defun|defmethod|defgeneric|defmacro|defclass|defstruct|define-*)`；不算
+`defvar/defparameter/defconstant`，也不算缩进的局部定义。朴素数 `^(def|define)` 会把
+变量和局部形式算进来（例如 harness 122、surface 117），不是本计划的口径。
 
-判断标准：> 1500 行或 > 40 个顶层定义 = 红；> 800 行或 > 25 个定义 = 黄。
-行数不是唯一指标，**churn × 耦合**才是：`document-surface` 正在被 WIP 改，风险最高；
-`harness` 最稳定，适合先拆。
+| 文件 | 行数 | 顶层定义 | 本批 | 目标/说明 |
+| --- | ---: | ---: | --- | --- |
+| `code/chat/harness/harness.lisp` | 2,668 | 107 | **主目标 1** | < 1000 / < 30 |
+| `code/gui/clim-esa/document-surface.lisp` | 1,566 | 112 | **主目标 2** | < 1000 / < 30 |
+| `code/gui/clim-esa/help.lisp` | 1,386 | 80 | **主目标 3** | < 900 / < 25 |
+| `code/gui/clim-esa/chat/chat.lisp` | 1,224 | 65 | **主目标 4** | < 900 / < 25 |
+| `code/chat/chat.lisp` | 1,162 | 76 | **主目标 5** | < 900 / < 25 |
+| `code/base/file-io.lisp` | 1,117 | 63 | **主目标 6** | 按读/写/原子/page 拆 |
+| `code/gui/clim-esa/gui.lisp` | 1,093 | 39 | **主目标 7** | < 900 / < 25 |
+| `code/gui/clim-esa/windows.lisp` | 902 | 32 | **主目标 8（黄区）** | 按布局/事件/持久化拆；时间紧可移到下期，ratchet 仍封顶 |
+| `code/gui/clim-esa/chat/chat-commands.lisp` | 1,159 | 30 | 封顶 | 下一批 |
+| `code/gui/clim-esa/chat/chat-input.lisp` | 1,004 | 42 | 封顶 | 红，下一批优先 |
+| `code/api/packages.lisp` | 985 | 0 | 封顶 | 导出表，只卡行数 |
+| `code/base/mode.lisp` | 943 | 86 | 封顶 | 红，下一批优先 |
+| `code/gui/clim-esa/document-editor.lisp` | 863 | 57 | 封顶 | 红，下一批 |
+| `code/base/document-session.lisp` | 819 | 52 | 封顶 | 红，下一批 |
+| `code/gui/clim-esa/isearch.lisp` | 813 | 31 | 封顶 | 黄 |
+
+判断标准：> 1500 行或 > 40 个定义 = 红；> 800 行或 > 25 个定义 = 黄。`file-io`
+（1,117 / 63）是红区，不是“顺手带上的”；`windows`（902 / 32）是黄区，按窗口几何
+耦合选入本期，时间紧可移到下期。行数不是唯一指标，**churn × 耦合**才是：
+`document-surface` 正在被 WIP 改，风险最高；`harness` 最稳定，适合先拆。
 
 ## 2. 原则
 
@@ -41,7 +59,8 @@
 5. **测试先行。** 提取前先跑一遍该文件的 targeted audits，记录基线；提取后跑同一组。
 6. **不制造新的 800 行文件。** 如果某个 section 拆出来仍 > 600 行，继续按子主题拆。
 7. **WIP 优先。** 目标文件有未提交改动时不动；等 WIP 提交、门禁绿后再开始。
-8. **一进一出。** 拆分期间这些文件冻结新功能；新代码只能进新文件。
+8. **逐文件短冻结。** 某个文件只在它自己的提取进行期间冻结；提取提交后立即解冻，
+   下一轮再冻。不要全局冻结 8 个文件 10–14 天——其中有 5 个正在活跃开发。
 
 ## 3. 前置条件（Phase 0）
 
@@ -52,8 +71,8 @@
   git switch -c refactor/large-files
   ./dev/check-all.sh --full > /tmp/gate-before.log
   ```
-- 建一个“冻结清单”：上面 8 个文件，拆分期间禁止新增顶层定义；确实要加，先写进
-  计划里的“新文件候选”。
+- 建一个“当前冻结文件”：只包含正在拆的那一个（最多两个强相关文件）；该文件提取
+  提交后立即解冻。其余主目标暂不冻结，等轮到它时再冻。
 
 ## 4. Phase 1：拆 `harness.lisp`（最优先）
 
@@ -67,12 +86,16 @@
 | `harness-surface.lisp` | 586–711 | eikonal surface prompt、`register-eikonal-surface`、模型显示名 | 4 |
 | `harness-interaction.lisp` | 712–867 | `ask_user_question` answerer、approval answerer | 5 |
 | `harness-editor-tools.lisp` | 868–945 | 编辑器桥的三个工具 | 6 |
-| `harness-platform-tools.lisp` | 946–1702 | 平台查询 → 工具/文本渲染；若 > 600 行再按 query/render 拆 | 7 |
-| `harness-live-poll.lisp` | 1703–2137 | 回合中轮询已落盘 transcript | 8 |
-| `harness-live-stream.lisp` | 2138–2361 | 流式 reasoning/text 实时槽 | 9 |
-| `harness-status.lisp` | 2362–末尾 | 消息耗时、AI 状态栏数据 | 10 |
+| `harness-platform-query.lisp` | 946–1117 | 平台查询的 op → 文本渲染（command/mode/buffer/selection/node/document/runtime） | 7 |
+| `harness-tool-registration.lisp` | 1118–1515 | `register-editor-tools` + `%install-editor-tools`（约 398 行；先整体搬，之后再按工具族拆） | 8 |
+| `harness-deployment.lisp` | 1516–1702 | deployment 持有/释放、context、resume/permission、backend open/close/interrupt | 9 |
+| `harness-live-poll.lisp` | 1703–2137 | 回合中轮询已落盘 transcript | 10 |
+| `harness-live-stream.lisp` | 2138–2361 | 流式 reasoning/text 实时槽 | 11 |
+| `harness-status.lisp` | 2362–末尾 | 消息耗时、AI 状态栏数据 | 12 |
 
-ASDF 里把 `(:file "harness")` 换成上述有序列表；`packages.lisp` 不动。
+ASDF 里把 `(:file "harness")` 换成上述有序列表；`packages.lisp` 不动。注意 946–1702
+不是一个大 section：946–1117 是纯渲染，1118–1515 是工具注册，1516 之后是 deployment
+与 backend 方法；按这三段拆，避免制造一个 757 行的新文件。
 
 **每步验证：**
 - `asdf:load-system "eikonal.chat.harness"`；
@@ -88,7 +111,7 @@ ASDF 里把 `(:file "harness")` 换成上述有序列表；`packages.lisp` 不�
 
 ## 5. Phase 2：拆 `document-surface.lisp`
 
-文件：`code/gui/clim-esa/document-surface.lisp`，1,566 行 / 89 个定义。按 section：
+文件：`code/gui/clim-esa/document-surface.lisp`，1,566 行 / 112 个定义。按 section：
 
 | 新文件 | 源范围（约） | 内容 | 顺序 |
 | --- | --- | --- | --- |
@@ -118,12 +141,13 @@ motion，所以 motion 在 commands 之前。
 
 ### 6.1 `help.lisp`（1,386 行）
 
-已有 `help-data.lisp`（纯数据）。继续拆：
+已有 `help-data.lisp`（纯数据）和 `help-commands.lisp`（C-h 命令族）；**不要再建同名
+`help-commands.lisp`**。继续拆：
 - `help-render.lisp`：chunks → buffer、标题/链接/装饰；
 - `help-topics.lisp`：describe-function/variable/key/mode 等 topic 渲染；
 - `help-document.lisp`：document view/frame、Tab/链接；
-- `help-commands.lisp`：C-h 命令表与用户入口。
-先移 `help-render`，再移 topics；`help-commands` 最后。
+- 剩余 C-h 用户入口：继续迁入**既有的** `help-commands.lisp`，不新建文件。
+先移 `help-render`，再移 topics；命令入口最后并入既有文件。
 
 ### 6.2 `gui.lisp`（1,093 行）
 
@@ -135,10 +159,12 @@ motion，所以 motion 在 commands 之前。
 
 ### 6.3 `code/gui/clim-esa/chat/chat.lisp`（1,224 行）
 
-GUI chat 目录已经有 `chat-commands`、`chat-input`、`chat-presentation` 等；主文件只留
-transcript 生命周期与刷新：
-- `chat-transcript.lisp`：构建/刷新/跟底；
-- `chat-lifecycle.lisp`：frame/会话切换/关闭；
+GUI chat 目录已经有 `chat-commands`、`chat-input`、`chat-presentation`、
+`chat-lifecycle`、`chat-transcript-render` 等；**不要新建 `chat-lifecycle.lisp`，也不要用
+容易和 `chat-transcript-render.lisp` 混淆的 `chat-transcript.lisp`**。主文件只留：
+- `chat-transcript-follow.lisp`：构建/刷新/跟底（与既有 render 文件分开）；
+- `chat-session-switch.lisp`：frame/会话切换；
+- 关闭/teardown 继续留在既有 `chat-lifecycle.lisp`；
 - `chat-hit-test.lisp`：消息/折叠/链接命中。
 
 ### 6.4 `code/chat/chat.lisp`（1,162 行）
@@ -158,14 +184,37 @@ transcript 生命周期与刷新：
 
 ## 8. Phase 5：大小 ratchet
 
-新增 `tools/check-file-size.py`：
+新增 `tools/check-file-size.py`，规则必须一次说清：
 
-- 维护 `allowlist`：当前 8 个文件各自的**上限**（初始为当前行数，之后只减不增）；
-- 文件超过上限、或有新文件 > 800 行 / > 25 个定义 → 失败；
-- 接进 `dev/check-all.sh`，和 `check-doc-facts.py` 并列；
-- 每次拆分后把上限下调，不允许多文件同时上调。
+1. **allowlist 覆盖 `code/` 下全部 15 个 > 800 行的文件**，不是只覆盖本期 8 个；
+2. 每项是 `(max-lines, max-defs)`；初始上限就是当前值，之后**只减不增**；
+3. 任何 `code/**.lisp` 不在 allowlist 且 > 800 行 / > 25 个定义 → 失败；
+4. 同一提交不允许多个 allowlist 项同时上调；`api/packages.lisp` 是导出表，
+   `max-defs` 固定 0，只卡行数；
+5. 定义数按 §1 的口径（列 0 的 `defun/defmethod/defgeneric/defmacro/defclass/
+   defstruct/define-*`），不按 `^(def|define)` 朴素计数。
 
-这样拆分不是一次性运动，而是“只减不增”的长期约束。
+初始 allowlist：
+
+| 文件 | max-lines | max-defs |
+| --- | ---: | ---: |
+| `code/chat/harness/harness.lisp` | 2,668 | 107 |
+| `code/gui/clim-esa/document-surface.lisp` | 1,566 | 112 |
+| `code/gui/clim-esa/help.lisp` | 1,386 | 80 |
+| `code/gui/clim-esa/chat/chat.lisp` | 1,224 | 65 |
+| `code/chat/chat.lisp` | 1,162 | 76 |
+| `code/gui/clim-esa/chat/chat-commands.lisp` | 1,159 | 30 |
+| `code/base/file-io.lisp` | 1,117 | 63 |
+| `code/gui/clim-esa/gui.lisp` | 1,093 | 39 |
+| `code/gui/clim-esa/chat/chat-input.lisp` | 1,004 | 42 |
+| `code/api/packages.lisp` | 985 | 0 |
+| `code/base/mode.lisp` | 943 | 86 |
+| `code/gui/clim-esa/windows.lisp` | 902 | 32 |
+| `code/gui/clim-esa/document-editor.lisp` | 863 | 57 |
+| `code/base/document-session.lisp` | 819 | 52 |
+| `code/gui/clim-esa/isearch.lisp` | 813 | 31 |
+
+这样本期没拆的 7 个文件也被封顶，不会“逃出 ratchet”；每次拆分后只下调对应项。
 
 ## 9. 验证矩阵
 
@@ -189,6 +238,7 @@ transcript 生命周期与刷新：
 | CLIM 编译期需要类元数据 | 保持 `:serial t`；必要时加 `eval-when`，但不改语义 |
 | 提取后行为漂移 | 只搬不改；targeted audits 对比；`git diff --color-moved` |
 | WIP 冲突 | 目标文件有未提交改动时暂停；不跨 WIP 拆 |
+| 长时间冻结拖住活跃文件 | 逐文件短冻结：只在该文件提取期间冻结，提交后立即解冻 |
 
 **回滚**：每个提取一个 commit；失败就 `git revert <sha>`，不要在一个 commit 里拆两个
 section。拆分分支不合并功能改动，回滚成本最低。
@@ -200,20 +250,20 @@ section。拆分分支不合并功能改动，回滚成本最低。
 | 阶段 | 估计 |
 | --- | --- |
 | Phase 0 基线/冻结 | 0.5 天 |
-| Phase 1 harness（10 个文件） | 3–4 天 |
+| Phase 1 harness（12 个文件） | 4–5 天 |
 | Phase 2 document-surface（9 个文件） | 2–3 天 |
 | Phase 3 help/gui/chat | 3–4 天 |
 | Phase 4 file-io/windows | 1–2 天 |
 | Phase 5 ratchet | 0.5 天 |
-| **合计** | **10–14 个工作日**（全职 + AI 约 5–7 天） |
+| **合计** | **11–15 个工作日**（全职 + AI 约 6–8 天） |
 
 顺序不能反：**harness 先做**（纯后端，和 GUI WIP 冲突最小），surface 等 WIP 落地，
 help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 
 ## 12. 完成定义
 
-- 8 个目标文件都 < 1000 行、< 30 个顶层定义（理想 < 800 / < 25）；
-- 没有新文件 > 800 行 / > 25 个定义；
+- 本期 8 个主目标都 < 1000 行、< 30 个顶层定义（理想 < 800 / < 25）；
+- 其余 7 个 allowlist 项不超过初始上限；没有新文件 > 800 行 / > 25 个定义；
 - `tools/check-file-size.py` 接进门禁，allowlist 只减不增；
 - `make check`、`./dev/check-all.sh --full`、`make packages`、`make workspace` 绿；
 - `git log` 每个提取一个 commit，diff 可看出是搬移；
