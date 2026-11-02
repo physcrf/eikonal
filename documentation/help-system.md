@@ -163,7 +163,8 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 
 * **数据**：`xref-definition` 复用 `help-symbol-source-info`（SBCL 的
   `sb-introspect:find-definition-source`；命令走 `command-source` 注册表），返回
-  `(VALUES 路径 偏移 行号)`。
+  `(VALUES 路径 偏移 行号)`。引用扫描与回跳栈的数据函数在 `xref-data.lisp`
+  （从 `help-data.lisp` 拆出，ratchet 25 定义上限）。
 * **行号换算**：SBCL 的偏移是 UTF-8 **字节**（不是字符），而且落点常在前一个顶层
   形式的末尾/注释块上。`help-line-at-character-offset` 按字节跳过空白与整行 `;` 注释，
   落到第一个代码字节再数换行——中文注释的文件才不会跳到 177 行。
