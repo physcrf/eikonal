@@ -60,7 +60,7 @@ image/math 系统。
 - face：`markdown-*` 由本包 `faces.lisp` 在加载时 `defface`，主题仍可覆盖
 - resolver：图片/公式/链接通过 `eikonal.document:register-inline-resolver` 注册；
   本包只产出语法 payload，不依赖 math/image/link 包
-- `:api-version`：11
+- `:api-version`：12
 
 聊天通过运行时 provider 使用本包：
 
