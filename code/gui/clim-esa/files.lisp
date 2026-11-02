@@ -435,7 +435,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                                                        :command-table global-table)
     (&key (buffer 'buffer :default (current-buffer)))
   "用户入口：把当前缓冲区存回它的文件（C-x C-s）。"
-  (com-save-buffer buffer))
+  (com-save-buffer :buffer buffer))
 
 (define-buffer-command (com-write-file global-table :name "Write file") ()
   "问一个路径把当前缓冲区存过去（另存为，C-x C-w）。"
@@ -449,7 +449,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                                                        :command-table global-table)
     (&key (buffer 'buffer :default (current-buffer)))
   "用户入口：把当前缓冲区另存为（C-x C-w）。"
-  (com-write-file buffer))
+  (com-write-file :buffer buffer))
 
 ;;; C-x C-f 找文件、C-x C-s 保存、C-x C-w 另存为（Emacs 的老键），C-M-O 打开对象
 ;;; （老规矩：目录与文件同一个入口）。C-x 那一族是**两个手势**，所以直接用 TBL:SET-KEY
