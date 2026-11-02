@@ -117,14 +117,19 @@ L0 内核     document · mode · command · transaction/undo · surface
 - xref（定义/引用跳转）、LSP、Info；`eikonal.api` 版本冻结；包作者文档与索引。
 - 判据：第三方包只读 `extending.md` 与 API 文档即可完成，不需要读核心源码。
 
-### P4 自举
+### P4 人机结对自修改（原「自举」）
 
-- `platform-dev`：agent 改平台自身 → **外部进程编译** → 只把 defun 级改动载入宿主 →
-  跑测试 → 失败回滚；结构/类改动一律走「重启 + 新 image」。
-- 快照用「子进程写临时文件 + 原子 rename + 锁」，保留上一代 image；ASDF 覆盖保护参照
-  sibyl 的做法（避免磁盘旧代码冲掉内存新定义）。
-- 判据：连续 N 次自改 0 次不可恢复；任意一次能回到上一代；有评测对比。
-- 依赖：P2 的受限写与评测先成立；不碰目标 image（那条线不在本版）。
+- **当前定位**：`self-dev` 是**人机结对**工具，不是自举平台。agent 改工作树，门禁只是
+  候选判据；人看过 diff、确认接受后才提交（默认不自动提交，`--commit` 才交给脚本）。
+- **运行时装载**：defun 级改动已能走「外部进程 cold build → 装进宿主 → 回归」
+  （`check-self-hosting`）；结构/类改动一律「重启 + 新进程」，循环本身也按新进程换代。
+- **以后（核心稳定后）才考虑受限自治**：只对包、主题、文档、测试、示例等叶子模块做
+  无人值守候选；核心模块（`code/document`、`code/base`、`code/gui`、CLIM/SDL2、
+  harness）永远人审、不自动提交。
+- **当前判据**：每一代有人 review；失败能回滚；门禁覆盖受影响模块。不把 pass@1 当
+  当前判据——`dev/eval/self-edit` 暂时 parked。
+- **明确不做**：完全自举、无人值守改核心、自改判据（`dev/audits` / `Makefile` /
+  `dev/check-all.sh`）。
 
 ## 4. 与 0.2.0 的关系
 

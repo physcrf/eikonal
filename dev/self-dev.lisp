@@ -1,4 +1,4 @@
-;;; self-dev.lisp --- 自举循环里的一次回合（无窗口；一个进程 = 一代 image）
+;;; self-dev.lisp --- 自修改循环里的一次回合（无窗口；一个进程 = 一代 image）
 ;;;
 ;;;   sbcl --non-interactive --load dev/self-dev.lisp -- --prompt FILE
 ;;;
@@ -118,7 +118,7 @@ git clean 顺手删掉。"
 往下做（它的会话里记着那些改动）。"
   (let ((base (read-rollback-note state)))
     (if (and base (plusp (length base)))
-        (format nil "[自举循环] 上一轮门禁失败，仓库已回滚到 ~a；那一轮的改动不在工作树里。~%~%~a"
+        (format nil "[自修改循环] 上一轮门禁失败，仓库已回滚到 ~a；那一轮的改动不在工作树里。~%~%~a"
                 base prompt)
         prompt)))
 

@@ -1,5 +1,9 @@
 # self-edit 评测 —— 「让它改自己的代码，用项目自己的审计判分」
 
+> 2026-11-02：**parked**。当前 self-dev 是人机结对，不把 pass@1 当判据；这套夹具在
+> `c41ab9b` 上 `--dry-run` 是 **0/2**（undo 任务还在改已删除的 `code/base/undo.lisp`，
+> window 任务打补丁后门禁仍绿）。在恢复维护之前，不要用它评价自举能力。
+
 ```sh
 dev/self-edit-eval.sh --dry-run     # 只验夹具：补丁打得上、门禁确实是红的
 dev/self-edit-eval.sh               # 全部任务，真跑模型

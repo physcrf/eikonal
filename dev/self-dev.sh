@@ -1,27 +1,31 @@
 #!/bin/sh
-# self-dev.sh --- 围着 dev/self-dev.lisp 跑自举循环：一轮 = 一个回合 + 一道门禁 + 一代。
+# self-dev.sh --- 围着 dev/self-dev.lisp 跑人机结对的自修改循环：一轮 = 一个回合 + 一道门禁。
 #
-#   dev/self-dev.sh --prompt dev/self-dev/prompt.example.md --iterations 3
+#   dev/self-dev.sh --prompt dev/self-dev/prompt.example.md
+#   dev/self-dev.sh --prompt ... --commit          # 门禁通过后自动提交成一代
 #   dev/self-dev.sh --list-generations
 #   dev/self-dev.sh --rollback-to 7
+#
+# 默认**不自动提交**：agent 只改工作树，门禁通过也只是候选；人看过 diff、确认接受后，
+# 再用 --commit（或自己 git commit）。这样 gate 通过 ≠ 改动被接受，review 不会被绕过。
 #
 # 每一轮起一个**全新的 SBCL 进程**跑一个回合（结构性改动只能靠重启换代；会话落盘，
 # 下一轮按 session id 续聊），然后跑门禁（默认 make check）。
 #
-# 代（generation）= 一次通过门禁的提交。门禁过了就把这一轮的改动提交成一代（这样
-# 下一轮的回滚落点是上一代，不会把先前通过的轮次一起回滚）；门禁红了就把这一轮
-# 的改动提交到一个旁支 ref（refs/self-dev/failed/<轮次>，可事后看），再 reset 回
-# 本轮的落点。eikonal 没有保存的 image：进程每次都从源码重建，所以「代」是
+# 代（generation）= 一次被人接受（--commit）或明确记录为「通过但未提交」的状态；
+# 门禁红了就把这一轮的改动提交到一个旁支 ref（refs/self-dev/failed/<轮次>，可事后看），
+# 再 reset 回本轮的落点。eikonal 没有保存的 image：进程每次都从源码重建，所以「代」是
 # (提交, 门禁结论)，不是二进制快照。
 #
 # 选项：
 #   --prompt FILE      每一轮的提示词（必填；--list-generations/--rollback-to 除外）
-#   --iterations N     跑几轮（默认 1）
+#   --iterations N     跑几轮（默认 1；不提交模式下必须为 1，否则上一轮未提交的通过
+#                      改动会被后面的失败回滚连带丢掉）
 #   --gate CMD         门禁命令（默认 "make check"；给空串就不跑门禁）
 #   --workspace DIR    被改的仓库（默认本 checkout）
 #   --state DIR        状态目录（默认 $HOME/.eikonal.d/self-dev/<仓库名>）
-#   --no-commit        通过也不提交（此时回滚落点是循环开始时的提交，会连带回滚
-#                      先前通过的轮次；只在调试时用）
+#   --commit           门禁通过后自动提交成一代（默认关闭；人 review 后想要自动化再用）
+#   --no-commit        显式关闭自动提交（默认；保留给旧脚本）
 #   --allow-dirty      允许脏树（放弃提交与回滚）
 #   --dry-run          不跑模型，只验循环 / 门禁 / 回滚 / 记代
 #   --list-generations 列出已记录的代
@@ -47,11 +51,11 @@ workspace="$repo"
 state=""
 allow_dirty=0
 dry=0
-do_commit=1
+do_commit=0
 list_gens=0
 rollback_to=""
 
-usage() { sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; }
 
 die() { echo "$@" >&2; exit 2; }
 
@@ -62,6 +66,7 @@ while [ $# -gt 0 ]; do
         --gate) gate=${2-}; shift 2 ;;
         --workspace) workspace=${2:?--workspace 需要一个目录}; shift 2 ;;
         --state) state=${2:?--state 需要一个目录}; shift 2 ;;
+        --commit) do_commit=1; shift ;;
         --no-commit) do_commit=0; shift ;;
         --allow-dirty) allow_dirty=1; shift ;;
         --dry-run) dry=1; shift ;;
@@ -128,6 +133,10 @@ case "$iterations" in
     ''|*[!0-9]*) die "--iterations 要正整数，收到：$iterations" ;;
 esac
 [ "$iterations" -ge 1 ] || die "--iterations 要正整数"
+
+if [ "$do_commit" = 0 ] && [ "$iterations" -gt 1 ]; then
+    die "不提交模式下 --iterations 必须为 1：上一轮未提交的通过改动会被后面的失败回滚带走；请一轮一跑，或加 --commit。"
+fi
 
 # harness 的会话与日志关进状态目录：自举的聊天不该混进日常那本 ~/.dsh。
 # 用 SELF_DEV_DSH_HOME 而不是继承外部的 DSH_HOME —— 否则在一个已经设了 DSH_HOME

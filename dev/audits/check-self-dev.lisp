@@ -1,7 +1,7 @@
-;;; 自举循环的机械件审计：代、门禁失败回滚、失败尝试留档、列代/回代、脏树与参数。
+;;; 自修改循环的机械件审计：代、门禁失败回滚、失败尝试留档、列代/回代、脏树与参数。
 ;;;
 ;;; 不碰模型：`--dry-run` 不启动 sbcl 回合，只验 dev/self-dev.sh 的循环、提交、回滚与
-;;; 记代。被验的是「自举循环自己」这条链：它坏了，自举就只是「让模型改文件」，没有
+;;; 记代。被验的是「自修改循环自己」这条链：它坏了，自举就只是「让模型改文件」，没有
 ;;; 可以退回的代。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -83,7 +83,7 @@
     (run-script "--prompt" (namestring *prompt*)
                 "--workspace" (namestring *repo*)
                 "--state" (namestring *state*)
-                "--gate" "echo x >> a.txt" "--iterations" "2" "--dry-run")
+                "--gate" "echo x >> a.txt" "--iterations" "2" "--commit" "--dry-run")
   (check "两轮 dry-run 退出 0" (zerop code) (and (not (zerop code)) out))
   (check "每轮各提交一次（base + 2）"
          (string= "3" (git-line "rev-list" "--count" "HEAD"))
@@ -192,9 +192,41 @@ x
   (declare (ignore out))
   (check "缺 --prompt 被拒（退出 2）" (= code 2)))
 
+;;; ---------------------------------------------------------------------------
+;;; 5. 默认不提交：通过也只记「通过（未提交）」，等 review
+;;; ---------------------------------------------------------------------------
+
+(defparameter *head-nocommit* (git-line "rev-parse" "HEAD"))
+
+(multiple-value-bind (out code)
+    (run-script "--prompt" (namestring *prompt*)
+                "--workspace" (namestring *repo*)
+                "--state" (namestring *state*)
+                "--gate" "echo y >> a.txt" "--dry-run")
+  (check "默认不提交：退出 0" (zerop code) out)
+  (check "默认不提交：HEAD 不动"
+         (string= *head-nocommit* (git-line "rev-parse" "HEAD"))
+         (git-line "rev-parse" "HEAD"))
+  (check "默认不提交：改动留在工作树"
+         (let ((text (read-text (merge-pathnames "a.txt" *repo*))))
+           (and text (search "y" text)))
+         (read-text (merge-pathnames "a.txt" *repo*)))
+  (check "默认不提交：代记录写「ok（未提交）」"
+         (let ((row (car (last (generations)))))
+           (and row (search "未提交" (field row 3))))
+         (generations)))
+
+(multiple-value-bind (out code)
+    (run-script "--prompt" (namestring *prompt*)
+                "--workspace" (namestring *repo*)
+                "--state" (namestring *state*)
+                "--gate" "true" "--iterations" "2" "--dry-run")
+  (declare (ignore out))
+  (check "不提交模式下多轮被拒（退出 2）" (= code 2)))
+
 (ignore-errors (uiop:delete-directory-tree *root* :validate t))
 
-(unless (report-audit :label "自举循环")
+(unless (report-audit :label "自修改循环")
   (uiop:quit 1))
 (format t "~&@@@ SELF-DEV-OK~%")
 (finish-output)
