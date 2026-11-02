@@ -22,6 +22,12 @@
                ;; 模式：要在 STANDARD-BUFFER 之前（那个类把 MODE-MIXIN 混进去），
                ;; 在 BUFFER 之后（默认方法要特化到 BUFFER 上）。
                (:file "mode")
+               (:file "mode-state")
+               (:file "mode-active")
+               (:file "mode-hooks")
+               (:file "mode-variables")
+               (:file "mode-document")
+               (:file "mode-define")
                (:file "read-only-mode")
                ;; 文件类型 → 模式的关联表（见 §4 的 auto-mode）。
                (:file "file-type")
