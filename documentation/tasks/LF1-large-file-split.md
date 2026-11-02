@@ -617,3 +617,19 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `check-link-open` 退出码 0。
 - 同一 commit 删掉 allowlist 的 `objects.lisp 272 26` 条目；allowlist 现在 22 条，
   `make size` 绿。
+
+### 13.16 下一批提前做：package lock（2026-11-02）
+
+`code/package/lock.lisp`（495 行 / 29 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `lock.lisp` | 257 | 17 | 锁数据、时间/序列化、读写 |
+| `lock-verify.lisp` | 244 | 12 | 比较、报告、启动检查 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–495 行、无重叠，29 个顶层定义一个不少。
+- `asdf:load-system "eikonal.package"` 成功；`check-package-lock` 37/0。
+- 同一 commit 删掉 allowlist 的 `lock.lisp 495 29` 条目；allowlist 现在 21 条，
+  `make size` 绿。
