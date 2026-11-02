@@ -633,3 +633,21 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - `asdf:load-system "eikonal.package"` 成功；`check-package-lock` 37/0。
 - 同一 commit 删掉 allowlist 的 `lock.lisp 495 29` 条目；allowlist 现在 21 条，
   `make size` 绿。
+
+### 13.17 下一批提前做：chat message-node（2026-11-02）
+
+`code/chat/message-node.lisp`（378 行 / 27 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `message-node.lisp` | 196 | 16 | MESSAGE-NODE 的节点投影 |
+| `message-node-session.lisp` | 188 | 11 | 会话 → document、live/扁平节点 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–378 行、无重叠，27 个顶层定义一个不少。
+- `asdf:load-system "eikonal.chat"` 成功；`check-chat` 72/0、
+  `check-chat-markdown` 退出码 0。
+- 同一 commit 删掉 allowlist 的 `message-node.lisp 378 27` 条目；allowlist 现在
+  20 条，`make size` 绿。
+- asd 的 components hunk 单独暂存；另一个窗口的 `eikonal.fold` WIP 仍未提交。
