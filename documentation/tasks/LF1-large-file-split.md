@@ -826,3 +826,22 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - 同时把 `documentation/extension-protocol.md` 工作树里被带出来的
   `mode.lisp#L641-L652` 旧链接恢复成 HEAD 里的 `mode-document.lisp#L71-L83`，
   避免另一个窗口提交时把已修好的链接改回去。
+
+### 13.28 全量门禁基线与归属（2026-11-02）
+
+跑了 `./dev/check-all.sh --full`（当前工作树含其他窗口的 WIP）：
+
+- **我们引入的 1 个失败已修**：`layout-authority` 的静态检查仍读
+  `typesetting/engine.lisp`，而 `document-nodes` 已随 engine 拆分移到
+  `engine-document.lisp`；审计路径已更新，重跑 7/0（`f4a3e41`）。
+- **其余失败都归因于当前 WIP，不是本轮拆分**：
+  - `isearch` / `help` / `window-switch`：编译 `chat/chat-whale-apng.lisp` 时
+    `EIKONAL.CLIM:COLOR-RGBA` 不存在（兄弟 checkout 的中间状态）；
+  - `chat-icons`：3 个离屏帧断言（WIP 的 UI scale/聊天绘制）；
+  - `package-runtime`：内置包 image 的既有失败（拆分前就是 149/1）；
+  - `layout-authority`：已按上一条修掉。
+- 其余审计（含我们改过的 help/platform/packages/dired/chat/mode/file-io/
+  typesetting 等）都通过。
+
+这条基线用于等 WIP 落地后复跑：只要那几条 WIP 失败消失，全量门禁应恢复绿，
+再执行 Phase 5 的 `check` 接线与 allowlist 下调。
