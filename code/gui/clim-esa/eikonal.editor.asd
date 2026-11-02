@@ -146,6 +146,7 @@
                (:file "platform-write")
                (:file "platform-self")
                (:file "platform")
+               (:file "platform-command")
                ;; 主题界面（M-x list-themes / load-theme / disable-theme /
                ;; describe-theme）：主题系统是 editor.base 的依赖，这里直接调，
                ;; 见 themes.lisp。放在 packages 之后：两者都开只读 document 窗口。
