@@ -136,6 +136,8 @@
                ;; 帮助的交互命令（读按键、C-h 一族、apropos/describe、帮助模式键）：
                ;; 从 help.lisp 拆出，见 help-commands.lisp。
                (:file "help-commands")
+               (:file "help-describe-commands")
+               (:file "help-buffer-commands")
                ;; A2：最小 Info 阅读器（C-h i），依赖 help 的只读 document 窗口。
                (:file "info")
                ;; 平台查询面：命令/模式/缓冲区/选区/节点/文档摘要的 plist 出口。

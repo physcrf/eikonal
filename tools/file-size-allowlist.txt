@@ -19,7 +19,6 @@ code/gui/clim-esa/document-editor.lisp 863 57
 code/gui/clim-esa/document-surface.lisp 1731 119
 code/gui/clim-esa/extended-command.lisp 595 32
 code/gui/clim-esa/gui.lisp 1093 39
-code/gui/clim-esa/help-commands.lisp 784 51
 code/gui/clim-esa/isearch.lisp 813 31
 code/gui/clim-esa/main-surface.lisp 492 28
 code/gui/clim-esa/packages.lisp 780 79
