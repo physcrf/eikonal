@@ -565,3 +565,22 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   拆分前后数字一致，没有新增失败。
 - 同一 commit 删掉 allowlist 的 `registry.lisp 536 33` 条目；allowlist 现在 25 条，
   `make size` 绿。
+
+### 13.13 下一批提前做：document protocol（2026-11-02）
+
+`code/document/protocol.lisp`（491 行 / 67 个定义）拆成 4 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `protocol.lisp` | 139 | 12 | 错误条件、基础 NODE 协议 |
+| `protocol-nodes.lisp` | 125 | 24 | text-run / line-break / inline-object / block |
+| `protocol-position.lisp` | 109 | 12 | 位置/范围与编辑后的映射 |
+| `protocol-document.lisp` | 133 | 19 | DOCUMENT 协议与默认写方法 |
+
+验证：
+
+- 逐字节核对：4 个文件的区段恰好覆盖原 1–491 行、无重叠，67 个顶层定义一个不少。
+- `asdf:load-system "eikonal.document"` 成功；`check-document-model` 222/0、
+  `check-document-transaction` 52/0。
+- 同一 commit 删掉 allowlist 的 `protocol.lisp 491 67` 条目；allowlist 现在 24 条，
+  `make size` 绿。
