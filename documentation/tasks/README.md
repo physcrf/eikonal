@@ -1,12 +1,10 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-02（LF1 大文件拆分完成并归档；新增 ED1、AM1、EC1 三条待办）。
-> 当前待办三条：**ED1 `editor-edit`**（agent 按位置改 document，本目录）、
-> **AM1 动作空间模式**（planned，完整规划在 harness 仓
-> [`action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)）、
-> **EC1 包 API 边界收口**（planned，本目录；L3 生态地基里唯一现在该做的一条）。
-> ED1 的工具面改动要先定稿，AM1 再罩模式（两者共用工具表与评测指纹）；EC1 与两者不共享
-> 文件，但独占 API 版本 12。
+> 状态：current；最后核对：2026-11-02（ED1、EC1 完成并归档；AM1 待开工）。
+> 当前待办一条：**AM1 动作空间模式**（planned，完整规划在 harness 仓
+> [`action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)）。
+> ED1（`editor-edit`）与 EC1（包 API 边界）已合入：ED1 的工具表（`editor-write` →
+> `editor-edit`）已定稿，EC1 把 API 升到 v12，AM1 按这两张表写模式与指纹。
 > DM1 已修、LF1 已拆分完成，结果都在归档文件里。
 > 缺口以 [../status.md](../status.md) §3 为准；
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -30,9 +28,7 @@
 | 文件 | 状态 | 内容 |
 | --- | --- | --- |
 | [DM1-document-boundary-bugs.md](DM1-document-boundary-bugs.md) | fixed | document 空编辑、tree 空 run、零长 annotation、annotation 事务边界与死代码（结果见文件 §9） |
-| [ED1-editor-edit.md](ED1-editor-edit.md) | planned（2026-11-02） | `editor-write` → `editor-edit`：按 document 位置 + revision 校验 + 目标缓冲区事务/回滚 + 对象边界；工作包 ED0–ED3 |
 | [AM1 动作空间模式](../../../eikonal.harness/docs/action-space-modes-plan.md) | planned（2026-11-02） | 契约 §2 的四档模式落地：`EIKONAL_CHAT_MODE`、按 agent 作用域的 `tool-runtime-restrict` 裁剪、会话投影、指纹；完整工作包在 harness 仓该文件 |
-| [EC1-package-api-boundary.md](EC1-package-api-boundary.md) | planned（2026-11-02） | `eikonal.api` 成为唯一契约面：23 个符号的 37 处 `::` 引用清零、4 个包的 asd 依赖收口、API v11→v12、新增 `check-package-api-boundary`；工作包 EC0–EC4 |
 
 ## 2. 归档
 
@@ -47,4 +43,8 @@
   [archive/2026-10-post-T9-backlog.md](../archive/2026-10-post-T9-backlog.md)。
 - **LF1 大文件拆分**：[archive/2026-11-LF1-large-file-split.md](../archive/2026-11-LF1-large-file-split.md)
   （8 个主目标 + 下一批 + 文件大小 ratchet，2026-11-02 完成）。
+- **ED1 `editor-edit`**：[archive/2026-11-ED1-editor-edit.md](../archive/2026-11-ED1-editor-edit.md)
+  （ED0–ED2 完成，33 项平台编辑审计；2026-11-02）。
+- **EC1 包 API 边界**：[archive/2026-11-EC1-package-api-boundary.md](../archive/2026-11-EC1-package-api-boundary.md)
+  （37 处 `::` → 0、API v12，2026-11-02）。
 - 更早的包迁移/富文本/smex 资料在 [../archive/](../archive/README.md) 与 git 历史里。

@@ -116,7 +116,7 @@ L0 内核     document · mode · command · transaction/undo · surface
   [`action-space-modes-plan.md`](../../eikonal.harness/docs/action-space-modes-plan.md)。
 - **直接改文档还没原语**（2026-11-02）：`editor-write` 只有「第一处 OLD→NEW」，没有位置、
   没有 revision 冲突检测、批量编辑不原子。计划升级为 `editor-edit`（范围 ops + revision +
-  目标缓冲区事务），见 [ED1](tasks/ED1-editor-edit.md)；它先于动作空间落地（共用工具表与指纹）。
+  目标缓冲区事务），见 [ED1](archive/2026-11-ED1-editor-edit.md)；它先于动作空间落地（共用工具表与指纹）。
 
 ### P3 生态与稳定 API
 

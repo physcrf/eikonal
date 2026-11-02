@@ -181,7 +181,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
   九个包的清单与包内 `define-runtime-package` 统一要求 API 12。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 12。
-  **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1](tasks/EC1-package-api-boundary.md)，
+  **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1](archive/2026-11-EC1-package-api-boundary.md)，
   37 处 → 0）；link/eikon/ebib/latex 的 asd 也不再依赖 `eikonal.base`；
   门禁是 `dev/audits/check-package-api-boundary.lisp`（测试目录同样算失败）。**
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
