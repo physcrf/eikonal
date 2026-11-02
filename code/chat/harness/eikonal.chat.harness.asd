@@ -56,5 +56,4 @@
                (:file "harness-deployment")
                (:file "harness-live-poll")
                (:file "harness-live-stream")
-               (:file "harness-status")
-               (:file "harness")))
+               (:file "harness-status")))
