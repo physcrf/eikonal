@@ -1,7 +1,7 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-10-31（0.2.0 发布后整理）。
-> **当前没有进行中的任务文件。** 缺口以 [../status.md](../status.md) §3 为准；
+> 状态：current；最后核对：2026-11-02（新增 LF1 大文件拆分计划）。
+> 当前有 1 个进行中的计划文件。缺口以 [../status.md](../status.md) §3 为准；
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
 > 已完成的迁移任务与 0.2.0 计划在 [../archive/](../archive/README.md)。
 
@@ -20,7 +20,9 @@
 
 ## 1. 当前文件
 
-（无。）
+| 文件 | 状态 | 内容 |
+| --- | --- | --- |
+| [LF1-large-file-split.md](LF1-large-file-split.md) | planned | 拆 `harness` / `document-surface` / `help` / `gui` / `chat` / `file-io` / `windows`，并加文件大小 ratchet |
 
 ## 2. 归档
 
