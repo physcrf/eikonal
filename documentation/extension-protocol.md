@@ -168,7 +168,7 @@ core 只保留三个内置 kind：
 - `document-object-kind` 返回 NIL 的对象仍然可以显示；它只是没有语义分类。
 - kind 只用于分类/能力/内省，不用于绘制分派；绘制永远走 CLOS。
 - `document-node-capability` 对未知 kind 继续落到 `:inline.object`
-  （[mode.lisp](../code/base/mode.lisp#L641-L652)）。如果某个 kind 需要专门能力
+  （[mode-document.lisp](../code/base/mode-document.lisp#L71-L83)）。如果某个 kind 需要专门能力
   （例如 `:inline.math`），给注册表加可选 `:capability`，core 只查表，不写名字。
 
 ### 4.3 行内对象渲染
