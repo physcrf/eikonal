@@ -46,4 +46,20 @@
           (when symbol
             (xref-goto-definition symbol)))))))
 
+(define-user-command (xref-find-references :name "Find references"
+                     :command-table global-table) ()
+  "M-?: 列出光标下符号在已加载系统源码里的引用；结果页可点跳转。"
+  (with-help-errors (:label "找引用失败")
+    (let* ((default (help-symbol-at-point))
+           (name (or default
+                     (help-read-name "Find references: "
+                                     (help-function-name-candidates)))))
+      (when name
+        (let ((symbol (help-find-symbol name :kind :any)))
+          (unless symbol
+            (help-out-missing-note name "符号"))
+          (when symbol
+            (help-show-topic (list :xref symbol))))))))
+
 (tbl:set-key 'xref-find-definition 'global-table '((#\. :meta)))
+(tbl:set-key 'xref-find-references 'global-table '((#\? :meta)))

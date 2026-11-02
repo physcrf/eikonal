@@ -41,9 +41,42 @@
                             "(defun open-path"))
 (check "没有记录的符号给 NIL"
        (null (eikonal.editor.base::xref-definition
-              (find-symbol "NO-SUCH-XREF-SYMBOL" "EIKONAL.BASE"))))
+              (make-symbol "NO-SUCH-XREF-SYMBOL-ZZZ"))))
 
-(report-audit :label "xref 定义位置")
+;;; ---------------------------------------------------------------------------
+;;; 引用（M-?）：只扫已加载系统的源文件
+;;; ---------------------------------------------------------------------------
+
+(defun help-output-text (out)
+  "把 HELP-OUTPUT 的块按顺序摊平成一段字（块是 (:text/:title 字) 或 (:link 标签 目标)）。"
+  (with-output-to-string (stream)
+    (dolist (chunk (reverse (eikonal.editor.base::help-output-chunks out)))
+      (format stream "~a" (second chunk)))))
+
+(let* ((symbol (find-symbol "BUFFER-TEXT" "EIKONAL.BASE"))
+       (hits (eikonal.editor.base::help-xref-references symbol)))
+  (check "buffer-text 有引用，且有一条落在 file-io.lisp"
+         (and hits
+              (some (lambda (hit)
+                      (search "file-io.lisp" (namestring (first hit))))
+                    hits)))
+  (check "每条引用行都含符号名（大小写不敏感）"
+         (every (lambda (hit)
+                  (search "buffer-text" (string-downcase (third hit))))
+                hits)))
+
+(let* ((symbol (find-symbol "BUFFER-TEXT" "EIKONAL.BASE"))
+       (out (eikonal.editor.base::help-render-topic (list :xref symbol)))
+       (text (help-output-text out)))
+  (check "xref 主题页有标题与文件:行 链接"
+         (and (search "xref" text)
+              (search "file-io.lisp:" text))))
+
+(check "没有引用的符号返回空表"
+       (null (eikonal.editor.base::help-xref-references
+              (make-symbol "NO-SUCH-XREF-SYMBOL-ZZZ"))))
+
+(report-audit :label "xref 定义/引用")
 (if (zerop *failures*)
     (progn (format t "~&@@@ XREF-OK~%") (uiop:quit 0))
     (progn (format t "~&@@@ XREF-FAILED~%") (uiop:quit 1)))

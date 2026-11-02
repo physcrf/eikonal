@@ -189,6 +189,28 @@
 ;;; 各主题怎么渲染
 ;;; ---------------------------------------------------------------------------
 
+(defun help-out-xref (out symbol)
+  "M-? 的引用页：每处引用一行，行首是可点的「文件:行」；没有引用时也说明。
+
+  数据是 HELP-XREF-REFERENCES（只扫当前 image 已加载系统的源文件），不建索引；
+  跳转仍是 HELP-OPEN-SOURCE，与 M-. 同一条路。"
+  (let ((hits (help-xref-references symbol)))
+    (help-out-title out (format nil "xref：~a" (help-symbol-string symbol)))
+    (help-out-field out "引用" (format nil "~d 处" (length hits)))
+    (help-out-line out "（只扫当前 image 已加载系统的源文件；RET 跳转，q 退出）")
+    (help-out-line out "")
+    (if (null hits)
+        (help-out-line out "  （没有引用）")
+        (dolist (hit hits)
+          (destructuring-bind (path line text) hit
+            (help-out-link out (format nil "~a:~a" (file-namestring path) line)
+                           (list :source path nil line))
+            (help-out-text out "  ")
+            (help-out-format out "~a~%"
+                             (string-trim '(#\Space #\Tab)
+                                          (subseq text 0 (min (length text) 120))))))))
+  symbol)
+
 (defun help-render-topic (topic)
   "按 TOPIC 造一个 HELP-OUTPUT。"
   (let ((out (make-help-output)))
@@ -231,6 +253,11 @@
        (help-render-where-is out (second topic)))
       (:lossage
        (help-render-lossage out))
+      (:xref
+       (let ((symbol (second topic)))
+         (if symbol
+             (help-out-xref out symbol)
+             (help-out-missing out "符号" symbol))))
       (otherwise
        (help-out-title out "帮助")
        (help-out-field out "未知主题" (help-prin1 topic))))
@@ -267,7 +294,9 @@
     (row "C-h b" "describe-bindings" '(:function describe-bindings) "当前缓冲区的全部按键")
     (row "C-h m" "describe-mode" '(:function describe-mode) "当前缓冲区的模式")
     (row "C-h a" "apropos-command" '(:function apropos-command) "按正则/子串找命令")
-    (row "C-h l" "view-lossage" '(:function view-lossage) "最近的按键"))
+    (row "C-h l" "view-lossage" '(:function view-lossage) "最近的按键")
+    (row "M-." "xref-find-definition" '(:function xref-find-definition) "跳到符号定义")
+    (row "M-?" "xref-find-references" '(:function xref-find-references) "列出符号在源码里的引用"))
   (help-out-line out "")
   (help-out-line out "帮助缓冲区里：")
   (help-out-line out "")

@@ -133,7 +133,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-undo` | 撤销/重做：document 事务分组、连续打字合并、装饰快照、redo 作废、按键 |
 | `check-window-position` | 窗口位置落盘：读写 round-trip、原子替换无 .tmp、坏文件读 NIL、无变化不写 |
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |
-| `check-xref` | M-. 的定义位置：符号 → (文件 行号)，行号要落在真正的顶层形式（按行内容断言） |
+| `check-xref` | M-. 定义位置与 M-? 引用：行号落在真正的顶层形式（按行内容断言）、引用页可跳转 |
 
 ## 按主题找
 

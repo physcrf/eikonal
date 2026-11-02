@@ -154,7 +154,8 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 * 帮助链接是缓冲区装饰 + CLIM presentation，不是 Emacs 的 text properties；帮助缓冲区
   只读，所以链接坐标不会因为编辑漂移；
 * 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
-* **M-. 只做定义跳转，没有引用跳转**（M-? 留给 xref v2：要定「扫哪些根、多深」）。
+* **引用只扫当前 image 已加载系统的源文件**（ASDF 组件）：没装进来的包、`_reference/`、
+  `dist/` 都不在内；一次最多 400 条（`*help-xref-limit*`）。
 
 ## 8. xref（M-. 跳定义）
 
@@ -168,6 +169,9 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
   落到第一个代码字节再数换行——中文注释的文件才不会跳到 177 行。
 * **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
   `help-open-source`，与帮助缓冲区里「定义于」链接是同一条路。
+* **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件**（当前 862 个、
+  约 230ms），按符号 token 匹配（大小写不敏感、判边界），结果渲染成 `:xref` 主题页；
+  每行是 `文件:行` 链接（`:source`），RET 跳到 `help-open-source`。只扫加载过的代码。
 * **边界**：只认当前 image 里加载过的定义；没加载的包/未编译的源码不在内。
 
 ## 9. 审计
@@ -184,7 +188,8 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 ```
 
-`dev/audits/check-xref.lisp`（4 项）只验数据：`buffer-text` / `help-open-source` /
-`open-path` 的定义行号落在真正的 `(defun …)` 行上（按行内容断言），未知符号给 NIL。
+`dev/audits/check-xref.lisp`（8 项）：定义（`buffer-text` / `help-open-source` /
+`open-path` 的行号按行内容断言、未知符号给 NIL）与引用（`buffer-text` 至少一条落在
+`file-io.lisp`、每条引用行都含符号名、`:xref` 主题页有 `文件:行` 链接、未知符号空表）。
 
 2026-10-25 现跑通过；项数以 `check-help.lisp` 的 `@@@` 汇总为准。

@@ -287,3 +287,68 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
                              :test #'eq)))
                (ignore-errors
                  (frame:buffers eikonal.clim:*application-frame*)))))
+
+;;; ---------------------------------------------------------------------------
+;;; xref：引用扫描
+;;;
+;;; 只扫**当前 image 已加载系统**的源文件（ASDF 组件）：正好是这份代码自己认识的
+;;; 文件，不含 _reference/、dist/ 与没装进来的包。定义跳转见 XREF.LISP；这里只出数据。
+;;; ---------------------------------------------------------------------------
+
+(defparameter *help-xref-limit* 400
+  "一次引用查询最多报多少条（防大文件刷屏）。")
+
+(defun help-xref-source-files ()
+  "当前 image 里已加载系统的 Lisp 源文件（去重、排序）。"
+  (let ((files '()))
+    (labels ((walk (component)
+               (when (typep component 'asdf:cl-source-file)
+                 (let ((path (ignore-errors (asdf:component-pathname component))))
+                   (when (and path (probe-file path))
+                     (pushnew (truename path) files :test #'equal))))
+               (when (typep component 'asdf:module)
+                 (dolist (child (ignore-errors (asdf:component-children component)))
+                   (walk child)))))
+      (dolist (name (asdf:already-loaded-systems))
+        (ignore-errors (walk (asdf:find-system name nil)))))
+    (sort files #'string< :key #'namestring)))
+
+(defun help-xref-symbol-char-p (char)
+  "符号名里会出现的字符（用来判 token 边界；不追求和 reader 完全一致）。"
+  (or (alphanumericp char)
+      (find char "-+*/<>=!?%&_^~.:")))
+
+(defun help-xref-line-positions (line name)
+  "NAME 在 LINE 里作为独立符号 token 出现的列（0 起）。"
+  (let ((lower (string-downcase line))
+        (needle (string-downcase name))
+        (name-length (length (string-downcase name)))
+        (positions '())
+        (start 0))
+    (loop
+      (let ((pos (search needle lower :start2 start)))
+        (unless pos (return))
+        (let ((before (and (plusp pos) (char lower (1- pos))))
+              (after (and (< (+ pos name-length) (length lower))
+                          (char lower (+ pos name-length)))))
+          (unless (or (and before (help-xref-symbol-char-p before))
+                      (and after (help-xref-symbol-char-p after)))
+            (push pos positions)))
+        (setf start (1+ pos))))
+    (nreverse positions)))
+
+(defun help-xref-references (symbol &key (limit *help-xref-limit*))
+  "SYMBOL 在已加载系统源码里的引用：((路径 行号 行文本) ...)，最多 LIMIT 条。"
+  (let ((name (symbol-name symbol))
+        (hits '())
+        (count 0))
+    (dolist (path (help-xref-source-files) (nreverse hits))
+      (when (< count limit)
+        (ignore-errors
+          (with-open-file (in path :external-format :utf-8)
+            (loop for line = (read-line in nil nil)
+                  for number from 1
+                  while (and line (< count limit))
+                  do (when (help-xref-line-positions line name)
+                       (push (list path number line) hits)
+                       (incf count)))))))))
