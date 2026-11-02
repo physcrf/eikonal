@@ -129,6 +129,10 @@
                ;; 帮助系统（C-h 一族）：帮助缓冲区、可点链接、describe-*/apropos/where-is。
                ;; 接在 help-data 之后：数据查询由它提供。
                (:file "help")
+               (:file "help-render")
+               (:file "help-keys")
+               (:file "help-topics")
+               (:file "help-document")
                ;; 帮助的交互命令（读按键、C-h 一族、apropos/describe、帮助模式键）：
                ;; 从 help.lisp 拆出，见 help-commands.lisp。
                (:file "help-commands")
