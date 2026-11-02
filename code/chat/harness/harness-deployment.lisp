@@ -1,0 +1,191 @@
+;;; 自 HARNESS.LISP 拆出：deployment 持有/释放与会话 open/close/interrupt。
+;;; 文件头、档位与装树入口见 HARNESS-BACKEND.LISP。
+(cl:in-package #:eikonal.chat.harness)
+
+(defun ensure-harness-deployment (backend session &key (hold t))
+  "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
+
+HOLD 为真（默认）时这次取用算一个「正在打开」的引用：调用方用完必须
+RELEASE-DSH-DEPLOYMENT，回收线程见到引用就不拆（见 RECLAIM-IDLE 的 :OPENING 判据）。
+只有审计那种「拿到 ctx 只注册一个 adapter、不建 agent」的调用才传 NIL。
+
+deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...]
+[:approval ...]
+[:surface ...] [:workflow-tool ...] [:editor-tools ...])`：
+根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
+disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）、
+**workflow 工具的 disposer** 与编辑器桥工具的 disposer。
+同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
+  (let* ((workspace (chat-workspace session))
+         (profile (harness.chat.backend.profile backend))
+         (deployments (harness.chat.backend.deployments backend)))
+    ;; **查表 + 装树整段拿着 DEPLOYMENT 锁**：这不是热路径（一个工作目录一辈子装一次），
+    ;; 但必须原子 —— 两个会话同时打开同一个目录时，否则会各装一棵树、后写的覆盖先写的，
+    ;; 先装的那棵就永远泄漏了。回收线程也拿这把锁，于是它不会在「刚查到、还没建 agent」
+    ;; 的窗口里把树拆走。装树要读配置、起服务，可能好几秒；这把锁**只挡别的 deployment
+    ;; 操作**，不挡 AGENTS 表的读写（那是另一把锁）—— 否则状态栏每 0.25 秒的
+    ;; CHAT-BACKEND-STATUS 会在首次发送时卡在装树上，窗口不重画、C-c C-c 也进不来。
+    (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
+      (let ((existing (gethash workspace deployments)))
+        (if existing
+            (progn
+              ;; 每次有人要用这棵树就记一笔：回收线程看的是「最后用过之后空了多久」，
+              ;; 以及还有没有正在打开它的引用。
+              (setf (getf existing :last-used) (get-universal-time))
+              (when hold (incf (getf existing :opening 0)))
+              existing)
+            (let* ((config (harness.driver.config
+                            profile
+                            (list :workspace workspace
+                                  :config-overrides (harness.chat.backend.config-overrides backend))))
+                   (config (if (eq profile :standard)
+                               (install-delegation-rows config)
+                               config)))
+              (multiple-value-bind (ctx path) (harness.driver.boot-tree profile config)
+                (let ((deployment
+                        (list :ctx ctx :config config :path path :profile profile
+                              :last-used (get-universal-time)
+                              :opening (if hold 1 0)
+                              :answerer (register-user-question-answerer backend ctx)
+                              :approval (register-approval-answerer backend ctx)
+                              :surface (register-eikonal-surface ctx)
+                              :workflow-tool (%install-workflow-tool ctx)
+                              :editor-tools (%install-editor-tools ctx))))
+                  (setf (gethash workspace deployments) deployment)
+                  deployment))))))))
+
+(defun release-harness-deployment (backend deployment)
+  "放掉 ENSURE-DSH-DEPLOYMENT 拿的那一个 :OPENING 引用；幂等，deployment 已拆也安全。"
+  (when deployment
+    (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
+      (let ((opening (getf deployment :opening 0)))
+        (when (plusp opening)
+          (decf (getf deployment :opening))))))
+  deployment)
+
+(defun harness.chat.backend.context (backend session)
+  "BACKEND 为 SESSION 的工作目录装好的那棵树的根上下文（没有就先装）。
+
+审计用它把脚本化的 adapter 注册进那棵树 —— 那是 harness 自己的测试接缝
+（LLM-REGISTER-ADAPTER），没有它就得真的连模型。这里**不占 :OPENING 引用**：拿到的 ctx
+是给审计注册 adapter 的，没有对应的 agent 生命周期可挂；生产路径不要用它取 ctx。"
+  (getf (ensure-harness-deployment backend session :hold nil) :ctx))
+
+(defun persisted-profile-p (profile)
+  "这一档的树挂没挂会话持久化。
+
+minimal 档**不挂** `session-persistence-jsonl`（见 harness 的 minimal-driver/src/tree.lisp：
+`sessions` 是它明确跳过的行之一），所以那一档没有可续的会话日志；standard 档挂了。"
+  (eq profile :standard))
+
+(defun try-resume-agent (backend session ctx config id)
+  "试着按 ID 续上 SESSION 的那条模型会话；读不回来就 NIL。
+
+成功时交回 (VALUES AGENT ID DISPOSE)（DISPOSE 关掉这条会话的写句柄，见
+CHAT-BACKEND-CLOSE）。只有 standard 档有持久化。失败的原因不止一种（日志不存在、格式
+不认、同一 id 正被另一个 writer 占着），一律按「新会话」处理，并在 standard 档落一条
+`:error` 说明：否则面板里明明还是旧对话，模型却从零开始，用户看不出来。"
+  (when (and id (persisted-profile-p (harness.chat.backend.profile backend)))
+    (handler-case
+        (eikonal.harness.boot.turn:resume-agent ctx config id)
+      (error (condition)
+        (chat:chat-append-message
+         session :assistant
+         (format nil "上一条模型会话读不回来（~a），这一轮从新会话开始。"
+                 (princ-to-string condition))
+         :kind :error :error-p t)
+        nil))))
+
+(defun reconcile-session-permission (ctx config agent)
+  "让 AGENT 那条会话的权限跟部署配置一致，返回 T 表示补过一次切换。
+
+Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:CONFIG-OVERRIDES'）就是
+唯一的真相。可会话日志里的 `sandbox/mode' 覆盖会跨重启保留，一条按旧配置建的会话因此
+不会自动跟着新配置走（实测：旧会话里 seq 1 仍是 danger-full-access）。这里用权限预设
+服务的规范写法补一条切换，下一次受控调用就按新档跑；本来就一致时什么都不写。
+
+两条都走服务的公开面：CURRENT 解出这条会话现在的预设，SET 把沙箱与审批两个旋钮一起
+写过去（只改 `sandbox/mode` 会把旧的审批策略留在 `:never`）。极简档没有这个服务，什么
+都不做。"
+  (let* ((service
+           (ignore-errors
+             (cordis:context-get
+              ctx
+              eikonal.harness.interaction.permission-presets:+permission-presets-service-name+)))
+         (harness-session
+           (and agent (ignore-errors
+                        (eikonal.harness.core.agent:agent-session agent))))
+         (configured (getf config :permission-mode))
+         (name (typecase configured
+                 (keyword (string-downcase (symbol-name configured)))
+                 (string (string-downcase configured))
+                 (t nil)))
+         (current (and service harness-session
+                       (ignore-errors
+                         (eikonal.harness.interaction.permission-presets:permission-preset-service-current
+                          service harness-session)))))
+    (when (and service harness-session name (not (equal current name)))
+      (ignore-errors
+        (eikonal.harness.interaction.permission-presets:permission-preset-service-set
+         service harness-session name)))))
+
+(defmethod chat:chat-backend-open ((backend harness.chat.backend) session)
+  "为 SESSION 建一个 harness 的 agent；有持久身份就读回同一条模型会话。
+
+一次对话一个 agent。第一次开：新 id，记进 SESSION 的 `BACKEND-SESSION`（落盘）；
+之后再开（同一进程里关过、或编辑器重启）：先按那个 id 续，续不上才新建并换 id。
+standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSISTED-PROFILE-P）。
+两条路都记下 harness 交回的拆解函数（第三个值），关会话时用它真正把 agent 拆掉。"
+  (let* ((deployment (ensure-harness-deployment backend session))
+         (ctx (getf deployment :ctx))
+         (config (getf deployment :config)))
+    (unwind-protect
+         (progn
+           (multiple-value-bind (agent id dispose)
+               (try-resume-agent backend session ctx config
+                                 (chat:chat-session-backend-session session))
+             (unless agent
+               ;; CREATE-AGENT 只从 ctx 里取 agent-loop 服务，standard 树挂的正是同一个
+               ;; 服务 —— 两档共用（见文件头）。它回的第二个值就是
+               ;; 这条会话的持久身份，第三个值用来关掉它。
+               (multiple-value-setq (agent id dispose)
+                 (eikonal.harness.boot.turn:create-agent
+                  ctx config (getf config :workspace)))
+               (setf (chat:chat-session-backend-session session) id))
+             ;; 旧会话可能带着按上一份配置种下的 `sandbox/mode' 覆盖（跨重启保留）；
+             ;; 打开时按这次部署的配置把它对齐，顶栏显示的也就是真正生效的那一档。
+             (reconcile-session-permission ctx config agent)
+             (backend-set-agent backend session agent dispose))
+           session)
+      ;; agent 已经记进 AGENTS 表（或者这次打开失败）：无论哪条路，「正在打开」这个短
+      ;; 引用都要放掉，否则回收线程会永远以为这棵树有人在用。之后这棵树由 AGENTS 表
+      ;; 本身证明「还在用」（见 WORKSPACE-HAS-AGENT-P）。
+      (release-harness-deployment backend deployment))))
+
+(defmethod chat:chat-backend-close ((backend harness.chat.backend) session)
+  "释放 SESSION 的那条 agent（开新对话后旧会话不再用它）；工作目录那棵树是共享的，不拆。
+
+只是把 agent 从 AGENTS 表里摘掉，它的会话历史随对象一起被回收。这条会话若之后再被发送
+（比如别的窗口还显示着它），RUN-TURN 见表里没有 agent 会重新 OPEN 一个（见它的那半段）。
+拆解函数来自 harness（CREATE-AGENT/RESUME-AGENT 的第三个值）：它会关掉这条会话的写句柄，
+所以之后再按同一个 id 续聊不会被「正被写」挡住。"
+  (backend-dispose-agent backend session)
+  session)
+
+(defmethod chat:chat-backend-interrupt ((backend harness.chat.backend) session)
+  "请 harness 取消 SESSION 正在跑的那个回合（C-c C-c 那条路），返回请求是否接下。
+
+harness 把这件事叫 `AGENT-CANCEL`：清掉排队的输入，并中止当前活动的信号。它本来就是
+**跨线程**的公开接口（上游是 `machine.cancel(...)` 从别处调），所以从命令线程调正是
+它的用法；跑回合那个线程会在下一个检查点看到中止，回合以 `:aborted` 收尾（见
+core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是用户）。
+
+没有 agent（这条会话还没开过）或它已经空闲（回合早收尾了）就给 NIL —— 那两种情况下
+没有东西可打断。接下了就把会话记进 INTERRUPTS：收尾时据此判断要不要落一条打断说明
+（见 TURN-END-REASON 那一段）。"
+  (let ((agent (backend-agent backend session)))
+    (when (and agent (not (eikonal.harness.core.agent:agent-when-idle agent)))
+      (backend-note-interrupt backend session)
+      (eikonal.harness.core.agent:agent-cancel agent (list :kind :user))
+      t)))
+

@@ -53,4 +53,5 @@
                (:file "harness-editor-tools")
                (:file "harness-platform-query")
                (:file "harness-tool-registration")
+               (:file "harness-deployment")
                (:file "harness")))
