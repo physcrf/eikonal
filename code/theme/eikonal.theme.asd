@@ -11,5 +11,7 @@
   :serial t
   :components ((:file "packages")
                (:file "faces")
+               (:file "faces-resolve")
+               (:file "faces-builtin")
                (:file "theme")
                (:file "loader")))

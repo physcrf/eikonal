@@ -1,0 +1,143 @@
+;;; 内置 face 的 defface 数据。
+;;; DEFFACE 与查询见 FACES-RESOLVE.LISP。
+(cl:in-package #:eikonal.theme)
+
+;;; ---------------------------------------------------------------------------
+;;; 内置 face
+;;; ---------------------------------------------------------------------------
+
+(defface default
+  '((((background light)) (:foreground "#1f2328" :background "#ffffff"))
+    (((background dark))  (:foreground "#d4d4d4" :background "#1e1e1e"))
+    (t (:foreground "#1f2328" :background "#ffffff")))
+  "基本文字：正文前景与窗口底色。")
+
+(defface cursor
+  '((t (:foreground "#ffffff" :background "#4778ff")))
+  "块光标：背景是光标块，前景是光标下反白文字。")
+
+(defface region
+  '((t (:foreground nil :background "#cfe2ff")))
+  "选区底色。")
+
+(defface shadow
+  '((((background light)) (:foreground "#8a8a8a"))
+    (((background dark))  (:foreground "#8a8a8a"))
+    (t (:foreground "#8a8a8a")))
+  "次要文字：空缓冲区提示、折叠预览。")
+
+(defface heading
+  '((t (:family :sans-serif :face :bold :size :large)))
+  "标题／表头等强调文字的通用样式。")
+
+(defface strong
+  '((t (:face :bold)))
+  "粗体强调的通用样式。")
+
+(defface help-title
+  '((t (:inherit heading)))
+  "帮助页标题：core 自己的 heading 样式，不依赖可选包。")
+
+(defface link
+  '((((background light)) (:foreground "#0550ae" :underline t))
+    (((background dark))  (:foreground "#4fc1ff" :underline t))
+    (t (:foreground "#0550ae" :underline t)))
+  "可点链接。")
+
+(defface highlight
+  '((((background light)) (:background "#fff3b0"))
+    (((background dark))  (:background "#4a3f00"))
+    (t (:background "#fff3b0")))
+  "高亮行 / 当前匹配。")
+
+(defface isearch
+  '((t (:inherit highlight)))
+  "增量搜索的当前匹配。")
+
+(defface isearch-fail
+  '((((background light)) (:background "#ffd7d5"))
+    (((background dark))  (:background "#5a1d1d"))
+    (t (:background "#ffd7d5")))
+  "增量搜索失败时的高亮。")
+
+(defface minibuffer-prompt
+  '((t (:foreground "#0550ae" :face :bold)))
+  "迷你缓冲的提示文字。")
+
+(defface mode-line
+  '((((background light)) (:foreground "#333333" :background "#e8e8e8"))
+    (((background dark))  (:foreground "#d4d4d4" :background "#2d2d2d"))
+    (t (:foreground "#333333" :background "#e8e8e8")))
+  "模式行。")
+
+(defface mode-line-inactive
+  '((((background light)) (:foreground "#777777" :background "#f4f4f4"))
+    (((background dark))  (:foreground "#8a8a8a" :background "#252525"))
+    (t (:foreground "#777777" :background "#f4f4f4")))
+  "非当前窗口的模式行。")
+
+(defface warning
+  '((t (:foreground "#9a6700" :face :bold)))
+  "警告。")
+
+(defface error
+  '((t (:foreground "#cf222e" :face :bold)))
+  "错误。")
+
+(defface success
+  '((t (:foreground "#1a7f37" :face :bold)))
+  "成功提示。")
+
+(defface completion-overlay
+  '((t (:foreground "#1f2328" :background "#fdfdf4")))
+  "补全浮层底色与文字。")
+
+(defface completion-overlay-selected
+  '((t (:foreground "#1f2328" :background "#dbe9ff")))
+  "补全浮层的当前候选。")
+
+(defface completion-overlay-border
+  '((t (:foreground "#1f2328")))
+  "补全浮层边框。")
+
+(defface chat-user
+  '((t (:foreground "#1f2328" :background "#edf4ff")))
+  "聊天里的用户消息。")
+
+(defface chat-assistant
+  '((t (:foreground "#1f2328")))
+  "聊天里的助手消息。")
+
+(defface chat-code
+  '((t (:foreground "#1f2328" :background "#f3f3f3")))
+  "聊天里的代码块。")
+
+(defface chat-code-header
+  '((((background light)) (:background "#ebebeb"))
+    (((background dark))  (:background "#333333"))
+    (t (:background "#ebebeb")))
+  "聊天代码块的标题条。")
+
+(defface chat-code-border
+  '((((background light)) (:foreground "#e0e0e0"))
+    (((background dark))  (:foreground "#3a3a3a"))
+    (t (:foreground "#e0e0e0")))
+  "聊天代码块的边框。")
+
+(defface chat-table-header
+  '((((background light)) (:background "#f2f2f2"))
+    (((background dark))  (:background "#2d2d2d"))
+    (t (:background "#f2f2f2")))
+  "聊天 Markdown 表格的表头。")
+
+(defface chat-table-border
+  '((((background light)) (:foreground "#c7c7c7"))
+    (((background dark))  (:foreground "#555555"))
+    (t (:foreground "#c7c7c7")))
+  "聊天 Markdown 表格的外框。")
+
+(defface chat-composer-border
+  '((((background light)) (:foreground "#c2c2c2"))
+    (((background dark))  (:foreground "#3a3a3a"))
+    (t (:foreground "#c2c2c2")))
+  "聊天输入框的边框。")

@@ -31,4 +31,3 @@ code/gui/clim-esa/packages.lisp 780 79
 code/gui/clim-esa/platform.lisp 486 31
 code/package/lock.lisp 495 29
 code/package/registry.lisp 536 33
-code/theme/faces.lisp 522 35
