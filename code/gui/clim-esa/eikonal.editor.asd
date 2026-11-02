@@ -47,6 +47,9 @@
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")
                (:file "gui")
+               (:file "gui-events")
+               (:file "gui-frame")
+               (:file "gui-commands")
                ;; 只读的 document 窗口：把 buffer/document 按节点画出来（M-x
                ;; show-document-window），见 document-window.lisp。
                (:file "document-window")
