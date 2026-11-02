@@ -761,3 +761,21 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `check-isearch` 21/0。
 - 同一 commit 删掉 allowlist 的 `main-surface.lisp 492 28` 条目；allowlist 现在
   15 条，`make size` 绿。
+
+### 13.24 下一批提前做：extended-command（2026-11-02）
+
+`code/gui/clim-esa/extended-command.lisp`（595 行 / 32 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `extended-command.lisp` | 250 | 18 | 命令名/按键显示、M-x provider、历史 |
+| `extended-command-read.lisp` | 351 | 14 | 浮层宿主、状态目录、回落选择器、参数读取 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–595 行、无重叠，32 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功（首次仍是 `files.lisp` 的既有
+  `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-extended-command`
+  失败数 0、`check-extended-command-fallback` 退出码 0。
+- 同一 commit 删掉 allowlist 的 `extended-command.lisp 595 32` 条目；allowlist
+  现在 14 条，`make size` 绿。
