@@ -168,6 +168,8 @@
                (:file "help-commands")
                (:file "help-describe-commands")
                (:file "help-buffer-commands")
+               ;; xref：M-. 跳定义，复用 help 的来源数据与 HELP-OPEN-SOURCE。
+               (:file "xref")
                ;; A2：最小 Info 阅读器（C-h i），依赖 help 的只读 document 窗口。
                (:file "info")
                ;; 平台查询面：命令/模式/缓冲区/选区/节点/文档摘要的 plist 出口。

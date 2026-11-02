@@ -1,6 +1,6 @@
 # 帮助系统（仿 Emacs 的 C-h）：设计
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-11-03（新增 xref v1：M-. 跳定义）。
 
 > 2026-10-30。这套 `C-h` 命令同时是平台的**人类侧自省面**：平台规划要求它的数据层先于
 > agent 工具存在，并作为同一服务的第一个消费者（见
@@ -154,8 +154,23 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 * 帮助链接是缓冲区装饰 + CLIM presentation，不是 Emacs 的 text properties；帮助缓冲区
   只读，所以链接坐标不会因为编辑漂移；
 * 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
+* **M-. 只做定义跳转，没有引用跳转**（M-? 留给 xref v2：要定「扫哪些根、多深」）。
 
-## 8. 审计
+## 8. xref（M-. 跳定义）
+
+`xref.lisp` 是帮助来源数据的第二个消费者，不另建索引：
+
+* **数据**：`xref-definition` 复用 `help-symbol-source-info`（SBCL 的
+  `sb-introspect:find-definition-source`；命令走 `command-source` 注册表），返回
+  `(VALUES 路径 偏移 行号)`。
+* **行号换算**：SBCL 的偏移是 UTF-8 **字节**（不是字符），而且落点常在前一个顶层
+  形式的末尾/注释块上。`help-line-at-character-offset` 按字节跳过空白与整行 `;` 注释，
+  落到第一个代码字节再数换行——中文注释的文件才不会跳到 177 行。
+* **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
+  `help-open-source`，与帮助缓冲区里「定义于」链接是同一条路。
+* **边界**：只认当前 image 里加载过的定义；没加载的包/未编译的源码不在内。
+
+## 9. 审计
 
 `dev/audits/check-help.lisp` 在离屏 SDL 窗口里跑真命令循环，覆盖：
 
@@ -168,5 +183,8 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 ```sh
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 ```
+
+`dev/audits/check-xref.lisp`（4 项）只验数据：`buffer-text` / `help-open-source` /
+`open-path` 的定义行号落在真正的 `(defun …)` 行上（按行内容断言），未知符号给 NIL。
 
 2026-10-25 现跑通过；项数以 `check-help.lisp` 的 `@@@` 汇总为准。

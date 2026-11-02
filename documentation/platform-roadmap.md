@@ -31,7 +31,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 | L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3） |
 | L1 服务 | `C-h` 全套（describe/where-is/apropos/mode）、每目录/文件会话、包运行时、主题；agent 侧已有 `editor-buffers` / `editor-read` / `editor-write`（经编辑器桥，写走命令 undo 组） | 自省的数据层仍绑在 help 渲染里，agent 与 UI 未同源；命令/选区/模式/document 结构无查询工具；命令元数据不全 |
 | L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 计划内各自收口 |
-| L3 生态 | 清单/版本/依赖/安装、API version、九包 | xref/LSP/Info；包文档与索引；API 冻结 |
+| L3 生态 | 清单/版本/依赖/安装、API version、九包；xref 定义跳转（M-.） | xref 引用跳转、LSP、Info；包文档与索引；API 冻结 |
 
 ## 2. 现状：平台的地基已经有一半
 
@@ -119,7 +119,9 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 ### P3 生态与稳定 API
 
-- xref（定义/引用跳转）、LSP、Info；`eikonal.api` 版本冻结；包作者文档与索引。
+- xref：定义跳转已有 **M-.**（v1，复用 `HELP-SYMBOL-SOURCE-INFO` 与
+  `HELP-OPEN-SOURCE`，`check-xref` 钉住行号）；引用跳转未做（要定「扫哪些根、多深」）。
+- LSP、Info；`eikonal.api` 版本冻结；包作者文档与索引。
 - 判据：第三方包只读 `extending.md` 与 API 文档即可完成，不需要读核心源码。
 
 ### P4 人机结对自修改（原「自举」）

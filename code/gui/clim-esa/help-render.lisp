@@ -139,17 +139,57 @@ CL 的文档字符串通常是「第一行顶格、后面几行缩进两格」�
 
 #+sbcl
 (defun help-line-at-character-offset (path offset)
-  "PATH 里字符偏移 OFFSET 的行号（从 1 开始）；算不出给 NIL。"
+  "PATH 里字节偏移 OFFSET 所在的行号（从 1 开始）；算不出给 NIL。
+
+  SBCL 的 `definition-source-character-offset` 是 UTF-8 **字节**偏移（中文注释的
+  文件按字符算会跑偏），所以按字节数换行，不按字符。"
   (when (and path offset (probe-file path))
     (handler-case
-        (with-open-file (in path :direction :input :external-format :utf-8)
-          (let ((prefix (make-string (max 0 offset))))
-            (let ((read (read-sequence prefix in)))
-              (1+ (count #\Newline prefix :end read)))))
+        (with-open-file (in path :direction :input
+                            :element-type '(unsigned-byte 8))
+          (let* ((data (make-array (file-length in)
+                                   :element-type '(unsigned-byte 8)))
+                 (n (read-sequence data in))
+                 (pos (min (max 0 offset) n)))
+            (1+ (count 10 data :end pos))))
+      (error () nil))))
+
+#+sbcl
+(defun help-definition-line-at-offset (path offset)
+  "PATH 里偏移 OFFSET 之后第一个代码行的行号；算不出给 NIL。
+
+  SBCL 的落点常在**前一个顶层形式的末尾**（换行处）或前面的空行/注释块上，不是
+  `(` 本身：跳过空白与整行 `;` 注释，落到第一个代码字节，再按字节数换行。
+  `buffer-text` 的偏移按字符算会落到 177 行，这样扫才落在 137 的 `(defun` 上。"
+  (when (and path offset (probe-file path))
+    (handler-case
+        (with-open-file (in path :direction :input
+                            :element-type '(unsigned-byte 8))
+          (let* ((data (make-array (file-length in)
+                                   :element-type '(unsigned-byte 8)))
+                 (n (read-sequence data in))
+                 (pos (min (max 0 offset) n)))
+            (flet ((white-p (byte)
+                     (member byte '(9 10 13 32))))
+              (loop
+                (loop while (and (< pos n) (white-p (aref data pos)))
+                      do (incf pos))
+                (if (and (< pos n) (= 59 (aref data pos)))   ; `;` 注释行
+                    (progn
+                      (loop while (and (< pos n) (/= 10 (aref data pos)))
+                            do (incf pos))
+                      (when (< pos n) (incf pos)))            ; 跳过换行
+                    (return))))
+            (1+ (count 10 data :end pos))))
       (error () nil))))
 
 #-sbcl
 (defun help-line-at-character-offset (path offset)
+  (declare (ignore path offset))
+  nil)
+
+#-sbcl
+(defun help-definition-line-at-offset (path offset)
   (declare (ignore path offset))
   nil)
 
@@ -176,7 +216,8 @@ CL 的文档字符串通常是「第一行顶格、后面几行缩进两格」�
             (offset (ignore-errors
                       (sb-introspect:definition-source-character-offset source))))
         (when path
-          (values path offset (and offset (help-line-at-character-offset path offset)))))))
+          (values path offset
+                  (and offset (help-definition-line-at-offset path offset)))))))
   #-sbcl
   (declare (ignore thing))
   #-sbcl

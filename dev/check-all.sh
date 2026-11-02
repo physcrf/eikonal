@@ -249,6 +249,7 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-isearch.lisp
     run_audit help env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-help.lisp
+    run_audit xref sbcl --non-interactive --load check-xref.lisp
     run_audit window-switch env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-window-switch.lisp
     run_audit package-runtime sbcl --non-interactive --load check-package-runtime.lisp

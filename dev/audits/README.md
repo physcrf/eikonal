@@ -1,4 +1,4 @@
-> 2026-11-02。共 107 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 102 个核心审计，
+> 2026-11-03。共 108 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 103 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（108 个脚本；`--full` 跑 102 个）
+## 审计索引（109 个脚本；`--full` 跑 103 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -133,6 +133,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-undo` | 撤销/重做：document 事务分组、连续打字合并、装饰快照、redo 作废、按键 |
 | `check-window-position` | 窗口位置落盘：读写 round-trip、原子替换无 .tmp、坏文件读 NIL、无变化不写 |
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |
+| `check-xref` | M-. 的定义位置：符号 → (文件 行号)，行号要落在真正的顶层形式（按行内容断言） |
 
 ## 按主题找
 
