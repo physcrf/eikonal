@@ -726,3 +726,20 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 
 门禁接线仍未做：当前 GUI/document WIP 仍在增长，等 Phase 2/3 落地后再把
 `size` 加进 `check` / `dev/check-all.sh`。
+
+### 13.22 下一批提前做：platform（2026-11-02）
+
+`code/gui/clim-esa/platform.lisp`（486 行 / 31 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `platform.lisp` | 320 | 21 | 只读查询面与命令元数据 |
+| `platform-command.lisp` | 172 | 10 | 命令调用、provider、page/query 分派 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–486 行、无重叠，31 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功；`check-platform-query` 122/0、
+  `check-platform-command` 10/0。
+- 同一 commit 删掉 allowlist 的 `platform.lisp 486 31` 条目；allowlist 现在 16 条，
+  `make size` 绿。
