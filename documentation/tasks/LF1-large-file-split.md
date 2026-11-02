@@ -289,13 +289,14 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 | Phase 0 基线 | 部分 | — | 目标文件未动；GUI WIP 仍在工作树，全量门禁等 WIP 落地 |
 | Phase 1 harness | 完成 | `18383ea..3415db7` | 12 个 section 文件，最大 402 行；每次提取后 load + `check-chat-harness` 65/0 |
 | Phase 2 document-surface | 阻塞 | — | `document-surface.lisp` 仍有活跃 WIP，按原则 7 不动 |
-| Phase 3 help/gui/chat | 部分 | `99a03e4` | 模型层 `code/chat/chat.lisp` 已拆（6 个新文件）；help/gui/GUI chat 仍等 Phase 2 |
+| Phase 3 help/gui/chat | 部分 | `99a03e4`、`37e6be0` | 模型层 chat 与 `help.lisp` 已拆；`gui.lisp` / GUI chat 仍等 Phase 2 |
 | Phase 4 file-io/windows | 完成 | `49679b7`、`041be81` | file-io 6 个文件、windows 6 个文件；两个 target 都做完 |
 | Phase 5 ratchet | 待做 | — | |
 
 **执行顺序调整（2026-11-02）**：Phase 2 与 Phase 3 的 GUI 目标文件都有别的窗口的
 未提交 WIP，按 §2 原则 7 不能动；先做了与 GUI WIP 不相交的：Phase 4 的 file-io
-与 windows、Phase 3.4 的模型层 `code/chat/chat.lisp`。help/gui/GUI chat 仍等 WIP 落地。
+与 windows、Phase 3.4 的模型层 `code/chat/chat.lisp` 与 3.1 的 `help.lisp`。
+`gui.lisp` / GUI chat 仍等 WIP 落地。
 
 ### 13.1 Phase 1 结果（2026-11-02）
 
@@ -408,4 +409,27 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 - `check-window-position` 5/0、`check-window-switch` 50/0、`check-layout-incremental` 7/0、
   `check-main-surface` 77/0、`check-document-window` 33/0。
 - 同一 asd 上另一个窗口的 `eikonal.fold` / `chat-fold-state` 改动没有进这个 commit。
+- 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
+
+### 13.5 Phase 3.1 结果：help（2026-11-02）
+
+`code/gui/clim-esa/help.lisp`（1,386 行 / 80 个定义）拆成 5 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `help.lisp` | 211 | 12 | 文件头、帮助命令表/模式、链接结构、名字查找 |
+| `help-render.lisp` | 236 | 22 | chunks 拼装、定义来源 |
+| `help-keys.lisp` | 116 | 8 | 按键扫描与手势格式 |
+| `help-topics.lisp` | 487 | 20 | 函数/变量/类/模式/按键/绑定/lossage 主题与 apropos |
+| `help-document.lisp` | 355 | 18 | 帮助缓冲区、整窗布局、document 视图、主题切换 |
+
+验证：
+
+- 逐字节核对：5 个文件的区段恰好覆盖原 1–1,386 行、无重叠，80 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功。
+- `check-help` 65/0、`check-info` 21/0、`check-keybindings` 0 失败、
+  `check-command-layer` 36/0。
+- 同一 asd 上另一个窗口的 `eikonal.fold` / `chat-fold-state` 改动没有进这个 commit。
+- 首次 load 撞到 `files.lisp` 的一次性 stale-fasl 编译失败（`COM-WRITE-FILE` 的既有
+  warning），重跑即过；与 help 拆分无关。
 - 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。

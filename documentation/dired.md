@@ -43,7 +43,7 @@
 
 - [packages.lisp:167](../code/gui/clim-esa/packages.lisp#L167) 的 `package-menu-mode`
   已经证明“只读文本列表 + 标记 + `x` 执行 + `g` 刷新”这套在行视图里成立。
-- [help.lisp:1029](../code/gui/clim-esa/help.lisp#L1029) 的 `help-buffer` 证明了
+- [help-document.lisp:19](../code/gui/clim-esa/help-document.lisp#L19) 的 `help-buffer` 证明了
   自定义 buffer 类、只读渲染、`*ALLOW-READ-ONLY-EDIT*` / `with-undo-suppressed`
   的写法。
 - 文本缓冲区直接白拿：光标移动、选区、`C-s`/`C-r` 搜索、kill ring、标签页、多窗格。
@@ -416,7 +416,7 @@ move 下一条
 - [files.lisp:354](../code/gui/clim-esa/files.lisp#L354) `open-path`
 - [files.lisp:268](../code/gui/clim-esa/files.lisp#L268) `make-anchor-buffer`
 - [packages.lisp:167](../code/gui/clim-esa/packages.lisp#L167) `package-menu-mode`
-- [help.lisp:1029](../code/gui/clim-esa/help.lisp#L1029) `help-buffer`
+- [help-document.lisp:19](../code/gui/clim-esa/help-document.lisp#L19) `help-buffer`
 - [decoration 的逐行扫描](../code/base/decorations.lisp#L151)
 - [surface 的行宽与折行](../code/gui/clim-esa/document-surface.lisp#L166)
 - [折行策略 `*document-surface-line-break*`](../code/gui/clim-esa/document-surface.lisp#L16)
