@@ -687,3 +687,23 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-help` 65/0。
 - 同一 commit 删掉 allowlist 的 `help-commands.lisp 784 51` 条目；allowlist 现在
   18 条，`make size` 绿。
+
+### 13.20 下一批提前做：package UI packages（2026-11-02）
+
+`code/gui/clim-esa/packages.lisp`（780 行 / 79 个定义）拆成 5 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `packages.lisp` | 163 | 14 | 包管理高层命令 |
+| `packages-menu.lisp` | 230 | 19 | 可标记的包菜单与渲染辅助 |
+| `packages-menu-commands.lisp` | 85 | 16 | 菜单命令与按键绑定 |
+| `packages-document.lisp` | 192 | 12 | 只读 document session 与命令表 |
+| `packages-commands.lisp` | 129 | 18 | 用户入口与 document 菜单命令 |
+
+验证：
+
+- 逐字节核对：5 个文件的区段恰好覆盖原 1–780 行、无重叠，79 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功（首次仍是 `files.lisp` 的既有
+  `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-packages` 53/0。
+- 同一 commit 删掉 allowlist 的 `packages.lisp 780 79` 条目；allowlist 现在 17 条，
+  `make size` 绿。
