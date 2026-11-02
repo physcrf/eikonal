@@ -651,3 +651,21 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - 同一 commit 删掉 allowlist 的 `message-node.lisp 378 27` 条目；allowlist 现在
   20 条，`make size` 绿。
 - asd 的 components hunk 单独暂存；另一个窗口的 `eikonal.fold` WIP 仍未提交。
+
+### 13.18 下一批提前做：delete-table（2026-11-02）
+
+`code/gui/clim-esa/base/delete-table.lisp`（413 行 / 26 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `delete-table.lisp` | 311 | 17 | kill 区间、删除命令、空白整理 |
+| `delete-table-kill.lisp` | 108 | 9 | copy/yank/append-next-kill、系统剪贴板 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–413 行、无重叠，26 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功（首次撞到 `files.lisp` 的既有
+  `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-kill-ring` 76/0、
+  `check-command-layer` 36/0。
+- 同一 commit 删掉 allowlist 的 `delete-table.lisp 413 26` 条目；allowlist 现在
+  19 条，`make size` 绿。
