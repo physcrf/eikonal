@@ -1,0 +1,283 @@
+;;; 断行：CJK/拉丁边界、拆盒、贪心/最优断行。
+;;; 盒模型见 BOX.LISP，入口见 ENGINE.LISP。
+(cl:in-package #:eikonal.typesetting)
+
+(defparameter *cjk-latin-spacing* 4.0
+  "CJK 与拉丁字母/数字之间的间距（像素）；:CJK-SPACING T 时生效。")
+
+(defun %latin-char-p (character)
+  (and (not (%cjk-char-p character))
+       (or (alpha-char-p character)
+           (digit-char-p character))))
+
+(defun %cjk-latin-boundary-p (left right)
+  "LEFT 的末字符与 RIGHT 的首字符是不是 CJK <-> 拉丁/数字的边界。"
+  (and (text-box-p left)
+       (text-box-p right)
+       (plusp (length (text-box-string left)))
+       (plusp (length (text-box-string right)))
+       (let ((a (char (text-box-string left)
+                      (1- (length (text-box-string left)))))
+             (b (char (text-box-string right) 0)))
+         (or (and (%cjk-char-p a) (%latin-char-p b))
+             (and (%latin-char-p a) (%cjk-char-p b))))))
+
+(defun %split-cjk-latin-box (box)
+  "把 text-box 按 CJK <-> 拉丁/数字边界切成若干盒（宽度按原 offsets）。"
+  (let* ((string (text-box-string box))
+         (offsets (text-box-offsets box))
+         (length (length string))
+         (start 0)
+         (result '()))
+    (labels ((emit (end)
+               (when (< start end)
+                 (let* ((base (aref offsets start))
+                        (width (- (aref offsets end) base)))
+                   (push (make-text-box
+                          :string (subseq string start end)
+                          :style (text-box-style box)
+                          :context (text-box-context box)
+                          :ink (text-box-ink box)
+                          :width width
+                          :height (box-height box)
+                          :depth (box-depth box)
+                          :offsets (map 'vector (lambda (x) (- x base))
+                                        (subseq offsets start (1+ end)))
+                          :node-index (text-box-node-index box)
+                          :start (+ (text-box-start box) start)
+                          :end (+ (text-box-start box) end))
+                         result)))))
+      (loop for index from 1 below length
+            do (let ((a (char string (1- index)))
+                     (b (char string index)))
+                 (when (or (and (%cjk-char-p a) (%latin-char-p b))
+                           (and (%latin-char-p a) (%cjk-char-p b)))
+                   (emit index)
+                   (setf start index))))
+      (emit length))
+    (nreverse result)))
+
+(defun %insert-cjk-latin-spaces (boxes)
+  "把 CJK/拉丁混排的 text-box 切开，并在 CJK <-> 拉丁/数字交界插零字符间距盒。"
+  (let ((result '()))
+    (flet ((add (piece)
+             (when (and result (%cjk-latin-boundary-p (first result) piece))
+               (push (make-text-box :string "" :width *cjk-latin-spacing*
+                                    :offsets (vector 0.0))
+                     result))
+             (push piece result)))
+      (dolist (box boxes)
+        (if (and (text-box-p box) (plusp (length (text-box-string box))))
+            (dolist (piece (%split-cjk-latin-box box))
+              (add piece))
+            (add box))))
+    (nreverse result)))
+
+(defun %boxes-for-nodes (nodes context &key (base-index 0))
+  (let ((boxes '()))
+    (loop for node in nodes
+          for node-index from base-index
+          do (case (doc:node-kind node)
+               (:text
+                (dolist (box (%text-boxes
+                              node
+                              (typeset-context-metrics context)
+                              context
+                              node-index
+                              (and (typeset-context-boundaries context)
+                                   (gethash node-index
+                                            (typeset-context-boundaries context)))))
+                  (push box boxes)))
+               (:inline-object
+                (let ((box (typeset-node node context)))
+                  ;; 对象盒也记住节点下标：命中/选区不再按对象身份反查（同一对象可挂多个节点）。
+                  (setf (box-node-index box) node-index)
+                  (push box boxes)))
+               (t
+                (error "段落里出现 ~s 节点。" (doc:node-kind node)))))
+    (let ((boxes (nreverse boxes)))
+      (if (typeset-context-cjk-spacing context)
+          (%insert-cjk-latin-spaces boxes)
+          boxes))))
+
+(defun %split-wide-text-box (box width metrics)
+  "把超宽 text-box 按字符切到 WIDTH 内，返回盒列表。"
+  (let ((string (text-box-string box))
+        (results '()))
+    (unless (plusp (length string))
+      (return-from %split-wide-text-box (list box)))
+    (let ((start 0)
+          (current 0)
+          (widths (text-box-offsets box)))
+      (loop for index from 0 below (length string)
+            for advance = (- (aref widths (1+ index)) (aref widths index))
+            do (when (and (plusp current)
+                          (> (+ current advance) width))
+                 (push (%make-text-box
+                        metrics (text-box-style box)
+                        start index (subseq string start index)
+                        (text-box-node-index box)
+                        (text-box-context box))
+                       results)
+                 (setf start index current 0))
+               (incf current advance))
+      (when (< start (length string))
+        (push (%make-text-box
+               metrics (text-box-style box)
+               start (length string) (subseq string start)
+               (text-box-node-index box)
+               (text-box-context box))
+              results)))
+    (nreverse results)))
+
+(defun %box-node-index (box)
+  (cond ((text-box-p box) (text-box-node-index box))
+        ((minusp (box-node-index box)) 0)
+        (t (box-node-index box))))
+
+(defun %line-box (boxes)
+  (let ((ascent 0.0)
+        (descent 0.0)
+        (width 0.0)
+        (x 0.0))
+    (dolist (box boxes)
+      (setf (box-x box) x)
+      (setf ascent (max ascent (box-height box))
+            descent (max descent (box-depth box))
+            width (+ width (box-width box)))
+      (incf x (box-width box)))
+    (make-line-box
+     :boxes boxes
+     :width width
+     :height (+ ascent descent)
+     :ascent ascent
+     :descent descent
+     :node-first (if boxes (%box-node-index (first boxes)) 0)
+     :node-last (if boxes (%box-node-index (car (last boxes))) 0))))
+
+(defun %whitespace-box-p (box)
+  (and (text-box-p box)
+       (plusp (length (text-box-string box)))
+       (every (lambda (character)
+                (member character '(#\Space #\Tab #\Newline)))
+              (text-box-string box))))
+
+(defun %trim-trailing-whitespace (boxes)
+  (let ((reversed (nreverse boxes)))
+    (loop while (and reversed (%whitespace-box-p (first reversed)))
+          do (pop reversed))
+    (nreverse reversed)))
+
+(defun %wrap-boxes (boxes width metrics)
+  "贪心断行；单个 text-box 超宽时按字符拆。行首/行尾空白不进盒。"
+  (let ((lines '())
+        (current '())
+        (current-width 0.0))
+    (labels ((flush ()
+               (let ((items (%trim-trailing-whitespace (nreverse current))))
+                 (when items
+                   (push (%line-box items) lines)))
+               (setf current '() current-width 0.0))
+             (add (box)
+               (cond ((and (null current) (%whitespace-box-p box))
+                      nil)
+                     ((and (> (box-width box) width)
+                           (not (text-box-p box)))
+                      ;; 对象宽于整行：独占一行，不拆对象。
+                      (flush)
+                      (push box current)
+                      (flush))
+                     ((> (box-width box) width)
+                      (flush)
+                      (dolist (piece (%split-wide-text-box box width metrics))
+                        (add piece)))
+                     ((and current (> (+ current-width (box-width box)) width))
+                      (flush)
+                      (unless (%whitespace-box-p box)
+                        (push box current)
+                        (incf current-width (box-width box))))
+                     (t
+                      (push box current)
+                      (incf current-width (box-width box))))))
+      (dolist (box boxes) (add box))
+      (flush))
+    (nreverse lines)))
+
+(defun %cjk-text-box-p (box)
+  (and (text-box-p box)
+       (plusp (length (text-box-string box)))
+       (%cjk-char-p (char (text-box-string box)
+                          (1- (length (text-box-string box)))))))
+
+(defun %breakpoint-p (boxes index)
+  "boxes[0..index) 之后能不能断行。"
+  (let* ((count (length boxes))
+         (before (and (plusp index) (nth (1- index) boxes)))
+         (after (and (< index count) (nth index boxes))))
+    (cond
+      ((or (zerop index) (= index count)) t)
+      ((or (%whitespace-box-p before) (%whitespace-box-p after)) t)
+      ((or (%cjk-text-box-p before)
+           (and (text-box-p after)
+                (plusp (length (text-box-string after)))
+                (%cjk-char-p (char (text-box-string after) 0)))) t)
+      ((or (and before (not (text-box-p before)))
+           (and after (not (text-box-p after)))) t)
+      (t nil))))
+
+(defun %trimmed-slack (boxes start end width)
+  "从 START 到 END 的行：去掉首尾空白后的内容宽与余量。"
+  (let ((first start)
+        (last end))
+    (loop while (and (< first last) (%whitespace-box-p (nth first boxes)))
+          do (incf first))
+    (loop while (and (< first last) (%whitespace-box-p (nth (1- last) boxes)))
+          do (decf last))
+    (let ((used (loop for index from first below last
+                      sum (box-width (nth index boxes)))))
+      (values (- width used) first last))))
+
+(defun %optimal-break-lines (boxes width metrics)
+  "Knuth-Plass 风格断行：在合法断点里最小化行尾余量的平方和。
+
+只处理左对齐（ragging）的坏度；两端对齐/连字符以后再说。盒数或断点太多时
+退回贪心（%WRAP-BOXES），避免 O(n²) 的 DP 拖慢长段落。"
+  (let* ((count (length boxes))
+         (breakpoints (loop for index from 0 to count
+                            when (%breakpoint-p boxes index)
+                              collect index))
+         (positions (coerce breakpoints 'vector))
+         (node-count (length positions)))
+    (if (or (> node-count 1500)
+            (some (lambda (box) (> (box-width box) width)) boxes))
+        (%wrap-boxes boxes width metrics)
+        (let ((best (make-array node-count
+                                :initial-element most-positive-double-float))
+              (previous (make-array node-count :initial-element nil)))
+          (setf (aref best 0) 0.0)
+          (loop for b from 1 below node-count
+                for end = (aref positions b)
+                do (loop for a below b
+                         for start = (aref positions a)
+                         when (< (aref best a) most-positive-double-float)
+                           do (multiple-value-bind (slack first last)
+                                  (%trimmed-slack boxes start end width)
+                                (when (and (>= slack 0) (< first last))
+                                  (let ((cost (+ (aref best a)
+                                                 (* slack slack))))
+                                    (when (< cost (aref best b))
+                                      (setf (aref best b) cost
+                                            (aref previous b) a)))))))
+          (let ((lines '())
+                (index (1- node-count)))
+            (loop while (and (> index 0) (aref previous index))
+                  do (let* ((a (aref previous index))
+                            (start (aref positions a))
+                            (end (aref positions index)))
+                       (multiple-value-bind (slack first last)
+                           (%trimmed-slack boxes start end width)
+                         (declare (ignore slack))
+                         (push (%line-box (subseq boxes first last)) lines))
+                       (setf index a)))
+            (or lines (%wrap-boxes boxes width metrics)))))))
+

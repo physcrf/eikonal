@@ -1,0 +1,253 @@
+;;; 段落与 document 排版、增量缓存失效。
+;;; 断行见 ENGINE-LINES.LISP。
+(cl:in-package #:eikonal.typesetting)
+
+(defun typeset-paragraph (nodes metrics width &key style-context annotations
+                                                   boundaries (base-index 0)
+                                                   (line-break :greedy)
+                                                   justify cjk-spacing)
+  "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
+
+LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES。"
+  (let* ((context (make-typeset-context :metrics metrics :width width
+                                        :style-context style-context
+                                        :annotations annotations
+                                        :boundaries boundaries
+                                        :line-break line-break
+                                        :justify justify
+                                        :cjk-spacing cjk-spacing))
+         (boxes (%boxes-for-nodes nodes context :base-index base-index)))
+    (if (eq line-break :optimal)
+        (%optimal-break-lines boxes width metrics)
+        (%wrap-boxes boxes width metrics))))
+
+(defun %paragraphs (nodes)
+  (let ((paragraphs '())
+        (current '()))
+    (labels ((flush ()
+               (when current
+                 (push (nreverse current) paragraphs)
+                 (setf current '()))))
+      (dolist (node nodes)
+        (case (doc:node-kind node)
+          (:line-break (flush))
+          (:block (flush) (push (list node) paragraphs))
+          (t (push node current))))
+      (flush))
+    (nreverse paragraphs)))
+
+(defun %paragraph-key (width style-context nodes base line-break justify cjk-spacing)
+  "段落缓存键：宽度/样式/节点/段首下标之外，断行与间距开关也必须算进去。
+
+BASE 是这段首节点在**整个 document** 里的下标。少了它，在上方插入节点后段落内容
+不变、下标整体后移，缓存里的行盒仍带旧 NODE-INDEX，光标/命中会错位。"
+  (list width style-context nodes base line-break justify cjk-spacing))
+
+(defun %clone-line (line y &optional justify-width)
+  "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。"
+  (let* ((boxes (line-box-boxes line))
+         (natural (line-box-width line))
+         (gaps (count-if #'%whitespace-box-p boxes)))
+    (let ((x 0.0))
+      (dolist (box boxes)
+        (setf (box-x box) x)
+        (incf x (box-width box))))
+    ;; gaps 是**数**：0 在 CL 里是真值，光 `gaps` 挡不住除零（没有空白的行会
+    ;; 崩在 (/ SLACK 0)）。
+    (when (and justify-width (plusp gaps) (> justify-width natural))
+      (let ((per (/ (- justify-width natural) gaps)))
+        (loop with gap = 0
+              for box in boxes
+              do (when (plusp gap)
+                   (incf (box-x box) (* per gap)))
+                 (when (%whitespace-box-p box)
+                   (incf gap)))))
+    (make-line-box
+   :boxes (line-box-boxes line)
+   :width (line-box-width line)
+   :height (line-box-height line)
+   :ascent (line-box-ascent line)
+   :descent (line-box-descent line)
+   :node-first (line-box-node-first line)
+   :node-last (line-box-node-last line)
+   :y y)))
+
+(defun %annotation-key (document)
+  "版面缓存里的注解指纹：位置 + 属性。只扫注解，不展开每条注解覆盖的节点区间。"
+  (mapcar (lambda (annotation)
+            (list (doc:document-position-index (doc:annotation-start annotation))
+                  (doc:document-position-offset (doc:annotation-start annotation))
+                  (doc:document-position-index (doc:annotation-end annotation))
+                  (doc:document-position-offset (doc:annotation-end annotation))
+                  (doc:annotation-attributes annotation)))
+          (doc:document-annotations document)))
+
+(defun %annotation-tables (document)
+  "回答 (values ANNOTATIONS BOUNDARIES)：节点→注解记录、节点→注解端点。"
+  (let ((annotations (make-hash-table :test #'eql))
+        (boundaries (make-hash-table :test #'eql)))
+    (dolist (annotation (doc:document-annotations document))
+      (let* ((start (doc:annotation-start annotation))
+             (end (doc:annotation-end annotation))
+             (si (doc:document-position-index start))
+             (so (doc:document-position-offset start))
+             (ei (doc:document-position-index end))
+             (eo (doc:document-position-offset end)))
+        (push so (gethash si boundaries))
+        (push eo (gethash ei boundaries))
+        (loop for index from si to ei
+              do (push (list annotation si so ei eo)
+                       (gethash index annotations)))))
+    (values annotations boundaries)))
+
+(defun %shift-line-x (line dx)
+  "把一行的所有盒右移 DX（右对齐用；y 不变）。"
+  (when (and dx (plusp dx))
+    (dolist (box (line-box-boxes line))
+      (incf (box-x box) dx))
+    (incf (box-x line) dx))
+  line)
+
+(defun %typeset-document (document metrics width style-context line-break justify
+                                  cjk-spacing annotations boundaries old
+                                  paragraph-style)
+  (let* ((nodes (doc:document-nodes document))
+         (paragraphs (%paragraphs nodes))
+         (node-indices (make-hash-table :test #'eq))
+         (old-cache (and old (layout-paragraph-cache old)))
+         (new-cache (make-hash-table :test #'equal))
+         (lines '())
+         (y 0.0)
+         (max-width 0.0))
+    (loop for node in nodes
+          for i from 0
+          do (setf (gethash node node-indices) i))
+    (let ((pending '())
+          (pending-group :none)
+          (pending-align :left)
+          (pending-align-width width))
+      (labels ((flush ()
+                 ;; 同一 GROUP 的段落（聊天里是一条消息的所有行）一起右对齐：
+                 ;; 每行左边缘对齐到「可用宽 - 这段最宽行」，不是逐行右对齐。
+                 (when pending
+                   (let ((group-lines (nreverse pending)))
+                     (when (eq pending-align :right)
+                       (let* ((natural (loop for line in group-lines
+                                             maximize (line-box-width line)))
+                              (dx (- pending-align-width natural)))
+                         (dolist (line group-lines)
+                           (%shift-line-x line dx))))
+                     (dolist (line group-lines)
+                       (push line lines)))
+                   (setf pending '()
+                         pending-group :none))))
+        (dolist (paragraph paragraphs)
+          (let* ((style (and paragraph-style
+                             (funcall paragraph-style paragraph width)))
+                 (group (getf style :group))
+                 (wrap-width (or (getf style :width) width))
+                 (before (or (getf style :before) 0)))
+            ;; 组变了（或本来就不分组）先把上一组落下去。
+            (when (or (null group)
+                      (not (equal group pending-group)))
+              (flush))
+            (incf y before)
+            (let* ((base (gethash (first paragraph) node-indices 0))
+                   (key (%paragraph-key wrap-width style-context paragraph base
+                                        line-break justify cjk-spacing))
+                   (cached (and old-cache (gethash key old-cache)))
+                   (paragraph-lines
+                     (or cached
+                         (if (and (= (length paragraph) 1)
+                                  (eq (doc:node-kind (first paragraph)) :block))
+                             (let* ((context (make-typeset-context
+                                             :metrics metrics :width wrap-width
+                                             :style-context style-context
+                                             :annotations annotations
+                                             :boundaries boundaries
+                                             :line-break line-break
+                                             :justify justify
+                                             :cjk-spacing cjk-spacing))
+                                    (box (typeset-node (first paragraph) context)))
+                               (list (make-line-box
+                                      :boxes (list box)
+                                      :width (box-width box)
+                                      :height (+ (box-height box) (box-depth box))
+                                      :ascent (box-height box)
+                                      :descent (box-depth box))))
+                             (typeset-paragraph paragraph metrics wrap-width
+                                               :style-context style-context
+                                               :annotations annotations
+                                               :boundaries boundaries
+                                               :line-break line-break
+                                               :justify justify
+                                               :cjk-spacing cjk-spacing
+                                               :base-index base)))))
+              (setf (gethash key new-cache) paragraph-lines)
+              (setf pending-group group
+                    pending-align (getf style :align :left)
+                    pending-align-width (or (getf style :align-width) width))
+              (let ((count (length paragraph-lines))
+                    (index 0))
+                (dolist (line paragraph-lines)
+                  (let ((cloned (%clone-line
+                                 line y
+                                 (and justify (< (incf index) count) wrap-width))))
+                    (push cloned pending)
+                    (incf y (line-box-height line))
+                    (setf max-width (max max-width (line-box-width line))))))
+              ;; 不分组（普通 document）每段自己结束，避免把全篇当一组。
+              (unless group
+                (flush))))
+      (flush))
+    (let* ((line-vector (coerce (nreverse lines) 'vector))
+           (index (make-array (length line-vector))))
+      (loop for line across line-vector
+            for i from 0
+            do (setf (aref index i) (line-box-y line)))
+      (make-layout :lines line-vector
+                   :flows (vector line-vector)
+                   :index index
+                   :width max-width
+                   :height y
+                   :paragraph-cache new-cache))))))
+
+(defun typeset-document (document metrics &key (width 800) style-context
+                                               (line-break :greedy) justify
+                                               cjk-spacing from-node paragraph-style)
+  "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
+返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。
+
+PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
+`(:width :align :align-width :group :before)` 或 NIL；聊天用它把用户消息按主题的
+最大宽度右对齐、给消息之间留间距。不给就是原来的全局宽度/左对齐。"
+  (declare (ignore from-node))
+  (let* ((annotation-key (%annotation-key document))
+         (key (list (doc:document-revision document) width metrics
+                    style-context annotation-key line-break justify cjk-spacing
+                    paragraph-style))
+         (old (gethash document *layouts*)))
+    (if (and old (equal key (layout-cache-key old)))
+        old
+        ;; 只有缓存不命中才把每条注解展开到覆盖的节点；命中时只付 O(注解数) 的指纹。
+        (multiple-value-bind (annotations boundaries)
+            (%annotation-tables document)
+          (let ((layout (%typeset-document document metrics width style-context
+                                           line-break justify cjk-spacing
+                                           annotations boundaries old
+                                           paragraph-style)))
+            (setf (layout-cache-key layout) key
+                  (layout-version layout) (if old (1+ (layout-version old)) 1)
+                  (gethash document *layouts*) layout)
+            layout)))))
+
+(defun layout-invalidate (layout &optional from-node to-node)
+  "丢掉 LAYOUT 的段落缓存；FROM/TO 预留给后续按节点失效。"
+  (declare (ignore from-node to-node))
+  (clrhash (layout-paragraph-cache layout))
+  (setf (layout-version layout) (1+ (layout-version layout)))
+  layout)
+
+(defun layout-invalidate-all ()
+  (clrhash *layouts*)
+  nil)
