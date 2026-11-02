@@ -56,6 +56,7 @@
                ;; 补全：光标处区间的候选与替换；模式只挂 provider，不认识 UI
                ;; （见 COMPLETION.LISP）。排在 STANDARD-BUFFER 之后：它要动缓冲区与装饰。
                (:file "completion")
+               (:file "completion-sources")
                ;; 对象（一个目录或一个文件）：只记路径，与界面管理器无关。
                (:file "object")
                ;; 文件的读与写：正文怎么取、改没改，以及页面（:DOCUMENT）的编解码。
