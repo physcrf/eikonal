@@ -528,3 +528,20 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - `asdf:load-system "eikonal.base"` 成功；`check-completion` 56/0。
 - 同一 commit 里删掉 allowlist 的 `completion.lisp 513 30` 条目；allowlist 现在
   27 条，`make size` 绿。
+
+### 13.11 下一批提前做：theme faces（2026-11-02）
+
+`code/theme/faces.lisp`（522 行 / 35 个定义）拆成 3 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `faces.lisp` | 177 | 14 | FACE 结构、错误条件、规格规范化、显示条件 |
+| `faces-resolve.lisp` | 213 | 21 | 注册/查询、颜色与 text style、用户覆盖 |
+| `faces-builtin.lisp` | 143 | 0 | 内置 face 的 `defface` 数据 |
+
+验证：
+
+- 逐字节核对：3 个文件的区段恰好覆盖原 1–522 行、无重叠，35 个顶层定义一个不少。
+- `asdf:load-system "eikonal.theme"` 成功；`check-theme` 43/0。
+- 同一 commit 删掉 allowlist 的 `faces.lisp 522 35` 条目；allowlist 现在 26 条，
+  `make size` 绿。
