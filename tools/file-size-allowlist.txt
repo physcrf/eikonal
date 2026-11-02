@@ -13,7 +13,6 @@ code/gui/clim-esa/chat/chat-commands.lisp 1159 30
 code/gui/clim-esa/chat/chat-input.lisp 1004 42
 code/gui/clim-esa/chat/chat-presentation.lisp 523 31
 code/gui/clim-esa/chat/chat.lisp 1091 46
-code/gui/clim-esa/dired.lisp 514 42
 code/gui/clim-esa/document-editor.lisp 863 57
 code/gui/clim-esa/document-surface.lisp 1731 119
 code/gui/clim-esa/gui.lisp 1093 39
