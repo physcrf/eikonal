@@ -36,11 +36,12 @@
 ;;; 1. 内置清单发现
 ;;; ---------------------------------------------------------------------------
 
-(dolist (name '("math" "image" "markdown"))
-  (let ((record (eikonal.package:find-runtime-package name)))
+(dolist (case '(("math" . "0.2.1") ("image" . "0.3.0") ("markdown" . "0.2.1")))
+  (destructuring-bind (name . version) case
+    (let ((record (eikonal.package:find-runtime-package name)))
     (check (format nil "内置包 ~a 被发现" name)
            (and record
-                (equal (eikonal.package:package-desc-version record) "0.2.1")
+                (equal (eikonal.package:package-desc-version record) version)
                 ;; 三个包都用了 v11 的 inline resolver / details / provider 接口。
                 (= (eikonal.package:package-desc-api-version record) 11)
                 (eikonal.package:package-desc-directory record)
@@ -50,7 +51,7 @@
                         (eikonal.package:package-desc-version record)
                         (eikonal.package:package-desc-api-version record)
                         (eikonal.package:package-desc-directory record)
-                        (eikonal.package:package-desc-status record))))))
+                        (eikonal.package:package-desc-status record)))))))
 
 (let* ((path (eikonal.package:package-manifest-path
               (eikonal.package:package-desc-directory
