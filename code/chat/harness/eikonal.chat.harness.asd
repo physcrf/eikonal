@@ -47,4 +47,5 @@
   :components ((:file "packages")
                (:file "harness-backend")
                (:file "harness-delegation")
+               (:file "harness-workflow")
                (:file "harness")))
