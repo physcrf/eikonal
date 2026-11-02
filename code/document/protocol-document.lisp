@@ -1,0 +1,133 @@
+;;; DOCUMENT 协议：节点序列的只读面与默认写方法。
+;;; 节点与位置见 PROTOCOL*.LISP。
+(cl:in-package #:eikonal.document)
+
+;;; ---------------------------------------------------------------------------
+;;; The document protocol
+;;; ---------------------------------------------------------------------------
+
+(defclass document ()
+  ()
+  (:documentation
+   "Marker class for a sequence that owns its nodes and can be edited through
+the protocol.  A buffer answers most of the generic functions below without
+being one of these: it projects its contents and answers both the read and the
+write half."))
+
+(defgeneric document-parse (source mode)
+  (:documentation "Parse SOURCE according to MODE, answering a document.")
+  (:method ((source string) (mode t))
+    (declare (ignore source mode))
+    (error "No document codec for mode ~s." mode)))
+
+(defgeneric document-serialize (document mode)
+  (:documentation "Serialize DOCUMENT according to MODE, answering source text."))
+
+(defgeneric document-node-count (document)
+  (:documentation "How many nodes DOCUMENT has."))
+
+(defgeneric document-node-at (document index)
+  (:documentation "The node at INDEX, or an error when INDEX is out of range."))
+
+(defgeneric document-nodes (document &key start end)
+  (:documentation
+   "The nodes of DOCUMENT from START (inclusive) to END (exclusive), as a list.
+Both bounds are node indices; the whole sequence when both are NIL.")
+  (:method ((document t) &key start end)
+    (let ((count (document-node-count document)))
+      (loop for index from (or start 0) below (or end count)
+            collect (document-node-at document index)))))
+
+(defgeneric document-character-count (document)
+  (:documentation
+   "How many characters DOCUMENT's plain-text projection has.  Inline objects
+project to nothing, so they add no characters.")
+  (:method ((document t))
+    (length (document-plain-text document))))
+
+(defgeneric document-plain-text (document)
+  (:documentation "The plain-text projection of the whole document.")
+  (:method ((document t))
+    (with-output-to-string (stream)
+      (dolist (node (document-nodes document))
+        (write-string (node-plain-text node) stream)))))
+
+(defun document-end-position (document)
+  "The gap after the last node of DOCUMENT."
+  (make-document-position (document-node-count document) 0))
+
+(defgeneric document-revision (document)
+  (:documentation
+   "A counter that changes whenever DOCUMENT's content changes.  A cache that
+remembers the revision it saw can tell whether it is stale.  Buffers answer
+with their own revision counter, which ordinary edits advance too.")
+  (:method ((document t))
+    (declare (ignore document))
+    0))
+
+(defgeneric document-insert (document position nodes)
+  (:documentation
+   "Insert NODES at POSITION, which must be a node boundary, and answer the
+position after the inserted nodes.")
+  (:method ((document t) position nodes)
+    (declare (ignore position nodes))
+    (error 'document-immutable-error :document document :operation 'document-insert)))
+
+(defgeneric document-delete (document range)
+  (:documentation
+   "Delete the nodes in RANGE, whose endpoints must be node boundaries, and
+answer the position where they were.")
+  (:method ((document t) range)
+    (declare (ignore range))
+    (error 'document-immutable-error :document document :operation 'document-delete)))
+
+(defgeneric document-replace (document range nodes)
+  (:documentation
+   "Replace the nodes in RANGE with NODES, whose endpoints must be node
+boundaries, and answer the position after the inserted nodes.")
+  (:method ((document t) range nodes)
+    (declare (ignore range nodes))
+    (error 'document-immutable-error :document document :operation 'document-replace)))
+
+(defgeneric document-annotations (document)
+  (:documentation
+   "The annotations of DOCUMENT, newest first, so that a later annotation wins
+over an earlier one that covers the same position.")
+  (:method ((document t))
+    (declare (ignore document))
+    '()))
+
+(defgeneric document-add-annotation (document annotation)
+  (:documentation "Add ANNOTATION to DOCUMENT, newest first, and answer DOCUMENT.")
+  (:method ((document t) annotation)
+    (declare (ignore annotation))
+    (error 'document-immutable-error :document document :operation 'document-add-annotation)))
+
+(defgeneric document-clear-annotations (document)
+  (:documentation "Remove every annotation of DOCUMENT and answer it.")
+  (:method ((document t))
+    (error 'document-immutable-error :document document :operation 'document-clear-annotations)))
+
+(defgeneric document-add-change-listener (document function)
+  (:documentation
+   "Call FUNCTION with DOCUMENT after every change.  Listeners are advisory:
+they run after the nodes are in place and the revision has moved.")
+  (:method ((document t) function)
+    (declare (ignore function))
+    (error 'document-immutable-error :document document
+                                     :operation 'document-add-change-listener)))
+
+(defgeneric document-remove-change-listener (document function)
+  (:documentation "Stop calling FUNCTION for DOCUMENT.")
+  (:method ((document t) function)
+    (declare (ignore function))
+    (error 'document-immutable-error :document document
+                                     :operation 'document-remove-change-listener)))
+
+;;; DOCUMENT-FRAGMENT lives in FRAGMENT.LISP: its default method is written in
+;;; terms of the helpers there.
+(defgeneric document-fragment (document &optional range)
+  (:documentation
+   "A snapshot fragment of DOCUMENT: the nodes in RANGE (the whole sequence
+when RANGE is NIL), the annotations clipped to it, and their plain-text
+projection."))

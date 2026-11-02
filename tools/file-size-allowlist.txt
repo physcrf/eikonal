@@ -10,7 +10,6 @@ code/base/decorations.lisp 403 26
 code/base/document-adapter.lisp 575 41
 code/chat/message-node.lisp 378 27
 code/document/objects.lisp 272 26
-code/document/protocol.lisp 491 67
 code/document/simple-document.lisp 339 26
 code/gui/clim-esa/base/delete-table.lisp 413 26
 code/gui/clim-esa/base/inline-object.lisp 305 31

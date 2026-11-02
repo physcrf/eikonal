@@ -20,6 +20,9 @@
   :serial t
   :components ((:file "packages")
                (:file "protocol")
+               (:file "protocol-nodes")
+               (:file "protocol-position")
+               (:file "protocol-document")
                (:file "objects")
                (:file "annotation")
                (:file "fragment")
