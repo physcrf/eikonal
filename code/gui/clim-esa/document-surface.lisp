@@ -73,7 +73,11 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (action-regions :initform nil :accessor document-surface-action-regions)
    (hover-action :initform nil :accessor document-surface-hover-action)
    ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。
-   (mark :initform nil :accessor document-surface-mark))
+   (mark :initform nil :accessor document-surface-mark)
+   ;; 这一屏真正画到的动画行内对象：(OBJECT X1 Y1 X2 Y2 TOKEN)。
+   (animation-objects :initform nil :accessor document-surface-animation-objects)
+   (animation-pending-p :initform nil :accessor document-surface-animation-pending-p)
+   (animation-generation :initform 0 :accessor document-surface-animation-generation))
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+
@@ -130,9 +134,26 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
   (declare (ignore frame))
   nil)
 
+(defgeneric document-surface-focus-pane (frame)
+  (:documentation
+   "FRAME 里**字现在打给谁**的那块 document surface；不是 surface 就给 NIL。
+
+   默认方法给 NIL；EIKONAL frame 在 GUI.LISP 里补一条（它知道聊天输入框、聊天对话区
+   那几块窗格和焦点开关）。命令按**焦点**找窗格，不按「哪块是主窗格」—— 聊天对话区、
+   聊天输入框、帮助页都可能拿走按键，而主 surface 这时可能根本看不见。")
+  (:method ((frame t))
+    (declare (ignore frame))
+    nil))
+
 (defun document-surface-current-pane ()
-  "当前 frame 的 document surface 窗格；没有就 NIL。"
-  (document-surface-pane-of-frame eikonal.clim:*application-frame*))
+  "当前 frame 里**字现在打给谁**的那块 document surface；没有就 NIL。
+
+以前这里直接返回 frame 的主 surface，于是焦点在聊天对话区时按方向键移动的是编辑区那根
+看不见的光标，对话区纹丝不动（用户 2026-11-02 报「光标在聊天框（输入框上面）时无法
+移动」）。现在先问焦点，问不到才回落到主 surface。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (or (and frame (document-surface-focus-pane frame))
+        (document-surface-pane-of-frame frame))))
 
 (defmethod base:view-document-session ((pane document-surface-pane))
   "窗格 → 它显示的 session；包（math/link）靠这一条找每窗状态。"
@@ -196,6 +217,10 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
         (slot-value pane 'layout-cjk-spacing) :none
         ;; 度量缓存也一起丢：字号/字体/主题变了，旧的 metrics 对象会一直量回旧值。
         (slot-value pane 'typeset-metrics) nil)
+  ;; 版面重排/换 session 后旧动画链作废；下一次显示重新登记并排时钟。
+  (incf (document-surface-animation-generation pane))
+  (setf (document-surface-animation-pending-p pane) nil
+        (document-surface-animation-objects pane) nil)
   pane)
 
 (defun document-surface-typeset-metrics (pane)
@@ -476,7 +501,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
     (when state
       (let ((new (max 0 (min (document-surface-scroll-limit pane) position))))
         (setf (base:view-state-scroll state) new)
-        (document-surface-refresh (eikonal.clim:pane-frame pane))
+        (document-surface-refresh pane)
         ;; 重画会按当时的窗格高度再夹一次；返回真正生效的值，而不是夹之前的猜测。
         (base:view-state-scroll state)))))
 
@@ -742,18 +767,102 @@ point 之后那个字上）。"
               (ignore-errors
                (funcall painter pane layout draw-y scroll pane-height))))
           (document-surface-draw-selection pane layout draw-y)
-          (paint-typeset-layout layout pane
-                               :x +document-surface-inset+
-                               :y draw-y
-                               :clip-y0 scroll
-                               :clip-y1 (+ scroll pane-height))
+          (let ((animated '()))
+            (paint-typeset-layout
+             layout pane
+             :x +document-surface-inset+
+             :y draw-y
+             :clip-y0 scroll
+             :clip-y1 (+ scroll pane-height)
+             :object-sink
+             (lambda (object x1 y1 x2 y2)
+               (when (animated-inline-object-p object)
+                 (push (list object x1 y1 x2 y2
+                             (animated-inline-object-frame-token object))
+                       animated))))
+            (setf (document-surface-animation-objects pane) (nreverse animated)))
           ;; 前景层：右侧时间、过程行图标这类不参与排版的装饰。
           (let ((painter (document-surface-foreground-painter pane)))
             (when painter
               (ignore-errors
                (funcall painter pane layout draw-y scroll pane-height))))
           (when (document-surface-caret-shown-p pane)
-            (document-surface-draw-caret pane layout draw-y)))))))
+            (document-surface-draw-caret pane layout draw-y))
+          (schedule-inline-animation-tick pane))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 动画时钟
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 只重放「动画图片那块矩形」，不重排版面、不重画整页。显示函数结束时登记这一屏
+;;; 画到的动画对象，然后按最近的下一帧时间在 top-level sheet 上排一拍；tick 里比较
+;;; 帧 token，变了才重画那块。和聊天状态栏鲸鱼的 20fps 做法同源。
+
+(defparameter +inline-animation-tick-interval+ 0.05
+  "动画定时器再密也不超过 20fps；长延时帧也按最多 50ms 重新检查一次。")
+
+(defclass inline-animation-tick-event (eikonal.clim:timer-event)
+  ((pane :initarg :pane :reader inline-animation-tick-pane)
+   (generation :initarg :generation :reader inline-animation-tick-generation)))
+
+(defun %inline-animation-next-delays (entries)
+  (remove nil
+          (mapcar (lambda (entry)
+                    (ignore-errors
+                      (animated-inline-object-next-delay (first entry))))
+                  entries)))
+
+(defun schedule-inline-animation-tick (pane)
+  "给 PANE 上还活着的动画排下一拍；没有动画/已有事件就不排。"
+  (when (and pane
+             (not (document-surface-animation-pending-p pane))
+             (eikonal.clim:sheet-grafted-p pane))
+    (let* ((entries (document-surface-animation-objects pane))
+           (delays (%inline-animation-next-delays entries))
+           (delay (and delays
+                       (max 0.01
+                            (min +inline-animation-tick-interval+
+                                 (reduce #'min delays))))))
+      (when delay
+        (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+          (when frame
+            (let ((top-level (ignore-errors
+                               (eikonal.clim:frame-top-level-sheet frame))))
+              (when top-level
+                (setf (document-surface-animation-pending-p pane) t)
+                (handler-case
+                    (eikonal.clim.extensions:schedule-event
+                     top-level
+                     (make-instance 'inline-animation-tick-event
+                                    :sheet top-level
+                                    :pane pane
+                                    :generation
+                                    (document-surface-animation-generation pane))
+                     delay)
+                  (error ()
+                    (setf (document-surface-animation-pending-p pane) nil)))))))))))
+
+(defmethod eikonal.clim:handle-event
+    ((sheet eikonal.clim:sheet) (event inline-animation-tick-event))
+  (declare (ignore sheet))
+  (let* ((pane (inline-animation-tick-pane event))
+         (frame (and pane (ignore-errors (eikonal.clim:pane-frame pane)))))
+    (when (and pane frame
+               (eikonal.clim:sheet-grafted-p pane)
+               (eql (inline-animation-tick-generation event)
+                    (document-surface-animation-generation pane))
+               (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+      (setf (document-surface-animation-pending-p pane) nil)
+      (let ((changed '()))
+        (dolist (entry (document-surface-animation-objects pane))
+          (destructuring-bind (object x1 y1 x2 y2 token) entry
+            (let ((current (ignore-errors
+                             (animated-inline-object-frame-token object))))
+              (unless (eql current token)
+                (push (eikonal.clim:make-rectangle* x1 y1 x2 y2) changed)))))
+        (when changed
+          (apply #'document-surface-repaint-rect pane changed)))
+      (schedule-inline-animation-tick pane))))
 
 (defun document-surface-set-session (pane session &key caret scroll)
   "把 PANE 换成显示 SESSION，返回 SESSION。
@@ -769,12 +878,22 @@ point 之后那个字上）。"
       (when scroll (setf (base:view-state-scroll state) scroll)))
     (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
       (ignore-errors (document-surface-sync-command-table frame))
-      (document-surface-refresh frame))
+      (document-surface-refresh pane))
     session))
 
-(defun document-surface-refresh (frame)
-  (let ((pane (and frame (document-surface-pane-of-frame frame))))
-    (when pane
+(defun document-surface-refresh (target)
+  "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。
+
+以前只认 frame，于是「在对话区里移动光标」这类命令重画的是**主 surface**：模型里光标
+走了，屏幕上那块光标还在原处，看上去就是「光标不动」（用户 2026-11-02 报「光标在聊天框
+（输入框上面）时无法移动」）。谁被改了，就重画谁。"
+  (let* ((pane (if (typep target 'document-surface-pane)
+                   target
+                   (and target (document-surface-pane-of-frame target))))
+         (frame (if (typep target 'document-surface-pane)
+                    (ignore-errors (eikonal.clim:pane-frame target))
+                    target)))
+    (when (and pane frame)
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
 
 ;;; ---------------------------------------------------------------------------
@@ -890,7 +1009,7 @@ point 之后那个字上）。"
           (let ((link (document-surface-link-at pane x y)))
             (when link
               (open-link link)
-              (document-surface-refresh (eikonal.clim:pane-frame pane))
+              (document-surface-refresh pane)
               (return-from document-surface-click t))))
         (multiple-value-bind (box object index)
             (document-surface-object-box-at-pixel layout x content-y document)
@@ -919,7 +1038,7 @@ point 之后那个字上）。"
                             pane nil nil
                             (- x (document-layout-box-x box))
                             (- content-y (document-layout-box-y box))))))))
-                (document-surface-refresh (eikonal.clim:pane-frame pane))
+                (document-surface-refresh pane)
                 t)
               (multiple-value-bind (index offset)
                   (document-surface-position-at-pixel pane layout x content-y)
@@ -931,7 +1050,7 @@ point 之后那个字上）。"
                     (setf (document-surface-mark pane) nil))
                   (document-surface-set-caret
                    pane (eikonal.document:make-document-position index offset))
-                  (document-surface-refresh (eikonal.clim:pane-frame pane))
+                  (document-surface-refresh pane)
                   t))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -981,8 +1100,107 @@ point 之后那个字上）。"
        (values (1+ index) 0))
       (t (values index offset)))))
 
+(defun %document-surface-move-display-row (pane direction)
+  "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
+
+和编辑区那条 DISPLAY-ROW-NEIGHBOR（BASE/MOTION-TABLE.LISP）是同一套几何：先问版面光标
+在哪一行的哪个像素，往上一像素（上一行）或下一行的行高（下一行），再问那个像素落在哪个
+(index, offset)。
+
+以前这里按**节点**上下移：一条消息的正文是一串 run，按一下只挪几个字、常常还停在同一
+显示行上，看上去就是「方向键不管用」（用户 2026-11-02 报「光标在聊天框（输入框上面）
+时无法移动」）。目标行比当前行短时贴到它的行尾，不因为 x 越界就原地不动。"
+  (let* ((layout (document-surface-layout pane))
+         (caret (document-surface-caret pane)))
+    (when (and layout caret)
+      (let ((index (eikonal.document:document-position-index caret))
+            (offset (eikonal.document:document-position-offset caret)))
+        (multiple-value-bind (x y ascent descent)
+            (eikonal.typesetting:layout-caret
+             layout (eikonal.document:make-document-position index offset))
+          (when y
+            (let* ((target-y (ecase direction
+                               (:down (+ y ascent descent))
+                               (:up (1- y))))
+                   (line (eikonal.typesetting:layout-line-at-y layout target-y)))
+              (when line
+                ;; 目标行比当前行短：把 X 夹到那一行的宽度里，别因为越界就原地不动。
+                (let* ((width (eikonal.typesetting:box-width line))
+                       (x (min x (max 0 (1- width)))))
+                  (multiple-value-bind (new-index new-offset)
+                      (eikonal.typesetting:layout-position-at layout x target-y)
+                    (and new-index (values new-index new-offset))))))))))))
+
+(defun document-surface-caret-rect (pane)
+  "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。"
+  (let* ((layout (document-surface-layout pane))
+         (caret (and layout (document-surface-caret pane)))
+         (session (and caret (document-surface-session pane)))
+         (state (and session (base:session-view-state session))))
+    (when (and layout caret state)
+      (multiple-value-bind (x y ascent descent)
+          (eikonal.typesetting:layout-caret layout caret)
+        (when (and x y)
+          (let* ((scroll (base:view-state-scroll state))
+                 (draw-y (- +document-surface-inset+ scroll))
+                 (top (+ y draw-y))
+                 ;; 宽度和 DRAW-CARET 用同一份：字符格宽优先（汉字两格），取不到才退回
+                 ;; 一个空格宽；算小了会留下半块旧光标。
+                 (width (or (multiple-value-bind (cell-width character style)
+                                (document-surface-caret-cell
+                                 layout
+                                 (eikonal.document:document-position-index caret)
+                                 (eikonal.document:document-position-offset caret))
+                              (declare (ignore character style))
+                              (and cell-width (plusp cell-width) cell-width))
+                            (ignore-errors
+                              (eikonal.clim:stream-character-width pane #\Space))
+                            8))
+                 (height (+ ascent descent)))
+            (eikonal.clim:make-bounding-rectangle (- x 2) (- top 2)
+                                                 (+ x width 2) (+ top height 2))))))))
+
+(defun repaint-pane-rects (pane display-function &rest rects)
+  "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。
+
+不走 REPAINT-SHEET / DISPATCH-REPAINT：那条路对**普通 pane** 在这棵树上不通
+（`repaint-sheet` 的 :around 要求 sheet 自己带镜像，pane 只有顶层有；实测重画 0 次）。
+这里自己做：把介质裁剪到这个小区域，跑一遍显示函数，端口就只上传这一块。
+光标移动因此从「整块 5~16ms」降到「两块小矩形 ~1ms」。
+
+显示函数在 `:record nil` 下跑：重画是**画**，不是重新记录输出历史；否则每移动一次
+光标、每播一帧动画都会往输出历史里再塞一份 presentation，越积越多。"
+  (let ((region (reduce (lambda (a b) (if a (eikonal.clim:region-union a b) b))
+                        (remove nil rects))))
+    (when region
+      (let ((medium (ignore-errors (eikonal.clim:sheet-medium pane))))
+        (when medium
+          (eikonal.clim:with-sheet-medium (medium pane)
+            (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
+              (unwind-protect
+                   (progn
+                     (setf (eikonal.clim:medium-clipping-region medium) region)
+                     (flet ((draw ()
+                              (eikonal.clim:with-output-buffered (pane)
+                                (funcall display-function
+                                         (eikonal.clim:pane-frame pane)
+                                         pane))))
+                       (if (eikonal.clim:output-recording-stream-p pane)
+                           (eikonal.clim:with-output-recording-options
+                               (pane :record nil :draw t)
+                             (draw))
+                           (draw))))
+                (setf (eikonal.clim:medium-clipping-region medium) old-clip)))))))))
+
+(defun document-surface-repaint-rect (pane &rest rects)
+  "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。见 REPAINT-PANE-RECTS。"
+  (apply #'repaint-pane-rects pane #'document-surface-display rects))
+
 (defun document-surface-move-caret (pane direction)
-  "按 DIRECTION（:LEFT / :RIGHT）移动光标；有 mark 时同步选区。"
+  "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标；有 mark 时同步选区。
+
+上下走**显示行**（见 %DOCUMENT-SURFACE-MOVE-DISPLAY-ROW），左右走字符；没有版面的
+时候上下退回按节点移动。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (caret (document-surface-caret pane)))
@@ -990,15 +1208,31 @@ point 之后那个字上）。"
       (let ((index (eikonal.document:document-position-index caret))
             (offset (eikonal.document:document-position-offset caret)))
         (multiple-value-bind (new-index new-offset)
-            (ecase direction
-              (:left (%document-surface-move-left document index offset))
-              (:right (%document-surface-move-right document index offset))
-              (:up (%document-surface-move-up document index offset))
-              (:down (%document-surface-move-down document index offset)))
-          (document-surface-set-caret
-           pane (eikonal.document:make-document-position new-index new-offset))
-          (document-surface-ensure-caret-visible pane)
-          (document-surface-refresh (eikonal.clim:pane-frame pane))
+            ;; **不能写成 (or (…多值…) (ecase …))**：OR 只保留第一个值（其余变 NIL），
+            ;; 于是 make-document-position 收到 NIL 偏移，整条命令直接报错、光标不动。
+            (if (member direction '(:up :down))
+                (multiple-value-bind (row-index row-offset)
+                    (%document-surface-move-display-row pane direction)
+                  (if row-index
+                      (values row-index row-offset)
+                      (ecase direction
+                        (:up (%document-surface-move-up document index offset))
+                        (:down (%document-surface-move-down document index offset)))))
+                (ecase direction
+                  (:left (%document-surface-move-left document index offset))
+                  (:right (%document-surface-move-right document index offset))))
+          (let* ((session-state (base:session-view-state session))
+                 (old-rect (document-surface-caret-rect pane))
+                 (old-scroll (base:view-state-scroll session-state)))
+            (document-surface-set-caret
+             pane (eikonal.document:make-document-position new-index new-offset))
+            (document-surface-ensure-caret-visible pane)
+            ;; 滚动没变时只重画新旧两块光标（整块重画一次 5~16ms，按键就卡）；
+            ;; 滚动变了（翻页跟着走）才整块重画。
+            (if (and old-rect (= old-scroll (base:view-state-scroll session-state)))
+                (document-surface-repaint-rect
+                 pane old-rect (document-surface-caret-rect pane))
+                (document-surface-refresh pane)))
           (values new-index new-offset))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -1153,7 +1387,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane
       (document-surface-clear-mark pane)
-      (document-surface-refresh (eikonal.clim:*application-frame*)))))
+      (document-surface-refresh pane))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 逐行/逐词/逐段的移动（只读 surface 与聊天面板共用）
@@ -1267,7 +1501,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   "把 PANE 的光标移到 POSITION（有 mark 时扩展选区），返回新位置。"
   (document-surface-set-caret pane position)
   (document-surface-ensure-caret-visible pane)
-  (document-surface-refresh (eikonal.clim:pane-frame pane))
+  (document-surface-refresh pane)
   position)
 
 (defun document-surface-motion-context (pane)
@@ -1367,7 +1601,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
   (let ((pane (document-surface-current-pane)))
     (if (and pane (document-surface-select-all pane))
         (progn
-          (document-surface-refresh (eikonal.clim:*application-frame*))
+          (document-surface-refresh pane)
           (mini:display-message "已全选"))
         (mini:display-message "没有 document"))))
 

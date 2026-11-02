@@ -4,6 +4,26 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-02 — image 0.3.0：APNG 文档内播放
+
+- `eikonal.image` 升到 **0.3.0**（核心与其余包仍 0.2.1，API 仍 11）：
+  APNG chunk 解析、每帧重建成独立 PNG、按 offset/dispose/blend 合成、共享动画
+  缓存（128 MiB / 16 个）、单动画 64 MiB / 2000 帧上限、坏文件/超预算退回静态首帧。
+- 播放：第一次绘制启动时钟，无限循环回绕、有限循环停最后一帧，暂停/恢复/重播；
+  `*image-animation-enabled*` 可全局关闭。
+- 文档面：`eikonal.editor.base` 新增 `animated-inline-object-p` /
+  `-frame-token` / `-next-delay` 协议与 `paint-typeset-layout :object-sink`；
+  document surface / document window 只重画动画图片矩形（20fps 上限），
+  不重排整页；APNG 第一次绘制默认异步解码。
+- 命令：`image-toggle-animation-at-point`、`image-restart-animation-at-point`；
+  `reload-image` 重置动画并回到第 0 帧。
+- 测试：`eikonal.image` 新增 `check-image-apng`、`check-image-render`；
+  eikonal 审计新增 `check-image-animation-render`。文档同步 `image.md` / `status.md`。
+- 聊天直接复用：折叠状态/相邻分组本来就走核心 `eikonal.fold`（`fold-state` /
+  `fold-group-adjacent`），审计加了「与直接调用结果一致」的钉子；状态行鲸鱼改为
+  直接播 `eikonal.image` 解出的 `assets/running-whale.png`（28×28、60 帧、50ms，
+  按状态墨色染蓝），没有 image 包/资源时才退回原来的向量帧。
+
 ## 2026-11-01 — 0.2.1 发布：撤销归属、tree 注解、保存权限、线程交接、插件生命周期
 
 - 核心与九个包（markdown/math/image/link/smex/eikon/pdf/ebib/latex）的 `:version`

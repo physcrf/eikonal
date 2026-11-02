@@ -23,6 +23,18 @@
    (eikonal.clim:run-frame-top-level *frame*))
  :name "window-switch-audit")
 
+;;; 几何期望值不写字面数：默认 UI 尺度是 `*ui-scale*`（0.8，见 BASE/UI-SCALE.LISP），
+;;; 写死 1600 / 561 / 1159 的断言换个尺度就整片变红，红的却不是布局。这里按 frame
+;;; 自己的常量算，审计跟着尺度走（0.8 与 1.0 都应有同样的结论）。
+(defun expected-chat-edge ()
+  "编辑区 rack 的左边 = 聊天列宽 + 分界线。"
+  (+ eikonal.editor.base::*chat-panel-width*
+     eikonal.editor.base::+panel-separator-width+))
+
+(defun expected-editor-width ()
+  "编辑区宽 = 窗口宽 - 聊天列 - 分界线。"
+  (- eikonal.editor.base::*window-width* (expected-chat-edge)))
+
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 200)) until (funcall predicate) do (sleep 0.005))
   (funcall predicate))
@@ -124,20 +136,24 @@
               (<= (+ (first pane) (third pane)) width))
          (format nil "pane=~s width=~s" pane width))
   (check "开编辑区 编辑区 rack 从聊天列右边开始"
-         (and rack (= 561 (first rack)))
+         (and rack (= (expected-chat-edge) (first rack)))
          (format nil "rack=~s" rack))
   ;; 回归：编辑区收起时 surface 的 region 是占位值（0/100），COMPOSE-SPACE 把它当
-  ;; max 缓存住，C-x e 之后布局就把 1039 的显式宽度夹成 100，正文按 76 像素折行。
+  ;; max 缓存住，C-x e 之后布局就把编辑区的显式宽度夹成 100，正文按 76 像素折行。
   (check "开编辑区 编辑区拿到聊天列以外的整幅宽"
-         (and pane (= (- width 561) (third pane)))
+         (and pane (= (- width (expected-chat-edge)) (third pane)))
          (format nil "pane-width=~a width=~a" (third pane) width))
   (check "开编辑区 正文按编辑区宽排版（不是 76 像素）"
-         (let ((wrap (eikonal.editor.base::document-surface-wrap-width
-                      (editor-pane))))
-           (and wrap (> wrap 900)))
-         (format nil "wrap=~a"
+         ;; 折行宽 = 编辑区宽 - 两侧留白；留白只有几十像素（原来按 >900 判断，
+         ;; 那是把 1039 宽写进了断言里）。
+         (let* ((wrap (eikonal.editor.base::document-surface-wrap-width
+                       (editor-pane)))
+                (slack (and wrap (- (third pane) wrap))))
+           (and wrap (<= 0 slack) (< slack 64)))
+         (format nil "wrap=~a pane-width=~a"
                  (eikonal.editor.base::document-surface-wrap-width
-                  (editor-pane)))))
+                  (editor-pane))
+                 (third pane))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. C-c C-p 去输出面板
@@ -290,7 +306,7 @@
               (>= (third editor) (- width 20)))
          (format nil "editor=~s width=~s" editor width))
   (check "帮助中 聊天列保持自然宽（没有重排）"
-         (and chat (= 1600 (third chat)))
+         (and chat (= eikonal.editor.base::*window-width* (third chat)))
          (format nil "chat=~s" chat))
   (check "帮助中 聊天 info 槽 0 宽"
          (let ((g (geom (eikonal.editor.base::frame-chat-info-slot *frame*))))
@@ -308,10 +324,12 @@
 (settle)
 (let ((slot (geom (eikonal.editor.base::frame-chat-slot *frame*)))
       (chat (geom (eikonal.editor.base::frame-chat-rack *frame*))))
-  (check "帮助退出 槽回到整幅" (and slot (= 1600 (third slot)))
+  (check "帮助退出 槽回到整幅"
+         (and slot (= eikonal.editor.base::*window-width* (third slot)))
          (format nil "slot=~s" slot))
-  (check "帮助退出 聊天列回到 1600x1159"
-         (and chat (= 1600 (third chat)) (= 1159 (fourth chat)))
+  (check "帮助退出 聊天列回到整幅高"
+         (and chat (= eikonal.editor.base::*window-width* (third chat))
+              (= eikonal.editor.base::*window-scroll-height* (fourth chat)))
          (format nil "chat=~s" chat))
   (check "帮助退出 编辑区仍收着"
          (not (eikonal.editor.base::frame-editor-visible-p *frame*))))
@@ -335,25 +353,29 @@
 (settle)
 
 (let ((original (geom (eikonal.clim:frame-top-level-sheet *frame*))))
-  (resize-to 500 900)
+  ;; 「窄」= 窗口只剩聊天列那么宽：编辑区一点地方都没有。这个宽度也跟着
+  ;; *CHAT-PANEL-WIDTH* 走（原来写死 500，是按 560 的聊天列画的）。
+  (let ((narrow eikonal.editor.base::*chat-panel-width*))
+    (resize-to narrow 900))
   (let ((s (list :size (geom (eikonal.clim:frame-top-level-sheet *frame*))
                  :chat (geom (eikonal.editor.base::frame-chat-rack *frame*))
                  :rack (geom (eikonal.editor.base::frame-split-rack *frame*))
                  :editor (geom (eikonal.editor.base::editor-window *frame*))
                  :present (eikonal.esclados.frame:present-window *frame*)
-                 :effective (eikonal.editor.base::editor-area-visible-p *frame*))))
+                 :effective (eikonal.editor.base::editor-area-visible-p *frame*)))
+          (narrow eikonal.editor.base::*chat-panel-width*))
     (check "窄窗 聊天列不超出窗口"
            (and (getf s :chat)
-                (<= (+ (first (getf s :chat)) (third (getf s :chat))) 500))
+                (<= (+ (first (getf s :chat)) (third (getf s :chat))) narrow))
            (format nil "~s" (getf s :chat)))
     (check "窄窗 编辑区 rack 宽 0 且贴着窗口右缘"
            (and (getf s :rack)
                 (= 0 (third (getf s :rack)))
-                (= 500 (first (getf s :rack))))
+                (= narrow (first (getf s :rack))))
            (format nil "~s" (getf s :rack)))
     (check "窄窗 编辑窗格不占窗口（宽 0 或整个在窗口右缘外）"
            (or (= 0 (third (getf s :editor)))
-               (>= (first (getf s :editor)) 500))
+               (>= (first (getf s :editor)) narrow))
            (format nil "~s" (getf s :editor)))
     (check "窄窗 焦点落回聊天输入框"
            (eq (getf s :present) (input-pane)))
@@ -371,10 +393,10 @@
                  :effective (eikonal.editor.base::editor-area-visible-p *frame*))))
     (check "拉回原宽 编辑区恢复"
            (and (getf s :effective) (eq (getf s :present) (editor-pane))))
-    (check "拉回原宽 rack 回到 561/1039"
+    (check "拉回原宽 rack 回到 聊天列+分界 / 编辑区常量"
            (and (getf s :rack)
-                (= 561 (first (getf s :rack)))
-                (= 1039 (third (getf s :rack))))
+                (= (expected-chat-edge) (first (getf s :rack)))
+                (= (expected-editor-width) (third (getf s :rack))))
            (format nil "~s" (getf s :rack)))
     (check "拉回原宽 编辑区画光标" (caret-shown-p (editor-pane)))))
 

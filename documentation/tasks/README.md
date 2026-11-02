@@ -1,7 +1,8 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-02（新增 DM1 document 边界 bug）。
-> 当前有 2 个进行中的计划文件。缺口以 [../status.md](../status.md) §3 为准；
+> 状态：current；最后核对：2026-11-02（DM1 document 边界 bug 已修）。
+> 当前有 1 个进行中的计划文件（LF1）；DM1 已修并在原文件记录了结果。
+> 缺口以 [../status.md](../status.md) §3 为准；
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
 > 已完成的迁移任务与 0.2.0 计划在 [../archive/](../archive/README.md)。
 
@@ -23,7 +24,7 @@
 | 文件 | 状态 | 内容 |
 | --- | --- | --- |
 | [LF1-large-file-split.md](LF1-large-file-split.md) | planned | 拆 `harness` / `document-surface` / `help` / `gui` / `chat` / `file-io` / `windows`，并加文件大小 ratchet |
-| [DM1-document-boundary-bugs.md](DM1-document-boundary-bugs.md) | found | document 空编辑、tree 空 run、零长 annotation、annotation 事务边界与死代码 |
+| [DM1-document-boundary-bugs.md](DM1-document-boundary-bugs.md) | fixed | document 空编辑、tree 空 run、零长 annotation、annotation 事务边界与死代码（结果见文件 §9） |
 
 ## 2. 归档
 

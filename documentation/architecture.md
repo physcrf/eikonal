@@ -119,6 +119,8 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 ├──────────────────────────────────────────────────────────────────┤
 │ document eikonal.document（节点/位置/范围/注解/片段/事务，纯协议）     │
 ├──────────────────────────────────────────────────────────────────┤
+│ 折叠    eikonal.fold（展开状态 + 相邻分组，纯 CL，无 UI/聊天依赖）     │
+├──────────────────────────────────────────────────────────────────┤
 │ 复用层  esclados（ESA）、cluffer、text-editing、print-items          │
 ├──────────────────────────────────────────────────────────────────┤
 │ 渲染层  eikonal.clim（CLIM fork）+ eikonal.sdl2                     │
@@ -153,6 +155,7 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 | 复用 | `eikonal.esclados.*`、`eikonal.cluffer.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、缓冲区协议、编辑操作协议、对象摘要 |
 | 投影 | `eikonal.cluffer.document` | Cluffer 缓冲区的按行 document 视图：节点/注解缓存、坐标换算 |
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM/Cluffer |
+| 折叠 | `eikonal.fold` | 展开状态（按 key 记、全展/全收）与相邻项分组；纯 CL，不依赖 base/chat/document/CLIM |
 | 核心 | `eikonal.base` | 缓冲区、视图/分析器协议、decorations、模式、钩子、undo、kill ring、对象、文件读写、document 适配 |
 | GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、行缓存（原语法层的分析器）、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
@@ -236,8 +239,12 @@ kind 由对应包在加载时登记。
 
 ### 3.6 聊天
 
-- 模型与界面分层：`eikonal.chat` 管会话、消息、落盘、折叠、Markdown；GUI 管窗格、
-  输入框、状态行、命令。
+- 模型与界面分层：`eikonal.chat` 管会话、消息、落盘、**折叠策略**（哪些折、摘要写什么）、
+  Markdown；GUI 管窗格、输入框、状态行、命令、画框与命中。
+- 折叠的**机制层**是核心系统 `eikonal.fold`：`fold-state` 记展开状态，
+  `fold-group-adjacent` 把相邻的可折项并成一组；它只依赖 CL，不认识消息或 CLIM。
+  GUI 的状态适配在 `chat/chat-fold-state.lisp`，聊天策略仍在 `eikonal.chat` 的
+  `fold.lisp`。
 - 每个目录/文件对象是锚点；同一锚点共享一条会话，工作目录取锚点目录。
 - 后端是协议：自带假后端不发请求；`eikonal.chat.harness` 把隔壁 harness 同进程接进来，
   装 minimal（问答）或 standard（文件、shell、搜索、技能、plan/goal）两档。

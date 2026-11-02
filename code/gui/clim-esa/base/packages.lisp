@@ -36,7 +36,7 @@
    #:load-init-file
    #:init-file-pathname
    ;; The global UI scale, so a package outside this one that states a pixel
-   ;; constant can derive it from the same number (see TEXT-PANE.LISP).
+   ;; constant can derive it from the same number (see BASE/UI-SCALE.LISP).
    #:*ui-scale*
    #:global-table
    #:motion-table
@@ -134,6 +134,9 @@
    #:inline-object-delete
    #:inline-object-undo
    #:inline-object-redo
+   #:animated-inline-object-p
+   #:animated-inline-object-frame-token
+   #:animated-inline-object-next-delay
    #:draw-inline-object
    #:foreign-object-ink
    #:present-inline-object
@@ -261,6 +264,7 @@
    #:typeset-object-box-object
    #:typeset-object-box-children
    #:paint-typeset-layout
+   #:note-painted-inline-object
    ;; Editable document view: text-run editing primitives and the frame opener.
    #:document-editor-insert-character
    #:document-editor-backspace

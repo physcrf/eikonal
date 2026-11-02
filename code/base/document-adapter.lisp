@@ -145,7 +145,11 @@ This is the annotation half of the protocol, and unlike the node half it is
 writable: decorations are already the buffer's own representation of annotations
 (see DECORATIONS.LISP), and every consumer of the buffer sees them.  The
 annotation's document positions are translated to (line, column); a position that
-is not a gap inside BUFFER is a DOCUMENT-BOUNDARY-ERROR."
+is not a gap inside BUFFER, or a zero-length span, is a DOCUMENT-BOUNDARY-ERROR.
+
+Like the node edits, the write is one document transaction: listeners hear about
+it once and DOCUMENT-UNDO/DOCUMENT-REDO can take it back, even when the caller did
+not open a transaction."
   (multiple-value-bind (start-line start-column)
       (document-position-buffer-location buffer (doc:annotation-start annotation))
     (multiple-value-bind (end-line end-column)
@@ -155,13 +159,19 @@ is not a gap inside BUFFER is a DOCUMENT-BOUNDARY-ERROR."
         (error 'doc:document-boundary-error
                :document buffer
                :position (doc:annotation-start annotation)))
-      (add-decoration buffer start-line start-column end-line end-column
-                      (doc:annotation-attributes annotation))
-      buffer)))
+      (doc:with-document-edit (buffer)
+        (add-decoration buffer start-line start-column end-line end-column
+                        (doc:annotation-attributes annotation))
+        buffer))))
 
 (defmethod doc:document-clear-annotations ((buffer standard-buffer))
-  "Remove every annotation of BUFFER; decorations are where they are stored."
-  (clear-decorations buffer))
+  "Remove every annotation of BUFFER; decorations are where they are stored.
+
+The removal is one document transaction, so it notifies listeners once and is
+undoable.  Clearing an already empty decoration list is a no-op."
+  (doc:with-document-edit (buffer)
+    (clear-decorations buffer)
+    buffer))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Positions: (line, column) <-> document position
@@ -226,41 +236,16 @@ fragment's provenance (a KILL-RING-ORIGIN; see KILL-RING.LISP)."
 ;;; turns them into (line, column)).
 ;;;
 ;;; Edits are grouped by the command loop's transaction (or by an explicit
-;;; WITH-DOCUMENT-TRANSACTION); the methods below record the inverse edits and
-;;; replay them for DOCUMENT-UNDO / -REDO, while Cluffer's own history remains
-;;; the fallback for direct edits outside a command.
+;;; WITH-DOCUMENT-TRANSACTION); the primitives below record the cluffer item
+;;; operations they actually perform and replay them for DOCUMENT-UNDO / -REDO.
+;;; There is no second, node-level edit log: an edit outside a command notifies
+;;; immediately and leaves the document history alone.
 ;;; ---------------------------------------------------------------------------
 
 (defun %normalize-buffer-document-nodes (nodes)
-  "Drop empty text runs, like MAKE-SIMPLE-DOCUMENT does: a run with no
+  "Drop empty text runs, using the document layer's shared rule: a run with no
 characters has no gap inside it."
-  (remove-if (lambda (node)
-               (and (typep node 'doc:text-run)
-                    (zerop (length (doc:node-text node)))))
-             (coerce nodes 'list)))
-
-(defstruct (buffer-document-edit
-             (:constructor make-buffer-document-edit
-                 (&key kind start-line start-column end-line end-column
-                       removed-end-line removed-end-column nodes removed)))
-  "One document edit on a buffer, described by buffer (line, column) locations.
-
-The range is the buffer region the edit changed: for :insert/:replace it runs
-from the old point to where the cursor ended, so undo can delete exactly the
-inserted items even when the text merged into a run or sat at a line end (a
-document position would canonicalize both ends to the same gap there).  REMOVED
-holds the nodes a delete/replace took out.  Used only by explicit
-WITH-DOCUMENT-TRANSACTION; normal edits go straight to the listeners."
-  (kind :insert)
-  (start-line 0 :type (integer 0 *))
-  (start-column 0 :type (integer 0 *))
-  (end-line 0 :type (integer 0 *))
-  (end-column 0 :type (integer 0 *))
-  ;; Where the text a delete/replace REMOVED ended (before the new nodes went in).
-  (removed-end-line 0 :type (integer 0 *))
-  (removed-end-column 0 :type (integer 0 *))
-  (nodes '())
-  (removed '()))
+  (doc:normalize-document-nodes nodes))
 
 (defvar *document-undo-operation* nil
   "Bound while DOCUMENT-UNDO/REDO applies inverse edits: don't clear redo.")
@@ -282,7 +267,6 @@ cursor (the `.eik`/object insertion path and INSERT-CHARACTERS) instead of a
 document position.  CURSOR ends up after the inserted nodes.
 "
   (check-buffer-writable buffer)
-  (%note-new-document-edit buffer)
   (let* ((nodes (%normalize-buffer-document-nodes nodes))
          (items (%node-sequence-items nodes))
          (shape (%node-sequence-shape-text nodes))
@@ -291,6 +275,9 @@ document position.  CURSOR ends up after the inserted nodes.
     (if (null items)
         (values (buffer-document-position buffer line column) line column)
         (progn
+          ;; Only a real insertion is a new edit; clearing redo for an empty
+          ;; insert would throw away history the user still owns.
+          (%note-new-document-edit buffer)
           (edit:insert-items cursor items)
           (adjust-decorations-for-string-insertion buffer line column shape)
           (let ((after-line (eikonal.cluffer:line-number cursor))
@@ -333,11 +320,11 @@ Answers the position after the inserted nodes."
 (defun %delete-buffer-locations (buffer start-line start-column
                                          end-line end-column)
   (check-buffer-writable buffer)
-  (%note-new-document-edit buffer)
   (if (and (= start-line end-line) (= start-column end-column))
       (buffer-document-position buffer start-line start-column)
       (let ((start-cursor (edit:clone-cursor (edit:point buffer)))
             (end-cursor (edit:clone-cursor (edit:point buffer))))
+        (%note-new-document-edit buffer)
         (edit:move-cursor-to-line start-cursor start-line start-column)
         (edit:move-cursor-to-line end-cursor end-line end-column)
         (edit:delete start-cursor end-cursor :forward)
@@ -371,9 +358,11 @@ Answers the position where they were."
        (%delete-buffer-range buffer range))
       (any
        ;; Another document's transaction is open: a derived edit, not undoable.
-       (prog1 (%delete-buffer-range buffer range)
-         (setf (buffer-document-undo-open-p buffer) nil)
-         (notify-buffer-document-change buffer)))
+       (let ((before (doc:document-revision buffer)))
+         (prog1 (%delete-buffer-range buffer range)
+           (when (/= before (doc:document-revision buffer))
+             (setf (buffer-document-undo-open-p buffer) nil)
+             (notify-buffer-document-change buffer)))))
       (t
        (doc:call-with-document-transaction
         buffer (lambda () (%delete-buffer-range buffer range)))))))
@@ -399,9 +388,11 @@ inserted nodes."
         (cond
           (own (replace-nodes))
           (any
-           (prog1 (replace-nodes)
-             (setf (buffer-document-undo-open-p buffer) nil)
-             (notify-buffer-document-change buffer)))
+           (let ((before (doc:document-revision buffer)))
+             (prog1 (replace-nodes)
+               (when (/= before (doc:document-revision buffer))
+                 (setf (buffer-document-undo-open-p buffer) nil)
+                 (notify-buffer-document-change buffer)))))
           (t
            (doc:call-with-document-transaction buffer #'replace-nodes)))))))
 
@@ -469,82 +460,26 @@ inserted nodes."
         (eikonal.cluffer:find-line buffer (primitive-edit-line edit)))))))
 
 (defun apply-buffer-edit-backward (buffer edit)
-  (cond
-    ((typep edit 'primitive-edit)
+  "Apply EDIT backwards.  A buffer transaction records the cluffer primitive
+edits it actually performed; an in-place object edit supplies its own revert
+closure.  Anything else is not a buffer edit."
+  (typecase edit
+    (primitive-edit
      (apply-primitive-edit-backward buffer edit))
-    ((typep edit 'doc:document-object-edit)
+    (doc:document-object-edit
      (funcall (doc:document-object-edit-revert edit)))
     (t
-     (apply-document-edit-backward buffer edit))))
-
-(defun apply-document-edit-backward (buffer edit)
-  (ecase (buffer-document-edit-kind edit)
-    (:insert
-     (%delete-buffer-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-end-line edit)
-      (buffer-document-edit-end-column edit)))
-    (:delete
-     (%insert-nodes-at-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-removed edit)
-      :record nil))
-    (:replace
-     (%delete-buffer-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-end-line edit)
-      (buffer-document-edit-end-column edit))
-     (%insert-nodes-at-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-removed edit)
-      :record nil))))
+     (error "无法撤销的缓冲区 document 编辑：~s" edit))))
 
 (defun apply-buffer-edit-forward (buffer edit)
-  (cond
-    ((typep edit 'primitive-edit)
+  "Apply EDIT forwards, the inverse of APPLY-BUFFER-EDIT-BACKWARD."
+  (typecase edit
+    (primitive-edit
      (apply-primitive-edit-forward buffer edit))
-    ((typep edit 'doc:document-object-edit)
+    (doc:document-object-edit
      (funcall (doc:document-object-edit-redo edit)))
     (t
-     (apply-document-edit-forward buffer edit))))
-
-(defun apply-document-edit-forward (buffer edit)
-  (ecase (buffer-document-edit-kind edit)
-    (:insert
-     (%insert-nodes-at-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-nodes edit)
-      :record nil))
-    (:delete
-     (%delete-buffer-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-removed-end-line edit)
-      (buffer-document-edit-removed-end-column edit)))
-    (:replace
-     (%delete-buffer-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-removed-end-line edit)
-      (buffer-document-edit-removed-end-column edit))
-     (%insert-nodes-at-locations
-      buffer
-      (buffer-document-edit-start-line edit)
-      (buffer-document-edit-start-column edit)
-      (buffer-document-edit-nodes edit)
-      :record nil))))
+     (error "无法重做的缓冲区 document 编辑：~s" edit))))
 
 (defmethod doc:document-transaction-commit ((buffer standard-buffer)
                                             (transaction doc:document-transaction))

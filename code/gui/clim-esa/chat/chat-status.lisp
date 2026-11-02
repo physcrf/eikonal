@@ -171,8 +171,9 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; dsh web 的 `RunningWhaleTail` 用一个 28×28、60 帧、每帧 50 ms 的 APNG 当蒙版，浏览器
-;;; 自己播；面板没有位图，逐帧的笔画中心线抽成了数据（见 CHAT-WHALE-FRAMES.LISP），这里
-;;; 只负责「现在该第几帧」与「把那一帧挂成一条输出记录」。
+;;; 自己播。面板现在直接复用 EIKONAL.IMAGE 的 APNG 解码（CHAT-WHALE-APNG.LISP）；只有
+;;; 没有 image 包 / 资源时才退回 CHAT-WHALE-FRAMES 的向量帧。这里负责「现在该第几帧」与
+;;; 「把那一帧挂成一条输出记录」。
 
 (defun chat-whale-frame-index-for-elapsed (elapsed)
   "回合跑了 ELAPSED 秒时该播第几帧（20 fps，0–59 循环；NIL 给 0）。
@@ -203,12 +204,18 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
 
 显示函数（DISPLAY-CHAT-STATUS）与动画那一拍（ANIMATE-CHAT-STATUS-WHALE）都走这里；
 颜色与状态行正文的运行色一样是蓝的。"
-  (let ((record (eikonal.clim:with-output-to-output-record
-                    (pane 'chat-status-whale-icon-record nil :x x :y y)
-                  (eikonal.clim:with-drawing-options
-                      (pane :ink (eikonal.rich-text:content-face-ink
-                                  :link eikonal.clim:+blue+))
-                    (chat-draw-whale-frame pane x y +chat-icon-box+ frame-index)))))
+  (let* ((ink (eikonal.rich-text:content-face-ink
+               :link eikonal.clim:+blue+))
+         (animation (chat-whale-animation ink))
+         (record (eikonal.clim:with-output-to-output-record
+                     (pane 'chat-status-whale-icon-record nil :x x :y y)
+                   (eikonal.clim:with-drawing-options (pane :ink ink)
+                     (unless (and animation
+                                  (chat-draw-whale-apng
+                                   pane x y +chat-icon-box+
+                                   animation frame-index))
+                       (chat-draw-whale-frame pane x y +chat-icon-box+
+                                              frame-index))))))
     (eikonal.clim:stream-add-output-record pane record)
     record))
 

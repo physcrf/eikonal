@@ -181,6 +181,7 @@
    ;; The concrete in-memory document (tests, fragments assembled by callers).
    #:simple-document
    #:make-simple-document
+   #:normalize-document-nodes
    #:sync-document-nodes
    #:make-text-document
    #:document-from-elements))

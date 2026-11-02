@@ -45,6 +45,15 @@
 (defun annotation-at (document)
   (first (eikonal.document:document-annotations document)))
 
+(defun simple-history-depth (document)
+  "DOCUMENT 的 (undo 深度, redo 深度)；边界回归直接看栈，避免用行为反推。"
+  (values (length (eikonal.document::%simple-undo-stack document))
+          (length (eikonal.document::%simple-redo-stack document))))
+
+(defun buffer-history-depth (buffer)
+  (values (length (eikonal.base::buffer-document-undo-stack buffer))
+          (length (eikonal.base::buffer-document-redo-stack buffer))))
+
 (defun boundary-error-p (thunk)
   "THUNK 是否报了 DOCUMENT-BOUNDARY-ERROR。"
   (handler-case
@@ -1042,6 +1051,254 @@
   (eikonal.document:sync-document-nodes document nil)
   (check "同步成空文档后节点数为 0"
          (zerop (eikonal.document:document-node-count document))))
+
+;;; ---------------------------------------------------------------------------
+;;; 9. DM1 边界回归：空编辑、tree normalize、零长度 annotation、annotation 事务
+;;; ---------------------------------------------------------------------------
+
+;;; 空 insert / delete / replace 不进历史，也不清掉 redo。
+(let* ((document (eikonal.document:make-text-document "ab"))
+       (calls 0))
+  (eikonal.document:document-add-change-listener
+   document (lambda (changed) (declare (ignore changed)) (incf calls)))
+  (eikonal.document:document-insert
+   document (pos 1 0) (list (eikonal.document:make-text-run "X")))
+  (eikonal.document:document-undo document)
+  (let ((revision (eikonal.document:document-revision document))
+        (calls-before calls))
+    (multiple-value-bind (undo-depth redo-depth) (simple-history-depth document)
+      (flet ((unchanged-p ()
+               (multiple-value-bind (undo redo) (simple-history-depth document)
+                 (and (= undo undo-depth)
+                      (= redo redo-depth)
+                      (= revision (eikonal.document:document-revision document))
+                      (= calls-before calls)))))
+        (check "空 insert 不进历史、不动 revision、不通知"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-insert document (pos 1 0) '())
+                     (pos 1 0))
+                    (unchanged-p)))
+        (check "只含空 text-run 的 insert 也是空操作"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-insert
+                      document (pos 1 0)
+                      (list (eikonal.document:make-text-run "")))
+                     (pos 1 0))
+                    (unchanged-p)))
+        (check "空 delete 不进历史、不清 redo"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-delete
+                      document (rng (pos 1 0) (pos 1 0)))
+                     (pos 1 0))
+                    (eikonal.document:document-redoable-p document)
+                    (unchanged-p)))
+        (check "空 replace 不进历史、不清 redo"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-replace
+                      document (rng (pos 1 0) (pos 1 0)) '())
+                     (pos 1 0))
+                    (eikonal.document:document-redoable-p document)
+                    (unchanged-p)))
+        (check "空 replace（空 run）也是空操作"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-replace
+                      document (rng (pos 1 0) (pos 1 0))
+                      (list (eikonal.document:make-text-run "")))
+                     (pos 1 0))
+                    (unchanged-p)))))))
+
+;;; 缓冲区的空操作同样不清 redo。
+(let* ((buffer (make-buffer "ab"))
+       (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (changed) (declare (ignore changed)) (incf calls)))
+  (eikonal.document:document-insert
+   buffer (pos 1 0) (list (eikonal.document:make-text-run "X")))
+  (eikonal.document:document-undo buffer)
+  (let ((revision (eikonal.document:document-revision buffer))
+        (calls-before calls))
+    (multiple-value-bind (undo-depth redo-depth) (buffer-history-depth buffer)
+      (flet ((unchanged-p ()
+               (multiple-value-bind (undo redo) (buffer-history-depth buffer)
+                 (and (= undo undo-depth)
+                      (= redo redo-depth)
+                      (= revision (eikonal.document:document-revision buffer))
+                      (= calls-before calls)))))
+        (check "缓冲区空 insert 不进历史、不清 redo"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-insert buffer (pos 1 0) '())
+                     (pos 1 0))
+                    (eikonal.document:document-redoable-p buffer)
+                    (unchanged-p)))
+        (check "缓冲区空 delete 不进历史、不清 redo"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-delete
+                      buffer (rng (pos 1 0) (pos 1 0)))
+                     (pos 1 0))
+                    (eikonal.document:document-redoable-p buffer)
+                    (unchanged-p)))
+        (check "缓冲区空 replace 不进历史、不清 redo"
+               (and (eikonal.document:position=
+                     (eikonal.document:document-replace
+                      buffer (rng (pos 1 0) (pos 1 0)) '())
+                     (pos 1 0))
+                    (eikonal.document:document-redoable-p buffer)
+                    (unchanged-p)))))))
+
+;;; 另一个 document 的事务开着时的派生写路径（`(any)` 分支）也要先确认真的改了。
+(let ((user (make-buffer "xy"))
+      (buffer (make-buffer "ab"))
+      (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (changed) (declare (ignore changed)) (incf calls)))
+  (eikonal.document:with-document-transaction (user)
+    (eikonal.document:document-delete buffer (rng (pos 1 0) (pos 1 0)))
+    (eikonal.document:document-replace buffer (rng (pos 1 0) (pos 1 0)) '()))
+  (check "别的 document 事务里空 delete/replace 不通知缓冲区"
+         (zerop calls)))
+
+;;; tree document 的节点表在构造时也丢掉空 run（直接 MAKE-INSTANCE 的子类同样）。
+(let ((document (eikonal.base:make-tree-document
+                 :nodes (list (eikonal.document:make-text-run "")
+                              (eikonal.document:make-text-run "a")))))
+  (check "tree document 构造时丢掉空 text-run"
+         (= (eikonal.document:document-node-count document) 1))
+  (check "tree document 保留正常 run 的正文"
+         (string= (plain-of document) "a")))
+
+(let ((document (eikonal.base:make-tree-document
+                 :nodes (list (eikonal.document:make-text-run "")
+                              (eikonal.document:make-line-break)))))
+  (check "tree document 空 run + line-break 只留 line-break"
+         (= (eikonal.document:document-node-count document) 1)))
+
+(let ((document (eikonal.base:make-tree-document
+                 :nodes (list (eikonal.document:make-text-run "")))))
+  (check "tree document 只有空 run 时没有节点"
+         (zerop (eikonal.document:document-node-count document))))
+
+(let ((document (make-instance 'eikonal.base:tree-document
+                               :nodes (vector (eikonal.document:make-text-run "")))))
+  (check "TREE-DOCUMENT 直接 MAKE-INSTANCE 也丢掉空 run"
+         (zerop (eikonal.document:document-node-count document))))
+
+;;; 零长度 annotation 在 start / 内部 / end 三个位置都被拒绝。
+(let ((document (eikonal.document:make-text-document "ab")))
+  (dolist (place '((0 0) (0 1) (1 0)))
+    (destructuring-bind (index offset) place
+      (let ((position (pos index offset)))
+        (check (format nil "零长度 annotation 在 ~d:~d 被拒绝" index offset)
+               (boundary-error-p
+                (lambda ()
+                  (eikonal.document:document-add-annotation
+                   document
+                   (eikonal.document:make-annotation
+                    position position '(:ink :red))))))))))
+
+(let ((buffer (make-buffer "ab")))
+  (dolist (place '((0 0) (0 1) (1 0)))
+    (destructuring-bind (index offset) place
+      (let ((position (pos index offset)))
+        (check (format nil "缓冲区零长度 annotation 在 ~d:~d 被拒绝" index offset)
+               (boundary-error-p
+                (lambda ()
+                  (eikonal.document:document-add-annotation
+                   buffer
+                   (eikonal.document:make-annotation
+                    position position '(:ink :red))))))))))
+
+(check "映射零长度 annotation 不产生反向区间"
+       (let ((mapped (eikonal.document:map-annotation-after-insertion
+                      (eikonal.document:make-annotation
+                       (pos 1 0) (pos 1 0) '(:ink :red))
+                      (pos 1 0) 1)))
+         (or (null mapped)
+             (eikonal.document:position<
+              (eikonal.document:annotation-start mapped)
+              (eikonal.document:annotation-end mapped)))))
+
+;;; 直接 add / clear annotation 也是自动事务：通知、revision、undo/redo 一致。
+(let* ((document (eikonal.document:make-text-document "ab"))
+       (calls 0))
+  (eikonal.document:document-add-change-listener
+   document (lambda (changed) (declare (ignore changed)) (incf calls)))
+  (eikonal.document:document-add-annotation
+   document
+   (eikonal.document:make-annotation (pos 0 0) (pos 1 0) '(:ink :red)))
+  (check "直接 add annotation 通知一次" (= calls 1))
+  (check "直接 add annotation 进撤销历史"
+         (eikonal.document:document-undoable-p document))
+  (check "直接 add annotation 前进 revision"
+         (= (eikonal.document:document-revision document) 1))
+  (check "撤销直接 add 的 annotation"
+         (and (eikonal.document:document-undo document)
+              (null (eikonal.document:document-annotations document))))
+  (check "撤销 annotation 后通知一次" (= calls 2))
+  (check "重做直接 add 的 annotation"
+         (and (eikonal.document:document-redo document)
+              (= (length (eikonal.document:document-annotations document)) 1)))
+  (check "重做 annotation 后通知一次" (= calls 3)))
+
+(let* ((document (eikonal.document:make-text-document "ab"))
+       (calls 0))
+  (eikonal.document:document-add-change-listener
+   document (lambda (changed) (declare (ignore changed)) (incf calls)))
+  (eikonal.document:document-add-annotation
+   document
+   (eikonal.document:make-annotation (pos 0 0) (pos 1 0) '(:ink :red)))
+  (let ((calls-after-add calls))
+    (eikonal.document:document-clear-annotations document)
+    (check "直接 clear annotations 通知一次"
+           (= calls (1+ calls-after-add)))
+    (check "直接 clear annotations 进撤销历史"
+           (eikonal.document:document-undoable-p document))
+    (check "撤销 clear 恢复 annotation"
+           (and (eikonal.document:document-undo document)
+                (= (length (eikonal.document:document-annotations document)) 1)))
+    (check "重做 clear 再清掉 annotation"
+           (and (eikonal.document:document-redo document)
+                (null (eikonal.document:document-annotations document))))))
+
+(let ((document (eikonal.document:make-text-document "ab")))
+  (eikonal.document:document-clear-annotations document)
+  (check "清空本来就空的 annotation 不产生历史"
+         (and (not (eikonal.document:document-undoable-p document))
+              (zerop (eikonal.document:document-revision document)))))
+
+(let* ((buffer (make-buffer "ab"))
+       (calls 0))
+  (eikonal.document:document-add-change-listener
+   buffer (lambda (changed) (declare (ignore changed)) (incf calls)))
+  (let ((revision (eikonal.document:document-revision buffer)))
+    (eikonal.document:document-add-annotation
+     buffer
+     (eikonal.document:make-annotation
+      (eikonal.base:buffer-document-position buffer 0 0)
+      (eikonal.base:buffer-document-position buffer 0 2)
+      '(:ink :red)))
+    (check "缓冲区直接 add annotation 通知一次" (= calls 1))
+    (check "缓冲区直接 add annotation 进撤销历史"
+           (eikonal.document:document-undoable-p buffer))
+    (check "缓冲区 annotation 不前进内容 revision"
+           (= revision (eikonal.document:document-revision buffer))))
+  (check "撤销缓冲区 annotation"
+         (and (eikonal.document:document-undo buffer)
+              (null (eikonal.document:document-annotations buffer))))
+  (check "撤销缓冲区 annotation 后通知一次" (= calls 2))
+  (check "重做缓冲区 annotation"
+         (and (eikonal.document:document-redo buffer)
+              (= (length (eikonal.document:document-annotations buffer)) 1)))
+  (check "重做缓冲区 annotation 后通知一次" (= calls 3))
+  (eikonal.document:document-clear-annotations buffer)
+  (check "缓冲区 clear annotations 通知一次" (= calls 4))
+  (check "撤销缓冲区 clear 恢复 annotation"
+         (and (eikonal.document:document-undo buffer)
+              (= (length (eikonal.document:document-annotations buffer)) 1))))
+
+(let ((buffer (make-buffer "ab")))
+  (eikonal.document:document-clear-annotations buffer)
+  (check "缓冲区清空本来就空的 annotation 不产生历史"
+         (not (eikonal.document:document-undoable-p buffer))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

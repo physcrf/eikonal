@@ -1,4 +1,4 @@
-> 2026-11-02。共 100 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 98 个核心审计，
+> 2026-11-02。共 103 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 99 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（101 个脚本；`--full` 跑 98 个）
+## 审计索引（104 个脚本；`--full` 跑 99 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -83,6 +83,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-extended-command` | M-x 扩展命令 |
 | `check-extended-command-fallback` | 没有 smex 时 M-x 回落：命令名/按键、TAB、RET、C-g、provider 注册/摘除（离屏） |
 | `check-file-io` | 文件读写、编码、备份、只读/修改状态 |
+| `check-fold` | 核心折叠机制：`fold-state` 状态、全展/全收、`fold-group-adjacent` 相邻分组 |
 | `check-font-metrics` | 字体度量打印（**无断言**，人工看输出） |
 | `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、核心不注册具体后缀 |
 | `check-glyph-dump` | 字形/度量 dump（**无断言**，人工看输出） |
@@ -98,6 +99,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-link-open` | open-link 分派、默认复制、钩子只收字符串、坏 scheme、link-object target |
 | `check-main-surface` | 主编辑区 ↔ document surface：txt/md 默认换窗格、view state 迁移、surface 编辑/保存、M-w/C-y、C-s/C-r、`.eikon` tree 主窗格、只读源码回退、txt/md/eikon surface 分窗、每窗独立 session、编辑/窗口键、普通命名缓冲区默认 surface、IME 字符、滚动回 line view、C-M-0/C-M-1、回 line view、line view 逃生口（离屏） |
 | `check-markdown-images` | Markdown 本地图片默认对象化 |
+| `check-image-animation-render` | APNG 在文档绘制路径里按帧播放（离屏像素） |
+| `check-image-animation-surface` | 真实 document surface 上 APNG 自动播放（帧推进/下一拍） |
 | `check-modes` | 模式注册/继承/命令表/变量/视图工厂/自动选模式 |
 | `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
 | `check-package-lock` | 锁文件格式/round-trip/排序、原子写、版本/依赖/系统漂移、缺包、禁用包、安装/升级/删除自动刷新、启动只警告 |

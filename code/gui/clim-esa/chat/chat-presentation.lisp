@@ -69,18 +69,39 @@
       (flush))
     (nreverse groups)))
 
+(defvar *chat-presentation-group-cache* (make-hash-table :test #'eq :weakness :key)
+  "版面对象 → (VERSION . ((KIND . GROUPS) ...))。
+
+分组只跟版面有关，而版面在两次重绘之间是同一份。以前每次重绘都从头分组：2000 条消息
+（约 4000 行）要分三遍组、每行还要取节点属性 —— 一次重绘十几毫秒，光标移动就卡在这里
+（用户 2026-11-02 报）。缓存按 (版面, 版本) 认，版面一改就重算。")
+
+(defun chat-presentation-groups (document layout kind key-function)
+  "版面 LAYOUT 上按 KIND 缓存的分组；没有就现算并记下。"
+  (let* ((version (eikonal.typesetting:layout-version layout))
+         (entry (gethash layout *chat-presentation-group-cache*))
+         (fresh (and entry (eql version (car entry))))
+         (hit (and fresh (assoc kind (cdr entry)))))
+    (if hit
+        (cdr hit)
+        (let ((groups (chat-presentation-group-lines document layout key-function)))
+          (setf (gethash layout *chat-presentation-group-cache*)
+                (cons version
+                      (acons kind groups (if fresh (cdr entry) '()))))
+          groups))))
+
 (defun chat-presentation-message-groups (document layout)
   "按 :MESSAGE 分成消息组；返回 ((MESSAGE . LINES) ...)。"
-  (chat-presentation-group-lines
-   document layout (lambda (attributes) (getf attributes :message))))
+  (chat-presentation-groups
+   document layout :message (lambda (attributes) (getf attributes :message))))
 
 (defun chat-presentation-code-groups (document layout)
-  (chat-presentation-group-lines
-   document layout (lambda (attributes) (and (getf attributes :code) t))))
+  (chat-presentation-groups
+   document layout :code (lambda (attributes) (and (getf attributes :code) t))))
 
 (defun chat-presentation-table-groups (document layout)
-  (chat-presentation-group-lines
-   document layout (lambda (attributes) (and (getf attributes :table-row) t))))
+  (chat-presentation-groups
+   document layout :table (lambda (attributes) (and (getf attributes :table-row) t))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 小工具：颜色、圆角矩形、消息矩形
@@ -125,14 +146,14 @@
               (+ +document-surface-inset+ max-x pad-x)
               (+ bottom pad-bottom)))))
 
-(defun chat-presentation-message-role (document layout message)
-  "消息 MESSAGE 的角色：从它第一行的节点属性取。"
-  (block found
-    (loop for line across (eikonal.typesetting:layout-lines layout)
-          for attributes = (chat-presentation-line-attributes document line)
-          when (and attributes (eql (getf attributes :message) message))
-            do (return-from found (getf attributes :role)))
-    nil))
+(defun chat-presentation-line-role (document line)
+  "LINE 所属消息的角色（:user / :assistant …）；没有属性就给 NIL。
+
+**别再按消息号从头扫版面**：老写法每条消息都把整份版面扫一遍，一次重绘是 O(消息数²)，
+2000 条消息实测 16 ms/次 —— 光标移动的卡顿就出在这里（用户 2026-11-02 报）。组里第一行
+的属性本来就有 :ROLE，O(1) 就够。"
+  (let ((attributes (chat-presentation-line-attributes document line)))
+    (and attributes (getf attributes :role))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 背景：用户气泡、代码卡、表格框
@@ -149,7 +170,7 @@
                   (or (getf bubble :face) :chat-user) :background
                   (eikonal.clim:make-rgb-color 0.93 0.96 1.00))))
         (dolist (group (chat-presentation-message-groups document layout))
-          (when (eq (chat-presentation-message-role document layout (car group)) :user)
+          (when (eq (chat-presentation-line-role document (first (cdr group))) :user)
             (let ((lines (cdr group)))
               (when (some (lambda (line)
                             (chat-presentation-visible-p line draw-y scroll pane-height))
@@ -288,8 +309,8 @@
               (pad-top (or (getf bubble :padding-y) 5))
               (pad-bottom (or (getf bubble :padding-bottom) 18)))
           (dolist (group (chat-presentation-message-groups document layout))
-            (when (eq (chat-presentation-message-role
-                       document layout (car group))
+            (when (eq (chat-presentation-line-role
+                       document (first (cdr group)))
                       :user)
               (let* ((lines (cdr group))
                      (timestamp (getf (chat-presentation-line-attributes

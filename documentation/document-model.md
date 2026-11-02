@@ -112,6 +112,11 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 
 - `annotation-start` / `-end` / `-attributes` / `make-annotation`；
 - `annotation-covers-p` / `annotation-attributes-at` / `annotation-empty-p`；
+- annotation 是半开 `[start, end)`；`document-add-annotation` 拒绝零长度 span
+  （`start >= end`），两个后端一致；
+- `document-add-annotation` / `document-clear-annotations` 本身就是一个事务：
+  调用方不包事务也会前进 revision（buffer 的 annotation 不改内容 revision，只通知
+  一次）、通知 listener、进 undo/redo；清空本来为空的 annotation 是空操作；
 - 缓冲区上的 decorations 是 annotation 协议的过渡实现；
 - 只有扩展认领的 `:PRESENTATION` 注解是文档内容；语法颜色、诊断等是视图状态，
   不写进页面。
@@ -121,6 +126,8 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - `with-document-transaction` / `with-document-command-transaction`：一次编辑或一条命令
   一个事务，记录逆操作、变更通知与回滚。
 - `SIMPLE-DOCUMENT` 的所有编辑走事务；缓冲区也支持显式事务。
+- 空编辑是空操作：空 insert（含只有空 text-run 的节点表）、空区间 delete、空区间+
+  空节点的 replace 都不开事务、不前进 revision、不通知、不进 undo，也不清 redo。
 - 命令级事务把 Cluffer 四个原始编辑的逆操作记进同一个事务；成功提交，**出错也提交
   已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
 - 连续打字的命令在 document 撤销栈里合并；三个打字命令（`COM-INSERT-ITEM` /

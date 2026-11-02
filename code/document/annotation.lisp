@@ -72,14 +72,18 @@ Insertion at a span's start leaves the new nodes outside it (the start moves
 past them), while insertion at its end also leaves them outside (the end stays
 put); insertion strictly inside grows the span.  That is the same rule
 ADJUST-DECORATIONS-FOR-INSERTION in EIKONAL.BASE applies to (line, column)
-spans, and the rule Emacs text properties follow."
+spans, and the rule Emacs text properties follow.
+
+A zero-length span is rejected by DOCUMENT-ADD-ANNOTATION; this function keeps
+the same invariant even when called directly, answering NIL instead of a span
+whose start has overtaken its end."
   (when annotation
-    (make-annotation
-     (map-position-after-insertion (annotation-start annotation) insertion
-                                   node-count :advance t)
-     (map-position-after-insertion (annotation-end annotation) insertion
-                                   node-count :advance nil)
-     (annotation-attributes annotation))))
+    (let ((start (map-position-after-insertion (annotation-start annotation)
+                                               insertion node-count :advance t))
+          (end (map-position-after-insertion (annotation-end annotation)
+                                             insertion node-count :advance nil)))
+      (when (position< start end)
+        (make-annotation start end (annotation-attributes annotation))))))
 
 (defun map-annotation-after-deletion (annotation range)
   "Where ANNOTATION ends up after RANGE is deleted, or NIL when nothing of it

@@ -103,10 +103,19 @@
          (eq (eikonal.clim:text-style-family body) :fix)
          (format nil "~s" body)))
 
-(check "标题字号照 dsh web 的比例：H1…H6 = 39/35/33/26/26/26"
-       (equal (mapcar #'eikonal.editor.base::chat-heading-size '(1 2 3 4 5 6))
-              '(39 35 33 26 26 26))
-       (format nil "~s" (mapcar #'eikonal.editor.base::chat-heading-size '(1 2 3 4 5 6))))
+;; 增量按 *UI-SCALE* 缩放（见 CHAT-RENDER.LISP 的 +CHAT-HEADING-SIZE-STEPS+），
+;; 所以这里断言 dsh web 的比例关系而不是绝对像素：正文 26/增量 13 在尺度 1.0 下
+;; 是 39/35/33/26/26/26，尺度 0.8 下是 31/28/27/21/21/21。
+(check "标题字号照 dsh web 的比例：H1..H6 递减、H4..H6 = 正文、H1 ≈ 1.5×正文"
+       (destructuring-bind (h1 h2 h3 h4 h5 h6)
+           (mapcar #'eikonal.editor.base::chat-heading-size '(1 2 3 4 5 6))
+         (let ((body eikonal.editor.base::*font-size*))
+           (and (> h1 h2 h3 h4)
+                (= h4 h5 h6 body)
+                (<= 140 (round (* 100 (/ h1 body))) 155))))
+       (format nil "~s body=~s"
+               (mapcar #'eikonal.editor.base::chat-heading-size '(1 2 3 4 5 6))
+               eikonal.editor.base::*font-size*))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 真字体：标题黑体与正文的缺字退回字体画出来的「中」位图不同、都有墨

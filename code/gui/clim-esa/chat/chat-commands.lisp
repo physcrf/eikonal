@@ -787,6 +787,22 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 (bind-key 'chat-surface-table '((#\c :control) (#\f :control))
           'com-chat-surface-follow)
 
+;;; 面板里 Escape 回输入框。
+;;;
+;;; **这条以前只有注释没有绑定**：chat-surface-table 继承 document-surface-table，于是
+;;; Escape 落到 `com-document-surface-quit`（`frame-exit`）—— 在对话区按一下 Escape 就把
+;;; 整个窗口关掉。表格与输入框两边都把 Escape 换成了自己的动作，中间这块漏了。
+(eikonal.editor.base:define-internal-command (com-chat-focus-input
+                                              :name "Focus the chat input"
+                                              :command-table chat-surface-table)
+    ()
+  "把焦点交回聊天输入框（面板里的 Escape）。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'eikonal)
+      (chat-input-focus frame))))
+
+(bind-key 'chat-surface-table '(:escape) 'com-chat-focus-input)
+
 ;;; 输出面板 / 输入框之间那道门：C-c C-p 去面板（p = panel），面板里 Escape / C-M-R 回
 ;;; 输入框。C-c C-p 在 C-c 前缀下还没有主（那条前缀目前只有 C-c C-c）。
 (eikonal.editor.base:define-internal-command (com-chat-focus-transcript
@@ -958,6 +974,29 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   (and (consp command)
        (member (first command)
                '(chat-focus-transcript
+                 ;; document surface 的移动/选区/翻页：命令自己已经
+                 ;; DOCUMENT-SURFACE-REFRESH 了那块窗格（见 DOCUMENT-SURFACE-MOVE-CARET），
+                 ;; 命令边界再整帧重放一遍纯属浪费 —— 实测一次方向键 +30ms，按键就卡。
+                 com-document-surface-up
+                 com-document-surface-down
+                 com-document-surface-left
+                 com-document-surface-right
+                 com-document-surface-line-start
+                 com-document-surface-line-end
+                 com-document-surface-forward-word
+                 com-document-surface-backward-word
+                 com-document-surface-forward-paragraph
+                 com-document-surface-backward-paragraph
+                 com-document-surface-scroll-up
+                 com-document-surface-scroll-down
+                 com-document-surface-page-up
+                 com-document-surface-page-down
+                 com-document-surface-scroll-top
+                 com-document-surface-scroll-bottom
+                 com-document-surface-select-all
+                 com-document-surface-clear-mark
+                 com-document-surface-copy
+                 com-document-surface-copy-selection-or-node
                  ;; 聊天 surface 的折叠/跟底自己已经重画了那块窗格。
                  com-chat-surface-toggle-fold
                  com-chat-surface-follow

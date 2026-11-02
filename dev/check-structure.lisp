@@ -74,6 +74,11 @@
        (loaded-p "eikonal.rich-text"))
 (check "rich-text package exists"
        (not (null (find-package "EIKONAL.RICH-TEXT"))))
+;; 折叠机制是核心系统：随 editor 构建，不是可选运行时包。
+(check "fold mechanism is part of the editor core"
+       (loaded-p "eikonal.fold"))
+(check "fold package exists"
+       (not (null (find-package "EIKONAL.FOLD"))))
 
 (dolist (name '("eikonal.package" "eikonal.math"
                 "eikonal.image" "eikonal.markdown" "eikonal.link"

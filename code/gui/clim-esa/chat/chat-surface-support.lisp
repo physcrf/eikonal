@@ -65,6 +65,16 @@
           (frame-chat-transcript-active frame) t)
     (let ((pane (chat-surface-pane frame)))
       (when pane
+        ;; 焦点进来时把光标放到**看得见的地方**：跟底时就是最后一条消息的末尾。
+        ;; 光标记在文档开头 (0,0)、而视图滚在底部时，方向键怎么按都在屏幕外，
+        ;; 看上去就是「光标不能移动」（用户 2026-11-02 报）。
+        (when (chat-transcript-surface-follow-p pane)
+          (let* ((session (document-surface-session pane))
+                 (document (and session (base:session-document session))))
+            (when document
+              (ignore-errors
+                (document-surface-set-caret
+                 pane (eikonal.document:document-end-position document))))))
         (document-surface-ensure-caret-visible pane)
         (eikonal.clim:redisplay-frame-panes frame :force-p t)
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t))

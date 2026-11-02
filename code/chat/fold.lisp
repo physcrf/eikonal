@@ -291,36 +291,29 @@ RUNNING（回合跑着）为真时**最后一回合的那一段**不并串（照
 被拆开 —— 拆开会把整段历史铺成几千行，一次重画从 0.3 秒涨到 2 秒以上（用户 2026-10-15
 报的「回车之后卡顿」就是这个）。一条你的消息都没有时按「整段都是本回合」处理。
 
-**循环里不再需要 RUNNING 分支**：CHAT-MESSAGE-FOLDABLE-P 已经把「跑着不折」算进去了；
-这里只是在跑着时把「哪一段不折」限定在最后一回合。"
-  (let ((items '())
-        (run '()))
-    (labels ((flush ()
-               (when run
-                 (push (if (null (rest run)) (first run) (nreverse run)) items)
-                 (setf run '())))
-             (scan (messages fold-running)
-               (dolist (message messages)
-                 (if (not (chat-message-foldable-p message :running fold-running))
-                     ;; 不折的：照旧自己一项，并把前面攒的串落下来。
-                     (progn (flush) (push message items))
-                     ;; 要折的：攒起来，收尾那一下（或遇到不折的）并成一项。
-                     (push message run)))))
-      (if (not running)
-          (scan messages nil)
-          ;; 跑着：找最后一条你的消息（本回合的起点），它和它之前照旧并串，之后不并串。
-          (let ((split (position-if (lambda (message)
-                                      (eq (chat-message-role message) :user))
-                                    messages :from-end t)))
-            (if split
-                (progn (scan (subseq messages 0 (1+ split)) nil)
-                       (flush)
-                       (scan (nthcdr (1+ split) messages) t))
-                (scan messages t))))
-      ;; 收尾这一下必须在 LABELS 的作用域里：串一直连到消息表末尾时（很常见，回合常以
-      ;; 工具结果收尾）就靠它落成最后一项。
-      (flush))
-    (nreverse items)))
+**分组本身交给 EIKONAL.FOLD:FOLD-GROUP-ADJACENT**：它只认「相邻 + 可折谓词」，不知道
+消息语义；CHAT-MESSAGE-FOLDABLE-P 已经把「跑着不折」算进去了，这里只是在跑着时把
+「哪一段不折」限定在最后一回合。"
+  (if (not running)
+      ;; 不跑着：相邻的要折项并成一组；不可折项（助手正文、你的消息、报错……）把串截断。
+      (eikonal.fold:fold-group-adjacent
+       messages :foldable-p #'chat-message-foldable-p)
+      ;; 跑着：找最后一条你的消息（本回合的起点），它和它之前照旧并串，之后不并串。
+      (let ((split (position-if (lambda (message)
+                                  (eq (chat-message-role message) :user))
+                                messages :from-end t)))
+        (if split
+            (append (eikonal.fold:fold-group-adjacent
+                     (subseq messages 0 (1+ split))
+                     :foldable-p #'chat-message-foldable-p)
+                    (eikonal.fold:fold-group-adjacent
+                     (nthcdr (1+ split) messages)
+                     :foldable-p (lambda (message)
+                                   (chat-message-foldable-p message :running t))))
+            (eikonal.fold:fold-group-adjacent
+             messages
+             :foldable-p (lambda (message)
+                           (chat-message-foldable-p message :running t)))))))
 
 (defun chat-process-kind-label (message)
   "一串过程内容报总账时，这条算哪一类（工具结果不分对错，都并进「工具结果」一档）。

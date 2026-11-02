@@ -14,7 +14,7 @@
 [releases/0.2.0.md](releases/0.2.0.md)，本版见 [releases/0.2.1.md](releases/0.2.1.md)。
 
 **0.1.9 已发布**：document-first 迁移（T1–T9b）收尾，`typeset` 成为唯一编辑面；
-聊天 surface 默认开；dired P0–P2 + `C-x C-j`/`C-x C-f`；图片 P0–P3 + 页宽自适应；
+聊天 surface 默认开；dired P0–P2 + `C-x C-j`/`C-x C-f`；图片 P0–P5（含 APNG 播放）+ 页宽自适应；
 排版开关（最优断行、两端对齐、CJK/拉丁间距）以 opt-in 形式可用。
 
 - 版本：核心 + markdown/math/image/link/smex/eikon/pdf/ebib/latex 的清单/发布版本
@@ -84,9 +84,10 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 | 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；Info 阅读器未做 |
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
 | 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
-| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本） |
+| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档；折叠直接用 `eikonal.fold`，跑着时的鲸鱼直接用 `eikonal.image` 播 `running-whale.png`（无 image 包时退回向量帧）；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本） |
+| 折叠机制 | ✅ | 核心系统 `eikonal.fold`（`code/fold/`）：`fold-state` 展开状态 + `fold-group-adjacent` 相邻分组；聊天策略/界面适配分层；`check-fold` 31 项 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
-| 图片缓存/格式 | 🟡 | P0–P2 部分完成：懒加载 bitmaps、显式 `:format`、文件头 sniff、失败原因、文件/像素上限、缓存字节预算、16 位/浮点归一化、`width`/`max-width` 与 `insert-image`、`image-open` 只读查看器、alt 可撤销；SVG 后端（固有尺寸 + `rsvg-convert`）、聊天图片按会话锚点解析（`eikonal.image` `333fd8f`、`eikonal.clim` `b1b99a1`）、页宽自适应与异步解码（I5，0.2.0）；缩略图重采样、系统剪贴板贴图/拖放未做（见 [image.md](image.md)） |
+| 图片缓存/格式 | 🟡 | P0–P5 完成：懒加载 bitmaps、显式 `:format`、文件头 sniff、失败原因、文件/像素上限、缓存字节预算、16 位/浮点归一化、`width`/`max-width` 与 `insert-image`、`image-open` 只读查看器、alt 可撤销；SVG 后端（固有尺寸 + `rsvg-convert`）、聊天图片按会话锚点解析（`eikonal.image` `333fd8f`、`eikonal.clim` `b1b99a1`）、页宽自适应与异步解码（I5，0.2.0）；**APNG 文档内播放**（0.3.0）：chunk 解析、帧重建/合成、播放时钟、surface/document window 区域重绘、暂停/重播、缓存与预算、降级；缩略图重采样、GIF/WebP 动画、系统剪贴板贴图/拖放未做（见 [image.md](image.md)） |
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
@@ -184,6 +185,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
+- `eikonal.fold` 也是核心系统（`code/fold/`），只依赖 CL：`fold-state` 记展开状态，
+  `fold-group-adjacent` 做相邻分组；`eikonal.chat` / `eikonal.editor` 依赖它，反向
+  不成立，也没有 `eikonal-package.sexp`。
 - `eikonal.package` 的同一个 `package-desc` 同时承载分发与运行时字段；包运行时不再
   是独立系统。依赖冲突会回溯换版本；启动自动加载可配 `:none` / `:selected` / `:all`，
   禁用状态仍落盘到 `~/.eikonal.d/runtime-packages.sexp`；`package-lock.sexp` 第一版
@@ -208,7 +212,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 98 个（97 个 `.lisp` + 1 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 99 个（100 个 `.lisp` + 1 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

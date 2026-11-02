@@ -287,6 +287,13 @@
 (check "空消息列表还是空"
        (null (eikonal.chat:chat-transcript-items '())))
 
+(check "CHAT-TRANSCRIPT-ITEMS 直接复用 EIKONAL.FOLD:FOLD-GROUP-ADJACENT"
+       (let ((messages (list *answer1* *reasoning1* *tool-call* *narration*
+                             *tool-result* *answer2*)))
+         (equal (eikonal.chat:chat-transcript-items messages)
+                (eikonal.fold:fold-group-adjacent
+                 messages :foldable-p #'eikonal.chat:chat-message-foldable-p))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 5c. 回合跑着时（:RUNNING）也折、只是先不并串：每条过程各占一行，收尾后才并成一条
 ;;; ---------------------------------------------------------------------------

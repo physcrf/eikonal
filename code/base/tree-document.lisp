@@ -146,9 +146,12 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
 落盘快照。`.eikon` 的 EIKON-DOCUMENT 是它的子类；核心不引用具体子类。"))
 
 (defun make-tree-document (&key nodes annotations path read-only format)
-  "造一个 TREE-DOCUMENT；具体格式包应该给自己的子类造实例。"
+  "造一个 TREE-DOCUMENT；具体格式包应该给自己的子类造实例。
+
+空 text-run 在这里就丢掉：没有字符的 run 内部没有缝隙，不能成为节点表的成员。
+SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INSTANCE 时同样生效）。"
   (make-instance 'tree-document
-                 :nodes (coerce nodes 'vector)
+                 :nodes (coerce (doc:normalize-document-nodes nodes) 'vector)
                  :annotations annotations
                  :path path
                  :read-only read-only

@@ -134,35 +134,39 @@
   (eikonal.document:document-add-annotation
    document
    (eikonal.document:make-annotation (pos 0 0) (pos 1 0) '(:ink :red)))
-  (multiple-value-bind (listener call-count) (counting-listener)
-    (eikonal.document:document-add-change-listener document listener)
-    (check "事务体报错时错误照旧抛出"
-           (handler-case
-               (progn
-                 (eikonal.document:with-document-transaction (document)
-                   (eikonal.document:document-insert
-                    document (pos 0 0)
-                    (list (eikonal.document:make-text-run "X")))
-                   (eikonal.document:document-add-annotation
-                    document
-                    (eikonal.document:make-annotation (pos 0 0) (pos 0 1)
-                                                      '(:ink :blue)))
-                   (error "事务里的错误"))
-                 nil)
-             (error () t)))
-    (check "回滚恢复正文"
-           (equal (plain document) "ab"))
-    (check "回滚恢复注解（事务里加的注解没了）"
-           (and (= (length (eikonal.document:document-annotations document)) 1)
-                (equal (eikonal.document:annotation-attributes
-                        (annotation-at document))
-                       '(:ink :red))))
-    (check "回滚不动 revision"
-           (zerop (revision document)))
-    (check "回滚不通知监听者"
-           (zerop (funcall call-count)))
-    (check "回滚的事务不进撤销历史"
-           (not (eikonal.document:document-undoable-p document)))))
+  ;; 直接 add annotation 现在自己就是一个事务（DM1 §4）；回滚测试从干净历史
+  ;; 和 setup 之后的 revision 基线开始，免得把 setup 的事务算进来。
+  (eikonal.document:document-clear-undo-history document)
+  (let ((revision-before (revision document)))
+    (multiple-value-bind (listener call-count) (counting-listener)
+      (eikonal.document:document-add-change-listener document listener)
+      (check "事务体报错时错误照旧抛出"
+             (handler-case
+                 (progn
+                   (eikonal.document:with-document-transaction (document)
+                     (eikonal.document:document-insert
+                      document (pos 0 0)
+                      (list (eikonal.document:make-text-run "X")))
+                     (eikonal.document:document-add-annotation
+                      document
+                      (eikonal.document:make-annotation (pos 0 0) (pos 0 1)
+                                                        '(:ink :blue)))
+                     (error "事务里的错误"))
+                   nil)
+               (error () t)))
+      (check "回滚恢复正文"
+             (equal (plain document) "ab"))
+      (check "回滚恢复注解（事务里加的注解没了）"
+             (and (= (length (eikonal.document:document-annotations document)) 1)
+                  (equal (eikonal.document:annotation-attributes
+                          (annotation-at document))
+                         '(:ink :red))))
+      (check "回滚不动 revision"
+             (= (revision document) revision-before))
+      (check "回滚不通知监听者"
+             (zerop (funcall call-count)))
+      (check "回滚的事务不进撤销历史"
+             (not (eikonal.document:document-undoable-p document))))))
 
 (let ((document (text-document "ab")))
   (check "非局部退出也回滚（THROW 不出 unwind-protect）"

@@ -65,10 +65,23 @@ arrow key even when those panes are hidden.
     nil))
 
 (defmethod eikonal.clim:execute-frame-command :around ((frame frame-mixin) command)
-  (call-next-method)
-  (when (and (eq frame eikonal.clim:*application-frame*)
-             (not (command-inhibits-frame-redisplay-p frame command)))
-    (eikonal.clim:redisplay-frame-panes frame)))
+  (flet ((run ()
+           (call-next-method)
+           (when (and (eq frame eikonal.clim:*application-frame*)
+                      (not (command-inhibits-frame-redisplay-p frame command)))
+             (eikonal.clim:redisplay-frame-panes frame))))
+    ;; 诊断开关：EIKONAL_PROFILE_KEYS=1 时把每条命令的耗时打到 stderr。
+    ;; 「某处很卡」这类报告只靠猜没用 —— 让现场自己报数（读键之后的重画、刷新、
+    ;; present 都在命令边界内，所以这一条数就是一次按键的真实成本）。
+    (if (uiop:getenv "EIKONAL_PROFILE_KEYS")
+        (let ((start (get-internal-real-time)))
+          (prog1 (run)
+            (format *error-output* "~&@@@ CMD ~a ~,1f ms~%"
+                    (and (consp command) (first command))
+                    (* 1000.0 (/ (- (get-internal-real-time) start)
+                                 internal-time-units-per-second)))
+            (finish-output *error-output*)))
+        (run))))
 
 (defgeneric find-applicable-command-table (frame)
   (:documentation "Return the command table object that commands

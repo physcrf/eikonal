@@ -211,6 +211,20 @@
   (check "鲸鱼：3 秒整回到第 0 帧（一轮）" (zerop (index 3.0)) (index 3.0))
   (check "鲸鱼：没有用时按第 0 帧" (zerop (index nil)) (index nil)))
 
+;;; APNG 直接复用 eikonal.image：60 帧、28×28、按状态墨色染色。
+(let* ((ink (eikonal.rich-text:content-face-ink :link eikonal.clim:+blue+))
+       (animation (eikonal.editor.base::chat-whale-animation ink)))
+  (check "鲸鱼直接用 image 的 APNG" (not (null animation)))
+  (when animation
+    (let* ((frames (funcall (find-symbol "IMAGE-ANIMATION-FRAMES"
+                                         "EIKONAL.IMAGE")
+                            animation))
+           (width (eikonal.clim:pattern-width (aref frames 0)))
+           (height (eikonal.clim:pattern-height (aref frames 0))))
+      (check "APNG 有 60 帧、28×28"
+             (and (= 60 (length frames)) (= 28 width) (= 28 height))
+             (format nil "~d 帧 ~dx~d" (length frames) width height)))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

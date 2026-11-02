@@ -114,6 +114,30 @@ buffer/document history.")
    "Redo the object's own last undone edit; NIL falls through to the buffer.")
   (:method ((object t)) nil))
 
+;;; ---------------------------------------------------------------------------
+;;; Animated inline objects
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The document surface does not depend on EIKONAL.IMAGE: it only asks whether
+;;; an object animates, which frame it is on, and how long until the next one.
+;;; The image package implements these for IMAGE-OBJECT when it is loaded; any
+;;; other object gets the default NIL.
+
+(defgeneric animated-inline-object-p (object)
+  (:documentation
+   "OBJECT 是会在文档里自动播放动画的行内对象吗？默认 NIL。")
+  (:method ((object t)) nil))
+
+(defgeneric animated-inline-object-frame-token (object)
+  (:documentation
+   "OBJECT 当前帧的 token；同 token 表示这一帧不用重画。默认 NIL。")
+  (:method ((object t)) nil))
+
+(defgeneric animated-inline-object-next-delay (object)
+  (:documentation
+   "OBJECT 到下一帧还有多少秒；已经播完/暂停/不播放给 NIL。默认 NIL。")
+  (:method ((object t)) nil))
+
 (defun outline-with-background (stream x1 y1 x2 y2)
   "Outline a box in the stream's own background colour: no pixels change, but the
 output record gets an extent, which is what a presentation needs to be pointable.
@@ -139,7 +163,8 @@ first and the presentation is what a command sees: an invisible rectangle of the
 object's extent.  A stream that is not recording has nowhere to keep it, and
 there is nothing to record."
   (draw-inline-object object stream x y ascent)
-  (when (eikonal.clim:output-recording-stream-p stream)
+  (when (and (eikonal.clim:output-recording-stream-p stream)
+             (eikonal.clim:stream-recording-p stream))
     (multiple-value-bind (width ascent-here descent)
         (inline-object-metrics object stream)
       (declare (ignore ascent-here))
@@ -153,7 +178,8 @@ there is nothing to record."
 without drawing anything: the text is already on the stream.  This is how a run
 of rich text -- characters with attributes, which are not one item and cannot be
 drawn by a method of their own -- is still an object a command can point at."
-  (when (eikonal.clim:output-recording-stream-p stream)
+  (when (and (eikonal.clim:output-recording-stream-p stream)
+             (eikonal.clim:stream-recording-p stream))
     (eikonal.clim:with-output-as-presentation
         (stream object (inline-object-presentation-type object) :single-box t)
       (outline-with-background stream x1 y1 x2 y2))))

@@ -18,8 +18,8 @@
 渲染靠 CLOS 分派，分类靠 kind 注册，颜色靠插件 `defface`，解析靠 resolver 注册，
 平台工具靠 provider 注册，文件缺包靠通用占位/解析。core 不需要知道“math 这个包”。
 
-> 术语：`eikonal.rich-text` 和 `eikonal.theme` 都是 **core ASDF 系统**，没有
-> `eikonal-package.sexp`，不是可安装包；随树发布的**内置包**目前只有
+> 术语：`eikonal.rich-text`、`eikonal.theme` 和 `eikonal.fold` 都是 **core ASDF 系统**，
+> 没有 `eikonal-package.sexp`，不是可安装包；随树发布的**内置包**目前只有
 > `code/themes/` 下的主题包（`eikonal-light` / `eikonal-dark` /
 > `eikonal-contrast`）。`eikonal-chat-dsh` 是主题文件，不是包。下面说“所有插件”
 > 时，默认指对象/功能插件；主题包走包协议，不走对象扩展协议。

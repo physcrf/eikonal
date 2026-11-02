@@ -3,6 +3,9 @@
   ;; 语言中立的聊天模型与后端协议：不认识 CLIM，也不认识 dsh。真正的模型后端在别的
   ;; 系统里（EIKONAL.CHAT.HARNESS），加载时自己登记进后端的登记表。
   :depends-on ("eikonal.base"
+               ;; 折叠的通用机制（状态 + 相邻分组，纯 CL）：本层只把「哪些消息要折」
+               ;; 的谓词交给 FOLD-GROUP-ADJACENT，折叠策略仍留在这里。
+               "eikonal.fold"
                ;; 消息的 document 投影（MESSAGE-NODE.LISP）：document 协议本身不依赖 CLIM。
                "eikonal.document"
                ;; CHAT.LISP 直接用 uiop 的路径名工具；与 EIKONAL.CHAT.HARNESS.ASD 的声明一致。

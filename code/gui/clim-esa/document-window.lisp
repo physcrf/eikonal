@@ -26,7 +26,13 @@
    (content-height :initform 0 :accessor document-window-pane-content-height)
    (text-boxes :initform nil :accessor document-window-pane-text-boxes)
    (typeset-layout :initform nil :accessor document-window-pane-typeset-layout)
-   (typeset-metrics :initform nil :accessor document-window-pane-typeset-metrics))
+   (typeset-metrics :initform nil :accessor document-window-pane-typeset-metrics)
+   ;; 这一屏真正画到的动画行内对象：(OBJECT X1 Y1 X2 Y2 TOKEN)。
+   (animation-objects :initform nil :accessor document-window-pane-animation-objects)
+   (animation-pending-p :initform nil
+                        :accessor document-window-pane-animation-pending-p)
+   (animation-generation :initform 0
+                         :accessor document-window-pane-animation-generation))
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+
@@ -60,12 +66,22 @@
                                      (round (eikonal.clim:bounding-rectangle-height
                                              pane)))
                                    0)))
-             (eikonal.editor.base:paint-typeset-layout
-              layout pane
-              :x +document-window-inset+
-              :y (- +document-window-inset+ scroll)
-              :clip-y0 scroll
-              :clip-y1 (+ scroll pane-height)))
+             (let ((animated '()))
+               (eikonal.editor.base:paint-typeset-layout
+                layout pane
+                :x +document-window-inset+
+                :y (- +document-window-inset+ scroll)
+                :clip-y0 scroll
+                :clip-y1 (+ scroll pane-height)
+                :object-sink
+                (lambda (object x1 y1 x2 y2)
+                  (when (eikonal.editor.base:animated-inline-object-p object)
+                    (push (list object x1 y1 x2 y2
+                                (eikonal.editor.base:animated-inline-object-frame-token
+                                 object))
+                          animated))))
+               (setf (document-window-pane-animation-objects pane)
+                     (nreverse animated))))
             (setf (document-window-pane-typeset-layout pane) layout)
             (values (eikonal.typesetting:layout-width layout)
                     (eikonal.typesetting:layout-height layout)
@@ -82,7 +98,8 @@
                                  0))
                  (limit (max 0 (- (+ height (* 2 +document-window-inset+))
                                   pane-height))))
-            (setf (document-window-pane-scroll pane) limit)))))))
+            (setf (document-window-pane-scroll pane) limit)))
+        (schedule-document-window-animation-tick pane)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Frame
@@ -192,6 +209,77 @@
                (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
       (schedule-document-window-tick frame))))
 
+;;; ---------------------------------------------------------------------------
+;;; 动画时钟（document 窗口）
+;;; ---------------------------------------------------------------------------
+
+(defparameter +document-window-animation-tick-interval+ 0.05
+  "document 窗口的动画定时器间隔上限（20fps）。")
+
+(defclass document-window-animation-tick-event (eikonal.clim:timer-event)
+  ((pane :initarg :pane :reader document-window-animation-tick-pane)
+   (generation :initarg :generation
+               :reader document-window-animation-tick-generation)))
+
+(defun schedule-document-window-animation-tick (pane)
+  "给窗口的 PANE 排下一帧；没有动画/已有事件就不排。"
+  (when (and pane
+             (not (document-window-pane-animation-pending-p pane))
+             (eikonal.clim:sheet-grafted-p pane))
+    (let* ((entries (document-window-pane-animation-objects pane))
+           (delays
+             (remove nil
+                     (mapcar (lambda (entry)
+                               (ignore-errors
+                                 (eikonal.editor.base:animated-inline-object-next-delay
+                                  (first entry))))
+                             entries)))
+           (delay (and delays
+                       (max 0.01
+                            (min +document-window-animation-tick-interval+
+                                 (reduce #'min delays))))))
+      (when delay
+        (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+               (top-level (and frame
+                               (ignore-errors
+                                 (eikonal.clim:frame-top-level-sheet frame)))))
+          (when top-level
+            (setf (document-window-pane-animation-pending-p pane) t)
+            (handler-case
+                (eikonal.clim.extensions:schedule-event
+                 top-level
+                 (make-instance 'document-window-animation-tick-event
+                                :sheet top-level
+                                :pane pane
+                                :generation
+                                (document-window-pane-animation-generation pane))
+                 delay)
+              (error ()
+                (setf (document-window-pane-animation-pending-p pane) nil)))))))))
+
+(defmethod eikonal.clim:handle-event
+    ((sheet eikonal.clim:sheet) (event document-window-animation-tick-event))
+  (declare (ignore sheet))
+  (let* ((pane (document-window-animation-tick-pane event))
+         (frame (and pane (ignore-errors (eikonal.clim:pane-frame pane)))))
+    (when (and pane frame
+               (eikonal.clim:sheet-grafted-p pane)
+               (eql (document-window-animation-tick-generation event)
+                    (document-window-pane-animation-generation pane))
+               (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+      (setf (document-window-pane-animation-pending-p pane) nil)
+      (let ((changed '()))
+        (dolist (entry (document-window-pane-animation-objects pane))
+          (destructuring-bind (object x1 y1 x2 y2 token) entry
+            (let ((current (ignore-errors
+                             (eikonal.editor.base:animated-inline-object-frame-token
+                              object))))
+              (unless (eql current token)
+                (push (eikonal.clim:make-rectangle* x1 y1 x2 y2) changed)))))
+        (when changed
+          (apply #'repaint-pane-rects pane #'document-window-display changed)))
+      (schedule-document-window-animation-tick pane))))
+
 (defvar *document-window-cache* '()
   "缓冲区/document 源 → 仍活着的 document 窗口。OPEN-DOCUMENT-WINDOW 复用它，
 免得同一个缓冲区按几次 C-c v 就开出一堆一样的窗口。")
@@ -233,6 +321,11 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
     (when reused
       (setf (eikonal.clim:frame-pretty-name reused) title
             (document-window-follow-bottom-p reused) follow-bottom)
+      (let ((pane (document-window-document-pane reused)))
+        (when pane
+          (incf (document-window-pane-animation-generation pane))
+          (setf (document-window-pane-animation-pending-p pane) nil
+                (document-window-pane-animation-objects pane) nil)))
       (ignore-errors (eikonal.clim:raise-frame reused))
       (ignore-errors
        (eikonal.clim:redisplay-frame-pane

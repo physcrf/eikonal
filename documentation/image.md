@@ -1,6 +1,6 @@
 # 图片支持（eikonal.image）设计与规划
 
-> 状态：design；最后核对：2026-10-29。
+> 状态：design；最后核对：2026-11-02（APNG 已落地）。
 > 本文是 `eikonal.image` 的规划稿：目标、边界、现状缺口、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 
@@ -88,7 +88,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 - 完整 SVG 引擎（CSS、渐变、clipPath/mask/filter、`<text>` 排版）；
 - PDF 解析/渲染（归 `eikonal.pdf`，见 §7）；
 - 图片编辑（裁剪/旋转/调色）；
-- 动图播放（GIF 只取第一帧）；
+- GIF/WebP 动画（APNG 已支持；GIF 仍只取第一帧）；
 - ICC/CMYK 色彩管理、EXIF orientation（后续可单列）；
 - 远程 URL 抓取（默认不做，安全/缓存策略另议）；
 - 系统剪贴板贴图、拖放（需要平台层，后续）。
@@ -168,19 +168,45 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 
 **验收**：大图首次显示不卡 UI；聊天本地图能显示；其余按需。
 
+### P5 — APNG 文档内播放（已实现）
+
+- `apng.lisp`：PNG chunk 解析、`acTL` 检测、每帧重建成独立 PNG、CRC32、
+  opticl 内存解码、按 `fcTL` 的 offset / dispose / blend 合成全画布。
+- `animation.lisp`：`image-animation`（帧、延时、前缀和、循环、总时长）、
+  时间 → 帧、下一帧边界。
+- `image.lisp`：APNG 检测/异步解码、共享动画缓存（128 MiB / 16 个）、单动画
+  64 MiB / 2000 帧上限、播放/pause/resume/reset、两个 `M-x` 命令。
+- `decode-apng-file` 的 `:tint (r g b)`：保留 alpha、把灰+alpha 蒙版按主题墨色
+  染色；聊天状态行鲸鱼直接复用 `running-whale.png`，不再用折线向量近似。
+- `eikonal.editor.base`：`animated-inline-object-p` / `-frame-token` /
+  `-next-delay` 协议；`paint-typeset-layout :object-sink` 收集这一屏画到的动画
+  对象；`repaint-pane-rects` 在 `:record nil` 下裁剪重画。
+- `document-surface` / `document-window`：窗格登记动画对象，按最近的下一帧时间
+  在 top-level sheet 上排 20fps 上限的 tick，tick 只重画图片矩形。
+
+**验收**：`.eikon` 主编辑区、聊天 transcript、document window 里 APNG 自动播放；
+滚动/resize 后位置正确；暂停/恢复/重播可用；静态 PNG/SVG/GIF 不回归；
+`check-image-apng`、`check-image-render` 全绿。
+
 ## 5. 代码落点
 
 ```
 ../eikonal.image/
-  image.lisp        ; 对象、make-load-form、metrics/draw、分派、占位
-  bitmap.lisp       ; opticl/CLIM 位图后端（从 image.lisp 拆出）
+  image.lisp        ; 对象、make-load-form、metrics/draw、分派、缓存、命令
+  animation.lisp    ; image-animation、时间 → 帧
+  apng.lisp         ; APNG chunk 解析、帧重建、合成、预算
   svg.lisp          ; 固有尺寸、rsvg-convert、SVG 缓存
   packages.lisp
-  eikonal.image.asd ; 三个文件，serial t
-  eikonal-package.sexp ; version 0.1.9，描述加 SVG
-dev/audits/
-  check-image-object.lisp   ; 扩格式矩阵/缓存/归一化
-  check-image-svg.lisp      ; rsvg 存在才跑真实栅格化，否则测降级
+  eikonal.image.asd ; serial t
+  eikonal-package.sexp ; version 0.3.0
+code/gui/clim-esa/
+  base/inline-object.lisp   ; 动画行内对象协议
+  base/typeset-paint.lisp   ; paint 时的 OBJECT-SINK 收集
+  document-surface.lisp     ; surface 动画时钟
+  document-window.lisp      ; 独立窗口动画时钟
+tests/（eikonal.image）
+  check-image-apng.lisp     ; 解码/合成/时钟/缓存/降级
+  check-image-render.lisp   ; 离屏两帧颜色与矩形收集
 ```
 
 `image-object-pattern` 保持唯一入口，内部分派位图/SVG；以后加后端只动分派，不动 document。
@@ -190,6 +216,9 @@ dev/audits/
 - **缓存键**：`(kind, namestring, mtime, size, 目标宽高/DPI, crop)`；LRU + 字节预算。
 - **位图**：按文件身份共享 pattern；`reload-image` 强制失效；默认不每帧 stat。
 - **SVG**：按目标尺寸档缓存；缩放变化重渲染。
+- **APNG**：按 `(namestring, mtime, size)` 共享已解码动画，LRU + 字节预算；
+  单动画超预算退回静态首帧。播放时钟/暂停状态按已解码动画共享（builder 重建
+  `image-object` 时接着走），不进文档或缓存键。
 - **重绘触发**：任何重绘都会走对象绘制；如果要求“不操作也更新”，加一个低频 idle timer
   扫描可见图片，发现 mtime 变化就 `dispatch-repaint`（不要每帧 stat）。
 - **失败缓存**：缺 reader/工具时记住失败，避免每次重绘重试；`reload-image` 清掉。
@@ -215,6 +244,8 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
 - `make check`（style + 结构 + 无窗构建）。
 - `check-image-object`：对象、`.eikon` round-trip、候选路径、字节来源、格式矩阵、降级。
 - `check-image-svg`：尺寸解析、缓存、坏 SVG、无工具；有 `rsvg-convert` 时做真实栅格化。
+- `check-image-apng` / `check-image-render`：APNG 帧/像素/延时/循环/dispose/blend、
+  坏文件降级、共享缓存、时钟/暂停/重播；离屏渲染两帧颜色变化。
 - 真窗口手验：各格式显示、`M-x insert-image`、改文件后 reload、SVG/缺工具占位。
 - 不回归：`check-chat`、`check-document-layout`、`check-document-surface`、`check-theme`
   （图片边框/主题相关项）。
@@ -228,7 +259,7 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
 - SVG 栅格器：`rsvg-convert`（本机已有）vs `resvg`（单二进制）；Windows 降级。
 - PDF 引用方式：`pdf-image`（推荐）vs image hook（可移植性优先）。
 - Markdown/聊天图片的范围：本地相对路径、URL、对象化到什么程度。
-- EXIF orientation / ICC / 动图是否进入近期范围。
+- EXIF orientation / ICC；GIF/WebP 动画是否复用 APNG 的动画模型。
 
 ## 10. 相关文档
 

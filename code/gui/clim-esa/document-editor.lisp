@@ -445,7 +445,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
 (defun %document-editor-after-edit (pane)
   (setf (document-surface-mark pane) nil)
   (document-surface-ensure-caret-visible pane)
-  (document-surface-refresh (eikonal.clim:pane-frame pane)))
+  (document-surface-refresh pane))
 
 (defun %document-editor-object-at-caret (pane session)
   "光标所在节点如果是行内对象，返回 (values OBJECT NODE)；否则 NIL。"
@@ -474,7 +474,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
             (progn
               ;; 对象原地改了自己；document revision 不动，手动丢布局缓存。
               (document-surface-invalidate-layout pane)
-              (document-surface-refresh (eikonal.clim:pane-frame pane)))
+              (document-surface-refresh pane))
             (let ((position (document-surface-caret pane)))
               (base:session-edit
                session :insert-text
@@ -497,7 +497,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
                  (inline-object-delete object :backward))
             (progn
               (document-surface-invalidate-layout pane)
-              (document-surface-refresh (eikonal.clim:pane-frame pane)))
+              (document-surface-refresh pane))
             (let* ((document (base:session-document session))
                    (position (document-surface-caret pane))
                    (index (eikonal.document:document-position-index position))
@@ -527,7 +527,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
                  (inline-object-delete object :forward))
             (progn
               (document-surface-invalidate-layout pane)
-              (document-surface-refresh (eikonal.clim:pane-frame pane)))
+              (document-surface-refresh pane))
             (let* ((document (base:session-document session))
                    (position (document-surface-caret pane))
                    (index (eikonal.document:document-position-index position))
@@ -565,7 +565,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
     (declare (ignore frame))
     (when (and pane session (base:session-undo session))
       (document-surface-ensure-caret-visible pane)
-      (document-surface-refresh (eikonal.clim:pane-frame pane)))))
+      (document-surface-refresh pane))))
 
 (define-internal-command (com-document-editor-redo
                           :name "Redo document edit"
@@ -576,7 +576,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
     (declare (ignore frame))
     (when (and pane session (base:session-redo session))
       (document-surface-ensure-caret-visible pane)
-      (document-surface-refresh (eikonal.clim:pane-frame pane)))))
+      (document-surface-refresh pane))))
 
 ;;; 编辑表在只读表的基础上加文本编辑键；只读 session 的 frame 用只读表，所以这些
 ;;; 绑定根本不在它的命令表里。

@@ -13,6 +13,9 @@
                ;; 里切缓冲区用到的 ESA 的 frame 与 utilities。
                "eikonal.clim"
                "eikonal.cluffer"
+               ;; 折叠机制是核心系统（纯 CL）：聊天面板的展开状态、分组都建立在它上面。
+               ;; 它不依赖 chat/document/CLIM，方向只有 editor/chat → fold。
+               "eikonal.fold"
                ;; GUI files use EIKONAL.CHAT's session/message API; the base
                ;; system no longer depends on the chat model.
                "eikonal.chat"
@@ -73,12 +76,17 @@
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
                ;; chat-whale-frames.lisp。**接在 chat-icons 之前**：画图标的那几个函数要读它。
                (:file "chat/chat-whale-frames")
+               ;; 有 eikonal.image 时直接播 APNG；没有就退回上面的向量帧。
+               (:file "chat/chat-whale-apng")
                ;; 过程行/工具行的行首图标：照 dsh web 的线稿在 16×16 网格上画，
                ;; 见 chat-icons.lisp。**接在 chat 之前**：chat.lisp 的折叠行要用它。
                (:file "chat/chat-icons")
                ;; 主题化的聊天外观：用户气泡/代码卡/表格框/右侧时间，以及用户消息的
                ;; 右对齐段落样式。**接在 chat 之前**：chat.lisp 造窗格时要装这些钩子。
                (:file "chat/chat-presentation")
+               ;; 折叠状态适配：把 EIKONAL.FOLD 的 FOLD-STATE 包装成 CHAT.LISP 与旧审计
+               ;; 在用的函数名。**接在 chat 之前**：chat.lisp 的摘要/画框与命令层都要用。
+               (:file "chat/chat-fold-state")
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
                ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。

@@ -1,10 +1,9 @@
 # DM1：document 模型边界 bug
 
-> 状态：found / 未修；2026-11-02。范围：`code/document/`、`code/base/document-adapter.lisp`、
+> 状态：fixed / 已修；2026-11-02。范围：`code/document/`、`code/base/document-adapter.lisp`、
 > `code/base/tree-document.lisp`。和当前 GUI WIP 无关，可以独立修。
 >
-> 现有 7 个 document 审计全过；下面 5 条都是这些审计没覆盖的边界。前 3 条是行为 bug，
-> 第 4 条是 API 一致性，第 5 条是死代码清理。
+> 下面 5 条都已处理；回归用例扩在 `check-document-model` 第 9 节。结果见 §9。
 
 ## 0. 结论
 
@@ -219,5 +218,55 @@ make check
 ## 8. 备注
 
 - 这些探针是临时脚本（`/tmp/probe-doc.lisp`、`/tmp/probe-buffer.lisp`），没有入库；
-- 本次只记录，没有改代码；
+- 上面是修复前的记录；修复与验证见 §9；
 - 第 1–3 条和当前 GUI WIP 无关，可以优先做。
+
+## 9. 结果（2026-11-02）
+
+### 改了什么
+
+| # | 文件 | 处理 |
+| --- | --- | --- |
+| 1 | `code/document/simple-document.lisp` | 空 insert / delete / replace 先做边界检查与 normalize，确认是空操作就直接返回位置，不进入 `with-document-edit`；buffer 的 `%note-new-document-edit` 移到确认 items / 区间非空之后；别的 document 事务开着时的派生路径先比较 revision，空操作不通知、不动 undo-open |
+| 2 | `code/document/simple-document.lisp`、`code/base/tree-document.lisp`、`code/base/document-adapter.lisp` | 抽出公共 `normalize-document-nodes`；`make-simple-document` / `make-tree-document` / buffer 三处共用；`SIMPLE-DOCUMENT` 的构造器（`initialize-instance :after`）强制同一不变量，子类直接 `MAKE-INSTANCE` 也生效 |
+| 3 | `code/document/annotation.lisp`、`code/document/simple-document.lisp` | `document-add-annotation` 统一拒绝零长度 span；`map-annotation-after-insertion` 在结果不满足 `start < end` 时返回 NIL，不再产生反向区间 |
+| 4 | `code/document/simple-document.lisp`、`code/base/document-adapter.lisp` | `document-add-annotation` / `document-clear-annotations` 自己开事务：通知一次、进 undo/redo；simple 的 revision 前进，buffer 的 annotation 不改内容 revision；清空空 annotation 是空操作 |
+| 5 | `code/base/document-adapter.lisp` | 删掉 `buffer-document-edit` 结构、`make-buffer-document-edit` 与 `apply-document-edit-*`（约 100 行）；`apply-buffer-edit-backward/forward` 只认 `primitive-edit` 与 `document-object-edit`，未知编辑直接报错 |
+
+另有文档更新：`documentation/document-model.md` §2.6/§2.7 记录零长度拒绝、annotation 自动事务和空编辑语义。`documentation/status.md` 与 `dev/audits/README.md` 的审计计数也补到当前实际；并行窗口还在新增 `check-image-animation-*`，这些数字会再变。
+
+### 回归测试
+
+`dev/audits/check-document-model.lisp` 新增第 9 节，把 1–3 的边界和 4 的 annotation 事务固定下来：
+空 insert/delete/replace 后 undo/redo 栈深度、revision、listener 次数不变；tree 空 run（含直接
+`MAKE-INSTANCE`）；零长度 annotation 在 start/内部/end 三点被拒绝；直接 add/clear 的通知、
+revision、undo/redo。检查数从 179 增到 222。
+
+`check-document-transaction` 的“出错回滚”用例改为从干净历史与 setup 后的 revision 基线开始，
+因为直接 add annotation 现在本身就是一个事务。
+
+### 跑过的命令
+
+- `sbcl --non-interactive --load check-document-model.lisp` → 222 项，失败 0，`DOCUMENT-OK`
+- `sbcl --non-interactive --load check-document-transaction.lisp` → 52 项，失败 0，`DOCUMENT-TRANSACTION-OK`
+- `check-annotation-authority` → 13/0；`check-tree-annotations` → 22/0；
+  `check-document-projection` → 18/0；`check-session-undo` → 14/0；`check-undo` → 47/0；
+  `check-document-write-paths` → 12/0；`check-document-format-retire` → 2/0
+- `asdf:test-system "eikonal.typesetting"` → 92/92
+- `./dev/check-all.sh` → `CHECK-ALL-OK`（结构 + 文档事实 + editor build）
+- `./dev/check-all.sh --full` → 跑到结尾；`AUDIT-FAILURES: self-hosting(exit)
+  chat-icons(exit) runtime-registry(exit) package-runtime(exit)`。这些都与 DM1 无关：
+  `self-hosting` 的嵌套 `make check` 这次给 2：并行窗口在 full 运行途中新增了
+  `check-image-animation-*` 审计，审计计数暂时过期，`make check` 在文档事实检查处失败；`chat-icons` 是鲸鱼动画帧的像素断言；`runtime-registry` 在加载 `eikonal.package`
+  时被并行包 WIP 打断；`package-runtime` 失败于并行窗口的 `eikonal.image` 正在被重复声明
+  （日志里有“运行时包 image 已经…声明过，现在又被 image.lisp 覆盖”）。所有 document /
+  annotation / undo / tree / typesetting / 窗口审计都通过。
+  第一次 full gate 复跑曾被并行窗口的 `document-surface.lisp` 括号错误挡住，那是临时状态，
+  之后已恢复。
+
+### 遗留
+
+- `full` 里 `self-hosting` / `chat-icons` / `runtime-registry` / `package-runtime` 的失败
+  属于并行的 image / chat 外观 / 门禁 WIP，需要各自窗口收口；不是 DM1 的代码路径。
+- annotation 级历史仍按 `undo.lisp` 的既有约定走事务快照，没有做逐条 annotation 的撤销
+  （原计划 Phase 4 后续，不在 DM1 范围）。

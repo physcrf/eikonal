@@ -16,7 +16,8 @@
 
 | 系统/目录 | 职责 |
 | --- | --- |
-| `eikonal.chat`（`code/chat/`） | 会话、消息、锚点、后端协议、Markdown、折叠、落盘、看门狗 |
+| `eikonal.chat`（`code/chat/`） | 会话、消息、锚点、后端协议、Markdown、折叠策略、落盘、看门狗 |
+| `eikonal.fold`（`code/fold/`） | 折叠机制：`fold-state` 展开状态与 `fold-group-adjacent` 相邻分组；纯 CL，核心系统 |
 | `eikonal.chat.harness`（`code/chat/harness/`） | 把隔壁 harness 同进程接成后端（可选） |
 | `eikonal.editor` 的 `chat/` | 窗格、输入框、状态行、命令表、渲染 |
 | `eikonal.api` | 导出 `message-node` / `chat-session-document` / Markdown codec |
@@ -62,8 +63,14 @@
 - `C-s` / `C-r` 字面量增量搜索：输入框有字搜输入框，空着搜对话历史；document 模式下
   选中命中的消息并高亮子串。
 - `C-x t` 全部展开/收起；`C-c C-u/n/e` 翻页；`C-c C-c` 请求打断回合。
+- 折叠机制直接用核心系统 `eikonal.fold`：展开状态是 `fold-state`，相邻分组是
+  `fold-group-adjacent`；聊天层只提供「哪些消息要折、摘要写什么」的策略。
 - 过程消息按 `CHAT-MESSAGE-DEFAULT-FOLD-P` 默认折叠：思考、工具调用、工具结果折；
   助手正文、用户消息、模型提问、报错/打断/系统消息不折。
+- 展开状态与相邻项分组在核心系统 `eikonal.fold`（`code/fold/`）：`FOLD-STATE` 按消息
+  对象记开合（SBCL 上默认弱键，其他实现退化为强表），`FOLD-GROUP-ADJACENT` 把相邻
+  可折项并成一组；聊天策略仍只决定「哪些折」，界面适配在 `chat/chat-fold-state.lisp`，
+  画框/命中/快捷键在 `chat.lisp`。
 
 ### 3.2 模型提问的选择框
 
@@ -129,6 +136,9 @@
 - 顶部是 **AI 状态栏**（身份 / 模式 / 运行状态 / 子代理 / 后台任务），替代菜单栏；
   底部 info 行写聊天目录 + 模型名 + 思考强度。
 - 对话区底部一行状态：计时 / token 用量 / 回到底部；跑着时鲸鱼逐帧动画。
+  鲸鱼直接复用 `eikonal.image` 的 APNG 播放（`chat/assets/running-whale.png`，
+  28×28 / 60 帧 / 50 ms，按状态行墨色染色）；没有 image 包或资源时退回
+  `chat-whale-frames.lisp` 的向量帧。
 
 ## 5. 后端
 

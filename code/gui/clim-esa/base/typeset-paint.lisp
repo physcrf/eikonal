@@ -12,6 +12,16 @@ CHILDREN 是对象自己给的**子盒**（K1c-2b）：公式的子式盒带 `BO
   (object nil :read-only t)
   (children nil :read-only t))
 
+(defvar *inline-object-paint-sink* nil
+  "绘制行内对象时的回调，参数 (OBJECT X1 Y1 X2 Y2)，坐标是当前流的坐标。
+
+只由 PAINT-TYPESET-LAYOUT 动态绑定；文档 surface / document 窗口用它收集
+「这一屏真的画了哪些动画对象」，于是滚出视口的图片不会启动重绘时钟。")
+
+(defun note-painted-inline-object (object x1 y1 x2 y2)
+  (when *inline-object-paint-sink*
+    (funcall *inline-object-paint-sink* object x1 y1 x2 y2)))
+
 (defun call-with-image-auto-fit (width thunk)
   "EIKONAL.IMAGE 已加载时，把它的 *AUTO-FIT-WIDTH* 绑成 WIDTH 再调 THUNK。
 
@@ -135,6 +145,11 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
        (render-inline-object (typeset-object-box-object box)
                              stream x baseline
                              (eikonal.typesetting:box-height box))))
+    (note-painted-inline-object
+     (typeset-object-box-object box)
+     x (- baseline (eikonal.typesetting:box-height box))
+     (+ x (eikonal.typesetting:box-width box))
+     (+ baseline (eikonal.typesetting:box-depth box)))
     box))
 
 (defmethod eikonal.typesetting:paint-box
@@ -170,12 +185,15 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
   (declare (ignore painter box))
   nil)
 
-(defun paint-typeset-layout (layout stream &key (x 0) (y 0) clip-y0 clip-y1)
+(defun paint-typeset-layout (layout stream &key (x 0) (y 0) clip-y0 clip-y1
+                                          object-sink)
   "在 STREAM 的 (X, Y) 画 LAYOUT；每行按自己的 baseline。
 
 CLIP-Y0/CLIP-Y1 是 layout 坐标（line-box-y）的可见区间：给了就跳过区间外的行，
-只画视口里的盒。NIL 表示不裁（基准/快照用）。"
-  (loop for line across (eikonal.typesetting:layout-lines layout)
+只画视口里的盒。NIL 表示不裁（基准/快照用）。OBJECT-SINK 非空时，每画一个行内
+对象就用 (OBJECT X1 Y1 X2 Y2) 调一次，收集这一屏真正画到的对象。"
+  (let ((*inline-object-paint-sink* object-sink))
+    (loop for line across (eikonal.typesetting:layout-lines layout)
         for line-y = (eikonal.typesetting:line-box-y line)
         for line-bottom = (+ line-y
                            (eikonal.typesetting:line-box-ascent line)
@@ -187,5 +205,5 @@ CLIP-Y0/CLIP-Y1 是 layout 坐标（line-box-y）的可见区间：给了就跳�
                (let ((painter (make-typeset-painter :stream stream :x x :y y
                                                     :baseline baseline)))
                  (dolist (box (eikonal.typesetting:line-box-boxes line))
-                   (eikonal.typesetting:paint-box painter box)))))
+                   (eikonal.typesetting:paint-box painter box))))))
   layout)

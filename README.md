@@ -78,6 +78,8 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 - 归档只支持本地目录：内置归档只含 `code/themes/`，另有用户归档与
   `EIKONAL_PACKAGE_ARCHIVE_PATH`；
 - 核心内容样式：`eikonal.rich-text` 随 editor 加载，不是可安装包；
+- 核心折叠机制：`eikonal.fold` 随 editor 加载，只做展开状态与相邻分组，不是可安装包；
+  聊天策略仍在 `eikonal.chat`；
 - 包仓库与 `eikonal/` 并列：markdown/math/image/link/smex/eikon（六个都已迁移；
   link 行为仍在后续阶段）；`code/builtin-packages/` 已删除，核心不再随树带语言包；
 - 包管理器安装：`~/.eikonal.d/packages/<名字>-<版本>/`；

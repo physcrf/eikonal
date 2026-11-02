@@ -136,6 +136,8 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
   不引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
 - `eikonal.rich-text` 是核心系统，随 `eikonal.editor` 加载；它直接依赖
   `eikonal.editor.base` / `eikonal.base` / Cluffer，不是可安装包。
+- `eikonal.fold` 也是核心系统（`code/fold/`）：只依赖 CL，提供 `fold-state` 与
+  `fold-group-adjacent`；`eikonal.chat` / `eikonal.editor` 依赖它，反向不成立。
 
 最小包：
 

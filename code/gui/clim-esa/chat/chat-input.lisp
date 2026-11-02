@@ -389,8 +389,13 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
   (let ((pane (frame-chat-input frame)))
     (when (and pane (document-surface-session pane))
       ;; 清空后整块重画：增量重画只认变短的行，旧行尾的光标方块可能留在原处。
+      ;;
+      ;; **必须走 DOCUMENT-SURFACE-REFRESH（REDISPLAY-FRAME-PANE），不能用
+      ;; DISPATCH-REPAINT**：后者在这棵树上只对镜像 sheet 生效，普通 pane 的显示函数
+      ;; 一次都不会被调用 —— 实测回车之后输入框零重画，发出去的那句话一直留在框里，
+      ;; 要鼠标点一下（点会走另一条重画路径）才消失（用户 2026-11-02 报）。
       (document-surface-invalidate-layout pane)
-      (eikonal.clim:dispatch-repaint pane (eikonal.clim:sheet-region pane)))))
+      (document-surface-refresh pane))))
 
 (defun chat-input-sync-session-caret (buffer end-p &optional frame)
   "输入框缓冲区被整段换过之后，把 surface 的光标摆到开头/末尾。

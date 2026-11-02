@@ -9,6 +9,8 @@
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
+#   EIKONAL_UI_SCALE=1.0 ./run.sh      # 整套界面按比例缩放。不设 = 0.7（字号 18、窗口 1120x910）；
+#                                      # 0.8 = 21px / 1280x1040；1.0 = 原来的 26px / 1600x1300。
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 : "${DISPLAY:=:0}"

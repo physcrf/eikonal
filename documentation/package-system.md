@@ -177,6 +177,9 @@ my-archive/
 `EIKONAL_PACKAGE_PATH`。`package-refresh-contents` 看到的包版本就是清单里的版本；
 内置主题在列表里标 `builtin`，不会被安装到用户目录。
 
+`code/fold/` 是核心系统 `eikonal.fold` 的源码目录，不是归档：没有
+`eikonal-package.sexp`，不注册到包系统，也不会出现在 `M-x list-packages`。
+
 ## 6. 版本与依赖
 
 ```text

@@ -1,10 +1,11 @@
-;;;; chat-whale-frames.lisp --- 运行状态那只鲸鱼的逐帧折线（数据，不是代码）
+;;;; chat-whale-frames.lisp --- 运行状态那只鲸鱼的逐帧折线（fallback 数据，不是代码）
 ;;;;
 ;;;; 来源：dsh web 的 `running-whale@2x.png` —— 一张 28×28、60 帧、每帧 50 ms、无限循环的
 ;;;; APNG（`packages/client/ui-chat/src/client/chat/running-whale@2x.png`，用法见
 ;;;; `RunningWhaleTail.tsx` 与 `ChatView.module.css` 的 `.runningWhaleAnimated`）。那边把它当
-;;;; alpha 蒙版逐帧播；面板这边没有位图，所以 2026-10-20 把每一帧的**笔画中心线**抽出来，
-;;;; 存成 16 网格上的折线，再用 `CHAT-DRAW-WHALE-FRAME` 按同样的 20 fps 画。
+;;;; alpha 蒙版逐帧播；面板现在优先直接用 EIKONAL.IMAGE 播这张 APNG（CHAT-WHALE-APNG.LISP），
+;;;; 这份 2026-10-20 抽出来的**笔画中心线**只在没有 image 包/资源时兜底，再用
+;;;; `CHAT-DRAW-WHALE-FRAME` 按同样的 20 fps 画。
 ;;;;
 ;;;; 怎么抽的（生成脚本没进树，步骤记在这里）：APNG 逐帧合成 alpha → 双三次放大 4 倍 →
 ;;;; Zhang-Suen 细化成单像素中心线 → 取最长的一条通路（毛刺丢掉）→ 沿弧长重采样成 24 个点。

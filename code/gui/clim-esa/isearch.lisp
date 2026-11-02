@@ -24,14 +24,12 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun isearch-pane (frame)
-  "这次搜索从哪个窗格读键：输入框 / 对话面板 / 当前编辑窗格。"
-  (cond ((and (frame-chat-input-active frame)
-              (frame-chat-input frame))
-         (frame-chat-input frame))
-        ((and (frame-chat-transcript-active frame)
-              (frame-chat-transcript-surface-pane frame))
-         (frame-chat-transcript-surface-pane frame))
-        (t (frame:present-window frame))))
+  "这次搜索从哪个窗格读键：输入框 / 对话面板 / 当前编辑窗格。
+
+焦点规则只有一份（见 DOCUMENT-SURFACE-FOCUS-PANE）：谁收字就是谁。
+"
+  (or (document-surface-focus-pane frame)
+      (frame:present-window frame)))
 
 (defun isearch-control-key-p (raw char)
   "RAW 是不是带 Control 的 CHAR。
@@ -270,12 +268,12 @@
                    (document-surface-set-selection
                     pane (eikonal.document:make-document-range start end))
                    (document-surface-ensure-caret-visible pane)
-                   (document-surface-refresh frame)))
+                   (document-surface-refresh pane)))
                (clear ()
                  (setf last-match nil)
                  (document-surface-set-caret pane original-caret)
                  (document-surface-set-selection pane original-selection)
-                 (document-surface-refresh frame))
+                 (document-surface-refresh pane))
                (refresh (&optional done)
                  (mini:display-message
                   "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
@@ -289,7 +287,7 @@
                (isearch-abort ()
                  (document-surface-set-caret pane original-caret)
                  (document-surface-set-selection pane original-selection)
-                 (document-surface-refresh frame)
+                 (document-surface-refresh pane)
                  (mini:display-message "Quit")))
         (refresh)
         (let ((finished nil))
@@ -344,7 +342,7 @@
             (unless finished
               (document-surface-set-caret pane original-caret)
               (document-surface-set-selection pane original-selection)
-              (document-surface-refresh frame))))))))
+              (document-surface-refresh pane))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 对话历史

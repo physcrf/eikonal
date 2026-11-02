@@ -256,6 +256,58 @@
                              (eikonal.editor.base:document-surface-caret pane))
                           (declare (ignore role))
                           (eql message target))))))
+         ;; 回归（2026-11-02）：焦点在对话区时，方向键移动的是**对话区**的光标，
+         ;; 而且按**显示行**走（以前按节点走：一按只挪几个字、常常还停在同一行上，
+         ;; 看上去就是「方向键不管用」）。焦点规则只有一份：DOCUMENT-SURFACE-FOCUS-PANE。
+         (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+                (main (eikonal.editor.base::frame-main-surface-pane frame))
+                (document (eikonal.editor.base::chat-transcript-surface-document frame))
+                (index (lambda (p)
+                         (let ((caret (and p (eikonal.editor.base::document-surface-caret p))))
+                           (and caret
+                                (eikonal.document:document-position-index caret)))))
+                (caret-y (lambda ()
+                           (let* ((layout (eikonal.editor.base::document-surface-layout pane))
+                                  (caret (eikonal.editor.base::document-surface-caret pane)))
+                             (and layout caret
+                                  (nth-value
+                                   1 (eikonal.typesetting:layout-caret layout caret))))))
+                (line-height (lambda ()
+                               (let* ((layout (eikonal.editor.base::document-surface-layout pane))
+                                      (caret (eikonal.editor.base::document-surface-caret pane)))
+                                 (multiple-value-bind (x y ascent descent)
+                                     (eikonal.typesetting:layout-caret layout caret)
+                                   (declare (ignore x y))
+                                   (+ ascent descent))))))
+           ;; *APPLICATION-FRAME* 就是命令循环跑命令时的动态值；命令全按它找窗格。
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base::chat-transcript-buffer-focus frame)
+             (sleep 0.2)
+             (check "焦点进对话区：光标落在文档末尾（跟底时看得见）"
+                    (and document
+                         (eql (funcall index pane)
+                              (eikonal.document:document-node-count document)))
+                    (format nil "caret=~a nodes=~a" (funcall index pane)
+                            (and document
+                                 (eikonal.document:document-node-count document))))
+             (let ((before (funcall index pane))
+                   (y0 (funcall caret-y))
+                   (main-before (funcall index main))
+                   (current (eikonal.editor.base::document-surface-current-pane)))
+               (check "光标窗格按焦点解析：对话区激活时就是对话区"
+                      (eq current pane)
+                      (format nil "current=~s" (type-of current)))
+               (eikonal.editor.base::com-document-surface-up)
+               (let ((y1 (funcall caret-y)))
+                 (check "焦点在对话区：方向键上一行（按显示行，不按节点）"
+                        (and (< (funcall index pane) before)
+                             y1 y0 (< y1 y0)
+                             (<= (- y0 y1) (* 1.5 (funcall line-height))))
+                        (format nil "before=~a after=~a y: ~a -> ~a"
+                                before (funcall index pane) y0 y1)))
+               (check "焦点在对话区：编辑区那根光标不跟着动"
+                      (eql (funcall index main) main-before)
+                      (format nil "main=~a" (funcall index main))))))
          ;; 复制：C-c C-w 在聊天 surface 复制**整条消息**，不是光标所在的 run。
          (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
                 (document (eikonal.editor.base::chat-transcript-surface-document frame)))

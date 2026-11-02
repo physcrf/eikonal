@@ -753,6 +753,16 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
          (frame-chat-input frame))
         (t (editor-window frame))))
 
+(defmethod document-surface-focus-pane ((frame eikonal))
+  "FRAME 里字现在打给谁的那块 surface：聊天对话区 > PRESENT-WINDOW（输入框/编辑区）。
+
+和 DOCUMENT-SURFACE-CARET-SHOWN-P 用同一套焦点规则 —— 「光标画在哪儿」和「方向键移动
+谁」必须是同一个答案。对话区没有 surface（还没激活）时自然落到 PRESENT-WINDOW。"
+  (let ((window (ignore-errors (frame:present-window frame))))
+    (or (and (frame-chat-transcript-active frame)
+             (frame-chat-transcript-surface-pane frame))
+        (and (typep window 'document-surface-pane) window))))
+
 (defmethod frame:windows ((frame eikonal))
   ;; T8d 之后没有语法 view 表：主窗格 + 分区出来的额外 surface 窗格就是全部。
   ;;
