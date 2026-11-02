@@ -288,7 +288,7 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 | --- | --- | --- | --- |
 | Phase 0 基线 | 部分 | — | 目标文件未动；GUI WIP 仍在工作树，全量门禁等 WIP 落地 |
 | Phase 1 harness | 完成 | `18383ea..3415db7` | 12 个 section 文件，最大 402 行；每次提取后 load + `check-chat-harness` 65/0 |
-| Phase 2 document-surface | 阻塞 | — | `document-surface.lisp` 仍有活跃 WIP，按原则 7 不动 |
+| Phase 2 document-surface | 完成 | `5dd63e4` | 1,731/119 → 9 个文件，最大 354 行 / 25 定义；6 个 targeted audits 绿 |
 | Phase 3 help/gui/chat | 部分 | `99a03e4`、`37e6be0` | 模型层 chat 与 `help.lisp` 已拆；`gui.lisp` / GUI chat 仍等 Phase 2 |
 | Phase 4 file-io/windows | 完成 | `49679b7`、`041be81` | file-io 6 个文件、windows 6 个文件；两个 target 都做完 |
 | Phase 5 ratchet | 部分 | `23d9f97`、`1c52229`、`2274b8b` | allowlist 已降到 12 条；`release-check` 已接 `size`，日常 `check` 等 WIP |
@@ -845,3 +845,36 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 
 这条基线用于等 WIP 落地后复跑：只要那几条 WIP 失败消失，全量门禁应恢复绿，
 再执行 Phase 5 的 `check` 接线与 allowlist 下调。
+
+### 13.29 Phase 2 结果：document-surface（2026-11-02）
+
+WIP 落地后，`code/gui/clim-esa/document-surface.lisp`（1,731 行 / 119 个定义）
+拆成 9 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `document-surface.lisp` | 215 | 17 | layout box、pane 类、frame/session 访问器、命令表 |
+| `document-surface-layout.lisp` | 97 | 5 | 布局缓存 |
+| `document-surface-caret.lisp` | 191 | 13 | 光标与选区 |
+| `document-surface-scroll.lisp` | 70 | 4 | 滚动上限/定位/跟随 |
+| `document-surface-paint.lisp` | 354 | 19 | 绘制 + 动画图片局部重绘 |
+| `document-surface-hit-test.lisp` | 343 | 16 | 像素/链接/对象命中 + 光标移动 |
+| `document-surface-commands.lisp` | 148 | 18 | 导航/滚动命令 |
+| `document-surface-motion.lisp` | 319 | 25 | 行/词/段移动与选区命令 |
+| `document-surface-pointer.lisp` | 29 | 2 | 指针事件 |
+
+关键顺序：`DOCUMENT-SURFACE-TABLE` 的定义提前到 core；`-motion` 里的
+`define-internal-command ... :command-table document-surface-table` 必须有它。
+
+验证：
+
+- 逐字节核对：9 个文件的区段恰好覆盖原 1–1,731 行、无重叠，119 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功。
+- `check-document-surface` 90/0、`check-main-surface` 77/0、
+  `check-document-editor` 16/0、`check-document-editor-window` 15/0、
+  `check-window-switch` 50/0、`check-layout-incremental` 7/0。
+- 额外修掉一个被这次重编译暴露的既有 bug（`ae977a7`）：`save-buffer` /
+  `write-file` 用位置参数调 `&key buffer` 的内部命令，SBCL 报
+  `COM-WRITE-FILE is called with odd number of keyword arguments`，整个
+  `files.lisp` 的 WARNING 会让 ASDF 把重编译当失败；改成 `:buffer buffer`。
+- allowlist 现在 11 条，`make size` 绿。
