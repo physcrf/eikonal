@@ -59,7 +59,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-store` | 会话落盘存储 |
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |
-| `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/复制命中区 |
+| `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/复制命中区；滚动可见性、代码卡分组、CJK 表格、Markdown 样式 |
 | `check-chat-surface` | 主聊天面板 surface 默认开、旧窗格替换、跟底 |
 | `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |

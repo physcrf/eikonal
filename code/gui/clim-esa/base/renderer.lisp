@@ -48,6 +48,50 @@
   "节点属性里的 KEY；上下文给了值就先用上下文。"
   (or context-value (getf (eikonal.document:node-attributes node) key)))
 
+;;; 属性 → 样式/墨色的翻译也是 **typeset** 要用的：TYPESET-DOCUMENT 在量每一段之前
+;;; 会先问 style-context，所以标题字号、等宽宽度这些几何也才对。规则留在这一处，
+;;; 直接渲染器和 typeset 渲染器就不会再各长一套。
+
+(defun text-attributes-text-style (attributes context stream)
+  "Translate a text-run's :BOLD / :ITALIC / :CODE / :IMAGE / heading attributes
+into a CLIM text style; fall back to CONTEXT, then the stream style.
+
+ATTRIBUTES is the merged plist (node + annotation), so callers that already
+have it do not need to build a node."
+  (let* ((base (or (getf attributes :text-style)
+                   (eikonal.editor.base:render-context-text-style context)
+                   (eikonal.clim:medium-text-style stream)))
+         (bold (getf attributes :bold))
+         (italic (getf attributes :italic))
+         (code (getf attributes :code))
+         (image (getf attributes :image))
+         (heading (getf attributes :heading-level))
+         (size (eikonal.clim:text-style-size base))
+         (heading-size
+           (and heading (numberp size)
+                (round (* size
+                          (case heading
+                            (1 1.6) (2 1.45) (3 1.3)
+                            (4 1.18) (5 1.08) (t 1.0)))))))
+    (if (or bold italic code image heading)
+        (eikonal.clim:make-text-style
+         (if code :fix (eikonal.clim:text-style-family base))
+         (cond ((and bold italic) :bold-italic)
+               (bold :bold)
+               (italic :italic)
+               (image :italic)
+               (heading :bold)
+               (t (eikonal.clim:text-style-face base)))
+         (or heading-size size))
+        base)))
+
+(defun text-attributes-ink (attributes context)
+  "A text-run's :INK wins, then the context; a :LINK run without explicit ink
+uses link blue."
+  (or (getf attributes :ink)
+      (eikonal.editor.base:render-context-ink context)
+      (and (getf attributes :link) eikonal.clim:+blue+)))
+
 (defgeneric content-text-style (node context stream)
   (:documentation
    "Content text style for NODE.  The default is plain context style; the

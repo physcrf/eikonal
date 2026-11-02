@@ -1,13 +1,14 @@
-;;; chat-presentation.lisp --- 聊天转录的主题化外观（绘制层）。
+;;; chat-presentation.lisp --- 聊天转录的主题化外观（分组与段落样式）。
 ;;;
-;;; 本文件只做**通用绘制**：按 EIKONAL.CHAT:*CHAT-PRESENTATION* 里的数据，把用户气泡、
-;;; 代码卡、表格框、右侧时间画到 document surface 上；具体长什么样由主题决定（见
-;;; code/themes/eikonal-chat-dsh/）。没有 presentation 时什么都不画，surface 仍是
+;;; 这一半只回答「哪些行属于同一条消息 / 同一块代码 / 同一张表」以及用户消息怎么
+;;; 右对齐、消息之间留多少空；具体画气泡/代码卡/表格/时间在 CHAT-PRESENTATION-PAINT
+;;; （按 EIKONAL.CHAT:*CHAT-PRESENTATION* 的数据，主题见
+;;; code/themes/eikonal-chat-dsh/）。没有 presentation 时两半都不画，surface 仍是
 ;;; 通用文档窗格。
 ;;;
-;;; 数据提示（:MESSAGE / :ROLE / :KIND / :CODE / :CODE-LANGUAGE / :TABLE-ROW /
-;;; :TABLE-HEADER / :TIMESTAMP）由 eikonal.chat 的摊平投影与 eikonal.markdown 的块转换
-;;; 提供；本文件只消费，不解析文本。
+;;; 数据提示（:MESSAGE / :ROLE / :KIND / :CODE / :CODE-BLOCK / :CODE-FIRST /
+;;; :CODE-LANGUAGE / :TABLE-ROW / :TABLE-HEADER / :TIMESTAMP）由 eikonal.chat 的摊平
+;;; 投影与 eikonal.markdown 的块转换提供；本文件只消费，不解析文本。
 
 (cl:in-package #:eikonal.editor.base)
 
@@ -36,17 +37,31 @@
      (eikonal.typesetting:box-height line)))
 
 (defun chat-presentation-visible-p (line draw-y scroll pane-height)
-  (and (> (chat-presentation-line-bottom line draw-y) scroll)
-       (< (chat-presentation-line-top line draw-y) (+ scroll pane-height))))
+  "LINE 在窗格里看不看得见。
+
+DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPLAY），拿它
+算出来的 top/bottom 直接和 0..PANE-HEIGHT 比。以前还拿 SCROLL 去比，等于把「版面里
+第几行」和「窗格上第几像素」混在一套数里：滚动到底（SCROLL 很大）时所有行都被判成
+不可见，用户气泡、代码卡、表格框、右侧时间就全部消失。SCROLL 只用来算 DRAW-Y。"
+  (declare (ignore scroll))
+  (and (> (chat-presentation-line-bottom line draw-y) 0)
+       (< (chat-presentation-line-top line draw-y) pane-height)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 分组
 ;;; ---------------------------------------------------------------------------
 
-(defun chat-presentation-group-lines (document layout key-function)
-  "按 KEY-FUNCTION (ATTRIBUTES) 的返回值把连续完整行分组。
+(defun chat-presentation-group-lines (document layout key-function
+                                      &key (continue-on-nil t))
+  "按 KEY-FUNCTION (ATTRIBUTES) 的返回值把连续行分组。
 
-返回 ((KEY . LINES) ...)；KEY 为 NIL 的行不参与，也不打断当前组。"
+返回 ((KEY . LINES) ...)；KEY 为 NIL 的行不参与。CONTINUE-ON-NIL 决定它们打不打
+断当前组：
+
+  * 消息组用 T —— 消息里的空行/额外节点不该把一条消息拆成两个气泡；
+  * 代码卡/表格用 NIL —— 必须是**连续**的代码/表格行。以前一律不断，于是版面上
+    所有代码块被当成一个组，一张巨大的卡片从第一块代码盖到最后一块，把中间的用户
+    气泡、正文全糊成同一种底色（用户 2026-11-03 报「气泡和代码卡都不对了」）。"
   (let ((groups '())
         (current '())
         (current-key nil))
@@ -59,8 +74,8 @@
             for key = (and attributes (funcall key-function attributes))
             do (cond
                  ((null key)
-                  ;; 空行/额外节点：留在组里当间隔，但不改 key。
-                  nil)
+                  (unless continue-on-nil
+                    (flush)))
                  ((equal key current-key)
                   (push line current))
                  (t
@@ -76,7 +91,8 @@
 （约 4000 行）要分三遍组、每行还要取节点属性 —— 一次重绘十几毫秒，光标移动就卡在这里
 （用户 2026-11-02 报）。缓存按 (版面, 版本) 认，版面一改就重算。")
 
-(defun chat-presentation-groups (document layout kind key-function)
+(defun chat-presentation-groups (document layout kind key-function
+                                 &key (continue-on-nil t))
   "版面 LAYOUT 上按 KIND 缓存的分组；没有就现算并记下。"
   (let* ((version (eikonal.typesetting:layout-version layout))
          (entry (gethash layout *chat-presentation-group-cache*))
@@ -84,7 +100,9 @@
          (hit (and fresh (assoc kind (cdr entry)))))
     (if hit
         (cdr hit)
-        (let ((groups (chat-presentation-group-lines document layout key-function)))
+        (let ((groups (chat-presentation-group-lines
+                       document layout key-function
+                       :continue-on-nil continue-on-nil)))
           (setf (gethash layout *chat-presentation-group-cache*)
                 (cons version
                       (acons kind groups (if fresh (cdr entry) '()))))
@@ -96,12 +114,20 @@
    document layout :message (lambda (attributes) (getf attributes :message))))
 
 (defun chat-presentation-code-groups (document layout)
+  "连续的**块级**代码行各成一组；不连续就断开（见 CHAT-PRESENTATION-GROUP-LINES）。
+
+只看 `:CODE-BLOCK`，不看 `:CODE`：后者在行内代码上也成立，拿它分组会把「这一行
+以 `行内代码` 开头」的正文也当成代码卡的一行，卡片于是从一块代码一直盖到很远的
+另一行，正文全被灰底罩住。块级/行内由 markdown 的节点转换标开。"
   (chat-presentation-groups
-   document layout :code (lambda (attributes) (and (getf attributes :code) t))))
+   document layout :code (lambda (attributes) (and (getf attributes :code-block) t))
+   :continue-on-nil nil))
 
 (defun chat-presentation-table-groups (document layout)
+  "连续的表格行各成一组；不连续就断开。"
   (chat-presentation-groups
-   document layout :table (lambda (attributes) (and (getf attributes :table-row) t))))
+   document layout :table (lambda (attributes) (and (getf attributes :table-row) t))
+   :continue-on-nil nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 小工具：颜色、圆角矩形、消息矩形
@@ -156,199 +182,6 @@
     (and attributes (getf attributes :role))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 背景：用户气泡、代码卡、表格框
-;;; ---------------------------------------------------------------------------
-
-(defun chat-presentation-draw-user-bubbles (pane document layout draw-y scroll pane-height)
-  (let ((bubble (eikonal.chat:chat-presentation-value :user-bubble)))
-    (when (and (listp bubble) (getf bubble :enabled))
-      (let ((radius (or (getf bubble :radius) 20))
-            (pad-x (or (getf bubble :padding-x) 14))
-            (pad-y (or (getf bubble :padding-y) 5))
-            (pad-bottom (or (getf bubble :padding-bottom) 18))
-            (ink (chat-presentation-ink
-                  (or (getf bubble :face) :chat-user) :background
-                  (eikonal.clim:make-rgb-color 0.93 0.96 1.00))))
-        (dolist (group (chat-presentation-message-groups document layout))
-          (when (eq (chat-presentation-line-role document (first (cdr group))) :user)
-            (let ((lines (cdr group)))
-              (when (some (lambda (line)
-                            (chat-presentation-visible-p line draw-y scroll pane-height))
-                          lines)
-                (multiple-value-bind (x1 y1 x2 y2)
-                    (chat-presentation-group-rect group draw-y pad-x pad-y pad-bottom)
-                  (when x1
-                    (chat-presentation-draw-rounded
-                     pane x1 y1 x2 y2 radius ink)))))))))))
-
-(defun chat-presentation-draw-code-cards (pane document layout draw-y scroll pane-height)
-  (let ((card (eikonal.chat:chat-presentation-value :code-card)))
-    (when (and (listp card) (getf card :enabled))
-      (let ((radius (or (getf card :radius) 8))
-            (padding (or (getf card :padding) 8))
-            (fill (chat-presentation-ink
-                   (or (getf card :face) :chat-code) :background
-                   (eikonal.clim:make-gray-color 0.955)))
-            (border (chat-presentation-ink
-                     (or (getf card :border-face) :chat-code-border) :foreground
-                     (eikonal.clim:make-gray-color 0.88)))
-            (header-ink (chat-presentation-ink
-                         (or (getf card :header-face) :chat-code-header)
-                         :background (eikonal.clim:make-gray-color 0.92)))
-            (content-width (or (document-surface-wrap-width pane) 0)))
-        (dolist (group (chat-presentation-code-groups document layout))
-          (let* ((lines (cdr group))
-                 (first (first lines))
-                 (last (car (last lines))))
-            (when (and (some (lambda (line)
-                               (chat-presentation-visible-p
-                                line draw-y scroll pane-height))
-                             lines)
-                       (plusp content-width))
-              (let* ((language (getf (chat-presentation-line-attributes
-                                      document first)
-                                     :code-language))
-                     (header-height (if (and language (getf card :header t)) 22 0))
-                     (x1 (+ +document-surface-inset+ (- padding)))
-                     (x2 (+ +document-surface-inset+ content-width padding))
-                     (y1 (- (chat-presentation-line-top first draw-y)
-                            padding header-height))
-                     (y2 (+ (chat-presentation-line-bottom last draw-y) padding)))
-                (chat-presentation-draw-rounded
-                 pane x1 y1 x2 y2 radius fill)
-                (when (plusp header-height)
-                  (eikonal.clim:draw-rectangle*
-                   pane x1 y1 x2 (+ y1 header-height)
-                   :filled t :ink header-ink)
-                  (eikonal.clim:with-drawing-options
-                      (pane :ink (chat-presentation-ink :shadow :foreground
-                                                        (eikonal.clim:make-gray-color 0.45))
-                            :text-style (eikonal.clim:make-text-style
-                                         :sans-serif :roman :small))
-                    (eikonal.clim:draw-text* pane (string language)
-                                             (+ x1 padding)
-                                             (- (+ y1 header-height) 6))))
-                ;; 边框最后画：标题带和底色都不能盖掉它。
-                (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
-                                               :filled nil :line-thickness 1
-                                               :ink border)))))))))
-
-(defun chat-presentation-draw-table-frames (pane document layout draw-y scroll pane-height)
-  (let ((table (eikonal.chat:chat-presentation-value :table)))
-    (when (and (listp table) (getf table :frame))
-      (let ((padding (or (getf table :padding) 6))
-            (border (chat-presentation-ink
-                     (or (getf table :border-face) :chat-table-border) :foreground
-                     (eikonal.clim:make-gray-color 0.78)))
-            (header-ink (chat-presentation-ink
-                         (or (getf table :header-face) :chat-table-header)
-                         :background (eikonal.clim:make-gray-color 0.95))))
-        (dolist (group (chat-presentation-table-groups document layout))
-          (let* ((lines (cdr group))
-                 (first (first lines))
-                 (last (car (last lines))))
-            (when (some (lambda (line)
-                          (chat-presentation-visible-p
-                           line draw-y scroll pane-height))
-                        lines)
-              (let* ((max-width (loop for line in lines
-                                      maximize (eikonal.typesetting:box-width line)))
-                     (x1 (+ +document-surface-inset+ (- padding)))
-                     (x2 (+ +document-surface-inset+ max-width padding))
-                     (y1 (- (chat-presentation-line-top first draw-y) padding))
-                     (y2 (+ (chat-presentation-line-bottom last draw-y) padding)))
-                (when (getf table :header)
-                  (dolist (line lines)
-                    (let ((attributes (chat-presentation-line-attributes document line)))
-                      (when (getf attributes :table-header)
-                        (eikonal.clim:draw-rectangle*
-                         pane x1 y1 x2 (+ (chat-presentation-line-bottom line draw-y)
-                                          padding)
-                         :filled t :ink header-ink)
-                        (eikonal.clim:draw-line*
-                         pane x1 (chat-presentation-line-bottom line draw-y)
-                         x2 (chat-presentation-line-bottom line draw-y)
-                         :line-thickness 1 :ink border)))))
-                ;; 外框最后画，表头底色不盖它。
-                (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
-                                               :filled nil :line-thickness 1
-                                               :ink border)))))))))
-
-(defun chat-presentation-paint-background (pane layout draw-y scroll pane-height)
-  "document surface 的背景绘制钩子：按主题数据画画。"
-  (when eikonal.chat:*chat-presentation*
-    (let ((document (ignore-errors
-                     (and (document-surface-session pane)
-                          (base:session-document (document-surface-session pane))))))
-      (when document
-        (chat-presentation-draw-user-bubbles
-         pane document layout draw-y scroll pane-height)
-        (chat-presentation-draw-code-cards
-         pane document layout draw-y scroll pane-height)
-        (chat-presentation-draw-table-frames
-         pane document layout draw-y scroll pane-height)))))
-
-;;; ---------------------------------------------------------------------------
-;;; 前景：用户消息右侧的时间
-;;; ---------------------------------------------------------------------------
-
-(defun chat-presentation-time-label (timestamp)
-  (when (integerp timestamp)
-    (multiple-value-bind (second minute hour) (decode-universal-time timestamp)
-      (declare (ignore second))
-      (format nil "~2,'0d:~2,'0d" hour minute))))
-
-(defun chat-presentation-draw-times (pane document layout draw-y scroll pane-height)
-  (when (eikonal.chat:chat-presentation-right-time-p)
-    (let ((bubble (eikonal.chat:chat-presentation-value :user-bubble))
-          (ink (chat-presentation-ink :shadow :foreground
-                                      (eikonal.clim:make-gray-color 0.55)))
-          (style (eikonal.clim:make-text-style :sans-serif :roman :small)))
-      (when (listp bubble)
-        (let ((pad-x (or (getf bubble :padding-x) 14))
-              (pad-top (or (getf bubble :padding-y) 5))
-              (pad-bottom (or (getf bubble :padding-bottom) 18)))
-          (dolist (group (chat-presentation-message-groups document layout))
-            (when (eq (chat-presentation-line-role
-                       document (first (cdr group)))
-                      :user)
-              (let* ((lines (cdr group))
-                     (timestamp (getf (chat-presentation-line-attributes
-                                       document (first lines))
-                                      :timestamp))
-                     (label (chat-presentation-time-label timestamp)))
-                (when (and label
-                           (some (lambda (line)
-                                   (chat-presentation-visible-p
-                                    line draw-y scroll pane-height))
-                                 lines))
-                  (multiple-value-bind (x1 y1 x2 y2)
-                      (chat-presentation-group-rect
-                       group draw-y pad-x pad-top pad-bottom)
-                    (declare (ignore x1 y1))
-                    (let ((width (ignore-errors
-                                   (eikonal.clim:stream-string-width pane label))))
-                      (when (and width (< (+ width pad-x pad-x) (- x2 x1)))
-                        (eikonal.clim:with-drawing-options
-                            (pane :ink ink :text-style style)
-                          (eikonal.clim:draw-text*
-                           pane label
-                           (- x2 pad-x width)
-                           (- y2 6)))))))))))))))
-
-(defun chat-presentation-paint-foreground (pane layout draw-y scroll pane-height)
-  "document surface 的前景绘制钩子：右侧时间、代码卡/表格的复制按钮。"
-  (if eikonal.chat:*chat-presentation*
-      (let ((document (ignore-errors
-                       (and (document-surface-session pane)
-                            (base:session-document (document-surface-session pane))))))
-        (when document
-          (chat-presentation-draw-times pane document layout draw-y scroll pane-height)
-          (chat-presentation-draw-actions pane document layout draw-y scroll pane-height)))
-      (ignore-errors (setf (document-surface-action-regions pane) nil
-                       (document-surface-hover-action pane) nil))))
-
-;;; ---------------------------------------------------------------------------
 ;;; 排版：用户消息按主题的最大宽度右对齐 + 消息间距
 ;;; ---------------------------------------------------------------------------
 
@@ -372,23 +205,34 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
                        (eikonal.chat:chat-presentation-gap :process 4))))
           (when (and gap (plusp gap))
             (setf (getf style :before) gap))))
-      ;; 代码卡有语言头时，第一行给抬头留出高度（painter 在那个空隙里画语言），
-      ;; 再留 8px 和上一块隔开。
-      (when (getf attributes :code-language)
+      ;; 代码卡有抬头（有语言写语言，没语言写 code）时，第一行给抬头留出高度
+      ;; （painter 在那个空隙里画语言），再留 8px 和上一块隔开。看 :CODE-BLOCK 而不是
+      ;; :CODE-LANGUAGE：没语言标签的代码块同样有抬头。
+      (when (getf attributes :code-first)
         (incf (getf style :before 0)
               (if (eikonal.chat:chat-presentation-feature :code-card)
                   30 0)))
-      ;; 表格第一行上方也留 8px，不要贴着上一段正文。
+      ;; 表格第一行上方留出「复制」按钮的位置：按钮画在表格上方 18px 处，
+      ;; 只留 8px 的话它会压进上一块（实测压住代码卡最后一行）。有外框时留 30。
       (when (getf attributes :table-header)
-        (incf (getf style :before 0) 8))
+        (incf (getf style :before 0)
+              (if (eikonal.chat:chat-presentation-feature :table :frame)
+                  30 8)))
       ;; 用户消息：按 82% 宽折行，整条消息贴右；同一 :MESSAGE 的行是一组。
+      ;;
+      ;; 右对齐的**文字右沿**要让出气泡自己的 padding-x：气泡是在文字外面再补
+      ;; padding 的，拿整幅宽当 align-width 会把气泡右沿顶出页区（实测贴到窗口边、
+      ;; 右边一个像素的留白都不剩，dsh 的用户气泡离内容右沿还有一档）。减掉 padding
+      ;; 之后文字右沿 = 页区右沿 - padding，气泡外沿正好落在页区右沿。
       (when (and (eq role :user)
                  (listp bubble)
                  (getf bubble :enabled))
-        (let ((max-width (or (getf bubble :max-width) 0.82)))
+        (let* ((max-width (or (getf bubble :max-width) 0.82))
+               (pad-x (or (getf bubble :padding-x) 14))
+               (align-width (max 1 (- width pad-x))))
           (setf (getf style :width) (* width max-width)
                 (getf style :align) :right
-                (getf style :align-width) width
+                (getf style :align-width) align-width
                 (getf style :group) (cons :message message))))
       (when style style))))
 
@@ -404,119 +248,3 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
 (defmethod draw-inline-object ((object eikonal.chat:chat-icon-object) stream x y ascent)
   "在 (X, Y) 的基线上把图标画进 ASCENT 高的盒子里（淡色见 CHAT-DRAW-ICON-OBJECT）。"
   (chat-draw-icon-object object stream x y ascent))
-
-;;; ---------------------------------------------------------------------------
-;;; 交互：代码卡 / 表格右上角的“复制”
-;;; ---------------------------------------------------------------------------
-
-(defun chat-presentation-line-text (line)
-  "一行里所有文字盒的文本（对象盒跳过）。"
-  (with-output-to-string (out)
-    (dolist (box (eikonal.typesetting:line-box-boxes line))
-      (when (eikonal.typesetting:text-box-p box)
-        (write-string (eikonal.typesetting:text-box-string box) out)))))
-
-(defun chat-presentation-group-text (group)
-  "一组行的纯文本：逐行拼接，换行分隔。"
-  (with-output-to-string (out)
-    (loop for line in (cdr group)
-          for first = t then nil
-          do (unless first (terpri out))
-             (write-string (chat-presentation-line-text line) out))))
-
-(defun chat-presentation-copy-button (pane x1 y1 x2 y2 kind text key hovered)
-  "画一个“复制”小按钮并回答它的命中区 (X1 Y1 X2 Y2)；TEXT 是点击后复制的文本。"
-  (let* ((label "复制")
-         (width (or (ignore-errors (eikonal.clim:stream-string-width pane label)) 28))
-         (button-width (+ width 10))
-         (button-height 16)
-         (bx1 (- x2 button-width 2))
-         (bx2 (- x2 2))
-         (by1 (+ y1 2))
-         (by2 (+ by1 button-height)))
-    (when hovered
-      (chat-presentation-draw-rounded
-       pane bx1 by1 bx2 by2 4
-       (chat-presentation-ink :highlight :background
-                              (eikonal.clim:make-gray-color 0.90))))
-    (eikonal.clim:with-drawing-options
-        (pane :ink (if hovered
-                       (chat-presentation-ink :link :foreground
-                                              eikonal.clim:+blue+)
-                       (chat-presentation-ink :shadow :foreground
-                                              (eikonal.clim:make-gray-color 0.55)))
-              :text-style (eikonal.clim:make-text-style :sans-serif :roman :small))
-      (eikonal.clim:draw-text* pane label (+ bx1 5) (- by2 4)))
-    (list bx1 by1 bx2 by2 :copy text :kind kind :key key)))
-
-(defun chat-presentation-code-action-region (pane document group draw-y scroll pane-height card)
-  "一个代码卡组的“复制”命中区；不可见给 NIL。"
-  (let* ((lines (cdr group))
-         (first (first lines))
-         (padding (or (getf card :padding) 8))
-         (content-width (or (document-surface-wrap-width pane) 0))
-         (language (getf (chat-presentation-line-attributes document first)
-                         :code-language))
-         (header-height (if (and language (getf card :header t)) 22 0)))
-    (when (and (plusp content-width)
-               (some (lambda (line)
-                       (chat-presentation-visible-p line draw-y scroll pane-height))
-                     lines))
-      (let* ((x1 (+ +document-surface-inset+ (- padding)))
-             (x2 (+ +document-surface-inset+ content-width padding))
-             (y1 (- (chat-presentation-line-top first draw-y)
-                    padding header-height))
-             (key (list :code (eikonal.typesetting:line-box-node-first first))))
-        (chat-presentation-copy-button
-         pane x1 y1 x2 y1 :code
-         (chat-presentation-group-text group)
-         key
-         (equal (ignore-errors (document-surface-hover-action pane)) key))))))
-
-(defun chat-presentation-table-action-region (pane document group draw-y scroll pane-height table)
-  "一个表格组的“复制”命中区；不可见给 NIL。"
-  (let* ((lines (cdr group))
-         (first (first lines))
-         (last (car (last lines)))
-         (padding (or (getf table :padding) 6)))
-    (when (some (lambda (line)
-                  (chat-presentation-visible-p line draw-y scroll pane-height))
-                lines)
-      (let* ((max-width (loop for line in lines
-                              maximize (eikonal.typesetting:box-width line)))
-             (x1 (+ +document-surface-inset+ (- padding)))
-             (x2 (+ +document-surface-inset+ max-width padding))
-             ;; 复制按钮放表格**上方**右侧：表格很窄，压在表头会盖住文字；下方又
-             ;; 会撞上紧跟的代码卡。
-             (y1 (- (chat-presentation-line-top first draw-y) padding 18))
-             (key (list :table (eikonal.typesetting:line-box-node-first first))))
-        (chat-presentation-copy-button
-         pane x1 y1 x2 y1 :table
-         (chat-presentation-group-text group)
-         key
-         (equal (ignore-errors (document-surface-hover-action pane)) key))))))
-
-(defun chat-presentation-draw-actions (pane document layout draw-y scroll pane-height)
-  "给可见的代码卡/表格画“复制”按钮，并把命中区存回 PANE。"
-  (let ((regions '())
-        (card (eikonal.chat:chat-presentation-value :code-card))
-        (table (eikonal.chat:chat-presentation-value :table)))
-    (when (and (listp card) (getf card :enabled))
-      (dolist (group (chat-presentation-code-groups document layout))
-        (let ((region (chat-presentation-code-action-region
-                       pane document group draw-y scroll pane-height card)))
-          (when region (push region regions)))))
-    (when (and (listp table) (getf table :frame))
-      (dolist (group (chat-presentation-table-groups document layout))
-        (let ((region (chat-presentation-table-action-region
-                       pane document group draw-y scroll pane-height table)))
-          (when region (push region regions)))))
-    (ignore-errors (setf (document-surface-action-regions pane) (nreverse regions)))))
-
-(defun chat-presentation-region-at (pane x y)
-  "PANE 当前生效的交互区里包含 (X, Y) 的那个；没有给 NIL。"
-  (find-if (lambda (region)
-             (destructuring-bind (x1 y1 x2 y2 &rest rest) region
-               (declare (ignore rest))
-               (and (<= x1 x x2) (<= y1 y y2))))
-           (document-surface-action-regions pane)))

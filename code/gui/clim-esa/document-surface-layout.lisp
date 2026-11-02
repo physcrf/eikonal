@@ -29,6 +29,62 @@
   (or (slot-value pane 'typeset-metrics)
       (setf (slot-value pane 'typeset-metrics) (make-clim-metrics pane))))
 
+;;; ---------------------------------------------------------------------------
+;;; 文字样式：typeset 也要按节点属性量字
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前 TYPESET-DOCUMENT 不带 STYLE-CONTEXT，text-box 的 style 全是 NIL：粗体/斜体/
+;;; 行内代码/标题都按正文字体量、按正文字体画，只有行内对象（链接/公式/图片）自带
+;;; 样式。于是 document 模型接手聊天转录之后，Markdown 一下子变回纯文本 —— 这正是
+;;; 用户 2026-11-03 报的「换了 document 模型之后又变了」。这里把渲染器的属性→样式
+;;; 规则接到 typeset 上，度量与绘制用同一套，标题的字号才真的进盒宽/行高。
+
+(defvar *document-surface-style-stream* nil
+  "量版面时 STYLE-CONTEXT 用的流；由 DOCUMENT-SURFACE-LAYOUT 动态绑定。
+
+版面缓存按 metrics 对象区分（每个窗格一份，里面就是这条流），所以这个动态变量
+不会让两个窗格的版面串味。")
+
+(defvar *document-surface-style-base-context* nil
+  "本次排版的基准 render-context（正文族/面 + 数字字号）。
+
+每次段落都重建一遍没意义：STYLE-CONTEXT 会按空白/CJK 切成很多段调用，
+一份上下文一次排版就够。")
+
+(defun document-surface-base-text-style (stream)
+  "正文的基准 text style：流的 medium 族/面 + 一个**数字**字号。
+
+数字字号是标题缩放的前提（`TEXT-STYLE-SIZE` 给 :NORMAL 时算不出 1.6 倍），
+所以 medium 的大小不是数字就退到 `*FONT-SIZE*`。"
+  (let* ((medium (eikonal.clim:medium-text-style stream))
+         (size (eikonal.clim:text-style-size medium))
+         (size (if (numberp size) size *font-size*)))
+    (eikonal.clim:make-text-style
+     (eikonal.clim:text-style-family medium)
+     (eikonal.clim:text-style-face medium)
+     size)))
+
+(defun document-surface-style-context (node start end attributes)
+  "TYPESET 的 STYLE-CONTEXT：把合并后的 ATTRIBUTES 解成 :TEXT-STYLE / :INK。
+
+NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK，和
+直接渲染器（DRAW-DOCUMENT）共用，两条路不会再各长一套。"
+  (declare (ignore node start end))
+  (let* ((stream *document-surface-style-stream*)
+         (context (or *document-surface-style-base-context*
+                      (make-render-context
+                       :text-style (document-surface-base-text-style stream))))
+         ;; 行内代码铺一层很淡的底色：dsh web 的行内代码是 chip，不是只换等宽字体。
+         ;; 块级代码不铺（它有自己的卡底色），否则卡片里再叠一层。
+         (background (when (and (getf attributes :code)
+                                (not (getf attributes :code-block)))
+                       (ignore-errors
+                        (theme:face-ink :markdown-code-inline :background nil)))))
+    (list* :text-style (text-attributes-text-style attributes context stream)
+           :ink (text-attributes-ink attributes context)
+           :background-ink background
+           attributes)))
+
 (defun %document-surface-annotation-key (document)
   "版面缓存用的注解指纹：位置变了就得重排（样式按 span 生效）。"
   (mapcar (lambda (annotation)
@@ -68,15 +124,22 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                  (eql *document-surface-cjk-spacing-p*
                       (slot-value pane 'layout-cjk-spacing)))
             (document-surface-pane-layout pane)
-            (let ((layout
-                    (eikonal.typesetting:typeset-document
-                     document
-                     (document-surface-typeset-metrics pane)
-                     :width (or width 800)
-                     :line-break *document-surface-line-break*
-                     :justify *document-surface-justify-p*
-                     :cjk-spacing *document-surface-cjk-spacing-p*
-                     :paragraph-style (document-surface-paragraph-style pane))))
+            (let* ((metrics (document-surface-typeset-metrics pane))
+                   (stream (clim-metrics-stream metrics))
+                   (*document-surface-style-stream* stream)
+                   (*document-surface-style-base-context*
+                     (make-render-context
+                      :text-style (document-surface-base-text-style stream)))
+                   (layout
+                     (eikonal.typesetting:typeset-document
+                      document
+                      metrics
+                      :width (or width 800)
+                      :style-context #'document-surface-style-context
+                      :line-break *document-surface-line-break*
+                      :justify *document-surface-justify-p*
+                      :cjk-spacing *document-surface-cjk-spacing-p*
+                      :paragraph-style (document-surface-paragraph-style pane))))
               (setf (document-surface-pane-layout pane) layout
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision

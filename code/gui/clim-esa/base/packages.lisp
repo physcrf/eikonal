@@ -202,6 +202,8 @@
    #:text-render-metrics
    #:content-text-style
    #:content-ink
+   #:text-attributes-text-style
+   #:text-attributes-ink
    #:render-text
    #:render-inline-object
    #:node-metrics

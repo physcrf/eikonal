@@ -31,7 +31,7 @@
  '(markdown-body ((t (:family :fix :face :roman :size :normal))))
  '(markdown-strong ((t (:face :bold))))
  '(markdown-emphasis ((t (:face :italic))))
- '(markdown-code-inline ((t (:family :fix))))
+ '(markdown-code-inline ((t (:family :fix :background "#f1f2f4"))))
  '(markdown-link ((t (:foreground "#0550ae" :underline t))))
  '(formula ((t (:foreground "#4778ff"))))
  '(chat-user ((t (:foreground "#1f2328" :background "#edf4ff"))))

@@ -95,6 +95,8 @@
                ;; 主题化的聊天外观：用户气泡/代码卡/表格框/右侧时间，以及用户消息的
                ;; 右对齐段落样式。**接在 chat 之前**：chat.lisp 造窗格时要装这些钩子。
                (:file "chat/chat-presentation")
+               ;; 绘制层：气泡/代码卡/表格框/右侧时间/复制按钮（LF1 从 chat-presentation 拆出）。
+               (:file "chat/chat-presentation-paint")
                ;; 折叠状态适配：把 EIKONAL.FOLD 的 FOLD-STATE 包装成 CHAT.LISP 与旧审计
                ;; 在用的函数名。**接在 chat 之前**：chat.lisp 的摘要/画框与命令层都要用。
                (:file "chat/chat-fold-state")

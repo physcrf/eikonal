@@ -291,44 +291,19 @@ enough.
 
 (defmethod eikonal.editor.base:content-text-style
     ((node eikonal.document:text-run) context stream)
-  "Translate a text-run's :BOLD / :ITALIC / :CODE / :TEXT-STYLE / heading
-into a CLIM text-style; fall back to the context, then the stream style."
-  (let* ((attributes (eikonal.document:node-attributes node))
-         (base (or (getf attributes :text-style)
-                   (eikonal.editor.base:render-context-text-style context)
-                   (eikonal.clim:medium-text-style stream)))
-         (bold (getf attributes :bold))
-         (italic (getf attributes :italic))
-         (code (getf attributes :code))
-         (image (getf attributes :image))
-         (heading (getf attributes :heading-level))
-         (size (eikonal.clim:text-style-size base))
-         (heading-size
-           (and heading (numberp size)
-                (round (* size
-                          (case heading
-                            (1 1.6) (2 1.45) (3 1.3)
-                            (4 1.18) (5 1.08) (t 1.0)))))))
-    (if (or bold italic code image heading)
-        (eikonal.clim:make-text-style
-         (if code :fix (eikonal.clim:text-style-family base))
-         (cond ((and bold italic) :bold-italic)
-               (bold :bold)
-               (italic :italic)
-               (image :italic)
-               (heading :bold)
-               (t (eikonal.clim:text-style-face base)))
-         (or heading-size size))
-        base)))
+  "Translate a text-run's attributes into a CLIM text style.
+
+The rules live in EIKONAL.EDITOR.BASE:TEXT-ATTRIBUTES-TEXT-STYLE because the
+typeset path (style-context) needs the same rules while measuring."
+  (eikonal.editor.base:text-attributes-text-style
+   (eikonal.document:node-attributes node) context stream))
 
 (defmethod eikonal.editor.base:content-ink
     ((node eikonal.document:text-run) context)
   "A text-run's :INK wins, then the context; a :LINK run without explicit ink
 uses link blue."
-  (let ((attributes (eikonal.document:node-attributes node)))
-    (or (getf attributes :ink)
-        (eikonal.editor.base:render-context-ink context)
-        (and (getf attributes :link) eikonal.clim:+blue+))))
+  (eikonal.editor.base:text-attributes-ink
+   (eikonal.document:node-attributes node) context))
 
 ;;; ---------------------------------------------------------------------------
 ;;; UI content styles: one resolver for help / chat / package list / warnings

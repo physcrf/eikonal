@@ -4,6 +4,35 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-03 — document 模型的聊天外观收口（Markdown 样式/气泡/代码卡/表格）
+
+- 用户报「很早以前和 dsh web 对过一次，换了 document 模型之后又变了」。根因不是主题
+  数据，是 **typeset 路径没接 style-context**：document surface 排版时不把节点的
+  `:BOLD` / `:ITALIC` / `:CODE` / `:HEADING-LEVEL` 翻成 text style，标题、加粗、斜体、
+  行内代码/代码块全部按正文的字体量、按正文的字体画 —— Markdown 看起来回到纯文本。
+  现在 `DOCUMENT-SURFACE-LAYOUT` 把 `TEXT-ATTRIBUTES-TEXT-STYLE` / `-INK`（与直接渲染器
+  同一套规则）作为 `:STYLE-CONTEXT` 交给 `TYPESET-DOCUMENT`；标题字号、等宽宽度进了
+  盒宽/行高，绘制与度量不再各说各话。
+- **滚到底时气泡/代码卡/表格/时间全不见**：`CHAT-PRESENTATION-VISIBLE-P` 拿已经含
+  `-SCROLL` 的窗格坐标去和版面 `SCROLL` 比，滚动之后所有行都判成不可见。现在按
+  `0..PANE-HEIGHT` 比；滚动只用来算绘制原点。审计加了「滚到底用户气泡仍可见」。
+- **一张代码卡盖住整篇**：分组把不连续的代码行并成一组，卡片的矩形从最上面一块代码
+  一直拉到最下面一块，中间的用户气泡/正文全被灰底罩住。现在代码卡/表格只并**连续**
+  行；代码块另有 `:CODE-BLOCK`/`:CODE-FIRST`（markdown 包标记），行内代码不再被当成
+  代码卡的一行；没有语言标签的代码块也有 `code` 抬头，不再把内容顶到卡片上沿。
+- **表格竖线对不齐**：document 节点按字符数补空格，汉字（2 列）被当成 1 列。现在按显示
+  列宽算（`MARKDOWN-STRING-COLUMNS`），表头/表体竖线落在同一列。
+- **行内代码**：dsh web 是 chip；`markdown-code-inline` 默认/亮/暗/高对比 face 补一层
+  很淡的底色，document surface 在文字后面铺出来（块级代码不铺，避免叠在代码卡上）。
+- 用户气泡右沿留出 padding：以前文字按整幅宽右对齐，气泡被顶到窗口边（右边一个像素
+  留白都没有）；现在 `align-width` 让出 `padding-x`，气泡外沿落在页区右沿。
+- 代码卡/表格的「复制」不再打架：表格上方留 30px 给按钮；代码卡抬头从「有语言才画」
+  改成始终画（无语言写 `code`）。
+- LF1：绘制层从 `chat-presentation.lisp` 拆到 `chat-presentation-paint.lisp`（气泡/
+  代码卡/表格/时间/复制），原文件只留分组与段落样式；size ratchet 下调。
+- 审计：`check-chat-presentation` 17 → 24 项 —— 标题比正文大、代码块等宽、行内代码
+  等宽 + chip、两块代码不并卡、CJK 表格竖线对齐、滚到底气泡仍可见。
+
 ## 2026-11-02 — 展开/收起过程串之后立刻整块重画
 
 - 用户报「展开总折叠框之后看不见，光标滑过的地方才显示出来」。折叠开关改的是**节点

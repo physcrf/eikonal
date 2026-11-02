@@ -4,6 +4,8 @@
 ;;;   * 用户消息按主题的 82% 宽右对齐，气泡/代码卡/表格框真的画进画布；
 ;;;   * 过程行带图标对象，标题/摘要不再是裸角色行；
 ;;;   * 代码卡/表格的复制按钮有命中区；
+;;;   * 滚到底时气泡仍在、两块代码不并成一张卡、CJK 表格竖线对齐；
+;;;   * document 模型（typeset）真的按 Markdown 属性量/画标题、粗体、等宽代码。
 ;;;   * 不加载主题时保持纯文本（不画这些）。
 ;;;
 ;;;   sbcl --non-interactive --load check-chat-presentation.lisp
@@ -26,32 +28,43 @@
      session :assistant "先读一下文件。" :kind :reasoning :duration 1.2)
     session))
 
-(defun render-presentation (document width height &key (presentation t))
-  "把 DOCUMENT 按当前主题渲染成 pattern；返回 (values pattern layout)。"
+(defun render-presentation (document width height &key (presentation t) scroll)
+  "把 DOCUMENT 按当前主题渲染成 pattern；返回 (values pattern layout)。
+
+SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点用 `INSET - SCROLL`
+（与 DOCUMENT-SURFACE-DISPLAY 相同），而 chat-presentation 的可见性判断也按窗格
+坐标做 —— 这条路径现在与真窗一致，所以「滚到底气泡还在」能被审计抓到。"
   (let ((pattern nil)
         (layout nil))
     (setf pattern
           (eikonal.clim.extensions:with-output-to-drawing-stream
               (stream :raster :pattern :width width :height height)
-            (let ((metrics (eikonal.editor.base:make-clim-metrics stream)))
+            (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                   (eikonal.editor.base::*document-surface-style-stream* stream))
               (setf layout
                     (eikonal.typesetting:typeset-document
                      document metrics :width (- width 24)
+                     :style-context #'eikonal.editor.base::document-surface-style-context
                      :paragraph-style (and presentation
                                            #'eikonal.editor.base::chat-paragraph-style)))
-              (when presentation
-                (eikonal.editor.base::chat-presentation-draw-user-bubbles
-                 stream document layout 12 0 height)
-                (eikonal.editor.base::chat-presentation-draw-code-cards
-                 stream document layout 12 0 height)
-                (eikonal.editor.base::chat-presentation-draw-table-frames
-                 stream document layout 12 0 height))
-              (eikonal.editor.base:paint-typeset-layout layout stream :x 12 :y 12)
-              (when presentation
-                (eikonal.editor.base::chat-presentation-draw-times
-                 stream document layout 12 0 height)
-                (eikonal.editor.base::chat-presentation-draw-actions
-                 stream document layout 12 0 height)))))
+              (let* ((scroll (if (eq scroll :bottom)
+                                 (max 0 (- (eikonal.typesetting:layout-height layout)
+                                           (- height 24)))
+                                 (or scroll 0)))
+                     (draw-y (- 12 scroll)))
+                (when presentation
+                  (eikonal.editor.base::chat-presentation-draw-user-bubbles
+                   stream document layout draw-y scroll height)
+                  (eikonal.editor.base::chat-presentation-draw-code-cards
+                   stream document layout draw-y scroll height)
+                  (eikonal.editor.base::chat-presentation-draw-table-frames
+                   stream document layout draw-y scroll height))
+                (eikonal.editor.base:paint-typeset-layout layout stream :x 12 :y draw-y)
+                (when presentation
+                  (eikonal.editor.base::chat-presentation-draw-times
+                   stream document layout draw-y scroll height)
+                  (eikonal.editor.base::chat-presentation-draw-actions
+                   stream document layout draw-y scroll height))))))
     (values pattern layout)))
 
 (defun count-color (pattern r g b)
@@ -121,6 +134,122 @@
              (and user-line
                   (> (eikonal.typesetting:box-x user-line) 0))
              (and user-line (format nil "x=~a" (eikonal.typesetting:box-x user-line)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 1b. document 模型的样式 / 滚动 / 分组（2026-11-03 修的三处）
+;;; ---------------------------------------------------------------------------
+
+(defun markdown-style-session ()
+  (let ((session (eikonal.chat:make-chat-session)))
+    (eikonal.chat:chat-append-message
+     session :assistant
+     (format nil
+             (concatenate 'string
+                          "## 标题~%~%正文 **加粗** 和 `行内代码`。~%~%"
+                          "```lisp~%(defun demo (x)~%  (+ x 1))~%```~%~%"
+                          "中间一段。~%~%```~%(+ 1 2)~%```~%~%"
+                          "| 名称 | 数量 | 备注 |~%| --- | --- | --- |~%"
+                          "| 中文名 | 3 | 长一点 |~%| foo | 12 | 短 |~%")))
+    session))
+
+(defun line-text (line)
+  (eikonal.editor.base::chat-presentation-line-text line))
+
+(defun line-attribute (document line key)
+  (let ((index (eikonal.typesetting:line-box-node-first line)))
+    (and (< index (eikonal.document:document-node-count document))
+         (getf (eikonal.document:node-attributes
+                (eikonal.document:document-node-at document index))
+               key))))
+
+(let* ((session (markdown-style-session))
+       (document (eikonal.chat:chat-session-document session :flat t)))
+  (multiple-value-bind (pattern layout)
+      (render-presentation document 760 900)
+    (check "行内代码有 chip 底色（dsh web 的行内代码）"
+           (plusp (count-color pattern 241 242 244))
+           (format nil "~d 像素" (count-color pattern 241 242 244)))
+    (let* ((lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+           (heading (find-if (lambda (line) (search "标题" (line-text line))) lines))
+           (body (find-if (lambda (line) (search "正文" (line-text line))) lines))
+           (code (find-if (lambda (line) (search "defun" (line-text line))) lines))
+           (heading-style (and heading
+                               (eikonal.typesetting:text-box-style
+                                (find-if #'eikonal.typesetting:text-box-p
+                                         (eikonal.typesetting:line-box-boxes heading)))))
+           (body-style (and body
+                            (eikonal.typesetting:text-box-style
+                             (find-if #'eikonal.typesetting:text-box-p
+                                      (eikonal.typesetting:line-box-boxes body)))))
+           (code-box (and code
+                          (find-if (lambda (box)
+                                     (and (eikonal.typesetting:text-box-p box)
+                                          (search "defun" (eikonal.typesetting:text-box-string box))))
+                                   (eikonal.typesetting:line-box-boxes code)))))
+      (check "Markdown 标题真的比正文大（typeset 带了 style-context）"
+             (and heading-style body-style
+                  (> (eikonal.clim:text-style-size heading-style)
+                     (eikonal.clim:text-style-size body-style)))
+             (and heading-style body-style
+                  (format nil "~a vs ~a"
+                          (eikonal.clim:text-style-size heading-style)
+                          (eikonal.clim:text-style-size body-style))))
+      (check "代码块按等宽字体量/画"
+             (and code-box
+                  (eq :fix (eikonal.clim:text-style-family
+                            (eikonal.typesetting:text-box-style code-box)))))
+      ;; 行内代码：正文里的「行内代码」第一个字盒应走 :FIX。
+      (let ((inline nil))
+        (dolist (line lines)
+          (dolist (box (eikonal.typesetting:line-box-boxes line))
+            (when (and (eikonal.typesetting:text-box-p box)
+                       (equal "行" (eikonal.typesetting:text-box-string box)))
+              (setf inline box))))
+        (check "行内代码走等宽族"
+               (and inline
+                    (eq :fix (eikonal.clim:text-style-family
+                              (eikonal.typesetting:text-box-style inline))))))
+      (check "两个代码块各成一组，不并成一张大卡"
+             (= 2 (length (eikonal.editor.base::chat-presentation-code-groups
+                           document layout)))
+             (format nil "~d 组"
+                     (length (eikonal.editor.base::chat-presentation-code-groups
+                              document layout))))
+      ;; 表格的竖线按显示列宽应落在同一列（汉字算 2 列）。最后一列的补白会被
+      ;; 排版裁掉，所以看每条竖线**之前的列数**，不看整行总宽。
+      (let* ((table-lines (remove-if-not
+                           (lambda (line) (line-attribute document line :table-row))
+                           lines))
+             (bar-columns
+               (lambda (text)
+                 (loop for position = (position #\│ text)
+                         then (position #\│ text :start (1+ position))
+                       while position
+                       collect (eikonal.markdown::markdown-string-columns
+                                (subseq text 0 position)))))
+             (columns (mapcar (lambda (line) (funcall bar-columns (line-text line)))
+                              table-lines)))
+        (check "表格按显示列宽对齐（汉字 2 列）"
+               (and table-lines
+                    (loop for bar below (length (first columns))
+                          always (= 1 (length (remove-duplicates
+                                               (mapcar (lambda (row) (nth bar row))
+                                                       columns))))))
+               (format nil "~s" columns))))))
+
+;; 滚动到底时，用户气泡仍要画（可见性判断不能拿版面 SCROLL 去比窗格坐标）。
+(let* ((session (eikonal.chat:make-chat-session))
+       (long (with-output-to-string (out)
+               (dotimes (i 80) (format out "第 ~d 行正文。~%" i)))))
+  (eikonal.chat:chat-append-message session :assistant long)
+  (eikonal.chat:chat-append-message session :user "最后一条。")
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (multiple-value-bind (pattern layout)
+        (render-presentation document 760 500 :scroll :bottom)
+      (declare (ignore layout))
+      (check "滚到底时用户气泡仍然可见"
+             (plusp (count-color pattern 237 244 255))
+             (format nil "~d 像素" (count-color pattern 237 244 255))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 代码卡/表格的复制命中区
