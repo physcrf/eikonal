@@ -584,3 +584,19 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `check-document-transaction` 52/0。
 - 同一 commit 删掉 allowlist 的 `protocol.lisp 491 67` 条目；allowlist 现在 24 条，
   `make size` 绿。
+
+### 13.14 下一批提前做：decorations（2026-11-02）
+
+`code/base/decorations.lisp`（403 行 / 26 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `decorations.lisp` | 170 | 15 | DECORATION 结构、buffer mixin、增删/查询 |
+| `decorations-edit.lisp` | 239 | 11 | 插入/删除、拆行/合行、区间映射 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–403 行、无重叠，26 个顶层定义一个不少。
+- `asdf:load-system "eikonal.base"` 成功；`check-decoration-editing` 失败数 0。
+- 同一 commit 删掉 allowlist 的 `decorations.lisp 403 26` 条目；allowlist 现在 23 条，
+  `make size` 绿。
