@@ -150,10 +150,76 @@ def package_api_versions(current):
             add(f"{name} 的 :api-version {version} 大于运行时 API {current}")
 
 
+def package_index():
+    """package-index.md 的表格要与九个清单一致（名/目录/版本/API/系统/入口系统）。"""
+    path = ROOT / "documentation" / "package-index.md"
+    if not path.exists():
+        add("documentation/package-index.md：不存在")
+        return
+    table = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 6 or cells[0] in ("包", "---"):
+            continue
+        table[cells[0]] = cells
+    manifests = sorted(SIBLINGS.glob("eikonal.*/eikonal-package.sexp"))
+    if not manifests:
+        print("@@@ 跳过包索引：没有同级 eikonal.* checkout")
+        return
+    actual = {}
+    for manifest in manifests:
+        text = manifest.read_text(encoding="utf-8")
+        name = re.search(r':name\s+"([^"]+)"', text)
+        version = re.search(r':version\s+"([^"]+)"', text)
+        api = re.search(r":api-version\s+(\d+)", text)
+        systems_match = re.search(r":systems\s+\(([^)]*)\)", text)
+        entry = re.search(r':entry-system\s+"([^"]+)"', text)
+        systems = (
+            re.findall(r'"([^"]+)"', systems_match.group(1)) if systems_match else []
+        )
+        if not (name and version and api and systems and entry):
+            add(f"{manifest}：清单字段读不全")
+            continue
+        actual[name.group(1)] = {
+            "dir": manifest.parent.name,
+            "version": version.group(1),
+            "api": api.group(1),
+            "systems": systems,
+            "entry": entry.group(1),
+        }
+    missing = sorted(set(actual) - set(table))
+    extra = sorted(set(table) - set(actual))
+    if missing or extra:
+        add(
+            "documentation/package-index.md：包行与清单不一致"
+            f"（缺 {missing or '无'}，多 {extra or '无'}）"
+        )
+    for name in sorted(set(actual) & set(table)):
+        cells = table[name]
+        expected = actual[name]
+        if cells[1] != expected["dir"]:
+            add(f"package-index：{name} 目录 {cells[1]!r}，清单 {expected['dir']!r}")
+        if cells[2] != expected["version"]:
+            add(f"package-index：{name} 版本 {cells[2]!r}，清单 {expected['version']!r}")
+        if cells[3] != expected["api"]:
+            add(f"package-index：{name} API {cells[3]!r}，清单 {expected['api']!r}")
+        documented_systems = [item.strip() for item in cells[4].split("+")]
+        if documented_systems != expected["systems"]:
+            add(
+                f"package-index：{name} 系统 {documented_systems!r}，"
+                f"清单 {expected['systems']!r}"
+            )
+        if cells[5] != expected["entry"]:
+            add(f"package-index：{name} 入口系统 {cells[5]!r}，清单 {expected['entry']!r}")
+
+
 def main():
     audit_counts()
     current = runtime_api()
     package_api_versions(current)
+    package_index()
 
     if issues:
         for issue in issues:

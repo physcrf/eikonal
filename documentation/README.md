@@ -16,7 +16,7 @@
 | 你是 | 先读 | 再读 |
 | --- | --- | --- |
 | 用户 / 想跑起来 | [../README.md](../README.md) | [status.md](status.md) |
-| 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md) |
+| 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
 | 想改平台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[document-model.md](document-model.md) |
 | 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1–P2） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |

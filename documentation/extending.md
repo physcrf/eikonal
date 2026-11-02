@@ -20,6 +20,8 @@
 
 语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；包管理器安装的放
 `~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。
+九个现有包的版本/API/系统/模式一览见 [package-index.md](package-index.md)（由清单驱动，
+`check-doc-facts` 会核对）。
 
 ---
 
