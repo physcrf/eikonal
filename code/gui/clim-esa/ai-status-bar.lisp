@@ -95,6 +95,15 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
     (:danger-full-access "完全权限")
     (t nil)))
 
+(defun ai-status-action-space-piece (data)
+  "顶栏里的动作空间短标签（read / act / rread / rdev）；没有就不画。
+
+标签由后端按部署级 `EIKONAL_CHAT_MODE` 算好（见 `action-space-label`）；这里只摆位置，
+不重新解释档位。"
+  (let ((label (getf data :action-space)))
+    (and label
+         (make-ai-status-piece label eikonal.clim:+gray40+))))
+
 (defun ai-status-permission-piece (data)
   "顶栏里那一项：dsh web 的权限线稿 + 中文标签；没有权限模式时给 NIL。
 
@@ -120,6 +129,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                               (eikonal.chat:chat-backend-status backend session)))))
           (list :identity (or (getf status :identity) "助手")
                 :mode (getf status :mode)
+                :action-space (getf status :action-space)
                 :permission (getf status :permission)
                 :subagents (getf status :subagents)
                 :jobs (getf status :jobs)))
@@ -318,6 +328,9 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                             (ai-status-mode-label (getf data :mode))
                             eikonal.clim:+gray40+)
                            pieces))
+                   (let ((space (ai-status-action-space-piece data)))
+                     (when space
+                       (push space pieces)))
                    (let ((permission (ai-status-permission-piece data)))
                      (when permission
                        (push permission pieces)))

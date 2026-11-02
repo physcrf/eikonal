@@ -38,6 +38,13 @@
                      "仅可查看"))))
 (check "AI 顶栏：没有权限模式时没有权限项"
        (null (eikonal.editor.base::ai-status-permission-piece '())))
+(check "AI 顶栏：动作空间短标签照后端给的原样画"
+       (let ((piece (eikonal.editor.base::ai-status-action-space-piece
+                     '(:action-space "act"))))
+         (and piece
+              (equal (eikonal.editor.base::ai-status-piece-text piece) "act"))))
+(check "AI 顶栏：没有动作空间时不画"
+       (null (eikonal.editor.base::ai-status-action-space-piece '())))
 (check "AI 顶栏：右侧只画非零子代理/后台"
        (let ((pieces (eikonal.editor.base::ai-status-right-pieces
                       '(:subagents 2 :jobs 1))))
