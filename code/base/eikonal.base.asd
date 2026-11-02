@@ -44,6 +44,9 @@
                ;; DOCUMENT-SESSION.LISP）。排在 MODE（要读能力）与
                ;; DOCUMENT-ADAPTER（buffer backend 的写路径）之后。
                (:file "document-session")
+               (:file "document-session-positions")
+               (:file "document-session-tree")
+               (:file "document-session-edit")
                ;; 补全：光标处区间的候选与替换；模式只挂 provider，不认识 UI
                ;; （见 COMPLETION.LISP）。排在 STANDARD-BUFFER 之后：它要动缓冲区与装饰。
                (:file "completion")

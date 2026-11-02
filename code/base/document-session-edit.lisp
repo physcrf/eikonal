@@ -1,0 +1,238 @@
+;;; backend 分发、SESSION-EDIT 入口、codec 与撤销/重做。
+;;; session/能力见 DOCUMENT-SESSION.LISP，tree 写路径见 DOCUMENT-SESSION-TREE.LISP。
+(cl:in-package #:eikonal.base)
+
+;;; ---------------------------------------------------------------------------
+;;; backend 分发
+;;; ---------------------------------------------------------------------------
+
+(defun %session-insert (session position nodes)
+  "在 POSITION 插入 NODES；返回插入后的位置。"
+  (ecase (session-backend session)
+    (:buffer (doc:document-insert (session-document session) position nodes))
+    (:tree (%tree-document-insert (session-document session) position nodes))
+    (:builder (error 'doc:document-immutable-error
+                     :document (session-document session)
+                     :operation :insert))))
+
+(defun %session-delete (session range)
+  "删除 RANGE；返回删除发生的位置。"
+  (ecase (session-backend session)
+    (:buffer (doc:document-delete (session-document session) range))
+    (:tree (%tree-document-delete (session-document session) range))
+    (:builder (error 'doc:document-immutable-error
+                     :document (session-document session)
+                     :operation :delete))))
+
+(defun %session-replace (session range nodes)
+  "用 NODES 替换 RANGE；返回替换后的位置。"
+  (ecase (session-backend session)
+    (:buffer (doc:document-replace (session-document session) range nodes))
+    (:tree (%tree-document-replace (session-document session) range nodes))
+    (:builder (error 'doc:document-immutable-error
+                     :document (session-document session)
+                     :operation :replace))))
+
+;;; ---------------------------------------------------------------------------
+;;; Session 的编辑入口
+;;; ---------------------------------------------------------------------------
+
+(defun %session-caret-range (session)
+  "以当前光标为中心的空 range；没有 range 参数时的缺省。"
+  (let ((caret (view-state-caret (session-view-state session))))
+    (doc:make-document-range caret caret)))
+
+(defun %session-edit-range (session range)
+  "RANGE 缺省取选区；没有选区就取光标处的空 range。"
+  (or range
+      (view-state-selection (session-view-state session))
+      (%session-caret-range session)))
+
+(defun %session-note-edit (state position)
+  "把编辑后的位置写进 view state：光标移动，选区清掉。"
+  (setf (view-state-caret state) position
+        (view-state-selection state) nil)
+  position)
+
+(defun %document-top-undo-transaction (document)
+  "缓冲区用 Cluffer 的 document undo 栈；tree document 用 doc 的栈。"
+  (if (typep document 'standard-buffer)
+      (first (buffer-document-undo-stack document))
+      (doc:document-top-undo-transaction document)))
+
+(defun %document-top-redo-transaction (document)
+  (if (typep document 'standard-buffer)
+      (first (buffer-document-redo-stack document))
+      (doc:document-top-redo-transaction document)))
+
+(defun %session-owns-transaction-p (session transaction)
+  "This session may undo/redo TRANSACTION (the document's global top).
+
+Sessions only walk back entries **they produced**: the undo stack is per document,
+and a second pane showing the same document must not undo the first pane's edit.
+Ownership is stamped on the transaction by %WITH-SESSION-TRANSACTION."
+  (and transaction
+       (eq (doc:document-transaction-owner transaction) session)))
+
+(defun %stamp-session-transaction (session document)
+  "Mark DOCUMENT's open transaction as SESSION's, unless someone already did.
+
+The command loop may have opened the transaction before the first SESSION-EDIT
+(the normal command case); the first edit through a session decides who owns the
+resulting undo entry.  A later edit through another pane on the same document
+must not steal it."
+  (let ((transaction (doc:current-document-transaction document)))
+    (when (and transaction
+               (null (doc:document-transaction-owner transaction)))
+      (setf (doc:document-transaction-owner transaction) session))
+    transaction))
+
+(defmacro %with-session-transaction ((session document) &body body)
+  "在 DOCUMENT 上开事务执行 BODY，并把事务记成 SESSION 的（撤销归属）。
+
+没有外层事务时自己开一条；有（命令循环开的）就并进去。两种情况都把当前事务的
+OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
+  `(doc:with-document-transaction (,document)
+     (%stamp-session-transaction ,session ,document)
+     ,@body))
+
+(defgeneric session-edit (session operation &key range nodes attributes)
+  (:documentation
+   "在 SESSION 上执行一个 document 操作。
+
+顺序固定：能力检查 → 位置/节点规范化 → 打开 document 事务 → 通过 document 协议
+改内容 → 提交 → 更新光标/选区。被拒绝或位置非法的操作在打开事务之前就报错，不产生
+半截修改。ATTRIBUTES 留给结构操作（:WRAP-INLINE 等），文本操作目前忽略。"))
+
+(defmethod session-edit ((session document-session) operation
+                         &key range nodes attributes)
+  (declare (ignore attributes))
+  ;; 能力检查在最前：被拒绝的操作连位置都不读，更不会打开事务。
+  (ensure-document-operation session operation)
+  (unless (member operation '(:insert-text :delete-text :replace-text
+                              :insert-object :insert-block)
+                  :test #'eq)
+    (error 'document-operation-unsupported
+           :mode (session-mode session)
+           :operation operation))
+  (let* ((document (session-document session))
+         (state (session-view-state session))
+         (nodes (%coerce-session-nodes nodes))
+         (canonical-range
+           (%canonical-document-range
+            document
+            (if (eq operation :insert-text)
+                (or range (%session-caret-range session))
+                (%session-edit-range session range)))))
+    (ecase operation
+      (:insert-text
+       (%ensure-text-nodes session operation nodes)
+       (unless (doc:range-empty-p canonical-range)
+         (error "~s 的 RANGE 必须是空区间；替换请用 :REPLACE-TEXT。" operation))
+       (let ((position (doc:document-range-start canonical-range)))
+         (if (null nodes)
+             (%session-note-edit state position)
+             (let ((new (%with-session-transaction (session document)
+                          (%session-insert session position nodes))))
+               (%session-note-edit state new)))))
+      (:delete-text
+       (%ensure-text-range session operation canonical-range)
+       (if (doc:range-empty-p canonical-range)
+           (%session-note-edit state (doc:document-range-start canonical-range))
+           (let ((new (%with-session-transaction (session document)
+                        (%session-delete session canonical-range))))
+             (%session-note-edit state new))))
+      (:replace-text
+       (%ensure-text-range session operation canonical-range)
+       (%ensure-text-nodes session operation nodes)
+       (cond
+         ((and (doc:range-empty-p canonical-range) (null nodes))
+          (%session-note-edit state (doc:document-range-start canonical-range)))
+         ((doc:range-empty-p canonical-range)
+          (let ((new (%with-session-transaction (session document)
+                       (%session-insert
+                        session
+                        (doc:document-range-start canonical-range)
+                        nodes))))
+            (%session-note-edit state new)))
+         ((null nodes)
+          (let ((new (%with-session-transaction (session document)
+                       (%session-delete session canonical-range))))
+            (%session-note-edit state new)))
+         (t
+          (let ((new (%with-session-transaction (session document)
+                       (%session-replace session canonical-range nodes))))
+            (%session-note-edit state new)))))
+      ((:insert-object :insert-block)
+       (unless (= 1 (length nodes))
+         (error "~s 一次只能插入一个节点，收到 ~d 个。"
+                operation (length nodes)))
+       (let ((node (first nodes)))
+         (unless (eq (doc:node-kind node)
+                     (if (eq operation :insert-object)
+                         :inline-object
+                         :block))
+           (error "~s 的节点种类不对：~s。" operation (doc:node-kind node)))
+         ;; 操作能力之外还要过节点能力（链接/图片/公式/块种类）。
+         (ensure-document-operation session operation :node node)
+         (let ((new (%with-session-transaction (session document)
+                      (%session-replace session canonical-range
+                                        (list node)))))
+           (%session-note-edit state new)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; codec 与撤销
+;;; ---------------------------------------------------------------------------
+
+(defgeneric session-parse (session source)
+  (:documentation "用 SESSION 的 mode 把 SOURCE 解析成 document。"))
+
+(defmethod session-parse ((session document-session) source)
+  (mode-parse-document (session-mode session) source))
+
+(defgeneric session-serialize (session)
+  (:documentation "把 SESSION 的 document 按 mode 序列化。"))
+
+(defmethod session-serialize ((session document-session))
+  (mode-serialize-document (session-mode session) (session-document session)))
+
+(defun %clamp-session-view-state (session)
+  "编辑历史变了之后把光标夹回 document 内，并清掉可能失效的选区。"
+  (let* ((document (session-document session))
+         (count (doc:document-node-count document))
+         (state (session-view-state session))
+         (caret (view-state-caret state))
+         (index (min (max 0 (doc:document-position-index caret)) count))
+         (offset (doc:document-position-offset caret)))
+    (setf (view-state-caret state)
+          (if (< index count)
+              (let ((node (doc:document-node-at document index)))
+                (if (typep node 'doc:text-run)
+                    (doc:make-document-position
+                     index (min offset (length (doc:node-text node))))
+                    (doc:make-document-position index 0)))
+              (doc:make-document-position count 0))
+          (view-state-selection state) nil)
+    session))
+
+(defgeneric session-undo (session)
+  (:documentation "撤销 SESSION 最近一次 document 事务；没有历史时返回 NIL。"))
+
+(defgeneric session-redo (session)
+  (:documentation "重做 SESSION 最近撤销的 document 事务；没有历史时返回 NIL。"))
+
+(defmethod session-undo ((session document-session))
+  (let* ((document (session-document session))
+         (transaction (%document-top-undo-transaction document)))
+    ;; 只有全局栈顶那条事务属于本 session 时才撤销；别的窗格又改过就先不动，
+    ;; 免得把别人的编辑一起撤掉。合并过的连续打字保留最早那条事务，OWNER 不变。
+    (when (%session-owns-transaction-p session transaction)
+      (prog1 (doc:document-undo document)
+        (%clamp-session-view-state session)))))
+
+(defmethod session-redo ((session document-session))
+  (let* ((document (session-document session))
+         (transaction (%document-top-redo-transaction document)))
+    (when (%session-owns-transaction-p session transaction)
+      (prog1 (doc:document-redo document)
+        (%clamp-session-view-state session)))))
