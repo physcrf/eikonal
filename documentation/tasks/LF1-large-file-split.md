@@ -288,10 +288,14 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 | --- | --- | --- | --- |
 | Phase 0 基线 | 部分 | — | 目标文件未动；GUI WIP 仍在工作树，全量门禁等 WIP 落地 |
 | Phase 1 harness | 完成 | `18383ea..3415db7` | 12 个 section 文件，最大 402 行；每次提取后 load + `check-chat-harness` 65/0 |
-| Phase 2 document-surface | 待做 | — | 等 surface WIP |
-| Phase 3 help/gui/chat | 待做 | — | |
-| Phase 4 file-io/windows | 待做 | — | |
+| Phase 2 document-surface | 阻塞 | — | `document-surface.lisp` 仍有活跃 WIP，按原则 7 不动 |
+| Phase 3 help/gui/chat | 阻塞 | — | 等 Phase 2 稳定 |
+| Phase 4 file-io/windows | 部分 | `49679b7` | file-io 完成（6 个文件）；windows 仍待做，且 `eikonal.editor.asd` 有 WIP |
 | Phase 5 ratchet | 待做 | — | |
+
+**执行顺序调整（2026-11-02）**：Phase 2/3 的目标文件都有别的窗口的未提交 WIP，按
+§2 原则 7 不能动；`file-io.lisp` 与 GUI WIP 完全不相交，于是先把 Phase 4 的 file-io
+做了，windows 留到 `eikonal.editor.asd` 干净之后。
 
 ### 13.1 Phase 1 结果（2026-11-02）
 
@@ -326,3 +330,30 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 - 未跑 `./dev/check-all.sh --full`：工作树里有别的窗口正在改 GUI/document，门禁
   红绿不能归因到本次拆分；`make check` 留到 WIP 落地后补。
 - 回滚：每个 section 一个 commit（12 个），`git revert <sha>` 即可单段回退。
+
+### 13.2 Phase 4a 结果：file-io（2026-11-02）
+
+`file-io.lisp`（1,117 行 / 63 个定义）拆成 6 个文件，`file-io.lisp` 保留为入口：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `file-io.lisp` | 176 | 11 | 格式表、`DOCUMENT` 类、缓冲区正文/改动 |
+| `file-io-page.lisp` | 235 | 17 | 缓冲区 → 页面元素 → 可运行形式 |
+| `file-io-scan.lisp` | 253 | 15 | 顶层形式扫描（字符串/注释/字符/`#.` 等） |
+| `file-io-foreign.lisp` | 293 | 14 | 缺包/旧构造名、token 改写、占位求值 |
+| `file-io-read.lisp` | 91 | 3 | 版本检查、从流/文件载入页面 |
+| `file-io-write.lisp` | 92 | 3 | 页面写流、纯文本写流、原子替换 |
+
+比 §7 的三文件多出 `scan`/`foreign`：缺包占位那一节本身 537 行 / 31 个定义，塞进
+`file-io-read` 会制造一个超 25 定义的新文件，按原则 6 继续按子主题拆开。
+
+验证：
+
+- 逐字节核对：6 个文件的区段恰好覆盖原 1–1,117 行且不重叠，63 个顶层定义一个不少；
+  新增的只有入口的 3 行 provenance 注释与每个新文件的 3 行头注释。
+- `asdf:load-system "eikonal.base"` 成功。
+- `check-file-io` 51/0；`check-document-eik` 36/0；`check-document-write-paths` 12/0；
+  `check-document-format-retire` 2/0。首次跑 `check-file-io` 撞到 eikonal.image
+  `+PNG-SIGNATURE+` 的 `DEFCONSTANT-UNEQL`（并发窗口重编译缓存所致，与拆分无关），
+  重跑即绿。
+- 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里，红绿不能归因。

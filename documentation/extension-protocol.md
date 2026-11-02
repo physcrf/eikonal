@@ -61,7 +61,7 @@ core 里仍然有具体插件的知识，不只是 math：
 | [faces.lisp](../code/theme/faces.lisp#L408-L410) | `help-title` 继承 `markdown-heading` | face |
 | [faces.lisp](../code/theme/faces.lisp#L412-L416) | `link` face 在 core | face |
 | [faces.lisp](../code/theme/faces.lisp#L474-L510) | `markdown-*` / `formula` face 在 core | face |
-| [file-io.lisp](../code/base/file-io.lisp#L755-L770) | link 的旧构造名迁移特例 | 文件 |
+| [file-io-foreign.lisp](../code/base/file-io-foreign.lisp#L46-L61) | link 的旧构造名迁移特例 | 文件 |
 
 另外，迁移前 `eikonal.api` / `eikonal.document` 还导出 `math-formula-object`、
 `image-object`（[api/packages.lisp](../code/api/packages.lisp#L195)、
@@ -749,6 +749,11 @@ find-platform-provider
 - 主题：[faces.lisp](../code/theme/faces.lisp)、[theme.md](theme.md)。
 - 解析：[markdown-nodes.lisp](../../eikonal.markdown/markdown-nodes.lisp)、
   [message-node.lisp](../code/chat/message-node.lisp)。
-- 文件：[file-io.lisp](../code/base/file-io.lisp)。
+- 文件：[file-io.lisp](../code/base/file-io.lisp)、
+  [file-io-page.lisp](../code/base/file-io-page.lisp)、
+  [file-io-scan.lisp](../code/base/file-io-scan.lisp)、
+  [file-io-foreign.lisp](../code/base/file-io-foreign.lisp)、
+  [file-io-read.lisp](../code/base/file-io-read.lisp)、
+  [file-io-write.lisp](../code/base/file-io-write.lisp)。
 - 包与生命周期：[registry.lisp](../code/package/registry.lisp)、
   [package-system.md](package-system.md)。
