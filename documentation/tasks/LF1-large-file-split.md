@@ -291,7 +291,7 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 | Phase 2 document-surface | 阻塞 | — | `document-surface.lisp` 仍有活跃 WIP，按原则 7 不动 |
 | Phase 3 help/gui/chat | 部分 | `99a03e4`、`37e6be0` | 模型层 chat 与 `help.lisp` 已拆；`gui.lisp` / GUI chat 仍等 Phase 2 |
 | Phase 4 file-io/windows | 完成 | `49679b7`、`041be81` | file-io 6 个文件、windows 6 个文件；两个 target 都做完 |
-| Phase 5 ratchet | 部分 | `23d9f97` | `tools/check-file-size.py` + 29 条 allowlist + `make size`；门禁接线等 WIP 落地 |
+| Phase 5 ratchet | 部分 | `23d9f97`、`1c52229`、`2274b8b` | allowlist 已降到 12 条；`release-check` 已接 `size`，日常 `check` 等 WIP |
 
 **执行顺序调整（2026-11-02）**：Phase 2 与 Phase 3 的 GUI 目标文件都有别的窗口的
 未提交 WIP，按 §2 原则 7 不能动；先做了与 GUI WIP 不相交的：Phase 4 的 file-io
@@ -816,3 +816,13 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-dired` 38/0。
 - 同一 commit 删掉 allowlist 的 `dired.lisp 514 42` 条目；allowlist 现在 12 条，
   `make size` 绿。
+
+### 13.27 Phase 5：size 接进 release-check（2026-11-02）
+
+- `Makefile` 的 `release-check` 现在先跑 `size`（`make -n release-check` 的第一条
+  就是 `python3 tools/check-file-size.py`）。
+- 日常 `check` / `dev/check-all.sh` 暂时不接：当前 GUI/document WIP 仍在增长，
+  接进去会让半成品卡在 ratchet 上；等 Phase 2/3 落地后再加。
+- 同时把 `documentation/extension-protocol.md` 工作树里被带出来的
+  `mode.lisp#L641-L652` 旧链接恢复成 HEAD 里的 `mode-document.lisp#L71-L83`，
+  避免另一个窗口提交时把已修好的链接改回去。
