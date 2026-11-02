@@ -15,6 +15,12 @@
   ;; 先会话模型，再落盘与看门狗：后两者都直接用 CHAT.LISP 里的会话、消息与计时。
   :components ((:file "packages")
                (:file "chat")
+               (:file "message")
+               (:file "session")
+               (:file "session-registry")
+               (:file "backend")
+               (:file "editor-bridge")
+               (:file "turn")
                ;; 转录外观数据（主题设置、界面读取）：不依赖消息，排在投影之前。
                (:file "presentation")
                ;; 输入框历史（按上下键翻）建立在会话消息之上，所以排在 CHAT 之后。

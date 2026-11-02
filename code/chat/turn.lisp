@@ -1,0 +1,269 @@
+;;; 一次回合：开始/收尾/中止/发送/打断，以及模型向人提问的钩子。
+;;; 会话与后端见 SESSION.LISP / BACKEND.LISP。
+(cl:in-package #:eikonal.chat)
+
+;;; ---------------------------------------------------------------------------
+;;; 一次回合
+;;; ---------------------------------------------------------------------------
+
+(defun chat-seconds-since (started-at)
+  "从 STARTED-AT（GET-INTERNAL-REAL-TIME 的读数）到现在的秒数，浮点。"
+  (/ (float (- (get-internal-real-time) started-at) 1.0d0)
+     internal-time-units-per-second))
+
+(defun chat-session-turn-elapsed (session)
+  "这一回合用了多少秒：**正在跑**就是「到现在」，**跑完**就是那一回合的总秒数。
+
+一次都没跑过给 NIL（面板那行状态据此什么都不画）。"
+  (if (eq (chat-session-state session) :running)
+      (let ((started (chat-session-turn-started-at session)))
+        (and started (chat-seconds-since started)))
+      (chat-session-turn-duration session)))
+
+(defvar *chat-turn-state-lock* (bt:make-lock "eikonal chat turn state")
+  "护 CHAT-BEGIN-TURN 的「检查 :RUNNING → 置 :RUNNING」。
+
+会话可以被多个窗口显示（各自一条命令线程），两条发送同时到的时候，先检查后置位的
+写法两边都会通过，同一个 agent 上就跑起两个回合。锁只包这一段，不包网络与落盘。")
+
+(defun chat-begin-turn (session prompt)
+  "开一个回合：把 PROMPT 记成用户那条、状态转 :RUNNING，返回后端要处理的 PROMPT。
+
+空白输入不算一个回合，返回 NIL。**会话正在跑一个回合时也返回 NIL**（界面据此提示、
+把输入框里的字留住）：一个会话同时跑两个回合，两个 worker 会操作同一个后端 agent 与
+同一份消息表，答案会重复、丢失或乱序，而 :IDLE 还会被先回来的那个提前置回。
+**与 CHAT-FINISH-TURN 分开**是为了让界面能把用户那条立刻画出来、把真正阻塞的调用
+（后端、网络）丢到别的线程去（见 GUI 层的 SEND-CHAT-MESSAGE）。
+
+开回合时把时钟立起来，并清掉上一个回合的秒数与用量：面板底下那行状态于是从「这一回合
+跑了多久」重新开始，不会把上一个回合的数字当成这一次的。"
+  (let ((prompt (string-trim '(#\Space #\Tab #\Newline #\Return) prompt)))
+    (when (plusp (length prompt))
+      (bt:with-lock-held (*chat-turn-state-lock*)
+        (when (eq (chat-session-state session) :running)
+          (return-from chat-begin-turn nil))
+        ;; 这次追加会触发一次节流保存；紧接着还要为 :RUNNING 状态存一次。挡掉前者，整趟只写
+        ;; 一次盘（见 *CHAT-STORE-HOLD-SAVES*；一次回车别把整份会话写两遍）。
+        (let ((*chat-store-hold-saves* t))
+          (chat-append-message session :user prompt)
+          (setf (chat-session-state session) :running
+                (chat-session-turn-serial session) (1+ (chat-session-turn-serial session))
+                (chat-session-turn-started-at session) (get-internal-real-time)
+                (chat-session-turn-duration session) nil
+                (chat-session-turn-usage session) nil
+                (chat-session-turn-steps session) nil
+                (chat-session-turn-ended-at session) nil
+                (chat-session-turn-context session) nil
+                ;; 新回合从头开始：上一个回合若被打断过，那个记号不能跟过来；上一条实时思考
+                ;; 残留（上回合异常收尾）也不该跟过来。
+                (chat-session-interrupt-requested-p session) nil)
+          (chat-session-clear-live-reasoning session)
+          (chat-session-clear-live-answer session)
+          ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
+          (chat-session-note-awaiting-user session nil)))
+      ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
+      ;; 「还有一个回合在跑」，下次启动据此补那条「被打断」的说明。
+      ;;
+      ;; **落盘失败不能把会话留在 :RUNNING**：那时回合线程还没起，GUI 的 handler-case
+      ;; 只包住 MAKE-PROCESS，不会走 CHAT-ABORT-TURN；之后每次发送都会被「上一回合还在跑」
+      ;; 拒掉，只能重启。这里降级为警告：聊天照常开始，只是这次没写成盘。
+      (handler-case (chat-store-save)
+        (error (condition)
+          (warn "会话状态没能落盘（聊天继续）：~a" condition)))
+      prompt)))
+
+(defun chat-attach-context (session prompt context &optional label)
+  "拼出这一回合**真正发给后端**的文本：CONTEXT（当前页面的正文）摆在 PROMPT 之前。
+
+CONTEXT 为 NIL、全是空白、或与**上一次附过的**一模一样时，原样返回 PROMPT —— 同一段
+正文不重复堆进会话历史，用户也没改它。附上之后把它记在会话上（CHAT-SESSION-LAST-
+CONTEXT）。LABEL 是这段正文的名字，只用来写开头那句话。
+
+**是否该附、附谁的，不在这里判断**：调用方（GUI 的 CURRENT-PAGE-CONTEXT）按「只有当前
+页面、且只有还没落盘的缓冲区」算好 CONTEXT 再传进来，这里只管拼。"
+  (cond ((null context) prompt)
+        ((zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) context))) prompt)
+        ((equal context (chat-session-last-context session)) prompt)
+        (t
+         (setf (chat-session-last-context session) context)
+         (format nil "~a~2%~a~2%~a"
+                 (if label
+                     (format nil "（这是我当前打开的 ~a 的全部内容）" label)
+                     "（这是我当前打开的内容）")
+                 context
+                 prompt))))
+
+(defun chat-finish-turn (session prompt &key context label on-message)
+  "把 BEGIN-TURN 开下的那个回合跑完：交给后端，把答复追加上去，返回那些答复。
+
+CONTEXT 与 LABEL 交给 CHAT-ATTACH-CONTEXT 拼进发给后端的文本；**不改变**用户那条消息
+（记下的仍是 PROMPT 原文，聊天面板上显示的也是它）。
+
+ON-MESSAGE 直接转给后端（见 CHAT-BACKEND-SEND）：它能边跑边交出来的那些消息，**这里先记进
+SESSION 再交给 ON-MESSAGE** —— 于是界面那侧的回调只负责「重画」，不用自己记，也不会漏；
+后端返回的则是**没能当场交出去的那些**（它自己不会再交一遍），两边合起来每条恰好一次。
+
+返回的只有**后端给的**消息（不含用户那条）。后端报错就把它变成一条 `:error` 的助手
+消息记下来并返回它 —— 一次失败的回合不该让整个聊天停摆，用户还能接着问。拼正文这一步
+也在这个 `handler-case` 里面：它在 `unwind-protect` 之外时，一旦拼正文出错，状态复位
+就不会执行，会话会永远卡在 :RUNNING（面板最下面那行一直写着「思考中……」）。
+
+**附过的正文要等后端答了才算数**：`CHAT-ATTACH-CONTEXT` 会在拼的时候记下「最近附过的
+那一份」，这一回合若失败（没凭据、网络断），记号要退回去 —— 否则下一次再问同一段没变过
+的未保存正文时它就不再附上，模型只能照盘上那份旧内容答。
+
+回合期间另有一条**可选的**停滞看门狗（见 WATCHDOG.LISP）：它拿「后端交出来的消息条数 +
+这一回合收到的实时分片数」当进度（见 CHAT-SESSION-ACTIVITY），连着
+`*CHAT-TURN-STALL-SECONDS*` 秒不动就写一条说明、并 dump 跑这一回合的线程栈。默认值是
+NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stream idle 超时，卡住的工具
+交给工具自己的 timeoutMs）；只有调试 CLIM 死锁时才把它设成正数。"
+  (let* ((previous-context (chat-session-last-context session))
+         ;; 这一回合后端产出了多少条消息：看门狗的进度就是它。
+         (progress 0)
+         ;; 记 + 转：见上面 ON-MESSAGE 那段。回调抛错不该把回合带崩（界面重画失败而已），
+         ;; 所以它只包在 ignore-errors 里 —— 消息已经记下了。
+         (publish (and on-message
+                       (lambda (message)
+                         (chat-append session message)
+                         (ignore-errors (funcall on-message message)))))
+         ;; 交给**后端**的那个回调：先记进度、再走 PUBLISH。看门狗自己写的那条说明**不走
+         ;; 这一层** —— 它不算进度新消息，否则同一次停滞会被它自己清掉标记、反复 dump。
+         (deliver (and publish
+                       (lambda (message)
+                         (incf progress)
+                         (funcall publish message))))
+         (watchdog (chat-watchdog-start
+                    session (lambda ()
+                              (+ progress (chat-session-activity session)))
+                    publish
+                    *chat-turn-stall-seconds*
+                    ;; 界面这侧收尾了、后端那边却还留着没写 turn/end 的回合时，让看门狗继续
+                    ;; 盯着：那种时刻最需要栈（见 CHAT-BACKEND-TURN-OPEN-P 与 WATCHDOG.LISP）。
+                    :turn-open-p
+                    (lambda ()
+                      (chat-backend-turn-open-p (chat-session-backend session)
+                                                session))
+                    ;; 模型正停在面板上等用户回答（问人工具）时把停滞计时往后推：等人是有界
+                    ;; 的等待，不是卡住（见 CHAT-SESSION-AWAITING-USER-P 与 WATCHDOG.LISP）。
+                    :waiting-p
+                    (lambda ()
+                      (chat-session-awaiting-user-p session)))))
+    (unwind-protect
+         (handler-case
+             (let* ((outgoing (chat-attach-context session prompt context label))
+                    (replies
+                      (let ((result (chat-backend-send (chat-session-backend session)
+                                                       session outgoing
+                                                       :on-message deliver)))
+                        (cond ((null result) '())
+                              ((listp result) result)
+                              (t (list result))))))
+               (dolist (message replies)
+                 (chat-append session message))
+               replies)
+           (error (condition)
+             (setf (chat-session-last-context session) previous-context)
+             (let ((message (make-chat-message :assistant (princ-to-string condition)
+                                               :kind :error :error-p t)))
+               (chat-append session message)
+               (list message))))
+      ;; 收尾：先让看门狗退出（它可能正拿着 SESSION 在写说明，得等它把手放下），再把这一
+      ;; 回合的秒数记下来（面板底下那行状态跑完就显示它），状态回 :IDLE。用量不在这儿算
+      ;; —— 它由后端在 CHAT-BACKEND-SEND 里报（见会话槽的注释）。最后落一次盘：期间
+      ;; CHAT-STORE-NOTE-CHANGE 可能一直只在标脏，这一次把它落定。
+      (chat-watchdog-stop watchdog)
+      (let ((started (chat-session-turn-started-at session)))
+        (when started
+          (setf (chat-session-turn-duration session) (chat-seconds-since started)
+                ;; 后端（dsh）已经从 turn/end 事件算过结束时间就别覆盖；通用后端才用现在。
+                (chat-session-turn-ended-at session)
+                (or (chat-session-turn-ended-at session) (get-universal-time)))))
+      (setf (chat-session-state session) :idle)
+      ;; 回合收尾时实时框一并收掉（正常情况下后端在最后一步落成消息时就清了；这里兜底，
+      ;; 免得被打断 / 出错时那个框一直挂在面板最下面）。
+      (chat-session-clear-live-reasoning session)
+      (chat-session-clear-live-answer session)
+      ;; 「正等用户回答」的记号同理：正常由问人那一层在答完时放下（见 QUESTIONS.LISP），
+      ;; 这里兜底，免得异常收尾把记号留给下一个回合、让看门狗一直不报停滞。
+      (chat-session-note-awaiting-user session nil)
+      (chat-store-save))))
+
+(defun chat-abort-turn (session condition)
+  "把 SESSION 从「回合跑着」复位到空闲，并落一条出错说明。
+
+用在**回合线程根本没起来**的时候（图形层 MAKE-PROCESS 抛错）：CHAT-BEGIN-TURN 已经把
+用户那条记下、状态置成 :RUNNING 并落了盘，如果不复位，之后每次发送都会被
+「上一回合还在跑」拒掉，重启后又只剩一条「上次被打断」。复位与写说明在一次调用里，
+调用方不必知道会话槽。"
+  (when (eq (chat-session-state session) :running)
+    (chat-append-message session :assistant
+                         (format nil "这一回合没能开始：~a" condition)
+                         :kind :error :error-p t)
+    (let ((started (chat-session-turn-started-at session)))
+      (when started
+        (setf (chat-session-turn-duration session) (chat-seconds-since started)
+              (chat-session-turn-ended-at session) (get-universal-time))))
+    (setf (chat-session-state session) :idle)
+    (chat-session-clear-live-reasoning session)
+    (chat-session-clear-live-answer session)
+    (chat-session-note-awaiting-user session nil)
+    (chat-store-save))
+  session)
+
+(defun chat-send (session prompt &key context label on-message)
+  "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。
+
+界面要用异步的版本，见 GUI 层的 SEND-CHAT-MESSAGE；这个是它的同步内核，也是审计直接
+调的那一个。CONTEXT / LABEL / ON-MESSAGE 见 CHAT-FINISH-TURN。"
+  (let ((prompt (chat-begin-turn session prompt)))
+    (if prompt
+        (chat-finish-turn session prompt :context context :label label
+                                          :on-message on-message)
+        '())))
+
+(defun chat-interrupt-turn (session)
+  "请后端打断 SESSION 当前那个回合，返回「请求是否送出去了」。
+
+只有会话正跑着一个回合（状态 :RUNNING）才打扰后端；否则返回 NIL。后端接了（返回真）
+就把会话上那个「已请求打断」的记号立起来，界面那行状态随之写成「打断中……」（见 GUI 的
+CHAT-STATUS-TEXT）；记号到下一个回合开始时清掉（见 CHAT-BEGIN-TURN）。
+
+**它是异步的**：请求送出去时回合可能还在跑（多半正卡在模型请求里），回合真正收尾由
+CHAT-FINISH-TURN 那条路走；后端收尾时决定要不要落一条打断说明（见 DSH 后端）。"
+  (when (and session (eq (chat-session-state session) :running))
+    (let ((requested (chat-backend-interrupt (chat-session-backend session) session)))
+      (when requested
+        (setf (chat-session-interrupt-requested-p session) t))
+      requested)))
+
+;;; ---------------------------------------------------------------------------
+;;; 模型向人提问（界面从哪儿拿答案）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 有的后端能让模型**停下回合问人一句**（dsh 的 `ask_user_question`：一个问题带几个
+;;; 选项，multi-select 也可以，还能让用户自己写一段）。那一问的界面属于界面层，中立层
+;;; 只放**一个钩子**：一个函数，吃一份「问题请求」和一个会话，交出「回答」。
+;;;
+;;;   * 钩子是 NIL = **没有界面**。后端必须**立刻**把这一问拒掉（模型拿到一个工具错误、
+;;;     自己接着走），绝不能在那儿干等 —— dsh 的 answerer waterfall 本来就是 fail
+;;;     closed，而 eikonal 第一次真跑 standard 档时正是没人接，工具调用永不返回，回合
+;;;     卡死、面板一直等（实测）。
+;;;   * 界面那侧的函数在命令线程上等人按键，所以它可能跑很久；调用它的是**回合那个**
+;;;     线程（见 GUI 的 QUESTIONS.LISP：它把问题交给 frame 线程去问）。
+;;;
+;;; 请求与回答的形状跟 dsh 的 user-questions 约定一致（照抄它的文档字符串，省得两边漂）：
+;;;
+;;;   请求  (:questions #(QUESTION …) [:agent AGENT] [:signal SIGNAL])
+;;;   问题  (:id "…" :question "…" [:detail "…"] [:header "…"]
+;;;          [:options #((:label "…" [:description "…"]))] [:multi-select T] [:intent …])
+;;;   回答  (:answers #((:id "…" :selected #("label" …) [:custom "…"])))
+;;; ---------------------------------------------------------------------------
+
+(defvar *user-question-answerer* nil
+  "模型向人提问时界面从哪儿拿答案：一个 (REQUEST SESSION &KEY ABORT-P) → 回答 plist 的函数。
+
+NIL 表示这个宿主没有界面，后端要**立刻拒绝**那一问（见本节开头）。SESSION 可能为 NIL
+（后端认不出这一问属于哪条会话时）：界面自己决定回落到哪扇窗口。ABORT-P 是后端给的一个
+谓词（可能为 NIL）：为真表示这一问已经被中止（回合被取消之类），界面不必再等了 —— 界面
+不认识「中止」是什么东西，只管问一句，这样界面不必知道后端的任何类型。")
+
