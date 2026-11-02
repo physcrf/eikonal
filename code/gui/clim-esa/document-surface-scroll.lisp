@@ -1,0 +1,70 @@
+;;; 滚动上限、定位与跟随光标。
+;;; 光标见 DOCUMENT-SURFACE-CARET.LISP。
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 滚动
+;;; ---------------------------------------------------------------------------
+
+(defun document-surface-scroll-limit (pane)
+  (let* ((layout (document-surface-layout pane))
+         (content-height (and layout
+                              (document-surface-content-height-for layout)))
+         (pane-height (or (ignore-errors
+                            (round (eikonal.clim:bounding-rectangle-height
+                                    pane)))
+                          0)))
+    (max 0 (- (or content-height 0) pane-height))))
+
+(defun document-surface-scroll-to (pane position)
+  "把内容滚到绝对像素 POSITION，并重画；返回值是夹紧后的滚动量。"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session))))
+    (when state
+      (let ((new (max 0 (min (document-surface-scroll-limit pane) position))))
+        (setf (base:view-state-scroll state) new)
+        (document-surface-refresh pane)
+        ;; 重画会按当时的窗格高度再夹一次；返回真正生效的值，而不是夹之前的猜测。
+        (base:view-state-scroll state)))))
+
+(defun document-surface-scroll (pane delta)
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session))))
+    (when state
+      (document-surface-scroll-to
+       pane (+ (base:view-state-scroll state) delta)))))
+
+(defun document-surface-ensure-caret-visible (pane)
+  "光标跑出可视区时滚动到它；返回新的滚动量。"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session)))
+         (layout (document-surface-layout pane)))
+    (when (and state layout)
+      (let* ((caret (document-surface-caret pane))
+             (index (eikonal.document:document-position-index caret))
+             (offset (eikonal.document:document-position-offset caret))
+             (pane-height (or (ignore-errors
+                                (round (eikonal.clim:bounding-rectangle-height
+                                        pane)))
+                              0))
+             (scroll (base:view-state-scroll state))
+             (draw-y (- +document-surface-inset+ scroll)))
+        (multiple-value-bind (x y ascent descent)
+            (document-surface-caret-pixels pane layout index offset)
+          (declare (ignore x descent))
+          (when (and y (plusp pane-height))
+            (let ((top (+ y draw-y))
+                  (bottom (+ y draw-y ascent)))
+              (cond ((< top +document-surface-inset+)
+                     (setf (base:view-state-scroll state)
+                           (max 0 (- scroll
+                                     (- +document-surface-inset+ top)))))
+                    ((> bottom (- pane-height +document-surface-inset+))
+                     (setf (base:view-state-scroll state)
+                           (min (document-surface-scroll-limit pane)
+                                (+ scroll
+                                   (- bottom
+                                      (- pane-height
+                                         +document-surface-inset+))))))))))
+        (base:view-state-scroll state)))))
+

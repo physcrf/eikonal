@@ -35,6 +35,14 @@
                ;; DOCUMENT-SESSION（见 document-surface.lisp）。要早于 THEME：
                ;; 主题切换要丢掉 surface 的版面缓存。
                (:file "document-surface")
+               (:file "document-surface-layout")
+               (:file "document-surface-caret")
+               (:file "document-surface-scroll")
+               (:file "document-surface-paint")
+               (:file "document-surface-hit-test")
+               (:file "document-surface-commands")
+               (:file "document-surface-motion")
+               (:file "document-surface-pointer")
                ;; 主题 → 窗格的胶水：换底色、丢旧布局、重画。要早于 GUI.LISP，
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")

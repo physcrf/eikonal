@@ -1,0 +1,319 @@
+;;; 扁平位置、行/词/段移动与选区命令。
+;;; 光标像素见 DOCUMENT-SURFACE-HIT-TEST.LISP。
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 逐行/逐词/逐段的移动（只读 surface 与聊天面板共用）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 移动按 document 的**纯文本**算：LINE-BREAK 节点的纯文本就是换行符，所以行/词/段的
+;;; 判定与 Emacs 一致，也不用为每种节点树写一套。位置 <-> 扁平偏移是 O(节点数) 的一次
+;;; 扫描，只在按键时发生。
+
+(defun document-surface-flat-position (document position)
+  "POSITION（节点下标 + 偏移）在整篇纯文本里的字符偏移。"
+  (loop for index below (eikonal.document:document-position-index position)
+        sum (length (eikonal.document:node-plain-text
+                     (eikonal.document:document-node-at document index)))
+          into offset
+        finally (return (+ offset (eikonal.document:document-position-offset position)))))
+
+(defun document-surface-position-from-flat (document offset)
+  "字符偏移 OFFSET 对应的 document 位置（越界给末尾）。
+
+整篇末尾落成**最后一个文本节点的末尾**，不是 `DOCUMENT-END-POSITION`
+（`(node-count . 0)`）：后者过 `DOCUMENT-SURFACE-CARET` 的夹取会折回 `(0 . 0)`，
+单节点文档（文本输入）的 C-e 就跑回行首了。"
+  (let* ((count (eikonal.document:document-node-count document))
+         (flat offset)
+         (index 0)
+         (result nil))
+    (loop while (< index count)
+          do (let* ((node (eikonal.document:document-node-at document index))
+                    (length (length (eikonal.document:node-plain-text node))))
+               (if (< flat length)
+                   (progn (setf result (eikonal.document:make-document-position
+                                        index flat)
+                                index count))
+                   (progn (decf flat length)
+                          (incf index)))))
+    (or result
+        (let ((last (and (plusp count)
+                         (eikonal.document:document-node-at document (1- count)))))
+          (if (and last (eq (eikonal.document:node-kind last) :text))
+              (eikonal.document:make-document-position
+               (1- count) (length (eikonal.document:node-text last)))
+              (eikonal.document:document-end-position document))))))
+
+(defun %document-surface-word-char-p (character)
+  (and character (or (alphanumericp character) (char= character #\_))))
+
+(defun document-surface-line-start-offset (text offset)
+  "行首：上一换行之后。"
+  (let ((newline (position #\Newline text :end (min offset (length text)) :from-end t)))
+    (if newline (1+ newline) 0)))
+
+(defun document-surface-line-end-offset (text offset)
+  "行尾：下一换行之前。"
+  (or (position #\Newline text :start (min offset (length text)))
+      (length text)))
+
+(defun document-surface-word-offset (text offset direction)
+  "按词移动的字符偏移（DIRECTION 是 :FORWARD / :BACKWARD）。"
+  (let ((length (length text)))
+    (ecase direction
+      (:forward
+       (let ((index (min offset length)))
+         ;; 在词里先走到词尾；不在词里先跳过非词字符。
+         (when (and (< index length) (%document-surface-word-char-p (char text index)))
+           (loop while (and (< index length)
+                            (%document-surface-word-char-p (char text index)))
+                 do (incf index))
+           (return-from document-surface-word-offset index))
+         (loop while (and (< index length)
+                          (not (%document-surface-word-char-p (char text index))))
+               do (incf index))
+         (loop while (and (< index length)
+                          (%document-surface-word-char-p (char text index)))
+               do (incf index))
+         index))
+      (:backward
+       (let ((index (min offset length)))
+         (when (and (plusp index)
+                    (not (%document-surface-word-char-p (char text (1- index)))))
+           (loop while (and (plusp index)
+                            (not (%document-surface-word-char-p (char text (1- index)))))
+                 do (decf index)))
+         (loop while (and (plusp index)
+                          (%document-surface-word-char-p (char text (1- index))))
+               do (decf index))
+         index)))))
+
+(defun document-surface-paragraph-offset (text offset direction)
+  "按段移动的字符偏移：段 = 空行隔开；DIRECTION 是 :FORWARD / :BACKWARD。"
+  (ecase direction
+    (:forward
+     (let ((blank (search (format nil "~%~%") text :start2 (min offset (length text)))))
+       (if blank (+ blank 2) (length text))))
+    (:backward
+     ;; 段首 = 0 与每个空行之后。取严格在当前偏移之前的那一个 —— 站在段首再按 C-上
+     ;; 要回到**上一段**的段首，而不是原地不动。
+     (let ((starts (list 0))
+           (cursor 0)
+           (separator (format nil "~%~%")))
+       (loop for position = (search separator text :start2 cursor)
+             while position
+             do (push (+ position 2) starts)
+                (setf cursor (+ position 2)))
+       (or (loop for start in starts
+                 when (< start (min offset (length text)))
+                   maximize start)
+           0)))))
+
+(defun document-surface-apply-motion (pane position)
+  "把 PANE 的光标移到 POSITION（有 mark 时扩展选区），返回新位置。"
+  (document-surface-set-caret pane position)
+  (document-surface-ensure-caret-visible pane)
+  (document-surface-refresh pane)
+  position)
+
+(defun document-surface-motion-context (pane)
+  "移动要用的 (values document text 扁平偏移)；缺东西给 NIL。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (caret (and session (document-surface-caret pane))))
+    (when (and document caret)
+      (values document
+              (eikonal.document:document-plain-text document)
+              (document-surface-flat-position document caret)))))
+
+(defun document-surface-line-edge (pane edge)
+  "C-a / C-e：行首（:START）/ 行尾（:END）。"
+  (multiple-value-bind (document text offset) (document-surface-motion-context pane)
+    (when document
+      (document-surface-apply-motion
+       pane (document-surface-position-from-flat
+             document
+             (if (eq edge :start)
+                 (document-surface-line-start-offset text offset)
+                 (document-surface-line-end-offset text offset)))))))
+
+(defun document-surface-move-by-word (pane direction)
+  "C-左 / C-右：按词移动。"
+  (multiple-value-bind (document text offset) (document-surface-motion-context pane)
+    (when document
+      (document-surface-apply-motion
+       pane (document-surface-position-from-flat
+             document (document-surface-word-offset text offset direction))))))
+
+(defun document-surface-move-by-paragraph (pane direction)
+  "C-上 / C-下：按段移动。"
+  (multiple-value-bind (document text offset) (document-surface-motion-context pane)
+    (when document
+      (document-surface-apply-motion
+       pane (document-surface-position-from-flat
+             document (document-surface-paragraph-offset text offset direction))))))
+
+(defun document-surface-select-all (pane)
+  "把整篇 document 选上：mark 在开头，caret 在末尾；返回选区。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session))))
+    (when document
+      (base:ensure-document-operation session :select)
+      (let ((start (eikonal.document:make-document-position 0 0))
+            (end (eikonal.document:document-end-position document)))
+        (setf (document-surface-mark pane) start)
+        (document-surface-set-caret pane end)
+        (document-surface-selection pane)))))
+
+(defun document-surface-node-range (pane)
+  "光标所在**节点**的范围（没有 document/光标时 NIL）。
+
+surface 上一条消息是一个 block 节点；聊天面板因此可以「复制这一条消息」 —— 旧窗格
+的 C-c C-w 在无选区时复制当前行，surface 的对应物就是这么一条。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (caret (and session (document-surface-caret pane))))
+    (when (and document caret)
+      (let* ((count (eikonal.document:document-node-count document))
+             (index (min (eikonal.document:document-position-index caret)
+                         (max 0 (1- count))))
+             (node (and (plusp count)
+                        (eikonal.document:document-node-at document index))))
+        (when node
+          (eikonal.document:make-document-range
+           (eikonal.document:make-document-position index 0)
+           (eikonal.document:make-document-position
+            index (length (or (eikonal.document:node-plain-text node) "")))))))))
+
+(defgeneric document-surface-unit-range (pane)
+  (:documentation
+   "复制「当前单位」的范围：默认是光标所在节点。
+
+聊天 surface 特化它 —— 摊平投影里一个字符算一个节点，但用户要的「一条」是一条消息。")
+  (:method ((pane document-surface-pane))
+    (document-surface-node-range pane)))
+
+(defun document-surface-copy-selection-or-node (pane)
+  "有选区复制选区；没有就复制光标所在的节点（聊天里是整条消息）。"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session))))
+    (when session
+      (let ((range (and state (base:view-state-selection state))))
+        (when (or (null range) (eikonal.document:range-empty-p range))
+          (setf range (document-surface-unit-range pane))
+          (when range
+            (document-surface-set-selection pane range)))
+        (when range
+          (document-surface-copy pane))))))
+
+(define-internal-command (com-document-surface-select-all
+                          :name "Select the whole document"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (if (and pane (document-surface-select-all pane))
+        (progn
+          (document-surface-refresh pane)
+          (mini:display-message "已全选"))
+        (mini:display-message "没有 document"))))
+
+(define-internal-command (com-document-surface-copy-selection-or-node
+                          :name "Copy selection or the node at point"
+                          :command-table document-surface-table)
+    ()
+  (let* ((pane (document-surface-current-pane))
+         (fragment (and pane (document-surface-copy-selection-or-node pane))))
+    (if fragment
+        (mini:display-message "已复制 ~d 个字符到 kill ring"
+                              (length (eikonal.document:document-fragment-plain-text
+                                       fragment)))
+        (mini:display-message "没有可选的内容"))))
+
+(define-internal-command (com-document-surface-copy
+                          :name "Copy document selection"
+                          :command-table document-surface-table)
+    ()
+  (let* ((pane (document-surface-current-pane))
+         (fragment (and pane (document-surface-copy pane))))
+    (if fragment
+        (mini:display-message "已复制 ~d 个字符到 kill ring"
+                              (length (eikonal.document:document-fragment-plain-text
+                                       fragment)))
+        (mini:display-message "没有选区"))))
+
+(bind-key 'document-surface-table '(:escape) 'com-document-surface-quit)
+(bind-key 'document-surface-table '(#\n) 'com-document-surface-scroll-down)
+(bind-key 'document-surface-table '(#\p) 'com-document-surface-scroll-up)
+(bind-key 'document-surface-table '(:next) 'com-document-surface-page-down)
+(bind-key 'document-surface-table '(:prior) 'com-document-surface-page-up)
+(bind-key 'document-surface-table '(#\v :control) 'com-document-surface-page-down)
+(bind-key 'document-surface-table '(#\v :meta) 'com-document-surface-page-up)
+(bind-key 'document-surface-table '(#\Space) 'com-document-surface-page-down)
+(bind-key 'document-surface-table '(#\Backspace) 'com-document-surface-page-up)
+(bind-key 'document-surface-table '(:home) 'com-document-surface-scroll-top)
+(bind-key 'document-surface-table '(:end) 'com-document-surface-scroll-bottom)
+(bind-key 'document-surface-table '(:up) 'com-document-surface-up)
+(bind-key 'document-surface-table '(:down) 'com-document-surface-down)
+(bind-key 'document-surface-table '(:left) 'com-document-surface-left)
+(bind-key 'document-surface-table '(:right) 'com-document-surface-right)
+(define-internal-command (com-document-surface-line-start
+                          :name "Move to line start"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-line-edge pane :start))))
+
+(define-internal-command (com-document-surface-line-end
+                          :name "Move to line end"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-line-edge pane :end))))
+
+(define-internal-command (com-document-surface-forward-word
+                          :name "Move forward by word"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-move-by-word pane :forward))))
+
+(define-internal-command (com-document-surface-backward-word
+                          :name "Move backward by word"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-move-by-word pane :backward))))
+
+(define-internal-command (com-document-surface-forward-paragraph
+                          :name "Move forward by paragraph"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-move-by-paragraph pane :forward))))
+
+(define-internal-command (com-document-surface-backward-paragraph
+                          :name "Move backward by paragraph"
+                          :command-table document-surface-table)
+    ()
+  (let ((pane (document-surface-current-pane)))
+    (when pane (document-surface-move-by-paragraph pane :backward))))
+
+(bind-key 'document-surface-table '(#\a :control) 'com-document-surface-line-start)
+(bind-key 'document-surface-table '(#\e :control) 'com-document-surface-line-end)
+(bind-key 'document-surface-table '(:left :control) 'com-document-surface-backward-word)
+(bind-key 'document-surface-table '(:right :control) 'com-document-surface-forward-word)
+(bind-key 'document-surface-table '(:up :control) 'com-document-surface-backward-paragraph)
+(bind-key 'document-surface-table '(:down :control) 'com-document-surface-forward-paragraph)
+
+(bind-key 'document-surface-table '(#\Space :control)
+          'com-document-surface-set-mark)
+(bind-key 'document-surface-table '(#\w :meta) 'com-document-surface-copy)
+;; 与编辑区的 C-x h / C-c C-w 对齐：全选，以及「有选区复制选区、没有就复制当前节点」。
+(bind-key 'document-surface-table '((#\x :control) (#\h :control))
+          'com-document-surface-select-all)
+(bind-key 'document-surface-table '((#\c :control) (#\w :control))
+          'com-document-surface-copy-selection-or-node)
+(bind-key 'document-surface-table '(#\g :control)
+          'com-document-surface-clear-mark)
+

@@ -1,0 +1,191 @@
+;;; 光标与选区：pixel、normalize、set/copy。
+;;; 布局见 DOCUMENT-SURFACE-LAYOUT.LISP。
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 光标与选区
+;;; ---------------------------------------------------------------------------
+
+(defun document-surface-caret (pane)
+  "PANE 的光标，折成规范位置；空文档给 (0,0)。
+
+**INDEX == 节点数是合法位置**（文档末尾）：BUFFER-DOCUMENT-POSITION 把「行尾」折成
+下一个节点的下标，整篇末尾就是 `(count, 0)`。以前这里把下标夹到 `(1- count)`，于是
+`abc` 的光标从 `(1,0)` 变成 `(0,0)` —— 下一个字插到 a 前面，打字得到 `ba`；光标也
+一直画在最后一个字上（2026-10-31 实测）。这里负数/越界夹回范围内，文档末尾折成
+最后一个节点上能画出来的位置（见下面的 COND）。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (state (and session (base:session-view-state session))))
+    (when (and document state)
+      (let* ((count (eikonal.document:document-node-count document))
+             (caret (base:view-state-caret state))
+             (index (min (max 0 (eikonal.document:document-position-index caret))
+                         count))
+             (offset (max 0 (eikonal.document:document-position-offset caret))))
+        (cond
+          ((zerop count)
+           (eikonal.document:make-document-position 0 0))
+          ;; 文档末尾（下标 = 节点数）：末节点是文字就折成「那个文字节点的末尾」，
+          ;; 这样光标画在最后一个字**后面**，下一个字也接在后面（不是折回开头）。
+          ;; 末节点是换行/对象时保留 (count,0) —— 那正是「换行之后」的位置，
+          ;; 折回上一个节点会把新行打成上一行的结尾。
+          ((>= index count)
+           (let* ((last (1- count))
+                  (node (eikonal.document:document-node-at document last)))
+             (if (eq (eikonal.document:node-kind node) :text)
+                 (eikonal.document:make-document-position
+                  last (length (eikonal.document:node-text node)))
+                 (eikonal.document:make-document-position count 0))))
+          (t
+           (let ((node (eikonal.document:document-node-at document index)))
+             (if (eq (eikonal.document:node-kind node) :text)
+                 (eikonal.document:make-document-position
+                  index (min offset (length (eikonal.document:node-text node))))
+                 (eikonal.document:make-document-position index 0)))))))))
+
+(defun document-surface-caret-pixels (pane layout node-index offset)
+  "光标像素位置（typeset layout）。
+
+空文档没有行，LAYOUT-CARET 给 NIL；这里按窗格字体的 ascent/descent 造一个行高，
+否则空缓冲区里根本看不见光标（连点进去都不知道该往哪打字）。"
+  (if (or (null layout)
+          (zerop (length (eikonal.typesetting:layout-lines layout))))
+      (let ((style (ignore-errors (eikonal.clim:medium-text-style pane))))
+        (values +document-surface-inset+
+                0
+                (or (and style
+                         (ignore-errors
+                           (eikonal.clim:text-style-ascent style pane)))
+                    0)
+                (or (and style
+                         (ignore-errors
+                           (eikonal.clim:text-style-descent style pane)))
+                    0)))
+      (multiple-value-bind (x y ascent descent)
+          (eikonal.typesetting:layout-caret
+           layout (eikonal.document:make-document-position node-index offset))
+        (values (and x (+ x +document-surface-inset+)) y ascent descent))))
+
+(defun %document-surface-ordered-range (first second)
+  (if (eikonal.document:position<= first second)
+      (eikonal.document:make-document-range first second)
+      (eikonal.document:make-document-range second first)))
+
+(defun document-surface-selection (pane)
+  (let ((session (document-surface-session pane)))
+    (and session (base:view-state-selection (base:session-view-state session)))))
+
+(defun document-surface-set-selection (pane range)
+  "直接设置选区；调用方负责 range 合法。"
+  (let ((session (document-surface-session pane)))
+    (when session
+      (base:ensure-document-operation session :select)
+      (setf (base:view-state-selection (base:session-view-state session)) range)
+      range)))
+
+(defun %document-surface-sync-buffer-point (session position)
+  "document 是 buffer 时，把它的 cluffer point 挪到 POSITION 的纯文本偏移处。
+
+光标在 surface 上只有 view state；模式行的行号、`C-g` 的选区取消、isearch 审计读的
+`CURSOR-POSITION` 都还在 cluffer 的 point 上，两边不同步就会出现「搜索跳过去了但
+行号/光标没动」。"
+  (let ((document (and session (eikonal.base:session-document session))))
+    (when (typep document 'base:standard-buffer)
+      (let* ((flat (document-surface-flat-position document position))
+             (text (eikonal.document:document-plain-text document))
+             (line 0)
+             (column 0))
+        (loop for index below (min flat (length text))
+              do (if (char= (char text index) #\Newline)
+                     (progn (incf line) (setf column 0))
+                     (incf column)))
+        (ignore-errors
+          (eikonal.text.editing:move-cursor-to-line
+           (eikonal.text.editing:point document) line column))))))
+
+(defun document-surface-set-caret (pane position)
+  "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session))))
+    (when state
+      (setf (base:view-state-caret state) position)
+      (%document-surface-sync-buffer-point session position)
+      (let ((mark (document-surface-mark pane)))
+        (setf (base:view-state-selection state)
+              (and mark (%document-surface-ordered-range mark position)))))
+    position))
+
+(defun document-surface-set-mark (pane)
+  "把选区锚点放到当前光标；返回 mark。"
+  (let ((session (document-surface-session pane)))
+    (when session
+      (base:ensure-document-operation session :select)
+      (let ((mark (document-surface-caret pane)))
+        (setf (document-surface-mark pane) mark
+              (base:view-state-selection (base:session-view-state session)) nil)
+        mark))))
+
+(defun document-surface-clear-mark (pane)
+  (let ((session (document-surface-session pane)))
+    (setf (document-surface-mark pane) nil)
+    (when session
+      (setf (base:view-state-selection (base:session-view-state session)) nil))
+    pane))
+
+(defun document-surface-select-object (pane index)
+  "只选中 INDEX 处的节点（不进入对象编辑）。"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session)))
+         (start (eikonal.document:make-document-position index 0))
+         (end (eikonal.document:make-document-position (1+ index) 0)))
+    (when state
+      (base:ensure-document-operation session :select)
+      (setf (base:view-state-caret state) start
+            (base:view-state-selection state)
+            (eikonal.document:make-document-range start end)
+            (document-surface-mark pane) nil))
+    start))
+
+(defun %document-surface-normalize-position (document position)
+  "选区端点折成 fragment 合法的节点边界（行尾 = 下一节点 0）。"
+  (let ((index (eikonal.document:document-position-index position))
+        (offset (eikonal.document:document-position-offset position)))
+    (let ((node (and (< index (eikonal.document:document-node-count document))
+                     (eikonal.document:document-node-at document index))))
+      (cond
+        ((and node (eq (eikonal.document:node-kind node) :text))
+         (if (>= offset (length (eikonal.document:node-text node)))
+             (eikonal.document:make-document-position (1+ index) 0)
+             (eikonal.document:make-document-position index offset)))
+        ((and node (plusp offset))
+         (eikonal.document:make-document-position index 0))
+        (t position)))))
+
+(defun %document-surface-normalize-range (document range)
+  (let* ((start (%document-surface-normalize-position
+                 document (eikonal.document:document-range-start range)))
+         (end (%document-surface-normalize-position
+               document (eikonal.document:document-range-end range))))
+    (if (eikonal.document:position<= start end)
+        (eikonal.document:make-document-range start end)
+        (eikonal.document:make-document-range end start))))
+
+(defun document-surface-copy (pane)
+  "把当前选区复制成 document fragment 并放入 kill ring；没有选区给 NIL。
+
+只读 session 也能复制：`:COPY` 不是编辑操作，`ENSURE-DOCUMENT-OPERATION` 对它不看
+可编辑门。
+"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session)))
+         (range (and state (base:view-state-selection state))))
+    (when (and session range (not (eikonal.document:range-empty-p range)))
+      (base:ensure-document-operation session :copy)
+      (let* ((document (base:session-document session))
+             (fragment (eikonal.document:document-fragment
+                        document
+                        (%document-surface-normalize-range document range))))
+        (base:kill-ring-push fragment)
+        fragment))))
+
