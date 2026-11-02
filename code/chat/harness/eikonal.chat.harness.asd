@@ -55,4 +55,5 @@
                (:file "harness-tool-registration")
                (:file "harness-deployment")
                (:file "harness-live-poll")
+               (:file "harness-live-stream")
                (:file "harness")))
