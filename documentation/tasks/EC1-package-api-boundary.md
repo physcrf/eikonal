@@ -1,6 +1,6 @@
 # EC1：包 API 边界收口（`::` 清零 + 依赖收口 + API v12）
 
-> 状态：**planned / 待办**；2026-11-02。
+> 状态：**EC0–EC3 完成（2026-11-02）；EC4 未触发**。
 > 范围：`code/api/`、`code/package/manifest.lisp`、九个同级包的调用点与 `.asd`、
 > `dev/audits/`。
 > 依赖：无。**独占 API 版本号 12**（ED1/AM1 若需要新导出，并入这一版，不各自升）。
@@ -111,31 +111,31 @@ C 类的替代入口：
 
 ### EC0 审计先落（0.5 天）
 
-- [ ] `check-package-api-boundary.lisp`，带 `*allowed-legacy*` 白名单（37 处基线，只许减）。
+- [x] `check-package-api-boundary.lisp`，带 `*allowed-legacy*` 白名单（37 处基线，只许减）。
 - [ ] 注册进 `dev/check-all.sh`（`run_audit package-api-boundary ...`）与
       `dev/audits/README.md` 的索引行。
-- [ ] 先让审计红着列出 37 处，作为 EC1/EC2 的对表依据。
+- [x] 先让审计红着列出 37 处，作为 EC1/EC2 的对表依据。
 
 ### EC1 导出面（0.5 天）
 
-- [ ] `code/api/packages.lisp`：`eikonal.base` / `eikonal.editor.base` 的 `:import-from`
+- [x] `code/api/packages.lisp`：`eikonal.base` / `eikonal.editor.base` 的 `:import-from`
       补 B 类符号，并加进 `(:export ...)`。
-- [ ] 新增 `make-editor-frame`、`extended-command-history`。
-- [ ] `+runtime-api-version+` → 12。
+- [x] 新增 `make-editor-frame`、`extended-command-history`。
+- [x] `+runtime-api-version+` → 12。
 
 ### EC2 调用点迁移（1 天）
 
-- [ ] `eikonal.pdf/commands.lisp` 6 处 → api（`:136`、`:160`、`:161`、`:167`、`:267`、`:341`）。
-- [ ] eikon / smex / markdown / link / ebib 的 31 处 → api 或 §2.1 C 类替代入口。
-- [ ] 四个包的 `.asd` 摘掉 `eikonal.base`；若发现 session/document 符号确实不在 api 里，
+- [x] `eikonal.pdf/commands.lisp` 6 处 → api（`:136`、`:160`、`:161`、`:167`、`:267`、`:341`）。
+- [x] eikon / smex / markdown / link / ebib 的 31 处 → api 或 §2.1 C 类替代入口。
+- [x] 四个包的 `.asd` 摘掉 `eikonal.base`；若发现 session/document 符号确实不在 api 里，
       **补进 v12**，而不是把依赖加回去。
-- [ ] `dist/` 不动（发布快照）。
+- [x] `dist/` 不动（发布快照）。
 
 ### EC3 文档与版本（0.5 天）
 
-- [ ] `api-stability.md`：v12 段 + 「窗口/缓冲区原语属稳定面」的理由。
-- [ ] `status.md` §3.3：`::` 缺口改「已收口」；autoload/索引缺口标注「不在本次」。
-- [ ] `COMPATIBILITY.md` 与各包 README 里写 API 版本的字样同步。
+- [x] `api-stability.md`：v12 段 + 「窗口/缓冲区原语属稳定面」的理由。
+- [x] `status.md` §3.3：`::` 缺口改「已收口」；autoload/索引缺口标注「不在本次」。
+- [x] `COMPATIBILITY.md` 与各包 README 里写 API 版本的字样同步。
 - [ ] `dev/audits/README.md` 索引行。
 
 ### EC4（可选，低优先，0.5 天）归档索引增量
@@ -205,4 +205,139 @@ C 类的替代入口：
 
 ## 9. 结果
 
-（待填：改了哪些文件、跑过哪些命令、`grep` 计数与审计项数、遗留。）
+> 2026-11-02 收工。EC0 → EC3 逐个提交（前缀 `EC1:`）；九个包在各自 checkout 里
+> 分别提交（清单/自登记版本、调用点迁移、asd、README）。EC4 未做：归档只有
+> 9 个包（< 20），刷新是毫秒级，触发条件未到。
+
+### 9.1 改了哪些文件
+
+**核心仓 `eikonal/`**
+
+- `code/api/packages.lisp`：v12 导入/导出 12 个窗口/缓冲区原语、`run-hook-for-buffer`、
+  `make-editor-frame`、`extended-command-history`；`make-editor-frame` 定义在文件尾
+  （薄封装 `eikonal.clim:make-application-frame`）。frame 类名 `eikonal` 只导入、
+  不导出（C 类）。
+- `code/package/manifest.lisp`：`+runtime-api-version+` 11 → 12（带 v12 说明）。
+- `dev/audits/check-package-api-boundary.lisp`（新）：§2.3 四条判据；
+  `*allowed-legacy*` 从 37 条基线清空，机制保留。
+- `dev/audits/check-package-runtime.lisp`：三处硬编码 11 → 12；A 类的
+  `::` 调用点（`global-table`、`command-line-names-of-table`）改走 api。
+- `documentation/api-stability.md`（v12 段 + 稳定面清单 + 检查清单）、
+  `COMPATIBILITY.md`（API 12 + 九包要求）、`documentation/status.md`（只改 §3.3）。
+
+**九个包（各自 checkout）**
+
+| 包 | 改动 |
+| --- | --- |
+| pdf | `commands.lisp` 6 处 `::` → `api:`；README 的 Known API gap 改为「已收口」；清单 12 |
+| eikon | 测试 17 处 → api / `make-editor-frame` / `tree-document-save`；asd 摘掉 `eikonal.base`；清单 + `define-runtime-package` 12 |
+| smex | 测试 7 处 → api / `make-symbol` 造 `com-` 符号 / `extended-command-history`；清单 + 自登记 12；README |
+| markdown | 测试 5 处 → api（`run-hook-for-buffer`、`buffer-decorations`）；清单 12；README |
+| link | 测试 1 处 → api；asd 摘掉 `eikonal.base`；清单 + 自登记 12；测试清单断言 12；README |
+| ebib | 测试 1 处 → `make-editor-frame`；`eikonal.ebib.ui.asd` 摘掉 `eikonal.base`；清单 12 |
+| latex | asd 摘掉 `eikonal.base`；清单 + 自登记 12 |
+| math / image | 清单 12；math 自登记 12；image 自登记 12 + 测试断言 12；image README |
+
+### 9.2 审计项数与通过数
+
+沙箱（见 9.5）逐条单跑：
+
+| 审计 | 项数 | 通过 |
+| --- | --- | --- |
+| `check-package-api-boundary` | 44 | 44 |
+| `check-package-runtime` | 149 | 149 |
+| `check-eikon-surface` | 19 | 19 |
+| `check-eikon-mode` | 68 | 68 |
+| `check-eikon-format` | 20 | 20 |
+| `check-smex-core` | 32 | 32 |
+| `check-smex-provider` | 22 | 22 |
+| `check-markdown` | 95 | 95 |
+| `check-markdown-structure` | 37 | 37 |
+| `check-markdown-table-structure` | 117 | 117 |
+| `check-markdown-table-edges` | 48 | 48 |
+| `check-link-objects` | 33 | 33 |
+| `check-link-state` | 15 | 15 |
+| `check-link-open` | 8 | 8 |
+| `check-foreign-link` | 28 | 28 |
+| `check-chat-link` | 10 | 10 |
+| `check-ebib-ui` | 9 | 9 |
+| `check-pdf` | 56 | 56 |
+| `check-pdf-write` | 3 | 3 |
+| `check-latex` | 235 | 235 |
+| `check-package-workspace` | 13 | 13 |
+| `check-eikon-cross` | 11 | 11 |
+| `check-auto-load` | 11 | 11 |
+
+`::` 机制的负向验证（§4.8）：在 `eikonal.pdf/commands.lisp` 故意加回一处
+`eikonal.base::buffer-mode`，审计 `45 项 / 1 失败`，报「未登记：buffer-mode」；
+删掉后回到 44/0。
+
+### 9.3 `::` 计数（§1.1 口径，排除 `dist/`）
+
+**37 处 → 0 处。**
+
+- 生产代码：6 → 0（只有 `eikonal.pdf/commands.lisp`）。
+- 测试：31 → 0（eikon 17 / smex 7 / markdown 5 / link 1 / ebib 1）。
+- 审计实测：基线跑 `扫描 9/9 个包：生产代码 6 处，测试 31 处，合计 37 处`
+  （10 个文件检查全红）；收口后同口径 0 处。
+- asd 直接依赖 `eikonal.base`：4 → 0（eikon / link / ebib.ui / latex）。
+
+### 9.4 裁决点（§2.1）
+
+- `make-editor-frame` **不带** `:width`/`:height`：所有 initargs 透传
+  （`:left` / `:top` / `:width` / `:height`），函数不替调用方选尺寸；现有测试都用
+  默认尺寸，需要尺寸的调用方自己传。
+- **不新增** `wait-for-editor-window`：这是测试脚手架，放 API 会把轮询策略变成
+  契约；各包测试保留自己的 `wait-until`，等的谓词换成 `eikonal.api:editor-window`。
+- 一处偏离 §2.1 表格：eikon surface 测试里的 `com-document-editor-save` 没有走
+  「Save buffer」用户命令名——`save-buffer` 走 `current-buffer`，对 tree document
+  是 NIL（会转成另存并等输入），语义不对。改为直接调公共实现
+  `eikonal.api:tree-document-save`（v5 起的稳定面），断言仍是「存盘写回 .eikon」。
+
+### 9.5 验证环境
+
+本会话 `/tmp` 不跨命令保留，且同一工作树里 W2 正在改 `code/gui/clim-esa/**`
+（冷编译时 `editor-tools.lisp` 的新 `doc:` 还读不到包），真实树上的 SBCL 会假红。
+所以验证在 `../.dsh-scratch/ec1-ws/` 的副本上做（验证完已清理）：= HEAD + 本任务
+改动，剔除 W2 的未提交改动；**没有改 W2 的任何文件**。SBCL 仍带 `EIKONAL_FASL_DIR`（副本缓存目录）。
+真实树上的改动已全部提交；`documentation/status.md` 工作树里仍保留 W2 未提交的
+§3.4 一行（101→102），本任务没动它。
+
+收工前 W2 改掉了那处 `doc:`，真实树也能冷编译了，于是又在真实树上（仍带
+`EIKONAL_FASL_DIR=/tmp/eikonal-fasl-ec1`）补跑了 `check-package-api-boundary`
+（44/0）与 `check-package-runtime`（149/0）。
+
+沙箱里 `./dev/check-package-repos.sh` **exit 0**：六个 `make test` 包
+（markdown/math/image/link/smex/eikon）、pdf/ebib/latex 三个脚本包与三个跨仓审计
+（`check-package-workspace` / `check-eikon-cross` / `check-auto-load`）全绿。
+第一次跑到 image 时红：`check-image.lisp` 把清单 API 硬编码成 11，已改为 12；
+改后整跑通过。
+
+### 9.6 遗留
+
+1. **单冒号**的 `eikonal.base:` / `eikonal.editor.base:` 引用仍在九个包里（不在本任务
+   `::` 口径内）：pdf 的 `buffer-read-only-p` / `buffer-mode`，markdown 的
+   `buffer-local-value` / `clear-undo-history`，测试里的 `document-surface-session`
+   等。要真正「包只用 api」还需一轮导出/迁移，留给后续。
+2. `define-runtime-package` 的 `:api-version` 是清单之外的第二份硬编码（6 个包），
+   这次已同步到 12；长期应由清单生成，不在本次范围。
+3. 白名单机制保留为空列表；将来要重新盘点时把条目加回 `*allowed-legacy*` 即可。
+4. EC4（归档索引增量）未做，触发条件未到。
+
+### 9.7 待接线（集成方加；本任务按约定没改这两处）
+
+`dev/check-all.sh`（`--full` 的 `run_audit` 列表里，建议放在 `package-runtime` 旁）：
+
+```sh
+    run_audit package-api-boundary sbcl --non-interactive --load check-package-api-boundary.lisp
+```
+
+`dev/audits/README.md` 索引表（按字母序，放在 `check-package-document` 前）：
+
+```markdown
+| `check-package-api-boundary` | 九个同级包的 `::` 归零、asd 不依赖内部系统、v12 契约符号在 `eikonal.api`；测试目录也算失败 |
+```
+
+> 注意：这条审计要扫九个同级 checkout，缺目录会红（和 `check-package-workspace`
+> 同类）。若希望裸 `eikonal` checkout 也能跑 `--full`，登记到
+> `dev/check-package-repos.sh` 比 `check-all.sh` 更合适。
