@@ -394,8 +394,7 @@
                :start (eikonal.base:make-completion-position 0 0)
                :end   (eikonal.base:make-completion-position 0 2))))
     (eikonal.base:replace-completion-region buffer spec "alpha")
-    (eikonal.base:seal-undo-group buffer)
-    (eikonal.base:undo-once buffer)
+    (eikonal.document:document-undo buffer)
     (check "撤销：替换回到 al" (string= (line-text buffer) "al")
            (format nil "~s" (line-text buffer)))))
 

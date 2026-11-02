@@ -624,13 +624,12 @@
          (and (string= (plain-of buffer) "a")
               (equal (kinds-of buffer) '(:text)))))
 
-;;; document 写入走的是 Cluffer 的原始编辑，所以编辑器自己的 undo 仍然能撤。
+;;; document 写入本身就是一个 document 事务，所以 document undo 仍然能撤。
 (let ((buffer (make-buffer "ab")))
-  (eikonal.base:with-undo-group
-    (eikonal.document:document-insert buffer (pos 0 1)
-                                      (list (eikonal.document:make-text-run "X"))))
-  (check "document 写入可以被 Cluffer 的 undo 撤销"
-         (and (eikonal.base:undo-once buffer)
+  (eikonal.document:document-insert buffer (pos 0 1)
+                                    (list (eikonal.document:make-text-run "X")))
+  (check "document 写入可以被 document undo 撤销"
+         (and (eikonal.document:document-undo buffer)
               (string= (plain-of buffer) "ab"))))
 
 ;;; 缓冲区的 revision 在普通编辑上也前进（不再只有整块替换的 change-generation）。

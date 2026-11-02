@@ -135,25 +135,12 @@ command's document transaction instead of Cluffer's history.")
 ;;; 兼容入口（旧调用点只做转发；不再有 Cluffer 撤销栈）
 ;;; ---------------------------------------------------------------------------
 
-(defun undo-once (buffer)
-  "兼容入口：等价于 DOCUMENT-UNDO。"
-  (eikonal.document:document-undo buffer))
-
-(defun redo-once (buffer)
-  "兼容入口：等价于 DOCUMENT-REDO。"
-  (eikonal.document:document-redo buffer))
-
 (defun clear-undo-history (buffer)
   "兼容入口：等价于 DOCUMENT-CLEAR-UNDO-HISTORY。"
   (eikonal.document:document-clear-undo-history buffer))
 
 (defun seal-undo-group (buffer)
-  "兼容入口：关掉 BUFFER 的合并窗口。"
+  "关掉 BUFFER 的合并窗口：下一条命令不再并进上一段连续打字。"
   (when (typep buffer 'standard-buffer)
     (setf (buffer-document-undo-open-p buffer) nil))
   buffer)
-
-(defmacro with-undo-group (&body body)
-  "兼容入口：绑定记录开关；分组请用 CALL-WITH-DOCUMENT-COMMAND-TRANSACTION。"
-  `(let ((*undo-recording* t))
-     ,@body))

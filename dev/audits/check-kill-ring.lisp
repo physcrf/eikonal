@@ -235,7 +235,7 @@
               (equal eikonal.base:*kill-ring-yank-end* '(0 . 5)))
          (format nil "~s..~s" eikonal.base:*kill-ring-yank-start*
                  eikonal.base:*kill-ring-yank-end*))
-  (check "C-_ 能撤销粘贴" (and (eikonal.base:undo-once target)
+  (check "C-_ 能撤销粘贴" (and (eikonal.document:document-undo target)
                                 (equal (text-of target) "world"))
          (format nil "~s" (text-of target)))
   (check "撤销不动环" (equal (ring) '("hello")) (format nil "~s" (ring))))

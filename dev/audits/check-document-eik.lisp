@@ -314,7 +314,7 @@
   (check "改一下就算改动"
          (eikonal.base:buffer-modified-p buffer))
   (check "撤销回到落盘那份，又变回没改"
-         (and (eikonal.base:undo-once buffer)
+         (and (eikonal.document:document-undo buffer)
               (not (eikonal.base:buffer-modified-p buffer)))))
 
 ;;; ---------------------------------------------------------------------------
