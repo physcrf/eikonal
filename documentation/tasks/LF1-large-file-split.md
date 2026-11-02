@@ -18,7 +18,7 @@ churn 处理。拆完用文件大小 ratchet 防止再长回去。
 ## 1. 当前基线
 
 快照：2026-11-02，HEAD `403b6b3` + 当前工作树 WIP。行号会随 WIP 移动，拆分时以
-**section 标题和函数名**为准，不按死行号。
+**section 标题和函数名**为准，不按死行号；Phase 5 的 allowlist 按当时实测重新生成。
 
 **定义数口径**：只数列 0 开始的
 `(defun|defmethod|defgeneric|defmacro|defclass|defstruct|define-*)`；不算
@@ -28,7 +28,7 @@ churn 处理。拆完用文件大小 ratchet 防止再长回去。
 | 文件 | 行数 | 顶层定义 | 本批 | 目标/说明 |
 | --- | ---: | ---: | --- | --- |
 | `code/chat/harness/harness.lisp` | 2,668 | 107 | **主目标 1** | < 1000 / < 30 |
-| `code/gui/clim-esa/document-surface.lisp` | 1,566 | 112 | **主目标 2** | < 1000 / < 30 |
+| `code/gui/clim-esa/document-surface.lisp` | 1,622 | 115 | **主目标 2** | < 1000 / < 30（当前 WIP 值，Phase 5 重建） |
 | `code/gui/clim-esa/help.lisp` | 1,386 | 80 | **主目标 3** | < 900 / < 25 |
 | `code/gui/clim-esa/chat/chat.lisp` | 1,224 | 65 | **主目标 4** | < 900 / < 25 |
 | `code/chat/chat.lisp` | 1,162 | 76 | **主目标 5** | < 900 / < 25 |
@@ -81,7 +81,7 @@ churn 处理。拆完用文件大小 ratchet 防止再长回去。
 | 新文件 | 源范围（约） | 内容 | 顺序 |
 | --- | --- | --- | --- |
 | `harness-backend.lisp` | 1–331 | 后端类、profile、空闲树回收、agent/interrupt 表、driver config/boot/dispose | 1 |
-| `harness-delegation.lisp` | 332–425 | `+delegation-rows+`、`install-delegation-rows` | 2 |
+| `harness-delegation.lisp` | 332–425 | `+delegation-rows+`、`+workflow-rows+`、`+tree-patches+`、`install-delegation-rows` | 2 |
 | `harness-workflow.lisp` | 426–585 | 原生 workflow 的 step 取值、输出、`run-workflow`、`%install-workflow-tool` | 3 |
 | `harness-surface.lisp` | 586–711 | eikonal surface prompt、`register-eikonal-surface`、模型显示名 | 4 |
 | `harness-interaction.lisp` | 712–867 | `ask_user_question` answerer、approval answerer | 5 |
@@ -89,8 +89,8 @@ churn 处理。拆完用文件大小 ratchet 防止再长回去。
 | `harness-platform-query.lisp` | 946–1117 | 平台查询的 op → 文本渲染（command/mode/buffer/selection/node/document/runtime） | 7 |
 | `harness-tool-registration.lisp` | 1118–1515 | `register-editor-tools` + `%install-editor-tools`（约 398 行；先整体搬，之后再按工具族拆） | 8 |
 | `harness-deployment.lisp` | 1516–1702 | deployment 持有/释放、context、resume/permission、backend open/close/interrupt | 9 |
-| `harness-live-poll.lisp` | 1703–2137 | 回合中轮询已落盘 transcript | 10 |
-| `harness-live-stream.lisp` | 2138–2361 | 流式 reasoning/text 实时槽 | 11 |
+| `harness-live-poll.lisp` | 1703–2013 | 回合中轮询已落盘 transcript、`emit-turn-rows` | 10 |
+| `harness-live-stream.lisp` | 2014–2361 | `chat-backend-send`、`run-turn-streaming`、流式 reasoning/text 实时槽 | 11 |
 | `harness-status.lisp` | 2362–末尾 | 消息耗时、AI 状态栏数据 | 12 |
 
 ASDF 里把 `(:file "harness")` 换成上述有序列表；`packages.lisp` 不动。注意 946–1702
@@ -106,27 +106,40 @@ ASDF 里把 `(:file "harness")` 换成上述有序列表；`packages.lisp` 不�
 - 每个 section 移动后 `git diff --color-moved` 确认只有搬移。
 
 **注意：** `harness-backend` 最早，因为后面的工具/订阅都引用后端类和 profile；
-`delegation` 和 `workflow` 都改 `config`，顺序不能反；`live-stream` 引用
-`live-poll` 的实时槽，先 poll 后 stream。
+`delegation` 与 `workflow` 之间没有直接依赖（`+workflow-rows+` 由
+`install-delegation-rows` 自己使用），真正的跨段依赖是 `deployment`：
+`ensure-harness-deployment`（约 1553）调 `install-delegation-rows`，
+（约 1563）调 `%install-workflow-tool`，所以 deployment 必须最后。
+
+`live` 段原本存在 `chat-backend-send` ↔ `run-turn-streaming` 的双向引用；拆分时把
+`chat-backend-send`（2014 起）一起放进 `live-stream`，只留 `live-poll` 提供
+`emit-turn-rows`，于是依赖变成单向的 stream → poll，`:serial t` 下不会出现 forward
+reference 的 style-warning。
 
 ## 5. Phase 2：拆 `document-surface.lisp`
 
-文件：`code/gui/clim-esa/document-surface.lisp`，1,566 行 / 112 个定义。按 section：
+文件：`code/gui/clim-esa/document-surface.lisp`，1,622 行 / 115 个定义（当前 WIP；
+Phase 5 重新生成）。按 section：
 
 | 新文件 | 源范围（约） | 内容 | 顺序 |
 | --- | --- | --- | --- |
-| `document-surface-core.lisp` | 1–198 | pane 类、当前 session/view-state、editable 判定 | 1 |
+| `document-surface-core.lisp` | 1–198 + 1133–1138 | pane 类、当前 session/view-state、editable 判定 + `define-command-table document-surface-table` | 1 |
 | `document-surface-layout.lisp` | 199–287 | 布局缓存、typeset metrics、annotation key | 2 |
 | `document-surface-caret.lisp` | 288–474 | 光标、选区、normalize、copy | 3 |
 | `document-surface-scroll.lisp` | 475–540 | 滚动上限/定位/跟随 | 4 |
-| `document-surface-paint.lisp` | 541–806 | 选区/光标/文本/对象绘制 | 5 |
-| `document-surface-hit-test.lisp` | 807–963 | 像素 → box/position、链接/对象命中 | 6 |
-| `document-surface-motion.lisp` | 964–1072 + 1227–1541 | 光标移动原语 + 行/词/段移动（两段合并） | 7 |
-| `document-surface-commands.lisp` | 1073–1226 | 只读命令表、编辑命令表接线 | 8 |
-| `document-surface-pointer.lisp` | 1542–末尾 | `handle-event`、拖选、滚轮、右键 | 9 |
+| `document-surface-paint.lisp` | 541–855 | 选区/光标/文本/对象绘制 | 5 |
+| `document-surface-hit-test.lisp` | 856–1012 | 像素 → box/position、链接/对象命中 | 6 |
+| `document-surface-motion.lisp` | 1013–1128 + 1283–1597 | 光标移动原语 + 行/词/段移动与命令（两段合并） | 7 |
+| `document-surface-commands.lisp` | 1129–1282（命令表定义除外） | 链接/对象命令、命令表接线 | 8 |
+| `document-surface-pointer.lisp` | 1598–末尾 | `handle-event`、拖选、滚轮、右键 | 9 |
 
-ASDF 顺序按上表；`document-surface-core` 必须最先。`document-surface-commands` 引用
-motion，所以 motion 在 commands 之前。
+**顺序硬约束**：`define-command-table document-surface-table` 当前在 1133（commands 段），
+而 motion 的 1283–1597 里有多个 `define-internal-command ... :command-table
+document-surface-table`。`:serial t` 下如果 motion 先加载，表还不存在，load 直接失败。
+所以**把 1133–1138 的命令表定义提前到 core**；motion 仍可在 commands 之前。只移动这
+一小段，不改内容。
+
+ASDF 顺序按上表；`document-surface-core` 必须最先。
 
 **每步验证：**
 - `check-document-surface`、`check-main-surface`、`check-document-editor`、
@@ -169,37 +182,37 @@ GUI chat 目录已经有 `chat-commands`、`chat-input`、`chat-presentation`、
 
 ### 6.4 `code/chat/chat.lisp`（1,162 行）
 
-模型层：
-- `chat-session.lisp`：会话/锚点/后端协议；
-- `chat-message.lisp`：消息、状态、错误；
-- `chat-editor-bridge.lisp`：editor bridge 的查询/写入口；
-- `chat-store.lisp` 已有，不重复。
+模型层（`code/chat/` 现有文件都是无前缀命名，新文件沿用；`store.lisp` 已存在，
+不重复）：
+- `session.lisp`：会话/锚点/后端协议；
+- `message.lisp`：消息、状态、错误（不要和既有 `message-node.lisp` 混）；
+- `editor-bridge.lisp`：editor bridge 的查询/写入口。
 
 ## 7. Phase 4：`file-io` / `windows`
 
 - `file-io.lisp`：拆 `file-io-read.lisp`（读/编码）、`file-io-write.lisp`（保存/备份/
   原子替换）、`file-io-page.lisp`（`.eik`/页面序列化）。
-- `windows.lisp`：拆 `windows-layout.lisp`（分/合窗格）、`windows-position.lisp`
-  （已有 `window-position.lisp`，只留事件/持久化）、`windows-commands.lisp`。
+- `windows.lisp`：拆 `windows-layout.lisp`（分/合窗格）、`windows-events.lisp`
+  （事件/持久化；不要和既有单数 `window-position.lisp` 混）、`windows-commands.lisp`。
 
 ## 8. Phase 5：大小 ratchet
 
 新增 `tools/check-file-size.py`，规则必须一次说清：
 
 1. **allowlist 覆盖 `code/` 下全部 15 个 > 800 行的文件**，不是只覆盖本期 8 个；
-2. 每项是 `(max-lines, max-defs)`；初始上限就是当前值，之后**只减不增**；
+2. 每项是 `(max-lines, max-defs)`；**初始上限在 Phase 5 建表时按当时实测生成**
+   （不抄本文 §1 的 2026-11-02 快照，WIP 会漂）；之后只减不增，同一提交不允许多项上调；
 3. 任何 `code/**.lisp` 不在 allowlist 且 > 800 行 / > 25 个定义 → 失败；
-4. 同一提交不允许多个 allowlist 项同时上调；`api/packages.lisp` 是导出表，
-   `max-defs` 固定 0，只卡行数；
+4. `api/packages.lisp` 是导出表，`max-defs` 固定 0，只卡行数；
 5. 定义数按 §1 的口径（列 0 的 `defun/defmethod/defgeneric/defmacro/defclass/
    defstruct/define-*`），不按 `^(def|define)` 朴素计数。
 
-初始 allowlist：
+初始 allowlist（参考值；Phase 5 以实测重建）：
 
 | 文件 | max-lines | max-defs |
 | --- | ---: | ---: |
 | `code/chat/harness/harness.lisp` | 2,668 | 107 |
-| `code/gui/clim-esa/document-surface.lisp` | 1,566 | 112 |
+| `code/gui/clim-esa/document-surface.lisp` | 1,622 | 115 |
 | `code/gui/clim-esa/help.lisp` | 1,386 | 80 |
 | `code/gui/clim-esa/chat/chat.lisp` | 1,224 | 65 |
 | `code/chat/chat.lisp` | 1,162 | 76 |
@@ -234,7 +247,7 @@ GUI chat 目录已经有 `chat-commands`、`chat-input`、`chat-presentation`、
 | ASDF 顺序错，编译期找不到宏/变量 | 按 section 依赖排序；每次只移一段，立即 load |
 | `defmethod` 特化类在别文件未定义 | 先移类/结构定义，再移方法 |
 | `*special*` 变量在文件间共享 | 变量留在最早的文件，或建 `*-vars.lisp`；不要复制 |
-| 命令表/宏在加载时注册 | 命令表放最后；宏定义放依赖它的文件之前 |
+| 命令表/宏在加载时注册 | 命令表**定义**放最前（core）；命令注册/绑定文件放最后；宏定义放依赖它的文件之前 |
 | CLIM 编译期需要类元数据 | 保持 `:serial t`；必要时加 `eval-when`，但不改语义 |
 | 提取后行为漂移 | 只搬不改；targeted audits 对比；`git diff --color-moved` |
 | WIP 冲突 | 目标文件有未提交改动时暂停；不跨 WIP 拆 |
