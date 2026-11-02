@@ -286,9 +286,43 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 
 | 阶段 | 状态 | 提交 | 备注 |
 | --- | --- | --- | --- |
-| Phase 0 基线 | 待做 | — | 等 GUI WIP 落地 |
-| Phase 1 harness | 待做 | — | 先做 |
+| Phase 0 基线 | 部分 | — | 目标文件未动；GUI WIP 仍在工作树，全量门禁等 WIP 落地 |
+| Phase 1 harness | 完成 | `18383ea..3415db7` | 12 个 section 文件，最大 402 行；每次提取后 load + `check-chat-harness` 65/0 |
 | Phase 2 document-surface | 待做 | — | 等 surface WIP |
 | Phase 3 help/gui/chat | 待做 | — | |
 | Phase 4 file-io/windows | 待做 | — | |
 | Phase 5 ratchet | 待做 | — | |
+
+### 13.1 Phase 1 结果（2026-11-02）
+
+`harness.lisp`（2,668 行 / 107 个定义）按 §4 的表拆成 12 个文件，`harness.lisp`
+删除：
+
+| 文件 | 行数 |
+| --- | ---: |
+| `harness-backend.lisp` | 333 |
+| `harness-delegation.lisp` | 98 |
+| `harness-workflow.lisp` | 164 |
+| `harness-surface.lisp` | 130 |
+| `harness-interaction.lisp` | 160 |
+| `harness-editor-tools.lisp` | 82 |
+| `harness-platform-query.lisp` | 176 |
+| `harness-tool-registration.lisp` | 402 |
+| `harness-deployment.lisp` | 191 |
+| `harness-live-poll.lisp` | 315 |
+| `harness-live-stream.lisp` | 352 |
+| `harness-status.lisp` | 311 |
+
+验证：
+
+- 逐字节核对：12 个文件的正文拼回去与拆分前的 `harness.lisp` 完全一致，107 个顶层
+  定义一个不少；新增的只有每个文件 3 行 `in-package`/provenance 注释。
+- 每次提取后 `asdf:load-system "eikonal.chat.harness"` 成功，`check-chat-harness`
+  65 项全过；最后一次拆完后同一组仍 65/0。
+- Phase 1 的 10 个 targeted audits 全过：`check-chat-harness` 65、`check-chat-stream`
+  16、`check-chat-live-reasoning` 14、`check-chat-render-cache` 11、`check-ai-status-bar`
+  9、`check-chat-questions` 47、`check-approval-bridge` 17、`check-platform-query`
+  122、`check-platform-write` 28、`check-chat-store` 51，失败均为 0。
+- 未跑 `./dev/check-all.sh --full`：工作树里有别的窗口正在改 GUI/document，门禁
+  红绿不能归因到本次拆分；`make check` 留到 WIP 落地后补。
+- 回滚：每个 section 一个 commit（12 个），`git revert <sha>` 即可单段回退。

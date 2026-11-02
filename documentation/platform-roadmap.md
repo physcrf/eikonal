@@ -42,7 +42,7 @@ L0 内核     document · mode · command · transaction/undo · surface
   [help-system.md](help-system.md)）。这意味着「平台认识自己」的**数据源已经存在**，
   缺的是把它从「渲染 help buffer」抽成「可被 agent 调用的服务」。
 - **agent 侧已有三个工具**：`editor-buffers` / `editor-read` / `editor-write`
-  （`code/chat/harness/harness.lisp`）。它们经聊天层的编辑器桥（`code/chat/chat.lisp`）
+  （`code/chat/harness/harness-editor-tools.lisp`、`harness-tool-registration.lisp`）。它们经聊天层的编辑器桥（`code/chat/chat.lisp`）
   按会话找到 frame：读能看见未落盘的正文，写走 frame 线程与命令 undo 组，
   对象缓冲区拒绝整段字符串替换。所以「agent 看不见编辑器」已经不成立；缺的是
   **命令、选区、模式、document 结构**这几类查询，以及它们与 `C-h` 的同源。
