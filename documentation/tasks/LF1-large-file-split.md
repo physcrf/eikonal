@@ -290,12 +290,12 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 | Phase 1 harness | 完成 | `18383ea..3415db7` | 12 个 section 文件，最大 402 行；每次提取后 load + `check-chat-harness` 65/0 |
 | Phase 2 document-surface | 阻塞 | — | `document-surface.lisp` 仍有活跃 WIP，按原则 7 不动 |
 | Phase 3 help/gui/chat | 部分 | `99a03e4` | 模型层 `code/chat/chat.lisp` 已拆（6 个新文件）；help/gui/GUI chat 仍等 Phase 2 |
-| Phase 4 file-io/windows | 部分 | `49679b7` | file-io 完成（6 个文件）；windows 仍待做，且 `eikonal.editor.asd` 有 WIP |
+| Phase 4 file-io/windows | 完成 | `49679b7`、`041be81` | file-io 6 个文件、windows 6 个文件；两个 target 都做完 |
 | Phase 5 ratchet | 待做 | — | |
 
 **执行顺序调整（2026-11-02）**：Phase 2 与 Phase 3 的 GUI 目标文件都有别的窗口的
-未提交 WIP，按 §2 原则 7 不能动；先做了三块不相交的：Phase 4 的 file-io、Phase 3.4
-的模型层 `code/chat/chat.lisp`。help/gui/GUI chat 与 windows 仍等 WIP 落地。
+未提交 WIP，按 §2 原则 7 不能动；先做了与 GUI WIP 不相交的：Phase 4 的 file-io
+与 windows、Phase 3.4 的模型层 `code/chat/chat.lisp`。help/gui/GUI chat 仍等 WIP 落地。
 
 ### 13.1 Phase 1 结果（2026-11-02）
 
@@ -383,4 +383,29 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
   `check-chat` 72/0、`check-chat-send` 5/0、`check-chat-questions` 47/0。
 - 同一 asd 上另一个窗口的 `eikonal.fold` depends-on 改动没有进这个 commit；拆分提交
   本身只加 components，仍按 HEAD 的 `fold.lisp` 构建。
+- 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
+
+### 13.4 Phase 4b 结果：windows（2026-11-02）
+
+`code/gui/clim-esa/windows.lisp`（902 行 / 32 个定义）拆成 6 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `windows.lisp` | 66 | 4 | 文件头、基础窗口谓词、`REPLACE-CHILD` |
+| `windows-layout.lisp` | 375 | 10 | 尺寸、宽度同步、分区 rack 的摆放 |
+| `windows-tree.lisp` | 153 | 7 | 聊天列拆/接、显隐、布局后重排/重画 |
+| `windows-ops.lisp` | 172 | 7 | 分窗/关窗/只留一块 |
+| `windows-commands.lisp` | 66 | 0* | 分/关窗与编辑区开合的命令、按键 |
+| `windows-events.lisp` | 93 | 4 | 缩放去抖、顶层配置事件 |
+
+\* `windows-commands.lisp` 里是 6 个 `eikonal.editor.base:define-{internal,user}-command`
+（包限定形式，不是列 0 的 `(define-…`），按 §1 的计数口径不计入定义数。
+
+验证：
+
+- 逐字节核对：6 个文件的区段恰好覆盖原 1–902 行、无重叠，32 个列 0 定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功。
+- `check-window-position` 5/0、`check-window-switch` 50/0、`check-layout-incremental` 7/0、
+  `check-main-surface` 77/0、`check-document-window` 33/0。
+- 同一 asd 上另一个窗口的 `eikonal.fold` / `chat-fold-state` 改动没有进这个 commit。
 - 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
