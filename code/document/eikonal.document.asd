@@ -24,6 +24,7 @@
                (:file "protocol-position")
                (:file "protocol-document")
                (:file "objects")
+               (:file "objects-resolve")
                (:file "annotation")
                (:file "fragment")
                ;; 事务：document 的每次编辑都是一个事务（见 TRANSACTION.LISP）。

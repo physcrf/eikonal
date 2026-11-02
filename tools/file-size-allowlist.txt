@@ -8,7 +8,6 @@
 code/api/packages.lisp 985 0
 code/base/document-adapter.lisp 575 41
 code/chat/message-node.lisp 378 27
-code/document/objects.lisp 272 26
 code/document/simple-document.lisp 339 26
 code/gui/clim-esa/base/delete-table.lisp 413 26
 code/gui/clim-esa/base/inline-object.lisp 305 31
