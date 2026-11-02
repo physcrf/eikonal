@@ -45,4 +45,5 @@
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:file "packages")
+               (:file "harness-backend")
                (:file "harness")))
