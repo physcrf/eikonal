@@ -796,3 +796,23 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-chat-questions` 47/0。
 - 同一 commit 删掉 allowlist 的 `questions.lisp 589 26` 条目；allowlist 现在
   13 条，`make size` 绿。
+
+### 13.26 下一批提前做：dired（2026-11-02）
+
+`code/gui/clim-esa/dired.lisp`（514 行 / 42 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `dired.lisp` | 254 | 22 | session、打开/刷新/导航/排序 |
+| `dired-actions.lisp` | 266 | 20 | 标记、删除/复制/改名/建目录、用户入口 |
+
+既有的 `dired-ops.lisp` 是**文件系统层**（不依赖 frame），不参与这次拆分；
+新文件因此叫 `dired-actions`，避免与它重名。
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–514 行、无重叠，42 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功（首次仍是 `files.lisp` 的既有
+  `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-dired` 38/0。
+- 同一 commit 删掉 allowlist 的 `dired.lisp 514 42` 条目；allowlist 现在 12 条，
+  `make size` 绿。
