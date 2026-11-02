@@ -600,3 +600,20 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - `asdf:load-system "eikonal.base"` 成功；`check-decoration-editing` 失败数 0。
 - 同一 commit 删掉 allowlist 的 `decorations.lisp 403 26` 条目；allowlist 现在 23 条，
   `make size` 绿。
+
+### 13.15 下一批提前做：document objects（2026-11-02）
+
+`code/document/objects.lisp`（272 行 / 26 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `objects.lisp` | 165 | 15 | RICH-TEXT / FOREIGN 对象、对象 kind 词汇表 |
+| `objects-resolve.lisp` | 113 | 11 | inline resolver、details/link-target/plain-text、`MAKE-LINK` |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–272 行、无重叠，26 个顶层定义一个不少。
+- `asdf:load-system "eikonal.document"` 成功；`check-document-model` 222/0、
+  `check-link-open` 退出码 0。
+- 同一 commit 删掉 allowlist 的 `objects.lisp 272 26` 条目；allowlist 现在 22 条，
+  `make size` 绿。
