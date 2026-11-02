@@ -545,3 +545,23 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - `asdf:load-system "eikonal.theme"` 成功；`check-theme` 43/0。
 - 同一 commit 删掉 allowlist 的 `faces.lisp 522 35` 条目；allowlist 现在 26 条，
   `make size` 绿。
+
+### 13.12 下一批提前做：package registry（2026-11-02）
+
+`code/package/registry.lisp`（536 行 / 33 个定义）拆成 4 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `registry.lisp` | 159 | 11 | 运行时表、注册/查询、生命周期函数 |
+| `registry-state.lisp` | 63 | 5 | 禁用/启用状态落盘 |
+| `registry-define.lisp` | 80 | 3 | `DEFINE-RUNTIME-PACKAGE`、已知声明、启动时的状态/发现 |
+| `registry-load.lisp` | 249 | 14 | 列举、API 检查、加载/禁用/卸载 |
+
+验证：
+
+- 逐字节核对：4 个文件的区段恰好覆盖原 1–536 行、无重叠，33 个顶层定义一个不少。
+- `asdf:load-system "eikonal.package"` 成功；`check-runtime-registry` 46/0。
+- `check-package-runtime` 仍是基线里的 149 项 / 1 失败（内置包 image 的既有问题），
+  拆分前后数字一致，没有新增失败。
+- 同一 commit 删掉 allowlist 的 `registry.lisp 536 33` 条目；allowlist 现在 25 条，
+  `make size` 绿。
