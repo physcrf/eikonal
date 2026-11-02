@@ -779,3 +779,20 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   失败数 0、`check-extended-command-fallback` 退出码 0。
 - 同一 commit 删掉 allowlist 的 `extended-command.lisp 595 32` 条目；allowlist
   现在 14 条，`make size` 绿。
+
+### 13.25 下一批提前做：chat questions（2026-11-02）
+
+`code/gui/clim-esa/chat/questions.lisp`（589 行 / 26 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `questions.lisp` | 329 | 18 | 问题卡片/选择框的渲染 |
+| `questions-ask.lisp` | 266 | 8 | frame 线程读答案、队列推进、超时、answerer 入口 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–589 行、无重叠，26 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功（首次仍是 `files.lisp` 的既有
+  `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-chat-questions` 47/0。
+- 同一 commit 删掉 allowlist 的 `questions.lisp 589 26` 条目；allowlist 现在
+  13 条，`make size` 绿。
