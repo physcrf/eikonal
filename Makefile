@@ -23,8 +23,8 @@ packages:
 style:
 	python3 tools/check-style.py --tracked
 
-# LF1 文件大小 ratchet（Phase 5）：allowlist 只减不增。等当前 GUI/document
-# WIP 落地后再接进 `check` / dev/check-all.sh（见 LF1 §8、§13.8）。
+# LF1 文件大小 ratchet（Phase 5）：allowlist 只减不增。release-check 已带；
+# 日常 `check` / dev/check-all.sh 等当前 GUI/document WIP 落地后再接（见 LF1 §8）。
 size:
 	python3 tools/check-file-size.py
 
@@ -42,7 +42,7 @@ archive:
 	./dev/build-package-archive.sh
 
 # Everything a release needs, in the order the docs quote them.
-release-check: check audit packages workspace archive
+release-check: size check audit packages workspace archive
 
 clean:
 	rm -rf _eikonal-fasl/user-cache
