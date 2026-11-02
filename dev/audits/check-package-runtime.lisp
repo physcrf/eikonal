@@ -42,8 +42,8 @@
     (check (format nil "内置包 ~a 被发现" name)
            (and record
                 (equal (eikonal.package:package-desc-version record) version)
-                ;; 三个包都用了 v12 的窗口/缓冲区原语与 v11 的 provider 接口。
-                (= (eikonal.package:package-desc-api-version record) 12)
+                ;; 三个包用了 v12 的窗口/缓冲区跟 v13 的模式/surface 原语。
+                (= (eikonal.package:package-desc-api-version record) 13)
                 (eikonal.package:package-desc-directory record)
                 (eq (eikonal.package:package-desc-status record) :declared))
            (and record
@@ -65,8 +65,8 @@
                      '("markdown-mode"))
               (member "md" (eikonal.package:package-desc-file-types manifest)
                       :test #'equal)))
-  (check "清单要求 API 12"
-         (= (eikonal.package:package-desc-api-version manifest) 12))
+  (check "清单要求 API 13"
+         (= (eikonal.package:package-desc-api-version manifest) 13))
   (check "清单文件名首选 eikonal-package.sexp"
          (string= (file-namestring path) "eikonal-package.sexp")))
 
@@ -432,8 +432,8 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 12"
-       (= (eikonal.package:runtime-api-version) 12))
+(check "runtime-api-version 是 13"
+       (= (eikonal.package:runtime-api-version) 13))
 (let ((missing '()))
   (do-external-symbols (symbol (find-package :eikonal.api))
     (unless (or (fboundp symbol)
@@ -441,7 +441,8 @@
                 (find-class symbol nil)
                 ;; 命令表指称由 DEFINE-COMMAND-TABLE 登记，不是函数/变量/类。
                 (member (symbol-name symbol)
-                        '("GLOBAL-TABLE" "FUNDAMENTAL-TABLE")
+                        '("GLOBAL-TABLE" "FUNDAMENTAL-TABLE"
+                          "DOCUMENT-SURFACE-TABLE")
                         :test #'string=))
       (push (symbol-name symbol) missing)))
   (check "API 外部符号都有定义"

@@ -172,18 +172,20 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **v12**（v2 document/渲染器、v3 face/主题、
+- `eikonal.api` 是插件入口，运行时 API **v13**（v2 document/渲染器、v3 face/主题、
   v4 mode document 能力/session、v5 link 移出/缺包占位/包私有状态/M-x 窄面、
   v6 typeset 盒协议、v7 `VIEW` 改名、v8–v9 删旧渲染器与视图导出、
   v10 平台查询/命令调用/运行时写面、v11 kind 自注册 / `document-object-details` /
   platform provider / inline resolver、v12 窗口/缓冲区原语 / `make-editor-frame` /
-  `extended-command-history` / `run-hook-for-buffer`）。
+  `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
+  协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  九个包的清单与包内 `define-runtime-package` 统一要求 API 12。
-  清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 12。
+  九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
+  清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
   **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1](archive/2026-11-EC1-package-api-boundary.md)，
-  37 处 → 0）；link/eikon/ebib/latex 的 asd 也不再依赖 `eikonal.base`；
-  门禁是 `dev/audits/check-package-api-boundary.lisp`（测试目录同样算失败）。**
+  37 处 → 0）；v13 把单冒号引用也清零（276 处 → 0，模式/钩子/surface/typeset 协议补进
+  api）；link/eikon/ebib/latex 的 asd 也不再依赖 `eikonal.base`；
+  门禁是 `dev/audits/check-package-api-boundary.lisp`（两种冒号都扫，测试目录同样算失败）。**
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
@@ -248,7 +250,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；
   需要时单独立项。严格任意乱序 undo 不混进常规发布。
 - **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的平台自省 E0–E6 已升到 10，
-  kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02）。
+  kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02），
+  v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
 - **API 面**：HEAD 的 `eikonal.api` 导出 439 个符号；本地包 + 文档统计有 155 个没有
   外部引用，其中不少是给插件的 document/typesetting 公共面。收缩前要先分稳定/实验

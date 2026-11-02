@@ -12,7 +12,7 @@
 (defparameter +package-manifest-name+ "eikonal-package.sexp"
   "包目录里的清单文件名。")
 
-(defparameter +runtime-api-version+ 12
+(defparameter +runtime-api-version+ 13
   "运行时 API 的版本。包清单写 :API-VERSION；比这个大的拒绝加载。
 
 v2 加了 document 模型与渲染器协议；v3 加了 face/主题；v4 加了 mode document 能力
@@ -25,7 +25,11 @@ v12 加窗口/缓冲区原语（EDITOR-WINDOW / SHOW-BUFFER / CLOSE-BUFFER / SAV
 UNIQUE-BUFFER-NAME / SPLIT-WINDOW-IN-FRAME / FRAME-EDITOR-VISIBLE-P /
 SET-EDITOR-VISIBLE / FRAME-MAIN-SURFACE-* / OPEN-/RETURN-MAIN-DOCUMENT-SURFACE）、
 MAKE-EDITOR-FRAME、EXTENDED-COMMAND-HISTORY 与 RUN-HOOK-FOR-BUFFER：九个同级包
-不再读 EIKONAL.BASE / EIKONAL.EDITOR.BASE 的内部符号。")
+不再读 EIKONAL.BASE / EIKONAL.EDITOR.BASE 的内部符号。v13 把包侧剩下的单冒号引用
+收进契约面：模式/钩子（FIND-MODE、BUFFER-MODE、BUFFER-READ-ONLY-P、ENABLE-MINOR-MODE、
+FIND-HOOK、ADD-HOOK、DOCUMENT-FILE-P 等）与 surface/typeset 协议（SET-BUFFER-MODE、
+DOCUMENT-SURFACE-*、TYPESET-OBJECT-BOX、PAINT-TYPESET-LAYOUT 等）；之后包侧对
+EIKONAL.BASE / EIKONAL.EDITOR.BASE 的引用应为 0（`check-package-api-boundary` 两种冒号都扫）。")
 
 (defun runtime-api-version ()
   "当前运行时 API 版本（整数）。"

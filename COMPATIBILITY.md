@@ -3,9 +3,10 @@
 > 2026-11-01。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
 > 上一发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；当前版本 **0.2.1**
-> （运行时 API **12**，2026-11-02 EC1 起；v11 是 2026-11-01 的上一档）。下表是
+> （运行时 API **13**，2026-11-02 v13 单冒号收口起；v12 是同日 EC1 的窗口/缓冲区原语，
+> v11 是 2026-11-01 的上一档）。下表是
 > 2026-11-01 按 `eikonal` 基线 `659acbb` + 0.2.1 修复实跑门禁验证的组合；
-> API 12 的边界检查见 `dev/audits/check-package-api-boundary.lisp`。
+> API 13 的边界检查见 `dev/audits/check-package-api-boundary.lisp`。
 >
 > 2026-11-02：按 [architecture.md §1.4](documentation/architecture.md) 的开发模型，
 > `eikonal.clim` 与 SDL2 绑定按 vendored 依赖处理：**不追上游合并**；下表里的
@@ -27,10 +28,11 @@ checkout。
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
-`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 12（0.2.0 处是 9，v11 是上一档）；**九个包的清单统一要求 12**（v12 之前
+`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 13（0.2.0 处是 9，v11/v12 是前两档）；**九个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
-窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；包侧
-`eikonal.base::` / `eikonal.editor.base::` 已清零，asd 也不再依赖
+窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
+单冒号引用收进契约面（模式/钩子/surface/typeset 协议）；包侧
+`eikonal.base::` / `eikonal.editor.base::` 与单冒号引用都已清零，asd 也不再依赖
 `eikonal.base`。
 
 ## 门禁 scope
@@ -44,6 +46,18 @@ math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加�
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖
 `eikonal.harness` 伞；因此默认门禁不编译整个 harness。`--workspace` 才做全量集成。
 
+**API 升版（2026-11-02，v13）**：运行时 API 升到 **13**。把包侧剩下的单冒号引用
+（`eikonal.base:foo` / `eikonal.editor.base:foo`）收进契约面：模式/钩子原语
+（`find-mode`、`find-mode-for-pathname`、`find-hook`、`buffer-mode`、
+`buffer-read-only-p`、`enable-minor-mode`、`read-only-mode`、`mode-lighter`、
+`buffer-closed-hook`、`add-hook`、`document-file-p`、`file-format-for-path`）与
+surface/typeset 协议（`set-buffer-mode`、`document-surface-pane/session/table`、
+`make-clim-metrics`、`paint-typeset-layout`、`typeset-object-box`、
+`typeset-object-box-children`、`present-inline-object`、`animated-inline-object-*`）。
+九个包的清单与包内 `define-runtime-package` 都要求 13，包侧两种冒号都归零，
+`check-package-api-boundary` 两种冒号都扫。v12 核心配 v13 包会被清单门禁拒绝
+（要求 13 > 支持 12）。
+
 **API 升版（2026-11-02，EC1）**：运行时 API 升到 **12**。新增窗口/缓冲区原语
 （`editor-window`、`show-buffer`、`close-buffer`、`save-buffer`、
 `unique-buffer-name`、`split-window-in-frame`、`frame-editor-visible-p`、
@@ -54,7 +68,6 @@ math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加�
 九个包的清单与包内 `define-runtime-package` 都要求 12，包侧
 `eikonal.base::` / `eikonal.editor.base::` 归零，`eikonal.base` 不再是任何包的
 asd 直接依赖。v11 核心配 v12 包会被清单门禁拒绝（要求 12 > 支持 11）。
-
 **API 升版（2026-11-01）**：HEAD 的运行时 API 已升到 11；`math-formula-object` /
 `image-object` 不再是 core 导出，`:math-formula` / `:image` 由对应包注册，
 并新增 `document-object-details`、`register-platform-provider` 与

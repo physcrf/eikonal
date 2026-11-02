@@ -24,6 +24,17 @@
 > 造 frame、命令名执行 `com-*`、`extended-command-history` 读历史副本、
 > `document-read-only-p` / `tree-document-read-only-p` 判只读、
 > `buffer-decorations` 读装饰。
+>
+> 2026-11-02（v13）。新增 23 个导出，把包侧剩下的单冒号引用收进契约面：
+> 模式/钩子（`find-mode`、`find-mode-for-pathname`、`find-hook`、`buffer-mode`、
+> `buffer-read-only-p`、`enable-minor-mode`、`read-only-mode`、`mode-lighter`、
+> `buffer-closed-hook`、`add-hook`、`document-file-p`、`file-format-for-path`）与
+> surface/typeset 协议（`set-buffer-mode`、`document-surface-pane` /
+> `-session` / `-table`、`make-clim-metrics`、`paint-typeset-layout`、
+> `typeset-object-box`、`typeset-object-box-children`、`present-inline-object`、
+> `animated-inline-object-p` / `-frame-token` / `-next-delay`）。**这一组归稳定面**：
+> 包的生产代码/测试已经在用（pdf 的只读切换、link 的命令表继承、math/image 的
+> typeset 盒），v13 只是把入口补到契约上；九个包的清单同步要求 13。
 
 ## 1. 为什么不能“没用就删”
 
@@ -68,10 +79,10 @@
 - `check-package-runtime`：遍历 `eikonal.api` 外部符号，要求每个都有函数/变量/类定义
   （`GLOBAL-TABLE` / `FUNDAMENTAL-TABLE` 命令表指称除外）。
 - `check-package-runtime` 另查 math/image/markdown 三个内置包的 asd 依赖。
-- `check-package-api-boundary`（v12）：九个同级包的 `.lisp`/`.asd` 里
-  `eikonal.base::` / `eikonal.editor.base::` 必须为 0，asd 不许 `:depends-on`
-  这两个内部系统，v12 契约符号必须在 `eikonal.api` 外部且有定义；测试目录同样
-  算失败（不是 warning）。
+- `check-package-api-boundary`（v13）：九个同级包的 `.lisp`/`.asd` 里
+  `eikonal.base::` / `eikonal.editor.base::` **与单冒号形式**都必须为 0，asd 不许
+  `:depends-on` 这两个内部系统，v13 契约符号必须在 `eikonal.api` 外部且有定义；
+  测试目录同样算失败（不是 warning）。
 - 导出数量、无引用数量只作为**盘点数据**，不作为删除依据。
 
 ## 4. 迁移建议

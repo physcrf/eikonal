@@ -503,6 +503,34 @@
                 #:block-box-spacing-after #:block-box-background #:block-box-columns
                 #:paginate #:page #:page-start-line #:page-end-line
                 #:page-y0 #:page-y1)
+  ;; v13：模式 / 钩子原语（EC1 之后包仍在用单冒号引用的那批，逐个补进契约面）。
+  (:import-from #:eikonal.base
+                #:find-mode
+                #:find-mode-for-pathname
+                #:find-hook
+                #:buffer-mode
+                #:buffer-read-only-p
+                #:enable-minor-mode
+                #:read-only-mode
+                #:mode-lighter
+                #:buffer-closed-hook
+                #:add-hook
+                #:document-file-p
+                #:file-format-for-path)
+  ;; v13：surface / typeset 协议原语（与 v12 的窗口/缓冲区原语同一类：包真的在用）。
+  (:import-from #:eikonal.editor.base
+                #:set-buffer-mode
+                #:document-surface-pane
+                #:document-surface-session
+                #:document-surface-table
+                #:make-clim-metrics
+                #:paint-typeset-layout
+                #:typeset-object-box
+                #:typeset-object-box-children
+                #:present-inline-object
+                #:animated-inline-object-p
+                #:animated-inline-object-frame-token
+                #:animated-inline-object-next-delay)
   (:export
    ;; 模式与文件类型
    #:define-mode
@@ -1024,4 +1052,30 @@
    #:register-package-lifecycle
    #:list-runtime-packages
    #:load-package
-   #:unload-package))
+   #:unload-package
+
+   ;; v13：模式 / 钩子 / surface / typeset 协议原语。
+   #:find-mode
+   #:find-mode-for-pathname
+   #:find-hook
+   #:buffer-mode
+   #:buffer-read-only-p
+   #:enable-minor-mode
+   #:read-only-mode
+   #:mode-lighter
+   #:buffer-closed-hook
+   #:add-hook
+   #:document-file-p
+   #:file-format-for-path
+   #:set-buffer-mode
+   #:document-surface-pane
+   #:document-surface-session
+   #:document-surface-table
+   #:make-clim-metrics
+   #:paint-typeset-layout
+   #:typeset-object-box
+   #:typeset-object-box-children
+   #:present-inline-object
+   #:animated-inline-object-p
+   #:animated-inline-object-frame-token
+   #:animated-inline-object-next-delay))
