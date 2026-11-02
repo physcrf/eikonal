@@ -743,3 +743,21 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `check-platform-command` 10/0。
 - 同一 commit 删掉 allowlist 的 `platform.lisp 486 31` 条目；allowlist 现在 16 条，
   `make size` 绿。
+
+### 13.23 下一批提前做：main-surface（2026-11-02）
+
+`code/gui/clim-esa/main-surface.lisp`（492 行 / 28 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `main-surface.lisp` | 431 | 25 | view state 桥、主 surface 安装/打开/返回 |
+| `main-surface-commands.lisp` | 67 | 3 | surface 内 yank / isearch 命令 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–492 行、无重叠，28 个顶层定义一个不少。
+- `asdf:load-system "eikonal.editor"` 成功（首次仍是 `files.lisp` 的既有
+  `COM-WRITE-FILE` stale-fasl warning，重跑即过）；`check-main-surface` 77/0、
+  `check-isearch` 21/0。
+- 同一 commit 删掉 allowlist 的 `main-surface.lisp 492 28` 条目；allowlist 现在
+  15 条，`make size` 绿。
