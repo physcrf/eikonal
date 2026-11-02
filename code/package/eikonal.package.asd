@@ -19,6 +19,7 @@
                (:file "registry-load")
                (:file "installed")
                (:file "lock")
+               (:file "lock-verify")
                (:file "auto-load")
                (:file "install")
                (:file "report")))
