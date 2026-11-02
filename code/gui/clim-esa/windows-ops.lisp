@@ -1,0 +1,172 @@
+;;; 分窗/关窗：复制 session、替换孩子、只留一块。
+;;; 布局与树操作见 WINDOWS-LAYOUT.LISP / WINDOWS-TREE.LISP。
+(cl:in-package #:eikonal.editor.base)
+
+
+(defun clone-document-session-view (session)
+  "同一 document 的新 session，复制当前 view state；分窗各窗独立光标/滚动。"
+  (let ((new (base:make-document-session
+              (base:session-document session)
+              :mode (base:session-mode session)
+              :backend (base:session-backend session)
+              :read-only (base:session-read-only-p session)))
+        (old-state (base:session-view-state session)))
+    (setf (base:view-state-caret (base:session-view-state new))
+          (base:view-state-caret old-state)
+          (base:view-state-selection (base:session-view-state new))
+          (base:view-state-selection old-state)
+          (base:view-state-scroll (base:session-view-state new))
+          (base:view-state-scroll old-state))
+    new))
+
+(defun split-surface-window (frame window direction)
+  "把 surface 窗格分成两块：新块用同一 document 的独立 session（光标/滚动各自独立）。
+
+T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视图再换掉）。"
+  (let* ((old-session (document-surface-session window))
+         (document (and old-session (base:session-document old-session))))
+    (unless (or (and document (typep document 'base:buffer))
+                (typep document 'base:tree-document))
+      (mini:display-message "这块 surface 没有可复制的 document")
+      (return-from split-surface-window nil))
+    (let* ((rack (frame-split-rack frame))
+           (vertical (eq direction :vertical))
+           (surface (let ((eikonal.clim:*application-frame* frame))
+                      (eikonal.clim:make-pane
+                       'document-surface-pane
+                       :display-function 'document-surface-display)))
+           (group (let ((eikonal.clim:*application-frame* frame))
+                    (eikonal.clim:make-pane 'hrack-pane))))
+      (setf (document-surface-session surface)
+            (clone-document-session-view old-session))
+      (eikonal.clim:sheet-adopt-child group surface)
+      (if (eq (rack-direction rack) direction)
+          ;; 同方向：新分组直接成为现有 rack 的兄弟
+          (eikonal.clim:sheet-adopt-child rack group)
+          ;; 换方向：新的外层 rack 把整个现有 rack 装进去（必须 REPLACE-CHILD，
+          ;; 见 SPLIT-WINDOW-IN-FRAME 的注释）。
+          (let ((outer (eikonal.clim:make-pane
+                        (if vertical 'vrack-pane 'hrack-pane)))
+                (parent (eikonal.clim:sheet-parent rack)))
+            (replace-child parent rack outer)
+            (eikonal.clim:sheet-adopt-child outer rack)
+            (eikonal.clim:sheet-adopt-child outer group)
+            (setf (frame-split-rack frame) outer)))
+      (push surface (frame-main-surface-extra-panes frame))
+      (layout-after-change frame)
+      (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
+      surface)))
+
+(defun split-window-in-frame (&optional (frame eikonal.clim:*application-frame*)
+                       (direction :horizontal)
+                       ;; EDITOR-WINDOW，不是 PRESENT-WINDOW：字交给聊天输入框时后者指的
+                       ;; 是输入框，照着它分就把面板底下那个框分成两块了（见 GUI.LISP）。
+                       (window (editor-window frame)))
+  "把当前窗格一分为二：新的一块显示同一个缓冲区，插在旁边（:horizontal）或下面（:vertical）。
+
+现有窗格一律不动，只**添兄弟**：同方向就往现有 rack 里加一个分组；换方向就造一个新的
+外层 rack，把整个现有 rack 装进去。（这不是因为「搬动过的窗格不能重绘」——那个结论来自
+量错坐标系；真正要紧的是每块文本窗格的父级必须是 scroller，见 MAKE-WINDOW。）"
+  ;; T8d-2：分窗只支持 surface。主窗格现在从开窗起就是 surface；路过 text-pane 的调用
+  ;; （比如审计手里的旧窗格引用）也归到主 surface 上。
+  (let ((target (cond ((typep window 'document-surface-pane) window)
+                      ((frame-main-surface-pane frame))
+                      (t nil))))
+    (if target
+        (split-surface-window frame target direction)
+        (progn
+          (mini:display-message "这块窗格不能分窗（只支持 document surface）")
+          nil))))
+
+(defun window-group-of (frame window)
+  "WINDOW 所属的那个**分组**。
+
+窗格夹在自己的 scroller 里（scroller 又和分界一起装在一个分组里），所以要把一块窗格
+从布局里拿掉，得拿掉**整个分组**，不能只摘窗格。
+
+**要一路往下走到分组那一层** ✓：分区是嵌套的，split rack 的直接孩子可能不是分组，而是
+一层「装着分组的 rack」（换方向分区时就是这样长出来的）。只找「直接孩子里包含 WINDOW
+的那一个」✗ 会命中那层 rack ✗ —— 于是 `DELETE-WINDOW` 把**整层 rack 连同里面的其它
+窗格**一起摘掉 ✗（实测混合分区下关一块：树里只剩一块窗格，而 frame 还认到两块 ——
+那些视图的 `window` 槽指着已经不在树里的窗格 ✗，下一次关窗就报 `(SHEET-PARENT NIL)` ✗）。
+
+判据用 `RACK-OF-GROUPS-P`：孩子**全是 rack** 的就是那层 rack，继续往下；分组的孩子里
+有 scroller / gutter / 分界，不全是 rack，就是它 ✓。"
+  (let ((rack (frame-split-rack frame)))
+    (labels ((contains-p (sheet)
+               (or (eq sheet window)
+                   (some #'contains-p (ignore-errors (eikonal.clim:sheet-children sheet))))))
+      (let ((kid (find-if #'contains-p (eikonal.clim:sheet-children rack))))
+        (loop while (and kid (rack-of-groups-p kid))
+              do (setf kid (find-if #'contains-p (eikonal.clim:sheet-children kid))))
+        kid))))
+
+(defun delete-window-in-frame (&optional (frame eikonal.clim:*application-frame*)
+                        (window (editor-window frame)))
+  "关掉 WINDOW；只剩一块时不动。"
+  (let ((windows (frame:windows frame)))
+    (when (and (> (length windows) 1) (member window windows))
+      ;; 分窗出来的 surface 没有 view，不能走下面的 VIEW 清理路径。
+      (when (typep window 'document-surface-pane)
+        (cond
+          ((member window (frame-main-surface-extra-panes frame))
+           (let* ((group (window-group-of frame window))
+                  (parent (and group (eikonal.clim:sheet-parent group))))
+             (when parent
+               (eikonal.clim:sheet-disown-child parent group)
+               (tidy-after-removal parent frame)
+               (setf (frame-main-surface-extra-panes frame)
+                     (remove window (frame-main-surface-extra-panes frame)
+                             :test #'eq))
+               (layout-after-change frame)
+               (eikonal.clim:redisplay-frame-panes frame :force-p t))))
+          (t
+           (mini:display-message "主 surface 窗格请先回 line view（C-c C-r）")))
+        (return-from delete-window-in-frame window))
+      (let* ((group (window-group-of frame window))
+             (parent (eikonal.clim:sheet-parent group)))
+        (eikonal.clim:sheet-disown-child parent group)
+        ;; 收拾摘完之后留下的空壳与单孩子层（见 TIDY-AFTER-REMOVAL）。
+        (tidy-after-removal parent frame)
+        (layout-after-change frame)
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
+
+(defun delete-other-surface-windows (frame window)
+  "在 surface 分窗里只留 WINDOW；若 WINDOW 是额外窗格，把它提升为主 surface。"
+  (let ((primary (frame-main-surface-pane frame)))
+    (unless (eq window primary)
+      (setf (frame-main-surface-pane frame) window
+            (frame-main-surface-session frame)
+            (document-surface-session window))
+      (let ((group (ignore-errors (window-group-of frame primary))))
+        (when group
+          (let ((parent (eikonal.clim:sheet-parent group)))
+            (when parent
+              (ignore-errors
+                (eikonal.clim:sheet-disown-child parent group))))))
+      (setf (frame-main-surface-extra-panes frame)
+            (remove window (frame-main-surface-extra-panes frame) :test #'eq)))
+    (dolist (other (remove window (copy-list (frame:windows frame)) :test #'eq))
+      (let ((group (ignore-errors (window-group-of frame other))))
+        (when group
+          (let ((parent (eikonal.clim:sheet-parent group)))
+            (when parent
+              (ignore-errors
+                (eikonal.clim:sheet-disown-child parent group)))))))
+    (setf (frame-main-surface-extra-panes frame) nil)
+    (ignore-errors (layout-after-change frame))
+    (eikonal.clim:redisplay-frame-panes frame :force-p t)
+    window))
+
+(defun delete-other-windows-in-frame (&optional (frame eikonal.clim:*application-frame*)
+                               (window (editor-window frame)))
+  "只留 WINDOW，别的都关掉。"
+  (if (and (frame-main-surface-pane frame)
+           (typep window 'document-surface-pane))
+      (delete-other-surface-windows frame window)
+      (progn
+        (dolist (other (frame:windows frame))
+          (unless (eq other window)
+            (delete-window-in-frame frame other)))
+        window)))
+

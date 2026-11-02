@@ -54,6 +54,11 @@
                (:file "buffer-switch")
                ;; 窗口分区（分/合窗格）：见 windows.lisp
                (:file "windows")
+               (:file "windows-layout")
+               (:file "windows-tree")
+               (:file "windows-ops")
+               (:file "windows-commands")
+               (:file "windows-events")
                ;; 窗口在屏幕上的位置（上次开在哪儿，下次开回哪儿）：见 window-position.lisp。
                ;; 接在 gui 之后 —— 它给 eikonal frame 挂窗口事件方法；与 windows 同属窗口
                ;; 几何这一摊。
