@@ -91,6 +91,8 @@
              (format nil "~a/~a" ok (length *icon-categories*))))
 
     ;; 2) 运行鲸鱼的 60 帧
+    ;; 图标盒在默认 0.7 缩放下是 18×18（+CHAT-ICON-BOX+ = 26 × UI-SCALE）；
+    ;; 下面的墨点/游动帧阈值按这个尺度定（26px 时代是 60 点和 6 帧）。
     (multiple-value-bind (rest rest-w rest-h) (whale-pixels 0)
       (multiple-value-bind (static static-w static-h) (whale-pixels :static)
         (let* ((frames (loop for index below 60 collect (whale-pixels index)))
@@ -100,9 +102,9 @@
                              count (>= (length (set-difference rest pixels
                                                                :test #'equal))
                                        5))))
-          (check "静止帧画得出墨" (> (length rest) 60) (length rest))
+          (check "静止帧画得出墨" (>= (length rest) 50) (length rest))
           (check "60 帧全都画得出墨"
-                 (every (lambda (pixels) (> (length pixels) 60)) frames))
+                 (every (lambda (pixels) (>= (length pixels) 50)) frames))
           (check "60 帧都在方框里"
                  (every (lambda (pixels)
                           (every (lambda (pixel)
@@ -116,7 +118,7 @@
                      20)
                  (format nil "~a/~a" (length rest) (length static)))
           (check "游动帧真的离开了静止帧"
-                 (>= moving 6)
+                 (>= moving 4)
                  (format nil "~a/~a" moving (length *whale-motion-frames*)))
           (check "60 帧里形状不止几个"
                  (>= (length distinct) 10)
