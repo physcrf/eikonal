@@ -6,7 +6,6 @@
 #
 # path max-lines max-defs
 code/api/packages.lisp 985 0
-code/base/decorations.lisp 403 26
 code/base/document-adapter.lisp 575 41
 code/chat/message-node.lisp 378 27
 code/document/objects.lisp 272 26
