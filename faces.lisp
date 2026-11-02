@@ -30,8 +30,10 @@
   "Markdown 斜体。")
 
 (defface markdown-code-inline
-  '((t (:family :fix)))
-  "Markdown 行内代码。")
+  '((((background light)) (:family :fix :background "#f1f2f4"))
+    (((background dark)) (:family :fix :background "#2b2d30"))
+    (t (:family :fix)))
+  "Markdown 行内代码：等宽 + 一层很淡的底色（dsh web 的 chip）。")
 
 (defface markdown-link
   '((t (:inherit link)))

@@ -89,6 +89,15 @@ against the message's directory.  Direct callers get a fresh empty context.")
     (dolist (run cell)
       (write-string (getf run :text) out))))
 
+(defun markdown-string-columns (string)
+  "STRING 在等宽网格里占几列：拉丁 1、汉字/全角 2。
+
+表格的列宽与补空格按**显示列**算，不按字符数。否则「名称/中文名」和「foo」
+都被当成 3 个字符宽，表头与表体的竖线永远对不齐（旧聊天视图有这条，迁到
+document 节点时丢了）。"
+  (loop for character across string
+        sum (if (> (char-code character) 127) 2 1)))
+
 (defun markdown-table-row-nodes (cells &key bold aligns widths)
   "A table row: each CELL's runs, padded to its column width and separated by a bar."
   (loop for cell in cells
@@ -98,7 +107,7 @@ against the message's directory.  Direct callers get a fresh empty context.")
                 (unless first
                   (list (eikonal.document:make-text-run " │ ")))
                 (let* ((width (or (nth index widths) 0))
-                       (padding (max 0 (- width (length (markdown-cell-text cell)))))
+                       (padding (max 0 (- width (markdown-string-columns (markdown-cell-text cell)))))
                        (align (or (nth index aligns) :left))
                        (left (case align
                                (:right padding)
@@ -135,16 +144,21 @@ against the message's directory.  Direct callers get a fresh empty context.")
      (markdown-line-nodes
       (list (eikonal.document:make-text-run
              (getf block :text)
-             :attributes (append (list :code t)
+             :attributes (append (list :code t :code-block t)
+                                 (when (getf block :code-first)
+                                   (list :code-first t))
                                  (when (getf block :language)
                                    (list :code-language
                                          (getf block :language))))))))
     (:link-definition nil)
     (:indented-code
      (loop for line in (getf block :text)
+           for first = t then nil
            append (markdown-line-nodes
                    (list (eikonal.document:make-text-run
-                          line :attributes '(:code t))))))
+                          line :attributes
+                          (append (list :code t :code-block t)
+                                  (when first (list :code-first t))))))))
     (:math-block
      (let* ((expression (getf block :text))
             (object (eikonal.document:call-inline-resolver
@@ -189,8 +203,9 @@ against the message's directory.  Direct callers get a fresh empty context.")
             (all-rows (cons header rows))
             (widths (loop for index below (length header)
                           collect (loop for row in all-rows
-                                        maximize (length (markdown-cell-text
-                                                          (nth index row))))))
+                                        maximize (markdown-string-columns
+                                                  (markdown-cell-text
+                                                   (nth index row))))))
             (aligns (getf block :aligns)))
        (append
         (markdown-line-nodes

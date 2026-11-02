@@ -708,19 +708,22 @@
                          (incf i))))
             (progn
               (incf i)
-              (loop while (< i count) do
-                (multiple-value-bind (close-p)
-                    (markdown-md-fence-p (markdown-md-trim (nth i lines)))
-                  (if close-p
-                      (progn (incf i) (return))
-                      (progn (push (list :kind :code
-                                         :text (nth i lines)
-                                         :source (nth i lines)
-                                         :language language)
-                                   blocks)
-                             ;; info 串只认首个正文行（闭合行/后续行不给）
-                             (setf language nil)
-                             (incf i)))))))))))))
+              (let ((first t))
+                (loop while (< i count) do
+                  (multiple-value-bind (close-p)
+                      (markdown-md-fence-p (markdown-md-trim (nth i lines)))
+                    (if close-p
+                        (progn (incf i) (return))
+                        (progn (push (list :kind :code
+                                           :text (nth i lines)
+                                           :source (nth i lines)
+                                           :language language
+                                           :code-first first)
+                                     blocks)
+                               ;; info 串只认首个正文行（闭合行/后续行不给）
+                               (setf language nil
+                                     first nil)
+                               (incf i))))))))))))))
     (let ((annotated '())
           (offset 0))
       ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
