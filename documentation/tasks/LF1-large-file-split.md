@@ -512,3 +512,19 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
   `check-typesetting-blocks` 7/0。
 - 同一 commit 里从 `tools/file-size-allowlist.txt` 删掉了 `engine.lisp` 的
   749/39 条目；allowlist 现在 28 条，`make size` 绿。
+
+### 13.10 下一批提前做：completion（2026-11-02）
+
+`code/base/completion.lisp`（513 行 / 30 个定义）拆成 2 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `completion.lisp` | 330 | 23 | 位置/spec、一轮会话、provider、匹配 |
+| `completion-sources.lisp` | 189 | 7 | 写回、缓冲区词源、文件路径源 |
+
+验证：
+
+- 逐字节核对：2 个文件的区段恰好覆盖原 1–513 行、无重叠，30 个顶层定义一个不少。
+- `asdf:load-system "eikonal.base"` 成功；`check-completion` 56/0。
+- 同一 commit 里删掉 allowlist 的 `completion.lisp 513 30` 条目；allowlist 现在
+  27 条，`make size` 绿。
