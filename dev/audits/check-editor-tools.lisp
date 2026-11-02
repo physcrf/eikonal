@@ -14,14 +14,27 @@
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (defparameter *bridge-buffer*
-  (list :name "scratch" :path nil :modified t :format nil :current t :text "unsaved body"))
+  (list :name "scratch" :path nil :modified t :format nil :revision 7
+        :current t :text "unsaved body"))
+
+(defparameter *last-edit* nil)
 
 (setf eikonal.chat:*editor-bridge*
       (eikonal.chat:make-editor-bridge
        :list-buffers (lambda () (list *bridge-buffer*))
        :read-buffer (lambda (name)
                       (when (string= name "scratch") *bridge-buffer*))
-       :current-buffer (lambda () *bridge-buffer*)))
+       :current-buffer (lambda () *bridge-buffer*)
+       :edit (lambda (designator revision ops)
+               (setf *last-edit* (list designator revision ops))
+               (list :name "scratch"
+                     :revision-before revision
+                     :revision-after (1+ revision)
+                     :undo-count 1
+                     :ops (list (list :kind :insert
+                                      :start (list 0 0)
+                                      :end (list 0 0)
+                                      :text "x"))))))
 
 (defparameter *config*
   (eikonal.harness.boot.minimal:resolve-config (list :workspace "/tmp")))
@@ -39,9 +52,12 @@
        (check "editor-read 注册进了工具运行时"
               (not (null (eikonal.harness.core.tools:tool-runtime-get
                           *registry* "editor-read" nil))))
-       (check "editor-write 注册进了工具运行时"
+       (check "editor-edit 注册进了工具运行时"
               (not (null (eikonal.harness.core.tools:tool-runtime-get
-                          *registry* "editor-write" nil))))
+                          *registry* "editor-edit" nil))))
+       (check "editor-write 已从工具面移除"
+              (null (eikonal.harness.core.tools:tool-runtime-get
+                     *registry* "editor-write" nil)))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
          (eikonal.editor.base:insert-document buffer (list "hello world"))
          (check "纯文本替换成功"
@@ -101,6 +117,35 @@ three"))
                       :signal *signal*))))
          (check "editor-buffers 列出 scratch"
                 (search "scratch" (princ-to-string result))
+                (princ-to-string result))
+         (check "editor-buffers 带 revision"
+                (search "r7" (princ-to-string result))
+                (princ-to-string result)))
+       ;; EDITOR-EDIT：JSON ops 解析成位置表，结果渲染成单字符串。
+       (let ((result
+               (eikonal.harness.core.tools:tool-runtime-execute
+                *registry*
+                (list :call-id "editor-tools-probe-edit"
+                      :name "editor-edit"
+                      :arguments
+                      (list "buffer" "scratch"
+                            "expect_revision" 7
+                            "ops" (vector
+                                   (list "op" "insert"
+                                         "at" (vector 0 0)
+                                         "text" "x")))
+                      :signal *signal*))))
+         (check "editor-edit 解析 ops 并交给桥"
+                (and *last-edit*
+                     (equal "scratch" (first *last-edit*))
+                     (= 7 (second *last-edit*))
+                     (equal '(:op :insert :at (0 0) :text "x")
+                            (first (third *last-edit*))))
+                (format nil "~s" *last-edit*))
+         (check "editor-edit 渲染结果"
+                (and (search "1 条 op" (princ-to-string result))
+                     (search "insert 0:0" (princ-to-string result))
+                     (search "revision 7 → 8" (princ-to-string result)))
                 (princ-to-string result)))
        ;; 只读缓冲区：打字/删除被拒，受控写入（override）可通过。
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))

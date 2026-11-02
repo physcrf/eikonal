@@ -10,22 +10,25 @@
 ;;; dsh 的文件工具读的是磁盘，改了没保存的正文它一个字都看不到。这里放一个极小的
 ;;; 桥：界面层在启动时填三个函数，后端（eikonal.chat.harness）把它注册成只读工具。
 ;;;
-;;; 只有**读**。写缓冲区要走编辑器自己的 undo/装饰/重画，不在这里承诺；模型要改，
-;;; 仍然用文件工具改盘，再由编辑器在保存前提示外部改动（见 FILES.LISP）。
+;;; 只有**读**与一个受控的**写**。写缓冲区要走编辑器自己的 undo/装饰/重画，不在这里
+;;; 承诺；模型要改，走 EDITOR-EDIT（一次调用一个 document 事务、带 revision 校验），
+;;; 盘上的文件仍用文件工具，编辑器在保存前会提示外部改动（见 FILES.LISP）。
 
 (defstruct (editor-bridge
              (:constructor make-editor-bridge
-                 (&key list-buffers read-buffer current-buffer replace-text query)))
-  "界面层填的函数；见 EDITOR-BUFFERS / EDITOR-BUFFER / EDITOR-REPLACE-TEXT.
+                 (&key list-buffers read-buffer current-buffer replace-text edit
+                       query)))
+  "界面层填的函数；见 EDITOR-BUFFERS / EDITOR-BUFFER / EDITOR-EDIT.
 
-REPLACE-TEXT 是唯一会改缓冲区的一个：参数 (DESIGNATOR OLD NEW)，在文本缓冲区里把
-第一处 OLD 换成 NEW，返回新正文。它必须在 frame 线程上做（undo、装饰、重画），
-界面层自己负责把调用送过去并等完成；聊天层只转交。
+EDIT 是写入口：参数 (DESIGNATOR EXPECT-REVISION OPS)，返回结果 plist；它必须在
+frame 线程上做（undo、装饰、重画），界面层自己负责把调用送过去并等完成，聊天层
+只转交。REPLACE-TEXT 是旧入口的兼容包装，内部也走 EDIT。
 "
   (list-buffers nil)
   (read-buffer nil)
   (current-buffer nil)
   (replace-text nil)
+  (edit nil)
   (query nil))
 
 (defvar *editor-bridge* nil
@@ -85,11 +88,33 @@ BUFFER-AI-TEXT）。
       (error "当前窗口没有提供平台查询。"))
     (funcall (editor-bridge-query bridge) op args)))
 
-(defun editor-replace-text (designator old new &optional session)
-  "把 DESIGNATOR 那块文本缓冲区里的第一处 OLD 换成 NEW，返回新正文。
+(defun editor-edit (designator expect-revision ops &optional session)
+  "在 DESIGNATOR 指向的文档上应用 OPS；返回结构化结果 plist。
 
-没有界面、没有这个能力、或者缓冲区里有对象（公式/富文本/图片）时报错 —— 只改纯文本；
-对象缓冲区的编辑要保住 item 身份，不能按字符串整块替换。
+DESIGNATOR 是缓冲区名/路径（省略 = 当前编辑区缓冲区），也可以是 tree 文档路径。
+EXPECT-REVISION 必填：目标文档的 DOCUMENT-REVISION，frame 线程在动手前再比一次。
+OPS 是 plist 表：`(:op :replace :start (i . o) :end (i . o) :text \"…\")`、
+`(:op :insert :at (i . o) :text \"…\")`、`(:op :delete :start … :end …)`、
+`(:op :replace_text :old \"…\" :new \"…\" :occurrence n)`。
+
+一次调用一个事务、一个撤销条目；任何一条 op 被拒（DOCUMENT_CHANGED /
+INVALID_RANGE / OBJECT_IN_RANGE / READ_ONLY_BUFFER / …）整批回滚。
+"
+  (let ((bridge (editor-bridge-for-session session)))
+    (unless (and bridge (editor-bridge-edit bridge))
+      (error "当前窗口没有提供编辑文档的能力。"))
+    (funcall (editor-bridge-edit bridge) designator expect-revision ops)))
+
+;; The tool surface is public; the package export lives here so this file is the
+;; one place the chat-side API is added without touching PACKAGES.LISP.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (export '(editor-edit) (find-package '#:eikonal.chat)))
+
+(defun editor-replace-text (designator old new &optional session)
+  "兼容入口：把 DESIGNATOR 里的第一处 OLD 换成 NEW，返回新正文。
+
+内部走 EDITOR-EDIT 的 `replace_text` op（revision 校验 + 一个事务）。带对象的缓冲区仍
+只允许 OLD 落在同一行的纯字符段内，对象 item 不会被改写或删除。
 "
   (let ((bridge (editor-bridge-for-session session)))
     (unless (and bridge (editor-bridge-replace-text bridge))

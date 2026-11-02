@@ -19,7 +19,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *eval-tools*
-  '("editor-buffers" "editor-read" "editor-write" "editor-commands" "editor-command"
+  '("editor-buffers" "editor-read" "editor-edit" "editor-commands" "editor-command"
     "editor-where-is" "editor-mode" "editor-modes" "editor-selection"
     "editor-node-at-point" "editor-document" "editor-page" "editor-call-command"
     "editor-undo" "editor-redo" "lisp-describe" "lisp-arglist" "lisp-callers"

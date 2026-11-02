@@ -2,6 +2,145 @@
 ;;; 文件头、档位与装树入口见 HARNESS-BACKEND.LISP。
 (cl:in-package #:eikonal.chat.harness)
 
+;;; ---------------------------------------------------------------------------
+;;; EDITOR-EDIT：JSON ops -> Lisp ops，结果 plist -> 单字符串
+;;; ---------------------------------------------------------------------------
+
+(defun %editor-edit-int (value key)
+  (unless (and (realp value) (= value (round value)))
+    (error "INVALID_RANGE: ~a 必须是整数。" key))
+  (round value))
+
+(defun %editor-edit-position (value key)
+  (unless (and (vectorp value) (= 2 (length value))
+               (every (lambda (number)
+                        (and (realp number) (= number (round number))))
+                      value))
+    (error "INVALID_RANGE: ~a 必须是 [index, offset]。" key))
+  (list (round (aref value 0)) (round (aref value 1))))
+
+(defun %editor-edit-op (raw)
+  (let* ((kind-value (nth-value 0 (%platform-arg-value raw "op")))
+         (kind (and (stringp kind-value)
+                    (intern (string-upcase kind-value) :keyword))))
+    (cond
+      ((eq kind :replace)
+       (list :op :replace
+             :start (%editor-edit-position
+                     (nth-value 0 (%platform-arg-value raw "start")) "start")
+             :end (%editor-edit-position
+                   (nth-value 0 (%platform-arg-value raw "end")) "end")
+             :text (or (nth-value 0 (%platform-arg-value raw "text")) "")))
+      ((eq kind :insert)
+       (list :op :insert
+             :at (%editor-edit-position
+                  (nth-value 0 (%platform-arg-value raw "at")) "at")
+             :text (or (nth-value 0 (%platform-arg-value raw "text")) "")))
+      ((eq kind :delete)
+       (list :op :delete
+             :start (%editor-edit-position
+                     (nth-value 0 (%platform-arg-value raw "start")) "start")
+             :end (%editor-edit-position
+                   (nth-value 0 (%platform-arg-value raw "end")) "end")))
+      ((eq kind :replace_text)
+       (let ((occurrence (nth-value 0 (%platform-arg-value raw "occurrence"))))
+         (list :op :replace_text
+               :old (or (nth-value 0 (%platform-arg-value raw "old")) "")
+               :new (or (nth-value 0 (%platform-arg-value raw "new")) "")
+               :occurrence (if (null occurrence)
+                               1
+                               (%editor-edit-int occurrence "occurrence")))))
+      (t
+       (error "INVALID_RANGE: 未知的 op ~s。" kind-value)))))
+
+(defun %editor-edit-ops (value)
+  (unless (and (vectorp value) (plusp (length value)))
+    (error "INVALID_RANGE: ops 必须是非空数组。"))
+  (loop for raw across value
+        collect (%editor-edit-op raw)))
+
+(defun %editor-position-text (position)
+  (if (and (listp position) (= 2 (length position)))
+      (format nil "~a:~a" (first position) (second position))
+      (format nil "~s" position)))
+
+(defun %editor-edit-op-line (op)
+  (let ((kind (getf op :kind))
+        (start (getf op :start))
+        (end (getf op :end))
+        (text (getf op :text)))
+    (case kind
+      (:replace
+       (format nil "replace ~a-~a → ~s"
+               (%editor-position-text start)
+               (%editor-position-text end)
+               text))
+      (:insert
+       (format nil "insert ~a → ~s" (%editor-position-text start) text))
+      (:delete
+       (format nil "delete ~a-~a"
+               (%editor-position-text start)
+               (%editor-position-text end)))
+      (:replace_text
+       (format nil "replace_text ~s → ~s（occurrence ~a）"
+               (getf op :old) (getf op :new) (getf op :occurrence)))
+      (t (format nil "~a ~s" kind op)))))
+
+(defun %editor-edit-result-text (result)
+  (cond
+    ((stringp result) result)
+    ((null result) "编辑完成。")
+    (t
+     (let ((ops (getf result :ops)))
+       (with-output-to-string (out)
+         (format out "~a：~a 条 op 已应用（revision ~a → ~a）~%"
+                 (or (getf result :name) "文档")
+                 (length ops)
+                 (getf result :revision-before)
+                 (getf result :revision-after))
+         (dolist (op ops)
+           (format out "  ~a~%" (%editor-edit-op-line op)))
+         (format out "~a 个撤销条目（C-_ 一次撤回）"
+                 (or (getf result :undo-count) 1)))))))
+
+(defun %editor-buffers-text-with-revision (&optional filter session)
+  "The editor-buffers rendering, with the buffer's revision on each line.
+
+The revision is what the model passes back as EDITOR-EDIT's expect_revision, so
+it has to be visible in the listing; keep the old renderer's filtering/empty
+cases intact.
+"
+  (if (not (chat:editor-bridge-active-p))
+      "当前窗口没有提供编辑器桥。"
+      (let ((buffers (chat:editor-buffers session)))
+        (setf buffers
+              (if (and filter (plusp (length filter)))
+                  (remove-if-not
+                   (lambda (buffer)
+                     (search filter
+                             (format nil "~a ~a"
+                                     (getf buffer :name)
+                                     (or (getf buffer :path) ""))
+                             :test #'char-equal))
+                   buffers)
+                  buffers))
+        (if (null buffers)
+            "没有匹配的缓冲区。"
+            (with-output-to-string (out)
+              (dolist (buffer buffers)
+                (format out "~a~@[  (~a)~]~:[~;  [未保存]~]~:[~;  [当前]~]~@[  r~a~]~%"
+                        (getf buffer :name)
+                        (getf buffer :path)
+                        (getf buffer :modified)
+                        (getf buffer :current)
+                        (getf buffer :revision))))))))
+
+(defun %editor-document-text-with-revision (row)
+  (let ((text (%platform-document-text row)))
+    (if (and row (getf row :revision))
+        (format nil "~a~%revision ~a" text (getf row :revision))
+        text)))
+
 (defun register-editor-tools (ctx)
   "Register the editor tools on CTX, answering the definitions.
 
@@ -18,12 +157,12 @@ editor installs it before any chat turn starts in practice.
         (list
          (%editor-tool
           "editor-buffers"
-          "List the editor's open buffers (name, path, unsaved state, current)."
+          "List the editor's open buffers (name, path, unsaved state, current, revision)."
           (list "filter"
                 (list "type" "string"
                       "description" "Optional name/path substring filter."))
           (lambda (args exec)
-            (list "text" (%editor-buffers-text
+            (list "text" (%editor-buffers-text-with-revision
                           (%editor-arg args "filter")
                           (%editor-session exec)))))
          (%editor-tool
@@ -39,25 +178,68 @@ document form.")
                           (%editor-arg args "buffer")
                           (%editor-session exec)))))
          (%editor-tool
-          "editor-write"
-          (format nil "Replace the first occurrence of OLD with NEW in an open ~
-buffer. Unsaved edits are kept; the change goes through the editor's undo group. ~
-In a buffer with objects (formulas, rich text, images), OLD must lie entirely in ~
-character items on one line; objects are never rewritten.")
+          "editor-edit"
+          (format nil "Edit an open buffer or document by position, atomically. ~
+Send expect_revision (from editor-buffers / editor-document) and one or more ~
+ops: replace/insert/delete use [index, offset] document positions; ~
+replace_text keeps the old OLD->NEW convenience. Ops are interpreted against ~
+the snapshot and applied back to front, so coordinates never shift under you. ~
+One call is one undo entry; a stale revision, an invalid range or an object/ ~
+tree-node boundary refuses the whole batch (DOCUMENT_CHANGED / INVALID_RANGE / ~
+OBJECT_IN_RANGE / READ_ONLY_BUFFER / PLATFORM_BUSY).")
           (list "buffer"
-                (list "type" "string" "required" t
-                      "description" "Buffer name or file path.")
-                "old" (list "type" "string" "required" t
-                            "description" "Exact text to replace.")
-                "new" (list "type" "string" "required" t
-                            "description" "Replacement text."))
+                (list "type" "string"
+                      "description" "Buffer name or file path; omit for the current editor page.")
+                "expect_revision"
+                (list "type" "integer" "required" t
+                      "description" "document-revision the edit is based on.")
+                "ops"
+                (list "type" "array" "required" t
+                      "description" "Snapshots ops, applied back to front."
+                      "items"
+                      (list "type" "object"
+                            "additionalProperties" nil
+                            "properties"
+                            (list "op"
+                                  (list "type" "string" "required" t
+                                        "description" "replace | insert | delete | replace_text.")
+                                  "start"
+                                  (list "type" "array"
+                                        "items" (list "type" "integer")
+                                        "description" "[index, offset] for replace/delete.")
+                                  "end"
+                                  (list "type" "array"
+                                        "items" (list "type" "integer")
+                                        "description" "[index, offset] for replace/delete.")
+                                  "at"
+                                  (list "type" "array"
+                                        "items" (list "type" "integer")
+                                        "description" "[index, offset] for insert.")
+                                  "text"
+                                  (list "type" "string"
+                                        "description" "New text for replace/insert.")
+                                  "old"
+                                  (list "type" "string"
+                                        "description" "Exact text for replace_text.")
+                                  "new"
+                                  (list "type" "string"
+                                        "description" "Replacement text for replace_text.")
+                                  "occurrence"
+                                  (list "type" "integer"
+                                        "description" "1-based occurrence for replace_text (default 1).")))))
           (lambda (args exec)
-            (list "text"
-                  (chat:editor-replace-text
-                   (%editor-arg args "buffer")
-                   (%editor-arg args "old")
-                   (%editor-arg args "new")
-                   (%editor-session exec)))))
+            (let* ((revision-raw (nth-value 0 (%platform-arg-value
+                                               args "expect_revision")))
+                   (revision (and revision-raw
+                                  (%editor-edit-int revision-raw
+                                                    "expect_revision")))
+                   (result
+                     (chat:editor-edit
+                      (%editor-arg args "buffer")
+                      revision
+                      (%editor-edit-ops (%platform-arg-value args "ops"))
+                      (%editor-session exec))))
+              (list "text" (%editor-edit-result-text result)))))
          (%editor-tool
           "editor-commands"
           "List the editor's user commands (name, display name, keys, source)."
@@ -367,8 +549,8 @@ refused.")
                               (getf row :undo-group)))))))
          (%editor-tool
           "editor-document"
-          "Summarize the current document: node kind counts, objects, dirty state. ~
-FULL also lists nodes (up to LIMIT)."
+          "Summarize the current document: node kind counts, objects, revision, ~
+dirty state. FULL also lists nodes (up to LIMIT)."
           (list "full"
                 (list "type" "boolean"
                       "description" "Also list each node (default false).")
@@ -380,7 +562,7 @@ FULL also lists nodes (up to LIMIT)."
               (multiple-value-bind (limit limit-p) (%platform-arg-value args "limit")
                 (declare (ignore limit-p))
                 (list "text"
-                      (%platform-document-text
+                      (%editor-document-text-with-revision
                        (%platform-query :document
                                         (list :full (and present (not (null full)))
                                               :limit limit)

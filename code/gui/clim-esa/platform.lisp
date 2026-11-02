@@ -198,7 +198,7 @@ NIL」，哪怕刚改过。"
         (t nil)))
 
 (defun platform-document-summary (document &key (full nil) (limit 200))
-  "DOCUMENT 的摘要：节点数、按 kind 的计数、对象数、脏标记。
+  "DOCUMENT 的摘要：节点数、按 kind 的计数、对象数、revision、脏标记。
 
 FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 前 80 字）。"
   (when document
@@ -228,6 +228,8 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
             :objects objects
             :kinds (loop for kind being the hash-keys of counts using (hash-value n)
                          collect (cons kind n))
+            :revision (ignore-errors
+                        (eikonal.document:document-revision document))
             :modified (platform-document-modified-p document)
             :full (not (null full))
             :truncated (and full (> count limit))

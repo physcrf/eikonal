@@ -126,7 +126,19 @@
          (null (getf (eikonal.api:platform-document-summary buffer) :modified)))
   (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "d")
   (check "buffer document 改过之后是脏的"
-         (getf (eikonal.api:platform-document-summary buffer) :modified)))
+         (getf (eikonal.api:platform-document-summary buffer) :modified))
+  (check "document-summary 带 buffer revision"
+         (= (eikonal.document:document-revision buffer)
+            (getf (eikonal.api:platform-document-summary buffer) :revision))
+         (format nil "~s" (eikonal.api:platform-document-summary buffer))))
+
+(let* ((document (eikonal.document:make-text-document "abc"))
+       (revision (eikonal.document:document-revision document)))
+  (check "document-summary 带 tree document revision"
+         (and (= revision
+                 (getf (eikonal.api:platform-document-summary document) :revision))
+              (integerp revision))
+         (format nil "~s" (eikonal.api:platform-document-summary document))))
 
 (let* ((document (eikonal.document:make-text-document "abc"))
        (node (eikonal.api:platform-node-at document 0 0)))
@@ -205,6 +217,7 @@
     (:selection (list :buffer "scratch" :point (list 0 0) :selection nil :mark nil))
     (:node-at-point (list :index 2 :offset 0 :kind :text :type 'text-run :text "hello"))
     (:document (list :nodes 3 :objects 0 :kinds '((:text . 3)) :modified nil
+                     :revision 9
                      :full nil :truncated nil :node-list nil))
     (:page (list :path "/tmp/fake-page.png" :page 1 :dpi 96))
     (:lisp-describe (list :name "car" :kind :function :package "COMMON-LISP"
@@ -286,6 +299,9 @@
               (tool-text "editor-node-at-point"))
        (check "editor-document 渲染计数"
               (search "节点 3" (tool-text "editor-document"))
+              (tool-text "editor-document"))
+       (check "editor-document 渲染 revision"
+              (search "revision 9" (tool-text "editor-document"))
               (tool-text "editor-document"))
        (check "editor-call-command 渲染成功"
               (search "已执行 undo"

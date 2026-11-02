@@ -109,8 +109,16 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                    (cond
                      ((null buffer) (run-command))
                      ;; 撤销/重做自己重放编辑，不能再包事务（否则反向编辑会被记进
-                     ;; 新事务）。
-                     ((member (first command) '(undo redo com-undo com-redo))
+                     ;; 新事务）。COM-EDITOR-APPLY-EDIT 同理：它自己按**目标文档**
+                     ;; 开 `:commit-on-error nil` 的事务（非当前缓冲区也有撤销条目，
+                     ;; 失败整批回滚）；外面再套当前缓冲区的事务就错了。
+                     ;; COM-EDITOR-BRIDGE-READ 是帧交接的通用入口：读不写文档，而
+                     ;; 它跑的 thunk 里可能调 COM-EDITOR-APPLY-EDIT（编辑也会自己开
+                     ;; 事务），所以同样不能预先套当前缓冲区的事务。
+                     ((member (first command)
+                              '(undo redo com-undo com-redo
+                                com-editor-apply-edit com-editor-bridge-read)
+                              :test #'eq)
                       (run-command))
                      (t
                       (let ((base:*document-command-context-p* t))

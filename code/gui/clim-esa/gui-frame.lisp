@@ -69,12 +69,18 @@
    :test #'eq :from-end t))
 
 (defun editor-buffer-description (buffer frame)
-  "One open buffer as the editor bridge describes it (see EIKONAL.CHAT)."
+  "One open buffer as the editor bridge describes it (see EIKONAL.CHAT).
+
+:REVISION is DOCUMENT-REVISION: every content edit bumps it, so the agent can
+pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
+"
   (let ((path (ignore-errors (buf:filepath buffer))))
     (list :name (ignore-errors (utils:name buffer))
           :path (and path (namestring path))
           :modified (ignore-errors (base:buffer-modified-p buffer))
           :format (ignore-errors (base:buffer-file-format buffer))
+          :revision (ignore-errors
+                      (eikonal.document:document-revision buffer))
           :current (eq buffer (editor-page-buffer frame)))))
 
 (defun editor-buffer-by-designator (designator frame)
@@ -91,11 +97,12 @@
               :test #'equal))))
 
 (defun editor-bridge-for-frame (frame)
-  "Build the read-only bridge the chat backend exposes to the model.
+  "Build the bridge the chat backend exposes to the model.
 
-Only reads: see EIKONAL.CHAT's EDITOR-BRIDGE.  TEXT is BUFFER-AI-TEXT, so an
-object-bearing buffer is shown as its runnable document form rather than the
-printed `#<FORMULA …>`.
+Reads use BUFFER-AI-TEXT (an object-bearing buffer is shown as its runnable
+document form rather than the printed `#<FORMULA …>`); the one write is EDIT:
+EDITOR-EDIT-IN-FRAME runs a revision-checked transaction on the target document.
+Both keep Cluffer/frame state on FRAME's thread.
 "
   (eikonal.chat:make-editor-bridge
    :list-buffers (lambda ()
@@ -123,7 +130,9 @@ printed `#<FORMULA …>`.
                             (append (editor-buffer-description buffer frame)
                                     (list :text (buffer-ai-text buffer))))))))
    :replace-text (lambda (designator old new)
-                   (editor-replace-text-in-frame designator old new))
+                   (editor-replace-text-in-frame designator old new frame))
+   :edit (lambda (designator revision ops)
+           (editor-edit-in-frame designator revision ops frame))
    :query (lambda (op args)
             ;; 回合线程不能直接读 frame/Cluffer：:commands/:buffer/:selection/... 走
             ;; 与 :list-buffers 同一个交接（EDITOR-CALL-ON-FRAME）。:page/:call-command
