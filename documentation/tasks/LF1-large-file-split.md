@@ -453,3 +453,25 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - `check-session-undo` 14/0、`check-document-transaction` 52/0、
   `check-document-model` 222/0、`check-document-write-paths` 12/0。
 - 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
+
+### 13.7 下一批提前做：mode（2026-11-02）
+
+`code/base/mode.lisp`（943 行 / 86 个定义）拆成 7 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `mode.lisp` | 204 | 19 | 文件头、MODE/MINOR-MODE 类、状态泛函数、注册表 |
+| `mode-state.lisp` | 128 | 14 | 缓冲区 mixin、MODE-ENTER/LEAVE、状态丢弃 |
+| `mode-active.lisp` | 110 | 12 | 全局 minor 表、组合顺序、摘要、命令表失效 |
+| `mode-hooks.lisp` | 73 | 6 | 钩子与 minor mode 开/关/切换 |
+| `mode-variables.lisp` | 76 | 7 | 编辑器变量与缩进扩展点 |
+| `mode-document.lisp` | 173 | 18 | document 能力关键字与 codec 默认实现 |
+| `mode-define.lisp` | 206 | 10 | DEFINE-MODE / DEFINE-MINOR-MODE 等 |
+
+验证：
+
+- 逐字节核对：7 个文件的区段恰好覆盖原 1–943 行、无重叠，86 个顶层定义一个不少。
+- `asdf:load-system "eikonal.base"` 成功。
+- `check-modes` 54/0、`check-text-mode` 57/0、`check-document-editor` 16/0、
+  `check-session-undo` 14/0、`check-document-model` 222/0。
+- 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
