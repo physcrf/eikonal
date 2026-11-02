@@ -147,7 +147,7 @@
    buffer (eikonal.base:find-mode "markdown-mode") nil)
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) " tail")
-  (eikonal.base::run-hook-for-buffer eikonal.base:before-save-hook buffer buffer nil)
+  (eikonal.api:run-hook-for-buffer eikonal.base:before-save-hook buffer buffer nil)
   (check "保存前钩子刷新 Markdown 缓存"
          (string= (eikonal.base:buffer-local-value buffer :markdown-source)
                   "__bold__ tail")
@@ -160,7 +160,7 @@
    "**bold** *it* `code` [l](u)")
   (eikonal.editor.base:set-buffer-mode
    buffer (eikonal.base:find-mode "markdown-mode") nil)
-  (let* ((decorations (eikonal.base::decorations buffer))
+  (let* ((decorations (eikonal.api:buffer-decorations buffer))
          (faces (mapcar (lambda (decoration)
                           (getf (eikonal.base:decoration-attributes decoration)
                                 :face))
@@ -213,7 +213,7 @@
            (string= (eikonal.document:document-serialize document :markdown)
                     (format nil "__xbold__~%plain"))
            (eikonal.document:document-serialize document :markdown))
-    (eikonal.base::run-hook-for-buffer eikonal.base:before-save-hook
+    (eikonal.api:run-hook-for-buffer eikonal.base:before-save-hook
                                        buffer buffer nil)
     (check "保存钩子把源文本写回缓冲区"
            (string= (eikonal.base:buffer-text buffer)

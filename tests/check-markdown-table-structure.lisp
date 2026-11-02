@@ -515,7 +515,7 @@
 ;;; 9. 命令已登记到 Markdown 命令表（M-x 能看见）
 ;;; ---------------------------------------------------------------------------
 
-(let ((names (eikonal.editor.base::command-line-names-of-table
+(let ((names (eikonal.api:command-line-names-of-table
               'eikonal.markdown:markdown-table)))
   (dolist (name '("Markdown Table Insert Row Above"
                   "Markdown Table Insert Row Below"
