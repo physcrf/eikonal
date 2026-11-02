@@ -51,4 +51,5 @@
                (:file "harness-surface")
                (:file "harness-interaction")
                (:file "harness-editor-tools")
+               (:file "harness-platform-query")
                (:file "harness")))
