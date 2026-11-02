@@ -1,0 +1,248 @@
+;;; 对话 surface：构造、切换、滚动到底、刷新与跟随。
+;;; 窗格类见 CHAT.LISP。
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 主聊天面板的 document surface 桥（Phase G）
+;;; ---------------------------------------------------------------------------
+
+(defclass chat-transcript-surface-pane (document-surface-pane)
+  ((follow-bottom-p :initform t :accessor chat-transcript-surface-follow-p))
+  (:documentation
+   "主聊天面板里显示只读聊天 document 的 surface 窗格。
+
+它和独立聊天 document 窗口共用 document 投影；P5.1B/1C 之后它是主聊天面板的
+唯一转录视图，没有会话时显示空白占位（旧自绘窗格已删除）。"))
+
+(defmethod eikonal.clim:compose-space ((pane chat-transcript-surface-pane)
+                                       &key width height)
+  "聊天 surface 的尺寸跟着 viewport，而不是按输出历史长高。"
+  (multiple-value-bind (current-width current-height)
+      (eikonal.clim:bounding-rectangle-size pane)
+    (let* ((width (or width
+                      (and (realp current-width) (plusp current-width) current-width)
+                      *window-width*))
+           (height (or height
+                       (and (realp current-height) (plusp current-height) current-height)
+                       *chat-scroll-height*)))
+      (eikonal.clim:make-space-requirement
+       :width width :min-width 1 :max-width eikonal.clim:+fill+
+       :height height :min-height 1 :max-height height))))
+
+(defmethod eikonal.clim:resize-sheet ((pane chat-transcript-surface-pane)
+                                      width height)
+  "聊天 surface 的 region 钉在 (0,0)-(WIDTH,HEIGHT)。"
+  (setf (eikonal.clim:sheet-region pane)
+        (eikonal.clim:make-rectangle* 0 0 width height)))
+
+(defun chat-transcript-surface-document (frame)
+  "主聊天 surface 要显示的 document：会话消息（**摊平**投影）+ 这一问的选择框。
+
+摊平投影（`CHAT-SESSION-DOCUMENT :FLAT T`）让光标/选区/搜索落到字符上；消息归属由
+`:MESSAGE` 属性反查（`CHAT-FLAT-MESSAGE-AT-POSITION`）。代码块/表格仍是块节点，
+实时思考/回答暂时还是块 —— 见 T8c-2 的边界说明。"
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (cached (and session
+                      (eq session (frame-chat-transcript-document-session frame))
+                      (frame-chat-transcript-document frame))))
+    (when session
+      ;; 折叠状态是界面记的（CHAT-MESSAGE-EXPANDED-P），投影必须问它 —— 否则
+      ;; Tab 翻了状态，surface 上什么都不会变。
+      (let ((document
+              (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p))
+                (eikonal.chat:chat-session-document
+                 session
+                 :flat t
+                 :document cached
+                 :extra-nodes (chat-question-choice-nodes frame)))))
+        (setf (frame-chat-transcript-document frame) document
+              (frame-chat-transcript-document-session frame) session)
+        document))))
+
+(defun chat-surface-message-range (document message-index)
+  "摊平投影里 MESSAGE-INDEX 那条消息的节点范围 `[first, last+1)`；找不到 NIL。"
+  (let ((first nil) (last nil))
+    (dotimes (index (eikonal.document:document-node-count document))
+      (when (eql (eikonal.chat:chat-flat-node-message
+                  (eikonal.document:document-node-at document index))
+                 message-index)
+        (unless first (setf first index))
+        (setf last index)))
+    (when first
+      (eikonal.document:make-document-range
+       (eikonal.document:make-document-position first 0)
+       (eikonal.document:make-document-position (1+ last) 0)))))
+
+(defun chat-surface-message-at-caret (pane)
+  "光标所在消息的下标（摊平投影）；不在消息上给 NIL。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (caret (and session (document-surface-caret pane))))
+    (when (and document caret)
+      (eikonal.chat:chat-flat-message-at-position document caret))))
+(defun make-chat-transcript-surface-session (frame)
+  "聊天会话 -> 主聊天 surface 的只读 session；没有会话给 NIL。"
+  (let ((document (chat-transcript-surface-document frame)))
+    (and document (make-read-only-session document))))
+
+(defun make-chat-transcript-surface-pane (frame)
+  "造（或复用）主聊天面板的 surface 窗格；**不需要会话**（会话出现前它就是空白占位）。"
+  (or (frame-chat-transcript-surface-pane frame)
+      (let ((pane (eikonal.clim:make-pane
+                   'chat-transcript-surface-pane
+                   :display-function 'document-surface-display
+                   ;; 宽度必须给具体值：+FILL+ 放进 SCROLLING 会变成 1e18。
+                   :width *window-width*
+                   :max-width *window-width*
+                   :min-width *window-width*
+                   :height *chat-scroll-height*
+                   :max-height *chat-scroll-height*
+                   :min-height *chat-scroll-height*)))
+        ;; 主题化的聊天外观：没有 presentation 时这些钩子什么都不画，窗格仍是
+        ;; 通用 document surface（纯文本）。
+        (setf (document-surface-background-painter pane)
+              #'chat-presentation-paint-background
+              (document-surface-foreground-painter pane)
+              #'chat-presentation-paint-foreground
+              (document-surface-paragraph-style pane)
+              #'chat-paragraph-style)
+        (setf (frame-chat-transcript-surface-pane frame) pane)
+        pane)))
+
+(defun install-chat-transcript-pane (frame)
+  "给 FRAME 造唯一的聊天转录区：surface 窗格 + 裁剪用 scroller，返回 scroller。
+
+旧的自绘窗格（CHAT-TRANSCRIPT-BUFFER-PANE）已经不再创建：surface 从第一帧就是转录区，
+没有会话时显示空白（占位），有会话后由 MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE 接上。"
+  (or (frame-chat-buffer-scroller frame)
+      (let* ((pane (make-chat-transcript-surface-pane frame))
+             (scroller (eikonal.clim:scrolling
+                           (:height *chat-scroll-height* :scroll-bar nil)
+                         pane)))
+        (setf (frame-chat-buffer-scroller frame) scroller)
+        scroller)))
+
+(defun attach-chat-transcript-session (frame)
+  "把当前会话接到聊天 surface 上（没会话就只清掉 session）；返回 pane 或 NIL。
+
+会话存在时把 surface 标记成 active（命令表/焦点按它选），光标放末尾并跟底。"
+  (let* ((pane (make-chat-transcript-surface-pane frame))
+         (document (chat-transcript-surface-document frame))
+         (session (make-chat-transcript-surface-session frame)))
+    (when pane
+      (setf (document-surface-session pane) session
+            (frame-chat-transcript-surface-session frame) session)
+      (when session
+        (setf (chat-transcript-surface-follow-p pane) t
+              (eikonal.base:view-state-caret
+               (eikonal.base:session-view-state session))
+              (eikonal.document:document-end-position document))))
+    pane))
+(defun maybe-enable-chat-transcript-surface (frame)
+  "主聊天面板有会话时把 surface 接上并标记 active；没有 scroller 时什么都不做。
+
+旧的自绘转录窗格在 T8c-3③ 已经删除，surface 是唯一视图，所以这里没有「关掉开关就
+退回旧窗格」的分支：不接 session 的结果只是空白，不再是降级路径。"
+  (when (and (typep frame 'eikonal)
+             (frame-chat-session frame)
+             (frame-chat-buffer-scroller frame))
+    (unless (frame-chat-transcript-surface-active-p frame)
+      (enable-chat-transcript-surface frame))))
+
+(defun chat-surface-scroll-by (frame delta)
+  "把聊天 surface 滚动 DELTA 像素（正 = 往新消息方向），返回是否滚动过。
+
+没有 surface/session 时什么也不做。用户入口 `chat-transcript-buffer-scroll-up/down`
+用它；旧自绘窗格已删除，不再有第二条滚动路径。"
+  (let ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame))))
+    (when (and pane (document-surface-session pane))
+      (setf (chat-transcript-surface-follow-p pane) nil)
+      (document-surface-scroll pane delta)
+      t)))
+
+(defun chat-transcript-surface-scroll-bottom (pane)
+  "把聊天 surface 的滚动量放到内容底部（按已量出的 layout）。"
+  (let* ((layout (ignore-errors (document-surface-layout pane)))
+         (content (and layout (document-surface-content-height-for layout)))
+         (pane-height (or (ignore-errors
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0))
+         (limit (and content (max 0 (- content pane-height)))))
+    (when limit
+      (let* ((session (document-surface-session pane))
+             (state (and session (eikonal.base:session-view-state session))))
+        (when state
+          (setf (eikonal.base:view-state-scroll state) limit))))
+    limit))
+
+(defun chat-transcript-surface-refresh (frame)
+  "流式/新消息后重建主聊天 surface 的 session；旧窗格的刷新仍照常跑。"
+  (when (and (typep frame 'eikonal)
+             (frame-chat-transcript-surface-active-p frame))
+    (let* ((document (chat-transcript-surface-document frame))
+           (pane (frame-chat-transcript-surface-pane frame))
+           (old (frame-chat-transcript-surface-session frame))
+           (session (and document (make-read-only-session document))))
+      (when (and document pane)
+        ;; 重建 session 时把光标/滚动/选区一起带过去；旧实现只拷滚动，然后无条件把
+        ;; 光标推到篇末 —— 流式期间 0.25s 一次刷新，用户刚拖的选区会被反复清掉。
+        (when old
+          (let ((old-state (eikonal.base:session-view-state old))
+                (new-state (eikonal.base:session-view-state session)))
+            (setf (eikonal.base:view-state-scroll new-state)
+                  (eikonal.base:view-state-scroll old-state)
+                  (eikonal.base:view-state-caret new-state)
+                  (eikonal.base:view-state-caret old-state)
+                  (eikonal.base:view-state-selection new-state)
+                  (eikonal.base:view-state-selection old-state))))
+        ;; 先把 pane/frame 指向新 session，跟底才滚的是新 session 的滚动量。
+        (setf (document-surface-session pane) session
+              (frame-chat-transcript-surface-session frame) session)
+        (when (chat-transcript-surface-follow-p pane)
+          (unless old
+            (setf (eikonal.base:view-state-caret
+                   (eikonal.base:session-view-state session))
+                  (eikonal.document:document-end-position document)))
+          (chat-transcript-surface-scroll-bottom pane))
+        (ignore-errors
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+
+(defun enable-chat-transcript-surface (frame)
+  "把主聊天转录区切到只读 document surface；已是 surface 就只刷新。
+
+P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊天面板的唯一转录视图。
+没有会话时这里是空白占位，有会话就接上只读 session。"
+  (let ((scroller (frame-chat-buffer-scroller frame)))
+    (unless scroller
+      (return-from enable-chat-transcript-surface nil))
+    (let ((pane (attach-chat-transcript-session frame)))
+      (setf (frame-chat-transcript-surface-active-p frame) t)
+      ;; 落盘失败从后台线程只 warn 是不可见的；把回调挂到这条 frame 的命令队列上，
+      ;; 统一在 frame 线程里显示到迷你缓冲。
+      (setf eikonal.chat:*chat-store-error-hook*
+            (lambda (message)
+              (ignore-errors
+                (eikonal.clim:execute-frame-command
+                 frame (list 'com-chat-store-error message)))))
+      (chat-transcript-surface-refresh frame)
+      (when pane
+        (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+      t)))
+
+(defmethod eikonal.clim:handle-event :after
+    ((pane chat-transcript-surface-pane)
+     (event eikonal.clim.extensions:pointer-scroll-event))
+  "用户上翻就停跟；滚回底部恢复。"
+  (declare (ignore event))
+  (let* ((session (document-surface-session pane))
+         (state (and session (eikonal.base:session-view-state session)))
+         (scroll (and state (eikonal.base:view-state-scroll state)))
+         (layout (ignore-errors (document-surface-layout pane)))
+         (content (and layout (document-surface-content-height-for layout)))
+         (pane-height (or (ignore-errors
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0)))
+    (when (and scroll content)
+      (setf (chat-transcript-surface-follow-p pane)
+            (>= scroll (max 0 (- content pane-height)))))))
+

@@ -100,6 +100,9 @@
                (:file "chat/chat-fold-state")
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
+               (:file "chat/chat-transcript-follow")
+               (:file "chat/chat-composer")
+               (:file "chat/chat-draw")
                ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。
                (:file "chat/chat-surface-support")
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
