@@ -493,3 +493,22 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - 还没接进 `check` / `dev/check-all.sh`：当前工作树里 GUI/document WIP 仍在增长，
   现在接线会让别人的半成品卡在 ratchet 上；等 Phase 2/3 落地后把 `size` 加进
   `check` 的前置，并把 WIP 期间的实测上限下调。
+
+### 13.9 下一批提前做：typesetting engine（2026-11-02）
+
+`code/typesetting/engine.lisp`（749 行 / 39 个定义）拆成 3 个文件：
+
+| 文件 | 行数 | 顶层定义 | 内容 |
+| --- | ---: | ---: | --- |
+| `engine.lisp` | 224 | 13 | 盒上下文、节点排版、文本盒生成 |
+| `engine-lines.lisp` | 283 | 15 | CJK/拆盒/贪心与最优断行 |
+| `engine-document.lisp` | 253 | 11 | 段落与 document 排版、缓存失效 |
+
+验证：
+
+- 逐字节核对：3 个文件的区段恰好覆盖原 1–749 行、无重叠，39 个顶层定义一个不少。
+- `asdf:test-system "eikonal.typesetting"` 92/92 通过。
+- `check-typesetting-parity` 11/0、`check-typesetting-pages` 9/0、
+  `check-typesetting-blocks` 7/0。
+- 同一 commit 里从 `tools/file-size-allowlist.txt` 删掉了 `engine.lisp` 的
+  749/39 条目；allowlist 现在 28 条，`make size` 绿。
