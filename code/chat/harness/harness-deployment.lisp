@@ -11,10 +11,12 @@ RELEASE-DSH-DEPLOYMENT，回收线程见到引用就不拆（见 RECLAIM-IDLE �
 
 deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...]
 [:approval ...]
-[:surface ...] [:workflow-tool ...] [:editor-tools ...])`：
+[:surface ...] [:workflow-tool ...] [:action-space ...] [:tool-names ...]
+[:action-space-guard ...])`：
 根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
 disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）、
-**workflow 工具的 disposer** 与编辑器桥工具的 disposer。
+**workflow 工具的 disposer**、**动作空间模式**（`EIKONAL_CHAT_MODE`，AM1）、
+**实际注册成功的平台工具名**（模式 deny 的基数）与**模式监听的 disposer**。
 同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
   (let* ((workspace (chat-workspace session))
          (profile (harness.chat.backend.profile backend))
@@ -42,15 +44,24 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                                (install-delegation-rows config)
                                config)))
               (multiple-value-bind (ctx path) (harness.driver.boot-tree profile config)
-                (let ((deployment
-                        (list :ctx ctx :config config :path path :profile profile
-                              :last-used (get-universal-time)
-                              :opening (if hold 1 0)
-                              :answerer (register-user-question-answerer backend ctx)
-                              :approval (register-approval-answerer backend ctx)
-                              :surface (register-eikonal-surface ctx)
-                              :workflow-tool (%install-workflow-tool ctx)
-                              :editor-tools (%install-editor-tools ctx))))
+                (let* ((tool-names (%install-editor-tools ctx))
+                       (action-space (harness.chat.backend.action-space backend))
+                       ;; 监听挂在树根上，必须在任何 agent 创建之前装好：它按模式裁
+                       ;; 每个 agent 的平台工具面（见 HARNESS-MODE.LISP）。
+                       (action-space-guard
+                         (install-action-space-restriction
+                          ctx action-space tool-names))
+                       (deployment
+                         (list :ctx ctx :config config :path path :profile profile
+                               :action-space action-space
+                               :tool-names tool-names
+                               :action-space-guard action-space-guard
+                               :last-used (get-universal-time)
+                               :opening (if hold 1 0)
+                               :answerer (register-user-question-answerer backend ctx)
+                               :approval (register-approval-answerer backend ctx)
+                               :surface (register-eikonal-surface ctx)
+                               :workflow-tool (%install-workflow-tool ctx))))
                   (setf (gethash workspace deployments) deployment)
                   deployment))))))))
 
@@ -144,18 +155,24 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
            (multiple-value-bind (agent id dispose)
                (try-resume-agent backend session ctx config
                                  (chat:chat-session-backend-session session))
-             (unless agent
-               ;; CREATE-AGENT 只从 ctx 里取 agent-loop 服务，standard 树挂的正是同一个
-               ;; 服务 —— 两档共用（见文件头）。它回的第二个值就是
-               ;; 这条会话的持久身份，第三个值用来关掉它。
-               (multiple-value-setq (agent id dispose)
-                 (eikonal.harness.boot.turn:create-agent
-                  ctx config (getf config :workspace)))
-               (setf (chat:chat-session-backend-session session) id))
-             ;; 旧会话可能带着按上一份配置种下的 `sandbox/mode' 覆盖（跨重启保留）；
-             ;; 打开时按这次部署的配置把它对齐，顶栏显示的也就是真正生效的那一档。
-             (reconcile-session-permission ctx config agent)
-             (backend-set-agent backend session agent dispose))
+             (let ((resumed (not (null agent))))
+               (unless agent
+                 ;; CREATE-AGENT 只从 ctx 里取 agent-loop 服务，standard 树挂的正是同一个
+                 ;; 服务 —— 两档共用（见文件头）。它回的第二个值就是
+                 ;; 这条会话的持久身份，第三个值用来关掉它。
+                 (multiple-value-setq (agent id dispose)
+                   (eikonal.harness.boot.turn:create-agent
+                    ctx config (getf config :workspace)))
+                 (setf (chat:chat-session-backend-session session) id))
+               ;; 旧会话可能带着按上一份配置种下的 `sandbox/mode' 覆盖（跨重启保留）；
+               ;; 打开时按这次部署的配置把它对齐，顶栏显示的也就是真正生效的那一档。
+               (reconcile-session-permission ctx config agent)
+               ;; AM1：模式是一条 log-only 会话事件，读取端取最后一条。写在创建/续聊
+               ;; 返回之后：监听跑在发布窗口里，日志不该压在发布链上（§3.5）。
+               (record-action-space-selection
+                agent (getf deployment :action-space)
+                (if resumed :resume :open))
+               (backend-set-agent backend session agent dispose)))
            session)
       ;; agent 已经记进 AGENTS 表（或者这次打开失败）：无论哪条路，「正在打开」这个短
       ;; 引用都要放掉，否则回收线程会永远以为这棵树有人在用。之后这棵树由 AGENTS 表

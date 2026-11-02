@@ -303,6 +303,14 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
           :mode (if (eq (harness.chat.backend.profile backend) :minimal)
                     :minimal
                     :standard)
+          ;; AM1：动作空间短标签（read / act / rread / rdev）。读**部署级**的模式
+          ;; （后端造出来时从 EIKONAL_CHAT_MODE 解出的那个，与每份 deployment 的
+          ;; :ACTION-SPACE 同值），不读会话事件 —— 事件是持久层给评测用的，状态栏要的是
+          ;; 「这一棵树现在是什么」。不在这里 ENSURE-DEPLOYMENT：状态栏 0.25 秒读一次，
+          ;; 不能顺手装树。
+          :action-space (ignore-errors
+                          (action-space-label
+                           (harness.chat.backend.action-space backend)))
           :permission (status-permission-mode backend session agent)
           :model (ignore-errors (chat:chat-backend-model backend))
           :state (if (eq (chat:chat-session-state session) :running) :running :idle)

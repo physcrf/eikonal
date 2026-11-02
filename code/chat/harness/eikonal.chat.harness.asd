@@ -45,6 +45,9 @@
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:file "packages")
+               ;; AM1：模式解析与 deny 计算。BACKEND 的 initform 与 DEPLOYMENT 的接线都
+               ;; 引用它，所以排在 BACKEND 之前。
+               (:file "harness-mode")
                (:file "harness-backend")
                (:file "harness-delegation")
                (:file "harness-workflow")

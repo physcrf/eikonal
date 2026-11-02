@@ -87,6 +87,11 @@
    ;; 装哪棵树（见文件头）。不给就按环境变量定，默认 :STANDARD。
    (%profile :initarg :profile :initform (chat-profile-from-environment)
              :reader harness.chat.backend.profile)
+   ;; 动作空间模式（AM1，EIKONAL_CHAT_MODE）：部署级，一个工作目录一棵树用同一个档。
+   ;; 不给就按环境变量定，默认 :editor-act；装树时挂着它裁每个 agent 的平台工具面
+   ;; （见 HARNESS-MODE.LISP）。和 PROFILE 一样只在后端造出来时读一次。
+   (%action-space :initarg :action-space :initform (action-space-from-environment)
+                  :reader harness.chat.backend.action-space)
    (%deployments :initform (make-hash-table :test #'equal)
                  :reader harness.chat.backend.deployments)
    (%agents :initform (make-hash-table :test #'eq)
@@ -168,11 +173,13 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
   (let ((answerer (getf deployment :answerer))
         (approval (getf deployment :approval))
         (surface (getf deployment :surface))
-        (workflow-tool (getf deployment :workflow-tool)))
+        (workflow-tool (getf deployment :workflow-tool))
+        (action-space-guard (getf deployment :action-space-guard)))
     (when answerer (ignore-errors (funcall answerer)))
     (when approval (ignore-errors (funcall approval)))
     (when surface (ignore-errors (funcall surface)))
-    (when workflow-tool (ignore-errors (funcall workflow-tool))))
+    (when workflow-tool (ignore-errors (funcall workflow-tool)))
+    (when action-space-guard (ignore-errors (funcall action-space-guard))))
   (harness.driver.dispose-tree (getf deployment :profile :minimal)
                            (getf deployment :ctx)
                            (getf deployment :path))
