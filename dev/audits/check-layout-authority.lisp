@@ -40,7 +40,7 @@
                            (search "(eikonal.editor.base::draw-document " code))))))
 
 (let* ((asd (merge-pathnames "code/typesetting/eikonal.typesetting.asd" *root*))
-       (surface (merge-pathnames "code/gui/clim-esa/document-surface.lisp" *root*))
+       (surface (merge-pathnames "code/gui/clim-esa/document-surface-layout.lisp" *root*))
        (window (merge-pathnames "code/gui/clim-esa/document-window.lisp" *root*))
        (engine (merge-pathnames "code/typesetting/engine-document.lisp" *root*))
        (main (merge-pathnames "code/gui/clim-esa/main-surface.lisp" *root*))

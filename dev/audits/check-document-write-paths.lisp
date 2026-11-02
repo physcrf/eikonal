@@ -127,7 +127,7 @@
              (file-contains-p adapter
                               (format nil "(defmethod doc:~a" method)))))
 
-  (let ((gui (merge-pathnames "code/gui/clim-esa/gui.lisp" *root*))
+  (let ((gui (merge-pathnames "code/gui/clim-esa/gui-commands.lisp" *root*))
         (undo-table (merge-pathnames
                      "code/gui/clim-esa/base/undo-table.lisp" *root*)))
     (check "命令边界包 document 事务"
