@@ -313,10 +313,44 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
         (ignore-errors (walk (asdf:find-system name nil)))))
     (sort files #'string< :key #'namestring)))
 
+;;; --- 工作区里的九个包（未加载时也能查到引用） --------------------------------
+
+(defun help-xref-checkout-root ()
+  "eikonal checkout 根：从 ASDF 的系统源目录往上三级（与 PLATFORM-EIKONAL-ROOT 同口径）。"
+  (let ((dir (ignore-errors (asdf:system-source-directory "eikonal.editor"))))
+    (when dir
+      (uiop:pathname-parent-directory-pathname
+       (uiop:pathname-parent-directory-pathname
+        (uiop:pathname-parent-directory-pathname dir))))))
+
+(defun help-xref-package-directories ()
+  "同级 checkout 里九个包的目录（eikonal.pdf 等）；不存在的跳过。"
+  (let ((root (help-xref-checkout-root)))
+    (when root
+      (let ((workspace (uiop:pathname-parent-directory-pathname root)))
+        (loop for name in '("eikonal.pdf" "eikonal.eikon" "eikonal.smex"
+                            "eikonal.markdown" "eikonal.link" "eikonal.ebib"
+                            "eikonal.latex" "eikonal.math" "eikonal.image")
+              for dir = (merge-pathnames (concatenate 'string name "/") workspace)
+              when (uiop:directory-exists-p dir)
+                collect dir)))))
+
+(defun help-xref-package-files ()
+  "九个包目录下的 .lisp/.asd（跳过 dist/ 与隐藏目录）；包没 checkout 时给空表。"
+  (let ((files '()))
+    (dolist (dir (help-xref-package-directories))
+      (dolist (pattern '("**/*.lisp" "**/*.asd"))
+        (dolist (path (ignore-errors (directory (merge-pathnames pattern dir))))
+          (unless (or (uiop:directory-pathname-p path)
+                      (search "/dist/" (namestring path))
+                      (search "/.git/" (namestring path)))
+            (pushnew (truename path) files :test #'equal)))))
+    (sort files #'string< :key #'namestring)))
+
 (defun help-xref-symbol-char-p (char)
   "符号名里会出现的字符（用来判 token 边界；不追求和 reader 完全一致）。"
   (or (alphanumericp char)
-      (find char "-+*/<>=!?%&_^~.:")))
+      (find char "-+*/<>=!?%&_^~.")))
 
 (defun help-xref-line-positions (line name)
   "NAME 在 LINE 里作为独立符号 token 出现的列（0 起）。"
@@ -337,12 +371,20 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
         (setf start (1+ pos))))
     (nreverse positions)))
 
-(defun help-xref-references (symbol &key (limit *help-xref-limit*))
-  "SYMBOL 在已加载系统源码里的引用：((路径 行号 行文本) ...)，最多 LIMIT 条。"
+(defun help-xref-references (symbol &key (limit *help-xref-limit*)
+                                        (include-packages nil))
+  "SYMBOL 的引用：((路径 行号 行文本) ...)，最多 LIMIT 条。
+
+  INCLUDE-PACKAGES 为真时也扫同级 checkout 里的九个包（未加载的包也能查到）。"
   (let ((name (symbol-name symbol))
         (hits '())
-        (count 0))
-    (dolist (path (help-xref-source-files) (nreverse hits))
+        (count 0)
+        (files (help-xref-source-files)))
+    (when include-packages
+      (setf files (sort (remove-duplicates (append files (help-xref-package-files))
+                                           :test #'equal)
+                        #'string< :key #'namestring)))
+    (dolist (path files (nreverse hits))
       (when (< count limit)
         (ignore-errors
           (with-open-file (in path :external-format :utf-8)

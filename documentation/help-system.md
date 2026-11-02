@@ -169,9 +169,11 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
   落到第一个代码字节再数换行——中文注释的文件才不会跳到 177 行。
 * **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
   `help-open-source`，与帮助缓冲区里「定义于」链接是同一条路。
-* **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件**（当前 862 个、
-  约 230ms），按符号 token 匹配（大小写不敏感、判边界），结果渲染成 `:xref` 主题页；
-  每行是 `文件:行` 链接（`:source`），RET 跳到 `help-open-source`。只扫加载过的代码。
+* **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件 + 九个同级包**
+  （未加载的包也能查到；当前 862 + 144 个文件，约 230–630ms），按符号 token 匹配
+  （大小写不敏感、判边界；`api:editor-window` 这种限定名也算，token 字符集不含冒号），
+  结果渲染成 `:xref` 主题页；每行是 `文件:行` 链接（`:source`），RET 跳到
+  `help-open-source`。`eikonal.clim` / `eikonal.harness` 不在扫描范围内。
 * **回跳（M-,）**：`help-open-source` 在跳之前把（缓冲区 行 列）压进
   `*help-xref-position-stack*`（上限 64），所以 M-.、引用页 RET、帮助里的 `s` 都能
   原路返回；`xref-pop` 弹出并回位，空栈只 beep + 提示。
@@ -191,7 +193,7 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 ```
 
-`dev/audits/check-xref.lisp`（11 项）：定义（`buffer-text` / `help-open-source` /
+`dev/audits/check-xref.lisp`（13 项）：定义（`buffer-text` / `help-open-source` /
 `open-path` 的行号按行内容断言、未知符号给 NIL）、引用（`buffer-text` 至少一条落在
 `file-io.lisp`、每条引用行都含符号名、`:xref` 主题页有 `文件:行` 链接、未知符号空表）
 与回跳栈（空栈、push/pop 往返、缺 buffer/point 不压栈）。

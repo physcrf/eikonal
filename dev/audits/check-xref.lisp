@@ -76,6 +76,18 @@
        (null (eikonal.editor.base::help-xref-references
               (make-symbol "NO-SUCH-XREF-SYMBOL-ZZZ"))))
 
+;;; 工作区级：九个包没加载时也能查到（含 `api:editor-window` 这种限定名）。
+(let* ((symbol (find-symbol "EDITOR-WINDOW" "EIKONAL.EDITOR.BASE"))
+       (hits (eikonal.editor.base::help-xref-references
+              symbol :include-packages t)))
+  (check "包源码里查到 eikonal.pdf 的 editor-window 引用"
+         (some (lambda (hit)
+                 (and (search "eikonal.pdf" (namestring (first hit)))
+                      (search "editor-window" (third hit))))
+               hits))
+  (check "九个包的源文件表非空"
+         (plusp (length (eikonal.editor.base::help-xref-package-files)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 回跳栈（M-,）
 ;;; ---------------------------------------------------------------------------
