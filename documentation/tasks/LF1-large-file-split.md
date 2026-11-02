@@ -291,7 +291,7 @@ help/gui/chat 在 surface 稳定后，file-io/windows 最后。
 | Phase 2 document-surface | 阻塞 | — | `document-surface.lisp` 仍有活跃 WIP，按原则 7 不动 |
 | Phase 3 help/gui/chat | 部分 | `99a03e4`、`37e6be0` | 模型层 chat 与 `help.lisp` 已拆；`gui.lisp` / GUI chat 仍等 Phase 2 |
 | Phase 4 file-io/windows | 完成 | `49679b7`、`041be81` | file-io 6 个文件、windows 6 个文件；两个 target 都做完 |
-| Phase 5 ratchet | 待做 | — | |
+| Phase 5 ratchet | 部分 | `23d9f97` | `tools/check-file-size.py` + 29 条 allowlist + `make size`；门禁接线等 WIP 落地 |
 
 **执行顺序调整（2026-11-02）**：Phase 2 与 Phase 3 的 GUI 目标文件都有别的窗口的
 未提交 WIP，按 §2 原则 7 不能动；先做了与 GUI WIP 不相交的：Phase 4 的 file-io
@@ -475,3 +475,21 @@ Phase 2/3 的 GUI 目标仍被 WIP 占用，趁等待拆了下一批里干净的
 - `check-modes` 54/0、`check-text-mode` 57/0、`check-document-editor` 16/0、
   `check-session-undo` 14/0、`check-document-model` 222/0。
 - 全量 `--full` 仍未跑：GUI/document WIP 还在工作树里。
+
+### 13.8 Phase 5 部分：文件大小 ratchet（2026-11-02）
+
+新增：
+
+- `tools/check-file-size.py`：按 §8 的五条规则检查 `code/**.lisp`；
+- `tools/file-size-allowlist.txt`：29 条 `path max-lines max-defs`，按当前工作树
+  实测生成（含 WIP 中的 `document-surface.lisp` 1731 行）；
+- `make size`：单独跑这条检查。
+
+验证：
+
+- `make size` → `file-size ratchet: OK（187 个文件，29 条 allowlist）`。
+- 负向测试：临时造一个 900 行 / 900 个定义的 `code/zz-size-probe.lisp`，工具
+  以退出码 1 报「> 800 lines / > 25 defs and not in allowlist」；删除后恢复绿。
+- 还没接进 `check` / `dev/check-all.sh`：当前工作树里 GUI/document WIP 仍在增长，
+  现在接线会让别人的半成品卡在 ratchet 上；等 Phase 2/3 落地后把 `size` 加进
+  `check` 的前置，并把 WIP 期间的实测上限下调。
