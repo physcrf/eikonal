@@ -1,1 +1,0 @@
-sbcl --non-interactive --load dev/audits/check-undo.lisp

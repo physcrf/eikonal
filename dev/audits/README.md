@@ -113,7 +113,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
 | `check-runtime-registry` | 运行时注册表 |
 | `check-runtime-recovery.sh` | 破坏性演练：毒化一次性 image → 新进程恢复（E4a） |
-| `check-self-dev` | 自修改循环：每轮提交成代、门禁失败留档并回滚、列代/回代、脏树与参数 |
+| `check-self-dev` | 人机结对自修改：一轮不自动提交、门禁失败留档并回滚、脏树与参数 |
 | `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |
 | `check-session-undo` | session 撤销归属、一条命令多个编辑、连续打字合并、跨 session 保护 |
 | `check-text-mode` | `.txt`/`.text`/无后缀回落、纯文本能力与 codec、对象/块拒绝、打开-编辑-保存 round-trip、只读 |

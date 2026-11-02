@@ -1,4 +1,4 @@
-;;; self-dev.lisp --- 自修改循环里的一次回合（无窗口；一个进程 = 一代 image）
+;;; self-dev.lisp --- 人机结对自修改的一次回合（无窗口；一个进程 = 一次全新 image）
 ;;;
 ;;;   sbcl --non-interactive --load dev/self-dev.lisp -- --prompt FILE
 ;;;
