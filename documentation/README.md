@@ -1,7 +1,8 @@
 # eikonal 文档索引
 
-> 2026-10-31。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-02。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**类 Emacs 的平台**，不是「带 AI 的编辑器」（[architecture.md §1.0](architecture.md)）。
+> 开发模型：**作者 = 唯一用户 = 唯一维护者**（[architecture.md §1.4](architecture.md)）。
 > 阶段与判据：[platform-roadmap.md](platform-roadmap.md)。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
@@ -29,7 +30,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [architecture.md](architecture.md) | 定位（§1.0）、分层、核心对象、包与运行时、关键决策 | current |
+| [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
 | [platform-roadmap.md](platform-roadmap.md) | 平台分层（L0–L3）、P0–P4 阶段、判据与 0.2.0 之后的位置 | current |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | current |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、平台层视角 | current |
@@ -41,6 +42,7 @@
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面，也将是 agent 自省的第一消费者 | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务与迁移 | current |
+| [document-contract.md](document-contract.md) | 目标 A：document 是唯一编辑契约；写路径、属性权威、后端契约与迁移阶段 | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |

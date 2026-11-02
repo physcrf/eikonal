@@ -33,8 +33,8 @@
    ;; per-line timestamps SCAVENGE normally watches.  An analyzer that sees a
    ;; generation different from its own throws its cache away and rebuilds.
    (%change-generation :initform 0 :accessor buffer-change-generation)
-   ;; Every content edit (the four cluffer primitives wrapped by UNDO.LISP) bumps
-   ;; this.  Unlike %CHANGE-GENERATION it moves on ordinary typing too, so a view
+   ;; Every content edit (the four cluffer primitives wrapped by DOCUMENT-EDITS.LISP)
+   ;; bumps this.  Unlike %CHANGE-GENERATION it moves on ordinary typing too, so a view
    ;; or cache can tell "did the text change?" without scanning lines.  The
    ;; document adapter reports it as DOCUMENT-REVISION.
    (%document-revision :initform 0 :accessor buffer-document-revision)
@@ -42,13 +42,13 @@
    ;; once per edit, or once per explicit WITH-DOCUMENT-TRANSACTION.
    (%document-listeners :initform '() :accessor buffer-document-listeners)
    ;; Committed document transactions, newest first.  Every command runs inside a
-   ;; command transaction (see GUI's EXECUTE-FRAME-COMMAND), so this — not Cluffer's
-   ;; history — is what C-_ walks; Cluffer's groups remain the fallback for edits
-   ;; made outside a transaction.  Consecutive typing merges into one entry.
+   ;; command transaction (see GUI's EXECUTE-FRAME-COMMAND), so this is what C-_
+   ;; walks.  There is no second Cluffer history (target A, see
+   ;; documentation/document-contract.md).  Consecutive typing merges into one entry.
    (%document-undo-stack :initform '() :accessor buffer-document-undo-stack)
    (%document-redo-stack :initform '() :accessor buffer-document-redo-stack)
    ;; True while the top document undo entry is still collecting consecutive typing
-   ;; commands (mirrors Cluffer's open undo group).
+   ;; commands.
    (%document-undo-open-p :initform nil :accessor buffer-document-undo-open-p)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws

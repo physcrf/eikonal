@@ -305,10 +305,12 @@
   (eikonal.base:note-buffer-saved buffer)
   (check "存盘之后不算改动"
          (not (eikonal.base:buffer-modified-p buffer)))
-  (eikonal.base:with-undo-group
-    (eikonal.text.editing:move-cursor-to-line
-     (eikonal.text.editing:point buffer) 0 6)
-    (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) #\!))
+  (eikonal.document:call-with-document-command-transaction
+   buffer
+   (lambda ()
+     (eikonal.text.editing:move-cursor-to-line
+      (eikonal.text.editing:point buffer) 0 6)
+     (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) #\!)))
   (check "改一下就算改动"
          (eikonal.base:buffer-modified-p buffer))
   (check "撤销回到落盘那份，又变回没改"

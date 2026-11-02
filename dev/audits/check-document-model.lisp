@@ -916,8 +916,8 @@
   (check "命令上下文：正文"
          (string= (plain-of buffer) "abc")
          (plain-of buffer))
-  (check "命令上下文：Cluffer 历史里没有这条命令的条目"
-         (null (eikonal.base::undo-groups buffer)))
+  (check "命令上下文：只产生一条 document 撤销条目"
+         (= (length (eikonal.base::buffer-document-undo-stack buffer)) 1))
   (check "命令上下文：document 历史有这条命令"
          (eikonal.document:document-undoable-p buffer))
   (check "命令上下文：document undo 撤掉整条命令"

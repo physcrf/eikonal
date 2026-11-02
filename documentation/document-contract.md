@@ -1,0 +1,101 @@
+# Document 契约（目标 A）
+
+> 状态：current；2026-11-02。**目标 A**：document 是唯一编辑契约与语义真相；
+> 文本后端（Cluffer）是私有存储，不是第二套语义。迁移阶段见 §5，能力状态见
+> [status.md](status.md)，模型细节见 [document-model.md](document-model.md)。
+
+## 0. 一句话
+
+所有内容修改都经过 document 事务；所有内容属性只有一份权威（annotation）；
+view/cache 只能从 document 派生。Cluffer 可以继续做文本存储，但任何写都必须经过
+`code/base/document-adapter.lisp`。
+
+## 1.「唯一真相」的准确含义
+
+「唯一」指语义，不指物理存储：
+
+| 层 | 拥有 | 不拥有 |
+| --- | --- | --- |
+| document | 节点、位置、区间、注解、片段、事务、撤销 | 光标/滚动/折叠；文本存储实现 |
+| buffer backend | Cluffer 文本存储、节点投影、位置换算 | 第二套属性/撤销语义 |
+| tree backend | 节点即存储 | view state |
+| view | 布局、命中、绘制、光标、选区、折叠 | 正文、内容属性 |
+
+判定 A 是否达成，用三个测试：
+
+1. 删掉所有 view/cache/decorations，能从 document 重建内容吗？
+2. 任意命令执行完，document 撤销栈是不是只多一条？
+3. buffer 与 tree 两个后端跑同一套 conformance，结果一致吗？
+
+## 2. 写路径规则
+
+1. **命令边界 = 事务边界。** `execute-frame-command :around` 用
+   `call-with-document-command-transaction` 包住命令；命令里的
+   `document-insert/delete/replace` 都进同一事务。
+2. **命令只走 document 协议。** 不直接调用 Cluffer 原语；需要能力检查时走
+   `session-edit`（模式允许什么操作由它判断）。
+3. **只有 `code/base/document-adapter.lisp` 可以实现 Cluffer 写。** 它提供
+   `document-insert` / `document-delete` / `document-replace` 三个方法。
+4. **白名单只减不增。** 目前允许两处 raw 写：
+   - `code/base/standard-buffer.lisp`：`fill-buffer-from-stream` 的引导填充（只读载入，
+     没有 undo/document）；
+   - `code/gui/clim-esa/chat/chat-commands.lisp`：派生只读 transcript 重建
+     （undo suppressed，不是用户正文；它是 chat 的 view cache，不是 document）。
+
+   每一处的数量上限写在 `dev/audits/check-document-write-paths.lisp`；新增 raw 写必须
+   同时改白名单并写理由，否则门禁失败。P1 已确认 transcript 属于 view cache，不迁
+   document。旧 Cluffer undo 引擎已在 P4 删除。
+5. **raw 写要标记。** 新增的临时 raw 写用带 `RAW-WRITE` 的注释标出（中英文件都可，
+   后面写原因）；审计会把没有白名单的写入口列为失败。
+
+## 3. 属性权威
+
+- **内容属性**（bold/italic/code/link/`:PRESENTATION`）→ annotation；tree 的不可变
+  节点把属性放在节点 attrs。
+- **view 状态**（语法颜色、诊断、折叠）→ decoration/cache，可丢、可重建，不写页面。
+- **一个属性只能有一个写者。** decorations 只能是 annotation 的派生/过渡实现；不能
+  在 decorations 里再存一份内容属性。
+
+## 4. 后端契约
+
+buffer backend 必须实现：
+
+- 读：`document-nodes`、`document-position`、`document-node-at`、annotation 查询；
+- 写：`document-insert` / `document-delete` / `document-replace`，只接受节点边界；
+- 事务：`current-document-transaction`、`document-note-edit`、undo/redo；
+- 位置：`(line,column) ↔ document-position` 双向换算。
+
+tree backend 必须实现同一组读/写/事务。两个后端共用 `check-document-model` 与
+`check-document-write-paths` 的断言；新增后端必须接进 conformance。
+
+## 5. 迁移阶段
+
+| 阶段 | 工作 | 状态 | 出口 |
+| --- | --- | --- | --- |
+| **P0** | 契约 + 写路径审计 + 基线 | ✅ 2026-11-02 | `check-document-write-paths` 进 `make audit`，0 个无白名单写 |
+| **P1** | 关闭事务外写路径 / 确认派生 buffer 的定位 | ✅ 2026-11-02 | transcript 归为派生只读 view；0 个未声明写；命令事务由 `check-session-undo` 覆盖 |
+| **P2** | 单一属性权威 | ✅ 2026-11-02 | buffer 的 decoration 是 annotation 存储；text-run 不重复存属性；Markdown 行级 decoration 是从文本派生的 cache |
+| **P3** | 布局按节点 | ✅ 2026-11-02 | 编辑面/文档窗口走 `typeset-document`；typesetting 不依赖 Cluffer；软换行仍是行粒度（记录在 §6） |
+| **P4** | 删回落 / 发布 | ✅ 2026-11-02 | Cluffer undo 引擎与 `undo.lisp` 已删；`check-undo` 改为 document 事务；`document-edits.lisp` 只留原始编辑记录 |
+
+P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套历史），保留
+`code/base/document-edits.lisp` 的四个原语记录；`standard-buffer` 只留
+`fill-buffer-from-stream` 的引导填充。
+
+## 6. 非目标
+
+- 不把存储换成节点（目标 B）；Cluffer 保留。
+- 不做 per-character node。
+- 不定义块内 node-index 与顶层 position 的映射；聊天折叠/选区继续使用 block-local
+  坐标，等出现可编辑块再设计。
+- **软换行仍是 Cluffer 行粒度**：每个源码行投影成 line-break 节点，`typeset` 按硬换行
+  分段；Markdown 的软换行暂未做成语义节点。这是 P3 之后仍存在的已知限制，等排版需要
+  时再引入 soft-break。
+- 不做 CRDT / 协同编辑。
+- 不做跨缓冲区原子编辑。
+
+## 7. 相关
+
+- 模型：[document-model.md](document-model.md)
+- 状态：[status.md](status.md)
+- 审计：[check-document-write-paths.lisp](../dev/audits/check-document-write-paths.lisp)

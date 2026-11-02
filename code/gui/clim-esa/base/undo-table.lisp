@@ -1,7 +1,7 @@
 ;;; undo-table：撤销/重做的命令与按键。
 ;;;
-;;; 引擎在 EIKONAL.BASE（见 CODE/BASE/UNDO.LISP）：原始编辑怎么记、一组怎么封口、
-;;; 倒着放怎么放。这里只做命令层的三件事：
+;;; 记录在 EIKONAL.BASE（见 CODE/BASE/DOCUMENT-EDITS.LISP）与 document 事务：原始编辑
+;;; 记成逆操作，命令边界封口，document undo/redo 倒着放。这里只做命令层的三件事：
 ;;;
 ;;;   * UNDO / REDO 用户命令，以及内部的 COM-UNDO / COM-REDO；
 ;;;   * 按键绑定（Emacs 的 C-_ / C-/ / C-x u 撤销，C-? 重做）；
@@ -23,17 +23,16 @@
 (defun com-undo-buffer ()
   (let* ((buffer (current-buffer))
          (object (and buffer (item-at-point buffer))))
-    ;; The document history is the canonical one: formula edits are recorded
-    ;; there as object edits too (see NOTE-DOCUMENT-OBJECT-EDIT).  A focused
-    ;; object's own stack is only the fallback for edits made outside a command
-    ;; transaction, so one C-_ never undoes the same step twice.
+    ;; document 历史是正史：公式编辑也记在那里（见 NOTE-DOCUMENT-OBJECT-EDIT）。
+    ;; 焦点对象的私有栈只用于「事务外的编辑」这一条回落，所以一次 C-_ 不会撤销同一步
+    ;; 两次。目标 A：命令层不再查 Cluffer 的原始历史；绕过 document 事务的编辑是 bug，
+    ;; 不是一种可撤销的情况。
     (cond
       ((eikonal.document:document-undo buffer) (values))
       ((and object (inline-object-undo object))
        (when eikonal.clim:*application-frame*
          (refresh-current-pane eikonal.clim:*application-frame*))
        (values))
-      ((base:undo-once buffer) (values))
       (t (mini:display-message "没有可撤销的改动")))))
 
 (eikonal.editor.base:define-internal-command (com-redo :name "Redo" :command-table global-table) ()
@@ -54,7 +53,6 @@
        (when eikonal.clim:*application-frame*
          (refresh-current-pane eikonal.clim:*application-frame*))
        (values))
-      ((base:redo-once buffer) (values))
       (t (mini:display-message "没有可重做的改动")))))
 
 (eikonal.editor.base:define-user-command (undo :name "Undo" :command-table global-table) ()

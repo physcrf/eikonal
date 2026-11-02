@@ -1,7 +1,11 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-10-29（一致性复核）。
+> 状态：current；最后核对：2026-11-02（接入目标 A 契约）。
 
+> 2026-11-02：目标 A（document 是唯一编辑契约，Cluffer 是私有存储）的写路径、
+> 属性权威与迁移阶段见 [document-contract.md](document-contract.md)；本文继续描述
+> 节点模型与当前落地。
+>
 > 2026-10-25。**Phase 0–5 已实现**；编辑区布局仍按 Cluffer 行，是过渡。
 > 本文是目标模型 + 当前落地的说明；能力状态见 [status.md](status.md)，
 > 架构分层见 [architecture.md](architecture.md)。审计结论以
@@ -36,7 +40,8 @@
 5. **序列化是 `.eikon` 页面**（旧 `.eik` 只读 legacy）。纯文本是只有 text-run / line-break 的退化 document；
    Markdown 是文本 + 注解/模式的投影，不是另一套文档模型。
 6. **迁移期允许适配。** Cluffer 缓冲区与 decorations 先适配成 document 协议，
-   不要求一次性删除。
+   不要求一次性删除；写路径与属性权威的收口规则见
+   [document-contract.md](document-contract.md)。
 
 ## 2. 模型
 
@@ -178,19 +183,19 @@ code/rich-text/                                     富文本核心
 | 4 | transaction + document undo | ✅ 2026-10-25 |
 | 5 | 聊天 message-node + API v2 + 帮助/聊天 document view | ✅ 2026-10-25 |
 
-仍然剩：
+仍然剩（目标 A 的阶段与出口见 [document-contract.md](document-contract.md) §5）：
 
 - 块内文本的 node-index 是块内序号，与顶层 document position 的映射还没定；
 - 聊天面板的折叠/选择还有一部分建在旧视图坐标上；
-- 编辑器 Markdown 仍以行级 decoration 为主，未整体换成 run + annotation；
-- 表达式结构变换/transpose 等少数旧写路径未迁到 document 写路径（撤销仍覆盖）。
+- Markdown 仍按行级 decoration 缓存（它是从文本派生的 view cache，不是第二份真相）；
+  软换行仍是 Cluffer 行粒度。
 
 ## 7. 风险与不做
 
 1. **性能**：不要 per-character node；默认 text-run，块级/行内对象才独立节点。
 2. **Cluffer 的线模型**：跨行块结构需要 block node；不要把表格硬塞进行。
-3. **两套真相**：annotation 与节点属性只能有一个权威；迁移期允许 decorations 适配，
-   但不能长期并存。
+3. **两套真相**：annotation 与节点属性只能有一个权威；buffer 后端的 decorations 是
+   annotation 的存储实现，不是第二份内容属性（见 document-contract.md §3）。
 4. **undo 语义**：document 事务与 Cluffer 原始编辑要选一个主路径，不能双重记录。
 5. **GUI 状态膨胀**：折叠、光标、滚动、焦点明确排除在 document 外。
 6. **不做**：per-character 节点、通用文档树、沙箱。

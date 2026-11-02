@@ -315,7 +315,9 @@
        (equal (help-topic) (list :function 'eikonal.editor.base::find-file))
        (format nil "~s" (help-topic)))
 (check "帮助渲染不留下撤销历史"
-       (null (eikonal.base:undo-groups (help-buffer))))
+       (let ((buffer (help-buffer)))
+         (or (null buffer)
+             (not (eikonal.document:document-undoable-p buffer)))))
 
 (check "帮助缓冲区里有可点的 help-link 装饰"
        (some (lambda (decoration)

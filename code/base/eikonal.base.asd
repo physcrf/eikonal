@@ -33,9 +33,9 @@
                ;; kill ring：Emacs 那种全局剪切/复制环。纯文本，不认识 CLIM；命令层
                ;; 往里放、往外取（见 KILL-RING.LISP）。
                (:file "kill-ring")
-               ;; 撤销/重做：要在 STANDARD-BUFFER 之前（那个类把 UNDOABLE-BUFFER-MIXIN
-               ;; 混进去），在 DECORATIONS 之后（装饰的写入口也要记一笔）。
-               (:file "undo")
+               ;; 原始编辑的记录：要在 STANDARD-BUFFER 之前（记录函数用它的 revision
+               ;; 访问器），在 DECORATIONS 之后（装饰的写入口只负责失效）。
+               (:file "document-edits")
                (:file "standard-buffer")
                ;; 缓冲区按 document 协议投影成节点序列（见 DOCUMENT-ADAPTER.LISP）。
                ;; 排在 STANDARD-BUFFER 之后：方法特化到那个类上。

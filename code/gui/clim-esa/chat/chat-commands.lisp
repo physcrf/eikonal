@@ -136,6 +136,7 @@ message, so finished messages do not keep the session alive.
                  (incf column))
           finally (return (values line column)))))
 
+;;; RAW-WRITE（原始写）：派生只读 transcript 重建；undo suppressed，不是用户正文。
 (defun %clear-line-items (line)
   "Remove every item from LINE and keep the buffer's item counts honest.
 
@@ -172,6 +173,7 @@ whole clear is proportional to the number of LINES, not characters.
     (base:clear-decorations buffer)
     buffer))
 
+;;; RAW-WRITE（原始写）：派生只读 transcript 重建；见 %CLEAR-LINE-ITEMS。
 (defun truncate-buffer-at (buffer line column)
   "Delete BUFFER's text from (LINE, COLUMN) to the end.
 

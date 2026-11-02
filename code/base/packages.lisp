@@ -51,33 +51,16 @@
    #:adjust-decorations-for-region-deletion
    #:adjust-decorations-for-line-split
    #:adjust-decorations-for-line-join
-   ;; Undo/redo: every primitive edit is recorded as "how to put it back", grouped
-   ;; into commands (see UNDO.LISP).
-   #:undoable-buffer-mixin
+   ;; Undo/redo: primitive edits go into the open document transaction (see
+   ;; DOCUMENT-EDITS.LISP); C-_ walks document history only.
    #:undo-once
-   #:*document-command-context-p*
    #:redo-once
    #:clear-undo-history
    #:seal-undo-group
    #:with-undo-group
    #:with-undo-suppressed
-   #:undo-groups
-   #:redo-groups
-   #:undo-open-group
-   #:undo-group-entries
-   #:undo-group-direction
-   #:undo-group-entry-count
-   #:undo-entry
-   #:undo-entry-kind
-   #:undo-entry-line
-   #:undo-entry-position
-   #:undo-entry-item
-   #:undo-entry-decorations
-   #:+undo-amalgamation-limit+
-   #:+undo-history-limit+
+   #:*document-command-context-p*
    #:*undo-recording*
-   #:*undo-touched-buffers*
-   #:*undo-direction*
    ;; Kill ring: the Emacs-style global store for kills and copies (see
    ;; KILL-RING.LISP).  Entries are document fragments, each optionally carrying
    ;; origin records (buffer, mode, line/column) so a kill can be traced back.

@@ -57,6 +57,11 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
+2026-11-02 目标 A（document 契约）：新增 [document-contract.md](document-contract.md)
+与 `check-document-write-paths` / `check-annotation-authority` / `check-layout-authority`；
+P0–P4 收口，Cluffer undo 引擎与 `code/base/undo.lisp` 已删，`check-undo` 改为
+document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-fallback`
+首次抖动、重跑通过）。
 2026-11-01 聊天外观主题：新增 `eikonal-chat-dsh`（气泡/代码卡/表格/过程行图标/右侧
 时间/复制按钮），core 只提供 `*chat-presentation*` 数据与绘制/排版钩子；新增
 `check-chat-presentation` 17 项，`check-theme` 39 → 43 项，完整 `make audit` 84/84。
@@ -162,8 +167,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   `application` 四个旧协议文件与 `base:views` 等休眠路径一并删除了。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
-- 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图按 run
-  绘制；但**布局**仍按 Cluffer 行，不是 document 节点布局（这是最后一层）。
+- 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图走
+  `typeset-document`；只剩**软换行**仍是 Cluffer 行粒度（见 document-contract.md §6）。
 - 主聊天 surface 的 viewport/尺寸/跟底问题随旧窗格删除而消失（不再是「两块窗格
   抢 viewport」）；`check-chat-surface`/`check-window-switch` 覆盖。
 - Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。
@@ -171,7 +176,8 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   的源码 span。
 - 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
   text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
-- 直接编辑（不在命令里）与跨缓冲区编辑仍走 Cluffer 的回落路径。
+- 直接编辑（不在命令里）与跨缓冲区编辑仍可写 Cluffer；它们没有第二套 undo，但还没有
+  统一成 document 事务；跨缓冲区原子编辑明确不做。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 提交换节点、编辑状态按节点下标重新解析）、
@@ -205,7 +211,7 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
   v10 平台查询/命令调用/运行时写面、v11 kind 自注册 / `document-object-details` /
   platform provider / inline resolver）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  清单 API 版本：math/pdf 6，image/markdown 4，link/smex/eikon 5，latex/ebib 3。
+  清单 API 版本：markdown/math/image/link/pdf 11，smex/eikon 5，latex/ebib 3。
   markdown/smex 依赖 `eikonal.api` + `eikonal.rich-text`，math/image/link 依赖
   `eikonal.api` + `eikonal.clim`。**仍有少数包直接引用 `eikonal.editor.base::` /
   `eikonal.base::`（pdf/link/ebib/eikon/latex），是待收口的 API 缺口。**
@@ -235,13 +241,13 @@ check 脚本）、`make workspace`（186 核心 + 22 宿主）、`make packages`
 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 审计脚本数量以 `ls dev/audits/check-*` 为准；`--full` 跑全部可自动化审计
-  （84 个 = 83 个 `.lisp` + 1 个 `.sh`；3 个跨仓审计由 `make packages` 调用，
-  2 个纯打印诊断手动跑），已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
+- 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
+  `--full` 跑 98 个（97 个 `.lisp` + 1 个 `.sh`），3 个跨仓审计由 `make packages`
+  调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
-  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑）；零断言的
-  `check-font-metrics` / `check-glyph-dump` 已移出 `--full`。
+  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑）；`check-font-metrics` /
+  `check-glyph-dump` 已有断言并在 `--full` 里，数量会变，以输出为准。
 - 离屏 GUI 审计的 teardown 竞态：菜单子菜单 / 菜单按钮在 ungraft 后不再重画，
   `repaint-sheet` 要求 PORT 还在，并在检查与绘制之间按 "is not grafted" 放弃本次重画；
   SDL2 的 `*user-events*` 哈希加锁（eikonal.clim `b610e55`、`e539f11`、`59303d9`）。

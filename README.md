@@ -12,6 +12,10 @@ eikonal 是一个用 Common Lisp 写的、类 Emacs 的编辑器，跑在本地�
 底座；判断标准、与 Emacs 的异同见
 [architecture.md §1.0](documentation/architecture.md)。
 
+开发模型是**作者 = 唯一用户 = 唯一维护者**：不承诺第三方兼容、不追上游合并、
+按作者自己的工作流排功能；边界与取舍见
+[architecture.md §1.4](documentation/architecture.md)。
+
 ![聊天面板（默认 document 视图）](dev/snapshots/panel-real.png)
 
 ## 快速开始

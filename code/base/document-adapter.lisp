@@ -98,7 +98,7 @@ inline object makes them the same for objects too."
    :revision (buffer-document-view-revision buffer)))
 
 (defmethod doc:document-revision ((buffer standard-buffer))
-  ;; Every content edit bumps this (see BUFFER.LISP / UNDO.LISP); unlike
+  ;; Every content edit bumps this (see BUFFER.LISP / DOCUMENT-EDITS.LISP); unlike
   ;; BUFFER-CHANGE-GENERATION it moves on ordinary typing too, so views that
   ;; follow a buffer can ask "did it change?" cheaply.
   (buffer-document-revision buffer))
@@ -321,7 +321,14 @@ document position.  CURSOR ends up after the inserted nodes.
 Text runs become characters, line breaks split lines, inline objects become one
 item each; the buffer's decorations move as they do for typed text or a paste.
 Answers the position after the inserted nodes."
-  (%buffer-insert-at-position buffer position nodes))
+  (if (doc:current-document-transaction)
+      ;; Own transaction: join it.  Another document's transaction (help/revert
+      ;; rendering while a command edits the buffer): stay a derived raw edit;
+      ;; INSERT-NODES-AT-CURSOR notifies because no transaction is open on BUFFER.
+      (%buffer-insert-at-position buffer position nodes)
+      (doc:call-with-document-transaction
+       buffer
+       (lambda () (%buffer-insert-at-position buffer position nodes)))))
 
 (defun %delete-buffer-locations (buffer start-line start-column
                                          end-line end-column)
@@ -357,19 +364,19 @@ Answers the position after the inserted nodes."
   "Delete the whole nodes in RANGE, whose endpoints must be boundaries.
 Answers the position where they were."
   (check-buffer-writable buffer)
-  (let ((transaction (doc:current-document-transaction buffer)))
-    (if (null transaction)
-        (prog1 (%delete-buffer-range buffer range)
-          (setf (buffer-document-undo-open-p buffer) nil)
-          (notify-buffer-document-change buffer))
-        (let ((start (doc:document-range-start range))
-              (end (doc:document-range-end range)))
-          (multiple-value-bind (start-line start-column)
-              (document-position-buffer-location buffer start)
-            (multiple-value-bind (end-line end-column)
-                (document-position-buffer-location buffer end)
-              (declare (ignore start-line start-column end-line end-column))
-              (%delete-buffer-range buffer range)))))))
+  (let ((own (doc:current-document-transaction buffer))
+        (any (doc:current-document-transaction)))
+    (cond
+      (own
+       (%delete-buffer-range buffer range))
+      (any
+       ;; Another document's transaction is open: a derived edit, not undoable.
+       (prog1 (%delete-buffer-range buffer range)
+         (setf (buffer-document-undo-open-p buffer) nil)
+         (notify-buffer-document-change buffer)))
+      (t
+       (doc:call-with-document-transaction
+        buffer (lambda () (%delete-buffer-range buffer range)))))))
 
 (defmethod doc:document-replace ((buffer standard-buffer) range nodes)
   "Replace the whole nodes in RANGE with NODES.  Answers the position after the
@@ -383,16 +390,20 @@ inserted nodes."
     ;; Validate that every node can become an item BEFORE deleting anything.
     (%node-sequence-items nodes)
     (%node-sequence-shape-text nodes)
-    (let ((transaction (doc:current-document-transaction buffer)))
-      (if (null transaction)
-          (prog1
-              (let ((after (%delete-buffer-range buffer range)))
-                (%buffer-insert-at-position buffer after nodes :record nil))
-            (setf (buffer-document-undo-open-p buffer) nil)
-            (notify-buffer-document-change buffer))
-          (let ((delete-after (%delete-buffer-range buffer range)))
-            (%buffer-insert-at-position buffer delete-after nodes
-                                        :record nil))))))
+    (flet ((replace-nodes ()
+             (let ((delete-after (%delete-buffer-range buffer range)))
+               (%buffer-insert-at-position buffer delete-after nodes
+                                           :record nil))))
+      (let ((own (doc:current-document-transaction buffer))
+            (any (doc:current-document-transaction)))
+        (cond
+          (own (replace-nodes))
+          (any
+           (prog1 (replace-nodes)
+             (setf (buffer-document-undo-open-p buffer) nil)
+             (notify-buffer-document-change buffer)))
+          (t
+           (doc:call-with-document-transaction buffer #'replace-nodes)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Listeners, explicit transactions and snapshots
@@ -540,30 +551,33 @@ inserted nodes."
   (setf (doc:document-transaction-annotations-after transaction)
         (doc:document-change-state buffer))
   (setf (doc:document-transaction-committed-p transaction) t)
-  (when (doc:document-transaction-edits transaction)
-    (unless *document-undo-operation*
-      (setf (redo-groups buffer) '())
-      (let ((top (first (buffer-document-undo-stack buffer))))
-        (if (and doc:*document-command-amalgamate-p*
-                 (buffer-document-undo-open-p buffer)
-                 top)
-            ;; Consecutive typing: append to the open entry.
-            (setf (doc:document-transaction-edits top)
-                  (append (doc:document-transaction-edits transaction)
-                          (doc:document-transaction-edits top))
-                  (doc:document-transaction-annotations-after top)
-                  (doc:document-transaction-annotations-after transaction))
-            (progn
-              (push transaction (buffer-document-undo-stack buffer))
-              (setf (buffer-document-undo-open-p buffer)
-                    doc:*document-command-amalgamate-p*)
-              (setf (buffer-document-redo-stack buffer) '())
-              (when (> (length (buffer-document-undo-stack buffer))
-                       doc:+document-undo-limit+)
-                (setf (buffer-document-undo-stack buffer)
-                      (subseq (buffer-document-undo-stack buffer) 0
-                              doc:+document-undo-limit+)))))))
-    (notify-buffer-document-change buffer))
+  (let ((annotations-changed
+          (not (equal (doc:document-change-state buffer)
+                      (doc:document-transaction-annotations-before transaction)))))
+    (when (or (doc:document-transaction-edits transaction) annotations-changed)
+      (unless *document-undo-operation*
+        (setf (buffer-document-redo-stack buffer) '())
+        (let ((top (first (buffer-document-undo-stack buffer))))
+          (if (and doc:*document-command-amalgamate-p*
+                   (buffer-document-undo-open-p buffer)
+                   top)
+              ;; Consecutive typing: append to the open entry.
+              (setf (doc:document-transaction-edits top)
+                    (append (doc:document-transaction-edits transaction)
+                            (doc:document-transaction-edits top))
+                    (doc:document-transaction-annotations-after top)
+                    (doc:document-transaction-annotations-after transaction))
+              (progn
+                (push transaction (buffer-document-undo-stack buffer))
+                (setf (buffer-document-undo-open-p buffer)
+                      doc:*document-command-amalgamate-p*)
+                (setf (buffer-document-redo-stack buffer) '())
+                (when (> (length (buffer-document-undo-stack buffer))
+                         doc:+document-undo-limit+)
+                  (setf (buffer-document-undo-stack buffer)
+                        (subseq (buffer-document-undo-stack buffer) 0
+                                doc:+document-undo-limit+)))))))
+      (notify-buffer-document-change buffer)))
   (unless doc:*document-command-amalgamate-p*
     (setf (buffer-document-undo-open-p buffer) nil))
   buffer)

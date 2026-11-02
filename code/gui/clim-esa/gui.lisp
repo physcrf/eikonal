@@ -922,12 +922,11 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
     (call-next-method)))
 
 (defmethod eikonal.clim:execute-frame-command :around ((frame eikonal) command)
-  ;; 命令边界就是撤销的分组边界（见 CODE/BASE/UNDO.LISP）：命令期间记，结束时封口。
-  ;; 连续打字的普通字符不封口 —— 于是打一个词再 C-_ 撤的是整个词。命令报错也要封口
+  ;; 命令边界就是 document 事务/撤销的分组边界（见 CODE/BASE/DOCUMENT-EDITS.LISP
+  ;; 与 documentation/document-contract.md）：命令期间记，结束时封口。连续打字的普通
+  ;; 字符不封口 —— 于是打一个词再 C-_ 撤的是整个词。命令报错也要封口
   ;; （UNWIND-PROTECT）：报错前已经改掉的那部分照样得是一条能撤销的历史。
   (let ((base:*undo-recording*      t)
-        (base:*undo-touched-buffers* '())
-        (base:*undo-direction*      :undo)
         ;; 模式生命周期（MODE-ENTER/LEAVE、状态创建）出错时报到迷你缓冲，别只落在
         ;; stderr —— 见 BASE:*MODE-ERROR-REPORTER*。
         (base:*mode-error-reporter*
@@ -980,10 +979,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                     (eq name 'eikonal.editor.base::com-append-next-kill))
           (setf base:*kill-ring-append-next* nil))
         (ignore-errors
-          (base:run-hook base:after-command-hook name frame)))
-      (unless (undo-amalgamating-command-p command)
-        (dolist (buffer base:*undo-touched-buffers*)
-          (base:seal-undo-group buffer))))))
+          (base:run-hook base:after-command-hook name frame))))))
 
 (defmethod frame:find-applicable-command-table ((frame eikonal))
   ;; 按键查哪张表，由**当前窗格的 session/模式与焦点**决定（T8d 之后没有视图层）：

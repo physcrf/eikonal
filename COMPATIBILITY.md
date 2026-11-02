@@ -5,6 +5,10 @@
 > 上一发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；当前版本 **0.2.1**
 > （运行时 API 11）。下表是 2026-11-01 按 `eikonal` 基线 `659acbb` + 0.2.1 修复
 > 实跑门禁验证的组合。
+>
+> 2026-11-02：按 [architecture.md §1.4](documentation/architecture.md) 的开发模型，
+> `eikonal.clim` 与 SDL2 绑定按 vendored 依赖处理：**不追上游合并**；下表里的
+> commit 就是锁定基线，bug 本地修。
 
 ## 三份 checkout
 

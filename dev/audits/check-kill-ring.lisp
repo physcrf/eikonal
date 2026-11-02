@@ -75,22 +75,19 @@
           (eikonal.base:kill-ring-contents)))
 
 (defun run-command (name buffer thunk)
-  "模拟 GUI.LISP 的 EXECUTE-FRAME-COMMAND：撤销边界 + 记下上一条命令。
+  "模拟 GUI.LISP 的 EXECUTE-FRAME-COMMAND：document 事务 + 记下上一条命令。
 
 命令执行时 *LAST-COMMAND* 还是上一条（kill ring 靠它判断要不要接上），执行完才换。"
-  (let ((eikonal.base:*undo-recording*      t)
-        (eikonal.base:*undo-touched-buffers* '())
-        (eikonal.base:*undo-direction*      :undo))
-    (unless (eikonal.editor.base::undo-amalgamating-command-p (list name))
-      (eikonal.base:seal-undo-group buffer))
-    (unwind-protect
-         (funcall thunk)
-      (setf eikonal.base:*last-command* name)
-      (unless (or (eikonal.editor.base::kill-command-p name)
-                  (eq name 'eikonal.editor.base::com-append-next-kill))
-        (setf eikonal.base:*kill-ring-append-next* nil))
-      (dolist (buffer eikonal.base:*undo-touched-buffers*)
-        (eikonal.base:seal-undo-group buffer)))))
+  (unless (eikonal.editor.base::undo-amalgamating-command-p (list name))
+    (eikonal.base:seal-undo-group buffer))
+  (unwind-protect
+       (eikonal.document:call-with-document-command-transaction
+        buffer thunk
+        :amalgamate (eikonal.editor.base::undo-amalgamating-command-p (list name)))
+    (setf eikonal.base:*last-command* name)
+    (unless (or (eikonal.editor.base::kill-command-p name)
+                (eq name 'eikonal.editor.base::com-append-next-kill))
+      (setf eikonal.base:*kill-ring-append-next* nil))))
 
 (defun copy-command (buffer)
   (run-command 'eikonal.editor.base::com-copy buffer
@@ -617,22 +614,24 @@ bx")
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer ""))
-      (eikonal.base:+undo-history-limit+ 3))
+      (eikonal.document:+document-undo-limit+ 3))
   (dolist (char '(#\a #\b #\c #\d #\e))
-    (eikonal.base:with-undo-group
-      (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) char)))
+    (eikonal.document:call-with-document-command-transaction
+     buffer
+     (lambda ()
+       (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) char))))
   (check "五次编辑、上限 3：只留 3 组"
-         (= (length (eikonal.base:undo-groups buffer)) 3)
-         (format nil "~s" (length (eikonal.base:undo-groups buffer))))
-  (check "撤三次回到 ab" (and (eikonal.base:undo-once buffer)
-                              (eikonal.base:undo-once buffer)
-                              (eikonal.base:undo-once buffer)
+         (= (length (eikonal.base::buffer-document-undo-stack buffer)) 3)
+         (format nil "~s" (length (eikonal.base::buffer-document-undo-stack buffer))))
+  (check "撤三次回到 ab" (and (eikonal.document:document-undo buffer)
+                              (eikonal.document:document-undo buffer)
+                              (eikonal.document:document-undo buffer)
                               (equal (text-of buffer) "ab"))
          (format nil "~s" (text-of buffer)))
-  (check "丢掉的旧历史撤不回来" (null (eikonal.base:undo-once buffer)))
-  (check "但重做还能走回来" (and (eikonal.base:redo-once buffer)
-                                (eikonal.base:redo-once buffer)
-                                (eikonal.base:redo-once buffer)
+  (check "丢掉的旧历史撤不回来" (null (eikonal.document:document-undo buffer)))
+  (check "但重做还能走回来" (and (eikonal.document:document-redo buffer)
+                                (eikonal.document:document-redo buffer)
+                                (eikonal.document:document-redo buffer)
                                 (equal (text-of buffer) "abcde"))
          (format nil "~s" (text-of buffer))))
 
