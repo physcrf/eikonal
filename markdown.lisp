@@ -341,14 +341,33 @@
          (every (lambda (character) (char= character first)) characters))))
 
 (defun markdown-md-fence-p (string)
-  "STRING 是去空白后的一行；是 ``` 或 ~~~ 围栏就给 T 与 info 串（语言名）。"
-  (let ((length (length string)))
-    (when (and (>= length 3)
-               (or (char= (char string 0) #\`)
-                   (char= (char string 0) #\~))
-               (char= (char string 0) (char string 1))
-               (char= (char string 0) (char string 2)))
-      (values t (string-trim '(#\Space #\Tab) (subseq string 3))))))
+  "STRING 是去空白后的一行；是围栏就给 T、info 串（语言名）、围栏长度和围栏字符。
+
+长度要**整段数完**：````（四个反引号）是合法的围栏，只吃掉前三个会把第四个反引号当成
+语言名（语言变成一粒反引号），而且闭合判断会错拿内层 ```lisp 当收尾 —— 一块代码被切成
+好几块（用户 2026-11-03 报的「两个空卡」就是这么来的）。"
+  (let* ((length (length string))
+         (character (and (plusp length) (char string 0))))
+    (when (and character (or (char= character #\`) (char= character #\~)))
+      (let ((run (loop for index from 0 below length
+                       while (char= (char string index) character)
+                       finally (return index))))
+        (when (>= run 3)
+          (values t (string-trim '(#\Space #\Tab) (subseq string run))
+                  run character))))))
+
+(defun markdown-md-fence-close-p (string character run)
+  "STRING 是不是收尾围栏：同一个字符、长度不少于 RUN、后面只剩空白。
+
+CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾 —— 这样内层的 ```lisp
+才不会被当成外层结束。"
+  (let* ((length (length string))
+         (count (loop for index from 0 below length
+                      while (char= (char string index) character)
+                      finally (return index))))
+    (and (>= count run)
+         (every (lambda (ch) (or (char= ch #\Space) (char= ch #\Tab)))
+                (subseq string count)))))
 
 (defun markdown-md-quote-content (string)
   "去掉引用行开头那个 `>`（以及紧跟的一格空白）。"
@@ -670,7 +689,7 @@
                         :source (format nil "~{~a~^~%~}"
                                         (nreverse source-lines)))
                   blocks))
-          (multiple-value-bind (fence-p language)
+          (multiple-value-bind (fence-p language fence-run fence-character)
               (markdown-md-fence-p (markdown-md-trim (nth i lines)))
         (if (not fence-p)
             (multiple-value-bind (header aligns)
@@ -710,20 +729,19 @@
               (incf i)
               (let ((first t))
                 (loop while (< i count) do
-                  (multiple-value-bind (close-p)
-                      (markdown-md-fence-p (markdown-md-trim (nth i lines)))
-                    (if close-p
-                        (progn (incf i) (return))
-                        (progn (push (list :kind :code
-                                           :text (nth i lines)
-                                           :source (nth i lines)
-                                           :language language
-                                           :code-first first)
-                                     blocks)
-                               ;; info 串只认首个正文行（闭合行/后续行不给）
-                               (setf language nil
-                                     first nil)
-                               (incf i))))))))))))))
+                  (if (markdown-md-fence-close-p
+                       (markdown-md-trim (nth i lines)) fence-character fence-run)
+                      (progn (incf i) (return))
+                      (progn (push (list :kind :code
+                                         :text (nth i lines)
+                                         :source (nth i lines)
+                                         :language language
+                                         :code-first first)
+                                   blocks)
+                             ;; info 串只认首个正文行（闭合行/后续行不给）
+                             (setf language nil
+                                   first nil)
+                             (incf i)))))))))))))
     (let ((annotated '())
           (offset 0))
       ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
