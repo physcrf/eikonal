@@ -83,3 +83,32 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
     (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
       (setf (frame-chat-overlays frame) '())))
   frame)
+
+;;; ---------------------------------------------------------------------------
+;;; 浮层的重画顺序
+;;; ---------------------------------------------------------------------------
+
+(defvar *redisplaying-overlays* nil
+  "正在重画浮层：防止「重画浮层 → 触发 frame 重画 → 又去重画浮层」的自递归。")
+
+(defun overlay-pane-p (frame pane)
+  "PANE 是不是 FRAME 当前登记的浮层。"
+  (and (typep frame 'eikonal)
+       (some (lambda (entry) (eq (getf entry :pane) pane))
+             (frame-chat-overlays frame))))
+
+(defun redisplay-frame-overlays (frame)
+  "按栈序把 FRAME 打开的浮层重画一遍（栈顶最后画）。
+
+浮层和它下面的窗格共用同一块镜像，没有自己的 mirror：底下任何一个窗格重画（聊天
+输入框的光标闪烁、流式回复刷新）都会把浮层那块像素盖掉，看上去就是「候选框停在
+输入框后面」。所以浮层必须在**别人重画之后**再画一次。"
+  (when (and (typep frame 'eikonal) (not *redisplaying-overlays*))
+    (let ((*redisplaying-overlays* t)
+          (panes (mapcar (lambda (entry) (getf entry :pane))
+                         (frame-chat-overlays frame))))
+      ;; 栈是「最上层在前」，倒过来画，最上层最后落笔。
+      (dolist (pane (reverse panes))
+        (when pane
+          (ignore-errors
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))))

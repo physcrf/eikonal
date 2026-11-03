@@ -70,6 +70,14 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   ;; T8d-3：主窗格与聊天输入框都是 document surface，显示由
   ;; DOCUMENT-SURFACE-DISPLAY 自己完成；这里不再有旧分析器要同步。
   frame)
+
+(defmethod eikonal.clim:redisplay-frame-pane :after ((frame eikonal) pane
+                                                      &key force-p)
+  (declare (ignore force-p))
+  ;; 浮层没有自己的 mirror（见 OVERLAY-LAYER.LISP）：谁重画都会盖掉它，所以任何窗格
+  ;; 重画之后都把浮层再落一遍笔。正在重画浮层时跳过，避免自递归。
+  (unless (or *redisplaying-overlays* (overlay-pane-p frame pane))
+    (redisplay-frame-overlays frame)))
   ;; 缓冲区面板的 UPDATE-VIEW 不放在这里：它是整块长文本，每次按键/光标移动都
   ;; 重新分析会把编辑区拖卡。只在聊天内容真的变了时由 CHAT-COMMANDS 显式调用
   ;; REFRESH-CHAT-BUFFER-PANE。
