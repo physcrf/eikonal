@@ -288,42 +288,27 @@ for f in check-rich-text-framework check-rich-text \
 done
 ```
 
-### 真实窗口（常驻 REPL）
+### 改完不重启：热加载（dev/reload.sh）
+
+eikonal 是 Lisp 镜像，改完只有载入镜像才生效。除了重启应用，还可以用常驻镜像把
+改过的文件直接 `load` 进去：
 
 ```sh
-cd dev/repl
-./eikonal-repl-up.sh                       # 后台起一个常驻 SBCL（首次会编译）
-./repl-eval.sh eikonal-tools.lisp          # 装上调试工具
-./repl-eval.sh demo-objects.lisp           # 演示：对象文档（公式 + 富文本 + 文本）
-./repl-eval.sh demo-formulas.lisp          # 演示：55 行十节 —— 数字/算术关系/上下标根号/十个重音/
-                                           #       每种括号套矩阵/大运算符（上下限叠放 vs 在右边）/
-                                           #       矩阵与方程组/函数名与 lim/希腊字母与符号表/真式子
-                                           #       （看一眼用：括号要包住矩阵、大根号要细、lim 里有箭头）
-./repl-eval.sh test-multi-window.lisp      # 多窗口：两个 frame、互不干扰、逐个关闭
-./repl-eval.sh test-split-layout.lisp      # 分区：分/合的落点，含上下分与混合场景（18/18）
-./repl-eval.sh test-modes.lisp             # 模式：命令表/编辑器变量/视图工厂、切模式换视图、隔离（66/66）
-./repl-eval.sh probe-split.lisp            # 分区：左右分/上下分/收成一块各块的落点
-./repl-eval.sh probe-split-tree.lisp       # 分区前后整棵 sheet 树（类型 + rel/native 坐标）
-./repl-eval.sh probe-scroll.lisp           # 滚动：可视行范围与重放行集在顶部/滚后/回顶三态一致
-./repl-eval.sh probe-region-repaint.lisp   # 小区域 repaint 只重画与该区域相交的那几行（数 DRAWL-LINE）
-./repl-eval.sh probe-scroll-blit.lisp      # 滚动搬运：连滚两方向不白屏 + 一次滚动只画窄条 + 与整画同画面
-./repl-eval.sh probe-threads.lisp          # 别的线程里报错时，打断它拿 backtrace
-# 聊天面板那条路**不走常驻 REPL**（它自己开窗口、测完自己退出）：
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-transcript-pane.lisp
-#       唯一的聊天窗格（document 视图）：焦点、方向键、C-SPC / Shift+方向键、鼠标点击、
-#       C-c C-w、C-x h、Tab 翻折叠、Escape、C-c C-u/n/e 翻页、C-x e 窄面板不溢出（21 项）。
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-question-box.lisp
-#       问人选择框：document 视图底部画出题目与全部选项（抓图 snapshots/chat-question-box.ppm）。
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-running-status.lisp
-#       运行状态行：蓝色鲸鱼 + 「深度求索中，用时 N 秒」（3 项）。
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-status-stats.lisp
-#       回合结束统计行：步数 / 速度 / token / 缓存命中 / 上下文 / 结束时间（2 项）。
-#   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load probe-chat-whale.lisp
-#       状态行鲸鱼逐帧（9 项）。
-# 看图： python3 repl/ppm-tools.py convert <x.ppm> <x.png>
-# 关窗： echo '(stop-eikonal)' | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
-#       echo '(uiop:quit)'  | ./repl-send.sh _eikonal-repl.fifo _eikonal-repl.out
+./dev/reload.sh up                      # 后台起镜像 + 开一个 eikonal 窗口（首次会编译）
+./dev/reload.sh code/gui/clim-esa/chat/chat-presentation.lisp
+./dev/reload.sh --changed               # 按 git status 把改过的 .lisp 都 load 一遍
+./dev/reload.sh eval '(foo)'            # 直接送一个 form
+./dev/reload.sh status / down           # 在不在跑 / 退出
 ```
+
+- 窗口跑在**自己的进程**里（CLIM 的 SDL2 后端要求「初始化 SDL2 的进程」和「跑事件
+  循环的进程」是同一个），REPL 主线程保持空闲，所以镜像忙起来窗口不会冻住。
+- `up --no-window` 只起镜像不开窗；`SDL_VIDEODRIVER=offscreen` 下也能开，不弹窗。
+- 发进 FIFO 之前会做**括号配平检查**：REPL 的 reader 在括号不配对时会一直等输入，
+  把后续 form 全吞进去，看上去就是「REPL 卡死」。
+- 状态放在 `dev/.reload/`（fifo 与日志），已在 `.gitignore` 里。
+
+
 
 ---
 

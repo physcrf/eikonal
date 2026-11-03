@@ -473,7 +473,7 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
    (editor-read :accessor frame-editor-read :initform nil
                 :documentation "PENDING-EDITOR-READ，或 NIL。"))
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
-  ;; 这里显式改成 eikonal。窗口探测脚本（dev/repl）按这个名字找窗口，改这里也要同步。
+  ;; 这里显式改成 eikonal。窗口探测脚本（dev/reload）按这个名字找窗口，改这里也要同步。
   (:pretty-name "Eikonal")
   ;; 聊天列顶上那条不再是菜单栏：用户 2026-10-22 要把它换成 AI 状态栏（身份 / 模式 /
   ;; 模型 / 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。所以这里是 NIL，

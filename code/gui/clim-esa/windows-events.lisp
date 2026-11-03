@@ -85,7 +85,7 @@ delivered on the command loop, which is where drawing is allowed to happen."
 两个已导出的（HANDLE-EVENT、WINDOW-CONFIGURATION-EVENT、SHEET、PANE-FRAME）。
 
 这一步跑在**命令循环线程**上（事件队列由命令循环里 minibuffer 的 STREAM-INPUT-WAIT 读，
-见 dev/repl/eikonal-init.lisp），所以在里面重排/重画是安全的，与分区命令那条路一致。"
+见 dev/reload/init.lisp），所以在里面重排/重画是安全的，与分区命令那条路一致。"
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (and frame
                (typep frame 'eikonal)

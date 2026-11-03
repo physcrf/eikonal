@@ -55,3 +55,5 @@ __pycache__/
 
 # 视觉复现截图的输出（dev/repro-shot）
 /dev/.repro/
+# 热加载镜像的 fifo / 日志（dev/reload.sh）
+/dev/.reload/
