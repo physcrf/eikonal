@@ -31,11 +31,19 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 
 ```sh
 make check                      # style + eikonal 闭包：结构（15 项）+ 无窗构建
-make audit                      # 另跑 80 个 headless 审计
+make audit                      # 另跑全部 headless 审计（数量见 --list 末行）
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```
 
 等价的脚本入口是 `./dev/check-all.sh`、`--full`、`--workspace`。
+
+小改动不必跑全量：`./dev/check-all.sh --only 'chat-*,layout-*'` 只跑匹配的审计
+（自动带 `--full`），`./dev/check-all.sh --list` 先列出审计名。
+
+**跑门禁不要接 `| tail`**：那会把输出全缓冲，跑到一半什么都看不到。门禁自己会
+把整条输出追加进 `dev/.gate.log`，进度用 `./dev/gate-status.sh` 看（锁、i/N 进度、
+日志尾巴、编译活跃度）。撞上别的门禁时默认最多等 300s（`EIKONAL_GATE_LOCK_TIMEOUT`
+可调），不会盲等半小时。细节见仓库根的 `AGENTS.md`。
 
 `--workspace` 加载整个 `eikonal.harness`，不属于编辑器的依赖闭包；它失败先看 harness。
 

@@ -50,3 +50,5 @@ __pycache__/
 /.w5-scratch/
 /.t8-scratch/
 .eikonal-gate.lock
+# 门禁每次运行的完整日志（追加，本地排查用，不入库）
+/dev/.gate.log

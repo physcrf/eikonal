@@ -5,6 +5,14 @@
 #   dev/check-all.sh              eikonal dependency closure + editor build
 #   dev/check-all.sh --full       also runs the headless audits
 #   dev/check-all.sh --workspace  also checks the sibling harness umbrellas
+#   dev/check-all.sh --only chat-*,layout-*   run only the audits matching the
+#                                 globs (implies --full; repeatable with commas)
+#   dev/check-all.sh --list       print the audit names and exit (no lock, no run)
+#
+# Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides).
+# NEVER pipe the gate into `tail`: that buffers everything, so a 15+ minute run
+# looks frozen with no progress at all.  Start it in the background and poll
+# `dev/gate-status.sh` or `tail -n 20 dev/.gate.log` instead.
 #
 # The eikonal closure is eikonal.editor + eikonal.chat.harness: the chat
 # backend pulls the harness systems it actually uses, not the whole
@@ -19,6 +27,8 @@
 # work-in-progress harness system must not block an editor change.
 set -euo pipefail
 
+gate_args="$*"
+
 # 审计输出的失败汇总（--full 时由 run_audit 填）；非 --full 也要有定义。
 audit_failures=""
 
@@ -26,54 +36,136 @@ here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 harness="$workspace/eikonal.harness"
+gate_script="$here/check-all.sh"
+gate_log="${EIKONAL_GATE_LOG:-$eikonal/dev/.gate.log}"
+
+# 每行前面带时间：卡住时能一眼看出停在哪一步。
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
+
+usage() { awk 'NR>1 && /^#/ {sub(/^# ?/,""); print; next} NR>1 {exit}' "$gate_script"; }
+
+# 审计名从本文件自己的 run_audit 调用行里取：--only/--list 的筛选和进度分母
+# 都靠它，新增审计时不用再维护第二份清单。
+audit_names=()
+while IFS= read -r _audit_name; do
+    audit_names+=("$_audit_name")
+done < <(grep -oE '^[[:space:]]*run_audit [a-z0-9-]+' "$gate_script" \
+             | awk '{print $2}' | awk '!seen[$0]++' || true)
+
+full=0
+workspace_check=0
+list_audits=0
+audit_only_raw=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --full) full=1 ;;
+        --workspace) workspace_check=1 ;;
+        --only)
+            if [ $# -lt 2 ]; then
+                echo "--only 需要一个 glob 参数，例如 --only 'chat-*'" >&2
+                exit 2
+            fi
+            audit_only_raw="$2"
+            shift
+            ;;
+        --only=*) audit_only_raw="${1#--only=}" ;;
+        --list) list_audits=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *)
+            echo "unknown argument: $1" >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+# --only 用逗号分隔的 glob：--only 'chat-*,layout-*'
+audit_only=()
+if [ -n "$audit_only_raw" ]; then
+    IFS=',' read -r -a audit_only <<< "$audit_only_raw"
+fi
+
+audit_matches() {
+    local name=$1 pat
+    [ ${#audit_only[@]} -eq 0 ] && return 0
+    for pat in "${audit_only[@]}"; do
+        # shellcheck disable=SC2254
+        case "$name" in $pat) return 0 ;; esac
+    done
+    return 1
+}
+
+audit_selected=()
+for _audit_name in "${audit_names[@]}"; do
+    if audit_matches "$_audit_name"; then audit_selected+=("$_audit_name"); fi
+done
+audit_total=${#audit_selected[@]}
+
+if [ "$list_audits" = 1 ]; then
+    if [ "$audit_total" -eq 0 ]; then
+        echo "--only 没有匹配到任何审计：$audit_only_raw" >&2
+        exit 2
+    fi
+    printf '%s\n' "${audit_selected[@]}"
+    echo "=== $audit_total 个审计（脚本里共 ${#audit_names[@]} 个）==="
+    exit 0
+fi
+
+if [ -n "$audit_only_raw" ]; then
+    if [ "$audit_total" -eq 0 ]; then
+        echo "--only 没有匹配到任何审计：$audit_only_raw" >&2
+        exit 2
+    fi
+    if [ "$full" != 1 ]; then
+        say "=== 指定了 --only，自动启用 --full（审计只在 --full 下跑） ==="
+        full=1
+    fi
+fi
+
+# 整条 gate 的输出同时落进 dev/.gate.log：跑到一半也能 tail 出进度。
+# 嵌套 gate（EIKONAL_GATE_LOCK_HELD=1，如 check-self-hosting 里嵌的 make check）
+# 不再开 tee，输出直接进父 gate 的日志。EIKONAL_GATE_LOG_TEE=0 可关掉。
+if [ "${EIKONAL_GATE_LOG_TEE:-1}" = 1 ] && [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] \
+        && command -v tee >/dev/null 2>&1; then
+    exec > >(tee -a "$gate_log") 2>&1
+fi
 
 # 门禁密闭：check / audit / workspace / packages 共用同一套 fasl 与 checkout。
 # 用一把 flock 串行化整个 gate；子 gate（check-self-hosting 里嵌的 make check）
 # 通过 EIKONAL_GATE_LOCK_HELD 跳过重复加锁，避免自锁。
+# 撞上锁不要盲等：默认最多等 300s（EIKONAL_GATE_LOCK_TIMEOUT 可调），等待期间
+# 用 dev/gate-status.sh / tail -n 20 dev/.gate.log 看另一个门禁跑到哪一步。
 if [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] && command -v flock >/dev/null 2>&1; then
+    lock_wait="${EIKONAL_GATE_LOCK_TIMEOUT:-300}"
     exec 9>"$eikonal/.eikonal-gate.lock"
     if ! flock -n 9; then
-        echo "=== 另一个门禁正在跑；等待锁（最多 ${EIKONAL_GATE_LOCK_TIMEOUT:-1800}s） ===" >&2
-        if ! flock -w "${EIKONAL_GATE_LOCK_TIMEOUT:-1800}" 9; then
-            echo "=== 等待门禁锁超时；放弃本次运行 ===" >&2
+        say "=== 另一个门禁正在跑；最多等 ${lock_wait}s。看进度：dev/gate-status.sh ===" >&2
+        if ! flock -w "$lock_wait" 9; then
+            say "=== 等待门禁锁超时（${lock_wait}s）；放弃本次运行。先看 dev/gate-status.sh ===" >&2
             exit 2
         fi
+        say "=== 拿到门禁锁，继续 ===" >&2
     fi
     export EIKONAL_GATE_LOCK_HELD=1
 fi
 
-full=0
-workspace_check=0
-for arg in "$@"; do
-    case "$arg" in
-        --full) full=1 ;;
-        --workspace) workspace_check=1 ;;
-        -h|--help)
-            sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
-            exit 0
-            ;;
-        *)
-            echo "unknown argument: $arg" >&2
-            exit 2
-            ;;
-    esac
-done
+say "=== gate start $(date '+%Y-%m-%d %H:%M:%S')  args:${gate_args:-<none>} ==="
 
-echo "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
+say "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
 # LF1 文件大小 ratchet：allowlist 只减不增（tools/check-file-size.py）。
 python3 "$eikonal/tools/check-file-size.py"
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 python3 "$eikonal/tools/check-doc-facts.py"
 
-echo "=== 2/2 editor build (no window) ==="
+say "=== 2/2 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_PACKAGES=0 EIKONAL_PACKAGE_AUTO_LOAD=none \
     EIKONAL_RUN=0 ./run.sh ) | tail -n 4
 
 if [ "$workspace_check" = 1 ]; then
-    echo "=== workspace: harness umbrella freshness ==="
+    say "=== workspace: harness umbrella freshness ==="
     python3 "$harness/tools/generate-umbrellas.py" --check
 
-    echo "=== workspace: full harness core + host umbrellas ==="
+    say "=== workspace: full harness core + host umbrellas ==="
     ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-workspace.lisp" )
 fi
 
@@ -86,10 +178,16 @@ if [ "$full" = 1 ]; then
     # ~/.eikonal.d。审计一律串行：它们共用 _eikonal-fasl，并行跑会互相踩。
     audit_state=$(mktemp -d "${TMPDIR:-/tmp}/eikonal-audit-state.XXXXXX")
     trap 'rm -rf "$audit_state"' EXIT
+    audit_index=0
     run_audit() {
         local name=$1
         shift
-        echo "=== audit: $name ==="
+        # --only 没选中的审计直接跳过；不占下标，进度数字保持连续。
+        if ! audit_matches "$name"; then
+            return 0
+        fi
+        audit_index=$((audit_index + 1))
+        say "=== audit: $name ($audit_index/$audit_total) ==="
         local out code attempts=0
         local retries="${EIKONAL_AUDIT_RETRIES:-1}"
         # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（这是 C 侧的
@@ -138,6 +236,8 @@ if [ "$full" = 1 ]; then
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
     run_audit document-write-paths sbcl --non-interactive \
         --load check-document-write-paths.lisp
+    # LM1-C：保留的旁路（跨文档派生写/直接编辑/软换行/公式 object-edit）逐条断言。
+    run_audit document-bypass sbcl --non-interactive --load check-document-bypass.lisp
     run_audit annotation-authority sbcl --non-interactive \
         --load check-annotation-authority.lisp
     run_audit layout-authority sbcl --non-interactive \
@@ -193,6 +293,14 @@ if [ "$full" = 1 ]; then
     run_audit ai-status-bar sbcl --non-interactive --load check-ai-status-bar.lisp
     run_audit platform-command env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-platform-command.lisp
+    # LM1-A：命令元数据是唯一来源（14 条声明、fail-closed、同一条执行路径、撤销组）。
+    run_audit command-contract env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-command-contract.lisp
+    # LM1-B：platform-* 与 help-data/base 逐字段同源（全部命令/模式/缓冲区/选区/节点）。
+    run_audit platform-same-source env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-platform-same-source.lisp
+    # LM1-D：eikonal.api 的 :stable / :experimental / :internal 分层与导出表一一对应。
+    run_audit api-surface sbcl --non-interactive --load check-api-surface.lisp
     run_audit platform-edit env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-platform-edit.lisp
     run_audit platform-runtime sbcl --non-interactive --load check-platform-runtime.lisp
@@ -271,8 +379,8 @@ if [ "$full" = 1 ]; then
 fi
 
 if [ -n "$audit_failures" ]; then
-    echo "=== AUDIT-FAILURES:$audit_failures ==="
+    say "=== AUDIT-FAILURES:$audit_failures ==="
     exit 1
 fi
 
-echo "=== CHECK-ALL-OK ==="
+say "=== CHECK-ALL-OK ==="

@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit test workspace packages typesetting-test style size clean archive release-check
+.PHONY: check audit audit-only gate-status test workspace packages typesetting-test style size clean archive release-check
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -12,6 +12,15 @@ check: style typesetting-test
 # Full eikonal gate: check + all headless audits.
 audit:
 	./dev/check-all.sh --full
+
+# Only the audits matching a glob, e.g. `make audit-only ONLY='chat-*'`.
+audit-only:
+	@test -n "$(ONLY)" || { echo "用法: make audit-only ONLY='chat-*,layout-*'"; exit 2; }
+	./dev/check-all.sh --only '$(ONLY)'
+
+# 门禁状态速查：锁、i/N 进度、日志尾巴、编译活跃度。
+gate-status:
+	./dev/gate-status.sh
 
 # Integration check: also loads the whole eikonal.harness core/host umbrellas.
 workspace:
