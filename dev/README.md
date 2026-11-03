@@ -8,7 +8,7 @@
 audits/          自动审计：只加载、不开窗，结论打成 @@@ 行，配同名 .log
 tools/           一次性工具：生成符号表/度量、跑引擎自己的测试、把公式画成图
 repl/            常驻 SBCL REPL + 窗口：演示、多窗口/标签测试、诊断探针
-snapshots/       真实窗口的截图（PPM 是中间产物，不入库，见 .gitignore）
+snapshots/       仓库根 README 引用的那张截图（panel-real.png）；其余抓图不入库
 self-dev/        人机结对自修改：一进程一回合 + 门禁 + 失败回滚（见 self-dev/README.md）
 eval/            评测：tier-b 自省问答
 README.md        这份文件：目录、**约定与坑**、怎么跑
@@ -227,7 +227,8 @@ sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/eikonal-tools.
 `snapshot-frame` 先试 `sheet-direct-mirror`，**它经常是 NIL**；这时退回用 X 抓窗口
 （`import -window`），而且**必须套 `timeout`**，否则 `import` 会一直等下去把测试挂住。
 `audits/` 里的像素断言不需要窗口：它们把公式/行直接画进 `eikonal.clim.raster-image` 的离屏画布。
-PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
+PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真正引用**的 PNG
+（目前只有根 README 的 `panel-real.png`）。一次性抓图直接丢 `/tmp`，别往仓库里堆。
 
 **2026-09-25 补：活窗口这两个通道都不可信** ✗。要判断「画面变没变」（比如切缓冲区之后正文
 有没有重画），实测 `mirror-image` 读出来的镜像里正文区**只有一条 2 像素宽的竖线**（文字

@@ -80,7 +80,7 @@
                                  'eikonal.editor.base::platform-buffer-has-file-p))))))))
 
 (let ((find-file (eikonal.api:platform-command "find-file")))
-  (check "未声明命令 fail-closed：:agent-callable :no" 
+  (check "未声明命令 fail-closed：:agent-callable :no"
          (eq :no (getf find-file :agent-callable)))
   (check "未声明命令 fail-closed：:approval :ask"
          (eq :ask (getf find-file :approval)))

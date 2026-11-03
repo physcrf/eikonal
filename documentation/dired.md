@@ -363,12 +363,13 @@ move 下一条
 - 拒绝：`..`、把目录复制进自身、文本被改乱后操作。
 - 大目录：5000 / 10000 个空文件，记录渲染与 `g` 的耗时（打印，不做硬断言）。
 
-### 10.2 `dev/audits/check-dired-window.lisp`（离屏 SDL）
+### 10.2 窗口层
 
-- `dired-visit` 后 view 是 `dired-view`、`view-wrap-lines-p` 为 nil、命令表是
-  `dired-table`。
-- `RET` 打开文件后当前缓冲区切换正确；`^` 回到父目录。
-- `SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-dired-window.lisp`。
+窗口层（`dired-visit` 之后 view 是 `dired-view`、`view-wrap-lines-p` 为 nil、`RET`
+打开文件后当前缓冲区切换、`^` 回到父目录）**目前没有单独的离屏审计**：
+`check-dired.lisp` 只覆盖文件系统层与 document 构造，命令表/`RET` 绑定在里面。
+这几条要用真窗口验（`./dev/reload.sh up` 起一个镜像手工点），别去找并不存在的
+`check-dired-window.lisp`。
 
 ### 10.3 门禁
 

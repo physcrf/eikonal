@@ -9,6 +9,7 @@
 ;;; REPL 里。下面三个入口是从旧 dev/repl 里原样搬过来的（那里记的坑都是真踩过的）。
 
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
+(cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
