@@ -316,4 +316,3 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
           'com-document-surface-copy-selection-or-node)
 (bind-key 'document-surface-table '(#\g :control)
           'com-document-surface-clear-mark)
-

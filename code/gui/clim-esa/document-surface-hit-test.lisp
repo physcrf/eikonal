@@ -62,9 +62,13 @@
               (when line
                 (document-surface-position-at-pixel
                  pane layout
-                 (max +document-surface-inset+
-                      (min x (+ +document-surface-inset+
-                                (eikonal.typesetting:box-width line))))
+                 ;; 夹到**这一行盒的实际左右沿**（`BOX-X` 起算），不是 0..行宽：右对齐的
+                 ;; 用户气泡整行在右边，按 0..行宽夹会把点在气泡左边的点击算进正文，
+                 ;; 点在气泡上反倒落空（用户 2026-11-03 报）。
+                 (let ((left (+ +document-surface-inset+
+                                (eikonal.typesetting:box-x line))))
+                   (max left
+                        (min x (+ left (eikonal.typesetting:box-width line)))))
                  y))))))))
 
 (defun document-surface-object-box-at-pixel (layout x y &optional document)
@@ -267,22 +271,34 @@
               (if (null here)
                   ;; 光标 y 对不上任何一行（版面和位置对不上）：交给调用方退回按节点走。
                   nil
-                  (let ((target (ecase direction
-                                  (:up (and (plusp here) (aref lines (1- here))))
-                                  (:down (and (< (1+ here) count)
-                                              (aref lines (1+ here)))))))
-                    (if (null target)
-                        ;; 已经在第一行 / 最后一行：**原地不动**（退回去按节点跳会横着
-                        ;; 跳到同一行的下一个 run 上）。
-                        (values index offset)
-                        (let* ((target-y (+ (eikonal.typesetting:line-box-y target)
-                                            (/ (eikonal.typesetting:box-height target) 2)))
-                               ;; 目标行比当前行短：把 X 夹到那一行的宽度里。
-                               (x (min x (max 0 (1- (eikonal.typesetting:box-width
-                                                     target))))))
-                          (multiple-value-bind (new-index new-offset)
-                              (eikonal.typesetting:layout-position-at layout x target-y)
-                            (and new-index (values new-index new-offset))))))))))))))
+                  ;; 逐行往上下找**能落位的那一行**：有的行没有盒（空代码卡、只剩
+                  ;; 装饰的行），`LAYOUT-POSITION-AT` 对它给 NIL —— 直接当成「走不动」
+                  ;; 会让光标卡在那里下不去（用户 2026-11-03 报「卡在蓝色气泡那里无法
+                  ;; 继续往下」）。所以跳过这种行，继续找下一行。
+                  (let ((here2 here)
+                        (found nil))
+                    (loop
+                      (setf here2 (+ here2 (if (eq direction :up) -1 1)))
+                      (when (or (minusp here2) (>= here2 count))
+                        (return))
+                      (let* ((line (aref lines here2))
+                             (target-y (+ (eikonal.typesetting:line-box-y line)
+                                          (/ (eikonal.typesetting:box-height line) 2)))
+                             ;; 目标列的夹取也按盒的**实际左右沿**：右对齐的行整行在右边，
+                             ;; 按 0..行宽夹会把光标甩到它的行首（用户气泡那一行尤其明显）。
+                             (line-x (eikonal.typesetting:box-x line))
+                             (x (max line-x
+                                     (min x (+ line-x
+                                               (max 0 (1- (eikonal.typesetting:box-width
+                                                           line))))))))
+                        (multiple-value-bind (new-index new-offset)
+                            (eikonal.typesetting:layout-position-at layout x target-y)
+                          (when new-index
+                            (setf found (cons new-index new-offset))
+                            (return)))))
+                    (if found
+                        (values (car found) (cdr found))
+                        (values index offset)))))))))))
 
 (defun document-surface-caret-rect (pane)
   "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。

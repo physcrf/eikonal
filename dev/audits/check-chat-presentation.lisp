@@ -133,7 +133,28 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
       (check "用户消息行右对齐"
              (and user-line
                   (> (eikonal.typesetting:box-x user-line) 0))
-             (and user-line (format nil "x=~a" (eikonal.typesetting:box-x user-line)))))))
+             (and user-line (format nil "x=~a" (eikonal.typesetting:box-x user-line))))
+      ;; 光标和命中都要跟着盒走：右对齐只挪了 BOX-X，按盒宽从 0 累加会把它留在行首 ——
+      ;; 光标块画在气泡左边的空白里、方块里还带着正文那个字，就是用户 2026-11-03 报的
+      ;; 「光标滑过那一行左边，会显露出同样的输入内容」。
+      (let ((box (first (eikonal.typesetting:line-box-boxes user-line))))
+        (multiple-value-bind (x y)
+            (eikonal.typesetting:layout-caret
+             layout (eikonal.document:make-document-position
+                     (eikonal.typesetting:text-box-node-index box)
+                     (eikonal.typesetting:text-box-start box)))
+          (check "气泡行上的光标落在气泡里（不在行首空白）"
+                 (and x y (>= x (eikonal.typesetting:box-x box)))
+                 (format nil "caret x=~a，盒 x=~a" x (eikonal.typesetting:box-x box))))
+        (check "点气泡左边空白不落进正文"
+               (null (eikonal.typesetting:layout-position-at
+                      layout 0 (eikonal.typesetting:line-box-y user-line))))
+        (check "点在气泡上能定位到这条消息"
+               (eql (eikonal.typesetting:text-box-node-index box)
+                    (nth-value 0 (eikonal.typesetting:layout-position-at
+                                  layout
+                                  (+ (eikonal.typesetting:box-x box) 1)
+                                  (eikonal.typesetting:line-box-y user-line)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1b. document 模型的样式 / 滚动 / 分组（2026-11-03 修的三处）
@@ -250,6 +271,94 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
       (check "滚到底时用户气泡仍然可见"
              (plusp (count-color pattern 237 244 255))
              (format nil "~d 像素" (count-color pattern 237 244 255))))))
+
+;; 流式刚开始时，消息末尾会挂一串空行：这些空行**不能算进**用户消息组 ——
+;; 算进去的话气泡矩形拉到视口底部，整个界面糊成一片蓝（用户 2026-11-03 报
+;; 「每次输入后蓝色气泡不停打换行、界面被蓝色填满」）。
+(let* ((session (eikonal.chat:make-chat-session)))
+  ;; 文本本身就以一串空行结尾，模拟刚发出去、流式回复还没到的样子。
+  (eikonal.chat:chat-append-message session :user (format nil "问一句~%~%~%~%~%"))
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 760 :height 700)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (layout (eikonal.typesetting:typeset-document
+                      document metrics :width 736
+                      :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+             (groups (eikonal.editor.base::chat-presentation-message-groups
+                      document layout))
+             (user (find-if (lambda (group) (eql (car group) 0)) groups)))
+        (check "用户消息组只含它自己的行（不吃尾部空行）"
+               (and user (= 1 (length (cdr user))))
+               (format nil "行数 ~a" (and user (length (cdr user)))))))
+    ;; 再看一眼像素：气泡底色只该盖住那一行，不能铺满整个视口。
+    (multiple-value-bind (pattern layout)
+        (render-presentation document 760 500 :scroll :bottom)
+      (declare (ignore layout))
+      (let ((blue (count-color pattern 237 244 255)))
+        (check "尾部空行不再把用户气泡拉满屏"
+               (< blue 60000)
+               (format nil "蓝色 ~d 像素（视口 760×500）" blue))))))
+
+;; 流式回复本身是一个**块节点**（live 块），在版面里占一行。这一行必须带自己的
+;; 节点下标；不写时默认 0，而 0 在摊平投影里是第一条消息的换行 —— 这条块行被算进
+;; 第一条消息，画出一个裹着流式回答的蓝气泡，底部还印着第一条消息的时间
+;; （用户 2026-11-03 报「蓝色气泡依然撑起来了，里面有个时间戳 11:30」）。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :user "你好")
+  (eikonal.chat:chat-append-message session :assistant "我在。")
+  (eikonal.chat:chat-session-note-live-answer
+   session (format nil "流式第一行~%第二行~%第三行"))
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 760 :height 700)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (layout (eikonal.typesetting:typeset-document
+                      document metrics :width 736
+                      :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+             (lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+             (groups (eikonal.editor.base::chat-presentation-message-groups
+                      document layout))
+             (zero-groups (remove-if-not (lambda (group) (eql (car group) 0))
+                                         groups))
+             (user (first zero-groups))
+             (block-line
+               (find-if (lambda (line)
+                          (let ((index (eikonal.typesetting:line-box-node-first line)))
+                            (and (eikonal.typesetting:line-box-boxes line)
+                                 (< index (eikonal.document:document-node-count document))
+                                 (eq :block (eikonal.document:node-kind
+                                             (eikonal.document:document-node-at
+                                              document index))))))
+                        lines)))
+        (check "live 块行带自己的节点下标（不冒充第一条消息）"
+               (and block-line
+                    (plusp (eikonal.typesetting:line-box-node-first block-line)))
+               (format nil "node-first=~a"
+                       (and block-line
+                            (eikonal.typesetting:line-box-node-first block-line))))
+        ;; 分组是**按连续行**做的：块行冒充 msg=0 时不是在开头那一组里，而是在篇末
+        ;; 另起一个 key=0 的组 —— 于是画出一个裹着流式回答的蓝气泡，时间戳落在它底部
+        ;; （「里面有个时间戳 11:30」）。所以要数 key=0 的组数，不能只看第一组。
+        (check "第一条消息只有一个气泡组、只含自己的行"
+               (and (= 1 (length zero-groups))
+                    (= 1 (length (cdr user))))
+               (format nil "~d 组 / ~d 行"
+                       (length zero-groups) (and user (length (cdr user)))))
+        (multiple-value-bind (x1 y1 x2 y2)
+            (eikonal.editor.base::chat-presentation-group-rect user 12 14 5 18)
+          (declare (ignore x1 x2))
+          (check "用户气泡高度正常（不撑满视口）"
+                 (and y1 (< (- y2 y1) 100))
+                 (format nil "~,1f px" (and y1 (- y2 y1)))))))
+    ;; 像素那一层再看一眼：气泡只能盖住自己那一行。
+    (multiple-value-bind (pattern layout)
+        (render-presentation document 760 500 :scroll :bottom)
+      (declare (ignore layout))
+      (let ((blue (count-color pattern 237 244 255)))
+        (check "live 块不再把气泡糊满屏"
+               (< blue 6000)
+               (format nil "蓝色 ~d 像素（视口 760×500）" blue))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 代码卡/表格的复制命中区

@@ -173,6 +173,14 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                                     (box (typeset-node (first paragraph) context)))
                                (list (make-line-box
                                       :boxes (list box)
+                                      ;; **块行也得带自己的节点下标**：不写就是默认 0，
+                                      ;; 而 0 是整篇第一个节点。聊天里摊平投影的 0 是第一
+                                      ;; 条消息的换行，于是块行（流式回复那一行）被算进
+                                      ;; 那条消息的气泡：气泡裹住整块流式回答，右下角还
+                                      ;; 印着第一条消息的时间（用户 2026-11-03 报「蓝色
+                                      ;; 气泡依然撑起来了，里面有个时间戳 11:30」）。
+                                      :node-first base
+                                      :node-last base
                                       :width (box-width box)
                                       :height (+ (box-height box) (box-depth box))
                                       :ascent (box-height box)

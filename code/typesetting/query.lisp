@@ -97,8 +97,10 @@ LINE-BREAK 节点和篇末（下标 = 节点数）不在任何盒里，光标兜
 (defun %trailing-caret-x (line node-index offset)
   "光标落在**被裁掉的行尾空白**里时回答 (values X T)，否则 (values NIL NIL)。
 
-X 从行尾（`BOX-WIDTH`）算起，逐盒往右加；落在某个空白盒里就按它的 offsets 算偏移。"
-  (let ((cursor-x (box-width line)))
+X 从行尾算起，逐盒往右加；落在某个空白盒里就按它的 offsets 算偏移。行尾是
+`BOX-X + BOX-WIDTH`，**不是** `BOX-WIDTH`：聊天的用户消息整段右对齐（见
+`%SHIFT-LINE-X`），只拿行宽会把行尾空白里的光标画到行首去。"
+  (let ((cursor-x (+ (box-x line) (box-width line))))
     (dolist (box (line-box-trailing line))
       (when (and (text-box-p box)
                  (= (text-box-node-index box) node-index)
@@ -122,9 +124,14 @@ X 从行尾（`BOX-WIDTH`）算起，逐盒往右加；落在某个空白盒里�
 
 **节点下标可以等于节点数**（文档末尾；BUFFER-DOCUMENT-POSITION 就是这么表示行尾的）。
 这种位置、以及 LINE-BREAK 节点上的位置不在任何 text-box 里，按「前一行/最后一行的
-行尾」回答：行尾位置 = 行宽处，y/ascent/descent 取那一行。没有这个兜底，`abc` 打
+行尾」回答：行尾位置 = 行尾像素，y/ascent/descent 取那一行。没有这个兜底，`abc` 打
 完字后光标没有像素位置（NIL）、也画不出来；空文档仍然返回 NIL（由 surface 用字体
-度量兜底）。"
+度量兜底）。
+
+X 取盒自己的 `BOX-X`，**不**从 0 累加盒宽：聊天的用户消息整段右对齐（`%SHIFT-LINE-X`
+改的就是 BOX-X），累加出来的 x 是 0 —— 光标被画到行首那片空白里，方块还带着正文那个
+字，看上去就是「光标滑过气泡左边时闪出重复的输入内容」（用户 2026-11-03 报）。同一个
+x 也决定上下移动时的目标列，错位会连带把光标带到别的行首。"
   (let ((node-index (doc:document-position-index position))
         (offset (doc:document-position-offset position))
         (found-line nil)
@@ -133,27 +140,25 @@ X 从行尾（`BOX-WIDTH`）算起，逐盒往右加；落在某个空白盒里�
       (when range
         (loop for i from (car range) below (cdr range)
               for line = (aref (layout-lines layout) i)
-              do (let ((cursor-x 0.0))
-                   (dolist (box (line-box-boxes line))
-                     (when (and (null found-line)
-                                (= (%box-node-index box) node-index))
-                       (cond
-                         ((text-box-p box)
-                          (when (and (<= (text-box-start box) offset)
-                                     (<= offset (text-box-end box)))
-                            (let* ((relative (- offset (text-box-start box)))
-                                   (offsets (text-box-offsets box))
-                                   (dx (cond ((< relative (1- (length offsets)))
-                                              (aref offsets relative))
-                                             ((= relative (1- (length offsets)))
-                                              (box-width box))
-                                             (t 0.0))))
-                              (setf found-line line
-                                    found-x (+ cursor-x dx)))))
-                         ((zerop offset)
-                          (setf found-line line
-                                found-x cursor-x))))
-                     (incf cursor-x (box-width box)))))))
+              do (dolist (box (line-box-boxes line))
+                   (when (and (null found-line)
+                              (= (%box-node-index box) node-index))
+                     (cond
+                       ((text-box-p box)
+                        (when (and (<= (text-box-start box) offset)
+                                   (<= offset (text-box-end box)))
+                          (let* ((relative (- offset (text-box-start box)))
+                                 (offsets (text-box-offsets box))
+                                 (dx (cond ((< relative (1- (length offsets)))
+                                            (aref offsets relative))
+                                           ((= relative (1- (length offsets)))
+                                            (box-width box))
+                                           (t 0.0))))
+                            (setf found-line line
+                                  found-x (+ (box-x box) dx)))))
+                       ((zerop offset)
+                        (setf found-line line
+                              found-x (box-x box)))))))))
     ;; 兜底：LINE-BREAK 上的位置 / 文档末尾（下标 = 节点数）不在任何盒里。
     ;; 取**节点区间覆盖到它之前**的最后一行，光标放在那一行的行尾；二分，不全文扫。
     ;;
@@ -166,7 +171,9 @@ X 从行尾（`BOX-WIDTH`）算起，逐盒往右加；落在某个空白盒里�
           (multiple-value-bind (x trailing-p)
               (%trailing-caret-x line node-index offset)
             (setf found-line line
-                  found-x (if trailing-p x (box-width line)))))))
+                  found-x (if trailing-p
+                              x
+                              (+ (box-x line) (box-width line))))))))
     (when found-line
       (values found-x
               (line-box-y found-line)
@@ -174,24 +181,26 @@ X 从行尾（`BOX-WIDTH`）算起，逐盒往右加；落在某个空白盒里�
               (line-box-descent found-line)))))
 
 (defun layout-position-at (layout x y)
-  "像素 -> (values node-index offset)；对象框回答对象节点、偏移 0。"
+  "像素 -> (values node-index offset)；对象框回答对象节点、偏移 0。
+
+X 与盒的 `BOX-X` 比，不按盒宽从 0 累加：右对齐的行（聊天用户气泡）盒被整体挪到右边，
+累加出来的命中区留在行首 —— 点在气泡上没反应，点左边空白反而落进正文（同一个
+2026-11-03 的 bug，光标和鼠标一起错）。"
   (let ((line (layout-line-at-y layout y)))
     (when line
-      (let ((cursor-x 0.0))
-        (dolist (box (line-box-boxes line))
-          (when (<= cursor-x x (+ cursor-x (box-width box)))
-            (return
-              (if (text-box-p box)
-                  (let* ((offsets (text-box-offsets box))
-                         (relative (- x cursor-x))
-                         (offset 0))
-                    (loop for i below (1- (length offsets))
-                          while (<= (aref offsets (1+ i)) relative)
-                          do (setf offset (1+ i)))
-                    (values (text-box-node-index box)
-                            (+ (text-box-start box) offset)))
-                  (values (%box-node-index box) 0))))
-          (incf cursor-x (box-width box)))))))
+      (dolist (box (line-box-boxes line))
+        (when (<= (box-x box) x (+ (box-x box) (box-width box)))
+          (return
+            (if (text-box-p box)
+                (let* ((offsets (text-box-offsets box))
+                       (relative (- x (box-x box)))
+                       (offset 0))
+                  (loop for i below (1- (length offsets))
+                        while (<= (aref offsets (1+ i)) relative)
+                        do (setf offset (1+ i)))
+                  (values (text-box-node-index box)
+                          (+ (text-box-start box) offset)))
+                (values (%box-node-index box) 0))))))))
 
 (defun %selection-x-range (box start-index start-offset end-index end-offset)
   "BOX 与选区重叠时返回 (values x0 x1)，否则 NIL。
