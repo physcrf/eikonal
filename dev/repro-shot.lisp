@@ -1,0 +1,255 @@
+;;; 视觉复现截图：把聊天/文档场景离屏渲染成 PNG，用眼睛看。
+;;;
+;;; 为什么要有这个：eikonal 的 bug 大多是像素级的（气泡撑起来、光标画在行首、代码被
+;;; 切成两张空卡），审计只能把它们翻译成「数某种颜色的像素」这类间接断言 —— 断言的
+;;; 绿不等于用户看到的那个东西没了。这里直接出图，修之前跑一次、修之后再跑一次，
+;;; 两张图并排一看就知道有没有真的修好。
+;;;
+;;;   ./dev/repro-shot                     # 所有场景 -> dev/.repro/*.png
+;;;   ./dev/repro-shot caret               # 只跑名字里带 caret 的
+;;;   ./dev/repro-shot --list              # 列出场景
+;;;   ./dev/repro-shot -o /tmp/before      # 指定输出目录（方便做前后对比）
+;;;
+;;; 场景都在 *SCENARIOS* 里，加一条就是加一个函数：返回 document 和绘制参数。
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.markdown" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
+
+(defparameter *out-dir*
+  (or (uiop:getenv "EIKONAL_REPRO_OUT")
+      (namestring (merge-pathnames "../.repro/" *load-truename*))))
+(defparameter *only*
+  (let ((raw (uiop:getenv "EIKONAL_REPRO_ONLY")))
+    (and raw (plusp (length raw))
+         (remove "" (uiop:split-string raw :separator " ") :test #'string=))))
+(defparameter *width* 760)
+(defparameter *height* 520)
+
+;;; ---------------------------------------------------------------------------
+;;; 画：与 document-surface 的绘制顺序一致（气泡底 -> 卡 -> 表格框 -> 正文 -> 时间/动作）
+;;; ---------------------------------------------------------------------------
+
+(defun dump-layout (document layout)
+  "把每一行的 y/高度/首节点/角色/文本打到 stdout —— 图看着不对时先看坐标。"
+  (format t "~&@@@ 版面：~d 行，总高 ~,1f~%"
+          (length (eikonal.typesetting:layout-lines layout))
+          (eikonal.typesetting:layout-height layout))
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        for index from 0
+        for box = (first-text-box-of line)
+        do (format t "@@@ ~2d y=~6,1f h=~5,1f node=~3d role=~s ~s~%"
+                   index
+                   (eikonal.typesetting:line-box-y line)
+                   (eikonal.typesetting:box-height line)
+                   (eikonal.typesetting:line-box-node-first line)
+                   (line-role document line)
+                   (let ((string (and box (eikonal.typesetting:text-box-string box))))
+                     (and string (subseq string 0 (min 24 (length string))))))))
+
+(defun line-role (document line)
+  (let ((index (eikonal.typesetting:line-box-node-first line)))
+    (and (< index (eikonal.document:document-node-count document))
+         (getf (eikonal.document:node-attributes
+                (eikonal.document:document-node-at document index))
+               :role))))
+
+(defun first-text-box-of (line)
+  (find-if #'eikonal.typesetting:text-box-p (eikonal.typesetting:line-box-boxes line)))
+
+(defun caret-position (document layout mode)
+  "MODE 对应的文档位置：:USER-START = 第一条用户消息那一行的第一个字符。"
+  (ecase mode
+    (:user-start
+     (let* ((lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+            (user-line (find :user lines
+                             :key (lambda (line) (line-role document line))))
+            (box (and user-line (first-text-box-of user-line))))
+       (and box (eikonal.document:make-document-position
+                 (eikonal.typesetting:text-box-node-index box)
+                 (eikonal.typesetting:text-box-start box)))))))
+
+(defun draw-caret-marker (stream document layout draw-y mode)
+  "洋红色竖条 + 上下两条短横，标出光标块会画在哪（真正的光标块是实心方块+反白字）。"
+  (let ((position (caret-position document layout mode)))
+    (when position
+      (multiple-value-bind (x y ascent descent)
+          (eikonal.typesetting:layout-caret layout position)
+        (when (and x y)
+          (let* ((left (+ 12 x))
+                 (top (+ draw-y y))
+                 (bottom (+ top ascent descent))
+                 (ink (eikonal.clim:make-rgb-color 1.0 0.0 1.0)))
+            (eikonal.clim:draw-rectangle* stream left top (+ left 3) bottom
+                                          :filled t :ink ink)
+            (eikonal.clim:draw-line* stream (- left 6) top (+ left 6) top
+                                      :ink ink :line-thickness 1)
+            (eikonal.clim:draw-line* stream (- left 6) bottom (+ left 6) bottom
+                                      :ink ink :line-thickness 1)
+            (format t "~&@@@ caret x=~,1f y=~,1f（行盒 x=~,1f）~%"
+                    x y
+                    (or (eikonal.typesetting:box-x
+                         (eikonal.typesetting:layout-line-at-y layout y))
+                        0))))))))
+
+(defun render (document &key caret-mode)
+  "把 DOCUMENT 渲染成 pattern；CARET-MODE 为 :USER-START 时额外标出光标位置。"
+  (let ((pattern nil)
+        (layout nil))
+    (setf pattern
+          (eikonal.clim.extensions:with-output-to-drawing-stream
+              (stream :raster :pattern :width *width* :height *height*)
+            (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                   (eikonal.editor.base::*document-surface-style-stream* stream)
+                   (draw-y 12))
+              (setf layout
+                    (eikonal.typesetting:typeset-document
+                     document metrics :width (- *width* 24)
+                     :style-context #'eikonal.editor.base::document-surface-style-context
+                     :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+              (eikonal.editor.base::chat-presentation-draw-user-bubbles
+               stream document layout draw-y 0 *height*)
+              (eikonal.editor.base::chat-presentation-draw-code-cards
+               stream document layout draw-y 0 *height*)
+              (eikonal.editor.base::chat-presentation-draw-table-frames
+               stream document layout draw-y 0 *height*)
+              (eikonal.editor.base:paint-typeset-layout layout stream :x 12 :y draw-y)
+              (eikonal.editor.base::chat-presentation-draw-times
+               stream document layout draw-y 0 *height*)
+              (eikonal.editor.base::chat-presentation-draw-actions
+               stream document layout draw-y 0 *height*)
+              (when caret-mode
+                (draw-caret-marker stream document layout draw-y caret-mode)))))
+    (values pattern layout)))
+
+;;; ---------------------------------------------------------------------------
+;;; 写文件：pattern -> PPM -> PNG（ImageMagick 的 convert；没有就留 PPM）
+;;; ---------------------------------------------------------------------------
+
+(defun write-ppm (pattern path)
+  (let ((array (climi::pattern-array pattern))
+        (width (climi::pattern-width pattern))
+        (height (climi::pattern-height pattern)))
+    (with-open-file (out path :direction :output :if-exists :supersede
+                              :element-type '(unsigned-byte 8))
+      (flet ((put-string (string)
+               (map nil (lambda (character)
+                          (write-byte (char-code character) out))
+                    string)))
+        (put-string (format nil "P6~%~a ~a~%255~%" width height))
+        (dotimes (y height)
+          (dotimes (x width)
+            (let ((pixel (aref array y x)))
+              (write-byte (ldb (byte 8 16) pixel) out)
+              (write-byte (ldb (byte 8 8) pixel) out)
+              (write-byte (ldb (byte 8 0) pixel) out))))))))
+
+(defun save-pattern (pattern name)
+  "存成 NAME.png；返回最终路径（没有 convert 时是 .ppm）。"
+  (let* ((base (merge-pathnames (format nil "~a.ppm" name) *out-dir*))
+         (png (merge-pathnames (format nil "~a.png" name) *out-dir*)))
+    (write-ppm pattern base)
+    ;; 有 ImageMagick 就顺手转成 PNG（PNG 才能被图片查看器/read_image 直接打开）。
+    (handler-case
+        (progn (uiop:run-program (list "convert" (namestring base) (namestring png))
+                                 :output :string :error-output :string)
+               (ignore-errors (delete-file base))
+               png)
+      (error ()
+        (format t "~&@@@ 没有 convert，保留 PPM：~a~%" base)
+        base))))
+
+;;; ---------------------------------------------------------------------------
+;;; 场景
+;;; ---------------------------------------------------------------------------
+
+(defun session-with (messages)
+  "MESSAGES 是 ((角色 文本 [:kind K]) ...)；角色可以是 :USER 或 \"user\" 字符串。"
+  (let ((session (eikonal.chat:make-chat-session)))
+    (dolist (message messages)
+      (destructuring-bind (role text &key kind) message
+        (let ((role (if (keywordp role)
+                        role
+                        (intern (string-upcase role) :keyword))))
+          (if kind
+              (eikonal.chat:chat-append-message session role text :kind kind)
+              (eikonal.chat:chat-append-message session role text)))))
+    session))
+
+(defun scenario-caret ()
+  "用户消息右对齐，光标停在气泡里第一个字符 —— 修之前它会被画到行首空白里。"
+  (values (eikonal.chat:chat-session-document
+           (session-with '(("user" "你好，帮我看下这个气泡")
+                           ("assistant" "好的，我先看看。")))
+           :flat t)
+          :user-start))
+
+(defun scenario-live-block ()
+  "流式回复还在写（live 块）：它那几行不能被算进用户消息的气泡。"
+  (let ((session (session-with '(("user" "你好")
+                                 ("assistant" "我在。")))))
+    (eikonal.chat:chat-session-note-live-answer
+     session (format nil "流式第一行~%第二行~%第三行"))
+    (values (eikonal.chat:chat-session-document session :flat t) nil)))
+
+(defun scenario-tail-blank ()
+  "刚发出去、回复还没到：消息正文本身以一串空行结尾，气泡不能拉到视口底部。"
+  (values (eikonal.chat:chat-session-document
+           (session-with (list (list "user" (format nil "问一句~%~%~%~%~%"))))
+           :flat t)
+          nil))
+
+(defun scenario-fence ()
+  "四个反引号开的代码块里还有一个三反引号块：只能出一个卡，不能切成两张空卡。"
+  (values (eikonal.chat:chat-session-document
+           (session-with
+            (list (list "user" "这段代码怎么改？")
+                  (list "assistant"
+                        (format nil "这样：~%~%````markdown~%```lisp~%(defun foo (x)~%  (+ x 1))~%```~%````~%~%改好了。"))))
+           :flat t)
+          nil))
+
+(defparameter *scenarios*
+  '(("caret" . scenario-caret)
+    ("live-block" . scenario-live-block)
+    ("tail-blank" . scenario-tail-blank)
+    ("fence" . scenario-fence))
+  "场景名 -> 函数；函数返回 (values document caret-mode)。")
+
+;;; ---------------------------------------------------------------------------
+;;; 入口
+;;; ---------------------------------------------------------------------------
+
+(defun wanted-p (name)
+  (or (null *only*)
+      (some (lambda (pattern) (search pattern name :test #'char-equal)) *only*)))
+
+(defun dump-p ()
+  (and (uiop:getenv "EIKONAL_REPRO_DUMP")
+       (plusp (length (uiop:getenv "EIKONAL_REPRO_DUMP")))))
+
+(defun main ()
+  (ensure-directories-exist (merge-pathnames "x" *out-dir*))
+  (when (equal *only* '("__list__"))
+    (format t "~&@@@ 场景：~{~a~^ ~}~%" (mapcar #'car *scenarios*))
+    (uiop:quit 0))
+  (eikonal.theme:load-theme :eikonal-light)
+  (eikonal.theme:load-theme :eikonal-chat-dsh)
+  (let ((written 0))
+    (loop for (name . function) in *scenarios*
+          when (wanted-p name)
+            do (multiple-value-bind (document caret-mode) (funcall function)
+                 (multiple-value-bind (pattern layout) (render document :caret-mode caret-mode)
+                   (declare (ignore layout))
+                   (when (dump-p) (dump-layout document layout))
+                   (let ((path (save-pattern pattern name)))
+                     (incf written)
+                     (format t "~&@@@ repro-shot: ~a -> ~a~%" name path)))))
+    (format t "~&@@@ 共 ~d 张，目录 ~a~%" written (namestring *out-dir*))
+    (uiop:quit (if (plusp written) 0 2))))
+
+(main)

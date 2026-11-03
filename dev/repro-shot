@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# 视觉复现截图：把聊天/文档场景离屏渲染成 PNG，用眼睛看。
+#
+#   ./dev/repro-shot                 所有场景 -> dev/.repro/*.png
+#   ./dev/repro-shot caret           只跑名字里带 caret 的场景（可给多个）
+#   ./dev/repro-shot --list          列出场景
+#   ./dev/repro-shot -o /tmp/before  指定输出目录，方便修前/修后各存一份对比
+#
+# 为什么有它：像素级的 bug（气泡撑起来、光标画到行首、代码被切成两张空卡）在审计里
+# 只能被翻译成「数某种颜色的像素」这种间接断言；断言绿 ≠ 用户看到的现象没了。这里
+# 直接出图，修之前 ./dev/repro-shot -o /tmp/before，修完再跑一次，两张图并排看。
+#
+# 依赖：SBCL + 本仓库 ASDF 工作区；有 ImageMagick 时出 PNG，否则留 PPM。
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+eikonal=$(cd "$here/.." && pwd)
+out="${EIKONAL_REPRO_OUT:-$eikonal/dev/.repro}"
+only=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            awk 'NR>1 && /^#/ {sub(/^# ?/,""); print; next} NR>1 {exit}' "$0"
+            exit 0
+            ;;
+        -o|--out)
+            if [ $# -lt 2 ]; then
+                echo "--out 需要一个目录" >&2
+                exit 2
+            fi
+            out="$2"
+            shift
+            ;;
+        --list) only="__list__" ;;
+        -*) echo "unknown option: $1（--help 看用法）" >&2; exit 2 ;;
+        *) only="${only:+$only }$1" ;;
+    esac
+    shift
+done
+
+mkdir -p "$out"
+echo "=== repro-shot: 输出到 $out"
+EIKONAL_REPRO_OUT="${out%/}/" EIKONAL_REPRO_ONLY="$only" \
+    sbcl --noinform --non-interactive --load "$here/repro-shot.lisp"

@@ -52,3 +52,6 @@ __pycache__/
 .eikonal-gate.lock
 # 门禁每次运行的完整日志（追加，本地排查用，不入库）
 /dev/.gate.log
+
+# 视觉复现截图的输出（dev/repro-shot）
+/dev/.repro/

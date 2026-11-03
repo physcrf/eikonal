@@ -45,6 +45,21 @@ make workspace                  # 另跑 harness 全量伞（跨仓集成）
 日志尾巴、编译活跃度）。撞上别的门禁时默认最多等 300s（`EIKONAL_GATE_LOCK_TIMEOUT`
 可调），不会盲等半小时。细节见仓库根的 `AGENTS.md`。
 
+像素级的 bug（气泡撑起来、光标画到行首、代码被切成两张空卡）在审计里只能变成
+「数某种颜色的像素」这种间接断言，断言绿不等于用户看到的现象没了。用
+`./dev/repro-shot` 直接出图：
+
+```sh
+./dev/repro-shot                        # 所有场景 -> dev/.repro/*.png
+./dev/repro-shot caret live-block       # 只跑名字匹配的场景
+./dev/repro-shot --list                 # 列场景
+./dev/repro-shot -o /tmp/before         # 修之前存一份，修完再跑一次，两图并排看
+EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节点/文本
+```
+
+场景定义在 `dev/repro-shot.lisp` 的 `*SCENARIOS*`：一个函数返回 document 和绘制
+参数（`caret-mode` 为 `:USER-START` 时会画出光标位置）。加一个场景就是加一个函数。
+
 `--workspace` 加载整个 `eikonal.harness`，不属于编辑器的依赖闭包；它失败先看 harness。
 
 ---
