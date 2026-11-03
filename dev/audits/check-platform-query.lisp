@@ -232,7 +232,7 @@
                         :packages 10 :systems '("eikonal")))
     (:lisp-compile (list :form "(defun f (x) x)" :value "f"))
     (:lisp-eval (list :form "(+ 1 2)" :value "3"))
-    (:lisp-load-system (list :system "eikonal.typesetting" :version "0.2.1"))
+    (:lisp-load-system (list :system "eikonal.typesetting" :version "0.3.0"))
     (:lisp-build (list :system "eikonal.editor" :ok t :exit 0 :output "BUILD-OK"))
     (:lisp-load-file (list :file "/tmp/x.lisp" :forms 2
                            :definitions '("foo") :generation 3))

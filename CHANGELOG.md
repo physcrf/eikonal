@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/progress-log.md)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-03 — 0.3.0 发布
+
+- 核心与九个包（markdown/math/image/link/smex/eikon/pdf/ebib/latex）的 `:version`
+  统一为 **0.3.0**；内置主题与 `eikonal.typesetting` 同步。运行时 API 仍是 **13**。
+- 主要变化：document 模型的聊天外观收口（Markdown 样式/气泡/代码卡/表格/行内
+  chip）、xref `M-.` / `M-?` / `M-,`、API v13 单冒号收口、ED1 editor-edit、AM1
+  动作空间档、LF1 大文件拆分与 size ratchet、image 0.3.0 的 APNG 文档内播放。
+- 发布说明见 [documentation/releases/0.3.0.md](documentation/releases/0.3.0.md)。
+
 ## 2026-11-03 — document 模型的聊天外观收口（Markdown 样式/气泡/代码卡/表格）
 
 - 用户报「很早以前和 dsh web 对过一次，换了 document 模型之后又变了」。根因不是主题

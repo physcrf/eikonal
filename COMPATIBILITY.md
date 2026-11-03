@@ -1,11 +1,11 @@
 # 兼容版本与门禁 scope
 
-> 2026-11-01。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
+> 2026-11-03。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
-> 上一发布基线是核心 `v0.2.0`（`4ba049f`，运行时 API 9）；当前版本 **0.2.1**
+> 上一发布基线是核心 `v0.2.1`（`52d702d`，运行时 API 11）；当前版本 **0.3.0**
 > （运行时 API **13**，2026-11-02 v13 单冒号收口起；v12 是同日 EC1 的窗口/缓冲区原语，
 > v11 是 2026-11-01 的上一档）。下表是
-> 2026-11-01 按 `eikonal` 基线 `659acbb` + 0.2.1 修复实跑门禁验证的组合；
+> 2026-11-03 按 `eikonal` 基线 `697ac54` + 0.3.0 修复实跑门禁验证的组合；
 > API 13 的边界检查见 `dev/audits/check-package-api-boundary.lisp`。
 >
 > 2026-11-02：按 [architecture.md §1.4](documentation/architecture.md) 的开发模型，
@@ -16,7 +16,7 @@
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `659acbb` + 0.2.1 修复 |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `697ac54` + 0.3.0 修复 |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `59303d9` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
@@ -28,7 +28,7 @@ checkout。
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
-`sbcl --load tests/*.lisp`，再接跨仓审计。0.2.1 的运行时 API 13（0.2.0 处是 9，v11/v12 是前两档）；**九个包的清单统一要求 13**（v12 之前
+`sbcl --load tests/*.lisp`，再接跨仓审计。0.3.0 的运行时 API 13（0.2.1 处是 11，0.2.0 处是 9）；**九个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
 单冒号引用收进契约面（模式/钩子/surface/typeset 协议）；包侧

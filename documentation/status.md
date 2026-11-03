@@ -1,24 +1,25 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-01（0.2.1 发布；撤销/注解/保存/线程收口）。
+> 状态：current；最后核对：2026-11-03（0.3.0 发布；聊天 document 外观、xref、API v13）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心与九包均为 `v0.2.1`（tag 已推送）。核心里没有版本字段的子系统以该
+> 代码基线：核心与九包均为 `v0.3.0`（tag 已推送）。核心里没有版本字段的子系统以该
 > tag 为准。
 
-## 0. 一句话（0.2.1）
+## 0. 一句话（0.3.0）
 
-**0.2.1 已发布**（2026-11-01）：撤销归属与连续打字合并、tree document 注解、保存
-权限/符号链接、平台查询线程交接、插件生命周期与 API v11。**发布 tag 的运行时 API 是
-11**。上一版 0.2.0（API 9）的说明见
-[releases/0.2.0.md](releases/0.2.0.md)，本版见 [releases/0.2.1.md](releases/0.2.1.md)。
+**0.3.0 已发布**（2026-11-03）：聊天转录在 document 模型上恢复 Markdown 样式与 dsh
+外观（气泡/代码卡/表格/行内代码 chip）、CJK 表格对齐；xref 的 `M-.` / `M-?` / `M-,`；
+API v13 单冒号收口；AM1 动作空间档与 ED1 editor-edit。**发布 tag 的运行时 API 是 13**。
+上一版 0.2.1（API 11）的说明见
+[releases/0.2.1.md](releases/0.2.1.md)，本版见 [releases/0.3.0.md](releases/0.3.0.md)。
 
 **0.1.9 已发布**：document-first 迁移（T1–T9b）收尾，`typeset` 成为唯一编辑面；
 聊天 surface 默认开；dired P0–P2 + `C-x C-j`/`C-x C-f`；图片 P0–P5（含 APNG 播放）+ 页宽自适应；
 排版开关（最优断行、两端对齐、CJK/拉丁间距）以 opt-in 形式可用。
 
 - 版本：核心 + markdown/math/image/link/smex/eikon/pdf/ebib/latex 的清单/发布版本
-  均为 `0.2.0`（tag `v0.2.0`；部分系统没有 ASDF `:version`，以 tag 为准）。
+  均为 `0.3.0`（tag `v0.3.0`；部分系统没有 ASDF `:version`，以 tag 为准）。
 - 门禁：`make release-check`（check → audit → packages → workspace → archive）
   发布时记录为全过；HEAD 的跨仓 API 断言已同步（2026-10-31），见 §4。
 - 迁移期文档（T1–T9b、总规划）已压缩归档：
