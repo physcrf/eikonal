@@ -245,6 +245,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)。
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。
+- **地基最后一公里**：命令元数据唯一源、自省同源、document 写路径边界、
+  API 稳定/实验分层，任务书见
+  [tasks/LM1-foundation-last-mile.md](tasks/LM1-foundation-last-mile.md)。
 - **平台阶段**：P0/P1 已并入 0.2.0 执行；后续阶段与判据见
   [platform-roadmap.md](platform-roadmap.md)。
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；

@@ -66,7 +66,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；当前无待办，已完成任务在 archive 压缩包 | current |
+| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；当前一条待办：LM1 地基最后一公里 | current |
 
 ## 仓库级
 

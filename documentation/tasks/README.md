@@ -1,7 +1,8 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-03（0.3.0 发布；当前无待办）。
-> 当前待办：**无**。已完成的迁移/拆分/动作空间任务见
+> 状态：current；最后核对：2026-11-03（0.3.0 发布；当前一条待办 LM1）。
+> 当前待办：**LM1 地基最后一公里**（命令契约、自省同源、document 写路径边界、
+> API 稳定/实验分层）。已完成的迁移/拆分/动作空间任务见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
 > AM1 动作空间模式的跨仓文档在
@@ -22,7 +23,9 @@
 
 ## 1. 当前文件
 
-无。
+| 文件 | 状态 | 内容 |
+| --- | --- | --- |
+| [LM1-foundation-last-mile.md](LM1-foundation-last-mile.md) | design | 地基最后一公里：命令元数据唯一源、自省同源、document 写路径边界、API 稳定/实验分层 |
 
 ## 2. 归档
 
