@@ -74,7 +74,7 @@ O(n²)。所以：
 > `*document-surface-line-break*` 控制（默认 `:greedy`，会折行）。dired 的“每条目一行”
 > 目前靠节点里显式 `line-break` 保证条目结构；长文件名在窄窗格里仍会折行，真正的
 > no-wrap 留给 P3。当时的 fundamental view 方案见 git 历史与
-> [archive/2026-10-T8-remove-legacy.md](archive/2026-10-T8-remove-legacy.md)。
+> [T8 删除旧栈（归档包）](archive/2026-11-archive-docs.tar.gz)。
 
 ## 3. 数据模型
 

@@ -28,7 +28,7 @@
 ;;; loaded, READ fails before EVAL ever runs; LOAD-DOCUMENT-FROM-STREAM keeps the
 ;;; form's original source text and puts a FOREIGN-OBJECT in its place, so the
 ;;; page still opens and saving writes the form back byte for byte (see
-;;; documentation/archive/missing-object-placeholder.md).
+;;; documentation/archive/2026-11-archive-docs.tar.gz).
 ;;;
 ;;; The class holds *data only*: the constructor name for display, the original
 ;;; source, and the argument source texts.  It is not a subclass of any real

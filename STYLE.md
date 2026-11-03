@@ -83,7 +83,7 @@ eikonal/                     项目主体（原 climacs-2）
 eikonal/code/                主体源码（含 gui/ syntax/ builtin-packages/ …）
 eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚本）
 eikonal/documentation/       文档
-eikonal/documentation/reference/papers/  论文
+eikonal/documentation/reference/README.md  论文
 eikonal/tools/               风格检查器（check-style.py）
 eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ utilities/
                              收编的依赖项目

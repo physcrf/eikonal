@@ -3,7 +3,7 @@
 > 状态：design；最后核对：2026-10-31。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
-> [迁移后缺口队列（归档）](archive/2026-10-post-T9-backlog.md)。
+> [迁移后缺口队列（归档包）](archive/2026-11-archive-docs.tar.gz)。
 
 ## 0. 一句话
 

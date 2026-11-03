@@ -24,16 +24,14 @@ API v13 单冒号收口；AM1 动作空间档与 ED1 editor-edit。**发布 tag 
   发布时记录为全过；HEAD 的跨仓 API 断言已同步（2026-10-31），见 §4。
 - 迁移期文档（T1–T9b、总规划）已压缩归档：
   [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)。
-- 0.2.0 计划、T8 任务、迁移后缺口队列已归档（2026-10-31）：
-  [archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)、
-  [archive/2026-10-T8-remove-legacy.md](archive/2026-10-T8-remove-legacy.md)、
-  [archive/2026-10-post-T9-backlog.md](archive/2026-10-post-T9-backlog.md)。
+- 0.2.0 计划、T8 任务、迁移后缺口队列已归档（2026-10-31），打包在
+  [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)；
   缺口以本文 §3 为准。
 
 **拆包变更（2026-10-27）**：rich-text 入核，markdown/math/image 独立仓库，link 数据层
 迁到 `eikonal.link`，smex 迁到 `eikonal.smex`，`eikonal.eikon` 提供 `.eikon` 页面与
-`eikon-mode`。拆包细节见 [archive/package-split-plan.md](archive/package-split-plan.md)；
-0.1.0/0.1.1 的队列与验收见 [archive/remaining-work.md](archive/remaining-work.md) 与
+`eikon-mode`。拆包细节、0.1.0/0.1.1 的队列与验收见
+[archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz) 与
 [releases/](releases)。
 
 ### 0.1 平台层视角（摘要）
@@ -64,7 +62,7 @@ P0–P4 收口，Cluffer undo 引擎与 `code/base/undo.lisp` 已删，`check-un
 document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-fallback`
 首次抖动、重跑通过）。
 更早的验证记录（2026-11-01 及以前）见
-[history/verification-log.md](history/verification-log.md)；这里只保留最近一次。
+[history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
 `--workspace` 是跨仓集成检查，加载的是整个 `eikonal.harness`，不属于编辑器的依赖闭包；
 它失败时应先看 harness，而不是先怀疑编辑器。两个 scope 分开正是为了避免互相遮挡。
@@ -183,7 +181,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
   九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
-  **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1](archive/2026-11-EC1-package-api-boundary.md)，
+  **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1（归档包）](archive/2026-11-archive-docs.tar.gz)，
   37 处 → 0）；v13 把单冒号引用收口（276 处 → 1，只剩 `eikonal.base:document` 的
   同名碰撞：它是 base 文档类，`eikonal.api:document` 是 `eikonal.document` 的类；
   模式/钩子/surface/typeset 协议补进
@@ -243,9 +241,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 
 0.2.0 已发布（2026-10-31）：旧栈删完（T8/M0），K1 公式节点写路径、A2 Info、I5 图片
 对象化 + 异步解码落地；发布说明见 [releases/0.2.0.md](releases/0.2.0.md)。0.2.0 的
-计划与任务已归档：[archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)、
-[archive/2026-10-T8-remove-legacy.md](archive/2026-10-T8-remove-legacy.md)、
-[archive/2026-10-post-T9-backlog.md](archive/2026-10-post-T9-backlog.md)。
+计划与任务已归档，打包在
+[archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)。
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。
 - **平台阶段**：P0/P1 已并入 0.2.0 执行；后续阶段与判据见
@@ -272,4 +269,4 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - 迁移期文档（归档）：[archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)
 - 任务与归档规则：[tasks/README.md](tasks/README.md)
 - 变更摘要：[../CHANGELOG.md](../CHANGELOG.md)
-- 历史进度日志：[history/progress-log.md](history/progress-log.md)
+- 历史进度日志：[history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)

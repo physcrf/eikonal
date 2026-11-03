@@ -19,7 +19,7 @@
 ;;;
 ;;; 扫描器认得字符串、`;` 行注释、`#| |#` 块注释（可嵌套）、`#;` 抑制、`#\` 字符
 ;;; 字面量与 `|...|`，所以括号计数不会被这些内容带偏；改写只换 token，参数、空白、
-;;; 注释一律不动。见 documentation/archive/missing-object-placeholder.md。
+;;; 注释一律不动。见 documentation/archive/2026-11-archive-docs.tar.gz。
 
 (defparameter +form-whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
   "顶层形式之间的空白字符。")

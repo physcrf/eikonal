@@ -10,7 +10,7 @@
   surface（只读/可编辑/聊天/主区）、命令事务、能力矩阵、API v6/盒协议、分页与块盒。
 - **document-first-plan.md**：迁移总规划。已完成；后续阶段见
   [../platform-roadmap.md](../platform-roadmap.md)，0.2.0 计划见
-  [2026-10-plan-0.2.0.md](2026-10-plan-0.2.0.md)。
+  [0.2.0 计划（归档包）](2026-11-archive-docs.tar.gz)。
 - **chat-transcript-design.md**：旧聊天自绘视图的设计，已被 document surface 取代。
 - **second-climacs-book/**：Second Climacs 文档的 TeX 源（历史资料）。
 

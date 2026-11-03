@@ -255,7 +255,7 @@ draws it, or NIL for an empty box."
 ;;; not an image, a formula or a link: the editor only knows the original form's
 ;;; text, so it draws a labelled placeholder and keeps the data untouched; saving
 ;;; writes the original form back verbatim (see FILE-IO.LISP and
-;;; documentation/archive/missing-object-placeholder.md).
+;;; documentation/archive/2026-11-archive-docs.tar.gz).
 
 (defun foreign-object-label (object)
   "The placeholder text of a FOREIGN-OBJECT: `[missing: <name>]`."

@@ -167,7 +167,7 @@ EIKONAL_THEME=eikonal-dark ./run.sh
 | [`utilities/print-items/`](utilities/print-items) | `eikonal.utilities.print-items` | 对象摘要打印（收编） | 是 |
 | [`dev/`](dev) | — | 审计、REPL 探针、截图、构建脚本 | 开发用 |
 | [`documentation/`](documentation) | — | 设计与状态文档 | — |
-| [`documentation/reference/papers/`](documentation/reference/papers) | — | 增量解析论文（历史参考） | 否 |
+| [`documentation/reference/README.md`](documentation/reference/README.md) | — | 增量解析论文（历史参考） | 否 |
 | [`tools/`](tools) | — | 风格检查器 | 开发用 |
 
 另外两份 checkout 不在本仓：`../eikonal.clim/`（CLIM fork + `sdl2/`）与
@@ -206,7 +206,7 @@ make typesetting-test              # 单独跑排版内核 fiveam
 - [chat.md](documentation/chat.md)：聊天模型、窗格、后端与按键
 - [CHANGELOG.md](CHANGELOG.md)：里程碑
 
-历史资料：[history/progress-log.md](documentation/history/progress-log.md)、
+历史资料：[history/2026-11-history-logs.tar.gz](documentation/history/2026-11-history-logs.tar.gz)、
 [documentation/archive/2026-10-document-migration.md](documentation/archive/2026-10-document-migration.md)（含 Second Climacs 手册）。
 
 ## 许可

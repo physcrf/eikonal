@@ -211,7 +211,7 @@ PPM 是中间产物（一张 6MB），只把 PNG 留在 `snapshots/`。
 根本不在里面），而 `import -window` 抓下来的是**撕裂的半张图**。所以那条 bug 最后是靠
 ① 用户的眼睛、② 直接断言**绘制记录**（当时那三条：视图挂到窗格上时必须
 `forget-painted-state`，否则重放会以为「屏幕上已经画过了」而一个像素都不画）定下来的。
-详见 [history/progress-log.md](../documentation/history/progress-log.md) §8 2026-09-25。
+详见 [history/2026-11-history-logs.tar.gz](../documentation/history/2026-11-history-logs.tar.gz) §8 2026-09-25。
 
 ### 7.4 测真实输入时，屏幕上只留**一个**窗口
 

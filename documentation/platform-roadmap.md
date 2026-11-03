@@ -3,8 +3,8 @@
 > 状态：current；2026-10-30 新建；2026-10-31 文档归档时更新 §4。
 > 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
-> [roadmap.md](roadmap.md)，0.2.0 计划已归档：
-> [archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)。
+> [roadmap.md](roadmap.md)，0.2.0 计划已归档（
+> [archive 压缩包](archive/2026-11-archive-docs.tar.gz)）。
 > agent 侧的自省实现规划在 eikonal.harness 仓的 `docs/platform-introspection-plan.md`
 > （v3，2026-10-31 按 0.2.0 代码复核；逐仓库事实见同目录 `reference-code-notes.md`）。
 > 2026-10-31：0.2.0 已发布，P0/P1 从「并行窗口」转入执行；E1c（产物观察）
@@ -115,7 +115,7 @@ L0 内核     document · mode · command · transaction/undo · surface
   `:editor-act`），按 agent 作用域 deny 裁剪；结果与遗留见 harness 仓
   [`action-space-modes-plan.md`](../../eikonal.harness/docs/action-space-modes-plan.md) §10。
 - **直接改文档已有原语**（ED1，2026-11-02）：`editor-edit` 按 document 位置 + revision
-  校验 + 目标缓冲区事务；见 [ED1](archive/2026-11-ED1-editor-edit.md)。
+  校验 + 目标缓冲区事务；见 [ED1（归档包）](archive/2026-11-archive-docs.tar.gz)。
 
 ### P3 生态与稳定 API
 
@@ -144,7 +144,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 **0.2.0 已发布（2026-10-31）**：T8、K1、图片/排版/运行时收口都已完成。当时 P0/P1 作为
 并行窗口并入 0.2.0 计划的 M3/M4，冲突时发布优先；计划原文见
-[archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)。平台路线是
+[archive 压缩包](archive/2026-11-archive-docs.tar.gz)。平台路线是
 **排序视角**，不是新一轮大迁移。
 
 ## 5. 度量

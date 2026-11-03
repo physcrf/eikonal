@@ -1,8 +1,16 @@
 # 变更记录
 
 > 只记里程碑与用户可见变化；逐条调试记录在 git 历史与
-> [历史进度日志](documentation/history/progress-log.md)。
+> [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
+
+## 2026-11-03 — 文档瘦身
+
+- 归档/历史/参考不再以散文件留在工作树：`archive/` 的旧计划、`history/` 的逐日
+  日志、`reference/` 的论文源码各打成一个 tarball（内容与归档前逐字节一致），
+  索引仍保留入口；`tasks/DM1` 也一并收进归档包。
+- `documentation/`：122 个文件 / 1.5 MB → 53 个文件 / 848 KB。
+- 全仓的旧路径引用改成指向压缩包；`check-doc-facts` 与 Markdown 链接检查通过。
 
 ## 2026-11-03 — 0.3.0 发布
 
@@ -1541,7 +1549,7 @@
 - `chat.lisp` 按分节拆出光标/选区/折叠/滚动/会话刷新到
   `chat/chat-transcript-caret.lisp`（2,367 → 1,127 行）；`help.lisp` 拆出交互命令到
   `help-commands.lisp`（2,168 → 1,609 行）。行为由聊天窗格/帮助审计覆盖。
-- 归档：`papers/` → `documentation/reference/papers/`，Second-Climacs 手册 →
+- 归档：`papers/` → `documentation/reference/README.md`，Second-Climacs 手册 →
   `documentation/history/second-climacs-book/`；`eikonal.package.runtime.asd` 移到
   `code/package-runtime/`，插件目录按新位置解析。
 - 许可：核心 ASD 补 `:license "BSD"`，`typesetting/LICENSE` 与根 `NOTICE` 补齐。
@@ -1605,4 +1613,4 @@
 - 文本度量改成每行实测（不等宽/不等高）；富文本框架（decorations + 行内对象）。
 - 收编 Second-Climacs 及依赖仓库，统一 `eikonal.` 系统/包前缀；CLIM 与 SDL2 移出为独立仓。
 
-更早的逐条记录：`git log -p -- documentation/history/progress-log.md`。
+更早的逐条记录：`git log -p -- documentation/history/2026-11-history-logs.tar.gz`。

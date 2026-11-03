@@ -39,7 +39,7 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 文档与运行时。能力边界仍见 1.2；平台阶段见 [platform-roadmap.md](platform-roadmap.md)，
 编辑面骨架见 [roadmap.md](roadmap.md)，平台阶段见
 [platform-roadmap.md](platform-roadmap.md)（0.2.0 计划已归档：
-[archive/2026-10-plan-0.2.0.md](archive/2026-10-plan-0.2.0.md)）；agent 侧的自省规划见 eikonal.harness 的
+[archive 压缩包](archive/2026-11-archive-docs.tar.gz)）；agent 侧的自省规划见 eikonal.harness 的
 `docs/platform-introspection-plan.md`。
 
 ### 1.1 要做的

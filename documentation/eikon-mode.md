@@ -2,15 +2,13 @@
 
 > **状态：current（implemented 2026-10-27，P2.6）**。`eikonal.eikon` 是第六个包；
 > `.eikon` / `eikon-mode` / 页面 v3 / 嵌入文档引用已落地，旧 `.eik` 是只读 legacy。
-> 拆包历史见 [archive/package-split-plan.md](archive/package-split-plan.md)；当前任务见
+> 拆包历史见 [archive 压缩包](archive/2026-11-archive-docs.tar.gz)；当前任务见
 > [tasks/README.md](tasks/README.md)。
 
 > 范围：新增 `eikonal.eikon` 包、`.eikon` 后缀、全量 document 模式与文件格式。
-> 本文是该模式的实现说明；拆包顺序见 [archive/package-split-plan.md](archive/package-split-plan.md)，
-> 文档模型见 [document-model.md](document-model.md)，富文本见
-> [archive/rich-text-core.md](archive/rich-text-core.md)，包迁移见
-> [archive/package-migration.md](archive/package-migration.md)，
-> 缺包占位见 [archive/missing-object-placeholder.md](archive/missing-object-placeholder.md)，
+> 本文是该模式的实现说明；拆包顺序、富文本、包迁移与缺包占位见
+> [archive 压缩包](archive/2026-11-archive-docs.tar.gz)，
+> 文档模型见 [document-model.md](document-model.md)，
 > 对象见 [image.md](image.md)、[link-system.md](link-system.md)。
 
 ## 0. 一句话
@@ -290,7 +288,7 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 
 ## 11. 相关文档
 
-- [package-split-plan.md](archive/package-split-plan.md)：拆包顺序、rich-text 入核、P2.6
+- [拆分/迁移（归档包）](archive/2026-11-archive-docs.tar.gz)：拆包顺序、rich-text 入核、P2.6
 - [document-model.md](document-model.md)：节点/事务/annotation
 - [rich-text.md](rich-text.md)：属性与绘制
 - [image.md](image.md)、[link-system.md](link-system.md)：对象
